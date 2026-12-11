@@ -17,8 +17,8 @@ use ao_data::accounts::MASTER_PASSWORD;
 use ao_protocol::ServerPacket;
 
 impl World {
-    /// `GameTimer_Timer` (frmMain.frm:532). Por ahora sólo `DoTileEvents`, el control de
-    /// inactividad y el `FlushBuffer`; los efectos por usuario se agregan en la Fase 5.
+    /// `GameTimer_Timer` (frmMain.frm:532). Un error corta el recorrido del tick
+    /// entero (`On Error GoTo hayerror` sale de la Sub), como en el original (R-064).
     pub fn game_timer(&mut self) {
         for ui in 1..=self.max_users {
             let u = &self.users[ui as usize];
@@ -26,8 +26,10 @@ impl World {
                 continue;
             }
             if u.conn_id_valida && u.flags.user_logged {
-                let p = u.pos;
-                self.do_tile_events(ui, p.map, p.x, p.y);
+                if let Err(e) = self.game_timer_user(ui) {
+                    tracing::error!("Error en GameTimer: {e} UserIndex = {ui}");
+                    return;
+                }
             } else {
                 let limite = self.data.server_ini.intervalos.intervalo_para_conexion;
                 let u = &mut self.users[ui as usize];

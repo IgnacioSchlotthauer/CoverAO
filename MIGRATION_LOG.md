@@ -292,6 +292,12 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   puede reaparecer con la vida de la anterior); si `SpawnNpc` devuelve 0 se escribe
   `Npclist(0).Stats.MinHP` antes del aviso → error 9 y el aviso nunca sale. `HandleTrain` no
   chequea distancia ni si el usuario está muerto.
+- **R-064** GameTimer: `Sanar` cura `RandomNumber(2, Porcentaje(MaxSta, 5))` (usa la stamina
+  máxima, no la vida); el chequeo de triggers de `Sanar`/`RecStamina` une tres igualdades con
+  `And` y nunca corta; `EfectoVeneno` no pone `MinHP` en 0 antes de `UserDie`; `EfectoLava` usa
+  `IntervaloFrio`. Cualquier error en el recorrido sale de `GameTimer_Timer` (`On Error GoTo
+  hayerror`) y los usuarios restantes no se procesan en ese tick (ni se les hace `FlushBuffer`):
+  se replica.
 
 ## Diferencias inevitables / no portadas
 

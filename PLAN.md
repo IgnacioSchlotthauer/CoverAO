@@ -130,6 +130,16 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
 - [ ] 5.14 Comandos de GM (~130 paquetes). Dep: casi todo.
 - [ ] 5.15 Resto: timers de efectos (hambre/sed/regeneración/veneno/frío/lluvia), centinela,
   encuestas, foro, correo, duelos/death, apuestas, MOTD, estadísticas, worldsave/backup.
+  - [x] 5.15a GameTimer por usuario: `efectos.rs` (EfectoParalisisUser, EfectoCegueEstu,
+    EfectoLava, EfectoFrio, EfectoVeneno, EfectoInvisibilidad, DuracionPociones, HambreYSed,
+    Sanar, RecStamina, Intemperie, EfectoLluvia, fin de descanso) + DoMeditar,
+    DoPermanecerOculto, TiempoInvocacion y DoResucitar llamados desde `game_timer`.
+    Test `tests/efectos.rs`.
+  - [ ] 5.15b Timers de minuto/lluvia/FX: AutoSave (worldsave cada `MinutosWs`, ReSpawnOrigPosNpcs
+    + LimpiarMundo cada 16 min, PurgarPenas, CheckIdleUser, numusers.log), tLluvia/tLluviaEvent,
+    FX (sonidos de mapa), tPiqueteC, KillLog.
+  - [ ] 5.15c Centinela (CallUserAttention cada 5 s, PasarMinutoCentinela) y resto de comandos
+    de usuario sin portar.
 
 ## Fase 6 – Robustez
 - [ ] 6.1 Validación de paquetes (igual o más estricta), límite de buffer de entrada 10240.

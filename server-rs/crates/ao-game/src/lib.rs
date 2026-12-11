@@ -9,6 +9,7 @@ pub mod banco;
 pub mod combate;
 pub mod comercio;
 pub mod consts;
+pub mod efectos;
 pub mod facciones;
 pub mod gamelogic;
 pub mod hechizos;
