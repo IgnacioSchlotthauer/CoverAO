@@ -31,6 +31,62 @@ pub struct Config {
     /// unidades). Vacío = usar Server.ini tal cual.
     #[serde(default)]
     pub intervals: BTreeMap<String, i64>,
+    /// Actualizaciones del cliente servidas por HTTP en el puerto del juego.
+    #[serde(default)]
+    pub actualizaciones: Actualizaciones,
+}
+
+/// Servidor de actualizaciones del cliente (`[actualizaciones]`, opcional). Ver
+/// `deploy/ACTUALIZACIONES.md`.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Actualizaciones {
+    /// `false` apaga el servicio aunque exista la carpeta.
+    #[serde(default = "yes")]
+    pub habilitado: bool,
+    /// Carpeta armada por `ao-publicar`. Si se omite se usa `actualizaciones/` al lado de
+    /// `data_dir` (en el VPS, `/opt/coverao/actualizaciones`) **sólo si existe**; si no existe,
+    /// el servidor se comporta exactamente como sin esta función.
+    #[serde(default)]
+    pub dir: Option<PathBuf>,
+    /// Conexiones HTTP simultáneas en total.
+    #[serde(default = "d_max_conexiones")]
+    pub max_conexiones: usize,
+    /// Conexiones HTTP simultáneas por IP.
+    #[serde(default = "d_max_por_ip")]
+    pub max_por_ip: usize,
+    /// Segundos sin actividad antes de cortar una conexión HTTP.
+    #[serde(default = "d_inactividad")]
+    pub inactividad_seg: u64,
+    /// Duración máxima de una conexión HTTP, en segundos.
+    #[serde(default = "d_duracion")]
+    pub duracion_max_seg: u64,
+}
+
+fn d_max_conexiones() -> usize {
+    32
+}
+fn d_max_por_ip() -> usize {
+    4
+}
+fn d_inactividad() -> u64 {
+    20
+}
+fn d_duracion() -> u64 {
+    3600
+}
+
+impl Default for Actualizaciones {
+    fn default() -> Self {
+        Self {
+            habilitado: true,
+            dir: None,
+            max_conexiones: d_max_conexiones(),
+            max_por_ip: d_max_por_ip(),
+            inactividad_seg: d_inactividad(),
+            duracion_max_seg: d_duracion(),
+        }
+    }
 }
 
 /// Parámetros de red.
@@ -170,7 +226,35 @@ impl Config {
         if let Some(d) = c.log.dir.as_mut() {
             fix(d);
         }
+        if let Some(d) = c.actualizaciones.dir.as_mut() {
+            fix(d);
+        }
         Ok(c)
+    }
+
+    /// Carpeta de actualizaciones a servir, o `None` si el servicio no corre.
+    pub fn actualizaciones_dir(&self) -> Option<PathBuf> {
+        let a = &self.actualizaciones;
+        if !a.habilitado {
+            return None;
+        }
+        if let Some(d) = &a.dir {
+            return Some(d.clone());
+        }
+        let d = self.data_dir.parent()?.join("actualizaciones");
+        d.is_dir().then_some(d)
+    }
+
+    /// Configuración del servidor HTTP de actualizaciones, si corre.
+    pub fn http(&self) -> Option<crate::http::HttpConfig> {
+        let a = &self.actualizaciones;
+        Some(crate::http::HttpConfig {
+            dir: self.actualizaciones_dir()?,
+            max_conexiones: a.max_conexiones.max(1),
+            max_por_ip: a.max_por_ip.max(1),
+            inactividad: std::time::Duration::from_secs(a.inactividad_seg.max(1)),
+            duracion_max: std::time::Duration::from_secs(a.duracion_max_seg.max(1)),
+        })
     }
 
     /// Carpeta de escritura efectiva.
@@ -206,5 +290,41 @@ mod tests {
         assert!(c.compat.master_password_enabled);
         assert_eq!(c.save_dir(), Path::new("/srv/ao"));
         assert!(Config::from_toml("data_dir=\"x\"\nfoo=1\n").is_err());
+    }
+
+    #[test]
+    fn actualizaciones() {
+        // Sin sección y sin carpeta al lado de data_dir: apagado.
+        let c = Config::from_toml("data_dir = \"/no/existe/data\"\n").unwrap();
+        assert_eq!(c.actualizaciones_dir(), None);
+        assert!(c.http().is_none());
+        // Carpeta explícita.
+        let c = Config::from_toml(
+            "data_dir = \"/x\"\n[actualizaciones]\ndir = \"/srv/act\"\nmax_por_ip = 2\n",
+        )
+        .unwrap();
+        let h = c.http().unwrap();
+        assert_eq!(h.dir, PathBuf::from("/srv/act"));
+        assert_eq!(h.max_por_ip, 2);
+        assert_eq!(h.max_conexiones, 32);
+        // Por defecto: `actualizaciones/` al lado de data_dir, sólo si existe.
+        let base = std::env::temp_dir().join(format!("ao-cfg-act-{}", std::process::id()));
+        std::fs::create_dir_all(base.join("data")).unwrap();
+        let toml = format!("data_dir = {:?}\n", base.join("data"));
+        assert_eq!(
+            Config::from_toml(&toml).unwrap().actualizaciones_dir(),
+            None
+        );
+        std::fs::create_dir_all(base.join("actualizaciones")).unwrap();
+        assert_eq!(
+            Config::from_toml(&toml).unwrap().actualizaciones_dir(),
+            Some(base.join("actualizaciones"))
+        );
+        let apagado = format!("{toml}[actualizaciones]\nhabilitado = false\n");
+        assert_eq!(
+            Config::from_toml(&apagado).unwrap().actualizaciones_dir(),
+            None
+        );
+        let _ = std::fs::remove_dir_all(&base);
     }
 }

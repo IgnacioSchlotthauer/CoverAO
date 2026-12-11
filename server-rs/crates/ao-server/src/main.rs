@@ -87,7 +87,15 @@ async fn main() -> anyhow::Result<()> {
     );
     let listener = net::bind(&format!("{}:{}", cfg.network.bind, port)).await?;
     world.log_server_iniciado();
-    let mut handle = net::start(world, listener, net::Timers::default())?;
+    let http = cfg.http();
+    match &http {
+        Some(h) => tracing::info!(
+            "Actualizaciones del cliente: sirviendo {} por HTTP en el puerto del juego",
+            h.dir.display()
+        ),
+        None => tracing::info!("Actualizaciones del cliente: desactivadas (no hay carpeta)"),
+    }
+    let mut handle = net::start_con_http(world, listener, net::Timers::default(), http)?;
     tracing::info!("Escuchando en {}", handle.local_addr);
     tokio::select! {
         _ = wait_signal() => {}

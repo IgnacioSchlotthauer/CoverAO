@@ -1,0 +1,744 @@
+//! Texto escrito en el chat → paquetes (`ProtocolCmdParse.bas`).
+
+use ao_protocol::ClientPacket as C;
+
+use crate::app::*;
+
+fn num<T: TryFrom<i64>>(s: &str) -> Option<T> {
+    let s = s.trim();
+    if s.is_empty() {
+        return None;
+    }
+    let v: f64 = s.parse().ok()?;
+    if v.fract() != 0.0 {
+        return None;
+    }
+    T::try_from(v as i64).ok()
+}
+
+fn ipv4(s: &str) -> Option<[u8; 4]> {
+    let p: Vec<&str> = s.trim().split('.').collect();
+    if p.len() != 4 {
+        return None;
+    }
+    let mut out = [0u8; 4];
+    for (i, x) in p.iter().enumerate() {
+        out[i] = num::<u8>(x)?;
+    }
+    Some(out)
+}
+
+const MUERTO: &str = "¡¡Estás muerto!!";
+
+impl App {
+    /// Mensaje informativo local (`ShowConsoleMsg`, blanco).
+    pub fn aviso(&mut self, m: impl Into<String>) {
+        self.consola(m, macroquad::prelude::WHITE, false, false, Canal::Chat);
+    }
+
+    fn aviso_muerto(&mut self) {
+        self.consola_fuente(MUERTO, 3, Canal::Chat);
+    }
+
+    /// Procesa una línea escrita en el chat.
+    pub fn comando(&mut self, raw: &str) {
+        let raw = raw.trim_end();
+        if raw.trim().is_empty() {
+            return;
+        }
+        let (cmd, args) = match raw.split_once(' ') {
+            Some((c, a)) => (c.trim().to_uppercase(), a.to_string()),
+            None => (raw.trim().to_uppercase(), String::new()),
+        };
+        let hay = !args.trim().is_empty();
+        let todos: Vec<String> = if args.is_empty() { vec![] } else { args.split(' ').map(String::from).collect() };
+        let n = todos.len();
+        let muerto = self.user.muerto();
+        let a0 = todos.first().cloned().unwrap_or_default();
+
+        if let Some(cmd) = cmd.strip_prefix('/') {
+            macro_rules! requiere {
+                ($uso:expr, $p:expr) => {
+                    if hay {
+                        self.enviar($p)
+                    } else {
+                        self.aviso(concat!("Faltan parámetros. Utilice ", $uso, "."))
+                    }
+                };
+            }
+            macro_rules! mensaje {
+                ($p:expr) => {
+                    if hay {
+                        self.enviar($p)
+                    } else {
+                        self.aviso("Escriba un mensaje.")
+                    }
+                };
+            }
+            macro_rules! vivo {
+                ($p:expr) => {
+                    if muerto {
+                        self.aviso_muerto()
+                    } else {
+                        self.enviar($p)
+                    }
+                };
+            }
+            let a = args.clone();
+            match cmd {
+                "ONLINE" => self.enviar(C::Online),
+                "CERRARCLAN" => self.enviar(C::CloseGuild),
+                "SALIR" => {
+                    if self.user.paralizado {
+                        self.consola_fuente("No puedes salir estando paralizado.", 2, Canal::Chat);
+                    } else {
+                        self.reentrar_cuenta = true;
+                        self.enviar(C::Quit);
+                    }
+                }
+                "SALIRCLAN" => self.enviar(C::GuildLeave),
+                "BALANCE" => vivo!(C::RequestAccountState),
+                "QUIETO" => vivo!(C::PetStand),
+                "ACOMPAÑAR" | "ACOMPANAR" => vivo!(C::PetFollow),
+                "ENTRENAR" => vivo!(C::TrainList),
+                "DESCANSAR" => vivo!(C::Rest),
+                "MEDITAR" => self.meditar(),
+                "RESUCITAR" => self.enviar(C::Resucitate),
+                "CURAR" => self.enviar(C::Heal),
+                "EST" => self.enviar(C::RequestStats),
+                "AYUDA" => self.enviar(C::Help),
+                "COMERCIAR" => {
+                    if muerto {
+                        self.aviso_muerto();
+                    } else if self.v.comercio.is_some() || self.v.banco.is_some() || self.v.comercio_usu.is_some() {
+                        self.consola_fuente("Ya estás comerciando", 3, Canal::Chat);
+                    } else {
+                        self.enviar(C::CommerceStart);
+                    }
+                }
+                "BOVEDA" => vivo!(C::BankStart),
+                "ENLISTAR" => self.enviar(C::Enlist),
+                "INFORMACION" => self.enviar(C::Information),
+                "RECOMPENSA" => self.enviar(C::Reward),
+                "HOGAR" => self.enviar(C::Hogar),
+                "MOTD" => self.enviar(C::RequestMOTD),
+                "UPTIME" => self.enviar(C::UpTime),
+                "SALIRPARTY" => self.enviar(C::PartyLeave),
+                "CREARPARTY" => vivo!(C::PartyCreate),
+                "PARTY" => vivo!(C::PartyJoin),
+                "BETA" => {
+                    if n == 1 {
+                        if let Some(v) = num::<u8>(&a) {
+                            self.enviar(C::Beta { arg: v });
+                        }
+                    }
+                }
+                "ENCUESTA" => {
+                    if n == 0 {
+                        self.enviar(C::Inquiry);
+                    } else if let Some(v) = num::<u8>(&a) {
+                        self.enviar(C::InquiryVote { opt: v });
+                    } else {
+                        self.aviso("Para votar una opcion, escribe /encuesta NUMERODEOPCION, por ejemplo para votar la opcion 1, escribe /encuesta 1.");
+                    }
+                }
+                "CMSG" => mensaje!(C::GuildMessage { chat: a }),
+                "PMSG" => mensaje!(C::PartyMessage { chat: a }),
+                "CENTINELA" => {
+                    if !hay {
+                        self.aviso("Faltan parámetros. Utilice /centinela X, siendo X el código de verificación.");
+                    } else if let Some(v) = num::<i16>(&a) {
+                        self.enviar(C::CentinelReport { clave: v });
+                    } else {
+                        self.aviso("El código de verificación debe ser numerico. Utilice /centinela X, siendo X el código de verificación.");
+                    }
+                }
+                "ONLINECLAN" => self.enviar(C::GuildOnline),
+                "ONLINEPARTY" => self.enviar(C::PartyOnline),
+                "BMSG" => mensaje!(C::CouncilMessage { chat: a }),
+                "ROL" => {
+                    if hay {
+                        self.enviar(C::RoleMasterRequest { request: a });
+                    } else {
+                        self.aviso("Escriba una pregunta.");
+                    }
+                }
+                "GM" => self.enviar(C::GMRequest),
+                "_BUG" => {
+                    if hay {
+                        self.enviar(C::BugReport { bug_report: a });
+                    } else {
+                        self.aviso("Escriba una descripción del bug.");
+                    }
+                }
+                "DESC" => vivo!(C::ChangeDescription { description: a }),
+                "VOTO" => requiere!("/voto NICKNAME", C::GuildVote { vote: a }),
+                "PENAS" => requiere!("/penas NICKNAME", C::Punishments { name: a }),
+                "CONTRASEÑA" | "CONTRASENA" => {
+                    if n >= 2 {
+                        self.enviar(C::ChangePassword { old_pass: todos[0].clone(), new_pass: todos[1].clone() });
+                    } else {
+                        self.aviso("Utilice /contraseña CLAVEVIEJA CLAVENUEVA.");
+                    }
+                }
+                "APOSTAR" => {
+                    if muerto {
+                        self.aviso_muerto();
+                    } else if !hay {
+                        self.aviso("Faltan parámetros. Utilice /apostar CANTIDAD.");
+                    } else if let Some(v) = num::<i16>(&a) {
+                        self.enviar(C::Gamble { amount: v });
+                    } else {
+                        self.aviso("Cantidad incorrecta. Utilice /apostar CANTIDAD.");
+                    }
+                }
+                "RETIRAR" => {
+                    if muerto {
+                        self.aviso_muerto();
+                    } else if n == 0 {
+                        self.enviar(C::LeaveFaction);
+                    } else if let Some(v) = num::<i32>(&a) {
+                        self.enviar(C::BankExtractGold { amount: v });
+                    } else {
+                        self.aviso("Cantidad incorrecta. Utilice /retirar CANTIDAD.");
+                    }
+                }
+                "DEPOSITAR" => {
+                    if muerto {
+                        self.aviso_muerto();
+                    } else if !hay {
+                        self.aviso("Faltan paramtetros. Utilice /depositar CANTIDAD.");
+                    } else if let Some(v) = num::<i32>(&a) {
+                        self.enviar(C::BankDepositGold { amount: v });
+                    } else {
+                        self.aviso("Cantidad incorecta. Utilice /depositar CANTIDAD.");
+                    }
+                }
+                "DENUNCIAR" => {
+                    if hay {
+                        self.enviar(C::Denounce { text: a });
+                    } else {
+                        self.aviso("Formule su denuncia.");
+                    }
+                }
+                "FUNDARCLAN" => {
+                    if self.user.nivel >= 25 {
+                        self.v.lista = Some(VLista {
+                            titulo: "Elegí la alineación del clan".into(),
+                            items: vec![
+                                "Alineación Real".into(),
+                                "Alineación del mal".into(),
+                                "Alineación neutral".into(),
+                                "Alineación legal".into(),
+                                "Alineación criminal".into(),
+                            ],
+                            sel: None,
+                            scroll: 0,
+                            tipo: TipoLista::Alineacion,
+                        });
+                    } else {
+                        self.aviso("Para fundar un clan tenés que ser nivel 25 y tener 100 skills en liderazgo.");
+                    }
+                }
+                "FUNDARCLANGM" => self.enviar(C::GuildFundate { clan_type: 3 }),
+                "ECHARPARTY" => requiere!("/echarparty NICKNAME", C::PartyKick { user_name: a }),
+                "PARTYLIDER" => requiere!("/partylider NICKNAME", C::PartySetLeader { user_name: a }),
+                "ACCEPTPARTY" => requiere!("/acceptparty NICKNAME", C::PartyAcceptMember { user_name: a }),
+                "GMSG" => mensaje!(C::GMMessage { message: a }),
+                "SHOWNAME" => self.enviar(C::ShowName),
+                "ONLINEREAL" => self.enviar(C::OnlineRoyalArmy),
+                "ONLINECAOS" => self.enviar(C::OnlineChaosLegion),
+                "IRCERCA" => requiere!("/ircerca NICKNAME", C::GoNearby { user_name: a }),
+                "REM" => {
+                    if hay {
+                        self.enviar(C::Comment { comment: a });
+                    } else {
+                        self.aviso("Escriba un comentario.");
+                    }
+                }
+                "HORA" => self.enviar(C::ServerTime),
+                "DONDE" => requiere!("/donde NICKNAME", C::Where { user_name: a }),
+                "NENE" => {
+                    if hay {
+                        match num::<i16>(&a) {
+                            Some(m) => self.enviar(C::CreaturesInMap { map: m }),
+                            None => self.aviso("Mapa incorrecto. Utilice /nene MAPA."),
+                        }
+                    } else {
+                        let m = self.mundo.mapa;
+                        self.enviar(C::CreaturesInMap { map: m });
+                    }
+                }
+                "TELEPLOC" => self.enviar(C::WarpMeToTarget),
+                "TELEP" => {
+                    let mal = "Valor incorrecto. Utilice /telep NICKNAME MAPA X Y.";
+                    let mapa = self.mundo.mapa;
+                    if hay && n >= 4 {
+                        match (num::<i16>(&todos[1]), num::<u8>(&todos[2]), num::<u8>(&todos[3])) {
+                            (Some(m), Some(x), Some(y)) => {
+                                self.enviar(C::WarpChar { user_name: todos[0].clone(), map: m, x, y })
+                            }
+                            _ => self.aviso(mal),
+                        }
+                    } else if n == 3 {
+                        if let (Some(m), Some(x), Some(y)) = (num::<i16>(&todos[0]), num::<u8>(&todos[1]), num::<u8>(&todos[2])) {
+                            self.enviar(C::WarpChar { user_name: "YO".into(), map: m, x, y });
+                        } else if let (Some(x), Some(y)) = (num::<u8>(&todos[1]), num::<u8>(&todos[2])) {
+                            self.enviar(C::WarpChar { user_name: todos[0].clone(), map: mapa, x, y });
+                        } else {
+                            self.aviso(mal);
+                        }
+                    } else if n == 2 {
+                        match (num::<u8>(&todos[0]), num::<u8>(&todos[1])) {
+                            (Some(x), Some(y)) => self.enviar(C::WarpChar { user_name: "YO".into(), map: mapa, x, y }),
+                            _ => self.aviso(mal),
+                        }
+                    } else {
+                        self.aviso("Faltan parámetros. Utilice /telep NICKNAME MAPA X Y.");
+                    }
+                }
+                "SILENCIAR" => requiere!("/silenciar NICKNAME", C::Silence { user_name: a }),
+                "SHOW" => match a0.to_uppercase().as_str() {
+                    "SOS" => self.enviar(C::SOSShowList),
+                    "INT" => self.enviar(C::ShowServerForm),
+                    _ => {}
+                },
+                "IRA" => requiere!("/ira NICKNAME", C::GoToChar { user_name: a }),
+                "INVISIBLE" => self.enviar(C::Invisible),
+                "PANELGM" => self.enviar(C::GMPanel),
+                "TRABAJANDO" => self.enviar(C::Working),
+                "OCULTANDO" => self.enviar(C::Hiding),
+                "CARCEL" => {
+                    let p: Vec<&str> = a.split('@').collect();
+                    if !hay {
+                        self.aviso("Faltan parámetros. Utilice /carcel NICKNAME@MOTIVO@TIEMPO.");
+                    } else if p.len() != 3 {
+                        self.aviso("Formato incorrecto. Utilice /carcel NICKNAME@MOTIVO@TIEMPO.");
+                    } else if let Some(t) = num::<u8>(p[2]) {
+                        self.enviar(C::Jail { user_name: p[0].into(), reason: p[1].into(), jail_time: t });
+                    } else {
+                        self.aviso("Tiempo incorrecto. Utilice /carcel NICKNAME@MOTIVO@TIEMPO.");
+                    }
+                }
+                "RMATA" => self.enviar(C::KillNPC),
+                "ADVERTENCIA" => match a.split_once('@') {
+                    Some((u, m)) if hay => self.enviar(C::WarnUser { user_name: u.into(), reason: m.into() }),
+                    _ if hay => self.aviso("Formato incorrecto. Utilice /advertencia NICKNAME@MOTIVO."),
+                    _ => self.aviso("Faltan parámetros. Utilice /advertencia NICKNAME@MOTIVO."),
+                },
+                "MOD" => {
+                    if hay && n >= 3 {
+                        let op = match todos[1].to_uppercase().as_str() {
+                            "ORO" => 1,
+                            "EXP" => 2,
+                            "BODY" => 3,
+                            "HEAD" => 4,
+                            "CIU" => 5,
+                            "CRI" => 6,
+                            "LEVEL" => 7,
+                            "CLASE" => 8,
+                            "SKILLS" => 9,
+                            "SKILLSLIBRES" => 10,
+                            "NOB" => 11,
+                            "ASE" => 12,
+                            "SEX" => 13,
+                            "RAZA" => 14,
+                            "PART" => 15,
+                            _ => 0,
+                        };
+                        if op > 0 {
+                            let arg2 = todos.get(3).cloned().unwrap_or_default();
+                            self.enviar(C::EditChar { user_name: todos[0].clone(), opcion: op, arg1: todos[2].clone(), arg2 });
+                        } else {
+                            self.aviso("Comando incorrecto.");
+                        }
+                    } else {
+                        self.aviso("Faltan parámetros.");
+                    }
+                }
+                "INFO" => requiere!("/info NICKNAME", C::RequestCharInfo { target_name: a }),
+                "STAT" => requiere!("/stat NICKNAME", C::RequestCharStats { user_name: a }),
+                "BAL" => requiere!("/bal NICKNAME", C::RequestCharGold { user_name: a }),
+                "INV" => requiere!("/inv NICKNAME", C::RequestCharInventory { user_name: a }),
+                "BOV" => requiere!("/bov NICKNAME", C::RequestCharBank { user_name: a }),
+                "SKILLS" => requiere!("/skills NICKNAME", C::RequestCharSkills { user_name: a }),
+                "REVIVIR" => requiere!("/revivir NICKNAME", C::ReviveChar { user_name: a }),
+                "ONLINEGM" => self.enviar(C::OnlineGM),
+                "ONLINEMAP" => {
+                    if hay {
+                        match num::<i16>(&a0) {
+                            Some(m) => self.enviar(C::OnlineMap { map: m }),
+                            None => self.aviso("Mapa incorrecto."),
+                        }
+                    } else {
+                        let m = self.mundo.mapa;
+                        self.enviar(C::OnlineMap { map: m });
+                    }
+                }
+                "PERDON" => requiere!("/perdon NICKNAME", C::Forgive { user_name: a }),
+                "ECHAR" => requiere!("/echar NICKNAME", C::Kick { user_name: a }),
+                "EJECUTAR" => requiere!("/ejecutar NICKNAME", C::Execute { user_name: a }),
+                "BAN" => match a.split_once('@') {
+                    Some((u, m)) if hay => self.enviar(C::BanChar { user_name: u.into(), reason: m.into() }),
+                    _ if hay => self.aviso("Formato incorrecto. Utilice /ban NICKNAME@MOTIVO."),
+                    _ => self.aviso("Faltan parámetros. Utilice /ban NICKNAME@MOTIVO."),
+                },
+                "UNBAN" => requiere!("/unban NICKNAME", C::UnbanChar { user_name: a }),
+                "SEGUIR" => self.enviar(C::NPCFollow),
+                "SUM" => requiere!("/sum NICKNAME", C::SummonChar { user_name: a }),
+                "CC" => self.enviar(C::SpawnListRequest),
+                "RESETINV" => self.enviar(C::ResetNPCInventory),
+                "LIMPIAR" => self.enviar(C::CleanWorld),
+                "RMSG" => mensaje!(C::ServerMessage { message: a }),
+                "NICK2IP" => requiere!("/nick2ip NICKNAME", C::NickToIP { user_name: a }),
+                "IP2NICK" => {
+                    if !hay {
+                        self.aviso("Faltan parámetros. Utilice /ip2nick IP.");
+                    } else if let Some(ip) = ipv4(&a) {
+                        self.enviar(C::IPToNick { ip: ip[0], ip2: ip[1], ip3: ip[2], ip4: ip[3] });
+                    } else {
+                        self.aviso("IP incorrecta. Utilice /ip2nick IP.");
+                    }
+                }
+                "ONCLAN" => {
+                    if hay {
+                        self.enviar(C::GuildOnlineMembers { guild_name: a });
+                    } else {
+                        self.aviso("Utilice /onclan nombre del clan.");
+                    }
+                }
+                "CT" => {
+                    if hay && n == 3 {
+                        match (num::<i16>(&todos[0]), num::<u8>(&todos[1]), num::<u8>(&todos[2])) {
+                            (Some(m), Some(x), Some(y)) => self.enviar(C::TeleportCreate { mapa: m, x, y }),
+                            _ => self.aviso("Valor incorrecto. Utilice /ct MAPA X Y."),
+                        }
+                    } else {
+                        self.aviso("Faltan parámetros. Utilice /ct MAPA X Y.");
+                    }
+                }
+                "DT" => self.enviar(C::TeleportDestroy),
+                "LLUVIA" => self.enviar(C::RainToggle { trueno: 0 }),
+                "LLUVIA2" => self.enviar(C::RainToggle { trueno: 2 }),
+                "TRUENO" => self.enviar(C::RainToggle { trueno: 1 }),
+                "SETDESC" => self.enviar(C::SetCharDescription { desc: a }),
+                "FORCEMIDIMAP" => {
+                    let uso = "Utilice /forcemidimap MIDI MAPA, siendo el mapa opcional.";
+                    if !hay {
+                        self.aviso(uso);
+                    } else if n == 1 {
+                        match num::<u8>(&a0) {
+                            Some(m) => self.enviar(C::ForceMIDIToMap { midi_id: m, mapa: 0 }),
+                            None => self.aviso("Midi incorrecto. Utilice /forcemidimap MIDI MAPA, siendo el mapa opcional."),
+                        }
+                    } else {
+                        match (num::<u8>(&a0), num::<i16>(&todos[1])) {
+                            (Some(m), Some(mapa)) => self.enviar(C::ForceMIDIToMap { midi_id: m, mapa }),
+                            _ => self.aviso("Valor incorrecto. Utilice /forcemidimap MIDI MAPA, siendo el mapa opcional."),
+                        }
+                    }
+                }
+                "FORCEWAVMAP" => {
+                    let uso = "Utilice /forcewavmap WAV MAP X Y, siendo los últimos 3 opcionales.";
+                    if hay && n == 1 {
+                        match num::<u8>(&a0) {
+                            Some(w) => self.enviar(C::ForceWAVEToMap { wave_id: w, mapa: 0, x: 0, y: 0 }),
+                            None => self.aviso(uso),
+                        }
+                    } else if n == 4 {
+                        match (num::<u8>(&a0), num::<i16>(&todos[1]), num::<u8>(&todos[2]), num::<u8>(&todos[3])) {
+                            (Some(w), Some(m), Some(x), Some(y)) => {
+                                self.enviar(C::ForceWAVEToMap { wave_id: w, mapa: m, x, y })
+                            }
+                            _ => self.aviso(uso),
+                        }
+                    } else {
+                        self.aviso(uso);
+                    }
+                }
+                "REALMSG" => mensaje!(C::RoyalArmyMessage { message: a }),
+                "CAOSMSG" => mensaje!(C::ChaosLegionMessage { message: a }),
+                "CIUMSG" => mensaje!(C::CitizenMessage { message: a }),
+                "CRIMSG" => mensaje!(C::CriminalMessage { message: a }),
+                "TALKAS" => mensaje!(C::TalkAsNPC { message: a }),
+                "MASSDEST" => self.enviar(C::DestroyAllItemsInArea),
+                "ACEPTCONSE" => requiere!("/aceptconse NICKNAME", C::AcceptRoyalCouncilMember { user_name: a }),
+                "ACEPTCONSECAOS" => {
+                    requiere!("/aceptconsecaos NICKNAME", C::AcceptChaosCouncilMember { user_name: a })
+                }
+                "PISO" => self.enviar(C::ItemsInTheFloor),
+                "ESTUPIDO" => requiere!("/estupido NICKNAME", C::MakeDumb { user_name: a }),
+                "NOESTUPIDO" => requiere!("/noestupido NICKNAME", C::MakeDumbNoMore { user_name: a }),
+                "DUMPSECURITY" => self.enviar(C::DumpIPTables),
+                "KICKCONSE" => requiere!("/kickconse NICKNAME", C::CouncilKick { user_name: a }),
+                "TRIGGER" => {
+                    if hay {
+                        match num::<u8>(&a).filter(|t| *t <= 6) {
+                            Some(t) => self.enviar(C::SetTrigger { t_trigger: t }),
+                            None => self.aviso("Numero incorrecto. Utilice /trigger NUMERO."),
+                        }
+                    } else {
+                        self.enviar(C::AskTrigger);
+                    }
+                }
+                "BANIPLIST" => self.enviar(C::BannedIPList),
+                "BANIPRELOAD" => self.enviar(C::BannedIPReload),
+                "MIEMBROSCLAN" => requiere!("/miembrosclan GUILDNAME", C::GuildMemberList { guild: a }),
+                "BANCLAN" => requiere!("/banclan GUILDNAME", C::GuildBan { guild_name: a }),
+                "BANIP" => {
+                    if n >= 2 {
+                        let motivo = a[a0.len() + 1..].to_string();
+                        match ipv4(&a0) {
+                            Some(ip) => self.enviar(C::BanIP { by_ip: true, ip, user_name: String::new(), reason: motivo }),
+                            None => self.enviar(C::BanIP { by_ip: false, ip: [0; 4], user_name: a0.clone(), reason: motivo }),
+                        }
+                    } else {
+                        self.aviso("Faltan parámetros. Utilice /banip IP motivo o /banip nick motivo.");
+                    }
+                }
+                "UNBANIP" => {
+                    if !hay {
+                        self.aviso("Faltan parámetros. Utilice /unbanip IP.");
+                    } else if let Some(ip) = ipv4(&a) {
+                        self.enviar(C::UnbanIP { banned_ip: ip[0], banned_ip2: ip[1], banned_ip3: ip[2], banned_ip4: ip[3] });
+                    } else {
+                        self.aviso("IP incorrecta. Utilice /unbanip IP.");
+                    }
+                }
+                "CI" => {
+                    if hay {
+                        match num::<i16>(&a0) {
+                            Some(o) => self.enviar(C::CreateItem { obj: o }),
+                            None => self.aviso("Objeto incorrecto. Utilice /ci OBJETO."),
+                        }
+                    }
+                }
+                "DEST" => self.enviar(C::DestroyItems),
+                "NOCAOS" => requiere!("/nocaos NICKNAME", C::ChaosLegionKick { user_name: a }),
+                "NOREAL" => requiere!("/noreal NICKNAME", C::RoyalArmyKick { user_name: a }),
+                "FORCEMIDI" => {
+                    if !hay {
+                        self.aviso("Faltan parámetros. Utilice /forcemidi MIDI.");
+                    } else if let Some(m) = num::<u8>(&a0) {
+                        self.enviar(C::ForceMIDIAll { midi_id: m });
+                    } else {
+                        self.aviso("Midi incorrecto. Utilice /forcemidi MIDI.");
+                    }
+                }
+                "FORCEWAV" => {
+                    if !hay {
+                        self.aviso("Faltan parámetros. Utilice /forcewav WAV.");
+                    } else if let Some(m) = num::<u8>(&a0) {
+                        self.enviar(C::ForceWAVEAll { wave_id: m });
+                    } else {
+                        self.aviso("Wav incorrecto. Utilice /forcewav WAV.");
+                    }
+                }
+                "BORRARPENA" => {
+                    let p: Vec<&str> = a.splitn(3, '@').collect();
+                    if !hay {
+                        self.aviso("Faltan parámetros. Utilice /borrarpena NICK@PENA@NuevaPena.");
+                    } else if p.len() == 3 {
+                        match num::<u8>(p[1]) {
+                            Some(pena) => self.enviar(C::RemovePunishment {
+                                user_name: p[0].into(),
+                                punishment: pena,
+                                new_text: p[2].into(),
+                            }),
+                            None => self.aviso("Formato incorrecto. Utilice /borrarpena NICK@PENA@NuevaPena."),
+                        }
+                    } else {
+                        self.aviso("Formato incorrecto. Utilice /borrarpena NICK@PENA@NuevaPena.");
+                    }
+                }
+                "BLOQ" => self.enviar(C::TileBlockedToggle),
+                "MATA" => self.enviar(C::KillNPCNoRespawn),
+                "MASSKILL" => self.enviar(C::KillAllNearbyNPCs),
+                "LASTIP" => requiere!("/lastip NICKNAME", C::LastIP { user_name: a }),
+                "MOTDCAMBIA" => self.enviar(C::ChangeMOTD),
+                "SMSG" => mensaje!(C::SystemMessage { message: a }),
+                "ACC" => {
+                    if !hay {
+                        self.aviso("Faltan parámetros. Utilice /acc NPC.");
+                    } else if let Some(v) = num::<i16>(&a0) {
+                        self.enviar(C::CreateNPC { npc_index: v });
+                    } else {
+                        self.aviso("Npc incorrecto. Utilice /acc NPC.");
+                    }
+                }
+                "RACC" => {
+                    if !hay {
+                        self.aviso("Faltan parámetros. Utilice /racc NPC.");
+                    } else if let Some(v) = num::<i16>(&a0) {
+                        self.enviar(C::CreateNPCWithRespawn { npc_index: v });
+                    } else {
+                        self.aviso("Npc incorrecto. Utilice /racc NPC.");
+                    }
+                }
+                "NAVE" => self.enviar(C::NavigateToggle),
+                "HABILITAR" => self.enviar(C::ServerOpenToUsersToggle),
+                "APAGAR" => self.enviar(C::TurnOffServer),
+                "CONDEN" => requiere!("/conden NICKNAME", C::TurnCriminal { user_name: a }),
+                "RAJAR" => requiere!("/rajar NICKNAME", C::ResetFactions { user_name: a }),
+                "RAJARCLAN" => requiere!("/rajarclan NICKNAME", C::RemoveCharFromGuild { user_name: a }),
+                "LASTEMAIL" => requiere!("/lastemail NICKNAME", C::RequestCharMail { user_name: a }),
+                "APASS" => match a.split_once('@') {
+                    Some((x, y)) if hay => self.enviar(C::AlterPassword { user_name: x.into(), copy_from: y.into() }),
+                    _ if hay => self.aviso("Formato incorrecto. Utilice /apass PJSINPASS@PJCONPASS."),
+                    _ => self.aviso("Faltan parámetros. Utilice /apass PJSINPASS@PJCONPASS."),
+                },
+                "AEMAIL" => match a.split_once('-') {
+                    Some((x, y)) if hay && !x.is_empty() => {
+                        self.enviar(C::AlterMail { user_name: x.into(), new_mail: y.into() })
+                    }
+                    _ if hay => self.aviso("Formato incorrecto. Utilice /aemail NICKNAME-NUEVOMAIL."),
+                    _ => self.aviso("Faltan parámetros. Utilice /aemail NICKNAME-NUEVOMAIL."),
+                },
+                "ANAME" => match a.split_once('@') {
+                    Some((x, y)) if hay => self.enviar(C::AlterName { user_name: x.into(), new_name: y.into() }),
+                    _ if hay => self.aviso("Formato incorrecto. Utilice /aname ORIGEN@DESTINO."),
+                    _ => self.aviso("Faltan parámetros. Utilice /aname ORIGEN@DESTINO."),
+                },
+                "SLOT" => match a.split_once('@') {
+                    Some((x, y)) if hay => match num::<u8>(y) {
+                        Some(s) => self.enviar(C::CheckSlot { user_name: x.into(), slot: s }),
+                        None => self.aviso("Formato incorrecto. Utilice /slot NICK@SLOT."),
+                    },
+                    _ if hay => self.aviso("Formato incorrecto. Utilice /slot NICK@SLOT."),
+                    _ => self.aviso("Faltan parámetros. Utilice /slot NICK@SLOT."),
+                },
+                "CENTINELAACTIVADO" => self.enviar(C::ToggleCentinelActivated),
+                "DOBACKUP" => self.enviar(C::DoBackUp),
+                "SHOWCMSG" => requiere!("/showcmsg GUILDNAME", C::ShowGuildMessages { guild: a }),
+                "BUSCAR" => {
+                    if hay && !a0.is_empty() {
+                        self.enviar(C::SearchObj { user_obj: a0.clone() });
+                    }
+                }
+                "GUARDAMAPA" => self.enviar(C::SaveMap),
+                "MODMAPINFO" => {
+                    if n > 1 {
+                        let v = todos[1].clone();
+                        match a0.to_uppercase().as_str() {
+                            "PK" => self.enviar(C::ChangeMapInfoPK { is_map_pk: v == "1" }),
+                            "BACKUP" => self.enviar(C::ChangeMapInfoBackup { do_the_back_up: v == "1" }),
+                            "RESTRINGIR" => self.enviar(C::ChangeMapInfoRestricted { t_str: v }),
+                            "MAGIASINEFECTO" => self.enviar(C::ChangeMapInfoNoMagic { nomagic: v == "1" }),
+                            "INVISINEFECTO" => self.enviar(C::ChangeMapInfoNoInvi { noinvi: v == "1" }),
+                            "RESUSINEFECTO" => self.enviar(C::ChangeMapInfoNoResu { noresu: v == "1" }),
+                            "TERRENO" => self.enviar(C::ChangeMapInfoLand { t_str: v }),
+                            "ZONA" => self.enviar(C::ChangeMapInfoZone { t_str: v }),
+                            _ => {}
+                        }
+                    } else {
+                        self.aviso("Faltan parametros. Opciones: PK, BACKUP, RESTRINGIR, MAGIASINEFECTO, INVISINEFECTO, RESUSINEFECTO, TERRENO, ZONA");
+                    }
+                }
+                "GRABAR" => self.enviar(C::SaveChars),
+                "BORRAR" => {
+                    if a0.eq_ignore_ascii_case("SOS") {
+                        self.enviar(C::CleanSOS);
+                    }
+                }
+                "NOCHE" => self.enviar(C::Night),
+                "ECHARTODOSPJS" => self.enviar(C::KickAllChars),
+                "RELOADNPCS" => self.enviar(C::ReloadNPCs),
+                "RELOADSINI" => self.enviar(C::ReloadServerIni),
+                "RELOADHECHIZOS" => self.enviar(C::ReloadSpells),
+                "RELOADOBJ" => self.enviar(C::ReloadObjects),
+                "REINICIAR" => self.enviar(C::Restart),
+                "AUTOUPDATE" => self.enviar(C::ResetAutoUpdate),
+                "CHATCOLOR" => {
+                    if hay && n >= 3 {
+                        match (num::<u8>(&todos[0]), num::<u8>(&todos[1]), num::<u8>(&todos[2])) {
+                            (Some(r), Some(g), Some(b)) => self.enviar(C::ChatColor { r, g, b }),
+                            _ => self.aviso("Valor incorrecto. Utilice /chatcolor R G B."),
+                        }
+                    } else if !hay {
+                        self.enviar(C::ChatColor { r: 0, g: 255, b: 0 });
+                    } else {
+                        self.aviso("Faltan parámetros. Utilice /chatcolor R G B.");
+                    }
+                }
+                "IGNORADO" => self.enviar(C::Ignored),
+                "PING" => self.ping(true),
+                "DUELO" => self.enviar(C::Duelo),
+                "DEATH" => self.enviar(C::Death),
+                "SALIRDUELO" => self.enviar(C::SinDuelo),
+                "SALIRDEATH" => self.enviar(C::SinDeath),
+                // Del cliente nuevo.
+                "FPS" => self.mostrar_fps = !self.mostrar_fps,
+                _ => self.aviso("Comando desconocido. Escribí /AYUDA para ver la ayuda del servidor."),
+            }
+            return;
+        }
+
+        if let Some(nick) = cmd.strip_prefix('\\') {
+            if muerto {
+                self.aviso_muerto();
+                return;
+            }
+            let nombre = raw.split(' ').next().unwrap_or("")[1..].replace('+', " ").to_uppercase();
+            if nombre.is_empty() || nick.is_empty() {
+                return;
+            }
+            let destino = self.mundo.personajes.iter().find_map(|(&ci, p)| {
+                let n = p.nombre.to_uppercase();
+                let con_clan = format!("{nombre} <");
+                (n == nombre || n.starts_with(&con_clan)).then_some(ci)
+            });
+            if let Some(ci) = destino {
+                self.enviar(C::Whisper { target_char_index: ci, chat: args });
+            }
+            return;
+        }
+        if let Some(t) = raw.strip_prefix('-') {
+            if muerto {
+                self.aviso_muerto();
+            } else {
+                self.enviar(C::Talk { chat: t.to_string(), talk_mode: 2 });
+            }
+            return;
+        }
+        if let Some(t) = raw.strip_prefix(';') {
+            self.enviar(C::Talk { chat: t.to_string(), talk_mode: 3 });
+            return;
+        }
+        self.enviar(C::Talk { chat: raw.to_string(), talk_mode: 1 });
+    }
+
+    pub fn ping(&mut self, manual: bool) {
+        if self.ping_enviado.is_some() && !manual {
+            return;
+        }
+        self.ping_enviado = Some(macroquad::prelude::get_time());
+        self.ping_manual = manual;
+        self.enviar(C::Ping);
+    }
+
+    pub fn meditar(&mut self) {
+        if self.user.min_man == self.user.max_man && !self.user.meditando {
+            return;
+        }
+        if self.user.muerto() {
+            self.aviso_muerto();
+            return;
+        }
+        self.enviar(C::Meditate);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn numeros() {
+        assert_eq!(num::<u8>("12"), Some(12));
+        assert_eq!(num::<u8>("300"), None);
+        assert_eq!(num::<i16>("-5"), Some(-5));
+        assert_eq!(num::<i32>("x"), None);
+        assert_eq!(ipv4("1.2.3.4"), Some([1, 2, 3, 4]));
+        assert_eq!(ipv4("1.2.3"), None);
+    }
+}

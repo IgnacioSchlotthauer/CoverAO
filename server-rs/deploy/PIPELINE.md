@@ -13,6 +13,11 @@ el workflow dispara [`.github/workflows/servidor.yml`](../../.github/workflows/s
    - espera hasta 60 s a que el log diga `Escuchando en`. **Si no arranca, vuelve solo al
      binario anterior** y el workflow queda en rojo con el log del error.
 
+Antes de eso, un job en Windows compila el cliente nuevo y, si está el secreto
+`CLIENTE_CLAVE_FIRMA`, arma la carpeta firmada de parches del cliente; viaja en el mismo paquete
+y el script la copia a `/opt/coverao/actualizaciones` (el servidor la reparte por el puerto del
+juego). Si ese job falla, el servidor se despliega igual. Ver [ACTUALIZACIONES.md](ACTUALIZACIONES.md).
+
 Nunca toca `/etc/coverao/server.toml` ni los personajes y cuentas de `/var/lib/coverao`.
 Historial de despliegues en el VPS: `/var/log/coverao/deploys.log`.
 

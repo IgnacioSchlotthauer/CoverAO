@@ -393,14 +393,26 @@ impl World {
         particle: i16,
         life: i16,
     ) {
-        self.write(
-            user_index,
-            &ServerPacket::CharParticleCreateAlt {
-                particle,
-                life,
-                char_index,
-            },
-        );
+        // El cliente nuevo lee el formato de `HandleCharParticle` (2 enteros); al ejecutable
+        // viejo se le mandan los mismos bytes que el VB6 (3 enteros, R-016).
+        if self.users[user_index as usize].cliente_nuevo {
+            self.write(
+                user_index,
+                &ServerPacket::CharParticleCreate {
+                    particle,
+                    char_index,
+                },
+            );
+        } else {
+            self.write(
+                user_index,
+                &ServerPacket::CharParticleCreateAlt {
+                    particle,
+                    life,
+                    char_index,
+                },
+            );
+        }
     }
 
     /// `WriteObjectCreate` (Protocol.bas:14225).

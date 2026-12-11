@@ -81,6 +81,61 @@ pub fn decode_client_compat(data: &[u8], sin_hogar: bool) -> Decoded {
     }
 }
 
+/// ID del saludo con que se presenta el **cliente nuevo** (`ao-client`) apenas conecta, antes de
+/// cualquier otro paquete: `[ID_HOLA_CLIENTE_NUEVO, VERSION_CLIENTE_NUEVO]`.
+///
+/// No es un `ClientPacketID` (el último es 247): el ejecutable VB6 nunca lo manda y el servidor
+/// original lo rechazaría como desconocido. El servidor en Rust lo consume y marca la conexión
+/// como "cliente nuevo", que usa la numeración del fuente (sin la corrida de IDs de D-064) y
+/// recibe siempre el formato de `CharParticleCreate` que lee el cliente (R-016). Ver
+/// `crates/ao-client/ESTADO.md`.
+pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
+/// Versión del saludo del cliente nuevo.
+pub const VERSION_CLIENTE_NUEVO: u8 = 1;
+
+/// Bytes del saludo del cliente nuevo.
+pub fn hola_cliente_nuevo() -> [u8; 2] {
+    [ID_HOLA_CLIENTE_NUEVO, VERSION_CLIENTE_NUEVO]
+}
+
+/// Codifica una lista de paquetes de cliente en bytes (lo usa el cliente nuevo).
+pub fn encode_client(packets: &[ClientPacket]) -> QResult<Vec<u8>> {
+    let mut q = ByteQueue::with_capacity(usize::MAX);
+    for p in packets {
+        p.encode(&mut q)?;
+    }
+    Ok(q.as_slice().to_vec())
+}
+
+/// Resultado de decodificar el próximo paquete del servidor (lado cliente).
+// Se devuelve por valor una vez por paquete y se consume enseguida: no vale la pena una caja.
+#[allow(clippy::large_enum_variant)]
+#[derive(Debug, Clone, PartialEq)]
+pub enum DecodedServer {
+    /// Paquete completo; hay que consumir `usize` bytes.
+    Packet(ServerPacket, usize),
+    /// Faltan datos: esperar más bytes sin consumir nada.
+    Incomplete,
+    /// ID desconocido: el stream quedó desincronizado.
+    Unknown(u8),
+    /// Otro error (string inválida, etc.).
+    Error(QueueError),
+}
+
+/// Decodifica el próximo paquete del servidor sin modificar `data`.
+pub fn decode_server(data: &[u8]) -> DecodedServer {
+    if data.is_empty() {
+        return DecodedServer::Incomplete;
+    }
+    let mut r = Reader::new(data);
+    match ServerPacket::decode(&mut r) {
+        Ok(Some(p)) => DecodedServer::Packet(p, r.consumed()),
+        Ok(None) => DecodedServer::Unknown(data[0]),
+        Err(QueueError::NotEnoughData) => DecodedServer::Incomplete,
+        Err(e) => DecodedServer::Error(e),
+    }
+}
+
 /// Codifica una lista de paquetes de servidor en bytes (útil para tests y el cliente falso).
 pub fn encode_server(packets: &[ServerPacket]) -> QResult<Vec<u8>> {
     let mut q = ByteQueue::with_capacity(usize::MAX);
@@ -263,5 +318,91 @@ mod tests {
         }
         assert_eq!(r.remaining(), 0);
         assert_eq!(server::SERVER_PACKET_COUNT, 115);
+    }
+
+    /// Todos los IDs del servidor (0..114) se decodifican y vuelven a codificar igual, con cuerpo
+    /// de ceros y con cuerpos pseudoaleatorios; los demás IDs son desconocidos.
+    #[test]
+    fn servidor_ida_y_vuelta_todos_los_ids() {
+        for id in 0..=255u8 {
+            let mut buf = vec![id];
+            buf.extend(std::iter::repeat_n(0u8, 64));
+            match decode_server(&buf) {
+                DecodedServer::Packet(p, n) => {
+                    assert!(id < server::SERVER_PACKET_COUNT, "{id}");
+                    assert_eq!(p.id(), id);
+                    let b = encode_server(std::slice::from_ref(&p)).unwrap();
+                    assert_eq!(&b[..], &buf[..n], "{p:?}");
+                }
+                DecodedServer::Unknown(u) => {
+                    assert_eq!(u, id);
+                    assert!(id >= server::SERVER_PACKET_COUNT, "{id}");
+                }
+                o => panic!("{id}: {o:?}"),
+            }
+        }
+        let mut semilla: u32 = 12345;
+        let mut azar = || {
+            semilla = semilla.wrapping_mul(1_103_515_245).wrapping_add(12345);
+            ((semilla >> 16) % 5) as u8
+        };
+        for id in 0..server::SERVER_PACKET_COUNT {
+            for _ in 0..40 {
+                let mut buf = vec![id];
+                buf.extend((0..3000).map(|_| azar()));
+                let DecodedServer::Packet(p, _) = decode_server(&buf) else {
+                    continue;
+                };
+                let b = encode_server(std::slice::from_ref(&p)).unwrap();
+                match decode_server(&b) {
+                    DecodedServer::Packet(p2, n) => {
+                        assert_eq!(p2, p);
+                        assert_eq!(n, b.len());
+                    }
+                    o => panic!("{id}: {o:?}"),
+                }
+            }
+        }
+        // Incompleto: no se consume nada.
+        let b = encode_server(&[ServerPacket::ConsoleMsg {
+            chat: "hola".into(),
+            console: 1,
+            font_index: 3,
+        }])
+        .unwrap();
+        assert_eq!(decode_server(&b[..b.len() - 1]), DecodedServer::Incomplete);
+        assert_eq!(decode_server(&[]), DecodedServer::Incomplete);
+    }
+
+    /// Todos los IDs del cliente se codifican y se vuelven a leer igual, con cuerpos
+    /// pseudoaleatorios (el de ceros lo prueba `round_trip_todos_los_ids`).
+    #[test]
+    fn cliente_ida_y_vuelta_azar() {
+        let mut semilla: u32 = 777;
+        let mut azar = || {
+            semilla = semilla.wrapping_mul(1_103_515_245).wrapping_add(12345);
+            ((semilla >> 16) % 5) as u8
+        };
+        let mut vistos = std::collections::BTreeSet::new();
+        for id in 0..client::CLIENT_PACKET_COUNT {
+            for _ in 0..40 {
+                let mut buf = vec![id];
+                buf.extend((0..3000).map(|_| azar()));
+                let Decoded::Packet(p, _) = decode_client(&buf) else {
+                    continue;
+                };
+                vistos.insert(id);
+                let b = encode_client(std::slice::from_ref(&p)).unwrap();
+                assert_eq!(decode_client(&b), Decoded::Packet(p, b.len()));
+            }
+        }
+        assert_eq!(vistos.len(), client::CLIENT_PACKET_COUNT as usize);
+    }
+
+    #[test]
+    fn hola_cliente_nuevo_no_es_un_paquete() {
+        let h = hola_cliente_nuevo();
+        assert!(ClientPacket::name_of(h[0]).is_none());
+        assert_eq!(decode_client(&h), Decoded::Unknown(ID_HOLA_CLIENTE_NUEVO));
     }
 }

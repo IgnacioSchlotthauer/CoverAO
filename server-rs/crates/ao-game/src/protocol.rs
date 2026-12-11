@@ -42,10 +42,24 @@ impl World {
                 self.flush_buffer(ui);
                 return;
             };
+            // Saludo del cliente nuevo (no existe en el VB6): sólo antes de loguear.
+            if packet_id == ao_protocol::ID_HOLA_CLIENTE_NUEVO
+                && !self.users[ui as usize].flags.user_logged
+            {
+                if self.users[ui as usize].incoming_data.len() < 2 {
+                    self.flush_buffer(ui);
+                    return;
+                }
+                self.users[ui as usize].incoming_data.remove(2);
+                self.users[ui as usize].cliente_nuevo = true;
+                continue;
+            }
+            let sin_hogar =
+                self.opts.cliente_sin_hogar && !self.users[ui as usize].cliente_nuevo;
             // El `packetID <= LAST_CLIENT_PACKET_ID` del VB6 compara el ID del enum del
             // servidor: con el exe sin `Hogar` (D-064) hay que traducirlo antes (si no, el
             // 244 del exe, que es `Death` = 245, reseteaba `IdleCount`; R-007).
-            let packet_id = if self.opts.cliente_sin_hogar {
+            let packet_id = if sin_hogar {
                 ao_protocol::id_cliente_sin_hogar(packet_id)
             } else {
                 packet_id
@@ -68,7 +82,7 @@ impl World {
             }
             let decoded = decode_client_compat(
                 self.users[ui as usize].incoming_data.as_slice(),
-                self.opts.cliente_sin_hogar,
+                sin_hogar,
             );
             let (packet, len) = match decoded {
                 Decoded::Packet(p, n) => (p, n),

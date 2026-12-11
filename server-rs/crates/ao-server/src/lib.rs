@@ -6,6 +6,7 @@
 //! original.
 
 pub mod config;
+pub mod http;
 pub mod net;
 
 use ao_data::paths::DataPaths;

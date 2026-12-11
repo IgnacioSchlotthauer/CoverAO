@@ -13,6 +13,7 @@ vb6compat = { path = "crates/vb6compat" }
 ao-data = { path = "crates/ao-data" }
 ao-protocol = { path = "crates/ao-protocol" }
 ao-game = { path = "crates/ao-game" }
+ao-recursos = { path = "crates/ao-recursos" }
 encoding_rs = "0.8"
 byteorder = "1"
 thiserror = "1"

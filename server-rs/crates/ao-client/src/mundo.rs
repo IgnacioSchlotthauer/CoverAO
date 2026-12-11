@@ -1,0 +1,944 @@
+//! El mapa y los personajes, y cómo se dibujan (`TileEngine.bas` + `clsEngineDX8.RenderScreen`).
+//!
+//! La vista es de 17×13 baldosas de 32 píxeles (544×416), como el cliente VB6: el personaje
+//! propio queda en la baldosa (9, 7) de la vista. Las capas se dibujan en el orden del original:
+//! piso (1) y capa 2; después, fila por fila, objetos, capa 3 y personajes; partículas; techos (4),
+//! que se vuelven transparentes cuando el personaje está bajo techo.
+
+use crate::particulas::Grupo;
+use crate::recursos::{Anim, Recursos, VELOCIDAD_BASE};
+use ao_recursos::csm::Mapa;
+use macroquad::prelude::*;
+use std::collections::HashMap;
+
+pub const VISTA_W: i32 = 17;
+pub const VISTA_H: i32 = 13;
+pub const MITAD_W: i32 = 8;
+pub const MITAD_H: i32 = 6;
+pub const PX_W: f32 = (VISTA_W * 32) as f32;
+pub const PX_H: f32 = (VISTA_H * 32) as f32;
+/// Baldosas de más que se recorren alrededor de la vista (gráficos grandes, `TileBufferSize`).
+const BUFFER: i32 = 9;
+
+/// `CASPER_HEAD`: cabeza de fantasma (personaje muerto).
+pub const CABEZA_FANTASMA: i16 = 500;
+/// Direcciones (`E_Heading`).
+pub const NORTE: u8 = 1;
+pub const ESTE: u8 = 2;
+pub const SUR: u8 = 3;
+pub const OESTE: u8 = 4;
+
+pub fn delta(dir: u8) -> (i32, i32) {
+    match dir {
+        NORTE => (0, -1),
+        ESTE => (1, 0),
+        SUR => (0, 1),
+        OESTE => (-1, 0),
+        _ => (0, 0),
+    }
+}
+
+#[derive(Clone, Default)]
+pub struct ObjSuelo {
+    pub anim: Anim,
+    pub nombre: String,
+}
+
+#[derive(Clone, Default)]
+pub struct Baldosa {
+    /// Capas 1 a 4.
+    pub capa: [Anim; 4],
+    pub bloqueado: bool,
+    pub trigger: i16,
+    pub obj: Option<ObjSuelo>,
+    pub personaje: i16,
+    pub particula: Option<Box<Grupo>>,
+}
+
+#[derive(Clone)]
+pub struct Dialogo {
+    pub lineas: Vec<String>,
+    pub color: Color,
+    pub inicio: f64,
+    pub vida_ms: f64,
+}
+
+#[derive(Clone, Default)]
+pub struct Personaje {
+    pub cuerpo: i16,
+    pub cabeza: i16,
+    pub casco: i16,
+    pub arma: i16,
+    pub escudo: i16,
+    pub rumbo: u8,
+    pub x: i32,
+    pub y: i32,
+    pub mov_x: f32,
+    pub mov_y: f32,
+    pub dir_x: i32,
+    pub dir_y: i32,
+    pub moviendo: bool,
+    pub cuadro_caminar: f32,
+    pub nombre: String,
+    pub criminal: u8,
+    pub privilegios: u8,
+    pub color_nombre: Option<Color>,
+    pub invisible: bool,
+    pub muerto: bool,
+    pub fx: Option<(usize, Anim)>,
+    pub particulas: Vec<Grupo>,
+    pub dialogo: Option<Dialogo>,
+    /// Gráficos extra (auras de armas y escudos especiales: `PonerAura`).
+    pub aura: [(i32, Color); 3],
+    pub escudo_off_y: i32,
+    pub alfa: f32,
+    pub alfa_subiendo: bool,
+    pub pie: bool,
+}
+
+/// Un texto a dibujar encima del mundo (nombres, diálogos), en píxeles de la vista.
+pub struct TextoMundo {
+    pub texto: String,
+    pub x: f32,
+    pub y: f32,
+    pub color: Color,
+    pub centrado: bool,
+    pub negrita: bool,
+    pub tam: f32,
+}
+
+pub struct Mundo {
+    pub mapa: i16,
+    pub nombre_mapa: String,
+    pub info: ao_recursos::csm::InfoMapa,
+    pub baldosas: Vec<Baldosa>,
+    pub personajes: HashMap<i16, Personaje>,
+    pub user_char: i16,
+    pub user_x: i32,
+    pub user_y: i32,
+    /// `AddtoUserPos` y `OffsetCounter` (desplazamiento suave de la cámara).
+    pub add_x: i32,
+    pub add_y: i32,
+    pub off_x: f32,
+    pub off_y: f32,
+    pub user_moving: bool,
+    alfa_techo: f32,
+    pub luces: Vec<(i16, i16, i32, u8)>,
+    pub nombres: bool,
+    pub lluvia: bool,
+    /// Límites del área visible que manda el servidor (`CambioDeArea`).
+    pub area: (i32, i32, i32, i32),
+    pub textos: Vec<TextoMundo>,
+    /// Tinte de luz (día/noche), o blanco.
+    pub luz: Color,
+    gotas: Vec<(f32, f32, f32)>,
+}
+
+pub fn en_mapa(x: i32, y: i32) -> bool {
+    (1..=100).contains(&x) && (1..=100).contains(&y)
+}
+
+fn idx(x: i32, y: i32) -> usize {
+    ((y - 1) * 100 + (x - 1)) as usize
+}
+
+/// Color de nombre según `Priv` en `MakeChar`.
+pub fn color_priv_crear(p: u8) -> Option<Color> {
+    let c = |r: u8, g: u8, b: u8| Some(Color::from_rgba(r, g, b, 255));
+    match p {
+        1 => c(128, 128, 128),
+        2 => c(30, 60, 255),
+        3 => c(220, 0, 0),
+        4 => c(255, 128, 0),
+        5 => c(232, 225, 0),
+        6 => c(0, 190, 180),
+        _ => None,
+    }
+}
+
+/// Color de nombre según `Priv` en `HandleCharStatus`.
+pub fn color_priv_estado(p: u8) -> Option<Color> {
+    let c = |r: u8, g: u8, b: u8| Some(Color::from_rgba(r, g, b, 255));
+    match p {
+        1 => c(128, 128, 128),
+        2 => c(30, 60, 255),
+        3 => c(255, 0, 0),
+        4 => c(255, 128, 0),
+        5 => c(0, 160, 0),
+        6 => c(190, 220, 0),
+        _ => None,
+    }
+}
+
+impl Mundo {
+    pub fn new() -> Mundo {
+        Mundo {
+            mapa: 0,
+            nombre_mapa: String::new(),
+            info: Default::default(),
+            baldosas: vec![Baldosa::default(); 10000],
+            personajes: HashMap::new(),
+            user_char: 0,
+            user_x: 50,
+            user_y: 50,
+            add_x: 0,
+            add_y: 0,
+            off_x: 0.0,
+            off_y: 0.0,
+            user_moving: false,
+            alfa_techo: 255.0,
+            luces: Vec::new(),
+            nombres: true,
+            lluvia: false,
+            area: (1, 100, 1, 100),
+            textos: Vec::new(),
+            luz: WHITE,
+            gotas: Vec::new(),
+        }
+    }
+
+    pub fn b(&self, x: i32, y: i32) -> Option<&Baldosa> {
+        if en_mapa(x, y) {
+            self.baldosas.get(idx(x, y))
+        } else {
+            None
+        }
+    }
+
+    pub fn bm(&mut self, x: i32, y: i32) -> Option<&mut Baldosa> {
+        if en_mapa(x, y) {
+            self.baldosas.get_mut(idx(x, y))
+        } else {
+            None
+        }
+    }
+
+    /// `SwitchMap`: carga `Recursos/mapa<n>.csm`.
+    pub fn cargar_mapa(&mut self, r: &mut Recursos, n: i16) -> Result<(), String> {
+        let ruta = ao_recursos::buscar(&r.dir, &format!("Recursos/mapa{n}.csm"));
+        let b = std::fs::read(&ruta).map_err(|e| format!("No se encontró el mapa {n} ({e})."))?;
+        let m = Mapa::leer(&b).map_err(|e| format!("El mapa {n} está dañado: {e}"))?;
+        r.liberar_texturas_si_hace_falta();
+        self.personajes.clear();
+        let mut bs = vec![Baldosa::default(); 10000];
+        let (ancho, x0, y0) = (m.ancho(), m.tam[1] as i32, m.tam[3] as i32);
+        for (i, &g) in m.l1.iter().enumerate() {
+            let x = x0 + (i % ancho) as i32;
+            let y = y0 + (i / ancho) as i32;
+            if g > 0 && en_mapa(x, y) {
+                bs[idx(x, y)].capa[0] = Anim::nueva(r, g);
+            }
+        }
+        for &(x, y) in &m.bloqueos {
+            if en_mapa(x as i32, y as i32) {
+                bs[idx(x as i32, y as i32)].bloqueado = true;
+            }
+        }
+        for k in 0..3 {
+            for &(x, y, g) in &m.capas[k] {
+                if en_mapa(x as i32, y as i32) {
+                    bs[idx(x as i32, y as i32)].capa[k + 1] = Anim::nueva(r, g);
+                }
+            }
+        }
+        for &(x, y, t) in &m.triggers {
+            if en_mapa(x as i32, y as i32) {
+                bs[idx(x as i32, y as i32)].trigger = t;
+            }
+        }
+        for &(x, y, p) in &m.particulas {
+            if en_mapa(x as i32, y as i32) && p > 0 {
+                bs[idx(x as i32, y as i32)].particula = Grupo::nuevo(r, p as usize, 0).map(Box::new);
+            }
+        }
+        self.baldosas = bs;
+        self.luces = m.luces.clone();
+        self.info = m.info.clone();
+        self.mapa = n;
+        Ok(())
+    }
+
+    /// ¿Hay techo sobre la posición del personaje? (`bTecho`).
+    pub fn bajo_techo(&self) -> bool {
+        self.b(self.user_x, self.user_y)
+            .map(|b| matches!(b.trigger, 1 | 2 | 4 | 7) || b.trigger >= 20)
+            .unwrap_or(false)
+    }
+
+    /// `HayAgua`.
+    pub fn hay_agua(&self, x: i32, y: i32) -> bool {
+        self.b(x, y)
+            .map(|b| {
+                let g = b.capa[0].grh;
+                ((1505..=1520).contains(&g)
+                    || (5665..=5680).contains(&g)
+                    || (13547..=13562).contains(&g))
+                    && b.capa[1].grh == 0
+            })
+            .unwrap_or(false)
+    }
+
+    /// `LegalPos` (sin montura).
+    pub fn posicion_legal(&self, x: i32, y: i32, navegando: bool) -> bool {
+        let Some(b) = self.b(x, y) else { return false };
+        if b.bloqueado || b.personaje > 0 {
+            return false;
+        }
+        navegando == self.hay_agua(x, y)
+    }
+
+    // ---------- Personajes ----------
+
+    /// `MakeChar`.
+    #[allow(clippy::too_many_arguments)]
+    pub fn crear_personaje(
+        &mut self,
+        r: &Recursos,
+        ci: i16,
+        cuerpo: i16,
+        cabeza: i16,
+        rumbo: u8,
+        x: i32,
+        y: i32,
+        arma: i16,
+        escudo: i16,
+        casco: i16,
+    ) {
+        if let Some(viejo) = self.personajes.get(&ci) {
+            let (ox, oy) = (viejo.x, viejo.y);
+            if let Some(b) = self.bm(ox, oy) {
+                if b.personaje == ci {
+                    b.personaje = 0;
+                }
+            }
+        }
+        let p = self.personajes.entry(ci).or_default();
+        p.cuerpo = cuerpo;
+        p.cabeza = cabeza;
+        p.arma = if arma == 0 { 2 } else { arma };
+        p.escudo = if escudo == 0 { 2 } else { escudo };
+        p.casco = if casco == 0 { 2 } else { casco };
+        p.rumbo = if (1..=4).contains(&rumbo) { rumbo } else { SUR };
+        p.moviendo = false;
+        p.mov_x = 0.0;
+        p.mov_y = 0.0;
+        p.x = x;
+        p.y = y;
+        p.muerto = cabeza == CABEZA_FANTASMA;
+        if let Some(c) = color_priv_crear(p.privilegios) {
+            p.color_nombre = Some(c);
+        }
+        poner_aura(r, p);
+        if let Some(b) = self.bm(x, y) {
+            b.personaje = ci;
+        }
+    }
+
+    /// `EraseChar`.
+    pub fn borrar_personaje(&mut self, ci: i16) {
+        if let Some(p) = self.personajes.remove(&ci) {
+            if let Some(b) = self.bm(p.x, p.y) {
+                if b.personaje == ci {
+                    b.personaje = 0;
+                }
+            }
+        }
+    }
+
+    /// `Char_Move_By_Pos` (movimiento que manda el servidor).
+    pub fn mover_personaje_a(&mut self, ci: i16, nx: i32, ny: i32) {
+        let Some(p) = self.personajes.get(&ci) else { return };
+        let (x, y) = (p.x, p.y);
+        if let Some(b) = self.bm(x, y) {
+            if b.personaje == ci {
+                b.personaje = 0;
+            }
+        }
+        let (ax, ay) = (nx - x, ny - y);
+        if let Some(p) = self.personajes.get_mut(&ci) {
+            let mut rumbo = p.rumbo;
+            if ax > 0 {
+                rumbo = ESTE;
+            }
+            if ax < 0 {
+                rumbo = OESTE;
+            }
+            if ay < 0 {
+                rumbo = NORTE;
+            }
+            if ay > 0 {
+                rumbo = SUR;
+            }
+            p.x = nx;
+            p.y = ny;
+            p.mov_x = -32.0 * ax as f32;
+            p.mov_y = -32.0 * ay as f32;
+            // Saltos grandes (teletransporte): sin animación.
+            if ax.abs() > 1 || ay.abs() > 1 {
+                p.mov_x = 0.0;
+                p.mov_y = 0.0;
+            }
+            p.moviendo = true;
+            p.rumbo = rumbo;
+            p.dir_x = ax.signum();
+            p.dir_y = ay.signum();
+            if let Some((f, _)) = p.fx {
+                if (40..=49).contains(&f) {
+                    p.fx = None;
+                }
+            }
+        }
+        if let Some(b) = self.bm(nx, ny) {
+            b.personaje = ci;
+        }
+        let (x0, x1, y0, y1) = self.area;
+        if (nx < x0 || nx > x1 || ny < y0 || ny > y1)
+            && ci != self.user_char {
+                self.borrar_personaje(ci);
+            }
+    }
+
+    /// `Char_Move_By_Head` (el propio personaje o `ForceCharMove`).
+    pub fn mover_personaje_rumbo(&mut self, ci: i16, rumbo: u8) {
+        let Some(p) = self.personajes.get(&ci) else { return };
+        let (dx, dy) = delta(rumbo);
+        let (x, y) = (p.x, p.y);
+        let (nx, ny) = (x + dx, y + dy);
+        if let Some(b) = self.bm(x, y) {
+            if b.personaje == ci {
+                b.personaje = 0;
+            }
+        }
+        if let Some(b) = self.bm(nx, ny) {
+            b.personaje = ci;
+        }
+        if let Some(p) = self.personajes.get_mut(&ci) {
+            p.x = nx;
+            p.y = ny;
+            p.mov_x = -32.0 * dx as f32;
+            p.mov_y = -32.0 * dy as f32;
+            p.moviendo = true;
+            p.rumbo = rumbo;
+            p.dir_x = dx;
+            p.dir_y = dy;
+        }
+    }
+
+    /// `MoveScreen`.
+    pub fn mover_pantalla(&mut self, rumbo: u8) {
+        let (dx, dy) = delta(rumbo);
+        let (tx, ty) = (self.user_x + dx, self.user_y + dy);
+        if !en_mapa(tx, ty) {
+            return;
+        }
+        self.add_x = dx;
+        self.add_y = dy;
+        self.user_x = tx;
+        self.user_y = ty;
+        self.user_moving = true;
+    }
+
+    /// `CambioDeArea`.
+    pub fn cambio_de_area(&mut self, x: i32, y: i32) {
+        let min_x = (x / 9 - 1) * 9;
+        let min_y = (y / 9 - 1) * 9;
+        self.area = (min_x, min_x + 26, min_y, min_y + 26);
+        let (x0, x1, y0, y1) = self.area;
+        let fuera: Vec<i16> = self
+            .personajes
+            .iter()
+            .filter(|(&ci, p)| ci != self.user_char && (p.x < x0 || p.x > x1 || p.y < y0 || p.y > y1))
+            .map(|(&ci, _)| ci)
+            .collect();
+        for ci in fuera {
+            self.borrar_personaje(ci);
+        }
+        for yy in 1..=100 {
+            for xx in 1..=100 {
+                if xx < x0 || xx > x1 || yy < y0 || yy > y1 {
+                    self.baldosas[idx(xx, yy)].obj = None;
+                }
+            }
+        }
+    }
+
+    /// `SetCharacterFx`.
+    pub fn poner_fx(&mut self, r: &Recursos, ci: i16, fx: i16, vueltas: i16) {
+        let Some(p) = self.personajes.get_mut(&ci) else { return };
+        if fx <= 0 {
+            p.fx = None;
+            return;
+        }
+        let Some(d) = r.fxs.get(fx as usize) else { return };
+        let mut a = Anim::nueva(r, d.animacion as i32);
+        a.vueltas = vueltas as i32;
+        a.iniciada = r.cuadros(d.animacion as i32) > 1;
+        p.fx = Some((fx as usize, a));
+    }
+
+    pub fn decir(&mut self, ci: i16, texto: &str, color: Color) {
+        let Some(p) = self.personajes.get_mut(&ci) else { return };
+        let lineas = partir_dialogo(texto);
+        p.dialogo = Some(Dialogo {
+            lineas,
+            color,
+            inicio: get_time(),
+            vida_ms: 5000.0 + 100.0 * texto.chars().count() as f64,
+        });
+    }
+
+    // ---------- Dibujo ----------
+
+    /// Avanza la cámara (`RenderScreen`, primera parte).
+    fn avanzar_camara(&mut self, ms: f32) {
+        let ticks = ms * VELOCIDAD_BASE;
+        if self.user_moving {
+            if self.add_x != 0 {
+                self.off_x -= 8.0 * self.add_x as f32 * ticks;
+                if self.off_x.abs() >= 32.0 {
+                    self.off_x = 0.0;
+                    self.add_x = 0;
+                    self.user_moving = false;
+                }
+            }
+            if self.add_y != 0 {
+                self.off_y -= 8.0 * self.add_y as f32 * ticks;
+                if self.off_y.abs() >= 32.0 {
+                    self.off_y = 0.0;
+                    self.add_y = 0;
+                    self.user_moving = false;
+                }
+            }
+            if self.add_x == 0 && self.add_y == 0 {
+                self.user_moving = false;
+            }
+        }
+    }
+
+    /// Coordenadas de baldosa bajo un punto de la vista (en píxeles de la vista).
+    pub fn baldosa_en(&self, px: f32, py: f32) -> (i32, i32) {
+        let tx = self.user_x - MITAD_W + (px / 32.0).floor() as i32;
+        let ty = self.user_y - MITAD_H + (py / 32.0).floor() as i32;
+        (tx.clamp(1, 100), ty.clamp(1, 100))
+    }
+
+    /// Dibuja el mundo en la vista actual (la cámara ya apunta a la textura de 544×416).
+    pub fn dibujar(&mut self, r: &mut Recursos, ms: f32) {
+        self.textos.clear();
+        self.avanzar_camara(ms);
+        let tile_x = self.user_x - self.add_x;
+        let tile_y = self.user_y - self.add_y;
+        let off_x = self.off_x.round();
+        let off_y = self.off_y.round();
+        let px = |x: i32| ((x - tile_x + MITAD_W) * 32) as f32 + off_x;
+        let py = |y: i32| ((y - tile_y + MITAD_H) * 32) as f32 + off_y;
+        let luz = self.luz;
+
+        // Techos: se desvanecen bajo techo (5 por cada 18 ms).
+        let paso = ms / 18.0 * 5.0;
+        if self.bajo_techo() {
+            self.alfa_techo = (self.alfa_techo - paso).max(0.0);
+        } else {
+            self.alfa_techo = (self.alfa_techo + paso).min(255.0);
+        }
+
+        // Capas 1 y 2.
+        for y in (tile_y - MITAD_H - 1)..=(tile_y + MITAD_H + 1) {
+            for x in (tile_x - MITAD_W - 1)..=(tile_x + MITAD_W + 1) {
+                if !en_mapa(x, y) {
+                    continue;
+                }
+                let i = idx(x, y);
+                for k in 0..2 {
+                    let a = &mut self.baldosas[i].capa[k];
+                    if a.grh == 0 {
+                        continue;
+                    }
+                    a.avanzar(r, ms);
+                    let (g, c) = (a.grh, a.indice());
+                    r.dibujar_grh(g, c, px(x), py(y), luz, k == 1);
+                }
+            }
+        }
+
+        // Objetos, capa 3 y personajes, fila por fila.
+        let (min_y, max_y) = ((tile_y - MITAD_H - BUFFER).max(1), (tile_y + MITAD_H + BUFFER).min(100));
+        let (min_x, max_x) = ((tile_x - MITAD_W - BUFFER).max(1), (tile_x + MITAD_W + BUFFER).min(100));
+        for y in min_y..=max_y {
+            for x in min_x..=max_x {
+                let i = idx(x, y);
+                if let Some(o) = self.baldosas[i].obj.as_mut() {
+                    o.anim.avanzar(r, ms);
+                    let (g, c) = (o.anim.grh, o.anim.indice());
+                    r.dibujar_grh(g, c, px(x), py(y), luz, true);
+                }
+                let a = &mut self.baldosas[i].capa[2];
+                if a.grh != 0 {
+                    a.avanzar(r, ms);
+                    let (g, c) = (a.grh, a.indice());
+                    r.dibujar_grh(g, c, px(x), py(y), luz, true);
+                }
+                let ci = self.baldosas[i].personaje;
+                if ci != 0 {
+                    let ok = self.personajes.get(&ci).map(|p| p.x == x && p.y == y).unwrap_or(false);
+                    if ok {
+                        self.dibujar_personaje(r, ci, px(x), py(y), ms);
+                    } else {
+                        self.baldosas[i].personaje = 0;
+                    }
+                }
+            }
+        }
+
+        // Partículas del mapa.
+        for y in min_y..=max_y {
+            for x in min_x..=max_x {
+                let i = idx(x, y);
+                let muerto = if let Some(g) = self.baldosas[i].particula.as_mut() {
+                    g.dibujar(r, px(x) + 16.0, py(y) + 16.0, ms);
+                    g.muerto()
+                } else {
+                    false
+                };
+                if muerto {
+                    self.baldosas[i].particula = None;
+                }
+            }
+        }
+
+        // Techos.
+        let techo = Color::new(luz.r, luz.g, luz.b, self.alfa_techo / 255.0);
+        if self.alfa_techo > 0.5 {
+            for y in min_y..=max_y {
+                for x in min_x..=max_x {
+                    let a = &mut self.baldosas[idx(x, y)].capa[3];
+                    if a.grh != 0 {
+                        a.avanzar(r, ms);
+                        let (g, c) = (a.grh, a.indice());
+                        r.dibujar_grh(g, c, px(x), py(y), techo, true);
+                    }
+                }
+            }
+        }
+
+        if self.lluvia && !self.bajo_techo() {
+            self.dibujar_lluvia(ms);
+        }
+    }
+
+    fn dibujar_lluvia(&mut self, ms: f32) {
+        if self.gotas.len() < 160 {
+            for _ in 0..4 {
+                self.gotas.push((
+                    macroquad::rand::gen_range(0.0, PX_W + 100.0),
+                    macroquad::rand::gen_range(-PX_H, 0.0),
+                    macroquad::rand::gen_range(0.5, 1.0),
+                ));
+            }
+        }
+        let c = Color::new(0.7, 0.75, 0.9, 0.45);
+        for g in self.gotas.iter_mut() {
+            g.0 -= 0.25 * ms * g.2;
+            g.1 += 0.9 * ms * g.2;
+            if g.1 > PX_H || g.0 < -20.0 {
+                g.0 = macroquad::rand::gen_range(0.0, PX_W + 100.0);
+                g.1 = macroquad::rand::gen_range(-40.0, 0.0);
+            }
+            draw_line(g.0, g.1, g.0 + 3.0, g.1 - 10.0, 1.0, c);
+        }
+    }
+
+    /// `Char_Render`.
+    fn dibujar_personaje(&mut self, r: &mut Recursos, ci: i16, x: f32, y: f32, ms: f32) {
+        let ticks = ms * VELOCIDAD_BASE;
+        let luz = self.luz;
+        let nombres = self.nombres;
+        let es_user = ci == self.user_char;
+        let Some(p) = self.personajes.get_mut(&ci) else { return };
+        let mut movio = false;
+        if p.moviendo {
+            if p.dir_x != 0 {
+                p.mov_x += 8.0 * p.dir_x as f32 * ticks;
+                movio = true;
+                if (p.dir_x > 0 && p.mov_x >= 0.0) || (p.dir_x < 0 && p.mov_x <= 0.0) {
+                    p.mov_x = 0.0;
+                    p.dir_x = 0;
+                }
+            }
+            if p.dir_y != 0 {
+                p.mov_y += 8.0 * p.dir_y as f32 * ticks;
+                movio = true;
+                if (p.dir_y > 0 && p.mov_y >= 0.0) || (p.dir_y < 0 && p.mov_y <= 0.0) {
+                    p.mov_y = 0.0;
+                    p.dir_y = 0;
+                }
+            }
+        }
+        if !(1..=4).contains(&p.rumbo) {
+            p.rumbo = SUR;
+        }
+        let d = (p.rumbo - 1) as usize;
+        let cuerpo = r.cuerpos.get(p.cuerpo.max(0) as usize).cloned().unwrap_or_default();
+        let g_cuerpo = cuerpo.caminar[d] as i32;
+        if movio {
+            let n = r.cuadros(g_cuerpo).max(1) as f32;
+            p.cuadro_caminar += ms * VELOCIDAD_BASE * 0.5;
+            if p.cuadro_caminar > n {
+                p.cuadro_caminar = 1.0 + (p.cuadro_caminar % n).floor();
+            }
+        } else {
+            p.cuadro_caminar = 1.0;
+            p.moviendo = false;
+        }
+        let cuadro = (p.cuadro_caminar.floor() as usize).saturating_sub(1);
+        let x = (x + p.mov_x).round();
+        let y = (y + p.mov_y).round();
+
+        // Auras.
+        for k in [2usize, 0, 1] {
+            let (g, c) = p.aura[k];
+            if g != 0 {
+                let n = r.cuadros(g).max(1);
+                let f = ((get_time() * 9.0) as usize) % n;
+                r.dibujar_grh(g, f, x, y + 32.0, c, true);
+            }
+        }
+
+        let color = if !p.invisible && !p.muerto {
+            p.alfa = 0.0;
+            luz
+        } else {
+            // `RoofAlphaCalculateToAlpha`: parpadeo de transparencia.
+            if p.alfa_subiendo {
+                p.alfa += ticks * 6.7;
+                if p.alfa >= 255.0 {
+                    p.alfa = 255.0;
+                    p.alfa_subiendo = false;
+                }
+            } else {
+                p.alfa -= ticks * 6.7;
+                if p.alfa <= 0.0 {
+                    p.alfa = 0.0;
+                    p.alfa_subiendo = true;
+                }
+            }
+            let a = if p.invisible && !es_user { p.alfa / 255.0 * 0.5 } else { (p.alfa / 255.0).max(0.35) };
+            Color::new(luz.r, luz.g, luz.b, a)
+        };
+
+        let escudo = r.escudos.get(p.escudo.max(0) as usize).copied().unwrap_or([0; 4]);
+        let arma = r.armas.get(p.arma.max(0) as usize).copied().unwrap_or([0; 4]);
+        let cabeza = r.cabezas.get(p.cabeza.max(0) as usize).copied().unwrap_or([0; 4]);
+        let casco = r.cascos.get(p.casco.max(0) as usize).copied().unwrap_or([0; 4]);
+        let paso = if movio { cuadro } else { 0 };
+        let (n_esc, n_arma) = (r.cuadros(escudo[d] as i32).max(1), r.cuadros(arma[d] as i32).max(1));
+        let n_cuerpo = r.cuadros(g_cuerpo).max(1);
+        let anim = |g: i16| paso % if g == escudo[d] { n_esc } else { n_arma };
+        let (hx, hy) = (cuerpo.cabeza_x as f32, cuerpo.cabeza_y as f32);
+        let es_84 = p.cuerpo == 84;
+
+        if p.rumbo == ESTE && escudo[d] != 0 && !es_84 {
+            r.dibujar_grh(escudo[d] as i32, anim(escudo[d]), x, y - p.escudo_off_y as f32, color, true);
+        }
+        if g_cuerpo != 0 {
+            r.dibujar_grh(g_cuerpo, cuadro % n_cuerpo, x, y, color, true);
+        }
+        if cabeza[d] != 0 {
+            r.dibujar_grh(cabeza[d] as i32, 0, x + hx, y + hy, color, true);
+        }
+        if !es_84 {
+            if arma[d] != 0 && es_montura(p.cuerpo) {
+                r.dibujar_grh(arma[d] as i32, anim(arma[d]), x + hx, y + hy + 36.0, color, true);
+            }
+            if p.rumbo != ESTE && escudo[d] != 0 {
+                r.dibujar_grh(escudo[d] as i32, anim(escudo[d]), x, y - p.escudo_off_y as f32 + 3.0, color, true);
+            }
+            if casco[d] != 0 {
+                r.dibujar_grh(casco[d] as i32, 0, x + hx, y + hy, color, true);
+            }
+        }
+
+        // Nombre.
+        if nombres && !p.invisible && !p.nombre.is_empty() {
+            let col = p.color_nombre.unwrap_or(Color::from_rgba(255, 255, 255, 255));
+            let (n1, n2) = match p.nombre.find('<') {
+                Some(i) => (p.nombre[..i].trim_end().to_string(), p.nombre[i..].to_string()),
+                None => (p.nombre.clone(), String::new()),
+            };
+            self.textos.push(TextoMundo {
+                texto: n1,
+                x: x + 16.0,
+                y: y + 32.0,
+                color: col,
+                centrado: true,
+                negrita: true,
+                tam: 11.0,
+            });
+            let n2 = if p.privilegios == 5 { "<CoverAO Staff>".to_string() } else { n2 };
+            if !n2.is_empty() {
+                self.textos.push(TextoMundo {
+                    texto: n2,
+                    x: x + 16.0,
+                    y: y + 45.0,
+                    color: col,
+                    centrado: true,
+                    negrita: false,
+                    tam: 10.0,
+                });
+            }
+        }
+
+        // Diálogo.
+        if let Some(dl) = &p.dialogo {
+            let t = (get_time() - dl.inicio) * 1000.0;
+            if t > dl.vida_ms {
+                p.dialogo = None;
+            } else {
+                let base = y + hy - 4.0 - (dl.lineas.len() as f32) * 13.0;
+                for (k, l) in dl.lineas.iter().enumerate() {
+                    self.textos.push(TextoMundo {
+                        texto: l.clone(),
+                        x: x + 16.0,
+                        y: base + k as f32 * 13.0,
+                        color: dl.color,
+                        centrado: true,
+                        negrita: true,
+                        tam: 11.0,
+                    });
+                }
+            }
+        }
+
+        // Partículas del personaje.
+        p.particulas.retain(|g| !g.muerto());
+        for g in p.particulas.iter_mut() {
+            g.dibujar(r, x + 16.0, y, ms);
+        }
+
+        // FX (mezcla aditiva).
+        let mut fin_fx = false;
+        if let Some((f, a)) = p.fx.as_mut() {
+            a.avanzar(r, ms);
+            let d = r.fxs.get(*f).copied().unwrap_or_default();
+            let (g, c) = (a.grh, a.indice());
+            if let Some(m) = r.aditivo.clone() {
+                gl_use_material(&m);
+                r.dibujar_grh(g, c, x + d.offset_x as f32, y + d.offset_y as f32, WHITE, true);
+                gl_use_default_material();
+            } else {
+                r.dibujar_grh(g, c, x + d.offset_x as f32, y + d.offset_y as f32, WHITE, true);
+            }
+            if !a.iniciada {
+                fin_fx = true;
+            }
+        }
+        if fin_fx {
+            p.fx = None;
+        }
+    }
+}
+
+impl Default for Mundo {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// `isMontura` del VB6 (en realidad: cuerpos que no muestran el arma).
+fn es_montura(body: i16) -> bool {
+    !matches!(body, 416 | 415 | 412 | 381 | 383 | 384 | 382 | 413 | 292 | 291 | 317)
+}
+
+fn bgr(c: u32) -> Color {
+    Color::from_rgba((c & 0xFF) as u8, ((c >> 8) & 0xFF) as u8, ((c >> 16) & 0xFF) as u8, 255)
+}
+
+fn rgb_hex(c: u32) -> Color {
+    Color::from_rgba(((c >> 16) & 0xFF) as u8, ((c >> 8) & 0xFF) as u8, (c & 0xFF) as u8, 255)
+}
+
+/// `PonerAura`.
+pub fn poner_aura(r: &Recursos, p: &mut Personaje) {
+    let _ = r;
+    let _ = bgr;
+    p.aura = [(0, WHITE); 3];
+    if p.cuerpo == 255 {
+        p.aura[2] = (20206, rgb_hex(0xFFFD7E));
+    }
+    if p.escudo == 14 {
+        p.aura[1] = (20128, rgb_hex(0xFFCC33));
+    }
+    p.aura[0] = match p.arma {
+        23 => (20128, rgb_hex(0xFFCC33)),
+        24 => (20133, rgb_hex(0xFF3300)),
+        25 => (20152, rgb_hex(0xFF0000)),
+        26 => (20185, rgb_hex(0xFF0000)),
+        31 => (20155, rgb_hex(0xFF0000)),
+        27 => (20151, rgb_hex(0xFFFF00)),
+        28 => (20147, rgb_hex(0x0000FF)),
+        29 => (20146, rgb_hex(0x006B1B)),
+        30 => (20200, rgb_hex(0xCCFF33)),
+        32 => (20147, rgb_hex(0x0000FF)),
+        _ => (0, WHITE),
+    };
+    p.escudo_off_y = match p.cuerpo {
+        291 => 30,
+        415 | 384 | 382 => 16,
+        416 => 32,
+        282 | 292 | 317 => 20,
+        381 | 383 => 24,
+        _ => 0,
+    };
+    let off_cabeza = r.cuerpos.get(p.cuerpo.max(0) as usize).map(|c| c.cabeza_y).unwrap_or(0);
+    if off_cabeza == -28 {
+        p.escudo_off_y -= 5;
+    }
+}
+
+/// Parte un diálogo en líneas de hasta 18 caracteres (`clsDialogs.CreateDialog`).
+pub fn partir_dialogo(texto: &str) -> Vec<String> {
+    const MAX: usize = 18;
+    let mut out = Vec::new();
+    let mut linea = String::new();
+    for palabra in texto.split(' ') {
+        let largo = linea.chars().count();
+        let lp = palabra.chars().count();
+        if largo > 0 && largo + lp + 1 > MAX {
+            out.push(std::mem::take(&mut linea));
+        }
+        if !linea.is_empty() {
+            linea.push(' ');
+        }
+        linea.push_str(palabra);
+        while linea.chars().count() > MAX * 2 {
+            let corte: String = linea.chars().take(MAX).collect();
+            let resto: String = linea.chars().skip(MAX).collect();
+            out.push(corte);
+            linea = resto;
+        }
+    }
+    if !linea.is_empty() {
+        out.push(linea);
+    }
+    out
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dialogos() {
+        assert_eq!(partir_dialogo("hola"), vec!["hola"]);
+        let l = partir_dialogo("esto es un dialogo bastante largo para partir");
+        assert!(l.len() > 1);
+        assert!(l.iter().all(|x| x.chars().count() <= 36));
+    }
+
+    #[test]
+    fn area() {
+        let mut m = Mundo::new();
+        m.cambio_de_area(50, 50);
+        assert_eq!(m.area, (36, 62, 36, 62));
+    }
+}

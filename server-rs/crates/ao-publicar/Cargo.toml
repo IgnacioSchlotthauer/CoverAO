@@ -1,0 +1,20 @@
+[package]
+name = "ao-publicar"
+description = "Arma y firma la carpeta de actualizaciones del cliente de CoverAO"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ao-update = { path = "../ao-update" }
+anyhow.workspace = true
+chrono.workspace = true
+getrandom = "0.2"
+
+[lib]
+path = "src/lib.rs"
+
+[[bin]]
+name = "ao-publicar"
+path = "src/main.rs"

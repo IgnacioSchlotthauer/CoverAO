@@ -1,0 +1,20 @@
+[package]
+name = "ao-client"
+description = "Cliente nuevo de CoverAO (Rust + macroquad)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "coverao"
+path = "src/main.rs"
+
+[dependencies]
+ao-protocol.workspace = true
+ao-recursos.workspace = true
+ao-update = { path = "../ao-update" }
+serde.workspace = true
+toml.workspace = true
+chrono.workspace = true
+macroquad = { version = "0.4", default-features = false, features = ["audio"] }

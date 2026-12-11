@@ -1,0 +1,654 @@
+//! Estado completo del cliente: pantallas, datos del personaje, ventanas abiertas.
+
+use std::collections::VecDeque;
+use std::path::PathBuf;
+
+use ao_protocol::ClientPacket;
+use macroquad::prelude::*;
+
+use crate::config::Config;
+use crate::mundo::Mundo;
+use crate::recursos::Recursos;
+use crate::red::Red;
+use crate::sonido::Sonido;
+use crate::ui::Ui;
+
+pub const MAX_INVENTARIO: usize = 25;
+pub const MAX_HECHIZOS: usize = 35;
+pub const MAX_BANCO: usize = 40;
+pub const MAX_NPC: usize = 50;
+pub const NUM_SKILLS: usize = 27;
+pub const FLAGORO: u8 = MAX_INVENTARIO as u8 + 1;
+
+pub const RAZAS: [&str; 6] = ["Humano", "Elfo", "Drow", "Gnomo", "Enano", "Orco"];
+pub const CLASES: [&str; 18] = [
+    "Clerigo",
+    "Mago",
+    "Guerrero",
+    "Asesino",
+    "Ladron",
+    "Bardo",
+    "Druida",
+    "Gladiador",
+    "Paladin",
+    "Cazador",
+    "Pescador",
+    "Herrero",
+    "Leñador",
+    "Minero",
+    "Carpintero",
+    "Sastre",
+    "Mercenario",
+    "Nigromonte",
+];
+pub const SKILLS: [&str; NUM_SKILLS] = [
+    "Tácticas de combate",
+    "Combate con armas",
+    "Artes marciales",
+    "Apuñalar",
+    "Armas arrojadizas",
+    "Armas de proyectiles",
+    "Defensa con escudos",
+    "Magia",
+    "Resistencia mágica",
+    "Meditar",
+    "Ocultarse",
+    "Domar animales",
+    "Música",
+    "Robar",
+    "Comercio",
+    "Supervivencia",
+    "Liderazgo",
+    "Pesca",
+    "Minería",
+    "Talar árboles",
+    "Botánica",
+    "Herrería",
+    "Carpintería",
+    "Alquimia",
+    "Sastrería",
+    "Navegación",
+    "Equitación",
+];
+pub const ATRIBUTOS: [&str; 5] = ["Fuerza", "Agilidad", "Inteligencia", "Carisma", "Constitución"];
+
+pub fn nombre_raza(n: u8) -> &'static str {
+    RAZAS.get((n as usize).wrapping_sub(1)).copied().unwrap_or("?")
+}
+pub fn nombre_clase(n: u8) -> &'static str {
+    CLASES.get((n as usize).wrapping_sub(1)).copied().unwrap_or("?")
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Pantalla {
+    Conectar,
+    CrearCuenta,
+    Cuenta,
+    CrearPj,
+    Juego,
+}
+
+/// Qué hacer cuando se abre la conexión.
+#[derive(Clone, PartialEq, Debug)]
+pub enum AlConectar {
+    Nada,
+    EntrarCuenta,
+    CrearCuenta { mail: String, pregunta: u8, respuesta: String },
+}
+
+#[derive(Clone, Default, Debug)]
+pub struct Item {
+    pub obj: i16,
+    pub nombre: String,
+    pub cantidad: i32,
+    pub equipado: bool,
+    pub grh: i16,
+    #[allow(dead_code)]
+    pub tipo: u8,
+    pub max_hit: i16,
+    pub min_hit: i16,
+    pub def: i16,
+    pub precio: f32,
+    pub puede_usar: bool,
+}
+
+impl Item {
+    pub fn vacio(&self) -> bool {
+        self.obj == 0 && self.nombre.is_empty()
+    }
+}
+
+#[derive(Clone, Default, Debug)]
+pub struct Pj {
+    pub nombre: String,
+    pub cabeza: i16,
+    pub cuerpo: i16,
+    pub casco: u8,
+    #[allow(dead_code)]
+    pub arma: u8,
+    #[allow(dead_code)]
+    pub escudo: u8,
+    pub nivel: u8,
+    pub mapa: i16,
+    pub clase: u8,
+    pub color: u8,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum Canal {
+    Chat,
+    Combate,
+    Global,
+}
+
+#[derive(Clone, Debug)]
+pub struct Linea {
+    pub texto: String,
+    pub color: Color,
+    pub negrita: bool,
+    /// Sin fuente itálica: se guarda por si se agrega.
+    #[allow(dead_code)]
+    pub italica: bool,
+    pub canal: Canal,
+}
+
+#[derive(Clone, Default, Debug)]
+pub struct MiniStats {
+    pub ciudadanos: i32,
+    pub renegados: i32,
+    pub republicanos: i32,
+    pub armada: i32,
+    pub caos: i32,
+    pub milicianos: i32,
+    pub usuarios: i32,
+    pub npcs: i16,
+    pub clase: u8,
+    pub raza: u8,
+    pub genero: u8,
+}
+
+#[derive(Clone, Default, Debug)]
+pub struct Usuario {
+    pub nombre: String,
+    pub max_hp: i16,
+    pub min_hp: i16,
+    pub max_man: i16,
+    pub min_man: i16,
+    pub max_sta: i16,
+    pub min_sta: i16,
+    pub oro: i32,
+    pub nivel: u8,
+    pub elu: i32,
+    pub exp: i32,
+    pub max_agu: u8,
+    pub min_agu: u8,
+    pub max_ham: u8,
+    pub min_ham: u8,
+    pub atributos: [u8; 5],
+    pub skills: [u8; NUM_SKILLS],
+    pub skill_pts: i16,
+    pub mini: MiniStats,
+    pub fuerza: u8,
+    pub agilidad: u8,
+    pub navegando: bool,
+    pub montando: bool,
+    pub meditando: bool,
+    pub descansando: bool,
+    pub paralizado: bool,
+    pub ciego: bool,
+    pub estupido: bool,
+    pub seguro: bool,
+    pub seguro_resu: bool,
+    pub combate: bool,
+    pub pausa: bool,
+}
+
+impl Usuario {
+    pub fn muerto(&self) -> bool {
+        self.max_hp > 0 && self.min_hp <= 0
+    }
+}
+
+/// Diálogo de cantidad (tirar, comprar, vender, depositar...).
+#[derive(Clone, Debug)]
+pub enum Cantidad {
+    Tirar(u8),
+    TirarOro,
+}
+
+#[derive(Default)]
+pub struct VComercio {
+    pub sel_npc: Option<usize>,
+    pub sel_inv: Option<usize>,
+    pub cantidad: String,
+    pub scroll_npc: usize,
+    pub scroll_inv: usize,
+}
+
+#[derive(Default)]
+pub struct VBanco {
+    pub sel_banco: Option<usize>,
+    pub sel_inv: Option<usize>,
+    pub cantidad: String,
+    pub oro: String,
+    pub scroll_banco: usize,
+    pub scroll_inv: usize,
+}
+
+#[derive(Default)]
+pub struct VComercioUsu {
+    pub sel_inv: Option<usize>,
+    pub cantidad: String,
+    pub oferta_otro: Option<Item>,
+    pub mi_oferta: Option<(String, i32)>,
+    pub scroll: usize,
+}
+
+#[derive(Default)]
+pub struct VHerrero {
+    pub pestana: usize,
+    pub sel: Option<usize>,
+    pub scroll: usize,
+}
+
+#[derive(Default)]
+pub struct VCarpintero {
+    pub sel: Option<usize>,
+    pub scroll: usize,
+}
+
+/// Ventana genérica con una lista de textos (listas de GM, clanes, criaturas...).
+pub struct VLista {
+    pub titulo: String,
+    pub items: Vec<String>,
+    pub sel: Option<usize>,
+    pub scroll: usize,
+    pub tipo: TipoLista,
+}
+
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum TipoLista {
+    Clanes,
+    Entrenador,
+    Spawn,
+    Sos,
+    Propuestas { alianza: bool },
+    Alineacion,
+    Informativa,
+}
+
+#[derive(Default)]
+pub struct VLider {
+    pub clanes: Vec<String>,
+    pub miembros: Vec<String>,
+    pub noticias: String,
+    pub solicitudes: Vec<String>,
+    pub sel_clan: Option<usize>,
+    pub sel_miembro: Option<usize>,
+    pub sel_sol: Option<usize>,
+    pub s1: usize,
+    pub s2: usize,
+    pub s3: usize,
+}
+
+#[derive(Default)]
+pub struct VFundar {
+    pub nombre: String,
+    pub web: String,
+    pub desc: String,
+    pub codex: [String; 8],
+}
+
+#[derive(Default)]
+pub struct VOpciones {
+    pub cfg: Config,
+    pub esperando_tecla: Option<usize>,
+    pub pestana: usize,
+}
+
+/// Ventanas del juego (todas opcionales; pueden estar varias abiertas).
+#[derive(Default)]
+pub struct Ventanas {
+    pub comercio: Option<VComercio>,
+    pub banco: Option<VBanco>,
+    pub comercio_usu: Option<VComercioUsu>,
+    pub herrero: Option<VHerrero>,
+    pub carpintero: Option<VCarpintero>,
+    pub lista: Option<VLista>,
+    pub lider: Option<VLider>,
+    pub fundar: Option<VFundar>,
+    /// Texto informativo con título (detalles de clan, info de personaje, noticias...).
+    pub info: Option<(String, Vec<String>)>,
+    pub estadisticas: bool,
+    pub skills: Option<[u8; NUM_SKILLS]>,
+    pub opciones: Option<VOpciones>,
+    pub mapa: bool,
+    pub party: bool,
+    pub cantidad: Option<(Cantidad, String)>,
+    pub peticion: Option<String>,
+    pub cartel: Option<(String, i16)>,
+    pub party_texto: String,
+    pub solicitud_clan: Option<(String, String)>,
+    pub confirmar_salir: bool,
+    // Datos que llegan antes de abrir la ventana.
+    pub npc_inv: Vec<Item>,
+    pub armas_herrero: Vec<ao_protocol::server::SmithItem>,
+    pub armaduras_herrero: Vec<ao_protocol::server::SmithItem>,
+    pub objetos_carp: Vec<ao_protocol::server::CarpItem>,
+    pub foro: Vec<(String, String)>,
+}
+
+impl Ventanas {
+    /// ¿Hay alguna ventana que tome el teclado?
+    pub fn alguna_modal(&self) -> bool {
+        self.cantidad.is_some()
+            || self.fundar.is_some()
+            || self.opciones.is_some()
+            || self.solicitud_clan.is_some()
+            || self.confirmar_salir
+    }
+}
+
+#[derive(Default)]
+pub struct Intervalos {
+    pub atacar: f64,
+    pub hechizo: f64,
+    pub usar: f64,
+    pub trabajo: f64,
+    pub flechas: f64,
+    pub mover_chequeo: f64,
+}
+
+pub struct App {
+    pub cfg: Config,
+    pub ruta_cfg: PathBuf,
+    pub r: Recursos,
+    pub ui: Ui,
+    pub son: Sonido,
+    pub red: Option<Red>,
+    pub al_conectar: AlConectar,
+    pub pantalla: Pantalla,
+    pub mundo: Mundo,
+    pub mensajes: VecDeque<String>,
+    pub conectando: bool,
+
+    // Login
+    pub cuenta: String,
+    pub clave: String,
+    pub recordar: bool,
+    pub pjs: Vec<Pj>,
+    pub pj_sel: Option<usize>,
+    pub nueva_cuenta: [String; 5],
+    pub pregunta: usize,
+    pub crear: crate::pantallas::CrearPj,
+    /// Al cerrarse la conexión sin estar jugando, volver a entrar a la cuenta.
+    pub reentrar_cuenta: bool,
+
+    // Juego
+    pub logged: bool,
+    pub user: Usuario,
+    pub inv: Vec<Item>,
+    pub banco: Vec<Item>,
+    pub hechizos: Vec<(i16, String)>,
+    pub inv_sel: Option<usize>,
+    pub hech_sel: Option<usize>,
+    pub hech_scroll: usize,
+    pub pestana_inv: usize,
+    pub consola: Vec<Linea>,
+    pub consola_scroll: usize,
+    pub consola_filtro: Option<Canal>,
+    pub escribiendo: bool,
+    /// El chat se cerró en este cuadro (el mismo Enter no lo tiene que volver a abrir).
+    pub chat_cerrado: bool,
+    pub texto_chat: String,
+    pub historial: Vec<String>,
+    pub historial_i: usize,
+    pub usando_skill: u8,
+    pub iv: Intervalos,
+    pub ping_enviado: Option<f64>,
+    pub ping_ms: Option<u32>,
+    pub ping_manual: bool,
+    pub proximo_ping: f64,
+    pub v: Ventanas,
+    pub mostrar_fps: bool,
+    pub fps_suave: f32,
+    pub rt_mundo: Option<RenderTarget>,
+    pub salir_app: bool,
+    pub ultimo_minimapa: Option<(i16, Texture2D)>,
+    pub ultimo_cuadro: f64,
+    /// Rectángulos de las ventanas abiertas (este cuadro y el anterior), para que los clicks
+    /// sobre una ventana no lleguen al mapa ni al panel de abajo.
+    pub zonas: Vec<crate::ui::R>,
+    pub zonas_prev: Vec<crate::ui::R>,
+}
+
+impl App {
+    pub fn new(cfg: Config, ruta_cfg: PathBuf, r: Recursos) -> App {
+        let ui = Ui::new(r.fuente.clone(), r.fuente_negrita.clone());
+        let son = Sonido::new(&r.dir, &cfg.sonido);
+        let mut mundo = Mundo::new();
+        mundo.nombres = cfg.juego.nombres;
+        let recordar = cfg.cuenta.recordar;
+        let cuenta = if recordar { cfg.cuenta.nombre.clone() } else { String::new() };
+        let mostrar_fps = cfg.video.mostrar_fps;
+        App {
+            cfg,
+            ruta_cfg,
+            r,
+            ui,
+            son,
+            red: None,
+            al_conectar: AlConectar::Nada,
+            pantalla: Pantalla::Conectar,
+            mundo,
+            mensajes: VecDeque::new(),
+            conectando: false,
+            cuenta,
+            clave: String::new(),
+            recordar,
+            pjs: Vec::new(),
+            pj_sel: None,
+            nueva_cuenta: Default::default(),
+            pregunta: 0,
+            crear: Default::default(),
+            reentrar_cuenta: false,
+            logged: false,
+            user: Usuario::default(),
+            inv: vec![Item::default(); MAX_INVENTARIO],
+            banco: vec![Item::default(); MAX_BANCO],
+            hechizos: vec![(0, String::new()); MAX_HECHIZOS],
+            inv_sel: None,
+            hech_sel: None,
+            hech_scroll: 0,
+            pestana_inv: 0,
+            consola: Vec::new(),
+            consola_scroll: 0,
+            consola_filtro: None,
+            escribiendo: false,
+            chat_cerrado: false,
+            texto_chat: String::new(),
+            historial: Vec::new(),
+            historial_i: 0,
+            usando_skill: 0,
+            iv: Intervalos::default(),
+            ping_enviado: None,
+            ping_ms: None,
+            ping_manual: false,
+            proximo_ping: 0.0,
+            v: Ventanas::default(),
+            mostrar_fps,
+            fps_suave: 60.0,
+            rt_mundo: None,
+            salir_app: false,
+            ultimo_minimapa: None,
+            ultimo_cuadro: 0.0,
+            zonas: Vec::new(),
+            zonas_prev: Vec::new(),
+        }
+    }
+
+    pub fn enviar(&mut self, p: ClientPacket) {
+        if let Some(red) = self.red.as_mut() {
+            red.enviar(p);
+        }
+    }
+
+    pub fn mensaje(&mut self, m: impl Into<String>) {
+        let m = m.into();
+        crate::registro::info(&format!("mensaje: {m}"));
+        if self.mensajes.len() < 8 {
+            self.mensajes.push_back(m);
+        }
+    }
+
+    /// Agrega una línea a la consola.
+    pub fn consola(&mut self, texto: impl Into<String>, color: Color, negrita: bool, italica: bool, canal: Canal) {
+        let texto: String = texto.into();
+        for l in texto.split(['\r', '\n']).filter(|l| !l.is_empty()) {
+            self.consola.push(Linea { texto: l.to_string(), color, negrita, italica, canal });
+            if self.consola_scroll > 0 {
+                self.consola_scroll += 1;
+            }
+        }
+        let max = self.cfg.juego.lineas_consola.max(50);
+        if self.consola.len() > max {
+            let sobra = self.consola.len() - max;
+            self.consola.drain(..sobra);
+        }
+    }
+
+    /// Mensaje rojo en negrita en la consola de combate (como `AddtoRichTextBox(RecCombat, ..., 255,0,0,True)`).
+    pub fn combate(&mut self, texto: impl Into<String>) {
+        self.consola(texto, Color::from_rgba(255, 0, 0, 255), true, false, Canal::Combate);
+    }
+
+    /// Mensaje con un `FontType` del cliente viejo.
+    pub fn consola_fuente(&mut self, texto: impl Into<String>, fuente: u8, canal: Canal) {
+        let (c, b, i) = fuente_color(fuente);
+        self.consola(texto, c, b, i, canal);
+    }
+
+    /// Conecta (o reconecta) al servidor configurado.
+    pub fn conectar(&mut self, accion: AlConectar) {
+        if let Some(mut r) = self.red.take() {
+            r.cerrar();
+        }
+        let dir = self.cfg.direccion();
+        crate::registro::info(&format!("conectando a {dir}"));
+        self.red = Some(Red::conectar(&dir));
+        self.al_conectar = accion;
+        self.conectando = true;
+    }
+
+    pub fn desconectar(&mut self) {
+        if let Some(mut r) = self.red.take() {
+            r.cerrar();
+        }
+        self.conectando = false;
+    }
+
+    /// Vuelve todo el estado del juego a cero (al salir o desconectarse).
+    pub fn reiniciar_juego(&mut self) {
+        self.logged = false;
+        let nombres = self.mundo.nombres;
+        self.mundo = Mundo::new();
+        self.mundo.nombres = nombres;
+        self.user = Usuario::default();
+        self.inv = vec![Item::default(); MAX_INVENTARIO];
+        self.banco = vec![Item::default(); MAX_BANCO];
+        self.hechizos = vec![(0, String::new()); MAX_HECHIZOS];
+        self.inv_sel = None;
+        self.hech_sel = None;
+        self.v = Ventanas::default();
+        self.usando_skill = 0;
+        self.escribiendo = false;
+        self.texto_chat.clear();
+        self.ping_ms = None;
+        self.ping_enviado = None;
+        self.son.parar_musica();
+    }
+
+    pub fn guardar_config(&mut self) {
+        if self.recordar {
+            self.cfg.cuenta.recordar = true;
+            self.cfg.cuenta.nombre = self.cuenta.clone();
+        } else {
+            self.cfg.cuenta.recordar = false;
+            self.cfg.cuenta.nombre.clear();
+        }
+        self.cfg.juego.nombres = self.mundo.nombres;
+        self.cfg.video.mostrar_fps = self.mostrar_fps;
+        if let Err(e) = self.cfg.guardar(&self.ruta_cfg) {
+            crate::registro::error(&format!("no se pudo guardar la configuración: {e}"));
+        }
+    }
+}
+
+/// `FontTypes` del cliente viejo: (color, negrita, itálica).
+pub fn fuente_color(i: u8) -> (Color, bool, bool) {
+    let (r, g, b, n, it) = match i {
+        0 => (128, 128, 128, true, false),
+        1 => (0, 200, 200, true, false),
+        2 => (255, 255, 255, false, false),
+        3 => (0, 191, 128, false, false),
+        4 => (65, 190, 156, true, false),
+        5 => (130, 130, 130, true, false),
+        6 => (255, 180, 250, false, false),
+        7 => (255, 255, 255, false, true),
+        8 => (255, 255, 255, true, false),
+        9 => (255, 255, 0, false, true),
+        10 => (228, 199, 27, false, false),
+        11 => (130, 130, 255, true, false),
+        12 => (255, 60, 0, true, false),
+        13 => (0, 200, 255, true, false),
+        14 => (255, 50, 0, true, false),
+        15 => (0, 255, 0, false, false),
+        16 => (0, 255, 0, false, true),
+        17 => (30, 255, 30, true, true),
+        18 => (0, 0, 230, true, false),
+        19 => (30, 150, 30, true, false),
+        20 => (0, 128, 0, true, false),
+        21 => (0, 255, 255, false, true),
+        22 => (122, 0, 0, true, false),
+        _ => (255, 255, 255, false, false),
+    };
+    (Color::from_rgba(r, g, b, 255), n, it)
+}
+
+/// Lee un texto con colores `texto~r~g~b~negrita~italica` (`ReadField(..., 126)`).
+pub fn texto_con_color(chat: &str) -> Option<(String, Color, bool, bool)> {
+    let pos = chat.find('~')?;
+    let campos: Vec<&str> = chat.split('~').collect();
+    let n = |i: usize| -> f64 { campos.get(i).map(|s| ao_recursos::indices::val(s)).unwrap_or(0.0) };
+    let c = |v: f64| v.clamp(0.0, 255.0) as u8;
+    Some((
+        chat[..pos].to_string(),
+        Color::from_rgba(c(n(1)), c(n(2)), c(n(3)), 255),
+        n(4) != 0.0,
+        n(5) != 0.0,
+    ))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn colores_en_texto() {
+        let (t, c, b, i) = texto_con_color("Hola mundo~255~0~10~1~0").unwrap();
+        assert_eq!(t, "Hola mundo");
+        assert_eq!(c, Color::from_rgba(255, 0, 10, 255));
+        assert!(b);
+        assert!(!i);
+        assert!(texto_con_color("sin color").is_none());
+        let (_, c, _, _) = texto_con_color("x~999~3~4").unwrap();
+        assert_eq!(c, Color::from_rgba(255, 3, 4, 255));
+    }
+
+    #[test]
+    fn nombres() {
+        assert_eq!(nombre_raza(1), "Humano");
+        assert_eq!(nombre_clase(18), "Nigromonte");
+        assert_eq!(nombre_clase(0), "?");
+    }
+}

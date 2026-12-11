@@ -26,3 +26,7 @@ path = "src/lib.rs"
 [[bin]]
 name = "ao-server"
 path = "src/main.rs"
+
+[dev-dependencies]
+ao-update = { path = "../ao-update" }
+ao-publicar = { path = "../ao-publicar" }

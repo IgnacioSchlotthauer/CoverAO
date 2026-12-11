@@ -7,9 +7,10 @@
 //! Por defecto guarda en una carpeta de salida y **no toca** los mapas del repo; con
 //! `--escribir-en-repo` escribe en `Servidor/Maps/` y `Cliente/Recursos/` dejando un `.bak`.
 
-mod csm;
-mod recursos;
 mod web;
+
+/// Los lectores viven en `ao-recursos` (compartidos con el cliente nuevo).
+use ao_recursos::{csm, recursos};
 
 use anyhow::{bail, Context, Result};
 use std::path::{Path, PathBuf};

@@ -1,0 +1,1115 @@
+//! Ventanas del juego (F4): comercio con NPC, banco, comercio entre usuarios, herrería y
+//! carpintería, clanes, party, estadísticas, skills, opciones, mapa del mundo y diálogos.
+
+use ao_protocol::ClientPacket as C;
+use macroquad::prelude::*;
+
+use crate::app::*;
+use crate::teclas;
+use crate::ui::{self, r, OpcCampo, R};
+
+fn texto_item(it: &Item, precio: bool) -> String {
+    if it.vacio() {
+        return "Nada".into();
+    }
+    if precio {
+        format!("{} ({}) — ${}", it.nombre, it.cantidad, it.precio.round() as i64)
+    } else {
+        format!("{} ({})", it.nombre, it.cantidad)
+    }
+}
+
+fn cantidad(s: &str) -> i32 {
+    s.trim().parse::<i32>().unwrap_or(0)
+}
+
+const NUMERO: OpcCampo = OpcCampo { clave: false, max: 9, solo_numeros: true };
+const TEXTO: OpcCampo = OpcCampo { clave: false, max: 200, solo_numeros: false };
+
+impl App {
+    /// Ventana con registro de su rectángulo (ver [`App::zonas`]).
+    fn ventana(&mut self, a: R, titulo: &str) -> bool {
+        self.zonas.push(a);
+        self.ui.ventana(a, titulo)
+    }
+
+    /// Detalle del ítem seleccionado debajo de una lista.
+    fn detalle_item(&mut self, it: &Item, x: f32, y: f32) {
+        if it.vacio() {
+            return;
+        }
+        let (w, h) = (32.0, 32.0);
+        self.ui.rect(r(x, y, 36.0, 36.0), Color::new(0.0, 0.0, 0.0, 0.6));
+        self.grh_ui(it.grh as i32, x + 2.0, y + 2.0, w, h, WHITE);
+        let mut l = vec![it.nombre.clone()];
+        let mut s = String::new();
+        if it.max_hit > 0 {
+            s += &format!("Golpe {}/{}  ", it.min_hit, it.max_hit);
+        }
+        if it.def > 0 {
+            s += &format!("Defensa {}  ", it.def);
+        }
+        if it.precio > 0.0 {
+            s += &format!("Valor ${}", it.precio.round() as i64);
+        }
+        l.push(s);
+        for (i, t) in l.iter().enumerate() {
+            self.ui.texto(t, x + 42.0, y + 2.0 + i as f32 * 16.0, 12.0, ui::C_TEXTO);
+        }
+    }
+
+    /// Dibuja todas las ventanas abiertas.
+    pub fn ventanas(&mut self) {
+        if self.v.comercio.is_some() {
+            self.v_comercio();
+        }
+        if self.v.banco.is_some() {
+            self.v_banco();
+        }
+        if self.v.comercio_usu.is_some() {
+            self.v_comercio_usu();
+        }
+        if self.v.herrero.is_some() {
+            self.v_herrero();
+        }
+        if self.v.carpintero.is_some() {
+            self.v_carpintero();
+        }
+        if self.v.lider.is_some() {
+            self.v_lider();
+        }
+        if self.v.lista.is_some() {
+            self.v_lista();
+        }
+        if self.v.estadisticas {
+            self.v_estadisticas();
+        }
+        if self.v.skills.is_some() {
+            self.v_skills();
+        }
+        if self.v.party {
+            self.v_party();
+        }
+        if self.v.mapa {
+            self.v_mapa();
+        }
+        if self.v.info.is_some() {
+            self.v_info();
+        }
+        if self.v.peticion.is_some() {
+            self.v_peticion();
+        }
+        if self.v.fundar.is_some() {
+            self.v_fundar();
+        }
+        if self.v.solicitud_clan.is_some() {
+            self.v_solicitud_clan();
+        }
+        if self.v.cantidad.is_some() {
+            self.v_cantidad();
+        }
+        if self.v.opciones.is_some() {
+            self.v_opciones();
+        }
+        if self.v.confirmar_salir {
+            self.v_salir();
+        }
+        // Escape cierra las ventanas comunes (no las de comercio, que avisan al servidor).
+        if self.ui.escape && !self.escribiendo && self.ui.foco.is_none() && self.mensajes.is_empty() {
+            if self.v.cantidad.take().is_some() || self.v.opciones.take().is_some() || std::mem::take(&mut self.v.confirmar_salir) {
+                return;
+            }
+            self.v.info = None;
+            self.v.peticion = None;
+            self.v.lista = None;
+            self.v.estadisticas = false;
+            self.v.skills = None;
+            self.v.party = false;
+            self.v.mapa = false;
+            self.v.herrero = None;
+            self.v.carpintero = None;
+            self.v.lider = None;
+            self.v.cartel = None;
+            if self.usando_skill != 0 {
+                self.usando_skill = 0;
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ Comercio con NPC
+
+    fn v_comercio(&mut self) {
+        let a = r(120.0, 90.0, 560.0, 420.0);
+        if self.ventana(a, "Comerciar") {
+            self.enviar(C::CommerceEnd);
+            self.v.comercio = None;
+            return;
+        }
+        let Some(mut v) = self.v.comercio.take() else { return };
+        if self.v.npc_inv.len() < MAX_NPC {
+            self.v.npc_inv.resize(MAX_NPC, Item::default());
+        }
+        let npc: Vec<String> = self.v.npc_inv.iter().map(|i| texto_item(i, true)).collect();
+        let inv: Vec<String> = self.inv.iter().map(|i| texto_item(i, true)).collect();
+        self.ui.texto_ex("Vendedor", a.x + 14.0, a.y + 30.0, 13.0, ui::C_TITULO, true);
+        self.ui.texto_ex("Tu inventario", a.x + 290.0, a.y + 30.0, 13.0, ui::C_TITULO, true);
+        let l1 = r(a.x + 12.0, a.y + 48.0, 260.0, 250.0);
+        let l2 = r(a.x + 288.0, a.y + 48.0, 260.0, 250.0);
+        if let Some((i, _)) = self.ui.lista(l1, &npc, v.sel_npc, &mut v.scroll_npc, 16.0) {
+            v.sel_npc = Some(i);
+            v.sel_inv = None;
+        }
+        if let Some((i, _)) = self.ui.lista(l2, &inv, v.sel_inv, &mut v.scroll_inv, 16.0) {
+            v.sel_inv = Some(i);
+            v.sel_npc = None;
+        }
+        let it = match (v.sel_npc, v.sel_inv) {
+            (Some(i), _) => self.v.npc_inv.get(i).cloned(),
+            (_, Some(i)) => self.inv.get(i).cloned(),
+            _ => None,
+        };
+        if let Some(it) = it {
+            self.detalle_item(&it, a.x + 14.0, a.y + 306.0);
+        }
+        let y = a.y + a.h - 70.0;
+        self.ui.texto("Cantidad:", a.x + 290.0, y + 4.0, 13.0, ui::C_TEXTO);
+        self.ui.campo("com.cant", r(a.x + 360.0, y, 80.0, 22.0), &mut v.cantidad, NUMERO);
+        let n = cantidad(&v.cantidad).clamp(1, 10000) as i16;
+        if self.ui.boton_ex(r(a.x + 14.0, a.y + a.h - 38.0, 160.0, 28.0), "Comprar", v.sel_npc.is_some()) {
+            if let Some(i) = v.sel_npc {
+                self.enviar(C::CommerceBuy { slot: i as u8 + 1, amount: n });
+            }
+        }
+        if self.ui.boton_ex(r(a.x + 290.0, a.y + a.h - 38.0, 160.0, 28.0), "Vender", v.sel_inv.is_some()) {
+            if let Some(i) = v.sel_inv {
+                self.enviar(C::CommerceSell { slot: i as u8 + 1, amount: n });
+            }
+        }
+        if self.ui.boton(r(a.x + a.w - 90.0, a.y + a.h - 38.0, 76.0, 28.0), "Salir") {
+            self.enviar(C::CommerceEnd);
+            return;
+        }
+        if self.v.comercio.is_none() {
+            self.v.comercio = Some(v);
+        }
+    }
+
+    // ------------------------------------------------------------------ Banco
+
+    fn v_banco(&mut self) {
+        let a = r(120.0, 90.0, 560.0, 440.0);
+        if self.ventana(a, "Bóveda") {
+            self.enviar(C::BankEnd);
+            self.v.banco = None;
+            return;
+        }
+        let Some(mut v) = self.v.banco.take() else { return };
+        let banco: Vec<String> = self.banco.iter().map(|i| texto_item(i, false)).collect();
+        let inv: Vec<String> = self.inv.iter().map(|i| texto_item(i, false)).collect();
+        self.ui.texto_ex("Bóveda", a.x + 14.0, a.y + 30.0, 13.0, ui::C_TITULO, true);
+        self.ui.texto_ex("Tu inventario", a.x + 290.0, a.y + 30.0, 13.0, ui::C_TITULO, true);
+        let l1 = r(a.x + 12.0, a.y + 48.0, 260.0, 240.0);
+        let l2 = r(a.x + 288.0, a.y + 48.0, 260.0, 240.0);
+        if let Some((i, _)) = self.ui.lista(l1, &banco, v.sel_banco, &mut v.scroll_banco, 16.0) {
+            v.sel_banco = Some(i);
+            v.sel_inv = None;
+        }
+        if let Some((i, _)) = self.ui.lista(l2, &inv, v.sel_inv, &mut v.scroll_inv, 16.0) {
+            v.sel_inv = Some(i);
+            v.sel_banco = None;
+        }
+        let it = match (v.sel_banco, v.sel_inv) {
+            (Some(i), _) => self.banco.get(i).cloned(),
+            (_, Some(i)) => self.inv.get(i).cloned(),
+            _ => None,
+        };
+        if let Some(it) = it {
+            self.detalle_item(&it, a.x + 14.0, a.y + 296.0);
+        }
+        let y = a.y + 340.0;
+        self.ui.texto("Cantidad:", a.x + 290.0, y + 4.0, 13.0, ui::C_TEXTO);
+        self.ui.campo("ban.cant", r(a.x + 360.0, y, 80.0, 22.0), &mut v.cantidad, NUMERO);
+        let n = cantidad(&v.cantidad).clamp(1, 10000) as i16;
+        let yb = a.y + a.h - 76.0;
+        if self.ui.boton_ex(r(a.x + 14.0, yb, 160.0, 26.0), "Retirar", v.sel_banco.is_some()) {
+            if let Some(i) = v.sel_banco {
+                self.enviar(C::BankExtractItem { slot: i as u8 + 1, amount: n });
+            }
+        }
+        if self.ui.boton_ex(r(a.x + 290.0, yb, 160.0, 26.0), "Depositar", v.sel_inv.is_some()) {
+            if let Some(i) = v.sel_inv {
+                self.enviar(C::BankDeposit { slot: i as u8 + 1, amount: n });
+            }
+        }
+        // Oro.
+        let yo = a.y + a.h - 40.0;
+        self.ui.texto(&format!("Oro encima: {}", self.user.oro), a.x + 14.0, yo + 5.0, 12.0, Color::from_rgba(255, 215, 80, 255));
+        self.ui.campo("ban.oro", r(a.x + 170.0, yo, 90.0, 24.0), &mut v.oro, NUMERO);
+        let oro = cantidad(&v.oro);
+        if self.ui.boton_ex(r(a.x + 266.0, yo, 110.0, 24.0), "Depositar oro", oro > 0) {
+            self.enviar(C::BankDepositGold { amount: oro });
+            v.oro.clear();
+        }
+        if self.ui.boton_ex(r(a.x + 380.0, yo, 100.0, 24.0), "Retirar oro", oro > 0) {
+            self.enviar(C::BankExtractGold { amount: oro });
+            v.oro.clear();
+        }
+        if self.ui.boton(r(a.x + a.w - 72.0, yo, 60.0, 24.0), "Salir") {
+            self.enviar(C::BankEnd);
+            return;
+        }
+        if self.v.banco.is_none() {
+            self.v.banco = Some(v);
+        }
+    }
+
+    // ------------------------------------------------------------------ Comercio entre usuarios
+
+    fn v_comercio_usu(&mut self) {
+        let a = r(150.0, 100.0, 500.0, 380.0);
+        if self.ventana(a, "Comerciar con otro usuario") {
+            self.enviar(C::UserCommerceEnd);
+            self.v.comercio_usu = None;
+            return;
+        }
+        let Some(mut v) = self.v.comercio_usu.take() else { return };
+        let inv: Vec<String> = self.inv.iter().map(|i| texto_item(i, false)).collect();
+        self.ui.texto_ex("Tu inventario", a.x + 14.0, a.y + 30.0, 13.0, ui::C_TITULO, true);
+        let l = r(a.x + 12.0, a.y + 48.0, 230.0, 240.0);
+        if let Some((i, _)) = self.ui.lista(l, &inv, v.sel_inv, &mut v.scroll, 16.0) {
+            v.sel_inv = Some(i);
+        }
+        self.ui.texto("Cantidad:", a.x + 14.0, a.y + 298.0, 13.0, ui::C_TEXTO);
+        self.ui.campo("cu.cant", r(a.x + 84.0, a.y + 294.0, 80.0, 22.0), &mut v.cantidad, NUMERO);
+        let n = cantidad(&v.cantidad).max(1);
+        if self.ui.boton_ex(r(a.x + 12.0, a.y + 324.0, 110.0, 24.0), "Ofrecer ítem", v.sel_inv.is_some()) {
+            if let Some(i) = v.sel_inv {
+                self.enviar(C::UserCommerceOffer { slot: i as u8 + 1, amount: n });
+                v.mi_oferta = Some((self.inv[i].nombre.clone(), n));
+            }
+        }
+        if self.ui.boton(r(a.x + 128.0, a.y + 324.0, 114.0, 24.0), "Ofrecer oro") {
+            self.enviar(C::UserCommerceOffer { slot: FLAGORO, amount: n });
+            v.mi_oferta = Some(("Oro".into(), n));
+        }
+        let x = a.x + 262.0;
+        self.ui.texto_ex("Tu oferta", x, a.y + 30.0, 13.0, ui::C_TITULO, true);
+        let mia = v.mi_oferta.as_ref().map(|(n, c)| format!("{n} ({c})")).unwrap_or_else(|| "(nada)".into());
+        self.ui.texto(&mia, x, a.y + 50.0, 13.0, ui::C_TEXTO);
+        self.ui.texto_ex("Oferta del otro", x, a.y + 90.0, 13.0, ui::C_TITULO, true);
+        match v.oferta_otro.clone() {
+            Some(it) => self.detalle_item(&Item { nombre: format!("{} ({})", it.nombre, it.cantidad), ..it }, x, a.y + 110.0),
+            None => self.ui.texto("Esperando la oferta…", x, a.y + 110.0, 13.0, ui::C_GRIS),
+        }
+        if self.ui.boton_ex(r(x, a.y + 300.0, 110.0, 28.0), "Aceptar", v.oferta_otro.is_some()) {
+            self.enviar(C::UserCommerceOk);
+        }
+        if self.ui.boton(r(x + 116.0, a.y + 300.0, 110.0, 28.0), "Rechazar") {
+            self.enviar(C::UserCommerceReject);
+        }
+        if self.ui.boton(r(x + 116.0, a.y + 336.0, 110.0, 28.0), "Cancelar") {
+            self.enviar(C::UserCommerceEnd);
+            return;
+        }
+        if self.v.comercio_usu.is_none() {
+            self.v.comercio_usu = Some(v);
+        }
+    }
+
+    // ------------------------------------------------------------------ Herrería / carpintería
+
+    fn v_herrero(&mut self) {
+        let a = r(200.0, 110.0, 400.0, 360.0);
+        if self.ventana(a, "Herrería") {
+            self.v.herrero = None;
+            return;
+        }
+        let Some(mut v) = self.v.herrero.take() else { return };
+        for (i, t) in ["Armas", "Armaduras"].iter().enumerate() {
+            if self.ui.boton(r(a.x + 12.0 + i as f32 * 120.0, a.y + 30.0, 116.0, 22.0), t) {
+                v.pestana = i;
+                v.sel = None;
+                v.scroll = 0;
+            }
+        }
+        let lista = if v.pestana == 0 { &self.v.armas_herrero } else { &self.v.armaduras_herrero };
+        let items: Vec<String> = lista.iter().map(|s| format!("{} (hierro {}, plata {}, oro {})", s.name, s.ling_h, s.ling_p, s.ling_o)).collect();
+        let indices: Vec<i16> = lista.iter().map(|s| s.index).collect();
+        if let Some((i, doble)) = self.ui.lista(r(a.x + 12.0, a.y + 58.0, a.w - 24.0, 246.0), &items, v.sel, &mut v.scroll, 17.0) {
+            v.sel = Some(i);
+            if doble {
+                self.enviar(C::CraftBlacksmith { item: indices[i] });
+            }
+        }
+        if self.ui.boton_ex(r(a.x + 12.0, a.y + a.h - 40.0, 150.0, 28.0), "Construir", v.sel.is_some()) {
+            if let Some(i) = v.sel {
+                self.enviar(C::CraftBlacksmith { item: indices[i] });
+            }
+        }
+        if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0), "Cerrar") {
+            return;
+        }
+        self.v.herrero = Some(v);
+    }
+
+    fn v_carpintero(&mut self) {
+        let a = r(200.0, 110.0, 400.0, 360.0);
+        if self.ventana(a, "Carpintería") {
+            self.v.carpintero = None;
+            return;
+        }
+        let Some(mut v) = self.v.carpintero.take() else { return };
+        let items: Vec<String> = self.v.objetos_carp.iter().map(|s| format!("{} (madera {})", s.name, s.madera)).collect();
+        let indices: Vec<i16> = self.v.objetos_carp.iter().map(|s| s.index).collect();
+        if let Some((i, doble)) = self.ui.lista(r(a.x + 12.0, a.y + 32.0, a.w - 24.0, 272.0), &items, v.sel, &mut v.scroll, 17.0) {
+            v.sel = Some(i);
+            if doble {
+                self.enviar(C::CraftCarpenter { item: indices[i] });
+            }
+        }
+        if self.ui.boton_ex(r(a.x + 12.0, a.y + a.h - 40.0, 150.0, 28.0), "Construir", v.sel.is_some()) {
+            if let Some(i) = v.sel {
+                self.enviar(C::CraftCarpenter { item: indices[i] });
+            }
+        }
+        if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0), "Cerrar") {
+            return;
+        }
+        self.v.carpintero = Some(v);
+    }
+
+    // ------------------------------------------------------------------ Listas
+
+    fn v_lista(&mut self) {
+        let Some(mut v) = self.v.lista.take() else { return };
+        let a = r(230.0, 110.0, 340.0, 360.0);
+        if self.ventana(a, &v.titulo.clone()) {
+            return;
+        }
+        if let Some((i, doble)) = self.ui.lista(r(a.x + 12.0, a.y + 32.0, a.w - 24.0, 266.0), &v.items, v.sel, &mut v.scroll, 17.0) {
+            v.sel = Some(i);
+            if doble && v.tipo == TipoLista::Clanes {
+                self.enviar(C::GuildRequestDetails { unused: v.items[i].clone() });
+            }
+        }
+        let sel = v.sel.and_then(|i| v.items.get(i).cloned());
+        let hay = sel.is_some();
+        let y = a.y + a.h - 50.0;
+        let mut cerrar = false;
+        match v.tipo {
+            TipoLista::Clanes => {
+                if self.ui.boton_ex(r(a.x + 12.0, y, 100.0, 26.0), "Detalles", hay) {
+                    self.enviar(C::GuildRequestDetails { unused: sel.clone().unwrap_or_default() });
+                }
+                if self.ui.boton_ex(r(a.x + 118.0, y, 130.0, 26.0), "Pedir ingreso", hay) {
+                    self.v.solicitud_clan = Some((sel.clone().unwrap_or_default(), String::new()));
+                    self.ui.foco = Some(ui::id("sol.texto"));
+                }
+            }
+            TipoLista::Entrenador => {
+                if self.ui.boton_ex(r(a.x + 12.0, y, 140.0, 26.0), "Pelear", hay) {
+                    if let Some(i) = v.sel {
+                        self.enviar(C::Train { pet_index: i as u8 + 1 });
+                        cerrar = true;
+                    }
+                }
+            }
+            TipoLista::Spawn => {
+                if self.ui.boton_ex(r(a.x + 12.0, y, 140.0, 26.0), "Invocar", hay) {
+                    if let Some(i) = v.sel {
+                        self.enviar(C::SpawnCreature { npc: i as i16 + 1 });
+                    }
+                }
+            }
+            TipoLista::Sos => {
+                let nombre = sel.clone().unwrap_or_default();
+                let nombre = nombre.split(" - ").next().unwrap_or("").to_string();
+                if self.ui.boton_ex(r(a.x + 12.0, y, 100.0, 26.0), "Ir", hay) {
+                    self.enviar(C::GoToChar { user_name: nombre.clone() });
+                }
+                if self.ui.boton_ex(r(a.x + 118.0, y, 100.0, 26.0), "Borrar", hay) {
+                    self.enviar(C::SOSRemove { user_name: nombre });
+                    if let Some(i) = v.sel.take() {
+                        v.items.remove(i);
+                    }
+                }
+            }
+            TipoLista::Propuestas { alianza } => {
+                let g = sel.clone().unwrap_or_default();
+                if self.ui.boton_ex(r(a.x + 12.0, y, 96.0, 26.0), "Detalles", hay) {
+                    if alianza {
+                        self.enviar(C::GuildAllianceDetails { guild: g.clone() });
+                    } else {
+                        self.enviar(C::GuildPeaceDetails { guild: g.clone() });
+                    }
+                }
+                if self.ui.boton_ex(r(a.x + 112.0, y, 96.0, 26.0), "Aceptar", hay) {
+                    if alianza {
+                        self.enviar(C::GuildAcceptAlliance { guild: g.clone() });
+                    } else {
+                        self.enviar(C::GuildAcceptPeace { guild: g.clone() });
+                    }
+                    cerrar = true;
+                }
+                if self.ui.boton_ex(r(a.x + 212.0, y, 96.0, 26.0), "Rechazar", hay) {
+                    if alianza {
+                        self.enviar(C::GuildRejectAlliance { guild: g });
+                    } else {
+                        self.enviar(C::GuildRejectPeace { guild: g });
+                    }
+                    cerrar = true;
+                }
+            }
+            TipoLista::Alineacion => {
+                if self.ui.boton_ex(r(a.x + 12.0, y, 140.0, 26.0), "Fundar", hay) {
+                    if let Some(i) = v.sel {
+                        // Real, mal, neutral, legal, criminal (`eClanType`).
+                        let tipo = [0u8, 1, 2, 4, 5][i.min(4)];
+                        self.enviar(C::GuildFundate { clan_type: tipo });
+                        cerrar = true;
+                    }
+                }
+            }
+            TipoLista::Informativa => {}
+        }
+        if self.ui.boton(r(a.x + a.w - 92.0, y, 80.0, 26.0), "Cerrar") || cerrar {
+            return;
+        }
+        if self.v.lista.is_none() {
+            self.v.lista = Some(v);
+        }
+    }
+
+    fn v_solicitud_clan(&mut self) {
+        let a = r(220.0, 200.0, 360.0, 170.0);
+        let Some((clan, mut texto)) = self.v.solicitud_clan.take() else { return };
+        if self.ventana(a, &format!("Pedir ingreso a {clan}")) {
+            return;
+        }
+        self.ui.texto("Contale al líder por qué querés entrar:", a.x + 12.0, a.y + 34.0, 13.0, ui::C_TEXTO);
+        let enter = self.ui.campo("sol.texto", r(a.x + 12.0, a.y + 56.0, a.w - 24.0, 24.0), &mut texto, TEXTO);
+        if self.ui.boton(r(a.x + 12.0, a.y + a.h - 44.0, 120.0, 28.0), "Enviar") || enter {
+            self.enviar(C::GuildRequestMembership { guild: clan, application: texto });
+            self.ui.foco = None;
+            return;
+        }
+        if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 44.0, 100.0, 28.0), "Cancelar") {
+            self.ui.foco = None;
+            return;
+        }
+        self.v.solicitud_clan = Some((clan, texto));
+    }
+
+    // ------------------------------------------------------------------ Clan (líder)
+
+    fn v_lider(&mut self) {
+        let a = r(110.0, 70.0, 580.0, 470.0);
+        if self.ventana(a, "Administración del clan") {
+            self.v.lider = None;
+            return;
+        }
+        let Some(mut v) = self.v.lider.take() else { return };
+        let col = 180.0;
+        // Clanes.
+        self.ui.texto_ex("Clanes", a.x + 12.0, a.y + 30.0, 13.0, ui::C_TITULO, true);
+        if let Some((i, _)) = self.ui.lista(r(a.x + 12.0, a.y + 48.0, col, 200.0), &v.clanes, v.sel_clan, &mut v.s1, 16.0) {
+            v.sel_clan = Some(i);
+        }
+        let clan = v.sel_clan.and_then(|i| v.clanes.get(i).cloned());
+        let y = a.y + 254.0;
+        let hay = clan.is_some();
+        if self.ui.boton_ex(r(a.x + 12.0, y, 88.0, 22.0), "Detalles", hay) {
+            self.enviar(C::GuildRequestDetails { unused: clan.clone().unwrap_or_default() });
+        }
+        if self.ui.boton_ex(r(a.x + 104.0, y, 88.0, 22.0), "Guerra", hay) {
+            self.enviar(C::GuildDeclareWar { guild: clan.clone().unwrap_or_default() });
+        }
+        if self.ui.boton_ex(r(a.x + 12.0, y + 26.0, 88.0, 22.0), "Ofrecer paz", hay) {
+            self.enviar(C::GuildOfferPeace { guild: clan.clone().unwrap_or_default(), proposal: "Propuesta de paz".into() });
+        }
+        if self.ui.boton_ex(r(a.x + 104.0, y + 26.0, 88.0, 22.0), "Ofrecer alianza", hay) {
+            self.enviar(C::GuildOfferAlliance { guild: clan.clone().unwrap_or_default(), proposal: "Propuesta de alianza".into() });
+        }
+        if self.ui.boton(r(a.x + 12.0, y + 52.0, 88.0, 22.0), "Propuestas paz") {
+            self.v.lista = Some(VLista { titulo: "Propuestas de paz".into(), items: vec![], sel: None, scroll: 0, tipo: TipoLista::Propuestas { alianza: false } });
+            self.enviar(C::GuildPeacePropList);
+        }
+        if self.ui.boton(r(a.x + 104.0, y + 52.0, 88.0, 22.0), "Prop. alianza") {
+            self.v.lista = Some(VLista { titulo: "Propuestas de alianza".into(), items: vec![], sel: None, scroll: 0, tipo: TipoLista::Propuestas { alianza: true } });
+            self.enviar(C::GuildAlliancePropList);
+        }
+        // Miembros.
+        let x2 = a.x + 12.0 + col + 12.0;
+        self.ui.texto_ex(&format!("Miembros ({})", v.miembros.len()), x2, a.y + 30.0, 13.0, ui::C_TITULO, true);
+        if let Some((i, _)) = self.ui.lista(r(x2, a.y + 48.0, col, 200.0), &v.miembros, v.sel_miembro, &mut v.s2, 16.0) {
+            v.sel_miembro = Some(i);
+        }
+        let miembro = v.sel_miembro.and_then(|i| v.miembros.get(i).cloned());
+        if self.ui.boton_ex(r(x2, y, 88.0, 22.0), "Información", miembro.is_some()) {
+            self.enviar(C::GuildMemberInfo { unused: miembro.clone().unwrap_or_default() });
+        }
+        if self.ui.boton_ex(r(x2 + 92.0, y, 88.0, 22.0), "Echar", miembro.is_some()) {
+            self.enviar(C::GuildKickMember { user_name: miembro.clone().unwrap_or_default() });
+        }
+        if self.ui.boton(r(x2, y + 26.0, 180.0, 22.0), "Abrir elecciones") {
+            self.enviar(C::GuildOpenElections);
+        }
+        // Solicitudes.
+        let x3 = x2 + col + 12.0;
+        self.ui.texto_ex("Solicitudes", x3, a.y + 30.0, 13.0, ui::C_TITULO, true);
+        if let Some((i, _)) = self.ui.lista(r(x3, a.y + 48.0, col, 200.0), &v.solicitudes, v.sel_sol, &mut v.s3, 16.0) {
+            v.sel_sol = Some(i);
+        }
+        let sol = v.sel_sol.and_then(|i| v.solicitudes.get(i).cloned());
+        let hay = sol.is_some();
+        if self.ui.boton_ex(r(x3, y, 88.0, 22.0), "Ver", hay) {
+            self.enviar(C::GuildRequestJoinerInfo { user: sol.clone().unwrap_or_default() });
+        }
+        if self.ui.boton_ex(r(x3 + 92.0, y, 88.0, 22.0), "Aceptar", hay) {
+            self.enviar(C::GuildAcceptNewMember { user_name: sol.clone().unwrap_or_default() });
+            if let Some(i) = v.sel_sol.take() {
+                v.solicitudes.remove(i);
+            }
+        }
+        if self.ui.boton_ex(r(x3, y + 26.0, 180.0, 22.0), "Rechazar", hay) {
+            self.enviar(C::GuildRejectNewMember { user_name: sol.unwrap_or_default(), reason: "Solicitud rechazada.".into() });
+            if let Some(i) = v.sel_sol.take() {
+                v.solicitudes.remove(i);
+            }
+        }
+        // Noticias.
+        self.ui.texto_ex("Noticias del clan", a.x + 12.0, a.y + 340.0, 13.0, ui::C_TITULO, true);
+        self.ui.campo("lid.noticias", r(a.x + 12.0, a.y + 360.0, a.w - 24.0, 24.0), &mut v.noticias, OpcCampo { clave: false, max: 400, solo_numeros: false });
+        if self.ui.boton(r(a.x + 12.0, a.y + 390.0, 160.0, 24.0), "Actualizar noticias") {
+            self.enviar(C::GuildUpdateNews { unused: v.noticias.clone() });
+        }
+        if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 38.0, 100.0, 28.0), "Cerrar") {
+            return;
+        }
+        self.v.lider = Some(v);
+    }
+
+    fn v_fundar(&mut self) {
+        let a = r(170.0, 60.0, 460.0, 480.0);
+        if self.ventana(a, "Fundar clan") {
+            self.v.fundar = None;
+            return;
+        }
+        let Some(mut v) = self.v.fundar.take() else { return };
+        let mut y = a.y + 32.0;
+        self.ui.texto("Nombre del clan", a.x + 12.0, y, 13.0, ui::C_TEXTO);
+        self.ui.campo("fun.nombre", r(a.x + 12.0, y + 16.0, a.w - 24.0, 22.0), &mut v.nombre, OpcCampo { clave: false, max: 30, solo_numeros: false });
+        y += 44.0;
+        self.ui.texto("Sitio web", a.x + 12.0, y, 13.0, ui::C_TEXTO);
+        self.ui.campo("fun.web", r(a.x + 12.0, y + 16.0, a.w - 24.0, 22.0), &mut v.web, TEXTO);
+        y += 44.0;
+        self.ui.texto("Descripción", a.x + 12.0, y, 13.0, ui::C_TEXTO);
+        self.ui.campo("fun.desc", r(a.x + 12.0, y + 16.0, a.w - 24.0, 22.0), &mut v.desc, TEXTO);
+        y += 44.0;
+        self.ui.texto("Códice (mandamientos del clan, al menos 4)", a.x + 12.0, y, 13.0, ui::C_TEXTO);
+        y += 18.0;
+        for i in 0..8 {
+            let mut c = std::mem::take(&mut v.codex[i]);
+            self.ui.campo(&format!("fun.codex{i}"), r(a.x + 12.0, y, a.w - 24.0, 20.0), &mut c, TEXTO);
+            v.codex[i] = c;
+            y += 24.0;
+        }
+        let llenos = v.codex.iter().filter(|c| !c.trim().is_empty()).count();
+        if self.ui.boton_ex(r(a.x + 12.0, a.y + a.h - 40.0, 140.0, 28.0), "Fundar", !v.nombre.trim().is_empty() && llenos >= 4) {
+            let codex = v.codex.iter().filter(|c| !c.trim().is_empty()).cloned().collect::<Vec<_>>().join("\0");
+            self.enviar(C::CreateNewGuild { desc: v.desc.clone(), guild_name: v.nombre.trim().to_string(), site: v.web.clone(), codex });
+            self.ui.foco = None;
+            return;
+        }
+        if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0), "Cancelar") {
+            self.ui.foco = None;
+            return;
+        }
+        self.v.fundar = Some(v);
+    }
+
+    // ------------------------------------------------------------------ Textos
+
+    fn v_info(&mut self) {
+        let Some((titulo, lineas)) = self.v.info.take() else { return };
+        let a = r(200.0, 90.0, 400.0, 420.0);
+        if self.ventana(a, &titulo) {
+            return;
+        }
+        let mut filas = Vec::new();
+        for l in &lineas {
+            if l.is_empty() {
+                filas.push(String::new());
+            } else {
+                filas.extend(self.ui.envolver(l, a.w - 30.0, 13.0));
+            }
+        }
+        let mut scroll = 0usize;
+        self.ui.lista(r(a.x + 10.0, a.y + 30.0, a.w - 20.0, a.h - 76.0), &filas, None, &mut scroll, 16.0);
+        if self.ui.boton(r(a.x + a.w / 2.0 - 50.0, a.y + a.h - 38.0, 100.0, 28.0), "Cerrar") {
+            return;
+        }
+        if self.v.info.is_none() {
+            self.v.info = Some((titulo, lineas));
+        }
+    }
+
+    fn v_peticion(&mut self) {
+        let Some(t) = self.v.peticion.take() else { return };
+        let a = r(220.0, 160.0, 360.0, 240.0);
+        if self.ventana(a, "Solicitud") {
+            return;
+        }
+        let l = self.ui.envolver(&t, a.w - 24.0, 13.0);
+        for (i, s) in l.iter().enumerate().take(10) {
+            self.ui.texto(s, a.x + 12.0, a.y + 32.0 + i as f32 * 16.0, 13.0, ui::C_TEXTO);
+        }
+        if self.ui.boton(r(a.x + a.w / 2.0 - 50.0, a.y + a.h - 38.0, 100.0, 28.0), "Cerrar") {
+            return;
+        }
+        self.v.peticion = Some(t);
+    }
+
+    // ------------------------------------------------------------------ Estadísticas y skills
+
+    fn v_estadisticas(&mut self) {
+        let a = r(150.0, 40.0, 500.0, 520.0);
+        if self.ventana(a, "Estadísticas") {
+            self.v.estadisticas = false;
+            return;
+        }
+        let u = self.user.clone();
+        let x = a.x + 14.0;
+        let mut y = a.y + 32.0;
+        self.ui.texto_ex(&format!("{} — {} {} {} — Nivel {}", u.nombre, nombre_raza(u.mini.raza), if u.mini.genero == 2 { "mujer" } else { "hombre" }, nombre_clase(u.mini.clase), u.nivel), x, y, 14.0, ui::C_TITULO, true);
+        y += 26.0;
+        self.ui.texto_ex("Atributos", x, y, 13.0, ui::C_TITULO, true);
+        for (i, n) in ATRIBUTOS.iter().enumerate() {
+            self.ui.texto(&format!("{n}: {}", u.atributos[i]), x, y + 18.0 + i as f32 * 16.0, 13.0, ui::C_TEXTO);
+        }
+        let x2 = a.x + 180.0;
+        self.ui.texto_ex("Estadísticas", x2, y, 13.0, ui::C_TITULO, true);
+        let m = &u.mini;
+        let est = [
+            format!("Ciudadanos matados: {}", m.ciudadanos),
+            format!("Renegados matados: {}", m.renegados),
+            format!("Republicanos matados: {}", m.republicanos),
+            format!("Armadas matados: {}", m.armada),
+            format!("Caos matados: {}", m.caos),
+            format!("Milicianos matados: {}", m.milicianos),
+            format!("Usuarios matados: {}", m.usuarios),
+            format!("Criaturas matadas: {}", m.npcs),
+        ];
+        for (i, t) in est.iter().enumerate() {
+            self.ui.texto(t, x2, y + 18.0 + i as f32 * 16.0, 13.0, ui::C_TEXTO);
+        }
+        y += 150.0;
+        self.ui.texto_ex(&format!("Skills (puntos libres: {})", u.skill_pts), x, y, 13.0, ui::C_TITULO, true);
+        y += 18.0;
+        for (i, n) in SKILLS.iter().enumerate() {
+            let (cx, fila) = if i < 14 { (x, i) } else { (x + 240.0, i - 14) };
+            self.ui.texto(&format!("{n}: {}", u.skills[i]), cx, y + fila as f32 * 16.0, 12.0, ui::C_TEXTO);
+        }
+        if self.ui.boton_ex(r(x, a.y + a.h - 40.0, 160.0, 28.0), "Asignar skills", u.skill_pts > 0) {
+            self.v.skills = Some([0; NUM_SKILLS]);
+        }
+        if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0), "Cerrar") {
+            self.v.estadisticas = false;
+        }
+    }
+
+    fn v_skills(&mut self) {
+        let a = r(180.0, 70.0, 440.0, 460.0);
+        if self.ventana(a, "Asignar skills") {
+            self.v.skills = None;
+            return;
+        }
+        let Some(mut d) = self.v.skills.take() else { return };
+        let usados: i32 = d.iter().map(|&x| x as i32).sum();
+        let libres = self.user.skill_pts as i32 - usados;
+        self.ui.texto_ex(&format!("Puntos libres: {libres}"), a.x + 14.0, a.y + 30.0, 13.0, ui::C_TITULO, true);
+        for (i, n) in SKILLS.iter().enumerate() {
+            let (cx, fila) = if i < 14 { (a.x + 14.0, i) } else { (a.x + 228.0, i - 14) };
+            let y = a.y + 52.0 + fila as f32 * 26.0;
+            let total = self.user.skills[i] as i32 + d[i] as i32;
+            self.ui.texto(&format!("{n}: {total}"), cx, y + 4.0, 12.0, if d[i] > 0 { ui::C_TITULO } else { ui::C_TEXTO });
+            if self.ui.boton_ex(r(cx + 160.0, y, 20.0, 20.0), "-", d[i] > 0) {
+                d[i] -= 1;
+            }
+            if self.ui.boton_ex(r(cx + 182.0, y, 20.0, 20.0), "+", libres > 0 && total < 100) {
+                d[i] += 1;
+            }
+        }
+        if self.ui.boton_ex(r(a.x + 14.0, a.y + a.h - 40.0, 140.0, 28.0), "Aceptar", usados > 0) {
+            self.enviar(C::ModifySkills { points: d });
+            for (s, n) in self.user.skills.iter_mut().zip(d.iter()) {
+                *s = s.saturating_add(*n);
+            }
+            self.user.skill_pts -= usados as i16;
+            return;
+        }
+        if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0), "Cancelar") {
+            return;
+        }
+        self.v.skills = Some(d);
+    }
+
+    // ------------------------------------------------------------------ Party
+
+    fn v_party(&mut self) {
+        let a = r(250.0, 150.0, 300.0, 300.0);
+        if self.ventana(a, "Party") {
+            self.v.party = false;
+            return;
+        }
+        let x = a.x + 12.0;
+        let w = (a.w - 30.0) / 2.0;
+        if self.ui.boton(r(x, a.y + 32.0, w, 26.0), "Crear party") {
+            self.comando("/CREARPARTY");
+        }
+        if self.ui.boton(r(x + w + 6.0, a.y + 32.0, w, 26.0), "Pedir entrar") {
+            self.comando("/PARTY");
+        }
+        if self.ui.boton(r(x, a.y + 62.0, w, 26.0), "Integrantes") {
+            self.enviar(C::PartyOnline);
+        }
+        if self.ui.boton(r(x + w + 6.0, a.y + 62.0, w, 26.0), "Salir de la party") {
+            self.enviar(C::PartyLeave);
+        }
+        self.ui.texto("Nombre de un personaje:", x, a.y + 100.0, 13.0, ui::C_TEXTO);
+        let mut t = std::mem::take(&mut self.v.party_texto);
+        self.ui.campo("party.nick", r(x, a.y + 118.0, a.w - 24.0, 24.0), &mut t, OpcCampo { clave: false, max: 30, solo_numeros: false });
+        let hay = !t.trim().is_empty();
+        let w3 = (a.w - 36.0) / 3.0;
+        if self.ui.boton_ex(r(x, a.y + 148.0, w3, 26.0), "Aceptar", hay) {
+            self.enviar(C::PartyAcceptMember { user_name: t.trim().to_string() });
+        }
+        if self.ui.boton_ex(r(x + w3 + 6.0, a.y + 148.0, w3, 26.0), "Echar", hay) {
+            self.enviar(C::PartyKick { user_name: t.trim().to_string() });
+        }
+        if self.ui.boton_ex(r(x + 2.0 * (w3 + 6.0), a.y + 148.0, w3, 26.0), "Hacer líder", hay) {
+            self.enviar(C::PartySetLeader { user_name: t.trim().to_string() });
+        }
+        self.v.party_texto = t;
+        let ayuda = self.ui.envolver("Para hablar con la party escribí /PMSG y el mensaje. La experiencia se reparte entre los integrantes cercanos.", a.w - 24.0, 12.0);
+        for (i, l) in ayuda.iter().enumerate() {
+            self.ui.texto(l, x, a.y + 190.0 + i as f32 * 15.0, 12.0, ui::C_GRIS);
+        }
+        if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 38.0, 100.0, 28.0), "Cerrar") {
+            self.v.party = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ Mapa del mundo
+
+    fn v_mapa(&mut self) {
+        let a = r(20.0, 20.0, 760.0, 560.0);
+        if self.ventana(a, "Mapa del mundo") {
+            self.v.mapa = false;
+            return;
+        }
+        let area = r(a.x + 10.0, a.y + 30.0, 480.0, 367.0);
+        if let Some(t) = self.r.interfaz("mapa.jpg") {
+            self.ui.imagen(&t, area, WHITE);
+        } else {
+            self.ui.rect(area, BLACK);
+            self.ui.texto_centrado("(no se encontró Interfaces/mapa.jpg)", area.x + area.w / 2.0, area.y + area.h / 2.0, 13.0, ui::C_GRIS);
+        }
+        // Mapa actual, grande, con la posición.
+        let m = r(a.x + 500.0, a.y + 30.0, 250.0, 250.0);
+        if let Some((_, t)) = &self.ultimo_minimapa {
+            let t = t.clone();
+            self.ui.imagen(&t, m, WHITE);
+        }
+        self.ui.borde(m, ui::C_BORDE);
+        let (ux, uy) = (self.mundo.user_x as f32 - 0.5, self.mundo.user_y as f32 - 0.5);
+        let parpadeo = (get_time() * 3.0) as i64 % 2 == 0;
+        let c = if parpadeo { Color::from_rgba(255, 40, 40, 255) } else { WHITE };
+        self.ui.rect(r(m.x + ux * 2.5 - 3.0, m.y + uy * 2.5 - 3.0, 6.0, 6.0), c);
+        let nombre = self.mundo.nombre_mapa.clone();
+        self.ui.texto_ex(&nombre, m.x, m.y + m.h + 8.0, 14.0, ui::C_TITULO, true);
+        self.ui.texto(&format!("Mapa {}  —  X: {}  Y: {}", self.mundo.mapa, self.mundo.user_x, self.mundo.user_y), m.x, m.y + m.h + 28.0, 13.0, ui::C_TEXTO);
+        if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 38.0, 100.0, 28.0), "Cerrar") {
+            self.v.mapa = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ Diálogos
+
+    fn v_cantidad(&mut self) {
+        let Some((que, mut t)) = self.v.cantidad.take() else { return };
+        let a = r(300.0, 220.0, 200.0, 130.0);
+        self.zonas.push(a);
+        self.ui.panel(a);
+        let titulo = match &que {
+            Cantidad::Tirar(_) => "¿Cuántos tirás?",
+            Cantidad::TirarOro => "¿Cuánto oro tirás?",
+        };
+        self.ui.texto_ex(titulo, a.x + 12.0, a.y + 10.0, 13.0, ui::C_TITULO, true);
+        self.ui.foco = Some(ui::id("cantidad"));
+        let enter = self.ui.campo("cantidad", r(a.x + 12.0, a.y + 34.0, a.w - 24.0, 24.0), &mut t, NUMERO);
+        let max = match &que {
+            Cantidad::Tirar(s) => self.inv.get(*s as usize - 1).map(|i| i.cantidad).unwrap_or(0),
+            Cantidad::TirarOro => self.user.oro,
+        };
+        let mut enviar = enter;
+        if self.ui.boton(r(a.x + 12.0, a.y + 66.0, 84.0, 24.0), "Tirar") {
+            enviar = true;
+        }
+        if self.ui.boton(r(a.x + 104.0, a.y + 66.0, 84.0, 24.0), "Todo") {
+            t = max.to_string();
+            enviar = true;
+        }
+        let cancelar = self.ui.boton(r(a.x + 12.0, a.y + 96.0, 176.0, 24.0), "Cancelar") || self.ui.escape;
+        if cancelar {
+            self.ui.foco = None;
+            self.ui.escape = false;
+            return;
+        }
+        if enviar {
+            let n = cantidad(&t).clamp(0, max.max(0));
+            if n > 0 {
+                match que {
+                    Cantidad::Tirar(s) => self.enviar(C::Drop { slot: s, amount: n }),
+                    Cantidad::TirarOro => self.enviar(C::Drop { slot: FLAGORO, amount: n }),
+                }
+            }
+            self.ui.foco = None;
+            return;
+        }
+        self.v.cantidad = Some((que, t));
+    }
+
+    fn v_salir(&mut self) {
+        let a = r(270.0, 220.0, 260.0, 140.0);
+        self.zonas.push(a);
+        self.ui.panel(a);
+        self.ui.texto_centrado("¿Querés salir?", a.x + a.w / 2.0, a.y + 14.0, 15.0, ui::C_TITULO);
+        if self.ui.boton(r(a.x + 14.0, a.y + 44.0, a.w - 28.0, 24.0), "Volver a la cuenta") {
+            self.v.confirmar_salir = false;
+            self.comando("/SALIR");
+        }
+        if self.ui.boton(r(a.x + 14.0, a.y + 72.0, a.w - 28.0, 24.0), "Cerrar el juego") {
+            self.v.confirmar_salir = false;
+            self.enviar(C::Quit);
+            self.salir_app = true;
+        }
+        if self.ui.boton(r(a.x + 14.0, a.y + 100.0, a.w - 28.0, 24.0), "Seguir jugando") || self.ui.escape {
+            self.ui.escape = false;
+            self.v.confirmar_salir = false;
+        }
+    }
+
+    // ------------------------------------------------------------------ Opciones
+
+    pub fn abrir_opciones(&mut self) {
+        self.v.opciones = Some(VOpciones { cfg: self.cfg.clone(), esperando_tecla: None, pestana: 0 });
+    }
+
+    pub fn v_opciones(&mut self) {
+        let a = r(130.0, 60.0, 540.0, 480.0);
+        if self.ventana(a, "Opciones") {
+            self.v.opciones = None;
+            return;
+        }
+        let Some(mut o) = self.v.opciones.take() else { return };
+        let pestanas = ["Video", "Sonido", "Teclas", "Juego", "Servidor"];
+        for (i, t) in pestanas.iter().enumerate() {
+            let b = r(a.x + 12.0 + i as f32 * 104.0, a.y + 30.0, 100.0, 22.0);
+            let sel = o.pestana == i;
+            self.ui.rect(b, if sel { Color::from_rgba(90, 66, 30, 255) } else { Color::from_rgba(40, 32, 22, 255) });
+            self.ui.borde(b, ui::C_BORDE_OSCURO);
+            self.ui.texto_centrado(t, b.x + b.w / 2.0, b.y + 4.0, 13.0, if sel { ui::C_TITULO } else { ui::C_TEXTO });
+            if self.ui.click && b.contiene(self.ui.mouse) && !self.ui.click_usado {
+                self.ui.click_usado = true;
+                o.pestana = i;
+                o.esperando_tecla = None;
+            }
+        }
+        let x = a.x + 20.0;
+        let mut y = a.y + 66.0;
+        match o.pestana {
+            0 => {
+                let c = &mut o.cfg.video;
+                self.ui.casilla(x, y, "Pantalla completa (también Alt+Enter o F11)", &mut c.pantalla_completa);
+                y += 26.0;
+                self.ui.casilla(x, y, "Sincronización vertical (VSync; se aplica al reiniciar)", &mut c.vsync);
+                y += 26.0;
+                self.ui.casilla(x, y, "Suavizar la imagen al agrandarla", &mut c.suavizado);
+                y += 26.0;
+                self.ui.casilla(x, y, "Mostrar FPS", &mut c.mostrar_fps);
+                y += 34.0;
+                let fps = if c.fps_maximo == 0 { "sin límite".to_string() } else { c.fps_maximo.to_string() };
+                self.ui.texto(&format!("Límite de FPS: {fps}"), x, y + 4.0, 13.0, ui::C_TEXTO);
+                let opciones = [0u32, 30, 60, 120, 144, 240];
+                for (i, v) in opciones.iter().enumerate() {
+                    let t = if *v == 0 { "Libre".to_string() } else { v.to_string() };
+                    if self.ui.boton(r(x + 180.0 + i as f32 * 52.0, y, 48.0, 22.0), &t) {
+                        c.fps_maximo = *v;
+                    }
+                }
+                y += 34.0;
+                self.ui.texto("Tamaño de la ventana al iniciar:", x, y + 4.0, 13.0, ui::C_TEXTO);
+                for (i, (w, h)) in [(800u32, 600u32), (1024, 768), (1280, 960), (1600, 1200)].iter().enumerate() {
+                    if self.ui.boton(r(x + 230.0 + i as f32 * 72.0, y, 68.0, 22.0), &format!("{w}x{h}")) {
+                        c.ancho = *w;
+                        c.alto = *h;
+                        if !c.pantalla_completa {
+                            request_new_screen_size(*w as f32, *h as f32);
+                        }
+                    }
+                }
+                y += 30.0;
+                self.ui.texto(&format!("Actual: {}x{}", c.ancho, c.alto), x, y, 12.0, ui::C_GRIS);
+            }
+            1 => {
+                let c = &mut o.cfg.sonido;
+                self.ui.casilla(x, y, "Efectos de sonido", &mut c.efectos);
+                y += 26.0;
+                deslizador(&mut self.ui, x, y, "Volumen de efectos", &mut c.volumen_efectos);
+                y += 40.0;
+                self.ui.casilla(x, y, "Música (si están los archivos en la carpeta Musica)", &mut c.musica);
+                y += 26.0;
+                deslizador(&mut self.ui, x, y, "Volumen de música", &mut c.volumen_musica);
+            }
+            2 => {
+                let campos = teclas_editables(&mut o.cfg.teclas);
+                let mut nombres: Vec<(&'static str, String)> = campos.iter().map(|(n, v)| (*n, (**v).clone())).collect();
+                drop(campos);
+                let por_col = 14;
+                for (i, (n, v)) in nombres.iter().enumerate() {
+                    let (cx, fila) = if i < por_col { (x, i) } else { (x + 256.0, i - por_col) };
+                    let yy = y + fila as f32 * 25.0;
+                    self.ui.texto(n, cx, yy + 4.0, 12.0, ui::C_TEXTO);
+                    let esperando = o.esperando_tecla == Some(i);
+                    let t = if esperando { "Apretá una tecla…".to_string() } else if v.is_empty() { "(ninguna)".into() } else { v.clone() };
+                    if self.ui.boton(r(cx + 128.0, yy, 112.0, 22.0), &t) {
+                        o.esperando_tecla = Some(i);
+                    }
+                }
+                let yy = y + por_col as f32 * 25.0 + 4.0;
+                self.ui.casilla(x, yy, "Las flechas también mueven", &mut o.cfg.teclas.flechas_tambien);
+                if self.ui.boton(r(x + 256.0, yy - 4.0, 200.0, 22.0), "Volver a las de fábrica") {
+                    o.cfg.teclas = Default::default();
+                    o.esperando_tecla = None;
+                }
+                if let Some(i) = o.esperando_tecla {
+                    if is_key_pressed(KeyCode::Escape) {
+                        o.esperando_tecla = None;
+                        self.ui.escape = false;
+                    } else if let Some(k) = teclas::todas().find(|k| is_key_pressed(*k)) {
+                        if let Some(nombre) = teclas::tecla_a_nombre(k) {
+                            nombres[i].1 = nombre.to_string();
+                            let mut campos = teclas_editables(&mut o.cfg.teclas);
+                            *campos[i].1 = nombre.to_string();
+                            drop(campos);
+                        }
+                        o.esperando_tecla = None;
+                    }
+                }
+            }
+            3 => {
+                let c = &mut o.cfg.juego;
+                self.ui.casilla(x, y, "Mostrar los nombres de los personajes", &mut c.nombres);
+                y += 26.0;
+                self.ui.casilla(x, y, "Preguntar la cantidad al tirar objetos", &mut c.confirmar_tirar);
+                y += 26.0;
+                let mut rec = o.cfg.cuenta.recordar;
+                self.ui.casilla(x, y, "Recordar el nombre de la cuenta", &mut rec);
+                o.cfg.cuenta.recordar = rec;
+                y += 34.0;
+                self.ui.texto(&format!("Carpeta de recursos: {}", self.r.dir.display()), x, y, 12.0, ui::C_GRIS);
+                y += 18.0;
+                self.ui.texto(&format!("Configuración: {}", self.ruta_cfg.display()), x, y, 12.0, ui::C_GRIS);
+            }
+            _ => {
+                let c = &mut o.cfg.servidor;
+                self.ui.texto("Dirección del servidor:", x, y + 4.0, 13.0, ui::C_TEXTO);
+                self.ui.campo("op.ip", r(x + 170.0, y, 220.0, 22.0), &mut c.ip, OpcCampo { clave: false, max: 60, solo_numeros: false });
+                y += 30.0;
+                let mut p = c.puerto.to_string();
+                self.ui.texto("Puerto:", x, y + 4.0, 13.0, ui::C_TEXTO);
+                self.ui.campo("op.puerto", r(x + 170.0, y, 80.0, 22.0), &mut p, OpcCampo { clave: false, max: 5, solo_numeros: true });
+                if let Ok(v) = p.parse() {
+                    c.puerto = v;
+                }
+                y += 30.0;
+                if self.ui.boton(r(x, y, 160.0, 22.0), "Por defecto") {
+                    *c = Default::default();
+                }
+                y += 30.0;
+                self.ui.texto("El cambio se usa en la próxima conexión.", x, y, 12.0, ui::C_GRIS);
+            }
+        }
+        let yb = a.y + a.h - 40.0;
+        if self.ui.boton(r(a.x + 12.0, yb, 140.0, 28.0), "Aceptar") {
+            self.aplicar_opciones(o.cfg);
+            self.ui.foco = None;
+            return;
+        }
+        if self.ui.boton(r(a.x + a.w - 152.0, yb, 140.0, 28.0), "Cancelar") {
+            self.ui.foco = None;
+            return;
+        }
+        self.v.opciones = Some(o);
+    }
+
+    pub fn aplicar_opciones(&mut self, nuevo: crate::config::Config) {
+        let antes = self.cfg.clone();
+        self.cfg = nuevo;
+        if self.cfg.video.pantalla_completa != antes.video.pantalla_completa {
+            set_fullscreen(self.cfg.video.pantalla_completa);
+        }
+        if self.cfg.video.suavizado != antes.video.suavizado {
+            if let Some(rt) = &self.rt_mundo {
+                rt.texture.set_filter(if self.cfg.video.suavizado { FilterMode::Linear } else { FilterMode::Nearest });
+            }
+        }
+        self.mostrar_fps = self.cfg.video.mostrar_fps;
+        self.mundo.nombres = self.cfg.juego.nombres;
+        self.recordar = self.cfg.cuenta.recordar;
+        self.son.aplicar_config(&self.cfg.sonido);
+        self.guardar_config();
+    }
+}
+
+fn deslizador(ui: &mut ui::Ui, x: f32, y: f32, texto: &str, v: &mut u8) {
+    ui.texto(&format!("{texto}: {v}%"), x, y, 13.0, ui::C_TEXTO);
+    let a = r(x + 200.0, y + 2.0, 200.0, 12.0);
+    ui.barra(a, *v as f32, 100.0, ui::C_BORDE, "");
+    if ui.boton_abajo && a.contiene(ui.mouse) {
+        *v = (((ui.mouse.x - a.x) / a.w) * 100.0).round().clamp(0.0, 100.0) as u8;
+        ui.click_usado = true;
+    }
+}
+
+fn teclas_editables(t: &mut crate::config::Teclas) -> Vec<(&'static str, &mut String)> {
+    vec![
+        ("Arriba", &mut t.arriba),
+        ("Abajo", &mut t.abajo),
+        ("Izquierda", &mut t.izquierda),
+        ("Derecha", &mut t.derecha),
+        ("Atacar", &mut t.atacar),
+        ("Agarrar", &mut t.agarrar),
+        ("Tirar", &mut t.tirar),
+        ("Usar", &mut t.usar),
+        ("Equipar", &mut t.equipar),
+        ("Domar", &mut t.domar),
+        ("Robar", &mut t.robar),
+        ("Ocultarse", &mut t.ocultarse),
+        ("Modo combate", &mut t.modo_combate),
+        ("Seguro", &mut t.seguro),
+        ("Seguro resurrección", &mut t.seguro_resurreccion),
+        ("Nombres", &mut t.nombres),
+        ("Actualizar posición", &mut t.actualizar_posicion),
+        ("Meditar", &mut t.meditar),
+        ("Hablar", &mut t.hablar),
+        ("Hablar al clan", &mut t.hablar_clan),
+        ("Mostrar FPS", &mut t.mostrar_fps),
+        ("Opciones", &mut t.opciones),
+        ("Captura", &mut t.captura),
+        ("Pantalla completa", &mut t.pantalla_completa),
+        ("Música", &mut t.musica),
+        ("Salir", &mut t.salir),
+    ]
+}

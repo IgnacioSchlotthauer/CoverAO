@@ -35,3 +35,14 @@ vida_minima_por_nivel = 1        # vida mínima ganada por nivel; 0 = fórmula d
 [intervals]
 # Overrides de [INTERVALOS] de Server.ini, mismas claves y unidades. Ej:
 # IntervaloNpcAI = 380
+
+[actualizaciones]
+# Parches del cliente nuevo servidos por HTTP en el mismo puerto del juego (deploy/ACTUALIZACIONES.md).
+# Por defecto se sirve la carpeta `actualizaciones/` que está al lado de data_dir, sólo si existe
+# (en el VPS: /opt/coverao/actualizaciones). Si no existe, el servidor funciona igual que siempre.
+# dir = "/opt/coverao/actualizaciones"
+# habilitado = true
+# max_conexiones = 32      # conexiones HTTP simultáneas en total
+# max_por_ip = 4           # conexiones HTTP simultáneas por IP
+# inactividad_seg = 20     # se corta una conexión HTTP sin actividad
+# duracion_max_seg = 3600  # duración máxima de una conexión HTTP

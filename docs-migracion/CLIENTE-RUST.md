@@ -26,58 +26,61 @@ Cada fase termina con: compila, tests, clippy, y una prueba real contra el servi
 falso o el cliente nuevo manejado por un script) con capturas.
 
 ### F0 — Base compartida
-- [ ] `ao-recursos`: lectores de `.csm`, `graficos.ind` (Grh y animaciones), `personajes.ind`,
+- [x] `ao-recursos`: lectores de `.csm`, `graficos.ind` (Grh y animaciones), `personajes.ind`,
       `cabezas.ind`, `cascos.ind`, `armas.dat`, `escudos.dat`, `fxs.ind`, `particulas.ini`, fuentes;
       carga de `.bmp` con negro transparente. `ao-editor` pasa a usarlo (sin cambiar su comportamiento).
-- [ ] `ao-protocol`: confirmar que codifica TODOS los paquetes cliente→servidor y decodifica TODOS
+- [x] `ao-protocol`: confirmar que codifica TODOS los paquetes cliente→servidor y decodifica TODOS
       los servidor→cliente; completar lo que falte con tests de ida y vuelta.
 
 ### F1 — Ver el mundo
-- [ ] Ventana redimensionable, pantalla completa (Alt+Enter y opción), tope de FPS configurable o libre.
-- [ ] Dibujo del mapa en 4 capas, techos que se ocultan bajo techo (triggers), animaciones, cámara
+- [x] Ventana redimensionable, pantalla completa (Alt+Enter y opción), tope de FPS configurable o libre.
+- [x] Dibujo del mapa en 4 capas, techos que se ocultan bajo techo (triggers), animaciones, cámara
       centrada con desplazamiento suave entre casillas.
-- [ ] Personajes: cuerpo, cabeza, casco, arma, escudo, en 4 direcciones con animación de caminar;
+- [x] Personajes: cuerpo, cabeza, casco, arma, escudo, en 4 direcciones con animación de caminar;
       nombres y colores (ciudadano/criminal/GM); NPCs; objetos en el piso; FX y partículas.
 
 ### F2 — Entrar al juego
-- [ ] Pantallas: conectar (servidor de la config), crear cuenta, entrar a la cuenta, lista de
+- [x] Pantallas: conectar (servidor de la config), crear cuenta, entrar a la cuenta, lista de
       personajes, crear personaje (raza, clase, género, cabeza, atributos), borrar.
-- [ ] Mensajes de error del servidor iguales al cliente viejo.
+- [x] Mensajes de error del servidor iguales al cliente viejo.
 
 ### F3 — Jugar lo básico
-- [ ] Movimiento con WASD y con flechas (configurable), predicción local y corrección del servidor.
-- [ ] Chat (normal, gritar, susurrar, clan, party), comandos `/`, consola con colores y FontType.
-- [ ] Barras de vida/maná/energía/hambre/sed/experiencia, oro, nivel, ping en pantalla.
-- [ ] Inventario (usar, equipar, tirar, agarrar), hechizos (lista, lanzar con click), atacar,
+- [x] Movimiento con WASD y con flechas (configurable), predicción local y corrección del servidor.
+- [x] Chat (normal, gritar, susurrar, clan, party), comandos `/`, consola con colores y FontType.
+- [x] Barras de vida/maná/energía/hambre/sed/experiencia, oro, nivel, ping en pantalla.
+- [x] Inventario (usar, equipar, tirar, agarrar), hechizos (lista, lanzar con click), atacar,
       flechas, meditar, descansar, ocultarse.
-- [ ] Muerte (fantasma), resucitar.
+- [x] Muerte (fantasma), resucitar. (Fantasma probado; `/RESUCITAR` implementado, sin probar en el sacerdote.)
 
 ### F4 — Ventanas del juego
-- [ ] Comercio con NPC, banco, comercio entre usuarios.
-- [ ] Trabajo y oficios (herrería, carpintería, minería, etc.).
-- [ ] Clanes, party, facciones, estadísticas, skills, opciones (teclas, sonido, video).
-- [ ] Mapa del mundo con la posición propia.
+- [ ] Comercio con NPC, banco, comercio entre usuarios. (Implementados; banco probado, los otros dos sin probar jugando: ver `crates/ao-client/ESTADO.md`.)
+- [ ] Trabajo y oficios (herrería, carpintería, minería, etc.). (Implementados, sin probar jugando.)
+- [x] Clanes, party, facciones, estadísticas, skills, opciones (teclas, sonido, video).
+- [x] Mapa del mundo con la posición propia.
 
 ### F5 — Sonido
-- [ ] Efectos `.wav` de `Cliente/` (golpes, hechizos, pasos).
-- [ ] Música: MIDI con sintetizador por software (si los archivos existen) o silencio.
+- [x] Efectos `.wav` de `Cliente/` (golpes, hechizos, pasos).
+- [ ] Música: MIDI con sintetizador por software (si los archivos existen) o silencio. (Hoy: `Musica/<n>.ogg|.wav` si existen, si no silencio; `Cliente/` no trae música. Sin MIDI.)
 
 ### F6 — Actualizador (en paralelo con F1–F3)
-- [ ] `ao-update`: formato del manifiesto (versión, lista de archivos con ruta, tamaño, SHA-256),
+- [x] `ao-update`: formato del manifiesto (versión, lista de archivos con ruta, tamaño, SHA-256),
       firma ed25519, verificación, descarga con reintentos y reanudación, aplicación atómica
       (descarga a `.parche/`, verifica todo, recién ahí reemplaza), auto-reemplazo del `.exe`.
-- [ ] `ao-server`: si una conexión empieza con `GET `, servir archivos de `actualizaciones_dir`
+- [x] `ao-server`: si una conexión empieza con `GET `, servir archivos de `actualizaciones_dir`
       (solo lectura, sin listar carpetas, sin `..`, con límite de conexiones y de tamaño).
-- [ ] Herramienta `ao-publicar`: arma la carpeta de actualizaciones desde los recursos + el `.exe`,
+- [x] Herramienta `ao-publicar`: arma la carpeta de actualizaciones desde los recursos + el `.exe`,
       genera y firma el manifiesto.
-- [ ] Pipeline: job Windows que compila el cliente; el paquete de despliegue incluye la carpeta de
+- [x] Pipeline: job Windows que compila el cliente; el paquete de despliegue incluye la carpeta de
       actualizaciones; secreto `CLIENTE_CLAVE_FIRMA`.
 - [ ] Primer instalador: un ZIP con el `.exe` y los recursos de hoy; desde ahí, todo por parches.
+      (El pipeline ya lo arma como artifact `CoverAO-cliente`; falta el primer ZIP real con el
+      cliente terminado. Guía: `server-rs/deploy/ACTUALIZACIONES.md`; integración en el
+      cliente: `server-rs/crates/ao-update/INTEGRACION.md`, ya enganchado en `ao-client` (`src/actualizar.rs`).)
 
 ### F7 — Terminación
-- [ ] Opciones guardadas en un `.toml` del usuario; registro de errores en un archivo para soporte.
+- [x] Opciones guardadas en un `.toml` del usuario; registro de errores en un archivo para soporte.
 - [ ] Prueba de varias horas sin pérdida de memoria; prueba en Windows real por el usuario.
-- [ ] Guía para jugadores (`server-rs/deploy/CLIENTE-NUEVO.md`).
+- [x] Guía para jugadores (`server-rs/deploy/CLIENTE-NUEVO.md`).
 
 ## Criterio de "terminado" del cliente
 Un jugador nuevo descarga un ZIP una sola vez, abre el juego, crea cuenta y personaje, juega

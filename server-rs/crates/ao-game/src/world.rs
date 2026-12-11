@@ -416,6 +416,7 @@ impl World {
             u.conn_id = conn;
             u.conn_id_valida = true;
             u.cuenta_autenticada = None;
+            u.cliente_nuevo = false;
             self.sock_slots.insert(conn, new_index);
             true
         } else {

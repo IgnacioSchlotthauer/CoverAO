@@ -225,8 +225,20 @@ mod tests {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../..")
     }
 
+    /// `true` si está `Cliente/` (el pipeline no lo descarga: ahí el test se omite).
+    fn hay_cliente() -> bool {
+        let ok = repo().join("Cliente/Init").is_dir();
+        if !ok {
+            eprintln!("se omite: no está Cliente/");
+        }
+        ok
+    }
+
     #[test]
     fn graficos_reales() {
+        if !hay_cliente() {
+            return;
+        }
         let b = std::fs::read(repo().join("Cliente/Init/graficos.ind")).unwrap();
         let g = leer_graficos(&b);
         assert_eq!(g[1], Some(Grh::Simple([1, 64, 0, 32, 32])));
@@ -241,6 +253,9 @@ mod tests {
 
     #[test]
     fn cuerpos_y_cabezas() {
+        if !hay_cliente() {
+            return;
+        }
         let b = std::fs::read(repo().join("Cliente/Init/personajes.ind")).unwrap();
         let c = leer_ind(&b, 6);
         assert_eq!(c.len(), 483);
@@ -250,6 +265,9 @@ mod tests {
 
     #[test]
     fn npcs_objs_particulas() {
+        if !hay_cliente() {
+            return;
+        }
         let r = repo();
         let npcs = leer_npcs(&leer_texto(&r.join("Servidor/Dat/NPCs.dat")));
         assert!(npcs.len() > 200);

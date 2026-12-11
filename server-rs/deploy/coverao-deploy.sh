@@ -11,6 +11,11 @@
 #   ao-server   binario nuevo (obligatorio)
 #   data/       contenido de Servidor/ sin el código VB6 (opcional)
 #   VERSION     commit (opcional, sólo para el log)
+#   actualizaciones/  carpeta de parches del cliente armada por ao-publicar (opcional; ver
+#               deploy/ACTUALIZACIONES.md). Va a /opt/coverao/actualizaciones, que el servidor
+#               sirve por HTTP en el puerto del juego. Si no viene, se deja la que había.
+#   coverao-deploy    versión nueva de este script (opcional): se instala al terminar bien,
+#               para que los cambios del script lleguen solos en el próximo despliegue.
 #
 # Pasos: descomprime en una carpeta temporal, copia los datos a /opt/coverao/data, cambia el
 # binario guardando el anterior en ao-server.prev, reinicia el servicio (SIGTERM: guarda a todos)
@@ -20,7 +25,8 @@ set -euo pipefail
 
 BIN=/opt/coverao/bin/ao-server
 DATA=/opt/coverao/data
-MAX_BYTES=$((300 * 1024 * 1024))
+ACT=/opt/coverao/actualizaciones
+MAX_BYTES=$((1024 * 1024 * 1024))
 ESPERA_SEG=60
 
 TMP="$(mktemp -d /var/tmp/coverao-deploy.XXXXXX)"
@@ -42,10 +48,40 @@ if [ -d "$TMP/data" ]; then
   chmod -R u=rwX,go=rX "$DATA"
 fi
 
+if [ -d "$TMP/actualizaciones" ]; then
+  if [ -f "$TMP/actualizaciones/manifiesto.json" ] && [ -d "$TMP/actualizaciones/objetos" ]; then
+    echo "==> Actualizaciones del cliente -> $ACT"
+    install -d -m 0755 -o root -g root "$ACT" "$ACT/objetos"
+    # Primero los archivos y después el manifiesto (de forma atómica), así un jugador que se
+    # está actualizando justo ahora nunca ve un manifiesto que apunte a archivos que no están.
+    rsync -a --delete-after "$TMP/actualizaciones/objetos/" "$ACT/objetos/"
+    install -m 0644 -o root -g root "$TMP/actualizaciones/manifiesto.json" "$ACT/manifiesto.json.new"
+    mv -f "$ACT/manifiesto.json.new" "$ACT/manifiesto.json"
+    chown -R root:root "$ACT"
+    chmod -R u=rwX,go=rX "$ACT"
+  else
+    echo "AVISO: actualizaciones/ sin manifiesto.json u objetos/: se deja la versión anterior" >&2
+  fi
+fi
+
 echo "==> Binario"
 [ -f "$BIN" ] && cp -p "$BIN" "$BIN.prev"
 install -m 0755 -o root -g root "$TMP/ao-server" "$BIN.new"
 mv -f "$BIN.new" "$BIN"
+
+# Instala la versión del script que vino en el paquete (si es un script bash válido). `mv`
+# reemplaza el archivo sin tocar el que está corriendo ahora.
+actualizar_este_script() {
+  local nuevo="$TMP/coverao-deploy" destino=/opt/coverao/bin/coverao-deploy
+  [ -f "$nuevo" ] || return 0
+  if head -n 1 "$nuevo" | grep -q '^#!/usr/bin/env bash' && bash -n "$nuevo"; then
+    install -m 0755 -o root -g root "$nuevo" "$destino.new"
+    mv -f "$destino.new" "$destino"
+    echo "    script de despliegue actualizado"
+  else
+    echo "AVISO: el coverao-deploy del paquete no es válido; se conserva el actual" >&2
+  fi
+}
 
 esperar_arranque() {
   local desde="$1" i
@@ -68,6 +104,7 @@ systemctl restart coverao
 if esperar_arranque "$DESDE"; then
   journalctl -u coverao --since "$DESDE" --no-pager -q | tail -n 5
   echo "$(date -Is) $VERSION ok" >> /var/log/coverao/deploys.log
+  actualizar_este_script
   echo "OK: versión $VERSION en marcha"
   exit 0
 fi

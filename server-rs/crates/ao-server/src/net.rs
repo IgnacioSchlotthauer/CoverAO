@@ -79,11 +79,23 @@ impl ServerHandle {
 
 /// Arranca el servidor sobre un listener ya abierto.
 pub fn start(world: World, listener: TcpListener, timers: Timers) -> std::io::Result<ServerHandle> {
+    start_con_http(world, listener, timers, None)
+}
+
+/// Como [`start`], y además atiende como HTTP (actualizaciones del cliente) las conexiones que
+/// empiezan con `G`/`H` (ver [`crate::http`]). Con `http = None` es exactamente [`start`].
+pub fn start_con_http(
+    world: World,
+    listener: TcpListener,
+    timers: Timers,
+    http: Option<crate::http::HttpConfig>,
+) -> std::io::Result<ServerHandle> {
     let local_addr = listener.local_addr()?;
+    let http = http.map(crate::http::Http::new);
     let (ev_tx, ev_rx) = mpsc::unbounded_channel();
     let (sd_tx, sd_rx) = oneshot::channel();
     let (st_tx, st_rx) = tokio::sync::watch::channel(false);
-    let accept = tokio::spawn(accept_loop(listener, ev_tx));
+    let accept = tokio::spawn(accept_loop(listener, ev_tx, http));
     let join = tokio::spawn(async move {
         let w = game_loop(world, ev_rx, sd_rx, timers).await;
         accept.abort();
@@ -98,7 +110,15 @@ pub fn start(world: World, listener: TcpListener, timers: Timers) -> std::io::Re
     })
 }
 
-async fn accept_loop(listener: TcpListener, ev: mpsc::UnboundedSender<Event>) {
+/// Espera máxima del primer byte para decidir si una conexión es HTTP. Los clientes (del juego y
+/// HTTP) hablan apenas conectan; una conexión callada se trata como del juego, como siempre.
+const ESPERA_PRIMER_BYTE: Duration = Duration::from_secs(3);
+
+async fn accept_loop(
+    listener: TcpListener,
+    ev: mpsc::UnboundedSender<Event>,
+    http: Option<std::sync::Arc<crate::http::Http>>,
+) {
     let mut next_conn: i32 = 1;
     loop {
         let (stream, addr) = match listener.accept().await {
@@ -112,29 +132,57 @@ async fn accept_loop(listener: TcpListener, ev: mpsc::UnboundedSender<Event>) {
         let _ = stream.set_nodelay(true);
         let conn = next_conn;
         next_conn = next_conn.wrapping_add(1).max(1);
-        let (rd, wr) = stream.into_split();
-        let (tx, rx) = mpsc::unbounded_channel();
-        tokio::spawn(writer(wr, rx));
-        // El evento Accept se encola antes de que el lector pueda mandar datos.
-        let ev2 = ev.clone();
-        let (start_tx, start_rx) = oneshot::channel::<()>();
-        let reader = tokio::spawn(async move {
-            let _ = start_rx.await;
-            reader_task(conn, rd, ev2).await;
-        });
-        let ok = ev
-            .send(Event::Accept {
-                conn,
-                ip: addr.ip().to_string(),
-                tx,
-                reader: reader.abort_handle(),
-            })
-            .is_ok();
-        let _ = start_tx.send(());
-        if !ok {
-            return;
+        match &http {
+            None => {
+                if !registrar_juego(conn, stream, addr, &ev) {
+                    return;
+                }
+            }
+            Some(h) => {
+                // Mirar el primer byte sin consumirlo; no frena el accept de los demás.
+                let (h, ev) = (h.clone(), ev.clone());
+                tokio::spawn(async move {
+                    let mut b = [0u8; 1];
+                    let primero =
+                        tokio::time::timeout(ESPERA_PRIMER_BYTE, stream.peek(&mut b)).await;
+                    if matches!(primero, Ok(Ok(1))) && crate::http::parece_http(b[0]) {
+                        h.atender(stream, addr.ip()).await;
+                    } else {
+                        registrar_juego(conn, stream, addr, &ev);
+                    }
+                });
+            }
         }
     }
+}
+
+/// Entrega una conexión al juego. `false` si el loop de juego ya terminó.
+fn registrar_juego(
+    conn: i32,
+    stream: TcpStream,
+    addr: SocketAddr,
+    ev: &mpsc::UnboundedSender<Event>,
+) -> bool {
+    let (rd, wr) = stream.into_split();
+    let (tx, rx) = mpsc::unbounded_channel();
+    tokio::spawn(writer(wr, rx));
+    // El evento Accept se encola antes de que el lector pueda mandar datos.
+    let ev2 = ev.clone();
+    let (start_tx, start_rx) = oneshot::channel::<()>();
+    let reader = tokio::spawn(async move {
+        let _ = start_rx.await;
+        reader_task(conn, rd, ev2).await;
+    });
+    let ok = ev
+        .send(Event::Accept {
+            conn,
+            ip: addr.ip().to_string(),
+            tx,
+            reader: reader.abort_handle(),
+        })
+        .is_ok();
+    let _ = start_tx.send(());
+    ok
 }
 
 async fn reader_task(

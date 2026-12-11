@@ -400,6 +400,11 @@ pub struct User {
     /// Cuenta autenticada con contraseña en esta conexión (sólo para `login_estricto`,
     /// MIGRATION_LOG D-020). El VB6 no tiene este campo.
     pub cuenta_autenticada: Option<String>,
+    /// La conexión se presentó como el cliente nuevo (`ao-client`) con el saludo
+    /// `ao_protocol::ID_HOLA_CLIENTE_NUEVO`: usa la numeración del fuente aunque
+    /// `cliente_sin_hogar` esté activo y recibe `CharParticleCreate` en el formato que lee.
+    /// El VB6 no tiene este campo.
+    pub cliente_nuevo: bool,
 }
 
 impl Default for User {
@@ -444,6 +449,7 @@ impl Default for User {
             outgoing_data: ByteQueue::new(),
             incoming_data: ByteQueue::new(),
             cuenta_autenticada: None,
+            cliente_nuevo: false,
         }
     }
 }
