@@ -4,6 +4,7 @@
 
 pub mod ai_npc;
 pub mod areas;
+pub mod banco;
 pub mod combate;
 pub mod comercio;
 pub mod consts;

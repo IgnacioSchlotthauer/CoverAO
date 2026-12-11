@@ -103,9 +103,10 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   ModifySkills/asignación de skillpoints queda para 5.15.)
 - [x] 5.7 Comercio NPC y entre usuarios. Dep: 5.5. Hecho: `comercio.rs` (Comercio.bas,
   mdlCOmercioConUsuario.bas y handlers CommerceStart/Buy/Sell/End, UserCommerceOffer/Ok/Reject/End),
-  `logs.rs` (LogDesarrollo, logVentaCasa, Ban). Tests de precios y comercio seguro en el cliente
-  falso. Pendiente: test de integración de compra/venta a un NPC real.
-- [ ] 5.8 Banco. Dep: 5.5.
+  `logs.rs` (LogDesarrollo, logVentaCasa, Ban). Tests de precios, comercio seguro en el cliente
+  falso y compra/venta a un NPC real (`tests/comercio_banco.rs`).
+- [x] 5.8 Banco. Dep: 5.5. Hecho: `banco.rs` (modBanco.bas, BankStart/End/Deposit/ExtractItem,
+  BankDepositGold/ExtractGold, `SendUserBovedaTxt` para /BOV). Test sobre un banquero real.
 - [ ] 5.9 Trabajo (minería, tala, pesca, fundición, herrería, carpintería, domar, robar, ocultarse, navegar, montar). Dep: 5.5, 5.6.
 - [ ] 5.10 Clanes. Dep: 2.9.
 - [ ] 5.11 Facciones. Dep: 5.1.

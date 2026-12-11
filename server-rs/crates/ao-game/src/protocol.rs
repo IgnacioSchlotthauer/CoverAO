@@ -247,6 +247,20 @@ impl World {
                 self.handle_user_commerce_offer(ui, slot, amount)?
             }
             ClientPacket::CommerceStart => self.handle_commerce_start(ui)?,
+            ClientPacket::BankEnd => self.handle_bank_end(ui),
+            ClientPacket::BankStart => self.handle_bank_start(ui)?,
+            ClientPacket::BankExtractItem { slot, amount } => {
+                self.handle_bank_extract_item(ui, slot, amount)?
+            }
+            ClientPacket::BankDeposit { slot, amount } => {
+                self.handle_bank_deposit(ui, slot, amount)?
+            }
+            ClientPacket::BankExtractGold { amount } => {
+                self.handle_bank_extract_gold(ui, amount)?
+            }
+            ClientPacket::BankDepositGold { amount } => {
+                self.handle_bank_deposit_gold(ui, amount)?
+            }
             other => {
                 tracing::debug!(
                     "Paquete {} ({:?}) todavía no portado: se ignora",

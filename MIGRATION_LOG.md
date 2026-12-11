@@ -248,6 +248,11 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   cualquier NPC comerciante targeteado, a cualquier distancia. Una armadura `Real`/`Caos` vendida
   al NPC `SR`/`SC` saltea los chequeos restantes (incluido el de Consejero) por la cadena `ElseIf`.
 
+- **R-047** Banco: `UserRetiraItem`/`UserDepositaItem` tragan cualquier error (slot fuera de rango ⇒
+  no pasa nada, ni siquiera `BankOK`). `HandleBankDepositGold` mira la distancia (≤10) antes que el
+  tipo de NPC; `HandleBankExtractGold` al revés. `BankExtractItem`/`BankDeposit` no miran
+  distancia ni `flags.Comerciando`. Retirar/depositar oro no aplica el tope `MAXORO`.
+
 ## Diferencias inevitables / no portadas
 
 - UI de formularios (frmMain, frmServidor, systray, IPC de estadísticas): se reemplazan por logs y
