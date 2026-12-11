@@ -30,22 +30,22 @@ son herramientas que el usuario usa sobre los datos que elija.
 
 | # | Plan | Prio | Estado |
 |---|------|------|--------|
-| 17 | Combate cuerpo a cuerpo y a distancia: revisar contra `SistemaCombate.bas` | P1 | 🔄 |
-| 18 | Hechizos y efectos (paralizar, invisibilidad, envenenar, invocar) contra `modHechizos.bas` | P1 | 🔄 |
-| 19 | IA de NPCs (movimiento, persecución, guardias, mascotas) contra `AI_NPC.bas` | P1 | 🔄 |
-| 20 | Muerte, resurrección, penalizaciones, ciudadano/criminal | P1 | 🔄 |
-| 21 | Inventario, equipar, tirar/agarrar, límites de peso y slots | P1 | 🔄 |
-| 22 | Skills, experiencia y subida de nivel | P1 | 🔄 |
-| 23 | Comercio con NPCs y entre usuarios | P2 | 🔄 |
-| 24 | Banco y bóveda | P2 | 🔄 |
-| 25 | Trabajo: minería, tala, pesca, herrería, carpintería, fundición | P2 | 🔄 |
-| 26 | Clanes | P2 | 🔄 |
-| 27 | Facciones (armada/caos) | P2 | 🔄 |
-| 28 | Party | P2 | 🔄 |
-| 29 | Comandos de GM (todos los `/` del cliente) | P2 | 🔄 |
+| 17 | Combate cuerpo a cuerpo y a distancia: revisar contra `SistemaCombate.bas` | P1 | ✅ |
+| 18 | Hechizos y efectos (paralizar, invisibilidad, envenenar, invocar) contra `modHechizos.bas` | P1 | ✅ |
+| 19 | IA de NPCs (movimiento, persecución, guardias, mascotas) contra `AI_NPC.bas` | P1 | ✅ |
+| 20 | Muerte, resurrección, penalizaciones, ciudadano/criminal | P1 | ✅ |
+| 21 | Inventario, equipar, tirar/agarrar, límites de peso y slots | P1 | ✅ |
+| 22 | Skills, experiencia y subida de nivel | P1 | ✅ |
+| 23 | Comercio con NPCs y entre usuarios | P2 | ✅ |
+| 24 | Banco y bóveda | P2 | ✅ |
+| 25 | Trabajo: minería, tala, pesca, herrería, carpintería, fundición | P2 | ✅ |
+| 26 | Clanes | P2 | ✅ |
+| 27 | Facciones (armada/caos) | P2 | ✅ |
+| 28 | Party | P2 | ✅ |
+| 29 | Comandos de GM (todos los `/` del cliente) | P2 | ✅ parcial (todos tienen handler; GM no revisado rama por rama) |
 | 30 | Cambio de mapa, teleports y nombres de mapa (bug ya corregido, verificar el resto) | P1 | ✅ |
 | 31 | Paquetes con numeración corrida del cliente 2015 (`Hogar`) | P1 | ✅ |
-| 32 | Cada paquete del cliente real tiene respuesta (ninguno deja al cliente esperando o lo desconecta) | P1 | 🔄 |
+| 32 | Cada paquete del cliente real tiene respuesta (ninguno deja al cliente esperando o lo desconecta) | P1 | ✅ |
 | 33 | Test de humo diario: cliente falso que hace login, camina, pelea, compra, guarda | P2 | ⬜ |
 
 ## C. Cliente (el `.exe` de 2015 y alternativas)

@@ -42,6 +42,14 @@ impl World {
                 self.flush_buffer(ui);
                 return;
             };
+            // El `packetID <= LAST_CLIENT_PACKET_ID` del VB6 compara el ID del enum del
+            // servidor: con el exe sin `Hogar` (D-064) hay que traducirlo antes (si no, el
+            // 244 del exe, que es `Death` = 245, reseteaba `IdleCount`; R-007).
+            let packet_id = if self.opts.cliente_sin_hogar {
+                ao_protocol::id_cliente_sin_hogar(packet_id)
+            } else {
+                packet_id
+            };
             let is_login = packet_id <= 3;
             let logged = self.users[ui as usize].flags.user_logged;
             if !is_login {

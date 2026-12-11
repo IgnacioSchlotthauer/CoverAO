@@ -233,7 +233,7 @@ impl World {
                 let amo = self.npcs[ni as usize].maestro_user;
                 if amo > 0 {
                     // Statistics.StoreFrag no portado (D-026).
-                    self.contar_muerte(ui, amo);
+                    self.contar_muerte(ui, amo)?;
                     self.act_stats(ui, amo);
                 }
             }
@@ -1708,7 +1708,7 @@ impl World {
             );
             if self.users[tc as usize].stats.min_hp < 1 {
                 // Statistics.StoreFrag no portado (D-026).
-                self.contar_muerte(tc, ui);
+                self.contar_muerte(tc, ui)?;
                 self.users[tc as usize].stats.min_hp = 0;
                 self.act_stats(tc, ui);
                 self.user_die(tc);

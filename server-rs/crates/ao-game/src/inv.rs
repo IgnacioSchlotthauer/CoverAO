@@ -148,7 +148,7 @@ impl World {
                 }
             }
             let name = self.users[ui as usize].name.clone();
-            tracing::info!(target: "desarrollo", "{name} tira oro. Cercanos: {cercanos}");
+            self.log_desarrollo(&format!("{name} tira oro. Cercanos: {cercanos}"));
         }
         let tenia_oro = self.users[ui as usize].stats.gld;
         let mut extra: i32 = 0;
@@ -266,8 +266,10 @@ impl World {
                 tracing::info!(target: "gm", "{name}: Tiro cantidad:{num} Objeto:{}", d.name);
             }
             if d.log == 1 || (obj.amount > 5000 && d.no_log != 1) {
-                tracing::info!(target: "desarrollo",
-                    "{name} tiró al piso {} {} Mapa: {map} X: {x} Y: {y}", obj.amount, d.name);
+                self.log_desarrollo(&format!(
+                    "{name} tiró al piso {} {} Mapa: {map} X: {x} Y: {y}",
+                    obj.amount, d.name
+                ));
             }
         } else {
             self.write_console_msg(1, ui, "No hay espacio en el piso.", font::INFO);
@@ -411,9 +413,10 @@ impl World {
                         tracing::info!(target: "gm", "{name}: Agarro:{} Objeto:{}", mi_obj.amount, d.name);
                     }
                     if d.log == 1 || (mi_obj.amount > MAX_INVENTORY_OBJS - 1000 && d.no_log != 1) {
-                        tracing::info!(target: "desarrollo",
+                        self.log_desarrollo(&format!(
                             "{name} juntó del piso {} {} Mapa: {} X: {} Y: {}",
-                            mi_obj.amount, d.name, pos.map, pos.x, pos.y);
+                            mi_obj.amount, d.name, pos.map, pos.x, pos.y
+                        ));
                     }
                 }
             }

@@ -206,7 +206,13 @@ impl World {
         let e = self.exponente_nivel_party();
         let p = self.party_mut(pi)?;
         let mut i = 1usize;
-        while i <= PARTY_MAXMEMBERS && p.m(i)?.user_index > 0 {
+        // `While i <= PARTY_MAXMEMBERS And p_members(i).UserIndex > 0`: VB evalúa los dos
+        // lados, así que con la party llena `p_members(6)` da error 9 (R-062).
+        while {
+            let en_rango = i <= PARTY_MAXMEMBERS;
+            let ocupado = p.m(i)?.user_index > 0;
+            en_rango && ocupado
+        } {
             i += 1;
         }
         if i > PARTY_MAXMEMBERS {
@@ -229,7 +235,12 @@ impl World {
         let mut i = 1usize;
         {
             let p = self.party(pi)?;
-            while i <= PARTY_MAXMEMBERS && p.m(i)?.user_index != ui {
+            // Idem `NuevoMiembro`: si `ui` no está en la party, `p_members(6)` da error 9.
+            while {
+                let en_rango = i <= PARTY_MAXMEMBERS;
+                let otro = p.m(i)?.user_index != ui;
+                en_rango && otro
+            } {
                 i += 1;
             }
         }

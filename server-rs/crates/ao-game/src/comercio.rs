@@ -617,10 +617,14 @@ impl World {
         self.write(ui, &ServerPacket::CommerceEnd);
     }
 
-    /// `HandleUserCommerceEnd` (Protocol.bas:1917).
+    /// `HandleUserCommerceEnd` (Protocol.bas:1917). La condición es
+    /// `.ComUsu.DestUsu > 0 And UserList(.ComUsu.DestUsu).ComUsu.DestUsu = UserIndex`: VB
+    /// evalúa los dos lados del `And`, así que sin comercio en curso (`DestUsu = 0`)
+    /// `UserList(0)` da error 9 y se cierra la conexión (AUDITORIA-2 A2-01).
     pub fn handle_user_commerce_end(&mut self, ui: i16) -> VbResult<()> {
         let dest = self.users[ui as usize].com_usu.dest_usu;
-        if dest > 0 && self.user(dest as i32)?.com_usu.dest_usu == ui {
+        let es_conmigo = self.user(dest as i32)?.com_usu.dest_usu == ui;
+        if dest > 0 && es_conmigo {
             let msg = format!(
                 "{} ha dejado de comerciar con vos.",
                 self.users[ui as usize].name

@@ -198,25 +198,31 @@ impl World {
         tracing::info!(target: "asesinatos", "{an} asesino a {vn}");
     }
 
-    /// `ContarMuerte` (Modulo_UsUaRiOs.bas:1291).
-    pub fn contar_muerte(&mut self, muerto: i16, atacante: i16) {
+    /// `ContarMuerte` (Modulo_UsUaRiOs.bas:1291). Los contadores son `Integer` y la sub no
+    /// tiene `On Error`: pasar de 32767 da error 6, que sube al llamador y corta la muerte
+    /// (AUDITORIA-1 A1-01).
+    pub fn contar_muerte(&mut self, muerto: i16, atacante: i16) -> VbResult<()> {
         if self.es_newbie(muerto) {
-            return;
+            return Ok(());
         }
         if self.trigger_zona_pelea(muerto, atacante) == trigger6::PERMITE {
-            return;
+            return Ok(());
         }
         let m = self.users[muerto as usize].faccion;
         let f = &mut self.users[atacante as usize].faccion;
         if m.armada_real == 1 {
-            f.armada_matados = f.armada_matados.wrapping_add(1);
+            f.armada_matados = f.armada_matados.checked_add(1).ok_or(VbError::Overflow)?;
         }
         if m.milicia == 1 {
-            f.milicianos_matados = f.milicianos_matados.wrapping_add(1);
+            f.milicianos_matados = f
+                .milicianos_matados
+                .checked_add(1)
+                .ok_or(VbError::Overflow)?;
         }
         if m.fuerzas_caos == 1 {
-            f.caos_matados = f.caos_matados.wrapping_add(1);
+            f.caos_matados = f.caos_matados.checked_add(1).ok_or(VbError::Overflow)?;
         }
+        Ok(())
     }
 
     /// `UserDie` (Modulo_UsUaRiOs.bas:1101). `On Error GoTo ErrorHandler` ⇒ log.

@@ -229,7 +229,9 @@ impl World {
         let o = self.users[ui as usize].invent.object[s];
         let obji = o.obj_index;
         let necesarios = minerales_para_lingote(obji);
-        if o.amount < necesarios || self.obj(obji)?.obj_type != ot::OT_MINERALES {
+        // `A Or B` de VB evalúa ambos lados: con el slot vacío `ObjData(0)` da error 9.
+        let no_es_mineral = self.obj(obji)?.obj_type != ot::OT_MINERALES;
+        if o.amount < necesarios || no_es_mineral {
             self.write_console_msg(
                 1,
                 ui,

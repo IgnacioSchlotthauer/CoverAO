@@ -272,10 +272,13 @@ impl World {
                     font::INFO,
                 );
             }
+            let t = {
+                let u = &self.users[ui as usize];
+                format!("{} paso a nivel {} gano HP: {aumento_hp}", u.name, u.stats.elv)
+            };
+            self.log_desarrollo(&t);
             {
                 let u = &mut self.users[ui as usize];
-                tracing::info!(target: "desarrollo",
-                    "{} paso a nivel {} gano HP: {aumento_hp}", u.name, u.stats.elv);
                 u.stats.min_hp = u.stats.max_hp;
             }
             self.actualizar_suma_niveles_elevados(ui)?;

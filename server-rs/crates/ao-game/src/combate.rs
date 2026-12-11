@@ -370,7 +370,8 @@ impl World {
         if self.npcs[ni as usize].stats.min_hp <= 0 {
             let n = &self.npcs[ni as usize];
             if n.npc_type == npc_type::DRAGON as i32 && n.stats.max_hp > 100000 {
-                tracing::info!(target: "desarrollo", "{} mató un dragón", self.users[ui as usize].name);
+                let t = format!("{} mató un dragón", self.users[ui as usize].name);
+                self.log_desarrollo(&t);
             }
             for j in 0..MAXMASCOTAS as usize {
                 let m = self.users[ui as usize].mascotas_index[j];
@@ -1073,7 +1074,7 @@ impl World {
         }
         if self.users[victima as usize].stats.min_hp <= 0 {
             // Statistics.StoreFrag: sólo estadísticas en disco (no portado, D-026).
-            self.contar_muerte(victima, atacante);
+            self.contar_muerte(victima, atacante)?;
             for j in 0..MAXMASCOTAS as usize {
                 let m = self.users[atacante as usize].mascotas_index[j];
                 if m > 0 && self.npc(m as i32)?.target == victima as i32 {

@@ -1,0 +1,260 @@
+//! Auditoría 1 (docs-migracion/AUDITORIA-1.md): recorrido de lo que un jugador nota
+//! primero —equipar, pelear contra un NPC, subir de nivel, morir y resucitar— sobre el
+//! mundo real cargado desde `Servidor/`, con valores concretos del VB6.
+
+use std::path::PathBuf;
+
+use ao_data::consts::{class, obj_type as ot};
+use ao_data::maps::WorldPos;
+use ao_game::inv::Obj;
+use ao_game::tcp::{I_CABEZA_MUERTO, I_CUERPO_MUERTO, NINGUN_ARMA};
+use ao_game::world::World;
+use ao_server::config::Config;
+
+fn data_dir() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../Servidor")
+}
+
+fn mundo() -> World {
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static N: AtomicU32 = AtomicU32::new(0);
+    let n = N.fetch_add(1, Ordering::SeqCst);
+    let save = std::env::temp_dir().join(format!("coverao-auditoria-{}-{n}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&save);
+    let toml = format!(
+        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n",
+        data_dir(),
+        save
+    );
+    let cfg = Config::from_toml(&toml).unwrap();
+    ao_server::build_world(&cfg).unwrap()
+}
+
+/// Primer mapa inseguro con un tile libre.
+fn lugar(w: &World) -> WorldPos {
+    for m in 1..=w.num_maps() {
+        if !w.map_info(m).unwrap().pk {
+            continue;
+        }
+        for y in 30..70 {
+            for x in 30..70 {
+                if w.legal_pos(m, x, y, false, true).unwrap_or(false) {
+                    return WorldPos { map: m, x, y };
+                }
+            }
+        }
+    }
+    panic!("no hay mapa inseguro con lugar libre");
+}
+
+/// Guerrero humano nivel 1 con atributos 18, en el mapa con su char creado.
+fn guerrero(w: &mut World) -> i16 {
+    let p = lugar(w);
+    let ui = 1i16;
+    {
+        let u = &mut w.users[ui as usize];
+        u.flags.user_logged = true;
+        u.name = "Auditor".into();
+        u.pos = p;
+        u.clase = class::GUERRERO as i32;
+        u.raza = 1;
+        u.genero = 1;
+        u.flags.privilegios = 1;
+        u.ch.body = 1;
+        u.ch.head = 1;
+        u.orig_char.head = 1;
+        u.ch.weapon_anim = NINGUN_ARMA;
+        u.stats.elv = 1;
+        u.stats.elu = 300;
+        u.stats.exp = 0.0;
+        u.stats.max_hp = 20;
+        u.stats.min_hp = 20;
+        u.stats.max_sta = 40;
+        u.stats.min_sta = 40;
+        u.stats.min_agu = 100;
+        u.stats.max_agu = 100;
+        u.stats.min_ham = 100;
+        u.stats.max_ham = 100;
+        for a in u.stats.user_atributos.iter_mut() {
+            *a = 18;
+        }
+        u.stats.user_atributos_backup = u.stats.user_atributos;
+    }
+    if w.last_user < ui {
+        w.last_user = ui;
+    }
+    w.make_user_char(true, p.map, ui, p.map, p.x, p.y).unwrap();
+    ui
+}
+
+#[test]
+fn equipar_y_desequipar_arma() {
+    // InvUsuario.bas EquiparInvItem (Case eOBJType.otWeapon) / Desequipar.
+    let mut w = mundo();
+    let ui = guerrero(&mut w);
+    let n = w.data.objs.objs.len() as i16;
+    let mut equipada = None;
+    for oi in 1..=n {
+        let Ok(o) = w.obj(oi) else { continue };
+        if o.obj_type != ot::OT_WEAPON || o.min_elv != 0 || o.newbie != 0 || o.weapon_anim <= 0 {
+            continue;
+        }
+        let anim = o.weapon_anim;
+        let u = &mut w.users[ui as usize];
+        u.invent.object[0].obj_index = 0;
+        u.invent.object[0].amount = 0;
+        u.invent.object[0].equipped = 0;
+        u.invent.nro_items = 0;
+        assert!(w.meter_item_en_inventario(ui, Obj { amount: 1, obj_index: oi }));
+        w.equipar_inv_item(ui, 1);
+        if w.users[ui as usize].invent.weapon_eqp_obj_index == oi {
+            equipada = Some((oi, anim));
+            break;
+        }
+    }
+    let (oi, anim) = equipada.expect("ningún arma equipable en Obj.dat");
+    let u = &w.users[ui as usize];
+    assert_eq!(u.invent.weapon_eqp_slot, 1);
+    assert_eq!(u.invent.object[0].equipped, 1);
+    assert_eq!(u.ch.weapon_anim, anim);
+    assert_eq!(u.invent.object[0].obj_index, oi);
+
+    // Usarla de nuevo la desequipa (If .Equipped Then Desequipar: Exit Sub).
+    w.equipar_inv_item(ui, 1);
+    let u = &w.users[ui as usize];
+    assert_eq!(u.invent.weapon_eqp_obj_index, 0);
+    assert_eq!(u.invent.weapon_eqp_slot, 0);
+    assert_eq!(u.invent.object[0].equipped, 0);
+    assert_eq!(u.ch.weapon_anim, NINGUN_ARMA);
+}
+
+#[test]
+fn matar_npc_da_experiencia_y_sube_dos_niveles() {
+    // SistemaCombate.bas CalcularDarExp: ExpaDar = CLng(ElDaño * (GiveEXP / MaxHP)) topeado
+    // por ExpCount. Con MaxHP 10 y GiveEXP/ExpCount 1000 se reparten exactamente 1000.
+    // Modulo_UsUaRiOs.bas CheckUserLevel: ELU 300 → nivel 2 (exp 700, ELU = CLng(300*1.4) = 420)
+    // → nivel 3 (exp 280, ELU = CLng(420*1.4) = 588).
+    let mut w = mundo();
+    let ui = guerrero(&mut w);
+    let pos = w.users[ui as usize].pos;
+    let ni = w.spawn_npc(80, pos, false, false).unwrap();
+    assert!(ni > 0);
+    {
+        let n = &mut w.npcs[ni as usize];
+        n.stats.max_hp = 10;
+        n.stats.min_hp = 10;
+        n.stats.def = 0;
+        n.give_exp = 1000;
+        n.flags.exp_count = 1000;
+        n.give_gld = 0;
+        n.maestro_user = 0;
+    }
+    let max_hp_antes = w.users[ui as usize].stats.max_hp;
+    let mut golpes = 0;
+    while w.npcs[ni as usize].flags.npc_active && w.npcs[ni as usize].numero == 80 && golpes < 500 {
+        // Si el NPC respawneó en el mismo índice, ya no tiene MaxHP 10.
+        if w.npcs[ni as usize].stats.max_hp != 10 {
+            break;
+        }
+        w.user_dano_npc(ui, ni).unwrap();
+        golpes += 1;
+    }
+    assert!(golpes < 500, "el NPC no murió");
+    let u = &w.users[ui as usize];
+    assert_eq!(u.stats.npcs_muertos, 1);
+    assert_eq!(u.stats.elv, 3);
+    assert_eq!(u.stats.elu, 588);
+    assert_eq!(u.stats.exp, 280.0);
+    assert!(u.stats.max_hp > max_hp_antes, "no subió la vida al pasar de nivel");
+    assert_eq!(u.flags.target_npc, 0);
+
+    // Modulo_UsUaRiOs.bas:589 — LogDesarrollo(.name & " paso a nivel " & ELV & " gano HP: " ...)
+    // en logs\desarrollo<Mes><Año>.log (D-029).
+    let logs = w.paths.save("logs");
+    let mut texto = String::new();
+    for e in std::fs::read_dir(&logs).expect("sin carpeta logs").flatten() {
+        let n = e.file_name().to_string_lossy().to_string();
+        if n.starts_with("desarrollo") {
+            texto.push_str(&String::from_utf8_lossy(&std::fs::read(e.path()).unwrap()));
+        }
+    }
+    assert!(texto.contains("Auditor paso a nivel 2 gano HP: "), "log: {texto}");
+    assert!(texto.contains("Auditor paso a nivel 3 gano HP: "), "log: {texto}");
+}
+
+#[test]
+fn morir_y_resucitar() {
+    // Modulo_UsUaRiOs.bas UserDie: MinHP = 0, Muerto = 1, cuerpo/cabeza de fantasma.
+    // RevivirUsuario + DoResucitar (5000 ms) + DarVida: MinHP = Constitución (topeado por MaxHP).
+    let mut w = mundo();
+    let ui = guerrero(&mut w);
+    w.users[ui as usize].stats.min_hp = 1;
+    w.user_die(ui);
+    {
+        let u = &w.users[ui as usize];
+        assert_eq!(u.flags.muerto, 1);
+        assert_eq!(u.stats.min_hp, 0);
+        assert_eq!(u.stats.min_sta, 0);
+        assert_eq!(u.ch.body, I_CUERPO_MUERTO);
+        assert_eq!(u.ch.head, I_CABEZA_MUERTO);
+        assert!(u.flags.seguro_resu);
+    }
+
+    w.revivir_usuario(ui);
+    assert!(w.users[ui as usize].flags.resucitando);
+    // Antes de los 5 s no pasa nada.
+    w.do_resucitar(ui).unwrap();
+    assert_eq!(w.users[ui as usize].flags.muerto, 1);
+    let t = w.tactual();
+    w.users[ui as usize].counters.intervalo_revive = t - 5000;
+    w.do_resucitar(ui).unwrap();
+    let u = &w.users[ui as usize];
+    assert_eq!(u.flags.muerto, 0);
+    assert!(!u.flags.resucitando);
+    assert_eq!(u.stats.min_hp, 18); // Constitución 18 < MaxHP 20
+    assert_eq!(u.ch.head, 1);
+}
+
+#[test]
+fn npc_mata_al_usuario() {
+    // SistemaCombate.bas NpcDaño: con MinHP <= 0 llama a UserDie.
+    let mut w = mundo();
+    let ui = guerrero(&mut w);
+    let pos = w.users[ui as usize].pos;
+    let ni = w.spawn_npc(80, pos, false, false).unwrap();
+    {
+        let n = &mut w.npcs[ni as usize];
+        n.stats.min_hit = 50;
+        n.stats.max_hit = 50;
+    }
+    w.npc_dano(ni, ui).unwrap();
+    let u = &w.users[ui as usize];
+    assert_eq!(u.flags.muerto, 1);
+    assert_eq!(u.stats.min_hp, 0);
+    assert_eq!(u.ch.body, I_CUERPO_MUERTO);
+}
+
+
+#[test]
+fn contar_muerte_desborda_como_integer() {
+    // Modulo_UsUaRiOs.bas:1297 — `.Faccion.ArmadaMatados = .Faccion.ArmadaMatados + 1` con
+    // ArmadaMatados As Integer (Declares.bas:1149) y sin On Error: en 32767 da error 6.
+    let mut w = mundo();
+    let atacante = guerrero(&mut w);
+    let muerto = 2i16;
+    {
+        let p = w.users[atacante as usize].pos;
+        let u = &mut w.users[muerto as usize];
+        u.flags.user_logged = true;
+        u.name = "Armada".into();
+        u.pos = WorldPos { map: p.map, x: p.x + 1, y: p.y };
+        u.stats.elv = 40; // no newbie
+        u.faccion.armada_real = 1;
+    }
+    w.last_user = w.last_user.max(muerto);
+    w.users[atacante as usize].faccion.armada_matados = 32766;
+    w.contar_muerte(muerto, atacante).unwrap();
+    assert_eq!(w.users[atacante as usize].faccion.armada_matados, 32767);
+    assert!(w.contar_muerte(muerto, atacante).is_err());
+    assert_eq!(w.users[atacante as usize].faccion.armada_matados, 32767);
+}
