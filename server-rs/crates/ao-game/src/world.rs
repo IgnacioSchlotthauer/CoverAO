@@ -50,6 +50,9 @@ pub struct GameOptions {
     pub corregir_overflow_criminal: bool,
     /// Desfase horario local respecto de UTC (para `Date`/`Time`).
     pub utc_offset_secs: i64,
+    /// `SecurityIp`: rechaza más de una conexión por IP por segundo (D-038). Por defecto
+    /// `true` (como el VB6).
+    pub limite_conexiones_ip: bool,
 }
 
 impl Default for GameOptions {
@@ -61,6 +64,7 @@ impl Default for GameOptions {
             corregir_fuga_numusers: false,
             corregir_overflow_criminal: false,
             utc_offset_secs: 0,
+            limite_conexiones_ip: true,
         }
     }
 }
@@ -127,6 +131,8 @@ pub struct World {
     pub apuestas: crate::usercmds::Apuestas,
     /// `ConsultaPopular As New ConsultasPopulares` (Declares.bas:1524).
     pub consulta: crate::usercmds::ConsultaPopular,
+    /// `IpTables` de SecurityIp.bas (tabla `IP_INTERVALOS`): IP → último `GetTickCount`.
+    pub ip_intervalos: HashMap<String, i64>,
     /// `tInicioServer` (General.bas:489).
     pub t_inicio_server: i32,
     /// `Static centinelSecs As Byte` de `Auditoria_Timer` (frmMain.frm:342).
@@ -203,6 +209,7 @@ impl World {
             apuestas: Default::default(),
             consulta: Default::default(),
             t_inicio_server: 0,
+            ip_intervalos: HashMap::new(),
             trash_collector: Vec::new(),
             parties: vec![None; crate::party::MAX_PARTIES as usize + 1],
             auto_save: Default::default(),
@@ -365,6 +372,11 @@ impl World {
     /// `EventoSockAccept` (wskapiAO.bas:377). `conn` es el id que la red le da a la
     /// conexión. Devuelve `false` si se rechazó (ya se encoló el cierre).
     pub fn accept(&mut self, conn: i32, ip: &str) -> bool {
+        // wskapiAO.bas:402: antes de buscar slot.
+        if self.opts.limite_conexiones_ip && !self.ip_security_aceptar_nueva_conexion(ip) {
+            self.outbox.push(NetCmd::Close(conn));
+            return false;
+        }
         let new_index = self.next_open_user();
         if new_index <= self.max_users {
             let u = &mut self.users[new_index as usize];

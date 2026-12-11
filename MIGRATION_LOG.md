@@ -180,6 +180,14 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
 - **D-057 `Ayuda` (SOS).** `World::ayuda` es la cola `cCola` (`ao_game::ayuda`); `/BORRAR SOS`
   hace `Ayuda.Reset`. `DeNoche` vive en `World::gmb.de_noche`.
 
+- **D-038 SecurityIp.** Se porta la tabla `IP_INTERVALOS` (una conexión nueva por IP cada 1000 ms,
+  el resto se cierra antes de asignar slot; se vacía en `LimpiarMundo`). `IPSecuritySuperaLimite
+  Conexiones` no se usa en el original. Se puede desactivar con `[compat] limite_conexiones_ip =
+  false` (necesario para pruebas de carga desde una sola IP).
+- **D-039 Apagado.** SIGTERM/Ctrl+C hacen lo mismo que cerrar `frmMain` (`Form_Unload`: `CloseSocket`
+  a todos los conectados, que los guarda, y "server cerrado." en `Main.log`). Desvío: además se
+  cierran (y guardan) los usuarios logueados sin conexión en cuenta regresiva de salida, que el
+  VB6 perdía. El proceso espera 300 ms para que salgan los últimos paquetes.
 - **D-040 GM: nombres en rutas.** Los comandos de GM arman `CharPath & nombre & ".chr"` con el
   nombre que manda el cliente (varios sin quitar `\`/`/`). El port nunca usa un nombre con `\`,
   `/`, `:` o `..` para armar una ruta: la lectura da "no existe" y la escritura se ignora con un

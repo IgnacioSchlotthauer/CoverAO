@@ -503,4 +503,16 @@ impl World {
         }
         Ok(())
     }
+
+    /// Al apagar (D-039): los usuarios que siguen logueados sin conexión (cortaron y están
+    /// en la cuenta regresiva de `CerrarUsuario`) no los toca `Form_Unload`, que sólo cierra
+    /// `ConnID <> -1`; se cierran con `CloseUser`, que los guarda.
+    pub fn cerrar_pendientes_al_apagar(&mut self) {
+        for i in 1..=self.max_users {
+            let u = &self.users[i as usize];
+            if u.flags.user_logged && u.conn_id == -1 {
+                self.close_user(i);
+            }
+        }
+    }
 }

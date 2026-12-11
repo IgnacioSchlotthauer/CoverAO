@@ -459,6 +459,28 @@ impl World {
                 return;
             }
         }
+        // `SecurityIp.IpSecurityMantenimientoLista`.
+        self.ip_intervalos.clear();
+    }
+
+    /// `IpSecurityAceptarNuevaConexion` (SecurityIp.bas:99): una conexión por IP cada
+    /// `IntervaloEntreConexiones` (1000 ms). La tabla se vacía en `LimpiarMundo`.
+    pub fn ip_security_aceptar_nueva_conexion(&mut self, ip: &str) -> bool {
+        let now = self.get_tick_count() as i64;
+        match self.ip_intervalos.get_mut(ip) {
+            Some(t) => {
+                if *t + 1000 <= now {
+                    *t = now;
+                    true
+                } else {
+                    false
+                }
+            }
+            None => {
+                self.ip_intervalos.insert(ip.to_string(), now);
+                true
+            }
+        }
     }
 }
 

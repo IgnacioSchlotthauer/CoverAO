@@ -103,6 +103,9 @@ pub struct Compat {
     /// Evita el error 6 de `MakeUserChar` que expulsa a los renegados (R-023).
     #[serde(default)]
     pub corregir_overflow_criminal: bool,
+    /// `SecurityIp`: una conexión nueva por IP por segundo (SecurityIp.bas:99).
+    #[serde(default = "yes")]
+    pub limite_conexiones_ip: bool,
 }
 
 fn yes() -> bool {
@@ -117,6 +120,7 @@ impl Default for Compat {
             login_estricto: false,
             corregir_fuga_numusers: false,
             corregir_overflow_criminal: false,
+            limite_conexiones_ip: true,
         }
     }
 }

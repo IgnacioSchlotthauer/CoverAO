@@ -208,7 +208,7 @@ async fn cliente_falso_crea_camina_y_habla() {
     let save = std::env::temp_dir().join(format!("coverao-it-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&save);
     let toml = format!(
-        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n",
+        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\nlimite_conexiones_ip = false\n",
         data_dir(),
         save
     );
@@ -477,5 +477,54 @@ async fn cliente_falso_crea_camina_y_habla() {
     // Los charfiles se guardaron (ConnectNewUser ⇒ SaveUser).
     assert!(world.paths.charfile("Probador").exists());
     assert!(world.paths.charfile("Mirador").exists());
+    // Apagado limpio (Form_Unload): todos desconectados y "server cerrado." en Main.log.
+    // (`NumUsers` puede quedar desfasado por la fuga del original, R-022).
+    let quedan: Vec<_> = world
+        .users
+        .iter()
+        .enumerate()
+        .filter(|(_, u)| u.flags.user_logged)
+        .map(|(i, u)| (i, u.name.clone(), u.conn_id, u.conn_id_valida))
+        .collect();
+    assert!(quedan.is_empty(), "{quedan:?}");
+    let main_log = std::fs::read_to_string(save.join("logs").join("Main.log")).unwrap();
+    assert!(
+        main_log.trim_end().ends_with("server cerrado."),
+        "{main_log}"
+    );
     let _ = std::fs::remove_dir_all(&save);
+}
+
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn security_ip_una_conexion_por_segundo() {
+    // SecurityIp.bas:99-131: la segunda conexión de la misma IP antes de 1000 ms se cierra.
+    let save = std::env::temp_dir().join(format!("coverao-sip-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&save);
+    let toml = format!(
+        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n",
+        data_dir(),
+        save
+    );
+    let cfg = Config::from_toml(&toml).unwrap();
+    let world = ao_server::build_world(&cfg).unwrap();
+    let listener = net::bind("127.0.0.1:0").await.unwrap();
+    let handle = net::start(world, listener, Timers::default()).unwrap();
+    let addr = handle.local_addr;
+    let _a = FakeClient::connect(addr).await;
+    let mut b = FakeClient::connect(addr).await;
+    b.wait_close().await;
+    tokio::time::sleep(std::time::Duration::from_millis(1100)).await;
+    let mut c = FakeClient::connect(addr).await;
+    c.send(ClientPacket::ConnectAccount {
+        user_name: "NoExisteJamas".into(),
+        user_password: "x".into(),
+    })
+    .await;
+    c.wait_close().await;
+    assert!(c
+        .seen
+        .iter()
+        .any(|p| matches!(p, ServerPacket::ErrorMsg { .. })));
+    let w = handle.shutdown().await;
+    assert!(w.ip_intervalos.contains_key("127.0.0.1"));
 }

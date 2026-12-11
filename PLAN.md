@@ -168,10 +168,13 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
     `tests/usercmds.rs`.
 
 ## Fase 6 – Robustez
-- [ ] 6.1 Validación de paquetes (igual o más estricta), límite de buffer de entrada 10240.
-- [ ] 6.2 Anti-flood equivalente (SecurityIp + intervalos por acción + IdleLimit).
-- [ ] 6.3 Guardado periódico (IntervaloWS) y al cerrar; apagado limpio SIGTERM/Ctrl+C.
-- [ ] 6.4 Manejo de desconexiones abruptas.
+- [x] 6.1 Validación de paquetes (igual o más estricta), límite de buffer de entrada 10240.
+  Decodificación con NotEnoughData/ID desconocido ⇒ CloseSocket; test `tests/fuzz.rs`
+  (miles de paquetes al azar como usuario y GM, sin pánicos).
+- [x] 6.2 Anti-flood equivalente (SecurityIp D-038 + intervalos por acción de modNuevoTimer +
+  IdleLimit/IntervaloParaConexion).
+- [x] 6.3 Guardado periódico (IntervaloWS) y al cerrar; apagado limpio SIGTERM/Ctrl+C (D-039).
+- [x] 6.4 Manejo de desconexiones abruptas (Closed/ReadError ⇒ CerrarUsuario, igual que wskapiAO).
 - [ ] 6.5 Test de carga: 200 clientes falsos 5 min moviéndose y peleando sin pánicos (medir CPU/RAM).
 
 ## Fase 7 – Despliegue

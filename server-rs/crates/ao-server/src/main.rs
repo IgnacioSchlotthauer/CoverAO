@@ -64,5 +64,8 @@ async fn main() -> anyhow::Result<()> {
     }
     tracing::info!("Apagando...");
     let _world = handle.shutdown().await;
+    // Deja que las tareas de escritura manden los últimos paquetes y cierren los sockets.
+    tokio::time::sleep(std::time::Duration::from_millis(300)).await;
+    tracing::info!("Servidor detenido");
     Ok(())
 }

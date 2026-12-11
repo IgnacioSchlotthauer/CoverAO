@@ -203,7 +203,12 @@ async fn game_loop(
     loop {
         tokio::select! {
             biased;
-            _ = &mut shutdown => break,
+            _ = &mut shutdown => {
+                // SIGTERM/Ctrl+C: igual que cerrar frmMain (`Form_Unload`): `CloseSocket` a
+                // todos (guarda a los logueados) y "server cerrado." en Main.log (D-039).
+                world.gmb_unload_frm_main();
+                break;
+            }
             e = ev.recv() => {
                 let Some(e) = e else { break };
                 match e {
@@ -235,6 +240,7 @@ async fn game_loop(
             break;
         }
     }
+    world.cerrar_pendientes_al_apagar();
     dispatch(&mut world, &mut conns);
     world
 }
