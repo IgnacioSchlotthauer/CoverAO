@@ -44,7 +44,7 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
 - [x] 2.2 Mapas `.csm` (1..NumMaps) → `MapData`/`MapInfo` + `mapaN.dat`. Test: los 851 cargan;
   conteos de bloqueados/NPCs/TE del mapa 1 y 2 coinciden con lo leído a mano.
 - [x] 2.3 `obj.dat` (con decodificación UTF-16) → `ObjData` completo. Test: NumObjs, 5 objetos puntuales.
-- [~] 2.4 `NPCs.dat` → plantillas de NPC (OpenNPC). Test: 278 secciones, 3 NPCs puntuales.
+- [x] 2.4 `NPCs.dat` → plantillas de NPC (OpenNPC, completado en `ao-game/src/npc.rs`). Test: 278 secciones, 3 NPCs puntuales.
   Hecho: lector `clsIniReader` (`GameData.npcs_dat`). `OpenNPC` escribe directo sobre `Npclist`,
   así que se porta en `ao-game` junto con el tipo `npc` (Fase 4/5.3) con sus tests.
 - [x] 2.5 `Hechizos.dat` → `tHechizo`. Test: NumeroHechizos y 3 hechizos puntuales.
@@ -56,7 +56,7 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   WriteVar. Test de ida y vuelta: cargar los 19 .chr reales, guardarlos en un temp, recargarlos ⇒ iguales;
   y diff textual mínimo vs original.
 - [x] 2.8 Cuentas `.cnt` (crear, conectar, AddUserInAccount, IsPJOfAccount). Test ida y vuelta.
-- [~] 2.9 Clanes `guilds/` (carga LoadGuildsDB + escritura). Test con datos reales.
+- [x] 2.9 Clanes `guilds/` (carga LoadGuildsDB + escritura; resto en `clan.rs`, 5.10). Test con datos reales.
   Hecho: `LoadGuildsDB` (encabezados). El resto de clsClan lee/escribe con GetVar en tiempo de
   juego y va con 5.10.
 - [x] 2.10 Test global: cargar TODO `Servidor/` sin errores.
@@ -139,14 +139,14 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   Hecho: `mascotas.rs` (WarpMascotas real, TiempoInvocacion, Expresar, handlers 35 Train,
   69 PetStand, 70 PetFollow, 71 TrainList + WriteTrainerCreatureList). Test `tests/mascotas.rs`.
   (`tiempo_invocacion` se llama desde el GameTimer desde 5.15a.)
-- [ ] 5.14 Comandos de GM (~130 paquetes). Dep: casi todo.
+- [x] 5.14 Comandos de GM (~130 paquetes). Dep: casi todo.
   - [x] 5.14a GM 114-175. Hecho: `gm_a.rs` (GMMessage..AcceptChaosCouncilMember: 62 handlers,
     más FindLegalPos, BanCharacter/UnBan, LogGM, SendUser*Txt*, DoFollow, ResetNpcInv,
     ItemNoEsDeMapa, EnviarSpawnList) y `ayuda.rs` (cCola). Test `tests/gm_a.rs`.
   - [x] 5.14b GM 176-238: `gm_b.rs` (ItemsInTheFloor … ResetAutoUpdate, CloseGuild 208,
     GuildBan 186, BanIP/UnbanIP, MOTD, MODMAPINFO, reloads, /APAGAR con apagado del loop de red).
     Hecho: test `tests/gm_b.rs`. Centinela conectado (D-056); DumpIPTables/ShowServerForm sin efecto (D-054).
-- [ ] 5.15 Resto: timers de efectos (hambre/sed/regeneración/veneno/frío/lluvia), centinela,
+- [x] 5.15 Resto: timers de efectos (hambre/sed/regeneración/veneno/frío/lluvia), centinela,
   encuestas, foro, correo, duelos/death, apuestas, MOTD, estadísticas, worldsave/backup.
   - [x] 5.15a GameTimer por usuario: `efectos.rs` (EfectoParalisisUser, EfectoCegueEstu,
     EfectoLava, EfectoFrio, EfectoVeneno, EfectoInvisibilidad, DuracionPociones, HambreYSed,
@@ -180,8 +180,10 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   RSS 282 MiB (`server-rs/deploy/medicion-carga-200.txt`).
 
 ## Fase 7 – Despliegue
-- [ ] 7.1 Dockerfile multi-stage.
+- [x] 7.1 Dockerfile multi-stage (`server-rs/Dockerfile`; build, arranque, login, guardado y
+  `docker stop` probados).
 - [x] 7.2 systemd + `deploy/install-ubuntu.sh` (usuario sin privilegios, ufw, logrotate, backup cron).
+  Probado en contenedor Ubuntu 24.04 con systemctl simulado y `--sin-ufw`; falta un VPS real.
 - [x] 7.3 Instrucciones Windows (`server-rs/deploy/WINDOWS.md`).
 - [x] 7.4 `deploy/COSTOS.md` con mediciones reales.
 - [x] 7.5 `deploy/CLIENTE.md` (IP/puerto fijos en `frmConnect.frm` Form_Load; portproxy sin recompilar).
