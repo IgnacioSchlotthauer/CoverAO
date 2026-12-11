@@ -59,7 +59,8 @@ target `x86_64-pc-windows-msvc`.
    verificó con `systemd-analyze verify` y la parte de `ufw` no se ejecutó.
 5. **Windows:** compila (`cargo check`/`clippy` para `x86_64-pc-windows-msvc`), pero no se enlazó
    ni se ejecutó en un Windows real.
-6. **Fase 8 (cliente en Rust):** opcional, no empezada.
+6. **Fase 8 (cliente en Rust):** opcional. Está planificada en `PLAN.md` (8.2-8.7), pero no se
+   empezó a programar.
 
 ## BLOQUEADO
 
@@ -135,4 +136,4 @@ cd server-rs && tools/loadtest.sh 200 300 17666
    apagado con `systemctl stop`, y repetir el test de carga ahí para confirmar `COSTOS.md`.
 5. Decidir en producción los flags de `[compat]` (contraseña maestra, `Beta`, corrección de
    `NumUsers`, desborde de criminal, login estricto); ver D-007, D-020 y R-022 a R-024.
-6. Opcional: Fase 8, un cliente en Rust que lea los recursos de `Cliente/`.
+6. Opcional: Fase 8, un cliente en Rust que lea los recursos de `Cliente/` (plan en `PLAN.md`).

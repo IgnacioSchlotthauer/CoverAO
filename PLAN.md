@@ -189,4 +189,27 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
 - [x] 7.5 `deploy/CLIENTE.md` (IP/puerto fijos en `frmConnect.frm` Form_Load; portproxy sin recompilar).
 
 ## Fase 8 (opcional) – Cliente Rust
-- [ ] 8.1 Planificar (sólo si Fases 0–7 terminadas).
+- [x] 8.1 Planificar (Fases 0–7 terminadas). Plan:
+  Cliente VB6: ~65 000 líneas en `.bas` y 89 formularios. Usa DirectX 8 (`dx8vb.dll`), Winsock
+  (`MSWINSCK.OCX`/`CSWSK32.OCX`) y OCX de interfaz. Recursos: `Cliente/Graficos/*.bmp` (2363
+  archivos, 316 MB), `Recursos/` (`Graficos.iao`, `Mapas.iao`, mapas `.csm`, `WAV/`) e
+  `Init/*.ind` (`graficos.ind`, `cabezas.ind`, `personajes.ind`, `fxs.ind`, `armas.dat`,
+  `escudos.dat`, `Cascos.ind`).
+  Crate nuevo `ao-client` en `server-rs/` (sin tocar los crates del servidor salvo reutilizar
+  `ao-protocol`, `ao-data` y `vb6compat` como dependencias de sólo lectura). Ventana y render 2D
+  con `winit` + `wgpu` (o `macroquad`), audio con `rodio`.
+  - [ ] 8.2 Parsers de recursos del cliente: `graficos.ind` (Grh y animaciones), `cabezas.ind`,
+    `personajes.ind`, `fxs.ind`, armas/escudos/cascos y BMP con color key. Test: conteos y valores
+    puntuales contra el código de carga de `Cliente/Codigo` (`CargarGrhData`, `CargarCabezas`, …).
+  - [ ] 8.3 Mapas del cliente (`.csm` de `Recursos/`, capas 1-4 y triggers) reutilizando el
+    parser de `ao-data` si el formato coincide. Test: mapa 1 contra el servidor.
+  - [ ] 8.4 Motor de tiles (`TileEngine.bas`): cámara de 17×13, capas, personajes y animaciones a
+    la velocidad del original, sin interfaz. Test: captura del mapa 1 comparada a ojo.
+  - [ ] 8.5 Red: conexión, cuenta, crear y elegir personaje, `Protocol.bas` del cliente (handlers
+    de los 115 paquetes servidor→cliente) sobre `ao-protocol`. Test contra `ao-server` local.
+  - [ ] 8.6 Interfaz mínima jugable: consola, inventario, hechizos, stats, teclas de
+    `BindKeys.bin`. Después: comercio, banco, clanes, party y formularios de GM.
+  - [ ] 8.7 Sonido y música (`WAV/`, MIDI) y partículas (`Particles.ini`).
+  Criterio de terminado de cada ítem: test o captura documentada y `cargo test`/`clippy` en verde.
+  No se empezó a programar: es opcional y conviene validar antes el servidor con el cliente VB6
+  real (ver RESUMEN.md).
