@@ -49,7 +49,9 @@ jobs:
 
       - name: Tests
         working-directory: server-rs
-        run: cargo test --release --locked
+        # Los tests que leen Cliente/ (editor de mapas, cliente nuevo) se corren localmente:
+        # el pipeline no descarga esa carpeta (500 MB).
+        run: cargo test --release --locked --workspace --exclude ao-editor
 
       - name: Clippy
         working-directory: server-rs
