@@ -21,7 +21,7 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   Hecho cuando: compila vacío, clippy limpio.
 - [x] 1.2 `server.toml` (ruta de datos, puerto 7666 por defecto, flags de compatibilidad, overrides
   de intervalos) + carga con serde. Dep: 1.1. Hecho cuando: test que parsea el ejemplo.
-- [~] 1.3 Logging con `tracing` (stdout listo; archivo rotado pendiente → Fase 7). Dep: 1.1.
+- [x] 1.3 Logging con `tracing` (stdout + archivo diario con `[log] dir`, D-058). Dep: 1.1.
 - [x] 1.4 Copiar scripts de extracción (`tools/proto_extract.py`, `tools/csm_check.py`) a `server-rs/tools/`.
 
 ### vb6compat (Dep: 1.1) — cada ítem con tests de valores conocidos
@@ -175,14 +175,16 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   IdleLimit/IntervaloParaConexion).
 - [x] 6.3 Guardado periódico (IntervaloWS) y al cerrar; apagado limpio SIGTERM/Ctrl+C (D-039).
 - [x] 6.4 Manejo de desconexiones abruptas (Closed/ReadError ⇒ CerrarUsuario, igual que wskapiAO).
-- [ ] 6.5 Test de carga: 200 clientes falsos 5 min moviéndose y peleando sin pánicos (medir CPU/RAM).
+- [x] 6.5 Test de carga: 200 clientes falsos 5 min moviéndose y peleando sin pánicos (medir CPU/RAM).
+  Hecho: `tools/loadtest.sh` (D-059); 200/200, 0 cortes, 0 pánicos, CPU media 8 % de un núcleo,
+  RSS 282 MiB (`server-rs/deploy/medicion-carga-200.txt`).
 
 ## Fase 7 – Despliegue
 - [ ] 7.1 Dockerfile multi-stage.
-- [ ] 7.2 systemd + `deploy/install-ubuntu.sh` (usuario sin privilegios, ufw, logrotate, backup cron).
-- [ ] 7.3 Instrucciones Windows.
-- [ ] 7.4 `deploy/COSTOS.md` con mediciones reales.
-- [ ] 7.5 `deploy/CLIENTE.md` (dónde configura IP/puerto el cliente).
+- [x] 7.2 systemd + `deploy/install-ubuntu.sh` (usuario sin privilegios, ufw, logrotate, backup cron).
+- [x] 7.3 Instrucciones Windows (`server-rs/deploy/WINDOWS.md`).
+- [x] 7.4 `deploy/COSTOS.md` con mediciones reales.
+- [x] 7.5 `deploy/CLIENTE.md` (IP/puerto fijos en `frmConnect.frm` Form_Load; portproxy sin recompilar).
 
 ## Fase 8 (opcional) – Cliente Rust
 - [ ] 8.1 Planificar (sólo si Fases 0–7 terminadas).

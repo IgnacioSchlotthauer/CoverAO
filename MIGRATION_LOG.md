@@ -197,6 +197,22 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
 - **D-042 GM: no portado.** `Statistics.ParseChat` de `/GMSG` (estadísticas no portadas) se omite;
   `/TRABAJANDO` marca `(*)` al usuario que revisa el centinela (conectado al mergear). La cola `Ayuda` es `ayuda::Cola` (compartida con el
   resto de los handlers).
+- **D-058 Logs a archivo.** `[log] dir` (opcional) agrega a stdout un archivo por día
+  `ao-server.log.AAAA-MM-DD` (`tracing-appender`). Los logs del juego con formato VB6
+  (`logs\*.log` en `save_dir`) no cambian. `Sub Main` escribe "server iniciado 0.12.116" en
+  `Main.log` al quedar escuchando (General.bas:476-480; versión de `SERVER.VBP`).
+- **D-059 Test de carga en dos pasadas.** Todos los personajes nuevos aparecen en Nix (mapa 34,
+  40, 87) y el anti-"telefrag" de `ConnectUser` (R-103) expulsa al que esté ahí si el 3x3 está
+  lleno. 200 clientes entrando seguidos lo saturan. `loadtest ... preparar` crea los personajes
+  de a uno, los aleja (confirmando con `PosUpdate`) y sale; la pasada medida entra con los
+  personajes ya guardados en posiciones repartidas. El servidor no cambia.
+- **D-060 Configuración de producción.** `deploy/server.toml` (Docker y systemd) desactiva
+  `master_password_enabled` y `beta_packet_enabled`: son puertas traseras visibles en el código
+  público del VB6 (cualquier cuenta con `ISNOTHING123456789`, nivel 50 instantáneo). El
+  comportamiento del juego no cambia; `server.toml.example` sigue igual al original.
+- **D-061 Firewall.** `install-ubuntu.sh` deja entrar sólo el puerto del juego y SSH (`ufw limit`,
+  `--ssh-puerto`): cerrar SSH dejaría al administrador sin acceso al VPS. `--sin-ufw` no toca el
+  firewall.
 
 ## Rarezas del original (se replican)
 
@@ -503,6 +519,11 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   motivo de `BanDetail.dat`.
 - **R-086** Penas (`/CARCEL`, `/ADVERTENCIA`, ban, unban): `Cant` se lee en un Byte (error 6 con
   más de 255 penas); `Count + 1` es Integer y no desborda.
+- **R-103** Anti-"telefrag" de `ConnectUser` (TCP.bas:980-1029): si el lugar donde entra un
+  personaje está ocupado, busca sólo en el 3x3 alrededor; si no hay lugar, cierra la conexión del
+  usuario que estaba ahí. El aviso "Alguien se ha conectado donde te encontrabas..." sólo se manda
+  si ese usuario estaba comerciando (`ComUsu.DestUsu > 0`): en el caso normal se lo desconecta
+  sin mensaje.
 
 ## Diferencias inevitables / no portadas
 

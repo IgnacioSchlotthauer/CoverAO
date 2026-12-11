@@ -1,0 +1,84 @@
+# Test de carga 6.5 — 2026-12-11 — 200 clientes, 300 s (tools/loadtest.sh 200 300)
+# Máquina: 4 vCPU Intel Xeon 2.10GHz, 16 GB RAM; servidor y clientes en la misma máquina.
+PREPARADOS 139s: clientes=200 logueados=200 fallidos=0 sin_alejarse=19
+[  50s] logueados=200 fallidos=0 cortados=0 enviados=32242 rx=5867 KiB
+[  80s] logueados=200 fallidos=0 cortados=0 enviados=56241 rx=7877 KiB
+[ 110s] logueados=200 fallidos=0 cortados=0 enviados=80243 rx=9662 KiB
+[ 140s] logueados=200 fallidos=0 cortados=0 enviados=104243 rx=11402 KiB
+[ 170s] logueados=200 fallidos=0 cortados=0 enviados=128244 rx=13180 KiB
+[ 200s] logueados=200 fallidos=0 cortados=0 enviados=152245 rx=14917 KiB
+[ 230s] logueados=200 fallidos=0 cortados=0 enviados=176247 rx=16605 KiB
+[ 260s] logueados=200 fallidos=0 cortados=0 enviados=200248 rx=18281 KiB
+[ 290s] logueados=200 fallidos=0 cortados=0 enviados=224248 rx=20019 KiB
+FIN 320s: clientes=200 logueados=200 fallidos=0 cortados_por_servidor=0 sin_alejarse=0 paquetes_enviados=248234 (775/s) bytes_recibidos=22198495 (67.7 KiB/s)
+RSS antes de la carga (mundo cargado, personajes ya creados, sin clientes): 286972 KiB
+CPU media 8.0%  pico 15.0%  RSS pico 288676 KiB (281.9 MiB)
+Pánicos en el log del servidor: 0
+
+# Muestras cada 5 s del proceso ao-server: segundos, RSS (KiB), CPU (% de UN núcleo), hilos
+t_s rss_kib cpu_pct threads
+5 286972 4.6 3
+10 287328 7.8 3
+15 287932 11.8 3
+20 288636 15.0 3
+25 288672 13.4 3
+30 288672 12.0 3
+35 288672 10.8 3
+40 288672 10.2 3
+45 288672 9.4 3
+50 288672 9.6 3
+55 288672 9.0 3
+60 288672 8.4 3
+65 288672 8.4 3
+70 288672 8.2 3
+75 288672 7.8 3
+80 288672 8.2 3
+85 288672 8.2 3
+90 288672 7.8 3
+95 288672 7.4 3
+100 288672 7.4 3
+105 288672 8.0 3
+110 288672 8.0 3
+115 288672 8.0 3
+120 288672 7.8 3
+125 288672 8.2 3
+130 288672 7.8 3
+135 288672 8.0 3
+140 288672 8.0 3
+145 288672 7.6 3
+150 288676 7.6 3
+155 288676 8.2 3
+160 288676 7.6 3
+165 288676 7.8 3
+170 288676 7.8 3
+175 288676 7.4 3
+180 288676 7.2 3
+185 288676 7.6 3
+190 288676 7.8 3
+195 288676 7.6 3
+200 288676 7.6 3
+205 288676 7.6 3
+210 288676 7.2 3
+215 288676 7.6 3
+220 288676 8.0 3
+225 288676 7.6 3
+230 288676 7.6 3
+235 288676 7.0 3
+240 288676 7.0 3
+245 288676 7.0 3
+250 288676 7.4 3
+255 288676 7.2 3
+260 288676 7.6 3
+265 288676 7.6 3
+270 288676 7.8 3
+275 288676 7.4 3
+280 288676 7.6 3
+285 288676 8.2 3
+290 288676 8.0 3
+295 288676 7.4 3
+300 288676 7.4 3
+305 288676 7.2 3
+310 288676 7.2 3
+315 288676 7.6 3
+320 288676 6.6 3
+325 288676 0.4 3

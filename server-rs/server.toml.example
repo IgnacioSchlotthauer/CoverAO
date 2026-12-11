@@ -26,6 +26,7 @@ beta_packet_enabled = true       # paquete Beta: nivel 50 instantáneo
 login_estricto = false           # true: exigir contraseña de cuenta en la misma conexión
 corregir_fuga_numusers = false   # true: corrige NumUsers al volver al panel tras /salir
 corregir_overflow_criminal = false # true: los renegados no son expulsados por error 6
+limite_conexiones_ip = true     # SecurityIp: 1 conexión nueva por IP por segundo (D-038)
 
 [intervals]
 # Overrides de [INTERVALOS] de Server.ini, mismas claves y unidades. Ej:

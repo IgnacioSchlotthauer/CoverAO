@@ -36,6 +36,14 @@ impl World {
         format!("{} {}", now.date_str(), now.time_str())
     }
 
+    /// Final de `Sub Main` (General.bas:476-480): `logs\Main.log` recibe
+    /// `Date & " " & time & " server iniciado " & App.Major & "." & App.Minor & "." & App.Revision`.
+    /// La versión es la del proyecto (`SERVER.VBP`: MajorVer=0, MinorVer=12, RevisionVer=116).
+    pub fn log_server_iniciado(&self) {
+        let l = format!("{} server iniciado 0.12.116", self.fecha_hora());
+        self.append_log("Main.log", &[l]);
+    }
+
     /// `LogDesarrollo` (General.bas:668): `logs\desarrollo<Month><Year>.log`.
     pub fn log_desarrollo(&self, texto: &str) {
         let now = (self.clock)();

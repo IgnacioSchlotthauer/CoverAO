@@ -8,10 +8,40 @@ use ao_server::net;
 use std::path::PathBuf;
 use tracing_subscriber::EnvFilter;
 
-fn init_logging(cfg: &Config) {
+/// Logs a stdout y, si `[log] dir` está configurado, también a `dir/ao-server.log.AAAA-MM-DD`
+/// (un archivo por día). El guard devuelto tiene que vivir hasta el final de `main` para que
+/// se vacíe el buffer del escritor en segundo plano.
+fn init_logging(
+    cfg: &Config,
+) -> anyhow::Result<Option<tracing_appender::non_blocking::WorkerGuard>> {
+    use tracing_subscriber::layer::SubscriberExt;
+    use tracing_subscriber::util::SubscriberInitExt;
+    use tracing_subscriber::Layer;
     let filter =
         EnvFilter::try_from_default_env().unwrap_or_else(|_| EnvFilter::new(cfg.log.level.clone()));
-    tracing_subscriber::fmt().with_env_filter(filter).init();
+    let stdout = tracing_subscriber::fmt::layer().boxed();
+    let (archivo, guard) = match &cfg.log.dir {
+        Some(dir) => {
+            std::fs::create_dir_all(dir)
+                .with_context(|| format!("creando carpeta de logs {}", dir.display()))?;
+            let (nb, guard) = tracing_appender::non_blocking(tracing_appender::rolling::daily(
+                dir,
+                "ao-server.log",
+            ));
+            let capa = tracing_subscriber::fmt::layer()
+                .with_ansi(false)
+                .with_writer(nb)
+                .boxed();
+            (Some(capa), Some(guard))
+        }
+        None => (None, None),
+    };
+    tracing_subscriber::registry()
+        .with(filter)
+        .with(stdout)
+        .with(archivo)
+        .init();
+    Ok(guard)
 }
 
 async fn wait_signal() {
@@ -37,7 +67,7 @@ async fn main() -> anyhow::Result<()> {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("server.toml"));
     let cfg = Config::load(&path).with_context(|| format!("cargando {}", path.display()))?;
-    init_logging(&cfg);
+    let _log_guard = init_logging(&cfg)?;
     tracing::info!(
         data_dir = %cfg.data_dir.display(),
         save_dir = %cfg.save_dir().display(),
@@ -56,6 +86,7 @@ async fn main() -> anyhow::Result<()> {
         world.num_npcs
     );
     let listener = net::bind(&format!("{}:{}", cfg.network.bind, port)).await?;
+    world.log_server_iniciado();
     let mut handle = net::start(world, listener, net::Timers::default())?;
     tracing::info!("Escuchando en {}", handle.local_addr);
     tokio::select! {
