@@ -33,16 +33,12 @@ pub fn chat_over_head(chat: &str, char_index: i16, color: i32) -> ServerPacket {
 }
 
 impl World {
-    /// `modGuilds.GuildName`.
+    /// `modGuilds.GuildName` (modGuilds.bas:1578).
     pub fn guild_name(&self, guild_index: i16) -> String {
-        if guild_index <= 0 {
+        if guild_index <= 0 || guild_index as usize > self.guilds.len() {
             return String::new();
         }
-        self.data
-            .guilds
-            .get((guild_index - 1) as usize)
-            .map(|g| g.name.clone())
-            .unwrap_or_default()
+        self.guilds[(guild_index - 1) as usize].guild_name.clone()
     }
 
     /// `UserTypeColor` (Modulo_UsUaRiOs.bas:1740).

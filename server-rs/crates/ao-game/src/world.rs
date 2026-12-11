@@ -125,6 +125,8 @@ pub struct World {
     pub parties: Vec<Option<crate::party::Party>>,
     /// Variables `Static` de `AutoSave_Timer`.
     pub auto_save: crate::worldsave::AutoSaveState,
+    /// `guilds(1 To CANTIDADDECLANES)` de modGuilds: `guilds[gi - 1]`.
+    pub guilds: Vec<crate::clan::Clan>,
 }
 
 impl World {
@@ -182,8 +184,10 @@ impl World {
             parties: vec![None; crate::party::MAX_PARTIES as usize + 1],
             auto_save: Default::default(),
             pf_table: Default::default(),
+            guilds: Vec::new(),
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;
+        w.load_guilds_db();
         // Sin `Randomize` (D-006): el RNG arranca en la semilla por defecto de VB6.
         w.spawn_map_npcs();
         w
@@ -430,13 +434,24 @@ impl World {
         }
     }
 
-    /// Clanes en línea de un usuario (modGuilds; se completa en la Fase 5.10).
-    pub fn guild_online_members(&self, _user_index: i16) -> Vec<i16> {
-        Vec::new()
+    /// Recorrido de `m_Iterador_ProximoUserIndex(GuildIndex)` (modGuilds.bas:896): miembros
+    /// en línea del clan (vacío si el índice está fuera de `1..=CANTIDADDECLANES`).
+    pub fn guild_online_members(&self, guild_index: i16) -> Vec<i16> {
+        if guild_index > 0 && (guild_index as usize) <= self.guilds.len() {
+            self.guilds[(guild_index - 1) as usize]
+                .online_members
+                .clone()
+        } else {
+            Vec::new()
+        }
     }
 
-    /// GMs escuchando un clan (modGuilds; Fase 5.10).
-    pub fn guild_listening_gms(&self, _user_index: i16) -> Vec<i16> {
-        Vec::new()
+    /// Recorrido de `Iterador_ProximoGM(GuildIndex)` (modGuilds.bas:904).
+    pub fn guild_listening_gms(&self, guild_index: i16) -> Vec<i16> {
+        if guild_index > 0 && (guild_index as usize) <= self.guilds.len() {
+            self.guilds[(guild_index - 1) as usize].gms_online.clone()
+        } else {
+            Vec::new()
+        }
     }
 }

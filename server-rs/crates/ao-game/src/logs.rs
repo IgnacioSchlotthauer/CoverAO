@@ -44,6 +44,18 @@ impl World {
         self.append_log(&archivo, &[format!("{} {}", self.fecha_hora(), texto)]);
     }
 
+    /// `LogClanes` (General.bas:647): `logs\clanes.log`.
+    pub fn log_clanes(&self, texto: &str) {
+        tracing::info!(target: "clanes", "{}", texto);
+        self.append_log("clanes.log", &[format!("{} {}", self.fecha_hora(), texto)]);
+    }
+
+    /// `LogError` (General.bas:600): `logs\errores.log`.
+    pub fn log_error(&self, texto: &str) {
+        tracing::error!("{}", texto);
+        self.append_log("errores.log", &[format!("{} {}", self.fecha_hora(), texto)]);
+    }
+
     /// `logVentaCasa` (General.bas:711): `logs\propiedades.log`.
     pub fn log_venta_casa(&self, texto: &str) {
         let sep = "-".repeat(58);

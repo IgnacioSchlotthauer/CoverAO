@@ -165,7 +165,6 @@ impl World {
             ToMap => self.send_to_map(snd_index, data),
             ToMapButIndex => self.send_to_map_but_index(snd_index, data),
             ToGuildMembers | ToDiosesYclan => {
-                // Clanes: Fase 5.10 (modGuilds). Sin clanes cargados no hay destinatarios.
                 self.send_to_guild(route, snd_index, data);
             }
             ToDeadArea => self.send_to_user_area(snd_index, data, AreaFilter::Dead),

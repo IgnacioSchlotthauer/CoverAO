@@ -507,8 +507,10 @@ impl World {
     pub fn refresh_char_status(&mut self, ui: i16) -> VbResult<()> {
         let mut klan = String::new();
         if self.users[ui as usize].guild_index > 0 {
-            // modGuilds.GuildName: clanes no portados todavía (fase 5.10).
-            klan = " <>".to_string();
+            klan = format!(
+                " <{}>",
+                self.guild_name(self.users[ui as usize].guild_index)
+            );
         }
         let es_criminal = self.criminal(ui);
         let (show, name, ci) = {

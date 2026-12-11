@@ -274,8 +274,7 @@ impl World {
         self.send_data(SendTarget::ToAll, 0, &ServerPacket::PauseToggle);
         self.limpiar_mundo();
         self.world_save();
-        // `modGuilds.v_RutinaElecciones`: PENDIENTE-MERGE-5.10.
-        self.guild_rutina_elecciones();
+        self.v_rutina_elecciones();
         // `ResetCentinelaInfo`: centinela (5.15c).
         self.reset_centinela_info();
         self.send_data(SendTarget::ToAll, 0, &ServerPacket::PauseToggle);
@@ -283,9 +282,6 @@ impl World {
         let linea = self.fecha_hora();
         self.append_log("BackUps.log", &[linea]);
     }
-
-    /// Stub hasta mergear clanes (fase 5.10).
-    pub fn guild_rutina_elecciones(&mut self) {}
 
     /// Stub hasta portar el centinela (fase 5.15c).
     pub fn reset_centinela_info(&mut self) {}
@@ -433,7 +429,29 @@ impl World {
                     } else {
                         self.users[i as usize].counters.piquete_c = 0;
                     }
-                    // `m_ValidarPermanencia` del clan: PENDIENTE-MERGE-5.10.
+                    let gi = self.users[i as usize].guild_index;
+                    if gi > 0 {
+                        let (permanece, nueva_a, nuevo_l) = self.m_validar_permanencia(i, true)?;
+                        if !permanece {
+                            self.write_console_msg(
+                                1,
+                                i,
+                                "Has sido expulsado del clan. ¡El clan ha sumado un punto de antifacción!",
+                                font::GUILD,
+                            );
+                        }
+                        if nueva_a {
+                            self.send_guild_console(
+                                gi,
+                                "¡El clan ha pasado a tener alineación neutral!".into(),
+                            );
+                            self.log_clanes("El clan cambio de alineacion!");
+                        }
+                        if nuevo_l {
+                            self.send_guild_console(gi, "¡El clan tiene un nuevo líder!".into());
+                            self.log_clanes("El clan tiene nuevo lider!");
+                        }
+                    }
                     self.flush_buffer(i);
                 }
                 i += 1;

@@ -282,9 +282,26 @@ impl World {
             if self.users[ui as usize].stats.elv == 25 {
                 let gi = self.users[ui as usize].guild_index;
                 if gi > 0 {
-                    // modGuilds todavía no está portado (fase 5.10): sin clanes cargados
-                    // GuildIndex siempre es 0.
-                    tracing::warn!("CheckUserLevel: expulsión de clan a nivel 25 no portada");
+                    let al = self.guild_alignment(gi);
+                    if al == "Legión oscura" || al == "Armada Real" {
+                        let name = self.users[ui as usize].name.clone();
+                        self.m_echar_miembro_de_clan(-1, &name)?;
+                        self.send_data(
+                            SendTarget::ToGuildMembers,
+                            gi,
+                            &ServerPacket::ConsoleMsg {
+                                console: 1,
+                                chat: format!("{name} deja el clan."),
+                                font_index: font::GUILD,
+                            },
+                        );
+                        self.write_console_msg(
+                            1,
+                            ui,
+                            "¡Ya tienes la madurez suficiente como para decidir bajo que estandarte pelearás! Por esta razón, hasta tanto no te enlistes en la Facción bajo la cual tu clan está alineado, estarás excluído del mismo.",
+                            font::GUILD,
+                        );
+                    }
                 }
             }
         }

@@ -113,12 +113,24 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   foros/ForumPost, correo, fogatas, NPC tipo 18). Tests: fórmulas, puerta y herrería sobre datos
   reales, meditar/ocultarse/robar en el cliente falso. Pendiente para 5.15: llamar `DoMeditar`,
   `DoPermanecerOculto` y `LimpiarMundo` desde los timers.
-- [ ] 5.10 Clanes. Dep: 2.9.
+- [x] 5.10 Clanes. Dep: 2.9.
+  Hecho: `clan.rs` (clsClan.cls: archivos `guilds\guildsinfo.inf`, `-members.mem`,
+  `-solicitudes.sol`, `-propositions.pro`, `-relaciones.rel`, `-votaciones.vot` en `save_dir`) y
+  `guilds.rs` (modGuilds.bas completo + handlers RequestGuildLeaderInfo, CreateNewGuild,
+  ClanCodexUpdate, 44–64, GuildLeave, GuildMessage, GuildOnline, GuildVote, GuildFundate,
+  GuildMemberList). Enganches: ConnectUser (m_ConectarMiembroAClan, SendGuildNews,
+  a_ObtenerRechazoDeChar), ResetUserSlot (ResetGuildInfo), SendData ToGuildMembers/ToDiosesYclan,
+  RefreshCharStatus/MakeUserChar (tag del clan), CheckUserLevel (expulsión a nivel 25). Tests:
+  helpers puros y `tests/clanes.rs` (fundar, aspirar, aceptar, guerra/paz, salir, recarga).
+  Pendiente: GM `GuildOnlineMembers` (161), `GuildBan` (186), `CloseGuild` (208),
+  `RemoveCharFromGuild` (211), `ShowGuildMessages` (218) van con 5.14 (`gm_escucha_clan` ya está);
+  `m_ValidarPermanencia` (tPiqueteC), `v_RutinaElecciones` (DoBackUp) y los usos de
+  `GuildFounder`/`GuildAlignment` en ModFacciones quedaron conectados al mergear (5.11/5.15b).
 - [x] 5.11 Facciones. Dep: 5.1.
   Hecho: `facciones.rs` (EnlistarCaos/Milicia/ArmadaReal, Recompensa*, tablas matados*,
   vestimentas por clase/raza) + handlers 81 Enlist, 82 Information, 83 Reward, 105 LeaveFaction.
-  Test `tests/facciones.rs`. PENDIENTE-MERGE-5.10: `es_fundador_clan_neutro` y
-  `echar_de_clan_neutro` son stubs hasta mergear clanes (sin clanes, GuildIndex es siempre 0).
+  Test `tests/facciones.rs`. El chequeo de fundador de clan neutro y la expulsión del clan neutro
+  usan `modGuilds` desde el merge de 5.10.
 - [x] 5.12 Party. Dep: 5.6.
   Hecho: `party.rs` (clsParty + mdParty completos, `World::parties`), handlers 86-88, 91, 94,
   110-112; `ObtenerExito`/`ActualizarSumaNivelesElevados`/`CantMiembros` conectados en combate,
@@ -126,7 +138,7 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
 - [x] 5.13 Mascotas. Dep: 5.3.
   Hecho: `mascotas.rs` (WarpMascotas real, TiempoInvocacion, Expresar, handlers 35 Train,
   69 PetStand, 70 PetFollow, 71 TrainList + WriteTrainerCreatureList). Test `tests/mascotas.rs`.
-  Pendiente 5.15: llamar `tiempo_invocacion` desde el timer de efectos.
+  (`tiempo_invocacion` se llama desde el GameTimer desde 5.15a.)
 - [ ] 5.14 Comandos de GM (~130 paquetes). Dep: casi todo.
 - [ ] 5.15 Resto: timers de efectos (hambre/sed/regeneración/veneno/frío/lluvia), centinela,
   encuestas, foro, correo, duelos/death, apuestas, MOTD, estadísticas, worldsave/backup.
@@ -139,8 +151,8 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
     BackUPnPc cada `MinutosWs`, ReSpawnOrigPosNpcs + LimpiarMundo cada 16 min, PurgarPenas,
     Encarcelar, CheckIdleUser, numusers.log; tPiqueteC; FX con sonidos de mapa; KillLog) y
     timers en `net.rs`. tLluvia/tLluviaEvent no se habilitan nunca en el original (R-065).
-    Test `tests/worldsave.rs`. Pendiente del merge 5.10: `v_RutinaElecciones` en DoBackUp y
-    `m_ValidarPermanencia` en tPiqueteC.
+    Test `tests/worldsave.rs`. `v_RutinaElecciones` en DoBackUp y `m_ValidarPermanencia` en
+    tPiqueteC conectados tras el merge de 5.10.
   - [ ] 5.15c Centinela (CallUserAttention cada 5 s, PasarMinutoCentinela) y resto de comandos
     de usuario sin portar.
 

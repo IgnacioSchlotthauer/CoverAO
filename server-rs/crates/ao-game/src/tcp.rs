@@ -846,7 +846,15 @@ impl World {
             self.users[ui as usize].flags.seguro = true;
             self.write(ui, &ServerPacket::SafeModeOn);
         }
-        // Clanes (m_ConectarMiembroAClan, SendGuildNews, a_ObtenerRechazoDeChar): Fase 5.10.
+        let gi = self.users[ui as usize].guild_index;
+        if gi > 0 && !self.m_conectar_miembro_a_clan(ui, gi)? {
+            self.write_console_msg(
+                1,
+                ui,
+                "Tu estado no te permite entrar al clan.",
+                crate::send::font::GUILD,
+            );
+        }
         let ci = self.users[ui as usize].ch.char_index;
         self.send_data(
             SendTarget::ToPCArea,
@@ -858,11 +866,22 @@ impl World {
             },
         );
         self.write(ui, &ServerPacket::Logged);
+        self.send_guild_news(ui)?;
         if self.users[ui as usize].flags.no_actualizado {
             self.write(ui, &ServerPacket::UpdateNeeded);
         }
         if self.lloviendo {
             self.write(ui, &ServerPacket::RainToggle);
+        }
+        let uname = self.users[ui as usize].name.clone();
+        let t = self.a_obtener_rechazo_de_char(&uname);
+        if !t.is_empty() {
+            self.write_show_message_box(
+                ui,
+                &format!(
+                    "Tu solicitud de ingreso al clan ha sido rechazada. El clan te explica que: {t}"
+                ),
+            );
         }
         let (fu, ag) = {
             let s = &self.users[ui as usize].stats;
@@ -1402,6 +1421,8 @@ impl World {
             self.fin_comerciar_usu(ui);
         }
         self.reset_facciones(ui);
+        // ResetGuildInfo (en el VB6 va después de ResetBasicUserInfo; no depende de ellos)
+        self.reset_guild_info(ui);
         let u = &mut self.users[ui as usize];
         // ResetContadores
         let c = &mut u.counters;
@@ -1471,9 +1492,6 @@ impl World {
         s.gld = 0;
         s.user_atributos = [0; 5];
         s.user_atributos_backup = [0; 5];
-        // ResetGuildInfo (los clanes se portan en la Fase 5.10)
-        u.escuche_clan = 0;
-        u.guild_index = 0;
         // ResetUserFlags
         let f = &mut u.flags;
         f.comerciando = false;

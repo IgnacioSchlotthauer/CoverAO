@@ -134,19 +134,28 @@ impl World {
         }
     }
 
-    /// `modGuilds.GuildFounder(.GuildIndex) = .name And
-    /// modGuilds.GuildAlignment(.GuildIndex) = "Neutro"`.
-    /// PENDIENTE-MERGE-5.10: los clanes se portan en paralelo; mientras
-    /// tanto no existe ningún clan (`GuildIndex` siempre 0).
+    /// `.GuildIndex > 0 And modGuilds.GuildFounder(.GuildIndex) = .name And
+    /// modGuilds.GuildAlignment(.GuildIndex) = "Neutro"` (ModFacciones.bas:113-121).
     fn es_fundador_clan_neutro(&self, ui: i16) -> bool {
-        let _ = self.users[ui as usize].guild_index;
-        false
+        let u = &self.users[ui as usize];
+        let gi = u.guild_index;
+        gi > 0 && self.guild_founder(gi) == u.name && self.guild_alignment(gi) == "Neutro"
     }
 
     /// `If GuildAlignment(GuildIndex) = "Neutro" Then m_EcharMiembroDeClan(-1, name)`
-    /// + mensaje. PENDIENTE-MERGE-5.10 (ver `es_fundador_clan_neutro`).
+    /// + mensaje (ModFacciones.bas:146-151).
     fn echar_de_clan_neutro(&mut self, ui: i16) -> VbResult<()> {
-        let _ = self.users[ui as usize].guild_index;
+        let gi = self.users[ui as usize].guild_index;
+        if gi > 0 && self.guild_alignment(gi) == "Neutro" {
+            let name = self.users[ui as usize].name.clone();
+            self.m_echar_miembro_de_clan(-1, &name)?;
+            self.write_console_msg(
+                1,
+                ui,
+                "Has sido expulsado del clan por tu nueva facción.",
+                font::GUILD,
+            );
+        }
         Ok(())
     }
 
