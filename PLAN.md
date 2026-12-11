@@ -1,0 +1,112 @@
+# Plan de migración del servidor CoverAO (VB6 → Rust)
+
+Convenciones: `[ ]` pendiente, `[x]` hecho y probado, `[~]` parcial, `[B]` BLOQUEADO (motivo en
+MIGRATION_LOG.md). "Dep:" = tareas de las que depende. "Hecho cuando:" = criterio de terminado.
+Regla general para cada tarea: `cargo build`, `cargo test` y `cargo clippy -- -D warnings`
+pasan en `server-rs/`, y se commitea con `fase-N: descripción`.
+
+Rama: ver MIGRATION_LOG.md (decisión D-001).
+
+---
+
+## Fase 0 – Relevamiento y plan
+- [x] 0.1 Inventario de `Servidor/` → `docs-migracion/INVENTARIO.md`
+- [x] 0.2 Protocolo (248 paquetes C→S, 115 S→C) → `docs-migracion/PROTOCOLO.md`
+- [x] 0.3 Formatos (INI x2 semánticas, .csm, charfiles, cuentas, clanes) → `docs-migracion/FORMATOS.md`
+- [x] 0.4 Fórmulas con `archivo:línea` → `docs-migracion/FORMULAS.md` (+ `formulas/*.md`)
+- [x] 0.5 Este plan + `MIGRATION_LOG.md`
+
+## Fase 1 – Esqueleto
+- [ ] 1.1 Workspace `server-rs/` con crates `vb6compat`, `ao-data`, `ao-protocol`, `ao-game`, `ao-server`.
+  Hecho cuando: compila vacío, clippy limpio.
+- [ ] 1.2 `server.toml` (ruta de datos, puerto 7666 por defecto, flags de compatibilidad, overrides
+  de intervalos) + carga con serde. Dep: 1.1. Hecho cuando: test que parsea el ejemplo.
+- [ ] 1.3 Logging con `tracing` (stdout + archivo opcional). Dep: 1.1.
+- [ ] 1.4 Copiar scripts de extracción (`tools/proto_extract.py`, `tools/csm_check.py`) a `server-rs/tools/`.
+
+### vb6compat (Dep: 1.1) — cada ítem con tests de valores conocidos
+- [ ] V.1 `Integer`/`Long`/`Byte` checked ops que devuelven `Err(Overflow)` (error 6) + helpers.
+- [ ] V.2 `CInt`/`CLng`/`CByte` (redondeo bancario, rango, error 6), `Int`, `Fix`, `Round`.
+- [ ] V.3 `\` (división entera con redondeo previo de operandos), `/`, `Mod` (signo del dividendo, redondeo previo).
+- [ ] V.4 `Rnd`/`Randomize` (LCG 24 bits: `x = (x*&H43FD43FD + &HC39EC3) And &HFFFFFF`, semilla inicial &H50000) y `RandomNumber` (Matematicas.bas:49).
+- [ ] V.5 Strings 1-indexadas: `Mid$`, `Left$`, `Right$`, `InStr`, `UCase$`/`LCase$` (Latin-1), `Trim$`, `Len`, `ReadField` (General.bas).
+- [ ] V.6 `Val()` exacto (espacios intermedios, &H, exponentes), `Str$`, `CStr` de números.
+- [ ] V.7 Conversión Windows-1252 ↔ String (encoding_rs) para red y archivos.
+- [ ] V.8 INI estilo `GetPrivateProfileString`/`WritePrivateProfileString` (lectura y escritura in-place).
+- [ ] V.9 INI estilo `clsIniReader` (mismo quicksort + búsqueda binaria; sección faltante ⇒ "0").
+- [ ] V.10 Resolución de rutas case-insensitive.
+- [ ] V.11 Arrays con límites declarados (`VbArray<T>` con lbound/ubound, índice fuera ⇒ error 9).
+- [ ] V.12 `Boolean` numérico (-1/0), `IIf`, comparaciones de strings binarias (UTF-16).
+- [ ] V.13 `GetTickCount` (u32 ms envolvente, como Long con signo).
+
+## Fase 2 – Datos (Dep: vb6compat V.7–V.10)
+- [ ] 2.1 `Server.ini` → `ServerIni` (todos los campos de LoadSini). Test: valores reales.
+- [ ] 2.2 Mapas `.csm` (1..NumMaps) → `MapData`/`MapInfo` + `mapaN.dat`. Test: los 851 cargan;
+  conteos de bloqueados/NPCs/TE del mapa 1 y 2 coinciden con lo leído a mano.
+- [ ] 2.3 `obj.dat` (con decodificación UTF-16) → `ObjData` completo. Test: NumObjs, 5 objetos puntuales.
+- [ ] 2.4 `NPCs.dat` → plantillas de NPC (OpenNPC). Test: 278 secciones, 3 NPCs puntuales.
+- [ ] 2.5 `Hechizos.dat` → `tHechizo`. Test: NumeroHechizos y 3 hechizos puntuales.
+- [ ] 2.6 `Balance.dat`, `Ciudades.dat`, `Head.dat`, herrería/carpintería, `Invokar.dat`,
+  `Help.dat`, `Motd.ini`, `BanIps.dat`, `NombresInvalidos.txt`, `consultas.dat`, `triggers.dat`.
+- [ ] 2.7 Charfiles: carga (`LoadUserInit`+`LoadUserStats`) y guardado (`SaveUser`) con semántica
+  WriteVar. Test de ida y vuelta: cargar los 19 .chr reales, guardarlos en un temp, recargarlos ⇒ iguales;
+  y diff textual mínimo vs original.
+- [ ] 2.8 Cuentas `.cnt` (crear, conectar, AddUserInAccount, IsPJOfAccount). Test ida y vuelta.
+- [ ] 2.9 Clanes `guilds/` (carga LoadGuildsDB + escritura). Test con datos reales.
+- [ ] 2.10 Test global: cargar TODO `Servidor/` sin errores.
+
+## Fase 3 – Protocolo (Dep: V.7)
+- [ ] 3.1 `ByteQueue` equivalente a clsByteQueue (capacidad 10240, NOT_ENOUGH_DATA/SPACE, strings i16).
+- [ ] 3.2 Enums `ClientPacketId` (248) y `ServerPacketId` (115) con los mismos valores.
+- [ ] 3.3 Decodificación de los 248 paquetes cliente (estructura `ClientPacket`), con chequeos de
+  longitud mínima idénticos a los handlers. Test: round-trip de todos + bytes de ejemplo.
+- [ ] 3.4 Codificación de los 115 paquetes servidor (`ServerPacket`). Test: bytes exactos derivados
+  del VB6 (p.ej. `ChatOverHead` con color RGB partido en 3 bytes).
+- [ ] 3.5 Sin cifrado/checksum (verificado: `SeguridadAlkon` no compilado). Documentado.
+
+## Fase 4 – Servidor mínimo jugable (Dep: 2.x, 3.x)
+- [ ] 4.1 Red tokio: listener, slots de usuario (1..MaxUsers), buffers in/out, cierre. Anti-flood IP (SecurityIp).
+- [ ] 4.2 Game loop single-thread (como VB6) con canal de eventos de red y timers con los
+  intervalos de frmMain/Server.ini.
+- [ ] 4.3 Cuentas: ConnectAccount / CreateNewAccount.
+- [ ] 4.4 Login (`ConnectUser`) y creación de PJ (`ConnectNewUser`) fieles.
+- [ ] 4.5 Áreas (ModAreas) + MakeUserChar/EraseUserChar/CharacterMove + NPCs visibles.
+- [ ] 4.6 Movimiento (`MoveUserChar`, `LegalPos`, tile exits/warps).
+- [ ] 4.7 Chat: Talk (normal/gritar/global), Whisper.
+- [ ] 4.8 Salida (`/SALIR`, desconexión, guardado, `Logged=0`).
+- [ ] 4.9 Test de integración: cliente falso crea cuenta, crea PJ, camina y habla.
+
+## Fase 5 – Lógica de juego (un commit por sub-fase; cada fórmula con test citando archivo:línea)
+- [ ] 5.1 Combate cuerpo a cuerpo y a distancia (SistemaCombate.bas). Dep: 4.x.
+- [ ] 5.2 Hechizos (modHechizos.bas). Dep: 5.1.
+- [ ] 5.3 NPCs e IA (AI_NPC.bas, MODULO_NPCs.bas, PathFinding.bas, praetorians.bas). Dep: 5.1, 5.2.
+- [ ] 5.4 Muerte/resurrección. Dep: 5.1.
+- [ ] 5.5 Inventario, equipamiento, objetos (InvUsuario.bas). Dep: 4.x.
+- [ ] 5.6 Skills, experiencia, niveles (CheckUserLevel, SubirSkill). Dep: 5.1.
+- [ ] 5.7 Comercio NPC y entre usuarios. Dep: 5.5.
+- [ ] 5.8 Banco. Dep: 5.5.
+- [ ] 5.9 Trabajo (minería, tala, pesca, fundición, herrería, carpintería, domar, robar, ocultarse, navegar, montar). Dep: 5.5, 5.6.
+- [ ] 5.10 Clanes. Dep: 2.9.
+- [ ] 5.11 Facciones. Dep: 5.1.
+- [ ] 5.12 Party. Dep: 5.6.
+- [ ] 5.13 Mascotas. Dep: 5.3.
+- [ ] 5.14 Comandos de GM (~130 paquetes). Dep: casi todo.
+- [ ] 5.15 Resto: timers de efectos (hambre/sed/regeneración/veneno/frío/lluvia), centinela,
+  encuestas, foro, correo, duelos/death, apuestas, MOTD, estadísticas, worldsave/backup.
+
+## Fase 6 – Robustez
+- [ ] 6.1 Validación de paquetes (igual o más estricta), límite de buffer de entrada 10240.
+- [ ] 6.2 Anti-flood equivalente (SecurityIp + intervalos por acción + IdleLimit).
+- [ ] 6.3 Guardado periódico (IntervaloWS) y al cerrar; apagado limpio SIGTERM/Ctrl+C.
+- [ ] 6.4 Manejo de desconexiones abruptas.
+- [ ] 6.5 Test de carga: 200 clientes falsos 5 min moviéndose y peleando sin pánicos (medir CPU/RAM).
+
+## Fase 7 – Despliegue
+- [ ] 7.1 Dockerfile multi-stage.
+- [ ] 7.2 systemd + `deploy/install-ubuntu.sh` (usuario sin privilegios, ufw, logrotate, backup cron).
+- [ ] 7.3 Instrucciones Windows.
+- [ ] 7.4 `deploy/COSTOS.md` con mediciones reales.
+- [ ] 7.5 `deploy/CLIENTE.md` (dónde configura IP/puerto el cliente).
+
+## Fase 8 (opcional) – Cliente Rust
+- [ ] 8.1 Planificar (sólo si Fases 0–7 terminadas).
