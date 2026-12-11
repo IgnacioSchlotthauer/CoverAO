@@ -115,20 +115,28 @@ cae al cargar con **"Run-time error 9"** (`CargarParticulas`: `Total` queda en 0
   cliente no arranca.** Antes de distribuir el cliente hay que convertir `Init/*.ini` a CRLF
   (por ejemplo con `unix2dos`, o abriéndolos y guardándolos con el Bloc de notas).
 
-## "Error de script" al abrir el cliente
+## Cliente listo para jugar (recomendado para distribuir)
 
-La pantalla de conexión tiene un navegador (Internet Explorer embebido, `WebBrowser1`) que abre
-`http://coverAO.jimdo.com` (`frmConnect.frm:198`). Ese dominio hoy redirige a una web moderna que
-el motor de IE no entiende, y aparece "Error de script". No afecta al juego: se contesta **No**.
-
-Para que no aparezca más, sin tocar el cliente: en Windows, como administrador, agregar al final
-de `C:\Windows\System32\drivers\etc\hosts` la línea
-
-```
-127.0.0.1 coverao.jimdo.com
+```bash
+python3 server-rs/tools/armar-cliente.py --ip IP_DEL_VPS --zip dist/CoverAO-cliente.zip
 ```
 
-El recuadro de noticias queda vacío y el cliente funciona igual.
+Genera un .zip (~130 MB) que se descomprime y se juega, sin instalar nada ni permisos de
+administrador. Sobre una copia (no toca `Cliente/`):
+
+- **Gráficos:** `Cliente/Recursos/Graficos.iao` está vacío en el repo (0 bytes desde el primer
+  commit) y el ejecutable carga todas las texturas de ahí: sin él el área de juego se ve en
+  blanco. `server-rs/tools/iao.py` lo reconstruye desde `Cliente/Graficos/*.bmp` con el formato
+  de `modCompression.bas` (las claves coinciden con las constantes del `.exe`).
+- **IP:** el literal `127.0.0.1` del ejecutable se reemplaza por la IP del VPS (si no cabe, el
+  texto nuevo va al final de `.text` y se actualizan las dos instrucciones que lo usan).
+- **"Error de script":** el recuadro de noticias abría `http://www.imperiumao.com.ar/noticias.php`,
+  una web que el Internet Explorer embebido ya no entiende; pasa a `about:blank`.
+- **Sin regsvr32:** `Cover AO.exe.manifest` declara los OCX/DLL de la carpeta (COM sin registro,
+  datos en `server-rs/tools/cliente-com.json`).
+- `Init/*.ini` en CRLF.
+
+Probado con Wine en un prefijo limpio (sin registrar nada): conecta, entra y dibuja el mapa.
 
 ## Firewall
 
