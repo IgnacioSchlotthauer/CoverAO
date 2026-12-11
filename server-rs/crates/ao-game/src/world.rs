@@ -115,6 +115,8 @@ pub struct World {
     pub ticks: Box<dyn Fn() -> u32 + Send>,
     /// `pretorianosVivos` (praetorians.bas:57).
     pub pretorianos_vivos: i16,
+    /// `CentinelaNPCIndex` (modCentinela.bas:41). 0 mientras el centinela no esté portado.
+    pub centinela_npc_index: i16,
 }
 
 impl World {
@@ -167,6 +169,7 @@ impl World {
                 })
             },
             pretorianos_vivos: 0,
+            centinela_npc_index: 0,
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;
         // Sin `Randomize` (D-006): el RNG arranca en la semilla por defecto de VB6.

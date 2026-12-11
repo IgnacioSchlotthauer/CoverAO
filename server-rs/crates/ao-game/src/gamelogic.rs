@@ -442,3 +442,378 @@ mod tests {
         assert!(!es_objeto_fijo(obj_type::PUERTAS));
     }
 }
+/// `MostrarCantidad` (GameLogic.bas:1237).
+pub fn mostrar_cantidad(obj_type: i32) -> bool {
+    use ao_data::consts::obj_type as ot;
+    obj_type != ot::OT_PUERTAS
+        && obj_type != ot::OT_FOROS
+        && obj_type != ot::OT_CARTELES
+        && obj_type != ot::OT_ARBOLES
+        && obj_type != ot::OT_YACIMIENTO
+        && obj_type != ot::OT_TELEPORT
+}
+
+/// Estado de un NPC según la Supervivencia del que lo mira (GameLogic.bas:822-868).
+/// Si el que mira está muerto el original deja el estatus vacío (lo maneja el llamador).
+pub fn estatus_npc(supervivencia: u8, min_hp: i32, max_hp: i32) -> String {
+    let (hp, mx) = (min_hp as f64, max_hp as f64);
+    let s = supervivencia;
+    if s <= 10 {
+        "(Dudoso) ".into()
+    } else if s <= 20 {
+        if hp < mx / 2.0 {
+            "(Herido) "
+        } else {
+            "(Sano) "
+        }
+        .into()
+    } else if s <= 30 {
+        if hp < mx * 0.5 {
+            "(Malherido) "
+        } else if hp < mx * 0.75 {
+            "(Herido) "
+        } else {
+            "(Sano) "
+        }
+        .into()
+    } else if s <= 40 {
+        if hp < mx * 0.25 {
+            "(Muy malherido) "
+        } else if hp < mx * 0.5 {
+            "(Herido) "
+        } else if hp < mx * 0.75 {
+            "(Levemente herido) "
+        } else {
+            "(Sano) "
+        }
+        .into()
+    } else if s < 60 {
+        if hp < mx * 0.05 {
+            "(Agonizando) "
+        } else if hp < mx * 0.1 {
+            "(Casi muerto) "
+        } else if hp < mx * 0.25 {
+            "(Muy Malherido) "
+        } else if hp < mx * 0.5 {
+            "(Herido) "
+        } else if hp < mx * 0.75 {
+            "(Levemente herido) "
+        } else if hp < mx {
+            "(Sano) "
+        } else {
+            "(Intacto) "
+        }
+        .into()
+    } else {
+        format!("({min_hp}/{max_hp}) ")
+    }
+}
+
+impl World {
+    /// `InRangoVision` (GameLogic.bas:212).
+    pub fn in_rango_vision(&self, ui: i16, x: i16, y: i16) -> bool {
+        let p = self.users[ui as usize].pos;
+        let (bx, by) = (self.borders.min_x, self.borders.min_y);
+        x > p.x - bx && x < p.x + bx && y > p.y - by && y < p.y + by
+    }
+
+    fn limpiar_target(&mut self, ui: i16) {
+        let f = &mut self.users[ui as usize].flags;
+        f.target_npc = 0;
+        f.target_npc_tipo = ao_data::consts::npc_type::COMUN as i32;
+        f.target_user = 0;
+        f.target_obj = 0;
+        f.target_obj_map = 0;
+        f.target_obj_x = 0;
+        f.target_obj_y = 0;
+    }
+
+    /// `LookatTile` (GameLogic.bas:633): responde al click del usuario sobre el mapa.
+    pub fn look_at_tile(&mut self, ui: i16, map: i16, x: i16, y: i16) -> VbResult<()> {
+        use crate::consts::{RANGO_VISION_X, RANGO_VISION_Y};
+        use ao_data::consts::{
+            npc_type, obj_type as ot, skill, LISTA_CLASES, LISTA_RAZAS, Y_MAX_MAP_SIZE,
+        };
+        use vb6compat::VbError;
+
+        let upos = self.users[ui as usize].pos;
+        if (upos.y - y).abs() > RANGO_VISION_Y || (upos.x - x).abs() > RANGO_VISION_X {
+            return Ok(());
+        }
+        if !self.in_map_bounds(map, x, y) {
+            // FoundSomething siempre es 0 en esta rama.
+            self.limpiar_target(ui);
+            return Ok(());
+        }
+        let mut found_something = false;
+        let mut found_char = 0u8;
+        let mut temp: i16 = 0;
+        {
+            let f = &mut self.users[ui as usize].flags;
+            f.target_map = map;
+            f.target_x = x;
+            f.target_y = y;
+        }
+        let es_puerta =
+            |w: &World, oi: i16| -> VbResult<bool> { Ok(w.obj(oi)?.obj_type == ot::OT_PUERTAS) };
+        let mut target_obj: Option<(i16, i16)> = None;
+        if self.tile(map, x, y)?.obj_info.obj_index > 0 {
+            target_obj = Some((x, y));
+        } else if self.tile(map, x + 1, y)?.obj_info.obj_index > 0 {
+            if es_puerta(self, self.tile(map, x + 1, y)?.obj_info.obj_index)? {
+                target_obj = Some((x + 1, y));
+            }
+        } else if self.tile(map, x + 1, y + 1)?.obj_info.obj_index > 0 {
+            if es_puerta(self, self.tile(map, x + 1, y + 1)?.obj_info.obj_index)? {
+                target_obj = Some((x + 1, y + 1));
+            }
+        } else if self.tile(map, x, y + 1)?.obj_info.obj_index > 0
+            && es_puerta(self, self.tile(map, x, y + 1)?.obj_info.obj_index)?
+        {
+            target_obj = Some((x, y + 1));
+        }
+        if let Some((ox, oy)) = target_obj {
+            found_something = true;
+            let (oi, amount) = {
+                let t = self.tile(map, ox, oy)?;
+                (t.obj_info.obj_index, t.obj_info.amount)
+            };
+            {
+                let f = &mut self.users[ui as usize].flags;
+                f.target_obj_map = map;
+                f.target_obj_x = ox;
+                f.target_obj_y = oy;
+                f.target_obj = oi;
+            }
+            let (name, tipo) = {
+                let o = self.obj(oi)?;
+                (o.name.clone(), o.obj_type)
+            };
+            let msg = if mostrar_cantidad(tipo) {
+                format!("{name} ({amount})")
+            } else {
+                name
+            };
+            self.write_console_msg(1, ui, &msg, font::INFO);
+        }
+
+        if y < Y_MAX_MAP_SIZE {
+            let t = self.tile(map, x, y + 1)?;
+            if t.user_index > 0 {
+                temp = t.user_index;
+                found_char = 1;
+            }
+            if t.npc_index > 0 {
+                temp = t.npc_index;
+                found_char = 2;
+            }
+        }
+        if found_char == 0 {
+            let t = self.tile(map, x, y)?;
+            if t.user_index > 0 {
+                temp = t.user_index;
+                found_char = 1;
+            }
+            if t.npc_index > 0 {
+                temp = t.npc_index;
+                found_char = 2;
+            }
+        }
+
+        if found_char == 1 {
+            let me_priv = self.users[ui as usize].flags.privilegios;
+            let t = self.user(temp as i32)?;
+            if t.flags.admin_invisible == 0 || me_priv & player_type::DIOS != 0 {
+                let mut ft = font::TALK;
+                let stat: String;
+                if t.desc_rm.is_empty() && t.show_name {
+                    let clase = LISTA_CLASES
+                        .get((t.clase - 1) as usize)
+                        .ok_or(VbError::SubscriptOutOfRange)?;
+                    let raza = LISTA_RAZAS
+                        .get((t.raza - 1) as usize)
+                        .ok_or(VbError::SubscriptOutOfRange)?;
+                    let mut s = format!("({clase} {raza} Nivel ");
+                    if self.users[ui as usize].stats.elv as i32 + 7 < t.stats.elv as i32 {
+                        s.push_str("?? ");
+                    } else {
+                        s.push_str(&format!("{} ", t.stats.elv));
+                    }
+                    let (hp, mx) = (t.stats.min_hp as f64, t.stats.max_hp as f64);
+                    s.push_str(if hp < mx * 0.05 {
+                        "| Muerto"
+                    } else if hp < mx * 0.1 {
+                        "| Casi muerto"
+                    } else if hp < mx * 0.5 {
+                        "| Malherido"
+                    } else if hp < mx * 0.75 {
+                        "| Herido"
+                    } else if hp < mx {
+                        "| Levemente Herido"
+                    } else {
+                        "| Intacto"
+                    });
+                    s.push_str(if t.flags.comerciando {
+                        " | Comerciando)"
+                    } else {
+                        ")"
+                    });
+                    let fc = t.faccion;
+                    if fc.armada_real == 1 {
+                        s.push_str(&format!(
+                            " <Sagrada Orden> <{}>",
+                            crate::facciones::titulo_real(fc.rango)
+                        ));
+                    } else if fc.fuerzas_caos == 1 {
+                        s.push_str(&format!(
+                            " <Fuerzas del caos> <{}>",
+                            crate::facciones::titulo_caos(fc.rango)
+                        ));
+                    } else if fc.milicia == 1 {
+                        s.push_str(&format!(
+                            " <Milicia Republicana> <{}>",
+                            crate::facciones::titulo_milicia(fc.rango)
+                        ));
+                    }
+                    if t.guild_index > 0 {
+                        s.push_str(&format!(" <{}>", self.guild_name(t.guild_index)));
+                    }
+                    s = match &t.desc {
+                        Some(d) if !d.is_empty() => format!("{} {} - {}", t.name, s, d),
+                        _ => format!("{} {}", t.name, s),
+                    };
+                    let p = t.flags.privilegios;
+                    if p & player_type::USER == 0 {
+                        s.push_str(" <Dungeon Master>");
+                        if p == player_type::DIOS {
+                            s.push_str("~232~225~0~1~0");
+                        } else if p == player_type::SEMI_DIOS {
+                            ft = font::GM;
+                        } else if p == player_type::CONSEJERO {
+                            ft = font::CONSE;
+                        }
+                    } else if fc.ciudadano == 1 && fc.armada_real != 1 {
+                        s.push_str(" <Imperial> ~0~0~255~1~0");
+                        ft = font::CITIZEN;
+                    } else if fc.renegado == 1 && fc.fuerzas_caos != 1 {
+                        s.push_str(" <Renegado> ~128~128~128~1~0");
+                    } else if fc.republicano == 1 && fc.milicia != 1 {
+                        s.push_str(" <Republicano> ~255~128~0~1~0");
+                        ft = font::CITIZEN;
+                    } else if fc.milicia == 1 {
+                        s.push_str("~255~128~0~1~0");
+                    } else if fc.fuerzas_caos == 1 {
+                        s.push_str("~190~0~0~1~0");
+                    } else if fc.armada_real == 1 {
+                        s.push_str("~0~190~200~1~0");
+                    }
+                    stat = s;
+                } else {
+                    stat = t.desc_rm.clone();
+                    ft = font::INFOBOLD;
+                }
+                if !stat.is_empty() {
+                    self.write_console_msg(1, ui, &stat, ft);
+                }
+                found_something = true;
+                let f = &mut self.users[ui as usize].flags;
+                f.target_user = temp;
+                f.target_npc = 0;
+                f.target_npc_tipo = npc_type::COMUN as i32;
+            }
+        }
+
+        if found_char == 2 {
+            let (me_priv, muerto, superv) = {
+                let u = &self.users[ui as usize];
+                (
+                    u.flags.privilegios,
+                    u.flags.muerto,
+                    u.stats.skill(skill::SUPERVIVENCIA),
+                )
+            };
+            let n = self.npc(temp as i32)?;
+            let estatus =
+                if me_priv & (player_type::SEMI_DIOS | player_type::DIOS | player_type::ADMIN) != 0
+                {
+                    format!("({}/{}) ", n.stats.min_hp, n.stats.max_hp)
+                } else if muerto == 0 {
+                    estatus_npc(superv, n.stats.min_hp, n.stats.max_hp)
+                } else {
+                    String::new()
+                };
+            let (desc, ci, amo, name, first, tipo) = (
+                n.desc.clone(),
+                n.ch.char_index,
+                n.maestro_user,
+                n.name.clone(),
+                n.flags.attacked_first_by.clone(),
+                n.npc_type,
+            );
+            if desc.chars().count() > 1 {
+                self.write(
+                    ui,
+                    &crate::usuarios::chat_over_head(&desc, ci, crate::usuarios::VB_WHITE),
+                );
+            } else if temp == self.centinela_npc_index {
+                // modCentinela.CentinelaSendClave: el centinela no está portado
+                // (centinela_npc_index siempre es 0, así que esta rama no se alcanza).
+            } else if amo > 0 {
+                let amo_name = self.user(amo as i32)?.name.clone();
+                self.write_console_msg(
+                    1,
+                    ui,
+                    &format!("{estatus}{name} es mascota de {amo_name}"),
+                    font::INFO,
+                );
+            } else {
+                self.write_console_msg(1, ui, &format!("{estatus}{name}."), font::INFO);
+                if me_priv & (player_type::DIOS | player_type::ADMIN) != 0 {
+                    self.write_console_msg(
+                        1,
+                        ui,
+                        &format!("Le pegó primero: {first}."),
+                        font::INFO,
+                    );
+                }
+            }
+            found_something = true;
+            let f = &mut self.users[ui as usize].flags;
+            f.target_npc_tipo = tipo;
+            f.target_npc = temp;
+            f.target_user = 0;
+            f.target_obj = 0;
+        }
+
+        if found_char == 0 {
+            let f = &mut self.users[ui as usize].flags;
+            f.target_npc = 0;
+            f.target_npc_tipo = npc_type::COMUN as i32;
+            f.target_user = 0;
+        }
+        if !found_something {
+            self.limpiar_target(ui);
+        }
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod look_tests {
+    use super::*;
+
+    #[test]
+    fn estatus() {
+        // GameLogic.bas:822 — Supervivencia 0..10: "(Dudoso) "
+        assert_eq!(estatus_npc(5, 1, 100), "(Dudoso) ");
+        // GameLogic.bas:825 — 11..20: MinHP < MaxHP / 2
+        assert_eq!(estatus_npc(15, 49, 100), "(Herido) ");
+        assert_eq!(estatus_npc(15, 50, 100), "(Sano) ");
+        // GameLogic.bas:856 — 41..59: 100% → Intacto
+        assert_eq!(estatus_npc(59, 100, 100), "(Intacto) ");
+        assert_eq!(estatus_npc(45, 4, 100), "(Agonizando) ");
+        // GameLogic.bas:870 — >= 60 muestra los números
+        assert_eq!(estatus_npc(60, 7, 30), "(7/30) ");
+        assert!(!mostrar_cantidad(ao_data::consts::obj_type::OT_PUERTAS));
+    }
+}

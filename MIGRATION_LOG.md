@@ -92,9 +92,6 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   el VB6 vuelve a mostrar el panel de cuenta llamando a `ConectarCuenta` con la contraseña
   maestra. El port habilita la contraseña maestra sólo para esa llamada, aunque
   `master_password_enabled = false`.
-
-## Rarezas del original (se replican)
-
 - **D-023 `GetTickCount` con base de 1 h.** El reloj del mundo arranca en 3.600.000 ms para que
   los contadores de intervalos en 0 (`TimerPuedeAtacar`, etc.) no bloqueen la primera acción
   como pasaría en una PC recién encendida. Equivale a un servidor Windows con >1 h de uptime.
@@ -107,6 +104,15 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   nivel 25 y nombre de clan en `RefreshCharStatus` (5.10). Todos loguean `warn` si se alcanzan.
 - **D-026 Estadísticas en disco.** `Statistics.UserLevelUp`/`StoreFrag` sólo escriben
   `logs\statistics.log`/frags; no se portan (sin efecto de juego).
+- **D-027 Fase 5.2 (hechizos).** `CentinelaNPCIndex` existe en `World` pero vale siempre 0
+  hasta portar `modCentinela` (5.15); por eso la rama de `LookatTile` que reenvía la clave del
+  centinela no se alcanza. `LogCheating` se emite con `tracing` (target `cheating`).
+  `HandleWorkLeftClick` ya maneja Proyectiles y Magia; los oficios (pesca, robo, tala, minería,
+  doma, fundición, herrería) se completan en 5.9. `MoveSpell` reutiliza los campos `unused`
+  (dirección) y `unused2` (slot) del paquete ya definido en `ao-protocol`.
+
+## Rarezas del original (se replican)
+
 - **R-001** `ConectarCuenta` (Cuentas.bas:90) acepta la contraseña maestra `ISNOTHING123456789`
   para cualquier cuenta.
 - **R-002** Paquete `Beta` (ID 247, Protocol.bas `HandleBeta`): cualquier usuario logueado puede
@@ -188,6 +194,20 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   sale con `Exit Sub` sin dar los skillpoints ni `WriteUpdateUserStats`.
 - **R-035** `MuereNpc` con `GiveGLD > 100001` y sin usuario (`UserIndex = 0`) ⇒ error 9: no se
   tiran ítems ni hay respawn (logueado).
+
+- **R-036** `PuedeLanzar` con `NeedAnillo > 0`: si el anillo equipado tiene *menos* poder del
+  requerido devuelve `True` sin chequear skill, stamina ni maná (el mensaje está comentado).
+- **R-037** `HechizoEstadoUsuario` (Estupidez) y `NpcLanzaSpellSobreUser` cargan la duración de
+  la estupidez en `Counters.Ceguera` (con `IntervaloParalizado` y `IntervaloInvisible`).
+- **R-038** `HechizoPropUsuario`: los bloques de maná y stamina usan el `daño` que haya quedado
+  de los bloques anteriores (0 si no hubo ninguno). El daño PvP *suma* el `DañoMagico` del arma
+  de la víctima. Revivir calcula un `daño` con el arma que nunca usa.
+- **R-039** Hechizos que bajan Agilidad/Fuerza: `UserAtributos = UserAtributos - daño` se asigna a
+  un Byte antes del piso `MINATRIBUTOS`; si da negativo es error 6 (corta el paquete).
+- **R-040** `WorkLeftClick` con proyectiles contra NPCs: el chequeo de distancia usa `And`
+  (sólo rechaza si ambos ejes están fuera de rango). `NpcLanzaSpellSobreUser` con `SubeHP = 1`
+  avisa "te ha quitado" aunque cure. Remover parálisis de un NPC ajeno que no es guardia no hace
+  nada ni avisa.
 
 ## Diferencias inevitables / no portadas
 

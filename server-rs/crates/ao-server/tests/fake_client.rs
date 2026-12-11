@@ -133,6 +133,7 @@ async fn crear_pj(
     cuenta: &str,
     pass: &str,
     pj: &str,
+    class: u8,
 ) -> (FakeClient, i16, u8, u8) {
     let mut c = FakeClient::connect(addr).await;
     c.send(ClientPacket::ConnectAccount {
@@ -150,7 +151,7 @@ async fn crear_pj(
         account: cuenta.into(),
         race: 1,
         gender: 1,
-        class: 1,
+        class,
         skills,
         homeland: 1,
         fuerza: 18,
@@ -244,7 +245,7 @@ async fn cliente_falso_crea_camina_y_habla() {
         |p| matches!(p, ServerPacket::ErrorMsg { message } if message == "Contraseña incorrecta.")
     ));
 
-    let (mut a, ci_a, _, _) = crear_pj(addr, "pruebaauno", "clave1", "Probador").await;
+    let (mut a, ci_a, _, _) = crear_pj(addr, "pruebaauno", "clave1", "Probador", 2).await;
 
     // Caminar: probar las 4 direcciones hasta que alguna cambie la posición.
     let start = pos(&mut a).await;
@@ -284,7 +285,7 @@ async fn cliente_falso_crea_camina_y_habla() {
 
     // Segundo jugador en la misma ciudad: A lo ve aparecer, oye y lo ve moverse.
     a.clear();
-    let (mut b, ci_b, _, _) = crear_pj(addr, "pruebados", "clave2", "Mirador").await;
+    let (mut b, ci_b, _, _) = crear_pj(addr, "pruebados", "clave2", "Mirador", 1).await;
     a.wait_for(
         "CharacterCreate de B",
         |p| matches!(p, ServerPacket::CharacterCreate { char_index, .. } if *char_index == ci_b),
@@ -353,6 +354,27 @@ async fn cliente_falso_crea_camina_y_habla() {
     a.send(ClientPacket::SafeToggle).await;
     a.wait_for("SafeMode", |p| {
         matches!(p, ServerPacket::SafeModeOff | ServerPacket::SafeModeOn)
+    })
+    .await;
+
+    // Hechizos: el mago nuevo tiene "Proyectil magico" en el slot 1 (TCP.bas:406).
+    // Click sobre sí mismo y lanzarlo ⇒ "No puedes atacarte a vos mismo."
+    let (ax, ay) = pos(&mut a).await;
+    a.clear();
+    a.send(ClientPacket::SpellInfo { spell_slot: 1 }).await;
+    a.wait_for("info del hechizo", |p| {
+        matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat.contains("Nombre:Proyectil magico"))
+    })
+    .await;
+    a.send(ClientPacket::CastSpell { spell: 1 }).await;
+    a.send(ClientPacket::WorkLeftClick {
+        x: ax,
+        y: ay,
+        skill: 8,
+    })
+    .await;
+    a.wait_for("autoataque con hechizo", |p| {
+        matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat == "No puedes atacarte a vos mismo.")
     })
     .await;
 

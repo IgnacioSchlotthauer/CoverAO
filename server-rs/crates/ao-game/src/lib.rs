@@ -5,7 +5,9 @@
 pub mod areas;
 pub mod combate;
 pub mod consts;
+pub mod facciones;
 pub mod gamelogic;
+pub mod hechizos;
 pub mod inv;
 pub mod muerte;
 pub mod niveles;

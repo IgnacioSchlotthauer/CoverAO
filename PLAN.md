@@ -89,7 +89,9 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
 - [x] 5.1 Combate cuerpo a cuerpo y a distancia (SistemaCombate.bas). Dep: 4.x.
   (`combate.rs`; handlers Attack/CombatModeToggle/SafeToggle/ResuscitationSafeToggle. El
   disparo con arco llega por `WorkLeftClick` en 5.9.)
-- [ ] 5.2 Hechizos (modHechizos.bas). Dep: 5.1.
+- [x] 5.2 Hechizos (modHechizos.bas). Dep: 5.1. (`hechizos.rs`, `LookatTile` en `gamelogic.rs`,
+  títulos en `facciones.rs`; handlers CastSpell/LeftClick/SpellInfo/MoveSpell y WorkLeftClick
+  para Proyectiles y Magia. `NpcLanzaSpellSobre*` quedan listos para la IA de 5.3.)
 - [ ] 5.3 NPCs e IA (AI_NPC.bas, MODULO_NPCs.bas, PathFinding.bas, praetorians.bas). Dep: 5.1, 5.2.
 - [x] 5.4 Muerte/resurrección. Dep: 5.1. (`muerte.rs`: UserDie, MuereNpc, DarVida,
   RevivirUsuario, reputación y expulsiones de facción. La resurrección por hechizo va en 5.2.)

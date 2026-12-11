@@ -220,6 +220,19 @@ impl World {
             ClientPacket::Drop { slot, amount } => self.handle_drop(ui, slot, amount)?,
             ClientPacket::UseItem { slot } => self.handle_use_item(ui, slot)?,
             ClientPacket::EquipItem { item_slot } => self.handle_equip_item(ui, item_slot),
+            ClientPacket::CastSpell { spell } => self.handle_cast_spell(ui, spell),
+            ClientPacket::LeftClick { x, y } => {
+                let map = self.users[ui as usize].pos.map;
+                self.look_at_tile(ui, map, x as i16, y as i16)?
+            }
+            ClientPacket::WorkLeftClick { x, y, skill } => {
+                self.handle_work_left_click(ui, x as i16, y as i16, skill)?
+            }
+            ClientPacket::SpellInfo { spell_slot } => self.handle_spell_info(ui, spell_slot),
+            ClientPacket::MoveSpell { unused, unused2 } => {
+                // (ReadBoolean → dir, ReadByte → slot)
+                self.desplazar_hechizo(ui, if unused { 1 } else { -1 }, unused2 as i32)
+            }
             other => {
                 tracing::debug!(
                     "Paquete {} ({:?}) todavía no portado: se ignora",
@@ -724,5 +737,233 @@ impl World {
             return;
         }
         self.equipar_inv_item(ui, slot);
+    }
+}
+
+// ------------------------------------------------------------------ hechizos y trabajo
+impl World {
+    /// `HandleCastSpell` (Protocol.bas:2066): sólo selecciona el hechizo.
+    fn handle_cast_spell(&mut self, ui: i16, spell: u8) {
+        if self.users[ui as usize].flags.muerto == 1 {
+            self.write_console_msg(1, ui, "¡¡Estas muerto!!.", crate::send::font::INFO);
+            return;
+        }
+        let f = &mut self.users[ui as usize].flags;
+        f.hechizo = spell as i16;
+        if f.hechizo < 1 || f.hechizo > ao_data::consts::MAXUSERHECHIZOS as i16 {
+            f.hechizo = 0;
+        }
+    }
+
+    /// `HandleSpellInfo` (Protocol.bas:2837).
+    fn handle_spell_info(&mut self, ui: i16, slot: u8) {
+        if !(1..=ao_data::consts::MAXUSERHECHIZOS).contains(&slot) {
+            self.write_console_msg(
+                1,
+                ui,
+                "¡Primero selecciona el hechizo.!",
+                crate::send::font::INFO,
+            );
+            return;
+        }
+        let spell = self.users[ui as usize].stats.user_hechizos[(slot - 1) as usize];
+        if spell > 0 && spell < self.data.spells.num() + 1 {
+            if let Ok(h) = self.data.spells.get(spell as i32) {
+                let msg = format!(
+                    "%%%%%%%%%%%% INFO DEL HECHIZO %%%%%%%%%%%%\r\nNombre:{}\r\nDescripción:{}\r\nSkill requerido: {} de magia.\r\nMana necesario: {}\r\nStamina necesaria: {}\r\n%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
+                    h.nombre, h.desc, h.min_skill, h.mana_requerido, h.sta_requerido
+                );
+                self.write_console_msg(1, ui, &msg, crate::send::font::INFO);
+            }
+        }
+    }
+
+    /// `HandleWorkLeftClick` (Protocol.bas:2351). Fase 5.2: proyectiles y magia;
+    /// el resto de los oficios se porta en la fase 5.9.
+    fn handle_work_left_click(&mut self, ui: i16, x: i16, y: i16, sk: u8) -> VbResult<()> {
+        use crate::consts::{RANGO_VISION_X, RANGO_VISION_Y};
+        use crate::send::font;
+        use ao_data::consts::{gender, obj_type as ot, skill};
+        {
+            let u = &self.users[ui as usize];
+            if u.flags.muerto == 1 || u.flags.descansar || u.flags.meditando {
+                return Ok(());
+            }
+            let map = u.pos.map;
+            if !self.in_map_bounds(map, x, y) {
+                return Ok(());
+            }
+        }
+        if !self.in_rango_vision(ui, x, y) {
+            self.write_pos_update(ui);
+            return Ok(());
+        }
+        self.cancel_exit(ui);
+        match sk {
+            skill::PROYECTILES => {
+                if !self.intervalo_permite_atacar(ui, false) {
+                    return Ok(());
+                }
+                if !self.intervalo_permite_lanzar_spell(ui, false) {
+                    return Ok(());
+                }
+                if !self.intervalo_permite_usar_arcos(ui, true) {
+                    return Ok(());
+                }
+                let (dummy, w_slot, m_slot) = {
+                    let inv = &self.users[ui as usize].invent;
+                    let max = ao_data::consts::MAX_INVENTORY_SLOTS;
+                    let d = if inv.weapon_eqp_obj_index == 0
+                        || inv.weapon_eqp_slot < 1
+                        || inv.weapon_eqp_slot > max
+                        || inv.municion_eqp_slot < 1
+                        || inv.municion_eqp_slot > max
+                        || inv.municion_eqp_obj_index == 0
+                    {
+                        1
+                    } else if self.obj(inv.weapon_eqp_obj_index)?.proyectil != 1 {
+                        2
+                    } else if self.obj(inv.municion_eqp_obj_index)?.obj_type != ot::OT_FLECHAS
+                        || inv.slot(inv.municion_eqp_slot as i32)?.amount < 1
+                    {
+                        1
+                    } else {
+                        0
+                    };
+                    (d, inv.weapon_eqp_slot, inv.municion_eqp_slot)
+                };
+                if dummy != 0 {
+                    if dummy == 1 {
+                        self.write_console_msg(1, ui, "No tenés municiones.", font::INFO);
+                        self.desequipar(ui, w_slot)?;
+                    }
+                    self.desequipar(ui, m_slot)?;
+                    return Ok(());
+                }
+                if self.users[ui as usize].stats.min_sta >= 10 {
+                    let r = self.rng.random_number(1, 10);
+                    self.quitar_sta(ui, r as i16)?;
+                } else {
+                    let msg = if self.users[ui as usize].genero == gender::HOMBRE as i32 {
+                        "Estas muy cansado para luchar."
+                    } else {
+                        "Estas muy cansada para luchar."
+                    };
+                    self.write_console_msg(1, ui, msg, font::INFO);
+                    return Ok(());
+                }
+                let map = self.users[ui as usize].pos.map;
+                self.look_at_tile(ui, map, x, y)?;
+                let (tu, tn, my) = {
+                    let u = &self.users[ui as usize];
+                    (u.flags.target_user, u.flags.target_npc, u.pos)
+                };
+                if tu > 0 {
+                    if (self.user(tu as i32)?.pos.y - my.y).abs() > RANGO_VISION_Y {
+                        self.write_console_msg(
+                            1,
+                            ui,
+                            "Estás demasiado lejos para atacar.",
+                            font::WARNING,
+                        );
+                        return Ok(());
+                    }
+                    if tu == ui {
+                        self.write_console_msg(
+                            1,
+                            ui,
+                            "¡No puedes atacarte a vos mismo!",
+                            font::INFO,
+                        );
+                        return Ok(());
+                    }
+                    if !self.puede_atacar(ui, tu)? {
+                        return Ok(());
+                    }
+                    self.usuario_ataca_usuario(ui, tu)?;
+                } else if tn > 0 {
+                    let np = self.npc(tn as i32)?.pos;
+                    // El original usa `And` (ambos ejes fuera de rango), R-040.
+                    if (np.y - my.y).abs() > RANGO_VISION_Y && (np.x - my.x).abs() > RANGO_VISION_X
+                    {
+                        self.write_console_msg(
+                            1,
+                            ui,
+                            "Estas demasiado lejos para atacar.",
+                            font::WARNING,
+                        );
+                        return Ok(());
+                    }
+                    if self.npcs[tn as usize].attackable != 0 {
+                        self.usuario_ataca_npc(ui, tn)?;
+                    }
+                }
+                let slot = self.users[ui as usize].invent.municion_eqp_slot;
+                self.quitar_user_inv_item(ui, slot, 1)?;
+                {
+                    let inv = &mut self.users[ui as usize].invent;
+                    let o = *inv.slot(slot as i32)?;
+                    if o.amount > 0 {
+                        inv.municion_eqp_slot = slot;
+                        inv.municion_eqp_obj_index = o.obj_index;
+                        inv.slot_mut(slot as i32)?.equipped = 1;
+                    } else {
+                        inv.municion_eqp_slot = 0;
+                        inv.municion_eqp_obj_index = 0;
+                    }
+                }
+                self.update_user_inv(false, ui, slot)?;
+            }
+            skill::MAGIA => {
+                let (map, pos) = {
+                    let u = &self.users[ui as usize];
+                    (u.pos.map, u.pos)
+                };
+                if self.map_info(map)?.magia_sin_efecto > 0 {
+                    self.write_console_msg(
+                        1,
+                        ui,
+                        "Una fuerza oscura te impide canalizar tu energía",
+                        font::FIGHT,
+                    );
+                    return Ok(());
+                }
+                self.look_at_tile(ui, map, x, y)?;
+                if (pos.x - x).abs() > RANGO_VISION_X || (pos.y - y).abs() > RANGO_VISION_Y {
+                    let u = &self.users[ui as usize];
+                    tracing::warn!(
+                        target: "cheating",
+                        "Ataque fuera de rango de {}({}/{}/{}) ip: {} a la posicion ({}/{}/{})",
+                        u.name, map, pos.x, pos.y, u.ip, map, x, y
+                    );
+                    return Ok(());
+                }
+                if !self.intervalo_permite_usar_arcos(ui, false) {
+                    return Ok(());
+                }
+                if !self.intervalo_permite_golpe_magia(ui, true)
+                    && !self.intervalo_permite_lanzar_spell(ui, true)
+                {
+                    return Ok(());
+                }
+                let h = self.users[ui as usize].flags.hechizo;
+                if h > 0 {
+                    self.lanzar_hechizo(h, ui)?;
+                    self.users[ui as usize].flags.hechizo = 0;
+                } else {
+                    self.write_console_msg(
+                        1,
+                        ui,
+                        "Primero selecciona el hechizo que quieres lanzar",
+                        font::INFO,
+                    );
+                }
+            }
+            _ => {
+                // Pesca, Robar, Talar, Minería, Domar, FundirMetal, Herrería: fase 5.9.
+                tracing::debug!("WorkLeftClick skill {sk} todavía no portado");
+            }
+        }
+        Ok(())
     }
 }

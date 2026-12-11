@@ -9,6 +9,17 @@ pub const I_ORO: i16 = 12;
 pub const SACRI: i16 = 1081;
 /// `MAXATRIBUTOS` (Declares.bas:276).
 pub const MAXATRIBUTOS: u8 = 35;
+/// `MINATRIBUTOS` (Declares.bas:277).
+pub const MINATRIBUTOS: u8 = 6;
+/// `LAUDMAGICO` (Declares.bas:163).
+pub const LAUDMAGICO: i16 = 696;
+/// `FLAUTAMAGICA` (Declares.bas:165).
+pub const FLAUTAMAGICA: i16 = 208;
+/// `SUPERANILLO` (modHechizos.bas:34).
+pub const SUPERANILLO: i16 = 700;
+/// `RANGO_VISION_X`/`RANGO_VISION_Y` (AI_NPC.bas:48).
+pub const RANGO_VISION_X: i16 = 8;
+pub const RANGO_VISION_Y: i16 = 6;
 /// `MAXSKILLPOINTS` (Declares.bas:356).
 pub const MAXSKILLPOINTS: u8 = 100;
 /// `MIN_APUÑALAR` (Declares.bas:334).
