@@ -153,8 +153,10 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
     timers en `net.rs`. tLluvia/tLluviaEvent no se habilitan nunca en el original (R-065).
     Test `tests/worldsave.rs`. `v_RutinaElecciones` en DoBackUp y `m_ValidarPermanencia` en
     tPiqueteC conectados tras el merge de 5.10.
-  - [ ] 5.15c Centinela (CallUserAttention cada 5 s, PasarMinutoCentinela) y resto de comandos
-    de usuario sin portar.
+  - [x] 5.15c Centinela: `centinela.rs` (CallUserAttention cada 5 s desde `auditoria_timer`,
+    PasarMinutoCentinela en AutoSave, ResetCentinelaInfo en DoBackUp, CentinelaUserLogout en
+    CloseSocket, CentinelaSendClave en LookatTile, paquete 92). Test `tests/centinela.rs`.
+  - [ ] 5.15d Resto de comandos de usuario sin portar (`usercmds.rs`).
 
 ## Fase 6 – Robustez
 - [ ] 6.1 Validación de paquetes (igual o más estricta), límite de buffer de entrada 10240.

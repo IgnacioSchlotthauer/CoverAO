@@ -756,8 +756,7 @@ impl World {
                     &crate::usuarios::chat_over_head(&desc, ci, crate::usuarios::VB_WHITE),
                 );
             } else if temp == self.centinela_npc_index {
-                // modCentinela.CentinelaSendClave: el centinela no está portado
-                // (centinela_npc_index siempre es 0, así que esta rama no se alcanza).
+                self.centinela_send_clave(ui)?;
             } else if amo > 0 {
                 let amo_name = self.user(amo as i32)?.name.clone();
                 self.write_console_msg(

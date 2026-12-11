@@ -211,7 +211,7 @@ async fn game_loop(
                 }
             }
             _ = game.tick() => world.game_timer(),
-            _ = segundo.tick() => world.pasar_segundo(),
+            _ = segundo.tick() => world.auditoria_timer(),
             _ = tick_opcional(&mut ai) => world.timer_ai(),
             _ = tick_opcional(&mut npc_ataca) => world.npc_ataca_timer(),
             _ = auto_save.tick() => world.auto_save_timer(),

@@ -6,6 +6,7 @@ pub mod acciones;
 pub mod ai_npc;
 pub mod areas;
 pub mod banco;
+pub mod centinela;
 pub mod clan;
 pub mod combate;
 pub mod comercio;

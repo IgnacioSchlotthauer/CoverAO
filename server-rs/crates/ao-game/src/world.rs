@@ -115,8 +115,14 @@ pub struct World {
     pub ticks: Box<dyn Fn() -> u32 + Send>,
     /// `pretorianosVivos` (praetorians.bas:57).
     pub pretorianos_vivos: i16,
-    /// `CentinelaNPCIndex` (modCentinela.bas:41). 0 mientras el centinela no esté portado.
+    /// `CentinelaNPCIndex` (modCentinela.bas:41).
     pub centinela_npc_index: i16,
+    /// `centinelaActivado` (modCentinela.bas:52). Arranca en False (no se lee de Server.ini).
+    pub centinela_activado: bool,
+    /// `Centinela As tCentinela` (modCentinela.bas:54).
+    pub centinela: crate::centinela::Centinela,
+    /// `Static centinelSecs As Byte` de `Auditoria_Timer` (frmMain.frm:342).
+    pub centinel_secs: u8,
     /// `TmpArray` de PathFinding.bas (persiste entre búsquedas, R-042).
     pub pf_table: crate::pathfinding::PfTable,
     /// `TrashCollector` (Declares.bas:43): fogatas a borrar en `LimpiarMundo`.
@@ -180,6 +186,9 @@ impl World {
             },
             pretorianos_vivos: 0,
             centinela_npc_index: 0,
+            centinela_activado: false,
+            centinela: Default::default(),
+            centinel_secs: 0,
             trash_collector: Vec::new(),
             parties: vec![None; crate::party::MAX_PARTIES as usize + 1],
             auto_save: Default::default(),

@@ -1274,6 +1274,10 @@ impl World {
         if self.users[ui as usize].conn_id != -1 && socket {
             self.close_socket_sl(ui);
         }
+        // Antes de resetear, para poder loguear el nombre (TCP.bas:493).
+        if self.centinela.revisando_user_index == ui {
+            self.centinela_user_logout();
+        }
         let dest = self.users[ui as usize].com_usu.dest_usu;
         if dest > 0
             && self.user(dest as i32)?.flags.user_logged

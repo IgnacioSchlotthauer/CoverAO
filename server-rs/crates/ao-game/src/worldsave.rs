@@ -275,16 +275,13 @@ impl World {
         self.limpiar_mundo();
         self.world_save();
         self.v_rutina_elecciones();
-        // `ResetCentinelaInfo`: centinela (5.15c).
+        // `ResetCentinelaInfo`.
         self.reset_centinela_info();
         self.send_data(SendTarget::ToAll, 0, &ServerPacket::PauseToggle);
         self.haciendo_bk = false;
         let linea = self.fecha_hora();
         self.append_log("BackUps.log", &[linea]);
     }
-
-    /// Stub hasta portar el centinela (fase 5.15c).
-    pub fn reset_centinela_info(&mut self) {}
 
     /// `PurgarPenas` (Admin.bas:184).
     pub fn purgar_penas(&mut self) -> VbResult<()> {
@@ -359,7 +356,9 @@ impl World {
         st.minutos += 1;
         let minutos = st.minutos;
         // `ModAreas.AreasOptimizacion`: sólo dimensiona arrays (D-035).
-        self.pasar_minuto_centinela();
+        if let Err(e) = self.pasar_minuto_centinela() {
+            self.log_error(&format!("Error en TimerAutoSave {}: {}", e.number(), e));
+        }
         let ws = self.data.server_ini.intervalos.minutos_ws;
         if minutos == ws - 1 {
             self.console_all("Worldsave en 1 minuto ...", font::VENENO);
@@ -387,9 +386,6 @@ impl World {
         }
         let _ = std::fs::write(p, format!("{n}\r\n"));
     }
-
-    /// Stub hasta portar el centinela (fase 5.15c).
-    pub fn pasar_minuto_centinela(&mut self) {}
 
     /// `KillLog_Timer` (frmMain.frm:698), cada 60 s.
     pub fn kill_log_timer(&mut self) {

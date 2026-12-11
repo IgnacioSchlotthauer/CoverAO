@@ -3,7 +3,7 @@
 //! | Timer        | Intervalo | Rutina                         |
 //! |--------------|-----------|--------------------------------|
 //! | GameTimer    | 40 ms     | [`World::game_timer`]          |
-//! | Auditoria    | 1000 ms   | [`World::pasar_segundo`]       |
+//! | Auditoria    | 1000 ms   | [`World::auditoria_timer`]     |
 //! | TIMER_AI     | Server.ini `IntervaloNpcAI` | IA de NPCs (Fase 5.3) |
 //! | npcataca     | Server.ini `IntervaloNpcPuedeAtacar` | Fase 5.3 |
 //! | AutoSave     | 60 s      | Fase 6                         |
@@ -41,6 +41,24 @@ impl World {
             }
             self.flush_buffer(ui);
         }
+    }
+
+    /// `Auditoria_Timer` (frmMain.frm:340), cada 1000 ms: cada 5 ticks llama a
+    /// `CallUserAttention` y siempre a `PasarSegundo`. `On Error` + `Resume Next`.
+    pub fn auditoria_timer(&mut self) {
+        self.centinel_secs = self.centinel_secs.wrapping_add(1);
+        if self.centinel_secs == 5 {
+            if let Err(e) = self.call_user_attention() {
+                self.log_error(&format!(
+                    "Error en Timer Auditoria. Err: {} - {}",
+                    e,
+                    e.number()
+                ));
+            }
+            self.centinel_secs = 0;
+        }
+        self.pasar_segundo();
+        // `ActualizaEstadisticasWeb`: estadísticas web, sin efecto en el juego (D-036).
     }
 
     /// `PasarSegundo` (General.bas:1215).

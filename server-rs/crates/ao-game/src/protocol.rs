@@ -297,6 +297,10 @@ impl World {
             ClientPacket::BankDepositGold { amount } => {
                 self.handle_bank_deposit_gold(ui, amount)?
             }
+            ClientPacket::CentinelReport { clave } => {
+                // `HandleCentinelReport` (Protocol.bas:5565).
+                self.centinela_check_clave(ui, clave)?
+            }
             other => {
                 let Some(other) = self.handle_guild_packet(ui, other)? else {
                     return Ok(Flow::Next);

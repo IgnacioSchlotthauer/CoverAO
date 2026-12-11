@@ -250,7 +250,7 @@ pub enum ClientPacket {
     PartyMessage { chat: String },
     /// ID 92 — `HandleCentinelReport` (Protocol.bas:5565).
     /// Chequeo original: `incomingData.length < 3`; tamaño real 3.
-    CentinelReport { unused: i16 },
+    CentinelReport { clave: i16 },
     /// ID 93 — `HandleGuildOnline` (Protocol.bas:5589).
     GuildOnline,
     /// ID 94 — `HandlePartyOnline` (Protocol.bas:5616).
@@ -1452,8 +1452,8 @@ impl ClientPacket {
                 ClientPacket::PartyMessage { chat }
             }
             92 => {
-                let unused = r.integer()?;
-                ClientPacket::CentinelReport { unused }
+                let clave = r.integer()?;
+                ClientPacket::CentinelReport { clave }
             }
             93 => ClientPacket::GuildOnline,
             94 => ClientPacket::PartyOnline,
@@ -2260,8 +2260,8 @@ impl ClientPacket {
             ClientPacket::PartyMessage { chat } => {
                 q.write_ascii_string(chat)?;
             }
-            ClientPacket::CentinelReport { unused } => {
-                q.write_integer(*unused)?;
+            ClientPacket::CentinelReport { clave } => {
+                q.write_integer(*clave)?;
             }
             ClientPacket::GuildOnline => {}
             ClientPacket::PartyOnline => {}

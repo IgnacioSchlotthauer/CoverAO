@@ -149,6 +149,9 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   `Iterador_ProximaRelacion` se hacen sobre copias (siempre se iteraban hasta el final y vuelven a
   0); el de propuestas sí conserva su estado entre llamadas (R-052). `Statistics.ParseChat` de
   `/CMSG` no se porta (sólo estadísticas).
+- **D-036 Auditoria_Timer.** `ActualizaEstadisticasWeb` no se porta: sólo actualiza estadísticas
+  para la web, sin efecto en el juego. `centinelaActivado` arranca en `False` como en el VB6 (sólo
+  lo cambia el comando de GM `/CENTINELAACTIVADO`).
 
 ## Rarezas del original (se replican)
 
@@ -365,6 +368,12 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   avisar a los clientes. En `ReproducirSonidosDeMapas` el sonido suena si `flags Xor Lluvia`
   (lloviendo) o `flags Xor ninguna` (sin lluvia) es distinto de 0: sin lluvia, los sonidos con
   `Flags=0` nunca suenan.
+- **R-066** Centinela: `NPC_CENTINELA_TIERRA` y `NPC_CENTINELA_AGUA` valen 16, que en el `NPCs.dat`
+  de CoverAO es "Herrero General Ullathorpe" (se usa igual). La clave es `RandomNumber(1, 32000)`
+  y el plazo es de 2 llamadas a `PasarMinutoCentinela` (la primera elige, así que el usuario tiene
+  entre 1 y 2 minutos). Al banear se escribe `FLAGS Ban=1` y `PENAS Cant/P<n>` en el charfile, se
+  pone `flags.Ban = 1` y se cierra el socket (que resetea el slot). Si el revisado se desconecta
+  se limpia el estado. Un usuario que responde sin ser el revisado sólo genera log.
 
 ## Diferencias inevitables / no portadas
 
