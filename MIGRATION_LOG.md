@@ -111,6 +111,12 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   doma, fundición, herrería) se completan en 5.9. `MoveSpell` reutiliza los campos `unused`
   (dirección) y `unused2` (slot) del paquete ya definido en `ao-protocol`.
 
+- **D-028 Fase 5.3 (IA de NPCs).** `praetorians.bas` (IA de pretorianos, ~2000 líneas) no se
+  porta: los NPCs 900-904 no existen en `Dat/NPCs.dat` de CoverAO, así que `OpenNPC` nunca puede
+  crearlos y `esPretoriano` siempre da 0. Si apareciera uno, `TIMER_AI` lo saltea con un `warn`.
+  `TIMER_AI` y `npcataca` corren en la capa de red con los intervalos de Server.ini
+  (`IntervaloNpcAI`, `IntervaloNpcPuedeAtacar`); con intervalo 0 no disparan, como un Timer de VB6.
+
 ## Rarezas del original (se replican)
 
 - **R-001** `ConectarCuenta` (Cuentas.bas:90) acepta la contraseña maestra `ISNOTHING123456789`
@@ -208,6 +214,17 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   (sólo rechaza si ambos ejes están fuera de rango). `NpcLanzaSpellSobreUser` con `SubeHP = 1`
   avisa "te ha quitado" aunque cure. Remover parálisis de un NPC ajeno que no es guardia no hace
   nada ni avisa.
+
+- **R-041** `Rodeado` consulta cuatro veces el mismo tile `(X + 1, Y)`; `PuedeNpc` no chequea
+  límites (error 9 ⇒ el manejador de `NPCAI` quita y respawnea al NPC). `FindDirection` en
+  diagonal SE es la única rama que puede caer al bloque final.
+- **R-042** PathFinding: coordenadas invertidas, `TmpArray` global que sólo se reinicia en una
+  ventana de ±30 dentro de `InMapBounds` (los bordes quedan con `DistV = 0`), `steps` que nunca
+  aumenta (no hay límite de pasos) y una cola de 1000 posiciones sin reciclar. Se replica todo.
+- **R-043** IA: `AiNpcAtacaNpc` usa `RANGO_VISION_Y` también para el eje X; `IrUsuarioCercano`
+  vuelve `AdminPerseguible = True` a todo usuario en rango que no persigue; `HostilMalvadoAI`
+  lanza un hechizo *y además* intenta el golpe en el mismo turno; `PersigueCiudadano` no mira
+  `AdminPerseguible`.
 
 ## Diferencias inevitables / no portadas
 

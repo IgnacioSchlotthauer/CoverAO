@@ -92,7 +92,9 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
 - [x] 5.2 Hechizos (modHechizos.bas). Dep: 5.1. (`hechizos.rs`, `LookatTile` en `gamelogic.rs`,
   títulos en `facciones.rs`; handlers CastSpell/LeftClick/SpellInfo/MoveSpell y WorkLeftClick
   para Proyectiles y Magia. `NpcLanzaSpellSobre*` quedan listos para la IA de 5.3.)
-- [ ] 5.3 NPCs e IA (AI_NPC.bas, MODULO_NPCs.bas, PathFinding.bas, praetorians.bas). Dep: 5.1, 5.2.
+- [x] 5.3 NPCs e IA (AI_NPC.bas, MODULO_NPCs.bas, PathFinding.bas, praetorians.bas). Dep: 5.1, 5.2.
+  (`ai_npc.rs`, `pathfinding.rs`; timers TIMER_AI/npcataca en `net.rs`. Pretorianos no
+  portados: no existen en NPCs.dat, D-028. Test de humo `ao-server/tests/ia_npc.rs`.)
 - [x] 5.4 Muerte/resurrección. Dep: 5.1. (`muerte.rs`: UserDie, MuereNpc, DarVida,
   RevivirUsuario, reputación y expulsiones de facción. La resurrección por hechizo va en 5.2.)
 - [x] 5.5 Inventario, equipamiento, objetos (InvUsuario.bas). Dep: 4.x. (`inv.rs`; handlers

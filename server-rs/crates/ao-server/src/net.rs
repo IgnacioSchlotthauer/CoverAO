@@ -180,6 +180,11 @@ async fn game_loop(
     game.set_missed_tick_behavior(MissedTickBehavior::Skip);
     let mut segundo = tokio::time::interval(timers.segundo);
     segundo.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    // `TIMER_AI` y `npcataca` toman su intervalo de Server.ini (FileIO.bas:1629);
+    // un Timer de VB6 con Interval = 0 no dispara.
+    let iv = &world.data.server_ini.intervalos;
+    let mut ai = timer_opcional(iv.timer_ai);
+    let mut npc_ataca = timer_opcional(iv.npc_ataca);
     loop {
         tokio::select! {
             biased;
@@ -201,11 +206,31 @@ async fn game_loop(
             }
             _ = game.tick() => world.game_timer(),
             _ = segundo.tick() => world.pasar_segundo(),
+            _ = tick_opcional(&mut ai) => world.timer_ai(),
+            _ = tick_opcional(&mut npc_ataca) => world.npc_ataca_timer(),
         }
         dispatch(&mut world, &mut conns);
     }
     dispatch(&mut world, &mut conns);
     world
+}
+
+fn timer_opcional(ms: i32) -> Option<tokio::time::Interval> {
+    if ms <= 0 {
+        return None;
+    }
+    let mut i = tokio::time::interval(Duration::from_millis(ms as u64));
+    i.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    Some(i)
+}
+
+async fn tick_opcional(t: &mut Option<tokio::time::Interval>) {
+    match t {
+        Some(i) => {
+            i.tick().await;
+        }
+        None => std::future::pending::<()>().await,
+    }
 }
 
 fn dispatch(world: &mut World, conns: &mut HashMap<i32, Conn>) {

@@ -158,7 +158,7 @@ impl World {
     }
 
     /// `ReSpawnNpc` (MODULO_NPCs.bas:685).
-    fn respawn_npc(&mut self, mi_npc: &Npc) -> VbResult<()> {
+    pub(crate) fn respawn_npc(&mut self, mi_npc: &Npc) -> VbResult<()> {
         if mi_npc.flags.respawn == 0 {
             self.crear_npc(mi_npc.numero, mi_npc.pos.map, mi_npc.orig)?;
         }

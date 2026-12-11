@@ -117,6 +117,8 @@ pub struct World {
     pub pretorianos_vivos: i16,
     /// `CentinelaNPCIndex` (modCentinela.bas:41). 0 mientras el centinela no esté portado.
     pub centinela_npc_index: i16,
+    /// `TmpArray` de PathFinding.bas (persiste entre búsquedas, R-042).
+    pub pf_table: crate::pathfinding::PfTable,
 }
 
 impl World {
@@ -170,6 +172,7 @@ impl World {
             },
             pretorianos_vivos: 0,
             centinela_npc_index: 0,
+            pf_table: Default::default(),
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;
         // Sin `Randomize` (D-006): el RNG arranca en la semilla por defecto de VB6.
