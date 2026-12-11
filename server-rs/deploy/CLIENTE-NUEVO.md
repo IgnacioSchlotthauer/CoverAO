@@ -36,10 +36,11 @@ internet o el servidor no responde, podés jugar igual con la versión que tené
 
 Por defecto el juego se ve **como el Cover AO de siempre**: la misma pantalla principal, el mismo
 inventario, las mismas barras, la misma consola y las mismas ventanas de comercio, bóveda y mapa.
-Si preferís la interfaz nueva: Opciones (F5) → Juego → sacá *Interfaz clásica* (o poné
+Las demás ventanas (opciones, estadísticas, clanes, herrero, carpintero, comercio entre usuarios,
+cantidad) también son las del viejo. Si preferís la interfaz nueva: Opciones (F5) → sacá *Interfaz clásica* (o poné
 `interfaz = "nueva"` en la sección `[juego]` del `coverao.toml`).
 
-## Teclas (las del cliente viejo; se cambian en Opciones → Teclas)
+## Teclas (las del cliente viejo; se cambian en Opciones → *Configurar Teclas*)
 
 | Acción | Tecla |
 |---|---|
@@ -77,6 +78,13 @@ elegido**, **Usar ítem elegido** o **Equipar ítem elegido** (toma el hechizo o
 marcado en ese momento). Después, la tecla F o un clic en el cuadro lo hace. Si una F no tiene
 macro, hace lo de la tabla de arriba (F4, F5, F6, F8, F11).
 
+**Auto-usar (F10 y F11)**: en los dos últimos cuadros *Asignar acción* tiene una opción más,
+**Auto-usar ítem (mantener)**. Marcá la poción (o lo que quieras) en el inventario, elegí esa
+opción y *Aceptar*. Mientras mantengas apretada la tecla (o el botón del mouse sobre el cuadro) se
+usa ese objeto una y otra vez, unas 6 o 7 veces por segundo: lo más rápido que acepta el
+servidor, así nunca te rechaza un uso ni te saca por "modificación de intervalos". Se corta al
+soltar, si se acaba el objeto, si morís o si abrís el chat o una ventana.
+
 **Macro de trabajo (F8)**: hacé clic una vez en el agua, el árbol o la mina con la herramienta y
 apretá F8: el juego repite el trabajo solo hasta que lo vuelvas a apretar, ataques o hagas doble
 clic en el inventario.
@@ -111,16 +119,25 @@ clic en el inventario.
 - **Comerciar / bóveda**: clic en el NPC y `/COMERCIAR` o `/BOVEDA` (o doble clic en él). Mientras
   la ventana está abierta no se camina, como antes.
 
+## Estadísticas
+
+La ventana de siempre: atributos, reputación y skills. Si tenés puntos libres, las flechitas al
+lado de cada skill suman o restan; **Guardar** los asigna (cerrar sin guardar los descarta).
+
 ## Opciones (F5)
 
-- **Video**: pantalla completa, sincronización vertical, suavizado, mostrar FPS, límite de FPS
-  (libre, 30, 60, 120, 144, 240) y tamaño de la ventana al abrir. La ventana se puede agrandar
-  arrastrando el borde.
-- **Sonido**: efectos y música, cada uno con su volumen.
-- **Teclas**: clic en una acción y apretá la tecla nueva. *WASD también camina* suma WASD a las
-  flechas. *Volver a las de fábrica* vuelve a las del cliente viejo.
-- **Juego**: *Interfaz clásica*, nombres, preguntar la cantidad al tirar, recordar la cuenta.
-- **Servidor**: dirección y puerto del servidor.
+Con la interfaz clásica es la ventana de opciones del viejo:
+- **Sonidos**: música y sonido habilitados, cada uno con su volumen.
+- **Interfaz**: *Interfaz clásica*, nombres, pantalla completa, sincronización vertical, suavizado,
+  mostrar FPS, preguntar la cantidad al tirar, recordar la cuenta, *WASD también camina*, y abajo
+  el límite de FPS.
+- **Configurar Teclas**: clic en una acción y apretá la tecla nueva. *Teclas por defecto* vuelve a
+  las del cliente viejo.
+- **Mapa del Juego** abre el mapa del mundo; **Cerrar y Guardar** guarda todo.
+
+Con la interfaz nueva las mismas opciones están en pestañas (Video, Sonido, Teclas, Juego,
+Servidor). El tamaño de la ventana al abrir y el servidor se cambian en `coverao.toml` (o en la
+pantalla de conectar). La ventana se puede agrandar arrastrando el borde.
 
 Todo se guarda en `coverao.toml`. Se puede editar con el Bloc de notas con el juego cerrado; si
 algo queda mal escrito, el juego usa los valores por defecto para eso y sigue andando.

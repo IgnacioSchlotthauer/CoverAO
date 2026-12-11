@@ -15,7 +15,7 @@ barras negras, pantalla completa, ping, actualizador, WASD opcional).
 `[juego] interfaz = "clasica" | "nueva"` en `coverao.toml` (también Opciones → Juego →
 *Interfaz clásica*); sin la clave es `"clasica"`. Código: `src/clasica.rs`.
 
-Capturas finales en `/tmp/claude-0/s/767515141981/scratchpad/cliente-rs/clasica/`:
+Capturas de la primera tanda en `/tmp/claude-0/s/767515141981/scratchpad/cliente-rs/clasica/`:
 `principal.png`, `conectar.png`, `crear-personaje.png`, `comercio.png`, `banco.png`,
 `mapa-del-mundo.png`, `casa-con-techo.png`.
 
@@ -59,6 +59,45 @@ Capturas finales en `/tmp/claude-0/s/767515141981/scratchpad/cliente-rs/clasica/
 - Techos: nombre y globo de un personaje en una casilla con techo (triggers 1, 2, 4, 7 o ≥ 20,
   `bTecho`) se desvanecen con el techo; desde afuera no se ven (Pescador, Nix 41,75).
 
+**Resto de las ventanas (segunda tanda)** — `src/clasica_ventanas.rs`, capturas en
+`/tmp/claude-0/s/767515141981/scratchpad/cliente-rs/clasica2/`:
+- Con imagen, como el viejo: `frmCantidad` (`Cantidad.jpg`, campo vacío al abrir, *Dejar* /
+  *Dejar todo* con `dejarover/down`, oro de a 100.000 como máximo) y `frmEstadisticas`
+  (`estisticas.jpg`: atributos, clase/género/raza, reputación, criaturas aniquiladas, skills con
+  las flechitas, puntos libres en rojo si cambiaron, *Guardar* manda `ModifySkills`; la ventana
+  aparte de "Asignar skills" ya no se usa en la clásica).
+- Los demás formularios del fuente no tienen imagen: eran ventanas comunes de Windows. Se dibujan
+  así (`Ui::windows`: gris, barra azul, botones 3D, listas y campos blancos, `Frame`) con los
+  controles en las posiciones del `.frm`: `frmOpciones` (con las opciones de este cliente en los
+  lugares del viejo; lo que no existe queda deshabilitado), `frmCustomKeys` (*Configurar
+  Teclas*), `frmHerrero`, `frmCarp`, `frmComerciarUsu` (Respuesta / Ofrecer, Objeto u Oro,
+  "Esperando respuesta..."), `frmGuildAdm`, `frmGuildLeader` (con *Editar Codex* →
+  `ClanCodexUpdate` y *Editar URL* → `frmGuildURL`/`GuildNewWebsite`), `frmGuildFoundation` →
+  `frmGuildDetails` (dos pasos), `frmGuildSol`, `frmEntrenador`, `frmPeaceProp` (paz y alianza),
+  `frmUserRequest`, `frmBindKey`. Detalles de clan / info de personaje: un cuadro de texto en una
+  ventana de Windows (no se copió `frmGuildBrief` campo por campo).
+- Party y "¿Querés salir?" no tienen formulario en el fuente: quedan con el estilo de Windows.
+  Quests y Torneos tampoco existen en el fuente: siguen diciendo "No disponible en este servidor.".
+- Para ver las ventanas sin armar la situación: con `COVERAO_PRUEBAS=1`, el comando
+  `/PROBARVENTANA HERRERO|CARPINTERO|COMERCIO|LIDER|FUNDAR|ENTRENADOR|PAZ|INFO|PETICION` las abre
+  con datos de ejemplo (sólo para desarrollo; los botones mandan paquetes de verdad: el servidor
+  corta la conexión si se cierra el comercio de ejemplo sin estar comerciando).
+
+**Macros y auto-usar**
+- Los macros se configuran en el juego como en el viejo (`picMacro_MouseUp`): clic derecho en un
+  cuadro de abajo, o clic en uno vacío, abre "Asignar acción" (`frmBindKey`); el cuadro muestra el
+  gráfico del ítem asignado (usar/equipar), el 609 para hechizos y el 17506 para comandos.
+- **Auto-usar (decisión nuestra, el viejo no lo tiene)**: en el fuente los F se atienden en
+  `Form_KeyUp` (una vez por apretada) y "Usar" de un macro respeta `UseItemWithU` (450 ms). Como
+  los jugadores lo piden, F10 y F11 tienen una opción más: *Auto-usar ítem (mantener)*. Mientras se
+  mantiene la tecla (o el botón del mouse sobre el cuadro) se usa el ítem de la casilla elegida.
+  El servidor (`intervalo_permite_usar`) acepta un `UseItem` cada `IntervaloUserPuedeUsar` (125 ms
+  en `Server.ini`) y **expulsa al 20.º seguido que llega antes de tiempo**. Por eso se manda uno
+  cada 150 ms y sólo si el anterior ya tuvo respuesta (`ChangeInventorySlot` de esa casilla); si no
+  la tuvo se espera 600 ms. Con la conexión trabada 3 s salen a lo sumo 6 (test
+  `ritmo_del_auto_usar`). Probado: 3 s con F10 sobre Manzanas → 20 usadas; 2 s con F11 sobre
+  Pociones Rojas → 14 usadas, vida 5 → 56, sin expulsión ni usos rechazados.
+
 **Distinto del viejo (a propósito o pendiente)**
 - Fuente DejaVu Sans en vez de Tahoma; textos a la resolución de la pantalla.
 - *Quests* y *Torneos* dicen "No disponible en este servidor." (el servidor no los tiene).
@@ -68,9 +107,11 @@ Capturas finales en `/tmp/claude-0/s/767515141981/scratchpad/cliente-rs/clasica/
 - Clic en el minimapa abre el mapa del mundo (en el viejo teletransportaba a los GM).
 - La bóveda tiene abajo una franja gris para depositar/retirar oro (el viejo usaba comandos).
 - Ping arriba a la derecha de la vista y aviso de "Estás muerto" (no estaban).
-- Ventana de opciones, estadísticas, clanes, party, herrero/carpintero, comercio entre usuarios y
-  cantidad siguen con el estilo nuevo (mismo contenido); falta pasarlas a sus imágenes
-  (`estisticas.jpg`, `Cantidad.jpg`, etc.).
+- *Guardar* en Estadísticas guarda sin el cartel de confirmación del viejo; en la lista de clanes
+  *Solicitar Ingreso* se ve siempre (en el `.frm` estaba oculto y se mostraba por código).
+- `frmOpciones` conserva las opciones de este cliente (pantalla completa, VSync, WASD, FPS…) en
+  el marco de interfaz del viejo; el tamaño de ventana sólo se cambia en el `.toml`.
+- Auto-usar en F10/F11 (ver arriba): el viejo no lo tenía.
 - La pantalla de conectar tiene dirección/puerto editables en vez de la lista de servidores.
 - Configuraciones viejas (`coverao.toml` sin `version`, con WASD): se pasan solas a las teclas
   del viejo con *WASD también camina* activado y agarrar/domar en Q/Z (`Config::migrar`).
@@ -162,7 +203,6 @@ con `xdotool`. Capturas en
 - Borrar personaje y cambiar contraseña: el servidor actual no tiene esos paquetes; los botones
   dicen "No habilitado" (como estaba).
 - Mapa del mundo: sin la posición del jugador (ver "Distinto del viejo").
-- Pasar a sus imágenes originales las ventanas que siguen con estilo nuevo (lista arriba).
 - La vista previa de la cuenta no dibuja arma/escudo (el `AddPJ` los manda; falta usarlos).
 - Iluminación: se dibuja con luz blanca (sin el ciclo día/noche de luces por vértice).
 - Música MIDI: no hay sintetizador; si aparecen `.mid` habría que convertirlos a `.ogg`.
@@ -191,6 +231,7 @@ con `xdotool`. Capturas en
 `juego.rs` (paquetes del servidor), `comandos.rs` (comandos `/` del cliente viejo),
 `pantallas.rs` (conectar/cuenta/crear PJ), `hud.rs` (juego: vista, consola, panel, inventario),
 `ventanas.rs` (comercio, banco, clanes, opciones...), `clasica.rs` (interfaz clásica: frmMain,
-frmComerciar, frmBancoObj, frmMap, frmBindKey, macros), `mundo.rs` (mapa, personajes, FX),
+frmComerciar, frmBancoObj, frmMap, frmBindKey, macros, auto-usar), `clasica_ventanas.rs` (el resto de
+los formularios del viejo), `mundo.rs` (mapa, personajes, FX),
 `recursos.rs` (texturas e índices), `particulas.rs`, `sonido.rs`, `teclas.rs`, `ui.rs`,
 `config.rs`, `registro.rs`, `actualizar.rs`, `build.rs` (ALSA en Linux).

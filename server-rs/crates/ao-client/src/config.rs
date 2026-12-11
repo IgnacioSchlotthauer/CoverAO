@@ -37,7 +37,8 @@ pub const VERSION: u32 = 2;
 #[serde(default)]
 pub struct Macro {
     /// 0 = sin asignar, 1 = enviar comando, 2 = lanzar hechizo, 3 = equipar ítem, 4 = usar ítem
-    /// (los números de `TipoAccion`).
+    /// (los números de `TipoAccion`), 5 = auto-usar ítem mientras se mantiene la tecla (sólo F10 y
+    /// F11; agregado de CoverAO, ver `clasica::AUTO_USAR_*`).
     pub accion: u8,
     /// Comando sin la barra (por ejemplo `MEDITAR`).
     pub comando: String,

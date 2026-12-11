@@ -28,6 +28,19 @@ pub const MINIMAPA: R = r(678.0, 489.0, 100.0, 100.0);
 /// `InvEqu`: el panel con las tres pestañas.
 const PANEL: R = r(573.0, 83.0, 216.0, 285.0);
 /// Izquierda de cada `picMacro` (y = 562, 32×32).
+/// Auto-usar: tiempo mínimo entre dos `UseItem` (el servidor exige 125 ms).
+pub const AUTO_USAR_INTERVALO: f64 = 0.15;
+/// Auto-usar: espera si el servidor todavía no contestó el uso anterior.
+pub const AUTO_USAR_SIN_RESPUESTA: f64 = 0.6;
+/// ¿Toca mandar otro `UseItem` del auto-usar? `previo` = (casilla, hora del último, si el
+/// servidor ya contestó).
+pub fn auto_usar_listo(previo: Option<(u8, f64, bool)>, slot: u8, t: f64) -> bool {
+    match previo {
+        Some((s, ultimo, respondio)) if s == slot => t - ultimo >= if respondio { AUTO_USAR_INTERVALO } else { AUTO_USAR_SIN_RESPUESTA },
+        _ => true,
+    }
+}
+
 const MACROS_X: [f32; MAX_MACROS] = [15.0, 55.0, 94.0, 133.0, 172.0, 212.0, 251.0, 290.0, 330.0, 369.0, 406.0];
 
 const BLANCO: Color = WHITE;
@@ -406,7 +419,7 @@ impl App {
         let bolsa = r(684.0, 378.0, 20.0, 20.0);
         self.ui.ayuda_si(bolsa, "Tirar oro");
         if self.boton_fondo(bolsa) && u.oro > 0 {
-            self.v.cantidad = Some((Cantidad::TirarOro, u.oro.to_string()));
+            self.v.cantidad = Some((Cantidad::TirarOro, String::new()));
             self.ui.foco = Some(ui::id("cantidad"));
         }
     }
@@ -459,9 +472,13 @@ impl App {
                     let n = self.hechizos.get((m.hechizo as usize).wrapping_sub(1)).map(|h| h.1.clone()).unwrap_or_default();
                     (609, format!("Lanzar hechizo elegido: {n}"))
                 }
-                3 | 4 => {
+                3..=5 => {
                     let it = self.inv.get((m.casilla as usize).wrapping_sub(1)).cloned().unwrap_or_default();
-                    let que = if m.accion == 3 { "Equipar objeto" } else { "Usar objeto" };
+                    let que = match m.accion {
+                        3 => "Equipar objeto".to_string(),
+                        4 => "Usar objeto".to_string(),
+                        _ => format!("Auto-usar objeto (mantené F{} o el botón del mouse)", i + 1),
+                    };
                     (it.grh as i32, format!("{que}: {}", it.nombre))
                 }
                 _ => (0, format!("F{}: sin asignar (click para asignar)", i + 1)),
@@ -518,14 +535,54 @@ impl App {
                     self.enviar(C::UseItem { slot: m.casilla });
                 }
             }
+            // 5 (auto-usar) lo atiende `atender_auto_usar` mientras la tecla esté apretada.
             _ => {}
+        }
+    }
+
+    /// Auto-usar (macros F10 y F11 con acción 5): mientras se mantiene la tecla (o el botón del
+    /// mouse sobre el cuadro) usa el ítem de la casilla elegida.
+    ///
+    /// El cliente viejo no lo tiene (los F se atienden en `Form_KeyUp`, una vez por apretada).
+    /// El ritmo lo pone el servidor: `IntervaloUserPuedeUsar` (125 ms en `Server.ini`) y, al
+    /// 20.º `UseItem` seguido que llega antes de tiempo, expulsa (`intervalo_permite_usar`). Por
+    /// eso se manda uno cada [`AUTO_USAR_INTERVALO`] (125 ms + margen para el jitter) sólo si el
+    /// anterior ya tuvo respuesta (`ChangeInventorySlot` de esa casilla); si no la tuvo se espera
+    /// [`AUTO_USAR_SIN_RESPUESTA`]. Así, aunque la conexión se trabe y los paquetes lleguen todos
+    /// juntos, nunca se acumulan cerca de 20 usos adelantados.
+    pub fn atender_auto_usar(&mut self) {
+        let mut activo = None;
+        if self.pantalla == Pantalla::Juego && !self.escribiendo && self.ui.foco.is_none() && !self.v.alguna_modal() {
+            for (i, k) in [(9usize, KeyCode::F10), (10, KeyCode::F11)] {
+                let auto = self.cfg.macros.get(i).map(|m| m.accion == 5).unwrap_or(false);
+                let sobre = r(MACROS_X[i], 562.0, 32.0, 32.0).contiene(self.ui.mouse) && is_mouse_button_down(MouseButton::Left);
+                if auto && (is_key_down(k) || sobre) {
+                    activo = Some(i);
+                }
+            }
+        }
+        let Some(i) = activo else {
+            self.auto_uso = None;
+            return;
+        };
+        let slot = self.cfg.macros[i].casilla;
+        let hay = self.inv.get((slot as usize).wrapping_sub(1)).map(|it| !it.vacio() && it.cantidad > 0).unwrap_or(false);
+        if slot == 0 || !hay || self.user.muerto() {
+            self.auto_uso = None;
+            return;
+        }
+        let t = get_time();
+        if auto_usar_listo(self.auto_uso, slot, t) {
+            self.auto_uso = Some((slot, t, false));
+            self.enviar(C::UseItem { slot });
         }
     }
 
     /// Ventana para asignar un macro (`frmBindKey`), con el aspecto de un diálogo de Windows.
     pub fn v_macro(&mut self) {
         let Some(mut v) = self.v.macro_editar.take() else { return };
-        let a = r(291.0, 160.0, 218.0, 262.0);
+        let auto = v.indice >= 9;
+        let a = r(291.0, 160.0, 218.0, if auto { 280.0 } else { 262.0 });
         self.zonas.push(a);
         let gris = rgb(212, 208, 200);
         self.ui.rect(r(a.x - 1.0, a.y - 19.0, a.w + 2.0, a.h + 20.0), rgb(10, 36, 106));
@@ -536,7 +593,10 @@ impl App {
         for (k, l) in self.ui.envolver(aviso, 200.0, 10.0).iter().enumerate().take(6) {
             self.ui.texto(l, a.x + 8.0, a.y + 40.0 + k as f32 * 11.0, 10.0, BLACK);
         }
-        let opciones = [(1u8, "Enviar Comando", 120.0), (2, "Lanzar hechizo elegido", 162.0), (4, "Usar ítem elegido", 180.0), (3, "Equipar ítem elegido", 198.0)];
+        let mut opciones = vec![(1u8, "Enviar Comando", 120.0), (2, "Lanzar hechizo elegido", 162.0), (4, "Usar ítem elegido", 180.0), (3, "Equipar ítem elegido", 198.0)];
+        if auto {
+            opciones.push((5, "Auto-usar ítem (mantener)", 216.0));
+        }
         for (acc, t, y) in opciones {
             let f = r(a.x + 8.0, a.y + y, 200.0, 14.0);
             self.ui.rect(r(f.x, f.y + 1.0, 11.0, 11.0), BLANCO);
@@ -556,8 +616,9 @@ impl App {
         } else {
             self.ui.rect(r(a.x + 26.0, a.y + 138.0, 177.0, 19.0), rgb(180, 180, 180));
         }
-        let cancelar = self.boton_windows(r(a.x + 8.0, a.y + 230.0, 97.0, 25.0), "Cancelar") || self.ui.escape;
-        let aceptar = self.boton_windows(r(a.x + 113.0, a.y + 230.0, 97.0, 25.0), "Aceptar") || (self.ui.enter && v.accion != 1);
+        let yb = a.y + a.h - 32.0;
+        let cancelar = self.boton_windows(r(a.x + 8.0, yb, 97.0, 25.0), "Cancelar") || self.ui.escape;
+        let aceptar = self.boton_windows(r(a.x + 113.0, yb, 97.0, 25.0), "Aceptar") || (self.ui.enter && v.accion != 1);
         if cancelar {
             self.ui.escape = false;
             self.ui.foco = None;
@@ -991,5 +1052,34 @@ impl App {
         if self.v.banco.is_none() {
             self.v.banco = Some(v);
         }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// El auto-usar nunca manda dos usos más rápido que el intervalo del servidor (125 ms) y,
+    /// sin respuesta, espera más: en 3 s de conexión trabada manda a lo sumo 6, lejos de los 20
+    /// usos adelantados que hacen que el servidor expulse.
+    #[test]
+    fn ritmo_del_auto_usar() {
+        const { assert!(AUTO_USAR_INTERVALO > 0.125) };
+        assert!(auto_usar_listo(None, 3, 0.0));
+        assert!(!auto_usar_listo(Some((3, 1.0, true)), 3, 1.0 + 0.125));
+        assert!(auto_usar_listo(Some((3, 1.0, true)), 3, 1.0 + AUTO_USAR_INTERVALO + 1e-9));
+        assert!(!auto_usar_listo(Some((3, 1.0, false)), 3, 1.0 + AUTO_USAR_INTERVALO));
+        assert!(auto_usar_listo(Some((3, 1.0, false)), 3, 1.0 + AUTO_USAR_SIN_RESPUESTA + 1e-9));
+        assert!(auto_usar_listo(Some((3, 1.0, false)), 4, 1.0));
+        // Conexión trabada 3 s (nunca hay respuesta): cuántos se mandan.
+        let (mut previo, mut t, mut n) = (None, 0.0, 0);
+        while t < 3.0 {
+            if auto_usar_listo(previo, 3, t) {
+                previo = Some((3, t, false));
+                n += 1;
+            }
+            t += 1.0 / 60.0;
+        }
+        assert!(n <= 6, "{n}");
     }
 }

@@ -241,6 +241,12 @@ pub struct VComercioUsu {
     pub oferta_otro: Option<Item>,
     pub mi_oferta: Option<(String, i32)>,
     pub scroll: usize,
+    /// Interfaz clásica: "Oro" elegido en vez de "Objeto", "Esperando respuesta...", la lista
+    /// de la oferta del otro.
+    pub oro: bool,
+    pub esperando: bool,
+    pub sel_otro: Option<usize>,
+    pub scroll_otro: usize,
 }
 
 #[derive(Default)]
@@ -296,6 +302,8 @@ pub struct VFundar {
     pub web: String,
     pub desc: String,
     pub codex: [String; 8],
+    /// Interfaz clásica: 0 = `frmGuildFoundation` (nombre y web), 1 = `frmGuildDetails`.
+    pub paso: u8,
 }
 
 #[derive(Default)]
@@ -328,6 +336,7 @@ pub struct Ventanas {
     pub fundar: Option<VFundar>,
     /// Texto informativo con título (detalles de clan, info de personaje, noticias...).
     pub info: Option<(String, Vec<String>)>,
+    pub info_scroll: usize,
     pub estadisticas: bool,
     pub skills: Option<[u8; NUM_SKILLS]>,
     pub opciones: Option<VOpciones>,
@@ -443,6 +452,9 @@ pub struct App {
     pub ultimo_click_mundo: (u8, u8),
     /// Macro de trabajo prendido: momento del próximo uso.
     pub macro_trabajo: Option<f64>,
+    /// Auto-usar (macros F10/F11 con acción 5): casilla, hora del último `UseItem` y si ya llegó
+    /// el `ChangeInventorySlot` de esa casilla después de mandarlo.
+    pub auto_uso: Option<(u8, f64, bool)>,
     /// Mapa del lugar dibujado a 6 píxeles por baldosa (`frmMap`), por número de mapa.
     pub mapa_local_rt: Option<(i16, RenderTarget)>,
 }
@@ -511,6 +523,7 @@ impl App {
             zonas_prev: Vec::new(),
             ultimo_click_mundo: (50, 50),
             macro_trabajo: None,
+            auto_uso: None,
             mapa_local_rt: None,
         }
     }
@@ -589,6 +602,7 @@ impl App {
         self.hech_sel = None;
         self.v = Ventanas::default();
         self.macro_trabajo = None;
+        self.auto_uso = None;
         self.mapa_local_rt = None;
         self.usando_skill = 0;
         self.escribiendo = false;

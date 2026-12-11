@@ -191,7 +191,7 @@ impl App {
         if it.cantidad <= 1 && !self.cfg.juego.confirmar_tirar {
             self.enviar(C::Drop { slot: s as u8 + 1, amount: 1 });
         } else {
-            self.v.cantidad = Some((Cantidad::Tirar(s as u8 + 1), "1".into()));
+            self.v.cantidad = Some((Cantidad::Tirar(s as u8 + 1), if self.cfg.clasica() { String::new() } else { "1".into() }));
             self.ui.foco = Some(ui::id("cantidad"));
         }
     }
@@ -492,6 +492,9 @@ impl App {
             }
         }
         self.atender_macro_trabajo();
+        if self.cfg.clasica() {
+            self.atender_auto_usar();
+        }
         // Ping automático cada 5 s.
         if get_time() >= self.proximo_ping {
             self.proximo_ping = get_time() + 5.0;

@@ -56,6 +56,10 @@ impl App {
         let muerto = self.user.muerto();
         let a0 = todos.first().cloned().unwrap_or_default();
 
+        if cmd == "/PROBARVENTANA" && std::env::var_os("COVERAO_PRUEBAS").is_some() {
+            self.probar_ventana(&a0.to_uppercase());
+            return;
+        }
         if let Some(cmd) = cmd.strip_prefix('/') {
             macro_rules! requiere {
                 ($uso:expr, $p:expr) => {
@@ -725,6 +729,45 @@ impl App {
             return;
         }
         self.enviar(C::Meditate);
+    }
+}
+
+impl App {
+    /// Sólo para probar el aspecto de las ventanas sin armar la situación en el juego (con la
+    /// variable de entorno `COVERAO_PRUEBAS`): `/PROBARVENTANA HERRERO|CARPINTERO|COMERCIO|
+    /// LIDER|FUNDAR|ENTRENADOR|PAZ|INFO|PETICION`. Los botones mandan los paquetes de verdad.
+    fn probar_ventana(&mut self, que: &str) {
+        use ao_protocol::server::{CarpItem, SmithItem};
+        let smith = |n: &str, h, p, o, i| SmithItem { name: n.into(), ling_h: h, ling_p: p, ling_o: o, index: i };
+        match que {
+            "HERRERO" => {
+                self.v.armas_herrero = vec![smith("Daga", 5, 0, 0, 15), smith("Espada Larga", 20, 0, 0, 2), smith("Hacha de Bárbaro", 40, 5, 0, 124)];
+                self.v.armaduras_herrero = vec![smith("Casco de Hierro", 15, 0, 0, 131), smith("Escudo de Tortuga", 20, 0, 0, 128)];
+                self.v.herrero = Some(Default::default());
+            }
+            "CARPINTERO" => {
+                self.v.objetos_carp = vec![CarpItem { name: "Flecha".into(), madera: 1, index: 553 }, CarpItem { name: "Arco Simple".into(), madera: 40, index: 478 }, CarpItem { name: "Barca".into(), madera: 1000, index: 474 }];
+                self.v.carpintero = Some(Default::default());
+            }
+            "COMERCIO" => {
+                let mut c = VComercioUsu { cantidad: "1".into(), ..Default::default() };
+                c.oferta_otro = self.inv.iter().find(|i| !i.vacio()).cloned();
+                self.v.comercio_usu = Some(c);
+            }
+            "LIDER" => {
+                self.v.lider = Some(VLider { clanes: vec!["Legion".into(), "Los Nix".into()], miembros: vec!["Rustico".into()], solicitudes: vec!["Pepe".into()], noticias: "Bienvenidos".into(), ..Default::default() });
+            }
+            "FUNDAR" => self.v.fundar = Some(Default::default()),
+            "ENTRENADOR" => {
+                self.v.lista = Some(VLista { titulo: String::new(), items: vec!["Lobo".into(), "Gallo Salvaje".into()], sel: None, scroll: 0, tipo: TipoLista::Entrenador });
+            }
+            "PAZ" => {
+                self.v.lista = Some(VLista { titulo: "Ofertas de paz".into(), items: vec!["Legion".into()], sel: None, scroll: 0, tipo: TipoLista::Propuestas { alianza: false } });
+            }
+            "INFO" => self.v.info = Some(("Detalles del Clan".into(), vec!["Nombre: Legion".into(), "Fundador: Rustico".into(), String::new(), "Codex:".into(), "Respetar a los compañeros.".into()])),
+            "PETICION" => self.v.peticion = Some("Quiero entrar al clan porque me gusta pescar.".into()),
+            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO o PETICION."),
+        }
     }
 }
 

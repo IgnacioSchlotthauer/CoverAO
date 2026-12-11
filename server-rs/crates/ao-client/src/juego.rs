@@ -516,6 +516,9 @@ impl App {
                 sale_price,
                 can_use,
             } => {
+                if let Some(a) = self.auto_uso.as_mut().filter(|a| a.0 == slot) {
+                    a.2 = true;
+                }
                 if let Some(it) = self.inv.get_mut((slot as usize).wrapping_sub(1)) {
                     *it = Item {
                         obj: obj_index,
@@ -604,6 +607,7 @@ impl App {
             S::TradeOK | S::BankOK => {}
             S::ChangeUserTradeSlot { obj_index, name, amount, grh_index, obj_type, max_hit, min_hit, def, sale_price } => {
                 if let Some(c) = self.v.comercio_usu.as_mut() {
+                    c.esperando = false;
                     c.oferta_otro = Some(Item {
                         obj: obj_index,
                         nombre: name,

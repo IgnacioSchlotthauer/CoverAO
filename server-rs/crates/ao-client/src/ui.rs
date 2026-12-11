@@ -76,7 +76,17 @@ pub struct Ui {
     foco_huerfano: u8,
     /// Campos de texto como los del cliente viejo (fondo negro, borde gris, letras blancas).
     pub clasico: bool,
+    /// Controles con el aspecto de Windows clásico (los formularios VB6 sin imagen de fondo:
+    /// gris, barra de título azul, listas y campos blancos, letra negra).
+    pub windows: bool,
 }
+
+/// Colores de los controles de Windows clásico.
+pub const W_GRIS: Color = Color::new(212.0 / 255.0, 208.0 / 255.0, 200.0 / 255.0, 1.0);
+pub const W_SOMBRA: Color = Color::new(128.0 / 255.0, 128.0 / 255.0, 128.0 / 255.0, 1.0);
+pub const W_OSCURO: Color = Color::new(64.0 / 255.0, 64.0 / 255.0, 64.0 / 255.0, 1.0);
+pub const W_AZUL: Color = Color::new(10.0 / 255.0, 36.0 / 255.0, 106.0 / 255.0, 1.0);
+pub const W_SELEC: Color = Color::new(0.0, 0.0, 128.0 / 255.0, 1.0);
 
 /// Entrada de un cuadro guardada mientras un aviso la tapa (ver [`Ui::tomar_entrada`]).
 #[derive(Default)]
@@ -131,6 +141,7 @@ impl Ui {
             apretado: None,
             foco_huerfano: 0,
             clasico: false,
+            windows: false,
         }
     }
 
@@ -303,8 +314,55 @@ impl Ui {
         if s.is_empty() {
             return;
         }
+        let c = self.color_texto(c);
         let p = self.params(tam, c, negrita);
         draw_text_ex(s, self.x(x).round(), self.y(y + tam * 0.82).round(), p);
+    }
+
+    /// Con [`Ui::windows`], los colores de texto de la interfaz nueva (claros sobre fondo oscuro)
+    /// pasan a los de Windows (negro sobre gris).
+    fn color_texto(&self, c: Color) -> Color {
+        if !self.windows {
+            return c;
+        }
+        if c == C_TEXTO || c == C_TITULO {
+            BLACK
+        } else if c == C_GRIS {
+            W_SOMBRA
+        } else {
+            c
+        }
+    }
+
+    /// Borde 3D de Windows: `alto` = levantado (botones, ventanas), si no hundido (campos).
+    pub fn borde3d(&self, a: R, alto: bool) {
+        let (c1, c2, c3, c4) = if alto { (W_GRIS, WHITE, W_OSCURO, W_SOMBRA) } else { (W_SOMBRA, W_OSCURO, WHITE, W_GRIS) };
+        let lado = |x: f32, y: f32, w: f32, h: f32, c: Color| self.rect(r(x, y, w, h), c);
+        lado(a.x, a.y, a.w, 1.0, c1);
+        lado(a.x, a.y, 1.0, a.h, c1);
+        lado(a.x + 1.0, a.y + 1.0, a.w - 2.0, 1.0, c2);
+        lado(a.x + 1.0, a.y + 1.0, 1.0, a.h - 2.0, c2);
+        lado(a.x, a.y + a.h - 1.0, a.w, 1.0, c3);
+        lado(a.x + a.w - 1.0, a.y, 1.0, a.h, c3);
+        lado(a.x + 1.0, a.y + a.h - 2.0, a.w - 2.0, 1.0, c4);
+        lado(a.x + a.w - 2.0, a.y + 1.0, 1.0, a.h - 2.0, c4);
+    }
+
+    /// Marco con título (`Frame` de VB).
+    pub fn marco(&self, a: R, titulo: &str) {
+        self.rect(r(a.x, a.y + 6.0, a.w, 1.0), W_SOMBRA);
+        self.rect(r(a.x, a.y + 6.0, 1.0, a.h - 6.0), W_SOMBRA);
+        self.rect(r(a.x, a.y + a.h - 2.0, a.w, 1.0), W_SOMBRA);
+        self.rect(r(a.x + a.w - 2.0, a.y + 6.0, 1.0, a.h - 6.0), W_SOMBRA);
+        self.rect(r(a.x + 1.0, a.y + 7.0, a.w - 3.0, 1.0), WHITE);
+        self.rect(r(a.x + 1.0, a.y + 7.0, 1.0, a.h - 9.0), WHITE);
+        self.rect(r(a.x, a.y + a.h - 1.0, a.w, 1.0), WHITE);
+        self.rect(r(a.x + a.w - 1.0, a.y + 6.0, 1.0, a.h - 6.0), WHITE);
+        if !titulo.is_empty() {
+            let w = self.ancho_texto(titulo, 11.0);
+            self.rect(r(a.x + 7.0, a.y, w + 4.0, 13.0), W_GRIS);
+            self.texto(titulo, a.x + 9.0, a.y, 11.0, BLACK);
+        }
     }
 
     /// Texto con contorno oscuro (nombres y diálogos sobre el mapa).
@@ -373,6 +431,11 @@ impl Ui {
 
     /// Marco con fondo y borde dorado.
     pub fn panel(&self, a: R) {
+        if self.windows {
+            self.rect(a, W_GRIS);
+            self.borde3d(a, true);
+            return;
+        }
         self.rect(a, C_FONDO);
         self.borde(a, C_BORDE);
         self.borde(r(a.x + 2.0, a.y + 2.0, a.w - 4.0, a.h - 4.0), C_BORDE_OSCURO);
@@ -380,6 +443,9 @@ impl Ui {
 
     /// Ventana con título. Devuelve `true` si se apretó la cruz de cerrar.
     pub fn ventana(&mut self, a: R, titulo: &str) -> bool {
+        if self.windows {
+            return self.ventana_windows(a, titulo);
+        }
         self.panel(a);
         self.rect(r(a.x + 3.0, a.y + 3.0, a.w - 6.0, 20.0), C_FONDO2);
         self.texto_ex(titulo, a.x + 10.0, a.y + 6.0, 13.0, C_TITULO, true);
@@ -398,6 +464,26 @@ impl Ui {
         cerro
     }
 
+    /// Ventana de Windows clásico: `a` es el área de cliente (como `ClientWidth/Height` del
+    /// formulario) y la barra de título de 18 px va arriba, por fuera.
+    fn ventana_windows(&mut self, a: R, titulo: &str) -> bool {
+        let marco = r(a.x - 3.0, a.y - 22.0, a.w + 6.0, a.h + 25.0);
+        self.rect(marco, W_GRIS);
+        self.borde3d(marco, true);
+        self.rect(r(a.x, a.y - 19.0, a.w, 18.0), W_AZUL);
+        self.texto_ex(titulo, a.x + 4.0, a.y - 16.0, 11.0, WHITE, true);
+        let cerrar = r(a.x + a.w - 18.0, a.y - 17.0, 16.0, 14.0);
+        self.rect(cerrar, W_GRIS);
+        self.borde3d(cerrar, !(cerrar.contiene(self.mouse) && self.boton_abajo));
+        self.texto_centrado("x", cerrar.x + 8.0, cerrar.y + 0.0, 11.0, BLACK);
+        let mut cerro = false;
+        if self.click && cerrar.contiene(self.mouse) && !self.click_usado {
+            self.click_usado = true;
+            cerro = true;
+        }
+        cerro
+    }
+
     /// Botón con texto. Devuelve `true` al hacer click.
     pub fn boton(&mut self, a: R, texto: &str) -> bool {
         self.boton_ex(a, texto, true)
@@ -413,6 +499,21 @@ impl Ui {
             ok = true;
         }
         let presionado = self.apretado == Some(hid) && self.boton_abajo;
+        if self.windows {
+            self.rect(a, W_GRIS);
+            self.borde3d(a, !(presionado && hover));
+            let tam = 11.0;
+            let w = self.ancho_texto(texto, tam);
+            let d = if presionado && hover { 1.0 } else { 0.0 };
+            let (x, y) = (a.x + (a.w - w) / 2.0 + d, a.y + (a.h - tam) / 2.0 - 1.0 + d);
+            if habilitado {
+                self.texto(texto, x, y, tam, BLACK);
+            } else {
+                self.texto(texto, x + 1.0, y + 1.0, tam, WHITE);
+                self.texto(texto, x, y, tam, W_SOMBRA);
+            }
+            return ok;
+        }
         let fondo = if !habilitado {
             Color::new(0.12, 0.12, 0.12, 0.9)
         } else if presionado {
@@ -436,6 +537,26 @@ impl Ui {
         let caja = r(x, y, 14.0, 14.0);
         let w = self.ancho_texto(texto, 12.0);
         let zona = r(x, y, 20.0 + w, 14.0);
+        if self.windows {
+            let caja = r(x, y, 13.0, 13.0);
+            self.rect(caja, WHITE);
+            self.borde3d(caja, false);
+            if *valor {
+                for k in 0..3 {
+                    let k = k as f32;
+                    self.rect(r(x + 3.0 + k, y + 5.0 + k, 1.0, 3.0), BLACK);
+                    self.rect(r(x + 6.0 + k, y + 6.0 - k, 1.0, 3.0), BLACK);
+                }
+                self.rect(r(x + 9.0, y + 3.0, 1.0, 3.0), BLACK);
+            }
+            self.texto(texto, x + 18.0, y, 11.0, BLACK);
+            if self.click && !self.click_usado && zona.contiene(self.mouse) {
+                self.click_usado = true;
+                *valor = !*valor;
+                return true;
+            }
+            return false;
+        }
         self.rect(caja, C_FONDO2);
         self.borde(caja, C_BORDE);
         if *valor {
@@ -459,8 +580,14 @@ impl Ui {
             self.click_usado = true;
         }
         let con_foco = self.foco == Some(fid);
-        self.rect(a, Color::new(0.02, 0.02, 0.02, 0.95));
-        if self.clasico {
+        if self.windows {
+            self.rect(a, WHITE);
+            self.borde3d(a, false);
+        } else {
+            self.rect(a, Color::new(0.02, 0.02, 0.02, 0.95));
+        }
+        if self.windows {
+        } else if self.clasico {
             self.borde(a, Color::from_rgba(110, 110, 110, 255));
         } else {
             self.borde(a, if con_foco { C_TITULO } else { C_BORDE_OSCURO });
@@ -507,14 +634,14 @@ impl Ui {
         } else {
             valor.clone()
         };
-        let tam = if self.clasico { (a.h - 6.0).clamp(10.0, 12.0) } else { (a.h - 8.0).clamp(10.0, 14.0) };
+        let tam = if self.clasico || self.windows { (a.h - 6.0).clamp(10.0, 12.0) } else { (a.h - 8.0).clamp(10.0, 14.0) };
         // Si no entra, se muestra el final.
         let mut vis = mostrado.clone();
         while self.ancho_texto(&vis, tam) > a.w - 10.0 && !vis.is_empty() {
             vis.remove(0);
         }
         let ty = a.y + (a.h - tam) / 2.0 - 1.0;
-        let col = if self.clasico { WHITE } else { C_TEXTO };
+        let col = if self.windows { BLACK } else if self.clasico { WHITE } else { C_TEXTO };
         self.texto(&vis, a.x + 4.0, ty, tam, col);
         if con_foco && (get_time() * 2.0) as i64 % 2 == 0 {
             let cx = a.x + 5.0 + self.ancho_texto(&vis, tam);
@@ -533,8 +660,13 @@ impl Ui {
         scroll: &mut usize,
         alto_item: f32,
     ) -> Option<(usize, bool)> {
-        self.rect(a, Color::new(0.02, 0.02, 0.02, 0.9));
-        self.borde(a, C_BORDE_OSCURO);
+        if self.windows {
+            self.rect(a, WHITE);
+            self.borde3d(a, false);
+        } else {
+            self.rect(a, Color::new(0.02, 0.02, 0.02, 0.9));
+            self.borde(a, C_BORDE_OSCURO);
+        }
         let visibles = ((a.h - 4.0) / alto_item).floor().max(1.0) as usize;
         if a.contiene(self.mouse) && self.rueda != 0.0 {
             if self.rueda > 0.0 {
@@ -547,17 +679,19 @@ impl Ui {
         let mut res = None;
         for (k, it) in items.iter().enumerate().skip(*scroll).take(visibles) {
             let fila = r(a.x + 2.0, a.y + 2.0 + (k - *scroll) as f32 * alto_item, a.w - 4.0, alto_item);
-            if selec == Some(k) {
-                self.rect(fila, C_SELEC);
-            } else if fila.contiene(self.mouse) {
+            let sel = selec == Some(k);
+            if sel {
+                self.rect(fila, if self.windows { W_SELEC } else { C_SELEC });
+            } else if fila.contiene(self.mouse) && !self.windows {
                 self.rect(fila, Color::new(1.0, 1.0, 1.0, 0.06));
             }
-            let tam = (alto_item - 4.0).min(13.0);
+            let tam = (alto_item - 4.0).min(if self.windows { 11.0 } else { 13.0 });
             let mut t = it.clone();
             while self.ancho_texto(&t, tam) > fila.w - 6.0 && !t.is_empty() {
                 t.pop();
             }
-            self.texto(&t, fila.x + 3.0, fila.y + (alto_item - tam) / 2.0 - 1.0, tam, C_TEXTO);
+            let col = if self.windows && sel { WHITE } else { C_TEXTO };
+            self.texto(&t, fila.x + 3.0, fila.y + (alto_item - tam) / 2.0 - 1.0, tam, col);
             if self.click && !self.click_usado && fila.contiene(self.mouse) {
                 self.click_usado = true;
                 res = Some((k, self.doble_click));
@@ -567,7 +701,14 @@ impl Ui {
             let total = items.len() as f32;
             let h = (a.h * visibles as f32 / total).max(10.0);
             let y = a.y + (a.h - h) * (*scroll as f32 / (total - visibles as f32).max(1.0));
-            self.rect(r(a.x + a.w - 4.0, y, 3.0, h), C_BORDE);
+            if self.windows {
+                self.rect(r(a.x + a.w - 18.0, a.y + 2.0, 16.0, a.h - 4.0), Color::new(0.92, 0.92, 0.9, 1.0));
+                let b = r(a.x + a.w - 18.0, y.clamp(a.y + 2.0, a.y + a.h - 2.0 - h), 16.0, h.min(a.h - 4.0));
+                self.rect(b, W_GRIS);
+                self.borde3d(b, true);
+            } else {
+                self.rect(r(a.x + a.w - 4.0, y, 3.0, h), C_BORDE);
+            }
         }
         res
     }

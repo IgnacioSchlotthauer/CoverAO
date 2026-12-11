@@ -28,8 +28,9 @@ const TEXTO: OpcCampo = OpcCampo { clave: false, max: 200, solo_numeros: false }
 
 impl App {
     /// Ventana con registro de su rectángulo (ver [`App::zonas`]).
-    fn ventana(&mut self, a: R, titulo: &str) -> bool {
-        self.zonas.push(a);
+    pub fn ventana(&mut self, a: R, titulo: &str) -> bool {
+        // Con el aspecto de Windows la barra de título y el borde van por fuera de `a`.
+        self.zonas.push(if self.ui.windows { r(a.x - 3.0, a.y - 22.0, a.w + 6.0, a.h + 25.0) } else { a });
         self.ui.ventana(a, titulo)
     }
 
@@ -75,29 +76,58 @@ impl App {
                 self.v_banco();
             }
         }
+        let cl = self.cfg.clasica();
         if self.v.comercio_usu.is_some() {
-            self.v_comercio_usu();
+            if cl {
+                self.con_windows(App::v_comercio_usu_clasico);
+            } else {
+                self.v_comercio_usu();
+            }
         }
         if self.v.herrero.is_some() {
-            self.v_herrero();
+            if cl {
+                self.con_windows(App::v_herrero_clasico);
+            } else {
+                self.v_herrero();
+            }
         }
         if self.v.carpintero.is_some() {
-            self.v_carpintero();
+            if cl {
+                self.con_windows(App::v_carpintero_clasico);
+            } else {
+                self.v_carpintero();
+            }
         }
         if self.v.lider.is_some() {
-            self.v_lider();
+            if cl {
+                self.con_windows(App::v_lider_clasico);
+            } else {
+                self.v_lider();
+            }
         }
         if self.v.lista.is_some() {
-            self.v_lista();
+            if cl {
+                self.con_windows(App::v_lista_clasica);
+            } else {
+                self.v_lista();
+            }
         }
         if self.v.estadisticas {
-            self.v_estadisticas();
+            if cl {
+                self.v_estadisticas_clasica();
+            } else {
+                self.v_estadisticas();
+            }
         }
-        if self.v.skills.is_some() {
+        if self.v.skills.is_some() && !cl {
             self.v_skills();
         }
         if self.v.party {
-            self.v_party();
+            if cl {
+                self.con_windows(App::v_party);
+            } else {
+                self.v_party();
+            }
         }
         if self.v.mapa_local {
             self.v_mapa_local();
@@ -106,28 +136,56 @@ impl App {
             self.v_mapa_mundo();
         }
         if self.v.info.is_some() {
-            self.v_info();
+            if cl {
+                self.con_windows(App::v_info_clasica);
+            } else {
+                self.v_info();
+            }
         }
         if self.v.peticion.is_some() {
-            self.v_peticion();
+            if cl {
+                self.con_windows(App::v_peticion_clasica);
+            } else {
+                self.v_peticion();
+            }
         }
         if self.v.fundar.is_some() {
-            self.v_fundar();
+            if cl {
+                self.con_windows(App::v_fundar_clasico);
+            } else {
+                self.v_fundar();
+            }
         }
         if self.v.solicitud_clan.is_some() {
-            self.v_solicitud_clan();
+            if cl {
+                self.con_windows(App::v_solicitud_clan_clasica);
+            } else {
+                self.v_solicitud_clan();
+            }
         }
         if self.v.cantidad.is_some() {
-            self.v_cantidad();
+            if cl {
+                self.v_cantidad_clasica();
+            } else {
+                self.v_cantidad();
+            }
         }
         if self.v.opciones.is_some() {
-            self.v_opciones();
+            if cl {
+                self.con_windows(App::v_opciones_clasica);
+            } else {
+                self.v_opciones();
+            }
         }
         if self.v.macro_editar.is_some() {
-            self.v_macro();
+            self.con_windows(App::v_macro);
         }
         if self.v.confirmar_salir {
-            self.v_salir();
+            if cl {
+                self.con_windows(App::v_salir);
+            } else {
+                self.v_salir();
+            }
         }
         // Escape cierra las ventanas comunes (no las de comercio, que avisan al servidor).
         if self.ui.escape && !self.escribiendo && self.ui.foco.is_none() && self.mensajes.is_empty() {
@@ -776,7 +834,7 @@ impl App {
 
     // ------------------------------------------------------------------ Party
 
-    fn v_party(&mut self) {
+    pub fn v_party(&mut self) {
         let a = r(250.0, 150.0, 300.0, 300.0);
         if self.ventana(a, "Party") {
             self.v.party = false;
@@ -866,7 +924,7 @@ impl App {
         self.v.cantidad = Some((que, t));
     }
 
-    fn v_salir(&mut self) {
+    pub fn v_salir(&mut self) {
         let a = r(270.0, 220.0, 260.0, 140.0);
         self.zonas.push(a);
         self.ui.panel(a);
@@ -1073,7 +1131,7 @@ fn deslizador(ui: &mut ui::Ui, x: f32, y: f32, texto: &str, v: &mut u8) {
     }
 }
 
-fn teclas_editables(t: &mut crate::config::Teclas) -> Vec<(&'static str, &mut String)> {
+pub fn teclas_editables(t: &mut crate::config::Teclas) -> Vec<(&'static str, &mut String)> {
     vec![
         ("Arriba", &mut t.arriba),
         ("Abajo", &mut t.abajo),

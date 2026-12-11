@@ -7,6 +7,7 @@
 mod actualizar;
 mod app;
 mod clasica;
+mod clasica_ventanas;
 mod comandos;
 mod config;
 mod hud;
