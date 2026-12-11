@@ -59,6 +59,7 @@ struct Fuzz {
     next_conn: i32,
     /// conn → si está jugando.
     conns: Vec<i32>,
+    trace: bool,
 }
 
 impl Fuzz {
@@ -68,13 +69,23 @@ impl Fuzz {
                 if std::env::var("FUZZ_DEBUG").is_ok() {
                     let mut r = Reader::new(b);
                     while let Ok(Some(p)) = ao_protocol::ServerPacket::decode(&mut r) {
-                        if let ao_protocol::ServerPacket::ErrorMsg { message } = p {
-                            eprintln!("ErrorMsg: {message}");
+                        match p {
+                            ao_protocol::ServerPacket::ErrorMsg { message } => {
+                                eprintln!("ErrorMsg: {message}")
+                            }
+                            ao_protocol::ServerPacket::ShowMessageBox { message } => {
+                                eprintln!("MsgBox: {message}")
+                            }
+                            ao_protocol::ServerPacket::Disconnect => eprintln!("Disconnect pkt"),
+                            _ => {}
                         }
                     }
                 }
             }
             if let NetCmd::Close(conn) = c {
+                if self.trace {
+                    eprintln!("  Close({conn}) slot={:?}", self.w.sock_slots.get(&conn));
+                }
                 self.conns.retain(|&x| x != conn);
                 self.w.closed(conn);
             }
@@ -98,6 +109,13 @@ impl Fuzz {
     }
 
     fn enviar(&mut self, conn: i32, p: &ClientPacket) {
+        if self.trace {
+            eprintln!(
+                "  enviar a {conn} (slot {:?}): {:?}",
+                self.w.sock_slots.get(&conn),
+                ClientPacket::name_of(p.id())
+            );
+        }
         let b = bytes_of(p);
         self.w.data(conn, &b);
         self.drain();
@@ -148,7 +166,11 @@ impl Fuzz {
                 cabeza: 1,
             },
         );
-        self.conns.contains(&c).then_some(c)
+        let ok = self.conns.contains(&c);
+        if std::env::var("FUZZ_DEBUG").is_ok() && !ok {
+            eprintln!("LOGIN FALLIDO");
+        }
+        ok.then_some(c)
     }
 }
 
@@ -178,6 +200,7 @@ fn paquetes_al_azar_no_provocan_panico() {
         w: ao_server::build_world(&cfg).unwrap(),
         next_conn: 1,
         conns: Vec::new(),
+        trace: false,
     };
     let seed: u64 = std::env::var("FUZZ_SEED")
         .ok()
@@ -195,7 +218,47 @@ fn paquetes_al_azar_no_provocan_panico() {
         let jugando: Vec<i32> = f.conns.clone();
         if jugando.len() < 4 {
             n_pj += 1;
-            if let Some(c) = f.nuevo_pj(n_pj) {
+            let antes = f.conns.clone();
+            if std::env::var("FUZZ_DEBUG").is_ok() && n_pj % 500 == 0 {
+                for &c in &antes {
+                    let sl = f.w.sock_slots.get(&c).copied();
+                    let info = sl.map(|s| {
+                        let u = &f.w.users[s as usize];
+                        (
+                            u.name.clone(),
+                            u.conn_id,
+                            u.flags.user_logged,
+                            u.flags.privilegios,
+                            u.counters.saliendo,
+                        )
+                    });
+                    eprintln!("  conn {c}: slot {sl:?} {info:?}");
+                }
+            }
+            f.trace = std::env::var("FUZZ_DEBUG").is_ok() && n_pj % 500 == 0;
+            let r = f.nuevo_pj(n_pj);
+            f.trace = false;
+            if std::env::var("FUZZ_DEBUG").is_ok() && n_pj % 500 == 0 {
+                eprintln!(
+                    "PJ {n_pj}: antes={antes:?} despues={:?} r={r:?} last_user={} num_users={}",
+                    f.conns, f.w.last_user, f.w.num_users
+                );
+            }
+            if let Some(c) = r {
+                // Alejarlo del punto de entrada: quien entra sobre un usuario lo expulsa
+                // (ConnectNewUser, "Alguien se ha conectado donde te encontrabas").
+                if let Some(&ui) = f.w.sock_slots.get(&c) {
+                    let p = f.w.users[ui as usize].pos;
+                    for _ in 0..20 {
+                        let x = p.x - 8 + rng.below(17) as i16;
+                        let y = p.y - 6 + rng.below(13) as i16;
+                        if f.w.legal_pos(p.map, x, y, false, true).unwrap_or(false) {
+                            let _ = f.w.warp_user_char(ui, p.map, x, y, false);
+                            break;
+                        }
+                    }
+                    f.drain();
+                }
                 // La mitad son GMs, para ejercitar los comandos de administración.
                 if n_pj % 2 == 0 {
                     if let Some(&ui) = f.w.sock_slots.get(&c) {
@@ -208,8 +271,15 @@ fn paquetes_al_azar_no_provocan_panico() {
         let c = jugando[rng.below(jugando.len() as u64) as usize];
         if let Some(b) = paquete_al_azar(&mut rng) {
             // `/APAGAR` sólo levanta una bandera para el loop de red: se ignora acá.
+            let antes = f.conns.len();
             f.w.data(c, &b);
             f.drain();
+            if std::env::var("FUZZ_DEBUG").is_ok() && f.conns.len() + 1 < antes {
+                eprintln!("CIERRE MASIVO por paquete {}", b[0]);
+            }
+            if std::env::var("FUZZ_DEBUG").is_ok() && !f.conns.contains(&c) {
+                eprintln!("CIERRE por paquete {}", b[0]);
+            }
             // Un GM pudo haber restringido el servidor (`/RESTRINGIR`) o pedido el apagado:
             // se deshace para que el test siga creando personajes.
             f.w.data.server_ini.server_solo_gms = 0;
@@ -227,7 +297,11 @@ fn paquetes_al_azar_no_provocan_panico() {
             f.w.auto_save_timer();
             f.w.piquete_timer();
         }
+        let antes = f.conns.len();
         f.drain();
+        if std::env::var("FUZZ_DEBUG").is_ok() && f.conns.len() < antes {
+            eprintln!("CIERRE en timer it={}", it % 50);
+        }
     }
     eprintln!("enviados={enviados} pjs={n_pj}");
     assert!(enviados > iters / 4, "pocos paquetes válidos: {enviados}");
