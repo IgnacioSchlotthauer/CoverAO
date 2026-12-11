@@ -5,6 +5,7 @@
 pub mod acciones;
 pub mod ai_npc;
 pub mod areas;
+pub mod ayuda;
 pub mod banco;
 pub mod clan;
 pub mod combate;
@@ -13,6 +14,7 @@ pub mod consts;
 pub mod efectos;
 pub mod facciones;
 pub mod gamelogic;
+pub mod gm_b;
 pub mod guilds;
 pub mod hechizos;
 pub mod inv;

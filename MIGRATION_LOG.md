@@ -149,6 +149,29 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   `Iterador_ProximaRelacion` se hacen sobre copias (siempre se iteraban hasta el final y vuelven a
   0); el de propuestas sí conserva su estado entre llamadas (R-052). `Statistics.ParseChat` de
   `/CMSG` no se porta (sólo estadísticas).
+- **D-050 Comandos de GM 176-238 (`ao_game::gm_b`).** Se encadenan en el `other =>` del
+  dispatcher tras `handle_guild_packet`. `LogGM` escribe `logs\<Nombre>.log` en la carpeta de
+  guardado. Las escrituras del VB6 en `App.Path` (`Dat\BanIps.dat`, `Dat\Motd.ini`,
+  `Maps\mapaN.dat`, charfiles, `guilds\`) van a `paths.save` (D-011/D-029); los `.dat` de mapa
+  se leen al arrancar desde `data`, así que los `/MODMAPINFO` sólo persisten en la copia guardada.
+- **D-051 Nombres con rutas.** En los comandos que arman `CharPath & nombre & ".chr"` (o
+  `guilds\<clan>-members.mem`), un nombre con `\`, `/` o `..` se trata como charfile inexistente
+  (el VB6 permitía salir de la carpeta). Más estricto que el original.
+- **D-052 `/APAGAR`.** `Unload frmMain` ⇒ `gmb_unload_frm_main`: `CloseSocket` de todas las
+  conexiones (guarda a los logueados), `Main.log` "server cerrado." y `World::gmb.apagar_pedido`;
+  el loop de red de ao-server termina y `main` sale como con SIGTERM.
+- **D-053 `Shell`.** `/REINICIAR` (`launcher.exe`) y `/AUTOUPDATE` (`autoupdater\aoau.exe`) no
+  ejecutan programas: si el archivo no existe en `data` (caso de CoverAO) se devuelve el error 53
+  igual que el VB6; si existe se loguea, `/AUTOUPDATE` responde "TID: 0" y `/REINICIAR` apaga.
+- **D-054 Sin efecto.** `/DUMPIPTABLES` (tablas de SecurityIp no portadas) y `/SHOW INT`
+  (formulario) sólo hacen lo que no depende de la UI (el `LogGM`).
+- **D-055 `/RELOADSINI`.** Recarga `Server.ini` reaplicando los intervalos de `server.toml`;
+  `MaxUsers` no cambia (el VB6 sólo lo usa si valía 0). `/RELOADNPCS`, `/RELOADHECHIZOS` y
+  `/RELOADOBJ` recargan `NPCs.dat`, `Hechizos.dat` y `obj.dat` en `GameData`.
+- **D-056 Centinela.** `/CENTINELAACTIVADO` chequea privilegios y llama a
+  `toggle_centinela_activado`, que en esta rama es un stub (`// STUB-CENTINELA`).
+- **D-057 `Ayuda` (SOS).** `World::ayuda` es la cola `cCola` (`ao_game::ayuda`); `/BORRAR SOS`
+  hace `Ayuda.Reset`. `DeNoche` vive en `World::gmb.de_noche`.
 
 ## Rarezas del original (se replican)
 
@@ -365,6 +388,36 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   avisar a los clientes. En `ReproducirSonidosDeMapas` el sonido suena si `flags Xor Lluvia`
   (lloviendo) o `flags Xor ninguna` (sin lluvia) es distinto de 0: sin lluvia, los sonidos con
   `Flags=0` nunca suenan.
+- **R-090** GM 176-238: `/BANIPRELOAD`, `/BANIPLIST`, `/CI`, `/DEST`, `/BLOQ`, `/MATA`,
+  `/MASSKILL`, `/ACC`, `/RACC` y los `/MODMAPINFO PK|BACKUP` usan el chequeo "no User/Consejero/
+  SemiDios[/RoleMaster]", así que un RoleMaster Admin no puede pero un Consejero+Dios tampoco; se
+  replica cada máscara tal cual.
+- **R-091** `/CI` sin los 2 bytes de cantidad: `ReadInteger` da NotEnoughData, que
+  `HandleIncomingData` sólo hace `FlushBuffer`; no se crea el objeto y los bytes quedan en la cola.
+- **R-093** `BanCharacter` online: "No podes banear a alguien de mayor jerarquia" no corta: se
+  banea igual. Si el baneado tiene el mismo rango que el GM, se banea y desconecta al GM y el
+  resto de la rutina sigue sobre el slot reseteado (`LogGM` a `logs\.log`, pena con nombre vacío).
+  `/BANIP` recorre todos los conectados con esa IP (incluido el propio GM).
+- **R-094** `LogBan` (ban de un online) escribe `logs\BanDetail.log`, mientras `Ban` y
+  `LogBanFromName` escriben `logs\BanDetail.dat`.
+- **R-095** `/MATA` loguea el nombre del NPC después de `QuitarNPC`.
+- **R-096** `/MODMAPINFO MAGIASINEFECTO|INVISINEFECTO|RESUSINEFECTO 1`: los campos son `Byte` y se
+  les asigna `True` (-1) ⇒ error 6 tras el `LogGM` (cierra la conexión del GM). Con 0 se graba
+  "False" en el `.dat`.
+- **R-097** `/LASTIP`: el segundo reemplazo busca `\` y reemplaza `/`, así que `/` nunca se quita.
+- **R-098** `/ZMOTD` vacío: `Split("")` devuelve un array vacío y `ReDim MOTD(1 To 0)` da error 9
+  (después del `LogGM`). `/MOTDCAMBIA` con el MOTD sin cargar da error 9.
+- **R-099** `/CERRARCLAN`: `m_DesconectarMiembroDelClan(.name, ...)` pasa el nombre a un
+  parámetro Integer ⇒ error 13. Antes ya se borraron `-members.mem`/`-solicitudes.sol`, las claves
+  de `guildsinfo.inf` y del charfile y se expulsó al líder; nunca se recarga `LoadGuildsDB` ni se
+  muestra "Clan eliminado" y se cierra la conexión del usuario.
+- **R-100** `/MODMAPINFO PK` graba `Pk=1` para PK, pero `CargarMapa` hace `Pk = (val(Pk) = 0)`:
+  al recargar queda invertido.
+- **R-101** `/NOCHE` (sólo "MARAXUS") recorre `1 To NumUsers` en vez de `LastUser` y
+  `EnviarNoche` manda `SendNight` dos veces (con y sin el filtro de zona CAMPO/CIUDAD).
+- **R-102** `/REINICIAR` (sólo "MARAXUS"): hace DoBackUp, ActualizaExperiencias y GuardarUsuarios
+  y luego `Shell launcher.exe` da error 53 (no existe en CoverAO): el servidor no se reinicia y se
+  cierra la conexión del GM.
 
 ## Diferencias inevitables / no portadas
 

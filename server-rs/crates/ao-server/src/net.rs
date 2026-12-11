@@ -59,9 +59,15 @@ pub struct ServerHandle {
     pub local_addr: SocketAddr,
     shutdown: Option<oneshot::Sender<()>>,
     join: JoinHandle<World>,
+    stopped: tokio::sync::watch::Receiver<bool>,
 }
 
 impl ServerHandle {
+    /// Espera a que el loop de juego termine solo (p.ej. `/APAGAR` de un GM).
+    pub async fn stopped(&mut self) {
+        let _ = self.stopped.wait_for(|v| *v).await;
+    }
+
     /// Pide el apagado y espera a que el task de juego termine; devuelve el mundo final.
     pub async fn shutdown(mut self) -> World {
         if let Some(s) = self.shutdown.take() {
@@ -76,16 +82,19 @@ pub fn start(world: World, listener: TcpListener, timers: Timers) -> std::io::Re
     let local_addr = listener.local_addr()?;
     let (ev_tx, ev_rx) = mpsc::unbounded_channel();
     let (sd_tx, sd_rx) = oneshot::channel();
+    let (st_tx, st_rx) = tokio::sync::watch::channel(false);
     let accept = tokio::spawn(accept_loop(listener, ev_tx));
     let join = tokio::spawn(async move {
         let w = game_loop(world, ev_rx, sd_rx, timers).await;
         accept.abort();
+        let _ = st_tx.send(true);
         w
     });
     Ok(ServerHandle {
         local_addr,
         shutdown: Some(sd_tx),
         join,
+        stopped: st_rx,
     })
 }
 
@@ -220,6 +229,11 @@ async fn game_loop(
             _ = fx.tick() => world.fx_timer(),
         }
         dispatch(&mut world, &mut conns);
+        if world.gmb.apagar_pedido {
+            // `/APAGAR`: `Unload frmMain` ya cerró y guardó a todos (D-052).
+            tracing::info!("Apagado pedido por un GM");
+            break;
+        }
     }
     dispatch(&mut world, &mut conns);
     world
