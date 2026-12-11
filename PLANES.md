@@ -1,0 +1,81 @@
+# CoverAO — 50 planes de trabajo
+
+Estado: ⬜ pendiente · 🔄 en curso · ✅ hecho · ⛔ bloqueado (con motivo).
+Prioridad: **P1** = para jugar ya, **P2** = importante, **P3** = mejora.
+Regla de siempre: `Cliente/` y `Servidor/` no los toca el código del servidor; los editores
+son herramientas que el usuario usa sobre los datos que elija.
+
+## A. Editores (lo que pediste para el fin de semana)
+
+| # | Plan | Prio | Estado |
+|---|------|------|--------|
+| 1 | Editor de mapas web local (`ao-editor`): abrir cualquier `.csm`, ver capas 1-4 con los gráficos reales del cliente, zoom y desplazamiento | P1 | 🔄 |
+| 2 | Editor de mapas: pintar pisos y capas con un selector de gráficos (`Graficos.ind`) | P1 | 🔄 |
+| 3 | Editor de mapas: bloqueos, triggers, salidas entre mapas (teleports), luces, partículas | P1 | 🔄 |
+| 4 | Editor de mapas: poner/sacar NPCs y objetos con buscador por nombre | P1 | 🔄 |
+| 5 | Editor de mapas: guardar el `.csm` del servidor y del cliente (y reempaquetar `Mapas.iao`) con copia de respaldo | P1 | 🔄 |
+| 6 | Editor de mapas: propiedades del mapa (nombre, música, zona segura/insegura, terreno, restricciones) | P2 | 🔄 |
+| 7 | Editor de mapas: mapa nuevo vacío y "duplicar mapa" | P2 | ⬜ |
+| 8 | Editor de datos: NPCs (`NPCs.dat`) con formulario, buscador y validación | P1 | 🔄 |
+| 9 | Editor de datos: objetos (`obj.dat`) | P1 | 🔄 |
+| 10 | Editor de datos: hechizos (`Hechizos.dat`) | P1 | 🔄 |
+| 11 | Editor de datos: balance de clases y razas, experiencia por nivel, `Server.ini`/`Balance` | P2 | 🔄 |
+| 12 | Editor de datos: comercio (inventarios de NPCs vendedores), drops y respawns | P2 | 🔄 |
+| 13 | Editor de datos: GMs y permisos (`Server.ini [Dioses]`/`[SemiDioses]`/`[Consejeros]`) | P2 | 🔄 |
+| 14 | Los editores guardan en Windows-1252 y conservan comentarios, orden y claves desconocidas | P1 | 🔄 |
+| 15 | Botón "publicar": `git commit` + `git push` desde el editor → el pipeline despliega solo | P2 | ⬜ |
+| 16 | Editor de personajes guardados (`.chr`): nivel, oro, posición, inventario (para soporte) | P3 | ⬜ |
+
+## B. Servidor: revisión módulo por módulo contra el VB6
+
+| # | Plan | Prio | Estado |
+|---|------|------|--------|
+| 17 | Combate cuerpo a cuerpo y a distancia: revisar contra `SistemaCombate.bas` | P1 | 🔄 |
+| 18 | Hechizos y efectos (paralizar, invisibilidad, envenenar, invocar) contra `modHechizos.bas` | P1 | 🔄 |
+| 19 | IA de NPCs (movimiento, persecución, guardias, mascotas) contra `AI_NPC.bas` | P1 | 🔄 |
+| 20 | Muerte, resurrección, penalizaciones, ciudadano/criminal | P1 | 🔄 |
+| 21 | Inventario, equipar, tirar/agarrar, límites de peso y slots | P1 | 🔄 |
+| 22 | Skills, experiencia y subida de nivel | P1 | 🔄 |
+| 23 | Comercio con NPCs y entre usuarios | P2 | 🔄 |
+| 24 | Banco y bóveda | P2 | 🔄 |
+| 25 | Trabajo: minería, tala, pesca, herrería, carpintería, fundición | P2 | 🔄 |
+| 26 | Clanes | P2 | 🔄 |
+| 27 | Facciones (armada/caos) | P2 | 🔄 |
+| 28 | Party | P2 | 🔄 |
+| 29 | Comandos de GM (todos los `/` del cliente) | P2 | 🔄 |
+| 30 | Cambio de mapa, teleports y nombres de mapa (bug ya corregido, verificar el resto) | P1 | ✅ |
+| 31 | Paquetes con numeración corrida del cliente 2015 (`Hogar`) | P1 | ✅ |
+| 32 | Cada paquete del cliente real tiene respuesta (ninguno deja al cliente esperando o lo desconecta) | P1 | 🔄 |
+| 33 | Test de humo diario: cliente falso que hace login, camina, pelea, compra, guarda | P2 | ⬜ |
+
+## C. Cliente (el `.exe` de 2015 y alternativas)
+
+| # | Plan | Prio | Estado |
+|---|------|------|--------|
+| 34 | Botón "Mapa del juego" que no abre: diagnosticar en el emulador | P1 | 🔄 |
+| 35 | Cierre al tocar sonido: música faltante (`Midi/`, `Mp3/`) → MIDIs mudos en el ZIP | P1 | ✅ (sin probar en Windows) |
+| 36 | Cierre en `/SALIR`: panel de cuenta diferido (mitigado) | P1 | ✅ parcial |
+| 37 | Nuevo ZIP del cliente con todo lo anterior | P1 | ⬜ |
+| 38 | Investigar clientes de Argentum de código abierto con WASD, pantalla completa y FPS altos | P1 | 🔄 |
+| 39 | Decidir camino de cliente: compilar el VB6 del repo vs. adaptar un cliente abierto vs. cliente propio | P1 | 🔄 |
+| 40 | Pantalla completa / ventana: qué opciones tiene el `.exe` actual y cómo forzarlas | P2 | 🔄 |
+| 41 | Auto-actualizador del cliente (para no mandar ZIPs nuevos) | P2 | ⬜ |
+| 42 | Cliente propio en Rust que lea los recursos de `Cliente/` (fase 8 del PLAN) | P3 | ⬜ |
+
+## D. Operación del VPS y del pipeline
+
+| # | Plan | Prio | Estado |
+|---|------|------|--------|
+| 43 | El pipeline también despliega cambios de `Servidor/` (datos): ya lo hacía (reinicia el servidor) | P1 | ✅ |
+| 44 | Backup diario de personajes y cuentas, con copia fuera del VPS | P2 | ⬜ |
+| 45 | Panel de estado: jugadores online, uso de CPU/RAM, último despliegue | P3 | ⬜ |
+| 46 | Comando `/RELOAD*` desde el editor sin reiniciar el servidor | P2 | ⬜ |
+| 47 | Instalador que no activa `ufw` si hay otro firewall (hecho) y que guarda la regla de nftables | P2 | ✅ |
+| 48 | Límite de SSH por IP en vez de global en `production_filter` (guía) | P3 | ⬜ |
+
+## E. Documentación
+
+| # | Plan | Prio | Estado |
+|---|------|------|--------|
+| 49 | `EDITAR.md` con los editores nuevos, paso a paso para el fin de semana | P1 | 🔄 |
+| 50 | `RESUMEN.md` y `PLAN.md` actualizados con lo que quede hecho y lo que falte | P1 | ⬜ |
