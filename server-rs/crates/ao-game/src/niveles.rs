@@ -278,7 +278,7 @@ impl World {
                     "{} paso a nivel {} gano HP: {aumento_hp}", u.name, u.stats.elv);
                 u.stats.min_hp = u.stats.max_hp;
             }
-            self.actualizar_suma_niveles_elevados(ui);
+            self.actualizar_suma_niveles_elevados(ui)?;
             if self.users[ui as usize].stats.elv == 25 {
                 let gi = self.users[ui as usize].guild_index;
                 if gi > 0 {
@@ -309,14 +309,6 @@ impl World {
         }
         self.write_update_user_stats(ui)?;
         Ok(())
-    }
-
-    /// `mdParty.ActualizarSumaNivelesElevados` (mdParty.bas:372). Sin parties todavía
-    /// (fase 5.12) `PartyIndex` siempre es 0.
-    pub fn actualizar_suma_niveles_elevados(&mut self, ui: i16) {
-        if self.users[ui as usize].party_index > 0 {
-            tracing::warn!("ActualizarSumaNivelesElevados: party no portada");
-        }
     }
 
     /// `WriteUpdateExp` (Protocol.bas): `Exp` (Double) → Long.

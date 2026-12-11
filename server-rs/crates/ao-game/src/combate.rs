@@ -730,7 +730,7 @@ impl World {
             if expa > 0 {
                 if self.users[ui as usize].party_index > 0 {
                     let p = self.users[ui as usize].pos;
-                    self.obtener_exito(ui, expa, p.map, p.x, p.y);
+                    self.obtener_exito(ui, expa, p.map, p.x, p.y)?;
                 } else {
                     let st = &mut self.users[ui as usize].stats;
                     st.exp += expa as f64;
@@ -1390,7 +1390,7 @@ impl World {
         }
         if expa > 0 {
             if self.users[ui as usize].party_index > 0 {
-                self.obtener_exito(ui, expa, pos.map, pos.x, pos.y);
+                self.obtener_exito(ui, expa, pos.map, pos.x, pos.y)?;
             } else {
                 let st = &mut self.users[ui as usize].stats;
                 st.exp += expa as f64;
@@ -1447,11 +1447,6 @@ impl World {
         }
         self.flush_buffer(vic);
         Ok(())
-    }
-
-    /// `mdParty.ObtenerExito`: parties todavía no portadas (fase 5.12), `PartyIndex` = 0.
-    pub fn obtener_exito(&mut self, ui: i16, exp: i32, map: i16, x: i16, y: i16) {
-        tracing::warn!("ObtenerExito({ui}, {exp}, {map}, {x}, {y}): party no portada");
     }
 
     /// `QuitarSta` (Trabajo.bas:1223).

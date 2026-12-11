@@ -1342,7 +1342,14 @@ impl World {
             u.flags.user_logged = false;
             u.counters.saliendo = false;
         }
-        // DoAdminInvisible / SalirDeParty / Statistics: fases posteriores.
+        if self.users[ui as usize].flags.admin_invisible == 1 {
+            self.do_admin_invisible(ui);
+        }
+        // Si está en party le devolvemos la experiencia (TCP.bas:1536).
+        if self.users[ui as usize].party_index > 0 {
+            self.salir_de_party(ui)?;
+        }
+        // Statistics.UserDisconnected: estadísticas de frmEstadisticas, no portadas.
         self.save_user(ui, &name, "", "");
         let uname = self.users[ui as usize].name.clone();
         self.write_logged(&uname, "0");

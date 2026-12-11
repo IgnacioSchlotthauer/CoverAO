@@ -90,7 +90,7 @@ impl World {
             if mi_npc.flags.exp_count > 0 {
                 if self.users[ui as usize].party_index > 0 {
                     let p = mi_npc.pos;
-                    self.obtener_exito(ui, mi_npc.flags.exp_count, p.map, p.x, p.y);
+                    self.obtener_exito(ui, mi_npc.flags.exp_count, p.map, p.x, p.y)?;
                 } else {
                     let st = &mut self.users[ui as usize].stats;
                     st.exp += mi_npc.flags.exp_count as f64;
@@ -400,8 +400,13 @@ impl World {
         if self.users[ui as usize].party_index > 0 {
             let u = &self.users[ui as usize];
             let p = u.pos;
-            let e = u.stats.elv as i32 * -10;
-            self.obtener_exito(ui, e, p.map, p.x, p.y);
+            let elv = u.stats.elv as i16;
+            // `.Stats.ELV * -10 * mdParty.CantMiembros(UserIndex)` (Integer).
+            let e = elv
+                .checked_mul(-10)
+                .and_then(|v| v.checked_mul(self.cant_miembros(ui).unwrap_or(0)))
+                .ok_or(vb6compat::VbError::Overflow)?;
+            self.obtener_exito(ui, e as i32, p.map, p.x, p.y)?;
         }
         Ok(())
     }

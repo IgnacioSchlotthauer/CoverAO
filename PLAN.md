@@ -119,7 +119,10 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   vestimentas por clase/raza) + handlers 81 Enlist, 82 Information, 83 Reward, 105 LeaveFaction.
   Test `tests/facciones.rs`. PENDIENTE-MERGE-5.10: `es_fundador_clan_neutro` y
   `echar_de_clan_neutro` son stubs hasta mergear clanes (sin clanes, GuildIndex es siempre 0).
-- [ ] 5.12 Party. Dep: 5.6.
+- [x] 5.12 Party. Dep: 5.6.
+  Hecho: `party.rs` (clsParty + mdParty completos, `World::parties`), handlers 86-88, 91, 94,
+  110-112; `ObtenerExito`/`ActualizarSumaNivelesElevados`/`CantMiembros` conectados en combate,
+  muerte y niveles; `SalirDeParty` y `DoAdminInvisible` al cerrar el usuario. Test `tests/party.rs`.
 - [ ] 5.13 Mascotas. Dep: 5.3.
 - [ ] 5.14 Comandos de GM (~130 paquetes). Dep: casi todo.
 - [ ] 5.15 Resto: timers de efectos (hambre/sed/regeneración/veneno/frío/lluvia), centinela,

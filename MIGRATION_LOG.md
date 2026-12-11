@@ -278,6 +278,15 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   cualquier otro valor (mensaje caos), aunque los nobles reales usen `Faccion = 1`;
   `HandleLeaveFaction` llama `ExpulsarFaccionReal(UserIndex)` sin el opcional (`= True`), así que
   al retirarse de la Armada se muestra "¡Has sido expulsado de las tropas reales!.".
+- **R-062** Party: `UpdateSumaNivelesElevados` usa exponente 1.75 fijo en vez de
+  `ExponenteNivelParty`; `SaleMiembro` resta el nivel del usuario que sale (y, al disolver, lo
+  resta una vez por cada miembro), así que la suma de niveles puede desviarse; los `While` de
+  `NuevoMiembro`/`SaleMiembro` evalúan `p_members(6)` cuando no encuentran lugar → error 9;
+  `ObtenerExito` divide por la suma `Single` (si queda en 0 → error 11); `p_expTotal` es `Long`
+  (desborde → error 6). `HandlePartyAcceptMember` evalúa `UserPuedeEjecutarComandos` aunque el
+  líder esté muerto (VB no hace cortocircuito en `And`), así que pueden salir los dos mensajes.
+  La experiencia de party sólo se reparte al salir, al disolver o en `ActualizaExperiencias`
+  (`/GRABAR`, reinicio), porque `PARTY_EXPERIENCIAPORGOLPE = False`.
 
 ## Diferencias inevitables / no portadas
 

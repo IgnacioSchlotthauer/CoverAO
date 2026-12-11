@@ -255,6 +255,22 @@ impl World {
             ClientPacket::Information => self.handle_information(ui)?,
             ClientPacket::Reward => self.handle_reward(ui)?,
             ClientPacket::LeaveFaction => self.handle_leave_faction(ui)?,
+            ClientPacket::PartyLeave => self.salir_de_party(ui)?,
+            ClientPacket::PartyCreate => {
+                if self.puede_crear_party(ui) {
+                    self.crear_party(ui)?;
+                }
+            }
+            ClientPacket::PartyJoin => self.solicitar_ingreso_a_party(ui)?,
+            ClientPacket::PartyMessage { chat } => self.handle_party_message(ui, &chat)?,
+            ClientPacket::PartyOnline => self.online_party(ui)?,
+            ClientPacket::PartyKick { user_name } => self.handle_party_kick(ui, &user_name)?,
+            ClientPacket::PartySetLeader { user_name } => {
+                self.handle_party_set_leader(ui, &user_name)?
+            }
+            ClientPacket::PartyAcceptMember { user_name } => {
+                self.handle_party_accept_member(ui, &user_name)?
+            }
             ClientPacket::DoubleClick { x, y } => {
                 let map = self.users[ui as usize].pos.map;
                 // `Accion` tiene `On Error Resume Next`: un error nunca sale de ahí.

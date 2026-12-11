@@ -19,6 +19,7 @@ pub mod niveles;
 pub mod npc;
 pub mod nuevotimer;
 pub mod oficios;
+pub mod party;
 pub mod pathfinding;
 pub mod protocol;
 pub mod send;
