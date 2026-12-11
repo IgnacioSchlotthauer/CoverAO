@@ -378,6 +378,67 @@ async fn cliente_falso_crea_camina_y_habla() {
     })
     .await;
 
+    // Comercio seguro entre usuarios: cada uno ofrece una unidad del slot 1.
+    let (ax, ay) = pos(&mut a).await;
+    let (bx, by) = pos(&mut b).await;
+    assert!(
+        (ax as i32 - bx as i32).abs() + (ay as i32 - by as i32).abs() <= 3,
+        "A y B demasiado lejos para comerciar"
+    );
+    a.clear();
+    b.clear();
+    a.send(ClientPacket::LeftClick { x: bx, y: by }).await;
+    a.send(ClientPacket::CommerceStart).await;
+    b.wait_for("pedido de comercio", |p| {
+        matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat.starts_with("Probador desea comerciar"))
+    })
+    .await;
+    b.send(ClientPacket::LeftClick { x: ax, y: ay }).await;
+    b.send(ClientPacket::CommerceStart).await;
+    a.wait_for("UserCommerceInit A", |p| {
+        matches!(p, ServerPacket::UserCommerceInit)
+    })
+    .await;
+    b.wait_for("UserCommerceInit B", |p| {
+        matches!(p, ServerPacket::UserCommerceInit)
+    })
+    .await;
+    a.send(ClientPacket::UserCommerceOffer { slot: 1, amount: 1 })
+        .await;
+    b.wait_for("oferta de A", |p| {
+        matches!(p, ServerPacket::ChangeUserTradeSlot { amount: 1, .. })
+    })
+    .await;
+    b.send(ClientPacket::UserCommerceOffer { slot: 1, amount: 1 })
+        .await;
+    a.wait_for("oferta de B", |p| {
+        matches!(p, ServerPacket::ChangeUserTradeSlot { amount: 1, .. })
+    })
+    .await;
+    a.send(ClientPacket::UserCommerceOk).await;
+    a.wait_for("A espera a B", |p| {
+        matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat == "El otro usuario aun no ha aceptado tu oferta.")
+    })
+    .await;
+    b.send(ClientPacket::UserCommerceOk).await;
+    a.wait_for("fin comercio A", |p| {
+        matches!(p, ServerPacket::UserCommerceEnd)
+    })
+    .await;
+    b.wait_for("fin comercio B", |p| {
+        matches!(p, ServerPacket::UserCommerceEnd)
+    })
+    .await;
+
+    // Target sobre sí mismo: "No puedes comerciar con vos mismo...".
+    a.clear();
+    a.send(ClientPacket::LeftClick { x: ax, y: ay }).await;
+    a.send(ClientPacket::CommerceStart).await;
+    a.wait_for("comerciar consigo mismo", |p| {
+        matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat == "No puedes comerciar con vos mismo...")
+    })
+    .await;
+
     drop(a);
     drop(b);
     let world = handle.shutdown().await;

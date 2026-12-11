@@ -233,6 +233,20 @@ impl World {
                 // (ReadBoolean → dir, ReadByte → slot)
                 self.desplazar_hechizo(ui, if unused { 1 } else { -1 }, unused2 as i32)
             }
+            ClientPacket::CommerceEnd => self.handle_commerce_end(ui),
+            ClientPacket::UserCommerceEnd => self.handle_user_commerce_end(ui)?,
+            ClientPacket::UserCommerceOk => self.aceptar_comercio_usu(ui)?,
+            ClientPacket::UserCommerceReject => self.handle_user_commerce_reject(ui)?,
+            ClientPacket::CommerceBuy { slot, amount } => {
+                self.handle_commerce_buy(ui, slot, amount)?
+            }
+            ClientPacket::CommerceSell { slot, amount } => {
+                self.handle_commerce_sell(ui, slot, amount)?
+            }
+            ClientPacket::UserCommerceOffer { slot, amount } => {
+                self.handle_user_commerce_offer(ui, slot, amount)?
+            }
+            ClientPacket::CommerceStart => self.handle_commerce_start(ui)?,
             other => {
                 tracing::debug!(
                     "Paquete {} ({:?}) todavía no portado: se ignora",

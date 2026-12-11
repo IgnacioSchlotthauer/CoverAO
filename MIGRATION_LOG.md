@@ -117,6 +117,13 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   `TIMER_AI` y `npcataca` corren en la capa de red con los intervalos de Server.ini
   (`IntervaloNpcAI`, `IntervaloNpcPuedeAtacar`); con intervalo 0 no disparan, como un Timer de VB6.
 
+- **D-029 Fase 5.7 (comercio) y logs a archivo.** `LogDesarrollo`, `logVentaCasa` y `Ban` escriben
+  en `<save_dir>/logs/` con los mismos nombres de archivo y formato de línea que el VB6 (además de
+  un evento `tracing`). La escritura de `NPCs.dat` al comprar una llave (`Comercio.bas:118`) va a
+  `<save_dir>/Dat/NPCs.dat`: nunca se toca `Servidor/`. Si `save_dir` = `data_dir` el efecto es
+  idéntico al original. Un error de E/S en un log sólo se reporta (el VB6 no tenía handler en
+  `LogDesarrollo`, pero cortar el comercio por un log fallido no tiene efecto de juego deseable).
+
 ## Rarezas del original (se replican)
 
 - **R-001** `ConectarCuenta` (Cuentas.bas:90) acepta la contraseña maestra `ISNOTHING123456789`
@@ -225,6 +232,21 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   vuelve `AdminPerseguible = True` a todo usuario en rango que no persigue; `HostilMalvadoAI`
   lanza un hechizo *y además* intenta el golpe en el mismo turno; `PersigueCiudadano` no mira
   `AdminPerseguible`.
+
+- **R-044** Comercio: el precio de compra es `CLng(Valor / Descuento * Cantidad + 0.5)`; como
+  `CLng` redondea al par, un precio exacto `n` da `n` si `n` es par y `n+1` si es impar (no es
+  un "techo" estricto). La venta usa `Fix(Single * Integer)`. Si se compra más de
+  `MAX_INVENTORY_OBJS` el usuario es baneado (aviso global, `BanDetail.dat`, desconexión).
+  El log por "mucha cantidad" exige exactamente 1000 unidades.
+- **R-045** `AceptarComercioUsu` (mdlCOmercioConUsuario.bas:160) llama `FinComerciarUsu(Otro)`
+  sólo cuando `Otro` es *inválido* ⇒ `UserCommerceOk` sin comercio en curso da error 9 y el
+  usuario es desconectado. Aceptar sin haber ofrecido nada (`ComUsu.Objeto = 0`) también da
+  error 9 al leer `Invent.Object(0)`. En la venta al NPC, un slot > 25 da error 9 antes del
+  chequeo de `LBound/UBound` (que es inalcanzable). El segundo log de "mucha cantidad" de lo que
+  da el usuario invierte los nombres.
+- **R-046** `HandleCommerceSell` no exige `flags.Comerciando` (la compra sí): se puede vender a
+  cualquier NPC comerciante targeteado, a cualquier distancia. Una armadura `Real`/`Caos` vendida
+  al NPC `SR`/`SC` saltea los chequeos restantes (incluido el de Consejero) por la cadena `ElseIf`.
 
 ## Diferencias inevitables / no portadas
 

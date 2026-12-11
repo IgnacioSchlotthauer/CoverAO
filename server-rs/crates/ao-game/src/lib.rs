@@ -5,11 +5,13 @@
 pub mod ai_npc;
 pub mod areas;
 pub mod combate;
+pub mod comercio;
 pub mod consts;
 pub mod facciones;
 pub mod gamelogic;
 pub mod hechizos;
 pub mod inv;
+pub mod logs;
 pub mod muerte;
 pub mod niveles;
 pub mod npc;

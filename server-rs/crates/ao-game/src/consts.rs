@@ -142,3 +142,6 @@ pub mod pretoriano {
 /// `ELEMENTALFUEGO`/`ELEMENTALTIERRA` (Declares.bas).
 pub const ELEMENTALFUEGO: i16 = 93;
 pub const ELEMENTALTIERRA: i16 = 94;
+
+/// `MAXORO` (Declares.bas:271).
+pub const MAXORO: i32 = 90_000_000;
