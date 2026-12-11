@@ -64,11 +64,9 @@ target `x86_64-pc-windows-msvc`.
 
 ## BLOQUEADO
 
-- **B-001 Push a GitHub.** Cada `git push` a `origin` devolvió 403: esta sesión no tiene
-  permiso de escritura en `IgnacioSchlotthauer/CoverAO`. Todos los commits están en la rama local
-  `claude/sweet-lovelace-ym0n01` (D-001: cumple el rol de `rust-migration`). Para publicarlos:
-  conectar GitHub en https://claude.ai/connect-github, instalar la Claude GitHub App en el repo y
-  volver a hacer push.
+- **B-001 Push a GitHub — RESUELTO.** Durante la migración cada `git push` devolvía 403. Una vez
+  reconectado el acceso a GitHub, la rama `claude/sweet-lovelace-ym0n01` (D-001: cumple el rol
+  de `rust-migration`) quedó publicada en `origin`.
 
 Ningún ítem del plan quedó BLOQUEADO por motivos técnicos.
 
@@ -125,8 +123,8 @@ cd server-rs && tools/loadtest.sh 200 300 17666
 
 ## Próximos pasos concretos
 
-1. Resolver B-001 y publicar la rama. Si hace falta el nombre pedido:
-   `git branch rust-migration claude/sweet-lovelace-ym0n01`.
+1. Si hace falta la rama con el nombre pedido:
+   `git branch rust-migration origin/claude/sweet-lovelace-ym0n01`.
 2. **Prueba con el cliente real.** Levantar el servidor en Rust y conectar `Cover AO.exe`.
    Recorrer crear cuenta y personaje, caminar, pelear, hechizos, comercio, banco, clanes, GM.
    Anotar en `MIGRATION_LOG.md` cualquier diferencia.

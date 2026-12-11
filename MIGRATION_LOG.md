@@ -534,7 +534,7 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
 
 ## Bloqueos
 
-- **B-001 Push a GitHub.** `git push` a `origin` devuelve 403: la app de Claude no tiene acceso
+- **B-001 Push a GitHub (RESUELTO: se reconectó GitHub y la rama se publicó).** `git push` a `origin` devolvía 403: la app de Claude no tiene acceso
   de escritura al repositorio `IgnacioSchlotthauer/CoverAO`. Los commits quedan en la rama local
   `claude/sweet-lovelace-ym0n01`. Para publicarlos: conectar GitHub en
   https://claude.ai/connect-github (e instalar la Claude GitHub App en el repo) y hacer push.
