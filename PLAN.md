@@ -140,6 +140,9 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   69 PetStand, 70 PetFollow, 71 TrainList + WriteTrainerCreatureList). Test `tests/mascotas.rs`.
   (`tiempo_invocacion` se llama desde el GameTimer desde 5.15a.)
 - [ ] 5.14 Comandos de GM (~130 paquetes). Dep: casi todo.
+  - [x] 5.14b GM 176-238: `gm_b.rs` (ItemsInTheFloor … ResetAutoUpdate, CloseGuild 208,
+    GuildBan 186, BanIP/UnbanIP, MOTD, MODMAPINFO, reloads, /APAGAR con apagado del loop de red).
+    Hecho: test `tests/gm_b.rs`. Centinela = stub (D-056); DumpIPTables/ShowServerForm sin efecto (D-054).
 - [ ] 5.15 Resto: timers de efectos (hambre/sed/regeneración/veneno/frío/lluvia), centinela,
   encuestas, foro, correo, duelos/death, apuestas, MOTD, estadísticas, worldsave/backup.
   - [x] 5.15a GameTimer por usuario: `efectos.rs` (EfectoParalisisUser, EfectoCegueEstu,

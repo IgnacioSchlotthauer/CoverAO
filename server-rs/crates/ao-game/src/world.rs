@@ -141,6 +141,8 @@ pub struct World {
     pub auto_save: crate::worldsave::AutoSaveState,
     /// `guilds(1 To CANTIDADDECLANES)` de modGuilds: `guilds[gi - 1]`.
     pub guilds: Vec<crate::clan::Clan>,
+    /// Estado de los comandos de GM 176-238 (`DeNoche`, pedido de apagado, ...).
+    pub gmb: crate::gm_b::GmBState,
 }
 
 impl World {
@@ -206,6 +208,7 @@ impl World {
             auto_save: Default::default(),
             pf_table: Default::default(),
             guilds: Vec::new(),
+            gmb: Default::default(),
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;
         // `Main` (General.bas:361) y `LoadSini` (FileIO.bas:1682).

@@ -31,5 +31,8 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         corregir_overflow_criminal: cfg.compat.corregir_overflow_criminal,
         utc_offset_secs: offset,
     };
-    Ok(World::new(paths, data, opts))
+    let mut w = World::new(paths, data, opts);
+    // `/RELOADSINI` vuelve a aplicar los intervalos de server.toml (D-055).
+    w.gmb.ini_overrides = intervals;
+    Ok(w)
 }

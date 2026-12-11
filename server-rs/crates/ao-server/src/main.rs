@@ -56,9 +56,12 @@ async fn main() -> anyhow::Result<()> {
         world.num_npcs
     );
     let listener = net::bind(&format!("{}:{}", cfg.network.bind, port)).await?;
-    let handle = net::start(world, listener, net::Timers::default())?;
+    let mut handle = net::start(world, listener, net::Timers::default())?;
     tracing::info!("Escuchando en {}", handle.local_addr);
-    wait_signal().await;
+    tokio::select! {
+        _ = wait_signal() => {}
+        _ = handle.stopped() => {}
+    }
     tracing::info!("Apagando...");
     let _world = handle.shutdown().await;
     Ok(())

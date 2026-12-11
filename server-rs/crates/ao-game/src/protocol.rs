@@ -305,6 +305,9 @@ impl World {
                 let Some(other) = self.handle_guild_packet(ui, other)? else {
                     return Ok(Flow::Next);
                 };
+                let Some(other) = self.handle_gm_b_packet(ui, other)? else {
+                    return Ok(Flow::Next);
+                };
                 let Some(other) = self.handle_user_cmd_packet(ui, other)? else {
                     return Ok(Flow::Next);
                 };
