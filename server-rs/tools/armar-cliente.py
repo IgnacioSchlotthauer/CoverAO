@@ -211,6 +211,26 @@ def a_crlf(carpeta: str):
     return n
 
 
+# MIDI válido de una pista vacía (sólo "fin de pista"): suena en silencio.
+MIDI_SILENCIO = (b"MThd" + (6).to_bytes(4, "big") + (0).to_bytes(2, "big") + (1).to_bytes(2, "big")
+                 + (96).to_bytes(2, "big") + b"MTrk" + (4).to_bytes(4, "big") + b"\x00\xff\x2f\x00")
+
+
+def musica_silenciosa(destino: str, hasta: int = 100) -> int:
+    """El repo no trae la música (`Midi\\`, `Mp3\\`), pero el exe la busca ahí: se crean MIDIs
+    mudos 1..hasta para que activar la música no falle por archivos inexistentes."""
+    midi = os.path.join(destino, "Midi")
+    os.makedirs(midi, exist_ok=True)
+    os.makedirs(os.path.join(destino, "Mp3"), exist_ok=True)
+    n = 0
+    for i in range(1, hasta + 1):
+        p = os.path.join(midi, f"{i}.mid")
+        if not os.path.exists(p):
+            open(p, "wb").write(MIDI_SILENCIO)
+            n += 1
+    return n
+
+
 LEEME = """CoverAO - cliente listo para jugar
 ==================================
 
@@ -244,6 +264,7 @@ def main():
                   os.path.join(a.salida, "Recursos", "Graficos.iao"))
     print(f"    {n} imágenes")
     print(f"==> Init/*.ini a CRLF: {a_crlf(os.path.join(a.salida, 'Init'))} archivos")
+    print(f"==> Midi/ con música muda: {musica_silenciosa(a.salida)} archivos")
     print(f"==> {EXE_NOMBRE} (servidor {a.ip}, noticias en blanco)")
     parchear_exe(EXE_ORIGEN, os.path.join(a.salida, EXE_NOMBRE), a.ip)
     print(f"==> {EXE_NOMBRE}.manifest (COM sin registro)")

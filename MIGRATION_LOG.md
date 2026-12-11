@@ -584,3 +584,17 @@ Opción `[compat] cuenta_diferida_al_salir` (por defecto `true` en `server.toml`
 `GameOptions::default()` y en los tests, que siguen el VB6). Se descarta si la conexión cambió
 o el usuario volvió a entrar en ese segundo. No es 100 %: en una de varias salidas seguidas el
 cliente se cayó igual (posible problema del propio cliente o de Wine; falta probar en Windows).
+
+## D-066 — Nombre del mapa al cambiar de mapa
+
+`WarpUserChar` (Modulo_UsUaRiOs.bas:1368) llama a `WriteChangeMap` con
+`MapInfo(.Pos.map).Name` antes de actualizar `.Pos`: el cliente muestra el nombre (y usa la
+versión) del mapa **anterior**. Los jugadores lo ven como "los nombres de mapa se invierten"
+(p. ej. al salir de Catacumbas). Se replica por defecto en `GameOptions` y los tests; la opción
+`[compat] corregir_nombre_mapa` (por defecto `true` en `server.toml`) manda el del mapa nuevo.
+
+## Cliente: música muda en el paquete
+
+El exe busca `Midi\N.mid` y `Mp3\`, que no están en el repo. `armar-cliente.py` agrega MIDIs
+mudos 1..100 para que activar la música no falle por archivos faltantes (no verificado en
+Windows: en Wine no hay sonido real).

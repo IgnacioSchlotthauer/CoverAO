@@ -321,8 +321,14 @@ impl World {
         self.erase_user_char(ui);
         if old.map != map {
             // Usa MapVersion y nombre del mapa VIEJO: `.Pos` todavía no se actualizó.
+            // Con `corregir_nombre_mapa` (D-066) se manda el del mapa nuevo.
+            let fuente = if self.opts.corregir_nombre_mapa {
+                map
+            } else {
+                old.map
+            };
             let (ver, name) = {
-                let mi = self.map_info(old.map)?;
+                let mi = self.map_info(fuente)?;
                 (mi.map_version, mi.name.clone())
             };
             self.write(

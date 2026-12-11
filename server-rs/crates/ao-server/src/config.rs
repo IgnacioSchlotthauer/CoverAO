@@ -113,6 +113,9 @@ pub struct Compat {
     /// Manda el panel de cuenta un segundo después del `Disconnect` de `/SALIR` (D-065).
     #[serde(default = "yes")]
     pub cuenta_diferida_al_salir: bool,
+    /// Al cambiar de mapa manda el nombre del mapa nuevo (el VB6 manda el del viejo, D-066).
+    #[serde(default = "yes")]
+    pub corregir_nombre_mapa: bool,
 }
 
 fn yes() -> bool {
@@ -130,6 +133,7 @@ impl Default for Compat {
             limite_conexiones_ip: true,
             cliente_sin_hogar: true,
             cuenta_diferida_al_salir: true,
+            corregir_nombre_mapa: true,
         }
     }
 }

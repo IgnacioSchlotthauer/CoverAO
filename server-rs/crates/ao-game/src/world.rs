@@ -58,6 +58,8 @@ pub struct GameOptions {
     pub cliente_sin_hogar: bool,
     /// Manda el panel de cuenta un segundo después del `Disconnect` de `/SALIR` (D-065).
     pub cuenta_diferida_al_salir: bool,
+    /// Al cambiar de mapa manda el nombre del mapa nuevo, no el del viejo (D-066).
+    pub corregir_nombre_mapa: bool,
 }
 
 impl Default for GameOptions {
@@ -72,6 +74,7 @@ impl Default for GameOptions {
             limite_conexiones_ip: true,
             cliente_sin_hogar: false,
             cuenta_diferida_al_salir: false,
+            corregir_nombre_mapa: false,
         }
     }
 }
