@@ -115,6 +115,21 @@ cae al cargar con **"Run-time error 9"** (`CargarParticulas`: `Total` queda en 0
   cliente no arranca.** Antes de distribuir el cliente hay que convertir `Init/*.ini` a CRLF
   (por ejemplo con `unix2dos`, o abriéndolos y guardándolos con el Bloc de notas).
 
+## "Error de script" al abrir el cliente
+
+La pantalla de conexión tiene un navegador (Internet Explorer embebido, `WebBrowser1`) que abre
+`http://coverAO.jimdo.com` (`frmConnect.frm:198`). Ese dominio hoy redirige a una web moderna que
+el motor de IE no entiende, y aparece "Error de script". No afecta al juego: se contesta **No**.
+
+Para que no aparezca más, sin tocar el cliente: en Windows, como administrador, agregar al final
+de `C:\Windows\System32\drivers\etc\hosts` la línea
+
+```
+127.0.0.1 coverao.jimdo.com
+```
+
+El recuadro de noticias queda vacío y el cliente funciona igual.
+
 ## Firewall
 
 En el VPS, `install-ubuntu.sh` abre sólo el puerto del juego (7666/tcp) y SSH. La clave

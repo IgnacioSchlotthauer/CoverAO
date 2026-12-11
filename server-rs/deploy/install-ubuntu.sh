@@ -13,7 +13,10 @@
 #   - estado del juego en /var/lib/coverao, logs en /var/log/coverao, config en /etc/coverao;
 #   - instala el servicio systemd, la rotación de logs y el backup diario por cron;
 #   - firewall ufw: deniega todo lo entrante salvo el puerto del juego (y SSH, para no
-#     quedarse afuera del servidor; ver --ssh-puerto / --sin-ufw).
+#     quedarse afuera del servidor; ver --ssh-puerto / --sin-ufw). Si ufw ya estaba activo sólo
+#     agrega el puerto; si el servidor ya tiene otro firewall o servicios publicados (nftables,
+#     Docker, k3s, nginx...) no activa ufw y avisa qué puerto abrir;
+#   - instala /opt/coverao/bin/coverao-deploy para el pipeline de GitHub (deploy/PIPELINE.md).
 # Es idempotente: se puede volver a correr para actualizar el binario o los datos.
 # Nunca pisa /etc/coverao/server.toml ni el estado de /var/lib/coverao si ya existen.
 set -euo pipefail
@@ -88,6 +91,7 @@ fi
 
 install -m 0755 -o root -g root "$BINARIO" /opt/coverao/bin/ao-server
 install -m 0755 -o root -g root "$DEPLOY_DIR/coverao-backup.sh" /opt/coverao/bin/coverao-backup.sh
+install -m 0755 -o root -g root "$DEPLOY_DIR/coverao-deploy.sh" /opt/coverao/bin/coverao-deploy
 
 echo "==> Datos originales -> /opt/coverao/data (sólo lectura)"
 # Sin el código fuente VB6 ni los binarios de Windows; el estado mutable va a /var/lib/coverao.
@@ -121,14 +125,40 @@ systemctl restart systemd-journald || true
 systemctl daemon-reload
 systemctl enable coverao >/dev/null
 
-if [ "$USAR_UFW" = 1 ]; then
-  echo "==> Firewall (ufw): entrante sólo $PUERTO/tcp (juego) y $SSH_PUERTO/tcp (SSH)"
-  ufw default deny incoming >/dev/null
-  ufw default allow outgoing >/dev/null
-  ufw limit "$SSH_PUERTO"/tcp comment 'SSH' >/dev/null
+echo "==> Firewall"
+if [ "$USAR_UFW" != 1 ]; then
+  echo "    --sin-ufw: no se toca el firewall. Abrí $PUERTO/tcp de entrada en el firewall que uses."
+elif ufw status 2>/dev/null | grep -q '^Status: active'; then
+  # ufw ya estaba activo: sólo se agrega el puerto del juego, sin cambiar sus políticas.
   ufw allow "$PUERTO"/tcp comment 'CoverAO' >/dev/null
-  ufw --force enable >/dev/null
-  ufw status verbose
+  echo "    ufw ya estaba activo: se agregó $PUERTO/tcp"
+else
+  # Activar ufw con "deny incoming" en un servidor que ya tiene otro firewall o servicios
+  # publicados (Docker, Kubernetes, nftables propio, webs) los deja sin acceso. En ese caso no
+  # se activa: sólo se avisa qué puerto abrir.
+  OTRO_FIREWALL=""
+  for s in nftables firewalld k3s docker nginx apache2 caddy; do
+    if systemctl is-active --quiet "$s" 2>/dev/null; then
+      OTRO_FIREWALL="$OTRO_FIREWALL $s"
+    fi
+  done
+  if iptables -S INPUT 2>/dev/null | grep -qv '^-P INPUT ACCEPT$'; then
+    OTRO_FIREWALL="$OTRO_FIREWALL reglas-iptables"
+  fi
+  if [ -n "$OTRO_FIREWALL" ]; then
+    echo "    AVISO: no se activa ufw porque el servidor ya tiene:$OTRO_FIREWALL"
+    echo "    Abrí $PUERTO/tcp de entrada en el firewall que ya usás. Con nftables, por ejemplo:"
+    echo "      nft add rule inet <tabla> input tcp dport $PUERTO accept"
+    echo "    (y la misma regla en /etc/nftables.conf para que quede al reiniciar)."
+  else
+    echo "    ufw: entrante sólo $PUERTO/tcp (juego) y $SSH_PUERTO/tcp (SSH)"
+    ufw default deny incoming >/dev/null
+    ufw default allow outgoing >/dev/null
+    ufw limit "$SSH_PUERTO"/tcp comment 'SSH' >/dev/null
+    ufw allow "$PUERTO"/tcp comment 'CoverAO' >/dev/null
+    ufw --force enable >/dev/null
+    ufw status verbose
+  fi
 fi
 
 echo "==> Iniciando"

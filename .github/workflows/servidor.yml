@@ -1,0 +1,87 @@
+# Compila y prueba el servidor de CoverAO (Rust) en cada push y, si todo pasa, lo despliega al VPS.
+# Configuración (secretos, clave SSH): server-rs/deploy/PIPELINE.md.
+name: Servidor CoverAO
+
+on:
+  push:
+    branches: [master, claude/sweet-lovelace-ym0n01]
+    paths:
+      - "server-rs/**"
+      - "Servidor/**"
+      - ".github/workflows/servidor.yml"
+  workflow_dispatch:
+
+# Un despliegue por vez; uno nuevo espera a que termine el anterior.
+concurrency:
+  group: coverao-servidor-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  probar-y-desplegar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Cliente/ (500 MB) no hace falta para el servidor.
+          sparse-checkout: |
+            server-rs
+            Servidor
+            .github
+
+      - name: Rust
+        run: |
+          rustup toolchain install stable --profile minimal --component clippy
+          rustup default stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server-rs
+
+      - name: Compilar
+        working-directory: server-rs
+        run: cargo build --release --locked --bin ao-server
+
+      - name: Tests
+        working-directory: server-rs
+        run: cargo test --release --locked
+
+      - name: Clippy
+        working-directory: server-rs
+        run: cargo clippy --release --locked --all-targets -- -D warnings
+
+      - name: Armar paquete
+        run: |
+          mkdir -p paquete/data
+          cp server-rs/target/release/ao-server paquete/
+          tar -C Servidor --exclude=Codigo -cf - . | tar -C paquete/data -xf -
+          echo "${GITHUB_SHA::7} (${GITHUB_REF_NAME})" > paquete/VERSION
+          tar -C paquete -czf coverao.tar.gz .
+          ls -lh coverao.tar.gz
+
+      - name: Desplegar al VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_SSH_KEY" ] || [ -z "$VPS_KNOWN_HOSTS" ]; then
+            echo "::warning::Faltan los secretos VPS_HOST, VPS_SSH_KEY o VPS_KNOWN_HOSTS: no se despliega (ver server-rs/deploy/PIPELINE.md)."
+            exit 0
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # La clave está atada a /opt/coverao/bin/coverao-deploy en el VPS (command=),
+          # que lee el paquete por stdin.
+          ssh -i ~/.ssh/deploy -p "${VPS_PORT:-22}" \
+            -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            "${VPS_USER:-root}@$VPS_HOST" < coverao.tar.gz

@@ -220,6 +220,14 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   caminar, `/SALIR` con guardado y volver a entrar, sin ninguna advertencia del servidor
   (`server-rs/tools/cliente-wine.sh`). Hallazgo de distribución: los `.ini` de `Cliente/Init`
   están en LF en el repo y el cliente necesita CRLF (`deploy/CLIENTE.md`).
+- **D-063 ufw en servidores compartidos y pipeline.** En un VPS con nftables propio, k3s y
+  Docker, activar `ufw` con `deny incoming` dejó sin acceso a las webs (522 de Cloudflare), y el
+  7666 seguía cerrado por la tabla `production_filter` de nftables. `install-ubuntu.sh` ahora sólo
+  activa `ufw` en un servidor limpio; si ufw ya estaba activo agrega el puerto, y si detecta otro
+  firewall o servicios publicados no lo activa y avisa qué abrir. Despliegue automático:
+  `.github/workflows/servidor.yml` compila, prueba y manda binario + datos por SSH a
+  `coverao-deploy` (clave atada con `command=`), que reinicia y vuelve al binario anterior si no
+  arranca (`deploy/PIPELINE.md`).
 
 ## Rarezas del original (se replican)
 
