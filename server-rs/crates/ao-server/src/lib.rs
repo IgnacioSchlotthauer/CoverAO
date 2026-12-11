@@ -34,6 +34,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         cliente_sin_hogar: cfg.compat.cliente_sin_hogar,
         cuenta_diferida_al_salir: cfg.compat.cuenta_diferida_al_salir,
         corregir_nombre_mapa: cfg.compat.corregir_nombre_mapa,
+        vida_minima_por_nivel: cfg.compat.vida_minima_por_nivel,
     };
     let mut w = World::new(paths, data, opts);
     // `/RELOADSINI` vuelve a aplicar los intervalos de server.toml (D-055).

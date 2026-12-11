@@ -598,3 +598,18 @@ versión) del mapa **anterior**. Los jugadores lo ven como "los nombres de mapa 
 El exe busca `Midi\N.mid` y `Mp3\`, que no están en el repo. `armar-cliente.py` agrega MIDIs
 mudos 1..100 para que activar la música no falle por archivos faltantes (no verificado en
 Windows: en Wine no hay sonido real).
+
+## D-067 — Vida mínima por nivel (mago que pierde vida al subir)
+
+Reporte de jugadores: un mago perdía vida máxima al subir de nivel hasta quedar en -1, y el
+sacerdote no lo podía revivir. Causa (fiel al VB6): en la creación cada atributo arranca en 6;
+`CheckUserLevel` (Modulo_UsUaRiOs.bas:412) usa `Promedio = ModVida(clase) - (21 - Constitución) * 0.5`
+y con `ModVida(Mago)=7` y Constitución 6 el promedio es -0.5, así que los aumentos son +1, 0,
+-1 o -2. `RevivirUsuario` (Modulo_UsUaRiOs.bas:95-104) pone `MinHP = Constitución` recortado a
+`MaxHP`, que con `MaxHP` negativo deja al personaje con vida negativa.
+
+Opción `[compat] vida_minima_por_nivel` (por defecto 1 en `server.toml`; 0 = VB6):
+- al subir de nivel, el aumento de vida no baja de ese mínimo;
+- al entrar al juego, si la vida máxima quedó por debajo de `15 + (nivel-1) * mínimo`, se sube a
+  ese valor (y, si está vivo con la vida en 0 o menos, se llena). Queda en el log del servidor.
+Tests: `auditoria_combate.rs` (mago Constitución 6 con y sin la opción, reparación).

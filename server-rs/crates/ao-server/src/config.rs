@@ -116,6 +116,13 @@ pub struct Compat {
     /// Al cambiar de mapa manda el nombre del mapa nuevo (el VB6 manda el del viejo, D-066).
     #[serde(default = "yes")]
     pub corregir_nombre_mapa: bool,
+    /// Vida mínima ganada por nivel (D-067). `0` = fórmula del VB6 (puede bajar la vida).
+    #[serde(default = "uno")]
+    pub vida_minima_por_nivel: i16,
+}
+
+fn uno() -> i16 {
+    1
 }
 
 fn yes() -> bool {
@@ -134,6 +141,7 @@ impl Default for Compat {
             cliente_sin_hogar: true,
             cuenta_diferida_al_salir: true,
             corregir_nombre_mapa: true,
+            vida_minima_por_nivel: 1,
         }
     }
 }

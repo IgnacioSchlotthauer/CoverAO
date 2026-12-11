@@ -198,13 +198,18 @@ impl World {
                 .ok_or(VbError::SubscriptOutOfRange)?;
             let promedio = mod_vida - (21.0 - con as f64) * 0.5;
             let aux = self.rng.random_number(0, 100);
-            let aumento_hp = aumento_hp(
+            let mut aumento_hp = aumento_hp(
                 promedio,
                 aux,
                 clase == class::MAGO as i32,
                 &self.data.balance.distribucion_semientera_vida,
                 &self.data.balance.distribucion_entera_vida,
             )?;
+            // D-067: con Constitución baja el VB6 da aumentos negativos (un mago con
+            // Constitución 6 pierde vida en promedio). Con la opción activa, piso mínimo.
+            if self.opts.vida_minima_por_nivel > 0 && aumento_hp < self.opts.vida_minima_por_nivel {
+                aumento_hp = self.opts.vida_minima_por_nivel;
+            }
             let (aumento_hit, aumento_mana, aumento_sta) = aumentos_clase(clase, elv, int)?;
             {
                 let st = &mut self.users[ui as usize].stats;
@@ -274,7 +279,10 @@ impl World {
             }
             let t = {
                 let u = &self.users[ui as usize];
-                format!("{} paso a nivel {} gano HP: {aumento_hp}", u.name, u.stats.elv)
+                format!(
+                    "{} paso a nivel {} gano HP: {aumento_hp}",
+                    u.name, u.stats.elv
+                )
             };
             self.log_desarrollo(&t);
             {

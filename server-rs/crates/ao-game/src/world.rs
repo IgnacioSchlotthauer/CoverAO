@@ -60,6 +60,10 @@ pub struct GameOptions {
     pub cuenta_diferida_al_salir: bool,
     /// Al cambiar de mapa manda el nombre del mapa nuevo, no el del viejo (D-066).
     pub corregir_nombre_mapa: bool,
+    /// Vida mínima que se gana al subir de nivel (D-067). `0` = fórmula del VB6, que con
+    /// Constitución baja da aumentos negativos. También repara al entrar la vida máxima de
+    /// personajes que ya quedaron por debajo de `15 + (nivel-1) * mínimo`.
+    pub vida_minima_por_nivel: i16,
 }
 
 impl Default for GameOptions {
@@ -75,6 +79,7 @@ impl Default for GameOptions {
             cliente_sin_hogar: false,
             cuenta_diferida_al_salir: false,
             corregir_nombre_mapa: false,
+            vida_minima_por_nivel: 0,
         }
     }
 }

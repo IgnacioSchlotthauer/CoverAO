@@ -314,7 +314,38 @@ impl World {
         if c.pertenece_caos != 0 {
             u.flags.privilegios |= player_type::CHAOS_COUNCIL;
         }
+        self.reparar_vida_maxima(ui);
         Ok(())
+    }
+
+    /// D-067: personajes que, con la fórmula del VB6, quedaron con la vida máxima por debajo
+    /// de `15 + (nivel-1) * vida_minima_por_nivel` (por ejemplo magos con Constitución baja,
+    /// incluso con vida máxima negativa) se reparan al entrar. Si está vivo y tiene la vida
+    /// en 0 o menos, se la llena.
+    pub fn reparar_vida_maxima(&mut self, ui: i16) {
+        let min = self.opts.vida_minima_por_nivel as i32;
+        if min <= 0 {
+            return;
+        }
+        let u = &mut self.users[ui as usize];
+        let elv = (u.stats.elv as i32).max(1);
+        let piso = (15 + (elv - 1) * min).min(crate::consts::STAT_MAXHP as i32) as i16;
+        if u.stats.max_hp < piso {
+            tracing::info!(
+                "D-067: {} nivel {} vida máxima {} -> {}",
+                u.name,
+                elv,
+                u.stats.max_hp,
+                piso
+            );
+            u.stats.max_hp = piso;
+            if u.flags.muerto == 0 && u.stats.min_hp <= 0 {
+                u.stats.min_hp = piso;
+            }
+        }
+        if u.stats.min_hp > u.stats.max_hp {
+            u.stats.min_hp = u.stats.max_hp;
+        }
     }
 
     /// `SaveUser(UserIndex, UserFile, Account, Name)` (FileIO.bas:1699). `UserFile` es

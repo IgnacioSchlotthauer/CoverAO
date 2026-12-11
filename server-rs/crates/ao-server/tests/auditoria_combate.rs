@@ -105,7 +105,13 @@ fn equipar_y_desequipar_arma() {
         u.invent.object[0].amount = 0;
         u.invent.object[0].equipped = 0;
         u.invent.nro_items = 0;
-        assert!(w.meter_item_en_inventario(ui, Obj { amount: 1, obj_index: oi }));
+        assert!(w.meter_item_en_inventario(
+            ui,
+            Obj {
+                amount: 1,
+                obj_index: oi
+            }
+        ));
         w.equipar_inv_item(ui, 1);
         if w.users[ui as usize].invent.weapon_eqp_obj_index == oi {
             equipada = Some((oi, anim));
@@ -165,21 +171,33 @@ fn matar_npc_da_experiencia_y_sube_dos_niveles() {
     assert_eq!(u.stats.elv, 3);
     assert_eq!(u.stats.elu, 588);
     assert_eq!(u.stats.exp, 280.0);
-    assert!(u.stats.max_hp > max_hp_antes, "no subió la vida al pasar de nivel");
+    assert!(
+        u.stats.max_hp > max_hp_antes,
+        "no subió la vida al pasar de nivel"
+    );
     assert_eq!(u.flags.target_npc, 0);
 
     // Modulo_UsUaRiOs.bas:589 — LogDesarrollo(.name & " paso a nivel " & ELV & " gano HP: " ...)
     // en logs\desarrollo<Mes><Año>.log (D-029).
     let logs = w.paths.save("logs");
     let mut texto = String::new();
-    for e in std::fs::read_dir(&logs).expect("sin carpeta logs").flatten() {
+    for e in std::fs::read_dir(&logs)
+        .expect("sin carpeta logs")
+        .flatten()
+    {
         let n = e.file_name().to_string_lossy().to_string();
         if n.starts_with("desarrollo") {
             texto.push_str(&String::from_utf8_lossy(&std::fs::read(e.path()).unwrap()));
         }
     }
-    assert!(texto.contains("Auditor paso a nivel 2 gano HP: "), "log: {texto}");
-    assert!(texto.contains("Auditor paso a nivel 3 gano HP: "), "log: {texto}");
+    assert!(
+        texto.contains("Auditor paso a nivel 2 gano HP: "),
+        "log: {texto}"
+    );
+    assert!(
+        texto.contains("Auditor paso a nivel 3 gano HP: "),
+        "log: {texto}"
+    );
 }
 
 #[test]
@@ -234,7 +252,6 @@ fn npc_mata_al_usuario() {
     assert_eq!(u.ch.body, I_CUERPO_MUERTO);
 }
 
-
 #[test]
 fn contar_muerte_desborda_como_integer() {
     // Modulo_UsUaRiOs.bas:1297 — `.Faccion.ArmadaMatados = .Faccion.ArmadaMatados + 1` con
@@ -247,7 +264,11 @@ fn contar_muerte_desborda_como_integer() {
         let u = &mut w.users[muerto as usize];
         u.flags.user_logged = true;
         u.name = "Armada".into();
-        u.pos = WorldPos { map: p.map, x: p.x + 1, y: p.y };
+        u.pos = WorldPos {
+            map: p.map,
+            x: p.x + 1,
+            y: p.y,
+        };
         u.stats.elv = 40; // no newbie
         u.faccion.armada_real = 1;
     }
@@ -257,4 +278,80 @@ fn contar_muerte_desborda_como_integer() {
     assert_eq!(w.users[atacante as usize].faccion.armada_matados, 32767);
     assert!(w.contar_muerte(muerto, atacante).is_err());
     assert_eq!(w.users[atacante as usize].faccion.armada_matados, 32767);
+}
+
+/// D-067: mago con Constitución 6 (mínimo de la creación: cada atributo arranca en 6).
+/// VB6: Promedio = ModVida(Mago)=7 - (21-6)*0.5 = -0.5 → aumentos +1, 0, -1, -2
+/// (Modulo_UsUaRiOs.bas:412-430): la vida máxima baja al subir de nivel.
+fn mago_con_baja(w: &mut World) -> i16 {
+    let ui = guerrero(w);
+    let u = &mut w.users[ui as usize];
+    u.clase = class::MAGO as i32;
+    u.stats.user_atributos[4] = 6; // Constitución
+    u.stats.user_atributos_backup = u.stats.user_atributos;
+    ui
+}
+
+#[test]
+fn mago_con_constitucion_baja_no_pierde_vida_al_subir() {
+    let mut w = mundo();
+    assert_eq!(
+        w.opts.vida_minima_por_nivel, 1,
+        "server.toml por defecto activa D-067"
+    );
+    let ui = mago_con_baja(&mut w);
+    for _ in 0..30 {
+        let antes = w.users[ui as usize].stats.max_hp;
+        let elu = w.users[ui as usize].stats.elu;
+        w.users[ui as usize].stats.exp = elu as f64;
+        w.check_user_level(ui);
+        let u = &w.users[ui as usize];
+        assert!(
+            u.stats.max_hp > antes,
+            "nivel {}: {} -> {}",
+            u.stats.elv,
+            antes,
+            u.stats.max_hp
+        );
+        assert_eq!(u.stats.min_hp, u.stats.max_hp);
+    }
+}
+
+#[test]
+fn mago_con_constitucion_baja_fiel_al_vb6_pierde_vida() {
+    let mut w = mundo();
+    w.opts.vida_minima_por_nivel = 0;
+    let ui = mago_con_baja(&mut w);
+    let inicio = w.users[ui as usize].stats.max_hp;
+    for _ in 0..40 {
+        let elu = w.users[ui as usize].stats.elu;
+        w.users[ui as usize].stats.exp = elu as f64;
+        w.check_user_level(ui);
+    }
+    // Promedio -0.5 por nivel: tras 40 niveles la vida máxima quedó por debajo de la inicial.
+    assert!(w.users[ui as usize].stats.max_hp < inicio);
+}
+
+#[test]
+fn reparar_vida_maxima_negativa_al_entrar() {
+    let mut w = mundo();
+    let ui = mago_con_baja(&mut w);
+    {
+        let u = &mut w.users[ui as usize];
+        u.stats.elv = 30;
+        u.stats.max_hp = -1;
+        u.stats.min_hp = -1;
+    }
+    w.reparar_vida_maxima(ui);
+    let u = &w.users[ui as usize];
+    assert_eq!(u.stats.max_hp, 15 + 29);
+    assert_eq!(u.stats.min_hp, 15 + 29);
+    // Muerto: la vida actual queda en 0 hasta que lo resuciten.
+    let u = &mut w.users[ui as usize];
+    u.flags.muerto = 1;
+    u.stats.max_hp = 3;
+    u.stats.min_hp = 0;
+    w.reparar_vida_maxima(ui);
+    assert_eq!(w.users[ui as usize].stats.max_hp, 44);
+    assert_eq!(w.users[ui as usize].stats.min_hp, 0);
 }
