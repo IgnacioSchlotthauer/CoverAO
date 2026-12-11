@@ -1125,8 +1125,7 @@ impl World {
         let can_use = if oi != 0 {
             let sexo = self.sexo_puede_usar_item(ui, oi);
             let fac = self.faccion_puede_usar_item(ui, oi)?;
-            // ClasePuedeUsarItem siempre devuelve True para ObjIndex <> 0 (sin error).
-            let clase = self.data.objs.get(oi as i32).is_ok();
+            let clase = self.clase_puede_usar_item(ui, oi);
             u8::from(sexo && fac && clase)
         } else {
             0

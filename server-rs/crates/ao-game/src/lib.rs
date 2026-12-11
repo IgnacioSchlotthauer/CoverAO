@@ -3,12 +3,19 @@
 //! El estado global vive en [`world::World`], que usa un único hilo (como el VB6).
 
 pub mod areas;
+pub mod combate;
+pub mod consts;
 pub mod gamelogic;
+pub mod inv;
+pub mod muerte;
+pub mod niveles;
 pub mod npc;
+pub mod nuevotimer;
 pub mod protocol;
 pub mod send;
 pub mod tcp;
 pub mod timers;
+pub mod trabajo;
 pub mod user;
 pub mod usuarios;
 pub mod world;

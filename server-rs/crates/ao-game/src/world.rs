@@ -17,6 +17,10 @@ use vb6compat::rnd::VbRng;
 use vb6compat::time::VbDateTime;
 use vb6compat::{VbError, VbResult};
 
+/// Valor inicial de `GetTickCount`: el VB6 corre en una máquina encendida hace rato, así que
+/// los contadores en 0 de un slot nuevo nunca bloquean la primera acción (D-023).
+pub const TICK_BASE_MS: u64 = 3_600_000;
+
 /// `MAXCHARS` (Declares.bas:286).
 pub const MAXCHARS: i16 = 10000;
 
@@ -107,6 +111,10 @@ pub struct World {
     pub sock_slots: HashMap<i32, i16>,
     /// Reloj (`Date`/`Time`); reemplazable en tests.
     pub clock: Box<dyn Fn() -> VbDateTime + Send>,
+    /// `GetTickCount` (ms); reemplazable en tests. Ver MIGRATION_LOG D-023.
+    pub ticks: Box<dyn Fn() -> u32 + Send>,
+    /// `pretorianosVivos` (praetorians.bas:57).
+    pub pretorianos_vivos: i16,
 }
 
 impl World {
@@ -151,6 +159,14 @@ impl World {
                     .unwrap_or(0);
                 VbDateTime::from_unix(secs, offset)
             }),
+            ticks: {
+                let start = std::time::Instant::now();
+                Box::new(move || {
+                    let ms = start.elapsed().as_millis() as u64 + TICK_BASE_MS;
+                    ms as u32
+                })
+            },
+            pretorianos_vivos: 0,
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;
         // Sin `Randomize` (D-006): el RNG arranca en la semilla por defecto de VB6.
@@ -280,6 +296,16 @@ impl World {
             i += 1;
         }
         i as i16
+    }
+
+    /// `GetTickCount()`.
+    pub fn get_tick_count(&self) -> u32 {
+        (self.ticks)()
+    }
+
+    /// `GetTickCount() And &H7FFFFFFF` (el patrón usado en todo el código).
+    pub fn tactual(&self) -> i32 {
+        (self.get_tick_count() & 0x7FFF_FFFF) as i32
     }
 
     /// `Date` + `Time` actuales.

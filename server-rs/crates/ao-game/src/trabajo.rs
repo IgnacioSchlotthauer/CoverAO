@@ -1,0 +1,326 @@
+//! Trabajo.bas: navegación, monturas, fogatas y modificadores por clase. El resto del
+//! módulo (minería, tala, pesca, herrería...) se porta en la fase 5.9.
+
+use crate::inv::{distancia, Obj};
+use crate::send::font;
+use crate::tcp::{I_CABEZA_MUERTO, I_CUERPO_MUERTO, NINGUN_ARMA, NINGUN_CASCO, NINGUN_ESCUDO};
+use crate::world::World;
+use ao_data::consts::{class, skill};
+use ao_data::maps::WorldPos;
+use ao_data::objs::ObjData;
+use ao_protocol::server::CarpItem;
+use ao_protocol::ServerPacket;
+use vb6compat::num::clng;
+use vb6compat::VbResult;
+
+/// `FOGATA_APAG` (Declares.bas:292).
+pub const FOGATA_APAG: i16 = 136;
+
+/// `ModNavegacion` (Trabajo.bas:529).
+pub fn mod_navegacion(clase: i32) -> f32 {
+    if clase == class::MERCENARIO as i32 {
+        1.0
+    } else if clase == class::PESCADOR as i32 {
+        1.2
+    } else {
+        2.3
+    }
+}
+
+/// `ModFundicion` (Trabajo.bas:543).
+pub fn mod_fundicion(clase: i32) -> f32 {
+    if clase == class::MINERO as i32 {
+        1.0
+    } else if clase == class::HERRERO as i32 {
+        1.2
+    } else {
+        3.0
+    }
+}
+
+/// `ModCarpinteria` (Trabajo.bas:556).
+pub fn mod_carpinteria(clase: i32) -> i16 {
+    if clase == class::CARPINTERO as i32 {
+        1
+    } else {
+        3
+    }
+}
+
+/// `ModHerreriA` (Trabajo.bas:567).
+pub fn mod_herreria(clase: i32) -> f32 {
+    if clase == class::HERRERO as i32 {
+        1.0
+    } else if clase == class::MINERO as i32 {
+        1.2
+    } else {
+        4.0
+    }
+}
+
+/// `ModDomar` (Trabajo.bas:579).
+pub fn mod_domar(clase: i32) -> i16 {
+    if clase == class::DRUIDA as i32 || clase == class::CAZADOR as i32 {
+        6
+    } else if clase == class::CLERIGO as i32 {
+        7
+    } else {
+        10
+    }
+}
+
+impl World {
+    /// `DoNavega` (Trabajo.bas:117). `ModNave As Long = ModNavegacion(...)` ⇒ CLng (1, 1, 2).
+    pub fn do_navega(&mut self, ui: i16, barco: &ObjData, slot: i16) -> VbResult<()> {
+        let mod_nave = clng(mod_navegacion(self.users[ui as usize].clase) as f64)?;
+        let nav = self.users[ui as usize].stats.user_skills[(skill::NAVEGACION - 1) as usize];
+        if (nav as f64 / mod_nave as f64) < barco.min_skill as f64 {
+            self.write_console_msg(
+                1,
+                ui,
+                "No tenes suficientes conocimientos para usar este barco.",
+                font::INFO,
+            );
+            self.write_console_msg(
+                1,
+                ui,
+                &format!(
+                    "Para usar este barco necesitas {} puntos en navegacion.",
+                    barco.min_skill as i32 * mod_nave
+                ),
+                font::INFO,
+            );
+            return Ok(());
+        }
+        let (armour, escudo, weapon, casco) = {
+            let u = &mut self.users[ui as usize];
+            u.invent.barco_obj_index = u.invent.slot(slot as i32)?.obj_index;
+            u.invent.barco_slot = vb6compat::num::long_to_byte(slot as i32)?;
+            (
+                u.invent.armour_eqp_obj_index,
+                u.invent.escudo_eqp_obj_index,
+                u.invent.weapon_eqp_obj_index,
+                u.invent.casco_eqp_obj_index,
+            )
+        };
+        if self.users[ui as usize].flags.navegando == 0 {
+            let u = &mut self.users[ui as usize];
+            u.ch.head = 0;
+            u.ch.body = if u.flags.muerto == 0 { 84 } else { 87 };
+            u.flags.navegando = 1;
+        } else {
+            self.users[ui as usize].flags.navegando = 0;
+            if self.users[ui as usize].flags.muerto == 0 {
+                let orig_head = self.users[ui as usize].orig_char.head;
+                self.users[ui as usize].ch.head = orig_head;
+                if armour > 0 {
+                    self.users[ui as usize].ch.body = self.obj(armour)?.ropaje;
+                } else {
+                    self.dar_cuerpo_desnudo(ui);
+                }
+                if escudo > 0 {
+                    self.users[ui as usize].ch.shield_anim = self.obj(escudo)?.shield_anim;
+                }
+                if weapon > 0 {
+                    self.users[ui as usize].ch.weapon_anim = self.obj(weapon)?.weapon_anim;
+                }
+                if casco > 0 {
+                    self.users[ui as usize].ch.casco_anim = self.obj(casco)?.casco_anim;
+                }
+            } else {
+                let u = &mut self.users[ui as usize];
+                u.ch.body = I_CUERPO_MUERTO;
+                u.ch.head = I_CABEZA_MUERTO;
+            }
+        }
+        self.refresh_user_char(ui);
+        self.write(ui, &ServerPacket::NavigateToggle);
+        Ok(())
+    }
+
+    /// `DoEquita` (Trabajo.bas:173).
+    pub fn do_equita(&mut self, ui: i16, obj: i16, slot: i16) -> VbResult<()> {
+        if !self.clase_puede_usar_item(ui, obj) || !self.check_raza_usa_ropa(ui, obj) {
+            return Ok(());
+        }
+        let d = self.obj(obj)?.clone();
+        let equit = self.users[ui as usize].stats.user_skills[(skill::EQUITACION - 1) as usize];
+        if (equit as i16) < d.min_skill {
+            self.write_console_msg(
+                1,
+                ui,
+                &format!(
+                    "Para usar esta montura necesitas {} puntos en equitación.",
+                    d.min_skill
+                ),
+                font::INFO,
+            );
+            return Ok(());
+        }
+        let pos = self.users[ui as usize].pos;
+        if self.users[ui as usize].flags.montando == 0
+            && self.tile(pos.map, pos.x, pos.y)?.trigger >= 20
+        {
+            return Ok(());
+        }
+        let armour = {
+            let u = &mut self.users[ui as usize];
+            u.invent.montura_obj_index = u.invent.slot(slot as i32)?.obj_index;
+            u.invent.montura_slot = vb6compat::num::long_to_byte(slot as i32)?;
+            u.invent.armour_eqp_obj_index
+        };
+        if self.users[ui as usize].flags.montando == 0 {
+            let u = &mut self.users[ui as usize];
+            u.ch.head = 0;
+            if u.flags.muerto == 0 {
+                u.ch.body = d.ropaje;
+            } else {
+                u.ch.body = I_CUERPO_MUERTO;
+                u.ch.head = I_CABEZA_MUERTO;
+            }
+            u.ch.head = u.orig_char.head;
+            u.flags.montando = 1;
+        } else {
+            self.users[ui as usize].flags.montando = 0;
+            if self.users[ui as usize].flags.muerto == 0 {
+                let oh = self.users[ui as usize].orig_char.head;
+                self.users[ui as usize].ch.head = oh;
+                if armour > 0 {
+                    self.users[ui as usize].ch.body = self.obj(armour)?.ropaje;
+                } else {
+                    self.dar_cuerpo_desnudo(ui);
+                }
+            } else {
+                let u = &mut self.users[ui as usize];
+                u.ch.body = I_CUERPO_MUERTO;
+                u.ch.head = I_CABEZA_MUERTO;
+                u.ch.shield_anim = NINGUN_ESCUDO;
+                u.ch.weapon_anim = NINGUN_ARMA;
+                u.ch.casco_anim = NINGUN_CASCO;
+            }
+        }
+        self.refresh_user_char(ui);
+        self.write(ui, &ServerPacket::EquitateToggle);
+        Ok(())
+    }
+
+    /// `TratarDeHacerFogata` (Trabajo.bas:741).
+    pub fn tratar_de_hacer_fogata(&mut self, map: i16, x: i16, y: i16, ui: i16) -> VbResult<()> {
+        if !self.legal_pos(map, x, y, false, true)? {
+            return Ok(());
+        }
+        let pos_madera = WorldPos { map, x, y };
+        let info = self.tile(map, x, y)?.obj_info;
+        if info.obj_index != 58 {
+            self.write_console_msg(
+                1,
+                ui,
+                "Necesitas clickear sobre Leña para hacer ramitas",
+                font::INFO,
+            );
+            return Ok(());
+        }
+        if distancia(pos_madera, self.users[ui as usize].pos) > 2 {
+            self.write_console_msg(
+                1,
+                ui,
+                "Estás demasiado lejos para prender la fogata.",
+                font::INFO,
+            );
+            return Ok(());
+        }
+        if self.users[ui as usize].flags.muerto == 1 {
+            self.write_console_msg(1, ui, "No puedes hacer fogatas estando muerto.", font::INFO);
+            return Ok(());
+        }
+        if info.amount < 3 {
+            self.write_console_msg(
+                1,
+                ui,
+                "Necesitas por lo menos tres troncos para hacer una fogata.",
+                font::INFO,
+            );
+            return Ok(());
+        }
+        let sup = self.users[ui as usize].stats.user_skills[(skill::SUPERVIVENCIA - 1) as usize];
+        let suerte: i32 = if sup < 6 {
+            3
+        } else if sup <= 34 {
+            2
+        } else {
+            1
+        };
+        let exito = self.rng.random_number(1, suerte);
+        if exito == 1 {
+            let obj = Obj {
+                obj_index: FOGATA_APAG,
+                amount: info.amount / 3,
+            };
+            self.write_console_msg(
+                1,
+                ui,
+                &format!("Has hecho {} fogatas.", obj.amount),
+                font::INFO,
+            );
+            self.make_obj(obj, map, x, y)?;
+            self.users[ui as usize].flags.target_obj = FOGATA_APAG;
+        } else if self.users[ui as usize].flags.ultimo_mensaje != 10 {
+            self.write_console_msg(1, ui, "No has podido hacer la fogata.", font::INFO);
+            self.users[ui as usize].flags.ultimo_mensaje = 10;
+        }
+        self.subir_skill(ui, skill::SUPERVIVENCIA)?;
+        Ok(())
+    }
+
+    /// `WriteCarpenterObjects` (Protocol.bas:14820).
+    pub fn write_carpenter_objects(&mut self, ui: i16) {
+        let u = &self.users[ui as usize];
+        let carp = u.stats.user_skills[(skill::CARPINTERIA - 1) as usize] as i16;
+        let tope = carp / mod_carpinteria(u.clase);
+        let mut items = Vec::new();
+        for &oi in self.data.obj_carpintero.iter() {
+            let Ok(d) = self.obj(oi) else {
+                tracing::error!("WriteCarpenterObjects: objeto {oi} inválido");
+                return;
+            };
+            if d.sk_carpinteria <= tope {
+                items.push(CarpItem {
+                    name: d.name.clone(),
+                    madera: d.madera,
+                    index: oi,
+                });
+            }
+        }
+        self.write(ui, &ServerPacket::CarpenterObjects { items });
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// Trabajo.bas:119: `ModNave As Long` redondea ModNavegacion con CLng (2.3 → 2, 1.2 → 1).
+    #[test]
+    fn mod_nave_redondeado() {
+        assert_eq!(
+            clng(mod_navegacion(class::PESCADOR as i32) as f64).unwrap(),
+            1
+        );
+        assert_eq!(clng(mod_navegacion(class::MAGO as i32) as f64).unwrap(), 2);
+        assert_eq!(
+            clng(mod_navegacion(class::MERCENARIO as i32) as f64).unwrap(),
+            1
+        );
+    }
+
+    /// Trabajo.bas:556-590.
+    #[test]
+    fn modificadores() {
+        assert_eq!(mod_carpinteria(class::CARPINTERO as i32), 1);
+        assert_eq!(mod_carpinteria(class::MAGO as i32), 3);
+        assert_eq!(mod_domar(class::CLERIGO as i32), 7);
+        assert_eq!(mod_domar(class::CAZADOR as i32), 6);
+        assert_eq!(mod_herreria(class::MINERO as i32), 1.2);
+        assert_eq!(mod_fundicion(class::GUERRERO as i32), 3.0);
+    }
+}

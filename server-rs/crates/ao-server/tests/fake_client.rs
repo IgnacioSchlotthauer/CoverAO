@@ -328,6 +328,34 @@ async fn cliente_falso_crea_camina_y_habla() {
     })
     .await;
 
+    // Combate: sin modo combate no se puede atacar; con modo combate se gasta energía.
+    a.clear();
+    a.send(ClientPacket::Attack).await;
+    a.wait_for("aviso de modo combate", |p| {
+        matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat.starts_with("No estás en modo de combate"))
+    })
+    .await;
+    a.send(ClientPacket::CombatModeToggle).await;
+    a.wait_for("modo combate activado", |p| {
+        matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat == "Has pasado al modo combate.")
+    })
+    .await;
+    a.send(ClientPacket::Attack).await;
+    a.wait_for("UpdateSta tras atacar", |p| {
+        matches!(p, ServerPacket::UpdateSta { .. })
+    })
+    .await;
+    a.wait_for("UpdateUserStats tras atacar", |p| {
+        matches!(p, ServerPacket::UpdateUserStats { .. })
+    })
+    .await;
+    // Seguro: alterna SafeModeOff/On.
+    a.send(ClientPacket::SafeToggle).await;
+    a.wait_for("SafeMode", |p| {
+        matches!(p, ServerPacket::SafeModeOff | ServerPacket::SafeModeOn)
+    })
+    .await;
+
     drop(a);
     drop(b);
     let world = handle.shutdown().await;

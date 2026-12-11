@@ -12,8 +12,8 @@ use crate::gamelogic::heading;
 use crate::send::{font, SendTarget};
 use crate::usuarios::chat_over_head;
 use crate::world::World;
-use ao_data::consts::player_type;
-use ao_protocol::{decode_client, ClientPacket, Decoded};
+use ao_data::consts::{player_type, MAX_INVENTORY_SLOTS};
+use ao_protocol::{decode_client, ClientPacket, Decoded, ServerPacket};
 use vb6compat::VbResult;
 
 /// `LAST_CLIENT_PACKET_ID` (Protocol.bas).
@@ -212,6 +212,14 @@ impl World {
             ClientPacket::ChangeHeading { heading } => self.handle_change_heading(ui, heading)?,
             ClientPacket::Online => self.handle_online(ui),
             ClientPacket::Quit => self.handle_quit(ui),
+            ClientPacket::Attack => self.handle_attack(ui)?,
+            ClientPacket::PickUp => self.handle_pick_up(ui)?,
+            ClientPacket::CombatModeToggle => self.handle_combat_mode_toggle(ui),
+            ClientPacket::SafeToggle => self.handle_safe_toggle(ui),
+            ClientPacket::ResuscitationSafeToggle => self.handle_resuscitation_toggle(ui),
+            ClientPacket::Drop { slot, amount } => self.handle_drop(ui, slot, amount)?,
+            ClientPacket::UseItem { slot } => self.handle_use_item(ui, slot)?,
+            ClientPacket::EquipItem { item_slot } => self.handle_equip_item(ui, item_slot),
             other => {
                 tracing::debug!(
                     "Paquete {} ({:?}) todavía no portado: se ignora",
@@ -521,5 +529,200 @@ impl World {
             self.fin_comerciar_usu(ui);
         }
         self.cerrar_usuario(ui);
+    }
+}
+
+// ------------------------------------------------------------------ combate e inventario
+impl World {
+    /// `HandleAttack` (Protocol.bas:1696).
+    fn handle_attack(&mut self, ui: i16) -> VbResult<()> {
+        {
+            let u = &self.users[ui as usize];
+            if u.flags.muerto == 1 {
+                self.write_console_msg(
+                    1,
+                    ui,
+                    "¡¡No podes atacar a nadie porque estas muerto!!.",
+                    crate::send::font::INFO,
+                );
+                return Ok(());
+            }
+            if !u.flags.modo_combate {
+                self.write_console_msg(
+                    1,
+                    ui,
+                    "No estás en modo de combate, presiona la tecla \"C\" para pasar al modo combate.",
+                    crate::send::font::INFO,
+                );
+                return Ok(());
+            }
+            if u.flags.meditando {
+                return Ok(());
+            }
+        }
+        let w = self.users[ui as usize].invent.weapon_eqp_obj_index;
+        if w > 0 && self.obj(w)?.proyectil == 1 {
+            self.write_console_msg(
+                1,
+                ui,
+                "No podés usar así esta arma.",
+                crate::send::font::INFO,
+            );
+            return Ok(());
+        }
+        self.cancel_exit(ui);
+        self.usuario_ataca(ui)?;
+        let u = &mut self.users[ui as usize];
+        if u.flags.oculto > 0 && u.flags.admin_invisible == 0 {
+            u.flags.oculto = 0;
+            u.counters.tiempo_oculto = 0;
+            if u.flags.invisible == 0 {
+                let ci = u.ch.char_index;
+                self.send_data(
+                    crate::send::SendTarget::ToPCArea,
+                    ui,
+                    &ServerPacket::SetInvisible {
+                        char_index: ci,
+                        invisible: false,
+                    },
+                );
+                self.write_console_msg(
+                    1,
+                    ui,
+                    "¡Has vuelto a ser visible!",
+                    crate::send::font::INFO,
+                );
+            }
+        }
+        Ok(())
+    }
+
+    /// `HandlePickUp` (Protocol.bas:1755).
+    fn handle_pick_up(&mut self, ui: i16) -> VbResult<()> {
+        let f = &self.users[ui as usize].flags;
+        if f.muerto == 1 {
+            self.write_console_msg(
+                1,
+                ui,
+                "¡¡Estás muerto!! Los muertos no pueden tomar objetos.",
+                crate::send::font::INFO,
+            );
+            return Ok(());
+        }
+        if f.privilegios & player_type::CONSEJERO != 0
+            && (!f.privilegios & player_type::ROLE_MASTER) != 0
+        {
+            self.write_console_msg(
+                1,
+                ui,
+                "No puedes tomar ningun objeto.",
+                crate::send::font::INFO,
+            );
+            return Ok(());
+        }
+        self.get_obj(ui)
+    }
+
+    /// `HanldeCombatModeToggle` (Protocol.bas:1787).
+    fn handle_combat_mode_toggle(&mut self, ui: i16) {
+        let msg = if self.users[ui as usize].flags.modo_combate {
+            "Has salido del modo combate."
+        } else {
+            "Has pasado al modo combate."
+        };
+        self.write_console_msg(1, ui, msg, crate::send::font::INFO);
+        let f = &mut self.users[ui as usize].flags;
+        f.modo_combate = !f.modo_combate;
+    }
+
+    /// `HandleSafeToggle` (Protocol.bas:1813).
+    fn handle_safe_toggle(&mut self, ui: i16) {
+        if self.users[ui as usize].flags.seguro {
+            self.write(ui, &ServerPacket::SafeModeOff);
+        } else {
+            self.write(ui, &ServerPacket::SafeModeOn);
+        }
+        let f = &mut self.users[ui as usize].flags;
+        f.seguro = !f.seguro;
+    }
+
+    /// `HandleResuscitationToggle` (Protocol.bas:1837).
+    fn handle_resuscitation_toggle(&mut self, ui: i16) {
+        let f = &mut self.users[ui as usize].flags;
+        f.seguro_resu = !f.seguro_resu;
+        if f.seguro_resu {
+            self.write(ui, &ServerPacket::ResuscitationSafeOn);
+        } else {
+            self.write(ui, &ServerPacket::ResuscitationSafeOff);
+        }
+    }
+
+    /// `HandleDrop` (Protocol.bas:2014).
+    fn handle_drop(&mut self, ui: i16, slot: u8, amount: i32) -> VbResult<()> {
+        let (nav, muerto, privs, pos) = {
+            let u = &self.users[ui as usize];
+            (
+                u.flags.navegando,
+                u.flags.muerto,
+                u.flags.privilegios,
+                u.pos,
+            )
+        };
+        if nav == 1
+            || muerto == 1
+            || (privs & player_type::CONSEJERO != 0 && (!privs & player_type::ROLE_MASTER) != 0)
+        {
+            return Ok(());
+        }
+        if slot == MAX_INVENTORY_SLOTS + 1 {
+            if amount > 100000 {
+                return Ok(());
+            }
+            self.tirar_oro(amount, ui);
+            let gld = self.users[ui as usize].stats.gld;
+            self.write(ui, &ServerPacket::UpdateGold { gld });
+        } else if slot <= MAX_INVENTORY_SLOTS && slot > 0 {
+            if self.users[ui as usize].invent.object[(slot - 1) as usize].obj_index == 0 {
+                return Ok(());
+            }
+            // `num As Integer`: un Long fuera de rango da error 6.
+            let num = vb6compat::num::long_to_int(amount)?;
+            self.drop_obj(ui, slot, num, pos.map, pos.x, pos.y)?;
+        }
+        Ok(())
+    }
+
+    /// `HandleUseItem` (Protocol.bas:2251).
+    fn handle_use_item(&mut self, ui: i16, slot: u8) -> VbResult<()> {
+        if slot <= MAX_INVENTORY_SLOTS
+            && slot > 0
+            && self.users[ui as usize].invent.object[(slot - 1) as usize].obj_index == 0
+        {
+            return Ok(());
+        }
+        if self.users[ui as usize].flags.meditando {
+            return Ok(());
+        }
+        self.use_inv_item(ui, slot)
+    }
+
+    /// `HandleEquipItem` (Protocol.bas:2885).
+    fn handle_equip_item(&mut self, ui: i16, slot: u8) {
+        if self.users[ui as usize].flags.muerto == 1 {
+            self.write_console_msg(
+                1,
+                ui,
+                "¡¡Estás muerto!! Sólo podés usar items cuando estás vivo.",
+                crate::send::font::INFO,
+            );
+            return;
+        }
+        if !(1..=MAX_INVENTORY_SLOTS).contains(&slot) {
+            return;
+        }
+        if self.users[ui as usize].invent.object[(slot - 1) as usize].obj_index == 0 {
+            return;
+        }
+        self.equipar_inv_item(ui, slot);
     }
 }

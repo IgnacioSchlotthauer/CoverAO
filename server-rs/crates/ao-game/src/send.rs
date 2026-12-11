@@ -472,3 +472,12 @@ pub mod font {
     pub const DIOS: u8 = 21;
     pub const GLOBAL: u8 = 22;
 }
+
+/// `PrepareMessageConsoleMsg(console, Chat, FontIndex)`.
+pub fn console_msg(console: u8, chat: &str, font: u8) -> ServerPacket {
+    ServerPacket::ConsoleMsg {
+        chat: chat.to_string(),
+        console,
+        font_index: font,
+    }
+}

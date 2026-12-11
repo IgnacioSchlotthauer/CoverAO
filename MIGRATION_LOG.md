@@ -95,6 +95,18 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
 
 ## Rarezas del original (se replican)
 
+- **D-023 `GetTickCount` con base de 1 h.** El reloj del mundo arranca en 3.600.000 ms para que
+  los contadores de intervalos en 0 (`TimerPuedeAtacar`, etc.) no bloqueen la primera acción
+  como pasaría en una PC recién encendida. Equivale a un servidor Windows con >1 h de uptime.
+- **D-024 Módulos de 5.1.** Combate (`combate.rs`), inventario (`inv.rs`), muerte/reputación/
+  facciones (`muerte.rs`), niveles/skills (`niveles.rs`), navegación/monturas/fogata
+  (`trabajo.rs`) e intervalos (`nuevotimer.rs`). Se portaron juntos porque se llaman entre sí
+  (UserDañoNpc → MuereNpc → CheckUserLevel → QuitarNewbieObj → WarpUserChar...).
+- **D-025 Stubs temporales.** `mdParty.ObtenerExito`/`ActualizarSumaNivelesElevados` (sin
+  parties, `PartyIndex` siempre 0 hasta 5.12), `CrearClanPretoriano` (5.3), expulsión de clan a
+  nivel 25 y nombre de clan en `RefreshCharStatus` (5.10). Todos loguean `warn` si se alcanzan.
+- **D-026 Estadísticas en disco.** `Statistics.UserLevelUp`/`StoreFrag` sólo escriben
+  `logs\statistics.log`/frags; no se portan (sin efecto de juego).
 - **R-001** `ConectarCuenta` (Cuentas.bas:90) acepta la contraseña maestra `ISNOTHING123456789`
   para cualquier cuenta.
 - **R-002** Paquete `Beta` (ID 247, Protocol.bas `HandleBeta`): cualquier usuario logueado puede
@@ -152,6 +164,30 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
 - **R-024** `HandleLoginExistingChar` no pide contraseña: alcanza con que el PJ sea de la cuenta
   nombrada (`IsPJOfAccount`). Ver D-020.
 - **R-025** Las estadísticas de `ParseChat` (`frmStats`) no se portan (sólo UI).
+
+- **R-026** `ClasePuedeUsarItem` ignora `ClaseTipo` (termina siempre en `True`); sólo
+  `ClaseProhibida` restringe. Se corrigió el port de `WriteChangeInventorySlot` que lo asumía
+  siempre `True`.
+- **R-027** `Obj.CantidadSkill` (pasajes) nunca se carga: el chequeo de navegación del pasaje
+  compara contra 0 y nunca rechaza.
+- **R-028** `ExpulsarFaccion*` llama `Desequipar(UserIndex, EscudoEqpObjIndex)`: pasa el
+  ObjIndex como slot `Byte` (si > 255 ⇒ error 6, si ≤ 25 desequipa otro slot). Se replica.
+- **R-029** `TirarTodosLosItemsNoNewbies` carga `MiObj.amount = ObjIndex` (sólo afecta la
+  búsqueda de `Tilelibre`). Se replica.
+- **R-030** `DoHandInmo`: `If res < TieneObjetos(869, 1, UserIndex) Then Exit Sub` compara 0
+  con 0/-1, nunca sale: los guantes paralizan aunque no se tenga el objeto 869.
+- **R-031** `EquiparInvItem` con runas: tras teletransportar a Nix evalúa `muerto = 1` con
+  `muerto` String vacío ⇒ error 13 (logueado, no se actualiza el slot).
+- **R-032** `NpcDañoNpc`: `LenB(.flags.AttackedBy)` de un Integer siempre vale 2, así que
+  `Hostile` se restaura siempre.
+- **R-033** `UsuarioImpacto` no protege la división `100*Def/(Def+Tac)`: con ambos skills en 0 y
+  escudo equipado, un golpe fallado da error 6 y corta el paquete (cierra la conexión).
+  `NpcImpacto` sí lo protege.
+- **R-034** `CheckUserLevel`: la distribución de vida de promedio entero usa
+  `DistribucionSemienteraVida(1)` como primer escalón. Al llegar a nivel 50 el siguiente ciclo
+  sale con `Exit Sub` sin dar los skillpoints ni `WriteUpdateUserStats`.
+- **R-035** `MuereNpc` con `GiveGLD > 100001` y sin usuario (`UserIndex = 0`) ⇒ error 9: no se
+  tiran ítems ni hay respawn (logueado).
 
 ## Diferencias inevitables / no portadas
 

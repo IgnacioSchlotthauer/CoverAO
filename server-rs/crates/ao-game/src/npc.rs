@@ -108,6 +108,8 @@ pub struct PathFindingInfo {
 pub struct NpcInvent {
     pub object: [crate::user::UserObj; MAX_INVENTORY_SLOTS as usize],
     pub nro_items: i16,
+    /// `Invent.ArmourEqpSlot`: los pretorianos lo usan como "alcoba".
+    pub armour_eqp_slot: u8,
 }
 
 impl Default for NpcInvent {
@@ -115,6 +117,7 @@ impl Default for NpcInvent {
         Self {
             object: [crate::user::UserObj::default(); MAX_INVENTORY_SLOTS as usize],
             nro_items: 0,
+            armour_eqp_slot: 0,
         }
     }
 }

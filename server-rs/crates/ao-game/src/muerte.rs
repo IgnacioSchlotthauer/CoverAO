@@ -1,0 +1,725 @@
+//! Muerte y resurrección de usuarios y NPCs, reputación y expulsiones de facción
+//! (Modulo_UsUaRiOs.bas, MODULO_NPCs.bas, ModFacciones.bas, praetorians.bas).
+
+use crate::consts::*;
+use crate::inv::Obj;
+use crate::npc::{tipo_ai, Npc};
+use crate::send::{font, SendTarget};
+use crate::tcp::{I_CABEZA_MUERTO, I_CUERPO_MUERTO, NINGUN_ARMA, NINGUN_CASCO, NINGUN_ESCUDO};
+use crate::world::World;
+use ao_data::consts::{attr, gender, npc_type, player_type, MAXMASCOTAS, MAX_INVENTORY_SLOTS};
+use ao_protocol::ServerPacket;
+use vb6compat::{VbError, VbResult};
+
+impl World {
+    /// `esPretoriano` (praetorians.bas:66).
+    pub fn es_pretoriano(&self, ni: i16) -> i16 {
+        let Ok(n) = self.npc(ni as i32) else {
+            tracing::error!("Error en NPCAI.EsPretoriano?");
+            return 0;
+        };
+        match n.numero {
+            pretoriano::PRCLER => 1,
+            pretoriano::PRMAGO => 2,
+            pretoriano::PRCAZA => 3,
+            pretoriano::PRKING => 4,
+            pretoriano::PRGUER => 5,
+            _ => 0,
+        }
+    }
+
+    /// `CrearClanPretoriano` (praetorians.bas:96): se porta con la IA pretoriana (fase 5.3).
+    pub fn crear_clan_pretoriano(&mut self, x: i16) {
+        tracing::warn!("CrearClanPretoriano({x}): IA pretoriana no portada todavía");
+    }
+
+    /// `MuereNpc` (MODULO_NPCs.bas:65). `On Error GoTo Errhandler` ⇒ log.
+    pub fn muere_npc(&mut self, ni: i16, ui: i16) {
+        if let Err(e) = self.muere_npc_inner(ni, ui) {
+            tracing::error!("Error en MuereNpc - Error: {} - Desc: {e}", e.number());
+        }
+    }
+
+    fn muere_npc_inner(&mut self, ni: i16, ui: i16) -> VbResult<()> {
+        let mut mi_npc: Npc = self.npc(ni as i32)?.clone();
+        let mapa_pret = self.data.server_ini.mapa_pretoriano;
+        let ep = self.es_pretoriano(ni);
+        if ep == 4 {
+            if mi_npc.pos.map == mapa_pret {
+                for i in 8..=90 {
+                    for j in 8..=90 {
+                        let npci = self.tile(mi_npc.pos.map, i, j)?.npc_index;
+                        if npci > 0 && self.es_pretoriano(npci) > 0 {
+                            self.npcs[npci as usize].invent.armour_eqp_slot =
+                                if mi_npc.pos.x > 50 { 1 } else { 5 };
+                        }
+                    }
+                }
+                self.crear_clan_pretoriano(mi_npc.pos.x);
+            }
+        } else if ep > 0 && mi_npc.pos.map == mapa_pret {
+            self.npcs[ni as usize].invent.armour_eqp_slot = 0;
+            self.pretorianos_vivos -= 1;
+        }
+        self.quitar_npc(ni);
+        if ui > 0 {
+            if mi_npc.flags.snd3 > 0 {
+                self.send_data(
+                    SendTarget::ToPCArea,
+                    ui,
+                    &ServerPacket::PlayWave {
+                        wave: crate::send::to_u8(mi_npc.flags.snd3 as i32),
+                        x: crate::send::to_u8(mi_npc.pos.x as i32),
+                        y: crate::send::to_u8(mi_npc.pos.y as i32),
+                    },
+                );
+            }
+            {
+                let f = &mut self.users[ui as usize].flags;
+                f.target_npc = 0;
+                f.target_npc_tipo = npc_type::COMUN as _;
+            }
+            if self.users[ui as usize].nro_mascotas > 0 {
+                for t in 0..MAXMASCOTAS as usize {
+                    let m = self.users[ui as usize].mascotas_index[t];
+                    if m > 0 && self.npc(m as i32)?.target_npc == ni as i32 {
+                        self.follow_amo(m);
+                    }
+                }
+            }
+            if mi_npc.flags.exp_count > 0 {
+                if self.users[ui as usize].party_index > 0 {
+                    let p = mi_npc.pos;
+                    self.obtener_exito(ui, mi_npc.flags.exp_count, p.map, p.x, p.y);
+                } else {
+                    let st = &mut self.users[ui as usize].stats;
+                    st.exp += mi_npc.flags.exp_count as f64;
+                    if st.exp > MAXEXP {
+                        st.exp = MAXEXP;
+                    }
+                    self.write_console_msg(
+                        2,
+                        ui,
+                        &format!(
+                            "Has ganado {} puntos de experiencia.",
+                            mi_npc.flags.exp_count
+                        ),
+                        font::FIGHT,
+                    );
+                }
+                mi_npc.flags.exp_count = 0;
+            }
+            self.write_console_msg(2, ui, "¡Has matado a la criatura!", font::FIGHT);
+            {
+                let st = &mut self.users[ui as usize].stats;
+                if st.npcs_muertos < 32000 {
+                    st.npcs_muertos += 1;
+                }
+            }
+            // EraCriminal = esRene(...) y nada lo cambia en el medio: sin RefreshCharStatus.
+            self.check_user_level(ui);
+        }
+        if mi_npc.maestro_user == 0 {
+            self.npc_tirar_oro(&mi_npc, ui)?;
+            self.npc_tirar_items(&mi_npc);
+            self.respawn_npc(&mi_npc)?;
+        }
+        Ok(())
+    }
+
+    /// `NPCTirarOro` (MODULO_NPCs.bas:691).
+    fn npc_tirar_oro(&mut self, mi_npc: &Npc, ui: i16) -> VbResult<()> {
+        let g = mi_npc.give_gld;
+        if g > 0 && g < 100001 {
+            let mut aux = g;
+            while aux > MAX_INVENTORY_OBJS as i32 {
+                let o = Obj {
+                    amount: MAX_INVENTORY_OBJS,
+                    obj_index: I_ORO,
+                };
+                self.tirar_item_al_piso(mi_npc.pos, o, true);
+                aux -= MAX_INVENTORY_OBJS as i32;
+            }
+            if aux > 0 {
+                let o = Obj {
+                    amount: aux as i16,
+                    obj_index: I_ORO,
+                };
+                self.tirar_item_al_piso(mi_npc.pos, o, true);
+            }
+        } else if g > 100001 {
+            if ui <= 0 {
+                return Err(VbError::SubscriptOutOfRange);
+            }
+            let st = &mut self.users[ui as usize].stats;
+            st.gld = st.gld.checked_add(g).ok_or(VbError::Overflow)?;
+        }
+        Ok(())
+    }
+
+    /// `ReSpawnNpc` (MODULO_NPCs.bas:685).
+    fn respawn_npc(&mut self, mi_npc: &Npc) -> VbResult<()> {
+        if mi_npc.flags.respawn == 0 {
+            self.crear_npc(mi_npc.numero, mi_npc.pos.map, mi_npc.orig)?;
+        }
+        Ok(())
+    }
+
+    /// `NpcEnvenenarUser` (MODULO_NPCs.bas:601).
+    pub fn npc_envenenar_user(&mut self, ui: i16) {
+        if self.rng.random_number(1, 100) < 30 {
+            self.users[ui as usize].flags.envenenado = 1;
+            self.write_console_msg(1, ui, "¡¡La criatura te ha envenenado!!", font::FIGHT);
+        }
+    }
+
+    /// `ActStats` (Modulo_UsUaRiOs.bas:38).
+    pub fn act_stats(&mut self, victim: i16, attacker: i16) {
+        let da_exp = self.users[victim as usize].stats.elv as i16 * 2;
+        {
+            let st = &mut self.users[attacker as usize].stats;
+            st.exp += da_exp as f64;
+            if st.exp > MAXEXP {
+                st.exp = MAXEXP;
+            }
+        }
+        let vn = self.users[victim as usize].name.clone();
+        let an = self.users[attacker as usize].name.clone();
+        self.write_console_msg(2, attacker, &format!("Has matado a {vn}!"), font::FIGHT);
+        self.write_console_msg(
+            2,
+            attacker,
+            &format!("Has ganado {da_exp} puntos de experiencia."),
+            font::FIGHT,
+        );
+        self.write_console_msg(2, victim, &format!("¡{an} te ha matado!"), font::FIGHT);
+        // El bloque de TriggerZonaPelea compara criminal() consigo mismo: no hace nada.
+        self.flush_buffer(victim);
+        tracing::info!(target: "asesinatos", "{an} asesino a {vn}");
+    }
+
+    /// `ContarMuerte` (Modulo_UsUaRiOs.bas:1291).
+    pub fn contar_muerte(&mut self, muerto: i16, atacante: i16) {
+        if self.es_newbie(muerto) {
+            return;
+        }
+        if self.trigger_zona_pelea(muerto, atacante) == trigger6::PERMITE {
+            return;
+        }
+        let m = self.users[muerto as usize].faccion;
+        let f = &mut self.users[atacante as usize].faccion;
+        if m.armada_real == 1 {
+            f.armada_matados = f.armada_matados.wrapping_add(1);
+        }
+        if m.milicia == 1 {
+            f.milicianos_matados = f.milicianos_matados.wrapping_add(1);
+        }
+        if m.fuerzas_caos == 1 {
+            f.caos_matados = f.caos_matados.wrapping_add(1);
+        }
+    }
+
+    /// `UserDie` (Modulo_UsUaRiOs.bas:1101). `On Error GoTo ErrorHandler` ⇒ log.
+    pub fn user_die(&mut self, ui: i16) {
+        if let Err(e) = self.user_die_inner(ui) {
+            tracing::error!(
+                "Error en SUB USERDIE. Error: {} Descripción: {e}",
+                e.number()
+            );
+        }
+    }
+
+    fn user_die_inner(&mut self, ui: i16) -> VbResult<()> {
+        if self.users[ui as usize].flags.en_duelo == 1 {
+            let ap = self.users[ui as usize].aux_pos;
+            self.warp_user_char(ui, ap.map, ap.x, ap.y, true)?;
+            let n = self.users[ui as usize].name.clone();
+            self.send_data(
+                SendTarget::ToAll,
+                0,
+                &crate::send::console_msg(1, &format!("Duelos> {n} fue derrotado."), font::INFO),
+            );
+            self.users[ui as usize].flags.en_duelo = 0;
+        }
+        if self.users[ui as usize].flags.en_death == 1 {
+            self.revivir_usuario(ui);
+            return Ok(());
+        }
+        let snd = if self.users[ui as usize].genero == gender::MUJER as i32 {
+            sound_index::MUERTE_MUJER
+        } else {
+            sound_index::MUERTE_HOMBRE
+        };
+        self.reproducir_sonido(SendTarget::ToPCArea, ui, snd);
+        let ci = self.users[ui as usize].ch.char_index;
+        self.send_data(
+            SendTarget::ToPCArea,
+            ui,
+            &ServerPacket::RemoveCharDialog { char_index: ci },
+        );
+        {
+            let u = &mut self.users[ui as usize];
+            u.stats.min_hp = 0;
+            u.stats.min_sta = 0;
+            u.flags.atacado_por_user = 0;
+            u.flags.envenenado = 0;
+            u.flags.muerto = 1;
+            u.flags.seguro_resu = true;
+        }
+        self.write(ui, &ServerPacket::ResuscitationSafeOn);
+        let an = self.users[ui as usize].flags.atacado_por_npc;
+        if an > 0 {
+            let n = self.npc_mut_checked(an as i32)?;
+            n.movement = n.flags.old_movement;
+            n.hostile = n.flags.old_hostil;
+            n.flags.attacked_by = 0;
+        }
+        let an = self.users[ui as usize].flags.npc_atacado;
+        if an > 0 {
+            let name = self.users[ui as usize].name.clone();
+            let n = self.npc_mut_checked(an as i32)?;
+            if n.flags.attacked_first_by == name {
+                n.flags.attacked_first_by.clear();
+            }
+        }
+        {
+            let f = &mut self.users[ui as usize].flags;
+            f.atacado_por_npc = 0;
+            f.npc_atacado = 0;
+        }
+        if self.users[ui as usize].flags.paralizado == 1 {
+            self.users[ui as usize].flags.paralizado = 0;
+            self.write(ui, &ServerPacket::ParalizeOK);
+        }
+        if self.users[ui as usize].flags.estupidez == 1 {
+            self.users[ui as usize].flags.estupidez = 0;
+            self.write(ui, &ServerPacket::DumbNoMore);
+        }
+        if self.users[ui as usize].flags.descansar {
+            self.users[ui as usize].flags.descansar = false;
+            self.write(ui, &ServerPacket::RestOK);
+        }
+        if self.users[ui as usize].flags.meditando {
+            self.users[ui as usize].flags.meditando = false;
+            self.write(ui, &ServerPacket::MeditateToggle);
+        }
+        if self.users[ui as usize].flags.invisible == 1 || self.users[ui as usize].flags.oculto == 1
+        {
+            let u = &mut self.users[ui as usize];
+            u.flags.oculto = 0;
+            u.flags.invisible = 0;
+            u.counters.tiempo_oculto = 0;
+            u.counters.invisibilidad = 0;
+            let ci = u.ch.char_index;
+            self.send_data(
+                SendTarget::ToPCArea,
+                ui,
+                &ServerPacket::SetInvisible {
+                    char_index: ci,
+                    invisible: false,
+                },
+            );
+        }
+        if self.trigger_zona_pelea(ui, ui) != trigger6::PERMITE {
+            if !self.es_newbie(ui) || self.criminal(ui) {
+                self.tirar_todo(ui);
+            } else {
+                self.tirar_todos_los_items_no_newbies(ui)?;
+            }
+        }
+        let inv = self.users[ui as usize].invent.clone();
+        if inv.armour_eqp_obj_index > 0 {
+            let s = self.users[ui as usize].invent.armour_eqp_slot;
+            self.desequipar(ui, s)?;
+        }
+        if self.users[ui as usize].invent.weapon_eqp_obj_index > 0 {
+            let s = self.users[ui as usize].invent.weapon_eqp_slot;
+            self.desequipar(ui, s)?;
+        }
+        if self.users[ui as usize].invent.casco_eqp_obj_index > 0 {
+            let s = self.users[ui as usize].invent.casco_eqp_slot;
+            self.desequipar(ui, s)?;
+        }
+        if self.users[ui as usize].invent.anillo_eqp_slot > 0 {
+            let s = self.users[ui as usize].invent.anillo_eqp_slot;
+            self.desequipar(ui, s)?;
+        }
+        if self.users[ui as usize].invent.municion_eqp_obj_index > 0 {
+            let s = self.users[ui as usize].invent.municion_eqp_slot;
+            self.desequipar(ui, s)?;
+        }
+        if self.users[ui as usize].invent.escudo_eqp_obj_index > 0 {
+            let s = self.users[ui as usize].invent.escudo_eqp_slot;
+            self.desequipar(ui, s)?;
+        }
+        {
+            let u = &mut self.users[ui as usize];
+            if u.ch.loops == INFINITE_LOOPS {
+                u.ch.fx = 0;
+                u.ch.loops = 0;
+            }
+            if u.flags.tomo_pocion {
+                for i in 0..5 {
+                    u.stats.user_atributos[i] = u.stats.user_atributos_backup[i];
+                }
+            }
+            if u.flags.navegando == 0 {
+                u.ch.body = I_CUERPO_MUERTO;
+                u.ch.head = I_CABEZA_MUERTO;
+                u.ch.shield_anim = NINGUN_ESCUDO;
+                u.ch.weapon_anim = NINGUN_ARMA;
+                u.ch.casco_anim = NINGUN_CASCO;
+            } else {
+                u.ch.body = barco::FRAGATA_FANTASMAL;
+            }
+        }
+        if self.users[ui as usize].flags.montando == 1 {
+            self.users[ui as usize].flags.montando = 0;
+            self.write(ui, &ServerPacket::EquitateToggle);
+        }
+        for i in 0..MAXMASCOTAS as usize {
+            let m = self.users[ui as usize].mascotas_index[i];
+            if m > 0 {
+                self.muere_npc(m, 0);
+            } else {
+                self.users[ui as usize].mascotas_type[i] = 0;
+            }
+        }
+        self.users[ui as usize].nro_mascotas = 0;
+        let c = self.users[ui as usize].ch;
+        self.change_user_char(
+            ui,
+            c.body,
+            c.head,
+            crate::send::to_u8(c.heading),
+            NINGUN_ARMA,
+            NINGUN_ESCUDO,
+            NINGUN_CASCO,
+        );
+        self.write_update_user_stats(ui)?;
+        if self.users[ui as usize].party_index > 0 {
+            let u = &self.users[ui as usize];
+            let p = u.pos;
+            let e = u.stats.elv as i32 * -10;
+            self.obtener_exito(ui, e, p.map, p.x, p.y);
+        }
+        Ok(())
+    }
+
+    /// `RevivirUsuario` (Modulo_UsUaRiOs.bas:86).
+    pub fn revivir_usuario(&mut self, ui: i16) {
+        let t = self.get_tick_count();
+        let ci = {
+            let u = &mut self.users[ui as usize];
+            u.flags.resucitando = true;
+            // `IntervaloRevive = GetTickCount` (Long): los ticks > 2^31 desbordan (error 6);
+            // con la base de 1 h nunca ocurre (D-023).
+            u.counters.intervalo_revive = t as i32;
+            u.ch.char_index
+        };
+        self.send_data(
+            SendTarget::ToPCArea,
+            ui,
+            &ServerPacket::CharParticleCreate {
+                particle: 22,
+                char_index: ci,
+            },
+        );
+    }
+
+    /// `DoResucitar` (Modulo_UsUaRiOs.bas:71).
+    pub fn do_resucitar(&mut self, ui: i16) -> VbResult<()> {
+        if !self.users[ui as usize].flags.resucitando {
+            return Ok(());
+        }
+        let t = self.tactual();
+        if t.wrapping_sub(self.users[ui as usize].counters.intervalo_revive) < 5000 {
+            return Ok(());
+        }
+        self.dar_vida(ui)
+    }
+
+    /// Cuerpo de barco según facción y status (`DarVida`, `RefreshCharStatus`).
+    fn cuerpo_barco(&self, ui: i16, ropaje: i16, es_criminal: bool) -> Option<i16> {
+        let f = &self.users[ui as usize].faccion;
+        if f.armada_real == 1 {
+            Some(barco::FRAGATA_REAL)
+        } else if f.fuerzas_caos == 1 {
+            Some(barco::FRAGATA_CAOS)
+        } else if es_criminal {
+            match ropaje {
+                barco::BARCA => Some(barco::BARCA_PK),
+                barco::GALERA => Some(barco::GALERA_PK),
+                barco::GALEON => Some(barco::GALEON_PK),
+                _ => None,
+            }
+        } else {
+            match ropaje {
+                barco::BARCA => Some(barco::BARCA_CIUDA),
+                barco::GALERA => Some(barco::GALERA_CIUDA),
+                barco::GALEON => Some(barco::GALEON_CIUDA),
+                _ => None,
+            }
+        }
+    }
+
+    /// `DarVida` (Modulo_UsUaRiOs.bas:92).
+    pub fn dar_vida(&mut self, ui: i16) -> VbResult<()> {
+        {
+            let u = &mut self.users[ui as usize];
+            u.flags.muerto = 0;
+            u.stats.min_hp = u.stats.user_atributos[(attr::CONSTITUCION - 1) as usize] as i16;
+            u.flags.resucitando = false;
+            u.flags.esta_empo = 0;
+            u.empo_cont = 0;
+            if u.stats.min_hp > u.stats.max_hp {
+                u.stats.min_hp = u.stats.max_hp;
+            }
+        }
+        if self.users[ui as usize].flags.navegando == 1 {
+            let bi = self.users[ui as usize].invent.barco_obj_index;
+            let ropaje = self.obj(bi)?.ropaje;
+            let crim = self.criminal(ui);
+            let body = self.cuerpo_barco(ui, ropaje, crim);
+            let u = &mut self.users[ui as usize];
+            u.ch.head = 0;
+            if let Some(b) = body {
+                u.ch.body = b;
+            }
+            u.ch.shield_anim = NINGUN_ESCUDO;
+            u.ch.weapon_anim = NINGUN_ARMA;
+            u.ch.casco_anim = NINGUN_CASCO;
+        } else {
+            self.dar_cuerpo_desnudo(ui);
+            let u = &mut self.users[ui as usize];
+            u.ch.head = u.orig_char.head;
+        }
+        self.refresh_user_char(ui);
+        self.write_update_user_stats(ui)
+    }
+
+    /// `RefreshCharStatus` (Modulo_UsUaRiOs.bas:201). Sin `On Error`.
+    pub fn refresh_char_status(&mut self, ui: i16) -> VbResult<()> {
+        let mut klan = String::new();
+        if self.users[ui as usize].guild_index > 0 {
+            // modGuilds.GuildName: clanes no portados todavía (fase 5.10).
+            klan = " <>".to_string();
+        }
+        let es_criminal = self.criminal(ui);
+        let (show, name, ci) = {
+            let u = &self.users[ui as usize];
+            (u.show_name, u.name.clone(), u.ch.char_index)
+        };
+        let tag = if show {
+            format!("{name}{klan}")
+        } else {
+            String::new()
+        };
+        self.send_data(
+            SendTarget::ToPCArea,
+            ui,
+            &ServerPacket::UpdateTagAndStatus {
+                char_index: ci,
+                is_criminal: es_criminal,
+                tag,
+            },
+        );
+        if self.users[ui as usize].flags.navegando != 0 {
+            let bs = self.users[ui as usize].invent.barco_slot;
+            let oi = self.users[ui as usize].invent.slot(bs as i32)?.obj_index;
+            let ropaje = self.obj(oi)?.ropaje;
+            if let Some(b) = self.cuerpo_barco(ui, ropaje, es_criminal) {
+                self.users[ui as usize].ch.body = b;
+            }
+            self.refresh_user_char(ui);
+        }
+        Ok(())
+    }
+
+    /// `VolverCriminal` (Modulo_UsUaRiOs.bas:1612).
+    pub fn volver_criminal(&mut self, ui: i16) -> VbResult<()> {
+        let p = self.users[ui as usize].pos;
+        if self.tile(p.map, p.x, p.y)?.trigger == ao_data::consts::trigger::ZONAPELEA as i32 {
+            return Ok(());
+        }
+        let u = &self.users[ui as usize];
+        if u.flags.privilegios & (player_type::USER | player_type::CONSEJERO) != 0
+            && u.faccion.armada_real == 1
+        {
+            self.expulsar_faccion_real(ui, true)?;
+        }
+        self.refresh_char_status(ui)
+    }
+
+    /// `VolverCiudadano` (Modulo_UsUaRiOs.bas:1629).
+    pub fn volver_ciudadano(&mut self, ui: i16) -> VbResult<()> {
+        self.refresh_char_status(ui)
+    }
+
+    /// `EsMascotaCiudadano` (Modulo_UsUaRiOs.bas:952).
+    fn es_mascota_ciudadano(&mut self, ni: i16, ui: i16) -> bool {
+        let m = self.npcs[ni as usize].maestro_user;
+        if m > 0 {
+            let r = !self.criminal(m);
+            if r {
+                let n = self.users[ui as usize].name.clone();
+                self.write_console_msg(
+                    1,
+                    m,
+                    &format!("¡¡{n} esta atacando tu mascota!!"),
+                    font::INFO,
+                );
+            }
+            return r;
+        }
+        false
+    }
+
+    /// `NPCAtacado` (Modulo_UsUaRiOs.bas:962).
+    pub fn npc_atacado(&mut self, ni: i16, ui: i16) -> VbResult<()> {
+        self.npc_mut_checked(ni as i32)?.flags.attacked_by = ui;
+        let last = self.users[ui as usize].flags.npc_atacado;
+        self.users[ui as usize].flags.npc_atacado = ni;
+        let name = self.users[ui as usize].name.clone();
+        let first = self.npcs[ni as usize].flags.attacked_first_by.clone();
+        if first.is_empty() {
+            if last != 0 {
+                let l = self.npc_mut_checked(last as i32)?;
+                if l.flags.attacked_first_by == name {
+                    l.flags.attacked_first_by.clear();
+                }
+            }
+            self.npcs[ni as usize].flags.attacked_first_by = name;
+        } else if first != name && last != 0 {
+            let l = self.npc_mut_checked(last as i32)?;
+            if l.flags.attacked_first_by == name {
+                l.flags.attacked_first_by.clear();
+            }
+        }
+        let maestro = self.npcs[ni as usize].maestro_user;
+        if maestro > 0 && maestro != ui {
+            self.all_mascotas_atacan_user(ui, maestro);
+        }
+        if self.es_mascota_ciudadano(ni, ui) {
+            self.volver_criminal(ui)?;
+            let n = &mut self.npcs[ni as usize];
+            n.movement = tipo_ai::NPC_DEFENSA;
+            n.hostile = 1;
+        } else {
+            let era_criminal = self.criminal(ui);
+            let (alin, ntype) = {
+                let n = &self.npcs[ni as usize];
+                (n.stats.alineacion, n.npc_type)
+            };
+            if alin == 0 && (ntype == npc_type::GUARDIA_REAL as i32 || maestro <= 0) {
+                self.volver_criminal(ui)?;
+            }
+            if maestro != ui {
+                let n = &mut self.npcs[ni as usize];
+                n.movement = tipo_ai::NPC_DEFENSA;
+                n.hostile = 1;
+            }
+            if era_criminal && !self.criminal(ui) {
+                self.volver_ciudadano(ui)?;
+            }
+        }
+        Ok(())
+    }
+
+    fn expulsar_comun(
+        &mut self,
+        ui: i16,
+        msg: &str,
+        es_item_faccion: fn(&ao_data::objs::ObjData) -> bool,
+    ) -> VbResult<()> {
+        let ci = self.users[ui as usize].ch.char_index;
+        let color = self.user_type_color(ui);
+        self.send_data(
+            SendTarget::ToPCArea,
+            ui,
+            &ServerPacket::CharStatus {
+                char_index: ci,
+                priv_: color as i16,
+            },
+        );
+        self.write_console_msg(1, ui, msg, font::FIGHT);
+        let armour = self.users[ui as usize].invent.armour_eqp_obj_index;
+        if armour != 0 && es_item_faccion(self.obj(armour)?) {
+            let s = self.users[ui as usize].invent.armour_eqp_slot;
+            self.desequipar(ui, s)?;
+        }
+        let escudo = self.users[ui as usize].invent.escudo_eqp_obj_index;
+        if escudo != 0 && es_item_faccion(self.obj(escudo)?) {
+            // ⚠ El original pasa el ObjIndex del escudo como slot (R-028).
+            self.desequipar_i16(ui, escudo)?;
+        }
+        self.quitar_items_faccionarios(ui)?;
+        if self.users[ui as usize].flags.navegando != 0 {
+            self.refresh_char_status(ui)?;
+        }
+        Ok(())
+    }
+
+    /// `ExpulsarFaccionReal` (ModFacciones.bas:388).
+    pub fn expulsar_faccion_real(&mut self, ui: i16, expulsado: bool) -> VbResult<()> {
+        {
+            let f = &mut self.users[ui as usize].faccion;
+            f.armada_real = 0;
+            f.ciudadano = 1;
+            f.rango = 0;
+        }
+        let msg = if expulsado {
+            "¡Has sido expulsado de las tropas reales!."
+        } else {
+            "Te has retirado de las tropas reales."
+        };
+        self.expulsar_comun(ui, msg, |o| o.real == 1)
+    }
+
+    /// `ExpulsarFaccionCaos` (ModFacciones.bas:416).
+    pub fn expulsar_faccion_caos(&mut self, ui: i16, expulsar: bool) -> VbResult<()> {
+        {
+            let f = &mut self.users[ui as usize].faccion;
+            f.fuerzas_caos = 0;
+            f.renegado = 1;
+            f.rango = 0;
+        }
+        let msg = if expulsar {
+            "¡Has sido expulsado de las fuerza del caos!."
+        } else {
+            "¡Te has retirado de las fuerza del caos!."
+        };
+        self.expulsar_comun(ui, msg, |o| o.caos == 1)
+    }
+
+    /// `ExpulsarFaccionMilicia` (ModFacciones.bas:443).
+    pub fn expulsar_faccion_milicia(&mut self, ui: i16, expulsar: bool) -> VbResult<()> {
+        {
+            let f = &mut self.users[ui as usize].faccion;
+            f.milicia = 0;
+            f.republicano = 1;
+            f.rango = 0;
+        }
+        let msg = if expulsar {
+            "¡Has sido expulsado de las tropas republicanas."
+        } else {
+            "¡Te has retirado de las tropas republicanas.!."
+        };
+        self.expulsar_comun(ui, msg, |o| o.milicia == 1)
+    }
+
+    /// `QuitarItemsFaccionarios` (ModFacciones.bas:596).
+    pub fn quitar_items_faccionarios(&mut self, ui: i16) -> VbResult<()> {
+        for i in 1..=MAX_INVENTORY_SLOTS {
+            let o = self.users[ui as usize].invent.object[(i - 1) as usize];
+            if o.obj_index != 0 {
+                let d = self.obj(o.obj_index)?;
+                if d.caos == 1 || d.real == 1 || d.milicia == 1 {
+                    self.quitar_user_inv_item(ui, i, o.amount)?;
+                    self.update_user_inv(false, ui, i)?;
+                }
+            }
+        }
+        Ok(())
+    }
+}
