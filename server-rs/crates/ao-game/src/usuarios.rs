@@ -395,12 +395,6 @@ impl World {
         Ok(())
     }
 
-    /// `WarpMascotas` (Modulo_UsUaRiOs.bas:1405). Las mascotas se portan en la Fase 5.13;
-    /// por ahora no hay forma de tener mascotas, así que no hace nada.
-    pub fn warp_mascotas(&mut self, _ui: i16) -> VbResult<()> {
-        Ok(())
-    }
-
     /// `IIf((Privilegios And User) And MapInfo(map).Pk, IntervaloCerrarConexion, 0)`.
     fn intervalo_salir(&self, ui: i16) -> i16 {
         let u = &self.users[ui as usize];

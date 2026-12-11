@@ -287,6 +287,11 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   líder esté muerto (VB no hace cortocircuito en `And`), así que pueden salir los dos mensajes.
   La experiencia de party sólo se reparte al salir, al disolver o en `ActualizaExperiencias`
   (`/GRABAR`, reinicio), porque `PARTY_EXPERIENCIAPORGOLPE = False`.
+- **R-063** Mascotas: en `WarpMascotas` las variables `iMinHP`, `PetRespawn` y `PetTiempoDeVida`
+  son de procedimiento y arrastran el valor de la mascota anterior (una mascota guardada sin NPC
+  puede reaparecer con la vida de la anterior); si `SpawnNpc` devuelve 0 se escribe
+  `Npclist(0).Stats.MinHP` antes del aviso → error 9 y el aviso nunca sale. `HandleTrain` no
+  chequea distancia ni si el usuario está muerto.
 
 ## Diferencias inevitables / no portadas
 

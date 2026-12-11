@@ -255,6 +255,10 @@ impl World {
             ClientPacket::Information => self.handle_information(ui)?,
             ClientPacket::Reward => self.handle_reward(ui)?,
             ClientPacket::LeaveFaction => self.handle_leave_faction(ui)?,
+            ClientPacket::PetStand => self.handle_pet_stand(ui)?,
+            ClientPacket::PetFollow => self.handle_pet_follow(ui)?,
+            ClientPacket::TrainList => self.handle_train_list(ui)?,
+            ClientPacket::Train { pet_index } => self.handle_train(ui, pet_index)?,
             ClientPacket::PartyLeave => self.salir_de_party(ui)?,
             ClientPacket::PartyCreate => {
                 if self.puede_crear_party(ui) {

@@ -14,6 +14,7 @@ pub mod gamelogic;
 pub mod hechizos;
 pub mod inv;
 pub mod logs;
+pub mod mascotas;
 pub mod muerte;
 pub mod niveles;
 pub mod npc;

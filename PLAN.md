@@ -79,7 +79,7 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
 - [x] 4.4 Login (`ConnectUser`) y creación de PJ (`ConnectNewUser`) fieles.
 - [x] 4.5 Áreas (ModAreas) + MakeUserChar/EraseUserChar/CharacterMove + NPCs visibles.
 - [x] 4.6 Movimiento (`MoveUserChar`, `LegalPos`, tile exits/warps con `DoTileEvents`).
-  (Warp de mascotas: stub hasta 5.13.)
+  (Warp de mascotas: hecho en 5.13.)
 - [x] 4.7 Chat: Talk (normal/gritar/global), Whisper.
 - [x] 4.8 Salida (`/SALIR` con cuenta regresiva, desconexión, guardado, `Logged=0`).
 - [x] 4.9 Test de integración (`crates/ao-server/tests/fake_client.rs`): cliente falso crea
@@ -123,7 +123,10 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   Hecho: `party.rs` (clsParty + mdParty completos, `World::parties`), handlers 86-88, 91, 94,
   110-112; `ObtenerExito`/`ActualizarSumaNivelesElevados`/`CantMiembros` conectados en combate,
   muerte y niveles; `SalirDeParty` y `DoAdminInvisible` al cerrar el usuario. Test `tests/party.rs`.
-- [ ] 5.13 Mascotas. Dep: 5.3.
+- [x] 5.13 Mascotas. Dep: 5.3.
+  Hecho: `mascotas.rs` (WarpMascotas real, TiempoInvocacion, Expresar, handlers 35 Train,
+  69 PetStand, 70 PetFollow, 71 TrainList + WriteTrainerCreatureList). Test `tests/mascotas.rs`.
+  Pendiente 5.15: llamar `tiempo_invocacion` desde el timer de efectos.
 - [ ] 5.14 Comandos de GM (~130 paquetes). Dep: casi todo.
 - [ ] 5.15 Resto: timers de efectos (hambre/sed/regeneración/veneno/frío/lluvia), centinela,
   encuestas, foro, correo, duelos/death, apuestas, MOTD, estadísticas, worldsave/backup.
