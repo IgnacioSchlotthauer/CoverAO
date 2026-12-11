@@ -114,7 +114,11 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   reales, meditar/ocultarse/robar en el cliente falso. Pendiente para 5.15: llamar `DoMeditar`,
   `DoPermanecerOculto` y `LimpiarMundo` desde los timers.
 - [ ] 5.10 Clanes. Dep: 2.9.
-- [ ] 5.11 Facciones. Dep: 5.1.
+- [x] 5.11 Facciones. Dep: 5.1.
+  Hecho: `facciones.rs` (EnlistarCaos/Milicia/ArmadaReal, Recompensa*, tablas matados*,
+  vestimentas por clase/raza) + handlers 81 Enlist, 82 Information, 83 Reward, 105 LeaveFaction.
+  Test `tests/facciones.rs`. PENDIENTE-MERGE-5.10: `es_fundador_clan_neutro` y
+  `echar_de_clan_neutro` son stubs hasta mergear clanes (sin clanes, GuildIndex es siempre 0).
 - [ ] 5.12 Party. Dep: 5.6.
 - [ ] 5.13 Mascotas. Dep: 5.3.
 - [ ] 5.14 Comandos de GM (~130 paquetes). Dep: casi todo.

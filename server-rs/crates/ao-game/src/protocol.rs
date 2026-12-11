@@ -251,6 +251,10 @@ impl World {
             ClientPacket::CraftBlacksmith { item } => self.handle_craft_blacksmith(ui, item)?,
             ClientPacket::CraftCarpenter { item } => self.handle_craft_carpenter(ui, item)?,
             ClientPacket::Meditate => self.handle_meditate(ui),
+            ClientPacket::Enlist => self.handle_enlist(ui)?,
+            ClientPacket::Information => self.handle_information(ui)?,
+            ClientPacket::Reward => self.handle_reward(ui)?,
+            ClientPacket::LeaveFaction => self.handle_leave_faction(ui)?,
             ClientPacket::DoubleClick { x, y } => {
                 let map = self.users[ui as usize].pos.map;
                 // `Accion` tiene `On Error Resume Next`: un error nunca sale de ahí.

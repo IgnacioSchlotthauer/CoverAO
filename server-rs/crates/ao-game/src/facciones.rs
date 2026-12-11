@@ -1,5 +1,552 @@
-//! Port parcial de `ModFacciones.bas` (títulos por rango). El resto del
-//! módulo (enlistar, recompensas, expulsión) se completa en la fase 5.11.
+//! Port de `ModFacciones.bas`: títulos por rango, enlistado, recompensas y
+//! los handlers de facción de `Protocol.bas` (Enlist/Information/Reward/
+//! LeaveFaction). La expulsión y `QuitarItemsFaccionarios` viven en
+//! `muerte.rs`.
+
+use crate::inv::{distancia, Obj};
+use crate::send::font;
+use crate::usuarios::{chat_over_head, VB_WHITE};
+use crate::world::World;
+use ao_data::consts::{class, npc_type, race};
+use ao_protocol::ServerPacket;
+use vb6compat::{VbError, VbResult};
+
+/// `matadosArmada` (ModFacciones.bas:536). Rango fuera de 1..9 → 0.
+pub fn matados_armada(rango: u8) -> i16 {
+    match rango {
+        1..=9 => 15 + 10 * rango as i16,
+        _ => 0,
+    }
+}
+
+/// `matadosCaos` (ModFacciones.bas:558). Ojo: salta de 100 a 120.
+pub fn matados_caos(rango: u8) -> i16 {
+    match rango {
+        1..=7 => 30 + 10 * rango as i16,
+        8 => 120,
+        9 => 130,
+        _ => 0,
+    }
+}
+
+/// `matadosMilicia` (ModFacciones.bas:580). Nunca se usa en el original:
+/// `RecompensaMilicia` consulta `matadosArmada` (R-060).
+pub fn matados_milicia(rango: u8) -> i16 {
+    match rango {
+        1..=6 => 10 + 10 * rango as i16,
+        _ => 0,
+    }
+}
+
+/// `bajos` de las rutinas de vestimenta: 1 para Enano o Gnomo.
+fn bajos(raza: i32) -> i16 {
+    if raza == race::ENANO as i32 || raza == race::GNOMO as i32 {
+        1
+    } else {
+        0
+    }
+}
+
+/// Vestimenta por clase con base `base` (Clérigo) y paso 2, como los
+/// `Select Case` de ModFacciones.bas. Clase no listada → 0 (R-060).
+pub fn ropa_por_clase(base: i16, clase: i32, raza: i32) -> i16 {
+    let orden = [
+        class::CLERIGO,
+        class::MAGO,
+        class::GUERRERO,
+        class::ASESINO,
+        class::BARDO,
+        class::DRUIDA,
+        class::GLADIADOR,
+        class::PALADIN,
+        class::CAZADOR,
+        class::MERCENARIO,
+        class::NIGROMANTE,
+    ];
+    match orden.iter().position(|&c| c as i32 == clase) {
+        Some(i) => base + 2 * i as i16 + bajos(raza),
+        None => 0,
+    }
+}
+
+/// Armadura de la Milicia rango ≥4 (ModFacciones.bas:313-318).
+pub fn ropa_milicia_alta(clase: i32, raza: i32) -> i16 {
+    let magos = [
+        class::CLERIGO,
+        class::MAGO,
+        class::BARDO,
+        class::DRUIDA,
+        class::NIGROMANTE,
+    ];
+    let guerreros = [
+        class::GUERRERO,
+        class::GLADIADOR,
+        class::CAZADOR,
+        class::MERCENARIO,
+        class::PALADIN,
+        class::ASESINO,
+    ];
+    if magos.iter().any(|&c| c as i32 == clase) {
+        1592 + bajos(raza)
+    } else if guerreros.iter().any(|&c| c as i32 == clase) {
+        1590 + bajos(raza)
+    } else {
+        0
+    }
+}
+
+/// Suma de Integers de VB6: desborde → error 6.
+fn suma(v: &[i16]) -> VbResult<i16> {
+    v.iter()
+        .try_fold(0i16, |a, &b| a.checked_add(b).ok_or(VbError::Overflow))
+}
+
+impl World {
+    /// `WriteChatOverHead(UserIndex, msg, str(Npclist(TargetNPC).Char.CharIndex), vbWhite)`.
+    fn noble_dice(&mut self, ui: i16, msg: &str) {
+        let tn = self.users[ui as usize].flags.target_npc;
+        let ci = self.npcs[tn as usize].ch.char_index;
+        self.write(ui, &chat_over_head(msg, ci, VB_WHITE));
+    }
+
+    fn enviar_char_status(&mut self, ui: i16) {
+        let ci = self.users[ui as usize].ch.char_index;
+        let color = self.user_type_color(ui);
+        self.send_data(
+            crate::send::SendTarget::ToPCArea,
+            ui,
+            &ServerPacket::CharStatus {
+                char_index: ci,
+                priv_: color as i16,
+            },
+        );
+    }
+
+    /// Entrega una vestimenta: `MeterItemEnInventario` o al piso.
+    fn dar_ropa(&mut self, ui: i16, obj_index: i16) {
+        let mi_obj = Obj {
+            obj_index,
+            amount: 1,
+        };
+        if !self.meter_item_en_inventario(ui, mi_obj) {
+            let pos = self.users[ui as usize].pos;
+            self.tirar_item_al_piso(pos, mi_obj, true);
+        }
+    }
+
+    /// `modGuilds.GuildFounder(.GuildIndex) = .name And
+    /// modGuilds.GuildAlignment(.GuildIndex) = "Neutro"`.
+    /// PENDIENTE-MERGE-5.10: los clanes se portan en paralelo; mientras
+    /// tanto no existe ningún clan (`GuildIndex` siempre 0).
+    fn es_fundador_clan_neutro(&self, ui: i16) -> bool {
+        let _ = self.users[ui as usize].guild_index;
+        false
+    }
+
+    /// `If GuildAlignment(GuildIndex) = "Neutro" Then m_EcharMiembroDeClan(-1, name)`
+    /// + mensaje. PENDIENTE-MERGE-5.10 (ver `es_fundador_clan_neutro`).
+    fn echar_de_clan_neutro(&mut self, ui: i16) -> VbResult<()> {
+        let _ = self.users[ui as usize].guild_index;
+        Ok(())
+    }
+
+    /// `EnlistarCaos` (ModFacciones.bas:9).
+    pub fn enlistar_caos(&mut self, ui: i16) -> VbResult<()> {
+        let f = &self.users[ui as usize].faccion;
+        let matados = suma(&[
+            f.renegados_matados,
+            f.armada_matados,
+            f.ciudadanos_matados,
+            f.milicianos_matados,
+            f.republicanos_matados,
+        ])?;
+        if f.fuerzas_caos != 0 {
+            self.noble_dice(ui, "Ya perteneces a la horda del caos Traeme Mas almas.");
+            return Ok(());
+        }
+        if matados < 30 {
+            self.noble_dice(
+                ui,
+                &format!(
+                    "Para unirte a nuestras fuerzas debes matar al menos 30 enemigos, solo has matado {matados}"
+                ),
+            );
+            return Ok(());
+        }
+        if self.users[ui as usize].stats.elv < 40 {
+            self.noble_dice(
+                ui,
+                "Para unirte a nuestras fuerzas debes ser al menos Nivel 40.",
+            );
+            return Ok(());
+        }
+        {
+            let f = &mut self.users[ui as usize].faccion;
+            f.fuerzas_caos = 1;
+            f.renegado = 0;
+            f.rango = 1;
+        }
+        self.enviar_char_status(ui);
+        let (clase, raza) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
+        self.dar_ropa(ui, ropa_por_clase(1500, clase, raza));
+        self.noble_dice(ui, "¡¡¡Bienvenido a la Horda del Caos!!!, aqui tienes tus vestimentas. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
+        Ok(())
+    }
+
+    /// `EnlistarMilicia` (ModFacciones.bas:83).
+    pub fn enlistar_milicia(&mut self, ui: i16) -> VbResult<()> {
+        let f = &self.users[ui as usize].faccion;
+        let matados = suma(&[f.renegados_matados, f.armada_matados, f.ciudadanos_matados])?;
+        if f.milicia == 1 {
+            self.noble_dice(
+                ui,
+                "Ya perteneces a las tropas milicianas Ve a combatir enemigos",
+            );
+            return Ok(());
+        }
+        if f.republicano == 0 {
+            self.noble_dice(
+                ui,
+                "No aceptamos otros seguidores de otras Facciones en la Milicia Republicana.",
+            );
+            return Ok(());
+        }
+        if f.fuerzas_caos == 1 || f.armada_real == 1 {
+            self.noble_dice(ui, "Sal de aqui, Asqueroso enemigo.");
+            return Ok(());
+        }
+        if matados < 10 {
+            self.noble_dice(
+                ui,
+                &format!(
+                    "Para unirte a nuestras fuerzas debes matar al menos 10 enemigos, solo has matado {matados}"
+                ),
+            );
+            return Ok(());
+        }
+        if self.users[ui as usize].stats.elv < 25 {
+            self.noble_dice(
+                ui,
+                "Para unirte a nuestras fuerzas debes ser al menos de nivel 25",
+            );
+            return Ok(());
+        }
+        if self.es_fundador_clan_neutro(ui) {
+            self.noble_dice(ui, "Eres el fundador de un clan neutro");
+            return Ok(());
+        }
+        {
+            let f = &mut self.users[ui as usize].faccion;
+            f.milicia = 1;
+            f.republicano = 0;
+            f.rango = 1;
+        }
+        self.enviar_char_status(ui);
+        let raza = self.users[ui as usize].raza;
+        let ropa = if bajos(raza) == 1 { 1587 } else { 1588 };
+        self.dar_ropa(ui, ropa);
+        self.noble_dice(ui, "Bienvenido a la Milicia Republicana, aqui tienes tu Armadura. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
+        self.echar_de_clan_neutro(ui)?;
+        if self.users[ui as usize].flags.navegando != 0 {
+            self.refresh_char_status(ui)?;
+        }
+        Ok(())
+    }
+
+    /// `EnlistarArmadaReal` (ModFacciones.bas:158).
+    pub fn enlistar_armada_real(&mut self, ui: i16) -> VbResult<()> {
+        let f = &self.users[ui as usize].faccion;
+        if f.armada_real == 1 {
+            self.noble_dice(
+                ui,
+                "¡Ya perteneces a las tropas reales! Ve a combatir criminales",
+            );
+            return Ok(());
+        }
+        if f.ciudadano != 1 {
+            self.noble_dice(
+                ui,
+                "No aceptamos otros seguidores de otras Facciones en la armada imperial.",
+            );
+            return Ok(());
+        }
+        if f.fuerzas_caos == 1 || f.milicia == 1 {
+            self.noble_dice(ui, "Sal de aqui, Asqueroso enemigo.");
+            return Ok(());
+        }
+        let matados = suma(&[
+            f.renegados_matados,
+            f.republicanos_matados,
+            f.milicianos_matados,
+            f.caos_matados,
+        ])?;
+        if matados < 15 {
+            self.noble_dice(
+                ui,
+                &format!(
+                    "Para unirte a nuestras fuerzas debes matar al menos 15 enemigos, solo has matado {matados}"
+                ),
+            );
+            return Ok(());
+        }
+        if self.users[ui as usize].stats.elv < 25 {
+            self.noble_dice(
+                ui,
+                "Para unirte a nuestras fuerzas debes ser al menos de nivel 25",
+            );
+            return Ok(());
+        }
+        if self.es_fundador_clan_neutro(ui) {
+            self.noble_dice(ui, "Eres el fundador de un clan neutro");
+            return Ok(());
+        }
+        {
+            let f = &mut self.users[ui as usize].faccion;
+            f.armada_real = 1;
+            f.ciudadano = 0;
+            f.rango = 1;
+        }
+        self.enviar_char_status(ui);
+        let (clase, raza) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
+        self.dar_ropa(ui, ropa_por_clase(1544, clase, raza));
+        self.noble_dice(ui, "Bienvenido al Ejército Imperial, aqui tienes tus vestimentas. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
+        self.echar_de_clan_neutro(ui)?;
+        if self.users[ui as usize].flags.navegando != 0 {
+            self.refresh_char_status(ui)?;
+        }
+        Ok(())
+    }
+
+    /// Parte común de las recompensas: chequea el umbral y sube de rango.
+    /// Devuelve el rango nuevo o `None` si no alcanzó.
+    fn subir_rango(
+        &mut self,
+        ui: i16,
+        tope: u8,
+        matados: i16,
+        umbral: fn(u8) -> i16,
+        que: &str,
+    ) -> Option<u8> {
+        let rango = self.users[ui as usize].faccion.rango;
+        if rango == tope {
+            return None;
+        }
+        let falta = umbral(rango) as i32;
+        if (matados as i32) < falta {
+            let msg = format!(
+                "Mata {} {que} más para recibir la próxima Recompensa",
+                falta - matados as i32
+            );
+            self.noble_dice(ui, &msg);
+            return None;
+        }
+        // `Rango + 1` sobre Byte: con tope 10/7 nunca llega a 255.
+        let f = &mut self.users[ui as usize].faccion;
+        f.rango = f.rango.wrapping_add(1);
+        Some(f.rango)
+    }
+
+    /// `RecompensaArmadaReal` (ModFacciones.bas:241).
+    pub fn recompensa_armada_real(&mut self, ui: i16) -> VbResult<()> {
+        if self.users[ui as usize].faccion.rango == 10 {
+            return Ok(());
+        }
+        let f = &self.users[ui as usize].faccion;
+        let matados = suma(&[
+            f.renegados_matados,
+            f.caos_matados,
+            f.milicianos_matados,
+            f.republicanos_matados,
+        ])?;
+        if let Some(r) = self.subir_rango(ui, 10, matados, matados_armada, "Criminales") {
+            if r >= 6 {
+                let (c, z) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
+                self.dar_ropa(ui, ropa_por_clase(1566, c, z));
+            }
+        }
+        Ok(())
+    }
+
+    /// `RecompensaMilicia` (ModFacciones.bas:297). Usa `matadosArmada` (R-060).
+    pub fn recompensa_milicia(&mut self, ui: i16) -> VbResult<()> {
+        if self.users[ui as usize].faccion.rango == 7 {
+            return Ok(());
+        }
+        let f = &self.users[ui as usize].faccion;
+        let matados = suma(&[f.renegados_matados, f.armada_matados, f.ciudadanos_matados])?;
+        if let Some(r) = self.subir_rango(ui, 7, matados, matados_armada, "Criminales") {
+            if r >= 4 {
+                let (c, z) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
+                self.dar_ropa(ui, ropa_milicia_alta(c, z));
+            }
+        }
+        Ok(())
+    }
+
+    /// `RecompensaCaos` (ModFacciones.bas:331).
+    pub fn recompensa_caos(&mut self, ui: i16) -> VbResult<()> {
+        if self.users[ui as usize].faccion.rango == 10 {
+            return Ok(());
+        }
+        let f = &self.users[ui as usize].faccion;
+        let matados = suma(&[
+            f.renegados_matados,
+            f.caos_matados,
+            f.milicianos_matados,
+            f.republicanos_matados,
+        ])?;
+        if let Some(r) = self.subir_rango(ui, 10, matados, matados_caos, "enemigos") {
+            if r >= 6 {
+                let (c, z) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
+                self.dar_ropa(ui, ropa_por_clase(1522, c, z));
+            }
+        }
+        Ok(())
+    }
+
+    /// Validación común de Enlist/Information/Reward (Protocol.bas:5195-5320).
+    /// Devuelve la facción del NPC noble o `None` si hay que salir.
+    fn validar_noble(&mut self, ui: i16, lejos: &str) -> VbResult<Option<u8>> {
+        let tn = self.users[ui as usize].flags.target_npc;
+        if tn == 0 {
+            self.write_console_msg(
+                1,
+                ui,
+                "Primero tenés que seleccionar un personaje, hacé click izquierdo sobre él.",
+                font::INFO,
+            );
+            return Ok(None);
+        }
+        let n = self.npc(tn as i32)?;
+        if n.npc_type != npc_type::NOBLE as i32 || self.users[ui as usize].flags.muerto != 0 {
+            return Ok(None);
+        }
+        let (npos, fac) = (n.pos, n.flags.faccion);
+        if distancia(self.users[ui as usize].pos, npos) > 4 {
+            self.write_console_msg(1, ui, lejos, font::INFO);
+            return Ok(None);
+        }
+        Ok(Some(fac))
+    }
+
+    /// `HandleEnlist` (Protocol.bas:5195).
+    pub fn handle_enlist(&mut self, ui: i16) -> VbResult<()> {
+        match self.validar_noble(ui, "Debes acercarte más.")? {
+            Some(1) => self.enlistar_armada_real(ui),
+            Some(3) => self.enlistar_caos(ui),
+            Some(2) => self.enlistar_milicia(ui),
+            _ => Ok(()),
+        }
+    }
+
+    /// `HandleInformation` (Protocol.bas:5234). Ojo: sólo distingue facción 0
+    /// (real) del resto (caos), aunque los nobles reales tengan Faccion=1 (R-061).
+    pub fn handle_information(&mut self, ui: i16) -> VbResult<()> {
+        let Some(fac) = self.validar_noble(ui, "Estás demasiado lejos.")? else {
+            return Ok(());
+        };
+        let f = &self.users[ui as usize].faccion;
+        if fac == 0 {
+            if f.armada_real == 0 {
+                self.noble_dice(ui, "No perteneces a las tropas reales!!!");
+                return Ok(());
+            }
+            self.noble_dice(ui, "Tu deber es combatir criminales, cada 100 criminales que derrotes te daré una recompensa.");
+        } else {
+            if f.fuerzas_caos == 0 {
+                self.noble_dice(ui, "No perteneces a la legión oscura!!!");
+                return Ok(());
+            }
+            self.noble_dice(ui, "Tu deber es sembrar el caos y la desesperanza, cada 100 ciudadanos que derrotes te daré una recompensa.");
+        }
+        Ok(())
+    }
+
+    /// `HandleReward` (Protocol.bas:5279).
+    pub fn handle_reward(&mut self, ui: i16) -> VbResult<()> {
+        let Some(fac) = self.validar_noble(ui, "Estás demasiado lejos.")? else {
+            return Ok(());
+        };
+        let f = self.users[ui as usize].faccion;
+        match fac {
+            1 => {
+                if f.armada_real == 0 {
+                    self.noble_dice(ui, "No perteneces a las tropas reales!!!");
+                    return Ok(());
+                }
+                self.recompensa_armada_real(ui)
+            }
+            3 => {
+                if f.fuerzas_caos == 0 {
+                    self.noble_dice(ui, "No perteneces a la legión oscura!!!");
+                    return Ok(());
+                }
+                self.recompensa_caos(ui)
+            }
+            2 => {
+                if f.milicia == 0 {
+                    self.noble_dice(ui, "No perteneces a la tropas milicianas!!!");
+                    return Ok(());
+                }
+                self.recompensa_milicia(ui)
+            }
+            _ => Ok(()),
+        }
+    }
+
+    /// `HandleLeaveFaction` (Protocol.bas:6214).
+    pub fn handle_leave_faction(&mut self, ui: i16) -> VbResult<()> {
+        if self.users[ui as usize].flags.muerto == 1 {
+            self.write_console_msg(1, ui, "¡¡Estás muerto!!", font::INFO);
+            return Ok(());
+        }
+        let tn = self.users[ui as usize].flags.target_npc;
+        if tn == 0 {
+            self.write_console_msg(
+                1,
+                ui,
+                "Primero tenés que seleccionar un personaje, haz click izquierdo sobre él.",
+                font::INFO,
+            );
+            return Ok(());
+        }
+        let n = self.npc(tn as i32)?;
+        if n.npc_type != npc_type::NOBLE as i32 {
+            return Ok(());
+        }
+        let fac = n.flags.faccion;
+        let f = self.users[ui as usize].faccion;
+        if f.armada_real == 1 {
+            if fac == 1 {
+                // `Optional Expulsado As Boolean = True` y no se pasa (R-061).
+                self.expulsar_faccion_real(ui, true)?;
+                self.noble_dice(
+                    ui,
+                    "Serás bienvenido a la Sagrada Orden si deseas regresar.",
+                );
+            } else {
+                self.noble_dice(ui, "Sal de aquí Enemigo");
+            }
+        } else if f.fuerzas_caos == 1 {
+            if fac == 3 {
+                self.expulsar_faccion_caos(ui, false)?;
+                self.noble_dice(ui, "Ya volverás arrastrandote.");
+            } else {
+                self.noble_dice(ui, "Sal de aquí maldito criminal");
+            }
+        } else if f.milicia == 1 {
+            if fac == 2 {
+                self.expulsar_faccion_milicia(ui, false)?;
+                self.noble_dice(ui, "Que tengas un buen camino!!");
+            } else {
+                self.noble_dice(ui, "Sal de aquí maldito criminal");
+            }
+        } else {
+            self.noble_dice(ui, "¡No perteneces a ninguna facción!");
+        }
+        Ok(())
+    }
+}
 
 /// `TituloCaos` (ModFacciones.bas:470). Rango fuera de 1..10 → "".
 pub fn titulo_caos(rango: u8) -> &'static str {
@@ -60,5 +607,61 @@ mod tests {
         assert_eq!(titulo_real(1), "Legionario");
         assert_eq!(titulo_milicia(7), "Comandante de la República");
         assert_eq!(titulo_milicia(8), "");
+    }
+
+    #[test]
+    fn tablas_matados() {
+        // ModFacciones.bas:536-594
+        assert_eq!(matados_armada(1), 25);
+        assert_eq!(matados_armada(9), 105);
+        assert_eq!(matados_armada(10), 0);
+        assert_eq!(matados_caos(7), 100);
+        assert_eq!(matados_caos(8), 120);
+        assert_eq!(matados_caos(9), 130);
+        assert_eq!(matados_milicia(6), 70);
+        assert_eq!(matados_milicia(7), 0);
+    }
+
+    #[test]
+    fn vestimentas() {
+        // ModFacciones.bas:37-61 (Caos), 199-222 (Armada), 313-318 (Milicia ≥4)
+        assert_eq!(
+            ropa_por_clase(1500, class::CLERIGO as i32, race::HUMANO as i32),
+            1500
+        );
+        assert_eq!(
+            ropa_por_clase(1500, class::NIGROMANTE as i32, race::ENANO as i32),
+            1521
+        );
+        assert_eq!(
+            ropa_por_clase(1544, class::MERCENARIO as i32, race::GNOMO as i32),
+            1563
+        );
+        assert_eq!(
+            ropa_por_clase(1566, class::PALADIN as i32, race::ELFO as i32),
+            1580
+        );
+        assert_eq!(
+            ropa_por_clase(1522, class::LADRON as i32, race::ELFO as i32),
+            0
+        );
+        assert_eq!(
+            ropa_milicia_alta(class::DRUIDA as i32, race::ENANO as i32),
+            1593
+        );
+        assert_eq!(
+            ropa_milicia_alta(class::ASESINO as i32, race::HUMANO as i32),
+            1590
+        );
+        assert_eq!(
+            ropa_milicia_alta(class::PESCADOR as i32, race::HUMANO as i32),
+            0
+        );
+    }
+
+    #[test]
+    fn suma_integer_desborda() {
+        assert_eq!(suma(&[10, 20]).unwrap(), 30);
+        assert!(suma(&[i16::MAX, 1]).is_err());
     }
 }

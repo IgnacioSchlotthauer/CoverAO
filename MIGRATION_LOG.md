@@ -270,6 +270,14 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   `TargetObjInvSlot` y `TargetObjInvIndex` por separado; `HerreroConstruirItem` evalúa ambos
   chequeos de `PuedeConstruir And PuedeConstruirHerreria` (puede mostrar "No tenes suficientes
   lingotes" aunque el ítem no sea de herrería).
+- **R-060** Facciones: `RecompensaMilicia` usa la tabla `matadosArmada` (25, 35, ...) en vez de
+  `matadosMilicia`, que queda sin uso; las sumas de matados son `Integer` (desborde → error 6);
+  una clase sin caso en el `Select Case` de vestimentas (p. ej. Ladrón, Pescador) recibe
+  `ObjIndex = 0`, que se pasa igual a `MeterItemEnInventario`.
+- **R-061** Handlers de facción: `HandleInformation` distingue NPC `Faccion = 0` (mensaje real) de
+  cualquier otro valor (mensaje caos), aunque los nobles reales usen `Faccion = 1`;
+  `HandleLeaveFaction` llama `ExpulsarFaccionReal(UserIndex)` sin el opcional (`= True`), así que
+  al retirarse de la Armada se muestra "¡Has sido expulsado de las tropas reales!.".
 
 ## Diferencias inevitables / no portadas
 
