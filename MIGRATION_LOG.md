@@ -99,6 +99,22 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   veces; `def = (MinDef + MaxDef) / 2` con redondeo bancario.
 - **R-015** `SonidosMapas` es `As New`: `LoadSoundMapInfo` corre dos veces al arrancar (una en
   `Class_Initialize`). Ningún `MapaN.dat` real tiene `[SONIDOS]`.
+- **R-016** `WriteCreateCharParticle` (servidor) escribe 3 Integer (`Particle`, `life`,
+  `CharIndex`) pero el cliente (`HandleCharParticle`) lee 2: se desincroniza el stream. El port
+  manda los mismos bytes (variantes `CharParticleCreate` y `CharParticleCreateAlt`).
+- **R-017** IDs cruzados en el servidor: `PrepareMessageCreateParticle` escribe el ID
+  `DestParticle` (113) y `PrepareMessageDestParticle` el ID `ParticleCreate` (111). Las variantes
+  del port llevan el nombre del **ID** que viaja; el juego usa la que usaba cada rutina VB6.
+- **R-018** Consumo parcial ante paquetes incompletos: `HandleDrop` chequea `length < 4` pero lee
+  6 bytes (con 4-5 bytes consume ID+slot y lanza NOT_ENOUGH_DATA); `HandleOnlineMap`,
+  `HandleRainToggle` y `HandleBeta` no chequean el largo (consumen el ID). Replicado en
+  `ao_protocol::decode_client`.
+- **R-019** `HandleCreateItem` (/CI) lee la cantidad sólo si el usuario es GM y el objeto es
+  válido; si no, esos 2 bytes se interpretan como el próximo paquete. El decoder sólo toma el
+  objeto y el handler lee la cantidad de la cola en el mismo punto que el VB6.
+- **R-020** `HandleLoginNewChar` sale sin consumir el paquete si `PuedeCrearPersonajes = 0` o
+  `ServerSoloGMs <> 0`; `HandleIncomingData` lo reprocesaría en recursión infinita (desborde de
+  pila). El port cierra la conexión en ese caso. Con el `Server.ini` real no ocurre.
 
 ## Diferencias inevitables / no portadas
 

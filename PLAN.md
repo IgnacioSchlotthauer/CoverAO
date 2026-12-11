@@ -62,13 +62,13 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
 - [x] 2.10 Test global: cargar TODO `Servidor/` sin errores.
 
 ## Fase 3 – Protocolo (Dep: V.7)
-- [ ] 3.1 `ByteQueue` equivalente a clsByteQueue (capacidad 10240, NOT_ENOUGH_DATA/SPACE, strings i16).
-- [ ] 3.2 Enums `ClientPacketId` (248) y `ServerPacketId` (115) con los mismos valores.
-- [ ] 3.3 Decodificación de los 248 paquetes cliente (estructura `ClientPacket`), con chequeos de
+- [x] 3.1 `ByteQueue` equivalente a clsByteQueue (capacidad 10240, NOT_ENOUGH_DATA/SPACE, strings i16).
+- [x] 3.2 IDs de `ClientPacket` (248) y `ServerPacket` (115) con los mismos valores (`id()`).
+- [x] 3.3 Decodificación de los 248 paquetes cliente (estructura `ClientPacket`), con chequeos de
   longitud mínima idénticos a los handlers. Test: round-trip de todos + bytes de ejemplo.
-- [ ] 3.4 Codificación de los 115 paquetes servidor (`ServerPacket`). Test: bytes exactos derivados
+- [x] 3.4 Codificación de los 115 paquetes servidor (`ServerPacket`). Test: bytes exactos derivados
   del VB6 (p.ej. `ChatOverHead` con color RGB partido en 3 bytes).
-- [ ] 3.5 Sin cifrado/checksum (verificado: `SeguridadAlkon` no compilado). Documentado.
+- [x] 3.5 Sin cifrado/checksum (verificado: `SeguridadAlkon` no compilado). Documentado.
 
 ## Fase 4 – Servidor mínimo jugable (Dep: 2.x, 3.x)
 - [ ] 4.1 Red tokio: listener, slots de usuario (1..MaxUsers), buffers in/out, cierre. Anti-flood IP (SecurityIp).
