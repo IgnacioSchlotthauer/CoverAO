@@ -1,0 +1,22 @@
+[package]
+name = "ao-editor"
+description = "Editor de mapas de CoverAO: servidor HTTP local con una página web para ver y editar los .csm"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vb6compat.workspace = true
+encoding_rs.workspace = true
+serde.workspace = true
+anyhow.workspace = true
+tiny_http = "0.12"
+serde_json = "1"
+
+[[bin]]
+name = "ao-editor"
+path = "src/main.rs"
+
+[dev-dependencies]
+ao-data.workspace = true

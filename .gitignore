@@ -4,3 +4,12 @@
 
 *.exe
 dist/
+
+# Editor de datos (ao-dateditor): copias de trabajo y respaldos
+/datos-editados/
+Servidor/**/*.bak
+Servidor/*.bak
+
+# Editor de mapas (ao-editor): mapas guardados y respaldos de --escribir-en-repo
+mapas-editados/
+Cliente/Recursos/*.bak

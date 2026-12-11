@@ -9,13 +9,13 @@ son herramientas que el usuario usa sobre los datos que elija.
 
 | # | Plan | Prio | Estado |
 |---|------|------|--------|
-| 1 | Editor de mapas web local (`ao-editor`): abrir cualquier `.csm`, ver capas 1-4 con los gráficos reales del cliente, zoom y desplazamiento | P1 | 🔄 |
-| 2 | Editor de mapas: pintar pisos y capas con un selector de gráficos (`Graficos.ind`) | P1 | 🔄 |
-| 3 | Editor de mapas: bloqueos, triggers, salidas entre mapas (teleports), luces, partículas | P1 | 🔄 |
-| 4 | Editor de mapas: poner/sacar NPCs y objetos con buscador por nombre | P1 | 🔄 |
-| 5 | Editor de mapas: guardar el `.csm` del servidor y del cliente (y reempaquetar `Mapas.iao`) con copia de respaldo | P1 | 🔄 |
-| 6 | Editor de mapas: propiedades del mapa (nombre, música, zona segura/insegura, terreno, restricciones) | P2 | 🔄 |
-| 7 | Editor de mapas: mapa nuevo vacío y "duplicar mapa" | P2 | ⬜ |
+| 1 | Editor de mapas web local (`ao-editor`): abrir cualquier `.csm`, ver capas 1-4 con los gráficos reales del cliente, zoom y desplazamiento | P1 | ✅ |
+| 2 | Editor de mapas: pintar pisos y capas con un selector de gráficos (`Graficos.ind`) | P1 | ✅ |
+| 3 | Editor de mapas: bloqueos, triggers, salidas entre mapas (teleports), luces, partículas | P1 | ✅ |
+| 4 | Editor de mapas: poner/sacar NPCs y objetos con buscador por nombre | P1 | ✅ |
+| 5 | Editor de mapas: guardar el `.csm` del servidor y del cliente (y reempaquetar `Mapas.iao`) con copia de respaldo | P1 | ✅ |
+| 6 | Editor de mapas: propiedades del mapa (nombre, música, zona segura/insegura, terreno, restricciones) | P2 | ✅ |
+| 7 | Editor de mapas: mapa nuevo vacío y "duplicar mapa" | P2 | ✅ |
 | 8 | Editor de datos: NPCs (`NPCs.dat`) con formulario, buscador y validación | P1 | 🔄 |
 | 9 | Editor de datos: objetos (`obj.dat`) | P1 | 🔄 |
 | 10 | Editor de datos: hechizos (`Hechizos.dat`) | P1 | 🔄 |
