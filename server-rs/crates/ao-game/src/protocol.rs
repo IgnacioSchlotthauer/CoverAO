@@ -247,6 +247,18 @@ impl World {
                 self.handle_user_commerce_offer(ui, slot, amount)?
             }
             ClientPacket::CommerceStart => self.handle_commerce_start(ui)?,
+            ClientPacket::Work { skill } => self.handle_work(ui, skill),
+            ClientPacket::CraftBlacksmith { item } => self.handle_craft_blacksmith(ui, item)?,
+            ClientPacket::CraftCarpenter { item } => self.handle_craft_carpenter(ui, item)?,
+            ClientPacket::Meditate => self.handle_meditate(ui),
+            ClientPacket::DoubleClick { x, y } => {
+                let map = self.users[ui as usize].pos.map;
+                // `Accion` tiene `On Error Resume Next`: un error nunca sale de ahí.
+                if let Err(e) = self.accion(ui, map, x as i16, y as i16) {
+                    tracing::debug!("Accion: {}", e);
+                }
+            }
+            ClientPacket::ForumPost { title, msg } => self.handle_forum_post(ui, &title, &msg)?,
             ClientPacket::BankEnd => self.handle_bank_end(ui),
             ClientPacket::BankStart => self.handle_bank_start(ui)?,
             ClientPacket::BankExtractItem { slot, amount } => {
@@ -807,7 +819,7 @@ impl World {
     }
 
     /// `HandleWorkLeftClick` (Protocol.bas:2351). Fase 5.2: proyectiles y magia;
-    /// el resto de los oficios se porta en la fase 5.9.
+    /// el resto de los oficios está en `oficios.rs`.
     fn handle_work_left_click(&mut self, ui: i16, x: i16, y: i16, sk: u8) -> VbResult<()> {
         use crate::consts::{RANGO_VISION_X, RANGO_VISION_Y};
         use crate::send::font;
@@ -987,10 +999,7 @@ impl World {
                     );
                 }
             }
-            _ => {
-                // Pesca, Robar, Talar, Minería, Domar, FundirMetal, Herrería: fase 5.9.
-                tracing::debug!("WorkLeftClick skill {sk} todavía no portado");
-            }
+            _ => self.work_left_click_oficio(ui, x, y, sk)?,
         }
         Ok(())
     }

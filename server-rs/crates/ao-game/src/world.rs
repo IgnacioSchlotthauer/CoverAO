@@ -119,6 +119,8 @@ pub struct World {
     pub centinela_npc_index: i16,
     /// `TmpArray` de PathFinding.bas (persiste entre búsquedas, R-042).
     pub pf_table: crate::pathfinding::PfTable,
+    /// `TrashCollector` (Declares.bas:43): fogatas a borrar en `LimpiarMundo`.
+    pub trash_collector: Vec<ao_data::maps::WorldPos>,
 }
 
 impl World {
@@ -172,6 +174,7 @@ impl World {
             },
             pretorianos_vivos: 0,
             centinela_npc_index: 0,
+            trash_collector: Vec::new(),
             pf_table: Default::default(),
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;

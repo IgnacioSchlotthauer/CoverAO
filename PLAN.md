@@ -107,7 +107,12 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   falso y compra/venta a un NPC real (`tests/comercio_banco.rs`).
 - [x] 5.8 Banco. Dep: 5.5. Hecho: `banco.rs` (modBanco.bas, BankStart/End/Deposit/ExtractItem,
   BankDepositGold/ExtractGold, `SendUserBovedaTxt` para /BOV). Test sobre un banquero real.
-- [ ] 5.9 Trabajo (minería, tala, pesca, fundición, herrería, carpintería, domar, robar, ocultarse, navegar, montar). Dep: 5.5, 5.6.
+- [x] 5.9 Trabajo (minería, tala, pesca, fundición, herrería, carpintería, domar, robar, ocultarse, navegar, montar). Dep: 5.5, 5.6.
+  Hecho: `oficios.rs` (resto de Trabajo.bas + handlers Work, CraftBlacksmith/Carpenter, Meditate y
+  las ramas de oficio de WorkLeftClick), `acciones.rs` (Acciones.bas: DoubleClick, puertas, carteles,
+  foros/ForumPost, correo, fogatas, NPC tipo 18). Tests: fórmulas, puerta y herrería sobre datos
+  reales, meditar/ocultarse/robar en el cliente falso. Pendiente para 5.15: llamar `DoMeditar`,
+  `DoPermanecerOculto` y `LimpiarMundo` desde los timers.
 - [ ] 5.10 Clanes. Dep: 2.9.
 - [ ] 5.11 Facciones. Dep: 5.1.
 - [ ] 5.12 Party. Dep: 5.6.

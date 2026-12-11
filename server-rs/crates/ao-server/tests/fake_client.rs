@@ -439,6 +439,38 @@ async fn cliente_falso_crea_camina_y_habla() {
     })
     .await;
 
+    // Meditar (el mago tiene maná): toggle con mensajes.
+    a.clear();
+    a.send(ClientPacket::Meditate).await;
+    a.wait_for("MeditateToggle", |p| {
+        matches!(p, ServerPacket::MeditateToggle)
+    })
+    .await;
+    a.wait_for("concentrando", |p| {
+        matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat.starts_with("Te estás concentrando. En 2 segundos"))
+    })
+    .await;
+    a.send(ClientPacket::Meditate).await;
+    a.wait_for(
+        "deja de meditar",
+        |p| matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat == "Dejas de meditar."),
+    )
+    .await;
+    // Ocultarse: éxito o fracaso según el azar.
+    a.clear();
+    a.send(ClientPacket::Work { skill: 11 }).await;
+    a.wait_for("intento de ocultarse", |p| {
+        matches!(p, ServerPacket::ConsoleMsg { chat, .. }
+            if chat == "¡Te has escondido entre las sombras!" || chat == "¡No has logrado esconderte!")
+    })
+    .await;
+    // Robar pide target.
+    a.send(ClientPacket::Work { skill: 14 }).await;
+    a.wait_for("WorkRequestTarget", |p| {
+        matches!(p, ServerPacket::WorkRequestTarget { skill: 14 })
+    })
+    .await;
+
     drop(a);
     drop(b);
     let world = handle.shutdown().await;

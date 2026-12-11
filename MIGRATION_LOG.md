@@ -124,6 +124,10 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   idéntico al original. Un error de E/S en un log sólo se reporta (el VB6 no tenía handler en
   `LogDesarrollo`, pero cortar el comercio por un log fallido no tiene efecto de juego deseable).
 
+- **D-030 Foros.** `AccionParaForo`/`HandleForumPost` leen y escriben `foros\<ForoID>.for` en la
+  carpeta de guardado (`App.Path` de escritura), con el mismo formato (`Print #` al escribir,
+  `Input #` al leer, `[INFO] CantMSG`).
+
 ## Rarezas del original (se replican)
 
 - **R-001** `ConectarCuenta` (Cuentas.bas:90) acepta la contraseña maestra `ISNOTHING123456789`
@@ -252,6 +256,20 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   no pasa nada, ni siquiera `BankOK`). `HandleBankDepositGold` mira la distancia (≤10) antes que el
   tipo de NPC; `HandleBankExtractGold` al revés. `BankExtractItem`/`BankDeposit` no miran
   distancia ni `flags.Comerciando`. Retirar/depositar oro no aplica el tope `MAXORO`.
+
+- **R-048** `Accion` (Acciones.bas) corre con `On Error Resume Next`. NPC tipo 18 con facción 1
+  mira los asesinatos de `UserList(tempIndex)` (el índice del NPC) y le pone `Rango = 0` a ese
+  usuario; si el índice no es un usuario válido el `If` falla y por `Resume Next` se ejecuta su
+  cuerpo (mensaje de /PERDON). `AccionParaRamita` con Supervivencia 0-1 deja `Suerte = 0` y
+  `RandomNumber(1, 0)` siempre da 1 (siempre prende). Un tile vecino fuera del mapa se trata como
+  vacío (aproximación: el original seguiría ejecutando líneas con errores).
+- **R-049** Trabajo: `DoMeditar` calcula la tabla de `Suerte` pero no la usa (siempre recupera
+  `PorcentajeRecuperoMana`%); `DoPescarRed` no suma `Counters.Trabajando` ni chequea zona segura;
+  `DoDomar` consume `RandomNumber(1,5)` y `RandomNumber(1,3)` aunque no hagan falta (VB evalúa
+  ambos lados de `And`/`Or`); en `DoRobar` el oro robado es `Integer`; `DoLingotes` usa
+  `TargetObjInvSlot` y `TargetObjInvIndex` por separado; `HerreroConstruirItem` evalúa ambos
+  chequeos de `PuedeConstruir And PuedeConstruirHerreria` (puede mostrar "No tenes suficientes
+  lingotes" aunque el ítem no sea de herrería).
 
 ## Diferencias inevitables / no portadas
 
