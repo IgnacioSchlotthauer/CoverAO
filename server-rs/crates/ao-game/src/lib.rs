@@ -15,6 +15,7 @@ pub mod consts;
 pub mod efectos;
 pub mod facciones;
 pub mod gamelogic;
+pub mod gm_a;
 pub mod gm_b;
 pub mod guilds;
 pub mod hechizos;
