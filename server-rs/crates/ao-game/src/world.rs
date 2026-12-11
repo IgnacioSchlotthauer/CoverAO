@@ -127,6 +127,8 @@ pub struct World {
     pub auto_save: crate::worldsave::AutoSaveState,
     /// `guilds(1 To CANTIDADDECLANES)` de modGuilds: `guilds[gi - 1]`.
     pub guilds: Vec<crate::clan::Clan>,
+    /// `Ayuda As New cCola` (Declares.bas:1523): pedidos de SOS a los GMs.
+    pub ayuda: crate::ayuda::Cola,
 }
 
 impl World {
@@ -185,6 +187,7 @@ impl World {
             auto_save: Default::default(),
             pf_table: Default::default(),
             guilds: Vec::new(),
+            ayuda: Default::default(),
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;
         w.load_guilds_db();

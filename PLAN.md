@@ -140,6 +140,9 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   69 PetStand, 70 PetFollow, 71 TrainList + WriteTrainerCreatureList). Test `tests/mascotas.rs`.
   (`tiempo_invocacion` se llama desde el GameTimer desde 5.15a.)
 - [ ] 5.14 Comandos de GM (~130 paquetes). Dep: casi todo.
+  - [x] 5.14a GM 114-175. Hecho: `gm_a.rs` (GMMessage..AcceptChaosCouncilMember: 62 handlers,
+    más FindLegalPos, BanCharacter/UnBan, LogGM, SendUser*Txt*, DoFollow, ResetNpcInv,
+    ItemNoEsDeMapa, EnviarSpawnList) y `ayuda.rs` (cCola). Test `tests/gm_a.rs`.
 - [ ] 5.15 Resto: timers de efectos (hambre/sed/regeneración/veneno/frío/lluvia), centinela,
   encuestas, foro, correo, duelos/death, apuestas, MOTD, estadísticas, worldsave/backup.
   - [x] 5.15a GameTimer por usuario: `efectos.rs` (EfectoParalisisUser, EfectoCegueEstu,

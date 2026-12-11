@@ -150,6 +150,17 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   0); el de propuestas sí conserva su estado entre llamadas (R-052). `Statistics.ParseChat` de
   `/CMSG` no se porta (sólo estadísticas).
 
+- **D-040 GM: nombres en rutas.** Los comandos de GM arman `CharPath & nombre & ".chr"` con el
+  nombre que manda el cliente (varios sin quitar `\`/`/`). El port nunca usa un nombre con `\`,
+  `/`, `:` o `..` para armar una ruta: la lectura da "no existe" y la escritura se ignora con un
+  warning (más estricto que el original). `LogGM` con un nombre así tampoco escribe.
+- **D-041 GM: LogGM.** `LogGM` escribe `logs\<Nombre>.log` en la carpeta de guardado (D-029), con
+  el mismo formato `Date & " " & time & " " & texto`.
+- **D-042 GM: no portado.** `Statistics.ParseChat` de `/GMSG` (estadísticas no portadas) se omite;
+  `/TRABAJANDO` no marca `(*)` porque el centinela no estaba portado en esta rama (al mergear,
+  usar `Centinela.RevisandoUserIndex`). La cola `Ayuda` es `ayuda::Cola` (compartida con el
+  resto de los handlers).
+
 ## Rarezas del original (se replican)
 
 - **D-035** `ModAreas.AreasOptimizacion` (AutoSave) sólo ajusta el tamaño de arrays de áreas y
@@ -365,6 +376,43 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   avisar a los clientes. En `ReproducirSonidosDeMapas` el sonido suena si `flags Xor Lluvia`
   (lloviendo) o `flags Xor ninguna` (sin lluvia) es distinto de 0: sin lluvia, los sonidos con
   `Flags=0` nunca suenan.
+
+- **R-070** `/DONDE`: por precedencia (`T And (D Or A) <> 0` = `T And True`) un Dios/Admin ve la
+  posición de cualquiera, y un consejero/semidiós la de usuarios, consejeros y semidioses.
+- **R-071** `HandleCreaturesInMap` agrupa NPCs comparando por prefijo
+  (`Left$(List(j), Len(nombre)) = nombre`): "Lobo" se suma a la línea de "Lobo Gris". Los NPCs
+  inactivos que conservan `Pos.map` caen en "Otros Npcs".
+- **R-072** `/TELEP` (`HandleWarpChar`): un consejero sólo puede moverse a sí mismo (con otro
+  nombre `tUser` queda en 0 y responde "Usuario offline.").
+- **R-073** `/MOD` (`HandleEditChar`): un RoleMaster sólo puede lo que permite su otro rango; un
+  Admin/Dios sin RM puede todo. `eo_Part` está permitido pero cae en "Comando no permitido.";
+  el log escribe `UNKOWN`.
+- **R-074** `/MOD CRI|CIU` con un valor > 32767 da error 6: `CiudadanosMatados`/`RenegadosMatados`
+  son Integer y `MAXUSERMATADOS` es 65000 (el handler falla y se cierra la conexión).
+- **R-075** `/MOD LEVEL` manda `UpdateUserStats` al GM y no al editado (también si está offline),
+  y no recalcula `ELU`. `/MOD SKILLS` no topea en 100.
+- **R-076** `/MOD RAZA`: compara el argumento en mayúsculas con `"Orco"`, así que nunca se puede
+  poner raza Orco.
+- **R-077** `BanCharacter` online: si el baneado tiene mayor jerarquía avisa pero lo banea igual.
+  Con igual jerarquía también banea al GM y lo desconecta; el `LogGM` y la pena se escriben
+  después con `.name` del GM ya desconectado.
+- **R-078** `LogBan` (ban online) escribe `logs\BanDetail.log`; `LogBanFromName` (offline),
+  `UnBan` y `/STAT` usan `BanDetail.dat`.
+- **R-079** Ban offline: un charfile sin la clave `[FLAGS] Ban` (`""` <> `"0"`) cuenta como "ya se
+  encuentra baneado".
+- **R-080** `/EJECUTAR`: `Not X And User And Not t = ui` deja que un GM se ejecute a sí mismo.
+- **R-081** `/SUM` de criatura (`HandleSpawnCreature`): el `LogGM` lee `SpawnList(npc)` aunque
+  el índice sea inválido (error 9 si está fuera de `0 To N`; con 0 loguea "Sumoneo ").
+- **R-082** `ForceMIDIToMap` con `midiID = 0` manda la música del mapa del GM al mapa pedido, y
+  convierte `MapInfo.Music` con `CByte` (un valor no numérico da error 13).
+- **R-083** `SendUserInvTxtFromChar`/`SendUserBovedaTxtFromChar` (`On Error Resume Next`): una
+  línea `ObjN` vacía no cambia `ObjInd`/`ObjCant`, que conservan el valor del slot anterior.
+- **R-084** `SendUserStatsTxtOFF` (`ConUpTime = 1`) y `SendUserMiniStatsTxtFromChar` convierten
+  claves del charfile con `CLng`/`CByte`/`CInt` sin `On Error`: una clave vacía corta el handler.
+- **R-085** `/STAT` offline lee `BannedBy` del charfile en la sección `[<nombre>]` (vacío) y el
+  motivo de `BanDetail.dat`.
+- **R-086** Penas (`/CARCEL`, `/ADVERTENCIA`, ban, unban): `Cant` se lee en un Byte (error 6 con
+  más de 255 penas); `Count + 1` es Integer y no desborda.
 
 ## Diferencias inevitables / no portadas
 
