@@ -185,6 +185,12 @@ async fn game_loop(
     let iv = &world.data.server_ini.intervalos;
     let mut ai = timer_opcional(iv.timer_ai);
     let mut npc_ataca = timer_opcional(iv.npc_ataca);
+    // Intervalos fijos de frmMain.frm (líneas 31-114). `tLluvia`/`tLluviaEvent` nunca se
+    // habilitan en el original (R-065) y `packetResend`/`securityTimer` no aplican.
+    let mut auto_save = timer_vb(60_000);
+    let mut kill_log = timer_vb(60_000);
+    let mut piquete = timer_vb(6_000);
+    let mut fx = timer_vb(4_000);
     loop {
         tokio::select! {
             biased;
@@ -208,11 +214,23 @@ async fn game_loop(
             _ = segundo.tick() => world.pasar_segundo(),
             _ = tick_opcional(&mut ai) => world.timer_ai(),
             _ = tick_opcional(&mut npc_ataca) => world.npc_ataca_timer(),
+            _ = auto_save.tick() => world.auto_save_timer(),
+            _ = kill_log.tick() => world.kill_log_timer(),
+            _ = piquete.tick() => world.piquete_timer(),
+            _ = fx.tick() => world.fx_timer(),
         }
         dispatch(&mut world, &mut conns);
     }
     dispatch(&mut world, &mut conns);
     world
+}
+
+/// Timer de VB6: el primer disparo ocurre al cumplirse el intervalo, no al habilitarlo.
+fn timer_vb(ms: u64) -> tokio::time::Interval {
+    let d = Duration::from_millis(ms);
+    let mut i = tokio::time::interval_at(tokio::time::Instant::now() + d, d);
+    i.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    i
 }
 
 fn timer_opcional(ms: i32) -> Option<tokio::time::Interval> {

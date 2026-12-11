@@ -31,5 +31,6 @@ pub mod trabajo;
 pub mod user;
 pub mod usuarios;
 pub mod world;
+pub mod worldsave;
 
 pub use world::{GameOptions, NetCmd, World};

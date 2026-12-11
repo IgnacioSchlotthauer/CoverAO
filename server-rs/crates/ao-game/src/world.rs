@@ -123,6 +123,8 @@ pub struct World {
     pub trash_collector: Vec<ao_data::maps::WorldPos>,
     /// `Parties(1 To MAX_PARTIES) As clsParty` (Declares.bas:1510); índice 0 sin uso.
     pub parties: Vec<Option<crate::party::Party>>,
+    /// Variables `Static` de `AutoSave_Timer`.
+    pub auto_save: crate::worldsave::AutoSaveState,
 }
 
 impl World {
@@ -178,6 +180,7 @@ impl World {
             centinela_npc_index: 0,
             trash_collector: Vec::new(),
             parties: vec![None; crate::party::MAX_PARTIES as usize + 1],
+            auto_save: Default::default(),
             pf_table: Default::default(),
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;

@@ -135,9 +135,12 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
     Sanar, RecStamina, Intemperie, EfectoLluvia, fin de descanso) + DoMeditar,
     DoPermanecerOculto, TiempoInvocacion y DoResucitar llamados desde `game_timer`.
     Test `tests/efectos.rs`.
-  - [ ] 5.15b Timers de minuto/lluvia/FX: AutoSave (worldsave cada `MinutosWs`, ReSpawnOrigPosNpcs
-    + LimpiarMundo cada 16 min, PurgarPenas, CheckIdleUser, numusers.log), tLluvia/tLluviaEvent,
-    FX (sonidos de mapa), tPiqueteC, KillLog.
+  - [x] 5.15b Timers de minuto/FX: `worldsave.rs` (AutoSave: DoBackUp/WorldSave/GrabarMapa/
+    BackUPnPc cada `MinutosWs`, ReSpawnOrigPosNpcs + LimpiarMundo cada 16 min, PurgarPenas,
+    Encarcelar, CheckIdleUser, numusers.log; tPiqueteC; FX con sonidos de mapa; KillLog) y
+    timers en `net.rs`. tLluvia/tLluviaEvent no se habilitan nunca en el original (R-065).
+    Test `tests/worldsave.rs`. Pendiente del merge 5.10: `v_RutinaElecciones` en DoBackUp y
+    `m_ValidarPermanencia` en tPiqueteC.
   - [ ] 5.15c Centinela (CallUserAttention cada 5 s, PasarMinutoCentinela) y resto de comandos
     de usuario sin portar.
 

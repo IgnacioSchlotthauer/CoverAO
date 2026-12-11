@@ -302,6 +302,20 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   de `Graphic(1)`/`Graphic(2)` (`graphic[0]`/`graphic[1]`): pesca, navegación y `LegalPos` con
   agua daban resultados distintos del original. Corregido en 5.15 con un test que recorre los
   mapas reales.
+- **R-065** Timers: `tLluvia` y `tLluviaEvent` están en `Enabled = False` en frmMain y `Main` no
+  los habilita, así que en CoverAO nunca llueve sola ni corre `EfectoLluvia` (sólo `/LLUVIA` de GM
+  cambia `Lloviendo`). `ReSpawnOrigPosNpcs`+`LimpiarMundo` corren cada 16 minutos (el contador
+  llega a 15 y se resetea en la vuelta siguiente). `WorldSave` borra `bkNpc.dat` pero escribe
+  `bkNPCs.dat`, que nunca se limpia. `GrabarMapa` borra de memoria las fogatas (`otFuego`) sin
+  avisar a los clientes. En `ReproducirSonidosDeMapas` el sonido suena si `flags Xor Lluvia`
+  (lloviendo) o `flags Xor ninguna` (sin lluvia) es distinto de 0: sin lluvia, los sonidos con
+  `Flags=0` nunca suenan.
+
+- **D-035** `ModAreas.AreasOptimizacion` (AutoSave) sólo ajusta el tamaño de arrays de áreas y
+  guarda promedios en `Dat\AreasStats.dat`; no tiene efecto de juego y no se porta.
+  `aClon.VaciarColeccion` (anti-clones por IP) no tiene estado en el port.
+  `WorldSave` escribe `WorldBackUp\MapaN.{Map,Inf,dat}` y `Dat\bkNPCs.dat` en el directorio de
+  guardado; los `.Map`/`.Inf` (formato viejo) no se vuelven a leer, igual que en CoverAO.
 
 ## Diferencias inevitables / no portadas
 

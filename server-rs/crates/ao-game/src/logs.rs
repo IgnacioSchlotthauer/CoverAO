@@ -9,7 +9,7 @@ use std::io::Write;
 
 impl World {
     /// Agrega líneas a `logs\<archivo>` en la carpeta de guardado.
-    fn append_log(&self, archivo: &str, lineas: &[String]) {
+    pub(crate) fn append_log(&self, archivo: &str, lineas: &[String]) {
         let path = self.paths.save(&format!("logs\\{archivo}"));
         let res = (|| -> std::io::Result<()> {
             if let Some(dir) = path.parent() {
@@ -31,7 +31,7 @@ impl World {
         }
     }
 
-    fn fecha_hora(&self) -> String {
+    pub(crate) fn fecha_hora(&self) -> String {
         let now = (self.clock)();
         format!("{} {}", now.date_str(), now.time_str())
     }
