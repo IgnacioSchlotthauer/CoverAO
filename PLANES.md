@@ -52,13 +52,13 @@ son herramientas que el usuario usa sobre los datos que elija.
 
 | # | Plan | Prio | Estado |
 |---|------|------|--------|
-| 34 | Botón "Mapa del juego" que no abre: diagnosticar en el emulador | P1 | 🔄 |
-| 35 | Cierre al tocar sonido: música faltante (`Midi/`, `Mp3/`) → MIDIs mudos en el ZIP | P1 | ✅ (sin probar en Windows) |
+| 34 | Botón "Mapa del juego" que no abre: diagnosticar en el emulador | P1 | ✅ diagnosticado: el botón no tiene código en el .exe (no se arregla con archivos) |
+| 35 | Cierre al tocar sonido: música faltante (`Midi/`, `Mp3/`) → MIDIs mudos en el ZIP | P1 | ✅ causa real: control Slider1(1) inexistente → parche de 1 byte en el ZIP (falta probar en Windows) |
 | 36 | Cierre en `/SALIR`: panel de cuenta diferido (mitigado) | P1 | ✅ parcial |
-| 37 | Nuevo ZIP del cliente con todo lo anterior | P1 | ⬜ |
-| 38 | Investigar clientes de Argentum de código abierto con WASD, pantalla completa y FPS altos | P1 | 🔄 |
-| 39 | Decidir camino de cliente: compilar el VB6 del repo vs. adaptar un cliente abierto vs. cliente propio | P1 | 🔄 |
-| 40 | Pantalla completa / ventana: qué opciones tiene el `.exe` actual y cómo forzarlas | P2 | 🔄 |
+| 37 | Nuevo ZIP del cliente con todo lo anterior | P1 | ✅ |
+| 38 | Investigar clientes de Argentum de código abierto con WASD, pantalla completa y FPS altos | P1 | ✅ ver docs-migracion/CLIENTES.md |
+| 39 | Decidir camino de cliente: compilar el VB6 del repo vs. adaptar un cliente abierto vs. cliente propio | P1 | ✅ recomendado: cliente propio en Rust (3-5 semanas jugable) |
+| 40 | Pantalla completa / ventana: qué opciones tiene el `.exe` actual y cómo forzarlas | P2 | ✅ el .exe no tiene pantalla completa (diff VB6 propuesto en CLIENTES.md) |
 | 41 | Auto-actualizador del cliente (para no mandar ZIPs nuevos) | P2 | ⬜ |
 | 42 | Cliente propio en Rust que lea los recursos de `Cliente/` (fase 8 del PLAN) | P3 | ⬜ |
 

@@ -2,10 +2,13 @@
 """Arma el cliente de CoverAO listo para jugar: se descomprime y se abre, sin instalar nada.
 
 Parte de `Cliente/` (que no se modifica) y genera una carpeta y un .zip con:
-  - `Cover AO.exe`: el `Hunter AO.exe` compilado que trae el repo, con dos cambios en la copia:
+  - `Cover AO.exe`: el `Hunter AO.exe` compilado que trae el repo, con tres cambios en la copia:
       * la IP de los servidores de la lista (`127.0.0.1`) pasa a ser la del VPS;
       * la web de noticias de la pantalla de conexión (imperiumao.com.ar, hoy una web moderna que
         el Internet Explorer embebido no entiende y llena de "Error de script") pasa a about:blank;
+      * Opciones > destildar "Sonido habilitado" ya no cierra el juego (ver PARCHE_SONIDO);
+  - `Mapa del mundo/`: las imágenes del mapa del mundo que trae el código fuente (el botón
+    "Mapa del Juego" de Opciones no tiene código en este .exe; ver docs-migracion/CLIENTES.md);
   - `Recursos/Graficos.iao` reconstruido desde `Cliente/Graficos/*.bmp` (en el repo está vacío y
     sin él el juego se ve en blanco; ver iao.py);
   - los `.ini` de `Init/` con fin de línea CRLF (con LF el cliente se cierra con error 9);
@@ -130,9 +133,35 @@ def _reemplazar_literal(pe: Pe, texto: str, nuevo: str):
         struct.pack_into("<I", d, r, va_nuevo)
 
 
+# frmOpciones.Check1_Click, caso 1 (destildar "Sonido habilitado"), hace
+# `Slider1(1).Enabled = False` (Cliente/Codigo/Forms/frmOpciones.frm:432), pero en el .exe el
+# arreglo de controles Slider1 sólo tiene los índices 0 y 2 (datos del formulario compilado:
+# "80 11 00 00 ... Slider1" y "80 11 02 00 ... Slider1"). El acceso al índice 1 da el error 340
+# ("el elemento 1 del arreglo de controles no existe"), el evento no tiene On Error y el juego
+# se cierra. Código del .exe (VA 0x76df06):
+#     mov ecx,[edi]; push edi; call [ecx+33Ch]      ; Me.Slider1 (colección)
+#     ... push ecx; push 1; ...; call [eax+40h]      ; .Item(1)  <- se cambia a .Item(2)
+#     ... push 0; ...; call [edx+7Ch]                ; .Enabled = False
+# Slider1(2) es el control de volumen de sonidos, que es justo el que hay que deshabilitar.
+PARCHE_SONIDO = (
+    bytes.fromhex("8b0f57ff913c0300008d55e85052ff15f01040008bf08d4de4516a018b0656ff5040"),
+    0x1B,  # offset del inmediato de `push 1` dentro de la firma
+    0x02,
+)
+
+
+def _parche_bytes(d: bytearray, parche):
+    firma, rel, nuevo = parche
+    i = d.find(firma)
+    if i < 0 or d.find(firma, i + 1) >= 0:
+        raise SystemExit("No se encontró (una sola vez) el código a parchear del .exe")
+    d[i + rel] = nuevo
+
+
 def parchear_exe(origen: str, destino: str, ip: str):
     d = bytearray(open(origen, "rb").read())
     pe = Pe(d)
+    _parche_bytes(d, PARCHE_SONIDO)
     _reemplazar_literal(pe, NOTICIAS_ORIGINAL, NOTICIAS_NUEVA)
     if ip != IP_ORIGINAL:
         _reemplazar_literal(pe, IP_ORIGINAL, ip)
@@ -231,6 +260,35 @@ def musica_silenciosa(destino: str, hasta: int = 100) -> int:
     return n
 
 
+def _imagen_frx(frx: str, offset: int) -> bytes:
+    """Imagen guardada en un .frx de VB6: u32 largo total, "lt\\0\\0", u32 largo, datos."""
+    d = open(frx, "rb").read()
+    if d[offset + 4:offset + 8] != b"lt\0\0":
+        raise SystemExit(f"{frx}:{offset:#x} no es una imagen de VB6")
+    n = struct.unpack_from("<I", d, offset + 8)[0]
+    return d[offset + 12:offset + 12 + n]
+
+
+# El formulario `Mapa` del fuente (Cliente/Codigo/Mapa.frm, que el .exe no tiene) guarda la
+# superficie y el inframundo en Mapa.frx; el mapa con el logo de Cover AO está suelto.
+MAPAS = [
+    ("Cover AO.jpg", os.path.join(CLIENTE, "Codigo", "CODIGO", "Forms", "Mapa.jpg"), None),
+    ("Superficie.jpg", os.path.join(CLIENTE, "Codigo", "Mapa.frx"), 0x57017),
+    ("Inframundo.jpg", os.path.join(CLIENTE, "Codigo", "Mapa.frx"), 0x40605),
+]
+
+
+def mapa_del_mundo(destino: str) -> int:
+    carpeta = os.path.join(destino, "Mapa del mundo")
+    os.makedirs(carpeta, exist_ok=True)
+    for nombre, origen, offset in MAPAS:
+        datos = open(origen, "rb").read() if offset is None else _imagen_frx(origen, offset)
+        if datos[:2] != b"\xff\xd8":
+            raise SystemExit(f"{origen}: se esperaba un JPEG")
+        open(os.path.join(carpeta, nombre), "wb").write(datos)
+    return len(MAPAS)
+
+
 LEEME = """CoverAO - cliente listo para jugar
 ==================================
 
@@ -243,6 +301,9 @@ No hace falta instalar nada ni ser administrador.
 
 Si Windows muestra "Windows protegió su PC", tocá "Más información" y "Ejecutar de todas formas"
 (el juego no está firmado).
+
+El mapa del mundo está en la carpeta "Mapa del mundo" (el botón "Mapa del Juego" de Opciones
+no hace nada en este cliente).
 
 Servidor: {ip}:7666
 """
@@ -265,7 +326,8 @@ def main():
     print(f"    {n} imágenes")
     print(f"==> Init/*.ini a CRLF: {a_crlf(os.path.join(a.salida, 'Init'))} archivos")
     print(f"==> Midi/ con música muda: {musica_silenciosa(a.salida)} archivos")
-    print(f"==> {EXE_NOMBRE} (servidor {a.ip}, noticias en blanco)")
+    print(f"==> Mapa del mundo/: {mapa_del_mundo(a.salida)} imágenes")
+    print(f"==> {EXE_NOMBRE} (servidor {a.ip}, noticias en blanco, sin cierre al quitar el sonido)")
     parchear_exe(EXE_ORIGEN, os.path.join(a.salida, EXE_NOMBRE), a.ip)
     print(f"==> {EXE_NOMBRE}.manifest (COM sin registro)")
     with open(os.path.join(a.salida, EXE_NOMBRE + ".manifest"), "w", newline="") as f:
