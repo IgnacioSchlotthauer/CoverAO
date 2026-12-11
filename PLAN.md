@@ -113,7 +113,19 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   foros/ForumPost, correo, fogatas, NPC tipo 18). Tests: fórmulas, puerta y herrería sobre datos
   reales, meditar/ocultarse/robar en el cliente falso. Pendiente para 5.15: llamar `DoMeditar`,
   `DoPermanecerOculto` y `LimpiarMundo` desde los timers.
-- [ ] 5.10 Clanes. Dep: 2.9.
+- [x] 5.10 Clanes. Dep: 2.9.
+  Hecho: `clan.rs` (clsClan.cls: archivos `guilds\guildsinfo.inf`, `-members.mem`,
+  `-solicitudes.sol`, `-propositions.pro`, `-relaciones.rel`, `-votaciones.vot` en `save_dir`) y
+  `guilds.rs` (modGuilds.bas completo + handlers RequestGuildLeaderInfo, CreateNewGuild,
+  ClanCodexUpdate, 44–64, GuildLeave, GuildMessage, GuildOnline, GuildVote, GuildFundate,
+  GuildMemberList). Enganches: ConnectUser (m_ConectarMiembroAClan, SendGuildNews,
+  a_ObtenerRechazoDeChar), ResetUserSlot (ResetGuildInfo), SendData ToGuildMembers/ToDiosesYclan,
+  RefreshCharStatus/MakeUserChar (tag del clan), CheckUserLevel (expulsión a nivel 25). Tests:
+  helpers puros y `tests/clanes.rs` (fundar, aspirar, aceptar, guerra/paz, salir, recarga).
+  Pendiente: GM `GuildOnlineMembers` (161), `GuildBan` (186), `CloseGuild` (208),
+  `RemoveCharFromGuild` (211), `ShowGuildMessages` (218) van con 5.14 (`gm_escucha_clan` ya está);
+  `m_ValidarPermanencia` cada 6 s (timer de frmMain.frm:918) con 5.15; `v_RutinaElecciones` desde
+  `DoBackUp` con 5.15; usos de `GuildFounder`/`GuildAlignment` en ModFacciones con 5.11.
 - [ ] 5.11 Facciones. Dep: 5.1.
 - [ ] 5.12 Party. Dep: 5.6.
 - [ ] 5.13 Mascotas. Dep: 5.3.

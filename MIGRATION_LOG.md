@@ -128,6 +128,28 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   carpeta de guardado (`App.Path` de escritura), con el mismo formato (`Print #` al escribir,
   `Input #` al leer, `[INFO] CantMSG`).
 
+- **D-031 Clanes: archivos.** Todo `guilds\*` se lee y escribe en `<save_dir>/guilds/` (sembrado
+  desde `Servidor/guilds/`; si falta un archivo en `save` y existe en `data` se copia antes de
+  escribirlo). Los charfiles (`GUILD`, `FACCIONES` del fundador expulsado) van por
+  `paths.charfile`. Como el VB6, cada acceso hace `GetVar`/`WriteVar` sobre el archivo; un error de
+  E/S al escribir sólo se reporta. `WriteVar(..., vbNullString)` borra la clave (como
+  `WritePrivateProfileString` con NULL); un `String` vacío deja `clave=`.
+- **D-032 Clanes: fechas.** `Date` se graba `dd/mm/aaaa`; `DateAdd("d", 1, Now)` de las elecciones
+  se graba como `CStr(Date)` es-AR (`dd/mm/aaaa hh:mm:ss`, sin hora a medianoche) y se vuelve a leer
+  con el mismo formato para `IsDate`/`CDate`. `CStr(Boolean)` de los logs de clanes es
+  `True`/`False`.
+- **D-033 Clanes: parámetros ByRef.** Se replican los que tienen efecto visible: `GuildIndex(nombre)`
+  pasa el nombre del llamador a mayúsculas (mensajes de guerra/paz, `GuildDetails` y "Espera prontas
+  noticias del líder de X" muestran el nombre en mayúsculas); el saneo de `\ / .` de
+  `GetGuildIndexFromChar`/`m_EstadoPermiteEntrarChar` se aplica al nombre que se sigue usando.
+  `ExpulsarMiembro` pasa `Nombre` a mayúsculas sólo si existe el charfile (afecta el log).
+- **D-034 Clanes: estado en memoria.** `guilds(1 To 1000)` es `World::guilds` (`Vec<Clan>`,
+  `CANTIDADDECLANES` = su largo; slot vacío ⇒ error 91, índice fuera de 1..1000 ⇒ error 9). Los
+  recorridos completos de `m_Iterador_ProximoUserIndex`, `Iterador_ProximoGM` e
+  `Iterador_ProximaRelacion` se hacen sobre copias (siempre se iteraban hasta el final y vuelven a
+  0); el de propuestas sí conserva su estado entre llamadas (R-052). `Statistics.ParseChat` de
+  `/CMSG` no se porta (sólo estadísticas).
+
 ## Rarezas del original (se replican)
 
 - **R-001** `ConectarCuenta` (Cuentas.bas:90) acepta la contraseña maestra `ISNOTHING123456789`
@@ -270,6 +292,34 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   `TargetObjInvSlot` y `TargetObjInvIndex` por separado; `HerreroConstruirItem` evalúa ambos
   chequeos de `PuedeConstruir And PuedeConstruirHerreria` (puede mostrar "No tenes suficientes
   lingotes" aunque el ítem no sea de herrería).
+- **R-050** `clsClan.AnularPropuestas` tiene `Exit Sub` dentro del primer `For`: sólo mira el
+  primer elemento de las propuestas de paz (o, si no hay, el primero de las de alianza); una
+  propuesta en otra posición queda pendiente en memoria aunque el archivo diga `Pendiente=0`.
+- **R-051** `GetMemberList` con 0 miembros hace `ReDim list(-1)` ⇒ error 9 (cierra la conexión del
+  que lo pidió, p.ej. un líder de un clan vacío que abre `GuildLeaderInfo`).
+- **R-052** `Iterador_ProximaPropuesta` comparte el iterador entre paz y alianza y no lo reinicia
+  tras el último elemento: `r_ListaDePropuestas` pedido dos veces seguidas obtiene 0 la segunda vez
+  y `guilds(0)` da error 9 (se cierra la conexión); la tercera vez funciona.
+- **R-053** `m_ValidarPermanencia`: la guarda `GuildIndex > CANTIDADDECLANES And GuildIndex <= 0`
+  nunca es verdadera; al cambiar la alineación el recorrido de miembros empieza en `ML(1)` (saltea
+  el primero) y termina leyendo `ML(UBound + 1)` ⇒ error 9 (en `ConnectUser` aborta ese login).
+- **R-054** `m_EstadoPermiteEntrar` para clanes de la Legión exige `esArmada` (no `esCaos`):
+  ningún PJ online puede entrar ni permanecer; al conectarse el fundador el clan pasa a Neutro.
+- **R-055** Controles faltantes: `ChangeCodexAndDesc` (ClanCodexUpdate) no exige ser líder y graba
+  los codex desde `Codex0` (el primero no se ve en `GuildDetails`, que lee 1..8);
+  `a_RechazarAspirante` tampoco exige ser líder. `AceptarAlianza` le avisa al otro clan "ha firmado
+  la paz".
+- **R-056** `SendGuildNews` no incrementa el índice de aliados: todos se escriben en `allies(0)`
+  (sólo se ve el último aliado).
+- **R-057** `CreateNewGuild` usa `FundandoGuildAlineacion` sin reiniciarlo: si no se pasó por
+  `/FUNDARCLAN` vale 0, `PuedeFundarUnClan` no entra en ningún `Case` y el clan se crea con
+  alineación 0 (texto vacío).
+- **R-058** `m_ListaDeMiembrosOnline`: por la precedencia de `<>` sobre `And` la condición queda
+  `i <> UserIndex And (EsUser Or Privilegios)`: se listan todos los miembros en línea menos uno
+  mismo (incluidos dioses y admins).
+- **R-059** `Write*ProposalsList` con el array sin dimensionar (el usuario no está en un clan):
+  `LBound` da error 9 después de escribir el ID del paquete y el `Errhandler` lo traga, así que al
+  cliente le llega un byte suelto (104/105) sin el string. Se replica con `write_raw`.
 
 ## Diferencias inevitables / no portadas
 

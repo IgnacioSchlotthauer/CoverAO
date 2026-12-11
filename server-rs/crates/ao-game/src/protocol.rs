@@ -274,6 +274,9 @@ impl World {
                 self.handle_bank_deposit_gold(ui, amount)?
             }
             other => {
+                let Some(other) = self.handle_guild_packet(ui, other)? else {
+                    return Ok(Flow::Next);
+                };
                 tracing::debug!(
                     "Paquete {} ({:?}) todavía no portado: se ignora",
                     other.id(),
