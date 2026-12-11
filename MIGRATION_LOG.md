@@ -59,6 +59,9 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
 - **R-008** `Server.ini` usa comentarios en línea (`IntervaloWS=180 'Cantidad de minutos`);
   funciona porque luego se aplica `Val()`.
 
+- **R-009** `ReadField` (General.bas:501) con un número de campo mayor a la cantidad de campos
+  "da la vuelta": `ReadField(4, "1-58-45", "-")` = `"1"`, `ReadField(3, "408-50", "-")` = `"408"`.
+
 ## Diferencias inevitables / no portadas
 
 - UI de formularios (frmMain, frmServidor, systray, IPC de estadísticas): se reemplazan por logs y
@@ -68,4 +71,7 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
 
 ## Bloqueos
 
-(ninguno por ahora)
+- **B-001 Push a GitHub.** `git push` a `origin` devuelve 403: la app de Claude no tiene acceso
+  de escritura al repositorio `IgnacioSchlotthauer/CoverAO`. Los commits quedan en la rama local
+  `claude/sweet-lovelace-ym0n01`. Para publicarlos: conectar GitHub en
+  https://claude.ai/connect-github (e instalar la Claude GitHub App en el repo) y hacer push.

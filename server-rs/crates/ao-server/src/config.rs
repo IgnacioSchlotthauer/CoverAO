@@ -1,0 +1,172 @@
+//! Configuración propia del servidor Rust (`server.toml`).
+//!
+//! Los parámetros de juego (intervalos, MaxUsers, GMs, etc.) se leen de `Server.ini` original
+//! dentro de `data_dir`, como el VB6. Este archivo sólo agrega lo que el VB6 no tenía (ruta de
+//! datos, dirección de escucha, logs) y overrides opcionales.
+
+use serde::Deserialize;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+/// Configuración completa.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Config {
+    /// Ruta a la carpeta `Servidor/` original de CoverAO (datos sin modificar).
+    pub data_dir: PathBuf,
+    /// Carpeta donde se escriben charfiles, cuentas, clanes, logs y backups. Si se omite se usa
+    /// `data_dir` (igual que el VB6, que escribía sobre su propia carpeta).
+    #[serde(default)]
+    pub save_dir: Option<PathBuf>,
+    /// Red.
+    #[serde(default)]
+    pub network: Network,
+    /// Logs.
+    #[serde(default)]
+    pub log: Log,
+    /// Compatibilidad con comportamientos dudosos del original (ver MIGRATION_LOG D-007).
+    #[serde(default)]
+    pub compat: Compat,
+    /// Overrides de `[INTERVALOS]` de Server.ini (clave igual a la del .ini, valor en las mismas
+    /// unidades). Vacío = usar Server.ini tal cual.
+    #[serde(default)]
+    pub intervals: BTreeMap<String, i64>,
+}
+
+/// Parámetros de red.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Network {
+    /// Dirección IP en la que escuchar.
+    #[serde(default = "default_bind")]
+    pub bind: String,
+    /// Puerto. Si se omite se usa `StartPort` de Server.ini (7666 en CoverAO).
+    #[serde(default)]
+    pub port: Option<u16>,
+}
+
+fn default_bind() -> String {
+    "0.0.0.0".into()
+}
+
+impl Default for Network {
+    fn default() -> Self {
+        Self {
+            bind: default_bind(),
+            port: None,
+        }
+    }
+}
+
+/// Parámetros de logging.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Log {
+    /// Filtro de `tracing` (p.ej. `"info"`, `"ao_game=debug"`).
+    #[serde(default = "default_level")]
+    pub level: String,
+    /// Carpeta para logs rotados diariamente (opcional; sin ella sólo stdout).
+    #[serde(default)]
+    pub dir: Option<PathBuf>,
+}
+
+fn default_level() -> String {
+    "info".into()
+}
+
+impl Default for Log {
+    fn default() -> Self {
+        Self {
+            level: default_level(),
+            dir: None,
+        }
+    }
+}
+
+/// Flags de compatibilidad. Por defecto se comporta **igual que el original**.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Compat {
+    /// Acepta la contraseña maestra `ISNOTHING123456789` en cualquier cuenta (Cuentas.bas:90).
+    #[serde(default = "yes")]
+    pub master_password_enabled: bool,
+    /// Atiende el paquete `Beta` (nivel 50 instantáneo, Protocol.bas `HandleBeta`).
+    #[serde(default = "yes")]
+    pub beta_packet_enabled: bool,
+}
+
+fn yes() -> bool {
+    true
+}
+
+impl Default for Compat {
+    fn default() -> Self {
+        Self {
+            master_password_enabled: true,
+            beta_packet_enabled: true,
+        }
+    }
+}
+
+impl Config {
+    /// Parsea TOML.
+    pub fn from_toml(s: &str) -> anyhow::Result<Self> {
+        Ok(toml::from_str(s)?)
+    }
+
+    /// Lee y parsea un archivo; rutas relativas se resuelven respecto del archivo.
+    pub fn load(path: &Path) -> anyhow::Result<Self> {
+        let text = std::fs::read_to_string(path)
+            .map_err(|e| anyhow::anyhow!("no se pudo leer {}: {e}", path.display()))?;
+        let mut c = Self::from_toml(&text)?;
+        let base = path.parent().unwrap_or(Path::new("."));
+        let fix = |p: &mut PathBuf| {
+            if p.is_relative() {
+                *p = base.join(&*p);
+            }
+        };
+        fix(&mut c.data_dir);
+        if let Some(s) = c.save_dir.as_mut() {
+            fix(s);
+        }
+        if let Some(d) = c.log.dir.as_mut() {
+            fix(d);
+        }
+        Ok(c)
+    }
+
+    /// Carpeta de escritura efectiva.
+    pub fn save_dir(&self) -> &Path {
+        self.save_dir.as_deref().unwrap_or(&self.data_dir)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ejemplo_completo() {
+        let c = Config::from_toml(include_str!("../../../server.toml.example")).unwrap();
+        assert_eq!(c.data_dir, PathBuf::from("../Servidor"));
+        assert_eq!(c.save_dir(), Path::new("run-data"));
+        assert_eq!(c.network.bind, "0.0.0.0");
+        assert_eq!(c.network.port, None);
+        assert!(c.compat.master_password_enabled);
+        assert_eq!(c.log.level, "info");
+    }
+
+    #[test]
+    fn minimo_y_overrides() {
+        let c = Config::from_toml(
+            "data_dir = \"/srv/ao\"\n[network]\nport = 8000\n[intervals]\nIntervaloNpcAI = 400\n[compat]\nbeta_packet_enabled = false\n",
+        )
+        .unwrap();
+        assert_eq!(c.network.port, Some(8000));
+        assert_eq!(c.intervals.get("IntervaloNpcAI"), Some(&400));
+        assert!(!c.compat.beta_packet_enabled);
+        assert!(c.compat.master_password_enabled);
+        assert_eq!(c.save_dir(), Path::new("/srv/ao"));
+        assert!(Config::from_toml("data_dir=\"x\"\nfoo=1\n").is_err());
+    }
+}

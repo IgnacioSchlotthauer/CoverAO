@@ -17,27 +17,27 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
 - [x] 0.5 Este plan + `MIGRATION_LOG.md`
 
 ## Fase 1 – Esqueleto
-- [ ] 1.1 Workspace `server-rs/` con crates `vb6compat`, `ao-data`, `ao-protocol`, `ao-game`, `ao-server`.
+- [x] 1.1 Workspace `server-rs/` con crates `vb6compat`, `ao-data`, `ao-protocol`, `ao-game`, `ao-server`.
   Hecho cuando: compila vacío, clippy limpio.
-- [ ] 1.2 `server.toml` (ruta de datos, puerto 7666 por defecto, flags de compatibilidad, overrides
+- [x] 1.2 `server.toml` (ruta de datos, puerto 7666 por defecto, flags de compatibilidad, overrides
   de intervalos) + carga con serde. Dep: 1.1. Hecho cuando: test que parsea el ejemplo.
-- [ ] 1.3 Logging con `tracing` (stdout + archivo opcional). Dep: 1.1.
-- [ ] 1.4 Copiar scripts de extracción (`tools/proto_extract.py`, `tools/csm_check.py`) a `server-rs/tools/`.
+- [~] 1.3 Logging con `tracing` (stdout listo; archivo rotado pendiente → Fase 7). Dep: 1.1.
+- [x] 1.4 Copiar scripts de extracción (`tools/proto_extract.py`, `tools/csm_check.py`) a `server-rs/tools/`.
 
 ### vb6compat (Dep: 1.1) — cada ítem con tests de valores conocidos
-- [ ] V.1 `Integer`/`Long`/`Byte` checked ops que devuelven `Err(Overflow)` (error 6) + helpers.
-- [ ] V.2 `CInt`/`CLng`/`CByte` (redondeo bancario, rango, error 6), `Int`, `Fix`, `Round`.
-- [ ] V.3 `\` (división entera con redondeo previo de operandos), `/`, `Mod` (signo del dividendo, redondeo previo).
-- [ ] V.4 `Rnd`/`Randomize` (LCG 24 bits: `x = (x*&H43FD43FD + &HC39EC3) And &HFFFFFF`, semilla inicial &H50000) y `RandomNumber` (Matematicas.bas:49).
-- [ ] V.5 Strings 1-indexadas: `Mid$`, `Left$`, `Right$`, `InStr`, `UCase$`/`LCase$` (Latin-1), `Trim$`, `Len`, `ReadField` (General.bas).
-- [ ] V.6 `Val()` exacto (espacios intermedios, &H, exponentes), `Str$`, `CStr` de números.
-- [ ] V.7 Conversión Windows-1252 ↔ String (encoding_rs) para red y archivos.
-- [ ] V.8 INI estilo `GetPrivateProfileString`/`WritePrivateProfileString` (lectura y escritura in-place).
-- [ ] V.9 INI estilo `clsIniReader` (mismo quicksort + búsqueda binaria; sección faltante ⇒ "0").
-- [ ] V.10 Resolución de rutas case-insensitive.
-- [ ] V.11 Arrays con límites declarados (`VbArray<T>` con lbound/ubound, índice fuera ⇒ error 9).
-- [ ] V.12 `Boolean` numérico (-1/0), `IIf`, comparaciones de strings binarias (UTF-16).
-- [ ] V.13 `GetTickCount` (u32 ms envolvente, como Long con signo).
+- [x] V.1 `Integer`/`Long`/`Byte` checked ops que devuelven `Err(Overflow)` (error 6) + helpers.
+- [x] V.2 `CInt`/`CLng`/`CByte` (redondeo bancario, rango, error 6), `Int`, `Fix`, `Round`.
+- [x] V.3 `\` (división entera con redondeo previo de operandos), `/`, `Mod` (signo del dividendo, redondeo previo).
+- [x] V.4 `Rnd`/`Randomize` (LCG 24 bits: `x = (x*&H43FD43FD + &HC39EC3) And &HFFFFFF`, semilla inicial &H50000) y `RandomNumber` (Matematicas.bas:49).
+- [x] V.5 Strings 1-indexadas: `Mid$`, `Left$`, `Right$`, `InStr`, `UCase$`/`LCase$` (Latin-1), `Trim$`, `Len`, `ReadField` (General.bas).
+- [x] V.6 `Val()` exacto (espacios intermedios, &H, exponentes), `Str$`, `CStr` de números.
+- [x] V.7 Conversión Windows-1252 ↔ String (encoding_rs) para red y archivos.
+- [x] V.8 INI estilo `GetPrivateProfileString`/`WritePrivateProfileString` (lectura y escritura in-place).
+- [x] V.9 INI estilo `clsIniReader` (mismo quicksort + búsqueda binaria; sección faltante ⇒ "0").
+- [x] V.10 Resolución de rutas case-insensitive.
+- [x] V.11 Arrays con límites declarados (`VbArray<T>` con lbound/ubound, índice fuera ⇒ error 9).
+- [x] V.12 `Boolean` numérico (-1/0), `IIf`, comparaciones de strings binarias (UTF-16).
+- [x] V.13 `GetTickCount` (u32 ms envolvente, como Long con signo).
 
 ## Fase 2 – Datos (Dep: vb6compat V.7–V.10)
 - [ ] 2.1 `Server.ini` → `ServerIni` (todos los campos de LoadSini). Test: valores reales.

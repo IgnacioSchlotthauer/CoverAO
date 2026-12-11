@@ -1,0 +1,29 @@
+# Configuración del servidor CoverAO en Rust.
+# Los parámetros de juego (intervalos, MaxUsers, GMs, StartPort...) se leen de Server.ini
+# dentro de data_dir, igual que el servidor VB6 original.
+
+# Carpeta Servidor/ original (mapas, Dat/, Server.ini, Charfile/, Cuentas/, guilds/).
+data_dir = "../Servidor"
+
+# Carpeta donde escribir charfiles, cuentas, clanes, logs de juego y backups.
+# En el primer arranque se siembra copiando Charfile/, Cuentas/ y guilds/ desde data_dir.
+# Si se omite se escribe sobre data_dir, como hacía el VB6 (no recomendado si data_dir es
+# la copia de referencia).
+save_dir = "run-data"
+
+[network]
+bind = "0.0.0.0"
+# port = 7666        # por defecto: StartPort de Server.ini
+
+[log]
+level = "info"
+# dir = "logs-rs"    # logs rotados por día además de stdout
+
+[compat]
+# Comportamientos del original que conviene desactivar en producción (MIGRATION_LOG D-007).
+master_password_enabled = true   # contraseña maestra ISNOTHING123456789
+beta_packet_enabled = true       # paquete Beta: nivel 50 instantáneo
+
+[intervals]
+# Overrides de [INTERVALOS] de Server.ini, mismas claves y unidades. Ej:
+# IntervaloNpcAI = 380
