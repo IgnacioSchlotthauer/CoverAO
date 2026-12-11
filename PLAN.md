@@ -40,20 +40,26 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
 - [x] V.13 `GetTickCount` (u32 ms envolvente, como Long con signo).
 
 ## Fase 2 – Datos (Dep: vb6compat V.7–V.10)
-- [ ] 2.1 `Server.ini` → `ServerIni` (todos los campos de LoadSini). Test: valores reales.
-- [ ] 2.2 Mapas `.csm` (1..NumMaps) → `MapData`/`MapInfo` + `mapaN.dat`. Test: los 851 cargan;
+- [x] 2.1 `Server.ini` → `ServerIni` (todos los campos de LoadSini). Test: valores reales.
+- [x] 2.2 Mapas `.csm` (1..NumMaps) → `MapData`/`MapInfo` + `mapaN.dat`. Test: los 851 cargan;
   conteos de bloqueados/NPCs/TE del mapa 1 y 2 coinciden con lo leído a mano.
-- [ ] 2.3 `obj.dat` (con decodificación UTF-16) → `ObjData` completo. Test: NumObjs, 5 objetos puntuales.
-- [ ] 2.4 `NPCs.dat` → plantillas de NPC (OpenNPC). Test: 278 secciones, 3 NPCs puntuales.
-- [ ] 2.5 `Hechizos.dat` → `tHechizo`. Test: NumeroHechizos y 3 hechizos puntuales.
-- [ ] 2.6 `Balance.dat`, `Ciudades.dat`, `Head.dat`, herrería/carpintería, `Invokar.dat`,
+- [x] 2.3 `obj.dat` (con decodificación UTF-16) → `ObjData` completo. Test: NumObjs, 5 objetos puntuales.
+- [~] 2.4 `NPCs.dat` → plantillas de NPC (OpenNPC). Test: 278 secciones, 3 NPCs puntuales.
+  Hecho: lector `clsIniReader` (`GameData.npcs_dat`). `OpenNPC` escribe directo sobre `Npclist`,
+  así que se porta en `ao-game` junto con el tipo `npc` (Fase 4/5.3) con sus tests.
+- [x] 2.5 `Hechizos.dat` → `tHechizo`. Test: NumeroHechizos y 3 hechizos puntuales.
+- [x] 2.6 `Balance.dat`, `Ciudades.dat`, `Head.dat`, herrería/carpintería, `Invokar.dat`,
   `Help.dat`, `Motd.ini`, `BanIps.dat`, `NombresInvalidos.txt`, `consultas.dat`, `triggers.dat`.
-- [ ] 2.7 Charfiles: carga (`LoadUserInit`+`LoadUserStats`) y guardado (`SaveUser`) con semántica
+  (`Head.dat` y `triggers.dat` no los lee el servidor; `Help.dat`/`consultas.dat`/`AreasStats.dat`
+  se leen en tiempo de juego con GetVar y se portan con su módulo.)
+- [x] 2.7 Charfiles: carga (`LoadUserInit`+`LoadUserStats`) y guardado (`SaveUser`) con semántica
   WriteVar. Test de ida y vuelta: cargar los 19 .chr reales, guardarlos en un temp, recargarlos ⇒ iguales;
   y diff textual mínimo vs original.
-- [ ] 2.8 Cuentas `.cnt` (crear, conectar, AddUserInAccount, IsPJOfAccount). Test ida y vuelta.
-- [ ] 2.9 Clanes `guilds/` (carga LoadGuildsDB + escritura). Test con datos reales.
-- [ ] 2.10 Test global: cargar TODO `Servidor/` sin errores.
+- [x] 2.8 Cuentas `.cnt` (crear, conectar, AddUserInAccount, IsPJOfAccount). Test ida y vuelta.
+- [~] 2.9 Clanes `guilds/` (carga LoadGuildsDB + escritura). Test con datos reales.
+  Hecho: `LoadGuildsDB` (encabezados). El resto de clsClan lee/escribe con GetVar en tiempo de
+  juego y va con 5.10.
+- [x] 2.10 Test global: cargar TODO `Servidor/` sin errores.
 
 ## Fase 3 – Protocolo (Dep: V.7)
 - [ ] 3.1 `ByteQueue` equivalente a clsByteQueue (capacidad 10240, NOT_ENOUGH_DATA/SPACE, strings i16).

@@ -287,15 +287,40 @@ pub struct IniReader {
     file_data: Vec<MainNode>,
 }
 
-/// Divide como `Line Input #`: termina línea en CR o CRLF. Un LF suelto NO corta la línea
-/// (queda dentro del texto), igual que en VB6.
-pub fn line_input_split(text: &str) -> Vec<String> {
+/// Divide como `Line Input #`: termina línea en CR o CRLF.
+///
+/// En VB6 un LF suelto no corta la línea, pero los `.dat` del repo están normalizados a LF por
+/// git (en el despliegue Windows original eran CRLF). Para leerlos igual que el server original
+/// leía sus archivos CRLF, [`line_input_split`] también corta en LF (MIGRATION_LOG D-010).
+/// Esta función conserva la semántica estricta de VB6.
+pub fn line_input_split_strict(text: &str) -> Vec<String> {
     let mut out = Vec::new();
     let mut cur = String::new();
     let mut chars = text.chars().peekable();
     while let Some(c) = chars.next() {
         if c == '\r' {
             if chars.peek() == Some(&'\n') {
+                chars.next();
+            }
+            out.push(std::mem::take(&mut cur));
+        } else {
+            cur.push(c);
+        }
+    }
+    if !cur.is_empty() {
+        out.push(cur);
+    }
+    out
+}
+
+/// `Line Input #` sobre archivos que pueden venir con fin de línea LF, CR o CRLF (D-010).
+pub fn line_input_split(text: &str) -> Vec<String> {
+    let mut out = Vec::new();
+    let mut cur = String::new();
+    let mut chars = text.chars().peekable();
+    while let Some(c) = chars.next() {
+        if c == '\r' || c == '\n' {
+            if c == '\r' && chars.peek() == Some(&'\n') {
                 chars.next();
             }
             out.push(std::mem::take(&mut cur));
@@ -395,6 +420,21 @@ impl IniReader {
             }
         }
         !mid
+    }
+
+    /// Como [`get_value`](Self::get_value) pero distingue la clave inexistente: en ese caso
+    /// `GetValue` no asigna su resultado y devuelve `vbNullString` (`None`), que al pasarse a
+    /// `WriteVar` borra la clave (D-009).
+    pub fn get_value_opt(&self, main: &str, key: &str) -> Option<String> {
+        use crate::strings::ucase;
+        let i = self.find_main(&ucase(main));
+        if i >= 0 {
+            let node = &self.file_data[i as usize];
+            let j = Self::find_key(node, &ucase(key));
+            (j >= 0).then(|| node.values[j as usize].value.clone())
+        } else {
+            Some("0".to_string())
+        }
     }
 
     /// `GetValue(Main, Key)`: sección inexistente ⇒ `"0"`, clave inexistente ⇒ `""`.
@@ -565,10 +605,18 @@ mod tests {
 
     #[test]
     fn ini_reader_line_input() {
-        assert_eq!(line_input_split("a\r\nb\rc\nd"), vec!["a", "b", "c\nd"]);
+        assert_eq!(
+            line_input_split_strict("a\r\nb\rc\nd"),
+            vec!["a", "b", "c\nd"]
+        );
+        assert_eq!(
+            line_input_split("a\r\nb\rc\nd\n\ne"),
+            vec!["a", "b", "c", "d", "", "e"]
+        );
         let r = IniReader::parse("[A]\nX=1\nY=2");
-        // Todo es una sola línea en VB6: la sección queda "A" sin claves.
-        assert_eq!(r.get_value("A", "X"), "");
+        // D-010: LF suelto corta línea (archivos normalizados por git).
+        assert_eq!(r.get_value("A", "X"), "1");
+        assert_eq!(r.get_value("A", "Y"), "2");
     }
 
     #[test]

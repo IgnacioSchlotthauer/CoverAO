@@ -1,0 +1,280 @@
+//! `Dat/Hechizos.dat`: port de `CargarHechizos` (FileIO.bas:252-386), con `clsIniReader`.
+//! Ante un error, MsgBox y se deja de cargar (como `LoadOBJData`).
+
+use crate::conv::{vb, vi, vl};
+use crate::paths::DataPaths;
+use vb6compat::ini::IniReader;
+use vb6compat::strings::val;
+use vb6compat::{VbError, VbResult};
+
+/// `tHechizo` (Declares.bas:595). `Morph` no se lee del archivo.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct Hechizo {
+    pub nombre: String,
+    pub desc: String,
+    pub palabras_magicas: String,
+    pub hechizero_msg: String,
+    pub target_msg: String,
+    pub propio_msg: String,
+    /// `Tipo As TipoHechizo`
+    pub tipo: i32,
+    /// `WAV As Integer`
+    pub wav: i16,
+    /// `FXgrh As Integer`
+    pub fx_grh: i16,
+    /// `loops As Byte`
+    pub loops: u8,
+    /// `Particle As Integer`
+    pub particle: i16,
+    /// `SubeHP As Byte`
+    pub sube_h_p: u8,
+    /// `MinHP As Integer`
+    pub min_h_p: i16,
+    /// `MaxHP As Integer`
+    pub max_h_p: i16,
+    /// `SubeMana As Byte`
+    pub sube_mana: u8,
+    /// `MiMana As Integer`
+    pub mi_mana: i16,
+    /// `MaMana As Integer`
+    pub ma_mana: i16,
+    /// `SubeSta As Byte`
+    pub sube_sta: u8,
+    /// `MinSta As Integer`
+    pub min_sta: i16,
+    /// `MaxSta As Integer`
+    pub max_sta: i16,
+    /// `SubeHam As Byte`
+    pub sube_ham: u8,
+    /// `MinHam As Integer`
+    pub min_ham: i16,
+    /// `MaxHam As Integer`
+    pub max_ham: i16,
+    /// `SubeSed As Byte`
+    pub sube_sed: u8,
+    /// `MinSed As Integer`
+    pub min_sed: i16,
+    /// `MaxSed As Integer`
+    pub max_sed: i16,
+    /// `SubeAgilidad As Byte`
+    pub sube_agilidad: u8,
+    /// `MinAgilidad As Integer`
+    pub min_agilidad: i16,
+    /// `MaxAgilidad As Integer`
+    pub max_agilidad: i16,
+    /// `SubeFuerza As Byte`
+    pub sube_fuerza: u8,
+    /// `MinFuerza As Integer`
+    pub min_fuerza: i16,
+    /// `MaxFuerza As Integer`
+    pub max_fuerza: i16,
+    /// `SubeCarisma As Byte`
+    pub sube_carisma: u8,
+    /// `MinCarisma As Integer`
+    pub min_carisma: i16,
+    /// `MaxCarisma As Integer`
+    pub max_carisma: i16,
+    /// `Invisibilidad As Byte`
+    pub invisibilidad: u8,
+    /// `Paraliza As Byte`
+    pub paraliza: u8,
+    /// `Inmoviliza As Byte`
+    pub inmoviliza: u8,
+    /// `RemoverParalisis As Byte`
+    pub remover_paralisis: u8,
+    /// `RemoverEstupidez As Byte`
+    pub remover_estupidez: u8,
+    /// `RemueveInvisibilidadParcial As Byte`
+    pub remueve_invisibilidad_parcial: u8,
+    /// `CuraVeneno As Byte`
+    pub cura_veneno: u8,
+    /// `Envenena As Byte`
+    pub envenena: u8,
+    /// `Maldicion As Byte`
+    pub maldicion: u8,
+    /// `RemoverMaldicion As Byte`
+    pub remover_maldicion: u8,
+    /// `Bendicion As Byte`
+    pub bendicion: u8,
+    /// `Revivir As Byte`
+    pub revivir: u8,
+    /// `Ceguera As Byte`
+    pub ceguera: u8,
+    /// `Estupidez As Byte`
+    pub estupidez: u8,
+    /// `Invoca As Byte`
+    pub invoca: u8,
+    /// `NumNpc As Integer`
+    pub num_npc: i16,
+    /// `cant As Integer`
+    pub cant: i16,
+    /// `Mimetiza As Byte`
+    pub mimetiza: u8,
+    /// `MinSkill As Integer`
+    pub min_skill: i16,
+    /// `ManaRequerido As Integer`
+    pub mana_requerido: i16,
+    /// `StaRequerido As Integer`
+    pub sta_requerido: i16,
+    /// `Target As TargetType`
+    pub target: i32,
+    /// `NeedAnillo As Integer`
+    pub need_anillo: i16,
+    /// `NeedStaff As Integer`
+    pub need_staff: i16,
+    pub staff_affected: bool,
+    /// `Morph As Byte` (nunca se carga).
+    pub morph: u8,
+}
+
+/// Resultado de `CargarHechizos`.
+#[derive(Debug, Clone, Default)]
+pub struct SpellDb {
+    /// `Hechizos(1 To NumeroHechizos)`: índice 0 = hechizo 1.
+    pub spells: Vec<Hechizo>,
+    /// Error que cortó la carga (hechizo N, error).
+    pub error: Option<(i32, VbError)>,
+}
+
+impl SpellDb {
+    /// `NumeroHechizos`.
+    pub fn num(&self) -> i16 {
+        self.spells.len() as i16
+    }
+    /// `Hechizos(i)` con chequeo de límites.
+    pub fn get(&self, i: i32) -> VbResult<&Hechizo> {
+        if i < 1 {
+            return Err(VbError::SubscriptOutOfRange);
+        }
+        self.spells
+            .get(i as usize - 1)
+            .ok_or(VbError::SubscriptOutOfRange)
+    }
+}
+
+/// `CargarHechizos`.
+pub fn load_spells(paths: &DataPaths) -> std::io::Result<SpellDb> {
+    let leer = IniReader::load(&paths.data("Dat/Hechizos.dat"))?;
+    Ok(load_spells_from(&leer))
+}
+
+/// `CargarHechizos` sobre un lector ya inicializado.
+pub fn load_spells_from(leer: &IniReader) -> SpellDb {
+    let mut db = SpellDb::default();
+    let n = match vi(&leer.get_value("INIT", "NumeroHechizos")) {
+        Ok(n) => n,
+        Err(e) => {
+            db.error = Some((0, e));
+            return db;
+        }
+    };
+    if n < 1 {
+        db.error = Some((0, VbError::SubscriptOutOfRange));
+        return db;
+    }
+    db.spells = vec![Hechizo::default(); n as usize];
+    for i in 1..=n as i32 {
+        let mut h = Hechizo::default();
+        let r = load_one(leer, i, &mut h);
+        db.spells[i as usize - 1] = h;
+        if let Err(e) = r {
+            db.error = Some((i, e));
+            break;
+        }
+    }
+    db
+}
+
+fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
+    let sec = format!("Hechizo{i}");
+    let sec_lc = format!("hechizo{i}");
+    h.nombre = leer.get_value(&sec, "Nombre");
+    h.desc = leer.get_value(&sec, "Desc");
+    h.palabras_magicas = leer.get_value(&sec, "PalabrasMagicas");
+    h.hechizero_msg = leer.get_value(&sec, "HechizeroMsg");
+    h.target_msg = leer.get_value(&sec, "TargetMsg");
+    h.propio_msg = leer.get_value(&sec, "PropioMsg");
+    h.tipo = vl(&leer.get_value(&sec, "Tipo"))?;
+    h.wav = vi(&leer.get_value(&sec, "WAV"))?;
+    h.fx_grh = vi(&leer.get_value(&sec, "Fxgrh"))?;
+    h.loops = vb(&leer.get_value(&sec, "Loops"))?;
+    h.particle = vi(&leer.get_value(&sec, "Particle"))?;
+    h.sube_h_p = vb(&leer.get_value(&sec, "SubeHP"))?;
+    h.min_h_p = vi(&leer.get_value(&sec, "MinHP"))?;
+    h.max_h_p = vi(&leer.get_value(&sec, "MaxHP"))?;
+    h.sube_mana = vb(&leer.get_value(&sec, "SubeMana"))?;
+    h.mi_mana = vi(&leer.get_value(&sec, "MinMana"))?;
+    h.ma_mana = vi(&leer.get_value(&sec, "MaxMana"))?;
+    h.sube_sta = vb(&leer.get_value(&sec, "SubeSta"))?;
+    h.min_sta = vi(&leer.get_value(&sec, "MinSta"))?;
+    h.max_sta = vi(&leer.get_value(&sec, "MaxSta"))?;
+    h.sube_ham = vb(&leer.get_value(&sec, "SubeHam"))?;
+    h.min_ham = vi(&leer.get_value(&sec, "MinHam"))?;
+    h.max_ham = vi(&leer.get_value(&sec, "MaxHam"))?;
+    h.sube_sed = vb(&leer.get_value(&sec, "SubeSed"))?;
+    h.min_sed = vi(&leer.get_value(&sec, "MinSed"))?;
+    h.max_sed = vi(&leer.get_value(&sec, "MaxSed"))?;
+    h.sube_agilidad = vb(&leer.get_value(&sec, "SubeAG"))?;
+    h.min_agilidad = vi(&leer.get_value(&sec, "MinAG"))?;
+    h.max_agilidad = vi(&leer.get_value(&sec, "MaxAG"))?;
+    h.sube_fuerza = vb(&leer.get_value(&sec, "SubeFU"))?;
+    h.min_fuerza = vi(&leer.get_value(&sec, "MinFU"))?;
+    h.max_fuerza = vi(&leer.get_value(&sec, "MaxFU"))?;
+    h.sube_carisma = vb(&leer.get_value(&sec, "SubeCA"))?;
+    h.min_carisma = vi(&leer.get_value(&sec, "MinCA"))?;
+    h.max_carisma = vi(&leer.get_value(&sec, "MaxCA"))?;
+    h.invisibilidad = vb(&leer.get_value(&sec, "Invisibilidad"))?;
+    h.paraliza = vb(&leer.get_value(&sec, "Paraliza"))?;
+    h.inmoviliza = vb(&leer.get_value(&sec, "Inmoviliza"))?;
+    h.remover_paralisis = vb(&leer.get_value(&sec, "RemoverParalisis"))?;
+    h.remover_estupidez = vb(&leer.get_value(&sec, "RemoverEstupidez"))?;
+    h.remueve_invisibilidad_parcial = vb(&leer.get_value(&sec, "RemueveInvisibilidadParcial"))?;
+    h.cura_veneno = vb(&leer.get_value(&sec, "CuraVeneno"))?;
+    h.envenena = vb(&leer.get_value(&sec, "Envenena"))?;
+    h.maldicion = vb(&leer.get_value(&sec, "Maldicion"))?;
+    h.remover_maldicion = vb(&leer.get_value(&sec, "RemoverMaldicion"))?;
+    h.bendicion = vb(&leer.get_value(&sec, "Bendicion"))?;
+    h.revivir = vb(&leer.get_value(&sec, "Revivir"))?;
+    h.ceguera = vb(&leer.get_value(&sec, "Ceguera"))?;
+    h.estupidez = vb(&leer.get_value(&sec, "Estupidez"))?;
+    h.invoca = vb(&leer.get_value(&sec, "Invoca"))?;
+    h.num_npc = vi(&leer.get_value(&sec, "NumNpc"))?;
+    h.cant = vi(&leer.get_value(&sec, "Cant"))?;
+    h.mimetiza = vb(&leer.get_value(&sec_lc, "Mimetiza"))?;
+    h.min_skill = vi(&leer.get_value(&sec, "MinSkill"))?;
+    h.mana_requerido = vi(&leer.get_value(&sec, "ManaRequerido"))?;
+    h.sta_requerido = vi(&leer.get_value(&sec, "StaRequerido"))?;
+    h.target = vl(&leer.get_value(&sec, "Target"))?;
+    h.need_anillo = vi(&leer.get_value(&sec, "NeedAnillo"))?;
+    h.need_staff = vi(&leer.get_value(&sec, "NeedStaff"))?;
+    h.staff_affected = val(&leer.get_value(&sec, "StaffAffected")) != 0.0;
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn hechizos_dat_real() {
+        let p = DataPaths::new(
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../../../Servidor"),
+            "/nonexistent",
+        );
+        let db = load_spells(&p).unwrap();
+        assert_eq!(db.error, None);
+        assert_eq!(db.num(), 124);
+        let h = db.get(1).unwrap();
+        assert_eq!(h.nombre, "Curar veneno");
+        assert_eq!(h.palabras_magicas, "Nihil Ved");
+        assert_eq!((h.tipo, h.wav, h.fx_grh, h.loops), (2, 87, 2, 2));
+        assert_eq!((h.cura_veneno, h.min_skill, h.mana_requerido), (1, 8, 10));
+        assert_eq!((h.sta_requerido, h.target), (1, 1));
+        let h2 = db.get(2).unwrap();
+        assert_eq!(
+            h2.palabras_magicas,
+            "                                         Fi'Ge'Lain"
+        );
+        assert!(db.get(125).is_err());
+    }
+}

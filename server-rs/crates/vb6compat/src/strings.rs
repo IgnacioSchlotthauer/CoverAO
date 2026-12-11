@@ -308,18 +308,31 @@ pub fn is_numeric(s: &str) -> bool {
     str_to_num(s).is_ok()
 }
 
+static DECIMAL_SEP: std::sync::atomic::AtomicU32 = std::sync::atomic::AtomicU32::new(',' as u32);
+
+/// Separador decimal de la configuración regional que usan `CStr`/`Format` (D-008).
+/// Por defecto `,` (Windows en español, donde corría el servidor original).
+pub fn set_decimal_separator(c: char) {
+    DECIMAL_SEP.store(c as u32, std::sync::atomic::Ordering::Relaxed);
+}
+
+/// Separador decimal actual (ver [`set_decimal_separator`]).
+pub fn decimal_separator() -> char {
+    char::from_u32(DECIMAL_SEP.load(std::sync::atomic::Ordering::Relaxed)).unwrap_or(',')
+}
+
 /// `CStr(n)` para un `Double`/`Single`: hasta 15 dígitos significativos, sin ceros finales,
-/// notación científica (`1E+16`) fuera de rango, como VB6.
+/// notación científica (`1E+16`) fuera de rango, como VB6. Usa el separador decimal regional.
 pub fn cstr_f64(x: f64) -> String {
-    format_vb_float(x, 15)
+    format_vb_float(x, 15, decimal_separator())
 }
 
 /// `CStr(n)` para un `Single` (7 dígitos significativos).
 pub fn cstr_f32(x: f32) -> String {
-    format_vb_float(x as f64, 7)
+    format_vb_float(x as f64, 7, decimal_separator())
 }
 
-fn format_vb_float(x: f64, sig: usize) -> String {
+fn format_vb_float(x: f64, sig: usize, dec: char) -> String {
     if x == 0.0 {
         return "0".into();
     }
@@ -346,7 +359,7 @@ fn format_vb_float(x: f64, sig: usize) -> String {
         // Científica: d.dddE+xx
         out.push_str(&digits[..1]);
         if digits.len() > 1 {
-            out.push('.');
+            out.push(dec);
             out.push_str(&digits[1..]);
         }
         out.push('E');
@@ -359,12 +372,12 @@ fn format_vb_float(x: f64, sig: usize) -> String {
             out.push_str(&"0".repeat(e + 1 - digits.len()));
         } else {
             out.push_str(&digits[..e + 1]);
-            out.push('.');
+            out.push(dec);
             out.push_str(&digits[e + 1..]);
         }
     } else {
         out.push('0');
-        out.push('.');
+        out.push(dec);
         out.push_str(&"0".repeat((-exp - 1) as usize));
         out.push_str(digits);
     }
@@ -380,9 +393,9 @@ pub fn str_int(n: i64) -> String {
     }
 }
 
-/// `Str$(x)` para `Double`.
+/// `Str$(x)` para `Double` (siempre con `.`, no depende de la configuración regional).
 pub fn str_f64(x: f64) -> String {
-    let s = cstr_f64(x);
+    let s = format_vb_float(x, 15, '.');
     if x >= 0.0 {
         format!(" {s}")
     } else {
@@ -492,12 +505,16 @@ mod tests {
     fn cstr_numeros() {
         assert_eq!(cstr_f64(0.0), "0");
         assert_eq!(cstr_f64(1234.0), "1234");
-        assert_eq!(cstr_f64(-0.5), "-0.5");
-        assert_eq!(cstr_f64(0.1 + 0.2), "0.3");
+        // Separador regional por defecto: ',' (D-008).
+        assert_eq!(cstr_f64(-0.5), "-0,5");
+        assert_eq!(cstr_f64(0.1 + 0.2), "0,3");
         assert_eq!(cstr_f64(1e15), "1E+15");
+        assert_eq!(cstr_f64(1.5e15), "1,5E+15");
         assert_eq!(cstr_f64(123456789012345.0), "123456789012345");
-        assert_eq!(cstr_f64(0.000123), "0.000123");
-        assert_eq!(cstr_f32(0.705_547_5), "0.7055475");
+        assert_eq!(cstr_f64(0.000123), "0,000123");
+        assert_eq!(cstr_f32(0.705_547_5), "0,7055475");
+        assert_eq!(str_f64(0.5), " 0.5");
+        assert_eq!(format_vb_float(-0.5, 15, '.'), "-0.5");
         assert_eq!(str_int(5), " 5");
         assert_eq!(str_int(-5), "-5");
     }

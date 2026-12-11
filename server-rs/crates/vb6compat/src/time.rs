@@ -51,7 +51,7 @@ pub fn mask_tick(t: i32) -> i32 {
 }
 
 /// Fecha y hora "civil" para formatear como el VB6 con configuración regional española.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct VbDateTime {
     /// Año.
     pub year: i32,

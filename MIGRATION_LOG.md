@@ -43,6 +43,32 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
 - **D-009 `vbNullString` en `WriteVar`.** Pasar `vbNullString` a `WritePrivateProfileString`
   borra la clave (p.ej. `HandleCloseGuild`, y `SaveUser` con `Desc` nunca asignada: por eso
   `ETER.chr` no tiene `Desc=`). El port modela el valor como `Option<&str>`.
+- **D-010 Fin de línea LF.** Los `.dat`/`.ini`/`.chr` del repo están normalizados a LF por git
+  (en el Windows original eran CRLF). `Line Input` de VB6 no corta en un LF suelto, lo que haría
+  ilegibles esos archivos con `clsIniReader`. El port corta línea en CR, CRLF **y LF**
+  (`line_input_split`); la versión estricta queda como `line_input_split_strict`. Al escribir
+  archivos nuevos se usa CRLF (como `WritePrivateProfileString` y `Print #`); al modificar uno
+  existente se conserva su fin de línea.
+- **D-011 Archivos de datos que el VB6 escribe.** Además de Charfile/Cuentas/guilds/logs, el VB6
+  escribe en `Dat/apuestas.dat`, `Dat/AreasStats.dat`, `Dat/BanIps.dat`, `Server.ini`
+  (récord de usuarios), `WorldBackUp/`, etc. Como `Servidor/` no se puede modificar, esas
+  escrituras van a `save_dir` (copiando el original la primera vez) y las lecturas prefieren la
+  copia de `save_dir` si existe (`DataPaths::state_read`/`state_write`).
+- **D-012 `CStr` de decimales.** `CStr`/`Format` usan el separador decimal regional; por defecto
+  `,` (Windows en español), configurable con `vb6compat::strings::set_decimal_separator`. `Str$`
+  siempre usa `.`. Afecta p.ej. `EXP=` en charfiles si la experiencia tuviera decimales (los
+  charfiles reales sólo tienen enteros).
+- **D-013 Errores de carga.** Se replica el manejo de errores de cada loader: `LoadOBJData` y
+  `CargarHechizos` cortan la carga en el primer error (MsgBox); `CargarMapa` deja el mapa a medio
+  cargar; las rutinas sin `On Error` abortan y `Main` (`On Error Resume Next`) sigue con la
+  siguiente. Los errores se juntan en `GameData::load_errors` y se loguean (no hay MsgBox).
+- **D-014 Lectura de charfile todo-o-nada.** `ConnectUser` no tiene `On Error`: un error en
+  `LoadUserInit`/`LoadUserStats` aborta el login. `CharFile::load` devuelve `Err` y el juego
+  aborta el login igual. `SaveUser` sí persiste lo escrito antes de un error (cada `WriteVar` era
+  inmediato).
+- **D-015 `vbNullString` en charfiles.** `GetValue` de clsIniReader devuelve `vbNullString` si la
+  clave no existe; `SaveUser` lo pasa a `WriteVar` y la clave se borra (`Desc`, `Email`). Se
+  modelan como `Option<String>`.
 
 ## Rarezas del original (se replican)
 
@@ -61,6 +87,18 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
 
 - **R-009** `ReadField` (General.bas:501) con un número de campo mayor a la cantidad de campos
   "da la vuelta": `ReadField(4, "1-58-45", "-")` = `"1"`, `ReadField(3, "408-50", "-")` = `"408"`.
+- **R-010** `kezetorz.chr` (sólo `Head`/`Body`) no se puede cargar: `CInt("")` da error 13 y
+  el login de ese personaje falla, igual que en el VB6.
+- **R-011** `SaveUser` escribe `FACCIONES/Republicano` dos veces y `CaosMatados`/`ArmiMatados`/
+  `MiliMatados`, que `LoadUserInit` nunca lee (se pierden al reconectar).
+- **R-012** `LoadUserStats` carga `MaxAGU`/`MinAGU`/`MaxHAM`/`MinHAM` (Integer) con `CByte`:
+  valores > 255 dan error 6 y abortan el login.
+- **R-013** `CargarBackUp` sólo toma el `.dat` (MapInfo) de `WorldBackUp\`; los tiles salen
+  siempre de `Maps\MapaN.csm`.
+- **R-014** `LoadOBJData`: `StaffDamageBonus` se pisa con `CuantoAumento`; `Clave` se lee dos
+  veces; `def = (MinDef + MaxDef) / 2` con redondeo bancario.
+- **R-015** `SonidosMapas` es `As New`: `LoadSoundMapInfo` corre dos veces al arrancar (una en
+  `Class_Initialize`). Ningún `MapaN.dat` real tiene `[SONIDOS]`.
 
 ## Diferencias inevitables / no portadas
 

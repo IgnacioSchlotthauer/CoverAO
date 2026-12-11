@@ -10,7 +10,7 @@ El servidor usa **dos** mecanismos con semánticas diferentes; el port reproduce
 
 ### 1.a `GetVar` / `WriteVar` = `GetPrivateProfileString` / `WritePrivateProfileString` (FileIO.bas:1131, 1690)
 
-Se usa para: `Server.ini`, `Map.dat`, `mapaN.dat`, `Hechizos.dat` (CargarHechizos), `Balance.dat`,
+Se usa para: `Server.ini`, `Map.dat`, `mapaN.dat`, `Balance.dat`,
 `Ciudades.dat`, `Invokar.dat`, `Help.dat`, guilds, cuentas (escritura), **toda escritura de
 charfiles** (`SaveUser`) y lecturas sueltas de charfiles (`GetVar(CharPath & ...)`).
 
@@ -141,7 +141,7 @@ Alineacion, NROITEMS, Obj1..n (`obj-cant`), LanzaSpells, Sp1..n, NroCriaturas, C
 (entrenador), ReSpawn, BackUp, OrigPos, AfectaParalisis, Snd1..3, NROEXP, Exp1..n, TipoItems.
 (`PosOrig` se lee aparte con GetVar en CargarMapa.)
 
-## 5. `Hechizos.dat` (FileIO.bas:252 `CargarHechizos`, vía GetVar)
+## 5. `Hechizos.dat` (FileIO.bas:252 `CargarHechizos`, vía clsIniReader — no GetVar)
 
 `[INIT] NumeroHechizos`, secciones `[HECHIZOn]`. Claves: Nombre, Desc, PalabrasMagicas,
 HechizeroMsg, TargetMsg, PropioMsg, Tipo, WAV, Fxgrh, Loops, Particle, SubeHP/MinHP/MaxHP,

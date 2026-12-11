@@ -1,0 +1,377 @@
+//! `Dat/obj.dat`: port de `LoadOBJData` (FileIO.bas:664-908), leído con `clsIniReader`.
+//!
+//! Cada campo es `ObjData(i).Campo = Val(Leer.GetValue(...))`, o sea `Val` + redondeo bancario al
+//! tipo del campo, con error 6 si no entra. Ante cualquier error el VB6 muestra un MsgBox y
+//! **deja de cargar** (los objetos siguientes quedan en cero); [`load_objs`] devuelve el error y
+//! los objetos cargados hasta ahí.
+
+use crate::consts::{clase_to_enum, obj_type::*, NUMCLASES};
+use crate::conv::{vb, vi, vl};
+use crate::paths::DataPaths;
+use vb6compat::ini::IniReader;
+use vb6compat::num::cint;
+use vb6compat::strings::len;
+use vb6compat::{VbError, VbResult};
+
+/// `ObjData` (Declares.bas:758). Tipos según la declaración VB6.
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct ObjData {
+    pub name: String,
+    /// `OBJType As eOBJType` (Long).
+    pub obj_type: i32,
+    pub grh_index: i16,
+    pub grh_secundario: i16,
+    pub apunala: u8,
+    pub hechizo_index: i16,
+    pub foro_id: String,
+    pub min_hp: i16,
+    pub max_hp: i16,
+    pub sub_tipo: u8,
+    pub mineral_index: i16,
+    pub proyectil: i16,
+    pub municion: i16,
+    pub crucial: u8,
+    pub newbie: i16,
+    pub desde_map: i32,
+    pub hasta_map: i32,
+    pub hasta_y: u8,
+    pub hasta_x: u8,
+    pub tipo_pocion: u8,
+    pub max_modificador: i16,
+    pub min_modificador: i16,
+    pub duracion_efecto: i32,
+    pub min_skill: i16,
+    pub lingote_index: i16,
+    pub min_hit: i16,
+    pub max_hit: i16,
+    pub min_ham: i16,
+    pub min_sed: i16,
+    pub def: i16,
+    pub min_def: i16,
+    pub max_def: i16,
+    pub ropaje: i16,
+    pub weapon_anim: i16,
+    pub shield_anim: i16,
+    pub casco_anim: i16,
+    pub valor: i32,
+    pub cerrada: i16,
+    pub llave: u8,
+    pub clave: i32,
+    pub index_abierta: i16,
+    pub index_cerrada: i16,
+    pub index_cerrada_llave: i16,
+    pub raza_tipo: u8,
+    pub raza_enana: u8,
+    pub min_elv: u8,
+    pub cuanto_agrega: i16,
+    pub mujer: u8,
+    pub hombre: u8,
+    pub envenena: u8,
+    pub paraliza: u8,
+    pub agarrable: u8,
+    pub ling_h: i16,
+    pub ling_o: i16,
+    pub ling_p: i16,
+    pub madera: i16,
+    pub sk_herreria: i16,
+    pub sk_carpinteria: i16,
+    pub texto: String,
+    /// `ClaseProhibida(1 To NUMCLASES) As eClass` (índice 0 = posición 1).
+    pub clase_prohibida: [u8; NUMCLASES as usize],
+    pub clase_tipo: u8,
+    pub snd1: i16,
+    pub snd2: i16,
+    pub snd3: i16,
+    pub real: i16,
+    pub caos: i16,
+    pub milicia: i16,
+    pub staff_power: i16,
+    pub no_se_cae: i16,
+    pub anillo_power: i16,
+    pub staff_damage_bonus: i16,
+    pub defensa_magica_max: i16,
+    pub defensa_magica_min: i16,
+    pub dano_magico: i16,
+    pub refuerzo: u8,
+    pub log: u8,
+    pub no_log: u8,
+}
+
+/// Resultado de `LoadOBJData`.
+#[derive(Debug, Clone, Default)]
+pub struct ObjDb {
+    /// `ObjData(1 To NumObjDatas)`: índice 0 = objeto 1.
+    pub objs: Vec<ObjData>,
+    /// Error que cortó la carga (objeto N, error).
+    pub error: Option<(i32, VbError)>,
+}
+
+impl ObjDb {
+    /// `NumObjDatas`.
+    pub fn num(&self) -> i16 {
+        self.objs.len() as i16
+    }
+    /// `ObjData(i)` con chequeo de límites (error 9).
+    pub fn get(&self, i: i32) -> VbResult<&ObjData> {
+        if i < 1 {
+            return Err(VbError::SubscriptOutOfRange);
+        }
+        self.objs
+            .get(i as usize - 1)
+            .ok_or(VbError::SubscriptOutOfRange)
+    }
+}
+
+/// `LoadOBJData`.
+pub fn load_objs(paths: &DataPaths) -> std::io::Result<ObjDb> {
+    let leer = IniReader::load(&paths.data("Dat/obj.dat"))?;
+    Ok(load_objs_from(&leer))
+}
+
+/// `LoadOBJData` sobre un `clsIniReader` ya inicializado.
+pub fn load_objs_from(leer: &IniReader) -> ObjDb {
+    let mut db = ObjDb::default();
+    let n = match vi(&leer.get_value("INIT", "NumObjs")) {
+        Ok(n) => n,
+        Err(e) => {
+            db.error = Some((0, e));
+            return db;
+        }
+    };
+    // ReDim Preserve ObjData(1 To NumObjDatas): con n < 1 ⇒ error 9.
+    if n < 1 {
+        db.error = Some((0, VbError::SubscriptOutOfRange));
+        return db;
+    }
+    db.objs = vec![ObjData::default(); n as usize];
+    for i in 1..=n as i32 {
+        let mut o = ObjData::default();
+        let r = load_one(leer, i, &mut o);
+        db.objs[i as usize - 1] = o;
+        if let Err(e) = r {
+            db.error = Some((i, e));
+            break;
+        }
+    }
+    db
+}
+
+fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
+    let sec = format!("OBJ{object}");
+    let g = |k: &str| leer.get_value(&sec, k);
+    o.name = g("Name");
+    o.log = vb(&g("Log"))?;
+    o.no_log = vb(&g("NoLog"))?;
+    o.grh_index = vi(&g("GrhIndex"))?;
+    o.obj_type = vl(&g("ObjType"))?;
+    o.newbie = vi(&g("Newbie"))?;
+    o.sub_tipo = vb(&g("SubTipo"))?;
+
+    match o.obj_type {
+        OT_ARMADURA => {
+            if o.sub_tipo == 1 {
+                o.casco_anim = vi(&g("Anim"))?;
+            } else if o.sub_tipo == 2 {
+                o.shield_anim = vi(&g("Anim"))?;
+            }
+            o.real = vi(&g("Real"))?;
+            o.caos = vi(&g("Caos"))?;
+            o.milicia = vi(&g("Milicia"))?;
+            o.ling_h = vi(&g("LingH"))?;
+            o.ling_p = vi(&g("LingP"))?;
+            o.ling_o = vi(&g("LingO"))?;
+            o.sk_herreria = vi(&g("SkHerreria"))?;
+            o.anillo_power = vi(&leer.get_value(&format!("obj{object}"), "AnilloPower"))?;
+        }
+        OT_NUDILLOS => {
+            o.ling_h = vi(&g("LingH"))?;
+            o.ling_p = vi(&g("LingP"))?;
+            o.ling_o = vi(&g("LingO"))?;
+            o.sk_herreria = vi(&g("SkHerreria"))?;
+            o.max_hit = vi(&g("MaxHIT"))?;
+            o.min_hit = vi(&g("MinHIT"))?;
+            o.weapon_anim = vi(&g("Anim"))?;
+        }
+        OT_WEAPON => {
+            o.weapon_anim = vi(&g("Anim"))?;
+            o.apunala = vb(&g("Apuñala"))?;
+            o.envenena = vb(&g("Envenena"))?;
+            o.max_hit = vi(&g("MaxHIT"))?;
+            o.min_hit = vi(&g("MinHIT"))?;
+            o.proyectil = vi(&g("Proyectil"))?;
+            o.municion = vi(&g("Municiones"))?;
+            o.staff_power = vi(&g("StaffPower"))?;
+            o.staff_damage_bonus = vi(&g("StaffDamageBonus"))?;
+            // Se pisa inmediatamente con CuantoAumento (FileIO.bas:753).
+            o.staff_damage_bonus = vi(&g("CuantoAumento"))?;
+            o.refuerzo = vb(&g("Refuerzo"))?;
+            o.ling_h = vi(&g("LingH"))?;
+            o.ling_p = vi(&g("LingP"))?;
+            o.ling_o = vi(&g("LingO"))?;
+            o.sk_herreria = vi(&g("SkHerreria"))?;
+            o.real = vi(&g("Real"))?;
+            o.caos = vi(&g("Caos"))?;
+        }
+        OT_INSTRUMENTOS => {
+            o.snd1 = vi(&g("SND1"))?;
+            o.snd2 = vi(&g("SND2"))?;
+            o.snd3 = vi(&g("SND3"))?;
+            o.real = vi(&g("Real"))?;
+            o.caos = vi(&g("Caos"))?;
+            o.milicia = vi(&g("Milicia"))?;
+        }
+        OT_MINERALES => {
+            o.min_skill = vi(&g("MinSkill"))?;
+        }
+        OT_PUERTAS | OT_BOTELLA_VACIA | OT_BOTELLA_LLENA => {
+            o.index_abierta = vi(&g("IndexAbierta"))?;
+            o.index_cerrada = vi(&g("IndexCerrada"))?;
+            o.index_cerrada_llave = vi(&g("IndexCerradaLlave"))?;
+        }
+        OT_POCIONES => {
+            o.tipo_pocion = vb(&g("TipoPocion"))?;
+            o.max_modificador = vi(&g("MaxModificador"))?;
+            o.min_modificador = vi(&g("MinModificador"))?;
+            o.duracion_efecto = vl(&g("DuracionEfecto"))?;
+        }
+        OT_BARCOS => {
+            o.min_skill = vi(&g("MinSkill"))?;
+            o.max_hit = vi(&g("MaxHIT"))?;
+            o.min_hit = vi(&g("MinHIT"))?;
+        }
+        OT_FLECHAS => {
+            o.max_hit = vi(&g("MaxHIT"))?;
+            o.min_hit = vi(&g("MinHIT"))?;
+            o.envenena = vb(&g("Envenena"))?;
+            o.paraliza = vb(&g("Paraliza"))?;
+        }
+        OT_ANILLO => {
+            o.ling_h = vi(&g("LingH"))?;
+            o.ling_p = vi(&g("LingP"))?;
+            o.ling_o = vi(&g("LingO"))?;
+            o.sk_herreria = vi(&g("SkHerreria"))?;
+        }
+        OT_PASAJES => {
+            o.desde_map = vl(&g("Desde"))?;
+            o.hasta_map = vl(&g("Map"))?;
+            o.hasta_x = vb(&g("X"))?;
+            o.hasta_y = vb(&g("Y"))?;
+        }
+        OT_CONTENEDORES => {
+            o.cuanto_agrega = vi(&g("CuantoAgrega"))?;
+        }
+        _ => {}
+    }
+
+    o.ropaje = vi(&g("NumRopaje"))?;
+    o.hechizo_index = vi(&g("HechizoIndex"))?;
+    o.lingote_index = vi(&g("LingoteIndex"))?;
+    o.mineral_index = vi(&g("MineralIndex"))?;
+    o.max_hp = vi(&g("MaxHP"))?;
+    o.min_hp = vi(&g("MinHP"))?;
+    o.mujer = vb(&g("Mujer"))?;
+    o.hombre = vb(&g("Hombre"))?;
+    o.min_ham = vi(&g("MinHam"))?;
+    o.min_sed = vi(&g("MinAgu"))?;
+    o.min_def = vi(&g("MINDEF"))?;
+    o.max_def = vi(&g("MAXDEF"))?;
+    // (Integer + Integer) puede desbordar (error 6); luego `/` es Double ⇒ CInt bancario.
+    let suma = o.min_def.checked_add(o.max_def).ok_or(VbError::Overflow)?;
+    o.def = cint(suma as f64 / 2.0)?;
+    o.raza_tipo = vb(&g("RazaTipo"))?;
+    o.raza_enana = vb(&g("RazaEnana"))?;
+    o.min_elv = vb(&g("MinELV"))?;
+    o.no_se_cae = vi(&g("NoSeCae"))?;
+    o.valor = vl(&g("Valor"))?;
+    o.crucial = vb(&g("Crucial"))?;
+    o.cerrada = vi(&g("abierta"))?;
+    if o.cerrada == 1 {
+        o.llave = vb(&g("Llave"))?;
+        o.clave = vl(&g("Clave"))?;
+    }
+    o.clave = vl(&g("Clave"))?;
+    o.texto = g("Texto");
+    o.grh_secundario = vi(&g("VGrande"))?;
+    o.agarrable = vb(&g("Agarrable"))?;
+    o.foro_id = g("ID");
+
+    let mut i = 1;
+    let mut n = 1usize;
+    let mut s = g(&format!("CP{i}"));
+    while len(&s) > 0 {
+        let c = clase_to_enum(&s);
+        if c > 0 {
+            o.clase_prohibida[n - 1] = c;
+        }
+        if n == NUMCLASES as usize {
+            break;
+        }
+        n += 1;
+        i += 1;
+        s = g(&format!("CP{i}"));
+    }
+    o.clase_tipo = vb(&g("ClaseTipo"))?;
+    o.defensa_magica_max = vi(&g("DefensaMagicaMax"))?;
+    o.defensa_magica_min = vi(&g("DefensaMagicaMin"))?;
+    o.sk_carpinteria = vi(&g("SkCarpinteria"))?;
+    o.dano_magico = vi(&g("CuantoAumenta"))?;
+    if o.sk_carpinteria > 0 {
+        o.madera = vi(&g("Madera"))?;
+    }
+    Ok(())
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn obj_dat_real() {
+        let p = DataPaths::new(
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../../../Servidor"),
+            "/nonexistent",
+        );
+        let db = load_objs(&p).unwrap();
+        assert_eq!(db.error, None);
+        assert_eq!(db.num(), 1596);
+        let o1 = db.get(1).unwrap();
+        assert_eq!(o1.name, "Manzana Roja");
+        assert_eq!(o1.grh_index, 506);
+        assert_eq!(o1.obj_type, OT_USE_ONCE);
+        assert_eq!(o1.min_ham, 10);
+        assert_eq!(o1.valor, 2);
+        assert_eq!(o1.crucial, 1);
+        assert_eq!(o1.no_se_cae, 1);
+        assert_eq!(db.get(573).unwrap().name, "Manzana Roja (Newbies)");
+        assert!(db.get(0).is_err());
+        assert!(db.get(1597).is_err());
+    }
+
+    #[test]
+    fn def_es_promedio_bancario() {
+        let r = IniReader::parse(
+            "[INIT]\r\nNumObjs=2\r\n[OBJ1]\r\nObjType=3\r\nMINDEF=1\r\nMAXDEF=4\r\nCP1=Mago\r\nCP2=Nada\r\nCP3=Guerrero\r\n[OBJ2]\r\nMINDEF=1\r\nMAXDEF=2\r\n",
+        );
+        let db = load_objs_from(&r);
+        assert_eq!(db.error, None);
+        assert_eq!(db.objs[0].def, 2); // 2.5 ⇒ 2
+        assert_eq!(db.objs[1].def, 2); // 1.5 ⇒ 2
+                                       // CP2 inválida no escribe pero avanza N.
+        assert_eq!(db.objs[0].clase_prohibida[0], crate::consts::class::MAGO);
+        assert_eq!(db.objs[0].clase_prohibida[1], 0);
+        assert_eq!(
+            db.objs[0].clase_prohibida[2],
+            crate::consts::class::GUERRERO
+        );
+    }
+
+    #[test]
+    fn error_corta_la_carga() {
+        let r = IniReader::parse("[INIT]\r\nNumObjs=3\r\n[OBJ1]\r\nName=a\r\n[OBJ2]\r\nName=b\r\nGrhIndex=40000\r\n[OBJ3]\r\nName=c\r\n");
+        let db = load_objs_from(&r);
+        assert_eq!(db.error, Some((2, VbError::Overflow)));
+        assert_eq!(db.objs[0].name, "a");
+        assert_eq!(db.objs[1].name, "b");
+        assert_eq!(db.objs[2].name, "");
+    }
+}
