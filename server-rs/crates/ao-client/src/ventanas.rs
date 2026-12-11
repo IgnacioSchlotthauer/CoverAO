@@ -60,11 +60,20 @@ impl App {
 
     /// Dibuja todas las ventanas abiertas.
     pub fn ventanas(&mut self) {
+        let clasica = self.cfg.clasica();
         if self.v.comercio.is_some() {
-            self.v_comercio();
+            if clasica {
+                self.v_comercio_clasico();
+            } else {
+                self.v_comercio();
+            }
         }
         if self.v.banco.is_some() {
-            self.v_banco();
+            if clasica {
+                self.v_banco_clasico();
+            } else {
+                self.v_banco();
+            }
         }
         if self.v.comercio_usu.is_some() {
             self.v_comercio_usu();
@@ -90,8 +99,11 @@ impl App {
         if self.v.party {
             self.v_party();
         }
+        if self.v.mapa_local {
+            self.v_mapa_local();
+        }
         if self.v.mapa {
-            self.v_mapa();
+            self.v_mapa_mundo();
         }
         if self.v.info.is_some() {
             self.v_info();
@@ -111,12 +123,20 @@ impl App {
         if self.v.opciones.is_some() {
             self.v_opciones();
         }
+        if self.v.macro_editar.is_some() {
+            self.v_macro();
+        }
         if self.v.confirmar_salir {
             self.v_salir();
         }
         // Escape cierra las ventanas comunes (no las de comercio, que avisan al servidor).
         if self.ui.escape && !self.escribiendo && self.ui.foco.is_none() && self.mensajes.is_empty() {
-            if self.v.cantidad.take().is_some() || self.v.opciones.take().is_some() || std::mem::take(&mut self.v.confirmar_salir) {
+            if self.v.cantidad.take().is_some()
+                || self.v.opciones.take().is_some()
+                || self.v.macro_editar.take().is_some()
+                || std::mem::take(&mut self.v.menu_chat)
+                || std::mem::take(&mut self.v.confirmar_salir)
+            {
                 return;
             }
             self.v.info = None;
@@ -800,40 +820,6 @@ impl App {
         }
     }
 
-    // ------------------------------------------------------------------ Mapa del mundo
-
-    fn v_mapa(&mut self) {
-        let a = r(20.0, 20.0, 760.0, 560.0);
-        if self.ventana(a, "Mapa del mundo") {
-            self.v.mapa = false;
-            return;
-        }
-        let area = r(a.x + 10.0, a.y + 30.0, 480.0, 367.0);
-        if let Some(t) = self.r.interfaz("mapa.jpg") {
-            self.ui.imagen(&t, area, WHITE);
-        } else {
-            self.ui.rect(area, BLACK);
-            self.ui.texto_centrado("(no se encontró Interfaces/mapa.jpg)", area.x + area.w / 2.0, area.y + area.h / 2.0, 13.0, ui::C_GRIS);
-        }
-        // Mapa actual, grande, con la posición.
-        let m = r(a.x + 500.0, a.y + 30.0, 250.0, 250.0);
-        if let Some((_, t)) = &self.ultimo_minimapa {
-            let t = t.clone();
-            self.ui.imagen(&t, m, WHITE);
-        }
-        self.ui.borde(m, ui::C_BORDE);
-        let (ux, uy) = (self.mundo.user_x as f32 - 0.5, self.mundo.user_y as f32 - 0.5);
-        let parpadeo = (get_time() * 3.0) as i64 % 2 == 0;
-        let c = if parpadeo { Color::from_rgba(255, 40, 40, 255) } else { WHITE };
-        self.ui.rect(r(m.x + ux * 2.5 - 3.0, m.y + uy * 2.5 - 3.0, 6.0, 6.0), c);
-        let nombre = self.mundo.nombre_mapa.clone();
-        self.ui.texto_ex(&nombre, m.x, m.y + m.h + 8.0, 14.0, ui::C_TITULO, true);
-        self.ui.texto(&format!("Mapa {}  —  X: {}  Y: {}", self.mundo.mapa, self.mundo.user_x, self.mundo.user_y), m.x, m.y + m.h + 28.0, 13.0, ui::C_TEXTO);
-        if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 38.0, 100.0, 28.0), "Cerrar") {
-            self.v.mapa = false;
-        }
-    }
-
     // ------------------------------------------------------------------ Diálogos
 
     fn v_cantidad(&mut self) {
@@ -988,7 +974,7 @@ impl App {
                     }
                 }
                 let yy = y + por_col as f32 * 25.0 + 4.0;
-                self.ui.casilla(x, yy, "Las flechas también mueven", &mut o.cfg.teclas.flechas_tambien);
+                self.ui.casilla(x, yy, "WASD también camina", &mut o.cfg.teclas.wasd);
                 if self.ui.boton(r(x + 256.0, yy - 4.0, 200.0, 22.0), "Volver a las de fábrica") {
                     o.cfg.teclas = Default::default();
                     o.esperando_tecla = None;
@@ -1010,6 +996,10 @@ impl App {
             }
             3 => {
                 let c = &mut o.cfg.juego;
+                let mut clasica = c.interfaz != "nueva";
+                self.ui.casilla(x, y, "Interfaz clásica (la del cliente viejo)", &mut clasica);
+                c.interfaz = if clasica { "clasica" } else { "nueva" }.to_string();
+                y += 26.0;
                 self.ui.casilla(x, y, "Mostrar los nombres de los personajes", &mut c.nombres);
                 y += 26.0;
                 self.ui.casilla(x, y, "Preguntar la cantidad al tirar objetos", &mut c.confirmar_tirar);
@@ -1111,5 +1101,6 @@ fn teclas_editables(t: &mut crate::config::Teclas) -> Vec<(&'static str, &mut St
         ("Pantalla completa", &mut t.pantalla_completa),
         ("Música", &mut t.musica),
         ("Salir", &mut t.salir),
+        ("Macro de trabajo", &mut t.macro_trabajo),
     ]
 }

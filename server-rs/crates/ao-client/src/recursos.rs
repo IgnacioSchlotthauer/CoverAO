@@ -198,6 +198,24 @@ impl Recursos {
         t
     }
 
+    /// Imagen que viene dentro del ejecutable (`assets/clasica/`): las que el cliente viejo
+    /// guardaba en sus `.frx` (íconos de los modos, mapa del mundo).
+    pub fn incrustada(&mut self, nombre: &str) -> Option<Texture2D> {
+        let clave = format!("@{nombre}");
+        if let Some(t) = self.interfaces.get(&clave) {
+            return t.clone();
+        }
+        let bytes = bytes_incrustada(nombre);
+        let t = ao_recursos::imagen::decodificar(bytes)
+            .map(|img| {
+                let t = Texture2D::from_rgba8(img.ancho as u16, img.alto as u16, &img.px);
+                t.set_filter(FilterMode::Linear);
+                t
+            })
+            .ok();
+        self.interfaces.insert(clave, t.clone());
+        t
+    }
 
     /// Libera las texturas (al cambiar de mapa, si hay demasiadas cargadas).
     pub fn liberar_texturas_si_hace_falta(&mut self) {
@@ -349,5 +367,53 @@ impl Anim {
     /// Índice de cuadro (desde 0) para dibujar.
     pub fn indice(&self) -> usize {
         (self.cuadro.floor() as usize).saturating_sub(1)
+    }
+}
+
+/// Nombres de las imágenes incrustadas (ver [`Recursos::incrustada`]).
+#[cfg(test)]
+const INCRUSTADAS: [&str; 11] = [
+    "modocombate",
+    "nomodocombate",
+    "modoseguro",
+    "nomodoseguro",
+    "modorol",
+    "nomodorol",
+    "mapa-superficie",
+    "mapa-inframundo",
+    "Superficie",
+    "Inframundo",
+    "Cover AO",
+];
+
+fn bytes_incrustada(nombre: &str) -> &'static [u8] {
+    match nombre {
+        "modocombate" => include_bytes!("../assets/clasica/modocombate.bmp"),
+        "nomodocombate" => include_bytes!("../assets/clasica/nomodocombate.bmp"),
+        "modoseguro" => include_bytes!("../assets/clasica/modoseguro.bmp"),
+        "nomodoseguro" => include_bytes!("../assets/clasica/nomodoseguro.bmp"),
+        "modorol" => include_bytes!("../assets/clasica/modorol.bmp"),
+        "nomodorol" => include_bytes!("../assets/clasica/nomodorol.bmp"),
+        "mapa-superficie" => include_bytes!("../assets/clasica/mapa-superficie.bmp"),
+        "mapa-inframundo" => include_bytes!("../assets/clasica/mapa-inframundo.bmp"),
+        "Superficie" => include_bytes!("../assets/clasica/Superficie.jpg"),
+        "Inframundo" => include_bytes!("../assets/clasica/Inframundo.jpg"),
+        "Cover AO" => include_bytes!("../assets/clasica/Cover AO.jpg"),
+        _ => &[],
+    }
+}
+
+#[cfg(test)]
+mod tests_incrustadas {
+    use super::*;
+
+    /// Las imágenes de la interfaz clásica que van dentro del ejecutable se pueden leer.
+    #[test]
+    fn incrustadas_se_decodifican() {
+        for n in INCRUSTADAS {
+            let img = ao_recursos::imagen::decodificar(bytes_incrustada(n)).unwrap_or_else(|e| panic!("{n}: {e}"));
+            assert!(img.ancho > 0 && img.alto > 0, "{n}");
+        }
+        assert!(bytes_incrustada("otra").is_empty());
     }
 }

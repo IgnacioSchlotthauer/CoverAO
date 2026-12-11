@@ -103,7 +103,6 @@ pub struct Item {
     pub cantidad: i32,
     pub equipado: bool,
     pub grh: i16,
-    #[allow(dead_code)]
     pub tipo: u8,
     pub max_hit: i16,
     pub min_hit: i16,
@@ -306,6 +305,16 @@ pub struct VOpciones {
     pub pestana: usize,
 }
 
+/// Ventana para asignar un macro a una tecla F.
+#[derive(Default, Clone)]
+pub struct VMacro {
+    /// 0..11 (F1..F11).
+    pub indice: usize,
+    /// Acción elegida (1 comando, 2 hechizo, 3 equipar, 4 usar).
+    pub accion: u8,
+    pub comando: String,
+}
+
 /// Ventanas del juego (todas opcionales; pueden estar varias abiertas).
 #[derive(Default)]
 pub struct Ventanas {
@@ -323,6 +332,14 @@ pub struct Ventanas {
     pub skills: Option<[u8; NUM_SKILLS]>,
     pub opciones: Option<VOpciones>,
     pub mapa: bool,
+    /// Imagen del mapa del mundo: 0 superficie, 1 inframundo, 2 Cover AO.
+    pub mapa_capa: u8,
+    /// Mapa del lugar donde se está (`frmMap`, al usar un objeto de tipo mapa).
+    pub mapa_local: bool,
+    /// Asignar un macro (`frmBindKey`).
+    pub macro_editar: Option<VMacro>,
+    /// Menú del ícono al lado de las pestañas del chat (`Shermie`).
+    pub menu_chat: bool,
     pub party: bool,
     pub cantidad: Option<(Cantidad, String)>,
     pub peticion: Option<String>,
@@ -345,6 +362,7 @@ impl Ventanas {
             || self.fundar.is_some()
             || self.opciones.is_some()
             || self.solicitud_clan.is_some()
+            || self.macro_editar.is_some()
             || self.confirmar_salir
     }
 }
@@ -357,6 +375,7 @@ pub struct Intervalos {
     pub trabajo: f64,
     pub flechas: f64,
     pub mover_chequeo: f64,
+    pub actualizar: f64,
 }
 
 pub struct App {
@@ -420,6 +439,12 @@ pub struct App {
     /// sobre una ventana no lleguen al mapa ni al panel de abajo.
     pub zonas: Vec<crate::ui::R>,
     pub zonas_prev: Vec<crate::ui::R>,
+    /// Última baldosa en la que se hizo click (`tX`, `tY`), para el macro de trabajo.
+    pub ultimo_click_mundo: (u8, u8),
+    /// Macro de trabajo prendido: momento del próximo uso.
+    pub macro_trabajo: Option<f64>,
+    /// Mapa del lugar dibujado a 6 píxeles por baldosa (`frmMap`), por número de mapa.
+    pub mapa_local_rt: Option<(i16, RenderTarget)>,
 }
 
 impl App {
@@ -484,6 +509,9 @@ impl App {
             ultimo_cuadro: 0.0,
             zonas: Vec::new(),
             zonas_prev: Vec::new(),
+            ultimo_click_mundo: (50, 50),
+            macro_trabajo: None,
+            mapa_local_rt: None,
         }
     }
 
@@ -560,6 +588,8 @@ impl App {
         self.inv_sel = None;
         self.hech_sel = None;
         self.v = Ventanas::default();
+        self.macro_trabajo = None;
+        self.mapa_local_rt = None;
         self.usando_skill = 0;
         self.escribiendo = false;
         self.texto_chat.clear();

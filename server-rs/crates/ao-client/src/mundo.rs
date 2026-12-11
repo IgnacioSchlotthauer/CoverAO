@@ -260,9 +260,12 @@ impl Mundo {
 
     /// ¿Hay techo sobre la posición del personaje? (`bTecho`).
     pub fn bajo_techo(&self) -> bool {
-        self.b(self.user_x, self.user_y)
-            .map(|b| matches!(b.trigger, 1 | 2 | 4 | 7) || b.trigger >= 20)
-            .unwrap_or(false)
+        self.techo_en(self.user_x, self.user_y)
+    }
+
+    /// ¿La baldosa (x, y) está bajo un techo? (los triggers que usa `bTecho`).
+    pub fn techo_en(&self, x: i32, y: i32) -> bool {
+        self.b(x, y).map(|b| matches!(b.trigger, 1 | 2 | 4 | 7) || b.trigger >= 20).unwrap_or(false)
     }
 
     /// `HayAgua`.
@@ -654,6 +657,13 @@ impl Mundo {
         let luz = self.luz;
         let nombres = self.nombres;
         let es_user = ci == self.user_char;
+        // En el cliente viejo los nombres y diálogos se dibujan antes que los techos, así que
+        // un personaje dentro de una casa no se ve (ni su nombre ni lo que dice) si uno está
+        // afuera. Acá los textos van aparte: se apagan junto con el techo.
+        let alfa_texto = match self.personajes.get(&ci) {
+            Some(p) if self.techo_en(p.x, p.y) => 1.0 - self.alfa_techo / 255.0,
+            _ => 1.0,
+        };
         let Some(p) = self.personajes.get_mut(&ci) else { return };
         let mut movio = false;
         if p.moviendo {
@@ -759,8 +769,9 @@ impl Mundo {
         }
 
         // Nombre.
-        if nombres && !p.invisible && !p.nombre.is_empty() {
-            let col = p.color_nombre.unwrap_or(Color::from_rgba(255, 255, 255, 255));
+        if nombres && !p.invisible && !p.nombre.is_empty() && alfa_texto > 0.02 {
+            let mut col = p.color_nombre.unwrap_or(Color::from_rgba(255, 255, 255, 255));
+            col.a *= alfa_texto;
             let (n1, n2) = match p.nombre.find('<') {
                 Some(i) => (p.nombre[..i].trim_end().to_string(), p.nombre[i..].to_string()),
                 None => (p.nombre.clone(), String::new()),
@@ -793,14 +804,16 @@ impl Mundo {
             let t = (get_time() - dl.inicio) * 1000.0;
             if t > dl.vida_ms {
                 p.dialogo = None;
-            } else {
+            } else if alfa_texto > 0.02 {
+                let mut color = dl.color;
+                color.a *= alfa_texto;
                 let base = y + hy - 4.0 - (dl.lineas.len() as f32) * 13.0;
                 for (k, l) in dl.lineas.iter().enumerate() {
                     self.textos.push(TextoMundo {
                         texto: l.clone(),
                         x: x + 16.0,
                         y: base + k as f32 * 13.0,
-                        color: dl.color,
+                        color,
                         centrado: true,
                         negrita: true,
                         tam: 11.0,

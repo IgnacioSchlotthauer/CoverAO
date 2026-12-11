@@ -11,6 +11,8 @@ use crate::ui::{self, r, OpcCampo, R};
 
 /// Rectángulo del mundo dentro de la interfaz de 800×600.
 pub const VISTA: R = r(8.0, 118.0, PX_W, PX_H);
+/// El mismo rectángulo en la interfaz clásica (`MainViewPic` de `frmMain`).
+pub const VISTA_CLASICA: R = r(14.0, 137.0, PX_W, PX_H);
 const CONSOLA: R = r(8.0, 6.0, 544.0, 108.0);
 const CHAT: R = r(8.0, 540.0, 544.0, 22.0);
 const PANEL_X: f32 = 560.0;
@@ -29,13 +31,46 @@ const SKILL_MAGIA: u8 = 8;
 const SKILL_PROYECTILES: u8 = 6;
 
 impl App {
+    /// Tecla asignada a una acción. Con WASD prendido, W/A/S/D son para caminar: si la acción
+    /// estaba en una de esas letras (agarrar en A y domar en D, como el cliente viejo) pasa a
+    /// Q y Z; las demás quedan sin tecla. Las teclas F1–F11 con un macro asignado son del macro.
     fn tecla(&self, nombre: &str) -> Option<KeyCode> {
-        nombre_a_tecla(nombre)
+        let k = nombre_a_tecla(nombre)?;
+        if self.cfg.teclas.wasd && es_wasd(k) {
+            return None;
+        }
+        if self.macro_en(k).is_some() {
+            return None;
+        }
+        Some(k)
+    }
+
+    /// Índice del macro asignado a la tecla `k` (F1..F11), si hay uno.
+    pub fn macro_en(&self, k: KeyCode) -> Option<usize> {
+        const F: [KeyCode; 11] = [
+            KeyCode::F1,
+            KeyCode::F2,
+            KeyCode::F3,
+            KeyCode::F4,
+            KeyCode::F5,
+            KeyCode::F6,
+            KeyCode::F7,
+            KeyCode::F8,
+            KeyCode::F9,
+            KeyCode::F10,
+            KeyCode::F11,
+        ];
+        if self.pantalla != Pantalla::Juego {
+            return None;
+        }
+        let i = F.iter().position(|&f| f == k)?;
+        self.cfg.macros.get(i).filter(|m| m.accion != 0).map(|_| i)
     }
 
     fn apretada(&self, nombre: &str) -> bool {
         match self.tecla(nombre) {
             Some(KeyCode::LeftControl) => is_key_pressed(KeyCode::LeftControl) || is_key_pressed(KeyCode::RightControl),
+            Some(KeyCode::LeftShift) => is_key_pressed(KeyCode::LeftShift) || is_key_pressed(KeyCode::RightShift),
             Some(k) => is_key_pressed(k),
             None => false,
         }
@@ -86,16 +121,18 @@ impl App {
     fn direccion_apretada(&self) -> Option<u8> {
         let t = &self.cfg.teclas;
         let flechas = t.flechas_tambien;
-        if self.abajo(&t.arriba) || (flechas && is_key_down(KeyCode::Up)) {
+        let wasd = t.wasd;
+        // Mismo orden que `CheckKeys`: arriba, derecha, abajo, izquierda.
+        if self.abajo(&t.arriba) || (flechas && is_key_down(KeyCode::Up)) || (wasd && is_key_down(KeyCode::W)) {
             return Some(mundo::NORTE);
         }
-        if self.abajo(&t.derecha) || (flechas && is_key_down(KeyCode::Right)) {
+        if self.abajo(&t.derecha) || (flechas && is_key_down(KeyCode::Right)) || (wasd && is_key_down(KeyCode::D)) {
             return Some(mundo::ESTE);
         }
-        if self.abajo(&t.abajo) || (flechas && is_key_down(KeyCode::Down)) {
+        if self.abajo(&t.abajo) || (flechas && is_key_down(KeyCode::Down)) || (wasd && is_key_down(KeyCode::S)) {
             return Some(mundo::SUR);
         }
-        if self.abajo(&t.izquierda) || (flechas && is_key_down(KeyCode::Left)) {
+        if self.abajo(&t.izquierda) || (flechas && is_key_down(KeyCode::Left)) || (wasd && is_key_down(KeyCode::A)) {
             return Some(mundo::OESTE);
         }
         None
@@ -177,11 +214,22 @@ impl App {
         self.enviar(C::Work { skill: SKILL_MAGIA });
     }
 
+    /// Rectángulo del mundo según la interfaz elegida.
+    pub fn vista(&self) -> R {
+        if self.cfg.clasica() {
+            VISTA_CLASICA
+        } else {
+            VISTA
+        }
+    }
+
     fn click_mundo(&mut self, izquierdo: bool, doble: bool) {
-        let px = self.ui.mouse.x - VISTA.x;
-        let py = self.ui.mouse.y - VISTA.y;
+        let vista = self.vista();
+        let px = self.ui.mouse.x - vista.x;
+        let py = self.ui.mouse.y - vista.y;
         let (tx, ty) = self.mundo.baldosa_en(px, py);
         let (x, y) = (tx as u8, ty as u8);
+        self.ultimo_click_mundo = (x, y);
         if !izquierdo {
             self.enviar(C::DoubleClick { x, y });
             return;
@@ -231,10 +279,48 @@ impl App {
             self.ui.foco = Some(ui::id("chat"));
             return;
         }
-        if self.abajo(&t.atacar) {
+        // Como `Form_KeyUp`: un golpe por cada vez que se aprieta (mantener no repite) y no
+        // con Shift.
+        let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
+        if self.apretada(&t.atacar) && !shift {
+            self.desactivar_macro_trabajo();
             self.atacar();
         }
-        if self.apretada(&t.agarrar) {
+        // F1..F11 con macro asignado (`frmBindKey.Bind_Accion`).
+        for k in [
+            KeyCode::F1,
+            KeyCode::F2,
+            KeyCode::F3,
+            KeyCode::F4,
+            KeyCode::F5,
+            KeyCode::F6,
+            KeyCode::F7,
+            KeyCode::F8,
+            KeyCode::F9,
+            KeyCode::F10,
+            KeyCode::F11,
+        ] {
+            if is_key_pressed(k) {
+                if let Some(i) = self.macro_en(k) {
+                    self.ejecutar_macro(i);
+                }
+            }
+        }
+        if self.apretada(&t.macro_trabajo) {
+            if self.macro_trabajo.is_some() {
+                self.desactivar_macro_trabajo();
+            } else {
+                self.activar_macro_trabajo();
+            }
+        }
+        let con_wasd = |n: &str, alt: &str| -> String {
+            if t.wasd && nombre_a_tecla(n).is_some_and(es_wasd) {
+                alt.to_string()
+            } else {
+                n.to_string()
+            }
+        };
+        if self.apretada(&con_wasd(&t.agarrar, "Q")) {
             self.enviar(C::PickUp);
         }
         if self.apretada(&t.tirar) {
@@ -246,7 +332,7 @@ impl App {
         if self.apretada(&t.equipar) {
             self.equipar_item();
         }
-        if self.apretada(&t.domar) {
+        if self.apretada(&con_wasd(&t.domar, "Z")) {
             self.trabajo(12);
         }
         if self.apretada(&t.robar) {
@@ -268,7 +354,8 @@ impl App {
         if self.apretada(&t.nombres) {
             self.mundo.nombres = !self.mundo.nombres;
         }
-        if self.apretada(&t.actualizar_posicion) {
+        if self.apretada(&t.actualizar_posicion) && get_time() >= self.iv.actualizar {
+            self.iv.actualizar = get_time() + 1.0;
             self.enviar(C::RequestPositionUpdate);
         }
         if self.apretada(&t.meditar) {
@@ -339,6 +426,7 @@ impl App {
     pub fn pantalla_juego(&mut self, ms: f32) {
         clear_background(Color::from_rgba(12, 10, 8, 255));
         // Si el mouse está sobre una ventana, el HUD de abajo no recibe el click.
+        self.ui.clasico = self.cfg.clasica();
         self.zonas_prev = std::mem::take(&mut self.zonas);
         let tapado = self.zonas_prev.iter().any(|z| z.contiene(self.ui.mouse)) || self.v.alguna_modal() || !self.mensajes.is_empty();
         let guardado = (self.ui.click, self.ui.click_der, self.ui.doble_click, self.ui.rueda);
@@ -348,13 +436,17 @@ impl App {
             self.ui.doble_click = false;
             self.ui.rueda = 0.0;
         }
-        self.dibujar_marco();
-        self.dibujar_mundo(ms);
-        self.dibujar_consola();
-        self.dibujar_chat();
-        self.dibujar_estado();
-        self.dibujar_panel();
-        self.dibujar_minimapa();
+        if self.cfg.clasica() {
+            self.dibujar_clasica(ms);
+        } else {
+            self.dibujar_marco();
+            self.dibujar_mundo(ms);
+            self.dibujar_consola(CONSOLA, 12.5, 15.0, self.consola_filtro);
+            self.dibujar_chat(CHAT);
+            self.dibujar_estado();
+            self.dibujar_panel();
+            self.dibujar_minimapa();
+        }
         if tapado {
             (self.ui.click, self.ui.click_der, self.ui.doble_click, self.ui.rueda) = guardado;
         }
@@ -365,18 +457,22 @@ impl App {
         }
 
         // Entrada.
+        let vista = self.vista();
+        let chat = if self.cfg.clasica() { crate::clasica::CHAT } else { CHAT };
         let modal = self.v.alguna_modal() || !self.mensajes.is_empty() || self.conectando;
         let chat_cerrado = std::mem::take(&mut self.chat_cerrado);
         if !self.escribiendo && !modal && self.ui.foco.is_none() && !chat_cerrado {
             self.teclado_juego();
-            if !self.mundo.user_moving && get_time() >= self.iv.mover_chequeo {
+            // Como `CheckKeys`: no se camina comerciando ni con la bóveda abierta.
+            let comerciando = self.v.comercio.is_some() || self.v.banco.is_some() || self.v.comercio_usu.is_some();
+            if !comerciando && !self.mundo.user_moving && get_time() >= self.iv.mover_chequeo {
                 if let Some(d) = self.direccion_apretada() {
                     self.mover(d);
                     self.iv.mover_chequeo = get_time() + 0.056;
                 }
             }
         }
-        if !modal && VISTA.contiene(self.ui.mouse) && !self.ui.click_usado {
+        if !modal && vista.contiene(self.ui.mouse) && !self.ui.click_usado {
             if self.ui.click {
                 self.ui.click_usado = true;
                 self.ui.foco = None;
@@ -388,13 +484,14 @@ impl App {
         }
         if self.ui.click && !self.ui.click_usado {
             // Click en ningún lado: suelta el foco de los campos.
-            if !CHAT.contiene(self.ui.mouse) {
+            if !chat.contiene(self.ui.mouse) {
                 self.ui.foco = None;
                 if self.escribiendo && self.texto_chat.is_empty() {
                     self.escribiendo = false;
                 }
             }
         }
+        self.atender_macro_trabajo();
         // Ping automático cada 5 s.
         if get_time() >= self.proximo_ping {
             self.proximo_ping = get_time() + 5.0;
@@ -403,13 +500,15 @@ impl App {
     }
 
     fn dibujar_marco(&mut self) {
+        let vista = self.vista();
         let u = &self.ui;
         u.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::from_rgba(24, 19, 14, 255));
         u.rect(r(PANEL_X - 2.0, 0.0, 1.0, ui::ALTO), ui::C_BORDE_OSCURO);
-        u.borde(r(VISTA.x - 1.0, VISTA.y - 1.0, VISTA.w + 2.0, VISTA.h + 2.0), ui::C_BORDE);
+        u.borde(r(vista.x - 1.0, vista.y - 1.0, vista.w + 2.0, vista.h + 2.0), ui::C_BORDE);
     }
 
-    fn dibujar_mundo(&mut self, ms: f32) {
+    pub fn dibujar_mundo(&mut self, ms: f32) {
+        let vista = self.vista();
         let rt = match &self.rt_mundo {
             Some(rt) => rt.clone(),
             None => {
@@ -428,7 +527,7 @@ impl App {
             draw_rectangle(0.0, 0.0, PX_W, PX_H, Color::new(0.0, 0.0, 0.0, 0.92));
         }
         set_default_camera();
-        let (x, y, s) = (self.ui.x(VISTA.x), self.ui.y(VISTA.y), self.ui.escala);
+        let (x, y, s) = (self.ui.x(vista.x), self.ui.y(vista.y), self.ui.escala);
         draw_texture_ex(
             &rt.texture,
             x,
@@ -438,12 +537,12 @@ impl App {
         );
         // Nombres y diálogos, nítidos a la resolución de la pantalla.
         let textos = std::mem::take(&mut self.mundo.textos);
-        self.ui.recortar(Some(VISTA));
+        self.ui.recortar(Some(vista));
         for t in &textos {
             if t.x < -60.0 || t.x > PX_W + 60.0 || t.y < -40.0 || t.y > PX_H + 20.0 {
                 continue;
             }
-            let (vx, vy) = (VISTA.x + t.x, VISTA.y + t.y);
+            let (vx, vy) = (vista.x + t.x, vista.y + t.y);
             if t.centrado {
                 let w = self.ui.ancho_texto_ex(&t.texto, t.tam, t.negrita);
                 self.ui.texto_contorno(&t.texto, vx - w / 2.0, vy, t.tam, t.color, t.negrita);
@@ -455,7 +554,7 @@ impl App {
         self.mundo.textos = textos;
         // Cartel.
         if let Some((texto, grh)) = self.v.cartel.clone() {
-            let a = r(VISTA.x + 112.0, VISTA.y + 40.0, 320.0, 200.0);
+            let a = r(vista.x + 112.0, vista.y + 40.0, 320.0, 200.0);
             self.ui.panel(a);
             if grh > 0 {
                 let (w, h) = self.r.tamano(grh as i32);
@@ -472,7 +571,7 @@ impl App {
             }
         }
         // Estados sobre la vista.
-        let mut y = VISTA.y + 4.0;
+        let mut y = vista.y + 4.0;
         let estados = [
             (self.user.meditando, "Meditando"),
             (self.user.descansando, "Descansando"),
@@ -485,23 +584,23 @@ impl App {
         ];
         for (on, t) in estados {
             if on {
-                self.ui.texto_contorno(t, VISTA.x + 6.0, y, 13.0, Color::from_rgba(255, 220, 120, 255), true);
+                self.ui.texto_contorno(t, vista.x + 6.0, y, 13.0, Color::from_rgba(255, 220, 120, 255), true);
                 y += 16.0;
             }
         }
         if self.user.muerto() {
             self.ui.texto_contorno(
                 "Estás muerto. Buscá un sacerdote o escribí /RESUCITAR cerca de uno.",
-                VISTA.x + 6.0,
-                VISTA.y + VISTA.h - 22.0,
+                vista.x + 6.0,
+                vista.y + vista.h - 22.0,
                 13.0,
                 Color::from_rgba(255, 120, 120, 255),
                 true,
             );
         }
         // Objeto bajo el mouse.
-        if VISTA.contiene(self.ui.mouse) && self.v.cartel.is_none() {
-            let (tx, ty) = self.mundo.baldosa_en(self.ui.mouse.x - VISTA.x, self.ui.mouse.y - VISTA.y);
+        if vista.contiene(self.ui.mouse) && self.v.cartel.is_none() {
+            let (tx, ty) = self.mundo.baldosa_en(self.ui.mouse.x - vista.x, self.ui.mouse.y - vista.y);
             if let Some(o) = self.mundo.b(tx, ty).and_then(|b| b.obj.as_ref()) {
                 if !o.nombre.is_empty() {
                     self.ui.ayuda = Some(o.nombre.clone());
@@ -510,14 +609,16 @@ impl App {
         }
     }
 
-    fn dibujar_consola(&mut self) {
-        let a = CONSOLA;
-        self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.75));
-        self.ui.borde(a, ui::C_BORDE_OSCURO);
-        let tam = 12.5;
-        let alto = 15.0;
+    /// Consola (`RecChat`): `filtro` elige el canal (`None` = todos).
+    pub fn dibujar_consola(&mut self, a: R, tam: f32, alto: f32, filtro: Option<Canal>) {
+        let clasica = self.cfg.clasica();
+        if clasica {
+            self.ui.rect(a, BLACK);
+        } else {
+            self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.75));
+            self.ui.borde(a, ui::C_BORDE_OSCURO);
+        }
         let visibles = ((a.h - 6.0) / alto) as usize;
-        let filtro = self.consola_filtro;
         // Partir las líneas al ancho de la consola (desde las más nuevas).
         let mut filas: Vec<(String, Color, bool)> = Vec::new();
         let necesarias = visibles + self.consola_scroll;
@@ -544,17 +645,23 @@ impl App {
             }
         }
         let desde = self.consola_scroll.min(filas.len());
+        // La clásica se llena desde arriba, como el `RichTextBox` del viejo.
+        let mostradas = filas.len().saturating_sub(desde).min(visibles);
         for (k, (t, c, b)) in filas.iter().skip(desde).take(visibles).enumerate() {
-            let y = a.y + a.h - 4.0 - (k + 1) as f32 * alto;
-            self.ui.texto_ex(t, a.x + 6.0, y, tam, *c, *b);
+            let y = if clasica {
+                a.y + 3.0 + (mostradas - 1 - k) as f32 * alto
+            } else {
+                a.y + a.h - 4.0 - (k + 1) as f32 * alto
+            };
+            self.ui.texto_ex(t, a.x + if clasica { 3.0 } else { 6.0 }, y, tam, *c, *b);
         }
-        if self.consola_scroll > 0 {
+        if self.consola_scroll > 0 && !clasica {
             self.ui.texto_ex("▼ más nuevos (rueda del mouse)", a.x + a.w - 190.0, a.y + a.h - 15.0, 11.0, ui::C_TITULO, false);
         }
     }
 
-    fn dibujar_chat(&mut self) {
-        let a = CHAT;
+    pub fn dibujar_chat(&mut self, a: R) {
+        let clasica = self.cfg.clasica();
         if self.escribiendo && self.ui.foco.is_some_and(|f| f != ui::id("chat")) {
             // Se hizo click en otro campo (por ejemplo, una cantidad): el chat suelta el teclado.
             self.escribiendo = false;
@@ -562,6 +669,11 @@ impl App {
         if self.escribiendo {
             let mut t = std::mem::take(&mut self.texto_chat);
             self.ui.foco = Some(ui::id("chat"));
+            if clasica {
+                // `SendTxt`: caja negra con letras blancas.
+                self.ui.rect(a, BLACK);
+                self.ui.borde(a, Color::from_rgba(128, 128, 128, 255));
+            }
             let enter = self.ui.campo("chat", a, &mut t, OpcCampo { clave: false, max: 160, solo_numeros: false });
             // Historial con flechas.
             if is_key_pressed(KeyCode::Up) && !self.historial.is_empty() {
@@ -593,7 +705,7 @@ impl App {
                 self.ui.escape = false;
             }
             self.texto_chat = t;
-        } else {
+        } else if !clasica {
             self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.5));
             self.ui.borde(a, ui::C_BORDE_OSCURO);
             self.ui.texto("Apretá Enter para hablar.  -grito  ;susurro global  \\nick privado  /comando", a.x + 6.0, a.y + 5.0, 12.0, ui::C_GRIS);
@@ -807,7 +919,7 @@ impl App {
             }
         }
         if doble_uso {
-            self.usar_item(true);
+            self.doble_click_inventario();
         }
         if equipar {
             self.equipar_item();
@@ -864,7 +976,11 @@ impl App {
     }
 
     fn dibujar_minimapa(&mut self) {
-        let a = MINIMAPA;
+        self.dibujar_minimapa_en(MINIMAPA, true);
+    }
+
+    /// Minimapa (`Minimap`, 100×100: un píxel por baldosa) con la posición propia (`UserP`).
+    pub fn dibujar_minimapa_en(&mut self, a: R, coordenadas: bool) {
         let tex = match &self.ultimo_minimapa {
             Some((m, t)) if *m == self.mundo.mapa => t.clone(),
             _ => {
@@ -891,7 +1007,9 @@ impl App {
             }
         };
         self.ui.imagen(&tex, a, WHITE);
-        self.ui.borde(a, ui::C_BORDE_OSCURO);
+        if !self.cfg.clasica() {
+            self.ui.borde(a, ui::C_BORDE_OSCURO);
+        }
         let (ux, uy) = (self.mundo.user_x as f32, self.mundo.user_y as f32);
         self.ui.rect(r(a.x + ux - 2.0, a.y + uy - 2.0, 3.0, 3.0), Color::from_rgba(255, 40, 40, 255));
         self.ui.ayuda_si(a, "Minimapa (click para ver el mapa del mundo)");
@@ -899,8 +1017,14 @@ impl App {
             self.ui.click_usado = true;
             self.v.mapa = true;
         }
-        self.ui.texto(&format!("{}, {}", self.mundo.user_x, self.mundo.user_y), a.x, a.y + a.h + 2.0, 11.0, ui::C_GRIS);
+        if coordenadas {
+            self.ui.texto(&format!("{}, {}", self.mundo.user_x, self.mundo.user_y), a.x, a.y + a.h + 2.0, 11.0, ui::C_GRIS);
+        }
     }
+}
+
+fn es_wasd(k: KeyCode) -> bool {
+    matches!(k, KeyCode::W | KeyCode::A | KeyCode::S | KeyCode::D)
 }
 
 fn filras_push(filas: &mut Vec<(String, Color, bool)>, t: String, c: Color, b: bool) {

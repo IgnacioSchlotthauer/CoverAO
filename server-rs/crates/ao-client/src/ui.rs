@@ -74,6 +74,8 @@ pub struct Ui {
     pub apretado: Option<u64>,
     /// Cuadros seguidos en que el campo con foco no se dibujó (se suelta el foco a los 2).
     foco_huerfano: u8,
+    /// Campos de texto como los del cliente viejo (fondo negro, borde gris, letras blancas).
+    pub clasico: bool,
 }
 
 /// Entrada de un cuadro guardada mientras un aviso la tapa (ver [`Ui::tomar_entrada`]).
@@ -128,6 +130,7 @@ impl Ui {
             ayuda: None,
             apretado: None,
             foco_huerfano: 0,
+            clasico: false,
         }
     }
 
@@ -457,7 +460,11 @@ impl Ui {
         }
         let con_foco = self.foco == Some(fid);
         self.rect(a, Color::new(0.02, 0.02, 0.02, 0.95));
-        self.borde(a, if con_foco { C_TITULO } else { C_BORDE_OSCURO });
+        if self.clasico {
+            self.borde(a, Color::from_rgba(110, 110, 110, 255));
+        } else {
+            self.borde(a, if con_foco { C_TITULO } else { C_BORDE_OSCURO });
+        }
         let mut enter = false;
         if con_foco {
             for &c in &self.chars {
@@ -500,17 +507,18 @@ impl Ui {
         } else {
             valor.clone()
         };
-        let tam = (a.h - 8.0).clamp(10.0, 14.0);
+        let tam = if self.clasico { (a.h - 6.0).clamp(10.0, 12.0) } else { (a.h - 8.0).clamp(10.0, 14.0) };
         // Si no entra, se muestra el final.
         let mut vis = mostrado.clone();
         while self.ancho_texto(&vis, tam) > a.w - 10.0 && !vis.is_empty() {
             vis.remove(0);
         }
         let ty = a.y + (a.h - tam) / 2.0 - 1.0;
-        self.texto(&vis, a.x + 4.0, ty, tam, C_TEXTO);
+        let col = if self.clasico { WHITE } else { C_TEXTO };
+        self.texto(&vis, a.x + 4.0, ty, tam, col);
         if con_foco && (get_time() * 2.0) as i64 % 2 == 0 {
             let cx = a.x + 5.0 + self.ancho_texto(&vis, tam);
-            self.rect(r(cx, ty, 1.0, tam + 2.0), C_TEXTO);
+            self.rect(r(cx, ty, 1.0, tam + 2.0), col);
         }
         enter
     }

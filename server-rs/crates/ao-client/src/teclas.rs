@@ -83,6 +83,8 @@ const TABLA: &[(&str, KeyCode)] = &[
     ("NumEnter", KeyCode::KpEnter),
     ("NumMas", KeyCode::KpAdd),
     ("NumMenos", KeyCode::KpSubtract),
+    ("NumPor", KeyCode::KpMultiply),
+    ("NumDividir", KeyCode::KpDivide),
     ("Coma", KeyCode::Comma),
     ("Punto", KeyCode::Period),
     ("Menos", KeyCode::Minus),
@@ -140,6 +142,7 @@ mod tests {
             &t.nombres,
             &t.actualizar_posicion,
             &t.meditar,
+            &t.macro_trabajo,
             &t.hablar,
             &t.hablar_clan,
             &t.mostrar_fps,
@@ -147,9 +150,10 @@ mod tests {
             &t.captura,
             &t.pantalla_completa,
             &t.musica,
-            &t.salir,
         ] {
             assert!(nombre_a_tecla(n).is_some(), "{n}");
         }
+        // Como en el cliente viejo, salir no tiene tecla (F12 es la captura).
+        assert!(t.salir.is_empty());
     }
 }

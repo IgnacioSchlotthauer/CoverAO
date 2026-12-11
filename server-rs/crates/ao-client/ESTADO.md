@@ -4,7 +4,76 @@ Plan: `docs-migracion/CLIENTE-RUST.md` (fases F0–F5 de este crate; F6, el actu
 `ao-update`/`ao-publicar`, ya enganchado acá). Guía para jugadores:
 `server-rs/deploy/CLIENTE-NUEVO.md`.
 
-Motor: `macroquad` 0.4 (sin las funciones por defecto, con `audio`). ~8.200 líneas en `src/`.
+Motor: `macroquad` 0.4 (sin las funciones por defecto, con `audio`). ~10.000 líneas en `src/`.
+
+## Interfaz clásica (predeterminada)
+
+Pedido del usuario después de probarlo en Windows: *"La gente que juega esto quiere la UI vieja"*.
+El cliente se ve y se maneja como el viejo (VB6, `Cliente/Codigo/Forms/*.frm`, twips/15 = px) y
+conserva lo que mejora por debajo (no se cierra al cambiar de ventana, ventana escalable con
+barras negras, pantalla completa, ping, actualizador, WASD opcional).
+`[juego] interfaz = "clasica" | "nueva"` en `coverao.toml` (también Opciones → Juego →
+*Interfaz clásica*); sin la clave es `"clasica"`. Código: `src/clasica.rs`.
+
+Capturas finales en `/tmp/claude-0/s/767515141981/scratchpad/cliente-rs/clasica/`:
+`principal.png`, `conectar.png`, `crear-personaje.png`, `comercio.png`, `banco.png`,
+`mapa-del-mundo.png`, `casa-con-techo.png`.
+
+**Igual al viejo**
+- `frmMain`: fondo `Main.jpg`; vista del mundo en (14,137) 544×416; consola negra arriba
+  (14,11,544,100) que se llena desde arriba, pestañas Chat/Combate/Global (los golpes van a
+  Combate como `RecCombat`); cuadro de chat (16,115); ícono del menú de chat (Global `;`, Gritar
+  `-`, Privado `\nick`, Msj GM, Denunciar); nombre, barra de experiencia blanca con % (números al
+  pasar el mouse), nivel; pestañas con las imágenes `Inventory.jpg` / `hechizos.jpg` / `Menu.jpg`;
+  inventario 5×5 de 32 px en (602,148) con cantidad, "+" rojo en lo equipado, tinte rojo si no se
+  puede usar y nombre debajo (`lblInvInfo`); hechizos en lista negra con selección azul,
+  *Lanzar*, *Info* y flechas que mandan `MoveSpell`; menú (Party, Estadísticas, Clanes, Quests,
+  Torneos, Opciones); barras de vida/maná/energía/hambre/sed en sus lugares con los colores del
+  viejo y "min/max"; oro (clic en la bolsa = tirar oro); "Posición: mapa, x, y"; íconos de modo
+  combate/seguro sacados de `frmMain.frx` (clic los cambia); FU/AG (naranja si ≥ 35); minimapa;
+  11 cuadros de macros abajo con su ícono; reloj/lluvia (`Interfaces/HH.jpg`, `lluvia.jpg`).
+- Teclas por defecto = `clsCustomKeys.LoadDefaults` (ver `deploy/CLIENTE-NUEVO.md`): flechas,
+  A agarrar, E equipar, U usar, T tirar, C combate, NumPad * seguro, Fin seguro de resurrección,
+  O ocultarse, R robar, D domar, N nombres, L actualizar posición (máx. 1 por segundo), M música,
+  F4 FPS, F5 opciones, F6 meditar, F8 macro de trabajo, F12 captura, Control ataca (uno por
+  apretada y no con Shift, como `Form_KeyUp`), Enter habla, Suprimir habla al clan.
+- Macros F1–F11 (`frmBindKey`): clic derecho en un cuadro abre "Asignar acción" (Enviar comando,
+  Lanzar hechizo elegido, Usar ítem elegido, Equipar ítem elegido); clic o la tecla F lo
+  ejecuta. Se guardan en `[[macros]]` del `coverao.toml`. Si una F no tiene macro hace lo que
+  tenga asignado (F4, F5, F6, F8, F11).
+- Macro de trabajo (F8, `INT_MACRO_TRABAJO` 900 ms): repite el clic de trabajo en la última
+  casilla clickeada (pesca, minería, tala, herrería, fundir) y usa el ítem elegido; se corta al
+  atacar o con doble clic. Mensajes "Macro Trabajo ACTIVADO/DESACTIVADO".
+- Doble clic en el inventario (`picInv_DblClick`): `EquipItem` + `UseItem` (la Runa, ObjType 38,
+  que el servidor sólo trata al equipar; probado: el servidor contesta "deves estar en Zona
+  Segura"); si es un mapa (ObjType 36) abre el mapa de la zona.
+- Mapa del mundo (`frmMap`): fondo gris, imágenes `Superficie.jpg` / `Inframundo.jpg` / "AO"
+  sacadas de `Mapa.frx` y `CODIGO/Forms/Mapa.jpg` (van dentro del ejecutable,
+  `assets/clasica/`), botones laterales y *Salir*. Se abre con clic en el minimapa.
+- Comercio (`frmComerciar`, `comerciar.jpg`) y bóveda (`frmBancoObj`, `boveda.jpg`): listas
+  blancas con "Nada", detalle con gráfico, nombre (recortado a 195 px como el label), cantidad,
+  precio, Max/Min golpe o Defensa, botones de imagen con estados over/down, − / cantidad / +,
+  X para cerrar. Probados: comprar una Porción de Tarta a "Comidas" (Nix 49,19) y abrir la bóveda
+  del Banquero (Nix 29,42). No se camina con comercio o bóveda abiertos (`If Comerciando`).
+- Conectar, cuenta y crear personaje ya usaban `conectar.jpg`, `cuenta.jpg`, `creapj.jpg`.
+- Techos: nombre y globo de un personaje en una casilla con techo (triggers 1, 2, 4, 7 o ≥ 20,
+  `bTecho`) se desvanecen con el techo; desde afuera no se ven (Pescador, Nix 41,75).
+
+**Distinto del viejo (a propósito o pendiente)**
+- Fuente DejaVu Sans en vez de Tahoma; textos a la resolución de la pantalla.
+- *Quests* y *Torneos* dicen "No disponible en este servidor." (el servidor no los tiene).
+- La X de `frmMain` pregunta antes de salir (el viejo cerraba directo); minimizar no hace nada
+  (la ventana es del sistema).
+- El mapa del mundo no marca la posición: `mapsworlddata.ini` no coincide con la imagen.
+- Clic en el minimapa abre el mapa del mundo (en el viejo teletransportaba a los GM).
+- La bóveda tiene abajo una franja gris para depositar/retirar oro (el viejo usaba comandos).
+- Ping arriba a la derecha de la vista y aviso de "Estás muerto" (no estaban).
+- Ventana de opciones, estadísticas, clanes, party, herrero/carpintero, comercio entre usuarios y
+  cantidad siguen con el estilo nuevo (mismo contenido); falta pasarlas a sus imágenes
+  (`estisticas.jpg`, `Cantidad.jpg`, etc.).
+- La pantalla de conectar tiene dirección/puerto editables en vez de la lista de servidores.
+- Configuraciones viejas (`coverao.toml` sin `version`, con WASD): se pasan solas a las teclas
+  del viejo con *WASD también camina* activado y agarrar/domar en Q/Z (`Config::migrar`).
 
 ## Cómo compilar y probar
 
@@ -21,7 +90,7 @@ cargo build --release --target x86_64-pc-windows-gnu -p ao-client   # Windows: c
   `[juego] carpeta_recursos` del `coverao.toml`, junto al ejecutable, en `./Cliente/` y subiendo
   carpetas. Al desarrollar desde el repo encuentra `Cliente/` solo.
 - Configuración: `coverao.toml` junto al ejecutable (se crea al primer arranque). Registro de
-  errores: `coverao.log` (rota a `coverao.log.1` pasado 1 MB). Capturas con F2 en `Capturas/`.
+  errores: `coverao.log` (rota a `coverao.log.1` pasado 1 MB). Capturas con F12 en `Capturas/`.
 - Servidor por defecto: `153.76.114.208:7666` (cambiable en la pantalla de conectar o en el toml).
 
 ## Detección del cliente nuevo en el servidor (saludo)
@@ -56,16 +125,15 @@ con `xdotool`. Capturas en
 - **Mundo**: mapa en 4 capas con gráficos reales, árboles/techos, NPCs y objetos, nombres,
   minimapa, cambio de mapa (Nix → Costas de Nix → Bosques de Nix) con el nombre correcto (12, 53).
   Techos que tapan y se ocultan al entrar, textos recortados a la vista (39, 54).
-- **Movimiento** con WASD (y flechas), choque con bloqueos, ping visible (09, 14–16).
+- **Movimiento** con flechas (WASD opcional), choque con bloqueos, ping visible (09, 14–16).
 - **Chat**: hablar (globo sobre la cabeza + consola), comandos `/` (10, 32, 40).
 - **Pelea**: equipar arma (clic derecho), modo combate (C), atacar con Control, mensajes de golpe en
   rojo, matar un Gallo Salvaje, subir de nivel con los mensajes del servidor, barra de experiencia
   (17, 18). Recibir golpes de serpiente/murciélago/lobos (54–56).
 - **Muerte**: fantasma, ítems caídos, aviso en pantalla, seguro de resurrección (57–59).
-- **Inventario**: tirar (con ventana de cantidad si hay más de 1), agarrar (Q), usar con doble clic
+- **Inventario**: tirar (con ventana de cantidad si hay más de 1), agarrar (A; Q con WASD), usar con doble clic
   (poción), equipar; tooltips (23, 24). Hechizos: lista y botones (25).
-- **Ventanas**: estadísticas con atributos/skills/matados (19), mapa del mundo con la posición
-  (20), opciones con pestañas Video/Sonido/Teclas/Juego/Servidor y reasignación de teclas (21, 22),
+- **Ventanas**: estadísticas con atributos/skills/matados (19), mapa del mundo (20; ahora con las imágenes del viejo), opciones con pestañas Video/Sonido/Teclas/Juego/Servidor y reasignación de teclas (21, 22),
   banco: depositar ítems y oro (40–43), salir (26).
 - **Salir y volver**: "Volver a la cuenta" con la cuenta regresiva del servidor vuelve al panel por
   la misma conexión (27) y se vuelve a entrar (28); "Cerrar el juego" manda `/SALIR` y cierra.
@@ -79,8 +147,8 @@ con `xdotool`. Capturas en
 
 ## Implementado pero NO probado jugando
 
-- Comercio con NPC (no se llegó a un vendedor a distancia ≤ 3 en Nix: están detrás de mostradores;
-  el comando y la ventana están, sólo faltó el vendedor), comercio entre usuarios, herrería,
+- Vender al NPC y retirar/depositar en la bóveda clásica (comprar y abrir sí se probaron),
+  comercio entre usuarios, herrería,
   carpintería, trabajo (pesca/minería/tala con clic), clanes (lista, solicitud, líder, fundar),
   party, skills (asignar), hechizos lanzados (el PJ de prueba era guerrero), meditar, resucitar en
   el sacerdote (se llegó como fantasma a Nix pero el sacerdote quedaba fuera de la vista),
@@ -93,8 +161,8 @@ con `xdotool`. Capturas en
 - Prueba de varias horas (memoria) y prueba en Windows real por el usuario.
 - Borrar personaje y cambiar contraseña: el servidor actual no tiene esos paquetes; los botones
   dicen "No habilitado" (como estaba).
-- Mapa del mundo: el cliente viejo no tiene coordenadas de cada mapa en `mapa.jpg`; se muestra el
-  minimapa grande con la posición parpadeando y el número/nombre del mapa.
+- Mapa del mundo: sin la posición del jugador (ver "Distinto del viejo").
+- Pasar a sus imágenes originales las ventanas que siguen con estilo nuevo (lista arriba).
 - La vista previa de la cuenta no dibuja arma/escudo (el `AddPJ` los manda; falta usarlos).
 - Iluminación: se dibuja con luz blanca (sin el ciclo día/noche de luces por vértice).
 - Música MIDI: no hay sintetizador; si aparecen `.mid` habría que convertirlos a `.ogg`.
@@ -119,9 +187,10 @@ con `xdotool`. Capturas en
 
 ## Archivos
 
-`main.rs` (bucle, ventana, F2/F11), `app.rs` (estado), `red.rs` (TCP sin bloqueo),
+`main.rs` (bucle, ventana, F12/F11/Alt+Enter), `app.rs` (estado), `red.rs` (TCP sin bloqueo),
 `juego.rs` (paquetes del servidor), `comandos.rs` (comandos `/` del cliente viejo),
 `pantallas.rs` (conectar/cuenta/crear PJ), `hud.rs` (juego: vista, consola, panel, inventario),
-`ventanas.rs` (comercio, banco, clanes, opciones...), `mundo.rs` (mapa, personajes, FX),
+`ventanas.rs` (comercio, banco, clanes, opciones...), `clasica.rs` (interfaz clásica: frmMain,
+frmComerciar, frmBancoObj, frmMap, frmBindKey, macros), `mundo.rs` (mapa, personajes, FX),
 `recursos.rs` (texturas e índices), `particulas.rs`, `sonido.rs`, `teclas.rs`, `ui.rs`,
 `config.rs`, `registro.rs`, `actualizar.rs`, `build.rs` (ALSA en Linux).

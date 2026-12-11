@@ -6,6 +6,7 @@
 
 mod actualizar;
 mod app;
+mod clasica;
 mod comandos;
 mod config;
 mod hud;
@@ -187,10 +188,12 @@ async fn main() {
     }
 }
 
-/// Alt+Enter / F11 (pantalla completa) y F2 (captura).
+/// Alt+Enter / F11 (pantalla completa) y F12 (captura, como el viejo).
 fn teclas_de_ventana(app: &mut App) {
     let alt = is_key_down(KeyCode::LeftAlt) || is_key_down(KeyCode::RightAlt);
-    let f11 = teclas::nombre_a_tecla(&app.cfg.teclas.pantalla_completa).map(is_key_pressed).unwrap_or(false);
+    // Las F con un macro asignado son del macro (F1..F11).
+    let libre = |app: &App, n: &str| teclas::nombre_a_tecla(n).filter(|k| app.macro_en(*k).is_none());
+    let f11 = libre(app, &app.cfg.teclas.pantalla_completa).map(is_key_pressed).unwrap_or(false) && app.ui.foco.is_none();
     if (alt && app.ui.enter) || f11 {
         app.ui.enter = false;
         app.cfg.video.pantalla_completa = !app.cfg.video.pantalla_completa;
@@ -200,7 +203,7 @@ fn teclas_de_ventana(app: &mut App) {
         }
         app.guardar_config();
     }
-    let captura = teclas::nombre_a_tecla(&app.cfg.teclas.captura).map(is_key_pressed).unwrap_or(false);
+    let captura = libre(app, &app.cfg.teclas.captura).map(is_key_pressed).unwrap_or(false);
     if captura && app.ui.foco.is_none() {
         let dir = config::carpeta_exe().join("Capturas");
         let _ = std::fs::create_dir_all(&dir);

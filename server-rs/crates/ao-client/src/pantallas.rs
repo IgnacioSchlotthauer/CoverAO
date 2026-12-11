@@ -224,10 +224,11 @@ impl App {
             "",
             "• Si no tenés cuenta, tocá \"¿No tenés una cuenta?\" y creala.",
             "• Con la cuenta podés tener hasta 10 personajes.",
-            "• En el juego: WASD o flechas para caminar, Control para atacar,",
-            "  Enter para hablar, doble click en el inventario para usar.",
-            "• F5 abre las opciones (teclas, video, sonido). F11 pantalla completa.",
-            "",
+            "• En el juego: flechas para caminar, Control para atacar, Enter para",
+            "  hablar, doble click en el inventario para usar (las teclas del viejo).",
+            "• F1 a F11: macros (click derecho en los cuadros de abajo para asignar).",
+            "• F5 abre las opciones (teclas, WASD, interfaz).",
+            "• Alt+Enter: pantalla completa.",
             concat!("Cliente nuevo de CoverAO, versión ", env!("CARGO_PKG_VERSION"), "."),
         ];
         for (i, l) in lineas.iter().enumerate() {

@@ -32,31 +32,54 @@ internet o el servidor no responde, podés jugar igual con la versión que tené
 - **Servidor**: en la pantalla de conectar está la dirección y el puerto. *Por defecto* vuelve al
   servidor oficial (`153.76.114.208`, puerto `7666`).
 
-## Teclas (se cambian en Opciones → Teclas)
+## Cómo se ve
+
+Por defecto el juego se ve **como el Cover AO de siempre**: la misma pantalla principal, el mismo
+inventario, las mismas barras, la misma consola y las mismas ventanas de comercio, bóveda y mapa.
+Si preferís la interfaz nueva: Opciones (F5) → Juego → sacá *Interfaz clásica* (o poné
+`interfaz = "nueva"` en la sección `[juego]` del `coverao.toml`).
+
+## Teclas (las del cliente viejo; se cambian en Opciones → Teclas)
 
 | Acción | Tecla |
 |---|---|
-| Caminar | W A S D (y también las flechas) |
-| Atacar | Control |
-| Agarrar del piso | Q |
+| Caminar | Flechas (y W A S D si activás *WASD también camina*) |
+| Atacar | Control (un golpe por cada vez que la apretás) |
+| Agarrar del piso | A (Q si usás WASD) |
 | Tirar el objeto elegido | T |
 | Usar el objeto elegido | U (o doble clic en el inventario) |
 | Equipar el objeto elegido | E (o clic derecho en el inventario) |
 | Modo combate | C |
-| Seguro (no atacar ciudadanos) | X |
+| Seguro (no atacar ciudadanos) | * del teclado numérico |
 | Seguro de resurrección | Fin |
 | Meditar | F6 |
-| Ocultarse / Robar / Domar | O / R / Z |
+| Ocultarse / Robar / Domar | O / R / D (Z si usás WASD) |
 | Hablar | Enter |
 | Hablar al clan | Suprimir |
 | Mostrar nombres | N |
 | Actualizar posición | L |
 | Mostrar FPS | F4 |
 | Opciones | F5 |
-| Captura de pantalla | F2 (se guarda en la carpeta `Capturas`) |
-| Pantalla completa | F11 o Alt+Enter |
+| Macro de trabajo (pesca, tala, minería...) | F8 |
+| Macros | F1 a F11 (ver abajo) |
+| Captura de pantalla | F12 (se guarda en la carpeta `Capturas`) |
+| Pantalla completa | Alt+Enter (o F11 si no le pusiste un macro) |
 | Música sí/no | M |
-| Salir | F10 |
+
+Si venías usando el cliente nuevo con WASD, al abrir esta versión tus teclas pasan solas a las del
+viejo con *WASD también camina* activado, así seguís caminando igual.
+
+### Macros (F1 a F11)
+
+Abajo de la pantalla hay 11 cuadros, uno por tecla. Clic derecho en un cuadro (o clic en uno
+vacío) abre *Asignar acción*: **Enviar comando** (por ejemplo `MEDITAR`), **Lanzar hechizo
+elegido**, **Usar ítem elegido** o **Equipar ítem elegido** (toma el hechizo o el ítem que tengas
+marcado en ese momento). Después, la tecla F o un clic en el cuadro lo hace. Si una F no tiene
+macro, hace lo de la tabla de arriba (F4, F5, F6, F8, F11).
+
+**Macro de trabajo (F8)**: hacé clic una vez en el agua, el árbol o la mina con la herramienta y
+apretá F8: el juego repite el trabajo solo hasta que lo vuelvas a apretar, ataques o hagas doble
+clic en el inventario.
 
 ## En el juego
 
@@ -64,8 +87,9 @@ internet o el servidor no responde, podés jugar igual con la versión que tené
   jugador, `;texto` es el susurro global. Los comandos empiezan con `/` y son los de siempre
   (`/SALIR`, `/MEDITAR`, `/COMERCIAR`, `/BOVEDA`, `/RESUCITAR`, `/ONLINE`, `/PARTY`, `/CMSG`,
   `/PMSG`, `/AYUDA`...). Con ↑ y ↓ repetís lo último que escribiste.
-- **Consola**: arriba. Las pestañas *Todo / Chat / Combate / Global* filtran los mensajes; la ruedita
-  del mouse la sube y la baja.
+- **Consola**: arriba. Las pestañas *Chat / Combate / Global* (debajo de la consola) eligen qué se
+  ve; los golpes van a *Combate*. La ruedita del mouse la sube y la baja. El ícono al lado del
+  chat elige a quién le hablás (global, gritar, privado, GM).
 - **Mouse en el mapa**: clic izquierdo mira lo que hay (y elige a un NPC o jugador para comerciar,
   entrenar, etc.); doble clic habla/abre (puertas, carteles, NPCs). Con un hechizo o una
   herramienta elegidos, el clic apunta.
@@ -74,13 +98,18 @@ internet o el servidor no responde, podés jugar igual con la versión que tené
   tirar monedas.
 - **Hechizos**: elegí uno de la lista, *Lanzar* y hacé clic en el objetivo. *Info* muestra la
   descripción y las flechas lo cambian de lugar.
-- **Abajo**: mapa y posición, ping (verde = bien, rojo = lento) y los botones *Seguro*, *Resu* y
-  *Combate*.
-- **Botones**: *Estadísticas* (atributos, skills, asignar skills libres), *Clanes*, *Party*,
-  *Mapa* (mapa del mundo con tu posición), *Opciones*, *Salir*.
+- **Inventario / Conjuros / Menú**: las tres pestañas del panel. En *Menú* están *Party*,
+  *Estadísticas*, *Clanes* y *Opciones*.
+- **Abajo a la derecha**: tu posición, los íconos de modo combate y seguro (clic para
+  cambiarlos), fuerza y agilidad, y el minimapa: clic en el minimapa abre el **mapa del mundo**.
+  Arriba de la vista, a la derecha, el ping.
+- **Doble clic en un objeto**: lo equipa y lo usa, como antes (así funcionan las runas). Si es un
+  mapa, lo abre.
 - **Morir**: quedás como fantasma; buscá un sacerdote, hacé clic sobre él y escribí `/RESUCITAR`.
-- **Salir**: *Volver a la cuenta* (espera la cuenta regresiva del servidor y vuelve a tus
-  personajes) o *Cerrar el juego*.
+- **Salir**: la X de arriba a la derecha: *Volver a la cuenta* (espera la cuenta regresiva del
+  servidor y vuelve a tus personajes) o *Cerrar el juego*.
+- **Comerciar / bóveda**: clic en el NPC y `/COMERCIAR` o `/BOVEDA` (o doble clic en él). Mientras
+  la ventana está abierta no se camina, como antes.
 
 ## Opciones (F5)
 
@@ -88,8 +117,10 @@ internet o el servidor no responde, podés jugar igual con la versión que tené
   (libre, 30, 60, 120, 144, 240) y tamaño de la ventana al abrir. La ventana se puede agrandar
   arrastrando el borde.
 - **Sonido**: efectos y música, cada uno con su volumen.
-- **Teclas**: clic en una acción y apretá la tecla nueva. *Volver a las de fábrica* restablece todo.
-- **Juego** y **Servidor**: opciones generales y dirección del servidor.
+- **Teclas**: clic en una acción y apretá la tecla nueva. *WASD también camina* suma WASD a las
+  flechas. *Volver a las de fábrica* vuelve a las del cliente viejo.
+- **Juego**: *Interfaz clásica*, nombres, preguntar la cantidad al tirar, recordar la cuenta.
+- **Servidor**: dirección y puerto del servidor.
 
 Todo se guarda en `coverao.toml`. Se puede editar con el Bloc de notas con el juego cerrado; si
 algo queda mal escrito, el juego usa los valores por defecto para eso y sigue andando.
