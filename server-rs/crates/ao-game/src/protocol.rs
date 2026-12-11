@@ -13,7 +13,7 @@ use crate::send::{font, SendTarget};
 use crate::usuarios::chat_over_head;
 use crate::world::World;
 use ao_data::consts::{player_type, MAX_INVENTORY_SLOTS};
-use ao_protocol::{decode_client, ClientPacket, Decoded, ServerPacket};
+use ao_protocol::{decode_client_compat, ClientPacket, Decoded, ServerPacket};
 use vb6compat::VbResult;
 
 /// `LAST_CLIENT_PACKET_ID` (Protocol.bas).
@@ -58,7 +58,10 @@ impl World {
                     return;
                 }
             }
-            let decoded = decode_client(self.users[ui as usize].incoming_data.as_slice());
+            let decoded = decode_client_compat(
+                self.users[ui as usize].incoming_data.as_slice(),
+                self.opts.cliente_sin_hogar,
+            );
             let (packet, len) = match decoded {
                 Decoded::Packet(p, n) => (p, n),
                 Decoded::Incomplete { consumed } => {

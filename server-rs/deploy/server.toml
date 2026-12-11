@@ -21,3 +21,4 @@ dir = "/var/log/coverao"   # ao-server.log.AAAA-MM-DD, uno por día (además de 
 master_password_enabled = false  # contraseña maestra ISNOTHING123456789 en cualquier cuenta
 beta_packet_enabled = false      # paquete Beta: nivel 50 instantáneo
 limite_conexiones_ip = true      # SecurityIp: 1 conexión nueva por IP por segundo
+cliente_sin_hogar = true         # el Hunter AO.exe distribuido no tiene /HOGAR: IDs >= 74 corridos (D-064)

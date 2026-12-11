@@ -106,6 +106,10 @@ pub struct Compat {
     /// `SecurityIp`: una conexión nueva por IP por segundo (SecurityIp.bas:99).
     #[serde(default = "yes")]
     pub limite_conexiones_ip: bool,
+    /// El `Hunter AO.exe` distribuido no tiene el paquete `Hogar` y manda los IDs de 74 en
+    /// adelante corridos en uno (D-064). `false` solo con un cliente compilado del fuente.
+    #[serde(default = "yes")]
+    pub cliente_sin_hogar: bool,
 }
 
 fn yes() -> bool {
@@ -121,6 +125,7 @@ impl Default for Compat {
             corregir_fuga_numusers: false,
             corregir_overflow_criminal: false,
             limite_conexiones_ip: true,
+            cliente_sin_hogar: true,
         }
     }
 }

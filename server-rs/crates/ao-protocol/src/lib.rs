@@ -42,14 +42,38 @@ fn partial_consumption(id: u8, avail: usize) -> usize {
 
 /// Decodifica el próximo paquete del cliente sin modificar `data`.
 pub fn decode_client(data: &[u8]) -> Decoded {
-    let Some(&id) = data.first() else {
+    decode_client_compat(data, false)
+}
+
+/// Primer ID que el ejecutable distribuido (`Hunter AO.exe`) numera corrido: su enum
+/// `ClientPacketID` no tiene `Hogar` (74 en el fuente), así que desde ahí manda ID − 1.
+pub const EXE_SIN_HOGAR_DESDE: u8 = 74;
+
+/// Traduce el ID que manda el ejecutable sin `Hogar` al ID del fuente (MIGRATION_LOG D-064).
+pub fn id_cliente_sin_hogar(id: u8) -> u8 {
+    if id >= EXE_SIN_HOGAR_DESDE {
+        id.saturating_add(1)
+    } else {
+        id
+    }
+}
+
+/// Como [`decode_client`], pero si `sin_hogar` es `true` interpreta el ID con la numeración
+/// del ejecutable distribuido (ver [`id_cliente_sin_hogar`]).
+pub fn decode_client_compat(data: &[u8], sin_hogar: bool) -> Decoded {
+    let Some(&raw) = data.first() else {
         return Decoded::Incomplete { consumed: 0 };
+    };
+    let id = if sin_hogar {
+        id_cliente_sin_hogar(raw)
+    } else {
+        raw
     };
     let mut r = Reader::new(data);
     let _ = r.byte();
     match ClientPacket::decode_body(id, &mut r) {
         Ok(Some(p)) => Decoded::Packet(p, r.consumed()),
-        Ok(None) => Decoded::Unknown(id),
+        Ok(None) => Decoded::Unknown(raw),
         Err(QueueError::NotEnoughData) => Decoded::Incomplete {
             consumed: partial_consumption(id, data.len()),
         },
@@ -69,6 +93,38 @@ pub fn encode_server(packets: &[ServerPacket]) -> QResult<Vec<u8>> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn exe_sin_hogar_warpchar_del_minimapa() {
+        // Bytes capturados del ejecutable al hacer clic en el minimapa (frmMain
+        // Minimap_MouseUp → WriteWarpChar "YO", 34, 50, 37): llega como 123.
+        let bytes = [0x7b, 0x02, 0x00, b'Y', b'O', 0x22, 0x00, 0x32, 0x25];
+        match decode_client_compat(&bytes, true) {
+            Decoded::Packet(p, n) => {
+                assert_eq!(n, bytes.len());
+                assert_eq!(p.id(), 124);
+            }
+            otro => panic!("esperaba WarpChar, vino {otro:?}"),
+        }
+        // Sin la compatibilidad, 123 es WarpMeToTarget (sin datos): consume solo el ID.
+        match decode_client_compat(&bytes, false) {
+            Decoded::Packet(p, n) => {
+                assert_eq!(p.id(), 123);
+                assert_eq!(n, 1);
+            }
+            otro => panic!("{otro:?}"),
+        }
+    }
+
+    #[test]
+    fn exe_sin_hogar_ids_bajos_iguales() {
+        for id in 0..EXE_SIN_HOGAR_DESDE {
+            assert_eq!(id_cliente_sin_hogar(id), id);
+        }
+        assert_eq!(id_cliente_sin_hogar(74), 75);
+        assert_eq!(id_cliente_sin_hogar(246), 247);
+        assert_eq!(id_cliente_sin_hogar(255), 255);
+    }
 
     fn enc(p: &ClientPacket) -> Vec<u8> {
         let mut q = ByteQueue::with_capacity(usize::MAX);

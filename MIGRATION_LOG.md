@@ -553,3 +553,20 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   de escritura al repositorio `IgnacioSchlotthauer/CoverAO`. Los commits quedan en la rama local
   `claude/sweet-lovelace-ym0n01`. Para publicarlos: conectar GitHub en
   https://claude.ai/connect-github (e instalar la Claude GitHub App en el repo) y hacer push.
+
+## D-064 — El `Hunter AO.exe` distribuido no tiene el paquete `Hogar`
+
+El ejecutable que viene en `Cliente/Codigo/CODIGO/Forms/Hunter AO.exe` (el único cliente
+compilado del repo) es de una versión distinta del fuente: su enum `ClientPacketID` no tiene
+`Hogar` (ID 74 en el fuente). Del 0 al 73 los IDs coinciden; desde el 74 el exe manda el ID
+del fuente menos 1. Se midió capturando lo que manda el exe para ~35 comandos (`/PING`,
+`/ONLINE`, clic en el minimapa → `WarpChar` llega como 123, etc.). `/HOGAR` no manda nada.
+
+Efecto con la numeración del fuente: casi cualquier acción "avanzada" (clic en el minimapa,
+`/PING`, comandos de GM, etc.) se interpreta como otro paquete, se lee mal y el servidor
+cierra la conexión (el jugador vuelve al login o el cliente se cierra).
+
+Decisión: opción `[compat] cliente_sin_hogar` (por defecto `true` en `server.toml`): si el
+primer byte de un paquete del cliente es ≥ 74 se le suma 1 antes de decodificar
+(`ao_protocol::decode_client_compat`). Con un cliente compilado del fuente hay que ponerla en
+`false`. `GameOptions::default()` y los tests usan la numeración del fuente.

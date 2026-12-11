@@ -191,7 +191,7 @@ fn paquetes_al_azar_no_provocan_panico() {
     let save = std::env::temp_dir().join(format!("coverao-fuzz-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&save);
     let toml = format!(
-        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\nlimite_conexiones_ip = false\n",
+        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\nlimite_conexiones_ip = false\ncliente_sin_hogar = false\n",
         data_dir(),
         save
     );

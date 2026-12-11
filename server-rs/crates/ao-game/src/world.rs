@@ -53,6 +53,9 @@ pub struct GameOptions {
     /// `SecurityIp`: rechaza más de una conexión por IP por segundo (D-038). Por defecto
     /// `true` (como el VB6).
     pub limite_conexiones_ip: bool,
+    /// Interpreta los IDs del cliente con la numeración del ejecutable distribuido, que no
+    /// tiene `Hogar` (D-064). Por defecto `false` (numeración del fuente); `server.toml` la activa.
+    pub cliente_sin_hogar: bool,
 }
 
 impl Default for GameOptions {
@@ -65,6 +68,7 @@ impl Default for GameOptions {
             corregir_overflow_criminal: false,
             utc_offset_secs: 0,
             limite_conexiones_ip: true,
+            cliente_sin_hogar: false,
         }
     }
 }
