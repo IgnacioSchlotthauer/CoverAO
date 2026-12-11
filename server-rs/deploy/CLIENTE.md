@@ -80,6 +80,41 @@ si en esa misma PC también corre un servidor escuchando en 7666.
 Sin cambiar nada: el servidor en Rust escucha por defecto en `0.0.0.0:7666`, así que el cliente
 original con `127.0.0.1` se conecta directo. En Windows ver [WINDOWS.md](WINDOWS.md).
 
+## Prueba con el cliente original (hecha)
+
+El ejecutable compilado que trae el repo (`Cliente/Codigo/CODIGO/Forms/Hunter AO.exe`, con la lista
+de servidores "Larias/Alphaeron" en `127.0.0.1:7666`) se corrió con Wine 9 en Linux contra el
+servidor en Rust. Con la config original y sin ninguna advertencia del servidor funcionó:
+
+1. Crear cuenta (`frmCrearCuenta`): el servidor guardó `Cuentas/PRUEBA.cnt`.
+2. Conectar a la cuenta: se ve el panel de personajes ([captura](capturas/2-cuenta.jpg)).
+3. Crear personaje (Mago humano, ciudad Nix): entra al juego en el mapa 34 (40, 87), con
+   salud, maná, energía, hambre, sed, oro, nivel, atributos y minimapa del servidor
+   ([captura](capturas/3-en-juego.jpg)).
+4. Hablar: el mensaje vuelve como `Probador>hola desde el cliente original`.
+5. Caminar: la posición cambia a (37, 83).
+6. `/SALIR`: vuelve al panel de cuenta y el charfile guarda `Position=34-37-83`.
+7. Volver a entrar con el personaje existente: aparece en (37, 83).
+
+El área de juego y el inventario se ven en blanco/negro en Wine porque Direct3D 8 no dibuja en
+la pantalla virtual (Xvfb sin aceleración). Es un problema de esa prueba, no del protocolo: los
+datos llegan, como muestran los paneles. Falta probar en un Windows real con pantalla:
+combate, hechizos, comercio y el resto de los formularios.
+
+Para repetir la prueba en Linux: [`server-rs/tools/cliente-wine.sh`](../tools/cliente-wine.sh).
+
+### Atención: fines de línea de `Cliente/Init/*.ini`
+
+El repo guarda los `.ini` del cliente con fin de línea LF. El lector de INI del cliente
+(`clsIniReader`) corta las líneas en `vbCrLf`: con LF no encuentra ninguna clave y el cliente se
+cae al cargar con **"Run-time error 9"** (`CargarParticulas`: `Total` queda en 0).
+
+- Clonando con Git para Windows (por defecto `core.autocrlf=true`) los archivos quedan en CRLF y
+  funciona.
+- **Descargando el ZIP desde GitHub, o copiando los archivos desde Linux, quedan en LF y el
+  cliente no arranca.** Antes de distribuir el cliente hay que convertir `Init/*.ini` a CRLF
+  (por ejemplo con `unix2dos`, o abriéndolos y guardándolos con el Bloc de notas).
+
 ## Firewall
 
 En el VPS, `install-ubuntu.sh` abre sólo el puerto del juego (7666/tcp) y SSH. La clave

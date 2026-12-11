@@ -41,9 +41,14 @@ target `x86_64-pc-windows-msvc`.
 
 ## Qué falta / limitaciones conocidas
 
-1. **No se probó con el cliente VB6 real.** No había un Windows disponible. El protocolo se
-   implementó y testeó paquete por paquete contra el código del cliente y del servidor, pero la
-   primera prueba con `Cover AO.exe` puede mostrar diferencias. Es el próximo paso más importante.
+1. **Cliente VB6 real: probado el circuito básico.** El cliente compilado que trae el repo
+   corrió con Wine contra el servidor en Rust, sin ninguna advertencia del servidor: crear
+   cuenta, entrar, crear personaje, aparecer en el mapa, hablar, caminar, `/SALIR` con guardado
+   y volver a entrar (`server-rs/deploy/CLIENTE.md`, capturas en `server-rs/deploy/capturas/`).
+   Falta probar en un Windows real con pantalla el combate, los hechizos, el comercio y el resto
+   de los formularios: en Wine sin aceleración el área de juego no se dibuja. **Ojo:** los
+   `.ini` del cliente tienen que estar en CRLF; descargado como ZIP de GitHub el cliente se cae
+   con error 9.
 2. **No se probó que el VB6 lea un charfile escrito por Rust en un Windows real.** Sí se probó la
    ida y vuelta con los charfiles reales y que el diff textual sea mínimo (mismo formato, mismas
    claves, CRLF).
@@ -125,9 +130,9 @@ cd server-rs && tools/loadtest.sh 200 300 17666
 
 1. Si hace falta la rama con el nombre pedido:
    `git branch rust-migration origin/claude/sweet-lovelace-ym0n01`.
-2. **Prueba con el cliente real.** Levantar el servidor en Rust y conectar `Cover AO.exe`.
-   Recorrer crear cuenta y personaje, caminar, pelear, hechizos, comercio, banco, clanes, GM.
-   Anotar en `MIGRATION_LOG.md` cualquier diferencia.
+2. **Prueba completa con el cliente real en Windows.** El circuito básico ya funciona (ver
+   arriba). Falta recorrer combate, hechizos, comercio, banco, clanes y comandos de GM, y anotar
+   en `MIGRATION_LOG.md` cualquier diferencia.
 3. **Compatibilidad cruzada de charfiles.** Abrir con el servidor VB6 un personaje guardado por
    Rust, y viceversa.
 4. Instalar en un VPS Ubuntu 24.04 con `install-ubuntu.sh`, revisar el firewall, los backups y el

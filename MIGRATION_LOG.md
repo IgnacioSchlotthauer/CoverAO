@@ -214,6 +214,13 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   `--ssh-puerto`): cerrar SSH dejaría al administrador sin acceso al VPS. `--sin-ufw` no toca el
   firewall.
 
+- **D-062 Prueba con el cliente original.** El `Hunter AO.exe` compilado que trae el repo
+  (`Cliente/Codigo/CODIGO/Forms/`, mismo `frmConnect` que el código) se corrió con Wine 9 contra
+  el servidor en Rust. Funcionaron crear cuenta, conectar, crear personaje, entrar, hablar,
+  caminar, `/SALIR` con guardado y volver a entrar, sin ninguna advertencia del servidor
+  (`server-rs/tools/cliente-wine.sh`). Hallazgo de distribución: los `.ini` de `Cliente/Init`
+  están en LF en el repo y el cliente necesita CRLF (`deploy/CLIENTE.md`).
+
 ## Rarezas del original (se replican)
 
 - **D-035** `ModAreas.AreasOptimizacion` (AutoSave) sólo ajusta el tamaño de arrays de áreas y
