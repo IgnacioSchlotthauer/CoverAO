@@ -11,7 +11,10 @@ fn data_dir() -> PathBuf {
 }
 
 fn mundo() -> World {
-    let save = std::env::temp_dir().join(format!("coverao-efectos-{}", std::process::id()));
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static N: AtomicU32 = AtomicU32::new(0);
+    let n = N.fetch_add(1, Ordering::SeqCst);
+    let save = std::env::temp_dir().join(format!("coverao-efectos-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&save);
     let toml = format!(
         "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n",
@@ -111,4 +114,28 @@ fn paralisis_y_ceguera_vencen() {
     assert_eq!(w.users[ui as usize].flags.paralizado, 0);
     w.efecto_cegue_estu(ui);
     assert_eq!(w.users[ui as usize].flags.ceguera, 0);
+}
+
+#[test]
+fn hay_agua_usa_capas_1_y_2() {
+    // General.bas:99-110: Graphic(1) en los rangos de agua y Graphic(2) = 0.
+    let w = mundo();
+    let mut agua = 0;
+    for m in 1..=w.num_maps().min(60) {
+        for y in 1..=100i16 {
+            for x in 1..=100i16 {
+                let Ok(t) = w.tile(m, x, y) else { continue };
+                let g1 = t.graphic[0];
+                let esperado = ((1505..=1520).contains(&g1)
+                    || (5665..=5680).contains(&g1)
+                    || (13547..=13562).contains(&g1))
+                    && t.graphic[1] == 0;
+                assert_eq!(w.hay_agua(m, x, y), esperado, "mapa {m} ({x},{y})");
+                if esperado {
+                    agua += 1;
+                }
+            }
+        }
+    }
+    assert!(agua > 0, "ningún tile de agua en los primeros mapas");
 }

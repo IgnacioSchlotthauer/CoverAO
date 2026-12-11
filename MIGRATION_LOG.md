@@ -298,6 +298,10 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   `IntervaloFrio`. Cualquier error en el recorrido sale de `GameTimer_Timer` (`On Error GoTo
   hayerror`) y los usuarios restantes no se procesan en ese tick (ni se les hace `FlushBuffer`):
   se replica.
+- **E-001 (error de port corregido)** `HayAgua` leía `graphic[1]`/`graphic[2]` (capas 2 y 3) en vez
+  de `Graphic(1)`/`Graphic(2)` (`graphic[0]`/`graphic[1]`): pesca, navegación y `LegalPos` con
+  agua daban resultados distintos del original. Corregido en 5.15 con un test que recorre los
+  mapas reales.
 
 ## Diferencias inevitables / no portadas
 

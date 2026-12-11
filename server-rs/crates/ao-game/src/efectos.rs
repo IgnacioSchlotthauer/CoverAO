@@ -31,7 +31,7 @@ impl World {
     pub fn hay_lava(&self, map: i16, x: i16, y: i16) -> bool {
         if map > 0 && map < self.num_maps() + 1 && x > 0 && x < 101 && y > 0 && y < 101 {
             match self.tile(map, x, y) {
-                Ok(t) => (5837..=5852).contains(&t.graphic[1]),
+                Ok(t) => (5837..=5852).contains(&t.graphic[0]),
                 Err(_) => false,
             }
         } else {

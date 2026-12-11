@@ -76,11 +76,11 @@ impl World {
             || y > b.max_y)
     }
 
-    /// `HayAgua` (General.bas:99).
+    /// `HayAgua` (General.bas:99). `Graphic(1)`/`Graphic(2)` = `graphic[0]`/`graphic[1]`.
     pub fn hay_agua(&self, map: i16, x: i16, y: i16) -> bool {
         if map > 0 && map < self.num_maps() + 1 && x > 0 && x < 101 && y > 0 && y < 101 {
             match self.tile(map, x, y) {
-                Ok(t) => graphic_es_agua(t.graphic[1], t.graphic[2]),
+                Ok(t) => graphic_es_agua(t.graphic[0], t.graphic[1]),
                 Err(_) => false,
             }
         } else {
