@@ -16,13 +16,13 @@ son herramientas que el usuario usa sobre los datos que elija.
 | 5 | Editor de mapas: guardar el `.csm` del servidor y del cliente (y reempaquetar `Mapas.iao`) con copia de respaldo | P1 | ✅ |
 | 6 | Editor de mapas: propiedades del mapa (nombre, música, zona segura/insegura, terreno, restricciones) | P2 | ✅ |
 | 7 | Editor de mapas: mapa nuevo vacío y "duplicar mapa" | P2 | ✅ |
-| 8 | Editor de datos: NPCs (`NPCs.dat`) con formulario, buscador y validación | P1 | 🔄 |
-| 9 | Editor de datos: objetos (`obj.dat`) | P1 | 🔄 |
-| 10 | Editor de datos: hechizos (`Hechizos.dat`) | P1 | 🔄 |
-| 11 | Editor de datos: balance de clases y razas, experiencia por nivel, `Server.ini`/`Balance` | P2 | 🔄 |
-| 12 | Editor de datos: comercio (inventarios de NPCs vendedores), drops y respawns | P2 | 🔄 |
-| 13 | Editor de datos: GMs y permisos (`Server.ini [Dioses]`/`[SemiDioses]`/`[Consejeros]`) | P2 | 🔄 |
-| 14 | Los editores guardan en Windows-1252 y conservan comentarios, orden y claves desconocidas | P1 | 🔄 |
+| 8 | Editor de datos: NPCs (`NPCs.dat`) con formulario, buscador y validación | P1 | ✅ |
+| 9 | Editor de datos: objetos (`obj.dat`) | P1 | ✅ |
+| 10 | Editor de datos: hechizos (`Hechizos.dat`) | P1 | ✅ |
+| 11 | Editor de datos: balance de clases y razas, experiencia por nivel, `Server.ini`/`Balance` | P2 | ✅ |
+| 12 | Editor de datos: comercio (inventarios de NPCs vendedores), drops y respawns | P2 | ✅ |
+| 13 | Editor de datos: GMs y permisos (`Server.ini [Dioses]`/`[SemiDioses]`/`[Consejeros]`) | P2 | ✅ |
+| 14 | Los editores guardan en Windows-1252 y conservan comentarios, orden y claves desconocidas | P1 | ✅ |
 | 15 | Botón "publicar": `git commit` + `git push` desde el editor → el pipeline despliega solo | P2 | ⬜ |
 | 16 | Editor de personajes guardados (`.chr`): nivel, oro, posición, inventario (para soporte) | P3 | ⬜ |
 

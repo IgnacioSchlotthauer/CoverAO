@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de datos de CoverAO</title>
+<link rel="stylesheet" href="/estilo.css">
+</head>
+<body>
+<header class="barra">
+  <div class="marca">Editor de datos <span>CoverAO</span></div>
+  <nav id="pestanas">
+    <button data-p="npcs" class="activa">NPCs</button>
+    <button data-p="objetos">Objetos</button>
+    <button data-p="hechizos">Hechizos</button>
+    <button data-p="balance">Balance</button>
+    <button data-p="gms">GMs</button>
+    <button data-p="otros">Otros archivos</button>
+    <button data-p="cambios">Cambios <span id="nCambios" class="globo" hidden>0</span></button>
+  </nav>
+  <button id="btnLlevar" class="llevar" data-p="llevar">¿Cómo llevo los cambios al juego?</button>
+</header>
+<div id="aviso-destino" class="aviso-destino"></div>
+
+<main>
+  <!-- Registros: NPCs / Objetos / Hechizos -->
+  <section id="p-registros" class="panel registros">
+    <aside class="lista">
+      <input id="buscar" type="search" placeholder="Buscar por número o nombre…" autocomplete="off">
+      <label class="chico"><input type="checkbox" id="verBorrados" checked> mostrar los marcados como borrados</label>
+      <div id="cuenta" class="chico gris"></div>
+      <ul id="items"></ul>
+      <div class="botones-lista">
+        <button id="btnNuevoCopia" title="Crea uno nuevo igual al que tenés abierto">+ Nuevo copiando este</button>
+        <button id="btnNuevoVacio">+ Nuevo vacío</button>
+      </div>
+    </aside>
+    <div class="detalle" id="detalle">
+      <div class="vacio">Elegí uno de la lista para editarlo.</div>
+    </div>
+  </section>
+
+  <section id="p-balance" class="panel" hidden></section>
+  <section id="p-gms" class="panel" hidden></section>
+  <section id="p-otros" class="panel" hidden></section>
+  <section id="p-cambios" class="panel" hidden></section>
+  <section id="p-llevar" class="panel" hidden></section>
+</main>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

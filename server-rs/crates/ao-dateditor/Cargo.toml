@@ -1,0 +1,20 @@
+[package]
+name = "ao-dateditor"
+description = "Editor web local de los datos del juego (NPCs, objetos, hechizos, balance, GMs)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[[bin]]
+name = "ao-dateditor"
+path = "src/main.rs"
+
+[dependencies]
+ao-data.workspace = true
+vb6compat.workspace = true
+encoding_rs.workspace = true
+anyhow.workspace = true
+serde = { workspace = true }
+serde_json = "1"
+tiny_http = "0.12"
