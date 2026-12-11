@@ -16,6 +16,6 @@ pub mod server_ini;
 pub mod spells;
 pub mod world;
 
-mod conv;
+pub mod conv;
 
 pub use paths::DataPaths;

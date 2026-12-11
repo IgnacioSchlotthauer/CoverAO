@@ -26,6 +26,18 @@ pub enum VbError {
     /// Error 53: no se ha encontrado el archivo.
     #[error("error 53: archivo no encontrado")]
     FileNotFound,
+    /// Error 28: espacio de pila insuficiente (recursión infinita).
+    #[error("error 28: espacio de pila insuficiente")]
+    OutOfStack,
+    /// Error 91: variable de objeto no establecida.
+    #[error("error 91: variable de objeto no establecida")]
+    ObjectNotSet,
+    /// `clsByteQueue.NotEnoughDataErrCode` (vbObjectError + 9).
+    #[error("clsByteQueue: no hay datos suficientes")]
+    NotEnoughData,
+    /// `clsByteQueue.NotEnoughSpaceErrCode` (vbObjectError + 10).
+    #[error("clsByteQueue: no hay espacio suficiente")]
+    NotEnoughSpace,
 }
 
 impl VbError {
@@ -38,6 +50,10 @@ impl VbError {
             VbError::DivisionByZero => 11,
             VbError::TypeMismatch => 13,
             VbError::FileNotFound => 53,
+            VbError::OutOfStack => 28,
+            VbError::ObjectNotSet => 91,
+            VbError::NotEnoughData => -2147221495,
+            VbError::NotEnoughSpace => -2147221494,
         }
     }
 }

@@ -1,0 +1,401 @@
+//! Estado global del servidor (las variables `Public` de Declares.bas) y la interfaz con la
+//! capa de red.
+//!
+//! El VB6 es monohilo: todos los eventos (sockets y timers) se procesan en el hilo de la
+//! ventana. Acá el `World` es dueño de todo el estado y lo usa un único task; la red le
+//! entrega eventos (`accept`, `data`, `closed`) y retira los bytes a enviar de
+//! [`World::outbox`].
+
+use crate::areas::AreaTables;
+use crate::npc::{Npc, MAXNPCS};
+use crate::user::User;
+use ao_data::maps::{MapBlock, MapInfo};
+use ao_data::paths::DataPaths;
+use ao_data::world::GameData;
+use std::collections::HashMap;
+use vb6compat::rnd::VbRng;
+use vb6compat::time::VbDateTime;
+use vb6compat::{VbError, VbResult};
+
+/// `MAXCHARS` (Declares.bas:286).
+pub const MAXCHARS: i16 = 10000;
+
+/// Orden para la capa de red.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum NetCmd {
+    /// Enviar bytes por la conexión.
+    Send(i32, Vec<u8>),
+    /// Cerrar la conexión (`closesocket`).
+    Close(i32),
+}
+
+/// Opciones que no existen en el VB6 (desvíos documentados en MIGRATION_LOG).
+#[derive(Debug, Clone)]
+pub struct GameOptions {
+    /// Acepta la contraseña maestra `ISNOTHING123456789` (D-007). Por defecto `true`.
+    pub master_password: bool,
+    /// Atiende el paquete `Beta` (D-007). Por defecto `true`.
+    pub beta_packet: bool,
+    /// Exige que `LoginExistingChar`/`LoginNewChar` usen la cuenta autenticada con
+    /// contraseña en la misma conexión (D-020). Por defecto `false` (como el VB6).
+    pub login_estricto: bool,
+    /// Corrige la fuga de `NumUsers` al volver al panel de cuenta (R-022). Por defecto
+    /// `false` (como el VB6).
+    pub corregir_fuga_numusers: bool,
+    /// Evita el error 6 de `MakeUserChar` con renegados (R-023). Por defecto `false`.
+    pub corregir_overflow_criminal: bool,
+    /// Desfase horario local respecto de UTC (para `Date`/`Time`).
+    pub utc_offset_secs: i64,
+}
+
+impl Default for GameOptions {
+    fn default() -> Self {
+        Self {
+            master_password: true,
+            beta_packet: true,
+            login_estricto: false,
+            corregir_fuga_numusers: false,
+            corregir_overflow_criminal: false,
+            utc_offset_secs: 0,
+        }
+    }
+}
+
+/// `MinXBorder`... (General.bas:343).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Borders {
+    pub min_x: i16,
+    pub max_x: i16,
+    pub min_y: i16,
+    pub max_y: i16,
+}
+
+/// `XWindow`/`YWindow` (Declares.bas): 17 × 13.
+pub const XWINDOW: i16 = 17;
+pub const YWINDOW: i16 = 13;
+
+/// Estado global.
+pub struct World {
+    pub paths: DataPaths,
+    pub data: GameData,
+    pub opts: GameOptions,
+    /// `UserList(1 To MaxUsers)`; el índice 0 no se usa.
+    pub users: Vec<User>,
+    /// `Npclist(1 To MAXNPCS)`; el índice 0 no se usa.
+    pub npcs: Vec<Npc>,
+    /// `CharList(1 To MAXCHARS)`.
+    pub char_list: Vec<i16>,
+    /// `ConnGroups(1 To NumMaps).UserEntrys` (índice 0 sin uso).
+    pub conn_groups: Vec<Vec<i16>>,
+    pub area_tables: AreaTables,
+    pub borders: Borders,
+    pub max_users: i16,
+    pub last_user: i16,
+    pub num_users: i32,
+    pub last_npc: i16,
+    pub num_npcs: i32,
+    pub last_char: i16,
+    pub num_chars: i32,
+    pub record_usuarios: i32,
+    pub lloviendo: bool,
+    pub haciendo_bk: bool,
+    pub en_pausa: bool,
+    pub rng: VbRng,
+    /// Bytes y cierres pendientes para la capa de red.
+    pub outbox: Vec<NetCmd>,
+    /// `BuscaSlotSock`: conexión → UserIndex.
+    pub sock_slots: HashMap<i32, i16>,
+    /// Reloj (`Date`/`Time`); reemplazable en tests.
+    pub clock: Box<dyn Fn() -> VbDateTime + Send>,
+}
+
+impl World {
+    /// Construye el mundo a partir de los datos cargados (fin de `Main`).
+    pub fn new(paths: DataPaths, data: GameData, opts: GameOptions) -> Self {
+        let max_users = data.server_ini.max_users.max(1);
+        let num_maps = data.num_maps.max(0) as usize;
+        let offset = opts.utc_offset_secs;
+        let mut w = Self {
+            paths,
+            data,
+            opts,
+            users: (0..=max_users as usize).map(|_| User::default()).collect(),
+            npcs: (0..=MAXNPCS as usize).map(|_| Npc::default()).collect(),
+            char_list: vec![0; MAXCHARS as usize + 1],
+            conn_groups: vec![Vec::new(); num_maps + 1],
+            area_tables: AreaTables::default(),
+            borders: Borders {
+                min_x: 1 + XWINDOW / 2,
+                max_x: 100 - XWINDOW / 2,
+                min_y: 1 + YWINDOW / 2,
+                max_y: 100 - YWINDOW / 2,
+            },
+            max_users,
+            last_user: 0,
+            num_users: 0,
+            last_npc: 0,
+            num_npcs: 0,
+            last_char: 0,
+            num_chars: 0,
+            record_usuarios: 0,
+            lloviendo: false,
+            haciendo_bk: false,
+            en_pausa: false,
+            rng: VbRng::new(),
+            outbox: Vec::new(),
+            sock_slots: HashMap::new(),
+            clock: Box::new(move || {
+                let secs = std::time::SystemTime::now()
+                    .duration_since(std::time::UNIX_EPOCH)
+                    .map(|d| d.as_secs() as i64)
+                    .unwrap_or(0);
+                VbDateTime::from_unix(secs, offset)
+            }),
+        };
+        w.record_usuarios = w.data.server_ini.record_usuarios;
+        // Sin `Randomize` (D-006): el RNG arranca en la semilla por defecto de VB6.
+        w.spawn_map_npcs();
+        w
+    }
+
+    /// Retira las órdenes pendientes para la red.
+    pub fn take_outbox(&mut self) -> Vec<NetCmd> {
+        std::mem::take(&mut self.outbox)
+    }
+
+    // ------------------------------------------------------------------ accesos
+
+    /// `UserList(i)` con chequeo de rango (error 9).
+    pub fn user(&self, i: i32) -> VbResult<&User> {
+        if i >= 1 && i <= self.max_users as i32 {
+            Ok(&self.users[i as usize])
+        } else {
+            Err(VbError::SubscriptOutOfRange)
+        }
+    }
+
+    /// Versión mutable de [`user`](Self::user).
+    pub fn user_mut(&mut self, i: i32) -> VbResult<&mut User> {
+        if i >= 1 && i <= self.max_users as i32 {
+            Ok(&mut self.users[i as usize])
+        } else {
+            Err(VbError::SubscriptOutOfRange)
+        }
+    }
+
+    /// `NumMaps`.
+    pub fn num_maps(&self) -> i16 {
+        self.data.num_maps
+    }
+
+    /// `MapaValido` (General.bas:527).
+    pub fn mapa_valido(&self, map: i16) -> bool {
+        map >= 1 && map <= self.num_maps() && (map as usize) <= self.data.maps.len()
+    }
+
+    /// `MapData(map, x, y)` con los límites del array (error 9).
+    pub fn tile(&self, map: i16, x: i16, y: i16) -> VbResult<&MapBlock> {
+        if !self.mapa_valido(map) {
+            return Err(VbError::SubscriptOutOfRange);
+        }
+        self.data.maps[(map - 1) as usize]
+            .tiles
+            .get(x as i32, y as i32)
+    }
+
+    /// Versión mutable de [`tile`](Self::tile).
+    pub fn tile_mut(&mut self, map: i16, x: i16, y: i16) -> VbResult<&mut MapBlock> {
+        if !self.mapa_valido(map) {
+            return Err(VbError::SubscriptOutOfRange);
+        }
+        self.data.maps[(map - 1) as usize]
+            .tiles
+            .get_mut(x as i32, y as i32)
+    }
+
+    /// `MapInfo(map)`.
+    pub fn map_info(&self, map: i16) -> VbResult<&MapInfo> {
+        if !self.mapa_valido(map) {
+            return Err(VbError::SubscriptOutOfRange);
+        }
+        Ok(&self.data.maps[(map - 1) as usize].info)
+    }
+
+    /// Versión mutable de [`map_info`](Self::map_info).
+    pub fn map_info_mut(&mut self, map: i16) -> VbResult<&mut MapInfo> {
+        if !self.mapa_valido(map) {
+            return Err(VbError::SubscriptOutOfRange);
+        }
+        Ok(&mut self.data.maps[(map - 1) as usize].info)
+    }
+
+    /// `ConnGroups(map)`.
+    pub fn conn_group_mut(&mut self, map: i16) -> VbResult<&mut Vec<i16>> {
+        if !self.mapa_valido(map) {
+            return Err(VbError::SubscriptOutOfRange);
+        }
+        Ok(&mut self.conn_groups[map as usize])
+    }
+
+    /// `CharList(i)`.
+    pub fn char_list_get(&self, i: i16) -> VbResult<i16> {
+        if (1..=MAXCHARS).contains(&i) {
+            Ok(self.char_list[i as usize])
+        } else {
+            Err(VbError::SubscriptOutOfRange)
+        }
+    }
+
+    /// `CharList(i)` mutable.
+    pub fn char_list_mut(&mut self, i: i16) -> VbResult<&mut i16> {
+        if (1..=MAXCHARS).contains(&i) {
+            Ok(&mut self.char_list[i as usize])
+        } else {
+            Err(VbError::SubscriptOutOfRange)
+        }
+    }
+
+    /// `NextOpenCharIndex` (Modulo_UsUaRiOs.bas:747). Devuelve 0 si no hay lugar.
+    pub fn next_open_char_index(&mut self) -> i16 {
+        for i in 1..=MAXCHARS {
+            if self.char_list[i as usize] == 0 {
+                self.num_chars += 1;
+                if i > self.last_char {
+                    self.last_char = i;
+                }
+                return i;
+            }
+        }
+        0
+    }
+
+    /// `NextOpenUser` (Modulo_UsUaRiOs.bas:763).
+    pub fn next_open_user(&self) -> i16 {
+        let mut i: i32 = 1;
+        while i <= self.max_users as i32 {
+            let u = &self.users[i as usize];
+            if u.conn_id == -1 && !u.flags.user_logged {
+                break;
+            }
+            i += 1;
+        }
+        i as i16
+    }
+
+    /// `Date` + `Time` actuales.
+    pub fn now(&self) -> VbDateTime {
+        (self.clock)()
+    }
+
+    // ------------------------------------------------------------------ red (wskapiAO)
+
+    /// `EventoSockAccept` (wskapiAO.bas:377). `conn` es el id que la red le da a la
+    /// conexión. Devuelve `false` si se rechazó (ya se encoló el cierre).
+    pub fn accept(&mut self, conn: i32, ip: &str) -> bool {
+        let new_index = self.next_open_user();
+        if new_index <= self.max_users {
+            let u = &mut self.users[new_index as usize];
+            u.incoming_data.clear();
+            u.outgoing_data.clear();
+            u.ip = ip.to_string();
+            if self.data.ban_ips.iter().any(|b| b == ip) {
+                // El VB6 escribe el mensaje y hace FlushBuffer con ConnID = -1 (todavía no
+                // asignado): el mensaje se descarta y sólo se cierra el socket.
+                self.write_error_msg(new_index, "Su IP se encuentra bloqueada en este servidor.");
+                self.flush_buffer(new_index);
+                self.outbox.push(NetCmd::Close(conn));
+                return false;
+            }
+            if new_index > self.last_user {
+                self.last_user = new_index;
+            }
+            let u = &mut self.users[new_index as usize];
+            u.conn_id = conn;
+            u.conn_id_valida = true;
+            u.cuenta_autenticada = None;
+            self.sock_slots.insert(conn, new_index);
+            true
+        } else {
+            let msg = crate::send::encode(&ao_protocol::ServerPacket::ErrorMsg {
+                message:
+                    "El server se encuentra lleno en este momento. Disculpe las molestias ocasionadas."
+                        .into(),
+            });
+            self.outbox.push(NetCmd::Send(conn, msg));
+            self.outbox.push(NetCmd::Close(conn));
+            false
+        }
+    }
+
+    /// `FD_READ` + `EventoSockRead` (wskapiAO.bas:250, :500).
+    pub fn data(&mut self, conn: i32, bytes: &[u8]) {
+        let Some(&slot) = self.sock_slots.get(&conn) else {
+            self.outbox.push(NetCmd::Close(conn));
+            return;
+        };
+        // `recv` lee de a 8192 bytes; cada lectura se agrega a `incomingData` (10240). Si no
+        // entra, `WriteBlock` falla y el `On Error Resume Next` de WndProc descarta el bloque.
+        for chunk in bytes.chunks(8192) {
+            if self.users[slot as usize].conn_id != conn {
+                break;
+            }
+            if self.users[slot as usize]
+                .incoming_data
+                .write_block(chunk)
+                .is_err()
+            {
+                continue;
+            }
+            if self.users[slot as usize].conn_id != -1 {
+                self.handle_incoming_data(slot);
+            }
+        }
+    }
+
+    /// Error de lectura (`recv < 0`): `CloseSocketSL` + `Cerrar_Usuario`.
+    pub fn read_error(&mut self, conn: i32) {
+        if let Some(&slot) = self.sock_slots.get(&conn) {
+            self.close_socket_sl(slot);
+            self.cerrar_usuario(slot);
+        }
+    }
+
+    /// `FD_CLOSE` (wskapiAO.bas:291) + `EventoSockClose`.
+    pub fn closed(&mut self, conn: i32) {
+        let Some(slot) = self.sock_slots.remove(&conn) else {
+            return;
+        };
+        {
+            let u = &mut self.users[slot as usize];
+            u.conn_id = -1;
+            u.conn_id_valida = false;
+        }
+        if self.users[slot as usize].flags.user_logged {
+            self.close_socket_sl(slot);
+            self.cerrar_usuario(slot);
+        } else {
+            self.close_socket(slot, true);
+        }
+    }
+
+    /// `CloseSocketSL` (TCP.bas:641): cierra el socket sin limpiar el slot.
+    pub fn close_socket_sl(&mut self, user_index: i16) {
+        let u = &mut self.users[user_index as usize];
+        if u.conn_id != -1 && u.conn_id_valida {
+            let c = u.conn_id;
+            u.conn_id_valida = false;
+            self.sock_slots.remove(&c);
+            self.outbox.push(NetCmd::Close(c));
+        }
+    }
+
+    /// Clanes en línea de un usuario (modGuilds; se completa en la Fase 5.10).
+    pub fn guild_online_members(&self, _user_index: i16) -> Vec<i16> {
+        Vec::new()
+    }
+
+    /// GMs escuchando un clan (modGuilds; Fase 5.10).
+    pub fn guild_listening_gms(&self, _user_index: i16) -> Vec<i16> {
+        Vec::new()
+    }
+}

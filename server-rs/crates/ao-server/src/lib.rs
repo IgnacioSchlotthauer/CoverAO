@@ -1,0 +1,35 @@
+//! Servidor de CoverAO en Rust: configuración, carga del mundo y capa de red (tokio).
+//!
+//! El VB6 procesaba todo en el hilo de la ventana (mensajes de Winsock y timers). Acá hay un
+//! único task de juego dueño del [`ao_game::World`]; los sockets corren en tasks aparte y se
+//! comunican con él por canales, así que el orden de procesamiento es secuencial como en el
+//! original.
+
+pub mod config;
+pub mod net;
+
+use ao_data::paths::DataPaths;
+use ao_data::world::GameData;
+use ao_game::{GameOptions, World};
+use config::Config;
+
+/// Construye el mundo (fin de `Main`): carga datos, crea el `World` y spawnea los NPCs.
+pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
+    let paths = DataPaths::new(&cfg.data_dir, cfg.save_dir());
+    paths.seed_save_dir()?;
+    let intervals = cfg.intervals.clone();
+    let data = GameData::load(&paths, &|k: &str| intervals.get(k).copied());
+    for e in &data.load_errors {
+        tracing::warn!("Error de carga: {e}");
+    }
+    let offset = chrono::Local::now().offset().local_minus_utc() as i64;
+    let opts = GameOptions {
+        master_password: cfg.compat.master_password_enabled,
+        beta_packet: cfg.compat.beta_packet_enabled,
+        login_estricto: cfg.compat.login_estricto,
+        corregir_fuga_numusers: cfg.compat.corregir_fuga_numusers,
+        corregir_overflow_criminal: cfg.compat.corregir_overflow_criminal,
+        utc_offset_secs: offset,
+    };
+    Ok(World::new(paths, data, opts))
+}

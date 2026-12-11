@@ -93,6 +93,16 @@ pub struct Compat {
     /// Atiende el paquete `Beta` (nivel 50 instantáneo, Protocol.bas `HandleBeta`).
     #[serde(default = "yes")]
     pub beta_packet_enabled: bool,
+    /// Exige que el login de personajes use la cuenta autenticada con contraseña en la misma
+    /// conexión (MIGRATION_LOG D-020). El original no lo exige.
+    #[serde(default)]
+    pub login_estricto: bool,
+    /// Corrige la fuga de `NumUsers` al volver al panel de cuenta tras `/salir` (R-022).
+    #[serde(default)]
+    pub corregir_fuga_numusers: bool,
+    /// Evita el error 6 de `MakeUserChar` que expulsa a los renegados (R-023).
+    #[serde(default)]
+    pub corregir_overflow_criminal: bool,
 }
 
 fn yes() -> bool {
@@ -104,6 +114,9 @@ impl Default for Compat {
         Self {
             master_password_enabled: true,
             beta_packet_enabled: true,
+            login_estricto: false,
+            corregir_fuga_numusers: false,
+            corregir_overflow_criminal: false,
         }
     }
 }

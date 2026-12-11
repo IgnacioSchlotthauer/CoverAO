@@ -70,6 +70,29 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   clave no existe; `SaveUser` lo pasa a `WriteVar` y la clave se borra (`Desc`, `Email`). Se
   modelan como `Option<String>`.
 
+- **D-016 Un único task de juego.** El VB6 procesa todo (Winsock y timers) en el hilo de la
+  ventana. El port tiene un task tokio dueño del `World`; cada socket tiene un lector (lecturas de
+  hasta 8192 bytes, como `wskapiAO`) y un escritor, comunicados por canales. Los timers
+  `GameTimer` (40 ms) y `Auditoria`/`PasarSegundo` (1000 ms) son `tokio::time::interval` con
+  `MissedTickBehavior::Skip` (un Timer de VB6 tampoco acumula ticks perdidos).
+- **D-017 EOF = FD_CLOSE.** Un `read` que devuelve 0 se trata como `FD_CLOSE` (ConnID=-1 y luego
+  `CloseSocketSL`+`Cerrar_Usuario` si estaba logueado, o `CloseSocket` si no). Un error de lectura
+  se trata como el error de `recv` del original.
+- **D-018 Paquetes todavía no portados.** Mientras se avanza la Fase 5, los paquetes que tienen
+  decoder pero no handler se consumen y se ignoran (log `debug`). El original los procesaría.
+- **D-019 Sin `Randomize`.** El código VB6 no llama nunca a `Randomize`, así que `Rnd` arranca
+  siempre con la semilla por defecto del runtime. El port tampoco siembra el LCG.
+- **D-020 `login_estricto` (opcional, apagado por defecto).** El original no comprueba contraseña
+  en `LoginExistingChar`/`LoginNewChar`: alcanza con saber el nombre de la cuenta (ver R-024). Con
+  `[compat] login_estricto = true`, la cuenta pedida debe ser la autenticada con contraseña en esa
+  misma conexión (`ConnectAccount`); si no, se rechaza con el mensaje "no es de su cuenta".
+- **D-021 Errores de `Write*`.** Si un `Write*` desborda el buffer de salida (10240), el VB6
+  atrapa el error en el `Write*` y descarta ese paquete. El port hace lo mismo (`send::write`).
+- **D-022 Contraseña maestra en `PasarSegundo`.** Al terminar la cuenta regresiva de `/SALIR`,
+  el VB6 vuelve a mostrar el panel de cuenta llamando a `ConectarCuenta` con la contraseña
+  maestra. El port habilita la contraseña maestra sólo para esa llamada, aunque
+  `master_password_enabled = false`.
+
 ## Rarezas del original (se replican)
 
 - **R-001** `ConectarCuenta` (Cuentas.bas:90) acepta la contraseña maestra `ISNOTHING123456789`
@@ -115,6 +138,20 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
 - **R-020** `HandleLoginNewChar` sale sin consumir el paquete si `PuedeCrearPersonajes = 0` o
   `ServerSoloGMs <> 0`; `HandleIncomingData` lo reprocesaría en recursión infinita (desborde de
   pila). El port cierra la conexión en ese caso. Con el `Server.ini` real no ocurre.
+
+- **R-021** `ModAreas`: los IDs de área no son únicos entre filas/columnas (se calculan igual que
+  el original); se replica el cálculo tal cual, con sus colisiones.
+- **R-022** `PasarSegundo` (al terminar `/SALIR`) llama a `CloseUser` y no a `CloseSocket`, así
+  que `NumUsers` no se decrementa: el contador de usuarios online crece con cada salida por
+  `/SALIR`. Se replica; `[compat] corregir_fuga_numusers = true` lo corrige.
+- **R-023** `MakeUserChar` hace `bCr = criminal(UserIndex)` con `bCr As Byte`; si `criminal`
+  devuelve True (-1) da error 6 (Overflow), que se atrapa y termina en `CloseSocket`: un
+  renegado/criminal es expulsado al entrar en el área de otro o al loguear (el proyecto compila
+  con chequeo de desborde, D-005). Se replica; `[compat] corregir_overflow_criminal = true` usa
+  1 en vez de -1.
+- **R-024** `HandleLoginExistingChar` no pide contraseña: alcanza con que el PJ sea de la cuenta
+  nombrada (`IsPJOfAccount`). Ver D-020.
+- **R-025** Las estadísticas de `ParseChat` (`frmStats`) no se portan (sólo UI).
 
 ## Diferencias inevitables / no portadas
 

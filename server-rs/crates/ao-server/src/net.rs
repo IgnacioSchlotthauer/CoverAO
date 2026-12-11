@@ -1,0 +1,237 @@
+//! Capa de red: equivalente de `wskapiAO.bas` + los timers de `frmMain`.
+
+use ao_game::{NetCmd, World};
+use std::collections::HashMap;
+use std::net::SocketAddr;
+use std::time::Duration;
+use tokio::io::{AsyncReadExt, AsyncWriteExt};
+use tokio::net::{TcpListener, TcpStream};
+use tokio::sync::{mpsc, oneshot};
+use tokio::task::{AbortHandle, JoinHandle};
+use tokio::time::MissedTickBehavior;
+
+/// Tamaño de lectura de `recv` en `WndProc` (wskapiAO.bas: `ReDim Preserve Tmp(SIZE_RCVBUF)`).
+pub const RECV_CHUNK: usize = 8192;
+
+/// Intervalos de los timers de `frmMain.frm`.
+#[derive(Debug, Clone, Copy)]
+pub struct Timers {
+    /// `GameTimer` (40 ms).
+    pub game: Duration,
+    /// `Auditoria` (1000 ms) ⇒ `PasarSegundo`.
+    pub segundo: Duration,
+}
+
+impl Default for Timers {
+    fn default() -> Self {
+        Self {
+            game: Duration::from_millis(40),
+            segundo: Duration::from_millis(1000),
+        }
+    }
+}
+
+enum Event {
+    Accept {
+        conn: i32,
+        ip: String,
+        tx: mpsc::UnboundedSender<Out>,
+        reader: AbortHandle,
+    },
+    Data(i32, Vec<u8>),
+    Closed(i32),
+    ReadError(i32),
+}
+
+enum Out {
+    Data(Vec<u8>),
+    Close,
+}
+
+struct Conn {
+    tx: mpsc::UnboundedSender<Out>,
+    reader: AbortHandle,
+}
+
+/// Servidor en marcha.
+pub struct ServerHandle {
+    /// Dirección efectiva de escucha.
+    pub local_addr: SocketAddr,
+    shutdown: Option<oneshot::Sender<()>>,
+    join: JoinHandle<World>,
+}
+
+impl ServerHandle {
+    /// Pide el apagado y espera a que el task de juego termine; devuelve el mundo final.
+    pub async fn shutdown(mut self) -> World {
+        if let Some(s) = self.shutdown.take() {
+            let _ = s.send(());
+        }
+        self.join.await.expect("task de juego")
+    }
+}
+
+/// Arranca el servidor sobre un listener ya abierto.
+pub fn start(world: World, listener: TcpListener, timers: Timers) -> std::io::Result<ServerHandle> {
+    let local_addr = listener.local_addr()?;
+    let (ev_tx, ev_rx) = mpsc::unbounded_channel();
+    let (sd_tx, sd_rx) = oneshot::channel();
+    let accept = tokio::spawn(accept_loop(listener, ev_tx));
+    let join = tokio::spawn(async move {
+        let w = game_loop(world, ev_rx, sd_rx, timers).await;
+        accept.abort();
+        w
+    });
+    Ok(ServerHandle {
+        local_addr,
+        shutdown: Some(sd_tx),
+        join,
+    })
+}
+
+async fn accept_loop(listener: TcpListener, ev: mpsc::UnboundedSender<Event>) {
+    let mut next_conn: i32 = 1;
+    loop {
+        let (stream, addr) = match listener.accept().await {
+            Ok(x) => x,
+            Err(e) => {
+                tracing::warn!("accept: {e}");
+                tokio::time::sleep(Duration::from_millis(50)).await;
+                continue;
+            }
+        };
+        let _ = stream.set_nodelay(true);
+        let conn = next_conn;
+        next_conn = next_conn.wrapping_add(1).max(1);
+        let (rd, wr) = stream.into_split();
+        let (tx, rx) = mpsc::unbounded_channel();
+        tokio::spawn(writer(wr, rx));
+        // El evento Accept se encola antes de que el lector pueda mandar datos.
+        let ev2 = ev.clone();
+        let (start_tx, start_rx) = oneshot::channel::<()>();
+        let reader = tokio::spawn(async move {
+            let _ = start_rx.await;
+            reader_task(conn, rd, ev2).await;
+        });
+        let ok = ev
+            .send(Event::Accept {
+                conn,
+                ip: addr.ip().to_string(),
+                tx,
+                reader: reader.abort_handle(),
+            })
+            .is_ok();
+        let _ = start_tx.send(());
+        if !ok {
+            return;
+        }
+    }
+}
+
+async fn reader_task(
+    conn: i32,
+    mut rd: tokio::net::tcp::OwnedReadHalf,
+    ev: mpsc::UnboundedSender<Event>,
+) {
+    let mut buf = vec![0u8; RECV_CHUNK];
+    loop {
+        match rd.read(&mut buf).await {
+            Ok(0) => {
+                let _ = ev.send(Event::Closed(conn));
+                return;
+            }
+            Ok(n) => {
+                if ev.send(Event::Data(conn, buf[..n].to_vec())).is_err() {
+                    return;
+                }
+            }
+            Err(_) => {
+                let _ = ev.send(Event::ReadError(conn));
+                return;
+            }
+        }
+    }
+}
+
+async fn writer(mut wr: tokio::net::tcp::OwnedWriteHalf, mut rx: mpsc::UnboundedReceiver<Out>) {
+    while let Some(m) = rx.recv().await {
+        match m {
+            Out::Data(b) => {
+                if wr.write_all(&b).await.is_err() {
+                    return;
+                }
+            }
+            Out::Close => {
+                let _ = wr.shutdown().await;
+                return;
+            }
+        }
+    }
+}
+
+async fn game_loop(
+    mut world: World,
+    mut ev: mpsc::UnboundedReceiver<Event>,
+    mut shutdown: oneshot::Receiver<()>,
+    timers: Timers,
+) -> World {
+    let mut conns: HashMap<i32, Conn> = HashMap::new();
+    let mut game = tokio::time::interval(timers.game);
+    game.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    let mut segundo = tokio::time::interval(timers.segundo);
+    segundo.set_missed_tick_behavior(MissedTickBehavior::Skip);
+    loop {
+        tokio::select! {
+            biased;
+            _ = &mut shutdown => break,
+            e = ev.recv() => {
+                let Some(e) = e else { break };
+                match e {
+                    Event::Accept { conn, ip, tx, reader } => {
+                        conns.insert(conn, Conn { tx, reader });
+                        world.accept(conn, &ip);
+                    }
+                    Event::Data(conn, b) => world.data(conn, &b),
+                    Event::Closed(conn) => {
+                        world.closed(conn);
+                        conns.remove(&conn);
+                    }
+                    Event::ReadError(conn) => world.read_error(conn),
+                }
+            }
+            _ = game.tick() => world.game_timer(),
+            _ = segundo.tick() => world.pasar_segundo(),
+        }
+        dispatch(&mut world, &mut conns);
+    }
+    dispatch(&mut world, &mut conns);
+    world
+}
+
+fn dispatch(world: &mut World, conns: &mut HashMap<i32, Conn>) {
+    for cmd in world.take_outbox() {
+        match cmd {
+            NetCmd::Send(c, b) => {
+                if let Some(cn) = conns.get(&c) {
+                    let _ = cn.tx.send(Out::Data(b));
+                }
+            }
+            NetCmd::Close(c) => {
+                if let Some(cn) = conns.remove(&c) {
+                    cn.reader.abort();
+                    let _ = cn.tx.send(Out::Close);
+                }
+            }
+        }
+    }
+}
+
+/// Abre el listener en la dirección configurada.
+pub async fn bind(addr: &str) -> std::io::Result<TcpListener> {
+    TcpListener::bind(addr).await
+}
+
+/// Conveniencia para tests: conecta un `TcpStream` al servidor.
+pub async fn connect(addr: SocketAddr) -> std::io::Result<TcpStream> {
+    TcpStream::connect(addr).await
+}

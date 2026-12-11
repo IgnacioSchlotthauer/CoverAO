@@ -1,0 +1,449 @@
+//! Tipo `User` y sus sub-tipos (Declares.bas:686-1234), con los tipos VB6 originales:
+//! `Integer`=i16, `Long`=i32, `Byte`=u8, `Boolean`=bool, `Double`=f64.
+//!
+//! Los arrays VB con base 1 se guardan como arrays Rust con base 0; los accesos por índice
+//! VB se hacen con los helpers `slot()`/`slot_mut()` que devuelven error 9 fuera de rango.
+
+use crate::areas::AreaInfo;
+use ao_data::consts::{
+    MAXMASCOTAS, MAXUSERHECHIZOS, MAX_BANCOINVENTORY_SLOTS, MAX_INVENTORY_SLOTS, NUMATRIBUTOS,
+    NUMSKILLS,
+};
+use ao_data::maps::WorldPos;
+use ao_protocol::ByteQueue;
+use vb6compat::{VbError, VbResult};
+
+/// `UserObj` (Declares.bas:686).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct UserObj {
+    pub obj_index: i16,
+    pub amount: i16,
+    pub equipped: u8,
+    pub prob_tirar: u8,
+}
+
+/// `Inventario` (Declares.bas:693).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Inventario {
+    pub object: [UserObj; MAX_INVENTORY_SLOTS as usize],
+    pub weapon_eqp_obj_index: i16,
+    pub weapon_eqp_slot: u8,
+    pub nudi_eqp_slot: u8,
+    pub nudi_eqp_index: i16,
+    pub armour_eqp_obj_index: i16,
+    pub armour_eqp_slot: u8,
+    pub escudo_eqp_obj_index: i16,
+    pub escudo_eqp_slot: u8,
+    pub casco_eqp_obj_index: i16,
+    pub casco_eqp_slot: u8,
+    pub municion_eqp_obj_index: i16,
+    pub municion_eqp_slot: u8,
+    pub montura_obj_index: i16,
+    pub montura_slot: u8,
+    pub anillo_eqp_obj_index: i16,
+    pub anillo_eqp_slot: u8,
+    pub barco_obj_index: i16,
+    pub barco_slot: u8,
+    pub nro_items: i16,
+}
+
+impl Default for Inventario {
+    fn default() -> Self {
+        Self {
+            object: [UserObj::default(); MAX_INVENTORY_SLOTS as usize],
+            weapon_eqp_obj_index: 0,
+            weapon_eqp_slot: 0,
+            nudi_eqp_slot: 0,
+            nudi_eqp_index: 0,
+            armour_eqp_obj_index: 0,
+            armour_eqp_slot: 0,
+            escudo_eqp_obj_index: 0,
+            escudo_eqp_slot: 0,
+            casco_eqp_obj_index: 0,
+            casco_eqp_slot: 0,
+            municion_eqp_obj_index: 0,
+            municion_eqp_slot: 0,
+            montura_obj_index: 0,
+            montura_slot: 0,
+            anillo_eqp_obj_index: 0,
+            anillo_eqp_slot: 0,
+            barco_obj_index: 0,
+            barco_slot: 0,
+            nro_items: 0,
+        }
+    }
+}
+
+impl Inventario {
+    /// `Invent.Object(slot)` (1..=25, error 9 fuera de rango).
+    pub fn slot(&self, slot: i32) -> VbResult<&UserObj> {
+        if (1..=MAX_INVENTORY_SLOTS as i32).contains(&slot) {
+            Ok(&self.object[(slot - 1) as usize])
+        } else {
+            Err(VbError::SubscriptOutOfRange)
+        }
+    }
+    /// Versión mutable de [`slot`](Self::slot).
+    pub fn slot_mut(&mut self, slot: i32) -> VbResult<&mut UserObj> {
+        if (1..=MAX_INVENTORY_SLOTS as i32).contains(&slot) {
+            Ok(&mut self.object[(slot - 1) as usize])
+        } else {
+            Err(VbError::SubscriptOutOfRange)
+        }
+    }
+}
+
+/// `BancoInventario` (Declares.bas:916).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BancoInventario {
+    pub object: [UserObj; MAX_BANCOINVENTORY_SLOTS as usize],
+    pub nro_items: i16,
+}
+
+impl Default for BancoInventario {
+    fn default() -> Self {
+        Self {
+            object: [UserObj::default(); MAX_BANCOINVENTORY_SLOTS as usize],
+            nro_items: 0,
+        }
+    }
+}
+
+/// `Char` (Declares.bas:740).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Char {
+    pub char_index: i16,
+    pub head: i16,
+    pub body: i16,
+    pub particles: [i16; 15],
+    pub weapon_anim: i16,
+    pub shield_anim: i16,
+    pub casco_anim: i16,
+    pub fx: i16,
+    pub loops: i16,
+    /// `eHeading` (Long).
+    pub heading: i32,
+}
+
+/// `UserStats` (Declares.bas:944).
+#[derive(Debug, Clone, PartialEq)]
+pub struct UserStats {
+    pub gld: i32,
+    pub banco: i32,
+    pub max_hp: i16,
+    pub min_hp: i16,
+    pub max_sta: i16,
+    pub min_sta: i16,
+    pub max_man: i16,
+    pub min_man: i16,
+    pub max_hit: i16,
+    pub min_hit: i16,
+    pub max_ham: i16,
+    pub min_ham: i16,
+    pub max_agu: i16,
+    pub min_agu: i16,
+    pub def: i16,
+    pub exp: f64,
+    pub elv: u8,
+    pub elu: i32,
+    pub user_skills: [u8; NUMSKILLS as usize],
+    pub user_atributos: [u8; NUMATRIBUTOS as usize],
+    pub user_atributos_backup: [u8; NUMATRIBUTOS as usize],
+    pub user_hechizos: [i16; MAXUSERHECHIZOS as usize],
+    pub usuarios_matados: i32,
+    pub criminales_matados: i32,
+    pub npcs_muertos: i16,
+    pub skill_pts: i16,
+}
+
+impl Default for UserStats {
+    fn default() -> Self {
+        Self {
+            gld: 0,
+            banco: 0,
+            max_hp: 0,
+            min_hp: 0,
+            max_sta: 0,
+            min_sta: 0,
+            max_man: 0,
+            min_man: 0,
+            max_hit: 0,
+            min_hit: 0,
+            max_ham: 0,
+            min_ham: 0,
+            max_agu: 0,
+            min_agu: 0,
+            def: 0,
+            exp: 0.0,
+            elv: 0,
+            elu: 0,
+            user_skills: [0; NUMSKILLS as usize],
+            user_atributos: [0; NUMATRIBUTOS as usize],
+            user_atributos_backup: [0; NUMATRIBUTOS as usize],
+            user_hechizos: [0; MAXUSERHECHIZOS as usize],
+            usuarios_matados: 0,
+            criminales_matados: 0,
+            npcs_muertos: 0,
+            skill_pts: 0,
+        }
+    }
+}
+
+impl UserStats {
+    /// `UserAtributos(i)`, i en 1..=5.
+    pub fn atributo(&self, i: u8) -> u8 {
+        self.user_atributos[(i - 1) as usize]
+    }
+    /// `UserSkills(i)`, i en 1..=27.
+    pub fn skill(&self, i: u8) -> u8 {
+        self.user_skills[(i - 1) as usize]
+    }
+    /// `UserHechizos(slot)` con chequeo de rango (error 9).
+    pub fn hechizo(&self, slot: i32) -> VbResult<i16> {
+        if (1..=MAXUSERHECHIZOS as i32).contains(&slot) {
+            Ok(self.user_hechizos[(slot - 1) as usize])
+        } else {
+            Err(VbError::SubscriptOutOfRange)
+        }
+    }
+}
+
+/// `UserFlags` (Declares.bas:981).
+#[derive(Debug, Clone, Default, PartialEq)]
+pub struct UserFlags {
+    pub esta_empo: u8,
+    pub muerto: u8,
+    pub escondido: u8,
+    pub comerciando: bool,
+    pub user_logged: bool,
+    pub meditando: bool,
+    pub modo_combate: bool,
+    pub descuento: String,
+    pub hambre: u8,
+    pub sed: u8,
+    pub puede_moverse: u8,
+    pub entrenando: u8,
+    pub timer_lanzar_spell: i32,
+    pub puede_trabajar: u8,
+    pub resucitando: bool,
+    pub envenenado: u8,
+    pub paralizado: u8,
+    pub inmovilizado: u8,
+    pub estupidez: u8,
+    pub ceguera: u8,
+    pub invisible: u8,
+    pub maldicion: u8,
+    pub bendicion: u8,
+    pub oculto: u8,
+    pub desnudo: u8,
+    pub descansar: bool,
+    pub hechizo: i16,
+    pub tomo_pocion: bool,
+    pub tipo_pocion: u8,
+    pub vuela: u8,
+    pub navegando: u8,
+    pub montando: u8,
+    pub seguro: bool,
+    pub seguro_resu: bool,
+    pub duracion_efecto: i32,
+    pub target_npc: i16,
+    pub target_npc_tipo: i32,
+    pub npc_inv: i16,
+    pub ban: u8,
+    pub administrative_ban: u8,
+    pub target_user: i16,
+    pub target_obj: i16,
+    pub target_obj_map: i16,
+    pub target_obj_x: i16,
+    pub target_obj_y: i16,
+    pub target_map: i16,
+    pub target_x: i16,
+    pub target_y: i16,
+    pub target_obj_inv_index: i16,
+    pub target_obj_inv_slot: i16,
+    pub atacado_por_npc: i16,
+    pub atacado_por_user: i16,
+    pub npc_atacado: i16,
+    pub stats_changed: u8,
+    /// `PlayerType` (Long, bitmask).
+    pub privilegios: i32,
+    pub val_co_de: i16,
+    pub last_crim_matado: String,
+    pub last_ciud_matado: String,
+    pub old_body: i16,
+    pub old_head: i16,
+    pub admin_invisible: u8,
+    pub admin_perseguible: bool,
+    pub chat_color: i32,
+    pub md5_reportado: String,
+    pub times_walk: i32,
+    pub start_walk: i32,
+    pub count_sh: i32,
+    pub ultimo_mensaje: u8,
+    pub en_duelo: u8,
+    pub en_death: u8,
+    pub no_actualizado: bool,
+    pub silenciado: u8,
+    pub centinela_ok: bool,
+}
+
+/// `UserCounters` (Declares.bas:1084).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct UserCounters {
+    pub idle_count: i32,
+    pub attack_counter: i16,
+    pub hp_counter: i16,
+    pub sta_counter: i16,
+    pub frio: i16,
+    pub lava: i16,
+    pub com_counter: i16,
+    pub agua_counter: i16,
+    pub veneno: i16,
+    pub paralisis: i16,
+    pub ceguera: i16,
+    pub estupidez: i16,
+    pub invisibilidad: i16,
+    pub tiempo_oculto: i16,
+    pub mimetismo: i16,
+    pub piquete_c: i32,
+    pub pena: i32,
+    pub send_map_counter: WorldPos,
+    pub saliendo: bool,
+    pub salir: i16,
+    pub intervalo_meditar: i32,
+    pub b_puede_meditar: bool,
+    pub intervalo_revive: i32,
+    pub timer_lanzar_spell: i32,
+    pub timer_puede_atacar: i32,
+    pub timer_puede_usar_arco: i32,
+    pub timer_puede_trabajar: i32,
+    pub timer_usar: i32,
+    pub timer_magia_golpe: i32,
+    pub timer_golpe_magia: i32,
+    pub timer_golpe_usar: i32,
+    pub trabajando: i32,
+    pub ocultando: i32,
+    pub failed_usage_attempts: i32,
+}
+
+/// `tFacciones` (Declares.bas:1134).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Facciones {
+    pub armada_real: u8,
+    pub ciudadano: u8,
+    pub fuerzas_caos: u8,
+    pub renegado: u8,
+    pub milicia: u8,
+    pub republicano: u8,
+    pub ciudadanos_matados: i16,
+    pub renegados_matados: i16,
+    pub republicanos_matados: i16,
+    pub milicianos_matados: i16,
+    pub armada_matados: i16,
+    pub caos_matados: i16,
+    pub rango: u8,
+}
+
+/// `tCOmercioUsuario` (mdlCOmercioConUsuario.bas:28).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ComercioUsuario {
+    pub dest_usu: i16,
+    pub dest_nick: String,
+    pub objeto: i16,
+    pub cant: i32,
+    pub acepto: bool,
+}
+
+/// `User` (Declares.bas:1156) más el estado de conexión de `wskapiAO`.
+#[derive(Debug, Clone)]
+pub struct User {
+    pub name: String,
+    pub id: i32,
+    pub account: String,
+    pub show_name: bool,
+    pub ch: Char,
+    pub orig_char: Char,
+    pub desc: Option<String>,
+    pub desc_rm: String,
+    /// `eClass`, `eRaza`, `eGenero`, `eCiudad` (Long).
+    pub clase: i32,
+    pub raza: i32,
+    pub genero: i32,
+    pub email: Option<String>,
+    pub hogar: i32,
+    pub invent: Inventario,
+    pub pos: WorldPos,
+    pub aux_pos: WorldPos,
+    pub conn_id_valida: bool,
+    /// Socket (en Rust: id de conexión de la capa de red); -1 = libre.
+    pub conn_id: i32,
+    pub banco_invent: BancoInventario,
+    pub counters: UserCounters,
+    pub mascotas_index: [i16; MAXMASCOTAS as usize],
+    pub mascotas_type: [i16; MAXMASCOTAS as usize],
+    pub nro_mascotas: i16,
+    pub stats: UserStats,
+    pub flags: UserFlags,
+    pub faccion: Facciones,
+    pub ip: String,
+    pub com_usu: ComercioUsuario,
+    pub empo_cont: u8,
+    pub guild_index: i16,
+    pub fundando_guild_alineacion: i32,
+    pub escuche_clan: i16,
+    pub party_index: i16,
+    pub party_solicitud: i16,
+    pub key_crypt: i16,
+    pub areas_info: AreaInfo,
+    pub outgoing_data: ByteQueue,
+    pub incoming_data: ByteQueue,
+    /// Cuenta autenticada con contraseña en esta conexión (sólo para `login_estricto`,
+    /// MIGRATION_LOG D-020). El VB6 no tiene este campo.
+    pub cuenta_autenticada: Option<String>,
+}
+
+impl Default for User {
+    fn default() -> Self {
+        Self {
+            name: String::new(),
+            id: 0,
+            account: String::new(),
+            show_name: false,
+            ch: Char::default(),
+            orig_char: Char::default(),
+            desc: None,
+            desc_rm: String::new(),
+            clase: 0,
+            raza: 0,
+            genero: 0,
+            email: None,
+            hogar: 0,
+            invent: Inventario::default(),
+            pos: WorldPos::default(),
+            aux_pos: WorldPos::default(),
+            conn_id_valida: false,
+            conn_id: -1,
+            banco_invent: BancoInventario::default(),
+            counters: UserCounters::default(),
+            mascotas_index: [0; MAXMASCOTAS as usize],
+            mascotas_type: [0; MAXMASCOTAS as usize],
+            nro_mascotas: 0,
+            stats: UserStats::default(),
+            flags: UserFlags::default(),
+            faccion: Facciones::default(),
+            ip: String::new(),
+            com_usu: ComercioUsuario::default(),
+            empo_cont: 0,
+            guild_index: 0,
+            fundando_guild_alineacion: 0,
+            escuche_clan: 0,
+            party_index: 0,
+            party_solicitud: 0,
+            key_crypt: 0,
+            areas_info: AreaInfo::default(),
+            outgoing_data: ByteQueue::new(),
+            incoming_data: ByteQueue::new(),
+            cuenta_autenticada: None,
+        }
+    }
+}

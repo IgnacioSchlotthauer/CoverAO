@@ -71,16 +71,19 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
 - [x] 3.5 Sin cifrado/checksum (verificado: `SeguridadAlkon` no compilado). Documentado.
 
 ## Fase 4 – Servidor mínimo jugable (Dep: 2.x, 3.x)
-- [ ] 4.1 Red tokio: listener, slots de usuario (1..MaxUsers), buffers in/out, cierre. Anti-flood IP (SecurityIp).
-- [ ] 4.2 Game loop single-thread (como VB6) con canal de eventos de red y timers con los
-  intervalos de frmMain/Server.ini.
-- [ ] 4.3 Cuentas: ConnectAccount / CreateNewAccount.
-- [ ] 4.4 Login (`ConnectUser`) y creación de PJ (`ConnectNewUser`) fieles.
-- [ ] 4.5 Áreas (ModAreas) + MakeUserChar/EraseUserChar/CharacterMove + NPCs visibles.
-- [ ] 4.6 Movimiento (`MoveUserChar`, `LegalPos`, tile exits/warps).
-- [ ] 4.7 Chat: Talk (normal/gritar/global), Whisper.
-- [ ] 4.8 Salida (`/SALIR`, desconexión, guardado, `Logged=0`).
-- [ ] 4.9 Test de integración: cliente falso crea cuenta, crea PJ, camina y habla.
+- [x] 4.1 Red tokio: listener, slots de usuario (1..MaxUsers), buffers in/out, cierre. BanIps al
+  aceptar y "servidor lleno". (Anti-flood SecurityIp: ver 6.2.)
+- [x] 4.2 Game loop single-thread (como VB6) con canal de eventos de red y timers `GameTimer`
+  (40 ms) y `PasarSegundo` (1000 ms). Resto de timers de frmMain: con sus módulos en Fase 5/6.
+- [x] 4.3 Cuentas: ConnectAccount / CreateNewAccount.
+- [x] 4.4 Login (`ConnectUser`) y creación de PJ (`ConnectNewUser`) fieles.
+- [x] 4.5 Áreas (ModAreas) + MakeUserChar/EraseUserChar/CharacterMove + NPCs visibles.
+- [x] 4.6 Movimiento (`MoveUserChar`, `LegalPos`, tile exits/warps con `DoTileEvents`).
+  (Warp de mascotas: stub hasta 5.13.)
+- [x] 4.7 Chat: Talk (normal/gritar/global), Whisper.
+- [x] 4.8 Salida (`/SALIR` con cuenta regresiva, desconexión, guardado, `Logged=0`).
+- [x] 4.9 Test de integración (`crates/ao-server/tests/fake_client.rs`): cliente falso crea
+  cuenta, crea PJ, camina y habla; un segundo cliente lo ve aparecer, hablar y moverse.
 
 ## Fase 5 – Lógica de juego (un commit por sub-fase; cada fórmula con test citando archivo:línea)
 - [ ] 5.1 Combate cuerpo a cuerpo y a distancia (SistemaCombate.bas). Dep: 4.x.

@@ -1,0 +1,525 @@
+//! Port de `HandleIncomingData` y de los handlers de `Protocol.bas`.
+//!
+//! Diferencias de implementación (mismo efecto observable):
+//! * El VB6 decodifica dentro de cada handler sobre una copia de `incomingData` y copia de
+//!   vuelta si el paquete estaba completo. Acá [`ao_protocol::decode_client`] decodifica,
+//!   se consume el paquete y recién después se ejecuta el handler.
+//! * Un handler que sale sin consumir (R-020) haría recursión infinita en el VB6 (error 28):
+//!   se cierra el socket.
+//! * Paquetes de fases posteriores: se consumen y se ignoran (ver PLAN.md).
+
+use crate::gamelogic::heading;
+use crate::send::{font, SendTarget};
+use crate::usuarios::chat_over_head;
+use crate::world::World;
+use ao_data::consts::player_type;
+use ao_protocol::{decode_client, ClientPacket, Decoded};
+use vb6compat::VbResult;
+
+/// `LAST_CLIENT_PACKET_ID` (Protocol.bas).
+pub const LAST_CLIENT_PACKET_ID: u8 = 244;
+/// `vbBlue` / `vbYellow`.
+pub const VB_BLUE: i32 = 0xFF0000;
+pub const VB_YELLOW: i32 = 0x00FFFF;
+
+/// Resultado de un handler.
+enum Flow {
+    /// Seguir con el próximo paquete.
+    Next,
+    /// El handler no consumió el paquete (R-020).
+    NoConsume,
+}
+
+impl World {
+    /// `HandleIncomingData` (Protocol.bas:477), en forma iterativa.
+    pub fn handle_incoming_data(&mut self, ui: i16) {
+        loop {
+            let conn = self.users[ui as usize].conn_id;
+            if conn == -1 {
+                return;
+            }
+            let Ok(packet_id) = self.users[ui as usize].incoming_data.peek_byte() else {
+                self.flush_buffer(ui);
+                return;
+            };
+            let is_login = packet_id <= 3;
+            let logged = self.users[ui as usize].flags.user_logged;
+            if !is_login {
+                if !logged {
+                    self.close_socket(ui, true);
+                    return;
+                } else if packet_id <= LAST_CLIENT_PACKET_ID {
+                    self.users[ui as usize].counters.idle_count = 0;
+                }
+            } else if packet_id <= LAST_CLIENT_PACKET_ID {
+                self.users[ui as usize].counters.idle_count = 0;
+                if logged {
+                    self.close_socket(ui, true);
+                    return;
+                }
+            }
+            let decoded = decode_client(self.users[ui as usize].incoming_data.as_slice());
+            let (packet, len) = match decoded {
+                Decoded::Packet(p, n) => (p, n),
+                Decoded::Incomplete { consumed } => {
+                    self.users[ui as usize].incoming_data.remove(consumed);
+                    self.flush_buffer(ui);
+                    return;
+                }
+                Decoded::Unknown(_) => {
+                    // Case Else ⇒ CloseSocket; luego length = 0 ⇒ FlushBuffer (no-op).
+                    self.close_socket(ui, true);
+                    return;
+                }
+                Decoded::Error(e) => {
+                    tracing::error!(
+                        "Error: {:?} - UserIndex: {} - producido al manejar el paquete: {}",
+                        e,
+                        ui,
+                        packet_id
+                    );
+                    self.close_socket(ui, true);
+                    return;
+                }
+            };
+            self.users[ui as usize].incoming_data.remove(len);
+            match self.dispatch(ui, packet) {
+                Ok(Flow::Next) => {}
+                Ok(Flow::NoConsume) => {
+                    tracing::warn!(
+                        "Paquete {} sin consumir (R-020): se cierra la conexión del slot {}",
+                        packet_id,
+                        ui
+                    );
+                    self.flush_buffer(ui);
+                    self.close_socket(ui, true);
+                    return;
+                }
+                Err(e) => {
+                    tracing::error!(
+                        "Error: {} [{}] - UserIndex: {} - producido al manejar el paquete: {}",
+                        e.number(),
+                        e,
+                        ui,
+                        packet_id
+                    );
+                    self.close_socket(ui, true);
+                    return;
+                }
+            }
+            if self.users[ui as usize].conn_id != conn {
+                // El handler cerró la conexión (CloseSocket vacía incomingData).
+                return;
+            }
+            if self.users[ui as usize].incoming_data.is_empty() {
+                self.flush_buffer(ui);
+                return;
+            }
+        }
+    }
+
+    fn dispatch(&mut self, ui: i16, p: ClientPacket) -> VbResult<Flow> {
+        match p {
+            ClientPacket::ConnectAccount {
+                user_name,
+                user_password,
+            } => {
+                self.conectar_cuenta(ui, &user_name, &user_password)?;
+            }
+            ClientPacket::CreateNewAccount {
+                user_name,
+                user_password,
+                user_email,
+                user_answer,
+                user_question,
+            } => {
+                self.crear_cuenta(
+                    ui,
+                    &user_name,
+                    &user_password,
+                    &user_email,
+                    &user_answer,
+                    user_question,
+                );
+            }
+            ClientPacket::LoginExistingChar { user_name, cuenta } => {
+                self.handle_login_existing_char(ui, &user_name, &cuenta)?;
+            }
+            ClientPacket::LoginNewChar {
+                user_name,
+                account,
+                race,
+                gender,
+                class,
+                skills,
+                homeland,
+                fuerza,
+                agilidad,
+                carisma,
+                constitucion,
+                inteligencia,
+                cabeza,
+            } => {
+                if self.data.server_ini.puede_crear_personajes == 0 {
+                    self.write_error_msg(
+                        ui,
+                        "La creacion de personajes en este servidor se ha deshabilitado.",
+                    );
+                    self.flush_buffer(ui);
+                    return Ok(Flow::NoConsume);
+                }
+                if self.data.server_ini.server_solo_gms != 0 {
+                    self.write_error_msg(
+                        ui,
+                        "Servidor restringido a administradores. Consulte la página oficial o el foro oficial para mas información.",
+                    );
+                    self.flush_buffer(ui);
+                    return Ok(Flow::NoConsume);
+                }
+                if !self.cuenta_permitida(ui, &account) {
+                    return Ok(Flow::Next);
+                }
+                self.connect_new_user(
+                    ui,
+                    &user_name,
+                    &account,
+                    race,
+                    gender,
+                    class,
+                    &skills,
+                    "",
+                    homeland,
+                    fuerza,
+                    agilidad,
+                    inteligencia,
+                    carisma,
+                    constitucion,
+                    cabeza,
+                )?;
+            }
+            ClientPacket::Talk { chat, talk_mode } => match talk_mode {
+                1 => self.talk_normal(ui, &chat),
+                2 => self.talk_gritar(ui, &chat),
+                3 => self.talk_global(ui, &chat),
+                _ => {}
+            },
+            ClientPacket::Whisper {
+                target_char_index,
+                chat,
+            } => self.handle_whisper(ui, target_char_index, &chat)?,
+            ClientPacket::Walk { heading } => self.handle_walk(ui, heading as i32)?,
+            ClientPacket::RequestPositionUpdate => self.write_pos_update(ui),
+            ClientPacket::ChangeHeading { heading } => self.handle_change_heading(ui, heading)?,
+            ClientPacket::Online => self.handle_online(ui),
+            ClientPacket::Quit => self.handle_quit(ui),
+            other => {
+                tracing::debug!(
+                    "Paquete {} ({:?}) todavía no portado: se ignora",
+                    other.id(),
+                    ClientPacket::name_of(other.id())
+                );
+            }
+        }
+        Ok(Flow::Next)
+    }
+
+    /// Chequeo opcional `login_estricto` (D-020): la cuenta debe ser la autenticada con
+    /// contraseña en esta conexión. Si falla, se rechaza como "no es de su cuenta".
+    fn cuenta_permitida(&mut self, ui: i16, account: &str) -> bool {
+        if !self.opts.login_estricto {
+            return true;
+        }
+        let ok = self.users[ui as usize]
+            .cuenta_autenticada
+            .as_deref()
+            .is_some_and(|c| c == ao_data::accounts::normalize_name(account));
+        if !ok {
+            self.write_error_msg(
+                ui,
+                "El personaje que con el que intenta conectarse no es de su cuenta.",
+            );
+            self.flush_buffer(ui);
+            self.close_socket(ui, true);
+        }
+        ok
+    }
+
+    /// `HandleLoginExistingChar` (Protocol.bas:1289).
+    fn handle_login_existing_char(&mut self, ui: i16, name: &str, cuenta: &str) -> VbResult<()> {
+        if !crate::tcp::ascii_validos(name) {
+            self.write_error_msg(ui, "Nombre invalido.");
+            self.flush_buffer(ui);
+            self.close_socket(ui, true);
+            return Ok(());
+        }
+        let path = self.paths.charfile(name);
+        if !path.exists() {
+            self.write_error_msg(ui, "El personaje no existe.");
+            self.flush_buffer(ui);
+            self.close_socket(ui, true);
+            return Ok(());
+        }
+        // BANCheck (Admin.bas:228): val(GetVar(..., "FLAGS", "Ban")) = 1.
+        let ban = vb6compat::ini::ProfileFile::load(&path).get("FLAGS", "Ban");
+        if vb6compat::strings::val(&ban) == 1.0 {
+            self.write_error_msg(
+                ui,
+                "Se te ha prohibido la entrada a Argentum debido a tu mal comportamiento. Puedes consultar el reglamento y el sistema de soporte desde www.argentumonline.com.ar",
+            );
+            return Ok(());
+        }
+        if !self.cuenta_permitida(ui, cuenta) {
+            return Ok(());
+        }
+        self.connect_user(ui, name, cuenta)
+    }
+
+    /// `CharIndexToUserIndex` (Characters.bas:36).
+    pub fn char_index_to_user_index(&self, ci: i16) -> VbResult<i16> {
+        let ui = self.char_list_get(ci)?;
+        if ui < 1 || ui > self.max_users {
+            return Ok(0);
+        }
+        if self.users[ui as usize].ch.char_index != ci {
+            return Ok(0);
+        }
+        Ok(ui)
+    }
+
+    /// `EstaPCarea` (TCP.bas:752).
+    pub fn esta_pc_area(&self, a: i16, b: i16) -> VbResult<bool> {
+        let p = self.users[a as usize].pos;
+        let br = self.borders;
+        for y in (p.y - br.min_y + 1)..=(p.y + br.min_y - 1) {
+            for x in (p.x - br.min_x + 1)..=(p.x + br.min_x - 1) {
+                if self.tile(p.map, x, y)?.user_index == b {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
+    /// `HandleWhisper` (Protocol.bas:1493).
+    fn handle_whisper(&mut self, ui: i16, target_ci: i16, chat: &str) -> VbResult<()> {
+        let target = self.char_index_to_user_index(target_ci)?;
+        // UserList(INVALID_INDEX = 0) ⇒ error 9 (UserList es 1 To MaxUsers).
+        let target_priv = self.user(target as i32)?.flags.privilegios;
+        let me = &self.users[ui as usize];
+        let my_priv = me.flags.privilegios;
+        if me.flags.muerto != 0 {
+            self.write_console_msg(
+                1,
+                ui,
+                "¡¡Estas muerto!! Los muertos no pueden comunicarse con el mundo de los vivos. ",
+                font::INFO,
+            );
+            return Ok(());
+        }
+        if target_priv & (player_type::DIOS | player_type::ADMIN) != 0
+            && my_priv & (player_type::USER | player_type::CONSEJERO | player_type::SEMI_DIOS) != 0
+        {
+            self.write_console_msg(
+                1,
+                ui,
+                "No puedes susurrarle a los Dioses y Admins.",
+                font::INFO,
+            );
+        } else if my_priv & player_type::USER != 0 && (!target_priv & player_type::USER) != 0 {
+            self.write_console_msg(1, ui, "No puedes susurrarle a los GMs.", font::INFO);
+        } else if !self.esta_pc_area(ui, target)? {
+            self.write_console_msg(1, ui, "Estas muy lejos del usuario.", font::INFO);
+        } else {
+            let (myname, ci) = {
+                let u = &self.users[ui as usize];
+                (u.name.clone(), u.ch.char_index)
+            };
+            let tname = self.users[target as usize].name.clone();
+            if my_priv & (player_type::CONSEJERO | player_type::SEMI_DIOS) != 0 {
+                tracing::info!(target: "gm", "{}: Le dijo a '{}' {}", myname, tname, chat);
+            }
+            if !chat.is_empty() {
+                self.write(ui, &chat_over_head(chat, ci, VB_BLUE));
+                self.write(target, &chat_over_head(chat, ci, VB_BLUE));
+                self.flush_buffer(target);
+                if my_priv & (player_type::USER | player_type::CONSEJERO) != 0 {
+                    let p = chat_over_head(&format!("a {tname}> {chat}"), ci, VB_YELLOW);
+                    self.send_data(SendTarget::ToAdminsAreaButConsejeros, ui, &p);
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// `ParticleToLevel` (GameLogic.bas:1254).
+    pub fn particle_to_level(&self, ui: i16) -> i16 {
+        let u = &self.users[ui as usize];
+        let elv = u.stats.elv;
+        let f = &u.faccion;
+        if elv < 13 {
+            42
+        } else if elv < 25 {
+            81
+        } else if elv < 35 {
+            41
+        } else if elv < 50 {
+            39
+        } else if elv == 57 {
+            36
+        } else if elv == 59 {
+            26
+        } else if elv == 60 {
+            if f.renegado == 50 {
+                109
+            } else if f.ciudadano == 50 {
+                113
+            } else if f.republicano == 50 {
+                110
+            } else if f.armada_real == 50 {
+                112
+            } else if f.fuerzas_caos == 50 {
+                108
+            } else if f.milicia == 50 {
+                110
+            } else {
+                107
+            }
+        } else {
+            107
+        }
+    }
+
+    /// `HandleWalk` (Protocol.bas:1586).
+    fn handle_walk(&mut self, ui: i16, h: i32) -> VbResult<()> {
+        self.users[ui as usize].flags.times_walk += 1;
+        self.cancel_exit(ui);
+        if self.users[ui as usize].flags.paralizado == 0 {
+            if self.users[ui as usize].flags.meditando {
+                let ci = {
+                    let u = &mut self.users[ui as usize];
+                    u.flags.meditando = false;
+                    u.ch.fx = 0;
+                    u.ch.loops = 0;
+                    u.ch.char_index
+                };
+                self.write(ui, &ao_protocol::ServerPacket::MeditateToggle);
+                self.write_console_msg(1, ui, "Dejas de meditar.", font::INFO);
+                let particle = self.particle_to_level(ui);
+                self.send_data(
+                    SendTarget::ToPCArea,
+                    ui,
+                    &ao_protocol::ServerPacket::DestCharParticle {
+                        particle,
+                        char_index: ci,
+                    },
+                );
+            } else {
+                self.move_user_char(ui, h)?;
+                if self.users[ui as usize].flags.entrenando == 1 {
+                    self.write_console_msg(1, ui, "Dejas a trabajar...", font::INFO);
+                    self.users[ui as usize].flags.entrenando = 0;
+                }
+                if self.users[ui as usize].flags.descansar {
+                    self.users[ui as usize].flags.descansar = false;
+                    self.write(ui, &ao_protocol::ServerPacket::RestOK);
+                    self.write_console_msg(1, ui, "Has dejado de descansar.", font::INFO);
+                }
+            }
+        } else {
+            if self.users[ui as usize].flags.ultimo_mensaje != 1 {
+                self.users[ui as usize].flags.ultimo_mensaje = 1;
+                self.write_console_msg(
+                    1,
+                    ui,
+                    "No podes moverte porque estas paralizado.",
+                    font::INFO,
+                );
+            }
+            self.users[ui as usize].flags.count_sh = 0;
+        }
+        if self.users[ui as usize].flags.muerto == 1 {
+            self.empollando(ui)?;
+        } else {
+            let u = &mut self.users[ui as usize];
+            u.flags.esta_empo = 0;
+            u.empo_cont = 0;
+        }
+        Ok(())
+    }
+
+    /// `HandleChangeHeading` (Protocol.bas:2924).
+    fn handle_change_heading(&mut self, ui: i16, h: u8) -> VbResult<()> {
+        let u = &self.users[ui as usize];
+        if u.flags.paralizado == 1 && u.flags.inmovilizado == 0 {
+            let (mut dx, mut dy) = (0i16, 0i16);
+            match h as i32 {
+                heading::NORTH => dy = -1,
+                heading::EAST => dx = 1,
+                heading::SOUTH => dy = 1,
+                heading::WEST => dx = -1,
+                _ => {}
+            }
+            let nav = u.flags.navegando != 0;
+            let p = u.pos;
+            if self.legal_pos(p.map, p.x + dx, p.y + dy, nav, !nav)? {
+                return Ok(());
+            }
+        }
+        if h > 0 && h < 5 {
+            let c = self.users[ui as usize].ch;
+            self.users[ui as usize].ch.heading = h as i32;
+            self.change_user_char(
+                ui,
+                c.body,
+                c.head,
+                h,
+                c.weapon_anim,
+                c.shield_anim,
+                c.casco_anim,
+            );
+        }
+        Ok(())
+    }
+
+    /// `HandleOnline` (Protocol.bas:4552).
+    fn handle_online(&mut self, ui: i16) {
+        let mut list = String::new();
+        for i in 1..=self.last_user {
+            let u = &self.users[i as usize];
+            if u.flags.privilegios != 0 {
+                list.push_str(&u.name);
+                list.push_str(", ");
+            }
+        }
+        if list.chars().count() > 2 {
+            let n = list.chars().count() - 2;
+            list = list.chars().take(n).collect();
+        }
+        self.write_console_msg(
+            1,
+            ui,
+            &format!("Servidor> Usúarios Online: {list}"),
+            font::INFO,
+        );
+    }
+
+    /// `HandleQuit` (Protocol.bas:4580).
+    fn handle_quit(&mut self, ui: i16) {
+        if self.users[ui as usize].flags.paralizado == 1 {
+            self.write_console_msg(1, ui, "No puedes salir estando paralizado.", font::WARNING);
+            return;
+        }
+        let t = self.users[ui as usize].com_usu.dest_usu;
+        if t > 0 {
+            if self.users[t as usize].flags.user_logged
+                && self.users[t as usize].com_usu.dest_usu == ui
+            {
+                self.write_console_msg(1, t, "Comercio cancelado por el otro usuario", font::TALK);
+                self.fin_comerciar_usu(t);
+            }
+            self.write_console_msg(1, ui, "Comercio cancelado. ", font::TALK);
+            self.fin_comerciar_usu(ui);
+        }
+        self.cerrar_usuario(ui);
+    }
+}

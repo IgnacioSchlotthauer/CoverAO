@@ -23,6 +23,9 @@ level = "info"
 # Comportamientos del original que conviene desactivar en producción (MIGRATION_LOG D-007).
 master_password_enabled = true   # contraseña maestra ISNOTHING123456789
 beta_packet_enabled = true       # paquete Beta: nivel 50 instantáneo
+login_estricto = false           # true: exigir contraseña de cuenta en la misma conexión
+corregir_fuga_numusers = false   # true: corrige NumUsers al volver al panel tras /salir
+corregir_overflow_criminal = false # true: los renegados no son expulsados por error 6
 
 [intervals]
 # Overrides de [INTERVALOS] de Server.ini, mismas claves y unidades. Ej:
