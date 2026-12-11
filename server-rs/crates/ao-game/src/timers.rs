@@ -63,11 +63,34 @@ impl World {
 
     /// `PasarSegundo` (General.bas:1215).
     pub fn pasar_segundo(&mut self) {
+        for (i, conn, account) in std::mem::take(&mut self.cuentas_diferidas) {
+            let u = &self.users[i as usize];
+            if u.conn_id == conn && u.conn_id_valida && !u.flags.user_logged {
+                self.reconectar_cuenta(i, &account);
+                self.flush_buffer(i);
+            }
+        }
         let mut i: i16 = 1;
         while i <= self.last_user {
             self.pasar_segundo_user(i);
             i += 1;
         }
+    }
+
+    /// `ConectarCuenta(i, Account, "ISNOTHING123456789")` tras `/SALIR`: se usa la contraseña
+    /// maestra aunque esté desactivada para los clientes.
+    fn reconectar_cuenta(&mut self, i: i16, account: &str) {
+        let saved = self.opts.master_password;
+        self.opts.master_password = true;
+        if let Err(e) = self.conectar_cuenta(i, account, MASTER_PASSWORD) {
+            tracing::error!(
+                "Error en PasarSegundo. Err: {} - {} - UserIndex: {}",
+                e,
+                e.number(),
+                i
+            );
+        }
+        self.opts.master_password = saved;
     }
 
     fn pasar_segundo_user(&mut self, i: i16) {
@@ -97,19 +120,14 @@ impl World {
                     self.num_users -= 1;
                 }
                 let account = self.users[i as usize].account.clone();
-                // ConectarCuenta(i, Account, "ISNOTHING123456789"): se usa la contraseña
-                // maestra aunque esté desactivada para los clientes.
-                let saved = self.opts.master_password;
-                self.opts.master_password = true;
-                if let Err(e) = self.conectar_cuenta(i, &account, MASTER_PASSWORD) {
-                    tracing::error!(
-                        "Error en PasarSegundo. Err: {} - {} - UserIndex: {}",
-                        e,
-                        e.number(),
-                        i
-                    );
+                if self.opts.cuenta_diferida_al_salir {
+                    // D-065: el panel de cuenta va en el próximo segundo, no pegado al
+                    // `Disconnect` (el Hunter AO.exe se cae si llegan juntos).
+                    let conn = self.users[i as usize].conn_id;
+                    self.cuentas_diferidas.push((i, conn, account));
+                    return;
                 }
-                self.opts.master_password = saved;
+                self.reconectar_cuenta(i, &account);
             }
         } else if u.flags.esta_empo == 1 {
             let c = {

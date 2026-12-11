@@ -570,3 +570,17 @@ Decisión: opción `[compat] cliente_sin_hogar` (por defecto `true` en `server.t
 primer byte de un paquete del cliente es ≥ 74 se le suma 1 antes de decodificar
 (`ao_protocol::decode_client_compat`). Con un cliente compilado del fuente hay que ponerla en
 `false`. `GameOptions::default()` y los tests usan la numeración del fuente.
+
+## D-065 — `/SALIR`: el panel de cuenta va un segundo después del `Disconnect`
+
+Al terminar la cuenta regresiva de `/SALIR`, el VB6 manda `Disconnect` y en el mismo
+`PasarSegundo` llama a `ConectarCuenta` (General.bas:1227-1234). Con el `Hunter AO.exe`
+distribuido, si los dos llegan juntos el cliente se cae dentro de `msvbvm60` (su
+`HandleDisconnect` descarga todos los formularios, incluido el de la cuenta, mientras llega el
+panel). Probado con el cliente real en Wine: con el panel en el `PasarSegundo` siguiente vuelve
+a la pantalla de personajes sin caerse.
+
+Opción `[compat] cuenta_diferida_al_salir` (por defecto `true` en `server.toml`, `false` en
+`GameOptions::default()` y en los tests, que siguen el VB6). Se descarta si la conexión cambió
+o el usuario volvió a entrar en ese segundo. No es 100 %: en una de varias salidas seguidas el
+cliente se cayó igual (posible problema del propio cliente o de Wine; falta probar en Windows).

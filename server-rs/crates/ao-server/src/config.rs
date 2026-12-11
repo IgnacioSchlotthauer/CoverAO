@@ -110,6 +110,9 @@ pub struct Compat {
     /// adelante corridos en uno (D-064). `false` solo con un cliente compilado del fuente.
     #[serde(default = "yes")]
     pub cliente_sin_hogar: bool,
+    /// Manda el panel de cuenta un segundo después del `Disconnect` de `/SALIR` (D-065).
+    #[serde(default = "yes")]
+    pub cuenta_diferida_al_salir: bool,
 }
 
 fn yes() -> bool {
@@ -126,6 +129,7 @@ impl Default for Compat {
             corregir_overflow_criminal: false,
             limite_conexiones_ip: true,
             cliente_sin_hogar: true,
+            cuenta_diferida_al_salir: true,
         }
     }
 }

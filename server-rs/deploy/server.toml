@@ -22,3 +22,4 @@ master_password_enabled = false  # contraseña maestra ISNOTHING123456789 en cua
 beta_packet_enabled = false      # paquete Beta: nivel 50 instantáneo
 limite_conexiones_ip = true      # SecurityIp: 1 conexión nueva por IP por segundo
 cliente_sin_hogar = true         # el Hunter AO.exe distribuido no tiene /HOGAR: IDs >= 74 corridos (D-064)
+cuenta_diferida_al_salir = true  # panel de cuenta 1 s después del Disconnect de /SALIR: el exe se cae si llegan juntos (D-065)

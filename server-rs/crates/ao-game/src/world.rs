@@ -56,6 +56,8 @@ pub struct GameOptions {
     /// Interpreta los IDs del cliente con la numeración del ejecutable distribuido, que no
     /// tiene `Hogar` (D-064). Por defecto `false` (numeración del fuente); `server.toml` la activa.
     pub cliente_sin_hogar: bool,
+    /// Manda el panel de cuenta un segundo después del `Disconnect` de `/SALIR` (D-065).
+    pub cuenta_diferida_al_salir: bool,
 }
 
 impl Default for GameOptions {
@@ -69,6 +71,7 @@ impl Default for GameOptions {
             utc_offset_secs: 0,
             limite_conexiones_ip: true,
             cliente_sin_hogar: false,
+            cuenta_diferida_al_salir: false,
         }
     }
 }
@@ -91,6 +94,8 @@ pub struct World {
     pub paths: DataPaths,
     pub data: GameData,
     pub opts: GameOptions,
+    /// Paneles de cuenta pendientes tras `/SALIR` (slot, conexión, cuenta), D-065.
+    pub cuentas_diferidas: Vec<(i16, i32, String)>,
     /// `UserList(1 To MaxUsers)`; el índice 0 no se usa.
     pub users: Vec<User>,
     /// `Npclist(1 To MAXNPCS)`; el índice 0 no se usa.
@@ -165,6 +170,7 @@ impl World {
             paths,
             data,
             opts,
+            cuentas_diferidas: Vec::new(),
             users: (0..=max_users as usize).map(|_| User::default()).collect(),
             npcs: (0..=MAXNPCS as usize).map(|_| Npc::default()).collect(),
             char_list: vec![0; MAXCHARS as usize + 1],
