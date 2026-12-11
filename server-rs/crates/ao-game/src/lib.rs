@@ -5,6 +5,7 @@
 pub mod acciones;
 pub mod ai_npc;
 pub mod areas;
+pub mod ayuda;
 pub mod banco;
 pub mod centinela;
 pub mod clan;
@@ -32,6 +33,7 @@ pub mod tcp;
 pub mod timers;
 pub mod trabajo;
 pub mod user;
+pub mod usercmds;
 pub mod usuarios;
 pub mod world;
 pub mod worldsave;

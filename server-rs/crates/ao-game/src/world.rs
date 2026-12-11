@@ -121,6 +121,14 @@ pub struct World {
     pub centinela_activado: bool,
     /// `Centinela As tCentinela` (modCentinela.bas:54).
     pub centinela: crate::centinela::Centinela,
+    /// `Ayuda As New cCola` (Declares.bas:1523): pedidos de ayuda a GMs.
+    pub ayuda: crate::ayuda::Cola,
+    /// `Apuestas As tAPuestas` (Admin.bas:45).
+    pub apuestas: crate::usercmds::Apuestas,
+    /// `ConsultaPopular As New ConsultasPopulares` (Declares.bas:1524).
+    pub consulta: crate::usercmds::ConsultaPopular,
+    /// `tInicioServer` (General.bas:489).
+    pub t_inicio_server: i32,
     /// `Static centinelSecs As Byte` de `Auditoria_Timer` (frmMain.frm:342).
     pub centinel_secs: u8,
     /// `TmpArray` de PathFinding.bas (persiste entre búsquedas, R-042).
@@ -189,6 +197,10 @@ impl World {
             centinela_activado: false,
             centinela: Default::default(),
             centinel_secs: 0,
+            ayuda: Default::default(),
+            apuestas: Default::default(),
+            consulta: Default::default(),
+            t_inicio_server: 0,
             trash_collector: Vec::new(),
             parties: vec![None; crate::party::MAX_PARTIES as usize + 1],
             auto_save: Default::default(),
@@ -196,9 +208,13 @@ impl World {
             guilds: Vec::new(),
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;
+        // `Main` (General.bas:361) y `LoadSini` (FileIO.bas:1682).
+        w.carga_apuestas();
+        w.cargar_consulta_popular();
         w.load_guilds_db();
         // Sin `Randomize` (D-006): el RNG arranca en la semilla por defecto de VB6.
         w.spawn_map_npcs();
+        w.t_inicio_server = w.tactual();
         w
     }
 

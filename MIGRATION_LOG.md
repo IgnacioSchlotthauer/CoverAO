@@ -152,6 +152,9 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
 - **D-036 Auditoria_Timer.** `ActualizaEstadisticasWeb` no se porta: sólo actualiza estadísticas
   para la web, sin efecto en el juego. `centinelaActivado` arranca en `False` como en el VB6 (sólo
   lo cambia el comando de GM `/CENTINELAACTIVADO`).
+- **D-037 Archivos de estado de usercmds.** `Dat\apuestas.dat`, `Dat\consultas.dat` y
+  `logs\votaron.dat` se leen con `state_read` (copia de guardado si existe, si no el original) y
+  se escriben en la carpeta de guardado. `Statistics.ParseChat` (`/BMSG`, `/DENUNCIAR`) no se porta.
 
 ## Rarezas del original (se replican)
 
@@ -374,6 +377,23 @@ Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `
   entre 1 y 2 minutos). Al banear se escribe `FLAGS Ban=1` y `PENAS Cant/P<n>` en el charfile, se
   pone `flags.Ban = 1` y se cierra el socket (que resetea el slot). Si el revisado se desconecta
   se limpia el estado. Un usuario que responde sin ser el revisado sólo genera log.
+- **R-067** Comandos de usuario (Protocol.bas):
+  - `/HOGAR` llama `WarpUserChar(1, UserIndex, 34, 40, 87)`: mueve al **usuario 1** al **mapa
+    UserIndex** (34, 40). Se replica; con un UserIndex mayor que la cantidad de mapas da error 9
+    y se cierra la conexión del que lo pidió.
+  - `RequestAccountState` con el timbero: la condición `Not Privilegios And User` sólo deja pasar
+    a quien no tiene el bit User (GMs); `earnings As Integer` desborda con los valores reales de
+    `apuestas.dat` (≈7,3 millones) y el error cierra la conexión del GM.
+  - `ModifySkills`: sumar puntos que lleven un skill por encima de 255 da Overflow a mitad del
+    recorrido (con los skills anteriores ya modificados).
+  - `doVotar`: si no existe `logs\votaron.dat` (no viene en `Servidor/`), el error se loguea y
+    la respuesta al usuario es un mensaje vacío. Los votos se guardan con `Str$` (" 241").
+  - `/DUELO` y `/DEATH`: `MapaDuelo` y `MapaDeath` son el mapa 1, el mismo desde el que hay que
+    pedirlo; la sala "llena" se mide con `NumUsers` del mapa 1 (= 2 o = 15 exactos).
+  - `/BUSCAR`: lista el objeto salvo que tenga `Caos`, `Milicia` y `Real` > 0 a la vez, pero
+    cuenta todas las coincidencias.
+  - `Beta` (cualquier usuario: nivel 50 y skills 100, o reset a nivel 1) se atiende salvo
+    `beta_packet_enabled = false` (D-007).
 
 ## Diferencias inevitables / no portadas
 

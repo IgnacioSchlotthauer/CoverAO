@@ -1397,6 +1397,11 @@ impl World {
         if mi.num_users < 0 {
             mi.num_users = 0;
         }
+        // Si el usuario había dejado un mensaje en la cola de GMs, se borra (TCP.bas:1580).
+        let name = self.users[ui as usize].name.clone();
+        if self.ayuda.existe(&name) {
+            self.ayuda.quitar(&name);
+        }
         self.reset_user_slot(ui);
         let now = self.now();
         tracing::info!(target: "connect",

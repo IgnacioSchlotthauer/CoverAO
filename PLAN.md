@@ -156,7 +156,10 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   - [x] 5.15c Centinela: `centinela.rs` (CallUserAttention cada 5 s desde `auditoria_timer`,
     PasarMinutoCentinela en AutoSave, ResetCentinelaInfo en DoBackUp, CentinelaUserLogout en
     CloseSocket, CentinelaSendClave en LookatTile, paquete 92). Test `tests/centinela.rs`.
-  - [ ] 5.15d Resto de comandos de usuario sin portar (`usercmds.rs`).
+  - [x] 5.15d Resto de comandos de usuario (`usercmds.rs`): IDs 14, 25, 34, 68, 72, 74-78, 84,
+    85, 89, 95-99, 101-104, 108, 113 y 239-247 (incluye `cCola` de ayuda en `ayuda.rs`,
+    `ConsultasPopulares`, apuestas, duelos/deathmatch, `/BUSCAR`, `/SLOT`, Beta). Test
+    `tests/usercmds.rs`.
 
 ## Fase 6 – Robustez
 - [ ] 6.1 Validación de paquetes (igual o más estricta), límite de buffer de entrada 10240.
