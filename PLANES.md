@@ -59,8 +59,8 @@ son herramientas que el usuario usa sobre los datos que elija.
 | 38 | Investigar clientes de Argentum de código abierto con WASD, pantalla completa y FPS altos | P1 | ✅ ver docs-migracion/CLIENTES.md |
 | 39 | Decidir camino de cliente: compilar el VB6 del repo vs. adaptar un cliente abierto vs. cliente propio | P1 | ✅ recomendado: cliente propio en Rust (3-5 semanas jugable) |
 | 40 | Pantalla completa / ventana: qué opciones tiene el `.exe` actual y cómo forzarlas | P2 | ✅ el .exe no tiene pantalla completa (diff VB6 propuesto en CLIENTES.md) |
-| 41 | Auto-actualizador del cliente (para no mandar ZIPs nuevos) | P2 | ⬜ |
-| 42 | Cliente propio en Rust que lea los recursos de `Cliente/` (fase 8 del PLAN) | P3 | ⬜ |
+| 41 | Auto-actualizador del cliente (para no mandar ZIPs nuevos) | P2 | ✅ hecho (ao-update + ao-publicar); se activa con el secreto CLIENTE_CLAVE_FIRMA |
+| 42 | Cliente propio en Rust que lea los recursos de `Cliente/` (fase 8 del PLAN) | P3 | ✅ jugable (ao-client); faltan pruebas en Windows real, hechizos/comercio/clanes sin probar jugando |
 
 ## D. Operación del VPS y del pipeline
 
