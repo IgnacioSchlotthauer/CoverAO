@@ -264,6 +264,20 @@ pub struct GameOptions {
     /// `Case eSkill.ArmasArrojadizas`). Cuerpo a cuerpo no se usan. El VB6 las trata como un arma
     /// común y la skill no sirve para nada.
     pub arrojadizas: bool,
+    /// D-251: `EfectoMagico`/`CuantoAumento`/`QueSkill`/`QueAtributo` de `obj.dat` como V0.9
+    /// (`InvUsuario.bas` `EquiparInvItem`/`Desequipar`, `SistemaCombate.bas` `CalcularDaño`,
+    /// `modHechizos.bas`): el anillo equipado suma a una skill (3) o a un atributo (2), golpea
+    /// más fuerte a los NPC (6) o no dice las palabras mágicas (16); el arma con `DañoMagico`
+    /// (14) suma al daño de los hechizos. El VB6 no lee esas claves.
+    pub efecto_magico: bool,
+    /// D-250: hechizo 53 "Portal planar" (`Tipo=5`, V0.9 `HechizoCreateTelep` y
+    /// `PasarSegundotelep`): a los 5 s abre en la baldosa elegida un portal (objeto 672) a
+    /// `TeleportMap/X/Y` del hechizo (Intermundia) que dura hasta los 15 s.
+    pub portal_planar: bool,
+    /// D-252: montar y navegar como V0.9 (`DoEquita`, `DoNavega`): la montura pide su `MinSkill`
+    /// de Equitación, no se monta en un dungeon (zona `DUNGEON`) ni en `Trigger >= 20` (con
+    /// aviso), subir al barco baja de la montura, y montar o subir al barco te vuelve visible.
+    pub montar_navegar_v09: bool,
     /// D-175: `/GLOBAL` (chat global, pestaña "Global" del cliente nuevo) y `/FMSG` (chat de
     /// tu ejército), con nivel mínimo, intervalo anti-spam y `/MUTEGLOBAL` / `/ACTIVARGLOBAL`
     /// para los GMs. El VB6 no tiene chat global para jugadores.
@@ -307,6 +321,16 @@ pub struct GameOptions {
     /// D-210: el cliente nuevo recibe el oro depositado al abrir la bóveda y cada vez que
     /// cambia (`PaqueteExtra::OroBanco`). El VB6 sólo lo dice el banquero.
     pub oro_boveda: bool,
+    /// D-230: al entrar con el 3x3 lleno se busca la casilla libre más cercana (radio creciente)
+    /// en vez de expulsar al que está parado ahí (R-103, TCP.bas:980-1029).
+    pub entrada_sin_expulsar: bool,
+    /// D-231: el que pidió entrar a una party recibe el motivo cuando no lo pueden aceptar
+    /// (facción, distancia, party llena), y si su bando no es compatible se le avisa al pedir.
+    /// El VB6 sólo se lo dice al líder.
+    pub party_aviso_rechazo: bool,
+    /// D-236: arma inicial por clase como CoverAO V0.9 (`Dat/NACIMIENTO.ini`). El VB6 le da a
+    /// todos el "Martillo de Piedra (Newbies)" (574).
+    pub arma_inicial_por_clase: bool,
 }
 
 impl Default for GameOptions {
@@ -371,6 +395,9 @@ impl Default for GameOptions {
             herramientas_por_propiedad: false,
             alquimia_sastreria: false,
             arrojadizas: false,
+            efecto_magico: false,
+            portal_planar: false,
+            montar_navegar_v09: false,
             chat_global: false,
             transferir_oro: false,
             correo: false,
@@ -384,6 +411,9 @@ impl Default for GameOptions {
             borrar_personaje: false,
             recuperar_cuenta: false,
             oro_boveda: false,
+            entrada_sin_expulsar: false,
+            party_aviso_rechazo: false,
+            arma_inicial_por_clase: false,
         }
     }
 }
@@ -473,6 +503,8 @@ pub struct World {
     /// D-145: durante un hechizo de área ya se dijeron las palabras mágicas (no se repiten por
     /// cada objetivo).
     pub palabras_dichas: bool,
+    /// D-250: portales planares en curso.
+    pub portales: Vec<crate::hechizos_portal::Portal>,
     /// D-175..D-179: chat global, retos y subasta en curso.
     pub sociales: crate::sociales::EstadoMundo,
     /// D-195: el torneo en curso y cuándo se abre el próximo automático.
@@ -548,6 +580,7 @@ impl World {
             guilds: Vec::new(),
             gmb: Default::default(),
             palabras_dichas: false,
+            portales: Vec::new(),
             sociales: Default::default(),
             torneos: Default::default(),
             vinculos: Default::default(),

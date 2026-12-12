@@ -162,7 +162,7 @@ impl World {
     pub fn handle_pet_stand(&mut self, ui: i16) -> VbResult<()> {
         let Some(tn) = self.validar_npc_cercano(
             ui,
-            "Primero tenás que seleccionar un personaje, hace click izquierdo sobre él.",
+            "Primero tenés que seleccionar un personaje: hacé clic izquierdo sobre él.",
         )?
         else {
             return Ok(());
@@ -178,7 +178,7 @@ impl World {
     pub fn handle_pet_follow(&mut self, ui: i16) -> VbResult<()> {
         let Some(tn) = self.validar_npc_cercano(
             ui,
-            "Primero tenás que seleccionar un personaje, hace click izquierdo sobre ál.",
+            "Primero tenés que seleccionar un personaje: hacé clic izquierdo sobre él.",
         )?
         else {
             return Ok(());
@@ -194,7 +194,7 @@ impl World {
     pub fn handle_train_list(&mut self, ui: i16) -> VbResult<()> {
         let Some(tn) = self.validar_npc_cercano(
             ui,
-            "Primero tenés que seleccionar un personaje, hace click izquierdo sobre él.",
+            "Primero tenés que seleccionar un personaje: hacé clic izquierdo sobre él.",
         )?
         else {
             return Ok(());

@@ -153,6 +153,21 @@ pub struct Linea {
     #[allow(dead_code)]
     pub italica: bool,
     pub canal: Canal,
+    /// Mensaje del global que también sale en la pestaña Chat (anuncios de torneo, C-145).
+    pub tambien_chat: bool,
+}
+
+impl Linea {
+    /// ¿Se ve con la pestaña `f` elegida?
+    pub fn se_ve_en(&self, f: Canal) -> bool {
+        self.canal == f || (self.tambien_chat && f == Canal::Chat)
+    }
+}
+
+/// Anuncios del global que también van a la pestaña Chat: los del torneo ("Torneo> ...") los
+/// manda el servidor por la consola global, pero son para todos, no charla (C-145).
+pub fn global_tambien_en_chat(texto: &str) -> bool {
+    texto.trim_start().starts_with("Torneo>")
 }
 
 #[derive(Clone, Default, Debug)]
@@ -481,10 +496,42 @@ pub struct Ventanas {
     pub datos_amigos: crate::amigos::DatosAmigos,
     /// Oro depositado en el banco (`PaqueteExtra::OroBanco`, D-210).
     pub oro_banco: Option<i32>,
+    /// Ventanas no modales abiertas, de la de más abajo a la de arriba (la última abierta o
+    /// en la que se hizo clic): Escape cierra sólo la última (C-141).
+    pub orden: Vec<Vid>,
+}
+
+/// Ventanas no modales (pueden estar varias abiertas a la vez). Ver [`Ventanas::orden`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Vid {
+    Comercio,
+    Banco,
+    ComercioUsu,
+    Herrero,
+    Carpintero,
+    Oficio,
+    Quests,
+    Lider,
+    Lista,
+    Estadisticas,
+    Skills,
+    Party,
+    MapaLocal,
+    Mapa,
+    Info,
+    Peticion,
+    Cartel,
+    Foro,
+    Correo,
+    Amigos,
+    PanelGm,
 }
 
 impl Ventanas {
-    /// ¿Hay alguna ventana que tome el teclado?
+    /// ¿Hay alguna ventana que tome el teclado? Mientras haya una, las teclas no llegan al
+    /// juego (C no cambia el modo combate, Enter no abre el chat...). Son las que en el cliente
+    /// viejo eran diálogos: el consejo (`frmtip`), los mensajes predefinidos
+    /// (`frmMessageTxt`) y el MOTD (`frmCambiaMotd`) también (C-140).
     pub fn alguna_modal(&self) -> bool {
         self.cantidad.is_some()
             || self.fundar.is_some()
@@ -493,7 +540,59 @@ impl Ventanas {
             || self.macro_editar.is_some()
             || self.pregunta.is_some()
             || self.confirmar.is_some()
+            || self.consejo.is_some()
+            || self.mensajes_rapidos.is_some()
+            || self.motd.is_some()
             || self.confirmar_salir
+    }
+
+    /// Ventanas no modales abiertas ahora, en un orden fijo. Con la interfaz clásica los skills
+    /// son parte de la ventana de estadísticas (`skills` guarda lo que se está repartiendo).
+    pub fn abiertas(&self, clasica: bool) -> Vec<Vid> {
+        let todas = [
+            (self.comercio.is_some(), Vid::Comercio),
+            (self.banco.is_some(), Vid::Banco),
+            (self.comercio_usu.is_some(), Vid::ComercioUsu),
+            (self.herrero.is_some(), Vid::Herrero),
+            (self.carpintero.is_some(), Vid::Carpintero),
+            (self.oficio.is_some(), Vid::Oficio),
+            (self.quests.is_some(), Vid::Quests),
+            (self.lider.is_some(), Vid::Lider),
+            (self.lista.is_some(), Vid::Lista),
+            (self.estadisticas, Vid::Estadisticas),
+            (self.skills.is_some() && !clasica, Vid::Skills),
+            (self.party, Vid::Party),
+            (self.mapa_local, Vid::MapaLocal),
+            (self.mapa, Vid::Mapa),
+            (self.info.is_some(), Vid::Info),
+            (self.peticion.is_some(), Vid::Peticion),
+            (self.cartel.is_some(), Vid::Cartel),
+            (self.foro_v.is_some(), Vid::Foro),
+            (self.correo.is_some(), Vid::Correo),
+            (self.amigos.is_some(), Vid::Amigos),
+            (self.panel_gm.is_some(), Vid::PanelGm),
+        ];
+        todas.into_iter().filter(|(a, _)| *a).map(|(_, v)| v).collect()
+    }
+
+    /// Pone al día [`Self::orden`]: las que se abrieron van arriba (en el orden fijo de
+    /// [`Self::abiertas`] si se abrieron varias juntas) y las que se cerraron salen.
+    pub fn actualizar_orden(&mut self, clasica: bool) {
+        let abiertas = self.abiertas(clasica);
+        self.orden.retain(|v| abiertas.contains(v));
+        for v in abiertas {
+            if !self.orden.contains(&v) {
+                self.orden.push(v);
+            }
+        }
+    }
+
+    /// Pasa `v` arriba de todo (clic sobre ella).
+    pub fn al_frente(&mut self, v: Vid) {
+        if let Some(i) = self.orden.iter().position(|x| *x == v) {
+            let v = self.orden.remove(i);
+            self.orden.push(v);
+        }
     }
 }
 
@@ -578,6 +677,10 @@ pub struct App {
     /// sobre una ventana no lleguen al mapa ni al panel de abajo.
     pub zonas: Vec<crate::ui::R>,
     pub zonas_prev: Vec<crate::ui::R>,
+    /// Rectángulos de cada ventana no modal del cuadro anterior (para pasarla al frente con un
+    /// clic, ver [`Ventanas::orden`]).
+    pub zonas_vid: Vec<(Vid, crate::ui::R)>,
+    pub zonas_vid_prev: Vec<(Vid, crate::ui::R)>,
     /// Última baldosa en la que se hizo click (`tX`, `tY`), para el macro de trabajo.
     pub ultimo_click_mundo: (u8, u8),
     /// Macro de trabajo prendido: momento del próximo uso.
@@ -636,6 +739,8 @@ pub struct App {
     pub cartel_mapa: Option<(String, f64)>,
     /// Ya se mostró el consejo del día en esta sesión del programa.
     pub ya_dio_consejo: bool,
+    /// Último giro pedido al servidor (`ChangeHeading`) y hasta cuándo no repetirlo.
+    pub rumbo_pedido: Option<(u8, f64)>,
     /// Cuadros que faltan para pasar a pantalla completa sin bordes (0 = nada pendiente).
     pub sin_bordes_en: u8,
 }
@@ -706,6 +811,8 @@ impl App {
             ultimo_cuadro: 0.0,
             zonas: Vec::new(),
             zonas_prev: Vec::new(),
+            zonas_vid: Vec::new(),
+            zonas_vid_prev: Vec::new(),
             ultimo_click_mundo: (50, 50),
             macro_trabajo: None,
             auto_uso: None,
@@ -732,6 +839,7 @@ impl App {
             zona_avisada: None,
             cartel_mapa: None,
             ya_dio_consejo: false,
+            rumbo_pedido: None,
             sin_bordes_en: 0,
         }
     }
@@ -765,8 +873,9 @@ impl App {
     /// Agrega una línea a la consola.
     pub fn consola(&mut self, texto: impl Into<String>, color: Color, negrita: bool, italica: bool, canal: Canal) {
         let texto: String = texto.into();
+        let tambien_chat = canal == Canal::Global && global_tambien_en_chat(&texto);
         for l in texto.split(['\r', '\n']).filter(|l| !l.is_empty()) {
-            self.consola.push(Linea { texto: l.to_string(), color, negrita, italica, canal });
+            self.consola.push(Linea { texto: l.to_string(), color, negrita, italica, canal, tambien_chat });
             if self.consola_scroll > 0 {
                 self.consola_scroll += 1;
             }
@@ -923,6 +1032,14 @@ pub fn texto_con_color(chat: &str) -> Option<(String, Color, bool, bool)> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn torneo_tambien_en_chat() {
+        assert!(global_tambien_en_chat("Torneo> Se abrió un torneo: 8 cupos."));
+        assert!(!global_tambien_en_chat("[Global] Pepe: hola"));
+        let l = Linea { texto: "Torneo> x".into(), color: WHITE, negrita: false, italica: false, canal: Canal::Global, tambien_chat: true };
+        assert!(l.se_ve_en(Canal::Chat) && l.se_ve_en(Canal::Global) && !l.se_ve_en(Canal::Combate));
+    }
 
     #[test]
     fn colores_en_texto() {

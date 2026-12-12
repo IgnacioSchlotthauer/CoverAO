@@ -419,6 +419,15 @@ fn clave_valida(clave: &str) -> Result<()> {
     Ok(())
 }
 
+/// Validaciones de un archivo entero sin registros numerados (D-254): `Balance.dat` (clases y
+/// razas). `None` si el archivo no tiene.
+fn validar_archivo(id: &str, doc: &Doc) -> Option<Vec<Problema>> {
+    match id {
+        "balance" => Some(crate::validar::validar_balance(&|s, k| doc.valor(s, k))),
+        _ => None,
+    }
+}
+
 /// Prueba de carga con los mismos lectores del servidor.
 fn prueba_carga(id: &str, doc: &Doc) -> Vec<String> {
     let texto = doc.texto();
@@ -534,6 +543,27 @@ fn guardar(st: &mut Store, b: &Value) -> Result<Value> {
             return Ok(json!({"ok": false, "problemas": problemas}));
         }
     }
+    // D-254: lo mismo para los archivos que se validan enteros (Balance.dat).
+    if d.tipo.is_none() {
+        if let Some(viejos) = validar_archivo(id, doc) {
+            let mut copia = doc.clone();
+            for k in &quitar {
+                copia.quitar(&si.nombre, k);
+            }
+            for (k, v) in &cambios {
+                copia.set(&si.nombre, k, v)?;
+            }
+            let nuevos: Vec<Problema> = validar_archivo(id, &copia)
+                .unwrap_or_default()
+                .into_iter()
+                .filter(|p| p.nivel == "error" && !viejos.contains(p))
+                .collect();
+            if !nuevos.is_empty() {
+                problemas.extend(nuevos);
+                return Ok(json!({"ok": false, "problemas": problemas}));
+            }
+        }
+    }
     let nombre = si.nombre.clone();
     let mut log = Vec::new();
     let tocadas = st.modificar(id, |doc| {
@@ -567,7 +597,7 @@ fn guardar(st: &mut Store, b: &Value) -> Result<Value> {
     let doc = st.doc(id)?;
     let despues = match d.tipo {
         Some(t) => validar_registro(t, &pares(doc, &nombre), &st.contexto()),
-        None => Vec::new(),
+        None => validar_archivo(id, doc).unwrap_or_default(),
     };
     let a = st.archivo(id)?;
     let todos: Vec<Problema> = problemas.into_iter().chain(despues).collect();
@@ -1199,6 +1229,7 @@ fn balance(st: &Store) -> Result<Value> {
     Ok(json!({
         "clases": clases, "razas": razas, "atributos": atributos,
         "mods": mods, "modraza": modraza, "otros": otros_val, "exp": exp,
+        "problemas": validar_archivo("balance", doc).unwrap_or_default(),
     }))
 }
 

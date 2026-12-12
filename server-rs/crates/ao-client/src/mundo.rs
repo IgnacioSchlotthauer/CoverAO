@@ -137,7 +137,17 @@ pub struct Mundo {
     /// Los otros miembros de la party y dónde están (`PosicionesParty`, sólo servidor nuevo):
     /// se dibujan en el minimapa y en el mapa del mundo.
     pub party: Vec<ao_protocol::MiembroParty>,
+    /// Dónde se dibujó el propio personaje en este cuadro (x, y, cuadro del cuerpo, paso de
+    /// arma y escudo), para volver a dibujarlo semitransparente si lo tapa un árbol o un techo.
+    silueta: Option<(f32, f32, usize, usize)>,
 }
+
+/// Gráfico de la fogata encendida (`HayFogata`: `ObjGrh.GrhIndex = 1521`).
+pub const GRH_FOGATA: i32 = 1521;
+
+/// Opacidad del propio personaje dibujado otra vez encima de los árboles y techos que lo
+/// tapan (C-142).
+const ALFA_SILUETA: f32 = 0.55;
 
 pub fn en_mapa(x: i32, y: i32) -> bool {
     (1..=100).contains(&x) && (1..=100).contains(&y)
@@ -224,6 +234,7 @@ impl Mundo {
             user_moving: false,
             party: Vec::new(),
             alfa_techo: 255.0,
+            silueta: None,
             luces: Vec::new(),
             nombres: true,
             lluvia: false,
@@ -304,6 +315,22 @@ impl Mundo {
     /// ¿La baldosa (x, y) está bajo un techo? (los triggers que usa `bTecho`).
     pub fn techo_en(&self, x: i32, y: i32) -> bool {
         self.b(x, y).map(|b| matches!(b.trigger, 1 | 2 | 4 | 7) || b.trigger >= 20).unwrap_or(false)
+    }
+
+    /// `HayFogata`: distancia (en baldosas) a una fogata (el objeto con el gráfico 1521) a
+    /// 8 baldosas o menos a los costados y 6 arriba o abajo del personaje.
+    pub fn fogata_cerca(&self) -> Option<i32> {
+        let (ux, uy) = (self.user_x, self.user_y);
+        let mut mejor: Option<i32> = None;
+        for y in (uy - 6)..=(uy + 6) {
+            for x in (ux - 8)..=(ux + 8) {
+                if self.b(x, y).and_then(|b| b.obj.as_ref()).is_some_and(|o| o.anim.grh == GRH_FOGATA) {
+                    let d = (x - ux).abs().max((y - uy).abs());
+                    mejor = Some(mejor.map_or(d, |m| m.min(d)));
+                }
+            }
+        }
+        mejor
     }
 
     /// `HayAgua`.
@@ -616,7 +643,11 @@ impl Mundo {
             }
         }
 
-        // Objetos, capa 3 y personajes, fila por fila.
+        // Objetos, capa 3 y personajes, fila por fila. Se anotan los árboles y demás de la
+        // capa 3 que se dibujan después del propio personaje (los de más abajo o a su derecha):
+        // si alguno lo tapa, al final se lo vuelve a dibujar semitransparente encima (C-142).
+        self.silueta = None;
+        let mut tapan: Vec<(f32, f32, f32, f32)> = Vec::new();
         let (min_y, max_y) = ((tile_y - MITAD_H - BUFFER).max(1), (tile_y + MITAD_H + BUFFER).min(100));
         let (min_x, max_x) = ((tile_x - MITAD_W - BUFFER).max(1), (tile_x + MITAD_W + BUFFER).min(100));
         for y in min_y..=max_y {
@@ -632,6 +663,9 @@ impl Mundo {
                     a.avanzar(r, ms);
                     let (g, c) = (a.grh, a.indice());
                     r.dibujar_grh(g, c, px(x), py(y), luz, true);
+                    if self.silueta.is_some() {
+                        tapan.extend(r.rect_grh(g, px(x), py(y), true));
+                    }
                 }
                 let ci = self.baldosas[i].personaje;
                 if ci != 0 {
@@ -671,6 +705,27 @@ impl Mundo {
                         a.avanzar(r, ms);
                         let (g, c) = (a.grh, a.indice());
                         r.dibujar_grh(g, c, px(x), py(y), techo, true);
+                        if self.alfa_techo > 64.0 {
+                            tapan.extend(r.rect_grh(g, px(x), py(y), true));
+                        }
+                    }
+                }
+            }
+        }
+
+        // El propio personaje tapado por un árbol o un techo: se lo vuelve a dibujar encima,
+        // semitransparente. Ni el cliente viejo ni el V0.9 lo hacen (los árboles se dibujan
+        // opacos y el techo sólo se vuelve transparente estando debajo), pero así uno no se
+        // pierde detrás de un árbol o de una casa. Donde no lo tapa nada, dibujarlo otra vez
+        // encima de sí mismo no cambia nada.
+        if let Some((sx, sy, cuadro, paso)) = self.silueta {
+            let caja = (sx + 4.0, sy - 28.0, 24.0, 60.0);
+            let tapado = tapan.iter().any(|t| t.0 < caja.0 + caja.2 && caja.0 < t.0 + t.2 && t.1 < caja.1 + caja.3 && caja.1 < t.1 + t.3);
+            if tapado {
+                if let Some(p) = self.personajes.get(&self.user_char) {
+                    if !p.invisible && !p.muerto {
+                        let c = Color::new(luz.r, luz.g, luz.b, ALFA_SILUETA);
+                        dibujar_partes(r, p, sx, sy, cuadro, paso, c);
                     }
                 }
             }
@@ -788,37 +843,12 @@ impl Mundo {
             Color::new(luz.r, luz.g, luz.b, a)
         };
 
-        let escudo = r.escudos.get(p.escudo.max(0) as usize).copied().unwrap_or([0; 4]);
-        let arma = r.armas.get(p.arma.max(0) as usize).copied().unwrap_or([0; 4]);
-        let cabeza = r.cabezas.get(p.cabeza.max(0) as usize).copied().unwrap_or([0; 4]);
-        let casco = r.cascos.get(p.casco.max(0) as usize).copied().unwrap_or([0; 4]);
         let paso = if movio { cuadro } else { 0 };
-        let (n_esc, n_arma) = (r.cuadros(escudo[d] as i32).max(1), r.cuadros(arma[d] as i32).max(1));
-        let n_cuerpo = r.cuadros(g_cuerpo).max(1);
-        let anim = |g: i16| paso % if g == escudo[d] { n_esc } else { n_arma };
-        let (hx, hy) = (cuerpo.cabeza_x as f32, cuerpo.cabeza_y as f32);
-        let es_84 = p.cuerpo == 84;
-
-        if p.rumbo == ESTE && escudo[d] != 0 && !es_84 {
-            r.dibujar_grh(escudo[d] as i32, anim(escudo[d]), x, y - p.escudo_off_y as f32, color, true);
+        dibujar_partes(r, p, x, y, cuadro, paso, color);
+        if es_user {
+            self.silueta = Some((x, y, cuadro, paso));
         }
-        if g_cuerpo != 0 {
-            r.dibujar_grh(g_cuerpo, cuadro % n_cuerpo, x, y, color, true);
-        }
-        if cabeza[d] != 0 {
-            r.dibujar_grh(cabeza[d] as i32, 0, x + hx, y + hy, color, true);
-        }
-        if !es_84 {
-            if arma[d] != 0 && es_montura(p.cuerpo) {
-                r.dibujar_grh(arma[d] as i32, anim(arma[d]), x + hx, y + hy + 36.0, color, true);
-            }
-            if p.rumbo != ESTE && escudo[d] != 0 {
-                r.dibujar_grh(escudo[d] as i32, anim(escudo[d]), x, y - p.escudo_off_y as f32 + 3.0, color, true);
-            }
-            if casco[d] != 0 {
-                r.dibujar_grh(casco[d] as i32, 0, x + hx, y + hy, color, true);
-            }
-        }
+        let hy = r.cuerpos.get(p.cuerpo.max(0) as usize).map(|c| c.cabeza_y as f32).unwrap_or(0.0);
 
         // Nombre.
         if nombres && !p.invisible && !p.nombre.is_empty() && alfa_texto > 0.02 {
@@ -899,6 +929,45 @@ impl Mundo {
         }
         if fin_fx {
             p.fx = None;
+        }
+    }
+}
+
+/// Cuerpo, cabeza, arma, escudo y casco de un personaje en (x, y) (la parte de `Char_Render`
+/// que dibuja los gráficos).
+#[allow(clippy::too_many_arguments)]
+fn dibujar_partes(r: &mut Recursos, p: &Personaje, x: f32, y: f32, cuadro: usize, paso: usize, color: Color) {
+    let d = (p.rumbo.clamp(1, 4) - 1) as usize;
+    let cuerpo = r.cuerpos.get(p.cuerpo.max(0) as usize).cloned().unwrap_or_default();
+    let g_cuerpo = cuerpo.caminar[d] as i32;
+    let escudo = r.escudos.get(p.escudo.max(0) as usize).copied().unwrap_or([0; 4]);
+    let arma = r.armas.get(p.arma.max(0) as usize).copied().unwrap_or([0; 4]);
+    let cabeza = r.cabezas.get(p.cabeza.max(0) as usize).copied().unwrap_or([0; 4]);
+    let casco = r.cascos.get(p.casco.max(0) as usize).copied().unwrap_or([0; 4]);
+    let (n_esc, n_arma) = (r.cuadros(escudo[d] as i32).max(1), r.cuadros(arma[d] as i32).max(1));
+    let n_cuerpo = r.cuadros(g_cuerpo).max(1);
+    let anim = |g: i16| paso % if g == escudo[d] { n_esc } else { n_arma };
+    let (hx, hy) = (cuerpo.cabeza_x as f32, cuerpo.cabeza_y as f32);
+    let es_84 = p.cuerpo == 84;
+
+    if p.rumbo == ESTE && escudo[d] != 0 && !es_84 {
+        r.dibujar_grh(escudo[d] as i32, anim(escudo[d]), x, y - p.escudo_off_y as f32, color, true);
+    }
+    if g_cuerpo != 0 {
+        r.dibujar_grh(g_cuerpo, cuadro % n_cuerpo, x, y, color, true);
+    }
+    if cabeza[d] != 0 {
+        r.dibujar_grh(cabeza[d] as i32, 0, x + hx, y + hy, color, true);
+    }
+    if !es_84 {
+        if arma[d] != 0 && es_montura(p.cuerpo) {
+            r.dibujar_grh(arma[d] as i32, anim(arma[d]), x + hx, y + hy + 36.0, color, true);
+        }
+        if p.rumbo != ESTE && escudo[d] != 0 {
+            r.dibujar_grh(escudo[d] as i32, anim(escudo[d]), x, y - p.escudo_off_y as f32 + 3.0, color, true);
+        }
+        if casco[d] != 0 {
+            r.dibujar_grh(casco[d] as i32, 0, x + hx, y + hy, color, true);
         }
     }
 }
@@ -1014,6 +1083,23 @@ mod tests {
         // Bloqueada sigue bloqueada.
         m.bm(10, 10).unwrap().bloqueado = true;
         assert!(!m.posicion_legal(10, 10, false, true));
+    }
+
+    /// `HayFogata`: la fogata más cerca a 8 baldosas a los costados y 6 arriba o abajo.
+    #[test]
+    fn fogata_cerca() {
+        let mut m = Mundo::new();
+        (m.user_x, m.user_y) = (50, 50);
+        assert_eq!(m.fogata_cerca(), None);
+        let fogata = |g| Some(ObjSuelo { anim: Anim { grh: g, ..Default::default() }, nombre: String::new() });
+        m.bm(58, 50).unwrap().obj = fogata(GRH_FOGATA);
+        assert_eq!(m.fogata_cerca(), Some(8));
+        m.bm(50, 53).unwrap().obj = fogata(GRH_FOGATA);
+        assert_eq!(m.fogata_cerca(), Some(3));
+        m.bm(50, 53).unwrap().obj = fogata(1);
+        m.bm(58, 50).unwrap().obj = None;
+        m.bm(50, 57).unwrap().obj = fogata(GRH_FOGATA);
+        assert_eq!(m.fogata_cerca(), None, "a 7 hacia abajo ya no se oye");
     }
 
     /// `SendNight`: el tinte baja hasta (170, 170, 170) y vuelve a blanco.

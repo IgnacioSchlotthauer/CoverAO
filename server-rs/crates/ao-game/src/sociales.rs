@@ -34,14 +34,28 @@ pub const MAX_LARGO_CHAT: usize = 200;
 pub const MUTE_MINUTOS_DEFECTO: i32 = 10;
 /// Consola del cliente para la pestaña "Global" (`ConsoleMsg.console`).
 pub const CONSOLA_GLOBAL: u8 = 3;
+/// Archivo (en la carpeta de guardado) con los silenciados del chat global (D-233).
+pub const ARCHIVO_MUTES: &str = "MutesGlobal.dat";
+
+/// Segundos Unix de ahora (los mutes se miden con el reloj de pared para sobrevivir reinicios).
+fn ahora_unix() -> i64 {
+    std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs() as i64)
+        .unwrap_or(0)
+}
 
 /// Estado global de estos sistemas.
 #[derive(Debug, Default)]
 pub struct EstadoMundo {
     /// `/ACTIVARGLOBAL` lo apagó.
     pub global_apagado: bool,
-    /// Silenciados del chat global y de facción: nombre en mayúsculas → `tactual()` del fin.
-    pub mutes: HashMap<String, i32>,
+    /// Silenciados del chat global y de facción: nombre en mayúsculas → segundos Unix del fin.
+    /// Se guardan en `MutesGlobal.dat` de la carpeta de guardado (D-233): siguen al reconectarse
+    /// y al reiniciar el servidor.
+    pub mutes: HashMap<String, i64>,
+    /// `MutesGlobal.dat` ya se leyó del disco.
+    pub mutes_cargados: bool,
     /// El reto en curso (hay una sola sala de duelos).
     pub reto: Option<crate::retos::RetoActivo>,
     /// La subasta en curso.
@@ -169,14 +183,16 @@ impl World {
         let gm = self.es_gm_mute(ui);
         let ahora = self.tactual();
         let nombre = self.users[ui as usize].name.to_uppercase();
+        self.cargar_mutes();
         if let Some(&hasta) = self.sociales.mutes.get(&nombre) {
-            let falta = hasta.wrapping_sub(ahora);
+            let falta = hasta - ahora_unix();
             if falta > 0 {
-                let min = (falta + 59_999) / 60_000;
+                let min = (falta + 59) / 60;
                 self.info(ui, &format!("Los administradores te silenciaron del chat global por {min} minuto(s) más."));
                 return None;
             }
             self.sociales.mutes.remove(&nombre);
+            self.guardar_mutes();
         }
         if gm {
             return Some(t);
@@ -285,6 +301,7 @@ impl World {
         let clave = nick.to_uppercase();
         let gm = self.users[ui as usize].name.clone();
         let t = self.usuario_conectado(nick);
+        self.cargar_mutes();
         if min <= 0 {
             self.sociales.mutes.remove(&clave);
             self.info(ui, &format!("{nick} puede volver a usar el chat global."));
@@ -293,14 +310,55 @@ impl World {
             }
         } else {
             let min = min.min(24 * 60);
-            let hasta = self.tactual().wrapping_add(min * 60_000);
+            let hasta = ahora_unix() + min as i64 * 60;
             self.sociales.mutes.insert(clave, hasta);
             self.info(ui, &format!("{nick} quedó silenciado del chat global por {min} minuto(s)."));
             if t > 0 {
                 self.info(t, &format!("Los administradores te silenciaron del chat global por {min} minuto(s)."));
             }
         }
+        self.guardar_mutes();
         self.log_gm(&gm, &format!("/MUTEGLOBAL {nick} {min}"));
+    }
+
+    /// D-233: lee `MutesGlobal.dat` (`NOMBRE=fin en segundos Unix`) la primera vez.
+    fn cargar_mutes(&mut self) {
+        if self.sociales.mutes_cargados {
+            return;
+        }
+        self.sociales.mutes_cargados = true;
+        let Ok(s) = std::fs::read_to_string(self.paths.save(ARCHIVO_MUTES)) else { return };
+        let ahora = ahora_unix();
+        for l in s.lines() {
+            if let Some((n, h)) = l.split_once('=') {
+                if let Ok(h) = h.trim().parse::<i64>() {
+                    if h > ahora && !n.trim().is_empty() {
+                        self.sociales.mutes.insert(n.trim().to_uppercase(), h);
+                    }
+                }
+            }
+        }
+    }
+
+    /// D-233: guarda los mutes vigentes (borra el archivo si no queda ninguno).
+    fn guardar_mutes(&mut self) {
+        let ahora = ahora_unix();
+        self.sociales.mutes.retain(|_, h| *h > ahora);
+        let p = self.paths.save(ARCHIVO_MUTES);
+        let r = if self.sociales.mutes.is_empty() {
+            if p.exists() { std::fs::remove_file(&p) } else { Ok(()) }
+        } else {
+            let mut v: Vec<_> = self.sociales.mutes.iter().collect();
+            v.sort();
+            let mut s = String::from("[MUTES]\n");
+            for (n, h) in v {
+                s.push_str(&format!("{n}={h}\n"));
+            }
+            p.parent().map(std::fs::create_dir_all).transpose().and_then(|_| std::fs::write(&p, s))
+        };
+        if let Err(e) = r {
+            tracing::error!("No se pudieron guardar los mutes del chat global {}: {e}", p.display());
+        }
     }
 
     /// D-175: `/ACTIVARGLOBAL` (GMs, IAO Clon `HandleGlobalStatus`): prende o apaga el chat
@@ -355,6 +413,11 @@ impl World {
             self.info(ui, uso);
             return Ok(());
         };
+        // D-233: como en V0.9, los GMs no transfieren oro.
+        if self.es_gm_mute(ui) {
+            self.info(ui, "Los administradores no pueden transferir oro.");
+            return Ok(());
+        }
         if self.users[ui as usize].flags.muerto == 1 {
             self.info(ui, "¡¡Estás muerto!!");
             return Ok(());

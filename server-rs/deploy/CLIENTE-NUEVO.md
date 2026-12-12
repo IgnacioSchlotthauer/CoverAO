@@ -295,8 +295,11 @@ La ventana de siempre: atributos, reputación y skills. Si tenés puntos libres,
 lado de cada skill suman o restan (se iluminan al pasar el mouse; con **Shift** van de a 10);
 **Guardar** (se marca cuando hay skills repartidos) los asigna (cerrar sin guardar los descarta).
 
-**Escape** cierra la ventana que esté abierta (aunque tengas el cursor en uno de sus campos); en
-el comercio, la bóveda y el comercio entre usuarios es como tocar *Salir*.
+**Escape** cierra la ventana de arriba (la última que abriste o la última en la que hiciste clic;
+un clic en una ventana la trae al frente), aunque tengas el cursor en uno de sus campos: con varias
+abiertas, apretalo una vez por ventana. En el comercio, la bóveda y el comercio entre usuarios es
+como tocar *Salir*. Mientras hay un cartel (consejo, pregunta, cantidad) las teclas no llegan al
+juego; Enter acepta el consejo.
 
 ## Opciones (F5)
 
@@ -313,6 +316,9 @@ Con la interfaz clásica es una ventana con solapas (como el Argentum Online de 
   entrá escribiéndola en mayúsculas (el juego te lo recuerda).
 - **Audio**: efectos y música, cada uno con su volumen; **Efecto de navegación** (el ruido del
   agua al andar en barco, como en el viejo) y *Probar un efecto* para oír el volumen elegido.
+  Con los efectos prendidos suenan también la lluvia (distinta bajo techo) y las fogatas cercanas.
+  La música de cada mapa era MIDI y el juego no trae esos archivos: suena si ponés en la carpeta
+  `Musica` archivos `<número>.ogg` o `.wav` con el número de la música del mapa.
 - **Video**: *Clásico mejorado* o *Clásico exacto*, suavizado del mundo, pantalla completa,
   sincronización vertical, límite de FPS, el tamaño de la ventana y el cursor.
 - **Teclas**: clic en una acción y apretá la tecla nueva (Escape cancela, Retroceso la borra). En
@@ -344,9 +350,10 @@ algo queda mal escrito, el juego usa los valores por defecto para eso y sigue an
 
 ## Compartir pantalla (Discord, Meet)
 
-Si jugás en pantalla completa y al compartirla los demás la ven congelada, elegí en Opciones (F5)
-→ Video → **Pantalla completa sin bordes (ventana)**. Se ve igual, pero es una ventana sin marco
-del tamaño del monitor y la captura funciona. Alt+Enter alterna entre ese modo y la ventana común.
+La pantalla completa es **sin bordes** de fábrica (Opciones (F5) → Video → *Completa sin bordes*):
+una ventana sin marco del tamaño del monitor, así que la captura funciona y nunca se cambia la
+resolución del monitor. Alt+Enter alterna entre ese modo y la ventana común. Si alguna vez elegiste
+*Pantalla completa* y al compartirla los demás la ven congelada, volvé a *Completa sin bordes*.
 
 ## ¿Qué parche tengo?
 

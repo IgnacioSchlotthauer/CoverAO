@@ -777,9 +777,11 @@ impl App {
         self.ui.texto_centrado(bando, 662.0, 265.0, 11.0, Color::from_rgba(cr, cg, cb, 255));
         // "Mascota o familiar": el fondo trae los campos, pero el servidor no tiene mascotas
         // (como la ventana de estadísticas, que dice "No disponible"). Antes quedaban las cajas
-        // vacías y parecía que faltaba algo por llenar.
+        // vacías y parecía que faltaba algo por llenar. El tapón es opaco: con un poco de
+        // transparencia se seguían viendo, tenues, las etiquetas "Nombre" y "Clase" del fondo
+        // (C-143).
         let mascota = r(561.0, 60.0, 200.0, 132.0);
-        self.ui.rect(mascota, Color::new(0.02, 0.02, 0.02, 0.97));
+        self.ui.rect(mascota, Color::new(0.02, 0.02, 0.02, 1.0));
         self.ui.texto_centrado("No disponible", mascota.x + mascota.w / 2.0, mascota.y + 50.0, 13.0, ui::C_GRIS);
         // Vista previa.
         let caja = r(565.0, 284.0, 189.0, 238.0);

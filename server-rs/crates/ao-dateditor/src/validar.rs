@@ -332,6 +332,212 @@ pub fn validar_registro(tipo: TipoReg, ents: &[(String, String)], ctx: &Contexto
             par("MinHP", "MaxHP", "Vida", &mut out);
             par("MinMana", "MaxMana", "Maná", &mut out);
             par("MinSta", "MaxSta", "Energía", &mut out);
+            par("MinHam", "MaxHam", "Hambre", &mut out);
+            par("MinSed", "MaxSed", "Sed", &mut out);
+            par("MinAG", "MaxAG", "Agilidad", &mut out);
+            par("MinFU", "MaxFU", "Fuerza", &mut out);
+            par("MinCA", "MaxCA", "Carisma", &mut out);
+            validar_hechizo(ents, ctx, &mut out);
+        }
+    }
+    out
+}
+
+/// Tipos de hechizo que el servidor sabe lanzar (`hechizos.rs`, `hechizos_portal.rs`).
+const TIPOS_HECHIZO_USADOS: &[i32] = &[1, 2, 4, 5, 7];
+
+/// Lo que cada hechizo necesita para hacer algo en el juego (D-254): sin esto el jugador gasta
+/// el maná y no pasa nada, o el hechizo apunta a un NPC u objeto que no existe.
+fn validar_hechizo(ents: &[(String, String)], ctx: &Contexto, out: &mut Vec<Problema>) {
+    let get = |k: &str| {
+        ents.iter()
+            .find(|(x, _)| x.eq_ignore_ascii_case(k))
+            .map(|(_, v)| v.trim().to_string())
+    };
+    let num = |k: &str| get(k).map(|v| val(&v).round() as i32).unwrap_or(0);
+    if get("Nombre").unwrap_or_default().is_empty() {
+        out.push(error("Nombre", "el hechizo no tiene nombre".into()));
+    }
+    let tipo = num("Tipo");
+    let target = num("Target");
+    if get("Tipo").is_none() || tipo == 0 {
+        out.push(error("Tipo", "falta el tipo de hechizo (Tipo): sin él no hace nada".into()));
+    } else if !TIPOS_HECHIZO_USADOS.contains(&tipo) {
+        out.push(aviso(
+            "Tipo",
+            format!("el juego no hace nada con el tipo {tipo}: el hechizo no tendría efecto"),
+        ));
+    }
+    if !(1..=4).contains(&target) {
+        out.push(aviso(
+            "Target",
+            "sin objetivo (Target 1 a 4) sólo lo pueden lanzar los NPC: un jugador no podría usarlo".into(),
+        ));
+    }
+    match tipo {
+        4 => {
+            let n = num("NumNpc");
+            if n <= 0 {
+                out.push(error("NumNpc", "una invocación necesita el NPC que invoca (NumNpc)".into()));
+            } else if !ctx.npcs.is_empty() && !ctx.npcs.contains_key(&n) {
+                out.push(error("NumNpc", format!("no existe el NPC {n}: la invocación no haría aparecer nada")));
+            }
+            if num("Cant") < 1 {
+                out.push(error(
+                    "Cant",
+                    "una invocación necesita Cant de 1 a 3: con 0 no aparece nada pero cobra el maná".into(),
+                ));
+            }
+            if target != 4 && (1..=4).contains(&target) {
+                out.push(aviso("Target", "las invocaciones se tiran sobre el terreno (Target=4)".into()));
+            }
+        }
+        5 => {
+            if target != 4 && (1..=4).contains(&target) {
+                out.push(error("Target", "el portal planar se tira sobre el terreno (Target=4)".into()));
+            }
+            let m = num("TeleportMap");
+            if m > 0 && (num("TeleportX") < 1 || num("TeleportY") < 1) {
+                out.push(error("TeleportX", "falta la x y la y del destino del portal (1 a 100)".into()));
+            }
+            if m < 0 {
+                out.push(error("TeleportMap", "el mapa del portal no puede ser negativo".into()));
+            }
+        }
+        7 => {
+            let o = num("IndiceDeItem");
+            if o <= 0 {
+                out.push(error("IndiceDeItem", "falta el objeto que materializa (IndiceDeItem)".into()));
+            } else if !ctx.objs.is_empty() && !ctx.objs.contains_key(&o) {
+                out.push(error("IndiceDeItem", format!("no existe el objeto {o}: no aparecería nada")));
+            }
+        }
+        _ => {}
+    }
+    // Un efecto marcado sin cantidad no hace nada.
+    for (sube, min, max, que) in [
+        ("SubeHP", "MinHP", "MaxHP", "vida"),
+        ("SubeMana", "MinMana", "MaxMana", "maná"),
+        ("SubeSta", "MinSta", "MaxSta", "energía"),
+        ("SubeHam", "MinHam", "MaxHam", "hambre"),
+        ("SubeSed", "MinSed", "MaxSed", "sed"),
+        ("SubeAG", "MinAG", "MaxAG", "agilidad"),
+        ("SubeFU", "MinFU", "MaxFU", "fuerza"),
+        ("SubeCA", "MinCA", "MaxCA", "carisma"),
+    ] {
+        if num(sube) != 0 && num(min) == 0 && num(max) == 0 {
+            out.push(aviso(sube, format!("cambia la {que} pero {min} y {max} son 0: no hace nada")));
+        }
+    }
+    if num("HechizoDeArea") == 1 && num("AreaEfecto") < 1 {
+        out.push(aviso("AreaEfecto", "es de área pero no dice el tamaño (AreaEfecto): toma 3x3".into()));
+    }
+    if num("Metamorfosis") == 1 && num("Body") <= 0 {
+        out.push(error("Body", "la metamorfosis necesita el cuerpo (Body)".into()));
+    }
+    if num("Resucita") == 1 && num("Revivir") != 1 {
+        out.push(aviso("Resucita", "Resucita sólo sirve con Revivir=1".into()));
+    }
+}
+
+/// Valida `Balance.dat` (modificadores de clases y razas, reparto de vida): `get(sección,
+/// clave)` devuelve el valor tal cual está en el archivo (D-254). Las claves de los problemas
+/// son `SECCION/clave`.
+pub fn validar_balance(get: &dyn Fn(&str, &str) -> Option<String>) -> Vec<Problema> {
+    use ao_data::consts::{LISTA_CLASES, LISTA_RAZAS};
+    let mut out = Vec::new();
+    let leer = |sec: &str, k: &str, out: &mut Vec<Problema>| -> Option<f64> {
+        let clave = format!("{sec}/{k}");
+        match get(sec, k) {
+            None => {
+                out.push(aviso(&clave, format!("falta {k} en [{sec}]: el juego usa 0")));
+                None
+            }
+            Some(v) if v.contains(',') => {
+                out.push(error(&clave, format!("«{v}»: usá punto para los decimales, no coma")));
+                None
+            }
+            Some(v) if !es_numero_valido(&v) || v.trim().is_empty() => {
+                out.push(error(&clave, format!("«{v}» no es un número")));
+                None
+            }
+            Some(v) => Some(val(&v)),
+        }
+    };
+    // Multiplicadores por clase: (sección, tope razonable).
+    for (sec, que, tope) in [
+        ("MODEVASION", "la evasión", 20.0),
+        ("MODATAQUEARMAS", "la puntería con armas", 5.0),
+        ("MODATAQUEPROYECTILES", "la puntería con proyectiles", 5.0),
+        ("MODDAÑOARMAS", "el daño con armas", 5.0),
+        ("MODDAÑOPROYECTILES", "el daño con proyectiles", 5.0),
+        ("MODDAÑOWRESTLING", "el daño sin armas", 5.0),
+        ("MODESCUDO", "la defensa con escudo", 5.0),
+    ] {
+        for c in LISTA_CLASES {
+            let clave = format!("{sec}/{c}");
+            if let Some(x) = leer(sec, c, &mut out) {
+                if x < 0.0 {
+                    out.push(error(&clave, format!("{x}: un multiplicador no puede ser negativo")));
+                } else if x == 0.0 {
+                    out.push(aviso(&clave, format!("0 anula {que} de la clase {c}")));
+                } else if x > tope {
+                    out.push(aviso(&clave, format!("{x} multiplica {que} de la clase {c} por más de {tope}")));
+                }
+            }
+        }
+    }
+    for c in LISTA_CLASES {
+        let clave = format!("MODVIDA/{c}");
+        if let Some(x) = leer("MODVIDA", c, &mut out) {
+            if x <= 0.0 {
+                out.push(error(&clave, format!("{x}: la clase {c} no ganaría vida al subir de nivel")));
+            } else if x > 20.0 {
+                out.push(aviso(&clave, format!("{x} de vida promedio por nivel es mucho (las clases usan de 4 a 11)")));
+            }
+        }
+    }
+    // Razas: se suman a los atributos de creación (6 a 18) y el juego topea en 40.
+    for r in LISTA_RAZAS {
+        for a in ["Fuerza", "Agilidad", "Inteligencia", "Carisma", "Constitucion"] {
+            let k = format!("{r}{a}");
+            let clave = format!("MODRAZA/{k}");
+            if let Some(x) = leer("MODRAZA", &k, &mut out) {
+                if x.fract() != 0.0 {
+                    out.push(aviso(&clave, format!("{x}: los atributos son enteros; el juego lo redondea")));
+                }
+                if x.abs() > 10.0 {
+                    out.push(error(&clave, format!("{x}: con más de 10 de diferencia el atributo se sale de 1 a 40")));
+                } else if 18.0 + x > 40.0 {
+                    out.push(aviso(&clave, format!("con 18 al crear queda en {}: el tope es 40", 18.0 + x)));
+                }
+            }
+        }
+    }
+    // Reparto de la vida.
+    for (pre, n) in [("E", 5), ("S", 4)] {
+        let mut suma = 0.0;
+        let mut completos = true;
+        for i in 1..=n {
+            match leer("DISTRIBUCION", &format!("{pre}{i}"), &mut out) {
+                Some(x) if x < 0.0 => {
+                    out.push(error(&format!("DISTRIBUCION/{pre}{i}"), "una probabilidad no puede ser negativa".into()));
+                    suma += x;
+                }
+                Some(x) => suma += x,
+                None => completos = false,
+            }
+        }
+        if completos && suma != 100.0 {
+            out.push(error(
+                &format!("DISTRIBUCION/{pre}1"),
+                format!("{pre}1 a {pre}{n} suman {suma}: tienen que sumar 100"),
+            ));
+        }
+    }
+    if let Some(x) = leer("EXTRA", "PorcentajeRecuperoMana", &mut out) {
+        if !(0.0..=100.0).contains(&x) {
+            out.push(error("EXTRA/PorcentajeRecuperoMana", format!("{x}: tiene que estar entre 0 y 100")));
         }
     }
     out
@@ -491,5 +697,55 @@ mod tests {
         );
         assert!(p.iter().any(|x| x.clave == "MinHIT"));
         assert!(p.iter().any(|x| x.msg.contains("Obj2")));
+    }
+
+    #[test]
+    fn hechizos() {
+        let e = |v: &[(&str, &str)]| -> Vec<(String, String)> {
+            v.iter().map(|(a, b)| (a.to_string(), b.to_string())).collect()
+        };
+        let mut c = ctx();
+        c.npcs.insert(93, "Elemental de fuego".into());
+        let errs = |v: &[(&str, &str)]| -> Vec<String> {
+            validar_registro(TipoReg::Hechizo, &e(v), &c)
+                .into_iter()
+                .filter(|p| p.nivel == "error")
+                .map(|p| p.clave)
+                .collect()
+        };
+        // Invocación sin cantidad (el 53 original) o con un NPC que no existe.
+        assert!(errs(&[("Nombre", "X"), ("Tipo", "4"), ("Target", "4"), ("NumNpc", "93")]).contains(&"Cant".to_string()));
+        assert!(errs(&[("Nombre", "X"), ("Tipo", "4"), ("Target", "4"), ("NumNpc", "611"), ("Cant", "1")])
+            .contains(&"NumNpc".to_string()));
+        assert!(errs(&[("Nombre", "X"), ("Tipo", "4"), ("Target", "4"), ("NumNpc", "93"), ("Cant", "1")]).is_empty());
+        // Materializar con objeto inexistente; skill fuera de rango; portal sin terreno.
+        assert!(errs(&[("Nombre", "X"), ("Tipo", "7"), ("Target", "4"), ("IndiceDeItem", "32")])
+            .contains(&"IndiceDeItem".to_string()));
+        assert!(errs(&[("Nombre", "X"), ("Tipo", "1"), ("Target", "1"), ("MinSkill", "101")]).contains(&"MinSkill".to_string()));
+        assert!(errs(&[("Nombre", "X"), ("Tipo", "5"), ("Target", "1")]).contains(&"Target".to_string()));
+        assert!(errs(&[("Tipo", "1"), ("Target", "1")]).contains(&"Nombre".to_string()));
+    }
+
+    #[test]
+    fn balance() {
+        let datos: HashMap<(String, String), String> = [
+            ("DISTRIBUCION", "E1", "20"),
+            ("DISTRIBUCION", "E2", "20"),
+            ("DISTRIBUCION", "E3", "20"),
+            ("DISTRIBUCION", "E4", "20"),
+            ("DISTRIBUCION", "E5", "30"),
+            ("MODVIDA", "Mago", "-1"),
+            ("MODRAZA", "HumanoFuerza", "12"),
+        ]
+        .iter()
+        .map(|(a, b, c)| ((a.to_uppercase(), b.to_uppercase()), c.to_string()))
+        .collect();
+        let p = validar_balance(&|s, k| datos.get(&(s.to_uppercase(), k.to_uppercase())).cloned());
+        let err = |k: &str| p.iter().any(|x| x.nivel == "error" && x.clave == k);
+        assert!(err("DISTRIBUCION/E1"), "{p:?}");
+        assert!(err("MODVIDA/Mago"));
+        assert!(err("MODRAZA/HumanoFuerza"));
+        // Lo que falta es aviso (el juego usa 0), no error.
+        assert!(p.iter().any(|x| x.nivel == "aviso" && x.clave == "MODEVASION/Mago"));
     }
 }

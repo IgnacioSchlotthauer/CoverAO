@@ -125,6 +125,17 @@ impl World {
                 u.invent.casco_eqp_obj_index,
             )
         };
+        if self.users[ui as usize].flags.navegando == 0 && self.opts.montar_navegar_v09 {
+            // V0.9 `DoNavega`: subir al barco baja de la montura y te vuelve visible (D-252).
+            if self.users[ui as usize].flags.montando == 1 {
+                let u = &mut self.users[ui as usize];
+                u.flags.montando = 0;
+                u.invent.montura_obj_index = 0;
+                u.invent.montura_slot = 0;
+                self.write(ui, &ServerPacket::EquitateToggle);
+            }
+            self.hacer_visible(ui);
+        }
         if self.users[ui as usize].flags.navegando == 0 {
             let u = &mut self.users[ui as usize];
             u.ch.head = 0;
@@ -160,30 +171,66 @@ impl World {
         Ok(())
     }
 
+    /// D-252: saca la invisibilidad y el ocultamiento, como V0.9 al montar o subir al barco.
+    fn hacer_visible(&mut self, ui: i16) {
+        let u = &mut self.users[ui as usize];
+        if u.flags.invisible == 0 && u.flags.oculto == 0 {
+            return;
+        }
+        u.flags.invisible = 0;
+        u.flags.oculto = 0;
+        u.counters.tiempo_oculto = 0;
+        u.counters.invisibilidad = 0;
+        let ci = u.ch.char_index;
+        self.write_console_msg(1, ui, "Has vuelto a ser visible.", font::INFO);
+        self.send_data(
+            crate::send::SendTarget::ToPCArea,
+            ui,
+            &ServerPacket::SetInvisible {
+                char_index: ci,
+                invisible: false,
+            },
+        );
+    }
+
     /// `DoEquita` (Trabajo.bas:173).
     pub fn do_equita(&mut self, ui: i16, obj: i16, slot: i16) -> VbResult<()> {
         if !self.clase_puede_usar_item(ui, obj) || !self.check_raza_usa_ropa(ui, obj) {
             return Ok(());
         }
         let d = self.obj(obj)?.clone();
+        let v09 = self.opts.montar_navegar_v09;
+        // El VB6 no lee `MinSkill` de las monturas (vale 0); V0.9 sí (D-252).
+        let min_skill = if v09 { d.min_skill } else { 0 };
         let equit = self.users[ui as usize].stats.user_skills[(skill::EQUITACION - 1) as usize];
-        if (equit as i16) < d.min_skill {
+        if (equit as i16) < min_skill {
             self.write_console_msg(
                 1,
                 ui,
                 &format!(
                     "Para usar esta montura necesitas {} puntos en equitación.",
-                    d.min_skill
+                    min_skill
                 ),
                 font::INFO,
             );
             return Ok(());
         }
         let pos = self.users[ui as usize].pos;
-        if self.users[ui as usize].flags.montando == 0
-            && self.tile(pos.map, pos.x, pos.y)?.trigger >= 20
-        {
-            return Ok(());
+        if self.users[ui as usize].flags.montando == 0 {
+            let trigger_no = self.tile(pos.map, pos.x, pos.y)?.trigger >= 20;
+            if v09 {
+                // V0.9 `DoEquita`: ni en `Trigger >= 20` ni en un dungeon, con aviso.
+                let dungeon = self.map_info(pos.map)?.zona.trim().eq_ignore_ascii_case("DUNGEON");
+                if trigger_no || dungeon {
+                    self.write_console_msg(1, ui, "No puedes montar aquí.", font::INFO);
+                    return Ok(());
+                }
+            } else if trigger_no {
+                return Ok(());
+            }
+            if v09 {
+                self.hacer_visible(ui);
+            }
         }
         let armour = {
             let u = &mut self.users[ui as usize];
@@ -204,6 +251,12 @@ impl World {
             u.flags.montando = 1;
         } else {
             self.users[ui as usize].flags.montando = 0;
+            if v09 {
+                // V0.9: al bajar ya no hay montura puesta.
+                let u = &mut self.users[ui as usize];
+                u.invent.montura_obj_index = 0;
+                u.invent.montura_slot = 0;
+            }
             if self.users[ui as usize].flags.muerto == 0 {
                 let oh = self.users[ui as usize].orig_char.head;
                 self.users[ui as usize].ch.head = oh;
@@ -237,7 +290,7 @@ impl World {
             self.write_console_msg(
                 1,
                 ui,
-                "Necesitas clickear sobre Leña para hacer ramitas",
+                "Necesitas hacer clic sobre la leña para hacer ramitas",
                 font::INFO,
             );
             return Ok(());

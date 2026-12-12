@@ -69,16 +69,30 @@ impl App {
         self.sin_bordes_en = 0;
         match modo {
             Modo::Ventana => {
-                if antes != Modo::Ventana {
+                let (w, h) = (self.cfg.video.ancho.clamp(640, 7680), self.cfg.video.alto.clamp(480, 4320));
+                if antes == Modo::SinBordes && cfg!(windows) {
+                    // miniquad no sabe que la ventana estaba sin bordes (se hizo a mano): su
+                    // `set_fullscreen(false)` la dejaba en la esquina (0, 0). Se le devuelven
+                    // el marco y su tamaño, centrada en el monitor donde está (C-146).
+                    if let Err(e) = con_bordes_nativo(w as i32, h as i32) {
+                        crate::registro::error(&format!("volver a la ventana: {e}"));
+                        set_fullscreen(false);
+                    }
+                } else if antes != Modo::Ventana {
                     set_fullscreen(false);
                 }
-                request_new_screen_size(self.cfg.video.ancho as f32, self.cfg.video.alto as f32);
+                request_new_screen_size(w as f32, h as f32);
             }
             Modo::Completa => set_fullscreen(true),
             Modo::SinBordes => {
                 if cfg!(windows) {
                     // Los pedidos a miniquad se atienden en su bucle de mensajes: el cambio
-                    // directo se hace un par de cuadros después, para que no lo pisen.
+                    // directo se hace un par de cuadros después, para que no lo pisen. Desde la
+                    // pantalla completa de miniquad primero se le avisa que sale de ella (si no,
+                    // después calcula mal el marco de la ventana).
+                    if antes == Modo::Completa {
+                        set_fullscreen(false);
+                    }
                     self.sin_bordes_en = 3;
                 } else if antes == Modo::Ventana {
                     set_fullscreen(true);
@@ -118,6 +132,29 @@ fn sin_bordes_nativo() -> Result<(), String> {
 #[cfg(not(windows))]
 fn sin_bordes_nativo() -> Result<(), String> {
     Ok(())
+}
+
+/// Devuelve la ventana sin bordes a una ventana común de `ancho`×`alto` (área de dibujo),
+/// centrada en el área de trabajo del monitor donde está.
+#[cfg(windows)]
+fn con_bordes_nativo(ancho: i32, alto: i32) -> Result<(), String> {
+    win::con_bordes(ancho, alto)
+}
+
+#[cfg(not(windows))]
+fn con_bordes_nativo(_ancho: i32, _alto: i32) -> Result<(), String> {
+    Ok(())
+}
+
+/// Posición (x, y, ancho, alto) de una ventana de `ancho`×`alto` (con el marco incluido)
+/// centrada en el área de trabajo (izquierda, arriba, derecha, abajo) de un monitor, sin
+/// salirse por arriba ni por la izquierda.
+#[cfg_attr(not(windows), allow(dead_code))]
+pub fn rect_centrado(trabajo: (i32, i32, i32, i32), ancho: i32, alto: i32) -> (i32, i32, i32, i32) {
+    let (izq, arriba, der, abajo) = trabajo;
+    let x = izq + ((der - izq - ancho) / 2).max(0);
+    let y = arriba + ((abajo - arriba - alto) / 2).max(0);
+    (x, y, ancho, alto)
 }
 
 /// Rectángulo (x, y, ancho, alto) de la ventana sin bordes para un monitor con ese rectángulo
@@ -163,6 +200,11 @@ mod win {
     const SWP_NOZORDER: u32 = 0x0004;
     const SWP_SHOWWINDOW: u32 = 0x0040;
     const MONITOR_DEFAULTTONEAREST: u32 = 2;
+    const WS_CAPTION: isize = 0x00C0_0000;
+    const WS_MAXIMIZEBOX: isize = 0x0001_0000;
+    const WS_SIZEBOX: isize = 0x0004_0000;
+    const GWL_EXSTYLE: i32 = -20;
+    const SW_RESTORE: i32 = 9;
 
     #[link(name = "user32")]
     extern "system" {
@@ -174,6 +216,10 @@ mod win {
         fn SetWindowPos(h: Hwnd, despues: Hwnd, x: i32, y: i32, cx: i32, cy: i32, flags: u32) -> i32;
         fn MonitorFromWindow(h: Hwnd, flags: u32) -> *mut c_void;
         fn GetMonitorInfoW(m: *mut c_void, info: *mut MonitorInfo) -> i32;
+        fn GetWindowLongPtrW(h: Hwnd, indice: i32) -> isize;
+        fn AdjustWindowRectEx(r: *mut Rect, estilo: u32, menu: i32, estilo_ex: u32) -> i32;
+        fn IsZoomed(h: Hwnd) -> i32;
+        fn ShowWindow(h: Hwnd, cmd: i32) -> i32;
     }
 
     #[link(name = "kernel32")]
@@ -208,8 +254,8 @@ mod win {
         (!h.is_null()).then_some(h)
     }
 
-    pub fn sin_bordes() -> Result<(), String> {
-        let h = ventana().ok_or("no se encontró la ventana del juego")?;
+    /// El monitor donde está la ventana `h`.
+    fn monitor(h: Hwnd) -> Result<MonitorInfo, String> {
         let mut info = MonitorInfo { cb_size: std::mem::size_of::<MonitorInfo>() as u32, ..Default::default() };
         // SAFETY: `h` es una ventana válida de este proceso e `info` tiene el tamaño declarado
         // en `cb_size`.
@@ -218,6 +264,46 @@ mod win {
             if monitor.is_null() || GetMonitorInfoW(monitor, &mut info) == 0 {
                 return Err("no se pudo leer el tamaño del monitor".into());
             }
+        }
+        Ok(info)
+    }
+
+    /// Ventana común (el estilo de miniquad con `window_resizable`) con un área de dibujo de
+    /// `ancho`×`alto`, centrada en el área de trabajo de su monitor.
+    pub fn con_bordes(ancho: i32, alto: i32) -> Result<(), String> {
+        let h = ventana().ok_or("no se encontró la ventana del juego")?;
+        let info = monitor(h)?;
+        let estilo = WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SIZEBOX;
+        // SAFETY: `h` es una ventana válida de este proceso y `r` vive durante la llamada.
+        unsafe {
+            SetWindowLongPtrW(h, GWL_STYLE, estilo);
+            let ex = GetWindowLongPtrW(h, GWL_EXSTYLE) as u32;
+            let mut r = Rect { left: 0, top: 0, right: ancho, bottom: alto };
+            if AdjustWindowRectEx(&mut r, estilo as u32, 0, ex) == 0 {
+                r = Rect { left: 0, top: 0, right: ancho, bottom: alto };
+            }
+            let w = info.rc_work;
+            let (x, y, cx, cy) = super::rect_centrado((w.left, w.top, w.right, w.bottom), r.right - r.left, r.bottom - r.top);
+            if SetWindowPos(h, std::ptr::null_mut(), x, y, cx, cy, SWP_FRAMECHANGED | SWP_NOZORDER | SWP_SHOWWINDOW) == 0 {
+                return Err("SetWindowPos falló".into());
+            }
+        }
+        Ok(())
+    }
+
+    pub fn sin_bordes() -> Result<(), String> {
+        let h = ventana().ok_or("no se encontró la ventana del juego")?;
+        // Una ventana maximizada queda maximizada por dentro aunque se le cambie el estilo (y
+        // al volver a la ventana común aparecía maximizada y sin marco): primero se restaura.
+        // SAFETY: `h` es una ventana válida de este proceso.
+        unsafe {
+            if IsZoomed(h) != 0 {
+                ShowWindow(h, SW_RESTORE);
+            }
+        }
+        let info = monitor(h)?;
+        // SAFETY: `h` es una ventana válida de este proceso.
+        unsafe {
             let m = info.rc_monitor;
             let (x, y, w, alto) = super::rect_sin_bordes((m.left, m.top, m.right, m.bottom));
             let estilo = WS_POPUP | WS_VISIBLE | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
@@ -328,6 +414,15 @@ mod tests {
         assert_eq!(rect_sin_bordes((0, 0, 1920, 1080)), (0, 0, 1920, 1081));
         // Segundo monitor a la izquierda del principal.
         assert_eq!(rect_sin_bordes((-1280, 56, 0, 1080)), (-1280, 56, 1280, 1025));
+    }
+
+    #[test]
+    fn ventana_centrada_al_volver() {
+        assert_eq!(rect_centrado((0, 0, 1920, 1040), 1040, 807), (440, 116, 1040, 807));
+        // Más grande que el monitor: arriba a la izquierda, sin salirse.
+        assert_eq!(rect_centrado((0, 0, 1280, 720), 1600, 900), (0, 0, 1600, 900));
+        // Monitor a la izquierda del principal.
+        assert_eq!(rect_centrado((-1280, 0, 0, 1000), 800, 600), (-1040, 200, 800, 600));
     }
 
     #[test]

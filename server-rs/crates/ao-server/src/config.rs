@@ -344,6 +344,16 @@ pub struct Compat {
     /// Armas arrojadizas (`SubTipo=5`) a distancia con la skill Armas Arrojadizas (D-165).
     #[serde(default = "yes")]
     pub arrojadizas: bool,
+    /// `EfectoMagico`/`QueSkill`/`QueAtributo` de los anillos y báculos como V0.9 (D-251).
+    #[serde(default = "yes")]
+    pub efecto_magico: bool,
+    /// Hechizo 53 "Portal planar": portal a Intermundia como V0.9 (D-250).
+    #[serde(default = "yes")]
+    pub portal_planar: bool,
+    /// Montar y navegar como V0.9: skill de la montura, sin montar en dungeons, el barco baja
+    /// de la montura (D-252).
+    #[serde(default = "yes")]
+    pub montar_navegar_v09: bool,
     /// Chat global y de facción para jugadores (D-175).
     #[serde(default = "yes")]
     pub chat_global: bool,
@@ -383,6 +393,15 @@ pub struct Compat {
     /// Oro depositado en la ventana de la bóveda del cliente nuevo (D-210).
     #[serde(default = "yes")]
     pub oro_boveda: bool,
+    /// Entrar sin expulsar al que está parado en el lugar (D-230, R-103).
+    #[serde(default = "yes")]
+    pub entrada_sin_expulsar: bool,
+    /// El que pidió entrar a una party recibe el motivo del rechazo (D-231).
+    #[serde(default = "yes")]
+    pub party_aviso_rechazo: bool,
+    /// Arma inicial por clase como CoverAO V0.9 (D-236).
+    #[serde(default = "yes")]
+    pub arma_inicial_por_clase: bool,
 }
 
 fn d_torneo_cada_minutos() -> i32 {
@@ -471,6 +490,9 @@ impl Default for Compat {
             herramientas_por_propiedad: true,
             alquimia_sastreria: true,
             arrojadizas: true,
+            efecto_magico: true,
+            portal_planar: true,
+            montar_navegar_v09: true,
             chat_global: true,
             transferir_oro: true,
             correo: true,
@@ -484,6 +506,9 @@ impl Default for Compat {
             borrar_personaje: true,
             recuperar_cuenta: true,
             oro_boveda: true,
+            entrada_sin_expulsar: true,
+            party_aviso_rechazo: true,
+            arma_inicial_por_clase: true,
         }
     }
 }

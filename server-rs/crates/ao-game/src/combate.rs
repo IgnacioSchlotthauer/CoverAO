@@ -331,7 +331,9 @@ impl World {
         }
         let dano_usuario = self.rng.random_number(min_hit as i32, max_hit as i32);
         // matoDragon siempre es False en este código.
-        formula_dano(dano_arma, dano_max, fuerza, dano_usuario, modif)
+        let d = formula_dano(dano_arma, dano_max, fuerza, dano_usuario, modif)?;
+        // D-251: anillo `AumentaGolpe` contra NPC (V0.9 `CalcularDaño`).
+        Ok(d + self.golpe_magico_vs_npc(ui, ni))
     }
 
     /// Daño extra por barco y montura del atacante (`UserDañoNpc`, `UsuarioAtacaPuesto`).

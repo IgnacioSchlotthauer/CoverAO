@@ -2183,3 +2183,245 @@ El test de carga dejó `logs/numusers.log` en 399 con 200 conectados: la fuga de
 rechazaba a todos con "ha alcanzado el maximo de usuarios" hasta reiniciarlo. `[compat]
 corregir_fuga_numusers` pasa a `true` por defecto y en `deploy/server.toml`. Test:
 `prueba_juego::salir_descuenta_el_usuario_online`.
+
+## D-230 — Entrar sin expulsar a nadie (`[compat] entrada_sin_expulsar`, R-103)
+
+El anti-"telefrag" de `ConnectUser` (TCP.bas:980-1029) sólo mira el 3x3 del lugar donde entra el
+personaje y, si está lleno, cierra la conexión del que está parado ahí (D-059: con muchos
+personajes nuevos en Nix echaba a los que esperaban). Con la opción, si el 3x3 está lleno se busca
+la casilla legal más cercana en anillos de radio creciente (dentro de cada anillo, la de menor
+distancia; mismo criterio de agua o tierra que el VB6, sin usuarios, NPCs ni portales) y no se
+expulsa a nadie. Sólo si el mapa entero está lleno queda el comportamiento del VB6. `true` por
+defecto y en `deploy/server.toml`. Test: `prueba_juego_b::entrar_con_el_3x3_lleno_no_expulsa`
+(también sin la opción).
+
+## D-231 — Party entre facciones: el que pidió entrar se entera (`[compat] party_aviso_rechazo`)
+
+El VB6 (`AprobarIngresoAParty`, mdParty.bas:264) le dice el motivo sólo al líder ("Los miembros
+republicanos no entran a una party con bandos diferentes."); el que pidió entrar esperaba sin saber
+nada. Con la opción: al pedir con `/PARTY`, si el bando no es compatible con algún miembro se le
+contesta enseguida "No podés entrar a la party de X: motivo" y no queda la solicitud; si es
+compatible, el líder recibe "N quiere entrar a tu party. Para aceptarlo escribí /ACCEPTPARTY N"; y
+si al aceptar no se puede (bando, distancia, party llena) el que pidió recibe "X no pudo aceptarte
+en la party: motivo" (con el bando incompatible se borra la solicitud). No hay comando para
+rechazar: el líder simplemente no acepta. `party.rs` (`razon_bando_party`, extraído de
+`party_puede_entrar` sin cambiar la regla). Test: `prueba_juego_b::party_entre_facciones_avisa_al_que_pide`.
+
+**Misiones y party (decisión, sin cambio).** Las muertes de los miembros de la party **no**
+cuentan para las misiones de los demás: en IAO Clon (`MODULO_NPCs.bas` `MuereNpc`, `modQuestIAO`)
+sólo suma el que mata (`UserList(UserIndex).Quest.CantidadMatada`), InmortalAO no tiene misiones e
+Imperium tampoco. Se mantiene D-192 ("sólo cuenta quien la mata"), como ya dice el encabezado de
+`Quests.dat`.
+
+## D-232 — Malvor (170): Cueva de ladrones y tres misiones
+
+Malvor, el líder del Gremio de Ladrones (`NpcType = 13`), no estaba en ningún mapa (ni en los de
+CoverAO ni en los de V0.9; D-191 lo daba por puesto). Se lo agrega en la **Cueva de ladrones**
+(`datos-editados/Maps/mapa257.csm`, 44-22, al fondo de la cueva; se entra desde el Sendero del
+Norte, mapa 68), donde no había ningún NPC. `Dat/Quests.dat` (NumQuests 15) suma tres misiones
+con `Mapa=257`, todas de los alrededores: **13 "Competencia desleal"** (nivel 10+, 10 Bandidos 530
+del Sendero del Norte), **14 "Asesinos a sueldo"** (nivel 15+, requiere la 13, 8 Asesinos 531) y
+**15 "Un recado para el puerto"** (nivel 12+, requiere la 13, hablar con el pirata del Puerto de
+Rinkel, NPC 116 en el mapa 99, y volver). Premios en la escala de las demás. `NPCs.dat`: la
+descripción de Malvor invita al doble clic. Test: `prueba_juego_b::malvor_da_misiones_en_la_cueva_de_ladrones`.
+
+## D-233 — Mutes del chat global persistentes y `/TRANSFERIR` sin GMs
+
+Los mutes de `/MUTEGLOBAL` (D-175) ya seguían al reconectarse (van por nombre en el estado del
+mundo) pero se medían con `tactual()` y se perdían al reiniciar. Ahora guardan el fin en segundos
+Unix y se escriben en `MutesGlobal.dat` de la carpeta de guardado (`NOMBRE=fin`, se lee la
+primera vez que se usa el chat; el archivo se borra cuando no queda ninguno vigente). Además los
+GMs (consejero en adelante) no pueden usar `/TRANSFERIR` ("Los administradores no pueden transferir
+oro."), como en V0.9. Las dos cosas son de sistemas que el VB6 no tiene, así que van con
+`chat_global` / `transferir_oro` sin opción nueva. Test:
+`prueba_juego_b::mute_global_persistente_y_gm_sin_transferir`.
+
+## D-234 — Textos: "clic", ayuda y bienvenida
+
+Los mensajes del servidor que decían "hace click", "haz click", "hacer click" y "clickear" (algunos
+con la codificación rota del VB6: "tenás", "sobre ál") quedan con "clic" y el voseo del resto de
+los mensajes del servidor: "Primero tenés que seleccionar un personaje: hacé clic izquierdo sobre
+él." (`banco.rs`, `comercio.rs`, `facciones.rs`, `gm_a.rs`, `inv.rs`, `mascotas.rs`, `party.rs`,
+`trabajo.rs`, `usercmds.rs`). `datos-editados/Dat/NPCs.dat`: el Centinela, "Hazme clic derecho".
+`datos-editados/Dat/Help.dat` (lo que contesta `/AYUDA`): sin los links de alkon y
+argentumonline; 11 líneas con los comandos reales (básicos, sacerdote, comercio y banco, party,
+clanes y facciones, arenas, los del cliente nuevo, `/GM` y `/DENUNCIAR`). `datos-editados/Dat/Motd.ini`
+(bienvenida): tres líneas con color sobre `/AYUDA`, el cliente nuevo y `/GM`. Test:
+`prueba_juego_b::textos_de_ayuda_y_bienvenida` (comprueba que cada `/COMANDO` de la ayuda exista).
+
+## D-235 — Newbie Dungeon: zona segura de verdad
+
+Al entrar al Newbie Dungeon (mapas 37 y 208) desde Nix el cliente nuevo decía "Saliste de la zona
+segura" mientras el cartel de la entrada invita a entrar "sin temor". La regla real era la del
+aviso: sin `MapaN.dat` el mapa queda `Pk` (VB6) y fuera de `CiudadesFaccion.dat`, así que los
+newbies se podían matar entre ellos. En V0.9 el mapa es seguro (`battle_mode = 3` ⇒
+`MapInfo.Pk = False`, FileIO.bas `CargarMapa`). Se agregan `[MAPA37]` y `[MAPA208]` a
+`datos-editados/Dat/CiudadesFaccion.dat` como `Faccion=Neutral`, `Ciudad=Newbie Dungeon`: nadie
+puede atacar a otro jugador ahí (como en V0.9, morir ahí no tira el inventario) y el cliente nuevo,
+con el `coverao-datos.json` que arma `ao-publicar`, avisa "Entraste a Newbie Dungeon (ciudad
+neutral): zona segura" o nada si viene de una ciudad segura. No es una ciudad de `Ciudades.Dat`:
+no da hogar. Test: `prueba_juego_b::newbie_dungeon_es_zona_segura`; `ciudades::pvp_segun_la_faccion_de_la_ciudad`
+y `ao-publicar` `faccion_de_las_ciudades` usan ahora el mapa 68 como "mapa sin facción".
+
+**Chat de NPCs repetido en consola ("[Gallo Salvaje]2"), sin cambio en el servidor.** Es el daño
+que el servidor manda sobre la cabeza de la criatura (`WriteChatOverHead` en rojo con el número,
+como el VB6: `write_dano_over_head`, combate.rs). El cliente nuevo copia a la consola todo
+`ChatOverHead` como `[nombre]texto` (`ao-client/src/juego.rs`, `S::ChatOverHead`), también los
+números de daño. Se arregla en el cliente (no copiar a la consola los diálogos de daño o los de
+NPCs que son sólo números); queda reportado.
+
+## D-236 — Arma inicial por clase (`[compat] arma_inicial_por_clase`)
+
+El VB6 (`ConnectNewUser`) le da a todas las clases el "Martillo de Piedra (Newbies)" (574), así que
+el mago nacía con un martillo. CoverAO V0.9 (`RellenarInventario`, `Dat/NACIMIENTO.ini`, slot 3)
+da: báculo 1356 a magos y nigromantes, daga 460 a asesinos, ladrones, bardos y druidas, nudillos
+1354 al gladiador, arco 1355 al cazador y el martillo al resto. Los números coinciden con el
+`obj.dat` de CoverAO. Con la opción se usa esa tabla; el cazador además nace con 500 "Flecha
+(Newbies)" (1357) equipadas en el slot 7 (V0.9 da 1500). El resto del inventario inicial no cambia.
+`true` por defecto y en `deploy/server.toml`. Test: `prueba_juego_b::arma_inicial_por_clase`.
+
+## D-250 — Hechizo 53 "Portal planar" (`[compat] portal_planar`)
+
+En `Hechizos.dat` del VB6 el 53 invocaba al "Hechicero de Viento" (NPC 611) sin `Cant`: no salía
+nada y cobraba el maná (AUDITORIA-3, fila 15). En CoverAO V0.9 es `Tipo=5` (`uCreateTelep`,
+`modHechizos.bas HechizoTerrenoEstado` → `CrearPortal`): el mago elige una baldosa libre, a los 5
+segundos aparece el portal (objeto 672, salida de baldosa a Intermundia 49-50-50) y a los 15 se
+cierra. Se migra igual en `ao-game/src/hechizos_portal.rs`: un portal por mago ("Debes esperar N
+segundos"), no se abre en zona segura (trigger 4, `Seguro=1`, mapas no `Pk`), cárcel ni en el
+destino; si el mago se desconecta, muere o cambia de mapa antes de que abra, se cancela ("El portal
+se ha cerrado."). Los portales del mapa se cierran antes de grabarlo (`worldsave.rs`) para no
+dejar el objeto y la salida guardados. `[HECHIZO53]` de `datos-editados/Dat/Hechizos.dat` queda como
+en V0.9 (Opercure Dimentia, 2300 de maná, 300 de energía, 100 de skill, `TeleportMap/X/Y`), que
+`ao-data/src/spells.rs` ahora lee. Sin la opción, `Tipo=5` no hace nada (como el VB6).
+Tests: `punta_a_punta::portal_planar_lleva_a_intermundia`, `portal_planar_se_cancela_si_el_mago_se_va`,
+`portal_planar_apagado`.
+
+## D-251 — `EfectoMagico`, `CuantoAumento`, `QueSkill` y `QueAtributo` de obj.dat (`[compat] efecto_magico`)
+
+Son claves de `obj.dat` (no de `Hechizos.dat`) que el VB6 no leía (AUDITORIA-3, fila 10). Se leen en
+`ao-data/src/objs.rs` y se aplican como V0.9 (`eMagicType`, `InvUsuario.bas`/`SistemaCombate.bas`/
+`modHechizos.bas`) en `ao-game/src/hechizos_objetos.rs`:
+- 2 (`ModificaAtributos`): al equipar el anillo suma `CuantoAumento` al atributo `QueAtributo` y
+  lo saca al desequipar (avisa Fuerza/Agilidad al cliente).
+- 3 (`ModificaSkill`): suma `CuantoAumento` a la skill `QueSkill` mientras está equipado (se usa en
+  las tiradas de skill y sube el tope de `/SKILLS` libres a 100 + bonus).
+- 6 (`AumentaGolpe`): suma `CuantoAumento` al golpe cuerpo a cuerpo contra criaturas.
+- 14 (`DañoMagico`, armas): suma `CuantoAumento` al daño de los hechizos contra usuarios. Contra
+  criaturas no se suma de nuevo: el VB6 ya carga `CuantoAumento` como `StaffDamageBonus`
+  (`FileIO.bas:753`) y lo usa ahí; tampoco se suma al mago con `StaffAffected` (ya lo usa).
+- 16 (`Silencio`): no dice las palabras mágicas.
+En este `obj.dat` los anillos mágicos son `ObjType=18` (en V0.9, 21). El resto de los valores no
+hacen nada en V0.9 tampoco y quedan sin efecto. La RM de la montura sólo cuenta si se está montado.
+El editor de datos muestra los cuatro campos con su descripción y la lista de efectos.
+Tests: `punta_a_punta::anillos_suman_skill_y_atributo`, `efectos_magicos_de_combate`, `efecto_magico_apagado`.
+
+## D-252 — Montar y navegar como V0.9 (`[compat] montar_navegar_v09`)
+
+Las pruebas de D-253 encontraron que el VB6 no leía `MinSkill` de las monturas (`OT_MONTURAS`):
+cualquiera montaba. Con la opción se lee y se exige `Equitación`, no se puede montar en dungeons
+ni sobre triggers de evento (>= 20) ("No puedes montar aquí."), al subir al barco se desmonta y al
+bajar de la montura se limpia la montura equipada (antes la RM seguía contando). Al montar o
+embarcar se pierde la invisibilidad (V0.9 `DoEquita`/`DoNavega` → `Hacervisible`).
+Tests: `punta_a_punta::montar_y_desmontar`, `no_se_monta_en_dungeon`, `barco_y_montura`,
+`montar_y_navegar_como_el_vb6` (opción apagada).
+
+## D-253 — Pruebas de punta a punta de oficios, navegación, montura, banco y skills
+
+`ao-server/tests/punta_a_punta.rs` maneja el `World` por el protocolo con `datos-editados`
+superpuesto: pescar con caña y con red en agua, talar, minar en yacimientos, navegar (subir y
+bajar sólo junto a la costa, pedir skill), montar y desmontar, banco (depositar y retirar ítems y
+oro, persistencia al reconectar) y asignar skills libres. Lo que falló se arregló en D-251/D-252.
+
+## D-254 — Editor de datos: validaciones de hechizos, clases y razas
+
+`ao-dateditor/src/validar.rs`: `Hechizos.dat` avisa nombre vacío, `Tipo` faltante o desconocido,
+invocaciones sin `NumNpc` o con un NPC inexistente o `Cant` < 1, portal sin `Target=4` o
+`TeleportX/Y` fuera del mapa, `IndiceDeItem` inexistente, `Sube*` sin mínimo/máximo, área,
+metamorfosis sin `Body` y campos fuera de rango (`campos.rs`). `Balance.dat` (`validar_balance`):
+modificadores de clase faltantes, negativos o fuera de tope, `MODVIDA` <= 0, `MODRAZA` fuera de
+±10, `DISTRIBUCION` que no suma 100 y `PorcentajeRecuperoMana` fuera de 0..100. La pantalla de
+balance muestra la lista de problemas y marca las celdas; guardar con errores nuevos se rechaza,
+como en los otros archivos. Tests: `ao-dateditor/tests/validaciones.rs` y unitarios de `validar.rs`.
+
+## C-140 — Ventanas modales: el teclado no llega al juego
+
+Con la ventana de consejo abierta, C cambiaba el modo combate y Enter abría el chat (y lo que se
+escribía se interpretaba como teclas del juego). `Ventanas::alguna_modal()` (`app.rs`) ahora cuenta
+también el consejo (`frmtip`), los mensajes predefinidos y el MOTD, así que bloquean el teclado y los
+clics del HUD como el resto de las modales. Enter acepta el consejo (`foro.rs`) sin abrir el chat. Se
+revisaron las demás modales (cantidad, opciones, confirmar, pregunta, salir, fundar clan, solicitud,
+editor de macro): todas estaban en la lista.
+
+## C-141 — Escape cierra sólo la ventana de arriba
+
+Escape cerraba todas las ventanas no modales a la vez y el orden de dibujo era fijo (Quests, abierta
+última, quedaba debajo de Party y Escape la cerraba igual). Ahora hay un orden de apilado
+(`Ventanas::orden`, enum `Vid` en `app.rs`): la última abierta queda arriba, un clic en una ventana
+la trae al frente, se dibujan en ese orden (las de abajo no reciben el mouse donde las tapa otra) y
+Escape cierra sólo la de arriba (`cerrar_ventana` en `ventanas.rs`, que manda `CommerceEnd`,
+`BankEnd` o `UserCommerceEnd` cuando corresponde). Las modales siguen primero: Escape cierra la modal
+antes que cualquier otra.
+
+## C-142 — El personaje no queda tapado por árboles y techos
+
+Los techos (capa 4) ya se desvanecían al estar bajo techo como en el VB6 (`RoofAlphaCalculate`). Ni
+el VB6 ni V0.9 dibujan los árboles semitransparentes, así que no se inventó eso: cuando un gráfico de
+capa 3 dibujado después del personaje (o un techo todavía visible) se superpone con él, se vuelve a
+dibujar la silueta del personaje encima al 55 % de opacidad (`mundo.rs`, `ALFA_SILUETA`); el nombre
+ya se dibujaba arriba de todo. No se dibuja si está invisible o muerto.
+
+## C-143 — Crear personaje: sin etiquetas fantasma en "Mascota"
+
+El panel "Mascota" tapaba las etiquetas de la imagen de fondo con un rectángulo al 97 % y se veían
+tenues. Ahora el rectángulo es opaco (`pantallas.rs`).
+
+## C-144 — Girar contra un bloqueo o un NPC espera al servidor
+
+El cliente ya replicaba `LegalPos`/`MoveTo` (no adelanta el paso si la casilla está bloqueada, con
+agua sin barca o con otro personaje), pero al chocar cambiaba el rumbo local y mandaba
+`ChangeHeading`. El servidor rechaza el giro en algunos casos (paralizado), y el personaje quedaba
+mirando a un lado en el cliente y a otro para el resto. Ahora el rumbo se cambia cuando llega el
+`CharacterChange` del servidor y el pedido no se repite si es el mismo en menos de medio segundo
+(`hud.rs`, `mover`). Queda la carrera inevitable con un NPC que se mueve justo en ese momento (el
+servidor corrige con `PosUpdate`). Se verificó que los mapas del cliente (`Recursos/mapa*.csm`) y del
+servidor tienen las mismas casillas bloqueadas.
+
+## C-145 — Anuncios de torneo también en la pestaña Chat
+
+Las líneas del canal Global que empiezan con "Torneo>" se ven también en la pestaña Chat/General
+(`Linea::tambien_chat`, `global_tambien_en_chat` en `app.rs`). De paso, el ajuste de línea de la
+consola mide con la fuente negrita cuando la línea es negrita (`ui::envolver_ex`): antes esas líneas
+se salían del borde. Test `torneo_tambien_en_chat`.
+
+## C-146 — Pantalla completa sin bordes de fábrica (Alt+Enter)
+
+`[video] sin_bordes` es `true` de fábrica y la migración a la versión 3 de `coverao.toml` lo prende
+también en archivos viejos (test `migra_a_sin_bordes`). Ninguno de los modos cambia la resolución
+del monitor (miniquad 0.4 usa una ventana `WS_POPUP` del tamaño del monitor, nunca
+`ChangeDisplaySettings`), así que compartir pantalla no se traba. En Windows, volver de sin bordes a
+ventana restaura el estilo con marco de forma nativa (`win::con_bordes`, centrada en el área de
+trabajo, test `ventana_centrada_al_volver`), pasar de completa a sin bordes sale antes de la
+completa, y `win::sin_bordes` restaura la ventana si estaba maximizada. En Opciones > Video, elegir
+"Ventana" ya no olvida qué completa usa Alt+Enter. Compila para `x86_64-pc-windows-gnu`; no se pudo
+probar en un Windows real.
+
+## C-147 — Sonidos ambientales: lluvia y fogata
+
+Como `RenderSounds` del VB6: con lluvia suena en bucle `lluviain.wav` bajo techo y `lluviaout.wav`
+afuera; al parar la lluvia suenan `lluviainend`/`lluviaoutend`; cerca de una fogata (grh 1521, ±8
+casillas en x y ±6 en y) suena `fuego.wav` en bucle, más fuerte cuanto más cerca (`hud.rs`,
+`sonidos_ambiente`; `sonido.rs`, bucles con `ambiente`). La música por mapa del VB6 (`PlayMIDI` desde
+`Recursos\MIDI\`) no se puede replicar: `Cliente/` no trae ningún archivo MIDI (sólo WAV y dos MP3) y
+no hay sintetizador MIDI en el cliente. La música suena si se ponen archivos `Musica/<número>.ogg` o
+`.wav` con el número del MIDI del mapa (ya soportado).
+
+## C-148 — Botones que no hacían nada
+
+Recorrida de inventario, hechizos, opciones (todas las solapas), estadísticas, comercio, banco,
+party, clanes y mapa. Arreglos: "Lanzar" e "Info" de Conjuros (clásica y nueva) avisan "Elegí un
+hechizo de la lista." o "Ese casillero no tiene ningún hechizo." en vez de no hacer nada; en la lista
+de clanes, "Solicitar Ingreso" y "Detalles" quedan deshabilitados sin clan elegido, igual que los
+tres "Detalles" de la administración del clan, "Luchar" del entrenador, "Detalles/Aceptar/Rechazar"
+de propuestas de paz y alianza y "Ofrecer" del comercio entre usuarios sin objeto elegido (como ya
+hacían Party y la interfaz nueva). En Estadísticas, "Caídas en batalla" y "Estado" no muestran valor:
+el VB6 tampoco los llenaba y `MiniStats` no trae esos datos.

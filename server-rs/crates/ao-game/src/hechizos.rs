@@ -347,7 +347,7 @@ impl World {
     /// `DecirPalabrasMagicas` (modHechizos.bas:222). `On Error Resume Next`.
     pub fn decir_palabras_magicas(&mut self, s: &str, ui: i16) {
         // D-145: en un hechizo de área se dicen una sola vez.
-        if self.palabras_dichas || self.tiene_objetos(755, 1, ui) {
+        if self.palabras_dichas || self.tiene_objetos(755, 1, ui) || self.anillo_de_silencio(ui) {
             return;
         }
         let ci = self.users[ui as usize].ch.char_index;
@@ -577,13 +577,16 @@ impl World {
             return Ok(dano);
         }
         let mut d = dano;
-        let inv = &self.users[tu as usize].invent;
+        let u = &self.users[tu as usize];
+        let inv = &u.invent;
+        // La montura sólo protege montado (el índice puede quedar puesto al desmontar).
+        let montura = if u.flags.montando == 1 { inv.montura_obj_index } else { 0 };
         for oi in [
             inv.casco_eqp_obj_index,
             inv.escudo_eqp_obj_index,
             inv.armour_eqp_obj_index,
             inv.anillo_eqp_obj_index,
-            inv.montura_obj_index,
+            montura,
         ] {
             if oi > 0 {
                 d -= self.obj(oi)?.resistencia_magica as i32;
@@ -633,6 +636,9 @@ impl World {
             tipo_hechizo::ESTADO => self.hechizo_terreno_estado(ui, &mut b)?,
             tipo_hechizo::MATERIALIZA_ITEM if self.opts.hechizo_materializar => {
                 self.hechizo_materializa(ui, &sp, &mut b)?
+            }
+            crate::hechizos_portal::TIPO_CREATE_TELEP if self.opts.portal_planar => {
+                self.hechizo_portal(ui, &sp, &mut b)?
             }
             _ => {}
         }
@@ -1782,6 +1788,11 @@ impl World {
                 let u = &self.users[ui as usize];
                 (u.clase, u.invent.weapon_eqp_obj_index)
             };
+            // D-251: báculos "DM +N" contra usuarios (V0.9), salvo que ya cuente como bonus del
+            // báculo del mago (`StaffAffected`, que usa el mismo `CuantoAumento`).
+            if !(sp.staff_affected && clase == class::MAGO as i32) {
+                dano += self.dano_magico_arma(ui);
+            }
             if sp.staff_affected && clase == class::MAGO as i32 {
                 let bonus = if arma > 0 {
                     Some(self.obj(arma)?.staff_damage_bonus)

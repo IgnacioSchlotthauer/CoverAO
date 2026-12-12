@@ -697,6 +697,9 @@ impl World {
         inv.armour_eqp_obj_index = inv.object[3].obj_index;
         inv.weapon_eqp_obj_index = inv.object[2].obj_index;
         inv.weapon_eqp_slot = 3;
+        if self.opts.arma_inicial_por_clase {
+            self.arma_inicial_v09(ui, user_clase);
+        }
         self.reset_facciones(ui);
         if self.opts.alineacion {
             // `ResetFacciones` no limpia el estado civil: el personaje nuevo hereda el del
@@ -1125,6 +1128,35 @@ impl World {
         Ok(())
     }
 
+    /// D-236: el arma de nacimiento de cada clase como en `Dat/NACIMIENTO.ini` de CoverAO V0.9
+    /// (slot 3): báculo para magos y nigromantes, daga para asesinos, ladrones, bardos y druidas,
+    /// nudillos para el gladiador, arco y flechas para el cazador; el resto, el martillo 574 que
+    /// el VB6 le da a todos. Un objeto que no existe en `obj.dat` deja el del VB6.
+    fn arma_inicial_v09(&mut self, ui: i16, clase: u8) {
+        let (arma, flechas) = match clase {
+            class::MAGO | class::NIGROMANTE => (1356, 0),
+            class::ASESINO | class::LADRON | class::BARDO | class::DRUIDA => (460, 0),
+            class::GLADIADOR => (1354, 0),
+            class::CAZADOR => (1355, 1357),
+            _ => return,
+        };
+        if self.obj(arma).is_err() {
+            return;
+        }
+        let inv = &mut self.users[ui as usize].invent;
+        inv.object[2].obj_index = arma;
+        inv.weapon_eqp_obj_index = arma;
+        if flechas > 0 && self.obj(flechas).is_ok() {
+            let inv = &mut self.users[ui as usize].invent;
+            inv.object[6].obj_index = flechas;
+            inv.object[6].amount = 500;
+            inv.object[6].equipped = 1;
+            inv.municion_eqp_slot = 7;
+            inv.municion_eqp_obj_index = flechas;
+            inv.nro_items = 7;
+        }
+    }
+
     /// Bloque anti "telefrag" de `ConnectUser` (TCP.bas:980).
     fn evitar_telefrag(&mut self, ui: i16) -> VbResult<()> {
         let p = self.users[ui as usize].pos;
@@ -1146,6 +1178,11 @@ impl World {
                     break 'outer;
                 }
             }
+        }
+        // D-230: con `entrada_sin_expulsar`, si el 3x3 está lleno se busca la casilla libre más
+        // cercana con radio creciente (sin portales) en vez de echar al que está parado ahí.
+        if found.is_none() && self.opts.entrada_sin_expulsar {
+            found = self.casilla_libre_cercana(p, es_agua)?;
         }
         if let Some((x, y)) = found {
             let u = &mut self.users[ui as usize];
@@ -1179,6 +1216,35 @@ impl World {
             self.close_socket(other, true);
         }
         Ok(())
+    }
+
+    /// D-230: la casilla legal más cercana a `p` (anillos de radio 2 en adelante, y dentro de
+    /// cada anillo la de menor distancia euclídea), sin usuarios, NPCs ni portales.
+    fn casilla_libre_cercana(&self, p: WorldPos, agua: bool) -> VbResult<Option<(i16, i16)>> {
+        for r in 2..100i16 {
+            let mut mejor: Option<(i32, i16, i16)> = None;
+            for ty in (p.y - r)..=(p.y + r) {
+                for tx in (p.x - r)..=(p.x + r) {
+                    if (tx - p.x).abs() != r && (ty - p.y).abs() != r {
+                        continue;
+                    }
+                    if !self.legal_pos(p.map, tx, ty, agua, !agua)? {
+                        continue;
+                    }
+                    if self.tile(p.map, tx, ty)?.tile_exit.map != 0 {
+                        continue;
+                    }
+                    let d = ((tx - p.x) as i32).pow(2) + ((ty - p.y) as i32).pow(2);
+                    if mejor.map_or(true, |(m, _, _)| d < m) {
+                        mejor = Some((d, tx, ty));
+                    }
+                }
+            }
+            if let Some((_, x, y)) = mejor {
+                return Ok(Some((x, y)));
+            }
+        }
+        Ok(None)
     }
 
     /// `FinComerciarUsu` (mdlCOmercioConUsuario.bas). Se completa en la Fase 5.7.

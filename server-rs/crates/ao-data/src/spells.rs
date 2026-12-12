@@ -111,6 +111,12 @@ pub struct Hechizo {
     /// `IndiceDeItem` de `Hechizos.dat`: objeto que crean los hechizos `Tipo = 7`
     /// ("Materializar"). El VB6 no lo lee (D-101).
     pub indice_de_item: i16,
+    /// D-250: `TeleportMap`/`TeleportX`/`TeleportY`: adónde lleva el portal de un hechizo
+    /// `Tipo=5` ("Portal planar"). V0.9 lleva siempre a Intermundia (`Ciudades.dat`); el VB6 no
+    /// las lee.
+    pub teleport_map: i16,
+    pub teleport_x: i16,
+    pub teleport_y: i16,
     /// `Mimetiza As Byte`
     pub mimetiza: u8,
     /// `MinSkill As Integer`
@@ -260,6 +266,9 @@ fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
     h.num_npc = vi(&leer.get_value(&sec, "NumNpc"))?;
     h.cant = vi(&leer.get_value(&sec, "Cant"))?;
     h.indice_de_item = vi(&leer.get_value(&sec, "IndiceDeItem")).unwrap_or(0);
+    h.teleport_map = vi(&leer.get_value(&sec, "TeleportMap")).unwrap_or(0);
+    h.teleport_x = vi(&leer.get_value(&sec, "TeleportX")).unwrap_or(0);
+    h.teleport_y = vi(&leer.get_value(&sec, "TeleportY")).unwrap_or(0);
     h.mimetiza = vb(&leer.get_value(&sec_lc, "Mimetiza"))?;
     h.min_skill = vi(&leer.get_value(&sec, "MinSkill"))?;
     h.mana_requerido = vi(&leer.get_value(&sec, "ManaRequerido"))?;

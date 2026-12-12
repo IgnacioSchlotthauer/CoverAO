@@ -1,0 +1,15 @@
+[INIT]
+NumLines=11
+
+[Help]
+Line1=* Comandos básicos: /ONLINE (quiénes están conectados), /EST (tus estadísticas), /MEDITAR, /DESCANSAR, /HORA y /SALIR.
+Line2=* Si estás muerto, buscá un sacerdote en una ciudad: hacé clic sobre él y escribí /RESUCITAR (/CURAR te cura las heridas). /HOGAR te lleva al sacerdote de tu ciudad.
+Line3=* Comercio y banco: /COMERCIAR con un comerciante o con otro jugador seleccionado; frente al banquero /BOVEDA, /DEPOSITAR cantidad, /RETIRAR cantidad y /BALANCE.
+Line4=* Party: /CREARPARTY, /PARTY (con el fundador seleccionado), /ACCEPTPARTY nick, /ONLINEPARTY, /PMSG texto y /SALIRPARTY.
+Line5=* Clanes: /FUNDARCLAN, /CMSG texto, /ONLINECLAN y /SALIRCLAN. Facciones: /ENLISTAR, /RECOMPENSA e /INFORMACION frente al líder de un ejército.
+Line6=* Arenas: /DUELO y /DEATH desde una zona segura, /SALIRDUELO y /SALIRDEATH para volver. /APOSTAR cantidad frente al timbero.
+Line7=* Con el cliente nuevo: /GLOBAL texto (chat global, desde nivel 5), /FMSG texto (tu ejército), /AMIGOS, /ADDAMIGO nick y /AMSG texto.
+Line8=* Con el cliente nuevo: /QUEST (tus misiones; hacé doble clic sobre los NPC que las dan), /PARTICIPAR (torneos), /RETAR nick [oro] y /CORREO (en los buzones).
+Line9=* Con el cliente nuevo: /TRANSFERIR nick cantidad (frente al banquero), /SUBASTA, /SUBASTAR precio, /OFERTAR monto y /CASAR nick (frente a un sacerdote).
+Line10=* Para hacerle una consulta a un Game Master usá /GM. Para denunciar a otro jugador usá /DENUNCIAR seguido del nombre y de lo que hizo.
+Line11=* Respetá a los demás jugadores: los Game Masters pueden silenciar, encarcelar o banear a quien no cumpla las reglas.

@@ -670,6 +670,12 @@ impl Ui {
     }
 
     pub fn envolver(&self, s: &str, ancho: f32, tam: f32) -> Vec<String> {
+        self.envolver_ex(s, ancho, tam, false)
+    }
+
+    /// Como [`Self::envolver`], midiendo con la letra en negrita si `negrita` (si no, los
+    /// textos en negrita se pasaban del borde: los anuncios del torneo en la consola).
+    pub fn envolver_ex(&self, s: &str, ancho: f32, tam: f32, negrita: bool) -> Vec<String> {
         let mut out = Vec::new();
         for parrafo in s.split('\n') {
             let mut linea = String::new();
@@ -679,17 +685,17 @@ impl Ui {
                 } else {
                     format!("{linea} {palabra}")
                 };
-                if self.ancho_texto(&prueba, tam) > ancho && !linea.is_empty() {
+                if self.ancho_texto_ex(&prueba, tam, negrita) > ancho && !linea.is_empty() {
                     out.push(std::mem::take(&mut linea));
                     linea = palabra.to_string();
                 } else {
                     linea = prueba;
                 }
                 // Palabras más largas que la línea: se cortan.
-                while self.ancho_texto(&linea, tam) > ancho && linea.chars().count() > 1 {
+                while self.ancho_texto_ex(&linea, tam, negrita) > ancho && linea.chars().count() > 1 {
                     let mut corte = linea.clone();
                     let mut resto = String::new();
-                    while self.ancho_texto(&corte, tam) > ancho && corte.chars().count() > 1 {
+                    while self.ancho_texto_ex(&corte, tam, negrita) > ancho && corte.chars().count() > 1 {
                         let c = corte.pop().unwrap_or(' ');
                         resto.insert(0, c);
                     }

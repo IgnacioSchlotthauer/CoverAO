@@ -340,7 +340,7 @@ impl World {
             self.write_console_msg(
                 1,
                 ui,
-                "Primero haz click izquierdo sobre el personaje.",
+                "Primero haz clic izquierdo sobre el personaje.",
                 font::INFO,
             );
         }
@@ -362,7 +362,7 @@ impl World {
             self.write_console_msg(
                 1,
                 ui,
-                "Primero tenés que seleccionar un personaje, haz click izquierdo sobre él.",
+                "Primero tenés que seleccionar un personaje: hacé clic izquierdo sobre él.",
                 font::INFO,
             );
             return true;

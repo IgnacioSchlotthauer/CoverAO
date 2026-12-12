@@ -394,7 +394,9 @@ impl App {
         self.ui.texto("Cantidad:", f2.x + 93.0 - w, f2.y + 307.0, 11.0, BLACK);
         self.ui.campo("cu.cant", sub(f2, 96.0, 304.0, 81.0, 19.0), &mut v.cantidad, NUMERO);
         let n = v.cantidad.trim().parse::<i32>().unwrap_or(1).max(1);
-        if self.ui.boton(sub(f2, 12.0, 332.0, 166.0, 25.0), "Ofrecer") {
+        // Sin objeto elegido (ni oro) el botón no hacía nada: queda deshabilitado (C-148).
+        let hay_obj = v.sel_inv.map(|i| self.inv.get(i).map(|it| !it.vacio()).unwrap_or(false)).unwrap_or(false);
+        if self.ui.boton_ex(sub(f2, 12.0, 332.0, 166.0, 25.0), "Ofrecer", v.oro || hay_obj) {
             if v.oro {
                 self.enviar(C::UserCommerceOffer { slot: FLAGORO, amount: n });
                 v.mi_oferta = Some(("Oro".into(), n));
@@ -443,20 +445,20 @@ impl App {
         match v.tipo {
             TipoLista::Clanes => {
                 cerrar = self.ui.boton(sub(a, 8.0, 192.0, 57.0, 25.0), "Cancelar");
-                if self.ui.boton(sub(a, 72.0, 192.0, 97.0, 25.0), "Solicitar Ingreso") {
+                if self.ui.boton_ex(sub(a, 72.0, 192.0, 97.0, 25.0), "Solicitar Ingreso", sel.is_some()) {
                     if let Some(g) = sel.clone() {
                         self.v.solicitud_clan = Some((g, String::new()));
                         self.ui.foco = Some(ui::id("sol.texto"));
                     }
                 }
-                if self.ui.boton(sub(a, 176.0, 192.0, 89.0, 25.0), "Detalles") {
+                if self.ui.boton_ex(sub(a, 176.0, 192.0, 89.0, 25.0), "Detalles", sel.is_some()) {
                     if let Some(g) = sel {
                         self.enviar(C::GuildRequestDetails { unused: g });
                     }
                 }
             }
             TipoLista::Entrenador => {
-                if self.ui.boton(sub(a, 52.0, 200.0, 114.0, 26.0), "Luchar") {
+                if self.ui.boton_ex(sub(a, 52.0, 200.0, 114.0, 26.0), "Luchar", v.sel.is_some()) {
                     if let Some(i) = v.sel {
                         self.enviar(C::Train { pet_index: i as u8 + 1 });
                         cerrar = true;
@@ -467,14 +469,14 @@ impl App {
             TipoLista::Propuestas { alianza } => {
                 let g = sel.unwrap_or_default();
                 cerrar = self.ui.boton(sub(a, 8.0, 152.0, 65.0, 33.0), "Cerrar");
-                if self.ui.boton(sub(a, 88.0, 152.0, 65.0, 33.0), "Detalles") && !g.is_empty() {
+                if self.ui.boton_ex(sub(a, 88.0, 152.0, 65.0, 33.0), "Detalles", !g.is_empty()) {
                     if alianza {
                         self.enviar(C::GuildAllianceDetails { guild: g.clone() });
                     } else {
                         self.enviar(C::GuildPeaceDetails { guild: g.clone() });
                     }
                 }
-                if self.ui.boton(sub(a, 168.0, 152.0, 65.0, 33.0), "Aceptar") && !g.is_empty() {
+                if self.ui.boton_ex(sub(a, 168.0, 152.0, 65.0, 33.0), "Aceptar", !g.is_empty()) {
                     if alianza {
                         self.enviar(C::GuildAcceptAlliance { guild: g.clone() });
                     } else {
@@ -482,7 +484,7 @@ impl App {
                     }
                     cerrar = true;
                 }
-                if self.ui.boton(sub(a, 248.0, 152.0, 65.0, 33.0), "Rechazar") && !g.is_empty() {
+                if self.ui.boton_ex(sub(a, 248.0, 152.0, 65.0, 33.0), "Rechazar", !g.is_empty()) {
                     if alianza {
                         self.enviar(C::GuildRejectAlliance { guild: g });
                     } else {
@@ -576,7 +578,7 @@ impl App {
         if let Some((i, _)) = self.ui.lista(sub(f, 8.0, 16.0, 177.0, 95.0), &v.clanes, v.sel_clan, &mut v.s1, FILA) {
             v.sel_clan = Some(i);
         }
-        if self.ui.boton(sub(f, 8.0, 120.0, 177.0, 25.0), "Detalles") {
+        if self.ui.boton_ex(sub(f, 8.0, 120.0, 177.0, 25.0), "Detalles", v.sel_clan.is_some()) {
             if let Some(c) = v.sel_clan.and_then(|i| v.clanes.get(i).cloned()) {
                 self.enviar(C::GuildRequestDetails { unused: c });
             }
@@ -587,7 +589,7 @@ impl App {
         if let Some((i, _)) = self.ui.lista(sub(f, 8.0, 16.0, 177.0, 95.0), &v.miembros, v.sel_miembro, &mut v.s2, FILA) {
             v.sel_miembro = Some(i);
         }
-        if self.ui.boton(sub(f, 8.0, 120.0, 177.0, 25.0), "Detalles") {
+        if self.ui.boton_ex(sub(f, 8.0, 120.0, 177.0, 25.0), "Detalles", v.sel_miembro.is_some()) {
             if let Some(m) = v.sel_miembro.and_then(|i| v.miembros.get(i).cloned()) {
                 self.enviar(C::GuildMemberInfo { unused: m });
             }
@@ -605,7 +607,7 @@ impl App {
         if let Some((i, _)) = self.ui.lista(sub(f, 8.0, 16.0, 177.0, 56.0), &v.solicitudes, v.sel_sol, &mut v.s3, FILA) {
             v.sel_sol = Some(i);
         }
-        if self.ui.boton(sub(f, 8.0, 78.0, 177.0, 25.0), "Detalles") {
+        if self.ui.boton_ex(sub(f, 8.0, 78.0, 177.0, 25.0), "Detalles", v.sel_sol.is_some()) {
             if let Some(s) = v.sel_sol.and_then(|i| v.solicitudes.get(i).cloned()) {
                 self.enviar(C::GuildRequestJoinerInfo { user: s });
             }
@@ -1072,18 +1074,21 @@ impl App {
         let modo = o.cfg.modo_pantalla();
         let modos = [
             (crate::pantalla::Modo::Ventana, "Ventana"),
-            (crate::pantalla::Modo::Completa, "Pantalla completa (Alt+Enter)"),
+            (crate::pantalla::Modo::Completa, "Pantalla completa"),
             (crate::pantalla::Modo::SinBordes, "Completa sin bordes"),
         ];
         for (k, (m, t)) in modos.iter().enumerate() {
             let mut marcado = modo == *m;
             if self.ui.casilla(f2.x + 12.0, f2.y + 22.0 + k as f32 * 20.0, t, &mut marcado) {
                 o.cfg.video.pantalla_completa = *m != crate::pantalla::Modo::Ventana;
-                o.cfg.video.sin_bordes = *m == crate::pantalla::Modo::SinBordes;
+                // Elegir "Ventana" no olvida qué completa usa Alt+Enter (C-146).
+                if *m != crate::pantalla::Modo::Ventana {
+                    o.cfg.video.sin_bordes = *m == crate::pantalla::Modo::SinBordes;
+                }
             }
         }
         nota(self, "Sin bordes: no se congela al compartir pantalla.", f2.x + 31.0, f2.y + 80.0, f2.w - 40.0);
-        self.ui.ayuda_si(r(f2.x + 12.0, f2.y + 60.0, f2.w - 24.0, 34.0), "Ventana sin decoración del tamaño del monitor (Discord, Meet). Alt+Enter alterna con el modo ventana.");
+        self.ui.ayuda_si(r(f2.x + 12.0, f2.y + 60.0, f2.w - 24.0, 34.0), "Ventana sin decoración del tamaño del monitor (Discord, Meet). No cambia la resolución del monitor. Alt+Enter alterna entre la ventana y la completa elegida (sin bordes, de fábrica).");
         self.ui.casilla(f2.x + 12.0, f2.y + 102.0, "Sincronización vertical (al reiniciar)", &mut o.cfg.video.vsync);
         self.ui.texto_caja("Límite de FPS", r(f2.x + 12.0, f2.y + 124.0, 100.0, 16.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
         let opciones = [0u32, 30, 60, 120, 144];

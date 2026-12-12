@@ -369,6 +369,22 @@ impl Recursos {
         self.graficos.get(grh).map(|g| g.frames.len()).unwrap_or(0)
     }
 
+    /// Rectángulo (x, y, ancho, alto) que ocupa un gráfico dibujado con
+    /// [`Self::dibujar_grh`] en (x, y).
+    pub fn rect_grh(&self, grh: i32, x: f32, y: f32, centrar: bool) -> Option<(f32, f32, f32, f32)> {
+        let anim = self.graficos.get(grh)?;
+        let (mut x, mut y) = (x, y);
+        if centrar {
+            if anim.tile_ancho() != 1.0 {
+                x = x - (anim.tile_ancho() * 16.0).floor() + 16.0;
+            }
+            if anim.tile_alto() != 1.0 {
+                y = y - (anim.tile_alto() * 32.0).floor() + 32.0;
+            }
+        }
+        Some((x, y, anim.ancho as f32, anim.alto as f32))
+    }
+
     /// Tamaño en píxeles de un gráfico.
     pub fn tamano(&self, grh: i32) -> (f32, f32) {
         self.graficos

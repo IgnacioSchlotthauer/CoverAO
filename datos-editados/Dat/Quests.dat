@@ -8,7 +8,7 @@
 '   Desc=       lo que cuenta el NPC al ofrecerla
 '   NPC=        número de NPC (NPCs.dat) que la da. Los presentadores (NpcType=13) abren la
 '               ventana de misiones con doble clic: 150 Aleroy, 151 Markman, 152 Namatuflê,
-'               153 Johnson, 170 Malvor
+'               153 Johnson, 170 Malvor (Cueva de ladrones, mapa 257)
 '   Mapa=       opcional: sólo la da en esos mapas (1 o 1-20). Sirve cuando el mismo NPC está
 '               en varias ciudades. Vacío = en todos
 '   NivelMin=   nivel mínimo (vacío o 0 = sin mínimo)
@@ -28,7 +28,7 @@
 ' Un jugador puede tener 5 misiones aceptadas a la vez.
 
 [INIT]
-NumQuests=12
+NumQuests=15
 
 ' ---------------------------- Ullathorpe: Markman (151) ----------------------------
 
@@ -180,3 +180,42 @@ Matar1=559-5
 Oro=150000
 Exp=200000
 Fin=¡Viva la República! Tu valor será recordado.
+
+' ------------- Cueva de ladrones (mapa 257, Sendero del Norte): Malvor (170) -------------
+
+[QUEST13]
+Nombre=Competencia desleal
+Desc=Los bandidos del Sendero del Norte asaltan a los viajeros sin pedirle permiso al gremio y nos espantan a los clientes. Bajá 10 y que se corra la voz de quién manda en estos caminos.
+NPC=170
+Mapa=257
+NivelMin=10
+Matar1=530-10
+Oro=4000
+Exp=6000
+Obj1=38-20
+Fin=Ja, ahora van a pensarlo dos veces. Tomá tu parte del botín, sabandija.
+
+[QUEST14]
+Nombre=Asesinos a sueldo
+Desc=Alguien les paga a los asesinos del sendero para que nos sigan los pasos. No me importa quién: acabá con 8 de ellos antes de que encuentren esta cueva.
+NPC=170
+Mapa=257
+NivelMin=15
+Requiere=13
+Matar1=531-8
+Oro=9000
+Exp=12000
+Obj1=166-5
+Fin=Limpio y sin testigos, como me gusta. El gremio no olvida a sus amigos.
+
+[QUEST15]
+Nombre=Un recado para el puerto
+Desc=Tenemos mercadería que no puede pasar por las puertas de ninguna ciudad. Andá al Puerto de Rinkel, hablá con el pirata que vende los pasajes y decile que Malvor manda saludos. Después volvé y contame qué te dijo.
+NPC=170
+Mapa=257
+NivelMin=12
+Requiere=13
+Hablar=116
+Oro=5000
+Exp=7000
+Fin=¿Dijo que sí? Perfecto: el próximo cargamento sale por el mar. Esto es por tu silencio.

@@ -76,6 +76,7 @@ impl World {
     /// archivo se ignoran. Borra las fogatas del mapa en memoria (sin avisar a
     /// los clientes), como el original.
     pub fn grabar_mapa(&mut self, map: i16, mapfile: &str) {
+        self.cerrar_portales_del_mapa(map); // D-250: la salida del portal no se guarda.
         let base = self.paths.save(mapfile);
         if let Some(d) = base.parent() {
             let _ = std::fs::create_dir_all(d);

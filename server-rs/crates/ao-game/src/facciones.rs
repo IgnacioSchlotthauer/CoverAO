@@ -594,7 +594,7 @@ impl World {
             self.write_console_msg(
                 1,
                 ui,
-                "Primero tenés que seleccionar un personaje, hacé click izquierdo sobre él.",
+                "Primero tenés que seleccionar un personaje: hacé clic izquierdo sobre él.",
                 font::INFO,
             );
             return Ok(None);
@@ -691,7 +691,7 @@ impl World {
             self.write_console_msg(
                 1,
                 ui,
-                "Primero tenés que seleccionar un personaje, haz click izquierdo sobre él.",
+                "Primero tenés que seleccionar un personaje: hacé clic izquierdo sobre él.",
                 font::INFO,
             );
             return Ok(());

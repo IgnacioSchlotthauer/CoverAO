@@ -227,6 +227,7 @@ impl World {
             self.close_socket(ui, true);
             return Ok(());
         }
+        let bonus: Vec<u8> = (1..=NUMSKILLS).map(|sk| self.bonus_skill_anillo(ui, sk)).collect();
         let st = &mut self.users[ui as usize].stats;
         for (i, &p) in points.iter().enumerate() {
             st.skill_pts = st
@@ -234,12 +235,14 @@ impl World {
                 .checked_sub(p as i16)
                 .ok_or(VbError::Overflow)?;
             st.user_skills[i] = st.user_skills[i].checked_add(p).ok_or(VbError::Overflow)?;
-            if st.user_skills[i] > 100 {
+            // D-251: el bonus del anillo no cuenta para el tope (no se devuelve como puntos).
+            let tope = 100 + bonus[i] as i16;
+            if st.user_skills[i] as i16 > tope {
                 st.skill_pts = st
                     .skill_pts
-                    .checked_add(st.user_skills[i] as i16 - 100)
+                    .checked_add(st.user_skills[i] as i16 - tope)
                     .ok_or(VbError::Overflow)?;
-                st.user_skills[i] = 100;
+                st.user_skills[i] = tope.min(255) as u8;
             }
         }
         Ok(())
@@ -257,7 +260,7 @@ impl World {
             self.write_console_msg(
                 1,
                 ui,
-                "Primero tenes que seleccionar un personaje, hace click izquierdo sobre él.",
+                "Primero tenés que seleccionar un personaje: hacé clic izquierdo sobre él.",
                 font::INFO,
             );
             return Ok(());
@@ -424,7 +427,7 @@ impl World {
             self.write_console_msg(
                 1,
                 ui,
-                "Primero tenés que seleccionar un personaje, hace click izquierdo sobre él.",
+                "Primero tenés que seleccionar un personaje: hacé clic izquierdo sobre él.",
                 font::INFO,
             );
             return Ok(None);
@@ -896,7 +899,7 @@ impl World {
             self.write_console_msg(
                 1,
                 ui,
-                "Primero tenés que seleccionar un personaje, haz click izquierdo sobre él.",
+                "Primero tenés que seleccionar un personaje: hacé clic izquierdo sobre él.",
                 font::INFO,
             );
             return Ok(());

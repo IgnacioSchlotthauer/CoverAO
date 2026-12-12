@@ -533,8 +533,8 @@ fn pvp_segun_la_faccion_de_la_ciudad() {
     // Zona republicana con Segura=0 (mapa 806): no protege.
     let (ok, _) = probar(&mut s, 806, Faccion::Caos, Faccion::Milicia);
     assert!(ok);
-    // Mapa sin facción: como el VB6.
-    let (ok, _) = probar(&mut s, 37, Faccion::Caos, Faccion::Real);
+    // Mapa sin facción: como el VB6 (el 37, Newbie Dungeon, es neutral desde D-235).
+    let (ok, _) = probar(&mut s, 68, Faccion::Caos, Faccion::Real);
     assert!(ok);
     // La Armada (Ciudadano = 0) cuenta como de la Sagrada Orden.
     s.bando(v, Faccion::Real);

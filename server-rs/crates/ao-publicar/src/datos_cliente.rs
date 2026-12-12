@@ -755,7 +755,9 @@ mod tests {
         assert_eq!(m(806), ("Milicia", "Avanzada Republicana", false));
         assert_eq!(m(180), ("Caos", "Orac", true));
         assert_eq!(m(218), ("Neutral", "Tiama", true));
-        assert_eq!(m(37), ("", "", false));
+        // D-235: el Newbie Dungeon es zona segura neutral.
+        assert_eq!(m(37), ("Neutral", "Newbie Dungeon", true));
+        assert_eq!(m(68), ("", "", false));
         // Sin el archivo (sólo Servidor/) ningún mapa tiene facción.
         let s = armar(&Origen {
             servidor: servidor(),

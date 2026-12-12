@@ -25,6 +25,8 @@ pub mod gm_b;
 pub mod guardias;
 pub mod guilds;
 pub mod hechizos;
+pub mod hechizos_objetos;
+pub mod hechizos_portal;
 pub mod hechizos_v09;
 pub mod inv;
 pub mod logs;

@@ -14,6 +14,36 @@ use vb6compat::strings::len;
 use vb6compat::{VbError, VbResult};
 
 /// `ObjData` (Declares.bas:758). Tipos según la declaración VB6.
+/// `eMagicType` de V0.9 (`Declares.bas:862`), valores de `EfectoMagico=` (D-251). V0.9 sólo
+/// implementa los marcados; el resto queda sin efecto.
+pub mod efecto_magico {
+    /// Usado como `ResistenciaMagica` (sin uso en los datos).
+    pub const RESISTENCIA_MAGICA: u8 = 1;
+    /// Implementado: suma `CuantoAumento` a `QueAtributo` mientras está equipado.
+    pub const MODIFICA_ATRIBUTO: u8 = 2;
+    /// Implementado: suma `CuantoAumento` a `QueSkill` mientras está equipado.
+    pub const MODIFICA_SKILL: u8 = 3;
+    pub const ACELERA_VIDA: u8 = 4;
+    pub const ACELERA_MANA: u8 = 5;
+    /// Implementado: suma `CuantoAumento` al golpe contra NPC.
+    pub const AUMENTA_GOLPE: u8 = 6;
+    pub const DISMINUYE_GOLPE: u8 = 7;
+    pub const NADA: u8 = 8;
+    pub const MAGICAS_NO_ATACAN: u8 = 9;
+    pub const INCINERA: u8 = 10;
+    pub const PARALIZA: u8 = 11;
+    pub const CARRO_MINERALES: u8 = 12;
+    pub const CAMINA_OCULTO: u8 = 13;
+    /// Implementado (en el arma): suma `CuantoAumento` al daño de los hechizos.
+    pub const DANO_MAGICO: u8 = 14;
+    pub const SACRIFICIO: u8 = 15;
+    /// Implementado: no se dicen las palabras mágicas.
+    pub const SILENCIO: u8 = 16;
+    pub const NADIE_DETECTA: u8 = 17;
+    pub const EXPERTO: u8 = 18;
+    pub const ENVENENA: u8 = 19;
+}
+
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ObjData {
     pub name: String,
@@ -99,6 +129,14 @@ pub struct ObjData {
     /// D-146: `ResistenciaMagica` (los objetos "(RM +N)"). El VB6 no la lee; V0.9 la resta del
     /// daño de los hechizos (`[compat] resistencia_magica`).
     pub resistencia_magica: i16,
+    /// D-251: `EfectoMagico` de V0.9 (`eMagicType`, ver [`efecto_magico`]). El VB6 no lo lee.
+    pub efecto_magico: u8,
+    /// D-251: `CuantoAumento`: cuánto suma el efecto mágico.
+    pub cuanto_aumento: i16,
+    /// D-251: `QueSkill`: la skill (1..27) de `EfectoMagico=3`.
+    pub que_skill: u8,
+    /// D-251: `QueAtributo`: el atributo (1 Fuerza .. 5 Constitución) de `EfectoMagico=2`.
+    pub que_atributo: u8,
     pub dano_magico: i16,
     pub refuerzo: u8,
     pub log: u8,
@@ -334,6 +372,11 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
             o.min_modificador = vi(&g("MinModificador"))?;
             o.duracion_efecto = vl(&g("DuracionEfecto"))?;
         }
+        // D-252: V0.9 (`FileIO.bas` `Case otMonturas`) lee la skill de Equitación que pide la
+        // montura; el VB6 de este repo no (el juego sólo la usa con `[compat] montar_navegar_v09`).
+        OT_MONTURAS => {
+            o.min_skill = vi(&g("MinSkill"))?;
+        }
         OT_BARCOS => {
             o.min_skill = vi(&g("MinSkill"))?;
             o.max_hit = vi(&g("MaxHIT"))?;
@@ -415,6 +458,10 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     o.defensa_magica_max = vi(&g("DefensaMagicaMax"))?;
     o.defensa_magica_min = vi(&g("DefensaMagicaMin"))?;
     o.resistencia_magica = vi(&g("ResistenciaMagica")).unwrap_or(0);
+    o.efecto_magico = vb(&g("EfectoMagico")).unwrap_or(0);
+    o.cuanto_aumento = vi(&g("CuantoAumento")).unwrap_or(0);
+    o.que_skill = vb(&g("QueSkill")).unwrap_or(0);
+    o.que_atributo = vb(&g("QueAtributo")).unwrap_or(0);
     o.sk_carpinteria = vi(&g("SkCarpinteria"))?;
     o.dano_magico = vi(&g("CuantoAumenta"))?;
     if o.sk_carpinteria > 0 {

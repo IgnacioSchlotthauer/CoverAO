@@ -60,102 +60,134 @@ impl App {
         }
     }
 
-    /// Dibuja todas las ventanas abiertas.
-    pub fn ventanas(&mut self) {
-        let clasica = self.cfg.clasica();
-        if self.v.comercio.is_some() {
-            if clasica {
-                self.v_comercio_clasico();
-            } else {
-                self.v_comercio();
+    /// Cierra una ventana no modal (Escape con ella arriba). Las de comercio avisan al
+    /// servidor, como su botón de salir.
+    pub fn cerrar_ventana(&mut self, v: Vid) {
+        match v {
+            Vid::Comercio => {
+                if self.v.comercio.take().is_some() {
+                    self.enviar(C::CommerceEnd);
+                }
             }
+            Vid::Banco => {
+                if self.v.banco.take().is_some() {
+                    self.enviar(C::BankEnd);
+                }
+            }
+            Vid::ComercioUsu => {
+                if self.v.comercio_usu.take().is_some() {
+                    self.enviar(C::UserCommerceEnd);
+                }
+            }
+            Vid::Herrero => self.v.herrero = None,
+            Vid::Carpintero => self.v.carpintero = None,
+            Vid::Oficio => self.v.oficio = None,
+            Vid::Quests => self.v.quests = None,
+            Vid::Lider => self.v.lider = None,
+            Vid::Lista => self.v.lista = None,
+            Vid::Estadisticas => self.v.estadisticas = false,
+            Vid::Skills => self.v.skills = None,
+            Vid::Party => self.v.party = false,
+            Vid::MapaLocal => self.v.mapa_local = false,
+            Vid::Mapa => self.v.mapa = false,
+            Vid::Info => self.v.info = None,
+            Vid::Peticion => self.v.peticion = None,
+            Vid::Cartel => self.v.cartel = None,
+            Vid::Foro => self.v.foro_v = None,
+            Vid::Correo => self.v.correo = None,
+            Vid::Amigos => self.v.amigos = None,
+            Vid::PanelGm => self.v.panel_gm = None,
         }
-        if self.v.banco.is_some() {
-            if clasica {
-                self.v_banco_clasico();
-            } else {
-                self.v_banco();
-            }
+        self.ui.foco = None;
+        let cl = self.cfg.clasica();
+        self.v.actualizar_orden(cl);
+    }
+
+    /// Dibuja una ventana no modal: registra sus rectángulos (para pasarla al frente con un
+    /// clic), sólo le deja ver el Escape si es la de arriba (`tope`) y no le deja ver el mouse
+    /// donde la tapa otra ventana dibujada encima (si no, un clic sobre la de arriba también
+    /// apretaba el botón de la de abajo).
+    fn dibujar_no_modal(&mut self, id: Vid, tope: Option<Vid>, esc_libre: &mut bool) {
+        let n = self.zonas.len();
+        let suyo = tope == Some(id) && *esc_libre;
+        self.ui.escape = suyo;
+        let encima: Vec<Vid> = self.v.orden.iter().skip_while(|v| **v != id).skip(1).copied().collect();
+        let tapada = self.zonas_vid_prev.iter().any(|(v, z)| encima.contains(v) && z.contiene(self.ui.mouse));
+        let guardado = (self.ui.mouse, self.ui.click, self.ui.click_der, self.ui.doble_click, self.ui.rueda);
+        if tapada {
+            self.ui.mouse = vec2(-10_000.0, -10_000.0);
+            self.ui.click = false;
+            self.ui.click_der = false;
+            self.ui.doble_click = false;
+            self.ui.rueda = 0.0;
         }
         let cl = self.cfg.clasica();
-        if self.v.comercio_usu.is_some() {
-            if cl {
-                self.con_windows(App::v_comercio_usu_clasico);
-            } else {
-                self.v_comercio_usu();
+        match id {
+            Vid::Comercio => if cl { self.v_comercio_clasico() } else { self.v_comercio() },
+            Vid::Banco => if cl { self.v_banco_clasico() } else { self.v_banco() },
+            Vid::ComercioUsu => if cl { self.con_windows(App::v_comercio_usu_clasico) } else { self.v_comercio_usu() },
+            Vid::Herrero => if cl { self.con_windows(App::v_herrero_clasico) } else { self.v_herrero() },
+            Vid::Carpintero => if cl { self.con_windows(App::v_carpintero_clasico) } else { self.v_carpintero() },
+            Vid::Oficio => self.v_oficio_cualquiera(),
+            Vid::Quests => self.v_quests_cualquiera(),
+            Vid::Lider => if cl { self.con_windows(App::v_lider_clasico) } else { self.v_lider() },
+            Vid::Lista => if cl { self.con_windows(App::v_lista_clasica) } else { self.v_lista() },
+            Vid::Estadisticas => if cl { self.v_estadisticas_clasica() } else { self.v_estadisticas() },
+            Vid::Skills => self.v_skills(),
+            Vid::Party => if cl { self.con_windows(App::v_party) } else { self.v_party() },
+            Vid::MapaLocal => self.v_mapa_local(),
+            Vid::Mapa => if cl { self.con_windows(App::v_mapa_mundo) } else { self.v_mapa_mundo() },
+            Vid::Info => if cl { self.con_windows(App::v_info_clasica) } else { self.v_info() },
+            Vid::Peticion => if cl { self.con_windows(App::v_peticion_clasica) } else { self.v_peticion() },
+            // El cartel se dibuja con la vista (hud).
+            Vid::Cartel => {}
+            Vid::Foro => self.con_windows(App::v_foro),
+            Vid::Correo => self.con_windows(App::v_correo),
+            Vid::Amigos => self.con_windows(App::v_amigos),
+            Vid::PanelGm => self.con_windows(App::v_panel_gm),
+        }
+        if tapada {
+            let usado = self.ui.click_usado;
+            (self.ui.mouse, self.ui.click, self.ui.click_der, self.ui.doble_click, self.ui.rueda) = guardado;
+            self.ui.click_usado = usado;
+        }
+        if suyo {
+            *esc_libre = self.ui.escape;
+        }
+        self.ui.escape = *esc_libre;
+        let nuevas: Vec<R> = self.zonas[n..].to_vec();
+        self.zonas_vid.extend(nuevas.into_iter().map(|z| (id, z)));
+    }
+
+    /// Dibuja todas las ventanas abiertas.
+    ///
+    /// Las no modales se dibujan en el orden de [`Ventanas::orden`]: la última que se abrió o
+    /// en la que se hizo clic queda arriba. Escape cierra primero las ventanas que toman el
+    /// teclado (cantidad, opciones, preguntas...); si no hay ninguna, sólo la ventana no modal
+    /// de arriba (C-141). Antes cerraba todas de una vez.
+    pub fn ventanas(&mut self) {
+        let cl = self.cfg.clasica();
+        self.v.actualizar_orden(cl);
+        self.zonas_vid_prev = std::mem::take(&mut self.zonas_vid);
+        if self.ui.click {
+            if let Some((id, _)) = self.zonas_vid_prev.iter().rev().find(|(_, z)| z.contiene(self.ui.mouse)) {
+                let id = *id;
+                // `zonas_vid_prev` va de abajo hacia arriba: la última que contiene el mouse es
+                // la que se ve.
+                let arriba = self.v.orden.iter().rev().find(|v| self.zonas_vid_prev.iter().any(|(x, z)| x == *v && z.contiene(self.ui.mouse))).copied().unwrap_or(id);
+                self.v.al_frente(arriba);
             }
         }
-        if self.v.herrero.is_some() {
-            if cl {
-                self.con_windows(App::v_herrero_clasico);
-            } else {
-                self.v_herrero();
-            }
+        let hay_modal = self.v.alguna_modal() || self.v.menu_chat;
+        let esc_juego = self.ui.escape && !self.escribiendo && self.mensajes.is_empty();
+        let tope = if esc_juego && !hay_modal { self.v.orden.last().copied() } else { None };
+        let mut esc = self.ui.escape;
+        for id in self.v.orden.clone() {
+            self.dibujar_no_modal(id, tope, &mut esc);
         }
-        if self.v.carpintero.is_some() {
-            if cl {
-                self.con_windows(App::v_carpintero_clasico);
-            } else {
-                self.v_carpintero();
-            }
-        }
-        self.v_oficio_cualquiera();
-        self.v_quests_cualquiera();
-        if self.v.lider.is_some() {
-            if cl {
-                self.con_windows(App::v_lider_clasico);
-            } else {
-                self.v_lider();
-            }
-        }
-        if self.v.lista.is_some() {
-            if cl {
-                self.con_windows(App::v_lista_clasica);
-            } else {
-                self.v_lista();
-            }
-        }
-        if self.v.estadisticas {
-            if cl {
-                self.v_estadisticas_clasica();
-            } else {
-                self.v_estadisticas();
-            }
-        }
-        if self.v.skills.is_some() && !cl {
-            self.v_skills();
-        }
-        if self.v.party {
-            if cl {
-                self.con_windows(App::v_party);
-            } else {
-                self.v_party();
-            }
-        }
-        if self.v.mapa_local {
-            self.v_mapa_local();
-        }
-        if self.v.mapa {
-            if cl {
-                self.con_windows(App::v_mapa_mundo);
-            } else {
-                self.v_mapa_mundo();
-            }
-        }
-        if self.v.info.is_some() {
-            if cl {
-                self.con_windows(App::v_info_clasica);
-            } else {
-                self.v_info();
-            }
-        }
-        if self.v.peticion.is_some() {
-            if cl {
-                self.con_windows(App::v_peticion_clasica);
-            } else {
-                self.v_peticion();
-            }
-        }
+        type Dibujo = fn(&mut App);
+        // De acá en adelante, las que toman el teclado (ven el Escape si nadie lo usó).
+        self.ui.escape = esc;
         if let Some(paso) = self.v.fundar.as_ref().map(|f| f.paso) {
             // Editar el códice (paso 2) o la web (paso 3) del clan sólo está en las ventanas
             // de la clásica: la interfaz nueva las usa también.
@@ -189,14 +221,7 @@ impl App {
         if self.v.macro_editar.is_some() {
             self.con_windows(App::v_macro);
         }
-        // Ventanas que sólo existen con el aspecto del cliente viejo (formularios de Windows en
-        // el clásico exacto, medievales en el mejorado, o el estilo de la interfaz nueva).
-        type Dibujo = fn(&mut App);
-        let extras: [(bool, Dibujo); 9] = [
-            (self.v.foro_v.is_some(), App::v_foro),
-            (self.v.correo.is_some(), App::v_correo),
-            (self.v.amigos.is_some(), App::v_amigos),
-            (self.v.panel_gm.is_some(), App::v_panel_gm),
+        let extras: [(bool, Dibujo); 5] = [
             (self.v.motd.is_some(), App::v_motd),
             (self.v.mensajes_rapidos.is_some(), App::v_mensajes_rapidos),
             (self.v.consejo.is_some(), App::v_consejo),
@@ -215,9 +240,9 @@ impl App {
                 self.v_salir();
             }
         }
-        // Escape cierra las ventanas (de a una las de arriba; las de comercio avisan al servidor).
-        // También con el cursor en un campo de la ventana (fundar clan, solicitud, party,
-        // Opciones → Cuenta...): antes Escape no hacía nada hasta sacar el foco con un clic.
+        // Escape: primero las que toman el teclado (también con el cursor en uno de sus
+        // campos), después la ventana no modal de arriba y, si no hay ninguna, suelta el
+        // hechizo o la herramienta elegidos.
         if self.ui.escape && !self.escribiendo && self.mensajes.is_empty() {
             self.ui.escape = false;
             self.ui.foco = None;
@@ -234,35 +259,10 @@ impl App {
             {
                 return;
             }
-            // Comercio, bóveda y comercio entre usuarios: como su botón de salir (avisan al
-            // servidor para que deje de mandar el inventario del NPC o del otro).
-            if self.v.comercio.take().is_some() {
-                self.enviar(C::CommerceEnd);
+            if let Some(v) = tope {
+                self.cerrar_ventana(v);
                 return;
             }
-            if self.v.banco.take().is_some() {
-                self.enviar(C::BankEnd);
-                return;
-            }
-            if self.v.comercio_usu.take().is_some() {
-                self.enviar(C::UserCommerceEnd);
-                return;
-            }
-            self.v.info = None;
-            self.v.peticion = None;
-            self.v.lista = None;
-            self.v.estadisticas = false;
-            self.v.skills = None;
-            self.v.party = false;
-            self.v.mapa = false;
-            self.v.herrero = None;
-            self.v.carpintero = None;
-            self.v.lider = None;
-            self.v.cartel = None;
-            self.v.foro_v = None;
-            self.v.correo = None;
-            self.v.amigos = None;
-            self.v.panel_gm = None;
             if self.usando_skill != 0 {
                 self.usando_skill = 0;
             }

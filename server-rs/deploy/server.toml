@@ -65,6 +65,9 @@ resistencia_magica = true        # objetos "(RM +N)" y la skill Resistencia Mág
 herramientas_por_propiedad = true # herramientas reconocidas por la clave Herramienta= de obj.dat, para crear nuevas con el editor (D-161)
 alquimia_sastreria = true        # Botánica (raíces con las tijeras), Alquimia (pociones con la olla) y Sastrería (ropa con el costurero) de V0.9 (D-162..D-164)
 arrojadizas = true               # armas arrojadizas (SubTipo=5) se lanzan a distancia con la skill Armas Arrojadizas, como V0.9 (D-165)
+efecto_magico = true             # anillos "+N a un skill/atributo", Brazalete del Ogro, Amuleto del Silencio y báculos "DM +N" como V0.9 (D-251)
+portal_planar = true             # hechizo 53 Portal planar: portal a Intermundia de 5 a 15 s, como V0.9 (D-250)
+montar_navegar_v09 = true        # la montura pide su skill de Equitación, no se monta en dungeons y el barco baja de la montura, como V0.9 (D-252)
 chat_global = true               # /GLOBAL y /FMSG para jugadores con anti-spam; /MUTEGLOBAL y /ACTIVARGLOBAL para GMs (D-175)
 transferir_oro = true            # /TRANSFERIR nick cantidad frente al banquero: de tu banco al de otro, aunque no esté conectado (D-176)
 correo = true                    # correo de V0.9 en los buzones con el cliente nuevo: cartas con objeto y oro, aviso al entrar (D-177)
@@ -78,6 +81,9 @@ casamiento = true                # /CASAR frente a un sacerdote, /ACEPTO y /DIVO
 borrar_personaje = true          # borrar un personaje desde la cuenta del cliente nuevo; el charfile queda en Borrados/ (D-207)
 recuperar_cuenta = true          # recuperar la contraseña con la respuesta secreta desde la entrada del cliente nuevo (D-208)
 oro_boveda = true                # la bóveda del cliente nuevo muestra el oro depositado y lo actualiza (D-210)
+entrada_sin_expulsar = true      # al entrar con el 3x3 lleno se busca la casilla libre más cercana; el VB6 echa al que está ahí (D-230)
+party_aviso_rechazo = true       # el que pidió entrar a una party recibe el motivo si no lo pueden aceptar (facción, distancia) (D-231)
+arma_inicial_por_clase = true    # arma inicial por clase como V0.9: báculo, daga, nudillos, arco y flechas; el VB6 da a todos un martillo (D-236)
 
 # [actualizaciones]
 # No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)

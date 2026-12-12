@@ -425,7 +425,9 @@ impl App {
             self.cfg.juego.consejos = mostrar;
             self.guardar_config();
         }
-        if self.ui.boton(r(a.x + 8.0, a.y + 105.0, 79.0, 20.0), "Aceptar") {
+        // *Aceptar* tiene el foco en `frmtip`: Enter también lo cierra (y no abre el chat).
+        if self.ui.boton(r(a.x + 8.0, a.y + 105.0, 79.0, 20.0), "Aceptar") || self.ui.enter {
+            self.ui.enter = false;
             self.v.consejo = None;
         }
     }

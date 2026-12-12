@@ -486,6 +486,7 @@ impl World {
                 u.invent.object[s].equipped = 0;
                 u.invent.anillo_eqp_obj_index = 0;
                 u.invent.anillo_eqp_slot = 0;
+                self.aplicar_efecto_magico(ui, oi, false)?; // D-251
             }
             ot::OT_ARMADURA => {
                 self.users[ui as usize].invent.object[s].equipped = 0;
@@ -809,6 +810,7 @@ impl World {
                     u.invent.object[s].equipped = 1;
                     u.invent.anillo_eqp_obj_index = oi;
                     u.invent.anillo_eqp_slot = slot;
+                    self.aplicar_efecto_magico(ui, oi, true)?; // D-251
                 }
             }
             ot::OT_RUNA if self.opts.runa_muerto => {
@@ -1751,7 +1753,7 @@ impl World {
                     return Ok(());
                 }
                 let tnpc = self.users[ui as usize].flags.target_npc;
-                const CLICK: &str = "Primero debes hacer click sobre el pirata.";
+                const CLICK: &str = "Primero debes hacer clic sobre el pirata.";
                 if tnpc != 0 {
                     let n = self.npc(tnpc as i32)?;
                     if self.opts.pasajes_validar_puerto {

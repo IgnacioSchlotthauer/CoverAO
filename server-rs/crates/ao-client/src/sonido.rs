@@ -86,6 +86,10 @@ pub struct Sonido {
     pendientes: Vec<(String, f32, bool)>,
     musica_actual: Option<(i32, Sound)>,
     musica_pedida: Option<i32>,
+    /// Sonidos ambientales en bucle que están sonando (lluvia, fogata) y los que se pidieron
+    /// en este cuadro, con su volumen (ver [`Sonido::ambiente`]).
+    bucles: HashMap<String, Sound>,
+    bucles_pedidos: Vec<(String, f32)>,
     /// Si el audio falló al iniciar, no se intenta más.
     roto: bool,
 }
@@ -105,6 +109,8 @@ impl Sonido {
             pendientes: Vec::new(),
             musica_actual: None,
             musica_pedida: None,
+            bucles: HashMap::new(),
+            bucles_pedidos: Vec::new(),
             roto: false,
         }
     }
@@ -128,6 +134,13 @@ impl Sonido {
         if self.pendientes.len() < 16 {
             self.pendientes.push((nombre.to_string(), vol, false));
         }
+    }
+
+    /// Sonidos ambientales que tienen que estar sonando en bucle (`RenderSounds` del cliente
+    /// viejo: la lluvia adentro o afuera, el fuego de una fogata cerca), con su volumen de 0 a
+    /// 1. Se llama una vez por cuadro; los que no se piden se cortan.
+    pub fn ambiente(&mut self, pedidos: Vec<(String, f32)>) {
+        self.bucles_pedidos = pedidos;
     }
 
     /// Pide la música `n` (0 = silencio).
@@ -201,8 +214,10 @@ impl Sonido {
         }
         if self.roto {
             self.pendientes.clear();
+            self.bucles_pedidos.clear();
             return;
         }
+        self.atender_bucles();
         let pend = std::mem::take(&mut self.pendientes);
         let ahora = macroquad::time::get_time();
         for (nombre, vol, _) in pend {
@@ -233,6 +248,33 @@ impl Sonido {
         }
     }
 
+    /// Arranca, corta o cambia el volumen de los sonidos ambientales en bucle.
+    fn atender_bucles(&mut self) {
+        let pedidos: Vec<(String, f32)> =
+            if self.efectos { self.bucles_pedidos.iter().filter(|(_, v)| *v > 0.0).cloned().collect() } else { Vec::new() };
+        let sobran: Vec<String> = self.bucles.keys().filter(|k| !pedidos.iter().any(|(n, _)| n == *k)).cloned().collect();
+        for k in sobran {
+            if let Some(s) = self.bucles.remove(&k) {
+                audio::stop_sound(&s);
+                registro::info(&format!("sonido ambiental: termina {k}"));
+            }
+        }
+        for (nombre, vol) in pedidos {
+            let vol = vol * self.volumen_efectos;
+            if let Some(s) = self.bucles.get(&nombre) {
+                audio::set_sound_volume(s, vol);
+                continue;
+            }
+            let clave = format!("bucle-{nombre}");
+            let ruta = self.ruta_wav(&nombre);
+            if let Some(s) = self.cargar(&clave, ruta) {
+                audio::play_sound(&s, PlaySoundParams { looped: true, volume: vol });
+                registro::info(&format!("sonido ambiental: empieza {nombre}"));
+                self.bucles.insert(nombre, s);
+            }
+        }
+    }
+
     /// Evita que un efecto se apile consigo mismo: los continuos (el agua del barco) no se
     /// relanzan mientras suenan y ninguno arranca dos veces en menos de 80 ms.
     fn puede_sonar(&self, nombre: &str, ahora: f64) -> bool {
@@ -245,9 +287,13 @@ impl Sonido {
         pasado >= SEPARACION_MINIMA
     }
 
-    /// Para la música (al desconectar).
+    /// Para la música y los sonidos ambientales (al desconectar).
     pub fn parar_musica(&mut self) {
         if let Some((_, s)) = self.musica_actual.take() {
+            audio::stop_sound(&s);
+        }
+        self.bucles_pedidos.clear();
+        for (_, s) in self.bucles.drain() {
             audio::stop_sound(&s);
         }
     }

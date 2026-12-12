@@ -355,7 +355,9 @@ impl App {
                 if existe {
                     self.mundo.decir(char_index, &chat, c);
                     let n = self.nombre_pj(char_index);
-                    if !self.mundo.personajes[&char_index].nombre.is_empty() {
+                    // Los números de daño (D-235) van solo sobre la cabeza, no a la consola.
+                    let es_dano = !chat.is_empty() && chat.trim_start_matches(['-', '+']).chars().all(|c| c.is_ascii_digit());
+                    if !es_dano && !self.mundo.personajes[&char_index].nombre.is_empty() {
                         self.consola(format!("[{n}]{chat}"), c, false, false, Canal::Chat);
                     }
                 }
@@ -531,7 +533,14 @@ impl App {
             }
             S::AreaChanged { x, y } => self.mundo.cambio_de_area(x as i32, y as i32),
             S::PauseToggle => self.user.pausa = !self.user.pausa,
-            S::RainToggle => self.mundo.lluvia = !self.mundo.lluvia,
+            S::RainToggle => {
+                // `HandleRainToggle`: al parar suena el final de la lluvia (adentro o afuera).
+                if self.mundo.lluvia {
+                    let fin = if self.mundo.bajo_techo() { "lluviainend" } else { "lluviaoutend" };
+                    self.son.wav_nombre(fin, 0);
+                }
+                self.mundo.lluvia = !self.mundo.lluvia;
+            }
             S::CreateFX { char_index, fx, fx_loops } => self.mundo.poner_fx(&self.r, char_index, fx, fx_loops),
             S::UpdateUserStats { max_hp, min_hp, max_man, min_man, max_sta, min_sta, gld, elv, elu, exp } => {
                 let u = &mut self.user;

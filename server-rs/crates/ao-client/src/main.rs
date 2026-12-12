@@ -192,6 +192,7 @@ async fn main() {
         dibujar_mensajes(&mut app);
         app.ui.terminar();
         app.dibujar_cursor();
+        app.sonidos_ambiente();
         app.son.atender();
 
         if is_quit_requested() {

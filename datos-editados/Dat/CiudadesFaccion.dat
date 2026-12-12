@@ -238,6 +238,16 @@ Ciudad=Nueva Esperanza
 Faccion=Neutral
 Ciudad=Tiama
 
+; Newbie Dungeon (D-235): zona segura para todos, como en V0.9 (battle_mode 3 => MapInfo.Pk = False).
+; El cartel de la entrada invita a entrar "sin temor"; sin esto se podían matar entre newbies.
+[MAPA37]
+Faccion=Neutral
+Ciudad=Newbie Dungeon
+
+[MAPA208]
+Faccion=Neutral
+Ciudad=Newbie Dungeon
+
 ; Guardias defensores (MIGRATION_LOG D-120, [compat] guardias_defensores). No es un mapa: lo
 ; lee el servidor para los guardias (NpcType 2 y 8) de los mapas con Faccion Real, Milicia o Caos.
 ; RangoX/RangoY        baldosas a las que el guardia ve al intruso (el área de visión del NPC: 8 y 6)

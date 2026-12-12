@@ -537,9 +537,7 @@ impl App {
             self.lanzar_hechizo();
         }
         if self.boton_fondo(r(707.0, 321.0, 67.0, 32.0)) {
-            if let Some(s) = self.hech_sel {
-                self.enviar(C::SpellInfo { spell_slot: s as u8 + 1 });
-            }
+            self.info_hechizo();
         }
         if self.boton_fondo(r(765.0, 193.0, 17.0, 26.0)) {
             if let Some(s) = self.hech_sel.filter(|&s| s > 0) {

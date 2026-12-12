@@ -359,43 +359,50 @@ impl World {
         Ok(s)
     }
 
-    /// `clsParty.PuedeEntrar` (clsParty.cls:361).
-    fn party_puede_entrar(&self, pi: i16, ui: i16, razon: &mut String) -> VbResult<bool> {
+    /// Chequeo de bandos de `clsParty.PuedeEntrar` (clsParty.cls:361): el motivo si `ui` no
+    /// puede entrar a la party `pi` por su facción.
+    fn razon_bando_party(&self, pi: i16, ui: i16) -> VbResult<Option<String>> {
         let p = self.party(pi)?;
         let f = self.users[ui as usize].faccion;
         let es_imperio = f.armada_real == 1 || f.ciudadano == 1;
         let es_neutral = f.fuerzas_caos == 1 || f.renegado != 0;
         let es_republi = f.republicano == 1 || f.milicia == 1;
+        for m in p.members {
+            let o = m.user_index;
+            if o > 0 {
+                let g = self.users[o as usize].faccion;
+                let (armada, caos, mili) = (g.armada_real == 1, g.fuerzas_caos == 1, g.milicia == 1);
+                let (rene, ciuda, repu) = (g.renegado != 0, g.ciudadano != 0, g.republicano != 0);
+                let mut razon = None;
+                if es_imperio && (rene || caos || mili || repu) {
+                    razon = Some("Los miembros del imperio no entran a una party con bandos diferentes.");
+                }
+                if es_neutral && (armada || ciuda || mili || repu) {
+                    razon = Some("Los miembros neutrales no entran a una party con bandos diferentes.");
+                }
+                if es_republi && (armada || ciuda || rene || caos) {
+                    razon = Some("Los miembros republicanos no entran a una party con bandos diferentes.");
+                }
+                if let Some(r) = razon {
+                    return Ok(Some(r.to_string()));
+                }
+            }
+        }
+        Ok(None)
+    }
+
+    /// `clsParty.PuedeEntrar` (clsParty.cls:361).
+    fn party_puede_entrar(&self, pi: i16, ui: i16, razon: &mut String) -> VbResult<bool> {
+        let p = self.party(pi)?;
         let lider = p.members[0].user_index;
         let mut rv = distancia(self.user(lider as i32)?.pos, self.users[ui as usize].pos)
             <= MAXDISTANCIAINGRESOPARTY;
         if rv {
             rv = p.members[PARTY_MAXMEMBERS - 1].user_index == 0;
             if rv {
-                for m in p.members {
-                    let o = m.user_index;
-                    if o > 0 {
-                        let g = self.users[o as usize].faccion;
-                        let (armada, caos, mili) =
-                            (g.armada_real == 1, g.fuerzas_caos == 1, g.milicia == 1);
-                        let (rene, ciuda, repu) =
-                            (g.renegado != 0, g.ciudadano != 0, g.republicano != 0);
-                        if es_imperio && (rene || caos || mili || repu) {
-                            *razon = "Los miembros del imperio no entran a una party con bandos diferentes.".into();
-                            rv = false;
-                        }
-                        if es_neutral && (armada || ciuda || mili || repu) {
-                            *razon = "Los miembros neutrales no entran a una party con bandos diferentes.".into();
-                            rv = false;
-                        }
-                        if es_republi && (armada || ciuda || rene || caos) {
-                            *razon = "Los miembros republicanos no entran a una party con bandos diferentes.".into();
-                            rv = false;
-                        }
-                        if !rv {
-                            break;
-                        }
-                    }
+                if let Some(r) = self.razon_bando_party(pi, ui)? {
+                    *razon = r;
+                    rv = false;
                 }
             } else {
                 *razon = format!("La mayor cantidad de miembros es {PARTY_MAXMEMBERS}");
@@ -540,6 +547,21 @@ impl World {
             let tu = self.user(t as i32)?;
             if tu.party_index > 0 {
                 let pi = tu.party_index;
+                // D-231: si el bando no es compatible no hace falta esperar al fundador.
+                if self.opts.party_aviso_rechazo {
+                    if let Some(r) = self.razon_bando_party(pi, ui)? {
+                        let lider = self.party(pi)?.members[0].user_index;
+                        let nl = self.users[lider as usize].name.clone();
+                        self.write_console_msg(
+                            1,
+                            ui,
+                            &format!("No podés entrar a la party de {nl}: {r}"),
+                            font::PARTY,
+                        );
+                        self.users[ui as usize].party_solicitud = 0;
+                        return Ok(());
+                    }
+                }
                 self.users[ui as usize].party_solicitud = pi;
                 self.write_console_msg(
                     1,
@@ -547,6 +569,16 @@ impl World {
                     " El fundador decidirá si te acepta en la party",
                     font::PARTY,
                 );
+                if self.opts.party_aviso_rechazo {
+                    let lider = self.party(pi)?.members[0].user_index;
+                    let n = self.users[ui as usize].name.clone();
+                    self.write_console_msg(
+                        1,
+                        lider,
+                        &format!("{n} quiere entrar a tu party. Para aceptarlo escribí /ACCEPTPARTY {n}"),
+                        font::PARTY,
+                    );
+                }
             } else {
                 let n = tu.name.clone();
                 self.write_console_msg(
@@ -561,7 +593,7 @@ impl World {
             self.write_console_msg(
                 1,
                 ui,
-                " Para ingresar a una party debes hacer click sobre el fundador y luego escribir /PARTY",
+                " Para ingresar a una party debes hacer clic sobre el fundador y luego escribir /PARTY",
                 font::PARTY,
             );
             self.users[ui as usize].party_solicitud = 0;
@@ -676,6 +708,19 @@ impl World {
             }
         } else {
             self.write_console_msg(1, leader, &razon, font::PARTY);
+            // D-231: el que pidió entrar también se entera del motivo.
+            if self.opts.party_aviso_rechazo {
+                let nl = self.users[leader as usize].name.clone();
+                self.write_console_msg(
+                    1,
+                    nm,
+                    &format!("{nl} no pudo aceptarte en la party: {razon}"),
+                    font::PARTY,
+                );
+                if self.razon_bando_party(pi, nm)?.is_some() {
+                    self.users[nm as usize].party_solicitud = 0;
+                }
+            }
         }
         Ok(())
     }

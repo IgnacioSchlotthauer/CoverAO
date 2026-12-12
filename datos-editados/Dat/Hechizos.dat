@@ -1319,23 +1319,20 @@ Target=3
 
 [HECHIZO53]
 Nombre=Portal planar
-Desc=Crea un portal
-PalabrasMagicas=mentire opericure
-HechizeroMsg=Has creado un portal
-Tipo=4
-WAV=17
-Invoca=1
-NumNpc=611
-Particle=107
+Desc=Abre por unos segundos un portal hacia Intermundia en el lugar elegido.
+PalabrasMagicas=Opercure Dimentia
+HechizeroMsg=Has creado un portal interplanar.
+Tipo=5
+WAV=249
+Particle=52
 FXgrh=0
-MinSkill=40
-ManaRequerido=120
+MinSkill=100
+ManaRequerido=2300
+StaRequerido=300
 Target=4
-StaRequerido= 16
-Teleport=1
-TeleportMap=2
+TeleportMap=49
 TeleportX=50
-TeleportY=1
+TeleportY=50
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&

@@ -78,6 +78,7 @@ impl World {
         self.enviar_posiciones_party();
         self.sociales_segundo();
         self.torneos_segundo();
+        self.portales_segundo(); // D-250
     }
 
     /// `ConectarCuenta(i, Account, "ISNOTHING123456789")` tras `/SALIR`: se usa la contraseña

@@ -43,6 +43,8 @@ confiar en ella.
 
 REFERENCIA-AO §3: no queda nada abierto (los #1-#17 están hechos en D-07x..D-090 y C-001).
 
+De la tabla de abajo: `EfectoMagico`/`CuantoAumento`/`QueSkill` (fila 10) hechos en D-251 y el hechizo 53 "Portal planar" (fila 15) en D-250.
+
 ## 2. Tabla priorizada
 
 | # | Prio | Área | Qué falta / qué falla | Evidencia | Propuesta concreta | Esf. | Dónde |

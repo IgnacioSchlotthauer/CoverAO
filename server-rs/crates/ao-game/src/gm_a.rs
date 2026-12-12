@@ -925,7 +925,7 @@ impl World {
                     if t > 0 {
                         self.user_mut(t as i32)?.desc_rm = desc;
                     } else {
-                        self.gma_info(ui, "Haz click sobre un personaje antes!");
+                        self.gma_info(ui, "¡Haz clic sobre un personaje antes!");
                     }
                 }
             }
@@ -1408,7 +1408,7 @@ impl World {
             self.respawn_npc(&aux)?;
             self.users[ui as usize].flags.target_npc = 0;
         } else {
-            self.gma_info(ui, "Debes hacer click sobre el NPC antes");
+            self.gma_info(ui, "Debes hacer clic sobre el NPC antes.");
         }
         Ok(())
     }

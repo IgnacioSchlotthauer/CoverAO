@@ -832,7 +832,7 @@ impl World {
             self.write_console_msg(
                 1,
                 ui,
-                "Primero haz click izquierdo sobre el personaje.",
+                "Primero haz clic izquierdo sobre el personaje.",
                 font::INFO,
             );
         }

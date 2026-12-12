@@ -1028,6 +1028,18 @@ async function pintarBalance(panel) {
     return td;
   };
   const btn = h('button', { class: 'primario', disabled: true, onclick: guardar }, 'Guardar cambios de balance');
+  // D-254: problemas de clases y razas (clave = SECCION/clave), como en los registros.
+  const probs = h('ul', { class: 'problemas' });
+  pintarProblemas(probs, b.problemas);
+  function marcarProblemas() {
+    for (const p of b.problemas || []) {
+      const [sec, clave] = p.clave.split('/');
+      const c = celdas.find(x => mayus(x.sec) === mayus(sec) && mayus(x.clave) === mayus(clave));
+      if (!c) continue;
+      if (p.nivel === 'error') c.td.classList.add('mal');
+      c.input.title = (p.nivel === 'error' ? 'Error: ' : 'Ojo: ') + p.msg;
+    }
+  }
 
   // Modificadores por clase.
   const thead = h('tr', null, h('th', null, 'Clase'), b.mods.map(m => h('th', null, h('abbr', { title: m.ayuda }, m.titulo))));
@@ -1090,6 +1102,7 @@ async function pintarBalance(panel) {
       h('p', null, 'Multiplicadores por clase: 1 = normal, 1.2 = 20% más, 0.8 = 20% menos. Pasá el mouse por el título de cada columna para ver qué hace. Usá punto para los decimales.'),
       h('p', { class: 'chico gris' }, 'Ojo: Balance.dat no se recarga con un comando; el juego lo lee al arrancar (el despliegue reinicia el servidor).'),
       h('div', { class: 'fila-botones' }, btn),
+      probs,
       h('div', { class: 'scroll-x' }, h('table', { class: 'tabla' }, thead, filas)),
       extras.length ? h('p', { class: 'chico gris' }, 'Estas líneas están en el archivo pero el juego no las lee (esas clases no existen en el juego): ' + extras.join(' · ')) : null,
     ),
@@ -1102,6 +1115,7 @@ async function pintarBalance(panel) {
       h('p', { class: 'chico gris' }, 'Esta tabla está fija en el código del servidor (server-rs/crates/ao-game/src/niveles.rs), no en un archivo: se muestra sólo como referencia para balancear la experiencia que dan los bichos (GiveEXP × 200). En nivel 50 no se sube más.'),
       tablaExp));
   sumas();
+  marcarProblemas();
 }
 
 // ---------------------------------------------------------------------------------------

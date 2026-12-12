@@ -4246,7 +4246,7 @@ LocaleID=139
 [NPC170] ' Líder Ladrones
 Name=Malvor
 NpcType=13
-Desc=¡Oye, sabandija!, mi nombre es Malvor. Hace años hemos formado junto a Echor el Gremio de Ladrones.
+Desc=¡Oye, sabandija! Soy Malvor: junto a Echor formamos el Gremio de Ladrones. Si buscas trabajo sucio, hazme doble clic.
 Head=301
 Body=100
 Heading=3
@@ -4307,7 +4307,7 @@ LocaleID=148
 [NPC158] ' Checkeador de macros
 Name=Centinela
 NpcType=15
-Desc=Soy el Centinela, guardián de los recursos. Hazme click derecho si estás trabajando y me ves cerca, corres riesgo de perder tu personaje. Mantente atento.
+Desc=Soy el Centinela, guardián de los recursos. Hazme clic derecho si estás trabajando y me ves cerca, corres riesgo de perder tu personaje. Mantente atento.
 Head=175
 Body=214
 Heading=3
@@ -4325,7 +4325,7 @@ LocaleID=144
 [NPC159] ' Checkeador de macros (agua)
 Name=Centinela
 NpcType=15
-Desc=Soy el Centinela, guardián de los recursos. Hazme click derecho si estás trabajando y me ves cerca, corres riesgo de perder tu personaje. Mantente atento.
+Desc=Soy el Centinela, guardián de los recursos. Hazme clic derecho si estás trabajando y me ves cerca, corres riesgo de perder tu personaje. Mantente atento.
 Head=0
 Body=86
 Heading=3

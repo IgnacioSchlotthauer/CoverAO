@@ -116,12 +116,17 @@ impl App {
             }
             self.v.cartel = None;
         } else {
+            // `MoveTo`: contra una casilla ocupada o bloqueada (o paralizado) sólo se pide
+            // girar, y el personaje gira cuando el servidor lo confirma con `CharacterChange`.
+            // Antes se giraba acá sin esperar: paralizado, el servidor no deja mirar hacia una
+            // casilla libre y el cliente quedaba mirando para otro lado que el resto (C-144).
+            // Mientras llega la respuesta no se repite el pedido.
             let rumbo = self.mundo.personajes.get(&ci).map(|p| p.rumbo).unwrap_or(0);
-            if rumbo != dir {
+            let t = get_time();
+            let repetido = self.rumbo_pedido.is_some_and(|(r, hasta)| r == dir && t < hasta);
+            if rumbo != dir && !repetido {
                 self.enviar(C::ChangeHeading { heading: dir });
-                if let Some(p) = self.mundo.personajes.get_mut(&ci) {
-                    p.rumbo = dir;
-                }
+                self.rumbo_pedido = Some((dir, t + 0.5));
             }
         }
     }
@@ -204,11 +209,28 @@ impl App {
         }
     }
 
-    pub fn lanzar_hechizo(&mut self) {
-        let Some(s) = self.hech_sel else { return };
+    /// Casillero elegido en la lista de hechizos, si tiene un hechizo. Si no,
+    /// avisa en consola (antes `Lanzar`/`Info` no hacían nada, C-148).
+    fn hechizo_elegido(&mut self) -> Option<usize> {
+        let Some(s) = self.hech_sel else {
+            self.aviso("Elegí un hechizo de la lista.");
+            return None;
+        };
         if self.hechizos.get(s).map(|h| h.0 == 0).unwrap_or(true) {
-            return;
+            self.aviso("Ese casillero no tiene ningún hechizo.");
+            return None;
         }
+        Some(s)
+    }
+
+    pub fn info_hechizo(&mut self) {
+        if let Some(s) = self.hechizo_elegido() {
+            self.enviar(C::SpellInfo { spell_slot: s as u8 + 1 });
+        }
+    }
+
+    pub fn lanzar_hechizo(&mut self) {
+        let Some(s) = self.hechizo_elegido() else { return };
         if self.user.muerto() {
             self.consola_fuente("¡¡Estás muerto!!", 3, Canal::Chat);
             return;
@@ -425,6 +447,23 @@ impl App {
             let m = if self.cfg.sonido.musica { "Música activada." } else { "Música desactivada." };
             self.aviso(m);
         }
+    }
+
+    /// `RenderSounds`: los sonidos ambientales en bucle del cliente viejo. Con lluvia,
+    /// `lluviain.wav` bajo techo y `lluviaout.wav` afuera; cerca de una fogata, `fuego.wav`
+    /// (más bajo cuanto más lejos). Fuera del juego no suena ninguno (C-147).
+    pub fn sonidos_ambiente(&mut self) {
+        let mut pedidos = Vec::new();
+        if self.pantalla == Pantalla::Juego && self.logged {
+            if self.mundo.lluvia {
+                let n = if self.mundo.bajo_techo() { "lluviain" } else { "lluviaout" };
+                pedidos.push((n.to_string(), 1.0));
+            }
+            if let Some(d) = self.mundo.fogata_cerca() {
+                pedidos.push(("fuego".to_string(), 1.0 - d as f32 / 12.0));
+            }
+        }
+        self.son.ambiente(pedidos);
     }
 
     // ------------------------------------------------------------------ Dibujo
@@ -676,11 +715,11 @@ impl App {
         let necesarias = visibles + self.consola_scroll;
         for l in self.consola.iter().rev() {
             if let Some(f) = filtro {
-                if l.canal != f {
+                if !l.se_ve_en(f) {
                     continue;
                 }
             }
-            let partes = self.ui.envolver(&l.texto, a.w - 14.0, tam);
+            let partes = self.ui.envolver_ex(&l.texto, a.w - 14.0, tam, l.negrita);
             for p in partes.into_iter().rev() {
                 filras_push(&mut filas, p, l.color, l.negrita);
             }
@@ -1064,9 +1103,7 @@ impl App {
             self.lanzar_hechizo();
         }
         if self.ui.boton(r(a.x + 84.0, y, 60.0, 22.0), "Info") {
-            if let Some(s) = self.hech_sel {
-                self.enviar(C::SpellInfo { spell_slot: s as u8 + 1 });
-            }
+            self.info_hechizo();
         }
         if self.ui.boton(r(a.x + 148.0, y, 34.0, 22.0), "▲") {
             if let Some(s) = self.hech_sel.filter(|&s| s > 0) {

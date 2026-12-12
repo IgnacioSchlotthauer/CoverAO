@@ -34,7 +34,7 @@ pub struct Config {
 }
 
 /// Versión actual de [`Config`].
-pub const VERSION: u32 = 2;
+pub const VERSION: u32 = 3;
 
 /// Macro de una tecla F (`MacroKeys` / `frmBindKey` del cliente viejo).
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -141,7 +141,7 @@ impl Default for Video {
     fn default() -> Self {
         Video {
             pantalla_completa: false,
-            sin_bordes: false,
+            sin_bordes: true,
             vsync: true,
             fps_maximo: 0,
             ancho: 1024,
@@ -361,7 +361,7 @@ impl Config {
     /// ahora son las del cliente viejo (flechas, A agarrar, D domar...). Si alguien ya había
     /// cambiado las teclas a mano se respetan, sólo se cambian las que estaban de fábrica.
     pub fn migrar(&mut self) {
-        if self.version < VERSION {
+        if self.version < 2 {
             let viejas = [("W", "Arriba"), ("S", "Abajo"), ("A", "Izquierda"), ("D", "Derecha")];
             let t = &mut self.teclas;
             let era_wasd = [&t.arriba, &t.abajo, &t.izquierda, &t.derecha]
@@ -378,8 +378,13 @@ impl Config {
             if t.macro_trabajo.is_empty() {
                 t.macro_trabajo = "F8".into();
             }
-            self.version = VERSION;
         }
+        if self.version < 3 {
+            // Alt+Enter pasa a la pantalla completa sin bordes, que se ve igual pero se puede
+            // compartir por Discord o Meet sin que se congele (C-146).
+            self.video.sin_bordes = true;
+        }
+        self.version = VERSION;
         self.macros.resize(MAX_MACROS, Macro::default());
         // La acción 5 ("auto-usar ítem", sólo F10/F11) pasó a ser "usar ítem" con la casilla
         // Auto-usar, que ahora tiene cualquier macro.
@@ -595,6 +600,20 @@ mod tests {
         assert_eq!(c.teclas.agarrar, "Q");
         assert_eq!(c.macros.len(), MAX_MACROS);
         assert!(c.clasica());
+    }
+
+    #[test]
+    fn migra_a_sin_bordes() {
+        let mut c: Config = toml::from_str("version = 2\n[video]\npantalla_completa = true\nsin_bordes = false\n").unwrap();
+        c.migrar();
+        assert_eq!(c.version, VERSION);
+        assert!(c.video.sin_bordes);
+        assert_eq!(c.modo_pantalla(), crate::pantalla::Modo::SinBordes);
+        assert!(Config::default().video.sin_bordes);
+        // Ya migrado: si después eligió la pantalla completa común, se respeta.
+        let mut c: Config = toml::from_str("version = 3\n[video]\nsin_bordes = false\n").unwrap();
+        c.migrar();
+        assert!(!c.video.sin_bordes);
     }
 
     #[test]
