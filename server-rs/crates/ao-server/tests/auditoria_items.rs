@@ -743,3 +743,46 @@ fn bajar_del_barco_solo_en_la_costa() {
     s.usar();
     assert_eq!(s.w.users[ui as usize].flags.navegando, 0);
 }
+
+/// D-107: la montura se usa en tierra. El VB6 pide agua al lado (copia la condición del barco,
+/// InvUsuario.bas:1332-1341) y lejos del agua dice "No puedes montar en el mar.".
+#[test]
+fn montar_lejos_del_agua() {
+    const MONTURA_ALTOS: i16 = 1342;
+    let mut s = Srv::nuevo("");
+    let ui = s.ui;
+    s.w.users[ui as usize].raza = 1; // humano: "Altos" (RazaTipo=1)
+    s.w.users[ui as usize].stats.user_skills[(skill::EQUITACION - 1) as usize] = 100;
+    // Una baldosa de tierra sin agua alrededor, en un mapa de campo.
+    let mut tierra = None;
+    'buscar: for m in 1..=s.w.num_maps() {
+        for y in 10..90 {
+            for x in 10..90 {
+                let ok = s.w.legal_pos(m, x, y, false, true).unwrap_or(false)
+                    && s.w.tile(m, x, y).map(|t| t.trigger < 20).unwrap_or(false)
+                    && [(-1, 0), (1, 0), (0, -1), (0, 1)]
+                        .iter()
+                        .all(|(dx, dy)| !s.w.legal_pos(m, x + dx, y + dy, true, false).unwrap_or(true));
+                if ok {
+                    tierra = Some((m, x, y));
+                    break 'buscar;
+                }
+            }
+        }
+    }
+    let (m, x, y) = tierra.unwrap();
+    s.w.warp_user_char(ui, m, x, y, false).unwrap();
+    s.dar(MONTURA_ALTOS, 1);
+    s.drain();
+    let v = s.usar();
+    assert_eq!(s.w.users[ui as usize].flags.montando, 1, "{:?}", mensajes(&v));
+    // Y se baja.
+    s.usar();
+    assert_eq!(s.w.users[ui as usize].flags.montando, 0);
+
+    // Fiel al VB6: lejos del agua no deja.
+    s.w.opts.montar_en_tierra = false;
+    let v = s.usar();
+    assert!(dice(&v, "montar en el mar"), "{:?}", mensajes(&v));
+    assert_eq!(s.w.users[ui as usize].flags.montando, 0);
+}

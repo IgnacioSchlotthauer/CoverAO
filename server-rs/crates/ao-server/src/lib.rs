@@ -49,6 +49,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         corregir_resucitar: cfg.compat.corregir_resucitar,
         contrasena_respeta_mayusculas: cfg.compat.contrasena_respeta_mayusculas,
         desembarcar_en_costa: cfg.compat.desembarcar_en_costa,
+        montar_en_tierra: cfg.compat.montar_en_tierra,
         colores_npc: cfg.compat.colores_npc,
         validar_atributos_creacion: cfg.compat.validar_atributos_creacion,
         drop_probabilidad_por_objeto: cfg.compat.drop_probabilidad_por_objeto,

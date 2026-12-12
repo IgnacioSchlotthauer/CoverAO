@@ -211,6 +211,9 @@ pub struct Compat {
     /// Para bajarse del barco hay que estar al lado de tierra (D-092).
     #[serde(default = "yes")]
     pub desembarcar_en_costa: bool,
+    /// Montar en tierra, no sólo al lado del agua (D-107).
+    #[serde(default = "yes")]
+    pub montar_en_tierra: bool,
     /// Guardias y comerciantes de las ciudades con el nombre del color de su facción (D-093).
     #[serde(default = "yes")]
     pub colores_npc: bool,
@@ -336,6 +339,7 @@ impl Default for Compat {
             corregir_resucitar: true,
             contrasena_respeta_mayusculas: true,
             desembarcar_en_costa: true,
+            montar_en_tierra: true,
             colores_npc: true,
             validar_atributos_creacion: true,
             drop_probabilidad_por_objeto: true,

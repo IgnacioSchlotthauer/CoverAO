@@ -129,6 +129,10 @@ pub struct GameOptions {
     /// en cualquier lado (`Or .flags.Navegando = 1`, InvUsuario.bas:1352) y el jugador queda
     /// parado sobre el agua.
     pub desembarcar_en_costa: bool,
+    /// Montar en tierra (D-107). El VB6 copia la condición del barco (InvUsuario.bas:1332-1341):
+    /// sólo deja montar con agua al lado y si no dice "No puedes montar en el mar.". Con la
+    /// opción se monta en cualquier lado salvo navegando (V09/Trabajo.bas `DoEquita`).
+    pub montar_en_tierra: bool,
     /// Los NPC de las ciudades por facción (guardias y comerciantes, no las criaturas hostiles)
     /// llevan el color de su facción en el nombre (D-093): se manda en `privileges` de
     /// `CharacterCreate`, como el de los usuarios. El VB6 manda 0 (nombre blanco).
@@ -213,6 +217,7 @@ impl Default for GameOptions {
             hogar_por_faccion: false,
             contrasena_respeta_mayusculas: false,
             desembarcar_en_costa: false,
+            montar_en_tierra: false,
             colores_npc: false,
             alineacion: false,
             arenas_duelo: false,
