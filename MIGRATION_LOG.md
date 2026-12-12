@@ -641,3 +641,20 @@ de los bichos con vida parecida (entre la mitad y el doble) que sí daban oro. Q
 invocaciones y familiares (los de `NumNpc` en Hechizos.dat y los marcados `'Invocado`/`'FAMILIAR`,
 para que no se pueda farmear oro invocando), el Lobo y el Zombie mágicos y el Bardo de las ciudades.
 Va en `datos-editados/Dat/NPCs.dat`; `Servidor/` no se toca.
+
+## D-070 — Ciudades, comerciantes y guardias de facción (pedido del dueño del juego)
+
+Todo en `datos-editados/` (Servidor/ sin tocar); detalle de cada cambio en
+`docs-migracion/ORDEN-CIUDADES-log.json`.
+- Facciones: los guardias del Caos (13, 110, 111) tenían `NpcType=2` (GuardiaReal) y por eso
+  defendían como guardias reales; pasan a 8 (Guardiascaos), como en el AO original. Los 6 y 49 se
+  llaman "Guardia de la Sagrada Orden"; el 138 es de la Milicia Republicana.
+- Guardias por ciudad según su Noble: Sagrada Orden en Ullathorpe, Nix, Banderbill, Arghâl y la
+  Avanzada Imperial; Milicia en Suramei, Illiandor, Lindos y la zona republicana; Caos en Orac,
+  Ruinas Caóticas, Kerthon e Infierno. Rinkel, Nueva Esperanza y Tiama quedan neutrales.
+- 23 comerciantes nuevos para que cada ciudad tenga uno de cada tipo.
+- Números de NPC inexistentes en los mapas reemplazados por el más parecido según el contexto
+  (249 apariciones); 598/599 y los del mapa 355 y 851 quedan como estaban.
+- Salidas arregladas: Orac 180 (77,53), Castillo Maldito 818 → 827 y Lindos 64 → 572.
+- Los mapas editados van al parche del cliente sólo si el original del cliente era igual al del
+  servidor (7 de los 53 tienen gráficos distintos en el cliente y se dejan).

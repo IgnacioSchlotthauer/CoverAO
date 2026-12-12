@@ -3205,9 +3205,9 @@ LocaleID=89
 
 '**************************** GUARDIAS ****************************
 [NPC6]
-Name=Guardia Imperial
+Name=Guardia de la Sagrada Orden
 NpcType=2
-Desc=Protegeré la ciudad de cualquier amenaza.
+Desc=Soy guardia de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
 Head=0
 Body=15
 Heading=3
@@ -3234,10 +3234,10 @@ Faccion=1
 LocaleID=6
 
 [NPC49]
-Name=Guardia Imperial
+Name=Guardia de la Sagrada Orden
 Info=Movimiento random
 NpcType=2
-Desc=Protegeré la ciudad de cualquier amenaza.
+Desc=Soy guardia de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
 Head=0
 Body=15
 Heading=3
@@ -3599,7 +3599,7 @@ LocaleID=121
 
 [NPC13]
 Name=Guardia del Caos
-NpcType=2
+NpcType=8
 Desc=¡Que las sombras reinen en estas tierras es nuestro deber!
 Head=203
 Body=140
@@ -3632,7 +3632,7 @@ LocaleID=13
 
 [NPC110]
 Name=Sacerdote del Caos
-NpcType=2
+NpcType=8
 Desc=¡El caos reinará en estas tierras!
 Head=203
 Body=140
@@ -3665,7 +3665,7 @@ LocaleID=97
 
 [NPC111]
 Name=Mago del Caos
-NpcType=2
+NpcType=8
 Desc=¡El caos reinará en estas tierras!
 Head=205
 Body=35
@@ -3699,7 +3699,7 @@ LocaleID=98
 [NPC138]
 Name=Guardia de la Milicia
 NpcType=2
-Desc=Esta ciudad esta bajo mi custodia, procura no alterar la paz y el orden de esta región.
+Desc=Soy guardia de la Milicia Republicana: esta ciudad está bajo mi custodia, procura no alterar la paz y el orden de esta región.
 Head=403
 Body=450
 Heading=3
