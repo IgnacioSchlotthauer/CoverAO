@@ -27,7 +27,10 @@ corregir_nombre_mapa = true      # al cambiar de mapa muestra el nombre del nuev
 vida_minima_por_nivel = 1        # vida mínima ganada por nivel; 0 = fórmula del VB6, que puede bajarla (D-067)
 runa_muerto = true               # la runa se usa muerto (desde cualquier mapa) y con U; el VB6 sólo al equiparla, vivo (D-071)
 pocion_violeta_cura_veneno = true # violeta cura el veneno como en AO; Remover Parálisis (893) saca la parálisis (D-072)
-corregir_hogar = true            # /HOGAR muerto lleva al sacerdote de su ciudad de hogar; el VB6 movía a otro usuario (D-073)
+corregir_hogar = true            # sin efecto desde D-074 (lo reemplaza hogar_sacerdote); se acepta por compatibilidad
+hogar_sacerdote = true           # /HOGAR con un sacerdote cliqueado (a 10 baldosas o menos) hace de su ciudad el hogar; la runa lleva ahí (D-074)
+ciudades_faccion = true          # Dat/CiudadesFaccion.dat: sin PvP contra los de la facción de la ciudad (nadie en las neutrales) y guardias contra las facciones enemigas (D-075)
+constitucion_minima_vida = 16    # vida por nivel con max(Constitución, 16); al entrar sube la vida máxima si quedó por debajo; 0 = VB6 (D-076)
 
 # [actualizaciones]
 # No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)

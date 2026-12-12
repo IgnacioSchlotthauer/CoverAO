@@ -321,6 +321,7 @@ fn mago_con_constitucion_baja_no_pierde_vida_al_subir() {
 fn mago_con_constitucion_baja_fiel_al_vb6_pierde_vida() {
     let mut w = mundo();
     w.opts.vida_minima_por_nivel = 0;
+    w.opts.constitucion_minima_vida = 0;
     let ui = mago_con_baja(&mut w);
     let inicio = w.users[ui as usize].stats.max_hp;
     for _ in 0..40 {

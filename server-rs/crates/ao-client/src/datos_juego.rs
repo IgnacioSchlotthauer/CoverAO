@@ -89,6 +89,11 @@ pub struct MapaInfo {
     pub pk: bool,
     /// Tiene partes de zona segura.
     pub zona_segura: bool,
+    /// Facción de la ciudad (`Real`, `Milicia`, `Caos`, `Neutral`) o vacío.
+    pub faccion: String,
+    pub ciudad: String,
+    /// Zona segura para los de su facción (o para todos si es neutral).
+    pub ciudad_segura: bool,
     pub npcs: Vec<NpcEnMapa>,
 }
 

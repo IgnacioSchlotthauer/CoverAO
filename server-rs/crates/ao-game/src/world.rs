@@ -71,9 +71,18 @@ pub struct GameOptions {
     /// (`Case 7`, obj 893) saca la parálisis (D-072). El VB6 de CoverAO: la violeta sólo saca la
     /// parálisis y el `Case 7` es inalcanzable.
     pub pocion_violeta_cura_veneno: bool,
-    /// `/HOGAR` muerto lleva al sacerdote de la ciudad de hogar (D-073). El VB6 llama
-    /// `WarpUserChar(1, UserIndex, 34, 40, 87)` con los argumentos corridos (R-067).
-    pub corregir_hogar: bool,
+    /// `/HOGAR` con un sacerdote seleccionado elige la ciudad de ese sacerdote como hogar
+    /// (D-074, reemplaza a D-073); la runa lleva al hogar elegido. El VB6 llama
+    /// `WarpUserChar(1, UserIndex, 34, 40, 87)` con los argumentos corridos (R-067) y el hogar
+    /// es siempre Nix.
+    pub hogar_sacerdote: bool,
+    /// Ciudades por facción (D-075, `Dat/CiudadesFaccion.dat`): sin PvP contra los de la
+    /// facción de la ciudad (todos en las neutrales) y guardias que atacan a las facciones
+    /// enemigas. El VB6 no tiene facción por ciudad.
+    pub ciudades_faccion: bool,
+    /// Constitución mínima para el promedio de vida por nivel (D-076). `0` = VB6. También sube
+    /// al entrar la vida máxima de los personajes que quedaron por debajo.
+    pub constitucion_minima_vida: i16,
 }
 
 impl Default for GameOptions {
@@ -92,7 +101,9 @@ impl Default for GameOptions {
             vida_minima_por_nivel: 0,
             runa_muerto: false,
             pocion_violeta_cura_veneno: false,
-            corregir_hogar: false,
+            hogar_sacerdote: false,
+            ciudades_faccion: false,
+            constitucion_minima_vida: 0,
         }
     }
 }

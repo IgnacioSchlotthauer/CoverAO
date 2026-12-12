@@ -403,13 +403,9 @@ impl World {
             if ui <= 0 {
                 continue;
             }
-            let (muerto, perseg, rene) = {
+            let (muerto, perseg) = {
                 let u = self.user(ui as i32)?;
-                (
-                    u.flags.muerto,
-                    u.flags.admin_perseguible,
-                    u.faccion.renegado != 0,
-                )
+                (u.flags.muerto, u.flags.admin_perseguible)
             };
             if muerto != 0 || !perseg {
                 continue;
@@ -418,7 +414,9 @@ impl World {
                 let n = &self.npcs[ni as usize];
                 (n.flags.attacked_by, n.flags.follow)
             };
-            let objetivo = if !del_caos { rene } else { !rene };
+            // VB6: `esRene` (guardia real) / `Not esRene` (guardia del caos); con ciudades por
+            // facción (D-075), los de las facciones enemigas de la ciudad.
+            let objetivo = self.guardia_enemigo(ni, ui, del_caos);
             if objetivo || (attacked_by == ui && !follow) {
                 if self.npc_ataca_user(ni, ui)? {
                     self.mirar(ni, h);
@@ -701,11 +699,15 @@ impl World {
         }
     }
 
-    /// `PersigueCiudadano` (AI_NPC.bas:445). No mira `AdminPerseguible`.
+    /// `PersigueCiudadano` (AI_NPC.bas:445). No mira `AdminPerseguible`. Con ciudades por
+    /// facción (D-075) persigue a los enemigos de la facción de la ciudad.
     fn persigue_ciudadano(&mut self, ni: i16) -> VbResult<()> {
         let map = self.npcs[ni as usize].pos.map;
         for ui in self.usuarios_del_mapa(map) {
-            if self.en_vision(ni, ui, None) && !self.criminal(ui) && self.visible_vivo(ui) {
+            if self.en_vision(ni, ui, None)
+                && self.guardia_enemigo(ni, ui, true)
+                && self.visible_vivo(ui)
+            {
                 if self.npcs[ni as usize].flags.lanza_spells > 0 {
                     self.npc_lanza_un_spell(ni, ui)?;
                 }
@@ -718,7 +720,8 @@ impl World {
         Ok(())
     }
 
-    /// `PersigueCriminal` (AI_NPC.bas:478).
+    /// `PersigueCriminal` (AI_NPC.bas:478). Con ciudades por facción (D-075) persigue a los
+    /// enemigos de la facción de la ciudad.
     fn persigue_criminal(&mut self, ni: i16) -> VbResult<()> {
         let (inmov, h, map) = {
             let n = &self.npcs[ni as usize];
@@ -727,7 +730,7 @@ impl World {
         let signo = (inmov == 1).then(|| signos(h));
         for ui in self.usuarios_del_mapa(map) {
             if self.en_vision(ni, ui, signo)
-                && self.criminal(ui)
+                && self.guardia_enemigo(ni, ui, false)
                 && self.visible_vivo(ui)
                 && self.users[ui as usize].flags.admin_perseguible
             {

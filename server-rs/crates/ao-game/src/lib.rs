@@ -8,6 +8,7 @@ pub mod areas;
 pub mod ayuda;
 pub mod banco;
 pub mod centinela;
+pub mod ciudades;
 pub mod clan;
 pub mod combate;
 pub mod comercio;

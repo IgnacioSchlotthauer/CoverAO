@@ -1,0 +1,168 @@
+//! Ciudades de hogar elegidas con `/HOGAR` (D-074) y ciudades por facción (D-075). No existen
+//! en el VB6: ver MIGRATION_LOG.
+
+use crate::inv::distancia;
+use crate::send::font;
+use crate::world::World;
+use ao_data::ciudades::{ciudad_de_mapa, normalizar, CiudadMapa, Faccion};
+use ao_data::consts::{npc_type, trigger};
+use ao_data::maps::WorldPos;
+use vb6compat::VbResult;
+
+/// Distancia máxima al sacerdote para `/HOGAR`: la misma que usa el sacerdote para resucitar y
+/// curar (`HandleResucitate`/`HandleHeal`, Protocol.bas:4949/4986).
+pub const DISTANCIA_SACERDOTE: i32 = 10;
+
+impl World {
+    /// Bando del usuario, como lo muestra `LookatTile` (GameLogic.bas:756-800): la Armada es de
+    /// la Sagrada Orden aunque tenga `Ciudadano = 0`, las Fuerzas del Caos son del Caos aunque
+    /// tengan `Renegado = 0` y la Milicia es republicana aunque tenga `Republicano = 0`.
+    pub fn bando(&self, ui: i16) -> Option<Faccion> {
+        let f = &self.users[ui as usize].faccion;
+        if f.armada_real == 1 {
+            Some(Faccion::Real)
+        } else if f.fuerzas_caos == 1 {
+            Some(Faccion::Caos)
+        } else if f.milicia == 1 {
+            Some(Faccion::Milicia)
+        } else if f.ciudadano != 0 {
+            Some(Faccion::Real)
+        } else if f.renegado != 0 {
+            Some(Faccion::Caos)
+        } else if f.republicano != 0 {
+            Some(Faccion::Milicia)
+        } else {
+            None
+        }
+    }
+
+    /// Entrada de la tabla de facciones del mapa, si la opción está activa.
+    pub fn ciudad_faccion(&self, map: i16) -> Option<&CiudadMapa> {
+        if !self.opts.ciudades_faccion {
+            return None;
+        }
+        self.data.ciudades_faccion.get(&map)
+    }
+
+    /// `true` si el usuario no puede ser atacado por otros jugadores donde está: en una ciudad
+    /// segura de su facción o en una ciudad neutral (D-075).
+    pub fn protegido_en_ciudad(&self, ui: i16) -> bool {
+        let map = self.users[ui as usize].pos.map;
+        match self.ciudad_faccion(map) {
+            Some(c) if c.segura => {
+                c.faccion == Faccion::Neutral || self.bando(ui) == Some(c.faccion)
+            }
+            _ => false,
+        }
+    }
+
+    /// Facción de un guardia (`NpcType` 2 o 8): la de la ciudad donde está. `None` si el mapa
+    /// no tiene facción (o es neutral): el guardia se comporta como en el VB6.
+    pub fn faccion_guardia(&self, ni: i16) -> Option<Faccion> {
+        let n = &self.npcs[ni as usize];
+        if n.npc_type != npc_type::GUARDIA_REAL as i32
+            && n.npc_type != npc_type::GUARDIAS_CAOS as i32
+        {
+            return None;
+        }
+        self.ciudad_faccion(n.pos.map)
+            .map(|c| c.faccion)
+            .filter(|f| *f != Faccion::Neutral)
+    }
+
+    /// ¿El guardia `ni` tiene que atacar (o perseguir) al usuario `ui`? Con facción de ciudad,
+    /// a los de las otras dos facciones (D-075). Si no, como el VB6: el guardia real a los
+    /// renegados (`esRene`) y el del caos a los que no lo son.
+    pub fn guardia_enemigo(&self, ni: i16, ui: i16, del_caos: bool) -> bool {
+        match self.faccion_guardia(ni) {
+            Some(f) => self.bando(ui).is_some_and(|b| b != f),
+            None => self.criminal(ui) != del_caos,
+        }
+    }
+
+    /// Zona segura para usar la runa vivo. El VB6 sólo mira `MapInfo.Pk` (InvUsuario.bas:801);
+    /// con ciudades por facción también cuentan las baldosas de zona segura (trigger 4) y las
+    /// ciudades donde el usuario está protegido (D-075).
+    pub fn en_zona_segura_runa(&self, ui: i16) -> VbResult<bool> {
+        let p = self.users[ui as usize].pos;
+        if !self.map_info(p.map)?.pk {
+            return Ok(true);
+        }
+        if !self.opts.ciudades_faccion {
+            return Ok(false);
+        }
+        Ok(
+            self.tile(p.map, p.x, p.y)?.trigger == trigger::ZONASEGURA as i32
+                || self.protegido_en_ciudad(ui),
+        )
+    }
+
+    /// Índice (el valor de `Hogar`, desde 1) de la ciudad de hogar a la que pertenece `map`.
+    pub fn indice_ciudad_de_mapa(&self, map: i16) -> Option<usize> {
+        ciudad_de_mapa(&self.data.ciudades, &self.data.ciudades_faccion, map)
+    }
+
+    /// Nombre para mostrar de la ciudad de hogar `idx`: el de la tabla de facciones (con
+    /// tildes) si alguna entrada la nombra, si no el de la sección de Ciudades.Dat.
+    pub fn nombre_ciudad(&self, idx: usize) -> String {
+        let Some(c) = self.data.ciudades.get(idx.wrapping_sub(1)) else {
+            return String::new();
+        };
+        let n = normalizar(&c.nombre);
+        self.data
+            .ciudades_faccion
+            .values()
+            .find(|e| normalizar(&e.ciudad) == n)
+            .map(|e| e.ciudad.clone())
+            .unwrap_or_else(|| c.nombre.clone())
+    }
+
+    /// `true` si `map` es de la misma ciudad que el punto `ciudad` (mismo mapa o misma `Ciudad=`
+    /// en la tabla de facciones).
+    pub fn mapa_de_la_ciudad(&self, ciudad: WorldPos, map: i16) -> bool {
+        if map == ciudad.map {
+            return true;
+        }
+        let t = &self.data.ciudades_faccion;
+        match (t.get(&ciudad.map), t.get(&map)) {
+            (Some(a), Some(b)) => {
+                !a.ciudad.is_empty() && normalizar(&a.ciudad) == normalizar(&b.ciudad)
+            }
+            _ => false,
+        }
+    }
+
+    /// `/HOGAR` con `[compat] hogar_sacerdote` (D-074): con un sacerdote seleccionado (el
+    /// último NPC cliqueado, `flags.TargetNPC`) a 10 baldosas o menos, la ciudad de ese
+    /// sacerdote pasa a ser el hogar. Vivo o muerto.
+    pub fn elegir_hogar(&mut self, ui: i16) -> VbResult<()> {
+        const CLIC: &str = "Primero hacé clic en un sacerdote.";
+        let tn = self.users[ui as usize].flags.target_npc;
+        let sacerdote = (tn > 0)
+            .then(|| self.npcs.get(tn as usize))
+            .flatten()
+            .filter(|n| n.flags.npc_active && n.npc_type == npc_type::REVIVIDOR as i32)
+            .map(|n| n.pos);
+        let Some(npos) = sacerdote else {
+            self.write_console_msg(1, ui, CLIC, font::INFO);
+            return Ok(());
+        };
+        if distancia(self.users[ui as usize].pos, npos) > DISTANCIA_SACERDOTE {
+            self.write_console_msg(1, ui, CLIC, font::INFO);
+            return Ok(());
+        }
+        let Some(idx) = self.indice_ciudad_de_mapa(npos.map) else {
+            self.write_console_msg(
+                1,
+                ui,
+                "Este sacerdote no pertenece a ninguna ciudad.",
+                font::INFO,
+            );
+            return Ok(());
+        };
+        self.users[ui as usize].hogar = idx as i32;
+        let nombre = self.nombre_ciudad(idx);
+        self.write_console_msg(1, ui, &format!("Tu nuevo hogar es {nombre}."), font::INFO);
+        Ok(())
+    }
+}

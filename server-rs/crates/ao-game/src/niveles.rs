@@ -59,6 +59,17 @@ pub fn aumento_hp(
     }
 }
 
+/// `Promedio = ModVida(clase) - (21 - Constitución) * 0.5` (Modulo_UsUaRiOs.bas:412). Con
+/// `[compat] constitucion_minima_vida` > 0 (D-076) se usa `max(Constitución, mínimo)`.
+pub fn promedio_vida(mod_vida: f64, con: i16, con_minima: i16) -> f64 {
+    let con = if con_minima > 0 {
+        con.max(con_minima)
+    } else {
+        con
+    };
+    mod_vida - (21.0 - con as f64) * 0.5
+}
+
 /// Nuevo `ELU` tras subir a `elv` (Modulo_UsUaRiOs.bas:385-398). Devuelve `(elu, reset_exp)`.
 pub fn nuevo_elu(elv: u8, elu: i32) -> VbResult<(i32, bool)> {
     let e = elu as f64;
@@ -196,7 +207,7 @@ impl World {
                 .mod_vida
                 .get((clase - 1) as usize)
                 .ok_or(VbError::SubscriptOutOfRange)?;
-            let promedio = mod_vida - (21.0 - con as f64) * 0.5;
+            let promedio = promedio_vida(mod_vida, con as i16, self.opts.constitucion_minima_vida);
             let aux = self.rng.random_number(0, 100);
             let mut aumento_hp = aumento_hp(
                 promedio,

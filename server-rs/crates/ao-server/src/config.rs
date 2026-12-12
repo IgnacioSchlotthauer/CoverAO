@@ -157,7 +157,7 @@ pub struct Compat {
     #[serde(default)]
     pub corregir_fuga_numusers: bool,
     /// Evita el error 6 de `MakeUserChar` que expulsa a los renegados (R-023).
-    #[serde(default)]
+    #[serde(default = "yes")]
     pub corregir_overflow_criminal: bool,
     /// `SecurityIp`: una conexión nueva por IP por segundo (SecurityIp.bas:99).
     #[serde(default = "yes")]
@@ -182,10 +182,29 @@ pub struct Compat {
     /// La poción violeta cura el veneno como en AO y la de Remover Parálisis saca la parálisis (D-072).
     #[serde(default = "yes")]
     pub pocion_violeta_cura_veneno: bool,
-    /// `/HOGAR` muerto lleva al sacerdote de la ciudad de hogar (D-073); el VB6 movía al usuario
-    /// 1 a otro mapa por argumentos corridos (R-067).
+    /// Sin efecto desde D-074 (lo reemplaza `hogar_sacerdote`). Se sigue aceptando para que
+    /// un `server.toml` viejo no impida arrancar.
     #[serde(default = "yes")]
     pub corregir_hogar: bool,
+    /// `/HOGAR` con un sacerdote seleccionado (a 10 baldosas o menos) hace de su ciudad el hogar
+    /// del personaje; la runa lleva ahí (D-074). El VB6 movía al usuario 1 a otro mapa por
+    /// argumentos corridos (R-067) y el hogar era siempre Nix.
+    #[serde(default = "yes")]
+    pub hogar_sacerdote: bool,
+    /// Ciudades por facción según `Dat/CiudadesFaccion.dat` (D-075): sin PvP contra los de la
+    /// facción de la ciudad (contra nadie en las neutrales) y los guardias atacan a las
+    /// facciones enemigas. Sin el archivo no cambia nada.
+    #[serde(default = "yes")]
+    pub ciudades_faccion: bool,
+    /// Constitución mínima para el promedio de vida por nivel (D-076): `ModVida - (21 - max(Con,
+    /// N)) * 0.5`. Al entrar sube la vida máxima de los personajes que quedaron por debajo.
+    /// `0` = fórmula del VB6.
+    #[serde(default = "dieciseis")]
+    pub constitucion_minima_vida: i16,
+}
+
+fn dieciseis() -> i16 {
+    16
 }
 
 fn uno() -> i16 {
@@ -203,7 +222,7 @@ impl Default for Compat {
             beta_packet_enabled: true,
             login_estricto: false,
             corregir_fuga_numusers: false,
-            corregir_overflow_criminal: false,
+            corregir_overflow_criminal: true,
             limite_conexiones_ip: true,
             cliente_sin_hogar: true,
             cuenta_diferida_al_salir: true,
@@ -212,6 +231,9 @@ impl Default for Compat {
             runa_muerto: true,
             pocion_violeta_cura_veneno: true,
             corregir_hogar: true,
+            hogar_sacerdote: true,
+            ciudades_faccion: true,
+            constitucion_minima_vida: 16,
         }
     }
 }
@@ -290,6 +312,20 @@ mod tests {
         assert_eq!(c.network.port, None);
         assert!(c.compat.master_password_enabled);
         assert_eq!(c.log.level, "info");
+        assert!(c.compat.hogar_sacerdote && c.compat.ciudades_faccion);
+        assert_eq!(c.compat.constitucion_minima_vida, 16);
+    }
+
+    /// D-074..D-076: un `server.toml` viejo (sin las claves nuevas y con `corregir_hogar`) sigue
+    /// arrancando y toma los valores nuevos por defecto; el de despliegue también.
+    #[test]
+    fn opciones_nuevas_por_defecto() {
+        let c = Config::from_toml("data_dir = \"x\"\n[compat]\ncorregir_hogar = true\n").unwrap();
+        assert!(c.compat.hogar_sacerdote && c.compat.ciudades_faccion);
+        assert_eq!(c.compat.constitucion_minima_vida, 16);
+        let d = Config::from_toml(include_str!("../../../deploy/server.toml")).unwrap();
+        assert!(d.compat.hogar_sacerdote && d.compat.ciudades_faccion);
+        assert_eq!(d.compat.constitucion_minima_vida, 16);
     }
 
     #[test]

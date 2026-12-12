@@ -74,6 +74,10 @@ pub struct GameData {
     pub map_path: String,
     pub maps: Vec<LoadedMap>,
     pub map_sounds: Vec<SoundMapInfo>,
+    /// Todas las ciudades de `Dat/Ciudades.Dat` (D-074; el VB6 sólo lee `[NIX]`).
+    pub ciudades: Vec<crate::ciudades::Ciudad>,
+    /// Facción de cada mapa de ciudad (`Dat/CiudadesFaccion.dat`, D-075). Vacío si no existe.
+    pub ciudades_faccion: std::collections::BTreeMap<i16, crate::ciudades::CiudadMapa>,
     /// Errores no fatales (cada uno abortó la rutina indicada).
     pub load_errors: Vec<String>,
 }
@@ -165,6 +169,9 @@ impl GameData {
             "LoadSoundMapInfo",
             load_sound_map_info(paths, &d.map_path, d.num_maps).map(|v| d.map_sounds = v)
         );
+        // No existe en el VB6 (D-074, D-075).
+        d.ciudades = crate::ciudades::load_ciudades(paths);
+        d.ciudades_faccion = crate::ciudades::load_ciudades_faccion(paths);
         d
     }
 }

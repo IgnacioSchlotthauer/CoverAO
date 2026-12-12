@@ -22,3 +22,43 @@ MAPA=62
 X=52
 Y=75
 MAPA=151
+
+[Suramei]
+X=63
+Y=35
+MAPA=184
+
+[Illiandor]
+X=61
+Y=69
+MAPA=194
+
+[Rinkel]
+X=52
+Y=49
+MAPA=20
+
+[Nueva Esperanza]
+X=27
+Y=60
+MAPA=112
+
+[Tiama]
+X=33
+Y=71
+MAPA=218
+
+[Orac]
+X=23
+Y=69
+MAPA=180
+
+[Avanzada Imperial]
+X=47
+Y=73
+MAPA=770
+
+[Avanzada Republicana]
+X=78
+Y=26
+MAPA=815

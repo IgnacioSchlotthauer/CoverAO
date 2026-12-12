@@ -7,6 +7,7 @@
 pub mod accounts;
 pub mod balance;
 pub mod charfile;
+pub mod ciudades;
 pub mod consts;
 pub mod maps;
 pub mod misc;

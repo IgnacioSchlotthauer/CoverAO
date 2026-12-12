@@ -4,7 +4,7 @@
 //!
 //! - D-071: la runa se usa muerto (`[compat] runa_muerto`).
 //! - D-072: la poción violeta cura el veneno (`[compat] pocion_violeta_cura_veneno`).
-//! - D-073: `/HOGAR` muerto lleva al sacerdote (`[compat] corregir_hogar`).
+//! - `/HOGAR` del VB6 (`[compat] hogar_sacerdote = false`; D-074 en `tests/ciudades.rs`).
 //! - Cada `TipoPocion` de Obj.dat con los valores del VB6.
 
 use std::path::PathBuf;
@@ -363,23 +363,20 @@ fn remover_paralisis_893_saca_la_paralisis() {
     assert_eq!(s.cant(), 2);
 }
 
-// ------------------------------------------------------------------ /HOGAR (D-073)
+// ------------------------------------------------------------------ /HOGAR (VB6)
 
+/// Con `hogar_sacerdote = false`, `HanDleHogar` del VB6 (R-067): sólo muerto. La versión nueva
+/// (D-074) se prueba en `tests/ciudades.rs` con los datos editados.
 #[test]
-fn hogar_muerto_lleva_al_sacerdote() {
+fn hogar_fiel_al_vb6_solo_muerto() {
     // El ID 74 (Hogar) sólo existe con la numeración del fuente (D-064).
-    let mut s = Srv::nuevo("cliente_sin_hogar = false");
+    let mut s = Srv::nuevo("cliente_sin_hogar = false\nhogar_sacerdote = false");
     let v = s.enviar(&ClientPacket::Hogar);
     assert!(dice(&v, "estando muerto"), "{:?}", mensajes(&v));
-    s.a_zona_insegura();
-    s.matar();
-    s.enviar(&ClientPacket::Hogar);
-    let p = s.w.users[s.ui as usize].pos;
-    let sac = s.w.sacerdote_de(s.w.ciudad_hogar(s.ui)).unwrap();
-    assert_eq!(p.map, sac.map);
-    assert!(
-        (p.x - sac.x).abs() <= 2 && (p.y - sac.y).abs() <= 2,
-        "{sac:?}: {p:?}"
+    assert_eq!(
+        s.w.ciudad_hogar(s.ui).map,
+        34,
+        "sin la opción el hogar es Nix"
     );
 }
 

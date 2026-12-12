@@ -88,10 +88,13 @@ son herramientas que el usuario usa sobre los datos que elija.
 | 52 | Runa usable estando muerto | servidor | ✅ |
 | 53 | Poción violeta (cura veneno) usable sin estar paralizado | servidor | ✅ |
 | 54 | Auditoría de todos los tipos de objeto al usar y equipar contra el VB6, con tests | servidor | ✅ |
-| 55 | Vida por nivel según clase y constitución: tabla y propuesta (mago con 34 de vida a nivel 19) | servidor | ⏸ falta decisión |
+| 55 | Vida por nivel según clase y constitución: tabla y propuesta (mago con 34 de vida a nivel 19) | servidor | ✅ |
 | 56 | HUD: textos dentro de sus cuadros (oro) y versión "clásico mejorado" nítida, con el mismo estilo | cliente | ✅ |
 | 57 | Opciones y todos los diálogos rediseñados con proporciones y estilo del juego | cliente | ✅ |
 | 58 | Macros: tecla por macro y "auto-usar" por macro configurables en Controles, probado de punta a punta | cliente | ✅ |
 | 59 | Descripción de cada objeto al pasar el mouse (inventario, banco, comercio) | cliente + datos | ✅ |
 | 60 | Datos del juego para el cliente (`Init/coverao-datos.json`) generados en cada despliegue desde `Servidor/` + `datos-editados/` | pipeline | ✅ |
 | 61 | Mapa del mundo: "estás acá", clic en cada mapa con sus criaturas, vida, exp, oro y drops con % | cliente + datos | ✅ |
+| 62 | `/HOGAR` con un sacerdote elegido fija la ciudad de hogar; la runa lleva ahí (vivo) o a su sacerdote (muerto) | servidor | ✅ |
+| 63 | Ciudades por facción: seguras para los suyos y neutrales para todos; guardias contra las facciones enemigas | servidor + datos | ✅ |
+| 64 | Renegados no expulsados al entrar (R-023 activado por defecto) | servidor | ✅ |

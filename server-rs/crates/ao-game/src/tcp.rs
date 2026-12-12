@@ -315,7 +315,54 @@ impl World {
             u.flags.privilegios |= player_type::CHAOS_COUNCIL;
         }
         self.reparar_vida_maxima(ui);
+        self.recalcular_vida_por_constitucion(ui);
         Ok(())
+    }
+
+    /// D-076: con `[compat] constitucion_minima_vida`, los personajes que subieron de nivel con
+    /// la Constitución baja (el promedio de vida del VB6 usa la Constitución real) pasan a tener
+    /// `15 + (nivel-1) × promedio` (redondeado) con el promedio nuevo, **sólo si es más** que su
+    /// vida máxima actual. La vida actual no pasa de la máxima y, si está vivo con 0 o menos, se
+    /// llena (como `reparar_vida_maxima`).
+    pub fn recalcular_vida_por_constitucion(&mut self, ui: i16) {
+        let minima = self.opts.constitucion_minima_vida;
+        if minima <= 0 {
+            return;
+        }
+        let (clase, con, elv) = {
+            let u = &self.users[ui as usize];
+            (
+                u.clase,
+                u.stats.user_atributos[(ao_data::consts::attr::CONSTITUCION - 1) as usize],
+                (u.stats.elv as i32).max(1),
+            )
+        };
+        let Some(&mod_vida) = (clase >= 1)
+            .then(|| self.data.balance.mod_vida.get((clase - 1) as usize))
+            .flatten()
+        else {
+            return;
+        };
+        let prom = crate::niveles::promedio_vida(mod_vida, con as i16, minima);
+        let nueva = (15.0 + (elv - 1) as f64 * prom).round();
+        let nueva = nueva.clamp(1.0, crate::consts::STAT_MAXHP as f64) as i16;
+        let u = &mut self.users[ui as usize];
+        if nueva > u.stats.max_hp {
+            tracing::info!(
+                "D-076: {} nivel {} vida máxima {} -> {}",
+                u.name,
+                elv,
+                u.stats.max_hp,
+                nueva
+            );
+            u.stats.max_hp = nueva;
+            if u.flags.muerto == 0 && u.stats.min_hp <= 0 {
+                u.stats.min_hp = nueva;
+            }
+        }
+        if u.stats.min_hp > u.stats.max_hp {
+            u.stats.min_hp = u.stats.max_hp;
+        }
     }
 
     /// D-067: personajes que, con la fórmula del VB6, quedaron con la vida máxima por debajo

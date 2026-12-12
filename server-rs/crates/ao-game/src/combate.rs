@@ -1212,6 +1212,16 @@ impl World {
             );
             return Ok(false);
         }
+        // D-075: en una ciudad de su facción (o neutral) la víctima está en zona segura.
+        if self.protegido_en_ciudad(vic) {
+            self.write_console_msg(
+                1,
+                att,
+                "Esta es una zona segura, aqui no podes atacar otros usuarios.",
+                font::WARNING,
+            );
+            return Ok(false);
+        }
         let apos = self.users[att as usize].pos;
         if self.tile(vpos.map, vpos.x, vpos.y)?.trigger == trigger::ZONASEGURA as i32
             || self.tile(apos.map, apos.x, apos.y)?.trigger == trigger::ZONASEGURA as i32

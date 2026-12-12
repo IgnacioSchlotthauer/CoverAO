@@ -853,15 +853,29 @@ impl World {
 
     /// Ciudad de hogar del usuario (`UserList.Hogar`, `eCiudad`). En el VB6 `eCiudad` sólo tiene
     /// `cNix = 1` (Declares.bas:116), el cliente siempre manda `homeland = 1` y el único uso es
-    /// `Select Case .Hogar: Case cNix: .Pos = Nix` (TCP.bas:961). Cualquier otro valor cae en Nix
-    /// (`[NIX]` de Ciudades.dat). Si se agregan ciudades de hogar, van acá.
-    pub fn ciudad_hogar(&self, _ui: i16) -> WorldPos {
+    /// `Select Case .Hogar: Case cNix: .Pos = Nix` (TCP.bas:961): siempre Nix (`[NIX]` de
+    /// Ciudades.dat). Con `[compat] hogar_sacerdote` (D-074) `Hogar` es el número de sección de
+    /// Ciudades.Dat (1 = `[NIX]`) que eligió con `/HOGAR`; un valor fuera de rango es Nix.
+    pub fn ciudad_hogar(&self, ui: i16) -> WorldPos {
+        if self.opts.hogar_sacerdote {
+            let h = self.users[ui as usize].hogar;
+            if h >= 1 {
+                if let Some(c) = self.data.ciudades.get(h as usize - 1) {
+                    return WorldPos {
+                        map: c.map,
+                        x: c.x,
+                        y: c.y,
+                    };
+                }
+            }
+        }
         let (map, x, y) = self.data.server_ini.nix;
         WorldPos { map, x, y }
     }
 
-    /// Sacerdote (`NPCtype = Revividor`) activo del mapa de `ciudad`, el más cercano al punto de
-    /// la ciudad.
+    /// Sacerdote (`NPCtype = Revividor`) activo de la ciudad de `ciudad`, el más cercano al punto
+    /// de la ciudad. Primero los del mapa del punto; si no hay, los de los otros mapas de la
+    /// misma ciudad según la tabla de facciones (p. ej. Lindos 62 tiene el sacerdote en 63).
     pub fn sacerdote_de(&self, ciudad: WorldPos) -> Option<WorldPos> {
         self.npcs
             .iter()
@@ -869,16 +883,17 @@ impl World {
             .filter(|n| {
                 n.flags.npc_active
                     && n.npc_type == npc_type::REVIVIDOR as i32
-                    && n.pos.map == ciudad.map
+                    && self.mapa_de_la_ciudad(ciudad, n.pos.map)
             })
             .map(|n| n.pos)
-            .min_by_key(|p| distancia(*p, ciudad))
+            .min_by_key(|p| (p.map != ciudad.map, distancia(*p, ciudad)))
     }
 
     /// Runa con `[compat] runa_muerto` (D-071). Como en el AO clásico, es la forma de volver a
     /// la ciudad estando muerto:
-    /// - vivo, igual que el VB6: sólo desde zona segura; lleva al punto de su ciudad de hogar
-    ///   (el VB6 siempre a Nix 34, 40, 87, que hoy es la única ciudad de hogar);
+    /// - vivo, igual que el VB6: sólo desde zona segura (con ciudades por facción, D-075, también
+    ///   las ciudades donde está protegido); lleva al punto de su ciudad de hogar (el VB6 siempre
+    ///   a Nix 34, 40, 87; con `hogar_sacerdote`, D-074, la elegida con `/HOGAR`);
     /// - muerto: desde cualquier mapa, y lleva al lado del sacerdote de su ciudad de hogar (la
     ///   posición legal libre más cercana) para que lo resucite (pedido del dueño del juego);
     /// - nunca navegando (el VB6 dejaba al usuario "navegando" en tierra) ni preso (el VB6
@@ -886,14 +901,9 @@ impl World {
     ///
     /// No se gasta, como en el VB6.
     pub fn usar_runa(&mut self, ui: i16) -> VbResult<()> {
-        let (muerto, navegando, pena, map) = {
+        let (muerto, navegando, pena) = {
             let u = &self.users[ui as usize];
-            (
-                u.flags.muerto == 1,
-                u.flags.navegando == 1,
-                u.counters.pena,
-                u.pos.map,
-            )
+            (u.flags.muerto == 1, u.flags.navegando == 1, u.counters.pena)
         };
         if pena > 0 {
             self.write_console_msg(1, ui, "No puedes usar la runa estando preso.", font::INFO);
@@ -909,7 +919,8 @@ impl World {
             return Ok(());
         }
         if !muerto {
-            if self.map_info(map)?.pk {
+            // D-075: también en las ciudades donde está protegido y en baldosas de zona segura.
+            if !self.en_zona_segura_runa(ui)? {
                 self.write_console_msg(
                     1,
                     ui,
@@ -918,7 +929,7 @@ impl World {
                 );
                 return Ok(());
             }
-            // VB6: siempre Nix (34, 40, 87); ahora el punto de su ciudad de hogar, que hoy es Nix.
+            // VB6: siempre Nix (34, 40, 87); ahora el punto de su ciudad de hogar (D-074).
             let d = self.ciudad_hogar(ui);
             self.warp_user_char(ui, d.map, d.x, d.y, true)?;
             return Ok(());
@@ -934,8 +945,8 @@ impl World {
     }
 
     /// Lleva al usuario al lado del sacerdote de su ciudad de hogar (la posición legal libre
-    /// más cercana); si la ciudad no tiene sacerdote, al punto de la ciudad. Lo usan la runa
-    /// muerto (D-071) y `/HOGAR` (D-073).
+    /// más cercana); si la ciudad no tiene sacerdote, al punto de la ciudad. Lo usa la runa
+    /// muerto (D-071).
     pub fn llevar_al_sacerdote(&mut self, ui: i16) -> VbResult<()> {
         let ciudad = self.ciudad_hogar(ui);
         let mut destino = ciudad;

@@ -23,6 +23,11 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
     for e in &data.load_errors {
         tracing::warn!("Error de carga: {e}");
     }
+    tracing::info!(
+        "Ciudades de hogar: {}; mapas con facción (CiudadesFaccion.dat): {}",
+        data.ciudades.len(),
+        data.ciudades_faccion.len()
+    );
     let offset = chrono::Local::now().offset().local_minus_utc() as i64;
     let opts = GameOptions {
         master_password: cfg.compat.master_password_enabled,
@@ -38,7 +43,9 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         vida_minima_por_nivel: cfg.compat.vida_minima_por_nivel,
         runa_muerto: cfg.compat.runa_muerto,
         pocion_violeta_cura_veneno: cfg.compat.pocion_violeta_cura_veneno,
-        corregir_hogar: cfg.compat.corregir_hogar,
+        hogar_sacerdote: cfg.compat.hogar_sacerdote,
+        ciudades_faccion: cfg.compat.ciudades_faccion,
+        constitucion_minima_vida: cfg.compat.constitucion_minima_vida,
     };
     let mut w = World::new(paths, data, opts);
     // `/RELOADSINI` vuelve a aplicar los intervalos de server.toml (D-055).

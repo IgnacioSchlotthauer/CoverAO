@@ -367,8 +367,12 @@ impl World {
     /// `HanDleHogar` (Protocol.bas:4836). El original llama
     /// `WarpUserChar(1, UserIndex, 34, 40, 87)`: mueve al **usuario 1** al **mapa
     /// UserIndex**, posición (34, 40), con FX. Se replica tal cual (R-067) salvo con
-    /// `[compat] corregir_hogar` (D-073).
+    /// `[compat] hogar_sacerdote` (D-074): elige como hogar la ciudad del sacerdote
+    /// seleccionado.
     fn handle_hogar(&mut self, ui: i16) -> VbResult<()> {
+        if self.opts.hogar_sacerdote {
+            return self.elegir_hogar(ui);
+        }
         if self.users[ui as usize].flags.muerto != 1 {
             self.write_console_msg(
                 1,
@@ -376,21 +380,6 @@ impl World {
                 "¡Solo podes usar este comando estando muerto!",
                 font::INFO,
             );
-            return Ok(());
-        }
-        if self.opts.corregir_hogar {
-            // D-073: el muerto vuelve al sacerdote de su ciudad de hogar (no desde la cárcel).
-            if self.users[ui as usize].counters.pena > 0 {
-                self.write_console_msg(
-                    1,
-                    ui,
-                    "No puedes volver a tu hogar estando preso.",
-                    font::INFO,
-                );
-                return Ok(());
-            }
-            self.llevar_al_sacerdote(ui)?;
-            self.write_console_msg(1, ui, "Has sido transportado a la ciudad", font::INFO);
             return Ok(());
         }
         self.warp_user_char(1, ui, 34, 40, true)?;

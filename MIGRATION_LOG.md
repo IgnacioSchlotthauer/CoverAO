@@ -706,9 +706,91 @@ Con `false`, el VB6 tal cual. Tests en `ao-server/tests/auditoria_items.rs`.
 
 ## D-073 — `/HOGAR` muerto vuelve al sacerdote de la ciudad de hogar
 
+**Reemplazada por D-074** (pedido del dueño del juego): `/HOGAR` ya no teletransporta.
+`corregir_hogar` se sigue aceptando en `server.toml` pero no tiene efecto.
+
 `HanDleHogar` (Protocol.bas:4836-4847) llama `WarpUserChar(1, UserIndex, 34, 40, 87)` con los
 argumentos corridos: mueve al **usuario 1** al mapa `UserIndex`. El port lo replicaba (R-067,
 `usercmds.rs`). `[compat] corregir_hogar` (por defecto `true`): el muerto va al lado del sacerdote
 de su ciudad de hogar (`llevar_al_sacerdote`, lo mismo que la runa muerto, D-071), salvo preso.
 Sin la demora de AO 0.13 (`(distancia+1)×20` s, tope 60): queda para cuando el dueño lo pida.
 Con el exe distribuido `/HOGAR` no es alcanzable (D-064); el cliente nuevo sí lo manda.
+
+## D-074 — `/HOGAR` elige la ciudad del sacerdote como hogar (pedido del dueño del juego)
+
+"/HOGAR se utiliza para cuando clickeás un sacerdote: que la ciudad donde está el sacerdote pase a
+ser donde te lleva cuando tirás la runa." Deshace D-073. `[compat] hogar_sacerdote` (por defecto
+`true` en `server.toml`; `GameOptions` por defecto `false` = `HanDleHogar` del VB6, R-067):
+- Hace falta tener seleccionado (último NPC cliqueado, `flags.TargetNPC`, como `/RESUCITAR`) un
+  sacerdote (`NPCtype = Revividor`; los `NpcType = 9` de los datos son demonios y no cuentan) a 10
+  baldosas o menos (la distancia que usa el VB6 para resucitar y curar, Protocol.bas:4949/4986).
+  Si no: "Primero hacé clic en un sacerdote.". Vivo o muerto, no mueve al personaje.
+- La ciudad del sacerdote: la `Ciudad=` de su mapa en `Dat/CiudadesFaccion.dat` (D-075) buscada
+  entre las secciones de `Dat/Ciudades.Dat` (sin mirar mayúsculas ni tildes), o si no la ciudad de
+  Ciudades.Dat con ese `MAPA`. Así una ciudad de varios mapas (Lindos 62/63/64, Banderbill
+  58-61...) resuelve a la misma. Un sacerdote fuera de toda ciudad (dungeons, arenas) se
+  rechaza: "Este sacerdote no pertenece a ninguna ciudad.". Si no: "Tu nuevo hogar es X.".
+- `Hogar` guarda el número de sección de Ciudades.Dat (1 = `[NIX]`, el `cNix` del VB6), en la
+  misma clave `INIT/Hogar` del charfile, que el VB6 lee como Byte. Los personajes existentes
+  tienen 1 y siguen en Nix; un valor fuera de rango cuenta como Nix. Los nuevos siguen naciendo en
+  Nix (el cliente manda `homeland = 1`).
+- `datos-editados/Dat/Ciudades.Dat`: se agregan al final (el VB6 sólo lee `[NIX]`) Suramei (6),
+  Illiandor (7), Rinkel (8), Nueva Esperanza (9), Tiama (10), Orac (11), Avanzada Imperial (12) y
+  Avanzada Republicana (13), con el punto dos baldosas al sur de su sacerdote. Las cinco del VB6
+  (NIX, Ullathorpe, Banderbill, Lindos, Arghal) quedan con los mismos números.
+- La runa (D-071) usa ese hogar: vivo va al punto de la ciudad; muerto, al lado de su sacerdote
+  (si el mapa del punto no tiene, el de otro mapa de la misma ciudad, p. ej. la abadía de Lindos).
+Tests: `ao-server/tests/ciudades.rs` (con `datos-editados/` encima).
+
+## D-075 — Ciudades por facción: zonas seguras y guardias (pedido del dueño del juego)
+
+"Dependiendo qué alineación tenés, algunas ciudades son seguras y en las inseguras los guardias
+deberían atacarte." `[compat] ciudades_faccion` (por defecto `true`; `false` = VB6). Tabla nueva
+editable `datos-editados/Dat/CiudadesFaccion.dat` (cp1252): `[MAPAn] Faccion=Real|Milicia|Caos|
+Neutral`, `Ciudad=`, `Segura=0` opcional. Sin el archivo no cambia nada. Facciones según los
+guardias y Nobles de D-070 (`ORDEN-CIUDADES-log.json`):
+- Sagrada Orden (Real): Ullathorpe 1, Nix 34, Banderbill 58-61/364/844, Arghâl 150/151/156,
+  Avanzada Imperial 770.
+- Milicia: Suramei 183/184/185/449, Illiandor 179/194, Lindos 62/63/64, Avanzada Republicana 815;
+  la zona republicana 806-824 con `Segura=0` (sus guardias son de la Milicia, pero no protege).
+- Caos: Orac 180/181/258, Ruinas Caóticas 793, Fortaleza Kerthon 838, Infierno 239.
+- Neutral: Rinkel 20/99/100/101, Nueva Esperanza 112, Tiama 218.
+
+Bando del jugador como lo muestra `LookatTile` (GameLogic.bas:756-800): Armada o `Ciudadano` =
+Real; Fuerzas del Caos o `Renegado` = Caos; Milicia o `Republicano` = Milicia (al enlistarse el VB6
+pone `Ciudadano`/`Renegado`/`Republicano` en 0, ModFacciones.bas:28-29, por eso hay que mirar las
+dos cosas). El VB6 no protege a los newbies de los guardias ni en `PuedeAtacar`: se deja igual.
+- **PvP** (`PuedeAtacar`, después de los chequeos del VB6 y antes del trigger 4): si la víctima
+  está en un mapa `Segura` de su facción, o en uno neutral, "Esta es una zona segura, aqui no
+  podes atacar otros usuarios." (el mensaje de `MapInfo.Pk = False`). Cuenta sólo la víctima: el
+  de la ciudad puede atacar al intruso. En una ciudad enemiga se lo puede atacar.
+- **Guardias** (`GuardiasAI`, `PersigueCriminal`, `PersigueCiudadano`): un guardia (`NpcType` 2 u
+  8) en un mapa con facción Real, Milicia o Caos ataca y persigue a los de las otras dos facciones
+  (Sagrada Orden: renegados y republicanos; Milicia: renegados y ciudadanos; Caos: ciudadanos y
+  republicanos), además de al que lo atacó, como el VB6. En mapas sin facción, como el VB6
+  (`esRene` / `Not esRene`; ojo: el guardia del caos ataca a los del Caos, que tienen
+  `Renegado = 0`).
+- **Runa vivo**: además de `MapInfo.Pk = False` (VB6), sirve en baldosas de zona segura (trigger 4)
+  y donde el jugador está protegido por la ciudad. Hoy todos los mapas tienen `Pk=0` (inseguros),
+  así que sin esto la runa vivo no se podía usar en ningún lado.
+- **Cliente**: `ao-publicar datos-cliente` agrega a cada mapa de `coverao-datos.json` `faccion`
+  (`Real`/`Milicia`/`Caos`/`Neutral`, vacío si no es de ninguna), `ciudad` y `ciudad_segura`.
+Tests: `ao-server/tests/ciudades.rs`, `ao-publicar` (`faccion_de_las_ciudades`).
+
+## D-076 — Vida por nivel con Constitución mínima 16 (opción (a) aprobada por el dueño)
+
+`CheckUserLevel` (Modulo_UsUaRiOs.bas:412): `Promedio = ModVida - (21 - Constitución) * 0.5`; con
+Constitución 6 (la de creación) un mago tiene promedio -0.5. `[compat] constitucion_minima_vida`
+(por defecto 16; 0 = VB6) usa `max(Constitución, 16)`: con Constitución ≤ 16 el promedio es `ModVida - 2.5` (mago 4.5, guerrero 7.5). El piso de
+D-067 sigue. Al entrar, si la opción está activa, la vida máxima pasa a `15 + (nivel-1) ×
+promedio` (redondeado) **sólo si es mayor** que la actual (nunca baja a nadie); la vida actual no
+pasa de la máxima y se llena si está vivo con 0 o menos (como `reparar_vida_maxima`). Queda en el
+log ("D-076: ..."). Ejemplo: mago nivel 19 con Constitución 6 → 15 + 18 × 4.5 = 96.
+Tests: `ao-server/tests/ciudades.rs` (`vida_*`).
+
+## D-077 — `corregir_overflow_criminal` activado por defecto
+
+R-023 expulsaba a los renegados al entrar o al cruzarse con otro jugador. Con las ciudades por
+facción (D-075) los renegados son una facción jugable, así que el arreglo pasa a venir activado
+(serde y `Default`); `false` vuelve al VB6. El mapa del mundo muestra la facción de cada ciudad y
+si es segura (campos `faccion`, `ciudad`, `ciudad_segura` de `coverao-datos.json`).

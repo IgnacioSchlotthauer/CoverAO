@@ -1,0 +1,239 @@
+; Facción de cada ciudad (MIGRATION_LOG D-075). Lo lee el servidor Rust ([compat] ciudades_faccion)
+; y ao-publicar (mapa del mundo del cliente). El VB6 no lo usa.
+;
+; [MAPAn]   n = número de mapa
+; Faccion=  Real (Sagrada Orden: ciudadanos y Armada), Milicia (republicanos y Milicia),
+;           Caos (renegados y Fuerzas del Caos) o Neutral
+; Ciudad=   nombre de la ciudad. Si coincide con una sección de Ciudades.Dat (sin mirar
+;           mayúsculas ni tildes), los sacerdotes de este mapa dan esa ciudad como hogar (/HOGAR).
+; Segura=   1 (por defecto): los de la facción (o todos, si es Neutral) no pueden ser atacados
+;           por otros jugadores en este mapa. 0: sólo cuenta para los guardias (zona de la facción).
+;
+; Los guardias (NpcType 2 y 8) de un mapa con Faccion Real, Milicia o Caos atacan a los jugadores
+; de las otras dos facciones. En los mapas que no están acá se comportan como en el VB6.
+
+[MAPA1]
+Faccion=Real
+Ciudad=Ullathorpe
+
+[MAPA34]
+Faccion=Real
+Ciudad=Nix
+
+[MAPA58]
+Faccion=Real
+Ciudad=Banderbill
+
+[MAPA59]
+Faccion=Real
+Ciudad=Banderbill
+
+[MAPA60]
+Faccion=Real
+Ciudad=Banderbill
+
+[MAPA61]
+Faccion=Real
+Ciudad=Banderbill
+
+[MAPA364]
+Faccion=Real
+Ciudad=Banderbill
+
+[MAPA844]
+Faccion=Real
+Ciudad=Banderbill
+
+[MAPA150]
+Faccion=Real
+Ciudad=Arghâl
+
+[MAPA151]
+Faccion=Real
+Ciudad=Arghâl
+
+[MAPA156]
+Faccion=Real
+Ciudad=Arghâl
+
+[MAPA770]
+Faccion=Real
+Ciudad=Avanzada Imperial
+
+[MAPA183]
+Faccion=Milicia
+Ciudad=Suramei
+
+[MAPA184]
+Faccion=Milicia
+Ciudad=Suramei
+
+[MAPA185]
+Faccion=Milicia
+Ciudad=Suramei
+
+[MAPA449]
+Faccion=Milicia
+Ciudad=Suramei
+
+[MAPA179]
+Faccion=Milicia
+Ciudad=Illiandor
+
+[MAPA194]
+Faccion=Milicia
+Ciudad=Illiandor
+
+[MAPA62]
+Faccion=Milicia
+Ciudad=Lindos
+
+[MAPA63]
+Faccion=Milicia
+Ciudad=Lindos
+
+[MAPA64]
+Faccion=Milicia
+Ciudad=Lindos
+
+[MAPA815]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+
+[MAPA806]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA807]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA808]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA809]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA810]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA811]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA812]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA813]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA814]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA816]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA817]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA818]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA819]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA820]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA821]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA822]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA823]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA824]
+Faccion=Milicia
+Ciudad=Avanzada Republicana
+Segura=0
+
+[MAPA180]
+Faccion=Caos
+Ciudad=Orac
+
+[MAPA181]
+Faccion=Caos
+Ciudad=Orac
+
+[MAPA258]
+Faccion=Caos
+Ciudad=Orac
+
+[MAPA793]
+Faccion=Caos
+Ciudad=Ruinas Caóticas
+
+[MAPA838]
+Faccion=Caos
+Ciudad=Fortaleza Kerthon
+
+[MAPA239]
+Faccion=Caos
+Ciudad=Infierno
+
+[MAPA20]
+Faccion=Neutral
+Ciudad=Rinkel
+
+[MAPA99]
+Faccion=Neutral
+Ciudad=Rinkel
+
+[MAPA100]
+Faccion=Neutral
+Ciudad=Rinkel
+
+[MAPA101]
+Faccion=Neutral
+Ciudad=Rinkel
+
+[MAPA112]
+Faccion=Neutral
+Ciudad=Nueva Esperanza
+
+[MAPA218]
+Faccion=Neutral
+Ciudad=Tiama

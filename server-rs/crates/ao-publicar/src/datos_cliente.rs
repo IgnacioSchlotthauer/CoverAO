@@ -107,6 +107,14 @@ pub struct Mapa {
     pub pk: bool,
     /// Tiene baldosas de zona segura (trigger 4), p. ej. el centro de una ciudad.
     pub zona_segura: bool,
+    /// Facción de la ciudad (`Real`, `Milicia`, `Caos`, `Neutral`) según
+    /// `Dat/CiudadesFaccion.dat` (D-075); vacío si el mapa no es de ninguna.
+    pub faccion: String,
+    /// Nombre de la ciudad a la que pertenece el mapa (misma tabla); vacío si no es de ninguna.
+    pub ciudad: String,
+    /// `false` en las zonas de una facción que no protegen del PvP (`Segura=0`); `true` en el
+    /// resto de los mapas de ciudad. Sin facción, `false`.
+    pub ciudad_segura: bool,
     pub npcs: Vec<NpcEnMapa>,
 }
 
@@ -381,6 +389,8 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
     // Mapas: `NumMaps` de Dat/Map.dat; cada `.csm` del lugar que corresponda.
     let map_dat = vb6compat::ini::ProfileFile::load(&origen.ruta("Dat/Map.dat"));
     let num_maps = val(&map_dat.get("INIT", "NumMaps")).max(0.0) as i32;
+    let faccion_ciudades =
+        ao_data::ciudades::load_ciudades_faccion_from(&origen.ruta("Dat/CiudadesFaccion.dat"));
     let mut mapas = BTreeMap::new();
     for m in 1..=num_maps {
         let rel = format!("Maps/Mapa{m}.csm");
@@ -408,6 +418,7 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
                 )
             })
             .unwrap_or_default();
+        let fc = i16::try_from(m).ok().and_then(|k| faccion_ciudades.get(&k));
         let zona = zona.trim_matches('\0').to_string();
         let terreno = terreno.trim_matches('\0').to_string();
         mapas.insert(
@@ -418,6 +429,11 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
                 terreno,
                 pk: lm.info.pk,
                 zona_segura,
+                faccion: fc
+                    .map(|c| c.faccion.nombre().to_string())
+                    .unwrap_or_default(),
+                ciudad: fc.map(|c| c.ciudad.clone()).unwrap_or_default(),
+                ciudad_segura: fc.is_some_and(|c| c.segura),
                 npcs: cuenta
                     .into_iter()
                     .map(|(npc, cantidad)| NpcEnMapa { npc, cantidad })
@@ -588,6 +604,39 @@ mod tests {
         assert_eq!(d.mapas[&2].nombre, "Ullathorpe");
         // Con el NPCs.dat editado, los NPCs que no están ahí no aparecen.
         assert!(d.mapas[&2].npcs.iter().all(|e| d.npcs.contains_key(&e.npc)));
+    }
+
+    /// D-075: `faccion`, `ciudad` y `ciudad_segura` salen de `datos-editados/Dat/CiudadesFaccion.dat`.
+    #[test]
+    fn faccion_de_las_ciudades() {
+        let editados = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../datos-editados");
+        if !servidor().join("Dat").is_dir() || !editados.join("Dat").is_dir() {
+            return;
+        }
+        let d = armar(&Origen {
+            servidor: servidor(),
+            editados: Some(editados),
+        })
+        .unwrap();
+        let m = |n: i32| {
+            let m = &d.mapas[&n];
+            (m.faccion.as_str(), m.ciudad.as_str(), m.ciudad_segura)
+        };
+        assert_eq!(m(1), ("Real", "Ullathorpe", true));
+        assert_eq!(m(151), ("Real", "Arghâl", true));
+        assert_eq!(m(184), ("Milicia", "Suramei", true));
+        assert_eq!(m(815), ("Milicia", "Avanzada Republicana", true));
+        assert_eq!(m(806), ("Milicia", "Avanzada Republicana", false));
+        assert_eq!(m(180), ("Caos", "Orac", true));
+        assert_eq!(m(218), ("Neutral", "Tiama", true));
+        assert_eq!(m(37), ("", "", false));
+        // Sin el archivo (sólo Servidor/) ningún mapa tiene facción.
+        let s = armar(&Origen {
+            servidor: servidor(),
+            editados: None,
+        })
+        .unwrap();
+        assert!(s.mapas.values().all(|m| m.faccion.is_empty()));
     }
 
     #[test]

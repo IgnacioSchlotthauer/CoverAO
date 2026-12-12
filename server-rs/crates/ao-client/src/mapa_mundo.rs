@@ -489,7 +489,21 @@ impl App {
             }
             self.ui.texto(&z, x, y, 12.0, C_TEXTO);
             y += 16.0;
-            let (seg, col) = if !m.pk {
+            if !m.faccion.is_empty() {
+                let (txt, col) = match m.faccion.as_str() {
+                    "Real" => ("Sagrada Orden: sus guardias atacan a renegados y republicanos", C_TEXTO),
+                    "Milicia" => ("Milicia: sus guardias atacan a renegados y ciudadanos", C_TEXTO),
+                    "Caos" => ("Caos: sus guardias atacan a ciudadanos y republicanos", ROJIZO),
+                    _ => ("Ciudad neutral", VERDE),
+                };
+                self.ui.texto(&cortar(&self.ui, txt, ancho, 12.0), x, y, 12.0, col);
+                y += 16.0;
+            }
+            let (seg, col) = if m.ciudad_segura && m.faccion == "Neutral" {
+                ("Segura para todos: no se puede atacar a otros jugadores", VERDE)
+            } else if m.ciudad_segura {
+                ("Segura para los de su facción; insegura para sus enemigos", VERDE)
+            } else if !m.pk {
                 ("Segura: no se puede atacar a otros jugadores", VERDE)
             } else if m.zona_segura {
                 ("Insegura (con partes seguras)", ROJIZO)

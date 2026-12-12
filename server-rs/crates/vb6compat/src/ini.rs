@@ -158,6 +158,17 @@ impl ProfileFile {
         })
     }
 
+    /// Nombres de las secciones en el orden del archivo (como `GetPrivateProfileSectionNames`).
+    pub fn sections(&self) -> Vec<String> {
+        self.lines
+            .iter()
+            .filter_map(|l| match l {
+                Line::Section { name, .. } => Some(name.clone()),
+                _ => None,
+            })
+            .collect()
+    }
+
     /// `true` si existe la sección.
     pub fn has_section(&self, section: &str) -> bool {
         self.section_range(section).is_some()
