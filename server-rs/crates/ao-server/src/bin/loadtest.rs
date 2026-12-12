@@ -1,5 +1,6 @@
 //! Test de carga (Fase 6.5): N clientes falsos se conectan a un servidor ya levantado,
-//! crean cuenta y personaje y, durante D segundos, caminan, atacan y hablan.
+//! crean cuenta y personaje y, durante D segundos, caminan, atacan, hablan y usan el chat
+//! global, los grupos y el correo.
 //!
 //! Uso: `loadtest <host:puerto> [clientes=200] [segundos=300] [prefijo=lt] [preparar]`
 //!
@@ -10,6 +11,9 @@
 //!    sale (`/SALIR`), así queda guardado en una posición distinta.
 //! 2. Sin `preparar`: los N entran en sus posiciones guardadas y juegan durante D segundos.
 //!
+//! Con `LOADTEST_NIVEL=1` en la pasada `preparar` (y `beta_packet_enabled = true` en el servidor de
+//! prueba) los personajes quedan en nivel 50, para que también usen el chat global.
+//!
 //! El servidor debe tener `[compat] limite_conexiones_ip = false` (SecurityIp acepta una
 //! conexión por IP por segundo y todos los clientes salen de la misma IP).
 //! Imprime un resumen: clientes logueados, paquetes enviados/recibidos y desconexiones.
@@ -19,7 +23,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-use ao_protocol::{ByteQueue, ClientPacket, Reader, ServerPacket};
+use ao_protocol::{ByteQueue, ClientPacket, DecodedServer, PaqueteExtraCliente, ServerPacket};
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
 use tokio::net::TcpStream;
 use tokio::time::timeout;
@@ -53,10 +57,10 @@ async fn esperar(
             if pend.is_empty() {
                 break;
             }
-            let mut r = Reader::new(pend);
-            match ServerPacket::decode(&mut r) {
-                Ok(Some(p)) => {
-                    let n = r.consumed();
+            // El servidor también manda paquetes extra al cliente nuevo (posiciones del grupo,
+            // correo...): se saltean.
+            match ao_protocol::decode_server(pend) {
+                DecodedServer::Packet(p, n) => {
                     pend.drain(..n);
                     if let ServerPacket::ErrorMsg { message } = &p {
                         return Err(message.clone());
@@ -65,8 +69,11 @@ async fn esperar(
                         return Ok(p);
                     }
                 }
-                Ok(None) => return Err(format!("ID desconocido {}", pend[0])),
-                Err(_) => break,
+                DecodedServer::Extra(_, n) => {
+                    pend.drain(..n);
+                }
+                DecodedServer::Unknown(id) => return Err(format!("ID desconocido {id}")),
+                _ => break,
             }
         }
         let mut buf = [0u8; 8192];
@@ -101,6 +108,8 @@ async fn entrar(
     let mut s = TcpStream::connect(addr).await.map_err(|e| e.to_string())?;
     let _ = s.set_nodelay(true);
     let mut pend = Vec::new();
+    // Saluda como el cliente nuevo: así el servidor acepta los comandos nuevos (/GLOBAL...).
+    s.write_all(&ao_protocol::hola_cliente_nuevo()).await.map_err(|e| e.to_string())?;
     s.write_all(&enc(&ClientPacket::ConnectAccount {
         user_name: cuenta.into(),
         user_password: "clave".into(),
@@ -252,6 +261,12 @@ async fn preparar(
     let Some((mut s, mut pend)) = conectar_pj(addr, id, &prefijo, &st).await else {
         return;
     };
+    // Con `LOADTEST_NIVEL=1` (y `[compat] beta_packet_enabled = true` en el servidor de prueba)
+    // los personajes pasan a nivel 50: así usan el chat global (nivel 5 o más), dejan de ser
+    // newbies para los guardias defensores y pelean de verdad fuera de la ciudad.
+    if std::env::var_os("LOADTEST_NIVEL").is_some() {
+        let _ = s.write_all(&enc(&ClientPacket::Beta { arg: 1 })).await;
+    }
     for k in 0..8 {
         let Ok((x, y)) = alejarse(&mut s, &mut pend, id + k * 3, 3).await else {
             break;
@@ -302,23 +317,20 @@ async fn cliente(addr: SocketAddr, id: u64, prefijo: String, hasta: Instant, st:
                     if debug {
                         pend.extend_from_slice(&buf[..n]);
                         loop {
-                            let mut r = Reader::new(&pend);
-                            match ServerPacket::decode(&mut r) {
-                                Ok(Some(p)) => {
-                                    let c = r.consumed();
-                                    pend.drain(..c);
-                                    let mut t = format!("{p:?}");
-                                    t.truncate(160);
-                                    ultimos.push_back(t);
-                                    if ultimos.len() > 4 {
-                                        ultimos.pop_front();
-                                    }
-                                }
-                                Ok(None) => {
+                            let (mut t, c) = match ao_protocol::decode_server(&pend) {
+                                DecodedServer::Packet(p, c) => (format!("{p:?}"), c),
+                                DecodedServer::Extra(p, c) => (format!("{p:?}"), c),
+                                DecodedServer::Unknown(_) => {
                                     pend.clear();
                                     break;
                                 }
-                                Err(_) => break,
+                                _ => break,
+                            };
+                            pend.drain(..c);
+                            t.truncate(160);
+                            ultimos.push_back(t);
+                            if ultimos.len() > 4 {
+                                ultimos.pop_front();
                             }
                         }
                     }
@@ -334,24 +346,34 @@ async fn cliente(addr: SocketAddr, id: u64, prefijo: String, hasta: Instant, st:
             x ^= x << 13;
             x ^= x >> 7;
             x ^= x << 17;
-            let p = match x % 10 {
+            let bytes = match x % 20 {
                 // Deriva: 2 de cada 3 pasos en la dirección preferida del cliente, así se
                 // dispersan lejos del punto de entrada en vez de amontonarse alrededor.
-                0..=4 => ClientPacket::Walk {
-                    heading: if x / 10 % 3 == 0 {
-                        1 + (x / 30 % 4) as u8
+                0..=9 => enc(&ClientPacket::Walk {
+                    heading: if x / 20 % 3 == 0 {
+                        1 + (x / 60 % 4) as u8
                     } else {
                         1 + (id % 4) as u8
                     },
-                },
-                5..=7 => ClientPacket::Attack,
-                8 => ClientPacket::Talk {
+                }),
+                10..=15 => enc(&ClientPacket::Attack),
+                16 => enc(&ClientPacket::Talk {
                     chat: format!("hola {}", x % 1000),
                     talk_mode: 1,
+                }),
+                // Opciones nuevas: chat global (con su anti-spam), grupos y correo.
+                17 => match x / 20 % 8 {
+                    0 => PaqueteExtraCliente::Comando { texto: format!("/GLOBAL hola a todos {}", x % 1000) }.bytes(),
+                    1 => enc(&ClientPacket::PartyCreate),
+                    2 => enc(&ClientPacket::PartyJoin),
+                    3 => enc(&ClientPacket::PartyLeave),
+                    4 => PaqueteExtraCliente::Comando { texto: "/CORREO".into() }.bytes(),
+                    5 => PaqueteExtraCliente::Comando { texto: format!("/FMSG hola faccion {}", x % 1000) }.bytes(),
+                    _ => enc(&ClientPacket::Meditate),
                 },
-                _ => ClientPacket::RequestPositionUpdate,
+                _ => enc(&ClientPacket::RequestPositionUpdate),
             };
-            if wr.write_all(&enc(&p)).await.is_err() {
+            if wr.write_all(&bytes).await.is_err() {
                 return;
             }
             st.enviados.fetch_add(1, Ordering::Relaxed);

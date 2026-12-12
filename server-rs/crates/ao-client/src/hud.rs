@@ -633,9 +633,16 @@ impl App {
                 y += 16.0;
             }
         }
+        if !self.user.muerto() && !self.user.combate && get_time() < self.aviso_combate {
+            let t = format!(
+                "No estás en modo combate: apretá {} para poder atacar.",
+                crate::teclas::nombre_visible(&self.cfg.teclas.modo_combate)
+            );
+            self.ui.texto_contorno(&t, vista.x + 6.0, vista.y + vista.h - 22.0, 13.0, Color::from_rgba(255, 200, 90, 255), true);
+        }
         if self.user.muerto() {
             self.ui.texto_contorno(
-                "Estás muerto. Buscá un sacerdote o escribí /RESUCITAR cerca de uno.",
+                "Estás muerto. Hacé doble clic en un sacerdote para resucitar (o usá la runa).",
                 vista.x + 6.0,
                 vista.y + vista.h - 22.0,
                 13.0,
@@ -924,7 +931,34 @@ impl App {
         let bx = 674.0;
         let botones = ["Estadísticas", "Clanes", "Party", "Mapa", "Opciones", "Salir"];
         for (i, t) in botones.iter().enumerate() {
-            let a = r(bx, 446.0 + i as f32 * 25.0, 118.0, 22.0);
+            let mut a = r(bx, 446.0 + i as f32 * 25.0, 118.0, 22.0);
+            // D-205: Party y Amigos comparten la fila.
+            if i == 2 {
+                a.w = 57.0;
+                let b = r(bx + 61.0, a.y, 57.0, 22.0);
+                self.ui.ayuda_si(b, "Tus amigos: quién está conectado y dónde (/AMIGOS)");
+                if self.ui.boton(b, "Amigos") && self.v.amigos.take().is_none() {
+                    self.abrir_amigos();
+                }
+            }
+            // D-191 / D-195: Clanes y Torneo, Mapa y Misiones comparten la fila.
+            if i == 1 || i == 3 {
+                a.w = 57.0;
+                let b = r(bx + 61.0, a.y, 57.0, 22.0);
+                let (t2, ayuda, cmd) = if i == 1 {
+                    ("Torneo", "Torneo 1 contra 1: estado e inscripción (/TORNEO, /PARTICIPAR)", "TORNEO")
+                } else {
+                    ("Misiones", "Diario de misiones (/QUEST). Los gobernadores ofrecen trabajo con doble clic.", "QUEST")
+                };
+                self.ui.ayuda_si(b, ayuda);
+                if self.ui.boton(b, t2) {
+                    if cmd == "QUEST" && self.v.quests.take().is_some() {
+                        // Segundo clic: cierra el diario.
+                    } else {
+                        self.comando_extra(cmd);
+                    }
+                }
+            }
             if self.ui.boton(a, t) {
                 match i {
                     0 => {

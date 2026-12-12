@@ -97,7 +97,9 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// (`PosicionesParty`); el servidor no se los manda a un cliente nuevo más viejo. 3: entiende
 /// `CorreoBandeja`/`CorreoAviso` y manda los [`extra::PaqueteExtraCliente`] (comandos de chat
 /// nuevos y correo, D-175..D-179); el servidor no los acepta de una conexión con versión menor.
-pub const VERSION_CLIENTE_NUEVO: u8 = 3;
+/// 4: entiende `ListaAmigos`, `OroBanco` y `PreguntaServidor` (D-205..D-210) y puede mandar
+/// `Comando` desde la pantalla de cuenta y la de recuperar contraseña (D-207/D-208).
+pub const VERSION_CLIENTE_NUEVO: u8 = 4;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

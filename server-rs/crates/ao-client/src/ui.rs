@@ -265,8 +265,12 @@ impl Ui {
         self.rueda = mouse_wheel().1;
         self.click_usado = false;
         self.chars.clear();
+        // Con Control apretado (Ctrl+A, Ctrl+C...) la letra no se escribe en el campo. AltGr
+        // llega como Control+Alt en Windows y escribe @, #, [...: ésos sí pasan.
+        let ctrl = is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl);
+        let alt = is_key_down(KeyCode::LeftAlt) || is_key_down(KeyCode::RightAlt);
         while let Some(c) = get_char_pressed() {
-            if !c.is_control() {
+            if !c.is_control() && !(ctrl && !alt) {
                 self.chars.push(c);
             }
         }

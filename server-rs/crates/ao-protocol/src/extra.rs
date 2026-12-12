@@ -21,6 +21,16 @@ pub const ID_CORREO_BANDEJA: u8 = 254;
 /// ID de [`PaqueteExtra::CorreoAviso`] (D-177).
 pub const ID_CORREO_AVISO: u8 = 255;
 
+/// ID de [`PaqueteExtra::ListaAmigos`] (D-205).
+pub const ID_LISTA_AMIGOS: u8 = 241;
+/// ID de [`PaqueteExtra::OroBanco`] (D-210).
+pub const ID_ORO_BANCO: u8 = 242;
+/// ID de [`PaqueteExtra::PreguntaServidor`] (D-206).
+pub const ID_PREGUNTA_SERVIDOR: u8 = 243;
+
+/// ID de [`PaqueteExtra::Quests`] (D-191). 244 queda libre.
+pub const ID_QUESTS: u8 = 245;
+
 /// ID de [`PaqueteExtraCliente::Comando`] (cliente → servidor, D-175).
 pub const ID_CLI_COMANDO: u8 = 252;
 /// ID de [`PaqueteExtraCliente::CorreoEnviar`] (cliente → servidor, D-177).
@@ -106,6 +116,65 @@ pub struct MiembroParty {
     pub y: u8,
 }
 
+/// Máximo de amigos y de pedidos de amistad que se mandan.
+pub const MAX_AMIGOS_PAQUETE: usize = 32;
+
+/// Un amigo de la lista (D-205).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Amigo {
+    pub nombre: String,
+    pub conectado: bool,
+    /// Mapa donde está (0 si no está conectado) y su nombre.
+    pub mapa: i16,
+    pub mapa_nombre: String,
+    pub nivel: u8,
+}
+
+/// Máximo de misiones y de objetivos por misión que se mandan.
+pub const MAX_QUESTS_PAQUETE: usize = 64;
+pub const MAX_OBJETIVOS_QUEST: usize = 12;
+
+/// Estado de una misión para el jugador en [`PaqueteExtra::Quests`] (D-191).
+pub mod estado_quest {
+    /// El NPC la ofrece y el jugador puede aceptarla.
+    pub const DISPONIBLE: u8 = 0;
+    /// Aceptada, faltan objetivos.
+    pub const EN_CURSO: u8 = 1;
+    /// Objetivos cumplidos: falta cobrarla.
+    pub const LISTA: u8 = 2;
+    /// Ya la cobró (y no se repite).
+    pub const HECHA: u8 = 3;
+    /// El NPC la ofrece pero el jugador no cumple los requisitos (ver `requisitos`).
+    pub const BLOQUEADA: u8 = 4;
+}
+
+/// Un objetivo de una misión con su avance ("Lobo", 4 de 10).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ObjetivoQuest {
+    pub texto: String,
+    pub hecho: i16,
+    pub total: i16,
+}
+
+/// Una misión como la ve el jugador (D-191).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct InfoQuest {
+    pub numero: i16,
+    pub nombre: String,
+    pub desc: String,
+    /// [`estado_quest`].
+    pub estado: u8,
+    pub objetivos: Vec<ObjetivoQuest>,
+    /// Recompensa ya armada ("800 monedas de oro, 1500 de experiencia, Poción Roja x10").
+    pub premio: String,
+    /// Requisitos ("Nivel 3 a 20") o, si está bloqueada, por qué.
+    pub requisitos: String,
+    /// Con quién se cobra ("Markman").
+    pub entregar_a: String,
+    /// `true` si se puede cobrar con el NPC con el que se habló (el que abrió la ventana).
+    pub se_entrega_aca: bool,
+}
+
 /// Un paquete extra del servidor.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PaqueteExtra {
@@ -126,6 +195,28 @@ pub enum PaqueteExtra {
     /// cantidad de materiales (byte) y por cada uno objeto (integer), nombre (string) y
     /// cantidad (integer).
     RecetasOficio { oficio: u8, recetas: Vec<Receta> },
+    /// La lista de amigos (D-205), los pedidos de amistad sin contestar y la pareja (D-206, vacío
+    /// si no está casado). Se manda al entrar, con `/AMIGOS` y cuando algo cambia (un amigo entra
+    /// o sale, se agrega o se quita). Formato: cantidad (byte) y por cada amigo nombre (string),
+    /// conectado (boolean), mapa (integer), nombre del mapa (string) y nivel (byte); cantidad de
+    /// pedidos (byte) y sus nombres (strings); pareja (string) y si está conectada (boolean).
+    ListaAmigos { amigos: Vec<Amigo>, pedidos: Vec<String>, pareja: String, pareja_conectada: bool },
+    /// El oro depositado en el banco (D-210): al abrir la bóveda y cada vez que cambia mientras
+    /// está abierta. Formato: long.
+    OroBanco { oro: i32 },
+    /// Una pregunta de sí o no (D-206: propuesta de casamiento, pedido de amistad): si el jugador
+    /// acepta, el cliente manda `comando` en un [`PaqueteExtraCliente::Comando`]. Formato: texto y
+    /// comando (strings).
+    PreguntaServidor { texto: String, comando: String },
+    /// Misiones (D-191): las que ofrece un NPC de misiones (`npc` = su nombre) o, con `npc`
+    /// vacío, el diario del jugador (las que tiene aceptadas). `abrir` = abrir la ventana; si es
+    /// `false` sólo se actualiza si ya está abierta (avance al matar). El cliente contesta con
+    /// `Comando` "QUEST ACEPTAR n", "QUEST ENTREGAR n", "QUEST ABANDONAR n" o "QUEST".
+    /// Formato: npc (string), abrir (boolean), cantidad (byte) y por cada misión número
+    /// (integer), nombre, descripción (strings), estado (byte), cantidad de objetivos (byte) y
+    /// por cada uno texto (string), hecho y total (integers); premio, requisitos y entregar a
+    /// (strings) y se entrega acá (boolean).
+    Quests { npc: String, abrir: bool, quests: Vec<InfoQuest> },
 }
 
 impl PaqueteExtra {
@@ -136,6 +227,10 @@ impl PaqueteExtra {
             PaqueteExtra::CorreoBandeja { .. } => ID_CORREO_BANDEJA,
             PaqueteExtra::CorreoAviso { .. } => ID_CORREO_AVISO,
             PaqueteExtra::RecetasOficio { .. } => ID_RECETAS_OFICIO,
+            PaqueteExtra::ListaAmigos { .. } => ID_LISTA_AMIGOS,
+            PaqueteExtra::OroBanco { .. } => ID_ORO_BANCO,
+            PaqueteExtra::PreguntaServidor { .. } => ID_PREGUNTA_SERVIDOR,
+            PaqueteExtra::Quests { .. } => ID_QUESTS,
         }
     }
 
@@ -145,12 +240,24 @@ impl PaqueteExtra {
             PaqueteExtra::PosicionesParty { .. } => 2,
             PaqueteExtra::CorreoBandeja { .. } | PaqueteExtra::CorreoAviso { .. } => 3,
             PaqueteExtra::RecetasOficio { .. } => 3,
+            PaqueteExtra::ListaAmigos { .. } | PaqueteExtra::OroBanco { .. } | PaqueteExtra::PreguntaServidor { .. } => 4,
+            PaqueteExtra::Quests { .. } => 4,
         }
     }
 
     /// ¿`id` es de un paquete extra?
     pub fn es_extra(id: u8) -> bool {
-        matches!(id, ID_POSICIONES_PARTY | ID_CORREO_BANDEJA | ID_CORREO_AVISO | ID_RECETAS_OFICIO)
+        matches!(
+            id,
+            ID_POSICIONES_PARTY
+                | ID_CORREO_BANDEJA
+                | ID_CORREO_AVISO
+                | ID_RECETAS_OFICIO
+                | ID_LISTA_AMIGOS
+                | ID_ORO_BANCO
+                | ID_PREGUNTA_SERVIDOR
+                | ID_QUESTS
+        )
     }
 
     pub fn encode(&self, q: &mut ByteQueue) -> QResult<()> {
@@ -196,6 +303,52 @@ impl PaqueteExtra {
                         q.write_ascii_string(&mat.nombre)?;
                         q.write_integer(mat.cantidad)?;
                     }
+                }
+            }
+            PaqueteExtra::ListaAmigos { amigos, pedidos, pareja, pareja_conectada } => {
+                let n = amigos.len().min(MAX_AMIGOS_PAQUETE);
+                q.write_byte(n as u8)?;
+                for a in &amigos[..n] {
+                    q.write_ascii_string(&a.nombre)?;
+                    q.write_boolean(a.conectado)?;
+                    q.write_integer(a.mapa)?;
+                    q.write_ascii_string(&a.mapa_nombre)?;
+                    q.write_byte(a.nivel)?;
+                }
+                let n = pedidos.len().min(MAX_AMIGOS_PAQUETE);
+                q.write_byte(n as u8)?;
+                for p in &pedidos[..n] {
+                    q.write_ascii_string(p)?;
+                }
+                q.write_ascii_string(pareja)?;
+                q.write_boolean(*pareja_conectada)?;
+            }
+            PaqueteExtra::OroBanco { oro } => q.write_long(*oro)?,
+            PaqueteExtra::PreguntaServidor { texto, comando } => {
+                q.write_ascii_string(texto)?;
+                q.write_ascii_string(comando)?;
+            }
+            PaqueteExtra::Quests { npc, abrir, quests } => {
+                q.write_ascii_string(npc)?;
+                q.write_boolean(*abrir)?;
+                let n = quests.len().min(MAX_QUESTS_PAQUETE);
+                q.write_byte(n as u8)?;
+                for x in &quests[..n] {
+                    q.write_integer(x.numero)?;
+                    q.write_ascii_string(&x.nombre)?;
+                    q.write_ascii_string(&x.desc)?;
+                    q.write_byte(x.estado)?;
+                    let m = x.objetivos.len().min(MAX_OBJETIVOS_QUEST);
+                    q.write_byte(m as u8)?;
+                    for o in &x.objetivos[..m] {
+                        q.write_ascii_string(&o.texto)?;
+                        q.write_integer(o.hecho)?;
+                        q.write_integer(o.total)?;
+                    }
+                    q.write_ascii_string(&x.premio)?;
+                    q.write_ascii_string(&x.requisitos)?;
+                    q.write_ascii_string(&x.entregar_a)?;
+                    q.write_boolean(x.se_entrega_aca)?;
                 }
             }
         }
@@ -262,12 +415,67 @@ impl PaqueteExtra {
                 }
                 PaqueteExtra::RecetasOficio { oficio, recetas }
             }
+            ID_LISTA_AMIGOS => {
+                let n = (r.byte()? as usize).min(MAX_AMIGOS_PAQUETE);
+                let mut amigos = Vec::with_capacity(n);
+                for _ in 0..n {
+                    amigos.push(Amigo {
+                        nombre: r.string()?,
+                        conectado: r.boolean()?,
+                        mapa: r.integer()?,
+                        mapa_nombre: r.string()?,
+                        nivel: r.byte()?,
+                    });
+                }
+                let n = (r.byte()? as usize).min(MAX_AMIGOS_PAQUETE);
+                let mut pedidos = Vec::with_capacity(n);
+                for _ in 0..n {
+                    pedidos.push(r.string()?);
+                }
+                PaqueteExtra::ListaAmigos { amigos, pedidos, pareja: r.string()?, pareja_conectada: r.boolean()? }
+            }
+            ID_ORO_BANCO => PaqueteExtra::OroBanco { oro: r.long()? },
+            ID_PREGUNTA_SERVIDOR => PaqueteExtra::PreguntaServidor { texto: r.string()?, comando: r.string()? },
+            ID_QUESTS => {
+                let npc = r.string()?;
+                let abrir = r.boolean()?;
+                let n = (r.byte()? as usize).min(MAX_QUESTS_PAQUETE);
+                let mut quests = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let numero = r.integer()?;
+                    let nombre = r.string()?;
+                    let desc = r.string()?;
+                    let estado = r.byte()?;
+                    let m = (r.byte()? as usize).min(MAX_OBJETIVOS_QUEST);
+                    let mut objetivos = Vec::with_capacity(m);
+                    for _ in 0..m {
+                        objetivos.push(ObjetivoQuest { texto: r.string()?, hecho: r.integer()?, total: r.integer()? });
+                    }
+                    quests.push(InfoQuest {
+                        numero,
+                        nombre,
+                        desc,
+                        estado,
+                        objetivos,
+                        premio: r.string()?,
+                        requisitos: r.string()?,
+                        entregar_a: r.string()?,
+                        se_entrega_aca: r.boolean()?,
+                    });
+                }
+                PaqueteExtra::Quests { npc, abrir, quests }
+            }
             _ => return Ok(None),
         }))
     }
 }
 
 /// Un paquete extra del cliente nuevo al servidor (versión del saludo ≥ 3).
+///
+/// Todos piden un personaje en juego, salvo un [`PaqueteExtraCliente::Comando`] de cuenta
+/// (D-207/D-208: `BORRARPJ nombre|clave` desde la pantalla de la cuenta y
+/// `RECUPERAR cuenta[|respuesta|nueva]` desde la de conectar), que el servidor acepta antes de
+/// entrar; cualquier otro paquete extra sin personaje cierra la conexión.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum PaqueteExtraCliente {
     /// Un comando de chat que el protocolo del VB6 no tiene (`/GLOBAL`, `/FMSG`, `/TRANSFERIR`,
@@ -445,6 +653,73 @@ mod tests {
         }
         // El 251 sigue siendo `PosicionesParty`.
         assert_eq!(PaqueteExtra::PosicionesParty { miembros: vec![] }.id(), 251);
+    }
+
+    #[test]
+    fn amigos_banco_y_pregunta_ida_y_vuelta() {
+        let ps = [
+            PaqueteExtra::ListaAmigos {
+                amigos: vec![
+                    Amigo { nombre: "Pepe".into(), conectado: true, mapa: 1, mapa_nombre: "Ullathorpe".into(), nivel: 20 },
+                    Amigo { nombre: "Ana María".into(), ..Default::default() },
+                ],
+                pedidos: vec!["Juan".into()],
+                pareja: "Lola".into(),
+                pareja_conectada: false,
+            },
+            PaqueteExtra::ListaAmigos { amigos: vec![], pedidos: vec![], pareja: String::new(), pareja_conectada: false },
+            PaqueteExtra::OroBanco { oro: 123_456 },
+            PaqueteExtra::PreguntaServidor { texto: "¿Aceptás?".into(), comando: "ACEPTO Pepe".into() },
+        ];
+        for p in ps {
+            let b = p.bytes();
+            assert!(PaqueteExtra::es_extra(b[0]));
+            assert!(b[0] >= crate::server::SERVER_PACKET_COUNT && b[0] != crate::ID_HOLA_CLIENTE_NUEVO);
+            assert_eq!(p.version_minima(), 4);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= 4) };
+    }
+
+    #[test]
+    fn quests_ida_y_vuelta() {
+        let ps = [
+            PaqueteExtra::Quests {
+                npc: "Markman".into(),
+                abrir: true,
+                quests: vec![
+                    InfoQuest {
+                        numero: 2,
+                        nombre: "La manada de lobos".into(),
+                        desc: "Los lobos atacan a los viajeros.".into(),
+                        estado: estado_quest::EN_CURSO,
+                        objetivos: vec![ObjetivoQuest { texto: "Matar Lobo".into(), hecho: 4, total: 10 }],
+                        premio: "800 monedas de oro, 1500 de experiencia".into(),
+                        requisitos: "Nivel 3 a 20".into(),
+                        entregar_a: "Markman".into(),
+                        se_entrega_aca: true,
+                    },
+                    InfoQuest { numero: 3, nombre: "Leña".into(), estado: estado_quest::BLOQUEADA, ..Default::default() },
+                ],
+            },
+            PaqueteExtra::Quests { npc: String::new(), abrir: false, quests: vec![] },
+        ];
+        for p in ps {
+            let b = p.bytes();
+            assert_eq!(b[0], ID_QUESTS);
+            assert!(PaqueteExtra::es_extra(b[0]));
+            assert!(b[0] >= crate::server::SERVER_PACKET_COUNT && b[0] != crate::ID_HOLA_CLIENTE_NUEVO);
+            assert!(p.version_minima() <= crate::VERSION_CLIENTE_NUEVO);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
+        }
     }
 
     #[test]

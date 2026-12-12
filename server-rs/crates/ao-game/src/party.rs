@@ -450,7 +450,11 @@ impl World {
             self.write_console_msg(
                 1,
                 ui,
-                "Tu carisma y liderazgo no son suficientes para liderar una party.",
+                // D-220: el VB6 no decía qué hace falta; un jugador nuevo no sabía qué subir.
+                &format!(
+                    "Tu carisma y liderazgo no son suficientes para liderar una party: carisma {car} × liderazgo {lid} = {}, hace falta 100 o más (subí la skill Liderazgo).",
+                    car * lid
+                ),
                 font::PARTY,
             );
             false

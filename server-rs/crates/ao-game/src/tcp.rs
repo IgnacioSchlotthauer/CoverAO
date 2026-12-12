@@ -455,6 +455,8 @@ impl World {
                     tracing::error!("Error en SaveUser");
                     return;
                 }
+                // D-190: misiones en `[QUESTS]`.
+                self.guardar_quests(ui, &path);
                 if !account.is_empty() {
                     if let Err(e) = add_user_in_account(&self.paths, name, account) {
                         tracing::error!("Error en SaveUser ({e})");
@@ -963,6 +965,8 @@ impl World {
         self.write_logged(name, "1");
         // D-175..D-179: estado social limpio y aviso de correo nuevo.
         self.sociales_al_entrar(ui);
+        // D-190: misiones del charfile.
+        self.quests_al_entrar(ui);
         self.map_info_mut(pos.map)?.num_users += 1;
         if self.users[ui as usize].stats.skill_pts > 0 {
             let skills = self.users[ui as usize].stats.user_skills;
@@ -1485,6 +1489,8 @@ impl World {
     fn close_user_inner(&mut self, ui: i16) -> VbResult<()> {
         // D-178: desconectarse en un reto es rendirse (antes de guardar la posición de origen).
         self.sociales_al_salir(ui);
+        // D-195: el que se va peleando en un torneo pierde (y sale de la sala antes de guardar).
+        self.torneo_abandono(ui);
         let an = self.users[ui as usize].flags.atacado_por_npc;
         if an > 0 {
             let n = self.npc_mut_checked(an as i32)?;

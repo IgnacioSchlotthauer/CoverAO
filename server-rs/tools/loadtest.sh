@@ -6,8 +6,34 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 N=${1:-200}; SECS=${2:-300}; PORT=${3:-17666}
 WORK=$(mktemp -d /tmp/coverao-load.XXXXXX)
+# Datos como en producción: Servidor/ con lo de datos-editados/ encima (enlaces simbólicos,
+# como `enlazar` en ao-server/tests/alineacion.rs).
+python3 - "$(cd .. && pwd)" "$WORK/data" <<'PY'
+import os, sys
+raiz, dst = sys.argv[1], sys.argv[2]
+def enlazar(src, dst, reemplazar):
+    os.makedirs(dst, exist_ok=True)
+    for n in os.listdir(src):
+        if not reemplazar and n == "Codigo":
+            continue
+        p = os.path.join(src, n)
+        if os.path.isdir(p):
+            d = next((os.path.join(dst, x) for x in os.listdir(dst) if x.lower() == n.lower()), os.path.join(dst, n))
+            enlazar(p, d, reemplazar)
+        else:
+            if reemplazar:
+                for x in os.listdir(dst):
+                    if x.lower() == n.lower():
+                        os.remove(os.path.join(dst, x))
+            os.symlink(p, os.path.join(dst, n))
+enlazar(os.path.join(raiz, "Servidor"), dst, False)
+enlazar(os.path.join(raiz, "datos-editados"), dst, True)
+PY
+# Todas las opciones de [compat] quedan en su valor por defecto (las nuevas encendidas: correo,
+# chat global, guardias defensores...). El paquete Beta sólo para subir a nivel 50 a los
+# personajes de prueba en la pasada `preparar` (LOADTEST_NIVEL).
 cat > "$WORK/server.toml" <<TOML
-data_dir = "$(cd ../Servidor && pwd)"
+data_dir = "$WORK/data"
 save_dir = "$WORK/run-data"
 [network]
 bind = "127.0.0.1"
@@ -16,6 +42,7 @@ port = $PORT
 level = "warn"
 [compat]
 limite_conexiones_ip = false
+beta_packet_enabled = true
 TOML
 cargo build --release -q --bin ao-server --bin loadtest
 ./target/release/ao-server "$WORK/server.toml" > "$WORK/server.log" 2>&1 &
@@ -26,7 +53,7 @@ for _ in $(seq 1 120); do
   sleep 0.5
 done
 # Pasada 1: crear los personajes y dejarlos repartidos (ver la doc de loadtest.rs).
-./target/release/loadtest 127.0.0.1:$PORT "$N" 0 lt preparar | tee "$WORK/preparar.txt"
+LOADTEST_NIVEL=1 ./target/release/loadtest 127.0.0.1:$PORT "$N" 0 lt preparar | tee "$WORK/preparar.txt"
 HZ=$(getconf CLK_TCK)
 cpu_ticks() { awk '{print $14+$15}' /proc/$SRV/stat; }
 echo "t_s rss_kib cpu_pct threads" > "$WORK/metrics.txt"

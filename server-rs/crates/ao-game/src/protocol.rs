@@ -173,21 +173,35 @@ impl World {
     /// versión vieja o datos inválidos).
     fn paquete_extra_cliente(&mut self, ui: i16) -> Option<bool> {
         let u = &self.users[ui as usize];
-        if !u.flags.user_logged
-            || u.cliente_nuevo_version < ao_protocol::PaqueteExtraCliente::VERSION_MINIMA
-        {
+        if u.cliente_nuevo_version < ao_protocol::PaqueteExtraCliente::VERSION_MINIMA {
             return None;
         }
+        let logueado = u.flags.user_logged;
         let mut r = ao_protocol::Reader::new(u.incoming_data.as_slice());
         let p = match ao_protocol::PaqueteExtraCliente::decode(&mut r) {
             Ok(Some(p)) => p,
             Err(ao_protocol::QueueError::NotEnoughData) => return Some(false),
             _ => return None,
         };
+        // D-207/D-208: sin personaje en juego sólo se aceptan borrar personaje y recuperar
+        // la contraseña (pantallas de cuenta y de entrada del cliente nuevo).
+        if !logueado {
+            match &p {
+                ao_protocol::PaqueteExtraCliente::Comando { texto }
+                    if crate::cuentas_cliente::es_comando_de_cuenta(texto) => {}
+                _ => return None,
+            }
+        }
         let n = r.consumed();
         let u = &mut self.users[ui as usize];
         u.incoming_data.remove(n);
         u.counters.idle_count = 0;
+        if !logueado {
+            if let ao_protocol::PaqueteExtraCliente::Comando { texto } = p {
+                self.comando_de_cuenta(ui, &texto);
+            }
+            return Some(true);
+        }
         if let Err(e) = self.handle_extra_cliente(ui, p) {
             tracing::error!(
                 "Error: {} [{}] - UserIndex: {} - producido al manejar un paquete extra",

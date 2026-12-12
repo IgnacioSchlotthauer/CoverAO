@@ -4188,7 +4188,7 @@ LocaleID=130
 [NPC150] ' Gobernador
 Name=Aleroy
 NpcType=13
-Desc=Saludos, soy el gobernador de Nix.
+Desc=Saludos, soy Aleroy, gobernador. Si buscas trabajo, hazme doble clic.
 Head=16
 Body=50
 Heading=3
@@ -4202,7 +4202,7 @@ LocaleID=136
 [NPC151] ' Gobernador ulla
 Name=Markman
 NpcType=13
-Desc=¡Bienvenido, viajero!
+Desc=¡Bienvenido, viajero! Siempre hay trabajo para quien lo busca: hazme doble clic.
 Head=0
 Body=4
 Heading=3
@@ -4216,7 +4216,7 @@ LocaleID=137
 [NPC152] ' Gobernadora arghal
 Name=Namatuflê
 NpcType=13
-Desc=Saludos, viajero.
+Desc=Saludos, viajero. Si tienes coraje, hazme doble clic: tengo un trabajo para ti.
 Head=175
 Body=214
 Heading=3
@@ -4231,7 +4231,7 @@ LocaleID=138
 [NPC153] ' Gobernador tiama
 Name=Johnson
 NpcType=13
-Desc=¡Qué fría la tundra de Tiama!
+Desc=La avanzada necesita a sus mejores guerreros. Hazme doble clic si eres uno de ellos.
 Head=207
 Body=256
 Heading=3

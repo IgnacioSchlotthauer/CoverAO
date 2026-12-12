@@ -66,7 +66,10 @@ pub fn preparar_mensaje_foro(titulo: &str, texto: &str) -> Result<(String, Strin
 }
 
 /// Consejos de `frmtip`.
-pub const CONSEJOS: [&str; 16] = [
+pub const CONSEJOS: [&str; 18] = [
+    // Los dos primeros son los que ve un personaje recién creado (`dar_consejo`).
+    "Para atacar tenés que estar en modo combate: apretá C (abajo, junto al minimapa, aparece una espada) y después Control mirando a la criatura.",
+    "Si sos nuevo, andá al Newbie Dungeon: Nix, Rinkel, Illiandor y otras ciudades tienen una casa con la entrada. Sólo entran newbies y tiene sacerdote.",
     "Con F1 a F11 tenés macros: hacé clic derecho en un cuadro de abajo para asignarle un comando, un hechizo o un objeto.",
     "Arrastrá objetos y hechizos a la barra de atajos y usalos con las teclas 1 a 0.",
     "El seguro (tecla * del teclado numérico) evita que ataques por error a un ciudadano de tu bando.",
@@ -401,7 +404,8 @@ impl App {
             return;
         }
         self.ya_dio_consejo = true;
-        self.v.consejo = Some(macroquad::rand::gen_range(0, CONSEJOS.len()));
+        // Un personaje recién creado ve primero cómo atacar (C-071).
+        self.v.consejo = Some(if std::mem::take(&mut self.recien_creado) { 0 } else { macroquad::rand::gen_range(0, CONSEJOS.len()) });
     }
 
     /// `frmtip` (312×131): el consejo, *Aceptar* y "Mostrar próxima vez".

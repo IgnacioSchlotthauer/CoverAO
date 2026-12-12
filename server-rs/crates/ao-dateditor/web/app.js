@@ -1258,8 +1258,52 @@ function ayudaGenerica(arch, sec, clave, valor) {
     const nom = S.nombres.npcs.get(n);
     return 'Número de NPC' + (nom ? ' → ' + nom : ' (no existe ese NPC)');
   }
+  if (arch === 'quests' && /^QUEST\d+$/i.test(sec)) return ayudaQuest(k, valor, n);
   if (arch === 'ciudades') return { MAPA: 'Número de mapa', X: 'Columna (1 a 100)', Y: 'Fila (1 a 100)' }[mayus(k)] || '';
   return '';
+}
+
+// Misiones (D-190): qué significa cada clave de Dat/Quests.dat.
+function ayudaQuest(k, valor, n) {
+  const npc = x => { const nom = S.nombres.npcs.get(x); return nom ? ' → ' + nom : x ? ' (no existe ese NPC)' : ''; };
+  const obj = x => { const nom = S.nombres.objetos.get(x); return nom ? ' → ' + nom : x ? ' (no existe ese objeto)' : ''; };
+  const par = () => { const [a, b] = String(valor).split('-').map(t => val(t)); return [a || 0, b || 0]; };
+  const K = mayus(k);
+  if (K === 'NOMBRE') return 'Nombre de la misión que ve el jugador.';
+  if (K === 'DESC') return 'Texto que cuenta el NPC al ofrecerla (una línea).';
+  if (K === 'FIN') return 'Lo que dice el NPC al entregarla (opcional).';
+  if (K === 'NPC') return 'NPC que da la misión (tipo 13 en NPCs.dat)' + npc(n);
+  if (K === 'MAPA') return 'Mapas donde ese NPC la ofrece, separados por guiones (1-34). Vacío = en cualquier mapa.';
+  if (K === 'NIVELMIN') return 'Nivel mínimo para aceptarla (0 = sin mínimo).';
+  if (K === 'NIVELMAX') return 'Nivel máximo para aceptarla (0 = sin máximo).';
+  if (K === 'FACCION') return ['0 = cualquiera', '1 = Imperio (ciudadanos y Armada Real)', '2 = República (republicanos y Milicia)', '3 = Caos (renegados y Legión Oscura)'][n] || '0 a 3';
+  if (K === 'REQUIERE') return n ? 'Hay que haber terminado antes la misión ' + n : '0 = no requiere otra misión.';
+  if (K === 'REPETIBLE') return n ? '1 = se puede hacer de nuevo después de entregarla.' : '0 = una sola vez por personaje.';
+  if (/^MATAR\d$/.test(K)) { const [a, b] = par(); return `NPC-cantidad: matar ${b || '?'} de` + npc(a); }
+  if (/^TRAER\d$/.test(K)) { const [a, b] = par(); return `Objeto-cantidad: llevar ${b || '?'} de` + obj(a) + ' (se los quita al entregar)'; }
+  if (K === 'HABLAR') return 'Hay que hacer doble clic sobre este NPC' + npc(n);
+  if (K === 'ENTREGAR') return 'NPC al que se entrega (vacío o 0 = el mismo que la dio)' + npc(n);
+  if (K === 'ORO') return 'Oro de premio (lo que no entra en la billetera va al banco).';
+  if (K === 'EXP') return 'Experiencia de premio.';
+  if (/^OBJ\d$/.test(K)) { const [a, b] = par(); return `Objeto-cantidad de premio: ${b || 1} de` + obj(a); }
+  return '';
+}
+
+function botonNuevaQuest(panel) {
+  const b = h('button', null, 'Nueva misión (copia de la última)');
+  b.addEventListener('click', async () => {
+    let d;
+    try { d = await api('/api/archivo?archivo=quests'); } catch (e) { toast(e.message, true); return; }
+    const nums = d.secciones.map(s => /^QUEST(\d+)$/i.exec(s.nombre)).filter(Boolean).map(m => +m[1]);
+    const cuerpo = { archivo: 'quests' };
+    if (nums.length) cuerpo.copiar_de = Math.max(...nums);
+    let r;
+    try { r = await api('/api/nuevo', cuerpo); } catch (e) { toast(e.message, true); return; }
+    await actualizarEstado();
+    toast('Creada la misión ' + (r.num ?? '') + '. Cambiale el nombre y los objetivos abajo.');
+    pintarOtros(panel);
+  });
+  return b;
 }
 
 async function pintarOtros(panel) {
@@ -1272,7 +1316,7 @@ async function pintarOtros(panel) {
   const cont = h('div', { class: 'secciones-otros' });
   panel.replaceChildren(h('div', { class: 'tarjeta' }, h('h2', null, 'Otros archivos'),
     h('p', { class: 'chico gris' }, 'Edición directa de cualquier clave. Para GMs y balance hay pantallas más cómodas arriba.'),
-    h('div', { class: 'fila-botones' }, sel, filtro)), cont);
+    h('div', { class: 'fila-botones' }, sel, filtro, elegido === 'quests' ? botonNuevaQuest(panel) : null)), cont);
   let d;
   try { d = await api('/api/archivo?archivo=' + elegido); } catch (e) { cont.replaceChildren(h('div', { class: 'tarjeta' }, e.message)); return; }
   const pintar = () => {

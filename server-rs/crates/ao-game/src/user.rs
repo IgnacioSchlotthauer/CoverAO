@@ -427,6 +427,8 @@ pub struct User {
     pub posiciones_party_enviadas: Option<Vec<ao_protocol::MiembroParty>>,
     /// D-175..D-179: estado del chat global, del correo abierto y de los retos.
     pub social: crate::sociales::EstadoSocial,
+    /// D-190: misiones aceptadas y cobradas (`[QUESTS]` del charfile).
+    pub quests: crate::quests::EstadoQuests,
 }
 
 impl Default for User {
@@ -475,6 +477,7 @@ impl Default for User {
             cliente_nuevo_version: 0,
             posiciones_party_enviadas: None,
             social: Default::default(),
+            quests: Default::default(),
         }
     }
 }

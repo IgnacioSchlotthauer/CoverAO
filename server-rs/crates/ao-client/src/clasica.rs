@@ -279,11 +279,12 @@ impl App {
             self.v.menu_chat = !self.v.menu_chat;
         }
         if self.v.menu_chat {
-            let a = r(508.0, 134.0, 49.0, 82.0);
+            let a = r(508.0, 134.0, 49.0, 98.0);
             self.zonas.push(a);
             self.ui.rect(a, BLACK);
             self.ui.borde(a, rgb(110, 110, 110));
-            let items = [("Global", ";"), ("Gritar", "-"), ("Mp", "\\nick "), ("Msj gm", "/denunciar "), ("Rápidos", "/MENSAJES")];
+            // D-205: "Amigos" abre la ventana de amigos.
+            let items = [("Global", ";"), ("Gritar", "-"), ("Mp", "\\nick "), ("Msj gm", "/denunciar "), ("Rápidos", "/MENSAJES"), ("Amigos", "/AMIGOS")];
             for (i, (t, pre)) in items.iter().enumerate() {
                 let f = r(a.x + 1.0, a.y + 1.0 + i as f32 * 16.0, a.w - 2.0, 16.0);
                 if f.contiene(self.ui.mouse) {
@@ -292,7 +293,7 @@ impl App {
                 self.ui.texto(t, f.x + 3.0, f.y + 2.0, 11.0, BLANCO);
                 if self.boton_fondo(f) {
                     self.v.menu_chat = false;
-                    if *pre == "/MENSAJES" {
+                    if *pre == "/MENSAJES" || *pre == "/AMIGOS" {
                         // `frmMessageTxt`: los mensajes predefinidos.
                         self.comando(pre);
                         continue;
@@ -577,8 +578,9 @@ impl App {
                     }
                     2 => self.enviar(C::RequestGuildLeaderInfo),
                     5 => self.abrir_opciones(),
-                    3 => self.consola_fuente("Las quests todavía no están disponibles en CoverAO.", 3, Canal::Chat),
-                    _ => self.consola_fuente("Los torneos todavía no están disponibles en CoverAO.", 3, Canal::Chat),
+                    // D-191 / D-195: el diario de misiones y el estado del torneo.
+                    3 => self.comando_extra("QUEST"),
+                    _ => self.comando_extra("TORNEO"),
                 }
             }
         }
@@ -1338,11 +1340,25 @@ impl App {
             self.ui.rect(tira, Color::new(0.06, 0.06, 0.07, 0.94));
             self.ui.bisel(tira, true);
             let oro = format!("Oro: {}", crate::datos_juego::miles(self.user.oro as i64));
-            self.ui.texto_caja(&oro, r(tira.x + 10.0, tira.y + 8.0, 134.0, 18.0), ui::Alin::Izq, 12.0, ui::M_TEXTO, true, ui::Trazo::Sombra);
+            // D-210: con el oro depositado, en dos renglones.
+            match self.v.oro_banco {
+                Some(b) => {
+                    self.ui.texto_caja(&oro, r(tira.x + 10.0, tira.y + 2.0, 134.0, 15.0), ui::Alin::Izq, 11.0, ui::M_TEXTO, true, ui::Trazo::Sombra);
+                    let b = format!("Banco: {}", crate::datos_juego::miles(b as i64));
+                    self.ui.texto_caja(&b, r(tira.x + 10.0, tira.y + 17.0, 134.0, 15.0), ui::Alin::Izq, 11.0, Color::from_rgba(255, 215, 80, 255), true, ui::Trazo::Sombra);
+                }
+                None => self.ui.texto_caja(&oro, r(tira.x + 10.0, tira.y + 8.0, 134.0, 18.0), ui::Alin::Izq, 12.0, ui::M_TEXTO, true, ui::Trazo::Sombra),
+            }
         } else {
             self.ui.rect(tira, rgb(212, 208, 200));
             self.ui.borde(tira, rgb(128, 128, 128));
-            self.ui.texto(&format!("Oro: {}", self.user.oro), tira.x + 8.0, tira.y + 10.0, 11.0, BLACK);
+            match self.v.oro_banco {
+                Some(b) => {
+                    self.ui.texto(&format!("Oro: {}", self.user.oro), tira.x + 8.0, tira.y + 4.0, 11.0, BLACK);
+                    self.ui.texto(&format!("Banco: {b}"), tira.x + 8.0, tira.y + 18.0, 11.0, BLACK);
+                }
+                None => self.ui.texto(&format!("Oro: {}", self.user.oro), tira.x + 8.0, tira.y + 10.0, 11.0, BLACK),
+            }
             self.ui.campo_colores = Some((WHITE, BLACK));
         }
         let m = self.ui.medieval;

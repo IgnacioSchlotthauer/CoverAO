@@ -5,6 +5,7 @@
 #![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
 
 mod actualizar;
+mod amigos;
 mod app;
 mod clasica;
 mod cursores;
@@ -26,6 +27,7 @@ mod mundo;
 mod oficios;
 mod pantalla;
 mod pantallas;
+mod quests;
 mod particulas;
 mod recursos;
 mod red;
@@ -87,6 +89,11 @@ async fn main() {
     let carpeta = config::carpeta_exe();
     registro::iniciar(&carpeta);
     registro::info(concat!("CoverAO ", env!("CARGO_PKG_VERSION"), " iniciando"));
+    // Sin semilla `macroquad::rand` da siempre la misma secuencia: el consejo del día era
+    // siempre el primero (C-072).
+    macroquad::rand::srand(
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1),
+    );
     let ruta_cfg = ruta_config();
     let (cfg, aviso) = Config::leer(&ruta_cfg);
     if let Some(a) = &aviso {
@@ -163,7 +170,14 @@ async fn main() {
         match app.pantalla {
             Pantalla::Conectar => app.pantalla_conectar(),
             Pantalla::CrearCuenta => app.pantalla_crear_cuenta(),
-            Pantalla::Cuenta => app.pantalla_cuenta(),
+            Pantalla::Recuperar => app.pantalla_recuperar(),
+            Pantalla::Cuenta => {
+                // D-207: con la confirmación de borrar abierta, la cuenta no recibe la entrada.
+                let t = app.ui.tomar_entrada(app.borrar_pj.is_some());
+                app.pantalla_cuenta();
+                app.ui.devolver_entrada(t);
+                app.dialogo_borrar_pj();
+            }
             Pantalla::CrearPj => app.pantalla_crear_pj(),
             Pantalla::Juego => {
                 app.pantalla_juego(ms);

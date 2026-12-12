@@ -84,6 +84,8 @@ pub struct GameData {
     pub ciudades_faccion: std::collections::BTreeMap<i16, crate::ciudades::CiudadMapa>,
     /// `[DEFENSA]` de `Dat/CiudadesFaccion.dat` (D-120): guardias defensores.
     pub defensa_guardias: crate::ciudades::DefensaGuardias,
+    /// `Dat/Quests.dat` (D-190). Vacío si no existe.
+    pub quests: crate::quests::QuestDb,
     /// Errores no fatales (cada uno abortó la rutina indicada).
     pub load_errors: Vec<String>,
 }
@@ -181,6 +183,16 @@ impl GameData {
         d.ciudades = crate::ciudades::load_ciudades(paths);
         d.ciudades_faccion = crate::ciudades::load_ciudades_faccion(paths);
         d.defensa_guardias = crate::ciudades::load_defensa_guardias(paths);
+        d.quests = crate::quests::load_quests(paths);
+        let nobjs = d.objs.objs.len() as i16;
+        let npcs = d.npcs_dat.as_ref();
+        d.quests.revisar(
+            |n| npcs.map_or(true, |r| r.key_exists(&format!("NPC{n}"))),
+            |o| o <= nobjs && !d.objs.objs[(o - 1) as usize].name.is_empty(),
+        );
+        for p in &d.quests.problemas {
+            d.load_errors.push(err("LoadQuests", p.clone()));
+        }
         d
     }
 }

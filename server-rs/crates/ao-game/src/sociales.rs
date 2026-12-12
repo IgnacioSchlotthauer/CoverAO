@@ -113,6 +113,19 @@ impl World {
             "OFERTAR" => self.ofertar(ui, args)?,
             "SUBASTA" => self.info_subasta(ui),
             "CORREO" => self.correo_resumen(ui),
+            // D-191 / D-195: misiones y torneos (`quests.rs`, `torneos.rs`).
+            "QUEST" | "QUESTS" => self.comando_quest(ui, args)?,
+            "TORNEO" => self.comando_torneo(ui, args)?,
+            "PARTICIPAR" => self.participar_torneo(ui)?,
+            "SALIRTORNEO" => self.salir_torneo(ui)?,
+            // D-205 / D-206: amigos y casamiento (`vinculos.rs`).
+            "AMIGOS" => self.listar_amigos(ui),
+            "ADDAMIGO" => self.agregar_amigo(ui, args),
+            "DELAMIGO" => self.quitar_amigo(ui, args),
+            "AMSG" => self.mensaje_amigos(ui, args),
+            "CASAR" => self.casar(ui, args),
+            "ACEPTO" => self.aceptar_casamiento(ui, args),
+            "DIVORCIO" => self.divorciar(ui),
             _ => self.info(ui, "Comando desconocido."),
         }
         Ok(())
@@ -394,6 +407,11 @@ impl World {
             }
         }
         self.users[ui as usize].stats.banco -= cant;
+        // D-210: la bóveda del cliente nuevo muestra el oro depositado.
+        self.enviar_oro_banco(ui);
+        if t > 0 {
+            self.enviar_oro_banco(t);
+        }
         let queda = self.users[ui as usize].stats.banco;
         self.info(
             ui,
@@ -417,6 +435,8 @@ impl World {
         if self.opts.correo {
             self.correo_al_entrar(ui);
         }
+        // D-205 / D-206: lista de amigos, aviso a los amigos y panel del cliente nuevo.
+        self.vinculos_al_entrar(ui);
     }
 
     /// Al salir del juego (antes de guardar): el que abandona un reto lo pierde.
@@ -424,6 +444,8 @@ impl World {
         if self.opts.retos {
             self.reto_abandono(ui);
         }
+        // D-205: los amigos se enteran de que salió.
+        self.vinculos_al_salir(ui);
     }
 
     /// Cada segundo (`PasarSegundo`): retos y subasta.

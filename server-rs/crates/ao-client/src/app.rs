@@ -86,6 +86,8 @@ pub enum Pantalla {
     Cuenta,
     CrearPj,
     Juego,
+    /// Recuperar la contraseña con la respuesta secreta (D-208).
+    Recuperar,
 }
 
 /// Qué hacer cuando se abre la conexión.
@@ -94,6 +96,8 @@ pub enum AlConectar {
     Nada,
     EntrarCuenta,
     CrearCuenta { mail: String, pregunta: u8, respuesta: String },
+    /// Mandar `RECUPERAR ...` (D-208): el servidor contesta y cierra.
+    Recuperar(String),
 }
 
 #[derive(Clone, Default, Debug)]
@@ -426,6 +430,8 @@ pub struct Ventanas {
     pub carpintero: Option<VCarpintero>,
     /// Alquimia o Sastrería (D-163/D-164, [`crate::oficios`]).
     pub oficio: Option<crate::oficios::VOficio>,
+    /// Misiones de un gobernador o diario (D-191, [`crate::quests`]).
+    pub quests: Option<crate::quests::VQuests>,
     pub lista: Option<VLista>,
     pub lider: Option<VLider>,
     pub fundar: Option<VFundar>,
@@ -470,6 +476,11 @@ pub struct Ventanas {
     pub mensajes_rapidos: Option<Vec<String>>,
     /// `frmtip`: consejo que se está mostrando.
     pub consejo: Option<usize>,
+    /// Ventana de amigos (D-205) y lo último que mandó el servidor.
+    pub amigos: Option<crate::amigos::VAmigos>,
+    pub datos_amigos: crate::amigos::DatosAmigos,
+    /// Oro depositado en el banco (`PaqueteExtra::OroBanco`, D-210).
+    pub oro_banco: Option<i32>,
 }
 
 impl Ventanas {
@@ -523,6 +534,10 @@ pub struct App {
     pub pj_sel: Option<usize>,
     pub nueva_cuenta: [String; 5],
     pub pregunta: usize,
+    /// Recuperar la contraseña (D-208): cuenta, respuesta, nueva y repetida.
+    pub recuperar: [String; 4],
+    /// Borrar un personaje desde la cuenta (D-207): nombre escrito y contraseña de la cuenta.
+    pub borrar_pj: Option<[String; 2]>,
     pub crear: crate::pantallas::CrearPj,
     /// Al cerrarse la conexión sin estar jugando, volver a entrar a la cuenta.
     pub reentrar_cuenta: bool,
@@ -596,6 +611,11 @@ pub struct App {
     pub ver_clave: bool,
     /// Aviso que se muestra dentro del panel de conexión (en vez de una ventana suelta).
     pub aviso_login: Option<String>,
+    /// Hasta cuándo (`get_time`) se muestra sobre la vista "Presioná C para el modo combate":
+    /// al intentar atacar sin el modo o cuando una criatura te pega sin él (C-071).
+    pub aviso_combate: f64,
+    /// El personaje se acaba de crear en esta sesión: el primer consejo es el del modo combate.
+    pub recien_creado: bool,
     /// Ya se pidió la música del menú.
     pub musica_menu: bool,
     /// Textura del guantelete (cursor normal), cargada la primera vez.
@@ -649,6 +669,8 @@ impl App {
             pjs: Vec::new(),
             pj_sel: None,
             nueva_cuenta: Default::default(),
+            recuperar: Default::default(),
+            borrar_pj: None,
             pregunta: 0,
             crear: Default::default(),
             reentrar_cuenta: false,
@@ -699,6 +721,8 @@ impl App {
             sonda: Default::default(),
             ver_clave: false,
             aviso_login: None,
+            aviso_combate: 0.0,
+            recien_creado: false,
             musica_menu: false,
             cursor_tex: None,
             fabricacion: None,

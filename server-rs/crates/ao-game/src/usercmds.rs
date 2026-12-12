@@ -1157,6 +1157,9 @@ impl World {
             Some("Estas muerto, debes estar vivo para poder luchar!!!")
         } else if !self.mapa_valido(sala) {
             Some("La sala no está disponible.")
+        } else if duelo && self.torneo_reserva_sala() {
+            // D-195: durante un torneo la sala de duelos es del torneo.
+            Some("La sala de duelos está reservada para el torneo en curso.")
         } else if self.map_info(sala)?.num_users >= cupo {
             Some(if duelo {
                 "La sala de duelos está llena."

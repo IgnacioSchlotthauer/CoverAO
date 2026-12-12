@@ -904,7 +904,12 @@ impl App {
         }
         self.ui.ayuda_si(r(f3.x, f3.y, f3.w - 120.0, f3.h), "El cambio de servidor se usa la próxima vez que conectes.");
 
-        let f4 = r(c.x, c.y + 232.0, c.w, 92.0);
+        self.op_informacion(o, r(c.x, c.y + 232.0, c.w, 92.0));
+    }
+
+    /// Marco *Información* de Opciones (las dos interfaces): mapa, ayuda, página web, cambiar
+    /// la contraseña, mensajes predefinidos y consejo, en una grilla de 3 × 2.
+    pub(crate) fn op_informacion(&mut self, o: &mut VOpciones, f4: R) {
         self.ui.marco(f4, "Información");
         let bw = (f4.w - 24.0 - 2.0 * 10.0) / 3.0;
         let jugando = self.pantalla == Pantalla::Juego && self.logged;
@@ -959,7 +964,7 @@ impl App {
 
     /// Solapa *Cuenta*: cambiar la contraseña (`frmNewPassword` del cliente viejo: actual,
     /// nueva y repetir; manda `ChangePassword`, Protocol.bas:6003).
-    fn op_cuenta(&mut self, o: &mut VOpciones, c: R) {
+    pub(crate) fn op_cuenta(&mut self, o: &mut VOpciones, c: R) {
         let f = r(c.x, c.y, c.w, 176.0);
         self.ui.marco(f, "Cambiar contraseña");
         let etiquetas = ["Contraseña actual", "Contraseña nueva", "Repetir la nueva"];

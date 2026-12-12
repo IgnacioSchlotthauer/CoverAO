@@ -175,7 +175,7 @@ impl App {
         }
     }
 
-    fn fondo(&mut self, nombre: &str) {
+    pub(crate) fn fondo(&mut self, nombre: &str) {
         clear_background(BLACK);
         if !self.imagen_interfaz(nombre, r(0.0, 0.0, ui::ANCHO, ui::ALTO)) {
             self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), ui::C_FONDO2);
@@ -219,7 +219,7 @@ impl App {
 
     /// Pasa el aviso pendiente al panel (si no, `dibujar_mensajes` lo mostraría en una
     /// ventana suelta).
-    fn tomar_avisos(&mut self) {
+    pub(crate) fn tomar_avisos(&mut self) {
         if let Some(m) = self.mensajes.pop_front() {
             self.aviso_login = Some(m);
             self.ui.enter = false;
@@ -296,7 +296,12 @@ impl App {
             self.ui.foco = Some(ui::id("nc.0"));
         }
         if self.boton_arte(r(297.0, 248.0, 138.0, 45.0), "btnpassmouse.jpg", "btnpassapretado.jpg") {
-            self.aviso_login = Some("Para recuperar la contraseña escribile a un administrador del juego.".into());
+            // D-208: con la respuesta secreta (`cuenta.rs`).
+            self.aviso_login = None;
+            self.recuperar = Default::default();
+            self.recuperar[0] = self.cuenta.trim().to_string();
+            self.pantalla = Pantalla::Recuperar;
+            self.ui.foco = Some(ui::id(if self.recuperar[0].is_empty() { "rec.0" } else { "rec.1" }));
         }
 
         self.panel_servidor();
@@ -376,11 +381,19 @@ impl App {
         let n = r(150.0, 350.0, 498.0, 198.0);
         let mut y = n.y + 8.0;
         if let Some(m) = self.aviso_login.clone() {
+            // Los avisos de que algo salió bien (la cuenta creada) en verde, no como un error.
+            let exito = m.contains("con exito") || m.contains("con éxito");
+            let m = if exito { format!("{} Ya podés conectarte.", m.replace("con exito", "con éxito")) } else { m };
             let lineas = self.ui.envolver(&m, n.w - 52.0, 13.0);
             let h = 12.0 + lineas.len() as f32 * 17.0;
             let caja = r(n.x + 6.0, y, n.w - 12.0, h);
-            self.ui.rect(caja, Color::new(0.35, 0.06, 0.04, 0.85));
-            self.ui.borde(caja, Color::new(0.95, 0.45, 0.30, 0.9));
+            if exito {
+                self.ui.rect(caja, Color::new(0.05, 0.25, 0.08, 0.85));
+                self.ui.borde(caja, Color::new(0.45, 0.85, 0.40, 0.9));
+            } else {
+                self.ui.rect(caja, Color::new(0.35, 0.06, 0.04, 0.85));
+                self.ui.borde(caja, Color::new(0.95, 0.45, 0.30, 0.9));
+            }
             for (i, l) in lineas.iter().enumerate() {
                 self.ui.texto_ex(l, caja.x + 10.0, caja.y + 6.0 + i as f32 * 17.0, 13.0, Color::new(1.0, 0.92, 0.85, 1.0), true);
             }
@@ -563,7 +576,7 @@ impl App {
             return;
         }
         if resp.chars().count() < 11 {
-            self.mensaje("Respuesta muy corta");
+            self.mensaje("Respuesta secreta muy corta: tiene que tener al menos 11 letras.");
             return;
         }
         self.cuenta = nombre;
@@ -627,8 +640,14 @@ impl App {
             }
         }
         if self.boton_arte(r(275.0, 505.0, 117.0, 41.0), "accborrarover.jpg", "accborrardown.jpg") {
-            // El servidor todavía no borra personajes (AUDITORIA-3, fila 47).
-            self.mensaje("Todavía no se pueden borrar personajes desde el juego. Si necesitás borrar uno, escribile a un administrador.");
+            // D-207: pide el nombre y la contraseña de la cuenta (`cuenta.rs`).
+            match self.pj_sel.and_then(|i| self.pjs.get(i)).filter(|p| !p.nombre.is_empty()) {
+                Some(_) => {
+                    self.borrar_pj = Some(Default::default());
+                    self.ui.foco = Some(ui::id("borrar.0"));
+                }
+                None => self.mensaje("Elegí el personaje que querés borrar."),
+            }
         }
         if self.boton_arte(r(410.0, 139.0, 117.0, 41.0), "acccambiarover.jpg", "acccambiardown.jpg") {
             // El servidor sólo atiende `ChangePassword` con un personaje en juego.
@@ -636,7 +655,9 @@ impl App {
         }
         if self.boton_arte(r(533.0, 136.0, 117.0, 41.0), "accsaover.jpg", "accsaldown.jpg") || (self.ui.escape && self.mensajes.is_empty()) {
             self.desconectar();
-            self.pantalla = Pantalla::Conectar;
+            // La contraseña no queda escrita en la pantalla de entrada (el cliente nunca la
+            // recuerda: "Recordar" guarda sólo el nombre de la cuenta).
+            self.volver_al_login();
             return;
         }
         if self.boton_arte(r(533.0, 505.0, 117.0, 41.0), "accconover.jpg", "acccondown.jpg") || (self.ui.enter && self.mensajes.is_empty()) {
@@ -788,11 +809,23 @@ impl App {
             return;
         }
         if !nombre_valido(&nombre) {
-            self.mensaje("Nombre invalido.");
+            self.mensaje("Nombre inválido: usá sólo letras (sin acentos ni ñ) y espacios.");
             return;
         }
         if c.puntos_skills() > 0 {
-            self.mensaje("Asigne los skillpoints del personaje.");
+            self.mensaje(format!(
+                "Te quedan {} puntos de skills por repartir: usá las flechitas al lado de cada skill.",
+                c.puntos_skills()
+            ));
+            return;
+        }
+        // El VB6 dejaba crear el personaje con los 40 puntos de atributos sin repartir (todo en
+        // 6), y un jugador nuevo que no veía las flechitas quedaba con un personaje inservible.
+        if c.puntos_atributos() > 0 {
+            self.mensaje(format!(
+                "Te quedan {} puntos de atributos por repartir: usá las flechitas al lado de cada atributo.",
+                c.puntos_atributos()
+            ));
             return;
         }
         if !atributos_validos(&c.atributos) {
@@ -805,6 +838,8 @@ impl App {
             return;
         }
         let a = c.atributos;
+        self.recien_creado = true;
+        self.ya_dio_consejo = false;
         self.enviar(ClientPacket::LoginNewChar {
             user_name: nombre,
             account: self.cuenta.clone(),

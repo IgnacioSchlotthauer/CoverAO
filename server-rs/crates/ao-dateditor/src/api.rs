@@ -450,6 +450,11 @@ fn prueba_carga(id: &str, doc: &Doc) -> Vec<String> {
                 out.push(format!("Ojo: el juego no podría leer Balance.dat ({e:?})."));
             }
         }
+        "quests" => {
+            // D-190: lo mismo que lee el servidor al arrancar.
+            let db = ao_data::quests::load_quests_from(&vb6compat::ini::ProfileFile::parse(&texto));
+            out.extend(db.problemas.iter().map(|p| format!("Ojo (Quests.dat): {p}")));
+        }
         "server" => {
             if let Err(e) = ao_data::server_ini::ServerIni::from_profile(
                 &vb6compat::ini::ProfileFile::parse(&texto),
@@ -635,11 +640,12 @@ fn nuevo(st: &mut Store, b: &Value) -> Result<Value> {
         }
         None => match d.tipo {
             Some(TipoReg::Hechizo) => vec!["Nombre=Hechizo nuevo".into()],
+            _ if d.id == "quests" => vec!["Nombre=Misión nueva".into()],
             _ => vec!["Name=Nuevo".into()],
         },
     };
     // Renombrar la copia.
-    let clave_nombre = if d.tipo == Some(TipoReg::Hechizo) {
+    let clave_nombre = if d.tipo == Some(TipoReg::Hechizo) || d.id == "quests" {
         "Nombre"
     } else {
         "Name"

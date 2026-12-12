@@ -87,6 +87,11 @@ impl World {
             self.info(ui, "Ya hay un reto en curso. Esperá a que termine.");
             return Ok(());
         }
+        if self.torneo_reserva_sala() {
+            // D-195: la sala de duelos es del torneo mientras dura.
+            self.info(ui, "La sala de duelos está reservada para el torneo en curso. Probá cuando termine.");
+            return Ok(());
+        }
         let yo = self.users[ui as usize].name.clone();
         let otro = self.users[t as usize].name.clone();
         let ahora = self.tactual();

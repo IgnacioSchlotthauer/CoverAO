@@ -281,6 +281,32 @@ pub struct GameOptions {
     /// D-179: el Subastador (`NpcType = 16`) atiende `/SUBASTAR` y `/OFERTAR`; los objetos y el
     /// oro se entregan por correo. El VB6 no hace nada con el NPC.
     pub subastas: bool,
+    /// D-190..D-193: misiones de `Dat/Quests.dat` (matar criaturas, traer objetos, hablar con
+    /// un NPC; premio en oro, experiencia y objetos) con los gobernadores (`NpcType = 13`), la
+    /// ventana del cliente nuevo y el avance guardado en el charfile (`[QUESTS]`). El VB6 no
+    /// tiene misiones.
+    pub quests: bool,
+    /// D-195..D-197: torneos 1 contra 1 por eliminación en la sala de duelos (D-095):
+    /// `/TORNEO` para los GMs, `/PARTICIPAR`, rondas, premio y anuncios en el chat global. El
+    /// VB6 sólo tiene un `modTorneo.bas` que nadie llama.
+    pub torneos: bool,
+    /// D-196: cada cuántos minutos se abre solo un torneo (0 = sólo los de los GMs).
+    pub torneo_cada_minutos: i32,
+    /// D-205: lista de amigos de V0.9 (`/AMIGOS`, `/ADDAMIGO`, `/DELAMIGO`, `/AMSG`): pedido y
+    /// aceptación, aviso cuando un amigo entra o sale, panel del cliente nuevo. El VB6 no la tiene.
+    pub amigos: bool,
+    /// D-206: casamiento de V0.9 (`/CASAR` frente a un sacerdote, `/ACEPTO`, `/DIVORCIO`); no se
+    /// puede atacar a la pareja. El VB6 no lo tiene.
+    pub casamiento: bool,
+    /// D-207: el cliente nuevo borra personajes desde la pantalla de cuenta (nombre y
+    /// contraseña de la cuenta); el charfile se mueve a `Borrados/`. El VB6 no lo hace.
+    pub borrar_personaje: bool,
+    /// D-208: recuperar la contraseña con la respuesta secreta de la cuenta, desde la pantalla
+    /// de entrada del cliente nuevo. El VB6 guarda la respuesta pero nunca la usa.
+    pub recuperar_cuenta: bool,
+    /// D-210: el cliente nuevo recibe el oro depositado al abrir la bóveda y cada vez que
+    /// cambia (`PaqueteExtra::OroBanco`). El VB6 sólo lo dice el banquero.
+    pub oro_boveda: bool,
 }
 
 impl Default for GameOptions {
@@ -350,6 +376,14 @@ impl Default for GameOptions {
             correo: false,
             retos: false,
             subastas: false,
+            quests: false,
+            torneos: false,
+            torneo_cada_minutos: 0,
+            amigos: false,
+            casamiento: false,
+            borrar_personaje: false,
+            recuperar_cuenta: false,
+            oro_boveda: false,
         }
     }
 }
@@ -441,6 +475,10 @@ pub struct World {
     pub palabras_dichas: bool,
     /// D-175..D-179: chat global, retos y subasta en curso.
     pub sociales: crate::sociales::EstadoMundo,
+    /// D-195: el torneo en curso y cuándo se abre el próximo automático.
+    pub torneos: crate::torneos::EstadoTorneos,
+    /// D-205..D-208: amigos, casamientos e intentos de recuperar cuentas.
+    pub vinculos: crate::vinculos::EstadoVinculos,
 }
 
 impl World {
@@ -511,6 +549,8 @@ impl World {
             gmb: Default::default(),
             palabras_dichas: false,
             sociales: Default::default(),
+            torneos: Default::default(),
+            vinculos: Default::default(),
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;
         // `Main` (General.bas:361) y `LoadSini` (FileIO.bas:1682).

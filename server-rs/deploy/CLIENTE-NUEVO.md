@@ -34,6 +34,16 @@ internet o el servidor no responde, podés jugar igual con la versión que tené
   pantalla de creación: nombre (sólo letras y espacios), clase, género, raza, cabeza, y repartí
   los puntos de atributos y los 10 puntos de skills con las flechitas. Los modificadores de cada
   raza son los del servidor (`Balance.dat`; llegan con las actualizaciones).
+- **Borrar un personaje**: en la pantalla de tus personajes elegí uno y tocá *Borrar*. Hay que
+  escribir el nombre del personaje y la contraseña de la cuenta. No puede estar en un clan. Se
+  guarda una copia: si te equivocaste, pedíselo a un administrador.
+- **¿Olvidaste la contraseña?**: en la pantalla de conectar tocá *¿Olvidaste la contraseña?*,
+  escribí el nombre de la cuenta y *Ver mi pregunta*: aparece la pregunta secreta que elegiste al
+  crearla. Contestala, escribí la contraseña nueva dos veces y *Cambiar la contraseña*. Después de
+  5 intentos fallidos hay que esperar 15 minutos. Si tu cuenta no tiene respuesta guardada,
+  hablá con un GM.
+- Al salir de la pantalla de tus personajes la contraseña se borra del campo (*Recordar cuenta*
+  sólo guarda el nombre).
 - **Servidor**: en la pantalla de conectar está la dirección y el puerto. *Por defecto* vuelve al
   servidor oficial (`153.76.114.208`, puerto `7666`).
 
@@ -165,7 +175,8 @@ clic en el inventario.
 - **Salir**: la X de arriba a la derecha: *Volver a la cuenta* (espera la cuenta regresiva del
   servidor y vuelve a tus personajes) o *Cerrar el juego*.
 - **Comerciar / bóveda**: clic en el NPC y `/COMERCIAR` o `/BOVEDA` (o doble clic en él). Mientras
-  la ventana está abierta no se camina, como antes.
+  la ventana está abierta no se camina, como antes. La bóveda muestra el oro depositado y se
+  actualiza al depositar o retirar.
 
 ## Chat global, correo, retos y subastas
 
@@ -198,6 +209,46 @@ Sólo con este cliente (el viejo no tiene cómo mandarlos).
   superan la oferta, tu oro vuelve por correo.
 - **GMs**: `/MUTEGLOBAL nombre minutos` silencia a alguien del global y de `/FMSG` (0 minutos lo
   vuelve a habilitar) y `/ACTIVARGLOBAL` prende o apaga el global.
+
+## Misiones y torneos
+
+Sólo con este cliente.
+
+- **Misiones**: los gobernadores y capitanes de las ciudades (Markman en Ullathorpe, Aleroy en Nix,
+  Namatuflê, Johnson...) tienen trabajos para vos. Hacé doble clic sobre ellos y se abre la ventana
+  de misiones: a la izquierda las que te ofrecen, a la derecha qué hay que hacer, el premio y los
+  requisitos (nivel, ejército, haber terminado otra antes). *Aceptar* la anota en tu diario (hasta 5
+  a la vez). Mientras cazás, la consola te va diciendo cuántas te faltan ("Misión «Lobos»: Lobo
+  3/10."). Cuando dice *¡Lista!*, volvé al NPC que te la dio (o al que diga "Se entrega a") y tocá
+  *Entregar*: te da el oro, la experiencia y los objetos, y se lleva los objetos que pedía.
+  *Abandonar* la borra del diario (perdés lo que llevabas). El botón *Misiones* (o *Quests* en la
+  interfaz clásica) o `/QUEST` muestran tu diario desde cualquier lado. El avance se guarda en el
+  personaje.
+- **Torneos**: cuando se abre uno, sale en la consola ("Torneo> ..."): cupos, inscripción, premio y
+  nivel. `/PARTICIPAR` te anota (paga la inscripción), `/SALIRTORNEO` te borra (antes de que empiece
+  te devuelve el oro) y `/TORNEO` (o el botón *Torneo*/*Torneos*) dice cómo va. Son peleas 1 contra
+  1 en la sala de duelos: cuando te toca, te avisa, a los 10 segundos te lleva curado a la sala y el
+  que muere queda afuera (sin perder nada). Si a los 3 minutos nadie ganó, pasa el que tenga más
+  vida. Tenés que estar conectado y vivo cuando te llaman; salir del juego es abandonar. El campeón
+  se lleva el premio más todas las inscripciones. Cada 4 horas sin torneo se abre uno automático
+  (nivel 15, 1.000 de inscripción, 25.000 de premio).
+- **GMs**: `/TORNEO CREAR cupos [inscripción] [premio] [nivelmin] [nivelmax]`, `/TORNEO EMPEZAR`
+  y `/TORNEO CANCELAR` (devuelve las inscripciones).
+
+## Amigos y casamiento
+
+Sólo con este cliente.
+
+- **Amigos**: `/ADDAMIGO nombre` le pide amistad (tiene 2 minutos para aceptar con
+  `/ADDAMIGO tunombre`, o desde la ventana). `/AMIGOS` (o el botón *Amigos*; en la interfaz
+  clásica, en el menú del chat) abre la ventana: con ● los que están conectados, con el mapa y
+  el nivel; *Susurrar*, *Quitar* y los pedidos para *Aceptar* o *Rechazar*. `/DELAMIGO nombre`
+  lo quita de las dos listas. `/AMSG texto` les escribe a todos tus amigos conectados. Hasta 5
+  amigos; cuando uno entra o sale del juego te avisa.
+- **Casamiento**: los dos novios, vivos, uno al lado del otro y cerca de un sacerdote (el que
+  resucita). Hacé clic en el sacerdote y escribí `/CASAR nombre`; al otro le aparece la pregunta
+  (o escribe `/ACEPTO tunombre`). Se entera todo el servidor. Casados no se pueden atacar entre
+  ellos y al hacer clic se ve "<Casado con ...>". `/DIVORCIO` desde cualquier lado.
 
 ## Mapa del mundo
 
@@ -272,7 +323,9 @@ Abajo, **Aceptar** guarda todo y **Cancelar** (o la X, o Escape) deja todo como 
 el tamaño de la ventana si probaste otro.
 
 Con la interfaz nueva las mismas opciones están en pestañas (Video, Sonido, Teclas, Juego,
-Servidor). El tamaño de la ventana al abrir y el servidor se cambian en `coverao.toml` (o en la
+Servidor y **Cuenta**, para cambiar la contraseña); en *Juego* están los mismos botones de
+información que en la clásica (Mapa del juego, Ayuda, Página web, Cambiar contraseña, Mensajes
+predefinidos, Ver un consejo). El tamaño de la ventana al abrir y el servidor se cambian en `coverao.toml` (o en la
 pantalla de conectar). La ventana se puede agrandar arrastrando el borde.
 
 Todo se guarda en `coverao.toml`. Se puede editar con el Bloc de notas con el juego cerrado; si

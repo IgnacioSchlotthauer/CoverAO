@@ -100,6 +100,7 @@ impl App {
             }
         }
         self.v_oficio_cualquiera();
+        self.v_quests_cualquiera();
         if self.v.lider.is_some() {
             if cl {
                 self.con_windows(App::v_lider_clasico);
@@ -191,9 +192,10 @@ impl App {
         // Ventanas que sólo existen con el aspecto del cliente viejo (formularios de Windows en
         // el clásico exacto, medievales en el mejorado, o el estilo de la interfaz nueva).
         type Dibujo = fn(&mut App);
-        let extras: [(bool, Dibujo); 8] = [
+        let extras: [(bool, Dibujo); 9] = [
             (self.v.foro_v.is_some(), App::v_foro),
             (self.v.correo.is_some(), App::v_correo),
+            (self.v.amigos.is_some(), App::v_amigos),
             (self.v.panel_gm.is_some(), App::v_panel_gm),
             (self.v.motd.is_some(), App::v_motd),
             (self.v.mensajes_rapidos.is_some(), App::v_mensajes_rapidos),
@@ -259,6 +261,7 @@ impl App {
             self.v.cartel = None;
             self.v.foro_v = None;
             self.v.correo = None;
+            self.v.amigos = None;
             self.v.panel_gm = None;
             if self.usando_skill != 0 {
                 self.usando_skill = 0;
@@ -337,6 +340,12 @@ impl App {
         let banco: Vec<String> = self.banco.iter().map(|i| texto_item(i, false)).collect();
         let inv: Vec<String> = self.inv.iter().map(|i| texto_item(i, false)).collect();
         self.ui.texto_ex("Bóveda", a.x + 14.0, a.y + 30.0, 13.0, ui::C_TITULO, true);
+        // D-210: el oro depositado (antes sólo lo decía el banquero).
+        if let Some(oro) = self.v.oro_banco {
+            let t = format!("· Oro depositado: {}", crate::datos_juego::miles(oro as i64));
+            let x = a.x + 14.0 + self.ui.ancho_texto_ex("Bóveda", 13.0, true) + 8.0;
+            self.ui.texto_ex(&t, x, a.y + 31.0, 12.0, Color::from_rgba(255, 215, 80, 255), true);
+        }
         self.ui.texto_ex("Tu inventario", a.x + 290.0, a.y + 30.0, 13.0, ui::C_TITULO, true);
         let l1 = r(a.x + 12.0, a.y + 48.0, 260.0, 240.0);
         let l2 = r(a.x + 288.0, a.y + 48.0, 260.0, 240.0);
@@ -1040,9 +1049,11 @@ impl App {
             return;
         }
         let Some(mut o) = self.v.opciones.take() else { return };
-        let pestanas = ["Video", "Sonido", "Teclas", "Juego", "Servidor"];
+        // La solapa Cuenta (5) es la misma que en la clásica (`SOLAPA_CUENTA`), así el botón
+        // "Cambiar contraseña" de Información lleva a la misma solapa en las dos interfaces.
+        let pestanas = ["Video", "Sonido", "Teclas", "Juego", "Servidor", "Cuenta"];
         for (i, t) in pestanas.iter().enumerate() {
-            let b = r(a.x + 12.0 + i as f32 * 104.0, a.y + 30.0, 100.0, 22.0);
+            let b = r(a.x + 12.0 + i as f32 * 86.0, a.y + 30.0, 82.0, 22.0);
             let sel = o.pestana == i;
             self.ui.rect(b, if sel { Color::from_rgba(90, 66, 30, 255) } else { Color::from_rgba(40, 32, 22, 255) });
             self.ui.borde(b, ui::C_BORDE_OSCURO);
@@ -1160,6 +1171,11 @@ impl App {
                 self.ui.texto(&format!("Carpeta de recursos: {}", self.r.dir.display()), x, y, 12.0, ui::C_GRIS);
                 y += 18.0;
                 self.ui.texto(&format!("Configuración: {}", self.ruta_cfg.display()), x, y, 12.0, ui::C_GRIS);
+                // Los botones de información de la clásica (mapa, ayuda, mensajes, consejo...).
+                self.op_informacion(&mut o, r(x - 8.0, a.y + 330.0, a.w - 24.0, 92.0));
+            }
+            crate::clasica_ventanas::SOLAPA_CUENTA => {
+                self.op_cuenta(&mut o, r(x - 8.0, y, a.w - 24.0, 300.0));
             }
             _ => {
                 let c = &mut o.cfg.servidor;
@@ -1181,9 +1197,11 @@ impl App {
             }
         }
         let yb = a.y + a.h - 40.0;
-        if self.ui.boton(r(a.x + 12.0, yb, 140.0, 28.0), "Aceptar") {
+        // `o.aceptar`: un botón de Información (mapa, ayuda...) guarda y cierra Opciones.
+        if self.ui.boton(r(a.x + 12.0, yb, 140.0, 28.0), "Aceptar") || o.aceptar {
+            let foco = self.ui.foco.filter(|_| o.aceptar);
             self.aplicar_opciones(o.cfg);
-            self.ui.foco = None;
+            self.ui.foco = foco;
             return;
         }
         if self.ui.boton(r(a.x + a.w - 152.0, yb, 140.0, 28.0), "Cancelar") {

@@ -30,6 +30,15 @@ fn inv_idx(slot: i32) -> VbResult<usize> {
 }
 
 impl World {
+    /// D-210: el oro depositado, para la ventana de la bóveda del cliente nuevo.
+    pub fn enviar_oro_banco(&mut self, ui: i16) {
+        let u = &self.users[ui as usize];
+        let p = ao_protocol::PaqueteExtra::OroBanco { oro: u.stats.banco };
+        if self.opts.oro_boveda && u.cliente_nuevo && u.cliente_nuevo_version >= p.version_minima() {
+            self.write_raw(ui, &p.bytes());
+        }
+    }
+
     /// `IniciarDeposito` (modBanco.bas:34). El `On Error` no tiene `Exit Sub` pero tampoco
     /// hace nada: cualquier error simplemente corta.
     pub fn iniciar_deposito(&mut self, ui: i16) {
@@ -38,6 +47,7 @@ impl World {
             self.write_update_user_stats(ui)?;
             self.write(ui, &ServerPacket::BankInit);
             self.users[ui as usize].flags.comerciando = true;
+            self.enviar_oro_banco(ui);
             Ok(())
         })();
         if let Err(e) = r {
@@ -385,6 +395,7 @@ impl World {
         }
         let gld = self.users[ui as usize].stats.gld;
         self.write(ui, &ServerPacket::UpdateGold { gld });
+        self.enviar_oro_banco(ui);
         Ok(())
     }
 
@@ -411,6 +422,7 @@ impl World {
             self.banquero_dice(ui, &msg);
             let gld = self.users[ui as usize].stats.gld;
             self.write(ui, &ServerPacket::UpdateGold { gld });
+            self.enviar_oro_banco(ui);
         } else {
             self.banquero_dice(ui, "No tenés esa cantidad.");
         }

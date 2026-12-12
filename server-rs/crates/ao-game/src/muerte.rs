@@ -116,6 +116,8 @@ impl World {
                     st.npcs_muertos += 1;
                 }
             }
+            // D-192: cuenta para las misiones aceptadas.
+            self.quest_al_matar(ui, mi_npc.numero);
             // EraCriminal = esRene(...) y nada lo cambia en el medio: sin RefreshCharStatus.
             self.check_user_level(ui);
         }
@@ -341,6 +343,8 @@ impl World {
         if self.users[ui as usize].flags.en_duelo == 1 {
             // D-178: si era un reto, el rival gana y vuelve.
             self.reto_al_morir(ui);
+            // D-195: si era una pelea del torneo, el rival pasa de ronda.
+            self.torneo_al_morir(ui);
             let ap = self.users[ui as usize].aux_pos;
             self.warp_user_char(ui, ap.map, ap.x, ap.y, true)?;
             let n = self.users[ui as usize].name.clone();

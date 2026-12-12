@@ -153,8 +153,9 @@ pub struct Compat {
     /// conexión (MIGRATION_LOG D-020). El original no lo exige.
     #[serde(default)]
     pub login_estricto: bool,
-    /// Corrige la fuga de `NumUsers` al volver al panel de cuenta tras `/salir` (R-022).
-    #[serde(default)]
+    /// Corrige la fuga de `NumUsers` al volver al panel de cuenta tras `/salir` (R-022). Prendida
+    /// por defecto desde D-222: con la fuga, tras `MaxUsers` salidas el servidor rechaza todo login.
+    #[serde(default = "yes")]
     pub corregir_fuga_numusers: bool,
     /// Evita el error 6 de `MakeUserChar` que expulsa a los renegados (R-023).
     #[serde(default = "yes")]
@@ -358,6 +359,34 @@ pub struct Compat {
     /// Subastas con el Subastador (D-179).
     #[serde(default = "yes")]
     pub subastas: bool,
+    /// Misiones de `Dat/Quests.dat` con los gobernadores y la ventana del cliente nuevo (D-190).
+    #[serde(default = "yes")]
+    pub quests: bool,
+    /// Torneos 1 contra 1 en la sala de duelos (D-195).
+    #[serde(default = "yes")]
+    pub torneos: bool,
+    /// Cada cuántos minutos se abre solo un torneo; 0 = sólo los que arma un GM (D-196).
+    #[serde(default = "d_torneo_cada_minutos")]
+    pub torneo_cada_minutos: i32,
+    /// Lista de amigos de V0.9 (D-205).
+    #[serde(default = "yes")]
+    pub amigos: bool,
+    /// Casamiento de V0.9 (D-206).
+    #[serde(default = "yes")]
+    pub casamiento: bool,
+    /// Borrar personajes desde la cuenta del cliente nuevo (D-207).
+    #[serde(default = "yes")]
+    pub borrar_personaje: bool,
+    /// Recuperar la contraseña con la respuesta secreta (D-208).
+    #[serde(default = "yes")]
+    pub recuperar_cuenta: bool,
+    /// Oro depositado en la ventana de la bóveda del cliente nuevo (D-210).
+    #[serde(default = "yes")]
+    pub oro_boveda: bool,
+}
+
+fn d_torneo_cada_minutos() -> i32 {
+    240
 }
 
 fn d_mapa_duelo() -> i16 {
@@ -386,7 +415,7 @@ impl Default for Compat {
             master_password_enabled: true,
             beta_packet_enabled: true,
             login_estricto: false,
-            corregir_fuga_numusers: false,
+            corregir_fuga_numusers: true,
             corregir_overflow_criminal: true,
             limite_conexiones_ip: true,
             cliente_sin_hogar: true,
@@ -447,6 +476,14 @@ impl Default for Compat {
             correo: true,
             retos: true,
             subastas: true,
+            quests: true,
+            torneos: true,
+            torneo_cada_minutos: d_torneo_cada_minutos(),
+            amigos: true,
+            casamiento: true,
+            borrar_personaje: true,
+            recuperar_cuenta: true,
+            oro_boveda: true,
         }
     }
 }

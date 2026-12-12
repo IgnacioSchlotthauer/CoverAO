@@ -171,6 +171,16 @@ pub const DEFS: &[Def] = &[
         recarga: "",
         plantilla: crate::faccion::PLANTILLA,
     },
+    Def {
+        id: "quests",
+        rel: "Dat/Quests.dat",
+        titulo: "Misiones (quests de los gobernadores)",
+        prefijo: Some("QUEST"),
+        cantidad: Some("NumQuests"),
+        tipo: None,
+        recarga: "",
+        plantilla: "' Misiones (D-190). Guía: server-rs/deploy/QUESTS.md.\n[INIT]\nNumQuests=0\n",
+    },
 ];
 
 pub fn def(id: &str) -> Result<&'static Def> {
@@ -496,6 +506,8 @@ pub fn registros(doc: &Doc, d: &Def) -> Vec<Registro> {
         };
         let nombre = match d.tipo {
             Some(TipoReg::Hechizo) => get("Nombre"),
+            // D-190: las misiones también usan `Nombre`.
+            None if d.id == "quests" => get("Nombre"),
             _ => get("Name"),
         };
         let resumen = match d.tipo {

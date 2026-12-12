@@ -31,14 +31,17 @@ fn ipv4(s: &str) -> Option<[u8; 4]> {
 const MUERTO: &str = "¡¡Estás muerto!!";
 /// Pregunta antes de `/RETIRAR` sin cantidad (`LeaveFaction`).
 pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un ejército lo abandonás, y si no pertenecés a ninguno dejás tu ciudadanía y pasás a ser renegado. No se puede deshacer.";
-/// Comandos de sistemas que existen en CoverAO V0.9 / InmortalAO / Imperium Clásico y que acá
-/// todavía no tienen servidor (REFERENCIA-IMPERIUM §6: #36, #37, #47). Subastas, retos,
-/// transferir oro y el chat global y de facción ya los atiende el servidor nuevo (D-175..D-179).
-pub const SIN_SERVIDOR: [&str; 8] = ["CASAR", "ACEPTO", "DIVORCIO", "AMIGOS", "ADDAMIGO", "DELAMIGO", "BORRARPJ", "RECUPERAR"];
+// Ya no queda ningún comando de V0.9 / Imperium sin servidor (REFERENCIA-IMPERIUM §6 #36, #37
+// y #47: D-205..D-208). `/BORRARPJ` y `/RECUPERAR` se hacen desde las pantallas de cuenta y de
+// entrada: escritos en el chat sólo se explica dónde.
 
 /// Comandos que se mandan tal cual al servidor nuevo (`PaqueteExtraCliente::Comando`, D-175):
 /// el servidor los separa y contesta por consola.
-pub const COMANDOS_EXTRA: [&str; 8] = ["GLOBAL", "FMSG", "RETAR", "OFERTAR", "SUBASTA", "CORREO", "MUTEGLOBAL", "ACTIVARGLOBAL"];
+pub const COMANDOS_EXTRA: [&str; 14] = [
+    "GLOBAL", "FMSG", "RETAR", "OFERTAR", "SUBASTA", "CORREO", "MUTEGLOBAL", "ACTIVARGLOBAL",
+    // D-205 / D-206: amigos y casamiento.
+    "ADDAMIGO", "DELAMIGO", "AMSG", "CASAR", "ACEPTO", "DIVORCIO",
+];
 
 /// Pregunta antes de `/TRANSFERIR`.
 pub fn texto_transferir(nick: &str, cantidad: i64) -> String {
@@ -715,10 +718,17 @@ impl App {
                         }
                     }
                 }
+                // D-205: /AMIGOS abre la ventana (y el servidor contesta también por consola).
+                "AMIGOS" => self.abrir_amigos(),
+                "ADDAMIGO" | "DELAMIGO" | "CASAR" | "ACEPTO" if !hay => self.aviso(format!("Faltan parámetros. Utilice /{} NICKNAME.", cmd.trim_start_matches('/'))),
+                "AMSG" if !hay => self.aviso("Escriba un mensaje."),
+                "DIVORCIO" => {
+                    self.v.confirmar = Some(("¿Seguro que querés divorciarte? No se puede deshacer.".into(), AlConfirmar::Extra("DIVORCIO".into())));
+                }
+                c if crate::quests::COMANDOS.contains(&c) => self.comando_extra(format!("{c} {a}").trim().to_string()),
                 c if COMANDOS_EXTRA.contains(&c) => self.comando_extra(format!("{c} {a}").trim().to_string()),
-                // Sistemas de la familia Imperium que el servidor todavía no tiene (no hay
-                // paquete para mandarlos): se avisa en vez de "comando desconocido".
-                c if SIN_SERVIDOR.contains(&c) => self.aviso(format!("/{c} todavía no está disponible en este servidor.")),
+                "BORRARPJ" => self.aviso("Los personajes se borran desde la pantalla de la cuenta: salí con /SALIR, elegí el personaje y tocá \"Borrar\"."),
+                "RECUPERAR" => self.aviso("La contraseña se recupera desde la pantalla de entrada, con \"¿Olvidaste tu contraseña?\" y tu respuesta secreta."),
                 _ => self.aviso("Comando desconocido. Escribí /AYUDA para ver la ayuda del servidor."),
             }
             return;

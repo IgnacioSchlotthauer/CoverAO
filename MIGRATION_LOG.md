@@ -1921,3 +1921,265 @@ pregunta antes ("¿Transferir N monedas de oro de tu banco a X? No se puede desh
 `AlConfirmar::Extra`); `/SUBASTAR precio [cantidad]` usa el objeto elegido en el inventario.
 Salen de `SIN_SERVIDOR` (quedan casamiento, amigos, borrar personaje y recuperar cuenta). Con la
 pestaña "Global" de la consola elegida, lo que se escribe sin prefijo va al chat global.
+
+## D-190 — Misiones: `Dat/Quests.dat` (`[compat] quests`, REFERENCIA-IMPERIUM #34)
+
+V0.9 no tiene misiones; la base es la idea de `modQuestIAO` de IAO Clon / InmortalAO (NPC que la da,
+objetivos de matar y traer, premio de oro, experiencia y objetos), en un formato `.dat` propio que
+se edita a mano o con el editor de datos (`ao-data/src/quests.rs`, `load_quests`):
+`[INIT] NumQuests`; por misión `[QUESTn]` con `Nombre`, `Desc`, `NPC` (el que la da), `Mapa` (mapas
+donde la ofrece, `1-34`; vacío = todos), `NivelMin`, `NivelMax`, `Faccion` (0 cualquiera, 1 Imperio:
+ciudadanos y Armada; 2 República: republicanos y Milicia; 3 Caos: renegados y Legión), `Requiere` (otra misión antes), `Repetible`, `Matar1..5=npc-cant`,
+`Traer1..5=obj-cant`, `Hablar=npc`, `Entregar=npc` (vacío = el mismo), `Oro`, `Exp`,
+`Obj1..3=obj-cant` y `Fin`. Los problemas salen en el log de carga como `LoadQuests`: sin
+`Nombre`, sin `NPC` o sin objetivos la misión no se usa; un número mal escrito vale 0; un NPC u
+objeto que no existe (`QuestDb::revisar`) sólo se avisa. `GameData::quests`.
+Test: `quests_dat_carga_sin_problemas` (y `lee_el_formato` en ao-data).
+
+## D-191 — Misiones: los NPCs que las dan y el paquete 245 `Quests`
+
+Los NPCs de tipo 13 ("presentador de misiones": Aleroy 150, Markman 151, Namatuflê 152, Johnson 153
+y Malvor 170, puestos desde siempre en los mapas sin hacer nada) con doble clic mandan
+`PaqueteExtra::Quests { npc, abrir, quests }` (servidor→cliente **245**, versión mínima 4; el 244
+queda libre): cada misión con estado (disponible, en curso, lista para entregar, hecha, bloqueada
+con el motivo), objetivos con progreso, premio, requisitos y a quién se entrega. Se ven las que ese
+NPC da en ese mapa y las del diario que se entregan ahí. Con el cliente viejo el NPC dice "...las
+misiones se ven con el cliente nuevo de CoverAO." Las acciones van por el comando de texto (252):
+`QUEST` (diario, desde cualquier lado), `QUEST ACEPTAR n`, `QUEST ENTREGAR n`, `QUEST ABANDONAR n`
+(las dos primeras a 4 baldosas del NPC elegido). Máximo 5 activas. `ao-game/src/quests.rs`.
+
+## D-192 — Misiones: contar muertes, charlas y objetos
+
+`muere_npc` → `quest_al_matar` suma la criatura a cada misión activa que la pide (avisa "Misión «X»:
+Lobo 3/10." y, cuando se completa todo, manda la ventana sin abrirla para que el cliente actualice).
+Sólo cuenta quien la mata (sin reparto de party). Doble clic sobre el NPC de `Hablar` (tipo 14
+"objetivo de misión", o cualquiera) lo marca. `Traer` se revisa al entregar: se sacan los objetos
+del inventario con `quitar_objetos` (el mismo de los oficios). El premio: oro (lo que no
+entra va al banco), experiencia (con subida de nivel) y objetos (si no entran, no se entrega y
+avisa). Todo queda en `logs/Quests.log`. Test: `mision_de_matar_hablar_y_traer`.
+
+## D-193 — Misiones: charfile, primer juego de 12 y NPCs en el mapa
+
+El charfile guarda `[QUESTS]` (`Activas=N`, `ActivaN=num;muertes,...;hablo`, `Hechas=1,2`). Sólo
+se escribe si la sección se leyó al entrar (`cargadas`), así un personaje recién creado o un
+servidor con `quests = false` no borra lo que había. Test: `el_avance_se_guarda_en_el_charfile`,
+`sin_la_opcion_o_con_el_cliente_viejo`.
+`datos-editados/Dat/Quests.dat`, 12 misiones (premios pensados para el nivel: en los primeros
+niveles alcanzan para pociones y equipo básico, no reemplazan el cazar): Ullathorpe (Markman,
+mapa 1: murciélagos, lobos, leña, el Señor de las Sombras del dungeon newbie), Nix (Aleroy, mapa 34:
+serpientes, carta para Markman, dungeon newbie, pieles en el 181), escorpiones repetible (mapa 20),
+arañas gigantes (Namatuflê, nivel 20) y las avanzadas de facción (Johnson, Imperio y República,
+nivel 35). Markman se agregó en Ullathorpe (mapa 1, 53-28, junto al sacerdote) y Aleroy en Nix
+(mapa 34, 17-52); `NPCs.dat`: la descripción de los presentadores invita al doble clic.
+
+## D-195 — Torneos (`[compat] torneos`, REFERENCIA-IMPERIUM #39)
+
+Eliminación directa 1 contra 1 en la sala de duelos (D-095, `sala_duelo`), con anuncios "Torneo> ..."
+para todos en la consola (`ao-game/src/torneos.rs`):
+- GM: `/TORNEO CREAR cupos [inscripción] [premio] [nivelmin] [nivelmax]` (2 a 32 cupos),
+  `/TORNEO EMPEZAR` (corta la inscripción) y `/TORNEO CANCELAR` (devuelve las inscripciones; al
+  desconectado, al banco).
+- Jugadores: `/TORNEO` (cómo va), `/PARTICIPAR` (paga la inscripción, nivel, vivo, no preso) y
+  `/SALIRTORNEO` (en la inscripción, devuelve el oro; después, abandona).
+- 3 minutos de inscripción (avisos a 60 y 10 s), cruces al azar, el impar pasa solo. Cada pelea:
+  aviso, 10 s, los dos curados a la sala (48-50 y 52-50); el que muere pierde (vuelve como en el
+  reto, sin perder nada); a los 3 minutos gana el de más vida (en proporción). No presentarse
+  (desconectado, muerto, preso, navegando, comerciando, en otra sala) es perder; salir del juego
+  también. El campeón se lleva premio + pozo de inscripciones (`logs/Torneos.log`).
+Tests: `torneo_con_rondas_y_premio`, `torneo_cancelado_o_sin_jugadores`.
+
+## D-196 — Torneo automático (`[compat] torneo_cada_minutos`)
+
+Si no hubo torneo en `torneo_cada_minutos` (240 en deploy; 0 lo apaga) se abre uno solo: 8 cupos,
+1.000 de inscripción, 25.000 de premio, nivel 15. Con menos de 2 anotados se cancela.
+
+## D-197 — La sala de duelos queda reservada durante el torneo
+
+Mientras hay torneo en curso, `/RETAR` y entrar a la sala de duelos dicen "La sala de duelos está
+reservada para el torneo en curso." Si al llamar una pelea la sala tiene un reto viejo, espera.
+
+## D-198 — Editor de datos: misiones
+
+`ao-dateditor`: `Dat/Quests.dat` aparece en "Otros archivos" ("Misiones"), con la explicación de cada
+clave (NPC y objetos con su nombre), el botón "Nueva misión (copia de la última)" (`/api/nuevo` sube
+`NumQuests`) y la prueba de carga con los problemas de `load_quests`. Guía para el dueño:
+`server-rs/deploy/QUESTS.md`.
+
+## C-050 — Ventana de misiones
+
+`ao-client/src/quests.rs`: al recibir `Quests` con `abrir` se abre una ventana de 540×400: a la
+izquierda la lista con el estado ("Disponible", "En curso", "¡Lista!", "Hecha", "Bloqueada"), a la
+derecha la descripción, los objetivos con su avance (en verde los cumplidos), el premio, los
+requisitos y a quién se entrega; botones *Aceptar*, *Entregar*, *Abandonar* (pregunta antes) y
+*Cerrar*. Sin `abrir` sólo actualiza la ventana si está abierta. Test: `detalle_de_una_mision`.
+
+## C-051 — Botones y comandos de misiones y torneos
+
+Interfaz clásica: los botones "Quests" y "Torneos" del menú (que decían "no disponible", C-025)
+mandan `QUEST` (abre el diario) y `TORNEO`. Interfaz nueva: dos medios botones "Misiones" y
+"Torneo". `/QUEST`, `/QUESTS`, `/TORNEO`, `/PARTICIPAR` y `/SALIRTORNEO` se mandan tal cual.
+
+## D-205 — Amigos (`[compat] amigos`, REFERENCIA-IMPERIUM #37)
+
+Como el sistema de amigos de V0.9 (`MAXAMIGOS = 5`, pedido y aceptación de los dos lados, aviso al
+entrar y salir —mensajes 239/240 de su `Locale`—, lista con mapa de los conectados), con los
+nombres de comando que pide el cliente: `/ADDAMIGO nombre` manda el pedido (vence a los 2 minutos;
+si el otro ya te lo había pedido, los agrega a los dos), `/DELAMIGO nombre` quita de las dos
+listas (o rechaza un pedido), `/AMIGOS` muestra la lista (conectados con mapa y nivel) y
+`/AMSG texto` les escribe a los amigos conectados (V0.9 usa `/FMSG`, que acá ya es el chat de
+facción de D-175). Hasta 5 amigos. Persistente en la carpeta de guardado: `Amigos/<NOMBRE>.txt`
+(un nombre por línea; se escribe a un `.tmp` y se renombra). Al entrar o salir un personaje, sus
+amigos conectados reciben "Tu amigo X se ha conectado/desconectado." y la lista actualizada.
+`ao-game/src/vinculos.rs`. Tests: `amigos_pedido_aviso_y_borrado` (`ao-server/tests/vinculos.rs`),
+`listas_y_parejas_de_texto`.
+
+## D-206 — Casamiento (`[compat] casamiento`, REFERENCIA-IMPERIUM #36)
+
+Como `modCasamiento` de V0.9: con un sacerdote (NPC `Revividor`) elegido a 5 baldosas o menos,
+`/CASAR nombre` le propone casamiento a alguien que esté al lado (distancia ≤ 2, los dos vivos, de
+distinto género —la regla de V0.9 se mantiene— y ninguno casado). El otro recibe la pregunta
+(paquete 243 `PreguntaServidor`; con el cliente viejo, el aviso por consola) y contesta `/ACEPTO
+nombre` (vence a los 2 minutos). Al casarse se avisa a todo el servidor ("¡X y Y se casaron en
+<mapa>!"), suena el efecto 161 de V0.9 en el mapa y queda en `logs/Casamientos.log`. Beneficio de
+V0.9: no se puede atacar a la pareja ("No podés atacar a tu pareja.", en `puede_atacar`) y al hacer
+clic se ve "<Casado con X>". `/DIVORCIO` desde cualquier lado, aunque la pareja no esté conectada.
+Persistente en `Casamientos.txt` de la carpeta de guardado. La pareja también viaja en la lista de
+amigos. Test: `casamiento_con_sacerdote_y_divorcio`.
+
+## D-207 — Borrar personaje desde la cuenta (`[compat] borrar_personaje`)
+
+Comando de cuenta `BORRARPJ nombre|clave` (paquete 252, aceptado sin personaje en juego, sólo con
+la cuenta autenticada): pide la contraseña exacta de la cuenta (3 errores cierran la conexión), que
+el personaje sea de la cuenta, que no esté conectado y que no esté en un clan. No borra nada: el
+charfile se **mueve** a `Borrados/<NOMBRE>-<AAAAMMDD-HHMMSS>.chr` de la carpeta de guardado (y su
+correo y lista de amigos al lado), se corre la lista de personajes de la cuenta, se lo quita de las
+listas de amigos y del casamiento y queda en `logs/PersonajesBorrados.log`. Para devolverlo, un GM
+copia el `.chr` de vuelta a `Charfile/` y lo agrega a la cuenta. El cliente recibe la cuenta de
+nuevo y "El personaje X fue borrado.". `ao-game/src/cuentas_cliente.rs`. Test:
+`borrar_personaje_desde_la_cuenta`.
+
+## D-208 — Recuperar la contraseña con la respuesta secreta (`[compat] recuperar_cuenta`)
+
+V0.9 recupera la cuenta con un código PIN elegido al crearla (`frmRecuperarCuenta`); el servidor
+no manda correos. Nuestras cuentas ya guardan `Pregunta` y `Respuesta` (pantalla de crear cuenta),
+así que no hace falta correo: `RECUPERAR cuenta` (antes de entrar) contesta con la pregunta
+secreta; `RECUPERAR cuenta|respuesta|nueva` cambia la contraseña si la respuesta coincide (sin
+distinguir mayúsculas ni espacios de los costados). 5 errores por IP o por cuenta la bloquean 15
+minutos; todo queda en `logs/RecuperarCuenta.log` y la conexión se cierra después de contestar.
+Las cuentas sin respuesta guardada no se pueden recuperar así: sigue el camino de siempre (un GM
+edita `Password` en el `.cnt`). Test: `recuperar_la_contrasena_con_la_respuesta_secreta`.
+
+## D-209 — Protocolo del cliente nuevo, versión 4
+
+`VERSION_CLIENTE_NUEVO` = 4. Servidor → cliente: **241** `ListaAmigos` (amigos con conectado, mapa,
+nombre del mapa y nivel; pedidos; pareja), **242** `OroBanco` (long) y **243** `PreguntaServidor`
+(texto y el comando que se manda si el jugador acepta). El 244 sigue libre (el 245 es `Quests`,
+D-191). Cliente → servidor: se reusa el 252 `Comando`, que ahora también se acepta sin personaje
+para `BORRARPJ` y `RECUPERAR` (cualquier otro paquete extra antes de entrar cierra la conexión).
+Test: `amigos_banco_y_pregunta_ida_y_vuelta` (ao-protocol).
+
+## D-210 — El oro de la bóveda en la ventana (`[compat] oro_boveda`)
+
+Al abrir la bóveda y cada vez que cambia el oro depositado (depositar, retirar, `/TRANSFERIR`) el
+servidor manda `OroBanco` al cliente nuevo. Antes sólo se veía por consola. Test:
+`oro_de_la_boveda_y_sin_las_opciones` (también comprueba que sin las opciones no sale nada).
+
+## C-060 — Ventana de amigos
+
+`ao-client/src/amigos.rs`: `/AMIGOS`, el botón "Amigos" de la interfaz nueva (comparte lugar con
+"Party") y el ítem "Amigos" del menú del chat de la clásica abren la ventana: la pareja (con
+*Divorciarse*, pregunta antes), los amigos (● los conectados, con mapa y nivel; ○ los desconectados) con
+*Susurrar*, *Quitar* (pregunta antes) y *Actualizar*, los pedidos de amistad con *Aceptar* y
+*Rechazar*, un campo para pedir amistad y otro para escribirles a todos (`/AMSG`). Se actualiza sola
+cuando llega la lista. `PreguntaServidor` abre la ventana de sí o no y manda el comando al aceptar.
+`/ADDAMIGO`, `/DELAMIGO`, `/AMSG`, `/CASAR`, `/ACEPTO` y `/DIVORCIO` se mandan por el 252
+(`/DIVORCIO` pregunta antes). `SIN_SERVIDOR` de `comandos.rs` ya no existe. Test: `filas_y_comandos`.
+
+## C-061 — El oro en la bóveda
+
+Las ventanas de bóveda de las dos interfaces muestran "Oro depositado: N" (clásica: en la tira de
+oro, junto al de la billetera) con lo último que mandó el servidor (D-210).
+
+## C-062 — Borrar personaje
+
+En la pantalla de la cuenta, *Borrar* (con un personaje elegido) abre una ventana que pide escribir
+el nombre del personaje y la contraseña de la cuenta; el botón sólo se habilita si el nombre
+coincide. Manda `BORRARPJ` y la cuenta vuelve con la lista nueva. Test: `borrar_y_recuperar`.
+
+## C-063 — Recuperar la contraseña y la contraseña al volver
+
+"¿Olvidaste la contraseña?" de la pantalla de conectar abre *Recuperar contraseña*: nombre de la
+cuenta → *Ver mi pregunta* (conecta, manda `RECUPERAR cuenta` y muestra la pregunta) → respuesta,
+contraseña nueva dos veces → *Cambiar la contraseña*. El resultado sale en el aviso de la pantalla
+de conectar. Al volver de la pantalla de la cuenta al login (*Salir*, cierre de la conexión) la
+contraseña se borra (`volver_al_login`); *Recordar cuenta* sólo guarda el nombre, como siempre.
+
+## C-064 — Opciones de la interfaz nueva: Cuenta e Información
+
+La ventana de Opciones de la interfaz nueva suma la solapa **Cuenta** (cambiar la contraseña, la
+misma función que la clásica) y en *Juego* los botones de información de la clásica (*Mapa del
+juego*, *Ayuda*, *Página web*, *Cambiar contraseña* —lleva a la solapa Cuenta—, *Mensajes predefinidos*, *Ver un consejo*), con la función
+`op_informacion` compartida (`clasica_ventanas.rs`). AUDITORIA-3 fila 23.
+
+## C-070 — Crear cuenta y personaje: mensajes claros
+
+Prueba de juego con un jugador nuevo. En *Crear cuenta*, "Respuesta muy corta" pasa a decir cuántas
+letras hacen falta ("Respuesta secreta muy corta: tiene que tener al menos 11 letras.") y el aviso de
+éxito sale en verde ("...con éxito. Ya podés conectarte.") en vez del rojo de los errores. En *Crear
+personaje*: "Nombre invalido." explica qué se acepta (sólo letras sin acentos ni ñ, y espacios), el
+de skills dice cuántos puntos quedan y cómo repartirlos, y **no deja crear el personaje con puntos de
+atributos sin repartir** (el VB6 dejaba crear un personaje con todo en 6 sin avisar).
+
+## C-071 — Aviso de modo combate y consejos para el personaje nuevo
+
+Un jugador nuevo que aprieta Control frente a una criatura sólo veía, perdido en la consola, "No estás
+en modo de combate, presiona la tecla C...". Ahora, cuando el servidor manda ese aviso (o el de NPC
+"Debes estar en modo de combate...") o una criatura le pega estando fuera de modo combate, el HUD
+muestra 8 s abajo de la vista "No estás en modo combate: apretá C para poder atacar." (con la tecla
+configurada), y el mensaje también va a la solapa Combate. `CONSEJOS` suma dos al principio (modo
+combate y Newbie Dungeon); el primer consejo de un personaje recién creado es siempre el de combate.
+
+## C-072 — Consejos al azar de verdad
+
+`macroquad::rand` no se sembraba, así que "un consejo al azar" era siempre el mismo. `main` lo siembra
+con la hora.
+
+## C-073 — Aviso de muerto
+
+"Estás muerto..." ahora dice cómo resucitar: "Hacé doble clic en un sacerdote para resucitar (o usá
+la runa)."
+
+## C-074 — Aviso de ciudad enemiga para newbies
+
+Al entrar a una ciudad de otra facción un newbie (nivel 1 a 12) leía que los guardias lo iban a atacar,
+pero con `AtacaNewbies=0` (D-120) no lo atacan. Ahora el aviso dice que no es zona segura y que los
+guardias lo van a atacar cuando deje de ser newbie. Tests en `zonas.rs`.
+
+## C-075 — Control + letra en los campos de texto
+
+Ctrl+A (y cualquier Ctrl+letra) escribía la letra en el campo. Se ignora el carácter cuando está Ctrl
+sin Alt (AltGr, que llega como Ctrl+Alt, sigue escribiendo @, # y demás).
+
+## D-220 — Crear party: el aviso dice qué falta
+
+"No tenés suficiente carisma y liderazgo" no decía cuánto hace falta. Ahora: "Tu carisma y liderazgo
+no son suficientes para liderar una party: carisma C × liderazgo L = N, hace falta 100 o más (subí la
+skill Liderazgo)." La regla (carisma × liderazgo ≥ 100) no cambia. Test:
+`prueba_juego::crear_party_sin_liderazgo_dice_que_falta`.
+
+## D-221 — Test de carga con el protocolo nuevo y las opciones nuevas
+
+`loadtest` saluda como cliente nuevo (`hola_cliente_nuevo`), decodifica con `decode_server` y salta
+los `PaqueteExtra` (antes un extra lo hacía perder el hilo). Las acciones suman chat global, crear,
+unirse y dejar party, `/CORREO`, `/FMSG` y meditar; con `LOADTEST_NIVEL` en `preparar` manda `Beta`
+para subir de nivel (el chat global pide nivel 5). `tools/loadtest.sh` arma el directorio de datos
+combinando `Servidor/` y `datos-editados/` (como producción) y prende `beta_packet_enabled`.
+
+## D-222 — `/SALIR` descuenta el usuario online (`corregir_fuga_numusers` prendido)
+
+El test de carga dejó `logs/numusers.log` en 399 con 200 conectados: la fuga de `NumUsers` del VB6
+(R-022) estaba replicada y apagada en `deploy/server.toml`. Como el login compara `NumUsers` con
+`MaxUsers` (550), tras 550 salidas con `/SALIR` (el botón de volver al panel de cuenta) el servidor
+rechazaba a todos con "ha alcanzado el maximo de usuarios" hasta reiniciarlo. `[compat]
+corregir_fuga_numusers` pasa a `true` por defecto y en `deploy/server.toml`. Test:
+`prueba_juego::salir_descuenta_el_usuario_online`.

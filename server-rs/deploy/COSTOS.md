@@ -17,6 +17,13 @@ Test de carga de la Fase 6.5 (`tools/loadtest.sh 200 300`). Los datos crudos est
 | RAM del servidor (RSS) | **282 MiB** de pico. 280 MiB son el mundo cargado sin nadie conectado; los 200 jugadores suman menos de 2 MiB |
 | Hilos | 3 (la lógica del juego corre en un solo hilo, como el VB6) |
 
+Repetido en diciembre de 2026 (D-221) con los datos de producción (`Servidor/` + `datos-editados/`,
+5389 NPCs), el protocolo del cliente nuevo, personajes de nivel 50 y una acción de cada 20 que usa
+las opciones nuevas (chat global, crear/unirse/dejar party, `/CORREO`, `/FMSG`, meditar): 200/200
+logueados, 0 pánicos, 772 paquetes/s, 57,9 KiB/s, CPU media 4,3 % (pico 9,2 %), RSS pico 283 MiB.
+Los números de arriba siguen valiendo. El único desconectado (1 de 200) es el anti-"telefrag" del
+VB6 (R-103): al entrar, un personaje guardado en un 3x3 lleno expulsa al que está parado ahí.
+
 Al arrancar sin jugadores el servidor ya usa ≈ 280 MiB de RAM y 3-5 % de un núcleo (timers e IA
 de NPCs).
 

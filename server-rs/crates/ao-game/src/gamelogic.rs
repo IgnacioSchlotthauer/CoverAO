@@ -678,6 +678,12 @@ impl World {
                     if t.guild_index > 0 {
                         s.push_str(&format!(" <{}>", self.guild_name(t.guild_index)));
                     }
+                    // D-206: la pareja, como el `CharacterInfo` de V0.9.
+                    if self.opts.casamiento {
+                        if let Some(p) = self.pareja_de(&t.name) {
+                            s.push_str(&format!(" <Casado con {p}>"));
+                        }
+                    }
                     s = match &t.desc {
                         Some(d) if !d.is_empty() => format!("{} {} - {}", t.name, s, d),
                         _ => format!("{} {}", t.name, s),

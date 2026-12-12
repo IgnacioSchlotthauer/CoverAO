@@ -1196,6 +1196,12 @@ impl World {
                 }
             }
         }
+        // D-206: no se ataca a la pareja (V0.9 `PuedeAtacar`, SistemaCombate.bas:1545);
+        // en las arenas y los duelos sí pueden pelear.
+        if self.opts.casamiento && self.son_pareja(att, vic) {
+            self.write_console_msg(1, att, "No podés atacar a tu pareja.", font::WARNING);
+            return Ok(false);
+        }
         const RETIRAR: &str = crate::alineacion::MSG_MISMO_BANDO;
         // D-094 #6: no se ataca al propio bando (ciudadano/Armada entre sí, republicano/Milicia
         // entre sí). Va después del chequeo de arena: en zona de pelea (y en los duelos) sí.

@@ -132,6 +132,8 @@ impl World {
     }
 
     fn accion_npc(&mut self, ui: i16, ni: i16) -> VbResult<()> {
+        // D-192: hablar con el NPC de un objetivo de misión (cualquier tipo de NPC).
+        let hablo = self.quest_hablar(ui, ni);
         let n = self.npc(ni as i32)?;
         let (comercia, tipo, npos, nfac, ci) = (
             n.comercia,
@@ -208,6 +210,14 @@ impl World {
                 return Ok(());
             }
             self.veterinaria(ui, ci);
+        } else if (tipo == crate::quests::NPC_PRESENTADOR_QUEST || tipo == crate::quests::NPC_OBJETIVO_QUEST)
+            && self.opts.quests
+        {
+            // D-191: los presentadores de misiones (y los objetivos de misión que además las
+            // dan o las cobran) abren la ventana de misiones del cliente nuevo.
+            if !(hablo && tipo == crate::quests::NPC_OBJETIVO_QUEST) {
+                return self.accion_presentador_quest(ui, ni);
+            }
         } else if tipo == 18 {
             if distancia(upos, npos) > 3 {
                 self.write_console_msg(1, ui, "Estas lejos.", font::INFO);

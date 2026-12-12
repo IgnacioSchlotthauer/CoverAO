@@ -97,6 +97,20 @@ impl App {
             }
             ao_protocol::PaqueteExtra::CorreoAviso { no_leidas } => self.v.correo_sin_leer = no_leidas,
             ao_protocol::PaqueteExtra::RecetasOficio { oficio, recetas } => self.abrir_oficio(oficio, recetas),
+            ao_protocol::PaqueteExtra::Quests { npc, abrir, quests } => self.recibir_quests(npc, abrir, quests),
+            ao_protocol::PaqueteExtra::ListaAmigos { amigos, pedidos, pareja, pareja_conectada } => {
+                let n = self.v.datos_amigos.amigos.len();
+                self.v.datos_amigos = crate::amigos::DatosAmigos { amigos, pedidos, pareja, pareja_conectada, recibida: true };
+                if let Some(v) = self.v.amigos.as_mut() {
+                    if self.v.datos_amigos.amigos.len() != n {
+                        v.sel = None;
+                    }
+                }
+            }
+            ao_protocol::PaqueteExtra::OroBanco { oro } => self.v.oro_banco = Some(oro),
+            ao_protocol::PaqueteExtra::PreguntaServidor { texto, comando } => {
+                self.v.confirmar = Some((texto, AlConfirmar::Extra(comando)));
+            }
         }
     }
 
@@ -119,6 +133,10 @@ impl App {
                 self.enviar(p);
                 self.al_conectar = AlConectar::CrearCuenta { mail: String::new(), pregunta: 0, respuesta: String::new() };
             }
+            AlConectar::Recuperar(texto) => {
+                self.comando_extra(texto);
+                self.al_conectar = AlConectar::Recuperar(String::new());
+            }
         }
     }
 
@@ -126,9 +144,15 @@ impl App {
         self.red = None;
         self.conectando = false;
         let estaba_creando = matches!(self.al_conectar, AlConectar::CrearCuenta { .. });
+        let estaba_recuperando = matches!(self.al_conectar, AlConectar::Recuperar(_));
         self.al_conectar = AlConectar::Nada;
         if let Some(e) = &error {
             crate::registro::info(&format!("conexión cerrada: {e}"));
+        }
+        if estaba_recuperando {
+            // D-208: el servidor contesta (pregunta, error o "restablecida") y cierra.
+            self.al_terminar_recuperar(error);
+            return;
         }
         if estaba_creando {
             // El servidor cierra después de crear la cuenta (con mensaje) o sin decir nada si
@@ -150,7 +174,7 @@ impl App {
                 self.pantalla = Pantalla::Cuenta;
                 self.conectar(AlConectar::EntrarCuenta);
             } else {
-                self.pantalla = Pantalla::Conectar;
+                self.volver_al_login();
                 if self.mensajes.is_empty() {
                     self.mensaje(error.unwrap_or_else(|| "Se perdió la conexión con el servidor.".into()));
                 }
@@ -163,7 +187,7 @@ impl App {
                     if self.mensajes.is_empty() {
                         self.mensaje(e);
                     }
-                    self.pantalla = Pantalla::Conectar;
+                    self.volver_al_login();
                 } else {
                     // El servidor cierra tras un error de creación/entrada: volver a abrir la
                     // cuenta para que se pueda seguir.
@@ -304,6 +328,9 @@ impl App {
                 if let Some((t, _, _)) = parte(target) {
                     self.combate(format!("{t}{damage}!!"));
                 }
+                if !self.user.combate {
+                    self.aviso_combate = get_time() + 8.0;
+                }
             }
             S::UserHitNPC { damage } => self.combate(format!("¡¡Le has pegado a la criatura por {damage}!!")),
             S::UserAttackedSwing { char_index } => {
@@ -335,6 +362,14 @@ impl App {
             }
             S::ConsoleMsg { chat, console, font_index } => {
                 self.al_mensaje_servidor(&chat);
+                // Sin el modo combate el golpe no sale y el aviso se perdía entre los diálogos
+                // de las criaturas: también va a la pestaña Combate y queda sobre la vista.
+                if chat.starts_with("No estás en modo de combate") || chat.starts_with("Debes estar en modo de combate") {
+                    self.aviso_combate = get_time() + 8.0;
+                    if console != 2 {
+                        self.consola_fuente(chat.clone(), font_index, Canal::Combate);
+                    }
+                }
                 let canal = match console {
                     2 => Canal::Combate,
                     3 => Canal::Global,
@@ -808,6 +843,8 @@ impl App {
             S::ShowAccount => {
                 self.pjs.clear();
                 self.pj_sel = None;
+                // D-207: después de borrar un personaje llega la lista de nuevo.
+                self.borrar_pj = None;
                 if self.pantalla != Pantalla::CrearPj {
                     self.pantalla = Pantalla::Cuenta;
                 }

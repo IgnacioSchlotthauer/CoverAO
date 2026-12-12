@@ -30,10 +30,11 @@ confiar en ella.
 |---|---|---|
 | REFERENCIA-IMPERIUM §6 | 21 | ~~Correo~~: hecho en D-177 / C-040 (`/CORREO` en el banco, porque no hay buzones en los mapas; bandeja, cartas con objeto y oro, aviso al entrar) |
 | | 22, 29, 31, 38 | ~~Subastas, `/RETAR`, `/TRANSFERIR`, `/GLOBAL` y `/FMSG`~~: hechos en D-175..D-179 / C-041 |
-| | 36, 37, 47 | Casamiento, amigos, borrar personaje y recuperar cuenta: el cliente los lista en `SIN_SERVIDOR` (`comandos.rs`) y responde "todavía no está disponible" |
+| | 36, 37, 47 | ~~Casamiento, amigos, borrar personaje y recuperar cuenta~~: hechos en D-205..D-210 / C-060..C-064 (`SIN_SERVIDOR` ya no existe) |
 | | 25, 26 | Alquimia y sastrería sin oficio (skills 24/25 sin uso, 9 pociones y 21 objetos con `SkSastreria` inalcanzables). V0.9 trae `ObjDruida.dat` y `ObjSastre.dat` con índices válidos para este `obj.dat` |
 | | 27 | Objetos de alto nivel inalcanzables: se resuelve en gran parte con la fila 2 de esta auditoría (armaduras de dragón, placas, escudos y cascos tienen `SkHerreria`) |
-| | 34, 35, 39, 40, 41, 42 | Quests, familiares, torneos (`modTorneo.bas` es código muerto: `Torneo_Crear` no se llama nunca), buscados, casas, velocidad de monturas |
+| | 34, 39 | ~~Quests y torneos~~: hechos en D-190..D-198 / C-050, C-051 (`Dat/Quests.dat` con 12 misiones, ventana de misiones; torneo 1 contra 1 en la sala de duelos, por GM o automático) |
+| | 35, 40, 41, 42 | Familiares, buscados, casas, velocidad de monturas |
 | | 43 | Cascos y escudos en la herrería (V0.9: `CascosHerrero.dat`, `EscudosHerrero.dat`) |
 | | 50, 51 | Hechizos sin pergamino (97, 98, 100, 101, 121-124) y NPC sin colocar; sin el Entrenador 60 colocado `/ENTRENAR` no sirve |
 | | 6 (parte) | `PuedeAyudar` (no curar ni ayudar al bando enemigo) |
@@ -68,7 +69,7 @@ REFERENCIA-AO §3: no queda nada abierto (los #1-#17 están hechos en D-07x..D-0
 | 20 | P2 | Herrería | La Espada Mata Dragones (402, única que daña a los jefes `NpcType=6` como el Rey Dragón de 900.000 de vida) se fabrica con **Herrería 12** y 570 lingotes de hierro (igual en V0.9) | `obj.dat [OBJ402]` `SkHerreria=12`; `combate.rs:292-300` | Decisión del dueño: subir `SkHerreria` a 100 y agregar lingotes de oro, o dejarla como está | S | D |
 | 21 | P2 | Cliente / textos | **Hecho en C-025.** La creación de personaje muestra "Nigromonte" (sic), "Clerigo", "Ladron", "Paladin" | `ao-client/src/app.rs:24-42` (`CLASES`), usado en `pantallas.rs:688`, `:758` | "Nigromante", "Clérigo", "Ladrón", "Paladín" (sólo texto; el índice no cambia) | S | C |
 | 22 | P2 | Cliente / ventanas | **Hecho en C-023.** Escape no cierra la ventana de fundar clan, la solicitud de ingreso, la pregunta ni la confirmación | `ventanas.rs:215-244` (lista de ventanas que cierra; faltan `fundar`, `solicitud_clan`, `pregunta`, `confirmar`) | Agregarlas al bloque de Escape | S | C |
-| 23 | P2 | Cliente / opciones | **En parte (C-021):** "Nombre en el mapa" y "Efecto de navegación" hechos en las dos interfaces; faltan la solapa *Cuenta* y los botones de información en la interfaz nueva, el volumen de sonidos ambientales y el MIDI. La ventana de Opciones de la interfaz nueva no tiene la solapa *Cuenta* (cambiar contraseña), ni "Mapa del juego", "Mensajes predefinidos" y "Ver un consejo", que sí están en la clásica. Del `frmOpciones` viejo faltan en las dos: volumen de sonidos ambientales, "Efecto de navegación", "Nombre en el mapa" y el reproductor de MIDI | `ventanas.rs:1022` (solapas Video/Sonido/Teclas/Juego/Servidor); `clasica_ventanas.rs:865`, `:905`; `Cliente/Codigo/Forms/frmOpciones.frm:81`, `:181`, `:255` | Reusar las funciones de `clasica_ventanas.rs` en `v_opciones`; "Nombre en el mapa" = mostrar el nombre del mapa arriba al entrar | S | C |
+| 23 | P2 | Cliente / opciones | **En parte (C-021, C-064):** "Nombre en el mapa" y "Efecto de navegación" hechos en las dos interfaces; la solapa *Cuenta* y los botones de información de la interfaz nueva hechos en C-064; faltan el volumen de sonidos ambientales y el MIDI. La ventana de Opciones de la interfaz nueva no tiene la solapa *Cuenta* (cambiar contraseña), ni "Mapa del juego", "Mensajes predefinidos" y "Ver un consejo", que sí están en la clásica. Del `frmOpciones` viejo faltan en las dos: volumen de sonidos ambientales, "Efecto de navegación", "Nombre en el mapa" y el reproductor de MIDI | `ventanas.rs:1022` (solapas Video/Sonido/Teclas/Juego/Servidor); `clasica_ventanas.rs:865`, `:905`; `Cliente/Codigo/Forms/frmOpciones.frm:81`, `:181`, `:255` | Reusar las funciones de `clasica_ventanas.rs` en `v_opciones`; "Nombre en el mapa" = mostrar el nombre del mapa arriba al entrar | S | C |
 | 24 | P2 | Cliente / sonido | No hay música: el cliente nuevo busca `Musica/<n>.ogg|wav` y el repo no trae ni MIDI ni MP3 (tampoco el cliente V0.9) | `sonido.rs:156-166`; `Cliente/Recursos/` sólo tiene `WAV` | Convertir los MIDI originales a OGG y publicarlos con `ao-publicar`, o sintetizar MIDI (crate `rustysynth` + un SoundFont libre) | M | C + datos |
 
 ## 3. Qué se verificó y cómo
@@ -84,7 +85,7 @@ REFERENCIA-AO §3: no queda nada abierto (los #1-#17 están hechos en D-07x..D-0
   `ayuda.rs`: el único comando nombrado que no existe es `/CUANTO` (fila 17).
 - **Ventanas:** los 47 `.frm` del cliente VB6 tienen equivalente (tabla de `REFERENCIA-IMPERIUM §4`
   + C-003). De V0.9 faltan las de los sistemas de la sección 1 (`frmAlquimia`, `frmSastre`,
-  `frmcorreo` con servidor, `frmBorrarPersonaje`, `frmRecuperarCuenta`, `frmShop`/`frmSkins`).
+  ~~`frmcorreo` con servidor, `frmBorrarPersonaje`, `frmRecuperarCuenta`~~ (C-040, C-062, C-063), `frmShop`/`frmSkins`).
 - **Hechizos:** cada hechizo de `Hechizos.dat` cruzado con las claves que lee `spells.rs` y con
   quién vende su pergamino (filas 1, 4, 5, 15). Los de NPC (`Sp*`) con hechizos existentes (fila 16).
 - **Objetos:** cada `ObjType` de `obj.dat` cruzado con `use_inv_item`/`equipar` (filas 13, 14) y

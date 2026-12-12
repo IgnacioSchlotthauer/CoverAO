@@ -13,6 +13,7 @@ pub mod maps;
 pub mod misc;
 pub mod objs;
 pub mod paths;
+pub mod quests;
 pub mod server_ini;
 pub mod spells;
 pub mod world;
