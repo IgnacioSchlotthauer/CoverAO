@@ -127,6 +127,15 @@ nombre del personaje, **Guardar**, y el editor actualiza los `Dios1=`, `Dios2=`.
 en `[INIT]`. El servidor revisa esta lista cada vez que alguien entra: el GM nuevo tiene que
 salir y volver a entrar (no hace falta `/RELOADSINI`).
 
+### Ciudades por facción
+
+`Dat/CiudadesFaccion.dat`: qué mapas son de qué facción (`Real`, `Milicia`, `Caos` o `Neutral`),
+a qué ciudad pertenecen y si son zona segura para los de su facción (por defecto sí; destildá
+*Segura* para escribir `Segura=0`). Una fila por mapa: cambiá la facción o la ciudad y
+**Guardar**; **Quitar** borra el mapa del archivo; la última fila agrega uno nuevo. Marca en
+rojo las facciones que no existen o los mapas repetidos. Si el archivo no existe todavía, se crea
+al guardar el primero.
+
 ### Otros archivos
 
 Edición directa, clave por clave, de `Server.ini` (intervalos, máximo de usuarios, objetos de

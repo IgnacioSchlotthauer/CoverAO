@@ -324,25 +324,27 @@ comparación comando por comando).
 
 P0 = rompe el juego · P1 = falta algo que todo AO tiene · P2 = mejora.
 
+Además (D-087): el paquete 16 (fin de comercio) sin comercio abierto ya no desconecta (`ignorar_fin_comercio_sin_comercio`).
+
 | # | Prio | Qué | Cambio propuesto | Dónde |
 |---|---|---|---|---|
 | 1 | **P0** | `/HOGAR` muerto teletransporta al usuario 1 a un mapa cualquiera (`Protocol.bas:4843`, R-067 en `usercmds.rs:367-382`) | `warp_user_char(ui, mapa, x, y, true)` a la ciudad `Hogar` del personaje (`Ciudades.Dat`; por defecto Nix 34,40,87). Ideal como AO 0.13: no en mapas restringidos ni cárcel, demora `(dist+1)×20` s tope 60, cancelable | servidor |
 | 2 | **P0** | Magos (y toda clase con Constitución baja) con vida ridícula: 34 a nivel 19 | Ver 4(a): o dados en servidor como AO, o validar el reparto y calcular la vida con una Constitución mínima; recalcular personajes existentes | servidor + cliente + datos |
 | 3 | **P0** | Poción violeta no cura veneno; el veneno mata y sólo se cura con hechizo | `TipoPocion 5` = cura veneno (`flags.envenenado = 0`, consume siempre, mensaje "Te has curado del envenenamiento."); `TipoPocion 7` = remover parálisis (sacar el `Exit Sub` de `InvUsuario.bas:1153`) y cambiar obj 893 a `TipoPocion=7` | servidor + datos |
-| 4 | P1 | El servidor acepta cualquier atributo del cliente (sin suma ni rango) | Validar en `connect_new_user`: cada valor 6..18 y suma = 70 (o dados en servidor) | servidor |
+| 4 | P1 | El servidor acepta cualquier atributo del cliente (sin suma ni rango) | ✅ **Hecho (D-079)**: `validar_atributos_creacion`, cada atributo 6..18 y suma ≤ 70. Validar en `connect_new_user`: cada valor 6..18 y suma = 70 (o dados en servidor) | servidor |
 | 5 | P1 | El formulario de creación muestra modificadores de raza que no son los de `Balance.dat` | Sacar `MOD_RAZA` de `pantallas.rs:22-29` de los valores reales (o mandarlos el servidor) | cliente |
 | 6 | P1 | Sin descripción de objetos ni requisitos | Generar un índice cliente desde `obj.dat` (nombre, tipo, golpe, defensa min/max, clases prohibidas, razas, facción, nivel mínimo, `Desc`) como el `localindex.dat` de AO20, y mostrar el tooltip como `frmMain.frm:3394-3430` de AO20; escribir `Desc=` para los objetos | cliente + datos |
 | 7 | P1 | Mapa del mundo sin criaturas, exp, oro ni drops | Al elegir un mapa leer el bloque NPC del `.csm`, contar por `NpcNumber` y mostrar nombre, HP, exp **real** (`GiveEXP × 200`), oro **real** (`GiveGLD × 40`) y drops con **9 %** cada uno (ver 4(e)); necesita un índice de NPCs en el cliente (mismo generador del #6) | cliente + datos |
-| 8 | P1 | Casi ningún bicho dropea: sólo 12 NPC no comerciantes tienen `ObjN` en `datos-editados/Dat/NPCs.dat` (lobo, gallo, oso, tortuga, arquero pirata, golems, Rey Dragón…) | Cargar drops en los NPC hostiles; si se quiere control de probabilidad, agregar un campo (p. ej. `Obj1=idx-cant-prob` o el `DropN` de AO 0.13/AO20) y leer `ProbTirar` del archivo en vez del 9 fijo (`MODULO_NPCs.bas:803`, `npc.rs:251`) | servidor + datos |
+| 8 | P1 | Casi ningún bicho dropea: sólo 12 NPC no comerciantes tienen `ObjN` en `datos-editados/Dat/NPCs.dat` (lobo, gallo, oso, tortuga, arquero pirata, golems, Rey Dragón…) | ✅ **Hecho (D-080)**: `ObjN=idx-cant-prob` (`drop_probabilidad_por_objeto`) y drops en 119 NPC de `datos-editados/Dat/NPCs.dat`. Cargar drops en los NPC hostiles; si se quiere control de probabilidad, agregar un campo (p. ej. `Obj1=idx-cant-prob` o el `DropN` de AO 0.13/AO20) y leer `ProbTirar` del archivo en vez del 9 fijo (`MODULO_NPCs.bas:803`, `npc.rs:251`) | servidor + datos |
 | 9 | P1 | Runa siempre a Nix, nunca se consume, error 13 al final (`InvUsuario.bas:799-827`) | Mandar al `Hogar` del personaje, quitar el `If muerto` roto; decidir si se consume (AO20 sí, con cooldown 45 s y barra de progreso cancelable). Mantener: no usable muerto (como AO) | servidor + datos |
-| 10 | P1 | `otRuna = 38` y `otMapas = 38` comparten número (`Declares.bas`, enum `eOBJType`) | Dar otro número a uno de los dos y corregir `obj.dat` (854 y 606 usan 38) | servidor + datos |
-| 11 | P1 | Distribución de vida con varianza alta y `DistribucionSemienteraVida(1)` en el caso entero (`Modulo_UsUaRiOs.bas:445`); caso especial del mago (`:436-443`) | Aplicar la corrección de 0.13 (usar `DistribucionEnteraVida(1)`, sacar el caso del mago) y pasar `[DISTRIBUCION]` a 10/20/40/20/10 y 10/40/40/10 | servidor + datos |
-| 12 | P2 | Pociones 8 y 9 (Portal, Anti-Estupidez) no hacen nada | Implementar o quitar de la venta | servidor + datos |
+| 10 | P1 | `otRuna = 38` y `otMapas = 38` comparten número (`Declares.bas`, enum `eOBJType`) | ✅ **Hecho (D-081)**: `OT_MAPAS = 37` en Rust; 854 y 606 son runas, sin cambio de datos. Dar otro número a uno de los dos y corregir `obj.dat` (854 y 606 usan 38) | servidor + datos |
+| 11 | P1 | Distribución de vida con varianza alta y `DistribucionSemienteraVida(1)` en el caso entero (`Modulo_UsUaRiOs.bas:445`); caso especial del mago (`:436-443`) | ✅ **Hecho (D-082)**: `distribucion_vida_013` + `datos-editados/Dat/Balance.dat` 10/20/40/20/10 y 10/40/40/10 (ModVida del mago sigue en 7). Aplicar la corrección de 0.13 (usar `DistribucionEnteraVida(1)`, sacar el caso del mago) y pasar `[DISTRIBUCION]` a 10/20/40/20/10 y 10/40/40/10 | servidor + datos |
+| 12 | P2 | Pociones 8 y 9 (Portal, Anti-Estupidez) no hacen nada | ✅ **Hecho (D-083)**: 9 cura la estupidez (`pocion_anti_estupidez`); 8 (Portal) sin efecto, nadie la vende. Implementar o quitar de la venta | servidor + datos |
 | 13 | P2 | Hotkeys 1-0 y macro de fabricación con cantidad (AO20) | Barra de atajos y "fabricar N" en herrería/carpintería | cliente (+ servidor si se valida) |
 | 14 | P2 | Opciones en una sola lista | Solapas Jugabilidad / Audio / Video como AO20; habilitar cambio de contraseña | cliente + servidor |
-| 15 | P2 | Pociones de atributo sin tope 2× del valor original (0.13 lo tiene) | Agregar `UserAtributosBackUP` y tope | servidor |
-| 16 | P2 | Oro > 100.001 va directo a `UserList(UserIndex)` aunque `UserIndex = 0` (`MODULO_NPCs.bas:709-710`) | Tirar al piso si no hay usuario | servidor |
-| 17 | P2 | Facciones sin tope de reenlistadas ni control de matados al ingresar | Copiar los chequeos de 0.13 si se quiere | servidor |
+| 15 | P2 | Pociones de atributo sin tope 2× del valor original (0.13 lo tiene) | ✅ **Hecho (D-084)**: `tope_pociones_atributo`. Agregar `UserAtributosBackUP` y tope | servidor |
+| 16 | P2 | Oro > 100.001 va directo a `UserList(UserIndex)` aunque `UserIndex = 0` (`MODULO_NPCs.bas:709-710`) | ✅ **Hecho (D-085)**: `oro_npc_sin_usuario_al_piso`. Tirar al piso si no hay usuario | servidor |
+| 17 | P2 | Facciones sin tope de reenlistadas ni control de matados al ingresar | ✅ **Hecho (D-086)**: `facciones_013` (reenlistadas ≤ 4, 200 = definitiva; sin muertes de la propia facción en Armada/Milicia). Copiar los chequeos de 0.13 si se quiere | servidor |
 
 ---
 

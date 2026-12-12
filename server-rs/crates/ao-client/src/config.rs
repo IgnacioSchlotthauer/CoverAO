@@ -27,6 +27,10 @@ pub struct Config {
     pub juego: Juego,
     /// Macros de las teclas F1 a F11 (los cuadritos de abajo de la pantalla, `Macros.dat`).
     pub macros: Vec<Macro>,
+    /// Barra de atajos de las teclas 1 a 0, por personaje (nombre en minúsculas); ver
+    /// [`crate::atajos`].
+    #[serde(skip_serializing_if = "std::collections::BTreeMap::is_empty")]
+    pub atajos: std::collections::BTreeMap<String, Vec<crate::atajos::Atajo>>,
 }
 
 /// Versión actual de [`Config`].
@@ -82,6 +86,7 @@ impl Default for Config {
             teclas: Default::default(),
             juego: Default::default(),
             macros: vec![Macro::default(); MAX_MACROS],
+            atajos: Default::default(),
         }
     }
 }
@@ -124,6 +129,8 @@ pub struct Video {
     /// medieval del juego). `false` = *clásico exacto*: como se veía el viejo (imagen de 800×600
     /// estirada, textos planos y las ventanas grises de Windows).
     pub clasica_mejorada: bool,
+    /// Cursores propios del juego (ver `cursores.rs`); `false` = el del sistema.
+    pub cursor_propio: bool,
 }
 
 impl Default for Video {
@@ -136,6 +143,7 @@ impl Default for Video {
             alto: 768,
             suavizado: true,
             mostrar_fps: false,
+            cursor_propio: true,
             clasica_mejorada: true,
         }
     }
@@ -271,6 +279,8 @@ pub struct Juego {
     pub actualizar_al_iniciar: bool,
     /// `"clasica"` (la del cliente viejo, por defecto) o `"nueva"`.
     pub interfaz: String,
+    /// Mostrar la barra de atajos (teclas 1 a 0) abajo de la vista del mundo.
+    pub barra_atajos: bool,
 }
 
 impl Default for Juego {
@@ -282,6 +292,7 @@ impl Default for Juego {
             lineas_consola: 300,
             actualizar_al_iniciar: true,
             interfaz: "clasica".into(),
+            barra_atajos: true,
         }
     }
 }

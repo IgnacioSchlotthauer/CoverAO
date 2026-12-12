@@ -308,6 +308,8 @@ impl App {
                 }
             }
         }
+        // Barra de atajos (1..0; Shift + número asigna).
+        self.teclado_atajos();
         if self.apretada(&t.macro_trabajo) {
             if self.macro_trabajo.is_some() {
                 self.desactivar_macro_trabajo();
@@ -443,6 +445,7 @@ impl App {
         } else {
             self.dibujar_marco();
             self.dibujar_mundo(ms);
+            self.dibujar_barra_atajos();
             self.dibujar_consola(CONSOLA, 12.5, 15.0, self.consola_filtro);
             self.dibujar_chat(CHAT);
             self.dibujar_estado();
@@ -494,6 +497,7 @@ impl App {
             }
         }
         self.atender_macro_trabajo();
+        self.atender_fabricacion();
         if self.cfg.clasica() {
             self.atender_auto_usar();
         }

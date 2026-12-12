@@ -623,6 +623,11 @@ impl World {
     /// `UserList(0)` da error 9 y se cierra la conexión (AUDITORIA-2 A2-01).
     pub fn handle_user_commerce_end(&mut self, ui: i16) -> VbResult<()> {
         let dest = self.users[ui as usize].com_usu.dest_usu;
+        if dest <= 0 && self.opts.ignorar_fin_comercio_sin_comercio {
+            // D-087: el cliente manda el fin de comercio al cerrar la ventana aunque el otro ya
+            // lo haya terminado; sin comercio en curso no hay nada que hacer.
+            return Ok(());
+        }
         let es_conmigo = self.user(dest as i32)?.com_usu.dest_usu == ui;
         if dest > 0 && es_conmigo {
             let msg = format!(

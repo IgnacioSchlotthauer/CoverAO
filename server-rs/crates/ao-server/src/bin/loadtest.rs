@@ -125,8 +125,9 @@ async fn entrar(
             homeland: 1,
             fuerza: 18,
             agilidad: 18,
-            carisma: 18,
-            constitucion: 18,
+            // D-079: 6..18 y suma <= 70 (reparto de 40 puntos desde 6).
+            carisma: 6,
+            constitucion: 10,
             inteligencia: 18,
             cabeza: 1,
         }

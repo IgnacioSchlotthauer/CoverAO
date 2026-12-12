@@ -47,6 +47,17 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         ciudades_faccion: cfg.compat.ciudades_faccion,
         constitucion_minima_vida: cfg.compat.constitucion_minima_vida,
         corregir_resucitar: cfg.compat.corregir_resucitar,
+        contrasena_respeta_mayusculas: cfg.compat.contrasena_respeta_mayusculas,
+        validar_atributos_creacion: cfg.compat.validar_atributos_creacion,
+        drop_probabilidad_por_objeto: cfg.compat.drop_probabilidad_por_objeto,
+        distribucion_vida_013: cfg.compat.distribucion_vida_013,
+        pocion_anti_estupidez: cfg.compat.pocion_anti_estupidez,
+        tope_pociones_atributo: cfg.compat.tope_pociones_atributo,
+        oro_npc_sin_usuario_al_piso: cfg.compat.oro_npc_sin_usuario_al_piso,
+        facciones_013: cfg.compat.facciones_013,
+        ignorar_fin_comercio_sin_comercio: cfg.compat.ignorar_fin_comercio_sin_comercio,
+        sacerdotes_faccion: cfg.compat.sacerdotes_faccion,
+        hogar_por_faccion: cfg.compat.hogar_por_faccion,
     };
     let mut w = World::new(paths, data, opts);
     // `/RELOADSINI` vuelve a aplicar los intervalos de server.toml (D-055).

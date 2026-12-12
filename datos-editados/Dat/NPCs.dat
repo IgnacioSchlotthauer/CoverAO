@@ -2392,7 +2392,8 @@ MinHIT=1
 DEF=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=0
+NROITEMS=1
+Obj1=26-1-30
 PoderAtaque=5
 PoderEvasion=5
 Domable=30
@@ -2417,7 +2418,8 @@ MinHIT=1
 DEF=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=0
+NROITEMS=1
+Obj1=27-1-30
 PoderAtaque=10
 PoderEvasion=15
 Domable=50
@@ -2444,7 +2446,8 @@ ImpactRate=30
 DEF=2
 Alineacion=0
 ReSpawn=0
-NROITEMS=0
+NROITEMS=1
+Obj1=27-2-30
 PoderAtaque=25
 PoderEvasion=15
 Domable=70
@@ -2630,6 +2633,9 @@ PoderAtaque=700
 PoderEvasion=45
 Domable=300
 LocaleID=66
+NROITEMS=2
+Obj1=415-1-10
+Obj2=27-2-30
 
 [NPC79]
 Name=Tortuga gigante
@@ -2650,6 +2656,9 @@ PoderAtaque=300
 PoderEvasion=25
 Domable=200
 LocaleID=67
+NROITEMS=2
+Obj1=404-1-5
+Obj2=27-1-20
 
 [NPC88]
 Name=Ely
@@ -2782,6 +2791,8 @@ PoderAtaque=700
 PoderEvasion=45
 Domable=250
 LocaleID=83
+NROITEMS=1
+Obj1=27-2-35
 
 [NPC96]
 Name=Tigre
@@ -2802,6 +2813,8 @@ PoderAtaque=700
 PoderEvasion=45
 Domable=350
 LocaleID=84
+NROITEMS=1
+Obj1=27-2-30
 
 [NPC97]
 Name=Pato
@@ -2822,6 +2835,8 @@ PoderAtaque=10
 PoderEvasion=10
 Domable=50
 LocaleID=85
+NROITEMS=1
+Obj1=26-1-25
 
 [NPC126] 'FAMILIAR
 Name=Fuego fatuo
@@ -4360,7 +4375,8 @@ MinHIT=1
 PoderAtaque=15
 PoderEvasion=15
 DEF=0
-NROITEMS=0
+NROITEMS=1
+Obj1=38-1-5
 miedo=1
 SND1=206
 SND3=205
@@ -4387,8 +4403,9 @@ PoderAtaque=80
 PoderEvasion=50
 Snd1=35
 Snd2=9
-NROITEMS=1
-Obj1=414-1
+NROITEMS=2
+Obj1=414-1-10
+Obj2=27-1-20
 miedo=2
 LocaleID=163
 
@@ -4409,7 +4426,9 @@ MaxHP=320
 MaxHIT=30
 MinHIT=25
 DEF=20
-NROITEMS=0
+NROITEMS=2
+Obj1=38-1-10
+Obj2=192-3-15
 PoderAtaque=90
 PoderEvasion=26
 SND2=33
@@ -4433,7 +4452,8 @@ MaxHP=50
 MaxHIT=9
 MinHIT=3
 DEF=10
-NROITEMS=0
+NROITEMS=1
+Obj1=192-2-15
 PoderAtaque=45
 PoderEvasion=40
 miedo=2
@@ -4457,7 +4477,8 @@ MaxHP=18
 MaxHIT=3
 MinHIT=2
 DEF=0
-NROITEMS=0
+NROITEMS=1
+Obj1=166-1-5
 PoderAtaque=30
 PoderEvasion=20
 miedo=1
@@ -4481,7 +4502,10 @@ MaxHP=110
 MaxHIT=20
 MinHIT=15
 DEF=15
-NROITEMS=0
+NROITEMS=3
+Obj1=38-1-15
+Obj2=192-2-10
+Obj3=23-1-15
 PoderAtaque=50
 PoderEvasion=70
 miedo=2
@@ -4507,7 +4531,7 @@ DEF=0
 Alineacion=2
 ReSpawn=0
 NROITEMS=1
-Obj1=26-1
+Obj1=26-1-30
 PoderAtaque=12
 PoderEvasion=16
 miedo=1
@@ -4532,7 +4556,9 @@ MaxHP=430
 MaxHIT=65
 MinHIT=55
 DEF=35
-NROITEMS=0
+NROITEMS=2
+Obj1=38-2-15
+Obj2=193-2-10
 PoderAtaque=160
 PoderEvasion=50
 SND2=33
@@ -4560,6 +4586,9 @@ PoderAtaque=90
 PoderEvasion=80
 miedo=2
 LocaleID=170
+NROITEMS=2
+Obj1=192-5-20
+Obj2=386-1-5
 
 [NPC509] 'dragon
 Name=Draco
@@ -4584,6 +4613,9 @@ PoderAtaque=350
 PoderEvasion=220
 miedo=8
 LocaleID=171
+NROITEMS=2
+Obj1=38-5-20
+Obj2=388-1-10
 
 [NPC510] 'Araña gigante
 Name=Araña Gigante
@@ -4611,6 +4643,9 @@ SND2=34
 LocaleID=172
 
 '<------------------ RESPAWN EN EL MISMO LUGAR ------------------->
+NROITEMS=2
+Obj1=166-2-20
+Obj2=38-2-15
 [NPC511] 'Dragon legendario
 Name=Dragón Legendario
 NpcType=6
@@ -4638,6 +4673,10 @@ Sp2=25
 miedo=10
 TiraItem=10
 LocaleID=173
+NROITEMS=3
+Obj1=388-10-40
+Obj2=39-10-30
+Obj3=36-10-30
 
 [NPC512] 'Hechicero
 Name=Hechicero de Fuego
@@ -4664,6 +4703,10 @@ Sp1=100
 miedo=10
 TiraItem=10
 LocaleID=174
+NROITEMS=3
+Obj1=37-10-30
+Obj2=36-3-20
+Obj3=39-3-20
 
 [NPC513] 'Zombie
 Name=Zombie
@@ -4682,7 +4725,9 @@ MaxHP=250
 MaxHIT=12
 MinHIT=4
 DEF=35
-NROITEMS=0
+NROITEMS=2
+Obj1=38-1-10
+Obj2=192-3-15
 PoderAtaque=100
 PoderEvasion=20
 SND2=33
@@ -4706,7 +4751,8 @@ MaxHP=30
 MaxHIT=8
 MinHIT=1
 DEF=10
-NROITEMS=0
+NROITEMS=1
+Obj1=192-2-15
 PoderAtaque=50
 PoderEvasion=50
 miedo=2
@@ -4729,7 +4775,8 @@ MaxHP=22
 MaxHIT=1
 MinHIT=1
 DEF=0
-NROITEMS=0
+NROITEMS=1
+Obj1=166-1-5
 PoderAtaque=10
 PoderEvasion=0
 miedo=1
@@ -4754,7 +4801,10 @@ MaxHP=110
 MaxHIT=12
 MinHIT=4
 DEF=15
-NROITEMS=0
+NROITEMS=3
+Obj1=38-1-15
+Obj2=192-2-10
+Obj3=23-1-15
 PoderAtaque=50
 PoderEvasion=40
 miedo=2
@@ -4785,6 +4835,8 @@ miedo=1
 SND1=118
 SND2=119
 LocaleID=179
+NROITEMS=1
+Obj1=26-1-30
 
 [NPC518] 'Zombie
 Name=Lord Zombie
@@ -4803,7 +4855,9 @@ MaxHP=350
 MaxHIT=25
 MinHIT=10
 DEF=35
-NROITEMS=0
+NROITEMS=2
+Obj1=38-2-15
+Obj2=193-2-10
 PoderAtaque=150
 PoderEvasion=35
 SND2=33
@@ -4836,6 +4890,9 @@ LocaleID=181
 
 
 '<------------------ NO RESPAWN ------------------->
+NROITEMS=2
+Obj1=192-5-20
+Obj2=386-1-5
 
 [NPC520] 'dragon
 Name=Dragon Rojo
@@ -4861,6 +4918,10 @@ PoderAtaque=300
 PoderEvasion=250
 miedo=8
 LocaleID=182
+NROITEMS=3
+Obj1=38-5-20
+Obj2=388-1-15
+Obj3=39-1-10
 
 [NPC521] 'Araña gigante
 Name=Araña Gigante
@@ -4888,6 +4949,9 @@ miedo=6
 SND1=29
 SND2=34
 LocaleID=183
+NROITEMS=2
+Obj1=166-2-20
+Obj2=38-2-15
 
 [NPC522] 'Orco
 Name=Orco
@@ -4912,6 +4976,10 @@ PoderAtaque=100
 PoderEvasion=75
 miedo=4
 LocaleID=184
+NROITEMS=3
+Obj1=38-2-15
+Obj2=192-3-15
+Obj3=27-1-15
 
 [NPC523] 'Orco
 Name=Orco
@@ -4935,6 +5003,10 @@ PoderAtaque=80
 PoderEvasion=75
 miedo=4
 LocaleID=185
+NROITEMS=3
+Obj1=38-2-15
+Obj2=192-3-15
+Obj3=27-1-15
 
 [NPC524] 'Orco
 Name=Jefe Orco
@@ -4959,6 +5031,10 @@ PoderAtaque=250
 PoderEvasion=200
 miedo=5
 LocaleID=186
+NROITEMS=3
+Obj1=38-3-20
+Obj2=37-2-15
+Obj3=386-1-10
 
 
 [NPC525] 'Aguila
@@ -4981,7 +5057,8 @@ MinHIT=2
 PoderAtaque=15
 PoderEvasion=30
 DEF=0
-NROITEMS=0
+NROITEMS=1
+Obj1=26-1-15
 miedo=2
 LocaleID=187
 
@@ -5012,6 +5089,9 @@ miedo=6
 SND1=29
 SND2=34
 LocaleID=188
+NROITEMS=2
+Obj1=166-3-20
+Obj2=38-3-15
 
 [NPC527] 'dragon
 Name=Dragon Rojo
@@ -5036,6 +5116,10 @@ PoderAtaque=300
 PoderEvasion=250
 miedo=8
 LocaleID=189
+NROITEMS=3
+Obj1=38-5-20
+Obj2=388-1-15
+Obj3=39-1-10
 
 [NPC528] 'Araña gigante
 Name=Araña Gigante
@@ -5064,6 +5148,9 @@ miedo=6
 SND1=29
 SND2=34
 LocaleID=190
+NROITEMS=2
+Obj1=166-2-20
+Obj2=38-2-15
 
 [NPC529] 'Escorpion
 Name=Escorpión
@@ -5087,6 +5174,8 @@ PoderAtaque=25
 PoderEvasion=10
 miedo=1
 LocaleID=191
+NROITEMS=1
+Obj1=166-1-8
 
 [NPC530] 'Bandido
 Name=Bandido
@@ -5111,6 +5200,10 @@ miedo=5
 SND1=46
 SND3=36
 LocaleID=192
+NROITEMS=3
+Obj1=38-3-20
+Obj2=37-2-15
+Obj3=480-30-20
 
 [NPC531] 'Caballero klox
 Name=Asesino
@@ -5136,6 +5229,10 @@ miedo=5
 SND1=58
 SND2=117
 LocaleID=193
+NROITEMS=3
+Obj1=38-5-20
+Obj2=166-2-15
+Obj3=39-1-5
 
 [NPC532] 'Aguila
 Name=Águila
@@ -5157,6 +5254,8 @@ PoderEvasion=30
 Domable=87
 miedo=2
 LocaleID=194
+NROITEMS=1
+Obj1=26-1-15
 
 [NPC533] 'Cuervo
 Name=Cuervo
@@ -5200,6 +5299,8 @@ Def=10
 miedo=3
 Respawn=0
 LocaleID=196
+NROITEMS=1
+Obj1=37-3-15
 
 [NPC535] 'Hormiga
 Name=Hormiga
@@ -5222,6 +5323,8 @@ Domable=5
 miedo=1
 ReSpawn=1
 LocaleID=197
+NROITEMS=1
+Obj1=1-1-10
 
 [NPC536] 'Rata
 Name=Rata Gigante
@@ -5243,6 +5346,8 @@ PoderEvasion=20
 Domable=15
 miedo=2
 LocaleID=198
+NROITEMS=1
+Obj1=28-1-10
 
 [NPC537] 'Beholder
 Name=Beholder
@@ -5263,6 +5368,9 @@ PoderAtaque=350
 PoderEvasion=300
 miedo=7
 LocaleID=199
+NROITEMS=2
+Obj1=37-3-20
+Obj2=38-3-15
 
 [NPC538] 'Oso pardo
 Name=Oso Pardo
@@ -5282,8 +5390,9 @@ MinHIT=100
 PoderAtaque=90
 PoderEvasion=75
 Domable=300
-NROITEMS=1
-Obj1=415-1
+NROITEMS=2
+Obj1=415-1-12
+Obj2=27-2-30
 miedo=5
 SND3=121
 LocaleID=200
@@ -5307,8 +5416,9 @@ PoderAtaque=70
 PoderEvasion=10
 Domable=200
 miedo=4
-NROITEMS=1
-Obj1=404-1
+NROITEMS=2
+Obj1=404-1-6
+Obj2=27-1-20
 DEF=10
 LocaleID=201
 
@@ -5329,7 +5439,9 @@ MaxHP=210
 MaxHIT=35
 MinHIT=25
 DEF=0
-NROITEMS=0
+NROITEMS=2
+Obj1=22-2-20
+Obj2=193-1-10
 PoderAtaque=60
 PoderEvasion=80
 miedo=3
@@ -5358,6 +5470,10 @@ miedo=7
 SND2=189
 SND3=122
 LocaleID=203
+NROITEMS=3
+Obj1=27-3-25
+Obj2=38-3-20
+Obj3=386-1-15
 
 [NPC542]
 Name=Gran Dragón Negro
@@ -5386,6 +5502,10 @@ Sp2=25
 miedo=10
 TiraItem=10
 LocaleID=204
+NROITEMS=3
+Obj1=388-10-30
+Obj2=39-5-25
+Obj3=36-5-25
 
 [NPC543] ' Demonio
 Name=Demonio
@@ -5409,6 +5529,10 @@ PoderEvasion=170
 miedo=9
 SND2=52
 LocaleID=205
+NROITEMS=3
+Obj1=39-2-15
+Obj2=36-2-15
+Obj3=388-2-15
 
 [NPC544] 'Lobo
 Name=Lobo
@@ -5432,8 +5556,9 @@ PoderAtaque=80
 PoderEvasion=25
 Snd1=35
 Snd2=9
-NROITEMS=1
-Obj1=414-1
+NROITEMS=2
+Obj1=414-1-10
+Obj2=27-1-20
 Domable=162
 miedo=2
 LocaleID=206
@@ -5456,7 +5581,9 @@ MaxHP=300
 MaxHIT=20
 MinHIT=12
 DEF=30
-NROITEMS=0
+NROITEMS=2
+Obj1=414-1-15
+Obj2=27-1-25
 PoderAtaque=200
 PoderEvasion=55
 SND2=33
@@ -5481,7 +5608,9 @@ MaxHP=350
 MaxHIT=50
 MinHIT=40
 DEF=30
-NROITEMS=0
+NROITEMS=2
+Obj1=38-1-10
+Obj2=192-3-15
 PoderAtaque=200
 PoderEvasion=80
 SND2=33
@@ -5514,6 +5643,9 @@ LanzaSpells=2
 Sp1=36
 Sp2=25
 LocaleID=209
+NROITEMS=2
+Obj1=388-3-25
+Obj2=39-3-20
 
 [NPC548]
 Name=Leviatán
@@ -5537,6 +5669,9 @@ TierraInvalida=1
 SND2=54
 SND3=53
 LocaleID=210
+NROITEMS=2
+Obj1=546-5-30
+Obj2=37-5-20
 
 [NPC549] 'Orco
 Name=Orco brujo
@@ -5560,6 +5695,9 @@ PoderEvasion=60
 LanzaSpells=1
 Sp1=8
 LocaleID=211
+NROITEMS=2
+Obj1=37-3-20
+Obj2=36-1-5
 
 [NPC550] 
 Name=Bruja
@@ -5585,6 +5723,10 @@ Sp1=8
 Sp2=9
 Sp3=15
 LocaleID=212
+NROITEMS=3
+Obj1=37-5-25
+Obj2=166-3-20
+Obj3=36-1-10
 
 [NPC551] 
 Name=Mago protector
@@ -5610,6 +5752,9 @@ Sp1=8
 Sp2=9
 Sp3=15
 LocaleID=213
+NROITEMS=2
+Obj1=37-5-25
+Obj2=36-1-10
 
 [NPC552]
 Name=Golem de piedra
@@ -5631,6 +5776,9 @@ DEF=40
 PoderAtaque=400
 PoderEvasion=60
 LocaleID=214
+NROITEMS=2
+Obj1=192-30-50
+Obj2=386-3-25
 
 [NPC553] 
 Name=Medusa
@@ -5654,6 +5802,9 @@ LanzaSpells=1
 Sp1=9
 Veneno=3
 LocaleID=215
+NROITEMS=2
+Obj1=166-3-25
+Obj2=37-5-20
 
 [NPC554] 
 Name=Liche
@@ -5675,6 +5826,10 @@ DEF=30
 PoderAtaque=230
 PoderEvasion=190
 LocaleID=216
+NROITEMS=3
+Obj1=37-3-20
+Obj2=193-5-15
+Obj3=36-1-5
 
 [NPC555] 
 Name=Lord Orco
@@ -5696,6 +5851,10 @@ DEF=30
 PoderAtaque=170
 PoderEvasion=100
 LocaleID=217
+NROITEMS=3
+Obj1=38-5-20
+Obj2=386-2-15
+Obj3=39-1-5
 
 [NPC556] 
 Name=Quark
@@ -5718,6 +5877,8 @@ PoderAtaque=65
 PoderEvasion=25
 miedo=2
 LocaleID=218
+NROITEMS=1
+Obj1=38-1-10
 
 [NPC557] 'Jabalí Salvaje
 Name=Jabalí Salvaje
@@ -5740,6 +5901,8 @@ miedo=2
 SND1=208
 SND3=207
 LocaleID=219
+NROITEMS=1
+Obj1=27-2-35
 
 [NPC558] ' Dark MaRcHaO
 Name=Dark MaRcHaO
@@ -5762,6 +5925,10 @@ PoderAtaque=350
 PoderEvasion=300
 miedo=10
 LocaleID=220
+NROITEMS=3
+Obj1=39-5-25
+Obj2=36-5-25
+Obj3=388-3-20
 
 [NPC559] ' Dark XoGo
 Name=Dark XoGo
@@ -5784,6 +5951,10 @@ PoderAtaque=350
 PoderEvasion=300
 miedo=10
 LocaleID=221
+NROITEMS=3
+Obj1=39-5-25
+Obj2=36-5-25
+Obj3=388-3-20
 
 [NPC560] ' Dark Barrin
 Name=Dark Barrin
@@ -5828,6 +5999,9 @@ PoderAtaque=350
 PoderEvasion=300
 miedo=1
 LocaleID=223
+NROITEMS=2
+Obj1=194-30-50
+Obj2=388-5-30
 
 [NPC562] ' Dark Ruthnar
 Name=Dark Ruthnar
@@ -5869,7 +6043,10 @@ GiveGLD=16
 MaxHIT=12
 MinHIT=5
 DEF=15
-NROITEMS=0
+NROITEMS=3
+Obj1=38-1-15
+Obj2=192-2-10
+Obj3=23-1-15
 PoderAtaque=60
 PoderEvasion=45
 miedo=2
@@ -5897,6 +6074,8 @@ PoderAtaque=30
 PoderEvasion=10
 miedo=1
 LocaleID=226
+NROITEMS=1
+Obj1=166-1-8
 
 [NPC565] 'Serpiente cobra NO RESPAWN
 ReSpawn=1
@@ -5916,7 +6095,8 @@ GiveGLD=4
 MaxHIT=1
 MinHIT=1
 DEF=0
-NROITEMS=0
+NROITEMS=1
+Obj1=166-1-5
 PoderAtaque=10
 PoderEvasion=0
 miedo=1
@@ -5944,7 +6124,8 @@ MinHIT=1
 PoderAtaque=15
 PoderEvasion=10
 DEF=0
-NROITEMS=0
+NROITEMS=1
+Obj1=38-1-5
 miedo=1
 SND1=206
 SND3=205
@@ -5961,9 +6142,10 @@ Hostile=1
 Alineacion=2
 GiveEXP=17000
 GiveGLD=2000
-NROITEMS=2
-Obj1=479-1
-Obj2=480-100
+NROITEMS=3
+Obj1=479-1-5
+Obj2=480-100-30
+Obj3=38-5-20
 MinHP=9000
 MaxHP=9000
 MaxHIT=275
@@ -5988,7 +6170,10 @@ Hostile=1
 Alineacion=2
 GiveEXP=28000
 GiveGLD=8500
-NROITEMS=0
+NROITEMS=3
+Obj1=38-5-20
+Obj2=388-1-10
+Obj3=39-1-10
 MinHP=15000
 MaxHP=15000
 MaxHIT=300
@@ -6052,6 +6237,10 @@ Sp1=9
 Sp2=25
 miedo=10
 LocaleID=232
+NROITEMS=3
+Obj1=388-5-30
+Obj2=39-5-25
+Obj3=36-5-25
 
 [NPC571] 'Fango
 Name=Fango
@@ -6072,6 +6261,8 @@ PoderAtaque=80
 PoderEvasion=50
 miedo=7
 LocaleID=233
+NROITEMS=1
+Obj1=37-2-15
 
 [NPC572]
 Name=Demonio Abisal
@@ -6095,6 +6286,10 @@ PoderEvasion=200
 miedo=9
 Snd3=98
 LocaleID=234
+NROITEMS=3
+Obj1=39-5-25
+Obj2=36-5-25
+Obj3=388-5-20
 
 [NPC573] 'Basilisco
 Name=Basilisco
@@ -6115,6 +6310,9 @@ PoderAtaque=120
 PoderEvasion=75
 miedo=6
 LocaleID=235
+NROITEMS=2
+Obj1=166-3-25
+Obj2=38-3-15
 
 [NPC574] ' Ogro
 Name=Ogro Guerrero
@@ -6139,6 +6337,10 @@ miedo=8
 SND2=189
 SND3=122
 LocaleID=236
+NROITEMS=3
+Obj1=27-3-25
+Obj2=38-5-20
+Obj3=386-2-15
 
 [NPC575]
 Name=Golem de oro
@@ -6162,6 +6364,9 @@ PoderEvasion=180
 miedo=10
 TiraItem=7
 LocaleID=237
+NROITEMS=2
+Obj1=194-30-50
+Obj2=388-5-25
 
 [NPC576] 
 Name=Momia
@@ -6184,6 +6389,10 @@ PoderEvasion=110
 miedo=7
 TiraItem=3
 LocaleID=238
+NROITEMS=3
+Obj1=37-5-20
+Obj2=194-5-15
+Obj3=388-1-10
 
 [NPC577]
 Name=Golem de bronce
@@ -6207,6 +6416,9 @@ PoderEvasion=50
 miedo=7
 TiraItem=4
 LocaleID=239
+NROITEMS=2
+Obj1=193-20-40
+Obj2=386-5-25
 
 [NPC578] 
 Name=Medusa Matriarch
@@ -6233,6 +6445,10 @@ miedo=8
 TiraItem=4
 Veneno=4
 LocaleID=240
+NROITEMS=3
+Obj1=166-5-25
+Obj2=39-2-15
+Obj3=37-5-20
 
 [NPC579]
 Name=Golem de plata 
@@ -6253,7 +6469,9 @@ MinHIT=400
 DEF=30
 PoderAtaque=400
 PoderEvasion=160
-NroItems=0
+NROITEMS=2
+Obj1=193-30-50
+Obj2=387-5-25
 miedo=9
 TiraItem=6
 LocaleID=241
@@ -6280,8 +6498,9 @@ PoderEvasion=50
 Snd1=35
 Snd2=9
 miedo=4
-NroItems=1
-OBJ1=1145-1
+NROITEMS=2
+Obj1=1145-1-12
+Obj2=27-1-25
 LocaleID=242
 
 [NPC581]
@@ -6308,6 +6527,9 @@ sp1=25
 miedo=10
 TiraItem=8
 LocaleID=243
+NROITEMS=2
+Obj1=388-10-30
+Obj2=39-5-25
 
 [NPC582]
 Name=Gran Dragón Azul
@@ -6334,6 +6556,10 @@ SND3=32
 miedo=10
 TiraItem=80
 LocaleID=244
+NROITEMS=3
+Obj1=388-8-30
+Obj2=39-5-25
+Obj3=36-5-25
 
 [NPC583] 'Esqueleto
 Name=Esqueleto Guerrero
@@ -6356,6 +6582,10 @@ PoderAtaque=60
 PoderEvasion=80
 miedo=5
 LocaleID=245
+NROITEMS=3
+Obj1=192-5-20
+Obj2=386-1-8
+Obj3=38-2-15
 
 [NPC584] 'Ciclope
 Name=Cíclope
@@ -6379,6 +6609,10 @@ SND1=114
 SND2=113
 SND3=102
 LocaleID=246
+NROITEMS=3
+Obj1=27-5-25
+Obj2=38-5-20
+Obj3=387-1-15
 
 [NPC585]'
 Name=Yeti
@@ -6400,6 +6634,10 @@ PoderEvasion=180
 miedo=10
 TiraItem=8
 LocaleID=247
+NROITEMS=3
+Obj1=416-3-40
+Obj2=27-10-50
+Obj3=388-3-20
 
 [NPC586] 'Aparicion
 Name=Aparición
@@ -6419,7 +6657,9 @@ MaxHIT=80
 MinHIT=40
 SND3=28
 DEF=20
-NROITEMS=0
+NROITEMS=2
+Obj1=37-5-20
+Obj2=166-2-15
 PoderAtaque=200
 PoderEvasion=70
 miedo=5
@@ -6445,6 +6685,9 @@ PoderEvasion=238
 miedo=10
 TiraItem=10
 LocaleID=249
+NROITEMS=2
+Obj1=388-10-30
+Obj2=416-2-25
 
 [NPC588] 'Beholder nieve (update Tiama)
 Name=Crako
@@ -6466,6 +6709,9 @@ PoderEvasion=250
 miedo=8
 TiraItem=2
 LocaleID=250
+NROITEMS=2
+Obj1=38-5-20
+Obj2=37-3-15
 
 [NPC589] 'MINI GOLEM?!?!?! (Update Tiama)
 Name=Protector
@@ -6486,6 +6732,8 @@ PoderAtaque=350
 PoderEvasion=150
 miedo=8
 LocaleID=251
+NROITEMS=1
+Obj1=38-3-20
 
 [NPC590]
 Name=Rey Dragón
@@ -6517,6 +6765,10 @@ Sp4=65
 miedo=11
 TiraItem=100
 LocaleID=252
+NROITEMS=3
+Obj1=26-1
+Obj2=388-15-40
+Obj3=39-10-30
 
 [NPC591] ' Dark Greco
 Name=Dark Greco
@@ -6545,6 +6797,10 @@ Sp3=34
 Sp4=9
 TiraItem=9
 LocaleID=253
+NROITEMS=3
+Obj1=39-5-25
+Obj2=36-5-25
+Obj3=388-3-20
 
 [NPC592] 'Ent
 Name=Ent
@@ -6567,8 +6823,9 @@ Veneno=4
 PoderAtaque=80
 PoderEvasion=30
 miedo=5
-NROITEMS=1
-Item1=58-10
+NROITEMS=2
+Obj1=58-10-40
+Obj2=22-3-25
 LocaleID=254
 
 [NPC593] ' Gladiador
@@ -6593,6 +6850,10 @@ PoderEvasion=190
 miedo=8
 TiraItem=3
 LocaleID=255
+NROITEMS=3
+Obj1=38-5-25
+Obj2=37-5-20
+Obj3=39-1-10
 
 [NPC594] 'Gallo
 Name=Gallina Salvaje
@@ -6614,7 +6875,7 @@ DEF=0
 Alineacion=2
 ReSpawn=0
 NROITEMS=1
-Obj1=26-1
+Obj1=26-1-30
 PoderAtaque=15
 PoderEvasion=20
 miedo=1
@@ -6643,6 +6904,9 @@ AguaValida=1
 TierraInvalida=1
 TiraItem=5
 LocaleID=257
+NROITEMS=2
+Obj1=545-3-30
+Obj2=37-5-20
 
 [NPC596]'Aika
 Name=Demonio Ryghar
@@ -6668,6 +6932,10 @@ Snd3=98
 LocaleID=258
 
 'Npc.Dat balanceado By Ruthnar.
+NROITEMS=3
+Obj1=39-5-25
+Obj2=36-5-25
+Obj3=388-5-20
 
 [NPC597]
 Name=Rey Dragón
@@ -6698,8 +6966,10 @@ Sp3=66
 Sp4=65
 miedo=11
 TiraItem=100
-NROITEMS=1
+NROITEMS=3
 Obj1=1182-1
+Obj2=388-10-40
+Obj3=39-5-30
 
 '[NPC598] 'Vaca loca
 'Name=Vaca
@@ -6774,8 +7044,9 @@ MinHIT=440
 DEF=30
 PoderAtaque=400
 PoderEvasion=160
-NROITEMS=1
+NROITEMS=2
 Obj1=1193-1
+Obj2=388-5-25
 LocaleID=260
 
 [NPC601]
@@ -6797,8 +7068,9 @@ MinHIT=400
 DEF=30
 PoderAtaque=400
 PoderEvasion=160
-NROITEMS=1
+NROITEMS=2
 Obj1=1192-1
+Obj2=388-5-25
 LocaleID=261
 
 [NPC602] ' Dark PleXus jajaj
@@ -6846,6 +7118,9 @@ Sp1=9
 miedo=8
 TiraItem=2
 LocaleID=263
+NROITEMS=2
+Obj1=37-5-20
+Obj2=416-1-10
 
 [NPC604]
 Name=Yuan Ti
@@ -6868,6 +7143,9 @@ DEF=15
 miedo=8
 TiraItem=2
 LocaleID=264
+NROITEMS=2
+Obj1=166-3-25
+Obj2=37-3-15
 
 [NPC605]
 Name=Huargo de Nieve
@@ -6889,6 +7167,9 @@ PoderEvasion=100
 DEF=10
 miedo=3
 LocaleID=265
+NROITEMS=2
+Obj1=1145-1-15
+Obj2=27-2-30
 
 [NPC606]
 Name=Hombre Lagarto
@@ -6911,6 +7192,9 @@ DEF=30
 miedo=10
 TiraItem=2
 LocaleID=266
+NROITEMS=2
+Obj1=38-5-20
+Obj2=387-1-10
 
 [NPC610] 'Hechicero
 Name=Hechicero de Agua
@@ -6937,6 +7221,10 @@ Sp1=101
 miedo=10
 TiraItem=10
 LocaleID=267
+NROITEMS=3
+Obj1=37-10-30
+Obj2=36-3-20
+Obj3=39-3-20
 
 [NPC611] 'Hechicero
 Name=Hechicero de Viento
@@ -6964,6 +7252,10 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=268
+NROITEMS=3
+Obj1=37-10-30
+Obj2=36-3-20
+Obj3=39-3-20
 
 [NPC612] 'Hechicero
 Name=Hechicero de Tierra
@@ -6990,6 +7282,10 @@ Sp1=102
 miedo=10
 TiraItem=10
 LocaleID=269
+NROITEMS=3
+Obj1=37-10-30
+Obj2=36-3-20
+Obj3=39-3-20
 
 [NPC613] 'Profeta Arcano
 Name=Profeta Arcano
@@ -7017,6 +7313,10 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
+NROITEMS=3
+Obj1=37-10-30
+Obj2=36-5-25
+Obj3=388-5-25
 
 [NPC614] 'Gran Hechicero Garveloth 
 Name=Gran Hechicero Garveloth 
@@ -7044,6 +7344,10 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=270
+NROITEMS=3
+Obj1=37-15-30
+Obj2=36-5-25
+Obj3=388-5-25
 
 [NPC615] 'Guardian
 Name=Guardian
@@ -7071,6 +7375,10 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
+NROITEMS=3
+Obj1=38-10-30
+Obj2=39-5-25
+Obj3=388-5-25
 
 [NPC616] 'Guardian
 Name=Hombre lobo
@@ -7091,6 +7399,10 @@ DEF=0
 PoderAtaque=100
 PoderEvasion=50
 SND3=142
+NROITEMS=3
+Obj1=414-3-40
+Obj2=27-5-30
+Obj3=39-1-10
 
 [NPC617] 'Guardian
 Name=Castigador
@@ -7118,6 +7430,10 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
+NROITEMS=3
+Obj1=38-10-30
+Obj2=39-5-25
+Obj3=388-5-25
 
 [NPC618] 'Guardian
 Name=Asolador de la Muerte
@@ -7144,6 +7460,10 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
+NROITEMS=3
+Obj1=38-10-30
+Obj2=37-10-30
+Obj3=388-5-25
 
 [NPC619] 'Guardian
 Name=Asolador de la Muerte
@@ -7170,6 +7490,10 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
+NROITEMS=3
+Obj1=38-10-30
+Obj2=37-10-30
+Obj3=388-5-25
 
 [NPC620] 'Guardian
 Name=Vampiro Trasformado
@@ -7197,3 +7521,7 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
+NROITEMS=3
+Obj1=38-10-30
+Obj2=37-10-30
+Obj3=388-10-30

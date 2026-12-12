@@ -24,6 +24,10 @@ pub struct Def {
     pub tipo: Option<TipoReg>,
     /// Comando de GM que recarga el archivo sin reiniciar (si hay).
     pub recarga: &'static str,
+    /// Archivo agregado por CoverAO que puede no existir todavía (ni en `Servidor/` ni en la
+    /// salida): se empieza con este texto y se crea en la salida al guardar. Vacío = el archivo
+    /// tiene que existir.
+    pub plantilla: &'static str,
 }
 
 pub const DEFS: &[Def] = &[
@@ -35,6 +39,7 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: Some(TipoReg::Npc),
         recarga: "/RELOADNPCS",
+        plantilla: "",
     },
     Def {
         id: "objetos",
@@ -44,6 +49,7 @@ pub const DEFS: &[Def] = &[
         cantidad: Some("NumOBJs"),
         tipo: Some(TipoReg::Obj),
         recarga: "/RELOADOBJ",
+        plantilla: "",
     },
     Def {
         id: "hechizos",
@@ -53,6 +59,7 @@ pub const DEFS: &[Def] = &[
         cantidad: Some("NumeroHechizos"),
         tipo: Some(TipoReg::Hechizo),
         recarga: "/RELOADHECHIZOS",
+        plantilla: "",
     },
     Def {
         id: "balance",
@@ -62,6 +69,7 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: None,
         recarga: "",
+        plantilla: "",
     },
     Def {
         id: "server",
@@ -71,6 +79,7 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: None,
         recarga: "/RELOADSINI",
+        plantilla: "",
     },
     Def {
         id: "invokar",
@@ -80,6 +89,7 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: None,
         recarga: "",
+        plantilla: "",
     },
     Def {
         id: "ciudades",
@@ -89,6 +99,7 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: None,
         recarga: "",
+        plantilla: "",
     },
     Def {
         id: "armasherrero",
@@ -98,6 +109,7 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: None,
         recarga: "",
+        plantilla: "",
     },
     Def {
         id: "armadurasherrero",
@@ -107,6 +119,7 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: None,
         recarga: "",
+        plantilla: "",
     },
     Def {
         id: "carpintero",
@@ -116,6 +129,7 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: None,
         recarga: "",
+        plantilla: "",
     },
     Def {
         id: "motd",
@@ -125,6 +139,17 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: None,
         recarga: "",
+        plantilla: "",
+    },
+    Def {
+        id: "ciudadesfaccion",
+        rel: "Dat/CiudadesFaccion.dat",
+        titulo: "Ciudades por facción (zonas seguras y guardias)",
+        prefijo: None,
+        cantidad: None,
+        tipo: None,
+        recarga: "",
+        plantilla: crate::faccion::PLANTILLA,
     },
 ];
 
@@ -243,6 +268,10 @@ impl Store {
                         )
                     }
                 }
+            }
+            Err(_) if !d.plantilla.is_empty() && !origen.exists() => {
+                // Todavía no existe: se empieza con la plantilla y se crea al guardar.
+                a.doc = Some(Doc::desde_texto(d.plantilla));
             }
             Err(e) => a.error = Some(format!("no se pudo leer {}: {e}", origen.display())),
         }

@@ -10,6 +10,7 @@ use ao_protocol::ClientPacket as C;
 use macroquad::prelude::*;
 
 use crate::app::*;
+use crate::clasica::rgb as rgb_c;
 use crate::ui::{self, r, OpcCampo, R};
 
 const NUMERO: OpcCampo = OpcCampo { clave: false, max: 10, solo_numeros: true };
@@ -202,7 +203,7 @@ impl App {
             v.sel = None;
             v.scroll = 0;
         }
-        let lista = if v.pestana == 0 { &self.v.armas_herrero } else { &self.v.armaduras_herrero };
+        let lista = if v.pestana == 0 { self.v.armas_herrero.clone() } else { self.v.armaduras_herrero.clone() };
         let items: Vec<String> = lista.iter().map(|s| format!("{} ({},{},{})", s.name, s.ling_h, s.ling_p, s.ling_o)).collect();
         let indices: Vec<i16> = lista.iter().map(|s| s.index).collect();
         let l = sub(a, 10.0, 54.0, 272.0, 134.0);
@@ -218,12 +219,13 @@ impl App {
             }
             self.ayuda_construir(s.index, &s.name, &falta.join(", "));
         }
-        if self.ui.boton(sub(a, 8.0, 201.0, 114.0, 29.0), "Salir") {
+        if self.ui.boton(sub(a, 8.0, 201.0, 100.0, 29.0), "Salir") {
             return;
         }
-        if self.ui.boton(sub(a, 168.0, 201.0, 114.0, 29.0), "Construir") {
+        let nombres: Vec<String> = lista.iter().map(|s| s.name.clone()).collect();
+        if let Some(n) = self.construir_n(a, sub(a, 112.0, 201.0, 52.0, 29.0), sub(a, 168.0, 201.0, 114.0, 29.0), &mut v.cantidad, v.sel.is_some()) {
             if let Some(i) = v.sel {
-                self.enviar(C::CraftBlacksmith { item: indices[i] });
+                self.fabricar(false, indices[i], &nombres[i], n);
             }
         }
         self.v.herrero = Some(v);
@@ -246,15 +248,42 @@ impl App {
         if let Some(s) = self.fila_lista(l, v.scroll, self.v.objetos_carp.len()).map(|i| self.v.objetos_carp[i].clone()) {
             self.ayuda_construir(s.index, &s.name, &format!("{} de leña", s.madera));
         }
-        if self.ui.boton(sub(a, 17.0, 178.0, 114.0, 29.0), "Salir") {
+        if self.ui.boton(sub(a, 17.0, 178.0, 100.0, 29.0), "Salir") {
             return;
         }
-        if self.ui.boton(sub(a, 176.0, 178.0, 114.0, 29.0), "Construir") {
+        let nombres: Vec<String> = self.v.objetos_carp.iter().map(|s| s.name.clone()).collect();
+        if let Some(n) = self.construir_n(a, sub(a, 120.0, 178.0, 52.0, 29.0), sub(a, 176.0, 178.0, 114.0, 29.0), &mut v.cantidad, v.sel.is_some()) {
             if let Some(i) = v.sel {
-                self.enviar(C::CraftCarpenter { item: indices[i] });
+                self.fabricar(true, indices[i], &nombres[i], n);
             }
         }
         self.v.carpintero = Some(v);
+    }
+
+    /// Campo de cantidad (`cant`) y botón *Construir* (`boton`) de herrería y carpintería; con
+    /// una tanda en curso el botón es *Detener* y arriba de la ventana `a` se ve el avance.
+    /// Devuelve la cantidad a fabricar al apretar *Construir* (o Enter en el campo).
+    fn construir_n(&mut self, a: R, cant: R, boton: R, texto: &mut String, hay_sel: bool) -> Option<u32> {
+        self.ui.texto_caja("Cant.", r(cant.x, cant.y - 1.0, cant.w, 11.0), ui::Alin::Centro, 9.0, ui::C_TEXTO, false, ui::Trazo::Plano);
+        let campo = r(cant.x + 4.0, cant.y + 10.0, cant.w - 8.0, 18.0);
+        let enter = self.ui.campo("fabricar.cantidad", campo, texto, OpcCampo { clave: false, max: 3, solo_numeros: true });
+        self.ui.ayuda_si(campo, "Cuántos fabricar (de 1 a 999). Se hace uno cada 0,9 segundos.");
+        if let Some(f) = self.fabricacion.clone() {
+            let t = f.estado();
+            let caja = r(a.x, a.y - 20.0 - 18.0, a.w, 16.0);
+            self.ui.rect(caja, Color::new(0.0, 0.0, 0.0, 0.75));
+            self.ui.texto_caja(&t, caja, ui::Alin::Centro, 11.0, rgb_c(120, 230, 120), true, ui::Trazo::Plano);
+            if self.ui.boton(boton, "Detener") {
+                self.detener_fabricacion("");
+            }
+            return None;
+        }
+        let ok = self.ui.boton(boton, "Construir") || (enter && hay_sel);
+        if ok {
+            self.ui.foco = None;
+            return Some(crate::fabricar::cantidad(texto));
+        }
+        None
     }
 
     // ------------------------------------------------------------------ frmComerciarUsu
@@ -730,7 +759,9 @@ impl App {
 
 /// Solapas de Opciones (como `frmOpciones` del cliente de referencia, que ordena en
 /// Jugabilidad / Audio / Video, más la configuración de teclas y la de macros).
-const SOLAPAS: [&str; 5] = ["Jugabilidad", "Audio", "Video", "Teclas", "Macros"];
+const SOLAPAS: [&str; 6] = ["Jugabilidad", "Audio", "Video", "Teclas", "Macros", "Cuenta"];
+/// Solapa *Cuenta* (cambio de contraseña).
+pub const SOLAPA_CUENTA: usize = 5;
 /// Cantidad de acciones (sin los macros) en [`crate::ventanas::teclas_editables`].
 fn acciones_sin_macros() -> usize {
     let mut t = crate::config::Teclas::default();
@@ -763,7 +794,8 @@ impl App {
             1 => self.op_audio(&mut o, c),
             2 => self.op_video(&mut o, c),
             3 => self.op_teclas(&mut o, c),
-            _ => self.op_macros(&mut o, c),
+            4 => self.op_macros(&mut o, c),
+            _ => self.op_cuenta(&mut o, c),
         }
         let yb = a.y + a.h - 36.0;
         self.ui.texto_caja("Los cambios se guardan en coverao.toml al aceptar.", r(a.x + 12.0, yb, 300.0, 26.0), ui::Alin::Izq, 11.0, ui::C_GRIS, false, ui::Trazo::Plano);
@@ -800,6 +832,8 @@ impl App {
         self.ui.casilla(f.x + 12.0, y, "Buscar actualizaciones al abrir", &mut o.cfg.juego.actualizar_al_iniciar);
         y += paso;
         self.ui.casilla(f.x + 12.0, y, "Mostrar FPS", &mut o.cfg.video.mostrar_fps);
+        y += paso;
+        self.ui.casilla(f.x + 12.0, y, "Barra de atajos (teclas 1 a 0)", &mut o.cfg.juego.barra_atajos);
 
         let f2 = r(c.x + col + 10.0, c.y, col, 80.0);
         self.ui.marco(f2, "Movimiento");
@@ -835,7 +869,10 @@ impl App {
                     }
                     1 => self.comando("/AYUDA"),
                     2 => self.consola("www.cover-ao.com.ar", WHITE, false, false, Canal::Chat),
-                    _ => self.mensaje("El servidor no permite cambiar la contraseña desde el juego."),
+                    _ => {
+                        o.pestana = SOLAPA_CUENTA;
+                        self.ui.foco = Some(ui::id("op.clave0"));
+                    }
                 }
             }
         }
@@ -843,6 +880,44 @@ impl App {
         self.ui.texto_caja(&info, r(f4.x + 12.0, f4.y + 56.0, f4.w - 24.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
         let info = format!("Configuración: {}", self.ruta_cfg.display());
         self.ui.texto_caja(&info, r(f4.x + 12.0, f4.y + 72.0, f4.w - 24.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
+    }
+
+    /// Solapa *Cuenta*: cambiar la contraseña (`frmNewPassword` del cliente viejo: actual,
+    /// nueva y repetir; manda `ChangePassword`, Protocol.bas:6003).
+    fn op_cuenta(&mut self, o: &mut VOpciones, c: R) {
+        let f = r(c.x, c.y, c.w, 176.0);
+        self.ui.marco(f, "Cambiar contraseña");
+        let etiquetas = ["Contraseña actual", "Contraseña nueva", "Repetir la nueva"];
+        let mut enter = false;
+        for (k, t) in etiquetas.iter().enumerate() {
+            let y = f.y + 24.0 + k as f32 * 30.0;
+            self.ui.texto_caja(t, r(f.x + 14.0, y, 140.0, 21.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
+            enter |= self.ui.campo(&format!("op.clave{k}"), r(f.x + 160.0, y, 220.0, 21.0), &mut o.claves[k], OpcCampo { clave: true, max: 30, solo_numeros: false });
+        }
+        let jugando = self.pantalla == Pantalla::Juego && self.logged;
+        let esperando = self.clave_pedida.is_some();
+        let b = r(f.x + 160.0, f.y + 118.0, 220.0, 26.0);
+        let cambiar = self.ui.boton_ex(b, if esperando { "Esperando al servidor…" } else { "Cambiar contraseña" }, jugando && !esperando) || (enter && jugando && !esperando);
+        let nota = if jugando {
+            "Se cambia la contraseña de la cuenta con la que entraste. La respuesta del servidor aparece en la consola."
+        } else {
+            "Entrá al juego con un personaje para cambiar la contraseña de la cuenta."
+        };
+        for (k, l) in self.ui.envolver(nota, f.w - 28.0, 11.0).iter().enumerate().take(2) {
+            self.ui.texto(l, f.x + 14.0, f.y + 150.0 + k as f32 * 13.0, 11.0, ui::C_GRIS);
+        }
+        let cuenta = if self.cuenta.trim().is_empty() { "(sin conectar)".to_string() } else { self.cuenta.trim().to_string() };
+        self.ui.texto_caja(&format!("Cuenta: {cuenta}"), r(f.x + 14.0, f.y + 122.0, 140.0, 16.0), ui::Alin::Izq, 12.0, ui::C_TITULO, false, ui::Trazo::Plano);
+        if cambiar {
+            if let Some(error) = crate::cuenta::validar_cambio_clave(&o.claves) {
+                self.mensaje(error);
+                return;
+            }
+            let [actual, nueva, _] = std::mem::take(&mut o.claves);
+            self.clave_pedida = Some(nueva.clone());
+            self.enviar(C::ChangePassword { old_pass: actual, new_pass: nueva });
+            self.ui.foco = None;
+        }
     }
 
     fn op_audio(&mut self, o: &mut VOpciones, c: R) {
@@ -937,6 +1012,11 @@ impl App {
         for (k, l) in self.ui.envolver(&t, f3.w - 24.0, 11.0).iter().enumerate().take(2) {
             self.ui.texto(l, f3.x + 12.0, f3.y + 58.0 + k as f32 * 14.0, 11.0, ui::C_GRIS);
         }
+
+        let f4 = r(c.x, c.y + 262.0, c.w, 66.0);
+        self.ui.marco(f4, "Cursor");
+        self.ui.casilla(f4.x + 12.0, f4.y + 22.0, "Cursores del juego (guantelete, mira para hechizos y flechas, herramienta al trabajar)", &mut o.cfg.video.cursor_propio);
+        self.ui.texto_caja("Sin marcar se usa la flecha del sistema.", r(f4.x + 31.0, f4.y + 42.0, f4.w - 40.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
     }
 
     /// Una caja con el nombre de una tecla; clic y se aprieta la nueva. Roja si la usa otra

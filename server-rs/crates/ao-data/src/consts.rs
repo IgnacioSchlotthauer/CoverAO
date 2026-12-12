@@ -159,7 +159,8 @@ pub mod attr {
     pub const CONSTITUCION: u8 = 5;
 }
 
-/// `eOBJType` (Declares.bas). ⚠ `OT_RUNA` y `OT_MAPAS` valen ambos 38 en el original.
+/// `eOBJType` (Declares.bas). ⚠ `OT_RUNA` y `OT_MAPAS` valen ambos 38 en el original
+/// (Declares.bas:539-541); acá `OT_MAPAS` pasa a 37, un número libre (D-081).
 pub mod obj_type {
     pub const OT_USE_ONCE: i32 = 1;
     pub const OT_WEAPON: i32 = 2;
@@ -197,7 +198,10 @@ pub mod obj_type {
     pub const OT_MANCHAS: i32 = 35;
     pub const OT_PASAJES: i32 = 36;
     pub const OT_RUNA: i32 = 38;
-    pub const OT_MAPAS: i32 = 38;
+    /// D-081: 38 en el VB6, igual que `otRuna`. Ningún código lo usa y ningún objeto de
+    /// `obj.dat` es un mapa (los dos `ObjType=38`, 854 y 606, son runas), así que se le da el
+    /// 37, libre, para que no se confunda con la runa.
+    pub const OT_MAPAS: i32 = 37;
     pub const OT_BOLSAS: i32 = 39;
     pub const OT_POZOS: i32 = 40;
     pub const OT_ESPOSAS: i32 = 41;

@@ -6,6 +6,7 @@
 
 pub mod api;
 pub mod campos;
+pub mod faccion;
 pub mod inidoc;
 pub mod store;
 pub mod validar;

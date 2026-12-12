@@ -199,6 +199,8 @@ pub struct Vista {
     pub npc_abierto: Option<i32>,
     /// Desplazamiento de la lista del panel, en píxeles.
     pub scroll: f32,
+    /// Desplazamiento de la lista de dungeons / otros lugares, en píxeles.
+    pub lista_scroll: f32,
 }
 
 type Armado = Result<(MapaMundo, Option<crate::datos_juego::DatosJuego>), String>;
@@ -240,7 +242,7 @@ impl Estado {
                     t
                 };
                 let tex = [tex(&mm.superficie), tex(&mm.inframundo)];
-                Estado::Listo(Box::new(Vista { mm, tex, datos, elegido: None, npc_abierto: None, scroll: 0.0 }))
+                Estado::Listo(Box::new(Vista { mm, tex, datos, elegido: None, npc_abierto: None, scroll: 0.0, lista_scroll: 0.0 }))
             }
             Err(e) => Estado::Error(e),
         };
@@ -250,7 +252,7 @@ impl Estado {
 // ---------------------------------------------------------------------- Ventana
 
 use crate::app::App;
-use crate::datos_juego::{miles, porcentaje, DatosJuego, NpcInfo};
+use crate::datos_juego::{miles, porcentaje, DatosJuego, MapaInfo, NpcInfo};
 use crate::ui::{r, R, C_BORDE, C_BORDE_OSCURO, C_GRIS, C_TEXTO, C_TITULO};
 use macroquad::prelude::{get_time, Color, BLACK, WHITE};
 
@@ -296,6 +298,193 @@ fn zona_texto(z: &str) -> String {
     }
 }
 
+
+/// Pestañas del mapa del mundo (valor de `VentanasEstado::mapa_capa`; 2 = elegir sola).
+pub const PESTANA_SUPERFICIE: u8 = 0;
+pub const PESTANA_INFRAMUNDO: u8 = 1;
+pub const PESTANA_DUNGEONS: u8 = 3;
+pub const PESTANA_OTROS: u8 = 4;
+
+/// Palabras que delatan un dungeon en el nombre de un mapa que no está en la grilla.
+const PALABRAS_DUNGEON: [&str; 13] =
+    ["dungeon", "cueva", "caverna", "mina", "catacumba", "templo", "fortaleza", "fuerte", "infierno", "mazmorra", "cripta", "panteón", "ruinas"];
+
+fn en_grilla(mm: &MapaMundo, n: i16) -> bool {
+    mm.superficie.casilla_de(n).is_some() || mm.inframundo.casilla_de(n).is_some()
+}
+
+/// ¿Va en la pestaña de dungeons? Los marcados como dungeon por el servidor y, fuera de la
+/// grilla, los que lo dicen en el nombre.
+pub fn es_dungeon(m: &MapaInfo, en_grilla: bool) -> bool {
+    if m.zona == "dungeon" {
+        return true;
+    }
+    let n = m.nombre.to_lowercase();
+    !en_grilla && PALABRAS_DUNGEON.iter().any(|p| n.contains(p))
+}
+
+/// Pestaña donde está el mapa `n`.
+pub fn pestana_de(mm: &MapaMundo, datos: Option<&DatosJuego>, n: i16) -> u8 {
+    if mm.superficie.casilla_de(n).is_some() {
+        PESTANA_SUPERFICIE
+    } else if mm.inframundo.casilla_de(n).is_some() {
+        PESTANA_INFRAMUNDO
+    } else if datos.and_then(|d| d.mapa(n as i32)).is_some_and(|m| es_dungeon(m, false)) {
+        PESTANA_DUNGEONS
+    } else if datos.is_some() {
+        PESTANA_OTROS
+    } else {
+        PESTANA_SUPERFICIE
+    }
+}
+
+/// Nivel aproximado para cazar donde hay estas criaturas (vida, cantidad): se estima con la
+/// vida de la criatura que queda en el 75 % (contando cuántas hay de cada una), para que unas
+/// pocas criaturas débiles no hagan parecer fácil un lugar peligroso. `None` si no hay.
+pub fn nivel_aprox(criaturas: &[(i64, u32)]) -> Option<&'static str> {
+    let mut v: Vec<(i64, u32)> = criaturas.iter().copied().filter(|c| c.1 > 0).collect();
+    let total: u32 = v.iter().map(|c| c.1).sum();
+    if total == 0 {
+        return None;
+    }
+    v.sort();
+    let mut acum = 0;
+    let mut mediana = 0;
+    for (vida, k) in v {
+        acum += k;
+        if acum * 4 >= total * 3 {
+            mediana = vida;
+            break;
+        }
+    }
+    Some(match mediana {
+        ..=60 => "1-12",
+        61..=400 => "12-20",
+        401..=1500 => "20-30",
+        1501..=5000 => "30-38",
+        5001..=30000 => "38-44",
+        _ => "44+",
+    })
+}
+
+/// Criaturas para cazar de un mapa: (vida, cantidad).
+fn cazables(d: &DatosJuego, m: &MapaInfo) -> Vec<(i64, u32)> {
+    m.npcs.iter().filter_map(|e| d.npc(e.npc).filter(|c| c.atacable).map(|c| (c.vida, e.cantidad))).collect()
+}
+
+pub fn nivel_de_mapa(d: &DatosJuego, m: &MapaInfo) -> Option<&'static str> {
+    nivel_aprox(&cazables(d, m))
+}
+
+/// "Dungeon Fârzhé (1er Piso)" → ("Dungeon Fârzhé", "1er Piso").
+pub fn nombre_base(s: &str) -> (String, String) {
+    let s = s.trim();
+    if let (true, Some(i)) = (s.ends_with(')'), s.rfind(" (")) {
+        return (s[..i].trim().to_string(), s[i + 2..s.len() - 1].trim().to_string());
+    }
+    (s.to_string(), String::new())
+}
+
+/// Un mapa de la lista de lugares.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Lugar {
+    pub mapa: i16,
+    pub detalle: String,
+    pub criaturas: u32,
+    /// Las criaturas que más experiencia dan, primero.
+    pub nombres: Vec<String>,
+}
+
+/// Lugares con el mismo nombre (los pisos de un dungeon).
+#[derive(Debug, Clone, PartialEq)]
+pub struct Grupo {
+    pub nombre: String,
+    pub nivel: Option<&'static str>,
+    pub criaturas: u32,
+    pub mapas: Vec<Lugar>,
+}
+
+/// Arma la lista de la pestaña Dungeons (`dungeons`) u Otros lugares (los mapas que no están
+/// en la grilla del mundo ni son dungeons). Primero los que tienen criaturas, del más fácil
+/// al más difícil; después los que no tienen.
+pub fn agrupar(d: &DatosJuego, mm: &MapaMundo, dungeons: bool) -> Vec<Grupo> {
+    let mut numeros: Vec<i32> = d.mapas.keys().copied().collect();
+    numeros.sort();
+    let mut grupos: Vec<Grupo> = Vec::new();
+    for n in numeros {
+        let Ok(n16) = i16::try_from(n) else { continue };
+        let m = &d.mapas[&n];
+        let grilla = en_grilla(mm, n16);
+        let incluir = if dungeons { es_dungeon(m, grilla) } else { !grilla && !es_dungeon(m, false) && !m.nombre.trim().is_empty() };
+        if !incluir {
+            continue;
+        }
+        let (base, detalle) = nombre_base(&m.nombre);
+        let base = if base.is_empty() { format!("Mapa {n}") } else { base };
+        let mut cs: Vec<&NpcInfo> = m.npcs.iter().filter_map(|e| d.npc(e.npc)).filter(|c| c.atacable).collect();
+        cs.sort_by_key(|c| std::cmp::Reverse(c.exp));
+        let mut nombres: Vec<String> = Vec::new();
+        for c in cs {
+            if !nombres.contains(&c.nombre) {
+                nombres.push(c.nombre.clone());
+            }
+        }
+        let lugar = Lugar { mapa: n16, detalle, criaturas: cazables(d, m).iter().map(|c| c.1).sum(), nombres };
+        match grupos.iter_mut().find(|g| g.nombre.to_lowercase() == base.to_lowercase()) {
+            Some(g) => g.mapas.push(lugar),
+            None => grupos.push(Grupo { nombre: base, nivel: None, criaturas: 0, mapas: vec![lugar] }),
+        }
+    }
+    for g in &mut grupos {
+        let todas: Vec<(i64, u32)> = g.mapas.iter().flat_map(|l| cazables(d, &d.mapas[&(l.mapa as i32)])).collect();
+        g.nivel = nivel_aprox(&todas);
+        g.criaturas = g.mapas.iter().map(|l| l.criaturas).sum();
+    }
+    let orden = |g: &Grupo| match g.nivel {
+        None => 99,
+        Some(t) => ["1-12", "12-20", "20-30", "30-38", "38-44", "44+"].iter().position(|x| *x == t).unwrap_or(98),
+    };
+    grupos.sort_by(|a, b| orden(a).cmp(&orden(b)).then(a.nombre.to_lowercase().cmp(&b.nombre.to_lowercase())));
+    grupos
+}
+
+/// Color de la marca de una ciudad según su facción (el mismo que el nombre de sus
+/// ciudadanos, ver [`crate::mundo::COLORES_NOMBRE`]).
+pub fn color_faccion_ciudad(f: &str) -> Color {
+    let p = match f {
+        "Real" => 2,
+        "Milicia" => 4,
+        "Caos" => 3,
+        _ => 0,
+    };
+    crate::mundo::color_faccion(p).unwrap_or(Color::new(0.92, 0.88, 0.76, 1.0))
+}
+
+/// Ciudades de un plano (las que tienen ciudad en `Ciudades.dat`) con su facción y el
+/// centro de sus casillas (en casillas): una vez por nombre.
+fn ciudades(plano: &Plano, d: &DatosJuego) -> Vec<(String, String, (f32, f32))> {
+    let mut v: Vec<(String, String, f32, f32, f32)> = Vec::new();
+    for (i, &n) in plano.mapas.iter().enumerate() {
+        let Some(m) = d.mapa(n as i32).filter(|m| n > 0 && !m.ciudad.trim().is_empty()) else { continue };
+        let nombre = m.ciudad.trim().to_string();
+        let (cx, cy) = ((i % plano.cols) as f32 + 0.5, (i / plano.cols) as f32 + 0.5);
+        match v.iter_mut().find(|e| e.0.eq_ignore_ascii_case(&nombre)) {
+            Some(e) => {
+                e.2 += cx;
+                e.3 += cy;
+                e.4 += 1.0;
+            }
+            None => v.push((nombre, m.faccion.clone(), cx, cy, 1.0)),
+        }
+    }
+    v.into_iter().map(|(n, f, x, y, k)| (n, f, (x / k, y / k))).collect()
+}
+
+/// El pie de la ventana recortado a `ancho`.
+pub fn cortar_pie(ui: &crate::ui::Ui, s: &str, ancho: f32) -> String {
+    cortar(ui, s, ancho, 12.0)
+}
+
 /// Recorta `s` con "…" para que entre en `ancho`.
 fn cortar(ui: &crate::ui::Ui, s: &str, ancho: f32, tam: f32) -> String {
     if ui.ancho_texto(s, tam) <= ancho {
@@ -321,8 +510,8 @@ impl App {
         let mut est = std::mem::take(&mut self.mapa_mundo);
         match &mut est {
             Estado::Listo(v) => self.dibujar_vista(v, caja, &mut pie),
-            Estado::Error(e) => self.ui.texto_centrado(e, 420.0, 290.0, 13.0, BLACK),
-            _ => self.ui.texto_centrado("Armando el mapa del mundo con los mapas del juego…", 420.0, 290.0, 13.0, BLACK),
+            Estado::Error(e) => self.ui.texto_centrado(e, caja.x + caja.w / 2.0, caja.y + caja.h / 2.0, 13.0, C_TEXTO),
+            _ => self.ui.texto_centrado("Armando el mapa del mundo con los mapas del juego…", caja.x + caja.w / 2.0, caja.y + caja.h / 2.0, 13.0, C_TEXTO),
         }
         self.mapa_mundo = est;
         pie
@@ -330,34 +519,64 @@ impl App {
 
     fn dibujar_vista(&mut self, v: &mut Vista, caja: R, pie: &mut String) {
         let aca = self.mundo.mapa;
-        // Si el jugador está en el inframundo y no eligió, se muestra ese.
-        let capa = match self.v.mapa_capa {
-            0 | 1 => self.v.mapa_capa as usize,
-            _ => usize::from(v.mm.superficie.casilla_de(aca).is_none() && v.mm.inframundo.casilla_de(aca).is_some()),
+        let hay_inframundo = v.mm.inframundo.mapas.iter().any(|&n| n > 0);
+        // Pestaña: la que eligió el jugador o, al abrir, la del lugar donde está.
+        let mut capa = match self.v.mapa_capa {
+            PESTANA_SUPERFICIE | PESTANA_DUNGEONS | PESTANA_OTROS => self.v.mapa_capa,
+            PESTANA_INFRAMUNDO if hay_inframundo => PESTANA_INFRAMUNDO,
+            _ => pestana_de(&v.mm, v.datos.as_ref(), aca),
         };
-        self.v.mapa_capa = capa as u8;
-        let plano = if capa == 1 { &v.mm.inframundo } else { &v.mm.superficie };
-
-        // Encabezado: dónde está el jugador.
-        let cab = r(caja.x, caja.y, caja.w, 22.0);
-        self.ui.rect(cab, PIEDRA);
-        self.ui.borde(cab, C_BORDE_OSCURO);
+        let mut pestanas = vec![(PESTANA_SUPERFICIE, "Superficie")];
+        if hay_inframundo {
+            pestanas.push((PESTANA_INFRAMUNDO, "Inframundo"));
+        }
+        pestanas.push((PESTANA_DUNGEONS, "Dungeons"));
+        pestanas.push((PESTANA_OTROS, "Otros lugares"));
+        let ancho_pestana = 124.0;
+        for (k, (id, t)) in pestanas.iter().enumerate() {
+            let b = r(caja.x + k as f32 * (ancho_pestana + 4.0), caja.y + 2.0, ancho_pestana, 24.0);
+            if self.ui.pestana(b, t, capa == *id) && capa != *id {
+                capa = *id;
+                self.son.wav_nombre("click", 0);
+                v.elegido = None;
+                v.npc_abierto = None;
+                v.scroll = 0.0;
+                v.lista_scroll = 0.0;
+            }
+            if *id == pestana_de(&v.mm, v.datos.as_ref(), aca) {
+                self.ui.ayuda_si(b, "Estás en un mapa de esta pestaña");
+                // Marca de "estás acá" en la pestaña.
+                self.ui.rect(r(b.x + 5.0, b.y + 9.0, 6.0, 6.0), AMARILLO);
+            }
+        }
+        self.v.mapa_capa = capa;
+        // Dónde está el jugador, a la derecha de las pestañas.
         let nombre_aca = if self.mundo.nombre_mapa.trim().is_empty() {
-            plano.casilla_de(aca).map(|(x, y)| plano.nombres[y * plano.cols + x].clone()).unwrap_or_default()
+            v.datos.as_ref().and_then(|d| d.mapa(aca as i32)).map(|m| m.nombre.clone()).unwrap_or_default()
         } else {
             self.mundo.nombre_mapa.clone()
         };
-        let t = format!("Estás en {} — mapa {}", nombre_aca, aca);
-        self.ui.texto_ex(&t, cab.x + 8.0, cab.y + 4.0, 13.0, AMARILLO, true);
-        let ayuda = if v.datos.is_some() { "Click en un mapa: criaturas, oro, experiencia y drops" } else { "Click en un mapa para ver su información" };
-        let w = self.ui.ancho_texto(ayuda, 11.0);
-        if w + self.ui.ancho_texto_ex(&t, 13.0, true) + 30.0 < cab.w {
-            self.ui.texto(ayuda, cab.x + cab.w - w - 8.0, cab.y + 5.0, 11.0, C_GRIS);
+        let t = format!("Estás en {} (mapa {aca})", nombre_aca.trim());
+        let x0 = caja.x + pestanas.len() as f32 * (ancho_pestana + 4.0) + 8.0;
+        let t = cortar(&self.ui, &t, caja.x + caja.w - x0 - 4.0, 13.0);
+        let tw = self.ui.ancho_texto_ex(&t, 13.0, true);
+        self.ui.texto_ex(&t, caja.x + caja.w - tw - 4.0, caja.y + 7.0, 13.0, AMARILLO, true);
+        self.ui.rect(r(caja.x, caja.y + 27.0, caja.w, 1.0), C_BORDE_OSCURO);
+        let caja = r(caja.x, caja.y + 32.0, caja.w, caja.h - 32.0);
+        match capa {
+            PESTANA_DUNGEONS | PESTANA_OTROS => self.vista_lugares(v, caja, capa == PESTANA_DUNGEONS, pie),
+            _ => self.vista_plano(v, caja, capa as usize, pie),
         }
+    }
 
+    /// Superficie o inframundo: los mapas dibujados como el minimapa, con los nombres de las
+    /// ciudades encima.
+    fn vista_plano(&mut self, v: &mut Vista, caja: R, capa: usize, pie: &mut String) {
+        let aca = self.mundo.mapa;
+        let plano = if capa == 1 { &v.mm.inframundo } else { &v.mm.superficie };
         // El mapa, achicado si está el panel.
         let con_panel = v.elegido.is_some();
-        let zona = r(caja.x, caja.y + 26.0, caja.w - if con_panel { ANCHO_PANEL + 6.0 } else { 0.0 }, caja.h - 26.0);
+        let zona = r(caja.x, caja.y, caja.w - if con_panel { ANCHO_PANEL + 6.0 } else { 0.0 }, caja.h);
         let (w, h) = (plano.ancho() as f32, plano.alto() as f32);
         let esc = (zona.w / w).min(zona.h / h);
         let dest = r(zona.x + (zona.w - w * esc) / 2.0, zona.y + (zona.h - h * esc) / 2.0, w * esc, h * esc);
@@ -385,12 +604,48 @@ impl App {
                 self.ui.rect(r(px - 2.0, py - 2.0, 5.0, 5.0), Color::new(1.0, 0.0, 0.0, 1.0));
             }
             etiqueta = Some(c);
-        } else if v.mm.superficie.casilla_de(aca).is_some() {
-            pie.push_str(" — en la superficie (ícono de arriba)");
-        } else if v.mm.inframundo.casilla_de(aca).is_some() {
-            pie.push_str(" — en el inframundo (ícono de abajo)");
         } else {
-            pie.push_str(" — este mapa no figura en el mapa del mundo");
+            pie.push_str(match pestana_de(&v.mm, v.datos.as_ref(), aca) {
+                PESTANA_SUPERFICIE => " — en la superficie (pestaña Superficie)",
+                PESTANA_INFRAMUNDO => " — en el inframundo (pestaña Inframundo)",
+                PESTANA_DUNGEONS => " — en un dungeon (pestaña Dungeons)",
+                _ => " — fuera del mapa del mundo (pestaña Otros lugares)",
+            });
+        }
+
+        // Nombres de las ciudades (una vez por nombre, en el centro de sus mapas).
+        if let Some(d) = v.datos.as_ref() {
+            let mut puestos: Vec<R> = Vec::new();
+            if let Some(c) = etiqueta {
+                puestos.push(r(c.x - 10.0, c.y - 22.0, c.w + 20.0, 18.0));
+            }
+            for (nombre, faccion, (cx, cy)) in ciudades(plano, d) {
+                let tw = self.ui.ancho_texto_ex(&nombre, 11.0, true) + 10.0;
+                let x = (dest.x + cx * lado - tw / 2.0).clamp(dest.x + 2.0, dest.x + dest.w - tw - 2.0);
+                let y = (dest.y + cy * lado - 7.0).clamp(dest.y + 2.0, dest.y + dest.h - 16.0);
+                let caja_t = r(x - 3.0, y - 1.0, tw + 6.0, 15.0);
+                if puestos.iter().any(|p| p.x < caja_t.x + caja_t.w && caja_t.x < p.x + p.w && p.y < caja_t.y + caja_t.h && caja_t.y < p.y + p.h) {
+                    continue;
+                }
+                puestos.push(caja_t);
+                self.ui.rect(caja_t, Color::new(0.0, 0.0, 0.0, 0.6));
+                self.ui.rect(r(x, y + 3.0, 7.0, 7.0), color_faccion_ciudad(&faccion));
+                self.ui.borde(r(x, y + 3.0, 7.0, 7.0), BLACK);
+                self.ui.texto_contorno(&nombre, x + 10.0, y, 11.0, Color::new(1.0, 0.95, 0.80, 1.0), true);
+            }
+            // Referencia de los colores de las ciudades.
+            let ref_ = [("Sagrada Orden", "Real"), ("Milicia", "Milicia"), ("Caos", "Caos"), ("Neutral", "Neutral")];
+            let anchos: Vec<f32> = ref_.iter().map(|(t, _)| self.ui.ancho_texto(t, 11.0) + 22.0).collect();
+            let total: f32 = anchos.iter().sum::<f32>() + 6.0;
+            let caja_r = r(dest.x + 4.0, dest.y + dest.h - 22.0, total, 18.0);
+            self.ui.rect(caja_r, Color::new(0.0, 0.0, 0.0, 0.65));
+            self.ui.borde(caja_r, C_BORDE_OSCURO);
+            let mut rx = caja_r.x + 6.0;
+            for ((t, f), w) in ref_.iter().zip(&anchos) {
+                self.ui.rect(r(rx, caja_r.y + 5.0, 8.0, 8.0), color_faccion_ciudad(f));
+                self.ui.texto(t, rx + 12.0, caja_r.y + 2.0, 11.0, C_TEXTO);
+                rx += w;
+            }
         }
 
         // Mouse encima: nombre del mapa; click: panel.
@@ -407,8 +662,9 @@ impl App {
                     let extra = match v.datos.as_ref().and_then(|d| d.mapa(n as i32)) {
                         Some(m) => {
                             let k: u32 = m.npcs.iter().filter(|e| v.datos.as_ref().and_then(|d| d.npc(e.npc)).is_some_and(|x| x.atacable)).map(|e| e.cantidad).sum();
+                            let nivel = v.datos.as_ref().and_then(|d| nivel_de_mapa(d, m)).map(|t| format!(" · nivel aprox. {t}")).unwrap_or_default();
                             if k > 0 {
-                                format!(" · {k} criaturas")
+                                format!(" · {k} criaturas{nivel}")
                             } else {
                                 String::new()
                             }
@@ -438,7 +694,7 @@ impl App {
         }
 
         if let Some(n) = v.elegido {
-            let a = r(caja.x + caja.w - ANCHO_PANEL, caja.y + 26.0, ANCHO_PANEL, caja.h - 26.0);
+            let a = r(caja.x + caja.w - ANCHO_PANEL, caja.y, ANCHO_PANEL, caja.h);
             let nombre = [&v.mm.superficie, &v.mm.inframundo]
                 .iter()
                 .find_map(|p| p.casilla_de(n).map(|(x, y)| p.nombres[y * p.cols + x].clone()))
@@ -555,11 +811,10 @@ impl App {
                         }
                     }
                 }
-                let prob = v.npc_abierto.and_then(|id| d.npc(id)).and_then(|c| c.drops.first()).map(|dr| porcentaje(dr.probabilidad));
-                if let Some(p) = prob {
+                if v.npc_abierto.and_then(|id| d.npc(id)).is_some_and(|c| !c.drops.is_empty()) {
                     filas.push(Fila::Texto(String::new(), C_GRIS));
-                    let nota = format!("Cada objeto tiene {p} de probabilidad de caer cada vez que muere la criatura (se tira cada uno por separado, con la cantidad entera).");
-                    for l in self.ui.envolver(&nota, ancho, 12.0) {
+                    let nota = "El porcentaje de cada objeto es su probabilidad de caer cada vez que muere la criatura (cada objeto se tira por separado, con la cantidad entera).";
+                    for l in self.ui.envolver(nota, ancho, 12.0) {
                         filas.push(Fila::Texto(l, C_GRIS));
                     }
                 }
@@ -664,6 +919,167 @@ impl App {
             self.ui.click_usado = true;
         }
         cerrar
+    }
+}
+
+
+impl App {
+    /// Pestañas Dungeons y Otros lugares: la lista de lugares (agrupados por nombre) a la
+    /// izquierda y el panel del mapa elegido a la derecha.
+    fn vista_lugares(&mut self, v: &mut Vista, caja: R, dungeons: bool, pie: &mut String) {
+        let aca = self.mundo.mapa;
+        let Some(d) = v.datos.as_ref() else {
+            self.ui.texto_centrado("Falta Init/coverao-datos.json: llega con la próxima actualización del cliente.", caja.x + caja.w / 2.0, caja.y + caja.h / 2.0, 13.0, C_TEXTO);
+            return;
+        };
+        let grupos = agrupar(d, &v.mm, dungeons);
+        let izq = r(caja.x, caja.y, caja.w - ANCHO_PANEL - 6.0, caja.h);
+        self.ui.rect(izq, PIEDRA);
+        self.ui.borde(izq, C_BORDE);
+        let lista = r(izq.x + 4.0, izq.y + 4.0, izq.w - 8.0, izq.h - 8.0);
+        self.ui.rect(lista, PERGAMINO);
+        // Filas: (es título, grupo, lugar).
+        let mut filas: Vec<(usize, Option<usize>)> = Vec::new();
+        let mut separador = None;
+        for (gi, g) in grupos.iter().enumerate() {
+            if separador.is_none() && g.nivel.is_none() {
+                separador = Some(filas.len());
+            }
+            filas.push((gi, None));
+            for li in 0..g.mapas.len() {
+                filas.push((gi, Some(li)));
+            }
+        }
+        let alto_fila = |f: &(usize, Option<usize>)| if f.1.is_none() { 26.0 } else { 18.0 };
+        let extra_sep = if separador.is_some() { 24.0 } else { 0.0 };
+        let total: f32 = filas.iter().map(alto_fila).sum::<f32>() + extra_sep;
+        let max = (total - lista.h + 6.0).max(0.0);
+        if lista.contiene(self.ui.mouse) && self.ui.rueda != 0.0 {
+            v.lista_scroll -= self.ui.rueda.signum() * 36.0;
+        }
+        v.lista_scroll = v.lista_scroll.clamp(0.0, max);
+        self.ui.recortar(Some(lista));
+        let x = lista.x + 8.0;
+        let ancho = lista.w - 22.0;
+        let mut y = lista.y + 3.0 - v.lista_scroll;
+        let mut elegir = None;
+        for (k, f) in filas.iter().enumerate() {
+            if separador == Some(k) {
+                self.ui.texto_ex(if dungeons { "Sin criaturas para cazar (arenas, fuertes y otros)" } else { "Sin criaturas para cazar" }, x, y + 6.0, 12.0, C_GRIS, true);
+                y += 24.0;
+            }
+            let al = alto_fila(f);
+            let g = &grupos[f.0];
+            let visible = y + al > lista.y && y < lista.y + lista.h;
+            if visible {
+                match f.1 {
+                    None => {
+                        self.ui.rect(r(lista.x + 2.0, y + 2.0, lista.w - 10.0, al - 3.0), Color::new(0.35, 0.26, 0.12, 0.35));
+                        self.ui.texto_ex(&cortar(&self.ui, &g.nombre, ancho * 0.55, 14.0), x, y + 6.0, 14.0, C_TITULO, true);
+                        let mut info = Vec::new();
+                        if let Some(n) = g.nivel {
+                            info.push(format!("Nivel aprox. {n}"));
+                        }
+                        if g.criaturas > 0 {
+                            info.push(format!("{} criaturas", g.criaturas));
+                        }
+                        if g.mapas.len() > 1 {
+                            info.push(format!("{} mapas", g.mapas.len()));
+                        }
+                        let t = info.join(" · ");
+                        let tw = self.ui.ancho_texto(&t, 12.0);
+                        self.ui.texto(&t, x + ancho - tw, y + 7.0, 12.0, AMARILLO);
+                        // Click en el título: el primer mapa del grupo.
+                        let fila = r(lista.x + 2.0, y + 2.0, lista.w - 10.0, al - 3.0);
+                        if fila.contiene(self.ui.mouse) && lista.contiene(self.ui.mouse) {
+                            self.ui.borde(fila, C_BORDE);
+                            if self.ui.click && !self.ui.click_usado {
+                                self.ui.click_usado = true;
+                                elegir = g.mapas.first().map(|l| l.mapa);
+                            }
+                        }
+                    }
+                    Some(li) => {
+                        let l = &g.mapas[li];
+                        let fila = r(lista.x + 2.0, y, lista.w - 10.0, al);
+                        let encima = fila.contiene(self.ui.mouse) && lista.contiene(self.ui.mouse);
+                        if v.elegido == Some(l.mapa) {
+                            self.ui.rect(fila, Color::new(0.45, 0.70, 0.95, 0.25));
+                            self.ui.borde(fila, CELESTE);
+                        } else if encima {
+                            self.ui.rect(fila, Color::new(1.0, 1.0, 1.0, 0.08));
+                        }
+                        let mut t = format!("Mapa {}", l.mapa);
+                        if !l.detalle.is_empty() {
+                            t.push_str(&format!(" — {}", l.detalle));
+                        }
+                        let col = if l.mapa == aca { AMARILLO } else { C_TEXTO };
+                        self.ui.texto_ex(&t, x + 12.0, y + 2.0, 12.0, col, l.mapa == aca);
+                        let tw = self.ui.ancho_texto_ex(&t, 12.0, l.mapa == aca) + 12.0;
+                        let mut resto = if l.mapa == aca { "  « Estás acá »".to_string() } else { String::new() };
+                        if l.criaturas > 0 {
+                            resto.push_str(&format!("  {} criaturas: {}", l.criaturas, l.nombres.join(", ")));
+                        } else if resto.is_empty() {
+                            resto.push_str("  sin criaturas");
+                        }
+                        let rc = cortar(&self.ui, &resto, ancho - tw - 4.0, 11.0);
+                        self.ui.texto(&rc, x + tw, y + 3.0, 11.0, if l.mapa == aca { AMARILLO } else { C_GRIS });
+                        if encima {
+                            *pie = format!("Mapa {}: {} — click para ver sus criaturas y drops", l.mapa, g.nombre);
+                            if self.ui.click && !self.ui.click_usado {
+                                self.ui.click_usado = true;
+                                elegir = Some(l.mapa);
+                            }
+                        }
+                    }
+                }
+            }
+            y += al;
+        }
+        self.ui.recortar(None);
+        if grupos.is_empty() {
+            self.ui.texto_centrado("No hay lugares para mostrar.", lista.x + lista.w / 2.0, lista.y + 40.0, 13.0, C_GRIS);
+        }
+        if max > 0.0 {
+            let barra = r(lista.x + lista.w - 6.0, lista.y + 2.0, 4.0, lista.h - 4.0);
+            self.ui.rect(barra, Color::new(0.0, 0.0, 0.0, 0.5));
+            let hh = (barra.h * barra.h / total).max(16.0);
+            let by = barra.y + (barra.h - hh) * (v.lista_scroll / max);
+            self.ui.rect(r(barra.x, by, 4.0, hh), C_BORDE);
+        }
+        if let Some(n) = elegir {
+            self.son.wav_nombre("click", 0);
+            if v.elegido != Some(n) {
+                v.elegido = Some(n);
+                v.npc_abierto = None;
+                v.scroll = 0.0;
+            }
+        }
+        let a = r(caja.x + caja.w - ANCHO_PANEL, caja.y, ANCHO_PANEL, caja.h);
+        match v.elegido {
+            Some(n) => {
+                if self.panel_mapa(v, a, n, "", n == aca) {
+                    v.elegido = None;
+                    v.npc_abierto = None;
+                }
+            }
+            None => {
+                self.ui.rect(a, PIEDRA);
+                self.ui.borde(a, C_BORDE);
+                let dentro = r(a.x + 6.0, a.y + 6.0, a.w - 12.0, a.h - 12.0);
+                self.ui.rect(dentro, PERGAMINO);
+                let t = if dungeons {
+                    "Elegí un dungeon de la lista para ver sus criaturas, cuánta experiencia y oro dan y qué objetos sueltan. El nivel es aproximado: se calcula con la vida de las criaturas."
+                } else {
+                    "Lugares que no están en el mapa del mundo (pisos de ciudades, zonas especiales, mapas de eventos). Elegí uno para ver qué hay."
+                };
+                let mut ty = dentro.y + 12.0;
+                for l in self.ui.envolver(t, dentro.w - 20.0, 12.0) {
+                    self.ui.texto(&l, dentro.x + 10.0, ty, 12.0, C_TEXTO);
+                    ty += 16.0;
+                }
+            }
+        }
     }
 }
 
@@ -809,5 +1225,70 @@ mod tests {
         assert_eq!((g[0].0, g[0].1), (30, 23));
         assert!(g[0].2.contains(&1));
         assert_eq!((g[1].0, g[1].1), (8, 8));
+    }
+}
+
+#[cfg(test)]
+mod tests_lugares {
+    use super::*;
+    use crate::datos_juego::NpcEnMapa;
+
+    #[test]
+    fn niveles() {
+        assert_eq!(nivel_aprox(&[]), None);
+        assert_eq!(nivel_aprox(&[(100, 0)]), None);
+        assert_eq!(nivel_aprox(&[(20, 10), (30, 5)]), Some("1-12"));
+        assert_eq!(nivel_aprox(&[(950, 3)]), Some("20-30"));
+        // Pocas criaturas débiles no lo hacen fácil.
+        assert_eq!(nivel_aprox(&[(40, 1), (9550, 1)]), Some("38-44"));
+        assert_eq!(nivel_aprox(&[(200_000, 1)]), Some("44+"));
+    }
+
+    #[test]
+    fn nombres_base() {
+        assert_eq!(nombre_base("Dungeon Fârzhé (1er Piso)"), ("Dungeon Fârzhé".into(), "1er Piso".into()));
+        assert_eq!(nombre_base(" Catacumbas "), ("Catacumbas".into(), String::new()));
+    }
+
+    fn datos() -> (DatosJuego, MapaMundo) {
+        let mut d = DatosJuego::default();
+        d.npcs.insert(1, NpcInfo { nombre: "Rata".into(), vida: 15, exp: 10, atacable: true, ..Default::default() });
+        d.npcs.insert(2, NpcInfo { nombre: "Dragón".into(), vida: 50000, exp: 9000, atacable: true, ..Default::default() });
+        d.npcs.insert(3, NpcInfo { nombre: "Guardia".into(), vida: 50000, atacable: false, ..Default::default() });
+        let mapa = |nombre: &str, zona: &str, npcs: Vec<(i32, u32)>| MapaInfo {
+            nombre: nombre.into(),
+            zona: zona.into(),
+            npcs: npcs.into_iter().map(|(npc, cantidad)| NpcEnMapa { npc, cantidad }).collect(),
+            ..Default::default()
+        };
+        d.mapas.insert(1, mapa("Ullathorpe", "ciudad", vec![(3, 2)]));
+        d.mapas.insert(40, mapa("Dungeon Dragón (Piso 1)", "dungeon", vec![(2, 1), (1, 1)]));
+        d.mapas.insert(41, mapa("Dungeon Dragón (Piso 2)", "dungeon", vec![(2, 2)]));
+        d.mapas.insert(50, mapa("Minas Ratas", "campo", vec![(1, 5)]));
+        d.mapas.insert(60, mapa("Arena", "dungeon", vec![]));
+        d.mapas.insert(70, mapa("Segundo Piso", "ciudad", vec![]));
+        let plano = |mapas: Vec<i16>| Plano { cols: mapas.len(), filas: 1, nombres: vec![String::new(); mapas.len()], rgba: Vec::new(), mapas };
+        let mm = MapaMundo { superficie: plano(vec![1]), inframundo: plano(vec![]) };
+        (d, mm)
+    }
+
+    #[test]
+    fn dungeons_y_otros() {
+        let (d, mm) = datos();
+        let g = agrupar(&d, &mm, true);
+        let nombres: Vec<&str> = g.iter().map(|g| g.nombre.as_str()).collect();
+        // Primero el más fácil, al final los que no tienen criaturas.
+        assert_eq!(nombres, ["Minas Ratas", "Dungeon Dragón", "Arena"]);
+        assert_eq!(g[1].mapas.len(), 2);
+        assert_eq!(g[1].criaturas, 4);
+        assert_eq!(g[1].mapas[0].nombres, ["Dragón", "Rata"]);
+        assert_eq!(g[1].nivel, Some("44+"));
+        assert_eq!(g[2].nivel, None);
+        let o = agrupar(&d, &mm, false);
+        assert_eq!(o.iter().map(|g| g.nombre.as_str()).collect::<Vec<_>>(), ["Segundo Piso"]);
+        assert_eq!(pestana_de(&mm, Some(&d), 1), PESTANA_SUPERFICIE);
+        assert_eq!(pestana_de(&mm, Some(&d), 41), PESTANA_DUNGEONS);
+        assert_eq!(pestana_de(&mm, Some(&d), 70), PESTANA_OTROS);
+        assert_eq!(pestana_de(&mm, None, 70), PESTANA_SUPERFICIE);
     }
 }

@@ -176,7 +176,14 @@ fn penas_y_contraseña() {
     assert_eq!(textos(&mut w, 1), ["La contraseña fue cambiada con éxito"]);
     assert!(std::fs::read_to_string(&cnt)
         .unwrap()
-        .contains("Password=NUEVA"));
+        .contains("Password=nueva"));
+    // VB6 (D-091 apagado): se guarda en mayúsculas (Protocol.bas:6028).
+    w.opts.contrasena_respeta_mayusculas = false;
+    cmd(&mut w, 1, cambio("NUEVA", "otra"));
+    assert_eq!(textos(&mut w, 1), ["La contraseña fue cambiada con éxito"]);
+    assert!(std::fs::read_to_string(&cnt)
+        .unwrap()
+        .contains("Password=OTRA"));
 }
 
 #[test]

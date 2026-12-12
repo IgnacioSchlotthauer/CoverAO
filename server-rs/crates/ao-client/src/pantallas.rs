@@ -18,21 +18,37 @@ const CABEZAS: [((i16, i16), (i16, i16)); 6] = [
     ((501, 514), (570, 573)),
 ];
 
-/// Modificadores de raza que muestra el formulario (fuerza, agilidad, inteligencia, carisma, constitución).
-const MOD_RAZA: [[i8; 5]; 6] = [
-    [1, 1, 0, 0, 2],
-    [0, 3, 1, 2, 1],
-    [1, 1, 2, -3, 0],
-    [-5, 4, 3, 1, 0],
-    [3, -1, -6, -3, 3],
-    [5, -2, -6, -2, 6],
+/// Modificadores de raza de fábrica (fuerza, agilidad, inteligencia, carisma, constitución), los
+/// de `Servidor/Dat/Balance.dat [MODRAZA]`, en el orden de [`RAZAS`]. Se usan sólo si
+/// `Init/coverao-datos.json` no los trae (ver [`mod_raza`]).
+pub const MOD_RAZA: [[i32; 5]; 6] = [
+    [2, 1, 1, 0, 2],
+    [0, 3, 3, 2, 0],
+    [1, 0, 2, -1, 1],
+    [-5, 2, 4, 0, -1],
+    [3, -1, -7, -1, 4],
+    [5, -2, -6, -4, 3],
 ];
+
+/// Modificadores de la raza `raza` (índice de [`RAZAS`]) que suma el servidor al crear el
+/// personaje: los de `Balance.dat` que vienen en los datos del juego (se publican con cada
+/// parche, así reflejan lo que se edite en el servidor) o, si no están, los de fábrica.
+pub fn mod_raza(datos: Option<&crate::datos_juego::DatosJuego>, raza: usize) -> [i32; 5] {
+    let raza = raza.min(RAZAS.len() - 1);
+    datos.and_then(|d| d.mod_raza(RAZAS[raza])).unwrap_or(MOD_RAZA[raza])
+}
 
 pub const PREGUNTAS: [&str; 4] =
     ["¿Lugar de Nacimiento?", "¿Nombre de Mascota?", "¿Pelicula Favorita?", "¿Nombre del Padre/Madre?"];
 
 pub const PUNTOS_SKILLS: u8 = 10;
 pub const PUNTOS_ATRIBUTOS: u8 = 40;
+
+/// Lo mismo que valida el servidor al crear (D-079): cada atributo entre 6 y 18 y la suma no
+/// más de 70 (5 × 6 + [`PUNTOS_ATRIBUTOS`]).
+pub fn atributos_validos(a: &[u8; 5]) -> bool {
+    a.iter().all(|v| (6..=18).contains(v)) && a.iter().map(|&v| v as u32).sum::<u32>() <= 5 * 6 + PUNTOS_ATRIBUTOS as u32
+}
 
 #[derive(Clone, Debug)]
 pub struct CrearPj {
@@ -152,92 +168,239 @@ impl App {
         }
     }
 
-    fn campo_oscuro(&mut self, id: &str, a: R, valor: &mut String, o: OpcCampo) -> bool {
+    // ------------------------------------------------------------------ Conectar
+
+    /// Botón dibujado en el fondo (como los `Image` del `frmConnect` viejo): con el mouse
+    /// encima se pone la imagen `over` (o `down` apretado) y un brillo dorado.
+    fn boton_arte(&mut self, a: R, over: &str, down: &str) -> bool {
+        let encima = a.contiene(self.ui.mouse) && !self.ui.click_usado;
+        if encima {
+            let img = if self.ui.boton_abajo { down } else { over };
+            if !self.imagen_interfaz(img, a) {
+                self.ui.rect(a, Color::new(1.0, 0.85, 0.5, 0.10));
+            }
+            brillo_dorado(&self.ui, a);
+        }
+        if encima && self.ui.click {
+            self.ui.click_usado = true;
+            self.son.wav_nombre("click", 0);
+            return true;
+        }
+        false
+    }
+
+    /// Campo de texto sobre una de las cajas negras del fondo: sin fondo propio, letras claras
+    /// y un borde dorado cuando tiene el foco.
+    fn campo_tallado(&mut self, id: &str, caja: R, ancho_texto: f32, valor: &mut String, o: OpcCampo) -> bool {
+        let con_foco = self.ui.foco == Some(ui::id(id));
+        if con_foco {
+            brillo_dorado(&self.ui, caja);
+        } else if caja.contiene(self.ui.mouse) {
+            self.ui.borde(caja, Color::new(0.85, 0.75, 0.55, 0.35));
+        }
+        self.ui.campo_colores = Some((Color::new(0.0, 0.0, 0.0, 0.0), Color::new(0.96, 0.92, 0.82, 1.0)));
+        let a = r(caja.x + 3.0, caja.y + (caja.h - 18.0) / 2.0, ancho_texto - 6.0, 18.0);
         self.ui.campo(id, a, valor, o)
     }
 
-    // ------------------------------------------------------------------ Conectar
+    /// Pasa el aviso pendiente al panel (si no, `dibujar_mensajes` lo mostraría en una
+    /// ventana suelta).
+    fn tomar_avisos(&mut self) {
+        if let Some(m) = self.mensajes.pop_front() {
+            self.aviso_login = Some(m);
+            self.ui.enter = false;
+        }
+    }
 
     pub fn pantalla_conectar(&mut self) {
         self.fondo("conectar.jpg");
+        if !self.musica_menu {
+            // `frmConnect` tocaba 7.mid; acá suena si está en .ogg o .wav.
+            self.musica_menu = true;
+            self.son.pedir_musica(7);
+        }
+        // Los avisos se muestran dentro del panel, no en una ventana suelta.
+        self.tomar_avisos();
         let mut cuenta = std::mem::take(&mut self.cuenta);
         let mut clave = std::mem::take(&mut self.clave);
         if self.ui.foco.is_none() {
             self.ui.foco = Some(ui::id(if cuenta.is_empty() { "con.cuenta" } else { "con.clave" }));
         }
-        let mut entrar = self.campo_oscuro("con.cuenta", r(146.0, 137.0, 285.0, 24.0), &mut cuenta, OpcCampo { clave: false, max: 30, solo_numeros: false });
-        entrar |= self.campo_oscuro("con.clave", r(150.0, 198.0, 157.0, 21.0), &mut clave, OpcCampo { clave: true, max: 30, solo_numeros: false });
+        let antes = (cuenta.len(), clave.len());
+        let mut entrar = self.campo_tallado("con.cuenta", r(148.0, 140.0, 284.0, 22.0), 284.0, &mut cuenta, OpcCampo { clave: false, max: 30, solo_numeros: false });
+        let caja_clave = r(148.0, 197.0, 159.0, 22.0);
+        entrar |= self.campo_tallado("con.clave", caja_clave, 136.0, &mut clave, OpcCampo { clave: !self.ver_clave, max: 30, solo_numeros: false });
+        if (cuenta.len(), clave.len()) != antes {
+            self.aviso_login = None;
+        }
         self.cuenta = cuenta;
         self.clave = clave;
-
-        // Recordar cuenta.
-        let mut rec = self.recordar;
-        // El texto "Recordar cuenta" ya está dibujado en el fondo: sólo la casilla, y el texto
-        // también se puede clickear.
-        self.ui.casilla(152.0, 228.0, "", &mut rec);
-        if self.zona(r(168.0, 225.0, 112.0, 18.0)) {
-            rec = !rec;
+        // Ojo para mostrar u ocultar la contraseña.
+        let ojo_r = r(caja_clave.x + caja_clave.w - 22.0, caja_clave.y + 2.0, 20.0, 18.0);
+        let encima = ojo_r.contiene(self.ui.mouse);
+        ojo(&self.ui, ojo_r, self.ver_clave, encima);
+        self.ui.ayuda_si(ojo_r, if self.ver_clave { "Ocultar la contraseña" } else { "Mostrar la contraseña" });
+        if encima && self.ui.click && !self.ui.click_usado {
+            self.ui.click_usado = true;
+            self.ver_clave = !self.ver_clave;
         }
-        self.recordar = rec;
 
-        if self.zona(r(318.0, 180.0, 120.0, 42.0)) || entrar {
+        // Recordar cuenta: la cruz roja del fondo se tapa con una casilla tallada.
+        let casilla = r(147.0, 229.0, 15.0, 14.0);
+        self.ui.rect(casilla, Color::new(0.03, 0.03, 0.03, 1.0));
+        self.ui.borde(casilla, Color::new(0.55, 0.50, 0.42, 0.9));
+        self.ui.borde(r(casilla.x + 1.0, casilla.y + 1.0, casilla.w - 2.0, casilla.h - 2.0), Color::new(0.0, 0.0, 0.0, 1.0));
+        if self.recordar {
+            let (x, y) = (self.ui.x(casilla.x), self.ui.y(casilla.y));
+            let s = self.ui.escala;
+            let g = (2.0 * s).max(2.0);
+            let oro = Color::new(1.0, 0.82, 0.35, 1.0);
+            draw_line(x + 3.0 * s, y + 7.0 * s, x + 6.5 * s, y + 11.0 * s, g, oro);
+            draw_line(x + 6.5 * s, y + 11.0 * s, x + 12.5 * s, y + 3.0 * s, g, oro);
+        }
+        let zona_rec = r(145.0, 226.0, 136.0, 19.0);
+        if zona_rec.contiene(self.ui.mouse) {
+            self.ui.borde(casilla, Color::new(1.0, 0.85, 0.5, 0.9));
+            self.ui.ayuda_si(zona_rec, "Guardar el nombre de la cuenta en esta computadora (la contraseña nunca se guarda)");
+            if self.ui.click && !self.ui.click_usado {
+                self.ui.click_usado = true;
+                self.recordar = !self.recordar;
+                self.son.wav_nombre("click", 0);
+            }
+        }
+
+        // Los tres botones del fondo, con sus imágenes de `Interfaces/`.
+        if self.boton_arte(r(318.0, 180.0, 117.0, 41.0), "btnconectarmouse.jpg", "btnconectarapretado.jpg") || entrar {
+            self.aviso_login = None;
             self.intentar_entrar_cuenta();
         }
-        if self.zona(r(150.0, 248.0, 140.0, 44.0)) {
+        if self.boton_arte(r(150.0, 248.0, 140.0, 45.0), "btncuentamouse.jpg", "btncuentaapretado.jpg") {
+            self.aviso_login = None;
             self.nueva_cuenta = Default::default();
             self.nueva_cuenta[0] = self.cuenta.clone();
             self.pantalla = Pantalla::CrearCuenta;
             self.ui.foco = Some(ui::id("nc.0"));
         }
-        if self.zona(r(297.0, 248.0, 140.0, 44.0)) {
-            self.mensaje("Para recuperar la contraseña escribile a un administrador del juego.");
+        if self.boton_arte(r(297.0, 248.0, 138.0, 45.0), "btnpassmouse.jpg", "btnpassapretado.jpg") {
+            self.aviso_login = Some("Para recuperar la contraseña escribile a un administrador del juego.".into());
         }
 
-        // Servidor (en la lista de servidores del cliente viejo).
-        let a = r(444.0, 140.0, 203.0, 150.0);
-        self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.55));
-        self.ui.texto_ex("Servidor", a.x + 6.0, a.y + 6.0, 13.0, ui::C_TITULO, true);
+        self.panel_servidor();
+        self.panel_noticias();
+
+        if self.boton_arte(r(774.0, 4.0, 22.0, 20.0), "", "") {
+            self.salir_app = true;
+        }
+        if self.ui.escape {
+            self.ui.escape = false;
+            if self.aviso_login.take().is_none() {
+                self.salir_app = true;
+            }
+        }
+        self.tomar_avisos();
+    }
+
+    /// La caja "Servidor" del fondo (donde el viejo tenía la lista de servidores): estado,
+    /// ping, dirección y puerto.
+    fn panel_servidor(&mut self) {
+        let a = r(446.0, 140.0, 204.0, 147.0);
+        let dir = self.cfg.direccion();
+        // El ícono de actualizar del fondo (arriba a la derecha) vuelve a comprobar.
+        let refrescar = r(627.0, 110.0, 26.0, 26.0);
+        let forzar = self.boton_arte(refrescar, "", "");
+        self.ui.ayuda_si(refrescar, "Comprobar el servidor ahora");
+        self.sonda.atender(&dir, get_time(), forzar);
+        let x = a.x + 10.0;
+        self.ui.texto_titulo("CoverAO", a.x + a.w / 2.0, a.y + 7.0, 17.0, ui::M_TITULO);
+        let (punto, texto) = match &self.sonda.estado {
+            Some(crate::sonda::Estado::EnLinea(ms)) => (Color::new(0.35, 0.95, 0.35, 1.0), format!("En línea · {ms} ms")),
+            Some(crate::sonda::Estado::SinRespuesta) => (Color::new(0.95, 0.25, 0.20, 1.0), "Sin respuesta".to_string()),
+            _ => (Color::new(0.95, 0.80, 0.30, 1.0), "Comprobando…".to_string()),
+        };
+        let tw = self.ui.ancho_texto_ex(&texto, 12.0, true);
+        let tx = a.x + (a.w - tw - 14.0) / 2.0;
+        self.ui.rect(r(tx - 1.0, a.y + 33.0, 10.0, 10.0), Color::new(0.0, 0.0, 0.0, 1.0));
+        self.ui.rect(r(tx, a.y + 34.0, 8.0, 8.0), punto);
+        self.ui.texto_ex(&texto, tx + 14.0, a.y + 31.0, 12.0, ui::M_TEXTO, true);
+        self.ui.rect(r(a.x + 8.0, a.y + 52.0, a.w - 16.0, 1.0), Color::new(0.75, 0.65, 0.45, 0.35));
+
         let mut ip = self.cfg.servidor.ip.clone();
         let mut puerto = self.cfg.servidor.puerto.to_string();
-        self.ui.texto("Dirección:", a.x + 6.0, a.y + 30.0, 12.0, ui::C_TEXTO);
-        self.ui.campo("con.ip", r(a.x + 6.0, a.y + 46.0, 190.0, 20.0), &mut ip, OpcCampo { clave: false, max: 60, solo_numeros: false });
-        self.ui.texto("Puerto:", a.x + 6.0, a.y + 74.0, 12.0, ui::C_TEXTO);
-        self.ui.campo("con.puerto", r(a.x + 6.0, a.y + 90.0, 70.0, 20.0), &mut puerto, OpcCampo { clave: false, max: 5, solo_numeros: true });
+        self.ui.texto("Dirección", x, a.y + 59.0, 11.0, ui::M_APAGADO);
+        let caja_ip = r(x, a.y + 73.0, a.w - 20.0, 20.0);
+        self.ui.rect(caja_ip, Color::new(0.08, 0.08, 0.08, 1.0));
+        self.ui.borde(caja_ip, Color::new(0.35, 0.33, 0.30, 1.0));
+        self.campo_tallado("con.ip", caja_ip, caja_ip.w, &mut ip, OpcCampo { clave: false, max: 60, solo_numeros: false });
+        self.ui.texto("Puerto", x, a.y + 98.0, 11.0, ui::M_APAGADO);
+        let caja_p = r(x, a.y + 112.0, 64.0, 20.0);
+        self.ui.rect(caja_p, Color::new(0.08, 0.08, 0.08, 1.0));
+        self.ui.borde(caja_p, Color::new(0.35, 0.33, 0.30, 1.0));
+        self.campo_tallado("con.puerto", caja_p, caja_p.w, &mut puerto, OpcCampo { clave: false, max: 5, solo_numeros: true });
         if ip != self.cfg.servidor.ip {
             self.cfg.servidor.ip = ip.trim().to_string();
         }
         if let Ok(p) = puerto.parse::<u16>() {
             self.cfg.servidor.puerto = p;
         }
-        if self.ui.boton(r(a.x + 84.0, a.y + 90.0, 112.0, 20.0), "Por defecto") {
+        // "Por defecto" como un vínculo.
+        let t = "Por defecto";
+        let w = self.ui.ancho_texto(t, 11.0);
+        let l = r(a.x + a.w - 10.0 - w, a.y + 115.0, w, 14.0);
+        let encima = l.contiene(self.ui.mouse);
+        let col = if encima { ui::M_TITULO } else { Color::new(0.85, 0.72, 0.45, 1.0) };
+        self.ui.texto(t, l.x, l.y, 11.0, col);
+        self.ui.rect(r(l.x, l.y + 13.0, w, 1.0), col);
+        self.ui.ayuda_si(l, "Volver al servidor oficial de CoverAO");
+        if encima && self.ui.click && !self.ui.click_usado {
+            self.ui.click_usado = true;
             self.cfg.servidor = Default::default();
         }
-        self.ui.texto(&self.cfg.direccion().to_string(), a.x + 6.0, a.y + 124.0, 11.0, ui::C_GRIS);
+    }
 
-        // Noticias / ayuda.
-        let n = r(148.0, 348.0, 501.0, 201.0);
-        self.ui.rect(n, Color::new(0.0, 0.0, 0.0, 0.55));
+    /// La caja "Noticias" del fondo: el aviso (si hay), ayuda y la versión.
+    fn panel_noticias(&mut self) {
+        let n = r(150.0, 350.0, 498.0, 198.0);
+        let mut y = n.y + 8.0;
+        if let Some(m) = self.aviso_login.clone() {
+            let lineas = self.ui.envolver(&m, n.w - 52.0, 13.0);
+            let h = 12.0 + lineas.len() as f32 * 17.0;
+            let caja = r(n.x + 6.0, y, n.w - 12.0, h);
+            self.ui.rect(caja, Color::new(0.35, 0.06, 0.04, 0.85));
+            self.ui.borde(caja, Color::new(0.95, 0.45, 0.30, 0.9));
+            for (i, l) in lineas.iter().enumerate() {
+                self.ui.texto_ex(l, caja.x + 10.0, caja.y + 6.0 + i as f32 * 17.0, 13.0, Color::new(1.0, 0.92, 0.85, 1.0), true);
+            }
+            let x = r(caja.x + caja.w - 22.0, caja.y + 4.0, 16.0, 16.0);
+            let encima = x.contiene(self.ui.mouse);
+            self.ui.texto_centrado("×", x.x + 8.0, x.y - 1.0, 15.0, if encima { WHITE } else { Color::new(1.0, 0.7, 0.6, 1.0) });
+            if encima && self.ui.click && !self.ui.click_usado {
+                self.ui.click_usado = true;
+                self.aviso_login = None;
+            }
+            y += h + 8.0;
+        }
+        self.ui.texto_ex("Bienvenido a CoverAO", n.x + 10.0, y, 14.0, ui::M_TITULO, true);
+        y += 22.0;
         let lineas = [
-            "Bienvenido a CoverAO.",
-            "",
-            "• Si no tenés cuenta, tocá \"¿No tenés una cuenta?\" y creala.",
-            "• Con la cuenta podés tener hasta 10 personajes.",
-            "• En el juego: flechas para caminar, Control para atacar, Enter para",
-            "  hablar, doble click en el inventario para usar (las teclas del viejo).",
-            "• F1 a F11: macros (click derecho en los cuadros de abajo para asignar).",
-            "• F5 abre las opciones (teclas, WASD, interfaz).",
-            "• Alt+Enter: pantalla completa.",
-            concat!("Cliente nuevo de CoverAO, versión ", env!("CARGO_PKG_VERSION"), "."),
+            "Si no tenés cuenta, tocá \"¿No tenés una cuenta?\" y creala.",
+            "Con la cuenta podés tener hasta 10 personajes.",
+            "Flechas para caminar, Control para atacar, Enter para hablar.",
+            "F1 a F11: macros · 1 a 0: barra de atajos · F5: opciones.",
+            "Alt+Enter: pantalla completa.",
         ];
-        for (i, l) in lineas.iter().enumerate() {
-            self.ui.texto(l, n.x + 10.0, n.y + 8.0 + i as f32 * 18.0, 13.0, ui::C_TEXTO);
+        for l in lineas {
+            if y > n.y + n.h - 34.0 {
+                break;
+            }
+            self.ui.texto_ex("•", n.x + 12.0, y, 13.0, Color::new(0.85, 0.70, 0.40, 1.0), true);
+            self.ui.texto(l, n.x + 24.0, y, 13.0, ui::M_TEXTO);
+            y += 18.0;
         }
-        if self.zona(r(774.0, 4.0, 22.0, 20.0)) {
-            self.salir_app = true;
-        }
-        if self.ui.escape && self.mensajes.is_empty() {
-            self.salir_app = true;
-        }
+        let v = concat!("Cliente v", env!("CARGO_PKG_VERSION"));
+        self.ui.texto(v, n.x + 10.0, n.y + n.h - 18.0, 11.0, ui::M_APAGADO);
+        let t = "Tab: cambiar de campo · Enter: conectar";
+        let w = self.ui.ancho_texto(t, 11.0);
+        self.ui.texto(t, n.x + n.w - w - 10.0, n.y + n.h - 18.0, 11.0, ui::M_APAGADO);
     }
 
     fn intentar_entrar_cuenta(&mut self) {
@@ -256,44 +419,83 @@ impl App {
     // ------------------------------------------------------------------ Crear cuenta
 
     pub fn pantalla_crear_cuenta(&mut self) {
+        // Con el estilo medieval de las ventanas del juego, sea cual sea la interfaz.
+        let antes = (self.ui.windows, self.ui.medieval);
+        self.ui.windows = false;
+        self.ui.medieval = true;
+        self.crear_cuenta_medieval();
+        (self.ui.windows, self.ui.medieval) = antes;
+    }
+
+    fn crear_cuenta_medieval(&mut self) {
         self.fondo("conectar.jpg");
-        self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.5));
-        let a = r(200.0, 110.0, 400.0, 400.0);
-        if self.ui.ventana(a, "Crear cuenta") {
+        self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.55));
+        self.tomar_avisos();
+        let a = r(205.0, 128.0, 390.0, 392.0);
+        if self.ventana(a, "Crear cuenta") {
+            self.aviso_login = None;
             self.pantalla = Pantalla::Conectar;
             return;
         }
         let etiquetas = ["Nombre de la cuenta", "Contraseña", "Repetir contraseña", "Correo electrónico", "Respuesta secreta"];
         let mut enter = false;
-        let mut y = a.y + 40.0;
+        let mut y = a.y + 12.0;
+        let x = a.x + 18.0;
+        let w = a.w - 36.0;
         for (i, et) in etiquetas.iter().enumerate() {
             if i == 4 {
-                self.ui.texto("Pregunta secreta", a.x + 20.0, y, 13.0, ui::C_TEXTO);
-                let p = r(a.x + 20.0, y + 16.0, 360.0, 22.0);
-                self.ui.rect(p, Color::new(0.0, 0.0, 0.0, 0.6));
-                self.ui.borde(p, ui::C_BORDE_OSCURO);
-                self.ui.texto_centrado(PREGUNTAS[self.pregunta], p.x + p.w / 2.0, p.y + 4.0, 13.0, ui::C_TEXTO);
+                self.ui.texto("Pregunta secreta", x, y, 12.0, ui::M_TITULO);
+                let p = r(x, y + 16.0, w, 22.0);
+                self.ui.rect(p, Color::new(0.0, 0.0, 0.0, 0.72));
+                self.ui.bisel(p, false);
+                self.ui.texto_centrado(PREGUNTAS[self.pregunta], p.x + p.w / 2.0, p.y + 4.0, 13.0, ui::M_TEXTO);
                 if self.ui.boton(r(p.x, p.y, 22.0, 22.0), "<") {
                     self.pregunta = (self.pregunta + PREGUNTAS.len() - 1) % PREGUNTAS.len();
                 }
                 if self.ui.boton(r(p.x + p.w - 22.0, p.y, 22.0, 22.0), ">") {
                     self.pregunta = (self.pregunta + 1) % PREGUNTAS.len();
                 }
-                y += 50.0;
+                y += 48.0;
             }
-            self.ui.texto(et, a.x + 20.0, y, 13.0, ui::C_TEXTO);
+            self.ui.texto(et, x, y, 12.0, ui::M_TITULO);
             let mut v = std::mem::take(&mut self.nueva_cuenta[i]);
-            enter |= self.ui.campo(&format!("nc.{i}"), r(a.x + 20.0, y + 16.0, 360.0, 22.0), &mut v, OpcCampo { clave: i == 1 || i == 2, max: 40, solo_numeros: false });
+            let antes = v.len();
+            enter |= self.ui.campo(&format!("nc.{i}"), r(x, y + 16.0, w, 22.0), &mut v, OpcCampo { clave: i == 1 || i == 2, max: 40, solo_numeros: false });
+            if v.len() != antes {
+                self.aviso_login = None;
+            }
             self.nueva_cuenta[i] = v;
-            y += 50.0;
+            y += 48.0;
         }
-        if self.ui.boton(r(a.x + 20.0, a.y + a.h - 44.0, 170.0, 30.0), "Volver") || (self.ui.escape && self.mensajes.is_empty()) {
+        let nota = match (self.nueva_cuenta[4].chars().count(), self.nueva_cuenta[1] == self.nueva_cuenta[2]) {
+            (_, false) if !self.nueva_cuenta[2].is_empty() => ("Las contraseñas no coinciden.", Color::new(1.0, 0.55, 0.45, 1.0)),
+            (n, _) if n > 0 && n < 11 => ("La respuesta secreta debe tener al menos 11 letras.", Color::new(1.0, 0.75, 0.45, 1.0)),
+            _ => ("Tab: siguiente campo · Enter: crear la cuenta", ui::M_APAGADO),
+        };
+        if let Some(m) = self.aviso_login.clone() {
+            let caja = r(x, y - 2.0, w, 34.0);
+            self.ui.rect(caja, Color::new(0.35, 0.06, 0.04, 0.85));
+            self.ui.borde(caja, Color::new(0.95, 0.45, 0.30, 0.9));
+            let lineas = self.ui.envolver(&m, w - 16.0, 12.0);
+            let y0 = if lineas.len() == 1 { caja.y + 10.0 } else { caja.y + 3.0 };
+            for (i, l) in lineas.iter().take(2).enumerate() {
+                self.ui.texto_ex(l, caja.x + 8.0, y0 + i as f32 * 15.0, 12.0, Color::new(1.0, 0.92, 0.85, 1.0), true);
+            }
+        } else {
+            self.ui.texto(nota.0, x, y + 8.0, 12.0, nota.1);
+        }
+        let yb = a.y + a.h - 40.0;
+        if self.ui.boton(r(x, yb, 168.0, 30.0), "Volver") || self.ui.escape {
+            self.ui.escape = false;
+            self.aviso_login = None;
             self.pantalla = Pantalla::Conectar;
             return;
         }
-        if self.ui.boton(r(a.x + 210.0, a.y + a.h - 44.0, 170.0, 30.0), "Crear cuenta") || enter {
+        if self.ui.boton(r(x + w - 168.0, yb, 168.0, 30.0), "Crear cuenta") || enter {
+            self.aviso_login = None;
             self.crear_cuenta();
         }
+        self.tomar_avisos();
     }
 
     fn crear_cuenta(&mut self) {
@@ -332,15 +534,14 @@ impl App {
             let caja = r(cx, cy, 97.0, 117.0);
             let pj = self.pjs.get(i).filter(|p| !p.nombre.is_empty()).cloned();
             if self.pj_sel == Some(i) {
-                self.ui.borde(caja, ui::C_TITULO);
-                self.ui.borde(r(caja.x + 1.0, caja.y + 1.0, caja.w - 2.0, caja.h - 2.0), ui::C_TITULO);
+                self.ui.rect(caja, Color::new(1.0, 0.85, 0.5, 0.08));
+                brillo_dorado(&self.ui, caja);
+            } else if pj.is_some() && caja.contiene(self.ui.mouse) {
+                self.ui.borde(caja, Color::new(1.0, 0.85, 0.5, 0.45));
             }
             if let Some(pj) = &pj {
-                let col = match pj.color {
-                    1 => Color::from_rgba(255, 80, 80, 255),
-                    2 => Color::from_rgba(100, 140, 255, 255),
-                    _ => ui::C_TEXTO,
-                };
+                // El color de su facción, el mismo que el nombre en el juego.
+                let col = crate::mundo::color_faccion(pj.color).unwrap_or(ui::C_TEXTO);
                 let mut n = pj.nombre.clone();
                 while self.ui.ancho_texto(&n, 12.0) > 91.0 && !n.is_empty() {
                     n.pop();
@@ -365,7 +566,7 @@ impl App {
             self.ui.texto(&format!("Ubicación: mapa {}", pj.mapa), 412.0, 520.0, 11.0, ui::C_TEXTO);
             self.ui.texto(&format!("Clase: {}", nombre_clase(pj.clase)), 412.0, 532.0, 11.0, ui::C_TEXTO);
         }
-        if self.zona(r(147.0, 505.0, 117.0, 41.0)) {
+        if self.boton_arte(r(147.0, 505.0, 117.0, 41.0), "acccreover.jpg", "acccredown.jpg") {
             let cant = self.pjs.iter().filter(|p| !p.nombre.is_empty()).count();
             if cant >= 10 {
                 self.mensaje("Ya tenés 10 personajes en esta cuenta.");
@@ -376,18 +577,19 @@ impl App {
                 self.ui.foco = Some(ui::id("pj.nombre"));
             }
         }
-        if self.zona(r(275.0, 505.0, 117.0, 41.0)) {
+        if self.boton_arte(r(275.0, 505.0, 117.0, 41.0), "accborrarover.jpg", "accborrardown.jpg") {
             self.mensaje("No habilitado");
         }
-        if self.zona(r(410.0, 139.0, 117.0, 41.0)) {
-            self.mensaje("No habilitado");
+        if self.boton_arte(r(410.0, 139.0, 117.0, 41.0), "acccambiarover.jpg", "acccambiardown.jpg") {
+            // El servidor sólo atiende `ChangePassword` con un personaje en juego.
+            self.mensaje("Entrá al juego con un personaje y cambiala en Opciones → Cuenta (F5).");
         }
-        if self.zona(r(533.0, 136.0, 117.0, 41.0)) || (self.ui.escape && self.mensajes.is_empty()) {
+        if self.boton_arte(r(533.0, 136.0, 117.0, 41.0), "accsaover.jpg", "accsaldown.jpg") || (self.ui.escape && self.mensajes.is_empty()) {
             self.desconectar();
             self.pantalla = Pantalla::Conectar;
             return;
         }
-        if self.zona(r(533.0, 505.0, 117.0, 41.0)) || (self.ui.enter && self.mensajes.is_empty()) {
+        if self.boton_arte(r(533.0, 505.0, 117.0, 41.0), "accconover.jpg", "acccondown.jpg") || (self.ui.enter && self.mensajes.is_empty()) {
             conectar = true;
         }
         if conectar {
@@ -422,6 +624,15 @@ impl App {
     }
 
     pub fn pantalla_crear_pj(&mut self) {
+        // Selectores y campos con el estilo medieval, como las demás pantallas del menú.
+        let antes = (self.ui.windows, self.ui.medieval);
+        self.ui.windows = false;
+        self.ui.medieval = true;
+        self.crear_pj_medieval();
+        (self.ui.windows, self.ui.medieval) = antes;
+    }
+
+    fn crear_pj_medieval(&mut self) {
         self.fondo("creapj.jpg");
         let mut c = std::mem::take(&mut self.crear);
         let mut nombre = std::mem::take(&mut c.nombre);
@@ -456,7 +667,8 @@ impl App {
         }
         // Atributos.
         let libres = c.puntos_atributos();
-        let mods = MOD_RAZA[c.raza];
+        let datos = self.datos_juego();
+        let mods = mod_raza(datos.as_deref(), c.raza);
         for i in 0..5 {
             let y = [380.0, 404.0, 428.0, 452.0, 476.0][i];
             let m = mods[i];
@@ -501,11 +713,11 @@ impl App {
         self.ui.texto("Repartí 10 puntos de skills y 40 de atributos (máximo 18 cada uno).", 180.0, 556.0, 12.0, ui::C_TEXTO);
 
         self.crear = c;
-        if self.zona(r(43.0, 544.0, 117.0, 41.0)) || (self.ui.escape && self.mensajes.is_empty()) {
+        if self.boton_arte(r(43.0, 544.0, 117.0, 41.0), "volverover.jpg", "volverdown.jpg") || (self.ui.escape && self.mensajes.is_empty()) {
             self.pantalla = Pantalla::Cuenta;
             return;
         }
-        if self.zona(r(640.0, 544.0, 117.0, 41.0)) || enter {
+        if self.boton_arte(r(640.0, 544.0, 117.0, 41.0), "crearover.jpg", "creardown.jpg") || enter {
             self.crear_personaje();
         }
     }
@@ -524,6 +736,10 @@ impl App {
         }
         if c.puntos_skills() > 0 {
             self.mensaje("Asigne los skillpoints del personaje.");
+            return;
+        }
+        if !atributos_validos(&c.atributos) {
+            self.mensaje("Atributos inválidos: cada uno va de 6 a 18 y se reparten 40 puntos.");
             return;
         }
         if !self.red.as_ref().map(|r| r.conectado).unwrap_or(false) {
@@ -564,6 +780,39 @@ pub fn cuerpo_inicial(raza: usize, genero: usize) -> i16 {
     }
 }
 
+
+/// Brillo dorado alrededor de un botón o campo (dos bordes, uno difuso).
+fn brillo_dorado(u: &ui::Ui, a: R) {
+    u.borde(r(a.x - 2.0, a.y - 2.0, a.w + 4.0, a.h + 4.0), Color::new(1.0, 0.80, 0.35, 0.25));
+    u.borde(r(a.x - 1.0, a.y - 1.0, a.w + 2.0, a.h + 2.0), Color::new(1.0, 0.85, 0.45, 0.55));
+    u.borde(a, Color::new(1.0, 0.90, 0.60, 0.85));
+}
+
+/// Ojo para mostrar u ocultar la contraseña (tachado si está oculta).
+fn ojo(u: &ui::Ui, a: R, abierto: bool, encima: bool) {
+    let s = u.escala;
+    let (cx, cy) = (u.x(a.x + a.w / 2.0), u.y(a.y + a.h / 2.0));
+    let c = if encima { Color::new(1.0, 0.88, 0.55, 1.0) } else { Color::new(0.75, 0.68, 0.55, 1.0) };
+    let g = (1.3 * s).max(1.2);
+    // Párpados: dos arcos hechos con tramos.
+    let (w, h) = (7.5 * s, 4.5 * s);
+    let n = 10;
+    for lado in [-1.0f32, 1.0] {
+        for i in 0..n {
+            let t0 = -1.0 + 2.0 * i as f32 / n as f32;
+            let t1 = -1.0 + 2.0 * (i + 1) as f32 / n as f32;
+            let y0 = lado * h * (1.0 - t0 * t0);
+            let y1 = lado * h * (1.0 - t1 * t1);
+            draw_line(cx + t0 * w, cy + y0, cx + t1 * w, cy + y1, g, c);
+        }
+    }
+    draw_circle(cx, cy, 2.2 * s, c);
+    if !abierto {
+        draw_line(cx - 7.0 * s, cy + 5.0 * s, cx + 7.0 * s, cy - 5.0 * s, g + 1.5, Color::new(0.0, 0.0, 0.0, 1.0));
+        draw_line(cx - 7.0 * s, cy + 5.0 * s, cx + 7.0 * s, cy - 5.0 * s, g, c);
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -572,6 +821,11 @@ mod tests {
     fn puntos() {
         let mut c = CrearPj::default();
         assert_eq!(c.puntos_atributos(), 40);
+        assert!(atributos_validos(&c.atributos));
+        assert!(atributos_validos(&[18, 18, 6, 6, 6]));
+        assert!(!atributos_validos(&[18, 18, 18, 18, 6]));
+        assert!(!atributos_validos(&[5, 6, 6, 6, 6]));
+        assert!(!atributos_validos(&[19, 6, 6, 6, 6]));
         assert_eq!(c.puntos_skills(), 10);
         c.atributos[0] = 18;
         c.skills[3] = 4;
@@ -581,6 +835,39 @@ mod tests {
         c.raza = 5;
         c.ajustar_cabeza();
         assert_eq!(c.cabeza, 570);
+    }
+
+    #[test]
+    fn modificadores_de_raza() {
+        // Sin datos del juego: los de fábrica (Balance.dat del servidor).
+        assert_eq!(mod_raza(None, 0), [2, 1, 1, 0, 2]);
+        assert_eq!(mod_raza(None, 4), [3, -1, -7, -1, 4]);
+        // Con datos: los que vienen (p. ej. un Balance.dat editado).
+        let d = crate::datos_juego::DatosJuego::desde_json(
+            r#"{"razas":[{"nombre":"Enano","modificadores":[4,0,-5,0,5]}]}"#,
+        )
+        .unwrap();
+        assert_eq!(mod_raza(Some(&d), 4), [4, 0, -5, 0, 5]);
+        // Una raza que no vino usa la de fábrica.
+        assert_eq!(mod_raza(Some(&d), 5), [5, -2, -6, -4, 3]);
+    }
+
+    /// Los de fábrica tienen que ser los de `Servidor/Dat/Balance.dat`.
+    #[test]
+    fn modificadores_de_fabrica_iguales_a_balance() {
+        let ruta = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Servidor/Dat/Balance.dat");
+        let Ok(texto) = std::fs::read_to_string(&ruta) else { return };
+        for (i, raza) in RAZAS.iter().enumerate() {
+            for (j, atr) in ["Fuerza", "Agilidad", "Inteligencia", "Carisma", "Constitucion"].iter().enumerate() {
+                let clave = format!("{raza}{atr}=");
+                let v: i32 = texto
+                    .lines()
+                    .find_map(|l| l.trim().strip_prefix(&clave))
+                    .map(|v| v.trim().trim_start_matches('+').parse().unwrap())
+                    .unwrap();
+                assert_eq!(MOD_RAZA[i][j], v, "{raza} {atr}");
+            }
+        }
     }
 
     #[test]

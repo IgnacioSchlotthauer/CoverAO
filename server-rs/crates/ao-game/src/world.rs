@@ -89,6 +89,42 @@ pub struct GameOptions {
     /// sólo mira la baldosa exacta, reinicia el contador en cada clic y revive con
     /// `MinHP = Constitución`.
     pub corregir_resucitar: bool,
+    /// Valida en `ConnectNewUser` los atributos que manda el cliente (D-079): cada uno entre 6
+    /// y 18 y la suma no más de 70 (reparto de 40 puntos desde 6). El VB6 sólo rechaza si la
+    /// Fuerza queda en 0 (TCP.bas:338-342).
+    pub validar_atributos_creacion: bool,
+    /// Probabilidad de drop por objeto con un tercer campo `ObjN=idx-cant-prob` en `NPCs.dat`
+    /// (D-080). Sin el campo, 9 % como el VB6 (`ProbTirar = 9`, MODULO_NPCs.bas:803).
+    pub drop_probabilidad_por_objeto: bool,
+    /// Distribución de vida como AO 0.13 (D-082): promedio entero con
+    /// `DistribucionEnteraVida(1)` y sin el caso especial del mago. El VB6 usa
+    /// `DistribucionSemienteraVida(1)` y 33/33/34 % para el mago (Modulo_UsUaRiOs.bas:436-445).
+    pub distribucion_vida_013: bool,
+    /// `TipoPocion = 9` (Poción Anti-Estupidez, obj 896) cura la estupidez, como en AO20 (D-083).
+    /// El VB6 no tiene `Case 9`: no hace nada.
+    pub pocion_anti_estupidez: bool,
+    /// Tope de las pociones de atributo en 2× el valor original (`UserAtributosBackUP`), como
+    /// AO 0.13 (D-084). El VB6 sólo topea en `MAXATRIBUTOS`.
+    pub tope_pociones_atributo: bool,
+    /// Oro de un NPC (> 100.001) muerto sin usuario: se tira al piso (D-085). El VB6 hace
+    /// `UserList(0).Stats.GLD = ...` (MODULO_NPCs.bas:709-710) ⇒ error 9.
+    pub oro_npc_sin_usuario_al_piso: bool,
+    /// Chequeos de AO 0.13 al enlistarse (D-086): no más de 4 reenlistadas (o expulsión
+    /// definitiva, `Reenlistadas = 200`) y no haber matado a gente de la propia facción.
+    pub facciones_013: bool,
+    /// `UserCommerceEnd` sin comercio entre usuarios se ignora (D-087). El VB6 lee
+    /// `UserList(0)` (Protocol.bas:1929) ⇒ error 9 y desconecta.
+    pub ignorar_fin_comercio_sin_comercio: bool,
+    /// Con ciudades por facción, el sacerdote de una ciudad de facción no resucita, cura ni
+    /// acepta `/HOGAR` de los usuarios de las facciones enemigas (D-088). El VB6 atiende a todos.
+    pub sacerdotes_faccion: bool,
+    /// La runa lleva a la ciudad por defecto de la facción si el hogar no es válido (fuera de
+    /// `Ciudades.Dat` o de una facción enemiga) (D-089): renegado → Rinkel, Sagrada Orden → Nix,
+    /// Milicia → Illiandor, Caos → Orac.
+    pub hogar_por_faccion: bool,
+    /// `/CONTRASEÑA` guarda la contraseña nueva tal cual se escribió (D-091). El VB6 la guarda
+    /// en mayúsculas (Protocol.bas:6028) y el login la compara exacta.
+    pub contrasena_respeta_mayusculas: bool,
 }
 
 impl Default for GameOptions {
@@ -111,6 +147,17 @@ impl Default for GameOptions {
             ciudades_faccion: false,
             constitucion_minima_vida: 0,
             corregir_resucitar: false,
+            validar_atributos_creacion: false,
+            drop_probabilidad_por_objeto: false,
+            distribucion_vida_013: false,
+            pocion_anti_estupidez: false,
+            tope_pociones_atributo: false,
+            oro_npc_sin_usuario_al_piso: false,
+            facciones_013: false,
+            ignorar_fin_comercio_sin_comercio: false,
+            sacerdotes_faccion: false,
+            hogar_por_faccion: false,
+            contrasena_respeta_mayusculas: false,
         }
     }
 }

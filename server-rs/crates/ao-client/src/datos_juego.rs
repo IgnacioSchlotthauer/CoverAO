@@ -97,6 +97,16 @@ pub struct MapaInfo {
     pub npcs: Vec<NpcEnMapa>,
 }
 
+/// Modificadores de una raza (`Balance.dat [MODRAZA]`).
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct RazaInfo {
+    /// `Humano`, `Elfo`, `Drow`, `Gnomo`, `Enano`, `Orco`.
+    pub nombre: String,
+    /// Fuerza, agilidad, inteligencia, carisma y constitución.
+    pub modificadores: [i32; 5],
+}
+
 #[derive(Debug, Clone, Default, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct DatosJuego {
@@ -104,6 +114,8 @@ pub struct DatosJuego {
     pub objetos: HashMap<i32, ObjInfo>,
     pub npcs: HashMap<i32, NpcInfo>,
     pub mapas: HashMap<i32, MapaInfo>,
+    /// Vacío en un archivo viejo (sin la clave) o sin `Balance.dat`.
+    pub razas: Vec<RazaInfo>,
 }
 
 impl DatosJuego {
@@ -128,6 +140,11 @@ impl DatosJuego {
 
     pub fn mapa(&self, n: i32) -> Option<&MapaInfo> {
         self.mapas.get(&n)
+    }
+
+    /// Modificadores de la raza `nombre` (sin distinguir mayúsculas), si vinieron.
+    pub fn mod_raza(&self, nombre: &str) -> Option<[i32; 5]> {
+        self.razas.iter().find(|r| r.nombre.eq_ignore_ascii_case(nombre)).map(|r| r.modificadores)
     }
 }
 
@@ -178,6 +195,20 @@ mod tests {
         assert_eq!(d.mapa(1).unwrap().npcs[0], NpcEnMapa { npc: 501, cantidad: 3 });
         assert!(d.mapa(2).is_none());
         assert!(DatosJuego::desde_json("no es json").is_none());
+        // Un archivo sin `razas` (generado antes de agregarlas) se sigue leyendo.
+        assert!(d.razas.is_empty());
+        assert_eq!(d.mod_raza("Humano"), None);
+    }
+
+    #[test]
+    fn razas() {
+        let d = DatosJuego::desde_json(
+            r#"{"razas":[{"nombre":"Humano","modificadores":[2,1,1,0,2]},{"nombre":"Orco","modificadores":[5,-2,-6,-4,3]}]}"#,
+        )
+        .unwrap();
+        assert_eq!(d.mod_raza("humano"), Some([2, 1, 1, 0, 2]));
+        assert_eq!(d.mod_raza("Orco"), Some([5, -2, -6, -4, 3]));
+        assert_eq!(d.mod_raza("Elfo"), None);
     }
 
     #[test]

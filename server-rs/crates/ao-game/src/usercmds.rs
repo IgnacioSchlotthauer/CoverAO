@@ -422,8 +422,11 @@ impl World {
             );
             return Ok(());
         }
+        if self.sacerdote_rechaza(ui, npos.map) {
+            return Ok(());
+        }
         self.revivir_usuario(ui);
-        self.write_console_msg(1, ui, "¡¡Hás sido resucitado!!", font::INFO);
+        self.write_console_msg(1, ui, "¡¡Has sido resucitado!!", font::INFO);
         Ok(())
     }
 
@@ -446,10 +449,13 @@ impl World {
             );
             return Ok(());
         }
+        if self.sacerdote_rechaza(ui, npos.map) {
+            return Ok(());
+        }
         let st = &mut self.users[ui as usize].stats;
         st.min_hp = st.max_hp;
         self.write_update_hp(ui);
-        self.write_console_msg(1, ui, "¡¡Hás sido curado!!", font::INFO);
+        self.write_console_msg(1, ui, "¡¡Has sido curado!!", font::INFO);
         Ok(())
     }
 
@@ -806,7 +812,12 @@ impl World {
     /// `.cnt` de la cuenta.
     fn handle_change_password(&mut self, ui: i16, old_pass: &str, new_pass: &str) {
         let old_pass = ucase(old_pass);
-        let new_pass = ucase(new_pass);
+        // D-091: con la opción se guarda como se escribió (el login la compara exacta).
+        let new_pass = if self.opts.contrasena_respeta_mayusculas {
+            new_pass.to_string()
+        } else {
+            ucase(new_pass)
+        };
         if new_pass.is_empty() {
             self.write_console_msg(
                 1,

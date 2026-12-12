@@ -46,6 +46,23 @@ pub fn ascii_validos(cad: &str) -> bool {
         .all(|&c| (97..=122).contains(&c) || c == 255 || c == 32)
 }
 
+/// Base de cada atributo en el formulario de creación (frmCrearPersonaje.frm:2075).
+pub const ATRIBUTO_CREACION_MIN: u8 = 6;
+/// Tope de cada atributo en el formulario de creación (frmCrearPersonaje.frm:1777).
+pub const ATRIBUTO_CREACION_MAX: u8 = 18;
+/// Puntos a repartir en la creación (frmCrearPersonaje.frm:2070, `lbAtributos = 40`).
+pub const PUNTOS_ATRIBUTOS_CREACION: u32 = 40;
+
+/// D-079: atributos de creación como los arma el cliente: cada uno entre 6 y 18 y la suma no
+/// más de `5 × 6 + 40 = 70`. Ningún cliente obliga a gastar todos los puntos, así que una suma
+/// menor es válida.
+pub fn atributos_creacion_validos(a: &[u8; 5]) -> bool {
+    a.iter()
+        .all(|v| (ATRIBUTO_CREACION_MIN..=ATRIBUTO_CREACION_MAX).contains(v))
+        && a.iter().map(|&v| v as u32).sum::<u32>()
+            <= 5 * ATRIBUTO_CREACION_MIN as u32 + PUNTOS_ATRIBUTOS_CREACION
+}
+
 /// `RGB(r, g, b)`.
 pub const fn rgb(r: i32, g: i32, b: i32) -> i32 {
     r | (g << 8) | (b << 16)
@@ -528,6 +545,16 @@ impl World {
             return Err(VbError::SubscriptOutOfRange);
         }
         let m = *self.data.balance.mod_raza(user_raza);
+        // D-079: el cliente reparte 40 puntos sobre una base de 6 con tope 18 por atributo
+        // (frmCrearPersonaje.frm:1775-1789, ao-client pantallas.rs). El VB6 no lo valida.
+        if self.opts.validar_atributos_creacion
+            && !atributos_creacion_validos(&[fuerza, agilidad, inteligencia, carisma, constitucion])
+        {
+            tracing::warn!(target: "hack",
+                "{name} intento crear un personaje con atributos invalidos: {fuerza}/{agilidad}/{inteligencia}/{carisma}/{constitucion}");
+            self.write_error_msg(ui, "Atributos inválidos.");
+            return Ok(());
+        }
         {
             let u = &mut self.users[ui as usize];
             u.flags.muerto = 0;

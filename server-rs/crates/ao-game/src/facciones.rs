@@ -159,6 +159,67 @@ impl World {
         Ok(())
     }
 
+    /// `FACCIONES/Reenlistadas` del charfile (D-086). CoverAO no lo guarda en memoria: sólo lo
+    /// escriben los GMs y el clan con 200 al echar a alguien en forma definitiva
+    /// (Protocol.bas:10937, :11011). Vacío o no numérico = 0.
+    fn reenlistadas(&self, ui: i16) -> i32 {
+        let path = self.paths.charfile(&self.users[ui as usize].name);
+        let v = vb6compat::ini::get_var(&path, "FACCIONES", "Reenlistadas");
+        vb6compat::strings::val(&v) as i32
+    }
+
+    /// D-086: chequeos de AO 0.13 (ao-server ModFacciones.bas `EnlistarArmadaReal` y
+    /// `EnlistarCaos`): matar gente de la propia facción (`propios_matados > 0`, sólo Armada y
+    /// Milicia) y más de 4 reenlistadas (200 = expulsión definitiva). Devuelve `true` si rechaza.
+    fn rechazo_013(
+        &mut self,
+        ui: i16,
+        propios_matados: Option<(i16, &str)>,
+        demasiadas: &str,
+        definitiva: &str,
+    ) -> bool {
+        if !self.opts.facciones_013 {
+            return false;
+        }
+        if let Some((m, msg)) = propios_matados {
+            if m > 0 {
+                self.noble_dice(ui, msg);
+                return true;
+            }
+        }
+        let r = self.reenlistadas(ui);
+        if r > 4 {
+            self.noble_dice(ui, if r == 200 { definitiva } else { demasiadas });
+            return true;
+        }
+        false
+    }
+
+    /// D-086: al enlistarse suma una reenlistada y, la primera vez, guarda nivel, fecha y
+    /// muertes al ingresar (`NivelIngreso`, `FechaIngreso`, `MatadosIngreso`, que `/INFO` ya
+    /// muestra, Modulo_UsUaRiOs.bas:860-861).
+    fn anotar_ingreso_013(&mut self, ui: i16, matados: i16) {
+        if !self.opts.facciones_013 {
+            return;
+        }
+        let r = self.reenlistadas(ui);
+        let path = self.paths.charfile(&self.users[ui as usize].name);
+        let w = |k: &str, v: String| crate::clan::wv(&path, "FACCIONES", k, Some(&v));
+        w("Reenlistadas", (r + 1).to_string());
+        if r == 0 {
+            let hoy = self.now();
+            w(
+                "NivelIngreso",
+                self.users[ui as usize].stats.elv.to_string(),
+            );
+            w(
+                "FechaIngreso",
+                format!("{}-{}-{}", hoy.year, hoy.month, hoy.day),
+            );
+            w("MatadosIngreso", matados.to_string());
+        }
+    }
+
     /// `EnlistarCaos` (ModFacciones.bas:9).
     pub fn enlistar_caos(&mut self, ui: i16) -> VbResult<()> {
         let f = &self.users[ui as usize].faccion;
@@ -189,6 +250,15 @@ impl World {
             );
             return Ok(());
         }
+        if self.rechazo_013(
+            ui,
+            None,
+            "Has sido expulsado de las fuerzas oscuras demasiadas veces!",
+            "Has sido expulsado de las fuerzas oscuras y durante tu rebeldia has atacado a mi ejercito. Vete de aqui!",
+        ) {
+            return Ok(());
+        }
+        self.anotar_ingreso_013(ui, matados);
         {
             let f = &mut self.users[ui as usize].faccion;
             f.fuerzas_caos = 1;
@@ -244,6 +314,19 @@ impl World {
             self.noble_dice(ui, "Eres el fundador de un clan neutro");
             return Ok(());
         }
+        let propios = self.users[ui as usize].faccion.republicanos_matados;
+        if self.rechazo_013(
+            ui,
+            Some((
+                propios,
+                "Has asesinado gente inocente, no aceptamos asesinos en la Milicia Republicana!",
+            )),
+            "Has sido expulsado de la Milicia Republicana demasiadas veces!",
+            "Has sido expulsado de la Milicia Republicana en forma definitiva. Vete de aqui!",
+        ) {
+            return Ok(());
+        }
+        self.anotar_ingreso_013(ui, propios);
         {
             let f = &mut self.users[ui as usize].faccion;
             f.milicia = 1;
@@ -309,6 +392,19 @@ impl World {
             self.noble_dice(ui, "Eres el fundador de un clan neutro");
             return Ok(());
         }
+        let propios = self.users[ui as usize].faccion.ciudadanos_matados;
+        if self.rechazo_013(
+            ui,
+            Some((
+                propios,
+                "Has asesinado gente inocente, no aceptamos asesinos en las tropas reales!",
+            )),
+            "Has sido expulsado de las fuerzas reales demasiadas veces!",
+            "Has sido expulsado de las fuerzas reales en forma definitiva. Vete de aqui!",
+        ) {
+            return Ok(());
+        }
+        self.anotar_ingreso_013(ui, propios);
         {
             let f = &mut self.users[ui as usize].faccion;
             f.armada_real = 1;

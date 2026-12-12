@@ -106,6 +106,8 @@ pub fn manejar(st: &mut Store, metodo: &str, url: &str, cuerpo: &[u8]) -> Respue
         ("GET", "/api/archivo") => archivo(st, &q),
         ("GET", "/api/balance") => balance(st),
         ("GET", "/api/gms") => gms(st),
+        ("GET", "/api/faccion") => faccion(st),
+        ("POST", "/api/faccion") => guardar_faccion(st, &body),
         ("GET", "/api/cambios") => Ok(json!(st.cambios)),
         ("POST", "/api/guardar") => guardar(st, &body),
         ("POST", "/api/nuevo") => nuevo(st, &body),
@@ -662,6 +664,66 @@ const LISTAS_GM: &[(&str, &str, &str, &str, &str)] = &[
         "Administradores: más que Dios. Opcional.",
     ),
 ];
+
+/// `Dat/CiudadesFaccion.dat`: las entradas, las facciones posibles y las ciudades de
+/// `Ciudades.Dat` (para sugerir el nombre que da el hogar).
+fn faccion(st: &Store) -> Result<Value> {
+    let doc = st.doc("ciudadesfaccion")?;
+    let ciudades: Vec<String> = st
+        .doc("ciudades")
+        .map(|d| {
+            d.secciones()
+                .into_iter()
+                .map(|s| s.nombre)
+                .filter(|n| !n.eq_ignore_ascii_case("INIT"))
+                .collect()
+        })
+        .unwrap_or_default();
+    let a = st.archivo("ciudadesfaccion")?;
+    Ok(json!({
+        "mapas": crate::faccion::listar(doc),
+        "facciones": crate::faccion::FACCIONES,
+        "ciudades": ciudades,
+        "existe": a.origen.exists() || a.destino.exists(),
+    }))
+}
+
+/// Agrega, cambia o quita (`borrar: true`) la entrada de un mapa.
+fn guardar_faccion(st: &mut Store, b: &Value) -> Result<Value> {
+    let mapa = b["mapa"].as_i64().context("falta el número de mapa")? as i32;
+    let borrar = b["borrar"].as_bool().unwrap_or(false);
+    let rel = def("ciudadesfaccion")?.rel;
+    let sec = format!("MAPA{mapa}");
+    let antes = st
+        .doc("ciudadesfaccion")
+        .ok()
+        .and_then(|d| crate::faccion::listar(d).into_iter().find(|e| e.mapa == mapa))
+        .map(|e| format!("{} {} {}", e.faccion, e.ciudad, if e.segura { "" } else { "(no segura)" }).trim().to_string());
+    let (cambio, despues) = if borrar {
+        let q = st.modificar("ciudadesfaccion", |doc| Ok(crate::faccion::quitar(doc, mapa)))?;
+        (q, None)
+    } else {
+        let faccion = b["faccion"].as_str().context("falta la facción")?.to_string();
+        let ciudad = b["ciudad"].as_str().unwrap_or_default().to_string();
+        let segura = b["segura"].as_bool().unwrap_or(true);
+        crate::faccion::validar(mapa, &faccion, &ciudad)?;
+        texto_valido("Ciudad", &ciudad)?;
+        let c = st.modificar("ciudadesfaccion", |doc| crate::faccion::guardar(doc, mapa, &faccion, &ciudad, segura))?;
+        let f = crate::faccion::faccion_valida(&faccion).unwrap_or_default();
+        (c, Some(format!("{f} {} {}", ciudad.trim(), if segura { "" } else { "(no segura)" }).trim().to_string()))
+    };
+    if cambio {
+        st.cambios.push(Cambio {
+            archivo: rel.into(),
+            seccion: sec,
+            clave: if borrar { "(mapa quitado)".into() } else { "Faccion / Ciudad / Segura".into() },
+            antes,
+            despues,
+        });
+    }
+    let a = st.archivo("ciudadesfaccion")?;
+    Ok(json!({"ok": true, "cambio": cambio, "escrito_en": a.destino.display().to_string()}))
+}
 
 fn gms(st: &Store) -> Result<Value> {
     let doc = st.doc("server")?;

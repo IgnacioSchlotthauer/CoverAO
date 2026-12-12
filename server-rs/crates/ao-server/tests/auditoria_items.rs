@@ -119,8 +119,9 @@ impl Srv {
             homeland: 1,
             fuerza: 18,
             agilidad: 18,
-            carisma: 18,
-            constitucion: 18,
+            // D-079: 6..18 y suma <= 70 (reparto de 40 puntos desde 6).
+            carisma: 6,
+            constitucion: 10,
             inteligencia: 18,
             cabeza: 1,
         });
@@ -464,12 +465,158 @@ fn azul_recupera_mana_con_la_formula_del_vb6() {
 #[test]
 fn pociones_sin_case_en_el_vb6_no_hacen_nada() {
     // TipoPocion 8 (Portal) y 9 (Anti-Estupidez) no tienen Case: no se gastan.
-    let mut s = Srv::nuevo("");
+    let mut s = Srv::nuevo("pocion_anti_estupidez = false");
     for oi in [PORTAL, ANTI_ESTUPIDEZ] {
         s.dar(oi, 1);
         s.usar();
         assert_eq!(s.cant(), 1, "{oi}");
     }
+    // Con las opciones por defecto el Portal (8) sigue sin hacer nada: no hay equivalente en
+    // AO de referencia y nadie lo vende (D-083).
+    let mut s = Srv::nuevo("");
+    s.dar(PORTAL, 1);
+    s.usar();
+    assert_eq!(s.cant(), 1);
+}
+
+/// D-083: la Anti-Estupidez (obj 896, `TipoPocion=9`) cura la estupidez y se gasta siempre,
+/// como la `TipoPocion=9` de AO20 y el hechizo `RemoverEstupidez` (modHechizos.bas).
+#[test]
+fn anti_estupidez_cura_la_estupidez() {
+    let mut s = Srv::nuevo("");
+    assert_eq!(s.w.obj(ANTI_ESTUPIDEZ).unwrap().tipo_pocion, 9);
+    s.dar(ANTI_ESTUPIDEZ, 2);
+    s.w.users[s.ui as usize].flags.estupidez = 1;
+    let v = s.usar();
+    assert_eq!(s.w.users[s.ui as usize].flags.estupidez, 0);
+    assert!(v.iter().any(|p| matches!(p, ServerPacket::DumbNoMore)));
+    assert!(dice(&v, "Te has curado de la estupidez."));
+    assert_eq!(s.cant(), 1);
+    // Sin estupidez también se gasta (como la violeta de D-072), sin mensaje.
+    let v = s.usar();
+    assert!(!dice(&v, "estupidez"));
+    assert_eq!(s.w.users[s.ui as usize].invent.object[0].obj_index, 0);
+}
+
+/// D-084: tope de 2× el atributo original (`UserAtributosBackUP`) como AO 0.13
+/// (ao-server InvUsuario.bas:1824/1847). El VB6 de CoverAO (InvUsuario.bas:1086-1113) sólo
+/// topea en `MAXATRIBUTOS` = 35. Verde (obj 39): +1..+5; Amarilla (obj 36): +1..+10.
+#[test]
+fn pociones_de_atributo_con_tope_doble() {
+    let f = (attr::FUERZA - 1) as usize;
+    let a = (attr::AGILIDAD - 1) as usize;
+    for (compat, tope) in [("", true), ("tope_pociones_atributo = false", false)] {
+        let mut s = Srv::nuevo(compat);
+        {
+            let st = &mut s.w.users[s.ui as usize].stats;
+            st.user_atributos[f] = 12;
+            st.user_atributos_backup[f] = 6;
+            st.user_atributos[a] = 8;
+            st.user_atributos_backup[a] = 6;
+        }
+        s.dar(VERDE, 1);
+        s.usar();
+        let fu = s.w.users[s.ui as usize].stats.user_atributos[f];
+        if tope {
+            // 12 + (1..5) > 2 × 6 ⇒ 12.
+            assert_eq!(fu, 12);
+        } else {
+            assert!((13..=17).contains(&fu), "{fu}");
+        }
+        s.dar(AMARILLA, 1);
+        s.usar();
+        let ag = s.w.users[s.ui as usize].stats.user_atributos[a];
+        if tope {
+            // 8 + (1..10) con tope 12.
+            assert!((9..=12).contains(&ag), "{ag}");
+        } else {
+            assert!((9..=18).contains(&ag), "{ag}");
+        }
+    }
+}
+
+/// D-081: `otRuna` y `otMapas` valían los dos 38 (Declares.bas:539-541). Los dos objetos con
+/// `ObjType=38` (854 y 606) son runas; ningún objeto es un mapa.
+#[test]
+fn runa_y_mapas_no_comparten_tipo() {
+    use ao_data::consts::obj_type::{OT_MAPAS, OT_RUNA};
+    let s = Srv::nuevo("");
+    assert_eq!(OT_RUNA, 38);
+    assert_ne!(OT_MAPAS, OT_RUNA);
+    assert_eq!(s.w.obj(854).unwrap().obj_type, OT_RUNA);
+    assert_eq!(s.w.obj(606).unwrap().obj_type, OT_RUNA);
+    assert!(s.w.data.objs.objs.iter().all(|o| o.obj_type != OT_MAPAS));
+}
+
+/// D-079: el cliente reparte 40 puntos desde 6 con tope 18 (frmCrearPersonaje.frm:1775-1789);
+/// el VB6 sólo rechaza Fuerza 0 (TCP.bas:338-342).
+#[test]
+fn atributos_de_creacion_validados() {
+    let mut s = Srv::nuevo("");
+    let crear = |s: &mut Srv, k: i32, nombre: &str, a: [u8; 5]| -> (Vec<ServerPacket>, bool) {
+        let cuenta = format!("attcta{k}");
+        s.conn = 10 + 2 * k;
+        s.w.accept(s.conn, &format!("10.9.1.{k}"));
+        s.drain();
+        s.enviar(&ClientPacket::CreateNewAccount {
+            user_name: cuenta.clone(),
+            user_password: "clave".into(),
+            user_email: format!("{cuenta}@example.com"),
+            user_answer: "r".into(),
+            user_question: 1,
+        });
+        s.conn = 11 + 2 * k;
+        s.w.accept(s.conn, &format!("10.9.2.{k}"));
+        s.drain();
+        s.enviar(&ClientPacket::ConnectAccount {
+            user_name: cuenta.clone(),
+            user_password: "clave".into(),
+        });
+        let v = s.enviar(&ClientPacket::LoginNewChar {
+            user_name: nombre.into(),
+            account: cuenta,
+            race: 1,
+            gender: 1,
+            class: 1,
+            skills: [0u8; 27],
+            homeland: 1,
+            fuerza: a[0],
+            agilidad: a[1],
+            inteligencia: a[2],
+            carisma: a[3],
+            constitucion: a[4],
+            cabeza: 1,
+        });
+        let creado = s.w.paths.charfile(nombre).exists();
+        (v, creado)
+    };
+    let error = |v: &[ServerPacket]| {
+        v.iter()
+            .any(|p| matches!(p, ServerPacket::ErrorMsg { message } if message == "Atributos inválidos."))
+    };
+    // 18 × 5 = 90 > 70: rechazado.
+    let (v, creado) = crear(&mut s, 1, "Tramposo", [18; 5]);
+    assert!(error(&v) && !creado);
+    // Uno por debajo de 6 o por encima de 18.
+    let (v, creado) = crear(&mut s, 2, "Bajito", [5, 18, 18, 18, 11]);
+    assert!(error(&v) && !creado);
+    let (v, creado) = crear(&mut s, 3, "Altito", [19, 18, 18, 6, 9]);
+    assert!(error(&v) && !creado);
+    // Reparto completo (70) y con puntos sin gastar (30): válidos.
+    let (v, creado) = crear(&mut s, 4, "Repartido", [18, 18, 18, 6, 10]);
+    assert!(!error(&v) && creado);
+    let (v, creado) = crear(&mut s, 5, "Ahorrador", [6; 5]);
+    assert!(!error(&v) && creado);
+    // Sin la opción, como el VB6: acepta 18 × 5.
+    let mut s = Srv::nuevo("validar_atributos_creacion = false");
+    let (v, creado) = crear(&mut s, 6, "Viejito", [18; 5]);
+    assert!(!error(&v) && creado);
+    assert!(ao_game::tcp::atributos_creacion_validos(&[
+        18, 18, 18, 10, 6
+    ]));
+    assert!(!ao_game::tcp::atributos_creacion_validos(&[
+        18, 18, 18, 10, 7
+    ]));
 }
 
 #[test]

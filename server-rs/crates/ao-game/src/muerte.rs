@@ -148,6 +148,23 @@ impl World {
                 self.tirar_item_al_piso(mi_npc.pos, o, true);
             }
         } else if g > 100001 {
+            if ui <= 0 && self.opts.oro_npc_sin_usuario_al_piso {
+                // D-085: sin usuario (NPC muerto por otro NPC, un hechizo de área, etc.) el VB6
+                // suma el oro a `UserList(0)` (MODULO_NPCs.bas:709-710) ⇒ error 9 y no tira
+                // los objetos ni hace respawn. Se tira al piso en pilas de 10.000, como el
+                // caso de menos de 100.001.
+                let mut aux = g;
+                while aux > 0 {
+                    let cant = aux.min(MAX_INVENTORY_OBJS as i32);
+                    let o = Obj {
+                        amount: cant as i16,
+                        obj_index: I_ORO,
+                    };
+                    self.tirar_item_al_piso(mi_npc.pos, o, true);
+                    aux -= cant;
+                }
+                return Ok(());
+            }
             if ui <= 0 {
                 return Err(VbError::SubscriptOutOfRange);
             }

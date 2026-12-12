@@ -18,6 +18,10 @@ fn ruta(rel: &str) -> PathBuf {
 fn ida_y_vuelta_bytes_identicos() {
     for d in DEFS {
         let p = ruta(d.rel);
+        if !d.plantilla.is_empty() && !p.exists() {
+            // Archivo de CoverAO que no está en Servidor/ (vive en datos-editados/).
+            continue;
+        }
         let b = std::fs::read(&p).unwrap_or_else(|e| panic!("{}: {e}", p.display()));
         let doc = Doc::parse(&b);
         assert_eq!(doc.bytes().unwrap(), b, "{} no queda idéntico", d.rel);
@@ -90,6 +94,9 @@ fn copia_temporal(nombre: &str) -> PathBuf {
     std::fs::create_dir_all(base.join("Dat")).unwrap();
     for d in DEFS {
         let origen = ruta(d.rel);
+        if !origen.exists() && !d.plantilla.is_empty() {
+            continue;
+        }
         let rel = origen.strip_prefix(servidor()).unwrap().to_path_buf();
         std::fs::copy(&origen, base.join(rel)).unwrap();
     }
@@ -275,5 +282,40 @@ fn escribir_en_repo_deja_bak() {
     );
     assert_eq!(r.status, 400);
     assert_eq!(std::fs::read(repo.join("Dat/Hechizos.dat")).unwrap(), b"x");
+    let _ = std::fs::remove_dir_all(&repo);
+}
+
+/// `CiudadesFaccion.dat`: no existe en `Servidor/`; se empieza con la plantilla, se crea en la
+/// salida al agregar el primer mapa y lo lee el servidor.
+#[test]
+fn ciudades_por_faccion() {
+    let repo = copia_temporal("faccion");
+    let salida = repo.join("../").join(format!("salida-faccion-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&salida);
+    let mut st = Store::abrir(repo.clone(), salida.clone(), false).unwrap();
+    let d = get(&mut st, "/api/faccion");
+    assert_eq!(d["mapas"].as_array().unwrap().len(), 0);
+    assert_eq!(d["existe"], false);
+    assert!(d["ciudades"].as_array().unwrap().iter().any(|c| c.as_str().unwrap().eq_ignore_ascii_case("Nix")));
+    let j = post(&mut st, "/api/faccion", serde_json::json!({"mapa": 34, "faccion": "real", "ciudad": "Nix", "segura": true}));
+    assert_eq!(j["cambio"], true);
+    post(&mut st, "/api/faccion", serde_json::json!({"mapa": 806, "faccion": "Milicia", "ciudad": "Avanzada", "segura": false}));
+    // Facción inválida: error, no se guarda.
+    let r = manejar(&mut st, "POST", "/api/faccion", serde_json::json!({"mapa": 5, "faccion": "Otra"}).to_string().as_bytes());
+    assert_eq!(r.status, 400);
+    let archivo = salida.join("Dat/CiudadesFaccion.dat");
+    let t = ao_data::ciudades::load_ciudades_faccion_from(&archivo);
+    assert_eq!(t.len(), 2);
+    assert_eq!(t[&34].ciudad, "Nix");
+    assert!(t[&34].segura);
+    assert!(!t[&806].segura);
+    // Quitar.
+    post(&mut st, "/api/faccion", serde_json::json!({"mapa": 806, "borrar": true}));
+    let t = ao_data::ciudades::load_ciudades_faccion_from(&archivo);
+    assert_eq!(t.keys().copied().collect::<Vec<_>>(), vec![34]);
+    let d = get(&mut st, "/api/faccion");
+    assert_eq!(d["existe"], true);
+    assert_eq!(get(&mut st, "/api/cambios").as_array().unwrap().len(), 3);
+    let _ = std::fs::remove_dir_all(&salida);
     let _ = std::fs::remove_dir_all(&repo);
 }

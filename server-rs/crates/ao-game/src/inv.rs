@@ -802,7 +802,7 @@ impl World {
                     self.write_console_msg(
                         1,
                         ui,
-                        "Para poder utilizar este objeto deves estar en Zona Segura...!",
+                        "Para poder utilizar este objeto debes estar en Zona Segura...!",
                         font::INFO,
                     );
                     return Ok(());
@@ -858,9 +858,10 @@ impl World {
     /// Ciudades.Dat (1 = `[NIX]`) que eligió con `/HOGAR`; un valor fuera de rango es Nix.
     pub fn ciudad_hogar(&self, ui: i16) -> WorldPos {
         if self.opts.hogar_sacerdote {
-            let h = self.users[ui as usize].hogar;
-            if h >= 1 {
-                if let Some(c) = self.data.ciudades.get(h as usize - 1) {
+            // D-089: con `hogar_por_faccion`, si el hogar es de una ciudad enemiga (o no existe)
+            // se usa la ciudad por defecto de la facción.
+            if let Some(h) = self.hogar_valido(ui) {
+                if let Some(c) = self.data.ciudades.get(h - 1) {
                     return WorldPos {
                         map: c.map,
                         x: c.x,
@@ -924,7 +925,7 @@ impl World {
                 self.write_console_msg(
                     1,
                     ui,
-                    "Para poder utilizar este objeto deves estar en Zona Segura...!",
+                    "Para poder utilizar este objeto debes estar en Zona Segura...!",
                     font::INFO,
                 );
                 return Ok(());
@@ -1264,6 +1265,15 @@ impl World {
                             if st.user_atributos[at] > MAXATRIBUTOS {
                                 st.user_atributos[at] = MAXATRIBUTOS;
                             }
+                            // D-084: tope en el doble del atributo original, como AO 0.13
+                            // (ao-server InvUsuario.bas:1824 y :1847). Sin backup no se topea.
+                            let orig = st.user_atributos_backup[at] as i32;
+                            if self.opts.tope_pociones_atributo
+                                && orig > 0
+                                && st.user_atributos[at] as i32 > 2 * orig
+                            {
+                                st.user_atributos[at] = (2 * orig).min(255) as u8;
+                            }
                         }
                         self.quitar_user_inv_item(ui, slot, 1)?;
                         self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y);
@@ -1365,6 +1375,24 @@ impl World {
                                 font::INFO,
                             );
                         }
+                    }
+                    9 if self.opts.pocion_anti_estupidez => {
+                        // D-083: Poción Anti-Estupidez (obj 896). El VB6 no tiene `Case 9`; en
+                        // AO20 `TipoPocion=9` es la anti-estupidez. Hace lo mismo que el hechizo
+                        // `RemoverEstupidez` (modHechizos.bas, `HechizoPropUsuario`) y se gasta
+                        // siempre, como la violeta de D-072.
+                        if self.users[ui as usize].flags.estupidez == 1 {
+                            self.users[ui as usize].flags.estupidez = 0;
+                            self.write(ui, &ServerPacket::DumbNoMore);
+                            self.write_console_msg(
+                                1,
+                                ui,
+                                "Te has curado de la estupidez.",
+                                font::INFO,
+                            );
+                        }
+                        self.quitar_user_inv_item(ui, slot, 1)?;
+                        self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y);
                     }
                     6 => {
                         self.users[ui as usize].stats.user_skills

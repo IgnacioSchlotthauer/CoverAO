@@ -175,6 +175,10 @@ impl World {
                 );
                 return Ok(());
             }
+            // D-088: el sacerdote de una ciudad de facción no atiende a sus enemigos.
+            if self.sacerdote_rechaza(ui, npos.map) {
+                return Ok(());
+            }
             let rev = tipo == npc_type::REVIVIDOR as i32;
             if self.users[ui as usize].flags.muerto == 1 && (rev || self.es_newbie(ui)) {
                 if self.opts.corregir_resucitar && !self.users[ui as usize].flags.resucitando {
@@ -205,7 +209,7 @@ impl World {
                     self.write(
                         ui,
                         &chat_over_head(
-                            "Has asesino ciudadanos del Imperio. Si realmente quieres regresar, una parte de tu alma sera necesaria. Tu experiencia para subir al siguiente nivel sera aumentada en 0.7%, escribiendo /PERDON",
+                            "Has asesinado ciudadanos del Imperio. Si realmente quieres regresar, una parte de tu alma sera necesaria. Tu experiencia para subir al siguiente nivel sera aumentada en 0.7%, escribiendo /PERDON",
                             ci,
                             VB_WHITE,
                         ),
@@ -226,7 +230,7 @@ impl World {
                     self.write(
                         ui,
                         &chat_over_head(
-                            "Has asesino ciudadanos de la Republica. Si realmente quieres regresar, una parte de tu alma sera necesaria. Tu experiencia para subir al siguiente nivel sera aumentada en 0.7%, escribiendo /PERDON",
+                            "Has asesinado ciudadanos de la Republica. Si realmente quieres regresar, una parte de tu alma sera necesaria. Tu experiencia para subir al siguiente nivel sera aumentada en 0.7%, escribiendo /PERDON",
                             ci,
                             VB_WHITE,
                         ),

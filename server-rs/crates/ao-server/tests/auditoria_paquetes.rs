@@ -149,8 +149,9 @@ impl Srv {
                 homeland: 1,
                 fuerza: 18,
                 agilidad: 18,
-                carisma: 18,
-                constitucion: 18,
+                // D-079: 6..18 y suma <= 70 (reparto de 40 puntos desde 6).
+                carisma: 6,
+                constitucion: 10,
                 inteligencia: 18,
                 cabeza: 1,
             },
@@ -185,7 +186,8 @@ fn cierre_esperado(id: u8, dios: bool) -> Option<&'static str> {
         (0..=3, _) => Some("login con usuario ya logueado (Protocol.bas:507)"),
         // CharIndexToUserIndex(0) = INVALID_INDEX y `UserList(0).flags.Privilegios` ⇒ error 9.
         (5, _) => Some("Whisper a CharIndex 0: UserList(0) (Protocol.bas:1522)"),
-        // `DestUsu > 0 And UserList(DestUsu)...` sin comercio ⇒ UserList(0), error 9.
+        // `DestUsu > 0 And UserList(DestUsu)...` sin comercio ⇒ UserList(0), error 9. Con
+        // `[compat] ignorar_fin_comercio_sin_comercio` (D-087, por defecto) ya no cierra.
         (16, _) => Some("UserCommerceEnd sin comercio: UserList(0) (Protocol.bas:1929, A2-01)"),
         // AceptarComercioUsu sin comercio (R-045).
         (18, _) => Some("UserCommerceOk sin comercio: R-045"),

@@ -310,6 +310,7 @@ impl App {
                 }
             }
             S::ConsoleMsg { chat, console, font_index } => {
+                self.al_mensaje_servidor(&chat);
                 let canal = match console {
                     2 => Canal::Combate,
                     3 => Canal::Global,
@@ -415,7 +416,7 @@ impl App {
             S::CharStatus { char_index, priv_ } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.privilegios = priv_ as u8;
-                    if let Some(c) = mundo::color_priv_estado(priv_ as u8) {
+                    if let Some(c) = mundo::color_faccion(priv_ as u8) {
                         p.color_nombre = Some(c);
                     }
                 }
@@ -714,6 +715,11 @@ impl App {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.criminal = is_criminal as u8;
                     p.nombre = tag;
+                    let nuevo = mundo::priv_tras_estado(p.privilegios, is_criminal);
+                    if nuevo != p.privilegios {
+                        p.privilegios = nuevo;
+                        p.color_nombre = mundo::color_faccion(nuevo);
+                    }
                 }
             }
             S::SpawnList { tmp } => {

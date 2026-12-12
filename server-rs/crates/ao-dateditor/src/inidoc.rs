@@ -197,6 +197,34 @@ impl Doc {
         }
     }
 
+    /// Documento nuevo (Windows-1252, como los `.dat` del juego) con este texto.
+    pub fn desde_texto(texto: &str) -> Doc {
+        Doc {
+            codif: Codif::Cp1252,
+            lineas: partir_lineas(texto),
+        }
+    }
+
+    /// Quita la sección entera (cabecera, claves y lo que haya hasta la siguiente). Devuelve
+    /// `false` si no existía.
+    pub fn quitar_seccion(&mut self, nombre: &str) -> bool {
+        let Some(s) = self.seccion(nombre) else {
+            return false;
+        };
+        let ultima = s.fin == self.lineas.len();
+        let comun = self.fin_comun();
+        self.lineas.drain(s.cab..s.fin);
+        // Si era la última, la línea que queda al final conserva su salto de línea.
+        if ultima {
+            if let Some(u) = self.lineas.last_mut() {
+                if u.fin.is_empty() {
+                    u.fin = comun;
+                }
+            }
+        }
+        true
+    }
+
     /// Texto completo (decodificado).
     pub fn texto(&self) -> String {
         let mut s = String::new();

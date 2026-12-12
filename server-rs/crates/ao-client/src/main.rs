@@ -7,10 +7,15 @@
 mod actualizar;
 mod app;
 mod clasica;
+mod cursores;
+mod sonda;
 mod clasica_ventanas;
 mod comandos;
 mod config;
+mod atajos;
 mod datos_juego;
+mod cuenta;
+mod fabricar;
 mod hud;
 mod info_objetos;
 mod juego;
@@ -166,6 +171,7 @@ async fn main() {
         dibujar_conectando(&mut app);
         dibujar_mensajes(&mut app);
         app.ui.terminar();
+        app.dibujar_cursor();
         app.son.atender();
 
         if is_quit_requested() {

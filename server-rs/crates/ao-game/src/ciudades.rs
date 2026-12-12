@@ -80,6 +80,85 @@ impl World {
         }
     }
 
+    /// D-088: ¿el usuario es enemigo de la ciudad del mapa `map`? Misma tabla que los guardias
+    /// (`guardia_enemigo`): en una ciudad de la Sagrada Orden lo son los renegados y los
+    /// republicanos, en una de la Milicia los renegados y los ciudadanos, en una del Caos los
+    /// ciudadanos y los republicanos. Las neutrales y los mapas sin facción no tienen enemigos.
+    pub fn enemigo_de_ciudad(&self, ui: i16, map: i16) -> Option<String> {
+        let c = self.ciudad_faccion(map)?;
+        if c.faccion == Faccion::Neutral {
+            return None;
+        }
+        let b = self.bando(ui)?;
+        (b != c.faccion).then(|| {
+            if c.ciudad.is_empty() {
+                "esta ciudad".to_string()
+            } else {
+                c.ciudad.clone()
+            }
+        })
+    }
+
+    /// D-088 (`[compat] sacerdotes_faccion`): si el sacerdote del mapa `map` no atiende al
+    /// usuario por ser enemigo de su ciudad, se lo dice y devuelve `true`.
+    pub fn sacerdote_rechaza(&mut self, ui: i16, map: i16) -> bool {
+        if !self.opts.sacerdotes_faccion {
+            return false;
+        }
+        let Some(ciudad) = self.enemigo_de_ciudad(ui, map) else {
+            return false;
+        };
+        self.write_console_msg(
+            1,
+            ui,
+            &format!("El sacerdote no atiende a los enemigos de {ciudad}."),
+            font::INFO,
+        );
+        true
+    }
+
+    /// D-089: ciudad de hogar por defecto de la facción del usuario (índice de `Ciudades.Dat`,
+    /// desde 1): renegado → Rinkel, Sagrada Orden (ciudadano o Armada) → Nix, Milicia
+    /// (republicano o miliciano) → Illiandor, Caos → Orac. Ojo: `bando` pone a los renegados y
+    /// a las Fuerzas del Caos en el mismo bando; acá se separan.
+    pub fn hogar_de_faccion(&self, ui: i16) -> Option<usize> {
+        let f = &self.users[ui as usize].faccion;
+        let nombre = if f.fuerzas_caos == 1 {
+            "Orac"
+        } else {
+            match self.bando(ui)? {
+                Faccion::Real => "Nix",
+                Faccion::Milicia => "Illiandor",
+                Faccion::Caos => "Rinkel",
+                Faccion::Neutral => return None,
+            }
+        };
+        let n = normalizar(nombre);
+        self.data
+            .ciudades
+            .iter()
+            .position(|c| normalizar(&c.nombre) == n)
+            .map(|i| i + 1)
+    }
+
+    /// D-089: `Hogar` del usuario si sirve para su facción; si no (fuera de `Ciudades.Dat` o una
+    /// ciudad de una facción enemiga), la ciudad por defecto de su facción.
+    pub fn hogar_valido(&self, ui: i16) -> Option<usize> {
+        let h = self.users[ui as usize].hogar;
+        let actual = (h >= 1)
+            .then(|| self.data.ciudades.get(h as usize - 1))
+            .flatten();
+        if !self.opts.hogar_por_faccion || !self.opts.ciudades_faccion {
+            return actual.map(|_| h as usize);
+        }
+        match actual {
+            Some(c) if self.enemigo_de_ciudad(ui, c.map).is_none() => Some(h as usize),
+            _ => self
+                .hogar_de_faccion(ui)
+                .or_else(|| actual.map(|_| h as usize)),
+        }
+    }
+
     /// Zona segura para usar la runa vivo. El VB6 sólo mira `MapInfo.Pk` (InvUsuario.bas:801);
     /// con ciudades por facción también cuentan las baldosas de zona segura (trigger 4) y las
     /// ciudades donde el usuario está protegido (D-075).
@@ -149,6 +228,9 @@ impl World {
         };
         if distancia(self.users[ui as usize].pos, npos) > DISTANCIA_SACERDOTE {
             self.write_console_msg(1, ui, CLIC, font::INFO);
+            return Ok(());
+        }
+        if self.sacerdote_rechaza(ui, npos.map) {
             return Ok(());
         }
         let Some(idx) = self.indice_ciudad_de_mapa(npos.map) else {

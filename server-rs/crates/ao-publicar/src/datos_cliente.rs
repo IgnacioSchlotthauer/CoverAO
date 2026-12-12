@@ -18,12 +18,17 @@
 //!   `ProbTirar = 9` (MODULO_NPCs.bas:803) y al morir se tira si
 //!   `RandomNumber(1, 100) <= ProbTirar` (`NPC_TIRAR_ITEMS`, Modulo_InventANDobj.bas:72), con
 //!   `RandomNumber = Fix(Rnd * (Upper - Lower + 1)) + Lower` (Matematicas.bas:55), o sea un
-//!   entero parejo de 1 a 100: **9 de 100 = 9 %** por objeto, cada uno por separado. Sólo
+//!   entero parejo de 1 a 100: **9 de 100 = 9 %** por objeto, cada uno por separado. Con
+//!   `[compat] drop_probabilidad_por_objeto` (D-080, activada por defecto) un tercer campo
+//!   `ObjN=obj-cantidad-prob` da la probabilidad en % de ese objeto (`prob / 100`). Sólo
 //!   sueltan cosas las criaturas que se pueden matar (`Attackable=1`) y no las mascotas o
 //!   invocadas de un jugador (`MaestroUser`, MODULO_NPCs.bas:144).
+//! - **Modificadores de raza**: `Balance.dat [MODRAZA]` (`LoadBalance`, FileIO.bas:605), los que
+//!   el servidor suma a los atributos al crear el personaje (`ConnectNewUser`, TCP.bas:332-336).
+//!   El formulario de creación del cliente los muestra al lado de cada atributo.
 
 use anyhow::Context;
-use ao_data::consts::{clase_nombre, obj_type::*, trigger};
+use ao_data::consts::{clase_nombre, obj_type::*, trigger, LISTA_RAZAS};
 use ao_data::maps::load_map_with_dat;
 use ao_data::objs::{load_objs_from, ObjData};
 use ao_data::paths::DataPaths;
@@ -41,9 +46,15 @@ pub const VERSION: u32 = 1;
 /// `ProbTirar` de cada objeto del inventario de un NPC (MODULO_NPCs.bas:803).
 pub const PROB_TIRAR: u32 = 9;
 
-/// Probabilidad de que un objeto del NPC caiga al morir: `RandomNumber(1, 100) <= 9`.
-pub fn probabilidad_drop() -> f64 {
-    PROB_TIRAR as f64 / 100.0
+/// Probabilidad de que el objeto de la línea `ObjN` caiga al morir: `RandomNumber(1, 100) <=
+/// ProbTirar`, con `ProbTirar` = el tercer campo (D-080, en %, 0 a 100; igual que
+/// `ao_game::npc::prob_tirar_dat`) o 9 si no está.
+pub fn probabilidad_drop(ln: &str) -> f64 {
+    let prob = match ln.splitn(3, '-').nth(2) {
+        Some(c) => val(c).round().clamp(0.0, 100.0),
+        None => PROB_TIRAR as f64,
+    };
+    prob / 100.0
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -118,12 +129,24 @@ pub struct Mapa {
     pub npcs: Vec<NpcEnMapa>,
 }
 
+/// Modificadores de una raza (`Balance.dat [MODRAZA]`).
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Raza {
+    /// Como en `ListaRazas` (`Humano`, `Elfo`, `Drow`, `Gnomo`, `Enano`, `Orco`).
+    pub nombre: String,
+    /// Fuerza, agilidad, inteligencia, carisma y constitución, ya redondeados como los suma el
+    /// servidor (`Single` → `Byte`, redondeo bancario).
+    pub modificadores: [i32; 5],
+}
+
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Datos {
     pub version: u32,
     pub objetos: BTreeMap<i32, Objeto>,
     pub npcs: BTreeMap<i32, Npc>,
     pub mapas: BTreeMap<i32, Mapa>,
+    /// Vacío si no hay `Balance.dat` o no se pudo leer (el cliente usa los de fábrica).
+    pub razas: Vec<Raza>,
 }
 
 /// Datos del servidor con los editados encima.
@@ -354,7 +377,7 @@ fn leer_npc(leer: &IniReader, n: i32, objetos: &BTreeMap<i32, Objeto>) -> Option
                 obj,
                 nombre: o.nombre.clone(),
                 cantidad,
-                probabilidad: probabilidad_drop(),
+                probabilidad: probabilidad_drop(&ln),
             });
         }
     }
@@ -371,6 +394,34 @@ fn leer_npc(leer: &IniReader, n: i32, objetos: &BTreeMap<i32, Objeto>) -> Option
         defensa: val(&g("DEF")) as i32,
         drops,
     })
+}
+
+/// `Single` → entero como lo convierte VB6 al sumarlo a un `Byte` (redondeo bancario).
+fn redondeo_vb(v: f64) -> i32 {
+    (v as f32 as f64).round_ties_even() as i32
+}
+
+/// Modificadores de raza de `Balance.dat [MODRAZA]`, leídos como `LoadBalance`
+/// (`Val(GetVar(...))`, FileIO.bas:605; `ao_data::balance`); vacío si no está el archivo.
+pub fn razas(ruta_balance: &Path) -> Vec<Raza> {
+    if !ruta_balance.is_file() {
+        return Vec::new();
+    }
+    let p = vb6compat::ini::ProfileFile::load(ruta_balance);
+    LISTA_RAZAS
+        .iter()
+        .map(|n| Raza {
+            nombre: n.to_string(),
+            modificadores: [
+                "Fuerza",
+                "Agilidad",
+                "Inteligencia",
+                "Carisma",
+                "Constitucion",
+            ]
+            .map(|a| redondeo_vb(val(&p.get("MODRAZA", &format!("{n}{a}"))))),
+        })
+        .collect()
 }
 
 /// Arma los datos.
@@ -501,6 +552,7 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
         objetos,
         npcs,
         mapas,
+        razas: razas(&origen.ruta("Dat/Balance.dat")),
     })
 }
 
@@ -523,6 +575,32 @@ mod tests {
 
     fn servidor() -> PathBuf {
         Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Servidor")
+    }
+
+    /// D-080: tercer campo `ObjN=idx-cant-prob` en %; sin él, 9 % (MODULO_NPCs.bas:803).
+    #[test]
+    fn probabilidad_por_objeto() {
+        assert_eq!(probabilidad_drop("414-1"), 0.09);
+        assert_eq!(probabilidad_drop("414-1-10"), 0.10);
+        assert_eq!(probabilidad_drop("27-1-20"), 0.20);
+        assert_eq!(probabilidad_drop("27-1-150"), 1.0);
+        let editados = servidor().join("../datos-editados");
+        if !servidor().join("Dat").is_dir() || !editados.join("Dat/NPCs.dat").is_file() {
+            return;
+        }
+        let d = armar(&Origen {
+            servidor: servidor(),
+            editados: Some(editados),
+        })
+        .unwrap();
+        // datos-editados [NPC501] Lobo: Obj1=414-1-10, Obj2=27-1-20.
+        let lobo = &d.npcs[&501];
+        let v: Vec<(i32, i32, f64)> = lobo
+            .drops
+            .iter()
+            .map(|x| (x.obj, x.cantidad, x.probabilidad))
+            .collect();
+        assert_eq!(v, vec![(414, 1, 0.10), (27, 1, 0.20)]);
     }
 
     /// Valores sacados a mano de `Servidor/Dat/NPCs.dat` y `Servidor/Dat/obj.dat`.
@@ -565,6 +643,46 @@ mod tests {
         assert!(m1.pk);
         // Map.dat tiene NumMaps=851: el mapa 859 (Pk=1) no lo carga el servidor.
         assert!(!d.mapas.contains_key(&859));
+        // Balance.dat [MODRAZA] (Servidor/Dat/Balance.dat:1-31).
+        let m: Vec<(&str, [i32; 5])> = d
+            .razas
+            .iter()
+            .map(|r| (r.nombre.as_str(), r.modificadores))
+            .collect();
+        assert_eq!(
+            m,
+            vec![
+                ("Humano", [2, 1, 1, 0, 2]),
+                ("Elfo", [0, 3, 3, 2, 0]),
+                ("Drow", [1, 0, 2, -1, 1]),
+                ("Gnomo", [-5, 2, 4, 0, -1]),
+                ("Enano", [3, -1, -7, -1, 4]),
+                ("Orco", [5, -2, -6, -4, 3]),
+            ]
+        );
+    }
+
+    /// Un `Balance.dat` editado reemplaza al del servidor; sin archivo no hay razas.
+    #[test]
+    fn razas_de_balance() {
+        let tmp = std::env::temp_dir().join(format!("coverao-balance-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(&tmp).unwrap();
+        let ruta = tmp.join("Balance.dat");
+        assert!(razas(&ruta).is_empty());
+        std::fs::write(
+            &ruta,
+            "[MODRAZA]\r\nHumanoFuerza=+3\r\nHumanoAgilidad=-2\r\nHumanoConstitucion=2.5\r\nOrcoCarisma=-1.5\r\n",
+        )
+        .unwrap();
+        let r = razas(&ruta);
+        let _ = std::fs::remove_dir_all(&tmp);
+        assert_eq!(r.len(), 6);
+        assert_eq!(r[0].nombre, "Humano");
+        // 2,5 → 2 (redondeo bancario, como VB6).
+        assert_eq!(r[0].modificadores, [3, -2, 0, 0, 2]);
+        assert_eq!(r[5].nombre, "Orco");
+        assert_eq!(r[5].modificadores, [0, 0, 0, -2, 0]);
     }
 
     /// Los editados reemplazan al original; los mapas sin distinguir mayúsculas.

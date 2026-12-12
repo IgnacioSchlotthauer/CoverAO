@@ -31,6 +31,16 @@ corregir_hogar = true            # sin efecto desde D-074 (lo reemplaza hogar_sa
 hogar_sacerdote = true           # /HOGAR con un sacerdote cliqueado (a 10 baldosas o menos) hace de su ciudad el hogar; la runa lleva ahí (D-074)
 ciudades_faccion = true          # Dat/CiudadesFaccion.dat: sin PvP contra los de la facción de la ciudad (nadie en las neutrales) y guardias contra las facciones enemigas (D-075)
 constitucion_minima_vida = 16    # vida por nivel con max(Constitución, 16); al entrar sube la vida máxima si quedó por debajo; 0 = VB6 (D-076)
+validar_atributos_creacion = true # atributos de creación 6..18 y suma <= 70 (reparto de 40 desde 6); el VB6 acepta cualquiera (D-079)
+drop_probabilidad_por_objeto = true # NPCs.dat ObjN=idx-cant-prob: probabilidad por objeto en %; sin el campo 9 % como el VB6 (D-080)
+distribucion_vida_013 = true     # vida por nivel con la corrección de AO 0.13 (DistribucionEnteraVida(1), sin caso del mago) (D-082)
+pocion_anti_estupidez = true     # la Poción Anti-Estupidez (TipoPocion 9) cura la estupidez; el VB6 no hace nada (D-083)
+tope_pociones_atributo = true    # pociones de fuerza/agilidad con tope 2x el atributo original, como 0.13 (D-084)
+oro_npc_sin_usuario_al_piso = true # oro > 100.001 de un NPC muerto sin usuario cae al piso; el VB6 da error 9 (D-085)
+facciones_013 = true             # al enlistarse: máximo 4 reenlistadas y sin muertes de la propia facción, como 0.13 (D-086)
+ignorar_fin_comercio_sin_comercio = true # fin de comercio entre usuarios sin comercio abierto se ignora; el VB6 desconecta (D-087)
+sacerdotes_faccion = true        # el sacerdote de una ciudad de facción no resucita, cura ni acepta /HOGAR de sus enemigos (D-088)
+hogar_por_faccion = true         # hogar de una ciudad enemiga: la runa lleva a Rinkel (renegado), Nix (Sagrada Orden), Illiandor (Milicia) u Orac (Caos) (D-089)
 
 # [actualizaciones]
 # No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)

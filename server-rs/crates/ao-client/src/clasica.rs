@@ -60,14 +60,15 @@ const BLANCO: Color = WHITE;
 const INT_MACRO_TRABAJO: f64 = 0.9;
 /// `UseItemWithDblClick`.
 const INT_USAR_DOBLE: f64 = 0.125;
-/// ObjType de los mapas (`otMapas`).
-const OT_MAPAS: u8 = 36;
+/// ObjType de los mapas (`otMapas`): al usarlo se abre el mapa del lugar. En el VB6 valía
+/// 38, igual que `otRuna`; el servidor Rust lo pasó a 37 (D-081). El 36 es `otPasajes`.
+const OT_MAPAS: u8 = 37;
 
 /// Skills de trabajo que el macro repite con click (`Pesca`, `Mineria`, `Talar`, `Herreria`,
 /// `FundirMetal`).
 const SKILLS_MACRO: [u8; 5] = [18, 19, 20, 22, 88];
 
-fn rgb(r: u8, g: u8, b: u8) -> Color {
+pub fn rgb(r: u8, g: u8, b: u8) -> Color {
     Color::from_rgba(r, g, b, 255)
 }
 
@@ -237,6 +238,7 @@ impl App {
             let w = self.ui.ancho_texto(&t, 10.0);
             self.ui.texto_contorno(&t, vista.x + PX_W - w - 6.0, vista.y + 4.0, 10.0, col, false);
         }
+        self.dibujar_barra_atajos();
         self.clasica_consola();
         self.clasica_arriba_derecha();
         self.clasica_panel();
@@ -392,6 +394,8 @@ impl App {
                         if self.ui.doble_click && self.inv_sel == Some(i) {
                             doble = true;
                         }
+                        let a = self.atajo_de_objeto(i);
+                        self.empezar_arrastre(a);
                         self.inv_sel = Some(i);
                         self.son.wav_nombre("click", 0);
                     } else if self.ui.click_der {
@@ -484,6 +488,8 @@ impl App {
             if f.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
                 self.ui.click_usado = true;
                 let doble = self.ui.doble_click && self.hech_sel == Some(i);
+                let a = self.atajo_de_hechizo(i);
+                self.empezar_arrastre(a);
                 self.hech_sel = Some(i);
                 if doble {
                     self.lanzar_hechizo();
@@ -695,7 +701,7 @@ impl App {
     }
 
     /// Lanza el hechizo de la posición `s` (0..) de la lista sin cambiar el elegido.
-    fn lanzar_hechizo_n(&mut self, s: usize) {
+    pub fn lanzar_hechizo_n(&mut self, s: usize) {
         if self.hechizos.get(s).map(|h| h.0 != 0).unwrap_or(false) && !self.user.muerto() {
             let antes = self.hech_sel;
             self.hech_sel = Some(s);
@@ -1017,38 +1023,35 @@ impl App {
         }
     }
 
-    // ------------------------------------------------------------------ Mapa del mundo (Mapa.frm)
+    // ------------------------------------------------------------------ Mapa del mundo
 
-    /// El formulario `Mapa` del fuente (fondo gris, Salir arriba a la izquierda y dos íconos
-    /// para elegir superficie o inframundo), pero en vez de la imagen fija del fuente (que no es
-    /// de Cover AO) muestra el mundo armado con los mapas del juego según la grilla de
-    /// `mapsworlddata.ini` (ver [`crate::mapa_mundo`]), con la posición del jugador.
+    /// Mapa del mundo: una ventana que ocupa toda la pantalla, con pestañas arriba
+    /// (Superficie, Inframundo, Dungeons y Otros lugares) y el panel de criaturas y drops del
+    /// mapa elegido (ver [`crate::mapa_mundo`]). Reemplaza al `Mapa.frm` del fuente, que
+    /// tenía dos íconos a la izquierda para elegir superficie o inframundo.
     pub fn v_mapa_mundo(&mut self) {
-        let todo = r(0.0, 0.0, ui::ANCHO, ui::ALTO);
-        self.zonas.push(todo);
-        self.ui.ayuda = None;
-        self.ui.rect(todo, rgb(212, 208, 200));
-        // El mapa, el panel de cada mapa y el pie: ver `crate::mapa_mundo`.
-        let pie = self.dibujar_mapa_mundo(r(44.0, 4.0, 752.0, 572.0));
-        // `Command1` (Salir), `Image4` (superficie) e `Image3` (inframundo).
-        if self.boton_windows(r(0.0, 0.0, 36.0, 25.0), "Salir") || self.ui.escape {
+        let a = if self.ui.medieval {
+            r(8.0, 32.0, 784.0, 562.0)
+        } else if self.ui.windows {
+            r(4.0, 23.0, 792.0, 573.0)
+        } else {
+            r(4.0, 4.0, 792.0, 592.0)
+        };
+        self.zonas.push(r(0.0, 0.0, ui::ANCHO, ui::ALTO));
+        // Lo de atrás se oscurece para que el mapa resalte.
+        self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.55));
+        if self.ventana(a, "Mapa del mundo") || self.ui.escape {
             self.ui.escape = false;
             self.v.mapa = false;
             self.v.mapa_capa = 2;
+            return;
         }
-        let iconos = [("mapa-superficie", 232.0, 0u8, "Superficie"), ("mapa-inframundo", 384.0, 1, "Inframundo")];
-        for (n, y, capa, ayuda) in iconos {
-            let a = r(8.0, y, 32.0, 32.0);
-            self.imagen_incrustada(n, a);
-            if self.v.mapa_capa == capa {
-                self.ui.borde(r(a.x - 2.0, a.y - 2.0, a.w + 4.0, a.h + 4.0), rgb(10, 36, 106));
-            }
-            self.ui.ayuda_si(a, ayuda);
-            if self.boton_fondo(a) {
-                self.v.mapa_capa = capa;
-            }
-        }
-        self.ui.texto(&pie, 48.0, 582.0, 12.0, BLACK);
+        self.ui.ayuda = None;
+        let pie = self.dibujar_mapa_mundo(r(a.x + 6.0, a.y + 6.0, a.w - 12.0, a.h - 30.0));
+        let c = if self.ui.windows { BLACK } else { ui::C_GRIS };
+        let pie = crate::mapa_mundo::cortar_pie(&self.ui, &pie, a.w - 130.0);
+        self.ui.texto(&pie, a.x + 8.0, a.y + a.h - 19.0, 12.0, c);
+        self.ui.texto("Escape: cerrar", a.x + a.w - 92.0, a.y + a.h - 19.0, 11.0, c);
         self.ui.click_usado = true;
     }
 }

@@ -10,13 +10,16 @@ use vb6compat::num::{cint, clng};
 use vb6compat::{VbError, VbResult};
 
 /// Aumento de vida por nivel (parte de `CheckUserLevel`, Modulo_UsUaRiOs.bas:399-446).
-/// `aux` es el `RandomNumber(0, 100)` ya tirado.
+/// `aux` es el `RandomNumber(0, 100)` ya tirado. `correccion_013` (D-082, `[compat]
+/// distribucion_vida_013`) aplica el arreglo de AO 0.13 (Amraphen, 08/04/2011): el promedio
+/// entero usa `DistribucionEnteraVida(1)` y el mago no tiene caso aparte.
 pub fn aumento_hp(
     promedio: f64,
     aux: i32,
     es_mago: bool,
     semientera: &[i16; 4],
     entera: &[i16; 5],
+    correccion_013: bool,
 ) -> VbResult<i16> {
     if promedio - promedio.floor() == 0.5 {
         let d1 = semientera[0] as i32;
@@ -31,7 +34,7 @@ pub fn aumento_hp(
         } else {
             cint(promedio - 1.5)
         }
-    } else if es_mago {
+    } else if es_mago && !correccion_013 {
         if aux <= 33 {
             cint(promedio + 1.0)
         } else if aux <= 66 {
@@ -40,8 +43,12 @@ pub fn aumento_hp(
             cint(promedio - 1.0)
         }
     } else {
-        // ⚠ DistVida(1) usa DistribucionSemienteraVida(1) (se replica).
-        let d1 = semientera[0] as i32;
+        // ⚠ DistVida(1) usa DistribucionSemienteraVida(1) (se replica salvo con D-082).
+        let d1 = if correccion_013 {
+            entera[0]
+        } else {
+            semientera[0]
+        } as i32;
         let d2 = d1 + entera[1] as i32;
         let d3 = d2 + entera[2] as i32;
         let d4 = d3 + entera[3] as i32;
@@ -215,6 +222,7 @@ impl World {
                 clase == class::MAGO as i32,
                 &self.data.balance.distribucion_semientera_vida,
                 &self.data.balance.distribucion_entera_vida,
+                self.opts.distribucion_vida_013,
             )?;
             // D-067: con Constitución baja el VB6 da aumentos negativos (un mago con
             // Constitución 6 pierde vida en promedio). Con la opción activa, piso mínimo.
@@ -477,20 +485,51 @@ mod tests {
         let s = [25i16; 4];
         let e = [20i16; 5];
         // Promedio semientero 9.5: aux ≤25 → 11, ≤50 → 10, ≤75 → 9, resto 8.
-        assert_eq!(aumento_hp(9.5, 25, false, &s, &e).unwrap(), 11);
-        assert_eq!(aumento_hp(9.5, 26, false, &s, &e).unwrap(), 10);
-        assert_eq!(aumento_hp(9.5, 75, false, &s, &e).unwrap(), 9);
-        assert_eq!(aumento_hp(9.5, 100, false, &s, &e).unwrap(), 8);
+        assert_eq!(aumento_hp(9.5, 25, false, &s, &e, false).unwrap(), 11);
+        assert_eq!(aumento_hp(9.5, 26, false, &s, &e, false).unwrap(), 10);
+        assert_eq!(aumento_hp(9.5, 75, false, &s, &e, false).unwrap(), 9);
+        assert_eq!(aumento_hp(9.5, 100, false, &s, &e, false).unwrap(), 8);
         // Entero 10, no mago: DistVida(1) = S(1) = 25 (bug replicado), luego +20 c/u.
-        assert_eq!(aumento_hp(10.0, 25, false, &s, &e).unwrap(), 12);
-        assert_eq!(aumento_hp(10.0, 45, false, &s, &e).unwrap(), 11);
-        assert_eq!(aumento_hp(10.0, 65, false, &s, &e).unwrap(), 10);
-        assert_eq!(aumento_hp(10.0, 85, false, &s, &e).unwrap(), 9);
-        assert_eq!(aumento_hp(10.0, 86, false, &s, &e).unwrap(), 8);
+        assert_eq!(aumento_hp(10.0, 25, false, &s, &e, false).unwrap(), 12);
+        assert_eq!(aumento_hp(10.0, 45, false, &s, &e, false).unwrap(), 11);
+        assert_eq!(aumento_hp(10.0, 65, false, &s, &e, false).unwrap(), 10);
+        assert_eq!(aumento_hp(10.0, 85, false, &s, &e, false).unwrap(), 9);
+        assert_eq!(aumento_hp(10.0, 86, false, &s, &e, false).unwrap(), 8);
         // Mago entero: tercios.
-        assert_eq!(aumento_hp(7.0, 33, true, &s, &e).unwrap(), 8);
-        assert_eq!(aumento_hp(7.0, 66, true, &s, &e).unwrap(), 7);
-        assert_eq!(aumento_hp(7.0, 67, true, &s, &e).unwrap(), 6);
+        assert_eq!(aumento_hp(7.0, 33, true, &s, &e, false).unwrap(), 8);
+        assert_eq!(aumento_hp(7.0, 66, true, &s, &e, false).unwrap(), 7);
+        assert_eq!(aumento_hp(7.0, 67, true, &s, &e, false).unwrap(), 6);
+    }
+
+    /// D-082: corrección de AO 0.13 (ao-server Modulo_UsUaRiOs.bas:663) con las distribuciones
+    /// de `datos-editados/Dat/Balance.dat`: E = 10/20/40/20/10, S = 10/40/40/10. El VB6 de CoverAO
+    /// (Modulo_UsUaRiOs.bas:436-445) usa `DistribucionSemienteraVida(1)` y tercios para el mago.
+    #[test]
+    fn aumento_hp_correccion_013() {
+        let s = [10i16, 40, 40, 10];
+        let e = [10i16, 20, 40, 20, 10];
+        // Entero 10: aux ≤10 → 12, ≤30 → 11, ≤70 → 10, ≤90 → 9, resto 8.
+        assert_eq!(aumento_hp(10.0, 10, false, &s, &e, true).unwrap(), 12);
+        assert_eq!(aumento_hp(10.0, 11, false, &s, &e, true).unwrap(), 11);
+        assert_eq!(aumento_hp(10.0, 30, false, &s, &e, true).unwrap(), 11);
+        assert_eq!(aumento_hp(10.0, 70, false, &s, &e, true).unwrap(), 10);
+        assert_eq!(aumento_hp(10.0, 90, false, &s, &e, true).unwrap(), 9);
+        assert_eq!(aumento_hp(10.0, 91, false, &s, &e, true).unwrap(), 8);
+        // Sin la corrección el primer tramo es S(1) = 10 igual, pero con S = 25 cambia:
+        // aux 20 da +2 en el VB6 (DistVida(1) = 25) y +1 con la corrección (E(1) = 20).
+        let s25 = [25i16; 4];
+        let e20 = [20i16; 5];
+        assert_eq!(aumento_hp(10.0, 21, false, &s25, &e20, false).unwrap(), 12);
+        assert_eq!(aumento_hp(10.0, 21, false, &s25, &e20, true).unwrap(), 11);
+        // El mago usa la misma tabla: promedio entero 4 (ModVida 7, Constitución 15).
+        assert_eq!(aumento_hp(4.0, 50, true, &s, &e, true).unwrap(), 4);
+        assert_eq!(aumento_hp(4.0, 95, true, &s, &e, true).unwrap(), 2);
+        assert_eq!(aumento_hp(4.0, 95, true, &s, &e, false).unwrap(), 3);
+        // Semientero 4.5 (mago Con ≤ 16 con D-076): 6 / 5 / 4 / 3 con 10/40/40/10.
+        assert_eq!(aumento_hp(4.5, 10, true, &s, &e, true).unwrap(), 6);
+        assert_eq!(aumento_hp(4.5, 50, true, &s, &e, true).unwrap(), 5);
+        assert_eq!(aumento_hp(4.5, 90, true, &s, &e, true).unwrap(), 4);
+        assert_eq!(aumento_hp(4.5, 91, true, &s, &e, true).unwrap(), 3);
     }
 
     /// Modulo_UsUaRiOs.bas:448-523: AumentoMANA con CInt (banker's).

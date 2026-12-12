@@ -22,13 +22,18 @@ internet o el servidor no responde, podés jugar igual con la versión que tené
 
 ## Entrar a jugar
 
-- **Conectar**: escribí tu cuenta y contraseña y tocá *Conectar* (o Enter). *Recordar cuenta*
-  guarda el nombre (nunca la contraseña).
+- **Conectar**: escribí tu cuenta y contraseña y tocá *Conectar* (o Enter; Tab pasa de un
+  campo al otro). El ojito al lado de la contraseña la muestra u oculta. *Recordar cuenta*
+  guarda el nombre (nunca la contraseña). Si algo sale mal (contraseña incorrecta, servidor
+  apagado...) el aviso aparece en rojo arriba de las noticias. En la caja *Servidor* se ve si el
+  servidor está **en línea** y cuánto tarda en responder (el ícono de arriba lo vuelve a
+  comprobar).
 - **¿No tenés cuenta?**: completá nombre, contraseña (dos veces), correo, pregunta y respuesta
   secreta. Al terminar aparece "La cuenta ha sido creada con exito." y ya podés entrar.
 - **Tus personajes**: hacé clic en uno y *Conectar* (o doble clic). *Crear personaje* abre la
   pantalla de creación: nombre (sólo letras y espacios), clase, género, raza, cabeza, y repartí
-  los puntos de atributos y los 10 puntos de skills con las flechitas.
+  los puntos de atributos y los 10 puntos de skills con las flechitas. Los modificadores de cada
+  raza son los del servidor (`Balance.dat`; llegan con las actualizaciones).
 - **Servidor**: en la pantalla de conectar está la dirección y el puerto. *Por defecto* vuelve al
   servidor oficial (`153.76.114.208`, puerto `7666`).
 
@@ -136,6 +141,22 @@ clic en el inventario.
 - **Abajo a la derecha**: tu posición, los íconos de modo combate y seguro (clic para
   cambiarlos), fuerza y agilidad, y el minimapa: clic en el minimapa abre el **mapa del mundo**.
   Arriba de la vista, a la derecha, el ping.
+- **Barra de atajos (teclas 1 a 0)**: abajo de la vista hay 10 cuadros. Arrastrá un objeto del
+  inventario o un hechizo de la lista a un cuadro (o elegilo y apretá Shift + número) y después
+  la tecla lo usa: las pociones se toman, armas, armaduras, escudos, cascos, anillos y flechas se
+  equipan, y los hechizos se preparan para lanzar. Clic derecho en un cuadro lo vacía. Se guardan
+  por personaje en `coverao.toml`. Opciones → *Jugabilidad* → *Barra de atajos* la oculta.
+- **Herrería y carpintería: fabricar varios**: al lado de *Construir* hay un campo *Cant.*;
+  con más de 1 el juego manda un pedido cada 0,9 s (el ritmo del macro de trabajo) y se ve
+  "Fabricando X de N" arriba de la ventana. *Detener* lo corta; también se corta solo si te
+  quedás sin materiales o sin energía, o si morís.
+- **Colores de los nombres**: renegados en gris, imperiales (ciudadanos y Armada Real) en azul,
+  milicianos y republicanos en naranja, Fuerzas del Caos en rojo y el staff en amarillo.
+- **Cursores**: el guantelete del viejo para moverte; una mira celeste de precisión al lanzar un
+  hechizo, una mira roja con arco y flechas, una mira dorada con la herramienta al trabajar
+  (pescar, talar, minar, herrería, carpintería), y el guantelete con un globo sobre un NPC, con un
+  brillo sobre un objeto del piso, con monedas al robar o con una huella al domar. Opciones →
+  *Video* → *Cursor* vuelve a la flecha del sistema.
 - **Doble clic en un objeto**: lo equipa y lo usa, como antes (así funcionan las runas). Si es un
   mapa, lo abre.
 - **Morir**: quedás como fantasma; buscá un sacerdote, hacé clic sobre él y escribí `/RESUCITAR`.
@@ -143,6 +164,22 @@ clic en el inventario.
   servidor y vuelve a tus personajes) o *Cerrar el juego*.
 - **Comerciar / bóveda**: clic en el NPC y `/COMERCIAR` o `/BOVEDA` (o doble clic en él). Mientras
   la ventana está abierta no se camina, como antes.
+
+## Mapa del mundo
+
+Se abre con clic en el minimapa (o Opciones → *Mapa del juego*). Arriba hay pestañas:
+- **Superficie** e **Inframundo**: los mapas del juego dibujados como el minimapa, con el nombre
+  de cada ciudad (el cuadradito es el color de su facción: azul la Sagrada Orden, naranja la
+  Milicia, rojo el Caos, claro las neutrales). El recuadro amarillo con *Estás acá* es donde
+  estás y el punto rojo, vos. Pasá el mouse por un mapa para ver su nombre, cuántas criaturas
+  tiene y el nivel aproximado; clic para ver sus criaturas (vida, experiencia, oro) y qué objetos
+  sueltan con la probabilidad de cada uno.
+- **Dungeons**: todos los dungeons (también los que no están en la grilla del mundo), agrupados
+  por nombre con sus pisos, del más fácil al más difícil. El nivel es una estimación hecha con la
+  vida de sus criaturas. Clic en un piso para ver el mismo panel de criaturas y drops.
+- **Otros lugares**: mapas que no están en el mapa del mundo (pisos de ciudades, zonas
+  especiales, eventos).
+La pestaña donde estás tiene un cuadradito amarillo. Escape cierra.
 
 ## Estadísticas
 
@@ -154,12 +191,14 @@ lado de cada skill suman o restan; **Guardar** los asigna (cerrar sin guardar lo
 Con la interfaz clásica es una ventana con solapas (como el Argentum Online de referencia):
 - **Jugabilidad**: *Interfaz clásica*, nombres de los personajes, preguntar la cantidad al tirar,
   recordar la cuenta, buscar actualizaciones, mostrar FPS; *Las flechas caminan* y *WASD también
-  camina*; dirección y puerto del servidor; **Mapa del juego** (armado con los mapas del juego: el
-  recuadro amarillo es el mapa donde estás y el punto rojo, vos; pasá el mouse para ver el nombre
-  de cada mapa), ayuda, página web y cambiar la contraseña.
+  camina*; *Barra de atajos*; dirección y puerto del servidor; **Mapa del juego**, ayuda, página
+  web y cambiar la contraseña.
+- **Cuenta**: cambiar la contraseña (actual, nueva y repetirla). Sólo con un personaje en juego.
+  ⚠ Por ahora el servidor guarda la contraseña nueva **en mayúsculas**: después de cambiarla
+  entrá escribiéndola en mayúsculas (el juego te lo recuerda).
 - **Audio**: efectos y música, cada uno con su volumen.
 - **Video**: *Clásico mejorado* o *Clásico exacto*, suavizado del mundo, pantalla completa,
-  sincronización vertical, límite de FPS y el tamaño de la ventana.
+  sincronización vertical, límite de FPS, el tamaño de la ventana y el cursor.
 - **Teclas**: clic en una acción y apretá la tecla nueva (Escape cancela, Retroceso la borra). En
   rojo las que están repetidas. *Teclas por defecto* vuelve a las del cliente viejo.
 - **Macros**: la tecla y el *Auto-usar* de cada cuadro de macro (ver arriba).

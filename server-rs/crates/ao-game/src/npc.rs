@@ -21,6 +21,15 @@ pub const SND_WARP: u8 = 3;
 /// `FXIDs.FXWARP` (Declares.bas:172).
 pub const FXWARP: i16 = 1;
 
+/// D-080: probabilidad de drop del tercer campo de `ObjN=idx-cant-prob` (en %, 0 a 100), o
+/// `None` si la línea tiene sólo dos campos. No se usa `ReadField(3, ...)`: con dos campos el
+/// `ReadField` del VB6 vuelve a empezar y devuelve el primero.
+pub fn prob_tirar_dat(ln: &str) -> Option<u8> {
+    let campo = ln.splitn(3, '-').nth(2)?;
+    let v = vb6compat::strings::val(campo);
+    Some(v.round().clamp(0.0, 100.0) as u8)
+}
+
 /// `TipoAI` (AI_NPC.bas:32).
 pub mod tipo_ai {
     pub const ESTATICO: i32 = 1;
@@ -193,6 +202,7 @@ impl World {
     /// no hay lugar. Los errores de conversión (`Val` → tipo entero) se propagan como en el
     /// VB6 (no tiene `On Error`); el NPC queda a medio cargar.
     pub fn open_npc(&mut self, npc_number: i16, respawn: bool) -> VbResult<i16> {
+        let drop_por_objeto = self.opts.drop_probabilidad_por_objeto;
         let Some(leer) = self.data.npcs_dat.as_ref() else {
             // `LeerNPCs` sin inicializar ⇒ "Object variable not set" (91).
             return Err(VbError::ObjectNotSet);
@@ -251,6 +261,12 @@ impl World {
                 o.prob_tirar = 9;
                 o.obj_index = vi(&read_field(1, &ln, 45))?;
                 o.amount = vi(&read_field(2, &ln, 45))?;
+                // D-080: tercer campo opcional con la probabilidad en %.
+                if drop_por_objeto {
+                    if let Some(p) = prob_tirar_dat(&ln) {
+                        o.prob_tirar = p;
+                    }
+                }
             }
         }
         n.flags.lanza_spells = vb(&g("LanzaSpells"))?;

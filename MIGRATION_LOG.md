@@ -810,3 +810,164 @@ Tres causas en el VB6, las tres reproducidas por el port:
 baldosa de abajo si en la del clic no hay ninguno, otro clic mientras se resucita no reinicia la
 espera, el sacerdote avisa "El sacerdote te está resucitando..." y revive con la vida llena.
 Test: `ao-server/tests/auditoria_combate.rs` (`resucitar_con_el_sacerdote`).
+
+## D-079 — Validar los atributos de creación
+
+`ConnectNewUser` (TCP.bas:332-342) suma `ModRaza` a lo que mande el cliente y sólo rechaza si la
+Fuerza queda en 0. Los dos clientes reparten 40 puntos sobre una base de 6 con tope 18 por atributo
+(`frmCrearPersonaje.frm:1775-1789` y `:2070-2076`; `ao-client/src/pantallas.rs`), sin obligar a
+gastarlos todos. `[compat] validar_atributos_creacion` (por defecto `true`; `false` = VB6): cada
+valor entre 6 y 18 y la suma no más de 70; si no, "Atributos inválidos." (el mensaje que el VB6 ya
+usa para la Fuerza 0) y no se crea el personaje (queda en el log `hack`).
+Test: `ao-server/tests/auditoria_items.rs` (`atributos_de_creacion_validados`).
+
+## D-080 — Probabilidad de drop por objeto y drops en los NPC hostiles
+
+`OpenNPC` pone `ProbTirar = 9` a cada `ObjN` (MODULO_NPCs.bas:797-806) y casi ningún NPC hostil
+tenía objetos. `[compat] drop_probabilidad_por_objeto` (por defecto `true`; `false` = VB6): un
+tercer campo `ObjN=idx-cant-prob` (en %, 0..100) da la probabilidad de ese objeto; sin el campo,
+9 %. El VB6 lee sólo los dos primeros campos, así que el archivo nuevo es compatible (ojo: el
+`ReadField(3, …)` del VB6 con dos campos vuelve a empezar y devuelve el primero; por eso se
+cuentan los guiones). `BackUPnPc` guarda el tercer campo si no es 9.
+Datos: `datos-editados/Dat/NPCs.dat`, 119 NPC con drops (fauna: pieles y carne; no muertos:
+minerales y pociones; orcos, bandidos y similares: pociones, hierro, lingotes; jefes, golems y
+dragones: lingotes y pociones en cantidad). El Ent (NPC592) tenía `Item1=58-10` (nunca se leía):
+pasa a `Obj1`. `ao-publicar datos-cliente` muestra la probabilidad de cada objeto (`prob / 100`).
+Tests: `ao-server/tests/ciudades.rs` (`drops_con_probabilidad_por_objeto`), `ao-publicar`.
+
+## D-081 — `otMapas` deja de valer 38
+
+`otRuna = 38` y `otMapas = 38` (Declares.bas:539-541). Ningún código usa `otMapas` y los dos
+objetos con `ObjType=38` (854 y 606) son runas, así que en Rust `OT_MAPAS` pasa a 37 (libre).
+Sin cambios de comportamiento ni de datos. Test: `auditoria_items.rs` (`runa_y_mapas_no_comparten_tipo`).
+
+## D-082 — Distribución de vida de AO 0.13
+
+`CheckUserLevel` (Modulo_UsUaRiOs.bas:436-445): con promedio entero el mago tiene un caso aparte
+(33/33/34 % de +1/0/-1, el TODO dice "sacar en la 0.13") y el resto usa
+`DistribucionSemienteraVida(1)` en vez de `DistribucionEnteraVida(1)`. `[compat]
+distribucion_vida_013` (por defecto `true`) aplica la corrección de AO 0.13 (ao-server
+Modulo_UsUaRiOs.bas:663). `datos-editados/Dat/Balance.dat`: `[DISTRIBUCION]` E = 10/20/40/20/10 y
+S = 10/40/40/10 (ao-server Balance.dat:154-165). Se combina con D-076 (Constitución mínima 16) y
+D-067 (piso de vida por nivel): un mago con Constitución ≤ 16 tiene promedio 4.5 y gana 6/5/4/3
+con 10/40/40/10 %. Tests: `ao-game niveles` (`aumento_hp_correccion_013`), `ciudades.rs`
+(`distribucion_de_vida_013`, `vida_*`).
+
+## D-083 — Poción Anti-Estupidez
+
+`TipoPocion = 9` (obj 896) no tiene `Case` en `UseInvItem` (InvUsuario.bas:1084-1167). `[compat]
+pocion_anti_estupidez` (por defecto `true`): como la `TipoPocion=9` de AO20 y el hechizo
+`RemoverEstupidez`, saca la estupidez (`DumbNoMore`, "Te has curado de la estupidez.") y se gasta
+siempre. La 8 ("Portal", obj 895) sigue sin hacer nada: en AO20 la 8 es anticeguera, que no
+coincide con el nombre, y ningún NPC vende ni la 895 ni la 896 (sólo un GM puede crearlas; no hay
+alquimia), así que no hay que sacarlas de ninguna venta.
+Test: `auditoria_items.rs` (`anti_estupidez_cura_la_estupidez`, `pociones_sin_case_en_el_vb6_no_hacen_nada`).
+
+## D-084 — Tope de las pociones de atributo
+
+Las pociones amarilla y verde (InvUsuario.bas:1086-1113) sólo topean en `MAXATRIBUTOS` (35).
+`[compat] tope_pociones_atributo` (por defecto `true`): además, no más del doble del atributo
+original (`UserAtributosBackUP`), como AO 0.13 (ao-server InvUsuario.bas:1824, :1847). Con el
+backup en 0 no se topea. Test: `auditoria_items.rs` (`pociones_de_atributo_con_tope_doble`).
+
+## D-085 — Oro de un NPC muerto sin usuario
+
+`NPCTirarOro` con `GiveGLD > 100001` (MODULO_NPCs.bas:709-710) suma el oro a
+`UserList(UserIndex)`; con `UserIndex = 0` da error 9 y `MuereNpc` corta antes de tirar los
+objetos y del respawn. `[compat] oro_npc_sin_usuario_al_piso` (por defecto `true`): lo tira al
+piso en pilas de 10.000. Test: `ciudades.rs` (`oro_de_npc_sin_usuario_cae_al_piso`).
+
+## D-086 — Chequeos de AO 0.13 al enlistarse
+
+`EnlistarArmadaReal`/`EnlistarMilicia`/`EnlistarCaos` (ModFacciones.bas:9-240) no tienen tope de
+reenlistadas, aunque los GMs y los clanes escriben `FACCIONES/Reenlistadas = 200` al echar a
+alguien en forma definitiva (Protocol.bas:10937, :11011) y `/INFO` muestra `Reenlistadas`,
+`NivelIngreso`, `MatadosIngreso` y `FechaIngreso` (Modulo_UsUaRiOs.bas:860-874), que nadie
+escribía. `[compat] facciones_013` (por defecto `true`), como AO 0.13 (ao-server
+ModFacciones.bas `EnlistarArmadaReal`, `EnlistarCaos`):
+- Armada: no entra quien mató ciudadanos ("Has asesinado gente inocente, no aceptamos asesinos en
+  las tropas reales!"); Milicia: ídem con republicanos; Caos: sin este chequeo (como 0.13).
+- Más de 4 reenlistadas: "Has sido expulsado de … demasiadas veces!"; con 200, el mensaje de la
+  expulsión definitiva.
+- Al entrar suma una reenlistada en el charfile y la primera vez guarda `NivelIngreso`,
+  `FechaIngreso` (`aaaa-m-d`) y `MatadosIngreso`.
+Los requisitos propios de CoverAO (15/10/30 muertes, niveles 25/25/40) no cambian.
+Test: `ao-server/tests/facciones.rs` (`armada_real_reenlistadas_y_ciudadanos_matados`).
+
+## D-087 — Fin de comercio entre usuarios sin comercio
+
+`HandleUserCommerceEnd` evalúa `UserList(.ComUsu.DestUsu)` aunque `DestUsu = 0` (Protocol.bas:1929,
+AUDITORIA-2 A2-01): error 9, log y desconexión. El cliente lo manda al cerrar la ventana aunque el
+otro ya haya terminado. `[compat] ignorar_fin_comercio_sin_comercio` (por defecto `true`): sin
+comercio en curso se ignora. Tests: `ciudades.rs` (`fin_de_comercio_sin_comercio_se_ignora`),
+`auditoria_paquetes.rs`.
+
+## D-088 — Los sacerdotes no atienden a los enemigos de su ciudad
+
+Con ciudades por facción (D-075), un renegado podía resucitar en el sacerdote de una ciudad de la
+Sagrada Orden. `[compat] sacerdotes_faccion` (por defecto `true`; sólo con `ciudades_faccion`): el
+sacerdote de una ciudad de facción no resucita (doble clic, `Accion`, Acciones.bas; `/RESUCITAR`,
+Protocol.bas:4949), no cura (`/CURAR`, :4986) ni acepta `/HOGAR` (D-074) de los enemigos de la
+ciudad, con la misma tabla que los guardias: Sagrada Orden → renegados y republicanos; Milicia →
+renegados y ciudadanos; Caos → ciudadanos y republicanos. Las neutrales atienden a todos. Mensaje:
+"El sacerdote no atiende a los enemigos de <ciudad>.". Test: `ciudades.rs` (`sacerdote_no_atiende_a_enemigos`).
+
+## D-089 — Hogar por defecto según la facción
+
+`[compat] hogar_por_faccion` (por defecto `true`; con `hogar_sacerdote` y `ciudades_faccion`): si
+el `Hogar` del personaje no existe en `Ciudades.Dat` o es una ciudad de una facción enemiga, la
+runa (vivo o muerto) usa la ciudad de su facción: renegado → Rinkel, Sagrada Orden (ciudadano o
+Armada) → Nix, Milicia (republicano o miliciano) → Illiandor, Fuerzas del Caos → Orac (la ciudad
+del Caos de `Ciudades.Dat`; tiene sacerdote). El `Hogar` guardado no cambia. Como todos los
+personajes nacen con hogar Nix, un renegado vuelve a Rinkel y un republicano a Illiandor sin
+tener que elegir. Test: `ciudades.rs` (`hogar_por_defecto_segun_faccion`).
+
+## D-090 — Faltas de ortografía en mensajes
+
+Se corrigen sin opción (sólo texto): "deves estar en Zona Segura" → "debes" (InvUsuario.bas:802),
+"Has asesino ciudadanos" → "Has asesinado" (Acciones.bas:126, :138), "¡¡Hás sido resucitado/curado!!"
+→ "Has".
+
+## C-001 — Cliente nuevo: atajos, fabricar N, contraseña, colores, mapa, cursores y login
+
+Cambios de comportamiento del cliente nuevo (`ao-client`) respecto del VB6 (fila 67 de
+`PLANES.md`, REFERENCIA-AO §3 #5, #13, #14):
+
+- **Modificadores de raza** del formulario de creación: salen de `Balance.dat [MODRAZA]` (con el
+  editado encima), que `ao-publicar datos-cliente` agrega como `razas` a `Init/coverao-datos.json`;
+  sin el archivo se usan los mismos valores embebidos. El viejo tenía una tabla fija que no
+  coincidía con el servidor. El formulario además no deja mandar atributos fuera de 6..18 o que
+  sumen más de 70 (D-079).
+- **Barra de atajos 1-0** (como AO20): objetos e hechizos arrastrados a 10 cuadros; la tecla los
+  usa/equipa/prepara. No choca con los macros F1-F11 (si una tecla 1-0 está asignada a otra
+  acción, gana esa). Se guardan por personaje en `coverao.toml`.
+- **Fabricar N** en herrería/carpintería: el servidor fabrica de a uno (`CraftBlacksmith` /
+  `CraftCarpenter`), así que el cliente manda N pedidos espaciados 0,9 s (`INT_MACRO_TRABAJO`) y
+  corta con "No tenés suficientes...", sin energía, muerto o con *Detener*.
+- **Cambio de contraseña** en Opciones → Cuenta (`ChangePassword`). El servidor (VB6 y Rust)
+  guarda `UCase$(nueva)` y el login compara exacto: el cliente avisa que hay que entrar en
+  mayúsculas. Queda para el servidor decidir si compara sin distinguir mayúsculas.
+- **Colores de los nombres** por facción, en una tabla (`mundo::COLORES_NOMBRE`): renegado gris,
+  ciudadano y Armada Real azul, Caos rojo, Milicia/República naranja, staff amarillo (el viejo
+  pintaba la Armada verde-amarillo y usaba otro verde para el GM en `CharStatus`). Con
+  `UpdateTagAndStatus` criminal, un imperial o miliciano pasa a gris. Los colores de la pantalla
+  de la cuenta usan la misma tabla.
+- **Mapa del mundo** con pestañas (Superficie, Inframundo, Dungeons, Otros lugares) en vez de los
+  dos íconos del `Mapa.frm`; nombres de ciudades con su facción; lista de dungeons con nivel
+  aproximado (estimado con la vida de las criaturas) y el panel de criaturas y drops.
+- **Cursores** propios según la acción (guantelete de `MAIN.cur`, mira de hechizo, de
+  proyectiles, de trabajo con la herramienta, robar, domar, NPC, objeto, arrastrar); Opciones →
+  Video vuelve al del sistema.
+- **Pantalla de conexión**: botones con las imágenes *over/apretado* del `frmConnect` en vez de un
+  recuadro genérico, campos sobre las cajas del fondo, ojo para ver la contraseña, avisos dentro
+  del panel, estado del servidor (conexión TCP de prueba cada 15 s, sin mandar nada) y versión.
+  Crear cuenta y crear personaje con el estilo medieval; botones de la cuenta con sus imágenes.
+- Al usar un objeto de tipo mapa se abre el mapa del lugar con `ObjType` 37 (D-081), no 36
+  (pasajes).
+
+## D-091 — Cambiar la contraseña la dejaba en mayúsculas
+
+`HandleChangePassword` (Protocol.bas:6027-6041) guarda `UCase$(nueva)` y el login compara la
+contraseña exacta: después de cambiarla había que entrar escribiéndola en MAYÚSCULAS.
+`[compat] contrasena_respeta_mayusculas` (por defecto `true`; `false` = VB6) guarda la nueva como se
+escribió; la actual se sigue comparando sin distinguir mayúsculas, como el VB6.

@@ -177,7 +177,7 @@ async function iniciar() {
   $('#btnNuevoVacio').addEventListener('click', () => nuevo(false));
   window.addEventListener('beforeunload', e => { if (S.sucio) { e.preventDefault(); e.returnValue = ''; } });
   const inicial = (location.hash || '#npcs').slice(1);
-  irA(['npcs', 'objetos', 'hechizos', 'balance', 'gms', 'otros', 'cambios', 'llevar'].includes(inicial) ? inicial : 'npcs');
+  irA(['npcs', 'objetos', 'hechizos', 'balance', 'gms', 'faccion', 'otros', 'cambios', 'llevar'].includes(inicial) ? inicial : 'npcs');
 }
 
 function pintarDestino() {
@@ -230,7 +230,7 @@ function irA(p) {
   S.pestana = p;
   history.replaceState(null, '', '#' + p);
   for (const b of document.querySelectorAll('#pestanas button')) b.classList.toggle('activa', b.dataset.p === p);
-  for (const id of ['p-registros', 'p-balance', 'p-gms', 'p-otros', 'p-cambios', 'p-llevar']) $('#' + id).hidden = true;
+  for (const id of ['p-registros', 'p-balance', 'p-gms', 'p-faccion', 'p-otros', 'p-cambios', 'p-llevar']) $('#' + id).hidden = true;
   if (ES_REGISTRO(p)) {
     $('#p-registros').hidden = false;
     $('#buscar').value = S.busqueda[p] || '';
@@ -240,7 +240,7 @@ function irA(p) {
   } else {
     const panel = $('#p-' + p);
     panel.hidden = false;
-    ({ balance: pintarBalance, gms: pintarGms, otros: pintarOtros, cambios: pintarCambios, llevar: pintarLlevar })[p](panel);
+    ({ balance: pintarBalance, gms: pintarGms, faccion: pintarFaccion, otros: pintarOtros, cambios: pintarCambios, llevar: pintarLlevar })[p](panel);
   }
 }
 
@@ -805,6 +805,81 @@ async function pintarGms(panel) {
 }
 
 // ---------------------------------------------------------------------------------------
+// Ciudades por facción (Dat/CiudadesFaccion.dat)
+// ---------------------------------------------------------------------------------------
+async function pintarFaccion(panel) {
+  let d;
+  try { d = await api('/api/faccion'); } catch (e) { panel.replaceChildren(h('div', { class: 'tarjeta' }, e.message)); return; }
+  const lista = h('datalist', { id: 'ciudades-hogar' }, d.ciudades.map(c => h('option', { value: c })));
+  const selFaccion = (valor) => {
+    const s = h('select', null, d.facciones.map(([f, ayuda]) => h('option', { value: f, title: ayuda }, f)));
+    const v = d.facciones.find(([f]) => f.toLowerCase() === String(valor || '').trim().toLowerCase());
+    if (v) s.value = v[0]; else { s.prepend(h('option', { value: valor }, `${valor || '(vacío)'} (no válida)`)); s.value = valor; }
+    return s;
+  };
+  const enviar = async (cuerpo, ok) => {
+    let r;
+    try { r = await api('/api/faccion', cuerpo); } catch (e) { toast(e.message, true); return false; }
+    S.sucio = false;
+    await actualizarEstado();
+    toast(r.cambio ? ok + '\nGuardado en ' + r.escrito_en : 'No había nada que cambiar.');
+    pintarFaccion(panel);
+    return true;
+  };
+  const filas = d.mapas.map(e => {
+    const f = selFaccion(e.faccion);
+    const ciudad = h('input', { type: 'text', value: e.ciudad, list: 'ciudades-hogar', placeholder: 'Nombre de la ciudad', style: 'width: 180px' });
+    const segura = h('input', { type: 'checkbox' });
+    segura.checked = e.segura;
+    const guardar = h('button', { class: 'primario chico', disabled: true }, 'Guardar');
+    const tr = h('tr', null,
+      h('td', { class: 'mono' }, String(e.mapa)), h('td', null, f), h('td', null, ciudad),
+      h('td', { style: 'text-align: center' }, segura),
+      h('td', null, guardar, ' ', h('button', { class: 'chico', onclick: () => {
+        if (confirm(`¿Quitar el mapa ${e.mapa} (${e.ciudad || e.faccion})? Queda como un mapa común.`)) enviar({ mapa: e.mapa, borrar: true }, `Mapa ${e.mapa} quitado.`);
+      } }, 'Quitar')),
+      h('td', { class: 'chico' }, e.problemas.map(p => h('div', { class: 'msg error' }, p))));
+    const tocar = () => {
+      const cambiado = f.value !== e.faccion || ciudad.value.trim() !== e.ciudad || segura.checked !== e.segura;
+      guardar.disabled = !cambiado;
+      tr.classList.toggle('cambiado', cambiado);
+      S.sucio = cambiado;
+    };
+    for (const x of [f, ciudad, segura]) { x.addEventListener('input', tocar); x.addEventListener('change', tocar); }
+    guardar.addEventListener('click', () => enviar({ mapa: e.mapa, faccion: f.value, ciudad: ciudad.value, segura: segura.checked }, `Mapa ${e.mapa} guardado.`));
+    return tr;
+  });
+  // Agregar un mapa.
+  const nMapa = h('input', { type: 'number', min: 1, max: 32767, placeholder: 'Mapa', style: 'width: 90px' });
+  const nFaccion = selFaccion('Real');
+  const nCiudad = h('input', { type: 'text', list: 'ciudades-hogar', placeholder: 'Nombre de la ciudad', style: 'width: 180px' });
+  const nSegura = h('input', { type: 'checkbox' });
+  nSegura.checked = true;
+  const agregar = h('button', { class: 'primario' }, '+ Agregar');
+  agregar.addEventListener('click', () => {
+    const mapa = parseInt(nMapa.value, 10);
+    if (!(mapa >= 1 && mapa <= 32767)) { toast('Escribí el número de mapa (1 a 32767).', true); return; }
+    if (d.mapas.some(e => e.mapa === mapa) && !confirm(`El mapa ${mapa} ya está en la lista. ¿Reemplazarlo?`)) return;
+    enviar({ mapa, faccion: nFaccion.value, ciudad: nCiudad.value, segura: nSegura.checked }, `Mapa ${mapa} agregado.`);
+  });
+  const cuenta = {};
+  for (const e of d.mapas) cuenta[e.faccion] = (cuenta[e.faccion] || 0) + 1;
+  panel.replaceChildren(
+    h('div', { class: 'tarjeta' }, h('h2', null, 'Ciudades por facción (Dat/CiudadesFaccion.dat)'),
+      h('p', null, 'Qué facción tiene cada mapa de ciudad. En un mapa ', h('b', null, 'seguro'), ' los de esa facción (o todos, si es Neutral) no pueden ser atacados por otros jugadores. Los guardias de un mapa Real, Milicia o Caos atacan a los jugadores de las otras dos facciones.'),
+      h('ul', { class: 'chico' }, d.facciones.map(([f, ayuda]) => h('li', null, h('b', null, f), ': ' + ayuda))),
+      h('p', { class: 'chico gris' }, 'Ciudad: si el nombre coincide con una ciudad de Ciudades.Dat (', d.ciudades.join(', ') || 'ninguna', '), los sacerdotes del mapa dan esa ciudad como hogar (/HOGAR). Sin tildar "Segura", el mapa sólo cuenta para los guardias (por ejemplo, las afueras de una ciudad).'),
+      d.existe ? null : h('p', { class: 'msg' }, 'El archivo todavía no existe: se crea en la carpeta de salida al guardar el primer mapa.'),
+      h('p', { class: 'chico gris' }, 'Lo lee el servidor al arrancar (no tiene comando de recarga) y también el mapa del mundo del cliente, que se arma en cada despliegue.')),
+    h('div', { class: 'tarjeta' }, h('h3', null, `Mapas (${d.mapas.length}) — ` + Object.entries(cuenta).map(([f, n]) => `${f}: ${n}`).join(' · ')),
+      lista,
+      h('div', { class: 'scroll-x' }, h('table', { class: 'tabla' },
+        h('tr', null, h('th', null, 'Mapa'), h('th', null, 'Facción'), h('th', null, 'Ciudad'), h('th', null, 'Segura'), h('th', null, ''), h('th', null, '')),
+        filas,
+        h('tr', null, h('td', null, nMapa), h('td', null, nFaccion), h('td', null, nCiudad), h('td', { style: 'text-align: center' }, nSegura), h('td', null, agregar), h('td', null, ''))))));
+}
+
+// ---------------------------------------------------------------------------------------
 // Otros archivos (edición genérica por secciones)
 // ---------------------------------------------------------------------------------------
 const AYUDA_SERVER = {
@@ -848,7 +923,7 @@ function ayudaGenerica(arch, sec, clave, valor) {
 }
 
 async function pintarOtros(panel) {
-  const archivos = S.estado.archivos.filter(a => !['npcs', 'objetos', 'hechizos'].includes(a.id));
+  const archivos = S.estado.archivos.filter(a => !['npcs', 'objetos', 'hechizos', 'ciudadesfaccion'].includes(a.id));
   const elegido = S.otro || 'server';
   const sel = h('select', null, archivos.map(a => h('option', { value: a.id }, `${a.titulo} — ${a.rel}`)));
   sel.value = elegido;

@@ -162,8 +162,9 @@ impl Srv {
                 homeland: 1,
                 fuerza: 18,
                 agilidad: 18,
-                carisma: 18,
-                constitucion: 18,
+                // D-079: 6..18 y suma <= 70 (reparto de 40 puntos desde 6).
+                carisma: 6,
+                constitucion: 10,
                 inteligencia: 18,
                 cabeza: 1,
             },
@@ -768,4 +769,256 @@ fn vida_sin_la_opcion_como_el_vb6() {
     assert_eq!(ao_game::niveles::promedio_vida(7.0, 6, 0), -0.5);
     assert_eq!(ao_game::niveles::promedio_vida(7.0, 6, 16), 4.5);
     assert_eq!(ao_game::niveles::promedio_vida(7.0, 18, 16), 5.5);
+}
+
+// ------------------------------------------------------------------ drops (D-080, D-085)
+
+/// D-080: `ObjN=idx-cant-prob` en `datos-editados/Dat/NPCs.dat`. El lobo (NPC501) tiene
+/// `Obj1=414-1-10` (Piel de Lobo, 10 %) y `Obj2=27-1-20` (Chuleta, 20 %); sin la opción, 9 %
+/// para los dos como el VB6 (`ProbTirar = 9`, MODULO_NPCs.bas:803).
+#[test]
+fn drops_con_probabilidad_por_objeto() {
+    for (compat, p1, p2) in [("", 10, 20), ("drop_probabilidad_por_objeto = false", 9, 9)] {
+        let mut s = Srv::nuevo(compat);
+        let ni = s.w.open_npc(501, true).unwrap();
+        let n = &s.w.npcs[ni as usize];
+        assert_eq!(n.invent.nro_items, 2);
+        let o = &n.invent.object;
+        assert_eq!((o[0].obj_index, o[0].amount, o[0].prob_tirar), (414, 1, p1));
+        assert_eq!((o[1].obj_index, o[1].amount, o[1].prob_tirar), (27, 1, p2));
+    }
+    assert_eq!(ao_game::npc::prob_tirar_dat("414-1"), None);
+    assert_eq!(ao_game::npc::prob_tirar_dat("414-1-35"), Some(35));
+    assert_eq!(ao_game::npc::prob_tirar_dat("414-1-250"), Some(100));
+    assert_eq!(ao_game::npc::prob_tirar_dat("414-1-x"), Some(0));
+    // Casi todos los NPC hostiles que se pueden matar tienen algo para soltar.
+    let s = Srv::nuevo("");
+    let leer = s.w.data.npcs_dat.as_ref().unwrap();
+    let con_drops = (500..=620)
+        .filter(|n| {
+            let sec = format!("NPC{n}");
+            leer.key_exists(&sec)
+                && leer.get_value(&sec, "Hostile") == "1"
+                && vb6compat::strings::val(&leer.get_value(&sec, "NROITEMS")) > 0.0
+        })
+        .count();
+    assert!(con_drops >= 100, "{con_drops}");
+}
+
+/// Suma del oro en el piso alrededor de `p`.
+fn oro_cerca(w: &World, p: WorldPos) -> i32 {
+    let mut total = 0;
+    for y in p.y - 6..=p.y + 6 {
+        for x in p.x - 6..=p.x + 6 {
+            if let Ok(t) = w.tile(p.map, x, y) {
+                if t.obj_info.obj_index == 12 {
+                    total += t.obj_info.amount as i32;
+                }
+            }
+        }
+    }
+    total
+}
+
+/// D-085: `NPCTirarOro` con `GiveGLD > 100001` suma el oro a `UserList(UserIndex)`
+/// (MODULO_NPCs.bas:709-710); con `UserIndex = 0` (el NPC no lo mató un usuario) da error 9 y
+/// `MuereNpc` corta antes de tirar los objetos. Con la opción el oro cae al piso.
+#[test]
+fn oro_de_npc_sin_usuario_cae_al_piso() {
+    for (compat, piso) in [("", true), ("oro_npc_sin_usuario_al_piso = false", false)] {
+        let mut s = Srv::nuevo(compat);
+        let ni = (1..s.w.npcs.len())
+            .find(|&i| s.w.npcs[i].flags.npc_active && s.w.npcs[i].numero == 501)
+            .expect("no hay lobos") as i16;
+        let p = s.w.npcs[ni as usize].pos;
+        let antes = oro_cerca(&s.w, p);
+        {
+            let n = &mut s.w.npcs[ni as usize];
+            n.give_gld = 120_000;
+            n.invent.object[0].prob_tirar = 100; // Piel de Lobo seguro.
+        }
+        s.w.muere_npc(ni, 0);
+        let oro = oro_cerca(&s.w, p) - antes;
+        let piel = (p.y - 6..=p.y + 6).any(|y| {
+            (p.x - 6..=p.x + 6).any(|x| {
+                s.w.tile(p.map, x, y)
+                    .is_ok_and(|t| t.obj_info.obj_index == 414)
+            })
+        });
+        if piso {
+            // 120.000 en pilas de 10.000.
+            assert_eq!(oro, 120_000);
+            assert!(piel, "los objetos se tiran después del oro");
+        } else {
+            assert_eq!(oro, 0);
+            assert!(!piel, "error 9 antes de NPC_TIRAR_ITEMS");
+        }
+    }
+}
+
+// ------------------------------------------------------------------ vida (D-082)
+
+/// D-082: `datos-editados/Dat/Balance.dat` con las distribuciones de AO 0.13 (ao-server
+/// Balance.dat:154-165) y la corrección del promedio entero activada.
+#[test]
+fn distribucion_de_vida_013() {
+    let s = Srv::nuevo("");
+    assert!(s.w.opts.distribucion_vida_013);
+    assert_eq!(
+        s.w.data.balance.distribucion_entera_vida,
+        [10, 20, 40, 20, 10]
+    );
+    assert_eq!(
+        s.w.data.balance.distribucion_semientera_vida,
+        [10, 40, 40, 10]
+    );
+    let s = Srv::nuevo("distribucion_vida_013 = false");
+    assert!(!s.w.opts.distribucion_vida_013);
+}
+
+// ------------------------------------------------------------------ comercio (D-087)
+
+/// D-087: `UserCommerceEnd` (ID 16) sin comercio entre usuarios. El VB6 evalúa
+/// `UserList(.ComUsu.DestUsu)` con `DestUsu = 0` (Protocol.bas:1929) ⇒ error 9 y cierra.
+#[test]
+fn fin_de_comercio_sin_comercio_se_ignora() {
+    for (compat, abierta) in [
+        ("", true),
+        ("ignorar_fin_comercio_sin_comercio = false", false),
+    ] {
+        let mut s = Srv::nuevo(compat);
+        let (c, ui) = s.pj(1, "Mercader");
+        s.enviar(c, &ClientPacket::UserCommerceEnd);
+        assert_eq!(s.w.sock_slots.contains_key(&c), abierta, "{compat}");
+        assert_eq!(s.w.users[ui as usize].flags.user_logged, abierta);
+    }
+}
+
+// ------------------------------------------------------------------ sacerdotes (D-088)
+
+/// D-088: el sacerdote de una ciudad de facción no atiende a los enemigos de la ciudad
+/// (misma tabla que los guardias, D-075). Los neutrales atienden a todos.
+#[test]
+fn sacerdote_no_atiende_a_enemigos() {
+    let mut s = Srv::nuevo("");
+    let (c, ui) = s.pj(1, "Renegon");
+    s.bando(ui, Faccion::Caos);
+    // Ullathorpe (mapa 1) es de la Sagrada Orden.
+    let sac = s.sacerdote(1);
+    let sp = s.w.npcs[sac as usize].pos;
+    s.llevar(ui, s.libre(1, Some(sp)));
+    s.w.user_die(ui);
+    s.drain(c);
+    s.w.users[ui as usize].flags.target_npc = sac;
+    let v = s.enviar(c, &ClientPacket::Resucitate);
+    assert!(
+        dice(&v, "El sacerdote no atiende a los enemigos de"),
+        "{v:?}"
+    );
+    assert_eq!(s.w.users[ui as usize].flags.muerto, 1);
+    let v = s.enviar(
+        c,
+        &ClientPacket::DoubleClick {
+            x: sp.x as u8,
+            y: sp.y as u8,
+        },
+    );
+    assert!(dice(&v, "no atiende"), "{v:?}");
+    assert!(!s.w.users[ui as usize].flags.resucitando);
+    let v = s.enviar(c, &ClientPacket::Hogar);
+    assert!(dice(&v, "no atiende"), "{v:?}");
+    assert_eq!(s.w.users[ui as usize].hogar, 1);
+    // Vivo y herido: tampoco lo cura.
+    s.w.revivir_usuario(ui);
+    s.w.users[ui as usize].flags.muerto = 0;
+    s.w.users[ui as usize].stats.min_hp = 1;
+    let v = s.enviar(c, &ClientPacket::Heal);
+    assert!(dice(&v, "no atiende"), "{v:?}");
+    assert_eq!(s.w.users[ui as usize].stats.min_hp, 1);
+    // En una neutral (Rinkel) sí.
+    let sac = s.sacerdote(20);
+    let sp = s.w.npcs[sac as usize].pos;
+    s.llevar(ui, s.libre(20, Some(sp)));
+    s.w.users[ui as usize].flags.target_npc = sac;
+    let v = s.enviar(c, &ClientPacket::Heal);
+    assert!(dice(&v, "curado"), "{v:?}");
+    let u = &s.w.users[ui as usize];
+    assert_eq!(u.stats.min_hp, u.stats.max_hp);
+    // Un ciudadano en Ullathorpe sí.
+    s.bando(ui, Faccion::Real);
+    let sac = s.sacerdote(1);
+    let sp = s.w.npcs[sac as usize].pos;
+    s.llevar(ui, s.libre(1, Some(sp)));
+    s.w.users[ui as usize].flags.target_npc = sac;
+    s.w.users[ui as usize].stats.min_hp = 1;
+    let v = s.enviar(c, &ClientPacket::Heal);
+    assert!(dice(&v, "curado"), "{v:?}");
+    // Sin la opción, como el VB6: atiende a todos.
+    let mut s = Srv::nuevo("sacerdotes_faccion = false");
+    let (c, ui) = s.pj(1, "Renegote");
+    s.bando(ui, Faccion::Caos);
+    let sac = s.sacerdote(1);
+    let sp = s.w.npcs[sac as usize].pos;
+    s.llevar(ui, s.libre(1, Some(sp)));
+    s.w.users[ui as usize].flags.target_npc = sac;
+    s.w.users[ui as usize].stats.min_hp = 1;
+    let v = s.enviar(c, &ClientPacket::Heal);
+    assert!(dice(&v, "curado"), "{v:?}");
+}
+
+// ------------------------------------------------------------------ hogar por facción (D-089)
+
+/// D-089: si el hogar es de una ciudad enemiga (o no existe) la runa lleva a la ciudad de la
+/// facción: renegado → Rinkel, Sagrada Orden → Nix, Milicia → Illiandor, Caos → Orac.
+#[test]
+fn hogar_por_defecto_segun_faccion() {
+    let mut s = Srv::nuevo("");
+    let (c, ui) = s.pj(1, "Errante");
+    let nix = indice(&s.w, "NIX");
+    // Renegado con hogar Nix (el de todos los personajes nuevos): Rinkel (mapa 20).
+    s.bando(ui, Faccion::Caos);
+    s.w.users[ui as usize].hogar = nix;
+    assert_eq!(s.w.ciudad_hogar(ui).map, 20);
+    // Fuerzas del Caos: Orac (mapa 180).
+    s.w.users[ui as usize].faccion.fuerzas_caos = 1;
+    s.w.users[ui as usize].faccion.renegado = 0;
+    assert_eq!(s.w.ciudad_hogar(ui).map, 180);
+    // Republicano con hogar en una ciudad de la Sagrada Orden: Illiandor (194).
+    s.bando(ui, Faccion::Milicia);
+    s.w.users[ui as usize].hogar = indice(&s.w, "Ullathorpe");
+    assert_eq!(s.w.ciudad_hogar(ui).map, 194);
+    // ... pero si el hogar es de su facción o neutral, se respeta.
+    s.w.users[ui as usize].hogar = indice(&s.w, "Suramei");
+    assert_eq!(s.w.ciudad_hogar(ui).map, 184);
+    s.w.users[ui as usize].hogar = indice(&s.w, "Tiama");
+    assert_eq!(s.w.ciudad_hogar(ui).map, 218);
+    // Ciudadano sin hogar válido: Nix.
+    s.bando(ui, Faccion::Real);
+    s.w.users[ui as usize].hogar = 0;
+    assert_eq!(s.w.ciudad_hogar(ui).map, 34);
+    // Cada ciudad por defecto tiene sacerdote, para la runa muerto.
+    for n in ["Rinkel", "NIX", "Illiandor", "Orac"] {
+        let ci = &s.w.data.ciudades[indice(&s.w, n) as usize - 1];
+        let p = WorldPos {
+            map: ci.map,
+            x: ci.x,
+            y: ci.y,
+        };
+        assert!(s.w.sacerdote_de(p).is_some(), "{n}");
+    }
+    // Renegado muerto con hogar Nix: la runa lo lleva al sacerdote de Rinkel.
+    s.bando(ui, Faccion::Caos);
+    s.w.users[ui as usize].hogar = nix;
+    s.llevar(ui, s.libre(37, None));
+    s.w.user_die(ui);
+    s.drain(c);
+    s.dar_runa(ui);
+    let v = s.usar_runa(c, ui);
+    assert_eq!(s.w.users[ui as usize].pos.map, 20, "{v:?}");
+    // Sin la opción: Nix.
+    let mut s = Srv::nuevo("hogar_por_faccion = false");
+    let (_, ui) = s.pj(1, "Errante2");
+    s.bando(ui, Faccion::Caos);
+    s.w.users[ui as usize].hogar = 1;
+    assert_eq!(s.w.ciudad_hogar(ui).map, 34);
 }

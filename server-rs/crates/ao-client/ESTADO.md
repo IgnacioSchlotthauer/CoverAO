@@ -293,8 +293,12 @@ con `xdotool`. Capturas en
 ## Qué falta / ideas
 
 - Prueba de varias horas (memoria) y prueba en Windows real por el usuario.
-- Borrar personaje y cambiar contraseña: el servidor actual no tiene esos paquetes; los botones
-  dicen "No habilitado" (como estaba).
+- Borrar personaje: el servidor no tiene el paquete; el botón dice "No habilitado". Cambiar la
+  contraseña está en Opciones → *Cuenta* (con un personaje en juego; `ChangePassword`). El
+  servidor la guarda en mayúsculas y el login compara exacto, así que después hay que entrar en
+  mayúsculas (el cliente avisa); desde la pantalla de la cuenta el servidor no lo atiende.
+- Herrería/carpintería con cantidad (fabricar N): probado sólo con tests; la ventana no se abrió
+  en la prueba visual.
 - La vista previa de la cuenta no dibuja arma/escudo (el `AddPJ` los manda; falta usarlos).
 - Iluminación: se dibuja con luz blanca (sin el ciclo día/noche de luces por vértice).
 - Música MIDI: no hay sintetizador; si aparecen `.mid` habría que convertirlos a `.ogg`.
@@ -324,7 +328,9 @@ con `xdotool`. Capturas en
 `main.rs` (bucle, ventana, F12/F11/Alt+Enter), `app.rs` (estado), `red.rs` (TCP sin bloqueo),
 `juego.rs` (paquetes del servidor), `comandos.rs` (comandos `/` del cliente viejo),
 `pantallas.rs` (conectar/cuenta/crear PJ), `hud.rs` (juego: vista, consola, panel, inventario),
-`ventanas.rs` (comercio, banco, clanes, opciones...), `clasica.rs` (interfaz clásica: frmMain,
+`ventanas.rs` (comercio, banco, clanes, opciones...), `atajos.rs` (barra de atajos 1-0), `fabricar.rs` (fabricar N), `cuenta.rs` (cambio de
+contraseña), `cursores.rs` (cursores por acción), `sonda.rs` (estado del servidor en la pantalla
+de conectar), `clasica.rs` (interfaz clásica: frmMain,
 frmComerciar, frmBancoObj, frmMap, frmBindKey, macros, auto-usar), `mapa_mundo.rs` (mapa del mundo armado con los mapas), `clasica_ventanas.rs` (el resto de
 los formularios del viejo), `mundo.rs` (mapa, personajes, FX),
 `recursos.rs` (texturas e índices, imágenes reescaladas), `reescalar.rs` (Lanczos y

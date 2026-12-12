@@ -107,7 +107,9 @@ async fn leer_resp(s: &mut TcpStream, buf: &mut Vec<u8>, con_cuerpo: bool) -> Re
     };
     if con_cuerpo {
         while buf.len() < largo {
-            let mut t = [0u8; 65536];
+            // En el heap: un arreglo de 64 KB en cada `.await` de `leer_resp` hace que, en
+            // debug, el futuro del test pase los 2 MB de pila del hilo del test.
+            let mut t = vec![0u8; 65536];
             let n = timeout(WAIT, s.read(&mut t)).await.unwrap().unwrap();
             assert!(n > 0, "cuerpo incompleto");
             buf.extend_from_slice(&t[..n]);

@@ -205,6 +205,46 @@ pub struct Compat {
     /// también cuenta, volver a hacer clic no reinicia la espera y revive con la vida llena.
     #[serde(default = "yes")]
     pub corregir_resucitar: bool,
+    /// `/CONTRASEÑA` guarda la contraseña nueva como se escribió, no en mayúsculas (D-091).
+    #[serde(default = "yes")]
+    pub contrasena_respeta_mayusculas: bool,
+    /// Valida los atributos de creación: cada uno 6..18 y suma no más de 70 (D-079). El VB6
+    /// acepta lo que mande el cliente.
+    #[serde(default = "yes")]
+    pub validar_atributos_creacion: bool,
+    /// `NPCs.dat`: `ObjN=idx-cant-prob` con probabilidad por objeto en %; sin el tercer campo,
+    /// 9 % como el VB6 (D-080).
+    #[serde(default = "yes")]
+    pub drop_probabilidad_por_objeto: bool,
+    /// Vida por nivel con la corrección de AO 0.13: `DistribucionEnteraVida(1)` y sin el caso
+    /// especial del mago (D-082).
+    #[serde(default = "yes")]
+    pub distribucion_vida_013: bool,
+    /// La Poción Anti-Estupidez (`TipoPocion = 9`) cura la estupidez (D-083).
+    #[serde(default = "yes")]
+    pub pocion_anti_estupidez: bool,
+    /// Pociones de fuerza/agilidad con tope en el doble del atributo original, como 0.13 (D-084).
+    #[serde(default = "yes")]
+    pub tope_pociones_atributo: bool,
+    /// El oro de más de 100.001 de un NPC muerto sin usuario cae al piso (D-085); el VB6 da
+    /// error 9.
+    #[serde(default = "yes")]
+    pub oro_npc_sin_usuario_al_piso: bool,
+    /// Al enlistarse: tope de 4 reenlistadas y sin muertes de la propia facción, como 0.13 (D-086).
+    #[serde(default = "yes")]
+    pub facciones_013: bool,
+    /// Ignora el fin de comercio entre usuarios sin comercio abierto (D-087); el VB6 desconecta
+    /// con error 9.
+    #[serde(default = "yes")]
+    pub ignorar_fin_comercio_sin_comercio: bool,
+    /// Con ciudades por facción, el sacerdote no atiende (resucitar, curar, `/HOGAR`) a los
+    /// enemigos de su ciudad (D-088).
+    #[serde(default = "yes")]
+    pub sacerdotes_faccion: bool,
+    /// Hogar inválido para la facción (o de una ciudad enemiga): la runa lleva a la ciudad de la
+    /// facción (renegado Rinkel, Sagrada Orden Nix, Milicia Illiandor, Caos Orac) (D-089).
+    #[serde(default = "yes")]
+    pub hogar_por_faccion: bool,
 }
 
 fn dieciseis() -> i16 {
@@ -239,6 +279,17 @@ impl Default for Compat {
             ciudades_faccion: true,
             constitucion_minima_vida: 16,
             corregir_resucitar: true,
+            contrasena_respeta_mayusculas: true,
+            validar_atributos_creacion: true,
+            drop_probabilidad_por_objeto: true,
+            distribucion_vida_013: true,
+            pocion_anti_estupidez: true,
+            tope_pociones_atributo: true,
+            oro_npc_sin_usuario_al_piso: true,
+            facciones_013: true,
+            ignorar_fin_comercio_sin_comercio: true,
+            sacerdotes_faccion: true,
+            hogar_por_faccion: true,
         }
     }
 }
@@ -331,6 +382,14 @@ mod tests {
         let d = Config::from_toml(include_str!("../../../deploy/server.toml")).unwrap();
         assert!(d.compat.hogar_sacerdote && d.compat.ciudades_faccion);
         assert_eq!(d.compat.constitucion_minima_vida, 16);
+        // D-079..D-089: activadas por defecto (sin la clave, en el ejemplo y en el despliegue).
+        for x in [&c.compat, &d.compat, &Compat::default()] {
+            assert!(x.validar_atributos_creacion && x.drop_probabilidad_por_objeto);
+            assert!(x.distribucion_vida_013 && x.pocion_anti_estupidez);
+            assert!(x.tope_pociones_atributo && x.oro_npc_sin_usuario_al_piso);
+            assert!(x.facciones_013 && x.ignorar_fin_comercio_sin_comercio);
+            assert!(x.sacerdotes_faccion && x.hogar_por_faccion);
+        }
     }
 
     #[test]

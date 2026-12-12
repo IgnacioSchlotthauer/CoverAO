@@ -134,7 +134,11 @@ impl App {
             self.v_mapa_local();
         }
         if self.v.mapa {
-            self.v_mapa_mundo();
+            if cl {
+                self.con_windows(App::v_mapa_mundo);
+            } else {
+                self.v_mapa_mundo();
+            }
         }
         if self.v.info.is_some() {
             if cl {
@@ -411,7 +415,7 @@ impl App {
                 v.scroll = 0;
             }
         }
-        let lista = if v.pestana == 0 { &self.v.armas_herrero } else { &self.v.armaduras_herrero };
+        let lista = if v.pestana == 0 { self.v.armas_herrero.clone() } else { self.v.armaduras_herrero.clone() };
         let items: Vec<String> = lista.iter().map(|s| format!("{} (hierro {}, plata {}, oro {})", s.name, s.ling_h, s.ling_p, s.ling_o)).collect();
         let indices: Vec<i16> = lista.iter().map(|s| s.index).collect();
         if let Some((i, doble)) = self.ui.lista(r(a.x + 12.0, a.y + 58.0, a.w - 24.0, 246.0), &items, v.sel, &mut v.scroll, 17.0) {
@@ -420,15 +424,35 @@ impl App {
                 self.enviar(C::CraftBlacksmith { item: indices[i] });
             }
         }
-        if self.ui.boton_ex(r(a.x + 12.0, a.y + a.h - 40.0, 150.0, 28.0), "Construir", v.sel.is_some()) {
+        let nombres: Vec<String> = lista.iter().map(|s| s.name.clone()).collect();
+        if let Some(n) = self.construir_n_nueva(a, &mut v.cantidad, v.sel.is_some()) {
             if let Some(i) = v.sel {
-                self.enviar(C::CraftBlacksmith { item: indices[i] });
+                self.fabricar(false, indices[i], &nombres[i], n);
             }
         }
         if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0), "Cerrar") {
             return;
         }
         self.v.herrero = Some(v);
+    }
+
+    /// Cantidad y *Construir* (o *Detener* con una tanda en curso) de la interfaz nueva.
+    fn construir_n_nueva(&mut self, a: R, texto: &mut String, hay_sel: bool) -> Option<u32> {
+        let y = a.y + a.h - 40.0;
+        self.ui.texto("Cantidad", a.x + 172.0, y + 7.0, 13.0, ui::C_TEXTO);
+        let enter = self.ui.campo("fabricar.cantidad", r(a.x + 232.0, y + 3.0, 44.0, 22.0), texto, OpcCampo { clave: false, max: 3, solo_numeros: true });
+        if let Some(f) = self.fabricacion.clone() {
+            self.ui.texto(&f.estado(), a.x + 12.0, a.y + a.h - 58.0, 12.0, Color::from_rgba(120, 230, 120, 255));
+            if self.ui.boton(r(a.x + 12.0, y, 150.0, 28.0), "Detener") {
+                self.detener_fabricacion("");
+            }
+            return None;
+        }
+        if self.ui.boton_ex(r(a.x + 12.0, y, 150.0, 28.0), "Construir", hay_sel) || (enter && hay_sel) {
+            self.ui.foco = None;
+            return Some(crate::fabricar::cantidad(texto));
+        }
+        None
     }
 
     fn v_carpintero(&mut self) {
@@ -446,9 +470,10 @@ impl App {
                 self.enviar(C::CraftCarpenter { item: indices[i] });
             }
         }
-        if self.ui.boton_ex(r(a.x + 12.0, a.y + a.h - 40.0, 150.0, 28.0), "Construir", v.sel.is_some()) {
+        let nombres: Vec<String> = self.v.objetos_carp.iter().map(|s| s.name.clone()).collect();
+        if let Some(n) = self.construir_n_nueva(a, &mut v.cantidad, v.sel.is_some()) {
             if let Some(i) = v.sel {
-                self.enviar(C::CraftCarpenter { item: indices[i] });
+                self.fabricar(true, indices[i], &nombres[i], n);
             }
         }
         if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0), "Cerrar") {
@@ -948,7 +973,7 @@ impl App {
     // ------------------------------------------------------------------ Opciones
 
     pub fn abrir_opciones(&mut self) {
-        self.v.opciones = Some(VOpciones { cfg: self.cfg.clone(), esperando_tecla: None, pestana: 0 });
+        self.v.opciones = Some(VOpciones { cfg: self.cfg.clone(), esperando_tecla: None, pestana: 0, claves: Default::default() });
     }
 
     pub fn v_opciones(&mut self) {
@@ -983,6 +1008,8 @@ impl App {
                 self.ui.casilla(x, y, "Suavizar la imagen al agrandarla", &mut c.suavizado);
                 y += 26.0;
                 self.ui.casilla(x, y, "Mostrar FPS", &mut c.mostrar_fps);
+                y += 26.0;
+                self.ui.casilla(x, y, "Cursores del juego (mira para hechizos, herramienta al trabajar)", &mut c.cursor_propio);
                 y += 34.0;
                 let fps = if c.fps_maximo == 0 { "sin límite".to_string() } else { c.fps_maximo.to_string() };
                 self.ui.texto(&format!("Límite de FPS: {fps}"), x, y + 4.0, 13.0, ui::C_TEXTO);

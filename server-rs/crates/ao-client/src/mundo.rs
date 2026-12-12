@@ -142,31 +142,41 @@ fn idx(x: i32, y: i32) -> usize {
     ((y - 1) * 100 + (x - 1)) as usize
 }
 
-/// Color de nombre según `Priv` en `MakeChar`.
-pub fn color_priv_crear(p: u8) -> Option<Color> {
-    let c = |r: u8, g: u8, b: u8| Some(Color::from_rgba(r, g, b, 255));
-    match p {
-        1 => c(128, 128, 128),
-        2 => c(30, 60, 255),
-        3 => c(220, 0, 0),
-        4 => c(255, 128, 0),
-        5 => c(232, 225, 0),
-        6 => c(0, 190, 180),
-        _ => None,
-    }
+/// Colores del nombre sobre los personajes, por facción.
+///
+/// El servidor manda la facción en `CharacterCreate.privileges` y en
+/// `CharStatus.priv_` (`UserTypeColor` del VB6). Para cambiar un color basta
+/// con tocar esta tabla: (código que manda el servidor, facción, R, G, B).
+pub const COLORES_NOMBRE: [(u8, &str, u8, u8, u8); 6] = [
+    (1, "Renegado", 160, 160, 160),
+    (2, "Ciudadano imperial", 70, 130, 255),
+    (6, "Armada Real", 70, 130, 255),
+    (3, "Fuerzas del Caos", 230, 30, 30),
+    (4, "Milicia / República", 255, 140, 0),
+    (5, "Staff (GM)", 232, 225, 0),
+];
+
+/// Código de renegado (gris), usado cuando `UpdateTagAndStatus` avisa que el
+/// personaje pasó a ser criminal.
+pub const PRIV_RENEGADO: u8 = 1;
+
+/// Color de nombre según el código de facción que manda el servidor.
+pub fn color_faccion(p: u8) -> Option<Color> {
+    COLORES_NOMBRE
+        .iter()
+        .find(|c| c.0 == p)
+        .map(|&(_, _, r, g, b)| Color::from_rgba(r, g, b, 255))
 }
 
-/// Color de nombre según `Priv` en `HandleCharStatus`.
-pub fn color_priv_estado(p: u8) -> Option<Color> {
-    let c = |r: u8, g: u8, b: u8| Some(Color::from_rgba(r, g, b, 255));
-    match p {
-        1 => c(128, 128, 128),
-        2 => c(30, 60, 255),
-        3 => c(255, 0, 0),
-        4 => c(255, 128, 0),
-        5 => c(0, 160, 0),
-        6 => c(190, 220, 0),
-        _ => None,
+/// Código de facción a usar tras un `UpdateTagAndStatus`: el servidor sólo
+/// dice si es renegado o no. Si pasó a renegado y era ciudadano, armada o
+/// miliciano, queda gris; si dejó de serlo y figuraba renegado, se deja como
+/// está hasta que llegue el `CharStatus` con la facción real.
+pub fn priv_tras_estado(actual: u8, criminal: bool) -> u8 {
+    if criminal && matches!(actual, 2 | 4 | 6) {
+        PRIV_RENEGADO
+    } else {
+        actual
     }
 }
 
@@ -328,7 +338,7 @@ impl Mundo {
         p.x = x;
         p.y = y;
         p.muerto = cabeza == CABEZA_FANTASMA;
-        if let Some(c) = color_priv_crear(p.privilegios) {
+        if let Some(c) = color_faccion(p.privilegios) {
             p.color_nombre = Some(c);
         }
         poner_aura(r, p);
@@ -953,5 +963,38 @@ mod tests {
         let mut m = Mundo::new();
         m.cambio_de_area(50, 50);
         assert_eq!(m.area, (36, 62, 36, 62));
+    }
+}
+
+#[cfg(test)]
+mod tests_colores {
+    use super::*;
+
+    #[test]
+    fn colores_por_faccion() {
+        let rgb = |p| color_faccion(p).map(|c| ((c.r * 255.0) as u8, (c.g * 255.0) as u8, (c.b * 255.0) as u8));
+        // Imperiales (ciudadano y armada) comparten el azul.
+        assert_eq!(rgb(2), rgb(6));
+        let azul = rgb(2).unwrap();
+        assert!(azul.2 > azul.0 && azul.2 > azul.1);
+        let gris = rgb(1).unwrap();
+        assert!(gris.0 == gris.1 && gris.1 == gris.2);
+        let rojo = rgb(3).unwrap();
+        assert!(rojo.0 > 200 && rojo.1 < 80 && rojo.2 < 80);
+        let naranja = rgb(4).unwrap();
+        assert!(naranja.0 == 255 && naranja.1 > 100 && naranja.2 < 50);
+        assert!(rgb(0).is_none());
+        assert!(rgb(9).is_none());
+    }
+
+    #[test]
+    fn pasar_a_renegado() {
+        assert_eq!(priv_tras_estado(2, true), PRIV_RENEGADO);
+        assert_eq!(priv_tras_estado(6, true), PRIV_RENEGADO);
+        assert_eq!(priv_tras_estado(4, true), PRIV_RENEGADO);
+        assert_eq!(priv_tras_estado(3, true), 3);
+        assert_eq!(priv_tras_estado(5, true), 5);
+        assert_eq!(priv_tras_estado(1, false), 1);
+        assert_eq!(priv_tras_estado(2, false), 2);
     }
 }

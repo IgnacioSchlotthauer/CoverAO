@@ -254,12 +254,16 @@ pub struct VHerrero {
     pub pestana: usize,
     pub sel: Option<usize>,
     pub scroll: usize,
+    /// Cantidad a fabricar (vacío = 1; ver [`crate::fabricar`]).
+    pub cantidad: String,
 }
 
 #[derive(Default)]
 pub struct VCarpintero {
     pub sel: Option<usize>,
     pub scroll: usize,
+    /// Cantidad a fabricar (vacío = 1).
+    pub cantidad: String,
 }
 
 /// Ventana genérica con una lista de textos (listas de GM, clanes, criaturas...).
@@ -311,6 +315,8 @@ pub struct VOpciones {
     pub cfg: Config,
     pub esperando_tecla: Option<usize>,
     pub pestana: usize,
+    /// Solapa *Cuenta*: contraseña actual, nueva y repetida.
+    pub claves: [String; 3],
 }
 
 /// Ventana para asignar un macro a una tecla F.
@@ -473,6 +479,24 @@ pub struct App {
     pub mapa_local_rt: Option<(i16, RenderTarget)>,
     /// Mapa del mundo armado con los mapas (ver [`crate::mapa_mundo`]).
     pub mapa_mundo: crate::mapa_mundo::Estado,
+    /// Objeto o hechizo que se está arrastrando a la barra de atajos.
+    pub arrastre: Option<crate::atajos::Arrastre>,
+    /// El cursor del sistema está escondido (se dibuja el del juego).
+    pub cursor_oculto: bool,
+    /// Estado del servidor en la pantalla de conexión.
+    pub sonda: crate::sonda::Sonda,
+    /// Mostrar la contraseña en la pantalla de conexión.
+    pub ver_clave: bool,
+    /// Aviso que se muestra dentro del panel de conexión (en vez de una ventana suelta).
+    pub aviso_login: Option<String>,
+    /// Ya se pidió la música del menú.
+    pub musica_menu: bool,
+    /// Textura del guantelete (cursor normal), cargada la primera vez.
+    pub cursor_tex: Option<macroquad::texture::Texture2D>,
+    /// "Fabricar N" de herrería o carpintería en curso (ver [`crate::fabricar`]).
+    pub fabricacion: Option<crate::fabricar::Fabricacion>,
+    /// Contraseña nueva pedida desde Opciones → Cuenta, hasta que el servidor conteste.
+    pub clave_pedida: Option<String>,
 }
 
 impl App {
@@ -547,6 +571,15 @@ impl App {
             datos: None,
             mapa_local_rt: None,
             mapa_mundo: Default::default(),
+            arrastre: None,
+            cursor_oculto: false,
+            sonda: Default::default(),
+            ver_clave: false,
+            aviso_login: None,
+            musica_menu: false,
+            cursor_tex: None,
+            fabricacion: None,
+            clave_pedida: None,
         }
     }
 
@@ -624,6 +657,9 @@ impl App {
         self.hech_sel = None;
         self.v = Ventanas::default();
         self.macro_trabajo = None;
+        self.arrastre = None;
+        self.fabricacion = None;
+        self.clave_pedida = None;
         self.auto_uso = None;
         self.mapa_local_rt = None;
         self.usando_skill = 0;
