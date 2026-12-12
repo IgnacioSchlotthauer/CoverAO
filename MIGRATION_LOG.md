@@ -633,3 +633,11 @@ Hallazgos sobre los datos originales (no son bugs del servidor; el VB6 se compor
 - 50 de los 123 bichos hostiles no tienen `GiveGLD` (animales, elementales, etc.): no dan oro por
   diseño. Los que sí tienen dan `GiveGLD × 40` (FileIO.bas:2015) al piso, o al bolsillo si pasa de
   100.001 (MODULO_NPCs.bas:691).
+
+## D-069 — Oro para los bichos que no daban (pedido del dueño del juego)
+
+30 bichos hostiles sin `GiveGLD` reciben uno proporcional a su vida: la mediana de `GiveGLD/MaxHP`
+de los bichos con vida parecida (entre la mitad y el doble) que sí daban oro. Quedan afuera las
+invocaciones y familiares (los de `NumNpc` en Hechizos.dat y los marcados `'Invocado`/`'FAMILIAR`,
+para que no se pueda farmear oro invocando), el Lobo y el Zombie mágicos y el Bardo de las ciudades.
+Va en `datos-editados/Dat/NPCs.dat`; `Servidor/` no se toca.
