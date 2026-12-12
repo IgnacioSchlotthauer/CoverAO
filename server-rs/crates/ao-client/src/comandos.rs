@@ -37,10 +37,12 @@ pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un
 
 /// Comandos que se mandan tal cual al servidor nuevo (`PaqueteExtraCliente::Comando`, D-175):
 /// el servidor los separa y contesta por consola.
-pub const COMANDOS_EXTRA: [&str; 14] = [
+pub const COMANDOS_EXTRA: [&str; 16] = [
     "GLOBAL", "FMSG", "RETAR", "OFERTAR", "SUBASTA", "CORREO", "MUTEGLOBAL", "ACTIVARGLOBAL",
     // D-205 / D-206: amigos y casamiento.
     "ADDAMIGO", "DELAMIGO", "AMSG", "CASAR", "ACEPTO", "DIVORCIO",
+    // D-266: Cazarecompensas.
+    "BUSCADOS", "OFRECER",
 ];
 
 /// Pregunta antes de `/TRANSFERIR`.
@@ -524,9 +526,11 @@ impl App {
                 }
                 "CI" => {
                     if hay {
-                        match num::<i16>(&a0) {
-                            Some(o) => self.enviar(C::CreateItem { obj: o }),
-                            None => self.aviso("Objeto incorrecto. Utilice /ci OBJETO."),
+                        // Como `ProtocolCmdParse`: `/CI objeto [cantidad]`, 1 si no se dice.
+                        let cant = if n > 1 { todos.get(1).and_then(|c| num::<i16>(c)) } else { Some(1) };
+                        match (num::<i16>(&a0), cant) {
+                            (Some(o), Some(c)) => self.enviar_crear_item(o, c),
+                            _ => self.aviso("Objeto incorrecto. Utilice /ci OBJETO."),
                         }
                     }
                 }

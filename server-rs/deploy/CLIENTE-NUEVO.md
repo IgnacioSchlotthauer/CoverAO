@@ -195,7 +195,8 @@ Sólo con este cliente (el viejo no tiene cómo mandarlos).
   trae y *Borrar* la tira (primero hay que retirar lo adjunto). Abajo escribís una carta nueva:
   destinatario, mensaje y, si querés, un objeto del inventario con su cantidad y oro. Mandar una
   carta cuesta 1750 monedas; cada personaje guarda hasta 10. Llega aunque el otro no esté
-  conectado y al entrar al juego te avisa si tenés cartas nuevas. Lejos del banco, `/CORREO` sólo dice cuántas
+  conectado y al entrar al juego te avisa si tenés cartas nuevas. Si el servidor rechaza la carta
+  (por ejemplo, un objeto que no se puede mandar), el borrador queda para corregirlo. Lejos del banco, `/CORREO` sólo dice cuántas
   tenés.
 - **Reto 1 contra 1**: `/RETAR nombre` (o `/RETAR nombre 5000` para apostar oro). El otro acepta
   escribiendo `/RETAR tunombre` antes de un minuto. Los dos tienen que estar en una ciudad (zona

@@ -122,6 +122,9 @@ pub struct ObjData {
     pub milicia: i16,
     pub staff_power: i16,
     pub no_se_cae: i16,
+    /// D-268: `Jerarquia=` (1 o 2) de las armaduras de facción: qué rango hace falta para
+    /// comprarlas con `[compat] armaduras_faccion_venta`. El VB6 no la lee.
+    pub jerarquia: u8,
     pub anillo_power: i16,
     pub staff_damage_bonus: i16,
     pub defensa_magica_max: i16,
@@ -425,6 +428,7 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     o.raza_enana = vb(&g("RazaEnana"))?;
     o.min_elv = vb(&g("MinELV"))?;
     o.no_se_cae = vi(&g("NoSeCae"))?;
+    o.jerarquia = vb(&g("Jerarquia")).unwrap_or(0);
     o.valor = vl(&g("Valor"))?;
     o.crucial = vb(&g("Crucial"))?;
     o.cerrada = vi(&g("abierta"))?;

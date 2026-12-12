@@ -248,6 +248,9 @@ pub struct UserFlags {
     pub seguro: bool,
     pub seguro_resu: bool,
     pub duracion_efecto: i32,
+    /// D-261: defensa de un hechizo `SubeTipo` (positiva o negativa) y cuántos ciclos le quedan.
+    pub def_hechizo: i16,
+    pub def_hechizo_cont: i32,
     pub target_npc: i16,
     pub target_npc_tipo: i32,
     pub npc_inv: i16,

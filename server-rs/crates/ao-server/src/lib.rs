@@ -106,6 +106,10 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         entrada_sin_expulsar: cfg.compat.entrada_sin_expulsar,
         party_aviso_rechazo: cfg.compat.party_aviso_rechazo,
         arma_inicial_por_clase: cfg.compat.arma_inicial_por_clase,
+        ayuda_por_bando: cfg.compat.ayuda_por_bando,
+        hechizo_defensa: cfg.compat.hechizo_defensa,
+        buscados: cfg.compat.buscados,
+        armaduras_faccion_venta: cfg.compat.armaduras_faccion_venta,
         mapa_duelo: cfg.compat.mapa_duelo,
         mapa_death: cfg.compat.mapa_death,
     };

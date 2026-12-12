@@ -208,12 +208,32 @@ impl App {
     /// Atiende un paquete del servidor.
     pub fn paquete(&mut self, p: ServerPacket) {
         use ServerPacket as S;
+        // Las ventanas de información y de lista se reusan: si ya estaba abierta (detrás de la
+        // que pidió los datos, p. ej. las noticias del clan detrás de la administración) los
+        // datos nuevos la traen al frente (C-160).
+        let al_frente = match &p {
+            S::GuildNews { .. } | S::CharacterInfo { .. } | S::GuildDetails { .. } => Some(Vid::Info),
+            S::GuildList { .. }
+            | S::TrainerCreatureList { .. }
+            | S::SpawnList { .. }
+            | S::ShowSOSForm { .. }
+            | S::UserNameList { .. }
+            | S::AlianceProposalsList { .. }
+            | S::PeaceProposalsList { .. } => Some(Vid::Lista),
+            _ => None,
+        };
+        if let Some(v) = al_frente {
+            self.v.al_frente(v);
+        }
         match p {
             S::Logged => {
                 self.logged = true;
                 self.pantalla = Pantalla::Juego;
                 self.reentrar_cuenta = false;
-                self.consola.clear();
+                // La consola se limpia al pedir entrar (`LoginExistingChar`/`LoginNewChar`), no
+                // acá: lo que el servidor manda antes de `Logged` (MOTD, cartas sin leer,
+                // misiones, récord de usuarios) se borraba. `HandleLogged` del VB6 no la limpia
+                // (C-160).
                 self.proximo_ping = get_time() + 1.0;
                 self.dar_consejo();
                 crate::registro::info("entró al juego");

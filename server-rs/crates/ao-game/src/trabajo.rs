@@ -249,6 +249,10 @@ impl World {
             }
             u.ch.head = u.orig_char.head;
             u.flags.montando = 1;
+            if v09 {
+                // D-264: V0.9 `DoEquita` esconde el arma al montar.
+                u.ch.weapon_anim = NINGUN_ARMA;
+            }
         } else {
             self.users[ui as usize].flags.montando = 0;
             if v09 {
@@ -264,6 +268,22 @@ impl World {
                     self.users[ui as usize].ch.body = self.obj(armour)?.ropaje;
                 } else {
                     self.dar_cuerpo_desnudo(ui);
+                }
+                if v09 {
+                    // D-264: V0.9 vuelve a mostrar escudo, arma y casco al bajar.
+                    let (e, w, c) = {
+                        let i = &self.users[ui as usize].invent;
+                        (i.escudo_eqp_obj_index, i.weapon_eqp_obj_index, i.casco_eqp_obj_index)
+                    };
+                    if e > 0 {
+                        self.users[ui as usize].ch.shield_anim = self.obj(e)?.shield_anim;
+                    }
+                    if w > 0 {
+                        self.users[ui as usize].ch.weapon_anim = self.obj(w)?.weapon_anim;
+                    }
+                    if c > 0 {
+                        self.users[ui as usize].ch.casco_anim = self.obj(c)?.casco_anim;
+                    }
                 }
             } else {
                 let u = &mut self.users[ui as usize];

@@ -215,6 +215,8 @@ impl World {
         // El bloque de TriggerZonaPelea compara criminal() consigo mismo: no hace nada.
         self.flush_buffer(victim);
         tracing::info!(target: "asesinatos", "{an} asesino a {vn}");
+        // D-267: recompensa del Cazarecompensas.
+        self.cobrar_recompensa(victim, attacker);
     }
 
     /// `ContarMuerte` (Modulo_UsUaRiOs.bas:1291). Los contadores son `Integer` y la sub no

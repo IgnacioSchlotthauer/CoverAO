@@ -384,7 +384,7 @@ fn textos_de_ayuda_y_bienvenida() {
     let motd: Vec<_> = s.w.data.motd.iter().map(|m| m.texto.clone()).collect();
     assert!((2..=3).contains(&motd.len()), "{motd:?}");
     assert!(motd.iter().any(|l| l.contains("/AYUDA")));
-    assert!(motd.iter().any(|l| l.contains("cliente nuevo")));
+    assert!(motd.iter().any(|l| l.contains("/GLOBAL")));
     assert!(motd.iter().all(|l| l.matches('~').count() == 5), "cada línea termina con ~R~G~B~n~c: {motd:?}");
 }
 

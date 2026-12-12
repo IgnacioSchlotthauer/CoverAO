@@ -385,6 +385,8 @@ pub struct VCorreo {
     pub scroll_texto: usize,
     /// Ya llegó alguna bandeja (si no, el servidor no tiene correo).
     pub con_servidor: bool,
+    /// Cuándo se mandó la carta que todavía no confirmó el servidor (Enviar queda apagado).
+    pub enviando: Option<f64>,
 }
 
 /// `frmPanelGm`.
@@ -847,6 +849,14 @@ impl App {
     pub fn enviar(&mut self, p: ClientPacket) {
         if let Some(red) = self.red.as_mut() {
             red.enviar(p);
+        }
+    }
+
+    /// `/CI objeto cantidad`: el paquete `CreateItem` del VB6 lleva la cantidad después del
+    /// objeto (`WriteCreateItem`), pero `ClientPacket::CreateItem` sólo trae el objeto.
+    pub fn enviar_crear_item(&mut self, obj: i16, cantidad: i16) {
+        if let Some(red) = self.red.as_mut() {
+            red.enviar_con_cola(ClientPacket::CreateItem { obj }, &cantidad.to_le_bytes());
         }
     }
 

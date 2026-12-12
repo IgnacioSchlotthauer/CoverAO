@@ -64,6 +64,10 @@ pub struct EstadoMundo {
     pub subasta_cargada: bool,
     /// Segundos desde el último guardado de la subasta.
     pub subasta_sin_guardar: i32,
+    /// D-267: buscados del Cazarecompensas: nombre en mayúsculas → (nombre, oro).
+    pub buscados: HashMap<String, (String, i32)>,
+    /// `Buscados.dat` ya se leyó del disco.
+    pub buscados_cargados: bool,
 }
 
 /// Estado de un usuario (se limpia al entrar).
@@ -140,6 +144,9 @@ impl World {
             "CASAR" => self.casar(ui, args),
             "ACEPTO" => self.aceptar_casamiento(ui, args),
             "DIVORCIO" => self.divorciar(ui),
+            // D-267: buscados del Cazarecompensas (`buscados.rs`).
+            "BUSCADOS" => self.listar_buscados(ui),
+            "OFRECER" => self.ofrecer_recompensa(ui, args)?,
             _ => self.info(ui, "Comando desconocido."),
         }
         Ok(())

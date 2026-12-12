@@ -268,8 +268,12 @@ RangoX=8
 RangoY=6
 Correa=14
 RadioAlerta=10
-MaxGuardias=3
-IntervaloHechizo=5000
+MaxGuardias=2
+IntervaloHechizo=10000
 ProbInmovilizar=20
 DuracionInmovilizar=1500
 AtacaNewbies=0
+; Contra intrusos de nivel menor a NivelDesafio, cada golpe o hechizo que acierta
+; saca al menos DanoMinimo % de la vida maxima (55 = un golpe y un hechizo lo matan).
+NivelDesafio=40
+DanoMinimo=55

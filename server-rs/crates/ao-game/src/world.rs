@@ -277,6 +277,7 @@ pub struct GameOptions {
     /// D-252: montar y navegar como V0.9 (`DoEquita`, `DoNavega`): la montura pide su `MinSkill`
     /// de Equitación, no se monta en un dungeon (zona `DUNGEON`) ni en `Trigger >= 20` (con
     /// aviso), subir al barco baja de la montura, y montar o subir al barco te vuelve visible.
+    /// D-264: montado no se ve el arma y al bajar vuelven escudo, arma y casco.
     pub montar_navegar_v09: bool,
     /// D-175: `/GLOBAL` (chat global, pestaña "Global" del cliente nuevo) y `/FMSG` (chat de
     /// tu ejército), con nivel mínimo, intervalo anti-spam y `/MUTEGLOBAL` / `/ACTIVARGLOBAL`
@@ -331,6 +332,25 @@ pub struct GameOptions {
     /// D-236: arma inicial por clase como CoverAO V0.9 (`Dat/NACIMIENTO.ini`). El VB6 le da a
     /// todos el "Martillo de Piedra (Newbies)" (574).
     pub arma_inicial_por_clase: bool,
+    /// D-260 (REFERENCIA-IMPERIUM #6, `PuedeAyudar` de V0.9 e InmortalAO): con `alineacion`, los
+    /// hechizos de ayuda (curar, remover parálisis, resucitar, subir atributos...) sólo se tiran
+    /// sobre el propio bando fuera de las zonas de pelea: ciudadano o Armada ayuda sólo a
+    /// ciudadanos o Armada, republicano o Milicia sólo a republicanos o Milicia; renegados y
+    /// Caos ayudan a cualquiera. El VB6 sólo frena a la Armada que ayuda a criminales.
+    pub ayuda_por_bando: bool,
+    /// D-261 (AUDITORIA-3 fila 15): `SubeTipo`/`MinDef`/`MaxDef` de `Hechizos.dat` (82 "Intimidar
+    /// al espíritu" -20, 83 "Cobijo seguro de Leomundo" +40) dan defensa temporal que se resta
+    /// (o se suma) al daño físico recibido, como el "aura" (`eMinDef`/`dMinDef`) de InmortalAO.
+    /// El VB6 no lee esas claves.
+    pub hechizo_defensa: bool,
+    /// D-267 (REFERENCIA-IMPERIUM #40): el Cazarecompensas (`NpcType = 10`) atiende `/BUSCADOS`
+    /// y `/OFRECER nick cantidad`; quien mata al buscado fuera de una arena cobra la recompensa
+    /// en su bóveda (`Buscados.dat`). El VB6 no hace nada con el NPC.
+    pub buscados: bool,
+    /// D-268: las armaduras de facción (`Real`/`Caos`/`Milicia`) se compran en los intendentes
+    /// de cada ejército sólo siendo del ejército (1ª Jerarquía) y con el rango de la 2ª (6 en
+    /// Armada y Caos, 4 en la Milicia); ninguna se vende a un NPC. El VB6 sólo las regala.
+    pub armaduras_faccion_venta: bool,
 }
 
 impl Default for GameOptions {
@@ -414,6 +434,10 @@ impl Default for GameOptions {
             entrada_sin_expulsar: false,
             party_aviso_rechazo: false,
             arma_inicial_por_clase: false,
+            ayuda_por_bando: false,
+            hechizo_defensa: false,
+            buscados: false,
+            armaduras_faccion_venta: false,
         }
     }
 }

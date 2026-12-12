@@ -99,8 +99,8 @@ impl World {
                         // Silencioso: el chequeo de "ayudar a un criminal" de los hechizos
                         // comunes avisaría una vez por cada uno.
                         !(self.trigger_zona_pelea(ui, u2) != trigger6::PERMITE
-                            && self.criminal(u2)
-                            && !self.criminal(ui))
+                            && ((self.criminal(u2) && !self.criminal(ui))
+                                || self.ayuda_bloqueada_por_bando(ui, u2)))
                     } else {
                         u2 != ui
                     };

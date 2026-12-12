@@ -175,11 +175,19 @@ impl Red {
     }
 
     pub fn enviar(&mut self, p: ClientPacket) {
+        self.enviar_con_cola(p, &[]);
+    }
+
+    /// Manda `p` seguido de `cola` en una sola escritura. Para los paquetes cuyo último campo
+    /// el servidor lee aparte de la cola (`/CI` lee la cantidad después de validar, R-019/R-091)
+    /// y que `ClientPacket` no trae.
+    pub fn enviar_con_cola(&mut self, p: ClientPacket, cola: &[u8]) {
         let Some(s) = self.escritor.as_mut() else {
             return;
         };
         match ao_protocol::encode_client(std::slice::from_ref(&p)) {
-            Ok(b) => {
+            Ok(mut b) => {
+                b.extend_from_slice(cola);
                 self.enviados += b.len() as u64;
                 if let Err(e) = s.write_all(&b) {
                     crate::registro::error(&format!("no se pudo enviar: {e}"));

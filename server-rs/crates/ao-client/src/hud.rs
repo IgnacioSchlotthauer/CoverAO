@@ -432,7 +432,7 @@ impl App {
     pub fn teclas_globales(&mut self) {
         let t = self.cfg.teclas.clone();
         let escribiendo = self.escribiendo || self.ui.foco.is_some();
-        if escribiendo {
+        if escribiendo || self.v.alguna_modal() || !self.mensajes.is_empty() {
             return;
         }
         if self.apretada(&t.mostrar_fps) {

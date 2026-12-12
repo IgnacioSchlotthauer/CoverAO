@@ -1750,6 +1750,8 @@ impl World {
         f.ban = 0;
         f.escondido = 0;
         f.duracion_efecto = 0;
+        f.def_hechizo = 0;
+        f.def_hechizo_cont = 0;
         f.npc_inv = 0;
         f.stats_changed = 0;
         f.target_npc = 0;

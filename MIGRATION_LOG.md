@@ -2425,3 +2425,187 @@ tres "Detalles" de la administración del clan, "Luchar" del entrenador, "Detall
 de propuestas de paz y alianza y "Ofrecer" del comercio entre usuarios sin objeto elegido (como ya
 hacían Party y la interfaz nueva). En Estadísticas, "Caídas en batalla" y "Estado" no muestran valor:
 el VB6 tampoco los llenaba y `MiniStats` no trae esos datos.
+
+## C-160 — `/CI` manda la cantidad
+
+El servidor (como el VB6, `WriteCreateItem`) lee un `Integer` de cantidad después del número de
+objeto, pero `ClientPacket::CreateItem` sólo lleva el objeto: el paquete quedaba incompleto y el
+GM no recibía nada. `/CI objeto [cantidad]` (cantidad 1 si se omite) se manda con
+`App::enviar_crear_item`, que agrega los dos bytes al mismo envío (`Red::enviar_con_cola`).
+Probado en pantalla con un personaje Dios: antes sólo salía el mensaje, ahora los objetos caen al
+piso.
+
+## C-161 — Un diálogo modal tapa el mouse de las ventanas de abajo
+
+Con una ventana no modal abierta (por ejemplo "Noticias" de la administración del clan), un modal
+encima ("Sitio web del clan") dejaba que la ventana de abajo recibiera los clics: el texto se
+escribía en Noticias y "Aceptar" apretaba "Actualizar", que guardaba la dirección como noticia del
+clan. `dibujar_no_modal` ahora les tapa el mouse a todas las no modales mientras hay un modal
+(`alguna_modal()`), y un clic con un modal abierto no trae ninguna ventana al frente.
+
+## C-162 — Info y listas pedidas al servidor salen al frente
+
+Si la ventana de Info o de Lista ya estaba abierta (las noticias del clan que llegan al entrar), la
+respuesta de "Detalles", "Lista de clanes", criaturas del entrenador, etc. se cargaba en esa ventana
+pero quedaba detrás de la que la pidió. `juego.rs` trae `Vid::Info` (GuildNews, CharacterInfo,
+GuildDetails) o `Vid::Lista` (GuildList, TrainerCreatureList, SpawnList, ShowSOSForm,
+UserNameList, propuestas de alianza y de paz) al frente al recibir el paquete.
+
+## C-163 — La consola no se borra al recibir `Logged`
+
+El servidor manda el mensaje del día, "Amigos conectados" y "Tenés N carta(s) sin leer" antes de
+`Logged`, y el cliente borraba la consola al recibirlo, así que el jugador nunca los veía. Ahora se
+borra al mandar `LoginExistingChar`/`LoginNewChar` (`pantallas.rs`).
+
+## C-164 — Las teclas globales no actúan con un modal abierto
+
+M (música), F4, F5 y el resto de `teclas_globales` funcionaban con una pregunta o con Opciones
+abiertas: escribir "/AMIGOS" en el diálogo de amistad prendía la música. `main.rs` y
+`hud.rs::teclas_globales` no las procesan si hay un modal (`alguna_modal()`) o un mensaje en
+pantalla.
+
+## C-165 — Correo: la carta no se borra si el servidor la rechaza
+
+"Enviar" borraba el formulario aunque el servidor contestara "Ese objeto no se puede mandar por
+correo" o faltara oro. Ahora el borrador queda; se borra sólo cuando llega "El mensaje fue enviado
+correctamente." dentro de los 3 s del envío (`foro::carta_enviada`, llamado desde
+`al_mensaje_servidor`). Mientras espera, "Enviar" queda deshabilitado para no mandar dos veces. Test
+`la_carta_se_borra_solo_si_salio`.
+
+## C-166 — Recorrida de oficios, banco, clan, facción, misiones, torneo, correo y comercio
+
+Probado en pantalla con el cliente nuevo y datos combinados, sin errores del cliente además de
+C-160 a C-165: pesca con caña y red (cursor de trabajo, F8, aviso de distancia de la red), tala,
+minería y fundición, asignar skills libres, herrería (3 dagas, "Fabricando 2 de 3") y carpintería
+(5 flechas), barca (subir y bajar en la costa), montura, banco (objetos y oro), correo, fundar y
+administrar un clan, /ENLISTAR (respuestas del servidor), misiones de Aleroy y Markman, mapa del
+mundo (mapas, criaturas y drops), amigos, comercio entre usuarios y torneo de dos jugadores.
+
+## D-270 — Guardias "de nivel 50": letales para menores de 40, pelea para un 40 equipado
+
+Pedido del dueño: los guardias de facción tienen que ser de nivel 50; por debajo de nivel 40
+tienen que matar con un golpe y un hechizo, y a partir de 40 con equipo de tienda tiene que haber
+pelea.
+
+- `CiudadesFaccion.dat` `[DEFENSA]`: claves nuevas `NivelDesafio=40` y `DanoMinimo=55`. Contra un
+  intruso de nivel menor a `NivelDesafio`, cada golpe o hechizo de daño del guardia que acierta le
+  saca al menos `DanoMinimo` % de su vida máxima (`guardias.rs::rematar_debil`). Con 55 %, un golpe
+  y un hechizo (o dos golpes) lo matan. `NivelDesafio=0` lo apaga. También `MaxGuardias=2` e
+  `IntervaloHechizo=10000`.
+- `NPCs.dat`: guardias 6/49/13/138 con 5000 de vida, golpe 40-55, DEF 40, PoderAtaque 1500 y
+  evasión 1200; magos/sacerdotes/druidas 81-87/110/111 con 4000 de vida, golpe 30-45, DEF 30,
+  PoderAtaque 1300. Todos tiran el hechizo nuevo 125 y el Inmovilizar (24).
+- `Hechizos.dat`: hechizo 125 "Castigo de la Guardia" (60-75 de daño, un objetivo), sólo para
+  NPC (no hay pergamino).
+- Medido en `tests/guardias.rs` (sin pociones): guerrero 39 con placas, escudo y almete muere en
+  3,6-4,9 s contra un guardia; mago 30 en ~3 s. Guerrero 40 con el mismo equipo: ~35 s contra uno,
+  ~12,6 s contra dos. Mago 40 con túnica arcana y gorro: ~8 s contra uno, 3,4-5 s contra dos.
+
+## D-260 — Hechizos de ayuda sólo al propio bando (`[compat] ayuda_por_bando`, REFERENCIA-IMPERIUM #6)
+
+Lo que quedaba del #6: `PuedeAyudar` de V0.9 (`modHechizos.bas:1944`) e InmortalAO
+(`SistemaCombate.bas:1370`). Con `alineacion` y la opción, fuera de una zona de pelea (trigger 6
+≠ permite) el ciudadano o Armada sólo ayuda a ciudadanos o Armada, y el republicano o Milicia sólo
+a republicanos o Milicia; renegados y Caos ayudan a cualquiera. Vale para todos los hechizos que
+pasan por "ayudar a un criminal" (curar, remover parálisis/estupidez, resucitar, subir atributos,
+desencantar) y para los de área de ayuda (D-145), que saltean en silencio a los de otro bando.
+Mensaje: "No podés ayudar a alguien de otro bando." `alineacion.rs::puede_ayudar`.
+Tests: `faltantes_imperium.rs` `no_se_ayuda_a_otro_bando`, `el_renegado_ayuda_a_cualquiera`,
+`ayuda_por_bando_apagado`.
+
+## D-261 — Defensa temporal de los hechizos 82 y 83 (`[compat] hechizo_defensa`, AUDITORIA-3 fila 15)
+
+`SubeTipo`/`MinDef`/`MaxDef` de `Hechizos.dat` se leen (`ao-data/src/spells.rs`). Como el "aura"
+de InmortalAO (`eMinDef`/`dMinDef`, `SistemaCombate.bas:1108`): un valor positivo es ayuda (83
+"Cobijo seguro de Leomundo", +40, 1200 ciclos como las pociones) y uno negativo es ataque (82
+"Intimidar al espíritu", -20, 700 ciclos); se resta del daño físico recibido de NPC y usuarios
+(mínimo 1). Avisa "Tu defensa aumentó/bajó en N." Con la opción, la Fuerza que quita un hechizo
+se recorta a 0 en vez del error 6 del VB6 (R-039): el 82 quita 25 a 35 y si no nunca llegaba a
+aplicarse. Tests: `cobijo_de_leomundo_da_defensa_temporal`, `intimidar_baja_la_defensa_del_enemigo`,
+`hechizo_defensa_apagado`.
+
+## D-262 — Nombres del hechizo 6 y de los pergaminos 1121 y 1282 (AUDITORIA-3 fila 15)
+
+Datos: hechizo 6 "Saeta ígnea" (V0.9; era "Hame Hame Jhaa") y su pergamino 197 "Saeta Ígnea";
+pergamino 1121 "Intimidar al Espíritu (Bardos)" (decía "el"); pergamino 1282 "Remover
+Invisibilidad (Mago)" (decía "Adivinación", el hechizo 99 se llama así). El cliente nuevo toma los
+nombres del parche (`coverao-datos.json`), que arma el pipeline. Test: `nombres_de_hechizos_y_pergaminos_de_v09`.
+
+## D-263 — Hechizos sin pergamino (REFERENCIA-IMPERIUM #50)
+
+Decisión: no se crean pergaminos. 97 "Bomba mágica" es un duplicado del 8 (que enseña el
+pergamino 205; el `Desc` del 8 prometía el daño del 97 y ahora dice lo que hace, 5 puntos, igual
+que en V0.9); 100 "Llamarada" y 101 "Tempestad" son de NPC (Hechicero de Fuego 512 y de Agua 610;
+`Desc=Hechizo de NPC.`); 121-124 no los usa nadie (quedaron de eventos) y 102-120 no existen. Se
+deja `NumeroHechizos` (hay hechizos después del hueco). Comentarios `' D-263` en `Hechizos.dat`.
+Test: `hechizos_sin_pergamino_estan_justificados` (ningún NPC colocado tira un hechizo vacío).
+
+## D-264 — Montura: arma escondida y equipo al bajar (`[compat] montar_navegar_v09`, #42)
+
+Como `DoEquita` de V0.9 (`Trabajo.bas:2344-2400`): al montar no se ve el arma y al bajar vuelven
+escudo, arma y casco. La velocidad de V0.9 no es del servidor: el cliente V0.9 multiplica el
+desplazamiento por 1,2 montado (`velocidadMontando`, `TileEngine.bas:505`) y el servidor no valida
+la velocidad de caminata (ni el de V0.9 ni éste), así que lo que falta de #42 es sólo del cliente.
+Test: `montado_no_se_ve_el_arma_y_vuelve_al_bajar`.
+
+## D-265 — Objetos de alto nivel como botín de jefes (REFERENCIA-IMPERIUM #27)
+
+`datos-editados/Dat/NPCs.dat`: 32 entradas nuevas `ObjN=objeto-1-prob` (1 a 3 %) en jefes que
+están en los mapas: Pendiente del Sacrificio 1081 (Rey Dragón 590, Dragón Legendario 511, Gran
+Dragón Negro 542), Anillo de Regeneración 670, Pendiente del Experto 1149 y Báculo de Hechicero
+1147 (Garveloth 614), Brazalete del Ogro 707 (Yeti 585, Ogro Guerrero 574), anillos del Guerrero,
+Bardo, Ladrón, Combatiente, Carisma, Defensa Mágica, Ocultismo, Quinta Esencia, de las Sombras,
+pendientes del Arquero y del Asesino, Botas de Celeridad, Vara Mágica, Sortija de la Verdad, los
+cuatro orbes y las espadas Argentum, de Hielo, de Tierra y de Oro (cada uno en un jefe de su
+tema; lista en `faltantes_imperium.rs::BOTIN`). Quedan sin repartir, para que el dueño decida:
+armas y armaduras de facción de V0.9 (978, 979, 564, 655, 1249, 1250), los arpones, coronas,
+cascos y escudos especiales, ropa de eventos, Amuleto del Silencio, Anillo Espectral, sacos de oro
+y llaves de casas. Test: `los_objetos_de_alto_nivel_caen_de_jefes_colocados`.
+
+## D-266 — NPC sin colocar: entrenador y jefes (REFERENCIA-IMPERIUM #51)
+
+Mapas (copias en `datos-editados/Maps/`): Entrenador 60 en Banderbill (59, 76-52), así `/ENTRENAR`
+vuelve a servir; Dragón Rojo 520 en 810 (junto al 527); Asolador de la Muerte 618 y Vampiro
+Transformado 620 en 831 y Asolador 619 en 832 (con los demonios de 40.000 de vida). No se colocan,
+a propósito: invocaciones (elementales, fuegos fatuos, ents, tigre, oso, lobo invernal), animales
+de granja y aldeanos, Dark PleXus 602 y Alma de Morgolock 90 (no atacables / no hostiles),
+Guardias Imperiales 73/100 (los de D-120 ya cubren las ciudades), enlistadores de piratas y
+corsarios (no hay esa facción), jefes de quest 160-162 y "Propiedades" (#41). Test:
+`entrenador_y_jefes_sin_colocar_ya_estan_en_el_mundo`.
+
+## D-267 — Buscados del Cazarecompensas (`[compat] buscados`, REFERENCIA-IMPERIUM #40)
+
+`ao-game/src/buscados.rs`. Sólo existe el cliente oficial de ImperiumAO como referencia
+(`frmHunter`, `frmBuscadoInfo`, `frmagregarusuariobuscado`): reglas propias. Frente al
+Cazarecompensas (`NpcType = 10`, NPC 117): `/BUSCADOS` lista las 10 cabezas con más recompensa y
+`/OFRECER nick cantidad` suma oro de encima a la cabeza de un personaje que exista (mínimo 1.000,
+nivel 15, no la propia; anuncio a todos y aviso al buscado). Quien lo mata fuera de una arena,
+duelo o zona de pelea cobra todo en su bóveda (anuncio a todos); no se cobra entre personajes de
+la misma IP. Se guarda en `Buscados.dat` de la carpeta de guardado; log `Buscados.log`. Llegan
+por `PaqueteExtraCliente::Comando` (cliente nuevo). `Desc` del NPC 117 explica los comandos.
+Tests: `recompensa_por_una_cabeza`, `la_recompensa_no_se_cobra_desde_la_misma_conexion_ni_lejos_del_npc`,
+`buscados_apagado`.
+
+## D-268 — Armaduras de facción a la venta (`[compat] armaduras_faccion_venta`, pedido del dueño)
+
+"Armaduras faccionarias que comprás después de matar cierta cantidad de personajes, apenas mejores
+que las de tienda y que no se caen al morir."
+- `obj.dat` (1500-1593): defensa apenas mayor que la mejor de tienda para la clase (Placas Roja
+  37-42, Armadura de Asesino 30-35, túnicas 30-35): pesadas (guerrero, gladiador, paladín,
+  cazador, mercenario, y las vestimentas de miliciano de 1ª, que reciben todas las clases) 1ª 40-44
+  / 2ª 43-47, asesino 36-40 / 39-43, túnicas (clérigo, mago, bardo, druida, nigromante, hechicero
+  miliciano) 32-37 / 35-40. Precio (`Valor`, antes 0): pesadas 15.000 / 25.000, asesino 10.000 /
+  18.000, túnicas 20.000 / 30.000. Clave nueva `Jerarquia=1|2`. `NoSeCae=1` en todas (faltaba en
+  1512, 1513, 1577 y 1578, que se caían al morir: `ItemSeCae` ya respeta la marca).
+- `NPCs.dat`: intendentes 621/622 (Sagrada Orden 1ª/2ª, Nix 34), 623/624 (Caos, Orac 180) y 625
+  (Milicia, Illiandor 194); son dos por ejército porque un NPC vende hasta 25 objetos.
+- Servidor (`armaduras_faccion.rs`, `comercio.rs`): comprar una ropa de facción exige ser del
+  ejército ("Sólo los miembros de … Enlistate frente al noble con /ENLISTAR.") y, para la 2ª, el
+  rango en el que el noble la regala (6 Armada y Caos, 4 Milicia), diciendo cuántos enemigos faltan
+  (con las mismas sumas y tablas de `/RECOMPENSA`) o que pida la recompensa. Ninguna ropa de facción
+  se vende a un NPC (el VB6 dejaba vender las de la Milicia: con precio serían oro gratis).
+- Se mantiene el regalo del VB6 (1ª al enlistarse, 2ª al llegar al rango); la tienda es para
+  reponerlas o comprar la de otra raza. Las armas de facción (978, 979, 564, 655, 1249, 1250) no se
+  tocaron. `server-rs/deploy/EDITAR.md` dice cómo cambiar precios y defensas.
+Tests: `armaduras_de_faccion_apenas_mejores_que_las_de_tienda`,
+`comprar_armadura_de_faccion_pide_ejercito_y_rango`, `armaduras_faccion_venta_apagado`.

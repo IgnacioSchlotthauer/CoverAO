@@ -257,6 +257,10 @@ impl World {
                     amount: cantidad,
                     obj_index: self.npcs[ni as usize].invent.object[s].obj_index,
                 };
+                // D-268: armaduras de facción, sólo para el ejército y el rango.
+                if !self.puede_comprar_faccionaria(ui, objeto.obj_index) {
+                    return Ok(());
+                }
                 let valor = self.obj(objeto.obj_index)?.valor;
                 let precio = precio_compra(valor, self.descuento_user(ui), cantidad)?;
                 if self.users[ui as usize].stats.gld < precio {
@@ -309,7 +313,17 @@ impl World {
                 self.npc(ni as i32)?;
                 let o = self.obj(objeto.obj_index)?;
                 let (newbie, real, caos, otype) = (o.newbie, o.real, o.caos, o.obj_type);
+                let milicia = o.milicia;
                 let tipo_items = self.npcs[ni as usize].tipo_items as i32;
+                if self.opts.armaduras_faccion_venta && (real == 1 || caos == 1 || milicia == 1) {
+                    // D-268: ninguna ropa de facción se vende a un NPC (el VB6 deja vender las
+                    // de la Milicia y, a un NPC llamado "SR"/"SC", las otras).
+                    return self.comercio_rechazo(
+                        ui,
+                        "No podés vender tu armadura faccionaria.",
+                        font::INFO,
+                    );
+                }
                 if newbie == 1 {
                     return self.comercio_rechazo(
                         ui,

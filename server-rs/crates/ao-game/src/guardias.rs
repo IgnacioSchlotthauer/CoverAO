@@ -28,7 +28,8 @@ use crate::npc::tipo_ai;
 use crate::send::font;
 use crate::world::World;
 use ao_data::ciudades::{DefensaGuardias, Faccion};
-use ao_data::consts::{heading, npc_type};
+use ao_data::consts::{heading, npc_type, player_type};
+use ao_protocol::ServerPacket;
 use ao_data::maps::WorldPos;
 use vb6compat::VbResult;
 
@@ -331,7 +332,12 @@ impl World {
             return Ok(false);
         }
         let antes = self.users[ui as usize].flags.paralizado;
+        let hp_antes = self.users[ui as usize].stats.min_hp;
         self.npc_lanza_spell_sobre_user(ni, ui, spell)?;
+        self.rematar_debil(ui, hp_antes);
+        if self.users[ui as usize].flags.muerto == 1 {
+            return Ok(true);
+        }
         let u = &mut self.users[ui as usize];
         if antes == 0 && u.flags.paralizado == 1 {
             // GameTimer: un tick cada 40 ms.
@@ -339,6 +345,39 @@ impl World {
             u.counters.paralisis = u.counters.paralisis.min(ticks as i16);
         }
         Ok(true)
+    }
+
+    /// `NivelDesafio`/`DanoMinimo` (D-270): si el golpe o el hechizo le sacó vida a un intruso
+    /// de nivel menor al desafío, completa el daño hasta `DanoMinimo` % de su vida máxima.
+    /// Con el valor por defecto (55 %), un golpe y un hechizo lo matan.
+    fn rematar_debil(&mut self, ui: i16, hp_antes: i16) {
+        let d = self.defensa();
+        if d.nivel_desafio == 0 || d.dano_minimo_pct <= 0 {
+            return;
+        }
+        let u = &self.users[ui as usize];
+        if u.flags.muerto == 1
+            || u.stats.elv >= d.nivel_desafio
+            || u.flags.privilegios & player_type::USER == 0
+        {
+            return;
+        }
+        let hecho = hp_antes as i32 - u.stats.min_hp as i32;
+        if hecho <= 0 {
+            return;
+        }
+        let objetivo = (u.stats.max_hp as i32 * d.dano_minimo_pct as i32 + 99) / 100;
+        let extra = objetivo - hecho;
+        if extra <= 0 {
+            return;
+        }
+        let st = &mut self.users[ui as usize].stats;
+        st.min_hp = (st.min_hp as i32 - extra).max(i16::MIN as i32) as i16;
+        self.write_update_hp(ui);
+        if self.users[ui as usize].stats.min_hp <= 0 {
+            self.write(ui, &ServerPacket::NPCKillUser);
+            self.user_die(ui);
+        }
     }
 
     /// IA del guardia defensor (reemplaza a `GuardiasAI` y al movimiento del VB6).
@@ -408,8 +447,12 @@ impl World {
             return Ok(());
         }
         if h != 0 {
-            if self.npcs[ni as usize].can_attack == 1 && self.npc_ataca_user(ni, ui)? {
-                self.mirar(ni, h);
+            if self.npcs[ni as usize].can_attack == 1 {
+                let hp_antes = self.users[ui as usize].stats.min_hp;
+                if self.npc_ataca_user(ni, ui)? {
+                    self.mirar(ni, h);
+                    self.rematar_debil(ui, hp_antes);
+                }
             }
             return Ok(());
         }

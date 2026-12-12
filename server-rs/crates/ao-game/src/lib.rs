@@ -4,10 +4,12 @@
 
 pub mod acciones;
 pub mod alineacion;
+pub mod armaduras_faccion;
 pub mod ai_npc;
 pub mod areas;
 pub mod arrojadizas;
 pub mod ayuda;
+pub mod buscados;
 pub mod banco;
 pub mod centinela;
 pub mod ciudades;

@@ -44,6 +44,8 @@ pub mod target_type {
 const MSG_AYUDA_SEGURO: &str =
     "Para ayudar criminales debes sacarte el seguro ya que te volverás criminal como ellos";
 const MSG_ARMADA: &str = "Los Armadas no pueden ayudar a los Criminales";
+/// D-260: hechizo de ayuda sobre alguien de otro bando (`PuedeAyudar` de V0.9).
+const MSG_OTRO_BANDO: &str = "No podés ayudar a alguien de otro bando.";
 
 // ------------------------------------------------------------------ fórmulas puras
 
@@ -845,6 +847,12 @@ impl World {
         msg_armada: &str,
         volver_criminal: bool,
     ) -> VbResult<bool> {
+        if self.trigger_zona_pelea(ui, tu) != trigger6::PERMITE
+            && self.ayuda_bloqueada_por_bando(ui, tu)
+        {
+            self.write_console_msg(1, ui, MSG_OTRO_BANDO, font::INFO);
+            return Ok(true);
+        }
         if self.trigger_zona_pelea(ui, tu) != trigger6::PERMITE
             && self.criminal(tu)
             && !self.criminal(ui)
@@ -1732,9 +1740,12 @@ impl World {
                 dano = self.rng.random_number(mn as i32, mx as i32);
                 let t = &mut self.users[tc as usize];
                 t.flags.duracion_efecto = 700;
-                // R-039: un resultado negativo da error 6 antes de llegar al piso.
-                t.stats.user_atributos[idx] =
-                    long_to_byte(t.stats.user_atributos[idx] as i32 - dano)?;
+                // R-039: un resultado negativo da error 6 antes de llegar al piso. Con
+                // `hechizo_defensa` (D-261) se recorta: "Intimidar al espíritu" (82) quita 25
+                // a 35 de Fuerza y si no, nunca llega a aplicarse.
+                let resto = t.stats.user_atributos[idx] as i32 - dano;
+                let resto = if self.opts.hechizo_defensa { resto.max(0) } else { resto };
+                t.stats.user_atributos[idx] = long_to_byte(resto)?;
                 if t.stats.user_atributos[idx] < MINATRIBUTOS {
                     t.stats.user_atributos[idx] = MINATRIBUTOS;
                 }
@@ -1746,6 +1757,38 @@ impl World {
                     self.write(tc, &ServerPacket::Fuerza { user_atributos: v });
                 }
             }
+        }
+
+        // D-261: defensa temporal (`SubeTipo`/`MinDef`/`MaxDef`).
+        if self.opts.hechizo_defensa && sp.sube_tipo != 0 && (sp.min_def != 0 || sp.max_def != 0)
+        {
+            let (a, z) = (sp.min_def.min(sp.max_def), sp.min_def.max(sp.max_def));
+            let v = long_to_int(self.rng.random_number(a as i32, z as i32))?;
+            if v > 0 {
+                if !*b && self.bloquea_ayuda_criminal(ui, tc, MSG_ARMADA, false)? {
+                    return Ok(());
+                }
+            } else if !*b {
+                if !self.puede_atacar(ui, tc)? {
+                    return Ok(());
+                }
+                if ui != tc {
+                    self.usuario_atacado_por_usuario(ui, tc)?;
+                }
+            }
+            if !*b {
+                self.info_hechizo(ui)?;
+            }
+            let t = &mut self.users[tc as usize].flags;
+            t.def_hechizo = v;
+            t.def_hechizo_cont = if v > 0 { 1200 } else { 700 };
+            let txt = if v > 0 {
+                format!("Tu defensa aumentó en {v}.")
+            } else {
+                format!("Tu defensa bajó en {}.", -v)
+            };
+            self.write_console_msg(1, tc, &txt, font::INFO);
+            *b = true;
         }
 
         // Salud

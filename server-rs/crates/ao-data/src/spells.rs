@@ -150,6 +150,11 @@ pub struct Hechizo {
     pub desencantar: u8,
     /// `ResucitaFamiliar`.
     pub resucita_familiar: u8,
+    /// D-261: `SubeTipo`/`MinDef`/`MaxDef` (82 "Intimidar al espíritu", 83 "Cobijo seguro de
+    /// Leomundo"): defensa temporal contra golpes. El VB6 no las lee.
+    pub sube_tipo: u8,
+    pub min_def: i16,
+    pub max_def: i16,
 }
 
 /// Resultado de `CargarHechizos`.
@@ -289,6 +294,9 @@ fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
     h.head = int("Head");
     h.desencantar = byte("Desencantar");
     h.resucita_familiar = byte("ResucitaFamiliar");
+    h.sube_tipo = byte("SubeTipo");
+    h.min_def = int("MinDef");
+    h.max_def = int("MaxDef");
     Ok(())
 }
 

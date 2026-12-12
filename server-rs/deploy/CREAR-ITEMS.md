@@ -186,7 +186,7 @@ Los avisos en amarillo (falta un campo recomendado, tipo que no hace nada) sí d
 ### Probarlo
 
 Con un personaje GM (ver [EDITAR.md](EDITAR.md), "Hacerte GM"), después de publicar:
-`/CI número` crea el objeto en tu inventario. Si sólo cambiaste valores de un objeto que ya
+`/CI número` (o `/CI número cantidad`) crea el objeto en tu inventario. Si sólo cambiaste valores de un objeto que ya
 estaba publicado, `/RELOADOBJ` lo recarga sin reiniciar.
 
 ## 6. Publicar

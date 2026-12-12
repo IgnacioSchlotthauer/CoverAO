@@ -104,6 +104,27 @@ impl World {
             || (self.es_bando_republicano(a) && self.es_bando_republicano(b))
     }
 
+    /// D-260: `PuedeAyudar` de V0.9 (V09/modHechizos.bas:1944) e InmortalAO
+    /// (INM/SistemaCombate.bas:1370): el renegado (y el Caos) ayudan a cualquiera; el bando
+    /// imperial sólo al imperial y el republicano sólo al republicano.
+    pub fn puede_ayudar(&self, ui: i16, tu: i16) -> bool {
+        if ui == tu || self.users[ui as usize].faccion.renegado != 0 {
+            return true;
+        }
+        if self.es_bando_imperial(ui) && !self.es_bando_imperial(tu) {
+            return false;
+        }
+        if self.es_bando_republicano(ui) && !self.es_bando_republicano(tu) {
+            return false;
+        }
+        true
+    }
+
+    /// `true` si la opción está prendida y `ui` no puede ayudar a `tu` (D-260).
+    pub fn ayuda_bloqueada_por_bando(&self, ui: i16, tu: i16) -> bool {
+        self.opts.alineacion && self.opts.ayuda_por_bando && !self.puede_ayudar(ui, tu)
+    }
+
     fn char_status_area(&mut self, ui: i16) {
         let ci = self.users[ui as usize].ch.char_index;
         let color = self.user_type_color(ui);

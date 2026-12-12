@@ -402,6 +402,18 @@ pub struct Compat {
     /// Arma inicial por clase como CoverAO V0.9 (D-236).
     #[serde(default = "yes")]
     pub arma_inicial_por_clase: bool,
+    /// Hechizos de ayuda sólo sobre el propio bando (`PuedeAyudar` de V0.9, D-260).
+    #[serde(default = "yes")]
+    pub ayuda_por_bando: bool,
+    /// `SubeTipo`/`MinDef`/`MaxDef` de los hechizos 82 y 83: defensa temporal (D-261).
+    #[serde(default = "yes")]
+    pub hechizo_defensa: bool,
+    /// `/BUSCADOS` y `/OFRECER` con el Cazarecompensas; recompensa al matar al buscado (D-267).
+    #[serde(default = "yes")]
+    pub buscados: bool,
+    /// Armaduras de facción a la venta para el ejército y el rango; no se venden a NPC (D-268).
+    #[serde(default = "yes")]
+    pub armaduras_faccion_venta: bool,
 }
 
 fn d_torneo_cada_minutos() -> i32 {
@@ -509,6 +521,10 @@ impl Default for Compat {
             entrada_sin_expulsar: true,
             party_aviso_rechazo: true,
             arma_inicial_por_clase: true,
+            ayuda_por_bando: true,
+            hechizo_defensa: true,
+            buscados: true,
+            armaduras_faccion_venta: true,
         }
     }
 }

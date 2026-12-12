@@ -175,6 +175,11 @@ pub struct DefensaGuardias {
     pub duracion_inmovilizar: i32,
     /// `AtacaNewbies`: `1` = también ataca a los newbies (el VB6 no los protege).
     pub ataca_newbies: bool,
+    /// `NivelDesafio`: contra intrusos de nivel menor, cada golpe o hechizo de daño que
+    /// acierta saca al menos `DanoMinimo` % de su vida máxima (D-270). `0` = desactivado.
+    pub nivel_desafio: u8,
+    /// `DanoMinimo`: % de la vida máxima (ver `NivelDesafio`).
+    pub dano_minimo_pct: i16,
 }
 
 impl Default for DefensaGuardias {
@@ -189,6 +194,8 @@ impl Default for DefensaGuardias {
             prob_inmovilizar: 20,
             duracion_inmovilizar: 1500,
             ataca_newbies: false,
+            nivel_desafio: 0,
+            dano_minimo_pct: 0,
         }
     }
 }
@@ -227,6 +234,12 @@ pub fn load_defensa_guardias_from(path: &Path) -> DefensaGuardias {
     }
     if let Some(v) = leer("AtacaNewbies") {
         d.ataca_newbies = v != 0.0;
+    }
+    if let Some(v) = leer("NivelDesafio") {
+        d.nivel_desafio = v.min(255.0) as u8;
+    }
+    if let Some(v) = leer("DanoMinimo") {
+        d.dano_minimo_pct = corto(v.min(100.0));
     }
     d
 }

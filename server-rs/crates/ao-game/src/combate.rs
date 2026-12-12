@@ -458,6 +458,10 @@ impl World {
         if dano < 1 {
             dano = 1;
         }
+        if self.opts.hechizo_defensa {
+            let d = self.users[ui as usize].flags.def_hechizo;
+            dano = dano.saturating_sub(d).max(1);
+        }
         self.write(
             ui,
             &ServerPacket::NPCHitUser {
@@ -1041,6 +1045,10 @@ impl World {
                 self.rng.random_number(o.min_def as i32, o.max_def as i32)
             };
             aplicar(&mut absorbido, r);
+        }
+        if self.opts.hechizo_defensa {
+            let d = self.users[victima as usize].flags.def_hechizo as i32;
+            dano = (dano - d).max(1);
         }
         let dano_i = long_to_int(dano)?;
         let aci = self.users[atacante as usize].ch.char_index;

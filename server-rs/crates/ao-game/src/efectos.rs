@@ -233,6 +233,13 @@ impl World {
     /// `DuracionPociones` (General.bas:1126).
     pub fn duracion_pociones(&mut self, ui: i16) {
         let u = &mut self.users[ui as usize];
+        // D-261: defensa de los hechizos `SubeTipo`.
+        if u.flags.def_hechizo_cont > 0 {
+            u.flags.def_hechizo_cont -= 1;
+            if u.flags.def_hechizo_cont == 0 {
+                u.flags.def_hechizo = 0;
+            }
+        }
         if u.flags.duracion_efecto > 0 {
             u.flags.duracion_efecto -= 1;
             if u.flags.duracion_efecto == 0 {

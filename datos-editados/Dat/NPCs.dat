@@ -24,7 +24,7 @@
 ' 16 Subastadores
 
 [INIT]
-NumNPCs=620
+NumNPCs=625
 
 
 '**************************** NPCS COMUNES VENDEDORES ****************************
@@ -3225,22 +3225,22 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=1000
-MaxHP=1000
-MaxHIT=35
-MinHIT=20
+MinHP=5000
+MaxHP=5000
+MaxHIT=55
+MinHIT=40
 PosOrig=1
-DEF=30
+DEF=40
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
-PoderAtaque=800
-PoderEvasion=400
+PoderAtaque=1500
+PoderEvasion=1200
 Domable=0
 miedo=9
 Faccion=1
 LanzaSpells=2
-Sp1=7
+Sp1=125
 Sp2=24
 LocaleID=6
 
@@ -3258,23 +3258,24 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=1000
-MaxHP=1000
-MaxHIT=35
-MinHIT=20
+MinHP=5000
+MaxHP=5000
+MaxHIT=55
+MinHIT=40
 PosOrig=1
-DEF=30
+DEF=40
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
 GolpeExacto=1
 Domable=0
 miedo=9
-PoderAtaque=800
+PoderAtaque=1500
 LanzaSpells=2
-Sp1=7
+Sp1=125
 Sp2=24
 LocaleID=44
+PoderEvasion=1200
 
 [NPC73]
 Name=Guardia Imperial
@@ -3317,20 +3318,20 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=9550
-MaxHP=9550
-MaxHIT=25
-MinHIT=15
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
 PosOrig=1
-DEF=10
+DEF=30
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
-PoderAtaque=800
-PoderEvasion=1500
+PoderAtaque=1300
+PoderEvasion=1200
 Domable=0
 LanzaSpells=2
-Sp1=92
+Sp1=125
 Sp2=24
 miedo=9
 RangoSpell=4
@@ -3349,20 +3350,20 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=9550
-MaxHP=9550
-MaxHIT=25
-MinHIT=15
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
 PosOrig=1
-DEF=10
+DEF=30
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
-PoderAtaque=800
-PoderEvasion=1500
+PoderAtaque=1300
+PoderEvasion=1200
 Domable=0
 LanzaSpells=2
-Sp1=92
+Sp1=125
 Sp2=24
 miedo=9
 RangoSpell=4
@@ -3381,20 +3382,20 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=9550
-MaxHP=9550
-MaxHIT=25
-MinHIT=15
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
 PosOrig=1
-DEF=10
+DEF=30
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
-PoderAtaque=800
-PoderEvasion=1500
+PoderAtaque=1300
+PoderEvasion=1200
 Domable=0
 LanzaSpells=2
-Sp1=92
+Sp1=125
 Sp2=24
 miedo=9
 RangoSpell=4
@@ -3413,20 +3414,20 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=9550
-MaxHP=9550
-MaxHIT=25
-MinHIT=15
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
 PosOrig=1
-DEF=10
+DEF=30
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
-PoderAtaque=800
-PoderEvasion=1500
+PoderAtaque=1300
+PoderEvasion=1200
 Domable=0
 LanzaSpells=2
-Sp1=92
+Sp1=125
 Sp2=24
 miedo=9
 RangoSpell=4
@@ -3445,20 +3446,20 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=9550
-MaxHP=9550
-MaxHIT=25
-MinHIT=15
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
 PosOrig=1
-DEF=10
+DEF=30
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
-PoderAtaque=800
-PoderEvasion=1500
+PoderAtaque=1300
+PoderEvasion=1200
 Domable=0
 LanzaSpells=2
-Sp1=92
+Sp1=125
 Sp2=24
 miedo=9
 RangoSpell=4
@@ -3477,20 +3478,20 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=9550
-MaxHP=9550
-MaxHIT=25
-MinHIT=15
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
 PosOrig=1
-DEF=10
+DEF=30
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
-PoderAtaque=800
-PoderEvasion=1500
+PoderAtaque=1300
+PoderEvasion=1200
 Domable=0
 LanzaSpells=2
-Sp1=92
+Sp1=125
 Sp2=24
 miedo=9
 RangoSpell=4
@@ -3509,20 +3510,20 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=9550
-MaxHP=9550
-MaxHIT=25
-MinHIT=15
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
 PosOrig=1
-DEF=10
+DEF=30
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
-PoderAtaque=800
-PoderEvasion=1500
+PoderAtaque=1300
+PoderEvasion=1200
 Domable=0
 LanzaSpells=2
-Sp1=92
+Sp1=125
 Sp2=24
 miedo=9
 RangoSpell=4
@@ -3625,20 +3626,20 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=9550
-MaxHP=9550
-MaxHIT=35
-MinHIT=20
+MinHP=5000
+MaxHP=5000
+MaxHIT=55
+MinHIT=40
 PosOrig=1
-DEF=10
+DEF=40
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
-PoderAtaque=800
-PoderEvasion=1500
+PoderAtaque=1500
+PoderEvasion=1200
 Domable=0
 LanzaSpells=2
-Sp1=7
+Sp1=125
 Sp2=24
 Faccion=3
 miedo=9
@@ -3658,20 +3659,20 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=9550
-MaxHP=9550
-MaxHIT=25
-MinHIT=15
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
 PosOrig=1
-DEF=10
+DEF=30
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
-PoderAtaque=800
-PoderEvasion=1500
+PoderAtaque=1300
+PoderEvasion=1200
 Domable=0
 LanzaSpells=2
-Sp1=92
+Sp1=125
 Sp2=24
 Faccion=3
 miedo=9
@@ -3691,20 +3692,20 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=9550
-MaxHP=9550
-MaxHIT=25
-MinHIT=15
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
 PosOrig=1
-DEF=10
+DEF=30
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
-PoderAtaque=800
-PoderEvasion=1500
+PoderAtaque=1300
+PoderEvasion=1200
 Domable=0
 LanzaSpells=2
-Sp1=92
+Sp1=125
 Sp2=24
 Faccion=3
 miedo=9
@@ -3725,20 +3726,20 @@ Comercia=0
 Hostile=0
 GiveEXP=0
 GiveGLD=0
-MinHP=9550
-MaxHP=9550
-MaxHIT=35
-MinHIT=20
+MinHP=5000
+MaxHP=5000
+MaxHIT=55
+MinHIT=40
 PosOrig=1
-DEF=10
+DEF=40
 Alineacion=0
 ReSpawn=0
 NROITEMS=0
-PoderAtaque=800
-PoderEvasion=1500
+PoderAtaque=1500
+PoderEvasion=1200
 Domable=0
 LanzaSpells=2
-Sp1=7
+Sp1=125
 Sp2=24
 Faccion=2
 miedo=9
@@ -4140,7 +4141,7 @@ LocaleID=101
 '**************************** PAGA RECOMPENSAS ****************************
 [NPC117]
 Name=Cazarecompensas
-Desc=Por ahora no tengo ningún encargo para ti.
+Desc=¿Buscás a alguien? Escribí /BUSCADOS para ver las cabezas con precio o /OFRECER NICK CANTIDAD para poner una recompensa.
 NpcType=10
 Head=0
 Body=172
@@ -4673,10 +4674,11 @@ Sp2=25
 miedo=10
 TiraItem=10
 LocaleID=173
-NROITEMS=3
+NROITEMS=4
 Obj1=388-10-40
 Obj2=39-10-30
 Obj3=36-10-30
+Obj4=1081-1-2
 
 [NPC512] 'Hechicero
 Name=Hechicero de Fuego
@@ -4703,10 +4705,11 @@ Sp1=100
 miedo=10
 TiraItem=10
 LocaleID=174
-NROITEMS=3
+NROITEMS=4
 Obj1=37-10-30
 Obj2=36-3-20
 Obj3=39-3-20
+Obj4=868-1-3
 
 [NPC513] 'Zombie
 Name=Zombie
@@ -5502,10 +5505,11 @@ Sp2=25
 miedo=10
 TiraItem=10
 LocaleID=204
-NROITEMS=3
+NROITEMS=4
 Obj1=388-10-30
 Obj2=39-5-25
 Obj3=36-5-25
+Obj4=1081-1-1
 
 [NPC543] ' Demonio
 Name=Demonio
@@ -5669,9 +5673,10 @@ TierraInvalida=1
 SND2=54
 SND3=53
 LocaleID=210
-NROITEMS=2
+NROITEMS=3
 Obj1=546-5-30
 Obj2=37-5-20
+Obj3=869-1-3
 
 [NPC549] 'Orco
 Name=Orco brujo
@@ -5776,9 +5781,10 @@ DEF=40
 PoderAtaque=400
 PoderEvasion=60
 LocaleID=214
-NROITEMS=2
+NROITEMS=3
 Obj1=192-30-50
 Obj2=386-3-25
+Obj3=984-1-2
 
 [NPC553] 
 Name=Medusa
@@ -5925,10 +5931,11 @@ PoderAtaque=350
 PoderEvasion=300
 miedo=10
 LocaleID=220
-NROITEMS=3
+NROITEMS=4
 Obj1=39-5-25
 Obj2=36-5-25
 Obj3=388-3-20
+Obj4=752-1-2
 
 [NPC559] ' Dark XoGo
 Name=Dark XoGo
@@ -5951,10 +5958,11 @@ PoderAtaque=350
 PoderEvasion=300
 miedo=10
 LocaleID=221
-NROITEMS=3
+NROITEMS=4
 Obj1=39-5-25
 Obj2=36-5-25
 Obj3=388-3-20
+Obj4=739-1-2
 
 [NPC560] ' Dark Barrin
 Name=Dark Barrin
@@ -5999,9 +6007,10 @@ PoderAtaque=350
 PoderEvasion=300
 miedo=1
 LocaleID=223
-NROITEMS=2
+NROITEMS=3
 Obj1=194-30-50
 Obj2=388-5-30
+Obj3=974-1-3
 
 [NPC562] ' Dark Ruthnar
 Name=Dark Ruthnar
@@ -6142,10 +6151,11 @@ Hostile=1
 Alineacion=2
 GiveEXP=17000
 GiveGLD=2000
-NROITEMS=3
+NROITEMS=4
 Obj1=479-1-5
 Obj2=480-100-30
 Obj3=38-5-20
+Obj4=738-1-2
 MinHP=9000
 MaxHP=9000
 MaxHIT=275
@@ -6170,10 +6180,11 @@ Hostile=1
 Alineacion=2
 GiveEXP=28000
 GiveGLD=8500
-NROITEMS=3
+NROITEMS=4
 Obj1=38-5-20
 Obj2=388-1-10
 Obj3=39-1-10
+Obj4=858-1-3
 MinHP=15000
 MaxHP=15000
 MaxHIT=300
@@ -6286,10 +6297,11 @@ PoderEvasion=200
 miedo=9
 Snd3=98
 LocaleID=234
-NROITEMS=3
+NROITEMS=4
 Obj1=39-5-25
 Obj2=36-5-25
 Obj3=388-5-20
+Obj4=1006-1-2
 
 [NPC573] 'Basilisco
 Name=Basilisco
@@ -6310,9 +6322,10 @@ PoderAtaque=120
 PoderEvasion=75
 miedo=6
 LocaleID=235
-NROITEMS=2
+NROITEMS=3
 Obj1=166-3-25
 Obj2=38-3-15
+Obj3=57-1-3
 
 [NPC574] ' Ogro
 Name=Ogro Guerrero
@@ -6337,10 +6350,11 @@ miedo=8
 SND2=189
 SND3=122
 LocaleID=236
-NROITEMS=3
+NROITEMS=4
 Obj1=27-3-25
 Obj2=38-5-20
 Obj3=386-2-15
+Obj4=707-1-1
 
 [NPC575]
 Name=Golem de oro
@@ -6364,9 +6378,10 @@ PoderEvasion=180
 miedo=10
 TiraItem=7
 LocaleID=237
-NROITEMS=2
+NROITEMS=3
 Obj1=194-30-50
 Obj2=388-5-25
+Obj3=1259-1-2
 
 [NPC576] 
 Name=Momia
@@ -6445,10 +6460,11 @@ miedo=8
 TiraItem=4
 Veneno=4
 LocaleID=240
-NROITEMS=3
+NROITEMS=4
 Obj1=166-5-25
 Obj2=39-2-15
 Obj3=37-5-20
+Obj4=976-1-3
 
 [NPC579]
 Name=Golem de plata 
@@ -6527,9 +6543,10 @@ sp1=25
 miedo=10
 TiraItem=8
 LocaleID=243
-NROITEMS=2
+NROITEMS=3
 Obj1=388-10-30
 Obj2=39-5-25
+Obj3=706-1-2
 
 [NPC582]
 Name=Gran Dragón Azul
@@ -6634,10 +6651,11 @@ PoderEvasion=180
 miedo=10
 TiraItem=8
 LocaleID=247
-NROITEMS=3
+NROITEMS=4
 Obj1=416-3-40
 Obj2=27-10-50
 Obj3=388-3-20
+Obj4=707-1-3
 
 [NPC586] 'Aparicion
 Name=Aparición
@@ -6685,9 +6703,11 @@ PoderEvasion=238
 miedo=10
 TiraItem=10
 LocaleID=249
-NROITEMS=2
+NROITEMS=4
 Obj1=388-10-30
 Obj2=416-2-25
+Obj3=670-1-2
+Obj4=905-1-2
 
 [NPC588] 'Beholder nieve (update Tiama)
 Name=Crako
@@ -6765,10 +6785,11 @@ Sp4=65
 miedo=11
 TiraItem=100
 LocaleID=252
-NROITEMS=3
+NROITEMS=4
 Obj1=26-1
 Obj2=388-15-40
 Obj3=39-10-30
+Obj4=1081-1-2
 
 [NPC591] ' Dark Greco
 Name=Dark Greco
@@ -6797,10 +6818,11 @@ Sp3=34
 Sp4=9
 TiraItem=9
 LocaleID=253
-NROITEMS=3
+NROITEMS=4
 Obj1=39-5-25
 Obj2=36-5-25
 Obj3=388-3-20
+Obj4=735-1-2
 
 [NPC592] 'Ent
 Name=Ent
@@ -6850,10 +6872,11 @@ PoderEvasion=190
 miedo=8
 TiraItem=3
 LocaleID=255
-NROITEMS=3
+NROITEMS=4
 Obj1=38-5-25
 Obj2=37-5-20
 Obj3=39-1-10
+Obj4=975-1-3
 
 [NPC594] 'Gallo
 Name=Gallina Salvaje
@@ -6904,9 +6927,10 @@ AguaValida=1
 TierraInvalida=1
 TiraItem=5
 LocaleID=257
-NROITEMS=2
+NROITEMS=3
 Obj1=545-3-30
 Obj2=37-5-20
+Obj3=737-1-3
 
 [NPC596]'Aika
 Name=Demonio Ryghar
@@ -6966,10 +6990,11 @@ Sp3=66
 Sp4=65
 miedo=11
 TiraItem=100
-NROITEMS=3
+NROITEMS=4
 Obj1=481-1
 Obj2=388-10-40
 Obj3=39-5-30
+Obj4=1095-1-2
 
 '[NPC598] 'Vaca loca
 'Name=Vaca
@@ -7221,10 +7246,11 @@ Sp1=101
 miedo=10
 TiraItem=10
 LocaleID=267
-NROITEMS=3
+NROITEMS=4
 Obj1=37-10-30
 Obj2=36-3-20
 Obj3=39-3-20
+Obj4=653-1-2
 
 [NPC611] 'Hechicero
 Name=Hechicero de Viento
@@ -7252,10 +7278,11 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=268
-NROITEMS=3
+NROITEMS=4
 Obj1=37-10-30
 Obj2=36-3-20
 Obj3=39-3-20
+Obj4=651-1-2
 
 [NPC612] 'Hechicero
 Name=Hechicero de Tierra
@@ -7282,10 +7309,11 @@ Sp1=78
 miedo=10
 TiraItem=10
 LocaleID=269
-NROITEMS=3
+NROITEMS=4
 Obj1=37-10-30
 Obj2=36-3-20
 Obj3=39-3-20
+Obj4=1143-1-2
 
 [NPC613] 'Profeta Arcano
 Name=Profeta Arcano
@@ -7313,10 +7341,11 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
-NROITEMS=3
+NROITEMS=4
 Obj1=37-10-30
 Obj2=36-5-25
 Obj3=388-5-25
+Obj4=708-1-2
 
 [NPC614] 'Gran Hechicero Garveloth 
 Name=Gran Hechicero Garveloth 
@@ -7344,10 +7373,13 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=270
-NROITEMS=3
+NROITEMS=6
 Obj1=37-15-30
 Obj2=36-5-25
 Obj3=388-5-25
+Obj4=670-1-2
+Obj5=1149-1-2
+Obj6=1147-1-2
 
 [NPC615] 'Guardian
 Name=Guardian
@@ -7375,10 +7407,11 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
-NROITEMS=3
+NROITEMS=4
 Obj1=38-10-30
 Obj2=39-5-25
 Obj3=388-5-25
+Obj4=734-1-2
 
 [NPC616] 'Guardian
 Name=Hombre lobo
@@ -7525,3 +7558,275 @@ NROITEMS=3
 Obj1=38-10-30
 Obj2=37-10-30
 Obj3=388-10-30
+
+'**************************** INTENDENTES DE FACCIÓN (D-268) ****************************
+' Venden las armaduras de facción a los miembros del ejército ([compat] armaduras_faccion_venta).
+' La 1ª Jerarquía con estar enlistado; la 2ª desde el rango 6 (Armada, Caos) o 4 (Milicia).
+
+[NPC621]
+Name=Intendente de la Sagrada Orden
+Desc=Vestimos a la Armada de la Sagrada Orden. Las de 1ª Jerarquía son para todo enlistado.
+Head=12
+Body=94
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=22
+'Túnica de Clérigo Imperial de 1ª Jerarquía
+Obj1=1544-100
+'Túnica de Clérigo Imperial de 1ª Jerarquía (Bajos)
+Obj2=1545-100
+'Túnica de Mago Imperial de 1ª Jerarquía
+Obj3=1546-100
+'Túnica de Mago Imperial de 1ª Jerarquía (Bajos)
+Obj4=1547-100
+'Armadura de Guerrero Imperial de 1ª Jerarquía
+Obj5=1548-100
+'Armadura de Guerrero Imperial de 1ª Jerarquía (Bajos)
+Obj6=1549-100
+'Armadura de Asesino Imperial de 1ª Jerarquía
+Obj7=1550-100
+'Armadura de Asesino Imperial de 1ª Jerarquía (Bajos)
+Obj8=1551-100
+'Túnica de Bardo Imperial de 1ª Jerarquía
+Obj9=1552-100
+'Túnica de Bardo Imperial de 1ª Jerarquía (Bajos)
+Obj10=1553-100
+'Túnica de Druida Imperial de 1ª Jerarquía
+Obj11=1554-100
+'Túnica de Druida Imperial de 1ª Jerarquía (Bajos)
+Obj12=1555-100
+'Armadura de Gladiador Imperial de 1ª Jerarquía
+Obj13=1556-100
+'Armadura de Gladiador Imperial de 1ª Jerarquía (Bajos)
+Obj14=1557-100
+'Armadura de Paladín Imperial de 1ª Jerarquía
+Obj15=1558-100
+'Armadura de Paladín Imperial de 1ª Jerarquía (Bajos)
+Obj16=1559-100
+'Armadura de Cazador Imperial de 1ª Jerarquía
+Obj17=1560-100
+'Armadura de Cazador Imperial de 1ª Jerarquía (Bajos)
+Obj18=1561-100
+'Armadura de Mercenario Imperial de 1ª Jerarquía
+Obj19=1562-100
+'Armadura de Mercenario Imperial de 1ª Jerarquía (Bajos)
+Obj20=1563-100
+'Armadura de Nigromante Imperial de 1ª Jerarquía
+Obj21=1564-100
+'Armadura de Nigromante Imperial de 1ª Jerarquía (Bajos)
+Obj22=1565-100
+
+
+[NPC622]
+Name=Intendente Mayor de la Sagrada Orden
+Desc=Las armaduras de 2ª Jerarquía son para los soldados de rango 6 o más.
+Head=12
+Body=94
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=22
+'Túnica de Clérigo Imperial de 2ª Jerarquía
+Obj1=1566-100
+'Túnica de Clérigo Imperial de 2ª Jerarquía (Bajos)
+Obj2=1567-100
+'Túnica de Mago Imperial de 2ª Jerarquía
+Obj3=1568-100
+'Túnica de Mago Imperial de 2ª Jerarquía (Bajos)
+Obj4=1569-100
+'Armadura de Guerrero Imperial de 2ª Jerarquía
+Obj5=1570-100
+'Armadura de Guerrero Imperial de 2ª Jerarquía (Bajos)
+Obj6=1571-100
+'Armadura de Asesino Imperial de 2ª Jerarquía
+Obj7=1572-100
+'Armadura de Asesino Imperial de 2ª Jerarquía (Bajos)
+Obj8=1573-100
+'Túnica de Bardo Imperial de 2ª Jerarquía
+Obj9=1574-100
+'Túnica de Bardo Imperial de 2ª Jerarquía (Bajos)
+Obj10=1575-100
+'Túnica de Druida Imperial de 2ª Jerarquía
+Obj11=1576-100
+'Túnica de Druida Imperial de 2ª Jerarquía (Bajos)
+Obj12=1577-100
+'Armadura de Gladiador Imperial de 2ª Jerarquía
+Obj13=1578-100
+'Armadura de Gladiador Imperial de 2ª Jerarquía (Bajos)
+Obj14=1579-100
+'Armadura de Paladín Imperial de 2ª Jerarquía
+Obj15=1580-100
+'Armadura de Paladín Imperial de 2ª Jerarquía (Bajos)
+Obj16=1581-100
+'Armadura de Cazador Imperial de 2ª Jerarquía
+Obj17=1582-100
+'Armadura de Cazador Imperial de 2ª Jerarquía (Bajos)
+Obj18=1583-100
+'Armadura de Mercenario Imperial de 2ª Jerarquía
+Obj19=1584-100
+'Armadura de Mercenario Imperial de 2ª Jerarquía (Bajos)
+Obj20=1585-100
+'Armadura de Nigromante Imperial de 2ª Jerarquía
+Obj21=1586-100
+'Armadura de Nigromante Imperial de 2ª Jerarquía (Bajos)
+Obj22=1587-100
+
+
+[NPC623]
+Name=Intendente del Caos
+Desc=Vestimos a las Fuerzas del Caos. Las de 1ª Jerarquía son para todo enlistado.
+Head=12
+Body=94
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=22
+'Túnica de Clérigo del Caos de 1ª Jerarquía
+Obj1=1500-100
+'Túnica de Clérigo del Caos de 1ª Jerarquía (Bajos)
+Obj2=1501-100
+'Túnica de Mago del Caos de 1ª Jerarquía
+Obj3=1502-100
+'Túnica de Mago del Caos de 1ª Jerarquía (Bajos)
+Obj4=1503-100
+'Armadura de Guerrero del Caos de 1ª Jerarquía
+Obj5=1504-100
+'Armadura de Guerrero del Caos de 1ª Jerarquía (Bajos)
+Obj6=1505-100
+'Armadura de Asesino del Caos de 1ª Jerarquía
+Obj7=1506-100
+'Armadura de Asesino del Caos de 1ª Jerarquía (Bajos)
+Obj8=1507-100
+'Túnica de Bardo del Caos de 1ª Jerarquía
+Obj9=1508-100
+'Túnica de Bardo del Caos de 1ª Jerarquía (Bajos)
+Obj10=1509-100
+'Túnica de Druida del Caos de 1ª Jerarquía
+Obj11=1510-100
+'Túnica de Druida del Caos de 1ª Jerarquía (Bajos)
+Obj12=1511-100
+'Armadura de Gladiador del Caos de 1ª Jerarquía
+Obj13=1512-100
+'Armadura de Gladiador del Caos de 1ª Jerarquía (Bajos)
+Obj14=1513-100
+'Armadura de Paladín del Caos de 1ª Jerarquía
+Obj15=1514-100
+'Armadura de Paladín del Caos de 1ª Jerarquía (Bajos)
+Obj16=1515-100
+'Armadura de Cazador del Caos de 1ª Jerarquía
+Obj17=1516-100
+'Armadura de Cazador del Caos de 1ª Jerarquía (Bajos)
+Obj18=1517-100
+'Armadura de Mercenario del Caos de 1ª Jerarquía
+Obj19=1518-100
+'Armadura de Mercenario del Caos de 1ª Jerarquía (Bajos)
+Obj20=1519-100
+'Armadura de Nigromante del Caos de 1ª Jerarquía
+Obj21=1520-100
+'Armadura de Nigromante del Caos de 1ª Jerarquía (Bajos)
+Obj22=1521-100
+
+
+[NPC624]
+Name=Intendente Mayor del Caos
+Desc=Las armaduras de 2ª Jerarquía son para los soldados de rango 6 o más.
+Head=12
+Body=94
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=22
+'Túnica de Clérigo del Caos de 2ª Jerarquía
+Obj1=1522-100
+'Túnica de Clérigo del Caos de 2ª Jerarquía (Bajos)
+Obj2=1523-100
+'Túnica de Mago del Caos de 2ª Jerarquía
+Obj3=1524-100
+'Túnica de Mago del Caos de 2ª Jerarquía (Bajos)
+Obj4=1525-100
+'Armadura de Guerrero del Caos de 2ª Jerarquía
+Obj5=1526-100
+'Armadura de Guerrero del Caos de 2ª Jerarquía (Bajos)
+Obj6=1527-100
+'Armadura de Asesino del Caos de 2ª Jerarquía
+Obj7=1528-100
+'Armadura de Asesino del Caos de 2ª Jerarquía (Bajos)
+Obj8=1529-100
+'Túnica de Bardo del Caos de 2ª Jerarquía
+Obj9=1530-100
+'Túnica de Bardo del Caos de 2ª Jerarquía (Bajos)
+Obj10=1531-100
+'Túnica de Druida del Caos de 2ª Jerarquía
+Obj11=1532-100
+'Túnica de Druida del Caos de 2ª Jerarquía (Bajos)
+Obj12=1533-100
+'Armadura de Gladiador del Caos de 2ª Jerarquía
+Obj13=1534-100
+'Armadura de Gladiador del Caos de 2ª Jerarquía (Bajos)
+Obj14=1535-100
+'Armadura de Paladín del Caos de 2ª Jerarquía
+Obj15=1536-100
+'Armadura de Paladín del Caos de 2ª Jerarquía (Bajos)
+Obj16=1537-100
+'Armadura de Cazador del Caos de 2ª Jerarquía
+Obj17=1538-100
+'Armadura de Cazador del Caos de 2ª Jerarquía (Bajos)
+Obj18=1539-100
+'Armadura de Mercenario del Caos de 2ª Jerarquía
+Obj19=1540-100
+'Armadura de Mercenario del Caos de 2ª Jerarquía (Bajos)
+Obj20=1541-100
+'Armadura de Nigromante del Caos de 2ª Jerarquía
+Obj21=1542-100
+'Armadura de Nigromante del Caos de 2ª Jerarquía (Bajos)
+Obj22=1543-100
+
+
+[NPC625]
+Name=Intendente de la Milicia
+Desc=Vestimos a la Milicia Republicana. Las de 2ª Jerarquía son para el rango 4 o más.
+Head=12
+Body=94
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=6
+'Vestimentas de Miliciano de 1ª Jerarquía
+Obj1=1588-100
+'Vestimentas de Miliciano de 1ª Jerarquía (Bajos)
+Obj2=1589-100
+'Armadura de Guerrero Miliciano de 2ª Jerarquía
+Obj3=1590-100
+'Armadura de Guerrero Miliciano de 2ª Jerarquía (Bajos)
+Obj4=1591-100
+'Túnica de Hechicero Miliciano de 2ª Jerarquía
+Obj5=1592-100
+'Túnica de Hechicero Miliciano de 2ª Jerarquía (Bajos)
+Obj6=1593-100
+

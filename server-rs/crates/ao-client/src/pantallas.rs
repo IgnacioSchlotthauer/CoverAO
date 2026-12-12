@@ -667,6 +667,7 @@ impl App {
             match self.pj_sel.and_then(|i| self.pjs.get(i)).filter(|p| !p.nombre.is_empty()).cloned() {
                 Some(pj) => {
                     if self.red.as_ref().map(|r| r.conectado).unwrap_or(false) {
+                        self.consola.clear();
                         self.enviar(ClientPacket::LoginExistingChar { user_name: pj.nombre, cuenta: self.cuenta.clone() });
                     } else {
                         self.conectar(AlConectar::EntrarCuenta);
@@ -842,6 +843,7 @@ impl App {
         let a = c.atributos;
         self.recien_creado = true;
         self.ya_dio_consejo = false;
+        self.consola.clear();
         self.enviar(ClientPacket::LoginNewChar {
             user_name: nombre,
             account: self.cuenta.clone(),

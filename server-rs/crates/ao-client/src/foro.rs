@@ -20,6 +20,20 @@ pub const MAX_CARTAS_CORREO: usize = 10;
 pub const MAX_LARGO_CARTA: usize = 400;
 /// Lo que cuesta mandar una carta en V0.9 (lo cobra el servidor; acá sólo se avisa).
 pub const COSTO_CARTA: i32 = 1750;
+/// Segundos que *Enviar* queda apagado esperando la respuesta del servidor.
+const ESPERA_CARTA: f64 = 3.0;
+/// Lo que contesta el servidor cuando la carta salió (`correo.rs`).
+const CARTA_ENVIADA: &str = "El mensaje fue enviado correctamente.";
+
+/// Se borra la carta escrita sólo si el servidor confirmó el envío.
+pub fn carta_enviada(v: &mut VCorreo, chat: &str) {
+    if chat.trim() == CARTA_ENVIADA && v.enviando.take().is_some() {
+        v.mensaje.clear();
+        v.cantidad.clear();
+        v.oro.clear();
+        v.sel_inv = None;
+    }
+}
 
 /// El paquete para mandar una carta, o por qué no se puede. `slot` es el índice (desde 0) del
 /// objeto elegido en el inventario.
@@ -321,15 +335,17 @@ impl App {
             self.ui.foco = None;
         }
         let b = sub(f, 328.0, 192.0, 105.0, 33.0);
-        let listo = !v.para.trim().is_empty() && !v.mensaje.trim().is_empty();
+        // La carta se borra recién cuando el servidor dice que salió (`carta_enviada`): si la
+        // rechaza (objeto que no se manda, poco oro, casilla llena) no se pierde lo escrito.
+        if v.enviando.is_some_and(|t| get_time() - t > ESPERA_CARTA) {
+            v.enviando = None;
+        }
+        let listo = !v.para.trim().is_empty() && !v.mensaje.trim().is_empty() && v.enviando.is_none();
         if self.ui.boton_ex(b, "Enviar", listo) {
             match preparar_carta(&v.para, &v.mensaje, elegido.as_ref().and(v.sel_inv), &v.cantidad, &v.oro) {
                 Ok(p) => {
                     self.enviar_extra(p);
-                    v.mensaje.clear();
-                    v.cantidad.clear();
-                    v.oro.clear();
-                    v.sel_inv = None;
+                    v.enviando = Some(get_time());
                     self.ui.foco = None;
                 }
                 Err(e) => self.mensaje(e),
@@ -436,6 +452,22 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn la_carta_se_borra_solo_si_salio() {
+        let mut v = VCorreo { para: "Bruno".into(), mensaje: "hola".into(), oro: "10".into(), sel_inv: Some(3), ..Default::default() };
+        v.enviando = Some(1.0);
+        carta_enviada(&mut v, "Ese objeto no se puede mandar por correo.");
+        assert_eq!(v.mensaje, "hola");
+        assert!(v.enviando.is_some());
+        carta_enviada(&mut v, CARTA_ENVIADA);
+        assert!(v.mensaje.is_empty() && v.oro.is_empty() && v.sel_inv.is_none() && v.enviando.is_none());
+        assert_eq!(v.para, "Bruno");
+        // Sin una carta en camino no se toca nada.
+        v.mensaje = "otra".into();
+        carta_enviada(&mut v, CARTA_ENVIADA);
+        assert_eq!(v.mensaje, "otra");
+    }
 
     #[test]
     fn mensaje_del_foro() {

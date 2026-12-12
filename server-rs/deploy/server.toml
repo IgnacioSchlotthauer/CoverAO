@@ -84,6 +84,10 @@ oro_boveda = true                # la bóveda del cliente nuevo muestra el oro d
 entrada_sin_expulsar = true      # al entrar con el 3x3 lleno se busca la casilla libre más cercana; el VB6 echa al que está ahí (D-230)
 party_aviso_rechazo = true       # el que pidió entrar a una party recibe el motivo si no lo pueden aceptar (facción, distancia) (D-231)
 arma_inicial_por_clase = true    # arma inicial por clase como V0.9: báculo, daga, nudillos, arco y flechas; el VB6 da a todos un martillo (D-236)
+ayuda_por_bando = true           # hechizos de ayuda sólo sobre el propio bando fuera de zonas de pelea, como PuedeAyudar de V0.9 (D-260)
+hechizo_defensa = true           # SubeTipo/MinDef/MaxDef de los hechizos 82 y 83: defensa temporal contra golpes (D-261)
+buscados = true                  # el Cazarecompensas atiende /BUSCADOS y /OFRECER nick cantidad; quien mata al buscado cobra en su bóveda (D-267)
+armaduras_faccion_venta = true   # armaduras de facción a la venta en los intendentes (621-625) para el ejército y el rango; no se venden a NPC (D-268)
 
 # [actualizaciones]
 # No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)

@@ -106,13 +106,16 @@ impl App {
     /// Dibuja una ventana no modal: registra sus rectángulos (para pasarla al frente con un
     /// clic), sólo le deja ver el Escape si es la de arriba (`tope`) y no le deja ver el mouse
     /// donde la tapa otra ventana dibujada encima (si no, un clic sobre la de arriba también
-    /// apretaba el botón de la de abajo).
+    /// apretaba el botón de la de abajo). Con una ventana que toma el teclado abierta (cantidad,
+    /// fundar clan, web del clan, preguntas...) ninguna recibe el mouse, como un `Show vbModal`
+    /// del VB6: si no, el campo o el botón de la ventana de abajo se llevaba el clic (C-160).
     fn dibujar_no_modal(&mut self, id: Vid, tope: Option<Vid>, esc_libre: &mut bool) {
         let n = self.zonas.len();
         let suyo = tope == Some(id) && *esc_libre;
         self.ui.escape = suyo;
         let encima: Vec<Vid> = self.v.orden.iter().skip_while(|v| **v != id).skip(1).copied().collect();
-        let tapada = self.zonas_vid_prev.iter().any(|(v, z)| encima.contains(v) && z.contiene(self.ui.mouse));
+        let tapada = self.v.alguna_modal()
+            || self.zonas_vid_prev.iter().any(|(v, z)| encima.contains(v) && z.contiene(self.ui.mouse));
         let guardado = (self.ui.mouse, self.ui.click, self.ui.click_der, self.ui.doble_click, self.ui.rueda);
         if tapada {
             self.ui.mouse = vec2(-10_000.0, -10_000.0);
@@ -169,7 +172,7 @@ impl App {
         let cl = self.cfg.clasica();
         self.v.actualizar_orden(cl);
         self.zonas_vid_prev = std::mem::take(&mut self.zonas_vid);
-        if self.ui.click {
+        if self.ui.click && !self.v.alguna_modal() {
             if let Some((id, _)) = self.zonas_vid_prev.iter().rev().find(|(_, z)| z.contiene(self.ui.mouse)) {
                 let id = *id;
                 // `zonas_vid_prev` va de abajo hacia arriba: la última que contiene el mouse es

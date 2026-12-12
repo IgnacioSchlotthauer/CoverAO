@@ -45,7 +45,7 @@ del repo hace que Git suba los archivos de `datos-editados/` siempre con LF.
 
 | Archivo | Qué define |
 |---|---|
-| `Servidor/Dat/NPCs.dat` | Bichos y NPCs: vida, daño, experiencia, oro, drops, comercio (620 NPCs) |
+| `Servidor/Dat/NPCs.dat` | Bichos y NPCs: vida, daño, experiencia, oro, drops, comercio (625 NPCs) |
 | `Servidor/Dat/obj.dat` | Objetos: armas, armaduras, pociones, precios, requisitos |
 | `Servidor/Dat/Hechizos.dat` | Hechizos: daño, maná, skill mínima, efectos |
 | `Servidor/Dat/Balance.dat` | Modificadores por clase y raza (evasión, ataque, vida por nivel) |
@@ -86,6 +86,12 @@ NROITEMS=0        ' cantidad de objetos que lleva/vende (Obj1=numero-cantidad ..
 
 `'` empieza un comentario. Para que un NPC aparezca en un mapa hay que ponerlo en el `.csm` del
 mapa (editor de mapas) o invocarlo con un GM.
+
+**Armaduras de facción (D-268):** defensa y precio en `obj.dat` (`[OBJ1500]`…`[OBJ1593]`:
+`MINDEF`/`MAXDEF`/`Valor`; `Jerarquia=1` o `2` decide qué rango hace falta para comprarla y
+`NoSeCae=1` que no se caiga al morir). Qué vende cada intendente: `Obj1`… de `[NPC621]`…
+`[NPC625]` en `NPCs.dat` (Sagrada Orden 621/622 en Nix, Caos 623/624 en Orac, Milicia 625 en
+Illiandor). Se apaga con `armaduras_faccion_venta = false` en `server.toml`.
 
 ## Hacerte GM
 

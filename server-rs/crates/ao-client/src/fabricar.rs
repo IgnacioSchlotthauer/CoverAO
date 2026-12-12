@@ -126,6 +126,9 @@ impl App {
             self.detener_fabricacion("");
         }
         self.al_mensaje_contrasena(chat);
+        if let Some(v) = self.v.correo.as_mut() {
+            crate::foro::carta_enviada(v, chat);
+        }
     }
 }
 

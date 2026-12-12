@@ -225,11 +225,10 @@ impl Srv {
 }
 
 /// Objetos para los personajes de prueba (obj.dat): Cota de Mallas (15-20), Escudo de Hierro
-/// (7), Almete de Hierro (10-15), Túnica de Mago (8-12).
+/// (7), Almete de Hierro (10-15).
 const COTA: i16 = 359;
 const ESCUDO_HIERRO: i16 = 128;
 const ALMETE: i16 = 131;
-const TUNICA_MAGO: i16 = 196;
 
 /// `GetTickCount` controlado por el test.
 fn reloj(s: &mut Srv) -> Arc<AtomicU32> {
@@ -320,45 +319,6 @@ impl Srv {
         }
         v
     }
-
-    /// Vida que le sacan al usuario `ui`, quieto en `p` y con vida de sobra, los guardias
-    /// `numero` en `ms` milisegundos. `cuantos` guardias; `quietos` = inmovilizados (sólo
-    /// hechizos a distancia).
-    fn dano_en(
-        &mut self,
-        r: &AtomicU32,
-        ui: i16,
-        numero: i16,
-        cuantos: usize,
-        quietos: bool,
-        ms: u32,
-    ) -> i32 {
-        let map = 59;
-        self.sin_guardias(map);
-        let p = self.plaza(map, 4);
-        self.llevar(ui, p);
-        let gs = self.poner_guardias(numero, p, cuantos);
-        {
-            let u = &mut self.w.users[ui as usize];
-            u.stats.max_hp = 30000;
-            u.stats.min_hp = 30000;
-            u.flags.paralizado = 0;
-            u.flags.inmovilizado = 0;
-        }
-        if quietos {
-            for &g in &gs {
-                let n = &mut self.w.npcs[g as usize];
-                n.flags.inmovilizado = 1;
-                n.contadores.paralisis = i16::MAX;
-            }
-        }
-        self.simular(r, ms);
-        let hp = self.w.users[ui as usize].stats.min_hp as i32;
-        for g in gs {
-            self.w.quitar_npc(g);
-        }
-        30000 - hp
-    }
 }
 
 fn dice(v: &[String], texto: &str) -> bool {
@@ -406,39 +366,41 @@ fn los_guardias_de_faccion_tiran_hechizos_moderados() {
     assert_eq!((d.rango_x, d.rango_y), (8, 6));
     assert_eq!(d.correa, 14);
     assert_eq!(d.radio_alerta, 10);
-    assert_eq!(d.max_guardias, 3);
-    assert_eq!(d.intervalo_hechizo, 5000);
+    assert_eq!(d.max_guardias, 2);
+    assert_eq!(d.intervalo_hechizo, 10000);
     assert_eq!(d.prob_inmovilizar, 20);
     assert_eq!(d.duracion_inmovilizar, 1500);
     assert!(!d.ataca_newbies);
+    assert_eq!((d.nivel_desafio, d.dano_minimo_pct), (40, 55));
     let leer = s.w.data.npcs_dat.as_ref().unwrap();
     let g = |n: i16, k: &str| {
         vb6compat::strings::val(&leer.get_value(&format!("NPC{n}"), k)) as i32
     };
-    for (n, dano, golpe) in [
-        (6, 7, (20, 35)),
-        (49, 7, (20, 35)),
-        (13, 7, (20, 35)),
-        (138, 7, (20, 35)),
-        (81, 92, (15, 25)),
-        (82, 92, (15, 25)),
-        (83, 92, (15, 25)),
-        (84, 92, (15, 25)),
-        (85, 92, (15, 25)),
-        (86, 92, (15, 25)),
-        (87, 92, (15, 25)),
-        (110, 92, (15, 25)),
-        (111, 92, (15, 25)),
+    // D-270: guardias "de nivel 50".
+    for (n, golpe, poder, vida) in [
+        (6, (40, 55), 1500, 5000),
+        (49, (40, 55), 1500, 5000),
+        (13, (40, 55), 1500, 5000),
+        (138, (40, 55), 1500, 5000),
+        (81, (30, 45), 1300, 4000),
+        (82, (30, 45), 1300, 4000),
+        (83, (30, 45), 1300, 4000),
+        (84, (30, 45), 1300, 4000),
+        (85, (30, 45), 1300, 4000),
+        (86, (30, 45), 1300, 4000),
+        (87, (30, 45), 1300, 4000),
+        (110, (30, 45), 1300, 4000),
+        (111, (30, 45), 1300, 4000),
     ] {
         assert_eq!(g(n, "LanzaSpells"), 2, "NPC{n}");
-        assert_eq!((g(n, "Sp1"), g(n, "Sp2")), (dano, 24), "NPC{n}");
+        assert_eq!((g(n, "Sp1"), g(n, "Sp2")), (125, 24), "NPC{n}");
         assert_eq!((g(n, "MinHIT"), g(n, "MaxHIT")), golpe, "NPC{n}");
-        assert_eq!(g(n, "PoderAtaque"), 800, "NPC{n}");
+        assert_eq!(g(n, "PoderAtaque"), poder, "NPC{n}");
+        assert_eq!(g(n, "MaxHP"), vida, "NPC{n}");
     }
-    // Proyectil eléctrico 14-22, Misil mágico 25-35 (daño); Inmovilizar.
+    // Castigo de la Guardia 60-75 (daño, D-270); Inmovilizar.
     let h = |i: i32| s.w.data.spells.get(i).unwrap().clone();
-    assert_eq!((h(7).sube_h_p, h(7).min_h_p, h(7).max_h_p), (2, 14, 22));
-    assert_eq!((h(92).sube_h_p, h(92).min_h_p, h(92).max_h_p), (2, 25, 35));
+    assert_eq!((h(125).sube_h_p, h(125).min_h_p, h(125).max_h_p), (2, 60, 75));
     assert_eq!(h(24).inmoviliza, 1);
 }
 
@@ -592,18 +554,18 @@ fn los_guardias_cercanos_se_suman_hasta_el_maximo() {
     s.llevar(ui, cerca(&s, c, 1, 1));
     s.w.users[ui as usize].stats.min_hp = 30000;
     s.w.npc_ai(g0);
-    // Tres guardias tras el intruso: el que lo vio y los dos más cercanos.
-    assert_eq!(s.w.guardias_tras(ui, 59), 3);
+    // Dos guardias tras el intruso (MaxGuardias = 2): el que lo vio y el más cercano.
+    assert_eq!(s.w.guardias_tras(ui, 59), 2);
     let tras: Vec<i16> = gs
         .iter()
         .copied()
         .filter(|&g| s.w.npcs[g as usize].defensa.objetivo == ui)
         .collect();
-    assert_eq!(tras.len(), 3);
+    assert_eq!(tras.len(), 2);
     assert!(tras.contains(&g0));
     // Los demás, aunque lo vean, no se suman.
     s.simular(&r, 5_000);
-    assert_eq!(s.w.guardias_tras(ui, 59), 3);
+    assert_eq!(s.w.guardias_tras(ui, 59), 2);
     assert_eq!(s.w.npcs[gl as usize].defensa.objetivo, 0);
     assert_eq!(s.w.npcs[gl as usize].pos, lejos);
 }
@@ -661,11 +623,12 @@ fn no_atacan_newbies_muertos_gms_ni_a_los_suyos() {
 // ------------------------------------------------------------------ hechizos
 
 #[test]
-fn hechizos_cada_cinco_segundos_e_inmovilizar_corto() {
+fn hechizos_cada_diez_segundos_e_inmovilizar_corto() {
     let mut s = Srv::nuevo("");
     let r = reloj(&mut s);
     let (_, ui) = s.pj(1, "Intruso", 2, 25);
     s.bando(ui, Faccion::Caos);
+    s.w.data.defensa_guardias.nivel_desafio = 0;
     let (g, c) = guardia_en_plaza(&mut s, 86);
     s.llevar(ui, cerca(&s, c, 3, 0));
     s.w.users[ui as usize].stats.min_hp = 30000;
@@ -685,15 +648,16 @@ fn hechizos_cada_cinco_segundos_e_inmovilizar_corto() {
             lanzados.push(p);
         }
     }
-    // 30 s: entre 5 y 6 hechizos (cada 5 s, pero sólo cuando le toca atacar, cada 1,6 s).
-    assert!((5..=6).contains(&lanzados.len()), "{lanzados:?}");
+    // 30 s: 3 hechizos (cada 10 s, pero sólo cuando le toca atacar, cada 1,6 s).
+    assert!((3..=4).contains(&lanzados.len()), "{lanzados:?}");
     for w in lanzados.windows(2) {
-        assert!(w[1] - w[0] >= 5000, "{lanzados:?}");
+        assert!(w[1] - w[0] >= 10000, "{lanzados:?}");
     }
     let dano = 30000 - s.w.users[ui as usize].stats.min_hp as i32;
-    // Misil mágico (25-35) sin casco ni anillo: 25..35 por hechizo.
+    // Castigo de la Guardia (60-75) sin casco ni anillo; el mínimo de D-270 está apagado
+    // para medir el hechizo solo.
     let n = lanzados.len() as i32;
-    assert!(dano >= 25 * n && dano <= 35 * n, "{dano} en {n} hechizos");
+    assert!(dano >= 60 * n && dano <= 75 * n, "{dano} en {n} hechizos");
     // Inmovilizar: siempre (100 %), dura 1,5 s y no los 20 s del VB6.
     s.w.data.defensa_guardias.prob_inmovilizar = 100;
     let mut pasos = 0;
@@ -712,50 +676,122 @@ fn hechizos_cada_cinco_segundos_e_inmovilizar_corto() {
 
 // ------------------------------------------------------------------ equilibrio
 
-/// Vida por segundo que le sacan al personaje (promedio de 60 s).
-fn dps(s: &mut Srv, r: &AtomicU32, ui: i16, numero: i16, cuantos: usize, quietos: bool) -> f64 {
-    let d = s.dano_en(r, ui, numero, cuantos, quietos, 60_000);
+/// Obj.dat: Armadura de Placas Roja (37-42), Escudo Imperial (12), Túnica Arcana (30-35),
+/// equipo de tienda de un nivel 40.
+const PLACAS_ROJA: i16 = 497;
+const ESCUDO_IMPERIAL: i16 = 133;
+const TUNICA_ARCANA: i16 = 524;
+/// Gorro de Hechicería (17-20).
+const GORRO: i16 = 991;
+
+/// Segundos que tarda en morir `ui` (con su vida real) frente a `cuantos` guardias `numero`
+/// pegados a él; `None` si sigue vivo a los `max_ms`.
+fn muere_en(s: &mut Srv, r: &AtomicU32, ui: i16, numero: i16, cuantos: usize, max_ms: u32) -> Option<f64> {
+    let equipo = {
+        let inv = &s.w.users[ui as usize].invent;
+        (inv.armour_eqp_obj_index, inv.escudo_eqp_obj_index, inv.casco_eqp_obj_index)
+    };
+    let map = 59;
+    s.sin_guardias(map);
+    let p = s.plaza(map, 4);
+    if s.w.users[ui as usize].flags.muerto == 1 {
+        s.w.dar_vida(ui).unwrap();
+        let (a, e, c) = equipo;
+        s.equipar(ui, a, e, c);
+    }
+    s.llevar(ui, p);
+    {
+        let u = &mut s.w.users[ui as usize];
+        u.stats.min_hp = u.stats.max_hp;
+        u.flags.paralizado = 0;
+        u.flags.inmovilizado = 0;
+    }
+    let lugares = [(1, 0), (-1, 0), (0, 1)];
+    let mut gs = Vec::new();
+    for &(dx, dy) in lugares.iter().take(cuantos) {
+        let q = WorldPos { x: p.x + dx, y: p.y + dy, ..p };
+        let ni = s.w.spawn_npc(numero, q, false, false).unwrap();
+        assert!(ni > 0);
+        gs.push(ni);
+    }
+    let mut t = 0;
+    let mut res = None;
+    while t < max_ms {
+        s.simular(r, 100);
+        t += 100;
+        if s.w.users[ui as usize].flags.muerto == 1 {
+            res = Some(t as f64 / 1000.0);
+            break;
+        }
+    }
+    for g in gs {
+        s.w.quitar_npc(g);
+    }
+    if s.w.users[ui as usize].flags.muerto == 1 {
+        s.w.dar_vida(ui).unwrap();
+    }
+    // Equipo de nuevo (morir lo deja en el piso).
+    let (a, e, c) = equipo;
+    s.equipar(ui, a, e, c);
     s.llevar(ui, s.libre(37, None));
-    d as f64 / 60.0
+    res
 }
 
 #[test]
-fn equilibrio_contra_un_nivel_25() {
+fn por_debajo_del_nivel_40_un_golpe_y_un_hechizo() {
     let mut s = Srv::nuevo("");
     let r = reloj(&mut s);
-    let (_, gue) = s.pj(1, "Guerrero", 3, 25);
-    let (_, mag) = s.pj(2, "Mago", 2, 25);
-    let vida_g = s.w.users[gue as usize].stats.max_hp as f64;
-    let vida_m = s.w.users[mag as usize].stats.max_hp as f64;
-    // Vida que da el juego (Balance.dat, D-076 y D-082) con Constitución 10 (+2 humano).
-    assert!((180.0..=220.0).contains(&vida_g), "guerrero {vida_g}");
-    assert!((110.0..=140.0).contains(&vida_m), "mago {vida_m}");
-    s.equipar(gue, COTA, ESCUDO_HIERRO, ALMETE);
-    s.equipar(mag, TUNICA_MAGO, 0, 0);
+    let (_, gue) = s.pj(1, "Guerrero", 3, 39);
+    let (_, mag) = s.pj(2, "Mago", 2, 30);
+    s.equipar(gue, PLACAS_ROJA, ESCUDO_IMPERIAL, ALMETE);
+    s.equipar(mag, TUNICA_ARCANA, 0, GORRO);
     for ui in [gue, mag] {
         s.bando(ui, Faccion::Caos);
-        s.llevar(ui, s.libre(37, None));
     }
     for numero in [6, 86] {
-        let m1 = dps(&mut s, &r, mag, numero, 1, false);
-        let m3 = dps(&mut s, &r, mag, numero, 3, false);
-        let m3h = dps(&mut s, &r, mag, numero, 3, true);
-        let g3 = dps(&mut s, &r, gue, numero, 3, false);
+        // Con un solo guardia: el primer golpe que acierta y el primer hechizo (o dos golpes)
+        // lo matan, aunque tenga el equipo de tienda.
+        let tg = muere_en(&mut s, &r, gue, numero, 1, 15_000);
+        let tm = muere_en(&mut s, &r, mag, numero, 1, 15_000);
+        println!("guardia {numero}: guerrero 39 muere en {tg:?} s, mago 30 en {tm:?} s");
+        assert!(tg.is_some_and(|t| t <= 6.0), "guardia {numero} vs guerrero 39: {tg:?}");
+        assert!(tm.is_some_and(|t| t <= 6.0), "guardia {numero} vs mago 30: {tm:?}");
+    }
+    // Sin el desafío, el guerrero 39 aguanta mucho más.
+    s.w.data.defensa_guardias.nivel_desafio = 0;
+    let t = muere_en(&mut s, &r, gue, 6, 1, 15_000);
+    assert!(t.is_none_or(|t| t > 6.0), "{t:?}");
+}
+
+#[test]
+fn un_nivel_40_con_equipo_de_tienda_da_pelea() {
+    let mut s = Srv::nuevo("");
+    let r = reloj(&mut s);
+    let (_, gue) = s.pj(1, "Guerrero", 3, 40);
+    let (_, mag) = s.pj(2, "Mago", 2, 40);
+    s.equipar(gue, PLACAS_ROJA, ESCUDO_IMPERIAL, ALMETE);
+    s.equipar(mag, TUNICA_ARCANA, 0, GORRO);
+    let vida_g = s.w.users[gue as usize].stats.max_hp;
+    let vida_m = s.w.users[mag as usize].stats.max_hp;
+    for ui in [gue, mag] {
+        s.bando(ui, Faccion::Caos);
+    }
+    for numero in [6, 86] {
+        let g1 = muere_en(&mut s, &r, gue, numero, 1, 60_000);
+        let g2 = muere_en(&mut s, &r, gue, numero, 2, 60_000);
+        let m1 = muere_en(&mut s, &r, mag, numero, 1, 60_000);
+        let m2 = muere_en(&mut s, &r, mag, numero, 2, 60_000);
         println!(
-            "guardia {numero}: mago {vida_m} vida: 1 al lado {m1:.1}/s ({:.1} s), 3 al lado {m3:.1}/s ({:.1} s), 3 a distancia {m3h:.1}/s ({:.1} s); guerrero {vida_g} vida: 3 al lado {g3:.1}/s ({:.1} s)",
-            vida_m / m1,
-            vida_m / m3,
-            vida_m / m3h,
-            vida_g / g3
+            "guardia {numero}: guerrero 40 ({vida_g} vida) 1 guardia {g1:?} s, 2 guardias {g2:?} s; mago 40 ({vida_m} vida) 1 {m1:?} s, 2 {m2:?} s"
         );
-        // Un guardia solo: más de 8 s para matar a un mago que se queda al lado.
-        assert!(vida_m / m1 > 8.0, "guardia {numero} solo: {m1}");
-        // Tres guardias: el mago aguanta más de 3 s al lado y huyendo más de 6 s.
-        assert!(vida_m / m3 > 3.0, "guardia {numero} x3 al lado: {m3}");
-        assert!(vida_m / m3h > 6.0, "guardia {numero} x3 a distancia: {m3h}");
-        // El guerrero con cota, escudo y almete, más de 8 s con tres al lado.
-        assert!(vida_g / g3 > 8.0, "guardia {numero} x3 vs guerrero: {g3}");
-        // Pero pegan: un guardia solo saca algo de vida.
-        assert!(m1 > 3.0, "guardia {numero} no pega: {m1}");
+        // Sin pociones: el guerrero contra uno solo aguanta más de 15 s y contra dos más de 7 s;
+        // el mago (la mitad de vida) más de 6 s y más de 3 s. Con pociones, pelea.
+        assert!(g1.is_none_or(|t| t > 15.0), "guardia {numero} x1 vs guerrero: {g1:?}");
+        assert!(g2.is_none_or(|t| t > 7.0), "guardia {numero} x2 vs guerrero: {g2:?}");
+        assert!(m1.is_none_or(|t| t > 6.0), "guardia {numero} x1 vs mago: {m1:?}");
+        assert!(m2.is_none_or(|t| t > 3.0), "guardia {numero} x2 vs mago: {m2:?}");
+        // Pero no es un paseo: dos guardias lo matan en menos de un minuto si no se cura.
+        assert!(g2.is_some() && m2.is_some(), "guardia {numero}: no pega lo suficiente");
     }
 }
+

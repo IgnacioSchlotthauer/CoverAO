@@ -18,7 +18,7 @@
 '4.....Terreno
 
 [INIT]
-NumeroHechizos=124
+NumeroHechizos=125
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -157,7 +157,8 @@ Target=3
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 
 [HECHIZO6]
-Nombre=Hame Hame Jhaa
+Nombre=Saeta ígnea
+' D-262: nombre de V0.9 (el VB6 lo llamaba "Hame Hame Jhaa")
 Desc=Causa 7 a 14 puntos de daño a la victima.
 PalabrasMagicas=Fogûs Saex
 HechizeroMsg=Has lanzado saeta ígnea sobre 
@@ -211,7 +212,8 @@ Target=3
 
 [HECHIZO8]
 Nombre=Bomba mágica
-Desc=Causa 10 a 30 puntos de daño en un área de dos tiles.
+' D-263: el Desc prometía 10 a 30 (los valores del 97); V0.9 también hace 5.
+Desc=Causa 5 puntos de daño a todos los que estén en un área de dos tiles.
 PalabrasMagicas=                                         VAX IN TAR
 HechizeroMsg=Has lanzado Bomba mágica sobre
 TargetMsg=lanzó Bomba mágica sobre vos.
@@ -2444,6 +2446,7 @@ Target=4
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 
 [HECHIZO97]
+' D-263: duplicado del 8 (el que enseña el pergamino 205). Sin pergamino ni NPC que lo use.
 Nombre=Bomba mágica
 Desc=Causa 10 a 30 puntos de daño en un área de dos tiles.
 PalabrasMagicas=                                                                                                                              Drac né Xar
@@ -2510,7 +2513,8 @@ RemueveInvisibilidadParcial=1
 
 [HECHIZO100]
 Nombre=Llamarada
-Desc=Causa 80 a 110 puntos de daño a la victima.
+' D-263: hechizo de NPC (lo tira el Hechicero de Fuego, 512). Sin pergamino a propósito.
+Desc=Hechizo de NPC.
 PalabrasMagicas=IGNÎS XAR
 HechizeroMsg=Has lanzado Llamarada sobre
 TargetMsg=lanzo Llamarada vos.
@@ -2533,7 +2537,8 @@ Target=3
 
 [HECHIZO101]
 Nombre=Tempestad
-Desc=Causa 80 a 110 puntos de daño a la victima.
+' D-263: hechizo de NPC (lo tira el Hechicero de Agua, 610). Sin pergamino a propósito.
+Desc=Hechizo de NPC.
 PalabrasMagicas=IGNÎS XAR
 HechizeroMsg=Has lanzado Tempestad ígnea sobre
 TargetMsg=lanzo Tempestad vos.
@@ -2563,6 +2568,7 @@ HechizeroMsg=Le has lanzado Campeon De Eventos a
 TargetMsg=te ha lanzado Campeon De Eventos.
 PropioMsg=Te has lanzado Campeon De Eventos.
 
+' D-263: sin pergamino ni NPC que lo use (quedó de eventos de V0.9). Se deja así.
 Tipo=1
 
 WAV=73
@@ -2589,6 +2595,7 @@ PalabrasMagicas=PreFuk Hu´se
 HechizeroMsg=Has lanzado Desolucion sobre
 TargetMsg=lanzo Desolucion vos.
 PropioMsg=Has lanzado Desolucion sobre ti.
+' D-263: sin pergamino ni NPC que lo use (quedó de eventos de V0.9). Se deja así.
 Tipo=1
 WAV=26
 Particle=116
@@ -2612,6 +2619,7 @@ PalabrasMagicas=PreFuk Hu´se
 HechizeroMsg=Has lanzado Azote Lóbrego sobre
 TargetMsg=lanzo Azote Lóbrego vos.
 PropioMsg=Has lanzado Azote Lóbrego sobre ti.
+' D-263: sin pergamino ni NPC que lo use (quedó de eventos de V0.9). Se deja así.
 Tipo=1
 WAV=26
 Particle=114
@@ -2635,6 +2643,7 @@ PalabrasMagicas=
 HechizeroMsg=Has lanzado Azote sobre
 TargetMsg=lanzo Azote vos.
 PropioMsg=Has lanzado Azote sobre ti.
+' D-263: sin pergamino ni NPC que lo use (quedó de eventos de V0.9). Se deja así.
 Tipo=1
 WAV=26
 Particle=122
@@ -2645,6 +2654,29 @@ SubeHP=2
 MinHP=105
 MaxHP=120
     
+MinSkill=100
+ManaRequerido=700
+StaRequerido=150
+
+Target=3
+
+[HECHIZO125]
+Nombre=Castigo de la Guardia
+Desc=Hechizo de los guardias de las ciudades: causa 60 a 75 puntos de daño al intruso.
+PalabrasMagicas=
+HechizeroMsg=Has lanzado Castigo de la Guardia sobre
+TargetMsg=lanzo Castigo de la Guardia sobre vos.
+PropioMsg=Has lanzado Castigo de la Guardia sobre ti.
+Tipo=1
+WAV=26
+Particle=122
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=60
+MaxHP=75
+
 MinSkill=100
 ManaRequerido=700
 StaRequerido=150

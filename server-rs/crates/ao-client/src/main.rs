@@ -180,8 +180,13 @@ async fn main() {
             }
             Pantalla::CrearPj => app.pantalla_crear_pj(),
             Pantalla::Juego => {
+                // Con una ventana que toma el teclado (al empezar el cuadro) F4, F5 y M tampoco
+                // llegan al juego (C-160).
+                let tomado = app.v.alguna_modal() || !app.mensajes.is_empty();
                 app.pantalla_juego(ms);
-                app.teclas_globales();
+                if !tomado {
+                    app.teclas_globales();
+                }
             }
         }
         if app.pantalla != Pantalla::Juego && app.mostrar_fps {
