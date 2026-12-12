@@ -52,7 +52,6 @@ Una vez compilado también podés ejecutar directamente el programa:
 |---|---|
 | `--datos CARPETA` | Carpeta del repo. Si no la ponés, la busca desde la carpeta actual hacia arriba. |
 | `--salida CARPETA` | Dónde se guardan los mapas editados. Por defecto `datos-editados/Maps/` del repo. |
-| `--escribir-en-repo` | **No usar**: guarda directo en `Servidor/Maps/` y `Cliente/Recursos/` (ver más abajo). |
 | `--puerto N` | Puerto de la página (por defecto 8765). Usalo si dice "no pude escuchar". |
 | `--host IP` | Por defecto `127.0.0.1` (sólo tu PC). No lo cambies salvo que sepas lo que hacés: el editor no tiene contraseña. |
 | `--no-abrir` | No abre el navegador solo. |
@@ -76,10 +75,8 @@ al lado elige de dónde leerlo:
 Arriba a la derecha se ve el número, el nombre, de dónde salió y si hay cambios sin guardar
 (●). Abajo a la derecha, el archivo que se abrió.
 
-Si aparece el aviso **"Este mapa es DISTINTO en el cliente y en el servidor"**: hay 23 mapas en el
-repo que no coinciden entre `Cliente/Recursos` y `Servidor/Maps` (por ejemplo el 16, 20, 41,
-112 y 852). El editor abre la versión del servidor; cuando los guardes y los lleves al juego,
-quedan iguales en los dos lados.
+Si aparece el aviso **"Este mapa es DISTINTO en el cliente y en el servidor"**: ver la advertencia de
+"Llevar los cambios al juego" más abajo.
 
 ### Moverse
 
@@ -215,19 +212,17 @@ commit y push de esa carpeta (`git add datos-editados && git commit -m "Mapa 1" 
 Las mayúsculas no importan (`Mapa869.csm` / `mapa869.csm`): el despliegue reemplaza el original
 sin dejar dos archivos.
 
-⚠️ **Mapas que el cliente tiene distintos.** Hay 23 mapas en que `Cliente/Recursos` y
-`Servidor/Maps` no coinciden (el editor lo avisa al abrirlos). De esos, el parche **no** le manda
-al cliente la versión editada: el jugador sigue viendo su versión. Cambiar NPCs, salidas,
-bloqueos o triggers anda igual (los maneja el servidor), pero un cambio de gráficos (capas 1 a 4,
-luces, partículas) en esos mapas no lo ve nadie. Hoy están editados así el 20, 112, 194, 770, 778,
-801 y 815.
+⚠️ **Mapas que el cliente tiene distintos.** Hay 16 mapas en que `Cliente/Recursos` y
+`Servidor/Maps` no coinciden (el editor lo avisa al abrirlos; abre el del servidor). El parche le
+manda al cliente un mapa editado si no le cambia el aspecto: si el mapa es nuevo, si los dos
+originales eran iguales o si el editado tiene los gráficos del cliente (capas 1 a 4, luces y
+partículas). Si no, el cliente se queda con el suyo y el pipeline lo avisa. Cambiar NPCs,
+salidas, bloqueos o triggers en esos mapas anda igual; para cambiar gráficos, partí de la
+versión del cliente (desplegable **original del cliente** al abrir).
 
-### `--escribir-en-repo`: no usar
-
-Esa opción escribe directo en `Servidor/Maps/` y `Cliente/Recursos/` (dejando una copia `.bak`
-del original). `Servidor/` tiene los datos originales y **no se toca**: todos los cambios van en
-`datos-editados/`. Si alguna vez se usó por error, borrá el archivo cambiado y sacale el `.bak` a
-la copia. No subas los `.bak` al repo.
+Los 7 mapas editados que estaban en esta situación (20, 112, 194, 770, 778, 801 y 815) ya se
+igualaron: en 20 y 801 se les copiaron los gráficos del cliente, y en los otros los gráficos ya
+eran los mismos.
 
 > `Cliente/Recursos/Mapas.iao` **no hace falta regenerarlo**: el cliente no lo usa (tiene otro
 > formato y el cliente lee directamente los `mapaN.csm` sueltos de `Recursos/`).

@@ -102,24 +102,6 @@ jobs:
           mkdir -p cliente-publicar
           cp server-rs/target/release/coverao.exe cliente-publicar/CoverAO.exe
           for d in Graficos Init Interfaces Recursos; do cp -r "Cliente/$d" cliente-publicar/; done
-          # Mapas editados (datos-editados/Maps/*.csm): el cliente también los dibuja. Sólo se
-          # mandan si el original del servidor y el del cliente eran iguales; si no, el cliente
-          # tiene gráficos propios de ese mapa y se deja el suyo (los cambios de NPCs, salidas y
-          # bloqueos son del servidor y no le hacen falta).
-          if [ -d datos-editados/Maps ]; then
-            for f in datos-editados/Maps/*.csm; do
-              [ -f "$f" ] || continue
-              b="$(basename "$f")"
-              srv="$(find Servidor/Maps -maxdepth 1 -type f -iname "$b" | head -1)"
-              cli="$(find cliente-publicar/Recursos -maxdepth 1 -type f -iname "$b" | head -1)"
-              if [ -n "$srv" ] && [ -n "$cli" ] && ! cmp -s "$srv" "$cli"; then
-                echo "::notice::$b: el cliente tiene otra versión de ese mapa; no se le manda la editada."
-                continue
-              fi
-              [ -n "$cli" ] && rm -f "$cli"
-              cp "$f" cliente-publicar/Recursos/
-            done
-          fi
           cd server-rs
           cargo build --release --locked -q -p ao-publicar
           # Íconos nuevos subidos con el editor de datos (cliente-editado/): se copian los .bmp y
@@ -128,6 +110,14 @@ jobs:
           if [ -f ../cliente-editado/graficos-nuevos.txt ]; then
             target/release/ao-publicar graficos-nuevos --cliente ../cliente-publicar --nuevos ../cliente-editado \
               || echo "::warning::No se pudieron agregar los gráficos nuevos de cliente-editado/."
+          fi
+          # Mapas editados (datos-editados/Maps/*.csm): el cliente también los dibuja. Van los
+          # que no le cambian el aspecto: mapas nuevos, los que tenían el mismo original en el
+          # cliente y el servidor, o los editados con los gráficos del cliente (ver
+          # crates/ao-publicar/src/mapas_cliente.rs). Avisa de los que deja afuera.
+          if [ -d ../datos-editados/Maps ]; then
+            target/release/ao-publicar mapas-cliente --servidor ../Servidor/Maps \
+              --editados ../datos-editados/Maps --cliente ../cliente-publicar/Recursos
           fi
           # Datos del juego para el cliente (criaturas de cada mapa, oro, experiencia, drops,
           # objetos), con los editados encima: cada cambio de datos llega como parche. Si falla,
@@ -190,6 +180,11 @@ jobs:
       - uses: Swatinem/rust-cache@v2
         with:
           workspaces: server-rs
+
+      - name: Revisar datos-editados
+        # Frena el despliegue si datos-editados/ agrega errores (codificación, NPCs u objetos que
+        # no existen, salidas rotas...). Lo que ya venía mal en Servidor/ sólo se avisa.
+        run: python3 server-rs/tools/revisar_datos.py
 
       - name: Compilar
         working-directory: server-rs

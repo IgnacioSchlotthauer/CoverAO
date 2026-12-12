@@ -99,5 +99,5 @@ lee esa copia y hay que agregar el nombre ahí también. Con eso tenés los coma
 
 Los `.csm` son binarios: se editan con el editor de mapas ([EDITOR-MAPAS.md](EDITOR-MAPAS.md)),
 que guarda en `datos-editados/Maps/`. El despliegue los pone en el servidor y en el parche del
-cliente, así que los jugadores los reciben solos (salvo en los 23 mapas que el cliente tiene
+cliente, así que los jugadores los reciben solos (con una salvedad en los mapas que el cliente tiene
 distintos; ver la advertencia en EDITOR-MAPAS.md).

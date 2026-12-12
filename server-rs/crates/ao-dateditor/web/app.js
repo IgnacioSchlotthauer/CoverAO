@@ -191,10 +191,10 @@ function pintarDestino() {
     d.textContent = `Guardando DIRECTO en el repo (${e.repo}). Se deja una copia .bak de cada archivo antes del primer cambio.`;
   } else {
     d.className = 'aviso-destino';
-    d.textContent = `Los cambios se guardan en ${e.salida} (el repo no se toca). Datos del juego: ${e.repo}.`;
+    d.textContent = `Los cambios se guardan en ${e.salida} (los originales de ${e.repo} no se tocan).`;
   }
   const deSalida = e.en_repo ? [] : e.archivos.filter(a => a.origen === a.destino).map(a => a.rel);
-  if (deSalida.length) d.append(h('div', null, `Seguís desde una sesión anterior: ${deSalida.join(', ')} se leen de la carpeta de salida (no del repo). Si ya los llevaste al repo, cerrá el editor y borrá esa carpeta para empezar de cero.`));
+  if (deSalida.length) d.append(h('div', null, `Ya editados antes (se leen de datos-editados/): ${deSalida.join(', ')}.`));
   if (errores.length) d.append(h('div', { class: 'msg error' }, errores.join(' · ')));
   d.append(' ', h('button', { class: 'chico', onclick: releer, title: 'Vuelve a leer todos los archivos (si los cambiaste con otro programa)' }, 'Releer archivos del disco'));
 }
@@ -1359,13 +1359,13 @@ async function pintarLlevar(panel) {
   panel.replaceChildren(h('div', { class: 'tarjeta' },
     h('h2', null, 'Cómo llevar los cambios al juego'),
     e.en_repo
-      ? h('p', null, 'Estás guardando directo en la carpeta Servidor/ del repo (no es lo recomendado).')
-      : h('p', null, 'El editor guarda en ', h('code', null, e.salida), ' (datos-editados/). El despliegue copia esa carpeta encima de los datos originales: no hace falta copiar nada a mano.'),
+      ? h('p', null, 'Estás guardando directo en la carpeta Servidor/ del repo, así que el paso 1 ya está hecho.')
+      : h('p', null, 'El editor guarda en ', h('code', null, e.salida), ' (datos-editados/ del repo). El despliegue copia esa carpeta encima de los datos originales de Servidor/, que no se tocan.'),
     lista,
     g.ok && g.nuevos ? h('p', null, `Gráficos nuevos subidos: ${g.nuevos}, en `, h('code', null, g.salida), '. Llegan a los jugadores con el parche del cliente.') : null,
     h('ol', { class: 'pasos' },
       h('li', null, 'Hacé commit y push de ', h('code', null, 'datos-editados/'), g.ok ? [' y ', h('code', null, 'cliente-editado/')] : null,
-        ' (con GitHub Desktop o ', h('code', null, 'git add datos-editados cliente-editado && git commit -m "Objetos nuevos" && git push'), '). No edites estos archivos desde la web de GitHub: se rompen las tildes.'),
+        ' (con GitHub Desktop o ', h('code', null, 'git add datos-editados cliente-editado && git commit -m "Objetos nuevos" && git push'), '). No edites estos archivos desde la web de GitHub: se rompen las tildes. Revisá en el diff que sólo cambiaron las líneas que tocaste. Ojo: cada push a la rama del servidor se despliega a producción.'),
       h('li', null, 'El pipeline prueba, sube los datos al servidor y lo reinicia solo (1-2 minutos). Los jugadores conectados se desconectan unos segundos.'),
       h('li', null, 'El mismo push arma el parche del cliente nuevo: los nombres y descripciones de los objetos (para el mouse) y los íconos nuevos les llegan a los jugadores la próxima vez que abren el juego.'),
       h('li', null, 'Opcional, para probar al toque sin esperar el reinicio: con un personaje GM podés usar ',
