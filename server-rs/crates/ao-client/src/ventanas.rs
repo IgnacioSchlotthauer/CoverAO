@@ -154,8 +154,10 @@ impl App {
                 self.v_peticion();
             }
         }
-        if self.v.fundar.is_some() {
-            if cl {
+        if let Some(paso) = self.v.fundar.as_ref().map(|f| f.paso) {
+            // Editar el códice (paso 2) o la web (paso 3) del clan sólo está en las ventanas
+            // de la clásica: la interfaz nueva las usa también.
+            if cl || paso >= 2 {
                 self.con_windows(App::v_fundar_clasico);
             } else {
                 self.v_fundar();
@@ -185,6 +187,24 @@ impl App {
         if self.v.macro_editar.is_some() {
             self.con_windows(App::v_macro);
         }
+        // Ventanas que sólo existen con el aspecto del cliente viejo (formularios de Windows en
+        // el clásico exacto, medievales en el mejorado, o el estilo de la interfaz nueva).
+        type Dibujo = fn(&mut App);
+        let extras: [(bool, Dibujo); 8] = [
+            (self.v.foro_v.is_some(), App::v_foro),
+            (self.v.correo.is_some(), App::v_correo),
+            (self.v.panel_gm.is_some(), App::v_panel_gm),
+            (self.v.motd.is_some(), App::v_motd),
+            (self.v.mensajes_rapidos.is_some(), App::v_mensajes_rapidos),
+            (self.v.consejo.is_some(), App::v_consejo),
+            (self.v.pregunta.is_some(), App::v_pregunta),
+            (self.v.confirmar.is_some(), App::v_confirmar),
+        ];
+        for (abierta, dibujar) in extras {
+            if abierta {
+                self.con_windows(dibujar);
+            }
+        }
         if self.v.confirmar_salir {
             if cl {
                 self.con_windows(App::v_salir);
@@ -195,6 +215,9 @@ impl App {
         // Escape cierra las ventanas comunes (no las de comercio, que avisan al servidor).
         if self.ui.escape && !self.escribiendo && self.ui.foco.is_none() && self.mensajes.is_empty() {
             if self.v.cantidad.take().is_some()
+                || self.v.consejo.take().is_some()
+                || self.v.mensajes_rapidos.take().is_some()
+                || self.v.motd.take().is_some()
                 || self.v.opciones.take().is_some()
                 || self.v.macro_editar.take().is_some()
                 || std::mem::take(&mut self.v.menu_chat)
@@ -213,6 +236,9 @@ impl App {
             self.v.carpintero = None;
             self.v.lider = None;
             self.v.cartel = None;
+            self.v.foro_v = None;
+            self.v.correo = None;
+            self.v.panel_gm = None;
             if self.usando_skill != 0 {
                 self.usando_skill = 0;
             }
@@ -687,6 +713,16 @@ impl App {
         if self.ui.boton(r(a.x + 12.0, a.y + 390.0, 160.0, 24.0), "Actualizar noticias") {
             self.enviar(C::GuildUpdateNews { unused: v.noticias.clone() });
         }
+        // `frmGuildLeader`: "Editar Codex o Descripcion" y "Editar URL de la web del clan"
+        // (`ClanCodexUpdate` y `GuildNewWebsite`), con las ventanas de la clásica.
+        if self.ui.boton(r(a.x + 180.0, a.y + 390.0, 196.0, 24.0), "Editar códice o descripción") {
+            self.v.fundar = Some(VFundar { paso: 2, ..Default::default() });
+            self.ui.foco = Some(ui::id("fun.desc"));
+        }
+        if self.ui.boton(r(a.x + 384.0, a.y + 390.0, 150.0, 24.0), "Editar web del clan") {
+            self.v.fundar = Some(VFundar { paso: 3, ..Default::default() });
+            self.ui.foco = Some(ui::id("fun.web"));
+        }
         if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 38.0, 100.0, 28.0), "Cerrar") {
             return;
         }
@@ -973,7 +1009,7 @@ impl App {
     // ------------------------------------------------------------------ Opciones
 
     pub fn abrir_opciones(&mut self) {
-        self.v.opciones = Some(VOpciones { cfg: self.cfg.clone(), esperando_tecla: None, pestana: 0, claves: Default::default() });
+        self.v.opciones = Some(VOpciones { cfg: self.cfg.clone(), ..Default::default() });
     }
 
     pub fn v_opciones(&mut self) {
@@ -1002,6 +1038,8 @@ impl App {
             0 => {
                 let c = &mut o.cfg.video;
                 self.ui.casilla(x, y, "Pantalla completa (también Alt+Enter o F11)", &mut c.pantalla_completa);
+                y += 22.0;
+                self.ui.casilla(x + 20.0, y, "Sin bordes (ventana del tamaño del monitor: no se congela al compartir pantalla)", &mut c.sin_bordes);
                 y += 26.0;
                 self.ui.casilla(x, y, "Sincronización vertical (VSync; se aplica al reiniciar)", &mut c.vsync);
                 y += 26.0;
@@ -1133,8 +1171,9 @@ impl App {
     pub fn aplicar_opciones(&mut self, nuevo: crate::config::Config) {
         let antes = self.cfg.clone();
         self.cfg = nuevo;
-        if self.cfg.video.pantalla_completa != antes.video.pantalla_completa {
-            set_fullscreen(self.cfg.video.pantalla_completa);
+        if self.cfg.modo_pantalla() != antes.modo_pantalla() {
+            let modo = self.cfg.modo_pantalla();
+            self.poner_modo_pantalla(modo);
         }
         if self.cfg.video.suavizado != antes.video.suavizado {
             if let Some(rt) = &self.rt_mundo {

@@ -279,11 +279,11 @@ impl App {
             self.v.menu_chat = !self.v.menu_chat;
         }
         if self.v.menu_chat {
-            let a = r(508.0, 134.0, 49.0, 66.0);
+            let a = r(508.0, 134.0, 49.0, 82.0);
             self.zonas.push(a);
             self.ui.rect(a, BLACK);
             self.ui.borde(a, rgb(110, 110, 110));
-            let items = [("Global", ";"), ("Gritar", "-"), ("Mp", "\\nick "), ("Msj gm", "/denunciar ")];
+            let items = [("Global", ";"), ("Gritar", "-"), ("Mp", "\\nick "), ("Msj gm", "/denunciar "), ("Rápidos", "/MENSAJES")];
             for (i, (t, pre)) in items.iter().enumerate() {
                 let f = r(a.x + 1.0, a.y + 1.0 + i as f32 * 16.0, a.w - 2.0, 16.0);
                 if f.contiene(self.ui.mouse) {
@@ -292,6 +292,11 @@ impl App {
                 self.ui.texto(t, f.x + 3.0, f.y + 2.0, 11.0, BLANCO);
                 if self.boton_fondo(f) {
                     self.v.menu_chat = false;
+                    if *pre == "/MENSAJES" {
+                        // `frmMessageTxt`: los mensajes predefinidos.
+                        self.comando(pre);
+                        continue;
+                    }
                     self.escribiendo = true;
                     self.texto_chat = pre.to_string();
                     self.ui.foco = Some(ui::id("chat"));

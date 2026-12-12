@@ -133,6 +133,52 @@ pub struct GameOptions {
     /// llevan el color de su facción en el nombre (D-093): se manda en `privileges` de
     /// `CharacterCreate`, como el de los usuarios. El VB6 manda 0 (nombre blanco).
     pub colores_npc: bool,
+    /// Bloque de alineación de Imperium / CoverAO V0.9 (D-094): se nace ciudadano o republicano
+    /// según el hogar (y los personajes viejos sin alineación la reciben al entrar), se cuentan
+    /// las muertes de renegados, ciudadanos y republicanos, el NPC convertidor (`NpcType 18`)
+    /// perdona a los renegados por oro, `/RETIRAR` sin ejército vuelve renegado, no se puede
+    /// atacar ni robar al propio bando y los requisitos para enlistarse son los de V0.9. El VB6:
+    /// nadie tiene alineación y nada de eso funciona (REFERENCIA-IMPERIUM §3.1-3.2).
+    pub alineacion: bool,
+    /// `/DUELO` y `/DEATH` usan salas propias (`mapa_duelo`, `mapa_death`) en vez de Ullathorpe
+    /// (D-095): se entra desde cualquier zona segura, el chequeo de cárcel usa `Prision.map`, al
+    /// morir en el deathmatch se sale del modo y al desconectarse se guarda la posición de
+    /// origen. El VB6 usa el mapa 1 para todo (`MapaDuelo = MapaDeath = 1`, Declares.bas:32-33).
+    pub arenas_duelo: bool,
+    /// Mapa de la sala de duelos con `arenas_duelo` (centro en 50, 50).
+    pub mapa_duelo: i16,
+    /// Mapa de la sala de deathmatch con `arenas_duelo` (centro en 50, 50).
+    pub mapa_death: i16,
+    /// `/APOSTAR` atiende al Timbero de los datos (`NpcType = 12`) y no a los piratas
+    /// (`NpcType = 7`) (D-096). El VB6 compara con `eNPCType.Timbero = 7` (Protocol.bas:6094).
+    pub timbero_apuestas: bool,
+    /// Errores de `ModFacciones.bas` (D-097): la Milicia da a enanos y gnomos la ropa 1589 (no la
+    /// 1587 imperial), `RecompensaMilicia` usa `matadosMilicia`, `RecompensaCaos` suma las
+    /// muertes de sus enemigos y las clases sin `Case` reciben la ropa del Mercenario.
+    pub corregir_facciones: bool,
+    /// Al dejar de ser newbie dentro de un mapa `Restringir=NEWBIE` se va a la ciudad de hogar
+    /// (la de la facción si el hogar no sirve, D-089) y no siempre a Nix (D-098;
+    /// InvUsuario.bas:112-119, Modulo_UsUaRiOs.bas:612-617).
+    pub newbie_a_su_ciudad: bool,
+    /// `/HOGAR` muerto y sin un sacerdote seleccionado lleva al sacerdote de la ciudad de hogar,
+    /// como `RegresarHogar` de V0.9 (D-099). Con un sacerdote seleccionado sigue eligiendo hogar
+    /// (D-074).
+    pub hogar_muerto_regresa: bool,
+    /// Equitación sube al caminar montado y Navegación al navegar (D-100). En el VB6 ninguna de
+    /// las dos sube por uso.
+    pub skills_montar_navegar: bool,
+    /// Hechizos `Tipo = 7` ("Materializar: Comida/Bebida", 55 y 60): crean el objeto
+    /// `IndiceDeItem` en la baldosa elegida (D-101). El VB6 no los atiende.
+    pub hechizo_materializar: bool,
+    /// La Veterinaria (`NpcType = 11`) cura con doble clic a las mascotas del usuario (D-102).
+    /// El VB6 no hace nada.
+    pub veterinaria_cura: bool,
+    /// Morir en una ciudad segura para el muerto (D-075) no tira el inventario, como el
+    /// `MapInfo.Pk = False` de V0.9 (D-103). El VB6 tira todo salvo en arenas.
+    pub sin_drop_en_ciudad_propia: bool,
+    /// Pasajes: el pirata se reconoce por `NpcType = 7` y tiene que estar en el mapa `Desde` del
+    /// pasaje (D-104). El VB6 mira el nombre ("Pirata") y acepta cualquier pasaje.
+    pub pasajes_validar_puerto: bool,
 }
 
 impl Default for GameOptions {
@@ -168,6 +214,19 @@ impl Default for GameOptions {
             contrasena_respeta_mayusculas: false,
             desembarcar_en_costa: false,
             colores_npc: false,
+            alineacion: false,
+            arenas_duelo: false,
+            mapa_duelo: 1,
+            mapa_death: 1,
+            timbero_apuestas: false,
+            corregir_facciones: false,
+            newbie_a_su_ciudad: false,
+            hogar_muerto_regresa: false,
+            skills_montar_navegar: false,
+            hechizo_materializar: false,
+            veterinaria_cura: false,
+            sin_drop_en_ciudad_propia: false,
+            pasajes_validar_puerto: false,
         }
     }
 }

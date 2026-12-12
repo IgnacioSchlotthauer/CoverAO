@@ -1098,7 +1098,9 @@ impl World {
         if self.trigger_zona_pelea(att, vic) == trigger6::PERMITE {
             return Ok(());
         }
-        if !self.criminal(att) && !self.criminal(vic) {
+        // D-094: con alineación el ataque ya pasó por `PuedeAtacar` (no es al propio bando):
+        // pegarle a un enemigo no expulsa de la Armada (V0.9 no tiene `VolverCriminal`).
+        if !self.opts.alineacion && !self.criminal(att) && !self.criminal(vic) {
             self.volver_criminal(att)?;
         }
         if self.users[vic as usize].flags.meditando {
@@ -1181,7 +1183,13 @@ impl World {
                 }
             }
         }
-        const RETIRAR: &str = "Para poder atacar ciudadanos de un mismo ejercito escribe /RETIRAR. Este como consecuencia te quedaras en estado renegado.";
+        const RETIRAR: &str = crate::alineacion::MSG_MISMO_BANDO;
+        // D-094 #6: no se ataca al propio bando (ciudadano/Armada entre sí, republicano/Milicia
+        // entre sí). Va después del chequeo de arena: en zona de pelea (y en los duelos) sí.
+        if self.opts.alineacion && self.mismo_bando(att, vic) {
+            self.write_console_msg(1, att, RETIRAR, font::WARNING);
+            return Ok(false);
+        }
         let es_ciuda_v = self.users[vic as usize].faccion.ciudadano != 0;
         if (es_ciuda_v && self.es_armada(att)) || (self.es_armada(att) && self.es_armada(vic)) {
             self.write_console_msg(1, att, RETIRAR, font::WARNING);
@@ -1196,11 +1204,15 @@ impl World {
         let vpos = self.users[vic as usize].pos;
         if !self.map_info(vpos.map)?.pk {
             const HUYE: &str = "Huye de la ciudad! estas siendo atacado y no podrás defenderte.";
-            if self.es_armada(att) && (vpos.map == 58 || vpos.map == 59 || vpos.map == 60) {
+            // REFERENCIA-IMPERIUM #52: los mapas fijos (Banderbill 58-60 para la Armada,
+            // 151/156 para el Caos) ya no son esas ciudades (D-075); con alineación no cuentan.
+            let viejo = !self.opts.alineacion;
+            if viejo && self.es_armada(att) && (vpos.map == 58 || vpos.map == 59 || vpos.map == 60)
+            {
                 self.write_console_msg(1, vic, HUYE, font::WARNING);
                 return Ok(true);
             }
-            if self.es_caos(att) && (vpos.map == 151 || vpos.map == 156) {
+            if viejo && self.es_caos(att) && (vpos.map == 151 || vpos.map == 156) {
                 self.write_console_msg(1, vic, HUYE, font::WARNING);
                 return Ok(true);
             }

@@ -112,6 +112,10 @@ pub struct Cuenta {
 #[serde(default)]
 pub struct Video {
     pub pantalla_completa: bool,
+    /// Con `pantalla_completa`: ventana sin bordes del tamaño del monitor en vez de la pantalla
+    /// completa común, que al compartir pantalla (Discord, Meet) se ve congelada. Ver
+    /// [`crate::pantalla`].
+    pub sin_bordes: bool,
     /// Sincronizar con el monitor (sin cortes; limita los FPS a los Hz del monitor).
     pub vsync: bool,
     /// Tope de cuadros por segundo; 0 = sin tope.
@@ -137,6 +141,7 @@ impl Default for Video {
     fn default() -> Self {
         Video {
             pantalla_completa: false,
+            sin_bordes: false,
             vsync: true,
             fps_maximo: 0,
             ancho: 1024,
@@ -281,6 +286,16 @@ pub struct Juego {
     pub interfaz: String,
     /// Mostrar la barra de atajos (teclas 1 a 0) abajo de la vista del mundo.
     pub barra_atajos: bool,
+    /// Mostrar un consejo al entrar al juego (`frmtip`, "Mostrar próxima vez").
+    pub consejos: bool,
+    /// Los 10 mensajes predefinidos (`frmMessageTxt`): Alt+Mayús+1 ... Alt+Mayús+0 los dicen.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub mensajes: Vec<String>,
+    /// Enlaces de la pantalla de conexión (los botones del `frmLauncher`): vacío = no se
+    /// muestra.
+    pub web: String,
+    pub foro: String,
+    pub manual: String,
 }
 
 impl Default for Juego {
@@ -293,6 +308,11 @@ impl Default for Juego {
             actualizar_al_iniciar: true,
             interfaz: "clasica".into(),
             barra_atajos: true,
+            consejos: true,
+            mensajes: Vec::new(),
+            web: "https://www.cover-ao.com.ar".into(),
+            foro: String::new(),
+            manual: String::new(),
         }
     }
 }
@@ -318,6 +338,11 @@ impl Config {
     /// Valor de la casilla "Auto-usar" del macro `i` (aunque la acción no sea repetible).
     pub fn auto_marcado(&self, i: usize) -> bool {
         self.macros.get(i).and_then(|m| m.auto).unwrap_or(i >= MAX_MACROS - 2)
+    }
+
+    /// Modo de pantalla configurado.
+    pub fn modo_pantalla(&self) -> crate::pantalla::Modo {
+        crate::pantalla::Modo::de(self.video.pantalla_completa, self.video.sin_bordes)
     }
 
     /// ¿Interfaz del cliente viejo?

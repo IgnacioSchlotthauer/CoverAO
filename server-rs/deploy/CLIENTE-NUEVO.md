@@ -85,6 +85,7 @@ para construirlo) y el texto del objeto.
 | Macros | F1 a F11 (ver abajo) |
 | Captura de pantalla | F12 (se guarda en la carpeta `Capturas`) |
 | Pantalla completa | Alt+Enter (o F11 si no le pusiste un macro) |
+| Mensajes predefinidos | Alt+Mayús+1 … Alt+Mayús+0 (se escriben con `/MENSAJES`) |
 | Música sí/no | M |
 
 Si venías usando el cliente nuevo con WASD, al abrir esta versión tus teclas pasan solas a las del
@@ -221,3 +222,14 @@ algo queda mal escrito, el juego usa los valores por defecto para eso y sigue an
   anda igual, sin sonido.
 - **Para pedir ayuda**: mandá el archivo `coverao.log` que está al lado del `.exe`; ahí queda
   anotado lo que pasó.
+
+## Compartir pantalla (Discord, Meet)
+
+Si jugás en pantalla completa y al compartirla los demás la ven congelada, elegí en Opciones (F5)
+→ Video → **Pantalla completa sin bordes (ventana)**. Se ve igual, pero es una ventana sin marco
+del tamaño del monitor y la captura funciona. Alt+Enter alterna entre ese modo y la ventana común.
+
+## ¿Qué parche tengo?
+
+En la pantalla de conexión, abajo a la izquierda, dice `Cliente v… · Parche <fecha y código>`. Es la
+versión que instaló el actualizador: sirve para saber si estás al día.

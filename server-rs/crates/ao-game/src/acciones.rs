@@ -67,6 +67,9 @@ pub fn input_fields(text: &str) -> Vec<String> {
     out
 }
 
+/// `NpcType` de la Veterinaria en `NPCs.dat` (tabla de Imperium, Declares.bas:322-335).
+pub const NPC_VETERINARIA: i32 = 11;
+
 impl World {
     fn obj_en(&self, map: i16, x: i16, y: i16) -> i16 {
         self.tile(map, x, y)
@@ -192,10 +195,24 @@ impl World {
                 st.min_hp = st.max_hp;
                 self.write_update_user_stats(ui)?;
             }
+        } else if tipo == NPC_VETERINARIA && self.opts.veterinaria_cura {
+            if distancia(upos, npos) > 3 {
+                self.write_console_msg(1, ui, "Estas lejos.", font::INFO);
+                return Ok(());
+            }
+            if self.users[ui as usize].flags.muerto == 1 {
+                self.write_console_msg(1, ui, "¡¡Estas muerto!!", font::INFO);
+                return Ok(());
+            }
+            self.veterinaria(ui, ci);
         } else if tipo == 18 {
             if distancia(upos, npos) > 3 {
                 self.write_console_msg(1, ui, "Estas lejos.", font::INFO);
                 return Ok(());
+            }
+            if self.opts.alineacion {
+                // D-094: perdón de V0.9 en vez del chequeo roto del VB6 (R-048).
+                return self.convertidor(ui, ci, nfac);
             }
             if nfac == 1 {
                 // R-048: el original mira `UserList(tempIndex)` (¡el índice del NPC!). Con

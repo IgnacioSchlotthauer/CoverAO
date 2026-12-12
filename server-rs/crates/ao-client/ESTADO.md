@@ -89,7 +89,7 @@ Capturas de la primera tanda en `/tmp/claude-0/s/767515141981/scratchpad/cliente
 - Party y "¿Querés salir?" no tienen formulario en el fuente: quedan con el estilo de Windows.
   Quests y Torneos tampoco existen en el fuente: siguen diciendo "No disponible en este servidor.".
 - Para ver las ventanas sin armar la situación: con `COVERAO_PRUEBAS=1`, el comando
-  `/PROBARVENTANA HERRERO|CARPINTERO|COMERCIO|LIDER|FUNDAR|ENTRENADOR|PAZ|INFO|PETICION|BOVEDA|ESTADISTICAS|PARTY` las abre
+  `/PROBARVENTANA HERRERO|CARPINTERO|COMERCIO|LIDER|FUNDAR|ENTRENADOR|PAZ|INFO|PETICION|BOVEDA|ESTADISTICAS|PARTY|FORO|CORREO|PANELGM|MOTD|PREGUNTA|CONFIRMAR|NOCHE|MONTAR` las abre
   con datos de ejemplo (sólo para desarrollo; los botones mandan paquetes de verdad: el servidor
   corta la conexión si se cierra el comercio de ejemplo sin estar comerciando).
 
@@ -338,3 +338,13 @@ desenfoque), `info_objetos.rs` (ayuda de los objetos), `datos_juego.rs` (lee
 `Init/coverao-datos.json`), `particulas.rs`, `sonido.rs`, `teclas.rs`, `ui.rs` (controles,
 estilos Windows y medieval, `texto_caja`), `config.rs`, `registro.rs`, `actualizar.rs`,
 `build.rs` (ALSA en Linux).
+
+## C-003 — faltantes de REFERENCIA-IMPERIUM (cliente)
+
+Detalle en `MIGRATION_LOG.md` (C-003). Resumen: `gm.rs` (`frmPanelGm`, `frmCambiaMotd`, preguntas
+y confirmaciones), `foro.rs` (`frmForo` con publicar, `frmCorreo`, `frmMessageTxt`, `frmtip`),
+`zonas.rs` (aviso de ciudad segura / enemiga), `pantalla.rs` (modos de pantalla, versión del
+parche, enlaces). Montura (`LegalPos`), noche (`SendNight`) y partículas de mapa en `mundo.rs` /
+`juego.rs`. Opciones → Video tiene tres modos: ventana, pantalla completa y pantalla completa sin
+bordes (no probado en un Windows real). Capturas en
+`/tmp/claude-0/s/767515141981/scratchpad/c070/`.

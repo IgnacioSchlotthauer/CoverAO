@@ -14,6 +14,9 @@ use vb6compat::num::cint;
 use vb6compat::strings::{lcase, str_int, ucase, val};
 use vb6compat::{VbError, VbResult};
 
+/// `NpcType` del Timbero en `NPCs.dat` (tabla de Imperium, Declares.bas:322-335: 12 apuestas).
+/// `eNPCType.Timbero` vale 7, que en los datos son los piratas (D-096).
+pub const NPC_APUESTAS: i16 = 12;
 /// `MapaDuelo` (Declares.bas:32).
 pub const MAPA_DUELO: i16 = 1;
 /// `MapaDeath` (Declares.bas:33).
@@ -371,6 +374,34 @@ impl World {
     /// seleccionado.
     fn handle_hogar(&mut self, ui: i16) -> VbResult<()> {
         if self.opts.hogar_sacerdote {
+            // D-099: muerto y sin un sacerdote cerca seleccionado, `/HOGAR` lleva al sacerdote
+            // de la ciudad de hogar (`RegresarHogar`, V09/Protocol.bas:15592-15600).
+            if self.opts.hogar_muerto_regresa
+                && self.users[ui as usize].flags.muerto == 1
+                && !self.sacerdote_seleccionado(ui)
+            {
+                let u = &self.users[ui as usize];
+                if u.pos.map == crate::worldsave::PRISION.map || u.counters.pena > 0 {
+                    self.write_console_msg(
+                        1,
+                        ui,
+                        "No podés volver a tu hogar desde la cárcel.",
+                        font::INFO,
+                    );
+                    return Ok(());
+                }
+                if u.flags.en_duelo == 1 || u.flags.en_death == 1 {
+                    return Ok(());
+                }
+                self.llevar_al_sacerdote(ui)?;
+                self.write_console_msg(
+                    1,
+                    ui,
+                    "Has sido transportado junto al sacerdote de tu ciudad.",
+                    font::INFO,
+                );
+                return Ok(());
+            }
             return self.elegir_hogar(ui);
         }
         if self.users[ui as usize].flags.muerto != 1 {
@@ -867,7 +898,13 @@ impl World {
         let say = |w: &mut World, s: &str| w.write(ui, &chat_over_head(s, ci, VB_WHITE));
         if crate::inv::distancia(npos, self.users[ui as usize].pos) > 10 {
             self.write_console_msg(1, ui, "Estás demasiado lejos.", font::INFO);
-        } else if tipo != npc_type::TIMBERO {
+        } else if tipo
+            != if self.opts.timbero_apuestas {
+                NPC_APUESTAS
+            } else {
+                npc_type::TIMBERO
+            }
+        {
             say(self, "No tengo ningún interés en apostar.");
         } else if amount < 1 {
             say(self, "El mínimo de apuesta es 1 moneda.");
@@ -997,8 +1034,53 @@ impl World {
         Ok(())
     }
 
+    /// Mapa de la sala de duelos: `MapaDuelo` (1, Ullathorpe) o, con `arenas_duelo` (D-095),
+    /// `mapa_duelo`.
+    pub fn sala_duelo(&self) -> i16 {
+        if self.opts.arenas_duelo {
+            self.opts.mapa_duelo
+        } else {
+            MAPA_DUELO
+        }
+    }
+
+    /// Mapa de la sala de deathmatch: `MapaDeath` (1) o `mapa_death` (D-095).
+    pub fn sala_death(&self) -> i16 {
+        if self.opts.arenas_duelo {
+            self.opts.mapa_death
+        } else {
+            MAPA_DEATH
+        }
+    }
+
+    /// D-095: motivo por el que el usuario no puede ir a una sala (o `None`). Reemplaza al
+    /// "sólo desde el mapa 1" y al chequeo de cárcel con el mapa 66 (`Prision.map` es 47,
+    /// General.bas:204): se entra desde cualquier zona segura (la misma regla que la runa,
+    /// D-075), nunca preso, navegando, montado, comerciando ni estando ya en la otra sala.
+    fn rechazo_sala(&self, ui: i16) -> VbResult<Option<&'static str>> {
+        let u = &self.users[ui as usize];
+        Ok(if u.pos.map == crate::worldsave::PRISION.map || u.counters.pena > 0 {
+            Some("No podés ir a la sala desde la cárcel.")
+        } else if u.flags.en_duelo == 1 {
+            Some("Ya estás en un duelo.")
+        } else if u.flags.en_death == 1 {
+            Some("Ya estás en un deathmatch.")
+        } else if u.flags.navegando == 1 || u.flags.montando == 1 {
+            Some("No podés ir a la sala navegando ni montado.")
+        } else if u.flags.comerciando {
+            Some("No podés ir a la sala mientras comerciás.")
+        } else if !self.en_zona_segura_runa(ui)? {
+            Some("Sólo podés ir a la sala desde una zona segura.")
+        } else {
+            None
+        })
+    }
+
     /// `HandleDuelo` (Protocol.bas:16671): `/DUELO`.
     fn handle_duelo(&mut self, ui: i16) -> VbResult<()> {
+        if self.opts.arenas_duelo {
+            return self.entrar_sala(ui, true);
+        }
         let u = &self.users[ui as usize];
         let msg = if u.stats.elv < 20 {
             Some("Tienes que ser mayor al nivel 20!!")
@@ -1043,8 +1125,87 @@ impl World {
         Ok(())
     }
 
+    /// D-095: `/DUELO` (`duelo = true`, 2 lugares, nivel 20) y `/DEATH` (15 lugares, nivel
+    /// 25) con sala propia. Los mensajes y los cupos son los del VB6 (Protocol.bas:16671-16746);
+    /// cambia el mapa, desde dónde se puede entrar y que la posición es alrededor de (50, 50).
+    fn entrar_sala(&mut self, ui: i16, duelo: bool) -> VbResult<()> {
+        let sala = if duelo {
+            self.sala_duelo()
+        } else {
+            self.sala_death()
+        };
+        let u = &self.users[ui as usize];
+        let (nivel, cupo) = if duelo { (20, 2) } else { (25, 15) };
+        let msg = if u.stats.elv < nivel {
+            Some(if duelo {
+                "Tienes que ser mayor al nivel 20!!"
+            } else {
+                "Tienes que ser mayor al nivel 25!!"
+            })
+        } else if u.flags.muerto == 1 {
+            Some("Estas muerto, debes estar vivo para poder luchar!!!")
+        } else if !self.mapa_valido(sala) {
+            Some("La sala no está disponible.")
+        } else if self.map_info(sala)?.num_users >= cupo {
+            Some(if duelo {
+                "La sala de duelos está llena."
+            } else {
+                "La sala de Deathmatch está llena."
+            })
+        } else {
+            self.rechazo_sala(ui)?
+        };
+        if let Some(m) = msg {
+            self.write_console_msg(1, ui, m, font::INFO);
+            return Ok(());
+        }
+        {
+            let u = &mut self.users[ui as usize];
+            u.aux_pos = u.pos;
+            if duelo {
+                u.flags.en_duelo = 1;
+            } else {
+                u.flags.en_death = 1;
+            }
+        }
+        let x = self.rng.random_number(47, 53) as i16;
+        let y = self.rng.random_number(47, 53) as i16;
+        self.warp_user_char(ui, sala, x, y, true)?;
+        let name = self.users[ui as usize].name.clone();
+        let solo = self.map_info(sala)?.num_users == 1;
+        if duelo {
+            self.write_console_msg(
+                1,
+                ui,
+                "Bienvenido a la sala de duelos, para salir teclea /Salirduelo.",
+                font::INFO,
+            );
+            let txt = if solo {
+                format!("Duelos> {name} espera contricante en la sala de duelos.")
+            } else {
+                format!("Duelos> {name} ha aceptado el duelo.")
+            };
+            self.send_data(SendTarget::ToAll, 0, &console_msg(1, &txt, font::INFO));
+        } else {
+            self.write_console_msg(
+                1,
+                ui,
+                "Bienvenido a la sala de DeathMatchs, para salir teclea /SalirDeath.",
+                font::INFO,
+            );
+            if solo {
+                let txt = format!("DeathMatch> {name} entró a la sala de DeathMatchs.");
+                self.send_data(SendTarget::ToAll, 0, &console_msg(1, &txt, font::INFO));
+            }
+        }
+        Ok(())
+    }
+
     /// `HandleDeath` (Protocol.bas:16712): `/DEATH`.
     fn handle_death(&mut self, ui: i16) -> VbResult<()> {
+        if self.opts.arenas_duelo {
+            return self.entrar_sala(ui, false);
+        }
         let u = &self.users[ui as usize];
         let msg = if u.stats.elv < 25 {
             Some("Tienes que ser mayor al nivel 25!!")
@@ -1104,7 +1265,7 @@ impl World {
     fn handle_sin_duelo(&mut self, ui: i16) -> VbResult<()> {
         if self.users[ui as usize].flags.en_duelo == 0 {
             self.write_console_msg(1, ui, "No estas en Duelo.", font::INFO);
-        } else if self.map_info(MAPA_DUELO)?.num_users == 2 {
+        } else if self.map_info(self.sala_duelo())?.num_users == 2 {
             self.write_console_msg(
                 1,
                 ui,

@@ -16,15 +16,15 @@ use crate::ui::{self, r, OpcCampo, R};
 const NUMERO: OpcCampo = OpcCampo { clave: false, max: 10, solo_numeros: true };
 const TEXTO: OpcCampo = OpcCampo { clave: false, max: 200, solo_numeros: false };
 /// Alto de una fila de `ListBox` con la letra de Windows (MS Sans Serif 8).
-const FILA: f32 = 13.0;
+pub(crate) const FILA: f32 = 13.0;
 
 /// Área de cliente de un formulario centrado en la pantalla de 800×600 (la barra de título va
 /// arriba, por fuera).
-fn centrado(w: f32, h: f32) -> R {
+pub(crate) fn centrado(w: f32, h: f32) -> R {
     r(((800.0 - w) / 2.0).round(), ((600.0 - h) / 2.0 + 10.0).round(), w, h)
 }
 
-fn sub(a: R, x: f32, y: f32, w: f32, h: f32) -> R {
+pub(crate) fn sub(a: R, x: f32, y: f32, w: f32, h: f32) -> R {
     r(a.x + x, a.y + y, w, h)
 }
 
@@ -773,7 +773,7 @@ impl App {
     /// grilla. Aceptar guarda en `coverao.toml`; Cancelar (o la X, o Escape) descarta.
     pub fn v_opciones_clasica(&mut self) {
         let Some(mut o) = self.v.opciones.take() else { return };
-        let a = crate::clasica::centrado_ventana(600.0, 420.0);
+        let a = crate::clasica::centrado_ventana(600.0, 440.0);
         if self.ventana(a, "Opciones") {
             self.ui.foco = None;
             return;
@@ -805,9 +805,10 @@ impl App {
             self.ui.foco = None;
             return;
         }
-        if aceptar {
+        if aceptar || o.aceptar {
+            let foco = self.ui.foco.filter(|_| o.aceptar);
             self.aplicar_opciones(o.cfg);
-            self.ui.foco = None;
+            self.ui.foco = foco;
             return;
         }
         self.v.opciones = Some(o);
@@ -816,7 +817,7 @@ impl App {
     fn op_jugabilidad(&mut self, o: &mut VOpciones, c: R) {
         let paso = 22.0;
         let col = (c.w - 10.0) / 2.0;
-        let f = r(c.x, c.y, col, 180.0);
+        let f = r(c.x, c.y, col, 202.0);
         self.ui.marco(f, "Interfaz");
         let mut y = f.y + 22.0;
         let mut clasica = o.cfg.juego.interfaz != "nueva";
@@ -834,13 +835,15 @@ impl App {
         self.ui.casilla(f.x + 12.0, y, "Mostrar FPS", &mut o.cfg.video.mostrar_fps);
         y += paso;
         self.ui.casilla(f.x + 12.0, y, "Barra de atajos (teclas 1 a 0)", &mut o.cfg.juego.barra_atajos);
+        y += paso;
+        self.ui.casilla(f.x + 12.0, y, "Consejo al entrar al juego", &mut o.cfg.juego.consejos);
 
         let f2 = r(c.x + col + 10.0, c.y, col, 80.0);
         self.ui.marco(f2, "Movimiento");
         self.ui.casilla(f2.x + 12.0, f2.y + 22.0, "Las flechas caminan", &mut o.cfg.teclas.flechas_tambien);
         self.ui.casilla(f2.x + 12.0, f2.y + 44.0, "WASD también camina", &mut o.cfg.teclas.wasd);
 
-        let f3 = r(c.x + col + 10.0, c.y + 90.0, col, 90.0);
+        let f3 = r(c.x + col + 10.0, c.y + 90.0, col, 112.0);
         self.ui.marco(f3, "Servidor");
         let fila = |k: f32| f3.y + 20.0 + k * 28.0;
         self.ui.texto_caja("Dirección", r(f3.x + 12.0, fila(0.0), 70.0, 21.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
@@ -855,31 +858,48 @@ impl App {
             o.cfg.servidor = Default::default();
         }
 
-        let f4 = r(c.x, c.y + 190.0, c.w, 100.0);
+        let f4 = r(c.x, c.y + 212.0, c.w, 128.0);
         self.ui.marco(f4, "Información");
         let bw = (f4.w - 24.0 - 3.0 * 8.0) / 4.0;
-        let botones = ["Mapa del juego", "Ayuda (/AYUDA)", "Página web", "Cambiar contraseña"];
+        let jugando = self.pantalla == Pantalla::Juego && self.logged;
+        let botones = ["Mapa del juego", "Ayuda (/AYUDA)", "Página web", "Cambiar contraseña", "Mensajes predefinidos", "Ver un consejo"];
         for (k, t) in botones.iter().enumerate() {
-            let b = r(f4.x + 12.0 + k as f32 * (bw + 8.0), f4.y + 22.0, bw, 26.0);
-            if self.ui.boton(b, t) {
+            let b = r(f4.x + 12.0 + (k % 4) as f32 * (bw + 8.0), f4.y + 22.0 + (k / 4) as f32 * 30.0, bw, 26.0);
+            if self.ui.boton_ex(b, t, jugando || k == 2) {
                 match k {
                     0 => {
                         self.v.mapa = true;
                         self.v.mapa_capa = 2;
                     }
                     1 => self.comando("/AYUDA"),
-                    2 => self.consola("www.cover-ao.com.ar", WHITE, false, false, Canal::Chat),
-                    _ => {
+                    2 => {
+                        // El botón "Sitio" del `frmLauncher`.
+                        let url = self.cfg.juego.web.clone();
+                        match crate::pantalla::abrir_url(&url) {
+                            Ok(()) => self.aviso(format!("Abriendo {url} en el navegador.")),
+                            Err(_) => self.aviso("Página web: www.cover-ao.com.ar"),
+                        }
+                    }
+                    3 => {
                         o.pestana = SOLAPA_CUENTA;
                         self.ui.foco = Some(ui::id("op.clave0"));
+                    }
+                    // `frmMessageTxt` y `frmtip`.
+                    4 => {
+                        self.comando("/MENSAJES");
+                        o.aceptar = true;
+                    }
+                    _ => {
+                        self.comando("/CONSEJO");
+                        o.aceptar = true;
                     }
                 }
             }
         }
         let info = format!("Recursos: {}", self.r.dir.display());
-        self.ui.texto_caja(&info, r(f4.x + 12.0, f4.y + 56.0, f4.w - 24.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
+        self.ui.texto_caja(&info, r(f4.x + 12.0, f4.y + 86.0, f4.w - 24.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
         let info = format!("Configuración: {}", self.ruta_cfg.display());
-        self.ui.texto_caja(&info, r(f4.x + 12.0, f4.y + 72.0, f4.w - 24.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
+        self.ui.texto_caja(&info, r(f4.x + 12.0, f4.y + 102.0, f4.w - 24.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
     }
 
     /// Solapa *Cuenta*: cambiar la contraseña (`frmNewPassword` del cliente viejo: actual,
@@ -949,7 +969,7 @@ impl App {
 
     fn op_video(&mut self, o: &mut VOpciones, c: R) {
         let col = (c.w - 10.0) / 2.0;
-        let f = r(c.x, c.y, col, 150.0);
+        let f = r(c.x, c.y, col, 172.0);
         self.ui.marco(f, "Calidad de la interfaz");
         let mut mejorada = o.cfg.video.clasica_mejorada;
         let mut exacta = !mejorada;
@@ -965,17 +985,31 @@ impl App {
         }
         self.ui.casilla(f.x + 12.0, f.y + 110.0, "Suavizar el mundo al agrandarlo", &mut o.cfg.video.suavizado);
 
-        let f2 = r(c.x + col + 10.0, c.y, col, 150.0);
+        let f2 = r(c.x + col + 10.0, c.y, col, 172.0);
         self.ui.marco(f2, "Pantalla");
-        self.ui.casilla(f2.x + 12.0, f2.y + 22.0, "Pantalla completa (Alt+Enter)", &mut o.cfg.video.pantalla_completa);
-        self.ui.casilla(f2.x + 12.0, f2.y + 44.0, "Sincronización vertical (VSync)", &mut o.cfg.video.vsync);
-        self.ui.texto_caja("(VSync se aplica al reiniciar el juego)", r(f2.x + 31.0, f2.y + 60.0, f2.w - 40.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
-        self.ui.texto_caja("Límite de FPS", r(f2.x + 12.0, f2.y + 84.0, 100.0, 22.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
+        // Tres modos excluyentes (ver `pantalla.rs`).
+        let modo = o.cfg.modo_pantalla();
+        let modos = [
+            (crate::pantalla::Modo::Ventana, "Ventana"),
+            (crate::pantalla::Modo::Completa, "Pantalla completa (Alt+Enter)"),
+            (crate::pantalla::Modo::SinBordes, "Pantalla completa sin bordes (ventana)"),
+        ];
+        for (k, (m, t)) in modos.iter().enumerate() {
+            let mut marcado = modo == *m;
+            if self.ui.casilla(f2.x + 12.0, f2.y + 22.0 + k as f32 * 18.0, t, &mut marcado) {
+                o.cfg.video.pantalla_completa = *m != crate::pantalla::Modo::Ventana;
+                o.cfg.video.sin_bordes = *m == crate::pantalla::Modo::SinBordes;
+            }
+        }
+        self.ui.texto_caja("Sin bordes: no se congela al compartir pantalla (Discord, Meet).", r(f2.x + 31.0, f2.y + 75.0, f2.w - 40.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
+        self.ui.ayuda_si(r(f2.x + 12.0, f2.y + 56.0, f2.w - 24.0, 34.0), "Ventana sin decoración del tamaño del monitor. Alt+Enter alterna con el modo ventana.");
+        self.ui.casilla(f2.x + 12.0, f2.y + 94.0, "Sincronización vertical (VSync, al reiniciar)", &mut o.cfg.video.vsync);
+        self.ui.texto_caja("Límite de FPS", r(f2.x + 12.0, f2.y + 114.0, 100.0, 20.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
         let opciones = [0u32, 30, 60, 120, 144];
         let bw = (f2.w - 24.0 - 4.0 * 4.0) / 5.0;
         for (k, v) in opciones.iter().enumerate() {
             let t = if *v == 0 { "Libre".to_string() } else { v.to_string() };
-            let b = r(f2.x + 12.0 + k as f32 * (bw + 4.0), f2.y + 110.0, bw, 24.0);
+            let b = r(f2.x + 12.0 + k as f32 * (bw + 4.0), f2.y + 136.0, bw, 24.0);
             let elegido = o.cfg.video.fps_maximo == *v;
             if self.ui.boton(b, &t) {
                 o.cfg.video.fps_maximo = *v;
@@ -985,7 +1019,7 @@ impl App {
             }
         }
 
-        let f3 = r(c.x, c.y + 160.0, c.w, 92.0);
+        let f3 = r(c.x, c.y + 182.0, c.w, 92.0);
         self.ui.marco(f3, "Tamaño de la ventana");
         let tamanos = [(800u32, 600u32), (1024, 768), (1280, 960), (1440, 1080), (1600, 1200)];
         let bw = (f3.w - 24.0 - 4.0 * 8.0) / 5.0;
@@ -1013,7 +1047,7 @@ impl App {
             self.ui.texto(l, f3.x + 12.0, f3.y + 58.0 + k as f32 * 14.0, 11.0, ui::C_GRIS);
         }
 
-        let f4 = r(c.x, c.y + 262.0, c.w, 66.0);
+        let f4 = r(c.x, c.y + 284.0, c.w, 66.0);
         self.ui.marco(f4, "Cursor");
         self.ui.casilla(f4.x + 12.0, f4.y + 22.0, "Cursores del juego (guantelete, mira para hechizos y flechas, herramienta al trabajar)", &mut o.cfg.video.cursor_propio);
         self.ui.texto_caja("Sin marcar se usa la flecha del sistema.", r(f4.x + 31.0, f4.y + 42.0, f4.w - 40.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);

@@ -537,7 +537,11 @@ impl World {
                     },
                 );
             } else {
+                let antes = self.users[ui as usize].pos;
                 self.move_user_char(ui, h)?;
+                if self.opts.skills_montar_navegar && self.users[ui as usize].pos != antes {
+                    self.skill_por_andar(ui)?;
+                }
                 if self.users[ui as usize].flags.entrenando == 1 {
                     self.write_console_msg(1, ui, "Dejas a trabajar...", font::INFO);
                     self.users[ui as usize].flags.entrenando = 0;

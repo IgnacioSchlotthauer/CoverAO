@@ -792,6 +792,16 @@ impl World {
         if self.trigger_zona_pelea(ladron, victima) != trigger6::AUSENTE {
             return Ok(());
         }
+        // D-094 #6: tampoco se roba al propio bando (INM/SistemaCombate.bas:1340-1350).
+        if self.opts.alineacion && self.mismo_bando(ladron, victima) {
+            self.write_console_msg(
+                1,
+                ladron,
+                "No puedes robar a los de tu propio bando.",
+                font::FIGHT,
+            );
+            return Ok(());
+        }
         if self.es_caos(victima) && self.es_caos(ladron) {
             self.write_console_msg(
                 1,
@@ -887,7 +897,8 @@ impl World {
         if !self.criminal(ladron) && !es_faccion {
             self.volver_criminal(ladron)?;
         }
-        if self.es_armada(ladron) {
+        // D-094: la víctima ya no puede ser del propio bando; robar a un enemigo no expulsa.
+        if self.es_armada(ladron) && !self.opts.alineacion {
             self.expulsar_faccion_real(ladron, true)?;
         }
         self.subir_skill(ladron, skill::ROBAR)

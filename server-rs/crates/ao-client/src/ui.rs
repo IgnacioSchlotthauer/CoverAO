@@ -972,6 +972,82 @@ impl Ui {
         enter
     }
 
+    /// Campo de varias líneas (`TextBox` con `MultiLine`): Enter agrega un renglón (`\n`) en vez
+    /// de aceptar. Muestra el final del texto si no entra. `max` = cantidad máxima de letras.
+    pub fn campo_multilinea(&mut self, nombre: &str, a: R, valor: &mut String, max: usize) {
+        let fid = id(nombre);
+        self.campos.push(fid);
+        if self.click && !self.click_usado && a.contiene(self.mouse) {
+            self.foco = Some(fid);
+            self.click_usado = true;
+        }
+        let con_foco = self.foco == Some(fid);
+        if self.medieval {
+            self.rect(a, Color::new(0.0, 0.0, 0.0, 0.72));
+            self.bisel(a, false);
+            if con_foco {
+                self.borde(r(a.x + 1.0, a.y + 1.0, a.w - 2.0, a.h - 2.0), Color::new(0.95, 0.80, 0.48, 0.45));
+            }
+        } else if self.windows {
+            self.rect(a, WHITE);
+            self.borde3d(a, false);
+        } else {
+            self.rect(a, Color::new(0.02, 0.02, 0.02, 0.95));
+            self.borde(a, if con_foco { C_TITULO } else { C_BORDE_OSCURO });
+        }
+        if con_foco {
+            let lleno = |v: &String| max > 0 && v.chars().count() >= max;
+            for &c in &self.chars {
+                if lleno(valor) {
+                    break;
+                }
+                valor.push(c);
+            }
+            if self.enter {
+                self.enter = false;
+                if !lleno(valor) {
+                    valor.push('\n');
+                }
+            }
+            let t = get_time();
+            if is_key_pressed(KeyCode::Backspace) {
+                valor.pop();
+                self.borrar_desde = t;
+                self.borrar_ultimo = t;
+            } else if is_key_down(KeyCode::Backspace) && t - self.borrar_desde > 0.45 && t - self.borrar_ultimo > 0.04 {
+                valor.pop();
+                self.borrar_ultimo = t;
+            }
+            if (is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl)) && is_key_pressed(KeyCode::V) {
+                if let Some(p) = pegar() {
+                    for c in p.chars().filter(|c| *c == '\n' || !c.is_control()) {
+                        if lleno(valor) {
+                            break;
+                        }
+                        valor.push(c);
+                    }
+                }
+            }
+        }
+        let tam = 11.0;
+        let col = if self.medieval { M_TEXTO } else if self.windows { BLACK } else { C_TEXTO };
+        let alto = tam + 3.0;
+        let caben = (((a.h - 6.0) / alto).floor() as usize).max(1);
+        let mut lineas = self.envolver(valor, a.w - 10.0, tam);
+        if lineas.is_empty() {
+            lineas.push(String::new());
+        }
+        let desde = lineas.len().saturating_sub(caben);
+        for (i, l) in lineas[desde..].iter().enumerate() {
+            self.texto(l, a.x + 4.0, a.y + 3.0 + i as f32 * alto, tam, col);
+        }
+        if con_foco && (get_time() * 2.0) as i64 % 2 == 0 {
+            let i = lineas.len() - 1 - desde;
+            let cx = a.x + 5.0 + self.ancho_texto(&lineas[lineas.len() - 1], tam);
+            self.rect(r(cx, a.y + 3.0 + i as f32 * alto, 1.0, tam + 2.0), col);
+        }
+    }
+
     /// Lista con selección. Devuelve `Some(i)` si se hizo click en un elemento (y si fue doble
     /// click, el segundo valor es `true`).
     pub fn lista(

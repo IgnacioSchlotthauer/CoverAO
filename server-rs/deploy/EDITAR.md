@@ -85,8 +85,10 @@ mapa (editor de mapas) o invocarlo con un GM.
 
 ## Hacerte GM
 
-En `Servidor/Server.ini`, sección `[Dioses]`, poné el nombre de tu personaje
-(`Dios1=TuPersonaje`), subilo y reconectá. Con eso tenés los comandos de GM (`/TELEP`,
+En `datos-editados/Server.ini` (copia del original; no se toca `Servidor/`), sección `[Dioses]`,
+poné el nombre de tu personaje (`Dios2=TuPersonaje`), subilo y reconectá. Ojo: si en el VPS existe
+`/var/lib/coverao/Server.ini` (lo crean algunos comandos de GM al escribir el archivo), el servidor
+lee esa copia y hay que agregar el nombre ahí también. Con eso tenés los comandos de GM (`/TELEP`,
 `/RELOADNPCS`, `/ACC` para invocar NPCs, etc.).
 
 ## Mapas

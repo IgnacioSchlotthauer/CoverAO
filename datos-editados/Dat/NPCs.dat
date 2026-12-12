@@ -57,6 +57,8 @@ Obj7=414-10000
 Obj8=415-10000
 'Piel de Lobo Invernal
 Obj9=1145-10000
+'Runa de teletransportación (D-105)
+Obj10=606-100
 LocaleID=68
 
 [NPC147]
@@ -3824,7 +3826,7 @@ Head=12
 Body=355
 Heading=3
 Attackable=0
-Desc=Mi nombre es Halinte Ganre, y el mismísimo Fausto me ha delegado la responsabilidad de sumar gente a nuestra causa. Si el Pueblo te acepta, serás uno de nosotros.
+Desc=Mi nombre es Halinte Ganre, y el mismísimo Fausto me ha delegado la responsabilidad de sumar gente a nuestra causa. Si eres un renegado y traes 100000 monedas de oro, hazme doble clic y serás republicano.
 Movement=1
 Faccion=2
 LocaleID=158
@@ -3836,7 +3838,7 @@ Head=9
 Body=57
 Heading=3
 Attackable=0
-Desc=Soy Demedor Falentus, el encargado de limpiar la reputación de aquellos que desean obtener su ciudadanía. Si realmente tienes interés en esto, serás perdonado.
+Desc=Soy Demedor Falentus, el encargado de limpiar la reputación de los renegados que desean la ciudadanía imperial. El perdón cuesta 100000 monedas de oro: si las tienes, hazme doble clic.
 Movement=1
 Faccion=1
 LocaleID=156
@@ -4140,7 +4142,7 @@ LocaleID=101
 '**************************** PAGA RECOMPENSAS ****************************
 [NPC117]
 Name=Cazarecompensas
-Desc=¿Quieres la cabeza de alguien? ¿Necesitas trabajo?
+Desc=Por ahora no tengo ningún encargo para ti.
 NpcType=10
 Head=0
 Body=172
@@ -4158,7 +4160,7 @@ LocaleID=104
 [NPC121]
 Name=Veterinaria
 NpcType=11
-Desc=Si tu familiar o mascota se encuentra en mal estado, acércamelo y veré lo que puedo hacer por él.
+Desc=Si tu mascota se encuentra en mal estado, tráela y hazme doble clic: veré lo que puedo hacer por ella.
 Head=72
 Body=101
 Heading=3
@@ -4188,7 +4190,7 @@ LocaleID=130
 [NPC150] ' Gobernador
 Name=Aleroy
 NpcType=13
-Desc=Saludos, soy el gobernador de Nix. Si deseas hablar conmigo, hazme click derecho. 
+Desc=Saludos, soy el gobernador de Nix.
 Head=16
 Body=50
 Heading=3
@@ -4202,7 +4204,7 @@ LocaleID=136
 [NPC151] ' Gobernador ulla
 Name=Markman
 NpcType=13
-Desc=¡Viajero, si deseas hablar conmigo, hazme click derecho! 
+Desc=¡Bienvenido, viajero!
 Head=0
 Body=4
 Heading=3
@@ -4216,7 +4218,7 @@ LocaleID=137
 [NPC152] ' Gobernadora arghal
 Name=Namatuflê
 NpcType=13
-Desc=Sólo acércate, podríamos tener algunas palabras (Hazme click derecho) 
+Desc=Saludos, viajero.
 Head=175
 Body=214
 Heading=3
@@ -4231,7 +4233,7 @@ LocaleID=138
 [NPC153] ' Gobernador tiama
 Name=Johnson
 NpcType=13
-Desc=¡Que fría la tundra de Tiama! Acércate, el viento no me permite oírte (Hazme click derecho) 
+Desc=¡Qué fría la tundra de Tiama!
 Head=207
 Body=256
 Heading=3
@@ -4246,7 +4248,7 @@ LocaleID=139
 [NPC170] ' Líder Ladrones
 Name=Malvor
 NpcType=13
-Desc=¡Oye, sabandija!, mi nombre es Malvor. Hace años hemos formado junto a Echor el Gremio de Ladrones. Si eres capaz de vaciarle los bolsillos a alguien antes de que se dé cuenta, tal vez quieras considerar unírtenos.
+Desc=¡Oye, sabandija!, mi nombre es Malvor. Hace años hemos formado junto a Echor el Gremio de Ladrones.
 Head=301
 Body=100
 Heading=3
@@ -4344,7 +4346,7 @@ LocaleID=145
 [NPC164] ' Subastador
 Name=Subastador
 NpcType=16
-Desc=Deja el objeto que desas subastar bajo tuyo y hazme click derecho. 
+Desc=Las subastas están suspendidas hasta nuevo aviso.
 Head=9
 Body=270
 Heading=3

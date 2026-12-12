@@ -64,8 +64,9 @@ fn cmd(w: &mut World, ui: i16, p: ClientPacket) {
 
 #[test]
 fn apuesta_con_el_timbero() {
-    // Protocol.bas:6068-6124
+    // Protocol.bas:6068-6124 (fiel al VB6: con los piratas; D-096 en alineacion.rs)
     let (mut w, save) = mundo();
+    w.opts.timbero_apuestas = false;
     user(&mut w, 1, "Jugador");
     w.users[1].stats.gld = 1000;
     let pos = w.users[1].pos;
@@ -241,8 +242,9 @@ fn encuesta_sin_votaron_dat() {
 
 #[test]
 fn duelo_y_salida() {
-    // Protocol.bas:16671-16779
+    // Protocol.bas:16671-16779 (fiel al VB6: sala en el mapa 1; D-095 en alineacion.rs)
     let (mut w, _) = mundo();
+    w.opts.arenas_duelo = false;
     user(&mut w, 1, "Duelista");
     w.users[1].stats.elv = 19;
     cmd(&mut w, 1, ClientPacket::Duelo);

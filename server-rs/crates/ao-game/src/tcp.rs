@@ -564,7 +564,15 @@ impl World {
             u.raza = user_raza as i32;
             u.genero = user_sexo as i32;
             u.email = Some(user_email.to_string());
-            u.hogar = hogar as i32;
+            // D-106: con `alineacion` el cliente nuevo elige la ciudad; un número fuera de
+            // Ciudades.Dat es Nix (el VB6 sólo conoce `cNix = 1` y no lo valida).
+            u.hogar = if self.opts.alineacion
+                && !(1..=self.data.ciudades.len() as i32).contains(&(hogar as i32))
+            {
+                1
+            } else {
+                hogar as i32
+            };
             // Byte + Single ⇒ Single, asignado a Byte con CByte (redondeo bancario).
             let at = |b: u8, m: f32| cbyte((b as f32 + m) as f64);
             u.stats.user_atributos[0] = at(fuerza, m.fuerza)?;
@@ -687,6 +695,21 @@ impl World {
         inv.weapon_eqp_obj_index = inv.object[2].obj_index;
         inv.weapon_eqp_slot = 3;
         self.reset_facciones(ui);
+        if self.opts.alineacion {
+            // `ResetFacciones` no limpia el estado civil: el personaje nuevo hereda el del
+            // último que usó el slot. Con D-094 nace limpio y `connect_user` le da el de su hogar.
+            let f = &mut self.users[ui as usize].faccion;
+            f.ciudadano = 0;
+            f.republicano = 0;
+            f.renegado = 0;
+            // D-106: el que elige una ciudad neutral (Rinkel, Nueva Esperanza, Tiama) nace
+            // renegado, la alineación que esas ciudades hospedan. Las demás las da
+            // `connect_user` (D-094); los personajes viejos con hogar neutral siguen ciudadanos.
+            let h = self.users[ui as usize].hogar;
+            if self.faccion_de_hogar(h) == Some(ao_data::ciudades::Faccion::Neutral) {
+                self.users[ui as usize].faccion.renegado = 1;
+            }
+        }
         let upper = name.to_uppercase();
         self.save_user(ui, &upper, account, name);
         self.connect_user(ui, name, account)
@@ -801,6 +824,26 @@ impl World {
             self.close_socket(ui, true);
             return Ok(());
         }
+        // D-094: los personajes sin alineación reciben la de su hogar.
+        self.alineacion_al_entrar(ui, name);
+        if self.opts.arenas_duelo || self.opts.alineacion {
+            // El VB6 nunca limpia estos flags (`ResetUserFlags`, TCP.bas:1340): el siguiente
+            // usuario del slot heredaba el duelo del anterior.
+            let f = &mut self.users[ui as usize].flags;
+            f.en_duelo = 0;
+            f.en_death = 0;
+            f.retirar_pedido = 0;
+        }
+        if self.opts.arenas_duelo {
+            // D-095: las salas no tienen salida. Si el personaje quedó guardado adentro (un
+            // WorldSave con el duelo en curso y el servidor caído después), entra en su ciudad.
+            let m = self.users[ui as usize].pos.map;
+            if (m == self.opts.mapa_duelo || m == self.opts.mapa_death)
+                && !self.data.ciudades_faccion.contains_key(&m)
+            {
+                self.users[ui as usize].pos = self.ciudad_hogar(ui);
+            }
+        }
         {
             let u = &mut self.users[ui as usize];
             if u.invent.escudo_eqp_slot == 0 {
@@ -832,6 +875,10 @@ impl World {
             if self.users[ui as usize].hogar == 1 {
                 let (m, x, y) = self.data.server_ini.nix;
                 self.users[ui as usize].pos = WorldPos { map: m, x, y };
+            } else if self.opts.alineacion {
+                // D-094: el VB6 sólo conoce `cNix` (TCP.bas:961-964); con otro hogar el
+                // personaje nuevo queda en el mapa 0 y la conexión se cae. Nace en su ciudad.
+                self.users[ui as usize].pos = self.ciudad_hogar(ui);
             }
         } else if !self.mapa_valido(self.users[ui as usize].pos.map) {
             self.fail_login(ui, "EL PJ se encuenta en un mapa invalido.");
@@ -1478,7 +1525,20 @@ impl World {
             self.salir_de_party(ui)?;
         }
         // Statistics.UserDisconnected: estadísticas de frmEstadisticas, no portadas.
-        self.save_user(ui, &name, "", "");
+        // D-095: quien se desconecta dentro de la sala de duelos o de deathmatch se guarda en
+        // la posición desde la que entró (la sala no tiene salida).
+        let en_sala = self.opts.arenas_duelo && {
+            let f = &self.users[ui as usize].flags;
+            f.en_duelo == 1 || f.en_death == 1
+        };
+        if en_sala {
+            let real = self.users[ui as usize].pos;
+            self.users[ui as usize].pos = self.users[ui as usize].aux_pos;
+            self.save_user(ui, &name, "", "");
+            self.users[ui as usize].pos = real;
+        } else {
+            self.save_user(ui, &name, "", "");
+        }
         let uname = self.users[ui as usize].name.clone();
         self.write_logged(&uname, "0");
         if self.map_info(map)?.num_users > 0 {

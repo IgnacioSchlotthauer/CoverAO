@@ -17,6 +17,10 @@ use vb6compat::{VbError, VbResult};
 /// `Obj` (Declares.bas): índice + cantidad.
 pub type Obj = ObjSlot;
 
+/// `NpcType` de los piratas en `NPCs.dat` (tabla de Imperium, Declares.bas:322-335: 7
+/// transportadores). `eNPCType.Pirata` vale 10, que en los datos es el Cazarecompensas (D-104).
+pub const NPC_TRANSPORTADOR: i32 = 7;
+
 impl World {
     /// `ObjData(i)` con chequeo de rango (error 9).
     pub fn obj(&self, oi: i16) -> VbResult<&ObjData> {
@@ -92,8 +96,16 @@ impl World {
         }
         let map = self.users[ui as usize].pos.map;
         if vb6compat::strings::ucase(&self.map_info(map)?.restringir) == "NEWBIE" {
-            let (m, x, y) = self.data.server_ini.nix;
-            self.warp_user_char(ui, m, x, y, true)?;
+            // D-098: a su ciudad de hogar (la de su facción si el hogar no le sirve, D-089),
+            // como V0.9 (V09/Modulo_UsUaRiOs.bas:587-597). El VB6: siempre a Nix
+            // (`DeDonde = Nix`, InvUsuario.bas:117), que es de la Sagrada Orden.
+            let d = if self.opts.newbie_a_su_ciudad {
+                self.ciudad_hogar(ui)
+            } else {
+                let (map, x, y) = self.data.server_ini.nix;
+                WorldPos { map, x, y }
+            };
+            self.warp_user_char(ui, d.map, d.x, d.y, true)?;
         }
         Ok(())
     }
@@ -1668,7 +1680,25 @@ impl World {
                 const CLICK: &str = "Primero debes hacer click sobre el pirata.";
                 if tnpc != 0 {
                     let n = self.npc(tnpc as i32)?;
-                    if vb6compat::strings::left(&n.name, 6)? != "Pirata" {
+                    if self.opts.pasajes_validar_puerto {
+                        // D-104: el pirata es el `NpcType = 7` (transportadores) y el pasaje
+                        // tiene que ser de los que vende (los de su puerto). `Desde` del
+                        // objeto es el mapa de la ciudad, no el del muelle, así que no sirve
+                        // compararlo con el mapa del jugador (V09/InvUsuario.bas:1378-1400).
+                        if n.npc_type != NPC_TRANSPORTADOR {
+                            self.write_console_msg(1, ui, CLICK, font::INFO);
+                            return Ok(());
+                        }
+                        if !n.invent.object.iter().any(|o| o.obj_index == so.obj_index) {
+                            self.write_console_msg(
+                                1,
+                                ui,
+                                "Ese pasaje no sale de este puerto.",
+                                font::INFO,
+                            );
+                            return Ok(());
+                        }
+                    } else if vb6compat::strings::left(&n.name, 6)? != "Pirata" {
                         self.write_console_msg(1, ui, CLICK, font::INFO);
                         return Ok(());
                     }
