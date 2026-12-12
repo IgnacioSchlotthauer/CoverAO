@@ -348,6 +348,20 @@ fn se_nace_con_la_alineacion_del_hogar() {
     // Y nace en su ciudad (el VB6 sólo sabe ubicar el hogar `cNix`, TCP.bas:961-964).
     assert_eq!(s.w.users[b as usize].pos.map, 194);
     assert_eq!(s.w.users[a as usize].pos.map, 34);
+    // D-106: hogar neutral (Rinkel) → renegado, y nace en Rinkel. Los índices son los que
+    // ofrece el cliente nuevo (ao-client pantallas.rs `HOGARES`).
+    let rinkel = indice(&s.w, "Rinkel") as u8;
+    assert_eq!((indice(&s.w, "NIX"), illi, rinkel), (1, 7, 8), "HOGARES del cliente");
+    let (_, c) = s.pj_hogar(3, "Gris", rinkel);
+    let f = s.w.users[c as usize].faccion;
+    assert_eq!((f.ciudadano, f.republicano, f.renegado), (0, 0, 1));
+    assert_eq!(s.w.user_type_color(c), 1);
+    let rk = s.w.data.ciudades[rinkel as usize - 1].map;
+    assert_eq!(s.w.users[c as usize].pos.map, rk);
+    // Un hogar inexistente es Nix.
+    let (_, d) = s.pj_hogar(4, "Perdido", 200);
+    assert_eq!(s.w.users[d as usize].hogar, 1);
+    assert_eq!(s.w.users[d as usize].faccion.ciudadano, 1);
 
     // Sin la opción, como el VB6: 0/0/0 (TCP.bas:464, `ResetFacciones` :1226-1243).
     let mut s = Srv::nuevo("alineacion = false");
@@ -1269,4 +1283,18 @@ fn los_pasajes_valen_en_su_puerto() {
     dar(&mut s, ui, 722);
     usar(&mut s, c, ui, 722);
     assert_eq!(s.w.users[ui as usize].pos.map, 20);
+}
+
+// D-106: el campo `Restringir` del `.csm` es de 4 caracteres; "NEWB" cuenta como NEWBIE y sólo
+// los dos dungeons newbie lo tienen (datos-editados/Maps/mapa37 y mapa208). Los demás mapas
+// con "Si" (Marabel, Cristal, Fârzhé...) siguen abiertos a todos.
+#[test]
+fn solo_los_dungeons_newbie_son_para_newbies() {
+    let s = Srv::nuevo("");
+    for m in [37, 208] {
+        assert_eq!(s.w.map_info(m).unwrap().restringir, "NEWBIE", "mapa {m}");
+    }
+    for m in [116, 140, 230, 754, 849] {
+        assert_ne!(s.w.map_info(m).unwrap().restringir.to_uppercase(), "NEWBIE", "mapa {m}");
+    }
 }

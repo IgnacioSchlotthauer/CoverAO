@@ -1193,3 +1193,18 @@ Sólo `datos-editados/`:
 - Mapas: 840/841 y 836/837 (D-095); 238 con tres teleports de vuelta a 248 (34,84); 355 con sus
   cuatro bordes enlazados a 126, 354, 342 y 387 (espejo de las entradas). 861 y 868 no se tocan:
   `NumMaps=851`, el servidor no los carga. 237, 745 y 751 siguen aislados (sin entrada).
+
+## D-106 — Dungeons newbie restringidos y hogar elegido al crear
+
+- `Restringir` en el `.csm` es `String * 4`: "NEWBIE" no entra y el VB6 nunca restringe un mapa
+  (InvUsuario.bas:114, GameLogic.bas:98, Modulo_UsUaRiOs.bas:614). Los 19 mapas con "Si" no son
+  newbies (Marabel, Cristal, Fârzhé, Krôwh, Fóltherg...), así que "Si" no se interpreta. Ahora
+  "NEWB" (los 4 primeros caracteres) cuenta como NEWBIE (`ao-data maps.rs`) y sólo los dos
+  dungeons newbie lo tienen: `datos-editados/Maps/mapa37.csm` y `mapa208.csm` (copia del
+  original con los bytes 114..118 en "NEWB"). V0.9 hace lo mismo con `Zona = NEWBIE` en el mapa 37.
+  Efecto: sólo entran newbies (y GMs), y al dejar de ser newbie adentro se lo lleva a su ciudad (D-098).
+- El cliente nuevo elige la ciudad de origen al crear (`HOGARES` en `ao-client pantallas.rs`):
+  Nix (ciudadano), Illiandor (republicano) o Rinkel (renegado). Con `alineacion`, un hogar fuera
+  de Ciudades.Dat es Nix, y el que elige una ciudad neutral nace renegado (los personajes viejos
+  con hogar neutral siguen ciudadanos, D-094). El cliente viejo sigue mandando siempre Nix.
+- Tests: `alineacion.rs` `se_nace_con_la_alineacion_del_hogar`, `solo_los_dungeons_newbie_son_para_newbies`.

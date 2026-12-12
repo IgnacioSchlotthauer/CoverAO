@@ -59,7 +59,20 @@ pub struct CrearPj {
     pub cabeza: i16,
     pub atributos: [u8; 5],
     pub skills: [u8; NUM_SKILLS],
+    /// Índice en `HOGARES`.
+    pub hogar: usize,
 }
+
+/// Ciudades de hogar que se pueden elegir al crear el personaje: (sección de Ciudades.Dat,
+/// desde 1; nombre; bando con el que nace; color del nick). El servidor da la alineación por
+/// la facción de la ciudad (D-094/D-106): Nix → ciudadano, Illiandor → republicano,
+/// Rinkel (neutral) → renegado.
+type Hogar = (u8, &'static str, &'static str, (u8, u8, u8));
+pub const HOGARES: [Hogar; 3] = [
+    (1, "Nix", "Sagrada Orden - ciudadano", (90, 150, 255)),
+    (7, "Illiandor", "Milicia - republicano", (255, 150, 40)),
+    (8, "Rinkel", "Neutral - renegado", (160, 160, 160)),
+];
 
 impl Default for CrearPj {
     fn default() -> Self {
@@ -71,6 +84,7 @@ impl Default for CrearPj {
             cabeza: 1,
             atributos: [6; 5],
             skills: [0; NUM_SKILLS],
+            hogar: 0,
         }
     }
 }
@@ -732,9 +746,10 @@ impl App {
         }
         self.ui.texto_ex(&c.puntos_skills().to_string(), 452.0, 484.0, 13.0, ui::C_TITULO, true);
         // Hogar.
-        let h = r(568.0, 240.0, 188.0, 21.0);
-        self.ui.rect(h, Color::new(0.0, 0.0, 0.0, 0.7));
-        self.ui.texto_centrado("Nix", h.x + h.w / 2.0, h.y + 4.0, 13.0, ui::C_TEXTO);
+        let (_, ciudad, bando, (cr, cg, cb)) = HOGARES[c.hogar.min(HOGARES.len() - 1)];
+        let d = self.selector(r(568.0, 240.0, 188.0, 21.0), ciudad);
+        c.hogar = ((c.hogar as i32 + d).rem_euclid(HOGARES.len() as i32)) as usize;
+        self.ui.texto_centrado(bando, 662.0, 265.0, 11.0, Color::from_rgba(cr, cg, cb, 255));
         // Vista previa.
         let caja = r(565.0, 284.0, 189.0, 238.0);
         self.ui.rect(caja, Color::new(0.0, 0.0, 0.0, 0.4));
@@ -787,7 +802,7 @@ impl App {
             gender: c.genero as u8 + 1,
             class: c.clase as u8 + 1,
             skills: c.skills,
-            homeland: 1,
+            homeland: HOGARES[c.hogar.min(HOGARES.len() - 1)].0,
             fuerza: a[0],
             agilidad: a[1],
             inteligencia: a[2],

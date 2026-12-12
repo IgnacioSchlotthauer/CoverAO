@@ -471,7 +471,15 @@ fn apply(bytes: &[u8], map: i32, dat: &ProfileFile, out: &mut LoadedMap) -> VbRe
     info.pk = val(&dat.get(&sect, "Pk")) == 0.0;
     info.terreno = f.dat.terrain.clone();
     info.zona = f.dat.zone.clone();
-    info.restringir = f.dat.restrict_mode.clone();
+    // D-106: el campo del `.csm` es `String * 4`, así que "NEWBIE" no entra nunca y el VB6
+    // jamás restringe un mapa (InvUsuario.bas:114, GameLogic.bas:98). "NEWB" (los 4 primeros
+    // caracteres) cuenta como NEWBIE; los mapas originales no lo usan, así que no cambia nada
+    // salvo en los que se marquen así (datos-editados/Maps/mapa37 y mapa208).
+    info.restringir = if f.dat.restrict_mode.trim().eq_ignore_ascii_case("NEWB") {
+        "NEWBIE".to_string()
+    } else {
+        f.dat.restrict_mode.clone()
+    };
     info.backup = f.dat.backup_mode;
     Ok(())
 }

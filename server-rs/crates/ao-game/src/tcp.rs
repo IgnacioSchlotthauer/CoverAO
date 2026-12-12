@@ -564,7 +564,15 @@ impl World {
             u.raza = user_raza as i32;
             u.genero = user_sexo as i32;
             u.email = Some(user_email.to_string());
-            u.hogar = hogar as i32;
+            // D-106: con `alineacion` el cliente nuevo elige la ciudad; un número fuera de
+            // Ciudades.Dat es Nix (el VB6 sólo conoce `cNix = 1` y no lo valida).
+            u.hogar = if self.opts.alineacion
+                && !(1..=self.data.ciudades.len() as i32).contains(&(hogar as i32))
+            {
+                1
+            } else {
+                hogar as i32
+            };
             // Byte + Single ⇒ Single, asignado a Byte con CByte (redondeo bancario).
             let at = |b: u8, m: f32| cbyte((b as f32 + m) as f64);
             u.stats.user_atributos[0] = at(fuerza, m.fuerza)?;
@@ -694,6 +702,13 @@ impl World {
             f.ciudadano = 0;
             f.republicano = 0;
             f.renegado = 0;
+            // D-106: el que elige una ciudad neutral (Rinkel, Nueva Esperanza, Tiama) nace
+            // renegado, la alineación que esas ciudades hospedan. Las demás las da
+            // `connect_user` (D-094); los personajes viejos con hogar neutral siguen ciudadanos.
+            let h = self.users[ui as usize].hogar;
+            if self.faccion_de_hogar(h) == Some(ao_data::ciudades::Faccion::Neutral) {
+                self.users[ui as usize].faccion.renegado = 1;
+            }
         }
         let upper = name.to_uppercase();
         self.save_user(ui, &upper, account, name);
