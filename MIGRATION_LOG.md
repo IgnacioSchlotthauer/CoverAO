@@ -1209,7 +1209,15 @@ Sólo `datos-editados/`:
   con hogar neutral siguen ciudadanos, D-094). El cliente viejo sigue mandando siempre Nix.
 - Tests: `alineacion.rs` `se_nace_con_la_alineacion_del_hogar`, `solo_los_dungeons_newbie_son_para_newbies`.
 
-## D-107 — Normalización y limpieza de datos-editados (pedido del dueño del juego)
+## D-107 — Montar en tierra
+
+`UseInvItem`/`otMonturas` (InvUsuario.bas:1326-1342) copia la condición del barco: sólo monta con
+agua al lado (`LegalPos(..., True, False)`) y si no dice "No puedes montar en el mar.". Lejos del
+agua era imposible montar. `[compat] montar_en_tierra` (por defecto sí): se monta en cualquier
+lado salvo navegando, como V0.9 (`DoEquita`, que además no deja en `Trigger >= 20`, igual que acá).
+Test: `auditoria_items.rs` `montar_lejos_del_agua`.
+
+## D-108 — Normalización y limpieza de datos-editados (pedido del dueño del juego)
 
 - `datos-editados/` va en Windows-1252 con LF (CiudadesFaccion.dat estaba en CRLF); el
   `.gitattributes` lo mantiene así aunque se edite en Windows (`.csm` y `obj.dat` son binarios).

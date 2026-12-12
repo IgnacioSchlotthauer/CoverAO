@@ -1637,6 +1637,19 @@ impl World {
                     return Ok(());
                 }
                 let montando = self.users[ui as usize].flags.montando;
+                if self.opts.montar_en_tierra {
+                    if montando == 0 && self.users[ui as usize].flags.navegando == 1 {
+                        self.write_console_msg(
+                            1,
+                            ui,
+                            "No puedes montar mientras navegas.",
+                            font::INFO,
+                        );
+                    } else {
+                        self.do_equita(ui, oi, slot as i16)?;
+                    }
+                    return Ok(());
+                }
                 if (self.agua_adyacente(ui)? && montando == 0) || montando == 1 {
                     self.do_equita(ui, oi, slot as i16)?;
                 } else {
