@@ -795,6 +795,7 @@ impl App {
         }
         if self.ui.boton(sub(a, 256.0, 248.0, 185.0, 25.0), "Mapa del Juego") {
             self.v.mapa = true;
+            self.v.mapa_capa = 2;
         }
         if self.ui.boton(sub(a, 256.0, 280.0, 185.0, 25.0), "Manual de Argentum Online") {
             self.comando("/AYUDA");
@@ -830,7 +831,7 @@ impl App {
 
     /// `frmCustomKeys`: una tecla por acción; clic y apretar la nueva.
     fn teclas_clasicas(&mut self, o: &mut VOpciones) {
-        let a = centrado(520.0, 430.0);
+        let a = centrado(520.0, 460.0);
         if self.ventana(a, "Configurar Teclas") {
             o.pestana = 0;
             o.esperando_tecla = None;
@@ -839,17 +840,17 @@ impl App {
         let campos = crate::ventanas::teclas_editables(&mut o.cfg.teclas);
         let nombres: Vec<(&'static str, String)> = campos.iter().map(|(n, v)| (*n, (**v).clone())).collect();
         drop(campos);
-        let por_col = 14;
+        let por_col = nombres.len().div_ceil(2);
         for (i, (n, v)) in nombres.iter().enumerate() {
             let (cx, fila) = if i < por_col { (a.x + 10.0, i) } else { (a.x + 266.0, i - por_col) };
-            let yy = a.y + 10.0 + fila as f32 * 25.0;
-            self.ui.texto(n, cx, yy + 5.0, 11.0, BLACK);
+            let yy = a.y + 8.0 + fila as f32 * 21.0;
+            self.ui.texto(n, cx, yy + 4.0, 11.0, BLACK);
             let esperando = o.esperando_tecla == Some(i);
             let t = if esperando { "Apretá una tecla…".to_string() } else if v.is_empty() { "(ninguna)".into() } else { v.clone() };
-            let c = r(cx + 128.0, yy, 112.0, 21.0);
+            let c = r(cx + 128.0, yy, 112.0, 19.0);
             self.ui.rect(c, if esperando { ui::W_SELEC } else { WHITE });
             self.ui.borde3d(c, false);
-            self.ui.texto_centrado(&t, c.x + c.w / 2.0, c.y + 4.0, 11.0, if esperando { WHITE } else { BLACK });
+            self.ui.texto_centrado(&t, c.x + c.w / 2.0, c.y + 3.0, 11.0, if esperando { WHITE } else { BLACK });
             if self.boton_fondo(c) {
                 o.esperando_tecla = Some(i);
             }

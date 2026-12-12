@@ -70,13 +70,14 @@ cantidad) también son las del viejo. Si preferís la interfaz nueva: Opciones (
 Si venías usando el cliente nuevo con WASD, al abrir esta versión tus teclas pasan solas a las del
 viejo con *WASD también camina* activado, así seguís caminando igual.
 
-### Macros (F1 a F11)
+### Macros (F1 a F11, o las teclas que elijas)
 
 Abajo de la pantalla hay 11 cuadros, uno por tecla. Clic derecho en un cuadro (o clic en uno
 vacío) abre *Asignar acción*: **Enviar comando** (por ejemplo `MEDITAR`), **Lanzar hechizo
 elegido**, **Usar ítem elegido** o **Equipar ítem elegido** (toma el hechizo o el ítem que tengas
 marcado en ese momento). Después, la tecla F o un clic en el cuadro lo hace. Si una F no tiene
-macro, hace lo de la tabla de arriba (F4, F5, F6, F8, F11).
+macro, hace lo de la tabla de arriba (F4, F5, F6, F8, F11). La tecla de cada cuadro se cambia en
+Opciones → *Configurar Teclas* ("Macro 1" a "Macro 11").
 
 **Auto-usar (F10 y F11)**: en los dos últimos cuadros *Asignar acción* tiene una opción más,
 **Auto-usar ítem (mantener)**. Marcá la poción (o lo que quieras) en el inventario, elegí esa
@@ -133,7 +134,9 @@ Con la interfaz clásica es la ventana de opciones del viejo:
   el límite de FPS.
 - **Configurar Teclas**: clic en una acción y apretá la tecla nueva. *Teclas por defecto* vuelve a
   las del cliente viejo.
-- **Mapa del Juego** abre el mapa del mundo; **Cerrar y Guardar** guarda todo.
+- **Mapa del Juego** abre el mapa del mundo (armado con los mapas del juego: el recuadro amarillo
+  es el mapa donde estás y el punto rojo, vos; pasá el mouse para ver el nombre de cada mapa;
+  los íconos de la izquierda cambian entre superficie e inframundo); **Cerrar y Guardar** guarda todo.
 
 Con la interfaz nueva las mismas opciones están en pestañas (Video, Sonido, Teclas, Juego,
 Servidor). El tamaño de la ventana al abrir y el servidor se cambian en `coverao.toml` (o en la

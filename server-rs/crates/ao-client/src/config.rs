@@ -181,6 +181,20 @@ pub struct Teclas {
     pub pantalla_completa: String,
     pub musica: String,
     pub salir: String,
+    /// Tecla de cada macro (cuadros de abajo, de izquierda a derecha). Por defecto F1..F11 como
+    /// el viejo.
+    pub macros: Vec<String>,
+}
+
+impl Teclas {
+    /// Deja exactamente [`MAX_MACROS`] teclas de macro (un `.toml` viejo no las tiene).
+    pub fn normalizar_macros(&mut self) {
+        let d = Teclas::default().macros;
+        while self.macros.len() < MAX_MACROS {
+            self.macros.push(d[self.macros.len()].clone());
+        }
+        self.macros.truncate(MAX_MACROS);
+    }
 }
 
 impl Default for Teclas {
@@ -217,6 +231,7 @@ impl Default for Teclas {
             pantalla_completa: s("F11"),
             musica: s("M"),
             salir: String::new(),
+            macros: (1..=MAX_MACROS).map(|i| format!("F{i}")).collect(),
         }
     }
 }

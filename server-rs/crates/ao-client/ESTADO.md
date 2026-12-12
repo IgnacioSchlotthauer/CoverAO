@@ -25,7 +25,7 @@ Capturas de la primera tanda en `/tmp/claude-0/s/767515141981/scratchpad/cliente
   Combate como `RecCombat`); cuadro de chat (16,115); ícono del menú de chat (Global `;`, Gritar
   `-`, Privado `\nick`, Msj GM, Denunciar); nombre, barra de experiencia blanca con % (números al
   pasar el mouse), nivel; pestañas con las imágenes `Inventory.jpg` / `hechizos.jpg` / `Menu.jpg`;
-  inventario 5×5 de 32 px en (602,148) con cantidad, "+" rojo en lo equipado, tinte rojo si no se
+  inventario 5×5 de 32 px en (602,145) con cantidad, "+" rojo en lo equipado, tinte rojo si no se
   puede usar y nombre debajo (`lblInvInfo`); hechizos en lista negra con selección azul,
   *Lanzar*, *Info* y flechas que mandan `MoveSpell`; menú (Party, Estadísticas, Clanes, Quests,
   Torneos, Opciones); barras de vida/maná/energía/hambre/sed en sus lugares con los colores del
@@ -47,9 +47,19 @@ Capturas de la primera tanda en `/tmp/claude-0/s/767515141981/scratchpad/cliente
 - Doble clic en el inventario (`picInv_DblClick`): `EquipItem` + `UseItem` (la Runa, ObjType 38,
   que el servidor sólo trata al equipar; probado: el servidor contesta "deves estar en Zona
   Segura"); si es un mapa (ObjType 36) abre el mapa de la zona.
-- Mapa del mundo (`frmMap`): fondo gris, imágenes `Superficie.jpg` / `Inframundo.jpg` / "AO"
-  sacadas de `Mapa.frx` y `CODIGO/Forms/Mapa.jpg` (van dentro del ejecutable,
-  `assets/clasica/`), botones laterales y *Salir*. Se abre con clic en el minimapa.
+- Mapa del mundo (`frmMap`): fondo gris, íconos de superficie / inframundo a la izquierda y
+  *Salir*, pero la imagen ya no es la del fuente (era la de Imperium AO, no la de Cover AO): se
+  arma con los mapas del juego (`src/mapa_mundo.rs`). La grilla es la de
+  `Init/mapsworlddata.ini` (`WorldXMaps`×`WorldYMaps` = 30×23 de superficie y
+  `UWorldXMaps`×`UWorldYMaps` = 8×8 de inframundo; `[WORLDMAP]` da el mapa de cada casilla).
+  Cada mapa se pinta como el minimapa (colores de `minimap.dat`, capas 1, 2 y 4) en 50×50
+  píxeles. Se arma en otro hilo al abrir la ventana (~0,5 s acá) y se guarda en
+  `mapa-del-mundo.cache` al lado de `coverao.toml` (paleta + tramos, ~5,5 MB); la clave incluye
+  el `.ini`, los colores y el tamaño/fecha de cada `.csm`, así que se rearma solo si el
+  actualizador cambia algún mapa. Marca el mapa actual (recuadro amarillo) y la posición del
+  jugador (punto rojo que titila); pasando el mouse dice el número y el nombre de cada mapa. Si
+  el jugador está en un mapa del inframundo se abre en esa capa. Un mapa que no está en la
+  grilla (algunos dungeons) lo avisa abajo.
 - Comercio (`frmComerciar`, `comerciar.jpg`) y bóveda (`frmBancoObj`, `boveda.jpg`): listas
   blancas con "Nada", detalle con gráfico, nombre (recortado a 195 px como el label), cantidad,
   precio, Max/Min golpe o Defensa, botones de imagen con estados over/down, − / cantidad / +,
@@ -97,13 +107,32 @@ Capturas de la primera tanda en `/tmp/claude-0/s/767515141981/scratchpad/cliente
   la tuvo se espera 600 ms. Con la conexión trabada 3 s salen a lo sumo 6 (test
   `ritmo_del_auto_usar`). Probado: 3 s con F10 sobre Manzanas → 20 usadas; 2 s con F11 sobre
   Pociones Rojas → 14 usadas, vida 5 → 56, sin expulsión ni usos rechazados.
+- **Tecla de cada macro**: en Opciones → *Configurar Teclas* hay "Macro 1" … "Macro 11"
+  (por defecto F1…F11, `[teclas] macros` en el `.toml`; un `.toml` viejo sin ese campo toma
+  F1…F11). La ventana de asignar acción y la ayuda del cuadro muestran la tecla elegida. Si la
+  tecla de un macro con acción coincide con la de otra acción, gana el macro (como ya pasaba con
+  F4/F5/F6/F8/F11). Probado: macro 11 en G, mantener G 1,5 s con Pociones Rojas → 46 a 36.
+- Campos de texto: en las ventanas grises son blancos con letra negra (`TextBox` de Windows);
+  la cantidad de `frmComerciar` y `frmBancoObj` usa el `BackColor` del `.frm` (gris) con letra
+  negra (`Ui::campo_colores`); la de `frmCantidad` es negra con letra blanca, como su `.frm`.
+
+**Alineación del HUD (tercera tanda)**: medida contra capturas del `.exe` que usan los
+jugadores (en Wine, 800×600 sin escalar; `hud-viejo-vs-nuevo.png` en
+`/tmp/claude-0/s/767515141981/scratchpad/cliente-rs/clasica3/`). El `.exe` no coincide del todo
+con el fuente: el panel de pestañas (`InvEqu`) está en (572,80) y no en (573,83), el inventario
+en (602,145) y el texto de la posición centrado en x = 667 (en el fuente `Label2` centra en
+679,5). Se corrigieron eso (y con él los botones de hechizos y del menú, 3 px más arriba), el oro
+(2 px más abajo), el nivel, fuerza/agilidad y las pestañas Chat/Combate/Global (1 px). Hoy cada
+texto queda a ±1 px del viejo en centro y altura; lo que sigue distinto es el ancho, porque
+DejaVu Sans Bold es más ancha que Tahoma Bold (p. ej. "39700" ocupa 28 px contra 24).
 
 **Distinto del viejo (a propósito o pendiente)**
 - Fuente DejaVu Sans en vez de Tahoma; textos a la resolución de la pantalla.
 - *Quests* y *Torneos* dicen "No disponible en este servidor." (el servidor no los tiene).
 - La X de `frmMain` pregunta antes de salir (el viejo cerraba directo); minimizar no hace nada
   (la ventana es del sistema).
-- El mapa del mundo no marca la posición: `mapsworlddata.ini` no coincide con la imagen.
+- El mapa del mundo es una imagen armada con los mapas (el viejo mostraba un dibujo fijo, de
+  otro servidor).
 - Clic en el minimapa abre el mapa del mundo (en el viejo teletransportaba a los GM).
 - La bóveda tiene abajo una franja gris para depositar/retirar oro (el viejo usaba comandos).
 - Ping arriba a la derecha de la vista y aviso de "Estás muerto" (no estaban).
@@ -174,7 +203,7 @@ con `xdotool`. Capturas en
 - **Muerte**: fantasma, ítems caídos, aviso en pantalla, seguro de resurrección (57–59).
 - **Inventario**: tirar (con ventana de cantidad si hay más de 1), agarrar (A; Q con WASD), usar con doble clic
   (poción), equipar; tooltips (23, 24). Hechizos: lista y botones (25).
-- **Ventanas**: estadísticas con atributos/skills/matados (19), mapa del mundo (20; ahora con las imágenes del viejo), opciones con pestañas Video/Sonido/Teclas/Juego/Servidor y reasignación de teclas (21, 22),
+- **Ventanas**: estadísticas con atributos/skills/matados (19), mapa del mundo (20; ahora armado con los mapas del juego), opciones con pestañas Video/Sonido/Teclas/Juego/Servidor y reasignación de teclas (21, 22),
   banco: depositar ítems y oro (40–43), salir (26).
 - **Salir y volver**: "Volver a la cuenta" con la cuenta regresiva del servidor vuelve al panel por
   la misma conexión (27) y se vuelve a entrar (28); "Cerrar el juego" manda `/SALIR` y cierra.
@@ -202,7 +231,6 @@ con `xdotool`. Capturas en
 - Prueba de varias horas (memoria) y prueba en Windows real por el usuario.
 - Borrar personaje y cambiar contraseña: el servidor actual no tiene esos paquetes; los botones
   dicen "No habilitado" (como estaba).
-- Mapa del mundo: sin la posición del jugador (ver "Distinto del viejo").
 - La vista previa de la cuenta no dibuja arma/escudo (el `AddPJ` los manda; falta usarlos).
 - Iluminación: se dibuja con luz blanca (sin el ciclo día/noche de luces por vértice).
 - Música MIDI: no hay sintetizador; si aparecen `.mid` habría que convertirlos a `.ogg`.
@@ -231,7 +259,7 @@ con `xdotool`. Capturas en
 `juego.rs` (paquetes del servidor), `comandos.rs` (comandos `/` del cliente viejo),
 `pantallas.rs` (conectar/cuenta/crear PJ), `hud.rs` (juego: vista, consola, panel, inventario),
 `ventanas.rs` (comercio, banco, clanes, opciones...), `clasica.rs` (interfaz clásica: frmMain,
-frmComerciar, frmBancoObj, frmMap, frmBindKey, macros, auto-usar), `clasica_ventanas.rs` (el resto de
+frmComerciar, frmBancoObj, frmMap, frmBindKey, macros, auto-usar), `mapa_mundo.rs` (mapa del mundo armado con los mapas), `clasica_ventanas.rs` (el resto de
 los formularios del viejo), `mundo.rs` (mapa, personajes, FX),
 `recursos.rs` (texturas e índices), `particulas.rs`, `sonido.rs`, `teclas.rs`, `ui.rs`,
 `config.rs`, `registro.rs`, `actualizar.rs`, `build.rs` (ALSA en Linux).

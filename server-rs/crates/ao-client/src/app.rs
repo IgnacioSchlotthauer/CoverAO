@@ -457,6 +457,8 @@ pub struct App {
     pub auto_uso: Option<(u8, f64, bool)>,
     /// Mapa del lugar dibujado a 6 píxeles por baldosa (`frmMap`), por número de mapa.
     pub mapa_local_rt: Option<(i16, RenderTarget)>,
+    /// Mapa del mundo armado con los mapas (ver [`crate::mapa_mundo`]).
+    pub mapa_mundo: crate::mapa_mundo::Estado,
 }
 
 impl App {
@@ -525,6 +527,7 @@ impl App {
             macro_trabajo: None,
             auto_uso: None,
             mapa_local_rt: None,
+            mapa_mundo: Default::default(),
         }
     }
 

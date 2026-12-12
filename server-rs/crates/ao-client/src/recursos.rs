@@ -372,7 +372,7 @@ impl Anim {
 
 /// Nombres de las imágenes incrustadas (ver [`Recursos::incrustada`]).
 #[cfg(test)]
-const INCRUSTADAS: [&str; 11] = [
+const INCRUSTADAS: [&str; 8] = [
     "modocombate",
     "nomodocombate",
     "modoseguro",
@@ -381,9 +381,6 @@ const INCRUSTADAS: [&str; 11] = [
     "nomodorol",
     "mapa-superficie",
     "mapa-inframundo",
-    "Superficie",
-    "Inframundo",
-    "Cover AO",
 ];
 
 fn bytes_incrustada(nombre: &str) -> &'static [u8] {
@@ -396,9 +393,6 @@ fn bytes_incrustada(nombre: &str) -> &'static [u8] {
         "nomodorol" => include_bytes!("../assets/clasica/nomodorol.bmp"),
         "mapa-superficie" => include_bytes!("../assets/clasica/mapa-superficie.bmp"),
         "mapa-inframundo" => include_bytes!("../assets/clasica/mapa-inframundo.bmp"),
-        "Superficie" => include_bytes!("../assets/clasica/Superficie.jpg"),
-        "Inframundo" => include_bytes!("../assets/clasica/Inframundo.jpg"),
-        "Cover AO" => include_bytes!("../assets/clasica/Cover AO.jpg"),
         _ => &[],
     }
 }

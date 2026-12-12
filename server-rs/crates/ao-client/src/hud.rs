@@ -45,26 +45,32 @@ impl App {
         Some(k)
     }
 
-    /// Índice del macro asignado a la tecla `k` (F1..F11), si hay uno.
+    /// Índice del macro asignado a la tecla `k` (por defecto F1..F11, se cambian en Opciones →
+    /// Teclas), si ese macro tiene una acción.
     pub fn macro_en(&self, k: KeyCode) -> Option<usize> {
-        const F: [KeyCode; 11] = [
-            KeyCode::F1,
-            KeyCode::F2,
-            KeyCode::F3,
-            KeyCode::F4,
-            KeyCode::F5,
-            KeyCode::F6,
-            KeyCode::F7,
-            KeyCode::F8,
-            KeyCode::F9,
-            KeyCode::F10,
-            KeyCode::F11,
-        ];
         if self.pantalla != Pantalla::Juego {
             return None;
         }
-        let i = F.iter().position(|&f| f == k)?;
-        self.cfg.macros.get(i).filter(|m| m.accion != 0).map(|_| i)
+        (0..crate::config::MAX_MACROS).find(|&i| {
+            self.tecla_de_macro(i) == Some(k) && self.cfg.macros.get(i).is_some_and(|m| m.accion != 0)
+        })
+    }
+
+    /// Tecla que dispara el macro `i`.
+    pub fn tecla_de_macro(&self, i: usize) -> Option<KeyCode> {
+        let k = nombre_a_tecla(self.cfg.teclas.macros.get(i)?)?;
+        if self.cfg.teclas.wasd && es_wasd(k) {
+            return None;
+        }
+        Some(k)
+    }
+
+    /// Nombre de la tecla del macro `i` para mostrar ("F1", "Q"...).
+    pub fn nombre_tecla_macro(&self, i: usize) -> String {
+        match self.cfg.teclas.macros.get(i) {
+            Some(n) if !n.is_empty() => n.clone(),
+            _ => "(sin tecla)".to_string(),
+        }
     }
 
     fn apretada(&self, nombre: &str) -> bool {
@@ -286,22 +292,15 @@ impl App {
             self.desactivar_macro_trabajo();
             self.atacar();
         }
-        // F1..F11 con macro asignado (`frmBindKey.Bind_Accion`).
-        for k in [
-            KeyCode::F1,
-            KeyCode::F2,
-            KeyCode::F3,
-            KeyCode::F4,
-            KeyCode::F5,
-            KeyCode::F6,
-            KeyCode::F7,
-            KeyCode::F8,
-            KeyCode::F9,
-            KeyCode::F10,
-            KeyCode::F11,
-        ] {
-            if is_key_pressed(k) {
-                if let Some(i) = self.macro_en(k) {
+        // Teclas de los macros (F1..F11 por defecto) con acción asignada (`frmBindKey.Bind_Accion`).
+        for i in 0..crate::config::MAX_MACROS {
+            if let Some(k) = self.tecla_de_macro(i) {
+                let apretada = match k {
+                    KeyCode::LeftControl => is_key_pressed(k) || is_key_pressed(KeyCode::RightControl),
+                    KeyCode::LeftShift => is_key_pressed(k) || is_key_pressed(KeyCode::RightShift),
+                    _ => is_key_pressed(k),
+                };
+                if apretada && self.macro_en(k) == Some(i) {
                     self.ejecutar_macro(i);
                 }
             }
@@ -866,7 +865,10 @@ impl App {
                     }
                     1 => self.enviar(C::RequestGuildLeaderInfo),
                     2 => self.v.party = !self.v.party,
-                    3 => self.v.mapa = !self.v.mapa,
+                    3 => {
+                        self.v.mapa = !self.v.mapa;
+                        self.v.mapa_capa = 2;
+                    }
                     4 => self.abrir_opciones(),
                     _ => self.v.confirmar_salir = true,
                 }
@@ -1019,6 +1021,7 @@ impl App {
         if self.ui.click && a.contiene(self.ui.mouse) && !self.ui.click_usado {
             self.ui.click_usado = true;
             self.v.mapa = true;
+            self.v.mapa_capa = 2;
         }
         if coordenadas {
             self.ui.texto(&format!("{}, {}", self.mundo.user_x, self.mundo.user_y), a.x, a.y + a.h + 2.0, 11.0, ui::C_GRIS);

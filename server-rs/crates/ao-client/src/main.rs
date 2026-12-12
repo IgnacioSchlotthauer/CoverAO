@@ -12,6 +12,7 @@ mod comandos;
 mod config;
 mod hud;
 mod juego;
+mod mapa_mundo;
 mod mundo;
 mod pantallas;
 mod particulas;

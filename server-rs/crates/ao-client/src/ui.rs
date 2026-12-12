@@ -79,6 +79,9 @@ pub struct Ui {
     /// Controles con el aspecto de Windows clásico (los formularios VB6 sin imagen de fondo:
     /// gris, barra de título azul, listas y campos blancos, letra negra).
     pub windows: bool,
+    /// Colores (fondo, texto) del próximo [`Ui::campo`], para los `TextBox` del viejo con
+    /// `BackColor` propio (gris en comercio y bóveda). Se consume en ese campo.
+    pub campo_colores: Option<(Color, Color)>,
 }
 
 /// Colores de los controles de Windows clásico.
@@ -142,6 +145,7 @@ impl Ui {
             foco_huerfano: 0,
             clasico: false,
             windows: false,
+            campo_colores: None,
         }
     }
 
@@ -580,13 +584,16 @@ impl Ui {
             self.click_usado = true;
         }
         let con_foco = self.foco == Some(fid);
-        if self.windows {
+        let propios = self.campo_colores.take();
+        if let Some((fondo, _)) = propios {
+            self.rect(a, fondo);
+        } else if self.windows {
             self.rect(a, WHITE);
             self.borde3d(a, false);
         } else {
             self.rect(a, Color::new(0.02, 0.02, 0.02, 0.95));
         }
-        if self.windows {
+        if self.windows || propios.is_some() {
         } else if self.clasico {
             self.borde(a, Color::from_rgba(110, 110, 110, 255));
         } else {
@@ -641,7 +648,7 @@ impl Ui {
             vis.remove(0);
         }
         let ty = a.y + (a.h - tam) / 2.0 - 1.0;
-        let col = if self.windows { BLACK } else if self.clasico { WHITE } else { C_TEXTO };
+        let col = if let Some((_, t)) = propios { t } else if self.windows { BLACK } else if self.clasico { WHITE } else { C_TEXTO };
         self.texto(&vis, a.x + 4.0, ty, tam, col);
         if con_foco && (get_time() * 2.0) as i64 % 2 == 0 {
             let cx = a.x + 5.0 + self.ancho_texto(&vis, tam);

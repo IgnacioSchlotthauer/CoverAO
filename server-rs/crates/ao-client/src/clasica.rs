@@ -20,13 +20,14 @@ pub const CONSOLA: R = r(14.0, 11.0, 544.0, 100.0);
 /// `SendTxt`.
 pub const CHAT: R = r(16.0, 115.0, 497.0, 19.0);
 /// `picInv`: 5×5 casillas de 32.
-pub const INV: R = r(602.0, 148.0, 160.0, 160.0);
+pub const INV: R = r(602.0, 145.0, 160.0, 160.0);
 /// `hlst`.
-pub const HECHIZOS: R = r(596.0, 139.0, 165.0, 171.0);
+pub const HECHIZOS: R = r(596.0, 136.0, 165.0, 171.0);
 /// `Minimap`.
 pub const MINIMAPA: R = r(678.0, 489.0, 100.0, 100.0);
-/// `InvEqu`: el panel con las tres pestañas.
-const PANEL: R = r(573.0, 83.0, 216.0, 285.0);
+/// `InvEqu`: el panel con las tres pestañas. En el `.exe` de los jugadores está en (572, 80), no
+/// en (573, 83) como en el fuente (medido en capturas del viejo); lo de adentro sube 3 píxeles.
+const PANEL: R = r(572.0, 80.0, 216.0, 285.0);
 /// Izquierda de cada `picMacro` (y = 562, 32×32).
 /// Auto-usar: tiempo mínimo entre dos `UseItem` (el servidor exige 125 ms).
 pub const AUTO_USAR_INTERVALO: f64 = 0.15;
@@ -118,7 +119,7 @@ impl App {
             for (x, t, c) in tabs {
                 let sel = filtro == c;
                 let w = self.ui.ancho_texto_ex(t, 11.0, sel);
-                self.ui.texto_ex(t, x, 120.0, 11.0, BLANCO, sel);
+                self.ui.texto_ex(t, x, 121.0, 11.0, BLANCO, sel);
                 if self.boton_fondo(r(x, 119.0, w + 2.0, 14.0)) {
                     self.consola_filtro = Some(c);
                     self.consola_scroll = 0;
@@ -183,7 +184,7 @@ impl App {
         self.ui.texto_ex(&t, barra.x + (barra.w - tw) / 2.0, 59.0, 9.0, BLACK, true);
         let n = self.user.nivel.to_string();
         let nw = self.ui.ancho_texto_ex(&n, 11.0, true);
-        self.ui.texto_ex(&n, 733.0 + (25.0 - nw) / 2.0, 56.0, 11.0, BLANCO, true);
+        self.ui.texto_ex(&n, 733.0 + (25.0 - nw) / 2.0, 57.0, 11.0, BLANCO, true);
         // `cmdMinimizar` (sin efecto: la ventana se minimiza con la del sistema) y `cmdSalir`.
         self.ui.ayuda_si(r(772.0, 12.0, 15.0, 17.0), "Salir");
         if self.boton_fondo(r(772.0, 12.0, 15.0, 17.0)) {
@@ -203,7 +204,7 @@ impl App {
             self.ui.imagen(&t, PANEL, WHITE);
         }
         // `cmdInv`, `cmdCon`, `cmdMen`.
-        for (i, a) in [r(572.0, 82.0, 74.0, 34.0), r(646.0, 82.0, 74.0, 34.0), r(719.0, 82.0, 70.0, 34.0)].into_iter().enumerate() {
+        for (i, a) in [r(571.0, 79.0, 74.0, 34.0), r(645.0, 79.0, 74.0, 34.0), r(718.0, 79.0, 70.0, 34.0)].into_iter().enumerate() {
             if self.boton_fondo(a) {
                 self.pestana_inv = i;
             }
@@ -263,7 +264,7 @@ impl App {
             let n = if self.inv[i].vacio() { "Nada".to_string() } else { self.inv[i].nombre.clone() };
             let lineas = self.ui.envolver(&n, 158.0, 11.0);
             for (k, l) in lineas.iter().enumerate().take(3) {
-                self.ui.texto_centrado(l, 600.0 + 80.0, 316.0 + k as f32 * 13.0, 11.0, BLANCO);
+                self.ui.texto_centrado(l, 600.0 + 80.0, 313.0 + k as f32 * 13.0, 11.0, BLANCO);
             }
             let it = &self.inv[i];
             if !it.vacio() {
@@ -348,22 +349,22 @@ impl App {
         }
         self.ui.recortar(None);
         // `CmdLanzar`, `cmdInfo`, `cmdMoverHechi` (1 sube, 0 baja).
-        if self.boton_fondo(r(584.0, 324.0, 126.0, 32.0)) {
+        if self.boton_fondo(r(583.0, 321.0, 126.0, 32.0)) {
             self.lanzar_hechizo();
         }
-        if self.boton_fondo(r(708.0, 324.0, 67.0, 32.0)) {
+        if self.boton_fondo(r(707.0, 321.0, 67.0, 32.0)) {
             if let Some(s) = self.hech_sel {
                 self.enviar(C::SpellInfo { spell_slot: s as u8 + 1 });
             }
         }
-        if self.boton_fondo(r(766.0, 196.0, 17.0, 26.0)) {
+        if self.boton_fondo(r(765.0, 193.0, 17.0, 26.0)) {
             if let Some(s) = self.hech_sel.filter(|&s| s > 0) {
                 self.enviar(C::MoveSpell { unused: true, unused2: s as u8 + 1 });
                 self.hechizos.swap(s, s - 1);
                 self.hech_sel = Some(s - 1);
             }
         }
-        if self.boton_fondo(r(766.0, 228.0, 17.0, 26.0)) {
+        if self.boton_fondo(r(765.0, 225.0, 17.0, 26.0)) {
             if let Some(s) = self.hech_sel.filter(|&s| s + 1 < MAX_HECHIZOS) {
                 self.enviar(C::MoveSpell { unused: false, unused2: s as u8 + 1 });
                 self.hechizos.swap(s, s + 1);
@@ -375,9 +376,9 @@ impl App {
     fn clasica_menu(&mut self) {
         // Los botones están dibujados en `Menu.jpg`: Grupo, Estadísticas, Clanes, Quests,
         // Torneos, Opciones.
-        let filas = [133.0, 175.0, 216.0, 255.0, 293.0, 332.0];
+        let filas = [130.0, 172.0, 213.0, 252.0, 290.0, 329.0];
         for (i, y) in filas.into_iter().enumerate() {
-            if self.boton_fondo(r(619.0, y, 125.0, 25.0)) {
+            if self.boton_fondo(r(618.0, y, 125.0, 25.0)) {
                 match i {
                     0 => self.v.party = !self.v.party,
                     1 => {
@@ -415,7 +416,7 @@ impl App {
         // Oro (`GldLbl`) y `cmdDropGold`.
         let oro = u.oro.to_string();
         let ow = self.ui.ancho_texto_ex(&oro, 9.0, true);
-        self.ui.texto_ex(&oro, 708.0 + (74.0 - ow) / 2.0, 382.0, 9.0, BLANCO, true);
+        self.ui.texto_ex(&oro, 708.0 + (74.0 - ow) / 2.0, 384.0, 9.0, BLANCO, true);
         let bolsa = r(684.0, 378.0, 20.0, 20.0);
         self.ui.ayuda_si(bolsa, "Tirar oro");
         if self.boton_fondo(bolsa) && u.oro > 0 {
@@ -429,7 +430,9 @@ impl App {
     fn clasica_abajo_derecha(&mut self) {
         let t = format!("Posición: {}, {}, {}", self.mundo.mapa, self.mundo.user_x, self.mundo.user_y);
         let w = self.ui.ancho_texto_ex(&t, 12.0, true);
-        self.ui.texto_ex(&t, 576.0 + (207.0 - w) / 2.0, 469.0, 12.0, BLANCO, true);
+        // En el `.exe` que usan los jugadores el texto queda centrado en x = 667 (no en el centro
+        // del `Label2` del fuente, 679,5): medido en capturas del viejo.
+        self.ui.texto_ex(&t, 667.0 - w / 2.0, 469.0, 12.0, BLANCO, true);
         let pos = r(576.0, 468.0, 207.0, 17.0);
         if !self.mundo.nombre_mapa.is_empty() {
             let n = self.mundo.nombre_mapa.clone();
@@ -454,8 +457,8 @@ impl App {
         // Fuerza y agilidad.
         let fc = |v: u8| if v >= 35 { rgb(192, 64, 0) } else { BLANCO };
         let (fu, ag) = (self.user.fuerza, self.user.agilidad);
-        self.ui.texto_ex(&fu.to_string(), 622.0, 556.0, 11.0, fc(fu), true);
-        self.ui.texto_ex(&ag.to_string(), 622.0, 568.0, 11.0, fc(ag), true);
+        self.ui.texto_ex(&fu.to_string(), 624.5, 557.0, 11.0, fc(fu), true);
+        self.ui.texto_ex(&ag.to_string(), 624.5, 569.5, 11.0, fc(ag), true);
         // Minimapa.
         self.dibujar_minimapa_en(MINIMAPA, false);
     }
@@ -477,11 +480,11 @@ impl App {
                     let que = match m.accion {
                         3 => "Equipar objeto".to_string(),
                         4 => "Usar objeto".to_string(),
-                        _ => format!("Auto-usar objeto (mantené F{} o el botón del mouse)", i + 1),
+                        _ => format!("Auto-usar objeto (mantené {} o el botón del mouse)", self.nombre_tecla_macro(i)),
                     };
                     (it.grh as i32, format!("{que}: {}", it.nombre))
                 }
-                _ => (0, format!("F{}: sin asignar (click para asignar)", i + 1)),
+                _ => (0, format!("{}: sin asignar (click para asignar)", self.nombre_tecla_macro(i))),
             };
             if grh > 0 {
                 self.grh_ui(grh, a.x, a.y, 32.0, 32.0, WHITE);
@@ -553,10 +556,15 @@ impl App {
     pub fn atender_auto_usar(&mut self) {
         let mut activo = None;
         if self.pantalla == Pantalla::Juego && !self.escribiendo && self.ui.foco.is_none() && !self.v.alguna_modal() {
-            for (i, k) in [(9usize, KeyCode::F10), (10, KeyCode::F11)] {
+            for i in [9usize, 10] {
                 let auto = self.cfg.macros.get(i).map(|m| m.accion == 5).unwrap_or(false);
                 let sobre = r(MACROS_X[i], 562.0, 32.0, 32.0).contiene(self.ui.mouse) && is_mouse_button_down(MouseButton::Left);
-                if auto && (is_key_down(k) || sobre) {
+                let tecla = self.tecla_de_macro(i).is_some_and(|k| match k {
+                    KeyCode::LeftControl => is_key_down(k) || is_key_down(KeyCode::RightControl),
+                    KeyCode::LeftShift => is_key_down(k) || is_key_down(KeyCode::RightShift),
+                    _ => is_key_down(k),
+                });
+                if auto && (tecla || sobre) {
                     activo = Some(i);
                 }
             }
@@ -588,7 +596,7 @@ impl App {
         self.ui.rect(r(a.x - 1.0, a.y - 19.0, a.w + 2.0, a.h + 20.0), rgb(10, 36, 106));
         self.ui.texto_ex("Asignar acción", a.x + 4.0, a.y - 16.0, 11.0, BLANCO, true);
         self.ui.rect(a, gris);
-        self.ui.texto_ex(&format!("Tecla: F{}", v.indice + 1), a.x + 16.0, a.y + 4.0, 16.0, BLACK, true);
+        self.ui.texto_ex(&format!("Tecla: {}", self.nombre_tecla_macro(v.indice)), a.x + 16.0, a.y + 4.0, 16.0, BLACK, true);
         let aviso = "Advertencia: el uso incorrecto de este sistema puede terminar en severas penas, entre ellas la prohibición de ingreso al juego. Recomendamos leer el reglamento antes de utilizarlos.";
         for (k, l) in self.ui.envolver(aviso, 200.0, 10.0).iter().enumerate().take(6) {
             self.ui.texto(l, a.x + 8.0, a.y + 40.0 + k as f32 * 11.0, 10.0, BLACK);
@@ -778,47 +786,91 @@ impl App {
 
     // ------------------------------------------------------------------ Mapa del mundo (Mapa.frm)
 
-    /// El formulario `Mapa` del fuente: la superficie o el inframundo, con dos íconos a la
-    /// izquierda para cambiar y el botón Salir. El viejo no marca la posición (no hay forma de
-    /// ubicar cada mapa en la imagen), así que tampoco se marca acá.
+    /// El formulario `Mapa` del fuente (fondo gris, Salir arriba a la izquierda y dos íconos
+    /// para elegir superficie o inframundo), pero en vez de la imagen fija del fuente (que no es
+    /// de Cover AO) muestra el mundo armado con los mapas del juego según la grilla de
+    /// `mapsworlddata.ini` (ver [`crate::mapa_mundo`]), con la posición del jugador.
     pub fn v_mapa_mundo(&mut self) {
         let todo = r(0.0, 0.0, ui::ANCHO, ui::ALTO);
         self.zonas.push(todo);
         self.ui.ayuda = None;
         self.ui.rect(todo, rgb(212, 208, 200));
-        let img = match self.v.mapa_capa {
-            1 => "Inframundo",
-            2 => "Cover AO",
-            _ => "Superficie",
-        };
-        if let Some(t) = self.r.incrustada(img) {
-            let (w, h) = (t.width(), t.height());
-            let caja = r(40.0, 0.0, 760.0, 600.0);
-            let s = (caja.w / w).min(caja.h / h);
-            let (dw, dh) = (w * s, h * s);
-            self.ui.imagen(&t, r(caja.x + (caja.w - dw) / 2.0, caja.y + (caja.h - dh) / 2.0, dw, dh), WHITE);
+        if matches!(self.mapa_mundo, crate::mapa_mundo::Estado::Nada) {
+            let cache = self.ruta_cfg.parent().map(|d| d.join("mapa-del-mundo.cache"));
+            self.mapa_mundo = crate::mapa_mundo::Estado::armar(self.r.dir.clone(), self.r.graficos.minimapa.clone(), cache);
+        }
+        self.mapa_mundo.atender();
+        let caja = r(44.0, 4.0, 752.0, 572.0);
+        let mut pie = format!("Estás en {} (mapa {}, {}, {})", self.mundo.nombre_mapa, self.mundo.mapa, self.mundo.user_x, self.mundo.user_y);
+        match &self.mapa_mundo {
+            crate::mapa_mundo::Estado::Listo(mm, tex) => {
+                let (mm, tex) = (mm.clone(), tex.clone());
+                // Si el jugador está en el inframundo y no eligió, se muestra ese.
+                let aca = self.mundo.mapa;
+                let capa = match self.v.mapa_capa {
+                    0 | 1 => self.v.mapa_capa as usize,
+                    _ => usize::from(mm.superficie.casilla_de(aca).is_none() && mm.inframundo.casilla_de(aca).is_some()),
+                };
+                self.v.mapa_capa = capa as u8;
+                let plano = if capa == 1 { &mm.inframundo } else { &mm.superficie };
+                let t = &tex[capa];
+                let (w, h) = (plano.ancho() as f32, plano.alto() as f32);
+                let esc = (caja.w / w).min(caja.h / h);
+                let dest = r(caja.x + (caja.w - w * esc) / 2.0, caja.y + (caja.h - h * esc) / 2.0, w * esc, h * esc);
+                self.ui.rect(dest, BLACK);
+                self.ui.imagen(t, dest, WHITE);
+                let lado = crate::mapa_mundo::LADO as f32 * esc;
+                if let Some((cx, cy)) = plano.casilla_de(aca) {
+                    let celda = r(dest.x + cx as f32 * lado, dest.y + cy as f32 * lado, lado, lado);
+                    self.ui.borde(celda, rgb(255, 255, 0));
+                    if (get_time() * 2.0) as i64 % 2 == 0 {
+                        let px = celda.x + (self.mundo.user_x as f32 - 1.0) / 100.0 * lado;
+                        let py = celda.y + (self.mundo.user_y as f32 - 1.0) / 100.0 * lado;
+                        self.ui.rect(r(px - 2.0, py - 2.0, 5.0, 5.0), rgb(255, 0, 0));
+                    }
+                } else {
+                    pie.push_str(" — este mapa no figura en el mapa del mundo");
+                }
+                if dest.contiene(self.ui.mouse) {
+                    let cx = ((self.ui.mouse.x - dest.x) / lado) as usize;
+                    let cy = ((self.ui.mouse.y - dest.y) / lado) as usize;
+                    let i = cy * plano.cols + cx;
+                    if let (true, Some(&n)) = (cx < plano.cols, plano.mapas.get(i)) {
+                        if n > 0 {
+                            let nombre = plano.nombres.get(i).cloned().unwrap_or_default();
+                            self.ui.borde(r(dest.x + cx as f32 * lado, dest.y + cy as f32 * lado, lado, lado), WHITE);
+                            pie = format!("Mapa {n}: {nombre}");
+                        }
+                    }
+                }
+            }
+            crate::mapa_mundo::Estado::Error(e) => {
+                let e = e.clone();
+                self.ui.texto_centrado(&e, 420.0, 290.0, 13.0, BLACK);
+            }
+            _ => {
+                self.ui.texto_centrado("Armando el mapa del mundo con los mapas del juego…", 420.0, 290.0, 13.0, BLACK);
+            }
         }
         // `Command1` (Salir), `Image4` (superficie) e `Image3` (inframundo).
         if self.boton_windows(r(0.0, 0.0, 36.0, 25.0), "Salir") || self.ui.escape {
             self.ui.escape = false;
             self.v.mapa = false;
+            self.v.mapa_capa = 2;
         }
         let iconos = [("mapa-superficie", 232.0, 0u8, "Superficie"), ("mapa-inframundo", 384.0, 1, "Inframundo")];
         for (n, y, capa, ayuda) in iconos {
             let a = r(8.0, y, 32.0, 32.0);
             self.imagen_incrustada(n, a);
+            if self.v.mapa_capa == capa {
+                self.ui.borde(r(a.x - 2.0, a.y - 2.0, a.w + 4.0, a.h + 4.0), rgb(10, 36, 106));
+            }
             self.ui.ayuda_si(a, ayuda);
             if self.boton_fondo(a) {
                 self.v.mapa_capa = capa;
             }
         }
-        let a = r(2.0, 540.0, 36.0, 25.0);
-        self.ui.ayuda_si(a, "Mapa de Cover AO");
-        if self.boton_windows(a, "AO") {
-            self.v.mapa_capa = 2;
-        }
-        let t = format!("Estás en {} (mapa {}, {}, {})", self.mundo.nombre_mapa, self.mundo.mapa, self.mundo.user_x, self.mundo.user_y);
-        self.ui.texto_contorno(&t, 48.0, 580.0, 12.0, BLANCO, true);
+        self.ui.texto(&pie, 48.0, 582.0, 12.0, BLACK);
         self.ui.click_usado = true;
     }
 }
@@ -865,7 +917,8 @@ impl App {
         let menos = r(a.x + 197.0, a.y + 459.0, 13.0, 28.0);
         let mas = r(a.x + 256.0, a.y + 459.0, 13.0, 28.0);
         let campo = r(a.x + 216.0, a.y + 464.0, 34.0, 17.0);
-        self.ui.rect(campo, fondo);
+        // `TextBox` sin borde con el `BackColor` del `.frm` y texto negro.
+        self.ui.campo_colores = Some((fondo, BLACK));
         self.ui.campo(id, campo, cantidad, OpcCampo { clave: false, max: 5, solo_numeros: true });
         let mut n = cantidad.trim().parse::<i32>().unwrap_or(1);
         for (b, nombre, d) in [(menos, "menos", -1), (mas, "mas", 1)] {
@@ -1034,6 +1087,7 @@ impl App {
         self.ui.rect(tira, rgb(212, 208, 200));
         self.ui.borde(tira, rgb(128, 128, 128));
         self.ui.texto(&format!("Oro: {}", self.user.oro), tira.x + 8.0, tira.y + 10.0, 11.0, BLACK);
+        self.ui.campo_colores = Some((WHITE, BLACK));
         self.ui.campo("ban.oro", r(tira.x + 150.0, tira.y + 8.0, 90.0, 18.0), &mut v.oro, OpcCampo { clave: false, max: 9, solo_numeros: true });
         let oro = v.oro.trim().parse::<i32>().unwrap_or(0);
         if self.boton_windows(r(tira.x + 246.0, tira.y + 6.0, 100.0, 22.0), "Depositar oro") && oro > 0 {

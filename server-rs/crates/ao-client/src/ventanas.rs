@@ -1020,18 +1020,18 @@ impl App {
                 let campos = teclas_editables(&mut o.cfg.teclas);
                 let mut nombres: Vec<(&'static str, String)> = campos.iter().map(|(n, v)| (*n, (**v).clone())).collect();
                 drop(campos);
-                let por_col = 14;
+                let por_col = nombres.len().div_ceil(2);
                 for (i, (n, v)) in nombres.iter().enumerate() {
                     let (cx, fila) = if i < por_col { (x, i) } else { (x + 256.0, i - por_col) };
-                    let yy = y + fila as f32 * 25.0;
-                    self.ui.texto(n, cx, yy + 4.0, 12.0, ui::C_TEXTO);
+                    let yy = y + fila as f32 * 18.0;
+                    self.ui.texto(n, cx, yy + 2.0, 11.0, ui::C_TEXTO);
                     let esperando = o.esperando_tecla == Some(i);
                     let t = if esperando { "Apretá una tecla…".to_string() } else if v.is_empty() { "(ninguna)".into() } else { v.clone() };
-                    if self.ui.boton(r(cx + 128.0, yy, 112.0, 22.0), &t) {
+                    if self.ui.boton(r(cx + 128.0, yy, 112.0, 17.0), &t) {
                         o.esperando_tecla = Some(i);
                     }
                 }
-                let yy = y + por_col as f32 * 25.0 + 4.0;
+                let yy = y + por_col as f32 * 18.0 + 4.0;
                 self.ui.casilla(x, yy, "WASD también camina", &mut o.cfg.teclas.wasd);
                 if self.ui.boton(r(x + 256.0, yy - 4.0, 200.0, 22.0), "Volver a las de fábrica") {
                     o.cfg.teclas = Default::default();
@@ -1132,7 +1132,8 @@ fn deslizador(ui: &mut ui::Ui, x: f32, y: f32, texto: &str, v: &mut u8) {
 }
 
 pub fn teclas_editables(t: &mut crate::config::Teclas) -> Vec<(&'static str, &mut String)> {
-    vec![
+    t.normalizar_macros();
+    let mut v = vec![
         ("Arriba", &mut t.arriba),
         ("Abajo", &mut t.abajo),
         ("Izquierda", &mut t.izquierda),
@@ -1160,5 +1161,11 @@ pub fn teclas_editables(t: &mut crate::config::Teclas) -> Vec<(&'static str, &mu
         ("Música", &mut t.musica),
         ("Salir", &mut t.salir),
         ("Macro de trabajo", &mut t.macro_trabajo),
-    ]
+    ];
+    v.extend(NOMBRES_MACRO.iter().copied().zip(t.macros.iter_mut()));
+    v
 }
+
+/// Nombres de las teclas de los macros en la ventana de teclas.
+const NOMBRES_MACRO: [&str; crate::config::MAX_MACROS] =
+    ["Macro 1", "Macro 2", "Macro 3", "Macro 4", "Macro 5", "Macro 6", "Macro 7", "Macro 8", "Macro 9", "Macro 10", "Macro 11"];
