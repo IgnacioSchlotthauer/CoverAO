@@ -64,6 +64,16 @@ pub struct GameOptions {
     /// Constitución baja da aumentos negativos. También repara al entrar la vida máxima de
     /// personajes que ya quedaron por debajo de `15 + (nivel-1) * mínimo`.
     pub vida_minima_por_nivel: i16,
+    /// La runa (`otRuna`) se puede usar muerto y con `UseItem` (D-071). El VB6 sólo la atiende
+    /// en `EquiparInvItem`, que `HandleEquipItem` corta si el usuario está muerto.
+    pub runa_muerto: bool,
+    /// La poción violeta (`TipoPocion = 5`) cura el veneno, como en AO, y la de Remover Parálisis
+    /// (`Case 7`, obj 893) saca la parálisis (D-072). El VB6 de CoverAO: la violeta sólo saca la
+    /// parálisis y el `Case 7` es inalcanzable.
+    pub pocion_violeta_cura_veneno: bool,
+    /// `/HOGAR` muerto lleva al sacerdote de la ciudad de hogar (D-073). El VB6 llama
+    /// `WarpUserChar(1, UserIndex, 34, 40, 87)` con los argumentos corridos (R-067).
+    pub corregir_hogar: bool,
 }
 
 impl Default for GameOptions {
@@ -80,6 +90,9 @@ impl Default for GameOptions {
             cuenta_diferida_al_salir: false,
             corregir_nombre_mapa: false,
             vida_minima_por_nivel: 0,
+            runa_muerto: false,
+            pocion_violeta_cura_veneno: false,
+            corregir_hogar: false,
         }
     }
 }

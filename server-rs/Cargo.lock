@@ -46,8 +46,10 @@ dependencies = [
  "ao-recursos",
  "ao-update",
  "chrono",
+ "image",
  "macroquad",
  "serde",
+ "serde_json",
  "toml",
 ]
 
@@ -111,9 +113,13 @@ name = "ao-publicar"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "ao-data",
  "ao-update",
  "chrono",
  "getrandom",
+ "serde",
+ "serde_json",
+ "vb6compat",
 ]
 
 [[package]]

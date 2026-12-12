@@ -33,6 +33,17 @@ const PANEL: R = r(572.0, 80.0, 216.0, 285.0);
 pub const AUTO_USAR_INTERVALO: f64 = 0.15;
 /// Auto-usar: espera si el servidor todavía no contestó el uso anterior.
 pub const AUTO_USAR_SIN_RESPUESTA: f64 = 0.6;
+/// Auto-usar un comando: uno por segundo.
+pub const AUTO_COMANDO_INTERVALO: f64 = 1.0;
+/// Auto-usar un hechizo: tiempo mínimo entre dos preparaciones.
+pub const AUTO_HECHIZO_INTERVALO: f64 = 0.7;
+/// `Magia` (el skill de lanzar hechizos).
+const SKILL_MAGIA: u8 = 8;
+
+/// Área de cliente de una ventana centrada en el lienzo de 800×600 (el título va por fuera).
+pub fn centrado_ventana(w: f32, h: f32) -> R {
+    r(((800.0 - w) / 2.0).round(), ((600.0 - h) / 2.0 + 12.0).round(), w, h)
+}
 /// ¿Toca mandar otro `UseItem` del auto-usar? `previo` = (casilla, hora del último, si el
 /// servidor ya contestó).
 pub fn auto_usar_listo(previo: Option<(u8, f64, bool)>, slot: u8, t: f64) -> bool {
@@ -72,17 +83,146 @@ impl App {
     }
 
     fn imagen_incrustada(&mut self, nombre: &str, a: R) {
+        if self.imagen_nitida(&format!("@{nombre}"), a) {
+            return;
+        }
         if let Some(t) = self.r.incrustada(nombre) {
             self.ui.imagen(&t, a, WHITE);
+        }
+    }
+
+    /// Datos del juego (`Init/coverao-datos.json`) en la carpeta de recursos o, si no está,
+    /// junto al ejecutable.
+    pub fn datos_juego(&mut self) -> Option<std::rc::Rc<crate::datos_juego::DatosJuego>> {
+        if self.datos.is_none() {
+            let d = crate::datos_juego::DatosJuego::cargar(&self.r.dir).or_else(|| crate::datos_juego::DatosJuego::cargar(&crate::config::carpeta_exe()));
+            match &d {
+                Some(d) => crate::registro::info(&format!("datos del juego: {} objetos", d.objetos.len())),
+                None => crate::registro::info("sin Init/coverao-datos.json: las descripciones de los objetos muestran sólo lo que manda el servidor"),
+            }
+            self.datos = Some(d.map(std::rc::Rc::new));
+        }
+        self.datos.clone().flatten()
+    }
+
+    /// Ayuda con la descripción del objeto `it` (ver [`crate::info_objetos`]).
+    pub fn ayuda_item(&mut self, it: &Item, lugar: crate::info_objetos::Lugar) {
+        if it.vacio() {
+            return;
+        }
+        let datos = self.datos_juego();
+        let info = crate::info_objetos::buscar(datos.as_deref(), it);
+        let mut out = Vec::new();
+        for (k, l) in crate::info_objetos::lineas(it, info, lugar).into_iter().enumerate() {
+            if k == 0 || l.is_empty() {
+                out.push(l);
+            } else {
+                out.extend(self.ui.envolver(&l, 300.0, 12.0));
+            }
+        }
+        // Una línea vacía se dibuja como separación.
+        self.ui.ayuda = Some(out.iter().map(|l| if l.is_empty() { " " } else { l.as_str() }).collect::<Vec<_>>().join("\n"));
+    }
+
+    /// Tooltip de un objeto de la lista del herrero o del carpintero: lo que hace falta para
+    /// construirlo y lo que es (de `Init/coverao-datos.json`).
+    pub fn ayuda_construir(&mut self, obj: i16, nombre: &str, necesita: &str) {
+        let it = Item { obj, nombre: nombre.to_string(), cantidad: 1, puede_usar: true, ..Default::default() };
+        self.ayuda_item(&it, crate::info_objetos::Lugar::Construir);
+        if let Some(a) = self.ui.ayuda.as_mut() {
+            let mut lineas: Vec<&str> = a.split('\n').collect();
+            let req = format!("Necesita: {necesita}");
+            lineas.insert(1, &req);
+            *a = lineas.join("\n");
+        }
+    }
+
+    /// Fila de una [`ui::Ui::lista`] que está bajo el mouse (filas de 13 px desde 2 px abajo).
+    pub fn fila_lista(&self, a: R, scroll: usize, total: usize) -> Option<usize> {
+        if !a.contiene(self.ui.mouse) {
+            return None;
+        }
+        let i = scroll + ((self.ui.mouse.y - a.y - 2.0) / 13.0).floor().max(0.0) as usize;
+        (i < total && i < scroll + ((a.h - 4.0) / 13.0).floor() as usize).then_some(i)
+    }
+
+    /// Fila de una `lista_blanca` que está bajo el mouse.
+    fn fila_bajo_mouse(&self, a: R, scroll: usize, total: usize) -> Option<usize> {
+        if !a.contiene(self.ui.mouse) {
+            return None;
+        }
+        let i = scroll + ((self.ui.mouse.y - a.y - 1.0) / 13.0).floor().max(0.0) as usize;
+        (i < total && i < scroll + ((a.h - 2.0) / 13.0) as usize).then_some(i)
+    }
+
+    /// Trazo de los textos del HUD: plano como el viejo, o con sombra en la mejorada.
+    fn trazo_hud(&self) -> ui::Trazo {
+        if self.ui.mejorado {
+            ui::Trazo::Sombra
+        } else {
+            ui::Trazo::Plano
+        }
+    }
+
+    /// Al principio de cada cuadro: el estilo de la interfaz según la configuración.
+    pub fn preparar_estilo(&mut self) {
+        let clasica = self.cfg.clasica();
+        self.ui.tipografia_clasica = clasica;
+        self.ui.mejorado = clasica && self.cfg.video.clasica_mejorada;
+        if self.ui.mejorado && self.ui.fondo_ventana.is_none() {
+            self.ui.fondo_ventana = self.r.fondo_ventanas();
+        }
+        let e = self.ui.escala * self.ui.dpi();
+        if (e - self.escala_estable.0).abs() > 1e-4 {
+            self.escala_estable = (e, get_time());
+        }
+        // Con DPI alto (Windows al 125 %, 150 %...) la ventana se crea con el tamaño en píxeles
+        // reales: se agranda una vez para que ocupe lo mismo que antes, pero nítida.
+        if !self.dpi_ajustado {
+            self.dpi_ajustado = true;
+            if self.ui.dpi() > 1.01 && !self.cfg.video.pantalla_completa {
+                request_new_screen_size(self.cfg.video.ancho as f32, self.cfg.video.alto as f32);
+            }
+        }
+    }
+
+    /// Dibuja la imagen `nombre` de `Interfaces/` (o `@nombre`, incrustada) en `a` con la
+    /// clásica mejorada: reescalada con Lanczos al tamaño exacto en píxeles y dibujada 1:1.
+    /// Devuelve `false` si no corresponde (clásico exacto) o todavía no está hecha.
+    pub fn imagen_nitida(&mut self, nombre: &str, a: R) -> bool {
+        if !self.ui.mejorado {
+            return false;
+        }
+        let (_, _, w, h) = self.ui.rect_fisico(a);
+        let generar = get_time() - self.escala_estable.1 > 0.25;
+        match self.r.interfaz_hq(nombre, w as u32, h as u32, generar) {
+            Some(t) => {
+                self.ui.imagen_fisica(&t, a, WHITE);
+                true
+            }
+            None => false,
+        }
+    }
+
+    /// Imagen de `Interfaces/` en `a`: nítida en la clásica mejorada, estirada como el viejo en
+    /// el clásico exacto. Devuelve `false` si no existe.
+    pub fn imagen_interfaz(&mut self, nombre: &str, a: R) -> bool {
+        if self.imagen_nitida(nombre, a) {
+            return true;
+        }
+        match self.r.interfaz(nombre) {
+            Some(t) => {
+                self.ui.imagen(&t, a, WHITE);
+                true
+            }
+            None => false,
         }
     }
 
     /// Dibuja la pantalla del juego con la interfaz del cliente viejo.
     pub fn dibujar_clasica(&mut self, ms: f32) {
         clear_background(BLACK);
-        if let Some(t) = self.r.interfaz("Main.jpg") {
-            self.ui.imagen(&t, r(0.0, 0.0, ui::ANCHO, ui::ALTO), WHITE);
-        } else {
+        if !self.imagen_interfaz("Main.jpg", r(0.0, 0.0, ui::ANCHO, ui::ALTO)) {
             self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), ui::C_FONDO2);
         }
         self.dibujar_mundo(ms);
@@ -119,7 +259,8 @@ impl App {
             for (x, t, c) in tabs {
                 let sel = filtro == c;
                 let w = self.ui.ancho_texto_ex(t, 11.0, sel);
-                self.ui.texto_ex(t, x, 121.0, 11.0, BLANCO, sel);
+                let trazo = self.trazo_hud();
+                self.ui.texto_caja(t, r(x, 120.0, 60.0, 13.0), ui::Alin::Izq, 11.0, BLANCO, sel, trazo);
                 if self.boton_fondo(r(x, 119.0, w + 2.0, 14.0)) {
                     self.consola_filtro = Some(c);
                     self.consola_scroll = 0;
@@ -163,15 +304,20 @@ impl App {
     // ------------------------------------------------------------------ Nombre, nivel, experiencia
 
     fn clasica_arriba_derecha(&mut self) {
+        let sombra = self.trazo_hud();
+        // `lblNick`, centrado en la franja oscura de `Main.jpg` (y 12..41).
         let nombre = self.user.nombre.clone();
-        let w = self.ui.ancho_texto_ex(&nombre, 18.0, true);
-        self.ui.texto_ex(&nombre, 576.0 + (175.0 - w) / 2.0, 18.0, 18.0, BLANCO, true);
+        self.ui.texto_caja(&nombre, r(578.0, 14.5, 171.0, 25.0), ui::Alin::Centro, 18.0, BLANCO, true, sombra);
         // `ExpShp` (blanco) y `lblExp` (negro) encima.
         let (exp, elu) = (self.user.exp, self.user.elu);
         let barra = r(589.0, 60.0, 120.0, 9.0);
         if elu > 0 {
             let f = (exp as f32 / elu as f32).clamp(0.0, 1.0);
-            self.ui.rect(r(barra.x, barra.y, barra.w * f, barra.h), BLANCO);
+            if self.ui.mejorado {
+                self.ui.relleno_barra(barra, f, rgb(235, 235, 235));
+            } else {
+                self.ui.rect(r(barra.x, barra.y, barra.w * f, barra.h), BLANCO);
+            }
         }
         let t = if elu == 0 {
             "¡Nivel máximo!".to_string()
@@ -180,11 +326,19 @@ impl App {
         } else {
             format!("{}%", (exp as f64 * 10000.0 / elu as f64).round() / 100.0)
         };
-        let tw = self.ui.ancho_texto_ex(&t, 9.0, true);
-        self.ui.texto_ex(&t, barra.x + (barra.w - tw) / 2.0, 59.0, 9.0, BLACK, true);
+        // Negro sobre la barra blanca; donde la barra no llega el fondo es negro, así que con la
+        // mejorada lleva un contorno claro para que se lea igual.
+        if self.ui.mejorado {
+            let f = if elu > 0 { exp as f32 / elu as f32 } else { 0.0 };
+            let col = if f > 0.5 { BLACK } else { BLANCO };
+            let trazo = if f > 0.5 { ui::Trazo::Plano } else { ui::Trazo::Contorno };
+            self.ui.texto_caja(&t, barra, ui::Alin::Centro, 9.0, col, true, trazo);
+        } else {
+            self.ui.texto_caja(&t, barra, ui::Alin::Centro, 9.0, BLACK, true, ui::Trazo::Plano);
+        }
+        // `LvlLbl`, en su recuadro oscuro (y 58..65).
         let n = self.user.nivel.to_string();
-        let nw = self.ui.ancho_texto_ex(&n, 11.0, true);
-        self.ui.texto_ex(&n, 733.0 + (25.0 - nw) / 2.0, 57.0, 11.0, BLANCO, true);
+        self.ui.texto_caja(&n, r(733.0, 57.0, 25.0, 10.0), ui::Alin::Centro, 11.0, BLANCO, true, sombra);
         // `cmdMinimizar` (sin efecto: la ventana se minimiza con la del sistema) y `cmdSalir`.
         self.ui.ayuda_si(r(772.0, 12.0, 15.0, 17.0), "Salir");
         if self.boton_fondo(r(772.0, 12.0, 15.0, 17.0)) {
@@ -200,9 +354,7 @@ impl App {
             1 => "hechizos.jpg",
             _ => "Menu.jpg",
         };
-        if let Some(t) = self.r.interfaz(img) {
-            self.ui.imagen(&t, PANEL, WHITE);
-        }
+        self.imagen_interfaz(img, PANEL);
         // `cmdInv`, `cmdCon`, `cmdMen`.
         for (i, a) in [r(571.0, 79.0, 74.0, 34.0), r(645.0, 79.0, 74.0, 34.0), r(718.0, 79.0, 70.0, 34.0)].into_iter().enumerate() {
             if self.boton_fondo(a) {
@@ -266,17 +418,8 @@ impl App {
             for (k, l) in lineas.iter().enumerate().take(3) {
                 self.ui.texto_centrado(l, 600.0 + 80.0, 313.0 + k as f32 * 13.0, 11.0, BLANCO);
             }
-            let it = &self.inv[i];
-            if !it.vacio() {
-                let mut ayuda = format!("{} ({})", it.nombre, it.cantidad);
-                if it.max_hit > 0 {
-                    ayuda += &format!("  Golpe {}/{}", it.min_hit, it.max_hit);
-                }
-                if it.def > 0 {
-                    ayuda += &format!("  Defensa {}", it.def);
-                }
-                self.ui.ayuda = Some(ayuda);
-            }
+            let it = self.inv[i].clone();
+            self.ayuda_item(&it, crate::info_objetos::Lugar::Inventario);
         }
         if doble {
             self.doble_click_inventario();
@@ -404,19 +547,21 @@ impl App {
             (688.0, 419.0, u.min_ham as f32, u.max_ham as f32, rgb(0, 192, 0)),
             (688.0, 446.0, u.min_agu as f32, u.max_agu as f32, rgb(0, 0, 192)),
         ];
+        let trazo = if self.ui.mejorado { ui::Trazo::Contorno } else { ui::Trazo::Plano };
         for (x, y, v, m, c) in barras {
-            let w = 91.0;
+            // Cada `Shape` mide 91×9; el texto (`lblHP`...) va centrado sobre la barra.
+            let a = r(x, y, 91.0, 9.0);
             if m > 0.0 {
-                self.ui.rect(r(x, y, w * (v / m).clamp(0.0, 1.0), 9.0), c);
+                self.ui.relleno_barra(a, v / m, c);
             }
             let t = format!("{}/{}", v as i32, m as i32);
-            let tw = self.ui.ancho_texto_ex(&t, 9.0, true);
-            self.ui.texto_contorno(&t, x + (w - tw) / 2.0, y - 1.0, 9.0, BLANCO, true);
+            self.ui.texto_caja(&t, r(a.x + 1.0, a.y, a.w - 2.0, a.h), ui::Alin::Centro, 9.0, BLANCO, true, trazo);
         }
-        // Oro (`GldLbl`) y `cmdDropGold`.
+        // Oro (`GldLbl`) centrado en el recuadro negro de `Main.jpg` (x 707..782, y 383..394;
+        // el `Label` del `.frm` está 2 píxeles más arriba) y `cmdDropGold`.
         let oro = u.oro.to_string();
-        let ow = self.ui.ancho_texto_ex(&oro, 9.0, true);
-        self.ui.texto_ex(&oro, 708.0 + (74.0 - ow) / 2.0, 384.0, 9.0, BLANCO, true);
+        let sombra = self.trazo_hud();
+        self.ui.texto_caja(&oro, r(709.0, 384.0, 71.0, 10.0), ui::Alin::Centro, 9.0, BLANCO, true, sombra);
         let bolsa = r(684.0, 378.0, 20.0, 20.0);
         self.ui.ayuda_si(bolsa, "Tirar oro");
         if self.boton_fondo(bolsa) && u.oro > 0 {
@@ -429,10 +574,10 @@ impl App {
 
     fn clasica_abajo_derecha(&mut self) {
         let t = format!("Posición: {}, {}, {}", self.mundo.mapa, self.mundo.user_x, self.mundo.user_y);
-        let w = self.ui.ancho_texto_ex(&t, 12.0, true);
         // En el `.exe` que usan los jugadores el texto queda centrado en x = 667 (no en el centro
         // del `Label2` del fuente, 679,5): medido en capturas del viejo.
-        self.ui.texto_ex(&t, 667.0 - w / 2.0, 469.0, 12.0, BLANCO, true);
+        let sombra = self.trazo_hud();
+        self.ui.texto_caja(&t, r(667.0 - 95.0, 468.0, 190.0, 13.0), ui::Alin::Centro, 12.0, BLANCO, true, sombra);
         let pos = r(576.0, 468.0, 207.0, 17.0);
         if !self.mundo.nombre_mapa.is_empty() {
             let n = self.mundo.nombre_mapa.clone();
@@ -457,45 +602,82 @@ impl App {
         // Fuerza y agilidad.
         let fc = |v: u8| if v >= 35 { rgb(192, 64, 0) } else { BLANCO };
         let (fu, ag) = (self.user.fuerza, self.user.agilidad);
-        self.ui.texto_ex(&fu.to_string(), 624.5, 557.0, 11.0, fc(fu), true);
-        self.ui.texto_ex(&ag.to_string(), 624.5, 569.5, 11.0, fc(ag), true);
+        self.ui.texto_caja(&fu.to_string(), r(624.5, 556.0, 23.0, 12.0), ui::Alin::Izq, 11.0, fc(fu), true, sombra);
+        self.ui.texto_caja(&ag.to_string(), r(624.5, 568.5, 23.0, 12.0), ui::Alin::Izq, 11.0, fc(ag), true, sombra);
         // Minimapa.
         self.dibujar_minimapa_en(MINIMAPA, false);
     }
 
     // ------------------------------------------------------------------ Macros
 
+    /// Descripción de lo que hace el macro `i` (ayuda del cuadro y ventana de teclas).
+    pub fn descripcion_macro(&self, i: usize) -> String {
+        let m = self.cfg.macros.get(i).cloned().unwrap_or_default();
+        match m.accion {
+            1 => format!("Enviar comando /{}", m.comando),
+            2 => {
+                let n = self.hechizos.get((m.hechizo as usize).wrapping_sub(1)).map(|h| h.1.clone()).unwrap_or_default();
+                format!("Lanzar hechizo: {}", if n.is_empty() { format!("posición {}", m.hechizo) } else { n })
+            }
+            3..=5 => {
+                let it = self.inv.get((m.casilla as usize).wrapping_sub(1)).cloned().unwrap_or_default();
+                let que = if m.accion == 3 { "Equipar" } else { "Usar" };
+                let n = if it.vacio() { format!("casilla {} (vacía)", m.casilla) } else { it.nombre };
+                format!("{que}: {n}")
+            }
+            _ => "Sin asignar".to_string(),
+        }
+    }
+
+    /// Los 11 cuadros de macros de abajo (`picMacro`). Con la clásica mejorada cada cuadro
+    /// muestra su tecla (como los atajos del cliente de referencia) y una marca si se auto-usa.
     fn clasica_macros(&mut self) {
         for (i, x) in MACROS_X.iter().enumerate() {
             let a = r(*x, 562.0, 32.0, 32.0);
             let m = self.cfg.macros.get(i).cloned().unwrap_or_default();
-            let (grh, ayuda) = match m.accion {
-                1 => (17506, format!("Enviar comando: {}", m.comando)),
-                2 => {
-                    let n = self.hechizos.get((m.hechizo as usize).wrapping_sub(1)).map(|h| h.1.clone()).unwrap_or_default();
-                    (609, format!("Lanzar hechizo elegido: {n}"))
-                }
-                3..=5 => {
-                    let it = self.inv.get((m.casilla as usize).wrapping_sub(1)).cloned().unwrap_or_default();
-                    let que = match m.accion {
-                        3 => "Equipar objeto".to_string(),
-                        4 => "Usar objeto".to_string(),
-                        _ => format!("Auto-usar objeto (mantené {} o el botón del mouse)", self.nombre_tecla_macro(i)),
-                    };
-                    (it.grh as i32, format!("{que}: {}", it.nombre))
-                }
-                _ => (0, format!("{}: sin asignar (click para asignar)", self.nombre_tecla_macro(i))),
+            let grh = match m.accion {
+                1 => 17506,
+                2 => 609,
+                3..=5 => self.inv.get((m.casilla as usize).wrapping_sub(1)).map(|it| it.grh as i32).unwrap_or(0),
+                _ => 0,
             };
             if grh > 0 {
                 self.grh_ui(grh, a.x, a.y, 32.0, 32.0, WHITE);
             }
+            let auto = self.cfg.auto_usar(i);
+            let activo = self.auto_activo == Some(i);
+            if self.ui.mejorado {
+                let tecla = crate::teclas::etiqueta_corta(self.cfg.teclas.macros.get(i).map(String::as_str).unwrap_or(""));
+                self.ui.texto_caja(&tecla, r(a.x + 1.0, a.y, 30.0, 10.0), ui::Alin::Izq, 8.0, rgb(230, 230, 230), true, ui::Trazo::Contorno);
+                if auto && m.accion != 0 {
+                    let col = if activo { rgb(120, 255, 120) } else { rgb(240, 200, 90) };
+                    self.ui.texto_caja("AUTO", r(a.x, a.y + 23.0, 31.0, 9.0), ui::Alin::Der, 7.0, col, true, ui::Trazo::Contorno);
+                }
+                if activo {
+                    self.ui.borde(a, rgb(120, 255, 120));
+                }
+            }
+            let tecla = self.nombre_tecla_macro(i);
+            let ayuda = if m.accion == 0 {
+                format!("Macro {} ({tecla}): sin asignar. Clic para asignar una acción.", i + 1)
+            } else {
+                let modo = if auto {
+                    format!("Auto-usar: mantené {tecla} (o el botón del mouse) y se repite")
+                } else if m.repetible() {
+                    "Auto-usar: no (se activa en Opciones → Macros o con clic derecho)".to_string()
+                } else {
+                    "Una vez por apretada".to_string()
+                };
+                format!("Macro {} ({tecla}): {}\n{modo}\nClic derecho: cambiar", i + 1, self.descripcion_macro(i))
+            };
             self.ui.ayuda_si(a, &ayuda);
             if a.contiene(self.ui.mouse) && !self.ui.click_usado && (self.ui.click || self.ui.click_der) {
                 let der = self.ui.click_der;
                 self.ui.click_usado = true;
                 if m.accion == 0 || der {
                     self.abrir_macro(i);
-                } else {
+                } else if !auto {
+                    // Con auto-usar lo atiende `atender_auto_usar` mientras el botón esté abajo.
                     self.ejecutar_macro(i);
                 }
             }
@@ -504,10 +686,25 @@ impl App {
 
     fn abrir_macro(&mut self, i: usize) {
         let m = self.cfg.macros.get(i).cloned().unwrap_or_default();
-        self.v.macro_editar = Some(VMacro { indice: i, accion: if m.accion == 0 { 1 } else { m.accion }, comando: m.comando });
+        let accion = match m.accion {
+            0 => 1,
+            5 => 4,
+            a => a,
+        };
+        self.v.macro_editar = Some(VMacro { indice: i, accion, comando: m.comando, auto: self.cfg.auto_marcado(i) });
     }
 
-    /// `frmBindKey.Bind_Accion`.
+    /// Lanza el hechizo de la posición `s` (0..) de la lista sin cambiar el elegido.
+    fn lanzar_hechizo_n(&mut self, s: usize) {
+        if self.hechizos.get(s).map(|h| h.0 != 0).unwrap_or(false) && !self.user.muerto() {
+            let antes = self.hech_sel;
+            self.hech_sel = Some(s);
+            self.lanzar_hechizo();
+            self.hech_sel = antes.or(Some(s));
+        }
+    }
+
+    /// `frmBindKey.Bind_Accion`: una vez (tecla apretada o clic en el cuadro).
     pub fn ejecutar_macro(&mut self, i: usize) {
         let Some(m) = self.cfg.macros.get(i).cloned() else { return };
         match m.accion {
@@ -517,124 +714,162 @@ impl App {
                     self.comando(&format!("/{c}"));
                 }
             }
-            2 => {
-                let s = (m.hechizo as usize).wrapping_sub(1);
-                if self.hechizos.get(s).map(|h| h.0 != 0).unwrap_or(false) && !self.user.muerto() {
-                    let antes = self.hech_sel;
-                    self.hech_sel = Some(s);
-                    self.lanzar_hechizo();
-                    self.hech_sel = antes.or(Some(s));
-                }
-            }
+            2 => self.lanzar_hechizo_n((m.hechizo as usize).wrapping_sub(1)),
             3 => {
                 if !self.user.muerto() && m.casilla > 0 {
                     self.enviar(C::EquipItem { item_slot: m.casilla });
                 }
             }
-            4 => {
+            4 | 5 => {
                 let t = get_time();
                 if m.casilla > 0 && t >= self.iv.usar {
                     self.iv.usar = t + 0.45;
                     self.enviar(C::UseItem { slot: m.casilla });
                 }
             }
-            // 5 (auto-usar) lo atiende `atender_auto_usar` mientras la tecla esté apretada.
             _ => {}
         }
     }
 
-    /// Auto-usar (macros F10 y F11 con acción 5): mientras se mantiene la tecla (o el botón del
-    /// mouse sobre el cuadro) usa el ítem de la casilla elegida.
-    ///
-    /// El cliente viejo no lo tiene (los F se atienden en `Form_KeyUp`, una vez por apretada).
-    /// El ritmo lo pone el servidor: `IntervaloUserPuedeUsar` (125 ms en `Server.ini`) y, al
-    /// 20.º `UseItem` seguido que llega antes de tiempo, expulsa (`intervalo_permite_usar`). Por
-    /// eso se manda uno cada [`AUTO_USAR_INTERVALO`] (125 ms + margen para el jitter) sólo si el
-    /// anterior ya tuvo respuesta (`ChangeInventorySlot` de esa casilla); si no la tuvo se espera
-    /// [`AUTO_USAR_SIN_RESPUESTA`]. Así, aunque la conexión se trabe y los paquetes lleguen todos
-    /// juntos, nunca se acumulan cerca de 20 usos adelantados.
-    pub fn atender_auto_usar(&mut self) {
-        let mut activo = None;
-        if self.pantalla == Pantalla::Juego && !self.escribiendo && self.ui.foco.is_none() && !self.v.alguna_modal() {
-            for i in [9usize, 10] {
-                let auto = self.cfg.macros.get(i).map(|m| m.accion == 5).unwrap_or(false);
-                let sobre = r(MACROS_X[i], 562.0, 32.0, 32.0).contiene(self.ui.mouse) && is_mouse_button_down(MouseButton::Left);
-                let tecla = self.tecla_de_macro(i).is_some_and(|k| match k {
+    /// ¿Está apretado lo que dispara el macro `i` (su tecla, si es de ese macro, o el botón
+    /// del mouse sobre su cuadro)?
+    fn macro_mantenido(&self, i: usize) -> bool {
+        let sobre = r(MACROS_X[i], 562.0, 32.0, 32.0).contiene(self.ui.mouse) && is_mouse_button_down(MouseButton::Left);
+        let tecla = self.tecla_de_macro(i).is_some_and(|k| {
+            self.macro_en(k) == Some(i)
+                && match k {
                     KeyCode::LeftControl => is_key_down(k) || is_key_down(KeyCode::RightControl),
                     KeyCode::LeftShift => is_key_down(k) || is_key_down(KeyCode::RightShift),
                     _ => is_key_down(k),
-                });
-                if auto && (tecla || sobre) {
-                    activo = Some(i);
                 }
-            }
+        });
+        sobre || tecla
+    }
+
+    /// Auto-usar: mientras se mantiene la tecla de un macro con la casilla *Auto-usar* (o el
+    /// botón del mouse sobre su cuadro) la acción se repite al ritmo que acepta el servidor.
+    ///
+    /// El cliente viejo no lo tiene (los F se atienden en `Form_KeyUp`, una vez por apretada);
+    /// el de referencia (AO 2.0) limita cada acción del lado del cliente con los intervalos del
+    /// servidor (`ShouldBlockAction`), y así se hace acá:
+    /// - **Ítems** (pociones, comida): el servidor acepta un `UseItem` cada
+    ///   `IntervaloUserPuedeUsar` (125 ms en `Server.ini`) y al 20.º seguido que llega antes de
+    ///   tiempo expulsa (`intervalo_permite_usar`). Se manda uno cada [`AUTO_USAR_INTERVALO`]
+    ///   y sólo si el anterior ya tuvo respuesta (`ChangeInventorySlot` de esa casilla); si no la
+    ///   tuvo se espera [`AUTO_USAR_SIN_RESPUESTA`].
+    /// - **Hechizos**: vuelve a preparar el hechizo (`CastSpell` + `Work`) cuando el anterior ya
+    ///   se tiró con el clic (no hay objetivo pendiente) y pasó el intervalo de lanzar.
+    /// - **Comandos**: uno cada [`AUTO_COMANDO_INTERVALO`].
+    pub fn atender_auto_usar(&mut self) {
+        let mut activo = None;
+        if self.pantalla == Pantalla::Juego && !self.escribiendo && self.ui.foco.is_none() && !self.v.alguna_modal() {
+            activo = (0..MAX_MACROS).find(|&i| self.cfg.auto_usar(i) && self.macro_mantenido(i));
         }
+        self.auto_activo = activo;
         let Some(i) = activo else {
             self.auto_uso = None;
+            self.auto_otro = None;
             return;
         };
-        let slot = self.cfg.macros[i].casilla;
-        let hay = self.inv.get((slot as usize).wrapping_sub(1)).map(|it| !it.vacio() && it.cantidad > 0).unwrap_or(false);
-        if slot == 0 || !hay || self.user.muerto() {
-            self.auto_uso = None;
-            return;
-        }
+        let m = self.cfg.macros[i].clone();
         let t = get_time();
-        if auto_usar_listo(self.auto_uso, slot, t) {
-            self.auto_uso = Some((slot, t, false));
-            self.enviar(C::UseItem { slot });
+        match m.accion {
+            4 | 5 => {
+                let slot = m.casilla;
+                let hay = self.inv.get((slot as usize).wrapping_sub(1)).map(|it| !it.vacio() && it.cantidad > 0).unwrap_or(false);
+                if slot == 0 || !hay || self.user.muerto() {
+                    self.auto_uso = None;
+                    return;
+                }
+                if auto_usar_listo(self.auto_uso, slot, t) {
+                    self.auto_uso = Some((slot, t, false));
+                    self.enviar(C::UseItem { slot });
+                }
+            }
+            2 => {
+                let pendiente = self.usando_skill == SKILL_MAGIA;
+                let listo = self.auto_otro.map_or(true, |(j, u)| j != i || t - u >= AUTO_HECHIZO_INTERVALO);
+                if !pendiente && listo && t >= self.iv.hechizo {
+                    self.auto_otro = Some((i, t));
+                    self.lanzar_hechizo_n((m.hechizo as usize).wrapping_sub(1));
+                }
+            }
+            1 if self.auto_otro.map_or(true, |(j, u)| j != i || t - u >= AUTO_COMANDO_INTERVALO) => {
+                self.auto_otro = Some((i, t));
+                self.ejecutar_macro(i);
+            }
+            _ => {}
         }
     }
 
-    /// Ventana para asignar un macro (`frmBindKey`), con el aspecto de un diálogo de Windows.
+    /// Ventana para asignar un macro (`frmBindKey`): tecla, acción, comando y *Auto-usar*.
     pub fn v_macro(&mut self) {
         let Some(mut v) = self.v.macro_editar.take() else { return };
-        let auto = v.indice >= 9;
-        let a = r(291.0, 160.0, 218.0, if auto { 280.0 } else { 262.0 });
-        self.zonas.push(a);
-        let gris = rgb(212, 208, 200);
-        self.ui.rect(r(a.x - 1.0, a.y - 19.0, a.w + 2.0, a.h + 20.0), rgb(10, 36, 106));
-        self.ui.texto_ex("Asignar acción", a.x + 4.0, a.y - 16.0, 11.0, BLANCO, true);
-        self.ui.rect(a, gris);
-        self.ui.texto_ex(&format!("Tecla: {}", self.nombre_tecla_macro(v.indice)), a.x + 16.0, a.y + 4.0, 16.0, BLACK, true);
-        let aviso = "Advertencia: el uso incorrecto de este sistema puede terminar en severas penas, entre ellas la prohibición de ingreso al juego. Recomendamos leer el reglamento antes de utilizarlos.";
-        for (k, l) in self.ui.envolver(aviso, 200.0, 10.0).iter().enumerate().take(6) {
-            self.ui.texto(l, a.x + 8.0, a.y + 40.0 + k as f32 * 11.0, 10.0, BLACK);
-        }
-        let mut opciones = vec![(1u8, "Enviar Comando", 120.0), (2, "Lanzar hechizo elegido", 162.0), (4, "Usar ítem elegido", 180.0), (3, "Equipar ítem elegido", 198.0)];
-        if auto {
-            opciones.push((5, "Auto-usar ítem (mantener)", 216.0));
-        }
-        for (acc, t, y) in opciones {
-            let f = r(a.x + 8.0, a.y + y, 200.0, 14.0);
-            self.ui.rect(r(f.x, f.y + 1.0, 11.0, 11.0), BLANCO);
-            self.ui.borde(r(f.x, f.y + 1.0, 11.0, 11.0), rgb(90, 90, 90));
-            if v.accion == acc {
-                self.ui.rect(r(f.x + 3.0, f.y + 4.0, 5.0, 5.0), BLACK);
-            }
-            self.ui.texto(t, f.x + 16.0, f.y, 11.0, BLACK);
-            if f.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
-                self.ui.click_usado = true;
-                v.accion = acc;
-            }
-        }
-        self.ui.texto("/", a.x + 18.0, a.y + 139.0, 11.0, BLACK);
-        if v.accion == 1 {
-            self.ui.campo("macro.cmd", r(a.x + 26.0, a.y + 138.0, 177.0, 19.0), &mut v.comando, OpcCampo { clave: false, max: 120, solo_numeros: false });
-        } else {
-            self.ui.rect(r(a.x + 26.0, a.y + 138.0, 177.0, 19.0), rgb(180, 180, 180));
-        }
-        let yb = a.y + a.h - 32.0;
-        let cancelar = self.boton_windows(r(a.x + 8.0, yb, 97.0, 25.0), "Cancelar") || self.ui.escape;
-        let aceptar = self.boton_windows(r(a.x + 113.0, yb, 97.0, 25.0), "Aceptar") || (self.ui.enter && v.accion != 1);
-        if cancelar {
+        let a = centrado_ventana(260.0, 318.0);
+        if self.ventana(a, "Asignar acción") || self.ui.escape {
             self.ui.escape = false;
             self.ui.foco = None;
             return;
         }
-        if aceptar || (self.ui.enter && v.accion == 1) {
+        let tecla = self.nombre_tecla_macro(v.indice);
+        self.ui.texto_caja(&format!("Macro {} — tecla {tecla}", v.indice + 1), r(a.x + 10.0, a.y + 6.0, a.w - 20.0, 18.0), ui::Alin::Centro, 14.0, ui::C_TITULO, true, ui::Trazo::Plano);
+        self.ui.texto_caja("(la tecla se cambia en Opciones → Teclas)", r(a.x + 10.0, a.y + 24.0, a.w - 20.0, 13.0), ui::Alin::Centro, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
+        let f = r(a.x + 10.0, a.y + 44.0, a.w - 20.0, 150.0);
+        self.ui.marco(f, "Acción");
+        let opciones = [(1u8, "Enviar comando"), (2, "Lanzar hechizo elegido"), (4, "Usar ítem elegido"), (3, "Equipar ítem elegido")];
+        for (k, (acc, t)) in opciones.iter().enumerate() {
+            let y = f.y + 18.0 + k as f32 * 20.0 + if k > 0 { 26.0 } else { 0.0 };
+            let mut sel = v.accion == *acc;
+            if self.ui.casilla(f.x + 10.0, y, t, &mut sel) {
+                v.accion = *acc;
+            }
+            if k == 0 {
+                self.ui.texto("/", f.x + 28.0, y + 22.0, 12.0, ui::C_TEXTO);
+                let c = r(f.x + 36.0, y + 20.0, f.w - 46.0, 19.0);
+                if v.accion == 1 {
+                    self.ui.campo("macro.cmd", c, &mut v.comando, OpcCampo { clave: false, max: 120, solo_numeros: false });
+                } else {
+                    let mut tmp = v.comando.clone();
+                    self.ui.campo("macro.cmd.off", c, &mut tmp, OpcCampo::default());
+                }
+            }
+        }
+        let que = match v.accion {
+            2 => self.hech_sel.and_then(|s| self.hechizos.get(s)).map(|h| format!("Hechizo: {}", h.1)).unwrap_or_else(|| "Elegí un hechizo en la lista.".into()),
+            3 | 4 => self.inv_sel.and_then(|s| self.inv.get(s)).filter(|i| !i.vacio()).map(|i| format!("Ítem: {}", i.nombre)).unwrap_or_else(|| "Elegí un ítem del inventario.".into()),
+            _ => String::new(),
+        };
+        self.ui.texto_caja(&que, r(f.x + 8.0, f.y + f.h - 18.0, f.w - 16.0, 14.0), ui::Alin::Izq, 11.0, ui::C_TITULO, false, ui::Trazo::Plano);
+        // Auto-usar.
+        let repetible = v.accion != 3;
+        let y = f.y + f.h + 8.0;
+        if repetible {
+            self.ui.casilla(a.x + 20.0, y, "Auto-usar (mantener apretado)", &mut v.auto);
+        } else {
+            self.ui.tilde_gris(a.x + 20.0, y, "Auto-usar (no para equipar)");
+        }
+        let nota = "Mantené la tecla o el botón del mouse sobre el cuadro y la acción se repite al ritmo que permite el servidor.";
+        for (k, l) in self.ui.envolver(nota, a.w - 40.0, 10.0).iter().enumerate().take(3) {
+            self.ui.texto(l, a.x + 20.0, y + 18.0 + k as f32 * 12.0, 10.0, ui::C_GRIS);
+        }
+        let yb = a.y + a.h - 32.0;
+        let borrar = self.ui.boton(r(a.x + 10.0, yb, 74.0, 24.0), "Quitar");
+        let cancelar = self.ui.boton(r(a.x + 92.0, yb, 76.0, 24.0), "Cancelar");
+        let aceptar = self.ui.boton(r(a.x + 176.0, yb, 74.0, 24.0), "Aceptar") || self.ui.enter;
+        if cancelar {
+            self.ui.foco = None;
+            return;
+        }
+        if borrar {
+            self.cfg.macros.resize(MAX_MACROS, Macro::default());
+            self.cfg.macros[v.indice] = Macro { auto: Some(v.auto), ..Default::default() };
+            self.guardar_config();
+            self.ui.foco = None;
+            return;
+        }
+        if aceptar {
             self.ui.enter = false;
-            let mut m = Macro { accion: v.accion, ..Default::default() };
+            let mut m = Macro { accion: v.accion, auto: Some(v.auto), ..Default::default() };
             match v.accion {
                 1 => {
                     let c = v.comando.trim().trim_start_matches('/').to_uppercase();
@@ -663,18 +898,18 @@ impl App {
         self.v.macro_editar = Some(v);
     }
 
-    /// Botón gris de Windows (`CommandButton`).
+    /// Botón con el estilo de las ventanas clásicas: gris de Windows en el clásico exacto,
+    /// medieval en el mejorado.
     pub fn boton_windows(&mut self, a: R, t: &str) -> bool {
-        let sobre = a.contiene(self.ui.mouse);
-        let abajo = sobre && self.ui.boton_abajo;
-        self.ui.rect(a, rgb(212, 208, 200));
-        let (c1, c2) = if abajo { (rgb(64, 64, 64), BLANCO) } else { (BLANCO, rgb(64, 64, 64)) };
-        self.ui.rect(r(a.x, a.y, a.w, 1.0), c1);
-        self.ui.rect(r(a.x, a.y, 1.0, a.h), c1);
-        self.ui.rect(r(a.x, a.y + a.h - 1.0, a.w, 1.0), c2);
-        self.ui.rect(r(a.x + a.w - 1.0, a.y, 1.0, a.h), c2);
-        self.ui.texto_centrado(t, a.x + a.w / 2.0, a.y + (a.h - 11.0) / 2.0, 11.0, BLACK);
-        self.boton_fondo(a)
+        let (w, m) = (self.ui.windows, self.ui.medieval);
+        self.ui.windows = !self.ui.mejorado;
+        self.ui.medieval = self.ui.mejorado;
+        let ok = self.ui.boton(a, t);
+        (self.ui.windows, self.ui.medieval) = (w, m);
+        if ok {
+            self.son.wav_nombre("click", 0);
+        }
+        ok
     }
 
     // ------------------------------------------------------------------ Macro de trabajo
@@ -721,9 +956,7 @@ impl App {
     fn clasica_clima(&mut self) {
         let hora = chrono::Timelike::hour(&chrono::Local::now());
         let nombre = if self.mundo.lluvia { "lluvia.jpg".to_string() } else { format!("{hora:02}.jpg") };
-        if let Some(t) = self.r.interfaz(&nombre) {
-            self.ui.imagen(&t, r(445.0, 562.0, 113.0, 32.0), WHITE);
-        }
+        self.imagen_interfaz(&nombre, r(445.0, 562.0, 113.0, 32.0));
     }
 
     // ------------------------------------------------------------------ Mapa del lugar (frmMap)
@@ -795,63 +1028,8 @@ impl App {
         self.zonas.push(todo);
         self.ui.ayuda = None;
         self.ui.rect(todo, rgb(212, 208, 200));
-        if matches!(self.mapa_mundo, crate::mapa_mundo::Estado::Nada) {
-            let cache = self.ruta_cfg.parent().map(|d| d.join("mapa-del-mundo.cache"));
-            self.mapa_mundo = crate::mapa_mundo::Estado::armar(self.r.dir.clone(), self.r.graficos.minimapa.clone(), cache);
-        }
-        self.mapa_mundo.atender();
-        let caja = r(44.0, 4.0, 752.0, 572.0);
-        let mut pie = format!("Estás en {} (mapa {}, {}, {})", self.mundo.nombre_mapa, self.mundo.mapa, self.mundo.user_x, self.mundo.user_y);
-        match &self.mapa_mundo {
-            crate::mapa_mundo::Estado::Listo(mm, tex) => {
-                let (mm, tex) = (mm.clone(), tex.clone());
-                // Si el jugador está en el inframundo y no eligió, se muestra ese.
-                let aca = self.mundo.mapa;
-                let capa = match self.v.mapa_capa {
-                    0 | 1 => self.v.mapa_capa as usize,
-                    _ => usize::from(mm.superficie.casilla_de(aca).is_none() && mm.inframundo.casilla_de(aca).is_some()),
-                };
-                self.v.mapa_capa = capa as u8;
-                let plano = if capa == 1 { &mm.inframundo } else { &mm.superficie };
-                let t = &tex[capa];
-                let (w, h) = (plano.ancho() as f32, plano.alto() as f32);
-                let esc = (caja.w / w).min(caja.h / h);
-                let dest = r(caja.x + (caja.w - w * esc) / 2.0, caja.y + (caja.h - h * esc) / 2.0, w * esc, h * esc);
-                self.ui.rect(dest, BLACK);
-                self.ui.imagen(t, dest, WHITE);
-                let lado = crate::mapa_mundo::LADO as f32 * esc;
-                if let Some((cx, cy)) = plano.casilla_de(aca) {
-                    let celda = r(dest.x + cx as f32 * lado, dest.y + cy as f32 * lado, lado, lado);
-                    self.ui.borde(celda, rgb(255, 255, 0));
-                    if (get_time() * 2.0) as i64 % 2 == 0 {
-                        let px = celda.x + (self.mundo.user_x as f32 - 1.0) / 100.0 * lado;
-                        let py = celda.y + (self.mundo.user_y as f32 - 1.0) / 100.0 * lado;
-                        self.ui.rect(r(px - 2.0, py - 2.0, 5.0, 5.0), rgb(255, 0, 0));
-                    }
-                } else {
-                    pie.push_str(" — este mapa no figura en el mapa del mundo");
-                }
-                if dest.contiene(self.ui.mouse) {
-                    let cx = ((self.ui.mouse.x - dest.x) / lado) as usize;
-                    let cy = ((self.ui.mouse.y - dest.y) / lado) as usize;
-                    let i = cy * plano.cols + cx;
-                    if let (true, Some(&n)) = (cx < plano.cols, plano.mapas.get(i)) {
-                        if n > 0 {
-                            let nombre = plano.nombres.get(i).cloned().unwrap_or_default();
-                            self.ui.borde(r(dest.x + cx as f32 * lado, dest.y + cy as f32 * lado, lado, lado), WHITE);
-                            pie = format!("Mapa {n}: {nombre}");
-                        }
-                    }
-                }
-            }
-            crate::mapa_mundo::Estado::Error(e) => {
-                let e = e.clone();
-                self.ui.texto_centrado(&e, 420.0, 290.0, 13.0, BLACK);
-            }
-            _ => {
-                self.ui.texto_centrado("Armando el mapa del mundo con los mapas del juego…", 420.0, 290.0, 13.0, BLACK);
-            }
-        }
+        // El mapa, el panel de cada mapa y el pie: ver `crate::mapa_mundo`.
+        let pie = self.dibujar_mapa_mundo(r(44.0, 4.0, 752.0, 572.0));
         // `Command1` (Salir), `Image4` (superficie) e `Image3` (inframundo).
         if self.boton_windows(r(0.0, 0.0, 36.0, 25.0), "Salir") || self.ui.escape {
             self.ui.escape = false;
@@ -893,7 +1071,7 @@ impl App {
         }
         *scroll = (*scroll).min(max);
         let mut res = None;
-        self.ui.recortar(Some(a));
+        self.ui.recortar(Some(r(a.x + 1.0, a.y + 1.0, a.w - 2.0, a.h - 2.0)));
         for k in 0..visibles {
             let i = *scroll + k;
             let Some(t) = items.get(i) else { break };
@@ -902,7 +1080,8 @@ impl App {
             if elegido {
                 self.ui.rect(f, rgb(0, 0, 128));
             }
-            self.ui.texto(t, f.x + 2.0, f.y, 11.0, if elegido { WHITE } else { BLACK });
+            let t = self.ui.acortar(t, f.w - 5.0, 11.0);
+            self.ui.texto(&t, f.x + 2.0, f.y, 11.0, if elegido { WHITE } else { BLACK });
             if f.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
                 self.ui.click_usado = true;
                 res = Some((i, self.ui.doble_click && elegido));
@@ -924,9 +1103,7 @@ impl App {
         for (b, nombre, d) in [(menos, "menos", -1), (mas, "mas", 1)] {
             if b.contiene(self.ui.mouse) {
                 let img = if self.ui.boton_abajo { format!("{nombre}-down.jpg") } else { format!("{nombre}-over.jpg") };
-                if let Some(t) = self.r.interfaz(&img) {
-                    self.ui.imagen(&t, b, WHITE);
-                }
+                self.imagen_interfaz(&img, b);
             }
             if self.boton_fondo(b) {
                 n += d;
@@ -944,9 +1121,7 @@ impl App {
     fn boton_imagen(&mut self, a: R, base: &str) -> bool {
         if a.contiene(self.ui.mouse) {
             let img = if self.ui.boton_abajo { format!("{base}-down.jpg") } else { format!("{base}-over.jpg") };
-            if let Some(t) = self.r.interfaz(&img) {
-                self.ui.imagen(&t, a, WHITE);
-            }
+            self.imagen_interfaz(&img, a);
         }
         self.boton_fondo(a)
     }
@@ -982,9 +1157,7 @@ impl App {
         let a = VENTANA_COMERCIO;
         self.zonas.push(a);
         let Some(mut v) = self.v.comercio.take() else { return };
-        if let Some(t) = self.r.interfaz("comerciar.jpg") {
-            self.ui.imagen(&t, r(a.x, a.y, 465.0, 509.0), WHITE);
-        }
+        self.imagen_interfaz("comerciar.jpg", r(a.x, a.y, 465.0, 509.0));
         if self.v.npc_inv.len() < MAX_NPC {
             self.v.npc_inv.resize(MAX_NPC, Item::default());
         }
@@ -998,6 +1171,15 @@ impl App {
         if let Some((i, _)) = self.lista_blanca(r(a.x + 248.0, a.y + 172.0, 166.0, 264.0), &inv, v.sel_inv, &mut v.scroll_inv) {
             v.sel_inv = Some(i);
             v.sel_npc = None;
+        }
+        use crate::info_objetos::Lugar;
+        if let Some(i) = self.fila_bajo_mouse(r(a.x + 49.0, a.y + 172.0, 166.0, 264.0), v.scroll_npc, npc.len()) {
+            let it = self.v.npc_inv[i].clone();
+            self.ayuda_item(&it, Lugar::Tienda);
+        }
+        if let Some(i) = self.fila_bajo_mouse(r(a.x + 248.0, a.y + 172.0, 166.0, 264.0), v.scroll_inv, inv.len()) {
+            let it = self.inv[i].clone();
+            self.ayuda_item(&it, Lugar::Inventario);
         }
         self.cantidad_mas_menos(a, "com.cant", &mut v.cantidad, rgb(200, 200, 200));
         let n = v.cantidad.trim().parse::<i32>().unwrap_or(1).clamp(1, 10000);
@@ -1049,9 +1231,7 @@ impl App {
         self.zonas.push(a);
         self.zonas.push(tira);
         let Some(mut v) = self.v.banco.take() else { return };
-        if let Some(t) = self.r.interfaz("boveda.jpg") {
-            self.ui.imagen(&t, r(a.x, a.y, 465.0, 509.0), WHITE);
-        }
+        self.imagen_interfaz("boveda.jpg", r(a.x, a.y, 465.0, 509.0));
         let nombre = |i: &Item| if i.vacio() { "Nada".to_string() } else { i.nombre.clone() };
         let banco: Vec<String> = self.banco.iter().map(nombre).collect();
         let inv: Vec<String> = self.inv.iter().map(nombre).collect();
@@ -1062,6 +1242,15 @@ impl App {
         if let Some((i, _)) = self.lista_blanca(r(a.x + 248.0, a.y + 172.0, 166.0, 264.0), &inv, v.sel_inv, &mut v.scroll_inv) {
             v.sel_inv = Some(i);
             v.sel_banco = None;
+        }
+        use crate::info_objetos::Lugar;
+        if let Some(i) = self.fila_bajo_mouse(r(a.x + 52.0, a.y + 172.0, 166.0, 264.0), v.scroll_banco, banco.len()) {
+            let it = self.banco[i].clone();
+            self.ayuda_item(&it, Lugar::Boveda);
+        }
+        if let Some(i) = self.fila_bajo_mouse(r(a.x + 248.0, a.y + 172.0, 166.0, 264.0), v.scroll_inv, inv.len()) {
+            let it = self.inv[i].clone();
+            self.ayuda_item(&it, Lugar::Inventario);
         }
         self.cantidad_mas_menos(a, "ban.cant", &mut v.cantidad, rgb(192, 192, 192));
         let n = v.cantidad.trim().parse::<i32>().unwrap_or(1).clamp(1, 10000) as i16;
@@ -1083,12 +1272,23 @@ impl App {
                 self.enviar(C::BankDeposit { slot: i as u8 + 1, amount: n });
             }
         }
-        // Oro.
-        self.ui.rect(tira, rgb(212, 208, 200));
-        self.ui.borde(tira, rgb(128, 128, 128));
-        self.ui.texto(&format!("Oro: {}", self.user.oro), tira.x + 8.0, tira.y + 10.0, 11.0, BLACK);
-        self.ui.campo_colores = Some((WHITE, BLACK));
+        // Oro: una tira gris de Windows en el exacto; en la mejorada, piedra con bisel plateado
+        // como las demás ventanas.
+        if self.ui.mejorado {
+            self.ui.rect(tira, Color::new(0.06, 0.06, 0.07, 0.94));
+            self.ui.bisel(tira, true);
+            let oro = format!("Oro: {}", crate::datos_juego::miles(self.user.oro as i64));
+            self.ui.texto_caja(&oro, r(tira.x + 10.0, tira.y + 8.0, 134.0, 18.0), ui::Alin::Izq, 12.0, ui::M_TEXTO, true, ui::Trazo::Sombra);
+        } else {
+            self.ui.rect(tira, rgb(212, 208, 200));
+            self.ui.borde(tira, rgb(128, 128, 128));
+            self.ui.texto(&format!("Oro: {}", self.user.oro), tira.x + 8.0, tira.y + 10.0, 11.0, BLACK);
+            self.ui.campo_colores = Some((WHITE, BLACK));
+        }
+        let m = self.ui.medieval;
+        self.ui.medieval = self.ui.mejorado;
         self.ui.campo("ban.oro", r(tira.x + 150.0, tira.y + 8.0, 90.0, 18.0), &mut v.oro, OpcCampo { clave: false, max: 9, solo_numeros: true });
+        self.ui.medieval = m;
         let oro = v.oro.trim().parse::<i32>().unwrap_or(0);
         if self.boton_windows(r(tira.x + 246.0, tira.y + 6.0, 100.0, 22.0), "Depositar oro") && oro > 0 {
             self.enviar(C::BankDepositGold { amount: oro });

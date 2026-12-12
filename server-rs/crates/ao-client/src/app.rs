@@ -321,6 +321,8 @@ pub struct VMacro {
     /// Acción elegida (1 comando, 2 hechizo, 3 equipar, 4 usar).
     pub accion: u8,
     pub comando: String,
+    /// Casilla "Auto-usar (mantener apretado)".
+    pub auto: bool,
 }
 
 /// Ventanas del juego (todas opcionales; pueden estar varias abiertas).
@@ -455,6 +457,18 @@ pub struct App {
     /// Auto-usar (macros F10/F11 con acción 5): casilla, hora del último `UseItem` y si ya llegó
     /// el `ChangeInventorySlot` de esa casilla después de mandarlo.
     pub auto_uso: Option<(u8, f64, bool)>,
+    /// Auto-usar de un hechizo o comando: macro y hora de la última vez.
+    pub auto_otro: Option<(usize, f64)>,
+    /// Macro que se está auto-usando en este cuadro (se marca en su cuadro).
+    pub auto_activo: Option<usize>,
+    /// Última escala de dibujo (píxeles físicos por píxel del lienzo) y desde cuándo: las
+    /// imágenes nítidas se rehacen cuando el tamaño de la ventana deja de cambiar.
+    pub escala_estable: (f32, f64),
+    /// Ya se ajustó el tamaño de la ventana a la escala de la pantalla (DPI alto).
+    pub dpi_ajustado: bool,
+    /// `Init/coverao-datos.json` (descripción de los objetos); se lee la primera vez que hace
+    /// falta. `Some(None)` = no está.
+    pub datos: Option<Option<std::rc::Rc<crate::datos_juego::DatosJuego>>>,
     /// Mapa del lugar dibujado a 6 píxeles por baldosa (`frmMap`), por número de mapa.
     pub mapa_local_rt: Option<(i16, RenderTarget)>,
     /// Mapa del mundo armado con los mapas (ver [`crate::mapa_mundo`]).
@@ -526,6 +540,11 @@ impl App {
             ultimo_click_mundo: (50, 50),
             macro_trabajo: None,
             auto_uso: None,
+            auto_otro: None,
+            auto_activo: None,
+            escala_estable: (0.0, 0.0),
+            dpi_ajustado: false,
+            datos: None,
             mapa_local_rt: None,
             mapa_mundo: Default::default(),
         }

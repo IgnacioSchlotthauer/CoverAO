@@ -5,7 +5,9 @@ use crate::consts::*;
 use crate::send::{font, to_u8, SendTarget};
 use crate::tcp::{I_CABEZA_MUERTO, I_CUERPO_MUERTO, NINGUN_ARMA, NINGUN_CASCO, NINGUN_ESCUDO};
 use crate::world::World;
-use ao_data::consts::{class, gender, obj_type as ot, race, skill, MAX_INVENTORY_SLOTS, NUMCLASES};
+use ao_data::consts::{
+    class, gender, npc_type, obj_type as ot, race, skill, MAX_INVENTORY_SLOTS, NUMCLASES,
+};
 use ao_data::maps::{ObjSlot, WorldPos};
 use ao_data::objs::ObjData;
 use ao_protocol::ServerPacket;
@@ -786,6 +788,14 @@ impl World {
                     u.invent.anillo_eqp_slot = slot;
                 }
             }
+            ot::OT_RUNA if self.opts.runa_muerto => {
+                // D-071: la misma runa que con `UseItem`. Toma el intervalo de usar para que el
+                // doble clic (EquipItem + UseItem) no la active dos veces.
+                if self.intervalo_permite_usar(ui, true) {
+                    self.usar_runa(ui)?;
+                }
+                return Ok(());
+            }
             ot::OT_RUNA => {
                 let map = self.users[ui as usize].pos.map;
                 if self.map_info(map)?.pk {
@@ -839,6 +849,104 @@ impl World {
         }
         self.update_user_inv(false, ui, slot)?;
         Ok(())
+    }
+
+    /// Ciudad de hogar del usuario (`UserList.Hogar`, `eCiudad`). En el VB6 `eCiudad` sólo tiene
+    /// `cNix = 1` (Declares.bas:116), el cliente siempre manda `homeland = 1` y el único uso es
+    /// `Select Case .Hogar: Case cNix: .Pos = Nix` (TCP.bas:961). Cualquier otro valor cae en Nix
+    /// (`[NIX]` de Ciudades.dat). Si se agregan ciudades de hogar, van acá.
+    pub fn ciudad_hogar(&self, _ui: i16) -> WorldPos {
+        let (map, x, y) = self.data.server_ini.nix;
+        WorldPos { map, x, y }
+    }
+
+    /// Sacerdote (`NPCtype = Revividor`) activo del mapa de `ciudad`, el más cercano al punto de
+    /// la ciudad.
+    pub fn sacerdote_de(&self, ciudad: WorldPos) -> Option<WorldPos> {
+        self.npcs
+            .iter()
+            .skip(1)
+            .filter(|n| {
+                n.flags.npc_active
+                    && n.npc_type == npc_type::REVIVIDOR as i32
+                    && n.pos.map == ciudad.map
+            })
+            .map(|n| n.pos)
+            .min_by_key(|p| distancia(*p, ciudad))
+    }
+
+    /// Runa con `[compat] runa_muerto` (D-071). Como en el AO clásico, es la forma de volver a
+    /// la ciudad estando muerto:
+    /// - vivo, igual que el VB6: sólo desde zona segura; lleva al punto de su ciudad de hogar
+    ///   (el VB6 siempre a Nix 34, 40, 87, que hoy es la única ciudad de hogar);
+    /// - muerto: desde cualquier mapa, y lleva al lado del sacerdote de su ciudad de hogar (la
+    ///   posición legal libre más cercana) para que lo resucite (pedido del dueño del juego);
+    /// - nunca navegando (el VB6 dejaba al usuario "navegando" en tierra) ni preso (el VB6
+    ///   dejaba salir de la cárcel, que es zona segura).
+    ///
+    /// No se gasta, como en el VB6.
+    pub fn usar_runa(&mut self, ui: i16) -> VbResult<()> {
+        let (muerto, navegando, pena, map) = {
+            let u = &self.users[ui as usize];
+            (
+                u.flags.muerto == 1,
+                u.flags.navegando == 1,
+                u.counters.pena,
+                u.pos.map,
+            )
+        };
+        if pena > 0 {
+            self.write_console_msg(1, ui, "No puedes usar la runa estando preso.", font::INFO);
+            return Ok(());
+        }
+        if navegando {
+            self.write_console_msg(
+                1,
+                ui,
+                "No puedes usar la runa mientras navegas.",
+                font::INFO,
+            );
+            return Ok(());
+        }
+        if !muerto {
+            if self.map_info(map)?.pk {
+                self.write_console_msg(
+                    1,
+                    ui,
+                    "Para poder utilizar este objeto deves estar en Zona Segura...!",
+                    font::INFO,
+                );
+                return Ok(());
+            }
+            // VB6: siempre Nix (34, 40, 87); ahora el punto de su ciudad de hogar, que hoy es Nix.
+            let d = self.ciudad_hogar(ui);
+            self.warp_user_char(ui, d.map, d.x, d.y, true)?;
+            return Ok(());
+        }
+        self.llevar_al_sacerdote(ui)?;
+        self.write_console_msg(
+            1,
+            ui,
+            "La runa te llevó junto al sacerdote de tu ciudad.",
+            font::INFO,
+        );
+        Ok(())
+    }
+
+    /// Lleva al usuario al lado del sacerdote de su ciudad de hogar (la posición legal libre
+    /// más cercana); si la ciudad no tiene sacerdote, al punto de la ciudad. Lo usan la runa
+    /// muerto (D-071) y `/HOGAR` (D-073).
+    pub fn llevar_al_sacerdote(&mut self, ui: i16) -> VbResult<()> {
+        let ciudad = self.ciudad_hogar(ui);
+        let mut destino = ciudad;
+        if let Some(sac) = self.sacerdote_de(ciudad) {
+            let mut n = sac;
+            self.closest_legal_pos(sac, &mut n, false, true)?;
+            if n.x != 0 {
+                destino = n;
+            }
+        }
+        self.warp_user_char(ui, destino.map, destino.x, destino.y, true)
     }
 
     /// `SendData(ToPCArea, ui, PrepareMessagePlayWave(wave, x, y))`.
@@ -1111,13 +1219,23 @@ impl World {
                     );
                     return Ok(());
                 }
+                // D-072: la "Poción de Remover Parálisis" (obj 893) tiene `TipoPocion=5` en
+                // Obj.dat, como la violeta; por su nombre es la del `Case 7`.
+                let tipo = if self.opts.pocion_violeta_cura_veneno
+                    && obj.tipo_pocion == 5
+                    && obj.name.to_lowercase().contains("remover par")
+                {
+                    7
+                } else {
+                    obj.tipo_pocion
+                };
                 {
                     let f = &mut self.users[ui as usize].flags;
                     f.tomo_pocion = true;
-                    f.tipo_pocion = obj.tipo_pocion;
+                    f.tipo_pocion = tipo;
                 }
                 let pos = self.users[ui as usize].pos;
-                match obj.tipo_pocion {
+                match tipo {
                     1 | 2 => {
                         let at = if obj.tipo_pocion == 1 {
                             ao_data::consts::attr::AGILIDAD
@@ -1176,6 +1294,45 @@ impl World {
                         }
                         self.quitar_user_inv_item(ui, slot, 1)?;
                         self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y);
+                    }
+                    5 if self.opts.pocion_violeta_cura_veneno => {
+                        // D-072: como en AO (ao-libre InvUsuario.bas:1897-1902, `otCuraVeneno`)
+                        // cura el veneno, no exige parálisis y se gasta siempre.
+                        if self.users[ui as usize].flags.envenenado == 1 {
+                            self.users[ui as usize].flags.envenenado = 0;
+                            self.write_console_msg(
+                                1,
+                                ui,
+                                "Te has curado del envenenamiento.",
+                                font::INFO,
+                            );
+                        }
+                        self.quitar_user_inv_item(ui, slot, 1)?;
+                        self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y);
+                    }
+                    7 if self.opts.pocion_violeta_cura_veneno => {
+                        // D-072: el `Case 7` del VB6 (InvUsuario.bas:1152-1165) nunca saca la
+                        // parálisis por un `Exit Sub` previo; se ejecuta el código que quedó
+                        // inalcanzable.
+                        if self.users[ui as usize].flags.paralizado == 1 {
+                            self.users[ui as usize].flags.paralizado = 0;
+                            self.write(ui, &ServerPacket::ParalizeOK);
+                            self.write_console_msg(
+                                1,
+                                ui,
+                                "Pierdes el estado de paralisis",
+                                font::INFO,
+                            );
+                            self.quitar_user_inv_item(ui, slot, 1)?;
+                            self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y);
+                        } else {
+                            self.write_console_msg(
+                                1,
+                                ui,
+                                "Solo puedes utilizarla si estas paralizado",
+                                font::INFO,
+                            );
+                        }
                     }
                     5 => {
                         if self.users[ui as usize].flags.paralizado == 1 {
@@ -1448,6 +1605,10 @@ impl World {
                         font::INFO,
                     );
                 }
+            }
+            // El VB6 no tiene `Case otRuna` en UseInvItem (sólo en EquiparInvItem).
+            ot::OT_RUNA if self.opts.runa_muerto => {
+                self.usar_runa(ui)?;
             }
             ot::OT_PASAJES => {
                 if muerto {

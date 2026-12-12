@@ -101,6 +101,43 @@ pub fn tecla_a_nombre(c: KeyCode) -> Option<&'static str> {
     TABLA.iter().find(|(_, k)| *k == c).map(|(n, _)| *n)
 }
 
+/// Etiqueta corta (hasta 4 letras) para dibujar sobre el cuadro de un macro, como
+/// `GetHotkeyLabel` del cliente de referencia (Argentum Online 2.0): "Supr", "Ctrl", "N5"...
+pub fn etiqueta_corta(n: &str) -> String {
+    let n = n.trim();
+    let Some(k) = nombre_a_tecla(n) else { return String::new() };
+    let t = match k {
+        KeyCode::Delete => "Supr",
+        KeyCode::Insert => "Ins",
+        KeyCode::Home => "Ini",
+        KeyCode::End => "Fin",
+        KeyCode::PageUp => "RPg",
+        KeyCode::PageDown => "APg",
+        KeyCode::Space => "Esp",
+        KeyCode::Tab => "Tab",
+        KeyCode::Backspace => "Bor",
+        KeyCode::LeftShift | KeyCode::RightShift => "Shf",
+        KeyCode::LeftControl | KeyCode::RightControl => "Ctrl",
+        KeyCode::LeftAlt => "Alt",
+        KeyCode::Up => "↑",
+        KeyCode::Down => "↓",
+        KeyCode::Left => "←",
+        KeyCode::Right => "→",
+        KeyCode::KpEnter => "NEnt",
+        KeyCode::KpAdd => "N+",
+        KeyCode::KpSubtract => "N-",
+        KeyCode::KpMultiply => "N*",
+        KeyCode::KpDivide => "N/",
+        _ => {
+            if let Some(d) = n.strip_prefix("Num") {
+                return format!("N{d}");
+            }
+            return n.chars().take(4).collect();
+        }
+    };
+    t.to_string()
+}
+
 /// Todas las teclas que se pueden asignar.
 pub fn todas() -> impl Iterator<Item = KeyCode> {
     TABLA.iter().map(|(_, c)| *c)
@@ -118,6 +155,18 @@ mod tests {
         }
         assert_eq!(nombre_a_tecla("w"), Some(KeyCode::W));
         assert_eq!(nombre_a_tecla("nada"), None);
+    }
+
+    #[test]
+    fn etiquetas_cortas() {
+        assert_eq!(etiqueta_corta("F10"), "F10");
+        assert_eq!(etiqueta_corta("Suprimir"), "Supr");
+        assert_eq!(etiqueta_corta("Num5"), "N5");
+        assert_eq!(etiqueta_corta("Control"), "Ctrl");
+        assert_eq!(etiqueta_corta(""), "");
+        for (n, _) in TABLA {
+            assert!(etiqueta_corta(n).chars().count() <= 4, "{n}");
+        }
     }
 
     #[test]

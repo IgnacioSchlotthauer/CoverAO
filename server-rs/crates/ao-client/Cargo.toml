@@ -15,6 +15,10 @@ ao-protocol.workspace = true
 ao-recursos.workspace = true
 ao-update = { path = "../ao-update" }
 serde.workspace = true
+serde_json = "1"
 toml.workspace = true
 chrono.workspace = true
+# Reescalado de calidad (Lanczos) de las imágenes de la interfaz; la misma versión que usa
+# ao-recursos para decodificarlas.
+image = { version = "0.24", default-features = false }
 macroquad = { version = "0.4", default-features = false, features = ["audio"] }

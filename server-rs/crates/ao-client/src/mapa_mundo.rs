@@ -187,22 +187,39 @@ pub fn obtener(dir: &Path, minimapa: &[u32], cache: Option<&Path>) -> Result<Map
     Ok(mm)
 }
 
+/// El mapa del mundo listo para mostrar, con lo que eligió el jugador.
+pub struct Vista {
+    pub mm: MapaMundo,
+    pub tex: [macroquad::texture::Texture2D; 2],
+    /// `Init/coverao-datos.json` (criaturas, oro, experiencia, drops); `None` si no está.
+    pub datos: Option<crate::datos_juego::DatosJuego>,
+    /// Mapa elegido con un click (se muestra su panel).
+    pub elegido: Option<i16>,
+    /// Criatura abierta en el panel (se ven sus drops).
+    pub npc_abierto: Option<i32>,
+    /// Desplazamiento de la lista del panel, en píxeles.
+    pub scroll: f32,
+}
+
+type Armado = Result<(MapaMundo, Option<crate::datos_juego::DatosJuego>), String>;
+
 /// Estado del mapa del mundo en el cliente.
 #[derive(Default)]
 pub enum Estado {
     #[default]
     Nada,
-    Armando(std::sync::mpsc::Receiver<Result<MapaMundo, String>>),
-    Listo(Box<MapaMundo>, [macroquad::texture::Texture2D; 2]),
+    Armando(std::sync::mpsc::Receiver<Armado>),
+    Listo(Box<Vista>),
     Error(String),
 }
 
 impl Estado {
-    /// Empieza a armarlo en otro hilo.
+    /// Empieza a armarlo en otro hilo (y a leer los datos del juego).
     pub fn armar(dir: PathBuf, minimapa: Vec<u32>, cache: Option<PathBuf>) -> Estado {
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            let _ = tx.send(obtener(&dir, &minimapa, cache.as_deref()));
+            let r = obtener(&dir, &minimapa, cache.as_deref()).map(|mm| (mm, crate::datos_juego::DatosJuego::cargar(&dir)));
+            let _ = tx.send(r);
         });
         Estado::Armando(rx)
     }
@@ -216,17 +233,423 @@ impl Estado {
             Err(_) => Err("No se pudo armar el mapa del mundo.".to_string()),
         };
         *self = match r {
-            Ok(mm) => {
+            Ok((mm, datos)) => {
                 let tex = |p: &Plano| {
                     let t = macroquad::texture::Texture2D::from_rgba8(p.ancho().max(1) as u16, p.alto().max(1) as u16, &p.rgba);
                     t.set_filter(macroquad::texture::FilterMode::Linear);
                     t
                 };
-                let t = [tex(&mm.superficie), tex(&mm.inframundo)];
-                Estado::Listo(Box::new(mm), t)
+                let tex = [tex(&mm.superficie), tex(&mm.inframundo)];
+                Estado::Listo(Box::new(Vista { mm, tex, datos, elegido: None, npc_abierto: None, scroll: 0.0 }))
             }
             Err(e) => Estado::Error(e),
         };
+    }
+}
+
+// ---------------------------------------------------------------------- Ventana
+
+use crate::app::App;
+use crate::datos_juego::{miles, porcentaje, DatosJuego, NpcInfo};
+use crate::ui::{r, R, C_BORDE, C_BORDE_OSCURO, C_GRIS, C_TEXTO, C_TITULO};
+use macroquad::prelude::{get_time, Color, BLACK, WHITE};
+
+const AMARILLO: Color = Color::new(1.0, 0.86, 0.1, 1.0);
+const CELESTE: Color = Color::new(0.45, 0.85, 1.0, 1.0);
+const PIEDRA: Color = Color::new(0.20, 0.17, 0.13, 0.98);
+const PERGAMINO: Color = Color::new(0.10, 0.08, 0.06, 0.97);
+const ROJIZO: Color = Color::new(0.93, 0.50, 0.40, 1.0);
+const VERDE: Color = Color::new(0.50, 0.85, 0.45, 1.0);
+const ANCHO_PANEL: f32 = 300.0;
+
+/// Fila de la lista del panel.
+enum Fila<'a> {
+    Titulo(String),
+    Criatura(i32, u32, &'a NpcInfo),
+    Drop(i32, String, i32, f64),
+    SinDrops,
+    Habitante(u32, &'a NpcInfo),
+    Texto(String, Color),
+}
+
+impl Fila<'_> {
+    fn alto(&self) -> f32 {
+        match self {
+            Fila::Titulo(_) => 22.0,
+            Fila::Criatura(..) => 34.0,
+            Fila::Drop(..) => 20.0,
+            Fila::SinDrops | Fila::Habitante(..) | Fila::Texto(..) => 16.0,
+        }
+    }
+}
+
+fn zona_texto(z: &str) -> String {
+    match z {
+        "ciudad" => "Ciudad".into(),
+        "campo" => "Campo".into(),
+        "dungeon" => "Dungeon".into(),
+        "" => "Zona desconocida".into(),
+        otra => {
+            let mut c = otra.chars();
+            c.next().map(|p| p.to_uppercase().collect::<String>() + c.as_str()).unwrap_or_default()
+        }
+    }
+}
+
+/// Recorta `s` con "…" para que entre en `ancho`.
+fn cortar(ui: &crate::ui::Ui, s: &str, ancho: f32, tam: f32) -> String {
+    if ui.ancho_texto(s, tam) <= ancho {
+        return s.to_string();
+    }
+    let mut t: String = s.to_string();
+    while !t.is_empty() && ui.ancho_texto(&format!("{t}…"), tam) > ancho {
+        t.pop();
+    }
+    format!("{t}…")
+}
+
+impl App {
+    /// Dibuja el mapa del mundo dentro de `caja` (con el panel del mapa elegido, si hay) y
+    /// devuelve el texto del pie (dónde está el jugador o qué mapa tiene el mouse encima).
+    pub fn dibujar_mapa_mundo(&mut self, caja: R) -> String {
+        if matches!(self.mapa_mundo, Estado::Nada) {
+            let cache = self.ruta_cfg.parent().map(|d| d.join("mapa-del-mundo.cache"));
+            self.mapa_mundo = Estado::armar(self.r.dir.clone(), self.r.graficos.minimapa.clone(), cache);
+        }
+        self.mapa_mundo.atender();
+        let mut pie = format!("Estás en {} (mapa {}, {}, {})", self.mundo.nombre_mapa, self.mundo.mapa, self.mundo.user_x, self.mundo.user_y);
+        let mut est = std::mem::take(&mut self.mapa_mundo);
+        match &mut est {
+            Estado::Listo(v) => self.dibujar_vista(v, caja, &mut pie),
+            Estado::Error(e) => self.ui.texto_centrado(e, 420.0, 290.0, 13.0, BLACK),
+            _ => self.ui.texto_centrado("Armando el mapa del mundo con los mapas del juego…", 420.0, 290.0, 13.0, BLACK),
+        }
+        self.mapa_mundo = est;
+        pie
+    }
+
+    fn dibujar_vista(&mut self, v: &mut Vista, caja: R, pie: &mut String) {
+        let aca = self.mundo.mapa;
+        // Si el jugador está en el inframundo y no eligió, se muestra ese.
+        let capa = match self.v.mapa_capa {
+            0 | 1 => self.v.mapa_capa as usize,
+            _ => usize::from(v.mm.superficie.casilla_de(aca).is_none() && v.mm.inframundo.casilla_de(aca).is_some()),
+        };
+        self.v.mapa_capa = capa as u8;
+        let plano = if capa == 1 { &v.mm.inframundo } else { &v.mm.superficie };
+
+        // Encabezado: dónde está el jugador.
+        let cab = r(caja.x, caja.y, caja.w, 22.0);
+        self.ui.rect(cab, PIEDRA);
+        self.ui.borde(cab, C_BORDE_OSCURO);
+        let nombre_aca = if self.mundo.nombre_mapa.trim().is_empty() {
+            plano.casilla_de(aca).map(|(x, y)| plano.nombres[y * plano.cols + x].clone()).unwrap_or_default()
+        } else {
+            self.mundo.nombre_mapa.clone()
+        };
+        let t = format!("Estás en {} — mapa {}", nombre_aca, aca);
+        self.ui.texto_ex(&t, cab.x + 8.0, cab.y + 4.0, 13.0, AMARILLO, true);
+        let ayuda = if v.datos.is_some() { "Click en un mapa: criaturas, oro, experiencia y drops" } else { "Click en un mapa para ver su información" };
+        let w = self.ui.ancho_texto(ayuda, 11.0);
+        if w + self.ui.ancho_texto_ex(&t, 13.0, true) + 30.0 < cab.w {
+            self.ui.texto(ayuda, cab.x + cab.w - w - 8.0, cab.y + 5.0, 11.0, C_GRIS);
+        }
+
+        // El mapa, achicado si está el panel.
+        let con_panel = v.elegido.is_some();
+        let zona = r(caja.x, caja.y + 26.0, caja.w - if con_panel { ANCHO_PANEL + 6.0 } else { 0.0 }, caja.h - 26.0);
+        let (w, h) = (plano.ancho() as f32, plano.alto() as f32);
+        let esc = (zona.w / w).min(zona.h / h);
+        let dest = r(zona.x + (zona.w - w * esc) / 2.0, zona.y + (zona.h - h * esc) / 2.0, w * esc, h * esc);
+        self.ui.rect(dest, BLACK);
+        self.ui.imagen(&v.tex[capa], dest, WHITE);
+        let lado = LADO as f32 * esc;
+        let celda = |cx: usize, cy: usize| r(dest.x + cx as f32 * lado, dest.y + cy as f32 * lado, lado, lado);
+        let grueso = |ui: &crate::ui::Ui, a: R, g: f32, c: Color| {
+            for i in 0..g as i32 {
+                let d = i as f32;
+                ui.borde(r(a.x - d, a.y - d, a.w + 2.0 * d, a.h + 2.0 * d), c);
+            }
+        };
+        if let Some((cx, cy)) = v.elegido.and_then(|n| plano.casilla_de(n)) {
+            grueso(&self.ui, celda(cx, cy), 2.0, CELESTE);
+        }
+        let mut etiqueta = None;
+        if let Some((cx, cy)) = plano.casilla_de(aca) {
+            let c = celda(cx, cy);
+            self.ui.borde(r(c.x - 4.0, c.y - 4.0, c.w + 8.0, c.h + 8.0), BLACK);
+            grueso(&self.ui, c, 3.0, AMARILLO);
+            if (get_time() * 2.0) as i64 % 2 == 0 {
+                let px = c.x + (self.mundo.user_x as f32 - 1.0) / 100.0 * lado;
+                let py = c.y + (self.mundo.user_y as f32 - 1.0) / 100.0 * lado;
+                self.ui.rect(r(px - 2.0, py - 2.0, 5.0, 5.0), Color::new(1.0, 0.0, 0.0, 1.0));
+            }
+            etiqueta = Some(c);
+        } else if v.mm.superficie.casilla_de(aca).is_some() {
+            pie.push_str(" — en la superficie (ícono de arriba)");
+        } else if v.mm.inframundo.casilla_de(aca).is_some() {
+            pie.push_str(" — en el inframundo (ícono de abajo)");
+        } else {
+            pie.push_str(" — este mapa no figura en el mapa del mundo");
+        }
+
+        // Mouse encima: nombre del mapa; click: panel.
+        let mut globo = None;
+        if dest.contiene(self.ui.mouse) {
+            let cx = ((self.ui.mouse.x - dest.x) / lado) as usize;
+            let cy = ((self.ui.mouse.y - dest.y) / lado) as usize;
+            let i = cy * plano.cols + cx;
+            if let (true, Some(&n)) = (cx < plano.cols, plano.mapas.get(i)) {
+                if n > 0 {
+                    let nombre = plano.nombres.get(i).cloned().unwrap_or_default();
+                    self.ui.borde(celda(cx, cy), WHITE);
+                    *pie = format!("Mapa {n}: {nombre} — click para ver sus criaturas");
+                    let extra = match v.datos.as_ref().and_then(|d| d.mapa(n as i32)) {
+                        Some(m) => {
+                            let k: u32 = m.npcs.iter().filter(|e| v.datos.as_ref().and_then(|d| d.npc(e.npc)).is_some_and(|x| x.atacable)).map(|e| e.cantidad).sum();
+                            if k > 0 {
+                                format!(" · {k} criaturas")
+                            } else {
+                                String::new()
+                            }
+                        }
+                        None => String::new(),
+                    };
+                    globo = Some(format!("{nombre} (mapa {n}){extra}"));
+                    if self.ui.click && !self.ui.click_usado {
+                        self.ui.click_usado = true;
+                        self.son.wav_nombre("click", 0);
+                        if v.elegido != Some(n) {
+                            v.elegido = Some(n);
+                            v.npc_abierto = None;
+                            v.scroll = 0.0;
+                        }
+                    }
+                }
+            }
+        }
+        if let Some(c) = etiqueta {
+            let t = "Estás acá";
+            let tw = self.ui.ancho_texto_ex(t, 12.0, true);
+            let x = (c.x + c.w / 2.0 - tw / 2.0).clamp(dest.x, dest.x + dest.w - tw);
+            let y = if c.y - 20.0 >= dest.y { c.y - 20.0 } else { c.y + c.h + 6.0 };
+            self.ui.rect(r(x - 3.0, y - 1.0, tw + 6.0, 15.0), Color::new(0.0, 0.0, 0.0, 0.75));
+            self.ui.texto_ex(t, x, y, 12.0, AMARILLO, true);
+        }
+
+        if let Some(n) = v.elegido {
+            let a = r(caja.x + caja.w - ANCHO_PANEL, caja.y + 26.0, ANCHO_PANEL, caja.h - 26.0);
+            let nombre = [&v.mm.superficie, &v.mm.inframundo]
+                .iter()
+                .find_map(|p| p.casilla_de(n).map(|(x, y)| p.nombres[y * p.cols + x].clone()))
+                .unwrap_or_default();
+            if self.panel_mapa(v, a, n, &nombre, n == aca) {
+                v.elegido = None;
+                v.npc_abierto = None;
+            }
+        }
+
+        if let Some(t) = globo {
+            let tw = self.ui.ancho_texto(&t, 12.0);
+            let x = (self.ui.mouse.x + 14.0).min(caja.x + caja.w - tw - 8.0);
+            let y = (self.ui.mouse.y + 16.0).min(caja.y + caja.h - 18.0);
+            self.ui.rect(r(x - 4.0, y - 2.0, tw + 8.0, 17.0), PERGAMINO);
+            self.ui.borde(r(x - 4.0, y - 2.0, tw + 8.0, 17.0), C_BORDE);
+            self.ui.texto(&t, x, y, 12.0, C_TEXTO);
+        }
+    }
+
+    /// Panel del mapa elegido. Devuelve `true` si hay que cerrarlo.
+    fn panel_mapa(&mut self, v: &mut Vista, a: R, n: i16, nombre: &str, es_aca: bool) -> bool {
+        // Marco de piedra con el interior oscuro.
+        self.ui.rect(a, PIEDRA);
+        self.ui.borde(a, C_BORDE);
+        self.ui.borde(r(a.x + 3.0, a.y + 3.0, a.w - 6.0, a.h - 6.0), C_BORDE_OSCURO);
+        let dentro = r(a.x + 6.0, a.y + 6.0, a.w - 12.0, a.h - 12.0);
+        self.ui.rect(dentro, PERGAMINO);
+        let x = dentro.x + 8.0;
+        let ancho = dentro.w - 16.0;
+        let datos: Option<&DatosJuego> = v.datos.as_ref();
+        let info = datos.and_then(|d| d.mapa(n as i32));
+        let nombre = info.map(|m| m.nombre.clone()).filter(|s| !s.is_empty()).unwrap_or_else(|| nombre.to_string());
+        let mut y = dentro.y + 6.0;
+        let t = cortar(&self.ui, if nombre.is_empty() { "Mapa sin nombre" } else { &nombre }, ancho, 15.0);
+        self.ui.texto_ex(&t, x, y, 15.0, C_TITULO, true);
+        y += 19.0;
+        let mut sub = format!("Mapa {n}");
+        if es_aca {
+            sub.push_str(" — Estás acá");
+        }
+        self.ui.texto_ex(&sub, x, y, 12.0, if es_aca { AMARILLO } else { C_GRIS }, es_aca);
+        y += 17.0;
+        if let Some(m) = info {
+            let mut z = zona_texto(&m.zona);
+            if !m.terreno.is_empty() {
+                z.push_str(&format!(" · {}", m.terreno));
+            }
+            self.ui.texto(&z, x, y, 12.0, C_TEXTO);
+            y += 16.0;
+            let (seg, col) = if !m.pk {
+                ("Segura: no se puede atacar a otros jugadores", VERDE)
+            } else if m.zona_segura {
+                ("Insegura (con partes seguras)", ROJIZO)
+            } else {
+                ("Insegura: se puede atacar a otros jugadores", ROJIZO)
+            };
+            self.ui.texto(&cortar(&self.ui, seg, ancho, 12.0), x, y, 12.0, col);
+            y += 18.0;
+        }
+        self.ui.rect(r(x, y, ancho, 1.0), C_BORDE_OSCURO);
+        y += 5.0;
+
+        // Lista de criaturas (con los drops de la abierta).
+        let mut filas: Vec<Fila> = Vec::new();
+        match (datos, info) {
+            (None, _) => {
+                for l in self.ui.envolver("No están los datos del juego (Init/coverao-datos.json). Llegan con la próxima actualización del cliente.", ancho, 12.0) {
+                    filas.push(Fila::Texto(l, C_GRIS));
+                }
+            }
+            (Some(_), None) => filas.push(Fila::Texto("No hay datos de este mapa.".into(), C_GRIS)),
+            (Some(d), Some(m)) => {
+                let mut criaturas: Vec<(i32, u32, &NpcInfo)> = Vec::new();
+                let mut habitantes: Vec<(u32, &NpcInfo)> = Vec::new();
+                for e in &m.npcs {
+                    if let Some(c) = d.npc(e.npc) {
+                        if c.atacable {
+                            criaturas.push((e.npc, e.cantidad, c));
+                        } else {
+                            habitantes.push((e.cantidad, c));
+                        }
+                    }
+                }
+                criaturas.sort_by(|a, b| b.2.exp.cmp(&a.2.exp).then(a.2.nombre.cmp(&b.2.nombre)));
+                habitantes.sort_by(|a, b| a.1.nombre.cmp(&b.1.nombre));
+                filas.push(Fila::Titulo(format!("Criaturas ({})", criaturas.iter().map(|c| c.1).sum::<u32>())));
+                if criaturas.is_empty() {
+                    filas.push(Fila::Texto("No hay criaturas para cazar.".into(), C_GRIS));
+                }
+                for (id, k, c) in criaturas {
+                    filas.push(Fila::Criatura(id, k, c));
+                    if v.npc_abierto == Some(id) {
+                        if c.drops.is_empty() {
+                            filas.push(Fila::SinDrops);
+                        }
+                        for dr in &c.drops {
+                            let grh = d.objeto(dr.obj).map(|o| o.grh).unwrap_or(0);
+                            filas.push(Fila::Drop(grh, dr.nombre.clone(), dr.cantidad, dr.probabilidad));
+                        }
+                    }
+                }
+                let prob = v.npc_abierto.and_then(|id| d.npc(id)).and_then(|c| c.drops.first()).map(|dr| porcentaje(dr.probabilidad));
+                if let Some(p) = prob {
+                    filas.push(Fila::Texto(String::new(), C_GRIS));
+                    let nota = format!("Cada objeto tiene {p} de probabilidad de caer cada vez que muere la criatura (se tira cada uno por separado, con la cantidad entera).");
+                    for l in self.ui.envolver(&nota, ancho, 12.0) {
+                        filas.push(Fila::Texto(l, C_GRIS));
+                    }
+                }
+                if !habitantes.is_empty() {
+                    filas.push(Fila::Titulo("Habitantes".into()));
+                    for (k, c) in habitantes {
+                        filas.push(Fila::Habitante(k, c));
+                    }
+                }
+            }
+        }
+        let volver = r(dentro.x + dentro.w / 2.0 - 50.0, dentro.y + dentro.h - 28.0, 100.0, 22.0);
+        let lista = r(dentro.x + 2.0, y, dentro.w - 4.0, volver.y - 6.0 - y);
+        let total: f32 = filas.iter().map(Fila::alto).sum();
+        let max = (total - lista.h).max(0.0);
+        if lista.contiene(self.ui.mouse) && self.ui.rueda != 0.0 {
+            v.scroll -= self.ui.rueda.signum() * 34.0;
+        }
+        v.scroll = v.scroll.clamp(0.0, max);
+        self.ui.recortar(Some(lista));
+        let mut fy = lista.y - v.scroll;
+        let mut abrir = None;
+        let mut ayuda = None;
+        for f in &filas {
+            let al = f.alto();
+            let fila = r(lista.x, fy, lista.w - 6.0, al);
+            let visible = fy + al > lista.y && fy < lista.y + lista.h;
+            let encima = visible && fila.contiene(self.ui.mouse) && lista.contiene(self.ui.mouse);
+            if visible {
+                match f {
+                    Fila::Titulo(t) => {
+                        self.ui.texto_ex(t, x, fy + 4.0, 13.0, C_TITULO, true);
+                        self.ui.rect(r(x, fy + 19.0, ancho, 1.0), C_BORDE_OSCURO);
+                    }
+                    Fila::Criatura(id, k, c) => {
+                        let abierta = v.npc_abierto == Some(*id);
+                        if abierta {
+                            self.ui.rect(fila, Color::new(0.55, 0.40, 0.15, 0.35));
+                        } else if encima {
+                            self.ui.rect(fila, Color::new(1.0, 1.0, 1.0, 0.07));
+                        }
+                        let flecha = if abierta { "-" } else { "+" };
+                        self.ui.texto_ex(flecha, x + 1.0, fy + 1.0, 13.0, C_BORDE, true);
+                        let col = if c.hostil { ROJIZO } else { C_TEXTO };
+                        let t = if *k > 1 { format!("{} ×{k}", c.nombre) } else { c.nombre.clone() };
+                        self.ui.texto_ex(&cortar(&self.ui, &t, ancho - 14.0, 13.0), x + 14.0, fy + 1.0, 13.0, col, true);
+                        let st = format!("Vida {} · Exp {} · Oro {}", miles(c.vida), miles(c.exp), miles(c.oro));
+                        self.ui.texto(&cortar(&self.ui, &st, ancho - 14.0, 11.0), x + 14.0, fy + 17.0, 11.0, C_GRIS);
+                        if encima {
+                            let suelta = if c.drops.is_empty() { "no suelta objetos" } else { "click para ver qué suelta" };
+                            ayuda = Some(format!("{}: golpe {}-{}, defensa {} — {suelta}", c.nombre, c.min_hit, c.max_hit, c.defensa));
+                            if self.ui.click && !self.ui.click_usado {
+                                self.ui.click_usado = true;
+                                abrir = Some(if abierta { None } else { Some(*id) });
+                            }
+                        }
+                    }
+                    Fila::Drop(grh, nombre, cant, p) => {
+                        if *grh > 0 {
+                            self.grh_ui(*grh, x + 14.0, fy + 2.0, 16.0, 16.0, WHITE);
+                        }
+                        let pt = porcentaje(*p);
+                        let pw = self.ui.ancho_texto_ex(&pt, 12.0, true);
+                        let t = if *cant > 1 { format!("{nombre} ×{}", miles(*cant as i64)) } else { nombre.clone() };
+                        self.ui.texto(&cortar(&self.ui, &t, ancho - 40.0 - pw, 12.0), x + 34.0, fy + 3.0, 12.0, C_TEXTO);
+                        self.ui.texto_ex(&pt, x + ancho - pw, fy + 3.0, 12.0, AMARILLO, true);
+                        if encima {
+                            ayuda = Some(format!("{nombre}: {pt} de probabilidad cada vez que muere (cada objeto por separado)"));
+                        }
+                    }
+                    Fila::SinDrops => self.ui.texto("No suelta objetos.", x + 14.0, fy + 1.0, 12.0, C_GRIS),
+                    Fila::Habitante(k, c) => {
+                        let t = if *k > 1 { format!("{} ×{k}", c.nombre) } else { c.nombre.clone() };
+                        self.ui.texto(&cortar(&self.ui, &t, ancho, 12.0), x, fy + 1.0, 12.0, C_TEXTO);
+                    }
+                    Fila::Texto(t, c) => self.ui.texto(t, x, fy + 1.0, 12.0, *c),
+                }
+            }
+            fy += al;
+        }
+        self.ui.recortar(None);
+        if let Some(a) = abrir {
+            v.npc_abierto = a;
+        }
+        if let Some(t) = ayuda {
+            self.ui.ayuda = Some(t);
+        }
+        if max > 0.0 {
+            let barra = r(lista.x + lista.w - 4.0, lista.y, 3.0, lista.h);
+            self.ui.rect(barra, Color::new(0.0, 0.0, 0.0, 0.5));
+            let hh = (lista.h * lista.h / total).max(12.0);
+            let by = lista.y + (lista.h - hh) * (v.scroll / max);
+            self.ui.rect(r(barra.x, by, 3.0, hh), C_BORDE);
+        }
+        let mut cerrar = self.ui.boton(volver, "Volver");
+        if self.ui.escape {
+            self.ui.escape = false;
+            cerrar = true;
+        }
+        // El click dentro del panel no pasa al mapa de abajo.
+        if a.contiene(self.ui.mouse) && self.ui.click {
+            self.ui.click_usado = true;
+        }
+        cerrar
     }
 }
 

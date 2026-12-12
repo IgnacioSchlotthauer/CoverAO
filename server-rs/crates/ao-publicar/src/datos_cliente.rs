@@ -1,0 +1,619 @@
+//! `coverao-datos.json`: datos del juego que muestra el cliente (mapa del mundo, criaturas de
+//! cada mapa, oro, experiencia y drops con su probabilidad, descripción de los objetos).
+//!
+//! Se arma con los datos del servidor (`Servidor/`) y, encima, los editados (`datos-editados/`,
+//! misma forma que `Servidor/`): un archivo editado reemplaza al original (los nombres de los
+//! mapas se comparan sin distinguir mayúsculas, como hace el despliegue).
+//!
+//! Cómo se calcula lo que se muestra (igual que el servidor):
+//!
+//! - **Experiencia**: `GiveEXP × 200` (`OpenNPC`, MODULO_NPCs.bas:774; `ao-game/src/npc.rs`).
+//!   Es el total que da la criatura: se reparte por golpe según el daño
+//!   (`CalcularDarExp`, SistemaCombate.bas:1367) y lo que queda se da al matarla
+//!   (`MuereNpc`, MODULO_NPCs.bas:129). En party se reparte entre los miembros.
+//! - **Oro**: `GiveGLD × 40` (MODULO_NPCs.bas, `OpenNPC`; FileIO.bas:2015 en el backup). Al
+//!   morir, `NPCTirarOro` (MODULO_NPCs.bas:691) lo tira al piso si está entre 1 y 100000 y se lo
+//!   da directo al que la mató si es mayor que 100001 (con exactamente 100001 no da nada).
+//! - **Drops**: cada objeto `ObjN=obj-cantidad` del NPC (hasta `NROITEMS`) tiene
+//!   `ProbTirar = 9` (MODULO_NPCs.bas:803) y al morir se tira si
+//!   `RandomNumber(1, 100) <= ProbTirar` (`NPC_TIRAR_ITEMS`, Modulo_InventANDobj.bas:72), con
+//!   `RandomNumber = Fix(Rnd * (Upper - Lower + 1)) + Lower` (Matematicas.bas:55), o sea un
+//!   entero parejo de 1 a 100: **9 de 100 = 9 %** por objeto, cada uno por separado. Sólo
+//!   sueltan cosas las criaturas que se pueden matar (`Attackable=1`) y no las mascotas o
+//!   invocadas de un jugador (`MaestroUser`, MODULO_NPCs.bas:144).
+
+use anyhow::Context;
+use ao_data::consts::{clase_nombre, obj_type::*, trigger};
+use ao_data::maps::load_map_with_dat;
+use ao_data::objs::{load_objs_from, ObjData};
+use ao_data::paths::DataPaths;
+use ao_data::spells::load_spells_from;
+use serde::Serialize;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+use vb6compat::ini::IniReader;
+use vb6compat::path::resolve_ci;
+use vb6compat::strings::{read_field, val};
+
+/// Versión del formato de `coverao-datos.json`.
+pub const VERSION: u32 = 1;
+
+/// `ProbTirar` de cada objeto del inventario de un NPC (MODULO_NPCs.bas:803).
+pub const PROB_TIRAR: u32 = 9;
+
+/// Probabilidad de que un objeto del NPC caiga al morir: `RandomNumber(1, 100) <= 9`.
+pub fn probabilidad_drop() -> f64 {
+    PROB_TIRAR as f64 / 100.0
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Objeto {
+    pub nombre: String,
+    /// `ObjType`.
+    pub tipo: i32,
+    pub tipo_nombre: String,
+    pub grh: i32,
+    pub valor: i64,
+    pub min_hit: i32,
+    pub max_hit: i32,
+    pub min_def: i32,
+    pub max_def: i32,
+    /// Nivel mínimo (`MinELV`).
+    pub nivel: i32,
+    pub clases_prohibidas: Vec<String>,
+    pub descripcion: String,
+    pub efecto: String,
+    pub newbie: bool,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Drop {
+    pub obj: i32,
+    pub nombre: String,
+    pub cantidad: i32,
+    /// De 0 a 1.
+    pub probabilidad: f64,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Npc {
+    pub nombre: String,
+    pub vida: i64,
+    pub exp: i64,
+    pub oro: i64,
+    pub hostil: bool,
+    pub atacable: bool,
+    /// `NpcType`.
+    pub tipo: i32,
+    pub min_hit: i32,
+    pub max_hit: i32,
+    pub defensa: i32,
+    pub drops: Vec<Drop>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct NpcEnMapa {
+    pub npc: i32,
+    pub cantidad: u32,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Mapa {
+    pub nombre: String,
+    /// `ciudad`, `campo`, `dungeon` (de la cabecera del `.csm`), en minúsculas.
+    pub zona: String,
+    pub terreno: String,
+    /// `true`: se puede pelear con otros jugadores (`MapInfo.Pk`, Pk=0 o sin `MapaN.dat`).
+    pub pk: bool,
+    /// Tiene baldosas de zona segura (trigger 4), p. ej. el centro de una ciudad.
+    pub zona_segura: bool,
+    pub npcs: Vec<NpcEnMapa>,
+}
+
+#[derive(Debug, Clone, Serialize, PartialEq)]
+pub struct Datos {
+    pub version: u32,
+    pub objetos: BTreeMap<i32, Objeto>,
+    pub npcs: BTreeMap<i32, Npc>,
+    pub mapas: BTreeMap<i32, Mapa>,
+}
+
+/// Datos del servidor con los editados encima.
+pub struct Origen {
+    pub servidor: PathBuf,
+    pub editados: Option<PathBuf>,
+}
+
+impl Origen {
+    /// Carpeta de donde sale `rel`: la de editados si lo tiene, si no la del servidor.
+    fn base(&self, rel: &str) -> &Path {
+        if let Some(e) = &self.editados {
+            if resolve_ci(e, rel).is_file() {
+                return e;
+            }
+        }
+        &self.servidor
+    }
+    fn ruta(&self, rel: &str) -> PathBuf {
+        resolve_ci(self.base(rel), rel)
+    }
+}
+
+fn tipo_nombre(t: i32) -> &'static str {
+    match t {
+        OT_USE_ONCE => "Comida",
+        OT_WEAPON => "Arma",
+        OT_ARMADURA => "Armadura",
+        OT_ARBOLES => "Árbol",
+        OT_GUITA => "Oro",
+        OT_PUERTAS => "Puerta",
+        OT_CONTENEDORES => "Contenedor",
+        OT_CARTELES => "Cartel",
+        OT_LLAVES => "Llave",
+        OT_FOROS => "Foro",
+        OT_POCIONES => "Poción",
+        OT_LIBROS => "Libro",
+        OT_BEBIDAS => "Bebida",
+        OT_LENA => "Leña",
+        OT_FUEGO => "Fuego",
+        OT_ESCUDO => "Escudo",
+        OT_CASCO => "Casco",
+        OT_ANILLO => "Anillo",
+        OT_TELEPORT => "Teleport",
+        OT_MUEBLES => "Mueble",
+        OT_ITEMS_MAGICOS => "Objeto mágico",
+        OT_YACIMIENTO => "Yacimiento",
+        OT_MINERALES => "Mineral",
+        OT_PERGAMINOS => "Pergamino",
+        OT_INSTRUMENTOS => "Instrumento",
+        OT_YUNQUE => "Yunque",
+        OT_FRAGUA => "Fragua",
+        OT_LINGOTES => "Lingote",
+        OT_PIELES => "Piel",
+        OT_BARCOS => "Barca",
+        OT_FLECHAS => "Flecha",
+        OT_BOTELLA_VACIA => "Botella vacía",
+        OT_BOTELLA_LLENA => "Botella llena",
+        OT_MANCHAS => "Mancha",
+        OT_PASAJES => "Pasaje",
+        OT_RUNA => "Runa",
+        OT_BOLSAS => "Bolsa",
+        OT_POZOS => "Pozo",
+        OT_ESPOSAS => "Esposas",
+        OT_RAICES => "Raíz",
+        OT_CADAVERES => "Cadáver",
+        OT_MONTURAS => "Montura",
+        OT_PUESTOS => "Puesto",
+        OT_NUDILLOS => "Nudillos",
+        OT_ANILLOS => "Anillo",
+        OT_CORREO => "Correo",
+        OT_REMUEVE => "Remueve",
+        OT_POTS_INVI => "Poción",
+        _ => "Objeto",
+    }
+}
+
+fn rango(a: i32, b: i32) -> String {
+    if a == b {
+        a.to_string()
+    } else {
+        format!("{a}-{b}")
+    }
+}
+
+/// Qué hace el objeto, siguiendo `UseInvItem` y `EquiparInvItem` (InvUsuario.bas:904 y 600).
+pub fn efecto(
+    o: &ObjData,
+    hechizo: &dyn Fn(i32) -> Option<String>,
+    mapa: &dyn Fn(i32) -> Option<String>,
+) -> String {
+    let (mn, mx) = (o.min_modificador as i32, o.max_modificador as i32);
+    let mut partes: Vec<String> = Vec::new();
+    match o.obj_type {
+        OT_USE_ONCE if o.min_ham > 0 => partes.push(format!("Quita {} de hambre", o.min_ham)),
+        OT_BEBIDAS | OT_BOTELLA_LLENA if o.min_sed > 0 => {
+            partes.push(format!("Quita {} de sed", o.min_sed))
+        }
+        OT_BOTELLA_VACIA => partes.push("Se llena con agua".into()),
+        OT_WEAPON => {
+            // Herramientas (UseInvItem, InvUsuario.bas:1054), reconocidas por el nombre.
+            match o.name.trim() {
+                n if n.starts_with("Caña de Pesca") || n.starts_with("Red de Pesca") => {
+                    partes.push("Herramienta para pescar".into())
+                }
+                n if n.starts_with("Hacha de Leñador") => {
+                    partes.push("Herramienta para talar".into())
+                }
+                n if n.starts_with("Piquete de Minero") => {
+                    partes.push("Herramienta para minar".into())
+                }
+                n if n.starts_with("Martillo de Herrero") => {
+                    partes.push("Herramienta de herrería".into())
+                }
+                n if n.starts_with("Serrucho") => partes.push("Herramienta de carpintería".into()),
+                _ => {}
+            }
+            if o.max_hit > 0 {
+                partes.push(format!(
+                    "Golpe {}",
+                    rango(o.min_hit as i32, o.max_hit as i32)
+                ));
+            }
+            if o.proyectil == 1 {
+                partes.push("a distancia".into());
+            }
+            if o.apunala == 1 {
+                partes.push("apuñala".into());
+            }
+            if o.envenena == 1 {
+                partes.push("envenena".into());
+            }
+            if o.staff_power > 0 {
+                partes.push(format!("poder mágico {}", o.staff_power));
+            }
+        }
+        OT_NUDILLOS | OT_FLECHAS if o.max_hit > 0 => {
+            partes.push(format!(
+                "Golpe {}",
+                rango(o.min_hit as i32, o.max_hit as i32)
+            ));
+            if o.envenena == 1 {
+                partes.push("envenena".into());
+            }
+            if o.paraliza == 1 {
+                partes.push("paraliza".into());
+            }
+        }
+        OT_ARMADURA | OT_ESCUDO | OT_CASCO if o.max_def > 0 => {
+            partes.push(format!(
+                "Defensa {}",
+                rango(o.min_def as i32, o.max_def as i32)
+            ));
+        }
+        OT_ARMADURA if o.ropaje > 0 => partes.push("Vestimenta, sin defensa".into()),
+        OT_GUITA => partes.push("Monedas de oro".into()),
+        OT_POCIONES => match o.tipo_pocion {
+            1 => partes.push(format!("Aumenta la agilidad {} por un rato", rango(mn, mx))),
+            2 => partes.push(format!("Aumenta la fuerza {} por un rato", rango(mn, mx))),
+            3 => partes.push(format!("Cura {} de vida", rango(mn, mx))),
+            4 => partes.push("Restaura maná (4% del máximo + nivel/2 + 40/nivel)".into()),
+            5 => partes.push("Quita la parálisis".into()),
+            6 => partes.push("Sube Liderazgo a 100".into()),
+            7 => partes.push("No tiene efecto".into()),
+            _ => {}
+        },
+        OT_POTS_INVI => partes.push("Te vuelve invisible".into()),
+        OT_LLAVES => partes.push("Abre y cierra puertas con llave".into()),
+        OT_PERGAMINOS => match hechizo(o.hechizo_index as i32) {
+            Some(h) => partes.push(format!("Enseña el hechizo {h}")),
+            None => partes.push("Enseña un hechizo".into()),
+        },
+        OT_MINERALES => partes.push("Se funde en lingotes".into()),
+        OT_BARCOS => partes.push("Sirve para navegar".into()),
+        OT_MONTURAS => partes.push("Sirve para montar".into()),
+        OT_RUNA => partes.push("Teletransporta a Nix (desde zona segura)".into()),
+        OT_PASAJES => match mapa(o.hasta_map) {
+            Some(m) if !m.is_empty() => partes.push(format!("Viaje a {m}")),
+            _ => partes.push(format!("Viaje al mapa {}", o.hasta_map)),
+        },
+        OT_INSTRUMENTOS => partes.push("Toca música".into()),
+        _ => {}
+    }
+    if o.defensa_magica_max > 0 {
+        partes.push(format!(
+            "defensa mágica {}",
+            rango(o.defensa_magica_min as i32, o.defensa_magica_max as i32)
+        ));
+    }
+    let mut s = partes.join(", ");
+    if let Some(c) = s.get(0..1) {
+        s = c.to_uppercase() + &s[1..];
+    }
+    s
+}
+
+fn texto(s: &str) -> String {
+    s.trim().to_string()
+}
+
+/// Valor de `Val(x) * k` como lo convierte el servidor (`CLng`, redondeo bancario).
+fn por(s: &str, k: f64) -> i64 {
+    vb6compat::num::clng(val(s) * k).map(i64::from).unwrap_or(0)
+}
+
+fn leer_npc(leer: &IniReader, n: i32, objetos: &BTreeMap<i32, Objeto>) -> Option<Npc> {
+    let sec = format!("NPC{n}");
+    if !leer.key_exists(&sec) {
+        return None;
+    }
+    let g = |k: &str| leer.get_value(&sec, k);
+    let atacable = val(&g("Attackable")) != 0.0;
+    let oro = por(&g("GiveGLD"), 40.0);
+    // NPCTirarOro (MODULO_NPCs.bas:691): nada si es <= 0 o exactamente 100001.
+    let oro = if oro <= 0 || oro == 100_001 { 0 } else { oro };
+    let mut drops = Vec::new();
+    let nro = val(&g("NROITEMS")).max(0.0) as i32;
+    if atacable {
+        for i in 1..=nro.min(ao_data::consts::MAX_INVENTORY_SLOTS as i32) {
+            let ln = g(&format!("Obj{i}"));
+            let obj = val(&read_field(1, &ln, 45)) as i32;
+            let cantidad = val(&read_field(2, &ln, 45)) as i32;
+            if obj <= 0 || cantidad <= 0 {
+                continue;
+            }
+            let Some(o) = objetos.get(&obj) else { continue };
+            drops.push(Drop {
+                obj,
+                nombre: o.nombre.clone(),
+                cantidad,
+                probabilidad: probabilidad_drop(),
+            });
+        }
+    }
+    Some(Npc {
+        nombre: texto(&g("Name")),
+        vida: val(&g("MaxHP")) as i64,
+        exp: por(&g("GiveEXP"), 200.0).max(0),
+        oro,
+        hostil: val(&g("Hostile")) != 0.0,
+        atacable,
+        tipo: val(&g("NpcType")) as i32,
+        min_hit: val(&g("MinHIT")) as i32,
+        max_hit: val(&g("MaxHIT")) as i32,
+        defensa: val(&g("DEF")) as i32,
+        drops,
+    })
+}
+
+/// Arma los datos.
+pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
+    let ruta_obj = origen.ruta("Dat/obj.dat");
+    let objs = load_objs_from(
+        &IniReader::load(&ruta_obj).with_context(|| format!("leyendo {}", ruta_obj.display()))?,
+    );
+    let hechizos = IniReader::load(&origen.ruta("Dat/Hechizos.dat"))
+        .map(|r| load_spells_from(&r))
+        .unwrap_or_default();
+    let ruta_npcs = origen.ruta("Dat/NPCs.dat");
+    let npcs_dat =
+        IniReader::load(&ruta_npcs).with_context(|| format!("leyendo {}", ruta_npcs.display()))?;
+
+    // Mapas: `NumMaps` de Dat/Map.dat; cada `.csm` del lugar que corresponda.
+    let map_dat = vb6compat::ini::ProfileFile::load(&origen.ruta("Dat/Map.dat"));
+    let num_maps = val(&map_dat.get("INIT", "NumMaps")).max(0.0) as i32;
+    let mut mapas = BTreeMap::new();
+    for m in 1..=num_maps {
+        let rel = format!("Maps/Mapa{m}.csm");
+        let paths = DataPaths::new(origen.base(&rel), origen.servidor.clone());
+        let dat = origen.ruta(&format!("Maps/Mapa{m}.dat"));
+        let lm = load_map_with_dat(&paths, &dat, m);
+        if !lm.exists {
+            continue;
+        }
+        let mut cuenta: BTreeMap<i32, u32> = BTreeMap::new();
+        for s in &lm.npc_spawns {
+            *cuenta.entry(s.npc_number as i32).or_default() += 1;
+        }
+        let zona_segura = (1..=100)
+            .any(|y| (1..=100).any(|x| lm.tiles.at(x, y).trigger == trigger::ZONASEGURA as i32));
+        // La cabecera del .csm (zona, terreno) aunque el mapa haya cortado la carga.
+        let cab = std::fs::read(paths.data(&rel))
+            .ok()
+            .and_then(|b| ao_data::maps::CsmFile::parse(&b).ok());
+        let (zona, terreno) = cab
+            .map(|c| {
+                (
+                    texto(&c.dat.zone).to_lowercase(),
+                    texto(&c.dat.terrain).to_lowercase(),
+                )
+            })
+            .unwrap_or_default();
+        let zona = zona.trim_matches('\0').to_string();
+        let terreno = terreno.trim_matches('\0').to_string();
+        mapas.insert(
+            m,
+            Mapa {
+                nombre: texto(&lm.info.name),
+                zona,
+                terreno,
+                pk: lm.info.pk,
+                zona_segura,
+                npcs: cuenta
+                    .into_iter()
+                    .map(|(npc, cantidad)| NpcEnMapa { npc, cantidad })
+                    .collect(),
+            },
+        );
+    }
+    let nombre_mapa = |n: i32| mapas.get(&n).map(|m: &Mapa| m.nombre.clone());
+    let nombre_hechizo = |n: i32| {
+        hechizos
+            .get(n)
+            .ok()
+            .map(|h| texto(&h.nombre))
+            .filter(|s| !s.is_empty())
+    };
+
+    let mut objetos = BTreeMap::new();
+    for (i, o) in objs.objs.iter().enumerate() {
+        let nombre = texto(&o.name);
+        if nombre.is_empty() {
+            continue;
+        }
+        objetos.insert(
+            i as i32 + 1,
+            Objeto {
+                nombre,
+                tipo: o.obj_type,
+                tipo_nombre: tipo_nombre(o.obj_type).to_string(),
+                grh: o.grh_index as i32,
+                valor: o.valor as i64,
+                min_hit: o.min_hit as i32,
+                max_hit: o.max_hit as i32,
+                min_def: o.min_def as i32,
+                max_def: o.max_def as i32,
+                nivel: o.min_elv as i32,
+                clases_prohibidas: o
+                    .clase_prohibida
+                    .iter()
+                    .filter(|&&c| c > 0)
+                    .map(|&c| clase_nombre(c).to_string())
+                    .collect(),
+                descripcion: texto(&o.texto),
+                efecto: efecto(o, &nombre_hechizo, &nombre_mapa),
+                newbie: o.newbie != 0,
+            },
+        );
+    }
+
+    let mut npcs = BTreeMap::new();
+    for m in mapas.values() {
+        for e in &m.npcs {
+            if let std::collections::btree_map::Entry::Vacant(v) = npcs.entry(e.npc) {
+                if let Some(n) = leer_npc(&npcs_dat, e.npc, &objetos) {
+                    v.insert(n);
+                }
+            }
+        }
+    }
+    // Los NPCs que no existen en NPCs.dat no aparecen en el juego (OpenNPC devuelve 0).
+    for m in mapas.values_mut() {
+        m.npcs.retain(|e| npcs.contains_key(&e.npc));
+    }
+    Ok(Datos {
+        version: VERSION,
+        objetos,
+        npcs,
+        mapas,
+    })
+}
+
+/// Arma los datos y los escribe en `salida` (crea la carpeta si hace falta).
+pub fn escribir(origen: &Origen, salida: &Path) -> anyhow::Result<Datos> {
+    let d = armar(origen)?;
+    if let Some(dir) = salida.parent() {
+        if !dir.as_os_str().is_empty() {
+            std::fs::create_dir_all(dir).with_context(|| format!("creando {}", dir.display()))?;
+        }
+    }
+    let json = serde_json::to_string(&d)?;
+    std::fs::write(salida, json).with_context(|| format!("escribiendo {}", salida.display()))?;
+    Ok(d)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn servidor() -> PathBuf {
+        Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Servidor")
+    }
+
+    /// Valores sacados a mano de `Servidor/Dat/NPCs.dat` y `Servidor/Dat/obj.dat`.
+    #[test]
+    fn datos_del_servidor() {
+        if !servidor().join("Dat").is_dir() {
+            return;
+        }
+        let d = armar(&Origen {
+            servidor: servidor(),
+            editados: None,
+        })
+        .unwrap();
+        // [NPC501] Lobo: GiveEXP=115, GiveGLD=3, MaxHP=75, NROITEMS=1, Obj1=414-1.
+        let lobo = &d.npcs[&501];
+        assert_eq!(lobo.nombre, "Lobo");
+        assert_eq!(lobo.vida, 75);
+        assert_eq!(lobo.exp, 115 * 200);
+        assert_eq!(lobo.oro, 3 * 40);
+        assert!(lobo.hostil);
+        assert_eq!(
+            lobo.drops,
+            vec![Drop {
+                obj: 414,
+                nombre: "Piel de Lobo".into(),
+                cantidad: 1,
+                probabilidad: 0.09
+            }]
+        );
+        // [OBJ38] Poción Roja: TipoPocion=3, MinModificador=30, MaxModificador=30.
+        assert_eq!(d.objetos[&38].nombre, "Poción Roja");
+        assert_eq!(d.objetos[&38].efecto, "Cura 30 de vida");
+        assert_eq!(d.objetos[&38].valor, 20);
+        // [OBJ26] Pollo: ObjType=1, MinHam=75.
+        assert_eq!(d.objetos[&26].efecto, "Quita 75 de hambre");
+        // Mapa 1: Ullathorpe, ciudad, Pk=0 en mapa1.dat ⇒ se puede pelear.
+        let m1 = &d.mapas[&1];
+        assert_eq!(m1.nombre, "Ullathorpe");
+        assert_eq!(m1.zona, "ciudad");
+        assert!(m1.pk);
+        // Map.dat tiene NumMaps=851: el mapa 859 (Pk=1) no lo carga el servidor.
+        assert!(!d.mapas.contains_key(&859));
+    }
+
+    /// Los editados reemplazan al original; los mapas sin distinguir mayúsculas.
+    #[test]
+    fn editados_encima() {
+        if !servidor().join("Dat").is_dir() {
+            return;
+        }
+        let tmp = std::env::temp_dir().join(format!("coverao-datos-test-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&tmp);
+        std::fs::create_dir_all(tmp.join("Dat")).unwrap();
+        std::fs::create_dir_all(tmp.join("Maps")).unwrap();
+        // NPCs.dat editado: el Lobo da GiveGLD=10 y tira 2 objetos.
+        std::fs::write(
+            tmp.join("Dat/npcs.DAT"),
+            "[NPC501]\r\nName=Lobo Editado\r\nAttackable=1\r\nHostile=1\r\nGiveEXP=1.5\r\nGiveGLD=10\r\nMaxHP=80\r\nNROITEMS=2\r\nObj1=414-3\r\nObj2=38-5\r\n",
+        )
+        .unwrap();
+        // El mapa 2 editado (con otro nombre de archivo en mayúsculas) es una copia del 1.
+        std::fs::copy(
+            servidor().join("Maps/mapa1.csm"),
+            tmp.join("Maps/MAPA2.CSM"),
+        )
+        .unwrap();
+        let d = armar(&Origen {
+            servidor: servidor(),
+            editados: Some(tmp.clone()),
+        })
+        .unwrap();
+        let _ = std::fs::remove_dir_all(&tmp);
+        let lobo = &d.npcs[&501];
+        assert_eq!(lobo.nombre, "Lobo Editado");
+        assert_eq!(lobo.exp, 300);
+        assert_eq!(lobo.oro, 400);
+        assert_eq!(lobo.drops.len(), 2);
+        assert_eq!((lobo.drops[1].obj, lobo.drops[1].cantidad), (38, 5));
+        assert_eq!(d.mapas[&2].nombre, "Ullathorpe");
+        // Con el NPCs.dat editado, los NPCs que no están ahí no aparecen.
+        assert!(d.mapas[&2].npcs.iter().all(|e| d.npcs.contains_key(&e.npc)));
+    }
+
+    #[test]
+    fn efecto_de_armas_y_armaduras() {
+        let nada = |_: i32| None;
+        let arma = ObjData {
+            obj_type: OT_WEAPON,
+            min_hit: 4,
+            max_hit: 8,
+            ..Default::default()
+        };
+        assert_eq!(efecto(&arma, &nada, &nada), "Golpe 4-8");
+        let casco = ObjData {
+            obj_type: OT_ARMADURA,
+            min_def: 2,
+            max_def: 5,
+            ..Default::default()
+        };
+        assert_eq!(efecto(&casco, &nada, &nada), "Defensa 2-5");
+        let roja = ObjData {
+            obj_type: OT_POCIONES,
+            tipo_pocion: 3,
+            min_modificador: 30,
+            max_modificador: 50,
+            ..Default::default()
+        };
+        assert_eq!(efecto(&roja, &nada, &nada), "Cura 30-50 de vida");
+    }
+}

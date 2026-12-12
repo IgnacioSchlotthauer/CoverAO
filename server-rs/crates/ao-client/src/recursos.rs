@@ -22,6 +22,12 @@ pub struct Recursos {
     pub streams: Vec<Stream>,
     texturas: HashMap<u32, Option<Texture2D>>,
     interfaces: HashMap<String, Option<Texture2D>>,
+    /// Píxeles de las imágenes de `Interfaces/` (para reescalarlas con calidad).
+    pixeles: HashMap<String, Option<std::rc::Rc<ao_recursos::imagen::Rgba>>>,
+    /// Imágenes reescaladas al tamaño en píxeles físicos en que se dibujan (una por imagen).
+    hq: HashMap<String, (u32, u32, Texture2D)>,
+    /// Fondo de las ventanas medievales.
+    fondo_ventanas: Option<Option<Texture2D>>,
     pub fuente: Font,
     pub fuente_negrita: Font,
     /// Material de mezcla aditiva (partículas con `AlphaBlend`).
@@ -152,6 +158,9 @@ impl Recursos {
             streams,
             texturas: HashMap::new(),
             interfaces: HashMap::new(),
+            pixeles: HashMap::new(),
+            hq: HashMap::new(),
+            fondo_ventanas: None,
             fuente,
             fuente_negrita,
             aditivo,
@@ -195,6 +204,66 @@ impl Recursos {
             })
             .ok();
         self.interfaces.insert(nombre.to_string(), t.clone());
+        t
+    }
+
+    fn pixeles_de(&mut self, clave: &str) -> Option<std::rc::Rc<ao_recursos::imagen::Rgba>> {
+        if let Some(p) = self.pixeles.get(clave) {
+            return p.clone();
+        }
+        let img = if let Some(n) = clave.strip_prefix('@') {
+            ao_recursos::imagen::decodificar(bytes_incrustada(n)).ok()
+        } else {
+            leer(&self.dir, &format!("Interfaces/{clave}")).and_then(|b| ao_recursos::imagen::decodificar(&b)).ok()
+        };
+        let img = img.map(std::rc::Rc::new);
+        self.pixeles.insert(clave.to_string(), img.clone());
+        img
+    }
+
+    /// La imagen `nombre` de `Interfaces/` (o `@nombre` para una incrustada) reescalada con
+    /// Lanczos a `ancho`×`alto` píxeles físicos, para dibujarla 1:1 sin el borroneo del filtro
+    /// lineal al agrandar. Si `generar` es `false` sólo devuelve la que ya esté hecha a ese
+    /// tamaño (mientras se arrastra el borde de la ventana no se recalcula en cada cuadro).
+    pub fn interfaz_hq(&mut self, nombre: &str, ancho: u32, alto: u32, generar: bool) -> Option<Texture2D> {
+        if let Some((w, h, t)) = self.hq.get(nombre) {
+            if *w == ancho && *h == alto {
+                return Some(t.clone());
+            }
+        }
+        if !generar || ancho == 0 || alto == 0 || ancho > 8192 || alto > 8192 {
+            return None;
+        }
+        let img = self.pixeles_de(nombre)?;
+        let px = crate::reescalar::reescalar(&img.px, img.ancho, img.alto, ancho, alto)?;
+        let t = Texture2D::from_rgba8(ancho as u16, alto as u16, &px);
+        t.set_filter(FilterMode::Nearest);
+        self.hq.insert(nombre.to_string(), (ancho, alto, t.clone()));
+        Some(t)
+    }
+
+    /// Fondo de las ventanas con el estilo medieval: el castillo de `Main.jpg` (la parte que
+    /// tapa el mundo) suavizado, para que las letras se lean encima.
+    pub fn fondo_ventanas(&mut self) -> Option<Texture2D> {
+        if let Some(t) = &self.fondo_ventanas {
+            return t.clone();
+        }
+        let t = self.pixeles_de("Main.jpg").and_then(|img| {
+            let (x0, y0, w, h) = (14u32, 137u32, 544u32, 416u32);
+            if img.ancho < x0 + w || img.alto < y0 + h {
+                return None;
+            }
+            let mut px = Vec::with_capacity((w * h * 4) as usize);
+            for y in y0..y0 + h {
+                let i = ((y * img.ancho + x0) * 4) as usize;
+                px.extend_from_slice(&img.px[i..i + (w * 4) as usize]);
+            }
+            let px = crate::reescalar::desenfocar(&px, w, h, 1.5)?;
+            let t = Texture2D::from_rgba8(w as u16, h as u16, &px);
+            t.set_filter(FilterMode::Linear);
+            Some(t)
+        });
+        self.fondo_ventanas = Some(t.clone());
         t
     }
 

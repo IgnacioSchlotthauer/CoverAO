@@ -46,6 +46,18 @@ pub struct Macro {
     pub hechizo: u8,
     /// Casilla del inventario (1..).
     pub casilla: u8,
+    /// Auto-usar: mientras se mantiene apretada la tecla (o el botón del mouse sobre el cuadro)
+    /// la acción se repite (ver `clasica::atender_auto_usar`). Sin la clave en el archivo vale lo
+    /// de fábrica: prendido en los macros 10 y 11 (ver [`Config::auto_usar`]).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub auto: Option<bool>,
+}
+
+impl Macro {
+    /// ¿La acción se puede repetir manteniendo la tecla? Equipar no (alternaría puesto/sacado).
+    pub fn repetible(&self) -> bool {
+        matches!(self.accion, 1 | 2 | 4 | 5)
+    }
 }
 
 /// Cantidad de macros (F1 a F11).
@@ -106,6 +118,12 @@ pub struct Video {
     pub suavizado: bool,
     /// Mostrar los FPS en pantalla.
     pub mostrar_fps: bool,
+    /// Interfaz clásica *mejorada* (por defecto): el mismo dibujo y los mismos colores del
+    /// cliente viejo, pero nítido a cualquier tamaño (imágenes reescaladas con Lanczos, el mundo
+    /// con píxeles parejos, textos con sombra, barras con degradé y las ventanas con el estilo
+    /// medieval del juego). `false` = *clásico exacto*: como se veía el viejo (imagen de 800×600
+    /// estirada, textos planos y las ventanas grises de Windows).
+    pub clasica_mejorada: bool,
 }
 
 impl Default for Video {
@@ -118,6 +136,7 @@ impl Default for Video {
             alto: 768,
             suavizado: true,
             mostrar_fps: false,
+            clasica_mejorada: true,
         }
     }
 }
@@ -277,6 +296,19 @@ pub fn carpeta_exe() -> PathBuf {
 }
 
 impl Config {
+    /// ¿El macro `i` se auto-usa al mantener su tecla? Por defecto sólo los dos últimos (10 y
+    /// 11), como venían.
+    pub fn auto_usar(&self, i: usize) -> bool {
+        let m = self.macros.get(i);
+        let fabrica = i >= MAX_MACROS - 2;
+        m.and_then(|m| m.auto).unwrap_or(fabrica) && m.is_some_and(|m| m.repetible())
+    }
+
+    /// Valor de la casilla "Auto-usar" del macro `i` (aunque la acción no sea repetible).
+    pub fn auto_marcado(&self, i: usize) -> bool {
+        self.macros.get(i).and_then(|m| m.auto).unwrap_or(i >= MAX_MACROS - 2)
+    }
+
     /// ¿Interfaz del cliente viejo?
     pub fn clasica(&self) -> bool {
         !self.juego.interfaz.trim().eq_ignore_ascii_case("nueva")
@@ -306,6 +338,15 @@ impl Config {
             self.version = VERSION;
         }
         self.macros.resize(MAX_MACROS, Macro::default());
+        // La acción 5 ("auto-usar ítem", sólo F10/F11) pasó a ser "usar ítem" con la casilla
+        // Auto-usar, que ahora tiene cualquier macro.
+        for m in &mut self.macros {
+            if m.accion == 5 {
+                m.accion = 4;
+                m.auto = Some(true);
+            }
+        }
+        self.teclas.normalizar_macros();
     }
 
     /// Lee `ruta`. Devuelve la configuración y, si hubo un problema, el aviso para el registro.
@@ -391,6 +432,31 @@ mod tests {
         assert_eq!(c.teclas.agarrar, "Q");
         assert_eq!(c.macros.len(), MAX_MACROS);
         assert!(c.clasica());
+    }
+
+    #[test]
+    fn auto_usar_de_fabrica_y_migracion() {
+        let mut c: Config = toml::from_str("version = 2\n[[macros]]\naccion = 4\ncasilla = 3\n").unwrap();
+        c.migrar();
+        assert_eq!(c.macros.len(), MAX_MACROS);
+        assert!(!c.auto_usar(0));
+        assert!(!c.auto_usar(10), "sin acción no hay nada que repetir");
+        c.macros[10] = Macro { accion: 5, casilla: 2, ..Default::default() };
+        c.migrar();
+        assert_eq!(c.macros[10].accion, 4);
+        assert!(c.auto_usar(10));
+        c.macros[9] = Macro { accion: 2, hechizo: 1, ..Default::default() };
+        assert!(c.auto_usar(9), "10 y 11 vienen con auto-usar");
+        c.macros[9].auto = Some(false);
+        assert!(!c.auto_usar(9));
+        c.macros[0] = Macro { accion: 3, casilla: 1, auto: Some(true), ..Default::default() };
+        assert!(!c.auto_usar(0), "equipar no se repite");
+        // Se guarda y se lee igual.
+        let t = toml::to_string_pretty(&c).unwrap();
+        let mut c2: Config = toml::from_str(&t).unwrap();
+        c2.migrar();
+        assert_eq!(c2.macros, c.macros);
+        assert!(c2.video.clasica_mejorada);
     }
 
     #[test]

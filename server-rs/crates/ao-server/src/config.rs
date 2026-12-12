@@ -175,6 +175,17 @@ pub struct Compat {
     /// Vida mínima ganada por nivel (D-067). `0` = fórmula del VB6 (puede bajar la vida).
     #[serde(default = "uno")]
     pub vida_minima_por_nivel: i16,
+    /// La runa se puede usar muerto (desde cualquier mapa) y con `UseItem` (D-071). El VB6
+    /// sólo la atiende al equiparla, y equipar está prohibido a los muertos.
+    #[serde(default = "yes")]
+    pub runa_muerto: bool,
+    /// La poción violeta cura el veneno como en AO y la de Remover Parálisis saca la parálisis (D-072).
+    #[serde(default = "yes")]
+    pub pocion_violeta_cura_veneno: bool,
+    /// `/HOGAR` muerto lleva al sacerdote de la ciudad de hogar (D-073); el VB6 movía al usuario
+    /// 1 a otro mapa por argumentos corridos (R-067).
+    #[serde(default = "yes")]
+    pub corregir_hogar: bool,
 }
 
 fn uno() -> i16 {
@@ -198,6 +209,9 @@ impl Default for Compat {
             cuenta_diferida_al_salir: true,
             corregir_nombre_mapa: true,
             vida_minima_por_nivel: 1,
+            runa_muerto: true,
+            pocion_violeta_cura_veneno: true,
+            corregir_hogar: true,
         }
     }
 }

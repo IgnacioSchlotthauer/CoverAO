@@ -735,7 +735,7 @@ impl App {
 impl App {
     /// Sólo para probar el aspecto de las ventanas sin armar la situación en el juego (con la
     /// variable de entorno `COVERAO_PRUEBAS`): `/PROBARVENTANA HERRERO|CARPINTERO|COMERCIO|
-    /// LIDER|FUNDAR|ENTRENADOR|PAZ|INFO|PETICION`. Los botones mandan los paquetes de verdad.
+    /// LIDER|FUNDAR|ENTRENADOR|PAZ|INFO|PETICION|BOVEDA|ESTADISTICAS|PARTY`. Los botones mandan los paquetes de verdad.
     fn probar_ventana(&mut self, que: &str) {
         use ao_protocol::server::{CarpItem, SmithItem};
         let smith = |n: &str, h, p, o, i| SmithItem { name: n.into(), ling_h: h, ling_p: p, ling_o: o, index: i };
@@ -766,7 +766,10 @@ impl App {
             }
             "INFO" => self.v.info = Some(("Detalles del Clan".into(), vec!["Nombre: Legion".into(), "Fundador: Rustico".into(), String::new(), "Codex:".into(), "Respetar a los compañeros.".into()])),
             "PETICION" => self.v.peticion = Some("Quiero entrar al clan porque me gusta pescar.".into()),
-            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO o PETICION."),
+            "BOVEDA" => self.v.banco = Some(VBanco { cantidad: "1".into(), ..Default::default() }),
+            "ESTADISTICAS" => self.v.estadisticas = true,
+            "PARTY" => self.v.party = true,
+            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO, PETICION, BOVEDA, ESTADISTICAS o PARTY."),
         }
     }
 }

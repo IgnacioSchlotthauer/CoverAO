@@ -89,7 +89,7 @@ Capturas de la primera tanda en `/tmp/claude-0/s/767515141981/scratchpad/cliente
 - Party y "¿Querés salir?" no tienen formulario en el fuente: quedan con el estilo de Windows.
   Quests y Torneos tampoco existen en el fuente: siguen diciendo "No disponible en este servidor.".
 - Para ver las ventanas sin armar la situación: con `COVERAO_PRUEBAS=1`, el comando
-  `/PROBARVENTANA HERRERO|CARPINTERO|COMERCIO|LIDER|FUNDAR|ENTRENADOR|PAZ|INFO|PETICION` las abre
+  `/PROBARVENTANA HERRERO|CARPINTERO|COMERCIO|LIDER|FUNDAR|ENTRENADOR|PAZ|INFO|PETICION|BOVEDA|ESTADISTICAS|PARTY` las abre
   con datos de ejemplo (sólo para desarrollo; los botones mandan paquetes de verdad: el servidor
   corta la conexión si se cierra el comercio de ejemplo sin estar comerciando).
 
@@ -99,7 +99,7 @@ Capturas de la primera tanda en `/tmp/claude-0/s/767515141981/scratchpad/cliente
   gráfico del ítem asignado (usar/equipar), el 609 para hechizos y el 17506 para comandos.
 - **Auto-usar (decisión nuestra, el viejo no lo tiene)**: en el fuente los F se atienden en
   `Form_KeyUp` (una vez por apretada) y "Usar" de un macro respeta `UseItemWithU` (450 ms). Como
-  los jugadores lo piden, F10 y F11 tienen una opción más: *Auto-usar ítem (mantener)*. Mientras se
+  los jugadores lo piden, F10 y F11 (hoy cualquier cuadro, ver la cuarta tanda) tienen una opción más: *Auto-usar ítem (mantener)*. Mientras se
   mantiene la tecla (o el botón del mouse sobre el cuadro) se usa el ítem de la casilla elegida.
   El servidor (`intervalo_permite_usar`) acepta un `UseItem` cada `IntervaloUserPuedeUsar` (125 ms
   en `Server.ini`) y **expulsa al 20.º seguido que llega antes de tiempo**. Por eso se manda uno
@@ -107,7 +107,7 @@ Capturas de la primera tanda en `/tmp/claude-0/s/767515141981/scratchpad/cliente
   la tuvo se espera 600 ms. Con la conexión trabada 3 s salen a lo sumo 6 (test
   `ritmo_del_auto_usar`). Probado: 3 s con F10 sobre Manzanas → 20 usadas; 2 s con F11 sobre
   Pociones Rojas → 14 usadas, vida 5 → 56, sin expulsión ni usos rechazados.
-- **Tecla de cada macro**: en Opciones → *Configurar Teclas* hay "Macro 1" … "Macro 11"
+- **Tecla de cada macro** (hoy en Opciones → solapa *Macros*, ver la cuarta tanda): "Macro 1" … "Macro 11"
   (por defecto F1…F11, `[teclas] macros` en el `.toml`; un `.toml` viejo sin ese campo toma
   F1…F11). La ventana de asignar acción y la ayuda del cuadro muestran la tecla elegida. Si la
   tecla de un macro con acción coincide con la de otra acción, gana el macro (como ya pasaba con
@@ -126,8 +126,71 @@ en (602,145) y el texto de la posición centrado en x = 667 (en el fuente `Label
 texto queda a ±1 px del viejo en centro y altura; lo que sigue distinto es el ancho, porque
 DejaVu Sans Bold es más ancha que Tahoma Bold (p. ej. "39700" ocupa 28 px contra 24).
 
+**Cuarta tanda: clásica mejorada, Opciones nuevas, macros y descripciones** — capturas en
+`/tmp/claude-0/s/767515141981/scratchpad/cliente-rs/clasica4/`.
+- `[video] clasica_mejorada` (por defecto `true`; Opciones → Video → *Calidad de la interfaz*:
+  "Clásico mejorado (nítido)" / "Clásico exacto (como el viejo)"). Mismo dibujo, lugares y
+  colores; cambia cómo se dibuja:
+  - Las imágenes de `Interfaces/` se reescalan con Lanczos3 (`src/reescalar.rs`, crate `image`)
+    al tamaño exacto en píxeles de la pantalla y se dibujan 1:1 (`Recursos::interfaz_hq`, se
+    rehacen 0,25 s después de que el tamaño deja de cambiar). Nada queda borroso al agrandar.
+  - El mundo se dibuja a un múltiplo entero (k = ⌈escala⌉, hasta 4) y se achica con filtro lineal
+    ("sharp bilinear"): píxeles parejos sin el borroso del estirado.
+  - Letra Liberation Sans (métricas de Arial, ancho parecido a Tahoma; licencia OFL en
+    `assets/LICENCIA-Liberation.txt`) Regular y Bold incrustada; los textos se ajustan al píxel
+    físico. DejaVu sigue para la interfaz "nueva".
+  - `Ui::texto_caja`: cada texto del HUD va en el recuadro medido del `Main.jpg` (nombre,
+    experiencia, nivel, barras, oro 709,384 71×10, posición, FU/AG, pestañas del chat), centrado
+    por la altura de las mayúsculas y achicando la letra si no entra: el oro ya no se sale del
+    cuadro con ningún tamaño de ventana ni en pantalla completa. En la mejorada van en negrita con
+    sombra (o contorno de 1 px físico sobre las barras); en la exacta, planos.
+  - Barras con borde limpio, degradé suave y brillo arriba (`Ui::relleno_barra`).
+  - Ventanas sin imagen (`frmOpciones`, herrero, carpintero, comercio entre usuarios, clanes,
+    party, macros, info…): en la mejorada, estilo medieval como el launcher (fondo del castillo
+    de `Main.jpg` desenfocado y oscurecido, bordes plateados con bisel, título en DejaVu Serif
+    Bold dorado, tildes rojas, selección bordó); en la exacta, las grises de Windows de antes.
+  - `high_dpi: true`: en Windows con escala 125 %/150 % la ventana se agranda una vez al tamaño
+    configurado en puntos y se dibuja con los píxeles reales (antes se veía estirada y borrosa).
+    No se pudo probar acá (X11 sin DPI alto en `miniquad`).
+- **Opciones (F5)** rehecha en solapas como el cliente de referencia (AO20: Jugabilidad / Audio /
+  Video) más Teclas y Macros, 600×420, centrada, marcos con título, etiquetas y controles en
+  grilla, misma letra en todo, *Cancelar* / *Aceptar* abajo (los cambios se guardan al aceptar).
+  Jugabilidad: interfaz, movimiento (flechas/WASD), servidor, información (mapa, ayuda, web,
+  cambiar contraseña, rutas). Audio: deslizadores con %. Video: calidad mejorada/exacta,
+  suavizado, pantalla completa, VSync, límite de FPS, tamaño de ventana (5 tamaños). Teclas: dos
+  columnas, en rojo las repetidas, Escape cancela y Retroceso borra. Macros: ver abajo.
+- **Macros**: solapa Macros con una fila por cuadro: tecla (se cambia con un clic), qué hace y
+  *Auto-usar (mantener)*; botones "Teclas F1 a F11" y "Teclas 1 a 0" (como los atajos 1-0 de
+  AO20). `[[macros]] auto = true|false` en el `.toml` (sin la clave: sí en los dos últimos
+  cuadros, como antes; un `accion = 5` viejo se pasa a "usar" + auto). Auto-usar sirve para
+  cualquier cuadro y acción repetible: ítems (150 ms con respuesta del servidor, 600 ms sin), hechizos
+  (cuando el anterior terminó, respetando el intervalo de hechizos y no más de uno cada 0,7 s) y
+  comandos (uno por segundo). Equipar no se repite. Cada cuadro muestra arriba la tecla en corto
+  (como AO20: F1, G, Supr, N1…) y "AUTO" si se repite; borde verde mientras se está repitiendo;
+  al pasar el mouse, ayuda con la acción, la tecla y si se auto-usa. "Asignar acción" rehecha
+  (acción, comando, *Auto-usar*, *Quitar* / *Cancelar* / *Aceptar*). Probado contra el servidor
+  local: mantener G 2 s con Pociones Rojas → 36 a 22; mantener el botón del mouse sobre el cuadro
+  1,5 s → 22 a 12; F1 con `/ONLINE` y auto 3,2 s → 4 respuestas; sin expulsión. Los hechizos con
+  auto no se probaron jugando (el personaje de prueba no tiene maná).
+- **Descripción de los objetos** (`src/info_objetos.rs`): al pasar el mouse por el inventario,
+  la bóveda, el comercio o la lista del herrero/carpintero aparece una ayuda como la de AO20
+  ("Nombre (cantidad)" y golpe/defensa mín/máx) con lo que trae `Init/coverao-datos.json`
+  (`crate::datos_juego`, del otro módulo): tipo, golpe, defensa, efecto, nivel mínimo, clases que
+  no lo pueden usar, newbie, valor (o el precio del comerciante, o lo que hace falta para
+  construirlo) y la descripción. Se busca por número de objeto (`ChangeInventorySlot`) y si no
+  por nombre. Sin el archivo muestra lo que manda el servidor (nombre, cantidad, golpe, defensa,
+  precio). El archivo se busca en la carpeta de recursos y, si no, al lado del `.exe`.
+- Otros arreglos: campos de texto altos (noticias del clan, descripción) en varias líneas desde
+  arriba; listas que cortan con "..." en vez de meterse bajo la barra o el borde; herrero y
+  carpintero con ayuda por fila; *Creación de un Clan* con la etiqueta junto a su campo y el foco
+  puesto; comercio entre usuarios con casillas del tema y el cuadro del ítem con borde; franja de
+  oro de la bóveda en el tema; números de Estadísticas centrados en sus recuadros; Alt+Enter ya no
+  abre el chat; `texto_caja` usa los colores del tema (en la exacta, "Dirección"/"Puerto" se
+  veían casi blancos sobre gris). `/PROBARVENTANA` ahora también tiene BOVEDA, ESTADISTICAS y
+  PARTY.
+
 **Distinto del viejo (a propósito o pendiente)**
-- Fuente DejaVu Sans en vez de Tahoma; textos a la resolución de la pantalla.
+- Fuente Liberation Sans (Arial) en vez de Tahoma; textos a la resolución de la pantalla.
 - *Quests* y *Torneos* dicen "No disponible en este servidor." (el servidor no los tiene).
 - La X de `frmMain` pregunta antes de salir (el viejo cerraba directo); minimizar no hace nada
   (la ventana es del sistema).
@@ -138,9 +201,10 @@ DejaVu Sans Bold es más ancha que Tahoma Bold (p. ej. "39700" ocupa 28 px contr
 - Ping arriba a la derecha de la vista y aviso de "Estás muerto" (no estaban).
 - *Guardar* en Estadísticas guarda sin el cartel de confirmación del viejo; en la lista de clanes
   *Solicitar Ingreso* se ve siempre (en el `.frm` estaba oculto y se mostraba por código).
-- `frmOpciones` conserva las opciones de este cliente (pantalla completa, VSync, WASD, FPS…) en
-  el marco de interfaz del viejo; el tamaño de ventana sólo se cambia en el `.toml`.
-- Auto-usar en F10/F11 (ver arriba): el viejo no lo tenía.
+- `frmOpciones` es otra: solapas Jugabilidad / Audio / Video / Teclas / Macros (ver la cuarta
+  tanda), con las opciones de este cliente y el tamaño de la ventana.
+- Auto-usar en los macros (ver arriba): el viejo no lo tenía.
+- Ayuda con la descripción de los objetos al pasar el mouse (el viejo sólo mostraba el nombre).
 - La pantalla de conectar tiene dirección/puerto editables en vez de la lista de servidores.
 - Configuraciones viejas (`coverao.toml` sin `version`, con WASD): se pasan solas a las teclas
   del viejo con *WASD también camina* activado y agarrar/domar en Q/Z (`Config::migrar`).
@@ -242,7 +306,9 @@ con `xdotool`. Capturas en
 - Interfaz dibujada sobre un lienzo virtual 800×600 (las coordenadas de los formularios viejos)
   escalado con barras; el mundo se dibuja en un render target de 544×416 y se escala, y los textos
   (nombres, globos) se dibujan a la resolución de la pantalla, recortados a la vista.
-- Fuente DejaVu Sans incluida en el ejecutable (`assets/`, licencia libre en `LICENCIA-DejaVu.txt`).
+- Fuentes incluidas en el ejecutable (`assets/`): DejaVu Sans y DejaVu Serif Bold (licencia en
+  `LICENCIA-DejaVu.txt`) y Liberation Sans Regular/Bold para la clásica (OFL,
+  `LICENCIA-Liberation.txt`).
 - Si el hilo de audio no puede abrir el dispositivo (PC sin placa, Wine sin audio), el panic del
   hilo se registra y `sonido::AUDIO_ROTO` desactiva el sonido; un `.wav` dañado tampoco cierra el
   juego (`cargar_seguro`).
@@ -261,5 +327,8 @@ con `xdotool`. Capturas en
 `ventanas.rs` (comercio, banco, clanes, opciones...), `clasica.rs` (interfaz clásica: frmMain,
 frmComerciar, frmBancoObj, frmMap, frmBindKey, macros, auto-usar), `mapa_mundo.rs` (mapa del mundo armado con los mapas), `clasica_ventanas.rs` (el resto de
 los formularios del viejo), `mundo.rs` (mapa, personajes, FX),
-`recursos.rs` (texturas e índices), `particulas.rs`, `sonido.rs`, `teclas.rs`, `ui.rs`,
-`config.rs`, `registro.rs`, `actualizar.rs`, `build.rs` (ALSA en Linux).
+`recursos.rs` (texturas e índices, imágenes reescaladas), `reescalar.rs` (Lanczos y
+desenfoque), `info_objetos.rs` (ayuda de los objetos), `datos_juego.rs` (lee
+`Init/coverao-datos.json`), `particulas.rs`, `sonido.rs`, `teclas.rs`, `ui.rs` (controles,
+estilos Windows y medieval, `texto_caja`), `config.rs`, `registro.rs`, `actualizar.rs`,
+`build.rs` (ALSA en Linux).

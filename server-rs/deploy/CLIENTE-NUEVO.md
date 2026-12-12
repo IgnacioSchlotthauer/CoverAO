@@ -36,11 +36,26 @@ internet o el servidor no responde, podés jugar igual con la versión que tené
 
 Por defecto el juego se ve **como el Cover AO de siempre**: la misma pantalla principal, el mismo
 inventario, las mismas barras, la misma consola y las mismas ventanas de comercio, bóveda y mapa.
-Las demás ventanas (opciones, estadísticas, clanes, herrero, carpintero, comercio entre usuarios,
+Las demás ventanas (estadísticas, clanes, herrero, carpintero, comercio entre usuarios,
 cantidad) también son las del viejo. Si preferís la interfaz nueva: Opciones (F5) → sacá *Interfaz clásica* (o poné
 `interfaz = "nueva"` en la sección `[juego]` del `coverao.toml`).
 
-## Teclas (las del cliente viejo; se cambian en Opciones → *Configurar Teclas*)
+**Clásico mejorado** (lo que viene puesto): el mismo dibujo, los mismos lugares y colores, pero
+nítido. Las imágenes se reescalan con buena calidad al tamaño de tu pantalla (no se ven borrosas
+al agrandar la ventana ni en pantalla completa), los textos usan una letra en negrita con sombra
+y cada número queda dentro de su recuadro (el oro, la vida, el nivel...), las barras tienen borde
+limpio y un degradé suave, y las ventanas que en el viejo eran grises de Windows (opciones,
+herrero, clanes, party...) tienen el estilo medieval del juego. Si lo querés exactamente como el
+viejo: Opciones → *Video* → **Clásico exacto (como el viejo)** (o `clasica_mejorada = false` en
+la sección `[video]` del `coverao.toml`). En Windows con la escala en 125 % o 150 % el juego se
+ve con los píxeles reales de la pantalla, sin estirarse.
+
+**Qué hace cada objeto**: dejá el mouse sobre un objeto del inventario, de la bóveda, del
+comerciante o de la lista del herrero/carpintero y aparece su descripción: tipo, golpe o
+defensa, qué hace, nivel mínimo, qué clases no lo pueden usar, valor o precio (o los materiales
+para construirlo) y el texto del objeto.
+
+## Teclas (las del cliente viejo; se cambian en Opciones → *Teclas*)
 
 | Acción | Tecla |
 |---|---|
@@ -75,16 +90,25 @@ viejo con *WASD también camina* activado, así seguís caminando igual.
 Abajo de la pantalla hay 11 cuadros, uno por tecla. Clic derecho en un cuadro (o clic en uno
 vacío) abre *Asignar acción*: **Enviar comando** (por ejemplo `MEDITAR`), **Lanzar hechizo
 elegido**, **Usar ítem elegido** o **Equipar ítem elegido** (toma el hechizo o el ítem que tengas
-marcado en ese momento). Después, la tecla F o un clic en el cuadro lo hace. Si una F no tiene
-macro, hace lo de la tabla de arriba (F4, F5, F6, F8, F11). La tecla de cada cuadro se cambia en
-Opciones → *Configurar Teclas* ("Macro 1" a "Macro 11").
+marcado en ese momento). Después, la tecla o un clic en el cuadro lo hace. Si una F no tiene
+macro, hace lo de la tabla de arriba (F4, F5, F6, F8, F11). Cada cuadro muestra arriba su tecla
+y, si pasás el mouse, qué hace.
 
-**Auto-usar (F10 y F11)**: en los dos últimos cuadros *Asignar acción* tiene una opción más,
-**Auto-usar ítem (mantener)**. Marcá la poción (o lo que quieras) en el inventario, elegí esa
-opción y *Aceptar*. Mientras mantengas apretada la tecla (o el botón del mouse sobre el cuadro) se
-usa ese objeto una y otra vez, unas 6 o 7 veces por segundo: lo más rápido que acepta el
-servidor, así nunca te rechaza un uso ni te saca por "modificación de intervalos". Se corta al
-soltar, si se acaba el objeto, si morís o si abrís el chat o una ventana.
+La tecla de cada cuadro se cambia en Opciones (F5) → solapa **Macros**: una fila por macro con
+su tecla (clic en la tecla y apretá la nueva), lo que hace y la casilla **Auto-usar**. Los botones
+*Teclas F1 a F11* y *Teclas 1 a 0* ponen todas de una vez.
+
+**Auto-usar (mantener apretado)**: con la casilla marcada (en la solapa Macros o en *Asignar
+acción*), mientras mantengas apretada la tecla (o el botón del mouse sobre el cuadro) la acción
+se repite sola. Viene marcada en los dos últimos cuadros (F10 y F11), y el cuadro dice "AUTO".
+- **Usar ítem** (pociones, comida): unas 6 o 7 veces por segundo, lo más rápido que acepta el
+  servidor, así nunca te rechaza un uso ni te saca por "modificación de intervalos".
+- **Lanzar hechizo**: lo vuelve a lanzar cuando el anterior terminó, respetando el tiempo entre
+  hechizos.
+- **Enviar comando**: uno por segundo.
+- **Equipar** no se repite.
+Se corta al soltar, si se acaba el objeto, si morís o si abrís el chat o una ventana. El cuadro
+se marca en verde mientras se está repitiendo.
 
 **Macro de trabajo (F8)**: hacé clic una vez en el agua, el árbol o la mina con la herramienta y
 apretá F8: el juego repite el trabajo solo hasta que lo vuelvas a apretar, ataques o hagas doble
@@ -127,16 +151,19 @@ lado de cada skill suman o restan; **Guardar** los asigna (cerrar sin guardar lo
 
 ## Opciones (F5)
 
-Con la interfaz clásica es la ventana de opciones del viejo:
-- **Sonidos**: música y sonido habilitados, cada uno con su volumen.
-- **Interfaz**: *Interfaz clásica*, nombres, pantalla completa, sincronización vertical, suavizado,
-  mostrar FPS, preguntar la cantidad al tirar, recordar la cuenta, *WASD también camina*, y abajo
-  el límite de FPS.
-- **Configurar Teclas**: clic en una acción y apretá la tecla nueva. *Teclas por defecto* vuelve a
-  las del cliente viejo.
-- **Mapa del Juego** abre el mapa del mundo (armado con los mapas del juego: el recuadro amarillo
-  es el mapa donde estás y el punto rojo, vos; pasá el mouse para ver el nombre de cada mapa;
-  los íconos de la izquierda cambian entre superficie e inframundo); **Cerrar y Guardar** guarda todo.
+Con la interfaz clásica es una ventana con solapas (como el Argentum Online de referencia):
+- **Jugabilidad**: *Interfaz clásica*, nombres de los personajes, preguntar la cantidad al tirar,
+  recordar la cuenta, buscar actualizaciones, mostrar FPS; *Las flechas caminan* y *WASD también
+  camina*; dirección y puerto del servidor; **Mapa del juego** (armado con los mapas del juego: el
+  recuadro amarillo es el mapa donde estás y el punto rojo, vos; pasá el mouse para ver el nombre
+  de cada mapa), ayuda, página web y cambiar la contraseña.
+- **Audio**: efectos y música, cada uno con su volumen.
+- **Video**: *Clásico mejorado* o *Clásico exacto*, suavizado del mundo, pantalla completa,
+  sincronización vertical, límite de FPS y el tamaño de la ventana.
+- **Teclas**: clic en una acción y apretá la tecla nueva (Escape cancela, Retroceso la borra). En
+  rojo las que están repetidas. *Teclas por defecto* vuelve a las del cliente viejo.
+- **Macros**: la tecla y el *Auto-usar* de cada cuadro de macro (ver arriba).
+Abajo, **Aceptar** guarda todo y **Cancelar** deja todo como estaba.
 
 Con la interfaz nueva las mismas opciones están en pestañas (Video, Sonido, Teclas, Juego,
 Servidor). El tamaño de la ventana al abrir y el servidor se cambian en `coverao.toml` (o en la

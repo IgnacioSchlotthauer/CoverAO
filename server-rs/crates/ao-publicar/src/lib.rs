@@ -2,6 +2,8 @@
 //! escribe `manifiesto.json` firmado. La carpeta resultante se sirve tal cual con el
 //! `actualizaciones_dir` de `ao-server`.
 
+pub mod datos_cliente;
+
 use anyhow::{bail, Context};
 use ao_update::manifiesto::{self, Archivo, Contenido, FORMATO};
 use ao_update::{SigningKey, ARCHIVO_VERSION, DIR_OBJETOS, DIR_PARCHE, NOMBRE_MANIFIESTO};

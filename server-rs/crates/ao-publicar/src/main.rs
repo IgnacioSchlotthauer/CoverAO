@@ -6,6 +6,7 @@
 //! ao-publicar armar --origen DIR --salida DIR [--ejecutable RUTA] [--version N] [--texto T]
 //!                   [--excluir RUTA]... [--clave ARCHIVO] [--version-en DIR] [--podar]
 //! ao-publicar verificar --salida DIR [--publica BASE64]
+//! ao-publicar datos-cliente --servidor DIR [--editados DIR] --salida ARCHIVO
 //! ```
 //!
 //! La clave privada se lee de `--clave ARCHIVO` (un archivo con la clave en base64) o de la
@@ -29,6 +30,9 @@ Uso:
       version-cliente.json en esa carpeta (para el ZIP del instalador).
   ao-publicar verificar --salida DIR [--publica BASE64]
       Verifica la firma y los archivos de una carpeta ya armada.
+  ao-publicar datos-cliente --servidor DIR [--editados DIR] --salida ARCHIVO
+      Escribe el coverao-datos.json del cliente (criaturas de cada mapa, oro, experiencia,
+      drops y objetos) con los datos de --servidor y, encima, los de --editados.
 ";
 
 fn clave_privada(archivo: Option<&PathBuf>) -> anyhow::Result<ao_update::SigningKey> {
@@ -99,6 +103,7 @@ fn correr() -> anyhow::Result<()> {
             "--podar",
         ],
         "verificar" => &["--salida", "--publica"],
+        "datos-cliente" => &["--servidor", "--editados", "--salida"],
         "-h" | "--help" | "ayuda" => {
             print!("{AYUDA}");
             return Ok(());
@@ -177,6 +182,27 @@ fn correr() -> anyhow::Result<()> {
                 c.version,
                 c.version_texto,
                 c.archivos.len()
+            );
+        }
+        "datos-cliente" => {
+            let servidor = uno("--servidor").context("falta --servidor")?;
+            let salida = uno("--salida").context("falta --salida")?;
+            let editados = uno("--editados").map(PathBuf::from).filter(|p| {
+                if !p.is_dir() {
+                    println!("No existe {}: sin datos editados.", p.display());
+                }
+                p.is_dir()
+            });
+            let origen = ao_publicar::datos_cliente::Origen {
+                servidor: servidor.into(),
+                editados,
+            };
+            let d = ao_publicar::datos_cliente::escribir(&origen, std::path::Path::new(&salida))?;
+            println!(
+                "Escrito {salida}: {} objetos, {} criaturas, {} mapas",
+                d.objetos.len(),
+                d.npcs.len(),
+                d.mapas.len()
             );
         }
         _ => unreachable!(),

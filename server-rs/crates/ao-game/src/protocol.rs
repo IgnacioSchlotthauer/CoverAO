@@ -54,8 +54,7 @@ impl World {
                 self.users[ui as usize].cliente_nuevo = true;
                 continue;
             }
-            let sin_hogar =
-                self.opts.cliente_sin_hogar && !self.users[ui as usize].cliente_nuevo;
+            let sin_hogar = self.opts.cliente_sin_hogar && !self.users[ui as usize].cliente_nuevo;
             // El `packetID <= LAST_CLIENT_PACKET_ID` del VB6 compara el ID del enum del
             // servidor: con el exe sin `Hogar` (D-064) hay que traducirlo antes (si no, el
             // 244 del exe, que es `Death` = 245, reseteaba `IdleCount`; R-007).
@@ -80,10 +79,8 @@ impl World {
                     return;
                 }
             }
-            let decoded = decode_client_compat(
-                self.users[ui as usize].incoming_data.as_slice(),
-                sin_hogar,
-            );
+            let decoded =
+                decode_client_compat(self.users[ui as usize].incoming_data.as_slice(), sin_hogar);
             let (packet, len) = match decoded {
                 Decoded::Packet(p, n) => (p, n),
                 Decoded::Incomplete { consumed } => {
@@ -826,7 +823,17 @@ impl World {
 
     /// `HandleEquipItem` (Protocol.bas:2885).
     fn handle_equip_item(&mut self, ui: i16, slot: u8) {
-        if self.users[ui as usize].flags.muerto == 1 {
+        // D-071: la runa también anda muerto.
+        let es_runa = self.opts.runa_muerto && (1..=MAX_INVENTORY_SLOTS).contains(&slot) && {
+            let oi = self.users[ui as usize].invent.object[(slot - 1) as usize].obj_index;
+            oi > 0
+                && self
+                    .data
+                    .objs
+                    .get(oi as i32)
+                    .is_ok_and(|o| o.obj_type == ao_data::consts::obj_type::OT_RUNA)
+        };
+        if self.users[ui as usize].flags.muerto == 1 && !es_runa {
             self.write_console_msg(
                 1,
                 ui,

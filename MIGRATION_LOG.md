@@ -658,3 +658,57 @@ Todo en `datos-editados/` (Servidor/ sin tocar); detalle de cada cambio en
 - Salidas arregladas: Orac 180 (77,53), Castillo Maldito 818 → 827 y Lindos 64 → 572.
 - Los mapas editados van al parche del cliente sólo si el original del cliente era igual al del
   servidor (7 de los 53 tienen gráficos distintos en el cliente y se dejan).
+
+## D-071 — La runa se usa estando muerto (pedido del dueño del juego)
+
+En el VB6 la runa (`otRuna` = 38) sólo se atiende en `EquiparInvItem` (InvUsuario.bas:799-838):
+exige zona segura y lleva siempre a Nix (34, 40, 87). Pero `HandleEquipItem`
+(Protocol.bas:2905) corta a los muertos ("Dead users can't equip items") y `UseInvItem` no tiene
+`Case otRuna`, así que **muerto no hay forma de usarla**, y el cliente nuevo ni siquiera manda
+`EquipItem` estando muerto (sólo `UseItem`). En el AO clásico la runa es justamente la forma de
+volver a la ciudad muerto. Además el VB6, tras el viaje, cae en `If muerto = 1` con
+`muerto As String` vacío (error 13, logueado por el `Errhandler`).
+
+`[compat] runa_muerto` (por defecto `true` en `server.toml`; `GameOptions` por defecto `false`):
+- La runa se atiende con `UseItem` (tecla U, doble clic del cliente nuevo) y con `EquipItem`
+  (exe viejo), también muerto. Por `EquipItem` toma el intervalo de usar, así el doble clic
+  (`EquipItem` + `UseItem`) no viaja dos veces.
+- Vivo sigue exigiendo zona segura (como el VB6); muerto anda desde cualquier mapa.
+- No anda navegando (el VB6 dejaba al usuario con `Navegando = 1` en tierra) ni preso
+  (`Counters.Pena > 0`: la cárcel es zona segura y el VB6 dejaba salir con la runa).
+- Destino: vivo, el punto de su ciudad de hogar (el VB6 siempre Nix 34, 40, 87; hoy es lo mismo,
+  y se quita el error 13). Muerto (pedido del dueño del juego): al lado del
+  sacerdote (`NPCtype = Revividor`, el más cercano al punto de la ciudad) de su ciudad de hogar,
+  en la posición legal libre más cercana (`ClosestLegalPos`), para que lo resucite. La ciudad de
+  hogar es `UserList.Hogar`; en el VB6 `eCiudad` sólo tiene `cNix = 1` (Declares.bas:116), el
+  cliente siempre manda `homeland = 1` y `/HOGAR` también lleva a Nix, así que hoy es siempre
+  Nix (`[NIX]` de Ciudades.dat). Si no hay sacerdote, al punto de la ciudad.
+- No resucita y no se gasta.
+
+## D-072 — La poción violeta cura el veneno (pedido del dueño del juego)
+
+Referencia: `docs-migracion/REFERENCIA-AO.md` §2.3. En AO (ao-libre `InvUsuario.bas:1897-1902`,
+`otCuraVeneno`) la poción violeta (`TipoPocion = 5`: objetos 166 y 890) cura el envenenamiento y
+se consume siempre. El VB6 de CoverAO la cambió (InvUsuario.bas:1136-1146): sólo saca la parálisis
+y, si no estás paralizado, dice "Solo puedes utilizarla si estas paralizado" sin gastarla; el veneno
+sólo se curaba con hechizo o muriendo. El `Case 7` "Remover Parálisis" (InvUsuario.bas:1152-1165)
+nunca hace nada: un `Exit Sub` antes del código. Y el obj 893 "Poción de Remover Parálisis
+(Alquimia)" tiene `TipoPocion=5` en Obj.dat. No es un problema del cliente (manda `UseItem`).
+
+`[compat] pocion_violeta_cura_veneno` (por defecto `true` en `server.toml`):
+- `TipoPocion 5`: cura el veneno ("Te has curado del envenenamiento.") sin exigir parálisis y se
+  gasta siempre, como en AO. Ya no saca la parálisis.
+- `TipoPocion 7`: se ejecuta el código inalcanzable del VB6 (saca la parálisis y se gasta; si no
+  estás paralizado avisa y no se gasta).
+- La poción cuyo nombre contiene "Remover Par" (obj 893) se trata como `TipoPocion 7` aunque
+  Obj.dat diga 5 (no se copia Obj.dat entero a `datos-editados/` por un solo valor).
+Con `false`, el VB6 tal cual. Tests en `ao-server/tests/auditoria_items.rs`.
+
+## D-073 — `/HOGAR` muerto vuelve al sacerdote de la ciudad de hogar
+
+`HanDleHogar` (Protocol.bas:4836-4847) llama `WarpUserChar(1, UserIndex, 34, 40, 87)` con los
+argumentos corridos: mueve al **usuario 1** al mapa `UserIndex`. El port lo replicaba (R-067,
+`usercmds.rs`). `[compat] corregir_hogar` (por defecto `true`): el muerto va al lado del sacerdote
+de su ciudad de hogar (`llevar_al_sacerdote`, lo mismo que la runa muerto, D-071), salvo preso.
+Sin la demora de AO 0.13 (`(distancia+1)×20` s, tope 60): queda para cuando el dueño lo pida.
+Con el exe distribuido `/HOGAR` no es alcanzable (D-064); el cliente nuevo sí lo manda.

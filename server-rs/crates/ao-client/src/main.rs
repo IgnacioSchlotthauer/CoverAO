@@ -10,7 +10,9 @@ mod clasica;
 mod clasica_ventanas;
 mod comandos;
 mod config;
+mod datos_juego;
 mod hud;
+mod info_objetos;
 mod juego;
 mod mapa_mundo;
 mod mundo;
@@ -18,6 +20,7 @@ mod pantallas;
 mod particulas;
 mod recursos;
 mod red;
+mod reescalar;
 mod registro;
 mod sonido;
 mod teclas;
@@ -42,7 +45,8 @@ fn conf() -> Conf {
         window_height: cfg.video.alto.clamp(480, 4320) as i32,
         window_resizable: true,
         fullscreen: cfg.video.pantalla_completa,
-        high_dpi: false,
+        // Nítido en pantallas con escala (125 %, 150 %...): se dibuja a la resolución real.
+        high_dpi: true,
         sample_count: 1,
         platform: miniquad::conf::Platform {
             swap_interval: Some(if cfg.video.vsync { 1 } else { 0 }),
@@ -139,6 +143,7 @@ async fn main() {
         }
 
         app.ui.comenzar();
+        app.preparar_estilo();
         teclas_de_ventana(&mut app);
         app.procesar_red();
 

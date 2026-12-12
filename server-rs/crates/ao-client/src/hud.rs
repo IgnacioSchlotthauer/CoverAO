@@ -273,7 +273,9 @@ impl App {
     /// Teclado del juego (sin chat abierto ni ventana que tome el teclado).
     fn teclado_juego(&mut self) {
         let t = self.cfg.teclas.clone();
-        if self.apretada(&t.hablar) || is_key_pressed(KeyCode::KpEnter) {
+        // Alt+Enter es pantalla completa, no abre el chat.
+        let alt = is_key_down(KeyCode::LeftAlt) || is_key_down(KeyCode::RightAlt);
+        if !alt && (self.apretada(&t.hablar) || is_key_pressed(KeyCode::KpEnter)) {
             self.escribiendo = true;
             self.ui.foco = Some(ui::id("chat"));
             self.ui.enter = false;
@@ -300,7 +302,8 @@ impl App {
                     KeyCode::LeftShift => is_key_pressed(k) || is_key_pressed(KeyCode::RightShift),
                     _ => is_key_pressed(k),
                 };
-                if apretada && self.macro_en(k) == Some(i) {
+                // Con auto-usar lo atiende `atender_auto_usar` (también la primera vez).
+                if apretada && self.macro_en(k) == Some(i) && !(self.cfg.clasica() && self.cfg.auto_usar(i)) {
                     self.ejecutar_macro(i);
                 }
             }
@@ -511,10 +514,16 @@ impl App {
 
     pub fn dibujar_mundo(&mut self, ms: f32) {
         let vista = self.vista();
+        // Clásica mejorada con suavizado: el mundo se dibuja a un múltiplo entero de 544×416
+        // (cada píxel del juego = k×k píxeles iguales) y recién ese se achica con filtro lineal
+        // al tamaño de la pantalla ("sharp bilinear"): los píxeles quedan parejos y nítidos en
+        // vez de borrosos (lineal desde 544×416) o desparejos (vecino más cercano con escala no
+        // entera).
+        let k = if self.ui.mejorado && self.cfg.video.suavizado { (self.ui.escala * self.ui.dpi()).ceil().clamp(1.0, 4.0) as u32 } else { 1 };
         let rt = match &self.rt_mundo {
-            Some(rt) => rt.clone(),
-            None => {
-                let rt = render_target(PX_W as u32, PX_H as u32);
+            Some(rt) if rt.texture.width() as u32 == PX_W as u32 * k => rt.clone(),
+            _ => {
+                let rt = render_target(PX_W as u32 * k, PX_H as u32 * k);
                 rt.texture.set_filter(if self.cfg.video.suavizado { FilterMode::Linear } else { FilterMode::Nearest });
                 self.rt_mundo = Some(rt.clone());
                 rt
@@ -529,13 +538,14 @@ impl App {
             draw_rectangle(0.0, 0.0, PX_W, PX_H, Color::new(0.0, 0.0, 0.0, 0.92));
         }
         set_default_camera();
-        let (x, y, s) = (self.ui.x(vista.x), self.ui.y(vista.y), self.ui.escala);
+        let (x0, y0, w, h) = self.ui.rect_fisico(vista);
+        let d = self.ui.dpi();
         draw_texture_ex(
             &rt.texture,
-            x,
-            y,
+            x0 as f32 / d,
+            y0 as f32 / d,
             WHITE,
-            DrawTextureParams { dest_size: Some(vec2(PX_W * s, PX_H * s)), flip_y: true, ..Default::default() },
+            DrawTextureParams { dest_size: Some(vec2(w as f32 / d, h as f32 / d)), flip_y: true, ..Default::default() },
         );
         // Nombres y diálogos, nítidos a la resolución de la pantalla.
         let textos = std::mem::take(&mut self.mundo.textos);

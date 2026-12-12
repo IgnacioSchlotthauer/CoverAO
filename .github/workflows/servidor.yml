@@ -51,6 +51,7 @@ jobs:
             Cliente/Init
             Cliente/Interfaces
             Cliente/Recursos
+            Servidor/Dat
             Servidor/Maps
             datos-editados
             .github
@@ -119,6 +120,12 @@ jobs:
           fi
           cd server-rs
           cargo build --release --locked -q -p ao-publicar
+          # Datos del juego para el cliente (criaturas de cada mapa, oro, experiencia, drops,
+          # objetos), con los editados encima: cada cambio de datos llega como parche. Si falla,
+          # el cliente sigue con el que tenía.
+          target/release/ao-publicar datos-cliente --servidor ../Servidor --editados ../datos-editados \
+            --salida ../cliente-publicar/Init/coverao-datos.json \
+            || echo "::warning::No se pudo generar Init/coverao-datos.json del cliente."
           target/release/ao-publicar armar --origen ../cliente-publicar --salida ../actualizaciones \
             --ejecutable CoverAO.exe --texto "$(date -u +%Y-%m-%d) ${GITHUB_SHA::7}" \
             --version-en ../cliente-publicar

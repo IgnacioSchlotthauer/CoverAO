@@ -1,0 +1,192 @@
+//! Datos del juego que arma el servidor para el cliente: `Init/coverao-datos.json`.
+//!
+//! Lo genera `ao-publicar datos-cliente` con los datos del servidor (y los editados encima) y
+//! llega a los jugadores con los parches. Tiene los objetos (nombre, tipo, gráfico, valor,
+//! golpe, defensa, nivel, clases prohibidas, descripción y qué hacen), las criaturas (vida,
+//! experiencia, oro y drops con su probabilidad) y los mapas (nombre, zona, si se puede pelear
+//! y qué criaturas hay). Si el archivo no está (cliente sin parchear), [`DatosJuego::cargar`]
+//! devuelve `None` y la interfaz lo muestra sin esa información.
+
+use serde::Deserialize;
+use std::collections::HashMap;
+use std::path::Path;
+
+/// Ruta del archivo dentro de la carpeta del cliente.
+pub const ARCHIVO: &str = "Init/coverao-datos.json";
+
+/// Un objeto de `obj.dat`.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct ObjInfo {
+    pub nombre: String,
+    /// `ObjType` del servidor (2 arma, 3 armadura, 11 poción...).
+    pub tipo: i32,
+    /// El tipo en palabras ("Arma", "Poción"...).
+    pub tipo_nombre: String,
+    pub grh: i32,
+    pub valor: i64,
+    pub min_hit: i32,
+    pub max_hit: i32,
+    pub min_def: i32,
+    pub max_def: i32,
+    /// Nivel mínimo para usarlo (0 = cualquiera).
+    pub nivel: i32,
+    pub clases_prohibidas: Vec<String>,
+    pub descripcion: String,
+    /// Qué hace, en pocas palabras ("Cura 30 de vida", "Golpe 4-8", "Defensa 2-5"...); puede
+    /// estar vacío.
+    pub efecto: String,
+    pub newbie: bool,
+}
+
+/// Un objeto que puede soltar una criatura al morir.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct DropInfo {
+    pub obj: i32,
+    pub nombre: String,
+    pub cantidad: i32,
+    /// De 0 a 1 (cada objeto se tira por separado).
+    pub probabilidad: f64,
+}
+
+/// Una criatura de `NPCs.dat`.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct NpcInfo {
+    pub nombre: String,
+    pub vida: i64,
+    /// Experiencia total que da (repartida en los golpes y al matarla).
+    pub exp: i64,
+    /// Oro que suelta al morir.
+    pub oro: i64,
+    pub hostil: bool,
+    pub atacable: bool,
+    pub tipo: i32,
+    pub min_hit: i32,
+    pub max_hit: i32,
+    pub defensa: i32,
+    pub drops: Vec<DropInfo>,
+}
+
+/// Cuántas criaturas de un tipo hay en un mapa.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct NpcEnMapa {
+    pub npc: i32,
+    pub cantidad: u32,
+}
+
+/// Un mapa del servidor.
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct MapaInfo {
+    pub nombre: String,
+    /// `ciudad`, `campo` o `dungeon`.
+    pub zona: String,
+    pub terreno: String,
+    /// `true`: se puede atacar a otros jugadores.
+    pub pk: bool,
+    /// Tiene partes de zona segura.
+    pub zona_segura: bool,
+    pub npcs: Vec<NpcEnMapa>,
+}
+
+#[derive(Debug, Clone, Default, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct DatosJuego {
+    pub version: u32,
+    pub objetos: HashMap<i32, ObjInfo>,
+    pub npcs: HashMap<i32, NpcInfo>,
+    pub mapas: HashMap<i32, MapaInfo>,
+}
+
+impl DatosJuego {
+    /// Lee `<dir>/Init/coverao-datos.json`; `None` si no está o no se entiende.
+    pub fn cargar(dir: &Path) -> Option<Self> {
+        let ruta = ao_recursos::buscar(dir, ARCHIVO);
+        let texto = std::fs::read_to_string(ruta).ok()?;
+        Self::desde_json(&texto)
+    }
+
+    pub fn desde_json(texto: &str) -> Option<Self> {
+        serde_json::from_str(texto).ok()
+    }
+
+    pub fn objeto(&self, n: i32) -> Option<&ObjInfo> {
+        self.objetos.get(&n)
+    }
+
+    pub fn npc(&self, n: i32) -> Option<&NpcInfo> {
+        self.npcs.get(&n)
+    }
+
+    pub fn mapa(&self, n: i32) -> Option<&MapaInfo> {
+        self.mapas.get(&n)
+    }
+}
+
+/// Número con puntos de miles: `23000` → `"23.000"`.
+pub fn miles(n: i64) -> String {
+    let s = n.unsigned_abs().to_string();
+    let mut out = String::new();
+    for (i, c) in s.chars().enumerate() {
+        if i > 0 && (s.len() - i) % 3 == 0 {
+            out.push('.');
+        }
+        out.push(c);
+    }
+    if n < 0 {
+        out.insert(0, '-');
+    }
+    out
+}
+
+/// Probabilidad como porcentaje legible: `0.09` → `"9%"`, `0.005` → `"0,5%"`.
+pub fn porcentaje(p: f64) -> String {
+    let v = (p * 100.0).clamp(0.0, 100.0);
+    if (v - v.round()).abs() < 0.05 {
+        format!("{}%", v.round() as i64)
+    } else {
+        format!("{v:.1}%").replace('.', ",")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const EJEMPLO: &str = r#"{"version":1,
+        "objetos":{"38":{"nombre":"Poción Roja","tipo":11,"grh":542,"valor":20,"efecto":"Cura 30 de vida","algo_nuevo":1}},
+        "npcs":{"501":{"nombre":"Lobo","vida":75,"exp":23000,"oro":120,"hostil":true,"atacable":true,"tipo":0,
+            "drops":[{"obj":414,"nombre":"Piel de Lobo","cantidad":1,"probabilidad":0.09}]}},
+        "mapas":{"1":{"nombre":"Ullathorpe","zona":"ciudad","pk":true,"npcs":[{"npc":501,"cantidad":3}]}}}"#;
+
+    #[test]
+    fn leer_ejemplo() {
+        let d = DatosJuego::desde_json(EJEMPLO).unwrap();
+        assert_eq!(d.objeto(38).unwrap().efecto, "Cura 30 de vida");
+        assert_eq!(d.objeto(38).unwrap().clases_prohibidas, Vec::<String>::new());
+        let lobo = d.npc(501).unwrap();
+        assert_eq!((lobo.exp, lobo.oro), (23000, 120));
+        assert_eq!(porcentaje(lobo.drops[0].probabilidad), "9%");
+        assert_eq!(d.mapa(1).unwrap().npcs[0], NpcEnMapa { npc: 501, cantidad: 3 });
+        assert!(d.mapa(2).is_none());
+        assert!(DatosJuego::desde_json("no es json").is_none());
+    }
+
+    #[test]
+    fn formatos() {
+        assert_eq!(miles(0), "0");
+        assert_eq!(miles(999), "999");
+        assert_eq!(miles(23000), "23.000");
+        assert_eq!(miles(1234567), "1.234.567");
+        assert_eq!(porcentaje(0.005), "0,5%");
+        assert_eq!(porcentaje(1.0), "100%");
+    }
+
+    #[test]
+    fn sin_archivo() {
+        assert!(DatosJuego::cargar(Path::new("/no/existe")).is_none());
+    }
+}

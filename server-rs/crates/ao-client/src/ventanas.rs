@@ -29,8 +29,9 @@ const TEXTO: OpcCampo = OpcCampo { clave: false, max: 200, solo_numeros: false }
 impl App {
     /// Ventana con registro de su rectángulo (ver [`App::zonas`]).
     pub fn ventana(&mut self, a: R, titulo: &str) -> bool {
-        // Con el aspecto de Windows la barra de título y el borde van por fuera de `a`.
-        self.zonas.push(if self.ui.windows { r(a.x - 3.0, a.y - 22.0, a.w + 6.0, a.h + 25.0) } else { a });
+        // Con el aspecto de Windows o el medieval la barra de título y el borde van por fuera
+        // de `a`.
+        self.zonas.push(self.ui.marco_ventana(a));
         self.ui.ventana(a, titulo)
     }
 

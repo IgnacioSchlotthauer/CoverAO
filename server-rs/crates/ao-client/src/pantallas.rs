@@ -147,9 +147,7 @@ impl App {
 
     fn fondo(&mut self, nombre: &str) {
         clear_background(BLACK);
-        if let Some(t) = self.r.interfaz(nombre) {
-            self.ui.imagen(&t, r(0.0, 0.0, ui::ANCHO, ui::ALTO), WHITE);
-        } else {
+        if !self.imagen_interfaz(nombre, r(0.0, 0.0, ui::ANCHO, ui::ALTO)) {
             self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), ui::C_FONDO2);
         }
     }
