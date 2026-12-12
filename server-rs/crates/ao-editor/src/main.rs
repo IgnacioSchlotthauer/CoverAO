@@ -4,8 +4,8 @@
 //! editar los mapas `.csm`. Los gráficos salen de `Cliente/Graficos/*.bmp` y de
 //! `Cliente/Init/graficos.ind`; los nombres de NPCs y objetos, de `Servidor/Dat/`.
 //!
-//! Por defecto guarda en una carpeta de salida y **no toca** los mapas del repo; con
-//! `--escribir-en-repo` escribe en `Servidor/Maps/` y `Cliente/Recursos/` dejando un `.bak`.
+//! Guarda en `datos-editados/Maps/` (o `--salida`) y **no toca** los mapas originales de
+//! `Servidor/` ni `Cliente/`. La vieja opción `--escribir-en-repo` se rechaza.
 
 mod web;
 
@@ -24,8 +24,6 @@ Uso: ao-editor [opciones]
                         Si no se indica, se busca desde la carpeta actual hacia arriba.
   --salida CARPETA      dónde se guardan los mapas editados (por defecto: datos-editados/Maps/ del repo
                         en la carpeta actual).
-  --escribir-en-repo    guardar directamente en Servidor/Maps/ y Cliente/Recursos/ (deja una
-                        copia .bak del original la primera vez).
   --puerto N            puerto de la página (por defecto 8765).
   --host IP             dirección donde escuchar (por defecto 127.0.0.1, sólo esta PC).
   --no-abrir            no abrir el navegador automáticamente.
@@ -66,7 +64,7 @@ fn leer_args() -> Result<Config> {
     let mut args = std::env::args().skip(1);
     let mut datos: Option<PathBuf> = None;
     let mut salida: Option<PathBuf> = None;
-    let mut escribir = false;
+    let escribir = false;
     let mut puerto = 8765u16;
     let mut host = "127.0.0.1".to_string();
     let mut abrir = true;
@@ -75,7 +73,10 @@ fn leer_args() -> Result<Config> {
         match a.as_str() {
             "--datos" => datos = Some(valor("--datos")?.into()),
             "--salida" => salida = Some(valor("--salida")?.into()),
-            "--escribir-en-repo" => escribir = true,
+            "--escribir-en-repo" => anyhow::bail!(
+                "--escribir-en-repo ya no existe: Servidor/ y Cliente/ tienen los datos originales y no \
+                 se tocan. El editor guarda en datos-editados/Maps/, que se despliega encima."
+            ),
             "--puerto" => {
                 puerto = valor("--puerto")?
                     .parse()

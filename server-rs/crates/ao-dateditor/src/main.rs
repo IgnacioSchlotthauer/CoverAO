@@ -14,7 +14,6 @@ Uso: ao-dateditor [opciones]
   --servidor CARPETA   carpeta Servidor/ del repo (por defecto la busca sola)
   --salida CARPETA     dónde guardar los archivos editados
                        (por defecto datos-editados/, al lado de la carpeta Servidor/)
-  --escribir-en-repo   guardar directamente en la carpeta Servidor/ (deja un .bak)
   --puerto N           puerto de la web (por defecto 8766)
   --no-abrir           no abrir el navegador al arrancar
   --ayuda              esta ayuda
@@ -45,7 +44,10 @@ fn opciones() -> Result<Opciones> {
         match a.as_str() {
             "--servidor" => o.servidor = Some(PathBuf::from(valor(&a)?)),
             "--salida" => o.salida = Some(PathBuf::from(valor(&a)?)),
-            "--escribir-en-repo" => o.en_repo = true,
+            "--escribir-en-repo" => anyhow::bail!(
+                "--escribir-en-repo ya no existe: Servidor/ tiene los datos originales y no se toca. \
+                 El editor guarda en datos-editados/, que se despliega encima."
+            ),
             "--puerto" => {
                 o.puerto = valor(&a)?
                     .parse()

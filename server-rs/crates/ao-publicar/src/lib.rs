@@ -3,6 +3,7 @@
 //! `actualizaciones_dir` de `ao-server`.
 
 pub mod datos_cliente;
+pub mod mapas_cliente;
 
 use anyhow::{bail, Context};
 use ao_update::manifiesto::{self, Archivo, Contenido, FORMATO};

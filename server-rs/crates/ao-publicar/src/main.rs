@@ -7,6 +7,7 @@
 //!                   [--excluir RUTA]... [--clave ARCHIVO] [--version-en DIR] [--podar]
 //! ao-publicar verificar --salida DIR [--publica BASE64]
 //! ao-publicar datos-cliente --servidor DIR [--editados DIR] --salida ARCHIVO
+//! ao-publicar mapas-cliente --servidor DIR --editados DIR --cliente DIR
 //! ```
 //!
 //! La clave privada se lee de `--clave ARCHIVO` (un archivo con la clave en base64) o de la
@@ -33,6 +34,10 @@ Uso:
   ao-publicar datos-cliente --servidor DIR [--editados DIR] --salida ARCHIVO
       Escribe el coverao-datos.json del cliente (criaturas de cada mapa, oro, experiencia,
       drops y objetos) con los datos de --servidor y, encima, los de --editados.
+  ao-publicar mapas-cliente --servidor DIR --editados DIR --cliente DIR
+      Copia a --cliente (Recursos/ del cliente que se publica) los .csm de --editados que no le
+      cambian el aspecto al cliente: mapas nuevos, mapas cuyo original era igual en --servidor
+      y --cliente, o editados con los gráficos del cliente. Avisa de los que deja afuera.
 ";
 
 fn clave_privada(archivo: Option<&PathBuf>) -> anyhow::Result<ao_update::SigningKey> {
@@ -104,6 +109,7 @@ fn correr() -> anyhow::Result<()> {
         ],
         "verificar" => &["--salida", "--publica"],
         "datos-cliente" => &["--servidor", "--editados", "--salida"],
+        "mapas-cliente" => &["--servidor", "--editados", "--cliente"],
         "-h" | "--help" | "ayuda" => {
             print!("{AYUDA}");
             return Ok(());
@@ -115,6 +121,25 @@ fn correr() -> anyhow::Result<()> {
         .find(|(k, _)| !conocidas.contains(&k.as_str()))
     {
         bail!("opción desconocida para {cmd}: {k}");
+    }
+
+    if cmd == "mapas-cliente" {
+        use ao_publicar::mapas_cliente::{copiar, Decision};
+        let servidor = PathBuf::from(uno("--servidor").context("falta --servidor")?);
+        let editados = PathBuf::from(uno("--editados").context("falta --editados")?);
+        let cliente = PathBuf::from(uno("--cliente").context("falta --cliente")?);
+        let r = copiar(&servidor, &editados, &cliente)?;
+        let mandados = r
+            .iter()
+            .filter(|(_, d)| matches!(d, Decision::Mandar(_)))
+            .count();
+        for (n, d) in &r {
+            if let Decision::NoMandar(motivo) = d {
+                println!("::notice::{n}: no se le manda al cliente: {motivo}");
+            }
+        }
+        println!("Mapas editados para el cliente: {mandados} de {}", r.len());
+        return Ok(());
     }
 
     match cmd.as_str() {

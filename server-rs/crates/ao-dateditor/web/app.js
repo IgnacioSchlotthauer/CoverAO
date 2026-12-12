@@ -189,10 +189,10 @@ function pintarDestino() {
     d.textContent = `Guardando DIRECTO en el repo (${e.repo}). Se deja una copia .bak de cada archivo antes del primer cambio.`;
   } else {
     d.className = 'aviso-destino';
-    d.textContent = `Los cambios se guardan en ${e.salida} (el repo no se toca). Datos del juego: ${e.repo}.`;
+    d.textContent = `Los cambios se guardan en ${e.salida} (los originales de ${e.repo} no se tocan).`;
   }
   const deSalida = e.en_repo ? [] : e.archivos.filter(a => a.origen === a.destino).map(a => a.rel);
-  if (deSalida.length) d.append(h('div', null, `Seguís desde una sesión anterior: ${deSalida.join(', ')} se leen de la carpeta de salida (no del repo). Si ya los llevaste al repo, cerrá el editor y borrá esa carpeta para empezar de cero.`));
+  if (deSalida.length) d.append(h('div', null, `Ya editados antes (se leen de datos-editados/): ${deSalida.join(', ')}.`));
   if (errores.length) d.append(h('div', { class: 'msg error' }, errores.join(' · ')));
   d.append(' ', h('button', { class: 'chico', onclick: releer, title: 'Vuelve a leer todos los archivos (si los cambiaste con otro programa)' }, 'Releer archivos del disco'));
 }
@@ -1019,11 +1019,11 @@ async function pintarLlevar(panel) {
     h('h2', null, 'Cómo llevar los cambios al juego'),
     e.en_repo
       ? h('p', null, 'Estás guardando directo en la carpeta Servidor/ del repo, así que el paso 1 ya está hecho.')
-      : h('p', null, 'El editor guarda en ', h('code', null, e.salida), '. El juego no ve esa carpeta: hay que llevar los archivos al repo.'),
+      : h('p', null, 'El editor guarda en ', h('code', null, e.salida), ' (datos-editados/ del repo). El despliegue copia esa carpeta encima de los datos originales de Servidor/, que no se tocan.'),
     lista,
     h('ol', { class: 'pasos' },
-      e.en_repo ? null : h('li', null, 'Copiá cada archivo editado (tabla de arriba) encima del que está en ', h('code', null, 'Servidor/'), ' del repo. No uses la web de GitHub para editarlos: los guarda en otra codificación y se rompen las tildes. Alternativa: cerrá el editor y abrilo con ', h('code', null, '--escribir-en-repo'), ' para que guarde directo ahí.'),
-      h('li', null, 'Hacé commit y push (con GitHub Desktop o ', h('code', null, 'git add Servidor && git commit -m "Balance" && git push'), '). Revisá en el diff que sólo cambiaron las líneas que tocaste.'),
+      h('li', null, 'No copies nada a ', h('code', null, 'Servidor/'), ': los archivos ya quedaron en ', h('code', null, 'datos-editados/'), '. No los edites desde la web de GitHub: los guarda en otra codificación y se rompen las tildes.'),
+      h('li', null, 'Hacé commit y push (con GitHub Desktop o ', h('code', null, 'git add datos-editados && git commit -m "Balance" && git push'), '). Revisá en el diff que sólo cambiaron las líneas que tocaste. Ojo: cada push a la rama del servidor se despliega a producción.'),
       h('li', null, 'El pipeline prueba, sube los datos al servidor y lo reinicia solo (1-2 minutos). Los jugadores conectados se desconectan unos segundos. Con eso ya está todo aplicado.'),
       h('li', null, 'Opcional, para probar al toque sin esperar: con un personaje GM podés usar ',
         h('code', null, '/RELOADNPCS'), ', ', h('code', null, '/RELOADOBJ'), ', ', h('code', null, '/RELOADHECHIZOS'), ' y ', h('code', null, '/RELOADSINI'),

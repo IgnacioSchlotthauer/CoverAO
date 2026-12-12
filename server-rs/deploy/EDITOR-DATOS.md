@@ -43,7 +43,6 @@ cargo build --release --bin ao-dateditor
 | Opción | Qué hace |
 |---|---|
 | `--salida CARPETA` | Dónde guarda los archivos editados. Por defecto `datos-editados/` en la raíz del repo (al lado de `Servidor/`). |
-| `--escribir-en-repo` | Guarda **directo** en `Servidor/` del repo. Antes del primer cambio de cada archivo deja una copia `NOMBRE.bak` al lado. |
 | `--servidor CARPETA` | La carpeta `Servidor/` a editar, si no la encuentra solo. |
 | `--puerto N` | Otro puerto (por defecto 8766), por si el 8766 está ocupado. |
 | `--no-abrir` | No abre el navegador al arrancar. |
@@ -53,8 +52,8 @@ repo y es lo que se despliega encima de `Servidor/`. Si cerrás el editor y lo v
 **sigue desde lo que guardaste** en `datos-editados/` (arriba de la página te avisa).
 **No borres `datos-editados/`**: ahí están todos los cambios del juego.
 
-⚠️ No uses `--escribir-en-repo`: escribe en `Servidor/`, que tiene los datos originales y no se
-toca. Los `.bak` que deja están en `.gitignore`.
+La vieja opción `--escribir-en-repo` (que escribía en `Servidor/`) ya no existe: el editor la
+rechaza, porque `Servidor/` tiene los datos originales y no se toca.
 
 Los archivos se guardan en Windows-1252 con saltos de línea LF, igual que los de `Servidor/`.
 El `.gitattributes` del repo hace que Git los suba siempre con LF aunque los edites en Windows.

@@ -965,7 +965,7 @@ async function abrirMapa(n, org, centro) {
     cargarEnEditor(j.mapa, j.numero, j.origen, j.dat, j.dat_existe, centro || (M ? null : [50, 50]));
     if (!centro && st.camX === 0 && st.camY === 0) centrarEn(50, 50);
     const avisos = [];
-    if (j.difiere_cliente) avisos.push('Este mapa es DISTINTO en el cliente y en el servidor. Al guardar con --escribir-en-repo quedan iguales.');
+    if (j.difiere_cliente) avisos.push('Este mapa es DISTINTO en el cliente y en el servidor (se abrió el del servidor). Si cambiás gráficos, el parche no se lo manda al cliente salvo que el mapa tenga los gráficos del cliente.');
     if (!j.existe_servidor) avisos.push('Este mapa no existe en Servidor/Maps.');
     if (INFO && INFO.num_maps && n > INFO.num_maps) avisos.push(`El servidor sólo carga hasta el mapa ${INFO.num_maps} (Map.dat).`);
     const a = $('aviso');
