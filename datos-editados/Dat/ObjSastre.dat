@@ -1,0 +1,67 @@
+' Ropa que cose el sastre (skill Sastrería, con el Costurero equipado y pieles)
+' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
+[INIT]
+NumObjs=21
+
+[Obj1] ' Vestimentas de Hombre
+Index=31
+
+[Obj2] ' Vestimentas de Hombre
+Index=32
+
+[Obj3] ' Vestimentas de Hombre
+Index=35
+
+[Obj4] ' Vestimentas de Bajo
+Index=240
+
+[Obj5] ' Vestimentas de Bajo
+Index=486
+
+[Obj6] ' Vestimentas Tribales
+Index=1097
+
+[Obj7] ' Vestimentas Tribales
+Index=1098
+
+[Obj8] ' Vestimentas Tribales
+Index=1099
+
+[Obj9] ' Vestimentas de Mujer
+Index=1272
+
+[Obj10] ' Vestimentas de Mujer
+Index=1273
+
+[Obj11] ' Vestimentas de Mujer
+Index=1274
+
+[Obj12] ' Vestimentas de Baja
+Index=527
+
+[Obj13] ' Túnica de Absorción Mágica (RM +5)
+Index=1091
+
+[Obj14] ' Gorro Ancestral
+Index=1202
+
+[Obj15] ' Gorro Ígneo
+Index=1203
+
+[Obj16] ' Pantalones Arabicos
+Index=182
+
+[Obj17] ' Pantalones Arabicos Rojos
+Index=302
+
+[Obj18] ' Túnica Dorada
+Index=519
+
+[Obj19] ' Túnica de Absorción Mágica (RM +15)
+Index=1090
+
+[Obj20] ' Túnica de Absorción Mágica (RM +15) (Bajos)
+Index=1092
+
+[Obj21] ' Gorro Arcano
+Index=1206

@@ -1,0 +1,601 @@
+//! Configuración propia del servidor Rust (`server.toml`).
+//!
+//! Los parámetros de juego (intervalos, MaxUsers, GMs, etc.) se leen de `Server.ini` original
+//! dentro de `data_dir`, como el VB6. Este archivo sólo agrega lo que el VB6 no tenía (ruta de
+//! datos, dirección de escucha, logs) y overrides opcionales.
+
+use serde::Deserialize;
+use std::collections::BTreeMap;
+use std::path::{Path, PathBuf};
+
+/// Configuración completa.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Config {
+    /// Ruta a la carpeta `Servidor/` original de CoverAO (datos sin modificar).
+    pub data_dir: PathBuf,
+    /// Carpeta donde se escriben charfiles, cuentas, clanes, logs y backups. Si se omite se usa
+    /// `data_dir` (igual que el VB6, que escribía sobre su propia carpeta).
+    #[serde(default)]
+    pub save_dir: Option<PathBuf>,
+    /// Red.
+    #[serde(default)]
+    pub network: Network,
+    /// Logs.
+    #[serde(default)]
+    pub log: Log,
+    /// Compatibilidad con comportamientos dudosos del original (ver MIGRATION_LOG D-007).
+    #[serde(default)]
+    pub compat: Compat,
+    /// Overrides de `[INTERVALOS]` de Server.ini (clave igual a la del .ini, valor en las mismas
+    /// unidades). Vacío = usar Server.ini tal cual.
+    #[serde(default)]
+    pub intervals: BTreeMap<String, i64>,
+    /// Actualizaciones del cliente servidas por HTTP en el puerto del juego.
+    #[serde(default)]
+    pub actualizaciones: Actualizaciones,
+}
+
+/// Servidor de actualizaciones del cliente (`[actualizaciones]`, opcional). Ver
+/// `deploy/ACTUALIZACIONES.md`.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Actualizaciones {
+    /// `false` apaga el servicio aunque exista la carpeta.
+    #[serde(default = "yes")]
+    pub habilitado: bool,
+    /// Carpeta armada por `ao-publicar`. Si se omite se usa `actualizaciones/` al lado de
+    /// `data_dir` (en el VPS, `/opt/coverao/actualizaciones`) **sólo si existe**; si no existe,
+    /// el servidor se comporta exactamente como sin esta función.
+    #[serde(default)]
+    pub dir: Option<PathBuf>,
+    /// Conexiones HTTP simultáneas en total.
+    #[serde(default = "d_max_conexiones")]
+    pub max_conexiones: usize,
+    /// Conexiones HTTP simultáneas por IP.
+    #[serde(default = "d_max_por_ip")]
+    pub max_por_ip: usize,
+    /// Segundos sin actividad antes de cortar una conexión HTTP.
+    #[serde(default = "d_inactividad")]
+    pub inactividad_seg: u64,
+    /// Duración máxima de una conexión HTTP, en segundos.
+    #[serde(default = "d_duracion")]
+    pub duracion_max_seg: u64,
+}
+
+fn d_max_conexiones() -> usize {
+    32
+}
+fn d_max_por_ip() -> usize {
+    4
+}
+fn d_inactividad() -> u64 {
+    20
+}
+fn d_duracion() -> u64 {
+    3600
+}
+
+impl Default for Actualizaciones {
+    fn default() -> Self {
+        Self {
+            habilitado: true,
+            dir: None,
+            max_conexiones: d_max_conexiones(),
+            max_por_ip: d_max_por_ip(),
+            inactividad_seg: d_inactividad(),
+            duracion_max_seg: d_duracion(),
+        }
+    }
+}
+
+/// Parámetros de red.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Network {
+    /// Dirección IP en la que escuchar.
+    #[serde(default = "default_bind")]
+    pub bind: String,
+    /// Puerto. Si se omite se usa `StartPort` de Server.ini (7666 en CoverAO).
+    #[serde(default)]
+    pub port: Option<u16>,
+}
+
+fn default_bind() -> String {
+    "0.0.0.0".into()
+}
+
+impl Default for Network {
+    fn default() -> Self {
+        Self {
+            bind: default_bind(),
+            port: None,
+        }
+    }
+}
+
+/// Parámetros de logging.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Log {
+    /// Filtro de `tracing` (p.ej. `"info"`, `"ao_game=debug"`).
+    #[serde(default = "default_level")]
+    pub level: String,
+    /// Carpeta para logs rotados diariamente (opcional; sin ella sólo stdout).
+    #[serde(default)]
+    pub dir: Option<PathBuf>,
+}
+
+fn default_level() -> String {
+    "info".into()
+}
+
+impl Default for Log {
+    fn default() -> Self {
+        Self {
+            level: default_level(),
+            dir: None,
+        }
+    }
+}
+
+/// Flags de compatibilidad. Por defecto se comporta **igual que el original**.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Compat {
+    /// Acepta la contraseña maestra `ISNOTHING123456789` en cualquier cuenta (Cuentas.bas:90).
+    #[serde(default = "yes")]
+    pub master_password_enabled: bool,
+    /// Atiende el paquete `Beta` (nivel 50 instantáneo, Protocol.bas `HandleBeta`).
+    #[serde(default = "yes")]
+    pub beta_packet_enabled: bool,
+    /// Exige que el login de personajes use la cuenta autenticada con contraseña en la misma
+    /// conexión (MIGRATION_LOG D-020). El original no lo exige.
+    #[serde(default)]
+    pub login_estricto: bool,
+    /// Corrige la fuga de `NumUsers` al volver al panel de cuenta tras `/salir` (R-022).
+    #[serde(default)]
+    pub corregir_fuga_numusers: bool,
+    /// Evita el error 6 de `MakeUserChar` que expulsa a los renegados (R-023).
+    #[serde(default = "yes")]
+    pub corregir_overflow_criminal: bool,
+    /// `SecurityIp`: una conexión nueva por IP por segundo (SecurityIp.bas:99).
+    #[serde(default = "yes")]
+    pub limite_conexiones_ip: bool,
+    /// El `Hunter AO.exe` distribuido no tiene el paquete `Hogar` y manda los IDs de 74 en
+    /// adelante corridos en uno (D-064). `false` solo con un cliente compilado del fuente.
+    #[serde(default = "yes")]
+    pub cliente_sin_hogar: bool,
+    /// Manda el panel de cuenta un segundo después del `Disconnect` de `/SALIR` (D-065).
+    #[serde(default = "yes")]
+    pub cuenta_diferida_al_salir: bool,
+    /// Al cambiar de mapa manda el nombre del mapa nuevo (el VB6 manda el del viejo, D-066).
+    #[serde(default = "yes")]
+    pub corregir_nombre_mapa: bool,
+    /// Vida mínima ganada por nivel (D-067). `0` = fórmula del VB6 (puede bajar la vida).
+    #[serde(default = "uno")]
+    pub vida_minima_por_nivel: i16,
+    /// La runa se puede usar muerto (desde cualquier mapa) y con `UseItem` (D-071). El VB6
+    /// sólo la atiende al equiparla, y equipar está prohibido a los muertos.
+    #[serde(default = "yes")]
+    pub runa_muerto: bool,
+    /// La poción violeta cura el veneno como en AO y la de Remover Parálisis saca la parálisis (D-072).
+    #[serde(default = "yes")]
+    pub pocion_violeta_cura_veneno: bool,
+    /// Sin efecto desde D-074 (lo reemplaza `hogar_sacerdote`). Se sigue aceptando para que
+    /// un `server.toml` viejo no impida arrancar.
+    #[serde(default = "yes")]
+    pub corregir_hogar: bool,
+    /// `/HOGAR` con un sacerdote seleccionado (a 10 baldosas o menos) hace de su ciudad el hogar
+    /// del personaje; la runa lleva ahí (D-074). El VB6 movía al usuario 1 a otro mapa por
+    /// argumentos corridos (R-067) y el hogar era siempre Nix.
+    #[serde(default = "yes")]
+    pub hogar_sacerdote: bool,
+    /// Ciudades por facción según `Dat/CiudadesFaccion.dat` (D-075): sin PvP contra los de la
+    /// facción de la ciudad (contra nadie en las neutrales) y los guardias atacan a las
+    /// facciones enemigas. Sin el archivo no cambia nada.
+    #[serde(default = "yes")]
+    pub ciudades_faccion: bool,
+    /// Constitución mínima para el promedio de vida por nivel (D-076): `ModVida - (21 - max(Con,
+    /// N)) * 0.5`. Al entrar sube la vida máxima de los personajes que quedaron por debajo.
+    /// `0` = fórmula del VB6.
+    #[serde(default = "dieciseis")]
+    pub constitucion_minima_vida: i16,
+    /// Resucitar con el sacerdote sin fallas (D-078): el clic sobre la cabeza del sacerdote
+    /// también cuenta, volver a hacer clic no reinicia la espera y revive con la vida llena.
+    #[serde(default = "yes")]
+    pub corregir_resucitar: bool,
+    /// `/CONTRASEÑA` guarda la contraseña nueva como se escribió, no en mayúsculas (D-091).
+    #[serde(default = "yes")]
+    pub contrasena_respeta_mayusculas: bool,
+    /// Para bajarse del barco hay que estar al lado de tierra (D-092).
+    #[serde(default = "yes")]
+    pub desembarcar_en_costa: bool,
+    /// Montar en tierra, no sólo al lado del agua (D-107).
+    #[serde(default = "yes")]
+    pub montar_en_tierra: bool,
+    /// La "Caña de Pesca" (objeto 881) pesca (D-108).
+    #[serde(default = "yes")]
+    pub cana_de_pesca: bool,
+    /// Los yacimientos de los datos de CoverAO (`ObjType=20` con `MineralIndex`) se minan (D-109).
+    #[serde(default = "yes")]
+    pub yacimientos_por_mineral: bool,
+    /// Avisos claros al trabajar: herramienta sin equipar o equivocada, y "no conseguiste nada"
+    /// en cada intento (cada 3 s como mucho) (D-110).
+    #[serde(default = "yes")]
+    pub avisos_trabajo: bool,
+    /// El herrero y el carpintero listan sólo lo que se puede construir (D-111).
+    #[serde(default = "yes")]
+    pub recetas_validas: bool,
+    /// El cliente nuevo ve a los miembros de su party en el minimapa y el mapa (D-112).
+    #[serde(default = "yes")]
+    pub posiciones_party: bool,
+    /// Guardias y comerciantes de las ciudades con el nombre del color de su facción (D-093).
+    #[serde(default = "yes")]
+    pub colores_npc: bool,
+    /// Valida los atributos de creación: cada uno 6..18 y suma no más de 70 (D-079). El VB6
+    /// acepta lo que mande el cliente.
+    #[serde(default = "yes")]
+    pub validar_atributos_creacion: bool,
+    /// `NPCs.dat`: `ObjN=idx-cant-prob` con probabilidad por objeto en %; sin el tercer campo,
+    /// 9 % como el VB6 (D-080).
+    #[serde(default = "yes")]
+    pub drop_probabilidad_por_objeto: bool,
+    /// Vida por nivel con la corrección de AO 0.13: `DistribucionEnteraVida(1)` y sin el caso
+    /// especial del mago (D-082).
+    #[serde(default = "yes")]
+    pub distribucion_vida_013: bool,
+    /// La Poción Anti-Estupidez (`TipoPocion = 9`) cura la estupidez (D-083).
+    #[serde(default = "yes")]
+    pub pocion_anti_estupidez: bool,
+    /// Pociones de fuerza/agilidad con tope en el doble del atributo original, como 0.13 (D-084).
+    #[serde(default = "yes")]
+    pub tope_pociones_atributo: bool,
+    /// El oro de más de 100.001 de un NPC muerto sin usuario cae al piso (D-085); el VB6 da
+    /// error 9.
+    #[serde(default = "yes")]
+    pub oro_npc_sin_usuario_al_piso: bool,
+    /// Al enlistarse: tope de 4 reenlistadas y sin muertes de la propia facción, como 0.13 (D-086).
+    #[serde(default = "yes")]
+    pub facciones_013: bool,
+    /// Ignora el fin de comercio entre usuarios sin comercio abierto (D-087); el VB6 desconecta
+    /// con error 9.
+    #[serde(default = "yes")]
+    pub ignorar_fin_comercio_sin_comercio: bool,
+    /// Con ciudades por facción, el sacerdote no atiende (resucitar, curar, `/HOGAR`) a los
+    /// enemigos de su ciudad (D-088).
+    #[serde(default = "yes")]
+    pub sacerdotes_faccion: bool,
+    /// Hogar inválido para la facción (o de una ciudad enemiga): la runa lleva a la ciudad de la
+    /// facción (renegado Rinkel, Sagrada Orden Nix, Milicia Illiandor, Caos Orac) (D-089).
+    #[serde(default = "yes")]
+    pub hogar_por_faccion: bool,
+    /// Alineación como Imperium / CoverAO V0.9 (D-094): nacer ciudadano o republicano según el
+    /// hogar, contar todas las muertes, perdón por oro con el NPC convertidor, `/RETIRAR` a renegado,
+    /// no atacar al propio bando y requisitos de V0.9 para enlistarse.
+    #[serde(default = "yes")]
+    pub alineacion: bool,
+    /// `/DUELO` y `/DEATH` en salas propias (`mapa_duelo`, `mapa_death`) y no en Ullathorpe (D-095).
+    #[serde(default = "yes")]
+    pub arenas_duelo: bool,
+    /// Mapa de la sala de duelos (D-095). Por defecto 840.
+    #[serde(default = "d_mapa_duelo")]
+    pub mapa_duelo: i16,
+    /// Mapa de la sala de deathmatch (D-095). Por defecto 841.
+    #[serde(default = "d_mapa_death")]
+    pub mapa_death: i16,
+    /// `/APOSTAR` con el Timbero (`NpcType = 12`) y no con los piratas (D-096).
+    #[serde(default = "yes")]
+    pub timbero_apuestas: bool,
+    /// Errores de ropa y recompensas de las facciones (D-097).
+    #[serde(default = "yes")]
+    pub corregir_facciones: bool,
+    /// El newbie que deja de serlo en el dungeon va a su ciudad y no siempre a Nix (D-098).
+    #[serde(default = "yes")]
+    pub newbie_a_su_ciudad: bool,
+    /// `/HOGAR` muerto y sin sacerdote seleccionado lleva al sacerdote del hogar (D-099).
+    #[serde(default = "yes")]
+    pub hogar_muerto_regresa: bool,
+    /// Equitación y Navegación suben por uso (D-100).
+    #[serde(default = "yes")]
+    pub skills_montar_navegar: bool,
+    /// Los hechizos "Materializar" (`Tipo = 7`) crean su objeto (D-101).
+    #[serde(default = "yes")]
+    pub hechizo_materializar: bool,
+    /// La Veterinaria cura a las mascotas del usuario (D-102).
+    #[serde(default = "yes")]
+    pub veterinaria_cura: bool,
+    /// No se tira el inventario al morir en una ciudad que protege al muerto (D-103).
+    #[serde(default = "yes")]
+    pub sin_drop_en_ciudad_propia: bool,
+    /// Los pasajes sólo sirven con el pirata (`NpcType = 7`) de su puerto de salida (D-104).
+    #[serde(default = "yes")]
+    pub pasajes_validar_puerto: bool,
+    /// Guardias defensores en las ciudades por facción (D-120): detectan al intruso en su área
+    /// de visión, se suman los cercanos, lo persiguen sin alejarse de su puesto, tiran hechizos
+    /// y vuelven al puesto. Valores en `[DEFENSA]` de `Dat/CiudadesFaccion.dat`.
+    #[serde(default = "yes")]
+    pub guardias_defensores: bool,
+    /// Un NPC hostil no hace de sacerdote y el resucitador newbie sólo cura newbies (D-141).
+    #[serde(default = "yes")]
+    pub sacerdotes_no_hostiles: bool,
+    /// Bardos y druidas resucitan sin instrumento; laúd 469 y flauta 540 de V0.9 (D-142).
+    #[serde(default = "yes")]
+    pub instrumentos_v09: bool,
+    /// Clases prohibidas de los objetos como V0.9: Cazarecompensas, Drakkar, `CP=` (D-143).
+    #[serde(default = "yes")]
+    pub clases_prohibidas_v09: bool,
+    /// Susurrar a un NPC no desconecta (D-144).
+    #[serde(default = "yes")]
+    pub susurro_sin_destino: bool,
+    /// Hechizos de área, Sanación, Resurrección, Metamorfosis, Desencantar (D-145).
+    #[serde(default = "yes")]
+    pub hechizos_v09: bool,
+    /// Resistencia mágica de objetos "(RM)" y skill Resistencia Mágica (D-146).
+    #[serde(default = "yes")]
+    pub resistencia_magica: bool,
+    /// Herramientas reconocidas por la clave `Herramienta=` de obj.dat (D-161).
+    #[serde(default = "yes")]
+    pub herramientas_por_propiedad: bool,
+    /// Botánica, Alquimia y Sastrería de CoverAO V0.9 (D-162..D-164).
+    #[serde(default = "yes")]
+    pub alquimia_sastreria: bool,
+    /// Armas arrojadizas (`SubTipo=5`) a distancia con la skill Armas Arrojadizas (D-165).
+    #[serde(default = "yes")]
+    pub arrojadizas: bool,
+    /// Chat global y de facción para jugadores (D-175).
+    #[serde(default = "yes")]
+    pub chat_global: bool,
+    /// `/TRANSFERIR` oro de banco a banco (D-176).
+    #[serde(default = "yes")]
+    pub transferir_oro: bool,
+    /// Correo de V0.9 con el cliente nuevo (D-177).
+    #[serde(default = "yes")]
+    pub correo: bool,
+    /// `/RETAR` 1 contra 1 en la sala de duelos (D-178).
+    #[serde(default = "yes")]
+    pub retos: bool,
+    /// Subastas con el Subastador (D-179).
+    #[serde(default = "yes")]
+    pub subastas: bool,
+}
+
+fn d_mapa_duelo() -> i16 {
+    840
+}
+
+fn d_mapa_death() -> i16 {
+    841
+}
+
+fn dieciseis() -> i16 {
+    16
+}
+
+fn uno() -> i16 {
+    1
+}
+
+fn yes() -> bool {
+    true
+}
+
+impl Default for Compat {
+    fn default() -> Self {
+        Self {
+            master_password_enabled: true,
+            beta_packet_enabled: true,
+            login_estricto: false,
+            corregir_fuga_numusers: false,
+            corregir_overflow_criminal: true,
+            limite_conexiones_ip: true,
+            cliente_sin_hogar: true,
+            cuenta_diferida_al_salir: true,
+            corregir_nombre_mapa: true,
+            vida_minima_por_nivel: 1,
+            runa_muerto: true,
+            pocion_violeta_cura_veneno: true,
+            corregir_hogar: true,
+            hogar_sacerdote: true,
+            ciudades_faccion: true,
+            constitucion_minima_vida: 16,
+            corregir_resucitar: true,
+            contrasena_respeta_mayusculas: true,
+            desembarcar_en_costa: true,
+            montar_en_tierra: true,
+            cana_de_pesca: true,
+            yacimientos_por_mineral: true,
+            avisos_trabajo: true,
+            recetas_validas: true,
+            posiciones_party: true,
+            colores_npc: true,
+            validar_atributos_creacion: true,
+            drop_probabilidad_por_objeto: true,
+            distribucion_vida_013: true,
+            pocion_anti_estupidez: true,
+            tope_pociones_atributo: true,
+            oro_npc_sin_usuario_al_piso: true,
+            facciones_013: true,
+            ignorar_fin_comercio_sin_comercio: true,
+            sacerdotes_faccion: true,
+            hogar_por_faccion: true,
+            alineacion: true,
+            arenas_duelo: true,
+            mapa_duelo: d_mapa_duelo(),
+            mapa_death: d_mapa_death(),
+            timbero_apuestas: true,
+            corregir_facciones: true,
+            newbie_a_su_ciudad: true,
+            hogar_muerto_regresa: true,
+            skills_montar_navegar: true,
+            hechizo_materializar: true,
+            veterinaria_cura: true,
+            sin_drop_en_ciudad_propia: true,
+            pasajes_validar_puerto: true,
+            guardias_defensores: true,
+            sacerdotes_no_hostiles: true,
+            instrumentos_v09: true,
+            clases_prohibidas_v09: true,
+            susurro_sin_destino: true,
+            hechizos_v09: true,
+            resistencia_magica: true,
+            herramientas_por_propiedad: true,
+            alquimia_sastreria: true,
+            arrojadizas: true,
+            chat_global: true,
+            transferir_oro: true,
+            correo: true,
+            retos: true,
+            subastas: true,
+        }
+    }
+}
+
+impl Config {
+    /// Parsea TOML.
+    pub fn from_toml(s: &str) -> anyhow::Result<Self> {
+        Ok(toml::from_str(s)?)
+    }
+
+    /// Lee y parsea un archivo; rutas relativas se resuelven respecto del archivo.
+    pub fn load(path: &Path) -> anyhow::Result<Self> {
+        let text = std::fs::read_to_string(path)
+            .map_err(|e| anyhow::anyhow!("no se pudo leer {}: {e}", path.display()))?;
+        let mut c = Self::from_toml(&text)?;
+        let base = path.parent().unwrap_or(Path::new("."));
+        let fix = |p: &mut PathBuf| {
+            if p.is_relative() {
+                *p = base.join(&*p);
+            }
+        };
+        fix(&mut c.data_dir);
+        if let Some(s) = c.save_dir.as_mut() {
+            fix(s);
+        }
+        if let Some(d) = c.log.dir.as_mut() {
+            fix(d);
+        }
+        if let Some(d) = c.actualizaciones.dir.as_mut() {
+            fix(d);
+        }
+        Ok(c)
+    }
+
+    /// Carpeta de actualizaciones a servir, o `None` si el servicio no corre.
+    pub fn actualizaciones_dir(&self) -> Option<PathBuf> {
+        let a = &self.actualizaciones;
+        if !a.habilitado {
+            return None;
+        }
+        if let Some(d) = &a.dir {
+            return Some(d.clone());
+        }
+        let d = self.data_dir.parent()?.join("actualizaciones");
+        d.is_dir().then_some(d)
+    }
+
+    /// Configuración del servidor HTTP de actualizaciones, si corre.
+    pub fn http(&self) -> Option<crate::http::HttpConfig> {
+        let a = &self.actualizaciones;
+        Some(crate::http::HttpConfig {
+            dir: self.actualizaciones_dir()?,
+            max_conexiones: a.max_conexiones.max(1),
+            max_por_ip: a.max_por_ip.max(1),
+            inactividad: std::time::Duration::from_secs(a.inactividad_seg.max(1)),
+            duracion_max: std::time::Duration::from_secs(a.duracion_max_seg.max(1)),
+        })
+    }
+
+    /// Carpeta de escritura efectiva.
+    pub fn save_dir(&self) -> &Path {
+        self.save_dir.as_deref().unwrap_or(&self.data_dir)
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ejemplo_completo() {
+        let c = Config::from_toml(include_str!("../../../server.toml.example")).unwrap();
+        assert_eq!(c.data_dir, PathBuf::from("../Servidor"));
+        assert_eq!(c.save_dir(), Path::new("run-data"));
+        assert_eq!(c.network.bind, "0.0.0.0");
+        assert_eq!(c.network.port, None);
+        assert!(c.compat.master_password_enabled);
+        assert_eq!(c.log.level, "info");
+        assert!(c.compat.hogar_sacerdote && c.compat.ciudades_faccion);
+        assert_eq!(c.compat.constitucion_minima_vida, 16);
+    }
+
+    /// D-074..D-076: un `server.toml` viejo (sin las claves nuevas y con `corregir_hogar`) sigue
+    /// arrancando y toma los valores nuevos por defecto; el de despliegue también.
+    #[test]
+    fn opciones_nuevas_por_defecto() {
+        let c = Config::from_toml("data_dir = \"x\"\n[compat]\ncorregir_hogar = true\n").unwrap();
+        assert!(c.compat.hogar_sacerdote && c.compat.ciudades_faccion);
+        assert_eq!(c.compat.constitucion_minima_vida, 16);
+        let d = Config::from_toml(include_str!("../../../deploy/server.toml")).unwrap();
+        assert!(d.compat.hogar_sacerdote && d.compat.ciudades_faccion);
+        assert_eq!(d.compat.constitucion_minima_vida, 16);
+        // D-079..D-089: activadas por defecto (sin la clave, en el ejemplo y en el despliegue).
+        for x in [&c.compat, &d.compat, &Compat::default()] {
+            assert!(x.validar_atributos_creacion && x.drop_probabilidad_por_objeto);
+            assert!(x.distribucion_vida_013 && x.pocion_anti_estupidez);
+            assert!(x.tope_pociones_atributo && x.oro_npc_sin_usuario_al_piso);
+            assert!(x.facciones_013 && x.ignorar_fin_comercio_sin_comercio);
+            assert!(x.sacerdotes_faccion && x.hogar_por_faccion);
+        }
+    }
+
+    #[test]
+    fn minimo_y_overrides() {
+        let c = Config::from_toml(
+            "data_dir = \"/srv/ao\"\n[network]\nport = 8000\n[intervals]\nIntervaloNpcAI = 400\n[compat]\nbeta_packet_enabled = false\n",
+        )
+        .unwrap();
+        assert_eq!(c.network.port, Some(8000));
+        assert_eq!(c.intervals.get("IntervaloNpcAI"), Some(&400));
+        assert!(!c.compat.beta_packet_enabled);
+        assert!(c.compat.master_password_enabled);
+        assert_eq!(c.save_dir(), Path::new("/srv/ao"));
+        assert!(Config::from_toml("data_dir=\"x\"\nfoo=1\n").is_err());
+    }
+
+    #[test]
+    fn actualizaciones() {
+        // Sin sección y sin carpeta al lado de data_dir: apagado.
+        let c = Config::from_toml("data_dir = \"/no/existe/data\"\n").unwrap();
+        assert_eq!(c.actualizaciones_dir(), None);
+        assert!(c.http().is_none());
+        // Carpeta explícita.
+        let c = Config::from_toml(
+            "data_dir = \"/x\"\n[actualizaciones]\ndir = \"/srv/act\"\nmax_por_ip = 2\n",
+        )
+        .unwrap();
+        let h = c.http().unwrap();
+        assert_eq!(h.dir, PathBuf::from("/srv/act"));
+        assert_eq!(h.max_por_ip, 2);
+        assert_eq!(h.max_conexiones, 32);
+        // Por defecto: `actualizaciones/` al lado de data_dir, sólo si existe.
+        let base = std::env::temp_dir().join(format!("ao-cfg-act-{}", std::process::id()));
+        std::fs::create_dir_all(base.join("data")).unwrap();
+        let toml = format!("data_dir = {:?}\n", base.join("data"));
+        assert_eq!(
+            Config::from_toml(&toml).unwrap().actualizaciones_dir(),
+            None
+        );
+        std::fs::create_dir_all(base.join("actualizaciones")).unwrap();
+        assert_eq!(
+            Config::from_toml(&toml).unwrap().actualizaciones_dir(),
+            Some(base.join("actualizaciones"))
+        );
+        let apagado = format!("{toml}[actualizaciones]\nhabilitado = false\n");
+        assert_eq!(
+            Config::from_toml(&apagado).unwrap().actualizaciones_dir(),
+            None
+        );
+        let _ = std::fs::remove_dir_all(&base);
+    }
+}

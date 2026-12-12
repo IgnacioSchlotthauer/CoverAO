@@ -1,0 +1,70 @@
+' Objetos que fabrica el carpintero
+' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
+[INIT]
+NumObjs=22
+
+[Obj1] ' Caña de Pesca
+Index=881
+
+[Obj2] ' Red de Pesca
+Index=138
+
+[Obj3] ' Arco de Cazador
+Index=478
+
+[Obj4] ' Arco Reforzado
+Index=709
+
+[Obj5] ' Arco Caza Demonios
+Index=666
+
+[Obj6] ' Arco Élfico
+Index=899
+
+[Obj7] ' Flecha
+Index=480
+
+[Obj8] ' Flecha Envenenante
+Index=1083
+
+[Obj9] ' Flecha +1
+Index=551
+
+[Obj10] ' Flecha +2
+Index=552
+
+[Obj11] ' Flecha +3
+Index=553
+
+[Obj12] ' Flecha Explosiva
+Index=1082
+
+[Obj13] ' Flecha Incendiaria
+Index=1084
+
+[Obj14] ' Flecha Paralizante
+Index=1085
+
+[Obj15] ' Flecha Eléctrica
+Index=1086
+
+[Obj16] ' Laúd
+Index=469
+
+[Obj17] ' Flauta
+Index=540
+
+[Obj18] ' Barca
+Index=474
+
+[Obj19] ' Galera
+Index=475
+
+[Obj20] ' Galeón
+Index=476
+
+[Obj21] ' Cuchara de Madera
+Index=163
+
+[Obj22] ' Sillón
+Index=167

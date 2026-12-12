@@ -1,0 +1,269 @@
+//! Cliente nuevo de CoverAO (Rust + macroquad).
+//!
+//! Ver `ESTADO.md` (qué funciona) y `server-rs/deploy/CLIENTE-NUEVO.md` (guía para jugadores).
+
+#![cfg_attr(all(windows, not(debug_assertions)), windows_subsystem = "windows")]
+
+mod actualizar;
+mod app;
+mod clasica;
+mod cursores;
+mod sonda;
+mod clasica_ventanas;
+mod comandos;
+mod config;
+mod atajos;
+mod datos_juego;
+mod cuenta;
+mod fabricar;
+mod foro;
+mod gm;
+mod hud;
+mod info_objetos;
+mod juego;
+mod mapa_mundo;
+mod mundo;
+mod oficios;
+mod pantalla;
+mod pantallas;
+mod particulas;
+mod recursos;
+mod red;
+mod reescalar;
+mod registro;
+mod sonido;
+mod teclas;
+mod ui;
+mod ventanas;
+mod zonas;
+
+use macroquad::prelude::*;
+
+use app::{App, Pantalla};
+use config::Config;
+use ui::r;
+
+fn ruta_config() -> std::path::PathBuf {
+    config::carpeta_exe().join(config::ARCHIVO)
+}
+
+fn conf() -> Conf {
+    let (cfg, _) = Config::leer(&ruta_config());
+    Conf {
+        window_title: "CoverAO".to_string(),
+        window_width: cfg.video.ancho.clamp(640, 7680) as i32,
+        window_height: cfg.video.alto.clamp(480, 4320) as i32,
+        window_resizable: true,
+        fullscreen: cfg.modo_pantalla().completa_al_crear(),
+        // Nítido en pantallas con escala (125 %, 150 %...): se dibuja a la resolución real.
+        high_dpi: true,
+        sample_count: 1,
+        platform: miniquad::conf::Platform {
+            swap_interval: Some(if cfg.video.vsync { 1 } else { 0 }),
+            ..Default::default()
+        },
+        ..Default::default()
+    }
+}
+
+/// Pantalla de error cuando no se pueden cargar los recursos.
+async fn pantalla_error(msg: String) {
+    loop {
+        clear_background(Color::from_rgba(20, 16, 12, 255));
+        let lineas: Vec<&str> = msg.lines().collect();
+        for (i, l) in lineas.iter().enumerate() {
+            draw_text(l, 20.0, 40.0 + i as f32 * 24.0, 22.0, WHITE);
+        }
+        draw_text("Apretá Escape para salir.", 20.0, 60.0 + lineas.len() as f32 * 24.0, 22.0, GRAY);
+        if is_key_pressed(KeyCode::Escape) || is_quit_requested() {
+            return;
+        }
+        next_frame().await;
+    }
+}
+
+#[macroquad::main(conf)]
+async fn main() {
+    let carpeta = config::carpeta_exe();
+    registro::iniciar(&carpeta);
+    registro::info(concat!("CoverAO ", env!("CARGO_PKG_VERSION"), " iniciando"));
+    let ruta_cfg = ruta_config();
+    let (cfg, aviso) = Config::leer(&ruta_cfg);
+    if let Some(a) = &aviso {
+        registro::error(a);
+    }
+    if !ruta_cfg.exists() {
+        if let Err(e) = cfg.guardar(&ruta_cfg) {
+            registro::error(&format!("no se pudo crear {}: {e}", ruta_cfg.display()));
+        }
+    }
+
+    // Cartel de carga.
+    clear_background(BLACK);
+    draw_text("Cargando CoverAO...", 20.0, 40.0, 28.0, WHITE);
+    next_frame().await;
+
+    // Actualizaciones (antes de abrir cualquier recurso: en Windows un archivo abierto no se
+    // puede reemplazar).
+    let aviso_actualizacion = actualizar::al_iniciar(&cfg).await;
+
+    let Some(dir) = recursos::buscar_carpeta(&cfg.juego.carpeta_recursos) else {
+        let m = format!(
+            "No se encontraron los archivos del juego (carpetas Graficos, Init, Recursos).\n\
+             Poné coverao.exe en la carpeta del cliente, o indicá la carpeta en\n{}\n\
+             con la opción carpeta_recursos de la sección [juego].",
+            ruta_cfg.display()
+        );
+        registro::error(&m);
+        pantalla_error(m).await;
+        return;
+    };
+    registro::info(&format!("recursos en {}", dir.display()));
+    let rec = match recursos::Recursos::cargar(&dir) {
+        Ok(r) => r,
+        Err(e) => {
+            registro::error(&e);
+            pantalla_error(format!("No se pudieron cargar los recursos del juego:\n{e}")).await;
+            return;
+        }
+    };
+    let mut app = App::new(cfg, ruta_cfg, rec);
+    if let Some(a) = aviso {
+        app.mensaje(a);
+    }
+    if let Some(a) = aviso_actualizacion {
+        app.mensaje(a);
+    }
+    prevent_quit();
+    app.ultimo_cuadro = get_time();
+    let mut fps_t = get_time();
+    let mut fps_n = 0u32;
+
+    loop {
+        let inicio = get_time();
+        // Milisegundos desde el cuadro anterior (acotado: al minimizar o arrastrar la ventana
+        // no hay cuadros y no queremos un salto enorme).
+        let ms = ((inicio - app.ultimo_cuadro) * 1000.0).clamp(0.0, 100.0) as f32;
+        app.ultimo_cuadro = inicio;
+        fps_n += 1;
+        if inicio - fps_t >= 0.5 {
+            app.fps_suave = fps_n as f32 / (inicio - fps_t) as f32;
+            fps_t = inicio;
+            fps_n = 0;
+        }
+
+        app.ui.comenzar();
+        app.preparar_estilo();
+        app.atender_pantalla();
+        teclas_de_ventana(&mut app);
+        app.procesar_red();
+
+        // Con un aviso o "Conectando..." encima, la pantalla de abajo no recibe la entrada.
+        let tapada = app.ui.tomar_entrada(!app.mensajes.is_empty() || app.conectando);
+        match app.pantalla {
+            Pantalla::Conectar => app.pantalla_conectar(),
+            Pantalla::CrearCuenta => app.pantalla_crear_cuenta(),
+            Pantalla::Cuenta => app.pantalla_cuenta(),
+            Pantalla::CrearPj => app.pantalla_crear_pj(),
+            Pantalla::Juego => {
+                app.pantalla_juego(ms);
+                app.teclas_globales();
+            }
+        }
+        if app.pantalla != Pantalla::Juego && app.mostrar_fps {
+            app.ui.texto(&format!("FPS: {:.0}", app.fps_suave), 4.0, 586.0, 11.0, WHITE);
+        }
+        app.ui.devolver_entrada(tapada);
+        dibujar_conectando(&mut app);
+        dibujar_mensajes(&mut app);
+        app.ui.terminar();
+        app.dibujar_cursor();
+        app.son.atender();
+
+        if is_quit_requested() {
+            app.salir_app = true;
+        }
+        if app.salir_app {
+            if app.logged {
+                app.enviar(ao_protocol::ClientPacket::Quit);
+            }
+            app.guardar_config();
+            app.desconectar();
+            registro::info("cerrando");
+            break;
+        }
+
+        next_frame().await;
+
+        // Tope de FPS (si no hay VSync o se quiere menos).
+        let tope = app.cfg.video.fps_maximo;
+        if tope > 0 {
+            let objetivo = 1.0 / tope as f64;
+            let pasado = get_time() - inicio;
+            if pasado < objetivo {
+                std::thread::sleep(std::time::Duration::from_secs_f64(objetivo - pasado));
+            }
+        }
+    }
+}
+
+/// Alt+Enter / F11 (pantalla completa) y F12 (captura, como el viejo).
+fn teclas_de_ventana(app: &mut App) {
+    let alt = is_key_down(KeyCode::LeftAlt) || is_key_down(KeyCode::RightAlt);
+    // Las F con un macro asignado son del macro (F1..F11).
+    let libre = |app: &App, n: &str| teclas::nombre_a_tecla(n).filter(|k| app.macro_en(*k).is_none());
+    let f11 = libre(app, &app.cfg.teclas.pantalla_completa).map(is_key_pressed).unwrap_or(false) && app.ui.foco.is_none();
+    if (alt && app.ui.enter) || f11 {
+        app.ui.enter = false;
+        app.cfg.video.pantalla_completa = !app.cfg.video.pantalla_completa;
+        let modo = app.cfg.modo_pantalla();
+        app.poner_modo_pantalla(modo);
+        app.guardar_config();
+    }
+    let captura = libre(app, &app.cfg.teclas.captura).map(is_key_pressed).unwrap_or(false);
+    if captura && app.ui.foco.is_none() {
+        let dir = config::carpeta_exe().join("Capturas");
+        let _ = std::fs::create_dir_all(&dir);
+        let nombre = chrono::Local::now().format("captura-%Y%m%d-%H%M%S.png").to_string();
+        let ruta = dir.join(nombre);
+        get_screen_data().export_png(&ruta.to_string_lossy());
+        if app.pantalla == Pantalla::Juego {
+            app.aviso(format!("Captura guardada en {}", ruta.display()));
+        }
+    }
+}
+
+fn dibujar_conectando(app: &mut App) {
+    if !app.conectando {
+        return;
+    }
+    let a = r(260.0, 250.0, 280.0, 90.0);
+    app.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.4));
+    app.ui.panel(a);
+    let puntos = ".".repeat(((get_time() * 3.0) as usize) % 4);
+    app.ui.texto_centrado(&format!("Conectando con el servidor{puntos}"), a.x + a.w / 2.0, a.y + 18.0, 14.0, ui::C_TEXTO);
+    if app.ui.boton(r(a.x + 90.0, a.y + 50.0, 100.0, 26.0), "Cancelar") {
+        app.desconectar();
+    }
+    app.ui.click_usado = true;
+}
+
+/// Mensajes del servidor o del cliente (`MsgBox`), uno por vez.
+fn dibujar_mensajes(app: &mut App) {
+    let Some(m) = app.mensajes.front().cloned() else { return };
+    app.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.45));
+    let lineas = app.ui.envolver(&m, 360.0, 14.0);
+    let h = 70.0 + lineas.len() as f32 * 18.0;
+    let a = r(200.0, 300.0 - h / 2.0, 400.0, h);
+    app.ui.panel(a);
+    for (i, l) in lineas.iter().enumerate() {
+        app.ui.texto_centrado(l, a.x + a.w / 2.0, a.y + 16.0 + i as f32 * 18.0, 14.0, ui::C_TEXTO);
+    }
+    let ok = app.ui.boton(r(a.x + a.w / 2.0 - 50.0, a.y + a.h - 36.0, 100.0, 26.0), "Aceptar");
+    if ok || app.ui.enter || app.ui.escape {
+        app.mensajes.pop_front();
+        app.ui.enter = false;
+        app.ui.escape = false;
+    }
+    app.ui.click_usado = true;
+}

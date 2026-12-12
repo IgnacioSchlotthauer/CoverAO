@@ -1,0 +1,75 @@
+# Configuración de producción del servidor de CoverAO (Docker y systemd).
+# Ver server-rs/server.toml.example para todas las opciones.
+
+# Datos originales de Servidor/ (mapas, Dat, Server.ini). Sólo lectura.
+data_dir = "/opt/coverao/data"
+# Estado que el juego escribe: Charfile, Cuentas, guilds, logs del juego, Dat/*.dat reescritos.
+save_dir = "/var/lib/coverao"
+
+[network]
+bind = "0.0.0.0"
+# port = 7666        # por defecto: StartPort de Server.ini
+
+[log]
+level = "info"
+dir = "/var/log/coverao"   # ao-server.log.AAAA-MM-DD, uno por día (además de stdout/journal)
+
+[compat]
+# Todo igual que el original EXCEPTO dos puertas traseras que están en el código fuente público
+# del VB6 y que en un servidor expuesto a Internet permiten tomar cualquier cuenta o subir a
+# nivel 50 al instante (MIGRATION_LOG D-007, D-060). Poné `true` para el comportamiento original.
+master_password_enabled = false  # contraseña maestra ISNOTHING123456789 en cualquier cuenta
+beta_packet_enabled = false      # paquete Beta: nivel 50 instantáneo
+limite_conexiones_ip = true      # SecurityIp: 1 conexión nueva por IP por segundo
+cliente_sin_hogar = true         # el Hunter AO.exe distribuido no tiene /HOGAR: IDs >= 74 corridos (D-064)
+cuenta_diferida_al_salir = true  # panel de cuenta 1 s después del Disconnect de /SALIR: el exe se cae si llegan juntos (D-065)
+corregir_nombre_mapa = true      # al cambiar de mapa muestra el nombre del nuevo (el VB6 mostraba el del anterior, D-066)
+vida_minima_por_nivel = 1        # vida mínima ganada por nivel; 0 = fórmula del VB6, que puede bajarla (D-067)
+runa_muerto = true               # la runa se usa muerto (desde cualquier mapa) y con U; el VB6 sólo al equiparla, vivo (D-071)
+pocion_violeta_cura_veneno = true # violeta cura el veneno como en AO; Remover Parálisis (893) saca la parálisis (D-072)
+corregir_hogar = true            # sin efecto desde D-074 (lo reemplaza hogar_sacerdote); se acepta por compatibilidad
+hogar_sacerdote = true           # /HOGAR con un sacerdote cliqueado (a 10 baldosas o menos) hace de su ciudad el hogar; la runa lleva ahí (D-074)
+ciudades_faccion = true          # Dat/CiudadesFaccion.dat: sin PvP contra los de la facción de la ciudad (nadie en las neutrales) y guardias contra las facciones enemigas (D-075)
+constitucion_minima_vida = 16    # vida por nivel con max(Constitución, 16); al entrar sube la vida máxima si quedó por debajo; 0 = VB6 (D-076)
+validar_atributos_creacion = true # atributos de creación 6..18 y suma <= 70 (reparto de 40 desde 6); el VB6 acepta cualquiera (D-079)
+drop_probabilidad_por_objeto = true # NPCs.dat ObjN=idx-cant-prob: probabilidad por objeto en %; sin el campo 9 % como el VB6 (D-080)
+distribucion_vida_013 = true     # vida por nivel con la corrección de AO 0.13 (DistribucionEnteraVida(1), sin caso del mago) (D-082)
+pocion_anti_estupidez = true     # la Poción Anti-Estupidez (TipoPocion 9) cura la estupidez; el VB6 no hace nada (D-083)
+tope_pociones_atributo = true    # pociones de fuerza/agilidad con tope 2x el atributo original, como 0.13 (D-084)
+oro_npc_sin_usuario_al_piso = true # oro > 100.001 de un NPC muerto sin usuario cae al piso; el VB6 da error 9 (D-085)
+facciones_013 = true             # al enlistarse: máximo 4 reenlistadas y sin muertes de la propia facción, como 0.13 (D-086)
+ignorar_fin_comercio_sin_comercio = true # fin de comercio entre usuarios sin comercio abierto se ignora; el VB6 desconecta (D-087)
+sacerdotes_faccion = true        # el sacerdote de una ciudad de facción no resucita, cura ni acepta /HOGAR de sus enemigos (D-088)
+hogar_por_faccion = true         # hogar de una ciudad enemiga: la runa lleva a Rinkel (renegado), Nix (Sagrada Orden), Illiandor (Milicia) u Orac (Caos) (D-089)
+alineacion = true                # alineación de Imperium/CoverAO V0.9: nacer ciudadano/republicano según el hogar, contar todas las muertes, perdón por 100.000 de oro, /RETIRAR a renegado, no atacar al propio bando, requisitos de V0.9 para enlistarse (D-094)
+arenas_duelo = true              # /DUELO y /DEATH en salas propias y no en Ullathorpe; se entra desde cualquier zona segura (D-095)
+mapa_duelo = 840                 # sala de duelos (centro 50,50)
+mapa_death = 841                 # sala de deathmatch
+timbero_apuestas = true          # /APOSTAR con el Timbero (NpcType 12) y no con los piratas (D-096)
+corregir_facciones = true        # ropa 1589 para milicianos bajos, tabla de la Milicia en /RECOMPENSA, suma del Caos, ropa del Mercenario para clases sin Case (D-097)
+newbie_a_su_ciudad = true        # al dejar de ser newbie en un mapa NEWBIE va a su ciudad y no siempre a Nix (D-098)
+hogar_muerto_regresa = true      # /HOGAR muerto y sin sacerdote seleccionado lleva al sacerdote del hogar (D-099)
+skills_montar_navegar = true     # Equitación y Navegación suben por uso (D-100)
+hechizo_materializar = true      # Materializar: Comida/Bebida (Tipo 7) crean su objeto (D-101)
+veterinaria_cura = true          # la Veterinaria cura a las mascotas con doble clic (D-102)
+sin_drop_en_ciudad_propia = true # morir en una ciudad que te protege no tira el inventario (D-103)
+pasajes_validar_puerto = true    # el pasaje sólo sirve con el pirata (NpcType 7) que lo vende (D-104)
+guardias_defensores = true       # los guardias de las ciudades por facción defienden la ciudad: [DEFENSA] de CiudadesFaccion.dat (D-120)
+sacerdotes_no_hostiles = true    # un NPC hostil nunca hace de sacerdote; el resucitador newbie sólo cura newbies (D-141)
+instrumentos_v09 = true          # bardos y druidas resucitan sin instrumento; laúd 469 y flauta 540 en el inventario (D-142)
+clases_prohibidas_v09 = true     # clases prohibidas como V0.9: CAZARECOMPENSAS = Gladiador, DRAKKAR = Mercenario, CP= sólo esa clase (D-143)
+susurro_sin_destino = true       # susurrar a un NPC responde "Usuario inexistente." en vez de desconectar (D-144)
+hechizos_v09 = true              # hechizos de área, Sanación, Resurrección, Metamorfosis, Desencantar (D-145)
+resistencia_magica = true        # objetos "(RM +N)" y la skill Resistencia Mágica reducen el daño de los hechizos (D-146)
+herramientas_por_propiedad = true # herramientas reconocidas por la clave Herramienta= de obj.dat, para crear nuevas con el editor (D-161)
+alquimia_sastreria = true        # Botánica (raíces con las tijeras), Alquimia (pociones con la olla) y Sastrería (ropa con el costurero) de V0.9 (D-162..D-164)
+arrojadizas = true               # armas arrojadizas (SubTipo=5) se lanzan a distancia con la skill Armas Arrojadizas, como V0.9 (D-165)
+chat_global = true               # /GLOBAL y /FMSG para jugadores con anti-spam; /MUTEGLOBAL y /ACTIVARGLOBAL para GMs (D-175)
+transferir_oro = true            # /TRANSFERIR nick cantidad frente al banquero: de tu banco al de otro, aunque no esté conectado (D-176)
+correo = true                    # correo de V0.9 en los buzones con el cliente nuevo: cartas con objeto y oro, aviso al entrar (D-177)
+retos = true                     # /RETAR nick [oro]: duelo 1 contra 1 con apuesta en la sala de duelos (D-178)
+subastas = true                  # el Subastador atiende /SUBASTAR y /OFERTAR; objetos y oro se entregan por correo (D-179)
+
+# [actualizaciones]
+# No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)
+# si existe. Para apagarlo: habilitado = false. Ver deploy/ACTUALIZACIONES.md.

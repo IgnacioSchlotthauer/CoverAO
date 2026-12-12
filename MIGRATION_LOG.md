@@ -1,0 +1,1923 @@
+# MIGRATION_LOG
+
+Decisiones, dudas, diferencias detectadas con el original y bloqueos. Formato: `D-xxx` decisión,
+`R-xxx` rareza del original (se replica salvo que se indique), `B-xxx` bloqueo.
+
+## Decisiones
+
+- **D-001 Rama.** La consigna pide trabajar en `rust-migration`; el entorno donde corre esta sesión
+  sólo permite publicar en `claude/sweet-lovelace-ym0n01`. Se trabaja y commitea en
+  `claude/sweet-lovelace-ym0n01` (que cumple el rol de `rust-migration`); para tener la rama con
+  el nombre pedido basta `git branch rust-migration origin/claude/sweet-lovelace-ym0n01`.
+- **D-002 Sin cifrado.** `SERVER.VBP` compila con `CondComp="UsarQueSocket = 1 : ConUpTime = 1"`;
+  `SeguridadAlkon` no está definido, así que no hay cifrado ni checksum. `Encriptar=1` y
+  `CrcSubKey` de Server.ini no tienen efecto. El port no implementa cifrado.
+- **D-003 Rutas case-insensitive.** Windows no distingue mayúsculas; el código pide `Mapa1.csm`,
+  `Obj.dat`, `Ciudades.dat` y en disco hay `mapa1.csm`, `obj.dat`, `Ciudades.Dat`. El port
+  resuelve cada ruta buscando sin distinguir mayúsculas.
+- **D-004 obj.dat en UTF-16.** `Servidor/Dat/obj.dat` está en UTF-16LE con BOM. El VB6 lo lee con
+  `clsIniReader` (`Line Input` ANSI), lo que en Windows real no funcionaría (probablemente el
+  servidor en producción tenía una versión ANSI y el archivo se convirtió al subirlo). El port
+  detecta BOM UTF-16/UTF-8 y decodifica; sin BOM usa Windows-1252. No se modifica el archivo.
+- **D-005 Errores de runtime VB6.** El proyecto compila con chequeos de overflow y de límites
+  activos (`OverflowCheck=0`/`BoundsCheck=0` en el .vbp = casillas "Remove…" desmarcadas). Un
+  desborde de Integer lanza error 6, que normalmente atrapa el `On Error` de la rutina (muchas
+  usan `On Error Resume Next` o `GoTo Errhandler` con log). Estrategia: `vb6compat` ofrece
+  aritmética "checked" que devuelve `Err(VbError::Overflow)`; cada rutina portada propaga el
+  error hasta el punto equivalente al `On Error` del original y hace lo mismo que él (abortar la
+  rutina y loguear, o continuar con la siguiente sentencia). Donde el efecto sobre el juego sea
+  nulo se simplifica y se documenta en el código.
+- **D-006 RNG.** No hay `Randomize` en todo el servidor ⇒ `Rnd` arranca siempre en la semilla
+  por defecto de VB6. El port implementa el LCG de VB6 exacto con la misma semilla inicial; la
+  secuencia sólo coincidirá si el orden de eventos coincide (imposible en general por timing),
+  pero la distribución y los rangos de `RandomNumber` son idénticos.
+- **D-007 Backdoors y cheats del original (se replican, desactivables).** Ver R-001/R-002. Como
+  la consigna permite ser "igual o más estricto" en validación, se agregan flags en
+  `server.toml` (`compat.master_password_enabled`, `compat.beta_packet_enabled`) con default
+  **igual al original (activados)** y se recomienda desactivarlos en producción.
+
+- **D-008 Locale numérico.** El servidor corría en Windows con configuración regional española
+  (separador decimal `,`). `Val()` no depende del locale (siempre `.`), pero `CInt("..")`/
+  `CLng("..")`/`CDbl("..")` sí. Los datos reales sólo tienen enteros en esos campos; el port
+  acepta tanto `,` como `.` como separador decimal en las conversiones estrictas.
+- **D-009 `vbNullString` en `WriteVar`.** Pasar `vbNullString` a `WritePrivateProfileString`
+  borra la clave (p.ej. `HandleCloseGuild`, y `SaveUser` con `Desc` nunca asignada: por eso
+  `ETER.chr` no tiene `Desc=`). El port modela el valor como `Option<&str>`.
+- **D-010 Fin de línea LF.** Los `.dat`/`.ini`/`.chr` del repo están normalizados a LF por git
+  (en el Windows original eran CRLF). `Line Input` de VB6 no corta en un LF suelto, lo que haría
+  ilegibles esos archivos con `clsIniReader`. El port corta línea en CR, CRLF **y LF**
+  (`line_input_split`); la versión estricta queda como `line_input_split_strict`. Al escribir
+  archivos nuevos se usa CRLF (como `WritePrivateProfileString` y `Print #`); al modificar uno
+  existente se conserva su fin de línea.
+- **D-011 Archivos de datos que el VB6 escribe.** Además de Charfile/Cuentas/guilds/logs, el VB6
+  escribe en `Dat/apuestas.dat`, `Dat/AreasStats.dat`, `Dat/BanIps.dat`, `Server.ini`
+  (récord de usuarios), `WorldBackUp/`, etc. Como `Servidor/` no se puede modificar, esas
+  escrituras van a `save_dir` (copiando el original la primera vez) y las lecturas prefieren la
+  copia de `save_dir` si existe (`DataPaths::state_read`/`state_write`).
+- **D-012 `CStr` de decimales.** `CStr`/`Format` usan el separador decimal regional; por defecto
+  `,` (Windows en español), configurable con `vb6compat::strings::set_decimal_separator`. `Str$`
+  siempre usa `.`. Afecta p.ej. `EXP=` en charfiles si la experiencia tuviera decimales (los
+  charfiles reales sólo tienen enteros).
+- **D-013 Errores de carga.** Se replica el manejo de errores de cada loader: `LoadOBJData` y
+  `CargarHechizos` cortan la carga en el primer error (MsgBox); `CargarMapa` deja el mapa a medio
+  cargar; las rutinas sin `On Error` abortan y `Main` (`On Error Resume Next`) sigue con la
+  siguiente. Los errores se juntan en `GameData::load_errors` y se loguean (no hay MsgBox).
+- **D-014 Lectura de charfile todo-o-nada.** `ConnectUser` no tiene `On Error`: un error en
+  `LoadUserInit`/`LoadUserStats` aborta el login. `CharFile::load` devuelve `Err` y el juego
+  aborta el login igual. `SaveUser` sí persiste lo escrito antes de un error (cada `WriteVar` era
+  inmediato).
+- **D-015 `vbNullString` en charfiles.** `GetValue` de clsIniReader devuelve `vbNullString` si la
+  clave no existe; `SaveUser` lo pasa a `WriteVar` y la clave se borra (`Desc`, `Email`). Se
+  modelan como `Option<String>`.
+
+- **D-016 Un único task de juego.** El VB6 procesa todo (Winsock y timers) en el hilo de la
+  ventana. El port tiene un task tokio dueño del `World`; cada socket tiene un lector (lecturas de
+  hasta 8192 bytes, como `wskapiAO`) y un escritor, comunicados por canales. Los timers
+  `GameTimer` (40 ms) y `Auditoria`/`PasarSegundo` (1000 ms) son `tokio::time::interval` con
+  `MissedTickBehavior::Skip` (un Timer de VB6 tampoco acumula ticks perdidos).
+- **D-017 EOF = FD_CLOSE.** Un `read` que devuelve 0 se trata como `FD_CLOSE` (ConnID=-1 y luego
+  `CloseSocketSL`+`Cerrar_Usuario` si estaba logueado, o `CloseSocket` si no). Un error de lectura
+  se trata como el error de `recv` del original.
+- **D-018 Paquetes todavía no portados.** Mientras se avanza la Fase 5, los paquetes que tienen
+  decoder pero no handler se consumen y se ignoran (log `debug`). El original los procesaría.
+- **D-019 Sin `Randomize`.** El código VB6 no llama nunca a `Randomize`, así que `Rnd` arranca
+  siempre con la semilla por defecto del runtime. El port tampoco siembra el LCG.
+- **D-020 `login_estricto` (opcional, apagado por defecto).** El original no comprueba contraseña
+  en `LoginExistingChar`/`LoginNewChar`: alcanza con saber el nombre de la cuenta (ver R-024). Con
+  `[compat] login_estricto = true`, la cuenta pedida debe ser la autenticada con contraseña en esa
+  misma conexión (`ConnectAccount`); si no, se rechaza con el mensaje "no es de su cuenta".
+- **D-021 Errores de `Write*`.** Si un `Write*` desborda el buffer de salida (10240), el VB6
+  atrapa el error en el `Write*` y descarta ese paquete. El port hace lo mismo (`send::write`).
+- **D-022 Contraseña maestra en `PasarSegundo`.** Al terminar la cuenta regresiva de `/SALIR`,
+  el VB6 vuelve a mostrar el panel de cuenta llamando a `ConectarCuenta` con la contraseña
+  maestra. El port habilita la contraseña maestra sólo para esa llamada, aunque
+  `master_password_enabled = false`.
+- **D-023 `GetTickCount` con base de 1 h.** El reloj del mundo arranca en 3.600.000 ms para que
+  los contadores de intervalos en 0 (`TimerPuedeAtacar`, etc.) no bloqueen la primera acción
+  como pasaría en una PC recién encendida. Equivale a un servidor Windows con >1 h de uptime.
+- **D-024 Módulos de 5.1.** Combate (`combate.rs`), inventario (`inv.rs`), muerte/reputación/
+  facciones (`muerte.rs`), niveles/skills (`niveles.rs`), navegación/monturas/fogata
+  (`trabajo.rs`) e intervalos (`nuevotimer.rs`). Se portaron juntos porque se llaman entre sí
+  (UserDañoNpc → MuereNpc → CheckUserLevel → QuitarNewbieObj → WarpUserChar...).
+- **D-025 Stubs temporales.** `mdParty.ObtenerExito`/`ActualizarSumaNivelesElevados` (sin
+  parties, `PartyIndex` siempre 0 hasta 5.12), `CrearClanPretoriano` (5.3), expulsión de clan a
+  nivel 25 y nombre de clan en `RefreshCharStatus` (5.10). Todos loguean `warn` si se alcanzan.
+- **D-026 Estadísticas en disco.** `Statistics.UserLevelUp`/`StoreFrag` sólo escriben
+  `logs\statistics.log`/frags; no se portan (sin efecto de juego).
+- **D-027 Fase 5.2 (hechizos).** `CentinelaNPCIndex` existe en `World` pero vale siempre 0
+  hasta portar `modCentinela` (5.15); por eso la rama de `LookatTile` que reenvía la clave del
+  centinela no se alcanza. `LogCheating` se emite con `tracing` (target `cheating`).
+  `HandleWorkLeftClick` ya maneja Proyectiles y Magia; los oficios (pesca, robo, tala, minería,
+  doma, fundición, herrería) se completan en 5.9. `MoveSpell` reutiliza los campos `unused`
+  (dirección) y `unused2` (slot) del paquete ya definido en `ao-protocol`.
+
+- **D-028 Fase 5.3 (IA de NPCs).** `praetorians.bas` (IA de pretorianos, ~2000 líneas) no se
+  porta: los NPCs 900-904 no existen en `Dat/NPCs.dat` de CoverAO, así que `OpenNPC` nunca puede
+  crearlos y `esPretoriano` siempre da 0. Si apareciera uno, `TIMER_AI` lo saltea con un `warn`.
+  `TIMER_AI` y `npcataca` corren en la capa de red con los intervalos de Server.ini
+  (`IntervaloNpcAI`, `IntervaloNpcPuedeAtacar`); con intervalo 0 no disparan, como un Timer de VB6.
+
+- **D-029 Fase 5.7 (comercio) y logs a archivo.** `LogDesarrollo`, `logVentaCasa` y `Ban` escriben
+  en `<save_dir>/logs/` con los mismos nombres de archivo y formato de línea que el VB6 (además de
+  un evento `tracing`). La escritura de `NPCs.dat` al comprar una llave (`Comercio.bas:118`) va a
+  `<save_dir>/Dat/NPCs.dat`: nunca se toca `Servidor/`. Si `save_dir` = `data_dir` el efecto es
+  idéntico al original. Un error de E/S en un log sólo se reporta (el VB6 no tenía handler en
+  `LogDesarrollo`, pero cortar el comercio por un log fallido no tiene efecto de juego deseable).
+
+- **D-030 Foros.** `AccionParaForo`/`HandleForumPost` leen y escriben `foros\<ForoID>.for` en la
+  carpeta de guardado (`App.Path` de escritura), con el mismo formato (`Print #` al escribir,
+  `Input #` al leer, `[INFO] CantMSG`).
+
+- **D-031 Clanes: archivos.** Todo `guilds\*` se lee y escribe en `<save_dir>/guilds/` (sembrado
+  desde `Servidor/guilds/`; si falta un archivo en `save` y existe en `data` se copia antes de
+  escribirlo). Los charfiles (`GUILD`, `FACCIONES` del fundador expulsado) van por
+  `paths.charfile`. Como el VB6, cada acceso hace `GetVar`/`WriteVar` sobre el archivo; un error de
+  E/S al escribir sólo se reporta. `WriteVar(..., vbNullString)` borra la clave (como
+  `WritePrivateProfileString` con NULL); un `String` vacío deja `clave=`.
+- **D-032 Clanes: fechas.** `Date` se graba `dd/mm/aaaa`; `DateAdd("d", 1, Now)` de las elecciones
+  se graba como `CStr(Date)` es-AR (`dd/mm/aaaa hh:mm:ss`, sin hora a medianoche) y se vuelve a leer
+  con el mismo formato para `IsDate`/`CDate`. `CStr(Boolean)` de los logs de clanes es
+  `True`/`False`.
+- **D-033 Clanes: parámetros ByRef.** Se replican los que tienen efecto visible: `GuildIndex(nombre)`
+  pasa el nombre del llamador a mayúsculas (mensajes de guerra/paz, `GuildDetails` y "Espera prontas
+  noticias del líder de X" muestran el nombre en mayúsculas); el saneo de `\ / .` de
+  `GetGuildIndexFromChar`/`m_EstadoPermiteEntrarChar` se aplica al nombre que se sigue usando.
+  `ExpulsarMiembro` pasa `Nombre` a mayúsculas sólo si existe el charfile (afecta el log).
+- **D-034 Clanes: estado en memoria.** `guilds(1 To 1000)` es `World::guilds` (`Vec<Clan>`,
+  `CANTIDADDECLANES` = su largo; slot vacío ⇒ error 91, índice fuera de 1..1000 ⇒ error 9). Los
+  recorridos completos de `m_Iterador_ProximoUserIndex`, `Iterador_ProximoGM` e
+  `Iterador_ProximaRelacion` se hacen sobre copias (siempre se iteraban hasta el final y vuelven a
+  0); el de propuestas sí conserva su estado entre llamadas (R-052). `Statistics.ParseChat` de
+  `/CMSG` no se porta (sólo estadísticas).
+- **D-036 Auditoria_Timer.** `ActualizaEstadisticasWeb` no se porta: sólo actualiza estadísticas
+  para la web, sin efecto en el juego. `centinelaActivado` arranca en `False` como en el VB6 (sólo
+  lo cambia el comando de GM `/CENTINELAACTIVADO`).
+- **D-037 Archivos de estado de usercmds.** `Dat\apuestas.dat`, `Dat\consultas.dat` y
+  `logs\votaron.dat` se leen con `state_read` (copia de guardado si existe, si no el original) y
+  se escriben en la carpeta de guardado. `Statistics.ParseChat` (`/BMSG`, `/DENUNCIAR`) no se porta.
+- **D-050 Comandos de GM 176-238 (`ao_game::gm_b`).** Se encadenan en el `other =>` del
+  dispatcher tras `handle_guild_packet`. `LogGM` escribe `logs\<Nombre>.log` en la carpeta de
+  guardado. Las escrituras del VB6 en `App.Path` (`Dat\BanIps.dat`, `Dat\Motd.ini`,
+  `Maps\mapaN.dat`, charfiles, `guilds\`) van a `paths.save` (D-011/D-029); los `.dat` de mapa
+  se leen al arrancar desde `data`, así que los `/MODMAPINFO` sólo persisten en la copia guardada.
+- **D-051 Nombres con rutas.** En los comandos que arman `CharPath & nombre & ".chr"` (o
+  `guilds\<clan>-members.mem`), un nombre con `\`, `/` o `..` se trata como charfile inexistente
+  (el VB6 permitía salir de la carpeta). Más estricto que el original.
+- **D-052 `/APAGAR`.** `Unload frmMain` ⇒ `gmb_unload_frm_main`: `CloseSocket` de todas las
+  conexiones (guarda a los logueados), `Main.log` "server cerrado." y `World::gmb.apagar_pedido`;
+  el loop de red de ao-server termina y `main` sale como con SIGTERM.
+- **D-053 `Shell`.** `/REINICIAR` (`launcher.exe`) y `/AUTOUPDATE` (`autoupdater\aoau.exe`) no
+  ejecutan programas: si el archivo no existe en `data` (caso de CoverAO) se devuelve el error 53
+  igual que el VB6; si existe se loguea, `/AUTOUPDATE` responde "TID: 0" y `/REINICIAR` apaga.
+- **D-054 Sin efecto.** `/DUMPIPTABLES` (tablas de SecurityIp no portadas) y `/SHOW INT`
+  (formulario) sólo hacen lo que no depende de la UI (el `LogGM`).
+- **D-055 `/RELOADSINI`.** Recarga `Server.ini` reaplicando los intervalos de `server.toml`;
+  `MaxUsers` no cambia (el VB6 sólo lo usa si valía 0). `/RELOADNPCS`, `/RELOADHECHIZOS` y
+  `/RELOADOBJ` recargan `NPCs.dat`, `Hechizos.dat` y `obj.dat` en `GameData`.
+- **D-056 Centinela.** `/CENTINELAACTIVADO` chequea privilegios y llama a
+  `toggle_centinela_activado`, conectado al centinela de 5.15c al mergear (invierte
+  `centinela_activado`, limpia el estado, quita el NPC y avisa a los admins).
+- **D-057 `Ayuda` (SOS).** `World::ayuda` es la cola `cCola` (`ao_game::ayuda`); `/BORRAR SOS`
+  hace `Ayuda.Reset`. `DeNoche` vive en `World::gmb.de_noche`.
+
+- **D-038 SecurityIp.** Se porta la tabla `IP_INTERVALOS` (una conexión nueva por IP cada 1000 ms,
+  el resto se cierra antes de asignar slot; se vacía en `LimpiarMundo`). `IPSecuritySuperaLimite
+  Conexiones` no se usa en el original. Se puede desactivar con `[compat] limite_conexiones_ip =
+  false` (necesario para pruebas de carga desde una sola IP).
+- **D-039 Apagado.** SIGTERM/Ctrl+C hacen lo mismo que cerrar `frmMain` (`Form_Unload`: `CloseSocket`
+  a todos los conectados, que los guarda, y "server cerrado." en `Main.log`). Desvío: además se
+  cierran (y guardan) los usuarios logueados sin conexión en cuenta regresiva de salida, que el
+  VB6 perdía. El proceso espera 300 ms para que salgan los últimos paquetes.
+- **D-040 GM: nombres en rutas.** Los comandos de GM arman `CharPath & nombre & ".chr"` con el
+  nombre que manda el cliente (varios sin quitar `\`/`/`). El port nunca usa un nombre con `\`,
+  `/`, `:` o `..` para armar una ruta: la lectura da "no existe" y la escritura se ignora con un
+  warning (más estricto que el original). `LogGM` con un nombre así tampoco escribe.
+- **D-041 GM: LogGM.** `LogGM` escribe `logs\<Nombre>.log` en la carpeta de guardado (D-029), con
+  el mismo formato `Date & " " & time & " " & texto`.
+- **D-042 GM: no portado.** `Statistics.ParseChat` de `/GMSG` (estadísticas no portadas) se omite;
+  `/TRABAJANDO` marca `(*)` al usuario que revisa el centinela (conectado al mergear). La cola `Ayuda` es `ayuda::Cola` (compartida con el
+  resto de los handlers).
+- **D-058 Logs a archivo.** `[log] dir` (opcional) agrega a stdout un archivo por día
+  `ao-server.log.AAAA-MM-DD` (`tracing-appender`). Los logs del juego con formato VB6
+  (`logs\*.log` en `save_dir`) no cambian. `Sub Main` escribe "server iniciado 0.12.116" en
+  `Main.log` al quedar escuchando (General.bas:476-480; versión de `SERVER.VBP`).
+- **D-059 Test de carga en dos pasadas.** Todos los personajes nuevos aparecen en Nix (mapa 34,
+  40, 87) y el anti-"telefrag" de `ConnectUser` (R-103) expulsa al que esté ahí si el 3x3 está
+  lleno. 200 clientes entrando seguidos lo saturan. `loadtest ... preparar` crea los personajes
+  de a uno, los aleja (confirmando con `PosUpdate`) y sale; la pasada medida entra con los
+  personajes ya guardados en posiciones repartidas. El servidor no cambia.
+- **D-060 Configuración de producción.** `deploy/server.toml` (Docker y systemd) desactiva
+  `master_password_enabled` y `beta_packet_enabled`: son puertas traseras visibles en el código
+  público del VB6 (cualquier cuenta con `ISNOTHING123456789`, nivel 50 instantáneo). El
+  comportamiento del juego no cambia; `server.toml.example` sigue igual al original.
+- **D-061 Firewall.** `install-ubuntu.sh` deja entrar sólo el puerto del juego y SSH (`ufw limit`,
+  `--ssh-puerto`): cerrar SSH dejaría al administrador sin acceso al VPS. `--sin-ufw` no toca el
+  firewall.
+
+- **D-062 Prueba con el cliente original.** El `Hunter AO.exe` compilado que trae el repo
+  (`Cliente/Codigo/CODIGO/Forms/`, mismo `frmConnect` que el código) se corrió con Wine 9 contra
+  el servidor en Rust. Funcionaron crear cuenta, conectar, crear personaje, entrar, hablar,
+  caminar, `/SALIR` con guardado y volver a entrar, sin ninguna advertencia del servidor
+  (`server-rs/tools/cliente-wine.sh`). Hallazgo de distribución: los `.ini` de `Cliente/Init`
+  están en LF en el repo y el cliente necesita CRLF (`deploy/CLIENTE.md`).
+- **D-063 ufw en servidores compartidos y pipeline.** En un VPS con nftables propio, k3s y
+  Docker, activar `ufw` con `deny incoming` dejó sin acceso a las webs (522 de Cloudflare), y el
+  7666 seguía cerrado por la tabla `production_filter` de nftables. `install-ubuntu.sh` ahora sólo
+  activa `ufw` en un servidor limpio; si ufw ya estaba activo agrega el puerto, y si detecta otro
+  firewall o servicios publicados no lo activa y avisa qué abrir. Despliegue automático:
+  `.github/workflows/servidor.yml` compila, prueba y manda binario + datos por SSH a
+  `coverao-deploy` (clave atada con `command=`), que reinicia y vuelve al binario anterior si no
+  arranca (`deploy/PIPELINE.md`).
+
+## Rarezas del original (se replican)
+
+- **D-035** `ModAreas.AreasOptimizacion` (AutoSave) sólo ajusta el tamaño de arrays de áreas y
+  guarda promedios en `Dat\AreasStats.dat`; no tiene efecto de juego y no se porta.
+  `aClon.VaciarColeccion` (anti-clones por IP) no tiene estado en el port.
+  `WorldSave` escribe `WorldBackUp\MapaN.{Map,Inf,dat}` y `Dat\bkNPCs.dat` en el directorio de
+  guardado; los `.Map`/`.Inf` (formato viejo) no se vuelven a leer, igual que en CoverAO.
+- **R-001** `ConectarCuenta` (Cuentas.bas:90) acepta la contraseña maestra `ISNOTHING123456789`
+  para cualquier cuenta.
+- **R-002** Paquete `Beta` (ID 247, Protocol.bas `HandleBeta`): cualquier usuario logueado puede
+  subirse a nivel 50 con todas las skills en 100 (arg=1) o resetear stats (arg=2).
+- **R-003** Mapas `.csm` con bytes sobrantes al final (629 de 873): basura de escrituras previas,
+  ignorada por el VB6 y por el port.
+- **R-004** Mapas sin `mapaN.dat` quedan con `Pk = True` (`Pk = (Val("") = 0)`).
+- **R-005** `ReadBoolean` sólo devuelve True si el byte es exactamente 1.
+- **R-006** Strings de red con largo negativo se leen como vacías consumiendo sólo 2 bytes.
+- **R-007** `LAST_CLIENT_PACKET_ID = 244` pero hay 248 paquetes; 245–247 no resetean `IdleCount`.
+- **R-008** `Server.ini` usa comentarios en línea (`IntervaloWS=180 'Cantidad de minutos`);
+  funciona porque luego se aplica `Val()`.
+
+- **R-009** `ReadField` (General.bas:501) con un número de campo mayor a la cantidad de campos
+  "da la vuelta": `ReadField(4, "1-58-45", "-")` = `"1"`, `ReadField(3, "408-50", "-")` = `"408"`.
+- **R-010** `kezetorz.chr` (sólo `Head`/`Body`) no se puede cargar: `CInt("")` da error 13 y
+  el login de ese personaje falla, igual que en el VB6.
+- **R-011** `SaveUser` escribe `FACCIONES/Republicano` dos veces y `CaosMatados`/`ArmiMatados`/
+  `MiliMatados`, que `LoadUserInit` nunca lee (se pierden al reconectar).
+- **R-012** `LoadUserStats` carga `MaxAGU`/`MinAGU`/`MaxHAM`/`MinHAM` (Integer) con `CByte`:
+  valores > 255 dan error 6 y abortan el login.
+- **R-013** `CargarBackUp` sólo toma el `.dat` (MapInfo) de `WorldBackUp\`; los tiles salen
+  siempre de `Maps\MapaN.csm`.
+- **R-014** `LoadOBJData`: `StaffDamageBonus` se pisa con `CuantoAumento`; `Clave` se lee dos
+  veces; `def = (MinDef + MaxDef) / 2` con redondeo bancario.
+- **R-015** `SonidosMapas` es `As New`: `LoadSoundMapInfo` corre dos veces al arrancar (una en
+  `Class_Initialize`). Ningún `MapaN.dat` real tiene `[SONIDOS]`.
+- **R-016** `WriteCreateCharParticle` (servidor) escribe 3 Integer (`Particle`, `life`,
+  `CharIndex`) pero el cliente (`HandleCharParticle`) lee 2: se desincroniza el stream. El port
+  manda los mismos bytes (variantes `CharParticleCreate` y `CharParticleCreateAlt`).
+- **R-017** IDs cruzados en el servidor: `PrepareMessageCreateParticle` escribe el ID
+  `DestParticle` (113) y `PrepareMessageDestParticle` el ID `ParticleCreate` (111). Las variantes
+  del port llevan el nombre del **ID** que viaja; el juego usa la que usaba cada rutina VB6.
+- **R-018** Consumo parcial ante paquetes incompletos: `HandleDrop` chequea `length < 4` pero lee
+  6 bytes (con 4-5 bytes consume ID+slot y lanza NOT_ENOUGH_DATA); `HandleOnlineMap`,
+  `HandleRainToggle` y `HandleBeta` no chequean el largo (consumen el ID). Replicado en
+  `ao_protocol::decode_client`.
+- **R-019** `HandleCreateItem` (/CI) lee la cantidad sólo si el usuario es GM y el objeto es
+  válido; si no, esos 2 bytes se interpretan como el próximo paquete. El decoder sólo toma el
+  objeto y el handler lee la cantidad de la cola en el mismo punto que el VB6.
+- **R-020** `HandleLoginNewChar` sale sin consumir el paquete si `PuedeCrearPersonajes = 0` o
+  `ServerSoloGMs <> 0`; `HandleIncomingData` lo reprocesaría en recursión infinita (desborde de
+  pila). El port cierra la conexión en ese caso. Con el `Server.ini` real no ocurre.
+
+- **R-021** `ModAreas`: los IDs de área no son únicos entre filas/columnas (se calculan igual que
+  el original); se replica el cálculo tal cual, con sus colisiones.
+- **R-022** `PasarSegundo` (al terminar `/SALIR`) llama a `CloseUser` y no a `CloseSocket`, así
+  que `NumUsers` no se decrementa: el contador de usuarios online crece con cada salida por
+  `/SALIR`. Se replica; `[compat] corregir_fuga_numusers = true` lo corrige.
+- **R-023** `MakeUserChar` hace `bCr = criminal(UserIndex)` con `bCr As Byte`; si `criminal`
+  devuelve True (-1) da error 6 (Overflow), que se atrapa y termina en `CloseSocket`: un
+  renegado/criminal es expulsado al entrar en el área de otro o al loguear (el proyecto compila
+  con chequeo de desborde, D-005). Se replica; `[compat] corregir_overflow_criminal = true` usa
+  1 en vez de -1.
+- **R-024** `HandleLoginExistingChar` no pide contraseña: alcanza con que el PJ sea de la cuenta
+  nombrada (`IsPJOfAccount`). Ver D-020.
+- **R-025** Las estadísticas de `ParseChat` (`frmStats`) no se portan (sólo UI).
+
+- **R-026** `ClasePuedeUsarItem` ignora `ClaseTipo` (termina siempre en `True`); sólo
+  `ClaseProhibida` restringe. Se corrigió el port de `WriteChangeInventorySlot` que lo asumía
+  siempre `True`.
+- **R-027** `Obj.CantidadSkill` (pasajes) nunca se carga: el chequeo de navegación del pasaje
+  compara contra 0 y nunca rechaza.
+- **R-028** `ExpulsarFaccion*` llama `Desequipar(UserIndex, EscudoEqpObjIndex)`: pasa el
+  ObjIndex como slot `Byte` (si > 255 ⇒ error 6, si ≤ 25 desequipa otro slot). Se replica.
+- **R-029** `TirarTodosLosItemsNoNewbies` carga `MiObj.amount = ObjIndex` (sólo afecta la
+  búsqueda de `Tilelibre`). Se replica.
+- **R-030** `DoHandInmo`: `If res < TieneObjetos(869, 1, UserIndex) Then Exit Sub` compara 0
+  con 0/-1, nunca sale: los guantes paralizan aunque no se tenga el objeto 869.
+- **R-031** `EquiparInvItem` con runas: tras teletransportar a Nix evalúa `muerto = 1` con
+  `muerto` String vacío ⇒ error 13 (logueado, no se actualiza el slot).
+- **R-032** `NpcDañoNpc`: `LenB(.flags.AttackedBy)` de un Integer siempre vale 2, así que
+  `Hostile` se restaura siempre.
+- **R-033** `UsuarioImpacto` no protege la división `100*Def/(Def+Tac)`: con ambos skills en 0 y
+  escudo equipado, un golpe fallado da error 6 y corta el paquete (cierra la conexión).
+  `NpcImpacto` sí lo protege.
+- **R-034** `CheckUserLevel`: la distribución de vida de promedio entero usa
+  `DistribucionSemienteraVida(1)` como primer escalón. Al llegar a nivel 50 el siguiente ciclo
+  sale con `Exit Sub` sin dar los skillpoints ni `WriteUpdateUserStats`.
+- **R-035** `MuereNpc` con `GiveGLD > 100001` y sin usuario (`UserIndex = 0`) ⇒ error 9: no se
+  tiran ítems ni hay respawn (logueado).
+
+- **R-036** `PuedeLanzar` con `NeedAnillo > 0`: si el anillo equipado tiene *menos* poder del
+  requerido devuelve `True` sin chequear skill, stamina ni maná (el mensaje está comentado).
+- **R-037** `HechizoEstadoUsuario` (Estupidez) y `NpcLanzaSpellSobreUser` cargan la duración de
+  la estupidez en `Counters.Ceguera` (con `IntervaloParalizado` y `IntervaloInvisible`).
+- **R-038** `HechizoPropUsuario`: los bloques de maná y stamina usan el `daño` que haya quedado
+  de los bloques anteriores (0 si no hubo ninguno). El daño PvP *suma* el `DañoMagico` del arma
+  de la víctima. Revivir calcula un `daño` con el arma que nunca usa.
+- **R-039** Hechizos que bajan Agilidad/Fuerza: `UserAtributos = UserAtributos - daño` se asigna a
+  un Byte antes del piso `MINATRIBUTOS`; si da negativo es error 6 (corta el paquete).
+- **R-040** `WorkLeftClick` con proyectiles contra NPCs: el chequeo de distancia usa `And`
+  (sólo rechaza si ambos ejes están fuera de rango). `NpcLanzaSpellSobreUser` con `SubeHP = 1`
+  avisa "te ha quitado" aunque cure. Remover parálisis de un NPC ajeno que no es guardia no hace
+  nada ni avisa.
+
+- **R-041** `Rodeado` consulta cuatro veces el mismo tile `(X + 1, Y)`; `PuedeNpc` no chequea
+  límites (error 9 ⇒ el manejador de `NPCAI` quita y respawnea al NPC). `FindDirection` en
+  diagonal SE es la única rama que puede caer al bloque final.
+- **R-042** PathFinding: coordenadas invertidas, `TmpArray` global que sólo se reinicia en una
+  ventana de ±30 dentro de `InMapBounds` (los bordes quedan con `DistV = 0`), `steps` que nunca
+  aumenta (no hay límite de pasos) y una cola de 1000 posiciones sin reciclar. Se replica todo.
+- **R-043** IA: `AiNpcAtacaNpc` usa `RANGO_VISION_Y` también para el eje X; `IrUsuarioCercano`
+  vuelve `AdminPerseguible = True` a todo usuario en rango que no persigue; `HostilMalvadoAI`
+  lanza un hechizo *y además* intenta el golpe en el mismo turno; `PersigueCiudadano` no mira
+  `AdminPerseguible`.
+
+- **R-044** Comercio: el precio de compra es `CLng(Valor / Descuento * Cantidad + 0.5)`; como
+  `CLng` redondea al par, un precio exacto `n` da `n` si `n` es par y `n+1` si es impar (no es
+  un "techo" estricto). La venta usa `Fix(Single * Integer)`. Si se compra más de
+  `MAX_INVENTORY_OBJS` el usuario es baneado (aviso global, `BanDetail.dat`, desconexión).
+  El log por "mucha cantidad" exige exactamente 1000 unidades.
+- **R-045** `AceptarComercioUsu` (mdlCOmercioConUsuario.bas:160) llama `FinComerciarUsu(Otro)`
+  sólo cuando `Otro` es *inválido* ⇒ `UserCommerceOk` sin comercio en curso da error 9 y el
+  usuario es desconectado. Aceptar sin haber ofrecido nada (`ComUsu.Objeto = 0`) también da
+  error 9 al leer `Invent.Object(0)`. En la venta al NPC, un slot > 25 da error 9 antes del
+  chequeo de `LBound/UBound` (que es inalcanzable). El segundo log de "mucha cantidad" de lo que
+  da el usuario invierte los nombres.
+- **R-046** `HandleCommerceSell` no exige `flags.Comerciando` (la compra sí): se puede vender a
+  cualquier NPC comerciante targeteado, a cualquier distancia. Una armadura `Real`/`Caos` vendida
+  al NPC `SR`/`SC` saltea los chequeos restantes (incluido el de Consejero) por la cadena `ElseIf`.
+
+- **R-047** Banco: `UserRetiraItem`/`UserDepositaItem` tragan cualquier error (slot fuera de rango ⇒
+  no pasa nada, ni siquiera `BankOK`). `HandleBankDepositGold` mira la distancia (≤10) antes que el
+  tipo de NPC; `HandleBankExtractGold` al revés. `BankExtractItem`/`BankDeposit` no miran
+  distancia ni `flags.Comerciando`. Retirar/depositar oro no aplica el tope `MAXORO`.
+
+- **R-048** `Accion` (Acciones.bas) corre con `On Error Resume Next`. NPC tipo 18 con facción 1
+  mira los asesinatos de `UserList(tempIndex)` (el índice del NPC) y le pone `Rango = 0` a ese
+  usuario; si el índice no es un usuario válido el `If` falla y por `Resume Next` se ejecuta su
+  cuerpo (mensaje de /PERDON). `AccionParaRamita` con Supervivencia 0-1 deja `Suerte = 0` y
+  `RandomNumber(1, 0)` siempre da 1 (siempre prende). Un tile vecino fuera del mapa se trata como
+  vacío (aproximación: el original seguiría ejecutando líneas con errores).
+- **R-049** Trabajo: `DoMeditar` calcula la tabla de `Suerte` pero no la usa (siempre recupera
+  `PorcentajeRecuperoMana`%); `DoPescarRed` no suma `Counters.Trabajando` ni chequea zona segura;
+  `DoDomar` consume `RandomNumber(1,5)` y `RandomNumber(1,3)` aunque no hagan falta (VB evalúa
+  ambos lados de `And`/`Or`); en `DoRobar` el oro robado es `Integer`; `DoLingotes` usa
+  `TargetObjInvSlot` y `TargetObjInvIndex` por separado; `HerreroConstruirItem` evalúa ambos
+  chequeos de `PuedeConstruir And PuedeConstruirHerreria` (puede mostrar "No tenes suficientes
+  lingotes" aunque el ítem no sea de herrería).
+- **R-050** `clsClan.AnularPropuestas` tiene `Exit Sub` dentro del primer `For`: sólo mira el
+  primer elemento de las propuestas de paz (o, si no hay, el primero de las de alianza); una
+  propuesta en otra posición queda pendiente en memoria aunque el archivo diga `Pendiente=0`.
+- **R-051** `GetMemberList` con 0 miembros hace `ReDim list(-1)` ⇒ error 9 (cierra la conexión del
+  que lo pidió, p.ej. un líder de un clan vacío que abre `GuildLeaderInfo`).
+- **R-052** `Iterador_ProximaPropuesta` comparte el iterador entre paz y alianza y no lo reinicia
+  tras el último elemento: `r_ListaDePropuestas` pedido dos veces seguidas obtiene 0 la segunda vez
+  y `guilds(0)` da error 9 (se cierra la conexión); la tercera vez funciona.
+- **R-053** `m_ValidarPermanencia`: la guarda `GuildIndex > CANTIDADDECLANES And GuildIndex <= 0`
+  nunca es verdadera; al cambiar la alineación el recorrido de miembros empieza en `ML(1)` (saltea
+  el primero) y termina leyendo `ML(UBound + 1)` ⇒ error 9 (en `ConnectUser` aborta ese login).
+- **R-054** `m_EstadoPermiteEntrar` para clanes de la Legión exige `esArmada` (no `esCaos`):
+  ningún PJ online puede entrar ni permanecer; al conectarse el fundador el clan pasa a Neutro.
+- **R-055** Controles faltantes: `ChangeCodexAndDesc` (ClanCodexUpdate) no exige ser líder y graba
+  los codex desde `Codex0` (el primero no se ve en `GuildDetails`, que lee 1..8);
+  `a_RechazarAspirante` tampoco exige ser líder. `AceptarAlianza` le avisa al otro clan "ha firmado
+  la paz".
+- **R-056** `SendGuildNews` no incrementa el índice de aliados: todos se escriben en `allies(0)`
+  (sólo se ve el último aliado).
+- **R-057** `CreateNewGuild` usa `FundandoGuildAlineacion` sin reiniciarlo: si no se pasó por
+  `/FUNDARCLAN` vale 0, `PuedeFundarUnClan` no entra en ningún `Case` y el clan se crea con
+  alineación 0 (texto vacío).
+- **R-058** `m_ListaDeMiembrosOnline`: por la precedencia de `<>` sobre `And` la condición queda
+  `i <> UserIndex And (EsUser Or Privilegios)`: se listan todos los miembros en línea menos uno
+  mismo (incluidos dioses y admins).
+- **R-059** `Write*ProposalsList` con el array sin dimensionar (el usuario no está en un clan):
+  `LBound` da error 9 después de escribir el ID del paquete y el `Errhandler` lo traga, así que al
+  cliente le llega un byte suelto (104/105) sin el string. Se replica con `write_raw`.
+- **R-060** Facciones: `RecompensaMilicia` usa la tabla `matadosArmada` (25, 35, ...) en vez de
+  `matadosMilicia`, que queda sin uso; las sumas de matados son `Integer` (desborde → error 6);
+  una clase sin caso en el `Select Case` de vestimentas (p. ej. Ladrón, Pescador) recibe
+  `ObjIndex = 0`, que se pasa igual a `MeterItemEnInventario`.
+- **R-061** Handlers de facción: `HandleInformation` distingue NPC `Faccion = 0` (mensaje real) de
+  cualquier otro valor (mensaje caos), aunque los nobles reales usen `Faccion = 1`;
+  `HandleLeaveFaction` llama `ExpulsarFaccionReal(UserIndex)` sin el opcional (`= True`), así que
+  al retirarse de la Armada se muestra "¡Has sido expulsado de las tropas reales!.".
+- **R-062** Party: `UpdateSumaNivelesElevados` usa exponente 1.75 fijo en vez de
+  `ExponenteNivelParty`; `SaleMiembro` resta el nivel del usuario que sale (y, al disolver, lo
+  resta una vez por cada miembro), así que la suma de niveles puede desviarse; los `While` de
+  `NuevoMiembro`/`SaleMiembro` evalúan `p_members(6)` cuando no encuentran lugar → error 9;
+  `ObtenerExito` divide por la suma `Single` (si queda en 0 → error 11); `p_expTotal` es `Long`
+  (desborde → error 6). `HandlePartyAcceptMember` evalúa `UserPuedeEjecutarComandos` aunque el
+  líder esté muerto (VB no hace cortocircuito en `And`), así que pueden salir los dos mensajes.
+  La experiencia de party sólo se reparte al salir, al disolver o en `ActualizaExperiencias`
+  (`/GRABAR`, reinicio), porque `PARTY_EXPERIENCIAPORGOLPE = False`.
+- **R-063** Mascotas: en `WarpMascotas` las variables `iMinHP`, `PetRespawn` y `PetTiempoDeVida`
+  son de procedimiento y arrastran el valor de la mascota anterior (una mascota guardada sin NPC
+  puede reaparecer con la vida de la anterior); si `SpawnNpc` devuelve 0 se escribe
+  `Npclist(0).Stats.MinHP` antes del aviso → error 9 y el aviso nunca sale. `HandleTrain` no
+  chequea distancia ni si el usuario está muerto.
+- **R-064** GameTimer: `Sanar` cura `RandomNumber(2, Porcentaje(MaxSta, 5))` (usa la stamina
+  máxima, no la vida); el chequeo de triggers de `Sanar`/`RecStamina` une tres igualdades con
+  `And` y nunca corta; `EfectoVeneno` no pone `MinHP` en 0 antes de `UserDie`; `EfectoLava` usa
+  `IntervaloFrio`. Cualquier error en el recorrido sale de `GameTimer_Timer` (`On Error GoTo
+  hayerror`) y los usuarios restantes no se procesan en ese tick (ni se les hace `FlushBuffer`):
+  se replica.
+- **E-001 (error de port corregido)** `HayAgua` leía `graphic[1]`/`graphic[2]` (capas 2 y 3) en vez
+  de `Graphic(1)`/`Graphic(2)` (`graphic[0]`/`graphic[1]`): pesca, navegación y `LegalPos` con
+  agua daban resultados distintos del original. Corregido en 5.15 con un test que recorre los
+  mapas reales.
+- **R-065** Timers: `tLluvia` y `tLluviaEvent` están en `Enabled = False` en frmMain y `Main` no
+  los habilita, así que en CoverAO nunca llueve sola ni corre `EfectoLluvia` (sólo `/LLUVIA` de GM
+  cambia `Lloviendo`). `ReSpawnOrigPosNpcs`+`LimpiarMundo` corren cada 16 minutos (el contador
+  llega a 15 y se resetea en la vuelta siguiente). `WorldSave` borra `bkNpc.dat` pero escribe
+  `bkNPCs.dat`, que nunca se limpia. `GrabarMapa` borra de memoria las fogatas (`otFuego`) sin
+  avisar a los clientes. En `ReproducirSonidosDeMapas` el sonido suena si `flags Xor Lluvia`
+  (lloviendo) o `flags Xor ninguna` (sin lluvia) es distinto de 0: sin lluvia, los sonidos con
+  `Flags=0` nunca suenan.
+- **R-066** Centinela: `NPC_CENTINELA_TIERRA` y `NPC_CENTINELA_AGUA` valen 16, que en el `NPCs.dat`
+  de CoverAO es "Herrero General Ullathorpe" (se usa igual). La clave es `RandomNumber(1, 32000)`
+  y el plazo es de 2 llamadas a `PasarMinutoCentinela` (la primera elige, así que el usuario tiene
+  entre 1 y 2 minutos). Al banear se escribe `FLAGS Ban=1` y `PENAS Cant/P<n>` en el charfile, se
+  pone `flags.Ban = 1` y se cierra el socket (que resetea el slot). Si el revisado se desconecta
+  se limpia el estado. Un usuario que responde sin ser el revisado sólo genera log.
+- **R-067** Comandos de usuario (Protocol.bas):
+  - `/HOGAR` llama `WarpUserChar(1, UserIndex, 34, 40, 87)`: mueve al **usuario 1** al **mapa
+    UserIndex** (34, 40). Se replica; con un UserIndex mayor que la cantidad de mapas da error 9
+    y se cierra la conexión del que lo pidió.
+  - `RequestAccountState` con el timbero: la condición `Not Privilegios And User` sólo deja pasar
+    a quien no tiene el bit User (GMs); `earnings As Integer` desborda con los valores reales de
+    `apuestas.dat` (≈7,3 millones) y el error cierra la conexión del GM.
+  - `ModifySkills`: sumar puntos que lleven un skill por encima de 255 da Overflow a mitad del
+    recorrido (con los skills anteriores ya modificados).
+  - `doVotar`: si no existe `logs\votaron.dat` (no viene en `Servidor/`), el error se loguea y
+    la respuesta al usuario es un mensaje vacío. Los votos se guardan con `Str$` (" 241").
+  - `/DUELO` y `/DEATH`: `MapaDuelo` y `MapaDeath` son el mapa 1, el mismo desde el que hay que
+    pedirlo; la sala "llena" se mide con `NumUsers` del mapa 1 (= 2 o = 15 exactos).
+  - `/BUSCAR`: lista el objeto salvo que tenga `Caos`, `Milicia` y `Real` > 0 a la vez, pero
+    cuenta todas las coincidencias.
+  - `Beta` (cualquier usuario: nivel 50 y skills 100, o reset a nivel 1) se atiende salvo
+    `beta_packet_enabled = false` (D-007).
+- **R-090** GM 176-238: `/BANIPRELOAD`, `/BANIPLIST`, `/CI`, `/DEST`, `/BLOQ`, `/MATA`,
+  `/MASSKILL`, `/ACC`, `/RACC` y los `/MODMAPINFO PK|BACKUP` usan el chequeo "no User/Consejero/
+  SemiDios[/RoleMaster]", así que un RoleMaster Admin no puede pero un Consejero+Dios tampoco; se
+  replica cada máscara tal cual.
+- **R-091** `/CI` sin los 2 bytes de cantidad: `ReadInteger` da NotEnoughData, que
+  `HandleIncomingData` sólo hace `FlushBuffer`; no se crea el objeto y los bytes quedan en la cola.
+- **R-093** `BanCharacter` online: "No podes banear a alguien de mayor jerarquia" no corta: se
+  banea igual. Si el baneado tiene el mismo rango que el GM, se banea y desconecta al GM y el
+  resto de la rutina sigue sobre el slot reseteado (`LogGM` a `logs\.log`, pena con nombre vacío).
+  `/BANIP` recorre todos los conectados con esa IP (incluido el propio GM).
+- **R-094** `LogBan` (ban de un online) escribe `logs\BanDetail.log`, mientras `Ban` y
+  `LogBanFromName` escriben `logs\BanDetail.dat`.
+- **R-095** `/MATA` loguea el nombre del NPC después de `QuitarNPC`.
+- **R-096** `/MODMAPINFO MAGIASINEFECTO|INVISINEFECTO|RESUSINEFECTO 1`: los campos son `Byte` y se
+  les asigna `True` (-1) ⇒ error 6 tras el `LogGM` (cierra la conexión del GM). Con 0 se graba
+  "False" en el `.dat`.
+- **R-097** `/LASTIP`: el segundo reemplazo busca `\` y reemplaza `/`, así que `/` nunca se quita.
+- **R-098** `/ZMOTD` vacío: `Split("")` devuelve un array vacío y `ReDim MOTD(1 To 0)` da error 9
+  (después del `LogGM`). `/MOTDCAMBIA` con el MOTD sin cargar da error 9.
+- **R-099** `/CERRARCLAN`: `m_DesconectarMiembroDelClan(.name, ...)` pasa el nombre a un
+  parámetro Integer ⇒ error 13. Antes ya se borraron `-members.mem`/`-solicitudes.sol`, las claves
+  de `guildsinfo.inf` y del charfile y se expulsó al líder; nunca se recarga `LoadGuildsDB` ni se
+  muestra "Clan eliminado" y se cierra la conexión del usuario.
+- **R-100** `/MODMAPINFO PK` graba `Pk=1` para PK, pero `CargarMapa` hace `Pk = (val(Pk) = 0)`:
+  al recargar queda invertido.
+- **R-101** `/NOCHE` (sólo "MARAXUS") recorre `1 To NumUsers` en vez de `LastUser` y
+  `EnviarNoche` manda `SendNight` dos veces (con y sin el filtro de zona CAMPO/CIUDAD).
+- **R-102** `/REINICIAR` (sólo "MARAXUS"): hace DoBackUp, ActualizaExperiencias y GuardarUsuarios
+  y luego `Shell launcher.exe` da error 53 (no existe en CoverAO): el servidor no se reinicia y se
+  cierra la conexión del GM.
+
+- **R-070** `/DONDE`: por precedencia (`T And (D Or A) <> 0` = `T And True`) un Dios/Admin ve la
+  posición de cualquiera, y un consejero/semidiós la de usuarios, consejeros y semidioses.
+- **R-071** `HandleCreaturesInMap` agrupa NPCs comparando por prefijo
+  (`Left$(List(j), Len(nombre)) = nombre`): "Lobo" se suma a la línea de "Lobo Gris". Los NPCs
+  inactivos que conservan `Pos.map` caen en "Otros Npcs".
+- **R-072** `/TELEP` (`HandleWarpChar`): un consejero sólo puede moverse a sí mismo (con otro
+  nombre `tUser` queda en 0 y responde "Usuario offline.").
+- **R-073** `/MOD` (`HandleEditChar`): un RoleMaster sólo puede lo que permite su otro rango; un
+  Admin/Dios sin RM puede todo. `eo_Part` está permitido pero cae en "Comando no permitido.";
+  el log escribe `UNKOWN`.
+- **R-074** `/MOD CRI|CIU` con un valor > 32767 da error 6: `CiudadanosMatados`/`RenegadosMatados`
+  son Integer y `MAXUSERMATADOS` es 65000 (el handler falla y se cierra la conexión).
+- **R-075** `/MOD LEVEL` manda `UpdateUserStats` al GM y no al editado (también si está offline),
+  y no recalcula `ELU`. `/MOD SKILLS` no topea en 100.
+- **R-076** `/MOD RAZA`: compara el argumento en mayúsculas con `"Orco"`, así que nunca se puede
+  poner raza Orco.
+- **R-077** `BanCharacter` online: si el baneado tiene mayor jerarquía avisa pero lo banea igual.
+  Con igual jerarquía también banea al GM y lo desconecta; el `LogGM` y la pena se escriben
+  después con `.name` del GM ya desconectado.
+- **R-078** `LogBan` (ban online) escribe `logs\BanDetail.log`; `LogBanFromName` (offline),
+  `UnBan` y `/STAT` usan `BanDetail.dat`.
+- **R-079** Ban offline: un charfile sin la clave `[FLAGS] Ban` (`""` <> `"0"`) cuenta como "ya se
+  encuentra baneado".
+- **R-080** `/EJECUTAR`: `Not X And User And Not t = ui` deja que un GM se ejecute a sí mismo.
+- **R-081** `/SUM` de criatura (`HandleSpawnCreature`): el `LogGM` lee `SpawnList(npc)` aunque
+  el índice sea inválido (error 9 si está fuera de `0 To N`; con 0 loguea "Sumoneo ").
+- **R-082** `ForceMIDIToMap` con `midiID = 0` manda la música del mapa del GM al mapa pedido, y
+  convierte `MapInfo.Music` con `CByte` (un valor no numérico da error 13).
+- **R-083** `SendUserInvTxtFromChar`/`SendUserBovedaTxtFromChar` (`On Error Resume Next`): una
+  línea `ObjN` vacía no cambia `ObjInd`/`ObjCant`, que conservan el valor del slot anterior.
+- **R-084** `SendUserStatsTxtOFF` (`ConUpTime = 1`) y `SendUserMiniStatsTxtFromChar` convierten
+  claves del charfile con `CLng`/`CByte`/`CInt` sin `On Error`: una clave vacía corta el handler.
+- **R-085** `/STAT` offline lee `BannedBy` del charfile en la sección `[<nombre>]` (vacío) y el
+  motivo de `BanDetail.dat`.
+- **R-086** Penas (`/CARCEL`, `/ADVERTENCIA`, ban, unban): `Cant` se lee en un Byte (error 6 con
+  más de 255 penas); `Count + 1` es Integer y no desborda.
+- **R-103** Anti-"telefrag" de `ConnectUser` (TCP.bas:980-1029): si el lugar donde entra un
+  personaje está ocupado, busca sólo en el 3x3 alrededor; si no hay lugar, cierra la conexión del
+  usuario que estaba ahí. El aviso "Alguien se ha conectado donde te encontrabas..." sólo se manda
+  si ese usuario estaba comerciando (`ComUsu.DestUsu > 0`): en el caso normal se lo desconecta
+  sin mensaje.
+
+## Diferencias inevitables / no portadas
+
+- UI de formularios (frmMain, frmServidor, systray, IPC de estadísticas): se reemplazan por logs y
+  por la config. Los botones de frmServidor que tienen efecto de juego (recargar, backup, apagar)
+  se exponen como comandos GM existentes o señales.
+- Rutas con `\` del VB6 se traducen a rutas nativas.
+
+## Bloqueos
+
+- **B-001 Push a GitHub (RESUELTO: se reconectó GitHub y la rama se publicó).** `git push` a `origin` devolvía 403: la app de Claude no tiene acceso
+  de escritura al repositorio `IgnacioSchlotthauer/CoverAO`. Los commits quedan en la rama local
+  `claude/sweet-lovelace-ym0n01`. Para publicarlos: conectar GitHub en
+  https://claude.ai/connect-github (e instalar la Claude GitHub App en el repo) y hacer push.
+
+## D-064 — El `Hunter AO.exe` distribuido no tiene el paquete `Hogar`
+
+El ejecutable que viene en `Cliente/Codigo/CODIGO/Forms/Hunter AO.exe` (el único cliente
+compilado del repo) es de una versión distinta del fuente: su enum `ClientPacketID` no tiene
+`Hogar` (ID 74 en el fuente). Del 0 al 73 los IDs coinciden; desde el 74 el exe manda el ID
+del fuente menos 1. Se midió capturando lo que manda el exe para ~35 comandos (`/PING`,
+`/ONLINE`, clic en el minimapa → `WarpChar` llega como 123, etc.). `/HOGAR` no manda nada.
+
+Efecto con la numeración del fuente: casi cualquier acción "avanzada" (clic en el minimapa,
+`/PING`, comandos de GM, etc.) se interpreta como otro paquete, se lee mal y el servidor
+cierra la conexión (el jugador vuelve al login o el cliente se cierra).
+
+Decisión: opción `[compat] cliente_sin_hogar` (por defecto `true` en `server.toml`): si el
+primer byte de un paquete del cliente es ≥ 74 se le suma 1 antes de decodificar
+(`ao_protocol::decode_client_compat`). Con un cliente compilado del fuente hay que ponerla en
+`false`. `GameOptions::default()` y los tests usan la numeración del fuente.
+
+## D-065 — `/SALIR`: el panel de cuenta va un segundo después del `Disconnect`
+
+Al terminar la cuenta regresiva de `/SALIR`, el VB6 manda `Disconnect` y en el mismo
+`PasarSegundo` llama a `ConectarCuenta` (General.bas:1227-1234). Con el `Hunter AO.exe`
+distribuido, si los dos llegan juntos el cliente se cae dentro de `msvbvm60` (su
+`HandleDisconnect` descarga todos los formularios, incluido el de la cuenta, mientras llega el
+panel). Probado con el cliente real en Wine: con el panel en el `PasarSegundo` siguiente vuelve
+a la pantalla de personajes sin caerse.
+
+Opción `[compat] cuenta_diferida_al_salir` (por defecto `true` en `server.toml`, `false` en
+`GameOptions::default()` y en los tests, que siguen el VB6). Se descarta si la conexión cambió
+o el usuario volvió a entrar en ese segundo. No es 100 %: en una de varias salidas seguidas el
+cliente se cayó igual (posible problema del propio cliente o de Wine; falta probar en Windows).
+
+## D-066 — Nombre del mapa al cambiar de mapa
+
+`WarpUserChar` (Modulo_UsUaRiOs.bas:1368) llama a `WriteChangeMap` con
+`MapInfo(.Pos.map).Name` antes de actualizar `.Pos`: el cliente muestra el nombre (y usa la
+versión) del mapa **anterior**. Los jugadores lo ven como "los nombres de mapa se invierten"
+(p. ej. al salir de Catacumbas). Se replica por defecto en `GameOptions` y los tests; la opción
+`[compat] corregir_nombre_mapa` (por defecto `true` en `server.toml`) manda el del mapa nuevo.
+
+## Cliente: música muda en el paquete
+
+El exe busca `Midi\N.mid` y `Mp3\`, que no están en el repo. `armar-cliente.py` agrega MIDIs
+mudos 1..100 para que activar la música no falle por archivos faltantes (no verificado en
+Windows: en Wine no hay sonido real).
+
+## D-067 — Vida mínima por nivel (mago que pierde vida al subir)
+
+Reporte de jugadores: un mago perdía vida máxima al subir de nivel hasta quedar en -1, y el
+sacerdote no lo podía revivir. Causa (fiel al VB6): en la creación cada atributo arranca en 6;
+`CheckUserLevel` (Modulo_UsUaRiOs.bas:412) usa `Promedio = ModVida(clase) - (21 - Constitución) * 0.5`
+y con `ModVida(Mago)=7` y Constitución 6 el promedio es -0.5, así que los aumentos son +1, 0,
+-1 o -2. `RevivirUsuario` (Modulo_UsUaRiOs.bas:95-104) pone `MinHP = Constitución` recortado a
+`MaxHP`, que con `MaxHP` negativo deja al personaje con vida negativa.
+
+Opción `[compat] vida_minima_por_nivel` (por defecto 1 en `server.toml`; 0 = VB6):
+- al subir de nivel, el aumento de vida no baja de ese mínimo;
+- al entrar al juego, si la vida máxima quedó por debajo de `15 + (nivel-1) * mínimo`, se sube a
+  ese valor (y, si está vivo con la vida en 0 o menos, se llena). Queda en el log del servidor.
+Tests: `auditoria_combate.rs` (mago Constitución 6 con y sin la opción, reparación).
+
+## D-068 — `datos-editados/`: cambios de datos sin tocar `Servidor/`
+
+`Servidor/` sigue sin modificarse. Los cambios de datos van en `datos-editados/` (misma forma que
+`Servidor/`), que el pipeline y `install-ubuntu.sh` copian **encima** de los datos originales al
+desplegar. Es la carpeta por defecto del editor de datos, así que lo que se edita ahí se publica con
+un push.
+
+Primer cambio: 14 pergaminos que existían en `obj.dat` pero ningún NPC vendía (Celeridad, Fuerza,
+Torpeza, Debilidad, Estupidez, Llamado Musical, Llamado a la Naturaleza y los de clase) se agregan a
+los magos: Ullathorpe (46), Lindos (61), Nix (47), Nueva Esperanza (104), Arghal (156) e
+Illiandor (157).
+
+Hallazgos sobre los datos originales (no son bugs del servidor; el VB6 se comporta igual):
+- `NPCs.dat` dice `NumNPCs=620` pero tiene 277 secciones. Los mapas piden 21 números que no existen
+  (318 apariciones, sobre todo el 609 en los mapas 746-796 y el 598 en 113-114 y 754-757); 598 y 599
+  están comentados (`'[NPC598]`). `OpenNPC` devuelve 0 y no aparece nada, igual que en el VB6.
+- 50 de los 123 bichos hostiles no tienen `GiveGLD` (animales, elementales, etc.): no dan oro por
+  diseño. Los que sí tienen dan `GiveGLD × 40` (FileIO.bas:2015) al piso, o al bolsillo si pasa de
+  100.001 (MODULO_NPCs.bas:691).
+
+## D-069 — Oro para los bichos que no daban (pedido del dueño del juego)
+
+30 bichos hostiles sin `GiveGLD` reciben uno proporcional a su vida: la mediana de `GiveGLD/MaxHP`
+de los bichos con vida parecida (entre la mitad y el doble) que sí daban oro. Quedan afuera las
+invocaciones y familiares (los de `NumNpc` en Hechizos.dat y los marcados `'Invocado`/`'FAMILIAR`,
+para que no se pueda farmear oro invocando), el Lobo y el Zombie mágicos y el Bardo de las ciudades.
+Va en `datos-editados/Dat/NPCs.dat`; `Servidor/` no se toca.
+
+## D-070 — Ciudades, comerciantes y guardias de facción (pedido del dueño del juego)
+
+Todo en `datos-editados/` (Servidor/ sin tocar); detalle de cada cambio en
+`docs-migracion/ORDEN-CIUDADES-log.json`.
+- Facciones: los guardias del Caos (13, 110, 111) tenían `NpcType=2` (GuardiaReal) y por eso
+  defendían como guardias reales; pasan a 8 (Guardiascaos), como en el AO original. Los 6 y 49 se
+  llaman "Guardia de la Sagrada Orden"; el 138 es de la Milicia Republicana.
+- Guardias por ciudad según su Noble: Sagrada Orden en Ullathorpe, Nix, Banderbill, Arghâl y la
+  Avanzada Imperial; Milicia en Suramei, Illiandor, Lindos y la zona republicana; Caos en Orac,
+  Ruinas Caóticas, Kerthon e Infierno. Rinkel, Nueva Esperanza y Tiama quedan neutrales.
+- 23 comerciantes nuevos para que cada ciudad tenga uno de cada tipo.
+- Números de NPC inexistentes en los mapas reemplazados por el más parecido según el contexto
+  (249 apariciones); 598/599 y los del mapa 355 y 851 quedan como estaban.
+- Salidas arregladas: Orac 180 (77,53), Castillo Maldito 818 → 827 y Lindos 64 → 572.
+- Los mapas editados van al parche del cliente sólo si el original del cliente era igual al del
+  servidor (7 de los 53 tienen gráficos distintos en el cliente y se dejan).
+
+## D-071 — La runa se usa estando muerto (pedido del dueño del juego)
+
+En el VB6 la runa (`otRuna` = 38) sólo se atiende en `EquiparInvItem` (InvUsuario.bas:799-838):
+exige zona segura y lleva siempre a Nix (34, 40, 87). Pero `HandleEquipItem`
+(Protocol.bas:2905) corta a los muertos ("Dead users can't equip items") y `UseInvItem` no tiene
+`Case otRuna`, así que **muerto no hay forma de usarla**, y el cliente nuevo ni siquiera manda
+`EquipItem` estando muerto (sólo `UseItem`). En el AO clásico la runa es justamente la forma de
+volver a la ciudad muerto. Además el VB6, tras el viaje, cae en `If muerto = 1` con
+`muerto As String` vacío (error 13, logueado por el `Errhandler`).
+
+`[compat] runa_muerto` (por defecto `true` en `server.toml`; `GameOptions` por defecto `false`):
+- La runa se atiende con `UseItem` (tecla U, doble clic del cliente nuevo) y con `EquipItem`
+  (exe viejo), también muerto. Por `EquipItem` toma el intervalo de usar, así el doble clic
+  (`EquipItem` + `UseItem`) no viaja dos veces.
+- Vivo sigue exigiendo zona segura (como el VB6); muerto anda desde cualquier mapa.
+- No anda navegando (el VB6 dejaba al usuario con `Navegando = 1` en tierra) ni preso
+  (`Counters.Pena > 0`: la cárcel es zona segura y el VB6 dejaba salir con la runa).
+- Destino: vivo, el punto de su ciudad de hogar (el VB6 siempre Nix 34, 40, 87; hoy es lo mismo,
+  y se quita el error 13). Muerto (pedido del dueño del juego): al lado del
+  sacerdote (`NPCtype = Revividor`, el más cercano al punto de la ciudad) de su ciudad de hogar,
+  en la posición legal libre más cercana (`ClosestLegalPos`), para que lo resucite. La ciudad de
+  hogar es `UserList.Hogar`; en el VB6 `eCiudad` sólo tiene `cNix = 1` (Declares.bas:116), el
+  cliente siempre manda `homeland = 1` y `/HOGAR` también lleva a Nix, así que hoy es siempre
+  Nix (`[NIX]` de Ciudades.dat). Si no hay sacerdote, al punto de la ciudad.
+- No resucita y no se gasta.
+
+## D-072 — La poción violeta cura el veneno (pedido del dueño del juego)
+
+Referencia: `docs-migracion/REFERENCIA-AO.md` §2.3. En AO (ao-libre `InvUsuario.bas:1897-1902`,
+`otCuraVeneno`) la poción violeta (`TipoPocion = 5`: objetos 166 y 890) cura el envenenamiento y
+se consume siempre. El VB6 de CoverAO la cambió (InvUsuario.bas:1136-1146): sólo saca la parálisis
+y, si no estás paralizado, dice "Solo puedes utilizarla si estas paralizado" sin gastarla; el veneno
+sólo se curaba con hechizo o muriendo. El `Case 7` "Remover Parálisis" (InvUsuario.bas:1152-1165)
+nunca hace nada: un `Exit Sub` antes del código. Y el obj 893 "Poción de Remover Parálisis
+(Alquimia)" tiene `TipoPocion=5` en Obj.dat. No es un problema del cliente (manda `UseItem`).
+
+`[compat] pocion_violeta_cura_veneno` (por defecto `true` en `server.toml`):
+- `TipoPocion 5`: cura el veneno ("Te has curado del envenenamiento.") sin exigir parálisis y se
+  gasta siempre, como en AO. Ya no saca la parálisis.
+- `TipoPocion 7`: se ejecuta el código inalcanzable del VB6 (saca la parálisis y se gasta; si no
+  estás paralizado avisa y no se gasta).
+- La poción cuyo nombre contiene "Remover Par" (obj 893) se trata como `TipoPocion 7` aunque
+  Obj.dat diga 5 (no se copia Obj.dat entero a `datos-editados/` por un solo valor).
+Con `false`, el VB6 tal cual. Tests en `ao-server/tests/auditoria_items.rs`.
+
+## D-073 — `/HOGAR` muerto vuelve al sacerdote de la ciudad de hogar
+
+**Reemplazada por D-074** (pedido del dueño del juego): `/HOGAR` ya no teletransporta.
+`corregir_hogar` se sigue aceptando en `server.toml` pero no tiene efecto.
+
+`HanDleHogar` (Protocol.bas:4836-4847) llama `WarpUserChar(1, UserIndex, 34, 40, 87)` con los
+argumentos corridos: mueve al **usuario 1** al mapa `UserIndex`. El port lo replicaba (R-067,
+`usercmds.rs`). `[compat] corregir_hogar` (por defecto `true`): el muerto va al lado del sacerdote
+de su ciudad de hogar (`llevar_al_sacerdote`, lo mismo que la runa muerto, D-071), salvo preso.
+Sin la demora de AO 0.13 (`(distancia+1)×20` s, tope 60): queda para cuando el dueño lo pida.
+Con el exe distribuido `/HOGAR` no es alcanzable (D-064); el cliente nuevo sí lo manda.
+
+## D-074 — `/HOGAR` elige la ciudad del sacerdote como hogar (pedido del dueño del juego)
+
+"/HOGAR se utiliza para cuando clickeás un sacerdote: que la ciudad donde está el sacerdote pase a
+ser donde te lleva cuando tirás la runa." Deshace D-073. `[compat] hogar_sacerdote` (por defecto
+`true` en `server.toml`; `GameOptions` por defecto `false` = `HanDleHogar` del VB6, R-067):
+- Hace falta tener seleccionado (último NPC cliqueado, `flags.TargetNPC`, como `/RESUCITAR`) un
+  sacerdote (`NPCtype = Revividor`; los `NpcType = 9` de los datos son demonios y no cuentan) a 10
+  baldosas o menos (la distancia que usa el VB6 para resucitar y curar, Protocol.bas:4949/4986).
+  Si no: "Primero hacé clic en un sacerdote.". Vivo o muerto, no mueve al personaje.
+- La ciudad del sacerdote: la `Ciudad=` de su mapa en `Dat/CiudadesFaccion.dat` (D-075) buscada
+  entre las secciones de `Dat/Ciudades.Dat` (sin mirar mayúsculas ni tildes), o si no la ciudad de
+  Ciudades.Dat con ese `MAPA`. Así una ciudad de varios mapas (Lindos 62/63/64, Banderbill
+  58-61...) resuelve a la misma. Un sacerdote fuera de toda ciudad (dungeons, arenas) se
+  rechaza: "Este sacerdote no pertenece a ninguna ciudad.". Si no: "Tu nuevo hogar es X.".
+- `Hogar` guarda el número de sección de Ciudades.Dat (1 = `[NIX]`, el `cNix` del VB6), en la
+  misma clave `INIT/Hogar` del charfile, que el VB6 lee como Byte. Los personajes existentes
+  tienen 1 y siguen en Nix; un valor fuera de rango cuenta como Nix. Los nuevos siguen naciendo en
+  Nix (el cliente manda `homeland = 1`).
+- `datos-editados/Dat/Ciudades.Dat`: se agregan al final (el VB6 sólo lee `[NIX]`) Suramei (6),
+  Illiandor (7), Rinkel (8), Nueva Esperanza (9), Tiama (10), Orac (11), Avanzada Imperial (12) y
+  Avanzada Republicana (13), con el punto dos baldosas al sur de su sacerdote. Las cinco del VB6
+  (NIX, Ullathorpe, Banderbill, Lindos, Arghal) quedan con los mismos números.
+- La runa (D-071) usa ese hogar: vivo va al punto de la ciudad; muerto, al lado de su sacerdote
+  (si el mapa del punto no tiene, el de otro mapa de la misma ciudad, p. ej. la abadía de Lindos).
+Tests: `ao-server/tests/ciudades.rs` (con `datos-editados/` encima).
+
+## D-075 — Ciudades por facción: zonas seguras y guardias (pedido del dueño del juego)
+
+"Dependiendo qué alineación tenés, algunas ciudades son seguras y en las inseguras los guardias
+deberían atacarte." `[compat] ciudades_faccion` (por defecto `true`; `false` = VB6). Tabla nueva
+editable `datos-editados/Dat/CiudadesFaccion.dat` (cp1252): `[MAPAn] Faccion=Real|Milicia|Caos|
+Neutral`, `Ciudad=`, `Segura=0` opcional. Sin el archivo no cambia nada. Facciones según los
+guardias y Nobles de D-070 (`ORDEN-CIUDADES-log.json`):
+- Sagrada Orden (Real): Ullathorpe 1, Nix 34, Banderbill 58-61/364/844, Arghâl 150/151/156,
+  Avanzada Imperial 770.
+- Milicia: Suramei 183/184/185/449, Illiandor 179/194, Lindos 62/63/64, Avanzada Republicana 815;
+  la zona republicana 806-824 con `Segura=0` (sus guardias son de la Milicia, pero no protege).
+- Caos: Orac 180/181/258, Ruinas Caóticas 793, Fortaleza Kerthon 838, Infierno 239.
+- Neutral: Rinkel 20/99/100/101, Nueva Esperanza 112, Tiama 218.
+
+Bando del jugador como lo muestra `LookatTile` (GameLogic.bas:756-800): Armada o `Ciudadano` =
+Real; Fuerzas del Caos o `Renegado` = Caos; Milicia o `Republicano` = Milicia (al enlistarse el VB6
+pone `Ciudadano`/`Renegado`/`Republicano` en 0, ModFacciones.bas:28-29, por eso hay que mirar las
+dos cosas). El VB6 no protege a los newbies de los guardias ni en `PuedeAtacar`: se deja igual.
+- **PvP** (`PuedeAtacar`, después de los chequeos del VB6 y antes del trigger 4): si la víctima
+  está en un mapa `Segura` de su facción, o en uno neutral, "Esta es una zona segura, aqui no
+  podes atacar otros usuarios." (el mensaje de `MapInfo.Pk = False`). Cuenta sólo la víctima: el
+  de la ciudad puede atacar al intruso. En una ciudad enemiga se lo puede atacar.
+- **Guardias** (`GuardiasAI`, `PersigueCriminal`, `PersigueCiudadano`): un guardia (`NpcType` 2 u
+  8) en un mapa con facción Real, Milicia o Caos ataca y persigue a los de las otras dos facciones
+  (Sagrada Orden: renegados y republicanos; Milicia: renegados y ciudadanos; Caos: ciudadanos y
+  republicanos), además de al que lo atacó, como el VB6. En mapas sin facción, como el VB6
+  (`esRene` / `Not esRene`; ojo: el guardia del caos ataca a los del Caos, que tienen
+  `Renegado = 0`).
+- **Runa vivo**: además de `MapInfo.Pk = False` (VB6), sirve en baldosas de zona segura (trigger 4)
+  y donde el jugador está protegido por la ciudad. Hoy todos los mapas tienen `Pk=0` (inseguros),
+  así que sin esto la runa vivo no se podía usar en ningún lado.
+- **Cliente**: `ao-publicar datos-cliente` agrega a cada mapa de `coverao-datos.json` `faccion`
+  (`Real`/`Milicia`/`Caos`/`Neutral`, vacío si no es de ninguna), `ciudad` y `ciudad_segura`.
+Tests: `ao-server/tests/ciudades.rs`, `ao-publicar` (`faccion_de_las_ciudades`).
+
+## D-076 — Vida por nivel con Constitución mínima 16 (opción (a) aprobada por el dueño)
+
+`CheckUserLevel` (Modulo_UsUaRiOs.bas:412): `Promedio = ModVida - (21 - Constitución) * 0.5`; con
+Constitución 6 (la de creación) un mago tiene promedio -0.5. `[compat] constitucion_minima_vida`
+(por defecto 16; 0 = VB6) usa `max(Constitución, 16)`: con Constitución ≤ 16 el promedio es `ModVida - 2.5` (mago 4.5, guerrero 7.5). El piso de
+D-067 sigue. Al entrar, si la opción está activa, la vida máxima pasa a `15 + (nivel-1) ×
+promedio` (redondeado) **sólo si es mayor** que la actual (nunca baja a nadie); la vida actual no
+pasa de la máxima y se llena si está vivo con 0 o menos (como `reparar_vida_maxima`). Queda en el
+log ("D-076: ..."). Ejemplo: mago nivel 19 con Constitución 6 → 15 + 18 × 4.5 = 96.
+Tests: `ao-server/tests/ciudades.rs` (`vida_*`).
+
+## D-077 — `corregir_overflow_criminal` activado por defecto
+
+R-023 expulsaba a los renegados al entrar o al cruzarse con otro jugador. Con las ciudades por
+facción (D-075) los renegados son una facción jugable, así que el arreglo pasa a venir activado
+(serde y `Default`); `false` vuelve al VB6. El mapa del mundo muestra la facción de cada ciudad y
+si es segura (campos `faccion`, `ciudad`, `ciudad_segura` de `coverao-datos.json`).
+
+## D-078 — Resucitar con el sacerdote fallaba a veces
+
+Tres causas en el VB6, las tres reproducidas por el port:
+1. `Accion` (Acciones.bas:17) sólo mira la baldosa exacta del clic. El sprite del NPC ocupa también
+   la baldosa de arriba y `LookatTile` sí la considera (GameLogic.bas:706), pero el doble clic / clic
+   derecho sobre la cabeza del sacerdote no hacía nada.
+2. `RevivirUsuario` (Modulo_UsUaRiOs.bas:86) reinicia `IntervaloRevive` en cada clic: si el jugador
+   sigue haciendo clic, la espera de 5 s no termina nunca.
+3. El sacerdote pone `MinHP = MaxHP` estando muerto y `DarVida` después la baja a la Constitución:
+   revive con muy poca vida.
+
+`[compat] corregir_resucitar` (por defecto `true`; `false` = VB6): `Accion` toma el NPC de la
+baldosa de abajo si en la del clic no hay ninguno, otro clic mientras se resucita no reinicia la
+espera, el sacerdote avisa "El sacerdote te está resucitando..." y revive con la vida llena.
+Test: `ao-server/tests/auditoria_combate.rs` (`resucitar_con_el_sacerdote`).
+
+## D-079 — Validar los atributos de creación
+
+`ConnectNewUser` (TCP.bas:332-342) suma `ModRaza` a lo que mande el cliente y sólo rechaza si la
+Fuerza queda en 0. Los dos clientes reparten 40 puntos sobre una base de 6 con tope 18 por atributo
+(`frmCrearPersonaje.frm:1775-1789` y `:2070-2076`; `ao-client/src/pantallas.rs`), sin obligar a
+gastarlos todos. `[compat] validar_atributos_creacion` (por defecto `true`; `false` = VB6): cada
+valor entre 6 y 18 y la suma no más de 70; si no, "Atributos inválidos." (el mensaje que el VB6 ya
+usa para la Fuerza 0) y no se crea el personaje (queda en el log `hack`).
+Test: `ao-server/tests/auditoria_items.rs` (`atributos_de_creacion_validados`).
+
+## D-080 — Probabilidad de drop por objeto y drops en los NPC hostiles
+
+`OpenNPC` pone `ProbTirar = 9` a cada `ObjN` (MODULO_NPCs.bas:797-806) y casi ningún NPC hostil
+tenía objetos. `[compat] drop_probabilidad_por_objeto` (por defecto `true`; `false` = VB6): un
+tercer campo `ObjN=idx-cant-prob` (en %, 0..100) da la probabilidad de ese objeto; sin el campo,
+9 %. El VB6 lee sólo los dos primeros campos, así que el archivo nuevo es compatible (ojo: el
+`ReadField(3, …)` del VB6 con dos campos vuelve a empezar y devuelve el primero; por eso se
+cuentan los guiones). `BackUPnPc` guarda el tercer campo si no es 9.
+Datos: `datos-editados/Dat/NPCs.dat`, 119 NPC con drops (fauna: pieles y carne; no muertos:
+minerales y pociones; orcos, bandidos y similares: pociones, hierro, lingotes; jefes, golems y
+dragones: lingotes y pociones en cantidad). El Ent (NPC592) tenía `Item1=58-10` (nunca se leía):
+pasa a `Obj1`. `ao-publicar datos-cliente` muestra la probabilidad de cada objeto (`prob / 100`).
+Tests: `ao-server/tests/ciudades.rs` (`drops_con_probabilidad_por_objeto`), `ao-publicar`.
+
+## D-081 — `otMapas` deja de valer 38
+
+`otRuna = 38` y `otMapas = 38` (Declares.bas:539-541). Ningún código usa `otMapas` y los dos
+objetos con `ObjType=38` (854 y 606) son runas, así que en Rust `OT_MAPAS` pasa a 37 (libre).
+Sin cambios de comportamiento ni de datos. Test: `auditoria_items.rs` (`runa_y_mapas_no_comparten_tipo`).
+
+## D-082 — Distribución de vida de AO 0.13
+
+`CheckUserLevel` (Modulo_UsUaRiOs.bas:436-445): con promedio entero el mago tiene un caso aparte
+(33/33/34 % de +1/0/-1, el TODO dice "sacar en la 0.13") y el resto usa
+`DistribucionSemienteraVida(1)` en vez de `DistribucionEnteraVida(1)`. `[compat]
+distribucion_vida_013` (por defecto `true`) aplica la corrección de AO 0.13 (ao-server
+Modulo_UsUaRiOs.bas:663). `datos-editados/Dat/Balance.dat`: `[DISTRIBUCION]` E = 10/20/40/20/10 y
+S = 10/40/40/10 (ao-server Balance.dat:154-165). Se combina con D-076 (Constitución mínima 16) y
+D-067 (piso de vida por nivel): un mago con Constitución ≤ 16 tiene promedio 4.5 y gana 6/5/4/3
+con 10/40/40/10 %. Tests: `ao-game niveles` (`aumento_hp_correccion_013`), `ciudades.rs`
+(`distribucion_de_vida_013`, `vida_*`).
+
+## D-083 — Poción Anti-Estupidez
+
+`TipoPocion = 9` (obj 896) no tiene `Case` en `UseInvItem` (InvUsuario.bas:1084-1167). `[compat]
+pocion_anti_estupidez` (por defecto `true`): como la `TipoPocion=9` de AO20 y el hechizo
+`RemoverEstupidez`, saca la estupidez (`DumbNoMore`, "Te has curado de la estupidez.") y se gasta
+siempre. La 8 ("Portal", obj 895) sigue sin hacer nada: en AO20 la 8 es anticeguera, que no
+coincide con el nombre, y ningún NPC vende ni la 895 ni la 896 (sólo un GM puede crearlas; no hay
+alquimia), así que no hay que sacarlas de ninguna venta.
+Test: `auditoria_items.rs` (`anti_estupidez_cura_la_estupidez`, `pociones_sin_case_en_el_vb6_no_hacen_nada`).
+
+## D-084 — Tope de las pociones de atributo
+
+Las pociones amarilla y verde (InvUsuario.bas:1086-1113) sólo topean en `MAXATRIBUTOS` (35).
+`[compat] tope_pociones_atributo` (por defecto `true`): además, no más del doble del atributo
+original (`UserAtributosBackUP`), como AO 0.13 (ao-server InvUsuario.bas:1824, :1847). Con el
+backup en 0 no se topea. Test: `auditoria_items.rs` (`pociones_de_atributo_con_tope_doble`).
+
+## D-085 — Oro de un NPC muerto sin usuario
+
+`NPCTirarOro` con `GiveGLD > 100001` (MODULO_NPCs.bas:709-710) suma el oro a
+`UserList(UserIndex)`; con `UserIndex = 0` da error 9 y `MuereNpc` corta antes de tirar los
+objetos y del respawn. `[compat] oro_npc_sin_usuario_al_piso` (por defecto `true`): lo tira al
+piso en pilas de 10.000. Test: `ciudades.rs` (`oro_de_npc_sin_usuario_cae_al_piso`).
+
+## D-086 — Chequeos de AO 0.13 al enlistarse
+
+`EnlistarArmadaReal`/`EnlistarMilicia`/`EnlistarCaos` (ModFacciones.bas:9-240) no tienen tope de
+reenlistadas, aunque los GMs y los clanes escriben `FACCIONES/Reenlistadas = 200` al echar a
+alguien en forma definitiva (Protocol.bas:10937, :11011) y `/INFO` muestra `Reenlistadas`,
+`NivelIngreso`, `MatadosIngreso` y `FechaIngreso` (Modulo_UsUaRiOs.bas:860-874), que nadie
+escribía. `[compat] facciones_013` (por defecto `true`), como AO 0.13 (ao-server
+ModFacciones.bas `EnlistarArmadaReal`, `EnlistarCaos`):
+- Armada: no entra quien mató ciudadanos ("Has asesinado gente inocente, no aceptamos asesinos en
+  las tropas reales!"); Milicia: ídem con republicanos; Caos: sin este chequeo (como 0.13).
+- Más de 4 reenlistadas: "Has sido expulsado de … demasiadas veces!"; con 200, el mensaje de la
+  expulsión definitiva.
+- Al entrar suma una reenlistada en el charfile y la primera vez guarda `NivelIngreso`,
+  `FechaIngreso` (`aaaa-m-d`) y `MatadosIngreso`.
+Los requisitos propios de CoverAO (15/10/30 muertes, niveles 25/25/40) no cambian.
+Test: `ao-server/tests/facciones.rs` (`armada_real_reenlistadas_y_ciudadanos_matados`).
+
+## D-087 — Fin de comercio entre usuarios sin comercio
+
+`HandleUserCommerceEnd` evalúa `UserList(.ComUsu.DestUsu)` aunque `DestUsu = 0` (Protocol.bas:1929,
+AUDITORIA-2 A2-01): error 9, log y desconexión. El cliente lo manda al cerrar la ventana aunque el
+otro ya haya terminado. `[compat] ignorar_fin_comercio_sin_comercio` (por defecto `true`): sin
+comercio en curso se ignora. Tests: `ciudades.rs` (`fin_de_comercio_sin_comercio_se_ignora`),
+`auditoria_paquetes.rs`.
+
+## D-088 — Los sacerdotes no atienden a los enemigos de su ciudad
+
+Con ciudades por facción (D-075), un renegado podía resucitar en el sacerdote de una ciudad de la
+Sagrada Orden. `[compat] sacerdotes_faccion` (por defecto `true`; sólo con `ciudades_faccion`): el
+sacerdote de una ciudad de facción no resucita (doble clic, `Accion`, Acciones.bas; `/RESUCITAR`,
+Protocol.bas:4949), no cura (`/CURAR`, :4986) ni acepta `/HOGAR` (D-074) de los enemigos de la
+ciudad, con la misma tabla que los guardias: Sagrada Orden → renegados y republicanos; Milicia →
+renegados y ciudadanos; Caos → ciudadanos y republicanos. Las neutrales atienden a todos. Mensaje:
+"El sacerdote no atiende a los enemigos de <ciudad>.". Test: `ciudades.rs` (`sacerdote_no_atiende_a_enemigos`).
+
+## D-089 — Hogar por defecto según la facción
+
+`[compat] hogar_por_faccion` (por defecto `true`; con `hogar_sacerdote` y `ciudades_faccion`): si
+el `Hogar` del personaje no existe en `Ciudades.Dat` o es una ciudad de una facción enemiga, la
+runa (vivo o muerto) usa la ciudad de su facción: renegado → Rinkel, Sagrada Orden (ciudadano o
+Armada) → Nix, Milicia (republicano o miliciano) → Illiandor, Fuerzas del Caos → Orac (la ciudad
+del Caos de `Ciudades.Dat`; tiene sacerdote). El `Hogar` guardado no cambia. Como todos los
+personajes nacen con hogar Nix, un renegado vuelve a Rinkel y un republicano a Illiandor sin
+tener que elegir. Test: `ciudades.rs` (`hogar_por_defecto_segun_faccion`).
+
+## D-090 — Faltas de ortografía en mensajes
+
+Se corrigen sin opción (sólo texto): "deves estar en Zona Segura" → "debes" (InvUsuario.bas:802),
+"Has asesino ciudadanos" → "Has asesinado" (Acciones.bas:126, :138), "¡¡Hás sido resucitado/curado!!"
+→ "Has".
+
+## C-001 — Cliente nuevo: atajos, fabricar N, contraseña, colores, mapa, cursores y login
+
+Cambios de comportamiento del cliente nuevo (`ao-client`) respecto del VB6 (fila 67 de
+`PLANES.md`, REFERENCIA-AO §3 #5, #13, #14):
+
+- **Modificadores de raza** del formulario de creación: salen de `Balance.dat [MODRAZA]` (con el
+  editado encima), que `ao-publicar datos-cliente` agrega como `razas` a `Init/coverao-datos.json`;
+  sin el archivo se usan los mismos valores embebidos. El viejo tenía una tabla fija que no
+  coincidía con el servidor. El formulario además no deja mandar atributos fuera de 6..18 o que
+  sumen más de 70 (D-079).
+- **Barra de atajos 1-0** (como AO20): objetos e hechizos arrastrados a 10 cuadros; la tecla los
+  usa/equipa/prepara. No choca con los macros F1-F11 (si una tecla 1-0 está asignada a otra
+  acción, gana esa). Se guardan por personaje en `coverao.toml`.
+- **Fabricar N** en herrería/carpintería: el servidor fabrica de a uno (`CraftBlacksmith` /
+  `CraftCarpenter`), así que el cliente manda N pedidos espaciados 0,9 s (`INT_MACRO_TRABAJO`) y
+  corta con "No tenés suficientes...", sin energía, muerto o con *Detener*.
+- **Cambio de contraseña** en Opciones → Cuenta (`ChangePassword`). El servidor (VB6 y Rust)
+  guarda `UCase$(nueva)` y el login compara exacto: el cliente avisa que hay que entrar en
+  mayúsculas. Queda para el servidor decidir si compara sin distinguir mayúsculas.
+- **Colores de los nombres** por facción, en una tabla (`mundo::COLORES_NOMBRE`): renegado gris,
+  ciudadano y Armada Real azul, Caos rojo, Milicia/República naranja, staff amarillo (el viejo
+  pintaba la Armada verde-amarillo y usaba otro verde para el GM en `CharStatus`). Con
+  `UpdateTagAndStatus` criminal, un imperial o miliciano pasa a gris. Los colores de la pantalla
+  de la cuenta usan la misma tabla.
+- **Mapa del mundo** con pestañas (Superficie, Inframundo, Dungeons, Otros lugares) en vez de los
+  dos íconos del `Mapa.frm`; nombres de ciudades con su facción; lista de dungeons con nivel
+  aproximado (estimado con la vida de las criaturas) y el panel de criaturas y drops.
+- **Cursores** propios según la acción (guantelete de `MAIN.cur`, mira de hechizo, de
+  proyectiles, de trabajo con la herramienta, robar, domar, NPC, objeto, arrastrar); Opciones →
+  Video vuelve al del sistema.
+- **Pantalla de conexión**: botones con las imágenes *over/apretado* del `frmConnect` en vez de un
+  recuadro genérico, campos sobre las cajas del fondo, ojo para ver la contraseña, avisos dentro
+  del panel, estado del servidor (conexión TCP de prueba cada 15 s, sin mandar nada) y versión.
+  Crear cuenta y crear personaje con el estilo medieval; botones de la cuenta con sus imágenes.
+- Al usar un objeto de tipo mapa se abre el mapa del lugar con `ObjType` 37 (D-081), no 36
+  (pasajes).
+
+## D-091 — Cambiar la contraseña la dejaba en mayúsculas
+
+`HandleChangePassword` (Protocol.bas:6027-6041) guarda `UCase$(nueva)` y el login compara la
+contraseña exacta: después de cambiarla había que entrar escribiéndola en MAYÚSCULAS.
+`[compat] contrasena_respeta_mayusculas` (por defecto `true`; `false` = VB6) guarda la nueva como se
+escribió; la actual se sigue comparando sin distinguir mayúsculas, como el VB6.
+
+## D-092 — Bajarse del barco sólo al lado de la costa
+
+`UseInvItem` `Case otBarcos` (InvUsuario.bas:1347-1353) exige agua al lado para subir, pero con
+`Or .flags.Navegando = 1` deja bajar en cualquier lado y el jugador queda parado en el agua.
+`[compat] desembarcar_en_costa` (por defecto `true`; `false` = VB6): navegando, hace falta una
+baldosa de tierra libre al lado (`LegalPos(..., PuedeAgua=False, PuedeTierra=True)`); si no, "¡Debes
+acercarte a la costa para bajar del barco!". Test: `auditoria_items.rs`
+(`bajar_del_barco_solo_en_la_costa`).
+
+## D-093 — Color de nombre de los NPC de las ciudades por facción
+
+`MakeNPCChar` (MODULO_NPCs.bas:457) manda `privileges = 0`: todos los NPC con nombre blanco.
+`[compat] colores_npc` (por defecto `true`): guardias (por la facción de su ciudad, o la propia si el
+mapa no tiene) y NPC no hostiles de una ciudad por facción mandan 12 (Sagrada Orden), 13 (Caos) o 14
+(Milicia): el código de usuario + 10, para que el cliente nuevo distinga NPC de jugadores. El cliente
+viejo no conoce esos valores (`Select Case .Priv`, TileEngine.bas:313) y los deja en blanco, con
+sonido de pasos como a cualquier NPC. Las criaturas hostiles quedan en blanco. El cliente nuevo pinta
+los renegados en un gris más oscuro (135) para que no se confundan con el blanco.
+Test: `ciudades.rs` (`colores_de_nombre_de_los_npc`).
+
+## C-002 — El agua del barco se apilaba
+
+El cliente pide `SND_NAVEGANDO` (50.wav, ~1,9 s) en cada paso del barco (`DoPasosFx`,
+TileEngine.bas:505); el viejo tenía un límite de buffers de DirectSound, el nuevo los superponía
+sin límite y aturdía. Ahora los sonidos continuos (el 50) no se relanzan mientras suenan (la
+duración sale del encabezado del `.wav`) y ningún efecto arranca dos veces en menos de 80 ms.
+
+## C-003 — Cliente nuevo: faltantes de REFERENCIA-IMPERIUM (lado cliente)
+
+Sólo `server-rs/crates/ao-client/`. Módulos nuevos: `gm.rs`, `foro.rs`, `zonas.rs`, `pantalla.rs`.
+Las ventanas nuevas usan el estilo de la clásica (formulario de Windows en el clásico exacto,
+medieval en el mejorado) con los controles en las posiciones del `.frm`.
+
+**Paquetes (§2.1)**
+- `ForumPost`: `frmForo` completo (lista de títulos, leer, *Dejar Mensaje* con título y texto de
+  hasta 450 letras, como `Left$(…, 450)`). Antes el foro era un texto de sólo lectura.
+- `ShowGMPanelForm` / `RequestUserList`: `frmPanelGm` con sus seis solapas y los 77 botones del
+  formulario. Cada botón escribe el comando y lo pasa por el intérprete del chat (como
+  `ParseUserCommand` en el viejo); los `InputBox` y los "¿Seguro…?" son ventanas propias. El
+  `ComboBox` de usuarios es un campo más una lista desplegable; *Actualizar* manda
+  `RequestUserList` (el servidor sólo lista usuarios comunes, no GM). No se copió que *Cerrar*
+  mande `CreateNPC(581)` (resto de una prueba) ni el botón "Particulas Eter" (sin código). La
+  solapa *Player* separa los grupos 8 px en vez de 16 para que el panel (565 px + título en el
+  viejo) entre en 800×600. `/BORRARPENA` pide también el texto nuevo (el comando lo exige).
+- `ShowMOTDEditionForm` / `SetMOTD`: `frmCambiaMotd` (texto de varias líneas, ocho colores,
+  negrita / cursiva, validación de los cinco `~` por línea como `cmdOk_Click`).
+- `SendNight`: el mundo se tiñe con (170, 170, 170), el `m_Color_Noche` de `clsMeteorologic`, en
+  1,5 s. El `HandleSendNight` del cliente viejo no hacía nada.
+- `ParticleCreate` / `DestParticle`: los nombres están cruzados en el VB6
+  (Protocol.bas:16634-16660): el 113 (`DestParticle`, que arma `PrepareMessageCreateParticle` con
+  posición y número) **crea** la partícula y el 111 (`ParticleCreate`, que arma
+  `PrepareMessageDestParticle` sólo con la posición) la **saca**. El cliente nuevo hacía lo
+  contrario con el 113 e ignoraba el 111. Ningún servidor (VB6 ni Rust) los manda hoy.
+- `EquitateToggle`: montado no se camina a baldosas con trigger 1, 2, 4 o ≥ 20 (`LegalPos`,
+  TileEngine.bas:684-688; antes el personaje "rebotaba"), no suenan los pasos propios
+  (`DoPasosFx`), y se ve "Montando" en el estado.
+- `ShowCorreo`: abre `frmCorreo` (igual al viejo, con el borrador y el objeto a adjuntar). Como en
+  el viejo, no puede enviar ni recibir: no hay paquetes de correo en el protocolo. La ventana lo
+  dice.
+
+**Ventanas del cliente viejo (§4)**: además de las de arriba, `frmMessageTxt` (10 mensajes
+predefinidos en `[juego] mensajes`; `/MENSAJES` o el menú del chat; Alt+Mayús+1…0 los dicen: en
+el viejo el formulario no tenía con qué dispararlos y Alt+número ya lanza hechizos), `frmtip`
+(consejo al entrar, con "Mostrar próxima vez" = `[juego] consejos`; `/CONSEJO`), los enlaces del
+`frmLauncher` en la pantalla de conexión (`[juego] web`, `foro`, `manual`; sólo `http(s)://`, se
+abren con `rundll32 url.dll` / `xdg-open`) y *Editar códice* / *Editar web* del clan en la
+interfaz nueva.
+
+**§6**: #5 `/RETIRAR` sin cantidad pregunta antes de mandar `LeaveFaction`; #17 montura; #20
+foro; #32 panel de GM, MOTD y lista de usuarios; #33 web y códice; #45 noche y partículas; #46
+aviso al entrar o salir de una ciudad segura / enemiga (con `faccion` / `ciudad_segura` de
+`coverao-datos.json` y el bando según el color del propio nombre; mismas reglas que
+`ao-game/src/ciudades.rs`); #48 mensajes, consejo y enlaces; #49 se quitó `/BETA`.
+
+**Pantalla completa sin bordes** (Opciones → Video; `[video] sin_bordes`): miniquad 0.4.11 sólo
+tiene `set_fullscreen`. En Windows su pantalla completa ya es una ventana `WS_POPUP` del tamaño
+exacto del monitor, y por cubrirlo al píxel el sistema la presenta como exclusiva (por eso se
+congela al compartirla). El modo nuevo deja la misma ventana sin decoración un píxel más alta que
+el monitor donde está, con la API de Windows (`pantalla.rs`). En Linux/X11 la pantalla completa de
+miniquad ya es una ventana sin bordes (`_NET_WM_STATE_FULLSCREEN`): los dos modos son iguales.
+**No se pudo ejecutar en Windows** (el Wine del entorno no arranca): compila para
+`x86_64-pc-windows-gnu` y hay que probarlo en una máquina real.
+
+**Versión del parche** en la pantalla de conexión: `Cliente vX · Parche <texto> (n.º <versión>)`
+de `version-cliente.json` (lo escribe el actualizador); la ayuda emergente dice cuándo se instaló.
+Sin el archivo: "Parche: sin datos".
+
+**Necesita servidor / protocolo** (el cliente contesta "/X todavía no está disponible en este
+servidor" en vez de "comando desconocido"): correo (#21), subastas (#22), reto (#29),
+transferir oro (#31), casamiento (#36), amigos (#37), chat global y de facción (#38), borrar
+personaje y recuperar cuenta (#47), velocidad de monturas (#42), cascos y escudos de herrería
+(#43). Alquimia y sastrería (#25, #26) andan sin tocar el cliente si el servidor reusa
+`ShowCarpenterForm` / `CarpenterObjects` (la ventana diría "Carpintero").
+
+## D-094 — Alineación como Imperium / CoverAO V0.9 (REFERENCIA-IMPERIUM §6 #1-#7, #15, #52, #53)
+
+En el VB6 de este repo nadie tiene alineación (los tres estados civiles quedan en 0), nadie puede
+ser imperial ni renegado y enlistarse es inalcanzable (REFERENCIA-IMPERIUM §3.1-3.2). `[compat]
+alineacion` (por defecto `true`; `GameOptions` `false` = VB6). Cuando las fuentes difieren se sigue
+CoverAO V0.9 (`V09/`); lo tomado de InmortalAO (`INM/`) se indica. Código: `ao-game/src/alineacion.rs`.
+- **Nacer (#1):** al entrar (`ConnectUser`), un personaje con los seis estados en 0 recibe el de su
+  ciudad de hogar según `CiudadesFaccion.dat`: Milicia → republicano, Caos → renegado, cualquier
+  otra (Sagrada Orden, neutral o sin hogar válido) → ciudadano (V09/TCP.bas:501-506: Illiandor →
+  republicano, si no imperial). Vale para los recién creados y para **los personajes existentes**
+  (casi todos tienen hogar Nix ⇒ ciudadanos; los que eligieron con `/HOGAR` una ciudad republicana
+  o del Caos quedan republicanos o renegados). Se registra en el log (`alineacion`). Los GM no se
+  tocan (conservan el color de GM). `ConnectNewUser` además limpia el estado civil, que
+  `ResetFacciones` (TCP.bas:1226) dejaba heredado del usuario anterior del slot, y un personaje
+  nuevo con hogar distinto de Nix nace en su ciudad (el VB6 lo dejaba en el mapa 0, TCP.bas:961).
+  No se nace en el Dungeon Newbie como en V0.9.
+- **Muertes (#2):** `ContarMuerte` suma además `RenegadosMatados`, `CiudadanosMatados` y
+  `RepublicanosMatados` (V09/Modulo_UsUaRiOs.bas:1480-1500). Como V0.9, no cuenta si el matador
+  tiene más de 10 niveles sobre el muerto ni si el muerto está desnudo.
+- **Convertidor y perdón (#3, #4):** el doble clic al NPC `NpcType 18` es `EntrarImperial` /
+  `EntrarRepublica` de V0.9 (V09/ModFacciones.bas:39-146): sólo renegados (no Fuerzas del Caos),
+  sin clan, cuesta **100.000 de oro** (hay que tenerlos; V0.9 pide "más de"), cambia el hogar a
+  Nix / Illiandor. De InmortalAO (INM/Acciones.bas:286-322): pone en 0 las muertes de gente de ese
+  bando, para que D-086 no impida enlistarse. Reemplaza el chequeo sobre el índice del NPC (R-048)
+  y el texto de `/PERDON`.
+- **Renegado (#5):** `/RETIRAR` sin ejército (no hace falta Noble): ciudadano o republicano de
+  nivel 15+ y sin clan pasa a renegado, hogar Rinkel (V09/Protocol.bas:15529-15570). Como el
+  cliente no pregunta, hay que escribirlo dos veces en menos de un minuto. Con ejército sigue el
+  VB6 (frente al Noble; V0.9 lo permite en cualquier lado).
+- **Propio bando (#6):** `PuedeAtacar` bloquea (ciudadano o Armada) ↔ (ciudadano o Armada) y
+  (republicano o Milicia) ↔ (republicano o Milicia) con el mensaje de `/RETIRAR`; `DoRobar` igual.
+  A diferencia de V0.9 el chequeo va **después** del de zona de pelea, para que en arenas y duelos
+  se pueda. Renegados y Caos se atacan entre sí. No se tocó `PuedeAyudar` (hechizos de ayuda).
+  Como el ataque permitido ya es a un enemigo, `UsuarioAtacadoPorUsuario` y `DoRobar` dejan de
+  expulsar de la Armada (el VB6 expulsaba por pegarle a un republicano), y `NPCAtacado` sólo
+  considera a los guardias (el VB6 expulsaba por pegarle a cualquier criatura sin `Alineacion`).
+  Con eso el #53 (expulsado por agresión queda ciudadano) deja de ser alcanzable.
+- **Enlistarse (#7):** el Caos exige ser renegado y deja limpio el estado civil; la Milicia pide 15
+  y cuenta a los del Caos (V09/ModFacciones.bas:257-269; el VB6 10, sin Caos), también en
+  `/RECOMPENSA`. Armada sin cambios (15, nivel 25). Niveles 25/25/40.
+- **#52:** los beneficios de ataque en mapas fijos (58-60, 151, 156) de `PuedeAtacar` no cuentan.
+- **#15:** resuelto por #1 (todos los no-GM tienen alineación al entrar).
+Tests: `ao-server/tests/alineacion.rs`.
+
+## D-095 — Salas de `/DUELO` y `/DEATH` (REFERENCIA-IMPERIUM #9)
+
+`MapaDuelo = MapaDeath = 1` (Declares.bas:32-33): la sala era Ullathorpe. `[compat] arenas_duelo`
+(`true`), `mapa_duelo` (840) y `mapa_death` (841): arenas de 9 celdas que no tenían uso. Se entra
+desde cualquier zona segura (la regla de la runa, D-075) en vez de "sólo desde el mapa 1"; no
+preso (`Prision.map` 47, no el 66), navegando, montado, comerciando ni estando en la otra sala.
+Posición alrededor de (50, 50). Cupos, niveles y mensajes del VB6 (ahora "llena" cuenta sólo a los
+de la sala). El derrotado del duelo vuelve muerto a su origen sin tirar el inventario; el que
+muere en el deathmatch queda eliminado: vuelve vivo a su origen y `EnDeath = 0`
+(Modulo_UsUaRiOs.bas:1119-1123 revivía en la sala para siempre). Desconectarse en la sala guarda
+la posición de origen; si un personaje quedó guardado adentro entra en su ciudad. `en_duelo` /
+`en_death` se limpian al entrar (el VB6 no los resetea nunca: los heredaba el siguiente usuario
+del slot). Datos: zona de pelea (trigger 6) en las celdas de 840 y 841 y se quitan las entradas
+caminando desde 836 y 837 (dejaban trabado).
+
+## D-096 — `/APOSTAR` con el Timbero (#10)
+
+`eNPCType.Timbero = 7` (Protocol.bas:6094), pero los `NpcType` de `NPCs.dat` siguen la tabla de
+Imperium (Declares.bas:322-335): 7 son los piratas y el Timbero (NPC 144) es 12. `[compat]
+timbero_apuestas`: acepta 12 y no 7.
+
+## D-097 — Errores de `ModFacciones.bas` (#11, #12, #13)
+
+`[compat] corregir_facciones`: la Milicia da a enanos y gnomos la 1589 (no la 1587 imperial,
+ModFacciones.bas:128-132); `RecompensaMilicia` usa `matadosMilicia` (20..70) y no `matadosArmada`
+(:307); `RecompensaCaos` suma renegados, Armada, ciudadanos, milicianos y republicanos
+(V09/ModFacciones.bas:567) y no la suma copiada de la Armada (:341); las clases sin `Case` (Ladrón
+y trabajadoras, :63-65) reciben la ropa del Mercenario (decisión propia: V0.9 tampoco les da nada).
+V0.9 conserva los dos errores de la Milicia; se corrigen igual porque el documento los pide.
+
+## D-098 — El newbie sale a su ciudad (#14)
+
+`QuitarNewbieObj` manda a Nix (InvUsuario.bas:112-119; el `Warp` a Ullathorpe de
+Modulo_UsUaRiOs.bas:612-617 queda inalcanzable). `[compat] newbie_a_su_ciudad`: a la ciudad de
+hogar, o la de la facción si no le sirve (D-089). **Ojo:** en los `.csm` `Restringir` son 4
+caracteres ("Si"/"No") y el código compara con "NEWBIE", así que hoy ningún mapa dispara esto
+salvo que un GM lo marque; queda pendiente decidir si "Si" debe contar como NEWBIE.
+
+## D-099 — `/HOGAR` muerto regresa al sacerdote (#16b)
+
+`[compat] hogar_muerto_regresa`: muerto y sin un sacerdote seleccionado a 10 baldosas, `/HOGAR`
+lleva al sacerdote de la ciudad de hogar (`RegresarHogar`, V09/Protocol.bas:15592-15600); no desde
+la cárcel ni desde una sala. Con sacerdote seleccionado sigue eligiendo hogar (D-074).
+
+## D-100 — Equitación y Navegación suben por uso (#18)
+
+`[compat] skills_montar_navegar`: un paso de cada 20 (al azar) montado o navegando llama a
+`SubirSkill`. Sin referencia en la familia; el VB6 no los sube nunca.
+
+## D-101 — Hechizos "Materializar" (#19)
+
+`[compat] hechizo_materializar`: `Tipo = 7` (55 Comida, 60 Bebida) crea una unidad de
+`IndiceDeItem` (1 manzana, 43 botella de agua; campo nuevo en `ao-data`) en la baldosa elegida si
+está libre (INM/modHechizos.bas:2105-2146).
+
+## D-102 — Veterinaria (#23)
+
+`[compat] veterinaria_cura`: el doble clic a la Veterinaria (`NpcType 11`) cura a las mascotas
+activas del usuario. Sin familiares (#35).
+
+## D-103 — Morir en la ciudad propia no tira el inventario (#30)
+
+`[compat] sin_drop_en_ciudad_propia`: si la ciudad protege al muerto (D-075: la de su facción o
+una neutral) no se tira nada, como el `Pk = False` de V0.9 (V09/Modulo_UsUaRiOs.bas:1339).
+
+## D-104 — Pasajes de su puerto (#44)
+
+`[compat] pasajes_validar_puerto`: el pirata se reconoce por `NpcType = 7` y el pasaje tiene que
+ser de los que ese pirata vende. No se compara `Desde` con el mapa porque es el mapa de la ciudad
+y no siempre el del muelle (Rinkel: `desde=20`, pirata en el 99).
+
+## D-105 — Datos de REFERENCIA-IMPERIUM (#8, #16a, #24, #28)
+
+Sólo `datos-editados/`:
+- `NPCs.dat`: el Vendedor General (80, presente en todas las ciudades) vende la runa 606;
+  textos de los convertidores 171/173 (perdón por 100.000), y de los NPC sin sistema para que no
+  prometan nada: Subastador 164, Cazarecompensas 117, gobernadores 150-153, Malvor 170;
+  Veterinaria 121 ("hazme doble clic").
+- Convertidores cerca del sacerdote: 171 en Nix 34 (19,60) y Banderbill 59 (17,15); 173 en
+  Illiandor 194 (61,70) y Suramei 184 (65,35). Siguen en Rinkel.
+- Mapas: 840/841 y 836/837 (D-095); 238 con tres teleports de vuelta a 248 (34,84); 355 con sus
+  cuatro bordes enlazados a 126, 354, 342 y 387 (espejo de las entradas). 861 y 868 no se tocan:
+  `NumMaps=851`, el servidor no los carga. 237, 745 y 751 siguen aislados (sin entrada).
+
+## D-106 — Dungeons newbie restringidos y hogar elegido al crear
+
+- `Restringir` en el `.csm` es `String * 4`: "NEWBIE" no entra y el VB6 nunca restringe un mapa
+  (InvUsuario.bas:114, GameLogic.bas:98, Modulo_UsUaRiOs.bas:614). Los 19 mapas con "Si" no son
+  newbies (Marabel, Cristal, Fârzhé, Krôwh, Fóltherg...), así que "Si" no se interpreta. Ahora
+  "NEWB" (los 4 primeros caracteres) cuenta como NEWBIE (`ao-data maps.rs`) y sólo los dos
+  dungeons newbie lo tienen: `datos-editados/Maps/mapa37.csm` y `mapa208.csm` (copia del
+  original con los bytes 114..118 en "NEWB"). V0.9 hace lo mismo con `Zona = NEWBIE` en el mapa 37.
+  Efecto: sólo entran newbies (y GMs), y al dejar de ser newbie adentro se lo lleva a su ciudad (D-098).
+- El cliente nuevo elige la ciudad de origen al crear (`HOGARES` en `ao-client pantallas.rs`):
+  Nix (ciudadano), Illiandor (republicano) o Rinkel (renegado). Con `alineacion`, un hogar fuera
+  de Ciudades.Dat es Nix, y el que elige una ciudad neutral nace renegado (los personajes viejos
+  con hogar neutral siguen ciudadanos, D-094). El cliente viejo sigue mandando siempre Nix.
+- Tests: `alineacion.rs` `se_nace_con_la_alineacion_del_hogar`, `solo_los_dungeons_newbie_son_para_newbies`.
+
+## D-107 — Montar en tierra
+
+`UseInvItem`/`otMonturas` (InvUsuario.bas:1326-1342) copia la condición del barco: sólo monta con
+agua al lado (`LegalPos(..., True, False)`) y si no dice "No puedes montar en el mar.". Lejos del
+agua era imposible montar. `[compat] montar_en_tierra` (por defecto sí): se monta en cualquier
+lado salvo navegando, como V0.9 (`DoEquita`, que además no deja en `Trigger >= 20`, igual que acá).
+Test: `auditoria_items.rs` `montar_lejos_del_agua`.
+
+## D-108 — La "Caña de Pesca" de CoverAO pesca
+
+El VB6 pesca con `CAÑA_PESCA = 543` y `RED_PESCA = 138` (Declares.bas), pero en el `obj.dat` de
+CoverAO el 543 no existe y la caña es el **881** ("Caña de Pesca"; V0.9 usa el mismo número).
+Usar la caña no hacía nada (ni el cursor de trabajo) y clickear el agua con ella equipada decía
+que no tenías herramienta. `[compat] cana_de_pesca` (por defecto sí): el 881 se trata como la caña
+en `UseInvItem` y en `WorkLeftClick` (`DoPescar` sin red). Test: `trabajo_herramientas.rs`
+`cana_de_pesca_de_coverao`, `red_de_pesca_pesca`.
+
+## D-109 — Los yacimientos de CoverAO se minan
+
+`WorkLeftClick`/Minería pide `ObjType = otYacimiento (22)`, pero los yacimientos de `obj.dat`
+(188-191, 228-235) tienen `ObjType=20` con `MineralIndex`: minar siempre decía "Ahí no hay ningún
+yacimiento.". `[compat] yacimientos_por_mineral` (por defecto sí): también es yacimiento un
+objeto con `MineralIndex > 0`. Test: `yacimientos_de_coverao_se_minan`.
+
+## D-110 — Avisos al trabajar
+
+En el VB6 usar una herramienta sin equiparla pedía el click igual y después fallaba en silencio
+(`WorkLeftClick` sale si el arma no es la herramienta, sin mensaje); "No has pescado nada" y
+compañía salen una sola vez por `UltimoMensaje`, así que fallar dos veces seguidas no decía nada; y
+`FundirMetal` usa el objeto que el jugador **miró** antes (`TargetObj`), no el del click, así que
+fundir clickeando la fragua sin haberla mirado decía que no había fragua. `[compat] avisos_trabajo`
+(por defecto sí): "Antes de usar la herramienta deberías equipártela." al usar una herramienta sin
+equipar; con el arma equivocada dice qué hay que equipar ("Para pescar tenés que tener equipada la
+caña o la red de pesca.", hacha, piquete); los mensajes de fallo se repiten cada 3 s; fundir mira
+el tile del click (`LookatTile`) antes; el cliente nuevo muestra "Haz click sobre el yunque..." /
+"sobre la criatura..." para los otros `WorkRequestTarget`. Tests: `avisos_de_herramienta`,
+`no_pescar_nada_se_repite`, `fundir_en_la_fragua_del_clic`.
+
+## D-111 — El herrero y el carpintero listan sólo lo que se construye
+
+`ArmasHerrero.dat`, `ArmadurasHerrero.dat` y `ObjCarpintero.dat` de CoverAO apuntan a objetos sin
+`SkHerreria`/`SkCarpinteria` ("Puerta abierta", "Escalera hacia abajo"...) y repiten (las cinco
+"Dagas" son la 402); `HandleCraft*` los rechaza sin decir nada, así que la ventana mostraba basura
+y con poco skill sólo basura. `[compat] recetas_validas` (por defecto sí): se saltean los objetos
+inexistentes, sin skill de fabricación, sin nombre y los repetidos, y si no queda nada se avisa
+"Todavía no sabés fabricar nada: necesitás más skill de Herrería/Carpintería." en vez de abrir la
+ventana vacía. Los datos (qué receta apunta a qué) no se tocaron. Test: `recetas_validas`.
+
+## D-112 — Posiciones de la party para el cliente nuevo
+
+El VB6 no manda dónde están los compañeros de party (V0.9/Imperium los dibujan en el minimapa con
+un paquete propio). Paquete nuevo `PosicionesParty` (ID 251, `ao_protocol::extra`): los otros
+miembros con nombre, mapa, x, y. **Sólo** lo reciben las conexiones que saludaron como cliente
+nuevo con versión ≥ 2 (`VERSION_CLIENTE_NUEVO` pasó a 2; el servidor guarda la versión del
+saludo en `User::cliente_nuevo_version`); el exe VB6 y un cliente nuevo viejo (versión 1) nunca
+ven el ID, que para ellos es desconocido y cortaría la conexión. Se manda en `PasarSegundo` sólo
+cuando la lista cambió (al salir de la party, una lista vacía una vez). `[compat]
+posiciones_party` (por defecto sí). Tests: `party.rs` `posiciones_party_solo_al_cliente_nuevo`,
+`ao-protocol` `extra::tests`.
+
+## C-004 — Barra de atajos en la esquina, sin números
+
+Los 10 cuadros de atajos (1-0) estaban centrados abajo sobre la vista, con el número dibujado en
+cada uno. Ahora son dos filas de 5 (1-5 arriba, 6-0 abajo) en la esquina de abajo a la derecha de
+la vista, sin número: son espacios para soltar cosas; las teclas siguen igual y el número sale en
+la ayuda al pasar el mouse. Test: `atajos.rs` `barra_en_la_esquina`.
+
+## C-005 — "Consejo" volvía a aparecer aunque se destildara
+
+Con dos clientes abiertos en la misma carpeta (o uno que quedó abierto) el último en guardar
+`coverao.toml` pisaba lo que había guardado el otro con su copia vieja de la configuración (p. ej.
+`consejos = true`). Ahora el cliente recuerda cómo estaba el archivo cuando lo leyó y al guardar
+fusiona: lo que él cambió gana, lo demás se toma del disco (`Config::fusionar`). Además el guardado
+reintenta el renombrado (antivirus/OneDrive en Windows lo traban) y, si no puede escribir, lo dice
+en la consola una vez en vez de fallar callado. Test: `config.rs` `dos_clientes_no_se_pisan`.
+
+## C-006 — Compañeros de party en el minimapa y el mapa del mundo
+
+Con `PosicionesParty` (D-112) el cliente dibuja a los otros miembros de la party: punto verde en el
+minimapa (con el nombre al pasar el mouse) y punto verde con el nombre en el mapa del mundo; los
+que están en otra pestaña (inframundo, dungeon) se listan arriba ("Grupo en otro lado: ...").
+
+## D-120 — Guardias defensores en las ciudades por facción (pedido del dueño del juego)
+
+"Necesito que los guardias sean más defensores, que te ataquen cuando llegás a la ciudad, debido
+a que los estás invadiendo, que también tiren hechizos, todo de manera equilibrada." Antes (VB6 +
+D-075, medido en `ao-server/tests/guardias.rs`): `GuardiasAI` sólo pega al que está **al lado**;
+los de `Movement` 5 y 2 (Sagrada Orden: 6, 49, 81-87) caminan hacia el enemigo que ven
+(`PersigueCriminal`, 8×6 baldosas) y tiran hechizos sólo ahí, pero los de la Milicia (138,
+`Movement` 12) y los del Caos (13, 110, 111, `Movement` 11) no tienen `Case` en `NPCAI`: **no se
+mueven ni tiran hechizos nunca**. Ningún guardia avisa a otro ni vuelve a su lugar (se queda donde
+terminó la persecución). Muertos: nunca; GMs: no si no son `AdminPerseguible`; newbies: sí.
+
+`[compat] guardias_defensores` (por defecto `true`; sólo con `ciudades_faccion`): en un mapa con
+facción Real, Milicia o Caos los guardias (`NpcType` 2 y 8, sin amo, no estáticos) usan
+`ao-game/src/guardias.rs` en vez de `GuardiasAI` y del `Select Case .Movement`:
+- **Detección:** el intruso (enemigo de la ciudad según D-075, o el que atacó al guardia) visible,
+  vivo, no GM y no newbie, dentro de `RangoX`×`RangoY` (8×6, el área de visión del NPC) y a
+  `Correa` o menos de su puesto. Al primero que lo descubre le llega "¡Estás invadiendo
+  <ciudad>! La guardia de <facción> te descubrió." (como mucho cada 30 s).
+- **Ayuda:** el que lo descubre llama a los guardias de su facción a `RadioAlerta` (10) o menos,
+  los más cercanos primero, hasta `MaxGuardias` (3) detrás del mismo intruso; ningún otro guardia
+  lo toma aunque lo vea (el que fue atacado sí responde siempre).
+- **Persecución:** `FindDirection` (y, si no da dirección por `Rodeado`/R-041, el paso más directo
+  libre); al lado pega con `NpcAtacaUser`. Sólo mientras el intruso siga a `Correa` (14) o menos
+  del **puesto** (la baldosa donde apareció) y cerca del guardia.
+- **Vuelta:** si el intruso se aleja, muere, se oculta, se vuelve invisible, se desconecta o deja
+  de ser enemigo, el guardia vuelve caminando a su puesto (hasta 150 pasos) y recupera el
+  movimiento de antes de que lo atacaran (`RestoreOldMovement`). Sin intrusos: los de `Movement`
+  2 siguen al azar pero sin alejarse más de 3 baldosas del puesto; los demás, quietos.
+- **Hechizos:** ver D-121. El guardia sigue teniendo un solo turno de ataque cada
+  `IntervaloNpcPuedeAtacar` (1600 ms): golpe y hechizo lo comparten (`CanAttack`).
+- Mientras no haya usuarios en el mapa la IA no corre (como el VB6): un guardia que quedó lejos
+  vuelve cuando entra alguien.
+
+Valores en la sección nueva `[DEFENSA]` de `datos-editados/Dat/CiudadesFaccion.dat` (no es un
+mapa: el servidor, `ao-publicar` y el editor sólo leen `[MAPAn]` como ciudades): `RangoX=8`,
+`RangoY=6`, `Correa=14`, `RadioAlerta=10`, `MaxGuardias=3`, `IntervaloHechizo=5000`,
+`ProbInmovilizar=20`, `DuracionInmovilizar=1500`, `AtacaNewbies=0`. Sin la sección se usan esos
+mismos valores (`ao_data::ciudades::DefensaGuardias`). Fuera de las ciudades por facción (por
+ejemplo los guardias imperiales de 761-779 y 846) todo sigue como el VB6.
+
+## D-121 — Hechizos y golpes de los guardias de facción (`NPCs.dat`)
+
+Sólo `datos-editados/Dat/NPCs.dat`. Hechizos existentes de `Hechizos.dat`:
+- Guerreros (6 y 49 Sagrada Orden, 13 Caos, 138 Milicia): `LanzaSpells=2`, `Sp1=7` (Proyectil
+  eléctrico, 14-22), `Sp2=24` (Inmovilizar); golpe `MinHIT=20` `MaxHIT=35` (antes 115-250,
+  150-250 y 100-100).
+- Sacerdotes, druidas y magos (81-87 imperiales, 110 y 111 del Caos): `Sp1=92` (Misil mágico,
+  25-35), `Sp2=24`; golpe 15-25 (antes 100-100). Antes tenían Implosión (90), "HechizoNPCC"
+  (60-100), Paralizar (9, 20 s) o Tormenta de fuego.
+- `PoderAtaque=800` en todos (antes 400, 1500 o nada en el 49, que pegaba el 10 %): las tres
+  facciones quedan iguales.
+`NpcLanzaUnSpell` del VB6 elige al azar entre los `LanzaSpells` (50 % de inmovilizar). Con D-120
+el guardia elige: el de inmovilizar sólo el `ProbInmovilizar` % (20) de las veces, nunca si el
+intruso está al lado (sirve para que no escape) ni si ya está inmovilizado; si no, uno de daño.
+Como mucho un hechizo cada `IntervaloHechizo` (5 s) por guardia, sólo si lo ve. La inmovilización
+de un guardia dura `DuracionInmovilizar` (1,5 s) en vez de `IntervaloParalizado` × 40 ms (20 s).
+El objeto 651 sigue protegiendo de los hechizos de los NPC. Daño mágico con la defensa mágica de
+casco y anillo de `NpcLanzaSpellSobreUser`, sin cambios.
+
+## D-122 — Cuentas de equilibrio de los guardias
+
+Medido en `guardias.rs` (`equilibrio_contra_un_nivel_25`): 60 s de juego con `TIMER_AI` cada
+380 ms y `npcataca` cada 1600 ms, personaje quieto. Vida a nivel 25 que da el juego (Balance.dat,
+Constitución 10 → 16 por D-076): guerrero 199, mago 124 (clérigo 165). Equipo: guerrero con Cota
+de Mallas (15-20), Escudo de Hierro (7) y Almete de Hierro (10-15); mago con Túnica de Mago (8-12).
+
+| Vida que sacan por segundo | 1 guardia al lado | 3 al lado | 3 a distancia (sólo hechizos) |
+|---|---|---|---|
+| Antes, guardia 6 (VB6) contra guerrero / mago | 87 / 94 (muere en 2,3 s / 1,3 s) | — | 0 |
+| Antes, sacerdote 81 (VB6) contra guerrero / mago | 45 / 52 | 110 / 124 | 0 |
+| Antes, Milicia 138 / Caos 13 (VB6) | 0 (no se mueven) | 0 | 0 |
+| Ahora, guerrero 6 contra mago | 9 (≈ 13 s) | 28 (≈ 4,4 s) | 8 (≈ 15 s) |
+| Ahora, mago 86 contra mago | 10 (≈ 13 s) | 26 (≈ 4,7 s) | 15 (≈ 8 s) |
+| Ahora, 3 guardias contra el guerrero | — | 15-16 (≈ 12-13 s) | 9-16 |
+
+Cuenta esperada por guardia: un turno cada 1,6 s; cada 5 s uno de esos turnos es hechizo (18 de
+media el guerrero, 30 el mago; el 20 % inmoviliza en vez de dañar) y los otros ~2 son golpes de
+27,5 (guerrero) o 20 (mago) de media menos la armadura (≈ 10 la túnica en el cuerpo, ≈ 24 cota +
+escudo, ≈ 12 el almete en la cabeza) y con ≈ 85-90 % de acierto. Huyendo, tres guardias le sacan
+a un mago 9-16 de vida por segundo: 8-15 s para salir de la correa (14 baldosas) o tomar pociones.
+El test exige: un guardia solo > 8 s contra el mago; tres al lado > 3 s contra el mago y > 8 s
+contra el guerrero; tres a distancia > 6 s contra el mago; y que pegue (> 3 de vida por segundo).
+
+Tests: `ao-server/tests/guardias.rs` (datos, el VB6 con la opción apagada, detección a 8×6,
+persecución con correa y vuelta al puesto, ayuda hasta `MaxGuardias`, sin newbies/muertos/GMs/los
+suyos, intervalo de hechizos y duración de la inmovilización, equilibrio), `ao-data ciudades.rs`
+(`parsea_defensa`).
+
+## D-130 — Editor de datos: objetos nuevos con formulario por tipo (pedido del dueño del juego)
+
+"Faltan crear ítems que después voy a ir pensando ideas, pero necesito que esté completamente
+listo esto." Antes el editor sólo copiaba un objeto o creaba uno vacío con `Name=Nuevo`, y el
+formulario mostraba las claves que tuviera el registro sin decir cuáles usa el servidor para cada
+tipo. Ahora `ao-dateditor/src/fichas.rs` tiene una ficha por tipo (arma, armadura, casco, escudo,
+poción, invisibilidad, comida, bebida, pergamino, flechas, nudillos, anillo, montura, barco,
+pasaje, instrumento, material, piel, mineral, llave, libro) armada leyendo `ao-data/src/objs.rs`
+(qué claves se parsean para cada `ObjType`) y `ao-game` (`inv.rs`, `combate.rs`, `hechizos.rs`:
+qué se usa al equipar/usar): explicación en castellano, si un objeto nuevo funciona solo
+(`Completo`/`Parcial`), qué se ve equipado, claves obligatorias/recomendadas/opcionales con nota,
+plantilla con valores de un objeto real y número de ejemplo. `POST /api/nuevo` acepta
+`plantilla` (id de ficha) y `nombre`. La página muestra tarjetas por tipo ("+ Nuevo objeto (elegir
+tipo)") y agrupa el formulario en Básico / lo que usa este tipo / claves que este tipo no usa.
+Guía: `server-rs/deploy/CREAR-ITEMS.md`.
+
+## D-131 — Correcciones de las ayudas de `obj.dat` en el editor
+
+Revisadas contra el servidor: `SubTipo` sólo vale en el tipo 3 (0 armadura, 1 casco, 2 escudo);
+los tipos 16 y 17 no se equipan (`EquiparInvItem` no tiene `Case` para ellos); 21, 47, 48, 49 y 37
+no hacen nada; 38 es la runa. `TipoPocion` lista sólo los que hacen algo (1 agilidad, 2 fuerza,
+3 vida, 4 maná, 5 veneno, 6 liderazgo, 7 parálisis, 9 estupidez; 8 no tiene `Case`). `ClaseTipo`
+= 1 desactiva la revisión de clases prohibidas; `RazaTipo`/`RazaEnana` explicados por tamaño.
+`DefensaMagica` sólo cuenta en cascos y anillos; `MinHP`/`MaxHP`, `EfectoMagico`,
+`CuantoAumento`/`CuantoAumenta` fuera de báculos/anillos y `MinSkill` de monturas no los lee el
+servidor (marcados "sin uso").
+
+## D-132 — Vista previa y buscador de gráficos en el editor de datos
+
+`ao-dateditor` abre `Cliente/` (opción `--cliente`, por defecto al lado de `Servidor/`) con
+`ao-recursos`: `Init/graficos.ind`, `personajes.ind`, `Cascos.ind`, `armas.dat`, `escudos.dat` y
+`Graficos/*.bmp`. `GET /api/grh?n=` devuelve el PNG de un gráfico (primer cuadro) y
+`GET /api/equipado?tipo=arma|casco|escudo|ropaje&n=` el de lo que se ve equipado (mirando al
+sur). `GET /api/galeria` lista los valores que usan los objetos del juego (con sus nombres) para
+el buscador. Sin `Cliente/` el editor funciona igual, sin imágenes.
+
+## D-133 — Íconos nuevos: `cliente-editado/` y `ao-publicar graficos-nuevos`
+
+`POST /api/grafico-nuevo` (botón "Subir PNG nuevo…") recibe un PNG/BMP/JPG de hasta 256×256, lo
+convierte al formato de `Cliente/Graficos` (BMP 24 bits, negro puro = transparente: lo
+transparente queda negro y el negro opaco pasa a 8,8,8) y lo guarda en
+`cliente-editado/Graficos/<archivo>.bmp` (archivo = el mayor existente + 1; hoy 19052) con una
+línea `grh=archivo,x,y,ancho,alto,colorMinimapa ; nombre` en `cliente-editado/graficos-nuevos.txt`
+(Windows-1252). El número de gráfico es el siguiente al último de `graficos.ind` (32012 → 32013),
+hasta 32767 porque `GrhIndex` es `Integer`. `Cliente/` no se toca. Al armar el parche
+(`.github/workflows/servidor.yml`, job del cliente) `ao-publicar graficos-nuevos --cliente
+cliente-publicar --nuevos ../cliente-editado` (`ao-recursos/src/nuevos.rs`) copia los `.bmp` y
+agrega los registros al final de `Init/graficos.ind` y un `Long` por gráfico a `Init/minimap.dat`
+(que tiene uno por gráfico, en orden). Falla en vez de duplicar si ya están. El workflow se dispara
+también con `cliente-editado/**`. Sólo íconos de un cuadro; animaciones nuevas quedan pendientes.
+El cliente VB6 no recibe el parche.
+
+## D-134 — Validaciones de objetos que bloquean el guardado
+
+`validar.rs` `validar_objeto`: error si falta nombre o tipo, `GrhIndex` ≤ 0 o que no existe en el
+cliente (con `Cliente/` abierto, incluidos los subidos), falta una clave obligatoria de la ficha
+del tipo, poción 1-3 sin `MinModificador`/`MaxModificador` (1-2 además sin `DuracionEfecto`),
+`TipoPocion` desconocido, pergamino con `HechizoIndex` que no existe, `Anim`/`NumRopaje` fuera de
+los índices del cliente. Avisos: tipo que no hace nada, claves recomendadas que faltan.
+`POST /api/guardar` ahora rechaza un cambio que deja el registro con un error que antes no tenía
+(compara `validar_registro` antes y después sobre una copia del documento), así los objetos viejos
+con datos raros se pueden seguir editando. `NumOBJs` lo sube `nuevo` (sin cambios).
+
+## D-135 — Agregar un objeto a un NPC con probabilidad
+
+`POST /api/agregar-a-npc {npc, obj, cantidad, prob}` agrega `ObjN=obj-cant[-prob]` (formato de
+D-080) y sube `NROITEMS`; revisa que el objeto se cargue, que el NPC exista, que no lo tenga ya,
+máximo 25 (`MAX_INVENTORY_SLOTS`), cantidad 1..10000 y probabilidad 1..100; avisa si el NPC no
+comercia ni se puede matar. El editor de la lista `Obj#` de NPCs tiene ahora la columna "prob. %".
+
+## D-136 — Efecto de las pociones en los datos del cliente
+
+`ao-publicar datos_cliente.rs` `efecto()` describía mal los tipos 5-9: ahora 5 "Cura el veneno"
+(o "Quita la parálisis" si el nombre dice "remover par", como el servidor), 6 liderazgo,
+7 "Quita la parálisis", 9 "Quita la estupidez". Es el texto del tooltip del cliente nuevo
+(`Init/coverao-datos.json`), junto con `Texto` del objeto como descripción.
+
+## D-137 — Test de punta a punta de un objeto nuevo
+
+`ao-server/tests/crear_item.rs`: con `ao_dateditor::api::manejar` (lo que llama la página) crea
+una espada, una poción y una armadura desde las plantillas sobre una copia de `datos-editados/`,
+comprueba que el guardado se bloquea con un arma sin daño o un `TipoPocion` inválido y que
+`NumOBJs` quedó en el último, pone la espada como drop del murciélago (15 %) y la poción a la venta
+en el alquimista; arma la carpeta de datos como el despliegue (`Servidor/` + `datos-editados/` +
+lo editado), carga el mundo, le da los objetos a un personaje y los equipa/usa por protocolo
+(arma visible y daño, cuerpo de la armadura, la poción cura 77 y se gasta), revisa el inventario
+del comerciante y lo que genera `ao-publicar datos-cliente` (nombre, descripción, efecto, drop con
+probabilidad). Otro test sube un PNG, lo usa como ícono y lo aplica con `nuevos::aplicar` sobre una
+copia de `Cliente/Init`. Sin `Cliente/` (CI del servidor) ese se saltea; `graficos.rs`
+`alta_de_iconos_y_publicacion` prueba lo mismo con un cliente de mentira.
+
+## D-140 — Pergaminos que enseñaban el hechizo equivocado (AUDITORIA-3 #1)
+
+El VB6 de este repo es más viejo que sus datos (V0.9): en `Hechizos.dat` el 30 es "Te Violo"
+(10.000 de daño) y el 31 "Curacion", pero los pergaminos de V0.9 "Ceguera" (541) y "Estupidez"
+(542) apuntan a 30 y 31. Revisados todos los `ObjType=24` contra el nombre del hechizo: sólo esos
+dos estaban cruzados. Corregido en datos (`datos-editados/Dat/Hechizos.dat`, nuevo, copia de
+`Servidor/Dat/Hechizos.dat`): 30 = "Ceguera" y 31 = "Estupidez" con los valores de V0.9
+(`Tipo=2`, `Ceguera=1`/`Estupidez=1`, maná, skill, palabras). Además el 6 "Hame Hame Jhaa"
+(pergamino 197, a la venta) hacía 5.656 a 5.565 de daño: vuelve al daño de V0.9 (Saeta Ígnea,
+7 a 14); el nombre se dejó porque es el del objeto en `obj.dat` (cliente). 1282 "Adivinación" →
+99 "Remover Invisibilidad" y 1121/1122 (diferencias de "el/al", "Leomund/o") son el mismo hechizo.
+Test: `auditoria3.rs` `cada_pergamino_ensena_el_hechizo_de_su_nombre`,
+`el_pergamino_ceguera_deja_ciego_y_no_mata`.
+
+## D-141 — `/CURAR` y resurrección con NPC hostiles (`sacerdotes_no_hostiles`, #2)
+
+Los demonios 543, 572 y 596 tenían `NpcType=9` (resucitador newbie del VB6) y `/CURAR` los usaba
+de sacerdote gratis. Datos: `NpcType=0`. Servidor (`[compat] sacerdotes_no_hostiles`): un NPC
+hostil nunca hace de sacerdote (`usercmds.rs` `sacerdote()`, `acciones.rs`), y el resucitador
+newbie sólo cura a newbies en `/CURAR` (como resucita). Test: `curar_con_un_demonio_seleccionado_no_cura`.
+
+## D-142 — Instrumentos mágicos de bardos y druidas (`instrumentos_v09`, #3)
+
+El VB6 pedía el anillo 696 (laúd) / 208 (flauta) equipado para resucitar y para los bonus; en el
+`obj.dat` V0.9 esos números son otra cosa. Con la opción, el instrumento se busca en el
+inventario con los números de V0.9 (`LAUD_V09 = 469`, `FLAUTA_V09 = 540`, `consts.rs`) para los
+bonus de daño/maná, y la resurrección no exige instrumento (V0.9 no lo pide). `hechizos.rs`
+`tiene_laud_magico`/`tiene_flauta_magica`. Test: `bardos_y_druidas_resucitan_sin_instrumento`,
+`el_laud_de_v09_en_el_inventario_da_el_bonus`.
+
+## D-143 — Clases prohibidas con nombres de V0.9 (`clases_prohibidas_v09`, #4)
+
+86 objetos usan `CPn=CAZARECOMPENSAS`/`DRAKKAR`, que en este juego son GLADIADOR/MERCENARIO;
+además `CP=X` (sin número) en V0.9 quiere decir "sólo X". `ao-data objs.rs`
+`clase_prohibida_v09` (`clase_v09`, `clases_prohibidas_v09`): alias, números sueltos, `CP=`
+exclusivo, `CP1..CP30` sin cortar en huecos. `inv.rs` `clase_puede_usar_item` lo usa con la
+opción, y también al usar un pergamino ("Tu clase no puede aprender este hechizo."). Los datos del
+cliente (`ao-publicar datos_cliente.rs`) muestran la misma lista. Test:
+`mercenarios_y_gladiadores_respetan_las_clases_prohibidas`, `los_pergaminos_de_clase_son_solo_para_su_clase`,
+`ao-data` `clases_prohibidas_v09_del_obj_dat`.
+
+## D-144 — Susurrar a un NPC desconectaba (`susurro_sin_destino`, #5)
+
+`handle_whisper` hacía `char_index_to_user_index(..)?` y el error (char de un NPC) cerraba la
+conexión. Con la opción responde "Usuario inexistente." y sigue. Test: `susurrar_a_un_npc_no_desconecta`.
+
+## D-145 — Hechizos de V0.9 que no hacían nada (`hechizos_v09`, #6)
+
+`ao-data spells.rs` lee `HechizoDeArea`, `AreaEfecto`, `Sanacion`, `Resucita`, `Metamorfosis`,
+`Body`, `Head`, `Desencantar`, `ResucitaFamiliar`. `ao-game/src/hechizos_v09.rs` (nuevo):
+- Área: radio `max(1, AreaEfecto/2)` alrededor del objetivo; los de ayuda tocan usuarios (no a
+  criminales, en silencio) y mascotas propias; los de daño, a todos menos el lanzador, NPC no
+  atacables y mascotas propias. Reusa `hechizo_prop_*`/`hechizo_estado_*`, cobra una vez, dice
+  las palabras una vez (`World::palabras_dichas`). 71 "Pregonar" pasa a ser de área en datos.
+- Sanación: además de curar quita veneno, parálisis, ceguera y estupidez.
+- Resucita (54 Resurrección, con `Revivir=1` agregado en datos): revive con maná, energía, sed y
+  hambre llenos.
+- Metamorfosis (V0.9 no la implementa; tomada de InmortalAO): cambia el cuerpo sin arma/escudo/
+  casco, no se puede montando/navegando/transformado ni cambiar el equipo transformado; dura
+  `IntervaloInvisible*2`, se quita al morir y se guarda el personaje con el cuerpo real.
+  `ExtraHit`/`ExtraDef`/`Asusta` no se implementaron.
+- Desencantar (de InmortalAO): quita ceguera, estupidez, parálisis, veneno y la metamorfosis.
+- Fuera de la venta (datos): 1168 "Resucitar familiar" (V0.9 sólo muestra la animación; no hay
+  familiares), 1106 "Prevención del mal" y 1107 "Arma mágica" (V0.9 tampoco los implementa).
+Tests: `tormenta_de_fuego_pega_en_area`, `circulo_curativo_cura_a_los_de_alrededor_y_sanar_quita_estados`,
+`metamorfosis_cambia_el_cuerpo_y_vuelve`, `desencantar_quita_la_ceguera_y_la_metamorfosis`,
+`resurreccion_revive_con_mana_y_energia`.
+
+## D-146 — Resistencia mágica (`resistencia_magica`, #7)
+
+`ResistenciaMagica` de los objetos "(RM)" no se leía. `objs.rs` la lee; `hechizos.rs`
+`reducir_dano_magico` resta la de casco, escudo, armadura, anillo y montura y después
+`(skill Resistencia Mágica + 1) / 4` % (Imperium Clásico; V0.9 sólo sube la skill), en el daño de
+hechizos de usuarios y de NPC; la skill sube al recibir daño mágico (`subir_resistencia`). Test:
+`la_resistencia_magica_de_los_objetos_resta_dano`.
+
+## D-147 — Yunque y fragua en Rinkel, Arghâl y Avanzada Imperial (#8)
+
+Datos (`datos-editados/Maps/`, editado con `ao_recursos::csm`): fragua (385) y yunque (384) en
+`mapa20` (16,16)/(20,16), `mapa151` (80,45)/(84,45) y `mapa770` (65,28)/(69,28), en baldosas
+libres cerca de los herreros. Test: `yunques_fraguas_y_vendedores_de_caballos`.
+
+## D-148 — Vendedores de caballos (#8)
+
+Había un solo NPC 147 en todo el mundo (`mapa218`). Agregado en `mapa20` (49,49), `mapa34`
+(23,60), `mapa59` (22,30), `mapa184` (68,35) y `mapa194` (63,70). Mismo test.
+
+## D-149 — Correcciones de `NPCs.dat` (#9)
+
+- 114 Carcelero: la descripción prometía `/CUANTO` (no existe) y era `NpcType=8`: descripción
+  nueva y tipo 0.
+- 612: `Sp1=102` (no existe) → 78. 42: `NROITEMS` 10 → 11 (el 11.º no se cargaba). 597 Rey Dragón:
+  sin el `1182` inexistente. 52: `NROITEMS` 18 → 14. 9 Granjero: `Obj3` duplicado vendía la
+  Espada Larga (2) en vez de la sandía/fruta 22.
+- 80 Vendedor general: fuera 650 Mapa, 1330 Anillo de las Penumbras, 1329 Anillo Espectral y
+  886 Costurero (inútiles o sin sistema).
+Test: `npcs_dat_sin_hechizos_ni_objetos_inexistentes`.
+
+## D-150 — Las seis skills sin uso
+
+Investigado en V0.9: Resistencia Mágica sólo sube (implementada, D-146, con reducción de daño).
+Música ("Suerte") y Botánica no tienen uso en V0.9: quedan sin uso. Arrojadizas: en V0.9 son las
+armas con `Proyectil=2` (aquí `SubTipo=5`, p. ej. Daga Arrojadiza 576/671); necesita un ataque a
+distancia nuevo con consumo de munición: pendiente. Alquimia y Sastrería necesitan los sistemas
+de objetos de druida/sastre (`ObjDruida.dat`, `ObjSastre.dat`) y sus ventanas: pendientes.
+
+## D-160 — Listas de herrería y carpintería de V0.9 (AUDITORIA-3, herrería/carpintería)
+
+`ArmasHerrero.dat`, `ArmadurasHerrero.dat` y `ObjCarpintero.dat` de `Servidor/Dat/` apuntaban a
+números de otra versión de `obj.dat` (el código VB6 del repo es más viejo que sus datos). Las tres
+rehechas en `datos-editados/Dat/` con los objetos de este `obj.dat` (numeración V0.9), revisando
+cada uno: existe, tiene `SkHerreria` + lingotes o `SkCarpinteria` + `Madera`, y es del tipo que
+corresponde. Herrero, armas (28): la daga 15, las herramientas (hacha 127, piquete 187, serrucho 198,
+martillo 389, tijeras 885, olla 887) y todas las armas/nudillos con lingotes, ordenadas por skill. Herrero,
+armaduras (46): 31 armaduras + 6 cascos + 9 escudos (los cascos y escudos van en la misma lista,
+como V0.9: el paquete `BlacksmithArmors` del VB6 alcanza; fuera el 657 Escudo Real, sin
+materiales). Carpintero (22): caña 881, red 138, arcos, flechas, barcas 474-476 y demás (fuera el
+879, barca repetida). El servidor sigue mostrando sólo lo que el personaje puede construir
+(`recetas_validas`, D-111). Test: `listas_de_herreria_y_carpinteria_validas`,
+`el_herrero_fabrica_cascos_y_herramientas` (`ao-server/tests/oficios_v09.rs`).
+
+## D-161 — Herramientas por propiedad (`[compat] herramientas_por_propiedad`)
+
+Antes el juego reconocía hacha, piquete, caña, red, martillo y serrucho sólo por su número
+(`consts.rs`), así que una herramienta nueva hecha en el editor no servía. Campo nuevo de
+`obj.dat` `Herramienta=` (`ao-data/src/objs.rs::herramienta`): 1 hacha, 2 piquete, 3 caña, 4 red,
+5 martillo, 6 serrucho, 7 tijeras, 8 olla, 9 costurero. `ao-game/src/oficios_v09.rs::herramienta_de`
+decide qué herramienta es un objeto: con la opción encendida primero mira el campo y después los
+números originales; apagada, sólo los números del VB6. Lo usan el doble clic (`inv.rs`), el clic de
+trabajo (`oficios.rs`: talar, minar, pescar, herrería, carpintería) y el aviso de "necesitás la
+herramienta". En `datos-editados/Dat/obj.dat` las herramientas originales llevan el campo (127,
+187, 881, 138, 389, 198, 885, 887, 886). La red 138 con el campo se comporta como red (antes el VB6
+la trataba como caña). Test: `herramientas_por_propiedad`.
+
+## D-162 — Botánica: las tijeras juntan raíces (`[compat] alquimia_sastreria`)
+
+Corrige D-150: en V0.9 Botánica sí se usa (`DoBotanica`). Con las tijeras (885) equipadas, doble
+clic y clic en un árbol a 2 pasos o menos, en zona insegura: gasta energía (2 druida, 4 el resto),
+chance según la skill (`suerte_trabajo`) y da 1-6 raíces (888) al druida, 1-2 al resto; sube
+Botánica. Test: `las_tijeras_juntan_raices`.
+
+## D-163 — Alquimia (`[compat] alquimia_sastreria`)
+
+Como V0.9 (`Modalquimia`, `druidaConstruirItem`): `Dat/ObjDruida.dat` (nuevo, 9 pociones con
+`SkPociones` y `Raices`), herramienta la olla (887, equipada). Doble clic en la olla abre la lista
+(sólo pociones con `SkPociones <= skill / modificador`; modificador 1 druida, 3 el resto); fabricar
+pide la skill sin modificador, las raíces y 30 de energía; no falla (V0.9 no tiene chance de fallo:
+la skill limita la lista); sube Alquimia, sonido 42. El cliente VB6 no tiene ventana: recibe un
+aviso para pasarse al cliente nuevo. La lista viaja en el paquete extra `RecetasOficio` (ID 240,
+`ao-protocol/src/extra.rs`, sólo a clientes nuevos versión ≥ 3) y el pedido de fabricar reusa
+`CraftCarpenter` (el servidor mira primero la lista del carpintero y después las de druida/sastre).
+Test: `alquimia_con_la_olla`.
+
+## D-164 — Sastrería (`[compat] alquimia_sastreria`)
+
+Como V0.9 (`ModSastreria`, `SastreConstruirItem`): `Dat/ObjSastre.dat` (nuevo, 21 prendas con
+`SkSastreria` y pieles), herramienta el costurero (886), modificador 1 sastre / 3 el resto, 50 de
+energía. Materiales: `PielLobo` (414), `PielOsoPardo` (415), `PielOsoPolar` (1145) — leídos tal
+cual el nombre de la clave (V0.9 tenía cruzadas las de oso pardo y polar al cargar). Las pieles
+las tiran lobos y osos y las vende el Vendedor general (NPC 80); tijeras y olla las vende el
+Alquimista (NPC 14). Test: `sastreria_con_el_costurero`.
+
+## D-165 — Armas arrojadizas (`[compat] arrojadizas`)
+
+Como V0.9 (`WorkLeftClick`, caso Armas arrojadizas): las armas con `SubTipo=5` (Daga Arrojadiza
+576, 671...) no pegan cuerpo a cuerpo ("No podés usar así esta arma."); doble clic pide el blanco
+como el arco y el clic tira una daga de la pila equipada (se desequipa al acabarse), con los
+intervalos del arco, 1-10 de energía, poder de ataque con la skill Armas arrojadizas y el
+modificador de proyectiles de la clase; sube la skill contra NPC y usuarios.
+`ao-game/src/arrojadizas.rs`. Test: `armas_arrojadizas_a_distancia`.
+
+## D-166 — Datos para los oficios nuevos
+
+`datos-editados/Dat/obj.dat` (copia del de `Servidor/`, UTF-16 con BOM y CRLF como el original):
+`Herramienta=` en las herramientas (D-161); martillo 389 con `LingH=8`/`SkHerreria=12` (tenía 0) para
+que el herrero lo haga; `Texto` en tijeras, olla, costurero y raíz; `PielLobo=446` del objeto 32 → 6
+(error de tipeo). `NPCs.dat`: el Vendedor general (80) vuelve a vender el costurero (886), como en
+V0.9 (D-149 lo había sacado porque no había sastrería).
+
+## D-167 — Editor de datos: herramientas, alquimia y sastrería
+
+`ao-dateditor`: campos nuevos `Herramienta` (lista con los 9 valores), `SkPociones`, `Raices`,
+`SkSastreria`, `PielLobo`, `PielOsoPardo`, `PielOsoPolar`; `SubTipo` explica el 5 (arrojadiza);
+fichas: arma (Herramienta, SubTipo 5 y texto nuevo), poción (alquimia), armadura y casco
+(sastrería); archivos nuevos `ObjDruida.dat` y `ObjSastre.dat` en "Otros archivos" (con plantilla
+si no existen) con el nombre del objeto en la ayuda de cada `Index`.
+
+## C-010 — Ventanas de alquimia y sastrería
+
+`ao-client/src/oficios.rs`: al llegar `RecetasOficio` se abre la ventana (clásica con el estilo de
+la del carpintero, y nueva con la lista, materiales y cantidad), con "Construir" que manda
+`CraftCarpenter` (con cantidad, como el carpintero). Se cierra con Esc/✕ y no deja usar ítems por
+macro mientras está abierta.
+
+## C-011 — Cursor y macro para arrojadizas y botánica
+
+`cursores.rs`/`hud.rs`: el pedido de blanco de Armas arrojadizas (skill 5) usa el cursor y el
+intervalo del arco; el de Botánica (skill 21) el cursor de trabajo. Los mensajes de "elegí el
+blanco" y la macro de trabajo incluyen botánica.
+## D-108 — Normalización y limpieza de datos-editados (pedido del dueño del juego)
+
+- `datos-editados/` va en Windows-1252 con LF (CiudadesFaccion.dat estaba en CRLF); el
+  `.gitattributes` lo mantiene así aunque se edite en Windows (`.csm` y `obj.dat` son binarios).
+- NPCs.dat: NROITEMS corregido en 80, 52 y 42; Obj2 del Granjero 9 (estaba escrito Obj3 dos
+  veces); MinHIT/MaxHIT invertidos en 93, 135, 136, 137 y 532; MaxHP del Esqueleto 514 = 40; el
+  Hechicero de Tierra 612 lanza Terremoto (78) en vez del 102 inexistente; el Rey Dragón 597
+  tira la Armadura de Dragón Rojo (481) en vez del 1182 inexistente.
+- Mapas: fuera las apariciones de 598/599 (Vaca y Gallo loco, comentados en NPCs.dat; 49
+  lugares en 113, 114, 156, 158, 754-757 y 850); los 7 números inexistentes del 355 pasan a
+  Hombre lobo (616); salidas a (0,0) fuera del área caminable quitadas en 113, 172 y 188; Pintura
+  con cantidad 0 en el 60 → 1. El 851 (sin entrada) queda como estaba.
+- 20 (Rinkel) y 801 llevan los gráficos del cliente (y en el 20 sus bloqueos) para que el parche
+  se los mande sin cambiarles el aspecto a los jugadores.
+- ObjCarpintero.dat: fuera la "Flauta Mágica" (Index=208, objeto inexistente); 30 objetos.
+- Herramientas: `ao-publicar mapas-cliente` decide qué mapas editados van al cliente;
+  `tools/revisar_datos.py` corre en el pipeline y frena si la edición agrega errores; los
+  editores rechazan `--escribir-en-repo`.
+
+## D-175 — Chat global y de facción (`[compat] chat_global`, REFERENCIA-IMPERIUM #38)
+
+El VB6 no tiene chat global para jugadores. Como InmortalAO / IAO Clon (`HandleGlobalMessage`,
+`HandleChatFaccion`, `HandleGlobalStatus`), en `ao-game/src/sociales.rs`:
+- `/GLOBAL texto`: a todos los conectados en la consola 3 (la pestaña "Global" del cliente nuevo;
+  el cliente viejo también lo muestra), `[Global] Nick: texto`, fuente `FONTTYPE_GLOBAL` (la de GM
+  para los GMs). Nivel mínimo 5, 10 s entre mensajes, no repetir el mismo texto en 60 s, 200
+  caracteres, sin `~` (los colores del cliente) y no estando muerto. Queda en `logs/Global.log`.
+- `/FMSG texto`: a los del mismo ejército (Armada Real, Legión Oscura o Milicia), 3 s entre
+  mensajes, misma consola.
+- GMs: `/MUTEGLOBAL nick [minutos]` (10 por defecto, 0 lo levanta; dura aunque salga y vuelva a
+  entrar, hasta reiniciar el servidor) y `/ACTIVARGLOBAL` (prende/apaga el global para los
+  jugadores). Ambos en el log del GM. Los GMs no tienen intervalo ni nivel mínimo.
+
+**Protocolo (vale para D-175..D-179):** el ejecutable VB6 ignora los comandos que no conoce, así
+que estos llegan sólo del cliente nuevo, en paquetes cliente → servidor nuevos
+(`ao_protocol::PaqueteExtraCliente`, `extra.rs`): 252 `Comando { texto }` (el comando sin la barra;
+el servidor lo separa), 253 `CorreoEnviar` y 254 `CorreoAccion`. El servidor los acepta sólo de
+una conexión que saludó como cliente nuevo con versión ≥ 3 (`VERSION_CLIENTE_NUEVO` pasa de 2 a 3)
+y ya logueada; de cualquier otra el ID es desconocido y se corta, como hace el VB6
+(`protocol.rs` `paquete_extra_cliente`). Servidor → cliente: 254 `CorreoBandeja` y 255
+`CorreoAviso` (sólo a clientes nuevos versión ≥ 3; el 251 `PosicionesParty` y el 240 de los
+oficios no cambian). Todo lo demás son mensajes de consola comunes.
+Tests: `ao-server/tests/sociales.rs` (`chat_global_y_de_faccion`, `sin_la_opcion_o_con_el_cliente_viejo`)
+y `ao-protocol` `extras_del_cliente`, `correo_ida_y_vuelta`.
+
+## D-176 — Transferir oro (`[compat] transferir_oro`, #31)
+
+V0.9 `HandleTransferGOLD` (Protocol.bas:15799): `/TRANSFERIR nick cantidad` pasa oro del banco
+propio al banco del otro, esté conectado o no (desconectado: `STATS/BANCO` del charfile). Como en
+V0.9, entre 1 y `MAXORO`, no a uno mismo, al personaje que existe y con el oro en el banco.
+Distinto: hay que tener seleccionado un banquero a 10 baldosas o menos (V0.9 lo hacía desde la
+ventana del banco), no se pasa si la cuenta del otro superaría `MAXORO`, queda en
+`logs/Transferencias.log` y, con el correo, el otro recibe una carta del "Banco" (V0.9 sólo decía
+"ve a un correo local" sin mandar nada). El cliente nuevo pregunta antes de mandarlo (C-041).
+Test: `transferir_oro_conectado_y_desconectado`.
+
+## D-177 — Correo (`[compat] correo`, #21)
+
+Port de `V09/mod_Correos.bas` + `HandleEnviarCorreo`/`HandlePacketsCorreo`/`WriteCorreoList`
+(`ao-game/src/correo.rs`). El buzón (`AccionParaCorreo`) manda `ShowCorreo` y, al cliente nuevo,
+la bandeja (`CorreoBandeja`: emisor, fecha, texto, leída, objeto, cantidad, gráfico y nombre del
+objeto, oro). Como V0.9: hasta 10 cartas por bandeja, enviar cuesta 1750 monedas, un objeto
+adjunto, se manda aunque el destinatario esté desconectado y al entrar se avisa si hay cartas sin
+leer (`CorreoAviso` + mensaje). Distinto de V0.9:
+- Las cartas no van en el charfile ni en `UserList`: cada personaje tiene `Correo/<NOMBRE>.txt` en
+  la carpeta de guardado, que se lee y escribe en cada operación (temporal + renombrar), así una
+  carta a alguien conectado o desconectado nunca se pisa al guardar el personaje.
+- También se adjunta oro; texto hasta 400 caracteres; no se adjuntan objetos de newbie ni los que
+  no se caen al morir (`ItemSeCae`).
+- Borrar una carta con adjuntos sin retirar no se permite (V0.9 los perdía); retirar con el
+  inventario lleno deja el objeto en la carta (V0.9 lo tiraba al piso) y el oro no pasa de `MAXORO`.
+- **Dónde se abre**: en los mapas de CoverAO no hay buzones. `otCorreo = 48` en obj.dat son dos
+  puentes (1336/1337) que ningún mapa pone, y el `OBJ34 "Correo"` es `ObjType=25` (un foro). Así
+  que, además del buzón, `/CORREO` con un banquero seleccionado (a 10 baldosas o menos) abre la
+  bandeja; enviar, retirar y pedir la bandeja exigen seguir a 3 baldosas de donde se abrió.
+- Las cartas del sistema (banco, subastador) entran aunque la bandeja esté llena (hasta 40).
+- El cliente viejo en un buzón recibe la ventana vieja (que no hace nada) y un mensaje con cuántas
+  cartas tiene.
+Queda en `logs/Correo.log`. Test: `correo_con_objeto_y_oro_aunque_no_este`.
+
+## D-178 — Reto 1 contra 1 (`[compat] retos`, #29)
+
+`Retos.bas` de Imperium Clásico (`SendFight`/`AcceptFight`/`UserDieFight`) reducido a dos jugadores,
+sobre la sala de duelos de D-095 (`ao-game/src/retos.rs`). `/RETAR nick [oro]` desafía (hasta
+10.000.000); el otro acepta con `/RETAR` al que lo desafió dentro de 60 s, con la apuesta del que
+retó. Los dos tienen que estar vivos, no ser GMs, tener el oro encima y cumplir las reglas para
+entrar a la sala (zona segura, no presos, no navegando ni montados ni comerciando, D-095), y la
+sala tiene que estar vacía. Se descuenta la apuesta y van a (48, 50) y (52, 50) de la sala. El
+primero que muere pierde: el ganador cobra el pozo (al banco si no le entra encima), se anuncia a
+todos y los dos vuelven a donde estaban (el derrotado muerto y sin perder el inventario, como en
+`/DUELO`). Desconectarse es rendirse. A los 5 minutos es empate: se devuelve la apuesta. Mientras
+dura, nadie más entra a la sala (`/DUELO` la ve llena) ni se sale con `/SALIRDUELO`. Queda en
+`logs/Retos.log`. Test: `reto_con_apuesta`.
+
+## D-179 — Subastas (`[compat] subastas`, #22)
+
+El Subastador (`NpcType = 16`, NPC 164, en 12+ ciudades) no hacía nada. Base: la subasta simple de
+IAO Clon (`mod_subastas.bas`): una a la vez, anuncio a todos, `/SUBASTAR precio` y `/OFERTAR monto`,
+cierre por tiempo (`ao-game/src/subastas.rs`). Lo que allá está roto (devuelve el oro usando el
+índice del usuario como cantidad, pierde el objeto si el dueño no está) se resuelve con el correo
+(necesita `correo`):
+- `/SUBASTAR precio [cantidad]` con un objeto elegido en el inventario del cliente nuevo (que manda
+  `SUBASTAR slot cantidad precio`), frente al Subastador (3 baldosas), nivel 10. El objeto sale del
+  inventario (IAO Clon lo tomaba del piso). Mismos objetos que el correo.
+- `/OFERTAR monto` desde cualquier lado, con oro encima: la primera desde el precio inicial, las
+  siguientes un 5 % más (mínimo 1). El oro de la oferta superada vuelve por carta del "Subastador".
+  Una oferta en los últimos 30 s estira la subasta a 30 s. No se oferta en la propia.
+- Dura 3 minutos (avisos a los 60 y 10 s). Al cerrar: el objeto por carta al ganador y el oro por
+  carta al vendedor; sin ofertas, el objeto vuelve por carta al vendedor. Funciona aunque estén
+  desconectados.
+- `/SUBASTA` dice qué se subasta, la mejor oferta, el tiempo y la oferta mínima.
+- La subasta en curso se guarda en `Subastas/actual.txt` (cada cambio y cada 15 s) y sigue después
+  de reiniciar. Queda en `logs/Subastas.log`.
+- `datos-editados/Dat/NPCs.dat`: la descripción del Subastador explica los comandos (decía "Las
+  subastas están suspendidas hasta nuevo aviso.").
+Test: `subasta_con_entrega_por_correo`.
+
+## C-020 — Opciones (interfaz clásica) proporcionada y ordenada
+
+Pedido del dueño: "En Opciones todos los diálogos y textos están desproporcionados y desordenada
+la UI". `clasica_ventanas.rs` `op_jugabilidad`, `op_audio`, `op_video`:
+- *Jugabilidad*: dos marcos del mismo alto arriba (*Interfaz* y *General*, antes uno de 8 casillas
+  y dos marcos de alturas distintas al lado), el servidor en una sola fila y los seis botones de
+  *Información* en una grilla de 3 × 2 del mismo ancho (antes 4 + 2, con "Mensajes predefinidos"
+  apretado). "Ayuda (/AYUDA)" pasa a "Ayuda"; cada botón tiene su ayuda. Las dos rutas de
+  carpetas que ocupaban dos renglones van a la ayuda de la nota de abajo. *Mapa*, *Ayuda*,
+  *Mensajes* y *Consejo* guardan y cierran Opciones (el mapa quedaba abajo de Opciones).
+- *Video*: las notas pasan de 10 a 11 px (eran ilegibles), los tres modos de pantalla a 20 px de
+  separación (estaban a 18, pegados a la nota) y los dos marcos de arriba del mismo alto.
+- *Audio*: se suma *Efecto de navegación* (C-021) y un marco *Probar* con un botón que suena con
+  el volumen elegido sin aceptar; la nota de la música dentro del marco.
+- Cancelar, la X y Escape devuelven el tamaño de la ventana si se probó otro con los botones
+  de *Tamaño de la ventana* (cambiaban en el momento y quedaban aunque se cancelara).
+Capturas (antes/después, 800×600): `scratchpad/c090/d01-op-jug.png` → `d11-op-jug.png`,
+`d02-op.png` → `d12-op-audio.png`, `d03-op.png` → `d13-op-video.png`; a 1024×768 `o01-1024.png`
+y clásico exacto `p01-exacto-op.png`.
+
+## C-021 — "Nombre en el mapa" y "Efecto de navegación" (del `frmOpciones` viejo)
+
+Faltaban en las dos interfaces (AUDITORIA-3, fila 23). `config.rs`: `juego.nombre_mapa` (por
+defecto sí) muestra el nombre del mapa al entrar, arriba al medio de la vista, 4 s con
+desvanecido (`App::cartel_mapa`, `juego.rs` `ChangeMap`, `hud.rs` `dibujar_mundo`);
+`sonido.navegacion` (por defecto sí) apaga el `SND_NAVEGANDO` (50) de cada paso del barco
+(`sonido.rs`). Siguen sin hacerse el volumen de sonidos ambientales (el cliente no tiene sonidos
+ambientales) y el reproductor de MIDI (no hay música, fila 24).
+
+## C-022 — Lo de abajo de una ventana no muestra su ayuda ni se resalta
+
+Con Opciones (o cualquier ventana) abierta, el nombre del objeto del piso bajo el mouse ("Yunque")
+o la ayuda del minimapa ("Ullathorpe") aparecían encima de la ventana. `hud.rs`
+`pantalla_juego`: si el mouse está sobre una ventana (o hay una modal), el HUD se dibuja con el
+mouse fuera de la pantalla (salvo arrastrando un atajo). Captura: `d01-op-jug.png` (antes, con
+"Yunque") → `d11-op-jug.png`.
+
+## C-023 — Escape cierra todas las ventanas (AUDITORIA-3, fila 22)
+
+`ventanas.rs`: Escape cerraba sólo si ningún campo tenía el cursor, así que no cerraba fundar
+clan, la solicitud de ingreso, la party con el nombre escrito ni Opciones → *Cuenta*. Ahora cierra
+igual (y suelta el cursor). Se suman fundar clan y solicitud a las que se cierran de a una, y el
+comercio con NPC, la bóveda y el comercio entre usuarios, que se cierran como su botón de salir
+(`CommerceEnd`, `BankEnd`, `UserCommerceEnd`). La pregunta y la confirmación ya lo hacían.
+
+## C-024 — El Enter que acepta una ventana ya no abre el chat
+
+"Cantidad a dejar" + Enter tiraba el objeto **y** abría el chat (el Enter llegaba también al juego
+porque la ventana ya se había cerrado cuando se leía el teclado del juego). `hud.rs`: si al
+empezar el cuadro había una ventana modal, un mensaje o un campo con el cursor, ese cuadro no
+atiende las teclas del juego. Capturas: `r02.png` (antes, chat abierto) → `r04.png`.
+
+## C-025 — Textos: faltas, inglés y tildes (AUDITORIA-3, fila 21)
+
+- Clases: "Clerigo", "Ladron", "Paladin", "Nigromonte" → "Clérigo", "Ladrón", "Paladín",
+  "Nigromante" (`app.rs` `CLASES`; el índice no cambia).
+- Clanes: "GuildNews" → "Noticias del clan", "Editar Codex o Descripcion" → "Editar códice o
+  descripción", "Web site del clan"/"Oficial Web Site"/"Ingrese la direccion del site:" →
+  "Sitio web del clan"/"Dirección del sitio web del clan:", "El clan cuenta con 1 miembros" →
+  "1 miembro", "Peticion" → "Petición"; detalles: "Fecha de creación", "Sitio web"; info de
+  personaje: "Género".
+- "¡Nivel maximo!" (interfaz nueva) → "¡Nivel máximo!".
+- Panel GM: solapas "Message/Player/Me/World" → "Mensajes/Jugador/Yo/Mundo".
+- *Asignar acción* decía que la tecla se cambia en Opciones → *Teclas*; es en → *Macros*.
+- Menú: *Quests* y *Torneos* dicen "Las quests/Los torneos todavía no están disponibles en
+  CoverAO." (antes "No disponible en este servidor.").
+- Cuenta: *Borrar personaje* decía "No habilitado"; ahora explica que todavía no se puede y que
+  se pida a un administrador.
+
+## C-026 — Nombres de teclas legibles
+
+`teclas.rs` `nombre_visible`: en Opciones → *Teclas*/*Macros* "NumPor" se ve "* (numérico)",
+"Num5" "5 (numérico)", "ControlDerecho" "Control derecho", "RePag" "Re Pág"... (en
+`coverao.toml` se sigue guardando el nombre de siempre). Las ayudas de los íconos de modo combate
+y seguro dicen si están activados y con qué tecla (la configurada, no una fija). Test:
+`nombres_visibles`.
+
+## C-027 — Lista de hechizos: flechas, barra y lugares vacíos
+
+`clasica.rs` `clasica_hechizos`: las flechas de `cmdMoverHechi` (subir/bajar el hechizo elegido)
+eran zonas invisibles sobre el fondo; ahora se dibujan (grises si no se puede mover) con su
+ayuda. Una barra fina a la derecha muestra que la lista sigue (35 lugares, se ven 13). Los
+lugares vacíos dicen "(Vacío)" en gris en vez de "(None)". Captura: `g02z.png` → `g03z.png`.
+
+## C-028 — Consola clásica
+
+`hud.rs` `dibujar_consola`: las solapas *Combate* y *Global* vacías explican qué va ahí (parecían
+rotas); leyendo mensajes viejos con la rueda aparece "▼ hay mensajes más nuevos" abajo a la
+derecha (clic vuelve al final) y hablar también vuelve al final. Capturas: `h01-combate.png` →
+`t01-menu-hover.png`, `h03-scroll.png`.
+
+## C-029 — Estadísticas: repartir skills
+
+`clasica_ventanas.rs` `v_estadisticas_clasica`: las flechitas de 13 × 7 px se iluminan bajo el
+mouse (con ayuda), Shift suma o resta de a 10, y *Guardar* se marca cuando hay skills repartidos
+sin guardar. Captura: `t02-stats.png`.
+
+## C-030 — Botones del menú y del clima
+
+Los seis botones del *Menú* (Grupo, Estadísticas, Clanes, Quests, Torneos, Opciones) están
+dibujados en `Menu.jpg` y no cambiaban al pasar el mouse: ahora se resaltan. La imagen del clima
+(abajo, entre los macros y el panel) dice la hora y si llueve. Capturas: `t01-menu-hover.png`,
+`t03-clima.png`.
+
+## C-031 — Opciones → Macros: elegir la acción desde la lista
+
+Clic en la acción de un macro guarda las opciones y abre *Asignar acción* de ese macro (antes
+sólo con clic derecho en el cuadro del juego). *Teclas 1 a 0* avisa en su ayuda que la barra de
+atajos se queda sin teclas. Capturas: `d16-macros.png`, `d17-macro2.png`.
+
+## C-032 — Pantallas de entrada
+
+- *Crear cuenta*: la cruz roja de "Recordar cuenta" del fondo asomaba detrás de la ventana como
+  si estuviera marcada (`a03-crear.png` → `a13-crear.png`).
+- *Crear personaje*: el marco "Mascota o familiar" del fondo tenía campos vacíos que no hacían
+  nada; ahora dice "No disponible", como en Estadísticas (`b04-crearpj.png` → `b14-crearpj.png`).
+
+## C-040 — Ventana de correo con el servidor (cierra lo pendiente de C-003)
+
+`ao-client/src/foro.rs` `v_correo`: la bandeja que manda el servidor (las nuevas con `*`, las que
+traen algo con `+`), la carta elegida con remitente, fecha y texto, el objeto (gráfico, nombre y
+cantidad) y el oro adjuntos; elegir una carta la marca leída (`CorreoAccion LEER`), *Borrar* (sólo
+sin adjuntos) y *Guardar Item* (retira objeto y oro). Para enviar: destinatario, mensaje, objeto
+del inventario con cantidad y un campo nuevo de oro; *Enviar* manda `CorreoEnviar`
+(`preparar_carta`, con test) y el botón avisa el costo. El título muestra las cartas sin leer
+(`CorreoAviso`). `/PROBARVENTANA CORREO` la muestra con cartas de ejemplo.
+
+## C-041 — Comandos nuevos del chat
+
+`comandos.rs`: `/GLOBAL`, `/FMSG`, `/RETAR`, `/OFERTAR`, `/SUBASTA`, `/CORREO`, `/MUTEGLOBAL` y
+`/ACTIVARGLOBAL` se mandan tal cual en `PaqueteExtraCliente::Comando`; `/TRANSFERIR nick cantidad`
+pregunta antes ("¿Transferir N monedas de oro de tu banco a X? No se puede deshacer.",
+`AlConfirmar::Extra`); `/SUBASTAR precio [cantidad]` usa el objeto elegido en el inventario.
+Salen de `SIN_SERVIDOR` (quedan casamiento, amigos, borrar personaje y recuperar cuenta). Con la
+pestaña "Global" de la consola elegida, lo que se escribe sin prefijo va al chat global.

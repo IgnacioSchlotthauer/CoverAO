@@ -1,0 +1,22 @@
+//! Parsers de los datos originales de CoverAO (mapas `.csm`, `.dat`, `.ini`, charfiles,
+//! cuentas). Cada loader cita la rutina VB6 que porta.
+//!
+//! Los datos se leen de la carpeta `Servidor/` original **sin modificarla**; lo que el servidor
+//! escribe (charfiles, cuentas, clanes) va a [`paths::DataPaths::save`].
+
+pub mod accounts;
+pub mod balance;
+pub mod charfile;
+pub mod ciudades;
+pub mod consts;
+pub mod maps;
+pub mod misc;
+pub mod objs;
+pub mod paths;
+pub mod server_ini;
+pub mod spells;
+pub mod world;
+
+pub mod conv;
+
+pub use paths::DataPaths;

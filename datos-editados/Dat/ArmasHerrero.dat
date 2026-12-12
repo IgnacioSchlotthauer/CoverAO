@@ -1,0 +1,88 @@
+' Armas y herramientas que fabrica el herrero (pestaña "Armas")
+' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
+[INIT]
+NumArmas=28
+
+[Arma1] ' Daga
+Index=15
+
+[Arma2] ' Hacha de Leñador
+Index=127
+
+[Arma3] ' Piquete de Minero
+Index=187
+
+[Arma4] ' Serrucho
+Index=198
+
+[Arma5] ' Martillo de Herrero
+Index=389
+
+[Arma6] ' Tijeras
+Index=885
+
+[Arma7] ' Olla
+Index=887
+
+[Arma8] ' Espada Mata Dragones
+Index=402
+
+[Arma9] ' Daga +4
+Index=367
+
+[Arma10] ' Baculo Del Deseo
+Index=710
+
+[Arma11] ' Daga +5
+Index=746
+
+[Arma12] ' Báculo de Hechicero (DM +10)
+Index=1181
+
+[Arma13] ' Espada Corta +1
+Index=743
+
+[Arma14] ' Hacha de Plata
+Index=1243
+
+[Arma15] ' Daga de Plata
+Index=559
+
+[Arma16] ' Hacha de Plata +1
+Index=1245
+
+[Arma17] ' Martillo de Guerra +1
+Index=1148
+
+[Arma18] ' Espada de Lazurt
+Index=744
+
+[Arma19] ' Sica de Fuego
+Index=904
+
+[Arma20] ' Sica de Lazurt
+Index=906
+
+[Arma21] ' Hacha Saramiana
+Index=1244
+
+[Arma22] ' Daga Ígnea
+Index=1261
+
+[Arma23] ' Espada de Lazurt +1
+Index=747
+
+[Arma24] ' Espada Saramiana
+Index=1257
+
+[Arma25] ' Harbinger Kin
+Index=668
+
+[Arma26] ' Daga Infernal
+Index=740
+
+[Arma27] ' Báculo de Larzüll
+Index=1252
+
+[Arma28] ' Nudillos de Oro
+Index=1333

@@ -1,0 +1,102 @@
+//! Servidor de CoverAO en Rust: configuración, carga del mundo y capa de red (tokio).
+//!
+//! El VB6 procesaba todo en el hilo de la ventana (mensajes de Winsock y timers). Acá hay un
+//! único task de juego dueño del [`ao_game::World`]; los sockets corren en tasks aparte y se
+//! comunican con él por canales, así que el orden de procesamiento es secuencial como en el
+//! original.
+
+pub mod config;
+pub mod http;
+pub mod net;
+
+use ao_data::paths::DataPaths;
+use ao_data::world::GameData;
+use ao_game::{GameOptions, World};
+use config::Config;
+
+/// Construye el mundo (fin de `Main`): carga datos, crea el `World` y spawnea los NPCs.
+pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
+    let paths = DataPaths::new(&cfg.data_dir, cfg.save_dir());
+    paths.seed_save_dir()?;
+    let intervals = cfg.intervals.clone();
+    let data = GameData::load(&paths, &|k: &str| intervals.get(k).copied());
+    for e in &data.load_errors {
+        tracing::warn!("Error de carga: {e}");
+    }
+    tracing::info!(
+        "Ciudades de hogar: {}; mapas con facción (CiudadesFaccion.dat): {}",
+        data.ciudades.len(),
+        data.ciudades_faccion.len()
+    );
+    let offset = chrono::Local::now().offset().local_minus_utc() as i64;
+    let opts = GameOptions {
+        master_password: cfg.compat.master_password_enabled,
+        beta_packet: cfg.compat.beta_packet_enabled,
+        login_estricto: cfg.compat.login_estricto,
+        corregir_fuga_numusers: cfg.compat.corregir_fuga_numusers,
+        corregir_overflow_criminal: cfg.compat.corregir_overflow_criminal,
+        utc_offset_secs: offset,
+        limite_conexiones_ip: cfg.compat.limite_conexiones_ip,
+        cliente_sin_hogar: cfg.compat.cliente_sin_hogar,
+        cuenta_diferida_al_salir: cfg.compat.cuenta_diferida_al_salir,
+        corregir_nombre_mapa: cfg.compat.corregir_nombre_mapa,
+        vida_minima_por_nivel: cfg.compat.vida_minima_por_nivel,
+        runa_muerto: cfg.compat.runa_muerto,
+        pocion_violeta_cura_veneno: cfg.compat.pocion_violeta_cura_veneno,
+        hogar_sacerdote: cfg.compat.hogar_sacerdote,
+        ciudades_faccion: cfg.compat.ciudades_faccion,
+        constitucion_minima_vida: cfg.compat.constitucion_minima_vida,
+        corregir_resucitar: cfg.compat.corregir_resucitar,
+        contrasena_respeta_mayusculas: cfg.compat.contrasena_respeta_mayusculas,
+        desembarcar_en_costa: cfg.compat.desembarcar_en_costa,
+        montar_en_tierra: cfg.compat.montar_en_tierra,
+        cana_de_pesca: cfg.compat.cana_de_pesca,
+        yacimientos_por_mineral: cfg.compat.yacimientos_por_mineral,
+        avisos_trabajo: cfg.compat.avisos_trabajo,
+        recetas_validas: cfg.compat.recetas_validas,
+        posiciones_party: cfg.compat.posiciones_party,
+        colores_npc: cfg.compat.colores_npc,
+        validar_atributos_creacion: cfg.compat.validar_atributos_creacion,
+        drop_probabilidad_por_objeto: cfg.compat.drop_probabilidad_por_objeto,
+        distribucion_vida_013: cfg.compat.distribucion_vida_013,
+        pocion_anti_estupidez: cfg.compat.pocion_anti_estupidez,
+        tope_pociones_atributo: cfg.compat.tope_pociones_atributo,
+        oro_npc_sin_usuario_al_piso: cfg.compat.oro_npc_sin_usuario_al_piso,
+        facciones_013: cfg.compat.facciones_013,
+        ignorar_fin_comercio_sin_comercio: cfg.compat.ignorar_fin_comercio_sin_comercio,
+        sacerdotes_faccion: cfg.compat.sacerdotes_faccion,
+        hogar_por_faccion: cfg.compat.hogar_por_faccion,
+        alineacion: cfg.compat.alineacion,
+        arenas_duelo: cfg.compat.arenas_duelo,
+        timbero_apuestas: cfg.compat.timbero_apuestas,
+        corregir_facciones: cfg.compat.corregir_facciones,
+        newbie_a_su_ciudad: cfg.compat.newbie_a_su_ciudad,
+        hogar_muerto_regresa: cfg.compat.hogar_muerto_regresa,
+        skills_montar_navegar: cfg.compat.skills_montar_navegar,
+        hechizo_materializar: cfg.compat.hechizo_materializar,
+        veterinaria_cura: cfg.compat.veterinaria_cura,
+        sin_drop_en_ciudad_propia: cfg.compat.sin_drop_en_ciudad_propia,
+        pasajes_validar_puerto: cfg.compat.pasajes_validar_puerto,
+        guardias_defensores: cfg.compat.guardias_defensores,
+        sacerdotes_no_hostiles: cfg.compat.sacerdotes_no_hostiles,
+        instrumentos_v09: cfg.compat.instrumentos_v09,
+        clases_prohibidas_v09: cfg.compat.clases_prohibidas_v09,
+        susurro_sin_destino: cfg.compat.susurro_sin_destino,
+        hechizos_v09: cfg.compat.hechizos_v09,
+        resistencia_magica: cfg.compat.resistencia_magica,
+        herramientas_por_propiedad: cfg.compat.herramientas_por_propiedad,
+        alquimia_sastreria: cfg.compat.alquimia_sastreria,
+        arrojadizas: cfg.compat.arrojadizas,
+        chat_global: cfg.compat.chat_global,
+        transferir_oro: cfg.compat.transferir_oro,
+        correo: cfg.compat.correo,
+        retos: cfg.compat.retos,
+        subastas: cfg.compat.subastas,
+        mapa_duelo: cfg.compat.mapa_duelo,
+        mapa_death: cfg.compat.mapa_death,
+    };
+    let mut w = World::new(paths, data, opts);
+    // `/RELOADSINI` vuelve a aplicar los intervalos de server.toml (D-055).
+    w.gmb.ini_overrides = intervals;
+    Ok(w)
+}

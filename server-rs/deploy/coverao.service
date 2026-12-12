@@ -1,0 +1,38 @@
+# Servicio systemd del servidor de CoverAO (Rust). Lo instala deploy/install-ubuntu.sh.
+[Unit]
+Description=Servidor de CoverAO (Rust)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=coverao
+Group=coverao
+ExecStart=/opt/coverao/bin/ao-server /etc/coverao/server.toml
+WorkingDirectory=/var/lib/coverao
+# SIGTERM = apagado limpio: guarda a todos los usuarios conectados y escribe
+# "server cerrado." en logs/Main.log, igual que cerrar frmMain en el VB6.
+KillSignal=SIGTERM
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=5
+# Zona horaria de las fechas de logs y charfiles (el VB6 usaba la hora local de Windows).
+Environment=TZ=America/Argentina/Buenos_Aires
+LimitNOFILE=8192
+
+# Endurecimiento: sólo puede escribir el estado del juego y sus logs.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/coverao /var/log/coverao
+
+[Install]
+WantedBy=multi-user.target

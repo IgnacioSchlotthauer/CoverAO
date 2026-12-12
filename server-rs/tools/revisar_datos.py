@@ -1,0 +1,296 @@
+#!/usr/bin/env python3
+"""Revisa datos-editados/ antes de desplegar (lo corre el pipeline; también se puede correr a mano).
+
+    python3 server-rs/tools/revisar_datos.py [CARPETA_DEL_REPO]
+
+Mira los datos como quedan en el servidor: Servidor/ con datos-editados/ encima. Sale con código
+1 si encuentra un ERROR. Para no frenar por problemas que ya traían los datos originales, en los
+mapas y en NPCs.dat sólo es ERROR lo que la edición agrega respecto del original; lo que ya venía
+mal se muestra como AVISO.
+
+Errores:
+- archivos de texto de datos-editados/ con saltos CRLF o guardados en UTF-8 (van en
+  Windows-1252 con LF; obj.dat es la excepción: UTF-16);
+- NPCs.dat: NROITEMS que no coincide con los ObjN, objetos / hechizos / criaturas que no
+  existen, daño o vida mínima mayor que la máxima;
+- mapas editados que no se pueden leer, con casillas fuera de 1..100, número mayor que NumMaps,
+  o que agregan NPCs u objetos inexistentes, objetos con cantidad 0 o salidas a mapas o casillas
+  que no existen;
+- Ciudades.Dat y CiudadesFaccion.dat que apuntan a mapas que no existen, posiciones de llegada
+  bloqueadas o facciones inválidas.
+"""
+import os
+import re
+import struct
+import sys
+import unicodedata
+
+REPO = os.path.abspath(sys.argv[1] if len(sys.argv) > 1 else os.path.join(os.path.dirname(__file__), '..', '..'))
+SRV = os.path.join(REPO, 'Servidor')
+ED = os.path.join(REPO, 'datos-editados')
+
+errores = []
+avisos = []
+
+
+def error(msg):
+    errores.append(msg)
+
+
+def ci_find(d, name):
+    if not os.path.isdir(d):
+        return None
+    for f in os.listdir(d):
+        if f.lower() == name.lower():
+            return os.path.join(d, f)
+    return None
+
+
+def efectivo(rel):
+    d, n = os.path.split(rel)
+    return ci_find(os.path.join(ED, d), n) or ci_find(os.path.join(SRV, d), n)
+
+
+def texto(p):
+    b = open(p, 'rb').read()
+    if b[:2] == b'\xff\xfe':
+        return b[2:].decode('utf-16-le')
+    return b.decode('cp1252', errors='replace')
+
+
+def ini(p):
+    """Secciones (MAYÚSCULAS) -> {CLAVE: valor}. Gana la primera, como GetPrivateProfileString."""
+    secs = {}
+    cur = None
+    for ln in re.split(r'\r\n|\r|\n', texto(p)):
+        s = ln.strip()
+        if s.startswith('['):
+            j = s.find(']')
+            if j > 0:
+                name = s[1:j].strip().upper()
+                cur = secs.setdefault(name, {}) if name not in secs else {}
+            continue
+        if cur is None or '=' not in ln:
+            continue
+        k, v = ln.split('=', 1)
+        k = k.strip().upper()
+        if k and k[0] not in "';" and k not in cur:
+            cur[k] = v
+    return secs
+
+
+def ival(s):
+    m = re.match(r"\s*([+-]?\d+)", s or '')
+    return int(m.group(1)) if m else 0
+
+
+# ------------------------------------------------------------------ codificación
+for raiz, _, archivos in os.walk(ED):
+    for f in archivos:
+        p = os.path.join(raiz, f)
+        rel = os.path.relpath(p, REPO)
+        if not re.search(r'\.(dat|ini|txt)$', f, re.I):
+            continue
+        b = open(p, 'rb').read()
+        if b[:2] in (b'\xff\xfe', b'\xfe\xff'):
+            if f.lower() != 'obj.dat':
+                error(f'{rel}: está en UTF-16; va en Windows-1252')
+            continue
+        if b'\r' in b:
+            error(f'{rel}: tiene saltos de línea CRLF; van LF')
+        if b[:3] == b'\xef\xbb\xbf':
+            error(f'{rel}: tiene BOM de UTF-8; va en Windows-1252 sin BOM')
+        elif any(c >= 0x80 for c in b):
+            try:
+                b.decode('utf-8')
+                error(f'{rel}: parece guardado en UTF-8 (las tildes se rompen en el juego); va en Windows-1252')
+            except UnicodeDecodeError:
+                pass
+
+# ------------------------------------------------------------------ dats
+NUMMAPS = ival(ini(efectivo('Dat/Map.dat'))['INIT'].get('NUMMAPS'))
+NPC = {int(m.group(1)): kv for s, kv in ini(efectivo('Dat/NPCs.dat')).items() for m in [re.fullmatch(r'NPC(\d+)', s)] if m}
+OBJ = ini(efectivo('Dat/obj.dat'))
+NUMOBJS = ival(OBJ.get('INIT', {}).get('NUMOBJS'))
+OBJS = {int(m.group(1)) for s, kv in OBJ.items() for m in [re.fullmatch(r'OBJ(\d+)', s)] if m and kv.get('NAME', '').strip()}
+HEC = ini(efectivo('Dat/Hechizos.dat'))
+NUMHEC = ival(HEC.get('INIT', {}).get('NUMEROHECHIZOS'))
+HECS = {int(m.group(1)) for s in HEC for m in [re.fullmatch(r'HECHIZO(\d+)', s)] if m}
+
+
+def obj_ok(n):
+    return 1 <= n <= NUMOBJS and n in OBJS
+
+
+def problemas_npcs(npcs):
+    out = []
+    for n, kv in sorted(npcs.items()):
+        nom = f"NPC{n} {kv.get('NAME', '').strip()}"
+        nro = ival(kv.get('NROITEMS'))
+        for i in range(1, nro + 1):
+            v = kv.get(f'OBJ{i}')
+            if v is None:
+                out.append(f'NPCs.dat {nom}: NROITEMS={nro} pero falta Obj{i}')
+                continue
+            partes = v.split("'")[0].strip().split('-')
+            o = ival(partes[0])
+            if o != 0 and not obj_ok(o):  # 0-0: lugar vacío (casas "Propiedades")
+                out.append(f'NPCs.dat {nom}: Obj{i}={v.strip()} es un objeto que no existe')
+        extra = sorted(int(m.group(1)) for k in kv for m in [re.fullmatch(r'OBJ(\d+)', k)] if m and int(m.group(1)) > nro)
+        if extra:
+            out.append(f'NPCs.dat {nom}: NROITEMS={nro} pero hay Obj{extra} (el juego no los lee)')
+        for i in range(1, ival(kv.get('LANZASPELLS')) + 1):
+            h = ival(kv.get(f'SP{i}'))
+            if not (1 <= h <= NUMHEC and h in HECS):
+                out.append(f'NPCs.dat {nom}: Sp{i}={h} es un hechizo que no existe')
+        for i in range(1, ival(kv.get('NROCRIATURAS')) + 1):
+            c = ival(kv.get(f'CI{i}'))
+            if c not in npcs:
+                out.append(f'NPCs.dat {nom}: CI{i}={c} es un NPC que no existe')
+        for a, b in (('MINHIT', 'MAXHIT'), ('MINHP', 'MAXHP')):
+            if ival(kv.get(a)) > ival(kv.get(b)):
+                out.append(f'NPCs.dat {nom}: {a}={ival(kv.get(a))} mayor que {b}={ival(kv.get(b))}')
+
+
+    return out
+
+
+_orig_npcs = ci_find(os.path.join(SRV, 'Dat'), 'NPCs.dat')
+_antes = set(problemas_npcs({int(m.group(1)): kv for s, kv in ini(_orig_npcs).items()
+                             for m in [re.fullmatch(r'NPC(\d+)', s)] if m})) if _orig_npcs else set()
+for _p in problemas_npcs(NPC):
+    if _p in _antes:
+        avisos.append(_p + ' (ya venía así en Servidor/)')
+    else:
+        error(_p)
+
+
+# ------------------------------------------------------------------ mapas
+def leer_csm(p):
+    b = open(p, 'rb').read()
+    pos = 0
+
+    def rd(fmt, n):
+        nonlocal pos
+        sz = struct.calcsize('<' + fmt)
+        if n < 0 or pos + sz * n > len(b):
+            raise ValueError('archivo cortado')
+        v = [struct.unpack_from('<' + fmt, b, pos + i * sz) for i in range(n)]
+        pos += sz * n
+        return v
+
+    nb, l2, l3, l4, nt, nl, npart, nnpc, nobj, nte = rd('10i', 1)[0]
+    xmax, xmin, ymax, ymin = rd('4h', 1)[0]
+    pos += 182 + (xmax - xmin + 1) * (ymax - ymin + 1) * 4
+    m = {}
+    for k, fmt, n in (('bloq', '2h', nb), ('l2', '2hi', l2), ('l3', '2hi', l3), ('l4', '2hi', l4),
+                      ('trig', '3h', nt), ('part', '2hi', npart), ('luces', '2hiB', nl),
+                      ('objs', '4h', nobj), ('npcs', '3h', nnpc), ('te', '5h', nte)):
+        m[k] = rd(fmt, n)
+    return m
+
+
+MAPAS = {}
+
+
+def mapa(n):
+    if n not in MAPAS:
+        p = efectivo(f'Maps/mapa{n}.csm')
+        try:
+            MAPAS[n] = leer_csm(p) if p else None
+        except (ValueError, struct.error):
+            MAPAS[n] = None
+    return MAPAS[n]
+
+
+def problemas(n, m):
+    """Problemas de un mapa como conjunto (para comparar editado contra original)."""
+    out = set()
+    for k, v in m.items():
+        for e in v:
+            if not (1 <= e[0] <= 100 and 1 <= e[1] <= 100):
+                out.add(f'{k} en ({e[0]},{e[1]}): casilla fuera del mapa')
+    for x, y, i in m['npcs']:
+        if i not in NPC:
+            out.add(f'NPC {i} en ({x},{y}) no existe en NPCs.dat')
+    for x, y, o, c in m['objs']:
+        if not obj_ok(o):
+            out.add(f'objeto {o} en ({x},{y}) no existe en obj.dat')
+        elif c <= 0:
+            out.add(f'objeto {o} en ({x},{y}) con cantidad {c}')
+    for x, y, dm, dx, dy in m['te']:
+        if not (1 <= dm <= NUMMAPS) or mapa(dm) is None:
+            out.add(f'salida en ({x},{y}) a un mapa que no existe o no se carga ({dm})')
+        elif not (1 <= dx <= 100 and 1 <= dy <= 100):
+            out.add(f'salida en ({x},{y}) a una casilla fuera del mapa ({dm},{dx},{dy})')
+    return out
+
+
+carpeta_mapas = os.path.join(ED, 'Maps')
+for f in sorted(os.listdir(carpeta_mapas)) if os.path.isdir(carpeta_mapas) else []:
+    mm = re.fullmatch(r'mapa(\d+)\.(csm|dat)', f, re.I)
+    if not mm:
+        avisos.append(f'datos-editados/Maps/{f}: nombre inesperado (el juego no lo usa)')
+        continue
+    n = int(mm.group(1))
+    if n > NUMMAPS:
+        error(f'datos-editados/Maps/{f}: el servidor sólo carga hasta el mapa {NUMMAPS} (NumMaps en Dat/Map.dat)')
+    if mm.group(2).lower() != 'csm':
+        continue
+    try:
+        m = leer_csm(os.path.join(carpeta_mapas, f))
+    except (ValueError, struct.error) as e:
+        error(f'datos-editados/Maps/{f}: no se puede leer ({e})')
+        continue
+    orig = ci_find(os.path.join(SRV, 'Maps'), f)
+    try:
+        antes = problemas(n, leer_csm(orig)) if orig else set()
+    except (ValueError, struct.error):
+        antes = set()
+    for p in sorted(problemas(n, m) - antes):
+        error(f'mapa {n}: {p}')
+
+# ------------------------------------------------------------------ ciudades
+
+
+def sin_tildes(s):
+    return ''.join(c for c in unicodedata.normalize('NFD', s) if unicodedata.category(c) != 'Mn').upper().strip()
+
+
+p = efectivo('Dat/Ciudades.Dat')
+CIU = ini(p) if p else {}
+for s, kv in CIU.items():
+    mp, x, y = ival(kv.get('MAPA')), ival(kv.get('X')), ival(kv.get('Y'))
+    m = mapa(mp) if 1 <= mp <= NUMMAPS else None
+    if m is None:
+        error(f'Ciudades.Dat [{s}]: el mapa {mp} no existe o no se carga')
+    elif not (1 <= x <= 100 and 1 <= y <= 100):
+        error(f'Ciudades.Dat [{s}]: posición {x},{y} fuera del mapa')
+    elif (x, y) in set(m['bloq']):
+        error(f'Ciudades.Dat [{s}]: la llegada {mp}-{x}-{y} está bloqueada')
+
+p = efectivo('Dat/CiudadesFaccion.dat')
+for s, kv in (ini(p) if p else {}).items():
+    mm = re.fullmatch(r'MAPA(\d+)', s)
+    if not mm:
+        continue
+    n = int(mm.group(1))
+    fa = kv.get('FACCION', '').strip()
+    if fa.upper() not in ('REAL', 'MILICIA', 'CAOS', 'NEUTRAL'):
+        error(f'CiudadesFaccion.dat [{s}]: Faccion="{fa}" (va Real, Milicia, Caos o Neutral)')
+    if not (1 <= n <= NUMMAPS) or mapa(n) is None:
+        error(f'CiudadesFaccion.dat [{s}]: el mapa {n} no existe o no se carga')
+    ci = kv.get('CIUDAD', '').strip()
+    if ci and sin_tildes(ci) not in {sin_tildes(c) for c in CIU}:
+        avisos.append(f'CiudadesFaccion.dat [{s}]: la ciudad "{ci}" no está en Ciudades.Dat (sus sacerdotes no dan hogar)')
+
+# ------------------------------------------------------------------ salida
+vistos = set()
+for a in avisos:
+    if a not in vistos:
+        vistos.add(a)
+        print(f'AVISO: {a}')
+for e in errores:
+    print(f'ERROR: {e}')
+print(f'{len(errores)} errores, {len(vistos)} avisos.')
+sys.exit(1 if errores else 0)

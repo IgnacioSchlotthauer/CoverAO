@@ -1,0 +1,261 @@
+# Compila y prueba el servidor de CoverAO (Rust) en cada push y, si todo pasa, lo despliega al VPS.
+# Configuración (secretos, clave SSH): server-rs/deploy/PIPELINE.md.
+# Además compila el cliente nuevo para Windows y, si está el secreto CLIENTE_CLAVE_FIRMA, arma y
+# firma la carpeta de actualizaciones del cliente, que viaja al VPS junto con el servidor
+# (server-rs/deploy/ACTUALIZACIONES.md). Si el cliente no compila, el servidor se despliega igual.
+name: Servidor CoverAO
+
+on:
+  push:
+    branches: [master, claude/sweet-lovelace-ym0n01]
+    paths:
+      - "server-rs/**"
+      - "Servidor/**"
+      - "datos-editados/**"
+      - "cliente-editado/**"
+      - "Cliente/Graficos/**"
+      - "Cliente/Init/**"
+      - "Cliente/Interfaces/**"
+      - "Cliente/Recursos/**"
+      - ".github/workflows/servidor.yml"
+  workflow_dispatch:
+
+# Un despliegue por vez; uno nuevo espera a que termine el anterior.
+concurrency:
+  group: coverao-servidor-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  # Cliente nuevo para Windows + carpeta de actualizaciones firmada. Ningún paso de este job
+  # puede frenar el despliegue del servidor: si algo falla, el servidor sale igual (sin parche
+  # nuevo para el cliente) y queda un aviso en el resumen de la ejecución.
+  cliente-windows:
+    runs-on: windows-latest
+    timeout-minutes: 45
+    continue-on-error: true
+    defaults:
+      run:
+        shell: bash
+    env:
+      CARGO_TERM_COLOR: always
+      TIENE_CLAVE: ${{ secrets.CLIENTE_CLAVE_FIRMA != '' }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Sólo los recursos que usa el cliente nuevo (no el código VB6 ni sus DLL/OCX).
+          sparse-checkout: |
+            server-rs
+            Cliente/Graficos
+            Cliente/Init
+            Cliente/Interfaces
+            Cliente/Recursos
+            Servidor/Dat
+            Servidor/Maps
+            datos-editados
+            cliente-editado
+            .github
+
+      - name: Rust
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal
+          rustup default 1.97.0
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server-rs
+
+      - name: Clave pública del actualizador
+        if: env.TIENE_CLAVE == 'true'
+        working-directory: server-rs
+        env:
+          CLIENTE_CLAVE_FIRMA: ${{ secrets.CLIENTE_CLAVE_FIRMA }}
+        run: |
+          # La pública se deriva de la privada y queda embebida en el cliente al compilarlo.
+          PUB="$(cargo run --release --locked -q -p ao-publicar -- clave-publica)"
+          echo "COVERAO_CLAVE_PUBLICA=$PUB" >> "$GITHUB_ENV"
+          echo "Clave pública del actualizador: $PUB"
+
+      - name: Compilar cliente
+        id: cliente
+        continue-on-error: true
+        working-directory: server-rs
+        run: |
+          if [ ! -f crates/ao-client/Cargo.toml ]; then
+            echo "::warning::Todavía no existe crates/ao-client: no se compila el cliente."
+            exit 1
+          fi
+          cargo build --release --locked -p ao-client
+          ls -l target/release/*.exe
+
+      - name: Armar actualizaciones del cliente
+        id: armar
+        if: steps.cliente.outcome == 'success' && env.TIENE_CLAVE == 'true'
+        continue-on-error: true
+        env:
+          CLIENTE_CLAVE_FIRMA: ${{ secrets.CLIENTE_CLAVE_FIRMA }}
+        run: |
+          set -euo pipefail
+          # Carpeta del cliente tal como la tiene el jugador: el .exe + los recursos.
+          mkdir -p cliente-publicar
+          cp server-rs/target/release/coverao.exe cliente-publicar/CoverAO.exe
+          for d in Graficos Init Interfaces Recursos; do cp -r "Cliente/$d" cliente-publicar/; done
+          cd server-rs
+          cargo build --release --locked -q -p ao-publicar
+          # Íconos nuevos subidos con el editor de datos (cliente-editado/): se copian los .bmp y
+          # se dan de alta en Init/graficos.ind y Init/minimap.dat. Si falla, el parche sale sin
+          # ellos (los objetos que los usan se ven sin ícono) y queda el aviso.
+          if [ -f ../cliente-editado/graficos-nuevos.txt ]; then
+            target/release/ao-publicar graficos-nuevos --cliente ../cliente-publicar --nuevos ../cliente-editado \
+              || echo "::warning::No se pudieron agregar los gráficos nuevos de cliente-editado/."
+          fi
+          # Mapas editados (datos-editados/Maps/*.csm): el cliente también los dibuja. Van los
+          # que no le cambian el aspecto: mapas nuevos, los que tenían el mismo original en el
+          # cliente y el servidor, o los editados con los gráficos del cliente (ver
+          # crates/ao-publicar/src/mapas_cliente.rs). Avisa de los que deja afuera.
+          if [ -d ../datos-editados/Maps ]; then
+            target/release/ao-publicar mapas-cliente --servidor ../Servidor/Maps \
+              --editados ../datos-editados/Maps --cliente ../cliente-publicar/Recursos
+          fi
+          # Datos del juego para el cliente (criaturas de cada mapa, oro, experiencia, drops,
+          # objetos), con los editados encima: cada cambio de datos llega como parche. Si falla,
+          # el cliente sigue con el que tenía.
+          target/release/ao-publicar datos-cliente --servidor ../Servidor --editados ../datos-editados \
+            --salida ../cliente-publicar/Init/coverao-datos.json \
+            || echo "::warning::No se pudo generar Init/coverao-datos.json del cliente."
+          target/release/ao-publicar armar --origen ../cliente-publicar --salida ../actualizaciones \
+            --ejecutable CoverAO.exe --texto "$(date -u +%Y-%m-%d) ${GITHUB_SHA::7}" \
+            --version-en ../cliente-publicar
+          target/release/ao-publicar verificar --salida ../actualizaciones --publica "$COVERAO_CLAVE_PUBLICA"
+
+      - name: Aviso sin clave
+        if: env.TIENE_CLAVE != 'true'
+        run: |
+          echo "::warning::Falta el secreto CLIENTE_CLAVE_FIRMA: el cliente se compila pero no se publican actualizaciones (ver server-rs/deploy/ACTUALIZACIONES.md)."
+
+      - name: Subir actualizaciones
+        if: steps.armar.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: actualizaciones
+          path: actualizaciones
+          retention-days: 3
+
+      # El instalador para jugadores nuevos: un ZIP con el .exe y los recursos (bajalo desde la
+      # página de la ejecución, "Artifacts"). Después de instalarlo, todo llega por parches.
+      - name: Subir instalador (ZIP)
+        if: steps.armar.outcome == 'success'
+        uses: actions/upload-artifact@v4
+        with:
+          name: CoverAO-cliente
+          path: cliente-publicar
+          retention-days: 30
+
+  probar-y-desplegar:
+    # Espera al cliente para llevar sus actualizaciones al VPS, pero se ejecuta aunque ese job
+    # haya fallado.
+    needs: cliente-windows
+    if: ${{ !cancelled() }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      CARGO_TERM_COLOR: always
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # Cliente/ (500 MB) no hace falta para el servidor.
+          sparse-checkout: |
+            server-rs
+            Servidor
+            datos-editados
+            .github
+
+      - name: Rust
+        run: |
+          rustup toolchain install 1.97.0 --profile minimal --component clippy
+          rustup default 1.97.0
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: server-rs
+
+      - name: Revisar datos-editados
+        # Frena el despliegue si datos-editados/ agrega errores (codificación, NPCs u objetos que
+        # no existen, salidas rotas...). Lo que ya venía mal en Servidor/ sólo se avisa.
+        run: python3 server-rs/tools/revisar_datos.py
+
+      - name: Compilar
+        working-directory: server-rs
+        run: cargo build --release --locked --bin ao-server
+
+      - name: Tests
+        working-directory: server-rs
+        # Los tests que leen Cliente/ (editor de mapas, cliente nuevo) se corren localmente:
+        # el pipeline no descarga esa carpeta (500 MB).
+        run: cargo test --release --locked --workspace --exclude ao-editor
+
+      - name: Clippy
+        working-directory: server-rs
+        run: cargo clippy --release --locked --all-targets -- -D warnings
+
+      - name: Bajar actualizaciones del cliente
+        # No existe si el cliente no compiló o falta el secreto: se despliega sin ellas.
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: actualizaciones
+          path: actualizaciones
+
+      - name: Armar paquete
+        run: |
+          mkdir -p paquete/data
+          cp server-rs/target/release/ao-server paquete/
+          tar -C Servidor --exclude=Codigo -cf - . | tar -C paquete/data -xf -
+          # Cambios propios sobre los datos originales (misma forma que Servidor/): pisan al original.
+          if [ -d datos-editados ]; then
+            # Los nombres de los mapas no tienen mayúsculas parejas (Mapa869.csm / mapa1.csm):
+            # se borra la versión original con otra capitalización antes de copiar.
+            find datos-editados -type f | while read -r f; do
+              rel="${f#datos-editados/}"; dir="paquete/data/$(dirname "$rel")"
+              mkdir -p "$dir"
+              find "$dir" -maxdepth 1 -type f -iname "$(basename "$rel")" -delete
+              cp "$f" "$dir/"
+            done
+            echo "Con datos editados: $(find datos-editados -type f | wc -l) archivos"
+          fi
+          echo "${GITHUB_SHA::7} (${GITHUB_REF_NAME})" > paquete/VERSION
+          # Versión nueva del script de despliegue: el del VPS se reemplaza solo (si ya es uno
+          # que lo sabe hacer).
+          cp server-rs/deploy/coverao-deploy.sh paquete/coverao-deploy
+          if [ -f actualizaciones/manifiesto.json ]; then
+            cp -r actualizaciones paquete/actualizaciones
+            echo "Con actualizaciones del cliente: $(ls actualizaciones/objetos | wc -l) objetos"
+          else
+            echo "::notice::Sin actualizaciones del cliente en este despliegue."
+          fi
+          tar -C paquete -czf coverao.tar.gz .
+          ls -lh coverao.tar.gz
+
+      - name: Desplegar al VPS
+        env:
+          VPS_HOST: ${{ secrets.VPS_HOST }}
+          VPS_USER: ${{ secrets.VPS_USER }}
+          VPS_PORT: ${{ secrets.VPS_PORT }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
+        run: |
+          if [ -z "$VPS_HOST" ] || [ -z "$VPS_SSH_KEY" ] || [ -z "$VPS_KNOWN_HOSTS" ]; then
+            echo "::warning::Faltan los secretos VPS_HOST, VPS_SSH_KEY o VPS_KNOWN_HOSTS: no se despliega (ver server-rs/deploy/PIPELINE.md)."
+            exit 0
+          fi
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy
+          chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          # La clave está atada a /opt/coverao/bin/coverao-deploy en el VPS (command=),
+          # que lee el paquete por stdin.
+          ssh -i ~/.ssh/deploy -p "${VPS_PORT:-22}" \
+            -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 \
+            "${VPS_USER:-root}@$VPS_HOST" < coverao.tar.gz

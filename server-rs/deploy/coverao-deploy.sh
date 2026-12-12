@@ -1,0 +1,120 @@
+#!/usr/bin/env bash
+# Recibe una versión nueva del servidor por SSH y la pone en marcha. Lo usa el pipeline de
+# GitHub Actions (.github/workflows/servidor.yml); ver deploy/PIPELINE.md.
+#
+# Se instala en /opt/coverao/bin/coverao-deploy (lo hace install-ubuntu.sh) y se ata a una clave
+# SSH con "command=" en /root/.ssh/authorized_keys, así esa clave sólo puede hacer esto:
+#
+#   restrict,command="/opt/coverao/bin/coverao-deploy" ssh-ed25519 AAAA... coverao-deploy
+#
+# Entrada por stdin: un .tar.gz con
+#   ao-server   binario nuevo (obligatorio)
+#   data/       contenido de Servidor/ sin el código VB6 (opcional)
+#   VERSION     commit (opcional, sólo para el log)
+#   actualizaciones/  carpeta de parches del cliente armada por ao-publicar (opcional; ver
+#               deploy/ACTUALIZACIONES.md). Va a /opt/coverao/actualizaciones, que el servidor
+#               sirve por HTTP en el puerto del juego. Si no viene, se deja la que había.
+#   coverao-deploy    versión nueva de este script (opcional): se instala al terminar bien,
+#               para que los cambios del script lleguen solos en el próximo despliegue.
+#
+# Pasos: descomprime en una carpeta temporal, copia los datos a /opt/coverao/data, cambia el
+# binario guardando el anterior en ao-server.prev, reinicia el servicio (SIGTERM: guarda a todos)
+# y espera a que vuelva a escuchar. Si no arranca, vuelve al binario anterior y sale con error.
+# Nunca toca /etc/coverao/server.toml ni los personajes y cuentas de /var/lib/coverao.
+set -euo pipefail
+
+BIN=/opt/coverao/bin/ao-server
+DATA=/opt/coverao/data
+ACT=/opt/coverao/actualizaciones
+MAX_BYTES=$((1024 * 1024 * 1024))
+ESPERA_SEG=60
+
+TMP="$(mktemp -d /var/tmp/coverao-deploy.XXXXXX)"
+trap 'rm -rf "$TMP"' EXIT
+
+echo "==> Recibiendo paquete"
+head -c "$MAX_BYTES" | tar -xzf - -C "$TMP" --no-same-owner --no-same-permissions
+[ -f "$TMP/ao-server" ] || { echo "ERROR: el paquete no trae ao-server" >&2; exit 1; }
+head -c 4 "$TMP/ao-server" | grep -q $'\x7fELF' || { echo "ERROR: ao-server no es un binario Linux" >&2; exit 1; }
+VERSION="$(cat "$TMP/VERSION" 2>/dev/null || echo desconocida)"
+echo "    versión $VERSION"
+
+if [ -d "$TMP/data" ]; then
+  [ -f "$TMP/data/Server.ini" ] || { echo "ERROR: data/ no trae Server.ini" >&2; exit 1; }
+  echo "==> Datos -> $DATA"
+  # El servidor lee los datos al arrancar: copiarlos antes del reinicio es seguro.
+  rsync -a --delete --exclude 'Codigo/' "$TMP/data/" "$DATA/"
+  chown -R root:root "$DATA"
+  chmod -R u=rwX,go=rX "$DATA"
+fi
+
+if [ -d "$TMP/actualizaciones" ]; then
+  if [ -f "$TMP/actualizaciones/manifiesto.json" ] && [ -d "$TMP/actualizaciones/objetos" ]; then
+    echo "==> Actualizaciones del cliente -> $ACT"
+    install -d -m 0755 -o root -g root "$ACT" "$ACT/objetos"
+    # Primero los archivos y después el manifiesto (de forma atómica), así un jugador que se
+    # está actualizando justo ahora nunca ve un manifiesto que apunte a archivos que no están.
+    rsync -a --delete-after "$TMP/actualizaciones/objetos/" "$ACT/objetos/"
+    install -m 0644 -o root -g root "$TMP/actualizaciones/manifiesto.json" "$ACT/manifiesto.json.new"
+    mv -f "$ACT/manifiesto.json.new" "$ACT/manifiesto.json"
+    chown -R root:root "$ACT"
+    chmod -R u=rwX,go=rX "$ACT"
+  else
+    echo "AVISO: actualizaciones/ sin manifiesto.json u objetos/: se deja la versión anterior" >&2
+  fi
+fi
+
+echo "==> Binario"
+[ -f "$BIN" ] && cp -p "$BIN" "$BIN.prev"
+install -m 0755 -o root -g root "$TMP/ao-server" "$BIN.new"
+mv -f "$BIN.new" "$BIN"
+
+# Instala la versión del script que vino en el paquete (si es un script bash válido). `mv`
+# reemplaza el archivo sin tocar el que está corriendo ahora.
+actualizar_este_script() {
+  local nuevo="$TMP/coverao-deploy" destino=/opt/coverao/bin/coverao-deploy
+  [ -f "$nuevo" ] || return 0
+  if head -n 1 "$nuevo" | grep -q '^#!/usr/bin/env bash' && bash -n "$nuevo"; then
+    install -m 0755 -o root -g root "$nuevo" "$destino.new"
+    mv -f "$destino.new" "$destino"
+    echo "    script de despliegue actualizado"
+  else
+    echo "AVISO: el coverao-deploy del paquete no es válido; se conserva el actual" >&2
+  fi
+}
+
+esperar_arranque() {
+  local desde="$1" i
+  for ((i = 0; i < ESPERA_SEG; i++)); do
+    if ! systemctl is-active --quiet coverao; then
+      sleep 1
+      continue
+    fi
+    if journalctl -u coverao --since "$desde" --no-pager -q | grep -q 'Escuchando en'; then
+      return 0
+    fi
+    sleep 1
+  done
+  return 1
+}
+
+echo "==> Reiniciando coverao"
+DESDE="$(date '+%Y-%m-%d %H:%M:%S')"
+systemctl restart coverao
+if esperar_arranque "$DESDE"; then
+  journalctl -u coverao --since "$DESDE" --no-pager -q | tail -n 5
+  echo "$(date -Is) $VERSION ok" >> /var/log/coverao/deploys.log
+  actualizar_este_script
+  echo "OK: versión $VERSION en marcha"
+  exit 0
+fi
+
+echo "ERROR: la versión nueva no arrancó en ${ESPERA_SEG}s. Log:" >&2
+journalctl -u coverao --since "$DESDE" --no-pager -q | tail -n 30 >&2
+if [ -f "$BIN.prev" ]; then
+  echo "==> Volviendo al binario anterior" >&2
+  mv -f "$BIN.prev" "$BIN"
+  systemctl restart coverao || true
+fi
+echo "$(date -Is) $VERSION FALLO (rollback)" >> /var/log/coverao/deploys.log
+exit 1

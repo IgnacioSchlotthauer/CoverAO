@@ -1,0 +1,64 @@
+# Configuración del servidor CoverAO en Rust.
+# Los parámetros de juego (intervalos, MaxUsers, GMs, StartPort...) se leen de Server.ini
+# dentro de data_dir, igual que el servidor VB6 original.
+
+# Carpeta Servidor/ original (mapas, Dat/, Server.ini, Charfile/, Cuentas/, guilds/).
+data_dir = "../Servidor"
+
+# Carpeta donde escribir charfiles, cuentas, clanes, logs de juego y backups.
+# En el primer arranque se siembra copiando Charfile/, Cuentas/ y guilds/ desde data_dir.
+# Si se omite se escribe sobre data_dir, como hacía el VB6 (no recomendado si data_dir es
+# la copia de referencia).
+save_dir = "run-data"
+
+[network]
+bind = "0.0.0.0"
+# port = 7666        # por defecto: StartPort de Server.ini
+
+[log]
+level = "info"
+# dir = "logs-rs"    # logs rotados por día además de stdout
+
+[compat]
+# Comportamientos del original que conviene desactivar en producción (MIGRATION_LOG D-007).
+master_password_enabled = true   # contraseña maestra ISNOTHING123456789
+beta_packet_enabled = true       # paquete Beta: nivel 50 instantáneo
+login_estricto = false           # true: exigir contraseña de cuenta en la misma conexión
+corregir_fuga_numusers = false   # true: corrige NumUsers al volver al panel tras /salir
+corregir_overflow_criminal = true  # false: como el VB6, los renegados son expulsados por error 6 (R-023)
+limite_conexiones_ip = true     # SecurityIp: 1 conexión nueva por IP por segundo (D-038)
+cliente_sin_hogar = true         # el Hunter AO.exe distribuido no tiene /HOGAR: IDs >= 74 corridos (D-064)
+cuenta_diferida_al_salir = true  # panel de cuenta 1 s después del Disconnect de /SALIR: el exe se cae si llegan juntos (D-065)
+corregir_nombre_mapa = true      # al cambiar de mapa muestra el nombre del nuevo (el VB6 mostraba el del anterior, D-066)
+vida_minima_por_nivel = 1        # vida mínima ganada por nivel; 0 = fórmula del VB6, que puede bajarla (D-067)
+runa_muerto = true               # la runa se usa muerto (desde cualquier mapa) y con U; el VB6 sólo al equiparla, vivo (D-071)
+pocion_violeta_cura_veneno = true # violeta cura el veneno como en AO; Remover Parálisis (893) saca la parálisis (D-072)
+corregir_hogar = true            # sin efecto desde D-074 (lo reemplaza hogar_sacerdote); se acepta por compatibilidad
+hogar_sacerdote = true           # /HOGAR con un sacerdote cliqueado (a 10 baldosas o menos) hace de su ciudad el hogar; la runa lleva ahí (D-074)
+ciudades_faccion = true          # Dat/CiudadesFaccion.dat: sin PvP contra los de la facción de la ciudad (nadie en las neutrales) y guardias contra las facciones enemigas (D-075)
+constitucion_minima_vida = 16    # vida por nivel con max(Constitución, 16); al entrar sube la vida máxima si quedó por debajo; 0 = VB6 (D-076)
+validar_atributos_creacion = true # atributos de creación 6..18 y suma <= 70 (reparto de 40 desde 6); el VB6 acepta cualquiera (D-079)
+drop_probabilidad_por_objeto = true # NPCs.dat ObjN=idx-cant-prob: probabilidad por objeto en %; sin el campo 9 % como el VB6 (D-080)
+distribucion_vida_013 = true     # vida por nivel con la corrección de AO 0.13 (DistribucionEnteraVida(1), sin caso del mago) (D-082)
+pocion_anti_estupidez = true     # la Poción Anti-Estupidez (TipoPocion 9) cura la estupidez; el VB6 no hace nada (D-083)
+tope_pociones_atributo = true    # pociones de fuerza/agilidad con tope 2x el atributo original, como 0.13 (D-084)
+oro_npc_sin_usuario_al_piso = true # oro > 100.001 de un NPC muerto sin usuario cae al piso; el VB6 da error 9 (D-085)
+facciones_013 = true             # al enlistarse: máximo 4 reenlistadas y sin muertes de la propia facción, como 0.13 (D-086)
+ignorar_fin_comercio_sin_comercio = true # fin de comercio entre usuarios sin comercio abierto se ignora; el VB6 desconecta (D-087)
+sacerdotes_faccion = true        # el sacerdote de una ciudad de facción no resucita, cura ni acepta /HOGAR de sus enemigos (D-088)
+hogar_por_faccion = true         # hogar de una ciudad enemiga: la runa lleva a Rinkel (renegado), Nix (Sagrada Orden), Illiandor (Milicia) u Orac (Caos) (D-089)
+
+[intervals]
+# Overrides de [INTERVALOS] de Server.ini, mismas claves y unidades. Ej:
+# IntervaloNpcAI = 380
+
+[actualizaciones]
+# Parches del cliente nuevo servidos por HTTP en el mismo puerto del juego (deploy/ACTUALIZACIONES.md).
+# Por defecto se sirve la carpeta `actualizaciones/` que está al lado de data_dir, sólo si existe
+# (en el VPS: /opt/coverao/actualizaciones). Si no existe, el servidor funciona igual que siempre.
+# dir = "/opt/coverao/actualizaciones"
+# habilitado = true
+# max_conexiones = 32      # conexiones HTTP simultáneas en total
+# max_por_ip = 4           # conexiones HTTP simultáneas por IP
+# inactividad_seg = 20     # se corta una conexión HTTP sin actividad
+# duracion_max_seg = 3600  # duración máxima de una conexión HTTP
