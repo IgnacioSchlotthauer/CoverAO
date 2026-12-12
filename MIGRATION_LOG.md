@@ -1208,3 +1208,22 @@ Sólo `datos-editados/`:
   de Ciudades.Dat es Nix, y el que elige una ciudad neutral nace renegado (los personajes viejos
   con hogar neutral siguen ciudadanos, D-094). El cliente viejo sigue mandando siempre Nix.
 - Tests: `alineacion.rs` `se_nace_con_la_alineacion_del_hogar`, `solo_los_dungeons_newbie_son_para_newbies`.
+
+## D-107 — Normalización y limpieza de datos-editados (pedido del dueño del juego)
+
+- `datos-editados/` va en Windows-1252 con LF (CiudadesFaccion.dat estaba en CRLF); el
+  `.gitattributes` lo mantiene así aunque se edite en Windows (`.csm` y `obj.dat` son binarios).
+- NPCs.dat: NROITEMS corregido en 80, 52 y 42; Obj2 del Granjero 9 (estaba escrito Obj3 dos
+  veces); MinHIT/MaxHIT invertidos en 93, 135, 136, 137 y 532; MaxHP del Esqueleto 514 = 40; el
+  Hechicero de Tierra 612 lanza Terremoto (78) en vez del 102 inexistente; el Rey Dragón 597
+  tira la Armadura de Dragón Rojo (481) en vez del 1182 inexistente.
+- Mapas: fuera las apariciones de 598/599 (Vaca y Gallo loco, comentados en NPCs.dat; 49
+  lugares en 113, 114, 156, 158, 754-757 y 850); los 7 números inexistentes del 355 pasan a
+  Hombre lobo (616); salidas a (0,0) fuera del área caminable quitadas en 113, 172 y 188; Pintura
+  con cantidad 0 en el 60 → 1. El 851 (sin entrada) queda como estaba.
+- 20 (Rinkel) y 801 llevan los gráficos del cliente (y en el 20 sus bloqueos) para que el parche
+  se los mande sin cambiarles el aspecto a los jugadores.
+- ObjCarpintero.dat: fuera la "Flauta Mágica" (Index=208, objeto inexistente); 30 objetos.
+- Herramientas: `ao-publicar mapas-cliente` decide qué mapas editados van al cliente;
+  `tools/revisar_datos.py` corre en el pipeline y frena si la edición agrega errores; los
+  editores rechazan `--escribir-en-repo`.
