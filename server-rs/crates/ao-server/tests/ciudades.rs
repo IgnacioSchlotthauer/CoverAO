@@ -1045,3 +1045,46 @@ fn colores_de_nombre_de_los_npc() {
     let ni = s.npc(6, 1);
     assert_eq!(s.w.color_npc(ni, 1), 0);
 }
+
+/// D-093 de punta a punta: al entrar al área de un guardia, el `CharacterCreate` que recibe el
+/// cliente trae el código de color de la facción.
+#[test]
+fn el_cliente_recibe_el_color_del_guardia() {
+    let mut s = Srv::nuevo("");
+    let (conn, ui) = s.pj(1, "Miron");
+    let ni = s.npc(6, 1);
+    let ci = s.w.npcs[ni as usize].ch.char_index;
+    let np = s.w.npcs[ni as usize].pos;
+    s.drain(conn);
+    let mut lugar = None;
+    'b: for dy in -3..=3i16 {
+        for dx in -3..=3i16 {
+            if s.w.legal_pos(np.map, np.x + dx, np.y + dy, false, true).unwrap_or(false) {
+                lugar = Some((np.x + dx, np.y + dy));
+                break 'b;
+            }
+        }
+    }
+    let (x, y) = lugar.unwrap();
+    s.w.warp_user_char(ui, np.map, x, y, false).unwrap();
+    for i in 1..=s.w.last_user {
+        s.w.flush_buffer(i);
+    }
+    let mut visto = None;
+    for c in s.w.take_outbox() {
+        if let NetCmd::Send(k, b) = c {
+            if k != conn {
+                continue;
+            }
+            let mut r = Reader::new(&b);
+            while let Ok(Some(p)) = ServerPacket::decode(&mut r) {
+                if let ServerPacket::CharacterCreate { char_index, privileges, .. } = p {
+                    if char_index == ci {
+                        visto = Some(privileges);
+                    }
+                }
+            }
+        }
+    }
+    assert_eq!(visto, Some(12));
+}
