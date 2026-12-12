@@ -145,12 +145,13 @@ anterior y nuevo.
 También está en el botón **"¿Cómo llevo los cambios al juego?"** de arriba a la derecha, con la
 lista de los archivos que tocaste.
 
-1. **Copiá los archivos al repo** (si no usaste `--escribir-en-repo`): de
-   `datos-editados/Dat/NPCs.dat` a `Servidor/Dat/NPCs.dat`, de `datos-editados/Server.ini` a
-   `Servidor/Server.ini`, etc. (la carpeta tiene la misma forma que `Servidor/`).
+1. **No hace falta copiar nada.** El editor guarda en `datos-editados/` (al lado de `Servidor/`,
+   con la misma forma), y el despliegue copia esa carpeta **encima** de los datos originales.
+   `Servidor/` queda intacto. Si tenés el repo con `sparse-checkout`, incluí la carpeta:
+   `git sparse-checkout set Cliente Servidor datos-editados`.
    **No edites ni subas estos archivos desde la web de GitHub**: los guarda en otra codificación
    y se rompen las tildes.
-2. **Commit y push** (GitHub Desktop, o `git add Servidor && git commit -m "Balance" && git push`).
+2. **Commit y push** (GitHub Desktop, o `git add datos-editados && git commit -m "Balance" && git push`).
    En el diff tienen que verse sólo las líneas que cambiaste.
 3. **El pipeline hace el resto**: prueba, sube los datos al servidor y lo reinicia (1-2 minutos;
    los conectados se desconectan unos segundos). Con el reinicio se aplica todo, también

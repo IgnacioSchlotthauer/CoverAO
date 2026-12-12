@@ -15,9 +15,9 @@ Lo que se puede hacer:
 - crear un mapa nuevo vacío o duplicar uno existente con otro número;
 - guardar.
 
-**Por defecto el editor no toca los mapas del repo**: guarda lo que hacés en una carpeta aparte
-(`mapas-editados/`). Después vos decidís si copiarlos al juego (ver "Llevar los cambios al
-juego").
+**Por defecto el editor no toca los mapas originales**: guarda lo que hacés en
+`datos-editados/Maps/` del repo. Con un push, el despliegue los pone en el servidor y en el
+parche del cliente (ver "Llevar los cambios al juego").
 
 ## 1. Compilar y abrir
 
@@ -51,7 +51,7 @@ Una vez compilado también podés ejecutar directamente el programa:
 | Opción | Qué hace |
 |---|---|
 | `--datos CARPETA` | Carpeta del repo. Si no la ponés, la busca desde la carpeta actual hacia arriba. |
-| `--salida CARPETA` | Dónde se guardan los mapas editados. Por defecto `mapas-editados/` en la carpeta desde donde lo corrés. |
+| `--salida CARPETA` | Dónde se guardan los mapas editados. Por defecto `datos-editados/Maps/` del repo. |
 | `--escribir-en-repo` | Guarda **directamente** en `Servidor/Maps/` y `Cliente/Recursos/` (ver más abajo). |
 | `--puerto N` | Puerto de la página (por defecto 8765). Usalo si dice "no pude escuchar". |
 | `--host IP` | Por defecto `127.0.0.1` (sólo tu PC). No lo cambies salvo que sepas lo que hacés: el editor no tiene contraseña. |
@@ -203,15 +203,17 @@ así que el archivo puede quedar más chico que el original aunque no hayas camb
 Los mapas tienen que ser **iguales en el cliente y en el servidor**. Si no, el jugador ve una
 cosa y el servidor hace otra (paredes que se atraviesan, salidas que no andan).
 
-### Opción A (recomendada): copiar a mano
+### Opción A (recomendada): subir `datos-editados/`
 
-Con el editor normal, lo guardado queda en `mapas-editados/`:
+Lo guardado queda en `datos-editados/Maps/` (`mapaN.csm` y, si hace falta, `mapaN.dat`). Hacé
+commit y push de esa carpeta (`git add datos-editados && git commit -m "Mapa 1" && git push`):
 
-- `mapaN.csm` → copialo a **`Servidor/Maps/`** y a **`Cliente/Recursos/`** del repo, reemplazando
-  el que haya. En el repo los nombres van en minúscula (`mapa1.csm`) salvo el 869, que se llama
-  `Mapa869.csm`: si editás ese, renombralo así antes de copiarlo (si no, en Linux quedan dos
-  archivos).
-- `mapaN.dat` (si se generó) → sólo a **`Servidor/Maps/`**.
+- el pipeline copia esos mapas **encima** de los originales en el servidor y lo reinicia;
+- los `.csm` también van en el parche del cliente, así que los jugadores los reciben solos al abrir
+  el juego.
+
+Las mayúsculas no importan (`Mapa869.csm` / `mapa869.csm`): el despliegue reemplaza el original
+sin dejar dos archivos.
 
 ### Opción B: que el editor escriba en el repo
 

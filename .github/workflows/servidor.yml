@@ -11,6 +11,7 @@ on:
     paths:
       - "server-rs/**"
       - "Servidor/**"
+      - "datos-editados/**"
       - "Cliente/Graficos/**"
       - "Cliente/Init/**"
       - "Cliente/Interfaces/**"
@@ -50,6 +51,7 @@ jobs:
             Cliente/Init
             Cliente/Interfaces
             Cliente/Recursos
+            datos-editados
             .github
 
       - name: Rust
@@ -96,6 +98,14 @@ jobs:
           mkdir -p cliente-publicar
           cp server-rs/target/release/coverao.exe cliente-publicar/CoverAO.exe
           for d in Graficos Init Interfaces Recursos; do cp -r "Cliente/$d" cliente-publicar/; done
+          # Mapas editados con el editor (datos-editados/Maps/*.csm): el cliente también los dibuja.
+          if [ -d datos-editados/Maps ]; then
+            for f in datos-editados/Maps/*.csm; do
+              [ -f "$f" ] || continue
+              find cliente-publicar/Recursos -maxdepth 1 -type f -iname "$(basename "$f")" -delete
+              cp "$f" cliente-publicar/Recursos/
+            done
+          fi
           cd server-rs
           cargo build --release --locked -q -p ao-publicar
           target/release/ao-publicar armar --origen ../cliente-publicar --salida ../actualizaciones \
@@ -142,6 +152,7 @@ jobs:
           sparse-checkout: |
             server-rs
             Servidor
+            datos-editados
             .github
 
       - name: Rust
@@ -180,6 +191,18 @@ jobs:
           mkdir -p paquete/data
           cp server-rs/target/release/ao-server paquete/
           tar -C Servidor --exclude=Codigo -cf - . | tar -C paquete/data -xf -
+          # Cambios propios sobre los datos originales (misma forma que Servidor/): pisan al original.
+          if [ -d datos-editados ]; then
+            # Los nombres de los mapas no tienen mayúsculas parejas (Mapa869.csm / mapa1.csm):
+            # se borra la versión original con otra capitalización antes de copiar.
+            find datos-editados -type f | while read -r f; do
+              rel="${f#datos-editados/}"; dir="paquete/data/$(dirname "$rel")"
+              mkdir -p "$dir"
+              find "$dir" -maxdepth 1 -type f -iname "$(basename "$rel")" -delete
+              cp "$f" "$dir/"
+            done
+            echo "Con datos editados: $(find datos-editados -type f | wc -l) archivos"
+          fi
           echo "${GITHUB_SHA::7} (${GITHUB_REF_NAME})" > paquete/VERSION
           # Versión nueva del script de despliegue: el del VPS se reemplaza solo (si ya es uno
           # que lo sabe hacer).

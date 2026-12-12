@@ -613,3 +613,23 @@ Opción `[compat] vida_minima_por_nivel` (por defecto 1 en `server.toml`; 0 = VB
 - al entrar al juego, si la vida máxima quedó por debajo de `15 + (nivel-1) * mínimo`, se sube a
   ese valor (y, si está vivo con la vida en 0 o menos, se llena). Queda en el log del servidor.
 Tests: `auditoria_combate.rs` (mago Constitución 6 con y sin la opción, reparación).
+
+## D-068 — `datos-editados/`: cambios de datos sin tocar `Servidor/`
+
+`Servidor/` sigue sin modificarse. Los cambios de datos van en `datos-editados/` (misma forma que
+`Servidor/`), que el pipeline y `install-ubuntu.sh` copian **encima** de los datos originales al
+desplegar. Es la carpeta por defecto del editor de datos, así que lo que se edita ahí se publica con
+un push.
+
+Primer cambio: 14 pergaminos que existían en `obj.dat` pero ningún NPC vendía (Celeridad, Fuerza,
+Torpeza, Debilidad, Estupidez, Llamado Musical, Llamado a la Naturaleza y los de clase) se agregan a
+los magos: Ullathorpe (46), Lindos (61), Nix (47), Nueva Esperanza (104), Arghal (156) e
+Illiandor (157).
+
+Hallazgos sobre los datos originales (no son bugs del servidor; el VB6 se comporta igual):
+- `NPCs.dat` dice `NumNPCs=620` pero tiene 277 secciones. Los mapas piden 21 números que no existen
+  (318 apariciones, sobre todo el 609 en los mapas 746-796 y el 598 en 113-114 y 754-757); 598 y 599
+  están comentados (`'[NPC598]`). `OpenNPC` devuelve 0 y no aparece nada, igual que en el VB6.
+- 50 de los 123 bichos hostiles no tienen `GiveGLD` (animales, elementales, etc.): no dan oro por
+  diseño. Los que sí tienen dan `GiveGLD × 40` (FileIO.bas:2015) al piso, o al bolsillo si pasa de
+  100.001 (MODULO_NPCs.bas:691).

@@ -22,7 +22,7 @@ Uso: ao-editor [opciones]
 
   --datos CARPETA       carpeta del repo (la que tiene Servidor/ y Cliente/).
                         Si no se indica, se busca desde la carpeta actual hacia arriba.
-  --salida CARPETA      dónde se guardan los mapas editados (por defecto: mapas-editados/
+  --salida CARPETA      dónde se guardan los mapas editados (por defecto: datos-editados/Maps/ del repo
                         en la carpeta actual).
   --escribir-en-repo    guardar directamente en Servidor/Maps/ y Cliente/Recursos/ (deja una
                         copia .bak del original la primera vez).
@@ -107,7 +107,9 @@ fn leer_args() -> Result<Config> {
             cliente.join("Init/graficos.ind").display()
         );
     }
-    let salida = salida.unwrap_or_else(|| PathBuf::from("mapas-editados"));
+    // Por defecto en `datos-editados/Maps` del repo: el despliegue la copia encima de los
+    // mapas originales (servidor) y de Recursos/ (parche del cliente).
+    let salida = salida.unwrap_or_else(|| repo.join("datos-editados").join("Maps"));
     Ok(Config {
         repo,
         servidor,

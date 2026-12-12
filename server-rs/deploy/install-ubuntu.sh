@@ -98,6 +98,10 @@ echo "==> Datos originales -> /opt/coverao/data (sólo lectura)"
 rsync -a --delete \
   --exclude 'Codigo/' --exclude '*.VBP' --exclude '*.vbp' --exclude '*.vbw' --exclude '*.SCC' \
   "$DATOS_ORIGEN/" /opt/coverao/data/
+if [ -d "$REPO/datos-editados" ]; then
+  echo "==> Datos editados (datos-editados/) encima de los originales"
+  rsync -a "$REPO/datos-editados/" /opt/coverao/data/
+fi
 chown -R root:root /opt/coverao/data
 chmod -R u=rwX,go=rX /opt/coverao/data
 
