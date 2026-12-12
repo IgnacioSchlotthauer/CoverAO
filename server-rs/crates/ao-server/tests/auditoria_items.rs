@@ -685,3 +685,61 @@ fn meditando_no_se_usan_items() {
     s.usar();
     assert_eq!(s.cant(), 2);
 }
+
+// ------------------------------------------------------------------ barco (D-092)
+
+/// D-092: con el barco en aguas abiertas no se puede bajar; al lado de la costa sí. VB6:
+/// `Or .flags.Navegando = 1` deja bajar en cualquier lado (InvUsuario.bas:1347-1353).
+#[test]
+fn bajar_del_barco_solo_en_la_costa() {
+    const BARCA: i16 = 474;
+    let mut s = Srv::nuevo("");
+    s.w.users[s.ui as usize].stats.user_skills[(skill::NAVEGACION - 1) as usize] = 100;
+    let ui = s.ui;
+    // Una baldosa de agua sin tierra al lado y otra de agua con tierra al lado.
+    let (mut mar, mut costa) = (None, None);
+    'buscar: for m in 1..=s.w.num_maps() {
+        for y in 10..90 {
+            for x in 10..90 {
+                if !s.w.legal_pos(m, x, y, true, false).unwrap_or(false) {
+                    continue;
+                }
+                let tierra = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+                    .iter()
+                    .any(|(dx, dy)| s.w.legal_pos(m, x + dx, y + dy, false, true).unwrap_or(false));
+                let agua_todo = [(-1, 0), (1, 0), (0, -1), (0, 1)]
+                    .iter()
+                    .all(|(dx, dy)| s.w.legal_pos(m, x + dx, y + dy, true, false).unwrap_or(false));
+                if tierra && costa.is_none() {
+                    costa = Some((m, x, y));
+                } else if agua_todo && mar.is_none() {
+                    mar = Some((m, x, y));
+                }
+                if mar.is_some() && costa.is_some() {
+                    break 'buscar;
+                }
+            }
+        }
+    }
+    let (mar, costa) = (mar.unwrap(), costa.unwrap());
+    s.dar(BARCA, 1);
+    s.w.warp_user_char(ui, mar.0, mar.1, mar.2, false).unwrap();
+    s.w.users[ui as usize].flags.navegando = 1;
+    s.drain();
+    let v = s.usar();
+    assert!(dice(&v, "costa"), "{:?}", mensajes(&v));
+    assert_eq!(s.w.users[ui as usize].flags.navegando, 1);
+
+    s.w.warp_user_char(ui, costa.0, costa.1, costa.2, false).unwrap();
+    s.drain();
+    let v = s.usar();
+    assert_eq!(s.w.users[ui as usize].flags.navegando, 0, "{:?}", mensajes(&v));
+
+    // Fiel al VB6: se baja en cualquier lado.
+    s.w.opts.desembarcar_en_costa = false;
+    s.w.warp_user_char(ui, mar.0, mar.1, mar.2, false).unwrap();
+    s.w.users[ui as usize].flags.navegando = 1;
+    s.drain();
+    s.usar();
+    assert_eq!(s.w.users[ui as usize].flags.navegando, 0);
+}

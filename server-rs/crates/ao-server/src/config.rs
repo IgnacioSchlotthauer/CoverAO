@@ -208,6 +208,12 @@ pub struct Compat {
     /// `/CONTRASEÑA` guarda la contraseña nueva como se escribió, no en mayúsculas (D-091).
     #[serde(default = "yes")]
     pub contrasena_respeta_mayusculas: bool,
+    /// Para bajarse del barco hay que estar al lado de tierra (D-092).
+    #[serde(default = "yes")]
+    pub desembarcar_en_costa: bool,
+    /// Guardias y comerciantes de las ciudades con el nombre del color de su facción (D-093).
+    #[serde(default = "yes")]
+    pub colores_npc: bool,
     /// Valida los atributos de creación: cada uno 6..18 y suma no más de 70 (D-079). El VB6
     /// acepta lo que mande el cliente.
     #[serde(default = "yes")]
@@ -280,6 +286,8 @@ impl Default for Compat {
             constitucion_minima_vida: 16,
             corregir_resucitar: true,
             contrasena_respeta_mayusculas: true,
+            desembarcar_en_costa: true,
+            colores_npc: true,
             validar_atributos_creacion: true,
             drop_probabilidad_por_objeto: true,
             distribucion_vida_013: true,

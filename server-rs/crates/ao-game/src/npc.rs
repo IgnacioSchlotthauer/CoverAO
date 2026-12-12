@@ -329,6 +329,7 @@ impl World {
         }
         self.tile_mut(map, x, y)?.npc_index = npc_index;
         if !to_map {
+            let color = self.color_npc(npc_index, map);
             let n = &self.npcs[npc_index as usize];
             let p = ServerPacket::CharacterCreate {
                 char_index: n.ch.char_index,
@@ -344,7 +345,7 @@ impl World {
                 fx_loops: 0,
                 name: n.name.clone(),
                 criminal: 0,
-                privileges: 0,
+                privileges: color,
             };
             self.write(snd_index, &p);
             self.flush_buffer(snd_index);

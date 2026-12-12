@@ -125,6 +125,14 @@ pub struct GameOptions {
     /// `/CONTRASEÑA` guarda la contraseña nueva tal cual se escribió (D-091). El VB6 la guarda
     /// en mayúsculas (Protocol.bas:6028) y el login la compara exacta.
     pub contrasena_respeta_mayusculas: bool,
+    /// Para bajarse del barco hay que estar al lado de tierra (D-092). El VB6 deja desembarcar
+    /// en cualquier lado (`Or .flags.Navegando = 1`, InvUsuario.bas:1352) y el jugador queda
+    /// parado sobre el agua.
+    pub desembarcar_en_costa: bool,
+    /// Los NPC de las ciudades por facción (guardias y comerciantes, no las criaturas hostiles)
+    /// llevan el color de su facción en el nombre (D-093): se manda en `privileges` de
+    /// `CharacterCreate`, como el de los usuarios. El VB6 manda 0 (nombre blanco).
+    pub colores_npc: bool,
 }
 
 impl Default for GameOptions {
@@ -158,6 +166,8 @@ impl Default for GameOptions {
             sacerdotes_faccion: false,
             hogar_por_faccion: false,
             contrasena_respeta_mayusculas: false,
+            desembarcar_en_costa: false,
+            colores_npc: false,
         }
     }
 }

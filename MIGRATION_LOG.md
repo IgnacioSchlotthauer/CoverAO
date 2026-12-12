@@ -971,3 +971,30 @@ Cambios de comportamiento del cliente nuevo (`ao-client`) respecto del VB6 (fila
 contraseña exacta: después de cambiarla había que entrar escribiéndola en MAYÚSCULAS.
 `[compat] contrasena_respeta_mayusculas` (por defecto `true`; `false` = VB6) guarda la nueva como se
 escribió; la actual se sigue comparando sin distinguir mayúsculas, como el VB6.
+
+## D-092 — Bajarse del barco sólo al lado de la costa
+
+`UseInvItem` `Case otBarcos` (InvUsuario.bas:1347-1353) exige agua al lado para subir, pero con
+`Or .flags.Navegando = 1` deja bajar en cualquier lado y el jugador queda parado en el agua.
+`[compat] desembarcar_en_costa` (por defecto `true`; `false` = VB6): navegando, hace falta una
+baldosa de tierra libre al lado (`LegalPos(..., PuedeAgua=False, PuedeTierra=True)`); si no, "¡Debes
+acercarte a la costa para bajar del barco!". Test: `auditoria_items.rs`
+(`bajar_del_barco_solo_en_la_costa`).
+
+## D-093 — Color de nombre de los NPC de las ciudades por facción
+
+`MakeNPCChar` (MODULO_NPCs.bas:457) manda `privileges = 0`: todos los NPC con nombre blanco.
+`[compat] colores_npc` (por defecto `true`): guardias (por la facción de su ciudad, o la propia si el
+mapa no tiene) y NPC no hostiles de una ciudad por facción mandan 12 (Sagrada Orden), 13 (Caos) o 14
+(Milicia): el código de usuario + 10, para que el cliente nuevo distinga NPC de jugadores. El cliente
+viejo no conoce esos valores (`Select Case .Priv`, TileEngine.bas:313) y los deja en blanco, con
+sonido de pasos como a cualquier NPC. Las criaturas hostiles quedan en blanco. El cliente nuevo pinta
+los renegados en un gris más oscuro (135) para que no se confundan con el blanco.
+Test: `ciudades.rs` (`colores_de_nombre_de_los_npc`).
+
+## C-002 — El agua del barco se apilaba
+
+El cliente pide `SND_NAVEGANDO` (50.wav, ~1,9 s) en cada paso del barco (`DoPasosFx`,
+TileEngine.bas:505); el viejo tenía un límite de buffers de DirectSound, el nuevo los superponía
+sin límite y aturdía. Ahora los sonidos continuos (el 50) no se relanzan mientras suenan (la
+duración sale del encabezado del `.wav`) y ningún efecto arranca dos veces en menos de 80 ms.

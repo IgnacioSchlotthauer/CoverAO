@@ -106,7 +106,7 @@ impl App {
         let Some(b) = self.mundo.b(x, y) else { return Sobre::Nada };
         if b.personaje != 0 && b.personaje != self.mundo.user_char {
             if let Some(p) = self.mundo.personajes.get(&b.personaje) {
-                if p.privilegios == 0 && !p.nombre.is_empty() && !p.invisible {
+                if crate::mundo::es_codigo_npc(p.privilegios) && !p.nombre.is_empty() && !p.invisible {
                     return Sobre::Npc;
                 }
             }

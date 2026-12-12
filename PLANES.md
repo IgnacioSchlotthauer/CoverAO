@@ -101,3 +101,4 @@ son herramientas que el usuario usa sobre los datos que elija.
 | 65 | Resucitar con el sacerdote sin fallas (clic en la cabeza, sin reiniciar la espera, vida llena) | servidor | ✅ |
 | 66 | Faltantes de REFERENCIA-AO §3, servidor y datos (#4, #8, #10, #11, #12, #15, #16, #17, error 9 del paquete 16) + sacerdotes y hogar por facción, ortografía (D-079..D-090) | servidor + datos | ✅ |
 | 67 | Faltantes de REFERENCIA-AO §3, cliente (#5 modificadores de raza, #13 atajos 1-0 y fabricar N, #14 cambio de contraseña; `CiudadesFaccion.dat` en el editor de datos) + colores por facción, mapa del mundo, cursores y login (C-001) | cliente | ✅ |
+| 68 | Bajar del barco sólo en la costa, agua del barco sin apilarse, color de nombre de los NPC por facción, contraseña sin mayúsculas forzadas | servidor + cliente | ✅ |

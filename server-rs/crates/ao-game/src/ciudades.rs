@@ -70,6 +70,34 @@ impl World {
             .filter(|f| *f != Faccion::Neutral)
     }
 
+    /// D-093: código de color del nombre de un NPC: 12 Sagrada Orden, 13 Caos, 14 Milicia
+    /// (los de `UserTypeColor` + 10, para que el cliente distinga NPC de usuarios; el cliente
+    /// viejo no los conoce y los deja en blanco, con sonido de pasos como a los NPC); 0 = blanco. Los guardias, por la facción de su ciudad (o la
+    /// propia si el mapa no tiene); los NPC no hostiles de una ciudad por facción, por la de la
+    /// ciudad. Las criaturas y los NPC de ciudades neutrales quedan en blanco.
+    pub fn color_npc(&self, ni: i16, map: i16) -> u8 {
+        if !self.opts.colores_npc {
+            return 0;
+        }
+        let n = &self.npcs[ni as usize];
+        let de_ciudad = self.ciudad_faccion(map).map(|c| c.faccion);
+        let f = if n.npc_type == npc_type::GUARDIA_REAL as i32 {
+            de_ciudad.filter(|f| *f != Faccion::Neutral).or(Some(Faccion::Real))
+        } else if n.npc_type == npc_type::GUARDIAS_CAOS as i32 {
+            de_ciudad.filter(|f| *f != Faccion::Neutral).or(Some(Faccion::Caos))
+        } else if n.hostile == 0 {
+            de_ciudad
+        } else {
+            None
+        };
+        match f {
+            Some(Faccion::Real) => 12,
+            Some(Faccion::Caos) => 13,
+            Some(Faccion::Milicia) => 14,
+            _ => 0,
+        }
+    }
+
     /// ¿El guardia `ni` tiene que atacar (o perseguir) al usuario `ui`? Con facción de ciudad,
     /// a los de las otras dos facciones (D-075). Si no, como el VB6: el guardia real a los
     /// renegados (`esRene`) y el del caos a los que no lo son.

@@ -147,14 +147,27 @@ fn idx(x: i32, y: i32) -> usize {
 /// El servidor manda la facción en `CharacterCreate.privileges` y en
 /// `CharStatus.priv_` (`UserTypeColor` del VB6). Para cambiar un color basta
 /// con tocar esta tabla: (código que manda el servidor, facción, R, G, B).
-pub const COLORES_NOMBRE: [(u8, &str, u8, u8, u8); 6] = [
-    (1, "Renegado", 160, 160, 160),
+pub const COLORES_NOMBRE: [(u8, &str, u8, u8, u8); 9] = [
+    (1, "Renegado", 135, 135, 135),
     (2, "Ciudadano imperial", 70, 130, 255),
     (6, "Armada Real", 70, 130, 255),
     (3, "Fuerzas del Caos", 230, 30, 30),
     (4, "Milicia / República", 255, 140, 0),
     (5, "Staff (GM)", 232, 225, 0),
+    // NPC de ciudades por facción (el servidor manda el código de usuario + 10).
+    (NPC_REAL, "NPC de la Sagrada Orden", 70, 130, 255),
+    (NPC_CAOS, "NPC del Caos", 230, 30, 30),
+    (NPC_MILICIA, "NPC de la Milicia", 255, 140, 0),
 ];
+
+pub const NPC_REAL: u8 = 12;
+pub const NPC_CAOS: u8 = 13;
+pub const NPC_MILICIA: u8 = 14;
+
+/// ¿El código de `privileges` es de un NPC (0 o uno de los colores de NPC de ciudad)?
+pub fn es_codigo_npc(p: u8) -> bool {
+    p == 0 || (NPC_REAL..=NPC_MILICIA).contains(&p)
+}
 
 /// Código de renegado (gris), usado cuando `UpdateTagAndStatus` avisa que el
 /// personaje pasó a ser criminal.

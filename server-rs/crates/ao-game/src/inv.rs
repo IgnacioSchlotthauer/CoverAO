@@ -1634,6 +1634,16 @@ impl World {
             }
             ot::OT_BARCOS => {
                 let navegando = self.users[ui as usize].flags.navegando;
+                // D-092: para bajarse hay que estar al lado de tierra.
+                if navegando == 1 && self.opts.desembarcar_en_costa && !self.tierra_adyacente(ui)? {
+                    self.write_console_msg(
+                        1,
+                        ui,
+                        "¡Debes acercarte a la costa para bajar del barco!",
+                        font::INFO,
+                    );
+                    return Ok(());
+                }
                 if (self.agua_adyacente(ui)? && navegando == 0) || navegando == 1 {
                     self.do_navega(ui, &obj, slot as i16)?;
                 } else {
@@ -1733,6 +1743,15 @@ impl World {
             | self.legal_pos(p.map, p.x, p.y - 1, true, false)?
             | self.legal_pos(p.map, p.x + 1, p.y, true, false)?
             | self.legal_pos(p.map, p.x, p.y + 1, true, false)?)
+    }
+
+    /// D-092: alguna baldosa vecina es tierra libre (`LegalPos(..., PuedeAgua=False, PuedeTierra=True)`).
+    fn tierra_adyacente(&self, ui: i16) -> VbResult<bool> {
+        let p = self.users[ui as usize].pos;
+        Ok(self.legal_pos(p.map, p.x - 1, p.y, false, true)?
+            | self.legal_pos(p.map, p.x, p.y - 1, false, true)?
+            | self.legal_pos(p.map, p.x + 1, p.y, false, true)?
+            | self.legal_pos(p.map, p.x, p.y + 1, false, true)?)
     }
 
     /// `TirarTodo` (InvUsuario.bas:1422). `On Error Resume Next`.

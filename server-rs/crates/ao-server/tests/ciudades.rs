@@ -1022,3 +1022,26 @@ fn hogar_por_defecto_segun_faccion() {
     s.w.users[ui as usize].hogar = 1;
     assert_eq!(s.w.ciudad_hogar(ui).map, 34);
 }
+
+/// D-093: guardias y comerciantes de las ciudades por facción llevan el color de su facción en
+/// el nombre (código de usuario + 10); las criaturas hostiles y los NPC sin la opción, blanco (0,
+/// como el VB6, MODULO_NPCs.bas:457 `MakeNPCChar`).
+#[test]
+fn colores_de_nombre_de_los_npc() {
+    let mut s = Srv::nuevo("");
+    let casos: [(i16, i16, u8); 3] = [(6, 1, 12), (138, 184, 14), (13, 180, 13)];
+    for (numero, map, color) in casos {
+        let ni = s.npc(numero, map);
+        assert_eq!(s.w.color_npc(ni, map), color, "NPC {numero} en el mapa {map}");
+    }
+    // Una criatura hostil: blanco.
+    let hostil = (1..=s.w.last_npc)
+        .find(|&i| s.w.npcs[i as usize].hostile == 1 && s.w.npcs[i as usize].pos.map > 0)
+        .unwrap();
+    let m = s.w.npcs[hostil as usize].pos.map;
+    assert_eq!(s.w.color_npc(hostil, m), 0);
+    // Fiel al VB6.
+    s.w.opts.colores_npc = false;
+    let ni = s.npc(6, 1);
+    assert_eq!(s.w.color_npc(ni, 1), 0);
+}
