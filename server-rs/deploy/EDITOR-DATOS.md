@@ -48,14 +48,16 @@ cargo build --release --bin ao-dateditor
 | `--puerto N` | Otro puerto (por defecto 8766), por si el 8766 está ocupado. |
 | `--no-abrir` | No abre el navegador al arrancar. |
 
-**Recomendado para empezar:** sin opciones. Todo lo que guardes va a `datos-editados/` y el
-repo no se toca hasta que vos copies los archivos. Si cerrás el editor y lo volvés a abrir,
-**sigue desde lo que guardaste** en `datos-editados/` (arriba de la página te avisa). Cuando ya
-llevaste los cambios al repo, borrá `datos-editados/` para que la próxima vez arranque de lo que
-hay en el repo.
+**Usalo siempre sin opciones.** Todo lo que guardes va a `datos-editados/`, que es parte del
+repo y es lo que se despliega encima de `Servidor/`. Si cerrás el editor y lo volvés a abrir,
+**sigue desde lo que guardaste** en `datos-editados/` (arriba de la página te avisa).
+**No borres `datos-editados/`**: ahí están todos los cambios del juego.
 
-Cuando le tengas confianza podés usar `--escribir-en-repo` y te ahorrás el paso de copiar. Los
-`.bak` y `datos-editados/` están en `.gitignore`, así que no se suben por error.
+⚠️ No uses `--escribir-en-repo`: escribe en `Servidor/`, que tiene los datos originales y no se
+toca. Los `.bak` que deja están en `.gitignore`.
+
+Los archivos se guardan en Windows-1252 con saltos de línea LF, igual que los de `Servidor/`.
+El `.gitattributes` del repo hace que Git los suba siempre con LF aunque los edites en Windows.
 
 ## 2. Las pantallas
 

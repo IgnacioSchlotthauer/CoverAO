@@ -1,11 +1,13 @@
 # Despliegue automático con GitHub Actions
 
-Cada push a `master` o a `claude/sweet-lovelace-ym0n01` que cambie `server-rs/`, `Servidor/` o
-el workflow dispara [`.github/workflows/servidor.yml`](../../.github/workflows/servidor.yml):
+Cada push a `master` o a `claude/sweet-lovelace-ym0n01` que cambie `server-rs/`, `Servidor/`,
+`datos-editados/`, los recursos del cliente (`Cliente/Graficos`, `Init`, `Interfaces`, `Recursos`)
+o el workflow dispara [`.github/workflows/servidor.yml`](../../.github/workflows/servidor.yml):
 
 1. Compila `ao-server` en release (Ubuntu 24.04 de GitHub).
 2. Corre `cargo test` y `cargo clippy -- -D warnings`. **Si algo falla, no se despliega.**
-3. Arma un paquete con el binario y los datos de `Servidor/` (sin el código VB6), unos 10 MB.
+3. Arma un paquete con el binario y los datos de `Servidor/` (sin el código VB6) con
+   `datos-editados/` copiado encima, unos 10 MB.
 4. Lo manda por SSH al VPS, donde [`coverao-deploy.sh`](coverao-deploy.sh):
    - copia los datos a `/opt/coverao/data`;
    - cambia el binario y guarda el anterior en `/opt/coverao/bin/ao-server.prev`;

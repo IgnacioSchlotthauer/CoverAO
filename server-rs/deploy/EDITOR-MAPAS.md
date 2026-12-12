@@ -52,7 +52,7 @@ Una vez compilado también podés ejecutar directamente el programa:
 |---|---|
 | `--datos CARPETA` | Carpeta del repo. Si no la ponés, la busca desde la carpeta actual hacia arriba. |
 | `--salida CARPETA` | Dónde se guardan los mapas editados. Por defecto `datos-editados/Maps/` del repo. |
-| `--escribir-en-repo` | Guarda **directamente** en `Servidor/Maps/` y `Cliente/Recursos/` (ver más abajo). |
+| `--escribir-en-repo` | **No usar**: guarda directo en `Servidor/Maps/` y `Cliente/Recursos/` (ver más abajo). |
 | `--puerto N` | Puerto de la página (por defecto 8765). Usalo si dice "no pude escuchar". |
 | `--host IP` | Por defecto `127.0.0.1` (sólo tu PC). No lo cambies salvo que sepas lo que hacés: el editor no tiene contraseña. |
 | `--no-abrir` | No abre el navegador solo. |
@@ -203,48 +203,34 @@ así que el archivo puede quedar más chico que el original aunque no hayas camb
 Los mapas tienen que ser **iguales en el cliente y en el servidor**. Si no, el jugador ve una
 cosa y el servidor hace otra (paredes que se atraviesan, salidas que no andan).
 
-### Opción A (recomendada): subir `datos-editados/`
+### Subir `datos-editados/`
 
 Lo guardado queda en `datos-editados/Maps/` (`mapaN.csm` y, si hace falta, `mapaN.dat`). Hacé
 commit y push de esa carpeta (`git add datos-editados && git commit -m "Mapa 1" && git push`):
 
 - el pipeline copia esos mapas **encima** de los originales en el servidor y lo reinicia;
 - los `.csm` también van en el parche del cliente, así que los jugadores los reciben solos al abrir
-  el juego.
+  el juego. No hace falta armar ni repartir un ZIP nuevo.
 
 Las mayúsculas no importan (`Mapa869.csm` / `mapa869.csm`): el despliegue reemplaza el original
 sin dejar dos archivos.
 
-### Opción B: que el editor escriba en el repo
+⚠️ **Mapas que el cliente tiene distintos.** Hay 23 mapas en que `Cliente/Recursos` y
+`Servidor/Maps` no coinciden (el editor lo avisa al abrirlos). De esos, el parche **no** le manda
+al cliente la versión editada: el jugador sigue viendo su versión. Cambiar NPCs, salidas,
+bloqueos o triggers anda igual (los maneja el servidor), pero un cambio de gráficos (capas 1 a 4,
+luces, partículas) en esos mapas no lo ve nadie. Hoy están editados así el 20, 112, 194, 770, 778,
+801 y 815.
 
-```sh
-cargo run --release -p ao-editor -- --datos .. --escribir-en-repo
-```
+### `--escribir-en-repo`: no usar
 
-Así, cada vez que guardás, el editor escribe el `.csm` en `Servidor/Maps/` **y** en
-`Cliente/Recursos/` (y el `.dat` en `Servidor/Maps/`). La primera vez que pisa un archivo deja
-una copia del original con `.bak` al final (`mapa1.csm.bak`); las siguientes veces no la toca,
-así que el `.bak` siempre es el original. Para volver atrás, borrá el archivo y sacale el `.bak`
-a la copia. No subas los `.bak` al repo.
+Esa opción escribe directo en `Servidor/Maps/` y `Cliente/Recursos/` (dejando una copia `.bak`
+del original). `Servidor/` tiene los datos originales y **no se toca**: todos los cambios van en
+`datos-editados/`. Si alguna vez se usó por error, borrá el archivo cambiado y sacale el `.bak` a
+la copia. No subas los `.bak` al repo.
 
 > `Cliente/Recursos/Mapas.iao` **no hace falta regenerarlo**: el cliente no lo usa (tiene otro
-> formato y el cliente lee directamente los `mapaN.csm` sueltos de `Recursos/`). Por eso el
-> editor no lo toca.
-
-### Después: servidor y jugadores
-
-1. **Servidor:** `git commit` y `git push` de los mapas cambiados (`Servidor/Maps/…` y
-   `Cliente/Recursos/…`). El pipeline sube los datos al VPS y reinicia el servidor
-   (ver [EDITAR.md](EDITAR.md) y [PIPELINE.md](PIPELINE.md)). Los mapas se cargan al arrancar.
-2. **Jugadores:** si cambiaste mapas del cliente (siempre que cambiás un mapa), hay que **volver
-   a armar y repartir el ZIP del cliente**, porque cada jugador tiene su copia de los mapas:
-
-   ```sh
-   python3 server-rs/tools/armar-cliente.py --ip IP_DEL_VPS --zip dist/CoverAO-cliente.zip
-   ```
-
-   (en Windows: `py server-rs\tools\armar-cliente.py …`). Ver [CLIENTE.md](CLIENTE.md). Quien
-   juegue con el cliente viejo va a ver el mapa viejo.
+> formato y el cliente lee directamente los `mapaN.csm` sueltos de `Recursos/`).
 
 ## 4. Problemas comunes
 
