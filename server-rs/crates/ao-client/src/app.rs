@@ -271,16 +271,15 @@ pub struct VComercioUsu {
 #[derive(Default)]
 pub struct VHerrero {
     pub pestana: usize,
-    pub sel: Option<usize>,
-    pub scroll: usize,
+    /// Elegido y desplazamiento de las grillas (ver [`crate::taller`]).
+    pub paneles: crate::taller::Paneles,
     /// Cantidad a fabricar (vacío = 1; ver [`crate::fabricar`]).
     pub cantidad: String,
 }
 
 #[derive(Default)]
 pub struct VCarpintero {
-    pub sel: Option<usize>,
-    pub scroll: usize,
+    pub paneles: crate::taller::Paneles,
     /// Cantidad a fabricar (vacío = 1).
     pub cantidad: String,
 }

@@ -66,7 +66,7 @@ la sección `[video]` del `coverao.toml`). En Windows con la escala en 125 % o 1
 ve con los píxeles reales de la pantalla, sin estirarse.
 
 **Qué hace cada objeto**: dejá el mouse sobre un objeto del inventario, de la bóveda, del
-comerciante o de la lista del herrero/carpintero y aparece su descripción: tipo, golpe o
+comerciante o de la grilla del herrero/carpintero y aparece su descripción: tipo, golpe o
 defensa, qué hace, nivel mínimo, qué clases no lo pueden usar, valor o precio (o los materiales
 para construirlo) y el texto del objeto.
 
@@ -158,10 +158,16 @@ clic en el inventario.
   la tecla lo usa: las pociones se toman, armas, armaduras, escudos, cascos, anillos y flechas se
   equipan, y los hechizos se preparan para lanzar. Clic derecho en un cuadro lo vacía. Se guardan
   por personaje en `coverao.toml`. Opciones → *Jugabilidad* → *Barra de atajos* la oculta.
-- **Herrería y carpintería: fabricar varios**: al lado de *Construir* hay un campo *Cant.*;
-  con más de 1 el juego manda un pedido cada 0,9 s (el ritmo del macro de trabajo) y se ve
-  "Fabricando X de N" arriba de la ventana. *Detener* lo corta; también se corta solo si te
-  quedás sin materiales o sin energía, o si morís.
+- **Herrería, carpintería, alquimia y sastrería**: la ventana tiene dos cuadros como el
+  inventario. A la izquierda, lo que podés construir (un casillero por objeto; pasá el mouse para
+  ver el nombre y qué es; la ruedita baja la lista). Elegí uno con un clic (doble clic fabrica
+  uno) y a la derecha aparecen los materiales que cuesta, cada uno con su ícono y la cantidad:
+  **en blanco** si la tenés en el inventario, **en rojo** si no te alcanza (pasá el mouse para
+  ver cuántos tenés y cuántos faltan). Por ahora cuenta sólo el inventario, no la bóveda.
+- **Fabricar varios**: al lado de *Construir* hay un campo *Cant.*; los materiales de la
+  derecha se muestran para esa cantidad. Con más de 1 el juego manda un pedido cada 0,9 s (el
+  ritmo del macro de trabajo) y se ve "Fabricando X de N" arriba de la ventana. *Detener* lo
+  corta; también se corta solo si te quedás sin materiales o sin energía, o si morís.
 - **Colores de los nombres**: renegados en gris, imperiales (ciudadanos y Armada Real) en azul,
   milicianos y republicanos en naranja, Fuerzas del Caos en rojo y el staff en amarillo.
 - **Cursores**: el guantelete del viejo para moverte; una mira celeste de precisión al lanzar un
@@ -258,11 +264,15 @@ Se abre con clic en el minimapa (o Opciones → *Mapa del juego*). Arriba hay pe
   de cada ciudad (el cuadradito es el color de su facción: azul la Sagrada Orden, naranja la
   Milicia, rojo el Caos, claro las neutrales). El recuadro amarillo con *Estás acá* es donde
   estás y el punto rojo, vos. Pasá el mouse por un mapa para ver su nombre, cuántas criaturas
-  tiene y el nivel aproximado; clic para ver sus criaturas (vida, experiencia, oro) y qué objetos
-  sueltan con la probabilidad de cada uno.
+  tiene y el nivel aproximado; clic para ver la lista de sus criaturas (nombre y cuántas hay).
+  Clic en una criatura abre su **ficha**: cómo es (su dibujo del juego), una tabla con vida,
+  experiencia, oro, golpe, defensa, poder de ataque, evasión y si es hostil, y los objetos que
+  suelta en casilleros como los del inventario (la cantidad arriba a la izquierda y el porcentaje
+  de que caiga en la esquina de abajo; pasá el mouse para ver el nombre). *Volver* (o Escape)
+  vuelve a la lista.
 - **Dungeons**: todos los dungeons (también los que no están en la grilla del mundo), agrupados
   por nombre con sus pisos, del más fácil al más difícil. El nivel es una estimación hecha con la
-  vida de sus criaturas. Clic en un piso para ver el mismo panel de criaturas y drops.
+  vida de sus criaturas. Clic en un piso para ver el mismo panel de criaturas y sus fichas.
 - **Otros lugares**: mapas que no están en el mapa del mundo (pisos de ciudades, zonas
   especiales, eventos).
 La pestaña donde estás tiene un cuadradito amarillo. Escape cierra.

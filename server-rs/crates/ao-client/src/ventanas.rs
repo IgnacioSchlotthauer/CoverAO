@@ -89,7 +89,12 @@ impl App {
             Vid::Skills => self.v.skills = None,
             Vid::Party => self.v.party = false,
             Vid::MapaLocal => self.v.mapa_local = false,
-            Vid::Mapa => self.v.mapa = false,
+            // Con la ficha de una criatura abierta, Escape vuelve a la lista (C-170).
+            Vid::Mapa => {
+                if !self.cerrar_ficha_mapa() {
+                    self.v.mapa = false;
+                }
+            }
             Vid::Info => self.v.info = None,
             Vid::Peticion => self.v.peticion = None,
             Vid::Cartel => self.v.cartel = None,
@@ -461,38 +466,7 @@ impl App {
     // ------------------------------------------------------------------ Herrería / carpintería
 
     fn v_herrero(&mut self) {
-        let a = r(200.0, 110.0, 400.0, 360.0);
-        if self.ventana(a, "Herrería") {
-            self.v.herrero = None;
-            return;
-        }
-        let Some(mut v) = self.v.herrero.take() else { return };
-        for (i, t) in ["Armas", "Armaduras"].iter().enumerate() {
-            if self.ui.boton(r(a.x + 12.0 + i as f32 * 120.0, a.y + 30.0, 116.0, 22.0), t) {
-                v.pestana = i;
-                v.sel = None;
-                v.scroll = 0;
-            }
-        }
-        let lista = if v.pestana == 0 { self.v.armas_herrero.clone() } else { self.v.armaduras_herrero.clone() };
-        let items: Vec<String> = lista.iter().map(|s| format!("{} (hierro {}, plata {}, oro {})", s.name, s.ling_h, s.ling_p, s.ling_o)).collect();
-        let indices: Vec<i16> = lista.iter().map(|s| s.index).collect();
-        if let Some((i, doble)) = self.ui.lista(r(a.x + 12.0, a.y + 58.0, a.w - 24.0, 246.0), &items, v.sel, &mut v.scroll, 17.0) {
-            v.sel = Some(i);
-            if doble {
-                self.enviar(C::CraftBlacksmith { item: indices[i] });
-            }
-        }
-        let nombres: Vec<String> = lista.iter().map(|s| s.name.clone()).collect();
-        if let Some(n) = self.construir_n_nueva(a, &mut v.cantidad, v.sel.is_some()) {
-            if let Some(i) = v.sel {
-                self.fabricar(false, indices[i], &nombres[i], n);
-            }
-        }
-        if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0), "Cerrar") {
-            return;
-        }
-        self.v.herrero = Some(v);
+        self.v_herrero_taller(false);
     }
 
     /// Cantidad y *Construir* (o *Detener* con una tanda en curso) de la interfaz nueva.
@@ -515,30 +489,7 @@ impl App {
     }
 
     fn v_carpintero(&mut self) {
-        let a = r(200.0, 110.0, 400.0, 360.0);
-        if self.ventana(a, "Carpintería") {
-            self.v.carpintero = None;
-            return;
-        }
-        let Some(mut v) = self.v.carpintero.take() else { return };
-        let items: Vec<String> = self.v.objetos_carp.iter().map(|s| format!("{} (madera {})", s.name, s.madera)).collect();
-        let indices: Vec<i16> = self.v.objetos_carp.iter().map(|s| s.index).collect();
-        if let Some((i, doble)) = self.ui.lista(r(a.x + 12.0, a.y + 32.0, a.w - 24.0, 272.0), &items, v.sel, &mut v.scroll, 17.0) {
-            v.sel = Some(i);
-            if doble {
-                self.enviar(C::CraftCarpenter { item: indices[i] });
-            }
-        }
-        let nombres: Vec<String> = self.v.objetos_carp.iter().map(|s| s.name.clone()).collect();
-        if let Some(n) = self.construir_n_nueva(a, &mut v.cantidad, v.sel.is_some()) {
-            if let Some(i) = v.sel {
-                self.fabricar(true, indices[i], &nombres[i], n);
-            }
-        }
-        if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0), "Cerrar") {
-            return;
-        }
-        self.v.carpintero = Some(v);
+        self.v_carpintero_taller(false);
     }
 
     // ------------------------------------------------------------------ Listas

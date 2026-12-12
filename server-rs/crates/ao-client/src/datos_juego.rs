@@ -66,6 +66,12 @@ pub struct NpcInfo {
     pub min_hit: i32,
     pub max_hit: i32,
     pub defensa: i32,
+    /// `PoderAtaque` y `PoderEvasion` (0 si no vinieron).
+    pub poder_ataque: i32,
+    pub poder_evasion: i32,
+    /// `Body` y `Head` de `NPCs.dat`, para dibujarla (0 en un archivo viejo).
+    pub cuerpo: i32,
+    pub cabeza: i32,
     pub drops: Vec<DropInfo>,
 }
 
@@ -181,6 +187,7 @@ mod tests {
     const EJEMPLO: &str = r#"{"version":1,
         "objetos":{"38":{"nombre":"Poción Roja","tipo":11,"grh":542,"valor":20,"efecto":"Cura 30 de vida","algo_nuevo":1}},
         "npcs":{"501":{"nombre":"Lobo","vida":75,"exp":23000,"oro":120,"hostil":true,"atacable":true,"tipo":0,
+            "cuerpo":10,"cabeza":0,"poder_ataque":80,"poder_evasion":50,
             "drops":[{"obj":414,"nombre":"Piel de Lobo","cantidad":1,"probabilidad":0.09}]}},
         "mapas":{"1":{"nombre":"Ullathorpe","zona":"ciudad","pk":true,"npcs":[{"npc":501,"cantidad":3}]}}}"#;
 
@@ -191,6 +198,7 @@ mod tests {
         assert_eq!(d.objeto(38).unwrap().clases_prohibidas, Vec::<String>::new());
         let lobo = d.npc(501).unwrap();
         assert_eq!((lobo.exp, lobo.oro), (23000, 120));
+        assert_eq!((lobo.cuerpo, lobo.cabeza, lobo.poder_ataque, lobo.poder_evasion), (10, 0, 80, 50));
         assert_eq!(porcentaje(lobo.drops[0].probabilidad), "9%");
         assert_eq!(d.mapa(1).unwrap().npcs[0], NpcEnMapa { npc: 501, cantidad: 3 });
         assert!(d.mapa(2).is_none());

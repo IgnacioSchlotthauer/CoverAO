@@ -195,8 +195,10 @@ pub struct Vista {
     pub datos: Option<crate::datos_juego::DatosJuego>,
     /// Mapa elegido con un click (se muestra su panel).
     pub elegido: Option<i16>,
-    /// Criatura abierta en el panel (se ven sus drops).
+    /// Criatura abierta en el panel: se ve su ficha (imagen, datos y drops) en vez de la lista.
     pub npc_abierto: Option<i32>,
+    /// Desplazamiento de la ficha de la criatura, en píxeles.
+    pub scroll_ficha: f32,
     /// Desplazamiento de la lista del panel, en píxeles.
     pub scroll: f32,
     /// Desplazamiento de la lista de dungeons / otros lugares, en píxeles.
@@ -242,7 +244,7 @@ impl Estado {
                     t
                 };
                 let tex = [tex(&mm.superficie), tex(&mm.inframundo)];
-                Estado::Listo(Box::new(Vista { mm, tex, datos, elegido: None, npc_abierto: None, scroll: 0.0, lista_scroll: 0.0 }))
+                Estado::Listo(Box::new(Vista { mm, tex, datos, elegido: None, npc_abierto: None, scroll_ficha: 0.0, scroll: 0.0, lista_scroll: 0.0 }))
             }
             Err(e) => Estado::Error(e),
         };
@@ -268,8 +270,6 @@ const ANCHO_PANEL: f32 = 300.0;
 enum Fila<'a> {
     Titulo(String),
     Criatura(i32, u32, &'a NpcInfo),
-    Drop(i32, String, i32, f64),
-    SinDrops,
     Habitante(u32, &'a NpcInfo),
     Texto(String, Color),
 }
@@ -278,9 +278,8 @@ impl Fila<'_> {
     fn alto(&self) -> f32 {
         match self {
             Fila::Titulo(_) => 22.0,
-            Fila::Criatura(..) => 34.0,
-            Fila::Drop(..) => 20.0,
-            Fila::SinDrops | Fila::Habitante(..) | Fila::Texto(..) => 16.0,
+            Fila::Criatura(..) => 19.0,
+            Fila::Habitante(..) | Fila::Texto(..) => 16.0,
         }
     }
 }
@@ -753,6 +752,18 @@ impl App {
         self.ui.borde(r(a.x + 3.0, a.y + 3.0, a.w - 6.0, a.h - 6.0), C_BORDE_OSCURO);
         let dentro = r(a.x + 6.0, a.y + 6.0, a.w - 12.0, a.h - 12.0);
         self.ui.rect(dentro, PERGAMINO);
+        if let Some(id) = v.npc_abierto {
+            let c = v.datos.as_ref().and_then(|d| d.npc(id)).cloned();
+            match c {
+                Some(c) => {
+                    if self.ficha_npc(v, a, dentro, n, id, &c) {
+                        v.npc_abierto = None;
+                    }
+                    return false;
+                }
+                None => v.npc_abierto = None,
+            }
+        }
         let x = dentro.x + 8.0;
         let ancho = dentro.w - 16.0;
         let datos: Option<&DatosJuego> = v.datos.as_ref();
@@ -831,22 +842,6 @@ impl App {
                 }
                 for (id, k, c) in criaturas {
                     filas.push(Fila::Criatura(id, k, c));
-                    if v.npc_abierto == Some(id) {
-                        if c.drops.is_empty() {
-                            filas.push(Fila::SinDrops);
-                        }
-                        for dr in &c.drops {
-                            let grh = d.objeto(dr.obj).map(|o| o.grh).unwrap_or(0);
-                            filas.push(Fila::Drop(grh, dr.nombre.clone(), dr.cantidad, dr.probabilidad));
-                        }
-                    }
-                }
-                if v.npc_abierto.and_then(|id| d.npc(id)).is_some_and(|c| !c.drops.is_empty()) {
-                    filas.push(Fila::Texto(String::new(), C_GRIS));
-                    let nota = "El porcentaje de cada objeto es su probabilidad de caer cada vez que muere la criatura (cada objeto se tira por separado, con la cantidad entera).";
-                    for l in self.ui.envolver(nota, ancho, 12.0) {
-                        filas.push(Fila::Texto(l, C_GRIS));
-                    }
                 }
                 if !habitantes.is_empty() {
                     filas.push(Fila::Titulo("Habitantes".into()));
@@ -880,42 +875,23 @@ impl App {
                         self.ui.rect(r(x, fy + 19.0, ancho, 1.0), C_BORDE_OSCURO);
                     }
                     Fila::Criatura(id, k, c) => {
-                        let abierta = v.npc_abierto == Some(*id);
-                        if abierta {
-                            self.ui.rect(fila, Color::new(0.55, 0.40, 0.15, 0.35));
-                        } else if encima {
-                            self.ui.rect(fila, Color::new(1.0, 1.0, 1.0, 0.07));
-                        }
-                        let flecha = if abierta { "-" } else { "+" };
-                        self.ui.texto_ex(flecha, x + 1.0, fy + 1.0, 13.0, C_BORDE, true);
-                        let col = if c.hostil { ROJIZO } else { C_TEXTO };
-                        let t = if *k > 1 { format!("{} ×{k}", c.nombre) } else { c.nombre.clone() };
-                        self.ui.texto_ex(&cortar(&self.ui, &t, ancho - 14.0, 13.0), x + 14.0, fy + 1.0, 13.0, col, true);
-                        let st = format!("Vida {} · Exp {} · Oro {}", miles(c.vida), miles(c.exp), miles(c.oro));
-                        self.ui.texto(&cortar(&self.ui, &st, ancho - 14.0, 11.0), x + 14.0, fy + 17.0, 11.0, C_GRIS);
                         if encima {
-                            let suelta = if c.drops.is_empty() { "no suelta objetos" } else { "click para ver qué suelta" };
-                            ayuda = Some(format!("{}: golpe {}-{}, defensa {} — {suelta}", c.nombre, c.min_hit, c.max_hit, c.defensa));
+                            self.ui.rect(fila, Color::new(1.0, 1.0, 1.0, 0.07));
+                            self.ui.borde(fila, C_BORDE_OSCURO);
+                        }
+                        let col = if c.hostil { ROJIZO } else { C_TEXTO };
+                        let cant = format!("×{k}");
+                        let cw = self.ui.ancho_texto_ex(&cant, 12.0, true);
+                        self.ui.texto_ex(&cortar(&self.ui, &c.nombre, ancho - cw - 10.0, 13.0), x + 2.0, fy + 2.0, 13.0, col, true);
+                        self.ui.texto_ex(&cant, x + ancho - cw - 4.0, fy + 3.0, 12.0, AMARILLO, true);
+                        if encima {
+                            ayuda = Some(format!("{}: click para ver su ficha (vida, golpe, defensa y lo que suelta)", c.nombre));
                             if self.ui.click && !self.ui.click_usado {
                                 self.ui.click_usado = true;
-                                abrir = Some(if abierta { None } else { Some(*id) });
+                                abrir = Some(*id);
                             }
                         }
                     }
-                    Fila::Drop(grh, nombre, cant, p) => {
-                        if *grh > 0 {
-                            self.grh_ui(*grh, x + 14.0, fy + 2.0, 16.0, 16.0, WHITE);
-                        }
-                        let pt = porcentaje(*p);
-                        let pw = self.ui.ancho_texto_ex(&pt, 12.0, true);
-                        let t = if *cant > 1 { format!("{nombre} ×{}", miles(*cant as i64)) } else { nombre.clone() };
-                        self.ui.texto(&cortar(&self.ui, &t, ancho - 40.0 - pw, 12.0), x + 34.0, fy + 3.0, 12.0, C_TEXTO);
-                        self.ui.texto_ex(&pt, x + ancho - pw, fy + 3.0, 12.0, AMARILLO, true);
-                        if encima {
-                            ayuda = Some(format!("{nombre}: {pt} de probabilidad cada vez que muere (cada objeto por separado)"));
-                        }
-                    }
-                    Fila::SinDrops => self.ui.texto("No suelta objetos.", x + 14.0, fy + 1.0, 12.0, C_GRIS),
                     Fila::Habitante(k, c) => {
                         let t = if *k > 1 { format!("{} ×{k}", c.nombre) } else { c.nombre.clone() };
                         self.ui.texto(&cortar(&self.ui, &t, ancho, 12.0), x, fy + 1.0, 12.0, C_TEXTO);
@@ -926,8 +902,10 @@ impl App {
             fy += al;
         }
         self.ui.recortar(None);
-        if let Some(a) = abrir {
-            v.npc_abierto = a;
+        if let Some(id) = abrir {
+            self.son.wav_nombre("click", 0);
+            v.npc_abierto = Some(id);
+            v.scroll_ficha = 0.0;
         }
         if let Some(t) = ayuda {
             self.ui.ayuda = Some(t);
@@ -952,6 +930,165 @@ impl App {
     }
 }
 
+
+/// Columnas de la grilla de drops en la ficha de una criatura.
+fn columnas_drops(ancho: f32) -> usize {
+    ((ancho / crate::grilla::LADO).floor() as usize).max(1)
+}
+
+/// Filas de la tabla de una criatura: (dato, valor, color del valor).
+pub fn tabla_npc(c: &NpcInfo) -> Vec<(&'static str, String, Color)> {
+    let mut t = vec![
+        ("Vida", miles(c.vida), C_TEXTO),
+        ("Experiencia", miles(c.exp), C_TEXTO),
+        ("Oro", miles(c.oro), AMARILLO),
+        ("Golpe", if c.min_hit == c.max_hit { c.max_hit.to_string() } else { format!("{}-{}", c.min_hit, c.max_hit) }, C_TEXTO),
+        ("Defensa", c.defensa.to_string(), C_TEXTO),
+    ];
+    if c.poder_ataque > 0 {
+        t.push(("Poder de ataque", c.poder_ataque.to_string(), C_TEXTO));
+    }
+    if c.poder_evasion > 0 {
+        t.push(("Evasión", c.poder_evasion.to_string(), C_TEXTO));
+    }
+    t.push(if c.hostil { ("Hostil", "Sí".to_string(), ROJIZO) } else { ("Hostil", "No".to_string(), VERDE) });
+    t
+}
+
+impl App {
+    /// Si está abierta la ficha de una criatura en el mapa del mundo, la cierra (vuelve a la
+    /// lista) y devuelve `true`: así Escape vuelve atrás en vez de cerrar el mapa.
+    pub fn cerrar_ficha_mapa(&mut self) -> bool {
+        if let Estado::Listo(v) = &mut self.mapa_mundo {
+            if v.npc_abierto.take().is_some() {
+                return true;
+            }
+        }
+        false
+    }
+
+    /// Ficha de la criatura `id` en el panel del mapa `n` (C-170): su imagen, la tabla con lo
+    /// que da y cómo pega, y los objetos que suelta en casilleros como los del inventario con
+    /// la probabilidad en la esquina. Devuelve `true` con *Volver*.
+    fn ficha_npc(&mut self, v: &mut Vista, a: R, dentro: R, n: i16, id: i32, c: &NpcInfo) -> bool {
+        use crate::grilla::{self, LADO};
+        let x = dentro.x + 8.0;
+        let ancho = dentro.w - 16.0;
+        let datos = v.datos.as_ref();
+        let mut y = dentro.y + 6.0;
+        let t = cortar(&self.ui, &c.nombre, ancho, 15.0);
+        self.ui.texto_ex(&t, x, y, 15.0, if c.hostil { ROJIZO } else { C_TITULO }, true);
+        y += 19.0;
+        let cuantas: u32 = datos.and_then(|d| d.mapa(n as i32)).map(|m| m.npcs.iter().filter(|e| e.npc == id).map(|e| e.cantidad).sum()).unwrap_or(0);
+        let mut sub = format!("Mapa {n}");
+        if cuantas > 0 {
+            sub.push_str(&format!(" · {cuantas} en este mapa"));
+        }
+        self.ui.texto(&sub, x, y, 12.0, C_GRIS);
+        y += 17.0;
+        self.ui.rect(r(x, y, ancho, 1.0), C_BORDE_OSCURO);
+        y += 6.0;
+
+        let volver = r(dentro.x + dentro.w / 2.0 - 50.0, dentro.y + dentro.h - 28.0, 100.0, 22.0);
+        let zona = r(dentro.x + 2.0, y, dentro.w - 4.0, volver.y - 6.0 - y);
+        // Alto de todo para el desplazamiento.
+        let filas_tabla = tabla_npc(c);
+        let alto_tabla = (filas_tabla.len() as f32 * 16.0).max(112.0);
+        let cols = columnas_drops(ancho);
+        let filas_drops = c.drops.len().div_ceil(cols);
+        let nota = "El porcentaje es la probabilidad de que caiga cada vez que muere la criatura (cada objeto se tira por separado, con la cantidad entera).";
+        let lineas_nota = if c.drops.is_empty() { Vec::new() } else { self.ui.envolver(nota, ancho, 11.0) };
+        let total = alto_tabla + 12.0 + 22.0 + (filas_drops.max(1) as f32) * LADO + 8.0 + lineas_nota.len() as f32 * 14.0 + 4.0;
+        let max = (total - zona.h).max(0.0);
+        if zona.contiene(self.ui.mouse) && self.ui.rueda != 0.0 {
+            v.scroll_ficha -= self.ui.rueda.signum() * 34.0;
+        }
+        v.scroll_ficha = v.scroll_ficha.clamp(0.0, max);
+        self.ui.recortar(Some(zona));
+        let mut cy = zona.y - v.scroll_ficha;
+
+        // Imagen: cuerpo y cabeza mirando al sur, como se ve en el juego.
+        let marco = r(x, cy, 112.0, alto_tabla);
+        self.ui.rect(marco, Color::new(0.0, 0.0, 0.0, 0.75));
+        self.ui.borde(marco, C_BORDE_OSCURO);
+        let visible = r(marco.x + 1.0, marco.y.max(zona.y), marco.w - 2.0, (marco.y + marco.h - 1.0).min(zona.y + zona.h) - marco.y.max(zona.y));
+        let hay = visible.h > 0.0 && {
+            let caja = r(marco.x + 1.0, marco.y + 1.0, marco.w - 2.0, marco.h - 2.0);
+            self.dibujar_criatura_en(c.cuerpo, c.cabeza, caja, visible)
+        };
+        if !hay {
+            self.ui.texto_centrado("Sin imagen", marco.x + marco.w / 2.0, marco.y + marco.h / 2.0 - 6.0, 11.0, C_GRIS);
+        }
+        self.ui.recortar(Some(zona));
+
+        // Tabla.
+        let tx = marco.x + marco.w + 8.0;
+        let tw = x + ancho - tx;
+        let tabla = r(tx, cy, tw, filas_tabla.len() as f32 * 16.0);
+        self.ui.rect(tabla, Color::new(0.0, 0.0, 0.0, 0.30));
+        for (k, (dato, valor, col)) in filas_tabla.iter().enumerate() {
+            let fy = cy + k as f32 * 16.0;
+            if k % 2 == 1 {
+                self.ui.rect(r(tx, fy, tw, 16.0), Color::new(1.0, 1.0, 1.0, 0.05));
+            }
+            if k > 0 {
+                self.ui.rect(r(tx, fy, tw, 1.0), Color::new(0.30, 0.24, 0.14, 0.6));
+            }
+            self.ui.texto(dato, tx + 4.0, fy + 2.0, 11.0, C_GRIS);
+            let vw = self.ui.ancho_texto_ex(valor, 11.0, true);
+            self.ui.texto_ex(valor, tx + tw - vw - 4.0, fy + 2.0, 11.0, *col, true);
+        }
+        self.ui.borde(tabla, C_BORDE_OSCURO);
+        cy += alto_tabla + 12.0;
+
+        // Drops.
+        self.ui.texto_ex(&format!("Objetos que suelta ({})", c.drops.len()), x, cy + 3.0, 13.0, C_TITULO, true);
+        self.ui.rect(r(x, cy + 19.0, ancho, 1.0), C_BORDE_OSCURO);
+        cy += 22.0;
+        let mut ayuda = None;
+        if c.drops.is_empty() {
+            self.ui.texto("No suelta objetos.", x + 2.0, cy + 8.0, 12.0, C_GRIS);
+        }
+        let gx = x + (ancho - cols as f32 * LADO) / 2.0;
+        for (i, dr) in c.drops.iter().enumerate() {
+            let cel = r(gx + (i % cols) as f32 * LADO, cy + (i / cols) as f32 * LADO, LADO, LADO);
+            if cel.y + cel.h < zona.y || cel.y > zona.y + zona.h {
+                continue;
+            }
+            self.fondo_casillero(cel);
+            let grh = datos.and_then(|d| d.objeto(dr.obj)).map(|o| o.grh).unwrap_or(0);
+            let pt = porcentaje(dr.probabilidad);
+            let cant = miles(dr.cantidad as i64);
+            self.casillero(cel, grh, &dr.nombre, Some((&cant, grilla::BLANCO)), Some(&pt), false);
+            if cel.contiene(self.ui.mouse) && zona.contiene(self.ui.mouse) {
+                self.ui.borde(cel, C_BORDE);
+                let t = if dr.cantidad > 1 { format!("{} ×{cant}", dr.nombre) } else { dr.nombre.clone() };
+                ayuda = Some(format!("{t}: {pt} de probabilidad cada vez que muere"));
+            }
+        }
+        cy += filas_drops.max(1) as f32 * LADO + 8.0;
+        for l in &lineas_nota {
+            self.ui.texto(l, x, cy, 11.0, C_GRIS);
+            cy += 14.0;
+        }
+        self.ui.recortar(None);
+        if let Some(t) = ayuda {
+            self.ui.ayuda = Some(t);
+        }
+        if max > 0.0 {
+            let barra = r(zona.x + zona.w - 4.0, zona.y, 3.0, zona.h);
+            self.ui.rect(barra, Color::new(0.0, 0.0, 0.0, 0.5));
+            let hh = (zona.h * zona.h / total).max(12.0);
+            let by = zona.y + (zona.h - hh) * (v.scroll_ficha / max);
+            self.ui.rect(r(barra.x, by, 3.0, hh), C_BORDE);
+        }
+        let volver_click = self.ui.boton(volver, "Volver");
+        if a.contiene(self.ui.mouse) && self.ui.click {
+            self.ui.click_usado = true;
+        }
+        volver_click
+    }
+}
 
 impl App {
     /// Pestañas Dungeons y Otros lugares: la lista de lugares (agrupados por nombre) a la

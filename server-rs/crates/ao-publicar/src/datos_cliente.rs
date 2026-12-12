@@ -99,6 +99,12 @@ pub struct Npc {
     pub min_hit: i32,
     pub max_hit: i32,
     pub defensa: i32,
+    /// `PoderAtaque` y `PoderEvasion` (0 si no están).
+    pub poder_ataque: i32,
+    pub poder_evasion: i32,
+    /// `Body` y `Head`: para dibujar la criatura en el cliente (cuerpo y cabeza mirando al sur).
+    pub cuerpo: i32,
+    pub cabeza: i32,
     pub drops: Vec<Drop>,
 }
 
@@ -399,6 +405,10 @@ fn leer_npc(leer: &IniReader, n: i32, objetos: &BTreeMap<i32, Objeto>) -> Option
         min_hit: val(&g("MinHIT")) as i32,
         max_hit: val(&g("MaxHIT")) as i32,
         defensa: val(&g("DEF")) as i32,
+        poder_ataque: val(&g("PoderAtaque")) as i32,
+        poder_evasion: val(&g("PoderEvasion")) as i32,
+        cuerpo: val(&g("Body")) as i32,
+        cabeza: val(&g("Head")) as i32,
         drops,
     })
 }
@@ -629,6 +639,10 @@ mod tests {
         assert_eq!(lobo.exp, 115 * 200);
         assert_eq!(lobo.oro, 3 * 40);
         assert!(lobo.hostil);
+        // Head=0, Body=10, MinHIT=12, MaxHIT=18, DEF=8, PoderAtaque=80, PoderEvasion=50.
+        assert_eq!((lobo.cuerpo, lobo.cabeza), (10, 0));
+        assert_eq!((lobo.min_hit, lobo.max_hit, lobo.defensa), (12, 18, 8));
+        assert_eq!((lobo.poder_ataque, lobo.poder_evasion), (80, 50));
         assert_eq!(
             lobo.drops,
             vec![Drop {

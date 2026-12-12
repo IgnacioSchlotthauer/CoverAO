@@ -2481,6 +2481,56 @@ minería y fundición, asignar skills libres, herrería (3 dagas, "Fabricando 2 
 administrar un clan, /ENLISTAR (respuestas del servidor), misiones de Aleroy y Markman, mapa del
 mundo (mapas, criaturas y drops), amigos, comercio entre usuarios y torneo de dos jugadores.
 
+## C-170 — Mapa del mundo: lista simple de criaturas y ficha de cada una
+
+Pedido del dueño: "que sea una lista, más simple; una vez que clickeás el NPC, que aparezca una
+imagen de cómo es, una tabla con lo que otorga y sus daños y defensas y una tabla como si fuera el
+inventario con las cosas que dropea y en una esquina el porcentaje de drop".
+- El panel del mapa lista las criaturas en una línea cada una (nombre, en rojizo si es hostil, y
+  "×N" a la derecha); ya no se despliegan los drops dentro de la lista.
+- Clic en una criatura abre su ficha en el mismo panel (`mapa_mundo.rs`, `ficha_npc`): el nombre y
+  cuántas hay en el mapa; su dibujo con los gráficos del juego, cuerpo y cabeza mirando al sur
+  como `Char_Render` (`pantallas.rs`, `dibujar_criatura_en`: se achica si no entra, se agranda
+  hasta ×3 si es chica); una tabla con vida, experiencia, oro, golpe mín-máx, defensa, poder de
+  ataque y evasión (si los tiene) y si es hostil (`tabla_npc`); y los drops en casilleros como los
+  del inventario (`grilla.rs`): ícono, cantidad arriba a la izquierda con la letra y el contorno
+  del inventario, el porcentaje en la esquina de abajo a la derecha y el nombre al pasar el mouse.
+  Sin drops dice "No suelta objetos." *Volver*, o Escape (`cerrar_ficha_mapa`, también desde
+  `cerrar_ventana`), vuelve a la lista; otro Escape cierra el mapa.
+- Datos: `ao-publicar datos-cliente` agrega a cada NPC `cuerpo` y `cabeza` (`Body`/`Head` de
+  `NPCs.dat`) y `poder_ataque`/`poder_evasion` (`PoderAtaque`/`PoderEvasion`) en
+  `Init/coverao-datos.json`. Un archivo viejo sin esas claves se sigue leyendo (quedan en 0: la
+  ficha dice "Sin imagen" y no muestra esas dos filas). Tests: `datos_del_servidor` (Lobo: cuerpo
+  10, cabeza 0, golpe 12-18, DEF 8, 80/50) y `leer_ejemplo`.
+
+## C-171 — Herrería, carpintería, alquimia y sastrería con dos grillas tipo inventario
+
+Pedido del dueño: "dos espacios similares al inventario, de un lado lo que se va a construir y
+cuántos ítems de cada uno cuesta. Si la cantidad aparece en blanco es porque los tengo disponibles
+en el inventario de mano y si está en rojo es porque no."
+- Las cuatro ventanas (clásica, clásica exacta y nueva) usan `taller.rs::ventana_taller`: a la
+  izquierda la grilla de lo que se puede construir (5×6 casilleros con el ícono de
+  `coverao-datos.json` o del inventario, ruedita y barra para bajar, el elegido con el marco del
+  gráfico 2 como en el inventario, la ayuda del objeto al pasar el mouse); a la derecha el elegido
+  (ícono, nombre y qué hace) y sus materiales en casilleros con la cantidad en **blanco** si alcanza
+  con el inventario y en **rojo** si no (al pasar el mouse: cuántos hacen falta, cuántos hay y
+  cuántos faltan). La herrería conserva las pestañas Armas/Armaduras (la elegida queda marcada).
+- La cantidad (*Cant.*), *Construir*/*Detener*, *Salir*/*Cerrar* y "Fabricando X de N" siguen como
+  antes y mandan lo mismo (`CraftBlacksmith`/`CraftCarpenter`, C-001). Los materiales se muestran
+  para la cantidad escrita ("Cuesta (para 12)"). Doble clic en un casillero fabrica uno (antes sólo
+  en la interfaz nueva).
+- Los materiales salen de lo que manda el servidor: lingotes de hierro/plata/oro (386-388) de
+  `BlacksmithWeapons`/`BlacksmithArmors`, leña (58) de `CarpenterObjects` y los de la receta de
+  `RecetasOficio` (`Construible`). Se cuentan con `taller::disponibles` (casilleros del mismo objeto
+  se suman) y `taller::alcanza(materiales, veces, disponible)`.
+- **Pendiente** (pedido del dueño "a futuro"): contar también la bóveda. `alcanza` ya recibe el
+  conteo de afuera; falta que `App::materiales_disponibles` sume el banco, y el cliente sólo conoce
+  la bóveda mientras está abierta (habría que pedírsela al servidor al abrir el taller). Test
+  `blanco_si_alcanza_rojo_si_no` (incluye un conteo con bóveda sumada).
+- Probado en pantalla (800×600, 1024×768 y pantalla completa 1920×1080; clásica mejorada, clásica
+  exacta y nueva) con un GM: 2 dagas (55 lingotes después de 65), 1 flecha, alquimia (receta de
+  poción violeta con las raíces en rojo).
+
 ## D-270 — Guardias "de nivel 50": letales para menores de 40, pelea para un 40 equipado
 
 Pedido del dueño: los guardias de facción tienen que ser de nivel 50; por debajo de nivel 40

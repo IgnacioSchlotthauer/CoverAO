@@ -11,6 +11,7 @@ use macroquad::prelude::*;
 
 use crate::app::*;
 use crate::clasica::rgb as rgb_c;
+use crate::taller::{Construible, Taller, Ventana};
 use crate::ui::{self, r, OpcCampo, R};
 
 const NUMERO: OpcCampo = OpcCampo { clave: false, max: 10, solo_numeros: true };
@@ -204,79 +205,35 @@ impl App {
 
     // ------------------------------------------------------------------ frmHerrero / frmCarp
 
-    /// `frmHerrero` (298×239).
+    /// `frmHerrero`, con las dos grillas tipo inventario (C-170, [`crate::taller`]).
     pub fn v_herrero_clasico(&mut self) {
-        let a = centrado(298.0, 239.0);
-        if self.ventana(a, "Herrero") {
-            self.v.herrero = None;
-            return;
-        }
-        let Some(mut v) = self.v.herrero.take() else { return };
-        if self.ui.boton(sub(a, 14.0, 14.0, 114.0, 29.0), "Armas") {
-            v.pestana = 0;
-            v.sel = None;
-            v.scroll = 0;
-        }
-        if self.ui.boton(sub(a, 158.0, 14.0, 114.0, 29.0), "Armaduras") {
-            v.pestana = 1;
-            v.sel = None;
-            v.scroll = 0;
-        }
-        let lista = if v.pestana == 0 { self.v.armas_herrero.clone() } else { self.v.armaduras_herrero.clone() };
-        let items: Vec<String> = lista.iter().map(|s| format!("{} ({},{},{})", s.name, s.ling_h, s.ling_p, s.ling_o)).collect();
-        let indices: Vec<i16> = lista.iter().map(|s| s.index).collect();
-        let l = sub(a, 10.0, 54.0, 272.0, 134.0);
-        if let Some((i, _)) = self.ui.lista(l, &items, v.sel, &mut v.scroll, FILA) {
-            v.sel = Some(i);
-        }
-        if let Some(s) = self.fila_lista(l, v.scroll, lista.len()).map(|i| lista[i].clone()) {
-            let mut falta = vec![];
-            for (n, que) in [(s.ling_h, "lingotes de hierro"), (s.ling_p, "lingotes de plata"), (s.ling_o, "lingotes de oro")] {
-                if n > 0 {
-                    falta.push(format!("{n} {que}"));
-                }
-            }
-            self.ayuda_construir(s.index, &s.name, &falta.join(", "));
-        }
-        if self.ui.boton(sub(a, 8.0, 201.0, 100.0, 29.0), "Salir") {
-            return;
-        }
-        let nombres: Vec<String> = lista.iter().map(|s| s.name.clone()).collect();
-        if let Some(n) = self.construir_n(a, sub(a, 112.0, 201.0, 52.0, 29.0), sub(a, 168.0, 201.0, 114.0, 29.0), &mut v.cantidad, v.sel.is_some()) {
-            if let Some(i) = v.sel {
-                self.fabricar(false, indices[i], &nombres[i], n);
-            }
-        }
-        self.v.herrero = Some(v);
+        self.v_herrero_taller(true);
     }
 
-    /// `frmCarp` (310×211).
+    /// `frmCarp`, con las dos grillas tipo inventario.
     pub fn v_carpintero_clasico(&mut self) {
-        let a = centrado(310.0, 211.0);
-        if self.ventana(a, "Carpintero") {
-            self.v.carpintero = None;
-            return;
+        self.v_carpintero_taller(true);
+    }
+
+    pub(crate) fn v_herrero_taller(&mut self, clasica: bool) {
+        let Some(mut v) = self.v.herrero.take() else { return };
+        let fuente = if v.pestana == 0 { &self.v.armas_herrero } else { &self.v.armaduras_herrero };
+        let lista: Vec<Construible> = fuente.iter().map(Construible::de_herreria).collect();
+        let titulo = if clasica { "Herrero" } else { "Herrería" };
+        let w = Ventana { titulo, taller: Taller::Herreria, pestana: Some(&mut v.pestana), lista: &lista, paneles: &mut v.paneles, cantidad: &mut v.cantidad };
+        if !self.ventana_taller(clasica, w) {
+            self.v.herrero = Some(v);
         }
+    }
+
+    pub(crate) fn v_carpintero_taller(&mut self, clasica: bool) {
         let Some(mut v) = self.v.carpintero.take() else { return };
-        let items: Vec<String> = self.v.objetos_carp.iter().map(|s| format!("{} ({})", s.name, s.madera)).collect();
-        let indices: Vec<i16> = self.v.objetos_carp.iter().map(|s| s.index).collect();
-        let l = sub(a, 18.0, 16.0, 272.0, 147.0);
-        if let Some((i, _)) = self.ui.lista(l, &items, v.sel, &mut v.scroll, FILA) {
-            v.sel = Some(i);
+        let lista: Vec<Construible> = self.v.objetos_carp.iter().map(Construible::de_carpinteria).collect();
+        let titulo = if clasica { "Carpintero" } else { "Carpintería" };
+        let w = Ventana { titulo, taller: Taller::Carpinteria, pestana: None, lista: &lista, paneles: &mut v.paneles, cantidad: &mut v.cantidad };
+        if !self.ventana_taller(clasica, w) {
+            self.v.carpintero = Some(v);
         }
-        if let Some(s) = self.fila_lista(l, v.scroll, self.v.objetos_carp.len()).map(|i| self.v.objetos_carp[i].clone()) {
-            self.ayuda_construir(s.index, &s.name, &format!("{} de leña", s.madera));
-        }
-        if self.ui.boton(sub(a, 17.0, 178.0, 100.0, 29.0), "Salir") {
-            return;
-        }
-        let nombres: Vec<String> = self.v.objetos_carp.iter().map(|s| s.name.clone()).collect();
-        if let Some(n) = self.construir_n(a, sub(a, 120.0, 178.0, 52.0, 29.0), sub(a, 176.0, 178.0, 114.0, 29.0), &mut v.cantidad, v.sel.is_some()) {
-            if let Some(i) = v.sel {
-                self.fabricar(true, indices[i], &nombres[i], n);
-            }
-        }
-        self.v.carpintero = Some(v);
     }
 
     /// Campo de cantidad (`cant`) y botón *Construir* (`boton`) de herrería y carpintería; con

@@ -175,6 +175,55 @@ impl App {
         }
     }
 
+    /// Una criatura como se ve en el juego parada mirando al sur (cuerpo y cabeza, primer
+    /// cuadro, centrados sobre la baldosa como `Char_Render`), achicada si no entra en `caja` y
+    /// agrandada (hasta ×3) si es chica, recortada a `recorte`. `false` si
+    /// no tiene gráfico.
+    pub fn dibujar_criatura_en(&mut self, cuerpo: i32, cabeza: i32, caja: R, recorte: R) -> bool {
+        const SUR: usize = 2;
+        let c = self.r.cuerpos.get(cuerpo.max(0) as usize).cloned().unwrap_or_default();
+        let g_cabeza = self.r.cabezas.get(cabeza.max(0) as usize).map(|h| h[SUR] as i32).unwrap_or(0);
+        // (gráfico, x, y, ancho, alto) con la baldosa en (0, 0).
+        let mut partes: Vec<(i32, f32, f32, f32, f32)> = Vec::new();
+        for (g, dx, dy) in [(c.caminar[SUR] as i32, 0.0, 0.0), (g_cabeza, c.cabeza_x as f32, c.cabeza_y as f32)] {
+            if g <= 0 {
+                continue;
+            }
+            let Some(anim) = self.r.graficos.get(g) else { continue };
+            let (tw, th) = (anim.tile_ancho(), anim.tile_alto());
+            let Some(f) = self.r.graficos.cuadro(g, 0) else { continue };
+            let (w, h) = (f.ancho as f32, f.alto as f32);
+            if w <= 0.0 || h <= 0.0 {
+                continue;
+            }
+            let x = if tw != 1.0 { -(tw * 16.0).floor() + 16.0 } else { 0.0 };
+            let y = if th != 1.0 { -(th * 32.0).floor() + 32.0 } else { 0.0 };
+            partes.push((g, x + dx, y + dy, w, h));
+        }
+        if partes.is_empty() {
+            return false;
+        }
+        let x0 = partes.iter().map(|p| p.1).fold(f32::MAX, f32::min);
+        let y0 = partes.iter().map(|p| p.2).fold(f32::MAX, f32::min);
+        let x1 = partes.iter().map(|p| p.1 + p.3).fold(f32::MIN, f32::max);
+        let y1 = partes.iter().map(|p| p.2 + p.4).fold(f32::MIN, f32::max);
+        let (bw, bh) = (x1 - x0, y1 - y0);
+        // Los cuadros traen margen transparente: de ×2 para arriba se agranda de a enteros (se ve
+        // nítido); entre ×1 y ×2 se usa lo que entra para que no quede chica.
+        let mut s = ((caja.w - 4.0) / bw).min((caja.h - 4.0) / bh).min(3.0);
+        if s >= 2.0 {
+            s = s.floor();
+        }
+        let ox = (caja.x + (caja.w - bw * s) / 2.0).round();
+        let oy = (caja.y + (caja.h - bh * s) / 2.0).round();
+        self.ui.recortar(Some(recorte));
+        for (g, x, y, w, h) in partes {
+            self.grh_ui(g, ox + (x - x0) * s, oy + (y - y0) * s, w * s, h * s, WHITE);
+        }
+        self.ui.recortar(None);
+        true
+    }
+
     pub(crate) fn fondo(&mut self, nombre: &str) {
         clear_background(BLACK);
         if !self.imagen_interfaz(nombre, r(0.0, 0.0, ui::ANCHO, ui::ALTO)) {

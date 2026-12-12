@@ -138,15 +138,6 @@ impl App {
         }
     }
 
-    /// Fila de una [`ui::Ui::lista`] que está bajo el mouse (filas de 13 px desde 2 px abajo).
-    pub fn fila_lista(&self, a: R, scroll: usize, total: usize) -> Option<usize> {
-        if !a.contiene(self.ui.mouse) {
-            return None;
-        }
-        let i = scroll + ((self.ui.mouse.y - a.y - 2.0) / 13.0).floor().max(0.0) as usize;
-        (i < total && i < scroll + ((a.h - 4.0) / 13.0).floor() as usize).then_some(i)
-    }
-
     /// Fila de una `lista_blanca` que está bajo el mouse.
     fn fila_bajo_mouse(&self, a: R, scroll: usize, total: usize) -> Option<usize> {
         if !a.contiene(self.ui.mouse) {
@@ -1097,6 +1088,10 @@ impl App {
         self.zonas.push(r(0.0, 0.0, ui::ANCHO, ui::ALTO));
         // Lo de atrás se oscurece para que el mapa resalte.
         self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.55));
+        // Escape con la ficha de una criatura abierta vuelve a la lista.
+        if self.ui.escape && self.cerrar_ficha_mapa() {
+            self.ui.escape = false;
+        }
         if self.ventana(a, "Mapa del mundo") || self.ui.escape {
             self.ui.escape = false;
             self.v.mapa = false;
