@@ -27,6 +27,16 @@ pub fn decodificar_con_negro_transparente(bytes: &[u8]) -> Result<Rgba, String> 
     Ok(r)
 }
 
+/// Codifica en PNG (RGBA).
+pub fn a_png(img: &Rgba) -> Result<Vec<u8>, String> {
+    use image::ImageEncoder;
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::codecs::png::PngEncoder::new(&mut out)
+        .write_image(&img.px, img.ancho, img.alto, image::ColorType::Rgba8)
+        .map_err(|e| e.to_string())?;
+    Ok(out.into_inner())
+}
+
 /// Pone alfa 0 en los píxeles negros puros.
 pub fn negro_a_transparente(px: &mut [u8]) {
     for p in px.chunks_exact_mut(4) {

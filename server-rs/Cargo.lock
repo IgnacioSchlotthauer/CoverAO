@@ -68,6 +68,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "ao-data",
+ "ao-recursos",
  "encoding_rs",
  "serde",
  "serde_json",
@@ -114,6 +115,7 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "ao-data",
+ "ao-recursos",
  "ao-update",
  "chrono",
  "getrandom",
@@ -139,12 +141,15 @@ version = "0.1.0"
 dependencies = [
  "anyhow",
  "ao-data",
+ "ao-dateditor",
  "ao-game",
  "ao-protocol",
  "ao-publicar",
+ "ao-recursos",
  "ao-update",
  "chrono",
  "serde",
+ "serde_json",
  "tokio",
  "toml",
  "tracing",

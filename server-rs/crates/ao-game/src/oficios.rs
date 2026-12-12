@@ -23,6 +23,9 @@ pub mod items {
     pub const SERRUCHO_CARPINTERO: i16 = 198;
     pub const CANA_PESCA: i16 = 138;
     pub const RED_PESCA: i16 = 543;
+    /// "Caña de Pesca" de CoverAO (D-108).
+    pub const CANA_PESCA_COVERAO: i16 = 881;
+    pub const MARTILLO_HERRERO: i16 = 389;
     pub const PESCADO: i16 = 139;
     pub const PESCADOS: [i16; 4] = [139, 544, 545, 546];
     /// `iMinerales` (Declares.bas:75).
@@ -33,6 +36,8 @@ pub mod items {
 
 /// `FundirMetal` (Declares.bas:431): pseudo-skill de `WorkLeftClick`.
 pub const FUNDIR_METAL: u8 = 88;
+/// Cada cuánto (ms) se repite "¡No has pescado nada!" con `avisos_trabajo` (D-110).
+pub const REPETIR_AVISO_TRABAJO: i32 = 3000;
 /// `ENERGIA_TRABAJO_HERRERO` / `ENERGIA_TRABAJO_NOHERRERO` (Trabajo.bas:32).
 const ENERGIA_TRABAJO_HERRERO: i16 = 2;
 const ENERGIA_TRABAJO_NOHERRERO: i16 = 6;
@@ -119,6 +124,45 @@ impl World {
         if self.users[ui as usize].flags.ultimo_mensaje != codigo {
             self.write_console_msg(1, ui, msg, font::INFO);
             self.users[ui as usize].flags.ultimo_mensaje = codigo;
+        }
+    }
+
+    /// "No conseguiste nada" de pesca, tala y minería: [`Self::mensaje_unico`] (una sola vez
+    /// seguida, como el VB6) o, con `avisos_trabajo` (D-110), también si pasaron
+    /// [`REPETIR_AVISO_TRABAJO`] ms desde el último, para que cada intento muestre algo sin
+    /// llenar la consola con el macro de trabajo.
+    fn mensaje_trabajo(&mut self, ui: i16, codigo: u8, msg: &str) {
+        if !self.opts.avisos_trabajo {
+            return self.mensaje_unico(ui, codigo, msg);
+        }
+        let t = self.tactual();
+        let f = &self.users[ui as usize].flags;
+        if f.ultimo_mensaje != codigo || t.wrapping_sub(f.ultimo_mensaje_t) >= REPETIR_AVISO_TRABAJO {
+            self.write_console_msg(1, ui, msg, font::INFO);
+            let f = &mut self.users[ui as usize].flags;
+            f.ultimo_mensaje = codigo;
+            f.ultimo_mensaje_t = t;
+        }
+    }
+
+    /// ¿`oi` es una herramienta de trabajo que se usa equipada (caña, red, hacha, piquete,
+    /// martillo, serrucho)?
+    pub fn es_herramienta_trabajo(&self, oi: i16) -> bool {
+        matches!(
+            oi,
+            items::CANA_PESCA
+                | items::RED_PESCA
+                | items::HACHA_LENADOR
+                | items::PIQUETE_MINERO
+                | items::MARTILLO_HERRERO
+                | items::SERRUCHO_CARPINTERO
+        ) || (self.opts.cana_de_pesca && oi == items::CANA_PESCA_COVERAO)
+    }
+
+    /// Con `avisos_trabajo` (D-110): dice qué herramienta hace falta equipar.
+    fn aviso_herramienta(&mut self, ui: i16, msg: &str) {
+        if self.opts.avisos_trabajo {
+            self.write_console_msg(1, ui, msg, font::INFO);
         }
     }
 
@@ -407,7 +451,8 @@ impl World {
 
     /// `WriteBlacksmithWeapons`/`WriteBlacksmithArmors` (Protocol.bas:14714, 14767):
     /// `SkHerreria <= Round(Skill / ModHerreria(Clase), 0)`.
-    pub fn write_blacksmith(&mut self, ui: i16, armas: bool) {
+    /// Devuelve cuántos objetos se listaron.
+    pub fn write_blacksmith(&mut self, ui: i16, armas: bool) -> usize {
         let u = &self.users[ui as usize];
         let sk = u.stats.user_skills[skill::HERRERIA as usize - 1];
         let tope = round((sk as f32 / mod_herreria(u.clase)) as f64, 0);
@@ -417,11 +462,20 @@ impl World {
             &self.data.armaduras_herrero
         };
         let mut items = Vec::new();
+        let validas = self.opts.recetas_validas;
         for &oi in lista.iter() {
             let Ok(d) = self.obj(oi) else {
                 tracing::error!("WriteBlacksmith: objeto {oi} inválido");
-                return;
+                if validas {
+                    continue;
+                }
+                return 0;
             };
+            // D-111: lo que `HandleCraftBlacksmith` nunca deja construir (`SkHerreria = 0`) y
+            // los repetidos (cinco "Dagas" de `ArmasHerrero.dat` apuntan al mismo objeto).
+            if validas && (d.sk_herreria == 0 || d.name.is_empty() || items.iter().any(|x: &SmithItem| x.index == oi)) {
+                continue;
+            }
             if d.sk_herreria as f64 <= tope {
                 items.push(SmithItem {
                     name: d.name.clone(),
@@ -432,12 +486,14 @@ impl World {
                 });
             }
         }
+        let n = items.len();
         let p = if armas {
             ServerPacket::BlacksmithWeapons { items }
         } else {
             ServerPacket::BlacksmithArmors { items }
         };
         self.write(ui, &p);
+        n
     }
 
     /// `DoPescar` (Trabajo.bas:811). Errores ⇒ `LogError`.
@@ -483,7 +539,7 @@ impl World {
             );
             self.write_console_msg(1, ui, "¡Has pescado un lindo pez!", font::INFO);
         } else {
-            self.mensaje_unico(ui, 6, "¡No has pescado nada!");
+            self.mensaje_trabajo(ui, 6, "¡No has pescado nada!");
         }
         self.subir_skill(ui, skill::PESCA)?;
         self.users[ui as usize].counters.trabajando += 1;
@@ -571,7 +627,7 @@ impl World {
             );
             self.write_console_msg(1, ui, "¡Has conseguido algo de leña!", font::INFO);
         } else {
-            self.mensaje_unico(ui, 8, "¡No has obtenido leña!");
+            self.mensaje_trabajo(ui, 8, "¡No has obtenido leña!");
         }
         self.subir_skill(ui, skill::TALAR)?;
         self.users[ui as usize].counters.trabajando += 1;
@@ -611,7 +667,7 @@ impl World {
             self.meter_o_tirar(ui, Obj { amount, obj_index });
             self.write_console_msg(1, ui, "¡Has extraido algunos minerales!", font::INFO);
         } else {
-            self.mensaje_unico(ui, 9, "¡No has conseguido nada!");
+            self.mensaje_trabajo(ui, 9, "¡No has conseguido nada!");
         }
         self.subir_skill(ui, skill::MINERIA)?;
         self.users[ui as usize].counters.trabajando += 1;
@@ -1020,9 +1076,15 @@ impl World {
         let dist = (pos.x - x).abs() + (pos.y - y).abs();
         match sk {
             skill::PESCA => {
-                let arma = self.users[ui as usize].invent.weapon_eqp_obj_index;
+                const SIN_CANA: &str = "Para pescar tenés que tener equipada la caña o la red de pesca.";
+                let mut arma = self.users[ui as usize].invent.weapon_eqp_obj_index;
                 if arma == 0 {
+                    self.aviso_herramienta(ui, SIN_CANA);
                     return Ok(());
+                }
+                // D-108: la caña de CoverAO pesca como la `CAÑA_PESCA` del VB6.
+                if self.opts.cana_de_pesca && arma == items::CANA_PESCA_COVERAO {
+                    arma = items::CANA_PESCA;
                 }
                 if !self.intervalo_permite_trabajar(ui, true) {
                     return Ok(());
@@ -1051,7 +1113,10 @@ impl World {
                             }
                             self.do_pescar_red(ui);
                         }
-                        _ => return Ok(()),
+                        _ => {
+                            self.aviso_herramienta(ui, SIN_CANA);
+                            return Ok(());
+                        }
                     }
                     self.play_wave_pc_area(ui, crate::consts::snd::PESCAR, pos.x, pos.y);
                 } else {
@@ -1109,6 +1174,7 @@ impl World {
                     return Ok(());
                 }
                 if arma != items::HACHA_LENADOR {
+                    self.aviso_herramienta(ui, "Para talar tenés que tener equipada el hacha de leñador.");
                     return Ok(());
                 }
                 let oi = self.tile(pos.map, x, y)?.obj_info.obj_index;
@@ -1135,6 +1201,7 @@ impl World {
                 }
                 let arma = self.users[ui as usize].invent.weapon_eqp_obj_index;
                 if arma == 0 || arma != items::PIQUETE_MINERO {
+                    self.aviso_herramienta(ui, "Para minar tenés que tener equipado el piquete de minero.");
                     return Ok(());
                 }
                 self.look_at_tile(ui, pos.map, x, y)?;
@@ -1144,7 +1211,11 @@ impl World {
                         self.write_console_msg(1, ui, "Estás demasiado lejos.", font::INFO);
                         return Ok(());
                     }
-                    if self.obj(oi)?.obj_type == ot::OT_YACIMIENTO {
+                    let o = self.obj(oi)?;
+                    // D-109: en los datos de CoverAO los yacimientos son `ObjType=20`.
+                    let es_yacimiento = o.obj_type == ot::OT_YACIMIENTO
+                        || (self.opts.yacimientos_por_mineral && o.mineral_index > 0);
+                    if es_yacimiento {
                         self.do_mineria(ui);
                     } else {
                         self.write_console_msg(1, ui, "Ahí no hay ningún yacimiento.", font::INFO);
@@ -1184,6 +1255,11 @@ impl World {
                 if !self.intervalo_permite_trabajar(ui, true) {
                     return Ok(());
                 }
+                // D-110: el VB6 usa la fragua del último clic común (`TargetObj`), no la del
+                // clic de trabajo: había que mirar la fragua antes de usar el mineral.
+                if self.opts.avisos_trabajo {
+                    self.look_at_tile(ui, pos.map, x, y)?;
+                }
                 let to = self.users[ui as usize].flags.target_obj;
                 if to > 0 && self.obj(to)?.obj_type == ot::OT_FRAGUA {
                     let f = &self.users[ui as usize].flags;
@@ -1211,8 +1287,15 @@ impl World {
                 self.look_at_tile(ui, pos.map, x, y)?;
                 let to = self.users[ui as usize].flags.target_obj;
                 if to > 0 && self.obj(to)?.obj_type == ot::OT_YUNQUE {
-                    self.write_blacksmith(ui, true);
-                    self.write_blacksmith(ui, false);
+                    let n = self.write_blacksmith(ui, true) + self.write_blacksmith(ui, false);
+                    if n == 0 && self.opts.recetas_validas {
+                        self.write_console_msg(
+                            1,
+                            ui,
+                            "Todavía no sabés fabricar nada: necesitás más skill de Herrería.",
+                            font::INFO,
+                        );
+                    }
                     self.write(ui, &ServerPacket::ShowBlacksmithForm);
                 } else {
                     self.write_console_msg(1, ui, "Ahí no hay ningún yunque.", font::INFO);

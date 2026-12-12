@@ -3,15 +3,18 @@
 //! * [`bytequeue`]: equivalente de `clsByteQueue`.
 //! * [`client`]: paquetes cliente → servidor (generado).
 //! * [`server`]: paquetes servidor → cliente (generado).
+//! * [`extra`]: paquetes servidor → cliente sólo para el cliente nuevo.
 //!
 //! No hay cifrado ni checksum (ver docs-migracion/PROTOCOLO.md y MIGRATION_LOG D-002).
 
 pub mod bytequeue;
 pub mod client;
+pub mod extra;
 pub mod server;
 
 pub use bytequeue::{ByteQueue, QResult, QueueError, Reader};
 pub use client::ClientPacket;
+pub use extra::{MiembroParty, PaqueteExtra};
 pub use server::ServerPacket;
 
 /// Resultado de intentar decodificar el próximo paquete de `incomingData`.
@@ -90,8 +93,9 @@ pub fn decode_client_compat(data: &[u8], sin_hogar: bool) -> Decoded {
 /// recibe siempre el formato de `CharParticleCreate` que lee el cliente (R-016). Ver
 /// `crates/ao-client/ESTADO.md`.
 pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
-/// Versión del saludo del cliente nuevo.
-pub const VERSION_CLIENTE_NUEVO: u8 = 1;
+/// Versión del saludo del cliente nuevo. 2: entiende los paquetes de [`extra`]
+/// (`PosicionesParty`); el servidor no se los manda a un cliente nuevo más viejo.
+pub const VERSION_CLIENTE_NUEVO: u8 = 2;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {
@@ -114,6 +118,8 @@ pub fn encode_client(packets: &[ClientPacket]) -> QResult<Vec<u8>> {
 pub enum DecodedServer {
     /// Paquete completo; hay que consumir `usize` bytes.
     Packet(ServerPacket, usize),
+    /// Paquete extra del cliente nuevo ([`extra`]); hay que consumir `usize` bytes.
+    Extra(PaqueteExtra, usize),
     /// Faltan datos: esperar más bytes sin consumir nada.
     Incomplete,
     /// ID desconocido: el stream quedó desincronizado.
@@ -128,6 +134,14 @@ pub fn decode_server(data: &[u8]) -> DecodedServer {
         return DecodedServer::Incomplete;
     }
     let mut r = Reader::new(data);
+    if PaqueteExtra::es_extra(data[0]) {
+        return match PaqueteExtra::decode(&mut r) {
+            Ok(Some(p)) => DecodedServer::Extra(p, r.consumed()),
+            Ok(None) => DecodedServer::Unknown(data[0]),
+            Err(QueueError::NotEnoughData) => DecodedServer::Incomplete,
+            Err(e) => DecodedServer::Error(e),
+        };
+    }
     match ServerPacket::decode(&mut r) {
         Ok(Some(p)) => DecodedServer::Packet(p, r.consumed()),
         Ok(None) => DecodedServer::Unknown(data[0]),
@@ -337,6 +351,10 @@ mod tests {
                 DecodedServer::Unknown(u) => {
                     assert_eq!(u, id);
                     assert!(id >= server::SERVER_PACKET_COUNT, "{id}");
+                }
+                DecodedServer::Extra(p, n) => {
+                    assert!(PaqueteExtra::es_extra(id), "{id}");
+                    assert_eq!(p.bytes(), &buf[..n]);
                 }
                 o => panic!("{id}: {o:?}"),
             }

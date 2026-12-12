@@ -78,6 +78,11 @@ pub struct ObjData {
     pub texto: String,
     /// `ClaseProhibida(1 To NUMCLASES) As eClass` (índice 0 = posición 1).
     pub clase_prohibida: [u8; NUMCLASES as usize],
+    /// D-143: las clases prohibidas leídas como las entiende CoverAO V0.9 (sin cortar en el
+    /// primer `CPn` que falta, con los nombres de clase de V0.9 `CAZARECOMPENSAS` = Gladiador y
+    /// `DRAKKAR` = Mercenario, números sueltos como índice de clase, y `CP=Clase` sin número
+    /// como "sólo esa clase"). Lo usa el juego con `[compat] clases_prohibidas_v09`.
+    pub clase_prohibida_v09: [u8; NUMCLASES as usize],
     pub clase_tipo: u8,
     pub snd1: i16,
     pub snd2: i16,
@@ -91,6 +96,9 @@ pub struct ObjData {
     pub staff_damage_bonus: i16,
     pub defensa_magica_max: i16,
     pub defensa_magica_min: i16,
+    /// D-146: `ResistenciaMagica` (los objetos "(RM +N)"). El VB6 no la lee; V0.9 la resta del
+    /// daño de los hechizos (`[compat] resistencia_magica`).
+    pub resistencia_magica: i16,
     pub dano_magico: i16,
     pub refuerzo: u8,
     pub log: u8,
@@ -154,6 +162,48 @@ pub fn load_objs_from(leer: &IniReader) -> ObjDb {
         }
     }
     db
+}
+
+/// Clase de un `CPn=` como lo entiende CoverAO V0.9 (D-143): los nombres de `LISTA_CLASES`,
+/// los de V0.9 (`CAZARECOMPENSAS` = Gladiador, `DRAKKAR` = Mercenario, V0.9 Declares.bas:132 y
+/// :141) y un número de clase suelto (`CP1=9`). 0 si no se reconoce.
+pub fn clase_v09(s: &str) -> u8 {
+    let c = clase_to_enum(s);
+    if c > 0 {
+        return c;
+    }
+    let u = vb6compat::strings::ucase(s.trim());
+    match u.as_str() {
+        "CAZARECOMPENSAS" => crate::consts::class::GLADIADOR,
+        "DRAKKAR" => crate::consts::class::MERCENARIO,
+        _ => match u.parse::<u8>() {
+            Ok(n) if (1..=NUMCLASES).contains(&n) => n,
+            _ => 0,
+        },
+    }
+}
+
+/// D-143: `ClaseProhibida` como en V0.9 (`ClasesProhibidas=` con números, convertido acá a
+/// `CPn=` con nombres). Lee `CP1..CP30` sin cortar en el primero que falta (hay objetos con
+/// huecos, p.ej. el 9 sin `CP9` o el 1347 sin `CP1`) y `CP=Clase` sin número significa "sólo
+/// esa clase" (pergaminos de clase: en V0.9 prohíben todas las demás).
+fn clases_prohibidas_v09(g: &dyn Fn(&str) -> String) -> [u8; NUMCLASES as usize] {
+    let mut v: Vec<u8> = Vec::new();
+    let unica = clase_v09(&g("CP"));
+    if unica > 0 {
+        v.extend((1..=NUMCLASES).filter(|&c| c != unica));
+    }
+    for i in 1..=30 {
+        let c = clase_v09(&g(&format!("CP{i}")));
+        if c > 0 && !v.contains(&c) {
+            v.push(c);
+        }
+    }
+    let mut out = [0u8; NUMCLASES as usize];
+    for (o, c) in out.iter_mut().zip(v) {
+        *o = c;
+    }
+    out
 }
 
 fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
@@ -310,9 +360,11 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
         i += 1;
         s = g(&format!("CP{i}"));
     }
+    o.clase_prohibida_v09 = clases_prohibidas_v09(&g);
     o.clase_tipo = vb(&g("ClaseTipo"))?;
     o.defensa_magica_max = vi(&g("DefensaMagicaMax"))?;
     o.defensa_magica_min = vi(&g("DefensaMagicaMin"))?;
+    o.resistencia_magica = vi(&g("ResistenciaMagica")).unwrap_or(0);
     o.sk_carpinteria = vi(&g("SkCarpinteria"))?;
     o.dano_magico = vi(&g("CuantoAumenta"))?;
     if o.sk_carpinteria > 0 {
@@ -345,6 +397,31 @@ mod tests {
         assert_eq!(db.get(573).unwrap().name, "Manzana Roja (Newbies)");
         assert!(db.get(0).is_err());
         assert!(db.get(1597).is_err());
+    }
+
+    #[test]
+    fn clases_prohibidas_v09_del_obj_dat() {
+        use crate::consts::class;
+        let p = DataPaths::new(
+            concat!(env!("CARGO_MANIFEST_DIR"), "/../../../Servidor"),
+            "/nonexistent",
+        );
+        let db = load_objs(&p).unwrap();
+        let v09 = |i: i32| db.get(i).unwrap().clase_prohibida_v09;
+        // Túnica de Absorción Mágica (RM +5): CP2=DRAKKAR ⇒ Mercenario.
+        assert!(v09(1091).contains(&class::MERCENARIO));
+        assert!(!db.get(1091).unwrap().clase_prohibida.contains(&class::MERCENARIO));
+        // Objeto 9: sin CP9; CP13=CAZARECOMPENSAS ⇒ Gladiador (el VB6 corta en CP8).
+        assert!(v09(9).contains(&class::GLADIADOR));
+        assert!(v09(9).contains(&class::NIGROMANTE));
+        // Pergamino "Sanar (Clérigos)": CP=CLERIGO ⇒ todas menos el clérigo.
+        let sanar = v09(566);
+        assert!(!sanar.contains(&class::CLERIGO));
+        assert_eq!(sanar.iter().filter(|&&c| c > 0).count(), 17);
+        assert_eq!(db.get(992).unwrap().resistencia_magica, 10);
+        assert_eq!(clase_v09("Drakkar"), class::MERCENARIO);
+        assert_eq!(clase_v09("9"), class::PALADIN);
+        assert_eq!(clase_v09("nada"), 0);
     }
 
     #[test]

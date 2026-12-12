@@ -13,6 +13,8 @@ use std::time::Duration;
 pub enum Evento {
     Conectado(TcpStream),
     Paquete(Box<ServerPacket>),
+    /// Paquete que sólo manda el servidor nuevo al cliente nuevo (`ao_protocol::extra`).
+    Extra(ao_protocol::PaqueteExtra),
     /// La conexión terminó. `Some` si fue por un error (texto para el jugador).
     Cerrado(Option<String>),
 }
@@ -92,6 +94,12 @@ fn hilo(direccion: String, tx: std::sync::mpsc::Sender<Evento>) {
                 DecodedServer::Packet(p, k) => {
                     consumido += k;
                     if tx.send(Evento::Paquete(Box::new(p))).is_err() {
+                        return;
+                    }
+                }
+                DecodedServer::Extra(p, k) => {
+                    consumido += k;
+                    if tx.send(Evento::Extra(p)).is_err() {
                         return;
                     }
                 }

@@ -41,7 +41,7 @@ pub const CONSEJOS: [&str; 16] = [
     "Con /MEDITAR (F6) recuperás maná. Comer y beber te devuelve la energía.",
     "Para trabajar equipá la herramienta, apretá U y hacé clic en el árbol, el yacimiento o el agua. F8 repite solo.",
     "Alt+Mayús+1 a Alt+Mayús+0 dicen tus mensajes predefinidos (escribí /MENSAJES para cambiarlos).",
-    "Con /PARTY formás un grupo: la experiencia se reparte entre los que están cerca.",
+    "Con /CREARPARTY formás un grupo: la experiencia se reparte entre los que están cerca y tus compañeros se ven en verde en el minimapa.",
     "El mapa del mundo (botón del menú) muestra dónde estás, las ciudades de cada facción y las criaturas de cada zona.",
     "Los objetos que no podés usar por tu clase o raza se ven en rojo en el inventario.",
     "Escribí \\nombre y el mensaje para hablarle en privado a alguien que tengas a la vista.",

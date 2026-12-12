@@ -71,12 +71,19 @@ impl World {
             tracing::error!("Error en ClasePuedeUsarItem");
             return false;
         };
-        if d.clase_tipo == 0 && d.clase_prohibida[0] > 0 {
+        // D-143: con `clases_prohibidas_v09` la lista leída como CoverAO V0.9.
+        let prohibidas = if self.opts.clases_prohibidas_v09 {
+            &d.clase_prohibida_v09
+        } else {
+            &d.clase_prohibida
+        };
+        if d.clase_tipo == 0 && prohibidas[0] > 0 {
             let clase = self.users[ui as usize].clase;
-            for i in 0..NUMCLASES as usize {
-                if d.clase_prohibida[i] as i32 == clase {
-                    return false;
-                }
+            if prohibidas[..NUMCLASES as usize]
+                .iter()
+                .any(|&c| c as i32 == clase)
+            {
+                return false;
             }
         }
         true
@@ -594,6 +601,10 @@ impl World {
     }
 
     fn equipar_inv_item_inner(&mut self, ui: i16, slot: u8) -> VbResult<()> {
+        // D-145: transformado no se cambia el equipo.
+        if self.bloquea_por_metamorfosis(ui) {
+            return Ok(());
+        }
         let oi = self.users[ui as usize].invent.slot(slot as i32)?.obj_index;
         let obj = self.obj(oi)?.clone();
         let s = (slot - 1) as usize;
@@ -1189,8 +1200,25 @@ impl World {
                         self.tratar_de_hacer_fogata(tmap, tx, ty, ui)?;
                     }
                 }
+                // D-110: con la herramienta sin equipar el VB6 igual pide el objetivo y después
+                // el clic no hace nada.
+                if self.opts.avisos_trabajo
+                    && self.es_herramienta_trabajo(oi)
+                    && self.users[ui as usize].invent.object[s].equipped == 0
+                {
+                    self.write_console_msg(
+                        1,
+                        ui,
+                        "Antes de usar la herramienta deberías equipártela.",
+                        font::INFO,
+                    );
+                    return Ok(());
+                }
                 match oi {
-                    herramienta::CANA_PESCA | herramienta::RED_PESCA => {
+                    x if x == herramienta::CANA_PESCA
+                        || x == herramienta::RED_PESCA
+                        || (self.opts.cana_de_pesca && x == herramienta::CANA_PESCA_COVERAO) =>
+                    {
                         self.write(
                             ui,
                             &ServerPacket::WorkRequestTarget {
@@ -1223,7 +1251,14 @@ impl World {
                         );
                     }
                     herramienta::SERRUCHO_CARPINTERO => {
-                        self.write_carpenter_objects(ui);
+                        if self.write_carpenter_objects(ui) == 0 && self.opts.recetas_validas {
+                            self.write_console_msg(
+                                1,
+                                ui,
+                                "Todavía no sabés fabricar nada: necesitás más skill de Carpintería.",
+                                font::INFO,
+                            );
+                        }
                         self.write(ui, &ServerPacket::ShowCarpenterForm);
                     }
                     _ => {}
@@ -1554,6 +1589,17 @@ impl World {
                     self.write_console_msg(1, ui, MUERTO, font::INFO);
                     return Ok(());
                 }
+                // D-143: los pergaminos de clase ("Sanar (Clérigos)", `CP=CLERIGO`) sólo para
+                // esa clase.
+                if self.opts.clases_prohibidas_v09 && !self.clase_puede_usar_item(ui, oi) {
+                    self.write_console_msg(
+                        1,
+                        ui,
+                        "Tu clase no puede aprender este hechizo.",
+                        font::INFO,
+                    );
+                    return Ok(());
+                }
                 if self.users[ui as usize].stats.max_man > 0 {
                     let f = &self.users[ui as usize].flags;
                     if f.hambre == 0 && f.sed == 0 {
@@ -1627,6 +1673,9 @@ impl World {
                 self.play_wave_pc_area(ui, to_u8(obj.snd1 as i32), pos.x, pos.y);
             }
             ot::OT_MONTURAS => {
+                if self.bloquea_por_metamorfosis(ui) {
+                    return Ok(());
+                }
                 if muerto {
                     self.write_console_msg(
                         1,
@@ -1658,6 +1707,9 @@ impl World {
                 }
             }
             ot::OT_BARCOS => {
+                if self.bloquea_por_metamorfosis(ui) {
+                    return Ok(());
+                }
                 let navegando = self.users[ui as usize].flags.navegando;
                 // D-092: para bajarse hay que estar al lado de tierra.
                 if navegando == 1 && self.opts.desembarcar_en_costa && !self.tierra_adyacente(ui)? {

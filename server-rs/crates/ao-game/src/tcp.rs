@@ -138,10 +138,11 @@ pub fn user_to_charfile(u: &User) -> CharFile {
         desc: u.desc.clone(),
         heading: u.ch.heading,
         head: u.orig_char.head,
-        body: u.ch.body,
-        arma: u.ch.weapon_anim,
-        escudo: u.ch.shield_anim,
-        casco: u.ch.casco_anim,
+        // D-145: transformado se guarda con el aspecto de antes de la metamorfosis.
+        body: u.flags.meta_char.map_or(u.ch.body, |c| c.body),
+        arma: u.flags.meta_char.map_or(u.ch.weapon_anim, |c| c.weapon_anim),
+        escudo: u.flags.meta_char.map_or(u.ch.shield_anim, |c| c.shield_anim),
+        casco: u.flags.meta_char.map_or(u.ch.casco_anim, |c| c.casco_anim),
         pos: u.pos,
         gld: u.stats.gld,
         banco: u.stats.banco,
@@ -1619,6 +1620,7 @@ impl World {
         c.b_puede_meditar = false;
         c.lava = 0;
         c.mimetismo = 0;
+        c.metamorfosis = 0;
         c.saliendo = false;
         c.salir = 0;
         c.tiempo_oculto = 0;
@@ -1703,6 +1705,8 @@ impl World {
         f.puede_moverse = 0;
         f.old_body = 0;
         f.old_head = 0;
+        f.metamorfosis = 0;
+        f.meta_char = None;
         f.admin_invisible = 0;
         f.val_co_de = 0;
         f.hechizo = 0;

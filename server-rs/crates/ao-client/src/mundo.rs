@@ -134,6 +134,9 @@ pub struct Mundo {
     /// Tinte de luz (día/noche), o blanco.
     pub luz: Color,
     gotas: Vec<(f32, f32, f32)>,
+    /// Los otros miembros de la party y dónde están (`PosicionesParty`, sólo servidor nuevo):
+    /// se dibujan en el minimapa y en el mapa del mundo.
+    pub party: Vec<ao_protocol::MiembroParty>,
 }
 
 pub fn en_mapa(x: i32, y: i32) -> bool {
@@ -219,6 +222,7 @@ impl Mundo {
             off_x: 0.0,
             off_y: 0.0,
             user_moving: false,
+            party: Vec::new(),
             alfa_techo: 255.0,
             luces: Vec::new(),
             nombres: true,

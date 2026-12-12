@@ -75,6 +75,7 @@ impl World {
             self.pasar_segundo_user(i);
             i += 1;
         }
+        self.enviar_posiciones_party();
     }
 
     /// `ConectarCuenta(i, Account, "ISNOTHING123456789")` tras `/SALIR`: se usa la contraseña

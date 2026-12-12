@@ -300,6 +300,11 @@ impl World {
     }
 
     fn user_die_inner(&mut self, ui: i16) -> VbResult<()> {
+        // D-145: al morir se pierde la metamorfosis (vuelve el aspecto guardado y después el
+        // cuerpo de muerto como siempre).
+        if self.users[ui as usize].flags.metamorfosis == 1 {
+            self.quitar_metamorfosis(ui);
+        }
         // D-103: se mira dónde murió, antes de que el duelo lo saque de la sala.
         let sin_drop = self.muere_sin_tirar(ui);
         if self.opts.arenas_duelo && self.users[ui as usize].flags.en_death == 1 {

@@ -76,11 +76,18 @@ impl App {
             match ev {
                 Evento::Conectado(_) => self.al_abrir_conexion(),
                 Evento::Paquete(p) => self.paquete(*p),
+                Evento::Extra(p) => self.paquete_extra(p),
                 Evento::Cerrado(error) => {
                     self.al_cerrar_conexion(error);
                     return;
                 }
             }
+        }
+    }
+
+    fn paquete_extra(&mut self, p: ao_protocol::PaqueteExtra) {
+        match p {
+            ao_protocol::PaqueteExtra::PosicionesParty { miembros } => self.mundo.party = miembros,
         }
     }
 
@@ -501,6 +508,8 @@ impl App {
                     20 => "Haz click sobre el árbol...",
                     19 => "Haz click sobre el yacimiento...",
                     88 => "Haz click sobre la fragua...",
+                    22 => "Haz click sobre el yunque...",
+                    12 => "Haz click sobre la criatura...",
                     6 => "Haz click sobre la victima...",
                     _ => "",
                 };

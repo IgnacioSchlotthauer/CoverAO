@@ -308,9 +308,16 @@ pub fn efecto(
             2 => partes.push(format!("Aumenta la fuerza {} por un rato", rango(mn, mx))),
             3 => partes.push(format!("Cura {} de vida", rango(mn, mx))),
             4 => partes.push("Restaura maná (4% del máximo + nivel/2 + 40/nivel)".into()),
-            5 => partes.push("Quita la parálisis".into()),
+            // Como el servidor desplegado (`pocion_violeta_cura_veneno` y
+            // `pocion_anti_estupidez` encendidas, D-072/D-083): la 5 cura el veneno, salvo la
+            // "Poción de Remover Parálisis" (obj 893), que por el nombre es la 7.
+            5 if o.name.to_lowercase().contains("remover par") => {
+                partes.push("Quita la parálisis".into())
+            }
+            5 => partes.push("Cura el veneno".into()),
             6 => partes.push("Sube Liderazgo a 100".into()),
-            7 => partes.push("No tiene efecto".into()),
+            7 => partes.push("Quita la parálisis".into()),
+            9 => partes.push("Quita la estupidez".into()),
             _ => {}
         },
         OT_POTS_INVI => partes.push("Te vuelve invisible".into()),
@@ -520,8 +527,9 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
                 min_def: o.min_def as i32,
                 max_def: o.max_def as i32,
                 nivel: o.min_elv as i32,
+                // D-143: como las aplica el servidor desplegado (`clases_prohibidas_v09`).
                 clases_prohibidas: o
-                    .clase_prohibida
+                    .clase_prohibida_v09
                     .iter()
                     .filter(|&&c| c > 0)
                     .map(|&c| clase_nombre(c).to_string())

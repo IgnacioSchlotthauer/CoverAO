@@ -648,6 +648,36 @@ impl App {
             }
         }
 
+        // Los compañeros de party: punto verde y nombre en su mapa; los que están en otra
+        // pestaña, en una lista arriba a la izquierda.
+        let mut fuera = Vec::new();
+        for m in &self.mundo.party {
+            match plano.casilla_de(m.mapa) {
+                Some((cx, cy)) => {
+                    let c = celda(cx, cy);
+                    let px = c.x + (m.x as f32 - 1.0) / 100.0 * lado;
+                    let py = c.y + (m.y as f32 - 1.0) / 100.0 * lado;
+                    self.ui.rect(r(px - 3.0, py - 3.0, 7.0, 7.0), BLACK);
+                    self.ui.rect(r(px - 2.0, py - 2.0, 5.0, 5.0), crate::hud::COLOR_PARTY);
+                    let tw = self.ui.ancho_texto_ex(&m.nombre, 11.0, true);
+                    let x = (px + 6.0).min(dest.x + dest.w - tw - 2.0);
+                    let y = (py - 7.0).clamp(dest.y + 2.0, dest.y + dest.h - 14.0);
+                    self.ui.rect(r(x - 2.0, y, tw + 4.0, 14.0), Color::new(0.0, 0.0, 0.0, 0.6));
+                    self.ui.texto_contorno(&m.nombre, x, y, 11.0, crate::hud::COLOR_PARTY, true);
+                }
+                None => fuera.push(format!("{} (mapa {})", m.nombre, m.mapa)),
+            }
+        }
+        if !fuera.is_empty() {
+            let t = format!("Grupo en otro lado: {}", fuera.join(", "));
+            let t = cortar(&self.ui, &t, dest.w - 12.0, 11.0);
+            let tw = self.ui.ancho_texto(&t, 11.0);
+            let caja_g = r(dest.x + 4.0, dest.y + 4.0, tw + 12.0, 17.0);
+            self.ui.rect(caja_g, Color::new(0.0, 0.0, 0.0, 0.65));
+            self.ui.borde(caja_g, C_BORDE_OSCURO);
+            self.ui.texto(&t, caja_g.x + 6.0, caja_g.y + 2.0, 11.0, crate::hud::COLOR_PARTY);
+        }
+
         // Mouse encima: nombre del mapa; click: panel.
         let mut globo = None;
         if dest.contiene(self.ui.mouse) {

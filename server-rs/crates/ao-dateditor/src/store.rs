@@ -197,6 +197,11 @@ pub struct Store {
     pub en_repo: bool,
     pub archivos: Vec<Archivo>,
     pub cambios: Vec<Cambio>,
+    /// Gráficos del cliente (vista previa, buscador, íconos nuevos). `None` si no se encontró
+    /// `Cliente/` (el editor funciona igual, sin vistas previas).
+    pub graficos: Option<crate::graficos::Graficos>,
+    /// Por qué no hay gráficos.
+    pub graficos_error: Option<String>,
 }
 
 fn resolver(base: &Path, rel: &str) -> PathBuf {
@@ -217,6 +222,8 @@ impl Store {
             en_repo,
             archivos: Vec::new(),
             cambios: Vec::new(),
+            graficos: None,
+            graficos_error: Some("no se abrió la carpeta Cliente/".into()),
         };
         for d in DEFS {
             let a = s.cargar(d);
@@ -276,6 +283,21 @@ impl Store {
             Err(e) => a.error = Some(format!("no se pudo leer {}: {e}", origen.display())),
         }
         a
+    }
+
+    /// Abre los gráficos de `cliente` (`Cliente/`) con los agregados en `salida`
+    /// (`cliente-editado/`). Si falla, el editor sigue sin vistas previas.
+    pub fn abrir_cliente(&mut self, cliente: &Path, salida: &Path) {
+        match crate::graficos::Graficos::abrir(cliente, salida) {
+            Ok(g) => {
+                self.graficos = Some(g);
+                self.graficos_error = None;
+            }
+            Err(e) => {
+                self.graficos = None;
+                self.graficos_error = Some(format!("{e:#}"));
+            }
+        }
     }
 
     pub fn recargar(&mut self, id: &str) -> Result<()> {
@@ -338,7 +360,10 @@ impl Store {
 
     /// Nombres de objetos, hechizos y NPCs que carga el juego.
     pub fn contexto(&self) -> Contexto {
-        let mut c = Contexto::default();
+        let mut c = Contexto {
+            existentes: self.graficos.as_ref().map(|g| g.existentes.clone()),
+            ..Default::default()
+        };
         for (id, m) in [
             ("objetos", &mut c.objs),
             ("hechizos", &mut c.hechizos),

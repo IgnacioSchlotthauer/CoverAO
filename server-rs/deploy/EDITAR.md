@@ -9,7 +9,8 @@ el VPS.**
 Lo más cómodo es usar los editores, que ya guardan en `datos-editados/`:
 
 - datos (`.dat`, `Server.ini`): [EDITOR-DATOS.md](EDITOR-DATOS.md);
-- mapas (`.csm`): [EDITOR-MAPAS.md](EDITOR-MAPAS.md).
+- mapas (`.csm`): [EDITOR-MAPAS.md](EDITOR-MAPAS.md);
+- objetos nuevos (armas, pociones, armaduras, con ícono, venta y drops): [CREAR-ITEMS.md](CREAR-ITEMS.md).
 
 ## Flujo de trabajo
 
@@ -55,8 +56,11 @@ del repo hace que Git suba los archivos de `datos-editados/` siempre con LF.
 | `Servidor/Server.ini` | Configuración general, intervalos, GMs (`[Dioses]`, `[SemiDioses]`, `[Consejeros]`) |
 | `Servidor/Maps/mapaN.csm` | Mapas (binario: hace falta un editor, ver abajo) |
 
-Los cambios de `Servidor/Dat` y `Server.ini` son **solo del servidor**: no hace falta mandarle
-nada nuevo a los jugadores.
+Los cambios de `Servidor/Dat` y `Server.ini` son del servidor: no hace falta mandarle nada a
+mano a los jugadores. El pipeline igual arma el parche del cliente nuevo con los datos de objetos
+y criaturas (`Init/coverao-datos.json`: nombres, íconos, descripciones, drops) y con los íconos
+nuevos de `cliente-editado/` (carpeta que crea el editor de datos al subir un PNG; va en el
+commit como `datos-editados/`).
 
 ## Un bicho (NPCs.dat)
 

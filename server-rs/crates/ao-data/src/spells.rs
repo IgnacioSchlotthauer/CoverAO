@@ -128,6 +128,22 @@ pub struct Hechizo {
     pub staff_affected: bool,
     /// `Morph As Byte` (nunca se carga).
     pub morph: u8,
+    /// D-145: claves de los datos de CoverAO que el VB6 no lee (las usa el juego con
+    /// `[compat] hechizos_v09`). `HechizoDeArea`/`AreaEfecto` (diámetro del área).
+    pub hechizo_de_area: u8,
+    pub area_efecto: i16,
+    /// `Sanacion`: quita veneno, parálisis, ceguera y estupidez.
+    pub sanacion: u8,
+    /// `Resucita`: resurrección completa (maná y energía llenos, V0.9 hechizo 54).
+    pub resucita: u8,
+    /// `Metamorfosis`/`Body`/`Head`: el lanzador toma el cuerpo `body` (InmortalAO).
+    pub metamorfosis: u8,
+    pub body: i16,
+    pub head: i16,
+    /// `Desencantar`: quita veneno, ceguera, estupidez y la metamorfosis (InmortalAO).
+    pub desencantar: u8,
+    /// `ResucitaFamiliar`.
+    pub resucita_familiar: u8,
 }
 
 /// Resultado de `CargarHechizos`.
@@ -252,6 +268,18 @@ fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
     h.need_anillo = vi(&leer.get_value(&sec, "NeedAnillo"))?;
     h.need_staff = vi(&leer.get_value(&sec, "NeedStaff"))?;
     h.staff_affected = val(&leer.get_value(&sec, "StaffAffected")) != 0.0;
+    // D-145: sin cortar la carga si traen basura (el VB6 no las lee).
+    let byte = |k: &str| vb(&leer.get_value(&sec, k)).unwrap_or(0);
+    let int = |k: &str| vi(&leer.get_value(&sec, k)).unwrap_or(0);
+    h.hechizo_de_area = byte("HechizoDeArea");
+    h.area_efecto = int("AreaEfecto");
+    h.sanacion = byte("Sanacion");
+    h.resucita = byte("Resucita");
+    h.metamorfosis = byte("Metamorfosis");
+    h.body = int("Body");
+    h.head = int("Head");
+    h.desencantar = byte("Desencantar");
+    h.resucita_familiar = byte("ResucitaFamiliar");
     Ok(())
 }
 

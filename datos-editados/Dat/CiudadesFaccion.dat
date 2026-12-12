@@ -237,3 +237,29 @@ Ciudad=Nueva Esperanza
 [MAPA218]
 Faccion=Neutral
 Ciudad=Tiama
+
+; Guardias defensores (MIGRATION_LOG D-120, [compat] guardias_defensores). No es un mapa: lo
+; lee el servidor para los guardias (NpcType 2 y 8) de los mapas con Faccion Real, Milicia o Caos.
+; RangoX/RangoY        baldosas a las que el guardia ve al intruso (el área de visión del NPC: 8 y 6)
+; Correa               no persigue a nadie que esté a más de estas baldosas de su puesto; si el
+;                      intruso se aleja, vuelve caminando al puesto
+; RadioAlerta          el guardia que descubre a un intruso llama a los de su facción que estén
+;                      a estas baldosas o menos...
+; MaxGuardias          ...hasta que haya estos guardias detrás del mismo intruso
+; IntervaloHechizo     milisegundos entre dos hechizos del mismo guardia (los hechizos son los
+;                      LanzaSpells/SpN de NPCs.dat; hechizo y golpe comparten el turno de
+;                      IntervaloNpcPuedeAtacar de Server.ini, 1600 ms)
+; ProbInmovilizar      % de los hechizos que son el de inmovilizar (sólo si el intruso no está al
+;                      lado del guardia ni ya inmovilizado)
+; DuracionInmovilizar  milisegundos que dura la inmovilización de un guardia
+; AtacaNewbies         1 = también ataca a los newbies (0: los deja pasar)
+[DEFENSA]
+RangoX=8
+RangoY=6
+Correa=14
+RadioAlerta=10
+MaxGuardias=3
+IntervaloHechizo=5000
+ProbInmovilizar=20
+DuracionInmovilizar=1500
+AtacaNewbies=0

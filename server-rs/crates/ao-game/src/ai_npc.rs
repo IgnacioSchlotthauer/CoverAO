@@ -302,6 +302,10 @@ impl World {
     }
 
     fn npc_ai_inner(&mut self, ni: i16) -> VbResult<()> {
+        // D-120: los guardias de las ciudades por facción defienden la ciudad.
+        if self.guardia_defensor(ni) {
+            return self.defensa_guardia_ai(ni);
+        }
         let (maestro, tipo, hostile, alin) = {
             let n = &self.npcs[ni as usize];
             (n.maestro_user, n.npc_type, n.hostile, n.stats.alineacion)
@@ -372,7 +376,7 @@ impl World {
         Ok(())
     }
 
-    fn mirar(&mut self, ni: i16, h: u8) {
+    pub(crate) fn mirar(&mut self, ni: i16, h: u8) {
         let (b, hd) = {
             let n = &self.npcs[ni as usize];
             (n.ch.body, n.ch.head)
@@ -690,7 +694,7 @@ impl World {
     }
 
     /// `RestoreOldMovement` (AI_NPC.bas:435).
-    fn restore_old_movement(&mut self, ni: i16) {
+    pub(crate) fn restore_old_movement(&mut self, ni: i16) {
         let n = &mut self.npcs[ni as usize];
         if n.maestro_user == 0 {
             n.movement = n.flags.old_movement;

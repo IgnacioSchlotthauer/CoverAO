@@ -914,6 +914,62 @@ impl World {
     }
 }
 
+impl World {
+    /// Los otros miembros de la party de `ui` (conectados) con su posición; vacío si no está en
+    /// una party.
+    pub fn miembros_party_de(&self, ui: i16) -> Vec<ao_protocol::MiembroParty> {
+        let Ok(p) = self.party(self.users[ui as usize].party_index) else {
+            return Vec::new();
+        };
+        p.members
+            .iter()
+            .map(|m| m.user_index)
+            .filter(|&o| o > 0 && o != ui && o <= self.last_user)
+            .filter_map(|o| {
+                let u = &self.users[o as usize];
+                u.flags.user_logged.then(|| ao_protocol::MiembroParty {
+                    nombre: u.name.clone(),
+                    mapa: u.pos.map,
+                    x: u.pos.x.clamp(0, 255) as u8,
+                    y: u.pos.y.clamp(0, 255) as u8,
+                })
+            })
+            .collect()
+    }
+
+    /// D-112 (`posiciones_party`): a cada cliente nuevo que entiende el paquete le manda dónde
+    /// están sus compañeros de party, sólo cuando cambió algo desde la última vez (al salir de la
+    /// party va una lista vacía, una vez). El cliente viejo nunca lo recibe.
+    pub fn enviar_posiciones_party(&mut self) {
+        if !self.opts.posiciones_party {
+            return;
+        }
+        for ui in 1..=self.last_user {
+            let u = &self.users[ui as usize];
+            let paquete = ao_protocol::PaqueteExtra::PosicionesParty {
+                miembros: Vec::new(),
+            };
+            if !u.flags.user_logged
+                || !u.cliente_nuevo
+                || u.cliente_nuevo_version < paquete.version_minima()
+            {
+                continue;
+            }
+            let miembros = self.miembros_party_de(ui);
+            let enviada = &self.users[ui as usize].posiciones_party_enviadas;
+            if enviada.as_ref() == Some(&miembros) || (enviada.is_none() && miembros.is_empty()) {
+                continue;
+            }
+            let bytes = ao_protocol::PaqueteExtra::PosicionesParty {
+                miembros: miembros.clone(),
+            }
+            .bytes();
+            self.write_raw(ui, &bytes);
+            self.users[ui as usize].posiciones_party_enviadas = Some(miembros);
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

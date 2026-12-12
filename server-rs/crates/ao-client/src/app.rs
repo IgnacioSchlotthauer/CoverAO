@@ -481,6 +481,11 @@ pub struct Intervalos {
 
 pub struct App {
     pub cfg: Config,
+    /// La configuración como estaba en disco la última vez que este cliente la leyó o la
+    /// escribió (para no pisar lo que guardó otro cliente abierto; ver [`Config::fusionar`]).
+    pub cfg_base: Config,
+    /// Ya se avisó en la consola que no se pudo guardar la configuración.
+    pub aviso_guardar: bool,
     pub ruta_cfg: PathBuf,
     pub r: Recursos,
     pub ui: Ui,
@@ -604,6 +609,8 @@ impl App {
         let cuenta = if recordar { cfg.cuenta.nombre.clone() } else { String::new() };
         let mostrar_fps = cfg.video.mostrar_fps;
         App {
+            cfg_base: cfg.clone(),
+            aviso_guardar: false,
             cfg,
             ruta_cfg,
             r,
@@ -781,8 +788,30 @@ impl App {
         }
         self.cfg.juego.nombres = self.mundo.nombres;
         self.cfg.video.mostrar_fps = self.mostrar_fps;
-        if let Err(e) = self.cfg.guardar(&self.ruta_cfg) {
-            crate::registro::error(&format!("no se pudo guardar la configuración: {e}"));
+        // Si otro cliente abierto en la misma carpeta guardó algo mientras tanto, se conserva
+        // (sólo se escribe encima lo que cambió en este).
+        if let Some(disco) = Config::leer_si_esta(&self.ruta_cfg) {
+            if disco != self.cfg_base {
+                self.cfg = Config::fusionar(&self.cfg_base, &self.cfg, &disco);
+                self.mundo.nombres = self.cfg.juego.nombres;
+                self.mostrar_fps = self.cfg.video.mostrar_fps;
+            }
+        }
+        match self.cfg.guardar(&self.ruta_cfg) {
+            Ok(()) => self.cfg_base = self.cfg.clone(),
+            Err(e) => {
+                crate::registro::error(&format!("no se pudo guardar la configuración en {}: {e}", self.ruta_cfg.display()));
+                if !self.aviso_guardar && self.pantalla == Pantalla::Juego {
+                    self.aviso_guardar = true;
+                    self.consola(
+                        format!("No se pudo guardar la configuración en {} ({e}). Los cambios se pierden al cerrar el juego: probá con la carpeta del juego fuera de Archivos de programa o de OneDrive.", self.ruta_cfg.display()),
+                        crate::clasica::rgb(255, 80, 80),
+                        true,
+                        false,
+                        Canal::Chat,
+                    );
+                }
+            }
         }
     }
 }

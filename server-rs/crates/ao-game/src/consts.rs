@@ -15,6 +15,10 @@ pub const MINATRIBUTOS: u8 = 6;
 pub const LAUDMAGICO: i16 = 696;
 /// `FLAUTAMAGICA` (Declares.bas:165).
 pub const FLAUTAMAGICA: i16 = 208;
+/// D-142: "Laúd" y "Flauta" (instrumentos, `ObjType = 26`) del `obj.dat` de CoverAO V0.9, que
+/// hacen de laúd/flauta mágicos con `[compat] instrumentos_v09`.
+pub const LAUD_V09: i16 = 469;
+pub const FLAUTA_V09: i16 = 540;
 /// `SUPERANILLO` (modHechizos.bas:34).
 pub const SUPERANILLO: i16 = 700;
 /// `RANGO_VISION_X`/`RANGO_VISION_Y` (AI_NPC.bas:48).
@@ -96,6 +100,9 @@ pub mod herramienta {
     pub const SERRUCHO_CARPINTERO: i16 = 198;
     pub const RED_PESCA: i16 = 543;
     pub const CANA_PESCA: i16 = 138;
+    /// "Caña de Pesca" de los datos de CoverAO (V0.9 `CAÑA_PESCA`); sólo con
+    /// `[compat] cana_de_pesca` (D-108).
+    pub const CANA_PESCA_COVERAO: i16 = 881;
 }
 
 /// `FundirMetal` (Declares.bas:431): "skill" pedido por `WorkRequestTarget`.

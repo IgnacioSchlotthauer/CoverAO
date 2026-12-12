@@ -54,6 +54,13 @@ hechizo_materializar = true      # Materializar: Comida/Bebida (Tipo 7) crean su
 veterinaria_cura = true          # la Veterinaria cura a las mascotas con doble clic (D-102)
 sin_drop_en_ciudad_propia = true # morir en una ciudad que te protege no tira el inventario (D-103)
 pasajes_validar_puerto = true    # el pasaje sólo sirve con el pirata (NpcType 7) que lo vende (D-104)
+guardias_defensores = true       # los guardias de las ciudades por facción defienden la ciudad: [DEFENSA] de CiudadesFaccion.dat (D-120)
+sacerdotes_no_hostiles = true    # un NPC hostil nunca hace de sacerdote; el resucitador newbie sólo cura newbies (D-141)
+instrumentos_v09 = true          # bardos y druidas resucitan sin instrumento; laúd 469 y flauta 540 en el inventario (D-142)
+clases_prohibidas_v09 = true     # clases prohibidas como V0.9: CAZARECOMPENSAS = Gladiador, DRAKKAR = Mercenario, CP= sólo esa clase (D-143)
+susurro_sin_destino = true       # susurrar a un NPC responde "Usuario inexistente." en vez de desconectar (D-144)
+hechizos_v09 = true              # hechizos de área, Sanación, Resurrección, Metamorfosis, Desencantar (D-145)
+resistencia_magica = true        # objetos "(RM +N)" y la skill Resistencia Mágica reducen el daño de los hechizos (D-146)
 
 # [actualizaciones]
 # No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)

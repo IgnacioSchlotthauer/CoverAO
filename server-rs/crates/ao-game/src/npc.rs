@@ -174,6 +174,8 @@ pub struct Npc {
     pub mascotas: i16,
     pub pfinfo: PathFindingInfo,
     pub areas_info: AreaInfo,
+    /// Guardia defensor de una ciudad por facción (D-120); no existe en el VB6.
+    pub defensa: crate::guardias::DefensaGuardia,
 }
 
 impl World {
@@ -590,6 +592,8 @@ impl World {
             n.tipo_items = 0;
             n.veneno = 0;
             n.desc.clear();
+            // D-120 (no existe en el VB6).
+            n.defensa = Default::default();
             // `For j = 1 To .NroSpells: .Spells(j) = 0` (NroSpells nunca se asigna: 0).
             let ns = n.nro_spells as usize;
             for s in n.spells.iter_mut().take(ns) {

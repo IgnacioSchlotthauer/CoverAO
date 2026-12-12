@@ -295,16 +295,25 @@ impl World {
     }
 
     /// `WriteCarpenterObjects` (Protocol.bas:14820).
-    pub fn write_carpenter_objects(&mut self, ui: i16) {
+    /// Devuelve cuántos objetos se listaron.
+    pub fn write_carpenter_objects(&mut self, ui: i16) -> usize {
         let u = &self.users[ui as usize];
         let carp = u.stats.user_skills[(skill::CARPINTERIA - 1) as usize] as i16;
         let tope = carp / mod_carpinteria(u.clase);
         let mut items = Vec::new();
+        let validas = self.opts.recetas_validas;
         for &oi in self.data.obj_carpintero.iter() {
             let Ok(d) = self.obj(oi) else {
                 tracing::error!("WriteCarpenterObjects: objeto {oi} inválido");
-                return;
+                if validas {
+                    continue;
+                }
+                return 0;
             };
+            // D-111: lo que `HandleCraftCarpenter` nunca deja construir (`SkCarpinteria = 0`).
+            if validas && (d.sk_carpinteria == 0 || d.name.is_empty() || items.iter().any(|x: &CarpItem| x.index == oi)) {
+                continue;
+            }
             if d.sk_carpinteria <= tope {
                 items.push(CarpItem {
                     name: d.name.clone(),
@@ -313,7 +322,9 @@ impl World {
                 });
             }
         }
+        let n = items.len();
         self.write(ui, &ServerPacket::CarpenterObjects { items });
+        n
     }
 }
 

@@ -15,6 +15,11 @@ Uso: ao-dateditor [opciones]
   --salida CARPETA     dónde guardar los archivos editados
                        (por defecto datos-editados/, al lado de la carpeta Servidor/)
   --escribir-en-repo   guardar directamente en la carpeta Servidor/ (deja un .bak)
+  --cliente CARPETA    carpeta Cliente/ del repo, para ver los gráficos
+                       (por defecto la que está al lado de Servidor/)
+  --salida-cliente CARPETA
+                       dónde guardar los gráficos nuevos (por defecto cliente-editado/,
+                       al lado de Servidor/; Cliente/ nunca se toca)
   --puerto N           puerto de la web (por defecto 8766)
   --no-abrir           no abrir el navegador al arrancar
   --ayuda              esta ayuda
@@ -23,6 +28,8 @@ Uso: ao-dateditor [opciones]
 struct Opciones {
     servidor: Option<PathBuf>,
     salida: Option<PathBuf>,
+    cliente: Option<PathBuf>,
+    salida_cliente: Option<PathBuf>,
     en_repo: bool,
     puerto: u16,
     abrir: bool,
@@ -32,6 +39,8 @@ fn opciones() -> Result<Opciones> {
     let mut o = Opciones {
         servidor: None,
         salida: None,
+        cliente: None,
+        salida_cliente: None,
         en_repo: false,
         puerto: 8766,
         abrir: true,
@@ -46,6 +55,8 @@ fn opciones() -> Result<Opciones> {
             "--servidor" => o.servidor = Some(PathBuf::from(valor(&a)?)),
             "--salida" => o.salida = Some(PathBuf::from(valor(&a)?)),
             "--escribir-en-repo" => o.en_repo = true,
+            "--cliente" => o.cliente = Some(PathBuf::from(valor(&a)?)),
+            "--salida-cliente" => o.salida_cliente = Some(PathBuf::from(valor(&a)?)),
             "--puerto" => {
                 o.puerto = valor(&a)?
                     .parse()
@@ -128,6 +139,19 @@ fn main() -> Result<()> {
             .unwrap_or_else(|| PathBuf::from("datos-editados")),
     };
     let mut st = Store::abrir(servidor.clone(), salida.clone(), o.en_repo)?;
+    let absoluta = |p: PathBuf| -> Result<PathBuf> {
+        Ok(if p.is_absolute() { p } else { std::env::current_dir()?.join(p) })
+    };
+    let raiz = servidor.parent().map(Path::to_path_buf).unwrap_or_default();
+    let cliente = match o.cliente {
+        Some(c) => absoluta(c)?,
+        None => raiz.join("Cliente"),
+    };
+    let salida_cliente = match o.salida_cliente {
+        Some(c) => absoluta(c)?,
+        None => raiz.join("cliente-editado"),
+    };
+    st.abrir_cliente(&cliente, &salida_cliente);
     let dir = format!("127.0.0.1:{}", o.puerto);
     let server = tiny_http::Server::http(&dir).map_err(|e| {
         anyhow::anyhow!(
@@ -146,6 +170,14 @@ fn main() -> Result<()> {
         if let Some(e) = &a.error {
             println!("  ! {}: {e}", a.def.rel);
         }
+    }
+    match &st.graficos_error {
+        None => println!(
+            "  Gráficos:        {} (los nuevos van a {})",
+            cliente.display(),
+            salida_cliente.display()
+        ),
+        Some(e) => println!("  ! Sin vistas previas de gráficos: {e}"),
     }
     println!("  Abrí {url} en el navegador. Para cerrar: Ctrl+C.");
     if o.abrir {

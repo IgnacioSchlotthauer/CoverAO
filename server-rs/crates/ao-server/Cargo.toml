@@ -30,3 +30,6 @@ path = "src/main.rs"
 [dev-dependencies]
 ao-update = { path = "../ao-update" }
 ao-publicar = { path = "../ao-publicar" }
+ao-dateditor = { path = "../ao-dateditor" }
+ao-recursos.workspace = true
+serde_json = "1"

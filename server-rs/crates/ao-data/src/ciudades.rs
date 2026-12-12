@@ -148,6 +148,94 @@ pub fn load_ciudades_faccion(paths: &DataPaths) -> BTreeMap<i16, CiudadMapa> {
     load_ciudades_faccion_from(&paths.data("Dat/CiudadesFaccion.dat"))
 }
 
+/// Sección `[DEFENSA]` de CiudadesFaccion.dat: cómo defienden su ciudad los guardias de una
+/// ciudad por facción con `[compat] guardias_defensores` (MIGRATION_LOG D-120). Las claves que
+/// faltan toman el valor de [`DefensaGuardias::default`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DefensaGuardias {
+    /// `RangoX`/`RangoY`: baldosas a las que el guardia ve al intruso (por defecto el área de
+    /// visión de los NPC, `RANGO_VISION_X = 8`, `RANGO_VISION_Y = 6`, AI_NPC.bas:48).
+    pub rango_x: i16,
+    pub rango_y: i16,
+    /// `Correa`: el guardia no persigue a nadie que esté a más de estas baldosas (caminando)
+    /// de su puesto; si el intruso se aleja más, vuelve al puesto.
+    pub correa: i16,
+    /// `RadioAlerta`: el guardia que descubre a un intruso llama a los guardias de su facción
+    /// que estén a estas baldosas o menos.
+    pub radio_alerta: i16,
+    /// `MaxGuardias`: guardias que pueden perseguir al mismo intruso a la vez.
+    pub max_guardias: i16,
+    /// `IntervaloHechizo`: milisegundos mínimos entre dos hechizos del mismo guardia.
+    pub intervalo_hechizo: i32,
+    /// `ProbInmovilizar`: % de los hechizos que son el de inmovilizar/paralizar (si el guardia
+    /// lo tiene y el intruso no está ya inmovilizado).
+    pub prob_inmovilizar: i16,
+    /// `DuracionInmovilizar`: milisegundos que dura la inmovilización de un guardia (la del
+    /// VB6 es `IntervaloParalizado` × 40 ms = 20 s con el Server.ini actual).
+    pub duracion_inmovilizar: i32,
+    /// `AtacaNewbies`: `1` = también ataca a los newbies (el VB6 no los protege).
+    pub ataca_newbies: bool,
+}
+
+impl Default for DefensaGuardias {
+    fn default() -> Self {
+        Self {
+            rango_x: 8,
+            rango_y: 6,
+            correa: 14,
+            radio_alerta: 10,
+            max_guardias: 3,
+            intervalo_hechizo: 5000,
+            prob_inmovilizar: 20,
+            duracion_inmovilizar: 1500,
+            ataca_newbies: false,
+        }
+    }
+}
+
+/// Lee `[DEFENSA]`; sin el archivo o sin la sección, los valores por defecto. Los valores
+/// negativos se toman como 0.
+pub fn load_defensa_guardias_from(path: &Path) -> DefensaGuardias {
+    let f = ProfileFile::load(path);
+    let mut d = DefensaGuardias::default();
+    let leer = |k: &str| f.get_opt("DEFENSA", k).map(|v| val(&v).max(0.0));
+    let corto = |v: f64| v.min(i16::MAX as f64) as i16;
+    let largo = |v: f64| v.min(i32::MAX as f64) as i32;
+    if let Some(v) = leer("RangoX") {
+        d.rango_x = corto(v);
+    }
+    if let Some(v) = leer("RangoY") {
+        d.rango_y = corto(v);
+    }
+    if let Some(v) = leer("Correa") {
+        d.correa = corto(v);
+    }
+    if let Some(v) = leer("RadioAlerta") {
+        d.radio_alerta = corto(v);
+    }
+    if let Some(v) = leer("MaxGuardias") {
+        d.max_guardias = corto(v);
+    }
+    if let Some(v) = leer("IntervaloHechizo") {
+        d.intervalo_hechizo = largo(v);
+    }
+    if let Some(v) = leer("ProbInmovilizar") {
+        d.prob_inmovilizar = corto(v.min(100.0));
+    }
+    if let Some(v) = leer("DuracionInmovilizar") {
+        d.duracion_inmovilizar = largo(v);
+    }
+    if let Some(v) = leer("AtacaNewbies") {
+        d.ataca_newbies = v != 0.0;
+    }
+    d
+}
+
+/// `load_defensa_guardias_from(Dat/CiudadesFaccion.dat)`.
+pub fn load_defensa_guardias(paths: &DataPaths) -> DefensaGuardias {
+    load_defensa_guardias_from(&paths.data("Dat/CiudadesFaccion.dat"))
+}
+
 /// Índice (desde 1, el valor de `Hogar`) de la ciudad de hogar a la que pertenece `map`:
 /// la de Ciudades.Dat con el mismo nombre que la `Ciudad=` del mapa en la tabla de facciones o,
 /// si no, la que tiene ese `MAPA`. `None` si el mapa no es de ninguna ciudad de hogar.
@@ -204,6 +292,31 @@ mod tests {
         assert_eq!(ciudad_de_mapa(&c, &t, 151), Some(2));
         assert_eq!(ciudad_de_mapa(&c, &t, 34), Some(1));
         assert_eq!(ciudad_de_mapa(&c, &t, 1), None);
+        // Sin [DEFENSA]: los valores por defecto.
+        assert_eq!(load_defensa_guardias_from(&p), DefensaGuardias::default());
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn parsea_defensa() {
+        let dir = std::env::temp_dir().join(format!("coverao-defensa-{}", std::process::id()));
+        std::fs::create_dir_all(&dir).unwrap();
+        let p = dir.join("f.dat");
+        std::fs::write(
+            &p,
+            b"[MAPA1]\nFaccion=Real\n[Defensa]\nCorrea=20\nMaxGuardias=2\nIntervaloHechizo=3000\nProbInmovilizar=250\nRangoY=-4\nAtacaNewbies=1\n",
+        )
+        .unwrap();
+        let d = load_defensa_guardias_from(&p);
+        assert_eq!(d.correa, 20);
+        assert_eq!(d.max_guardias, 2);
+        assert_eq!(d.intervalo_hechizo, 3000);
+        assert_eq!(d.prob_inmovilizar, 100);
+        assert_eq!(d.rango_y, 0);
+        assert_eq!(d.rango_x, 8);
+        assert!(d.ataca_newbies);
+        // La sección no es un mapa.
+        assert_eq!(load_ciudades_faccion_from(&p).len(), 1);
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

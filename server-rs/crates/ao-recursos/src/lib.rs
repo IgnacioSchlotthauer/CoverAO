@@ -7,10 +7,12 @@
 //! * [`indices`]: todo lo que necesita el motor del cliente para dibujar (gráficos con sus
 //!   cuadros, cuerpos, cabezas, cascos, armas, escudos, FX, partículas, colores del minimapa).
 //! * [`imagen`]: carga de `.bmp` (negro = transparente) y `.jpg`.
+//! * [`nuevos`]: gráficos agregados con el editor de datos (`cliente-editado/`).
 
 pub mod csm;
 pub mod imagen;
 pub mod indices;
+pub mod nuevos;
 pub mod recursos;
 
 use std::path::{Path, PathBuf};

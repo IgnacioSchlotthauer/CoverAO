@@ -78,6 +78,8 @@ pub struct GameData {
     pub ciudades: Vec<crate::ciudades::Ciudad>,
     /// Facción de cada mapa de ciudad (`Dat/CiudadesFaccion.dat`, D-075). Vacío si no existe.
     pub ciudades_faccion: std::collections::BTreeMap<i16, crate::ciudades::CiudadMapa>,
+    /// `[DEFENSA]` de `Dat/CiudadesFaccion.dat` (D-120): guardias defensores.
+    pub defensa_guardias: crate::ciudades::DefensaGuardias,
     /// Errores no fatales (cada uno abortó la rutina indicada).
     pub load_errors: Vec<String>,
 }
@@ -172,6 +174,7 @@ impl GameData {
         // No existe en el VB6 (D-074, D-075).
         d.ciudades = crate::ciudades::load_ciudades(paths);
         d.ciudades_faccion = crate::ciudades::load_ciudades_faccion(paths);
+        d.defensa_guardias = crate::ciudades::load_defensa_guardias(paths);
         d
     }
 }

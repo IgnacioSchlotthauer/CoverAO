@@ -1216,3 +1216,362 @@ agua al lado (`LegalPos(..., True, False)`) y si no dice "No puedes montar en el
 agua era imposible montar. `[compat] montar_en_tierra` (por defecto sí): se monta en cualquier
 lado salvo navegando, como V0.9 (`DoEquita`, que además no deja en `Trigger >= 20`, igual que acá).
 Test: `auditoria_items.rs` `montar_lejos_del_agua`.
+
+## D-108 — La "Caña de Pesca" de CoverAO pesca
+
+El VB6 pesca con `CAÑA_PESCA = 543` y `RED_PESCA = 138` (Declares.bas), pero en el `obj.dat` de
+CoverAO el 543 no existe y la caña es el **881** ("Caña de Pesca"; V0.9 usa el mismo número).
+Usar la caña no hacía nada (ni el cursor de trabajo) y clickear el agua con ella equipada decía
+que no tenías herramienta. `[compat] cana_de_pesca` (por defecto sí): el 881 se trata como la caña
+en `UseInvItem` y en `WorkLeftClick` (`DoPescar` sin red). Test: `trabajo_herramientas.rs`
+`cana_de_pesca_de_coverao`, `red_de_pesca_pesca`.
+
+## D-109 — Los yacimientos de CoverAO se minan
+
+`WorkLeftClick`/Minería pide `ObjType = otYacimiento (22)`, pero los yacimientos de `obj.dat`
+(188-191, 228-235) tienen `ObjType=20` con `MineralIndex`: minar siempre decía "Ahí no hay ningún
+yacimiento.". `[compat] yacimientos_por_mineral` (por defecto sí): también es yacimiento un
+objeto con `MineralIndex > 0`. Test: `yacimientos_de_coverao_se_minan`.
+
+## D-110 — Avisos al trabajar
+
+En el VB6 usar una herramienta sin equiparla pedía el click igual y después fallaba en silencio
+(`WorkLeftClick` sale si el arma no es la herramienta, sin mensaje); "No has pescado nada" y
+compañía salen una sola vez por `UltimoMensaje`, así que fallar dos veces seguidas no decía nada; y
+`FundirMetal` usa el objeto que el jugador **miró** antes (`TargetObj`), no el del click, así que
+fundir clickeando la fragua sin haberla mirado decía que no había fragua. `[compat] avisos_trabajo`
+(por defecto sí): "Antes de usar la herramienta deberías equipártela." al usar una herramienta sin
+equipar; con el arma equivocada dice qué hay que equipar ("Para pescar tenés que tener equipada la
+caña o la red de pesca.", hacha, piquete); los mensajes de fallo se repiten cada 3 s; fundir mira
+el tile del click (`LookatTile`) antes; el cliente nuevo muestra "Haz click sobre el yunque..." /
+"sobre la criatura..." para los otros `WorkRequestTarget`. Tests: `avisos_de_herramienta`,
+`no_pescar_nada_se_repite`, `fundir_en_la_fragua_del_clic`.
+
+## D-111 — El herrero y el carpintero listan sólo lo que se construye
+
+`ArmasHerrero.dat`, `ArmadurasHerrero.dat` y `ObjCarpintero.dat` de CoverAO apuntan a objetos sin
+`SkHerreria`/`SkCarpinteria` ("Puerta abierta", "Escalera hacia abajo"...) y repiten (las cinco
+"Dagas" son la 402); `HandleCraft*` los rechaza sin decir nada, así que la ventana mostraba basura
+y con poco skill sólo basura. `[compat] recetas_validas` (por defecto sí): se saltean los objetos
+inexistentes, sin skill de fabricación, sin nombre y los repetidos, y si no queda nada se avisa
+"Todavía no sabés fabricar nada: necesitás más skill de Herrería/Carpintería." en vez de abrir la
+ventana vacía. Los datos (qué receta apunta a qué) no se tocaron. Test: `recetas_validas`.
+
+## D-112 — Posiciones de la party para el cliente nuevo
+
+El VB6 no manda dónde están los compañeros de party (V0.9/Imperium los dibujan en el minimapa con
+un paquete propio). Paquete nuevo `PosicionesParty` (ID 251, `ao_protocol::extra`): los otros
+miembros con nombre, mapa, x, y. **Sólo** lo reciben las conexiones que saludaron como cliente
+nuevo con versión ≥ 2 (`VERSION_CLIENTE_NUEVO` pasó a 2; el servidor guarda la versión del
+saludo en `User::cliente_nuevo_version`); el exe VB6 y un cliente nuevo viejo (versión 1) nunca
+ven el ID, que para ellos es desconocido y cortaría la conexión. Se manda en `PasarSegundo` sólo
+cuando la lista cambió (al salir de la party, una lista vacía una vez). `[compat]
+posiciones_party` (por defecto sí). Tests: `party.rs` `posiciones_party_solo_al_cliente_nuevo`,
+`ao-protocol` `extra::tests`.
+
+## C-004 — Barra de atajos en la esquina, sin números
+
+Los 10 cuadros de atajos (1-0) estaban centrados abajo sobre la vista, con el número dibujado en
+cada uno. Ahora son dos filas de 5 (1-5 arriba, 6-0 abajo) en la esquina de abajo a la derecha de
+la vista, sin número: son espacios para soltar cosas; las teclas siguen igual y el número sale en
+la ayuda al pasar el mouse. Test: `atajos.rs` `barra_en_la_esquina`.
+
+## C-005 — "Consejo" volvía a aparecer aunque se destildara
+
+Con dos clientes abiertos en la misma carpeta (o uno que quedó abierto) el último en guardar
+`coverao.toml` pisaba lo que había guardado el otro con su copia vieja de la configuración (p. ej.
+`consejos = true`). Ahora el cliente recuerda cómo estaba el archivo cuando lo leyó y al guardar
+fusiona: lo que él cambió gana, lo demás se toma del disco (`Config::fusionar`). Además el guardado
+reintenta el renombrado (antivirus/OneDrive en Windows lo traban) y, si no puede escribir, lo dice
+en la consola una vez en vez de fallar callado. Test: `config.rs` `dos_clientes_no_se_pisan`.
+
+## C-006 — Compañeros de party en el minimapa y el mapa del mundo
+
+Con `PosicionesParty` (D-112) el cliente dibuja a los otros miembros de la party: punto verde en el
+minimapa (con el nombre al pasar el mouse) y punto verde con el nombre en el mapa del mundo; los
+que están en otra pestaña (inframundo, dungeon) se listan arriba ("Grupo en otro lado: ...").
+
+## D-120 — Guardias defensores en las ciudades por facción (pedido del dueño del juego)
+
+"Necesito que los guardias sean más defensores, que te ataquen cuando llegás a la ciudad, debido
+a que los estás invadiendo, que también tiren hechizos, todo de manera equilibrada." Antes (VB6 +
+D-075, medido en `ao-server/tests/guardias.rs`): `GuardiasAI` sólo pega al que está **al lado**;
+los de `Movement` 5 y 2 (Sagrada Orden: 6, 49, 81-87) caminan hacia el enemigo que ven
+(`PersigueCriminal`, 8×6 baldosas) y tiran hechizos sólo ahí, pero los de la Milicia (138,
+`Movement` 12) y los del Caos (13, 110, 111, `Movement` 11) no tienen `Case` en `NPCAI`: **no se
+mueven ni tiran hechizos nunca**. Ningún guardia avisa a otro ni vuelve a su lugar (se queda donde
+terminó la persecución). Muertos: nunca; GMs: no si no son `AdminPerseguible`; newbies: sí.
+
+`[compat] guardias_defensores` (por defecto `true`; sólo con `ciudades_faccion`): en un mapa con
+facción Real, Milicia o Caos los guardias (`NpcType` 2 y 8, sin amo, no estáticos) usan
+`ao-game/src/guardias.rs` en vez de `GuardiasAI` y del `Select Case .Movement`:
+- **Detección:** el intruso (enemigo de la ciudad según D-075, o el que atacó al guardia) visible,
+  vivo, no GM y no newbie, dentro de `RangoX`×`RangoY` (8×6, el área de visión del NPC) y a
+  `Correa` o menos de su puesto. Al primero que lo descubre le llega "¡Estás invadiendo
+  <ciudad>! La guardia de <facción> te descubrió." (como mucho cada 30 s).
+- **Ayuda:** el que lo descubre llama a los guardias de su facción a `RadioAlerta` (10) o menos,
+  los más cercanos primero, hasta `MaxGuardias` (3) detrás del mismo intruso; ningún otro guardia
+  lo toma aunque lo vea (el que fue atacado sí responde siempre).
+- **Persecución:** `FindDirection` (y, si no da dirección por `Rodeado`/R-041, el paso más directo
+  libre); al lado pega con `NpcAtacaUser`. Sólo mientras el intruso siga a `Correa` (14) o menos
+  del **puesto** (la baldosa donde apareció) y cerca del guardia.
+- **Vuelta:** si el intruso se aleja, muere, se oculta, se vuelve invisible, se desconecta o deja
+  de ser enemigo, el guardia vuelve caminando a su puesto (hasta 150 pasos) y recupera el
+  movimiento de antes de que lo atacaran (`RestoreOldMovement`). Sin intrusos: los de `Movement`
+  2 siguen al azar pero sin alejarse más de 3 baldosas del puesto; los demás, quietos.
+- **Hechizos:** ver D-121. El guardia sigue teniendo un solo turno de ataque cada
+  `IntervaloNpcPuedeAtacar` (1600 ms): golpe y hechizo lo comparten (`CanAttack`).
+- Mientras no haya usuarios en el mapa la IA no corre (como el VB6): un guardia que quedó lejos
+  vuelve cuando entra alguien.
+
+Valores en la sección nueva `[DEFENSA]` de `datos-editados/Dat/CiudadesFaccion.dat` (no es un
+mapa: el servidor, `ao-publicar` y el editor sólo leen `[MAPAn]` como ciudades): `RangoX=8`,
+`RangoY=6`, `Correa=14`, `RadioAlerta=10`, `MaxGuardias=3`, `IntervaloHechizo=5000`,
+`ProbInmovilizar=20`, `DuracionInmovilizar=1500`, `AtacaNewbies=0`. Sin la sección se usan esos
+mismos valores (`ao_data::ciudades::DefensaGuardias`). Fuera de las ciudades por facción (por
+ejemplo los guardias imperiales de 761-779 y 846) todo sigue como el VB6.
+
+## D-121 — Hechizos y golpes de los guardias de facción (`NPCs.dat`)
+
+Sólo `datos-editados/Dat/NPCs.dat`. Hechizos existentes de `Hechizos.dat`:
+- Guerreros (6 y 49 Sagrada Orden, 13 Caos, 138 Milicia): `LanzaSpells=2`, `Sp1=7` (Proyectil
+  eléctrico, 14-22), `Sp2=24` (Inmovilizar); golpe `MinHIT=20` `MaxHIT=35` (antes 115-250,
+  150-250 y 100-100).
+- Sacerdotes, druidas y magos (81-87 imperiales, 110 y 111 del Caos): `Sp1=92` (Misil mágico,
+  25-35), `Sp2=24`; golpe 15-25 (antes 100-100). Antes tenían Implosión (90), "HechizoNPCC"
+  (60-100), Paralizar (9, 20 s) o Tormenta de fuego.
+- `PoderAtaque=800` en todos (antes 400, 1500 o nada en el 49, que pegaba el 10 %): las tres
+  facciones quedan iguales.
+`NpcLanzaUnSpell` del VB6 elige al azar entre los `LanzaSpells` (50 % de inmovilizar). Con D-120
+el guardia elige: el de inmovilizar sólo el `ProbInmovilizar` % (20) de las veces, nunca si el
+intruso está al lado (sirve para que no escape) ni si ya está inmovilizado; si no, uno de daño.
+Como mucho un hechizo cada `IntervaloHechizo` (5 s) por guardia, sólo si lo ve. La inmovilización
+de un guardia dura `DuracionInmovilizar` (1,5 s) en vez de `IntervaloParalizado` × 40 ms (20 s).
+El objeto 651 sigue protegiendo de los hechizos de los NPC. Daño mágico con la defensa mágica de
+casco y anillo de `NpcLanzaSpellSobreUser`, sin cambios.
+
+## D-122 — Cuentas de equilibrio de los guardias
+
+Medido en `guardias.rs` (`equilibrio_contra_un_nivel_25`): 60 s de juego con `TIMER_AI` cada
+380 ms y `npcataca` cada 1600 ms, personaje quieto. Vida a nivel 25 que da el juego (Balance.dat,
+Constitución 10 → 16 por D-076): guerrero 199, mago 124 (clérigo 165). Equipo: guerrero con Cota
+de Mallas (15-20), Escudo de Hierro (7) y Almete de Hierro (10-15); mago con Túnica de Mago (8-12).
+
+| Vida que sacan por segundo | 1 guardia al lado | 3 al lado | 3 a distancia (sólo hechizos) |
+|---|---|---|---|
+| Antes, guardia 6 (VB6) contra guerrero / mago | 87 / 94 (muere en 2,3 s / 1,3 s) | — | 0 |
+| Antes, sacerdote 81 (VB6) contra guerrero / mago | 45 / 52 | 110 / 124 | 0 |
+| Antes, Milicia 138 / Caos 13 (VB6) | 0 (no se mueven) | 0 | 0 |
+| Ahora, guerrero 6 contra mago | 9 (≈ 13 s) | 28 (≈ 4,4 s) | 8 (≈ 15 s) |
+| Ahora, mago 86 contra mago | 10 (≈ 13 s) | 26 (≈ 4,7 s) | 15 (≈ 8 s) |
+| Ahora, 3 guardias contra el guerrero | — | 15-16 (≈ 12-13 s) | 9-16 |
+
+Cuenta esperada por guardia: un turno cada 1,6 s; cada 5 s uno de esos turnos es hechizo (18 de
+media el guerrero, 30 el mago; el 20 % inmoviliza en vez de dañar) y los otros ~2 son golpes de
+27,5 (guerrero) o 20 (mago) de media menos la armadura (≈ 10 la túnica en el cuerpo, ≈ 24 cota +
+escudo, ≈ 12 el almete en la cabeza) y con ≈ 85-90 % de acierto. Huyendo, tres guardias le sacan
+a un mago 9-16 de vida por segundo: 8-15 s para salir de la correa (14 baldosas) o tomar pociones.
+El test exige: un guardia solo > 8 s contra el mago; tres al lado > 3 s contra el mago y > 8 s
+contra el guerrero; tres a distancia > 6 s contra el mago; y que pegue (> 3 de vida por segundo).
+
+Tests: `ao-server/tests/guardias.rs` (datos, el VB6 con la opción apagada, detección a 8×6,
+persecución con correa y vuelta al puesto, ayuda hasta `MaxGuardias`, sin newbies/muertos/GMs/los
+suyos, intervalo de hechizos y duración de la inmovilización, equilibrio), `ao-data ciudades.rs`
+(`parsea_defensa`).
+
+## D-130 — Editor de datos: objetos nuevos con formulario por tipo (pedido del dueño del juego)
+
+"Faltan crear ítems que después voy a ir pensando ideas, pero necesito que esté completamente
+listo esto." Antes el editor sólo copiaba un objeto o creaba uno vacío con `Name=Nuevo`, y el
+formulario mostraba las claves que tuviera el registro sin decir cuáles usa el servidor para cada
+tipo. Ahora `ao-dateditor/src/fichas.rs` tiene una ficha por tipo (arma, armadura, casco, escudo,
+poción, invisibilidad, comida, bebida, pergamino, flechas, nudillos, anillo, montura, barco,
+pasaje, instrumento, material, piel, mineral, llave, libro) armada leyendo `ao-data/src/objs.rs`
+(qué claves se parsean para cada `ObjType`) y `ao-game` (`inv.rs`, `combate.rs`, `hechizos.rs`:
+qué se usa al equipar/usar): explicación en castellano, si un objeto nuevo funciona solo
+(`Completo`/`Parcial`), qué se ve equipado, claves obligatorias/recomendadas/opcionales con nota,
+plantilla con valores de un objeto real y número de ejemplo. `POST /api/nuevo` acepta
+`plantilla` (id de ficha) y `nombre`. La página muestra tarjetas por tipo ("+ Nuevo objeto (elegir
+tipo)") y agrupa el formulario en Básico / lo que usa este tipo / claves que este tipo no usa.
+Guía: `server-rs/deploy/CREAR-ITEMS.md`.
+
+## D-131 — Correcciones de las ayudas de `obj.dat` en el editor
+
+Revisadas contra el servidor: `SubTipo` sólo vale en el tipo 3 (0 armadura, 1 casco, 2 escudo);
+los tipos 16 y 17 no se equipan (`EquiparInvItem` no tiene `Case` para ellos); 21, 47, 48, 49 y 37
+no hacen nada; 38 es la runa. `TipoPocion` lista sólo los que hacen algo (1 agilidad, 2 fuerza,
+3 vida, 4 maná, 5 veneno, 6 liderazgo, 7 parálisis, 9 estupidez; 8 no tiene `Case`). `ClaseTipo`
+= 1 desactiva la revisión de clases prohibidas; `RazaTipo`/`RazaEnana` explicados por tamaño.
+`DefensaMagica` sólo cuenta en cascos y anillos; `MinHP`/`MaxHP`, `EfectoMagico`,
+`CuantoAumento`/`CuantoAumenta` fuera de báculos/anillos y `MinSkill` de monturas no los lee el
+servidor (marcados "sin uso").
+
+## D-132 — Vista previa y buscador de gráficos en el editor de datos
+
+`ao-dateditor` abre `Cliente/` (opción `--cliente`, por defecto al lado de `Servidor/`) con
+`ao-recursos`: `Init/graficos.ind`, `personajes.ind`, `Cascos.ind`, `armas.dat`, `escudos.dat` y
+`Graficos/*.bmp`. `GET /api/grh?n=` devuelve el PNG de un gráfico (primer cuadro) y
+`GET /api/equipado?tipo=arma|casco|escudo|ropaje&n=` el de lo que se ve equipado (mirando al
+sur). `GET /api/galeria` lista los valores que usan los objetos del juego (con sus nombres) para
+el buscador. Sin `Cliente/` el editor funciona igual, sin imágenes.
+
+## D-133 — Íconos nuevos: `cliente-editado/` y `ao-publicar graficos-nuevos`
+
+`POST /api/grafico-nuevo` (botón "Subir PNG nuevo…") recibe un PNG/BMP/JPG de hasta 256×256, lo
+convierte al formato de `Cliente/Graficos` (BMP 24 bits, negro puro = transparente: lo
+transparente queda negro y el negro opaco pasa a 8,8,8) y lo guarda en
+`cliente-editado/Graficos/<archivo>.bmp` (archivo = el mayor existente + 1; hoy 19052) con una
+línea `grh=archivo,x,y,ancho,alto,colorMinimapa ; nombre` en `cliente-editado/graficos-nuevos.txt`
+(Windows-1252). El número de gráfico es el siguiente al último de `graficos.ind` (32012 → 32013),
+hasta 32767 porque `GrhIndex` es `Integer`. `Cliente/` no se toca. Al armar el parche
+(`.github/workflows/servidor.yml`, job del cliente) `ao-publicar graficos-nuevos --cliente
+cliente-publicar --nuevos ../cliente-editado` (`ao-recursos/src/nuevos.rs`) copia los `.bmp` y
+agrega los registros al final de `Init/graficos.ind` y un `Long` por gráfico a `Init/minimap.dat`
+(que tiene uno por gráfico, en orden). Falla en vez de duplicar si ya están. El workflow se dispara
+también con `cliente-editado/**`. Sólo íconos de un cuadro; animaciones nuevas quedan pendientes.
+El cliente VB6 no recibe el parche.
+
+## D-134 — Validaciones de objetos que bloquean el guardado
+
+`validar.rs` `validar_objeto`: error si falta nombre o tipo, `GrhIndex` ≤ 0 o que no existe en el
+cliente (con `Cliente/` abierto, incluidos los subidos), falta una clave obligatoria de la ficha
+del tipo, poción 1-3 sin `MinModificador`/`MaxModificador` (1-2 además sin `DuracionEfecto`),
+`TipoPocion` desconocido, pergamino con `HechizoIndex` que no existe, `Anim`/`NumRopaje` fuera de
+los índices del cliente. Avisos: tipo que no hace nada, claves recomendadas que faltan.
+`POST /api/guardar` ahora rechaza un cambio que deja el registro con un error que antes no tenía
+(compara `validar_registro` antes y después sobre una copia del documento), así los objetos viejos
+con datos raros se pueden seguir editando. `NumOBJs` lo sube `nuevo` (sin cambios).
+
+## D-135 — Agregar un objeto a un NPC con probabilidad
+
+`POST /api/agregar-a-npc {npc, obj, cantidad, prob}` agrega `ObjN=obj-cant[-prob]` (formato de
+D-080) y sube `NROITEMS`; revisa que el objeto se cargue, que el NPC exista, que no lo tenga ya,
+máximo 25 (`MAX_INVENTORY_SLOTS`), cantidad 1..10000 y probabilidad 1..100; avisa si el NPC no
+comercia ni se puede matar. El editor de la lista `Obj#` de NPCs tiene ahora la columna "prob. %".
+
+## D-136 — Efecto de las pociones en los datos del cliente
+
+`ao-publicar datos_cliente.rs` `efecto()` describía mal los tipos 5-9: ahora 5 "Cura el veneno"
+(o "Quita la parálisis" si el nombre dice "remover par", como el servidor), 6 liderazgo,
+7 "Quita la parálisis", 9 "Quita la estupidez". Es el texto del tooltip del cliente nuevo
+(`Init/coverao-datos.json`), junto con `Texto` del objeto como descripción.
+
+## D-137 — Test de punta a punta de un objeto nuevo
+
+`ao-server/tests/crear_item.rs`: con `ao_dateditor::api::manejar` (lo que llama la página) crea
+una espada, una poción y una armadura desde las plantillas sobre una copia de `datos-editados/`,
+comprueba que el guardado se bloquea con un arma sin daño o un `TipoPocion` inválido y que
+`NumOBJs` quedó en el último, pone la espada como drop del murciélago (15 %) y la poción a la venta
+en el alquimista; arma la carpeta de datos como el despliegue (`Servidor/` + `datos-editados/` +
+lo editado), carga el mundo, le da los objetos a un personaje y los equipa/usa por protocolo
+(arma visible y daño, cuerpo de la armadura, la poción cura 77 y se gasta), revisa el inventario
+del comerciante y lo que genera `ao-publicar datos-cliente` (nombre, descripción, efecto, drop con
+probabilidad). Otro test sube un PNG, lo usa como ícono y lo aplica con `nuevos::aplicar` sobre una
+copia de `Cliente/Init`. Sin `Cliente/` (CI del servidor) ese se saltea; `graficos.rs`
+`alta_de_iconos_y_publicacion` prueba lo mismo con un cliente de mentira.
+
+## D-140 — Pergaminos que enseñaban el hechizo equivocado (AUDITORIA-3 #1)
+
+El VB6 de este repo es más viejo que sus datos (V0.9): en `Hechizos.dat` el 30 es "Te Violo"
+(10.000 de daño) y el 31 "Curacion", pero los pergaminos de V0.9 "Ceguera" (541) y "Estupidez"
+(542) apuntan a 30 y 31. Revisados todos los `ObjType=24` contra el nombre del hechizo: sólo esos
+dos estaban cruzados. Corregido en datos (`datos-editados/Dat/Hechizos.dat`, nuevo, copia de
+`Servidor/Dat/Hechizos.dat`): 30 = "Ceguera" y 31 = "Estupidez" con los valores de V0.9
+(`Tipo=2`, `Ceguera=1`/`Estupidez=1`, maná, skill, palabras). Además el 6 "Hame Hame Jhaa"
+(pergamino 197, a la venta) hacía 5.656 a 5.565 de daño: vuelve al daño de V0.9 (Saeta Ígnea,
+7 a 14); el nombre se dejó porque es el del objeto en `obj.dat` (cliente). 1282 "Adivinación" →
+99 "Remover Invisibilidad" y 1121/1122 (diferencias de "el/al", "Leomund/o") son el mismo hechizo.
+Test: `auditoria3.rs` `cada_pergamino_ensena_el_hechizo_de_su_nombre`,
+`el_pergamino_ceguera_deja_ciego_y_no_mata`.
+
+## D-141 — `/CURAR` y resurrección con NPC hostiles (`sacerdotes_no_hostiles`, #2)
+
+Los demonios 543, 572 y 596 tenían `NpcType=9` (resucitador newbie del VB6) y `/CURAR` los usaba
+de sacerdote gratis. Datos: `NpcType=0`. Servidor (`[compat] sacerdotes_no_hostiles`): un NPC
+hostil nunca hace de sacerdote (`usercmds.rs` `sacerdote()`, `acciones.rs`), y el resucitador
+newbie sólo cura a newbies en `/CURAR` (como resucita). Test: `curar_con_un_demonio_seleccionado_no_cura`.
+
+## D-142 — Instrumentos mágicos de bardos y druidas (`instrumentos_v09`, #3)
+
+El VB6 pedía el anillo 696 (laúd) / 208 (flauta) equipado para resucitar y para los bonus; en el
+`obj.dat` V0.9 esos números son otra cosa. Con la opción, el instrumento se busca en el
+inventario con los números de V0.9 (`LAUD_V09 = 469`, `FLAUTA_V09 = 540`, `consts.rs`) para los
+bonus de daño/maná, y la resurrección no exige instrumento (V0.9 no lo pide). `hechizos.rs`
+`tiene_laud_magico`/`tiene_flauta_magica`. Test: `bardos_y_druidas_resucitan_sin_instrumento`,
+`el_laud_de_v09_en_el_inventario_da_el_bonus`.
+
+## D-143 — Clases prohibidas con nombres de V0.9 (`clases_prohibidas_v09`, #4)
+
+86 objetos usan `CPn=CAZARECOMPENSAS`/`DRAKKAR`, que en este juego son GLADIADOR/MERCENARIO;
+además `CP=X` (sin número) en V0.9 quiere decir "sólo X". `ao-data objs.rs`
+`clase_prohibida_v09` (`clase_v09`, `clases_prohibidas_v09`): alias, números sueltos, `CP=`
+exclusivo, `CP1..CP30` sin cortar en huecos. `inv.rs` `clase_puede_usar_item` lo usa con la
+opción, y también al usar un pergamino ("Tu clase no puede aprender este hechizo."). Los datos del
+cliente (`ao-publicar datos_cliente.rs`) muestran la misma lista. Test:
+`mercenarios_y_gladiadores_respetan_las_clases_prohibidas`, `los_pergaminos_de_clase_son_solo_para_su_clase`,
+`ao-data` `clases_prohibidas_v09_del_obj_dat`.
+
+## D-144 — Susurrar a un NPC desconectaba (`susurro_sin_destino`, #5)
+
+`handle_whisper` hacía `char_index_to_user_index(..)?` y el error (char de un NPC) cerraba la
+conexión. Con la opción responde "Usuario inexistente." y sigue. Test: `susurrar_a_un_npc_no_desconecta`.
+
+## D-145 — Hechizos de V0.9 que no hacían nada (`hechizos_v09`, #6)
+
+`ao-data spells.rs` lee `HechizoDeArea`, `AreaEfecto`, `Sanacion`, `Resucita`, `Metamorfosis`,
+`Body`, `Head`, `Desencantar`, `ResucitaFamiliar`. `ao-game/src/hechizos_v09.rs` (nuevo):
+- Área: radio `max(1, AreaEfecto/2)` alrededor del objetivo; los de ayuda tocan usuarios (no a
+  criminales, en silencio) y mascotas propias; los de daño, a todos menos el lanzador, NPC no
+  atacables y mascotas propias. Reusa `hechizo_prop_*`/`hechizo_estado_*`, cobra una vez, dice
+  las palabras una vez (`World::palabras_dichas`). 71 "Pregonar" pasa a ser de área en datos.
+- Sanación: además de curar quita veneno, parálisis, ceguera y estupidez.
+- Resucita (54 Resurrección, con `Revivir=1` agregado en datos): revive con maná, energía, sed y
+  hambre llenos.
+- Metamorfosis (V0.9 no la implementa; tomada de InmortalAO): cambia el cuerpo sin arma/escudo/
+  casco, no se puede montando/navegando/transformado ni cambiar el equipo transformado; dura
+  `IntervaloInvisible*2`, se quita al morir y se guarda el personaje con el cuerpo real.
+  `ExtraHit`/`ExtraDef`/`Asusta` no se implementaron.
+- Desencantar (de InmortalAO): quita ceguera, estupidez, parálisis, veneno y la metamorfosis.
+- Fuera de la venta (datos): 1168 "Resucitar familiar" (V0.9 sólo muestra la animación; no hay
+  familiares), 1106 "Prevención del mal" y 1107 "Arma mágica" (V0.9 tampoco los implementa).
+Tests: `tormenta_de_fuego_pega_en_area`, `circulo_curativo_cura_a_los_de_alrededor_y_sanar_quita_estados`,
+`metamorfosis_cambia_el_cuerpo_y_vuelve`, `desencantar_quita_la_ceguera_y_la_metamorfosis`,
+`resurreccion_revive_con_mana_y_energia`.
+
+## D-146 — Resistencia mágica (`resistencia_magica`, #7)
+
+`ResistenciaMagica` de los objetos "(RM)" no se leía. `objs.rs` la lee; `hechizos.rs`
+`reducir_dano_magico` resta la de casco, escudo, armadura, anillo y montura y después
+`(skill Resistencia Mágica + 1) / 4` % (Imperium Clásico; V0.9 sólo sube la skill), en el daño de
+hechizos de usuarios y de NPC; la skill sube al recibir daño mágico (`subir_resistencia`). Test:
+`la_resistencia_magica_de_los_objetos_resta_dano`.
+
+## D-147 — Yunque y fragua en Rinkel, Arghâl y Avanzada Imperial (#8)
+
+Datos (`datos-editados/Maps/`, editado con `ao_recursos::csm`): fragua (385) y yunque (384) en
+`mapa20` (16,16)/(20,16), `mapa151` (80,45)/(84,45) y `mapa770` (65,28)/(69,28), en baldosas
+libres cerca de los herreros. Test: `yunques_fraguas_y_vendedores_de_caballos`.
+
+## D-148 — Vendedores de caballos (#8)
+
+Había un solo NPC 147 en todo el mundo (`mapa218`). Agregado en `mapa20` (49,49), `mapa34`
+(23,60), `mapa59` (22,30), `mapa184` (68,35) y `mapa194` (63,70). Mismo test.
+
+## D-149 — Correcciones de `NPCs.dat` (#9)
+
+- 114 Carcelero: la descripción prometía `/CUANTO` (no existe) y era `NpcType=8`: descripción
+  nueva y tipo 0.
+- 612: `Sp1=102` (no existe) → 78. 42: `NROITEMS` 10 → 11 (el 11.º no se cargaba). 597 Rey Dragón:
+  sin el `1182` inexistente. 52: `NROITEMS` 18 → 14. 9 Granjero: `Obj3` duplicado vendía la
+  Espada Larga (2) en vez de la sandía/fruta 22.
+- 80 Vendedor general: fuera 650 Mapa, 1330 Anillo de las Penumbras, 1329 Anillo Espectral y
+  886 Costurero (inútiles o sin sistema).
+Test: `npcs_dat_sin_hechizos_ni_objetos_inexistentes`.
+
+## D-150 — Las seis skills sin uso
+
+Investigado en V0.9: Resistencia Mágica sólo sube (implementada, D-146, con reducción de daño).
+Música ("Suerte") y Botánica no tienen uso en V0.9: quedan sin uso. Arrojadizas: en V0.9 son las
+armas con `Proyectil=2` (aquí `SubTipo=5`, p. ej. Daga Arrojadiza 576/671); necesita un ataque a
+distancia nuevo con consumo de munición: pendiente. Alquimia y Sastrería necesitan los sistemas
+de objetos de druida/sastre (`ObjDruida.dat`, `ObjSastre.dat`) y sus ventanas: pendientes.

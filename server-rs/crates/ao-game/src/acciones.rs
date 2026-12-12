@@ -167,7 +167,10 @@ impl World {
                 return Ok(());
             }
             self.iniciar_deposito(ui);
-        } else if tipo == npc_type::REVIVIDOR as i32 || tipo == npc_type::RESUCITADOR_NEWBIE as i32
+        } else if (tipo == npc_type::REVIVIDOR as i32
+            || tipo == npc_type::RESUCITADOR_NEWBIE as i32)
+            // D-141: un NPC hostil no hace de sacerdote.
+            && !(self.opts.sacerdotes_no_hostiles && self.npcs[ni as usize].hostile != 0)
         {
             if distancia(upos, npos) > 10 {
                 self.write_console_msg(

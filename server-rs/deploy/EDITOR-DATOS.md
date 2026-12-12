@@ -47,6 +47,8 @@ cargo build --release --bin ao-dateditor
 | `--servidor CARPETA` | La carpeta `Servidor/` a editar, si no la encuentra solo. |
 | `--puerto N` | Otro puerto (por defecto 8766), por si el 8766 está ocupado. |
 | `--no-abrir` | No abre el navegador al arrancar. |
+| `--cliente CARPETA` | La carpeta `Cliente/` de donde saca los gráficos para las vistas previas (por defecto la que está al lado de `Servidor/`). Sin ella el editor funciona igual, sin imágenes. |
+| `--salida-cliente CARPETA` | Dónde guarda los íconos nuevos subidos. Por defecto `cliente-editado/` en la raíz del repo. |
 
 **Usalo siempre sin opciones.** Todo lo que guardes va a `datos-editados/`, que es parte del
 repo y es lo que se despliega encima de `Servidor/`. Si cerrás el editor y lo volvés a abrir,
@@ -81,12 +83,24 @@ pregunta.
   - Las claves que el editor no conoce igual aparecen ("Otras claves") y se editan como texto.
   - "Claves que el servidor no usa": están en el archivo pero el servidor actual no las lee
     (por ejemplo `LocaleID`, `ObjVendido1`); cambiarlas no hace nada.
-- **Inventario / drops de un NPC** (`Obj1`..`ObjN`): una fila por objeto con número y cantidad.
-  En comerciantes es lo que venden; en criaturas es lo que pueden tirar al morir (cada objeto
-  tiene 9% de chance). `+ Agregar`, `↑` para subir y `✕` para quitar; la cantidad
+- **Inventario / drops de un NPC** (`Obj1`..`ObjN`): una fila por objeto con número, cantidad y
+  probabilidad. En comerciantes es lo que venden (la probabilidad no se usa); en criaturas es lo
+  que pueden tirar al morir, cada objeto con su probabilidad en % (`Obj1=38-1-5` = 5 %; vacía =
+  9 %). `+ Agregar`, `↑` para subir y `✕` para quitar; la cantidad
   (`NROITEMS`) se ajusta sola. Lo mismo para los hechizos que lanza (`Sp1`..) y las frases
   (`Exp1`..). En objetos, la lista "Clases que NO lo pueden usar" (`CP1`..) usa las clases que
   conoce el juego; si en el archivo hay una que el juego no conoce (p.ej. `DRAKKAR`) lo avisa.
+- **Objetos: formulario por tipo** (D-130). Arriba, un recuadro explica qué hace ese tipo en el
+  juego, si un objeto nuevo de ese tipo funciona solo y un ejemplo real. Los campos se ordenan en
+  "Básico", "«Tipo»: lo que usa este tipo" (sólo lo que el servidor lee para ese tipo; con
+  <b>*</b> los obligatorios, que aparecen aunque falten) y "Claves que este tipo no usa" (sobran,
+  no hacen nada). Al cambiar el tipo o el subtipo el formulario se rearma.
+- **Gráficos** (D-132, D-133): al lado del ícono (`GrhIndex`) y de lo que se ve equipado (`Anim`
+  de armas, cascos y escudos; `NumRopaje` de armaduras) se ve la imagen. **Elegir…** abre un
+  buscador (los que usan los objetos del juego, por nombre, o todos por número). **Subir PNG
+  nuevo…** da de alta un ícono nuevo en `cliente-editado/` (ver [CREAR-ITEMS.md](CREAR-ITEMS.md)).
+- **Ponerlo a la venta o como drop** (D-135): arriba del formulario de un objeto, se elige el NPC,
+  la cantidad y la probabilidad y el editor agrega la línea `ObjN` al NPC.
 - **Agregar un campo** que el registro no tiene (abajo de todo): por ejemplo darle defensa
   mágica a un bicho que no tenía `DEFm`. Si un campo falta, el juego lo toma como 0.
 - **✕ al lado de un campo**: quita esa línea del archivo (se puede deshacer antes de guardar).
@@ -96,12 +110,18 @@ pregunta.
     que ponerlo en un mapa (editor de mapas) o invocarlo con un GM.
   - Objetos y hechizos: tienen que ser el siguiente número al último, y el editor sube solo
     `NumOBJs` / `NumeroHechizos` en `[INIT]` para que el juego lo cargue.
+  - Objetos: **+ Nuevo objeto (elegir tipo)** muestra una tarjeta por tipo y crea el objeto con
+    valores de ejemplo de ese tipo. Guía completa: [CREAR-ITEMS.md](CREAR-ITEMS.md).
 - **Marcar como borrado**: no se borra nada (borrar rompería mapas, tiendas o pergaminos que lo
   usan); agrega una línea `'EDITOR: BORRADO (no usar este registro)` y en la lista aparece
   tachado. En el juego sigue existiendo igual. Arriba del formulario, "Se usa en N lugares"
   muestra qué NPCs lo venden, qué pergaminos enseñan el hechizo, etc. (los mapas no se revisan).
 - Errores (en rojo) no dejan guardar: número que no entra (por ejemplo una defensa de 40000,
-  el máximo es 32767), texto donde va un número, coma en vez de punto decimal. Avisos (en
+  el máximo es 32767), texto donde va un número, coma en vez de punto decimal. En objetos
+  (D-134), tampoco un cambio que deja el objeto roto: sin nombre, tipo o ícono, ícono que no
+  existe en el cliente, campo obligatorio de su tipo que falta (arma sin daño, armadura sin
+  cuerpo), tipo de poción desconocido, pergamino de un hechizo que no existe, animación fuera de
+  rango. Avisos (en
   amarillo) sí dejan guardar: daño mínimo mayor que el máximo, objeto que no existe,
   `NROITEMS` que no coincide con la lista, etc.
 - Después de guardar objetos u hechizos, el editor prueba cargar el archivo con el mismo
@@ -182,7 +202,10 @@ lista de los archivos que tocaste.
    `Balance.dat`, `Invokar.dat`, `Ciudades.Dat` y herrería/carpintería no tienen comando: se
    leen al arrancar.
 
-Estos cambios son sólo del servidor: no hay que mandarles nada nuevo a los jugadores.
+Estos cambios son del servidor, pero el pipeline además arma el parche del cliente nuevo con los
+datos de objetos y criaturas (nombre, ícono, descripción, drops) y con los íconos subidos en
+`cliente-editado/`: los jugadores los reciben solos al abrir el juego. Si subiste íconos, incluí
+`cliente-editado/` en el commit.
 
 ### Si un GM nuevo no toma en el servidor
 

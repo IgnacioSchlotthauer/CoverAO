@@ -37,6 +37,8 @@ pub struct Contexto {
     pub objs: HashMap<i32, String>,
     pub hechizos: HashMap<i32, String>,
     pub npcs: HashMap<i32, String>,
+    /// Gráficos del cliente (si se abrió `Cliente/`): para avisar de números que no existen.
+    pub existentes: Option<std::sync::Arc<crate::graficos::Existentes>>,
 }
 
 fn es_numero_valido(v: &str) -> bool {
@@ -324,9 +326,7 @@ pub fn validar_registro(tipo: TipoReg, ents: &[(String, String)], ctx: &Contexto
                 "Efecto de poción",
                 &mut out,
             );
-            if !tiene("ObjType") {
-                out.push(aviso("ObjType", "no tiene tipo de objeto".into()));
-            }
+            validar_objeto(ents, ctx, &mut out);
         }
         TipoReg::Hechizo => {
             par("MinHP", "MaxHP", "Vida", &mut out);
@@ -335,6 +335,103 @@ pub fn validar_registro(tipo: TipoReg, ents: &[(String, String)], ctx: &Contexto
         }
     }
     out
+}
+
+/// Lo que cada tipo de objeto necesita para funcionar ([`crate::fichas`]) y que los números
+/// de gráficos existan en el cliente (D-134).
+fn validar_objeto(ents: &[(String, String)], ctx: &Contexto, out: &mut Vec<Problema>) {
+    use crate::fichas::{ficha_de, TIPOS_SIN_USO};
+    let get = |k: &str| {
+        ents.iter()
+            .find(|(x, _)| x.eq_ignore_ascii_case(k))
+            .map(|(_, v)| v.trim().to_string())
+    };
+    let num = |k: &str| get(k).map(|v| val(&v)).unwrap_or(0.0);
+    let etiqueta = |k: &str| {
+        buscar(crate::campos::OBJ, k)
+            .map(|c| format!("«{}» ({k})", c.etiqueta))
+            .unwrap_or_else(|| k.to_string())
+    };
+    if get("Name").unwrap_or_default().is_empty() {
+        out.push(error("Name", "el objeto no tiene nombre".into()));
+    }
+    let Some(t) = get("ObjType") else {
+        out.push(error("ObjType", "no tiene tipo de objeto (ObjType)".into()));
+        return;
+    };
+    let tipo = val(&t).round() as i32;
+    let sub = num("SubTipo").round().clamp(0.0, 255.0) as u8;
+    if !crate::campos::TIPOS_OBJ.iter().any(|(k, _)| val(k) as i32 == tipo) {
+        out.push(aviso("ObjType", format!("el juego no conoce el tipo {tipo}")));
+    }
+    if let Some((_, por_que)) = TIPOS_SIN_USO.iter().find(|(x, _)| *x == tipo) {
+        out.push(aviso("ObjType", (*por_que).to_string()));
+    }
+    let ficha = ficha_de(tipo, sub);
+    let ex = ctx.existentes.as_deref();
+    // Ícono.
+    let grh = num("GrhIndex").round() as i32;
+    if grh <= 0 {
+        if ficha.is_some() {
+            out.push(error("GrhIndex", "falta el ícono (GrhIndex): sin él el objeto no se ve en el inventario ni en el piso".into()));
+        }
+    } else if let Some(e) = ex {
+        if !e.grh(grh) {
+            out.push(error("GrhIndex", format!("el gráfico {grh} no existe en el cliente: el objeto no se vería")));
+        }
+    }
+    let Some(f) = ficha else { return };
+    let es_pocion = tipo == 11;
+    let tp = num("TipoPocion").round() as i32;
+    for c in f.claves {
+        if c.clave.contains('#') || c.clave.eq_ignore_ascii_case("SubTipo") {
+            continue;
+        }
+        let necesaria = match (es_pocion, c.clave) {
+            (true, "MinModificador" | "MaxModificador") => matches!(tp, 1..=3),
+            (true, "DuracionEfecto") => matches!(tp, 1 | 2),
+            _ => c.req == "obligatorio",
+        };
+        let vacio = match get(c.clave) {
+            None => true,
+            Some(v) => v.is_empty() || (crate::inidoc::parece_numero(&v) && val(&v) == 0.0),
+        };
+        if vacio && necesaria {
+            let nota = if c.nota.is_empty() { String::new() } else { format!(" — {}", c.nota) };
+            out.push(error(
+                c.clave,
+                format!("{}: falta {}{nota}", f.nombre, etiqueta(c.clave)),
+            ));
+        } else if vacio && c.req == "recomendado" {
+            out.push(aviso(c.clave, format!("conviene poner {}{}", etiqueta(c.clave), if c.nota.is_empty() { String::new() } else { format!(" — {}", c.nota) })));
+        }
+    }
+    if es_pocion && get("TipoPocion").is_some() && !crate::campos::TIPOS_POCION.iter().any(|(k, _)| val(k) as i32 == tp) {
+        out.push(error("TipoPocion", format!("el tipo de poción {tp} no hace nada en el juego")));
+    }
+    if tipo == 24 {
+        let h = num("HechizoIndex").round() as i32;
+        if h > 0 && !ctx.hechizos.is_empty() && !ctx.hechizos.contains_key(&h) {
+            out.push(error("HechizoIndex", format!("no existe el hechizo {h}: el pergamino no enseñaría nada")));
+        }
+    }
+    // Gráficos de equipado dentro de los índices del cliente.
+    if let Some(e) = ex {
+        use crate::fichas::Equipado;
+        let (clave, max, que) = match f.equipado {
+            Equipado::Arma => ("Anim", e.armas, "armas.dat"),
+            Equipado::Casco => ("Anim", e.cascos, "Cascos.ind"),
+            Equipado::Escudo => ("Anim", e.escudos, "escudos.dat"),
+            Equipado::Ropaje => ("NumRopaje", e.cuerpos, "personajes.ind"),
+            Equipado::Nada => ("", 0, ""),
+        };
+        if !clave.is_empty() && max > 0 {
+            let n = num(clave).round() as i64;
+            if n < 0 || n as usize > max {
+                out.push(error(clave, format!("{n} no existe: {que} tiene del 1 al {max}")));
+            }
+        }
+    }
 }
 
 #[cfg(test)]

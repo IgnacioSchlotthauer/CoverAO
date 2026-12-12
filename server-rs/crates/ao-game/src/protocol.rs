@@ -50,8 +50,10 @@ impl World {
                     self.flush_buffer(ui);
                     return;
                 }
+                let version = self.users[ui as usize].incoming_data.as_slice()[1];
                 self.users[ui as usize].incoming_data.remove(2);
                 self.users[ui as usize].cliente_nuevo = true;
+                self.users[ui as usize].cliente_nuevo_version = version;
                 continue;
             }
             let sin_hogar = self.opts.cliente_sin_hogar && !self.users[ui as usize].cliente_nuevo;
@@ -425,7 +427,18 @@ impl World {
 
     /// `HandleWhisper` (Protocol.bas:1493).
     fn handle_whisper(&mut self, ui: i16, target_ci: i16, chat: &str) -> VbResult<()> {
-        let target = self.char_index_to_user_index(target_ci)?;
+        // D-144: el destino no es un usuario (un NPC, o ya no está): avisar en vez de cortar.
+        let target = if self.opts.susurro_sin_destino {
+            self.char_index_to_user_index(target_ci).unwrap_or(0)
+        } else {
+            self.char_index_to_user_index(target_ci)?
+        };
+        if self.opts.susurro_sin_destino
+            && (target <= 0 || !self.users[target as usize].flags.user_logged)
+        {
+            self.write_console_msg(1, ui, "Usuario inexistente.", font::INFO);
+            return Ok(());
+        }
         // UserList(INVALID_INDEX = 0) ⇒ error 9 (UserList es 1 To MaxUsers).
         let target_priv = self.user(target as i32)?.flags.privilegios;
         let me = &self.users[ui as usize];

@@ -282,6 +282,8 @@ pub struct UserFlags {
     pub start_walk: i32,
     pub count_sh: i32,
     pub ultimo_mensaje: u8,
+    /// Tick del último aviso de trabajo sin resultado (D-110, `avisos_trabajo`).
+    pub ultimo_mensaje_t: i32,
     pub en_duelo: u8,
     pub en_death: u8,
     /// Tick del primer `/RETIRAR` a renegado, a la espera de la confirmación (D-094). 0 = no hay.
@@ -289,6 +291,10 @@ pub struct UserFlags {
     pub no_actualizado: bool,
     pub silenciado: u8,
     pub centinela_ok: bool,
+    /// D-145: transformado por un hechizo `Metamorfosis`; `meta_char` es el aspecto de antes
+    /// (para volver y para guardar el personaje con su cuerpo de verdad).
+    pub metamorfosis: u8,
+    pub meta_char: Option<Char>,
 }
 
 /// `UserCounters` (Declares.bas:1084).
@@ -328,6 +334,10 @@ pub struct UserCounters {
     pub trabajando: i32,
     pub ocultando: i32,
     pub failed_usage_attempts: i32,
+    /// `tactual()` del último aviso de "estás invadiendo" de los guardias defensores (D-120).
+    pub aviso_guardias: i32,
+    /// D-145: pasos del timer con la metamorfosis puesta (dura `IntervaloInvisible * 2`).
+    pub metamorfosis: i32,
 }
 
 /// `tFacciones` (Declares.bas:1134).
@@ -409,6 +419,12 @@ pub struct User {
     /// `cliente_sin_hogar` esté activo y recibe `CharParticleCreate` en el formato que lee.
     /// El VB6 no tiene este campo.
     pub cliente_nuevo: bool,
+    /// Versión que mandó el cliente nuevo en el saludo (0 si no saludó). Decide qué paquetes
+    /// de `ao_protocol::extra` puede recibir.
+    pub cliente_nuevo_version: u8,
+    /// Última lista de `PosicionesParty` que se le mandó (`None`: nunca), para no repetirla
+    /// si nada cambió (D-112).
+    pub posiciones_party_enviadas: Option<Vec<ao_protocol::MiembroParty>>,
 }
 
 impl Default for User {
@@ -454,6 +470,8 @@ impl Default for User {
             incoming_data: ByteQueue::new(),
             cuenta_autenticada: None,
             cliente_nuevo: false,
+            cliente_nuevo_version: 0,
+            posiciones_party_enviadas: None,
         }
     }
 }

@@ -2,7 +2,8 @@
 //! Argentum Online 2.0: `HotkeyList`, `DoHotKey` en `modBindKeys.bas`, `SetHotkey` en
 //! `ModGameplayUI.bas`).
 //!
-//! - Diez cuadros abajo de la vista del mundo. Se llenan **arrastrando** un objeto del inventario
+//! - Diez cuadros (dos filas de cinco, sin números: son sólo lugares para poner cosas) en la
+//!   esquina de abajo a la derecha de la vista del mundo. Se llenan **arrastrando** un objeto del inventario
 //!   o un hechizo de la lista, o con **Shift + número** (lo elegido en la pestaña abierta).
 //!   Clic derecho en un cuadro lo vacía.
 //! - Apretar el número (o hacer clic en el cuadro) usa el atajo. Como en AO 2.0, el objeto se
@@ -41,7 +42,7 @@ pub const TECLAS: [KeyCode; NUM_ATAJOS] = [
     KeyCode::Key9,
     KeyCode::Key0,
 ];
-/// Etiqueta de cada cuadro.
+/// Nombre de la tecla de cada cuadro (para los mensajes y la ayuda; no se dibuja).
 pub const ETIQUETAS: [&str; NUM_ATAJOS] = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0"];
 
 pub const VACIO: u8 = 0;
@@ -122,6 +123,24 @@ pub fn buscar_hechizo(hechizos: &[(i16, String)], n: i16, ultima: u8) -> Option<
 /// Cantidad total del objeto `obj` en el inventario.
 pub fn cantidad_total(inv: &[Item], obj: i16) -> i64 {
     inv.iter().filter(|it| it.obj == obj && obj > 0).map(|it| it.cantidad.max(0) as i64).sum()
+}
+
+/// Cuadros por fila: la barra son dos filas de cinco (1 a 5 arriba, 6 a 0 abajo).
+const POR_FILA: usize = 5;
+/// Margen con el borde de la vista.
+const MARGEN: f32 = 4.0;
+
+/// Rectángulo del cuadro `i` en la vista `v`: un bloque de 2×5 en la esquina de abajo a la
+/// derecha de la vista del mundo, al lado del inventario y de los hechizos de donde se
+/// arrastran (C-004). Antes era una fila centrada que tapaba el medio de la pantalla.
+pub fn cuadro_en(v: R, i: usize) -> R {
+    let filas = NUM_ATAJOS.div_ceil(POR_FILA);
+    let ancho = PASO * POR_FILA as f32 - (PASO - LADO);
+    let alto = PASO * filas as f32 - (PASO - LADO);
+    let x0 = (v.x + v.w - ancho - MARGEN).round();
+    let y0 = (v.y + v.h - alto - MARGEN).round();
+    let (fila, col) = (i / POR_FILA, i % POR_FILA);
+    r(x0 + col as f32 * PASO, y0 + fila as f32 * PASO, LADO, LADO)
 }
 
 /// Atajo que se arrastra (desde el inventario o la lista de hechizos) y dónde empezó.
@@ -283,12 +302,9 @@ impl App {
         }
     }
 
-    /// Rectángulo del cuadro `i` de la barra (abajo y centrada en la vista del mundo).
+    /// Rectángulo del cuadro `i` de la barra.
     pub fn cuadro_atajo(&self, i: usize) -> R {
-        let v = self.vista();
-        let ancho = PASO * NUM_ATAJOS as f32 - (PASO - LADO);
-        let x0 = (v.x + (v.w - ancho) / 2.0).round();
-        r(x0 + i as f32 * PASO, v.y + v.h - LADO - 4.0, LADO, LADO)
+        cuadro_en(self.vista(), i)
     }
 
     /// Dibuja la barra de atajos y atiende sus clics y lo que se suelta encima.
@@ -348,7 +364,6 @@ impl App {
                 }
                 _ => ayuda.push_str("vacío. Arrastrá un objeto o un hechizo, o elegilo y apretá Shift + número."),
             }
-            self.ui.texto_caja(ETIQUETAS[i], r(c.x + 2.0, c.y + 1.0, 12.0, 10.0), ui::Alin::Izq, 8.0, rgb(230, 230, 230), true, ui::Trazo::Contorno);
             if a.tipo != VACIO {
                 ayuda.push_str("\nClic: usar. Clic derecho: quitar.");
             }
@@ -433,6 +448,29 @@ mod tests {
         assert_eq!(buscar_hechizo(&h, 10, 0), Some(1));
         assert_eq!(buscar_hechizo(&h, 0, 1), None);
         assert_eq!(buscar_hechizo(&h, 99, 1), None);
+    }
+
+    #[test]
+    fn barra_en_la_esquina() {
+        let v = crate::hud::VISTA_CLASICA;
+        let c: Vec<R> = (0..NUM_ATAJOS).map(|i| cuadro_en(v, i)).collect();
+        // Dentro de la vista, pegada abajo a la derecha, y en la mitad derecha (no centrada).
+        for q in &c {
+            assert!(q.x >= v.x && q.x + q.w <= v.x + v.w && q.y >= v.y && q.y + q.h <= v.y + v.h);
+            assert!(q.x > v.x + v.w / 2.0);
+        }
+        assert_eq!(c[9].x + c[9].w, v.x + v.w - MARGEN);
+        assert_eq!(c[9].y + c[9].h, v.y + v.h - MARGEN);
+        // 1..5 arriba, 6..0 abajo, en orden y sin superponerse.
+        assert_eq!(c[0].y, c[4].y);
+        assert_eq!(c[5].x, c[0].x);
+        assert!(c[5].y > c[0].y + LADO);
+        for i in 0..NUM_ATAJOS {
+            for j in i + 1..NUM_ATAJOS {
+                let (a, b) = (c[i], c[j]);
+                assert!(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+            }
+        }
     }
 
     #[test]

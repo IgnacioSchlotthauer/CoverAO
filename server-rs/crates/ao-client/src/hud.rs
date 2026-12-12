@@ -1034,8 +1034,21 @@ impl App {
             self.ui.borde(a, ui::C_BORDE_OSCURO);
         }
         let (ux, uy) = (self.mundo.user_x as f32, self.mundo.user_y as f32);
+        // Los compañeros de party en este mapa (verde, con borde para que se vean sobre el pasto).
+        let mut ayuda_party = None;
+        for m in self.mundo.party.iter().filter(|m| m.mapa == self.mundo.mapa) {
+            let (mx, my) = (a.x + m.x as f32 - 3.0, a.y + m.y as f32 - 3.0);
+            self.ui.rect(r(mx, my, 5.0, 5.0), BLACK);
+            self.ui.rect(r(mx + 1.0, my + 1.0, 3.0, 3.0), COLOR_PARTY);
+            if r(mx - 2.0, my - 2.0, 9.0, 9.0).contiene(self.ui.mouse) {
+                ayuda_party = Some(format!("{} (grupo) — {}, {}", m.nombre, m.x, m.y));
+            }
+        }
         self.ui.rect(r(a.x + ux - 2.0, a.y + uy - 2.0, 3.0, 3.0), Color::from_rgba(255, 40, 40, 255));
         self.ui.ayuda_si(a, "Minimapa (click para ver el mapa del mundo)");
+        if let Some(t) = ayuda_party {
+            self.ui.ayuda_si(a, &t);
+        }
         if self.ui.click && a.contiene(self.ui.mouse) && !self.ui.click_usado {
             self.ui.click_usado = true;
             self.v.mapa = true;
@@ -1046,6 +1059,9 @@ impl App {
         }
     }
 }
+
+/// Color de los compañeros de party en el minimapa y en el mapa del mundo.
+pub const COLOR_PARTY: Color = Color::new(0.30, 0.95, 0.35, 1.0);
 
 fn es_wasd(k: KeyCode) -> bool {
     matches!(k, KeyCode::W | KeyCode::A | KeyCode::S | KeyCode::D)

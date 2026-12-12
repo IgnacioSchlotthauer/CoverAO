@@ -29,6 +29,13 @@ impl Respuesta {
             cuerpo: json!({ "error": msg }).to_string().into_bytes(),
         }
     }
+    fn binario(tipo: &'static str, cuerpo: Vec<u8>) -> Self {
+        Respuesta {
+            status: 200,
+            tipo,
+            cuerpo,
+        }
+    }
     fn estatico(tipo: &'static str, s: &'static str) -> Self {
         Respuesta {
             status: 200,
@@ -86,6 +93,20 @@ pub fn manejar(st: &mut Store, metodo: &str, url: &str, cuerpo: &[u8]) -> Respue
         }
         ("GET", "/app.js") => return Respuesta::estatico("text/javascript; charset=utf-8", APP_JS),
         ("GET", "/estilo.css") => return Respuesta::estatico("text/css; charset=utf-8", ESTILO),
+        ("GET", "/api/grh") | ("GET", "/api/equipado") => {
+            let n = q.get("n").map(|x| vb6compat::strings::val(x) as i32).unwrap_or(0);
+            let png = st.graficos.as_mut().and_then(|g| {
+                if ruta == "/api/grh" {
+                    g.png_grh(n)
+                } else {
+                    g.png_equipado(q.get("tipo").map(String::as_str).unwrap_or(""), n)
+                }
+            });
+            return match png {
+                Some(b) => Respuesta::binario("image/png", b),
+                None => Respuesta::error(404, "no hay gráfico"),
+            };
+        }
         _ => {}
     }
     let body: Value = if metodo == "POST" {
@@ -99,8 +120,15 @@ pub fn manejar(st: &mut Store, metodo: &str, url: &str, cuerpo: &[u8]) -> Respue
     let r = match (metodo, ruta) {
         ("GET", "/api/estado") => estado(st),
         ("GET", "/api/campos") => Ok(json!({
-            "npcs": campos::NPC, "objetos": campos::OBJ, "hechizos": campos::HECHIZO
+            "npcs": campos::NPC, "objetos": campos::OBJ, "hechizos": campos::HECHIZO,
+            "fichas": crate::fichas::FICHAS, "comunes": crate::fichas::COMUNES,
+            "tipos_sin_uso": crate::fichas::TIPOS_SIN_USO,
+            "tipos_obj": campos::TIPOS_OBJ,
         })),
+        ("GET", "/api/graficos") => graficos_lista(st, &q),
+        ("GET", "/api/galeria") => galeria(st, &q),
+        ("POST", "/api/grafico-nuevo") => grafico_nuevo(st, &body),
+        ("POST", "/api/agregar-a-npc") => agregar_a_npc(st, &body),
         ("GET", "/api/lista") => lista(st, &q),
         ("GET", "/api/registro") => registro(st, &q),
         ("GET", "/api/archivo") => archivo(st, &q),
@@ -155,6 +183,19 @@ fn estado(st: &Store) -> Result<Value> {
         "en_repo": st.en_repo,
         "archivos": archivos,
         "cambios": st.cambios.len(),
+        "graficos": match &st.graficos {
+            Some(g) => json!({
+                "ok": true,
+                "cliente": g.cliente.display().to_string(),
+                "salida": g.salida.display().to_string(),
+                "nuevos": g.nuevos.len(),
+                "armas": g.existentes.armas,
+                "cascos": g.existentes.cascos,
+                "escudos": g.existentes.escudos,
+                "cuerpos": g.existentes.cuerpos,
+            }),
+            None => json!({"ok": false, "error": st.graficos_error}),
+        },
     }))
 }
 
@@ -468,6 +509,26 @@ fn guardar(st: &mut Store, b: &Value) -> Result<Value> {
     if problemas.iter().any(|p| p.nivel == "error") {
         return Ok(json!({"ok": false, "problemas": problemas}));
     }
+    // D-134: no se guarda un cambio que deja el registro con un error que antes no tenía
+    // (por ejemplo, un arma sin daño máximo o un ícono que no existe en el cliente).
+    if let Some(t) = d.tipo {
+        let mut copia = doc.clone();
+        for k in &quitar {
+            copia.quitar(&si.nombre, k);
+        }
+        for (k, v) in &cambios {
+            copia.set(&si.nombre, k, v)?;
+        }
+        let viejos = validar_registro(t, &antes, &ctx);
+        let nuevos: Vec<Problema> = validar_registro(t, &pares(&copia, &si.nombre), &ctx)
+            .into_iter()
+            .filter(|p| p.nivel == "error" && !viejos.contains(p))
+            .collect();
+        if !nuevos.is_empty() {
+            problemas.extend(nuevos);
+            return Ok(json!({"ok": false, "problemas": problemas}));
+        }
+    }
     let nombre = si.nombre.clone();
     let mut log = Vec::new();
     let tocadas = st.modificar(id, |doc| {
@@ -548,7 +609,23 @@ fn nuevo(st: &mut Store, b: &Value) -> Result<Value> {
     if doc.seccion(&format!("{pre}{num}")).is_some() {
         bail!("ya existe [{pre}{num}]");
     }
+    let plantilla = match b["plantilla"].as_str() {
+        Some(p) if d.tipo == Some(TipoReg::Obj) => {
+            Some(crate::fichas::ficha_por_id(p).with_context(|| format!("tipo de objeto desconocido: {p}"))?)
+        }
+        _ => None,
+    };
+    let nombre_nuevo = b["nombre"].as_str().map(str::trim).filter(|x| !x.is_empty());
+    if let Some(n) = nombre_nuevo {
+        texto_valido("Name", n)?;
+    }
     let mut cuerpo = match b["copiar_de"].as_i64() {
+        _ if plantilla.is_some() => {
+            let f = plantilla.expect("plantilla");
+            let mut v = vec![format!("Name={}", nombre_nuevo.unwrap_or(f.nombre))];
+            v.extend(f.plantilla.iter().map(|(k, x)| format!("{k}={x}")));
+            v
+        }
         Some(src) => {
             let sec = format!("{pre}{src}");
             if doc.seccion(&sec).is_none() {
@@ -569,8 +646,15 @@ fn nuevo(st: &mut Store, b: &Value) -> Result<Value> {
     };
     for l in cuerpo.iter_mut() {
         if let Clase::Entrada(e) = clasificar(l) {
-            if e.clave.eq_ignore_ascii_case(clave_nombre) && b["copiar_de"].is_i64() {
-                *l = e.texto_con(&format!("{} (copia)", e.valor.trim()));
+            if e.clave.eq_ignore_ascii_case(clave_nombre)
+                && b["copiar_de"].is_i64()
+                && plantilla.is_none()
+            {
+                let nom = match nombre_nuevo {
+                    Some(n) => n.to_string(),
+                    None => format!("{} (copia)", e.valor.trim()),
+                };
+                *l = e.texto_con(&nom);
                 break;
             }
         }
@@ -589,12 +673,185 @@ fn nuevo(st: &mut Store, b: &Value) -> Result<Value> {
         seccion: format!("{pre}{num}"),
         clave: "(registro nuevo)".into(),
         antes: None,
-        despues: b["copiar_de"]
-            .as_i64()
-            .map(|n| format!("copia de {pre}{n}"))
-            .or(Some("vacío".into())),
+        despues: match plantilla {
+            Some(f) => Some(format!("{} nuevo", f.nombre)),
+            None => b["copiar_de"]
+                .as_i64()
+                .map(|n| format!("copia de {pre}{n}"))
+                .or(Some("vacío".into())),
+        },
     });
     Ok(json!({"ok": true, "num": num, "seccion": format!("{pre}{num}")}))
+}
+
+// ------------------------------------------------------------------------------------------
+// Gráficos (D-132, D-133)
+// ------------------------------------------------------------------------------------------
+
+fn graficos_lista(st: &Store, q: &HashMap<String, String>) -> Result<Value> {
+    let g = st
+        .graficos
+        .as_ref()
+        .with_context(|| st.graficos_error.clone().unwrap_or_default())?;
+    let desde = q.get("desde").map(|x| vb6compat::strings::val(x) as i32).unwrap_or(1);
+    let cant = q
+        .get("cant")
+        .map(|x| vb6compat::strings::val(x) as usize)
+        .unwrap_or(120)
+        .clamp(1, 500);
+    let lista = g.listar(
+        desde,
+        cant,
+        q.get("iconos").is_some_and(|x| x == "1"),
+        q.get("nuevos").is_some_and(|x| x == "1"),
+    );
+    Ok(json!({ "graficos": lista }))
+}
+
+/// Valores de `clave` (`GrhIndex`, `Anim`, `NumRopaje`) que ya usan los objetos (de la ficha
+/// `ficha`, si se pasa), con los nombres de los objetos que los usan: para elegir "como el de
+/// tal objeto".
+fn galeria(st: &Store, q: &HashMap<String, String>) -> Result<Value> {
+    let clave = s(q, "clave")?;
+    let ficha = q.get("ficha").and_then(|f| crate::fichas::ficha_por_id(f));
+    let filtro = q.get("q").map(|x| x.to_lowercase()).unwrap_or_default();
+    let doc = st.doc("objetos")?;
+    let d = def("objetos")?;
+    let mut por_valor: std::collections::BTreeMap<i32, Vec<String>> = Default::default();
+    for r in registros(doc, d) {
+        if !r.cargado || r.borrado {
+            continue;
+        }
+        let p = pares(doc, &r.seccion);
+        let get = |k: &str| {
+            p.iter()
+                .find(|(x, _)| x.eq_ignore_ascii_case(k))
+                .map(|(_, v)| vb6compat::strings::val(v).round() as i32)
+        };
+        if let Some(f) = ficha {
+            if get("ObjType").unwrap_or(0) != f.tipo {
+                continue;
+            }
+            if let Some(sub) = f.subtipo {
+                let s2 = get("SubTipo").unwrap_or(0).clamp(0, 255) as u8;
+                if (if s2 <= 2 { s2 } else { 0 }) != sub {
+                    continue;
+                }
+            }
+        }
+        let Some(v) = get(clave).filter(|v| *v > 0) else { continue };
+        let nombre = format!("#{} {}", r.num, r.nombre.trim());
+        if !filtro.is_empty() && !nombre.to_lowercase().contains(&filtro) && v.to_string() != filtro {
+            continue;
+        }
+        por_valor.entry(v).or_default().push(nombre);
+    }
+    let items: Vec<Value> = por_valor
+        .into_iter()
+        .take(600)
+        .map(|(v, objs)| json!({"valor": v, "objetos": objs}))
+        .collect();
+    Ok(json!({ "items": items }))
+}
+
+fn grafico_nuevo(st: &mut Store, b: &Value) -> Result<Value> {
+    let nombre = b["nombre"].as_str().unwrap_or_default().trim().to_string();
+    texto_valido("nombre", &nombre)?;
+    let datos = crate::graficos::base64(b["imagen"].as_str().context("falta la imagen")?)?;
+    let g = st
+        .graficos
+        .as_mut()
+        .with_context(|| format!("no se pueden agregar gráficos: {}", st.graficos_error.clone().unwrap_or_default()))?;
+    let n = g.alta_icono(&datos, &nombre)?;
+    let salida = g.salida.display().to_string();
+    st.cambios.push(Cambio {
+        archivo: format!("cliente-editado/{}", ao_recursos::nuevos::LISTA),
+        seccion: format!("Gráfico {}", n.grh),
+        clave: "(gráfico nuevo)".into(),
+        antes: None,
+        despues: Some(format!("Graficos/{}.bmp {}×{} {}", n.archivo, n.ancho, n.alto, n.nombre)),
+    });
+    Ok(json!({"ok": true, "grh": n.grh, "archivo": n.archivo, "ancho": n.ancho, "alto": n.alto,
+              "escrito_en": salida}))
+}
+
+/// Pone un objeto a la venta en un comerciante o como drop de una criatura: agrega
+/// `ObjN=obj-cantidad[-probabilidad]` al NPC y sube `NROITEMS`.
+fn agregar_a_npc(st: &mut Store, b: &Value) -> Result<Value> {
+    let npc = b["npc"].as_i64().context("falta el número de NPC")?;
+    let obj = b["obj"].as_i64().context("falta el número de objeto")?;
+    let cant = b["cantidad"].as_i64().unwrap_or(1);
+    let prob = b["prob"].as_i64();
+    if !(1..=10_000).contains(&cant) {
+        bail!("la cantidad tiene que estar entre 1 y 10000");
+    }
+    if let Some(p) = prob {
+        if !(1..=100).contains(&p) {
+            bail!("la probabilidad va en % (de 1 a 100)");
+        }
+    }
+    let ctx = st.contexto();
+    if !ctx.objs.contains_key(&(obj as i32)) {
+        bail!("el objeto {obj} no existe o el juego no lo carga (¿guardaste el objeto nuevo?)");
+    }
+    let sec = format!("NPC{npc}");
+    let doc = st.doc("npcs")?;
+    let si = doc.seccion(&sec).with_context(|| format!("no existe el NPC {npc}"))?;
+    let p = pares(doc, &si.nombre);
+    let get = |k: &str| {
+        p.iter()
+            .find(|(x, _)| x.eq_ignore_ascii_case(k))
+            .map(|(_, v)| v.clone())
+            .unwrap_or_default()
+    };
+    let n = vb6compat::strings::val(&get("NROITEMS")).max(0.0) as i64;
+    if n >= ao_data::consts::MAX_INVENTORY_SLOTS as i64 {
+        bail!("ese NPC ya tiene {n} objetos (el máximo que lee el juego es 25)");
+    }
+    for i in 1..=n {
+        let l = get(&format!("Obj{i}"));
+        if vb6compat::strings::val(&vb6compat::strings::read_field(1, &l, b'-')) as i64 == obj {
+            bail!("ese NPC ya tiene el objeto {obj} en Obj{i} ({l}); cambialo desde la pestaña NPCs");
+        }
+    }
+    let comercia = vb6compat::strings::val(&get("Comercia")) == 1.0;
+    let atacable = vb6compat::strings::val(&get("Attackable")) != 0.0;
+    let mut avisos = Vec::new();
+    if !comercia && !atacable {
+        avisos.push("Ese NPC no comercia ni se puede matar: el objeto no se va a ver en el juego.".to_string());
+    }
+    if comercia && prob.is_some() {
+        avisos.push("Es comerciante: la probabilidad no se usa (lo vende siempre).".to_string());
+    }
+    let clave = format!("Obj{}", n + 1);
+    let valor = match prob {
+        Some(p) => format!("{obj}-{cant}-{p}"),
+        None => format!("{obj}-{cant}"),
+    };
+    let anterior = doc.valor(&si.nombre, &clave);
+    let nombre = si.nombre.clone();
+    let rel = def("npcs")?.rel;
+    let nro = (n + 1).to_string();
+    st.modificar("npcs", |doc| {
+        doc.set(&nombre, &clave, &valor)?;
+        doc.set(&nombre, "NROITEMS", &nro)?;
+        Ok(())
+    })?;
+    st.cambios.push(Cambio {
+        archivo: rel.into(),
+        seccion: nombre.clone(),
+        clave: clave.clone(),
+        antes: anterior,
+        despues: Some(valor.clone()),
+    });
+    st.cambios.push(Cambio {
+        archivo: rel.into(),
+        seccion: nombre,
+        clave: "NROITEMS".into(),
+        antes: Some(n.to_string()),
+        despues: Some(nro),
+    });
+    Ok(json!({"ok": true, "clave": clave, "valor": valor, "comerciante": comercia, "avisos": avisos}))
 }
 
 fn borrado(st: &mut Store, b: &Value) -> Result<Value> {

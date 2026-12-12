@@ -133,6 +133,36 @@ pub struct GameOptions {
     /// sólo deja montar con agua al lado y si no dice "No puedes montar en el mar.". Con la
     /// opción se monta en cualquier lado salvo navegando (V09/Trabajo.bas `DoEquita`).
     pub montar_en_tierra: bool,
+    /// La "Caña de Pesca" (objeto 881 de los datos de CoverAO) pesca (D-108). El VB6 sólo
+    /// reconoce `CAÑA_PESCA = 138` y `RED_PESCA = 543` (Declares.bas:299-300), pero en el
+    /// `obj.dat` de CoverAO el 138 es la "Red de Pesca", el 543 no existe y la caña que venden
+    /// es el 881 (los números de V0.9, Declares.bas:382-383): usarla no hacía nada.
+    pub cana_de_pesca: bool,
+    /// Los yacimientos del `obj.dat` de CoverAO (`ObjType=20`, "muebles", con `MineralIndex`)
+    /// se pueden minar (D-109). El VB6 exige `otYacimiento = 22` (Protocol.bas `Case Mineria`)
+    /// y respondía siempre "Ahí no hay ningún yacimiento.". Cuenta como yacimiento cualquier
+    /// objeto con `MineralIndex`.
+    pub yacimientos_por_mineral: bool,
+    /// Trabajar se entiende (D-110): usar una herramienta sin tenerla equipada avisa
+    /// "Antes de usar la herramienta deberías equipártela." en vez de pedir el objetivo y
+    /// después no hacer nada; hacer clic con otra herramienta equipada dice cuál hace falta; y
+    /// "¡No has pescado nada!" (y los de tala y minería) se repiten cada 3 segundos como mucho
+    /// en vez de una sola vez (`UltimoMensaje`), así cada intento muestra algo. Fundir mira la
+    /// fragua donde se hizo clic (el VB6 usaba el objeto del último clic común).
+    pub avisos_trabajo: bool,
+    /// Las listas del herrero y del carpintero muestran sólo lo que se puede construir (D-111).
+    /// `ArmasHerrero.dat` y `ObjCarpintero.dat` de CoverAO apuntan a muchos objetos sin
+    /// `SkHerreria`/`SkCarpinteria` ("Puerta abierta", "Casco Caótico", "Escalera hacia
+    /// abajo"...), que `HandleCraftBlacksmith`/`HandleCraftCarpenter` rechazan en silencio; el
+    /// VB6 los lista igual (con skill 0 la lista del herrero era sólo eso), y los repetidos
+    /// (las cinco "Dagas" son la Espada Mata Dragones). Un objeto que no existe se saltea en vez
+    /// de cortar la lista entera, y si no queda nada se avisa que falta skill.
+    pub recetas_validas: bool,
+    /// D-112: cada segundo se le manda al cliente nuevo (saludo versión ≥ 2) dónde están los
+    /// otros miembros de su party (`ao_protocol::PaqueteExtra::PosicionesParty`), para verlos
+    /// en el minimapa y en el mapa del mundo. El cliente viejo nunca lo recibe. El VB6 no
+    /// manda posiciones de party.
+    pub posiciones_party: bool,
     /// Los NPC de las ciudades por facción (guardias y comerciantes, no las criaturas hostiles)
     /// llevan el color de su facción en el nombre (D-093): se manda en `privileges` de
     /// `CharacterCreate`, como el de los usuarios. El VB6 manda 0 (nombre blanco).
@@ -183,6 +213,39 @@ pub struct GameOptions {
     /// Pasajes: el pirata se reconoce por `NpcType = 7` y tiene que estar en el mapa `Desde` del
     /// pasaje (D-104). El VB6 mira el nombre ("Pirata") y acepta cualquier pasaje.
     pub pasajes_validar_puerto: bool,
+    /// Guardias defensores en las ciudades por facción (D-120, sólo con `ciudades_faccion`):
+    /// descubren al intruso en su área de visión, avisan a los guardias cercanos (hasta
+    /// `MaxGuardias` por intruso), lo persiguen sin alejarse de su puesto más que `Correa`,
+    /// tiran hechizos cada `IntervaloHechizo` y después vuelven al puesto; no atacan a newbies,
+    /// muertos ni GMs (`[DEFENSA]` de CiudadesFaccion.dat). El VB6: el guardia pega sólo al que
+    /// tiene al lado y únicamente los de `Movement` 2 y 5 persiguen (los de la Milicia y del
+    /// Caos, `Movement` 11 y 12, no se mueven ni tiran hechizos) y nunca vuelven a su lugar.
+    pub guardias_defensores: bool,
+    /// D-141: un NPC hostil (`Hostile=1`) nunca hace de sacerdote, y el `/CURAR` del resucitador
+    /// newbie (`NpcType = 9`) sólo cura a newbies, como su resurrección. El VB6 cura a cualquiera
+    /// con un `NpcType = 9`, y en los datos de CoverAO lo tienen los demonios 543, 572 y 596.
+    pub sacerdotes_no_hostiles: bool,
+    /// D-142: bardos y druidas resucitan sin instrumento, como V0.9 (modHechizos.bas:1015-1040),
+    /// y el laúd y la flauta mágicos son el "Laúd" 469 y la "Flauta" 540 del `obj.dat` de CoverAO
+    /// (llevados en el inventario: son instrumentos, no anillos). El VB6 exige equipar el 696 y
+    /// el 208, que acá son una puerta y nada (Declares.bas:163-165).
+    pub instrumentos_v09: bool,
+    /// D-143: las clases prohibidas de los objetos se leen como en CoverAO V0.9
+    /// (`ObjData::clase_prohibida_v09`: `CAZARECOMPENSAS` = Gladiador, `DRAKKAR` = Mercenario,
+    /// sin cortar en el primer `CPn` que falta, `CP=Clase` = sólo esa clase). Con el VB6
+    /// gladiadores y mercenarios usaban todo y cualquiera aprendía los pergaminos de clase.
+    pub clases_prohibidas_v09: bool,
+    /// D-144: susurrar a algo que no es un usuario (un NPC) responde "Usuario inexistente." en
+    /// vez de cortar la conexión (el VB6 hace `UserList(0)` ⇒ error 9 ⇒ `CloseSocket`).
+    pub susurro_sin_destino: bool,
+    /// D-145: efectos de hechizos de los datos de CoverAO que el VB6 no lee: área
+    /// (`HechizoDeArea`/`AreaEfecto`), `Sanacion`, `Resucita`, `Metamorfosis`, `Desencantar` y
+    /// `ResucitaFamiliar` (V0.9 modHechizos.bas e InmortalAO, ver MIGRATION_LOG).
+    pub hechizos_v09: bool,
+    /// D-146: la `ResistenciaMagica` de los objetos equipados (casco, escudo, armadura, anillo y
+    /// montura) se resta del daño de los hechizos, como V0.9; la skill Resistencia Mágica sube al
+    /// recibir un hechizo (V0.9) y quita `(skill + 1) / 4` % del daño (Imperium Clásico).
+    pub resistencia_magica: bool,
 }
 
 impl Default for GameOptions {
@@ -218,6 +281,11 @@ impl Default for GameOptions {
             contrasena_respeta_mayusculas: false,
             desembarcar_en_costa: false,
             montar_en_tierra: false,
+            cana_de_pesca: false,
+            yacimientos_por_mineral: false,
+            avisos_trabajo: false,
+            recetas_validas: false,
+            posiciones_party: false,
             colores_npc: false,
             alineacion: false,
             arenas_duelo: false,
@@ -232,6 +300,13 @@ impl Default for GameOptions {
             veterinaria_cura: false,
             sin_drop_en_ciudad_propia: false,
             pasajes_validar_puerto: false,
+            guardias_defensores: false,
+            sacerdotes_no_hostiles: false,
+            instrumentos_v09: false,
+            clases_prohibidas_v09: false,
+            susurro_sin_destino: false,
+            hechizos_v09: false,
+            resistencia_magica: false,
         }
     }
 }
@@ -318,6 +393,9 @@ pub struct World {
     pub guilds: Vec<crate::clan::Clan>,
     /// Estado de los comandos de GM 176-238 (`DeNoche`, pedido de apagado, ...).
     pub gmb: crate::gm_b::GmBState,
+    /// D-145: durante un hechizo de área ya se dijeron las palabras mágicas (no se repiten por
+    /// cada objetivo).
+    pub palabras_dichas: bool,
 }
 
 impl World {
@@ -386,6 +464,7 @@ impl World {
             pf_table: Default::default(),
             guilds: Vec::new(),
             gmb: Default::default(),
+            palabras_dichas: false,
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;
         // `Main` (General.bas:361) y `LoadSini` (FileIO.bas:1682).
@@ -569,6 +648,8 @@ impl World {
             u.conn_id_valida = true;
             u.cuenta_autenticada = None;
             u.cliente_nuevo = false;
+            u.cliente_nuevo_version = 0;
+            u.posiciones_party_enviadas = None;
             self.sock_slots.insert(conn, new_index);
             true
         } else {

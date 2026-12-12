@@ -4,3 +4,6 @@
 datos-editados/** text=auto eol=lf
 datos-editados/**/*.csm binary
 datos-editados/**/[Oo][Bb][Jj].[Dd][Aa][Tt] -text
+# cliente-editado/: íconos nuevos subidos con el editor de datos (los agrega el parche del cliente).
+cliente-editado/**/*.bmp binary
+cliente-editado/**/*.txt text eol=lf

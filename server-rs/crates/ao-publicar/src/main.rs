@@ -7,6 +7,7 @@
 //!                   [--excluir RUTA]... [--clave ARCHIVO] [--version-en DIR] [--podar]
 //! ao-publicar verificar --salida DIR [--publica BASE64]
 //! ao-publicar datos-cliente --servidor DIR [--editados DIR] --salida ARCHIVO
+//! ao-publicar graficos-nuevos --cliente DIR --nuevos DIR
 //! ```
 //!
 //! La clave privada se lee de `--clave ARCHIVO` (un archivo con la clave en base64) o de la
@@ -33,6 +34,10 @@ Uso:
   ao-publicar datos-cliente --servidor DIR [--editados DIR] --salida ARCHIVO
       Escribe el coverao-datos.json del cliente (criaturas de cada mapa, oro, experiencia,
       drops y objetos) con los datos de --servidor y, encima, los de --editados.
+  ao-publicar graficos-nuevos --cliente DIR --nuevos DIR
+      Agrega a la carpeta del cliente --cliente (la que se va a publicar) los gráficos que se
+      subieron con el editor de datos (--nuevos, normalmente cliente-editado/): copia los .bmp
+      y los suma al final de Init/graficos.ind y Init/minimap.dat.
 ";
 
 fn clave_privada(archivo: Option<&PathBuf>) -> anyhow::Result<ao_update::SigningKey> {
@@ -104,6 +109,7 @@ fn correr() -> anyhow::Result<()> {
         ],
         "verificar" => &["--salida", "--publica"],
         "datos-cliente" => &["--servidor", "--editados", "--salida"],
+        "graficos-nuevos" => &["--cliente", "--nuevos"],
         "-h" | "--help" | "ayuda" => {
             print!("{AYUDA}");
             return Ok(());
@@ -204,6 +210,16 @@ fn correr() -> anyhow::Result<()> {
                 d.npcs.len(),
                 d.mapas.len()
             );
+        }
+        "graficos-nuevos" => {
+            let cliente = uno("--cliente").context("falta --cliente")?;
+            let nuevos = uno("--nuevos").context("falta --nuevos")?;
+            let n = ao_recursos::nuevos::aplicar(
+                std::path::Path::new(&cliente),
+                std::path::Path::new(&nuevos),
+            )
+            .map_err(anyhow::Error::msg)?;
+            println!("Gráficos nuevos agregados a {cliente}: {n}");
         }
         _ => unreachable!(),
     }

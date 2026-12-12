@@ -1,0 +1,310 @@
+//! Gráficos nuevos agregados con el editor de datos (`ao-dateditor`), sin tocar `Cliente/`.
+//!
+//! Viven en `cliente-editado/` (al lado de `Cliente/` y `Servidor/`):
+//!
+//! * `cliente-editado/Graficos/<archivo>.bmp`: la imagen (BMP de 24 bits; el negro puro es
+//!   transparente, como en el resto de `Cliente/Graficos/`);
+//! * `cliente-editado/graficos-nuevos.txt`: una línea por gráfico,
+//!   `grh=archivo,x,y,ancho,alto,color ; nombre` (texto, fácil de ver en un diff).
+//!
+//! Al publicar el parche del cliente, `ao-publicar graficos-nuevos` copia los `.bmp` y agrega
+//! los registros al final de `Init/graficos.ind` y `Init/minimap.dat` de la carpeta que se
+//! publica ([`aplicar`]). Los números de gráfico nuevos son siempre mayores que el último de
+//! `graficos.ind`, así el orden de `minimap.dat` (un color por gráfico existente, en orden) se
+//! mantiene agregando al final. Formato de `graficos.ind`: `LoadGrhData`
+//! (`Cliente/Codigo/Modules/modLoadData.bas`): 10 bytes de cabecera y registros
+//! `grh, cuadros(=1), archivo, x, y, ancho, alto` (Integers) hasta el final del archivo. D-133.
+
+use std::path::Path;
+
+/// Nombre del archivo con la lista, dentro de `cliente-editado/`.
+pub const LISTA: &str = "graficos-nuevos.txt";
+
+/// Máximo número de gráfico y de archivo: en `graficos.ind` y en `GrhIndex` de `obj.dat` son
+/// `Integer` de VB6.
+pub const MAXIMO: i32 = 32767;
+
+/// Un gráfico simple agregado.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GrhNuevo {
+    pub grh: i32,
+    pub archivo: i32,
+    pub x: i32,
+    pub y: i32,
+    pub ancho: i32,
+    pub alto: i32,
+    /// Color del minimapa (`Long` de VB6: `R + G*256 + B*65536`).
+    pub color: u32,
+    pub nombre: String,
+}
+
+impl GrhNuevo {
+    /// La línea de [`LISTA`].
+    pub fn linea(&self) -> String {
+        let nombre = self.nombre.replace(['\r', '\n'], " ");
+        format!(
+            "{}={},{},{},{},{},{} ; {}",
+            self.grh, self.archivo, self.x, self.y, self.ancho, self.alto, self.color, nombre.trim()
+        )
+    }
+}
+
+/// Lee [`LISTA`]. Las líneas vacías o que empiezan con `'`, `;` o `#` se ignoran.
+pub fn leer_lista(texto: &str) -> Result<Vec<GrhNuevo>, String> {
+    let mut v = Vec::new();
+    for (i, l) in texto.lines().enumerate() {
+        let l = l.trim();
+        if l.is_empty() || l.starts_with(['\'', ';', '#', '[']) {
+            continue;
+        }
+        let (datos, nombre) = match l.split_once(';') {
+            Some((a, b)) => (a.trim(), b.trim().to_string()),
+            None => (l, String::new()),
+        };
+        let mal = || format!("{LISTA} línea {}: «{l}» no se entiende", i + 1);
+        let (g, resto) = datos.split_once('=').ok_or_else(mal)?;
+        let n: Vec<i64> = resto
+            .split(',')
+            .map(|x| x.trim().parse::<i64>())
+            .collect::<Result<_, _>>()
+            .map_err(|_| mal())?;
+        if n.len() < 5 {
+            return Err(mal());
+        }
+        let grh: i32 = g.trim().parse().map_err(|_| mal())?;
+        let r = GrhNuevo {
+            grh,
+            archivo: n[0] as i32,
+            x: n[1] as i32,
+            y: n[2] as i32,
+            ancho: n[3] as i32,
+            alto: n[4] as i32,
+            color: n.get(5).copied().unwrap_or(0).clamp(0, u32::MAX as i64) as u32,
+            nombre,
+        };
+        let en_rango = |x: i32, min: i32| (min..=MAXIMO).contains(&x);
+        if !en_rango(r.grh, 1)
+            || !en_rango(r.archivo, 1)
+            || !en_rango(r.x, 0)
+            || !en_rango(r.y, 0)
+            || !en_rango(r.ancho, 1)
+            || !en_rango(r.alto, 1)
+        {
+            return Err(format!("{LISTA} línea {}: número fuera de rango", i + 1));
+        }
+        v.push(r);
+    }
+    v.sort_by_key(|g| g.grh);
+    if let Some(w) = v.windows(2).find(|w| w[0].grh == w[1].grh) {
+        return Err(format!("{LISTA}: el gráfico {} está dos veces", w[0].grh));
+    }
+    Ok(v)
+}
+
+fn i16_en(b: &[u8], p: usize) -> Option<i16> {
+    Some(i16::from_le_bytes([*b.get(p)?, *b.get(p + 1)?]))
+}
+
+/// Números de gráfico de un `graficos.ind` (en el orden del archivo) y dónde termina el último
+/// registro válido.
+pub fn numeros_en_ind(b: &[u8]) -> (Vec<i32>, usize) {
+    let mut out = Vec::new();
+    let mut p = 10;
+    let mut fin = p.min(b.len());
+    while let Some(g) = i16_en(b, p) {
+        if g <= 0 {
+            break;
+        }
+        let Some(nf) = i16_en(b, p + 2) else { break };
+        if nf <= 0 {
+            break;
+        }
+        let largo = if nf > 1 { 4 + 2 * nf as usize + 2 } else { 4 + 10 };
+        if p + largo > b.len() {
+            break;
+        }
+        out.push(g as i32);
+        p += largo;
+        fin = p;
+    }
+    (out, fin)
+}
+
+/// Agrega los gráficos nuevos al final de `graficos.ind` y sus colores al final de
+/// `minimap.dat`. Falla si alguno no es mayor que el último gráfico que ya está (sería un
+/// número repetido o rompería el orden del minimapa).
+pub fn agregar(ind: &[u8], minimapa: &[u8], nuevos: &[GrhNuevo]) -> Result<(Vec<u8>, Vec<u8>), String> {
+    let (nums, fin) = numeros_en_ind(ind);
+    let max = nums.iter().copied().max().unwrap_or(0);
+    let mut ind = ind[..fin.max(10.min(ind.len()))].to_vec();
+    if ind.len() < 10 {
+        ind.resize(10, 0);
+    }
+    // Un color por gráfico existente; si el archivo es más corto se completa con ceros.
+    let mut mm = minimapa.to_vec();
+    mm.truncate(nums.len() * 4);
+    mm.resize(nums.len() * 4, 0);
+    let mut ultimo = max;
+    for g in nuevos {
+        if g.grh <= ultimo {
+            return Err(format!(
+                "el gráfico nuevo {} ({}) choca con los del cliente (el último es {max}); \
+                 volvé a subir la imagen con el editor de datos para que tome otro número",
+                g.grh, g.nombre
+            ));
+        }
+        ultimo = g.grh;
+        for x in [g.grh, 1, g.archivo, g.x, g.y, g.ancho, g.alto] {
+            ind.extend_from_slice(&(x as i16).to_le_bytes());
+        }
+        mm.extend_from_slice(&g.color.to_le_bytes());
+    }
+    Ok((ind, mm))
+}
+
+/// Aplica `cliente-editado/` (`nuevos`) sobre una carpeta de cliente (`cliente`, la que se
+/// publica): copia los `.bmp` a `Graficos/` y agrega los registros a `Init/graficos.ind` y
+/// `Init/minimap.dat`. Devuelve cuántos gráficos agregó. Sin [`LISTA`] no hace nada.
+pub fn aplicar(cliente: &Path, nuevos: &Path) -> Result<usize, String> {
+    let lista = nuevos.join(LISTA);
+    let texto = match std::fs::read(&lista) {
+        Ok(b) => vb6compat::encoding::decode_text_file(&b),
+        Err(_) => return Ok(0),
+    };
+    let gs = leer_lista(&texto)?;
+    if gs.is_empty() {
+        return Ok(0);
+    }
+    let dir_g = crate::buscar(cliente, "Graficos");
+    for g in &gs {
+        let origen = crate::buscar(&nuevos.join("Graficos"), &format!("{}.bmp", g.archivo));
+        if !origen.is_file() {
+            return Err(format!("falta {} (gráfico {})", origen.display(), g.grh));
+        }
+        let dest = crate::buscar(&dir_g, &format!("{}.bmp", g.archivo));
+        if dest.is_file() && std::fs::read(&dest).ok() != std::fs::read(&origen).ok() {
+            return Err(format!(
+                "el cliente ya tiene otra imagen {} (gráfico {}); volvé a subirla con el editor",
+                dest.display(),
+                g.grh
+            ));
+        }
+    }
+    let p_ind = crate::buscar(cliente, "Init/graficos.ind");
+    let p_mm = crate::buscar(cliente, "Init/minimap.dat");
+    let ind = std::fs::read(&p_ind).map_err(|e| format!("{}: {e}", p_ind.display()))?;
+    let mm = std::fs::read(&p_mm).unwrap_or_default();
+    let (ind, mm) = agregar(&ind, &mm, &gs)?;
+    std::fs::create_dir_all(&dir_g).map_err(|e| e.to_string())?;
+    for g in &gs {
+        let origen = crate::buscar(&nuevos.join("Graficos"), &format!("{}.bmp", g.archivo));
+        std::fs::copy(&origen, dir_g.join(format!("{}.bmp", g.archivo)))
+            .map_err(|e| format!("copiando {}: {e}", origen.display()))?;
+    }
+    std::fs::write(&p_ind, ind).map_err(|e| format!("{}: {e}", p_ind.display()))?;
+    std::fs::write(&p_mm, mm).map_err(|e| format!("{}: {e}", p_mm.display()))?;
+    Ok(gs.len())
+}
+
+/// Convierte una imagen (con transparencia) al formato de `Cliente/Graficos`: BMP de 24 bits
+/// donde el negro puro es transparente. Lo transparente (alfa < 128) queda negro puro y el
+/// negro puro opaco pasa a casi negro (8, 8, 8) para que no desaparezca. Devuelve el BMP y el
+/// color promedio de lo visible (para el minimapa, `R + G*256 + B*65536`).
+pub fn a_bmp(img: &crate::imagen::Rgba) -> Result<(Vec<u8>, u32), String> {
+    let mut rgb = Vec::with_capacity((img.ancho * img.alto * 3) as usize);
+    let (mut sr, mut sg, mut sb, mut n) = (0u64, 0u64, 0u64, 0u64);
+    for p in img.px.chunks_exact(4) {
+        let (r, g, b) = if p[3] < 128 {
+            (0, 0, 0)
+        } else if p[0] == 0 && p[1] == 0 && p[2] == 0 {
+            (8, 8, 8)
+        } else {
+            (p[0], p[1], p[2])
+        };
+        if p[3] >= 128 {
+            sr += r as u64;
+            sg += g as u64;
+            sb += b as u64;
+            n += 1;
+        }
+        rgb.extend_from_slice(&[r, g, b]);
+    }
+    let mut out = std::io::Cursor::new(Vec::new());
+    image::codecs::bmp::BmpEncoder::new(&mut out)
+        .encode(&rgb, img.ancho, img.alto, image::ColorType::Rgb8)
+        .map_err(|e| e.to_string())?;
+    let prom = |x: u64| x.checked_div(n).unwrap_or(0) as u32;
+    let color = prom(sr) + prom(sg) * 256 + prom(sb) * 65536;
+    Ok((out.into_inner(), color))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn ind_de(regs: &[[i16; 7]]) -> Vec<u8> {
+        let mut b = vec![0u8; 10];
+        for r in regs {
+            for x in r {
+                b.extend_from_slice(&x.to_le_bytes());
+            }
+        }
+        b
+    }
+
+    #[test]
+    fn lista_ida_y_vuelta() {
+        let g = GrhNuevo {
+            grh: 32013,
+            archivo: 19052,
+            x: 0,
+            y: 0,
+            ancho: 32,
+            alto: 32,
+            color: 123,
+            nombre: "Espada de fuego".into(),
+        };
+        let t = format!("' comentario\n{}\n", g.linea());
+        assert_eq!(leer_lista(&t).unwrap(), vec![g]);
+        assert!(leer_lista("1=2,3").is_err());
+        assert!(leer_lista("40000=1,0,0,32,32").is_err());
+        assert!(leer_lista("5=1,0,0,32,32\n5=2,0,0,32,32").is_err());
+    }
+
+    #[test]
+    fn agregar_al_final() {
+        let ind = ind_de(&[[1, 1, 1, 0, 0, 32, 32], [7, 1, 2, 0, 0, 32, 32]]);
+        let mm = vec![1, 0, 0, 0, 2, 0, 0, 0];
+        let g = GrhNuevo { grh: 8, archivo: 9, x: 0, y: 0, ancho: 32, alto: 32, color: 5, nombre: String::new() };
+        let (ind2, mm2) = agregar(&ind, &mm, std::slice::from_ref(&g)).unwrap();
+        let (nums, _) = numeros_en_ind(&ind2);
+        assert_eq!(nums, vec![1, 7, 8]);
+        assert_eq!(mm2.len(), 12);
+        assert_eq!(&mm2[8..], &[5, 0, 0, 0]);
+        // Lo lee igual que el cliente.
+        let gr = crate::indices::Graficos::leer(&ind2);
+        let x = gr.get(8).unwrap();
+        assert_eq!((x.archivo, x.ancho, x.alto), (9, 32, 32));
+        // Un número que no es mayor que el último choca.
+        let mal = GrhNuevo { grh: 7, ..g };
+        assert!(agregar(&ind, &mm, &[mal]).is_err());
+    }
+
+    #[test]
+    fn bmp_con_transparencia() {
+        let img = crate::imagen::Rgba {
+            ancho: 2,
+            alto: 1,
+            px: vec![255, 0, 0, 255, 10, 20, 30, 0],
+        };
+        let (bmp, color) = a_bmp(&img).unwrap();
+        let r = crate::imagen::decodificar_con_negro_transparente(&bmp).unwrap();
+        assert_eq!((r.ancho, r.alto), (2, 1));
+        assert_eq!(&r.px[..4], &[255, 0, 0, 255]);
+        assert_eq!(r.px[7], 0, "lo transparente queda transparente");
+        assert_eq!(color, 255);
+        let negro = crate::imagen::Rgba { ancho: 1, alto: 1, px: vec![0, 0, 0, 255] };
+        let r = crate::imagen::decodificar_con_negro_transparente(&a_bmp(&negro).unwrap().0).unwrap();
+        assert_eq!(r.px, vec![8, 8, 8, 255]);
+    }
+}

@@ -134,6 +134,8 @@ function validar(campo, v) {
     const [a, b] = v.split('-');
     if (!esNumero(a) || !esNumero(b)) return { nivel: 'error', msg: 'objeto y cantidad tienen que ser números' };
     if (val(a) > 32767 || val(b) > 32767 || val(a) < -32768 || val(b) < -32768) return { nivel: 'error', msg: 'número demasiado grande (máximo 32767)' };
+    const pr = v.split('-')[2];
+    if (pr !== undefined && pr.trim() !== '' && (!esNumero(pr) || val(pr) < 0 || val(pr) > 100)) return { nivel: 'error', msg: 'la probabilidad va en % (0 a 100)' };
     if (val(a) > 0 && !nombreRef('obj', val(a))) return { nivel: 'aviso', msg: `no existe el objeto ${val(a)}` };
     return null;
   }
@@ -235,6 +237,8 @@ function irA(p) {
     $('#p-registros').hidden = false;
     $('#buscar').value = S.busqueda[p] || '';
     $('#buscar').placeholder = `Buscar ${p === 'npcs' ? 'NPC' : p === 'objetos' ? 'objeto' : 'hechizo'} por número o nombre…`;
+    // En objetos, "nuevo" abre la elección del tipo (D-130).
+    $('#btnNuevoVacio').textContent = p === 'objetos' ? '+ Nuevo objeto (elegir tipo)' : '+ Nuevo vacío';
     pintarLista();
     if (S.sel[p]) abrir(p, S.sel[p]); else $('#detalle').replaceChildren(h('div', { class: 'vacio' }, 'Elegí uno de la lista para editarlo.'));
   } else {
@@ -293,27 +297,77 @@ async function abrir(arch, seccion) {
   pintarFormulario(arch, d);
 }
 
-function pintarFormulario(arch, d) {
+// pend: valores sin guardar que se conservan al rearmar el formulario (al cambiar el tipo de
+// objeto); quitarPend: claves marcadas para quitar.
+function pintarFormulario(arch, d, pend = null, quitarPend = null) {
   const tabla = S.campos[arch];
   const listas = LISTAS[arch];
-  const f = { arch, d, escalares: [], listas: [], quitar: new Set() };
+  const f = { arch, d, escalares: [], listas: [], quitar: new Set(quitarPend || []), ficha: null };
   S.form = f;
 
   const campoDe = clave => tabla.find(c => coincide(c.clave, clave));
   const enLista = clave => listas.find(l => coincide(l.patron, clave));
+  const valorDe = clave => {
+    const k = mayus(clave);
+    if (pend && pend.has(k)) return pend.get(k);
+    const e = d.entradas.find(x => mayus(x.clave) === k);
+    return e ? e.valor : '';
+  };
 
   // Agrupar.
   const grupos = new Map();
-  for (const c of tabla) if (!grupos.has(c.grupo)) grupos.set(c.grupo, []);
-  grupos.set('Otras claves', []);
   const vistos = new Set();
+  let grupoDe = (e, c) => (c ? c.grupo : 'Otras claves');
+  let ficha = null;
+  if (arch === 'objetos') ficha = fichaDe(val(valorDe('ObjType')), val(valorDe('SubTipo')));
+  f.ficha = ficha;
+  if (ficha) {
+    // D-130: primero lo que usa este tipo de objeto, con lo obligatorio aunque falte.
+    const gFicha = `${ficha.nombre}: lo que usa este tipo`;
+    grupos.set('Básico', []);
+    grupos.set(gFicha, []);
+    grupos.set('Claves que este tipo no usa', []);
+    grupos.set('Claves que el servidor no usa', []);
+    grupos.set('Otras claves', []);
+    const req = clave => S.campos.comunes.find(x => coincide(x.clave, clave)) ? ['Básico', S.campos.comunes.find(x => coincide(x.clave, clave))]
+      : ficha.claves.find(x => coincide(x.clave, clave)) ? [gFicha, ficha.claves.find(x => coincide(x.clave, clave))] : null;
+    grupoDe = (e, c) => {
+      const r = req(e.clave);
+      if (r) return r[0];
+      if (!c) return 'Otras claves';
+      return c.usado ? 'Claves que este tipo no usa' : 'Claves que el servidor no usa';
+    };
+    f.req = req;
+    f.grupoLista = patron => (req(patron) ? req(patron)[0] : 'Claves que este tipo no usa');
+  } else {
+    for (const c of tabla) if (!grupos.has(c.grupo)) grupos.set(c.grupo, []);
+    grupos.set('Otras claves', []);
+  }
   for (const e of d.entradas) {
     const k = mayus(e.clave);
     if (enLista(e.clave)) continue;
     if (vistos.has(k)) continue; // repetida: se edita una vez (el editor cambia todas)
     vistos.add(k);
     const c = campoDe(e.clave);
-    grupos.get(c ? c.grupo : 'Otras claves').push({ e, c });
+    grupos.get(grupoDe(e, c)).push({ e, c });
+  }
+  if (ficha) {
+    // Lo obligatorio y lo recomendado que falta aparece vacío para completarlo.
+    for (const r of [...S.campos.comunes, ...ficha.claves]) {
+      if (r.req === 'opcional' || r.clave.includes('#') || vistos.has(mayus(r.clave))) continue;
+      vistos.add(mayus(r.clave));
+      const e = { clave: r.clave, valor: null };
+      grupos.get(grupoDe(e, campoDe(r.clave))).push({ e, c: campoDe(r.clave) });
+    }
+  }
+  // Valores pendientes de campos que el archivo no tiene (agregados antes de rearmar).
+  if (pend) {
+    for (const [k, v] of pend) {
+      if (vistos.has(k) || enLista(k)) continue;
+      vistos.add(k);
+      const e = { clave: k, valor: null };
+      grupos.get(grupoDe(e, campoDe(k))).push({ e, c: campoDe(k), inicial: v });
+    }
   }
 
   const reg = d.registro || {};
@@ -341,12 +395,20 @@ function pintarFormulario(arch, d) {
     cuerpo.append(h('div', { class: 'usos gris' }, 'No encontré otros datos que lo usen (igual puede estar puesto en algún mapa).'));
   }
 
+  if (ficha || arch === 'objetos') cuerpo.append(cajaFicha(f, ficha, reg));
+
   for (const [g, items] of grupos) {
-    const ls = listas.filter(l => (campoDe(l.patron.replace('#', '1')) || {}).grupo === g);
+    const ls = listas.filter(l => (ficha ? f.grupoLista(l.patron) : (campoDe(l.patron.replace('#', '1')) || {}).grupo) === g);
     if (!items.length && !ls.length) continue;
     const fs = h('fieldset', null, h('legend', null, g));
     if (g === 'Claves que el servidor no usa') fs.append(h('div', { class: 'chico gris' }, 'Estas claves están en el archivo pero el servidor actual no las lee: cambiarlas no hace nada en el juego.'));
-    for (const { e, c } of items) fs.append(filaEscalar(f, e.clave, e.valor, c, e.comentario));
+    if (g === 'Claves que este tipo no usa') fs.append(h('div', { class: 'chico gris' }, `Estas claves están en el objeto pero el servidor no las usa para el tipo «${ficha.nombre}» (sobran de una copia o de otro tipo). Cambiarlas no hace nada; podés quitarlas con ✕.`));
+    for (const { e, c, inicial } of items) {
+      const r = f.req ? f.req(e.clave) : null;
+      const c2 = c && r ? { ...c, ayuda: r[1].nota || c.ayuda, req: r[1].req } : c;
+      const ini = inicial !== undefined ? inicial : (pend && pend.has(mayus(e.clave)) ? pend.get(mayus(e.clave)) : undefined);
+      fs.append(filaEscalar(f, e.clave, e.valor, c2, e.comentario, ini));
+    }
     for (const l of ls) fs.append(widgetLista(f, l, d.entradas.filter(e => coincide(l.patron, e.clave)), campoDe(l.patron.replace('#', '1'))));
     cuerpo.append(fs);
   }
@@ -384,6 +446,7 @@ function pintarFormulario(arch, d) {
   }
 
   $('#detalle').replaceChildren(cab, cuerpo);
+  if (pend || quitarPend) marcarSucio();
 }
 
 function pintarProblemas(ul, ps) {
@@ -437,25 +500,32 @@ function control(c, valor, alCambiar) {
   return el;
 }
 
-function filaEscalar(f, clave, valor, c, comentario) {
+function filaEscalar(f, clave, valor, c, comentario, inicial) {
   const fila = h('div', { class: 'campo' + (c && !c.usado ? ' sinuso' : '') });
   const msg = h('div', { class: 'msg' });
   const ayuda = h('div', { class: 'ayuda' });
+  const extra = h('div', { class: 'extra-campo' });
   const original = valor;
   const pintarAyuda = v => {
     ayuda.replaceChildren(...[
       c && c.ayuda ? c.ayuda + ' ' : (c ? '' : 'Clave sin descripción: se guarda como texto. '),
       ayudaRef(c, v, clave),
       comentario ? h('span', { class: 'com' }, ` (comentario en el archivo: ${comentario})`) : null].filter(x => x));
-    const p = validar(c, v);
+    let p = validar(c, v);
+    if (!p && c && c.req === 'obligatorio' && (v.trim() === '' || (esNumero(v) && val(v) === 0)) && !(f.ficha && f.ficha.tipo === 11 && /MODIFICADOR|DURACION/i.test(clave)))
+      p = { nivel: 'error', msg: 'obligatorio para este tipo de objeto' };
     msg.className = 'msg' + (p ? ' ' + p.nivel : '');
     msg.textContent = p ? p.msg : '';
+    if (vista) vista.refrescar(v);
   };
-  const el = control(c, valor, () => {
+  const vista = f.arch === 'objetos' ? vistaGrafico(f, clave, () => el) : null;
+  if (vista) extra.append(vista.el);
+  const el = control(c, inicial !== undefined ? inicial : valor, () => {
     const v = el.value;
     fila.classList.toggle('cambiado', v !== (original ?? ''));
     pintarAyuda(v);
     marcarSucio();
+    if (f.arch === 'objetos' && ['OBJTYPE', 'SUBTIPO'].includes(mayus(clave))) rearmarFormulario();
   });
   const borrar = h('button', {
     class: 'chico', title: 'Quitar esta línea del archivo',
@@ -466,14 +536,29 @@ function filaEscalar(f, clave, valor, c, comentario) {
       marcarSucio();
     },
   }, '✕');
-  pintarAyuda(valor ?? '');
+  pintarAyuda(el.value ?? '');
   fila.append(
-    h('label', { class: 'et' }, c ? c.etiqueta : clave, h('small', null, clave)),
+    h('label', { class: 'et' }, c ? c.etiqueta : clave,
+      c && c.req === 'obligatorio' ? h('span', { class: 'req', title: 'Sin esto el objeto no funciona' }, ' *') : null,
+      h('small', null, clave)),
     h('div', { style: 'display:flex;gap:4px' }, el, borrar),
-    ayuda, msg);
+    h('div', null, extra, ayuda), msg);
   f.escalares.push({ clave, original: original ?? '', nuevo: original === null, valor: () => el.value, campo: c, input: el });
-  if (original === null) fila.classList.add('cambiado');
+  if (original === null && el.value !== '') fila.classList.add('cambiado');
+  if (original !== null && inicial !== undefined && inicial !== original) fila.classList.add('cambiado');
   return fila;
+}
+
+// Rearma el formulario de un objeto con los valores sin guardar (al cambiar el tipo).
+function rearmarFormulario() {
+  const f = S.form;
+  if (f.listas.some(l => l.cambio()) && !confirm('Cambiaste el tipo: el formulario se rearma con los campos del tipo nuevo. Los cambios en las listas (clases prohibidas) se pierden. ¿Seguir?')) return;
+  const pend = new Map();
+  for (const x of f.escalares) {
+    const v = x.valor();
+    if (v !== x.original || (x.nuevo && v !== '')) pend.set(mayus(x.clave), v);
+  }
+  pintarFormulario(f.arch, f.d, pend, f.quitar);
 }
 
 // Lista de claves numeradas (Obj1..ObjN, Sp1..SpN, CP1..CPN, Exp1..ExpN).
@@ -532,10 +617,15 @@ function widgetLista(f, def, entradas, c) {
         const [a, b] = v.split('-');
         const ia = h('input', { type: 'text', class: 'num', value: a ?? '', title: 'Número de objeto' });
         const ib = h('input', { type: 'text', class: 'cant', value: b ?? '', title: 'Cantidad' });
-        const resto = v.includes('-') ? v.split('-').slice(2) : [];
-        const upd = () => set([ia.value.trim(), ib.value.trim(), ...resto].join('-'));
-        ia.addEventListener('input', upd); ib.addEventListener('input', upd);
-        fila.append(h('span', { class: 'chico gris' }, 'objeto'), ia, h('span', { class: 'chico gris' }, 'cantidad'), ib);
+        const resto = v.includes('-') ? v.split('-').slice(3) : [];
+        const ic = h('input', { type: 'text', class: 'cant', value: v.split('-')[2] ?? '', placeholder: '9', title: 'Probabilidad de que lo tire al morir, en % (1 a 100). Vacío = 9%. En comerciantes no se usa.' });
+        const upd = () => {
+          const p = ic.value.trim();
+          set([ia.value.trim(), ib.value.trim(), ...(p !== '' || resto.length ? [p] : []), ...resto].join('-'));
+        };
+        ia.addEventListener('input', upd); ib.addEventListener('input', upd); ic.addEventListener('input', upd);
+        fila.append(h('span', { class: 'chico gris' }, 'objeto'), ia, h('span', { class: 'chico gris' }, 'cantidad'), ib,
+          h('span', { class: 'chico gris', title: 'Sólo criaturas: probabilidad de que lo tire al morir' }, 'prob. %'), ic);
       } else if (def.tipo === 'clase') {
         const s = h('select');
         for (const cl of CLASES) s.append(h('option', { value: mayus(cl) }, cl));
@@ -643,6 +733,7 @@ async function nuevo(copiar) {
     if (!sec) { toast('Primero elegí en la lista el que querés copiar.'); return; }
     cuerpo.copiar_de = l.registros.find(r => r.seccion === sec).num;
   }
+  if (arch === 'objetos') { abrirNuevoObjeto(cuerpo.copiar_de); return; }
   if (arch === 'npcs') {
     const sug = Math.max(0, ...l.registros.map(r => r.num)) + 1;
     const n = prompt('Número del NPC nuevo (tiene que estar libre):', sug);
@@ -662,6 +753,255 @@ async function nuevo(copiar) {
   await abrir(arch, r.seccion);
   await actualizarEstado();
   toast(`Creado [${r.seccion}]. Editalo y guardá.`);
+}
+
+// ---------------------------------------------------------------------------------------
+// Objetos: ficha por tipo, gráficos, objeto nuevo, venta y drops (D-130..D-135)
+// ---------------------------------------------------------------------------------------
+function fichaDe(tipo, subtipo) {
+  tipo = Math.round(tipo);
+  if (tipo === 3) {
+    const sub = subtipo >= 0 && subtipo <= 2 ? Math.round(subtipo) : 0;
+    return S.campos.fichas.find(x => x.tipo === 3 && x.subtipo === sub);
+  }
+  return S.campos.fichas.find(x => x.tipo === tipo) || null;
+}
+
+const SOPORTE = {
+  completo: ['ok', 'Un objeto nuevo de este tipo funciona solo'],
+  parcial: ['aviso', 'Funciona con límites (leé la explicación)'],
+  ninguno: ['error', 'El juego no hace nada con este tipo'],
+  mapa: ['aviso', 'Objeto del mapa'],
+};
+
+function hayGraficos() { return S.estado && S.estado.graficos && S.estado.graficos.ok; }
+const urlGrh = n => `/api/grh?n=${n}`;
+const urlEquipado = (tipo, n) => `/api/equipado?tipo=${tipo}&n=${n}`;
+
+function imagen(url, titulo) {
+  const img = h('img', { class: 'miniatura', src: url, alt: '', title: titulo || '' });
+  img.addEventListener('error', () => { img.classList.add('sin'); img.removeAttribute('src'); });
+  return img;
+}
+
+// Caja arriba del formulario de un objeto: tipo, qué hace, vista previa, venta y drops.
+function cajaFicha(f, ficha, reg) {
+  const caja = h('div', { class: 'ficha' });
+  if (!ficha) {
+    const tipo = Math.round(val((f.d.entradas.find(e => mayus(e.clave) === 'OBJTYPE') || {}).valor));
+    const sinUso = S.campos.tipos_sin_uso.find(x => x[0] === tipo);
+    caja.append(h('div', null, h('b', null, 'Este tipo de objeto no tiene ficha: '),
+      sinUso ? sinUso[1] : 'es un objeto del mapa (árbol, puerta, yacimiento, cartel...) o un tipo que el juego maneja por número fijo. Se edita clave por clave.'));
+    return caja;
+  }
+  const [cl, txt] = SOPORTE[ficha.soporte] || ['', ''];
+  caja.append(
+    h('div', { class: 'ficha-tit' }, h('b', null, `Tipo: ${ficha.nombre}`), ' ', h('span', { class: 'insignia ' + cl, title: txt }, txt)),
+    h('p', { class: 'chico' }, ficha.explicacion),
+    h('p', { class: 'chico gris' }, 'Los campos con ', h('span', { class: 'req' }, '*'), ' son obligatorios para este tipo. Ejemplo en el juego: ',
+      h('a', { href: '#', onclick: ev => { ev.preventDefault(); if (confirmarSalir()) abrir('objetos', 'OBJ' + ficha.ejemplo); } }, `#${ficha.ejemplo} ${nombreRef('obj', ficha.ejemplo) || ''}`), '.'));
+  if (reg && reg.num && reg.cargado) caja.append(panelVenta(reg));
+  return caja;
+}
+
+// Vista previa (y botones para elegir) de GrhIndex, Anim y NumRopaje.
+function vistaGrafico(f, clave, input) {
+  const k = mayus(clave);
+  const eq = f.ficha ? f.ficha.equipado : 'nada';
+  let tipo = null;
+  if (k === 'GRHINDEX') tipo = 'icono';
+  else if (k === 'ANIM' && ['arma', 'casco', 'escudo'].includes(eq)) tipo = eq;
+  else if (k === 'NUMROPAJE' && (eq === 'ropaje' || (f.ficha && f.ficha.tipo === 3))) tipo = 'ropaje';
+  if (!tipo) return null;
+  const caja = h('span', { class: 'vista-grafico' });
+  if (!hayGraficos()) {
+    caja.append(h('span', { class: 'chico gris', title: (S.estado.graficos || {}).error || '' }, '(sin vista previa: no encontré Cliente/)'));
+    return { el: caja, refrescar: () => {} };
+  }
+  const img = imagen('', '');
+  const fijar = n => { const i = input(); i.value = String(n); i.dispatchEvent(new Event('input')); };
+  caja.append(img, h('button', { class: 'chico', type: 'button', onclick: () => abrirGaleria(tipo, f.ficha, fijar) }, 'Elegir…'));
+  if (tipo === 'icono') caja.append(h('button', { class: 'chico', type: 'button', onclick: () => abrirSubida(fijar, (f.escalares.find(x => mayus(x.clave) === 'NAME') || { valor: () => '' }).valor()) }, 'Subir PNG nuevo…'));
+  return {
+    el: caja,
+    refrescar: v => {
+      const n = Math.round(val(v));
+      img.classList.remove('sin');
+      if (n > 0) img.src = tipo === 'icono' ? urlGrh(n) : urlEquipado(tipo, n);
+      else { img.removeAttribute('src'); img.classList.add('sin'); }
+      img.title = n > 0 ? `${tipo === 'icono' ? 'Gráfico' : 'Animación'} ${n}` : '';
+    },
+  };
+}
+
+// Ventana flotante simple.
+function modal(titulo, ...contenido) {
+  const fondo = h('div', { class: 'modal-fondo' });
+  const cerrar = () => fondo.remove();
+  const caja = h('div', { class: 'modal' },
+    h('div', { class: 'modal-tit' }, h('b', null, titulo), h('button', { class: 'chico', onclick: cerrar }, '✕ Cerrar')),
+    ...contenido);
+  fondo.append(caja);
+  fondo.addEventListener('click', e => { if (e.target === fondo) cerrar(); });
+  document.body.append(fondo);
+  return { caja, cerrar };
+}
+
+// Buscador de gráficos: como el de otro objeto, por número o los subidos.
+function abrirGaleria(tipo, ficha, elegir) {
+  const clave = tipo === 'icono' ? 'GrhIndex' : tipo === 'ropaje' ? 'NumRopaje' : 'Anim';
+  const titulo = { icono: 'Elegir ícono', arma: 'Elegir el arma que se ve en la mano', casco: 'Elegir el casco que se ve', escudo: 'Elegir el escudo que se ve', ropaje: 'Elegir el cuerpo (ropaje)' }[tipo];
+  const grilla = h('div', { class: 'galeria' });
+  const buscar = h('input', { type: 'search', placeholder: 'Buscar por nombre de objeto o número…' });
+  const modos = h('select', null,
+    h('option', { value: 'objetos' }, tipo === 'icono' ? 'Íconos de los objetos del juego' : `Los que usan los objetos de tipo ${ficha ? ficha.nombre : ''}`),
+    h('option', { value: 'numero' }, 'Todos, por número'),
+    tipo === 'icono' ? h('option', { value: 'nuevos' }, 'Subidos con el editor') : null);
+  let desde = 1;
+  const mas = h('button', { onclick: () => { desde += 120; pintar(false); } }, 'Ver más');
+  const m = modal(titulo, h('div', { class: 'fila-botones' }, modos, buscar), grilla, h('div', { class: 'fila-botones' }, mas));
+  const celda = (n, nombres) => {
+    const url = tipo === 'icono' ? urlGrh(n) : urlEquipado(tipo, n);
+    const c = h('button', { class: 'celda', title: nombres.join('\n'), onclick: () => { elegir(n); m.cerrar(); } },
+      imagen(url), h('span', { class: 'n' }, String(n)), h('span', { class: 'nom' }, nombres[0] || ''));
+    return c;
+  };
+  async function pintar(limpiar = true) {
+    if (limpiar) { grilla.replaceChildren(); desde = 1; }
+    const q = buscar.value.trim();
+    mas.hidden = true;
+    try {
+      if (modos.value === 'objetos') {
+        const fichaQ = tipo === 'icono' || !ficha ? '' : `&ficha=${ficha.id}`;
+        const r = await api(`/api/galeria?clave=${clave}${fichaQ}&q=${encodeURIComponent(q)}`);
+        for (const it of r.items) grilla.append(celda(it.valor, it.objetos));
+        if (!r.items.length) grilla.append(h('div', { class: 'gris' }, 'No encontré ninguno.'));
+      } else if (modos.value === 'nuevos' || tipo === 'icono') {
+        const ini = /^\d+$/.test(q) && limpiar ? parseInt(q, 10) : desde;
+        if (limpiar) desde = ini;
+        const r = await api(`/api/graficos?desde=${desde}&cant=120&iconos=1${modos.value === 'nuevos' ? '&nuevos=1' : ''}`);
+        for (const g of r.graficos) grilla.append(celda(g.n, [g.nombre || `${g.ancho}×${g.alto}`]));
+        if (r.graficos.length) desde = r.graficos[r.graficos.length - 1].n + 1 - 120;
+        mas.hidden = r.graficos.length < 120;
+        if (!r.graficos.length && limpiar) grilla.append(h('div', { class: 'gris' }, modos.value === 'nuevos' ? 'Todavía no subiste ninguno.' : 'No hay más.'));
+      } else {
+        const max = S.estado.graficos[{ arma: 'armas', casco: 'cascos', escudo: 'escudos', ropaje: 'cuerpos' }[tipo]] || 0;
+        const ini = /^\d+$/.test(q) && limpiar ? parseInt(q, 10) : desde;
+        if (limpiar) desde = ini;
+        for (let n = desde; n < desde + 120 && n <= max; n++) grilla.append(celda(n, []));
+        mas.hidden = desde + 120 > max;
+      }
+    } catch (e) { grilla.append(h('div', { class: 'msg error' }, e.message)); }
+  }
+  let t = null;
+  buscar.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => pintar(), 250); });
+  modos.addEventListener('change', () => pintar());
+  pintar();
+  buscar.focus();
+}
+
+// Subir un PNG como ícono nuevo.
+function abrirSubida(elegir, nombreSugerido) {
+  const archivo = h('input', { type: 'file', accept: 'image/png,image/bmp,image/jpeg' });
+  const nombre = h('input', { type: 'text', value: nombreSugerido || '', placeholder: 'Nombre (para encontrarlo después)' });
+  const vista = h('div', { class: 'vista-subida' });
+  const btn = h('button', { class: 'primario', disabled: true }, 'Agregar este ícono');
+  let datos = null;
+  archivo.addEventListener('change', () => {
+    const fi = archivo.files[0];
+    if (!fi) return;
+    const lector = new FileReader();
+    lector.onload = () => {
+      datos = lector.result;
+      const img = h('img', { src: datos, class: 'miniatura grande' });
+      img.onload = () => {
+        const ok = img.naturalWidth <= 256 && img.naturalHeight <= 256;
+        vista.replaceChildren(img, h('div', { class: 'chico ' + (ok ? 'gris' : 'msg error') },
+          `${img.naturalWidth}×${img.naturalHeight} píxeles` + (ok ? (img.naturalWidth === 32 && img.naturalHeight === 32 ? ' (tamaño justo de ícono)' : ' (los íconos del inventario son de 32×32; se va a ver de este tamaño)') : ' — demasiado grande: máximo 256×256')));
+        btn.disabled = !ok;
+      };
+    };
+    lector.readAsDataURL(fi);
+  });
+  const m = modal('Subir un ícono nuevo',
+    h('p', { class: 'chico' }, 'Una imagen PNG de 32×32 con fondo transparente (lo transparente queda transparente en el juego; el negro puro también se ve transparente, así que el editor lo cambia por casi negro). Se guarda en ',
+      h('code', null, S.estado.graficos.salida), ' y llega a los jugadores con el próximo parche del cliente (al hacer push). Cliente/ no se toca.'),
+    h('div', { class: 'fila-botones' }, archivo), vista, h('div', { class: 'fila-botones' }, nombre, btn));
+  btn.addEventListener('click', async () => {
+    btn.disabled = true;
+    let r;
+    try { r = await api('/api/grafico-nuevo', { nombre: nombre.value, imagen: datos }); } catch (e) { toast(e.message, true); btn.disabled = false; return; }
+    m.cerrar();
+    await actualizarEstado();
+    elegir(r.grh);
+    toast(`Ícono agregado como gráfico ${r.grh} (Graficos/${r.archivo}.bmp). Guardá el objeto para que lo use.`);
+  });
+}
+
+// Objeto nuevo eligiendo el tipo.
+function abrirNuevoObjeto(copiarDe) {
+  const nombre = h('input', { type: 'text', placeholder: 'Nombre del objeto nuevo', value: copiarDe ? `${nombreRef('obj', copiarDe) || ''} (copia)` : '' });
+  const l = S.listas.objetos;
+  const num = (l.cantidad || 0) + 1;
+  const crear = async plantilla => {
+    if (!nombre.value.trim()) { nombre.focus(); toast('Poné un nombre primero.', true); return; }
+    const cuerpo = { archivo: 'objetos', nombre: nombre.value.trim() };
+    if (plantilla) cuerpo.plantilla = plantilla; else cuerpo.copiar_de = copiarDe;
+    let r;
+    try { r = await api('/api/nuevo', cuerpo); } catch (e) { toast(e.message, true); return; }
+    m.cerrar();
+    await cargarLista('objetos');
+    $('#buscar').value = '';
+    S.busqueda.objetos = '';
+    pintarLista();
+    await abrir('objetos', r.seccion);
+    await actualizarEstado();
+    toast(`Creado el objeto ${r.num} (${l.clave_cantidad} subió a ${r.num}). Elegí el ícono, ajustá los valores y guardá.`);
+  };
+  const tarjetas = h('div', { class: 'tipos' }, S.campos.fichas.map(fi => {
+    const [cl, txt] = SOPORTE[fi.soporte] || ['', ''];
+    return h('button', { class: 'tipo', onclick: () => crear(fi.id), title: fi.explicacion },
+      hayGraficos() ? imagen(urlGrh((fi.plantilla.find(p => p[0] === 'GrhIndex') || [0, 0])[1])) : null,
+      h('b', null, fi.nombre), h('span', { class: 'insignia ' + cl }, txt), h('span', { class: 'chico gris' }, fi.explicacion.slice(0, 110) + (fi.explicacion.length > 110 ? '…' : '')));
+  }));
+  const m = modal(copiarDe ? 'Objeto nuevo copiando otro' : 'Objeto nuevo',
+    h('p', { class: 'chico' }, `Va a ser el objeto número ${num}: el editor sube ${l.clave_cantidad} en [INIT] para que el juego lo cargue.`),
+    h('div', { class: 'fila-botones' }, nombre),
+    copiarDe ? h('div', { class: 'fila-botones' }, h('button', { class: 'primario', onclick: () => crear(null) }, `Crear copiando el #${copiarDe}`))
+      : [h('p', { class: 'chico' }, 'Elegí qué tipo de objeto es. Arranca con valores de ejemplo (y el ícono de un objeto parecido) que después cambiás:'), tarjetas]);
+  nombre.focus();
+}
+
+// Ponerlo a la venta en un comerciante o como drop de una criatura.
+function panelVenta(reg) {
+  const npc = h('input', { type: 'text', list: 'lista-npcs', placeholder: 'Número o nombre del NPC', style: 'width:260px' });
+  const dl = h('datalist', { id: 'lista-npcs' });
+  for (const [n, nom] of S.nombres.npcs) dl.append(h('option', { value: `${n} - ${nom}` }));
+  const cant = h('input', { type: 'text', value: '1', class: 'cant', title: 'Cantidad que vende o que tira' });
+  const prob = h('input', { type: 'text', value: '', class: 'cant', placeholder: '9', title: 'Sólo criaturas: probabilidad en % de que lo tire al morir (vacío = 9%)' });
+  const info = h('span', { class: 'chico gris' });
+  npc.addEventListener('input', () => {
+    const n = parseInt(npc.value, 10);
+    const nom = S.nombres.npcs.get(n);
+    info.textContent = n > 0 ? (nom ? '→ ' + nom : 'no existe ese NPC') : '';
+  });
+  const btn = h('button', {
+    onclick: async () => {
+      const n = parseInt(npc.value, 10);
+      if (!(n > 0)) { toast('Elegí un NPC de la lista.', true); return; }
+      const cuerpo = { npc: n, obj: reg.num, cantidad: parseInt(cant.value, 10) || 1 };
+      if (prob.value.trim()) cuerpo.prob = parseInt(prob.value, 10);
+      let r;
+      try { r = await api('/api/agregar-a-npc', cuerpo); } catch (e) { toast(e.message, true); return; }
+      await cargarLista('npcs');
+      await actualizarEstado();
+      toast(`Agregado al NPC ${n}: ${r.clave}=${r.valor}` + (r.comerciante ? ' (lo vende).' : ' (lo puede tirar al morir).') + (r.avisos.length ? '\n' + r.avisos.join('\n') : ''), r.avisos.length > 0, 7000);
+    },
+  }, 'Agregar');
+  return h('details', { class: 'venta' },
+    h('summary', null, 'Ponerlo a la venta en un comerciante o como drop de una criatura'),
+    h('p', { class: 'chico gris' }, 'Agrega una línea ObjN al NPC y sube NROITEMS (máximo 25 objetos por NPC). Si el NPC es comerciante lo vende; si es una criatura lo puede tirar al morir con la probabilidad que pongas. Para cambiarlo después, abrí el NPC en la pestaña NPCs.'),
+    h('div', { class: 'fila-botones' }, npc, dl, info, h('span', { class: 'chico' }, 'cantidad'), cant, h('span', { class: 'chico' }, 'prob. %'), prob, btn));
 }
 
 // ---------------------------------------------------------------------------------------
@@ -1011,31 +1351,27 @@ async function pintarLlevar(panel) {
   await actualizarEstado();
   const e = S.estado;
   const tocados = e.archivos.filter(a => a.guardado);
+  const g = e.graficos || {};
   const lista = tocados.length
-    ? h('table', { class: 'tabla' }, h('tr', null, h('th', null, 'Archivo editado'), h('th', null, 'Copialo a (en el repo)'), h('th', null, 'Para probarlo sin reiniciar')),
+    ? h('table', { class: 'tabla' }, h('tr', null, h('th', null, 'Archivo editado'), h('th', null, 'Reemplaza en el juego a'), h('th', null, 'Para probarlo sin reiniciar')),
       tocados.map(a => h('tr', null, h('td', { class: 'mono' }, a.destino), h('td', { class: 'mono' }, 'Servidor/' + a.rel), h('td', null, a.recarga ? h('code', null, a.recarga) : 'hay que reiniciar (lo hace el despliegue)'))))
     : h('p', { class: 'gris' }, 'Todavía no guardaste ningún archivo en esta sesión.');
   panel.replaceChildren(h('div', { class: 'tarjeta' },
     h('h2', null, 'Cómo llevar los cambios al juego'),
     e.en_repo
-      ? h('p', null, 'Estás guardando directo en la carpeta Servidor/ del repo, así que el paso 1 ya está hecho.')
-      : h('p', null, 'El editor guarda en ', h('code', null, e.salida), '. El juego no ve esa carpeta: hay que llevar los archivos al repo.'),
+      ? h('p', null, 'Estás guardando directo en la carpeta Servidor/ del repo (no es lo recomendado).')
+      : h('p', null, 'El editor guarda en ', h('code', null, e.salida), ' (datos-editados/). El despliegue copia esa carpeta encima de los datos originales: no hace falta copiar nada a mano.'),
     lista,
+    g.ok && g.nuevos ? h('p', null, `Gráficos nuevos subidos: ${g.nuevos}, en `, h('code', null, g.salida), '. Llegan a los jugadores con el parche del cliente.') : null,
     h('ol', { class: 'pasos' },
-      e.en_repo ? null : h('li', null, 'Copiá cada archivo editado (tabla de arriba) encima del que está en ', h('code', null, 'Servidor/'), ' del repo. No uses la web de GitHub para editarlos: los guarda en otra codificación y se rompen las tildes. Alternativa: cerrá el editor y abrilo con ', h('code', null, '--escribir-en-repo'), ' para que guarde directo ahí.'),
-      h('li', null, 'Hacé commit y push (con GitHub Desktop o ', h('code', null, 'git add Servidor && git commit -m "Balance" && git push'), '). Revisá en el diff que sólo cambiaron las líneas que tocaste.'),
-      h('li', null, 'El pipeline prueba, sube los datos al servidor y lo reinicia solo (1-2 minutos). Los jugadores conectados se desconectan unos segundos. Con eso ya está todo aplicado.'),
-      h('li', null, 'Opcional, para probar al toque sin esperar: con un personaje GM podés usar ',
+      h('li', null, 'Hacé commit y push de ', h('code', null, 'datos-editados/'), g.ok ? [' y ', h('code', null, 'cliente-editado/')] : null,
+        ' (con GitHub Desktop o ', h('code', null, 'git add datos-editados cliente-editado && git commit -m "Objetos nuevos" && git push'), '). No edites estos archivos desde la web de GitHub: se rompen las tildes.'),
+      h('li', null, 'El pipeline prueba, sube los datos al servidor y lo reinicia solo (1-2 minutos). Los jugadores conectados se desconectan unos segundos.'),
+      h('li', null, 'El mismo push arma el parche del cliente nuevo: los nombres y descripciones de los objetos (para el mouse) y los íconos nuevos les llegan a los jugadores la próxima vez que abren el juego.'),
+      h('li', null, 'Opcional, para probar al toque sin esperar el reinicio: con un personaje GM podés usar ',
         h('code', null, '/RELOADNPCS'), ', ', h('code', null, '/RELOADOBJ'), ', ', h('code', null, '/RELOADHECHIZOS'), ' y ', h('code', null, '/RELOADSINI'),
-        '. Recargan los archivos que hay EN EL SERVIDOR (no los de tu PC), así que sólo sirven después de que el pipeline subió los datos, o si los copiaste a mano al servidor (el próximo despliegue los pisa con los del repo).')),
-    h('h3', null, 'Qué toma cada recarga'),
-    h('ul', null,
-      h('li', null, h('code', null, '/RELOADNPCS'), ': NPCs.dat. Los bichos que ya están en el mapa siguen como estaban; los cambios se ven en los que aparecen (o reaparecen) después.'),
-      h('li', null, h('code', null, '/RELOADOBJ'), ': obj.dat.'),
-      h('li', null, h('code', null, '/RELOADHECHIZOS'), ': Hechizos.dat.'),
-      h('li', null, h('code', null, '/RELOADSINI'), ': Server.ini (intervalos y opciones; MaxUsers no cambia hasta reiniciar). La lista de GMs no necesita recarga: se lee cada vez que alguien entra.'),
-      h('li', null, 'Balance.dat, Invokar.dat, Ciudades, herrería y carpintería: no tienen comando, se leen al arrancar (el despliegue reinicia el servidor).')),
-    h('p', { class: 'chico gris' }, 'Los cambios de estos archivos son sólo del servidor: no hay que mandarles nada nuevo a los jugadores.')));
+        '. Recargan los archivos que hay EN EL SERVIDOR, así que sirven después de que el pipeline subió los datos.')),
+    h('p', null, 'Guía paso a paso para crear objetos: ', h('code', null, 'server-rs/deploy/CREAR-ITEMS.md'), '.')));
 }
 
 iniciar();

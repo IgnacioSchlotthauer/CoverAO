@@ -142,7 +142,8 @@ clic en el inventario.
 - **Abajo a la derecha**: tu posición, los íconos de modo combate y seguro (clic para
   cambiarlos), fuerza y agilidad, y el minimapa: clic en el minimapa abre el **mapa del mundo**.
   Arriba de la vista, a la derecha, el ping.
-- **Barra de atajos (teclas 1 a 0)**: abajo de la vista hay 10 cuadros. Arrastrá un objeto del
+- **Barra de atajos (teclas 1 a 0)**: abajo a la derecha de la vista hay 10 cuadros, en dos filas
+  (1 a 5 arriba, 6 a 0 abajo). Arrastrá un objeto del
   inventario o un hechizo de la lista a un cuadro (o elegilo y apretá Shift + número) y después
   la tecla lo usa: las pociones se toman, armas, armaduras, escudos, cascos, anillos y flechas se
   equipan, y los hechizos se preparan para lanzar. Clic derecho en un cuadro lo vacía. Se guardan
@@ -181,6 +182,18 @@ Se abre con clic en el minimapa (o Opciones → *Mapa del juego*). Arriba hay pe
 - **Otros lugares**: mapas que no están en el mapa del mundo (pisos de ciudades, zonas
   especiales, eventos).
 La pestaña donde estás tiene un cuadradito amarillo. Escape cierra.
+
+Si estás en un grupo (party: `/CREARPARTY`, `/PARTY` clickeando al líder, `/ACCEPTPARTY nombre`),
+tus compañeros aparecen como un punto verde en el minimapa (pasá el mouse para ver el nombre) y
+con su nombre en el mapa del mundo; los que están en otra pestaña se listan arriba.
+
+## Trabajar (pescar, talar, minar...)
+
+Equipate la herramienta (caña o red de pesca, hacha de leñador, piquete de minero), usala (doble
+clic o U) y aparece el cursor de trabajo: hacé clic en el agua, el árbol o el yacimiento, parado
+al lado. Si falta algo el juego te dice qué (herramienta sin equipar, herramienta equivocada).
+Con el martillo de herrero se hace clic en el yunque y con el serrucho se abre la carpintería;
+sólo se listan las cosas que tu skill ya te deja fabricar.
 
 ## Estadísticas
 

@@ -430,6 +430,10 @@ impl World {
             return Ok(None);
         }
         let n = self.npc(tn as i32)?;
+        // D-141: un NPC hostil (los demonios con `NpcType = 9` de CoverAO) no hace de sacerdote.
+        if self.opts.sacerdotes_no_hostiles && n.hostile != 0 {
+            return Ok(Some((0, n.pos)));
+        }
         Ok(Some((n.npc_type as i16, n.pos)))
     }
 
@@ -468,6 +472,13 @@ impl World {
         };
         if (tipo != npc_type::REVIVIDOR && tipo != npc_type::RESUCITADOR_NEWBIE)
             || self.users[ui as usize].flags.muerto != 0
+        {
+            return Ok(());
+        }
+        // D-141: el resucitador newbie cura sólo a newbies (como resucita sólo a newbies).
+        if self.opts.sacerdotes_no_hostiles
+            && tipo == npc_type::RESUCITADOR_NEWBIE
+            && !self.es_newbie(ui)
         {
             return Ok(());
         }

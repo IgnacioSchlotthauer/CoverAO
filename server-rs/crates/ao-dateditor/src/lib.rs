@@ -7,6 +7,8 @@
 pub mod api;
 pub mod campos;
 pub mod faccion;
+pub mod fichas;
+pub mod graficos;
 pub mod inidoc;
 pub mod store;
 pub mod validar;

@@ -214,6 +214,22 @@ pub struct Compat {
     /// Montar en tierra, no sólo al lado del agua (D-107).
     #[serde(default = "yes")]
     pub montar_en_tierra: bool,
+    /// La "Caña de Pesca" (objeto 881) pesca (D-108).
+    #[serde(default = "yes")]
+    pub cana_de_pesca: bool,
+    /// Los yacimientos de los datos de CoverAO (`ObjType=20` con `MineralIndex`) se minan (D-109).
+    #[serde(default = "yes")]
+    pub yacimientos_por_mineral: bool,
+    /// Avisos claros al trabajar: herramienta sin equipar o equivocada, y "no conseguiste nada"
+    /// en cada intento (cada 3 s como mucho) (D-110).
+    #[serde(default = "yes")]
+    pub avisos_trabajo: bool,
+    /// El herrero y el carpintero listan sólo lo que se puede construir (D-111).
+    #[serde(default = "yes")]
+    pub recetas_validas: bool,
+    /// El cliente nuevo ve a los miembros de su party en el minimapa y el mapa (D-112).
+    #[serde(default = "yes")]
+    pub posiciones_party: bool,
     /// Guardias y comerciantes de las ciudades con el nombre del color de su facción (D-093).
     #[serde(default = "yes")]
     pub colores_npc: bool,
@@ -295,6 +311,29 @@ pub struct Compat {
     /// Los pasajes sólo sirven con el pirata (`NpcType = 7`) de su puerto de salida (D-104).
     #[serde(default = "yes")]
     pub pasajes_validar_puerto: bool,
+    /// Guardias defensores en las ciudades por facción (D-120): detectan al intruso en su área
+    /// de visión, se suman los cercanos, lo persiguen sin alejarse de su puesto, tiran hechizos
+    /// y vuelven al puesto. Valores en `[DEFENSA]` de `Dat/CiudadesFaccion.dat`.
+    #[serde(default = "yes")]
+    pub guardias_defensores: bool,
+    /// Un NPC hostil no hace de sacerdote y el resucitador newbie sólo cura newbies (D-141).
+    #[serde(default = "yes")]
+    pub sacerdotes_no_hostiles: bool,
+    /// Bardos y druidas resucitan sin instrumento; laúd 469 y flauta 540 de V0.9 (D-142).
+    #[serde(default = "yes")]
+    pub instrumentos_v09: bool,
+    /// Clases prohibidas de los objetos como V0.9: Cazarecompensas, Drakkar, `CP=` (D-143).
+    #[serde(default = "yes")]
+    pub clases_prohibidas_v09: bool,
+    /// Susurrar a un NPC no desconecta (D-144).
+    #[serde(default = "yes")]
+    pub susurro_sin_destino: bool,
+    /// Hechizos de área, Sanación, Resurrección, Metamorfosis, Desencantar (D-145).
+    #[serde(default = "yes")]
+    pub hechizos_v09: bool,
+    /// Resistencia mágica de objetos "(RM)" y skill Resistencia Mágica (D-146).
+    #[serde(default = "yes")]
+    pub resistencia_magica: bool,
 }
 
 fn d_mapa_duelo() -> i16 {
@@ -340,6 +379,11 @@ impl Default for Compat {
             contrasena_respeta_mayusculas: true,
             desembarcar_en_costa: true,
             montar_en_tierra: true,
+            cana_de_pesca: true,
+            yacimientos_por_mineral: true,
+            avisos_trabajo: true,
+            recetas_validas: true,
+            posiciones_party: true,
             colores_npc: true,
             validar_atributos_creacion: true,
             drop_probabilidad_por_objeto: true,
@@ -364,6 +408,13 @@ impl Default for Compat {
             veterinaria_cura: true,
             sin_drop_en_ciudad_propia: true,
             pasajes_validar_puerto: true,
+            guardias_defensores: true,
+            sacerdotes_no_hostiles: true,
+            instrumentos_v09: true,
+            clases_prohibidas_v09: true,
+            susurro_sin_destino: true,
+            hechizos_v09: true,
+            resistencia_magica: true,
         }
     }
 }

@@ -215,9 +215,11 @@ impl World {
                 let r = self.rng.random_number(mn as i32, mx as i32);
                 dano = long_to_int(dano as i32 - r)?;
             }
+            dano = long_to_int(self.reducir_dano_magico(ui, dano as i32)?)?;
             if dano < 0 {
                 dano = 0;
             }
+            self.subir_resistencia(ui)?;
             self.fx_y_particula_pc(ui, &sp);
             {
                 let st = &mut self.users[ui as usize].stats;
@@ -344,7 +346,8 @@ impl World {
 
     /// `DecirPalabrasMagicas` (modHechizos.bas:222). `On Error Resume Next`.
     pub fn decir_palabras_magicas(&mut self, s: &str, ui: i16) {
-        if self.tiene_objetos(755, 1, ui) {
+        // D-145: en un hechizo de área se dicen una sola vez.
+        if self.palabras_dichas || self.tiene_objetos(755, 1, ui) {
             return;
         }
         let ci = self.users[ui as usize].ch.char_index;
@@ -405,10 +408,7 @@ impl World {
             self.write_console_msg(1, ui, msg, font::INFO);
             return Ok(false);
         }
-        let bonus: f32 = if sp.tipo == tipo_hechizo::INVOCACION
-            && u.clase == class::DRUIDA as i32
-            && u.invent.anillo_eqp_obj_index == FLAUTAMAGICA
-        {
+        let bonus: f32 = if sp.tipo == tipo_hechizo::INVOCACION && self.es_druida_con_flauta(ui) {
             0.7
         } else {
             1.0
@@ -555,8 +555,64 @@ impl World {
     }
 
     fn es_druida_con_flauta(&self, ui: i16) -> bool {
-        let u = &self.users[ui as usize];
-        u.clase == class::DRUIDA as i32 && u.invent.anillo_eqp_obj_index == FLAUTAMAGICA
+        self.users[ui as usize].clase == class::DRUIDA as i32 && self.tiene_flauta_magica(ui)
+    }
+
+    /// Laúd mágico: el 696 equipado como anillo (VB6) o, con `instrumentos_v09` (D-142), el
+    /// "Laúd" 469 en el inventario.
+    pub fn tiene_laud_magico(&self, ui: i16) -> bool {
+        if self.opts.instrumentos_v09 {
+            self.tiene_objetos(LAUD_V09, 1, ui)
+        } else {
+            self.users[ui as usize].invent.anillo_eqp_obj_index == LAUDMAGICO
+        }
+    }
+
+    /// D-146 (`resistencia_magica`): resta del daño de un hechizo la `ResistenciaMagica` del
+    /// casco, escudo, armadura, anillo y montura de `tu` (V0.9 modHechizos.bas:1493-1509) y
+    /// después `(skill Resistencia + 1) / 4` % (Imperium Clásico modHechizos.bas:3059). Sin la
+    /// opción devuelve `dano` tal cual. El llamador pone el piso en 0.
+    pub fn reducir_dano_magico(&self, tu: i16, dano: i32) -> VbResult<i32> {
+        if !self.opts.resistencia_magica {
+            return Ok(dano);
+        }
+        let mut d = dano;
+        let inv = &self.users[tu as usize].invent;
+        for oi in [
+            inv.casco_eqp_obj_index,
+            inv.escudo_eqp_obj_index,
+            inv.armour_eqp_obj_index,
+            inv.anillo_eqp_obj_index,
+            inv.montura_obj_index,
+        ] {
+            if oi > 0 {
+                d -= self.obj(oi)?.resistencia_magica as i32;
+            }
+        }
+        if d > 0 {
+            let sk = self.users[tu as usize].stats.skill(skill::RESISTENCIA) as i32;
+            d -= porcentaje(d, (sk + 1) / 4)?;
+        }
+        Ok(d)
+    }
+
+    /// D-146: la skill Resistencia Mágica sube al recibir el daño de un hechizo (V0.9
+    /// modHechizos.bas:186, :1522).
+    fn subir_resistencia(&mut self, tu: i16) -> VbResult<()> {
+        if self.opts.resistencia_magica {
+            self.subir_skill(tu, skill::RESISTENCIA)?;
+        }
+        Ok(())
+    }
+
+    /// Flauta mágica: la 208 equipada como anillo (VB6) o, con `instrumentos_v09` (D-142), la
+    /// "Flauta" 540 en el inventario.
+    pub fn tiene_flauta_magica(&self, ui: i16) -> bool {
+        if self.opts.instrumentos_v09 {
+            self.tiene_objetos(FLAUTA_V09, 1, ui)
+        } else {
+            self.users[ui as usize].invent.anillo_eqp_obj_index == FLAUTAMAGICA
+        }
     }
 
     /// `HandleHechizoTerreno` (modHechizos.bas:398).
@@ -686,8 +742,18 @@ impl World {
     /// `LanzarHechizo` (modHechizos.bas:506).
     pub fn lanzar_hechizo(&mut self, index: i16, ui: i16) -> VbResult<()> {
         let uh = self.users[ui as usize].stats.hechizo(index as i32)?;
-        if self.puede_lanzar(ui, uh)? {
-            let sp_target = self.hechizo_de(uh)?.target;
+        let sp_v09 = self.hechizo_de(uh)?;
+        // D-145: metamorfosis (siempre sobre uno mismo) y hechizos de área.
+        let especial = self.opts.hechizos_v09
+            && (sp_v09.metamorfosis == 1 || self.es_hechizo_de_area(&sp_v09));
+        if especial && self.puede_lanzar(ui, uh)? {
+            if sp_v09.metamorfosis == 1 {
+                self.lanzar_metamorfosis(ui, uh)?;
+            } else {
+                self.lanzar_hechizo_area(ui, uh)?;
+            }
+        } else if !especial && self.puede_lanzar(ui, uh)? {
+            let sp_target = sp_v09.target;
             let (tu, tn, my) = {
                 let u = &self.users[ui as usize];
                 (u.flags.target_user, u.flags.target_npc, u.pos.y)
@@ -1036,9 +1102,11 @@ impl World {
                         *b = false;
                         return Ok(());
                     }
-                } else if (clase == class::BARDO as i32 && anillo != LAUDMAGICO)
-                    || (clase == class::DRUIDA as i32 && anillo != FLAUTAMAGICA)
+                } else if !self.opts.instrumentos_v09
+                    && ((clase == class::BARDO as i32 && anillo != LAUDMAGICO)
+                        || (clase == class::DRUIDA as i32 && anillo != FLAUTAMAGICA))
                 {
+                    // D-142: con `instrumentos_v09` resucitan sin instrumento, como V0.9.
                     self.write_console_msg(
                         1,
                         ui,
@@ -1069,6 +1137,19 @@ impl World {
                     let t = &mut self.users[tu as usize];
                     t.stats.min_man = 0;
                     t.stats.min_sta = 0;
+                }
+                if self.opts.hechizos_v09 && sp.resucita == 1 {
+                    // D-145: "Resurrección" (54) revive completo, como V0.9
+                    // (modHechizos.bas:1031-1041): vida, maná, energía, hambre y sed llenos.
+                    let t = &mut self.users[tu as usize];
+                    t.stats.min_man = t.stats.max_man;
+                    t.stats.min_sta = t.stats.max_sta;
+                    t.stats.min_agu = t.stats.max_agu;
+                    t.stats.min_ham = t.stats.max_ham;
+                    t.flags.sed = 0;
+                    t.flags.hambre = 0;
+                    t.flags.resucitar_completo = true;
+                    self.write_update_hunger_and_thirst(tu)?;
                 }
                 if self.trigger_zona_pelea(ui, tu) != trigger6::PERMITE
                     && self.users[ui as usize].flags.privilegios & player_type::USER != 0
@@ -1138,6 +1219,20 @@ impl World {
             self.flush_buffer(tu);
             self.info_hechizo(ui)?;
             *b = true;
+        }
+
+        if self.opts.hechizos_v09 && sp.desencantar == 1 {
+            if self.bloquea_ayuda_criminal(ui, tu, MSG_ARMADA, false)? {
+                *b = false;
+                return Ok(());
+            }
+            if self.desencantar(tu) {
+                self.info_hechizo(ui)?;
+                self.flush_buffer(tu);
+                *b = true;
+            } else {
+                self.write_console_msg(1, ui, "No hay ningún encantamiento que quitar.", font::INFO);
+            }
         }
         Ok(())
     }
@@ -1310,17 +1405,14 @@ impl World {
             self.npc_atacado(ni, ui)?;
             let d = self.rng.random_number(sp.min_h_p as i32, sp.max_h_p as i32);
             let mut d = dano_mas_nivel(d, 3, elv)?;
-            let (arma, anillo) = {
-                let inv = &self.users[ui as usize].invent;
-                (inv.weapon_eqp_obj_index, inv.anillo_eqp_obj_index)
-            };
+            let arma = self.users[ui as usize].invent.weapon_eqp_obj_index;
             let bonus = if arma > 0 {
                 Some(self.obj(arma)?.staff_damage_bonus)
             } else {
                 None
             };
             d = dano_arma_vs_npc(d, bonus)?;
-            if anillo == LAUDMAGICO || anillo == FLAUTAMAGICA {
+            if self.tiene_laud_magico(ui) || self.tiene_flauta_magica(ui) {
                 d = dano_laud(d)?;
             }
             self.info_hechizo(ui)?;
@@ -1676,6 +1768,9 @@ impl World {
             self.write(tc, &ServerPacket::UpdateHP { min_hp: hp });
             self.msg_restaurado(ui, tc, dano, "vida", "restaurado");
             *b = true;
+            if self.opts.hechizos_v09 && sp.sanacion == 1 {
+                self.sanar_estados(tc);
+            }
         } else if sp.sube_h_p == 2 {
             if self.no_atacarse(ui, tc) {
                 return Ok(());
@@ -1683,13 +1778,9 @@ impl World {
             let elv = self.users[ui as usize].stats.elv;
             dano = self.rng.random_number(sp.min_h_p as i32, sp.max_h_p as i32);
             dano = dano_mas_nivel(dano, 2, elv)?;
-            let (clase, arma, anillo) = {
+            let (clase, arma) = {
                 let u = &self.users[ui as usize];
-                (
-                    u.clase,
-                    u.invent.weapon_eqp_obj_index,
-                    u.invent.anillo_eqp_obj_index,
-                )
+                (u.clase, u.invent.weapon_eqp_obj_index)
             };
             if sp.staff_affected && clase == class::MAGO as i32 {
                 let bonus = if arma > 0 {
@@ -1699,7 +1790,7 @@ impl World {
                 };
                 dano = dano_baculo_mago(dano, bonus)?;
             }
-            if anillo == LAUDMAGICO || anillo == FLAUTAMAGICA {
+            if self.tiene_laud_magico(ui) || self.tiene_flauta_magica(ui) {
                 dano = dano_laud(dano)?;
             }
             let (t_casco, t_anillo, t_arma) = {
@@ -1725,6 +1816,7 @@ impl World {
                 let dm = self.obj(t_arma)?.dano_magico;
                 dano = dano.checked_add(dm as i32).ok_or(VbError::Overflow)?;
             }
+            dano = self.reducir_dano_magico(tc, dano)?;
             if dano < 0 {
                 dano = 0;
             }
@@ -1734,6 +1826,7 @@ impl World {
             if ui != tc {
                 self.usuario_atacado_por_usuario(ui, tc)?;
             }
+            self.subir_resistencia(tc)?;
             self.info_hechizo(ui)?;
             let hp = {
                 let st = &mut self.users[tc as usize].stats;

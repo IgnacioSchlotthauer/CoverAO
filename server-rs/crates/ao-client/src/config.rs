@@ -412,13 +412,103 @@ impl Config {
         );
         t.push_str(&toml::to_string_pretty(self).map_err(|e| e.to_string())?);
         let tmp = ruta.with_extension("toml.tmp");
-        std::fs::write(&tmp, t).map_err(|e| e.to_string())?;
-        std::fs::rename(&tmp, ruta).map_err(|e| e.to_string())
+        std::fs::write(&tmp, &t).map_err(|e| e.to_string())?;
+        // En Windows el reemplazo puede fallar un instante si otro programa tiene el archivo
+        // abierto (antivirus, OneDrive, el indexador): se reintenta y, si no hay caso, se
+        // escribe directo encima.
+        let mut ultimo = String::new();
+        for intento in 0..4 {
+            match std::fs::rename(&tmp, ruta) {
+                Ok(()) => return Ok(()),
+                Err(e) => ultimo = e.to_string(),
+            }
+            std::thread::sleep(std::time::Duration::from_millis(25 * (intento + 1)));
+        }
+        let _ = std::fs::remove_file(&tmp);
+        std::fs::write(ruta, &t).map_err(|e| format!("{e} (antes: {ultimo})"))
+    }
+
+    /// Lo que se va a guardar cuando el archivo en disco (`disco`) cambió desde la última vez
+    /// que este cliente lo leyó o escribió (`base`): por ejemplo otro cliente abierto en la
+    /// misma carpeta. Gana lo que este cliente cambió (`mio` distinto de `base`, campo por
+    /// campo; los atajos, por personaje) y del resto queda lo del disco. Así cerrar un segundo
+    /// cliente no deshace lo que se cambió en el otro (C-005).
+    pub fn fusionar(base: &Config, mio: &Config, disco: &Config) -> Config {
+        let (Ok(b), Ok(m), Ok(d)) = (toml::Value::try_from(base), toml::Value::try_from(mio), toml::Value::try_from(disco)) else {
+            return mio.clone();
+        };
+        let mut c: Config = fusionar_valor(&b, &m, &d).try_into().unwrap_or_else(|_| mio.clone());
+        c.migrar();
+        c
+    }
+
+    /// Lee `ruta` sólo si existe y se entiende (para [`Config::fusionar`]).
+    pub fn leer_si_esta(ruta: &Path) -> Option<Config> {
+        let t = std::fs::read_to_string(ruta).ok()?;
+        let mut c = toml::from_str::<Config>(&t).ok()?;
+        c.migrar();
+        Some(c)
     }
 
     /// `ip:puerto` para conectar.
     pub fn direccion(&self) -> String {
         format!("{}:{}", self.servidor.ip.trim(), self.servidor.puerto)
+    }
+}
+
+/// Fusión de tres versiones de un valor TOML (ver [`Config::fusionar`]): las tablas se
+/// recorren clave por clave; lo demás (números, textos, listas) se toma entero.
+fn fusionar_valor(base: &toml::Value, mio: &toml::Value, disco: &toml::Value) -> toml::Value {
+    use toml::Value as V;
+    match (base, mio, disco) {
+        (V::Table(b), V::Table(m), V::Table(d)) => {
+            let mut r = d.clone();
+            for (k, vm) in m {
+                match (b.get(k), d.get(k)) {
+                    (Some(vb), Some(vd)) => {
+                        r.insert(k.clone(), fusionar_valor(vb, vm, vd));
+                    }
+                    // Lo borraron en el disco: sólo vuelve si este cliente lo cambió.
+                    (Some(vb), None) => {
+                        if vb != vm {
+                            r.insert(k.clone(), vm.clone());
+                        }
+                    }
+                    // Nuevo en este cliente.
+                    (None, _) => {
+                        r.insert(k.clone(), vm.clone());
+                    }
+                }
+            }
+            // Lo que este cliente borró (p. ej. vació los atajos de un personaje), si en el
+            // disco seguía igual.
+            // Una tabla que falta entera (los atajos vacíos no se escriben) es una tabla vacía.
+            for (k, vb) in b {
+                if m.contains_key(k) {
+                    continue;
+                }
+                match (vb, d.get(k)) {
+                    (V::Table(_), Some(vd @ V::Table(_))) => {
+                        match fusionar_valor(vb, &V::Table(Default::default()), vd) {
+                            V::Table(t) if t.is_empty() => r.remove(k),
+                            t => r.insert(k.clone(), t),
+                        };
+                    }
+                    (_, Some(vd)) if vd == vb => {
+                        r.remove(k);
+                    }
+                    _ => {}
+                }
+            }
+            V::Table(r)
+        }
+        _ => {
+            if mio != base {
+                mio.clone()
+            } else {
+                disco.clone()
+            }
+        }
     }
 }
 
@@ -439,6 +529,36 @@ mod tests {
         assert!(aviso.is_none());
         assert_eq!(c2, c);
         std::fs::remove_dir_all(&d).unwrap();
+    }
+
+    #[test]
+    fn dos_clientes_no_se_pisan() {
+        // Los dos clientes leyeron lo mismo al abrir.
+        let mut base = Config::default();
+        base.atajos.insert("juan".into(), vec![crate::atajos::Atajo { tipo: 1, indice: 38, ..Default::default() }]);
+        // El cliente B destilda "Mostrar próxima vez" y lo guarda.
+        let mut b = base.clone();
+        b.juego.consejos = false;
+        b.atajos.insert("pedro".into(), vec![crate::atajos::Atajo { tipo: 2, indice: 24, ..Default::default() }]);
+        let disco = Config::fusionar(&base, &b, &base);
+        assert!(!disco.juego.consejos);
+        // El cliente A (abierto desde antes) cambió otra cosa y se cierra: no vuelve a prender
+        // los consejos ni borra los atajos de pedro.
+        let mut a = base.clone();
+        a.video.fps_maximo = 60;
+        a.atajos.remove("juan");
+        let f = Config::fusionar(&base, &a, &disco);
+        assert!(!f.juego.consejos);
+        assert_eq!(f.video.fps_maximo, 60);
+        assert!(f.atajos.contains_key("pedro"));
+        assert!(!f.atajos.contains_key("juan"));
+        // Si A cambió lo mismo, gana A (el último que guarda).
+        let mut a2 = base.clone();
+        a2.juego.consejos = true;
+        a2.servidor.puerto = 9999;
+        let f2 = Config::fusionar(&a, &a2, &f);
+        assert_eq!(f2.servidor.puerto, 9999);
+        assert!(!f2.juego.consejos, "A no tocó los consejos respecto de su base");
     }
 
     #[test]

@@ -370,6 +370,9 @@ impl World {
             if self.users[ui as usize].flags.envenenado != 0 && comun {
                 self.efecto_veneno(ui)?;
             }
+            if self.opts.hechizos_v09 && self.users[ui as usize].flags.metamorfosis == 1 {
+                self.efecto_metamorfosis(ui);
+            }
             if self.users[ui as usize].flags.admin_invisible != 1 {
                 if self.users[ui as usize].flags.invisible == 1 {
                     self.efecto_invisibilidad(ui);
