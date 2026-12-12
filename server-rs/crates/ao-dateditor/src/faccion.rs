@@ -17,16 +17,16 @@ use anyhow::{bail, Result};
 use serde::Serialize;
 
 /// Contenido con el que se empieza si el archivo todavía no existe.
-pub const PLANTILLA: &str = "; Facción de cada ciudad (MIGRATION_LOG D-075). Lo lee el servidor Rust ([compat] ciudades_faccion)\r\n\
-; y ao-publicar (mapa del mundo del cliente). El VB6 no lo usa.\r\n\
-;\r\n\
-; [MAPAn]   n = número de mapa\r\n\
-; Faccion=  Real (Sagrada Orden: ciudadanos y Armada), Milicia (republicanos y Milicia),\r\n\
-;           Caos (renegados y Fuerzas del Caos) o Neutral\r\n\
-; Ciudad=   nombre de la ciudad. Si coincide con una sección de Ciudades.Dat (sin mirar\r\n\
-;           mayúsculas ni tildes), los sacerdotes de este mapa dan esa ciudad como hogar (/HOGAR).\r\n\
-; Segura=   1 (por defecto): los de la facción (o todos, si es Neutral) no pueden ser atacados\r\n\
-;           por otros jugadores en este mapa. 0: sólo cuenta para los guardias (zona de la facción).\r\n";
+pub const PLANTILLA: &str = "; Facción de cada ciudad (MIGRATION_LOG D-075). Lo lee el servidor Rust ([compat] ciudades_faccion)\n\
+; y ao-publicar (mapa del mundo del cliente). El VB6 no lo usa.\n\
+;\n\
+; [MAPAn]   n = número de mapa\n\
+; Faccion=  Real (Sagrada Orden: ciudadanos y Armada), Milicia (republicanos y Milicia),\n\
+;           Caos (renegados y Fuerzas del Caos) o Neutral\n\
+; Ciudad=   nombre de la ciudad. Si coincide con una sección de Ciudades.Dat (sin mirar\n\
+;           mayúsculas ni tildes), los sacerdotes de este mapa dan esa ciudad como hogar (/HOGAR).\n\
+; Segura=   1 (por defecto): los de la facción (o todos, si es Neutral) no pueden ser atacados\n\
+;           por otros jugadores en este mapa. 0: sólo cuenta para los guardias (zona de la facción).\n";
 
 /// Facciones válidas, como las escribe el archivo de ejemplo, con su explicación.
 pub const FACCIONES: &[(&str, &str)] = &[
@@ -172,7 +172,7 @@ pub fn quitar(doc: &mut Doc, mapa: i32) -> bool {
 mod tests {
     use super::*;
 
-    const EJEMPLO: &str = "; comentario\r\n\r\n[MAPA1]\r\nFaccion=Real\r\nCiudad=Ullathorpe\r\n\r\n[Mapa806]\r\nFaccion=milicia\r\nCiudad=Avanzada Republicana\r\nSegura=0\r\n\r\n[MAPA2]\r\nFaccion=xx\r\n";
+    const EJEMPLO: &str = "; comentario\n\n[MAPA1]\nFaccion=Real\nCiudad=Ullathorpe\n\n[Mapa806]\nFaccion=milicia\nCiudad=Avanzada Republicana\nSegura=0\n\n[MAPA2]\nFaccion=xx\n";
 
     #[test]
     fn lista_y_problemas() {
@@ -193,13 +193,13 @@ mod tests {
         // Nuevo.
         assert!(guardar(&mut d, 34, "caos", "Nix", false).unwrap());
         let t = d.texto();
-        assert!(t.ends_with("[MAPA34]\r\nFaccion=Caos\r\nCiudad=Nix\r\nSegura=0\r\n\r\n"), "{t:?}");
+        assert!(t.ends_with("[MAPA34]\nFaccion=Caos\nCiudad=Nix\nSegura=0\n\n"), "{t:?}");
         // Cambiar: segura otra vez (se quita la clave) y otra ciudad.
         assert!(guardar(&mut d, 806, "Milicia", "Avanzada", true).unwrap());
         let l = listar(&d);
         let e = l.iter().find(|e| e.mapa == 806).unwrap();
         assert_eq!((e.faccion.as_str(), e.ciudad.as_str(), e.segura), ("milicia", "Avanzada", true));
-        assert!(!d.texto().contains("Segura=0\r\n\r\n[MAPA2]"));
+        assert!(!d.texto().contains("Segura=0\n\n[MAPA2]"));
         // Sin cambios: no toca nada.
         let antes = d.texto();
         assert!(!guardar(&mut d, 1, "real", "Ullathorpe", true).unwrap());
@@ -208,7 +208,7 @@ mod tests {
         assert!(quitar(&mut d, 34));
         assert!(!quitar(&mut d, 34));
         assert!(listar(&d).iter().all(|e| e.mapa != 34));
-        assert!(d.texto().starts_with("; comentario\r\n\r\n[MAPA1]\r\n"));
+        assert!(d.texto().starts_with("; comentario\n\n[MAPA1]\n"));
     }
 
     #[test]

@@ -1,0 +1,6 @@
+# datos-editados/: los .dat/.ini van en Windows-1252 con saltos LF (como Servidor/).
+# text=auto normaliza a LF sólo los archivos de texto; los que tienen bytes NUL (mapas .csm,
+# obj.dat en UTF-16) Git los detecta como binarios y no los toca.
+datos-editados/** text=auto eol=lf
+datos-editados/**/*.csm binary
+datos-editados/**/[Oo][Bb][Jj].[Dd][Aa][Tt] -text
