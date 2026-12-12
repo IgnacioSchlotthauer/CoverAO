@@ -2663,3 +2663,7 @@ Tests: `armaduras_de_faccion_apenas_mejores_que_las_de_tienda`,
 ## C-172 — Imagen del mapa en Dungeons y Otros lugares
 
 El mapa del mundo solo mostraba imagen para los mapas de la grilla de superficie. Ahora, al elegir un mapa de las pestañas Dungeons u Otros lugares, el panel derecho muestra su plano (100×100 baldosas, colores del minimapa, filtro nearest) con un marcador amarillo si estás en ese mapa. Las texturas se generan una vez por mapa y quedan en caché (`Vista::planos`).
+
+## C-173 — Plano combinado de cada dungeon
+
+Los pisos de un dungeon (mapas fuera de la grilla con el mismo nombre base, p. ej. Catacumbas 40–45) se dibujan juntos en una sola imagen. La posición de cada piso sale de sus salidas: una salida en el borde norte/sur/oeste/este pone el destino arriba/abajo/izquierda/derecha; una escalera o portal del medio, a la derecha; si la casilla está ocupada se corre a la derecha (`mapa_mundo::ubicar`, con test). El piso elegido va con borde amarillo y, si estás ahí, tu posición marcada; clic en otro piso lo selecciona. La superficie y el inframundo ya eran un plano único (grilla de `mapsworlddata.ini`).

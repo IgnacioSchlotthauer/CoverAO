@@ -122,14 +122,125 @@ pub fn pintar_baldosas(m: &ao_recursos::csm::Mapa, minimapa: &[u32]) -> Vec<[u8;
     baldosas
 }
 
-/// Plano de un mapa (100×100) para el panel de dungeons y otros lugares; `None` si no está.
-fn plano_de(dir: &Path, minimapa: &[u32], n: i16) -> Option<macroquad::texture::Texture2D> {
-    let b = std::fs::read(ruta_mapa(dir, n)).ok()?;
-    let m = ao_recursos::csm::Mapa::leer(&b).ok()?;
-    let px: Vec<u8> = pintar_baldosas(&m, minimapa).into_iter().flatten().collect();
-    let t = macroquad::texture::Texture2D::from_rgba8(100, 100, &px);
-    t.set_filter(macroquad::texture::FilterMode::Nearest);
-    Some(t)
+/// Lado del contorno entre los mapas de un conjunto (en baldosas).
+const SEP: usize = 4;
+
+/// Plano de un dungeon o lugar entero (C-173): sus pisos pegados en una grilla.
+pub struct Conjunto {
+    pub tex: macroquad::texture::Texture2D,
+    /// `(mapa, columna, fila)` de cada piso.
+    pub pos: Vec<(i16, usize, usize)>,
+}
+
+/// Un mapa y sus salidas `(x, y, mapa destino)`.
+pub type SalidasDe = (i16, Vec<(i16, i16, i16)>);
+
+/// Ubica los mapas de un grupo en una grilla según sus salidas. Una salida en el borde norte
+/// lleva al mapa de arriba, en el sur al de abajo, y lo mismo al oeste y al este; una salida
+/// del medio del mapa (escalera, portal) pone el destino a la derecha. Si la casilla está
+/// ocupada se corre a la derecha. Los que no se alcanzan van al final de la primera fila.
+pub fn ubicar(mapas: &[SalidasDe]) -> Vec<(i16, usize, usize)> {
+    use std::collections::HashMap;
+    let en_grupo = |m: i16| mapas.iter().any(|(n, _)| *n == m);
+    let mut pos: HashMap<i16, (i32, i32)> = HashMap::new();
+    let mut ocupado: HashMap<(i32, i32), i16> = HashMap::new();
+    let libre_desde = |oc: &HashMap<(i32, i32), i16>, mut c: (i32, i32)| {
+        while oc.contains_key(&c) {
+            c.0 += 1;
+        }
+        c
+    };
+    for &(inicio, _) in mapas {
+        if pos.contains_key(&inicio) {
+            continue;
+        }
+        let max_x = ocupado.keys().map(|k| k.0).max().map_or(0, |m| m + 1);
+        let c = libre_desde(&ocupado, (max_x, 0));
+        pos.insert(inicio, c);
+        ocupado.insert(c, inicio);
+        let mut cola = std::collections::VecDeque::from([inicio]);
+        while let Some(a) = cola.pop_front() {
+            let pa = pos[&a];
+            let Some((_, salidas)) = mapas.iter().find(|(n, _)| *n == a) else { continue };
+            for &(x, y, b) in salidas {
+                if b == a || !en_grupo(b) || pos.contains_key(&b) {
+                    continue;
+                }
+                let d = if y <= 10 {
+                    (0, -1)
+                } else if y >= 91 {
+                    (0, 1)
+                } else if x <= 11 {
+                    (-1, 0)
+                } else {
+                    // Borde este, o escalera/portal del medio: a la derecha.
+                    (1, 0)
+                };
+                let c = libre_desde(&ocupado, (pa.0 + d.0, pa.1 + d.1));
+                pos.insert(b, c);
+                ocupado.insert(c, b);
+                cola.push_back(b);
+            }
+        }
+    }
+    let (min_x, min_y) = (pos.values().map(|p| p.0).min().unwrap_or(0), pos.values().map(|p| p.1).min().unwrap_or(0));
+    let mut out: Vec<(i16, usize, usize)> = mapas.iter().filter_map(|(n, _)| pos.get(n).map(|p| (*n, (p.0 - min_x) as usize, (p.1 - min_y) as usize))).collect();
+    out.sort_by_key(|p| (p.2, p.1));
+    out
+}
+
+/// Plano del grupo de mapas `grupo` (100×100 baldosas por mapa, con un contorno oscuro entre
+/// ellos); `None` si no se puede leer ninguno.
+fn conjunto_de(dir: &Path, minimapa: &[u32], grupo: &[i16]) -> Option<Conjunto> {
+    let mut leidos: Vec<(i16, ao_recursos::csm::Mapa)> = Vec::new();
+    for &n in grupo {
+        if let Some(m) = std::fs::read(ruta_mapa(dir, n)).ok().and_then(|b| ao_recursos::csm::Mapa::leer(&b).ok()) {
+            leidos.push((n, m));
+        }
+    }
+    if leidos.is_empty() {
+        return None;
+    }
+    let salidas: Vec<SalidasDe> =
+        leidos.iter().map(|(n, m)| (*n, m.salidas.iter().map(|s| (s.0, s.1, s.2)).collect())).collect();
+    let pos = ubicar(&salidas);
+    let cols = pos.iter().map(|p| p.1).max().unwrap_or(0) + 1;
+    let filas = pos.iter().map(|p| p.2).max().unwrap_or(0) + 1;
+    let paso = 100 + SEP;
+    let (w, h) = (cols * paso - SEP, filas * paso - SEP);
+    // Fondo oscuro: los huecos de la grilla y el contorno entre pisos.
+    let mut px: Vec<u8> = [18u8, 14, 10, 255].repeat(w * h);
+    for &(n, c, f) in &pos {
+        let Some((_, m)) = leidos.iter().find(|(k, _)| *k == n) else { continue };
+        let b = pintar_baldosas(m, minimapa);
+        for (i, col) in b.iter().enumerate() {
+            let (x, y) = (c * paso + i % 100, f * paso + i / 100);
+            px[(y * w + x) * 4..(y * w + x) * 4 + 4].copy_from_slice(col);
+        }
+    }
+    let tex = macroquad::texture::Texture2D::from_rgba8(w as u16, h as u16, &px);
+    tex.set_filter(macroquad::texture::FilterMode::Nearest);
+    Some(Conjunto { tex, pos })
+}
+
+/// Mapas fuera de la grilla del mundo con el mismo nombre base que `n` (los pisos de su
+/// dungeon), incluido `n`.
+fn hermanos(d: Option<&DatosJuego>, mm: &MapaMundo, n: i16) -> Vec<i16> {
+    let Some(d) = d else { return vec![n] };
+    let Some(base) = d.mapa(n as i32).map(|m| nombre_base(&m.nombre).0.to_lowercase()).filter(|b| !b.is_empty()) else {
+        return vec![n];
+    };
+    let mut v: Vec<i16> = d
+        .mapas
+        .iter()
+        .filter(|(k, m)| nombre_base(&m.nombre).0.to_lowercase() == base && i16::try_from(**k).is_ok_and(|k| !en_grilla(mm, k)))
+        .map(|(k, _)| *k as i16)
+        .collect();
+    v.sort();
+    if !v.contains(&n) {
+        v = vec![n];
+    }
+    v
 }
 
 /// Clave del archivo guardado: cambia si cambia la grilla, los colores o algún mapa.
@@ -220,7 +331,8 @@ pub struct Vista {
     /// Desplazamiento de la lista de dungeons / otros lugares, en píxeles.
     pub lista_scroll: f32,
     /// Planos de los mapas de dungeons y otros lugares ya dibujados (C-172).
-    pub planos: std::collections::HashMap<i16, Option<macroquad::texture::Texture2D>>,
+    /// Planos de los dungeons y otros lugares, por el primer mapa de cada grupo.
+    pub planos: std::collections::HashMap<i16, Option<Conjunto>>,
 }
 
 type Armado = Result<(MapaMundo, Option<crate::datos_juego::DatosJuego>), String>;
@@ -831,23 +943,52 @@ impl App {
         self.ui.rect(r(x, y, ancho, 1.0), C_BORDE_OSCURO);
         y += 5.0;
 
-        // C-172: los dungeons y otros lugares no están en el plano del mundo: su plano va acá.
+        // C-172/C-173: los dungeons y otros lugares no están en el plano del mundo: su plano
+        // va acá, con todos los pisos del dungeon pegados y el elegido resaltado.
         if !en_grilla(&v.mm, n) {
-            if let std::collections::hash_map::Entry::Vacant(e) = v.planos.entry(n) {
-                e.insert(plano_de(&self.r.dir, &self.r.graficos.minimapa, n));
+            let grupo = hermanos(v.datos.as_ref(), &v.mm, n);
+            let clave = grupo[0];
+            if let std::collections::hash_map::Entry::Vacant(e) = v.planos.entry(clave) {
+                e.insert(conjunto_de(&self.r.dir, &self.r.graficos.minimapa, &grupo));
             }
-            if let Some(Some(t)) = v.planos.get(&n) {
-                let lado = ancho.min(dentro.h * 0.38).max(80.0);
-                let img = r(x + (ancho - lado) / 2.0, y + 2.0, lado, lado);
+            let mut ir_a: Option<i16> = None;
+            if let Some(Some(cj)) = v.planos.get(&clave) {
+                let (tw, th) = (cj.tex.width(), cj.tex.height());
+                let k = (ancho / tw).min(dentro.h * 0.48 / th).min(2.5);
+                let (iw, ih) = (tw * k, th * k);
+                let img = r(x + (ancho - iw) / 2.0, y + 2.0, iw, ih);
                 self.ui.rect(r(img.x - 2.0, img.y - 2.0, img.w + 4.0, img.h + 4.0), C_BORDE_OSCURO);
-                self.ui.imagen(t, img, WHITE);
-                if es_aca {
-                    let (px, py) = (self.mundo.user_x as f32, self.mundo.user_y as f32);
-                    let k = lado / 100.0;
-                    let (mx, my) = (img.x + (px - 0.5) * k, img.y + (py - 0.5) * k);
-                    self.ui.rect(r(mx - 2.0, my - 2.0, 5.0, 5.0), AMARILLO);
+                self.ui.imagen(&cj.tex, img, WHITE);
+                let paso = (100 + SEP) as f32 * k;
+                for &(m, c, f) in &cj.pos {
+                    let celda = r(img.x + c as f32 * paso, img.y + f as f32 * paso, 100.0 * k, 100.0 * k);
+                    if cj.pos.len() > 1 {
+                        if m == n {
+                            self.ui.borde(celda, AMARILLO);
+                        } else if celda.contiene(self.ui.mouse) {
+                            self.ui.borde(celda, C_BORDE);
+                            if self.ui.click && !self.ui.click_usado {
+                                self.ui.click_usado = true;
+                                ir_a = Some(m);
+                            }
+                        }
+                    }
+                    if m == n && es_aca {
+                        let (px, py) = (self.mundo.user_x as f32, self.mundo.user_y as f32);
+                        let (mx, my) = (celda.x + (px - 0.5) * k, celda.y + (py - 0.5) * k);
+                        self.ui.rect(r(mx - 2.0, my - 2.0, 5.0, 5.0), AMARILLO);
+                    }
                 }
-                y += lado + 8.0;
+                y += ih + 6.0;
+                if cj.pos.len() > 1 {
+                    let t = format!("{} pisos · clic en uno para verlo", cj.pos.len());
+                    self.ui.texto(&t, x, y, 11.0, C_GRIS);
+                    y += 14.0;
+                }
+            }
+            if let Some(m) = ir_a {
+                v.elegido = Some(m);
+                v.scroll = 0.0;
             }
         }
 
@@ -1394,6 +1535,30 @@ fn desde_bytes(b: &[u8], clave: u64) -> Option<MapaMundo> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn ubicar_pisos_por_salidas() {
+        // Catacumbas (C-173): salidas al sur apilan los pisos; al oeste, a la izquierda; una escalera, a la derecha.
+        let m = vec![
+            (40, vec![(50, 5, 1), (50, 95, 41)]),
+            (41, vec![(50, 5, 40), (50, 95, 42)]),
+            (42, vec![(50, 5, 41), (5, 50, 43)]),
+            (43, vec![(95, 50, 42), (50, 50, 44)]),
+            (44, vec![]),
+            (99, vec![]),
+        ];
+        let p = ubicar(&m);
+        let de = |n: i16| p.iter().find(|q| q.0 == n).map(|q| (q.1, q.2)).unwrap();
+        assert_eq!(de(41).1, de(40).1 + 1);
+        assert_eq!(de(42).1, de(41).1 + 1);
+        assert_eq!(de(43), (de(42).0 - 1, de(42).1));
+        assert!(de(44).1 == de(43).1 && de(44).0 > de(43).0);
+        // Sin superposiciones.
+        for a in &p {
+            assert_eq!(p.iter().filter(|b| (b.1, b.2) == (a.1, a.2)).count(), 1);
+        }
+        assert_eq!(p.len(), 6);
+    }
 
     #[test]
     fn grilla_de_ejemplo() {
