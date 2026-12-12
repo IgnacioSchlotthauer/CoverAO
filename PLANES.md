@@ -79,3 +79,19 @@ son herramientas que el usuario usa sobre los datos que elija.
 |---|------|------|--------|
 | 49 | `EDITAR.md` con los editores nuevos, paso a paso para el fin de semana | P1 | 🔄 |
 | 50 | `RESUMEN.md` y `PLAN.md` actualizados con lo que quede hecho y lo que falte | P1 | ⬜ |
+
+## F. Segunda ronda: dejar el juego completo (pedido del 12/12)
+
+| # | Plan | Dónde | Estado |
+|---|------|-------|--------|
+| 51 | Estudiar un AO de código abierto más avanzado (ao-org/AO Libre y otros) y documentar cada sistema contra CoverAO, con lista de faltantes priorizada (`docs-migracion/REFERENCIA-AO.md`) | docs | 🔄 |
+| 52 | Runa usable estando muerto | servidor | 🔄 |
+| 53 | Poción violeta (cura veneno) usable sin estar paralizado | servidor | 🔄 |
+| 54 | Auditoría de todos los tipos de objeto al usar y equipar contra el VB6, con tests | servidor | 🔄 |
+| 55 | Vida por nivel según clase y constitución: tabla y propuesta (mago con 34 de vida a nivel 19) | servidor | 🔄 |
+| 56 | HUD: textos dentro de sus cuadros (oro) y versión "clásico mejorado" nítida, con el mismo estilo | cliente | 🔄 |
+| 57 | Opciones y todos los diálogos rediseñados con proporciones y estilo del juego | cliente | 🔄 |
+| 58 | Macros: tecla por macro y "auto-usar" por macro configurables en Controles, probado de punta a punta | cliente | 🔄 |
+| 59 | Descripción de cada objeto al pasar el mouse (inventario, banco, comercio) | cliente + datos | 🔄 |
+| 60 | Datos del juego para el cliente (`Init/coverao-datos.json`) generados en cada despliegue desde `Servidor/` + `datos-editados/` | pipeline | 🔄 |
+| 61 | Mapa del mundo: "estás acá", clic en cada mapa con sus criaturas, vida, exp, oro y drops con % | cliente + datos | 🔄 |
