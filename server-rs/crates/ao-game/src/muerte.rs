@@ -339,6 +339,8 @@ impl World {
             return self.write_update_user_stats(ui);
         }
         if self.users[ui as usize].flags.en_duelo == 1 {
+            // D-178: si era un reto, el rival gana y vuelve.
+            self.reto_al_morir(ui);
             let ap = self.users[ui as usize].aux_pos;
             self.warp_user_char(ui, ap.map, ap.x, ap.y, true)?;
             let n = self.users[ui as usize].name.clone();

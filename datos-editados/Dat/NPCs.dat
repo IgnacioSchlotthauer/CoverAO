@@ -38,7 +38,7 @@ Heading=3
 Movement=1
 Comercia=1
 TipoItems=1000
-NROITEMS=6
+NROITEMS=7
 'Martillo de Herrero
 Obj1=389-100
 'Botella Vacía
@@ -51,6 +51,8 @@ Obj4=415-10000
 Obj5=1145-10000
 'Runa de teletransportación (D-105)
 Obj6=606-100
+'Costurero (D-164: herramienta de sastrería, como V0.9)
+Obj7=886-100
 LocaleID=68
 
 [NPC147]
@@ -4342,7 +4344,7 @@ LocaleID=145
 [NPC164] ' Subastador
 Name=Subastador
 NpcType=16
-Desc=Las subastas están suspendidas hasta nuevo aviso.
+Desc=Elegí un objeto de tu inventario y escribí /SUBASTAR precio. Para ofertar: /OFERTAR monto. Para ver la subasta: /SUBASTA.
 Head=9
 Body=270
 Heading=3

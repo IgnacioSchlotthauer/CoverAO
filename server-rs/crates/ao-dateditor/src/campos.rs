@@ -183,7 +183,21 @@ pub const TIPOS_OBJ: &[(&str, &str)] = &[
 ];
 
 /// `SubTipo` de las armaduras (`EquiparInvItem`, InvUsuario.bas:645).
-pub const SUBTIPOS: &[(&str, &str)] = &[("0", "Armadura (cuerpo)"), ("1", "Casco"), ("2", "Escudo")];
+pub const SUBTIPOS: &[(&str, &str)] = &[("0", "Armadura (cuerpo)"), ("1", "Casco"), ("2", "Escudo"), ("5", "Arma arrojadiza (tipo 2)")];
+
+/// `Herramienta=` de obj.dat (D-161, `ao-data/src/objs.rs::herramienta`).
+pub const HERRAMIENTAS: &[(&str, &str)] = &[
+    ("0", "No es herramienta"),
+    ("1", "Hacha de leñador (talar)"),
+    ("2", "Piquete de minero (minar)"),
+    ("3", "Caña de pescar"),
+    ("4", "Red de pesca (varios peces, a 2 pasos del agua)"),
+    ("5", "Martillo de herrero"),
+    ("6", "Serrucho de carpintero"),
+    ("7", "Tijeras (botánica: juntar raíces de los árboles)"),
+    ("8", "Olla de alquimia (preparar pociones)"),
+    ("9", "Costurero (sastrería: coser ropa)"),
+];
 
 /// `TipoPocion` como lo usa el servidor desplegado (`UseInvItem`, `ao-game/src/inv.rs`, con
 /// `pocion_violeta_cura_veneno` y `pocion_anti_estupidez` encendidas en `deploy/server.toml`).
@@ -272,7 +286,7 @@ const O_USO: &str = "Quién lo puede usar";
 const O_COMBATE: &str = "Daño y defensa";
 const O_CONSUMO: &str = "Comida, bebida y pociones";
 const O_GRAF: &str = "Gráficos y sonido";
-const O_OFICIO: &str = "Fabricación (herrería / carpintería)";
+const O_OFICIO: &str = "Fabricación (herrería, carpintería, alquimia, sastrería)";
 const O_MAGIA: &str = "Magia";
 const O_PUERTA: &str = "Puertas, llaves y teleports";
 const O_OTROS: &str = "Otros";
@@ -280,7 +294,7 @@ const O_OTROS: &str = "Otros";
 pub static OBJ: &[Campo] = &[
     c("Name", "Nombre", O_BASICO, Texto, "Nombre del objeto."),
     op(c("ObjType", "Tipo de objeto", O_BASICO, Largo, "Qué clase de objeto es; define qué otras claves se usan."), TIPOS_OBJ),
-    op(c("SubTipo", "Subtipo", O_BASICO, Byte, "Sólo para el tipo 3 (armadura): 0 = armadura (cuerpo), 1 = casco, 2 = escudo. En los demás tipos el servidor no lo usa."), SUBTIPOS),
+    op(c("SubTipo", "Subtipo", O_BASICO, Byte, "Tipo 3 (armadura): 0 = armadura (cuerpo), 1 = casco, 2 = escudo. Tipo 2 (arma): 5 = arma arrojadiza (daga arrojadiza: se tira a distancia con la skill Armas arrojadizas y se gasta una de la pila por tiro; con [compat] arrojadizas). En los demás casos el servidor no lo usa."), SUBTIPOS),
     c("Valor", "Precio", O_BASICO, Largo, "Precio en monedas en los comerciantes."),
     c("Agarrable", "No se puede agarrar", O_BASICO, SiNo, "1 = no se puede levantar del piso (árboles, carteles...)."),
     c("Crucial", "Crucial", O_BASICO, SiNo, "1 = objeto crucial (no se cae ni se vende fácilmente)."),
@@ -337,6 +351,13 @@ pub static OBJ: &[Campo] = &[
     c("SkHerreria", "Skill de herrería", O_OFICIO, Entero, "Skill necesaria para fabricarlo."),
     c("SkCarpinteria", "Skill de carpintería", O_OFICIO, Entero, "Skill necesaria (si es > 0 se lee Madera)."),
     c("Madera", "Madera necesaria", O_OFICIO, Entero, ""),
+    op(c("Herramienta", "Es herramienta", O_OFICIO, Byte, "Armas (tipo 2): qué herramienta de trabajo es. Con [compat] herramientas_por_propiedad un objeto nuevo con este campo funciona igual que la herramienta original (doble clic para trabajar). Sin el campo el juego sigue reconociendo las herramientas originales por su número."), HERRAMIENTAS),
+    c("SkPociones", "Skill de alquimia", O_OFICIO, Entero, "Pociones: skill Alquimia necesaria para prepararla con la olla (además hay que ponerla en ObjDruida.dat)."),
+    c("Raices", "Raíces necesarias", O_OFICIO, Entero, "Pociones: raíces (objeto 888) que gasta prepararla. Las raíces se juntan con las tijeras en los árboles."),
+    c("SkSastreria", "Skill de sastrería", O_OFICIO, Entero, "Ropa: skill Sastrería necesaria para coserla con el costurero (además hay que ponerla en ObjSastre.dat)."),
+    c("PielLobo", "Pieles de lobo", O_OFICIO, Entero, "Ropa: pieles de lobo (objeto 414) que gasta coserla."),
+    c("PielOsoPardo", "Pieles de oso pardo", O_OFICIO, Entero, "Ropa: pieles de oso pardo (objeto 415)."),
+    c("PielOsoPolar", "Pieles de oso polar", O_OFICIO, Entero, "Ropa: pieles de oso polar (objeto 1145)."),
     c("LingoteIndex", "Lingote que da", O_OFICIO, Obj, "Minerales: objeto lingote resultante."),
     c("MineralIndex", "Mineral", O_OFICIO, Obj, ""),
     c("MinSkill", "Skill mínima", O_OFICIO, Entero, "Minerales: minería para fundirlo. Barcos: navegación necesaria. (En monturas el servidor no lo lee.)"),

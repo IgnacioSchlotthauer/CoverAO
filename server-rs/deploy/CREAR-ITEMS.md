@@ -41,6 +41,8 @@ que querés.
 | Tipo | Qué hace en el juego | Campos clave |
 |---|---|---|
 | **Arma** (2) | Se equipa en la mano. Pega con «Daño mínimo/máximo». | `MinHIT`, `MaxHIT`, `Anim` (arma que se ve), `Proyectil`/`Municion` para arcos, `Apuñala`, `StaffPower` (báculos) |
+| **Arma arrojadiza** (2, Subtipo 5) | Daga que se tira a distancia con la skill Armas arrojadizas; cada tiro gasta una de la pila. | `MinHIT`, `MaxHIT`, `SubTipo`=5 |
+| **Herramienta** (2 con «Es herramienta») | Sirve para trabajar como la original (ver abajo). | `Herramienta` (1 a 9) |
 | **Armadura** (3, Subtipo 0) | Se viste: cambia el cuerpo y resta daño. | `NumRopaje` (cuerpo), `MINDEF`/`MAXDEF`, razas y sexo |
 | **Casco** (3, Subtipo 1) | Se pone en la cabeza. | `Anim` (casco que se ve), `MINDEF`/`MAXDEF`, `DefensaMagica` |
 | **Escudo** (3, Subtipo 2) | En la otra mano; suma defensa. | `Anim` (escudo que se ve), `MINDEF`/`MAXDEF` |
@@ -60,6 +62,32 @@ que querés.
 
 Los tipos 16 y 17 (escudo y casco "viejos") **no se equipan**: usá el 3 con Subtipo 2 o 1. Los
 tipos 21, 47, 48, 49 y 37 no hacen nada en el juego. El editor avisa si elegís uno de esos.
+
+### Herramientas (`Herramienta`)
+
+Un arma con **Es herramienta** (`Herramienta=` en obj.dat) funciona igual que la herramienta
+original: 1 hacha (talar), 2 piquete (minar), 3 caña de pescar, 4 red de pesca, 5 martillo de
+herrero, 6 serrucho de carpintero, 7 tijeras (juntar raíces de los árboles), 8 olla de alquimia,
+9 costurero (sastrería). Ponele daño bajo, un ícono y un `Anim` (lo que se ve en la mano). Si
+querés que la fabrique el herrero, ponele `SkHerreria` y lingotes y agregala a
+`Dat/ArmasHerrero.dat` (sección "Otros archivos" del editor); el carpintero, `SkCarpinteria`,
+`Madera` y `Dat/ObjCarpintero.dat`.
+
+### Fabricar: herrería, carpintería, alquimia y sastrería
+
+Cada oficio tiene su lista en "Otros archivos" (`[INIT] NumObjs=` y un `[ObjN] Index=` por
+objeto) y sus campos en el objeto:
+
+| Oficio (herramienta) | Lista | Campos del objeto |
+|---|---|---|
+| Herrería (martillo, en el yunque) | `ArmasHerrero.dat`, `ArmadurasHerrero.dat` (armaduras, cascos y escudos) | `SkHerreria`, `LingH`, `LingP`, `LingO` |
+| Carpintería (serrucho) | `ObjCarpintero.dat` | `SkCarpinteria`, `Madera` |
+| Alquimia (olla) | `ObjDruida.dat` | `SkPociones`, `Raices` (las raíces se juntan con las tijeras) |
+| Sastrería (costurero) | `ObjSastre.dat` | `SkSastreria`, `PielLobo`, `PielOsoPardo`, `PielOsoPolar` |
+
+El jugador sólo ve lo que su skill ya le permite. En alquimia y sastrería la skill que pide la
+lista se divide por 3 si no es druida / sastre (respectivamente). Alquimia y sastrería sólo
+tienen ventana en el cliente nuevo.
 
 ### Pociones (`TipoPocion`)
 
@@ -175,8 +203,6 @@ subido se ve sin imagen. Con un ícono existente se ve bien.
 
 ## Pendiente / limitaciones
 
-- **Herramientas nuevas** (hacha, caña, piquete, martillo, serrucho, red): el juego las reconoce
-  por su número de objeto fijo, así que una herramienta nueva no sirve para trabajar.
 - **Anillos especiales y la Espada Matadragones**: igual, por número fijo.
 - **Montura**: el servidor no lee la skill mínima de equitación (cualquiera la monta).
 - **Animaciones nuevas** (cuerpo, arma, casco o escudo que se ve en el personaje): hace falta

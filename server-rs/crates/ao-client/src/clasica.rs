@@ -66,7 +66,7 @@ const OT_MAPAS: u8 = 37;
 
 /// Skills de trabajo que el macro repite con click (`Pesca`, `Mineria`, `Talar`, `Herreria`,
 /// `FundirMetal`).
-const SKILLS_MACRO: [u8; 5] = [18, 19, 20, 22, 88];
+const SKILLS_MACRO: [u8; 6] = [18, 19, 20, 21, 22, 88];
 
 pub fn rgb(r: u8, g: u8, b: u8) -> Color {
     Color::from_rgba(r, g, b, 255)
@@ -441,7 +441,7 @@ impl App {
     /// `picInv_DblClick`: si es un mapa lo muestra; después equipa y usa (así anda la runa, que
     /// el servidor sólo maneja al equiparla).
     pub fn doble_click_inventario(&mut self) {
-        if self.v.herrero.is_some() || self.v.carpintero.is_some() {
+        if self.v.herrero.is_some() || self.v.carpintero.is_some() || self.v.oficio.is_some() {
             return;
         }
         let t = get_time();
@@ -485,11 +485,13 @@ impl App {
             }
             let f = r(a.x, a.y + k as f32 * alto, a.w, alto);
             let (n, nombre) = self.hechizos[i].clone();
-            let t = if n == 0 { "(None)".to_string() } else { nombre };
+            // El viejo mostraba "(None)" en los lugares vacíos.
+            let t = if n == 0 { "(Vacío)".to_string() } else { nombre };
             if self.hech_sel == Some(i) {
                 self.ui.rect(f, rgb(0, 0, 128));
             }
-            self.ui.texto(&t, f.x + 2.0, f.y, 11.0, BLANCO);
+            let col = if n == 0 { Color::new(0.6, 0.6, 0.6, 1.0) } else { BLANCO };
+            self.ui.texto(&t, f.x + 2.0, f.y, 11.0, col);
             if f.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
                 self.ui.click_usado = true;
                 let doble = self.ui.doble_click && self.hech_sel == Some(i);
@@ -502,6 +504,33 @@ impl App {
             }
         }
         self.ui.recortar(None);
+        // Barra de desplazamiento fina (la lista tiene 35 lugares y se ven 13: antes no había
+        // forma de saber que había más abajo salvo la rueda).
+        if max_scroll > 0 {
+            let carril = r(a.x + a.w - 4.0, a.y + 1.0, 3.0, a.h - 2.0);
+            self.ui.rect(carril, Color::new(1.0, 1.0, 1.0, 0.08));
+            let alto_barra = (carril.h * visibles as f32 / MAX_HECHIZOS as f32).max(12.0);
+            let y = carril.y + (carril.h - alto_barra) * self.hech_scroll as f32 / max_scroll as f32;
+            self.ui.rect(r(carril.x, y, carril.w, alto_barra), Color::new(0.85, 0.75, 0.55, 0.6));
+        }
+        // Las flechas de `cmdMoverHechi`: en el viejo eran imágenes invisibles sobre el fondo;
+        // acá se dibujan para que se sepa que están.
+        for (k, y) in [193.0, 225.0].into_iter().enumerate() {
+            let b = r(765.0, y, 17.0, 26.0);
+            let hay = self.hech_sel.is_some_and(|s| if k == 0 { s > 0 } else { s + 1 < MAX_HECHIZOS });
+            let encima = b.contiene(self.ui.mouse);
+            self.ui.rect(b, Color::new(0.0, 0.0, 0.0, if encima { 0.75 } else { 0.55 }));
+            self.ui.borde(b, Color::new(0.55, 0.50, 0.42, 0.8));
+            let col = if !hay { Color::new(0.5, 0.5, 0.5, 0.6) } else if encima { Color::new(1.0, 0.85, 0.5, 1.0) } else { Color::new(0.9, 0.85, 0.75, 1.0) };
+            let (cx, cy, s) = (self.ui.x(b.x + b.w / 2.0), self.ui.y(b.y + b.h / 2.0), self.ui.escala);
+            let (p1, p2, p3) = if k == 0 {
+                (vec2(cx, cy - 4.0 * s), vec2(cx - 5.0 * s, cy + 3.0 * s), vec2(cx + 5.0 * s, cy + 3.0 * s))
+            } else {
+                (vec2(cx, cy + 4.0 * s), vec2(cx + 5.0 * s, cy - 3.0 * s), vec2(cx - 5.0 * s, cy - 3.0 * s))
+            };
+            draw_triangle(p1, p2, p3, col);
+            self.ui.ayuda_si(b, if k == 0 { "Subir el hechizo elegido" } else { "Bajar el hechizo elegido" });
+        }
         // `CmdLanzar`, `cmdInfo`, `cmdMoverHechi` (1 sube, 0 baja).
         if self.boton_fondo(r(583.0, 321.0, 126.0, 32.0)) {
             self.lanzar_hechizo();
@@ -532,7 +561,14 @@ impl App {
         // Torneos, Opciones.
         let filas = [130.0, 172.0, 213.0, 252.0, 290.0, 329.0];
         for (i, y) in filas.into_iter().enumerate() {
-            if self.boton_fondo(r(618.0, y, 125.0, 25.0)) {
+            let b = r(618.0, y, 125.0, 25.0);
+            if b.contiene(self.ui.mouse) {
+                // Los botones son parte del dibujo: sin esto no se notaba cuál se iba a apretar.
+                let alfa = if self.ui.boton_abajo { 0.18 } else { 0.10 };
+                self.ui.rect(b, Color::new(1.0, 0.85, 0.5, alfa));
+                self.ui.borde(b, Color::new(1.0, 0.85, 0.5, 0.7));
+            }
+            if self.boton_fondo(b) {
                 match i {
                     0 => self.v.party = !self.v.party,
                     1 => {
@@ -541,7 +577,8 @@ impl App {
                     }
                     2 => self.enviar(C::RequestGuildLeaderInfo),
                     5 => self.abrir_opciones(),
-                    _ => self.consola_fuente("No disponible en este servidor.", 3, Canal::Chat),
+                    3 => self.consola_fuente("Las quests todavía no están disponibles en CoverAO.", 3, Canal::Chat),
+                    _ => self.consola_fuente("Los torneos todavía no están disponibles en CoverAO.", 3, Canal::Chat),
                 }
             }
         }
@@ -600,13 +637,23 @@ impl App {
         let seguro = if self.user.seguro { "modoseguro" } else { "nomodoseguro" };
         self.imagen_incrustada(seguro, r(616.0, 508.0, 20.0, 17.0));
         let ac = r(588.0, 508.0, 20.0, 17.0);
-        self.ui.ayuda_si(ac, "Modo combate (C)");
+        let t = format!(
+            "Modo combate: {} ({})",
+            if self.user.combate { "activado" } else { "desactivado" },
+            crate::teclas::nombre_visible(&self.cfg.teclas.modo_combate)
+        );
+        self.ui.ayuda_si(ac, &t);
         if self.boton_fondo(ac) {
             self.user.combate = !self.user.combate;
             self.enviar(C::CombatModeToggle);
         }
         let asg = r(616.0, 508.0, 20.0, 17.0);
-        self.ui.ayuda_si(asg, "Seguro (* del teclado numérico)");
+        let t = format!(
+            "Seguro: {} ({})",
+            if self.user.seguro { "activado (no atacás ciudadanos)" } else { "desactivado" },
+            crate::teclas::nombre_visible(&self.cfg.teclas.seguro)
+        );
+        self.ui.ayuda_si(asg, &t);
         if self.boton_fondo(asg) {
             self.enviar(C::SafeToggle);
         }
@@ -695,7 +742,7 @@ impl App {
         }
     }
 
-    fn abrir_macro(&mut self, i: usize) {
+    pub(crate) fn abrir_macro(&mut self, i: usize) {
         let m = self.cfg.macros.get(i).cloned().unwrap_or_default();
         let accion = match m.accion {
             0 => 1,
@@ -824,7 +871,7 @@ impl App {
         }
         let tecla = self.nombre_tecla_macro(v.indice);
         self.ui.texto_caja(&format!("Macro {} — tecla {tecla}", v.indice + 1), r(a.x + 10.0, a.y + 6.0, a.w - 20.0, 18.0), ui::Alin::Centro, 14.0, ui::C_TITULO, true, ui::Trazo::Plano);
-        self.ui.texto_caja("(la tecla se cambia en Opciones → Teclas)", r(a.x + 10.0, a.y + 24.0, a.w - 20.0, 13.0), ui::Alin::Centro, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
+        self.ui.texto_caja("(la tecla se cambia en Opciones → Macros)", r(a.x + 10.0, a.y + 24.0, a.w - 20.0, 13.0), ui::Alin::Centro, 11.0, ui::C_GRIS, false, ui::Trazo::Plano);
         let f = r(a.x + 10.0, a.y + 44.0, a.w - 20.0, 150.0);
         self.ui.marco(f, "Acción");
         let opciones = [(1u8, "Enviar comando"), (2, "Lanzar hechizo elegido"), (4, "Usar ítem elegido"), (3, "Equipar ítem elegido")];
@@ -954,7 +1001,7 @@ impl App {
             self.enviar(C::WorkLeftClick { x, y, skill });
             self.usando_skill = 0;
         }
-        if self.v.carpintero.is_none() {
+        if self.v.carpintero.is_none() && self.v.oficio.is_none() {
             if let Some(s) = self.inv_sel {
                 self.enviar(C::UseItem { slot: s as u8 + 1 });
             }
@@ -967,7 +1014,12 @@ impl App {
     fn clasica_clima(&mut self) {
         let hora = chrono::Timelike::hour(&chrono::Local::now());
         let nombre = if self.mundo.lluvia { "lluvia.jpg".to_string() } else { format!("{hora:02}.jpg") };
-        self.imagen_interfaz(&nombre, r(445.0, 562.0, 113.0, 32.0));
+        let a = r(445.0, 562.0, 113.0, 32.0);
+        self.imagen_interfaz(&nombre, a);
+        // `imgClima` no decía nada: la hora y si llueve.
+        let minuto = chrono::Timelike::minute(&chrono::Local::now());
+        let t = format!("{hora:02}:{minuto:02}{}", if self.mundo.lluvia { " · Está lloviendo" } else { "" });
+        self.ui.ayuda_si(a, &t);
     }
 
     // ------------------------------------------------------------------ Mapa del lugar (frmMap)

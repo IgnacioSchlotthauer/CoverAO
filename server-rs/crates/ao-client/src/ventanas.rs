@@ -99,6 +99,7 @@ impl App {
                 self.v_carpintero();
             }
         }
+        self.v_oficio_cualquiera();
         if self.v.lider.is_some() {
             if cl {
                 self.con_windows(App::v_lider_clasico);
@@ -212,17 +213,37 @@ impl App {
                 self.v_salir();
             }
         }
-        // Escape cierra las ventanas comunes (no las de comercio, que avisan al servidor).
-        if self.ui.escape && !self.escribiendo && self.ui.foco.is_none() && self.mensajes.is_empty() {
+        // Escape cierra las ventanas (de a una las de arriba; las de comercio avisan al servidor).
+        // También con el cursor en un campo de la ventana (fundar clan, solicitud, party,
+        // Opciones → Cuenta...): antes Escape no hacía nada hasta sacar el foco con un clic.
+        if self.ui.escape && !self.escribiendo && self.mensajes.is_empty() {
+            self.ui.escape = false;
+            self.ui.foco = None;
             if self.v.cantidad.take().is_some()
+                || self.v.solicitud_clan.take().is_some()
+                || self.v.fundar.take().is_some()
                 || self.v.consejo.take().is_some()
                 || self.v.mensajes_rapidos.take().is_some()
                 || self.v.motd.take().is_some()
-                || self.v.opciones.take().is_some()
+                || self.v.opciones.take().inspect(|o| self.opciones_descartadas(o)).is_some()
                 || self.v.macro_editar.take().is_some()
                 || std::mem::take(&mut self.v.menu_chat)
                 || std::mem::take(&mut self.v.confirmar_salir)
             {
+                return;
+            }
+            // Comercio, bóveda y comercio entre usuarios: como su botón de salir (avisan al
+            // servidor para que deje de mandar el inventario del NPC o del otro).
+            if self.v.comercio.take().is_some() {
+                self.enviar(C::CommerceEnd);
+                return;
+            }
+            if self.v.banco.take().is_some() {
+                self.enviar(C::BankEnd);
+                return;
+            }
+            if self.v.comercio_usu.take().is_some() {
+                self.enviar(C::UserCommerceEnd);
                 return;
             }
             self.v.info = None;
@@ -463,7 +484,7 @@ impl App {
     }
 
     /// Cantidad y *Construir* (o *Detener* con una tanda en curso) de la interfaz nueva.
-    fn construir_n_nueva(&mut self, a: R, texto: &mut String, hay_sel: bool) -> Option<u32> {
+    pub(crate) fn construir_n_nueva(&mut self, a: R, texto: &mut String, hay_sel: bool) -> Option<u32> {
         let y = a.y + a.h - 40.0;
         self.ui.texto("Cantidad", a.x + 172.0, y + 7.0, 13.0, ui::C_TEXTO);
         let enter = self.ui.campo("fabricar.cantidad", r(a.x + 232.0, y + 3.0, 44.0, 22.0), texto, OpcCampo { clave: false, max: 3, solo_numeros: true });
@@ -1078,6 +1099,8 @@ impl App {
                 y += 26.0;
                 deslizador(&mut self.ui, x, y, "Volumen de efectos", &mut c.volumen_efectos);
                 y += 40.0;
+                self.ui.casilla(x, y, "Efecto de navegación (el agua al andar en barco)", &mut c.navegacion);
+                y += 30.0;
                 self.ui.casilla(x, y, "Música (si están los archivos en la carpeta Musica)", &mut c.musica);
                 y += 26.0;
                 deslizador(&mut self.ui, x, y, "Volumen de música", &mut c.volumen_musica);
@@ -1125,6 +1148,8 @@ impl App {
                 c.interfaz = if clasica { "clasica" } else { "nueva" }.to_string();
                 y += 26.0;
                 self.ui.casilla(x, y, "Mostrar los nombres de los personajes", &mut c.nombres);
+                y += 26.0;
+                self.ui.casilla(x, y, "Mostrar el nombre del mapa al entrar", &mut c.nombre_mapa);
                 y += 26.0;
                 self.ui.casilla(x, y, "Preguntar la cantidad al tirar objetos", &mut c.confirmar_tirar);
                 y += 26.0;

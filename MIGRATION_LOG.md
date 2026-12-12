@@ -1575,6 +1575,100 @@ Música ("Suerte") y Botánica no tienen uso en V0.9: quedan sin uso. Arrojadiza
 armas con `Proyectil=2` (aquí `SubTipo=5`, p. ej. Daga Arrojadiza 576/671); necesita un ataque a
 distancia nuevo con consumo de munición: pendiente. Alquimia y Sastrería necesitan los sistemas
 de objetos de druida/sastre (`ObjDruida.dat`, `ObjSastre.dat`) y sus ventanas: pendientes.
+
+## D-160 — Listas de herrería y carpintería de V0.9 (AUDITORIA-3, herrería/carpintería)
+
+`ArmasHerrero.dat`, `ArmadurasHerrero.dat` y `ObjCarpintero.dat` de `Servidor/Dat/` apuntaban a
+números de otra versión de `obj.dat` (el código VB6 del repo es más viejo que sus datos). Las tres
+rehechas en `datos-editados/Dat/` con los objetos de este `obj.dat` (numeración V0.9), revisando
+cada uno: existe, tiene `SkHerreria` + lingotes o `SkCarpinteria` + `Madera`, y es del tipo que
+corresponde. Herrero, armas (28): la daga 15, las herramientas (hacha 127, piquete 187, serrucho 198,
+martillo 389, tijeras 885, olla 887) y todas las armas/nudillos con lingotes, ordenadas por skill. Herrero,
+armaduras (46): 31 armaduras + 6 cascos + 9 escudos (los cascos y escudos van en la misma lista,
+como V0.9: el paquete `BlacksmithArmors` del VB6 alcanza; fuera el 657 Escudo Real, sin
+materiales). Carpintero (22): caña 881, red 138, arcos, flechas, barcas 474-476 y demás (fuera el
+879, barca repetida). El servidor sigue mostrando sólo lo que el personaje puede construir
+(`recetas_validas`, D-111). Test: `listas_de_herreria_y_carpinteria_validas`,
+`el_herrero_fabrica_cascos_y_herramientas` (`ao-server/tests/oficios_v09.rs`).
+
+## D-161 — Herramientas por propiedad (`[compat] herramientas_por_propiedad`)
+
+Antes el juego reconocía hacha, piquete, caña, red, martillo y serrucho sólo por su número
+(`consts.rs`), así que una herramienta nueva hecha en el editor no servía. Campo nuevo de
+`obj.dat` `Herramienta=` (`ao-data/src/objs.rs::herramienta`): 1 hacha, 2 piquete, 3 caña, 4 red,
+5 martillo, 6 serrucho, 7 tijeras, 8 olla, 9 costurero. `ao-game/src/oficios_v09.rs::herramienta_de`
+decide qué herramienta es un objeto: con la opción encendida primero mira el campo y después los
+números originales; apagada, sólo los números del VB6. Lo usan el doble clic (`inv.rs`), el clic de
+trabajo (`oficios.rs`: talar, minar, pescar, herrería, carpintería) y el aviso de "necesitás la
+herramienta". En `datos-editados/Dat/obj.dat` las herramientas originales llevan el campo (127,
+187, 881, 138, 389, 198, 885, 887, 886). La red 138 con el campo se comporta como red (antes el VB6
+la trataba como caña). Test: `herramientas_por_propiedad`.
+
+## D-162 — Botánica: las tijeras juntan raíces (`[compat] alquimia_sastreria`)
+
+Corrige D-150: en V0.9 Botánica sí se usa (`DoBotanica`). Con las tijeras (885) equipadas, doble
+clic y clic en un árbol a 2 pasos o menos, en zona insegura: gasta energía (2 druida, 4 el resto),
+chance según la skill (`suerte_trabajo`) y da 1-6 raíces (888) al druida, 1-2 al resto; sube
+Botánica. Test: `las_tijeras_juntan_raices`.
+
+## D-163 — Alquimia (`[compat] alquimia_sastreria`)
+
+Como V0.9 (`Modalquimia`, `druidaConstruirItem`): `Dat/ObjDruida.dat` (nuevo, 9 pociones con
+`SkPociones` y `Raices`), herramienta la olla (887, equipada). Doble clic en la olla abre la lista
+(sólo pociones con `SkPociones <= skill / modificador`; modificador 1 druida, 3 el resto); fabricar
+pide la skill sin modificador, las raíces y 30 de energía; no falla (V0.9 no tiene chance de fallo:
+la skill limita la lista); sube Alquimia, sonido 42. El cliente VB6 no tiene ventana: recibe un
+aviso para pasarse al cliente nuevo. La lista viaja en el paquete extra `RecetasOficio` (ID 240,
+`ao-protocol/src/extra.rs`, sólo a clientes nuevos versión ≥ 3) y el pedido de fabricar reusa
+`CraftCarpenter` (el servidor mira primero la lista del carpintero y después las de druida/sastre).
+Test: `alquimia_con_la_olla`.
+
+## D-164 — Sastrería (`[compat] alquimia_sastreria`)
+
+Como V0.9 (`ModSastreria`, `SastreConstruirItem`): `Dat/ObjSastre.dat` (nuevo, 21 prendas con
+`SkSastreria` y pieles), herramienta el costurero (886), modificador 1 sastre / 3 el resto, 50 de
+energía. Materiales: `PielLobo` (414), `PielOsoPardo` (415), `PielOsoPolar` (1145) — leídos tal
+cual el nombre de la clave (V0.9 tenía cruzadas las de oso pardo y polar al cargar). Las pieles
+las tiran lobos y osos y las vende el Vendedor general (NPC 80); tijeras y olla las vende el
+Alquimista (NPC 14). Test: `sastreria_con_el_costurero`.
+
+## D-165 — Armas arrojadizas (`[compat] arrojadizas`)
+
+Como V0.9 (`WorkLeftClick`, caso Armas arrojadizas): las armas con `SubTipo=5` (Daga Arrojadiza
+576, 671...) no pegan cuerpo a cuerpo ("No podés usar así esta arma."); doble clic pide el blanco
+como el arco y el clic tira una daga de la pila equipada (se desequipa al acabarse), con los
+intervalos del arco, 1-10 de energía, poder de ataque con la skill Armas arrojadizas y el
+modificador de proyectiles de la clase; sube la skill contra NPC y usuarios.
+`ao-game/src/arrojadizas.rs`. Test: `armas_arrojadizas_a_distancia`.
+
+## D-166 — Datos para los oficios nuevos
+
+`datos-editados/Dat/obj.dat` (copia del de `Servidor/`, UTF-16 con BOM y CRLF como el original):
+`Herramienta=` en las herramientas (D-161); martillo 389 con `LingH=8`/`SkHerreria=12` (tenía 0) para
+que el herrero lo haga; `Texto` en tijeras, olla, costurero y raíz; `PielLobo=446` del objeto 32 → 6
+(error de tipeo). `NPCs.dat`: el Vendedor general (80) vuelve a vender el costurero (886), como en
+V0.9 (D-149 lo había sacado porque no había sastrería).
+
+## D-167 — Editor de datos: herramientas, alquimia y sastrería
+
+`ao-dateditor`: campos nuevos `Herramienta` (lista con los 9 valores), `SkPociones`, `Raices`,
+`SkSastreria`, `PielLobo`, `PielOsoPardo`, `PielOsoPolar`; `SubTipo` explica el 5 (arrojadiza);
+fichas: arma (Herramienta, SubTipo 5 y texto nuevo), poción (alquimia), armadura y casco
+(sastrería); archivos nuevos `ObjDruida.dat` y `ObjSastre.dat` en "Otros archivos" (con plantilla
+si no existen) con el nombre del objeto en la ayuda de cada `Index`.
+
+## C-010 — Ventanas de alquimia y sastrería
+
+`ao-client/src/oficios.rs`: al llegar `RecetasOficio` se abre la ventana (clásica con el estilo de
+la del carpintero, y nueva con la lista, materiales y cantidad), con "Construir" que manda
+`CraftCarpenter` (con cantidad, como el carpintero). Se cierra con Esc/✕ y no deja usar ítems por
+macro mientras está abierta.
+
+## C-011 — Cursor y macro para arrojadizas y botánica
+
+`cursores.rs`/`hud.rs`: el pedido de blanco de Armas arrojadizas (skill 5) usa el cursor y el
+intervalo del arco; el de Botánica (skill 21) el cursor de trabajo. Los mensajes de "elegí el
+blanco" y la macro de trabajo incluyen botánica.
 ## D-108 — Normalización y limpieza de datos-editados (pedido del dueño del juego)
 
 - `datos-editados/` va en Windows-1252 con LF (CiudadesFaccion.dat estaba en CRLF); el
@@ -1593,3 +1687,237 @@ de objetos de druida/sastre (`ObjDruida.dat`, `ObjSastre.dat`) y sus ventanas: p
 - Herramientas: `ao-publicar mapas-cliente` decide qué mapas editados van al cliente;
   `tools/revisar_datos.py` corre en el pipeline y frena si la edición agrega errores; los
   editores rechazan `--escribir-en-repo`.
+
+## D-175 — Chat global y de facción (`[compat] chat_global`, REFERENCIA-IMPERIUM #38)
+
+El VB6 no tiene chat global para jugadores. Como InmortalAO / IAO Clon (`HandleGlobalMessage`,
+`HandleChatFaccion`, `HandleGlobalStatus`), en `ao-game/src/sociales.rs`:
+- `/GLOBAL texto`: a todos los conectados en la consola 3 (la pestaña "Global" del cliente nuevo;
+  el cliente viejo también lo muestra), `[Global] Nick: texto`, fuente `FONTTYPE_GLOBAL` (la de GM
+  para los GMs). Nivel mínimo 5, 10 s entre mensajes, no repetir el mismo texto en 60 s, 200
+  caracteres, sin `~` (los colores del cliente) y no estando muerto. Queda en `logs/Global.log`.
+- `/FMSG texto`: a los del mismo ejército (Armada Real, Legión Oscura o Milicia), 3 s entre
+  mensajes, misma consola.
+- GMs: `/MUTEGLOBAL nick [minutos]` (10 por defecto, 0 lo levanta; dura aunque salga y vuelva a
+  entrar, hasta reiniciar el servidor) y `/ACTIVARGLOBAL` (prende/apaga el global para los
+  jugadores). Ambos en el log del GM. Los GMs no tienen intervalo ni nivel mínimo.
+
+**Protocolo (vale para D-175..D-179):** el ejecutable VB6 ignora los comandos que no conoce, así
+que estos llegan sólo del cliente nuevo, en paquetes cliente → servidor nuevos
+(`ao_protocol::PaqueteExtraCliente`, `extra.rs`): 252 `Comando { texto }` (el comando sin la barra;
+el servidor lo separa), 253 `CorreoEnviar` y 254 `CorreoAccion`. El servidor los acepta sólo de
+una conexión que saludó como cliente nuevo con versión ≥ 3 (`VERSION_CLIENTE_NUEVO` pasa de 2 a 3)
+y ya logueada; de cualquier otra el ID es desconocido y se corta, como hace el VB6
+(`protocol.rs` `paquete_extra_cliente`). Servidor → cliente: 254 `CorreoBandeja` y 255
+`CorreoAviso` (sólo a clientes nuevos versión ≥ 3; el 251 `PosicionesParty` y el 240 de los
+oficios no cambian). Todo lo demás son mensajes de consola comunes.
+Tests: `ao-server/tests/sociales.rs` (`chat_global_y_de_faccion`, `sin_la_opcion_o_con_el_cliente_viejo`)
+y `ao-protocol` `extras_del_cliente`, `correo_ida_y_vuelta`.
+
+## D-176 — Transferir oro (`[compat] transferir_oro`, #31)
+
+V0.9 `HandleTransferGOLD` (Protocol.bas:15799): `/TRANSFERIR nick cantidad` pasa oro del banco
+propio al banco del otro, esté conectado o no (desconectado: `STATS/BANCO` del charfile). Como en
+V0.9, entre 1 y `MAXORO`, no a uno mismo, al personaje que existe y con el oro en el banco.
+Distinto: hay que tener seleccionado un banquero a 10 baldosas o menos (V0.9 lo hacía desde la
+ventana del banco), no se pasa si la cuenta del otro superaría `MAXORO`, queda en
+`logs/Transferencias.log` y, con el correo, el otro recibe una carta del "Banco" (V0.9 sólo decía
+"ve a un correo local" sin mandar nada). El cliente nuevo pregunta antes de mandarlo (C-041).
+Test: `transferir_oro_conectado_y_desconectado`.
+
+## D-177 — Correo (`[compat] correo`, #21)
+
+Port de `V09/mod_Correos.bas` + `HandleEnviarCorreo`/`HandlePacketsCorreo`/`WriteCorreoList`
+(`ao-game/src/correo.rs`). El buzón (`AccionParaCorreo`) manda `ShowCorreo` y, al cliente nuevo,
+la bandeja (`CorreoBandeja`: emisor, fecha, texto, leída, objeto, cantidad, gráfico y nombre del
+objeto, oro). Como V0.9: hasta 10 cartas por bandeja, enviar cuesta 1750 monedas, un objeto
+adjunto, se manda aunque el destinatario esté desconectado y al entrar se avisa si hay cartas sin
+leer (`CorreoAviso` + mensaje). Distinto de V0.9:
+- Las cartas no van en el charfile ni en `UserList`: cada personaje tiene `Correo/<NOMBRE>.txt` en
+  la carpeta de guardado, que se lee y escribe en cada operación (temporal + renombrar), así una
+  carta a alguien conectado o desconectado nunca se pisa al guardar el personaje.
+- También se adjunta oro; texto hasta 400 caracteres; no se adjuntan objetos de newbie ni los que
+  no se caen al morir (`ItemSeCae`).
+- Borrar una carta con adjuntos sin retirar no se permite (V0.9 los perdía); retirar con el
+  inventario lleno deja el objeto en la carta (V0.9 lo tiraba al piso) y el oro no pasa de `MAXORO`.
+- **Dónde se abre**: en los mapas de CoverAO no hay buzones. `otCorreo = 48` en obj.dat son dos
+  puentes (1336/1337) que ningún mapa pone, y el `OBJ34 "Correo"` es `ObjType=25` (un foro). Así
+  que, además del buzón, `/CORREO` con un banquero seleccionado (a 10 baldosas o menos) abre la
+  bandeja; enviar, retirar y pedir la bandeja exigen seguir a 3 baldosas de donde se abrió.
+- Las cartas del sistema (banco, subastador) entran aunque la bandeja esté llena (hasta 40).
+- El cliente viejo en un buzón recibe la ventana vieja (que no hace nada) y un mensaje con cuántas
+  cartas tiene.
+Queda en `logs/Correo.log`. Test: `correo_con_objeto_y_oro_aunque_no_este`.
+
+## D-178 — Reto 1 contra 1 (`[compat] retos`, #29)
+
+`Retos.bas` de Imperium Clásico (`SendFight`/`AcceptFight`/`UserDieFight`) reducido a dos jugadores,
+sobre la sala de duelos de D-095 (`ao-game/src/retos.rs`). `/RETAR nick [oro]` desafía (hasta
+10.000.000); el otro acepta con `/RETAR` al que lo desafió dentro de 60 s, con la apuesta del que
+retó. Los dos tienen que estar vivos, no ser GMs, tener el oro encima y cumplir las reglas para
+entrar a la sala (zona segura, no presos, no navegando ni montados ni comerciando, D-095), y la
+sala tiene que estar vacía. Se descuenta la apuesta y van a (48, 50) y (52, 50) de la sala. El
+primero que muere pierde: el ganador cobra el pozo (al banco si no le entra encima), se anuncia a
+todos y los dos vuelven a donde estaban (el derrotado muerto y sin perder el inventario, como en
+`/DUELO`). Desconectarse es rendirse. A los 5 minutos es empate: se devuelve la apuesta. Mientras
+dura, nadie más entra a la sala (`/DUELO` la ve llena) ni se sale con `/SALIRDUELO`. Queda en
+`logs/Retos.log`. Test: `reto_con_apuesta`.
+
+## D-179 — Subastas (`[compat] subastas`, #22)
+
+El Subastador (`NpcType = 16`, NPC 164, en 12+ ciudades) no hacía nada. Base: la subasta simple de
+IAO Clon (`mod_subastas.bas`): una a la vez, anuncio a todos, `/SUBASTAR precio` y `/OFERTAR monto`,
+cierre por tiempo (`ao-game/src/subastas.rs`). Lo que allá está roto (devuelve el oro usando el
+índice del usuario como cantidad, pierde el objeto si el dueño no está) se resuelve con el correo
+(necesita `correo`):
+- `/SUBASTAR precio [cantidad]` con un objeto elegido en el inventario del cliente nuevo (que manda
+  `SUBASTAR slot cantidad precio`), frente al Subastador (3 baldosas), nivel 10. El objeto sale del
+  inventario (IAO Clon lo tomaba del piso). Mismos objetos que el correo.
+- `/OFERTAR monto` desde cualquier lado, con oro encima: la primera desde el precio inicial, las
+  siguientes un 5 % más (mínimo 1). El oro de la oferta superada vuelve por carta del "Subastador".
+  Una oferta en los últimos 30 s estira la subasta a 30 s. No se oferta en la propia.
+- Dura 3 minutos (avisos a los 60 y 10 s). Al cerrar: el objeto por carta al ganador y el oro por
+  carta al vendedor; sin ofertas, el objeto vuelve por carta al vendedor. Funciona aunque estén
+  desconectados.
+- `/SUBASTA` dice qué se subasta, la mejor oferta, el tiempo y la oferta mínima.
+- La subasta en curso se guarda en `Subastas/actual.txt` (cada cambio y cada 15 s) y sigue después
+  de reiniciar. Queda en `logs/Subastas.log`.
+- `datos-editados/Dat/NPCs.dat`: la descripción del Subastador explica los comandos (decía "Las
+  subastas están suspendidas hasta nuevo aviso.").
+Test: `subasta_con_entrega_por_correo`.
+
+## C-020 — Opciones (interfaz clásica) proporcionada y ordenada
+
+Pedido del dueño: "En Opciones todos los diálogos y textos están desproporcionados y desordenada
+la UI". `clasica_ventanas.rs` `op_jugabilidad`, `op_audio`, `op_video`:
+- *Jugabilidad*: dos marcos del mismo alto arriba (*Interfaz* y *General*, antes uno de 8 casillas
+  y dos marcos de alturas distintas al lado), el servidor en una sola fila y los seis botones de
+  *Información* en una grilla de 3 × 2 del mismo ancho (antes 4 + 2, con "Mensajes predefinidos"
+  apretado). "Ayuda (/AYUDA)" pasa a "Ayuda"; cada botón tiene su ayuda. Las dos rutas de
+  carpetas que ocupaban dos renglones van a la ayuda de la nota de abajo. *Mapa*, *Ayuda*,
+  *Mensajes* y *Consejo* guardan y cierran Opciones (el mapa quedaba abajo de Opciones).
+- *Video*: las notas pasan de 10 a 11 px (eran ilegibles), los tres modos de pantalla a 20 px de
+  separación (estaban a 18, pegados a la nota) y los dos marcos de arriba del mismo alto.
+- *Audio*: se suma *Efecto de navegación* (C-021) y un marco *Probar* con un botón que suena con
+  el volumen elegido sin aceptar; la nota de la música dentro del marco.
+- Cancelar, la X y Escape devuelven el tamaño de la ventana si se probó otro con los botones
+  de *Tamaño de la ventana* (cambiaban en el momento y quedaban aunque se cancelara).
+Capturas (antes/después, 800×600): `scratchpad/c090/d01-op-jug.png` → `d11-op-jug.png`,
+`d02-op.png` → `d12-op-audio.png`, `d03-op.png` → `d13-op-video.png`; a 1024×768 `o01-1024.png`
+y clásico exacto `p01-exacto-op.png`.
+
+## C-021 — "Nombre en el mapa" y "Efecto de navegación" (del `frmOpciones` viejo)
+
+Faltaban en las dos interfaces (AUDITORIA-3, fila 23). `config.rs`: `juego.nombre_mapa` (por
+defecto sí) muestra el nombre del mapa al entrar, arriba al medio de la vista, 4 s con
+desvanecido (`App::cartel_mapa`, `juego.rs` `ChangeMap`, `hud.rs` `dibujar_mundo`);
+`sonido.navegacion` (por defecto sí) apaga el `SND_NAVEGANDO` (50) de cada paso del barco
+(`sonido.rs`). Siguen sin hacerse el volumen de sonidos ambientales (el cliente no tiene sonidos
+ambientales) y el reproductor de MIDI (no hay música, fila 24).
+
+## C-022 — Lo de abajo de una ventana no muestra su ayuda ni se resalta
+
+Con Opciones (o cualquier ventana) abierta, el nombre del objeto del piso bajo el mouse ("Yunque")
+o la ayuda del minimapa ("Ullathorpe") aparecían encima de la ventana. `hud.rs`
+`pantalla_juego`: si el mouse está sobre una ventana (o hay una modal), el HUD se dibuja con el
+mouse fuera de la pantalla (salvo arrastrando un atajo). Captura: `d01-op-jug.png` (antes, con
+"Yunque") → `d11-op-jug.png`.
+
+## C-023 — Escape cierra todas las ventanas (AUDITORIA-3, fila 22)
+
+`ventanas.rs`: Escape cerraba sólo si ningún campo tenía el cursor, así que no cerraba fundar
+clan, la solicitud de ingreso, la party con el nombre escrito ni Opciones → *Cuenta*. Ahora cierra
+igual (y suelta el cursor). Se suman fundar clan y solicitud a las que se cierran de a una, y el
+comercio con NPC, la bóveda y el comercio entre usuarios, que se cierran como su botón de salir
+(`CommerceEnd`, `BankEnd`, `UserCommerceEnd`). La pregunta y la confirmación ya lo hacían.
+
+## C-024 — El Enter que acepta una ventana ya no abre el chat
+
+"Cantidad a dejar" + Enter tiraba el objeto **y** abría el chat (el Enter llegaba también al juego
+porque la ventana ya se había cerrado cuando se leía el teclado del juego). `hud.rs`: si al
+empezar el cuadro había una ventana modal, un mensaje o un campo con el cursor, ese cuadro no
+atiende las teclas del juego. Capturas: `r02.png` (antes, chat abierto) → `r04.png`.
+
+## C-025 — Textos: faltas, inglés y tildes (AUDITORIA-3, fila 21)
+
+- Clases: "Clerigo", "Ladron", "Paladin", "Nigromonte" → "Clérigo", "Ladrón", "Paladín",
+  "Nigromante" (`app.rs` `CLASES`; el índice no cambia).
+- Clanes: "GuildNews" → "Noticias del clan", "Editar Codex o Descripcion" → "Editar códice o
+  descripción", "Web site del clan"/"Oficial Web Site"/"Ingrese la direccion del site:" →
+  "Sitio web del clan"/"Dirección del sitio web del clan:", "El clan cuenta con 1 miembros" →
+  "1 miembro", "Peticion" → "Petición"; detalles: "Fecha de creación", "Sitio web"; info de
+  personaje: "Género".
+- "¡Nivel maximo!" (interfaz nueva) → "¡Nivel máximo!".
+- Panel GM: solapas "Message/Player/Me/World" → "Mensajes/Jugador/Yo/Mundo".
+- *Asignar acción* decía que la tecla se cambia en Opciones → *Teclas*; es en → *Macros*.
+- Menú: *Quests* y *Torneos* dicen "Las quests/Los torneos todavía no están disponibles en
+  CoverAO." (antes "No disponible en este servidor.").
+- Cuenta: *Borrar personaje* decía "No habilitado"; ahora explica que todavía no se puede y que
+  se pida a un administrador.
+
+## C-026 — Nombres de teclas legibles
+
+`teclas.rs` `nombre_visible`: en Opciones → *Teclas*/*Macros* "NumPor" se ve "* (numérico)",
+"Num5" "5 (numérico)", "ControlDerecho" "Control derecho", "RePag" "Re Pág"... (en
+`coverao.toml` se sigue guardando el nombre de siempre). Las ayudas de los íconos de modo combate
+y seguro dicen si están activados y con qué tecla (la configurada, no una fija). Test:
+`nombres_visibles`.
+
+## C-027 — Lista de hechizos: flechas, barra y lugares vacíos
+
+`clasica.rs` `clasica_hechizos`: las flechas de `cmdMoverHechi` (subir/bajar el hechizo elegido)
+eran zonas invisibles sobre el fondo; ahora se dibujan (grises si no se puede mover) con su
+ayuda. Una barra fina a la derecha muestra que la lista sigue (35 lugares, se ven 13). Los
+lugares vacíos dicen "(Vacío)" en gris en vez de "(None)". Captura: `g02z.png` → `g03z.png`.
+
+## C-028 — Consola clásica
+
+`hud.rs` `dibujar_consola`: las solapas *Combate* y *Global* vacías explican qué va ahí (parecían
+rotas); leyendo mensajes viejos con la rueda aparece "▼ hay mensajes más nuevos" abajo a la
+derecha (clic vuelve al final) y hablar también vuelve al final. Capturas: `h01-combate.png` →
+`t01-menu-hover.png`, `h03-scroll.png`.
+
+## C-029 — Estadísticas: repartir skills
+
+`clasica_ventanas.rs` `v_estadisticas_clasica`: las flechitas de 13 × 7 px se iluminan bajo el
+mouse (con ayuda), Shift suma o resta de a 10, y *Guardar* se marca cuando hay skills repartidos
+sin guardar. Captura: `t02-stats.png`.
+
+## C-030 — Botones del menú y del clima
+
+Los seis botones del *Menú* (Grupo, Estadísticas, Clanes, Quests, Torneos, Opciones) están
+dibujados en `Menu.jpg` y no cambiaban al pasar el mouse: ahora se resaltan. La imagen del clima
+(abajo, entre los macros y el panel) dice la hora y si llueve. Capturas: `t01-menu-hover.png`,
+`t03-clima.png`.
+
+## C-031 — Opciones → Macros: elegir la acción desde la lista
+
+Clic en la acción de un macro guarda las opciones y abre *Asignar acción* de ese macro (antes
+sólo con clic derecho en el cuadro del juego). *Teclas 1 a 0* avisa en su ayuda que la barra de
+atajos se queda sin teclas. Capturas: `d16-macros.png`, `d17-macro2.png`.
+
+## C-032 — Pantallas de entrada
+
+- *Crear cuenta*: la cruz roja de "Recordar cuenta" del fondo asomaba detrás de la ventana como
+  si estuviera marcada (`a03-crear.png` → `a13-crear.png`).
+- *Crear personaje*: el marco "Mascota o familiar" del fondo tenía campos vacíos que no hacían
+  nada; ahora dice "No disponible", como en Estadísticas (`b04-crearpj.png` → `b14-crearpj.png`).
+
+## C-040 — Ventana de correo con el servidor (cierra lo pendiente de C-003)
+
+`ao-client/src/foro.rs` `v_correo`: la bandeja que manda el servidor (las nuevas con `*`, las que
+traen algo con `+`), la carta elegida con remitente, fecha y texto, el objeto (gráfico, nombre y
+cantidad) y el oro adjuntos; elegir una carta la marca leída (`CorreoAccion LEER`), *Borrar* (sólo
+sin adjuntos) y *Guardar Item* (retira objeto y oro). Para enviar: destinatario, mensaje, objeto
+del inventario con cantidad y un campo nuevo de oro; *Enviar* manda `CorreoEnviar`
+(`preparar_carta`, con test) y el botón avisa el costo. El título muestra las cartas sin leer
+(`CorreoAviso`). `/PROBARVENTANA CORREO` la muestra con cartas de ejemplo.
+
+## C-041 — Comandos nuevos del chat
+
+`comandos.rs`: `/GLOBAL`, `/FMSG`, `/RETAR`, `/OFERTAR`, `/SUBASTA`, `/CORREO`, `/MUTEGLOBAL` y
+`/ACTIVARGLOBAL` se mandan tal cual en `PaqueteExtraCliente::Comando`; `/TRANSFERIR nick cantidad`
+pregunta antes ("¿Transferir N monedas de oro de tu banco a X? No se puede deshacer.",
+`AlConfirmar::Extra`); `/SUBASTAR precio [cantidad]` usa el objeto elegido en el inventario.
+Salen de `SIN_SERVIDOR` (quedan casamiento, amigos, borrar personaje y recuperar cuenta). Con la
+pestaña "Global" de la consola elegida, lo que se escribe sin prefijo va al chat global.

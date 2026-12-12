@@ -101,6 +101,12 @@ const HERRERIA: [ClaveFicha; 4] = [
     op("LingP", "Lingotes de plata."),
     op("LingO", "Lingotes de oro."),
 ];
+const SASTRERIA: [ClaveFicha; 4] = [
+    op("SkSastreria", "Para que se cosa con el costurero (además hay que ponerlo en ObjSastre.dat)."),
+    op("PielLobo", "Pieles de lobo para coserlo."),
+    op("PielOsoPardo", "Pieles de oso pardo."),
+    op("PielOsoPolar", "Pieles de oso polar."),
+];
 const CARPINTERIA: [ClaveFicha; 2] = [
     op("SkCarpinteria", "Para que lo fabrique el carpintero (además hay que ponerlo en ObjCarpintero.dat)."),
     op("Madera", "Leña que hace falta."),
@@ -112,7 +118,7 @@ pub static FICHAS: &[Ficha] = &[
         tipo: 2,
         subtipo: None,
         nombre: "Arma",
-        explicacion: "Se equipa en la mano. Cuerpo a cuerpo usa la skill «Combate con armas» y el modificador de daño con armas de la clase; con «Es de proyectiles» = 1 (arcos) usa «Proyectiles» y, si además «Usa munición» = 1, necesita flechas equipadas. «Apuñala» = 1 permite apuñalar (skill Apuñalar). Los báculos son armas con «Poder de báculo». OJO: las herramientas (hacha, caña, piquete, martillo, serrucho) el juego las reconoce por su número de objeto, así que un objeto nuevo NO funciona como herramienta.",
+        explicacion: "Se equipa en la mano. Cuerpo a cuerpo usa la skill «Combate con armas» y el modificador de daño con armas de la clase; con «Es de proyectiles» = 1 (arcos) usa «Proyectiles» y, si además «Usa munición» = 1, necesita flechas equipadas. «Apuñala» = 1 permite apuñalar (skill Apuñalar). Los báculos son armas con «Poder de báculo». Con «Subtipo» = 5 es arrojadiza (se tira a distancia y se gasta). Herramientas: las originales el juego las reconoce por su número; un objeto nuevo funciona como hacha, piquete, caña, red, martillo, serrucho, tijeras, olla o costurero si tiene «Es herramienta» (Herramienta=) y [compat] herramientas_por_propiedad está encendido.",
         soporte: Soporte::Completo,
         equipado: Equipado::Arma,
         claves: &[
@@ -127,6 +133,8 @@ pub static FICHAS: &[Ficha] = &[
             op("CuantoAumento", ""),
             op("CuantoAumenta", ""),
             op("Refuerzo", ""),
+            op("SubTipo", "5 = arma arrojadiza (dagas arrojadizas): se tira con clic a distancia, gasta una de la pila y usa la skill Armas arrojadizas."),
+            op("Herramienta", "Herramienta de trabajo (1 hacha, 2 piquete, 3 caña, 4 red, 5 martillo, 6 serrucho, 7 tijeras, 8 olla, 9 costurero). Ponele MinHIT/MaxHIT bajos."),
             CP,
             FAC_REAL,
             FAC_CAOS,
@@ -158,6 +166,7 @@ pub static FICHAS: &[Ficha] = &[
             FAC_CAOS,
             FAC_MIL,
             HERRERIA[0], HERRERIA[1], HERRERIA[2], HERRERIA[3],
+            SASTRERIA[0], SASTRERIA[1], SASTRERIA[2], SASTRERIA[3],
         ],
         plantilla: &[("GrhIndex", "605"), ("NumRopaje", "45"), ("ObjType", "3"), ("MINDEF", "10"), ("MAXDEF", "15"), ("Valor", "1000"), ("Crucial", "1")],
         ejemplo: 195,
@@ -179,6 +188,7 @@ pub static FICHAS: &[Ficha] = &[
             op("DefensaMagicaMax", ""),
             CP,
             HERRERIA[0], HERRERIA[1], HERRERIA[2], HERRERIA[3],
+            SASTRERIA[0], SASTRERIA[1], SASTRERIA[2], SASTRERIA[3],
         ],
         plantilla: &[("Anim", "1"), ("GrhIndex", "559"), ("ObjType", "3"), ("SubTipo", "1"), ("MINDEF", "5"), ("MAXDEF", "10"), ("Valor", "4000"), ("Crucial", "1")],
         ejemplo: 132,
@@ -218,6 +228,8 @@ pub static FICHAS: &[Ficha] = &[
             ob("MinModificador", "Agilidad, fuerza y vida: cuánto sube como mínimo."),
             ob("MaxModificador", "Agilidad, fuerza y vida: cuánto sube como máximo."),
             ob("DuracionEfecto", "Agilidad y fuerza: cuánto dura."),
+            op("SkPociones", "Para que se prepare con la olla de alquimia (además hay que ponerla en ObjDruida.dat)."),
+            op("Raices", "Raíces que gasta prepararla."),
         ],
         plantilla: &[("GrhIndex", "542"), ("ObjType", "11"), ("TipoPocion", "3"), ("MinModificador", "30"), ("MaxModificador", "30"), ("Valor", "20"), ("Crucial", "1")],
         ejemplo: 38,
@@ -409,7 +421,7 @@ pub static FICHAS: &[Ficha] = &[
         tipo: 30,
         subtipo: None,
         nombre: "Piel / trofeo",
-        explicacion: "No se usa: típico drop de criaturas para vender.",
+        explicacion: "No se usa sola: típico drop de criaturas para vender. Las pieles de lobo (414), oso pardo (415) y oso polar (1145) son el material de la sastrería (claves PielLobo/PielOsoPardo/PielOsoPolar de la ropa).",
         soporte: Soporte::Completo,
         equipado: Equipado::Nada,
         claves: &[],
@@ -480,6 +492,7 @@ pub const TIPOS_SIN_USO: &[(i32, &str)] = &[
     (38, "La runa siempre lleva a la misma ciudad (no se configura)."),
     (39, "Bolsa de oro: el juego no la usa como objeto propio."),
     (14, "Leña: el juego reconoce la leña por su número (58) para hacer fogatas."),
+    (42, "Raíz: la alquimia reconoce la raíz por su número (888); se junta con las tijeras en los árboles."),
     (5, "Dinero: hay uno solo (las monedas de oro)."),
 ];
 

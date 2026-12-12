@@ -961,6 +961,8 @@ impl World {
         self.num_users += 1;
         self.users[ui as usize].flags.user_logged = true;
         self.write_logged(name, "1");
+        // D-175..D-179: estado social limpio y aviso de correo nuevo.
+        self.sociales_al_entrar(ui);
         self.map_info_mut(pos.map)?.num_users += 1;
         if self.users[ui as usize].stats.skill_pts > 0 {
             let skills = self.users[ui as usize].stats.user_skills;
@@ -1481,6 +1483,8 @@ impl World {
     }
 
     fn close_user_inner(&mut self, ui: i16) -> VbResult<()> {
+        // D-178: desconectarse en un reto es rendirse (antes de guardar la posición de origen).
+        self.sociales_al_salir(ui);
         let an = self.users[ui as usize].flags.atacado_por_npc;
         if an > 0 {
             let n = self.npc_mut_checked(an as i32)?;

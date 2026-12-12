@@ -425,6 +425,8 @@ pub struct User {
     /// Última lista de `PosicionesParty` que se le mandó (`None`: nunca), para no repetirla
     /// si nada cambió (D-112).
     pub posiciones_party_enviadas: Option<Vec<ao_protocol::MiembroParty>>,
+    /// D-175..D-179: estado del chat global, del correo abierto y de los retos.
+    pub social: crate::sociales::EstadoSocial,
 }
 
 impl Default for User {
@@ -472,6 +474,7 @@ impl Default for User {
             cliente_nuevo: false,
             cliente_nuevo_version: 0,
             posiciones_party_enviadas: None,
+            social: Default::default(),
         }
     }
 }

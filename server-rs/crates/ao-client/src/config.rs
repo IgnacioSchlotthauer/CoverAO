@@ -162,6 +162,8 @@ pub struct Sonido {
     pub volumen_efectos: u8,
     pub musica: bool,
     pub volumen_musica: u8,
+    /// "Efecto de navegación" (`frmOpciones`): el ruido del agua en cada paso del barco.
+    pub navegacion: bool,
 }
 
 impl Default for Sonido {
@@ -171,6 +173,7 @@ impl Default for Sonido {
             volumen_efectos: 80,
             musica: true,
             volumen_musica: 50,
+            navegacion: true,
         }
     }
 }
@@ -288,6 +291,9 @@ pub struct Juego {
     pub barra_atajos: bool,
     /// Mostrar un consejo al entrar al juego (`frmtip`, "Mostrar próxima vez").
     pub consejos: bool,
+    /// "Nombre en el mapa" (`frmOpciones`): al entrar a un mapa se muestra su nombre arriba
+    /// de la vista unos segundos.
+    pub nombre_mapa: bool,
     /// Los 10 mensajes predefinidos (`frmMessageTxt`): Alt+Mayús+1 ... Alt+Mayús+0 los dicen.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mensajes: Vec<String>,
@@ -309,6 +315,7 @@ impl Default for Juego {
             interfaz: "clasica".into(),
             barra_atajos: true,
             consejos: true,
+            nombre_mapa: true,
             mensajes: Vec::new(),
             web: "https://www.cover-ao.com.ar".into(),
             foro: String::new(),

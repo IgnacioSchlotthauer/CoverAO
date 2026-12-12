@@ -475,6 +475,9 @@ impl App {
 
     fn crear_cuenta_medieval(&mut self) {
         self.fondo("conectar.jpg");
+        // La cruz roja de "Recordar cuenta" del fondo se tapa igual que en la pantalla de
+        // conectar (si no, asomaba detrás de la ventana como si estuviera marcada).
+        self.ui.rect(r(147.0, 229.0, 15.0, 14.0), Color::new(0.03, 0.03, 0.03, 1.0));
         self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.55));
         self.tomar_avisos();
         let a = r(205.0, 128.0, 390.0, 392.0);
@@ -624,7 +627,8 @@ impl App {
             }
         }
         if self.boton_arte(r(275.0, 505.0, 117.0, 41.0), "accborrarover.jpg", "accborrardown.jpg") {
-            self.mensaje("No habilitado");
+            // El servidor todavía no borra personajes (AUDITORIA-3, fila 47).
+            self.mensaje("Todavía no se pueden borrar personajes desde el juego. Si necesitás borrar uno, escribile a un administrador.");
         }
         if self.boton_arte(r(410.0, 139.0, 117.0, 41.0), "acccambiarover.jpg", "acccambiardown.jpg") {
             // El servidor sólo atiende `ChangePassword` con un personaje en juego.
@@ -750,6 +754,12 @@ impl App {
         let d = self.selector(r(568.0, 240.0, 188.0, 21.0), ciudad);
         c.hogar = ((c.hogar as i32 + d).rem_euclid(HOGARES.len() as i32)) as usize;
         self.ui.texto_centrado(bando, 662.0, 265.0, 11.0, Color::from_rgba(cr, cg, cb, 255));
+        // "Mascota o familiar": el fondo trae los campos, pero el servidor no tiene mascotas
+        // (como la ventana de estadísticas, que dice "No disponible"). Antes quedaban las cajas
+        // vacías y parecía que faltaba algo por llenar.
+        let mascota = r(561.0, 60.0, 200.0, 132.0);
+        self.ui.rect(mascota, Color::new(0.02, 0.02, 0.02, 0.97));
+        self.ui.texto_centrado("No disponible", mascota.x + mascota.w / 2.0, mascota.y + 50.0, 13.0, ui::C_GRIS);
         // Vista previa.
         let caja = r(565.0, 284.0, 189.0, 238.0);
         self.ui.rect(caja, Color::new(0.0, 0.0, 0.0, 0.4));

@@ -54,7 +54,7 @@ const fn bp(
 }
 
 /// Solapas, en el orden de los botones `TabStrip` del formulario (de izquierda a derecha).
-const SOLAPAS: [(&str, f32); 6] = [("Message", 57.0), ("Info", 33.0), ("Player", 49.0), ("Me", 33.0), ("World", 57.0), ("Admin", 49.0)];
+const SOLAPAS: [(&str, f32); 6] = [("Mensajes", 57.0), ("Info", 33.0), ("Jugador", 49.0), ("Yo", 33.0), ("Mundo", 57.0), ("Admin", 49.0)];
 const S_MENSAJES: u8 = 0;
 const S_INFO: u8 = 1;
 const S_JUGADOR: u8 = 2;
@@ -418,6 +418,7 @@ impl App {
             match accion {
                 AlConfirmar::Comando(c) => self.comando(&c),
                 AlConfirmar::DejarFaccion => self.enviar(C::LeaveFaction),
+                AlConfirmar::Extra(c) => self.comando_extra(c),
             }
             return;
         }

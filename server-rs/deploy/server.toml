@@ -61,6 +61,14 @@ clases_prohibidas_v09 = true     # clases prohibidas como V0.9: CAZARECOMPENSAS 
 susurro_sin_destino = true       # susurrar a un NPC responde "Usuario inexistente." en vez de desconectar (D-144)
 hechizos_v09 = true              # hechizos de área, Sanación, Resurrección, Metamorfosis, Desencantar (D-145)
 resistencia_magica = true        # objetos "(RM +N)" y la skill Resistencia Mágica reducen el daño de los hechizos (D-146)
+herramientas_por_propiedad = true # herramientas reconocidas por la clave Herramienta= de obj.dat, para crear nuevas con el editor (D-161)
+alquimia_sastreria = true        # Botánica (raíces con las tijeras), Alquimia (pociones con la olla) y Sastrería (ropa con el costurero) de V0.9 (D-162..D-164)
+arrojadizas = true               # armas arrojadizas (SubTipo=5) se lanzan a distancia con la skill Armas Arrojadizas, como V0.9 (D-165)
+chat_global = true               # /GLOBAL y /FMSG para jugadores con anti-spam; /MUTEGLOBAL y /ACTIVARGLOBAL para GMs (D-175)
+transferir_oro = true            # /TRANSFERIR nick cantidad frente al banquero: de tu banco al de otro, aunque no esté conectado (D-176)
+correo = true                    # correo de V0.9 en los buzones con el cliente nuevo: cartas con objeto y oro, aviso al entrar (D-177)
+retos = true                     # /RETAR nick [oro]: duelo 1 contra 1 con apuesta en la sala de duelos (D-178)
+subastas = true                  # el Subastador atiende /SUBASTAR y /OFERTAR; objetos y oro se entregan por correo (D-179)
 
 # [actualizaciones]
 # No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)

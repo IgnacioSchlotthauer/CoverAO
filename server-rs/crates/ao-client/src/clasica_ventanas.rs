@@ -151,17 +151,36 @@ impl App {
             self.valor_est(&total.to_string(), a.x + x + 8.5, a.y + y, ui::Alin::Centro, tam, col);
             let mas = sub(a, x + 17.0, y, 13.0, 7.0);
             let menos = sub(a, x + 17.0, y + 7.0, 13.0, 7.0);
+            // Las flechas son parte de la imagen y muy chicas: se resalta la que está bajo el
+            // mouse, y con Shift se suman o restan 10 de una vez.
+            for f in [mas, menos] {
+                if f.contiene(self.ui.mouse) {
+                    self.ui.rect(f, Color::new(1.0, 0.85, 0.4, 0.35));
+                    self.ui.borde(f, Color::new(1.0, 0.85, 0.4, 0.9));
+                }
+            }
+            self.ui.ayuda_si(r(mas.x, mas.y, mas.w, 14.0), "Clic: sumar o restar 1 (con Shift, 10)");
+            let paso = if is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift) { 10 } else { 1 };
             if self.boton_fondo(mas) && libres > 0 && total < 100 {
-                d[i] += 1;
-                libres -= 1;
+                let n = paso.min(libres).min(100 - total);
+                d[i] += n as u8;
+                libres -= n;
             }
             if self.boton_fondo(menos) && d[i] > 0 {
-                d[i] -= 1;
-                libres += 1;
+                let n = paso.min(d[i] as i32);
+                d[i] -= n as u8;
+                libres += n;
             }
         }
         self.valor_est(&libres.to_string(), a.x + 401.5, a.y + 253.0, ui::Alin::Centro, tam, blanco);
-        let guardar = self.boton_fondo(sub(a, 256.0, 264.0, 62.0, 24.0));
+        let b_guardar = sub(a, 256.0, 264.0, 62.0, 24.0);
+        let hay_cambios = d.iter().any(|&x| x > 0);
+        if b_guardar.contiene(self.ui.mouse) || hay_cambios {
+            // Resaltado (y, con skills repartidos sin guardar, siempre: si no se nota el botón).
+            self.ui.borde(b_guardar, Color::new(1.0, 0.85, 0.4, if hay_cambios { 0.9 } else { 0.5 }));
+        }
+        self.ui.ayuda_si(b_guardar, if hay_cambios { "Guardar los skills repartidos" } else { "Repartí skills libres con las flechas y guardalos acá" });
+        let guardar = self.boton_fondo(b_guardar);
         let cerrar = self.boton_fondo(sub(a, 412.0, 4.0, 18.0, 20.0)) || self.ui.escape;
         if guardar {
             // `cmdGuardar_Click`: manda los skills nuevos (el viejo preguntaba con un MsgBox).
@@ -263,7 +282,7 @@ impl App {
     /// Campo de cantidad (`cant`) y botón *Construir* (`boton`) de herrería y carpintería; con
     /// una tanda en curso el botón es *Detener* y arriba de la ventana `a` se ve el avance.
     /// Devuelve la cantidad a fabricar al apretar *Construir* (o Enter en el campo).
-    fn construir_n(&mut self, a: R, cant: R, boton: R, texto: &mut String, hay_sel: bool) -> Option<u32> {
+    pub(crate) fn construir_n(&mut self, a: R, cant: R, boton: R, texto: &mut String, hay_sel: bool) -> Option<u32> {
         self.ui.texto_caja("Cant.", r(cant.x, cant.y - 1.0, cant.w, 11.0), ui::Alin::Centro, 9.0, ui::C_TEXTO, false, ui::Trazo::Plano);
         let campo = r(cant.x + 4.0, cant.y + 10.0, cant.w - 8.0, 18.0);
         let enter = self.ui.campo("fabricar.cantidad", campo, texto, OpcCampo { clave: false, max: 3, solo_numeros: true });
@@ -575,7 +594,7 @@ impl App {
         }
         // Noticias.
         let f = sub(a, 0.0, 152.0, 385.0, 105.0);
-        self.ui.marco(f, "GuildNews");
+        self.ui.marco(f, "Noticias del clan");
         self.ui.campo("lid.noticias", sub(f, 8.0, 16.0, 369.0, 49.0), &mut v.noticias, OpcCampo { clave: false, max: 400, solo_numeros: false });
         if self.ui.boton(sub(f, 8.0, 72.0, 369.0, 25.0), "Actualizar") {
             self.enviar(C::GuildUpdateNews { unused: v.noticias.clone() });
@@ -591,12 +610,12 @@ impl App {
                 self.enviar(C::GuildRequestJoinerInfo { user: s });
             }
         }
-        self.ui.texto(&format!("El clan cuenta con {} miembros", v.miembros.len()), f.x + 8.0, f.y + 108.0, 11.0, BLACK);
+        self.ui.texto(&format!("El clan cuenta con {} {}", v.miembros.len(), if v.miembros.len() == 1 { "miembro" } else { "miembros" }), f.x + 8.0, f.y + 108.0, 11.0, BLACK);
         if self.ui.boton(sub(f, 8.0, 129.0, 177.0, 25.0), "Abrir elecciones") {
             self.enviar(C::GuildOpenElections);
         }
         // Botones de la derecha.
-        if self.ui.boton(sub(a, 200.0, 262.0, 185.0, 33.0), "Editar Codex o Descripcion") {
+        if self.ui.boton(sub(a, 200.0, 262.0, 185.0, 33.0), "Editar códice o descripción") {
             self.v.fundar = Some(VFundar { paso: 2, ..Default::default() });
             self.ui.foco = Some(ui::id("fun.desc"));
         }
@@ -624,10 +643,10 @@ impl App {
         let Some(mut v) = self.v.fundar.take() else { return };
         if v.paso == 3 {
             let a = centrado(409.0, 69.0);
-            if self.ventana(a, "Oficial Web Site") {
+            if self.ventana(a, "Sitio web del clan") {
                 return;
             }
-            self.ui.texto("Ingrese la direccion del site:", a.x + 8.0, a.y + 8.0, 11.0, BLACK);
+            self.ui.texto("Dirección del sitio web del clan:", a.x + 8.0, a.y + 8.0, 11.0, BLACK);
             self.ui.campo("fun.web", sub(a, 8.0, 24.0, 393.0, 19.0), &mut v.web, TEXTO);
             if self.ui.boton(sub(a, 8.0, 48.0, 393.0, 17.0), "Aceptar") {
                 self.enviar(C::GuildNewWebsite { unused: v.web.clone() });
@@ -651,7 +670,7 @@ impl App {
             self.ui.texto("Nombre del clan:", f.x + 16.0, f.y + 92.0, 11.0, BLACK);
             self.ui.campo("fun.nombre", sub(f, 16.0, 108.0, 225.0, 19.0), &mut v.nombre, OpcCampo { clave: false, max: 30, solo_numeros: false });
             let f = sub(a, 8.0, 160.0, 257.0, 57.0);
-            self.ui.marco(f, "Web site del clan");
+            self.ui.marco(f, "Sitio web del clan");
             self.ui.campo("fun.web", sub(f, 16.0, 24.0, 225.0, 19.0), &mut v.web, TEXTO);
             if self.ui.foco.is_none() {
                 self.ui.foco = Some(ui::id("fun.nombre"));
@@ -741,7 +760,7 @@ impl App {
     pub fn v_peticion_clasica(&mut self) {
         let Some(t) = self.v.peticion.take() else { return };
         let a = centrado(310.0, 162.0);
-        if self.ventana(a, "Peticion") {
+        if self.ventana(a, "Petición") {
             return;
         }
         let c = sub(a, 8.0, 8.0, 289.0, 105.0);
@@ -771,11 +790,21 @@ fn acciones_sin_macros() -> usize {
 impl App {
     /// Opciones de la interfaz clásica: una ventana con solapas y los controles alineados en
     /// grilla. Aceptar guarda en `coverao.toml`; Cancelar (o la X, o Escape) descarta.
+    /// Opciones se cerró sin aceptar: los botones de tamaño agrandan la ventana en el
+    /// momento, así que se vuelve al tamaño guardado.
+    pub(crate) fn opciones_descartadas(&self, o: &VOpciones) {
+        let v = &self.cfg.video;
+        if !v.pantalla_completa && (o.cfg.video.ancho, o.cfg.video.alto) != (v.ancho, v.alto) {
+            request_new_screen_size(v.ancho as f32, v.alto as f32);
+        }
+    }
+
     pub fn v_opciones_clasica(&mut self) {
         let Some(mut o) = self.v.opciones.take() else { return };
         let a = crate::clasica::centrado_ventana(600.0, 440.0);
         if self.ventana(a, "Opciones") {
             self.ui.foco = None;
+            self.opciones_descartadas(&o);
             return;
         }
         o.pestana = o.pestana.min(SOLAPAS.len() - 1);
@@ -798,80 +827,110 @@ impl App {
             _ => self.op_cuenta(&mut o, c),
         }
         let yb = a.y + a.h - 36.0;
-        self.ui.texto_caja("Los cambios se guardan en coverao.toml al aceptar.", r(a.x + 12.0, yb, 300.0, 26.0), ui::Alin::Izq, 11.0, ui::C_GRIS, false, ui::Trazo::Plano);
+        let nota = r(a.x + 12.0, yb, 330.0, 26.0);
+        self.ui.texto_caja("Los cambios se guardan en coverao.toml al aceptar.", nota, ui::Alin::Izq, 11.0, ui::C_GRIS, false, ui::Trazo::Plano);
+        // Las carpetas (para soporte) en la ayuda de la nota, no ocupando lugar en la solapa.
+        let carpetas = format!("Configuración: {}\nRecursos: {}", self.ruta_cfg.display(), self.r.dir.display());
+        self.ui.ayuda_si(nota, &carpetas);
         let cancelar = self.ui.boton(r(a.x + a.w - 226.0, yb, 104.0, 26.0), "Cancelar");
         let aceptar = self.ui.boton(r(a.x + a.w - 114.0, yb, 104.0, 26.0), "Aceptar");
         if cancelar {
             self.ui.foco = None;
+            self.opciones_descartadas(&o);
             return;
         }
         if aceptar || o.aceptar {
             let foco = self.ui.foco.filter(|_| o.aceptar);
+            let abrir = o.abrir_macro;
             self.aplicar_opciones(o.cfg);
             self.ui.foco = foco;
+            if let Some(i) = abrir {
+                self.abrir_macro(i);
+            }
             return;
         }
         self.v.opciones = Some(o);
     }
 
     fn op_jugabilidad(&mut self, o: &mut VOpciones, c: R) {
+        // Dos columnas iguales arriba (interfaz | general), el servidor en una fila y los
+        // botones de información en una grilla de 3 × 2 del mismo ancho.
         let paso = 22.0;
         let col = (c.w - 10.0) / 2.0;
-        let f = r(c.x, c.y, col, 202.0);
+        let f = r(c.x, c.y, col, 160.0);
         self.ui.marco(f, "Interfaz");
-        let mut y = f.y + 22.0;
         let mut clasica = o.cfg.juego.interfaz != "nueva";
+        let mut y = f.y + 20.0;
         self.ui.casilla(f.x + 12.0, y, "Interfaz clásica", &mut clasica);
         o.cfg.juego.interfaz = if clasica { "clasica" } else { "nueva" }.to_string();
-        y += paso;
-        self.ui.casilla(f.x + 12.0, y, "Nombres de los personajes", &mut o.cfg.juego.nombres);
-        y += paso;
-        self.ui.casilla(f.x + 12.0, y, "Preguntar cantidad al tirar", &mut o.cfg.juego.confirmar_tirar);
-        y += paso;
-        self.ui.casilla(f.x + 12.0, y, "Recordar el nombre de la cuenta", &mut o.cfg.cuenta.recordar);
-        y += paso;
-        self.ui.casilla(f.x + 12.0, y, "Buscar actualizaciones al abrir", &mut o.cfg.juego.actualizar_al_iniciar);
-        y += paso;
-        self.ui.casilla(f.x + 12.0, y, "Mostrar FPS", &mut o.cfg.video.mostrar_fps);
-        y += paso;
-        self.ui.casilla(f.x + 12.0, y, "Barra de atajos (teclas 1 a 0)", &mut o.cfg.juego.barra_atajos);
-        y += paso;
-        self.ui.casilla(f.x + 12.0, y, "Consejo al entrar al juego", &mut o.cfg.juego.consejos);
+        let casillas_izq: [(&str, &mut bool); 5] = [
+            ("Nombres de los personajes", &mut o.cfg.juego.nombres),
+            ("Nombre del mapa al entrar", &mut o.cfg.juego.nombre_mapa),
+            ("Barra de atajos (teclas 1 a 0)", &mut o.cfg.juego.barra_atajos),
+            ("Mostrar FPS", &mut o.cfg.video.mostrar_fps),
+            ("Consejo al entrar al juego", &mut o.cfg.juego.consejos),
+        ];
+        for (t, v) in casillas_izq {
+            y += paso;
+            self.ui.casilla(f.x + 12.0, y, t, v);
+        }
 
-        let f2 = r(c.x + col + 10.0, c.y, col, 80.0);
-        self.ui.marco(f2, "Movimiento");
-        self.ui.casilla(f2.x + 12.0, f2.y + 22.0, "Las flechas caminan", &mut o.cfg.teclas.flechas_tambien);
-        self.ui.casilla(f2.x + 12.0, f2.y + 44.0, "WASD también camina", &mut o.cfg.teclas.wasd);
+        let f2 = r(c.x + col + 10.0, c.y, col, 160.0);
+        self.ui.marco(f2, "General");
+        let casillas_der: [(&str, &mut bool); 5] = [
+            ("Preguntar cantidad al tirar", &mut o.cfg.juego.confirmar_tirar),
+            ("Recordar el nombre de la cuenta", &mut o.cfg.cuenta.recordar),
+            ("Buscar actualizaciones al abrir", &mut o.cfg.juego.actualizar_al_iniciar),
+            ("Las flechas caminan", &mut o.cfg.teclas.flechas_tambien),
+            ("WASD también camina", &mut o.cfg.teclas.wasd),
+        ];
+        for (k, (t, v)) in casillas_der.into_iter().enumerate() {
+            self.ui.casilla(f2.x + 12.0, f2.y + 20.0 + k as f32 * paso, t, v);
+        }
 
-        let f3 = r(c.x + col + 10.0, c.y + 90.0, col, 112.0);
+        let f3 = r(c.x, c.y + 170.0, c.w, 52.0);
         self.ui.marco(f3, "Servidor");
-        let fila = |k: f32| f3.y + 20.0 + k * 28.0;
-        self.ui.texto_caja("Dirección", r(f3.x + 12.0, fila(0.0), 70.0, 21.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
-        self.ui.campo("op.ip", r(f3.x + 86.0, fila(0.0), f3.w - 98.0, 21.0), &mut o.cfg.servidor.ip, OpcCampo { clave: false, max: 60, solo_numeros: false });
-        self.ui.texto_caja("Puerto", r(f3.x + 12.0, fila(1.0), 70.0, 21.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
+        let y = f3.y + 20.0;
+        self.ui.texto_caja("Dirección", r(f3.x + 12.0, y, 64.0, 21.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
+        self.ui.campo("op.ip", r(f3.x + 80.0, y, 230.0, 21.0), &mut o.cfg.servidor.ip, OpcCampo { clave: false, max: 60, solo_numeros: false });
+        self.ui.texto_caja("Puerto", r(f3.x + 328.0, y, 50.0, 21.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
         let mut p = o.cfg.servidor.puerto.to_string();
-        self.ui.campo("op.puerto", r(f3.x + 86.0, fila(1.0), 70.0, 21.0), &mut p, OpcCampo { clave: false, max: 5, solo_numeros: true });
+        self.ui.campo("op.puerto", r(f3.x + 380.0, y, 70.0, 21.0), &mut p, OpcCampo { clave: false, max: 5, solo_numeros: true });
         if let Ok(v) = p.parse() {
             o.cfg.servidor.puerto = v;
         }
-        if self.ui.boton(r(f3.x + f3.w - 104.0, fila(1.0), 92.0, 21.0), "Por defecto") {
+        if self.ui.boton(r(f3.x + f3.w - 108.0, y, 96.0, 21.0), "Por defecto") {
             o.cfg.servidor = Default::default();
         }
+        self.ui.ayuda_si(r(f3.x, f3.y, f3.w - 120.0, f3.h), "El cambio de servidor se usa la próxima vez que conectes.");
 
-        let f4 = r(c.x, c.y + 212.0, c.w, 128.0);
+        let f4 = r(c.x, c.y + 232.0, c.w, 92.0);
         self.ui.marco(f4, "Información");
-        let bw = (f4.w - 24.0 - 3.0 * 8.0) / 4.0;
+        let bw = (f4.w - 24.0 - 2.0 * 10.0) / 3.0;
         let jugando = self.pantalla == Pantalla::Juego && self.logged;
-        let botones = ["Mapa del juego", "Ayuda (/AYUDA)", "Página web", "Cambiar contraseña", "Mensajes predefinidos", "Ver un consejo"];
+        let botones = ["Mapa del juego", "Ayuda", "Página web", "Cambiar contraseña", "Mensajes predefinidos", "Ver un consejo"];
+        let ayudas = [
+            "El mapa del mundo (también con clic en el minimapa)",
+            "Los comandos del juego (/AYUDA)",
+            "Abre la página de CoverAO en el navegador",
+            "Solapa Cuenta",
+            "Los 10 mensajes que se dicen con Alt+Mayús+1 a 0",
+            "Un consejo al azar",
+        ];
         for (k, t) in botones.iter().enumerate() {
-            let b = r(f4.x + 12.0 + (k % 4) as f32 * (bw + 8.0), f4.y + 22.0 + (k / 4) as f32 * 30.0, bw, 26.0);
-            if self.ui.boton_ex(b, t, jugando || k == 2) {
+            let b = r(f4.x + 12.0 + (k % 3) as f32 * (bw + 10.0), f4.y + 22.0 + (k / 3) as f32 * 32.0, bw, 26.0);
+            self.ui.ayuda_si(b, ayudas[k]);
+            if self.ui.boton_ex(b, t, jugando || k == 2 || k == 3) {
                 match k {
                     0 => {
                         self.v.mapa = true;
                         self.v.mapa_capa = 2;
+                        o.aceptar = true;
                     }
-                    1 => self.comando("/AYUDA"),
+                    1 => {
+                        self.comando("/AYUDA");
+                        o.aceptar = true;
+                    }
                     2 => {
                         // El botón "Sitio" del `frmLauncher`.
                         let url = self.cfg.juego.web.clone();
@@ -896,10 +955,6 @@ impl App {
                 }
             }
         }
-        let info = format!("Recursos: {}", self.r.dir.display());
-        self.ui.texto_caja(&info, r(f4.x + 12.0, f4.y + 86.0, f4.w - 24.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
-        let info = format!("Configuración: {}", self.ruta_cfg.display());
-        self.ui.texto_caja(&info, r(f4.x + 12.0, f4.y + 102.0, f4.w - 24.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
     }
 
     /// Solapa *Cuenta*: cambiar la contraseña (`frmNewPassword` del cliente viejo: actual,
@@ -941,75 +996,96 @@ impl App {
     }
 
     fn op_audio(&mut self, o: &mut VOpciones, c: R) {
-        let f = r(c.x, c.y, c.w, 150.0);
+        // Como el marco "Sonidos" de `frmOpciones`: cada sonido con su casilla y su volumen.
+        let f = r(c.x, c.y, c.w, 176.0);
         self.ui.marco(f, "Sonido");
-        let etiqueta = r(f.x + 12.0, 0.0, 150.0, 18.0);
-        let barra = |y: f32| r(f.x + 170.0, y, f.w - 250.0, 18.0);
-        let mut y = f.y + 24.0;
+        let barra = |y: f32| r(f.x + 190.0, y, f.w - 270.0, 18.0);
+        let mut y = f.y + 22.0;
         self.ui.casilla(f.x + 12.0, y, "Efectos de sonido", &mut o.cfg.sonido.efectos);
         y += 24.0;
-        self.ui.texto_caja("Volumen de efectos", r(etiqueta.x + 20.0, y, etiqueta.w, 18.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
+        self.ui.texto_caja("Volumen de efectos", r(f.x + 32.0, y, 150.0, 18.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
         let hab = o.cfg.sonido.efectos;
         self.ui.deslizador(barra(y), &mut o.cfg.sonido.volumen_efectos, hab);
         let t = format!("{}%", o.cfg.sonido.volumen_efectos);
         self.ui.texto_caja(&t, r(f.x + f.w - 70.0, y, 50.0, 18.0), ui::Alin::Der, 12.0, ui::C_TEXTO, true, ui::Trazo::Plano);
+        y += 24.0;
+        if hab {
+            self.ui.casilla(f.x + 32.0, y, "Efecto de navegación (el agua al andar en barco)", &mut o.cfg.sonido.navegacion);
+        } else {
+            self.ui.tilde_gris(f.x + 32.0, y, "Efecto de navegación (el agua al andar en barco)");
+        }
         y += 34.0;
         self.ui.casilla(f.x + 12.0, y, "Música (M la prende y apaga)", &mut o.cfg.sonido.musica);
         y += 24.0;
-        self.ui.texto_caja("Volumen de música", r(etiqueta.x + 20.0, y, etiqueta.w, 18.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
+        self.ui.texto_caja("Volumen de música", r(f.x + 32.0, y, 150.0, 18.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
         let hab = o.cfg.sonido.musica;
         self.ui.deslizador(barra(y), &mut o.cfg.sonido.volumen_musica, hab);
         let t = format!("{}%", o.cfg.sonido.volumen_musica);
         self.ui.texto_caja(&t, r(f.x + f.w - 70.0, y, 50.0, 18.0), ui::Alin::Der, 12.0, ui::C_TEXTO, true, ui::Trazo::Plano);
-        let nota = "La música se busca en la carpeta Musica del juego (archivos .ogg o .wav). Los cambios de volumen se escuchan al aceptar.";
-        for (k, l) in self.ui.envolver(nota, c.w - 24.0, 11.0).iter().enumerate() {
-            self.ui.texto(l, c.x + 12.0, c.y + 162.0 + k as f32 * 14.0, 11.0, ui::C_GRIS);
+
+        let f2 = r(c.x, c.y + 186.0, c.w, 70.0);
+        self.ui.marco(f2, "Probar");
+        // Suena con el volumen elegido aunque todavía no se haya aceptado.
+        if self.ui.boton_ex(r(f2.x + 12.0, f2.y + 22.0, 150.0, 26.0), "Probar un efecto", o.cfg.sonido.efectos) {
+            let antes = (self.son.efectos, self.son.volumen_efectos);
+            self.son.efectos = true;
+            self.son.volumen_efectos = o.cfg.sonido.volumen_efectos.min(100) as f32 / 100.0;
+            self.son.wav_nombre("click", 0);
+            self.son.atender();
+            (self.son.efectos, self.son.volumen_efectos) = antes;
+        }
+        let nota = "La música se busca en la carpeta Musica del juego (archivos .ogg o .wav, con el número del MIDI original). El volumen de la música cambia al aceptar.";
+        for (k, l) in self.ui.envolver(nota, f2.w - 196.0, 11.0).iter().enumerate().take(3) {
+            self.ui.texto(l, f2.x + 176.0, f2.y + 16.0 + k as f32 * 14.0, 11.0, ui::C_GRIS);
         }
     }
 
     fn op_video(&mut self, o: &mut VOpciones, c: R) {
         let col = (c.w - 10.0) / 2.0;
-        let f = r(c.x, c.y, col, 172.0);
+        let alto = 178.0;
+        let nota = |app: &mut App, t: &str, x: f32, y: f32, w: f32| {
+            app.ui.texto_caja(t, r(x, y, w, 14.0), ui::Alin::Izq, 11.0, ui::C_GRIS, false, ui::Trazo::Plano);
+        };
+        let f = r(c.x, c.y, col, alto);
         self.ui.marco(f, "Calidad de la interfaz");
         let mut mejorada = o.cfg.video.clasica_mejorada;
         let mut exacta = !mejorada;
         if self.ui.casilla(f.x + 12.0, f.y + 22.0, "Clásico mejorado (nítido)", &mut mejorada) {
             o.cfg.video.clasica_mejorada = true;
         }
+        nota(self, "Mismo dibujo, reescalado nítido y textos con sombra.", f.x + 31.0, f.y + 40.0, f.w - 40.0);
         if self.ui.casilla(f.x + 12.0, f.y + 66.0, "Clásico exacto (como el viejo)", &mut exacta) {
             o.cfg.video.clasica_mejorada = false;
         }
-        let notas = [(f.y + 40.0, "Mismo dibujo, reescalado nítido, textos con sombra."), (f.y + 84.0, "La imagen de 800×600 estirada y ventanas grises.")];
-        for (y, t) in notas {
-            self.ui.texto_caja(t, r(f.x + 31.0, y, f.w - 40.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
-        }
+        nota(self, "La imagen de 800×600 estirada y ventanas grises.", f.x + 31.0, f.y + 84.0, f.w - 40.0);
         self.ui.casilla(f.x + 12.0, f.y + 110.0, "Suavizar el mundo al agrandarlo", &mut o.cfg.video.suavizado);
+        nota(self, "Sin marcar, los píxeles se ven más marcados.", f.x + 31.0, f.y + 128.0, f.w - 40.0);
 
-        let f2 = r(c.x + col + 10.0, c.y, col, 172.0);
+        let f2 = r(c.x + col + 10.0, c.y, col, alto);
         self.ui.marco(f2, "Pantalla");
         // Tres modos excluyentes (ver `pantalla.rs`).
         let modo = o.cfg.modo_pantalla();
         let modos = [
             (crate::pantalla::Modo::Ventana, "Ventana"),
             (crate::pantalla::Modo::Completa, "Pantalla completa (Alt+Enter)"),
-            (crate::pantalla::Modo::SinBordes, "Pantalla completa sin bordes (ventana)"),
+            (crate::pantalla::Modo::SinBordes, "Completa sin bordes"),
         ];
         for (k, (m, t)) in modos.iter().enumerate() {
             let mut marcado = modo == *m;
-            if self.ui.casilla(f2.x + 12.0, f2.y + 22.0 + k as f32 * 18.0, t, &mut marcado) {
+            if self.ui.casilla(f2.x + 12.0, f2.y + 22.0 + k as f32 * 20.0, t, &mut marcado) {
                 o.cfg.video.pantalla_completa = *m != crate::pantalla::Modo::Ventana;
                 o.cfg.video.sin_bordes = *m == crate::pantalla::Modo::SinBordes;
             }
         }
-        self.ui.texto_caja("Sin bordes: no se congela al compartir pantalla (Discord, Meet).", r(f2.x + 31.0, f2.y + 75.0, f2.w - 40.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
-        self.ui.ayuda_si(r(f2.x + 12.0, f2.y + 56.0, f2.w - 24.0, 34.0), "Ventana sin decoración del tamaño del monitor. Alt+Enter alterna con el modo ventana.");
-        self.ui.casilla(f2.x + 12.0, f2.y + 94.0, "Sincronización vertical (VSync, al reiniciar)", &mut o.cfg.video.vsync);
-        self.ui.texto_caja("Límite de FPS", r(f2.x + 12.0, f2.y + 114.0, 100.0, 20.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
+        nota(self, "Sin bordes: no se congela al compartir pantalla.", f2.x + 31.0, f2.y + 80.0, f2.w - 40.0);
+        self.ui.ayuda_si(r(f2.x + 12.0, f2.y + 60.0, f2.w - 24.0, 34.0), "Ventana sin decoración del tamaño del monitor (Discord, Meet). Alt+Enter alterna con el modo ventana.");
+        self.ui.casilla(f2.x + 12.0, f2.y + 102.0, "Sincronización vertical (al reiniciar)", &mut o.cfg.video.vsync);
+        self.ui.texto_caja("Límite de FPS", r(f2.x + 12.0, f2.y + 124.0, 100.0, 16.0), ui::Alin::Izq, 12.0, ui::C_TEXTO, false, ui::Trazo::Plano);
         let opciones = [0u32, 30, 60, 120, 144];
         let bw = (f2.w - 24.0 - 4.0 * 4.0) / 5.0;
         for (k, v) in opciones.iter().enumerate() {
             let t = if *v == 0 { "Libre".to_string() } else { v.to_string() };
-            let b = r(f2.x + 12.0 + k as f32 * (bw + 4.0), f2.y + 136.0, bw, 24.0);
+            let b = r(f2.x + 12.0 + k as f32 * (bw + 4.0), f2.y + 144.0, bw, 24.0);
             let elegido = o.cfg.video.fps_maximo == *v;
             if self.ui.boton(b, &t) {
                 o.cfg.video.fps_maximo = *v;
@@ -1019,7 +1095,7 @@ impl App {
             }
         }
 
-        let f3 = r(c.x, c.y + 182.0, c.w, 92.0);
+        let f3 = r(c.x, c.y + alto + 10.0, c.w, 84.0);
         self.ui.marco(f3, "Tamaño de la ventana");
         let tamanos = [(800u32, 600u32), (1024, 768), (1280, 960), (1440, 1080), (1600, 1200)];
         let bw = (f3.w - 24.0 - 4.0 * 8.0) / 5.0;
@@ -1037,27 +1113,25 @@ impl App {
             }
         }
         let t = format!(
-            "Al abrir: {} × {}. Ahora: {:.0} × {:.0}. También se puede agrandar arrastrando el borde de la ventana.",
+            "Al abrir: {} × {}. Ahora: {:.0} × {:.0}. También se agranda arrastrando el borde de la ventana.",
             o.cfg.video.ancho,
             o.cfg.video.alto,
             screen_width(),
             screen_height()
         );
-        for (k, l) in self.ui.envolver(&t, f3.w - 24.0, 11.0).iter().enumerate().take(2) {
-            self.ui.texto(l, f3.x + 12.0, f3.y + 58.0 + k as f32 * 14.0, 11.0, ui::C_GRIS);
-        }
+        nota(self, &t, f3.x + 12.0, f3.y + 58.0, f3.w - 24.0);
 
-        let f4 = r(c.x, c.y + 284.0, c.w, 66.0);
+        let f4 = r(c.x, c.y + alto + 104.0, c.w, 62.0);
         self.ui.marco(f4, "Cursor");
         self.ui.casilla(f4.x + 12.0, f4.y + 22.0, "Cursores del juego (guantelete, mira para hechizos y flechas, herramienta al trabajar)", &mut o.cfg.video.cursor_propio);
-        self.ui.texto_caja("Sin marcar se usa la flecha del sistema.", r(f4.x + 31.0, f4.y + 42.0, f4.w - 40.0, 14.0), ui::Alin::Izq, 10.0, ui::C_GRIS, false, ui::Trazo::Plano);
+        nota(self, "Sin marcar se usa la flecha del sistema.", f4.x + 31.0, f4.y + 40.0, f4.w - 40.0);
     }
 
     /// Una caja con el nombre de una tecla; clic y se aprieta la nueva. Roja si la usa otra
     /// acción.
     fn caja_tecla(&mut self, o: &mut VOpciones, b: R, indice: usize, valor: &str, repetida: Option<&str>) {
         let esperando = o.esperando_tecla == Some(indice);
-        let t = if esperando { "Apretá una tecla…".to_string() } else if valor.is_empty() { "(ninguna)".into() } else { valor.to_string() };
+        let t = if esperando { "Apretá una tecla…".to_string() } else if valor.is_empty() { "(ninguna)".into() } else { crate::teclas::nombre_visible(valor) };
         let fondo = if esperando { ui::M_SELEC } else if self.ui.medieval { Color::new(0.0, 0.0, 0.0, 0.7) } else { WHITE };
         let fondo = if esperando && self.ui.windows { ui::W_SELEC } else { fondo };
         self.ui.rect(b, fondo);
@@ -1073,7 +1147,7 @@ impl App {
         };
         self.ui.texto_caja(&t, b, ui::Alin::Centro, 12.0, col, !valor.is_empty() && !esperando, ui::Trazo::Plano);
         if let Some(otra) = repetida {
-            self.ui.ayuda_si(b, &format!("{valor} también la usa: {otra}\nSi un macro tiene acción, su tecla gana."));
+            self.ui.ayuda_si(b, &format!("{} también la usa: {otra}\nSi un macro tiene acción, su tecla gana.", crate::teclas::nombre_visible(valor)));
         } else {
             self.ui.ayuda_si(b, "Clic y apretá la tecla nueva (Escape cancela, Retroceso la borra)");
         }
@@ -1174,7 +1248,19 @@ impl App {
                 d
             };
             let col = if m.accion == 0 { ui::C_GRIS } else { ui::C_TEXTO };
-            self.ui.texto_caja(&desc, r(x_accion, y, x_auto - x_accion - 10.0, 18.0), ui::Alin::Izq, 11.0, col, false, ui::Trazo::Plano);
+            let caja = r(x_accion, y, x_auto - x_accion - 10.0, 18.0);
+            // Clic en la acción: guarda y abre "Asignar acción" (antes sólo se podía con clic
+            // derecho en el cuadro del juego).
+            let jugando = self.pantalla == Pantalla::Juego && self.logged;
+            if jugando && caja.contiene(self.ui.mouse) {
+                self.ui.borde(caja, ui::M_TITULO);
+                self.ui.ayuda_si(caja, "Clic para elegir la acción de este macro (guarda las opciones)");
+            }
+            self.ui.texto_caja(&desc, r(caja.x + 4.0, caja.y, caja.w - 8.0, caja.h), ui::Alin::Izq, 11.0, col, false, ui::Trazo::Plano);
+            if jugando && self.boton_fondo(caja) {
+                o.abrir_macro = Some(i);
+                o.aceptar = true;
+            }
             let mut auto = o.cfg.auto_marcado(i);
             if m.accion == 3 {
                 self.ui.tilde_gris(x_auto, y + 2.0, "(equipar no)");
@@ -1187,10 +1273,11 @@ impl App {
             o.cfg.teclas.macros = (1..=crate::config::MAX_MACROS).map(|i| format!("F{i}")).collect();
         }
         // Teclas rápidas 1..0 como el cliente de referencia (y el 11 en el "-").
+        self.ui.ayuda_si(r(c.x + 138.0, yb, 130.0, 26.0), "Los números pasan a los macros: la barra de atajos queda sin teclas (se usa con el mouse).");
         if self.ui.boton(r(c.x + 138.0, yb, 130.0, 26.0), "Teclas 1 a 0") {
             o.cfg.teclas.macros = ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", "Menos"].iter().map(|s| s.to_string()).collect();
         }
-        self.ui.texto_caja("Clic derecho en un cuadro del juego para elegir su acción.", r(c.x + 280.0, yb, c.w - 280.0, 26.0), ui::Alin::Izq, 11.0, ui::C_GRIS, false, ui::Trazo::Plano);
+        self.ui.texto_caja("Clic en la acción (o clic derecho en el cuadro) para elegirla.", r(c.x + 280.0, yb, c.w - 280.0, 26.0), ui::Alin::Izq, 11.0, ui::C_GRIS, false, ui::Trazo::Plano);
         self.capturar_tecla(o);
     }
 }

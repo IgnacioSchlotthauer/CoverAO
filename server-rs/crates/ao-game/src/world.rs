@@ -246,6 +246,41 @@ pub struct GameOptions {
     /// montura) se resta del daño de los hechizos, como V0.9; la skill Resistencia Mágica sube al
     /// recibir un hechizo (V0.9) y quita `(skill + 1) / 4` % del daño (Imperium Clásico).
     pub resistencia_magica: bool,
+    /// D-161: las herramientas se reconocen también por la clave `Herramienta=` de `obj.dat`
+    /// (1 hacha, 2 piquete, 3 caña, 4 red, 5 martillo, 6 serrucho, 7 tijeras, 8 olla,
+    /// 9 costurero), así el dueño crea herramientas nuevas con el editor de datos. El VB6 sólo
+    /// conoce los números fijos de `Declares.bas` (hacha 127, piquete 187, `CAÑA_PESCA` 138,
+    /// `RED_PESCA` 543, martillo 389, serrucho 198), que siguen valiendo sin la clave.
+    pub herramientas_por_propiedad: bool,
+    /// D-162..D-164: los oficios de CoverAO V0.9 que el VB6 no tiene: Botánica (juntar raíces de
+    /// los árboles con las Tijeras 885), Alquimia (pociones de `ObjDruida.dat` con la Olla 887
+    /// y raíces) y Sastrería (ropa de `ObjSastre.dat` con el Costurero 886 y pieles). Las listas
+    /// van sólo al cliente nuevo (`PaqueteExtra::RecetasOficio`); el pedido de fabricar llega
+    /// por `CraftCarpenter` con el objeto de la receta.
+    pub alquimia_sastreria: bool,
+    /// D-165: armas arrojadizas (`SubTipo=5`: dagas arrojadizas, lanzas, shuriken, jabalinas,
+    /// hachas arrojadizas): con doble clic se apunta como con el arco y se lanza una del montón
+    /// equipado, con la skill Armas Arrojadizas (V0.9 `HandleWorkLeftClick`
+    /// `Case eSkill.ArmasArrojadizas`). Cuerpo a cuerpo no se usan. El VB6 las trata como un arma
+    /// común y la skill no sirve para nada.
+    pub arrojadizas: bool,
+    /// D-175: `/GLOBAL` (chat global, pestaña "Global" del cliente nuevo) y `/FMSG` (chat de
+    /// tu ejército), con nivel mínimo, intervalo anti-spam y `/MUTEGLOBAL` / `/ACTIVARGLOBAL`
+    /// para los GMs. El VB6 no tiene chat global para jugadores.
+    pub chat_global: bool,
+    /// D-176: `/TRANSFERIR nick cantidad` frente al banquero pasa oro del banco propio al banco
+    /// de otro personaje, conectado o no (V0.9 `HandleTransferGOLD`). El VB6 no lo tiene.
+    pub transferir_oro: bool,
+    /// D-177: correo de CoverAO V0.9 (`mod_Correos.bas`): los buzones abren la bandeja del
+    /// cliente nuevo, se mandan cartas con un objeto y oro aunque el destinatario no esté, y se
+    /// avisa al entrar. El VB6 sólo abre una ventana que no hace nada.
+    pub correo: bool,
+    /// D-178: `/RETAR nick [oro]`: duelo 1 contra 1 aceptado por los dos en la sala de duelos
+    /// (D-095), con apuesta opcional. El VB6 no lo tiene.
+    pub retos: bool,
+    /// D-179: el Subastador (`NpcType = 16`) atiende `/SUBASTAR` y `/OFERTAR`; los objetos y el
+    /// oro se entregan por correo. El VB6 no hace nada con el NPC.
+    pub subastas: bool,
 }
 
 impl Default for GameOptions {
@@ -307,6 +342,14 @@ impl Default for GameOptions {
             susurro_sin_destino: false,
             hechizos_v09: false,
             resistencia_magica: false,
+            herramientas_por_propiedad: false,
+            alquimia_sastreria: false,
+            arrojadizas: false,
+            chat_global: false,
+            transferir_oro: false,
+            correo: false,
+            retos: false,
+            subastas: false,
         }
     }
 }
@@ -396,6 +439,8 @@ pub struct World {
     /// D-145: durante un hechizo de área ya se dijeron las palabras mágicas (no se repiten por
     /// cada objetivo).
     pub palabras_dichas: bool,
+    /// D-175..D-179: chat global, retos y subasta en curso.
+    pub sociales: crate::sociales::EstadoMundo,
 }
 
 impl World {
@@ -465,6 +510,7 @@ impl World {
             guilds: Vec::new(),
             gmb: Default::default(),
             palabras_dichas: false,
+            sociales: Default::default(),
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;
         // `Main` (General.bas:361) y `LoadSini` (FileIO.bas:1682).

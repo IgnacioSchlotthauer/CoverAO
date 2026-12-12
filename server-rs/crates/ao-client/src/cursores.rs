@@ -20,6 +20,10 @@ use macroquad::prelude::*;
 
 /// Skills que cambian el click (`eSkill` + `FundirMetal`).
 pub const SKILL_PROYECTILES: u8 = 6;
+/// Armas arrojadizas (D-165): se apunta como con el arco.
+pub const SKILL_ARROJADIZAS: u8 = 5;
+/// Botánica (D-162): juntar raíces con las tijeras.
+pub const SKILL_BOTANICA: u8 = 21;
 pub const SKILL_MAGIA: u8 = 8;
 pub const SKILL_DOMAR: u8 = 12;
 pub const SKILL_ROBAR: u8 = 14;
@@ -62,7 +66,7 @@ pub enum Sobre {
 pub fn elegir(skill: u8, arrastrando: bool, sobre: Sobre) -> Cursor {
     match skill {
         SKILL_MAGIA => return Cursor::Hechizo,
-        SKILL_PROYECTILES => return Cursor::Proyectil,
+        SKILL_PROYECTILES | SKILL_ARROJADIZAS => return Cursor::Proyectil,
         SKILL_ROBAR => return Cursor::Robar,
         SKILL_DOMAR => return Cursor::Domar,
         0 => {}
@@ -86,6 +90,7 @@ pub fn grh_herramienta(skill: u8) -> i32 {
         SKILL_TALAR => 565,                    // Hacha de Leñador
         SKILL_HERRERIA | SKILL_FUNDIR => 726,  // Martillo de Herrero
         SKILL_CARPINTERIA => 607,              // Serrucho
+        SKILL_BOTANICA => 982,                 // Tijeras
         _ => 0,
     }
 }
@@ -297,6 +302,7 @@ mod tests {
         assert_eq!(elegir(0, false, Sobre::Nada), Cursor::Normal);
         assert_eq!(elegir(SKILL_MAGIA, true, Sobre::Npc), Cursor::Hechizo);
         assert_eq!(elegir(SKILL_PROYECTILES, false, Sobre::Nada), Cursor::Proyectil);
+        assert_eq!(elegir(SKILL_ARROJADIZAS, false, Sobre::Nada), Cursor::Proyectil);
         assert_eq!(elegir(SKILL_PESCA, false, Sobre::Nada), Cursor::Trabajo(SKILL_PESCA));
         assert_eq!(elegir(SKILL_ROBAR, false, Sobre::Nada), Cursor::Robar);
         assert_eq!(elegir(SKILL_DOMAR, false, Sobre::Nada), Cursor::Domar);
@@ -307,7 +313,7 @@ mod tests {
 
     #[test]
     fn herramientas() {
-        for s in [SKILL_PESCA, SKILL_MINERIA, SKILL_TALAR, SKILL_HERRERIA, SKILL_FUNDIR, SKILL_CARPINTERIA] {
+        for s in [SKILL_PESCA, SKILL_MINERIA, SKILL_TALAR, SKILL_HERRERIA, SKILL_FUNDIR, SKILL_CARPINTERIA, SKILL_BOTANICA] {
             assert!(grh_herramienta(s) > 0);
         }
         assert_eq!(grh_herramienta(SKILL_MAGIA), 0);

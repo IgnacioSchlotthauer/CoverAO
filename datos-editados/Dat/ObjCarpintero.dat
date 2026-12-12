@@ -1,92 +1,70 @@
+' Objetos que fabrica el carpintero
+' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumObjs=30
+NumObjs=22
 
-[OBJ1] 'Flecha
-Index=480
+[Obj1] ' Caña de Pesca
+Index=881
 
-[OBJ2] 'Flecha +1
-Index=551
+[Obj2] ' Red de Pesca
+Index=138
 
-[OBJ3] 'Flecha +2
-Index=552
-
-[OBJ4] 'Flecha +3
-Index=553
-
-[OBJ5] 'Laud Mágico
-Index=696
-
-[OBJ6] 'Arco de Cazador
-Index=665
-
-[OBJ7] 'Arco Compuesto Reforzado
-Index=664
-
-[OBJ8] 'Arco compuesto
-Index=479
-
-[OBJ9] 'Arco Simple Reforzado
-Index=663
-
-[OBJ10] 'Arco simple
+[Obj3] ' Arco de Cazador
 Index=478
 
-[OBJ11] 'Barca
-Index=474
+[Obj4] ' Arco Reforzado
+Index=709
 
-[OBJ12] 'Galera
-Index=475
+[Obj5] ' Arco Caza Demonios
+Index=666
 
-[OBJ13] 'Galeón
-Index=476
+[Obj6] ' Arco Élfico
+Index=899
 
-[OBJ14] 'Tambor
-Index=362
+[Obj7] ' Flecha
+Index=480
 
-[OBJ15] 'Laud
+[Obj8] ' Flecha Envenenante
+Index=1083
+
+[Obj9] ' Flecha +1
+Index=551
+
+[Obj10] ' Flecha +2
+Index=552
+
+[Obj11] ' Flecha +3
+Index=553
+
+[Obj12] ' Flecha Explosiva
+Index=1082
+
+[Obj13] ' Flecha Incendiaria
+Index=1084
+
+[Obj14] ' Flecha Paralizante
+Index=1085
+
+[Obj15] ' Flecha Eléctrica
+Index=1086
+
+[Obj16] ' Laúd
 Index=469
 
-[OBJ16] 'Flauta
+[Obj17] ' Flauta
 Index=540
 
-[OBJ17] 'Cuchara
-Index=402
-
-[OBJ18] 'Silla
+[Obj18] ' Barca
 Index=474
 
-[OBJ19] 'Silla
-Index=470
+[Obj19] ' Galera
+Index=475
 
-[OBJ20] 'Butaca
-Index=402
+[Obj20] ' Galeón
+Index=476
 
-[OBJ21] 'Banqueta
-Index=799
+[Obj21] ' Cuchara de Madera
+Index=163
 
-[OBJ22] 'Mueble Rústico 
+[Obj22] ' Sillón
 Index=167
-
-[OBJ23] 'Mueble Rústico
-Index=402
-
-[OBJ24] 'Sillón
-Index=748
-
-[OBJ25] 'Sillón
-Index=402
-
-[OBJ26] 'Sillón
-Index=402
-
-[OBJ27] 'Sillón Azul
-Index=402
-
-[OBJ28] 'Sillón Azul Doble
-Index=791
-
-[OBJ29] 'Armario
-Index=800
-
-[OBJ30] 'Caña de Pescar
-Index=138

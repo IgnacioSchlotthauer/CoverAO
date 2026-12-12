@@ -14,7 +14,7 @@ pub mod server;
 
 pub use bytequeue::{ByteQueue, QResult, QueueError, Reader};
 pub use client::ClientPacket;
-pub use extra::{MiembroParty, PaqueteExtra};
+pub use extra::{Carta, MiembroParty, PaqueteExtra, PaqueteExtraCliente};
 pub use server::ServerPacket;
 
 /// Resultado de intentar decodificar el próximo paquete de `incomingData`.
@@ -94,8 +94,10 @@ pub fn decode_client_compat(data: &[u8], sin_hogar: bool) -> Decoded {
 /// `crates/ao-client/ESTADO.md`.
 pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// Versión del saludo del cliente nuevo. 2: entiende los paquetes de [`extra`]
-/// (`PosicionesParty`); el servidor no se los manda a un cliente nuevo más viejo.
-pub const VERSION_CLIENTE_NUEVO: u8 = 2;
+/// (`PosicionesParty`); el servidor no se los manda a un cliente nuevo más viejo. 3: entiende
+/// `CorreoBandeja`/`CorreoAviso` y manda los [`extra::PaqueteExtraCliente`] (comandos de chat
+/// nuevos y correo, D-175..D-179); el servidor no los acepta de una conexión con versión menor.
+pub const VERSION_CLIENTE_NUEVO: u8 = 3;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

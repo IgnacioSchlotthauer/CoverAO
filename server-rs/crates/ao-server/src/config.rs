@@ -334,6 +334,30 @@ pub struct Compat {
     /// Resistencia mágica de objetos "(RM)" y skill Resistencia Mágica (D-146).
     #[serde(default = "yes")]
     pub resistencia_magica: bool,
+    /// Herramientas reconocidas por la clave `Herramienta=` de obj.dat (D-161).
+    #[serde(default = "yes")]
+    pub herramientas_por_propiedad: bool,
+    /// Botánica, Alquimia y Sastrería de CoverAO V0.9 (D-162..D-164).
+    #[serde(default = "yes")]
+    pub alquimia_sastreria: bool,
+    /// Armas arrojadizas (`SubTipo=5`) a distancia con la skill Armas Arrojadizas (D-165).
+    #[serde(default = "yes")]
+    pub arrojadizas: bool,
+    /// Chat global y de facción para jugadores (D-175).
+    #[serde(default = "yes")]
+    pub chat_global: bool,
+    /// `/TRANSFERIR` oro de banco a banco (D-176).
+    #[serde(default = "yes")]
+    pub transferir_oro: bool,
+    /// Correo de V0.9 con el cliente nuevo (D-177).
+    #[serde(default = "yes")]
+    pub correo: bool,
+    /// `/RETAR` 1 contra 1 en la sala de duelos (D-178).
+    #[serde(default = "yes")]
+    pub retos: bool,
+    /// Subastas con el Subastador (D-179).
+    #[serde(default = "yes")]
+    pub subastas: bool,
 }
 
 fn d_mapa_duelo() -> i16 {
@@ -415,6 +439,14 @@ impl Default for Compat {
             susurro_sin_destino: true,
             hechizos_v09: true,
             resistencia_magica: true,
+            herramientas_por_propiedad: true,
+            alquimia_sastreria: true,
+            arrojadizas: true,
+            chat_global: true,
+            transferir_oro: true,
+            correo: true,
+            retos: true,
+            subastas: true,
         }
     }
 }

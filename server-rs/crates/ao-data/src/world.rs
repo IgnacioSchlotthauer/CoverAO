@@ -69,6 +69,10 @@ pub struct GameData {
     pub armas_herrero: Vec<i16>,
     pub armaduras_herrero: Vec<i16>,
     pub obj_carpintero: Vec<i16>,
+    /// `Dat/ObjDruida.dat` (pociones de Alquimia, D-163). Vacío si no existe.
+    pub obj_druida: Vec<i16>,
+    /// `Dat/ObjSastre.dat` (ropa de Sastrería, D-164). Vacío si no existe.
+    pub obj_sastre: Vec<i16>,
     pub balance: Balance,
     pub num_maps: i16,
     pub map_path: String,
@@ -145,6 +149,8 @@ impl GameData {
             "LoadObjCarpintero",
             load_obj_carpintero(paths, &mut d.obj_carpintero)
         );
+        step!("LoadObjDruida", load_obj_druida(paths, &mut d.obj_druida));
+        step!("LoadObjSastre", load_obj_sastre(paths, &mut d.obj_sastre));
         step!("LoadBalance", load_balance(paths, &mut d.balance));
         let maps = if d.server_ini.boot_del_backup != 0 {
             load_all_maps_backup(paths)

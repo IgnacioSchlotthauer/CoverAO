@@ -1068,7 +1068,7 @@ impl World {
     /// "sólo desde el mapa 1" y al chequeo de cárcel con el mapa 66 (`Prision.map` es 47,
     /// General.bas:204): se entra desde cualquier zona segura (la misma regla que la runa,
     /// D-075), nunca preso, navegando, montado, comerciando ni estando ya en la otra sala.
-    fn rechazo_sala(&self, ui: i16) -> VbResult<Option<&'static str>> {
+    pub(crate) fn rechazo_sala(&self, ui: i16) -> VbResult<Option<&'static str>> {
         let u = &self.users[ui as usize];
         Ok(if u.pos.map == crate::worldsave::PRISION.map || u.counters.pena > 0 {
             Some("No podés ir a la sala desde la cárcel.")

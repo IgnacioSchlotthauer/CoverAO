@@ -445,7 +445,8 @@ Dónde: **S** servidor (`ao-game`, con opción `[compat]` como las D-0xx), **C**
 #24 (D-105, textos), #28 (D-105, salvo 861/868 que el servidor no carga), #30 (D-103), #44 (D-104).
 Falta la parte de cliente de #5 (confirmación; el servidor pide `/RETIRAR` dos veces) y elegir el
 hogar al crear el personaje (hoy los clientes mandan siempre Nix: todos nacen imperiales).
-Pendientes de servidor/datos: #21, #22, #25-#27, #29, #31 y #38 (piden paquetes nuevos y cliente),
+Pendientes de servidor/datos: #25-#27 (piden paquetes nuevos y cliente; #21, #22, #29, #31 y #38
+quedaron hechos en D-175..D-179),
 #50 y #51 (decisiones del dueño), y `PuedeAyudar` de #6.
 
 ### P0 — hoy no se puede jugar el sistema

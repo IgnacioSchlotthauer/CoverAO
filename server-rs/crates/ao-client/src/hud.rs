@@ -29,6 +29,8 @@ const INT_USAR_DOBLE: f64 = 0.125;
 
 const SKILL_MAGIA: u8 = 8;
 const SKILL_PROYECTILES: u8 = 6;
+/// Armas arrojadizas (D-165): mismo intervalo que el arco.
+const SKILL_ARROJADIZAS: u8 = 5;
 
 impl App {
     /// Tecla asignada a una acción. Con WASD prendido, W/A/S/D son para caminar: si la acción
@@ -254,7 +256,7 @@ impl App {
                 }
                 self.iv.hechizo = t + INT_HECHIZO;
                 self.iv.atacar = self.iv.atacar.max(t + 0.3);
-            } else if skill == SKILL_PROYECTILES {
+            } else if skill == SKILL_PROYECTILES || skill == SKILL_ARROJADIZAS {
                 if t < self.iv.flechas {
                     return;
                 }
@@ -434,12 +436,22 @@ impl App {
         self.ui.clasico = self.cfg.clasica();
         self.zonas_prev = std::mem::take(&mut self.zonas);
         let tapado = self.zonas_prev.iter().any(|z| z.contiene(self.ui.mouse)) || self.v.alguna_modal() || !self.mensajes.is_empty();
-        let guardado = (self.ui.click, self.ui.click_der, self.ui.doble_click, self.ui.rueda);
+        // Si al empezar el cuadro había una ventana que toma el teclado o un campo con el
+        // cursor, las teclas de este cuadro son de ella aunque la ventana se cierre ahora: antes
+        // el Enter que aceptaba "Cantidad a dejar" abría además el chat (y Escape, etc.).
+        let teclado_tomado = self.v.alguna_modal() || !self.mensajes.is_empty() || self.ui.foco.is_some();
+        let guardado = (self.ui.click, self.ui.click_der, self.ui.doble_click, self.ui.rueda, self.ui.mouse);
         if tapado {
             self.ui.click = false;
             self.ui.click_der = false;
             self.ui.doble_click = false;
             self.ui.rueda = 0.0;
+            // Lo de abajo de una ventana tampoco se resalta ni muestra su ayuda (antes el nombre
+            // del objeto del piso o del mapa aparecía encima de Opciones). Si se está
+            // arrastrando un atajo, el mouse sigue (para dibujarlo y poder soltarlo).
+            if self.arrastre.is_none() {
+                self.ui.mouse = vec2(-10_000.0, -10_000.0);
+            }
         }
         if self.cfg.clasica() {
             self.dibujar_clasica(ms);
@@ -454,7 +466,7 @@ impl App {
             self.dibujar_minimapa();
         }
         if tapado {
-            (self.ui.click, self.ui.click_der, self.ui.doble_click, self.ui.rueda) = guardado;
+            (self.ui.click, self.ui.click_der, self.ui.doble_click, self.ui.rueda, self.ui.mouse) = guardado;
         }
         // Ventanas (por encima de todo).
         self.ventanas();
@@ -468,7 +480,7 @@ impl App {
         let modal = self.v.alguna_modal() || !self.mensajes.is_empty() || self.conectando;
         let chat_cerrado = std::mem::take(&mut self.chat_cerrado);
         self.atender_zona();
-        if !self.escribiendo && !modal && self.ui.foco.is_none() && !chat_cerrado {
+        if !self.escribiendo && !modal && !teclado_tomado && self.ui.foco.is_none() && !chat_cerrado {
             self.atender_mensajes_rapidos();
             self.teclado_juego();
             // Como `CheckKeys`: no se camina comerciando ni con la bóveda abierta.
@@ -589,6 +601,19 @@ impl App {
                 self.v.cartel = None;
             }
         }
+        // Nombre del mapa al entrar: aparece arriba al medio y se desvanece.
+        if let Some((nombre, hasta)) = self.cartel_mapa.clone() {
+            let falta = hasta - get_time();
+            if falta <= 0.0 {
+                self.cartel_mapa = None;
+            } else {
+                let alfa = (falta.min(1.0) as f32).clamp(0.0, 1.0);
+                let tam = 22.0;
+                let w = self.ui.ancho_texto_ex(&nombre, tam, true);
+                let x = vista.x + (vista.w - w) / 2.0;
+                self.ui.texto_contorno(&nombre, x, vista.y + 28.0, tam, Color::new(1.0, 0.86, 0.45, alfa), true);
+            }
+        }
         // Estados sobre la vista.
         let mut y = vista.y + 4.0;
         let estados = [
@@ -678,6 +703,29 @@ impl App {
         if self.consola_scroll > 0 && !clasica {
             self.ui.texto_ex("▼ más nuevos (rueda del mouse)", a.x + a.w - 190.0, a.y + a.h - 15.0, 11.0, ui::C_TITULO, false);
         }
+        if clasica {
+            if filas.is_empty() {
+                // Solapa sin nada todavía (Combate o Global al entrar): que no parezca rota.
+                let t = match filtro {
+                    Some(Canal::Combate) => "Acá aparecen los golpes, hechizos y daños.",
+                    Some(Canal::Global) => "Acá aparece el chat global. Con esta solapa elegida, lo que escribís va al global.",
+                    _ => "",
+                };
+                self.ui.texto_ex(t, a.x + 3.0, a.y + 3.0, tam, Color::new(0.55, 0.55, 0.55, 1.0), false);
+            }
+            if self.consola_scroll > 0 {
+                // Leyendo mensajes viejos: aviso abajo a la derecha (rueda para volver).
+                let t = "▼ hay mensajes más nuevos";
+                let w = self.ui.ancho_texto_ex(t, 10.0, true);
+                let b = r(a.x + a.w - w - 10.0, a.y + a.h - 15.0, w + 8.0, 13.0);
+                self.ui.rect(b, Color::new(0.0, 0.0, 0.3, 0.85));
+                self.ui.texto_ex(t, b.x + 4.0, b.y + 1.0, 10.0, Color::new(1.0, 0.9, 0.6, 1.0), true);
+                if b.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
+                    self.ui.click_usado = true;
+                    self.consola_scroll = 0;
+                }
+            }
+        }
     }
 
     pub fn dibujar_chat(&mut self, a: R) {
@@ -715,6 +763,8 @@ impl App {
                         self.historial.remove(0);
                     }
                     self.historial_i = self.historial.len();
+                    // Al hablar se vuelve a lo último de la consola (si se estaba leyendo atrás).
+                    self.consola_scroll = 0;
                     self.comando(&linea);
                 }
             } else if self.ui.escape {
@@ -821,7 +871,7 @@ impl App {
                 format!("{:.2}%", exp as f64 * 100.0 / elu as f64)
             }
         } else {
-            "¡Nivel maximo!".into()
+            "¡Nivel máximo!".into()
         };
         self.ui.barra(r(x0, 44.0, 220.0, 13.0), exp as f32, elu.max(1) as f32, Color::from_rgba(200, 170, 40, 255), &texto_exp);
 

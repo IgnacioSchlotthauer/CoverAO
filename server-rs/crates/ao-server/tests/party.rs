@@ -11,7 +11,11 @@ fn data_dir() -> PathBuf {
 }
 
 fn mundo() -> World {
-    let save = std::env::temp_dir().join(format!("coverao-party-{}", std::process::id()));
+    // Una carpeta por mundo: los tests corren en paralelo y se borraban la carpeta entre sí.
+    use std::sync::atomic::{AtomicU32, Ordering};
+    static N: AtomicU32 = AtomicU32::new(0);
+    let n = N.fetch_add(1, Ordering::SeqCst);
+    let save = std::env::temp_dir().join(format!("coverao-party-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&save);
     let toml = format!(
         "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n",

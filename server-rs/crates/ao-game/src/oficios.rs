@@ -131,7 +131,7 @@ impl World {
     /// seguida, como el VB6) o, con `avisos_trabajo` (D-110), también si pasaron
     /// [`REPETIR_AVISO_TRABAJO`] ms desde el último, para que cada intento muestre algo sin
     /// llenar la consola con el macro de trabajo.
-    fn mensaje_trabajo(&mut self, ui: i16, codigo: u8, msg: &str) {
+    pub(crate) fn mensaje_trabajo(&mut self, ui: i16, codigo: u8, msg: &str) {
         if !self.opts.avisos_trabajo {
             return self.mensaje_unico(ui, codigo, msg);
         }
@@ -146,17 +146,10 @@ impl World {
     }
 
     /// ¿`oi` es una herramienta de trabajo que se usa equipada (caña, red, hacha, piquete,
-    /// martillo, serrucho)?
+    /// martillo, serrucho; con D-161/D-162 también por `Herramienta=` y tijeras, olla y
+    /// costurero)? Ver [`World::herramienta_de`].
     pub fn es_herramienta_trabajo(&self, oi: i16) -> bool {
-        matches!(
-            oi,
-            items::CANA_PESCA
-                | items::RED_PESCA
-                | items::HACHA_LENADOR
-                | items::PIQUETE_MINERO
-                | items::MARTILLO_HERRERO
-                | items::SERRUCHO_CARPINTERO
-        ) || (self.opts.cana_de_pesca && oi == items::CANA_PESCA_COVERAO)
+        self.herramienta_de(oi) != 0
     }
 
     /// Con `avisos_trabajo` (D-110): dice qué herramienta hace falta equipar.
@@ -421,8 +414,7 @@ impl World {
         let skill_ok =
             self.skill_de(ui, skill::CARPINTERIA) as i16 >= self.obj(item)?.sk_carpinteria;
         let lista = self.data.obj_carpintero.contains(&item);
-        let serrucho =
-            self.users[ui as usize].invent.weapon_eqp_obj_index == items::SERRUCHO_CARPINTERO;
+        let serrucho = self.herramienta_equipada(ui) == ao_data::objs::herramienta::SERRUCHO;
         if !(tiene && skill_ok && lista && serrucho) {
             return Ok(());
         }
@@ -1005,6 +997,10 @@ impl World {
 
     /// `HandleCraftCarpenter` (Protocol.bas:2319).
     pub fn handle_craft_carpenter(&mut self, ui: i16, item: i16) -> VbResult<()> {
+        // D-163/D-164: el cliente nuevo pide las pociones y la ropa por acá.
+        if item >= 1 && self.craft_oficio_v09(ui, item)? {
+            return Ok(());
+        }
         if item < 1 || self.obj(item)?.sk_carpinteria == 0 {
             return Ok(());
         }
@@ -1077,15 +1073,15 @@ impl World {
         match sk {
             skill::PESCA => {
                 const SIN_CANA: &str = "Para pescar tenés que tener equipada la caña o la red de pesca.";
-                let mut arma = self.users[ui as usize].invent.weapon_eqp_obj_index;
+                use ao_data::objs::herramienta as h;
+                let arma = self.users[ui as usize].invent.weapon_eqp_obj_index;
                 if arma == 0 {
                     self.aviso_herramienta(ui, SIN_CANA);
                     return Ok(());
                 }
-                // D-108: la caña de CoverAO pesca como la `CAÑA_PESCA` del VB6.
-                if self.opts.cana_de_pesca && arma == items::CANA_PESCA_COVERAO {
-                    arma = items::CANA_PESCA;
-                }
+                // D-108: la caña de CoverAO pesca como la `CAÑA_PESCA` del VB6; D-161: también
+                // cualquier objeto con `Herramienta=3` (caña) o `4` (red).
+                let herr = self.herramienta_de(arma);
                 if !self.intervalo_permite_trabajar(ui, true) {
                     return Ok(());
                 }
@@ -1099,9 +1095,9 @@ impl World {
                     return Ok(());
                 }
                 if self.hay_agua(pos.map, x, y) {
-                    match arma {
-                        items::CANA_PESCA => self.do_pescar(ui),
-                        items::RED_PESCA => {
+                    match herr {
+                        h::CANA => self.do_pescar(ui),
+                        h::RED => {
                             if dist > 2 {
                                 self.write_console_msg(
                                     1,
@@ -1173,7 +1169,7 @@ impl World {
                     self.write_console_msg(1, ui, "Deberías equiparte el hacha.", font::INFO);
                     return Ok(());
                 }
-                if arma != items::HACHA_LENADOR {
+                if self.herramienta_de(arma) != ao_data::objs::herramienta::HACHA {
                     self.aviso_herramienta(ui, "Para talar tenés que tener equipada el hacha de leñador.");
                     return Ok(());
                 }
@@ -1200,7 +1196,7 @@ impl World {
                     return Ok(());
                 }
                 let arma = self.users[ui as usize].invent.weapon_eqp_obj_index;
-                if arma == 0 || arma != items::PIQUETE_MINERO {
+                if arma == 0 || self.herramienta_de(arma) != ao_data::objs::herramienta::PIQUETE {
                     self.aviso_herramienta(ui, "Para minar tenés que tener equipado el piquete de minero.");
                     return Ok(());
                 }
@@ -1223,6 +1219,9 @@ impl World {
                 } else {
                     self.write_console_msg(1, ui, "Ahí no hay ningun yacimiento.", font::INFO);
                 }
+            }
+            skill::BOTANICA if self.opts.alquimia_sastreria => {
+                self.work_left_click_botanica(ui, x, y)?;
             }
             skill::DOMAR => {
                 self.look_at_tile(ui, pos.map, x, y)?;

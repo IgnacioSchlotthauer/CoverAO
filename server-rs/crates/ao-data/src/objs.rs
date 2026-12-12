@@ -103,6 +103,56 @@ pub struct ObjData {
     pub refuerzo: u8,
     pub log: u8,
     pub no_log: u8,
+    /// D-161: `Herramienta=` (clave nueva de CoverAO): qué trabajo hace el objeto equipado
+    /// (ver [`herramienta`]). 0 = no es herramienta (o se reconoce por su número, como el VB6).
+    pub herramienta: u8,
+    /// D-163: `SkPociones` (skill de Alquimia que pide) y `Raices` (raíces que gasta), como V0.9.
+    pub sk_pociones: i16,
+    pub raices: i16,
+    /// D-164: `SkSastreria` y las pieles que gasta (`PielLobo`, `PielOsoPardo`,
+    /// `PielOsoPolar`), como V0.9 (que lee las dos de oso cruzadas; acá se leen por su nombre).
+    pub sk_sastreria: i16,
+    pub piel_lobo: i16,
+    pub piel_oso_pardo: i16,
+    pub piel_oso_polar: i16,
+}
+
+/// Valores de `Herramienta=` en `obj.dat` (D-161). Un objeto nuevo con una de estas claves hace
+/// ese trabajo equipado, sin depender de su número.
+pub mod herramienta {
+    /// Talar árboles (leña).
+    pub const HACHA: u8 = 1;
+    /// Minar yacimientos.
+    pub const PIQUETE: u8 = 2;
+    /// Pescar de a un pez.
+    pub const CANA: u8 = 3;
+    /// Pescar con red (varios peces, al lado del agua).
+    pub const RED: u8 = 4;
+    /// Herrería en el yunque (y fundir en la fragua).
+    pub const MARTILLO: u8 = 5;
+    /// Carpintería.
+    pub const SERRUCHO: u8 = 6;
+    /// Botánica: juntar raíces de los árboles.
+    pub const TIJERAS: u8 = 7;
+    /// Alquimia: preparar pociones con raíces.
+    pub const OLLA: u8 = 8;
+    /// Sastrería: coser ropa con pieles.
+    pub const COSTURERO: u8 = 9;
+    /// Nombre para mensajes y el editor.
+    pub fn nombre(h: u8) -> &'static str {
+        match h {
+            HACHA => "hacha de leñador",
+            PIQUETE => "piquete de minero",
+            CANA => "caña de pescar",
+            RED => "red de pesca",
+            MARTILLO => "martillo de herrero",
+            SERRUCHO => "serrucho",
+            TIJERAS => "tijeras",
+            OLLA => "olla",
+            COSTURERO => "costurero",
+            _ => "",
+        }
+    }
 }
 
 /// Resultado de `LoadOBJData`.
@@ -370,6 +420,15 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     if o.sk_carpinteria > 0 {
         o.madera = vi(&g("Madera"))?;
     }
+    // Claves de CoverAO V0.9 / D-161 que el VB6 no lee: un valor raro vale 0 (no corta la carga).
+    let n = |k: &str| vi(&g(k)).unwrap_or(0);
+    o.herramienta = n("Herramienta").clamp(0, 255) as u8;
+    o.sk_pociones = n("SkPociones");
+    o.raices = n("Raices");
+    o.sk_sastreria = n("SkSastreria");
+    o.piel_lobo = n("PielLobo");
+    o.piel_oso_pardo = n("PielOsoPardo");
+    o.piel_oso_polar = n("PielOsoPolar");
     Ok(())
 }
 

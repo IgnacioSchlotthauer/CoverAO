@@ -56,6 +56,32 @@ impl World {
                 self.users[ui as usize].cliente_nuevo_version = version;
                 continue;
             }
+            // D-175: paquetes que sólo manda el cliente nuevo (versión ≥ 3). De cualquier otra
+            // conexión el ID es desconocido y se corta más abajo, como en el VB6.
+            if self.users[ui as usize].cliente_nuevo
+                && ao_protocol::PaqueteExtraCliente::es_extra(packet_id)
+            {
+                match self.paquete_extra_cliente(ui) {
+                    Some(true) => {
+                        if self.users[ui as usize].conn_id != conn {
+                            return;
+                        }
+                        if self.users[ui as usize].incoming_data.is_empty() {
+                            self.flush_buffer(ui);
+                            return;
+                        }
+                        continue;
+                    }
+                    Some(false) => {
+                        self.flush_buffer(ui);
+                        return;
+                    }
+                    None => {
+                        self.close_socket(ui, true);
+                        return;
+                    }
+                }
+            }
             let sin_hogar = self.opts.cliente_sin_hogar && !self.users[ui as usize].cliente_nuevo;
             // El `packetID <= LAST_CLIENT_PACKET_ID` del VB6 compara el ID del enum del
             // servidor: con el exe sin `Hogar` (D-064) hay que traducirlo antes (si no, el
@@ -140,6 +166,37 @@ impl World {
                 return;
             }
         }
+    }
+
+    /// D-175: decodifica y atiende un [`ao_protocol::PaqueteExtraCliente`]. `Some(true)`: se
+    /// consumió; `Some(false)`: faltan datos; `None`: hay que cortar la conexión (sin loguear,
+    /// versión vieja o datos inválidos).
+    fn paquete_extra_cliente(&mut self, ui: i16) -> Option<bool> {
+        let u = &self.users[ui as usize];
+        if !u.flags.user_logged
+            || u.cliente_nuevo_version < ao_protocol::PaqueteExtraCliente::VERSION_MINIMA
+        {
+            return None;
+        }
+        let mut r = ao_protocol::Reader::new(u.incoming_data.as_slice());
+        let p = match ao_protocol::PaqueteExtraCliente::decode(&mut r) {
+            Ok(Some(p)) => p,
+            Err(ao_protocol::QueueError::NotEnoughData) => return Some(false),
+            _ => return None,
+        };
+        let n = r.consumed();
+        let u = &mut self.users[ui as usize];
+        u.incoming_data.remove(n);
+        u.counters.idle_count = 0;
+        if let Err(e) = self.handle_extra_cliente(ui, p) {
+            tracing::error!(
+                "Error: {} [{}] - UserIndex: {} - producido al manejar un paquete extra",
+                e.number(),
+                e,
+                ui
+            );
+        }
+        Some(true)
     }
 
     fn dispatch(&mut self, ui: i16, p: ClientPacket) -> VbResult<Flow> {
@@ -693,7 +750,7 @@ impl World {
             }
         }
         let w = self.users[ui as usize].invent.weapon_eqp_obj_index;
-        if w > 0 && self.obj(w)?.proyectil == 1 {
+        if w > 0 && (self.obj(w)?.proyectil == 1 || self.arrojadiza(w)) {
             self.write_console_msg(
                 1,
                 ui,
@@ -929,6 +986,7 @@ impl World {
         }
         self.cancel_exit(ui);
         match sk {
+            skill::ARROJADIZAS if self.opts.arrojadizas => self.lanzar_arrojadiza(ui, x, y)?,
             skill::PROYECTILES => {
                 if !self.intervalo_permite_atacar(ui, false) {
                     return Ok(());

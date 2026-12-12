@@ -167,6 +167,38 @@ clic en el inventario.
 - **Comerciar / bóveda**: clic en el NPC y `/COMERCIAR` o `/BOVEDA` (o doble clic en él). Mientras
   la ventana está abierta no se camina, como antes.
 
+## Chat global, correo, retos y subastas
+
+Sólo con este cliente (el viejo no tiene cómo mandarlos).
+
+- **Chat global**: `/GLOBAL texto` le escribe a todo el servidor; sale en la pestaña *Global* de la
+  consola. Con la pestaña *Global* elegida, lo que escribís sin `/` va directo al global. Hay que
+  ser nivel 5 y esperar 10 segundos entre mensajes, y no se repite el mismo mensaje.
+- **Chat de tu ejército**: `/FMSG texto` (Armada Real, Legión Oscura o Milicia).
+- **Transferir oro**: hacé clic en un banquero y escribí `/TRANSFERIR nombre cantidad`. Pasa oro
+  de tu cuenta del banco a la del otro personaje, aunque no esté conectado; el juego te pregunta
+  antes de hacerlo y al otro le llega una carta del banco.
+- **Correo**: hacé clic en un banquero y escribí `/CORREO` para abrir la ventana de correo (no te
+  alejes más de 3 pasos mientras la usás). Arriba están tus cartas (`*` sin
+  leer, `+` con algo adjunto): elegí una para leerla, *Guardar Item* retira el objeto y el oro que
+  trae y *Borrar* la tira (primero hay que retirar lo adjunto). Abajo escribís una carta nueva:
+  destinatario, mensaje y, si querés, un objeto del inventario con su cantidad y oro. Mandar una
+  carta cuesta 1750 monedas; cada personaje guarda hasta 10. Llega aunque el otro no esté
+  conectado y al entrar al juego te avisa si tenés cartas nuevas. Lejos del banco, `/CORREO` sólo dice cuántas
+  tenés.
+- **Reto 1 contra 1**: `/RETAR nombre` (o `/RETAR nombre 5000` para apostar oro). El otro acepta
+  escribiendo `/RETAR tunombre` antes de un minuto. Los dos tienen que estar en una ciudad (zona
+  segura), vivos y con el oro de la apuesta encima. Van a la sala de duelos; el que gana se lleva
+  todo y los dos vuelven a donde estaban (el que pierde, muerto pero sin perder nada). Salir del
+  juego es rendirse; a los 5 minutos es empate y se devuelve la apuesta.
+- **Subastas**: hacé clic en un Subastador, elegí un objeto del inventario y escribí `/SUBASTAR
+  precio` (o `/SUBASTAR precio cantidad`). Cualquiera oferta desde donde esté con `/OFERTAR monto`
+  (cada oferta tiene que superar a la anterior en un 5 %). `/SUBASTA` muestra cómo va. Dura 3
+  minutos; al terminar el objeto le llega por correo al ganador y el oro al vendedor. Si te
+  superan la oferta, tu oro vuelve por correo.
+- **GMs**: `/MUTEGLOBAL nombre minutos` silencia a alguien del global y de `/FMSG` (0 minutos lo
+  vuelve a habilitar) y `/ACTIVARGLOBAL` prende o apaga el global.
+
 ## Mapa del mundo
 
 Se abre con clic en el minimapa (o Opciones → *Mapa del juego*). Arriba hay pestañas:
@@ -192,31 +224,52 @@ con su nombre en el mapa del mundo; los que están en otra pestaña se listan ar
 Equipate la herramienta (caña o red de pesca, hacha de leñador, piquete de minero), usala (doble
 clic o U) y aparece el cursor de trabajo: hacé clic en el agua, el árbol o el yacimiento, parado
 al lado. Si falta algo el juego te dice qué (herramienta sin equipar, herramienta equivocada).
-Con el martillo de herrero se hace clic en el yunque y con el serrucho se abre la carpintería;
-sólo se listan las cosas que tu skill ya te deja fabricar.
+Con el martillo de herrero se hace clic en el yunque (armas, herramientas, armaduras, cascos y
+escudos) y con el serrucho se abre la carpintería (arcos, flechas, cañas, barcas...); sólo se
+listan las cosas que tu skill ya te deja fabricar.
+
+- **Botánica**: con las **tijeras** equipadas, usalas y hacé clic en un árbol (fuera de las
+  ciudades) para juntar **raíces**. Los druidas juntan más.
+- **Alquimia**: equipate la **olla** y usala: se abre la ventana con las pociones que sabés
+  preparar, los materiales (raíces) y la cantidad. Elegí una y **Construir**.
+- **Sastrería**: lo mismo con el **costurero**: ropa hecha con pieles de lobo, oso pardo y oso
+  polar (las tiran esas criaturas y las vende el Vendedor general).
+- Las tijeras y la olla las vende el Alquimista; el costurero, el Vendedor general.
+- **Dagas arrojadizas**: equipá la pila de dagas, usala (doble clic o U) y hacé clic en el
+  blanco, como con el arco. Cada tiro gasta una daga y sube la skill Armas arrojadizas.
 
 ## Estadísticas
 
 La ventana de siempre: atributos, reputación y skills. Si tenés puntos libres, las flechitas al
-lado de cada skill suman o restan; **Guardar** los asigna (cerrar sin guardar los descarta).
+lado de cada skill suman o restan (se iluminan al pasar el mouse; con **Shift** van de a 10);
+**Guardar** (se marca cuando hay skills repartidos) los asigna (cerrar sin guardar los descarta).
+
+**Escape** cierra la ventana que esté abierta (aunque tengas el cursor en uno de sus campos); en
+el comercio, la bóveda y el comercio entre usuarios es como tocar *Salir*.
 
 ## Opciones (F5)
 
 Con la interfaz clásica es una ventana con solapas (como el Argentum Online de referencia):
-- **Jugabilidad**: *Interfaz clásica*, nombres de los personajes, preguntar la cantidad al tirar,
-  recordar la cuenta, buscar actualizaciones, mostrar FPS; *Las flechas caminan* y *WASD también
-  camina*; *Barra de atajos*; dirección y puerto del servidor; **Mapa del juego**, ayuda, página
-  web y cambiar la contraseña.
+- **Jugabilidad**: a la izquierda la *Interfaz* (interfaz clásica, nombres de los personajes,
+  **nombre del mapa al entrar** —aparece arriba unos segundos al cambiar de mapa—, barra de
+  atajos, mostrar FPS, consejo al entrar) y a la derecha lo *General* (preguntar la cantidad al
+  tirar, recordar la cuenta, buscar actualizaciones, *Las flechas caminan* y *WASD también
+  camina*); abajo la dirección y el puerto del servidor y los botones **Mapa del juego**,
+  *Ayuda*, *Página web*, *Cambiar contraseña*, *Mensajes predefinidos* y *Ver un consejo*. Al
+  pasar el mouse por "Los cambios se guardan en coverao.toml" se ven las carpetas del juego.
 - **Cuenta**: cambiar la contraseña (actual, nueva y repetirla). Sólo con un personaje en juego.
   ⚠ Por ahora el servidor guarda la contraseña nueva **en mayúsculas**: después de cambiarla
   entrá escribiéndola en mayúsculas (el juego te lo recuerda).
-- **Audio**: efectos y música, cada uno con su volumen.
+- **Audio**: efectos y música, cada uno con su volumen; **Efecto de navegación** (el ruido del
+  agua al andar en barco, como en el viejo) y *Probar un efecto* para oír el volumen elegido.
 - **Video**: *Clásico mejorado* o *Clásico exacto*, suavizado del mundo, pantalla completa,
   sincronización vertical, límite de FPS, el tamaño de la ventana y el cursor.
 - **Teclas**: clic en una acción y apretá la tecla nueva (Escape cancela, Retroceso la borra). En
   rojo las que están repetidas. *Teclas por defecto* vuelve a las del cliente viejo.
-- **Macros**: la tecla y el *Auto-usar* de cada cuadro de macro (ver arriba).
-Abajo, **Aceptar** guarda todo y **Cancelar** deja todo como estaba.
+- **Macros**: la tecla y el *Auto-usar* de cada cuadro de macro (ver arriba); clic en la acción
+  abre *Asignar acción* de ese macro.
+Abajo, **Aceptar** guarda todo y **Cancelar** (o la X, o Escape) deja todo como estaba, también
+el tamaño de la ventana si probaste otro.
 
 Con la interfaz nueva las mismas opciones están en pestañas (Video, Sonido, Teclas, Juego,
 Servidor). El tamaño de la ventana al abrir y el servidor se cambian en `coverao.toml` (o en la

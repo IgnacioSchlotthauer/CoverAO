@@ -190,6 +190,23 @@ impl Red {
         }
     }
 
+    /// Manda un paquete que sólo entiende el servidor nuevo (`ao_protocol::PaqueteExtraCliente`).
+    pub fn enviar_extra(&mut self, p: &ao_protocol::PaqueteExtraCliente) {
+        let Some(s) = self.escritor.as_mut() else {
+            return;
+        };
+        let b = p.bytes();
+        if b.is_empty() {
+            crate::registro::error(&format!("no se pudo codificar {p:?}"));
+            return;
+        }
+        self.enviados += b.len() as u64;
+        if let Err(e) = s.write_all(&b) {
+            crate::registro::error(&format!("no se pudo enviar: {e}"));
+            let _ = s.shutdown(Shutdown::Both);
+        }
+    }
+
     pub fn cerrar(&mut self) {
         if let Some(s) = self.escritor.take() {
             let _ = s.shutdown(Shutdown::Both);

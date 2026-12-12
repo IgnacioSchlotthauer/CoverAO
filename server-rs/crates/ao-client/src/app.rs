@@ -22,15 +22,15 @@ pub const FLAGORO: u8 = MAX_INVENTARIO as u8 + 1;
 
 pub const RAZAS: [&str; 6] = ["Humano", "Elfo", "Drow", "Gnomo", "Enano", "Orco"];
 pub const CLASES: [&str; 18] = [
-    "Clerigo",
+    "Clérigo",
     "Mago",
     "Guerrero",
     "Asesino",
-    "Ladron",
+    "Ladrón",
     "Bardo",
     "Druida",
     "Gladiador",
-    "Paladin",
+    "Paladín",
     "Cazador",
     "Pescador",
     "Herrero",
@@ -39,7 +39,7 @@ pub const CLASES: [&str; 18] = [
     "Carpintero",
     "Sastre",
     "Mercenario",
-    "Nigromonte",
+    "Nigromante",
 ];
 pub const SKILLS: [&str; NUM_SKILLS] = [
     "Tácticas de combate",
@@ -319,6 +319,8 @@ pub struct VOpciones {
     pub claves: [String; 3],
     /// Un botón abrió otra ventana: guardar los cambios y cerrar Opciones.
     pub aceptar: bool,
+    /// Solapa *Macros*: al cerrar, abrir "Asignar acción" de este macro.
+    pub abrir_macro: Option<usize>,
 }
 
 /// Ventana para asignar un macro a una tecla F.
@@ -346,15 +348,24 @@ pub struct VForo {
     pub scroll_texto: usize,
 }
 
-/// `frmCorreo` (el servidor todavía no tiene los paquetes del correo: ver `foro.rs`).
+/// `frmCorreo` con el correo de V0.9 (D-177, C-040; ver `foro.rs`).
 #[derive(Default)]
 pub struct VCorreo {
     pub para: String,
     pub mensaje: String,
     pub cantidad: String,
+    /// Oro adjunto.
+    pub oro: String,
     pub sel_inv: Option<usize>,
     pub scroll_inv: usize,
     pub scroll_msg: usize,
+    /// La bandeja que mandó el servidor (`PaqueteExtra::CorreoBandeja`).
+    pub cartas: Vec<ao_protocol::Carta>,
+    /// Carta elegida.
+    pub sel: Option<usize>,
+    pub scroll_texto: usize,
+    /// Ya llegó alguna bandeja (si no, el servidor no tiene correo).
+    pub con_servidor: bool,
 }
 
 /// `frmPanelGm`.
@@ -400,6 +411,9 @@ pub enum AlConfirmar {
     Comando(String),
     /// `/RETIRAR` sin argumentos: `LeaveFaction`.
     DejarFaccion,
+    /// Mandar un comando del servidor nuevo (`PaqueteExtraCliente::Comando`), p. ej.
+    /// `/TRANSFERIR` después de preguntar.
+    Extra(String),
 }
 
 /// Ventanas del juego (todas opcionales; pueden estar varias abiertas).
@@ -410,6 +424,8 @@ pub struct Ventanas {
     pub comercio_usu: Option<VComercioUsu>,
     pub herrero: Option<VHerrero>,
     pub carpintero: Option<VCarpintero>,
+    /// Alquimia o Sastrería (D-163/D-164, [`crate::oficios`]).
+    pub oficio: Option<crate::oficios::VOficio>,
     pub lista: Option<VLista>,
     pub lider: Option<VLider>,
     pub fundar: Option<VFundar>,
@@ -443,6 +459,8 @@ pub struct Ventanas {
     pub foro: Vec<(String, String)>,
     pub foro_v: Option<VForo>,
     pub correo: Option<VCorreo>,
+    /// Cartas sin leer según el último `PaqueteExtra::CorreoAviso` (D-177).
+    pub correo_sin_leer: u8,
     pub panel_gm: Option<VPanelGm>,
     pub motd: Option<VMotd>,
     pub pregunta: Option<VPregunta>,
@@ -593,6 +611,9 @@ pub struct App {
     pub parche: Option<crate::pantalla::Parche>,
     /// Último mapa del que se avisó la zona (segura / enemiga), ver [`crate::zonas`].
     pub zona_avisada: Option<(i16, crate::zonas::Zona)>,
+    /// Nombre del mapa al que se acaba de entrar y hasta cuándo se muestra ("Nombre en el
+    /// mapa" de `frmOpciones`).
+    pub cartel_mapa: Option<(String, f64)>,
     /// Ya se mostró el consejo del día en esta sesión del programa.
     pub ya_dio_consejo: bool,
     /// Cuadros que faltan para pasar a pantalla completa sin bordes (0 = nada pendiente).
@@ -685,6 +706,7 @@ impl App {
             modo_pantalla: None,
             parche: None,
             zona_avisada: None,
+            cartel_mapa: None,
             ya_dio_consejo: false,
             sin_bordes_en: 0,
         }
@@ -694,6 +716,18 @@ impl App {
         if let Some(red) = self.red.as_mut() {
             red.enviar(p);
         }
+    }
+
+    /// Paquete extra para el servidor nuevo (comandos de chat nuevos y correo, D-175..D-179).
+    pub fn enviar_extra(&mut self, p: ao_protocol::PaqueteExtraCliente) {
+        if let Some(red) = self.red.as_mut() {
+            red.enviar_extra(&p);
+        }
+    }
+
+    /// Un comando de chat que sólo tiene el servidor nuevo (`/GLOBAL`, `/TRANSFERIR`...), sin la barra.
+    pub fn comando_extra(&mut self, texto: impl Into<String>) {
+        self.enviar_extra(ao_protocol::PaqueteExtraCliente::Comando { texto: texto.into() });
     }
 
     pub fn mensaje(&mut self, m: impl Into<String>) {
@@ -768,6 +802,7 @@ impl App {
         self.fabricacion = None;
         self.clave_pedida = None;
         self.zona_avisada = None;
+        self.cartel_mapa = None;
         self.auto_uso = None;
         self.mapa_local_rt = None;
         self.usando_skill = 0;
@@ -880,7 +915,7 @@ mod tests {
     #[test]
     fn nombres() {
         assert_eq!(nombre_raza(1), "Humano");
-        assert_eq!(nombre_clase(18), "Nigromonte");
+        assert_eq!(nombre_clase(18), "Nigromante");
         assert_eq!(nombre_clase(0), "?");
     }
 }

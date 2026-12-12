@@ -32,11 +32,18 @@ const MUERTO: &str = "¡¡Estás muerto!!";
 /// Pregunta antes de `/RETIRAR` sin cantidad (`LeaveFaction`).
 pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un ejército lo abandonás, y si no pertenecés a ninguno dejás tu ciudadanía y pasás a ser renegado. No se puede deshacer.";
 /// Comandos de sistemas que existen en CoverAO V0.9 / InmortalAO / Imperium Clásico y que acá
-/// todavía no tienen paquete en el protocolo (REFERENCIA-IMPERIUM §6: #22, #29, #31, #36, #37,
-/// #38, #47).
-pub const SIN_SERVIDOR: [&str; 14] = [
-    "SUBASTAR", "OFERTAR", "RETAR", "TRANSFERIR", "GLOBAL", "FMSG", "CASAR", "ACEPTO", "DIVORCIO", "AMIGOS", "ADDAMIGO", "DELAMIGO", "BORRARPJ", "RECUPERAR",
-];
+/// todavía no tienen servidor (REFERENCIA-IMPERIUM §6: #36, #37, #47). Subastas, retos,
+/// transferir oro y el chat global y de facción ya los atiende el servidor nuevo (D-175..D-179).
+pub const SIN_SERVIDOR: [&str; 8] = ["CASAR", "ACEPTO", "DIVORCIO", "AMIGOS", "ADDAMIGO", "DELAMIGO", "BORRARPJ", "RECUPERAR"];
+
+/// Comandos que se mandan tal cual al servidor nuevo (`PaqueteExtraCliente::Comando`, D-175):
+/// el servidor los separa y contesta por consola.
+pub const COMANDOS_EXTRA: [&str; 8] = ["GLOBAL", "FMSG", "RETAR", "OFERTAR", "SUBASTA", "CORREO", "MUTEGLOBAL", "ACTIVARGLOBAL"];
+
+/// Pregunta antes de `/TRANSFERIR`.
+pub fn texto_transferir(nick: &str, cantidad: i64) -> String {
+    format!("¿Transferir {cantidad} monedas de oro de tu banco a {nick}? No se puede deshacer.")
+}
 
 impl App {
     /// Mensaje informativo local (`ShowConsoleMsg`, blanco).
@@ -683,6 +690,32 @@ impl App {
                     let i = self.v.consejo.map(|i| i + 1).unwrap_or_else(|| macroquad::rand::gen_range(0, crate::foro::CONSEJOS.len()));
                     self.v.consejo = Some(i % crate::foro::CONSEJOS.len());
                 }
+                // D-175..D-179: comandos del servidor nuevo, en un paquete extra.
+                "GLOBAL" | "FMSG" if !hay => self.aviso("Escriba un mensaje."),
+                "TRANSFERIR" => match a.trim().rsplit_once(' ') {
+                    Some((nick, c)) if !nick.trim().is_empty() => match num::<i64>(c) {
+                        Some(v) if v > 0 => {
+                            let nick = nick.trim().to_string();
+                            self.v.confirmar = Some((texto_transferir(&nick, v), AlConfirmar::Extra(format!("TRANSFERIR {nick} {v}"))));
+                        }
+                        _ => self.aviso("Cantidad incorrecta. Utilice /transferir NICKNAME CANTIDAD."),
+                    },
+                    _ => self.aviso("Faltan parámetros. Utilice /transferir NICKNAME CANTIDAD (frente a un banquero)."),
+                },
+                "RETAR" if !hay => self.aviso("Faltan parámetros. Utilice /retar NICKNAME [ORO]."),
+                "SUBASTAR" => {
+                    let precio = todos.first().and_then(|x| num::<i64>(x));
+                    let item = self.inv_sel.and_then(|i| self.inv.get(i).map(|it| (i, it.clone()))).filter(|(_, it)| !it.vacio());
+                    match (precio, item) {
+                        (None, _) => self.aviso("Faltan parámetros. Elegí un objeto del inventario y escribí /subastar PRECIO [CANTIDAD]."),
+                        (_, None) => self.aviso("Primero elegí en el inventario el objeto que querés subastar."),
+                        (Some(p), Some((i, it))) => {
+                            let cant = todos.get(1).and_then(|x| num::<i64>(x)).unwrap_or(it.cantidad as i64);
+                            self.comando_extra(format!("SUBASTAR {} {cant} {p}", i + 1));
+                        }
+                    }
+                }
+                c if COMANDOS_EXTRA.contains(&c) => self.comando_extra(format!("{c} {a}").trim().to_string()),
                 // Sistemas de la familia Imperium que el servidor todavía no tiene (no hay
                 // paquete para mandarlos): se avisa en vez de "comando desconocido".
                 c if SIN_SERVIDOR.contains(&c) => self.aviso(format!("/{c} todavía no está disponible en este servidor.")),
@@ -720,6 +753,11 @@ impl App {
         }
         if let Some(t) = raw.strip_prefix(';') {
             self.enviar(C::Talk { chat: t.to_string(), talk_mode: 3 });
+            return;
+        }
+        if self.consola_filtro == Some(Canal::Global) {
+            // C-041: con la pestaña "Global" elegida, lo que se escribe va al chat global.
+            self.comando_extra(format!("GLOBAL {raw}"));
             return;
         }
         self.enviar(C::Talk { chat: raw.to_string(), talk_mode: 1 });
@@ -791,7 +829,29 @@ impl App {
                 ];
                 self.abrir_foro();
             }
-            "CORREO" => self.v.correo = Some(Default::default()),
+            "CORREO" => {
+                let carta = |e: &str, t: &str, leida, obj_index, cantidad, grh, n: &str, oro| ao_protocol::Carta {
+                    emisor: e.into(),
+                    fecha: "12/12/2026 18:30:00".into(),
+                    texto: t.into(),
+                    leida,
+                    obj_index,
+                    cantidad,
+                    grh,
+                    obj_nombre: n.into(),
+                    oro,
+                };
+                self.v.correo = Some(VCorreo {
+                    cartas: vec![
+                        carta("Rustico", "Te mando las pociones que me pediste. Suerte en el dungeon.", false, 38, 20, 538, "Poción Roja", 0),
+                        carta("Banco", "Pepe te transfirió 5000 monedas de oro a tu cuenta del banco.", true, 0, 0, 0, "", 0),
+                        carta("Subastador", "¡Ganaste la subasta de 1 Espada Larga por 12000 monedas de oro!", false, 2, 1, 528, "Espada Larga", 0),
+                    ],
+                    sel: Some(0),
+                    con_servidor: true,
+                    ..Default::default()
+                });
+            }
             "PANELGM" => {
                 self.abrir_panel_gm();
                 if let Some(p) = self.v.panel_gm.as_mut() {

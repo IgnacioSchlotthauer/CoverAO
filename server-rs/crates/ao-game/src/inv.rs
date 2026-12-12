@@ -1041,7 +1041,8 @@ impl World {
             return Ok(());
         }
         if obj.obj_type == ot::OT_WEAPON {
-            if obj.proyectil == 1 {
+            // D-165: las arrojadizas usan los mismos intervalos y el modo combate que el arco.
+            if obj.proyectil == 1 || (self.opts.arrojadizas && crate::arrojadizas::es_arrojadiza(&obj)) {
                 if !self.users[ui as usize].flags.modo_combate {
                     self.write_console_msg(
                         1,
@@ -1150,6 +1151,11 @@ impl World {
                     self.write_console_msg(1, ui, msg, font::INFO);
                     return Ok(());
                 }
+                if self.arrojadiza(oi) {
+                    let eq = self.users[ui as usize].invent.object[s].equipped != 0;
+                    self.usar_arrojadiza(ui, eq);
+                    return Ok(());
+                }
                 if self.obj(oi)?.proyectil == 1 {
                     if self.users[ui as usize].invent.object[s].equipped == 0 {
                         self.write_console_msg(
@@ -1214,11 +1220,11 @@ impl World {
                     );
                     return Ok(());
                 }
-                match oi {
-                    x if x == herramienta::CANA_PESCA
-                        || x == herramienta::RED_PESCA
-                        || (self.opts.cana_de_pesca && x == herramienta::CANA_PESCA_COVERAO) =>
-                    {
+                // D-161: la herramienta por su clave `Herramienta=` o por su número del VB6.
+                use ao_data::objs::herramienta as herr;
+                let equipada = self.users[ui as usize].invent.object[s].equipped != 0;
+                match self.herramienta_de(oi) {
+                    herr::CANA | herr::RED => {
                         self.write(
                             ui,
                             &ServerPacket::WorkRequestTarget {
@@ -1226,7 +1232,10 @@ impl World {
                             },
                         );
                     }
-                    herramienta::HACHA_LENADOR => {
+                    h @ (herr::TIJERAS | herr::OLLA | herr::COSTURERO) => {
+                        self.usar_herramienta_v09(ui, h, equipada);
+                    }
+                    herr::HACHA => {
                         self.write(
                             ui,
                             &ServerPacket::WorkRequestTarget {
@@ -1234,7 +1243,7 @@ impl World {
                             },
                         );
                     }
-                    herramienta::PIQUETE_MINERO => {
+                    herr::PIQUETE => {
                         self.write(
                             ui,
                             &ServerPacket::WorkRequestTarget {
@@ -1242,7 +1251,7 @@ impl World {
                             },
                         );
                     }
-                    herramienta::MARTILLO_HERRERO => {
+                    herr::MARTILLO => {
                         self.write(
                             ui,
                             &ServerPacket::WorkRequestTarget {
@@ -1250,7 +1259,7 @@ impl World {
                             },
                         );
                     }
-                    herramienta::SERRUCHO_CARPINTERO => {
+                    herr::SERRUCHO => {
                         if self.write_carpenter_objects(ui) == 0 && self.opts.recetas_validas {
                             self.write_console_msg(
                                 1,

@@ -292,6 +292,11 @@ impl World {
             self.write_console_msg(1, ui, "¡¡Estas muerto!!", font::INFO);
             return;
         }
+        if self.opts.correo {
+            // D-177: la bandeja del correo de V0.9.
+            self.correo_abrir(ui, p);
+            return;
+        }
         self.write(ui, &ServerPacket::ShowCorreo);
     }
 

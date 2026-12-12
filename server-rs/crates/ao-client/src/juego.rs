@@ -88,6 +88,15 @@ impl App {
     fn paquete_extra(&mut self, p: ao_protocol::PaqueteExtra) {
         match p {
             ao_protocol::PaqueteExtra::PosicionesParty { miembros } => self.mundo.party = miembros,
+            ao_protocol::PaqueteExtra::CorreoBandeja { cartas } => {
+                if let Some(v) = self.v.correo.as_mut() {
+                    v.sel = v.sel.filter(|&i| i < cartas.len());
+                    v.cartas = cartas;
+                    v.con_servidor = true;
+                }
+            }
+            ao_protocol::PaqueteExtra::CorreoAviso { no_leidas } => self.v.correo_sin_leer = no_leidas,
+            ao_protocol::PaqueteExtra::RecetasOficio { oficio, recetas } => self.abrir_oficio(oficio, recetas),
         }
     }
 
@@ -255,6 +264,9 @@ impl App {
                 if let Err(e) = self.mundo.cargar_mapa(&mut self.r, map) {
                     crate::registro::error(&e);
                     self.mensaje(e);
+                }
+                if self.cfg.juego.nombre_mapa && !map_name.trim().is_empty() && map_name != self.mundo.nombre_mapa {
+                    self.cartel_mapa = Some((map_name.trim().to_string(), get_time() + 4.0));
                 }
                 self.mundo.nombre_mapa = map_name;
                 self.ultimo_minimapa = None;
@@ -505,7 +517,8 @@ impl App {
                     8 => "Haz click sobre el objetivo...",
                     18 => "Haz click sobre el sitio donde quieres pescar...",
                     14 => "Haz click sobre la víctima...",
-                    20 => "Haz click sobre el árbol...",
+                    20 | 21 => "Haz click sobre el árbol...",
+                    5 => "Haz click sobre la victima...",
                     19 => "Haz click sobre el yacimiento...",
                     88 => "Haz click sobre la fragua...",
                     22 => "Haz click sobre el yunque...",
@@ -834,7 +847,7 @@ impl App {
                     format!("Nombre: {char_name}{}", if reputation > 0 { " (Ciudadano)" } else { " (Criminal)" }),
                     format!("Raza: {}", nombre_raza(race)),
                     format!("Clase: {}", nombre_clase(class)),
-                    format!("Genero: {}", if gender == 1 { "Hombre" } else { "Mujer" }),
+                    format!("Género: {}", if gender == 1 { "Hombre" } else { "Mujer" }),
                     format!("Nivel: {level}"),
                     format!("Oro: {gold}"),
                     format!("Banco: {bank}"),
@@ -886,9 +899,9 @@ impl App {
                 let mut l = vec![
                     format!("Nombre: {guild_name}"),
                     format!("Fundador: {founder}"),
-                    format!("Fecha de creacion: {foundation_date}"),
+                    format!("Fecha de creación: {foundation_date}"),
                     format!("Líder: {leader}"),
-                    format!("Web site: {url}"),
+                    format!("Sitio web: {url}"),
                     format!("Miembros: {member_count}"),
                     format!("Elección de líder: {}", if elections_open { "ABIERTA" } else { "CERRADA" }),
                     format!("Alineación: {alignment}"),

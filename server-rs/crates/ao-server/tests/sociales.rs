@@ -1,0 +1,578 @@
+//! Chat global y de facción (D-175), transferir oro (D-176), correo (D-177), retos (D-178) y
+//! subastas (D-179), sobre los datos reales con `datos-editados/` encima y con el cliente nuevo
+//! de verdad: saludo versión 3 y `PaqueteExtraCliente` por el socket.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, OnceLock};
+
+use ao_game::world::{NetCmd, World};
+use ao_protocol::extra::accion_correo;
+use ao_protocol::{decode_server, ByteQueue, ClientPacket, DecodedServer, PaqueteExtra, PaqueteExtraCliente, ServerPacket};
+use ao_server::config::Config;
+
+fn raiz() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+
+/// `Servidor/` (sin `Codigo/`) con `datos-editados/` encima (como `alineacion.rs`).
+fn datos_combinados() -> &'static Path {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let dst = std::env::temp_dir().join(format!("coverao-sociales-datos-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dst);
+        fn enlazar(src: &Path, dst: &Path, reemplazar: bool) {
+            std::fs::create_dir_all(dst).unwrap();
+            for e in std::fs::read_dir(src).unwrap() {
+                let e = e.unwrap();
+                let nombre = e.file_name();
+                let n = nombre.to_string_lossy().to_string();
+                if !reemplazar && n == "Codigo" {
+                    continue;
+                }
+                let p = e.path();
+                if p.is_dir() {
+                    let destino = std::fs::read_dir(dst)
+                        .unwrap()
+                        .filter_map(|x| x.ok())
+                        .find(|x| x.file_name().to_string_lossy().eq_ignore_ascii_case(&n))
+                        .map(|x| x.path())
+                        .unwrap_or_else(|| dst.join(&nombre));
+                    enlazar(&p, &destino, reemplazar);
+                } else {
+                    if reemplazar {
+                        for x in std::fs::read_dir(dst).unwrap().filter_map(|x| x.ok()) {
+                            if x.file_name().to_string_lossy().eq_ignore_ascii_case(&n) {
+                                std::fs::remove_file(x.path()).unwrap();
+                            }
+                        }
+                    }
+                    std::os::unix::fs::symlink(&p, dst.join(&nombre)).unwrap();
+                }
+            }
+        }
+        enlazar(&raiz().join("Servidor"), &dst, false);
+        enlazar(&raiz().join("datos-editados"), &dst, true);
+        dst
+    })
+}
+
+struct Srv {
+    w: World,
+    save: PathBuf,
+    reloj: Arc<AtomicU32>,
+    /// Bytes recibidos por cada conexión que todavía no se miraron.
+    pend: std::collections::HashMap<i32, Vec<u8>>,
+}
+
+impl Drop for Srv {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.save);
+    }
+}
+
+#[derive(Default, Debug)]
+struct Salida {
+    msgs: Vec<String>,
+    /// (consola, texto) de cada `ConsoleMsg`.
+    consolas: Vec<(u8, String)>,
+    extras: Vec<PaqueteExtra>,
+    show_correo: bool,
+}
+
+impl Salida {
+    fn dice(&self, t: &str) -> bool {
+        self.msgs.iter().any(|m| m.contains(t))
+    }
+}
+
+impl Srv {
+    fn nuevo(compat: &str) -> Srv {
+        static N: AtomicU32 = AtomicU32::new(0);
+        let n = N.fetch_add(1, Ordering::SeqCst);
+        let save = std::env::temp_dir().join(format!("coverao-sociales-{}-{n}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&save);
+        let toml = format!(
+            "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\nlimite_conexiones_ip = false\ncliente_sin_hogar = false\n{compat}\n",
+            datos_combinados(),
+            save
+        );
+        let cfg = Config::from_toml(&toml).unwrap();
+        let mut w = ao_server::build_world(&cfg).unwrap();
+        let reloj = Arc::new(AtomicU32::new(1_000_000));
+        let r = reloj.clone();
+        w.ticks = Box::new(move || r.load(Ordering::SeqCst));
+        Srv { w, save, reloj, pend: Default::default() }
+    }
+
+    fn pasar_ms(&self, ms: u32) {
+        self.reloj.fetch_add(ms, Ordering::SeqCst);
+    }
+
+    fn drain(&mut self, conn: i32) -> Salida {
+        let mut out = Salida::default();
+        for i in 1..=self.w.last_user {
+            self.w.flush_buffer(i);
+        }
+        for c in self.w.take_outbox() {
+            match c {
+                NetCmd::Send(k, b) => self.pend.entry(k).or_default().extend(b),
+                NetCmd::Close(k) => self.w.closed(k),
+            }
+        }
+        let b = self.pend.remove(&conn).unwrap_or_default();
+        let mut i = 0;
+        while i < b.len() {
+            match decode_server(&b[i..]) {
+                DecodedServer::Packet(p, n) => {
+                    match p {
+                        ServerPacket::ConsoleMsg { chat, console, .. } => {
+                            out.consolas.push((console, chat.clone()));
+                            out.msgs.push(chat);
+                        }
+                        ServerPacket::ShowCorreo => out.show_correo = true,
+                        _ => {}
+                    }
+                    i += n;
+                }
+                DecodedServer::Extra(p, n) => {
+                    out.extras.push(p);
+                    i += n;
+                }
+                otro => panic!("bytes que el cliente no entiende: {otro:?}"),
+            }
+        }
+        out
+    }
+
+    /// Corta la conexión y saca al personaje enseguida (sin los segundos de `/SALIR`).
+    fn salir(&mut self, conn: i32) {
+        let ui = self.w.sock_slots[&conn];
+        self.w.closed(conn);
+        if self.w.users[ui as usize].flags.user_logged {
+            self.w.close_user(ui);
+        }
+        self.drain(conn);
+    }
+
+    fn enviar(&mut self, conn: i32, p: &ClientPacket) -> Salida {
+        let mut q = ByteQueue::with_capacity(usize::MAX);
+        p.encode(&mut q).unwrap();
+        self.w.data(conn, q.as_slice());
+        self.drain(conn)
+    }
+
+    fn extra(&mut self, conn: i32, p: &PaqueteExtraCliente) -> Salida {
+        self.w.data(conn, &p.bytes());
+        self.drain(conn)
+    }
+
+    fn cmd(&mut self, conn: i32, texto: &str) -> Salida {
+        self.extra(conn, &PaqueteExtraCliente::Comando { texto: texto.into() })
+    }
+
+    /// Personaje nuevo nivel 20 en la conexión `2 * k`, con el cliente nuevo (`nuevo`) o el viejo.
+    fn pj(&mut self, k: i32, nombre: &str, nuevo: bool) -> (i32, i16) {
+        let cuenta = format!("cta{k}");
+        let (c1, c2) = (2 * k - 1, 2 * k);
+        self.w.accept(c1, &format!("10.9.0.{c1}"));
+        self.drain(c1);
+        self.enviar(
+            c1,
+            &ClientPacket::CreateNewAccount {
+                user_name: cuenta.clone(),
+                user_password: "clave".into(),
+                user_email: format!("{cuenta}@example.com"),
+                user_answer: "r".into(),
+                user_question: 1,
+            },
+        );
+        self.w.accept(c2, &format!("10.9.0.{c2}"));
+        self.drain(c2);
+        if nuevo {
+            self.w.data(c2, &ao_protocol::hola_cliente_nuevo());
+        }
+        self.enviar(c2, &ClientPacket::ConnectAccount { user_name: cuenta.clone(), user_password: "clave".into() });
+        self.enviar(
+            c2,
+            &ClientPacket::LoginNewChar {
+                user_name: nombre.into(),
+                account: cuenta,
+                race: 1,
+                gender: 1,
+                class: 3,
+                skills: [0u8; 27],
+                homeland: 1,
+                fuerza: 18,
+                agilidad: 18,
+                carisma: 6,
+                constitucion: 10,
+                inteligencia: 18,
+                cabeza: 1,
+            },
+        );
+        let ui = self.w.sock_slots[&c2];
+        let u = &mut self.w.users[ui as usize];
+        u.stats.elv = 20;
+        self.drain(c2);
+        (c2, ui)
+    }
+
+    /// Vuelve a entrar con un personaje ya creado (cuenta `ctaK`).
+    fn reentrar(&mut self, k: i32, nombre: &str) -> (i32, i16) {
+        let cuenta = format!("cta{k}");
+        let c = 100 + k;
+        self.w.accept(c, &format!("10.9.1.{k}"));
+        self.drain(c);
+        self.w.data(c, &ao_protocol::hola_cliente_nuevo());
+        self.enviar(c, &ClientPacket::ConnectAccount { user_name: cuenta.clone(), user_password: "clave".into() });
+        self.w.data(c, &{
+            let mut q = ByteQueue::with_capacity(usize::MAX);
+            ClientPacket::LoginExistingChar { user_name: nombre.into(), cuenta }.encode(&mut q).unwrap();
+            q.as_slice().to_vec()
+        });
+        let ui = self.w.sock_slots[&c];
+        (c, ui)
+    }
+
+    /// Un NPC activo de tipo `tipo` en el mapa del usuario; lo pone a su lado y lo selecciona.
+    fn npc_al_lado(&mut self, ui: i16, tipo: i32) -> i16 {
+        let n = (1..self.w.npcs.len())
+            .find(|&i| self.w.npcs[i].flags.npc_active && self.w.npcs[i].npc_type == tipo)
+            .unwrap_or_else(|| panic!("no hay NPC de tipo {tipo}")) as i16;
+        let p = self.w.users[ui as usize].pos;
+        self.w.npcs[n as usize].pos = ao_data::maps::WorldPos { map: p.map, x: p.x + 1, y: p.y };
+        self.w.users[ui as usize].flags.target_npc = n;
+        n
+    }
+}
+
+/// Un objeto común que se puede mandar y subastar (no de newbie, se cae al morir).
+fn obj_comun(w: &World) -> i16 {
+    (1..500)
+        .find(|&i| {
+            w.obj(i).map(|o| o.newbie != 1 && !o.name.is_empty() && o.obj_type == 1).unwrap_or(false)
+                && w.item_se_cae(i).unwrap_or(false)
+        })
+        .expect("sin objeto común")
+}
+
+fn compat_todo() -> &'static str {
+    "chat_global = true\ntransferir_oro = true\ncorreo = true\nretos = true\nsubastas = true\narenas_duelo = true"
+}
+
+#[test]
+fn chat_global_y_de_faccion() {
+    let mut s = Srv::nuevo(compat_todo());
+    let (ca, a) = s.pj(1, "Uno", true);
+    let (cb, b) = s.pj(2, "Dos", false);
+    let (cc, c) = s.pj(3, "Tres", true);
+    // A todos, en la consola "Global" (3); también al cliente viejo.
+    s.cmd(ca, "GLOBAL hola a todos");
+    let m = s.drain(cb);
+    assert!(m.consolas.contains(&(3, "[Global] Uno: hola a todos".into())), "{m:?}");
+    // Anti-spam: 10 segundos entre mensajes y no repetir.
+    let m = s.cmd(ca, "GLOBAL otra vez");
+    assert!(m.dice("Esperá 10 segundo"), "{m:?}");
+    s.pasar_ms(10_000);
+    let m = s.cmd(ca, "GLOBAL hola a todos");
+    assert!(m.dice("No repitas"), "{m:?}");
+    let m = s.cmd(ca, "GLOBAL otra cosa");
+    assert!(m.dice("[Global] Uno: otra cosa"), "{m:?}");
+    // Nivel mínimo.
+    s.w.users[c as usize].stats.elv = 2;
+    let m = s.cmd(cc, "GLOBAL soy nuevo");
+    assert!(m.dice("Tenés que ser nivel 5"), "{m:?}");
+    // Mute de GM.
+    s.w.users[c as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    let m = s.cmd(cc, "MUTEGLOBAL Uno 5");
+    assert!(m.dice("Uno quedó silenciado del chat global por 5 minuto(s)."), "{m:?}");
+    s.pasar_ms(20_000);
+    let m = s.cmd(ca, "GLOBAL me callaron");
+    assert!(m.dice("te silenciaron del chat global por 5 minuto(s) más"), "{m:?}");
+    s.cmd(cc, "MUTEGLOBAL Uno 0");
+    let m = s.cmd(ca, "GLOBAL volví");
+    assert!(m.dice("[Global] Uno: volví"), "{m:?}");
+    // Un usuario común no puede silenciar.
+    let m = s.cmd(ca, "MUTEGLOBAL Tres 5");
+    assert!(m.dice("Comando desconocido."), "{m:?}");
+    // /ACTIVARGLOBAL lo apaga para los jugadores (no para los GMs).
+    s.cmd(cc, "ACTIVARGLOBAL");
+    s.pasar_ms(20_000);
+    let m = s.cmd(ca, "GLOBAL apagado?");
+    assert!(m.dice("desactivado por los administradores"), "{m:?}");
+    s.cmd(cc, "ACTIVARGLOBAL");
+    s.drain(cb);
+
+    // /FMSG: sólo a los del mismo ejército.
+    let m = s.cmd(ca, "FMSG hola");
+    assert!(m.dice("No pertenecés a ningún ejército."), "{m:?}");
+    s.w.users[a as usize].faccion.armada_real = 1;
+    s.w.users[b as usize].faccion.fuerzas_caos = 1;
+    s.w.users[c as usize].faccion.armada_real = 1;
+    s.cmd(ca, "FMSG a formar");
+    assert!(s.drain(cc).consolas.contains(&(3, "[Armada Real] Uno: a formar".into())));
+    assert!(!s.drain(cb).dice("a formar"));
+}
+
+#[test]
+fn sin_la_opcion_o_con_el_cliente_viejo() {
+    let mut s = Srv::nuevo("chat_global = false\ntransferir_oro = false\ncorreo = false\nretos = false\nsubastas = false");
+    let (ca, _) = s.pj(1, "Uno", true);
+    for c in ["GLOBAL hola", "FMSG hola", "TRANSFERIR Dos 10", "RETAR Dos", "OFERTAR 10", "SUBASTAR 1 1 10"] {
+        let m = s.cmd(ca, c);
+        assert!(m.dice("no está habilitado"), "{c}: {m:?}");
+    }
+    // El cliente viejo no puede mandar paquetes extra: se lo desconecta como a un ID desconocido.
+    let (cb, b) = s.pj(2, "Dos", false);
+    s.w.data(cb, &PaqueteExtraCliente::Comando { texto: "GLOBAL hola".into() }.bytes());
+    s.drain(cb);
+    assert!(!s.w.users[b as usize].flags.user_logged);
+    // El cliente nuevo de versión 2 tampoco.
+    let (cc, c) = s.pj(3, "Tres", true);
+    s.w.users[c as usize].cliente_nuevo_version = 2;
+    s.w.data(cc, &PaqueteExtraCliente::Comando { texto: "GLOBAL hola".into() }.bytes());
+    s.drain(cc);
+    assert!(!s.w.users[c as usize].flags.user_logged);
+}
+
+#[test]
+fn transferir_oro_conectado_y_desconectado() {
+    let mut s = Srv::nuevo(compat_todo());
+    let (ca, a) = s.pj(1, "Uno", true);
+    let (cb, b) = s.pj(2, "Dos", true);
+    s.w.users[a as usize].stats.banco = 10_000;
+    let m = s.cmd(ca, "TRANSFERIR Dos 1000");
+    assert!(m.dice("Tenés que hacer clic en un banquero"), "{m:?}");
+    s.npc_al_lado(a, 4);
+    let m = s.cmd(ca, "TRANSFERIR Nadie 1000");
+    assert!(m.dice("El personaje no existe."), "{m:?}");
+    let m = s.cmd(ca, "TRANSFERIR Uno 1000");
+    assert!(m.dice("No podés transferirte"), "{m:?}");
+    let m = s.cmd(ca, "TRANSFERIR Dos 20000");
+    assert!(m.dice("No tenés suficientes monedas"), "{m:?}");
+    let antes = s.w.users[b as usize].stats.banco;
+    let m = s.cmd(ca, "TRANSFERIR Dos 1000");
+    assert!(m.dice("¡Transferiste 1000 monedas de oro a Dos! Te quedan 9000"), "{m:?}");
+    assert_eq!(s.w.users[b as usize].stats.banco, antes + 1000);
+    assert!(s.drain(cb).dice("¡Uno transfirió 1000 monedas de oro"));
+    // Desconectado: va al charfile.
+    s.salir(cb);
+    let m = s.cmd(ca, "TRANSFERIR dos 500");
+    assert!(m.dice("Te quedan 8500"), "{m:?}");
+    let chr = s.w.paths.charfile("Dos");
+    assert_eq!(vb6compat::ini::get_var(&chr, "STATS", "BANCO"), (antes + 1500).to_string());
+    let log = std::fs::read_to_string(s.save.join("logs/Transferencias.log")).unwrap();
+    assert!(log.contains("Uno -> Dos (conectado): 1000") && log.contains("Uno -> dos (desconectado): 500"), "{log}");
+    // Y le llegó una carta del banco por cada una.
+    let (_, b) = s.reentrar(2, "Dos");
+    assert_eq!(s.w.users[b as usize].stats.banco, antes + 1500);
+    assert_eq!(s.w.correo_leer("Dos").iter().filter(|c| c.emisor == "Banco").count(), 2);
+}
+
+#[test]
+fn correo_con_objeto_y_oro_aunque_no_este() {
+    let mut s = Srv::nuevo(compat_todo());
+    let (ca, a) = s.pj(1, "Uno", true);
+    let (cb, _b) = s.pj(2, "Dos", true);
+    s.salir(cb);
+    // Sin estar en un buzón no se manda.
+    let enviar = |slot, cant, oro| PaqueteExtraCliente::CorreoEnviar { destino: "Dos".into(), mensaje: "Tomá, para vos".into(), slot, cantidad: cant, oro };
+    let m = s.extra(ca, &enviar(0, 0, 0));
+    assert!(m.dice("Tenés que estar en el banco"), "{m:?}");
+    // Lejos del banquero, /CORREO sólo dice cuántas cartas hay.
+    let m = s.cmd(ca, "CORREO");
+    assert!(m.dice("hacé clic en un banquero") && !m.show_correo, "{m:?}");
+    // Frente a un banquero abre la bandeja (no hay buzones en los mapas).
+    s.npc_al_lado(a, 4);
+    let m = s.cmd(ca, "CORREO");
+    assert!(m.show_correo);
+    assert_eq!(m.extras.first(), Some(&PaqueteExtra::CorreoBandeja { cartas: vec![] }));
+    // Sin oro para el envío (1750).
+    s.w.users[a as usize].stats.gld = 1000;
+    let m = s.extra(ca, &enviar(0, 0, 0));
+    assert!(m.dice("cuesta 1750 monedas"), "{m:?}");
+    s.w.users[a as usize].stats.gld = 10_000;
+    // Con el primer objeto del inventario (las pociones del personaje nuevo) y 500 de oro.
+    let slot = (1..=25u8).find(|&i| {
+        let o = s.w.users[a as usize].invent.slot(i as i32).unwrap();
+        o.obj_index > 0 && o.amount >= 2 && s.w.item_se_cae(o.obj_index).unwrap() && s.w.obj(o.obj_index).unwrap().newbie != 1
+    });
+    let (slot, oi, antes) = match slot {
+        Some(i) => {
+            let o = *s.w.users[a as usize].invent.slot(i as i32).unwrap();
+            (i, o.obj_index, o.amount)
+        }
+        None => {
+            // Si no trae nada que se pueda mandar, se le da algo de comer.
+            let oi = obj_comun(&s.w);
+            assert!(s.w.meter_item_en_inventario(a, ao_game::inv::Obj { obj_index: oi, amount: 5 }));
+            let i = (1..=25u8).find(|&i| s.w.users[a as usize].invent.slot(i as i32).unwrap().obj_index == oi).unwrap();
+            (i, oi, s.w.users[a as usize].invent.slot(i as i32).unwrap().amount)
+        }
+    };
+    let m = s.extra(ca, &enviar(slot, 2, 500));
+    assert!(m.dice("El mensaje fue enviado correctamente."), "{m:?}");
+    assert_eq!(s.w.users[a as usize].stats.gld, 10_000 - 1750 - 500);
+    assert_eq!(s.w.users[a as usize].invent.slot(slot as i32).unwrap().amount, antes - 2);
+    let c = s.w.correo_leer("Dos");
+    assert_eq!(c.len(), 1);
+    assert_eq!((c[0].emisor.as_str(), c[0].obj, c[0].cant, c[0].oro, c[0].leida), ("Uno", oi, 2, 500, false));
+    // Al entrar se avisa.
+    let (cb, b) = s.reentrar(2, "Dos");
+    let m = s.drain(cb);
+    assert!(m.dice("Tenés 1 carta(s) sin leer"), "{m:?}");
+    assert!(m.extras.contains(&PaqueteExtra::CorreoAviso { no_leidas: 1 }), "{m:?}");
+    // Leer, no se puede borrar con adjuntos, retirar y borrar.
+    let pos = s.w.users[b as usize].pos;
+    s.w.correo_abrir(b, pos);
+    let m = s.drain(cb);
+    match m.extras.iter().find(|e| matches!(e, PaqueteExtra::CorreoBandeja { .. })) {
+        Some(PaqueteExtra::CorreoBandeja { cartas }) => {
+            assert_eq!(cartas.len(), 1);
+            assert_eq!((cartas[0].texto.as_str(), cartas[0].cantidad, cartas[0].oro), ("Tomá, para vos", 2, 500));
+            assert!(!cartas[0].obj_nombre.is_empty());
+        }
+        _ => panic!("{m:?}"),
+    }
+    let m = s.extra(cb, &PaqueteExtraCliente::CorreoAccion { accion: accion_correo::LEER, indice: 1 });
+    assert!(m.extras.contains(&PaqueteExtra::CorreoAviso { no_leidas: 0 }), "{m:?}");
+    let m = s.extra(cb, &PaqueteExtraCliente::CorreoAccion { accion: accion_correo::BORRAR, indice: 1 });
+    assert!(m.dice("Retirá primero"), "{m:?}");
+    let oro = s.w.users[b as usize].stats.gld;
+    let m = s.extra(cb, &PaqueteExtraCliente::CorreoAccion { accion: accion_correo::RETIRAR, indice: 1 });
+    assert!(m.dice("Retiraste 500 monedas de oro."), "{m:?}");
+    assert_eq!(s.w.users[b as usize].stats.gld, oro + 500);
+    assert!(s.w.tiene_objetos(oi, 2, b));
+    let m = s.extra(cb, &PaqueteExtraCliente::CorreoAccion { accion: accion_correo::BORRAR, indice: 1 });
+    assert_eq!(m.extras.last(), Some(&PaqueteExtra::CorreoBandeja { cartas: vec![] }), "{m:?}");
+    assert!(s.w.correo_leer("Dos").is_empty());
+
+    // Bandeja llena (10 cartas).
+    let cartas: Vec<_> = (0..10).map(|i| ao_game::correo::CartaGuardada { emisor: "X".into(), texto: format!("{i}"), ..Default::default() }).collect();
+    s.w.correo_guardar("Dos", &cartas);
+    let m = s.extra(ca, &enviar(0, 0, 0));
+    assert!(m.dice("no tiene más espacio"), "{m:?}");
+    // El cliente viejo en el buzón: ventana vieja y un aviso.
+    let (cc, c) = s.pj(3, "Tres", false);
+    let pos = s.w.users[c as usize].pos;
+    s.w.correo_abrir(c, pos);
+    let m = s.drain(cc);
+    assert!(m.show_correo && m.extras.is_empty() && m.dice("usá el cliente nuevo"), "{m:?}");
+}
+
+#[test]
+fn reto_con_apuesta() {
+    let mut s = Srv::nuevo(compat_todo());
+    let (ca, a) = s.pj(1, "Uno", true);
+    let (cb, b) = s.pj(2, "Dos", true);
+    let (cc, c) = s.pj(3, "Tres", true);
+    let origen_a = s.w.users[a as usize].pos;
+    s.w.users[a as usize].stats.gld = 5000;
+    s.w.users[b as usize].stats.gld = 800;
+    let m = s.cmd(ca, "RETAR Uno");
+    assert!(m.dice("No podés retarte"), "{m:?}");
+    let m = s.cmd(ca, "RETAR Dos 1000");
+    assert!(m.dice("Retaste a Dos por 1000 monedas de oro"), "{m:?}");
+    assert!(s.drain(cb).dice("Uno te desafía a un duelo por 1000 monedas de oro. Para aceptar escribí /RETAR Uno"));
+    // Dos no tiene la apuesta.
+    let m = s.cmd(cb, "RETAR Uno");
+    assert!(m.dice("No podés aceptar el reto: no tiene 1000 monedas"), "{m:?}");
+    s.w.users[b as usize].stats.gld = 3000;
+    let m = s.cmd(cb, "RETAR Uno");
+    assert!(m.dice("Retos> Uno y Dos se enfrentan en la sala de duelos por 2000 monedas de oro."), "{m:?}");
+    for ui in [a, b] {
+        let u = &s.w.users[ui as usize];
+        assert_eq!((u.pos.map, u.flags.en_duelo), (840, 1));
+    }
+    assert_eq!((s.w.users[a as usize].stats.gld, s.w.users[b as usize].stats.gld), (4000, 2000));
+    // Otro no puede retar mientras tanto, ni entrar a la sala.
+    let m = s.cmd(cc, "RETAR Uno");
+    assert!(m.dice("Ya hay un reto en curso"), "{m:?}");
+    let m = s.enviar(cc, &ClientPacket::Duelo);
+    assert!(m.dice("La sala de duelos está llena."), "{m:?}");
+    assert_eq!(s.w.users[c as usize].pos.map, 34);
+    // Muere Dos: gana Uno, cobra el pozo y los dos vuelven.
+    s.w.user_die(b);
+    let m = s.drain(ca);
+    assert!(m.dice("Retos> Uno venció a Dos y se lleva 2000 monedas de oro."), "{m:?}");
+    let u = &s.w.users[a as usize];
+    assert_eq!((u.pos, u.flags.en_duelo, u.stats.gld), (origen_a, 0, 6000));
+    let u = &s.w.users[b as usize];
+    assert_eq!((u.pos.map, u.flags.en_duelo, u.flags.muerto), (34, 0, 1));
+    assert!(s.w.sociales.reto.is_none());
+    assert_eq!(s.w.map_info(840).unwrap().num_users, 0);
+
+    // Abandonar (desconectarse) es perder; empate por tiempo devuelve la apuesta.
+    s.w.revivir_usuario(b);
+    s.w.users[b as usize].flags.muerto = 0;
+    s.w.users[c as usize].stats.gld = 100;
+    s.cmd(cc, "RETAR Uno 100");
+    s.cmd(ca, "RETAR Tres");
+    assert!(s.w.sociales.reto.is_some());
+    s.salir(cc);
+    let m = s.drain(ca);
+    assert!(m.dice("Retos> Uno venció a Tres (abandonó) y se lleva 200 monedas de oro."), "{m:?}");
+    assert_eq!(s.w.users[a as usize].pos, origen_a);
+    let m1 = s.cmd(cb, "RETAR Uno");
+    let m2 = s.cmd(ca, "RETAR Dos");
+    assert!(s.w.sociales.reto.is_some(), "{m1:?} {m2:?}");
+    for _ in 0..300 {
+        s.w.pasar_segundo();
+    }
+    let m = s.drain(ca);
+    assert!(m.dice("terminó empatado por tiempo"), "{m:?}");
+    assert_eq!(s.w.users[a as usize].pos, origen_a);
+    assert_eq!(s.w.users[b as usize].flags.en_duelo, 0);
+}
+
+#[test]
+fn subasta_con_entrega_por_correo() {
+    let mut s = Srv::nuevo(compat_todo());
+    let (ca, a) = s.pj(1, "Uno", true);
+    let (cb, b) = s.pj(2, "Dos", true);
+    let (cc, c) = s.pj(3, "Tres", true);
+    let oi = obj_comun(&s.w);
+    assert!(s.w.meter_item_en_inventario(a, ao_game::inv::Obj { obj_index: oi, amount: 10 }));
+    let slot = (1..=25u8).find(|&i| s.w.users[a as usize].invent.slot(i as i32).unwrap().obj_index == oi).unwrap();
+    let m = s.cmd(ca, &format!("SUBASTAR {slot} 4 1000"));
+    assert!(m.dice("Tenés que hacer clic en el Subastador."), "{m:?}");
+    s.npc_al_lado(a, 16);
+    let m = s.cmd(ca, &format!("SUBASTAR {slot} 4 1000"));
+    assert!(m.dice("Subastas> Uno subasta 4 "), "{m:?}");
+    assert_eq!(s.w.users[a as usize].invent.slot(slot as i32).unwrap().amount, 6);
+    // Ofertas: mínimo el precio inicial, después +5 %.
+    s.w.users[b as usize].stats.gld = 5000;
+    s.w.users[c as usize].stats.gld = 5000;
+    let m = s.cmd(cb, "OFERTAR 900");
+    assert!(m.dice("al menos 1000"), "{m:?}");
+    let m = s.cmd(ca, "OFERTAR 2000");
+    assert!(m.dice("No podés ofertar en tu propia subasta."), "{m:?}");
+    s.cmd(cb, "OFERTAR 1000");
+    assert_eq!(s.w.users[b as usize].stats.gld, 4000);
+    let m = s.cmd(cc, "OFERTAR 1020");
+    assert!(m.dice("al menos 1050"), "{m:?}");
+    s.cmd(cc, "OFERTAR 1500");
+    // A Dos le vuelve su oro por correo.
+    let c_dos = s.w.correo_leer("Dos");
+    assert_eq!((c_dos.len(), c_dos[0].oro, c_dos[0].emisor.as_str()), (1, 1000, "Subastador"));
+    // Sobrevive a un reinicio: se guarda y se vuelve a leer.
+    let guardada = std::fs::read_to_string(s.save.join("Subastas/actual.txt")).unwrap();
+    assert!(guardada.contains("Ofertante=Tres") && guardada.contains("MejorOferta=1500"), "{guardada}");
+    s.w.sociales.subasta = None;
+    s.w.sociales.subasta_cargada = false;
+    let m = s.cmd(cb, "SUBASTA");
+    assert!(m.dice("mejor oferta 1500 de Tres"), "{m:?}");
+    // Cierre: el objeto a Tres y el oro a Uno, por correo.
+    for _ in 0..200 {
+        s.w.pasar_segundo();
+    }
+    assert!(s.w.sociales.subasta.is_none());
+    assert!(s.drain(ca).dice("Subastas> Tres ganó la subasta de 4 "));
+    let c_tres = s.w.correo_leer("Tres");
+    assert_eq!((c_tres[0].obj, c_tres[0].cant), (oi, 4));
+    let c_uno = s.w.correo_leer("Uno");
+    assert_eq!(c_uno[0].oro, 1500);
+    assert!(!s.save.join("Subastas/actual.txt").exists());
+    let _ = (cc,);
+}

@@ -53,7 +53,11 @@ pub fn cantidad(t: &str) -> u32 {
 /// "No tenes suficientes madera.", "No tienes suficiente energía.", `oficios.rs`).
 pub fn corta(mensaje: &str) -> bool {
     let m = mensaje.trim().to_lowercase();
-    m.starts_with("no tenes suficiente") || m.starts_with("no tienes suficiente") || m.starts_with("no tenés suficiente")
+    m.starts_with("no tenes suficiente")
+        || m.starts_with("no tienes suficiente")
+        || m.starts_with("no tenés suficiente")
+        // Alquimia/Sastrería sin la herramienta equipada (D-163/D-164).
+        || m.starts_with("para fabricar eso")
 }
 
 impl App {

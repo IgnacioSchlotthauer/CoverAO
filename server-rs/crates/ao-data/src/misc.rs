@@ -146,6 +146,31 @@ pub fn load_obj_carpintero(paths: &DataPaths, out: &mut Vec<i16>) -> VbResult<()
     load_index_list(paths, "Dat/ObjCarpintero.dat", "NumObjs", "Obj", out)
 }
 
+/// Lista de recetas de CoverAO V0.9 que el VB6 no tiene (`ObjDruida.dat`, `ObjSastre.dat`,
+/// D-163/D-164): si el archivo no existe queda vacía (sin error), como `[INIT] NumObjs=0`.
+fn load_index_list_opcional(paths: &DataPaths, file: &str, out: &mut Vec<i16>) -> VbResult<()> {
+    out.clear();
+    if !paths.data(file).exists() {
+        return Ok(());
+    }
+    let p = ProfileFile::load(&paths.data(file));
+    let n = vi(&p.get("INIT", "NumObjs")).unwrap_or(0).max(0);
+    for lc in 1..=n as usize {
+        out.push(vi(&p.get(&format!("Obj{lc}"), "Index"))?);
+    }
+    Ok(())
+}
+
+/// `LoadObjDruida` de V0.9 (FileIO.bas:714): pociones de Alquimia (D-163).
+pub fn load_obj_druida(paths: &DataPaths, out: &mut Vec<i16>) -> VbResult<()> {
+    load_index_list_opcional(paths, "Dat/ObjDruida.dat", out)
+}
+
+/// `LoadObjSastre` de V0.9 (FileIO.bas:728): ropa de Sastrería (D-164).
+pub fn load_obj_sastre(paths: &DataPaths, out: &mut Vec<i16>) -> VbResult<()> {
+    load_index_list_opcional(paths, "Dat/ObjSastre.dat", out)
+}
+
 /// `p_tSoundMapInfo` (clsMapSoundManager.cls).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct SoundMapInfo {

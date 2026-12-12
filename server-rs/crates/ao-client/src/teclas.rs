@@ -138,6 +138,32 @@ pub fn etiqueta_corta(n: &str) -> String {
     t.to_string()
 }
 
+/// Nombre para mostrar en Opciones → Teclas (el de la tabla es el que se guarda en
+/// `coverao.toml`; "NumPor" o "ControlDerecho" se leen mal en pantalla).
+pub fn nombre_visible(n: &str) -> String {
+    let t = match n.trim() {
+        "NumPor" => "* (numérico)",
+        "NumMas" => "+ (numérico)",
+        "NumMenos" => "- (numérico)",
+        "NumDividir" => "/ (numérico)",
+        "NumEnter" => "Enter (numérico)",
+        "ControlDerecho" => "Control derecho",
+        "ShiftDerecho" => "Shift derecho",
+        "RePag" => "Re Pág",
+        "AvPag" => "Av Pág",
+        "Menos" => "-",
+        "Coma" => ",",
+        "Punto" => ".",
+        otro => {
+            if let Some(d) = otro.strip_prefix("Num") {
+                return format!("{d} (numérico)");
+            }
+            return otro.to_string();
+        }
+    };
+    t.to_string()
+}
+
 /// Todas las teclas que se pueden asignar.
 pub fn todas() -> impl Iterator<Item = KeyCode> {
     TABLA.iter().map(|(_, c)| *c)
@@ -155,6 +181,13 @@ mod tests {
         }
         assert_eq!(nombre_a_tecla("w"), Some(KeyCode::W));
         assert_eq!(nombre_a_tecla("nada"), None);
+    }
+
+    #[test]
+    fn nombres_visibles() {
+        assert_eq!(nombre_visible("NumPor"), "* (numérico)");
+        assert_eq!(nombre_visible("Num5"), "5 (numérico)");
+        assert_eq!(nombre_visible("F5"), "F5");
     }
 
     #[test]

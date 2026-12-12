@@ -14,6 +14,42 @@ pub const MAX_TITULO_FORO: usize = 35;
 /// Cantidad de mensajes predefinidos (`frmMessageTxt`).
 pub const MAX_MENSAJES_RAPIDOS: usize = 10;
 
+/// Cartas por bandeja (`Max_Correos` de V0.9; lo controla el servidor).
+pub const MAX_CARTAS_CORREO: usize = 10;
+/// Largo máximo de una carta (el servidor corta en lo mismo).
+pub const MAX_LARGO_CARTA: usize = 400;
+/// Lo que cuesta mandar una carta en V0.9 (lo cobra el servidor; acá sólo se avisa).
+pub const COSTO_CARTA: i32 = 1750;
+
+/// El paquete para mandar una carta, o por qué no se puede. `slot` es el índice (desde 0) del
+/// objeto elegido en el inventario.
+pub fn preparar_carta(para: &str, mensaje: &str, slot: Option<usize>, cantidad: &str, oro: &str) -> Result<ao_protocol::PaqueteExtraCliente, &'static str> {
+    let para = para.trim();
+    let mensaje = mensaje.trim();
+    if para.is_empty() {
+        return Err("Escribí a quién le mandás la carta.");
+    }
+    if mensaje.is_empty() {
+        return Err("Escribí el mensaje.");
+    }
+    let oro = if oro.trim().is_empty() { 0 } else { oro.trim().parse::<i32>().map_err(|_| "La cantidad de oro no es válida.")? };
+    if oro < 0 {
+        return Err("La cantidad de oro no es válida.");
+    }
+    let (slot, cantidad) = match slot {
+        None => (0, 0),
+        Some(i) => {
+            let c = cantidad.trim().parse::<i16>().map_err(|_| "Escribí cuántos querés mandar.")?;
+            if c <= 0 {
+                return Err("Escribí cuántos querés mandar.");
+            }
+            ((i + 1).min(255) as u8, c)
+        }
+    };
+    let texto: String = mensaje.replace(['\r', '\n'], " ").chars().take(MAX_LARGO_CARTA).collect();
+    Ok(ao_protocol::PaqueteExtraCliente::CorreoEnviar { destino: para.into(), mensaje: texto, slot, cantidad, oro })
+}
+
 /// Título y texto listos para `ForumPost`, o por qué no se puede publicar.
 pub fn preparar_mensaje_foro(titulo: &str, texto: &str) -> Result<(String, String), &'static str> {
     let titulo = titulo.trim();
@@ -140,41 +176,122 @@ impl App {
 
     // ------------------------------------------------------------------ frmCorreo
 
-    /// `frmCorreo` (480×460). En el cliente viejo esta ventana no mandaba ningún paquete y el
-    /// servidor (VB6 y Rust) sólo tiene `ShowCorreo`: no hay forma de enviar, listar, borrar ni
-    /// retirar. Queda la ventana igual a la vieja, con el borrador armado, para cuando el
-    /// servidor tenga el correo de CoverAO V0.9 (`EnviarCorreo` / `CorreoList`).
+    /// `frmCorreo` (480×460) con el correo de CoverAO V0.9 (D-177, C-040): arriba la bandeja
+    /// que manda el servidor (`PaqueteExtra::CorreoBandeja`): elegir una carta la muestra y la
+    /// marca leída, *Borrar* la borra y *Guardar Item* retira el objeto y el oro adjuntos;
+    /// abajo se escribe una carta nueva con un objeto del inventario y oro (`CorreoEnviar`).
     pub fn v_correo(&mut self) {
+        use ao_protocol::extra::accion_correo;
+        use ao_protocol::PaqueteExtraCliente as X;
         let Some(mut v) = self.v.correo.take() else { return };
         let a = centrado(480.0, 460.0);
-        if self.ventana(a, "Correo") || self.ui.escape {
+        let titulo = match self.v.correo_sin_leer {
+            0 => "Correo".to_string(),
+            n => format!("Correo ({n} sin leer)"),
+        };
+        if self.ventana(a, &titulo) || self.ui.escape {
             self.ui.escape = false;
             self.ui.foco = None;
             return;
         }
         // Mensajes recibidos.
         let f = sub(a, 8.0, 0.0, 465.0, 209.0);
-        self.ui.marco(f, "Mensaje");
-        self.ui.lista(sub(f, 16.0, 16.0, 145.0, 186.0), &[], None, &mut v.scroll_msg, FILA);
-        let texto = sub(f, 168.0, 16.0, 281.0, 95.0);
-        self.ui.lista(texto, &[], None, &mut 0, FILA);
-        let nota = "No tenés mensajes. El servidor todavía no tiene el correo: los buzones no entregan ni reciben nada.";
-        for (i, l) in self.ui.envolver(nota, texto.w - 14.0, 11.0).iter().enumerate().take(6) {
-            self.ui.texto(l, texto.x + 6.0, texto.y + 6.0 + i as f32 * 14.0, 11.0, ui::C_GRIS);
+        self.ui.marco(f, &format!("Mensajes ({} de {MAX_CARTAS_CORREO})", v.cartas.len()));
+        let nombres: Vec<String> = v
+            .cartas
+            .iter()
+            .map(|c| {
+                let adj = if c.obj_index > 0 || c.oro > 0 { " +" } else { "" };
+                let nueva = if c.leida { "" } else { "* " };
+                format!("{nueva}{}{adj}", c.emisor)
+            })
+            .collect();
+        if let Some((i, _)) = self.ui.lista(sub(f, 16.0, 16.0, 145.0, 186.0), &nombres, v.sel, &mut v.scroll_msg, FILA) {
+            v.sel = Some(i);
+            v.scroll_texto = 0;
+            if let Some(c) = v.cartas.get_mut(i) {
+                if !c.leida {
+                    c.leida = true;
+                    self.enviar_extra(X::CorreoAccion { accion: accion_correo::LEER, indice: (i + 1) as u8 });
+                }
+            }
         }
-        self.ui.boton_ex(sub(f, 336.0, 128.0, 113.0, 33.0), "Borrar", false);
-        self.ui.boton_ex(sub(f, 336.0, 168.0, 113.0, 33.0), "Guardar Item", false);
+        let caja = sub(f, 168.0, 16.0, 281.0, 105.0);
+        let elegida = v.sel.and_then(|i| v.cartas.get(i).cloned());
+        match &elegida {
+            Some(c) => {
+                let mut filas = vec![format!("De: {}", c.emisor)];
+                if !c.fecha.is_empty() {
+                    filas.push(c.fecha.clone());
+                }
+                filas.push(String::new());
+                filas.extend(self.ui.envolver(&c.texto, caja.w - 26.0, 11.0));
+                self.ui.lista(caja, &filas, None, &mut v.scroll_texto, FILA);
+            }
+            None => {
+                self.ui.lista(caja, &[], None, &mut 0, FILA);
+                let nota = if !v.con_servidor {
+                    "Esperando la bandeja del servidor..."
+                } else if v.cartas.is_empty() {
+                    "No tenés mensajes."
+                } else {
+                    "Elegí una carta de la lista."
+                };
+                for (i, l) in self.ui.envolver(nota, caja.w - 14.0, 11.0).iter().enumerate().take(6) {
+                    self.ui.texto(l, caja.x + 6.0, caja.y + 6.0 + i as f32 * 14.0, 11.0, ui::C_GRIS);
+                }
+            }
+        }
+        // Lo que trae la carta.
+        let pic = sub(f, 168.0, 128.0, 41.0, 41.0);
+        self.ui.rect(pic, BLACK);
+        self.ui.borde3d(pic, false);
+        let mut con_adjuntos = false;
+        if let Some(c) = &elegida {
+            let mut y = pic.y + 2.0;
+            if c.obj_index > 0 && c.cantidad > 0 {
+                con_adjuntos = true;
+                self.grh_ui(c.grh, pic.x + 4.0, pic.y + 4.0, 32.0, 32.0, WHITE);
+                self.ui.texto(&format!("{} x{}", c.obj_nombre, c.cantidad), pic.x + 48.0, y, 11.0, BLACK);
+                y += 16.0;
+            }
+            if c.oro > 0 {
+                con_adjuntos = true;
+                self.ui.texto(&format!("{} monedas de oro", c.oro), pic.x + 48.0, y, 11.0, BLACK);
+            } else if !con_adjuntos {
+                self.ui.texto("Sin adjuntos", pic.x + 48.0, y, 11.0, ui::C_GRIS);
+            }
+        }
+        let indice = v.sel.map(|i| (i + 1) as u8);
+        let b = sub(f, 336.0, 128.0, 113.0, 33.0);
+        if self.ui.boton_ex(b, "Borrar", elegida.is_some() && !con_adjuntos) {
+            if let Some(i) = indice {
+                self.enviar_extra(X::CorreoAccion { accion: accion_correo::BORRAR, indice: i });
+                v.sel = None;
+            }
+        }
+        if con_adjuntos {
+            self.ui.ayuda_si(b, "Retirá primero lo que trae la carta.");
+        }
+        if self.ui.boton_ex(sub(f, 336.0, 168.0, 113.0, 33.0), "Guardar Item", con_adjuntos) {
+            if let Some(i) = indice {
+                self.enviar_extra(X::CorreoAccion { accion: accion_correo::RETIRAR, indice: i });
+            }
+        }
         // Enviar.
         let f = sub(a, 8.0, 216.0, 465.0, 241.0);
         self.ui.marco(f, "Enviar Mensaje");
         self.ui.texto("Para:", f.x + 8.0, f.y + 24.0, 11.0, BLACK);
         self.ui.campo("correo.para", sub(f, 8.0, 40.0, 129.0, 19.0), &mut v.para, OpcCampo { clave: false, max: 30, solo_numeros: false });
         self.ui.texto("Mensaje:", f.x + 8.0, f.y + 64.0, 11.0, BLACK);
-        self.ui.campo_multilinea("correo.mensaje", sub(f, 8.0, 80.0, 129.0, 145.0), &mut v.mensaje, 300);
+        self.ui.campo_multilinea("correo.mensaje", sub(f, 8.0, 80.0, 129.0, 145.0), &mut v.mensaje, MAX_LARGO_CARTA);
         self.ui.texto("Adjuntar Item", f.x + 160.0, f.y + 18.0, 11.0, BLACK);
         let inv: Vec<String> = self.inv.iter().map(|i| if i.vacio() { String::new() } else { i.nombre.clone() }).collect();
         if let Some((i, _)) = self.ui.lista(sub(f, 144.0, 40.0, 161.0, 186.0), &inv, v.sel_inv, &mut v.scroll_inv, FILA) {
             v.sel_inv = if v.sel_inv == Some(i) || self.inv[i].vacio() { None } else { Some(i) };
+            if let Some(it) = v.sel_inv.and_then(|i| self.inv.get(i)) {
+                v.cantidad = it.cantidad.to_string();
+            }
         }
         let pic = sub(f, 320.0, 40.0, 41.0, 41.0);
         self.ui.rect(pic, BLACK);
@@ -183,6 +300,8 @@ impl App {
         if let Some(it) = &elegido {
             self.grh_ui(it.grh as i32, pic.x + 4.0, pic.y + 4.0, 32.0, 32.0, WHITE);
         }
+        self.ui.texto("Oro:", f.x + 368.0, f.y + 40.0, 11.0, BLACK);
+        self.ui.campo("correo.oro", sub(f, 368.0, 56.0, 81.0, 19.0), &mut v.oro, OpcCampo { clave: false, max: 8, solo_numeros: true });
         self.ui.texto("Cantidad:", f.x + 320.0, f.y + 96.0, 11.0, BLACK);
         self.ui.campo("correo.cantidad", sub(f, 320.0, 120.0, 129.0, 19.0), &mut v.cantidad, OpcCampo { clave: false, max: 5, solo_numeros: true });
         if let (Some(it), Ok(n)) = (&elegido, v.cantidad.trim().parse::<i32>()) {
@@ -191,12 +310,29 @@ impl App {
             }
         }
         if self.ui.boton(sub(f, 328.0, 152.0, 105.0, 33.0), "Limpiar") {
-            v = VCorreo::default();
+            v.para.clear();
+            v.mensaje.clear();
+            v.cantidad.clear();
+            v.oro.clear();
+            v.sel_inv = None;
             self.ui.foco = None;
         }
-        if self.ui.boton(sub(f, 328.0, 192.0, 105.0, 33.0), "Enviar") {
-            self.mensaje("El correo todavía no funciona: el servidor no tiene con qué recibir el mensaje. Tu borrador queda en la ventana.");
+        let b = sub(f, 328.0, 192.0, 105.0, 33.0);
+        let listo = !v.para.trim().is_empty() && !v.mensaje.trim().is_empty();
+        if self.ui.boton_ex(b, "Enviar", listo) {
+            match preparar_carta(&v.para, &v.mensaje, elegido.as_ref().and(v.sel_inv), &v.cantidad, &v.oro) {
+                Ok(p) => {
+                    self.enviar_extra(p);
+                    v.mensaje.clear();
+                    v.cantidad.clear();
+                    v.oro.clear();
+                    v.sel_inv = None;
+                    self.ui.foco = None;
+                }
+                Err(e) => self.mensaje(e),
+            }
         }
+        self.ui.ayuda_si(b, &format!("Mandar una carta cuesta {COSTO_CARTA} monedas de oro."));
         self.v.correo = Some(v);
     }
 
@@ -306,6 +442,23 @@ mod tests {
         let (t, m) = preparar_mensaje_foro(&largo, &largo).unwrap();
         assert_eq!(t.chars().count(), MAX_TITULO_FORO);
         assert_eq!(m.chars().count(), MAX_MENSAJE_FORO);
+    }
+
+    #[test]
+    fn carta_del_correo() {
+        use ao_protocol::PaqueteExtraCliente as X;
+        assert!(preparar_carta("", "hola", None, "", "").is_err());
+        assert!(preparar_carta("Pepe", "  ", None, "", "").is_err());
+        assert!(preparar_carta("Pepe", "hola", None, "", "x").is_err());
+        assert!(preparar_carta("Pepe", "hola", Some(2), "0", "").is_err());
+        assert_eq!(
+            preparar_carta(" Pepe ", "hola\nche", None, "", "").unwrap(),
+            X::CorreoEnviar { destino: "Pepe".into(), mensaje: "hola che".into(), slot: 0, cantidad: 0, oro: 0 }
+        );
+        assert_eq!(
+            preparar_carta("Pepe", "toma", Some(2), "5", "300").unwrap(),
+            X::CorreoEnviar { destino: "Pepe".into(), mensaje: "toma".into(), slot: 3, cantidad: 5, oro: 300 }
+        );
     }
 
     #[test]

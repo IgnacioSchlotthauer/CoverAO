@@ -185,7 +185,18 @@ impl World {
         let elv = self.users[ui as usize].stats.elv;
         let agi = self.agilidad(ui);
         Ok(if arma > 0 {
-            if self.obj(arma)?.proyectil == 1 {
+            if self.arrojadiza(arma) {
+                // D-165: `PoderAtaqueArpon` de V0.9 con la skill Armas Arrojadizas.
+                (
+                    poder_ataque(
+                        self.skill_of(ui, skill::ARROJADIZAS),
+                        agi,
+                        elv,
+                        m.ataque_proyectiles,
+                    )?,
+                    skill::ARROJADIZAS,
+                )
+            } else if self.obj(arma)?.proyectil == 1 {
                 (
                     poder_ataque(
                         self.skill_of(ui, skill::PROYECTILES),
@@ -1059,7 +1070,9 @@ impl World {
         if f.hambre == 0 && f.sed == 0 {
             let w = self.users[atacante as usize].invent.weapon_eqp_obj_index;
             if w > 0 {
-                if self.obj(w)?.proyectil != 0 {
+                if self.arrojadiza(w) {
+                    self.subir_skill(atacante, skill::ARROJADIZAS)?;
+                } else if self.obj(w)?.proyectil != 0 {
                     self.subir_skill(atacante, skill::PROYECTILES)?;
                 } else {
                     self.subir_skill(atacante, skill::ARMAS)?;

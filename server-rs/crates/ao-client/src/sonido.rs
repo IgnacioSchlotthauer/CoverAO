@@ -78,6 +78,8 @@ pub struct Sonido {
     pub volumen_efectos: f32,
     pub musica: bool,
     pub volumen_musica: f32,
+    /// Ruido del barco (`SND_NAVEGANDO`); ver [`crate::config::Sonido::navegacion`].
+    pub navegacion: bool,
     cache: HashMap<String, Option<Sound>>,
     duraciones: HashMap<String, f64>,
     ultimo_inicio: HashMap<String, f64>,
@@ -96,6 +98,7 @@ impl Sonido {
             volumen_efectos: cfg.volumen_efectos.min(100) as f32 / 100.0,
             musica: cfg.musica,
             volumen_musica: cfg.volumen_musica.min(100) as f32 / 100.0,
+            navegacion: cfg.navegacion,
             cache: HashMap::new(),
             duraciones: HashMap::new(),
             ultimo_inicio: HashMap::new(),
@@ -115,7 +118,7 @@ impl Sonido {
 
     /// Pide reproducir `Recursos/WAV/<nombre>.wav`.
     pub fn wav_nombre(&mut self, nombre: &str, distancia: i32) {
-        if !self.efectos || self.roto {
+        if !self.efectos || self.roto || (!self.navegacion && nombre == "50") {
             return;
         }
         let vol = if distancia > 14 { 0.0 } else { 1.0 - distancia.max(0) as f32 / 18.0 };
@@ -134,6 +137,7 @@ impl Sonido {
 
     pub fn aplicar_config(&mut self, cfg: &crate::config::Sonido) {
         self.efectos = cfg.efectos;
+        self.navegacion = cfg.navegacion;
         self.volumen_efectos = cfg.volumen_efectos.min(100) as f32 / 100.0;
         let cambia = self.musica != cfg.musica;
         self.musica = cfg.musica;

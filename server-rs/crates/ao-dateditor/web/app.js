@@ -1250,7 +1250,7 @@ function ayudaGenerica(arch, sec, clave, valor) {
       return 'Objeto de facción' + (nom ? ' → ' + nom : n ? ' (no existe ese objeto)' : '');
     }
   }
-  if (/^Index$/i.test(k) && ['armasherrero', 'armadurasherrero', 'carpintero'].includes(arch)) {
+  if (/^Index$/i.test(k) && ['armasherrero', 'armadurasherrero', 'carpintero', 'druida', 'sastre'].includes(arch)) {
     const nom = S.nombres.objetos.get(n);
     return 'Número de objeto' + (nom ? ' → ' + nom : ' (no existe ese objeto)');
   }

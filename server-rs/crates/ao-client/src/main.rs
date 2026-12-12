@@ -23,6 +23,7 @@ mod info_objetos;
 mod juego;
 mod mapa_mundo;
 mod mundo;
+mod oficios;
 mod pantalla;
 mod pantallas;
 mod particulas;
