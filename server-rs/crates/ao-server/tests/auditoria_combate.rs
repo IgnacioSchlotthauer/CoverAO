@@ -356,3 +356,48 @@ fn reparar_vida_maxima_negativa_al_entrar() {
     assert_eq!(w.users[ui as usize].stats.max_hp, 44);
     assert_eq!(w.users[ui as usize].stats.min_hp, 0);
 }
+
+/// D-078: el clic sobre la cabeza del sacerdote (baldosa de arriba) resucita, otro clic no
+/// reinicia la espera de 5 s y revive con la vida llena. Fiel al VB6 (opción apagada): sólo la
+/// baldosa exacta y `MinHP = Constitución` (Acciones.bas:102-117, Modulo_UsUaRiOs.bas:86-104).
+#[test]
+fn resucitar_con_el_sacerdote() {
+    let mut w = mundo();
+    assert!(w.opts.corregir_resucitar);
+    let ni = (1..=w.last_npc)
+        .find(|&i| {
+            let n = &w.npcs[i as usize];
+            n.npc_type == ao_data::consts::npc_type::REVIVIDOR as i32
+                && n.pos.map > 0
+                && w.legal_pos(n.pos.map, n.pos.x + 2, n.pos.y, false, true).unwrap_or(false)
+        })
+        .expect("un sacerdote con lugar libre al lado");
+    let np = w.npcs[ni as usize].pos;
+    let ui = guerrero(&mut w);
+    w.warp_user_char(ui, np.map, np.x + 2, np.y, false).unwrap();
+    w.user_die(ui);
+    assert_eq!(w.users[ui as usize].flags.muerto, 1);
+
+    // Clic en la cabeza (una baldosa arriba del NPC).
+    w.accion(ui, np.map, np.x, np.y - 1).unwrap();
+    assert_eq!(w.users[ui as usize].flags.target_npc, ni);
+    assert!(w.users[ui as usize].flags.resucitando);
+    let t0 = w.users[ui as usize].counters.intervalo_revive;
+    let t = w.tactual();
+    w.users[ui as usize].counters.intervalo_revive = t - 4000;
+    // Otro clic: la espera sigue corriendo.
+    w.accion(ui, np.map, np.x, np.y).unwrap();
+    assert_eq!(w.users[ui as usize].counters.intervalo_revive, t - 4000);
+    assert_ne!(t0, 0);
+    w.users[ui as usize].counters.intervalo_revive = t - 5000;
+    w.do_resucitar(ui).unwrap();
+    let u = &w.users[ui as usize];
+    assert_eq!(u.flags.muerto, 0);
+    assert_eq!(u.stats.min_hp, u.stats.max_hp);
+
+    // Fiel al VB6: la cabeza no cuenta.
+    w.opts.corregir_resucitar = false;
+    w.user_die(ui);
+    w.accion(ui, np.map, np.x, np.y - 1).unwrap();
+    assert!(!w.users[ui as usize].flags.resucitando);
+}

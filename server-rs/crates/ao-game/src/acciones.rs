@@ -83,7 +83,15 @@ impl World {
         if !self.in_map_bounds(map, x, y) {
             return Ok(());
         }
-        let ni = self.tile(map, x, y)?.npc_index;
+        let mut ni = self.tile(map, x, y)?.npc_index;
+        // D-078: el sprite del NPC ocupa también la baldosa de arriba; como `LookatTile`
+        // (GameLogic.bas:706).
+        if ni <= 0 && self.opts.corregir_resucitar && self.in_map_bounds(map, x, y + 1) {
+            let abajo = self.tile(map, x, y + 1)?.npc_index;
+            if abajo > 0 {
+                ni = abajo;
+            }
+        }
         if ni > 0 {
             self.users[ui as usize].flags.target_npc = ni;
             return self.accion_npc(ui, ni);
@@ -169,6 +177,10 @@ impl World {
             }
             let rev = tipo == npc_type::REVIVIDOR as i32;
             if self.users[ui as usize].flags.muerto == 1 && (rev || self.es_newbie(ui)) {
+                if self.opts.corregir_resucitar && !self.users[ui as usize].flags.resucitando {
+                    self.users[ui as usize].flags.resucitar_completo = true;
+                    self.write_console_msg(1, ui, "El sacerdote te está resucitando...", font::INFO);
+                }
                 self.revivir_usuario(ui);
             }
             if rev || self.es_newbie(ui) {

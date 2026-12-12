@@ -46,6 +46,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         hogar_sacerdote: cfg.compat.hogar_sacerdote,
         ciudades_faccion: cfg.compat.ciudades_faccion,
         constitucion_minima_vida: cfg.compat.constitucion_minima_vida,
+        corregir_resucitar: cfg.compat.corregir_resucitar,
     };
     let mut w = World::new(paths, data, opts);
     // `/RELOADSINI` vuelve a aplicar los intervalos de server.toml (D-055).

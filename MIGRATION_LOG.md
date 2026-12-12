@@ -794,3 +794,19 @@ R-023 expulsaba a los renegados al entrar o al cruzarse con otro jugador. Con la
 facción (D-075) los renegados son una facción jugable, así que el arreglo pasa a venir activado
 (serde y `Default`); `false` vuelve al VB6. El mapa del mundo muestra la facción de cada ciudad y
 si es segura (campos `faccion`, `ciudad`, `ciudad_segura` de `coverao-datos.json`).
+
+## D-078 — Resucitar con el sacerdote fallaba a veces
+
+Tres causas en el VB6, las tres reproducidas por el port:
+1. `Accion` (Acciones.bas:17) sólo mira la baldosa exacta del clic. El sprite del NPC ocupa también
+   la baldosa de arriba y `LookatTile` sí la considera (GameLogic.bas:706), pero el doble clic / clic
+   derecho sobre la cabeza del sacerdote no hacía nada.
+2. `RevivirUsuario` (Modulo_UsUaRiOs.bas:86) reinicia `IntervaloRevive` en cada clic: si el jugador
+   sigue haciendo clic, la espera de 5 s no termina nunca.
+3. El sacerdote pone `MinHP = MaxHP` estando muerto y `DarVida` después la baja a la Constitución:
+   revive con muy poca vida.
+
+`[compat] corregir_resucitar` (por defecto `true`; `false` = VB6): `Accion` toma el NPC de la
+baldosa de abajo si en la del clic no hay ninguno, otro clic mientras se resucita no reinicia la
+espera, el sacerdote avisa "El sacerdote te está resucitando..." y revive con la vida llena.
+Test: `ao-server/tests/auditoria_combate.rs` (`resucitar_con_el_sacerdote`).

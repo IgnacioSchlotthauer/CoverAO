@@ -201,6 +201,10 @@ pub struct Compat {
     /// `0` = fórmula del VB6.
     #[serde(default = "dieciseis")]
     pub constitucion_minima_vida: i16,
+    /// Resucitar con el sacerdote sin fallas (D-078): el clic sobre la cabeza del sacerdote
+    /// también cuenta, volver a hacer clic no reinicia la espera y revive con la vida llena.
+    #[serde(default = "yes")]
+    pub corregir_resucitar: bool,
 }
 
 fn dieciseis() -> i16 {
@@ -234,6 +238,7 @@ impl Default for Compat {
             hogar_sacerdote: true,
             ciudades_faccion: true,
             constitucion_minima_vida: 16,
+            corregir_resucitar: true,
         }
     }
 }

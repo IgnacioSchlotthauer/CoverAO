@@ -83,6 +83,12 @@ pub struct GameOptions {
     /// Constitución mínima para el promedio de vida por nivel (D-076). `0` = VB6. También sube
     /// al entrar la vida máxima de los personajes que quedaron por debajo.
     pub constitucion_minima_vida: i16,
+    /// Resucitar con el sacerdote sin fallas (D-078): el doble clic / clic derecho sobre la
+    /// cabeza del NPC (baldosa de arriba) también cuenta, volver a hacer clic mientras se
+    /// resucita no reinicia la espera de 5 s, y el sacerdote revive con la vida llena. El VB6
+    /// sólo mira la baldosa exacta, reinicia el contador en cada clic y revive con
+    /// `MinHP = Constitución`.
+    pub corregir_resucitar: bool,
 }
 
 impl Default for GameOptions {
@@ -104,6 +110,7 @@ impl Default for GameOptions {
             hogar_sacerdote: false,
             ciudades_faccion: false,
             constitucion_minima_vida: 0,
+            corregir_resucitar: false,
         }
     }
 }

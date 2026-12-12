@@ -419,6 +419,10 @@ impl World {
 
     /// `RevivirUsuario` (Modulo_UsUaRiOs.bas:86).
     pub fn revivir_usuario(&mut self, ui: i16) {
+        // D-078: otro clic mientras ya se resucita no reinicia la espera.
+        if self.opts.corregir_resucitar && self.users[ui as usize].flags.resucitando {
+            return;
+        }
         let t = self.get_tick_count();
         let ci = {
             let u = &mut self.users[ui as usize];
@@ -481,6 +485,9 @@ impl World {
             u.flags.muerto = 0;
             u.stats.min_hp = u.stats.user_atributos[(attr::CONSTITUCION - 1) as usize] as i16;
             u.flags.resucitando = false;
+            if std::mem::take(&mut u.flags.resucitar_completo) {
+                u.stats.min_hp = u.stats.max_hp;
+            }
             u.flags.esta_empo = 0;
             u.empo_cont = 0;
             if u.stats.min_hp > u.stats.max_hp {

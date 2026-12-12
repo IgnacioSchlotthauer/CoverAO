@@ -226,6 +226,8 @@ pub struct UserFlags {
     pub timer_lanzar_spell: i32,
     pub puede_trabajar: u8,
     pub resucitando: bool,
+    /// D-078: lo está resucitando un sacerdote; `DarVida` le da la vida llena.
+    pub resucitar_completo: bool,
     pub envenenado: u8,
     pub paralizado: u8,
     pub inmovilizado: u8,
