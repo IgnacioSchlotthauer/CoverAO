@@ -239,6 +239,18 @@ impl World {
         }
     }
 
+    /// ¿El último NPC cliqueado es un sacerdote activo a [`DISTANCIA_SACERDOTE`] o menos? (La
+    /// condición de `/HOGAR` para elegir hogar, D-074.)
+    pub fn sacerdote_seleccionado(&self, ui: i16) -> bool {
+        let u = &self.users[ui as usize];
+        let tn = u.flags.target_npc;
+        (tn > 0)
+            .then(|| self.npcs.get(tn as usize))
+            .flatten()
+            .filter(|n| n.flags.npc_active && n.npc_type == npc_type::REVIVIDOR as i32)
+            .is_some_and(|n| distancia(u.pos, n.pos) <= DISTANCIA_SACERDOTE)
+    }
+
     /// `/HOGAR` con `[compat] hogar_sacerdote` (D-074): con un sacerdote seleccionado (el
     /// último NPC cliqueado, `flags.TargetNPC`) a 10 baldosas o menos, la ciudad de ese
     /// sacerdote pasa a ser el hogar. Vivo o muerto.

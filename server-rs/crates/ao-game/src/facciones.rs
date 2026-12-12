@@ -134,6 +134,18 @@ impl World {
         }
     }
 
+    /// Vestimenta por clase. D-097 (`corregir_facciones`): las clases que el `Select Case` del
+    /// VB6 no lista (Ladrón y las trabajadoras, por el `Case eClass.nigromante` duplicado,
+    /// ModFacciones.bas:63-65) reciben la del Mercenario en vez de nada.
+    fn ropa_clase(&self, base: i16, clase: i32, raza: i32) -> i16 {
+        match ropa_por_clase(base, clase, raza) {
+            0 if self.opts.corregir_facciones => {
+                ropa_por_clase(base, class::MERCENARIO as i32, raza)
+            }
+            r => r,
+        }
+    }
+
     /// `.GuildIndex > 0 And modGuilds.GuildFounder(.GuildIndex) = .name And
     /// modGuilds.GuildAlignment(.GuildIndex) = "Neutro"` (ModFacciones.bas:113-121).
     fn es_fundador_clan_neutro(&self, ui: i16) -> bool {
@@ -234,6 +246,15 @@ impl World {
             self.noble_dice(ui, "Ya perteneces a la horda del caos Traeme Mas almas.");
             return Ok(());
         }
+        // D-094 #7: el Caos sólo acepta renegados (V09/ModFacciones.bas:157-160). El VB6 acepta
+        // a cualquiera y deja `Ciudadano = 1` junto con `FuerzasCaos = 1`.
+        if self.opts.alineacion && (f.renegado == 0 || f.armada_real == 1 || f.milicia == 1) {
+            self.noble_dice(
+                ui,
+                "No aceptamos seguidores de otras facciones. Sólo los renegados pueden unirse a la horda.",
+            );
+            return Ok(());
+        }
         if matados < 30 {
             self.noble_dice(
                 ui,
@@ -264,10 +285,15 @@ impl World {
             f.fuerzas_caos = 1;
             f.renegado = 0;
             f.rango = 1;
+            if self.opts.alineacion {
+                f.ciudadano = 0;
+                f.republicano = 0;
+            }
         }
         self.enviar_char_status(ui);
         let (clase, raza) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
-        self.dar_ropa(ui, ropa_por_clase(1500, clase, raza));
+        let ropa = self.ropa_clase(1500, clase, raza);
+        self.dar_ropa(ui, ropa);
         self.noble_dice(ui, "¡¡¡Bienvenido a la Horda del Caos!!!, aqui tienes tus vestimentas. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
         Ok(())
     }
@@ -275,7 +301,24 @@ impl World {
     /// `EnlistarMilicia` (ModFacciones.bas:83).
     pub fn enlistar_milicia(&mut self, ui: i16) -> VbResult<()> {
         let f = &self.users[ui as usize].faccion;
-        let matados = suma(&[f.renegados_matados, f.armada_matados, f.ciudadanos_matados])?;
+        // D-094 #7: como V0.9 (V09/ModFacciones.bas:257-269) también cuentan los del Caos y
+        // hacen falta 15. El VB6: renegados + Armada + ciudadanos, 10.
+        let (matados, minimo) = if self.opts.alineacion {
+            (
+                suma(&[
+                    f.renegados_matados,
+                    f.caos_matados,
+                    f.armada_matados,
+                    f.ciudadanos_matados,
+                ])?,
+                15,
+            )
+        } else {
+            (
+                suma(&[f.renegados_matados, f.armada_matados, f.ciudadanos_matados])?,
+                10,
+            )
+        };
         if f.milicia == 1 {
             self.noble_dice(
                 ui,
@@ -294,11 +337,11 @@ impl World {
             self.noble_dice(ui, "Sal de aqui, Asqueroso enemigo.");
             return Ok(());
         }
-        if matados < 10 {
+        if matados < minimo {
             self.noble_dice(
                 ui,
                 &format!(
-                    "Para unirte a nuestras fuerzas debes matar al menos 10 enemigos, solo has matado {matados}"
+                    "Para unirte a nuestras fuerzas debes matar al menos {minimo} enemigos, solo has matado {matados}"
                 ),
             );
             return Ok(());
@@ -335,7 +378,10 @@ impl World {
         }
         self.enviar_char_status(ui);
         let raza = self.users[ui as usize].raza;
-        let ropa = if bajos(raza) == 1 { 1587 } else { 1588 };
+        // D-097: 1587 es "Armadura de Nigromante Imperial (Bajos)" (`Real=1`); la de la
+        // Milicia para enanos y gnomos es 1589.
+        let baja = if self.opts.corregir_facciones { 1589 } else { 1587 };
+        let ropa = if bajos(raza) == 1 { baja } else { 1588 };
         self.dar_ropa(ui, ropa);
         self.noble_dice(ui, "Bienvenido a la Milicia Republicana, aqui tienes tu Armadura. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
         self.echar_de_clan_neutro(ui)?;
@@ -413,7 +459,8 @@ impl World {
         }
         self.enviar_char_status(ui);
         let (clase, raza) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
-        self.dar_ropa(ui, ropa_por_clase(1544, clase, raza));
+        let ropa = self.ropa_clase(1544, clase, raza);
+        self.dar_ropa(ui, ropa);
         self.noble_dice(ui, "Bienvenido al Ejército Imperial, aqui tienes tus vestimentas. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
         self.echar_de_clan_neutro(ui)?;
         if self.users[ui as usize].flags.navegando != 0 {
@@ -466,7 +513,8 @@ impl World {
         if let Some(r) = self.subir_rango(ui, 10, matados, matados_armada, "Criminales") {
             if r >= 6 {
                 let (c, z) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
-                self.dar_ropa(ui, ropa_por_clase(1566, c, z));
+                let ropa = self.ropa_clase(1566, c, z);
+                self.dar_ropa(ui, ropa);
             }
         }
         Ok(())
@@ -478,11 +526,26 @@ impl World {
             return Ok(());
         }
         let f = &self.users[ui as usize].faccion;
-        let matados = suma(&[f.renegados_matados, f.armada_matados, f.ciudadanos_matados])?;
-        if let Some(r) = self.subir_rango(ui, 7, matados, matados_armada, "Criminales") {
+        let mut matados = suma(&[f.renegados_matados, f.armada_matados, f.ciudadanos_matados])?;
+        if self.opts.alineacion {
+            // Los mismos enemigos que al enlistarse (V09/ModFacciones.bas:515).
+            matados = suma(&[matados, f.caos_matados])?;
+        }
+        // D-097: la tabla de la Milicia (20, 30... 70), que el VB6 deja sin uso (R-060).
+        let umbral: fn(u8) -> i16 = if self.opts.corregir_facciones {
+            matados_milicia
+        } else {
+            matados_armada
+        };
+        if let Some(r) = self.subir_rango(ui, 7, matados, umbral, "Criminales") {
             if r >= 4 {
                 let (c, z) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
-                self.dar_ropa(ui, ropa_milicia_alta(c, z));
+                let mut ropa = ropa_milicia_alta(c, z);
+                if ropa == 0 && self.opts.corregir_facciones {
+                    // D-097: clases sin `Case`: la de los guerreros.
+                    ropa = ropa_milicia_alta(class::MERCENARIO as i32, z);
+                }
+                self.dar_ropa(ui, ropa);
             }
         }
         Ok(())
@@ -494,16 +557,30 @@ impl World {
             return Ok(());
         }
         let f = &self.users[ui as usize].faccion;
-        let matados = suma(&[
-            f.renegados_matados,
-            f.caos_matados,
-            f.milicianos_matados,
-            f.republicanos_matados,
-        ])?;
+        // D-097: el VB6 copió la suma de la Armada (cuenta a los del propio Caos y no a los
+        // imperiales, ModFacciones.bas:341); la de V0.9 es la de `EnlistarCaos`
+        // (V09/ModFacciones.bas:567).
+        let matados = if self.opts.corregir_facciones {
+            suma(&[
+                f.renegados_matados,
+                f.armada_matados,
+                f.ciudadanos_matados,
+                f.milicianos_matados,
+                f.republicanos_matados,
+            ])?
+        } else {
+            suma(&[
+                f.renegados_matados,
+                f.caos_matados,
+                f.milicianos_matados,
+                f.republicanos_matados,
+            ])?
+        };
         if let Some(r) = self.subir_rango(ui, 10, matados, matados_caos, "enemigos") {
             if r >= 6 {
                 let (c, z) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
-                self.dar_ropa(ui, ropa_por_clase(1522, c, z));
+                let ropa = self.ropa_clase(1522, c, z);
+                self.dar_ropa(ui, ropa);
             }
         }
         Ok(())
@@ -603,6 +680,10 @@ impl World {
     pub fn handle_leave_faction(&mut self, ui: i16) -> VbResult<()> {
         if self.users[ui as usize].flags.muerto == 1 {
             self.write_console_msg(1, ui, "¡¡Estás muerto!!", font::INFO);
+            return Ok(());
+        }
+        // D-094 #5: sin ejército, `/RETIRAR` (dos veces) vuelve renegado; no hace falta Noble.
+        if self.opts.alineacion && self.retirar_a_renegado(ui)? {
             return Ok(());
         }
         let tn = self.users[ui as usize].flags.target_npc;

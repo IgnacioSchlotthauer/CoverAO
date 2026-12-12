@@ -29,6 +29,14 @@ fn ipv4(s: &str) -> Option<[u8; 4]> {
 }
 
 const MUERTO: &str = "¡¡Estás muerto!!";
+/// Pregunta antes de `/RETIRAR` sin cantidad (`LeaveFaction`).
+pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un ejército lo abandonás, y si no pertenecés a ninguno dejás tu ciudadanía y pasás a ser renegado. No se puede deshacer.";
+/// Comandos de sistemas que existen en CoverAO V0.9 / InmortalAO / Imperium Clásico y que acá
+/// todavía no tienen paquete en el protocolo (REFERENCIA-IMPERIUM §6: #22, #29, #31, #36, #37,
+/// #38, #47).
+pub const SIN_SERVIDOR: [&str; 14] = [
+    "SUBASTAR", "OFERTAR", "RETAR", "TRANSFERIR", "GLOBAL", "FMSG", "CASAR", "ACEPTO", "DIVORCIO", "AMIGOS", "ADDAMIGO", "DELAMIGO", "BORRARPJ", "RECUPERAR",
+];
 
 impl App {
     /// Mensaje informativo local (`ShowConsoleMsg`, blanco).
@@ -130,13 +138,6 @@ impl App {
                 "SALIRPARTY" => self.enviar(C::PartyLeave),
                 "CREARPARTY" => vivo!(C::PartyCreate),
                 "PARTY" => vivo!(C::PartyJoin),
-                "BETA" => {
-                    if n == 1 {
-                        if let Some(v) = num::<u8>(&a) {
-                            self.enviar(C::Beta { arg: v });
-                        }
-                    }
-                }
                 "ENCUESTA" => {
                     if n == 0 {
                         self.enviar(C::Inquiry);
@@ -200,7 +201,9 @@ impl App {
                     if muerto {
                         self.aviso_muerto();
                     } else if n == 0 {
-                        self.enviar(C::LeaveFaction);
+                        // Dejar el ejército (o, con el servidor nuevo, hacerse renegado) no
+                        // tiene vuelta atrás: se pregunta antes de mandar `LeaveFaction`.
+                        self.v.confirmar = Some((TEXTO_RETIRAR.to_string(), AlConfirmar::DejarFaccion));
                     } else if let Some(v) = num::<i32>(&a) {
                         self.enviar(C::BankExtractGold { amount: v });
                     } else {
@@ -672,6 +675,17 @@ impl App {
                 "SALIRDEATH" => self.enviar(C::SinDeath),
                 // Del cliente nuevo.
                 "FPS" => self.mostrar_fps = !self.mostrar_fps,
+                "MENSAJES" => {
+                    self.v.mensajes_rapidos = Some(self.mensajes_rapidos());
+                    self.ui.foco = Some(crate::ui::id("mensaje.0"));
+                }
+                "CONSEJO" => {
+                    let i = self.v.consejo.map(|i| i + 1).unwrap_or_else(|| macroquad::rand::gen_range(0, crate::foro::CONSEJOS.len()));
+                    self.v.consejo = Some(i % crate::foro::CONSEJOS.len());
+                }
+                // Sistemas de la familia Imperium que el servidor todavía no tiene (no hay
+                // paquete para mandarlos): se avisa en vez de "comando desconocido".
+                c if SIN_SERVIDOR.contains(&c) => self.aviso(format!("/{c} todavía no está disponible en este servidor.")),
                 _ => self.aviso("Comando desconocido. Escribí /AYUDA para ver la ayuda del servidor."),
             }
             return;
@@ -769,7 +783,29 @@ impl App {
             "BOVEDA" => self.v.banco = Some(VBanco { cantidad: "1".into(), ..Default::default() }),
             "ESTADISTICAS" => self.v.estadisticas = true,
             "PARTY" => self.v.party = true,
-            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO, PETICION, BOVEDA, ESTADISTICAS o PARTY."),
+            "FORO" => {
+                self.v.foro = vec![
+                    ("Vendo armadura de placas".into(), "Vendo armadura de placas completas +1.\r\nPrecio a convenir, estoy siempre en Nix.".into()),
+                    ("Busco clan".into(), "Soy mago nivel 30, busco clan activo.".into()),
+                    ("Bienvenidos".into(), "Este es el foro de la ciudad.".into()),
+                ];
+                self.abrir_foro();
+            }
+            "CORREO" => self.v.correo = Some(Default::default()),
+            "PANELGM" => {
+                self.abrir_panel_gm();
+                if let Some(p) = self.v.panel_gm.as_mut() {
+                    p.usuarios = vec!["Rustico".into(), "Pepe".into(), "Morgolock".into()];
+                }
+            }
+            "MOTD" => self.v.motd = Some(VMotd { texto: "Bienvenidos a CoverAO~255~255~255~1~0\nRespetá las reglas~244~244~0~0~0".into(), ..Default::default() }),
+            "PREGUNTA" => {
+                self.v.pregunta = Some(VPregunta { titulo: "/CARCEL a Pepe".into(), pasos: vec!["Escriba el motivo de la pena.".into()], plantilla: "/REM {0}".into(), ..Default::default() })
+            }
+            "CONFIRMAR" => self.v.confirmar = Some((TEXTO_RETIRAR.into(), AlConfirmar::Comando("/FPS".into()))),
+            "NOCHE" => self.mundo.noche = !self.mundo.noche,
+            "MONTAR" => self.user.montando = !self.user.montando,
+            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO, PETICION, BOVEDA, ESTADISTICAS, PARTY, FORO, CORREO, PANELGM, MOTD, PREGUNTA, CONFIRMAR, NOCHE o MONTAR."),
         }
     }
 }

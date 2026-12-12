@@ -69,7 +69,29 @@ pub fn mod_domar(clase: i32) -> i16 {
     }
 }
 
+/// D-100: uno de cada cuántos pasos montado o navegando intenta subir el skill.
+pub const PASOS_POR_INTENTO_SKILL: i32 = 20;
+
 impl World {
+    /// D-100 (`skills_montar_navegar`): al caminar montado puede subir Equitación y al navegar,
+    /// Navegación, con el `SubirSkill` de siempre (un intento cada
+    /// [`PASOS_POR_INTENTO_SKILL`] pasos en promedio). En el VB6 ninguno de los dos sube por
+    /// uso y las monturas piden de 25 a 70 de Equitación.
+    pub fn skill_por_andar(&mut self, ui: i16) -> VbResult<()> {
+        let f = &self.users[ui as usize].flags;
+        let sk = if f.navegando == 1 {
+            skill::NAVEGACION
+        } else if f.montando == 1 {
+            skill::EQUITACION
+        } else {
+            return Ok(());
+        };
+        if self.rng.random_number(1, PASOS_POR_INTENTO_SKILL) == 1 {
+            self.subir_skill(ui, sk)?;
+        }
+        Ok(())
+    }
+
     /// `DoNavega` (Trabajo.bas:117). `ModNave As Long = ModNavegacion(...)` ⇒ CLng (1, 1, 2).
     pub fn do_navega(&mut self, ui: i16, barco: &ObjData, slot: i16) -> VbResult<()> {
         let mod_nave = clng(mod_navegacion(self.users[ui as usize].clase) as f64)?;

@@ -28,6 +28,9 @@ pub mod tipo_hechizo {
     pub const ESTADO: i32 = 2;
     pub const MATERIALIZA: i32 = 3;
     pub const INVOCACION: i32 = 4;
+    /// `Tipo = 7` de `Hechizos.dat` ("Materializar: Comida/Bebida"). No está en el `Enum`
+    /// del VB6 (D-101).
+    pub const MATERIALIZA_ITEM: i32 = 7;
 }
 
 /// `TargetType` (Declares.bas:226).
@@ -572,6 +575,9 @@ impl World {
         match sp.tipo {
             tipo_hechizo::INVOCACION => self.hechizo_invocacion(ui, &mut b)?,
             tipo_hechizo::ESTADO => self.hechizo_terreno_estado(ui, &mut b)?,
+            tipo_hechizo::MATERIALIZA_ITEM if self.opts.hechizo_materializar => {
+                self.hechizo_materializa(ui, &sp, &mut b)?
+            }
             _ => {}
         }
         if b {
@@ -580,6 +586,49 @@ impl World {
             self.cobrar_hechizo(ui, &sp, factor)?;
             self.write_update_user_stats(ui)?;
         }
+        Ok(())
+    }
+
+    /// D-101: `HechizoMaterializa` de InmortalAO (INM/modHechizos.bas:2105-2146): crea una
+    /// unidad del objeto del hechizo en la baldosa elegida, si está libre (sin objeto, sin
+    /// salida y sin bloqueo). El objeto sale de `IndiceDeItem` de `Hechizos.dat` (InmortalAO lo
+    /// decide por el nombre del hechizo: 1 manzana, 43 botella de agua; son los mismos).
+    fn hechizo_materializa(
+        &mut self,
+        ui: i16,
+        sp: &ao_data::spells::Hechizo,
+        b: &mut bool,
+    ) -> VbResult<()> {
+        let (m, x, y) = {
+            let f = &self.users[ui as usize].flags;
+            (f.target_map, f.target_x, f.target_y)
+        };
+        let oi = sp.indice_de_item;
+        if oi <= 0 || oi > self.data.objs.num() || !self.in_map_bounds(m, x, y) {
+            return Ok(());
+        }
+        if m != self.users[ui as usize].pos.map {
+            return Ok(());
+        }
+        let t = self.tile(m, x, y)?;
+        if t.obj_info.obj_index != 0 || t.tile_exit.map != 0 || t.blocked != 0 {
+            self.write_console_msg(1, ui, "No hay lugar ahí para materializar.", font::INFO);
+            return Ok(());
+        }
+        self.play_wave_pc_area(ui, to_u8(sp.wav as i32), x, y);
+        self.make_obj(
+            crate::inv::Obj {
+                obj_index: oi,
+                amount: 1,
+            },
+            m,
+            x,
+            y,
+        )?;
+        if !sp.hechizero_msg.is_empty() {
+            self.write_console_msg(1, ui, &sp.hechizero_msg, font::FIGHT);
+        }
+        *b = true;
         Ok(())
     }
 

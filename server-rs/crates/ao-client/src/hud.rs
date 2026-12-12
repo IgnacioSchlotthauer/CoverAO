@@ -94,7 +94,7 @@ impl App {
     pub fn mover(&mut self, dir: u8) {
         let (dx, dy) = mundo::delta(dir);
         let (nx, ny) = (self.mundo.user_x + dx, self.mundo.user_y + dy);
-        let legal = self.mundo.posicion_legal(nx, ny, self.user.navegando);
+        let legal = self.mundo.posicion_legal(nx, ny, self.user.navegando, self.user.montando);
         let ci = self.mundo.user_char;
         if legal && !self.user.paralizado {
             self.enviar(C::Walk { heading: dir });
@@ -368,8 +368,9 @@ impl App {
         if self.apretada(&t.salir) {
             self.v.confirmar_salir = true;
         }
-        // Números 1..9: lanzar el hechizo de esa posición de la lista visible.
-        if is_key_down(KeyCode::LeftAlt) {
+        // Números 1..9: lanzar el hechizo de esa posición de la lista visible (Alt+Mayús+número
+        // son los mensajes predefinidos, ver `foro.rs`).
+        if is_key_down(KeyCode::LeftAlt) && !shift {
             let nums = [
                 KeyCode::Key1,
                 KeyCode::Key2,
@@ -466,7 +467,9 @@ impl App {
         let chat = if self.cfg.clasica() { crate::clasica::CHAT } else { CHAT };
         let modal = self.v.alguna_modal() || !self.mensajes.is_empty() || self.conectando;
         let chat_cerrado = std::mem::take(&mut self.chat_cerrado);
+        self.atender_zona();
         if !self.escribiendo && !modal && self.ui.foco.is_none() && !chat_cerrado {
+            self.atender_mensajes_rapidos();
             self.teclado_juego();
             // Como `CheckKeys`: no se camina comerciando ni con la bóveda abierta.
             let comerciando = self.v.comercio.is_some() || self.v.banco.is_some() || self.v.comercio_usu.is_some();
@@ -595,6 +598,7 @@ impl App {
             (self.user.estupido, "Estúpido"),
             (self.user.ciego, "Ciego"),
             (self.user.navegando, "Navegando"),
+            (self.user.montando, "Montando"),
             (self.user.pausa, "Juego en pausa"),
             (self.usando_skill != 0, "Elegí el objetivo con el mouse"),
         ];

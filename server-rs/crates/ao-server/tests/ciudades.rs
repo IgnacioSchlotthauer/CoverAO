@@ -368,7 +368,9 @@ fn hogar_con_sacerdote_cambia_la_ciudad() {
     assert!(dice(&v, "Primero hacé clic en un sacerdote."), "{v:?}");
     assert_eq!(s.w.users[ui as usize].hogar, 1);
     // Al lado del sacerdote de Suramei.
-    let sp = s.w.npcs[sac as usize].pos;
+    let sp = s.w.npcs[sac as usize].pos;    // D-094: se nace ciudadano y el sacerdote republicano no atiende a imperiales (D-088).
+    s.bando(ui, Faccion::Milicia);
+
     let p = s.libre(184, Some(sp));
     s.llevar(ui, p);
     s.w.users[ui as usize].flags.target_npc = sac;
@@ -391,6 +393,8 @@ fn hogar_con_sacerdote_cambia_la_ciudad() {
 fn hogar_muerto_y_ciudad_de_varios_mapas() {
     let mut s = Srv::nuevo("");
     let (c, ui) = s.pj(1, "Fantasma");
+    // D-094: se nace ciudadano y el sacerdote republicano no atiende a imperiales (D-088).
+    s.bando(ui, Faccion::Milicia);
     // Lindos: el punto de Ciudades.Dat está en el mapa 62 y los sacerdotes en 63 y 64.
     let sac = s.sacerdote(63);
     let sp = s.w.npcs[sac as usize].pos;

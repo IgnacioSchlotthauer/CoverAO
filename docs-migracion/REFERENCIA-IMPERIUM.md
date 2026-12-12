@@ -19,7 +19,7 @@ Convenciones:
   del archivo convertido a UTF-8.
 - Prioridades: **P0** = el sistema no se puede usar / deja al jugador trabado · **P1** = algo que Imperium/CoverAO
   tenía y acá falta o anda mal · **P2** = mejora o sistema grande opcional.
-- Nada de esto se implementó: es sólo investigación (no se tocó código ni datos).
+- La investigación no tocó código ni datos; lo implementado después está anotado al principio de §6.
 
 ---
 
@@ -31,7 +31,7 @@ Convenciones:
 | 2 | **DazedNConfused-/CoverAO** | `github.com/DazedNConfused-/CoverAO` @ `21580af` | 2017-02-03 | README cita la GPL de AO; sin `LICENSE` | Es **este mismo código**: `diff -r` de `Servidor/Codigo` y `Cliente/Codigo` contra el repo local no da diferencias | Idéntico (origen del repo) |
 | 3 | mermass/coverao | `github.com/mermass/coverao` @ `4720915` | 2022-07-21 | AGPL-3.0 | Sólo `README` y `LICENSE` (repo vacío del mismo autor que aparece en el changelog de V0.9 como "MERMAS") | Sin código |
 | 4 | **InmortalAO (VB6)** | `github.com/Comunidad-Winter/InmortalAO` @ `89cb2b1`, carpeta `inmortalao-vb6/` | commit 2021-11-15 (código ~2012-2017, servidor 0.12.830) | AGPL (`LICENSE` + `AFFERO GENERAL PUBLIC LICENSE.doc`) | "Mod de AO ambientado en ImperiumAO 1.4", créditos a Mannakia (autor de IAO Clon). Servidor y cliente con el **mismo sistema de 3 alineaciones + 3 ejércitos** que CoverAO (Ciudadano/Republicano/Renegado, Armada/Milicia/Caos), `ModBot`, `Cuentas`, `modTorneo`, familiares, correo, subastas, alquimia/sastrería, casamiento, arenas, torneos, captura la bandera, amigos | **Hermano directo**: mismos módulos y mismos nombres de campos (`Faccion.Renegado`, `NPCtype = 18`, `esRene`). Es donde se ve cómo era cada rutina antes de que HunterAO/CoverAO la recortara |
-| 5 | IAO Clon | `github.com/Comunidad-Winter/IAO-Clon` @ `dc06c58` | 2021-11-15 (servidor 0.12.330) | sin `LICENSE` (cabeceras GPL de AO) | Servidor + cliente. Protocolo casi igual al de este repo (252 paquetes de cliente contra 248; ver §2.2). Trae `modQuestIAO.bas`, `mod_subastas.bas`, `ModClimas.bas`, `Quests.dat`, `Objalquimia.dat`, `Objsastrero.dat` | Antepasado según el README de CoverAO ("Imperium AO → IAO Clon → HunterAO → CoverAO"). Esta copia usa facciones clásicas (Armada/Caos), no las de Imperium |
+| 5 | **[cliente ✔ C-003 (confirmación)]** IAO Clon | `github.com/Comunidad-Winter/IAO-Clon` @ `dc06c58` | 2021-11-15 (servidor 0.12.330) | sin `LICENSE` (cabeceras GPL de AO) | Servidor + cliente. Protocolo casi igual al de este repo (252 paquetes de cliente contra 248; ver §2.2). Trae `modQuestIAO.bas`, `mod_subastas.bas`, `ModClimas.bas`, `Quests.dat`, `Objalquimia.dat`, `Objsastrero.dat` | Antepasado según el README de CoverAO ("Imperium AO → IAO Clon → HunterAO → CoverAO"). Esta copia usa facciones clásicas (Armada/Caos), no las de Imperium |
 | 6 | **Imperium Clásico** | `github.com/Comunidad-Winter/Imperium-Clasico` @ `c003a76` | 2026-05-05 | AGPL-3.0 (`Server/LICENSE`) | Fork de ImperiumAO 1.3/1.4 sobre base AO 0.13, con MySQL. Servidor (83 módulos) + cliente (53 formularios) + `docs/`. Familiares (`modFamiliar.bas`), retos (`Retos.bas`), subastas, casamiento, transferencia de oro, chat global, macros, Goliath, sastrería/alquimia, 15 rangos de facción | Más lejos en código (protocolo 0.13, sólo Imperial/Caos), pero es la referencia más completa y documentada de los **sistemas** de Imperium |
 | 7 | **ImperiumAO oficial (cliente)** | `github.com/Comunidad-Winter/ImperiumAO`, rama `ThirdRelease` @ `d0dd8c1`; otras ramas `1.3-2005`, `1.3-2006`, `1.5`, `1.6`, `1.7`, `Recursos-1.4.5/1.6.2/1.6.4`, `Mapeadores` | cliente "v1.4.5 R5" (`.vbp` 1.42, © 1999-2008) | cabecera LGPL 2.1 en los módulos | **Sólo cliente** (y en 1.5/1.7 sólo recursos y editor de mapas en `.rar`). 44 formularios: `frmQuest`, `frmQuestActual`, `frmSeleccionFamiliar`, `frmSastre`, `frmDruida`, `frmTorneo`, `frmGoliath`, `frmBuscadoInfo`, `frmagregarusuariobuscado` | El servidor oficial de Imperium **nunca se liberó**; no se encontró en ningún lado |
 | 8 | ImperiumAO-Battle | `github.com/Comunidad-Winter/ImperiumAO-Battle` @ `bcf2392` | 2024-05-09 | sin licencia | Battle server (AO 0.11, `TCP_HandleData`) "ambientado" en IAO: auras, macros, minimapa | Lejano; no se usó |
@@ -49,6 +49,11 @@ cliente oficial (fuente 7) y, sobre todo, los clones 4, 5 y 6 y CoverAO V0.9 (fu
 ## 2. Protocolo: qué sabe el cliente nuevo y qué no
 
 ### 2.1 Paquetes de este repo
+
+> **Hecho del lado cliente (C-003):** `ForumPost`, `SetMOTD` y `RequestUserList` ya se mandan;
+> `SendNight`, `ParticleCreate`/`DestParticle`, `ShowGMPanelForm`, `ShowMOTDEditionForm` y
+> `EquitateToggle` ya se usan; `ShowCorreo` abre la ventana (sin paquetes de correo no envía). Las
+> tablas de abajo quedan como estaban al investigar.
 
 `Servidor/Codigo/Protocol.bas:51-173` (`ServerPacketID`, 115) y `:175-426` (`ClientPacketID`, 248).
 Se cruzó cada variante de `ao-protocol` contra el código de `ao-client`:
@@ -372,6 +377,10 @@ porcentajes); V0.9 cambió a "grupo style IAO". Equivalente funcional: sin falta
 
 47 formularios en `Cliente/Codigo/Forms/`. "✔" = tiene equivalente y manda los mismos paquetes.
 
+> **Hecho (C-003):** `frmPanelGm`, `frmCambiaMotd`, `frmForo` (con publicar), `frmCorreo` (ventana;
+> falta el servidor), `frmMessageTxt`, `frmtip`, los enlaces del `frmLauncher` y editar web / códice
+> del clan en la interfaz nueva (`gm.rs`, `foro.rs`, `pantallas.rs`, `ventanas.rs`).
+
 | Formulario viejo | Función | Cliente nuevo |
 |---|---|---|
 | `frmConnect`, `frmCrearCuenta`, `frmPanelAccount`, `frmCrearPersonaje`, `frmCargando`, `frmPresentacion` | Entrar, cuenta, personajes | ✔ `pantallas.rs`, `cuenta.rs` |
@@ -430,6 +439,15 @@ repo (V0.9 y Clásico tienen ambas).
 Dónde: **S** servidor (`ao-game`, con opción `[compat]` como las D-0xx), **C** cliente nuevo, **D** datos
 (`datos-editados/`). Esfuerzo: S (< 1 día), M (1-3 días), L (más).
 
+**Estado (fila 69 de `PLANES.md`):** hecho en servidor/datos, cada uno con su opción `[compat]`:
+#1-#7, #15, #52 y #53 (D-094, `alineacion`), #8 (D-105), #9 (D-095), #10 (D-096), #11-#13 (D-097),
+#14 (D-098), #16 (D-105 runa en venta, D-099 `/HOGAR` muerto), #18 (D-100), #19 (D-101), #23 (D-102),
+#24 (D-105, textos), #28 (D-105, salvo 861/868 que el servidor no carga), #30 (D-103), #44 (D-104).
+Falta la parte de cliente de #5 (confirmación; el servidor pide `/RETIRAR` dos veces) y elegir el
+hogar al crear el personaje (hoy los clientes mandan siempre Nix: todos nacen imperiales).
+Pendientes de servidor/datos: #21, #22, #25-#27, #29, #31 y #38 (piden paquetes nuevos y cliente),
+#50 y #51 (decisiones del dueño), y `PuedeAyudar` de #6.
+
 ### P0 — hoy no se puede jugar el sistema
 
 | # | Qué falta o está roto | Evidencia | Cambio propuesto | Dónde | Esf. |
@@ -455,11 +473,11 @@ Dónde: **S** servidor (`ao-game`, con opción `[compat]` como las D-0xx), **C**
 | 14 | El newbie que sube de nivel dentro del dungeon va siempre a Ullathorpe | `Modulo_UsUaRiOs.bas:612-617`; `niveles.rs:341` | Mandarlo a su ciudad de hogar / de su bando (misma función que usa la runa, D-089), como `INM/Modulo_UsUaRiOs.bas:472-483` | S | S |
 | 15 | Clic sobre un personaje sin alineación no muestra estado; color gris "de renegado" | `GameLogic.bas:788-794`; `Modulo_UsUaRiOs.bas:1740-1756` | Se resuelve con #1. Mientras tanto, tratar 0/0/0 como ciudadano en `user_type_color` y `LookatTile` | S | S |
 | 16 | El muerto sin runa no puede volver; la runa no se vende | 3.4; `datos.py` (606 sólo en el piso de 60, 62, 117, 257) | (a) Vender la runa 606 en los comerciantes generales de cada ciudad (NPC 80 y equivalentes). (b) Decidir con el dueño si `/HOGAR` muerto y sin sacerdote seleccionado lleva al sacerdote del hogar (como `V09/Protocol.bas:15592-15600`), manteniendo el uso de D-074 cuando hay un sacerdote seleccionado | D + S | S |
-| 17 | Montura en el cliente nuevo: `montando` no se usa | `juego.rs:191`; `Cliente/Codigo/Modules/TileEngine.bas:684-688` | En `posicion_legal` (`mundo.rs:308`), si `montando`, no permitir baldosas con trigger 1, 2, 4 o ≥ 20; no reproducir pasos; mostrar "Montando" en el estado (`hud.rs:597`) | C | S |
+| 17 | **[✔ C-003]** Montura en el cliente nuevo: `montando` no se usa | `juego.rs:191`; `Cliente/Codigo/Modules/TileEngine.bas:684-688` | En `posicion_legal` (`mundo.rs:308`), si `montando`, no permitir baldosas con trigger 1, 2, 4 o ≥ 20; no reproducir pasos; mostrar "Montando" en el estado (`hud.rs:597`) | C | S |
 | 18 | Equitación y Navegación no suben nunca por uso | lista de `SubirSkill` (3.8) | Subir Equitación al caminar montado y Navegación al navegar (con el mismo intervalo que usa Supervivencia), o bajar los `MinSkill` de las monturas | S (o D) | S |
 | 19 | Pergaminos en venta de hechizos que no hacen nada (55 Materializar: Comida, 60 Materializar: Bebida) | `Hechizos.dat` l. 1372 y 1507 (`Tipo=7`); `Declares.bas:234-239`; objetos 758 y 871 | Implementar el tipo 7 (crear el objeto indicado a los pies del lanzador; en la familia es "materializa") o sacar los dos pergaminos de la venta | S o D | S |
-| 20 | Foro: no se puede publicar | `comandos.rs` (sin `ForumPost`); `juego.rs:662-672`; `frmForo.frm` | Agregar a la ventana del foro "Nuevo mensaje" (título + texto) que mande `ForumPost` | C | S |
-| 21 | Correo: buzones en los mapas que no hacen nada | `Acciones.bas:204-222`; `juego.rs:675` | Corto: sacar el aviso y no hacer nada, o quitar los buzones. Completo: portar `V09/mod_Correos.bas` (mensaje + un objeto adjunto, guardado en el charfile) con paquetes nuevos y ventana | S + C | L |
+| 20 | **[✔ C-003]** Foro: no se puede publicar | `comandos.rs` (sin `ForumPost`); `juego.rs:662-672`; `frmForo.frm` | Agregar a la ventana del foro "Nuevo mensaje" (título + texto) que mande `ForumPost` | C | S |
+| 21 | **[cliente: ventana ✔ C-003; falta servidor y protocolo]** Correo: buzones en los mapas que no hacen nada | `Acciones.bas:204-222`; `juego.rs:675` | Corto: sacar el aviso y no hacer nada, o quitar los buzones. Completo: portar `V09/mod_Correos.bas` (mensaje + un objeto adjunto, guardado en el charfile) con paquetes nuevos y ventana | S + C | L |
 | 22 | Subastadores (12+ ciudades) sin función | NPC 164; 3.7 | Portar la subasta simple de IAO Clon (`IAOC/mod_subastas.bas`, 183 líneas: una subasta a la vez, anuncio global, `/SUBASTAR precio` y `/OFERTAR monto`, cierre por minutos); o quitar los NPC | S + C | M |
 | 23 | Veterinarias (12+ ciudades) sin función | NPC 121; `INM/Acciones.bas:250-273` | Mínimo sin familiares: que curen/reaparezcan las mascotas domadas del jugador. Completo: ver #35 | S | S |
 | 24 | Cazarecompensas (6 mapas), presentadores de quest (4 colocados) y sus textos prometen sistemas que no existen | 3.7 | Hasta implementar #34/#40: cambiar el `Desc` para que no prometan nada, o retirarlos de los mapas | D | S |
@@ -470,8 +488,8 @@ Dónde: **S** servidor (`ao-game`, con opción `[compat]` como las D-0xx), **C**
 | 29 | Reto 1 a 1 a un jugador (con aceptación) | `INM/Protocol.bas:14781-14850`; `ICL/Retos.bas` | Sobre #9: `/RETAR` al último jugador cliqueado en zona segura, pregunta al otro, los dos van a la arena y vuelven al terminar (ganador anunciado). Apuesta de oro opcional como `ICL/Retos.bas:175` | S + C | M |
 | 30 | Morir dentro de la ciudad que te protege tira todo el inventario | `UserDie` (`muerte.rs:255-350`); `V09/Modulo_UsUaRiOs.bas:1339` | No tirar objetos si el mapa es ciudad segura para el muerto (`ciudades.rs`), como el `Pk = False` de V0.9 | S | S |
 | 31 | Transferir oro a otro personaje | `V09/Protocol.bas:15799`; `ICL/Protocol.bas:23587` | Comando `/TRANSFERIR nick cantidad` frente al banquero (del banco al banco del otro, conectado o no) | S + C | S |
-| 32 | Panel de GM, edición del MOTD y lista de usuarios | §2.1, §4 | Ventana de GM con los botones del `frmPanelGm` (los comandos ya existen en `comandos.rs`); en la ventana del MOTD, caja de texto + "Guardar" que mande `SetMOTD`; botón "Usuarios" que mande `RequestUserList` | C | M |
-| 33 | Editar web y codex del clan en la interfaz nueva | `clasica_ventanas.rs` (sí), `ventanas.rs` (no) | Llevar los dos botones a `v_lider` | C | S |
+| 32 | **[✔ C-003]** Panel de GM, edición del MOTD y lista de usuarios | §2.1, §4 | Ventana de GM con los botones del `frmPanelGm` (los comandos ya existen en `comandos.rs`); en la ventana del MOTD, caja de texto + "Guardar" que mande `SetMOTD`; botón "Usuarios" que mande `RequestUserList` | C | M |
+| 33 | **[✔ C-003]** Editar web y codex del clan en la interfaz nueva | `clasica_ventanas.rs` (sí), `ventanas.rs` (no) | Llevar los dos botones a `v_lider` | C | S |
 
 ### P2 — sistemas grandes u opcionales, y pulido
 
@@ -488,11 +506,11 @@ Dónde: **S** servidor (`ao-game`, con opción `[compat]` como las D-0xx), **C**
 | 42 | Velocidad de monturas y reglas de V0.9 (no en dungeons, no navegando, restaurar arma/escudo al bajar) | `V09/Trabajo.bas:2344-2400`; `V09/Declares.bas:928` | Campo `Velocidad` en `obj.dat` y aviso al cliente; hoy la montura es sólo estética | S + C + D | M |
 | 43 | Cascos y escudos en la herrería | `V09` `CascosHerrero.dat`, `EscudosHerrero.dat` | Dos listas más en la ventana del herrero | S + C + D | M |
 | 44 | Pasajes: validar que el pase sea del puerto donde estás y usar `NpcType = 7` en vez del nombre | `InvUsuario.bas:1358-1385`; `V09/InvUsuario.bas:1378-1400` | Comparar `obj.desde_map` con el mapa del jugador | S | S |
-| 45 | Noche y partículas de mapa en el cliente nuevo | `juego.rs:626`, `:903`; `TCP.bas:1629` | Oscurecer con `SendNight`; dibujar `ParticleCreate` | C | S |
-| 46 | Aviso al entrar/salir de zona segura o ciudad enemiga | changelog de V0.9; `coverao-datos.json` ya trae `faccion`/`ciudad_segura` por mapa | Mensaje en consola al cambiar de mapa | C | S |
+| 45 | **[✔ C-003]** Noche y partículas de mapa en el cliente nuevo | `juego.rs:626`, `:903`; `TCP.bas:1629` | Oscurecer con `SendNight`; dibujar `ParticleCreate` | C | S |
+| 46 | **[✔ C-003]** Aviso al entrar/salir de zona segura o ciudad enemiga | changelog de V0.9; `coverao-datos.json` ya trae `faccion`/`ciudad_segura` por mapa | Mensaje en consola al cambiar de mapa | C | S |
 | 47 | Borrar personaje y recuperar cuenta | §4; `V09C` `frmBorrarPersonaje.frm`, `frmRecuperarCuenta.frm` | Paquetes nuevos + pantallas (la cuenta ya guarda pregunta/respuesta al crearse, `Protocol.bas:16780-16799`) | S + C | M |
-| 48 | Mensajes predefinidos, consejo del día, enlaces del lanzador | §4 | Menores; los macros cubren los mensajes | C | S |
-| 49 | Quitar `/BETA` del cliente nuevo | `comandos.rs:133-139`; `server.toml:22` | Borrar el comando | C | S |
+| 48 | **[✔ C-003]** Mensajes predefinidos, consejo del día, enlaces del lanzador | §4 | Menores; los macros cubren los mensajes | C | S |
+| 49 | **[✔ C-003]** Quitar `/BETA` del cliente nuevo | `comandos.rs:133-139`; `server.toml:22` | Borrar el comando | C | S |
 | 50 | Hechizos sin pergamino (97 Bomba mágica, 100 Llamarada, 101 Tempestad, 121-124) y secciones 102-120 inexistentes | §5 | Decidir cuáles son de jugador y crear el pergamino; bajar `NumeroHechizos` o completar | D | S |
 | 51 | NPC definidos sin colocar (fauna y jefes: Dragón Rojo 520, Dark PleXus 602, Asolador 618/619, Vampiro 620, entrenador 60) | §5 | Colocarlos o borrarlos; con un entrenador colocado `/ENTRENAR` vuelve a servir | D | S |
 | 52 | Beneficios de ataque en ciudad con mapas viejos (58-60, 151, 156) | `SistemaCombate.bas:1167-1188` | Código muerto; eliminar o rehacer con `CiudadesFaccion.dat` | S | S |

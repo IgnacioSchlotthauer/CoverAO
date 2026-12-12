@@ -284,6 +284,8 @@ pub struct UserFlags {
     pub ultimo_mensaje: u8,
     pub en_duelo: u8,
     pub en_death: u8,
+    /// Tick del primer `/RETIRAR` a renegado, a la espera de la confirmación (D-094). 0 = no hay.
+    pub retirar_pedido: i32,
     pub no_actualizado: bool,
     pub silenciado: u8,
     pub centinela_ok: bool,

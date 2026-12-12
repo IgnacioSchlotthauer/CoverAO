@@ -317,6 +317,8 @@ pub struct VOpciones {
     pub pestana: usize,
     /// Solapa *Cuenta*: contraseña actual, nueva y repetida.
     pub claves: [String; 3],
+    /// Un botón abrió otra ventana: guardar los cambios y cerrar Opciones.
+    pub aceptar: bool,
 }
 
 /// Ventana para asignar un macro a una tecla F.
@@ -329,6 +331,75 @@ pub struct VMacro {
     pub comando: String,
     /// Casilla "Auto-usar (mantener apretado)".
     pub auto: bool,
+}
+
+/// `frmForo`: lista de mensajes, lectura de uno y redacción de uno nuevo.
+#[derive(Default)]
+pub struct VForo {
+    pub mensajes: Vec<(String, String)>,
+    pub sel: Option<usize>,
+    pub scroll: usize,
+    /// 0 = lista, 1 = leyendo el mensaje `sel`, 2 = escribiendo uno nuevo.
+    pub modo: u8,
+    pub titulo: String,
+    pub texto: String,
+    pub scroll_texto: usize,
+}
+
+/// `frmCorreo` (el servidor todavía no tiene los paquetes del correo: ver `foro.rs`).
+#[derive(Default)]
+pub struct VCorreo {
+    pub para: String,
+    pub mensaje: String,
+    pub cantidad: String,
+    pub sel_inv: Option<usize>,
+    pub scroll_inv: usize,
+    pub scroll_msg: usize,
+}
+
+/// `frmPanelGm`.
+#[derive(Default)]
+pub struct VPanelGm {
+    pub pestana: usize,
+    pub usuarios: Vec<String>,
+    pub sel: Option<usize>,
+    pub scroll: usize,
+    /// Nick sobre el que actúan los botones (`cboListaUsus.Text`: se puede escribir).
+    pub nick: String,
+}
+
+/// `frmCambiaMotd`.
+#[derive(Default)]
+pub struct VMotd {
+    pub texto: String,
+    pub negrita: bool,
+    pub cursiva: bool,
+}
+
+/// Pregunta con uno o más textos a completar (los `InputBox` del cliente viejo) y, al final,
+/// una confirmación opcional (`MsgBox ... vbYesNo`). Ver [`crate::gm`].
+#[derive(Default, Clone)]
+pub struct VPregunta {
+    pub titulo: String,
+    /// Textos de cada `InputBox`, en orden.
+    pub pasos: Vec<String>,
+    pub respuestas: Vec<String>,
+    pub actual: String,
+    /// Comando a ejecutar: `{0}`, `{1}`... son las respuestas.
+    pub plantilla: String,
+    /// "¿Seguro...?" antes de ejecutar (`{0}`... también se reemplazan).
+    pub confirmar: Option<String>,
+    /// Se puede dejar vacío el último paso (`/CHATCOLOR`, motivo de `/BANIP`).
+    pub vacio_ok: bool,
+}
+
+/// Qué hacer al aceptar una confirmación.
+#[derive(Clone, Debug, PartialEq)]
+pub enum AlConfirmar {
+    /// Ejecutar un comando (como si se escribiera en el chat).
+    Comando(String),
+    /// `/RETIRAR` sin argumentos: `LeaveFaction`.
+    DejarFaccion,
 }
 
 /// Ventanas del juego (todas opcionales; pueden estar varias abiertas).
@@ -370,6 +441,17 @@ pub struct Ventanas {
     pub armaduras_herrero: Vec<ao_protocol::server::SmithItem>,
     pub objetos_carp: Vec<ao_protocol::server::CarpItem>,
     pub foro: Vec<(String, String)>,
+    pub foro_v: Option<VForo>,
+    pub correo: Option<VCorreo>,
+    pub panel_gm: Option<VPanelGm>,
+    pub motd: Option<VMotd>,
+    pub pregunta: Option<VPregunta>,
+    /// Confirmación (Sí / No) con su texto.
+    pub confirmar: Option<(String, AlConfirmar)>,
+    /// `frmMessageTxt`: los 10 mensajes predefinidos que se están editando.
+    pub mensajes_rapidos: Option<Vec<String>>,
+    /// `frmtip`: consejo que se está mostrando.
+    pub consejo: Option<usize>,
 }
 
 impl Ventanas {
@@ -380,6 +462,8 @@ impl Ventanas {
             || self.opciones.is_some()
             || self.solicitud_clan.is_some()
             || self.macro_editar.is_some()
+            || self.pregunta.is_some()
+            || self.confirmar.is_some()
             || self.confirmar_salir
     }
 }
@@ -497,6 +581,17 @@ pub struct App {
     pub fabricacion: Option<crate::fabricar::Fabricacion>,
     /// Contraseña nueva pedida desde Opciones → Cuenta, hasta que el servidor conteste.
     pub clave_pedida: Option<String>,
+    /// Modo de pantalla aplicado (ver [`crate::pantalla`]); `None` = todavía el de arranque.
+    pub modo_pantalla: Option<crate::pantalla::Modo>,
+    /// Versión del parche instalado (`version-cliente.json` del actualizador), para mostrarla
+    /// en la pantalla de conexión. `None` = todavía no se leyó.
+    pub parche: Option<crate::pantalla::Parche>,
+    /// Último mapa del que se avisó la zona (segura / enemiga), ver [`crate::zonas`].
+    pub zona_avisada: Option<(i16, crate::zonas::Zona)>,
+    /// Ya se mostró el consejo del día en esta sesión del programa.
+    pub ya_dio_consejo: bool,
+    /// Cuadros que faltan para pasar a pantalla completa sin bordes (0 = nada pendiente).
+    pub sin_bordes_en: u8,
 }
 
 impl App {
@@ -580,6 +675,11 @@ impl App {
             cursor_tex: None,
             fabricacion: None,
             clave_pedida: None,
+            modo_pantalla: None,
+            parche: None,
+            zona_avisada: None,
+            ya_dio_consejo: false,
+            sin_bordes_en: 0,
         }
     }
 
@@ -660,6 +760,7 @@ impl App {
         self.arrastre = None;
         self.fabricacion = None;
         self.clave_pedida = None;
+        self.zona_avisada = None;
         self.auto_uso = None;
         self.mapa_local_rt = None;
         self.usando_skill = 0;

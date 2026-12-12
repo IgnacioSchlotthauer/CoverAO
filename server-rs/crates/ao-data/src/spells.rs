@@ -108,6 +108,9 @@ pub struct Hechizo {
     pub num_npc: i16,
     /// `cant As Integer`
     pub cant: i16,
+    /// `IndiceDeItem` de `Hechizos.dat`: objeto que crean los hechizos `Tipo = 7`
+    /// ("Materializar"). El VB6 no lo lee (D-101).
+    pub indice_de_item: i16,
     /// `Mimetiza As Byte`
     pub mimetiza: u8,
     /// `MinSkill As Integer`
@@ -240,6 +243,7 @@ fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
     h.invoca = vb(&leer.get_value(&sec, "Invoca"))?;
     h.num_npc = vi(&leer.get_value(&sec, "NumNpc"))?;
     h.cant = vi(&leer.get_value(&sec, "Cant"))?;
+    h.indice_de_item = vi(&leer.get_value(&sec, "IndiceDeItem")).unwrap_or(0);
     h.mimetiza = vb(&leer.get_value(&sec_lc, "Mimetiza"))?;
     h.min_skill = vi(&leer.get_value(&sec, "MinSkill"))?;
     h.mana_requerido = vi(&leer.get_value(&sec, "ManaRequerido"))?;

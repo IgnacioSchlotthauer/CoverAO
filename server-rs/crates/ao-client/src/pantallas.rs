@@ -389,18 +389,50 @@ impl App {
             "Alt+Enter: pantalla completa.",
         ];
         for l in lineas {
-            if y > n.y + n.h - 34.0 {
+            if y > n.y + n.h - 52.0 {
                 break;
             }
             self.ui.texto_ex("•", n.x + 12.0, y, 13.0, Color::new(0.85, 0.70, 0.40, 1.0), true);
             self.ui.texto(l, n.x + 24.0, y, 13.0, ui::M_TEXTO);
             y += 18.0;
         }
-        let v = concat!("Cliente v", env!("CARGO_PKG_VERSION"));
-        self.ui.texto(v, n.x + 10.0, n.y + n.h - 18.0, 11.0, ui::M_APAGADO);
+        // Enlaces (los botones "Sitio", "Foro" y "Manual" del `frmLauncher`): los que estén
+        // configurados en `[juego]`.
+        let enlaces = [("Sitio web", self.cfg.juego.web.clone()), ("Foro", self.cfg.juego.foro.clone()), ("Manual", self.cfg.juego.manual.clone())];
+        let mut x = n.x + 10.0;
+        let ye = n.y + n.h - 37.0;
+        for (t, url) in enlaces.iter().filter(|(_, u)| crate::pantalla::url_valida(u)) {
+            let w = self.ui.ancho_texto(t, 12.0);
+            let l = r(x, ye, w, 15.0);
+            let encima = l.contiene(self.ui.mouse);
+            let col = if encima { ui::M_TITULO } else { Color::new(0.85, 0.72, 0.45, 1.0) };
+            self.ui.texto(t, l.x, l.y, 12.0, col);
+            self.ui.rect(r(l.x, l.y + 14.0, w, 1.0), col);
+            self.ui.ayuda_si(l, &format!("Abrir {url} en el navegador"));
+            if encima && self.ui.click && !self.ui.click_usado {
+                self.ui.click_usado = true;
+                if let Err(e) = crate::pantalla::abrir_url(url) {
+                    self.aviso_login = Some(format!("No se pudo abrir el navegador ({e}). La dirección es {url}"));
+                }
+            }
+            x += w + 18.0;
+        }
+        // Versión del programa y del parche instalado por el actualizador (para saber si un
+        // jugador está al día).
+        if self.parche.is_none() {
+            self.parche = Some(crate::pantalla::leer_parche(&crate::config::carpeta_exe()));
+        }
+        let parche = self.parche.clone().unwrap_or_default();
+        let v = format!(concat!("Cliente v", env!("CARGO_PKG_VERSION"), " · {}"), parche.texto);
+        let yv = n.y + n.h - 18.0;
+        let wv = self.ui.ancho_texto(&v, 11.0);
+        self.ui.texto(&v, n.x + 10.0, yv, 11.0, Color::new(0.80, 0.76, 0.66, 1.0));
+        self.ui.ayuda_si(r(n.x + 10.0, yv - 2.0, wv, 15.0), &parche.ayuda);
         let t = "Tab: cambiar de campo · Enter: conectar";
         let w = self.ui.ancho_texto(t, 11.0);
-        self.ui.texto(t, n.x + n.w - w - 10.0, n.y + n.h - 18.0, 11.0, ui::M_APAGADO);
+        if n.x + 10.0 + wv + 16.0 < n.x + n.w - w - 10.0 {
+            self.ui.texto(t, n.x + n.w - w - 10.0, yv, 11.0, ui::M_APAGADO);
+        }
     }
 
     fn intentar_entrar_cuenta(&mut self) {

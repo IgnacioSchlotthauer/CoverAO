@@ -16,11 +16,14 @@ mod atajos;
 mod datos_juego;
 mod cuenta;
 mod fabricar;
+mod foro;
+mod gm;
 mod hud;
 mod info_objetos;
 mod juego;
 mod mapa_mundo;
 mod mundo;
+mod pantalla;
 mod pantallas;
 mod particulas;
 mod recursos;
@@ -31,6 +34,7 @@ mod sonido;
 mod teclas;
 mod ui;
 mod ventanas;
+mod zonas;
 
 use macroquad::prelude::*;
 
@@ -49,7 +53,7 @@ fn conf() -> Conf {
         window_width: cfg.video.ancho.clamp(640, 7680) as i32,
         window_height: cfg.video.alto.clamp(480, 4320) as i32,
         window_resizable: true,
-        fullscreen: cfg.video.pantalla_completa,
+        fullscreen: cfg.modo_pantalla().completa_al_crear(),
         // Nítido en pantallas con escala (125 %, 150 %...): se dibuja a la resolución real.
         high_dpi: true,
         sample_count: 1,
@@ -149,6 +153,7 @@ async fn main() {
 
         app.ui.comenzar();
         app.preparar_estilo();
+        app.atender_pantalla();
         teclas_de_ventana(&mut app);
         app.procesar_red();
 
@@ -210,10 +215,8 @@ fn teclas_de_ventana(app: &mut App) {
     if (alt && app.ui.enter) || f11 {
         app.ui.enter = false;
         app.cfg.video.pantalla_completa = !app.cfg.video.pantalla_completa;
-        set_fullscreen(app.cfg.video.pantalla_completa);
-        if !app.cfg.video.pantalla_completa {
-            request_new_screen_size(app.cfg.video.ancho as f32, app.cfg.video.alto as f32);
-        }
+        let modo = app.cfg.modo_pantalla();
+        app.poner_modo_pantalla(modo);
         app.guardar_config();
     }
     let captura = libre(app, &app.cfg.teclas.captura).map(is_key_pressed).unwrap_or(false);

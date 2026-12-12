@@ -126,6 +126,8 @@ pub struct Mundo {
     pub luces: Vec<(i16, i16, i32, u8)>,
     pub nombres: bool,
     pub lluvia: bool,
+    /// `SendNight`: es de noche (el mundo se oscurece de a poco, ver [`Mundo::avanzar_luz`]).
+    pub noche: bool,
     /// Límites del área visible que manda el servidor (`CambioDeArea`).
     pub area: (i32, i32, i32, i32),
     pub textos: Vec<TextoMundo>,
@@ -137,6 +139,14 @@ pub struct Mundo {
 pub fn en_mapa(x: i32, y: i32) -> bool {
     (1..=100).contains(&x) && (1..=100).contains(&y)
 }
+
+/// Triggers a los que no se puede entrar montado (`LegalPos` del cliente viejo).
+pub fn trigger_sin_montura(t: i16) -> bool {
+    matches!(t, 1 | 2 | 4) || t >= 20
+}
+
+/// Tinte del mundo de noche (`m_Color_Noche` de `clsMeteorologic.cls`: 170, 170, 170).
+pub const LUZ_NOCHE: f32 = 170.0 / 255.0;
 
 fn idx(x: i32, y: i32) -> usize {
     ((y - 1) * 100 + (x - 1)) as usize
@@ -213,6 +223,7 @@ impl Mundo {
             luces: Vec::new(),
             nombres: true,
             lluvia: false,
+            noche: false,
             area: (1, 100, 1, 100),
             textos: Vec::new(),
             luz: WHITE,
@@ -304,13 +315,26 @@ impl Mundo {
             .unwrap_or(false)
     }
 
-    /// `LegalPos` (sin montura).
-    pub fn posicion_legal(&self, x: i32, y: i32, navegando: bool) -> bool {
+    /// Lleva el tinte del mundo hacia el de la noche o el del día en un segundo y medio.
+    pub fn avanzar_luz(&mut self, ms: f32) {
+        let objetivo = if self.noche { LUZ_NOCHE } else { 1.0 };
+        let paso = (1.0 - LUZ_NOCHE) * ms.max(0.0) / 1500.0;
+        let v = self.luz.r;
+        let v = if v < objetivo { (v + paso).min(objetivo) } else { (v - paso).max(objetivo) };
+        self.luz = Color::new(v, v, v, 1.0);
+    }
+
+    /// `LegalPos` (TileEngine.bas:660-690). Montado no se entra a las baldosas con trigger 1,
+    /// 2, 4 o ≥ 20 (bajo techo y similares): el servidor rechazaría el paso.
+    pub fn posicion_legal(&self, x: i32, y: i32, navegando: bool, montando: bool) -> bool {
         let Some(b) = self.b(x, y) else { return false };
         if b.bloqueado || b.personaje > 0 {
             return false;
         }
-        navegando == self.hay_agua(x, y)
+        if navegando != self.hay_agua(x, y) {
+            return false;
+        }
+        !(montando && trigger_sin_montura(b.trigger))
     }
 
     // ---------- Personajes ----------
@@ -558,6 +582,7 @@ impl Mundo {
         let off_y = self.off_y.round();
         let px = |x: i32| ((x - tile_x + MITAD_W) * 32) as f32 + off_x;
         let py = |y: i32| ((y - tile_y + MITAD_H) * 32) as f32 + off_y;
+        self.avanzar_luz(ms);
         let luz = self.luz;
 
         // Techos: se desvanecen bajo techo (5 por cada 18 ms).
@@ -969,6 +994,37 @@ mod tests {
         let l = partir_dialogo("esto es un dialogo bastante largo para partir");
         assert!(l.len() > 1);
         assert!(l.iter().all(|x| x.chars().count() <= 36));
+    }
+
+    /// `LegalPos` montado: no se entra a las baldosas con trigger 1, 2, 4 o ≥ 20 (#17).
+    #[test]
+    fn montado_no_entra_bajo_techo() {
+        let mut m = Mundo::new();
+        for (x, t) in [(10, 0), (11, 1), (12, 2), (13, 3), (14, 4), (15, 20), (16, 6)] {
+            m.bm(x, 10).unwrap().trigger = t;
+        }
+        let a_pie: Vec<bool> = (10..=16).map(|x| m.posicion_legal(x, 10, false, false)).collect();
+        assert!(a_pie.iter().all(|l| *l));
+        let montado: Vec<bool> = (10..=16).map(|x| m.posicion_legal(x, 10, false, true)).collect();
+        assert_eq!(montado, [true, false, false, true, false, false, true]);
+        // Bloqueada sigue bloqueada.
+        m.bm(10, 10).unwrap().bloqueado = true;
+        assert!(!m.posicion_legal(10, 10, false, true));
+    }
+
+    /// `SendNight`: el tinte baja hasta (170, 170, 170) y vuelve a blanco.
+    #[test]
+    fn luz_de_noche() {
+        let mut m = Mundo::new();
+        m.noche = true;
+        m.avanzar_luz(100.0);
+        assert!(m.luz.r < 1.0 && m.luz.r > LUZ_NOCHE);
+        m.avanzar_luz(5000.0);
+        assert_eq!(m.luz.r, LUZ_NOCHE);
+        assert_eq!((m.luz.g, m.luz.b, m.luz.a), (LUZ_NOCHE, LUZ_NOCHE, 1.0));
+        m.noche = false;
+        m.avanzar_luz(5000.0);
+        assert_eq!(m.luz.r, 1.0);
     }
 
     #[test]

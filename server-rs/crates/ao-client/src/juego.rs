@@ -175,6 +175,7 @@ impl App {
                 self.reentrar_cuenta = false;
                 self.consola.clear();
                 self.proximo_ping = get_time() + 1.0;
+                self.dar_consejo();
                 crate::registro::info("entró al juego");
             }
             S::RemoveDialogs => {
@@ -188,7 +189,11 @@ impl App {
                 }
             }
             S::NavigateToggle => self.user.navegando = !self.user.navegando,
-            S::EquitateToggle => self.user.montando = !self.user.montando,
+            S::EquitateToggle => {
+                self.user.montando = !self.user.montando;
+                let m = if self.user.montando { "Montaste: no podés entrar a lugares techados." } else { "Te bajaste de la montura." };
+                self.consola(m, Color::from_rgba(255, 220, 120, 255), false, false, Canal::Chat);
+            }
             S::Disconnect => {
                 // Fin de /SALIR: el servidor manda enseguida el panel de la cuenta por la misma
                 // conexión (si en cambio la cierra, se vuelve a entrar a la cuenta).
@@ -623,7 +628,8 @@ impl App {
                     });
                 }
             }
-            S::SendNight { .. } => {}
+            // `clsMeteorologic`: de noche el mundo se tiñe con (170, 170, 170).
+            S::SendNight { night } => self.mundo.noche = night,
             S::UpdateHungerAndThirst { max_agu, min_agu, max_ham, min_ham } => {
                 self.user.max_agu = max_agu;
                 self.user.min_agu = min_agu;
@@ -660,19 +666,12 @@ impl App {
                 self.user.skill_pts = skill_pts;
             }
             S::AddForumMsg { title, message } => self.v.foro.push((title, message)),
-            S::ShowForumForm => {
-                let mut l = Vec::new();
-                for (t, m) in &self.v.foro {
-                    l.push(format!("— {t}"));
-                    l.extend(m.split(['\r', '\n']).filter(|s| !s.is_empty()).map(|s| format!("   {s}")));
+            S::ShowForumForm => self.abrir_foro(),
+            S::ShowCorreo => {
+                if self.v.correo.is_none() {
+                    self.v.correo = Some(VCorreo::default());
                 }
-                if l.is_empty() {
-                    l.push("No hay mensajes en el foro.".into());
-                }
-                self.v.foro.clear();
-                self.v.info = Some(("Foro".into(), l));
             }
-            S::ShowCorreo => self.mensaje("El correo todavía no está disponible en este cliente."),
             S::SetInvisible { char_index, invisible } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.invisible = invisible;
@@ -741,19 +740,16 @@ impl App {
                 });
             }
             S::ShowMOTDEditionForm { current_motd } => {
-                self.v.info = Some((
-                    "Mensaje del día".into(),
-                    current_motd.split(['\r', '\n']).map(String::from).collect(),
-                ));
+                self.v.motd = Some(VMotd { texto: current_motd.replace("\r\n", "\n").replace('\r', "\n"), ..Default::default() });
+                self.ui.foco = Some(crate::ui::id("motd.texto"));
             }
-            S::ShowGMPanelForm => {
-                self.consola(
-                    "El panel de GM no está en este cliente; usá los comandos (/IRA, /SUM, /CARCEL...).",
-                    Color::from_rgba(0, 255, 0, 255),
-                    false,
-                    true,
-                    Canal::Chat,
-                );
+            S::ShowGMPanelForm => self.abrir_panel_gm(),
+            // Con el panel de GM abierto la lista es la de su desplegable (`cboListaUsus`).
+            S::UserNameList { tmp } if self.v.panel_gm.is_some() => {
+                if let Some(p) = self.v.panel_gm.as_mut() {
+                    p.usuarios = lista_separada(&tmp);
+                    p.scroll = 0;
+                }
             }
             S::UserNameList { tmp } => {
                 self.v.lista = Some(VLista {
@@ -900,7 +896,15 @@ impl App {
             }
             S::Fuerza { user_atributos } => self.user.fuerza = user_atributos,
             S::Agilidad { user_atributos } => self.user.agilidad = user_atributos,
-            S::ParticleCreate { .. } => {}
+            // Los nombres están cruzados en el VB6 (Protocol.bas:16634-16660): el 111
+            // (`ParticleCreate`) lo arma `PrepareMessageDestParticle` con sólo la posición, o sea
+            // que *saca* la partícula de la baldosa; el 113 (`DestParticle`) lo arma
+            // `PrepareMessageCreateParticle` con posición y número: la *crea*.
+            S::ParticleCreate { x, y } => {
+                if let Some(b) = self.mundo.bm(x as i32, y as i32) {
+                    b.particula = None;
+                }
+            }
             S::CharParticleCreate { particle, char_index } | S::CharParticleCreateAlt { particle, char_index, .. } => {
                 if particle >= 1 && (particle as usize) < self.r.streams.len() {
                     if let Some(g) = Grupo::nuevo(&self.r, particle as usize, 0) {
@@ -911,9 +915,10 @@ impl App {
                     }
                 }
             }
-            S::DestParticle { x, y, .. } => {
+            S::DestParticle { x, y, particle } => {
+                let g = if particle >= 1 { Grupo::nuevo(&self.r, particle as usize, -1).map(Box::new) } else { None };
                 if let Some(b) = self.mundo.bm(x as i32, y as i32) {
-                    b.particula = None;
+                    b.particula = g;
                 }
             }
             S::DestCharParticle { particle, char_index } => {
@@ -931,7 +936,12 @@ impl App {
 
     /// `DoPasosFx`.
     pub fn pasos(&mut self, ci: i16, distancia: i32) {
-        let navegando = ci == self.mundo.user_char && self.user.navegando;
+        let propio = ci == self.mundo.user_char;
+        // `DoPasosFx`: montado no se oyen los pasos propios.
+        if propio && self.user.montando && !self.user.navegando {
+            return;
+        }
+        let navegando = propio && self.user.navegando;
         if navegando {
             self.son.wav(50, distancia);
             return;

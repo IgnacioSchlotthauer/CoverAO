@@ -339,7 +339,18 @@ impl World {
             self.quitar_newbie_obj(ui)?;
             let map = self.users[ui as usize].pos.map;
             if vb6compat::strings::ucase(&self.map_info(map)?.restringir) == "NEWBIE" {
-                self.warp_user_char(ui, 1, 50, 50, true)?;
+                // Inalcanzable salvo que la ciudad de destino sea también NEWBIE:
+                // `QuitarNewbieObj` ya sacó al usuario del mapa. D-098: misma ciudad.
+                let d = if self.opts.newbie_a_su_ciudad {
+                    self.ciudad_hogar(ui)
+                } else {
+                    ao_data::maps::WorldPos {
+                        map: 1,
+                        x: 50,
+                        y: 50,
+                    }
+                };
+                self.warp_user_char(ui, d.map, d.x, d.y, true)?;
                 self.write_console_msg(1, ui, "Debes abandonar el Dungeon Newbie.", font::INFO);
             }
         }

@@ -41,6 +41,19 @@ facciones_013 = true             # al enlistarse: máximo 4 reenlistadas y sin m
 ignorar_fin_comercio_sin_comercio = true # fin de comercio entre usuarios sin comercio abierto se ignora; el VB6 desconecta (D-087)
 sacerdotes_faccion = true        # el sacerdote de una ciudad de facción no resucita, cura ni acepta /HOGAR de sus enemigos (D-088)
 hogar_por_faccion = true         # hogar de una ciudad enemiga: la runa lleva a Rinkel (renegado), Nix (Sagrada Orden), Illiandor (Milicia) u Orac (Caos) (D-089)
+alineacion = true                # alineación de Imperium/CoverAO V0.9: nacer ciudadano/republicano según el hogar, contar todas las muertes, perdón por 100.000 de oro, /RETIRAR a renegado, no atacar al propio bando, requisitos de V0.9 para enlistarse (D-094)
+arenas_duelo = true              # /DUELO y /DEATH en salas propias y no en Ullathorpe; se entra desde cualquier zona segura (D-095)
+mapa_duelo = 840                 # sala de duelos (centro 50,50)
+mapa_death = 841                 # sala de deathmatch
+timbero_apuestas = true          # /APOSTAR con el Timbero (NpcType 12) y no con los piratas (D-096)
+corregir_facciones = true        # ropa 1589 para milicianos bajos, tabla de la Milicia en /RECOMPENSA, suma del Caos, ropa del Mercenario para clases sin Case (D-097)
+newbie_a_su_ciudad = true        # al dejar de ser newbie en un mapa NEWBIE va a su ciudad y no siempre a Nix (D-098)
+hogar_muerto_regresa = true      # /HOGAR muerto y sin sacerdote seleccionado lleva al sacerdote del hogar (D-099)
+skills_montar_navegar = true     # Equitación y Navegación suben por uso (D-100)
+hechizo_materializar = true      # Materializar: Comida/Bebida (Tipo 7) crean su objeto (D-101)
+veterinaria_cura = true          # la Veterinaria cura a las mascotas con doble clic (D-102)
+sin_drop_en_ciudad_propia = true # morir en una ciudad que te protege no tira el inventario (D-103)
+pasajes_validar_puerto = true    # el pasaje sólo sirve con el pirata (NpcType 7) que lo vende (D-104)
 
 # [actualizaciones]
 # No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)

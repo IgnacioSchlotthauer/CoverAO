@@ -998,3 +998,198 @@ El cliente pide `SND_NAVEGANDO` (50.wav, ~1,9 s) en cada paso del barco (`DoPaso
 TileEngine.bas:505); el viejo tenía un límite de buffers de DirectSound, el nuevo los superponía
 sin límite y aturdía. Ahora los sonidos continuos (el 50) no se relanzan mientras suenan (la
 duración sale del encabezado del `.wav`) y ningún efecto arranca dos veces en menos de 80 ms.
+
+## C-003 — Cliente nuevo: faltantes de REFERENCIA-IMPERIUM (lado cliente)
+
+Sólo `server-rs/crates/ao-client/`. Módulos nuevos: `gm.rs`, `foro.rs`, `zonas.rs`, `pantalla.rs`.
+Las ventanas nuevas usan el estilo de la clásica (formulario de Windows en el clásico exacto,
+medieval en el mejorado) con los controles en las posiciones del `.frm`.
+
+**Paquetes (§2.1)**
+- `ForumPost`: `frmForo` completo (lista de títulos, leer, *Dejar Mensaje* con título y texto de
+  hasta 450 letras, como `Left$(…, 450)`). Antes el foro era un texto de sólo lectura.
+- `ShowGMPanelForm` / `RequestUserList`: `frmPanelGm` con sus seis solapas y los 77 botones del
+  formulario. Cada botón escribe el comando y lo pasa por el intérprete del chat (como
+  `ParseUserCommand` en el viejo); los `InputBox` y los "¿Seguro…?" son ventanas propias. El
+  `ComboBox` de usuarios es un campo más una lista desplegable; *Actualizar* manda
+  `RequestUserList` (el servidor sólo lista usuarios comunes, no GM). No se copió que *Cerrar*
+  mande `CreateNPC(581)` (resto de una prueba) ni el botón "Particulas Eter" (sin código). La
+  solapa *Player* separa los grupos 8 px en vez de 16 para que el panel (565 px + título en el
+  viejo) entre en 800×600. `/BORRARPENA` pide también el texto nuevo (el comando lo exige).
+- `ShowMOTDEditionForm` / `SetMOTD`: `frmCambiaMotd` (texto de varias líneas, ocho colores,
+  negrita / cursiva, validación de los cinco `~` por línea como `cmdOk_Click`).
+- `SendNight`: el mundo se tiñe con (170, 170, 170), el `m_Color_Noche` de `clsMeteorologic`, en
+  1,5 s. El `HandleSendNight` del cliente viejo no hacía nada.
+- `ParticleCreate` / `DestParticle`: los nombres están cruzados en el VB6
+  (Protocol.bas:16634-16660): el 113 (`DestParticle`, que arma `PrepareMessageCreateParticle` con
+  posición y número) **crea** la partícula y el 111 (`ParticleCreate`, que arma
+  `PrepareMessageDestParticle` sólo con la posición) la **saca**. El cliente nuevo hacía lo
+  contrario con el 113 e ignoraba el 111. Ningún servidor (VB6 ni Rust) los manda hoy.
+- `EquitateToggle`: montado no se camina a baldosas con trigger 1, 2, 4 o ≥ 20 (`LegalPos`,
+  TileEngine.bas:684-688; antes el personaje "rebotaba"), no suenan los pasos propios
+  (`DoPasosFx`), y se ve "Montando" en el estado.
+- `ShowCorreo`: abre `frmCorreo` (igual al viejo, con el borrador y el objeto a adjuntar). Como en
+  el viejo, no puede enviar ni recibir: no hay paquetes de correo en el protocolo. La ventana lo
+  dice.
+
+**Ventanas del cliente viejo (§4)**: además de las de arriba, `frmMessageTxt` (10 mensajes
+predefinidos en `[juego] mensajes`; `/MENSAJES` o el menú del chat; Alt+Mayús+1…0 los dicen: en
+el viejo el formulario no tenía con qué dispararlos y Alt+número ya lanza hechizos), `frmtip`
+(consejo al entrar, con "Mostrar próxima vez" = `[juego] consejos`; `/CONSEJO`), los enlaces del
+`frmLauncher` en la pantalla de conexión (`[juego] web`, `foro`, `manual`; sólo `http(s)://`, se
+abren con `rundll32 url.dll` / `xdg-open`) y *Editar códice* / *Editar web* del clan en la
+interfaz nueva.
+
+**§6**: #5 `/RETIRAR` sin cantidad pregunta antes de mandar `LeaveFaction`; #17 montura; #20
+foro; #32 panel de GM, MOTD y lista de usuarios; #33 web y códice; #45 noche y partículas; #46
+aviso al entrar o salir de una ciudad segura / enemiga (con `faccion` / `ciudad_segura` de
+`coverao-datos.json` y el bando según el color del propio nombre; mismas reglas que
+`ao-game/src/ciudades.rs`); #48 mensajes, consejo y enlaces; #49 se quitó `/BETA`.
+
+**Pantalla completa sin bordes** (Opciones → Video; `[video] sin_bordes`): miniquad 0.4.11 sólo
+tiene `set_fullscreen`. En Windows su pantalla completa ya es una ventana `WS_POPUP` del tamaño
+exacto del monitor, y por cubrirlo al píxel el sistema la presenta como exclusiva (por eso se
+congela al compartirla). El modo nuevo deja la misma ventana sin decoración un píxel más alta que
+el monitor donde está, con la API de Windows (`pantalla.rs`). En Linux/X11 la pantalla completa de
+miniquad ya es una ventana sin bordes (`_NET_WM_STATE_FULLSCREEN`): los dos modos son iguales.
+**No se pudo ejecutar en Windows** (el Wine del entorno no arranca): compila para
+`x86_64-pc-windows-gnu` y hay que probarlo en una máquina real.
+
+**Versión del parche** en la pantalla de conexión: `Cliente vX · Parche <texto> (n.º <versión>)`
+de `version-cliente.json` (lo escribe el actualizador); la ayuda emergente dice cuándo se instaló.
+Sin el archivo: "Parche: sin datos".
+
+**Necesita servidor / protocolo** (el cliente contesta "/X todavía no está disponible en este
+servidor" en vez de "comando desconocido"): correo (#21), subastas (#22), reto (#29),
+transferir oro (#31), casamiento (#36), amigos (#37), chat global y de facción (#38), borrar
+personaje y recuperar cuenta (#47), velocidad de monturas (#42), cascos y escudos de herrería
+(#43). Alquimia y sastrería (#25, #26) andan sin tocar el cliente si el servidor reusa
+`ShowCarpenterForm` / `CarpenterObjects` (la ventana diría "Carpintero").
+
+## D-094 — Alineación como Imperium / CoverAO V0.9 (REFERENCIA-IMPERIUM §6 #1-#7, #15, #52, #53)
+
+En el VB6 de este repo nadie tiene alineación (los tres estados civiles quedan en 0), nadie puede
+ser imperial ni renegado y enlistarse es inalcanzable (REFERENCIA-IMPERIUM §3.1-3.2). `[compat]
+alineacion` (por defecto `true`; `GameOptions` `false` = VB6). Cuando las fuentes difieren se sigue
+CoverAO V0.9 (`V09/`); lo tomado de InmortalAO (`INM/`) se indica. Código: `ao-game/src/alineacion.rs`.
+- **Nacer (#1):** al entrar (`ConnectUser`), un personaje con los seis estados en 0 recibe el de su
+  ciudad de hogar según `CiudadesFaccion.dat`: Milicia → republicano, Caos → renegado, cualquier
+  otra (Sagrada Orden, neutral o sin hogar válido) → ciudadano (V09/TCP.bas:501-506: Illiandor →
+  republicano, si no imperial). Vale para los recién creados y para **los personajes existentes**
+  (casi todos tienen hogar Nix ⇒ ciudadanos; los que eligieron con `/HOGAR` una ciudad republicana
+  o del Caos quedan republicanos o renegados). Se registra en el log (`alineacion`). Los GM no se
+  tocan (conservan el color de GM). `ConnectNewUser` además limpia el estado civil, que
+  `ResetFacciones` (TCP.bas:1226) dejaba heredado del usuario anterior del slot, y un personaje
+  nuevo con hogar distinto de Nix nace en su ciudad (el VB6 lo dejaba en el mapa 0, TCP.bas:961).
+  No se nace en el Dungeon Newbie como en V0.9.
+- **Muertes (#2):** `ContarMuerte` suma además `RenegadosMatados`, `CiudadanosMatados` y
+  `RepublicanosMatados` (V09/Modulo_UsUaRiOs.bas:1480-1500). Como V0.9, no cuenta si el matador
+  tiene más de 10 niveles sobre el muerto ni si el muerto está desnudo.
+- **Convertidor y perdón (#3, #4):** el doble clic al NPC `NpcType 18` es `EntrarImperial` /
+  `EntrarRepublica` de V0.9 (V09/ModFacciones.bas:39-146): sólo renegados (no Fuerzas del Caos),
+  sin clan, cuesta **100.000 de oro** (hay que tenerlos; V0.9 pide "más de"), cambia el hogar a
+  Nix / Illiandor. De InmortalAO (INM/Acciones.bas:286-322): pone en 0 las muertes de gente de ese
+  bando, para que D-086 no impida enlistarse. Reemplaza el chequeo sobre el índice del NPC (R-048)
+  y el texto de `/PERDON`.
+- **Renegado (#5):** `/RETIRAR` sin ejército (no hace falta Noble): ciudadano o republicano de
+  nivel 15+ y sin clan pasa a renegado, hogar Rinkel (V09/Protocol.bas:15529-15570). Como el
+  cliente no pregunta, hay que escribirlo dos veces en menos de un minuto. Con ejército sigue el
+  VB6 (frente al Noble; V0.9 lo permite en cualquier lado).
+- **Propio bando (#6):** `PuedeAtacar` bloquea (ciudadano o Armada) ↔ (ciudadano o Armada) y
+  (republicano o Milicia) ↔ (republicano o Milicia) con el mensaje de `/RETIRAR`; `DoRobar` igual.
+  A diferencia de V0.9 el chequeo va **después** del de zona de pelea, para que en arenas y duelos
+  se pueda. Renegados y Caos se atacan entre sí. No se tocó `PuedeAyudar` (hechizos de ayuda).
+  Como el ataque permitido ya es a un enemigo, `UsuarioAtacadoPorUsuario` y `DoRobar` dejan de
+  expulsar de la Armada (el VB6 expulsaba por pegarle a un republicano), y `NPCAtacado` sólo
+  considera a los guardias (el VB6 expulsaba por pegarle a cualquier criatura sin `Alineacion`).
+  Con eso el #53 (expulsado por agresión queda ciudadano) deja de ser alcanzable.
+- **Enlistarse (#7):** el Caos exige ser renegado y deja limpio el estado civil; la Milicia pide 15
+  y cuenta a los del Caos (V09/ModFacciones.bas:257-269; el VB6 10, sin Caos), también en
+  `/RECOMPENSA`. Armada sin cambios (15, nivel 25). Niveles 25/25/40.
+- **#52:** los beneficios de ataque en mapas fijos (58-60, 151, 156) de `PuedeAtacar` no cuentan.
+- **#15:** resuelto por #1 (todos los no-GM tienen alineación al entrar).
+Tests: `ao-server/tests/alineacion.rs`.
+
+## D-095 — Salas de `/DUELO` y `/DEATH` (REFERENCIA-IMPERIUM #9)
+
+`MapaDuelo = MapaDeath = 1` (Declares.bas:32-33): la sala era Ullathorpe. `[compat] arenas_duelo`
+(`true`), `mapa_duelo` (840) y `mapa_death` (841): arenas de 9 celdas que no tenían uso. Se entra
+desde cualquier zona segura (la regla de la runa, D-075) en vez de "sólo desde el mapa 1"; no
+preso (`Prision.map` 47, no el 66), navegando, montado, comerciando ni estando en la otra sala.
+Posición alrededor de (50, 50). Cupos, niveles y mensajes del VB6 (ahora "llena" cuenta sólo a los
+de la sala). El derrotado del duelo vuelve muerto a su origen sin tirar el inventario; el que
+muere en el deathmatch queda eliminado: vuelve vivo a su origen y `EnDeath = 0`
+(Modulo_UsUaRiOs.bas:1119-1123 revivía en la sala para siempre). Desconectarse en la sala guarda
+la posición de origen; si un personaje quedó guardado adentro entra en su ciudad. `en_duelo` /
+`en_death` se limpian al entrar (el VB6 no los resetea nunca: los heredaba el siguiente usuario
+del slot). Datos: zona de pelea (trigger 6) en las celdas de 840 y 841 y se quitan las entradas
+caminando desde 836 y 837 (dejaban trabado).
+
+## D-096 — `/APOSTAR` con el Timbero (#10)
+
+`eNPCType.Timbero = 7` (Protocol.bas:6094), pero los `NpcType` de `NPCs.dat` siguen la tabla de
+Imperium (Declares.bas:322-335): 7 son los piratas y el Timbero (NPC 144) es 12. `[compat]
+timbero_apuestas`: acepta 12 y no 7.
+
+## D-097 — Errores de `ModFacciones.bas` (#11, #12, #13)
+
+`[compat] corregir_facciones`: la Milicia da a enanos y gnomos la 1589 (no la 1587 imperial,
+ModFacciones.bas:128-132); `RecompensaMilicia` usa `matadosMilicia` (20..70) y no `matadosArmada`
+(:307); `RecompensaCaos` suma renegados, Armada, ciudadanos, milicianos y republicanos
+(V09/ModFacciones.bas:567) y no la suma copiada de la Armada (:341); las clases sin `Case` (Ladrón
+y trabajadoras, :63-65) reciben la ropa del Mercenario (decisión propia: V0.9 tampoco les da nada).
+V0.9 conserva los dos errores de la Milicia; se corrigen igual porque el documento los pide.
+
+## D-098 — El newbie sale a su ciudad (#14)
+
+`QuitarNewbieObj` manda a Nix (InvUsuario.bas:112-119; el `Warp` a Ullathorpe de
+Modulo_UsUaRiOs.bas:612-617 queda inalcanzable). `[compat] newbie_a_su_ciudad`: a la ciudad de
+hogar, o la de la facción si no le sirve (D-089). **Ojo:** en los `.csm` `Restringir` son 4
+caracteres ("Si"/"No") y el código compara con "NEWBIE", así que hoy ningún mapa dispara esto
+salvo que un GM lo marque; queda pendiente decidir si "Si" debe contar como NEWBIE.
+
+## D-099 — `/HOGAR` muerto regresa al sacerdote (#16b)
+
+`[compat] hogar_muerto_regresa`: muerto y sin un sacerdote seleccionado a 10 baldosas, `/HOGAR`
+lleva al sacerdote de la ciudad de hogar (`RegresarHogar`, V09/Protocol.bas:15592-15600); no desde
+la cárcel ni desde una sala. Con sacerdote seleccionado sigue eligiendo hogar (D-074).
+
+## D-100 — Equitación y Navegación suben por uso (#18)
+
+`[compat] skills_montar_navegar`: un paso de cada 20 (al azar) montado o navegando llama a
+`SubirSkill`. Sin referencia en la familia; el VB6 no los sube nunca.
+
+## D-101 — Hechizos "Materializar" (#19)
+
+`[compat] hechizo_materializar`: `Tipo = 7` (55 Comida, 60 Bebida) crea una unidad de
+`IndiceDeItem` (1 manzana, 43 botella de agua; campo nuevo en `ao-data`) en la baldosa elegida si
+está libre (INM/modHechizos.bas:2105-2146).
+
+## D-102 — Veterinaria (#23)
+
+`[compat] veterinaria_cura`: el doble clic a la Veterinaria (`NpcType 11`) cura a las mascotas
+activas del usuario. Sin familiares (#35).
+
+## D-103 — Morir en la ciudad propia no tira el inventario (#30)
+
+`[compat] sin_drop_en_ciudad_propia`: si la ciudad protege al muerto (D-075: la de su facción o
+una neutral) no se tira nada, como el `Pk = False` de V0.9 (V09/Modulo_UsUaRiOs.bas:1339).
+
+## D-104 — Pasajes de su puerto (#44)
+
+`[compat] pasajes_validar_puerto`: el pirata se reconoce por `NpcType = 7` y el pasaje tiene que
+ser de los que ese pirata vende. No se compara `Desde` con el mapa porque es el mapa de la ciudad
+y no siempre el del muelle (Rinkel: `desde=20`, pirata en el 99).
+
+## D-105 — Datos de REFERENCIA-IMPERIUM (#8, #16a, #24, #28)
+
+Sólo `datos-editados/`:
+- `NPCs.dat`: el Vendedor General (80, presente en todas las ciudades) vende la runa 606;
+  textos de los convertidores 171/173 (perdón por 100.000), y de los NPC sin sistema para que no
+  prometan nada: Subastador 164, Cazarecompensas 117, gobernadores 150-153, Malvor 170;
+  Veterinaria 121 ("hazme doble clic").
+- Convertidores cerca del sacerdote: 171 en Nix 34 (19,60) y Banderbill 59 (17,15); 173 en
+  Illiandor 194 (61,70) y Suramei 184 (65,35). Siguen en Rinkel.
+- Mapas: 840/841 y 836/837 (D-095); 238 con tres teleports de vuelta a 248 (34,84); 355 con sus
+  cuatro bordes enlazados a 126, 354, 342 y 387 (espejo de las entradas). 861 y 868 no se tocan:
+  `NumMaps=851`, el servidor no los carga. 237, 745 y 751 siguen aislados (sin entrada).

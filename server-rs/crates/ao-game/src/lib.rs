@@ -3,6 +3,7 @@
 //! El estado global vive en [`world::World`], que usa un único hilo (como el VB6).
 
 pub mod acciones;
+pub mod alineacion;
 pub mod ai_npc;
 pub mod areas;
 pub mod ayuda;

@@ -219,7 +219,28 @@ impl World {
     /// tiene `On Error`: pasar de 32767 da error 6, que sube al llamador y corta la muerte
     /// (AUDITORIA-1 A1-01).
     pub fn contar_muerte(&mut self, muerto: i16, atacante: i16) -> VbResult<()> {
+        let alineacion = self.opts.alineacion;
+        if alineacion {
+            // D-094 #2, como V0.9 (V09/Modulo_UsUaRiOs.bas:1480-1492): no cuenta matar a
+            // alguien más de 10 niveles menor ni a un desnudo.
+            let (ea, em) = (
+                self.users[atacante as usize].stats.elv as i32,
+                self.users[muerto as usize].stats.elv as i32,
+            );
+            if ea > em + crate::alineacion::DIFERENCIA_NIVEL_MUERTE {
+                self.write_console_msg(
+                    1,
+                    atacante,
+                    "Tu víctima era demasiado débil: su muerte no cuenta para tu facción.",
+                    font::INFO,
+                );
+                return Ok(());
+            }
+        }
         if self.es_newbie(muerto) {
+            return Ok(());
+        }
+        if alineacion && self.users[muerto as usize].flags.desnudo == 1 {
             return Ok(());
         }
         if self.trigger_zona_pelea(muerto, atacante) == trigger6::PERMITE {
@@ -227,6 +248,22 @@ impl World {
         }
         let m = self.users[muerto as usize].faccion;
         let f = &mut self.users[atacante as usize].faccion;
+        if alineacion {
+            // El VB6 nunca suma estos tres (Modulo_UsUaRiOs.bas:1291-1300).
+            let mas = |v: &mut i16| -> VbResult<()> {
+                *v = v.checked_add(1).ok_or(VbError::Overflow)?;
+                Ok(())
+            };
+            if m.renegado != 0 {
+                mas(&mut f.renegados_matados)?;
+            }
+            if m.ciudadano != 0 {
+                mas(&mut f.ciudadanos_matados)?;
+            }
+            if m.republicano != 0 {
+                mas(&mut f.republicanos_matados)?;
+            }
+        }
         if m.armada_real == 1 {
             f.armada_matados = f.armada_matados.checked_add(1).ok_or(VbError::Overflow)?;
         }
@@ -242,6 +279,16 @@ impl World {
         Ok(())
     }
 
+    /// ¿El usuario muere sin tirar el inventario? D-103 (`sin_drop_en_ciudad_propia`): en una
+    /// ciudad que lo protege (D-075), como el `MapInfo.Pk = False` de V0.9
+    /// (V09/Modulo_UsUaRiOs.bas:1339). D-095 (`arenas_duelo`): en la sala de duelos (el VB6
+    /// saca al derrotado de la sala antes de mirar la baldosa y tira todo en la ciudad).
+    fn muere_sin_tirar(&self, ui: i16) -> bool {
+        let f = &self.users[ui as usize].flags;
+        (self.opts.arenas_duelo && (f.en_duelo == 1 || f.en_death == 1))
+            || (self.opts.sin_drop_en_ciudad_propia && self.protegido_en_ciudad(ui))
+    }
+
     /// `UserDie` (Modulo_UsUaRiOs.bas:1101). `On Error GoTo ErrorHandler` ⇒ log.
     pub fn user_die(&mut self, ui: i16) {
         if let Err(e) = self.user_die_inner(ui) {
@@ -253,6 +300,39 @@ impl World {
     }
 
     fn user_die_inner(&mut self, ui: i16) -> VbResult<()> {
+        // D-103: se mira dónde murió, antes de que el duelo lo saque de la sala.
+        let sin_drop = self.muere_sin_tirar(ui);
+        if self.opts.arenas_duelo && self.users[ui as usize].flags.en_death == 1 {
+            // D-095: en el VB6 el que muere en el deathmatch revive ahí mismo y `EnDeath`
+            // no vuelve nunca a 0 (Modulo_UsUaRiOs.bas:1119-1123, con el `Warp` y el
+            // `EnDeath = 0` comentados). Ahora queda eliminado: vuelve a donde estaba,
+            // vivo y sin perder nada.
+            let ap = self.users[ui as usize].aux_pos;
+            self.users[ui as usize].flags.en_death = 0;
+            self.warp_user_char(ui, ap.map, ap.x, ap.y, true)?;
+            let n = self.users[ui as usize].name.clone();
+            let sala = self.opts.mapa_death;
+            self.send_data(
+                SendTarget::ToMap,
+                sala,
+                &crate::send::console_msg(
+                    1,
+                    &format!("DeathMatch> {n} fue derrotado."),
+                    font::INFO,
+                ),
+            );
+            {
+                let st = &mut self.users[ui as usize].stats;
+                st.min_hp = st.max_hp;
+            }
+            self.write_console_msg(
+                1,
+                ui,
+                "Has sido derrotado en el deathmatch y transportado a la ciudad.",
+                font::INFO,
+            );
+            return self.write_update_user_stats(ui);
+        }
         if self.users[ui as usize].flags.en_duelo == 1 {
             let ap = self.users[ui as usize].aux_pos;
             self.warp_user_char(ui, ap.map, ap.x, ap.y, true)?;
@@ -343,7 +423,7 @@ impl World {
                 },
             );
         }
-        if self.trigger_zona_pelea(ui, ui) != trigger6::PERMITE {
+        if self.trigger_zona_pelea(ui, ui) != trigger6::PERMITE && !sin_drop {
             if !self.es_newbie(ui) || self.criminal(ui) {
                 self.tirar_todo(ui);
             } else {
@@ -648,7 +728,10 @@ impl World {
                 let n = &self.npcs[ni as usize];
                 (n.stats.alineacion, n.npc_type)
             };
-            if alin == 0 && (ntype == npc_type::GUARDIA_REAL as i32 || maestro <= 0) {
+            // D-094: con alineación sólo cuenta el guardia (el VB6 expulsa de la Armada por
+            // pegarle a cualquier criatura sin `Alineacion` en NPCs.dat).
+            let suelta = maestro <= 0 && !self.opts.alineacion;
+            if alin == 0 && (ntype == npc_type::GUARDIA_REAL as i32 || suelta) {
                 self.volver_criminal(ui)?;
             }
             if maestro != ui {

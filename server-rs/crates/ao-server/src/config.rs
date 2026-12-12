@@ -251,6 +251,55 @@ pub struct Compat {
     /// facción (renegado Rinkel, Sagrada Orden Nix, Milicia Illiandor, Caos Orac) (D-089).
     #[serde(default = "yes")]
     pub hogar_por_faccion: bool,
+    /// Alineación como Imperium / CoverAO V0.9 (D-094): nacer ciudadano o republicano según el
+    /// hogar, contar todas las muertes, perdón por oro con el NPC convertidor, `/RETIRAR` a renegado,
+    /// no atacar al propio bando y requisitos de V0.9 para enlistarse.
+    #[serde(default = "yes")]
+    pub alineacion: bool,
+    /// `/DUELO` y `/DEATH` en salas propias (`mapa_duelo`, `mapa_death`) y no en Ullathorpe (D-095).
+    #[serde(default = "yes")]
+    pub arenas_duelo: bool,
+    /// Mapa de la sala de duelos (D-095). Por defecto 840.
+    #[serde(default = "d_mapa_duelo")]
+    pub mapa_duelo: i16,
+    /// Mapa de la sala de deathmatch (D-095). Por defecto 841.
+    #[serde(default = "d_mapa_death")]
+    pub mapa_death: i16,
+    /// `/APOSTAR` con el Timbero (`NpcType = 12`) y no con los piratas (D-096).
+    #[serde(default = "yes")]
+    pub timbero_apuestas: bool,
+    /// Errores de ropa y recompensas de las facciones (D-097).
+    #[serde(default = "yes")]
+    pub corregir_facciones: bool,
+    /// El newbie que deja de serlo en el dungeon va a su ciudad y no siempre a Nix (D-098).
+    #[serde(default = "yes")]
+    pub newbie_a_su_ciudad: bool,
+    /// `/HOGAR` muerto y sin sacerdote seleccionado lleva al sacerdote del hogar (D-099).
+    #[serde(default = "yes")]
+    pub hogar_muerto_regresa: bool,
+    /// Equitación y Navegación suben por uso (D-100).
+    #[serde(default = "yes")]
+    pub skills_montar_navegar: bool,
+    /// Los hechizos "Materializar" (`Tipo = 7`) crean su objeto (D-101).
+    #[serde(default = "yes")]
+    pub hechizo_materializar: bool,
+    /// La Veterinaria cura a las mascotas del usuario (D-102).
+    #[serde(default = "yes")]
+    pub veterinaria_cura: bool,
+    /// No se tira el inventario al morir en una ciudad que protege al muerto (D-103).
+    #[serde(default = "yes")]
+    pub sin_drop_en_ciudad_propia: bool,
+    /// Los pasajes sólo sirven con el pirata (`NpcType = 7`) de su puerto de salida (D-104).
+    #[serde(default = "yes")]
+    pub pasajes_validar_puerto: bool,
+}
+
+fn d_mapa_duelo() -> i16 {
+    840
+}
+
+fn d_mapa_death() -> i16 {
+    841
 }
 
 fn dieciseis() -> i16 {
@@ -298,6 +347,19 @@ impl Default for Compat {
             ignorar_fin_comercio_sin_comercio: true,
             sacerdotes_faccion: true,
             hogar_por_faccion: true,
+            alineacion: true,
+            arenas_duelo: true,
+            mapa_duelo: d_mapa_duelo(),
+            mapa_death: d_mapa_death(),
+            timbero_apuestas: true,
+            corregir_facciones: true,
+            newbie_a_su_ciudad: true,
+            hogar_muerto_regresa: true,
+            skills_montar_navegar: true,
+            hechizo_materializar: true,
+            veterinaria_cura: true,
+            sin_drop_en_ciudad_propia: true,
+            pasajes_validar_puerto: true,
         }
     }
 }
