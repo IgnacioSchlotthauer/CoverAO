@@ -86,6 +86,18 @@ fn color(minimapa: &[u32], g: i32) -> Option<[u8; 4]> {
 /// Dibuja un mapa en `LADO`×`LADO` píxeles, como el minimapa: el piso y, encima, las capas 2
 /// y 4 donde tienen color.
 pub fn pintar_mapa(m: &ao_recursos::csm::Mapa, minimapa: &[u32]) -> Vec<[u8; 4]> {
+    let baldosas = pintar_baldosas(m, minimapa);
+    let mut out = Vec::with_capacity(LADO * LADO);
+    for py in 0..LADO {
+        for px in 0..LADO {
+            out.push(baldosas[py * BALDOSAS_POR_PIXEL * 100 + px * BALDOSAS_POR_PIXEL]);
+        }
+    }
+    out
+}
+
+/// El mapa entero, una baldosa por píxel (100×100), con los colores del minimapa.
+pub fn pintar_baldosas(m: &ao_recursos::csm::Mapa, minimapa: &[u32]) -> Vec<[u8; 4]> {
     let mut baldosas = vec![[0u8, 0, 0, 255]; 100 * 100];
     let poner = |b: &mut Vec<[u8; 4]>, x: i32, y: i32, c: [u8; 4]| {
         if (1..=100).contains(&x) && (1..=100).contains(&y) {
@@ -107,13 +119,17 @@ pub fn pintar_mapa(m: &ao_recursos::csm::Mapa, minimapa: &[u32]) -> Vec<[u8; 4]>
             }
         }
     }
-    let mut out = Vec::with_capacity(LADO * LADO);
-    for py in 0..LADO {
-        for px in 0..LADO {
-            out.push(baldosas[py * BALDOSAS_POR_PIXEL * 100 + px * BALDOSAS_POR_PIXEL]);
-        }
-    }
-    out
+    baldosas
+}
+
+/// Plano de un mapa (100×100) para el panel de dungeons y otros lugares; `None` si no está.
+fn plano_de(dir: &Path, minimapa: &[u32], n: i16) -> Option<macroquad::texture::Texture2D> {
+    let b = std::fs::read(ruta_mapa(dir, n)).ok()?;
+    let m = ao_recursos::csm::Mapa::leer(&b).ok()?;
+    let px: Vec<u8> = pintar_baldosas(&m, minimapa).into_iter().flatten().collect();
+    let t = macroquad::texture::Texture2D::from_rgba8(100, 100, &px);
+    t.set_filter(macroquad::texture::FilterMode::Nearest);
+    Some(t)
 }
 
 /// Clave del archivo guardado: cambia si cambia la grilla, los colores o algún mapa.
@@ -203,6 +219,8 @@ pub struct Vista {
     pub scroll: f32,
     /// Desplazamiento de la lista de dungeons / otros lugares, en píxeles.
     pub lista_scroll: f32,
+    /// Planos de los mapas de dungeons y otros lugares ya dibujados (C-172).
+    pub planos: std::collections::HashMap<i16, Option<macroquad::texture::Texture2D>>,
 }
 
 type Armado = Result<(MapaMundo, Option<crate::datos_juego::DatosJuego>), String>;
@@ -244,7 +262,7 @@ impl Estado {
                     t
                 };
                 let tex = [tex(&mm.superficie), tex(&mm.inframundo)];
-                Estado::Listo(Box::new(Vista { mm, tex, datos, elegido: None, npc_abierto: None, scroll_ficha: 0.0, scroll: 0.0, lista_scroll: 0.0 }))
+                Estado::Listo(Box::new(Vista { mm, tex, datos, elegido: None, npc_abierto: None, scroll_ficha: 0.0, scroll: 0.0, lista_scroll: 0.0, planos: Default::default() }))
             }
             Err(e) => Estado::Error(e),
         };
@@ -812,6 +830,26 @@ impl App {
         }
         self.ui.rect(r(x, y, ancho, 1.0), C_BORDE_OSCURO);
         y += 5.0;
+
+        // C-172: los dungeons y otros lugares no están en el plano del mundo: su plano va acá.
+        if !en_grilla(&v.mm, n) {
+            if let std::collections::hash_map::Entry::Vacant(e) = v.planos.entry(n) {
+                e.insert(plano_de(&self.r.dir, &self.r.graficos.minimapa, n));
+            }
+            if let Some(Some(t)) = v.planos.get(&n) {
+                let lado = ancho.min(dentro.h * 0.38).max(80.0);
+                let img = r(x + (ancho - lado) / 2.0, y + 2.0, lado, lado);
+                self.ui.rect(r(img.x - 2.0, img.y - 2.0, img.w + 4.0, img.h + 4.0), C_BORDE_OSCURO);
+                self.ui.imagen(t, img, WHITE);
+                if es_aca {
+                    let (px, py) = (self.mundo.user_x as f32, self.mundo.user_y as f32);
+                    let k = lado / 100.0;
+                    let (mx, my) = (img.x + (px - 0.5) * k, img.y + (py - 0.5) * k);
+                    self.ui.rect(r(mx - 2.0, my - 2.0, 5.0, 5.0), AMARILLO);
+                }
+                y += lado + 8.0;
+            }
+        }
 
         // Lista de criaturas (con los drops de la abierta).
         let mut filas: Vec<Fila> = Vec::new();

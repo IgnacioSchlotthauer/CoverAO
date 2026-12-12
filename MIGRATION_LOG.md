@@ -2659,3 +2659,7 @@ que las de tienda y que no se caen al morir."
   tocaron. `server-rs/deploy/EDITAR.md` dice cómo cambiar precios y defensas.
 Tests: `armaduras_de_faccion_apenas_mejores_que_las_de_tienda`,
 `comprar_armadura_de_faccion_pide_ejercito_y_rango`, `armaduras_faccion_venta_apagado`.
+
+## C-172 — Imagen del mapa en Dungeons y Otros lugares
+
+El mapa del mundo solo mostraba imagen para los mapas de la grilla de superficie. Ahora, al elegir un mapa de las pestañas Dungeons u Otros lugares, el panel derecho muestra su plano (100×100 baldosas, colores del minimapa, filtro nearest) con un marcador amarillo si estás en ese mapa. Las texturas se generan una vez por mapa y quedan en caché (`Vista::planos`).
