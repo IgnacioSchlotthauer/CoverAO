@@ -18,7 +18,7 @@
 '4.....Terreno
 
 [INIT]
-NumeroHechizos=125
+NumeroHechizos=128
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -2662,7 +2662,7 @@ Target=3
 
 [HECHIZO125]
 Nombre=Castigo de la Guardia
-Desc=Hechizo de los guardias de las ciudades: causa 60 a 75 puntos de daño al intruso.
+Desc=Hechizo de los guardias de las ciudades: causa 55 a 70 puntos de daño al intruso.
 PalabrasMagicas=
 HechizeroMsg=Has lanzado Castigo de la Guardia sobre
 TargetMsg=lanzo Castigo de la Guardia sobre vos.
@@ -2670,6 +2670,75 @@ PropioMsg=Has lanzado Castigo de la Guardia sobre ti.
 Tipo=1
 WAV=26
 Particle=122
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=55
+MaxHP=70
+
+MinSkill=100
+ManaRequerido=700
+StaRequerido=150
+
+Target=3
+
+[HECHIZO126]
+Nombre=Flecha de la Guardia
+Desc=Hechizo de NPC. Los cazadores de la guardia disparan al intruso a distancia: 45 a 60 de daño.
+PalabrasMagicas=
+HechizeroMsg=Has lanzado Flecha de la Guardia sobre
+TargetMsg=lanzo Flecha de la Guardia sobre vos.
+PropioMsg=Has lanzado Flecha de la Guardia sobre ti.
+Tipo=1
+WAV=10
+FXgrh=14
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=45
+MaxHP=60
+
+MinSkill=100
+ManaRequerido=700
+StaRequerido=150
+
+Target=3
+
+[HECHIZO127]
+Nombre=Descarga de la Guardia
+Desc=Hechizo de NPC. Los magos de la guardia: 65 a 80 de daño al intruso.
+PalabrasMagicas=
+HechizeroMsg=Has lanzado Descarga de la Guardia sobre
+TargetMsg=lanzo Descarga de la Guardia sobre vos.
+PropioMsg=Has lanzado Descarga de la Guardia sobre ti.
+Tipo=1
+WAV=56
+Particle=46
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=65
+MaxHP=80
+
+MinSkill=100
+ManaRequerido=700
+StaRequerido=150
+
+Target=3
+
+[HECHIZO128]
+Nombre=Ira de la Naturaleza
+Desc=Hechizo de NPC. Los druidas de la guardia: 60 a 75 de daño al intruso.
+PalabrasMagicas=
+HechizeroMsg=Has lanzado Ira de la Naturaleza sobre
+TargetMsg=lanzo Ira de la Naturaleza sobre vos.
+PropioMsg=Has lanzado Ira de la Naturaleza sobre ti.
+Tipo=1
+WAV=27
+FXgrh=7
 loops=0
 Resis=1
 

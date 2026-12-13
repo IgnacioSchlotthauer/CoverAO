@@ -2823,6 +2823,36 @@ mapa 184; el NPC180 no existe en NPCs.dat). El test `cliente_falso_crea_camina_y
 
 Las "invasiones" que pidió el usuario son jugadores que entran a atacar una ciudad enemiga con algún objetivo, sin aviso ni evento programado. Eso ya lo cubren los guardias defensores (D-240/D-270) y que se los pueda matar (D-281/D-288). El evento de hordas de D-282 queda en el código pero apagado por defecto (`invasiones = false`); el reaparecer de los guardias a los 5 minutos sigue activo.
 
+## D-290 — Guardias de clase en vez de guardias genéricos (pedido del dueño del juego)
+
+"Los guardias de facciones no tienen que existir, tienen que existir NPC de clases adecuadas y
+vestidos adecuados para pelear." Ya no hay "Guardia de la Sagrada Orden/del Caos/de la Milicia":
+cada facción tiene las 8 clases (Guerrero, Paladín, Cazador, Asesino, Mago, Clérigo, Druida,
+Bardo). Números: Sagrada Orden 6, 49, 185, 186, 86/87, 81/82, 83/84/85, 187; Caos 13, 188, 189,
+190, 111, 110, 191, 192; Milicia 138, 182, 181, 183, 177, 178, 184 (antes Gladiador), 179. Los
+87 puestos de los guardias genéricos (6, 49, 13, 138) se repartieron rotando entre las clases de
+pelea de su facción, en el mismo lugar; los magos, clérigos y druidas que ya estaban siguen ahí.
+
+- Servidor: `NPCs.dat` acepta `Arma`, `Escudo` y `Casco` (índices de `armas.dat`, `escudos.dat` y
+  `Cascos.ind`, como el `Anim` de un arma/escudo/casco de `obj.dat`): el NPC aparece con ese
+  equipo a la vista (`CharacterCreate`/`CharacterChange`). Sin la clave, nada (como el VB6).
+- Aspecto: cuerpo de la armadura de 2ª jerarquía de su clase y facción (Imperial 156/163/164,
+  Caos 232/165/155, Milicia 447/420/217) y cabeza de la raza que mejor rinde en esa clase (orco
+  el guerrero, drow el asesino, elfo cazador/druida/bardo, humano paladín/mago/clérigo).
+- Pelea (dentro de D-270, letal por debajo de 40): guerrero 6000 de vida, golpe 50-65, sólo
+  Inmovilizar; paladín 5500, 40-55, Misil mágico (92); cazador 4500, 25-40 de cerca y Flecha de
+  la Guardia (126, 45-60) a distancia; asesino 4500, 50-65 y envenena (`Veneno=1`); mago 3500,
+  20-30 y Descarga de la Guardia (127, 65-80); clérigo 4500, 30-45, Castigo (125); druida 4000,
+  30-45, Ira de la Naturaleza (128, 60-75); bardo 4000, 30-45, Misil mágico. Todos con Inmovilizar.
+  Castigo de la Guardia baja de 60-75 a 55-70.
+- Medido (`tests/guardias.rs`, las 8 clases): guerrero 39 y mago 30 mueren en 3,0-3,6 s; un
+  guerrero 40 con equipo de tienda aguanta 27-54 s contra uno y 12-26 s contra dos; un mago 40,
+  6-13 s contra uno y 3,0-5 s contra dos (el umbral pasa de "> 3 s" a "≥ 3 s": con dos guardias
+  que abren con un hechizo a la vez muere en el segundo turno de golpes).
+Tests: `los_guardias_de_faccion_tiran_hechizos_moderados` (tabla de clases),
+`por_debajo_del_nivel_40_un_golpe_y_un_hechizo` y `un_nivel_40_con_equipo_de_tienda_da_pelea`
+con las 8 clases.
+
 ## C-184 — Cliente al paso del servidor: costa, montura y control de velocidad (D-283..D-286)
 
 - Costa (D-284): `posicion_legal` deja mandar el paso de tierra al agua o del agua a la tierra

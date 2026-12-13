@@ -376,31 +376,51 @@ fn los_guardias_de_faccion_tiran_hechizos_moderados() {
     let g = |n: i16, k: &str| {
         vb6compat::strings::val(&leer.get_value(&format!("NPC{n}"), k)) as i32
     };
-    // D-270: guardias "de nivel 50".
-    for (n, golpe, poder, vida) in [
-        (6, (40, 55), 1500, 5000),
-        (49, (40, 55), 1500, 5000),
-        (13, (40, 55), 1500, 5000),
-        (138, (40, 55), 1500, 5000),
-        (81, (30, 45), 1300, 4000),
-        (82, (30, 45), 1300, 4000),
-        (83, (30, 45), 1300, 4000),
-        (84, (30, 45), 1300, 4000),
-        (85, (30, 45), 1300, 4000),
-        (86, (30, 45), 1300, 4000),
-        (87, (30, 45), 1300, 4000),
-        (110, (30, 45), 1300, 4000),
-        (111, (30, 45), 1300, 4000),
-    ] {
-        assert_eq!(g(n, "LanzaSpells"), 2, "NPC{n}");
-        assert_eq!((g(n, "Sp1"), g(n, "Sp2")), (125, 24), "NPC{n}");
-        assert_eq!((g(n, "MinHIT"), g(n, "MaxHIT")), golpe, "NPC{n}");
-        assert_eq!(g(n, "PoderAtaque"), poder, "NPC{n}");
-        assert_eq!(g(n, "MaxHP"), vida, "NPC{n}");
+    // D-290: guardias de clase (8 por facción) "de nivel 50" (D-270): número, golpe, poder de
+    // ataque, vida y hechizos de daño/inmovilizar según la clase.
+    let guerrero = ((50, 65), 1600, 6000, vec![24]);
+    let paladin = ((40, 55), 1500, 5500, vec![92, 24]);
+    let cazador = ((25, 40), 1500, 4500, vec![126, 24]);
+    let asesino = ((50, 65), 1700, 4500, vec![24]);
+    let mago = ((20, 30), 1100, 3500, vec![127, 24]);
+    let clerigo = ((30, 45), 1300, 4500, vec![125, 24]);
+    let druida = ((30, 45), 1200, 4000, vec![128, 24]);
+    let bardo = ((30, 45), 1300, 4000, vec![92, 24]);
+    let tabla = [
+        (vec![6, 13, 138], &guerrero),
+        (vec![49, 188, 182], &paladin),
+        (vec![185, 189, 181], &cazador),
+        (vec![186, 190, 183], &asesino),
+        (vec![86, 87, 111, 177], &mago),
+        (vec![81, 82, 110, 178], &clerigo),
+        (vec![83, 84, 85, 191, 184], &druida),
+        (vec![187, 192, 179], &bardo),
+    ];
+    for (nums, (golpe, poder, vida, hechizos)) in tabla {
+        for n in nums {
+            let sps: Vec<i32> = (1..=g(n, "LanzaSpells")).map(|i| g(n, &format!("Sp{i}"))).collect();
+            assert_eq!(&sps, hechizos, "NPC{n}");
+            assert_eq!((g(n, "MinHIT"), g(n, "MaxHIT")), *golpe, "NPC{n}");
+            assert_eq!(g(n, "PoderAtaque"), *poder, "NPC{n}");
+            assert_eq!(g(n, "MaxHP"), *vida, "NPC{n}");
+            let t = g(n, "NpcType");
+            assert!(t == 2 || t == 8, "NPC{n} NpcType {t}");
+            // Vestido para pelear: cuerpo de armadura de facción y arma a la vista.
+            assert!(g(n, "Body") > 0 && g(n, "Arma") > 0, "NPC{n}");
+        }
     }
-    // Castigo de la Guardia 60-75 (daño, D-270); Inmovilizar.
+    // Ya no hay guardias genéricos: ningún NPC de facción se llama "Guardia de/del ...".
+    for n in [6, 49, 13, 138] {
+        let nombre = leer.get_value(&format!("NPC{n}"), "Name");
+        assert!(!nombre.starts_with("Guardia"), "NPC{n} {nombre}");
+    }
+    // Castigo de la Guardia 55-70 (daño, D-270; D-290 lo baja de 60-75); los de clase de D-290; Inmovilizar y Paralizar.
     let h = |i: i32| s.w.data.spells.get(i).unwrap().clone();
-    assert_eq!((h(125).sube_h_p, h(125).min_h_p, h(125).max_h_p), (2, 60, 75));
+    assert_eq!((h(125).sube_h_p, h(125).min_h_p, h(125).max_h_p), (2, 55, 70));
+    assert_eq!((h(126).sube_h_p, h(126).min_h_p, h(126).max_h_p), (2, 45, 60));
+    assert_eq!((h(127).sube_h_p, h(127).min_h_p, h(127).max_h_p), (2, 65, 80));
+    assert_eq!((h(128).sube_h_p, h(128).min_h_p, h(128).max_h_p), (2, 60, 75));
+    assert_eq!(h(9).paraliza, 1);
     assert_eq!(h(24).inmoviliza, 1);
 }
 
@@ -654,10 +674,10 @@ fn hechizos_cada_diez_segundos_e_inmovilizar_corto() {
         assert!(w[1] - w[0] >= 10000, "{lanzados:?}");
     }
     let dano = 30000 - s.w.users[ui as usize].stats.min_hp as i32;
-    // Castigo de la Guardia (60-75) sin casco ni anillo; el mínimo de D-270 está apagado
-    // para medir el hechizo solo.
+    // Descarga de la Guardia del mago (65-80, D-290) sin casco ni anillo; el mínimo de D-270
+    // está apagado para medir el hechizo solo.
     let n = lanzados.len() as i32;
-    assert!(dano >= 60 * n && dano <= 75 * n, "{dano} en {n} hechizos");
+    assert!(dano >= 65 * n && dano <= 80 * n, "{dano} en {n} hechizos");
     // Inmovilizar: siempre (100 %), dura 1,5 s y no los 20 s del VB6.
     s.w.data.defensa_guardias.prob_inmovilizar = 100;
     let mut pasos = 0;
@@ -748,7 +768,7 @@ fn por_debajo_del_nivel_40_un_golpe_y_un_hechizo() {
     for ui in [gue, mag] {
         s.bando(ui, Faccion::Caos);
     }
-    for numero in [6, 86] {
+    for numero in [6, 49, 185, 186, 86, 81, 83, 187] {
         // Con un solo guardia: el primer golpe que acierta y el primer hechizo (o dos golpes)
         // lo matan, aunque tenga el equipo de tienda.
         let tg = muere_en(&mut s, &r, gue, numero, 1, 15_000);
@@ -776,7 +796,7 @@ fn un_nivel_40_con_equipo_de_tienda_da_pelea() {
     for ui in [gue, mag] {
         s.bando(ui, Faccion::Caos);
     }
-    for numero in [6, 86] {
+    for numero in [6, 49, 185, 186, 86, 81, 83, 187] {
         let g1 = muere_en(&mut s, &r, gue, numero, 1, 60_000);
         let g2 = muere_en(&mut s, &r, gue, numero, 2, 60_000);
         let m1 = muere_en(&mut s, &r, mag, numero, 1, 60_000);
@@ -789,9 +809,12 @@ fn un_nivel_40_con_equipo_de_tienda_da_pelea() {
         assert!(g1.is_none_or(|t| t > 15.0), "guardia {numero} x1 vs guerrero: {g1:?}");
         assert!(g2.is_none_or(|t| t > 7.0), "guardia {numero} x2 vs guerrero: {g2:?}");
         assert!(m1.is_none_or(|t| t > 6.0), "guardia {numero} x1 vs mago: {m1:?}");
-        assert!(m2.is_none_or(|t| t > 3.0), "guardia {numero} x2 vs mago: {m2:?}");
+        // D-290: con dos guardias que abren con un hechizo a la vez, el mago muere en el segundo
+        // turno de golpes (3,0-3,4 s según la tirada): se pide que llegue a ese turno.
+        assert!(m2.is_none_or(|t| t >= 3.0), "guardia {numero} x2 vs mago: {m2:?}");
         // Pero no es un paseo: dos guardias lo matan en menos de un minuto si no se cura.
         assert!(g2.is_some() && m2.is_some(), "guardia {numero}: no pega lo suficiente");
     }
 }
+
 
