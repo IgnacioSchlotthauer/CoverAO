@@ -2901,3 +2901,46 @@ nadie; Señal a tu mascota (61) y Detectar invisibilidad (62) en las criaturas.
   Bruno (no GM) caminó 14 baldosas ida y vuelta sin ninguna corrección. La montura 1342 se ve en
   el piso (Grh 30094 dibuja bien: el objeto queda en la fila de arriba del personaje).
 Test: `posicion_legal_costa_y_triggers` (reemplaza `montado_no_entra_bajo_techo`).
+
+## D-290 — Montura y barca: detalles de uso
+
+- La montura se baja una baldosa antes de la puerta: también cuando la baldosa siguiente, hacia donde mira el jugador, es techada (Trigger ≥ 20), no recién en el umbral.
+- Caminar contra la costa con un barco que no se sabe usar daba "No tenés suficientes conocimientos para usar tu barco." en cada paso. Ahora sale como mucho cada 5 s y dice cuántos puntos de Navegación hacen falta (MinSkill × ModNavegacion: la Barca pide 40, o sea 92 para las clases que no son Mercenario ni Pescador) y cuántos tiene. La regla es la del VB6 (`DoNavega`).
+
+## D-291 — Vendedores de hechizos ordenados (datos, pedido del jugador)
+
+Una pasada anterior había puesto los ocho magos (46, 47, 51, 61, 104, 154, 156, 157) en casi todas
+las ciudades, muchos dentro del templo y con nombres como "MagoArghalPaladines" en Nix. Ahora se
+reusan los mismos ocho números con nombre, `Desc` y lista nuevos (precios de `obj.dat`, ordenados
+de menor a mayor):
+
+| NPC | Nombre | Pergaminos |
+|---|---|---|
+| 51 | Hechizos Generales | 24: ataque para cualquier clase (Proyectil mágico … Lamento de la Banshee, Juicio final, Incinerar, Envenenar, Veneno crítico, Lluvia de mosquitos, Maldición, Ceguera, Estupidez, Torpeza, Debilidad, Desatar la ira) |
+| 46 | Hechizos de Soporte | 22: curar heridas leves/graves, curar veneno, remover parálisis, resucitar, paralizar, inmovilizar, invisibilidad, detectar invisibilidad, celeridad, fuerza, Grito de Igôr, Furia de Uhkrul, materializar comida/bebida, llamados, elementales, implorar ayuda, portal planar |
+| 47 | Hechizos de Mago | 1282 |
+| 156 | Hechizos de Paladín | 1102-1105 |
+| 154 | Hechizos de Clérigo | 566, 757, 1113-1118, 1171 |
+| 104 | Hechizos de Druida | 20 (metamorfosis, desencantar, 1108-1112, tornado) |
+| 157 | Hechizos de Bardo | 1119-1124 |
+| 61 | Hechizos de Nigromante | 1172, 1173 |
+
+Todo pergamino que se vendía se sigue vendiendo; sale de la venta el 677, duplicado del 1110
+(los dos enseñan el hechizo 76 "Semillas de fuego" al mismo precio). Siguen sin venderse 1106,
+1107 y 1168 (D-145). No hay pergaminos exclusivos de Asesino.
+
+Ubicación: en cada ciudad una casa chica con los dos generales (51 y 46); los de clase sólo en
+las cuatro ciudades grandes, juntos en una casa grande.
+- Nix 34: 51 (38,60), 46 (40,60). Salen del templo 47, 51, 61, 104, 154, 156, 157 y el 46 de la puerta norte (30,13).
+- Ullathorpe 1: 51 (24,48), 46 (26,48). Salen 46, 47, 51, 61, 157 (casa del alquimista) y 104, 154, 156 (templo).
+- Banderbill 59: escuela de los originales (157 82,80; 154 89,80; 61 82,84; 156 89,84; 104 84,87; 47 87,87); 51 (89,61) original y 46 movido de (52,69) a (91,59) en la misma casa. Queda el 46 original del Distrito Real (mapa 60, 71,43).
+- Suramei 184: sin cambios (escuela original; 51 22,39 y 46 25,39).
+- Rinkel 20: sin cambios (escuela original con los ocho; no hay casa libre para separar los generales).
+- Orac 180: escuela en la casa vacía del norte: 47 (26,21), 154 (28,21), 61 (34,21), 156 (36,21), 104 (26,23), 157 (37,23); generales 51 (71,35), 46 (73,35). Salen los ocho del almacén y del templo.
+- Illiandor 194: 51 (64,17), 46 (66,17). Salen seis de la casa (55-63,27-32) y 156, 104 de la del alquimista.
+- Lindos 62: 51 (41,74), 46 (41,76) en la casa vacía. Salen 46, 47, 51, 61, 157 (62) y 104, 154, 156 (templo de la Abadía, 63).
+- Arghâl 151: 51 (15,16), 46 (17,16). Salen seis del templo y los dos de la puerta del palacio (45,73 y 50,73).
+- Nueva Esperanza 112: 51 (52,75), 46 (52,73) en la casa del alquimista. Salen 47, 61, 104, 157 de esa casa y 154, 156 del templo.
+- Tiama 218: 51 (44,54), 46 (46,54). Salen los ocho del templo.
+Los 46 de las avanzadas y valles (769, 770, 778, 815) quedan como vendedores de soporte.
+Baldosas libres bajo el mismo techo, a 3 o más de la puerta, sin NPC al lado. Tests sin cambios.
