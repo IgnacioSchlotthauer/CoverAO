@@ -118,6 +118,10 @@ NUMHEC = ival(HEC.get('INIT', {}).get('NUMEROHECHIZOS'))
 HECS = {int(m.group(1)) for s in HEC for m in [re.fullmatch(r'HECHIZO(\d+)', s)] if m}
 
 
+# NPC que atienden en la calle: nunca adentro de un edificio (D-148 los había puesto en templos).
+NPC_AFUERA = {i for i, kv in NPC.items() if kv.get('NAME', '').strip().lower() == 'vendedor de caballos'}
+
+
 def obj_ok(n):
     return 1 <= n <= NUMOBJS and n in OBJS
 
@@ -210,9 +214,16 @@ def problemas(n, m):
         for e in v:
             if not (1 <= e[0] <= 100 and 1 <= e[1] <= 100):
                 out.add(f'{k} en ({e[0]},{e[1]}): casilla fuera del mapa')
+    bloq = set(m['bloq'])
+    techo = {(x, y): t for x, y, t in m['trig'] if t >= 20}
     for x, y, i in m['npcs']:
         if i not in NPC:
             out.add(f'NPC {i} en ({x},{y}) no existe en NPCs.dat')
+        elif (x, y) in bloq:
+            out.add(f'NPC {i} en ({x},{y}) está sobre una casilla bloqueada')
+        elif i in NPC_AFUERA and (x, y) in techo:
+            out.add(f'NPC {i} ({NPC[i].get("NAME", "").strip()}) en ({x},{y}) está adentro de un edificio '
+                    f'(techo {techo[(x, y)]}); va en la calle')
     for x, y, o, c in m['objs']:
         if not obj_ok(o):
             out.add(f'objeto {o} en ({x},{y}) no existe en obj.dat')
