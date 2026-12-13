@@ -61,6 +61,14 @@ impl World {
             self.npcs[ni as usize].invent.armour_eqp_slot = 0;
             self.pretorianos_vivos -= 1;
         }
+        // D-282: orco de la horda de una invasión.
+        self.invasion_npc_muerto(ni, ui);
+        // D-281: facción del guardia antes de sacarlo del mapa.
+        let faccion_guardia = if mi_npc.maestro_user == 0 {
+            self.faccion_guardia(ni)
+        } else {
+            None
+        };
         self.quitar_npc(ni);
         if ui > 0 {
             if mi_npc.flags.snd3 > 0 {
@@ -124,7 +132,17 @@ impl World {
         if mi_npc.maestro_user == 0 {
             self.npc_tirar_oro(&mi_npc, ui)?;
             self.npc_tirar_items(&mi_npc);
-            self.respawn_npc(&mi_npc)?;
+            let luego = mi_npc.flags.respawn == 0
+                && self.guardia_muerto_reaparece_luego(
+                    faccion_guardia,
+                    mi_npc.numero,
+                    mi_npc.pos.map,
+                    mi_npc.orig,
+                    ui,
+                );
+            if !luego {
+                self.respawn_npc(&mi_npc)?;
+            }
         }
         Ok(())
     }

@@ -232,12 +232,11 @@ impl World {
                 self.hacer_visible(ui);
             }
         }
-        let armour = {
+        {
             let u = &mut self.users[ui as usize];
             u.invent.montura_obj_index = u.invent.slot(slot as i32)?.obj_index;
             u.invent.montura_slot = vb6compat::num::long_to_byte(slot as i32)?;
-            u.invent.armour_eqp_obj_index
-        };
+        }
         if self.users[ui as usize].flags.montando == 0 {
             let u = &mut self.users[ui as usize];
             u.ch.head = 0;
@@ -253,46 +252,56 @@ impl World {
                 // D-264: V0.9 `DoEquita` esconde el arma al montar.
                 u.ch.weapon_anim = NINGUN_ARMA;
             }
-        } else {
-            self.users[ui as usize].flags.montando = 0;
-            if v09 {
-                // V0.9: al bajar ya no hay montura puesta.
-                let u = &mut self.users[ui as usize];
-                u.invent.montura_obj_index = 0;
-                u.invent.montura_slot = 0;
-            }
-            if self.users[ui as usize].flags.muerto == 0 {
-                let oh = self.users[ui as usize].orig_char.head;
-                self.users[ui as usize].ch.head = oh;
-                if armour > 0 {
-                    self.users[ui as usize].ch.body = self.obj(armour)?.ropaje;
-                } else {
-                    self.dar_cuerpo_desnudo(ui);
-                }
-                if v09 {
-                    // D-264: V0.9 vuelve a mostrar escudo, arma y casco al bajar.
-                    let (e, w, c) = {
-                        let i = &self.users[ui as usize].invent;
-                        (i.escudo_eqp_obj_index, i.weapon_eqp_obj_index, i.casco_eqp_obj_index)
-                    };
-                    if e > 0 {
-                        self.users[ui as usize].ch.shield_anim = self.obj(e)?.shield_anim;
-                    }
-                    if w > 0 {
-                        self.users[ui as usize].ch.weapon_anim = self.obj(w)?.weapon_anim;
-                    }
-                    if c > 0 {
-                        self.users[ui as usize].ch.casco_anim = self.obj(c)?.casco_anim;
-                    }
-                }
+            self.refresh_user_char(ui);
+            self.write(ui, &ServerPacket::EquitateToggle);
+            return Ok(());
+        }
+        self.desmontar(ui)
+    }
+
+    /// Bajar de la montura (rama de `DoEquita` con `Montando = 1`), sin chequeos de clase ni
+    /// skill: también la usa la bajada automática (D-286).
+    pub fn desmontar(&mut self, ui: i16) -> VbResult<()> {
+        let v09 = self.opts.montar_navegar_v09;
+        let armour = self.users[ui as usize].invent.armour_eqp_obj_index;
+        self.users[ui as usize].flags.montando = 0;
+        if v09 {
+            // V0.9: al bajar ya no hay montura puesta.
+            let u = &mut self.users[ui as usize];
+            u.invent.montura_obj_index = 0;
+            u.invent.montura_slot = 0;
+        }
+        if self.users[ui as usize].flags.muerto == 0 {
+            let oh = self.users[ui as usize].orig_char.head;
+            self.users[ui as usize].ch.head = oh;
+            if armour > 0 {
+                self.users[ui as usize].ch.body = self.obj(armour)?.ropaje;
             } else {
-                let u = &mut self.users[ui as usize];
-                u.ch.body = I_CUERPO_MUERTO;
-                u.ch.head = I_CABEZA_MUERTO;
-                u.ch.shield_anim = NINGUN_ESCUDO;
-                u.ch.weapon_anim = NINGUN_ARMA;
-                u.ch.casco_anim = NINGUN_CASCO;
+                self.dar_cuerpo_desnudo(ui);
             }
+            if v09 {
+                // D-264: V0.9 vuelve a mostrar escudo, arma y casco al bajar.
+                let (e, w, c) = {
+                    let i = &self.users[ui as usize].invent;
+                    (i.escudo_eqp_obj_index, i.weapon_eqp_obj_index, i.casco_eqp_obj_index)
+                };
+                if e > 0 {
+                    self.users[ui as usize].ch.shield_anim = self.obj(e)?.shield_anim;
+                }
+                if w > 0 {
+                    self.users[ui as usize].ch.weapon_anim = self.obj(w)?.weapon_anim;
+                }
+                if c > 0 {
+                    self.users[ui as usize].ch.casco_anim = self.obj(c)?.casco_anim;
+                }
+            }
+        } else {
+            let u = &mut self.users[ui as usize];
+            u.ch.body = I_CUERPO_MUERTO;
+            u.ch.head = I_CABEZA_MUERTO;
+            u.ch.shield_anim = NINGUN_ESCUDO;
+            u.ch.weapon_anim = NINGUN_ARMA;
+            u.ch.casco_anim = NINGUN_CASCO;
         }
         self.refresh_user_char(ui);
         self.write(ui, &ServerPacket::EquitateToggle);

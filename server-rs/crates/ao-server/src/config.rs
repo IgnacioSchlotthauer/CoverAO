@@ -414,6 +414,28 @@ pub struct Compat {
     /// Armaduras de facción a la venta para el ejército y el rango; no se venden a NPC (D-268).
     #[serde(default = "yes")]
     pub armaduras_faccion_venta: bool,
+    /// Golpe y hechizo no se saltean el intervalo del otro (D-280).
+    #[serde(default = "yes")]
+    pub combo_estricto: bool,
+    /// Guardias de facción enemiga se atacan sin seguro y tardan en reaparecer (D-281).
+    #[serde(default = "yes")]
+    pub guardias_matables: bool,
+    /// Hordas de orcos automáticas contra ciudades (D-282). Apagado por defecto: en CoverAO las
+    /// invasiones las hacen los jugadores (atacar una ciudad enemiga), no un evento programado.
+    #[serde(default)]
+    pub invasiones: bool,
+    /// Navegación consistente al viajar, guardar y entrar (D-283).
+    #[serde(default = "yes")]
+    pub barco_consistente: bool,
+    /// Subir y bajar del barco caminando (D-284).
+    #[serde(default = "yes")]
+    pub navegacion_automatica: bool,
+    /// Control de velocidad de caminata; montado se camina más rápido (D-285).
+    #[serde(default = "yes")]
+    pub control_velocidad: bool,
+    /// Bajar de la montura al entrar bajo techo o a un dungeon (D-286).
+    #[serde(default = "yes")]
+    pub desmontar_automatico: bool,
 }
 
 fn d_torneo_cada_minutos() -> i32 {
@@ -525,6 +547,13 @@ impl Default for Compat {
             hechizo_defensa: true,
             buscados: true,
             armaduras_faccion_venta: true,
+            combo_estricto: true,
+            guardias_matables: true,
+            invasiones: false,
+            barco_consistente: true,
+            navegacion_automatica: true,
+            control_velocidad: true,
+            desmontar_automatico: true,
         }
     }
 }

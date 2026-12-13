@@ -380,6 +380,16 @@ impl World {
         }
     }
 
+    /// D-282: ¿el guardia ve `p` y está dentro de su correa?
+    pub(crate) fn guardia_ve_y_alcanza(&self, ni: i16, p: WorldPos) -> bool {
+        self.lo_ve(ni, p) && self.en_correa(ni, p)
+    }
+
+    /// D-282: un paso del guardia hacia `p`.
+    pub(crate) fn guardia_paso_hacia(&mut self, ni: i16, p: WorldPos) -> VbResult<()> {
+        self.paso_hacia(ni, p)
+    }
+
     /// IA del guardia defensor (reemplaza a `GuardiasAI` y al movimiento del VB6).
     pub fn defensa_guardia_ai(&mut self, ni: i16) -> VbResult<()> {
         self.fijar_puesto(ni);
@@ -402,6 +412,10 @@ impl World {
         }
         if obj > 0 {
             return self.atacar_intruso(ni, obj);
+        }
+        // D-282: sin intrusos, contra la horda de la invasión.
+        if self.opts.invasiones && self.guardia_contra_la_horda(ni)? {
+            return Ok(());
         }
         if self.npcs[ni as usize].defensa.volviendo {
             return self.volver_al_puesto(ni);

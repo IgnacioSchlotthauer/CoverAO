@@ -110,6 +110,13 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         hechizo_defensa: cfg.compat.hechizo_defensa,
         buscados: cfg.compat.buscados,
         armaduras_faccion_venta: cfg.compat.armaduras_faccion_venta,
+        combo_estricto: cfg.compat.combo_estricto,
+        guardias_matables: cfg.compat.guardias_matables,
+        invasiones: cfg.compat.invasiones,
+        barco_consistente: cfg.compat.barco_consistente,
+        navegacion_automatica: cfg.compat.navegacion_automatica,
+        control_velocidad: cfg.compat.control_velocidad,
+        desmontar_automatico: cfg.compat.desmontar_automatico,
         mapa_duelo: cfg.compat.mapa_duelo,
         mapa_death: cfg.compat.mapa_death,
     };

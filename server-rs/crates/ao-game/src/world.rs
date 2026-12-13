@@ -351,6 +351,37 @@ pub struct GameOptions {
     /// de cada ejército sólo siendo del ejército (1ª Jerarquía) y con el rango de la 2ª (6 en
     /// Armada y Caos, 4 en la Milicia); ninguna se vende a un NPC. El VB6 sólo las regala.
     pub armaduras_faccion_venta: bool,
+    /// D-280: golpe y hechizo no se saltean el intervalo del otro: pegar pide el intervalo de golpe y
+    /// el combo (`IntervaloMagiaGolpe`, 400 ms de V0.9 si el `Server.ini` trae 0) desde el último
+    /// hechizo; lanzar, el de hechizos y el combo desde el último golpe. El VB6 deja que el combo
+    /// pise el intervalo propio y, con los combos en 0, golpe y hechizo se encadenaban sin espera.
+    pub combo_estricto: bool,
+    /// D-281: se puede pelear contra los guardias de una ciudad de facción enemiga sin sacarse el
+    /// seguro ni volverse criminal (es guerra), y un guardia de facción muerto por un jugador
+    /// reaparece en su puesto a los `GUARDIA_REAPARECE_MS` (no al instante) con aviso al mapa.
+    /// El VB6 pide `/SEG` y vuelve criminal a cualquiera que ataque un `GuardiaReal`, y el guardia
+    /// reaparecía en el acto.
+    pub guardias_matables: bool,
+    /// D-282: invasiones de ciudades: cada tanto una horda de criaturas aparece en una ciudad de
+    /// facción con aviso a todos; guardias y jugadores la defienden y al final se anuncia el
+    /// resultado. Ni el VB6 ni V0.9 tienen invasiones.
+    pub invasiones: bool,
+    /// D-283: llegar a tierra (pasaje, teleport, /TELEP...) siempre termina la navegación y llegar
+    /// al agua con un barco en el inventario navega; el personaje se guarda con su cuerpo, arma,
+    /// escudo y casco reales (no el barco) y al entrar en tierra no queda navegando. El VB6 dejaba
+    /// al jugador en el muelle con el barco "puesto" y guardaba el cuerpo del barco con su cabeza.
+    pub barco_consistente: bool,
+    /// D-284: caminar de tierra al agua con un barco en el inventario (y la skill) sube al barco, y
+    /// navegando, caminar hacia tierra baja. El VB6 obliga a usar el barco a mano.
+    pub navegacion_automatica: bool,
+    /// D-285: control de velocidad de caminata en el servidor: no más de un paso cada
+    /// `PASO_MINIMO_MS` en promedio (con ráfagas de `PASOS_RAFAGA`), un 30 % más rápido montado
+    /// (el cliente V0.9 camina un 20 % más rápido montado). Los GMs no se controlan. El VB6 no
+    /// controla la velocidad.
+    pub control_velocidad: bool,
+    /// D-286: montado, entrar a una baldosa techada (`Trigger >= 20`) o a un mapa `Zona=DUNGEON`
+    /// baja de la montura, como `MoveUserChar` de V0.9. El VB6 deja andar montado bajo techo.
+    pub desmontar_automatico: bool,
 }
 
 impl Default for GameOptions {
@@ -438,6 +469,13 @@ impl Default for GameOptions {
             hechizo_defensa: false,
             buscados: false,
             armaduras_faccion_venta: false,
+            combo_estricto: false,
+            guardias_matables: false,
+            invasiones: false,
+            barco_consistente: false,
+            navegacion_automatica: false,
+            control_velocidad: false,
+            desmontar_automatico: false,
         }
     }
 }
@@ -535,6 +573,8 @@ pub struct World {
     pub torneos: crate::torneos::EstadoTorneos,
     /// D-205..D-208: amigos, casamientos e intentos de recuperar cuentas.
     pub vinculos: crate::vinculos::EstadoVinculos,
+    /// D-281/D-282: guardias por reaparecer e invasión en curso.
+    pub invasiones: crate::invasiones::EstadoInvasiones,
 }
 
 impl World {
@@ -608,6 +648,7 @@ impl World {
             sociales: Default::default(),
             torneos: Default::default(),
             vinculos: Default::default(),
+            invasiones: Default::default(),
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;
         // `Main` (General.bas:361) y `LoadSini` (FileIO.bas:1682).

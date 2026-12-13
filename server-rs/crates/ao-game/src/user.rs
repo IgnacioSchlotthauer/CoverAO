@@ -341,6 +341,9 @@ pub struct UserCounters {
     pub aviso_guardias: i32,
     /// D-145: pasos del timer con la metamorfosis puesta (dura `IntervaloInvisible * 2`).
     pub metamorfosis: i32,
+    /// D-285: crédito en ms del control de velocidad de caminata y `tactual()` del último paso.
+    pub paso_credito: i32,
+    pub paso_ultimo: i32,
 }
 
 /// `tFacciones` (Declares.bas:1134).

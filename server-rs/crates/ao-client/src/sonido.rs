@@ -69,6 +69,19 @@ pub fn duracion_wav(b: &[u8]) -> Option<f64> {
 /// 50 = `SND_NAVEGANDO`, que el cliente pide en cada paso del barco (`DoPasosFx`).
 const CONTINUOS: &[&str] = &["50"];
 
+/// Sonidos que el cliente trae adentro y usa en lugar del archivo de `Recursos/WAV`.
+///
+/// 14 = `SND_PESCAR` (el servidor lo manda en cada intento de pesca). El `14.wav` de los recursos
+/// de CoverAO no es un chapoteo sino un estruendo grave de 5 s que crece (y se apila en cada
+/// intento): suena "nada que ver". Se usa el chapoteo de 1,1 s del Argentum original (el 14.wav
+/// clásico, PCM 8 bits 22 kHz). V0.9 no tocaba ningún sonido al pescar.
+fn incorporado(nombre: &str) -> Option<&'static [u8]> {
+    match nombre {
+        "14" => Some(include_bytes!("../assets/sonidos/pescar.wav")),
+        _ => None,
+    }
+}
+
 /// El mismo efecto no arranca dos veces en menos de esto (segundos).
 const SEPARACION_MINIMA: f64 = 0.08;
 
@@ -186,7 +199,11 @@ impl Sonido {
         if let Some(s) = self.cache.get(nombre) {
             return s.clone();
         }
-        let s = match ruta.and_then(|r| std::fs::read(r).ok()) {
+        let bytes = match incorporado(nombre) {
+            Some(b) => Some(b.to_vec()),
+            None => ruta.and_then(|r| std::fs::read(r).ok()),
+        };
+        let s = match bytes {
             Some(bytes) => {
                 if let Some(d) = duracion_wav(&bytes) {
                     self.duraciones.insert(nombre.to_string(), d);
@@ -301,7 +318,17 @@ impl Sonido {
 
 #[cfg(test)]
 mod tests {
-    use super::duracion_wav;
+    use super::{duracion_wav, incorporado};
+
+    /// El chapoteo de pesca incorporado es un WAV corto que se entiende (el de los recursos
+    /// dura más de 5 s).
+    #[test]
+    fn sonido_de_pesca_incorporado() {
+        let b = incorporado("14").expect("14 viene incorporado");
+        let d = duracion_wav(b).expect("PCM");
+        assert!((1.0..1.3).contains(&d), "{d}");
+        assert!(incorporado("13").is_none());
+    }
 
     #[test]
     fn duracion_de_los_wav_del_cliente() {

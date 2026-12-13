@@ -122,6 +122,10 @@ pub struct Mundo {
     pub off_x: f32,
     pub off_y: f32,
     pub user_moving: bool,
+    /// Multiplica la velocidad de desplazamiento del propio personaje y de la cámara: 1 a pie,
+    /// [`VELOCIDAD_MONTADO`] montado (como `velocidadMontando` de V0.9). Lo fija el juego en cada
+    /// cuadro con [`Mundo::fijar_velocidad_propia`].
+    pub velocidad_propia: f32,
     alfa_techo: f32,
     pub luces: Vec<(i16, i16, i32, u8)>,
     pub nombres: bool,
@@ -153,10 +157,6 @@ pub fn en_mapa(x: i32, y: i32) -> bool {
     (1..=100).contains(&x) && (1..=100).contains(&y)
 }
 
-/// Triggers a los que no se puede entrar montado (`LegalPos` del cliente viejo).
-pub fn trigger_sin_montura(t: i16) -> bool {
-    matches!(t, 1 | 2 | 4) || t >= 20
-}
 
 /// Tinte del mundo de noche (`m_Color_Noche` de `clsMeteorologic.cls`: 170, 170, 170).
 pub const LUZ_NOCHE: f32 = 170.0 / 255.0;
@@ -232,6 +232,7 @@ impl Mundo {
             off_x: 0.0,
             off_y: 0.0,
             user_moving: false,
+            velocidad_propia: 1.0,
             party: Vec::new(),
             alfa_techo: 255.0,
             silueta: None,
@@ -355,17 +356,21 @@ impl Mundo {
         self.luz = Color::new(v, v, v, 1.0);
     }
 
-    /// `LegalPos` (TileEngine.bas:660-690). Montado no se entra a las baldosas con trigger 1,
-    /// 2, 4 o ≥ 20 (bajo techo y similares): el servidor rechazaría el paso.
-    pub fn posicion_legal(&self, x: i32, y: i32, navegando: bool, montando: bool) -> bool {
+    /// `LegalPos` (TileEngine.bas:660-690): libre y, a pie en tierra o navegando en el agua.
+    ///
+    /// `cruza_costa` (navegando, o con un barco en el inventario): el paso de la tierra al agua
+    /// o del agua a la tierra se manda igual y decide el servidor, que sube o baja del barco
+    /// solo (D-284) o devuelve `PosUpdate` si no puede.
+    ///
+    /// Montado ya no se frena nada: el servidor baja de la montura al entrar bajo techo
+    /// (trigger ≥ 20) o a un dungeon (D-286) y no rechaza esos pasos. Antes el cliente no dejaba
+    /// pasar a las baldosas con trigger 1, 2, 4 o ≥ 20 (`LegalPos` de V0.9).
+    pub fn posicion_legal(&self, x: i32, y: i32, navegando: bool, cruza_costa: bool) -> bool {
         let Some(b) = self.b(x, y) else { return false };
         if b.bloqueado || b.personaje > 0 {
             return false;
         }
-        if navegando != self.hay_agua(x, y) {
-            return false;
-        }
-        !(montando && trigger_sin_montura(b.trigger))
+        cruza_costa || navegando == self.hay_agua(x, y)
     }
 
     // ---------- Personajes ----------
@@ -570,9 +575,16 @@ impl Mundo {
 
     // ---------- Dibujo ----------
 
+    /// Fija [`Mundo::velocidad_propia`]: `montado` (y no navegando) camina a
+    /// [`VELOCIDAD_MONTADO`], nunca más que [`VELOCIDAD_MAXIMA`].
+    pub fn fijar_velocidad_propia(&mut self, montado: bool) {
+        let v = if montado { VELOCIDAD_MONTADO } else { 1.0 };
+        self.velocidad_propia = v.clamp(1.0, VELOCIDAD_MAXIMA);
+    }
+
     /// Avanza la cámara (`RenderScreen`, primera parte).
     fn avanzar_camara(&mut self, ms: f32) {
-        let ticks = ms * VELOCIDAD_BASE;
+        let ticks = ms * VELOCIDAD_BASE * self.velocidad_propia;
         if self.user_moving {
             if self.add_x != 0 {
                 self.off_x -= 8.0 * self.add_x as f32 * ticks;
@@ -771,11 +783,17 @@ impl Mundo {
             Some(p) if self.techo_en(p.x, p.y) => 1.0 - self.alfa_techo / 255.0,
             _ => 1.0,
         };
+        let velocidad_propia = self.velocidad_propia;
         let Some(p) = self.personajes.get_mut(&ci) else { return };
+        // Montado se camina más rápido: el propio personaje va al paso de la cámara; los demás
+        // se reconocen por el cuerpo de montura (si no, cada paso nuevo llega antes de terminar
+        // el anterior y el personaje salta).
+        let velocidad = if es_user { velocidad_propia } else { velocidad_cuerpo(p.cuerpo) };
+        let ticks_paso = ticks * velocidad;
         let mut movio = false;
         if p.moviendo {
             if p.dir_x != 0 {
-                p.mov_x += 8.0 * p.dir_x as f32 * ticks;
+                p.mov_x += 8.0 * p.dir_x as f32 * ticks_paso;
                 movio = true;
                 if (p.dir_x > 0 && p.mov_x >= 0.0) || (p.dir_x < 0 && p.mov_x <= 0.0) {
                     p.mov_x = 0.0;
@@ -783,7 +801,7 @@ impl Mundo {
                 }
             }
             if p.dir_y != 0 {
-                p.mov_y += 8.0 * p.dir_y as f32 * ticks;
+                p.mov_y += 8.0 * p.dir_y as f32 * ticks_paso;
                 movio = true;
                 if (p.dir_y > 0 && p.mov_y >= 0.0) || (p.dir_y < 0 && p.mov_y <= 0.0) {
                     p.mov_y = 0.0;
@@ -799,7 +817,7 @@ impl Mundo {
         let g_cuerpo = cuerpo.caminar[d] as i32;
         if movio {
             let n = r.cuadros(g_cuerpo).max(1) as f32;
-            p.cuadro_caminar += ms * VELOCIDAD_BASE * 0.5;
+            p.cuadro_caminar += ms * VELOCIDAD_BASE * 0.5 * velocidad;
             if p.cuadro_caminar > n {
                 p.cuadro_caminar = 1.0 + (p.cuadro_caminar % n).floor();
             }
@@ -978,9 +996,39 @@ impl Default for Mundo {
     }
 }
 
+/// Cuerpos de las monturas: el `NumRopaje` de los objetos `ObjType=44` de `obj.dat` (1342-1351,
+/// 1359), los mismos que `isMontura` del VB6.
+pub const CUERPOS_MONTURA: [i16; 11] = [416, 415, 412, 381, 383, 384, 382, 413, 292, 291, 317];
+
+/// Montado se camina un 20 % más rápido (`velocidadMontando = 1.2` de V0.9, CoverAO Expansiones).
+pub const VELOCIDAD_MONTADO: f32 = 1.2;
+/// Tope de la velocidad montado (+30 %), por si alguna montura llega a ir más rápido.
+pub const VELOCIDAD_MAXIMA: f32 = 1.3;
+const _: () = assert!(VELOCIDAD_MONTADO <= VELOCIDAD_MAXIMA);
+
+pub fn es_cuerpo_montura(body: i16) -> bool {
+    CUERPOS_MONTURA.contains(&body)
+}
+
+/// Velocidad de desplazamiento de un personaje ajeno según su cuerpo.
+fn velocidad_cuerpo(body: i16) -> f32 {
+    if es_cuerpo_montura(body) {
+        VELOCIDAD_MONTADO
+    } else {
+        1.0
+    }
+}
+
+/// Cuerpos de barco: Barca, Galera, Galeón y Fragata fantasmal (84-87, el `NumRopaje` de los
+/// `ObjType=31` de `obj.dat`), las fragatas real y del caos (190, 189) y las versiones ciudadana
+/// y criminal (396-400). El personaje-barco no lleva cabeza (`DrawPJ` de V0.9 la saltea).
+pub fn es_cuerpo_barco(body: i16) -> bool {
+    matches!(body, 84..=87 | 189 | 190 | 396..=400)
+}
+
 /// `isMontura` del VB6 (en realidad: cuerpos que no muestran el arma).
 fn es_montura(body: i16) -> bool {
-    !matches!(body, 416 | 415 | 412 | 381 | 383 | 384 | 382 | 413 | 292 | 291 | 317)
+    !es_cuerpo_montura(body)
 }
 
 fn bgr(c: u32) -> Color {
@@ -1069,20 +1117,57 @@ mod tests {
         assert!(l.iter().all(|x| x.chars().count() <= 36));
     }
 
-    /// `LegalPos` montado: no se entra a las baldosas con trigger 1, 2, 4 o ≥ 20 (#17).
+    /// Montado la cámara recorre una baldosa un 20 % más rápido; a pie, como el VB6 (~222 ms).
     #[test]
-    fn montado_no_entra_bajo_techo() {
+    fn montado_camina_mas_rapido() {
+        let pasos = |montado: bool| {
+            let mut m = Mundo::new();
+            m.fijar_velocidad_propia(montado);
+            m.mover_pantalla(ESTE);
+            let mut n = 0;
+            while m.user_moving {
+                m.avanzar_camara(10.0);
+                n += 1;
+            }
+            n
+        };
+        let (a_pie, montado) = (pasos(false), pasos(true));
+        assert_eq!(a_pie, 23);
+        assert_eq!(montado, 19);
+    }
+
+    #[test]
+    fn cuerpos_de_montura_y_barco() {
+        assert!(es_cuerpo_montura(416) && es_cuerpo_montura(317) && !es_cuerpo_montura(1));
+        assert_eq!(velocidad_cuerpo(412), VELOCIDAD_MONTADO);
+        assert_eq!(velocidad_cuerpo(21), 1.0);
+        for b in [84, 85, 86, 87, 189, 190, 396, 400] {
+            assert!(es_cuerpo_barco(b), "{b}");
+        }
+        assert!(!es_cuerpo_barco(1) && !es_cuerpo_barco(416) && !es_cuerpo_barco(88));
+    }
+
+    /// Los triggers no frenan (montado decide el servidor, D-286); con barco se cruza la costa
+    /// en los dos sentidos (D-284); bloqueada u ocupada sigue sin poderse.
+    #[test]
+    fn posicion_legal_costa_y_triggers() {
         let mut m = Mundo::new();
-        for (x, t) in [(10, 0), (11, 1), (12, 2), (13, 3), (14, 4), (15, 20), (16, 6)] {
+        for (x, t) in [(10, 0), (11, 1), (12, 2), (13, 3), (14, 4), (15, 20), (16, 39)] {
             m.bm(x, 10).unwrap().trigger = t;
         }
-        let a_pie: Vec<bool> = (10..=16).map(|x| m.posicion_legal(x, 10, false, false)).collect();
-        assert!(a_pie.iter().all(|l| *l));
-        let montado: Vec<bool> = (10..=16).map(|x| m.posicion_legal(x, 10, false, true)).collect();
-        assert_eq!(montado, [true, false, false, true, false, false, true]);
-        // Bloqueada sigue bloqueada.
+        assert!((10..=16).all(|x| m.posicion_legal(x, 10, false, false)));
+        // Agua en (20, 10).
+        m.bm(20, 10).unwrap().capa[0].grh = 1505;
+        assert!(m.hay_agua(20, 10));
+        assert!(!m.posicion_legal(20, 10, false, false), "a pie sin barco no entra al agua");
+        assert!(m.posicion_legal(20, 10, false, true), "con barco se manda el paso");
+        assert!(m.posicion_legal(20, 10, true, true));
+        assert!(!m.posicion_legal(10, 10, true, false), "navegando sin poder cruzar");
+        assert!(m.posicion_legal(10, 10, true, true), "navegando hacia tierra decide el servidor");
         m.bm(10, 10).unwrap().bloqueado = true;
-        assert!(!m.posicion_legal(10, 10, false, true));
+        assert!(!m.posicion_legal(10, 10, true, true));
+        m.bm(11, 10).unwrap().personaje = 5;
+        assert!(!m.posicion_legal(11, 10, false, true));
     }
 
     /// `HayFogata`: la fogata más cerca a 8 baldosas a los costados y 6 arriba o abajo.

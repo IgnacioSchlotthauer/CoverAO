@@ -348,9 +348,16 @@ impl World {
             }
         }
         self.users[ui as usize].pos = WorldPos { map, x, y };
+        // D-283: en tierra no se llega navegando (ni al agua a pie con un barco).
+        let toggle_barco = self.navegacion_al_llegar(ui, map, x, y)?;
         self.make_user_char(true, map, ui, map, x, y)?;
         let ci = self.users[ui as usize].ch.char_index;
         self.write(ui, &ServerPacket::UserCharIndexInServer { char_index: ci });
+        if toggle_barco {
+            self.write(ui, &ServerPacket::NavigateToggle);
+        }
+        // D-286: montado a un dungeon o bajo techo.
+        self.desmontar_si_corresponde(ui)?;
         self.flush_buffer(ui);
         let (inv, oculto, admin_inv, ci) = {
             let u = &self.users[ui as usize];

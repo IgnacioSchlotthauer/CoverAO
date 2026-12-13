@@ -5,6 +5,9 @@ use ao_protocol::ClientPacket as C;
 use macroquad::prelude::*;
 
 use crate::app::*;
+
+/// `ObjType` de los barcos en `obj.dat` (`OT_BARCOS`).
+const OT_BARCOS: u8 = 31;
 use crate::mundo::{self, PX_H, PX_W};
 use crate::teclas::nombre_a_tecla;
 use crate::ui::{self, r, OpcCampo, R};
@@ -92,11 +95,18 @@ impl App {
         }
     }
 
+    /// ¿Hay un barco (`ObjType=31`, `OT_BARCOS`: Barca, Galera, Galeón) en el inventario?
+    pub fn tiene_barco(&self) -> bool {
+        self.inv.iter().any(|i| i.tipo == OT_BARCOS && i.cantidad > 0)
+    }
+
     /// `MoveTo`.
     pub fn mover(&mut self, dir: u8) {
         let (dx, dy) = mundo::delta(dir);
         let (nx, ny) = (self.mundo.user_x + dx, self.mundo.user_y + dy);
-        let legal = self.mundo.posicion_legal(nx, ny, self.user.navegando, self.user.montando);
+        // Navegando o con un barco a mano, el paso que cruza la costa lo decide el servidor.
+        let cruza_costa = self.user.navegando || self.tiene_barco();
+        let legal = self.mundo.posicion_legal(nx, ny, self.user.navegando, cruza_costa);
         let ci = self.mundo.user_char;
         if legal && !self.user.paralizado {
             self.enviar(C::Walk { heading: dir });
@@ -591,6 +601,11 @@ impl App {
         cam.render_target = Some(rt.clone());
         set_camera(&cam);
         clear_background(BLACK);
+        // Montado se camina más rápido. Además de `EquitateToggle` se mira el cuerpo, por si el
+        // personaje entró montado o se perdió un aviso.
+        let cuerpo = self.mundo.personajes.get(&self.mundo.user_char).map(|p| p.cuerpo).unwrap_or(0);
+        let montado = !self.user.navegando && (mundo::es_cuerpo_montura(cuerpo) || (self.user.montando && !self.user.muerto()));
+        self.mundo.fijar_velocidad_propia(montado);
         self.mundo.dibujar(&mut self.r, ms);
         if self.user.ciego {
             draw_rectangle(0.0, 0.0, PX_W, PX_H, Color::new(0.0, 0.0, 0.0, 0.92));

@@ -711,7 +711,8 @@ fn yunques_fraguas_y_vendedores_de_caballos() {
         .map(|n| n.pos.map)
         .collect();
     con_caballos.sort();
-    assert_eq!(con_caballos, vec![20, 34, 59, 184, 194, 218]);
+    // Vendedor de caballos en todas las ciudades principales (REFERENCIA-EXPANSIONES.md).
+    assert_eq!(con_caballos, vec![1, 20, 34, 59, 63, 112, 151, 180, 184, 194, 218]);
 }
 
 // ------------------------------------------------------------------ D-149 NPCs.dat

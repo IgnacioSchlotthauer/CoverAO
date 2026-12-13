@@ -4,7 +4,60 @@ use crate::send::{font, SendTarget};
 use crate::world::World;
 use ao_protocol::ServerPacket;
 
+/// D-280: intervalo de combo golpe→hechizo y hechizo→golpe de CoverAO V0.9 (`Server.ini`
+/// `IntervaloMagiaGolpe=400`, `IntervaloGolpeMagia=400`). Se usa cuando el `Server.ini` trae 0.
+pub const INTERVALO_COMBO_V09: i32 = 400;
+
+fn intervalo_combo(v: i32) -> i32 {
+    if v > 0 {
+        v
+    } else {
+        INTERVALO_COMBO_V09
+    }
+}
+
 impl World {
+    /// D-280 (`combo_estricto`): ¿puede pegar? Hacen falta las dos cosas: el intervalo de golpe
+    /// desde el último golpe y el de combo (`IntervaloMagiaGolpe`) desde el último hechizo. El
+    /// VB6 (y V0.9) dejan pegar con sólo el combo (`IntervaloPermiteMagiaGolpe` pisa el
+    /// intervalo de golpe), así que alternando golpe y hechizo ninguno de los dos esperaba su
+    /// propio intervalo; con `IntervaloMagiaGolpe=0` (el `Server.ini` de CoverAO) era sin
+    /// espera alguna.
+    pub fn intervalo_permite_golpe_combo(&mut self, ui: i16) -> bool {
+        let t = self.tactual();
+        let iv = &self.data.server_ini.intervalos;
+        let (atacar, combo) = (iv.intervalo_user_puede_atacar, intervalo_combo(iv.intervalo_magia_golpe));
+        let c = &mut self.users[ui as usize].counters;
+        if t.wrapping_sub(c.timer_puede_atacar) >= atacar
+            && t.wrapping_sub(c.timer_lanzar_spell) >= combo
+        {
+            c.timer_puede_atacar = t;
+            c.timer_golpe_usar = t;
+            c.timer_magia_golpe = t;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// D-280 (`combo_estricto`): ¿puede lanzar un hechizo? El intervalo de hechizos desde el
+    /// último hechizo y el de combo (`IntervaloGolpeMagia`) desde el último golpe.
+    pub fn intervalo_permite_hechizo_combo(&mut self, ui: i16) -> bool {
+        let t = self.tactual();
+        let iv = &self.data.server_ini.intervalos;
+        let (castear, combo) = (iv.intervalo_user_puede_castear, intervalo_combo(iv.intervalo_golpe_magia));
+        let c = &mut self.users[ui as usize].counters;
+        if t.wrapping_sub(c.timer_lanzar_spell) >= castear
+            && t.wrapping_sub(c.timer_puede_atacar) >= combo
+        {
+            c.timer_lanzar_spell = t;
+            c.timer_golpe_magia = t;
+            true
+        } else {
+            false
+        }
+    }
+
     /// `IntervaloPermiteLanzarSpell` (modNuevoTimer.bas:39).
     pub fn intervalo_permite_lanzar_spell(&mut self, ui: i16, actualizar: bool) -> bool {
         let t = self.tactual();

@@ -620,9 +620,18 @@ impl World {
                         char_index: ci,
                     },
                 );
+            } else if !self.paso_permitido(ui) {
+                // D-285: más rápido de lo que camina el cliente.
+                self.write_pos_update(ui);
             } else {
                 let antes = self.users[ui as usize].pos;
+                // D-284: sube o baja del barco si el paso cruza la costa.
+                self.navegacion_al_caminar(ui, h)?;
                 self.move_user_char(ui, h)?;
+                if self.users[ui as usize].pos != antes {
+                    // D-286: bajo techo o en un dungeon no se anda montado.
+                    self.desmontar_si_corresponde(ui)?;
+                }
                 if self.opts.skills_montar_navegar && self.users[ui as usize].pos != antes {
                     self.skill_por_andar(ui)?;
                 }
@@ -1142,7 +1151,11 @@ impl World {
                 if !self.intervalo_permite_usar_arcos(ui, false) {
                     return Ok(());
                 }
-                if !self.intervalo_permite_golpe_magia(ui, true)
+                if self.opts.combo_estricto {
+                    if !self.intervalo_permite_hechizo_combo(ui) {
+                        return Ok(());
+                    }
+                } else if !self.intervalo_permite_golpe_magia(ui, true)
                     && !self.intervalo_permite_lanzar_spell(ui, true)
                 {
                     return Ok(());
