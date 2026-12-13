@@ -163,6 +163,11 @@ impl App {
         };
         let g_cuerpo = self.r.graficos.get(g_cuerpo).and_then(|g| g.frames.first().copied()).map(|f| f as i32).unwrap_or(g_cuerpo);
         self.grh_ui_centrado(g_cuerpo, tx, ty);
+        // Un personaje que salió navegando se guarda con el cuerpo del barco: sin cabeza ni
+        // casco encima (`DrawPJ` de V0.9).
+        if crate::mundo::es_cuerpo_barco(cuerpo) {
+            return;
+        }
         if let Some(c) = self.r.cabezas.get(cabeza.max(0) as usize) {
             let g = c[2] as i32;
             self.grh_ui_centrado(g, tx + hx, ty + hy);

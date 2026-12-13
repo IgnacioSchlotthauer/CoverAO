@@ -368,6 +368,9 @@ async fn cliente_falso_crea_camina_y_habla() {
     })
     .await;
     a.send(ClientPacket::CastSpell { spell: 1 }).await;
+    // D-280: tras un golpe, el hechizo necesita el intervalo de combo (400 ms
+    // en V0.9) — si llegara antes, el servidor lo descarta en silencio.
+    tokio::time::sleep(std::time::Duration::from_millis(500)).await;
     a.send(ClientPacket::WorkLeftClick {
         x: ax,
         y: ay,

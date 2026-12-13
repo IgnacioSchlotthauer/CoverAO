@@ -2667,3 +2667,178 @@ El mapa del mundo solo mostraba imagen para los mapas de la grilla de superficie
 ## C-173 — Plano combinado de cada dungeon
 
 Los pisos de un dungeon (mapas fuera de la grilla con el mismo nombre base, p. ej. Catacumbas 40–45) se dibujan juntos en una sola imagen. La posición de cada piso sale de sus salidas: una salida en el borde norte/sur/oeste/este pone el destino arriba/abajo/izquierda/derecha; una escalera o portal del medio, a la derecha; si la casilla está ocupada se corre a la derecha (`mapa_mundo::ubicar`, con test). El piso elegido va con borde amarillo y, si estás ahí, tu posición marcada; clic en otro piso lo selecciona. La superficie y el inframundo ya eran un plano único (grilla de `mapsworlddata.ini`).
+
+## C-180 — Sonido de la pesca
+
+El servidor manda `PlayWave 14` (`SND_PESCAR`, igual que el VB6 de este repositorio; V0.9 no
+tocaba ningún sonido al pescar) en cada intento. El `Recursos/WAV/14.wav` de CoverAO no es el
+chapoteo del Argentum sino un estruendo grave de 5,1 s que va creciendo (PCM 16 bits estéreo
+44 kHz, 904 KB) y se apila en cada intento: "nada que ver". El cliente trae incorporado el
+chapoteo clásico (`assets/sonidos/pescar.wav`, el 14.wav del AO original, 1,1 s, 8 bits mono
+22 kHz) y lo usa en lugar del archivo para el 14 (`sonido.rs::incorporado`); no se toca
+`Cliente/`. El servidor manda el número correcto. Test: `sonido_de_pesca_incorporado`.
+
+## C-181 — Montado se camina un 20 % más rápido
+
+Como `velocidadMontando = 1.2` de V0.9 (`TileEngine.bas:505`, aplicado en
+`HandleMontateToggle`): montado, la cámara y el propio personaje se desplazan 1,2 veces más
+rápido y la animación de caminar va al mismo paso, así que el siguiente `Walk` sale antes (una
+baldosa cada ~185 ms en vez de ~222 ms; en pantalla: 12 baldosas contra 10 en 2,2 s). Montado =
+no navegando y (`EquitateToggle` recibido y vivo, o el cuerpo es de montura): el cuerpo cubre el
+caso de entrar montado o de perder un aviso. Cuerpos de montura = `NumRopaje` de los
+`ObjType=44` de `obj.dat` (416, 415, 412, 381-384, 413, 291, 292, 317, los de `isMontura`).
+Los demás personajes con cuerpo de montura también se animan a 1,2 (si no, cada paso llega
+antes de terminar el anterior y saltan). Tope `VELOCIDAD_MAXIMA = 1.3` por si alguna montura
+llega a ir más rápido (hoy el servidor no dice la velocidad de cada montura). El servidor no
+valida la velocidad de caminata (D-264); si se agrega un control, tiene que aceptar hasta 1,3×
+montado. Tests: `montado_camina_mas_rapido`, `cuerpos_de_montura_y_barco`.
+
+## C-182 — Selección de personaje: barco sin cabeza
+
+Un personaje que salió navegando aparecía en la cuenta como barco con la cabeza encima.
+`dibujar_pj_ui` ya no dibuja cabeza ni casco sobre un cuerpo de barco (como `DrawPJ` de V0.9,
+que corta en los cuerpos 84-87): Barca, Galera, Galeón, Fragata fantasmal (84-87, `NumRopaje` de
+los `ObjType=31`), fragatas real y del caos (190, 189) y las versiones ciudadana/criminal
+(396-400) (`mundo::es_cuerpo_barco`). Lo que se guarda al salir navegando lo arregla el servidor.
+
+## C-183 — Árboles que caminan en Illiandor (dato, no cliente)
+
+No es una animación del mapa: es el NPC 136 "Árbol" (`Body=26`, el árbol amarillo grande,
+`Movement=2` = camina al azar, atacable, 1500 de vida, sin hechizo que lo invoque) puesto en
+Illiandor 194 (18,49) y Puerto de Illiandor 179 (87,52), y también en Lindos 62 (53,28),
+Suramei 185 (46,21), 808 (23,84) y 815 (86,21). Confirmado en pantalla (se corre una baldosa con
+su nombre). El cliente anima los gráficos del mapa igual que el VB6 (sólo los de varios cuadros).
+Queda para los datos: `Movement=1` en el NPC 136 o sacarlo de esos mapas.
+
+Pantalla completa sin bordes en Linux: Alt+Enter pone `_NET_WM_STATE_FULLSCREEN` en la ventana y
+lo saca al volver (comprobado con `xprop` en Xvfb); en X11 eso ya es una ventana sin bordes del
+tamaño del monitor que pasa por el compositor, así que compartir pantalla anda. Sin cambios.
+
+## D-280 — Golpe y hechizo no se saltean el intervalo del otro (`[compat] combo_estricto`)
+
+Reporte: "si hiteo cancelo el cooldown de un nuevo spell y cuando tiro el spell cancelo el del
+hit; si hago rápido los 2 puedo hitear y tirar spell sin cd". Causa: `UsuarioAtaca` pasa con
+`IntervaloPermiteMagiaGolpe` **o** `IntervaloPermiteAtacar`, y `HandleWorkLeftClick` (magia) con
+`IntervaloPermiteGolpeMagia` **o** `IntervaloPermiteLanzarSpell` (igual en el VB6 y en V0.9). El
+combo sólo mira el tiempo desde la otra acción y pisa el intervalo propio; con el `Server.ini` de
+CoverAO (`IntervaloMagiaGolpe=0`, `IntervaloGolpeMagia=0`) se encadenaban golpe y hechizo en cada
+paquete. V0.9 usa los mismos `IntervaloPermite*` con 400 ms (todavía deja golpe+hechizo cada 800 ms
+contra 1000 de intervalo). Con la opción (`nuevotimer.rs::intervalo_permite_golpe_combo` /
+`intervalo_permite_hechizo_combo`): pegar exige `IntervaloUserPuedeAtacar` desde el último golpe
+**y** `IntervaloMagiaGolpe` desde el último hechizo; lanzar exige `IntervaloLanzaHechizo` desde el
+último hechizo **y** `IntervaloGolpeMagia` desde el último golpe. Si el `Server.ini` trae 0 se usan
+los 400 ms de V0.9 (`INTERVALO_COMBO_V09`). Todo en el servidor: el cliente no puede saltearlo.
+Recomendado en datos: `IntervaloMagiaGolpe=400` e `IntervaloGolpeMagia=400` en `Server.ini`.
+Tests (`tests/reportes_jugadores.rs`): `golpe_y_hechizo_no_se_saltean_el_intervalo`,
+`el_combo_respeta_la_espera_entre_golpe_y_hechizo`, `sin_combo_estricto_se_encadenan_sin_espera`.
+
+## D-281 — Guardias de facción matables (`[compat] guardias_matables`)
+
+Reporte: "No pude matar guardias". Tres causas: (1) los guardias de CoverAO son `NpcType=2`
+(`GuardiaReal`, también los de la Milicia) y `PuedeAtacarNPC` pide sacarse el seguro y vuelve
+criminal a cualquiera, aunque sea de la facción enemiga a la que el guardia ya está atacando: con
+el seguro puesto (todo el que entra como ciudadano o republicano) no se le podía pegar; (2) el
+guardia muerto reaparecía en el acto (`ReSpawnNpc`); (3) datos de D-270: `PoderEvasion=1200`
+deja a cualquier jugador en el 10 % de acierto (`ProbExito` tope inferior) y con DEF 40 y 5000 de
+vida un guerrero 45 le saca ~10 por golpe: imposible. Servidor: con `ciudades_faccion`, el guardia
+de una ciudad de facción enemiga del atacante (`faccion_guardia` ≠ `bando`) se ataca sin seguro ni
+volverse criminal; contra los guardias propios sigue el VB6. Un guardia de facción muerto por un
+jugador avisa al mapa ("¡X mató a un guardia de Banderbill!") y vuelve a su puesto a los 5 minutos
+(`invasiones.rs::GUARDIA_REAPARECE_SEG`). Pendiente de datos (lo decide quien edita los datos):
+`PoderEvasion=260` (el de V0.9) en los NPC 6/13/49/138 y 200 en 81-87/110/111.
+Tests: `el_guardia_enemigo_se_ataca_con_seguro_y_tarda_en_volver`,
+`al_guardia_propio_se_lo_ataca_como_en_el_vb6`, `sin_guardias_matables_hace_falta_el_seguro_y_vuelve_al_instante`.
+
+## D-282 — Invasiones de ciudades (`[compat] invasiones`)
+
+Ni el VB6 ni CoverAO V0.9 (ni las otras referencias) tienen invasiones; es un evento nuevo pedido
+por los jugadores. `invasiones.rs`: cada 180 min (±25 %), con al menos un usuario conectado, se
+elige un mapa de una ciudad de facción (no neutral), se avisa a todos ("¡Una horda de orcos marcha
+hacia X! Llegará en 60 segundos.") y al minuto aparecen 3 Orcos (522), 3 Orcos (523), 2 Jefes
+Orcos (524) y un Lord Orco (555) cerca del centro del mapa, sin respawn. Los guardias defensores
+sin intrusos atacan a los orcos que ven dentro de su correa; los jugadores ganan la experiencia de
+siempre. Si la horda muere se anuncia la victoria y el mejor defensor; a los 15 minutos lo que queda
+se retira. `World::iniciar_invasion(map)` la arranca a mano. Tests: `invasion_con_aviso_horda_y_victoria`,
+`la_horda_se_retira_si_nadie_la_mata`, `los_guardias_pelean_contra_la_horda`,
+`sin_invasiones_no_hay_invasion_automatica`.
+
+## D-283 — Navegación consistente (`[compat] barco_consistente`)
+
+(a) Un warp (pasaje del pirata, teleport, `/TELEP`) a tierra dejaba al usuario navegando en el
+muelle. `WarpUserChar` ahora llama a `navegacion_al_llegar` antes de crear el personaje: en tierra
+termina la navegación (cuerpo, cabeza y armas de a pie, `NavigateToggle`); en el agua con un barco
+que sepa usar, navega. (c) `SaveUser` guardaba `Body` = cuerpo del barco y `Head` = cabeza
+original: el panel de personajes mostraba el barco con cabeza. Navegando se guarda el aspecto de a
+pie (cuerpo, arma, escudo y casco). Al entrar: en el agua con barco se navega como siempre; en
+tierra (o con un charfile viejo con `Body=84`/`Navegando=1`) entra a pie y sin `NavigateToggle`.
+Tests: `llegar_a_tierra_navegando_termina_la_navegacion`, `sin_barco_consistente_queda_navegando_en_tierra`,
+`desconectarse_navegando_guarda_el_cuerpo_real`.
+
+## D-284 — Subir y bajar del barco caminando (`[compat] navegacion_automatica`)
+
+`HandleWalk`: de tierra a una baldosa de agua libre con un barco en el inventario que pase los
+chequeos de `UseInvItem`/`DoNavega` (nivel, newbie, Navegación/ModNave ≥ MinSkill, no
+transformado) sube al barco (`DoNavega`) y da el paso; navegando hacia tierra libre baja. Sin
+barco usable, el paso se rechaza como antes ("No tenés suficientes conocimientos para usar tu
+barco." si tiene uno). El cliente tiene que dejar de bloquear ese paso (ver informe). Tests:
+`caminar_al_agua_sube_a_la_barca_y_a_tierra_baja`, `sin_barca_o_sin_skill_no_entra_al_agua`,
+`sin_navegacion_automatica_la_costa_bloquea`.
+
+## D-285 — Control de velocidad; montado más rápido (`[compat] control_velocidad`)
+
+El servidor no controlaba la velocidad de caminata (ni el VB6 ni V0.9). Crédito en ms por usuario
+(`navegacion.rs::paso_permitido`): se recarga con el tiempo hasta 6 pasos y cada paso gasta 200 ms
+(el cliente camina a ~222 ms por baldosa) o 153 ms montado o muerto (un 30 % más rápido; el cliente
+V0.9 camina ×1,2 montado). El paso rechazado responde `PosUpdate`. Los GMs no se controlan. Tests:
+`montado_se_camina_mas_rapido_y_el_speedhack_se_frena`, `sin_control_de_velocidad_no_se_frena`.
+
+## D-286 — Bajar de la montura bajo techo y en dungeons (`[compat] desmontar_automatico`)
+
+Como `MoveUserChar` de V0.9: montado, al llegar caminando a una baldosa con `Trigger >= 20` (las
+casas de CoverAO usan 20-39; 1, 2 y 4 no aparecen en los mapas) o a un mapa `Zona=DUNGEON` (también
+por warp) se baja de la montura (`Trabajo::desmontar`, la rama de bajar de `DoEquita` sin chequeos
+de clase ni skill) con aviso. Tests: `montado_bajo_techo_o_en_dungeon_se_baja`,
+`sin_desmontar_automatico_sigue_montado`.
+
+`/CI 1342` (Montura): el servidor la crea bien con los datos actuales (test
+`ci_crea_la_montura_1342_como_cualquier_objeto`); si no se ve, es del cliente (GrhIndex 30094).
+
+## D-287 — `Movement=11/12` de los guardias de facción
+
+`TipoAI` (AI_NPC.bas:32) llega hasta 10: los `Movement=11` (Caos 13, 110, 111) y `12` (Milicia
+138 y sus variantes 177-184) caen en el `Case Else` del `Select Case Movement` del VB6, así que el
+guardia queda quieto y sólo pega a quien tenga al lado (`GuardiasAI`). El port hace lo mismo
+(`_ => {}` en `npc_ai_inner`, y la IA corre porque no son `ESTATICO`). En una ciudad por
+facción no importa el Movement: `guardia_defensor` (D-120) toma a todo NpcType 2/8 y los hace
+defender, pelear contra la horda (D-282) y ser matables (D-281). No hace falta cambiar código ni
+datos. Test: `los_guardias_de_la_milicia_defienden_y_se_los_mata` (NPC 138 y 177-184 en Suramei,
+mapa 184; el NPC180 no existe en NPCs.dat). El test `cliente_falso_crea_camina_y_habla` espera
+500 ms entre el golpe y el hechizo por el combo de D-280.
+
+## D-288 — Evasión de los guardias y flechas a la venta (datos)
+
+`PoderEvasion=1200` dejaba en 10 % la chance de pegarle a un guardia, así que en la práctica no se los podía matar. Ahora: NPC 6, 13, 49 y 138 con 260 (el valor de V0.9 para NPC6) y los guardias de clase 81–87, 110, 111 y 177–184 con 200. Las flechas (obj 480) pasan a valer 40 (precio de CoverAO Expansiones) y las vende el carpintero (NPC44), que ya vendía los arcos.
+
+## D-289 — Hordas de orcos apagadas
+
+Las "invasiones" que pidió el usuario son jugadores que entran a atacar una ciudad enemiga con algún objetivo, sin aviso ni evento programado. Eso ya lo cubren los guardias defensores (D-240/D-270) y que se los pueda matar (D-281/D-288). El evento de hordas de D-282 queda en el código pero apagado por defecto (`invasiones = false`); el reaparecer de los guardias a los 5 minutos sigue activo.
+
+## C-184 — Cliente al paso del servidor: costa, montura y control de velocidad (D-283..D-286)
+
+- Costa (D-284): `posicion_legal` deja mandar el paso de tierra al agua o del agua a la tierra
+  cuando se navega o hay un barco en el inventario (`ObjType=31`, `OT_BARCOS`: Barca, Galera,
+  Galeón; en `obj.dat` el 10 es Foro). Decide el servidor: sube o baja del barco solo
+  (`NavigateToggle` + cuerpo) o contesta `PosUpdate`. Sin barco y a pie, el agua sigue cerrada.
+- Montura (D-286): el cliente ya no frena pasos montado (antes no dejaba entrar a triggers 1, 2,
+  4 ni ≥ 20 como `LegalPos` de V0.9); el servidor no los rechaza y baja de la montura bajo techo
+  o en un dungeon con `EquitateToggle` y el cuerpo de a pie, y el 1,2× se corta en ese cuadro
+  (la velocidad sale de `montando` y del cuerpo, C-181). Mensaje al montar actualizado.
+- Velocidad (D-285: 200 ms por paso, 153 montado o muerto, ráfaga de 6): el cliente camina a
+  ~222 ms a pie y ~185 montado, siempre por debajo. `PosUpdate` planta personaje y cámara donde
+  dice el servidor (como antes) y, si ya está ahí, no corta la animación; queda anotado en
+  `coverao.log`.
+- En pantalla (c170): con barco, del muelle de Puerto de Illiandor (179) al agua navega y de vuelta
+  a tierra desembarca; montado en Illiandor, al entrar bajo techo se baja y deja de ir rápido;
+  Bruno (no GM) caminó 14 baldosas ida y vuelta sin ninguna corrección. La montura 1342 se ve en
+  el piso (Grh 30094 dibuja bien: el objeto queda en la fila de arriba del personaje).
+Test: `posicion_legal_costa_y_triggers` (reemplaza `montado_no_entra_bajo_techo`).

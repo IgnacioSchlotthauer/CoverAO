@@ -1,0 +1,1024 @@
+//! Reportes de jugadores (D-280..D-285): cooldown golpe/hechizo, guardias matables, invasiones,
+//! barca y montura, sobre los datos reales con `datos-editados/` encima.
+
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, OnceLock};
+
+use ao_data::ciudades::Faccion;
+use ao_data::consts::skill;
+use ao_data::maps::WorldPos;
+use ao_game::world::{NetCmd, World};
+use ao_protocol::{ByteQueue, ClientPacket, Reader, ServerPacket};
+use ao_server::config::Config;
+
+fn raiz() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+
+/// `Servidor/` (sin `Codigo/`) con `datos-editados/` encima, con enlaces simbólicos, como el
+/// despliegue (los nombres se comparan sin distinguir mayúsculas).
+fn datos_combinados() -> &'static Path {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let dst =
+            std::env::temp_dir().join(format!("coverao-reportes-datos-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dst);
+        fn enlazar(src: &Path, dst: &Path, reemplazar: bool) {
+            std::fs::create_dir_all(dst).unwrap();
+            for e in std::fs::read_dir(src).unwrap() {
+                let e = e.unwrap();
+                let nombre = e.file_name();
+                let n = nombre.to_string_lossy().to_string();
+                if !reemplazar && n == "Codigo" {
+                    continue;
+                }
+                let p = e.path();
+                if p.is_dir() {
+                    // Carpeta existente con otro uso de mayúsculas.
+                    let destino = std::fs::read_dir(dst)
+                        .unwrap()
+                        .filter_map(|x| x.ok())
+                        .find(|x| x.file_name().to_string_lossy().eq_ignore_ascii_case(&n))
+                        .map(|x| x.path())
+                        .unwrap_or_else(|| dst.join(&nombre));
+                    enlazar(&p, &destino, reemplazar);
+                } else {
+                    if reemplazar {
+                        for x in std::fs::read_dir(dst).unwrap().filter_map(|x| x.ok()) {
+                            if x.file_name().to_string_lossy().eq_ignore_ascii_case(&n) {
+                                std::fs::remove_file(x.path()).unwrap();
+                            }
+                        }
+                    }
+                    std::os::unix::fs::symlink(&p, dst.join(&nombre)).unwrap();
+                }
+            }
+        }
+        enlazar(&raiz().join("Servidor"), &dst, false);
+        enlazar(&raiz().join("datos-editados"), &dst, true);
+        dst
+    })
+}
+
+struct Srv {
+    w: World,
+    save: PathBuf,
+}
+
+impl Drop for Srv {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.save);
+    }
+}
+
+impl Srv {
+    fn nuevo(compat: &str) -> Srv {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        let n = N.fetch_add(1, Ordering::SeqCst);
+        let save =
+            std::env::temp_dir().join(format!("coverao-reportes-{}-{n}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&save);
+        let toml = format!(
+            "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\nlimite_conexiones_ip = false\ncliente_sin_hogar = false\ncorregir_overflow_criminal = true\n{compat}\n",
+            datos_combinados(),
+            save
+        );
+        let cfg = Config::from_toml(&toml).unwrap();
+        let w = ao_server::build_world(&cfg).unwrap();
+        assert!(w.data.load_errors.is_empty(), "{:#?}", w.data.load_errors);
+        Srv { w, save }
+    }
+
+    /// Mensajes de consola que recibió la conexión `conn`.
+    fn drain(&mut self, conn: i32) -> Vec<String> {
+        let mut out = Vec::new();
+        for i in 1..=self.w.last_user {
+            self.w.flush_buffer(i);
+        }
+        for c in self.w.take_outbox() {
+            match c {
+                NetCmd::Send(k, b) if k == conn => {
+                    let mut r = Reader::new(&b);
+                    while let Ok(Some(p)) = ServerPacket::decode(&mut r) {
+                        if let ServerPacket::ConsoleMsg { chat, .. } = p {
+                            out.push(chat);
+                        }
+                    }
+                }
+                NetCmd::Close(k) => self.w.closed(k),
+                _ => {}
+            }
+        }
+        out
+    }
+
+    fn enviar(&mut self, conn: i32, p: &ClientPacket) -> Vec<String> {
+        let mut q = ByteQueue::with_capacity(usize::MAX);
+        p.encode(&mut q).unwrap();
+        self.w.data(conn, q.as_slice());
+        self.drain(conn)
+    }
+
+    /// Personaje nuevo de clase `clase` en la conexión `2 * k` (cuenta en `2 * k - 1`), subido
+    /// de nivel con `CheckUserLevel` hasta `nivel` (la vida máxima es la que da el juego).
+    fn pj(&mut self, k: i32, nombre: &str, clase: u8, nivel: u8) -> (i32, i16) {
+        let cuenta = format!("cta{k}");
+        let (c1, c2) = (2 * k - 1, 2 * k);
+        self.w.accept(c1, &format!("10.8.0.{c1}"));
+        self.drain(c1);
+        self.enviar(
+            c1,
+            &ClientPacket::CreateNewAccount {
+                user_name: cuenta.clone(),
+                user_password: "clave".into(),
+                user_email: format!("{cuenta}@example.com"),
+                user_answer: "r".into(),
+                user_question: 1,
+            },
+        );
+        self.w.accept(c2, &format!("10.8.0.{c2}"));
+        self.drain(c2);
+        self.enviar(
+            c2,
+            &ClientPacket::ConnectAccount {
+                user_name: cuenta.clone(),
+                user_password: "clave".into(),
+            },
+        );
+        self.enviar(
+            c2,
+            &ClientPacket::LoginNewChar {
+                user_name: nombre.into(),
+                account: cuenta,
+                race: 1,
+                gender: 1,
+                class: clase,
+                skills: [0u8; 27],
+                homeland: 1,
+                fuerza: 18,
+                agilidad: 18,
+                // D-079: 6..18 y suma <= 70 (reparto de 40 puntos desde 6).
+                carisma: 6,
+                constitucion: 10,
+                inteligencia: 18,
+                cabeza: 1,
+            },
+        );
+        let ui = self.w.sock_slots[&c2];
+        while self.w.users[ui as usize].stats.elv < nivel {
+            let st = &mut self.w.users[ui as usize].stats;
+            st.exp = st.elu as f64;
+            self.w.check_user_level(ui);
+        }
+        let u = &mut self.w.users[ui as usize];
+        u.stats.min_hp = u.stats.max_hp;
+        u.flags.modo_combate = true;
+        self.drain(c2);
+        (c2, ui)
+    }
+
+    fn bando(&mut self, ui: i16, f: Faccion) {
+        let fc = &mut self.w.users[ui as usize].faccion;
+        fc.ciudadano = (f == Faccion::Real) as u8;
+        fc.republicano = (f == Faccion::Milicia) as u8;
+        fc.renegado = (f == Faccion::Caos) as u8;
+        fc.armada_real = 0;
+        fc.milicia = 0;
+        fc.fuerzas_caos = 0;
+    }
+
+    /// Lugar libre de `map` lejos de NPCs y del resto.
+    fn libre(&self, map: i16, cerca: Option<WorldPos>) -> WorldPos {
+        let (cx, cy) = cerca.map(|p| (p.x, p.y)).unwrap_or((50, 50));
+        let mut mejor = None;
+        for y in 10..=90 {
+            for x in 10..=90 {
+                if self.w.legal_pos(map, x, y, false, true).unwrap_or(false) {
+                    let d = (x - cx).abs() + (y - cy).abs();
+                    if mejor.map_or(true, |(md, _)| d < md) {
+                        mejor = Some((d, WorldPos { map, x, y }));
+                    }
+                }
+            }
+        }
+        mejor.expect("sin lugar libre").1
+    }
+
+    fn llevar(&mut self, ui: i16, p: WorldPos) {
+        self.w.warp_user_char(ui, p.map, p.x, p.y, false).unwrap();
+        let out = self.w.take_outbox();
+        let u = &self.w.users[ui as usize];
+        assert_eq!(
+            u.pos,
+            p,
+            "logged {} conn {} closes {:?}",
+            u.flags.user_logged,
+            u.conn_id,
+            out.iter()
+                .filter(|c| matches!(c, NetCmd::Close(_)))
+                .collect::<Vec<_>>()
+        );
+    }
+}
+
+/// `GetTickCount` controlado por el test.
+fn reloj(s: &mut Srv) -> Arc<AtomicU32> {
+    let r = Arc::new(AtomicU32::new(1_000_000));
+    let c = r.clone();
+    s.w.ticks = Box::new(move || c.load(Ordering::SeqCst));
+    r
+}
+
+impl Srv {
+    /// Corre `ms` milisegundos de juego: `TIMER_AI` cada 380 ms y `npcataca` cada 1600 ms
+    /// (Server.ini), y el efecto de parálisis de los usuarios cada 40 ms (`GameTimer`).
+    fn simular(&mut self, r: &AtomicU32, ms: u32) {
+        let mut t = r.load(Ordering::SeqCst);
+        for paso in 0..ms / 20 {
+            t += 20;
+            r.store(t, Ordering::SeqCst);
+            if t % 380 == 0 {
+                self.w.timer_ai();
+            }
+            if t % 1600 == 0 {
+                self.w.npc_ataca_timer();
+            }
+            if t % 40 == 0 {
+                for ui in 1..=self.w.last_user {
+                    let f = &self.w.users[ui as usize].flags;
+                    if f.user_logged && f.paralizado == 1 {
+                        self.w.efecto_paralisis_user(ui);
+                    }
+                }
+            }
+            if paso % 50 == 0 {
+                self.w.take_outbox();
+            }
+        }
+        self.w.take_outbox();
+    }
+
+    /// Saca a todos los guardias del mapa (para medir sólo los que pone el test).
+    fn sin_guardias(&mut self, map: i16) {
+        for i in 1..=self.w.last_npc {
+            let n = &self.w.npcs[i as usize];
+            if n.flags.npc_active && n.pos.map == map && (n.npc_type == 2 || n.npc_type == 8) {
+                self.w.quitar_npc(i);
+            }
+        }
+    }
+
+    /// Centro de una plaza de `map`: un lugar con todas las baldosas a `radio` o menos libres.
+    fn plaza(&self, map: i16, radio: i16) -> WorldPos {
+        for y in (12 + radio)..=(88 - radio) {
+            for x in (12 + radio)..=(88 - radio) {
+                let libre = (-radio..=radio).all(|dy| {
+                    (-radio..=radio).all(|dx| {
+                        self.w
+                            .legal_pos(map, x + dx, y + dy, false, true)
+                            .unwrap_or(false)
+                    })
+                });
+                if libre {
+                    return WorldPos { map, x, y };
+                }
+            }
+        }
+        panic!("sin plaza de radio {radio} en el mapa {map}");
+    }
+
+}
+
+fn dice(v: &[String], texto: &str) -> bool {
+    v.iter().any(|m| m.contains(texto))
+}
+
+/// Guardia `numero` puesto por el test en la plaza de Banderbill (mapa 59, Sagrada Orden), sin
+/// los demás guardias del mapa. Devuelve el guardia y el centro de la plaza (su puesto).
+fn guardia_en_plaza(s: &mut Srv, numero: i16) -> (i16, WorldPos) {
+    guardia_en_plaza_de(s, numero, 59)
+}
+
+/// Como [`guardia_en_plaza`] en el mapa `map`.
+fn guardia_en_plaza_de(s: &mut Srv, numero: i16, map: i16) -> (i16, WorldPos) {
+    s.sin_guardias(map);
+    let c = s.plaza(map, 4);
+    let g = s.w.spawn_npc(numero, c, false, false).unwrap();
+    assert_eq!(s.w.npcs[g as usize].pos, c);
+    (g, c)
+}
+
+fn dist(a: WorldPos, b: WorldPos) -> i32 {
+    (a.x - b.x).abs() as i32 + (a.y - b.y).abs() as i32
+}
+
+
+// ------------------------------------------------------------------ D-280 combo golpe/hechizo
+
+/// Golpes y hechizos que pasan los intervalos en `ms` de juego si el cliente manda un golpe y un
+/// hechizo cada 20 ms (lo más rápido que pueda), sin pegarle ni lanzarle a nadie.
+fn spam_golpe_hechizo(s: &mut Srv, r: &AtomicU32, conn: i32, ui: i16, ms: u32) -> (u32, u32) {
+    let (mut golpes, mut hechizos) = (0, 0);
+    let p = s.w.users[ui as usize].pos;
+    let mut t = 0;
+    while t < ms {
+        {
+            let u = &mut s.w.users[ui as usize];
+            u.stats.min_sta = u.stats.max_sta.max(100);
+            u.stats.min_hp = u.stats.max_hp;
+        }
+        let a = s.w.users[ui as usize].counters.timer_puede_atacar;
+        s.enviar(conn, &ClientPacket::Attack);
+        if s.w.users[ui as usize].counters.timer_puede_atacar != a {
+            golpes += 1;
+        }
+        let h = s.w.users[ui as usize].counters.timer_lanzar_spell;
+        s.enviar(conn, &ClientPacket::WorkLeftClick { x: p.x as u8, y: (p.y + 2) as u8, skill: skill::MAGIA });
+        if s.w.users[ui as usize].counters.timer_lanzar_spell != h {
+            hechizos += 1;
+        }
+        r.fetch_add(20, Ordering::SeqCst);
+        t += 20;
+    }
+    (golpes, hechizos)
+}
+
+fn puesto_de_combate(s: &mut Srv) -> (Arc<AtomicU32>, i32, i16) {
+    let r = reloj(s);
+    let (c, ui) = s.pj(1, "Combo", 2, 30);
+    let p = s.libre(37, None);
+    s.llevar(ui, p);
+    s.drain(c);
+    (r, c, ui)
+}
+
+#[test]
+fn golpe_y_hechizo_no_se_saltean_el_intervalo() {
+    let mut s = Srv::nuevo("");
+    let (r, c, ui) = puesto_de_combate(&mut s);
+    // Server.ini: golpe 1500 ms, hechizo 1400 ms, combos 0 (se usan los 400 ms de V0.9).
+    let iv = s.w.data.server_ini.intervalos.clone();
+    assert_eq!((iv.intervalo_user_puede_atacar, iv.intervalo_user_puede_castear), (1500, 1400));
+    assert_eq!((iv.intervalo_magia_golpe, iv.intervalo_golpe_magia), (0, 0));
+    let (g, h) = spam_golpe_hechizo(&mut s, &r, c, ui, 15_000);
+    // 15 s: a lo sumo 15000/1500 + 1 golpes y 15000/1400 + 1 hechizos.
+    assert!(g <= 11, "golpes: {g}");
+    assert!(h <= 11, "hechizos: {h}");
+    // Y no queda trabado: los dos se usan.
+    assert!(g >= 5 && h >= 5, "golpes {g}, hechizos {h}");
+}
+
+#[test]
+fn el_combo_respeta_la_espera_entre_golpe_y_hechizo() {
+    let mut s = Srv::nuevo("");
+    let (r, c, ui) = puesto_de_combate(&mut s);
+    let p = s.w.users[ui as usize].pos;
+    let hechizo = |s: &mut Srv| {
+        let h = s.w.users[ui as usize].counters.timer_lanzar_spell;
+        s.enviar(c, &ClientPacket::WorkLeftClick { x: p.x as u8, y: (p.y + 2) as u8, skill: skill::MAGIA });
+        s.w.users[ui as usize].counters.timer_lanzar_spell != h
+    };
+    let golpe = |s: &mut Srv| {
+        s.w.users[ui as usize].stats.min_sta = 100;
+        let a = s.w.users[ui as usize].counters.timer_puede_atacar;
+        s.enviar(c, &ClientPacket::Attack);
+        s.w.users[ui as usize].counters.timer_puede_atacar != a
+    };
+    assert!(golpe(&mut s));
+    // Golpe → hechizo: hace falta el combo (400 ms).
+    r.fetch_add(390, Ordering::SeqCst);
+    assert!(!hechizo(&mut s), "hechizo antes del combo");
+    r.fetch_add(10, Ordering::SeqCst);
+    assert!(hechizo(&mut s), "hechizo con el combo");
+    // Hechizo → golpe: el combo ya pasó a los 400 ms, pero el golpe no puede saltearse los
+    // 1500 ms desde el golpe anterior (el VB6 lo dejaba pegar ya).
+    r.fetch_add(400, Ordering::SeqCst);
+    assert!(!golpe(&mut s), "golpe salteando su intervalo");
+    r.fetch_add(700, Ordering::SeqCst); // 1500 desde el golpe
+    assert!(golpe(&mut s));
+    // Golpe → hechizo enseguida: ya pasaron 1400 desde el hechizo, pero no el combo.
+    r.fetch_add(100, Ordering::SeqCst);
+    assert!(!hechizo(&mut s), "hechizo sin el combo");
+    r.fetch_add(300, Ordering::SeqCst);
+    assert!(hechizo(&mut s));
+    // Hechizo → hechizo: el golpe es viejo, pero faltan los 1400 desde el hechizo.
+    r.fetch_add(1000, Ordering::SeqCst);
+    assert!(!hechizo(&mut s), "hechizo salteando su intervalo");
+    r.fetch_add(400, Ordering::SeqCst);
+    assert!(hechizo(&mut s));
+}
+
+#[test]
+fn sin_combo_estricto_se_encadenan_sin_espera() {
+    let mut s = Srv::nuevo("combo_estricto = false");
+    let (r, c, ui) = puesto_de_combate(&mut s);
+    let (g, h) = spam_golpe_hechizo(&mut s, &r, c, ui, 15_000);
+    // El exploit del VB6 con los combos en 0: casi un golpe y un hechizo por paquete.
+    assert!(g > 100 && h > 100, "golpes {g}, hechizos {h}");
+}
+
+// ------------------------------------------------------------------ D-281 guardias matables
+
+/// Pegador de nivel 45 al sur del guardia `numero` de la plaza de `map`, mirando al norte.
+fn frente_al_guardia(s: &mut Srv, numero: i16, map: i16, f: Faccion) -> (i32, i16, i16, WorldPos) {
+    let (c, ui) = s.pj(1, "Pegador", 3, 45);
+    s.bando(ui, f);
+    // Como los del mapa: con `ReSpawn` y `PosOrig` (vuelve a su puesto).
+    s.sin_guardias(map);
+    let gp = s.plaza(map, 4);
+    let g = s.w.spawn_npc(numero, gp, false, true).unwrap();
+    assert_eq!(s.w.npcs[g as usize].pos, gp);
+    s.w.npcs[g as usize].orig = gp;
+    s.llevar(ui, WorldPos { y: gp.y + 1, ..gp });
+    let u = &mut s.w.users[ui as usize];
+    u.ch.heading = ao_data::consts::heading::NORTH as i32;
+    u.stats.max_hp = 30000;
+    u.stats.min_hp = 30000;
+    u.stats.min_sta = 1000;
+    // Recién creado es ciudadano: el seguro está puesto.
+    assert!(u.flags.seguro);
+    s.drain(c);
+    (c, ui, g, gp)
+}
+
+#[test]
+fn el_guardia_enemigo_se_ataca_con_seguro_y_tarda_en_volver() {
+    let mut s = Srv::nuevo("");
+    let r = reloj(&mut s);
+    let (c, ui, g, gp) = frente_al_guardia(&mut s, 6, 59, Faccion::Caos);
+    s.w.users[ui as usize].stats.user_skills[(skill::ARMAS - 1) as usize] = 100;
+    // Sin `/SEG` ni "Eres un Criminal": es un guardia de la facción enemiga.
+    s.w.npcs[g as usize].poder_evasion = 0;
+    let hp = s.w.npcs[g as usize].stats.min_hp;
+    let mut m = Vec::new();
+    for _ in 0..10 {
+        s.w.users[ui as usize].stats.min_sta = 1000;
+        m.extend(s.enviar(c, &ClientPacket::Attack));
+        r.fetch_add(1600, Ordering::SeqCst);
+    }
+    assert!(!dice(&m, "Debes quitar el seguro"), "{m:?}");
+    assert!(!dice(&m, "Eres un Criminal"), "{m:?}");
+    assert!(s.w.npcs[g as usize].stats.min_hp < hp, "no le sacó vida: {m:?}");
+    // Lo mata: aviso al mapa y el puesto queda vacío.
+    s.w.npcs[g as usize].stats.min_hp = 1;
+    let mut m = Vec::new();
+    for _ in 0..20 {
+        if !s.w.npcs[g as usize].flags.npc_active || s.w.npcs[g as usize].numero != 6 {
+            break;
+        }
+        s.w.users[ui as usize].stats.min_sta = 1000;
+        m.extend(s.enviar(c, &ClientPacket::Attack));
+        r.fetch_add(1600, Ordering::SeqCst);
+    }
+    assert!(dice(&m, "mató a un guardia de Banderbill"), "{m:?}");
+    let hay_guardia = |s: &Srv| s.w.tile(gp.map, gp.x, gp.y).unwrap().npc_index > 0;
+    assert!(!hay_guardia(&s));
+    for _ in 0..(ao_game::invasiones::GUARDIA_REAPARECE_SEG - 1) {
+        s.w.pasar_segundo();
+    }
+    assert!(!hay_guardia(&s), "volvió antes de tiempo");
+    s.w.pasar_segundo();
+    let n = s.w.tile(gp.map, gp.x, gp.y).unwrap().npc_index;
+    assert!(n > 0 && s.w.npcs[n as usize].numero == 6, "no volvió a su puesto");
+}
+
+#[test]
+fn al_guardia_propio_se_lo_ataca_como_en_el_vb6() {
+    let mut s = Srv::nuevo("");
+    let (c, _ui, _g, _) = frente_al_guardia(&mut s, 6, 59, Faccion::Real);
+    let m = s.enviar(c, &ClientPacket::Attack);
+    assert!(dice(&m, "Debes quitar el seguro para poder Atacar Guardias Reales"), "{m:?}");
+}
+
+#[test]
+fn sin_guardias_matables_hace_falta_el_seguro_y_vuelve_al_instante() {
+    let mut s = Srv::nuevo("guardias_matables = false");
+    let (c, ui, g, gp) = frente_al_guardia(&mut s, 6, 59, Faccion::Caos);
+    let m = s.enviar(c, &ClientPacket::Attack);
+    assert!(dice(&m, "Debes quitar el seguro para poder Atacar Guardias Reales"), "{m:?}");
+    s.w.npcs[g as usize].stats.min_hp = 0;
+    s.w.muere_npc(g, ui);
+    let n = s.w.tile(gp.map, gp.x, gp.y).unwrap().npc_index;
+    assert!(n > 0, "el VB6 lo hace reaparecer en el acto");
+}
+
+#[test]
+fn ci_crea_la_montura_1342_como_cualquier_objeto() {
+    let mut s = Srv::nuevo("");
+    let (c, ui) = s.pj(1, "Gm", 3, 10);
+    s.w.users[ui as usize].flags.privilegios = ao_data::consts::player_type::ADMIN;
+    let p = s.libre(1, None);
+    s.llevar(ui, p);
+    for o in [38i16, 1342] {
+        let mut q = ByteQueue::with_capacity(usize::MAX);
+        ClientPacket::CreateItem { obj: o }.encode(&mut q).unwrap();
+        let mut b = q.as_slice().to_vec();
+        b.extend_from_slice(&1i16.to_le_bytes());
+        s.w.data(c, &b);
+        let m = s.drain(c);
+        let mut found = None;
+        for y in p.y-3..=p.y+3 { for x in p.x-3..=p.x+3 { if s.w.tile(1,x,y).unwrap().obj_info.obj_index == o { found = Some((x,y)); } } }
+        assert!(dice(&m, "FUERON CREADOS"), "{o}: {m:?}");
+        assert!(found.is_some(), "/CI {o} no creó nada");
+    }
+}
+
+// ------------------------------------------------------------------ D-283/D-284 barca
+
+const BARCA: i16 = 474;
+const MONTURA: i16 = 1342;
+use ao_data::consts::heading::{EAST, NORTH, SOUTH, WEST};
+
+/// Costa: baldosa de tierra libre con dos baldosas de agua libres hacia `heading`.
+fn costa(s: &Srv) -> (WorldPos, i32) {
+    for map in 1..=s.w.num_maps() {
+        if s.w.map_info(map).is_err() {
+            continue;
+        }
+        for y in 12..=88 {
+            for x in 12..=88 {
+                if !s.w.legal_pos(map, x, y, false, true).unwrap_or(false) {
+                    continue;
+                }
+                for (h, dx, dy) in [(NORTH, 0, -1), (EAST, 1, 0), (SOUTH, 0, 1), (WEST, -1, 0)] {
+                    let agua = |k: i16| {
+                        s.w.legal_pos(map, x + dx * k, y + dy * k, true, false).unwrap_or(false)
+                    };
+                    if agua(1) && agua(2) {
+                        return (WorldPos { map, x, y }, h as i32);
+                    }
+                }
+            }
+        }
+    }
+    panic!("sin costa");
+}
+
+fn invertir(h: i32) -> i32 {
+    ao_game::gamelogic::invert_heading(h)
+}
+
+fn dar(s: &mut Srv, ui: i16, slot: usize, obj: i16) {
+    let o = &mut s.w.users[ui as usize].invent.object[slot - 1];
+    o.obj_index = obj;
+    o.amount = 1;
+    s.w.users[ui as usize].invent.nro_items += 1;
+}
+
+fn caminar(s: &mut Srv, r: &AtomicU32, conn: i32, h: i32) -> Vec<String> {
+    r.fetch_add(300, Ordering::SeqCst);
+    s.enviar(conn, &ClientPacket::Walk { heading: h as u8 })
+}
+
+/// Como [`caminar`] pero devuelve los `NavigateToggle`/`EquitateToggle` recibidos.
+fn caminar_t(s: &mut Srv, r: &AtomicU32, conn: i32, h: i32) -> (usize, usize) {
+    r.fetch_add(300, Ordering::SeqCst);
+    let mut q = ByteQueue::with_capacity(usize::MAX);
+    ClientPacket::Walk { heading: h as u8 }.encode(&mut q).unwrap();
+    s.w.data(conn, q.as_slice());
+    toggles(s, conn)
+}
+
+/// Warp a `p` y los toggles recibidos.
+fn llevar_t(s: &mut Srv, ui: i16, conn: i32, p: WorldPos) -> (usize, usize) {
+    s.w.warp_user_char(ui, p.map, p.x, p.y, false).unwrap();
+    assert_eq!(s.w.users[ui as usize].pos, p);
+    toggles(s, conn)
+}
+
+/// Paquetes `NavigateToggle`/`EquitateToggle` que recibió `conn`.
+fn toggles(s: &mut Srv, conn: i32) -> (usize, usize) {
+    for i in 1..=s.w.last_user {
+        s.w.flush_buffer(i);
+    }
+    let (mut n, mut e) = (0, 0);
+    for c in s.w.take_outbox() {
+        if let NetCmd::Send(k, b) = c {
+            if k == conn {
+                let mut r = Reader::new(&b);
+                while let Ok(Some(p)) = ServerPacket::decode(&mut r) {
+                    match p {
+                        ServerPacket::NavigateToggle => n += 1,
+                        ServerPacket::EquitateToggle => e += 1,
+                        _ => {}
+                    }
+                }
+            }
+        }
+    }
+    (n, e)
+}
+
+fn marinero(s: &mut Srv, con_barca: bool) -> (Arc<AtomicU32>, i32, i16, WorldPos, i32) {
+    let r = reloj(s);
+    let (c, ui) = s.pj(1, "Marinero", 3, 30);
+    s.w.users[ui as usize].stats.user_skills[(skill::NAVEGACION - 1) as usize] = 100;
+    // El personaje nuevo trae la barca newbie (879) en el slot 2.
+    for o in s.w.users[ui as usize].invent.object.iter_mut() {
+        if o.obj_index == 879 {
+            *o = Default::default();
+        }
+    }
+    if con_barca {
+        dar(s, ui, 5, BARCA);
+    }
+    let (p, h) = costa(s);
+    s.llevar(ui, p);
+    s.drain(c);
+    (r, c, ui, p, h)
+}
+
+#[test]
+fn caminar_al_agua_sube_a_la_barca_y_a_tierra_baja() {
+    let mut s = Srv::nuevo("");
+    let (r, c, ui, p, h) = marinero(&mut s, true);
+    let cuerpo = s.w.users[ui as usize].ch.body;
+    let t = caminar_t(&mut s, &r, c, h);
+    let u = &s.w.users[ui as usize];
+    assert_ne!(u.pos, p, "no entró al agua");
+    assert!(s.w.hay_agua(u.pos.map, u.pos.x, u.pos.y));
+    assert_eq!(u.flags.navegando, 1);
+    assert_eq!(u.ch.body, 84, "cuerpo de la barca");
+    assert_eq!(t.0, 1);
+    assert_eq!(caminar_t(&mut s, &r, c, h).0, 0);
+    assert_eq!(s.w.users[ui as usize].flags.navegando, 1);
+    // De vuelta a tierra: baja solo.
+    caminar(&mut s, &r, c, invertir(h));
+    let t = caminar_t(&mut s, &r, c, invertir(h));
+    let u = &s.w.users[ui as usize];
+    assert_eq!(u.pos, p, "no bajó a tierra");
+    assert_eq!(u.flags.navegando, 0);
+    assert_eq!(u.ch.body, cuerpo);
+    assert_eq!(t.0, 1);
+}
+
+#[test]
+fn sin_barca_o_sin_skill_no_entra_al_agua() {
+    let mut s = Srv::nuevo("");
+    let (r, c, ui, p, h) = marinero(&mut s, false);
+    caminar(&mut s, &r, c, h);
+    assert_eq!(s.w.users[ui as usize].pos, p);
+    assert_eq!(s.w.users[ui as usize].flags.navegando, 0);
+    // Con la barca pero sin Navegación (la Barca pide 40).
+    dar(&mut s, ui, 5, BARCA);
+    s.w.users[ui as usize].stats.user_skills[(skill::NAVEGACION - 1) as usize] = 10;
+    let m = caminar(&mut s, &r, c, h);
+    assert_eq!(s.w.users[ui as usize].pos, p);
+    assert!(dice(&m, "No tenés suficientes conocimientos"), "{m:?}");
+}
+
+#[test]
+fn sin_navegacion_automatica_la_costa_bloquea() {
+    let mut s = Srv::nuevo("navegacion_automatica = false");
+    let (r, c, ui, p, h) = marinero(&mut s, true);
+    caminar(&mut s, &r, c, h);
+    assert_eq!(s.w.users[ui as usize].pos, p);
+}
+
+#[test]
+fn llegar_a_tierra_navegando_termina_la_navegacion() {
+    let mut s = Srv::nuevo("");
+    let (r, c, ui, p, h) = marinero(&mut s, true);
+    let cuerpo = s.w.users[ui as usize].ch.body;
+    caminar(&mut s, &r, c, h);
+    assert_eq!(s.w.users[ui as usize].flags.navegando, 1);
+    toggles(&mut s, c);
+    // El pasaje (o un teleport) lo deja en el muelle: en tierra.
+    let muelle = s.libre(1, None);
+    let t = llevar_t(&mut s, ui, c, muelle);
+    let u = &s.w.users[ui as usize];
+    assert_eq!(u.flags.navegando, 0);
+    assert_eq!(u.ch.body, cuerpo);
+    assert_eq!(u.ch.head, u.orig_char.head);
+    assert_eq!(t.0, 1);
+    // Y llegar al agua con la barca navega.
+    let mut agua = p;
+    ao_game::gamelogic::head_to_pos(h, &mut agua);
+    let t = llevar_t(&mut s, ui, c, agua);
+    assert_eq!(s.w.users[ui as usize].flags.navegando, 1);
+    assert_eq!(s.w.users[ui as usize].ch.body, 84);
+    assert_eq!(t.0, 1);
+}
+
+#[test]
+fn sin_barco_consistente_queda_navegando_en_tierra() {
+    let mut s = Srv::nuevo("barco_consistente = false");
+    let (r, c, ui, _p, h) = marinero(&mut s, true);
+    caminar(&mut s, &r, c, h);
+    let muelle = s.libre(1, None);
+    s.llevar(ui, muelle);
+    assert_eq!(s.w.users[ui as usize].flags.navegando, 1, "el bug del VB6");
+}
+
+#[test]
+fn desconectarse_navegando_guarda_el_cuerpo_real() {
+    let mut s = Srv::nuevo("");
+    let (r, c, ui, p, h) = marinero(&mut s, true);
+    let cuerpo = s.w.users[ui as usize].ch.body;
+    let cabeza = s.w.users[ui as usize].orig_char.head;
+    caminar(&mut s, &r, c, h);
+    assert_eq!(s.w.users[ui as usize].flags.navegando, 1);
+    // Se desconecta navegando (cerrar guarda el personaje).
+    s.w.closed(c);
+    s.w.close_user(ui);
+    s.w.take_outbox();
+    let path = s.w.paths.charfile("Marinero");
+    let mut f = vb6compat::ini::ProfileFile::load(&path);
+    assert_eq!(f.get("FLAGS", "Navegando"), "1");
+    // El panel de personajes muestra Body/Head: el cuerpo real, no la barca.
+    assert_eq!(f.get("INIT", "Body"), cuerpo.to_string());
+    assert_eq!(f.get("INIT", "Head"), cabeza.to_string());
+    // Un charfile del VB6 guardado navegando y en tierra: entra a pie.
+    f.set("INIT", "Body", Some("84"));
+    f.set("FLAGS", "Navegando", Some("1"));
+    f.set("INIT", "Position", Some(&format!("{}-{}-{}", p.map, p.x, p.y)));
+    f.save(&path).unwrap();
+    let c2 = 50;
+    s.w.accept(c2, "10.9.0.50");
+    s.drain(c2);
+    s.enviar(c2, &ClientPacket::ConnectAccount { user_name: "cta1".into(), user_password: "clave".into() });
+    s.enviar(c2, &ClientPacket::LoginExistingChar { user_name: "Marinero".into(), cuenta: "cta1".into() });
+    let ui = s.w.sock_slots[&c2];
+    let u = &s.w.users[ui as usize];
+    assert_eq!(u.pos, p);
+    assert_eq!(u.flags.navegando, 0);
+    assert_eq!(u.ch.body, cuerpo);
+    assert_eq!(u.ch.head, cabeza);
+    let _ = r;
+}
+
+// ------------------------------------------------------------------ D-285/D-286 montura
+
+fn jinete(s: &mut Srv, map: i16) -> (Arc<AtomicU32>, i32, i16, WorldPos) {
+    let r = reloj(s);
+    let (c, ui) = s.pj(1, "Jinete", 3, 30);
+    s.w.users[ui as usize].stats.user_skills[(skill::EQUITACION - 1) as usize] = 100;
+    dar(s, ui, 5, MONTURA);
+    let p = s.plaza(map, 4);
+    s.llevar(ui, p);
+    s.drain(c);
+    (r, c, ui, p)
+}
+
+fn montar(s: &mut Srv, ui: i16) {
+    s.w.do_equita(ui, MONTURA, 5).unwrap();
+    assert_eq!(s.w.users[ui as usize].flags.montando, 1);
+}
+
+/// Pasos aceptados de `n` pedidos cada `ms` (ida y vuelta por la plaza).
+fn pasos(s: &mut Srv, r: &AtomicU32, c: i32, ui: i16, n: usize, ms: u32) -> usize {
+    let mut ok = 0;
+    for i in 0..n {
+        r.fetch_add(ms, Ordering::SeqCst);
+        let antes = s.w.users[ui as usize].pos;
+        let h = if (i / 3) % 2 == 0 { EAST } else { WEST };
+        s.enviar(c, &ClientPacket::Walk { heading: h });
+        if s.w.users[ui as usize].pos != antes {
+            ok += 1;
+        }
+    }
+    ok
+}
+
+#[test]
+fn montado_se_camina_mas_rapido_y_el_speedhack_se_frena() {
+    let mut s = Srv::nuevo("");
+    let (r, c, ui, _) = jinete(&mut s, 1);
+    r.fetch_add(5000, Ordering::SeqCst);
+    // A pie, al ritmo del cliente (222 ms): todos.
+    assert_eq!(pasos(&mut s, &r, c, ui, 60, 222), 60);
+    // A pie, al ritmo de montado (185 ms, +20 %): se frena (sólo la ráfaga y el promedio).
+    r.fetch_add(5000, Ordering::SeqCst);
+    let a_pie = pasos(&mut s, &r, c, ui, 120, 185);
+    assert!(a_pie < 120, "a pie {a_pie}");
+    // Montado a 185 ms: todos (se aceptan hasta un 30 % más rápido).
+    montar(&mut s, ui);
+    r.fetch_add(5000, Ordering::SeqCst);
+    assert_eq!(pasos(&mut s, &r, c, ui, 120, 185), 120);
+    // Speedhack (100 ms) montado: sólo la ráfaga y el promedio permitido.
+    r.fetch_add(5000, Ordering::SeqCst);
+    let hack = pasos(&mut s, &r, c, ui, 60, 100);
+    assert!(hack < 50, "speedhack {hack}");
+}
+
+#[test]
+fn sin_control_de_velocidad_no_se_frena() {
+    let mut s = Srv::nuevo("control_velocidad = false");
+    let (r, c, ui, _) = jinete(&mut s, 1);
+    assert_eq!(pasos(&mut s, &r, c, ui, 30, 50), 30);
+}
+
+/// Baldosa libre sin techo con una techada libre al lado, en el mapa `map`.
+fn puerta(s: &Srv, map: i16) -> (WorldPos, i32) {
+    for y in 12..=88 {
+        for x in 12..=88 {
+            let libre = |x, y| s.w.legal_pos(map, x, y, false, true).unwrap_or(false);
+            let trig = |x, y| s.w.tile(map, x, y).unwrap().trigger;
+            if !libre(x, y) || trig(x, y) >= 20 {
+                continue;
+            }
+            for (h, dx, dy) in [(NORTH, 0, -1), (EAST, 1, 0), (SOUTH, 0, 1), (WEST, -1, 0)] {
+                if libre(x + dx, y + dy) && trig(x + dx, y + dy) >= 20 {
+                    return (WorldPos { map, x, y }, h as i32);
+                }
+            }
+        }
+    }
+    panic!("sin casas en {map}");
+}
+
+#[test]
+fn montado_bajo_techo_o_en_dungeon_se_baja() {
+    let mut s = Srv::nuevo("");
+    let (r, c, ui, _) = jinete(&mut s, 1);
+    let (p, h) = puerta(&s, 1);
+    s.llevar(ui, p);
+    montar(&mut s, ui);
+    toggles(&mut s, c);
+    let m = caminar(&mut s, &r, c, h);
+    assert_ne!(s.w.users[ui as usize].pos, p, "no entró");
+    assert_eq!(s.w.users[ui as usize].flags.montando, 0);
+    assert!(dice(&m, "bajo techo"), "{m:?}");
+    // A un dungeon (Zona=DUNGEON) por un teleport.
+    s.llevar(ui, p);
+    montar(&mut s, ui);
+    toggles(&mut s, c);
+    let d = s.libre(37, None);
+    let t = llevar_t(&mut s, ui, c, d);
+    assert_eq!(s.w.users[ui as usize].flags.montando, 0);
+    assert_eq!(t.1, 1);
+}
+
+#[test]
+fn sin_desmontar_automatico_sigue_montado() {
+    let mut s = Srv::nuevo("desmontar_automatico = false");
+    let (r, c, ui, _) = jinete(&mut s, 1);
+    let (p, h) = puerta(&s, 1);
+    s.llevar(ui, p);
+    montar(&mut s, ui);
+    caminar(&mut s, &r, c, h);
+    assert_eq!(s.w.users[ui as usize].flags.montando, 1);
+}
+
+// ------------------------------------------------------------------ D-282 invasiones
+
+fn horda_viva(s: &Srv) -> Vec<i16> {
+    s.w.invasiones.invasion.as_ref().map(|i| i.horda.iter().map(|&(h, _)| h).collect()).unwrap_or_default()
+}
+
+#[test]
+fn invasion_con_aviso_horda_y_victoria() {
+    let mut s = Srv::nuevo("invasiones = true");
+    let (c, ui) = s.pj(1, "Defensor", 3, 35);
+    assert!(s.w.mapas_invadibles().contains(&59));
+    assert!(!s.w.mapas_invadibles().contains(&37), "un dungeon no se invade");
+    assert!(s.w.iniciar_invasion(59));
+    assert!(!s.w.iniciar_invasion(184), "una sola a la vez");
+    assert!(dice(&s.drain(c), "¡Una horda de orcos marcha hacia Banderbill!"));
+    for _ in 0..ao_game::invasiones::INVASION_AVISO_SEG {
+        s.w.pasar_segundo();
+    }
+    let m = s.drain(c);
+    assert!(dice(&m, "invade Banderbill (mapa 59)"), "{m:?}");
+    let horda = horda_viva(&s);
+    let total: usize = ao_game::invasiones::HORDA.iter().map(|h| h.1).sum();
+    assert_eq!(horda.len(), total);
+    for &h in &horda {
+        let n = &s.w.npcs[h as usize];
+        assert!(n.flags.npc_active && n.pos.map == 59 && n.hostile == 1, "{}", n.name);
+    }
+    // El jugador mata a todos menos uno; al último lo mata otro (sin usuario).
+    for &h in &horda[..horda.len() - 1] {
+        s.w.npcs[h as usize].stats.min_hp = 0;
+        s.w.muere_npc(h, ui);
+    }
+    s.w.muere_npc(*horda.last().unwrap(), 0);
+    s.w.pasar_segundo();
+    let m = s.drain(c);
+    assert!(dice(&m, &format!("¡Banderbill resistió la invasión! El mejor defensor fue Defensor, con {} orcos.", total - 1)), "{m:?}");
+    assert!(s.w.invasiones.invasion.is_none());
+    // Los orcos de la horda no reaparecen.
+    assert!(horda.iter().all(|&h| !s.w.npcs[h as usize].flags.npc_active));
+}
+
+#[test]
+fn la_horda_se_retira_si_nadie_la_mata() {
+    let mut s = Srv::nuevo("invasiones = true");
+    let (c, ui) = s.pj(1, "Miron", 3, 35);
+    assert!(s.w.iniciar_invasion(184));
+    for _ in 0..ao_game::invasiones::INVASION_AVISO_SEG {
+        s.w.pasar_segundo();
+    }
+    let horda = horda_viva(&s);
+    assert!(!horda.is_empty());
+    s.drain(c);
+    let mut m = Vec::new();
+    for i in 0..ao_game::invasiones::INVASION_DURA_MIN * 60 {
+        s.w.users[ui as usize].counters.idle_count = 0;
+        s.w.pasar_segundo();
+        if i % 30 == 0 {
+            m.extend(s.drain(c));
+        }
+    }
+    m.extend(s.drain(c));
+    assert!(s.w.users[ui as usize].flags.user_logged, "{m:?}");
+    assert!(dice(&m, "La horda de orcos se retiró de Suramei."), "{m:?} {:?}", s.w.invasiones.invasion.as_ref().map(|i| (i.resta, i.horda.len())));
+    assert!(horda.iter().all(|&h| !s.w.npcs[h as usize].flags.npc_active));
+}
+
+#[test]
+fn los_guardias_pelean_contra_la_horda() {
+    let mut s = Srv::nuevo("invasiones = true");
+    let r = reloj(&mut s);
+    let (_, ui) = s.pj(1, "Lejos", 3, 35);
+    // La IA sólo corre en mapas con usuarios: un ciudadano lejos, en el mismo mapa.
+    s.bando(ui, Faccion::Real);
+    let (g, gp) = guardia_en_plaza(&mut s, 6);
+    let lejos = (10..=90)
+        .flat_map(|y| (10..=90).map(move |x| WorldPos { map: 59, x, y }))
+        .filter(|p| s.w.legal_pos(59, p.x, p.y, false, true).unwrap())
+        .max_by_key(|p| dist(*p, gp))
+        .unwrap();
+    s.llevar(ui, lejos);
+    assert!(s.w.iniciar_invasion(59));
+    for _ in 0..ao_game::invasiones::INVASION_AVISO_SEG {
+        s.w.pasar_segundo();
+    }
+    // Saca la horda y pone un orco a 4 baldosas del guardia.
+    for h in horda_viva(&s) {
+        s.w.quitar_npc(h);
+    }
+    let orco = s.w.spawn_npc(522, WorldPos { x: gp.x + 4, ..gp }, false, false).unwrap();
+    s.w.invasiones.invasion.as_mut().unwrap().horda = vec![(orco, 522)];
+    let hp = s.w.npcs[orco as usize].stats.min_hp;
+    s.simular(&r, 20_000);
+    let n = &s.w.npcs[orco as usize];
+    assert!(!n.flags.npc_active || n.numero != 522 || n.stats.min_hp < hp, "el guardia no lo atacó: guardia {:?} orco {:?} {} {}", s.w.npcs[g as usize].pos, n.pos, n.stats.min_hp, s.w.guardia_defensor(g));
+    assert!(s.w.npcs[g as usize].flags.npc_active);
+}
+
+#[test]
+fn sin_invasiones_no_hay_invasion_automatica() {
+    let mut s = Srv::nuevo("invasiones = false");
+    s.pj(1, "Nadie", 3, 35);
+    s.w.invasiones.proxima = 2;
+    for _ in 0..5 {
+        s.w.pasar_segundo();
+    }
+    assert!(s.w.invasiones.invasion.is_none());
+    // Por defecto también está apagado (D-289).
+    let mut s = Srv::nuevo("");
+    s.pj(1, "Otro", 3, 35);
+    s.w.invasiones.proxima = 2;
+    for _ in 0..5 {
+        s.w.pasar_segundo();
+    }
+    assert!(s.w.invasiones.invasion.is_none());
+    // Con la opción, cuando vence la cuenta empieza una.
+    let mut s = Srv::nuevo("invasiones = true");
+    s.pj(1, "Alguien", 3, 35);
+    s.w.invasiones.proxima = 2;
+    for _ in 0..3 {
+        s.w.pasar_segundo();
+    }
+    assert!(s.w.invasiones.invasion.is_some());
+}
+
+/// Movement=12 (Milicia) y 11 (Caos) no existen en `TipoAI` (AI_NPC.bas:32): en el VB6 caen
+/// en el `Case Else` del `Select Case Movement` y quedan quietos pegando al adyacente. Acá,
+/// en una ciudad por facción, los toma la IA de defensa (D-120) por su NpcType: el Guardia de
+/// la Milicia y sus variantes 177-184 defienden Suramei y se los puede matar.
+#[test]
+fn los_guardias_de_la_milicia_defienden_y_se_los_mata() {
+    // (El NPC180 no está en NPCs.dat.)
+    for numero in [138, 177, 178, 179, 181, 182, 183, 184] {
+        let mut s = Srv::nuevo("");
+        let r = reloj(&mut s);
+        let (c, ui, g, gp) = frente_al_guardia(&mut s, numero, 184, Faccion::Caos);
+        assert_eq!(s.w.npcs[g as usize].movement, 12, "NPC{numero}");
+        assert!(s.w.guardia_defensor(g), "NPC{numero} no defiende Suramei");
+        // Defiende: al renegado de al lado lo ataca.
+        s.simular(&r, 3000);
+        let u = &s.w.users[ui as usize];
+        assert!(u.stats.min_hp < u.stats.max_hp, "NPC{numero} no atacó al intruso");
+        // Matable: sin seguro de por medio, y aviso al mapa.
+        s.w.npcs[g as usize].poder_evasion = 0;
+        s.w.npcs[g as usize].stats.min_hp = 1;
+        s.w.users[ui as usize].stats.user_skills[(skill::ARMAS - 1) as usize] = 100;
+        s.drain(c);
+        let mut m = Vec::new();
+        for _ in 0..20 {
+            if s.w.tile(gp.map, gp.x, gp.y).unwrap().npc_index != g {
+                break;
+            }
+            s.w.users[ui as usize].stats.min_sta = 1000;
+            s.w.users[ui as usize].stats.min_hp = 30000;
+            m.extend(s.enviar(c, &ClientPacket::Attack));
+            r.fetch_add(1600, Ordering::SeqCst);
+        }
+        assert!(dice(&m, "mató a un guardia de Suramei"), "NPC{numero}: {m:?}");
+    }
+}

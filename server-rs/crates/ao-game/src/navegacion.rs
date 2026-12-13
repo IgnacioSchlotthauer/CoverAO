@@ -1,0 +1,291 @@
+//! Barco y montura al moverse (reportes de jugadores):
+//!
+//! - D-283 (`barco_consistente`): llegar a tierra siempre termina la navegación (y llegar al
+//!   agua con un barco navega); el personaje se guarda con su aspecto de a pie y entra sin barco
+//!   si quedó en tierra.
+//! - D-284 (`navegacion_automatica`): subir y bajar del barco caminando.
+//! - D-285 (`control_velocidad`): pasos no más rápidos que el cliente; montado, más rápidos.
+//! - D-286 (`desmontar_automatico`): bajar de la montura bajo techo y en los dungeons.
+
+use ao_data::consts::obj_type as ot;
+use ao_protocol::ServerPacket;
+use vb6compat::VbResult;
+
+use crate::gamelogic::head_to_pos;
+use crate::send::font;
+use crate::tcp::{
+    body_is_boat, I_CABEZA_MUERTO, I_CUERPO_MUERTO, NINGUN_ARMA, NINGUN_CASCO, NINGUN_ESCUDO,
+};
+use crate::user::Char;
+use crate::world::World;
+use ao_data::consts::player_type;
+
+/// D-285: milisegundos por paso a pie que acepta el servidor en promedio. El cliente tarda
+/// 32 px / (8 px × 0,018 por ms) ≈ 222 ms por baldosa: se deja un 10 % de margen.
+pub const PASO_MINIMO_MS: i32 = 200;
+/// D-285: pasos seguidos que se aceptan de golpe (paquetes que llegan juntos por la red).
+pub const PASOS_RAFAGA: i32 = 6;
+/// D-285: montado (o muerto, como `VelocidadMuerto` de V0.9) se aceptan pasos hasta un 30 %
+/// más rápidos. El cliente V0.9 camina un 20 % más rápido montado (`velocidadMontando = 1.2`).
+pub const PASO_MONTADO_MS: i32 = PASO_MINIMO_MS * 10 / 13;
+
+/// D-286: ¿se baja de la montura en esta baldosa? Techada (`Trigger >= 20`, las casas de
+/// CoverAO) como `MoveUserChar` y `DoEquita` de V0.9.
+pub fn trigger_bajo_techo(trigger: i32) -> bool {
+    trigger >= 20
+}
+
+impl World {
+    /// Aspecto de a pie, sin barco ni montura: cuerpo (armadura o desnudo), cabeza original y
+    /// las animaciones de lo que tiene equipado. Muerto, el fantasma.
+    pub fn aspecto_a_pie(&self, ui: i16) -> VbResult<Char> {
+        let u = &self.users[ui as usize];
+        let mut c = u.ch;
+        if u.flags.muerto != 0 {
+            c.body = I_CUERPO_MUERTO;
+            c.head = I_CABEZA_MUERTO;
+            c.weapon_anim = NINGUN_ARMA;
+            c.shield_anim = NINGUN_ESCUDO;
+            c.casco_anim = NINGUN_CASCO;
+            return Ok(c);
+        }
+        let inv = &u.invent;
+        c.head = u.orig_char.head;
+        c.body = if inv.armour_eqp_obj_index > 0 {
+            self.obj(inv.armour_eqp_obj_index)?.ropaje
+        } else {
+            crate::inv::cuerpo_desnudo(u.genero, u.raza)
+        };
+        c.weapon_anim = if inv.weapon_eqp_obj_index > 0 {
+            self.obj(inv.weapon_eqp_obj_index)?.weapon_anim
+        } else {
+            NINGUN_ARMA
+        };
+        c.shield_anim = if inv.escudo_eqp_obj_index > 0 {
+            self.obj(inv.escudo_eqp_obj_index)?.shield_anim
+        } else {
+            NINGUN_ESCUDO
+        };
+        c.casco_anim = if inv.casco_eqp_obj_index > 0 {
+            self.obj(inv.casco_eqp_obj_index)?.casco_anim
+        } else {
+            NINGUN_CASCO
+        };
+        Ok(c)
+    }
+
+    /// Deja de navegar sin paquetes: aspecto de a pie y `Navegando = 0`. Devuelve si navegaba.
+    fn dejar_barco(&mut self, ui: i16) -> VbResult<bool> {
+        if self.users[ui as usize].flags.navegando == 0 {
+            return Ok(false);
+        }
+        let c = self.aspecto_a_pie(ui)?;
+        let u = &mut self.users[ui as usize];
+        u.ch = c;
+        u.flags.navegando = 0;
+        if u.invent.armour_eqp_obj_index == 0 && u.flags.muerto == 0 {
+            u.flags.desnudo = 1;
+        }
+        Ok(true)
+    }
+
+    /// Primer barco del inventario que el usuario sabe usar (`DoNavega`: Navegación / ModNave
+    /// ≥ `MinSkill`, nivel y newbie como `UseInvItem`): el equipado primero.
+    pub fn barco_para_navegar(&self, ui: i16) -> Option<u8> {
+        let u = &self.users[ui as usize];
+        let mod_nave = crate::trabajo::mod_navegacion(u.clase) as f64;
+        let nav = u.stats.user_skills[(ao_data::consts::skill::NAVEGACION - 1) as usize] as f64;
+        let preferido = u.invent.barco_slot;
+        let slots = std::iter::once(preferido)
+            .chain(1..=ao_data::consts::MAX_INVENTORY_SLOTS)
+            .filter(|&s| s > 0);
+        for s in slots {
+            let Ok(o) = u.invent.slot(s as i32) else { continue };
+            if o.amount <= 0 || o.obj_index <= 0 {
+                continue;
+            }
+            let Ok(d) = self.obj(o.obj_index) else { continue };
+            if d.obj_type != ot::OT_BARCOS {
+                continue;
+            }
+            if (d.min_elv != 0 && d.min_elv > u.stats.elv)
+                || (d.newbie == 1 && !self.es_newbie(ui))
+                || nav / mod_nave < d.min_skill as f64
+            {
+                continue;
+            }
+            return Some(s);
+        }
+        None
+    }
+
+    /// Sube al barco del `slot` (sin chequeos: el llamador ya los hizo) con los paquetes de
+    /// `DoNavega`.
+    fn subir_al_barco(&mut self, ui: i16, slot: u8) -> VbResult<()> {
+        let oi = self.users[ui as usize].invent.slot(slot as i32)?.obj_index;
+        let obj = self.obj(oi)?.clone();
+        self.do_navega(ui, &obj, slot as i16)
+    }
+
+    /// D-283: al llegar con un warp (pasaje, teleport, `/TELEP`...) a `map`/`x`/`y`. Antes de
+    /// crear el personaje en el destino: en tierra deja de navegar; en el agua, con un barco que
+    /// sepa usar, navega. Devuelve si hay que mandar `NavigateToggle` (después de crearlo).
+    pub(crate) fn navegacion_al_llegar(
+        &mut self,
+        ui: i16,
+        map: i16,
+        x: i16,
+        y: i16,
+    ) -> VbResult<bool> {
+        if !self.opts.barco_consistente || self.users[ui as usize].flags.vuela == 1 {
+            return Ok(false);
+        }
+        let agua = self.hay_agua(map, x, y);
+        let navegando = self.users[ui as usize].flags.navegando == 1;
+        if navegando && !agua {
+            return self.dejar_barco(ui);
+        }
+        if !navegando && agua {
+            if let Some(s) = self.barco_para_navegar(ui) {
+                let oi = self.users[ui as usize].invent.slot(s as i32)?.obj_index;
+                let u = &mut self.users[ui as usize];
+                u.invent.barco_obj_index = oi;
+                u.invent.barco_slot = s;
+                u.ch.head = 0;
+                u.ch.body = if u.flags.muerto == 0 { 84 } else { 87 };
+                u.ch.weapon_anim = NINGUN_ARMA;
+                u.ch.shield_anim = NINGUN_ESCUDO;
+                u.ch.casco_anim = NINGUN_CASCO;
+                u.flags.navegando = 1;
+                return Ok(true);
+            }
+        }
+        Ok(false)
+    }
+
+    /// D-283: al entrar al juego (después de `equipar_barco_al_conectar`): en tierra no se
+    /// navega y no se muestra el cuerpo del barco.
+    pub(crate) fn navegacion_al_conectar(&mut self, ui: i16) -> VbResult<()> {
+        if !self.opts.barco_consistente {
+            return Ok(());
+        }
+        let p = self.users[ui as usize].pos;
+        if self.hay_agua(p.map, p.x, p.y) {
+            return Ok(());
+        }
+        let u = &mut self.users[ui as usize];
+        if u.flags.navegando == 1 || body_is_boat(u.ch.body) || u.ch.body == 84 {
+            u.flags.navegando = 1;
+            self.dejar_barco(ui)?;
+        }
+        Ok(())
+    }
+
+    /// D-283: aspecto que se guarda en el charfile: navegando, el de a pie (no el barco).
+    pub(crate) fn aspecto_para_guardar(&self, ui: i16) -> Option<Char> {
+        let u = &self.users[ui as usize];
+        if !self.opts.barco_consistente || u.flags.navegando == 0 || u.flags.meta_char.is_some()
+        {
+            return None;
+        }
+        self.aspecto_a_pie(ui).ok()
+    }
+
+    /// D-284: antes de dar un paso hacia `heading`: de tierra al agua con un barco sube al barco;
+    /// navegando hacia tierra, baja. Así `MoveUserChar` lo deja pasar.
+    pub(crate) fn navegacion_al_caminar(&mut self, ui: i16, heading: i32) -> VbResult<()> {
+        if !self.opts.navegacion_automatica {
+            return Ok(());
+        }
+        let (pos, navegando, vuela) = {
+            let u = &self.users[ui as usize];
+            (u.pos, u.flags.navegando == 1, u.flags.vuela == 1)
+        };
+        if vuela {
+            return Ok(());
+        }
+        let mut dest = pos;
+        head_to_pos(heading, &mut dest);
+        if !navegando {
+            if !self.move_to_legal_pos(dest.map, dest.x, dest.y, true, false)?
+                || self.bloquea_por_metamorfosis(ui)
+            {
+                return Ok(());
+            }
+            match self.barco_para_navegar(ui) {
+                Some(s) => self.subir_al_barco(ui, s)?,
+                None => {
+                    if self.users[ui as usize].invent.object.iter().any(|o| {
+                        o.amount > 0
+                            && self.obj(o.obj_index).is_ok_and(|d| d.obj_type == ot::OT_BARCOS)
+                    }) {
+                        self.write_console_msg(
+                            1,
+                            ui,
+                            "No tenés suficientes conocimientos para usar tu barco.",
+                            font::INFO,
+                        );
+                    }
+                }
+            }
+        } else if self.move_to_legal_pos(dest.map, dest.x, dest.y, false, true)? {
+            let boi = self.users[ui as usize].invent.barco_obj_index;
+            let slot = self.users[ui as usize].invent.barco_slot;
+            if boi > 0 && slot > 0 {
+                let obj = self.obj(boi)?.clone();
+                self.do_navega(ui, &obj, slot as i16)?;
+            } else if self.dejar_barco(ui)? {
+                self.refresh_user_char(ui);
+                self.write(ui, &ServerPacket::NavigateToggle);
+            }
+        }
+        Ok(())
+    }
+
+    /// D-285: ¿acepta el paso? Crédito en ms que se recarga con el tiempo (hasta
+    /// [`PASOS_RAFAGA`] pasos) y cada paso gasta [`PASO_MINIMO_MS`] ([`PASO_MONTADO_MS`]
+    /// montado o muerto). Los GMs no se controlan.
+    pub(crate) fn paso_permitido(&mut self, ui: i16) -> bool {
+        if !self.opts.control_velocidad {
+            return true;
+        }
+        let t = self.tactual();
+        let u = &mut self.users[ui as usize];
+        if u.flags.privilegios & player_type::USER == 0 {
+            return true;
+        }
+        let rapido = u.flags.montando == 1 || u.flags.muerto == 1;
+        let costo = if rapido { PASO_MONTADO_MS } else { PASO_MINIMO_MS };
+        let tope = PASOS_RAFAGA * PASO_MINIMO_MS;
+        let c = &mut u.counters;
+        let pasado = t.wrapping_sub(c.paso_ultimo).clamp(0, tope);
+        c.paso_credito = (c.paso_credito + pasado).min(tope);
+        c.paso_ultimo = t;
+        if c.paso_credito < costo {
+            return false;
+        }
+        c.paso_credito -= costo;
+        true
+    }
+
+    /// D-286: montado, al llegar a una baldosa techada o a un dungeon se baja de la montura.
+    pub(crate) fn desmontar_si_corresponde(&mut self, ui: i16) -> VbResult<()> {
+        if !self.opts.desmontar_automatico || self.users[ui as usize].flags.montando != 1 {
+            return Ok(());
+        }
+        let p = self.users[ui as usize].pos;
+        let techo = trigger_bajo_techo(self.tile(p.map, p.x, p.y)?.trigger);
+        let dungeon = self.map_info(p.map)?.zona.trim().eq_ignore_ascii_case("DUNGEON");
+        if !techo && !dungeon {
+            return Ok(());
+        }
+        self.desmontar(ui)?;
+        let msg = if dungeon {
+            "No se puede andar montado en los dungeons: te bajaste de la montura."
+        } else {
+            "No se puede entrar montado bajo techo: te bajaste de la montura."
+        };
+        self.write_console_msg(1, ui, msg, font::INFO);
+        Ok(())
+    }
+}

@@ -433,7 +433,15 @@ impl World {
                         .get(mi as usize)
                         .is_some_and(|n| n.contadores.tiempo_existencia != 0);
             }
-            (user_to_charfile(u), ex)
+            let mut cf = user_to_charfile(u);
+            // D-283: navegando se guarda el aspecto de a pie, no el barco.
+            if let Some(c) = self.aspecto_para_guardar(ui) {
+                cf.body = c.body;
+                cf.arma = c.weapon_anim;
+                cf.escudo = c.shield_anim;
+                cf.casco = c.casco_anim;
+            }
+            (cf, ex)
         };
         if cf.clase == 0 || cf.elv == 0 {
             tracing::warn!(
@@ -901,6 +909,8 @@ impl World {
             u.show_name = true;
         }
         self.equipar_barco_al_conectar(ui)?;
+        // D-283: en tierra entra a pie aunque se haya guardado navegando.
+        self.navegacion_al_conectar(ui)?;
         self.write(ui, &ServerPacket::UserIndexInServer { user_index: ui });
         let pos = self.users[ui as usize].pos;
         let (ver, mname) = {
@@ -1102,7 +1112,10 @@ impl World {
             return Ok(());
         }
         let p = u.pos;
-        if !(self.hay_agua(p.map, p.x, p.y) || body_is_boat(u.ch.body)) {
+        // D-283: con `barco_consistente` sólo en el agua (el cuerpo del barco guardado por el VB6
+        // subía al barco en tierra).
+        let por_cuerpo = !self.opts.barco_consistente && body_is_boat(u.ch.body);
+        if !(self.hay_agua(p.map, p.x, p.y) || por_cuerpo) {
             return Ok(());
         }
         let ropaje = self.data.objs.get(boi as i32)?.ropaje;

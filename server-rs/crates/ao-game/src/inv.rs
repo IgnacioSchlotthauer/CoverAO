@@ -21,6 +21,33 @@ pub type Obj = ObjSlot;
 /// transportadores). `eNPCType.Pirata` vale 10, que en los datos es el Cazarecompensas (D-104).
 pub const NPC_TRANSPORTADOR: i32 = 7;
 
+/// Cuerpo desnudo por género y raza (`DarCuerpoDesnudo`, General.bas:34).
+pub fn cuerpo_desnudo(g: i32, r: i32) -> i16 {
+    if g == gender::HOMBRE as i32 {
+        match r {
+            x if x == race::HUMANO as i32 => 21,
+            x if x == race::DROW as i32 => 32,
+            x if x == race::ELFO as i32 => 21,
+            x if x == race::GNOMO as i32 => 53,
+            x if x == race::ENANO as i32 => 53,
+            x if x == race::ORCO as i32 => 248,
+            _ => 0,
+        }
+    } else if g == gender::MUJER as i32 {
+        match r {
+            x if x == race::HUMANO as i32 => 39,
+            x if x == race::DROW as i32 => 40,
+            x if x == race::ELFO as i32 => 259,
+            x if x == race::GNOMO as i32 => 60,
+            x if x == race::ENANO as i32 => 60,
+            x if x == race::ORCO as i32 => 249,
+            _ => 0,
+        }
+    } else {
+        0
+    }
+}
+
 impl World {
     /// `ObjData(i)` con chequeo de rango (error 9).
     pub fn obj(&self, oi: i16) -> VbResult<&ObjData> {
@@ -536,32 +563,7 @@ impl World {
     /// `DarCuerpoDesnudo` (General.bas:34).
     pub fn dar_cuerpo_desnudo(&mut self, ui: i16) {
         let u = &mut self.users[ui as usize];
-        let g = u.genero;
-        let r = u.raza;
-        let body = if g == gender::HOMBRE as i32 {
-            match r {
-                x if x == race::HUMANO as i32 => 21,
-                x if x == race::DROW as i32 => 32,
-                x if x == race::ELFO as i32 => 21,
-                x if x == race::GNOMO as i32 => 53,
-                x if x == race::ENANO as i32 => 53,
-                x if x == race::ORCO as i32 => 248,
-                _ => 0,
-            }
-        } else if g == gender::MUJER as i32 {
-            match r {
-                x if x == race::HUMANO as i32 => 39,
-                x if x == race::DROW as i32 => 40,
-                x if x == race::ELFO as i32 => 259,
-                x if x == race::GNOMO as i32 => 60,
-                x if x == race::ENANO as i32 => 60,
-                x if x == race::ORCO as i32 => 249,
-                _ => 0,
-            }
-        } else {
-            0
-        };
-        u.ch.body = body;
+        u.ch.body = cuerpo_desnudo(u.genero, u.raza);
         u.flags.desnudo = 1;
     }
 

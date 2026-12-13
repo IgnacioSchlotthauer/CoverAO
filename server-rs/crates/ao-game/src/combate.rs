@@ -817,7 +817,12 @@ impl World {
         if !self.intervalo_permite_usar_arcos(ui, false) {
             return Ok(());
         }
-        if !self.intervalo_permite_magia_golpe(ui, true) && !self.intervalo_permite_atacar(ui, true)
+        if self.opts.combo_estricto {
+            if !self.intervalo_permite_golpe_combo(ui) {
+                return Ok(());
+            }
+        } else if !self.intervalo_permite_magia_golpe(ui, true)
+            && !self.intervalo_permite_atacar(ui, true)
         {
             return Ok(());
         }
@@ -1302,6 +1307,15 @@ impl World {
         if crate::inv::distancia(self.users[att as usize].pos, npos) >= MAXDISTANCIAARCO {
             self.write_console_msg(1, att, "Estás muy lejos para disparar.", font::FIGHT);
             return Ok(false);
+        }
+        // D-281: el guardia de una ciudad de facción enemiga se ataca sin seguro ni volverse
+        // criminal: es guerra entre facciones (los guardias ya lo atacan a él).
+        if self.opts.guardias_matables && maestro == 0 {
+            if let Some(f) = self.faccion_guardia(ni) {
+                if self.bando(att).is_some_and(|b| b != f) {
+                    return Ok(true);
+                }
+            }
         }
         if hostile == 0 {
             if ntype == npc_type::GUARDIAS_CAOS as i32 {

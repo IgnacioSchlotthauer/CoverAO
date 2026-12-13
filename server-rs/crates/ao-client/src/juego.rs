@@ -251,7 +251,7 @@ impl App {
             S::NavigateToggle => self.user.navegando = !self.user.navegando,
             S::EquitateToggle => {
                 self.user.montando = !self.user.montando;
-                let m = if self.user.montando { "Montaste: no podés entrar a lugares techados." } else { "Te bajaste de la montura." };
+                let m = if self.user.montando { "Montaste: caminás más rápido. Bajo techo y en los dungeons te bajás solo." } else { "Te bajaste de la montura." };
                 self.consola(m, Color::from_rgba(255, 220, 120, 255), false, false, Canal::Chat);
             }
             S::Disconnect => {
@@ -318,6 +318,18 @@ impl App {
             S::PosUpdate { x, y } => {
                 let ci = self.mundo.user_char;
                 let (x, y) = (x as i32, y as i32);
+                // El servidor rechazó un paso (bloqueado, más rápido de lo permitido, o un cruce
+                // de costa que no pudo hacer) y dice dónde está: se planta ahí el personaje y la
+                // cámara. Si ya está ahí, se deja terminar la animación (sin tirón).
+                let ya_esta = self.mundo.personajes.get(&ci).is_some_and(|p| (p.x, p.y) == (x, y))
+                    && (self.mundo.user_x, self.mundo.user_y) == (x, y);
+                if ya_esta {
+                    return;
+                }
+                crate::registro::info(&format!(
+                    "PosUpdate: el servidor corrige la posición de {},{} a {x},{y}",
+                    self.mundo.user_x, self.mundo.user_y
+                ));
                 if let Some(p) = self.mundo.personajes.get(&ci) {
                     let (ox, oy) = (p.x, p.y);
                     if let Some(b) = self.mundo.bm(ox, oy) {

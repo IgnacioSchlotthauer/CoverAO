@@ -88,6 +88,13 @@ ayuda_por_bando = true           # hechizos de ayuda sólo sobre el propio bando
 hechizo_defensa = true           # SubeTipo/MinDef/MaxDef de los hechizos 82 y 83: defensa temporal contra golpes (D-261)
 buscados = true                  # el Cazarecompensas atiende /BUSCADOS y /OFRECER nick cantidad; quien mata al buscado cobra en su bóveda (D-267)
 armaduras_faccion_venta = true   # armaduras de facción a la venta en los intendentes (621-625) para el ejército y el rango; no se venden a NPC (D-268)
+combo_estricto = true            # golpe y hechizo respetan cada uno su intervalo y 400 ms de combo entre ellos; el VB6 los encadenaba sin espera (D-280)
+guardias_matables = true         # a los guardias de una facción enemiga se los ataca sin /SEG ni volverse criminal y, muertos, tardan 5 min en volver (D-281)
+invasiones = false               # hordas de orcos automáticas contra ciudades (D-282). Apagado: en CoverAO las invasiones las hacen los jugadores
+barco_consistente = true         # llegar a tierra termina la navegación; se guarda el cuerpo real (no el barco) y se entra sin barco en tierra (D-283)
+navegacion_automatica = true     # caminar al agua con un barco en el inventario sube al barco y caminar a tierra baja (D-284)
+control_velocidad = true         # el servidor rechaza pasos más rápidos que el cliente (con margen); montado se permite un 30 % más (D-285)
+desmontar_automatico = true      # montado, entrar bajo techo (trigger >= 20) o a un dungeon baja de la montura, como V0.9 (D-286)
 
 # [actualizaciones]
 # No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)

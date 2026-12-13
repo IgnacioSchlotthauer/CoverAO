@@ -97,7 +97,7 @@ Body=1
 Heading=3
 Movement=1
 Comercia=1
-NROITEMS=14
+NROITEMS=15
 'Jabalina
 Obj1=741-100
 'Escudo de Madera
@@ -126,6 +126,8 @@ Obj12=168-100
 Obj13=198-100
 'Hacha de Leñador
 Obj14=127-100
+'Flecha
+Obj15=480-500
 LocaleID=39
 
 '--------------> Minería <--------------
@@ -655,19 +657,39 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=12
+NROITEMS=16
+'Vestimentas de Hombre
 Obj1=31-100'Vestimentas de Hombre
+'Vestimentas de Hombre
 Obj2=32-100'Vestimentas de Hombre
+'Vestimentas de Hombre
 Obj3=35-100'Vestimentas de Hombre
+'Vestimentas de Bajo
 Obj4=240-100'Vestimentas de Enano
+'Vestimentas de Bajo
 Obj5=486-100'Vestimentas de Enano
+'Vestimentas Tribales
 Obj6=1097-100'Vestimentas Tribales
+'Vestimentas Tribales
 Obj7=1098-100'Vestimentas Tribales
+'Vestimentas Tribales
 Obj8=1099-100'Vestimentas Tribales
+'Vestimentas de Mujer
 Obj9=1272-100'Vestimentas de Mujer
+'Vestimentas de Mujer
 Obj10=1273-100'Vestimentas de Mujer
+'Vestimentas de Mujer
 Obj11=1274-100'Vestimentas de Mujer
+'Vestimentas de Baja
 Obj12=527-100'Vestimentas de Enana
+'Túnica de Aprendiz
+Obj13=238-100
+'Túnica de Mago
+Obj14=196-100
+'Vestimenta de Campesino
+Obj15=501-100
+'Vestimenta de Campesino (Bajos)
+Obj16=502-100
 Domable=0
 LocaleID=12
 
@@ -684,7 +706,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=17
+NROITEMS=20
 'Vestimentas de Hombre
 Obj1=31-100
 'Vestimentas de Hombre
@@ -719,6 +741,12 @@ Obj15=196-100
 Obj16=238-100
 'Túnica de Monje
 Obj17=381-100
+'Vestimentas de Bajo
+Obj18=240-100
+'Vestimentas de Baja
+Obj19=527-100
+'Vestimentas de Bajo
+Obj20=486-100
 LocaleID=48
 
 '--------------> Nix <--------------
@@ -859,7 +887,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=18
+NROITEMS=23
 'Vestimentas de Hombre
 Obj1=31-100
 'Vestimentas de Hombre
@@ -896,6 +924,16 @@ Obj16=525-100
 Obj17=526-100
 'Túnica de las Penumbras
 Obj18=528-100
+'Vestimentas de Bajo
+Obj19=240-100
+'Vestimentas de Baja
+Obj20=527-100
+'Vestimentas de Bajo
+Obj21=486-100
+'Vestimenta de Campesino
+Obj22=501-100
+'Vestimenta de Campesino (Bajos)
+Obj23=502-100
 LocaleID=28
 
 '--------------> Rinkel <--------------
@@ -971,7 +1009,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=22
+NROITEMS=25
 'Vestimentas de Hombre
 Obj1=31-100
 'Vestimentas de Hombre
@@ -1016,6 +1054,12 @@ Obj20=382-100
 Obj21=648-100
 'Estivalis
 Obj22=467-100
+'Vestimentas de Bajo
+Obj23=240-100
+'Vestimentas de Baja
+Obj24=527-100
+'Vestimentas de Bajo
+Obj25=486-100
 LocaleID=29
 
 '--------------> Orac <--------------
@@ -1030,13 +1074,33 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=6
+NROITEMS=13
+'Vestimentas de Hombre
 Obj1=31-100
+'Vestimentas de Hombre
 Obj2=32-100
+'Vestimentas de Hombre
 Obj3=35-100
+'Vestimentas de Mujer
 Obj4=1272-100
+'Vestimentas de Mujer
 Obj5=1273-100
+'Vestimentas de Mujer
 Obj6=1274-100
+'Vestimentas de Bajo
+Obj7=240-100
+'Vestimentas de Baja
+Obj8=527-100
+'Vestimentas de Bajo
+Obj9=486-100
+'Túnica de Aprendiz
+Obj10=238-100
+'Túnica de Mago
+Obj11=196-100
+'Vestimenta de Campesino
+Obj12=501-100
+'Vestimenta de Campesino (Bajos)
+Obj13=502-100
 LocaleID=30
 
 '--------------> Illiandor <--------------
@@ -1050,7 +1114,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=16
+NROITEMS=22
 'Vestimentas de Hombre
 Obj1=31-100
 'Vestimentas de Hombre
@@ -1083,6 +1147,18 @@ Obj14=962-100
 Obj15=477-100
 'Vestido Élfico
 Obj16=488-100
+'Vestimentas de Bajo
+Obj17=240-100
+'Vestimentas de Baja
+Obj18=527-100
+'Vestimentas de Bajo
+Obj19=486-100
+'Túnica de Aprendiz
+Obj20=238-100
+'Túnica de Mago
+Obj21=196-100
+'Vestimenta de Campesino (Bajos)
+Obj22=502-100
 LocaleID=90
 
 '--------------> Nueva Esperanza <--------------
@@ -1096,7 +1172,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=22
+NROITEMS=25
 Inflacion=2
 'Vestimentas de Bajo
 Obj1=240-100
@@ -1142,6 +1218,12 @@ Obj20=513-100
 Obj21=514-100
 'Vestido de Novia (Drow)
 Obj22=550-100
+'Túnica de Aprendiz
+Obj23=238-100
+'Vestimenta de Campesino
+Obj24=501-100
+'Vestimenta de Campesino (Bajos)
+Obj25=502-100
 LocaleID=87
 
 '--------------> Suramei <--------------
@@ -1155,7 +1237,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=16
+NROITEMS=21
 'Vestimentas de Hombre
 Obj1=31-100
 'Vestimentas de Hombre
@@ -1188,6 +1270,16 @@ Obj14=1309-100
 Obj15=945-100
 'Vestido Yamilet
 Obj16=503-100
+'Vestimentas de Bajo
+Obj17=240-100
+'Vestimentas de Baja
+Obj18=527-100
+'Vestimentas de Bajo
+Obj19=486-100
+'Túnica de Aprendiz
+Obj20=238-100
+'Túnica de Mago
+Obj21=196-100
 LocaleID=152
 
 '--------------> Tiama <--------------
@@ -1201,7 +1293,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=21
+NROITEMS=25
 'Vestimentas de Hombre
 Obj1=31-100
 'Vestimentas de Hombre
@@ -1244,6 +1336,14 @@ Obj19=170-100
 Obj20=971-100
 'Vestido de Gala
 Obj21=648-100
+'Vestimentas de Mujer
+Obj22=1272-100
+'Vestimentas de Mujer
+Obj23=1273-100
+'Vestimentas de Mujer
+Obj24=1274-100
+'Túnica de Aprendiz
+Obj25=238-100
 LocaleID=27
 
 '--------------> Pergaminos <--------------
@@ -1502,25 +1602,57 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=18
-Obj1=2-100
-Obj2=9-100
-Obj3=15-100
-Obj4=164-100
-Obj5=19-100
-Obj6=123-100
-Obj7=124-100
-Obj8=125-100
-Obj9=126-100
-Obj10=129-100
-Obj11=159-100
-Obj12=164-100
-Obj13=401-100
-Obj14=656-100
-Obj15=671-100
-Obj16=389-100
-Obj17=1331-100
-Obj18=1332-100
+NROITEMS=25
+'Martillo de Herrero
+Obj1=389-100
+'Nudillos de Hierro
+Obj2=1331-100
+'Nudillos de Plata
+Obj3=1332-100
+'Daga
+Obj4=15-100
+'Daga +1
+Obj5=165-100
+'Daga +2
+Obj6=365-100
+'Daga +3
+Obj7=366-100
+'Horquilla
+Obj8=9-100
+'Espada Corta
+Obj9=164-100
+'Espada Larga
+Obj10=2-100
+'Mandoble
+Obj11=19-100
+'Sable
+Obj12=125-100
+'Lanza
+Obj13=656-100
+'Espada Vikinga
+Obj14=123-100
+'Martillo de Piedra
+Obj15=401-100
+'Hacha Bárbara
+Obj16=159-100
+'Alabarda
+Obj17=126-100
+'Katana
+Obj18=124-100
+'Hacha de Dos Filos
+Obj19=129-100
+'Daga Arrojadiza
+Obj20=671-100
+'Cimitarra
+Obj21=399-100
+'Kodachi
+Obj22=748-100
+'Spatha
+Obj23=569-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Hacha de Piedra
+Obj25=1246-100
 Domable=0
 LocaleID=7
 
@@ -1537,17 +1669,57 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=10
-Obj1=30-100
-Obj2=128-100
-Obj3=135-100
-Obj4=195-100
-Obj5=243-100
+NROITEMS=25
+'Almete de Hierro
+Obj1=131-100
+'Casco de Campeón
+Obj2=132-100
+'Armadura de Cuero
+Obj3=30-100
+'Armadura de Cuero (Mujer)
+Obj4=529-100
+'Armadura de Cuero (Bajos)
+Obj5=1004-100
+'Cota de Mallas
 Obj6=359-100
-Obj7=360-100
-Obj8=404-100
-Obj9=499-100
-Obj10=529-100
+'Cota de Mallas (Mujer)
+Obj7=499-100
+'Armadura de Placas Completa
+Obj8=195-100
+'Armadura de Placas Completa (Bajos)
+Obj9=243-100
+'Escudo de Hierro
+Obj10=128-100
+'Coraza Clerical
+Obj11=135-100
+'Armadura de Cazador
+Obj12=360-100
+'Escudo de Tortuga
+Obj13=404-100
+'Escudo de Hierro +1
+Obj14=996-100
+'Escudo de Hierro +2
+Obj15=1000-100
+'Armadura de Cuero Endurecido
+Obj16=998-100
+'Armadura de Placas Azul (Mujer)
+Obj17=1328-100
+'Escudo Imperial
+Obj18=133-100
+'Armadura de Asesino
+Obj19=237-100
+'Armadura de Placas Roja
+Obj20=497-100
+'Armadura de Placas Roja (Mujer)
+Obj21=493-100
+'Yelmo
+Obj22=601-100
+'Armadura de Placas Azul
+Obj23=489-100
+'Celada
+Obj24=405-100
+'Armadura de Cazador (Bajos)
+Obj25=1005-100
 Domable=0
 LocaleID=34
 
@@ -1596,50 +1768,50 @@ Obj1=389-100
 Obj2=1331-100
 'Nudillos de Plata
 Obj3=1332-100
-'Escudo de Hierro
-Obj4=128-100
-'Armadura de Cuero
-Obj5=30-100
-'Armadura de Cuero (Mujer)
-Obj6=529-100
-'Armadura de Cuero (Bajos)
-Obj7=1004-100
-'Almete de Hierro
-Obj8=131-100
-'Casco de Campeón
-Obj9=132-100
-'Yelmo
-Obj10=601-100
-'Hacha Arrojadiza
-Obj11=980-100
-'Hacha Arrojadiza +1
-Obj12=1241-100
-'Hacha Orca
-Obj13=1094-100
-'Hacha de Piedra
-Obj14=1246-100
-'Hacha de Piedra +1
-Obj15=1247-100
-'Hacha de Dos Filos
-Obj16=129-100
-'Hacha de Dos Filos +1
-Obj17=1080-100
-'Horquilla
-Obj18=9-100
-'Espada Corta
-Obj19=164-100
-'Espada Larga
-Obj20=2-100
-'Mandoble
-Obj21=19-100
 'Daga
-Obj22=15-100
+Obj4=15-100
 'Daga +1
-Obj23=165-100
+Obj5=165-100
 'Daga +2
-Obj24=365-100
+Obj6=365-100
 'Daga +3
-Obj25=366-100
+Obj7=366-100
+'Horquilla
+Obj8=9-100
+'Espada Corta
+Obj9=164-100
+'Espada Larga
+Obj10=2-100
+'Mandoble
+Obj11=19-100
+'Sable
+Obj12=125-100
+'Lanza
+Obj13=656-100
+'Hacha de Dos Filos
+Obj14=129-100
+'Hacha de Dos Filos +1
+Obj15=1080-100
+'Hacha de Piedra
+Obj16=1246-100
+'Hacha de Piedra +1
+Obj17=1247-100
+'Hacha Orca
+Obj18=1094-100
+'Hacha Arrojadiza
+Obj19=980-100
+'Hacha Arrojadiza +1
+Obj20=1241-100
+'Espada Vikinga
+Obj21=123-100
+'Cimitarra
+Obj22=399-100
+'Martillo de Piedra
+Obj23=401-100
+'Hacha Bárbara
+Obj24=159-100
+'Alabarda
+Obj25=126-100
 LocaleID=16
 
 '--------------> Nix <--------------
@@ -1657,7 +1829,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=19
+NROITEMS=25
 'Martillo de Herrero
 Obj1=389-100
 'Nudillos de Hierro
@@ -1680,22 +1852,34 @@ Obj9=164-100
 Obj10=2-100
 'Mandoble
 Obj11=19-100
-'Spatha
-Obj12=569-100
-'Alabarda
-Obj13=126-100
-'Hacha
-Obj14=3-100
-'Hacha de Dos Filos
-Obj15=129-100
-'Hacha Bárbara
-Obj16=159-100
-'Hacha de Piedra
-Obj17=1246-100
-'Martillo de Piedra
-Obj18=401-100
+'Sable
+Obj12=125-100
 'Lanza
-Obj19=656-100
+Obj13=656-100
+'Martillo de Piedra
+Obj14=401-100
+'Hacha Bárbara
+Obj15=159-100
+'Alabarda
+Obj16=126-100
+'Hacha de Dos Filos
+Obj17=129-100
+'Spatha
+Obj18=569-100
+'Hacha de Piedra
+Obj19=1246-100
+'Hacha
+Obj20=3-100
+'Espada Vikinga
+Obj21=123-100
+'Cimitarra
+Obj22=399-100
+'Katana
+Obj23=124-100
+'Kodachi
+Obj24=748-100
+'Hacha de Dos Filos +1
+Obj25=1080-100
 LocaleID=109
 
 [NPC123]
@@ -1711,7 +1895,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=10
+NROITEMS=25
 'Almete de Hierro
 Obj1=131-100
 'Casco de Campeón
@@ -1722,16 +1906,46 @@ Obj3=30-100
 Obj4=529-100
 'Armadura de Cuero (Bajos)
 Obj5=1004-100
+'Cota de Mallas
+Obj6=359-100
+'Cota de Mallas (Mujer)
+Obj7=499-100
 'Armadura de Placas Completa
-Obj6=195-100
+Obj8=195-100
 'Armadura de Placas Completa (Bajos)
-Obj7=243-100
-'Coraza Clerical
-Obj8=135-100
+Obj9=243-100
 'Escudo de Hierro
-Obj9=128-100
+Obj10=128-100
 'Escudo de Hierro +1
-Obj10=996-100
+Obj11=996-100
+'Coraza Clerical
+Obj12=135-100
+'Escudo de Hierro +2
+Obj13=1000-100
+'Armadura de Cuero Endurecido
+Obj14=998-100
+'Armadura de Placas Azul (Mujer)
+Obj15=1328-100
+'Escudo Imperial
+Obj16=133-100
+'Armadura de Asesino
+Obj17=237-100
+'Armadura de Placas Roja
+Obj18=497-100
+'Armadura de Placas Roja (Mujer)
+Obj19=493-100
+'Yelmo
+Obj20=601-100
+'Armadura de Placas Azul
+Obj21=489-100
+'Celada
+Obj22=405-100
+'Armadura de Cazador
+Obj23=360-100
+'Armadura de Cazador (Bajos)
+Obj24=1005-100
+'Cota de Mallas +1
+Obj25=1271-100
 LocaleID=110
 
 '--------------> Banderbill <--------------
@@ -1749,7 +1963,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=14
+NROITEMS=25
 'Martillo de Herrero
 Obj1=389-100
 'Nudillos de Hierro
@@ -1764,20 +1978,42 @@ Obj5=165-100
 Obj6=365-100
 'Daga +3
 Obj7=366-100
+'Horquilla
+Obj8=9-100
 'Espada Corta
-Obj8=164-100
+Obj9=164-100
 'Espada Larga
-Obj9=2-100
+Obj10=2-100
 'Mandoble
-Obj10=19-100
-'Espada de Plata
-Obj11=403-100
-'Martillo de Guerra
-Obj12=1144-100
+Obj11=19-100
+'Sable
+Obj12=125-100
 'Lanza
 Obj13=656-100
+'Espada de Plata
+Obj14=403-100
+'Martillo de Guerra
+Obj15=1144-100
 'Lanza +1
-Obj14=742-100
+Obj16=742-100
+'Espada Vikinga
+Obj17=123-100
+'Cimitarra
+Obj18=399-100
+'Martillo de Piedra
+Obj19=401-100
+'Hacha Bárbara
+Obj20=159-100
+'Alabarda
+Obj21=126-100
+'Katana
+Obj22=124-100
+'Kodachi
+Obj23=748-100
+'Hacha de Dos Filos
+Obj24=129-100
+'Spatha
+Obj25=569-100
 LocaleID=49
 
 [NPC56]
@@ -1793,17 +2029,17 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=17
+NROITEMS=25
 'Almete de Hierro
 Obj1=131-100
 'Casco de Campeón
 Obj2=132-100
-'Yelmo
-Obj3=601-100
-'Celada
-Obj4=405-100
-'Armadura de Cuero Endurecido
-Obj5=998-100
+'Armadura de Cuero
+Obj3=30-100
+'Armadura de Cuero (Mujer)
+Obj4=529-100
+'Armadura de Cuero (Bajos)
+Obj5=1004-100
 'Cota de Mallas
 Obj6=359-100
 'Cota de Mallas (Mujer)
@@ -1812,22 +2048,38 @@ Obj7=499-100
 Obj8=195-100
 'Armadura de Placas Completa (Bajos)
 Obj9=243-100
-'Armadura de Placas Azul
-Obj10=489-100
-'Armadura de Placas Azul (Mujer)
-Obj11=1328-100
-'Armadura de Placas Roja
-Obj12=497-100
-'Armadura de Placas Roja (Mujer)
-Obj13=493-100
 'Escudo de Hierro
-Obj14=128-100
+Obj10=128-100
+'Armadura de Cuero Endurecido
+Obj11=998-100
+'Armadura de Placas Azul (Mujer)
+Obj12=1328-100
 'Escudo Imperial
-Obj15=133-100
+Obj13=133-100
+'Armadura de Placas Roja
+Obj14=497-100
+'Armadura de Placas Roja (Mujer)
+Obj15=493-100
+'Yelmo
+Obj16=601-100
+'Armadura de Placas Azul
+Obj17=489-100
+'Celada
+Obj18=405-100
 'Escudo Imperial +1
-Obj16=995-100
-'Escudo Imperial +2
-Obj17=999-100
+Obj19=995-100
+'Escudo De Plata +2
+Obj20=999-100
+'Escudo de Hierro +1
+Obj21=996-100
+'Escudo de Hierro +2
+Obj22=1000-100
+'Armadura de Asesino
+Obj23=237-100
+'Coraza Clerical
+Obj24=135-100
+'Armadura de Cazador
+Obj25=360-100
 LocaleID=50
 
 '--------------> Arghâl <--------------
@@ -1845,7 +2097,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=16
+NROITEMS=25
 'Martillo de Herrero
 Obj1=389-100
 'Nudillos de Hierro
@@ -1860,24 +2112,42 @@ Obj5=165-100
 Obj6=365-100
 'Daga +3
 Obj7=366-100
-'Daga de Corsario
-Obj8=994-100
+'Horquilla
+Obj8=9-100
 'Espada Corta
 Obj9=164-100
 'Espada Larga
 Obj10=2-100
 'Mandoble
 Obj11=19-100
+'Sable
+Obj12=125-100
+'Lanza
+Obj13=656-100
 'Espada de Plata
-Obj12=403-100
+Obj14=403-100
 'Martillo de Guerra
-Obj13=1144-100
+Obj15=1144-100
+'Daga de Corsario
+Obj16=994-100
 'Daga Arrojadiza
-Obj14=671-100
+Obj17=671-100
 'Daga Arrojadiza +1
-Obj15=751-100
+Obj18=751-100
 'Lanza +1
-Obj16=742-100
+Obj19=742-100
+'Espada Vikinga
+Obj20=123-100
+'Cimitarra
+Obj21=399-100
+'Martillo de Piedra
+Obj22=401-100
+'Hacha Bárbara
+Obj23=159-100
+'Alabarda
+Obj24=126-100
+'Katana
+Obj25=124-100
 LocaleID=112
 
 [NPC124]
@@ -1893,19 +2163,57 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=6
+NROITEMS=25
 'Almete de Hierro
 Obj1=131-100
 'Casco de Campeón
 Obj2=132-100
-'Yelmo
-Obj3=601-100
-'Armadura de Placas Roja
-Obj4=497-100
-'Armadura de Placas Roja (Mujer)
-Obj5=493-100
+'Armadura de Cuero
+Obj3=30-100
+'Armadura de Cuero (Mujer)
+Obj4=529-100
+'Armadura de Cuero (Bajos)
+Obj5=1004-100
+'Cota de Mallas
+Obj6=359-100
+'Cota de Mallas (Mujer)
+Obj7=499-100
+'Armadura de Placas Completa
+Obj8=195-100
+'Armadura de Placas Completa (Bajos)
+Obj9=243-100
 'Escudo de Hierro
-Obj6=128-100
+Obj10=128-100
+'Armadura de Placas Roja
+Obj11=497-100
+'Armadura de Placas Roja (Mujer)
+Obj12=493-100
+'Yelmo
+Obj13=601-100
+'Escudo de Hierro +1
+Obj14=996-100
+'Escudo de Hierro +2
+Obj15=1000-100
+'Armadura de Cuero Endurecido
+Obj16=998-100
+'Armadura de Placas Azul (Mujer)
+Obj17=1328-100
+'Escudo Imperial
+Obj18=133-100
+'Armadura de Asesino
+Obj19=237-100
+'Coraza Clerical
+Obj20=135-100
+'Armadura de Placas Azul
+Obj21=489-100
+'Celada
+Obj22=405-100
+'Armadura de Cazador
+Obj23=360-100
+'Armadura de Cazador (Bajos)
+Obj24=1005-100
+'Cota de Mallas +1
+Obj25=1271-100
 LocaleID=111
 
 '--------------> Rinkel <--------------
@@ -1923,29 +2231,57 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=11
+NROITEMS=25
 'Martillo de Herrero
 Obj1=389-100
+'Nudillos de Hierro
+Obj2=1331-100
+'Nudillos de Plata
+Obj3=1332-100
 'Daga
-Obj2=15-100
+Obj4=15-100
 'Daga +1
-Obj3=165-100
+Obj5=165-100
 'Daga +2
-Obj4=365-100
+Obj6=365-100
 'Daga +3
-Obj5=366-100
-'Daga de Corsario
-Obj6=994-100
-'Espada Corta
-Obj7=164-100
-'Espada Larga
-Obj8=2-100
-'Mandoble
-Obj9=19-100
+Obj7=366-100
 'Horquilla
-Obj10=9-100
+Obj8=9-100
+'Espada Corta
+Obj9=164-100
+'Espada Larga
+Obj10=2-100
+'Mandoble
+Obj11=19-100
 'Sable
-Obj11=125-100
+Obj12=125-100
+'Lanza
+Obj13=656-100
+'Daga de Corsario
+Obj14=994-100
+'Espada Vikinga
+Obj15=123-100
+'Cimitarra
+Obj16=399-100
+'Martillo de Piedra
+Obj17=401-100
+'Hacha Bárbara
+Obj18=159-100
+'Alabarda
+Obj19=126-100
+'Katana
+Obj20=124-100
+'Kodachi
+Obj21=748-100
+'Hacha de Dos Filos
+Obj22=129-100
+'Spatha
+Obj23=569-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Hacha de Piedra
+Obj25=1246-100
 LocaleID=20
 
 [NPC19]
@@ -1961,17 +2297,57 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=5
+NROITEMS=25
 'Almete de Hierro
 Obj1=131-100
 'Casco de Campeón
 Obj2=132-100
+'Armadura de Cuero
+Obj3=30-100
+'Armadura de Cuero (Mujer)
+Obj4=529-100
+'Armadura de Cuero (Bajos)
+Obj5=1004-100
 'Cota de Mallas
-Obj3=359-100
+Obj6=359-100
 'Cota de Mallas (Mujer)
-Obj4=499-100
+Obj7=499-100
+'Armadura de Placas Completa
+Obj8=195-100
+'Armadura de Placas Completa (Bajos)
+Obj9=243-100
 'Escudo de Hierro
-Obj5=128-100
+Obj10=128-100
+'Escudo de Hierro +1
+Obj11=996-100
+'Escudo de Hierro +2
+Obj12=1000-100
+'Armadura de Cuero Endurecido
+Obj13=998-100
+'Armadura de Placas Azul (Mujer)
+Obj14=1328-100
+'Escudo Imperial
+Obj15=133-100
+'Armadura de Asesino
+Obj16=237-100
+'Coraza Clerical
+Obj17=135-100
+'Armadura de Placas Roja
+Obj18=497-100
+'Armadura de Placas Roja (Mujer)
+Obj19=493-100
+'Yelmo
+Obj20=601-100
+'Armadura de Placas Azul
+Obj21=489-100
+'Celada
+Obj22=405-100
+'Armadura de Cazador
+Obj23=360-100
+'Armadura de Cazador (Bajos)
+Obj24=1005-100
+'Cota de Mallas +1
+Obj25=1271-100
 LocaleID=19
 
 '--------------> Lindos <--------------
@@ -1989,37 +2365,57 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=15
+NROITEMS=25
 'Martillo de Herrero
 Obj1=389-100
-'Almete de Hierro
-Obj2=131-100
-'Casco de Campeón
-Obj3=132-100
-'Armadura de Cuero Endurecido
-Obj4=998-100
-'Cota de Mallas +1
-Obj5=1271-100
-'Escudo de Hierro
-Obj6=128-100
+'Nudillos de Hierro
+Obj2=1331-100
+'Nudillos de Plata
+Obj3=1332-100
 'Daga
-Obj7=15-100
+Obj4=15-100
 'Daga +1
-Obj8=165-100
+Obj5=165-100
 'Daga +2
-Obj9=365-100
+Obj6=365-100
 'Daga +3
-Obj10=366-100
-'Espada Corta
-Obj11=164-100
-'Espada Larga
-Obj12=2-100
-'Mandoble
-Obj13=19-100
+Obj7=366-100
 'Horquilla
-Obj14=9-100
+Obj8=9-100
+'Espada Corta
+Obj9=164-100
+'Espada Larga
+Obj10=2-100
+'Mandoble
+Obj11=19-100
+'Sable
+Obj12=125-100
 'Lanza
-Obj15=656-100
+Obj13=656-100
+'Espada Vikinga
+Obj14=123-100
+'Cimitarra
+Obj15=399-100
+'Martillo de Piedra
+Obj16=401-100
+'Hacha Bárbara
+Obj17=159-100
+'Alabarda
+Obj18=126-100
+'Katana
+Obj19=124-100
+'Kodachi
+Obj20=748-100
+'Hacha de Dos Filos
+Obj21=129-100
+'Spatha
+Obj22=569-100
+'Hacha de Dos Filos +1
+Obj23=1080-100
+'Hacha de Piedra
+Obj24=1246-100
+'Hacha de Piedra +1
+Obj25=1247-100
 LocaleID=33
 
 '--------------> Orac <--------------
@@ -2037,26 +2433,57 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=19
-Obj1=2-100
-Obj2=9-100
-Obj3=15-100
-Obj4=164-100
-Obj5=19-100
-Obj6=123-100
-Obj7=124-100
-Obj8=125-100
-Obj9=126-100
-Obj10=129-100
-Obj11=159-100
-Obj12=164-100
-Obj13=401-100
-Obj14=656-100
-Obj15=671-100
-Obj16=748-100
-Obj17=751-100
-Obj18=403-100
-Obj19=389-100
+NROITEMS=25
+'Martillo de Herrero
+Obj1=389-100
+'Nudillos de Hierro
+Obj2=1331-100
+'Nudillos de Plata
+Obj3=1332-100
+'Daga
+Obj4=15-100
+'Daga +1
+Obj5=165-100
+'Daga +2
+Obj6=365-100
+'Daga +3
+Obj7=366-100
+'Horquilla
+Obj8=9-100
+'Espada Corta
+Obj9=164-100
+'Espada Larga
+Obj10=2-100
+'Mandoble
+Obj11=19-100
+'Sable
+Obj12=125-100
+'Lanza
+Obj13=656-100
+'Espada Vikinga
+Obj14=123-100
+'Martillo de Piedra
+Obj15=401-100
+'Hacha Bárbara
+Obj16=159-100
+'Alabarda
+Obj17=126-100
+'Katana
+Obj18=124-100
+'Kodachi
+Obj19=748-100
+'Hacha de Dos Filos
+Obj20=129-100
+'Espada de Plata
+Obj21=403-100
+'Daga Arrojadiza
+Obj22=671-100
+'Daga Arrojadiza +1
+Obj23=751-100
+'Cimitarra
+Obj24=399-100
+'Spatha
+Obj25=569-100
 Domable=0
 LocaleID=18
 
@@ -2075,27 +2502,57 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=10
+NROITEMS=25
 'Martillo de Herrero
 Obj1=389-100
+'Nudillos de Hierro
+Obj2=1331-100
+'Nudillos de Plata
+Obj3=1332-100
 'Daga
-Obj2=15-100
+Obj4=15-100
 'Daga +1
-Obj3=165-100
+Obj5=165-100
 'Daga +2
-Obj4=365-100
+Obj6=365-100
 'Daga +3
-Obj5=366-100
+Obj7=366-100
+'Horquilla
+Obj8=9-100
+'Espada Corta
+Obj9=164-100
+'Espada Larga
+Obj10=2-100
+'Mandoble
+Obj11=19-100
+'Sable
+Obj12=125-100
+'Lanza
+Obj13=656-100
 'Cimitarra
-Obj6=399-100
+Obj14=399-100
 'Sica
-Obj7=398-100
+Obj15=398-100
 'Báculo Arcano
-Obj8=400-100
+Obj16=400-100
 'Báculo de Aquâlin
-Obj9=1248-100
+Obj17=1248-100
 'Báculo Óseo
-Obj10=1251-100
+Obj18=1251-100
+'Espada Vikinga
+Obj19=123-100
+'Martillo de Piedra
+Obj20=401-100
+'Hacha Bárbara
+Obj21=159-100
+'Alabarda
+Obj22=126-100
+'Katana
+Obj23=124-100
+'Kodachi
+Obj24=748-100
+'Hacha de Dos Filos
+Obj25=129-100
 LocaleID=59
 
 
@@ -2112,23 +2569,57 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=8
+NROITEMS=25
 'Almete de Hierro
 Obj1=131-100
-'Yelmo
-Obj2=601-100
-'Armadura de Cuero Endurecido
-Obj3=998-100
-'Armadura de Asesino
-Obj4=237-100
-'Armadura de Cazador
-Obj5=360-100
-'Armadura de Cazador (Bajos)
-Obj6=1005-100
+'Casco de Campeón
+Obj2=132-100
+'Armadura de Cuero
+Obj3=30-100
+'Armadura de Cuero (Mujer)
+Obj4=529-100
+'Armadura de Cuero (Bajos)
+Obj5=1004-100
+'Cota de Mallas
+Obj6=359-100
+'Cota de Mallas (Mujer)
+Obj7=499-100
+'Armadura de Placas Completa
+Obj8=195-100
+'Armadura de Placas Completa (Bajos)
+Obj9=243-100
 'Escudo de Hierro
-Obj7=128-100
+Obj10=128-100
 'Escudo de Hierro +2
-Obj8=1000-100
+Obj11=1000-100
+'Armadura de Cuero Endurecido
+Obj12=998-100
+'Armadura de Asesino
+Obj13=237-100
+'Yelmo
+Obj14=601-100
+'Armadura de Cazador
+Obj15=360-100
+'Armadura de Cazador (Bajos)
+Obj16=1005-100
+'Escudo de Hierro +1
+Obj17=996-100
+'Armadura de Placas Azul (Mujer)
+Obj18=1328-100
+'Escudo Imperial
+Obj19=133-100
+'Coraza Clerical
+Obj20=135-100
+'Armadura de Placas Roja
+Obj21=497-100
+'Armadura de Placas Roja (Mujer)
+Obj22=493-100
+'Armadura de Placas Azul
+Obj23=489-100
+'Celada
+Obj24=405-100
+'Cota de Mallas +1
+Obj25=1271-100
 LocaleID=58
 
 '--------------> Nueva Esperanza <--------------
@@ -2146,25 +2637,57 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=9
+NROITEMS=25
 'Martillo de Herrero
 Obj1=389-100
+'Nudillos de Hierro
+Obj2=1331-100
+'Nudillos de Plata
+Obj3=1332-100
 'Daga
-Obj2=15-100
+Obj4=15-100
 'Daga +1
-Obj3=165-100
+Obj5=165-100
 'Daga +2
-Obj4=365-100
+Obj6=365-100
 'Daga +3
-Obj5=366-100
+Obj7=366-100
+'Horquilla
+Obj8=9-100
+'Espada Corta
+Obj9=164-100
 'Espada Larga
-Obj6=2-100
+Obj10=2-100
+'Mandoble
+Obj11=19-100
+'Sable
+Obj12=125-100
+'Lanza
+Obj13=656-100
 'Báculo Arcano
-Obj7=400-100
+Obj14=400-100
 'Báculo de Aquâlin
-Obj8=1248-100
+Obj15=1248-100
 'Báculo Óseo
-Obj9=1251-100
+Obj16=1251-100
+'Espada Vikinga
+Obj17=123-100
+'Cimitarra
+Obj18=399-100
+'Martillo de Piedra
+Obj19=401-100
+'Hacha Bárbara
+Obj20=159-100
+'Alabarda
+Obj21=126-100
+'Katana
+Obj22=124-100
+'Kodachi
+Obj23=748-100
+'Hacha de Dos Filos
+Obj24=129-100
+'Spatha
+Obj25=569-100
 LocaleID=25
 
 [NPC26]
@@ -2180,17 +2703,57 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=5
+NROITEMS=25
 'Almete de Hierro
 Obj1=131-100
 'Casco de Campeón
 Obj2=132-100
+'Armadura de Cuero
+Obj3=30-100
+'Armadura de Cuero (Mujer)
+Obj4=529-100
+'Armadura de Cuero (Bajos)
+Obj5=1004-100
 'Cota de Mallas
-Obj3=359-100
+Obj6=359-100
 'Cota de Mallas (Mujer)
-Obj4=499-100
+Obj7=499-100
+'Armadura de Placas Completa
+Obj8=195-100
+'Armadura de Placas Completa (Bajos)
+Obj9=243-100
 'Escudo de Hierro
-Obj5=128-100
+Obj10=128-100
+'Escudo de Hierro +1
+Obj11=996-100
+'Escudo de Hierro +2
+Obj12=1000-100
+'Armadura de Cuero Endurecido
+Obj13=998-100
+'Armadura de Placas Azul (Mujer)
+Obj14=1328-100
+'Escudo Imperial
+Obj15=133-100
+'Armadura de Asesino
+Obj16=237-100
+'Coraza Clerical
+Obj17=135-100
+'Armadura de Placas Roja
+Obj18=497-100
+'Armadura de Placas Roja (Mujer)
+Obj19=493-100
+'Yelmo
+Obj20=601-100
+'Armadura de Placas Azul
+Obj21=489-100
+'Celada
+Obj22=405-100
+'Armadura de Cazador
+Obj23=360-100
+'Armadura de Cazador (Bajos)
+Obj24=1005-100
+'Cota de Mallas +1
+Obj25=1271-100
 LocaleID=26
 
 '--------------> Suramei <--------------
@@ -2208,27 +2771,57 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=10
+NROITEMS=25
 'Martillo de Herrero
 Obj1=389-100
+'Nudillos de Hierro
+Obj2=1331-100
+'Nudillos de Plata
+Obj3=1332-100
 'Daga
-Obj2=15-100
+Obj4=15-100
 'Daga +1
-Obj3=165-100
+Obj5=165-100
 'Daga +2
-Obj4=365-100
+Obj6=365-100
 'Daga +3
-Obj5=366-100
+Obj7=366-100
+'Horquilla
+Obj8=9-100
+'Espada Corta
+Obj9=164-100
+'Espada Larga
+Obj10=2-100
+'Mandoble
+Obj11=19-100
+'Sable
+Obj12=125-100
+'Lanza
+Obj13=656-100
 'Espada Vikinga
-Obj6=123-100
+Obj14=123-100
 'Katana
-Obj7=124-100
+Obj15=124-100
 'Kodachi
-Obj8=748-100
+Obj16=748-100
 'Martillo de Guerra
-Obj9=1144-100
+Obj17=1144-100
 'Shuriken
-Obj10=720-100
+Obj18=720-100
+'Cimitarra
+Obj19=399-100
+'Martillo de Piedra
+Obj20=401-100
+'Hacha Bárbara
+Obj21=159-100
+'Alabarda
+Obj22=126-100
+'Hacha de Dos Filos
+Obj23=129-100
+'Spatha
+Obj24=569-100
+'Hacha de Dos Filos +1
+Obj25=1080-100
 LocaleID=22
 
 [NPC23]
@@ -2244,21 +2837,57 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=7
+NROITEMS=25
 'Almete de Hierro
 Obj1=131-100
+'Casco de Campeón
+Obj2=132-100
 'Armadura de Cuero
-Obj2=30-100
+Obj3=30-100
 'Armadura de Cuero (Mujer)
-Obj3=529-100
+Obj4=529-100
 'Armadura de Cuero (Bajos)
-Obj4=1004-100
-'Cota de Mallas +1
-Obj5=1271-100
-'Armadura de Asesino
-Obj6=237-100
+Obj5=1004-100
+'Cota de Mallas
+Obj6=359-100
+'Cota de Mallas (Mujer)
+Obj7=499-100
+'Armadura de Placas Completa
+Obj8=195-100
+'Armadura de Placas Completa (Bajos)
+Obj9=243-100
 'Escudo de Hierro
-Obj7=128-100
+Obj10=128-100
+'Armadura de Asesino
+Obj11=237-100
+'Cota de Mallas +1
+Obj12=1271-100
+'Escudo de Hierro +1
+Obj13=996-100
+'Escudo de Hierro +2
+Obj14=1000-100
+'Armadura de Cuero Endurecido
+Obj15=998-100
+'Armadura de Placas Azul (Mujer)
+Obj16=1328-100
+'Escudo Imperial
+Obj17=133-100
+'Coraza Clerical
+Obj18=135-100
+'Armadura de Placas Roja
+Obj19=497-100
+'Armadura de Placas Roja (Mujer)
+Obj20=493-100
+'Yelmo
+Obj21=601-100
+'Armadura de Placas Azul
+Obj22=489-100
+'Celada
+Obj23=405-100
+'Armadura de Cazador
+Obj24=360-100
+'Armadura de Cazador (Bajos)
+Obj25=1005-100
 LocaleID=23
 
 '--------------> Tiama <--------------
@@ -2276,19 +2905,57 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=6
+NROITEMS=25
 'Martillo de Herrero
 Obj1=389-100
+'Nudillos de Hierro
+Obj2=1331-100
+'Nudillos de Plata
+Obj3=1332-100
 'Daga
-Obj2=15-100
+Obj4=15-100
 'Daga +1
-Obj3=165-100
+Obj5=165-100
 'Daga +2
-Obj4=365-100
+Obj6=365-100
 'Daga +3
-Obj5=366-100
+Obj7=366-100
+'Horquilla
+Obj8=9-100
+'Espada Corta
+Obj9=164-100
+'Espada Larga
+Obj10=2-100
+'Mandoble
+Obj11=19-100
+'Sable
+Obj12=125-100
+'Lanza
+Obj13=656-100
 'Espada Vikinga
-Obj6=123-100
+Obj14=123-100
+'Cimitarra
+Obj15=399-100
+'Martillo de Piedra
+Obj16=401-100
+'Hacha Bárbara
+Obj17=159-100
+'Alabarda
+Obj18=126-100
+'Katana
+Obj19=124-100
+'Kodachi
+Obj20=748-100
+'Hacha de Dos Filos
+Obj21=129-100
+'Spatha
+Obj22=569-100
+'Hacha de Dos Filos +1
+Obj23=1080-100
+'Hacha de Piedra
+Obj24=1246-100
+'Hacha de Piedra +1
+Obj25=1247-100
 LocaleID=134
 
 [NPC149]
@@ -2304,25 +2971,57 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=9
+NROITEMS=25
 'Almete de Hierro
 Obj1=131-100
 'Casco de Campeón
 Obj2=132-100
-'Celada
-Obj3=405-100
-'Celada Bárbara
-Obj4=1277-100
-'Cota de Mallas +1
-Obj5=1271-100
-'Armadura de Placas Azul
-Obj6=489-100
-'Armadura de Placas Azul (Mujer)
-Obj7=1328-100
-'Coraza Clerical
-Obj8=135-100
+'Armadura de Cuero
+Obj3=30-100
+'Armadura de Cuero (Mujer)
+Obj4=529-100
+'Armadura de Cuero (Bajos)
+Obj5=1004-100
+'Cota de Mallas
+Obj6=359-100
+'Cota de Mallas (Mujer)
+Obj7=499-100
+'Armadura de Placas Completa
+Obj8=195-100
+'Armadura de Placas Completa (Bajos)
+Obj9=243-100
 'Escudo de Hierro
-Obj9=128-100
+Obj10=128-100
+'Armadura de Placas Azul (Mujer)
+Obj11=1328-100
+'Coraza Clerical
+Obj12=135-100
+'Armadura de Placas Azul
+Obj13=489-100
+'Celada
+Obj14=405-100
+'Cota de Mallas +1
+Obj15=1271-100
+'Celada Bárbara
+Obj16=1277-100
+'Escudo de Hierro +1
+Obj17=996-100
+'Escudo de Hierro +2
+Obj18=1000-100
+'Armadura de Cuero Endurecido
+Obj19=998-100
+'Escudo Imperial
+Obj20=133-100
+'Armadura de Asesino
+Obj21=237-100
+'Armadura de Placas Roja
+Obj22=497-100
+'Armadura de Placas Roja (Mujer)
+Obj23=493-100
+'Yelmo
+Obj24=601-100
+'Armadura de Cazador
+Obj25=360-100
 LocaleID=135
 
 '**************************** NPCS COMUNES NO VENDEDORES ****************************
@@ -3235,7 +3934,7 @@ Alineacion=0
 ReSpawn=0
 NROITEMS=0
 PoderAtaque=1500
-PoderEvasion=1200
+PoderEvasion=260
 Domable=0
 miedo=9
 Faccion=1
@@ -3275,7 +3974,7 @@ LanzaSpells=2
 Sp1=125
 Sp2=24
 LocaleID=44
-PoderEvasion=1200
+PoderEvasion=260
 
 [NPC73]
 Name=Guardia Imperial
@@ -3328,7 +4027,7 @@ Alineacion=0
 ReSpawn=0
 NROITEMS=0
 PoderAtaque=1300
-PoderEvasion=1200
+PoderEvasion=200
 Domable=0
 LanzaSpells=2
 Sp1=125
@@ -3360,7 +4059,7 @@ Alineacion=0
 ReSpawn=0
 NROITEMS=0
 PoderAtaque=1300
-PoderEvasion=1200
+PoderEvasion=200
 Domable=0
 LanzaSpells=2
 Sp1=125
@@ -3392,7 +4091,7 @@ Alineacion=0
 ReSpawn=0
 NROITEMS=0
 PoderAtaque=1300
-PoderEvasion=1200
+PoderEvasion=200
 Domable=0
 LanzaSpells=2
 Sp1=125
@@ -3424,7 +4123,7 @@ Alineacion=0
 ReSpawn=0
 NROITEMS=0
 PoderAtaque=1300
-PoderEvasion=1200
+PoderEvasion=200
 Domable=0
 LanzaSpells=2
 Sp1=125
@@ -3456,7 +4155,7 @@ Alineacion=0
 ReSpawn=0
 NROITEMS=0
 PoderAtaque=1300
-PoderEvasion=1200
+PoderEvasion=200
 Domable=0
 LanzaSpells=2
 Sp1=125
@@ -3488,7 +4187,7 @@ Alineacion=0
 ReSpawn=0
 NROITEMS=0
 PoderAtaque=1300
-PoderEvasion=1200
+PoderEvasion=200
 Domable=0
 LanzaSpells=2
 Sp1=125
@@ -3520,7 +4219,7 @@ Alineacion=0
 ReSpawn=0
 NROITEMS=0
 PoderAtaque=1300
-PoderEvasion=1200
+PoderEvasion=200
 Domable=0
 LanzaSpells=2
 Sp1=125
@@ -3636,7 +4335,7 @@ Alineacion=0
 ReSpawn=0
 NROITEMS=0
 PoderAtaque=1500
-PoderEvasion=1200
+PoderEvasion=260
 Domable=0
 LanzaSpells=2
 Sp1=125
@@ -3669,7 +4368,7 @@ Alineacion=0
 ReSpawn=0
 NROITEMS=0
 PoderAtaque=1300
-PoderEvasion=1200
+PoderEvasion=200
 Domable=0
 LanzaSpells=2
 Sp1=125
@@ -3702,7 +4401,7 @@ Alineacion=0
 ReSpawn=0
 NROITEMS=0
 PoderAtaque=1300
-PoderEvasion=1200
+PoderEvasion=200
 Domable=0
 LanzaSpells=2
 Sp1=125
@@ -3717,7 +4416,8 @@ Name=Guardia de la Milicia
 NpcType=2
 Desc=Soy guardia de la Milicia Republicana: esta ciudad está bajo mi custodia, procura no alterar la paz y el orden de esta región.
 Head=403
-Body=450
+'Body 450 es el hombre lobo en el cliente; 281 = cota de mallas gris (como en Expansiones)
+Body=281
 Heading=3
 'Movement tiene que ser 12
 Movement=12
@@ -3736,7 +4436,7 @@ Alineacion=0
 ReSpawn=0
 NROITEMS=0
 PoderAtaque=1500
-PoderEvasion=1200
+PoderEvasion=260
 Domable=0
 LanzaSpells=2
 Sp1=125
@@ -3745,6 +4445,241 @@ Faccion=2
 miedo=9
 RangoSpell=4
 LocaleID=125
+
+'Guardias de la Milicia por clase (en Expansiones son los NPC 91/95/96/114/117/135/136/137;
+'acá esos números son animales, árboles o NPCs de sistema, así que los mapas usan estos).
+
+[NPC177]
+'Expansiones: NPC117/135 "Mago" (Milicia Republicana)
+Name=Mago de la Milicia
+NpcType=2
+Desc=Soy guardia de la Milicia Republicana: esta ciudad está bajo mi custodia, procura no alterar la paz y el orden de esta región.
+Head=6
+Body=217
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1300
+PoderEvasion=200
+Domable=0
+LanzaSpells=2
+Sp1=125
+Sp2=24
+Faccion=2
+miedo=9
+RangoSpell=4
+
+[NPC178]
+'Expansiones: NPC95 "Clérigo" (Milicia Republicana)
+Name=Clérigo de la Milicia
+NpcType=2
+Desc=Soy guardia de la Milicia Republicana: esta ciudad está bajo mi custodia, procura no alterar la paz y el orden de esta región.
+Head=4
+Body=217
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1300
+PoderEvasion=200
+Domable=0
+LanzaSpells=2
+Sp1=125
+Sp2=24
+Faccion=2
+miedo=9
+RangoSpell=4
+
+[NPC179]
+'Expansiones: NPC96 "Bardo" (Milicia Republicana)
+Name=Bardo de la Milicia
+NpcType=2
+Desc=Soy guardia de la Milicia Republicana: esta ciudad está bajo mi custodia, procura no alterar la paz y el orden de esta región.
+Head=5
+Body=419
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1300
+PoderEvasion=200
+Domable=0
+LanzaSpells=2
+Sp1=125
+Sp2=24
+Faccion=2
+miedo=9
+RangoSpell=4
+
+[NPC181]
+'Expansiones: NPC91 "Cazador" (Milicia Republicana)
+Name=Cazador de la Milicia
+NpcType=2
+Desc=Soy guardia de la Milicia Republicana: esta ciudad está bajo mi custodia, procura no alterar la paz y el orden de esta región.
+Head=403
+Body=420
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=5000
+MaxHP=5000
+MaxHIT=55
+MinHIT=40
+PosOrig=1
+DEF=40
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1500
+PoderEvasion=200
+Domable=0
+LanzaSpells=2
+Sp1=125
+Sp2=24
+Faccion=2
+miedo=9
+RangoSpell=4
+
+[NPC182]
+'Expansiones: NPC114 "Paladín" (Milicia Republicana)
+Name=Paladín de la Milicia
+NpcType=2
+Desc=Soy guardia de la Milicia Republicana: esta ciudad está bajo mi custodia, procura no alterar la paz y el orden de esta región.
+Head=403
+Body=160
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=5000
+MaxHP=5000
+MaxHIT=55
+MinHIT=40
+PosOrig=1
+DEF=40
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1500
+PoderEvasion=200
+Domable=0
+LanzaSpells=2
+Sp1=125
+Sp2=24
+Faccion=2
+miedo=9
+RangoSpell=4
+
+[NPC183]
+'Expansiones: NPC136 "Asesino" (Milicia Republicana)
+Name=Asesino de la Milicia
+NpcType=2
+Desc=Soy guardia de la Milicia Republicana: esta ciudad está bajo mi custodia, procura no alterar la paz y el orden de esta región.
+Head=5
+Body=281
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=5000
+MaxHP=5000
+MaxHIT=55
+MinHIT=40
+PosOrig=1
+DEF=40
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1500
+PoderEvasion=200
+Domable=0
+LanzaSpells=2
+Sp1=125
+Sp2=24
+Faccion=2
+miedo=9
+RangoSpell=4
+
+[NPC184]
+'Expansiones: NPC137 "Gladiador" (Milicia Republicana)
+Name=Gladiador de la Milicia
+NpcType=2
+Desc=Soy guardia de la Milicia Republicana: esta ciudad está bajo mi custodia, procura no alterar la paz y el orden de esta región.
+Head=403
+Body=420
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=5000
+MaxHP=5000
+MaxHIT=55
+MinHIT=40
+PosOrig=1
+DEF=40
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1500
+PoderEvasion=200
+Domable=0
+LanzaSpells=2
+Sp1=125
+Sp2=24
+Faccion=2
+miedo=9
+RangoSpell=4
+
 
 '**************************** ENTRENADORES ****************************
 [NPC60]
