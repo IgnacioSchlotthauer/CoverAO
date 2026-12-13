@@ -290,7 +290,7 @@ impl World {
         // D-290: también si la baldosa siguiente (hacia donde mira) es techada: se baja una
         // baldosa antes de la puerta en vez de en el umbral.
         let mut sig = p;
-        head_to_pos(self.users[ui as usize].ch.heading as i32, &mut sig);
+        head_to_pos(self.users[ui as usize].ch.heading, &mut sig);
         let techo = trigger_bajo_techo(self.tile(p.map, p.x, p.y)?.trigger)
             || self.tile(sig.map, sig.x, sig.y).is_ok_and(|t| trigger_bajo_techo(t.trigger));
         let dungeon = self.map_info(p.map)?.zona.trim().eq_ignore_ascii_case("DUNGEON");
