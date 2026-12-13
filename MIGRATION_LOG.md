@@ -2853,6 +2853,35 @@ Tests: `los_guardias_de_faccion_tiran_hechizos_moderados` (tabla de clases),
 `por_debajo_del_nivel_40_un_golpe_y_un_hechizo` y `un_nivel_40_con_equipo_de_tienda_da_pelea`
 con las 8 clases.
 
+## D-291 — Hechizos que el dato pedía y el servidor no aplicaba
+
+Prueba nueva `ao-server/tests/hechizos_por_clase.rs`, con la configuración de producción y los datos
+como se despliegan:
+- cada hechizo que puede aprender cada una de las 18 clases (por los pergaminos de `obj.dat` y sus
+  `CP`), sobre un jugador aliado o enemigo, sobre una criatura y sobre el terreno (~1250 casos);
+- cada hechizo que tiene alguna criatura en `NPCs.dat`, tirado sobre un jugador y sobre otra criatura.
+
+Arreglos (todos venían del VB6 original):
+- `Envenena=2` (Envenenar, 4) y `Envenena=5` (Veneno crítico, 64) no envenenaban: el código sólo
+  aceptaba 1. Ahora el valor es la fuerza del veneno (1 a 5) y multiplica el daño de cada tic.
+- Los hechizos de daño con un estado (Tormenta ácida 57 con `Envenena`, Rayo solar 77 con `Ceguera`)
+  sólo dañaban: ahora también envenenan o ciegan, sobre jugadores y (el veneno) sobre criaturas.
+- El veneno en criaturas no hacía nada. Ahora cada ~3 s saca `1..5 × fuerza` más 0,5 % de la vida
+  máxima por punto de fuerza, dura ~30 s y no mata (deja 1 de vida: no hay a quién darle la
+  experiencia). Constantes `VENENO_NPC_CADA` y `VENENO_NPC_TICS` en `ai_npc.rs`.
+- Remover parálisis sobre una mascota o un guardia de la propia facción sacaba la parálisis pero no
+  la inmovilización.
+- Las criaturas que tiran Paralizar, Inmovilizar o Tornado a otra criatura (guardias contra bichos,
+  mascotas) perdían el turno: `NpcLanzaSpellSobreNpc` sólo aplicaba daño. Ahora paralizan o
+  inmovilizan, respetando `AfectaParalisis`.
+- "Terror" del Rey Dragón (66) no hacía nada: los hechizos de criaturas no miraban `SubeFU`,
+  `SubeAG` ni `SubeSta`. Ahora baja fuerza y agilidad (vuelven solas, como los de jugadores) y energía.
+- Ely (NPC 88) cura y el mensaje decía "te ha quitado N puntos de vida"; ahora dice "te ha curado".
+
+Quedan sin efecto, para decidir: Resucitar familiar o mascota (79, `ResucitaFamiliar`), Prevención
+del mal (90, sin efecto y 9999 de maná) y Arma mágica (91, `Creatipo`), cuyos pergaminos no vende
+nadie; Señal a tu mascota (61) y Detectar invisibilidad (62) en las criaturas.
+
 ## C-184 — Cliente al paso del servidor: costa, montura y control de velocidad (D-283..D-286)
 
 - Costa (D-284): `posicion_legal` deja mandar el paso de tierra al agua o del agua a la tierra

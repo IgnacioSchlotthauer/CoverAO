@@ -184,11 +184,11 @@ impl World {
                     st.min_hp = st.max_hp;
                 }
             }
-            // El original dice "te ha quitado" también al curar.
+            // D-291: el original decía "te ha quitado" también al curar (Ely, NPC 88).
             self.write_console_msg(
                 1,
                 ui,
-                &format!("{npc_name} te ha quitado {dano} puntos de vida."),
+                &format!("{npc_name} te ha curado {dano} puntos de vida."),
                 font::FIGHT,
             );
             self.write_update_user_stats(ui)?;
@@ -268,6 +268,53 @@ impl World {
             self.write(ui, &ServerPacket::ParalizeOK);
         }
 
+        // D-291: "Terror" del Rey Dragón (66) baja fuerza, agilidad y energía. El VB6 no miraba
+        // esos campos en los hechizos de NPC y el hechizo no hacía nada. Como el de los
+        // jugadores: el atributo vuelve solo al terminar `DuracionEfecto` (700 tics).
+        if self.users[ui as usize].flags.privilegios & player_type::USER != 0 {
+            let mut tocado = false;
+            for (sube, mn, mx, at) in [
+                (sp.sube_agilidad, sp.min_agilidad, sp.max_agilidad, attr::AGILIDAD),
+                (sp.sube_fuerza, sp.min_fuerza, sp.max_fuerza, attr::FUERZA),
+            ] {
+                if sube != 2 {
+                    continue;
+                }
+                let idx = (at - 1) as usize;
+                let d = self.rng.random_number(mn.min(mx) as i32, mn.max(mx) as i32);
+                let t = &mut self.users[ui as usize];
+                t.flags.tomo_pocion = true;
+                t.flags.duracion_efecto = 700;
+                let v = (t.stats.user_atributos[idx] as i32 - d).max(MINATRIBUTOS as i32) as u8;
+                t.stats.user_atributos[idx] = v;
+                self.write(
+                    ui,
+                    &if at == attr::AGILIDAD {
+                        ServerPacket::Agilidad { user_atributos: v }
+                    } else {
+                        ServerPacket::Fuerza { user_atributos: v }
+                    },
+                );
+                tocado = true;
+            }
+            if sp.sube_sta == 2 {
+                let d = self.rng.random_number(sp.min_sta.min(sp.max_sta) as i32, sp.min_sta.max(sp.max_sta) as i32);
+                let st = &mut self.users[ui as usize].stats;
+                st.min_sta = (st.min_sta as i32 - d).max(0) as i16;
+                tocado = true;
+            }
+            if tocado {
+                self.fx_y_particula_pc(ui, &sp);
+                self.write_console_msg(
+                    1,
+                    ui,
+                    &format!("{npc_name} te ha debilitado con {}.", sp.nombre),
+                    font::FIGHT,
+                );
+                self.write_update_user_stats(ui)?;
+            }
+        }
+
         if sp.estupidez == 1 && self.users[ui as usize].flags.estupidez == 0 {
             self.fx_y_particula_pc(ui, &sp);
             if self.users[ui as usize].invent.anillo_eqp_obj_index == SUPERANILLO {
@@ -288,7 +335,7 @@ impl World {
         Ok(())
     }
 
-    /// `NpcLanzaSpellSobreNpc` (modHechizos.bas:155). Sólo hechizos ofensivos.
+    /// `NpcLanzaSpellSobreNpc` (modHechizos.bas:155). Daño y, desde D-291, parálisis.
     pub fn npc_lanza_spell_sobre_npc(&mut self, ni: i16, target: i16, spell: i16) -> VbResult<()> {
         if self.npc(ni as i32)?.can_attack == 0 {
             return Ok(());
@@ -342,6 +389,22 @@ impl World {
                 let amo = self.npcs[ni as usize].maestro_user;
                 self.muere_npc(target, if amo > 0 { amo } else { 0 });
             }
+        }
+        // D-291: parálisis e inmovilización entre criaturas (guardias contra bichos, mascotas).
+        // El VB6 sólo aplicaba el daño y el turno del hechizo se perdía. Respeta
+        // `AfectaParalisis` como los hechizos de los jugadores.
+        if (sp.paraliza == 1 || sp.inmoviliza == 1)
+            && self.npcs[target as usize].flags.npc_active
+            && self.npcs[target as usize].flags.afecta_paralisis == 0
+        {
+            let ip = self.data.server_ini.intervalos.intervalo_paralizado;
+            let n = &mut self.npcs[target as usize];
+            if sp.paraliza == 1 {
+                n.flags.paralizado = 1;
+            } else {
+                n.flags.inmovilizado = 1;
+            }
+            n.contadores.paralisis = ip;
         }
         Ok(())
     }
@@ -946,7 +1009,9 @@ impl World {
             *b = true;
         }
 
-        if sp.envenena == 1 {
+        // D-291: `Envenena=2` (Envenenar) y `Envenena=5` (Veneno crítico) son la fuerza del
+        // veneno; el VB6 sólo aceptaba 1 y esos dos hechizos no hacían nada.
+        if sp.envenena != 0 {
             if self.no_atacarse(ui, tu) {
                 return Ok(());
             }
@@ -954,7 +1019,8 @@ impl World {
                 return Ok(());
             }
             self.usuario_atacado_por_usuario(ui, tu)?;
-            self.users[tu as usize].flags.envenenado = 1;
+            let f = &mut self.users[tu as usize].flags;
+            f.envenenado = f.envenenado.max(intensidad_veneno(sp.envenena));
             self.info_hechizo(ui)?;
             *b = true;
         }
@@ -1261,14 +1327,16 @@ impl World {
             self.npcs[ni as usize].flags.invisible = 1;
             *b = true;
         }
-        if sp.envenena == 1 {
+        if sp.envenena != 0 {
             if !self.puede_atacar_npc(ui, ni)? {
                 *b = false;
                 return Ok(());
             }
             self.npc_atacado(ni, ui)?;
             self.info_hechizo(ui)?;
-            self.npcs[ni as usize].flags.envenenado = 1;
+            let n = &mut self.npcs[ni as usize];
+            n.flags.envenenado = n.flags.envenenado.max(intensidad_veneno(sp.envenena));
+            n.contadores.veneno_restante = crate::ai_npc::VENENO_NPC_TICS;
             *b = true;
         }
         if sp.cura_veneno == 1 {
@@ -1331,6 +1399,7 @@ impl World {
                     self.info_hechizo(ui)?;
                     let n = &mut self.npcs[ni as usize];
                     n.flags.paralizado = 0;
+                    n.flags.inmovilizado = 0; // D-291: el VB6 dejaba la inmovilización.
                     n.contadores.paralisis = 0;
                     *b = true;
                 } else if tipo == npc_type::GUARDIA_REAL as i32
@@ -1345,6 +1414,7 @@ impl World {
                         self.info_hechizo(ui)?;
                         let n = &mut self.npcs[ni as usize];
                         n.flags.paralizado = 0;
+                        n.flags.inmovilizado = 0;
                         n.contadores.paralisis = 0;
                         *b = true;
                     } else {
@@ -1387,8 +1457,18 @@ impl World {
         Ok(())
     }
 
-    /// `HechizoPropNPC` (modHechizos.bas:1116).
+    /// `HechizoPropNPC` más los estados que trae el mismo hechizo (D-291).
     pub fn hechizo_prop_npc(&mut self, h: i16, ni: i16, ui: i16, b: &mut bool) -> VbResult<()> {
+        self.hechizo_prop_npc_base(h, ni, ui, b)?;
+        if *b {
+            let sp = self.hechizo_de(h)?;
+            self.estados_de_hechizo_de_dano_npc(&sp, ni);
+        }
+        Ok(())
+    }
+
+    /// `HechizoPropNPC` (modHechizos.bas:1116).
+    fn hechizo_prop_npc_base(&mut self, h: i16, ni: i16, ui: i16, b: &mut bool) -> VbResult<()> {
         self.npc(ni as i32)?;
         let sp = self.hechizo_de(h)?;
         let elv = self.users[ui as usize].stats.elv;
@@ -1592,11 +1672,58 @@ impl World {
         }
     }
 
+    /// `HechizoPropUsuario` más los estados que trae el mismo hechizo (D-291).
+    pub fn hechizo_prop_usuario(&mut self, ui: i16, b: &mut bool) -> VbResult<()> {
+        let tc = self.users[ui as usize].flags.target_user;
+        self.hechizo_prop_usuario_base(ui, b)?;
+        if *b && tc > 0 && tc != ui {
+            let sp = self.hechizo_de(self.hechizo_seleccionado(ui)?)?;
+            self.estados_de_hechizo_de_dano_usuario(&sp, tc)?;
+        }
+        Ok(())
+    }
+
+    /// D-291: un hechizo de daño (`Tipo=1`) con `Envenena` o `Ceguera` (Tormenta ácida, Rayo
+    /// solar) también envenena o ciega. El VB6 sólo miraba esos campos en los hechizos de estado,
+    /// así que el dato no hacía nada. El ataque ya se registró al aplicar el daño.
+    fn estados_de_hechizo_de_dano_usuario(
+        &mut self,
+        sp: &ao_data::spells::Hechizo,
+        tu: i16,
+    ) -> VbResult<()> {
+        if self.users[tu as usize].flags.muerto != 0 {
+            return Ok(());
+        }
+        if sp.envenena != 0 {
+            let f = &mut self.users[tu as usize].flags;
+            f.envenenado = f.envenenado.max(intensidad_veneno(sp.envenena));
+            self.write_console_msg(1, tu, "¡Te han envenenado!", font::FIGHT);
+        }
+        if sp.ceguera == 1 {
+            let d = duracion_ceguera(self.data.server_ini.intervalos.intervalo_paralizado)?;
+            let t = &mut self.users[tu as usize];
+            t.flags.ceguera = 1;
+            t.counters.ceguera = d;
+            self.write(tu, &ServerPacket::Blind);
+            self.flush_buffer(tu);
+        }
+        Ok(())
+    }
+
+    /// D-291: lo mismo sobre una criatura (sólo el veneno; las criaturas no se ciegan).
+    fn estados_de_hechizo_de_dano_npc(&mut self, sp: &ao_data::spells::Hechizo, ni: i16) {
+        let n = &mut self.npcs[ni as usize];
+        if sp.envenena != 0 && n.flags.npc_active {
+            n.flags.envenenado = n.flags.envenenado.max(intensidad_veneno(sp.envenena));
+            n.contadores.veneno_restante = crate::ai_npc::VENENO_NPC_TICS;
+        }
+    }
+
     /// `HechizoPropUsuario` (modHechizos.bas:1223).
     ///
     /// R-038: los bloques de maná y stamina usan el `daño` que haya quedado de
     /// bloques anteriores (0 si no hubo), como en el original.
-    pub fn hechizo_prop_usuario(&mut self, ui: i16, b: &mut bool) -> VbResult<()> {
+    fn hechizo_prop_usuario_base(&mut self, ui: i16, b: &mut bool) -> VbResult<()> {
         let h = self.hechizo_seleccionado(ui)?;
         let tc = self.users[ui as usize].flags.target_user;
         self.user(tc as i32)?;
@@ -2018,6 +2145,11 @@ impl World {
             }
         }
     }
+}
+
+/// D-291: fuerza del veneno de un hechizo (`Envenena=1..5`). Multiplica el daño de cada tic.
+pub fn intensidad_veneno(envenena: u8) -> u8 {
+    envenena.clamp(1, 5)
 }
 
 #[cfg(test)]

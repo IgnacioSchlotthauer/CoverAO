@@ -219,7 +219,9 @@ impl World {
                 font::VENENO,
             );
             self.users[ui as usize].counters.veneno = 0;
-            let n = self.rng.random_number(1, 5) as i16;
+            // D-291: el veneno de los hechizos fuertes (`Envenena=2..5`) pega más.
+            let fuerza = self.users[ui as usize].flags.envenenado.max(1) as i16;
+            let n = self.rng.random_number(1, 5) as i16 * fuerza;
             let st = &mut self.users[ui as usize].stats;
             st.min_hp = st.min_hp.checked_sub(n).ok_or(VbError::Overflow)?;
             if st.min_hp < 1 {

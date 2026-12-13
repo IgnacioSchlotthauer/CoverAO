@@ -49,6 +49,11 @@ fn signos(h: i32) -> (i16, i16) {
     }
 }
 
+/// D-291: cada cuántos tics de IA (~380 ms) pega el veneno a una criatura (~3 s).
+pub const VENENO_NPC_CADA: i16 = 8;
+/// D-291: cuánto dura el veneno en una criatura, en tics de IA (~30 s).
+pub const VENENO_NPC_TICS: i16 = 80;
+
 impl World {
     /// `PuedeNpc` (GameLogic.bas:1229). Sin chequeo de límites (error 9 fuera del mapa).
     pub fn puede_npc(&self, map: i16, x: i16, y: i16) -> VbResult<bool> {
@@ -225,6 +230,32 @@ impl World {
         }
     }
 
+    /// D-291: veneno en criaturas. El VB6 marcaba `Envenenado` y no hacía nada; acá cada
+    /// [`VENENO_NPC_CADA`] tics de IA saca `1..5 × fuerza` más medio por ciento de la vida máxima
+    /// por punto de fuerza, durante [`VENENO_NPC_TICS`] tics. No mata: deja al menos 1 de vida
+    /// (la muerte por veneno no tiene a quién darle la experiencia).
+    pub fn efecto_veneno_npc(&mut self, ni: i16) {
+        let fuerza = self.npcs[ni as usize].flags.envenenado as i32;
+        if fuerza == 0 {
+            return;
+        }
+        let tirada = self.rng.random_number(1, 5);
+        let n = &mut self.npcs[ni as usize];
+        if n.contadores.veneno_restante <= 0 {
+            n.flags.envenenado = 0;
+            n.contadores.veneno = 0;
+            return;
+        }
+        n.contadores.veneno_restante -= 1;
+        n.contadores.veneno += 1;
+        if n.contadores.veneno < VENENO_NPC_CADA {
+            return;
+        }
+        n.contadores.veneno = 0;
+        let dano = tirada * fuerza + n.stats.max_hp * fuerza / 200;
+        n.stats.min_hp = (n.stats.min_hp - dano).max(1);
+    }
+
     /// `npcataca_Timer` (frmMain.frm:730).
     pub fn npc_ataca_timer(&mut self) {
         for i in 1..=self.last_npc {
@@ -255,6 +286,7 @@ impl World {
         if !self.npcs[ni as usize].flags.npc_active {
             return Ok(());
         }
+        self.efecto_veneno_npc(ni);
         if self.npcs[ni as usize].flags.paralizado == 1 {
             self.efecto_paralisis_npc(ni);
             return Ok(());

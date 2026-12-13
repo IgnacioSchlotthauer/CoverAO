@@ -58,6 +58,9 @@ pub struct NpcStats {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct NpcCounters {
     pub paralisis: i16,
+    /// D-291: tics de IA que le quedan al veneno y tics desde el último daño.
+    pub veneno_restante: i16,
+    pub veneno: i16,
     pub tiempo_existencia: i32,
 }
 

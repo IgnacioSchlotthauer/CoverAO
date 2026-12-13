@@ -45,7 +45,7 @@ pub struct Portal {
 }
 
 impl World {
-    fn baldosa_para_portal(&self, map: i16, x: i16, y: i16) -> bool {
+    pub fn baldosa_para_portal(&self, map: i16, x: i16, y: i16) -> bool {
         if !self.in_map_bounds(map, x, y) || !self.legal_pos(map, x, y, false, true).unwrap_or(false) {
             return false;
         }
