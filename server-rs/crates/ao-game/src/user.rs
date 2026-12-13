@@ -344,6 +344,8 @@ pub struct UserCounters {
     /// D-285: crédito en ms del control de velocidad de caminata y `tactual()` del último paso.
     pub paso_credito: i32,
     pub paso_ultimo: i32,
+    /// `tactual()` del último "no sabés usar tu barco" al caminar hacia el agua (D-290).
+    pub aviso_barco: i32,
 }
 
 /// `tFacciones` (Declares.bas:1134).

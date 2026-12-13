@@ -852,6 +852,32 @@ fn montado_bajo_techo_o_en_dungeon_se_baja() {
     assert_eq!(t.1, 1);
 }
 
+/// D-290: se baja una baldosa antes de la puerta (al pisar la baldosa de afuera mirando hacia
+/// la casa), no recién en el umbral.
+#[test]
+fn montado_se_baja_una_baldosa_antes_de_la_puerta() {
+    let mut s = Srv::nuevo("");
+    let (r, c, ui, _) = jinete(&mut s, 1);
+    let (p, h) = puerta(&s, 1);
+    let (dx, dy) = match h {
+        x if x == NORTH as i32 => (0, -1),
+        x if x == EAST as i32 => (1, 0),
+        x if x == SOUTH as i32 => (0, 1),
+        _ => (-1, 0),
+    };
+    let atras = WorldPos { map: p.map, x: p.x - dx, y: p.y - dy };
+    if !s.w.legal_pos(1, atras.x, atras.y, false, true).unwrap_or(false) || s.w.tile(1, atras.x, atras.y).unwrap().trigger >= 20 {
+        panic!("la puerta de prueba no tiene una baldosa libre detrás");
+    }
+    s.llevar(ui, atras);
+    montar(&mut s, ui);
+    toggles(&mut s, c);
+    let m = caminar(&mut s, &r, c, h);
+    assert_eq!(s.w.users[ui as usize].pos, p, "quedó afuera, en la baldosa de la puerta");
+    assert_eq!(s.w.users[ui as usize].flags.montando, 0);
+    assert!(dice(&m, "bajo techo"), "{m:?}");
+}
+
 #[test]
 fn sin_desmontar_automatico_sigue_montado() {
     let mut s = Srv::nuevo("desmontar_automatico = false");

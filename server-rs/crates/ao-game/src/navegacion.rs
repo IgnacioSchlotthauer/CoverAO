@@ -215,16 +215,29 @@ impl World {
             match self.barco_para_navegar(ui) {
                 Some(s) => self.subir_al_barco(ui, s)?,
                 None => {
-                    if self.users[ui as usize].invent.object.iter().any(|o| {
-                        o.amount > 0
-                            && self.obj(o.obj_index).is_ok_and(|d| d.obj_type == ot::OT_BARCOS)
-                    }) {
-                        self.write_console_msg(
-                            1,
-                            ui,
-                            "No tenés suficientes conocimientos para usar tu barco.",
-                            font::INFO,
-                        );
+                    // D-290: el barco que menos skill pide, para decir cuánto falta; el aviso sale
+                    // como mucho cada 5 segundos (antes, uno por cada paso contra la costa).
+                    let min = self.users[ui as usize]
+                        .invent
+                        .object
+                        .iter()
+                        .filter(|o| o.amount > 0)
+                        .filter_map(|o| self.obj(o.obj_index).ok().filter(|d| d.obj_type == ot::OT_BARCOS))
+                        .map(|d| d.min_skill)
+                        .min();
+                    let t = self.tactual();
+                    let ultimo = self.users[ui as usize].counters.aviso_barco;
+                    if let Some(min) = min {
+                        if ultimo == 0 || t.wrapping_sub(ultimo) >= 5000 {
+                            self.users[ui as usize].counters.aviso_barco = if t == 0 { 1 } else { t };
+                            let u = &self.users[ui as usize];
+                            let nav = u.stats.user_skills[(ao_data::consts::skill::NAVEGACION - 1) as usize];
+                            let hace_falta = (min as f64 * crate::trabajo::mod_navegacion(u.clase) as f64).ceil() as i32;
+                            let msg = format!(
+                                "No tenés suficientes conocimientos para usar tu barco: necesitás {hace_falta} puntos en Navegación (tenés {nav})."
+                            );
+                            self.write_console_msg(1, ui, &msg, font::INFO);
+                        }
                     }
                 }
             }
@@ -274,7 +287,12 @@ impl World {
             return Ok(());
         }
         let p = self.users[ui as usize].pos;
-        let techo = trigger_bajo_techo(self.tile(p.map, p.x, p.y)?.trigger);
+        // D-290: también si la baldosa siguiente (hacia donde mira) es techada: se baja una
+        // baldosa antes de la puerta en vez de en el umbral.
+        let mut sig = p;
+        head_to_pos(self.users[ui as usize].ch.heading as i32, &mut sig);
+        let techo = trigger_bajo_techo(self.tile(p.map, p.x, p.y)?.trigger)
+            || self.tile(sig.map, sig.x, sig.y).is_ok_and(|t| trigger_bajo_techo(t.trigger));
         let dungeon = self.map_info(p.map)?.zona.trim().eq_ignore_ascii_case("DUNGEON");
         if !techo && !dungeon {
             return Ok(());
