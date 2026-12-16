@@ -1379,7 +1379,7 @@ impl World {
                     5 if self.opts.pocion_violeta_cura_veneno => {
                         // D-072: como en AO (ao-libre InvUsuario.bas:1897-1902, `otCuraVeneno`)
                         // cura el veneno, no exige parálisis y se gasta siempre.
-                        if self.users[ui as usize].flags.envenenado == 1 {
+                        if self.users[ui as usize].flags.envenenado != 0 {
                             self.users[ui as usize].flags.envenenado = 0;
                             self.write_console_msg(
                                 1,

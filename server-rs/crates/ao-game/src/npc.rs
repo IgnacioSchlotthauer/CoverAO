@@ -58,6 +58,9 @@ pub struct NpcStats {
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct NpcCounters {
     pub paralisis: i16,
+    /// D-291: tics de IA que le quedan al veneno y tics desde el último daño.
+    pub veneno_restante: i16,
+    pub veneno: i16,
     pub tiempo_existencia: i32,
 }
 
@@ -231,6 +234,12 @@ impl World {
         n.npc_type = vl(&g("NpcType"))?;
         n.ch.body = vi(&g("Body"))?;
         n.ch.head = vi(&g("Head"))?;
+        // D-290: equipo a la vista (no existe en el VB6, que manda 0): índices de `armas.dat`,
+        // `escudos.dat` y `Cascos.ind` del cliente, como `WeaponAnim`/`ShieldAnim`/`CascoAnim`
+        // de un jugador. Sin la clave, 0 (nada), como antes.
+        n.ch.weapon_anim = vi(&g("Arma"))?;
+        n.ch.shield_anim = vi(&g("Escudo"))?;
+        n.ch.casco_anim = vi(&g("Casco"))?;
         n.ch.heading = vl(&g("Heading"))?;
         n.attackable = vb(&g("Attackable"))?;
         n.comercia = vi(&g("Comercia"))?;
@@ -340,9 +349,9 @@ impl World {
                 heading: crate::send::to_u8(n.ch.heading),
                 x: crate::send::to_u8(x as i32),
                 y: crate::send::to_u8(y as i32),
-                weapon: 0,
-                shield: 0,
-                helmet: 0,
+                weapon: n.ch.weapon_anim,
+                shield: n.ch.shield_anim,
+                helmet: n.ch.casco_anim,
                 fx: 0,
                 fx_loops: 0,
                 name: n.name.clone(),
@@ -369,9 +378,9 @@ impl World {
                 body,
                 head,
                 heading: crate::send::to_u8(heading),
-                weapon: 0,
-                shield: 0,
-                helmet: 0,
+                weapon: c.weapon_anim,
+                shield: c.shield_anim,
+                helmet: c.casco_anim,
                 fx: 0,
                 fx_loops: 0,
             };

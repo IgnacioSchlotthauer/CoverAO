@@ -2823,6 +2823,65 @@ mapa 184; el NPC180 no existe en NPCs.dat). El test `cliente_falso_crea_camina_y
 
 Las "invasiones" que pidió el usuario son jugadores que entran a atacar una ciudad enemiga con algún objetivo, sin aviso ni evento programado. Eso ya lo cubren los guardias defensores (D-240/D-270) y que se los pueda matar (D-281/D-288). El evento de hordas de D-282 queda en el código pero apagado por defecto (`invasiones = false`); el reaparecer de los guardias a los 5 minutos sigue activo.
 
+## D-290 — Guardias de clase en vez de guardias genéricos (pedido del dueño del juego)
+
+"Los guardias de facciones no tienen que existir, tienen que existir NPC de clases adecuadas y
+vestidos adecuados para pelear." Ya no hay "Guardia de la Sagrada Orden/del Caos/de la Milicia":
+cada facción tiene las 8 clases (Guerrero, Paladín, Cazador, Asesino, Mago, Clérigo, Druida,
+Bardo). Números: Sagrada Orden 6, 49, 185, 186, 86/87, 81/82, 83/84/85, 187; Caos 13, 188, 189,
+190, 111, 110, 191, 192; Milicia 138, 182, 181, 183, 177, 178, 184 (antes Gladiador), 179. Los
+87 puestos de los guardias genéricos (6, 49, 13, 138) se repartieron rotando entre las clases de
+pelea de su facción, en el mismo lugar; los magos, clérigos y druidas que ya estaban siguen ahí.
+
+- Servidor: `NPCs.dat` acepta `Arma`, `Escudo` y `Casco` (índices de `armas.dat`, `escudos.dat` y
+  `Cascos.ind`, como el `Anim` de un arma/escudo/casco de `obj.dat`): el NPC aparece con ese
+  equipo a la vista (`CharacterCreate`/`CharacterChange`). Sin la clave, nada (como el VB6).
+- Aspecto: cuerpo de la armadura de 2ª jerarquía de su clase y facción (Imperial 156/163/164,
+  Caos 232/165/155, Milicia 447/420/217) y cabeza de la raza que mejor rinde en esa clase (orco
+  el guerrero, drow el asesino, elfo cazador/druida/bardo, humano paladín/mago/clérigo).
+- Pelea (dentro de D-270, letal por debajo de 40): guerrero 6000 de vida, golpe 50-65, sólo
+  Inmovilizar; paladín 5500, 40-55, Misil mágico (92); cazador 4500, 25-40 de cerca y Flecha de
+  la Guardia (126, 45-60) a distancia; asesino 4500, 50-65 y envenena (`Veneno=1`); mago 3500,
+  20-30 y Descarga de la Guardia (127, 65-80); clérigo 4500, 30-45, Castigo (125); druida 4000,
+  30-45, Ira de la Naturaleza (128, 60-75); bardo 4000, 30-45, Misil mágico. Todos con Inmovilizar.
+  Castigo de la Guardia baja de 60-75 a 55-70.
+- Medido (`tests/guardias.rs`, las 8 clases): guerrero 39 y mago 30 mueren en 3,0-3,6 s; un
+  guerrero 40 con equipo de tienda aguanta 27-54 s contra uno y 12-26 s contra dos; un mago 40,
+  6-13 s contra uno y 3,0-5 s contra dos (el umbral pasa de "> 3 s" a "≥ 3 s": con dos guardias
+  que abren con un hechizo a la vez muere en el segundo turno de golpes).
+Tests: `los_guardias_de_faccion_tiran_hechizos_moderados` (tabla de clases),
+`por_debajo_del_nivel_40_un_golpe_y_un_hechizo` y `un_nivel_40_con_equipo_de_tienda_da_pelea`
+con las 8 clases.
+
+## D-291 — Hechizos que el dato pedía y el servidor no aplicaba
+
+Prueba nueva `ao-server/tests/hechizos_por_clase.rs`, con la configuración de producción y los datos
+como se despliegan:
+- cada hechizo que puede aprender cada una de las 18 clases (por los pergaminos de `obj.dat` y sus
+  `CP`), sobre un jugador aliado o enemigo, sobre una criatura y sobre el terreno (~1250 casos);
+- cada hechizo que tiene alguna criatura en `NPCs.dat`, tirado sobre un jugador y sobre otra criatura.
+
+Arreglos (todos venían del VB6 original):
+- `Envenena=2` (Envenenar, 4) y `Envenena=5` (Veneno crítico, 64) no envenenaban: el código sólo
+  aceptaba 1. Ahora el valor es la fuerza del veneno (1 a 5) y multiplica el daño de cada tic.
+- Los hechizos de daño con un estado (Tormenta ácida 57 con `Envenena`, Rayo solar 77 con `Ceguera`)
+  sólo dañaban: ahora también envenenan o ciegan, sobre jugadores y (el veneno) sobre criaturas.
+- El veneno en criaturas no hacía nada. Ahora cada ~3 s saca `1..5 × fuerza` más 0,5 % de la vida
+  máxima por punto de fuerza, dura ~30 s y no mata (deja 1 de vida: no hay a quién darle la
+  experiencia). Constantes `VENENO_NPC_CADA` y `VENENO_NPC_TICS` en `ai_npc.rs`.
+- Remover parálisis sobre una mascota o un guardia de la propia facción sacaba la parálisis pero no
+  la inmovilización.
+- Las criaturas que tiran Paralizar, Inmovilizar o Tornado a otra criatura (guardias contra bichos,
+  mascotas) perdían el turno: `NpcLanzaSpellSobreNpc` sólo aplicaba daño. Ahora paralizan o
+  inmovilizan, respetando `AfectaParalisis`.
+- "Terror" del Rey Dragón (66) no hacía nada: los hechizos de criaturas no miraban `SubeFU`,
+  `SubeAG` ni `SubeSta`. Ahora baja fuerza y agilidad (vuelven solas, como los de jugadores) y energía.
+- Ely (NPC 88) cura y el mensaje decía "te ha quitado N puntos de vida"; ahora dice "te ha curado".
+
+Quedan sin efecto, para decidir: Resucitar familiar o mascota (79, `ResucitaFamiliar`), Prevención
+del mal (90, sin efecto y 9999 de maná) y Arma mágica (91, `Creatipo`), cuyos pergaminos no vende
+nadie; Señal a tu mascota (61) y Detectar invisibilidad (62) en las criaturas.
+
 ## C-184 — Cliente al paso del servidor: costa, montura y control de velocidad (D-283..D-286)
 
 - Costa (D-284): `posicion_legal` deja mandar el paso de tierra al agua o del agua a la tierra
