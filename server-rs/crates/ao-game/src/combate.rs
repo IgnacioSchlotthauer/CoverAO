@@ -1051,8 +1051,10 @@ impl World {
             };
             aplicar(&mut absorbido, r);
         }
-        if self.opts.hechizo_defensa {
-            let d = self.users[victima as usize].flags.def_hechizo as i32;
+        // D-261 sólo con una defensa activa: sin ella el daño queda como en el VB6 (puede ser 0,
+        // p. ej. `ModClase` 0 del Mercenario; D-310).
+        let d = self.users[victima as usize].flags.def_hechizo as i32;
+        if self.opts.hechizo_defensa && d != 0 {
             dano = (dano - d).max(1);
         }
         let dano_i = long_to_int(dano)?;

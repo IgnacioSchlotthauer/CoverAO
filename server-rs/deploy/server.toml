@@ -95,6 +95,7 @@ barco_consistente = true         # llegar a tierra termina la navegación; se gu
 navegacion_automatica = true     # caminar al agua con un barco en el inventario sube al barco y caminar a tierra baja (D-284)
 control_velocidad = true         # el servidor rechaza pasos más rápidos que el cliente (con margen); montado se permite un 30 % más (D-285)
 desmontar_automatico = true      # montado, entrar bajo techo (trigger >= 20) o a un dungeon baja de la montura, como V0.9 (D-286)
+combate_sincronizado = true      # paso rechazado por parálisis contesta PosUpdate; caminar descansando sólo deja de descansar; sacar la parálisis saca la inmovilización (D-330)
 
 # [actualizaciones]
 # No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)

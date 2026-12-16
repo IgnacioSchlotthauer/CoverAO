@@ -425,6 +425,11 @@ impl World {
             self.users[ui as usize].flags.paralizado = 0;
             self.write(ui, &ServerPacket::ParalizeOK);
         }
+        if self.opts.combate_sincronizado {
+            // D-330: el VB6 dejaba `Inmovilizado = 1`: paralizado de nuevo con Paralizar, el
+            // resucitado podía girar como si estuviera inmovilizado.
+            self.users[ui as usize].flags.inmovilizado = 0;
+        }
         if self.users[ui as usize].flags.estupidez == 1 {
             self.users[ui as usize].flags.estupidez = 0;
             self.write(ui, &ServerPacket::DumbNoMore);

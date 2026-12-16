@@ -620,6 +620,12 @@ impl World {
                         char_index: ci,
                     },
                 );
+            } else if self.opts.combate_sincronizado && self.users[ui as usize].flags.descansar {
+                // D-330: los clientes no mueven al personaje descansando; el VB6 sí lo movía acá
+                // y quedaban a una baldosa de distancia. Como meditando: sólo deja de descansar.
+                self.users[ui as usize].flags.descansar = false;
+                self.write(ui, &ao_protocol::ServerPacket::RestOK);
+                self.write_console_msg(1, ui, "Has dejado de descansar.", font::INFO);
             } else if !self.paso_permitido(ui) {
                 // D-285: más rápido de lo que camina el cliente.
                 self.write_pos_update(ui);
@@ -656,6 +662,11 @@ impl World {
                 );
             }
             self.users[ui as usize].flags.count_sh = 0;
+            // D-330: si el paso salió antes de que llegara el `ParalizeOK`, el cliente ya movió
+            // al personaje: se le confirma dónde está.
+            if self.opts.combate_sincronizado {
+                self.write_pos_update(ui);
+            }
         }
         if self.users[ui as usize].flags.muerto == 1 {
             self.empollando(ui)?;

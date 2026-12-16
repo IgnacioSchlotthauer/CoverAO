@@ -382,6 +382,13 @@ pub struct GameOptions {
     /// D-286: montado, entrar a una baldosa techada (`Trigger >= 20`) o a un mapa `Zona=DUNGEON`
     /// baja de la montura, como `MoveUserChar` de V0.9. El VB6 deja andar montado bajo techo.
     pub desmontar_automatico: bool,
+    /// D-330: el servidor no deja al cliente con otra posición o estado que el suyo durante la
+    /// pelea. Un paso rechazado por parálisis contesta `PosUpdate` (el cliente ya movió el
+    /// personaje si el `ParalizeOK` llegó después de mandar el paso); caminar descansando sólo
+    /// deja de descansar, como meditando (los dos clientes no mueven el personaje descansando
+    /// y el VB6 lo movía en el servidor: quedaban a una baldosa de distancia); sacar la parálisis
+    /// (poción, muerte) también saca la inmovilización.
+    pub combate_sincronizado: bool,
 }
 
 impl Default for GameOptions {
@@ -476,6 +483,7 @@ impl Default for GameOptions {
             navegacion_automatica: false,
             control_velocidad: false,
             desmontar_automatico: false,
+            combate_sincronizado: false,
         }
     }
 }

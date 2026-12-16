@@ -436,6 +436,9 @@ pub struct Compat {
     /// Bajar de la montura al entrar bajo techo o a un dungeon (D-286).
     #[serde(default = "yes")]
     pub desmontar_automatico: bool,
+    /// Posición y estados del cliente sincronizados durante la pelea (D-330).
+    #[serde(default = "yes")]
+    pub combate_sincronizado: bool,
 }
 
 fn d_torneo_cada_minutos() -> i32 {
@@ -554,6 +557,7 @@ impl Default for Compat {
             navegacion_automatica: true,
             control_velocidad: true,
             desmontar_automatico: true,
+            combate_sincronizado: true,
         }
     }
 }

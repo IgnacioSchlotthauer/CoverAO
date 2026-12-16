@@ -203,7 +203,9 @@ impl World {
         let (par, ceg, est) = {
             let f = &mut self.users[tu as usize].flags;
             f.envenenado = 0;
-            let par = f.paralizado == 1 || f.inmovilizado == 1;
+            // El cliente alterna su parálisis con cada `ParalizeOK`: sólo se manda si estaba
+            // paralizado (una inmovilización vieja que quedó con `Paralizado = 0` no cuenta).
+            let par = f.paralizado == 1;
             f.paralizado = 0;
             f.inmovilizado = 0;
             let ceg = std::mem::take(&mut f.ceguera) != 0;

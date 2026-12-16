@@ -532,3 +532,67 @@ async fn security_ip_una_conexion_por_segundo() {
     let w = handle.shutdown().await;
     assert!(w.ip_intervalos.contains_key("127.0.0.1"));
 }
+
+/// C-185 / D-280: con la cadencia del cliente nuevo (golpe 1,5 s, hechizo 1,4 s y 400 ms de combo
+/// entre los dos, más 60 ms de margen) el servidor real no descarta ningún golpe ni hechizo por
+/// TCP. Con los 600/800 ms que tenía el cliente, la mitad se perdían sin aviso.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn cadencia_del_cliente_nuevo_no_pierde_golpes_ni_hechizos() {
+    let save = std::env::temp_dir().join(format!("coverao-it-cadencia-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&save);
+    let toml = format!(
+        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\nlimite_conexiones_ip = false\ncliente_sin_hogar = false\n",
+        data_dir(),
+        save
+    );
+    let cfg = Config::from_toml(&toml).unwrap();
+    assert!(cfg.compat.combo_estricto);
+    let world = ao_server::build_world(&cfg).unwrap();
+    let listener = net::bind("127.0.0.1:0").await.unwrap();
+    let handle = net::start(world, listener, Timers::default()).unwrap();
+    let addr = handle.local_addr;
+    crear_cuenta(addr, "cadencia", "clave1").await;
+    let (mut a, _, _, _) = crear_pj(addr, "cadencia", "clave1", "Cadencia", 2).await;
+    let (x, y) = pos(&mut a).await;
+    a.send(ClientPacket::CombatModeToggle).await;
+    a.wait_for("modo combate", |p| {
+        matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat == "Has pasado al modo combate.")
+    })
+    .await;
+    // Las constantes de `ao-client/src/hud.rs`.
+    const MARGEN: f64 = 0.060;
+    const GOLPE: f64 = 1.5 + MARGEN;
+    const HECHIZO: f64 = 1.4 + MARGEN;
+    const COMBO: f64 = 0.4 + MARGEN;
+    let t0 = Instant::now();
+    let ahora = || t0.elapsed().as_secs_f64();
+    let (mut prox_golpe, mut prox_hechizo) = (0.0f64, 0.0f64);
+    for i in 0..6 {
+        let golpe = i % 2 == 0;
+        let listo = if golpe { prox_golpe } else { prox_hechizo };
+        let espera = listo - ahora();
+        if espera > 0.0 {
+            tokio::time::sleep(Duration::from_secs_f64(espera)).await;
+        }
+        let t = ahora();
+        a.clear();
+        if golpe {
+            prox_golpe = t + GOLPE;
+            prox_hechizo = prox_hechizo.max(t + COMBO);
+            a.send(ClientPacket::Attack).await;
+            a.wait_for("golpe aceptado", |p| matches!(p, ServerPacket::UpdateSta { .. })).await;
+        } else {
+            prox_hechizo = t + HECHIZO;
+            prox_golpe = prox_golpe.max(t + COMBO);
+            a.send(ClientPacket::CastSpell { spell: 1 }).await;
+            a.send(ClientPacket::WorkLeftClick { x, y, skill: 8 }).await;
+            a.wait_for("hechizo aceptado", |p| {
+                matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat == "No puedes atacarte a vos mismo.")
+            })
+            .await;
+        }
+    }
+    drop(a);
+    handle.shutdown().await;
+    let _ = std::fs::remove_dir_all(&save);
+}

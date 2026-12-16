@@ -2885,3 +2885,192 @@ las cuatro ciudades grandes, juntos en una casa grande.
 - Tiama 218: 51 (44,54), 46 (46,54). Salen los ocho del templo.
 Los 46 de las avanzadas y valles (769, 770, 778, 815) quedan como vendedores de soporte.
 Baldosas libres bajo el mismo techo, a 3 o más de la puerta, sin NPC al lado. Tests sin cambios.
+
+## D-301 — Pergaminos de mago y versiones para bajos (datos, PLAN-COMBATE 1.1)
+
+**Pergaminos.** `CPn` de `obj.dat` son las clases que **no** pueden usar el objeto
+(VB6 `ClasePuedeUsarItem`, InvUsuario.bas:58; con `clases_prohibidas_v09` el servidor también lo
+mira al aprender el hechizo, D-143). Las clases con maná son Clérigo, Mago, Asesino, Bardo, Druida,
+Paladín y Nigromante. Referencias: `ClasesProhibidas` de V0.9 (obj.dat) y la wiki de Expansiones
+(`wiki_magia.jpg`: tablas "Hechizos de Mago", "de Nigromante", "Ofensivos" y "Defensivos").
+
+| Pergamino | V0.9 | Expansiones | Ahora |
+|---|---|---|---|
+| 1151 Lamento de la Banshee, 759 Incinerar, 758/871 Materializar | sólo Mago ("(Magos)") | Hechizos de Mago | `CP1..17` = todas menos Mago; nombre "(Magos)"; vende el 47 |
+| 570 Lluvia de Mosquitos, 539 Implorar Ayuda, 665 Portal Planar, 532 Apocalipsis, 647 Juicio Final | Mago y Nigromante | Mago (y Nigromante, salvo 539 y 647) | `CP1..16` = todas menos Mago y Nigromante (el 647 tenía `CP1=Paladin`, `CP2=9`); nombre "(Magos y Nigromantes)"; venden el 47 y el 61 |
+| 568 Implosión | prohíbe Asesino, Paladín y las clases sin maná | Mago y Nigromante | `CP1..13` como V0.9 (la aprenden Clérigo, Mago, Bardo, Druida, Nigromante); venden el 47 y el 61 |
+
+Las listas de clases usan los nombres de `LISTA_CLASES` (GLADIADOR, MERCENARIO), así valen con y sin
+`clases_prohibidas_v09`. Vendedores (de menor a mayor precio):
+- 51 Hechizos Generales (18): 199, 197, 202, 204, 1169, 205, 397, 471, 361, 542, 567, 541, 1170, 531, 760, 1152, 1178, 761.
+- 46 Hechizos de Soporte (18): 200, 201, 207, 396, 470, 203, 395, 319, 318, 394, 206, 363, 530, 364, 537, 538, 536, 1153.
+- 47 Hechizos de Mago (11): 570, 758, 871, 539, 1282, 532, 759, 568, 647, 1151, 665.
+- 61 Hechizos de Nigromante (8): 1173, 1172, 570, 539, 532, 568, 647, 665.
+Los de clase (154, 156, 104, 157) no cambian. Todo lo que se vendía se sigue vendiendo.
+Restricciones de V0.9 que **no** se pasaron (Expansiones los lista como generales): Resucitar sólo
+Clérigo/Nigromante; Envenenar, Ceguera, Detectar Invisibilidad, Llamados y Elementales sin Asesino
+ni Paladín; Desatar la Ira y Maldición (no están en la wiki) sin Asesino ni Paladín.
+
+**Versiones para bajos.** El cliente ya trae, sin usar, los cuerpos cortos de seis ropas de
+Expansiones (cuerpos 426-431 y 479, mismos gráficos en `forkx`; los íconos son los de su
+`locale_obj_es.ind`). Se crean con el mismo número que en Expansiones, copiando todo del alto
+(stats, nivel, `CPn`, materiales) más `RazaEnana=1`:
+
+| Nuevo | Alto | Cuerpo | Ícono | Dónde |
+|---|---|---|---|---|
+| 518 Túnica Dorada (Bajos) | 519 | 428 | 31927 | `ObjSastre.dat` |
+| 356 Armadura de Pieles (Bajos) | 872 | 431 | 13910 | `ArmadurasHerrero.dat` |
+| 1017 Armadura de Nigromante (Bajos) | 903 | 427 | 31900 | `ArmadurasHerrero.dat` |
+| 1101 Armadura de Placas Dorada (RM +10) (Bajos) | 1093 | 426 | 31873 | `ArmadurasHerrero.dat` |
+| 369 Armadura de Asesino (Bajos) | 237 | 430 | 31954 | sin vender: los 11 herreros de armaduras tienen los 25 lugares llenos |
+| 1022 Cota de Mallas (Bajos) | 359 | 479 | 5755 | sin vender (ídem) |
+
+Siguen sin versión para bajos (no hay cuerpo corto que corresponda): Túnica de Mago (196), de
+Aprendiz, Ceremonial, de Monje, Infernal, de las Penumbras, de Nigromante (1089), de Clérigo (1231),
+de Absorción Mágica RM +5, Coraza Clerical, Ropaje Reforzado, Cotas de Bandas Ocre, Armadura de
+Placas Azul/Roja, Escarlata, Completa Murex, Cuero Endurecido (y RM +10), Cota de Mallas +1,
+Indumentaria de Minero, Vestimenta de Ostentación, Pantalones Arábicos, trajes de noble/Duque/
+Conde/Marqués/Estival/Arlequín/Tabernero/Burguesa, Vestimentas de Noble, vestidos de mujer y las
+Vestimentas Tribales. Test: `oficios_v09` cuenta 22 recetas de sastrería (antes 21).
+
+## D-310 — Auditoría de fórmulas de combate contra el VB6 (PLAN-COMBATE 1.2)
+
+Se revisaron línea por línea contra `Servidor/Codigo` las fórmulas de pelea: poder de ataque y
+evasión (armas, proyectiles, sin arma, escudo; SistemaCombate.bas:42-130), chance de golpe
+usuario→NPC, NPC→usuario y entre usuarios con el rechazo del escudo (:126-206, :814-876),
+`CalcularDaño` (:209-299, con `ModifClase As Single`), daño contra NPC y experiencia
+(`UserDañoNpc`, `CalcularDarExp`, :302-336, :1352-1378), defensa por parte del cuerpo
+(`NpcDaño` :365-422, `UserDañoUser` :915-996 con el `Refuerzo` restado dos veces), mata dragones,
+puesto de entrenamiento, apuñalar (Trabajo.bas:1169-1218), parálisis por artes marciales, veneno
+(arma <60, NPC <30, `EfectoVeneno` 1-5), daño y curación mágicos contra NPC y usuarios (nivel,
+báculo, laúd/flauta, defensa mágica de casco y anillo, `DañoMagico` del arma de la víctima,
+modHechizos.bas:1116-1562), hechizos de NPC (:36-148), duraciones de parálisis, ceguera y
+estupidez, `PuedeLanzar` y cobro de maná/energía (incluida la flauta del druida), subida de nivel
+(`CheckUserLevel`), experiencia por matar a un usuario (`ActStats`) y el gasto de flechas
+(Protocol.bas:2393-2497). Todo coincide con el VB6 salvo un efecto lateral de D-261:
+
+- **Arreglado**: con `[compat] hechizo_defensa` activa, `UserDañoUser` hacía `max(daño − def, 1)`
+  aunque la víctima no tuviera ninguna defensa de hechizo, así que el golpe que en el VB6 queda en
+  0 (absorción igual al golpe, o `ModClase` 0 del Mercenario) pasaba a sacar 1. Ahora el piso de 1
+  sólo se aplica con una defensa activa (`def_hechizo ≠ 0`). Ej.: golpe 39 contra 39 absorbidos:
+  antes 1, ahora 0 como el VB6; con defensa +10 y golpe 37: 27 (sin cambios).
+
+Tests con números calculados a mano siguiendo el VB6, cada uno con su `archivo:línea`:
+`crates/ao-server/tests/formulas_combate.rs` (22 tests).
+
+Quedan anotadas para 2.1/2.2 (no son errores de la migración, el VB6 hace lo mismo):
+
+- `UsuarioImpacto` (:861) divide `0/0` cuando la víctima tiene escudo y Defensa con escudos y
+  Tácticas en 0: en el VB6 es error 6 y el golpe fallado se corta; el port devuelve el mismo
+  error (lo tienen los personajes nuevos con escudo).
+- Mercenario y Sastre no tienen entradas en `Balance.dat` (ni en `datos-editados`): todos sus
+  modificadores valen 0 ⇒ evasión y poder de ataque 0 y **daño físico 0**. Nigromante no tiene
+  `MODDAÑOWRESTLING` (0 sin arma).
+- Con `instrumentos_v09` (D-142, activa en producción) cualquier clase con el "Laúd" 469 en el
+  inventario hace ×1,04 de daño mágico (en el VB6, el laúd mágico 696 equipado como anillo).
+- `CalcularDaño` usa `Single`: Paladín 0,925 y Guerrero 1,1 redondean distinto que con Double
+  (18,5 → 19, 16,5 → 17); se respeta.
+
+## D-320 — Matriz de enfrentamientos 1 vs 1 (PLAN-COMBATE 1.3)
+
+Simulador de duelos sobre el servidor real: `crates/ao-server/tests/matriz_combate.rs`. Crea los
+personajes por paquetes (`LoginNewChar`), los sube de nivel con `check_user_level`, los equipa
+con lo mejor que vende algún NPC y acepta el `EquipItem` real, aprende los pergaminos de daño con
+`UseItem` y pelea con `Walk`/`ChangeHeading`/`Attack`, `CastSpell` + `WorkLeftClick` y flechas,
+con reloj simulado y los intervalos de `Server.ini`. 12 clases de combate × niveles 1, 15, 30,
+40 y 50 × con y sin pociones, más razas (niv 40) y trabajadores (niv 30): 822 celdas × 20 duelos
+con semillas repetibles, 545 s en release. El humo (`humo_duelos_por_paquetes`) corre en
+`cargo test`; la matriz con
+`cargo test --release -p ao-server --test matriz_combate -- --ignored --nocapture matriz_completa`.
+Informe en `docs-migracion/MATRIZ-COMBATE.md` (datos crudos en `MATRIZ-COMBATE-datos.md`).
+
+No apareció ningún error de la migración en la pelea: sin daño negativo, sin hechizos que
+fallen en silencio, sin 0 % de acierto, una flecha por disparo y la vida perdida coincide con el
+daño informado. Sólo test y documentación; no se tocó código del juego.
+
+Para 2.1/2.2 (dato original o VB6, detalle y `archivo:línea` en el informe):
+- Mercenario y Sastre sin `Balance.dat` (D-310): 0–4 % de victorias, 49 HP a nivel 30.
+- *Proyectil mágico* 30-10 con 0 de maná: one-shots en nivel 1 y spam gratis; Apocalipsis 85-80.
+- *Túnica de Nigromante* (def. 30–35) sin nivel ni clase, en venta: la usan todos desde nivel 1.
+- Mago la clase de maná más débil desde nivel 15 (27–38 %; 0/20 contra Guerrero, Paladín y
+  Cazador desde niv 30, evasión 0,2); Ladrón 12 %; Paladín, Cazador y Guerrero 70–91 %.
+- Pociones: la roja cada 450 ms (o 125 ms en el servidor) supera el DPS de Ladrón, Mago y
+  Mercenario ⇒ empates de 300 s en sus espejos; el Mago se queda sin energía (StaRequerido 70).
+- VB6 copiado fiel: desarmar a cualquiera hasta el 40 % de los golpes (Trabajo.bas:1492-1541),
+  golpes de 0 (SistemaCombate.bas:963-964), el maná máximo que queda en el slot del personaje
+  anterior (TCP.bas:386-401, 1308-1356), el hechizo número 36 que echa al jugador
+  (modHechizos.bas:208-212), `MODEVASION` Carpintero = 10.
+
+## D-330 — Mecánicas de combate contra el VB6 (PLAN-COMBATE 1.4, `[compat] combate_sincronizado`)
+
+Auditoría de golpe, flechas, hechizos, estados, muerte y movimiento durante la pelea contra
+`SistemaCombate.bas`, `modHechizos.bas`, `Protocol.bas` (`HandleAttack`, `HandleWalk`,
+`HandleWorkLeftClick`, `HandleChangeHeading`) y el cliente VB6 (`MoveTo`, `ParalizeOK`,
+`clsEngineDX8`). Tests nuevos en `tests/combate_mecanicas.rs` (por `World::data`, paquetes reales)
+y uno por TCP en `tests/fake_client.rs`.
+
+Arreglos:
+- Paso rechazado por parálisis sin respuesta (VB6): si el `Walk` salió antes de que llegara el
+  `ParalizeOK`, el cliente ya había movido al personaje y quedaba una baldosa corrido de lo que
+  veía el resto (los golpes y los clics salían de otra baldosa). Con la opción se contesta
+  `PosUpdate`. Test `paralizar_avisa_una_vez_y_se_va_con_el_tiempo`.
+- Caminar descansando: el VB6 movía al personaje en el servidor y los dos clientes (VB6 y nuevo) no
+  lo mueven descansando: quedaban a una baldosa. Con la opción, como meditando, el paso sólo deja de
+  descansar (`RestOK`). Tests `caminar_descansando_solo_deja_de_descansar`,
+  `sin_combate_sincronizado_se_camina_descansando_y_paralizado_no_hay_posupdate`.
+- `Inmovilizado = 1` que quedaba después de la poción violeta o de morir (el VB6 sólo baja
+  `Paralizado`): paralizado de nuevo con Paralizar podía girar como inmovilizado. Con la opción
+  se baja también. Test `morir_inmovilizado_saca_la_inmovilizacion`.
+- `sanar_estados` (D-145, Sanar de V0.9) mandaba `ParalizeOK` con esa inmovilización vieja
+  aunque no estuviera paralizado; el cliente alterna su estado con cada `ParalizeOK` y quedaba
+  "paralizado" sin poder caminar. Ahora sólo si `Paralizado = 1` (error del port, sin opción).
+  Test `sanar_no_manda_paralize_si_no_estaba_paralizado`.
+- Guardias defensores (D-240) inmovilizados giraban y pegaban al que tuvieran al lado; los NPC del
+  VB6 inmovilizados sólo pegan hacia donde miran (`AI_NPC.bas:71`). Inmovilizar a un guardia vuelve
+  a servir para pegarle de costado. Test `guardia_inmovilizado_solo_pega_hacia_donde_mira`.
+- Cliente nuevo: ver C-185 (golpes y hechizos que el servidor descartaba en silencio).
+
+Iguales al VB6, con test: el golpe va sólo a la baldosa hacia donde mira, nunca en diagonal ni a
+dos (`el_golpe_solo_va_hacia_donde_mira`, `no_se_pega_en_diagonal_ni_a_dos_baldosas`); muertos no
+pegan ni reciben; en mapa `Pk=1` "zona segura"; la muerte (mensaje, `ContarMuerte`, experiencia)
+una sola vez (`la_muerte_se_cuenta_una_sola_vez`); golpear saca de ocultarse y al golpeado de
+meditar; hechizo con clic fuera de `RANGO_VISION` no gasta maná, a un muerto tampoco; parálisis:
+un solo `ParalizeOK` al empezar (re-paralizar no manda otro) y uno al terminar
+`IntervaloParalizado`; remover parálisis (se puede lanzar paralizado); caminar contra una baldosa
+ocupada contesta `PosUpdate`; flechas: sin munición "No tenés municiones." (y desequipa el arco), el
+arco no golpea cuerpo a cuerpo, una flecha por tiro aunque falle o vaya a una baldosa vacía, al
+lado se puede tirar, el intervalo de flechas, al terminarse queda sin munición equipada (a un
+espíritu no gasta); veneno mata una vez; invisible se le pega si se sabe dónde está y al morir deja
+de serlo; el que se fue del mapa no recibe golpes ni hechizos.
+
+Velocidad (D-285) contra el cliente VB6: `engineBaseSpeed = 0.018` y 8 px por cuadro ⇒ 32 px en
+222 ms a pie; montado `+0.004` ⇒ 182 ms. El paso termina al llegar a 32 px y el siguiente sale en
+el cuadro siguiente, así que nunca baja de eso. 200/153 ms con ráfaga de 6 lo cubren con jitter de
+red de 60 ms: `el_control_de_velocidad_no_frena_al_cliente_vb6` (120 pasos a pie y montado).
+
+Igual al VB6 pero raro para los jugadores (sólo informe, sin cambios):
+- `PuedeAtacar` no mira el seguro (ZaMa 2009: "los usuarios pueden atacarse entre sí"): `/SEG` no
+  impide pegarle a un ciudadano; con `alineacion` lo frena el "mismo bando".
+- No hay protección de newbies en PvP (sólo no tiran el inventario al morir).
+- Party y clan no impiden atacarse.
+- Atacar o lanzar estando invisible no lo hace visible (sólo ocultarse se pierde al golpear);
+  lanzar hechizos no saca de ocultarse.
+- Paralizado o inmovilizado se puede pegar y lanzar; paralizado sólo puede girar hacia baldosas
+  bloqueadas.
+- Cualquier anillo con defensa mágica 0 (los "guantes") paraliza al 25 % de los golpes
+  (`DoHandInmo`), a cualquier clase.
+- La flecha a un usuario sólo mira la distancia vertical de la pantalla (`RANGO_VISION_Y`) y
+  `MAXDISTANCIAARCO = 18`; contra NPC hace falta estar lejos en los dos ejes (R-040).
+- Los hechizos de NPC no sacan de meditar; los golpes de NPC sí, según el daño.
+- `Sanar` (curación por tiempo) puede sumar vida en el mismo tick en que el veneno mató.
+
+## C-185 — Cliente nuevo: intervalos de golpe, hechizo y flecha del servidor (D-330)
+
+El cliente tenía los intervalos del cliente viejo (golpe y flecha 600 ms, hechizo 800 ms, 200 ms de
+golpe a hechizo y 300 de hechizo a golpe) y el servidor pide `IntervaloUserPuedeAtacar=1500`,
+`IntervaloLanzaHechizo=1400`, `IntervaloFlechasCazadores=1400` y 400 ms de combo (D-280): el
+segundo golpe o el hechizo que salía antes de tiempo el servidor lo descartaba sin aviso ("tiré el
+hechizo y no salió") y el cursor del hechizo ya se había ido. Ahora `hud.rs` usa esos valores más
+60 ms de margen para la red, y la flecha también espera al golpe y al hechizo (y al revés), como
+pide el servidor. Test por TCP: `cadencia_del_cliente_nuevo_no_pierde_golpes_ni_hechizos`
+(`tests/fake_client.rs`). El cliente VB6 sigue con sus 600/800 ms (no se toca `Cliente/`).

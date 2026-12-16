@@ -1,7 +1,7 @@
 ' Ropa que cose el sastre (skill Sastrería, con el Costurero equipado y pieles)
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumObjs=21
+NumObjs=22
 
 [Obj1] ' Vestimentas de Hombre
 Index=31
@@ -57,11 +57,14 @@ Index=302
 [Obj18] ' Túnica Dorada
 Index=519
 
-[Obj19] ' Túnica de Absorción Mágica (RM +15)
+[Obj19] ' Túnica Dorada (Bajos)
+Index=518
+
+[Obj20] ' Túnica de Absorción Mágica (RM +15)
 Index=1090
 
-[Obj20] ' Túnica de Absorción Mágica (RM +15) (Bajos)
+[Obj21] ' Túnica de Absorción Mágica (RM +15) (Bajos)
 Index=1092
 
-[Obj21] ' Gorro Arcano
+[Obj22] ' Gorro Arcano
 Index=1206

@@ -1397,6 +1397,10 @@ impl World {
                         // inalcanzable.
                         if self.users[ui as usize].flags.paralizado == 1 {
                             self.users[ui as usize].flags.paralizado = 0;
+                            if self.opts.combate_sincronizado {
+                                // D-330: también la inmovilización (el VB6 la dejaba).
+                                self.users[ui as usize].flags.inmovilizado = 0;
+                            }
                             self.write(ui, &ServerPacket::ParalizeOK);
                             self.write_console_msg(
                                 1,
@@ -1418,6 +1422,10 @@ impl World {
                     5 => {
                         if self.users[ui as usize].flags.paralizado == 1 {
                             self.users[ui as usize].flags.paralizado = 0;
+                            if self.opts.combate_sincronizado {
+                                // D-330: también la inmovilización (el VB6 la dejaba).
+                                self.users[ui as usize].flags.inmovilizado = 0;
+                            }
                             self.write(ui, &ServerPacket::ParalizeOK);
                             self.write_console_msg(
                                 1,

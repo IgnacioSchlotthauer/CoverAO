@@ -1,7 +1,7 @@
 ' Armaduras, cascos y escudos que fabrica el herrero (pestaña "Armaduras")
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumArmaduras=46
+NumArmaduras=49
 
 [Armadura1] ' Armadura de Placas Completa +1
 Index=390
@@ -81,62 +81,71 @@ Index=878
 [Armadura26] ' Armadura de Pieles
 Index=872
 
-[Armadura27] ' Armadura de Nigromante
+[Armadura27] ' Armadura de Pieles (Bajos)
+Index=356
+
+[Armadura28] ' Armadura de Nigromante
 Index=903
 
-[Armadura28] ' Armadura de Placas Dorada (RM +10)
+[Armadura29] ' Armadura de Nigromante (Bajos)
+Index=1017
+
+[Armadura30] ' Armadura de Placas Dorada (RM +10)
 Index=1093
 
-[Armadura29] ' Armadura de Cuero Endurecido (RM +10)
+[Armadura31] ' Armadura de Placas Dorada (RM +10) (Bajos)
+Index=1101
+
+[Armadura32] ' Armadura de Cuero Endurecido (RM +10)
 Index=1139
 
-[Armadura30] ' Armadura Legendaria
+[Armadura33] ' Armadura Legendaria
 Index=1211
 
-[Armadura31] ' Armadura Legendaria (Bajos)
+[Armadura34] ' Armadura Legendaria (Bajos)
 Index=1212
 
-[Armadura32] ' Casco Legendario
+[Armadura35] ' Casco Legendario
 Index=1276
 
-[Armadura33] ' Casco Dorado
+[Armadura36] ' Casco Dorado
 Index=661
 
-[Armadura34] ' Casco Pretoriano
+[Armadura37] ' Casco Pretoriano
 Index=990
 
-[Armadura35] ' Casco Nórdico
+[Armadura38] ' Casco Nórdico
 Index=1266
 
-[Armadura36] ' Casco Bifurcado
+[Armadura39] ' Casco Bifurcado
 Index=1078
 
-[Armadura37] ' Casco Vikingo
+[Armadura40] ' Casco Vikingo
 Index=1079
 
-[Armadura38] ' Escudo de Tortuga +1
+[Armadura41] ' Escudo de Tortuga +1
 Index=1007
 
-[Armadura39] ' Escudo de León
+[Armadura42] ' Escudo de León
 Index=658
 
-[Armadura40] ' Escudo de León +1
+[Armadura43] ' Escudo de León +1
 Index=1100
 
-[Armadura41] ' Escudo Mediano
+[Armadura44] ' Escudo Mediano
 Index=1268
 
-[Armadura42] ' Escudo Dual
+[Armadura45] ' Escudo Dual
 Index=1267
 
-[Armadura43] ' Escudo de Torre
+[Armadura46] ' Escudo de Torre
 Index=1003
 
-[Armadura44] ' Escudo de Torre +1
+[Armadura47] ' Escudo de Torre +1
 Index=1002
 
-[Armadura45] ' Escudo de Reflexión (RM +15)
+[Armadura48] ' Escudo de Reflexión (RM +15)
 Index=1088
 
-[Armadura46] ' Escudo Arcano
+[Armadura49] ' Escudo Arcano
 Index=1358

@@ -22,10 +22,17 @@ const PANEL_X: f32 = 560.0;
 const INV: R = r(570.0, 90.0, 200.0, 200.0);
 const MINIMAPA: R = r(566.0, 446.0, 100.0, 100.0);
 
-/// Intervalos del cliente (ms), como los del cliente viejo.
-const INT_ATACAR: f64 = 0.600;
-const INT_FLECHAS: f64 = 0.600;
-const INT_HECHIZO: f64 = 0.800;
+/// Intervalos del cliente (s). Golpe, hechizo y flecha siguen los del servidor (`Server.ini`:
+/// `IntervaloUserPuedeAtacar=1500`, `IntervaloLanzaHechizo=1400`, `IntervaloFlechasCazadores=1400`
+/// y los 400 ms de combo de D-280) más [`MARGEN_RED`]: con los 600/800 ms del cliente viejo
+/// el servidor descartaba en silencio el golpe o el hechizo que llegaba antes (C-185).
+const INT_ATACAR: f64 = 1.500 + MARGEN_RED;
+const INT_FLECHAS: f64 = 1.400 + MARGEN_RED;
+const INT_HECHIZO: f64 = 1.400 + MARGEN_RED;
+/// Espera entre golpe y hechizo (en los dos sentidos), `INTERVALO_COMBO_V09` del servidor.
+const INT_COMBO: f64 = 0.400 + MARGEN_RED;
+/// Para que un paquete que salió a tiempo no llegue antes de hora por la demora de la red.
+const MARGEN_RED: f64 = 0.060;
 const INT_TRABAJO: f64 = 0.700;
 const INT_USAR: f64 = 0.450;
 const INT_USAR_DOBLE: f64 = 0.125;
@@ -172,7 +179,8 @@ impl App {
             return;
         }
         self.iv.atacar = t + INT_ATACAR;
-        self.iv.hechizo = self.iv.hechizo.max(t + 0.2);
+        self.iv.hechizo = self.iv.hechizo.max(t + INT_COMBO);
+        self.iv.flechas = self.iv.flechas.max(t + INT_ATACAR);
         self.enviar(C::Attack);
     }
 
@@ -287,12 +295,16 @@ impl App {
                     return;
                 }
                 self.iv.hechizo = t + INT_HECHIZO;
-                self.iv.atacar = self.iv.atacar.max(t + 0.3);
+                self.iv.atacar = self.iv.atacar.max(t + INT_COMBO);
+                self.iv.flechas = self.iv.flechas.max(t + INT_HECHIZO);
             } else if skill == SKILL_PROYECTILES || skill == SKILL_ARROJADIZAS {
                 if t < self.iv.flechas {
                     return;
                 }
                 self.iv.flechas = t + INT_FLECHAS;
+                // El servidor pide el intervalo de flechas para golpear y para lanzar.
+                self.iv.atacar = self.iv.atacar.max(t + INT_FLECHAS);
+                self.iv.hechizo = self.iv.hechizo.max(t + INT_FLECHAS);
             }
             self.usando_skill = 0;
             self.enviar(C::WorkLeftClick { x, y, skill });
