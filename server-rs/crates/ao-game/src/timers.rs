@@ -41,6 +41,8 @@ impl World {
             }
             self.flush_buffer(ui);
         }
+        // D-350: invocaciones de familiares en curso.
+        self.familiares_juego();
     }
 
     /// `Auditoria_Timer` (frmMain.frm:340), cada 1000 ms: cada 5 ticks llama a
@@ -80,6 +82,7 @@ impl World {
         self.torneos_segundo();
         self.portales_segundo(); // D-250
         self.invasiones_segundo(); // D-281, D-282
+        self.familiares_segundo(); // D-350
     }
 
     /// `ConectarCuenta(i, Account, "ISNOTHING123456789")` tras `/SALIR`: se usa la contraseña

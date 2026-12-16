@@ -182,8 +182,12 @@ impl World {
             }
             true
         } else {
-            c.failed_usage_attempts += 1;
-            if c.failed_usage_attempts == 20 {
+            c.failed_usage_attempts = c.failed_usage_attempts.saturating_add(1);
+            // D-341: el cliente nuevo no se echa (auto-usar de pociones, lag que junta usos):
+            // el uso adelantado sólo se ignora.
+            let perdonar = self.opts.usar_sin_expulsar && self.users[ui as usize].cliente_nuevo;
+            let c = &mut self.users[ui as usize].counters;
+            if c.failed_usage_attempts == 20 && !perdonar {
                 let name = self.users[ui as usize].name.clone();
                 self.send_data(
                     SendTarget::ToAdmins,

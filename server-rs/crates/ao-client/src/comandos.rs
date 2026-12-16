@@ -724,6 +724,9 @@ impl App {
                 }
                 // D-205: /AMIGOS abre la ventana (y el servidor contesta también por consola).
                 "AMIGOS" => self.abrir_amigos(),
+                // D-350: /FAMILIAR abre el panel; con argumentos va al servidor.
+                "FAMILIAR" if !hay => self.abrir_familiar(),
+                "FAMILIAR" => self.comando_extra(format!("FAMILIAR {}", a.trim())),
                 "ADDAMIGO" | "DELAMIGO" | "CASAR" | "ACEPTO" if !hay => self.aviso(format!("Faltan parámetros. Utilice /{} NICKNAME.", cmd.trim_start_matches('/'))),
                 "AMSG" if !hay => self.aviso("Escriba un mensaje."),
                 "DIVORCIO" => {

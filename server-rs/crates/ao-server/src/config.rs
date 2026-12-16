@@ -372,6 +372,9 @@ pub struct Compat {
     /// Misiones de `Dat/Quests.dat` con los gobernadores y la ventana del cliente nuevo (D-190).
     #[serde(default = "yes")]
     pub quests: bool,
+    /// Familiar por clase como en Expansiones (D-350).
+    #[serde(default = "yes")]
+    pub familiares: bool,
     /// Torneos 1 contra 1 en la sala de duelos (D-195).
     #[serde(default = "yes")]
     pub torneos: bool,
@@ -439,6 +442,12 @@ pub struct Compat {
     /// Posición y estados del cliente sincronizados durante la pelea (D-330).
     #[serde(default = "yes")]
     pub combate_sincronizado: bool,
+    /// Errores del VB6 en la pelea: escudo 0/0, stats del slot anterior, hechizo 36 (D-340).
+    #[serde(default = "yes")]
+    pub errores_combate: bool,
+    /// No echar al cliente nuevo por usos de objetos adelantados (D-341).
+    #[serde(default = "yes")]
+    pub usar_sin_expulsar: bool,
 }
 
 fn d_torneo_cada_minutos() -> i32 {
@@ -536,6 +545,7 @@ impl Default for Compat {
             retos: true,
             subastas: true,
             quests: true,
+            familiares: true,
             torneos: true,
             torneo_cada_minutos: d_torneo_cada_minutos(),
             amigos: true,
@@ -558,6 +568,8 @@ impl Default for Compat {
             control_velocidad: true,
             desmontar_automatico: true,
             combate_sincronizado: true,
+            errores_combate: true,
+            usar_sin_expulsar: true,
         }
     }
 }

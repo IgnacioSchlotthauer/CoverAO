@@ -624,10 +624,11 @@ impl World {
     }
 
     /// Laúd mágico: el 696 equipado como anillo (VB6) o, con `instrumentos_v09` (D-142), el
-    /// "Laúd" 469 en el inventario.
+    /// "Laúd" 469 equipado en el lugar del anillo (D-342; antes bastaba tenerlo en el
+    /// inventario y cualquier clase sumaba el ×1,04).
     pub fn tiene_laud_magico(&self, ui: i16) -> bool {
         if self.opts.instrumentos_v09 {
-            self.tiene_objetos(LAUD_V09, 1, ui)
+            self.users[ui as usize].invent.anillo_eqp_obj_index == LAUD_V09
         } else {
             self.users[ui as usize].invent.anillo_eqp_obj_index == LAUDMAGICO
         }
@@ -674,10 +675,10 @@ impl World {
     }
 
     /// Flauta mágica: la 208 equipada como anillo (VB6) o, con `instrumentos_v09` (D-142), la
-    /// "Flauta" 540 en el inventario.
+    /// "Flauta" 540 equipada en el lugar del anillo (D-342).
     pub fn tiene_flauta_magica(&self, ui: i16) -> bool {
         if self.opts.instrumentos_v09 {
-            self.tiene_objetos(FLAUTA_V09, 1, ui)
+            self.users[ui as usize].invent.anillo_eqp_obj_index == FLAUTA_V09
         } else {
             self.users[ui as usize].invent.anillo_eqp_obj_index == FLAUTAMAGICA
         }
@@ -814,6 +815,19 @@ impl World {
     pub fn lanzar_hechizo(&mut self, index: i16, ui: i16) -> VbResult<()> {
         let uh = self.users[ui as usize].stats.hechizo(index as i32)?;
         let sp_v09 = self.hechizo_de(uh)?;
+        // D-350: "Llamado al familiar" (`Tipo=6`) y "Resucitar familiar" (`ResucitaFamiliar`).
+        if self.opts.familiares
+            && (sp_v09.tipo == crate::familiares::TIPO_HECHIZO_FAMILIAR || sp_v09.resucita_familiar == 1)
+        {
+            if self.puede_lanzar(ui, uh)? {
+                if sp_v09.resucita_familiar == 1 {
+                    self.familiar_hechizo_resucitar(ui, uh)?;
+                } else {
+                    self.familiar_hechizo(ui, uh)?;
+                }
+            }
+            return Ok(());
+        }
         // D-145: metamorfosis (siempre sobre uno mismo) y hechizos de área.
         let especial = self.opts.hechizos_v09
             && (sp_v09.metamorfosis == 1 || self.es_hechizo_de_area(&sp_v09));

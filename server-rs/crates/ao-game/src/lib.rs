@@ -21,6 +21,7 @@ pub mod comercio;
 pub mod consts;
 pub mod efectos;
 pub mod facciones;
+pub mod familiares;
 pub mod gamelogic;
 pub mod gm_a;
 pub mod gm_b;

@@ -63,6 +63,8 @@ impl World {
         }
         // D-282: orco de la horda de una invasión.
         self.invasion_npc_muerto(ni, ui);
+        // D-350: un familiar queda incapacitado.
+        self.familiar_npc_muerto(ni);
         // D-281: facción del guardia antes de sacarlo del mapa.
         let faccion_guardia = if mi_npc.maestro_user == 0 {
             self.faccion_guardia(ni)

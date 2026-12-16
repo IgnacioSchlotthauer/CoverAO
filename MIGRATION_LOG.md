@@ -1498,7 +1498,8 @@ El VB6 pedía el anillo 696 (laúd) / 208 (flauta) equipado para resucitar y par
 inventario con los números de V0.9 (`LAUD_V09 = 469`, `FLAUTA_V09 = 540`, `consts.rs`) para los
 bonus de daño/maná, y la resurrección no exige instrumento (V0.9 no lo pide). `hechizos.rs`
 `tiene_laud_magico`/`tiene_flauta_magica`. Test: `bardos_y_druidas_resucitan_sin_instrumento`,
-`el_laud_de_v09_en_el_inventario_da_el_bonus`.
+`el_laud_de_v09_equipado_da_el_bonus` (D-342: desde el paso 2.1 del plan de combate el laúd y
+la flauta tienen que estar equipados en el lugar del anillo).
 
 ## D-143 — Clases prohibidas con nombres de V0.9 (`clases_prohibidas_v09`, #4)
 
@@ -3133,3 +3134,170 @@ hechizo y no salió") y el cursor del hechizo ya se había ido. Ahora `hud.rs` u
 60 ms de margen para la red, y la flecha también espera al golpe y al hechizo (y al revés), como
 pide el servidor. Test por TCP: `cadencia_del_cliente_nuevo_no_pierde_golpes_ni_hechizos`
 (`tests/fake_client.rs`). El cliente VB6 sigue con sus 600/800 ms (no se toca `Cliente/`).
+
+## D-340 — Errores del VB6 que cortan la pelea (PLAN-COMBATE 2.1, `[compat] errores_combate`)
+
+Tres errores que la auditoría (D-310) y la matriz (D-320) encontraron en el VB6 y el port copiaba.
+Con la opción (activa en producción):
+- **Escudo sin skills** (`UsuarioImpacto`, SistemaCombate.bas:861): golpe fallado contra alguien
+  con escudo y Defensa con escudos + Tácticas en 0 ⇒ `100 * 0 / 0`, error 6, y el golpe se corta
+  (sin `*Falla*`, sin sonido, sin subir skills). Lo tenía todo personaje nuevo con escudo. V0.9
+  tiene el mismo error (SistemaCombate.bas:1138); `NpcImpacto` del VB6 sí lo evita
+  (`If SkillDefensa + SkillTacticas > 0`, :193). Se hace lo mismo: sin skills no se tira el
+  rechazo. Test `escudo_sin_skills_no_corta_el_golpe` (300 golpes: con la opción ningún error,
+  sin ella alguno).
+- **Stats del slot anterior** (TCP.bas:386-401, 1308-1356): `ResetBasicUserInfo` no limpia vida,
+  maná, energía, golpe, skills ni criminales matados, y `ConnectNewUser` sólo pone el maná de
+  Mago, Clérigo, Druida, Bardo, Asesino, Nigromante (50 o Int×3), Guerrero y Cazador (0): un
+  Paladín, Gladiador, Ladrón, Mercenario o trabajador nuevo nacía con el maná máximo del último
+  que usó ese slot. Ahora `reset_user_slot` deja `UserStats` en cero. Test
+  `personaje_nuevo_no_hereda_stats_del_slot` (Mago se va, Paladín nuevo en el mismo slot: maná 0;
+  sin la opción hereda el del Mago).
+- **Hechizo 36** (`AgregarHechizo`, modHechizos.bas:208-212): con los 35 lugares llenos el For sale
+  con `j = 36` y `UserHechizos(36)` es error 9, que echaba al jugador. Ahora avisa "No tenés
+  espacio para más hechizos." y no gasta el pergamino. Test `hechizo_36_avisa_y_no_echa`.
+
+## D-341 — Usar objetos rápido no echa al cliente nuevo (`[compat] usar_sin_expulsar`, C-186)
+
+`IntervaloPermiteUsar` (modNuevoTimer.bas:162-183) echa al 20.º uso adelantado seguido
+("posible modificación de intervalos"). Con el auto-usar de pociones del cliente nuevo (macros
+con la tecla mantenida) y lag que junta paquetes, un jugador legítimo podía llegar a 20. Con la
+opción, si la conexión es del cliente nuevo (`cliente_nuevo`) el uso adelantado sólo se ignora;
+el cliente VB6 sigue con la expulsión (lo usan los que modifican intervalos). Test
+`usos_adelantados_no_echan_al_cliente_nuevo` (25 usos en el mismo instante: el nuevo no se va y
+gasta una sola poción; el VB6 sí se va).
+
+**C-186 (cliente nuevo)**: el auto-usar ya mandaba uno cada 150 ms (`AUTO_USAR_INTERVALO`, más que
+los 125 ms de `IntervaloUserPuedeUsar`) y esperaba 600 ms sin respuesta, pero no miraba los usos a
+mano (doble clic 125 ms, tecla U y atajos 450 ms) ni los corría: mezclados podían salir dos usos a
+menos de 125 ms. Ahora el auto-usar respeta `iv.usar` y lo corre 150 ms (`clasica.rs`).
+
+## D-342 — Laúd y flauta: el bonus sólo equipados (`instrumentos_v09`, corrige D-142)
+
+Con D-142 bastaba tener el "Laúd" 469 (o la "Flauta" 540) en el inventario para el ×1,04 de daño
+mágico, y cualquier clase lo hacía. En el VB6 el laúd mágico (696) y la flauta mágica (208) son
+anillos y el bonus pide tenerlos **equipados** en el lugar del anillo
+(modHechizos.bas:1160, :1515; `AnilloEqpObjIndex = LAUDMAGICO Or FLAUTAMAGICA`); en el `obj.dat`
+de CoverAO esos números son puertas. V0.9 no tiene bonus de instrumentos (el instrumento sólo
+suena). Ahora, con `instrumentos_v09`, el 469 y el 540 se equipan en el lugar del anillo
+(`EquipItem`; sacan el anillo puesto y al revés) y `tiene_laud_magico`/`tiene_flauta_magica` miran
+el anillo equipado: el ×1,04 y la flauta del druida (invocar a 70 % del maná, mimetismo a 50 %)
+cuestan el anillo de defensa mágica, como en el VB6. El instrumento equipado no cuenta como
+"guantes" (golpe que paraliza, robo). La resurrección de bardos y druidas sigue sin pedir
+instrumento. Tests `el_laud_da_el_bonus_solo_equipado`, `sin_instrumentos_v09_el_laud_no_se_equipa`
+(`tests/errores_combate.rs`) y `el_laud_de_v09_equipado_da_el_bonus` (`tests/auditoria3.rs`).
+
+## D-343 — Datos de combate con errores (PLAN-COMBATE 2.1, `datos-editados/`)
+
+- **`Balance.dat`**: Mercenario y Sastre no tenían ninguna entrada (todos sus modificadores en 0:
+  daño físico, ataque, evasión, escudo y vida por nivel 0; 0–4 % de victorias en la matriz) y
+  Nigromante no tenía `MODDAÑOWRESTLING`. Se completan con los valores de V0.9 donde la escala
+  de V0.9 es la misma que la nuestra (ataque con armas y proyectiles, daño con armas, proyectiles
+  y sin armas, escudo): Mercenario 0,8 / 0,75 / 0,85 / 0,9 / 0,5 / 0,8; Sastre 0,6 / 0,7 / 0,8 /
+  0,7 / 0,4 / 0,7; Nigromante sin armas 0,4. Evasión y vida tienen otra escala en V0.9 (Guerrero
+  1 y 10 allá, 0,6 y 10 acá), así que se usa la clase análoga: Mercenario evasión 0,6 (V0.9 le da
+  lo mismo que al Gladiador) y vida 9,5 (como el Paladín, igual en las dos); Sastre como los otros
+  trabajadores, evasión 1 y vida 6,5. `MODEVASION` Carpintero `10` → `1` (los demás trabajadores
+  tienen 1; en V0.9 todos 0,8). Test `balance_completo_para_todas_las_clases`,
+  `el_mercenario_hace_dano`.
+- **`Hechizos.dat`**: mínimos mayores que los máximos: Proyectil Mágico `MinHP=30 MaxHP=10` → 10/30,
+  Apocalipsis 85/80 → 80/85 (no hay otros pares al revés). No se tocó el maná: Proyectil Mágico
+  sigue con `ManaRequerido=0` (en V0.9 cuesta 12 y hace 10–15), queda para 2.2. Test
+  `hechizos_sin_minimos_mayores_que_maximos`.
+- **`obj.dat`**: Túnica de Nigromante (1089) con los requisitos de V0.9 (`MinELV=22`,
+  `ClasesProhibidas=3,4,5,8,9,10,11,12,13,14,15,17` ⇒ sólo Clérigo, Mago, Bardo, Druida, Sastre y
+  Nigromante; como `CP1..CP12` con nombres). Se deja la defensa 30–35 (V0.9: 26–30) y no se pasan
+  las `RazasProhibidas=2,5` de V0.9 (Elfo y Enano: no hay versión para bajos). Sin ella la
+  matriz pasaba a vestir a todos con la de Clérigo, y así con cada túnica: las 15 túnicas de clase
+  de magia que se venden tenían el mismo error y llevan ahora el `MinELV` de V0.9 y las mismas
+  clases: Druida 357 y 1210 (20), Clérigo 1231 (22), Infernal 45 (18), de Mago 196 (6), de
+  Aprendiz 238 (4), Ceremonial 239 (10), de Monje 381 (8), Celestial 491 y 1363 (18), Arcana
+  (Bajos) 524 (22), Reforzada (Bajos/Bajas) 525 y 526 (15), de las Penumbras 528 (15), del
+  Aventurero (Bajos) 1226 (15). Los trajes y vestidos (Traje Estival 467 def. 20–30, Trajes de
+  Novio, Vestidos de Novia...) siguen sin requisitos, como en V0.9: los de golpe los visten en
+  nivel 1 (para 2.2). Traje de Novio
+  (477) y su versión para bajos (236) tenían `MINDEF=25 MAXDEF=15` → 15/25. Test
+  `tunica_de_nigromante_con_requisitos_de_v09`.
+- **`NPCs.dat`**: los 9 vendedores de armaduras (38, 123, 56, 124, 19, 70, 26, 23, 149) tenían los
+  25 lugares llenos y no vendían 369 Armadura de Asesino (Bajos) ni 1022 Cota de Mallas (Bajos)
+  (D-301). Se sacan los escudos casi repetidos: Escudo de Hierro +1 (996, def. 8) y +2 (1000,
+  def. 9), que quedan entre el Escudo de Hierro (7) y el Imperial (12) que venden todos; el
+  vendedor general de armaduras (38) se queda con el +2 y saca el Escudo de Tortuga (404, def. 2,
+  lo sigue vendiendo otro NPC). El +1 deja de venderse. Las dos para bajos van al lado de su
+  versión alta. Test `herreros_venden_las_armaduras_para_bajos`.
+
+## D-350 — Familiar por clase, como en Expansiones (`[compat] familiares`, PLAN-COMBATE 2.3)
+
+Ni el VB6 ni V0.9 tienen familiares (V0.9 sólo declara `uFamiliar = 6` y `ResucitaFamiliar`, que
+muestra la animación). Fuentes: `Documentos/Notas de version.txt` de CoverAO Expansiones
+("[ FAMILIARES ]"), su wiki (`Recursos/Wiki/wiki_domarmascotas.jpg`), sus textos
+(`Init/locale_smg_es.ind`, `locale_spl_es.ind`, `fonttypes.ind`), el panel
+`Recursos/frmFamiliar.jpg` y nuestros datos: el hechizo 59 "Llamado al familiar" (`Tipo=6`,
+"Llama o retira tu familiar", 0 de maná) y las plantillas `'FAMILIAR` de `NPCs.dat` (126-133, 145).
+`ao-game/src/familiares.rs` (nuevo):
+
+- **Quién y cuál**: la wiki dice que magos, cazadores y druidas tienen mascota "desde el
+  nacimiento" (las demás clases, en Expansiones, domando con 65 de skill: no se porta). Mago:
+  Elemental de fuego (128, el que nombra el changelog), de tierra (129), de agua (127), Ely (132)
+  y Fuego fatuo (126); Druida: Oso pardo (131), Lobo (133), Ent (145), Tigre (130); Cazador:
+  Lobo, Tigre, Oso pardo, Ent. Empieza con el primero; `/FAMILIAR TIPO n` cambia de criatura sólo
+  en nivel 1 sin experiencia (Expansiones lo elige al crear el personaje, nuestro cliente viejo no
+  tiene esa pantalla). `/FAMILIAR NOMBRE x` le pone nombre una sola vez (letras y espacios, hasta
+  20, distinto del personaje, como pide `locale_gui_es.ind`).
+- **Llamarlo**: al entrar, si no tiene "Llamado al familiar" se le pone en el primer lugar libre
+  ("¡No tienes espacio para el hechizo de invocación!" si no hay). Lanzarlo (o `FAMILIAR INVOCAR`
+  del panel) empieza un casteo de 3 s con el FX y el sonido del hechizo; moverse, recibir daño o
+  morir lo corta. Si ya está, el hechizo lo retira (no en los 5 s siguientes a que le peguen: "No
+  puedes desinvocar a tu familiar en este momento."). No se lo llama en zona segura (como
+  `HechizoInvocacion`), navegando ni incapacitado. `Señal a tu mascota` (61, también `Tipo=6`)
+  hace lo mismo. No usa `MascotasIndex`: no cuenta para `MAXMASCOTAS`, no se guarda en
+  `[MASCOTAS]` ni lo mueve `WarpMascotas`; su NPC tiene `MaestroUser` y la IA de mascotas del VB6
+  lo hace seguir al dueño, pelear (`AiNpcAtacaNpc`) y defender (`SeguirAgresor`).
+- **Pelea**: cada segundo, si está libre, sale contra el NPC que ataca al dueño y si no contra
+  el último que el dueño atacó (hasta 10 baldosas); click derecho (doble clic) sobre una criatura
+  hostil lo manda contra ella; si atacan al dueño en PvP lo defiende como las mascotas
+  (`AllMascotasAtacanUser`, con las reglas de bando y seguro del VB6). El elemental de fuego tira
+  "Tormenta de fuego" cada 6 s pegado a su objetivo: golpe del familiar a cada criatura de las 9
+  baldosas alrededor del objetivo, con el FX del hechizo Tormenta de fuego.
+- **Niveles**: gana de experiencia el daño que hace (golpes y tormenta); para pasar del nivel n
+  hacen falta 20·n²; tope 50. Vida: de la de la plantilla a 550 en el 50 (changelog: "hasta 550
+  de HP al nivel 50"), golpe +1/+1,5 por nivel, ataque +3, evasión +2, defensa +1 cada 5. Al
+  subir se cura entero.
+- **Muerte y Veterinaria**: si lo matan queda incapacitado ("Llévalo lo antes posible a la
+  Veterinaria") y no se lo puede llamar. Doble clic en la Veterinaria (NPC 121) lo revive o lo
+  cura entero aunque no esté presente ("¡Tu familiar ha sido resucitado!/curado!"); después cura
+  a las mascotas comunes como antes (D-102). El hechizo 79 "Resucitar familiar o mascota"
+  (`ResucitaFamiliar=1`) revive al familiar del usuario apuntado (o el propio) con media vida, y
+  su pergamino 1168 vuelve a venderse en "Hechizos de Druida" (NPC104, D-145 lo había sacado).
+- **Al moverse**: si el dueño entra a zona segura o se sube al barco se retira solo y vuelve al
+  salir; si el dueño se teletransporta o cambia de mapa (más de 14 baldosas) aparece a su lado;
+  si el dueño muere se retira; al salir del juego se retira solo y queda retirado (hay que
+  llamarlo otra vez).
+- **Charfile**: sección nueva `[FAMILIAR]` (`Tipo`, `Nombre`, `NombreElegido`, `Nivel`, `Exp`,
+  `MinHP`, `Muerto`), escrita después de `SaveUser` como `[QUESTS]`; el resto del charfile no
+  cambia.
+- **Canal MASCOTA**: los avisos van por consola como `MASCOTA> ...` con el color
+  `FONTTYPE_FAMILIAR` de Expansiones (132,219,130, negrita) en el formato `texto~r~g~b~1~0`, que
+  el cliente viejo también colorea.
+- **Protocolo**: `PaqueteExtra::Familiar` (ID 244, saludo versión 5: `VERSION_CLIENTE_NUEVO` pasa
+  de 4 a 5): estado, nombre, criatura, cuerpo y cabeza, nivel, experiencia, vida, golpe y
+  habilidad; se manda al entrar, cuando cambia algo (se compara con lo último mandado) y con
+  `/FAMILIAR` (abre el panel). El panel contesta con `Comando` "FAMILIAR INVOCAR"/"RETIRAR". El
+  cliente viejo no recibe el paquete y usa el hechizo.
+
+Ganchos de una línea: `lanzar_hechizo` (hechizos.rs), `NpcDañoNpc` y `AllMascotasAtacanUser`
+(combate.rs), `MuereNpc` (muerte.rs), `Accion` y la Veterinaria (acciones.rs), `/FAMILIAR`
+(sociales.rs), entrar/guardar/salir (tcp.rs) y los timers (timers.rs: `familiares_juego` en el
+GameTimer, `familiares_segundo` en `PasarSegundo`). Tests `tests/familiares.rs`:
+`magos_druidas_y_cazadores_reciben_familiar_y_hechizo`, `la_invocacion_tarda_3_segundos_y_se_corta`,
+`sigue_al_duenio_y_ataca_lo_que_ataca`, `la_tormenta_del_elemental_de_fuego`,
+`sube_de_nivel_hasta_550_de_vida`, `se_guarda_en_el_charfile_y_se_retira_al_salir`,
+`la_veterinaria_lo_cura_y_lo_revive`, `el_panel_del_cliente_nuevo`; unitarios en
+`familiares.rs` y `familiar_ida_y_vuelta` (ao-protocol).
+
+**C-190 (cliente nuevo)**: ventana "Familiar" (`ao-client/src/familiar.rs`) como
+`frmFamiliar.jpg` de Expansiones, con los controles de la interfaz clásica: retrato de la
+criatura (`dibujar_criatura_en`) y nombre; nivel, golpe, barras de experiencia y salud, estado;
+botones Invocar y Retirar (habilitados según el estado) y "Habilidades especiales". Se abre con
+`/FAMILIAR`, desde el menú de la pluma del chat ("Familiar") o cuando el servidor lo pide. Test
+`estado_del_panel`.

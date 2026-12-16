@@ -465,6 +465,8 @@ impl World {
                 }
                 // D-190: misiones en `[QUESTS]`.
                 self.guardar_quests(ui, &path);
+                // D-350: el familiar en `[FAMILIAR]`.
+                self.guardar_familiar(ui, &path);
                 if !account.is_empty() {
                     if let Err(e) = add_user_in_account(&self.paths, name, account) {
                         tracing::error!("Error en SaveUser ({e})");
@@ -980,6 +982,8 @@ impl World {
         self.sociales_al_entrar(ui);
         // D-190: misiones del charfile.
         self.quests_al_entrar(ui);
+        // D-350: el familiar del charfile (y el hechizo para llamarlo).
+        self.familiar_al_entrar(ui);
         self.map_info_mut(pos.map)?.num_users += 1;
         if self.users[ui as usize].stats.skill_pts > 0 {
             let skills = self.users[ui as usize].stats.user_skills;
@@ -1570,6 +1574,8 @@ impl World {
         self.sociales_al_salir(ui);
         // D-195: el que se va peleando en un torneo pierde (y sale de la sala antes de guardar).
         self.torneo_abandono(ui);
+        // D-350: el familiar se retira solo al salir (antes de guardar su vida).
+        self.familiar_al_salir(ui);
         let an = self.users[ui as usize].flags.atacado_por_npc;
         if an > 0 {
             let n = self.npc_mut_checked(an as i32)?;
@@ -1687,6 +1693,7 @@ impl World {
         self.reset_facciones(ui);
         // ResetGuildInfo (en el VB6 va después de ResetBasicUserInfo; no depende de ellos)
         self.reset_guild_info(ui);
+        let limpiar_stats = self.opts.errores_combate;
         let u = &mut self.users[ui as usize];
         // ResetContadores
         let c = &mut u.counters;
@@ -1757,6 +1764,12 @@ impl World {
         s.gld = 0;
         s.user_atributos = [0; 5];
         s.user_atributos_backup = [0; 5];
+        if limpiar_stats {
+            // D-340: el VB6 no limpia vida, maná, energía, golpe, skills ni criminales matados;
+            // `ConnectNewUser` no pone el maná de Paladín, Gladiador, Ladrón, Mercenario ni
+            // trabajadores (TCP.bas:386-401) y el personaje nuevo heredaba el del anterior.
+            *s = crate::user::UserStats::default();
+        }
         // ResetUserFlags
         let f = &mut u.flags;
         f.comerciando = false;

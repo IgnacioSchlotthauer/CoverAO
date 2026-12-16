@@ -23,9 +23,9 @@ opción `[compat]` y se anota como decisión.
 
 | # | Paso | Estado |
 |---|---|---|
-| 2.1 | Corregir lo que la auditoría y la matriz muestren como error (no como balance) | ⏳ |
+| 2.1 | Corregir lo que la auditoría y la matriz muestren como error (no como balance) | ✅ (D-340..D-343, C-186) |
 | 2.2 | Proponer ajustes de balance donde la matriz muestre una clase rota, con números, para que decida el jugador | ⏳ |
-| 2.3 | Mascota/familiar por clase (como en Expansiones: invocación con 3 s de casteo, panel, sube de nivel, el veterinario la cura) | ⏳ |
+| 2.3 | Mascota/familiar por clase (como en Expansiones: invocación con 3 s de casteo, panel, sube de nivel, el veterinario la cura) | ✅ (D-350, C-190) |
 | 2.4 | Prueba en pantalla con dos clientes nuevos peleando entre sí (golpes, hechizos, flechas, parálisis, muerte y resurrección) y con el cliente viejo | ⏳ |
 
 ## Fase 3 — cierre

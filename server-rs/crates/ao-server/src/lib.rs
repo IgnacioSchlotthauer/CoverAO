@@ -96,6 +96,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         retos: cfg.compat.retos,
         subastas: cfg.compat.subastas,
         quests: cfg.compat.quests,
+        familiares: cfg.compat.familiares,
         torneos: cfg.compat.torneos,
         torneo_cada_minutos: cfg.compat.torneo_cada_minutos,
         amigos: cfg.compat.amigos,
@@ -118,6 +119,8 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         control_velocidad: cfg.compat.control_velocidad,
         desmontar_automatico: cfg.compat.desmontar_automatico,
         combate_sincronizado: cfg.compat.combate_sincronizado,
+        errores_combate: cfg.compat.errores_combate,
+        usar_sin_expulsar: cfg.compat.usar_sin_expulsar,
         mapa_duelo: cfg.compat.mapa_duelo,
         mapa_death: cfg.compat.mapa_death,
     };

@@ -437,6 +437,8 @@ pub struct User {
     pub social: crate::sociales::EstadoSocial,
     /// D-190: misiones aceptadas y cobradas (`[QUESTS]` del charfile).
     pub quests: crate::quests::EstadoQuests,
+    /// D-350: familiar de la clase (`[FAMILIAR]` del charfile).
+    pub familiar: crate::familiares::Familiar,
 }
 
 impl Default for User {
@@ -486,6 +488,7 @@ impl Default for User {
             posiciones_party_enviadas: None,
             social: Default::default(),
             quests: Default::default(),
+            familiar: Default::default(),
         }
     }
 }

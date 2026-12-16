@@ -495,6 +495,9 @@ pub struct Ventanas {
     /// Ventana de amigos (D-205) y lo último que mandó el servidor.
     pub amigos: Option<crate::amigos::VAmigos>,
     pub datos_amigos: crate::amigos::DatosAmigos,
+    /// Panel del familiar (D-350) y lo último que mandó el servidor.
+    pub familiar: Option<crate::familiar::VFamiliar>,
+    pub datos_familiar: Option<ao_protocol::extra::InfoFamiliar>,
     /// Oro depositado en el banco (`PaqueteExtra::OroBanco`, D-210).
     pub oro_banco: Option<i32>,
     /// Ventanas no modales abiertas, de la de más abajo a la de arriba (la última abierta o
@@ -525,6 +528,7 @@ pub enum Vid {
     Foro,
     Correo,
     Amigos,
+    Familiar,
     PanelGm,
 }
 
@@ -571,6 +575,7 @@ impl Ventanas {
             (self.foro_v.is_some(), Vid::Foro),
             (self.correo.is_some(), Vid::Correo),
             (self.amigos.is_some(), Vid::Amigos),
+            (self.familiar.is_some(), Vid::Familiar),
             (self.panel_gm.is_some(), Vid::PanelGm),
         ];
         todas.into_iter().filter(|(a, _)| *a).map(|(_, v)| v).collect()

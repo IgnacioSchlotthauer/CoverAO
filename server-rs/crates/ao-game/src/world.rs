@@ -301,6 +301,11 @@ pub struct GameOptions {
     /// ventana del cliente nuevo y el avance guardado en el charfile (`[QUESTS]`). El VB6 no
     /// tiene misiones.
     pub quests: bool,
+    /// D-350..D-355: familiar por clase como en Expansiones (mago, druida y cazador): hechizo
+    /// "Llamado al familiar" con 3 s de casteo, sube de nivel con su EXP (hasta 550 de vida en
+    /// el 50), panel del cliente nuevo, canal MASCOTA, la Veterinaria lo cura y lo revive y se
+    /// guarda en `[FAMILIAR]` del charfile. El VB6 no tiene familiares.
+    pub familiares: bool,
     /// D-195..D-197: torneos 1 contra 1 por eliminación en la sala de duelos (D-095):
     /// `/TORNEO` para los GMs, `/PARTICIPAR`, rondas, premio y anuncios en el chat global. El
     /// VB6 sólo tiene un `modTorneo.bas` que nadie llama.
@@ -389,6 +394,17 @@ pub struct GameOptions {
     /// y el VB6 lo movía en el servidor: quedaban a una baldosa de distancia); sacar la parálisis
     /// (poción, muerte) también saca la inmovilización.
     pub combate_sincronizado: bool,
+    /// D-340: errores del VB6 que cortan o arruinan la pelea. `UsuarioImpacto` con escudo y
+    /// Defensa con escudos + Tácticas en 0 divide 0/0 (error 6: el golpe fallado se corta);
+    /// con la opción no se tira el rechazo, como `NpcImpacto` (SistemaCombate.bas:193). El
+    /// personaje nuevo nace con todas las stats en 0 (el VB6 deja el maná máximo, los golpes y
+    /// las skills del que usó el slot antes, TCP.bas:386-401). Aprender el hechizo 36 avisa
+    /// "No tenés espacio para más hechizos." en vez de echar con error 9 (modHechizos.bas:208).
+    pub errores_combate: bool,
+    /// D-341: los usos de objetos más rápidos que `IntervaloUserPuedeUsar` se ignoran sin
+    /// echar al cliente nuevo (el VB6 echa al 20.º seguido, modNuevoTimer.bas:179). El
+    /// cliente VB6 sigue con la expulsión.
+    pub usar_sin_expulsar: bool,
 }
 
 impl Default for GameOptions {
@@ -462,6 +478,7 @@ impl Default for GameOptions {
             retos: false,
             subastas: false,
             quests: false,
+            familiares: false,
             torneos: false,
             torneo_cada_minutos: 0,
             amigos: false,
@@ -484,6 +501,8 @@ impl Default for GameOptions {
             control_velocidad: false,
             desmontar_automatico: false,
             combate_sincronizado: false,
+            errores_combate: false,
+            usar_sin_expulsar: false,
         }
     }
 }

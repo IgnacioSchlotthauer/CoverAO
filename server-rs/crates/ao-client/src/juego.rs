@@ -111,6 +111,13 @@ impl App {
             ao_protocol::PaqueteExtra::PreguntaServidor { texto, comando } => {
                 self.v.confirmar = Some((texto, AlConfirmar::Extra(comando)));
             }
+            // D-350: panel del familiar.
+            ao_protocol::PaqueteExtra::Familiar { abrir, info } => {
+                self.v.datos_familiar = Some(info);
+                if abrir && self.v.familiar.is_none() {
+                    self.v.familiar = Some(crate::familiar::VFamiliar);
+                }
+            }
         }
     }
 

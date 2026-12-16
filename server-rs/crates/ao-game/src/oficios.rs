@@ -865,7 +865,10 @@ impl World {
             false
         } else {
             let d = self.obj(anillo)?;
-            d.defensa_magica_min == 0 && d.defensa_magica_max == 0
+            // D-342: el laúd o la flauta en el lugar del anillo no son guantes de hurto.
+            d.obj_type != ao_data::consts::obj_type::OT_INSTRUMENTOS
+                && d.defensa_magica_min == 0
+                && d.defensa_magica_max == 0
         };
         if self.users[victima as usize].flags.privilegios & player_type::USER == 0 {
             return Ok(());

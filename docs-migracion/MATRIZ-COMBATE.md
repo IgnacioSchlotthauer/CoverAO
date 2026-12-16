@@ -107,6 +107,40 @@ cargo test --release -p ao-server --test matriz_combate -- --ignored --nocapture
   coincide con el daño informado (salvo curación con pociones y el exceso del último golpe).
   Lo raro que sale es dato original o comportamiento del VB6 (ver Anomalías).
 
+## Después de 2.1 (D-340..D-343)
+
+Corrida reducida (`MATRIZ_REPS=8`, 822 celdas, 50 s en release) con los arreglos del paso 2.1:
+`Balance.dat` completo (Mercenario, Sastre, Nigromante sin armas, Carpintero 10 → 1), mínimos y
+máximos de Proyectil Mágico y Apocalipsis, túnicas de clase de magia con el nivel y las clases de
+V0.9, escudo sin skills, laúd equipado. Las tablas de abajo son de **antes** (20 duelos).
+
+% total de la fila sin pociones (con pociones entre paréntesis):
+
+| nivel | Mago | Cler | Guer | Ases | Ladr | Bard | Drui | Glad | Pala | Caza | Merc | Nigr |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 69 (69) | 80 (66) | 23 (30) | 65 (74) | 12 (10) | 68 (71) | 74 (67) | 24 (26) | 26 (23) | 61 (61) | **25 (28)** | 76 (71) |
+| 15 | 32 (20) | 69 (71) | 66 (95) | 61 (40) | 3 (0) | 42 (32) | 45 (30) | 31 (40) | 77 (79) | 76 (85) | **48 (51)** | 47 (51) |
+| 30 | 23 (0) | 77 (61) | 72 (86) | 57 (66) | 5 (9) | 50 (20) | 45 (29) | 35 (35) | 81 (88) | 81 (88) | **38 (58)** | 39 (50) |
+| 40 | 21 (5) | 74 (53) | 82 (92) | 56 (65) | 3 (8) | 47 (22) | 33 (29) | 36 (39) | 77 (81) | 85 (91) | **54 (68)** | 28 (48) |
+| 50 | 20 (14) | 73 (62) | 74 (90) | 55 (59) | 4 (3) | 54 (26) | 35 (28) | 32 (36) | 80 (78) | 83 (89) | **54 (65)** | 33 (44) |
+
+- **Mercenario**: de 0–4 % a 25–54 % sin pociones (51–68 % con pociones desde nivel 15); 282 HP a
+  nivel 30 y 474 a nivel 50 (antes 49 y 68; Guerrero 301 y 486). Queda en el medio de la tabla,
+  con el Gladiador por debajo.
+- **Sastre** (nivel 30): 192 HP (antes 48), contra Mago dura 3,9 s en vez de 0,5 y contra Guerrero
+  4,9 s en vez de 0,6, con 50 % de acierto (antes 0 %) y golpes de hasta 42. Sigue perdiendo
+  siempre, como los otros trabajadores.
+- **Carpintero** (evasión 10 → 1): ya no esquiva el 91 % de los golpes del Guerrero (le acierta
+  31 %); antes le ganaba 9 de 20, ahora 0 de 8, como Herrero y Sastre.
+- **Nivel 1**: la mediana de TTK pasa de 0,5 a 0,6 s y los duelos que se definen con el primer
+  hechizo de 11 a 8 celdas: Proyectil Mágico sigue haciendo 10–30 (más el bonus de nivel) gratis
+  contra 16–21 HP, así que los de maná siguen en 65–80 % (balance, 2.2). Los de golpe ya no visten
+  la Túnica de Nigromante (ni la de Clérigo, Infernal...: piden nivel 4–22 y clase de magia), sino
+  el Traje Estival (467, def. 20–30, sin requisitos tampoco en V0.9) o el Traje de Novio: queda
+  para 2.2.
+- Desde nivel 15 el resto no cambia (±5 puntos, ruido de 8 duelos): Paladín, Cazador y Guerrero
+  arriba; Mago 20–32 %; Ladrón 3–5 %.
+
 ## % de victorias por nivel
 
 % de victorias de la fila contra la columna, 20 duelos por celda; entre paréntesis, empates por

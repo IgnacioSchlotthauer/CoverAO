@@ -97,6 +97,10 @@ impl World {
         }
         if ni > 0 {
             self.users[ui as usize].flags.target_npc = ni;
+            // D-350: click derecho sobre una criatura manda al familiar a atacarla.
+            if self.familiar_mandar_atacar(ui, ni) {
+                return Ok(());
+            }
             return self.accion_npc(ui, ni);
         }
         let candidatos = [
@@ -200,7 +204,7 @@ impl World {
                 st.min_hp = st.max_hp;
                 self.write_update_user_stats(ui)?;
             }
-        } else if tipo == NPC_VETERINARIA && self.opts.veterinaria_cura {
+        } else if tipo == NPC_VETERINARIA && (self.opts.veterinaria_cura || self.opts.familiares) {
             if distancia(upos, npos) > 3 {
                 self.write_console_msg(1, ui, "Estas lejos.", font::INFO);
                 return Ok(());
@@ -209,7 +213,11 @@ impl World {
                 self.write_console_msg(1, ui, "¡¡Estas muerto!!", font::INFO);
                 return Ok(());
             }
-            self.veterinaria(ui, ci);
+            // D-350: primero el familiar; las mascotas comunes, si hay.
+            let familiar = self.familiar_veterinaria(ui, ci);
+            if self.opts.veterinaria_cura && (!familiar || self.users[ui as usize].nro_mascotas > 0) {
+                self.veterinaria(ui, ci);
+            }
         } else if (tipo == crate::quests::NPC_PRESENTADOR_QUEST || tipo == crate::quests::NPC_OBJETIVO_QUEST)
             && self.opts.quests
         {

@@ -101,6 +101,7 @@ impl App {
             Vid::Foro => self.v.foro_v = None,
             Vid::Correo => self.v.correo = None,
             Vid::Amigos => self.v.amigos = None,
+            Vid::Familiar => self.v.familiar = None,
             Vid::PanelGm => self.v.panel_gm = None,
         }
         self.ui.foco = None;
@@ -152,6 +153,7 @@ impl App {
             Vid::Foro => self.con_windows(App::v_foro),
             Vid::Correo => self.con_windows(App::v_correo),
             Vid::Amigos => self.con_windows(App::v_amigos),
+            Vid::Familiar => self.con_windows(App::v_familiar),
             Vid::PanelGm => self.con_windows(App::v_panel_gm),
         }
         if tapada {

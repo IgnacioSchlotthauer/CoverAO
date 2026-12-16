@@ -17,6 +17,7 @@ mod atajos;
 mod datos_juego;
 mod cuenta;
 mod fabricar;
+mod familiar;
 mod foro;
 mod gm;
 mod grilla;

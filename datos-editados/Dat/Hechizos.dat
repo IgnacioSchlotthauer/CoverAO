@@ -59,8 +59,8 @@ Tipo=1
 WAV=81
 Particle=9
 SubeHP=2
-MinHP=30
-MaxHP=10
+MinHP=10
+MaxHP=30
 MinSkill=0
 ManaRequerido=0
 StaRequerido=2
@@ -688,8 +688,8 @@ WAV=65
 Particle=45
 
 SubeHP=2
-MinHP=85
-MaxHP=80
+MinHP=80
+MaxHP=85
     
 MinSkill=80
 ManaRequerido=950

@@ -428,7 +428,7 @@ fn bardos_y_druidas_resucitan_sin_instrumento() {
 }
 
 #[test]
-fn el_laud_de_v09_en_el_inventario_da_el_bonus() {
+fn el_laud_de_v09_equipado_da_el_bonus() {
     let mut s = Srv::nuevo("");
     let (_c1, a) = s.pj(1, "Laudista", class::BARDO);
     assert!(!s.w.tiene_laud_magico(a));
@@ -439,6 +439,12 @@ fn el_laud_de_v09_en_el_inventario_da_el_bonus() {
             amount: 1
         }
     ));
+    // D-342: en el inventario no alcanza; hay que equiparlo en el lugar del anillo.
+    assert!(!s.w.tiene_laud_magico(a));
+    let slot = (1..=25u8)
+        .find(|&i| s.w.users[a as usize].invent.object[(i - 1) as usize].obj_index == 469)
+        .unwrap();
+    s.w.equipar_inv_item(a, slot);
     assert!(s.w.tiene_laud_magico(a));
     assert!(!s.w.tiene_flauta_magica(a));
 }

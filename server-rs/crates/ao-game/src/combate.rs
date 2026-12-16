@@ -631,6 +631,8 @@ impl World {
             (n.stats.min_hit as i32, n.stats.max_hit as i32)
         };
         let dano = long_to_int(self.rng.random_number(min, max))?;
+        // D-350: el familiar gana experiencia con sus golpes.
+        self.familiar_dano_hecho(atacante, dano as i32);
         {
             let v = &mut self.npcs[victima as usize];
             v.stats.min_hp = v
@@ -895,7 +897,9 @@ impl World {
         Ok(())
     }
 
-    /// `UsuarioImpacto` (SistemaCombate.bas:822). Sin guarda de división por cero.
+    /// `UsuarioImpacto` (SistemaCombate.bas:822). Sin guarda de división por cero: con escudo y
+    /// Defensa con escudos + Tácticas en 0 el VB6 corta con error 6. Con `errores_combate`
+    /// (D-340) no se tira el rechazo, como en `NpcImpacto` (SistemaCombate.bas:193).
     pub fn usuario_impacto(&mut self, atacante: i16, victima: i16) -> VbResult<bool> {
         let tac = self.skill_of(victima, skill::TACTICAS) as i32;
         let def = self.skill_of(victima, skill::DEFENSA_ESCUDOS) as i32;
@@ -907,7 +911,8 @@ impl World {
         let (poder, _) = self.poder_ataque_actual(atacante)?;
         let prob = prob_exito(poder, evasion)?;
         let impacto = self.rng.random_number(1, 100) <= prob;
-        if tiene_escudo && !impacto {
+        let sin_skills = def + tac == 0 && self.opts.errores_combate;
+        if tiene_escudo && !impacto && !sin_skills {
             let pr = prob_rechazo(def, tac)?;
             if self.rng.random_number(1, 100) <= pr {
                 let p = self.users[victima as usize].pos;
@@ -1174,6 +1179,8 @@ impl World {
 
     /// `AllMascotasAtacanUser` (SistemaCombate.bas:1096).
     pub fn all_mascotas_atacan_user(&mut self, victim: i16, maestro: i16) {
+        // D-350: el familiar también defiende.
+        self.familiar_defiende(maestro, victim);
         for i in 0..MAXMASCOTAS as usize {
             let m = self.users[maestro as usize].mascotas_index[i];
             if m > 0 {
@@ -1611,6 +1618,10 @@ impl World {
             return Ok(false);
         }
         let o = self.obj(a)?;
+        // D-342: el laúd o la flauta en el lugar del anillo no son guantes.
+        if o.obj_type == ao_data::consts::obj_type::OT_INSTRUMENTOS {
+            return Ok(false);
+        }
         Ok(o.defensa_magica_min == 0 && o.defensa_magica_max == 0)
     }
 

@@ -147,6 +147,8 @@ impl World {
             // D-267: buscados del Cazarecompensas (`buscados.rs`).
             "BUSCADOS" => self.listar_buscados(ui),
             "OFRECER" => self.ofrecer_recompensa(ui, args)?,
+            // D-350: familiar (`familiares.rs`).
+            "FAMILIAR" => self.familiar_comando(ui, args),
             _ => self.info(ui, "Comando desconocido."),
         }
         Ok(())

@@ -515,6 +515,13 @@ impl World {
                 u.invent.anillo_eqp_slot = 0;
                 self.aplicar_efecto_magico(ui, oi, false)?; // D-251
             }
+            ot::OT_INSTRUMENTOS if self.users[ui as usize].invent.anillo_eqp_slot == slot => {
+                // D-342: laúd o flauta equipados en el lugar del anillo.
+                let u = &mut self.users[ui as usize];
+                u.invent.object[s].equipped = 0;
+                u.invent.anillo_eqp_obj_index = 0;
+                u.invent.anillo_eqp_slot = 0;
+            }
             ot::OT_ARMADURA => {
                 self.users[ui as usize].invent.object[s].equipped = 0;
                 match d.sub_tipo {
@@ -872,10 +879,35 @@ impl World {
                     );
                 }
             }
+            // D-342: el laúd y la flauta de V0.9 se equipan en el lugar del anillo, como el
+            // laúd y la flauta mágicos del VB6 (objetos anillo 696 y 208); así dan su bonus.
+            ot::OT_INSTRUMENTOS
+                if self.es_instrumento_magico(oi)
+                    && self.clase_puede_usar_item(ui, oi)
+                    && self.faccion_puede_usar_item(ui, oi)? =>
+            {
+                if self.users[ui as usize].invent.object[s].equipped != 0 {
+                    self.desequipar(ui, slot)?;
+                    return Ok(());
+                }
+                if self.users[ui as usize].invent.anillo_eqp_obj_index > 0 {
+                    let a = self.users[ui as usize].invent.anillo_eqp_slot;
+                    self.desequipar(ui, a)?;
+                }
+                let u = &mut self.users[ui as usize];
+                u.invent.object[s].equipped = 1;
+                u.invent.anillo_eqp_obj_index = oi;
+                u.invent.anillo_eqp_slot = slot;
+            }
             _ => {}
         }
         self.update_user_inv(false, ui, slot)?;
         Ok(())
+    }
+
+    /// D-342: con `instrumentos_v09`, el "Laúd" 469 y la "Flauta" 540 se equipan como anillo.
+    pub fn es_instrumento_magico(&self, oi: i16) -> bool {
+        self.opts.instrumentos_v09 && (oi == LAUD_V09 || oi == FLAUTA_V09)
     }
 
     /// Ciudad de hogar del usuario (`UserList.Hogar`, `eCiudad`). En el VB6 `eCiudad` sólo tiene
@@ -2108,6 +2140,12 @@ impl World {
                     break;
                 }
                 j += 1;
+            }
+            // D-340: con los 35 lugares llenos el VB6 sale del For con j = 36 y
+            // `UserHechizos(36)` es error 9 (modHechizos.bas:208-212): echaba al jugador.
+            if j > ao_data::consts::MAXUSERHECHIZOS as i32 && self.opts.errores_combate {
+                self.write_console_msg(1, ui, "No tenés espacio para más hechizos.", font::INFO);
+                return Ok(());
             }
             if self.users[ui as usize].stats.hechizo(j)? != 0 {
                 self.write_console_msg(1, ui, "No tenes espacio para mas hechizos.", font::INFO);

@@ -28,8 +28,47 @@ pub const ID_ORO_BANCO: u8 = 242;
 /// ID de [`PaqueteExtra::PreguntaServidor`] (D-206).
 pub const ID_PREGUNTA_SERVIDOR: u8 = 243;
 
-/// ID de [`PaqueteExtra::Quests`] (D-191). 244 queda libre.
+/// ID de [`PaqueteExtra::Quests`] (D-191).
 pub const ID_QUESTS: u8 = 245;
+/// ID de [`PaqueteExtra::Familiar`] (D-350).
+pub const ID_FAMILIAR: u8 = 244;
+
+/// Estado del familiar en [`InfoFamiliar::estado`] (D-350).
+pub mod estado_familiar {
+    /// La clase no tiene familiar (o el servidor no los tiene habilitados).
+    pub const SIN_FAMILIAR: u8 = 0;
+    /// Guardado: no está en el mundo y se lo puede llamar.
+    pub const RETIRADO: u8 = 1;
+    /// Acompaña al personaje.
+    pub const INVOCADO: u8 = 2;
+    /// El personaje lo está llamando (3 segundos).
+    pub const INVOCANDO: u8 = 3;
+    /// Incapacitado: hay que llevarlo a la Veterinaria.
+    pub const MUERTO: u8 = 4;
+}
+
+/// El familiar del personaje para el panel del cliente nuevo (D-350).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct InfoFamiliar {
+    /// [`estado_familiar`].
+    pub estado: u8,
+    pub nombre: String,
+    /// Qué criatura es ("Elemental de fuego").
+    pub tipo: String,
+    /// Cuerpo y cabeza para el retrato.
+    pub cuerpo: i16,
+    pub cabeza: i16,
+    pub nivel: u8,
+    pub exp: i32,
+    /// Experiencia para el próximo nivel (0 en el nivel máximo).
+    pub exp_siguiente: i32,
+    pub min_hp: i32,
+    pub max_hp: i32,
+    pub min_hit: i16,
+    pub max_hit: i16,
+    /// Habilidades especiales, ya en texto.
+    pub habilidad: String,
+}
 
 /// ID de [`PaqueteExtraCliente::Comando`] (cliente → servidor, D-175).
 pub const ID_CLI_COMANDO: u8 = 252;
@@ -217,6 +256,13 @@ pub enum PaqueteExtra {
     /// por cada uno texto (string), hecho y total (integers); premio, requisitos y entregar a
     /// (strings) y se entrega acá (boolean).
     Quests { npc: String, abrir: bool, quests: Vec<InfoQuest> },
+    /// El familiar del personaje (D-350): al entrar, cuando algo cambia (nivel, experiencia,
+    /// vida, invocado o retirado) y con `/FAMILIAR` (`abrir`: abrir el panel). El panel contesta
+    /// con `Comando` "FAMILIAR INVOCAR" o "FAMILIAR RETIRAR". Formato: abrir (boolean), estado
+    /// (byte), nombre, tipo (strings), cuerpo, cabeza (integers), nivel (byte), exp, exp
+    /// siguiente, vida, vida máxima (longs), golpe mínimo y máximo (integers) y habilidad
+    /// (string).
+    Familiar { abrir: bool, info: InfoFamiliar },
 }
 
 impl PaqueteExtra {
@@ -231,6 +277,7 @@ impl PaqueteExtra {
             PaqueteExtra::OroBanco { .. } => ID_ORO_BANCO,
             PaqueteExtra::PreguntaServidor { .. } => ID_PREGUNTA_SERVIDOR,
             PaqueteExtra::Quests { .. } => ID_QUESTS,
+            PaqueteExtra::Familiar { .. } => ID_FAMILIAR,
         }
     }
 
@@ -242,6 +289,7 @@ impl PaqueteExtra {
             PaqueteExtra::RecetasOficio { .. } => 3,
             PaqueteExtra::ListaAmigos { .. } | PaqueteExtra::OroBanco { .. } | PaqueteExtra::PreguntaServidor { .. } => 4,
             PaqueteExtra::Quests { .. } => 4,
+            PaqueteExtra::Familiar { .. } => 5,
         }
     }
 
@@ -257,6 +305,7 @@ impl PaqueteExtra {
                 | ID_ORO_BANCO
                 | ID_PREGUNTA_SERVIDOR
                 | ID_QUESTS
+                | ID_FAMILIAR
         )
     }
 
@@ -350,6 +399,22 @@ impl PaqueteExtra {
                     q.write_ascii_string(&x.entregar_a)?;
                     q.write_boolean(x.se_entrega_aca)?;
                 }
+            }
+            PaqueteExtra::Familiar { abrir, info } => {
+                q.write_boolean(*abrir)?;
+                q.write_byte(info.estado)?;
+                q.write_ascii_string(&info.nombre)?;
+                q.write_ascii_string(&info.tipo)?;
+                q.write_integer(info.cuerpo)?;
+                q.write_integer(info.cabeza)?;
+                q.write_byte(info.nivel)?;
+                q.write_long(info.exp)?;
+                q.write_long(info.exp_siguiente)?;
+                q.write_long(info.min_hp)?;
+                q.write_long(info.max_hp)?;
+                q.write_integer(info.min_hit)?;
+                q.write_integer(info.max_hit)?;
+                q.write_ascii_string(&info.habilidad)?;
             }
         }
         Ok(())
@@ -465,6 +530,24 @@ impl PaqueteExtra {
                 }
                 PaqueteExtra::Quests { npc, abrir, quests }
             }
+            ID_FAMILIAR => PaqueteExtra::Familiar {
+                abrir: r.boolean()?,
+                info: InfoFamiliar {
+                    estado: r.byte()?,
+                    nombre: r.string()?,
+                    tipo: r.string()?,
+                    cuerpo: r.integer()?,
+                    cabeza: r.integer()?,
+                    nivel: r.byte()?,
+                    exp: r.long()?,
+                    exp_siguiente: r.long()?,
+                    min_hp: r.long()?,
+                    max_hp: r.long()?,
+                    min_hit: r.integer()?,
+                    max_hit: r.integer()?,
+                    habilidad: r.string()?,
+                },
+            },
             _ => return Ok(None),
         }))
     }
@@ -720,6 +803,45 @@ mod tests {
             assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
             assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
         }
+    }
+
+    #[test]
+    fn familiar_ida_y_vuelta() {
+        let ps = [
+            PaqueteExtra::Familiar {
+                abrir: true,
+                info: InfoFamiliar {
+                    estado: estado_familiar::INVOCADO,
+                    nombre: "Chispa".into(),
+                    tipo: "Elemental de fuego".into(),
+                    cuerpo: 153,
+                    cabeza: 0,
+                    nivel: 12,
+                    exp: 1500,
+                    exp_siguiente: 2880,
+                    min_hp: 120,
+                    max_hp: 135,
+                    min_hit: 16,
+                    max_hit: 31,
+                    habilidad: "Tormenta de fuego".into(),
+                },
+            },
+            PaqueteExtra::Familiar { abrir: false, info: InfoFamiliar::default() },
+        ];
+        for p in ps {
+            let b = p.bytes();
+            assert_eq!(b[0], ID_FAMILIAR);
+            assert!(PaqueteExtra::es_extra(b[0]));
+            assert!(b[0] >= crate::server::SERVER_PACKET_COUNT && b[0] != crate::ID_HOLA_CLIENTE_NUEVO);
+            assert!(p.version_minima() <= crate::VERSION_CLIENTE_NUEVO);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
+        }
+        // No pisa a ningún otro paquete extra.
+        assert!(![ID_POSICIONES_PARTY, ID_CORREO_BANDEJA, ID_CORREO_AVISO, ID_RECETAS_OFICIO, ID_LISTA_AMIGOS, ID_ORO_BANCO, ID_PREGUNTA_SERVIDOR, ID_QUESTS].contains(&ID_FAMILIAR));
     }
 
     #[test]

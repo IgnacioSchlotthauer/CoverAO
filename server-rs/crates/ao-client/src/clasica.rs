@@ -270,12 +270,12 @@ impl App {
             self.v.menu_chat = !self.v.menu_chat;
         }
         if self.v.menu_chat {
-            let a = r(508.0, 134.0, 49.0, 98.0);
+            let a = r(508.0, 134.0, 49.0, 114.0);
             self.zonas.push(a);
             self.ui.rect(a, BLACK);
             self.ui.borde(a, rgb(110, 110, 110));
             // D-205: "Amigos" abre la ventana de amigos.
-            let items = [("Global", ";"), ("Gritar", "-"), ("Mp", "\\nick "), ("Msj gm", "/denunciar "), ("Rápidos", "/MENSAJES"), ("Amigos", "/AMIGOS")];
+            let items = [("Global", ";"), ("Gritar", "-"), ("Mp", "\\nick "), ("Msj gm", "/denunciar "), ("Rápidos", "/MENSAJES"), ("Amigos", "/AMIGOS"), ("Familiar", "/FAMILIAR")];
             for (i, (t, pre)) in items.iter().enumerate() {
                 let f = r(a.x + 1.0, a.y + 1.0 + i as f32 * 16.0, a.w - 2.0, 16.0);
                 if f.contiene(self.ui.mouse) {
@@ -284,7 +284,7 @@ impl App {
                 self.ui.texto(t, f.x + 3.0, f.y + 2.0, 11.0, BLANCO);
                 if self.boton_fondo(f) {
                     self.v.menu_chat = false;
-                    if *pre == "/MENSAJES" || *pre == "/AMIGOS" {
+                    if *pre == "/MENSAJES" || *pre == "/AMIGOS" || *pre == "/FAMILIAR" {
                         // `frmMessageTxt`: los mensajes predefinidos.
                         self.comando(pre);
                         continue;
@@ -830,8 +830,11 @@ impl App {
                     self.auto_uso = None;
                     return;
                 }
-                if auto_usar_listo(self.auto_uso, slot, t) {
+                // También respeta (y corre) el intervalo de los usos a mano (doble clic, U,
+                // atajos): mezclados nunca salen dos usos a menos de 125 ms (D-341).
+                if t >= self.iv.usar && auto_usar_listo(self.auto_uso, slot, t) {
                     self.auto_uso = Some((slot, t, false));
+                    self.iv.usar = self.iv.usar.max(t + AUTO_USAR_INTERVALO);
                     self.enviar(C::UseItem { slot });
                 }
             }

@@ -1465,7 +1465,7 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=20
+NROITEMS=21
 Obj1=579-100
 Obj2=578-100
 Obj3=580-100
@@ -1486,6 +1486,7 @@ Obj17=589-100
 Obj18=588-100
 Obj19=1110-100
 Obj20=1150-100
+Obj21=1168-100
 Domable=0
 LocaleID=92
 
@@ -1673,32 +1674,32 @@ Obj4=529-100
 Obj5=1004-100
 'Cota de Mallas
 Obj6=359-100
+'Cota de Mallas (Bajos)
+Obj7=1022-100
 'Cota de Mallas (Mujer)
-Obj7=499-100
+Obj8=499-100
 'Armadura de Placas Completa
-Obj8=195-100
+Obj9=195-100
 'Armadura de Placas Completa (Bajos)
-Obj9=243-100
+Obj10=243-100
 'Escudo de Hierro
-Obj10=128-100
+Obj11=128-100
 'Coraza Clerical
-Obj11=135-100
+Obj12=135-100
 'Armadura de Cazador
-Obj12=360-100
-'Escudo de Tortuga
-Obj13=404-100
-'Escudo de Hierro +1
-Obj14=996-100
+Obj13=360-100
 'Escudo de Hierro +2
-Obj15=1000-100
+Obj14=1000-100
 'Armadura de Cuero Endurecido
-Obj16=998-100
+Obj15=998-100
 'Armadura de Placas Azul (Mujer)
-Obj17=1328-100
+Obj16=1328-100
 'Escudo Imperial
-Obj18=133-100
+Obj17=133-100
 'Armadura de Asesino
-Obj19=237-100
+Obj18=237-100
+'Armadura de Asesino (Bajos)
+Obj19=369-100
 'Armadura de Placas Roja
 Obj20=497-100
 'Armadura de Placas Roja (Mujer)
@@ -1899,28 +1900,28 @@ Obj4=529-100
 Obj5=1004-100
 'Cota de Mallas
 Obj6=359-100
+'Cota de Mallas (Bajos)
+Obj7=1022-100
 'Cota de Mallas (Mujer)
-Obj7=499-100
+Obj8=499-100
 'Armadura de Placas Completa
-Obj8=195-100
+Obj9=195-100
 'Armadura de Placas Completa (Bajos)
-Obj9=243-100
+Obj10=243-100
 'Escudo de Hierro
-Obj10=128-100
-'Escudo de Hierro +1
-Obj11=996-100
+Obj11=128-100
 'Coraza Clerical
 Obj12=135-100
-'Escudo de Hierro +2
-Obj13=1000-100
 'Armadura de Cuero Endurecido
-Obj14=998-100
+Obj13=998-100
 'Armadura de Placas Azul (Mujer)
-Obj15=1328-100
+Obj14=1328-100
 'Escudo Imperial
-Obj16=133-100
+Obj15=133-100
 'Armadura de Asesino
-Obj17=237-100
+Obj16=237-100
+'Armadura de Asesino (Bajos)
+Obj17=369-100
 'Armadura de Placas Roja
 Obj18=497-100
 'Armadura de Placas Roja (Mujer)
@@ -2033,40 +2034,40 @@ Obj4=529-100
 Obj5=1004-100
 'Cota de Mallas
 Obj6=359-100
+'Cota de Mallas (Bajos)
+Obj7=1022-100
 'Cota de Mallas (Mujer)
-Obj7=499-100
+Obj8=499-100
 'Armadura de Placas Completa
-Obj8=195-100
+Obj9=195-100
 'Armadura de Placas Completa (Bajos)
-Obj9=243-100
+Obj10=243-100
 'Escudo de Hierro
-Obj10=128-100
+Obj11=128-100
 'Armadura de Cuero Endurecido
-Obj11=998-100
+Obj12=998-100
 'Armadura de Placas Azul (Mujer)
-Obj12=1328-100
+Obj13=1328-100
 'Escudo Imperial
-Obj13=133-100
+Obj14=133-100
 'Armadura de Placas Roja
-Obj14=497-100
+Obj15=497-100
 'Armadura de Placas Roja (Mujer)
-Obj15=493-100
+Obj16=493-100
 'Yelmo
-Obj16=601-100
+Obj17=601-100
 'Armadura de Placas Azul
-Obj17=489-100
+Obj18=489-100
 'Celada
-Obj18=405-100
+Obj19=405-100
 'Escudo Imperial +1
-Obj19=995-100
+Obj20=995-100
 'Escudo De Plata +2
-Obj20=999-100
-'Escudo de Hierro +1
-Obj21=996-100
-'Escudo de Hierro +2
-Obj22=1000-100
+Obj21=999-100
 'Armadura de Asesino
-Obj23=237-100
+Obj22=237-100
+'Armadura de Asesino (Bajos)
+Obj23=369-100
 'Coraza Clerical
 Obj24=135-100
 'Armadura de Cazador
@@ -2167,32 +2168,32 @@ Obj4=529-100
 Obj5=1004-100
 'Cota de Mallas
 Obj6=359-100
+'Cota de Mallas (Bajos)
+Obj7=1022-100
 'Cota de Mallas (Mujer)
-Obj7=499-100
+Obj8=499-100
 'Armadura de Placas Completa
-Obj8=195-100
+Obj9=195-100
 'Armadura de Placas Completa (Bajos)
-Obj9=243-100
+Obj10=243-100
 'Escudo de Hierro
-Obj10=128-100
+Obj11=128-100
 'Armadura de Placas Roja
-Obj11=497-100
+Obj12=497-100
 'Armadura de Placas Roja (Mujer)
-Obj12=493-100
+Obj13=493-100
 'Yelmo
-Obj13=601-100
-'Escudo de Hierro +1
-Obj14=996-100
-'Escudo de Hierro +2
-Obj15=1000-100
+Obj14=601-100
 'Armadura de Cuero Endurecido
-Obj16=998-100
+Obj15=998-100
 'Armadura de Placas Azul (Mujer)
-Obj17=1328-100
+Obj16=1328-100
 'Escudo Imperial
-Obj18=133-100
+Obj17=133-100
 'Armadura de Asesino
-Obj19=237-100
+Obj18=237-100
+'Armadura de Asesino (Bajos)
+Obj19=369-100
 'Coraza Clerical
 Obj20=135-100
 'Armadura de Placas Azul
@@ -2301,26 +2302,26 @@ Obj4=529-100
 Obj5=1004-100
 'Cota de Mallas
 Obj6=359-100
+'Cota de Mallas (Bajos)
+Obj7=1022-100
 'Cota de Mallas (Mujer)
-Obj7=499-100
+Obj8=499-100
 'Armadura de Placas Completa
-Obj8=195-100
+Obj9=195-100
 'Armadura de Placas Completa (Bajos)
-Obj9=243-100
+Obj10=243-100
 'Escudo de Hierro
-Obj10=128-100
-'Escudo de Hierro +1
-Obj11=996-100
-'Escudo de Hierro +2
-Obj12=1000-100
+Obj11=128-100
 'Armadura de Cuero Endurecido
-Obj13=998-100
+Obj12=998-100
 'Armadura de Placas Azul (Mujer)
-Obj14=1328-100
+Obj13=1328-100
 'Escudo Imperial
-Obj15=133-100
+Obj14=133-100
 'Armadura de Asesino
-Obj16=237-100
+Obj15=237-100
+'Armadura de Asesino (Bajos)
+Obj16=369-100
 'Coraza Clerical
 Obj17=135-100
 'Armadura de Placas Roja
@@ -2573,28 +2574,28 @@ Obj4=529-100
 Obj5=1004-100
 'Cota de Mallas
 Obj6=359-100
+'Cota de Mallas (Bajos)
+Obj7=1022-100
 'Cota de Mallas (Mujer)
-Obj7=499-100
+Obj8=499-100
 'Armadura de Placas Completa
-Obj8=195-100
+Obj9=195-100
 'Armadura de Placas Completa (Bajos)
-Obj9=243-100
+Obj10=243-100
 'Escudo de Hierro
-Obj10=128-100
-'Escudo de Hierro +2
-Obj11=1000-100
+Obj11=128-100
 'Armadura de Cuero Endurecido
 Obj12=998-100
 'Armadura de Asesino
 Obj13=237-100
+'Armadura de Asesino (Bajos)
+Obj14=369-100
 'Yelmo
-Obj14=601-100
+Obj15=601-100
 'Armadura de Cazador
-Obj15=360-100
+Obj16=360-100
 'Armadura de Cazador (Bajos)
-Obj16=1005-100
-'Escudo de Hierro +1
-Obj17=996-100
+Obj17=1005-100
 'Armadura de Placas Azul (Mujer)
 Obj18=1328-100
 'Escudo Imperial
@@ -2707,26 +2708,26 @@ Obj4=529-100
 Obj5=1004-100
 'Cota de Mallas
 Obj6=359-100
+'Cota de Mallas (Bajos)
+Obj7=1022-100
 'Cota de Mallas (Mujer)
-Obj7=499-100
+Obj8=499-100
 'Armadura de Placas Completa
-Obj8=195-100
+Obj9=195-100
 'Armadura de Placas Completa (Bajos)
-Obj9=243-100
+Obj10=243-100
 'Escudo de Hierro
-Obj10=128-100
-'Escudo de Hierro +1
-Obj11=996-100
-'Escudo de Hierro +2
-Obj12=1000-100
+Obj11=128-100
 'Armadura de Cuero Endurecido
-Obj13=998-100
+Obj12=998-100
 'Armadura de Placas Azul (Mujer)
-Obj14=1328-100
+Obj13=1328-100
 'Escudo Imperial
-Obj15=133-100
+Obj14=133-100
 'Armadura de Asesino
-Obj16=237-100
+Obj15=237-100
+'Armadura de Asesino (Bajos)
+Obj16=369-100
 'Coraza Clerical
 Obj17=135-100
 'Armadura de Placas Roja
@@ -2841,22 +2842,22 @@ Obj4=529-100
 Obj5=1004-100
 'Cota de Mallas
 Obj6=359-100
+'Cota de Mallas (Bajos)
+Obj7=1022-100
 'Cota de Mallas (Mujer)
-Obj7=499-100
+Obj8=499-100
 'Armadura de Placas Completa
-Obj8=195-100
+Obj9=195-100
 'Armadura de Placas Completa (Bajos)
-Obj9=243-100
+Obj10=243-100
 'Escudo de Hierro
-Obj10=128-100
+Obj11=128-100
 'Armadura de Asesino
-Obj11=237-100
+Obj12=237-100
+'Armadura de Asesino (Bajos)
+Obj13=369-100
 'Cota de Mallas +1
-Obj12=1271-100
-'Escudo de Hierro +1
-Obj13=996-100
-'Escudo de Hierro +2
-Obj14=1000-100
+Obj14=1271-100
 'Armadura de Cuero Endurecido
 Obj15=998-100
 'Armadura de Placas Azul (Mujer)
@@ -2975,36 +2976,36 @@ Obj4=529-100
 Obj5=1004-100
 'Cota de Mallas
 Obj6=359-100
+'Cota de Mallas (Bajos)
+Obj7=1022-100
 'Cota de Mallas (Mujer)
-Obj7=499-100
+Obj8=499-100
 'Armadura de Placas Completa
-Obj8=195-100
+Obj9=195-100
 'Armadura de Placas Completa (Bajos)
-Obj9=243-100
+Obj10=243-100
 'Escudo de Hierro
-Obj10=128-100
+Obj11=128-100
 'Armadura de Placas Azul (Mujer)
-Obj11=1328-100
+Obj12=1328-100
 'Coraza Clerical
-Obj12=135-100
+Obj13=135-100
 'Armadura de Placas Azul
-Obj13=489-100
+Obj14=489-100
 'Celada
-Obj14=405-100
+Obj15=405-100
 'Cota de Mallas +1
-Obj15=1271-100
+Obj16=1271-100
 'Celada Bárbara
-Obj16=1277-100
-'Escudo de Hierro +1
-Obj17=996-100
-'Escudo de Hierro +2
-Obj18=1000-100
+Obj17=1277-100
 'Armadura de Cuero Endurecido
-Obj19=998-100
+Obj18=998-100
 'Escudo Imperial
-Obj20=133-100
+Obj19=133-100
 'Armadura de Asesino
-Obj21=237-100
+Obj20=237-100
+'Armadura de Asesino (Bajos)
+Obj21=369-100
 'Armadura de Placas Roja
 Obj22=497-100
 'Armadura de Placas Roja (Mujer)
