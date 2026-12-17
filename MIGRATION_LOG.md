@@ -4101,3 +4101,217 @@ level 12-16 y saltan directo al 40"*. Detalle completo en `docs-migracion/PLAN-E
   una ciudad principal o aparece en la lista de fabricación del taller, incluidas las versiones
   para bajos 356, 518, 1017 y 1101 y todo el Sacro). Tests nuevos en `info_objetos.rs`,
   `datos_cliente.rs` y `ao-dateditor/src/store.rs`.
+
+## D-424 — Familiar: todas las criaturas de la clase, cada una con su nivel, y se elige cuál llamar (`[compat] familiares`, C-196)
+
+Pedido del dueño del juego: "Estaría bueno que puedas levear todas las mascotas, y que vos tengas
+forma de seleccionar cuál castear" y "que guarde el proceso de cada mascota". Reemplaza la
+elección única de D-351 ("no podrá ser cambiado"). Sigue detrás de `[compat] familiares` (es la
+misma función: sin la opción no hay familiares).
+
+- **Todas las criaturas**: el personaje tiene todas las de su clase (`tipos_de_clase`), cada una
+  con su nivel, experiencia, vida, estado (incapacitada o no) y nombre (`familiares::Progreso`);
+  las mejoras se derivan del nivel, así que también son de cada una. Los campos de siempre de
+  `Familiar` (`tipo`, `nivel`, `exp`, `min_hp`, `muerto`, `nombre`, `nombre_elegido`) son los de
+  la **elegida**; las demás van en `Familiar::otros`. La experiencia va sólo a la que está
+  peleando (la única que puede estar en el mundo).
+- **Elegir**: `/FAMILIAR ELEGIR n` (número desde 1 en el orden de la clase, o el principio del
+  nombre: `ELEGIR ely`); `TIPO` queda como alias; `LISTA` (o `TIPO`/`ELEGIR` sin argumento)
+  lista las criaturas con su nombre y nivel y marca la elegida. La elegida es la que llama
+  "Llamado al familiar". Si estaba afuera (o acudiendo) se retira primero, salvo en los 5 s
+  siguientes a que la golpeen (como `RETIRAR`: "No puedes desinvocar a tu familiar en este
+  momento."). Entre dos cambios hay `ESPERA_CAMBIO_MS` = 10 s ("Acabás de cambiar de familiar:
+  esperá n segundos.") para no rotar familiares sanos en medio de una pelea; la espera no se
+  guarda en el charfile. Elegir la que ya está no cuenta. `NOMBRE` se aplica a la elegida (una
+  vez por criatura). `TipoElegido` pasa a significar "ya eligió alguna vez".
+- **Veterinaria**: cura y revive a todas (avisa "La Veterinaria también atendió a tus otros
+  familiares."). El hechizo de resucitar familiar sigue actuando sobre la elegida.
+- **Charfile**: `[FAMILIAR]` sigue igual y guarda la elegida (un servidor anterior lo lee como
+  siempre). Sección nueva `[FAMILIARES]` con una clave por criatura, `T<plantilla>=Nivel|Exp|MinHP|Muerto|NombreElegido|Nombre`
+  (por ejemplo `T128=21|77|0|1|1|Chispa`); la de `[FAMILIAR]` manda sobre la suya. Un charfile
+  de antes (sin `[FAMILIARES]`) pasa su familiar al lugar de esa criatura y las demás empiezan en
+  nivel 1 y sanas; entradas rotas se ignoran. Al entrar se normaliza cada una (nivel 1 si no
+  tenía, nombre de la criatura si el suyo no vale, vida dentro del máximo de su nivel).
+- **Crear personaje** (C-191/C-193, `FamiliarInicial`): pone la criatura elegida al principio y
+  su nombre; las demás aparecen al entrar en nivel 1.
+- **Protocolo**: `PaqueteExtra::FamiliaresPropios` (ID 252, saludo versión 9:
+  `VERSION_CLIENTE_NUEVO` pasa de 8 a 9): la elegida y, por cada criatura, plantilla, nombre,
+  cuerpo, cabeza, nivel, experiencia y la del próximo nivel, vida y máxima y estado. Se manda al
+  entrar, cuando algo cambia (se compara con lo último mandado) y con `/FAMILIAR`. Los clientes
+  nuevos de versión 6..8 siguen recibiendo `FamiliarTipos` y `Familiar`; `FamiliarTipos.puede_elegir`
+  ahora es "la clase tiene más de una criatura", así que su botón "Elegir criatura..." (con el
+  familiar retirado) también cambia de criatura con `FAMILIAR TIPO n`. El ejecutable VB6 no
+  manda `/FAMILIAR` (no lo conoce): sus jugadores llaman a la criatura elegida con el hechizo.
+
+**C-196 (cliente nuevo)**: en el panel del familiar el botón pasa a "Mis familiares..." (con más
+de una criatura, también con el familiar afuera); la grilla muestra en cada casilla el retrato, el
+nombre que le puso el jugador y una barra de vida con "Nv n · vida/máxima" (o "Incapacitado"),
+con borde dorado doble y "Elegido" en la elegida; abajo el nombre, nivel, vida, experiencia y
+estado de la marcada, la descripción y sus mejoras **a su propio nivel**, y "Elegir" (deshabilitado
+en la elegida) manda `FAMILIAR ELEGIR n`. Con un servidor anterior (sin `FamiliaresPropios`) se
+ve y se comporta como antes. Cambios en `familiar.rs` (`TiposFamiliar` guarda también la lista:
+`fijar_tipos`/`fijar_propios`) y dos renglones en `juego.rs`.
+
+Tests (`tests/familiares.rs`): `cada_familiar_sube_de_nivel_por_su_cuenta` (subir una no toca a
+las otras; cambiar con el familiar afuera lo retira guardando su vida; la elegida aparece con su
+nivel y su vida; no se cambia recién golpeada; el nombre es de la elegida),
+`cambiar_de_familiar_tiene_espera`, `cada_familiar_se_guarda_al_salir_y_entrar` (guardar → salir
+→ entrar → cambiar deja a cada una como estaba, la Veterinaria cura a todas, y un charfile de
+antes de D-424 migra), `el_panel_lista_los_familiares_propios` (paquete nuevo, comando del panel,
+cliente de versión 8 con el alias `TIPO`, lista por consola); `elegir_la_criatura_y_se_guarda`
+reemplaza a `elegir_la_criatura_una_sola_vez_y_se_guarda`. Unitarios
+`charfile_con_varias_criaturas` (ao-game), `familiares_propios_ida_y_vuelta` (ao-protocol) y
+`habilidades_y_elegir` ampliado (ao-client).
+
+## D-422 — Ninguna criatura aparece encima de un usuario y nadie queda en una pared (`[compat] posiciones_validas`)
+
+Reporte del dueño (staff, Mago Gnomo 50, mapa 833 "Santuario de Éter"): "se me spawneó un bicho
+encima, empecé a hacerme click y me movía rápido hasta que quedé fuera del mapa". La captura lo
+muestra en 54,23, en el negro de arriba de la sala (la sala va de x 46–55 e y 25–28; todo lo de
+y ≤ 24 está bloqueado en `mapa833.csm`).
+
+- **Causa 1, la criatura encima**: `CrearNPC` (MODULO_NPCs.bas:349) pone a las criaturas con
+  posición original (`PosOrig=1`, invasiones y el respawn tras un error de la IA) en esa baldosa
+  sin mirar si hay alguien parado ahí (`SpawnNpc` y el respawn al azar sí usan
+  `ClosestLegalPos`/`LegalPosNPC`). Ahora, si la original no es legal, la legal más cercana; la
+  original queda en `orig` para el próximo respawn.
+- **Causa 2, "me movía rápido" hasta la pared**: el staff con Shift + click manda
+  `WarpChar "YO"` a la baldosa clickeada (como `MainViewPic_Click` del cliente VB6, y en el
+  cliente nuevo `click_mundo`). Clickeando el propio personaje se cae en la baldosa de la cabeza,
+  una arriba: cada click lo sube una baldosa y `WarpUserChar`/`FindLegalPos` del GM no miran el
+  bloqueo, así que atraviesa la pared de la sala y termina en el negro (los mensajes "No puedes
+  atacarte a vos mismo." y la info de sí mismo son los clicks sin Shift sobre el mismo lugar). No
+  hay ninguna otra ruta del servidor que mueva al usuario sin mirar el bloqueo: `MoveUserChar`
+  usa `MoveToLegalPos` y el empuje de `MoveNPCChar` sólo cambia de lugar a un usuario muerto.
+- **Arreglo** (`ao-game/src/posiciones.rs`):
+  - `WarpUserChar` a una baldosa bloqueada o fuera de los bordes termina en la libre más
+    cercana (sin bloqueo, sin otro usuario, sin criatura, sin portal; agua si navega). Cubre
+    Shift + click, `/TELEP`, `/IRA`, portales y salidas con destino roto.
+  - Al entrar, una posición guardada bloqueada o fuera de los bordes pasa a la libre más
+    cercana (antes de `evitar_telefrag`).
+  - Cada segundo (`PasarSegundo`), el usuario en una baldosa bloqueada, fuera de los bordes o
+    con una criatura encima va a la libre más cercana con un aviso ("Estabas en un lugar
+    inválido...").
+  - Cliente nuevo (`hud.rs`): Shift + click sobre el propio personaje (su baldosa o la de la
+    cabeza) es un click normal, no un warp.
+- **Tests** (`ao-server/tests/posiciones_hechizos_npc.rs`): el mapa 833 está bloqueado donde
+  quedó el staff; respawn en la posición original con alguien parado (sin la opción, encima,
+  como el VB6); seis Shift + click sobre la cabeza desde 51,27 (sin la opción termina en y ≤ 23
+  dentro de la pared; con la opción se queda en 51,25); warps a 54,23 y a 1,1; corrección al
+  entrar y cada segundo; usuario debajo de una criatura. `gm_a::ira_y_sum_mueven_al_lado` usa
+  baldosas bloqueadas del mapa 1 y prueba la cuenta del VB6 sin la opción.
+
+## D-423 — Las criaturas pelean con hechizos de daño y controlan poco (`[compat] hechizos_npc_variados`, `NPCs.dat`)
+
+Reporte del dueño: "todos los bichos casi solo paralizan, tienen que tirar hechizos también,
+según su nivel, como pelearían con otro".
+
+- **Causas**:
+  - `NpcLanzaUnSpell` (AI_NPC.bas:857) elige al azar entre `Sp1..SpN`. Casi todas las criaturas
+    de nivel alto tienen `Paralizar` + un daño (Apocalipsis, Implosión...): la mitad de los turnos
+    (1,6 s, `IntervaloNpcPuedeAtacar`) eran parálisis, y si el usuario ya estaba paralizado el
+    turno se perdía (no hacía nada y tampoco pegaba). Medusa y Chamán Ártico sólo tenían
+    `Paralizar`; Dark Greco gastaba la mitad en Señal a tu mascota y Detectar invisibilidad.
+  - `NpcLanzaSpellSobreUser` sólo saca vida a los usuarios comunes y al staff no le muestra
+    nada (ni el efecto): probando con un GM se ven sólo las parálisis.
+- **Elección** (`ao-game/src/hechizos_npc.rs`): daño es lo normal; control (paralizar,
+  inmovilizar, estupidez, bajar atributos) nunca sobre alguien ya paralizado/inmovilizado (o
+  estúpido), al menos 3 lanzamientos de daño entre dos controles y, cuando se puede, 1 chance en
+  3 (en promedio 1 de cada 6 lanzamientos); nunca curar al enemigo ni tirar hechizos sin efecto.
+  Sin nada útil la criatura no gasta el turno (pega si está al lado). Lo mismo contra criaturas
+  (guardias contra mascotas). Al staff se le muestra el efecto y "X te lanzó Y (sos staff: no te
+  saca vida)".
+- **Listas** (`NPCs.dat`, escalera de caza de PLAN-HECHIZOS): Orco brujo 549 (Bomba mágica 5 →
+  Saeta ígnea + Proyectil eléctrico), Bruja 550 y Mago protector 551 (Bomba mágica → Misil
+  mágico; siguen Paralizar y Tormenta de fuego), Medusa 553 (sólo Paralizar → Descarga eléctrica +
+  Paralizar), Chamán Ártico 603 (sólo Paralizar → Misil mágico + Paralizar), Medusa Matriarch 578
+  (+ Ráfaga ígnea), Arquero Pirata 567 (HechizoNPCB 90–120 → Flecha de la Guardia 45–60),
+  Hechiceros de Fuego 512 y de Agua 610 (Llamarada/Tempestad 100 fijos + Ráfaga ígnea).
+- **Daño por segundo** (una acción cada 1,6 s; sin defensa mágica porque ningún objeto de
+  `obj.dat` la tiene; la skill Resistencia Mágica saca hasta 25 %). "Vida" = un usuario del mismo
+  nivel (MATRIZ-COMBATE-datos: 110–155 a nivel 15, 215–300 a 30, 300–400 a 40, ~380–490 a 50):
+
+  | criatura (vida) | nivel aprox. | hechizos | daño medio/acción | DPS | antes | s para matar sin pociones |
+  |---|---|---|---|---|---|---|
+  | Orco brujo (1.200) | 10–15 | Saeta, Proy. eléctrico | 14 | 9 | 3 | 10–12 |
+  | Mago protector (2.600), Bruja (4.200) | 15–20 | Misil, Tormenta, Paralizar | 26 | 16 | 8 | 7–12 |
+  | Chamán Ártico (3.500) | 18–20 | Misil, Paralizar | 25 | 16 | 0 | 9–12 |
+  | Medusa (6.000) | 25 | Descarga, Paralizar | 38 | 23 | 0 | 8–11 |
+  | Arquero Pirata (9.000) | 25–30 | Flecha de la Guardia | 53 | 33 | 66 | 6–9 |
+  | Medusa Matriarch (21.000) | 35 | Tormenta, Ráfaga, Paralizar | 39 | 24 | 10 | 10–15 |
+  | Hechiceros Fuego/Agua (28.000) | 35–40 | Llamarada/Tempestad, Ráfaga | 80 | 50 | 63 | 6–8 |
+  | Hechicero de Tierra / de Viento (28.000) | 35–40 | Terremoto / Apocalipsis + Paralizar | 63 / 69 | 39 / 43 | 39 / 26 | 7–9 |
+  | Profeta, Guardián, Castigador, Asoladores, Vampiro, Garveloth (20.000–150.000) | 40–50 | Apocalipsis, Paralizar | 69 | 43 | 26 | 8–11 |
+  | Dracos y dragones (35.000–650.000) | 45–50+ | Hechizo de NPC, Apocalipsis (Gran Dragón Verde: Paralizar, Apocalipsis) | 61 (69) | 38 (43) | 38 (26) | 9–13 |
+  | Dark Greco (45.000) | 45 | Implosión, Paralizar | 75 | 47 | 14 | 8–10 |
+  | Golem infernal (150.000) | jefe | Apocalipsis | 83 | 52 | 52 | 7–9 |
+  | Rey Dragón (350.000/900.000) | jefe | Lamento, Terror, Tornado | 69 | 43 | 13 | 9–11 |
+
+  Con las pociones cada 300 ms (D-419) cualquiera de estos se aguanta; ninguno mata en 2–3 s
+  como el Arquero Pirata de antes. "Antes" cuenta la mitad de los turnos perdidos en parálisis.
+- **Tests** (`ao-server/tests/posiciones_hechizos_npc.rs`): 600 turnos de la Medusa: ≥ 70 % daño,
+  ≤ 25 % control, ≥ 1/12 control, nunca dos controles a menos de 4 lanzamientos (sin la opción,
+  ≥ 1/3 parálisis); con el usuario paralizado nunca `ParalizeOK` y siempre daño, y una criatura
+  que sólo paraliza no gasta el turno; no cura ni tira hechizos sin efecto; toda criatura hostil
+  de `NPCs.dat` con hechizos tiene uno de daño; al staff se le muestra el daño.
+
+## D-417 — `/VELOCIDAD` para el staff (`[compat] velocidad_staff`)
+
+El dueño pidió poder caminar más rápido como staff para probar cosas.
+
+- **Comando** (`ao-game/src/navegacion.rs`, `comando_velocidad`): `/VELOCIDAD x` (la propia) y
+  `/VELOCIDAD nick x`; el cliente nuevo manda `/MOD nick VELOCIDAD x` así (no es un `EditChar`
+  del VB6). `x` de 0,5 a 4 (acepta `1.5`, `1,5`, `x3`), 1 = normal; sin argumentos dice la
+  actual. Sólo staff (`es_gm`: consejero o más) y sólo a staff: a un usuario común le contesta
+  "Comando desconocido." y a un GM que quiere acelerar a un usuario común, que no se puede. Va
+  por `PaqueteExtraCliente::Comando`, así que el cliente VB6 no lo tiene.
+- **Paquete** `PaqueteExtra::VelocidadStaff { centesimas }` (ID 247, versión del saludo 8; D-424
+  sube a 9): el multiplicador al cliente nuevo. A un cliente que no lo entiende no se le manda y
+  el GM recibe el aviso de que ese cliente no cambia la velocidad.
+- **Servidor**: `UserFlags::velocidad_staff` (centésimas, 0 = normal); `ResetUserFlags` la
+  vuelve a 0 al salir, así que no se guarda: al volver a entrar se camina a x1 (el cliente
+  también vuelve a x1 al recibir `Logged` y al cortarse). El control de velocidad de D-285 ya no
+  frena a los GMs (`paso_permitido` sólo controla a `PlayerType::User`), y un usuario común nunca
+  puede tener el multiplicador: sus pasos rápidos se siguen rechazando.
+- **Cliente** (`mundo.rs`): `Mundo::velocidad_staff` multiplica `velocidad_propia` (cámara y
+  animación del propio personaje, también montado); el chequeo de 56 ms entre pasos
+  (`hud.rs`) se achica en la misma proporción para que a x4 no limite.
+- **Tests**: `reportes_jugadores::velocidad_staff_solo_para_gms` (un usuario no puede ni para sí
+  ni para el GM; valores fuera de rango; el GM no acelera a un usuario; el GM sí y le llega el
+  paquete; a x2,5 los 60 pasos del GM se aceptan y los del usuario común al mismo ritmo no;
+  al salir vuelve a x1), `navegacion::tests_velocidad_staff`, `extra::velocidad_staff` y
+  `mundo::velocidad_staff_multiplica` del cliente.
+
+## D-418 — Las ventanas del cliente nuevo ya no traban al abrirse (textos)
+
+"Al abrir los modals a veces se traba y bajan los fps (de 1200 a 300)". Medido con una prueba
+nueva (`ao-client/src/bench.rs`: con `COVERAO_BENCH_VENTANAS=1` el cliente entra con un
+personaje de mentira, abre cada ventana y mide; corre en Linux con `xvfb-run`), y con callgrind
+sobre los cuadros medidos.
+
+- **Lo que no era**: ninguna ventana crea texturas ni reescala imágenes en cada cuadro (contador
+  `recursos::TEXTURAS_CREADAS` y `reescalar::REESCALADOS`: 0,000 por cuadro en todas); la
+  madera del panel oscuro, el minimapa, el mapa del mundo y las imágenes nítidas ya se hacían
+  una vez. Armar las ventanas cuesta 0,02–0,25 ms de CPU por cuadro.
+- **El tirón al abrir**: la primera vez que se dibuja una letra a un tamaño nuevo macroquad la
+  rasteriza y vuelve a subir *toda* la textura de letras a la placa de video, una vez por cada
+  texto que trae letras nuevas: al abrir Opciones eran decenas de subidas en un cuadro (y la
+  textura crecía). Ahora (`ui.rs`, `CacheTexto`) la primera vez que se usa una letra a un tamaño
+  se rasterizan juntas todas las letras comunes (ASCII y castellano) y hay una sola subida, y
+  además se precalientan los tamaños más usados de a uno por cuadro al arrancar
+  (`Ui::precalentar_letras`, se rehace si cambia la escala).
+- **Texto por cuadro**: medir un texto busca cada letra en dos tablas con SipHash; las listas de
+  comercio y bóveda medían cada renglón varias veces por cuadro y `acortar` lo medía una vez por
+  letra. Ahora las medidas, los textos acortados y los partidos en líneas se recuerdan (hash de 64
+  bits, se vacían a las 4096 entradas). No cambia nada de cómo se ve.
+- **Medido** (1280×800, clásica mejorada, instrucciones de callgrind, deterministas):
+  - abrir Opciones (sus 10 primeros cuadros): 194 M → 117 M; subidas de la textura de letras
+    55 M → 22 M. Abrir el aviso del panel oscuro: 122 M → 88 M.
+  - 20 cuadros con la tienda abierta: 262 M → 184 M (las ventanas: 48,8 M → 33,4 M); 20 cuadros
+    sin ventanas: 214 M → 151 M (la consola y el HUD también miden textos).
+  - tiempo del cuadro más lento al abrir por primera vez (llvmpipe, ruidoso): Opciones 46 → 18
+    ms, aviso 52 → 17, Familiar 69 → 13, Panel GM 74 → 30, Amigos 34 → 22.
+- **Queda**: la primera vez que se abre una ventana con imagen (tienda, bóveda, estadísticas,
+  pantallas de cuenta) se decodifica su `.jpg` y se reescala con Lanczos (~15 ms, una vez por
+  tamaño de ventana); el mapa del lugar la primera vez por mapa carga los gráficos de todo el
+  mapa (28 texturas, ~200 ms). Se podrían hacer en otro hilo.

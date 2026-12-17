@@ -14,6 +14,7 @@ mod clasica_ventanas;
 mod comandos;
 mod config;
 mod atajos;
+mod bench;
 mod datos_juego;
 mod cuenta;
 mod fabricar;
@@ -139,6 +140,11 @@ async fn main() {
         }
     };
     let mut app = App::new(cfg, ruta_cfg, rec);
+    // D-418: prueba de rendimiento de las ventanas (sólo para desarrollo).
+    if std::env::var_os("COVERAO_BENCH_VENTANAS").is_some() {
+        bench::correr(&mut app).await;
+        return;
+    }
     if let Some(a) = aviso {
         app.mensaje(a);
     }
@@ -163,49 +169,7 @@ async fn main() {
             fps_n = 0;
         }
 
-        app.ui.comenzar();
-        if app.ui.madera.is_none() {
-            app.ui.madera = app.r.incrustada("panel-madera");
-        }
-        app.preparar_estilo();
-        app.atender_pantalla();
-        teclas_de_ventana(&mut app);
-        app.procesar_red();
-
-        // Con un aviso o "Conectando..." encima, la pantalla de abajo no recibe la entrada.
-        let tapada = app.ui.tomar_entrada(!app.mensajes.is_empty() || app.conectando);
-        match app.pantalla {
-            Pantalla::Conectar => app.pantalla_conectar(),
-            Pantalla::CrearCuenta => app.pantalla_crear_cuenta(),
-            Pantalla::Recuperar => app.pantalla_recuperar(),
-            Pantalla::Cuenta => {
-                // D-207: con la confirmación de borrar abierta, la cuenta no recibe la entrada.
-                let t = app.ui.tomar_entrada(app.borrar_pj.is_some());
-                app.pantalla_cuenta();
-                app.ui.devolver_entrada(t);
-                app.dialogo_borrar_pj();
-            }
-            Pantalla::CrearPj => app.pantalla_crear_pj(),
-            Pantalla::Juego => {
-                // Con una ventana que toma el teclado (al empezar el cuadro) F4, F5 y M tampoco
-                // llegan al juego (C-160).
-                let tomado = app.v.alguna_modal() || !app.mensajes.is_empty();
-                app.pantalla_juego(ms);
-                if !tomado {
-                    app.teclas_globales();
-                }
-            }
-        }
-        if app.pantalla != Pantalla::Juego && app.mostrar_fps {
-            app.ui.texto(&format!("FPS: {:.0}", app.fps_suave), 4.0, 586.0, 11.0, WHITE);
-        }
-        app.ui.devolver_entrada(tapada);
-        dibujar_conectando(&mut app);
-        dibujar_mensajes(&mut app);
-        app.ui.terminar();
-        app.dibujar_cursor();
-        app.sonidos_ambiente();
-        app.son.atender();
+        cuadro(&mut app, ms);
 
         if is_quit_requested() {
             app.salir_app = true;
@@ -232,6 +196,56 @@ async fn main() {
             }
         }
     }
+}
+
+/// Un cuadro del juego (entrada, red y dibujo), sin `next_frame`. Lo usa también la prueba de
+/// rendimiento de las ventanas (`bench.rs`).
+pub(crate) fn cuadro(app: &mut App, ms: f32) {
+    app.ui.comenzar();
+    // D-418: de a un tamaño de letra por cuadro, para que abrir una ventana no trabe.
+    app.ui.precalentar_letras();
+    if app.ui.madera.is_none() {
+        app.ui.madera = app.r.incrustada("panel-madera");
+    }
+    app.preparar_estilo();
+    app.atender_pantalla();
+    teclas_de_ventana(app);
+    app.procesar_red();
+
+    // Con un aviso o "Conectando..." encima, la pantalla de abajo no recibe la entrada.
+    let tapada = app.ui.tomar_entrada(!app.mensajes.is_empty() || app.conectando);
+    match app.pantalla {
+        Pantalla::Conectar => app.pantalla_conectar(),
+        Pantalla::CrearCuenta => app.pantalla_crear_cuenta(),
+        Pantalla::Recuperar => app.pantalla_recuperar(),
+        Pantalla::Cuenta => {
+            // D-207: con la confirmación de borrar abierta, la cuenta no recibe la entrada.
+            let t = app.ui.tomar_entrada(app.borrar_pj.is_some());
+            app.pantalla_cuenta();
+            app.ui.devolver_entrada(t);
+            app.dialogo_borrar_pj();
+        }
+        Pantalla::CrearPj => app.pantalla_crear_pj(),
+        Pantalla::Juego => {
+            // Con una ventana que toma el teclado (al empezar el cuadro) F4, F5 y M tampoco
+            // llegan al juego (C-160).
+            let tomado = app.v.alguna_modal() || !app.mensajes.is_empty();
+            app.pantalla_juego(ms);
+            if !tomado {
+                app.teclas_globales();
+            }
+        }
+    }
+    if app.pantalla != Pantalla::Juego && app.mostrar_fps {
+        app.ui.texto(&format!("FPS: {:.0}", app.fps_suave), 4.0, 586.0, 11.0, WHITE);
+    }
+    app.ui.devolver_entrada(tapada);
+    dibujar_conectando(app);
+    dibujar_mensajes(app);
+    app.ui.terminar();
+    app.dibujar_cursor();
+    app.sonidos_ambiente();
+    app.son.atender();
 }
 
 /// Alt+Enter / F11 (pantalla completa) y F12 (captura, como el viejo).

@@ -1044,7 +1044,7 @@ impl App {
         let rt = match &self.mapa_local_rt {
             Some((m, rt)) if *m == n => rt.clone(),
             _ => {
-                let rt = render_target(600, 600);
+                let rt = crate::recursos::lienzo(600, 600);
                 rt.texture.set_filter(FilterMode::Linear);
                 let mut cam = Camera2D::from_display_rect(Rect::new(0.0, 0.0, 600.0, 600.0));
                 cam.render_target = Some(rt.clone());

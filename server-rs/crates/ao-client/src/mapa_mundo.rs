@@ -218,7 +218,7 @@ fn conjunto_de(dir: &Path, minimapa: &[u32], grupo: &[i16]) -> Option<Conjunto> 
             px[(y * w + x) * 4..(y * w + x) * 4 + 4].copy_from_slice(col);
         }
     }
-    let tex = macroquad::texture::Texture2D::from_rgba8(w as u16, h as u16, &px);
+    let tex = crate::recursos::textura_rgba(w as u16, h as u16, &px);
     tex.set_filter(macroquad::texture::FilterMode::Nearest);
     Some(Conjunto { tex, pos })
 }
@@ -369,7 +369,7 @@ impl Estado {
         *self = match r {
             Ok((mm, datos)) => {
                 let tex = |p: &Plano| {
-                    let t = macroquad::texture::Texture2D::from_rgba8(p.ancho().max(1) as u16, p.alto().max(1) as u16, &p.rgba);
+                    let t = crate::recursos::textura_rgba(p.ancho().max(1) as u16, p.alto().max(1) as u16, &p.rgba);
                     t.set_filter(macroquad::texture::FilterMode::Linear);
                     t
                 };

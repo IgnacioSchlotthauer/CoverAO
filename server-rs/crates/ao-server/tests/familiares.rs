@@ -608,36 +608,38 @@ fn bicho(s: &mut Srv, p: WorldPos) -> i16 {
     z
 }
 
+/// D-424: se elige cuál de sus criaturas llamar, las veces que quiera (antes D-351: una sola
+/// vez); cada una conserva su progreso.
 #[test]
-fn elegir_la_criatura_una_sola_vez_y_se_guarda() {
+fn elegir_la_criatura_y_se_guarda() {
     let mut s = Srv::nuevo(COMPAT);
     let (c, ui) = s.pj(1, "Elector", class::MAGO);
     let p = s.lugar_inseguro();
     s.llevar(ui, p);
-    // Sin número: la lista con las descripciones de Expansiones.
+    // Sin número: la lista con las descripciones de Expansiones y el nivel de cada una.
     s.w.familiar_comando(ui, "TIPO");
     let m = s.drain(c);
-    assert!(dice(&m, "4 Ely: Te protegerá constantemente") && dice(&m, "2 Elemental de agua: Con su cuerpo acuoso paralizará"), "{m:?}");
+    assert!(dice(&m, "4 Ely (Ely, nivel 1): Te protegerá constantemente") && dice(&m, "2 Elemental de agua (Elemental de agua, nivel 1): Con su cuerpo acuoso paralizará"), "{m:?}");
+    assert!(dice(&m, "1 Elemental de fuego (Elemental de fuego, nivel 1) [elegido]"), "{m:?}");
     s.w.familiar_comando(ui, "INFO ely");
     let m = s.drain(c);
     assert!(dice(&m, "Nivel 15: Curar heridas graves") && dice(&m, "Nivel 30: Paralizar"), "{m:?}");
-    // Invocado no se puede.
+    // Invocado: se retira solo y se elige la Ely, que empieza en nivel 1; el fuego conserva lo suyo.
     s.w.users[ui as usize].familiar.nivel = 7;
     s.w.users[ui as usize].familiar.exp = 33;
-    s.invocar(ui);
+    let ni = s.invocar(ui);
+    s.drain(c);
     s.w.familiar_comando(ui, "TIPO 4");
-    assert!(dice(&s.drain(c), "Retirá a tu familiar"));
-    assert_eq!(s.w.users[ui as usize].familiar.tipo, NPC_ELEMENTAL_FUEGO);
-    s.w.familiar_comando(ui, "RETIRAR");
-    // Retirado: elige la Ely y conserva el nivel y la experiencia.
-    s.w.familiar_comando(ui, "TIPO 4");
+    let m = s.drain(c);
+    assert!(dice(&m, "se retira a descansar") && dice(&m, "Elegiste: Ely (Ely), nivel 1"), "{m:?}");
+    assert!(!s.w.npcs[ni as usize].flags.npc_active, "no se retiró");
     let f = &s.w.users[ui as usize].familiar;
-    assert_eq!((f.tipo, f.tipo_elegido, f.nivel, f.exp, f.nombre.as_str()), (NPC_ELY, true, 7, 33, "Ely"));
-    assert!(dice(&s.drain(c), "Elegiste: Ely"));
-    // Una sola vez.
-    s.w.familiar_comando(ui, "TIPO 1");
-    assert!(dice(&s.drain(c), "no se puede cambiar"));
-    assert_eq!(s.w.users[ui as usize].familiar.tipo, NPC_ELY);
+    assert_eq!((f.tipo, f.tipo_elegido, f.nivel, f.exp, f.nombre.as_str(), f.npc), (NPC_ELY, true, 1, 0, "Ely", 0));
+    let fuego = f.otros.iter().find(|x| x.tipo == NPC_ELEMENTAL_FUEGO).unwrap();
+    assert_eq!((fuego.nivel, fuego.exp), (7, 33));
+    // La misma otra vez: nada.
+    s.w.familiar_comando(ui, "ELEGIR ely");
+    assert!(dice(&s.drain(c), "ya es tu familiar elegido"));
     // Se guarda y se recupera.
     s.w.close_user(ui);
     let f = ProfileFile::load(&s.w.paths.charfile("Elector"));
@@ -647,7 +649,9 @@ fn elegir_la_criatura_una_sola_vez_y_se_guarda() {
     s.w.users[u2 as usize].clase = class::MAGO as _;
     s.w.familiar_al_entrar(u2);
     let f = &s.w.users[u2 as usize].familiar;
-    assert_eq!((f.tipo, f.tipo_elegido, f.nivel), (NPC_ELY, true, 7));
+    assert_eq!((f.tipo, f.tipo_elegido, f.nivel), (NPC_ELY, true, 1));
+    let fuego = f.otros.iter().find(|x| x.tipo == NPC_ELEMENTAL_FUEGO).unwrap();
+    assert_eq!((fuego.nivel, fuego.exp), (7, 33));
 }
 
 #[test]
@@ -828,10 +832,10 @@ fn el_panel_muestra_las_criaturas_para_elegir() {
     assert_eq!(niveles, ao_game::familiares::mejoras(NPC_ELY).iter().map(|x| x.nivel).collect::<Vec<_>>());
     assert!(niveles.contains(&3) && niveles.contains(&48) && niveles.contains(&50));
     assert_eq!(ely.habilidades[1].nombre, "Proyectil mágico: 115% de potencia");
-    // Elegir desde el panel: el estado nuevo llega solo.
+    // Elegir desde el panel: el estado nuevo llega solo (D-424: se puede volver a elegir).
     s.w.handle_comando_extra(ui, "FAMILIAR TIPO 4").unwrap();
     let e = s.extras(c);
-    assert!(e.iter().any(|x| matches!(x, PaqueteExtra::FamiliarTipos { puede_elegir: false, actual, .. } if *actual == NPC_ELY)), "{e:?}");
+    assert!(e.iter().any(|x| matches!(x, PaqueteExtra::FamiliarTipos { puede_elegir: true, actual, .. } if *actual == NPC_ELY)), "{e:?}");
     assert!(e.iter().any(|x| matches!(x, PaqueteExtra::Familiar { info, .. } if info.tipo == "Ely")), "{e:?}");
     // Un cliente nuevo de la versión 5 recibe sólo el panel de siempre.
     s.w.users[ui as usize].cliente_nuevo_version = 5;
@@ -892,11 +896,16 @@ fn el_familiar_elegido_al_crear_se_guarda_con_su_nombre() {
         (ini.get("FAMILIAR", "Tipo"), ini.get("FAMILIAR", "TipoElegido"), ini.get("FAMILIAR", "Nombre"), ini.get("FAMILIAR", "NombreElegido")),
         (NPC_ELY.to_string(), "1".to_string(), "Luz del Alba".to_string(), "1".to_string())
     );
-    // Ya elegido: en el juego no se cambia (mismas reglas que `/FAMILIAR TIPO`).
-    s.w.familiar_comando(ui, "TIPO 1");
-    assert!(dice(&s.drain(c), "no se puede cambiar"));
+    // El nombre ya está puesto.
     s.w.familiar_comando(ui, "NOMBRE Otro");
     assert_eq!(s.w.users[ui as usize].familiar.nombre, "Luz del Alba");
+    // D-424: en el juego puede elegir otra criatura (con su propio nombre y nivel) y volver.
+    s.w.familiar_comando(ui, "TIPO 1");
+    assert_eq!((s.w.users[ui as usize].familiar.tipo, s.w.users[ui as usize].familiar.nombre.as_str()), (NPC_ELEMENTAL_FUEGO, "Elemental de fuego"));
+    s.avanzar(ao_game::familiares::ESPERA_CAMBIO_MS as u32);
+    s.w.familiar_comando(ui, "ELEGIR ely");
+    assert_eq!((s.w.users[ui as usize].familiar.tipo, s.w.users[ui as usize].familiar.nombre.as_str()), (NPC_ELY, "Luz del Alba"));
+    s.drain(c);
     // Se guarda al salir y se recupera.
     s.w.close_user(ui);
     let ini = ProfileFile::load(&path);
@@ -1014,4 +1023,230 @@ fn el_familiar_alcanza_al_duenio_caminando() {
     }
     assert_eq!(s.w.users[ui as usize].familiar.npc, ni, "se teletransportó en vez de caminar");
     assert!(d(&s) <= 3, "no llegó: {}", d(&s));
+}
+
+// ---------------------------------------------------------------------- D-424: varios familiares
+
+/// Sale del juego (guarda el charfile).
+fn salir(s: &mut Srv, c: i32, ui: i16) {
+    s.w.closed(c);
+    s.w.close_user(ui);
+    s.w.take_outbox();
+    assert!(!s.w.users[ui as usize].flags.user_logged);
+}
+
+/// Vuelve a entrar con `nombre` de la cuenta `cta{k}` (conexión `100 + k`).
+fn reentrar(s: &mut Srv, k: i32, nombre: &str) -> (i32, i16) {
+    let c = 100 + k;
+    s.w.accept(c, &format!("10.9.2.{k}"));
+    s.enviar(c, &ClientPacket::ConnectAccount { user_name: format!("cta{k}"), user_password: "clave".into() });
+    s.enviar(c, &ClientPacket::LoginExistingChar { user_name: nombre.into(), cuenta: format!("cta{k}") });
+    let ui = *s.w.sock_slots.get(&c).unwrap_or_else(|| panic!("no volvió a entrar {nombre}"));
+    assert!(s.w.users[ui as usize].flags.user_logged);
+    s.drain(c);
+    (c, ui)
+}
+
+/// (tipo, nivel, exp, vida, muerto, nombre) de cada criatura, ordenado por tipo.
+fn progresos(s: &Srv, ui: i16) -> Vec<(i16, u8, i32, i32, bool, String)> {
+    let mut v: Vec<_> = s.w.users[ui as usize].familiar.todos().into_iter().map(|p| (p.tipo, p.nivel, p.exp, p.min_hp, p.muerto, p.nombre)).collect();
+    v.sort();
+    v
+}
+
+/// D-424: cada criatura sube de nivel por su cuenta y la experiencia va sólo a la que pelea; la
+/// elegida es la que aparece, con su nivel y su vida.
+#[test]
+fn cada_familiar_sube_de_nivel_por_su_cuenta() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (c, ui) = s.pj(1, "Criador", class::MAGO);
+    let p = s.lugar_inseguro();
+    s.llevar(ui, p);
+    // Tiene las cinco criaturas del mago, todas en nivel 1.
+    let todos = progresos(&s, ui);
+    assert_eq!(todos.len(), tipos_de_clase(class::MAGO).len());
+    assert!(todos.iter().all(|x| x.1 == 1 && x.3 > 0 && !x.4), "{todos:?}");
+    // El fuego pelea y sube al 5 (20+80+180+320 = 600).
+    let ni = s.invocar(ui);
+    assert_eq!(s.w.npcs[ni as usize].numero, NPC_ELEMENTAL_FUEGO);
+    s.w.familiar_dano_hecho(ni, 600 + 11);
+    assert_eq!((s.w.users[ui as usize].familiar.nivel, s.w.users[ui as usize].familiar.exp), (5, 11));
+    let antes = progresos(&s, ui);
+    assert!(antes.iter().filter(|x| x.0 != NPC_ELEMENTAL_FUEGO).all(|x| x.1 == 1 && x.2 == 0), "los otros no suben: {antes:?}");
+    // Le pegan al fuego y se cambia a la Ely (que se retire hace falta que no lo hayan golpeado recién).
+    s.w.npcs[ni as usize].stats.min_hp -= 7;
+    s.w.familiares_segundo();
+    s.avanzar(6000);
+    s.drain(c);
+    s.w.familiar_comando(ui, "ELEGIR ely");
+    assert!(!s.w.npcs[ni as usize].flags.npc_active, "{:?}", s.drain(c));
+    let fuego = s.w.users[ui as usize].familiar.otros.iter().find(|x| x.tipo == NPC_ELEMENTAL_FUEGO).unwrap().clone();
+    let max5 = ao_game::familiares::stats_nivel(&s.w.base_familiar(NPC_ELEMENTAL_FUEGO), 5).max_hp;
+    assert_eq!((fuego.nivel, fuego.exp, fuego.min_hp), (5, 11, max5 - 7), "el fuego guarda su vida");
+    // La Ely aparece con lo suyo: nivel 1 y su vida.
+    s.avanzar(1000);
+    let ely = s.invocar(ui);
+    let st1 = ao_game::familiares::stats_nivel(&s.w.base_familiar(NPC_ELY), 1);
+    assert_eq!((s.w.npcs[ely as usize].numero, s.w.npcs[ely as usize].stats.max_hp, s.w.npcs[ely as usize].stats.min_hp), (NPC_ELY, st1.max_hp, st1.max_hp));
+    // Su experiencia es sólo de ella.
+    s.w.familiar_dano_hecho(ely, 20 + 3);
+    let ahora = progresos(&s, ui);
+    let de = |v: &[(i16, u8, i32, i32, bool, String)], t: i16| v.iter().find(|x| x.0 == t).unwrap().clone();
+    assert_eq!((de(&ahora, NPC_ELY).1, de(&ahora, NPC_ELY).2), (2, 3));
+    assert_eq!(de(&ahora, NPC_ELEMENTAL_FUEGO), (NPC_ELEMENTAL_FUEGO, 5, 11, max5 - 7, false, "Elemental de fuego".to_string()));
+    // Recién golpeada no se puede cambiar (como retirarla).
+    s.avanzar(ao_game::familiares::ESPERA_CAMBIO_MS as u32);
+    s.w.npcs[ely as usize].stats.min_hp -= 1;
+    s.w.familiares_segundo();
+    s.drain(c);
+    s.w.familiar_comando(ui, "ELEGIR 1");
+    assert!(dice(&s.drain(c), "No puedes desinvocar"));
+    assert_eq!(s.w.users[ui as usize].familiar.tipo, NPC_ELY);
+    // Volver al fuego: aparece en el nivel 5 con la vida que tenía.
+    s.avanzar(6000);
+    s.w.familiar_comando(ui, "ELEGIR 1");
+    assert_eq!(s.w.users[ui as usize].familiar.tipo, NPC_ELEMENTAL_FUEGO);
+    let ni = s.invocar(ui);
+    assert_eq!((s.w.npcs[ni as usize].numero, s.w.npcs[ni as usize].stats.max_hp, s.w.npcs[ni as usize].stats.min_hp), (NPC_ELEMENTAL_FUEGO, max5, max5 - 7));
+    // El nombre es de la elegida.
+    s.w.familiar_comando(ui, "NOMBRE Chispa");
+    assert_eq!(s.w.users[ui as usize].familiar.nombre, "Chispa");
+    assert_eq!(de(&progresos(&s, ui), NPC_ELY).5, "Ely");
+}
+
+/// D-424: entre dos cambios hay que esperar 10 segundos.
+#[test]
+fn cambiar_de_familiar_tiene_espera() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (c, ui) = s.pj(1, "Indeciso", class::DRUIDA);
+    s.w.familiar_comando(ui, "ELEGIR ely");
+    assert_eq!(s.w.users[ui as usize].familiar.tipo, NPC_ELY);
+    s.drain(c);
+    s.avanzar(4000);
+    s.w.familiar_comando(ui, "ELEGIR lobo");
+    assert!(dice(&s.drain(c), "esperá 6 segundos"));
+    assert_eq!(s.w.users[ui as usize].familiar.tipo, NPC_ELY);
+    s.avanzar(6000);
+    s.w.familiar_comando(ui, "ELEGIR lobo");
+    assert_eq!(s.w.users[ui as usize].familiar.tipo, 133);
+    // Una criatura que no es de la clase: la lista.
+    s.avanzar(ao_game::familiares::ESPERA_CAMBIO_MS as u32);
+    s.drain(c);
+    s.w.familiar_comando(ui, "ELEGIR fatuo");
+    assert!(dice(&s.drain(c), "Elegí cuál llamar"));
+    assert_eq!(s.w.users[ui as usize].familiar.tipo, 133);
+}
+
+/// D-424: cada familiar guarda su progreso en el charfile: guardar, salir, entrar y cambiar
+/// deja a cada uno como estaba. Un charfile de antes (sólo `[FAMILIAR]`) pasa ese familiar al
+/// lugar de su criatura.
+#[test]
+fn cada_familiar_se_guarda_al_salir_y_entrar() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (c, ui) = s.pj(1, "Coleccion", class::MAGO);
+    let p = s.lugar_inseguro();
+    s.llevar(ui, p);
+    // Fuego en el 4 con nombre, Ely en el 3 incapacitada, agua en el 2 herida.
+    s.w.familiar_comando(ui, "NOMBRE Chispa");
+    s.w.familiar_sumar_exp(ui, 20 + 80 + 180 + 5);
+    s.w.familiar_comando(ui, "ELEGIR ely");
+    s.w.familiar_sumar_exp(ui, 20 + 80 + 9);
+    s.w.users[ui as usize].familiar.muerto = true;
+    s.w.users[ui as usize].familiar.min_hp = 0;
+    s.avanzar(ao_game::familiares::ESPERA_CAMBIO_MS as u32);
+    s.w.familiar_comando(ui, "ELEGIR agua");
+    s.w.familiar_comando(ui, "NOMBRE Ola");
+    s.w.familiar_sumar_exp(ui, 20 + 1);
+    s.w.users[ui as usize].familiar.min_hp = 2;
+    let antes = progresos(&s, ui);
+    assert_eq!(antes.iter().map(|x| x.1).collect::<Vec<_>>().iter().sum::<u8>(), 4 + 3 + 2 + 1 + 1);
+    s.drain(c);
+    salir(&mut s, c, ui);
+    let ini = ProfileFile::load(&s.w.paths.charfile("Coleccion"));
+    assert_eq!(ini.get("FAMILIAR", "Tipo"), NPC_ELEMENTAL_AGUA.to_string());
+    assert!(ini.get("FAMILIARES", &format!("T{NPC_ELEMENTAL_FUEGO}")).ends_with("|Chispa"));
+    // Entra: la elegida sigue siendo el agua y cada una tiene lo suyo (retiradas).
+    let (c, ui) = reentrar(&mut s, 1, "Coleccion");
+    assert_eq!(s.w.users[ui as usize].familiar.tipo, NPC_ELEMENTAL_AGUA);
+    assert_eq!(progresos(&s, ui), antes);
+    // Cambiar no toca nada.
+    s.w.familiar_comando(ui, "ELEGIR 1");
+    let f = &s.w.users[ui as usize].familiar;
+    assert_eq!((f.tipo, f.nivel, f.nombre.as_str()), (NPC_ELEMENTAL_FUEGO, 4, "Chispa"));
+    assert_eq!(progresos(&s, ui), antes);
+    s.avanzar(ao_game::familiares::ESPERA_CAMBIO_MS as u32);
+    s.w.familiar_comando(ui, "ELEGIR ely");
+    let f = &s.w.users[ui as usize].familiar;
+    assert_eq!((f.tipo, f.nivel, f.muerto), (NPC_ELY, 3, true));
+    s.w.familiar_comando(ui, "INVOCAR");
+    assert!(dice(&s.drain(c), "está muerto"));
+    // La Veterinaria cura a todas.
+    let vp = WorldPos { x: p.x + 1, ..p };
+    s.llevar(ui, p);
+    let vet = s.w.spawn_npc(121, vp, false, false).unwrap();
+    let vp = s.w.npcs[vet as usize].pos;
+    s.w.accion(ui, vp.map, vp.x, vp.y).unwrap();
+    assert!(progresos(&s, ui).iter().all(|x| !x.4 && x.3 > 0), "{:?}", progresos(&s, ui));
+    let agua = progresos(&s, ui).into_iter().find(|x| x.0 == NPC_ELEMENTAL_AGUA).unwrap();
+    assert_eq!(agua.3, ao_game::familiares::stats_nivel(&s.w.base_familiar(NPC_ELEMENTAL_AGUA), 2).max_hp);
+    salir(&mut s, c, ui);
+
+    // Charfile de antes de D-424: sólo `[FAMILIAR]` con la Ely en el 12.
+    let path = s.w.paths.charfile("Coleccion");
+    let mut ini = ProfileFile::load(&path);
+    for t in ao_game::familiares::TODAS_LAS_CRIATURAS {
+        ini.set("FAMILIARES", &format!("T{t}"), None);
+    }
+    for (k, v) in [("Tipo", NPC_ELY.to_string()), ("Nombre", "Vieja".into()), ("NombreElegido", "1".into()), ("Nivel", "12".into()), ("Exp", "40".into()), ("MinHP", "60".into()), ("Muerto", "0".into())] {
+        ini.set("FAMILIAR", k, Some(&v));
+    }
+    ini.save(&path).unwrap();
+    let (c, ui) = reentrar(&mut s, 1, "Coleccion");
+    let f = &s.w.users[ui as usize].familiar;
+    assert_eq!((f.tipo, f.nivel, f.exp, f.min_hp, f.nombre.as_str()), (NPC_ELY, 12, 40, 60, "Vieja"));
+    assert!(f.otros.iter().all(|x| x.nivel == 1 && x.exp == 0) && f.otros.len() == 4);
+    s.w.familiar_comando(ui, "ELEGIR 1");
+    assert_eq!(s.w.users[ui as usize].familiar.nivel, 1);
+    salir(&mut s, c, ui);
+    let (_, ui) = reentrar(&mut s, 1, "Coleccion");
+    let ely = s.w.users[ui as usize].familiar.otros.iter().find(|x| x.tipo == NPC_ELY).unwrap().clone();
+    assert_eq!((ely.nivel, ely.exp, ely.min_hp, ely.nombre.as_str()), (12, 40, 60, "Vieja"));
+}
+
+/// D-424: el panel del cliente nuevo (saludo 9) recibe todas las criaturas con su progreso y
+/// elige con "FAMILIAR ELEGIR n"; los clientes nuevos más viejos no reciben el paquete y el
+/// comando (o su alias `TIPO`) funciona igual.
+#[test]
+fn el_panel_lista_los_familiares_propios() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (c, ui) = s.pj(1, "Listador", class::CLERIGO);
+    s.w.users[ui as usize].cliente_nuevo = true;
+    s.w.users[ui as usize].cliente_nuevo_version = ao_protocol::VERSION_CLIENTE_NUEVO;
+    s.w.familiar_sumar_exp(ui, 20);
+    s.w.familiar_comando(ui, "");
+    let e = s.extras(c);
+    let Some(PaqueteExtra::FamiliaresPropios { seleccionado, familiares }) = e.iter().find(|x| matches!(x, PaqueteExtra::FamiliaresPropios { .. })) else { panic!("{e:?}") };
+    assert_eq!(*seleccionado, NPC_ELEMENTAL_FUEGO);
+    assert_eq!(familiares.iter().map(|f| f.tipo).collect::<Vec<_>>(), tipos_de_clase(class::CLERIGO));
+    assert_eq!((familiares[0].nivel, familiares[0].estado), (2, estado_familiar::RETIRADO));
+    assert!(familiares.iter().all(|f| f.cuerpo > 0 && f.max_hp > 0 && f.min_hp == f.max_hp));
+    assert_eq!(familiares[3].nombre, "Ely");
+    // Elegir desde el panel: llega la lista nueva (y no se repite si no cambia nada).
+    s.w.handle_comando_extra(ui, "FAMILIAR ELEGIR 4").unwrap();
+    let e = s.extras(c);
+    assert!(e.iter().any(|x| matches!(x, PaqueteExtra::FamiliaresPropios { seleccionado, .. } if *seleccionado == NPC_ELY)), "{e:?}");
+    s.w.familiares_segundo();
+    assert!(s.extras(c).is_empty());
+    // Un cliente nuevo de la versión 8: sin el paquete, pero el comando y el alias andan.
+    s.w.users[ui as usize].cliente_nuevo_version = 8;
+    s.avanzar(ao_game::familiares::ESPERA_CAMBIO_MS as u32);
+    s.w.handle_comando_extra(ui, "FAMILIAR TIPO 2").unwrap();
+    assert_eq!(s.w.users[ui as usize].familiar.tipo, NPC_ELEMENTAL_AGUA);
+    assert!(s.extras(c).iter().all(|x| !matches!(x, PaqueteExtra::FamiliaresPropios { .. })));
+    // Y por consola (sin panel), la lista con el nivel de cada una.
+    s.w.users[ui as usize].cliente_nuevo = false;
+    s.drain(c);
+    s.w.familiar_comando(ui, "LISTA");
+    let m = s.drain(c);
+    assert!(dice(&m, "1 Elemental de fuego (Elemental de fuego, nivel 2)") && dice(&m, "2 Elemental de agua (Elemental de agua, nivel 1) [elegido]"), "{m:?}");
 }

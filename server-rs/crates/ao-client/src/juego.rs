@@ -120,8 +120,14 @@ impl App {
             }
             // D-351: criaturas para elegir y habilidades por nivel.
             ao_protocol::PaqueteExtra::FamiliarTipos { puede_elegir, actual, opciones } => {
-                self.v.tipos_familiar = crate::familiar::TiposFamiliar { puede_elegir, actual, opciones };
+                self.v.tipos_familiar.fijar_tipos(puede_elegir, actual, opciones);
             }
+            // D-424: todos los familiares con su progreso.
+            ao_protocol::PaqueteExtra::FamiliaresPropios { seleccionado, familiares } => {
+                self.v.tipos_familiar.fijar_propios(seleccionado, familiares);
+            }
+            // D-417: `/VELOCIDAD` del staff.
+            ao_protocol::PaqueteExtra::VelocidadStaff { centesimas } => self.mundo.fijar_velocidad_staff(centesimas),
         }
     }
 
@@ -153,6 +159,7 @@ impl App {
 
     fn al_cerrar_conexion(&mut self, error: Option<String>) {
         self.red = None;
+        self.mundo.velocidad_staff = 1.0;
         self.conectando = false;
         let estaba_creando = matches!(self.al_conectar, AlConectar::CrearCuenta { .. });
         let estaba_recuperando = matches!(self.al_conectar, AlConectar::Recuperar(_));
@@ -239,6 +246,8 @@ impl App {
         match p {
             S::Logged => {
                 self.logged = true;
+                // D-417: el servidor vuelve a x1 al entrar.
+                self.mundo.velocidad_staff = 1.0;
                 self.pantalla = Pantalla::Juego;
                 self.reentrar_cuenta = false;
                 // La consola se limpia al pedir entrar (`LoginExistingChar`/`LoginNewChar`), no

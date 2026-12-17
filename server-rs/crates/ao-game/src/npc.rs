@@ -181,6 +181,8 @@ pub struct Npc {
     pub areas_info: AreaInfo,
     /// Guardia defensor de una ciudad por facción (D-120); no existe en el VB6.
     pub defensa: crate::guardias::DefensaGuardia,
+    /// D-423: hechizos lanzados desde el último control (paralizar, inmovilizar, debilitar).
+    pub hechizos_sin_control: u8,
 }
 
 impl World {
@@ -225,6 +227,7 @@ impl World {
         let g = |k: &str| leer.get_value(&sec, k);
         let n = &mut self.npcs[npc_index as usize];
         n.numero = npc_number;
+        n.hechizos_sin_control = crate::hechizos_npc::LANZAMIENTOS_ENTRE_CONTROLES;
         n.name = g("Name");
         n.desc = g("Desc");
         n.movement = vl(&g("Movement"))?;
@@ -672,11 +675,13 @@ impl World {
         let x;
         let y;
         if self.in_map_bounds(orig_pos.map, orig_pos.x, orig_pos.y) {
-            map = orig_pos.map;
-            x = orig_pos.x;
-            y = orig_pos.y;
+            // D-422: si hay alguien parado en la posición original, la legal más cercana.
+            let pos = self.posicion_respawn_npc(orig_pos, puede_agua, puede_tierra)?;
+            map = pos.map;
+            x = pos.x;
+            y = pos.y;
             self.npcs[n_index as usize].orig = orig_pos;
-            self.npcs[n_index as usize].pos = orig_pos;
+            self.npcs[n_index as usize].pos = pos;
         } else {
             let mut pos = WorldPos {
                 map: mapa,

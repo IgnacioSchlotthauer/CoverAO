@@ -211,6 +211,9 @@ impl UserStats {
 /// `UserFlags` (Declares.bas:981).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct UserFlags {
+    /// D-417: velocidad de caminata de `/VELOCIDAD` en centésimas (0 = normal, 100). Sólo staff;
+    /// `ResetUserFlags` la vuelve a 0 al salir.
+    pub velocidad_staff: i16,
     /// D-411: `GetTickCount` desde el que un golpe con nudillos puede volver a paralizarlo.
     pub golpe_paraliza_hasta: u32,
     pub esta_empo: u8,

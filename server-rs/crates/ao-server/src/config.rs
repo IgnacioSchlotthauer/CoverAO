@@ -439,6 +439,9 @@ pub struct Compat {
     /// Control de velocidad de caminata; montado se camina más rápido (D-285).
     #[serde(default = "yes")]
     pub control_velocidad: bool,
+    /// `/VELOCIDAD x` para el staff (caminar más rápido para probar; D-417).
+    #[serde(default = "yes")]
+    pub velocidad_staff: bool,
     /// Bajar de la montura al entrar bajo techo o a un dungeon (D-286).
     #[serde(default = "yes")]
     pub desmontar_automatico: bool,
@@ -454,6 +457,13 @@ pub struct Compat {
     /// El golpe con nudillos puede paralizar; el Bardo con más probabilidad (D-411).
     #[serde(default = "yes")]
     pub nudillos_paralizan: bool,
+    /// Nadie en baldosas bloqueadas ni debajo de una criatura; respawn y warps a la libre más
+    /// cercana (D-422).
+    #[serde(default = "yes")]
+    pub posiciones_validas: bool,
+    /// Las criaturas lanzan sobre todo hechizos de daño y controlan poco (D-423).
+    #[serde(default = "yes")]
+    pub hechizos_npc_variados: bool,
     /// `/MOD ORO` hasta MAXORO (90 millones) en vez de menos de 5 millones (D-416).
     #[serde(default = "yes")]
     pub mod_oro_hasta_maxoro: bool,
@@ -576,11 +586,14 @@ impl Default for Compat {
             barco_consistente: true,
             navegacion_automatica: true,
             control_velocidad: true,
+            velocidad_staff: true,
             desmontar_automatico: true,
             combate_sincronizado: true,
             errores_combate: true,
             usar_sin_expulsar: true,
             nudillos_paralizan: true,
+            posiciones_validas: true,
+            hechizos_npc_variados: true,
             mod_oro_hasta_maxoro: true,
         }
     }

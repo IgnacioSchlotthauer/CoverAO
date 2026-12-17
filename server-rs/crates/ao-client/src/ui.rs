@@ -3,6 +3,9 @@
 //! pantalla para que se vean nítidos.
 
 use macroquad::prelude::*;
+use std::cell::RefCell;
+use std::collections::HashMap;
+use std::hash::{BuildHasherDefault, Hasher};
 
 pub const ANCHO: f32 = 800.0;
 pub const ALTO: f32 = 600.0;
@@ -103,6 +106,88 @@ pub struct Ui {
     pub oscuro: bool,
     /// Tablas de madera del panel oscuro (`assets/clasica/panel-madera.jpg`).
     pub madera: Option<Texture2D>,
+    /// D-418: medidas de textos, textos acortados y partidos en líneas ya calculados, y las
+    /// letras ya rasterizadas por tamaño (ver [`CacheTexto`]).
+    cache_texto: RefCell<CacheTexto>,
+}
+
+/// D-418: el "hasher" de los mapas de [`CacheTexto`]: las claves ya son un hash de 64 bits.
+#[derive(Default)]
+struct HashClave(u64);
+
+impl Hasher for HashClave {
+    fn finish(&self) -> u64 {
+        self.0
+    }
+    fn write(&mut self, b: &[u8]) {
+        for x in b {
+            self.0 = (self.0 ^ *x as u64).wrapping_mul(0x100000001b3);
+        }
+    }
+    fn write_u64(&mut self, v: u64) {
+        self.0 = v;
+    }
+}
+
+type MapaClave<V> = HashMap<u64, V, BuildHasherDefault<HashClave>>;
+
+/// Entradas de cada mapa de [`CacheTexto`] antes de vaciarlo (textos que ya no se ven).
+const MAX_CACHE_TEXTO: usize = 4096;
+
+/// D-418: lo que se recuerda de los textos para no rehacerlo en cada cuadro. Medir un texto con
+/// macroquad busca cada letra en dos tablas (con SipHash); las listas de comercio y bóveda lo
+/// hacían varias veces por renglón y por cuadro (`acortar` medía el texto una vez por letra).
+/// Además, la primera vez que se dibuja una letra nueva a un tamaño nuevo macroquad la
+/// rasteriza y vuelve a subir *toda* la textura de letras a la placa de video: al abrir
+/// Opciones eso pasaba decenas de veces en un cuadro (el tirón al abrir las ventanas). Ahora,
+/// la primera vez que se usa una letra a un tamaño se rasterizan juntas todas las letras
+/// comunes ([`LETRAS_COMUNES`]) y hay una sola subida.
+#[derive(Default)]
+struct CacheTexto {
+    medidas: MapaClave<TextDimensions>,
+    acortados: MapaClave<String>,
+    envueltos: MapaClave<Vec<String>>,
+    /// Por letra (índice de [`Ui::fuente_por_id`]), los tamaños en píxeles (bit por tamaño,
+    /// hasta 255) con las letras comunes ya rasterizadas.
+    preparadas: [[u64; 4]; FUENTES],
+    /// Próximo tamaño a precalentar en [`Ui::precalentar_letras`].
+    precalentar: usize,
+    /// Escala con la que se armó la lista de tamaños a precalentar.
+    escala_precalentada: f32,
+    pendientes: Vec<(u8, u16)>,
+    /// Veces que se rasterizaron las letras comunes de un tamaño (para la prueba de
+    /// rendimiento, `bench.rs`).
+    preparaciones: u64,
+}
+
+/// Cantidad de letras distintas de la interfaz ([`Ui::fuente_por_id`]).
+const FUENTES: usize = 5;
+/// Índice de la serif de los títulos en [`Ui::fuente_por_id`].
+const SERIF: u8 = 4;
+
+/// D-418: letras que se rasterizan juntas la primera vez que se usa un tamaño: ASCII y lo que
+/// lleva el castellano.
+const LETRAS_COMUNES: &str = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOPQRSTUVWXYZ[\\]^_`abcdefghijklmnopqrstuvwxyz{|}~áéíóúÁÉÍÓÚñÑüÜ¿¡°ºª·…–—«»";
+
+/// D-418: tamaños de letra (en píxeles del lienzo 800×600) que más usa la interfaz: se
+/// rasterizan de a uno por cuadro al empezar ([`Ui::precalentar_letras`]).
+const TAMANOS_COMUNES: [f32; 14] = [8.0, 9.0, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 14.0, 15.0, 16.0, 18.0, 20.0];
+
+/// Hash FNV-1a de 64 bits de `s` con los parámetros `p` delante.
+fn clave_texto(p: &[u64], s: &str) -> u64 {
+    let mut h = HashClave(0xcbf29ce484222325);
+    for v in p {
+        h.write(&v.to_le_bytes());
+    }
+    h.write(s.as_bytes());
+    h.0
+}
+
+fn guardar<V>(m: &mut MapaClave<V>, k: u64, v: V) {
+    if m.len() >= MAX_CACHE_TEXTO {
+        m.clear();
+    }
+    m.insert(k, v);
 }
 
 /// Alineación horizontal de un texto dentro de una caja (`Alignment` de los `Label` de VB).
@@ -214,7 +299,97 @@ impl Ui {
             fondo_ventana: None,
             oscuro: false,
             madera: None,
+            cache_texto: RefCell::new(CacheTexto::default()),
         }
+    }
+
+    /// D-418: índice de la letra de los textos ([`Ui::fuente_por_id`]).
+    fn fuente_id(&self, negrita: bool) -> u8 {
+        match (self.tipografia_clasica, negrita) {
+            (false, false) => 0,
+            (false, true) => 1,
+            (true, false) => 2,
+            (true, true) => 3,
+        }
+    }
+
+    fn fuente_por_id(&self, id: u8) -> &Font {
+        match id {
+            0 => &self.fuente,
+            1 => &self.negrita,
+            2 => &self.fuente_c,
+            3 => &self.negrita_c,
+            _ => &self.serif,
+        }
+    }
+
+    /// Tamaño en píxeles de la letra de `tam` (píxeles del lienzo).
+    fn tam_px(&self, tam: f32) -> u16 {
+        (tam * self.escala).round().clamp(4.0, 200.0) as u16
+    }
+
+    /// D-418: la primera vez que se usa la letra `id` al tamaño `fs`, rasteriza todas las letras
+    /// comunes juntas (una sola subida de la textura de letras en vez de una por texto).
+    fn preparar_letras(&self, id: u8, fs: u16) {
+        let (i, bit) = ((fs / 64) as usize, 1u64 << (fs % 64));
+        {
+            let mut c = self.cache_texto.borrow_mut();
+            let Some(fila) = c.preparadas.get_mut(id as usize) else { return };
+            if fila[i.min(3)] & bit != 0 {
+                return;
+            }
+            fila[i.min(3)] |= bit;
+            c.preparaciones += 1;
+        }
+        static LETRAS: std::sync::OnceLock<Vec<char>> = std::sync::OnceLock::new();
+        let letras = LETRAS.get_or_init(|| LETRAS_COMUNES.chars().collect());
+        self.fuente_por_id(id).populate_font_cache(letras, fs);
+    }
+
+    /// D-418: rasteriza un tamaño de letra común por cuadro (los de [`TAMANOS_COMUNES`] con las
+    /// letras de la interfaz actual), para que abrir una ventana por primera vez no tenga que
+    /// hacerlo. Se rehace si cambia la escala (otro tamaño de ventana).
+    pub fn precalentar_letras(&self) {
+        let siguiente = {
+            let mut c = self.cache_texto.borrow_mut();
+            if (c.escala_precalentada - self.escala).abs() > 1e-4 {
+                c.escala_precalentada = self.escala;
+                c.precalentar = 0;
+                let mut p = Vec::new();
+                for id in [self.fuente_id(false), self.fuente_id(true), SERIF] {
+                    for t in TAMANOS_COMUNES {
+                        let fs = self.tam_px(t);
+                        if !p.contains(&(id, fs)) {
+                            p.push((id, fs));
+                        }
+                    }
+                }
+                c.pendientes = p;
+            }
+            let k = c.precalentar;
+            c.precalentar += 1;
+            c.pendientes.get(k).copied()
+        };
+        if let Some((id, fs)) = siguiente {
+            self.preparar_letras(id, fs);
+        }
+    }
+
+    /// Veces que se rasterizaron las letras comunes de un tamaño (prueba de rendimiento).
+    pub fn preparaciones_letras(&self) -> u64 {
+        self.cache_texto.borrow().preparaciones
+    }
+
+    /// D-418: `measure_text` recordado (la letra `id` a `fs` píxeles).
+    fn medir(&self, s: &str, id: u8, fs: u16) -> TextDimensions {
+        let k = clave_texto(&[id as u64, fs as u64], s);
+        if let Some(d) = self.cache_texto.borrow().medidas.get(&k) {
+            return *d;
+        }
+        self.preparar_letras(id, fs);
+        let d = measure_text(s, Some(self.fuente_por_id(id)), fs, 1.0);
+        guardar(&mut self.cache_texto.borrow_mut().medidas, k, d);
+        d
     }
 
     /// Escala de la pantalla (píxeles físicos por píxel lógico; 1 salvo con DPI alto).
@@ -459,9 +634,11 @@ impl Ui {
     }
 
     fn params(&self, tam: f32, color: Color, negrita: bool) -> TextParams<'_> {
+        let fs = self.tam_px(tam);
+        self.preparar_letras(self.fuente_id(negrita), fs);
         TextParams {
             font: Some(self.fuente_de(negrita)),
-            font_size: (tam * self.escala).round().clamp(4.0, 200.0) as u16,
+            font_size: fs,
             font_scale: 1.0,
             color,
             ..Default::default()
@@ -498,16 +675,17 @@ impl Ui {
             return;
         }
         let c = self.color_texto(c);
-        let mut fs = (tam * self.escala).round().clamp(4.0, 200.0) as u16;
+        let mut fs = self.tam_px(tam);
         let ancho_max = (a.w - 1.0) * self.escala;
+        let id = self.fuente_id(negrita);
         let f = self.fuente_de(negrita);
-        let mut w = measure_text(s, Some(f), fs, 1.0).width;
+        let mut w = self.medir(s, id, fs).width;
         while w > ancho_max && fs > 5 {
             fs -= 1;
-            w = measure_text(s, Some(f), fs, 1.0).width;
+            w = self.medir(s, id, fs).width;
         }
         // Altura de las mayúsculas/números: la del "0" medido (sin descendentes).
-        let cap = measure_text("0", Some(f), fs, 1.0).offset_y;
+        let cap = self.medir("0", id, fs).offset_y;
         let x = match alin {
             Alin::Izq => self.x(a.x),
             Alin::Centro => self.x(a.x + a.w / 2.0) - w / 2.0,
@@ -661,8 +839,7 @@ impl Ui {
     }
 
     pub fn ancho_texto_ex(&self, s: &str, tam: f32, negrita: bool) -> f32 {
-        let fs = (tam * self.escala).round().clamp(4.0, 200.0) as u16;
-        measure_text(s, Some(self.fuente_de(negrita)), fs, 1.0).width / self.escala
+        self.medir(s, self.fuente_id(negrita), self.tam_px(tam)).width / self.escala
     }
 
     pub fn texto_centrado(&self, s: &str, cx: f32, y: f32, tam: f32, c: Color) {
@@ -676,11 +853,18 @@ impl Ui {
         if self.ancho_texto(s, tam) <= ancho {
             return s.to_string();
         }
+        // D-418: se recuerda (antes medía el texto una vez por letra en cada cuadro).
+        let k = clave_texto(&[1, self.fuente_id(false) as u64, ancho.to_bits() as u64, tam.to_bits() as u64, self.escala.to_bits() as u64], s);
+        if let Some(t) = self.cache_texto.borrow().acortados.get(&k) {
+            return t.clone();
+        }
         let mut t: String = s.to_string();
         while !t.is_empty() && self.ancho_texto(&format!("{}...", t.trim_end()), tam) > ancho {
             t.pop();
         }
-        format!("{}...", t.trim_end())
+        let t = format!("{}...", t.trim_end());
+        guardar(&mut self.cache_texto.borrow_mut().acortados, k, t.clone());
+        t
     }
 
     pub fn envolver(&self, s: &str, ancho: f32, tam: f32) -> Vec<String> {
@@ -690,6 +874,17 @@ impl Ui {
     /// Como [`Self::envolver`], midiendo con la letra en negrita si `negrita` (si no, los
     /// textos en negrita se pasaban del borde: los anuncios del torneo en la consola).
     pub fn envolver_ex(&self, s: &str, ancho: f32, tam: f32, negrita: bool) -> Vec<String> {
+        // D-418: se recuerda (los avisos y la consola se parten en cada cuadro).
+        let k = clave_texto(&[2, self.fuente_id(negrita) as u64, ancho.to_bits() as u64, tam.to_bits() as u64, self.escala.to_bits() as u64], s);
+        if let Some(v) = self.cache_texto.borrow().envueltos.get(&k) {
+            return v.clone();
+        }
+        let out = self.envolver_sin_cache(s, ancho, tam, negrita);
+        guardar(&mut self.cache_texto.borrow_mut().envueltos, k, out.clone());
+        out
+    }
+
+    fn envolver_sin_cache(&self, s: &str, ancho: f32, tam: f32, negrita: bool) -> Vec<String> {
         let mut out = Vec::new();
         for parrafo in s.split('\n') {
             let mut linea = String::new();
@@ -1196,8 +1391,8 @@ impl Ui {
         if s.is_empty() {
             return;
         }
-        let fs = (tam * self.escala).round().clamp(4.0, 200.0) as u16;
-        let w = measure_text(s, Some(&self.serif), fs, 1.0).width;
+        let fs = self.tam_px(tam);
+        let w = self.medir(s, SERIF, fs).width;
         let x = self.px(self.x(cx) - w / 2.0);
         let base = self.px(self.y(y + tam * 0.82));
         let d = (self.escala.round().max(1.0)) / self.dpi();

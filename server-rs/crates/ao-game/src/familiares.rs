@@ -26,6 +26,14 @@
 //!
 //! D-352: las habilidades mejoran cada 3 niveles ([`mejoras`], [`Paso`]): en el 1, en cada
 //! múltiplo de 3 hasta el 48 y en el 50 cada criatura recibe algo concreto.
+//!
+//! D-424 (pedido del dueño del juego: "que puedas levear todas las mascotas, y que vos tengas
+//! forma de seleccionar cuál castear"): el personaje tiene **todas** las criaturas de su clase,
+//! cada una con su propio nivel, experiencia, vida, nombre y estado ([`Progreso`]); elige cuál
+//! llama "Llamado al familiar" (`/FAMILIAR ELEGIR n`, alias `TIPO`, o el panel). Cambiar con el
+//! familiar afuera lo retira primero; entre cambios hay [`ESPERA_CAMBIO_MS`]. La experiencia va
+//! sólo al que pelea. Se guardan todas en `[FAMILIARES]` (el elegido sigue en `[FAMILIAR]`,
+//! como antes: un charfile viejo pasa su familiar al lugar de esa criatura).
 
 use crate::inv::distancia;
 use crate::npc::tipo_ai;
@@ -36,7 +44,7 @@ use crate::world::World;
 use ao_data::consts::{class, trigger};
 use ao_data::maps::WorldPos;
 use ao_data::spells::Hechizo;
-use ao_protocol::extra::{estado_familiar, HabilidadFamiliar, InfoFamiliar, OpcionFamiliar};
+use ao_protocol::extra::{estado_familiar, FamiliarPropio, HabilidadFamiliar, InfoFamiliar, OpcionFamiliar};
 use ao_protocol::{PaqueteExtra, ServerPacket};
 use vb6compat::ini::ProfileFile;
 use vb6compat::VbResult;
@@ -69,6 +77,9 @@ pub const DISTANCIA_HECHIZO: i32 = 8;
 pub const SIN_FAMILIAR: &str = "Tu clase no tiene familiar: lo tienen magos, clérigos, bardos, nigromantes, druidas y cazadores.";
 /// Largo máximo del nombre.
 pub const MAX_NOMBRE: usize = 20;
+/// D-424: espera entre dos cambios de familiar elegido (que no se pueda cambiar en medio de
+/// una pelea para tener siempre uno sano).
+pub const ESPERA_CAMBIO_MS: i32 = 10_000;
 /// Color del canal MASCOTA (`FONTTYPE_FAMILIAR` de Expansiones, en negrita).
 pub const COLOR_MASCOTA: &str = "~132~219~130~1~0";
 
@@ -81,6 +92,10 @@ pub const NPC_OSO_PARDO: i16 = 131;
 pub const NPC_ELY: i16 = 132;
 pub const NPC_LOBO: i16 = 133;
 pub const NPC_ENT: i16 = 145;
+
+/// Todas las plantillas de familiar (las de `[FAMILIARES]` del charfile, D-424).
+pub const TODAS_LAS_CRIATURAS: [i16; 9] =
+    [NPC_ELEMENTAL_FUEGO, NPC_ELEMENTAL_AGUA, NPC_ELEMENTAL_TIERRA, NPC_ELY, NPC_FUEGO_FATUO, NPC_TIGRE, NPC_LOBO, NPC_OSO_PARDO, NPC_ENT];
 
 /// Los tres elementales y la Ely, en el orden de la pantalla de Expansiones
 /// (`locale_gui_es.ind`: Elemental De Fuego, De Agua, De Tierra, Ely).
@@ -609,15 +624,55 @@ pub struct Invocacion {
     pub hp: i16,
 }
 
+/// D-424: el progreso de una criatura que no es la elegida (la elegida vive en los campos de
+/// [`Familiar`]).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Progreso {
+    pub tipo: i16,
+    pub nombre: String,
+    pub nombre_elegido: bool,
+    pub nivel: u8,
+    pub exp: i32,
+    pub min_hp: i32,
+    pub muerto: bool,
+}
+
+impl Progreso {
+    /// `Nivel|Exp|MinHP|Muerto|NombreElegido|Nombre` (el nombre es sólo letras y espacios).
+    fn texto(&self) -> String {
+        let b = |v: bool| if v { 1 } else { 0 };
+        format!("{}|{}|{}|{}|{}|{}", self.nivel, self.exp, self.min_hp, b(self.muerto), b(self.nombre_elegido), self.nombre)
+    }
+
+    fn de_texto(tipo: i16, t: &str) -> Option<Progreso> {
+        let v: Vec<&str> = t.trim().splitn(6, '|').collect();
+        if v.len() < 6 {
+            return None;
+        }
+        let num = |i: usize| v[i].trim().parse::<i64>().unwrap_or(0);
+        Some(Progreso {
+            tipo,
+            nivel: num(0).clamp(0, NIVEL_MAX as i64) as u8,
+            exp: num(1).clamp(0, i32::MAX as i64) as i32,
+            min_hp: num(2).clamp(0, i32::MAX as i64) as i32,
+            muerto: num(3) == 1,
+            nombre_elegido: num(4) == 1,
+            nombre: v[5].trim().to_string(),
+        })
+    }
+}
+
 /// El familiar de un personaje.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Familiar {
-    /// Número de la plantilla de `NPCs.dat` (0: la clase no tiene familiar).
+    /// Número de la plantilla de `NPCs.dat` de la criatura elegida (0: la clase no tiene
+    /// familiar). Los campos de progreso de acá son los de esa criatura; las demás están en
+    /// [`Familiar::otros`] (D-424).
     pub tipo: i16,
     pub nombre: String,
     /// El jugador ya le puso nombre (sólo se cambia una vez).
     pub nombre_elegido: bool,
-    /// El jugador ya eligió la criatura (D-351: se elige una sola vez, como en Expansiones).
+    /// El jugador ya eligió alguna vez (D-351; desde D-424 puede volver a elegir).
     pub tipo_elegido: bool,
     pub nivel: u8,
     pub exp: i32,
@@ -638,6 +693,12 @@ pub struct Familiar {
     pub enviado: Option<InfoFamiliar>,
     /// Lo último de `FamiliarTipos` que se le mandó: (puede elegir, tipo).
     pub enviado_tipos: Option<(bool, i16)>,
+    /// D-424: las otras criaturas de la clase, cada una con su progreso.
+    pub otros: Vec<Progreso>,
+    /// D-424: cuándo cambió de criatura por última vez ([`ESPERA_CAMBIO_MS`]; no se guarda).
+    pub ultimo_cambio: Option<i32>,
+    /// D-424: lo último de `FamiliaresPropios` que se le mandó.
+    pub enviado_propios: Option<(i16, Vec<FamiliarPropio>)>,
 }
 
 impl Familiar {
@@ -654,12 +715,66 @@ impl Familiar {
         }
     }
 
+    /// El progreso de la criatura elegida.
+    pub fn progreso(&self) -> Progreso {
+        Progreso {
+            tipo: self.tipo,
+            nombre: self.nombre.clone(),
+            nombre_elegido: self.nombre_elegido,
+            nivel: self.nivel,
+            exp: self.exp,
+            min_hp: self.min_hp,
+            muerto: self.muerto,
+        }
+    }
+
+    /// Pone `p` como la criatura elegida (sin tocar lo del mundo: NPC, invocación).
+    fn poner_progreso(&mut self, p: Progreso) {
+        self.tipo = p.tipo;
+        self.nombre = p.nombre;
+        self.nombre_elegido = p.nombre_elegido;
+        self.nivel = p.nivel;
+        self.exp = p.exp;
+        self.min_hp = p.min_hp;
+        self.muerto = p.muerto;
+    }
+
+    /// Todas las criaturas (la elegida y las otras), cada una con su progreso.
+    pub fn todos(&self) -> Vec<Progreso> {
+        let mut v = vec![self.progreso()];
+        v.extend(self.otros.iter().cloned());
+        v
+    }
+
+    /// D-424: pasa a ser elegida la criatura `tipo` (que tiene que estar en `otros`); la que
+    /// estaba elegida vuelve a `otros` con su progreso. `false` si no la tiene.
+    pub fn cambiar_a(&mut self, tipo: i16) -> bool {
+        let Some(i) = self.otros.iter().position(|p| p.tipo == tipo) else { return false };
+        let nuevo = self.otros.remove(i);
+        let viejo = self.progreso();
+        self.otros.push(viejo);
+        self.poner_progreso(nuevo);
+        self.usos.clear();
+        self.volver = false;
+        self.ultimo_golpe = None;
+        true
+    }
+
     /// Lee `[FAMILIAR]` (`Tipo`, `Nombre`, `NombreElegido`, `TipoElegido`, `Nivel`, `Exp`,
-    /// `MinHP`, `Muerto`).
+    /// `MinHP`, `Muerto`: la criatura elegida) y `[FAMILIARES]` (D-424: `T<tipo>=` el progreso
+    /// de cada criatura, ver [`Progreso`]). La elegida es la de `[FAMILIAR]` aunque también esté
+    /// en `[FAMILIARES]`; un charfile de antes de D-424 no tiene `[FAMILIARES]`.
     pub fn leer(f: &ProfileFile) -> Familiar {
         let num = |k: &str| f.get("FAMILIAR", k).trim().parse::<i64>().unwrap_or(0);
+        let tipo = num("Tipo").clamp(0, i16::MAX as i64) as i16;
+        let otros = TODAS_LAS_CRIATURAS
+            .iter()
+            .filter(|&&t| t != tipo)
+            .filter_map(|&t| Progreso::de_texto(t, &f.get_opt("FAMILIARES", &format!("T{t}"))?))
+            .collect();
         Familiar {
-            tipo: num("Tipo").clamp(0, i16::MAX as i64) as i16,
+            tipo,
+            otros,
             nombre: f.get("FAMILIAR", "Nombre").trim().to_string(),
             nombre_elegido: num("NombreElegido") == 1,
             tipo_elegido: num("TipoElegido") == 1,
@@ -682,6 +797,9 @@ impl Familiar {
         f.set("FAMILIAR", "Exp", Some(&self.exp.to_string()));
         f.set("FAMILIAR", "MinHP", Some(&self.min_hp.to_string()));
         f.set("FAMILIAR", "Muerto", Some(b(self.muerto)));
+        for p in self.todos().iter().filter(|p| p.tipo > 0) {
+            f.set("FAMILIARES", &format!("T{}", p.tipo), Some(&p.texto()));
+        }
     }
 }
 
@@ -770,37 +888,62 @@ impl World {
             return;
         }
         if !tipos.contains(&f.tipo) {
-            // Nuevo (o de otra clase): el primero de la clase, en nivel 1 y sano.
+            // Nuevo (o de otra clase): el primero de la clase que tenga guardado (D-424) o el
+            // primero de la clase, en nivel 1 y sano.
             let cargado = f.cargado;
-            f = Familiar { tipo: tipos[0], cargado, ..Default::default() };
+            let elegido = tipos.iter().find_map(|t| f.otros.iter().find(|p| p.tipo == *t)).cloned();
+            let otros = std::mem::take(&mut f.otros);
+            f = Familiar { tipo: tipos[0], cargado, otros, ..Default::default() };
+            if let Some(p) = elegido {
+                f.otros.retain(|x| x.tipo != p.tipo);
+                f.poner_progreso(p);
+            }
         }
-        let base = self.base_familiar(f.tipo);
-        if f.nivel == 0 {
-            f.nivel = 1;
-            f.exp = 0;
-            f.min_hp = stats_nivel(&base, 1).max_hp;
+        let mut actual = f.progreso();
+        self.normalizar_progreso(&mut actual);
+        f.poner_progreso(actual);
+        // D-424: una entrada por cada otra criatura de la clase (las que faltan, nuevas).
+        let mut otros = Vec::new();
+        for &t in tipos.iter().filter(|&&t| t != f.tipo) {
+            let mut p = f.otros.iter().find(|p| p.tipo == t).cloned().unwrap_or(Progreso { tipo: t, ..Default::default() });
+            self.normalizar_progreso(&mut p);
+            otros.push(p);
         }
-        if !nombre_valido(&f.nombre) {
-            f.nombre = base.nombre.clone();
-            f.nombre_elegido = false;
-        }
-        let max = stats_nivel(&base, f.nivel).max_hp;
-        f.min_hp = f.min_hp.clamp(0, max);
-        if f.min_hp == 0 {
-            f.muerto = true;
-        }
-        if f.muerto {
-            f.min_hp = 0;
-        }
+        f.otros = otros;
         self.users[ui as usize].familiar = f;
         self.dar_hechizo_familiar(ui);
         self.enviar_panel_familiar(ui, false);
     }
 
+    /// Un progreso leído del charfile, sano: nivel 1 si no tenía, nombre de la criatura si el
+    /// suyo no vale, vida dentro del máximo de su nivel (0: incapacitado).
+    fn normalizar_progreso(&self, p: &mut Progreso) {
+        let base = self.base_familiar(p.tipo);
+        if p.nivel == 0 {
+            p.nivel = 1;
+            p.exp = 0;
+            p.min_hp = stats_nivel(&base, 1).max_hp;
+            p.muerto = false;
+        }
+        if !nombre_valido(&p.nombre) {
+            p.nombre = base.nombre.clone();
+            p.nombre_elegido = false;
+        }
+        let max = stats_nivel(&base, p.nivel).max_hp;
+        p.min_hp = p.min_hp.clamp(0, max);
+        if p.min_hp == 0 {
+            p.muerto = true;
+        }
+        if p.muerto {
+            p.min_hp = 0;
+        }
+    }
+
     /// C-195: después de guardar un personaje nuevo, el familiar que eligió en la pantalla de
     /// crear personaje del cliente nuevo ([`ao_protocol::PaqueteExtraCliente::FamiliarInicial`])
     /// va a `[FAMILIAR]` con las reglas de `/FAMILIAR TIPO` y `NOMBRE`: la criatura tiene que
-    /// ser de su clase y queda elegida (`TipoElegido`, no se cambia más); el nombre, si es válido
+    /// ser de su clase y queda elegida (D-424: es la que llama el hechizo; las otras criaturas de
+    /// la clase empiezan en nivel 1 y se pueden elegir en el juego); el nombre, si es válido
     /// (letras y espacios, hasta 20, distinto del personaje), queda puesto (`NombreElegido`). Lo
     /// que no vale se ignora y se elige en el juego, como hace el cliente viejo.
     pub fn familiar_al_crear(&mut self, ui: i16) {
@@ -1576,9 +1719,25 @@ impl World {
         if ni > 0 && self.npc_familiar_valido(ui) {
             self.npcs[ni as usize].stats.min_hp = max;
         }
+        // D-424: también cura y revive a las otras criaturas.
+        let mut otros = std::mem::take(&mut self.users[ui as usize].familiar.otros);
+        let mut curados = 0;
+        for p in otros.iter_mut() {
+            let max = stats_nivel(&self.base_familiar(p.tipo), p.nivel).max_hp;
+            if p.muerto || p.min_hp < max {
+                p.muerto = false;
+                p.min_hp = max;
+                curados += 1;
+            }
+        }
+        self.users[ui as usize].familiar.otros = otros;
+        let dice = if aviso.is_none() && curados > 0 { "Listo, tus familiares están como nuevos." } else { dice };
         self.write(ui, &chat_over_head(dice, npc_char, VB_WHITE));
         if let Some(a) = aviso {
             self.msg_familiar(ui, a);
+        }
+        if curados > 0 {
+            self.msg_familiar(ui, "La Veterinaria también atendió a tus otros familiares.");
         }
         self.enviar_panel_familiar(ui, false);
         true
@@ -1645,7 +1804,7 @@ impl World {
 
     // ------------------------------------------------------------------ comando y panel
 
-    /// `/FAMILIAR [INVOCAR|RETIRAR|NOMBRE n|TIPO n|INFO n]`. Sin argumentos abre el
+    /// `/FAMILIAR [INVOCAR|RETIRAR|NOMBRE n|ELEGIR n (o TIPO n)|LISTA|INFO n]`. Sin argumentos abre el
     /// panel (o escribe el estado si el cliente no lo tiene).
     pub fn familiar_comando(&mut self, ui: i16, args: &str) {
         if !self.opts.familiares {
@@ -1673,8 +1832,9 @@ impl World {
             "RETIRAR" => self.familiar_retirar_pedido(ui),
             "NOMBRE" => self.familiar_nombre(ui, resto),
             "TIPO" | "ELEGIR" => self.familiar_tipo(ui, resto),
+            "LISTA" => self.familiar_tipo(ui, ""),
             "INFO" | "HABILIDADES" => self.familiar_info_tipo(ui, resto),
-            _ => self.msg_familiar(ui, "Uso: /FAMILIAR [INVOCAR | RETIRAR | NOMBRE nombre | TIPO criatura | INFO criatura]"),
+            _ => self.msg_familiar(ui, "Uso: /FAMILIAR [INVOCAR | RETIRAR | NOMBRE nombre | ELEGIR criatura | LISTA | INFO criatura]"),
         }
     }
 
@@ -1722,10 +1882,11 @@ impl World {
         })
     }
 
-    /// `/FAMILIAR TIPO n` (D-351): elige la criatura. Se elige una sola vez ("Sea muy
-    /// cuidadoso al seleccionar el tipo y el nombre, ya que éste no podrá ser cambiado",
-    /// `locale_gui_es.ind`), con el familiar retirado; conserva el nivel, la experiencia y el
-    /// nombre (es el mismo compañero). Sin argumento, lista las criaturas.
+    /// `/FAMILIAR ELEGIR n` (alias `TIPO`; D-351, D-424): elige cuál de sus criaturas llama
+    /// "Llamado al familiar". Cada una conserva su nivel, experiencia, vida y nombre; si la
+    /// elegida está afuera (o acudiendo) se retira primero (no si la acaban de golpear, como
+    /// `RETIRAR`). Entre cambios hay [`ESPERA_CAMBIO_MS`]. Sin argumento, lista las criaturas
+    /// con su nivel.
     fn familiar_tipo(&mut self, ui: i16, que: &str) {
         let tipos = tipos_de_clase(self.users[ui as usize].clase as u8);
         if tipos.is_empty() || self.users[ui as usize].familiar.tipo == 0 {
@@ -1733,51 +1894,78 @@ impl World {
             return;
         }
         let Some(i) = self.elegir_de_lista(tipos, que) else {
+            self.sincronizar_familiar(ui);
+            let todos = self.users[ui as usize].familiar.todos();
+            let actual = self.users[ui as usize].familiar.tipo;
             for (i, &t) in tipos.iter().enumerate() {
                 let n = self.base_familiar(t).nombre;
-                self.msg_familiar(ui, &format!("{} {n}: {}", i + 1, descripcion_tipo(t)));
+                let p = todos.iter().find(|p| p.tipo == t);
+                let detalle = p
+                    .map(|p| {
+                        let estado = if p.muerto { ", incapacitado" } else { "" };
+                        format!(" ({}, nivel {}{estado})", p.nombre, p.nivel)
+                    })
+                    .unwrap_or_default();
+                let marca = if t == actual { " [elegido]" } else { "" };
+                self.msg_familiar(ui, &format!("{} {n}{detalle}{marca}: {}", i + 1, descripcion_tipo(t)));
             }
-            let m = if self.users[ui as usize].familiar.tipo_elegido {
-                "Ya elegiste tu familiar. /FAMILIAR INFO número muestra las habilidades por nivel."
-            } else {
-                "Elegí con /FAMILIAR TIPO número (una sola vez, con el familiar retirado). /FAMILIAR INFO número muestra las habilidades por nivel."
-            };
-            self.msg_familiar(ui, m);
+            self.msg_familiar(
+                ui,
+                "Cada criatura sube de nivel por su cuenta. Elegí cuál llamar con /FAMILIAR ELEGIR número. /FAMILIAR INFO número muestra las habilidades por nivel.",
+            );
             return;
         };
-        let f = &self.users[ui as usize].familiar;
-        if f.tipo_elegido {
-            self.msg_familiar(ui, "Ya elegiste tu familiar: no se puede cambiar.");
-            return;
-        }
-        if f.invocando.is_some() || self.npc_familiar_valido(ui) {
-            self.msg_familiar(ui, "Retirá a tu familiar antes de elegir la criatura.");
-            return;
-        }
         let nuevo = tipos[i];
-        let base = self.base_familiar(nuevo);
-        let viejo_max = self.stats_familiar(ui).max_hp.max(1);
+        if nuevo == self.users[ui as usize].familiar.tipo {
+            let n = self.users[ui as usize].familiar.nombre.clone();
+            self.msg_familiar(ui, &format!("{n} ya es tu familiar elegido."));
+            return;
+        }
+        let ahora = self.tactual();
+        if let Some(t) = self.users[ui as usize].familiar.ultimo_cambio {
+            let pasaron = ahora.wrapping_sub(t);
+            if (0..ESPERA_CAMBIO_MS).contains(&pasaron) {
+                let falta = (ESPERA_CAMBIO_MS - pasaron + 999) / 1000;
+                self.msg_familiar(ui, &format!("Acabás de cambiar de familiar: esperá {falta} segundos."));
+                return;
+            }
+        }
+        // Afuera: se retira primero (o no se puede cambiar si lo acaban de golpear).
+        self.users[ui as usize].familiar.invocando = None;
+        self.sincronizar_familiar(ui);
+        if self.npc_familiar_valido(ui) {
+            if let Some(t) = self.users[ui as usize].familiar.ultimo_golpe {
+                if ahora.wrapping_sub(t) < RETIRO_TRAS_GOLPE_MS {
+                    self.msg_familiar(ui, "No puedes desinvocar a tu familiar en este momento.");
+                    return;
+                }
+            }
+            self.retirar_familiar(ui);
+            let n = self.users[ui as usize].familiar.nombre.clone();
+            self.msg_familiar(ui, &format!("{n} se retira a descansar."));
+        }
         {
             let f = &mut self.users[ui as usize].familiar;
-            let viejo_nombre = self.data.npcs_dat.as_ref().map(|ini| ini.get_value(&format!("NPC{}", f.tipo), "Name").trim().to_string());
-            if !f.nombre_elegido || viejo_nombre.as_deref() == Some(f.nombre.as_str()) {
-                f.nombre = base.nombre.clone();
+            if !f.otros.iter().any(|p| p.tipo == nuevo) {
+                // No debería pasar (familiar_al_entrar las crea todas): una nueva.
+                f.otros.push(Progreso { tipo: nuevo, ..Default::default() });
             }
-            f.tipo = nuevo;
+            f.cambiar_a(nuevo);
             f.tipo_elegido = true;
-            f.usos.clear();
-            f.volver = false;
+            f.ultimo_cambio = Some(ahora);
         }
-        // La vida, en la misma proporción.
-        let max = self.stats_familiar(ui).max_hp;
-        {
-            let f = &mut self.users[ui as usize].familiar;
-            if !f.muerto {
-                f.min_hp = (f.min_hp as i64 * max as i64 / viejo_max as i64).clamp(1, max as i64) as i32;
-            }
+        let mut p = self.users[ui as usize].familiar.progreso();
+        self.normalizar_progreso(&mut p);
+        self.users[ui as usize].familiar.poner_progreso(p);
+        let (nombre, nivel, muerto) = {
+            let f = &self.users[ui as usize].familiar;
+            (f.nombre.clone(), f.nivel, f.muerto)
+        };
+        let criatura = self.base_familiar(nuevo).nombre;
+        self.msg_familiar(ui, &format!("Elegiste: {nombre} ({criatura}), nivel {nivel}. {}", descripcion_tipo(nuevo)));
+        if muerto {
+            self.msg_familiar(ui, "Está incapacitado: llévalo a la Veterinaria.");
         }
-        let nivel = self.users[ui as usize].familiar.nivel;
-        self.msg_familiar(ui, &format!("Elegiste: {}. {}", base.nombre, descripcion_tipo(nuevo)));
         let t = habilidad(nuevo, nivel);
         self.msg_familiar(ui, &format!("Habilidades: {t}"));
         self.enviar_panel_familiar(ui, false);
@@ -1871,6 +2059,43 @@ impl World {
         }
     }
 
+    /// D-424: todas las criaturas del personaje con su progreso, en el orden de la clase.
+    pub fn familiares_propios(&self, ui: i16) -> Vec<FamiliarPropio> {
+        let f = &self.users[ui as usize].familiar;
+        if f.tipo == 0 {
+            return vec![];
+        }
+        let actual = self.info_familiar(ui);
+        let todos = f.todos();
+        tipos_de_clase(self.users[ui as usize].clase as u8)
+            .iter()
+            .filter_map(|&t| {
+                let p = todos.iter().find(|p| p.tipo == t)?;
+                let base = self.base_familiar(t);
+                let max_hp = stats_nivel(&base, p.nivel).max_hp;
+                let (min_hp, estado) = if t == f.tipo {
+                    (actual.min_hp, actual.estado)
+                } else if p.muerto {
+                    (0, estado_familiar::MUERTO)
+                } else {
+                    (p.min_hp, estado_familiar::RETIRADO)
+                };
+                Some(FamiliarPropio {
+                    tipo: t,
+                    nombre: p.nombre.clone(),
+                    cuerpo: base.cuerpo,
+                    cabeza: base.cabeza,
+                    nivel: p.nivel,
+                    exp: p.exp,
+                    exp_siguiente: exp_siguiente(p.nivel),
+                    min_hp,
+                    max_hp,
+                    estado,
+                })
+            })
+            .collect()
+    }
+
     /// Estado en una línea (para `/FAMILIAR` sin el panel).
     pub fn texto_estado_familiar(&self, ui: i16) -> String {
         let i = self.info_familiar(ui);
@@ -1899,11 +2124,21 @@ impl World {
         let u = &self.users[ui as usize];
         let tipos = PaqueteExtra::FamiliarTipos { puede_elegir: false, actual: 0, opciones: vec![] };
         if u.cliente_nuevo_version >= tipos.version_minima() {
-            let clave = (!u.familiar.tipo_elegido && u.familiar.tipo != 0, u.familiar.tipo);
+            // D-424: se puede elegir otra siempre que la clase tenga más de una criatura.
+            let clave = (u.familiar.tipo != 0 && tipos_de_clase(u.clase as u8).len() > 1, u.familiar.tipo);
             if abrir || u.familiar.enviado_tipos != Some(clave) {
                 self.users[ui as usize].familiar.enviado_tipos = Some(clave);
                 let opciones = if clave.1 != 0 { self.opciones_familiar(ui) } else { vec![] };
                 self.write_raw(ui, &PaqueteExtra::FamiliarTipos { puede_elegir: clave.0, actual: clave.1, opciones }.bytes());
+            }
+        }
+        // D-424: todas las criaturas con su progreso.
+        if self.users[ui as usize].cliente_nuevo_version >= (PaqueteExtra::FamiliaresPropios { seleccionado: 0, familiares: vec![] }).version_minima() {
+            let clave = (self.users[ui as usize].familiar.tipo, self.familiares_propios(ui));
+            if abrir || self.users[ui as usize].familiar.enviado_propios.as_ref() != Some(&clave) {
+                let p = PaqueteExtra::FamiliaresPropios { seleccionado: clave.0, familiares: clave.1.clone() };
+                self.users[ui as usize].familiar.enviado_propios = Some(clave);
+                self.write_raw(ui, &p.bytes());
             }
         }
         if !abrir && self.users[ui as usize].familiar.enviado.as_ref() == Some(&info) {
@@ -1937,6 +2172,39 @@ mod tests {
         assert_eq!(p.get("INIT", "Clase"), "2");
         assert_eq!(p.get("MASCOTAS", "NroMascotas"), "0");
         assert_eq!(Familiar::leer(&ProfileFile::parse("")), Familiar::default());
+    }
+
+    /// D-424: cada criatura con su progreso en `[FAMILIARES]`; la elegida sigue en `[FAMILIAR]`.
+    #[test]
+    fn charfile_con_varias_criaturas() {
+        let mut f = Familiar { tipo: NPC_ELY, nombre: "Luz".into(), nombre_elegido: true, tipo_elegido: true, nivel: 9, exp: 5, min_hp: 40, ..Default::default() };
+        f.otros = vec![
+            Progreso { tipo: NPC_ELEMENTAL_FUEGO, nombre: "Chispa de Fuego".into(), nombre_elegido: true, nivel: 21, exp: 77, min_hp: 0, muerto: true },
+            Progreso { tipo: NPC_ELEMENTAL_AGUA, nombre: "Elemental de agua".into(), nivel: 1, min_hp: 12, ..Default::default() },
+        ];
+        let mut p = ProfileFile::parse("[INIT]\nClase=1\n");
+        f.escribir(&mut p);
+        assert_eq!(p.get("FAMILIAR", "Tipo"), NPC_ELY.to_string());
+        assert_eq!(p.get("FAMILIARES", &format!("T{NPC_ELEMENTAL_FUEGO}")), "21|77|0|1|1|Chispa de Fuego");
+        let mut l = Familiar::leer(&p);
+        l.otros.sort_by_key(|x| x.tipo);
+        let mut esperado = f.clone();
+        esperado.otros.sort_by_key(|x| x.tipo);
+        assert_eq!(l, esperado);
+        // Cambiar y volver deja todo como estaba.
+        let mut g = f.clone();
+        assert!(g.cambiar_a(NPC_ELEMENTAL_FUEGO));
+        assert_eq!((g.tipo, g.nivel, g.exp, g.muerto, g.nombre.as_str()), (NPC_ELEMENTAL_FUEGO, 21, 77, true, "Chispa de Fuego"));
+        assert!(!g.cambiar_a(NPC_LOBO));
+        assert!(g.cambiar_a(NPC_ELY));
+        assert_eq!(g.progreso(), f.progreso());
+        // Un charfile de antes de D-424 (sólo `[FAMILIAR]`): esa criatura y nada más.
+        let viejo = ProfileFile::parse("[FAMILIAR]\nTipo=128\nNombre=Chispa\nNombreElegido=1\nTipoElegido=1\nNivel=12\nExp=3\nMinHP=50\nMuerto=0\n");
+        let l = Familiar::leer(&viejo);
+        assert_eq!((l.tipo, l.nivel, l.nombre.as_str(), l.otros.len()), (128, 12, "Chispa", 0));
+        // Una entrada rota se ignora.
+        let roto = ProfileFile::parse("[FAMILIAR]\nTipo=128\n[FAMILIARES]\nT132=basura\nT127=3|1|10|0|0|Agua\n");
+        assert_eq!(Familiar::leer(&roto).otros.iter().map(|p| p.tipo).collect::<Vec<_>>(), [NPC_ELEMENTAL_AGUA]);
     }
 
     #[test]

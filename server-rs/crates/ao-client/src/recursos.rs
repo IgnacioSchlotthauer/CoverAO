@@ -47,6 +47,22 @@ pub fn es_carpeta_de_recursos(d: &Path) -> bool {
 
 /// Busca la carpeta de recursos: la configurada, junto al ejecutable, `Cliente/` al lado, o
 /// subiendo desde la carpeta actual (para correr desde el repo).
+/// D-418: texturas creadas desde que arrancó el cliente (para la prueba de rendimiento de las
+/// ventanas, `bench.rs`: ninguna ventana abierta debería crear texturas en cada cuadro).
+pub static TEXTURAS_CREADAS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
+/// Textura RGBA nueva (cuenta en [`TEXTURAS_CREADAS`]).
+pub fn textura_rgba(ancho: u16, alto: u16, px: &[u8]) -> Texture2D {
+    TEXTURAS_CREADAS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    Texture2D::from_rgba8(ancho, alto, px)
+}
+
+/// Lienzo nuevo (cuenta en [`TEXTURAS_CREADAS`]).
+pub fn lienzo(ancho: u32, alto: u32) -> RenderTarget {
+    TEXTURAS_CREADAS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+    render_target(ancho, alto)
+}
+
 pub fn buscar_carpeta(configurada: &str) -> Option<PathBuf> {
     let mut candidatas: Vec<PathBuf> = Vec::new();
     if !configurada.trim().is_empty() {
@@ -175,7 +191,7 @@ impl Recursos {
         let t = leer(&self.dir, &format!("Graficos/{n}.bmp"))
             .and_then(|b| ao_recursos::imagen::decodificar_con_negro_transparente(&b))
             .map(|img| {
-                let t = Texture2D::from_rgba8(img.ancho as u16, img.alto as u16, &img.px);
+                let t = textura_rgba(img.ancho as u16, img.alto as u16, &img.px);
                 t.set_filter(FilterMode::Nearest);
                 t
             });
@@ -203,7 +219,7 @@ impl Recursos {
         let t = leer(&self.dir, &format!("Interfaces/{nombre}"))
             .and_then(|b| ao_recursos::imagen::decodificar(&b))
             .map(|img| {
-                let t = Texture2D::from_rgba8(img.ancho as u16, img.alto as u16, &img.px);
+                let t = textura_rgba(img.ancho as u16, img.alto as u16, &img.px);
                 t.set_filter(FilterMode::Linear);
                 t
             })
@@ -241,7 +257,7 @@ impl Recursos {
         }
         let img = self.pixeles_de(nombre)?;
         let px = crate::reescalar::reescalar(&img.px, img.ancho, img.alto, ancho, alto)?;
-        let t = Texture2D::from_rgba8(ancho as u16, alto as u16, &px);
+        let t = textura_rgba(ancho as u16, alto as u16, &px);
         t.set_filter(FilterMode::Nearest);
         self.hq.insert(nombre.to_string(), (ancho, alto, t.clone()));
         Some(t)
@@ -264,7 +280,7 @@ impl Recursos {
                 px.extend_from_slice(&img.px[i..i + (w * 4) as usize]);
             }
             let px = crate::reescalar::desenfocar(&px, w, h, 1.5)?;
-            let t = Texture2D::from_rgba8(w as u16, h as u16, &px);
+            let t = textura_rgba(w as u16, h as u16, &px);
             t.set_filter(FilterMode::Linear);
             Some(t)
         });
@@ -282,7 +298,7 @@ impl Recursos {
         let bytes = bytes_incrustada(nombre);
         let t = ao_recursos::imagen::decodificar(bytes)
             .map(|img| {
-                let t = Texture2D::from_rgba8(img.ancho as u16, img.alto as u16, &img.px);
+                let t = textura_rgba(img.ancho as u16, img.alto as u16, &img.px);
                 t.set_filter(FilterMode::Linear);
                 t
             })

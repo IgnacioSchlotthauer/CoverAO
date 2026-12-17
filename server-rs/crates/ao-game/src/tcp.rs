@@ -901,6 +901,8 @@ impl World {
             self.fail_login(ui, "EL PJ se encuenta en un mapa invalido.");
             return Ok(());
         }
+        // D-422: no se entra en una baldosa bloqueada.
+        self.corregir_posicion_al_entrar(ui)?;
         self.evitar_telefrag(ui)?;
         if self.users[ui as usize].flags.muerto == 1 {
             self.empollando(ui)?;
@@ -1825,6 +1827,7 @@ impl World {
         f.silenciado = 0;
         f.centinela_ok = false;
         f.admin_perseguible = false;
+        f.velocidad_staff = 0;
         // LimpiarInventario (no toca NudiEqp*)
         let keep_nudi = (u.invent.nudi_eqp_slot, u.invent.nudi_eqp_index);
         u.invent = Inventario::default();

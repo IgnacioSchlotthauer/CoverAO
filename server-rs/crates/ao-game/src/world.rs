@@ -389,6 +389,10 @@ pub struct GameOptions {
     /// (el cliente V0.9 camina un 20 % más rápido montado). Los GMs no se controlan. El VB6 no
     /// controla la velocidad.
     pub control_velocidad: bool,
+    /// D-417: `/VELOCIDAD x` (y `/MOD nick VELOCIDAD x`) para el staff: multiplica la velocidad
+    /// de caminata del GM en el cliente nuevo (0,5 a 4) para probar cosas. Sólo GMs; se vuelve a
+    /// 1 al salir. El VB6 no lo tiene.
+    pub velocidad_staff: bool,
     /// D-286: montado, entrar a una baldosa techada (`Trigger >= 20`) o a un mapa `Zona=DUNGEON`
     /// baja de la montura, como `MoveUserChar` de V0.9. El VB6 deja andar montado bajo techo.
     pub desmontar_automatico: bool,
@@ -415,6 +419,19 @@ pub struct GameOptions {
     /// (`GolpeParalizaUsuario`/`GolpeParalizaNPC`): `skill × 0,2 + nivel × 0,66` sobre 500
     /// (Bardo sobre 300).
     pub nudillos_paralizan: bool,
+    /// D-422: nadie queda en una baldosa bloqueada ni debajo de una criatura. El respawn en la
+    /// posición original (`PosOrig=1`, invasiones) usa la legal más cercana si hay alguien
+    /// parado ahí; un warp (Shift + click del staff, `/TELEP`, portales) a una baldosa
+    /// bloqueada o fuera de los bordes termina en la libre más cercana; al entrar y cada
+    /// segundo se corrige al que esté en una baldosa bloqueada o con una criatura encima. El
+    /// VB6 ponía a la criatura encima del usuario y dejaba al staff caer en las paredes.
+    pub posiciones_validas: bool,
+    /// D-423: las criaturas que lanzan hechizos pelean como un usuario de su nivel: sobre todo
+    /// hechizos de daño, a lo sumo un control (paralizar, inmovilizar, debilitar) cada 4
+    /// lanzamientos y nunca sobre alguien ya paralizado o inmovilizado; no curan al usuario ni
+    /// gastan el turno en hechizos sin efecto (si no les queda ninguno, pegan). Al staff se le
+    /// muestra el hechizo de daño aunque no le saque vida. El VB6 elige al azar entre todos.
+    pub hechizos_npc_variados: bool,
     /// D-416 (pedido del dueño): `/MOD <nick> ORO` acepta hasta `MAXORO` (90 millones) en vez
     /// de menos de 5 millones (Protocol.bas:7941); hay hechizos que cuestan 3 millones.
     pub mod_oro_hasta_maxoro: bool,
@@ -513,11 +530,14 @@ impl Default for GameOptions {
             barco_consistente: false,
             navegacion_automatica: false,
             control_velocidad: false,
+            velocidad_staff: false,
             desmontar_automatico: false,
             combate_sincronizado: false,
             errores_combate: false,
             usar_sin_expulsar: false,
             nudillos_paralizan: false,
+            posiciones_validas: false,
+            hechizos_npc_variados: false,
             mod_oro_hasta_maxoro: false,
         }
     }

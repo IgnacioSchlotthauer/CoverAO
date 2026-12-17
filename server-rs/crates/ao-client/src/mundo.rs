@@ -126,6 +126,9 @@ pub struct Mundo {
     /// [`VELOCIDAD_MONTADO`] montado (como `velocidadMontando` de V0.9). Lo fija el juego en cada
     /// cuadro con [`Mundo::fijar_velocidad_propia`].
     pub velocidad_propia: f32,
+    /// D-417: multiplicador de `/VELOCIDAD` de un GM (`PaqueteExtra::VelocidadStaff`), 1 normal,
+    /// de [`VELOCIDAD_STAFF_MIN`] a [`VELOCIDAD_STAFF_MAX`]. Vuelve a 1 al entrar y al cortarse.
+    pub velocidad_staff: f32,
     alfa_techo: f32,
     pub luces: Vec<(i16, i16, i32, u8)>,
     pub nombres: bool,
@@ -233,6 +236,7 @@ impl Mundo {
             off_y: 0.0,
             user_moving: false,
             velocidad_propia: 1.0,
+            velocidad_staff: 1.0,
             party: Vec::new(),
             alfa_techo: 255.0,
             silueta: None,
@@ -576,10 +580,17 @@ impl Mundo {
     // ---------- Dibujo ----------
 
     /// Fija [`Mundo::velocidad_propia`]: `montado` (y no navegando) camina a
-    /// [`VELOCIDAD_MONTADO`], nunca más que [`VELOCIDAD_MAXIMA`].
+    /// [`VELOCIDAD_MONTADO`], nunca más que [`VELOCIDAD_MAXIMA`]; por encima, el multiplicador
+    /// de `/VELOCIDAD` del staff (D-417).
     pub fn fijar_velocidad_propia(&mut self, montado: bool) {
         let v = if montado { VELOCIDAD_MONTADO } else { 1.0 };
-        self.velocidad_propia = v.clamp(1.0, VELOCIDAD_MAXIMA);
+        let staff = self.velocidad_staff.clamp(VELOCIDAD_STAFF_MIN, VELOCIDAD_STAFF_MAX);
+        self.velocidad_propia = v.clamp(1.0, VELOCIDAD_MAXIMA) * staff;
+    }
+
+    /// D-417: fija el multiplicador de `/VELOCIDAD` (en centésimas, como lo manda el servidor).
+    pub fn fijar_velocidad_staff(&mut self, centesimas: i16) {
+        self.velocidad_staff = (centesimas as f32 / 100.0).clamp(VELOCIDAD_STAFF_MIN, VELOCIDAD_STAFF_MAX);
     }
 
     /// Avanza la cámara (`RenderScreen`, primera parte).
@@ -1000,6 +1011,9 @@ pub const VELOCIDAD_MONTADO: f32 = 1.2;
 /// Tope de la velocidad montado (+30 %), por si alguna montura llega a ir más rápido.
 pub const VELOCIDAD_MAXIMA: f32 = 1.3;
 const _: () = assert!(VELOCIDAD_MONTADO <= VELOCIDAD_MAXIMA);
+/// D-417: límites del multiplicador de `/VELOCIDAD` del staff (los mismos que el servidor).
+pub const VELOCIDAD_STAFF_MIN: f32 = 0.5;
+pub const VELOCIDAD_STAFF_MAX: f32 = 4.0;
 
 pub fn es_cuerpo_montura(body: i16) -> bool {
     CUERPOS_MONTURA.contains(&body)
@@ -1129,6 +1143,30 @@ mod tests {
         let (a_pie, montado) = (pasos(false), pasos(true));
         assert_eq!(a_pie, 23);
         assert_eq!(montado, 19);
+    }
+
+    /// D-417: con `/VELOCIDAD 2` una baldosa tarda la mitad; fuera de rango se recorta.
+    #[test]
+    fn velocidad_staff_multiplica() {
+        let ms_por_baldosa = |c: i16, montado: bool| {
+            let mut m = Mundo::new();
+            m.fijar_velocidad_staff(c);
+            m.fijar_velocidad_propia(montado);
+            m.mover_pantalla(ESTE);
+            let mut n: i32 = 0;
+            while m.user_moving {
+                m.avanzar_camara(1.0);
+                n += 1;
+            }
+            n
+        };
+        let normal = ms_por_baldosa(100, false);
+        assert!((221..=223).contains(&normal), "{normal}");
+        assert!((ms_por_baldosa(200, false) - normal / 2).abs() <= 1);
+        assert!((ms_por_baldosa(400, false) - normal / 4).abs() <= 1);
+        assert!((ms_por_baldosa(50, false) - normal * 2).abs() <= 1);
+        assert_eq!(ms_por_baldosa(1000, false), ms_por_baldosa(400, false));
+        assert!(ms_por_baldosa(200, true) < ms_por_baldosa(200, false));
     }
 
     #[test]

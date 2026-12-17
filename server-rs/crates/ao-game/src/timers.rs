@@ -83,6 +83,7 @@ impl World {
         self.portales_segundo(); // D-250
         self.invasiones_segundo(); // D-281, D-282
         self.familiares_segundo(); // D-350
+        self.posiciones_segundo(); // D-422
     }
 
     /// `ConectarCuenta(i, Account, "ISNOTHING123456789")` tras `/SALIR`: se usa la contraseña

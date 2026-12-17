@@ -6,6 +6,7 @@
 //! - D-284 (`navegacion_automatica`): subir y bajar del barco caminando.
 //! - D-285 (`control_velocidad`): pasos no más rápidos que el cliente; montado, más rápidos.
 //! - D-286 (`desmontar_automatico`): bajar de la montura bajo techo y en los dungeons.
+//! - D-417 (`velocidad_staff`): `/VELOCIDAD x` hace caminar más rápido a un GM (cliente nuevo).
 
 use ao_data::consts::obj_type as ot;
 use ao_protocol::ServerPacket;
@@ -28,6 +29,22 @@ pub const PASOS_RAFAGA: i32 = 6;
 /// D-285: montado (o muerto, como `VelocidadMuerto` de V0.9) se aceptan pasos hasta un 30 %
 /// más rápidos. El cliente V0.9 camina un 20 % más rápido montado (`velocidadMontando = 1.2`).
 pub const PASO_MONTADO_MS: i32 = PASO_MINIMO_MS * 10 / 13;
+
+/// D-417: velocidad mínima y máxima de `/VELOCIDAD`, en centésimas (0,5 a 4).
+pub const VELOCIDAD_STAFF_MIN: i16 = 50;
+pub const VELOCIDAD_STAFF_MAX: i16 = 400;
+
+/// D-417: "2", "1.5", "1,5" o "x3" en centésimas, si está entre [`VELOCIDAD_STAFF_MIN`] y
+/// [`VELOCIDAD_STAFF_MAX`].
+pub fn parsear_velocidad_staff(s: &str) -> Option<i16> {
+    let s = s.trim().trim_start_matches(['x', 'X']).replace(',', ".");
+    let v: f64 = s.parse().ok()?;
+    if !v.is_finite() {
+        return None;
+    }
+    let c = (v * 100.0).round();
+    (VELOCIDAD_STAFF_MIN as f64..=VELOCIDAD_STAFF_MAX as f64).contains(&c).then_some(c as i16)
+}
 
 /// D-286: ¿se baja de la montura en esta baldosa? Techada (`Trigger >= 20`, las casas de
 /// CoverAO) como `MoveUserChar` y `DoEquita` de V0.9.
@@ -281,6 +298,71 @@ impl World {
         true
     }
 
+    /// D-417: velocidad de caminata del usuario en centésimas (100 = normal).
+    pub fn velocidad_staff(&self, ui: i16) -> i16 {
+        match self.users[ui as usize].flags.velocidad_staff {
+            0 => 100,
+            v => v,
+        }
+    }
+
+    /// D-417: `/VELOCIDAD x` (la propia) o `/VELOCIDAD nick x` (la de otro GM; el cliente nuevo
+    /// manda así `/MOD nick VELOCIDAD x`). Sólo staff y sólo a staff: el control de velocidad
+    /// (D-285) no frena a los GMs, así que a un usuario común nunca se le acepta un paso más
+    /// rápido. La velocidad la aplica el cliente nuevo (paquete `VelocidadStaff`); el VB6 no.
+    pub(crate) fn comando_velocidad(&mut self, ui: i16, args: &str) {
+        if !self.opts.velocidad_staff {
+            self.info(ui, crate::sociales::NO_HABILITADO);
+            return;
+        }
+        if !self.es_gm(ui) {
+            self.info(ui, "Comando desconocido.");
+            return;
+        }
+        const USO: &str = "Utilice /velocidad MULTIPLICADOR (0.5 a 4, 1 = normal) o /mod NICK VELOCIDAD MULTIPLICADOR.";
+        let args = args.trim();
+        if args.is_empty() {
+            let v = self.velocidad_staff(ui);
+            self.info(ui, &format!("Tu velocidad de caminata es x{}. {USO}", v as f32 / 100.0));
+            return;
+        }
+        let (nick, valor) = match args.rsplit_once(' ') {
+            Some((n, v)) => (n.trim(), v),
+            None => ("", args),
+        };
+        let Some(v) = parsear_velocidad_staff(valor) else {
+            self.info(ui, &format!("Velocidad incorrecta. {USO}"));
+            return;
+        };
+        let destino = if nick.is_empty() { ui } else { self.usuario_conectado(nick) };
+        if destino <= 0 {
+            self.info(ui, "Usuario offline.");
+            return;
+        }
+        if !self.es_gm(destino) {
+            self.info(ui, "Sólo se le puede cambiar la velocidad a un miembro del staff.");
+            return;
+        }
+        self.users[destino as usize].flags.velocidad_staff = if v == 100 { 0 } else { v };
+        let p = ao_protocol::PaqueteExtra::VelocidadStaff { centesimas: v };
+        let u = &self.users[destino as usize];
+        let entiende = u.cliente_nuevo && u.cliente_nuevo_version >= p.version_minima();
+        let nombre = u.name.clone();
+        if entiende {
+            self.write_raw(destino, &p.bytes());
+        }
+        let x = v as f32 / 100.0;
+        if destino != ui {
+            self.info(ui, &format!("Velocidad de caminata de {nombre}: x{x}."));
+        }
+        if entiende {
+            self.info(destino, &format!("Velocidad de caminata: x{x}. Vuelve a x1 al salir del juego."));
+        } else {
+            self.info(ui, "Ese cliente no permite cambiar la velocidad de caminata (sólo el cliente nuevo actualizado).");
+        }
+        tracing::info!(target: "gm", "{}: /VELOCIDAD {nombre} x{x}", self.users[ui as usize].name);
+    }
+
     /// D-286: montado, al llegar a una baldosa techada o a un dungeon se baja de la montura.
     pub(crate) fn desmontar_si_corresponde(&mut self, ui: i16) -> VbResult<()> {
         if !self.opts.desmontar_automatico || self.users[ui as usize].flags.montando != 1 {
@@ -305,5 +387,25 @@ impl World {
         };
         self.write_console_msg(1, ui, msg, font::INFO);
         Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests_velocidad_staff {
+    use super::parsear_velocidad_staff as p;
+
+    #[test]
+    fn parsea_multiplicadores() {
+        assert_eq!(p("1"), Some(100));
+        assert_eq!(p("2.5"), Some(250));
+        assert_eq!(p("1,5"), Some(150));
+        assert_eq!(p("x3"), Some(300));
+        assert_eq!(p("0.5"), Some(50));
+        assert_eq!(p("4"), Some(400));
+        assert_eq!(p("4.01"), None);
+        assert_eq!(p("0.49"), None);
+        assert_eq!(p("NaN"), None);
+        assert_eq!(p("rapido"), None);
+        assert_eq!(p(""), None);
     }
 }

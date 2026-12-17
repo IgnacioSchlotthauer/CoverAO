@@ -1048,6 +1048,24 @@ impl World {
         if self.tiene_objetos(651, 1, ui) {
             return Ok(());
         }
+        if self.opts.hechizos_npc_variados {
+            // D-423: sobre todo daño, poco control y nunca sobre alguien ya paralizado; sin
+            // nada útil no gasta el turno (pega si está al lado).
+            if self.npcs[ni as usize].can_attack == 0 {
+                return Ok(());
+            }
+            let f = &self.users[ui as usize].flags;
+            let obj = crate::hechizos_npc::ObjetivoHechizo {
+                paralizado: f.paralizado == 1 || f.inmovilizado == 1,
+                estupido: f.estupidez == 1,
+                es_npc: false,
+            };
+            let Some(spell) = self.elegir_hechizo_npc(ni, obj) else {
+                return Ok(());
+            };
+            self.contar_hechizo_npc(ni, spell);
+            return self.npc_lanza_spell_sobre_user(ni, ui, spell);
+        }
         let k = self
             .rng
             .random_number(1, self.npcs[ni as usize].flags.lanza_spells as i32);
@@ -1057,6 +1075,23 @@ impl World {
 
     /// `NpcLanzaUnSpellSobreNpc` (AI_NPC.bas:866).
     pub fn npc_lanza_un_spell_sobre_npc(&mut self, ni: i16, target: i16) -> VbResult<()> {
+        if self.opts.hechizos_npc_variados {
+            // D-423: como contra usuarios.
+            if self.npcs[ni as usize].can_attack == 0 {
+                return Ok(());
+            }
+            let t = &self.npcs[target as usize].flags;
+            let obj = crate::hechizos_npc::ObjetivoHechizo {
+                paralizado: t.paralizado == 1 || t.inmovilizado == 1,
+                estupido: true,
+                es_npc: true,
+            };
+            let Some(spell) = self.elegir_hechizo_npc(ni, obj) else {
+                return Ok(());
+            };
+            self.contar_hechizo_npc(ni, spell);
+            return self.npc_lanza_spell_sobre_npc(ni, target, spell);
+        }
         let k = self
             .rng
             .random_number(1, self.npcs[ni as usize].flags.lanza_spells as i32);

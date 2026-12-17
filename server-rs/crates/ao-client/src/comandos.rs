@@ -367,7 +367,10 @@ impl App {
                             "PART" => 15,
                             _ => 0,
                         };
-                        if op > 0 {
+                        if todos[1].eq_ignore_ascii_case("VELOCIDAD") {
+                            // D-417: no es un `EditChar` del VB6; va al servidor nuevo.
+                            self.comando_extra(format!("VELOCIDAD {} {}", todos[0], todos[2]));
+                        } else if op > 0 {
                             let arg2 = todos.get(3).cloned().unwrap_or_default();
                             self.enviar(C::EditChar { user_name: todos[0].clone(), opcion: op, arg1: todos[2].clone(), arg2 });
                         } else {
@@ -729,6 +732,8 @@ impl App {
                 // D-350: /FAMILIAR abre el panel; con argumentos va al servidor.
                 "FAMILIAR" if !hay => self.abrir_familiar(),
                 "FAMILIAR" => self.comando_extra(format!("FAMILIAR {}", a.trim())),
+                // D-417: velocidad de caminata del staff (el servidor contesta si no es GM).
+                "VELOCIDAD" => self.comando_extra(format!("VELOCIDAD {}", a.trim()).trim().to_string()),
                 "ADDAMIGO" | "DELAMIGO" | "CASAR" | "ACEPTO" if !hay => self.aviso(format!("Faltan parámetros. Utilice /{} NICKNAME.", cmd.trim_start_matches('/'))),
                 "AMSG" if !hay => self.aviso("Escriba un mensaje."),
                 "DIVORCIO" => {

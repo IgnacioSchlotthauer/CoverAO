@@ -6,8 +6,12 @@
 
 use image::{imageops, ImageBuffer, Rgba};
 
+/// D-418: reescalados hechos desde que arrancó el cliente (prueba de rendimiento, `bench.rs`).
+pub static REESCALADOS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
+
 /// Reescala una imagen RGBA8 con Lanczos (3 lóbulos). `None` si los tamaños no cierran.
 pub fn reescalar(px: &[u8], ancho: u32, alto: u32, nuevo_ancho: u32, nuevo_alto: u32) -> Option<Vec<u8>> {
+    REESCALADOS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let img: ImageBuffer<Rgba<u8>, &[u8]> = ImageBuffer::from_raw(ancho, alto, px)?;
     if nuevo_ancho == ancho && nuevo_alto == alto {
         return Some(px.to_vec());

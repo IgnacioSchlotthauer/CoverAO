@@ -244,6 +244,15 @@ impl World {
                     self.act_stats(ui, amo);
                 }
             }
+        } else if sp.sube_h_p == 2 && self.opts.hechizos_npc_variados {
+            // D-423: al staff no le saca vida (como el VB6), pero ve que le tiraron daño.
+            self.fx_y_particula_pc(ui, &sp);
+            self.write_console_msg(
+                1,
+                ui,
+                &format!("{npc_name} te lanzó {} (sos staff: no te saca vida).", sp.nombre),
+                font::FIGHT,
+            );
         }
 
         if (sp.paraliza == 1 || sp.inmoviliza == 1) && self.users[ui as usize].flags.paralizado == 0

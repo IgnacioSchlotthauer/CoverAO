@@ -811,6 +811,106 @@ fn sin_control_de_velocidad_no_se_frena() {
     assert_eq!(pasos(&mut s, &r, c, ui, 30, 50), 30);
 }
 
+// ------------------------------------------------------------------ D-417 /VELOCIDAD del staff
+
+/// Mensajes de consola y si llegó un `VelocidadStaff` (y con qué valor) a la conexión `conn`.
+fn drain_extra(s: &mut Srv, conn: i32) -> (Vec<String>, Option<i16>) {
+    let mut msgs = Vec::new();
+    let mut vel = None;
+    for i in 1..=s.w.last_user {
+        s.w.flush_buffer(i);
+    }
+    for c in s.w.take_outbox() {
+        if let NetCmd::Send(k, b) = c {
+            if k != conn {
+                continue;
+            }
+            let mut off = 0;
+            while off < b.len() {
+                let mut r = Reader::new(&b[off..]);
+                if let Ok(Some(p)) = ServerPacket::decode(&mut r) {
+                    if let ServerPacket::ConsoleMsg { chat, .. } = p {
+                        msgs.push(chat);
+                    }
+                    off += r.consumed();
+                    continue;
+                }
+                let mut r = Reader::new(&b[off..]);
+                match ao_protocol::PaqueteExtra::decode(&mut r) {
+                    Ok(Some(ao_protocol::PaqueteExtra::VelocidadStaff { centesimas })) => vel = Some(centesimas),
+                    Ok(Some(_)) => {}
+                    _ => break,
+                }
+                off += r.consumed();
+            }
+        }
+    }
+    (msgs, vel)
+}
+
+#[test]
+fn velocidad_staff_solo_para_gms() {
+    use ao_data::consts::player_type;
+    let mut s = Srv::nuevo("");
+    let r = reloj(&mut s);
+    let (cg, gm) = s.pj(1, "Staffer", 3, 30);
+    let (cu, us) = s.pj(2, "Comun", 3, 30);
+    s.w.users[gm as usize].flags.privilegios = player_type::CONSEJERO;
+    for ui in [gm, us] {
+        s.w.users[ui as usize].cliente_nuevo = true;
+        s.w.users[ui as usize].cliente_nuevo_version = ao_protocol::VERSION_CLIENTE_NUEVO;
+    }
+    let p = s.plaza(1, 4);
+    s.llevar(gm, p);
+    s.llevar(us, WorldPos { y: p.y + 3, ..p });
+    drain_extra(&mut s, cg);
+    drain_extra(&mut s, cu);
+
+    // Un usuario común no puede: ni para él ni para el GM.
+    s.w.handle_comando_extra(us, "VELOCIDAD 3").unwrap();
+    let (m, v) = drain_extra(&mut s, cu);
+    assert!(dice(&m, "Comando desconocido"), "{m:?}");
+    assert_eq!(v, None);
+    assert_eq!(s.w.velocidad_staff(us), 100);
+    s.w.handle_comando_extra(us, "VELOCIDAD Staffer 3").unwrap();
+    assert_eq!(s.w.velocidad_staff(gm), 100);
+
+    // Fuera de rango o mal escrito: no cambia.
+    for malo in ["VELOCIDAD 5", "VELOCIDAD 0.1", "VELOCIDAD rapido"] {
+        s.w.handle_comando_extra(gm, malo).unwrap();
+        let (m, v) = drain_extra(&mut s, cg);
+        assert!(dice(&m, "Velocidad incorrecta"), "{malo}: {m:?}");
+        assert_eq!(v, None);
+    }
+    // El GM no le puede dar velocidad a un usuario común (`/MOD Comun VELOCIDAD 3`).
+    s.w.handle_comando_extra(gm, "VELOCIDAD Comun 3").unwrap();
+    let (m, _) = drain_extra(&mut s, cg);
+    assert!(dice(&m, "miembro del staff"), "{m:?}");
+    assert_eq!(s.w.velocidad_staff(us), 100);
+    assert_eq!(drain_extra(&mut s, cu).1, None);
+
+    // El GM sí: le llega el multiplicador al cliente nuevo.
+    s.w.handle_comando_extra(gm, "VELOCIDAD 3").unwrap();
+    let (m, v) = drain_extra(&mut s, cg);
+    assert_eq!(v, Some(300), "{m:?}");
+    assert_eq!(s.w.velocidad_staff(gm), 300);
+    s.w.handle_comando_extra(gm, "VELOCIDAD Staffer 2,5").unwrap();
+    assert_eq!(drain_extra(&mut s, cg).1, Some(250));
+
+    // A x2,5 el cliente camina una baldosa cada ~89 ms: al GM se le aceptan todos los pasos...
+    r.fetch_add(5000, Ordering::SeqCst);
+    assert_eq!(pasos(&mut s, &r, cg, gm, 60, 89), 60);
+    // ...y a un usuario común al mismo ritmo, no (sólo la ráfaga y el promedio).
+    r.fetch_add(5000, Ordering::SeqCst);
+    let comun = pasos(&mut s, &r, cu, us, 60, 89);
+    assert!(comun < 40, "usuario común a x2,5: {comun}");
+
+    // Al salir se vuelve a x1 (`CloseSocket` → `ResetUserFlags`).
+    s.w.close_socket(gm, true);
+    assert_eq!(s.w.users[gm as usize].flags.velocidad_staff, 0);
+    assert_eq!(s.w.velocidad_staff(gm), 100);
+}
+
 /// Baldosa libre sin techo con una techada libre al lado, en el mapa `map`.
 fn puerta(s: &Srv, map: i16) -> (WorldPos, i32) {
     for y in 12..=88 {

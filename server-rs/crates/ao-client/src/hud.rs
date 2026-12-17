@@ -282,7 +282,11 @@ impl App {
             self.enviar(C::DoubleClick { x, y });
             return;
         }
-        if is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift) {
+        // D-422: Shift + click sobre el propio personaje (su baldosa o la de la cabeza, arriba)
+        // no teletransporta al staff: cada click lo subía una baldosa a través de las paredes.
+        let (ux, uy) = (self.mundo.user_x, self.mundo.user_y);
+        let sobre_si = tx == ux && (ty == uy || ty == uy - 1);
+        if !sobre_si && (is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift)) {
             let map = self.mundo.mapa;
             self.enviar(C::WarpChar { user_name: "YO".into(), map, x, y });
             return;
@@ -530,7 +534,9 @@ impl App {
             (self.ui.click, self.ui.click_der, self.ui.doble_click, self.ui.rueda, self.ui.mouse) = guardado;
         }
         // Ventanas (por encima de todo).
+        let t_ventanas = std::time::Instant::now();
         self.ventanas();
+        crate::bench::sumar_ventanas(t_ventanas.elapsed());
         if tapado {
             self.ui.click_usado = true;
         }
@@ -549,7 +555,8 @@ impl App {
             if !comerciando && !self.mundo.user_moving && get_time() >= self.iv.mover_chequeo {
                 if let Some(d) = self.direccion_apretada() {
                     self.mover(d);
-                    self.iv.mover_chequeo = get_time() + 0.056;
+                    // D-417: con `/VELOCIDAD` alto una baldosa tarda menos que este chequeo.
+                    self.iv.mover_chequeo = get_time() + 0.056 / self.mundo.velocidad_staff.max(1.0) as f64;
                 }
             }
         }
@@ -603,7 +610,7 @@ impl App {
         let rt = match &self.rt_mundo {
             Some(rt) if rt.texture.width() as u32 == PX_W as u32 * k => rt.clone(),
             _ => {
-                let rt = render_target(PX_W as u32 * k, PX_H as u32 * k);
+                let rt = crate::recursos::lienzo(PX_W as u32 * k, PX_H as u32 * k);
                 rt.texture.set_filter(if self.cfg.video.suavizado { FilterMode::Linear } else { FilterMode::Nearest });
                 self.rt_mundo = Some(rt.clone());
                 rt
@@ -1171,7 +1178,7 @@ impl App {
                         }
                     }
                 }
-                let t = Texture2D::from_image(&img);
+                let t = crate::recursos::textura_rgba(img.width, img.height, &img.bytes);
                 t.set_filter(FilterMode::Nearest);
                 self.ultimo_minimapa = Some((self.mundo.mapa, t.clone()));
                 t

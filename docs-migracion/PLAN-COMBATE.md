@@ -25,7 +25,7 @@ opción `[compat]` y se anota como decisión.
 |---|---|---|
 | 2.1 | Corregir lo que la auditoría y la matriz muestren como error (no como balance) | ✅ (D-340..D-343, C-186) |
 | 2.2 | Proponer ajustes de balance donde la matriz muestre una clase rota, con números, para que decida el jugador | ⏳ (hechizos: D-360, [AUDITORIA-HECHIZOS.md](AUDITORIA-HECHIZOS.md), [PLAN-HECHIZOS.md](PLAN-HECHIZOS.md); pociones cada 500 ms: D-361) |
-| 2.3 | Mascota/familiar por clase (como en Expansiones: invocación con 3 s de casteo, panel, sube de nivel, el veterinario la cura) | ✅ (D-350, C-190) |
+| 2.3 | Mascota/familiar por clase (como en Expansiones: invocación con 3 s de casteo, panel, sube de nivel, el veterinario la cura) | ✅ (D-350, C-190; D-424: todas las criaturas de la clase, cada una con su nivel, y se elige cuál llamar) |
 | 2.4 | Prueba en pantalla con dos clientes nuevos peleando entre sí (golpes, hechizos, flechas, parálisis, muerte y resurrección) y con el cliente viejo | ⏳ |
 | 2.5 | Equipamiento por clase y nivel: tienda de 1 a 40 (lo mejor a 40), equipo Sacro (fabricado) por tramos desde 30 (I 30–36, II 38–42, III 44–46, IV 50 = máximo), trajes cosméticos, túnicas y gorros en todos los sastres, diseños faltantes listados ([PLAN-EQUIPAMIENTO.md](PLAN-EQUIPAMIENTO.md)) | ✅ (D-370, D-371) |
 | 2.6 | Guía por clase y nivel ([PROGRESION-CLASES.md](PROGRESION-CLASES.md)) y corrección de sus inconsistencias: claves repetidas, hechizos sin vender o impagables, Sacro parejo, armaduras de facción por tipo a la altura del Sacro II, nudillos | ✅ (D-390) |

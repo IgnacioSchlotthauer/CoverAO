@@ -62,7 +62,7 @@ plan del mundo ("zona: ver PLAN-MUNDO").
 
 | nivel | qué pasa |
 |---|---|
-| 1 | Las clases con maná (menos el Paladín) nacen con **Proyectil mágico** (6 de maná). Mago, Clérigo, Bardo, Druida, Nigromante y Cazador eligen su **familiar**. |
+| 1 | Las clases con maná (menos el Paladín) nacen con **Proyectil mágico** (6 de maná). Mago, Clérigo, Bardo, Druida, Nigromante y Cazador tienen sus **familiares** y eligen cuál llamar. |
 | 5 · 9 · 12 · 20 · 30 | **Escalera de caza** (Hechizos Generales): Saeta ígnea (5, $2.300) → Proyectil eléctrico (9, $3.200) → Misil mágico (12, $5.000) → Descarga eléctrica (20, $500.000) → **Ráfaga ígnea** (30, $950.000, sólo criaturas). Paladín y Asesino entran unos niveles después. |
 | 6 · 12 · 18 · 24 · 30 · 35 · 40 | **Escalera de tienda** (D-413): cada 5–6 niveles hay cuerpo, casco o gorro, escudo y arma nuevos en las tiendas de las ciudades principales (ver "Escalera de tienda 1–40" en [PLAN-EQUIPAMIENTO.md](PLAN-EQUIPAMIENTO.md)). |
 | 25 | **Facción**: Armada Real o Milicia (nivel 25 y 15 enemigos muertos). La armadura de facción se consigue **después del nivel 40** (D-410): la de 1.ª jerarquía llega con /RECOMPENSA al nivel 40 y la de 2.ª al 43 con el rango; son de la altura del Sacro II. |
@@ -76,7 +76,7 @@ plan del mundo ("zona: ver PLAN-MUNDO").
 
 Es la clase con más maná (49 por nivel) y la menos vida (≈6,5 por nivel) y evasión (0,2). Es la mejor para cazar —la escalera de hechizos le rinde 17 a 40 lanzamientos con el maná lleno— y la peor en el 1 vs 1 de niveles altos (17–38 % de victorias en la matriz después de 2.5; pierde contra Guerrero, Paladín y Cazador). No usa escudo y sólo viste túnicas y gorros. Antes del primer báculo conviene llevar cualquier arma (una Daga de $20): con arma el hechizo pierde 10 % contra criaturas, sin arma 20 %. El **Báculo del Deseo / de Hechicero (DM +10)** del nivel 35 suma +10 de daño a cada hechizo.
 
-**Familiar**: elige una sola vez entre Elemental de Fuego (tormenta sobre las criaturas), de Agua (paraliza), de Tierra (inmoviliza y atrae los golpes), Ely (ataca, después cura y paraliza) o Fuego fatuo (sólo ataca, cada vez más rápido). El familiar sube de nivel con su propia experiencia (no con la del dueño) y mejora algo concreto cada 3 niveles (3, 6, 9… 48 y 50). Se llama con el hechizo *Llamado al familiar*, que el juego da solo.
+**Familiar**: Elemental de Fuego (tormenta sobre las criaturas), de Agua (paraliza), de Tierra (inmoviliza y atrae los golpes), Ely (ataca, después cura y paraliza) o Fuego fatuo (sólo ataca, cada vez más rápido). Tiene todas estas criaturas y elige cuál llamar (`/FAMILIAR ELEGIR` o el panel; 10 s entre cambios); cada una sube de nivel con su propia experiencia (no con la del dueño ni la de las otras) y mejora algo concreto cada 3 niveles (3, 6, 9… 48 y 50). Se llama con el hechizo *Llamado al familiar*, que el juego da solo.
 
 Vida 19 → 207 (30) → **337** (50); maná 54 → 1475 → **2455**; energía 40 → **726**.
 
@@ -112,7 +112,7 @@ Vida 19 → 207 (30) → **337** (50); maná 54 → 1475 → **2455**; energía 
 
 Híbrido: viste placas y escudo, pega con espada o martillo, cura y tiene 36 de maná por nivel. Segundo grupo en la matriz (59–74 %). Lo mejor de su cuerpo es la Armadura de Placas Dorada (RM +10) del 45; no llega a las armaduras de dragón ni a la Legendaria. A nivel 50 suma el Casco Vikingo y el Escudo de Torre +1 (Sacro IV).
 
-**Familiar**: Elemental de Fuego, de Agua, de Tierra o Ely. El familiar sube de nivel con su propia experiencia (no con la del dueño) y mejora algo concreto cada 3 niveles (3, 6, 9… 48 y 50). Se llama con el hechizo *Llamado al familiar*, que el juego da solo.
+**Familiar**: Elemental de Fuego, de Agua, de Tierra o Ely. Tiene todas estas criaturas y elige cuál llamar (`/FAMILIAR ELEGIR` o el panel; 10 s entre cambios); cada una sube de nivel con su propia experiencia (no con la del dueño ni la de las otras) y mejora algo concreto cada 3 niveles (3, 6, 9… 48 y 50). Se llama con el hechizo *Llamado al familiar*, que el juego da solo.
 
 Vida 19 → 253 (30) → **415** (50); maná 50 → 1094 → **1814**; energía 40 → **775**.
 
@@ -154,7 +154,7 @@ Vida 19 → 253 (30) → **415** (50); maná 50 → 1094 → **1814**; energía 
 
 Maná 40 por nivel, túnicas y la Armadura de Pieles (40 a nivel 30, su salto más grande), báculos. Metamorfosis, curación en área e invocaciones. En PvP queda en el medio (25–48 %). La **Flauta** (carpintería, va en el lugar del anillo) suma 4 % de daño mágico y le baja 30 % el maná de las invocaciones y 50 % el de las metamorfosis.
 
-**Familiar**: Oso pardo, Lobo, Ent o Tigre (pelean cuerpo a cuerpo) o Elemental de Fuego, de Agua, de Tierra o Ely. El familiar sube de nivel con su propia experiencia (no con la del dueño) y mejora algo concreto cada 3 niveles (3, 6, 9… 48 y 50). Se llama con el hechizo *Llamado al familiar*, que el juego da solo.
+**Familiar**: Oso pardo, Lobo, Ent o Tigre (pelean cuerpo a cuerpo) o Elemental de Fuego, de Agua, de Tierra o Ely. Tiene todas estas criaturas y elige cuál llamar (`/FAMILIAR ELEGIR` o el panel; 10 s entre cambios); cada una sube de nivel con su propia experiencia (no con la del dueño ni la de las otras) y mejora algo concreto cada 3 niveles (3, 6, 9… 48 y 50). Se llama con el hechizo *Llamado al familiar*, que el juego da solo.
 
 Vida 19 → 242 (30) → **396** (50); maná 50 → 1210 → **2010**; energía 40 → **775**.
 
@@ -192,7 +192,7 @@ Vida 19 → 242 (30) → **396** (50); maná 50 → 1210 → **2010**; energía 
 
 Maná 36 por nivel, túnicas y el cuero RM +10 del 45, dagas. Control (Mirada penetrante, Intimidar), apoyo (Celeridad, Fuerza, Inspiración) y *Lamento de las almas* en PvP. En la matriz queda en el medio con dagas (43–52 %). El **Laúd** (carpintería, en el lugar del anillo) suma 4 % de daño mágico. El Bardo pega ×1,4 sin arma (×0,75 con arma; era ×1,7, D-411): **su arma son los nudillos** (Hierro 1–5, Plata 3–7 a 13, Oro 5–9 a 25), que además **paralizan** al que golpean: todos pueden paralizar con nudillos, el Bardo con más probabilidad (con 100 de Artes Marciales a nivel 50, 17,7 % por golpe contra 10,6 % del resto; 10 s). Con nudillos la matriz lo pone en 54–73 %, a la altura del Clérigo (43–52 % con dagas).
 
-**Familiar**: Elemental de Fuego, de Agua, de Tierra o Ely. El familiar sube de nivel con su propia experiencia (no con la del dueño) y mejora algo concreto cada 3 niveles (3, 6, 9… 48 y 50). Se llama con el hechizo *Llamado al familiar*, que el juego da solo.
+**Familiar**: Elemental de Fuego, de Agua, de Tierra o Ely. Tiene todas estas criaturas y elige cuál llamar (`/FAMILIAR ELEGIR` o el panel; 10 s entre cambios); cada una sube de nivel con su propia experiencia (no con la del dueño ni la de las otras) y mejora algo concreto cada 3 niveles (3, 6, 9… 48 y 50). Se llama con el hechizo *Llamado al familiar*, que el juego da solo.
 
 Vida 19 → 239 (30) → **391** (50); maná 50 → 1094 → **1814**; energía 40 → **775**.
 
@@ -227,7 +227,7 @@ Vida 19 → 239 (30) → **391** (50); maná 50 → 1094 → **1814**; energía 
 
 Maná 43 por nivel (segundo después del Mago), algo más de vida que el Mago. Invoca esqueletos (8) y zombies (12) y comparte con el Mago Apocalipsis y Juicio final. Puede usar cascos (Almete, Celada, Yelmo) además de gorros, y termina con su Armadura de Nigromante (45). En la matriz 30–43 %.
 
-**Familiar**: Elemental de Fuego, de Agua, de Tierra o Ely (además de los esqueletos y zombies que invoca con hechizos). El familiar sube de nivel con su propia experiencia (no con la del dueño) y mejora algo concreto cada 3 niveles (3, 6, 9… 48 y 50). Se llama con el hechizo *Llamado al familiar*, que el juego da solo.
+**Familiar**: Elemental de Fuego, de Agua, de Tierra o Ely (además de los esqueletos y zombies que invoca con hechizos). Tiene todas estas criaturas y elige cuál llamar (`/FAMILIAR ELEGIR` o el panel; 10 s entre cambios); cada una sube de nivel con su propia experiencia (no con la del dueño ni la de las otras) y mejora algo concreto cada 3 niveles (3, 6, 9… 48 y 50). Se llama con el hechizo *Llamado al familiar*, que el juego da solo.
 
 Vida 19 → 222 (30) → **362** (50); maná 50 → 1297 → **2157**; energía 40 → **775**.
 
@@ -348,7 +348,7 @@ Vida 19 → 256 (30) → **420** (50); maná 50 → 543 → **883**; energía 40
 
 El más fuerte de la matriz (73–92 %). No tiene maná. Viste placas y escudo y pelea a distancia: necesita flechas: el carpintero vende la Flecha ($40) y desde D-413 también la +1 (nivel 6), +2 (12), +3 (18) y la Explosiva (24). Arcos de tienda cada 6 niveles hasta el Arco de Guerra (40); el Arco Caza Demonios (45) se fabrica (carpintería). A nivel 50 suma el Casco Vikingo y el Escudo de Torre +1 (Sacro IV).
 
-**Familiar**: Lobo, Tigre, Oso pardo o Ent (cuerpo a cuerpo: cada 3 niveles suma golpe o defensa). El familiar sube de nivel con su propia experiencia (no con la del dueño) y mejora algo concreto cada 3 niveles (3, 6, 9… 48 y 50). Se llama con el hechizo *Llamado al familiar*, que el juego da solo.
+**Familiar**: Lobo, Tigre, Oso pardo o Ent (cuerpo a cuerpo: cada 3 niveles suma golpe o defensa). Tiene todas estas criaturas y elige cuál llamar (`/FAMILIAR ELEGIR` o el panel; 10 s entre cambios); cada una sube de nivel con su propia experiencia (no con la del dueño ni la de las otras) y mejora algo concreto cada 3 niveles (3, 6, 9… 48 y 50). Se llama con el hechizo *Llamado al familiar*, que el juego da solo.
 
 Vida 19 → 294 (30) → **484** (50); sin maná; energía 40 → **775**.
 

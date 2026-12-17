@@ -96,12 +96,15 @@ invasiones = false               # hordas de orcos automáticas contra ciudades 
 barco_consistente = true         # llegar a tierra termina la navegación; se guarda el cuerpo real (no el barco) y se entra sin barco en tierra (D-283)
 navegacion_automatica = true     # caminar al agua con un barco en el inventario sube al barco y caminar a tierra baja (D-284)
 control_velocidad = true         # el servidor rechaza pasos más rápidos que el cliente (con margen); montado se permite un 30 % más (D-285)
+velocidad_staff = true           # /VELOCIDAD x y /MOD nick VELOCIDAD x (0.5 a 4): el staff camina más rápido en el cliente nuevo para probar; vuelve a 1 al salir (D-417)
 desmontar_automatico = true      # montado, entrar bajo techo (trigger >= 20) o a un dungeon baja de la montura, como V0.9 (D-286)
 combate_sincronizado = true      # paso rechazado por parálisis contesta PosUpdate; caminar descansando sólo deja de descansar; sacar la parálisis saca la inmovilización (D-330)
 errores_combate = true           # escudo sin skills no corta el golpe (0/0); el personaje nuevo no hereda maná/skills del slot; el hechizo 36 avisa en vez de echar (D-340)
 usar_sin_expulsar = true         # usar objetos más rápido que el intervalo se ignora sin echar al cliente nuevo (D-341)
 mod_oro_hasta_maxoro = true      # /MOD ORO acepta hasta 90 millones (MAXORO) en vez de menos de 5 millones (D-416)
 nudillos_paralizan = true        # el golpe con nudillos puede paralizar (jugadores y NPCs); el Bardo con más probabilidad (D-411)
+posiciones_validas = true        # respawn y warps nunca sobre un usuario ni en una baldosa bloqueada; al entrar y cada segundo se corrige (D-422)
+hechizos_npc_variados = true     # las criaturas tiran sobre todo hechizos de daño; a lo sumo 1 control cada 4 y nunca sobre alguien ya paralizado (D-423)
 
 # [actualizaciones]
 # No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)

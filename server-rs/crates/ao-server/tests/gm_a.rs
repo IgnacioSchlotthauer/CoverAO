@@ -156,6 +156,9 @@ fn donde_muestra_posicion_y_loguea() {
 fn ira_y_sum_mueven_al_lado() {
     // Protocol.bas:7426 (GoToChar) y 9057 (SummonChar).
     let (mut w, _) = mundo();
+    // Las posiciones del test (60,51 del mapa 1) están bloqueadas: con D-422 el warp termina
+    // en la baldosa libre más cercana. Acá se prueba la cuenta del VB6.
+    w.opts.posiciones_validas = false;
     user(&mut w, 1, "ElGm", pt::SEMI_DIOS, 50);
     user(&mut w, 2, "Pepe", pt::USER, 60);
     gm(

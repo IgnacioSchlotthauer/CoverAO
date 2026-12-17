@@ -310,6 +310,8 @@ impl World {
     /// `WarpUserChar` (Modulo_UsUaRiOs.bas:1350). No tiene `On Error`: los errores suben
     /// al llamador.
     pub fn warp_user_char(&mut self, ui: i16, map: i16, x: i16, y: i16, fx: bool) -> VbResult<()> {
+        // D-422: nunca a una baldosa bloqueada o fuera de los bordes.
+        let (x, y) = self.destino_warp_valido(ui, map, x, y)?;
         let ci = self.users[ui as usize].ch.char_index;
         self.send_data(
             SendTarget::ToPCArea,

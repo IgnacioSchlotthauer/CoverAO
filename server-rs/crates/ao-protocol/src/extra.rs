@@ -15,7 +15,9 @@ use crate::bytequeue::{ByteQueue, QResult, Reader};
 
 /// ID de [`PaqueteExtra::PosicionesParty`].
 pub const ID_POSICIONES_PARTY: u8 = 251;
-// 252 y 253 quedan libres (los oficios usan el 240, `ID_RECETAS_OFICIO`).
+// 253 queda libre (los oficios usan el 240, `ID_RECETAS_OFICIO`).
+/// ID de [`PaqueteExtra::FamiliaresPropios`] (D-424).
+pub const ID_FAMILIARES_PROPIOS: u8 = 252;
 /// ID de [`PaqueteExtra::CorreoBandeja`] (D-177).
 pub const ID_CORREO_BANDEJA: u8 = 254;
 /// ID de [`PaqueteExtra::CorreoAviso`] (D-177).
@@ -34,6 +36,8 @@ pub const ID_QUESTS: u8 = 245;
 pub const ID_FAMILIAR: u8 = 244;
 /// ID de [`PaqueteExtra::FamiliarTipos`] (D-351).
 pub const ID_FAMILIAR_TIPOS: u8 = 246;
+/// ID de [`PaqueteExtra::VelocidadStaff`] (D-417).
+pub const ID_VELOCIDAD_STAFF: u8 = 247;
 
 /// Estado del familiar en [`InfoFamiliar::estado`] (D-350).
 pub mod estado_familiar {
@@ -92,6 +96,26 @@ pub struct OpcionFamiliar {
     pub desc: String,
     /// Habilidades por nivel, de menor a mayor.
     pub habilidades: Vec<HabilidadFamiliar>,
+}
+
+/// Un familiar del personaje con su propio progreso (D-424): cada criatura de la clase tiene
+/// su nivel, experiencia, vida y nombre.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct FamiliarPropio {
+    /// Plantilla de `NPCs.dat` (como [`OpcionFamiliar::numero`]).
+    pub tipo: i16,
+    /// El nombre que le puso el jugador (o el de la criatura).
+    pub nombre: String,
+    pub cuerpo: i16,
+    pub cabeza: i16,
+    pub nivel: u8,
+    pub exp: i32,
+    /// Experiencia para el próximo nivel (0 en el nivel máximo).
+    pub exp_siguiente: i32,
+    pub min_hp: i32,
+    pub max_hp: i32,
+    /// [`estado_familiar`] (sólo el elegido puede estar invocado o acudiendo).
+    pub estado: u8,
 }
 
 /// Máximo de criaturas en [`PaqueteExtra::FamiliarTipos`].
@@ -295,13 +319,25 @@ pub enum PaqueteExtra {
     /// (string).
     Familiar { abrir: bool, info: InfoFamiliar },
     /// Las criaturas que la clase puede tener de familiar, con sus habilidades por nivel
-    /// (D-351): al entrar, cuando cambian (eligió) y con `/FAMILIAR`. `puede_elegir`: todavía no
-    /// eligió (se elige una sola vez, con el familiar retirado; el panel manda `Comando`
-    /// "FAMILIAR TIPO n", n desde 1 en el orden de `opciones`). `actual`: la plantilla de su
-    /// familiar. Formato: puede elegir (boolean), actual (integer), cantidad (byte) y por cada
+    /// (D-351): al entrar, cuando cambian (eligió) y con `/FAMILIAR`. `puede_elegir`: puede
+    /// elegir otra criatura (D-351: una sola vez; desde D-424 siempre que la clase tenga más de
+    /// una, ver [`PaqueteExtra::FamiliaresPropios`]; el panel manda `Comando` "FAMILIAR TIPO n",
+    /// n desde 1 en el orden de `opciones`). `actual`: la plantilla de su familiar elegido. Formato: puede elegir (boolean), actual (integer), cantidad (byte) y por cada
     /// una número, nombre, cuerpo, cabeza, descripción, cantidad de habilidades (byte) y por
     /// cada habilidad nivel (byte), nombre y descripción.
     FamiliarTipos { puede_elegir: bool, actual: i16, opciones: Vec<OpcionFamiliar> },
+    /// D-417: multiplicador de la velocidad de caminata que un GM se puso con `/VELOCIDAD`, en
+    /// centésimas (100 = normal, 50..=400). Se manda al cambiarlo; al entrar el personaje siempre
+    /// camina a 100 (el cliente vuelve a 100 al desconectarse). Formato: integer.
+    VelocidadStaff { centesimas: i16 },
+    /// D-424: todos los familiares del personaje (uno por criatura de su clase), cada uno con
+    /// su nivel, experiencia y vida; `seleccionado` es el que llama "Llamado al familiar".
+    /// Se manda al entrar, cuando algo cambia y con `/FAMILIAR`. El panel elige otro con
+    /// `Comando` "FAMILIAR ELEGIR n" (n desde 1 en el orden de la lista, que es el de
+    /// `FamiliarTipos`). Formato: seleccionado (integer), cantidad (byte) y por cada uno tipo
+    /// (integer), nombre (string), cuerpo, cabeza (integers), nivel (byte), exp, exp siguiente,
+    /// vida, vida máxima (longs) y estado (byte).
+    FamiliaresPropios { seleccionado: i16, familiares: Vec<FamiliarPropio> },
 }
 
 impl PaqueteExtra {
@@ -318,6 +354,8 @@ impl PaqueteExtra {
             PaqueteExtra::Quests { .. } => ID_QUESTS,
             PaqueteExtra::Familiar { .. } => ID_FAMILIAR,
             PaqueteExtra::FamiliarTipos { .. } => ID_FAMILIAR_TIPOS,
+            PaqueteExtra::VelocidadStaff { .. } => ID_VELOCIDAD_STAFF,
+            PaqueteExtra::FamiliaresPropios { .. } => ID_FAMILIARES_PROPIOS,
         }
     }
 
@@ -331,6 +369,8 @@ impl PaqueteExtra {
             PaqueteExtra::Quests { .. } => 4,
             PaqueteExtra::Familiar { .. } => 5,
             PaqueteExtra::FamiliarTipos { .. } => 6,
+            PaqueteExtra::VelocidadStaff { .. } => 8,
+            PaqueteExtra::FamiliaresPropios { .. } => 9,
         }
     }
 
@@ -348,6 +388,8 @@ impl PaqueteExtra {
                 | ID_QUESTS
                 | ID_FAMILIAR
                 | ID_FAMILIAR_TIPOS
+                | ID_VELOCIDAD_STAFF
+                | ID_FAMILIARES_PROPIOS
         )
     }
 
@@ -476,6 +518,24 @@ impl PaqueteExtra {
                         q.write_ascii_string(&h.nombre)?;
                         q.write_ascii_string(&h.desc)?;
                     }
+                }
+            }
+            PaqueteExtra::VelocidadStaff { centesimas } => q.write_integer(*centesimas)?,
+            PaqueteExtra::FamiliaresPropios { seleccionado, familiares } => {
+                q.write_integer(*seleccionado)?;
+                let n = familiares.len().min(MAX_OPCIONES_FAMILIAR);
+                q.write_byte(n as u8)?;
+                for f in &familiares[..n] {
+                    q.write_integer(f.tipo)?;
+                    q.write_ascii_string(&f.nombre)?;
+                    q.write_integer(f.cuerpo)?;
+                    q.write_integer(f.cabeza)?;
+                    q.write_byte(f.nivel)?;
+                    q.write_long(f.exp)?;
+                    q.write_long(f.exp_siguiente)?;
+                    q.write_long(f.min_hp)?;
+                    q.write_long(f.max_hp)?;
+                    q.write_byte(f.estado)?;
                 }
             }
         }
@@ -629,6 +689,27 @@ impl PaqueteExtra {
                     opciones.push(OpcionFamiliar { numero, nombre, cuerpo, cabeza, desc, habilidades });
                 }
                 PaqueteExtra::FamiliarTipos { puede_elegir, actual, opciones }
+            }
+            ID_VELOCIDAD_STAFF => PaqueteExtra::VelocidadStaff { centesimas: r.integer()? },
+            ID_FAMILIARES_PROPIOS => {
+                let seleccionado = r.integer()?;
+                let n = r.byte()? as usize;
+                let mut familiares = Vec::with_capacity(n);
+                for _ in 0..n {
+                    familiares.push(FamiliarPropio {
+                        tipo: r.integer()?,
+                        nombre: r.string()?,
+                        cuerpo: r.integer()?,
+                        cabeza: r.integer()?,
+                        nivel: r.byte()?,
+                        exp: r.long()?,
+                        exp_siguiente: r.long()?,
+                        min_hp: r.long()?,
+                        max_hp: r.long()?,
+                        estado: r.byte()?,
+                    });
+                }
+                PaqueteExtra::FamiliaresPropios { seleccionado, familiares }
             }
             _ => return Ok(None),
         }))
@@ -978,6 +1059,68 @@ mod tests {
             assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
         }
         assert!(![ID_POSICIONES_PARTY, ID_CORREO_BANDEJA, ID_CORREO_AVISO, ID_RECETAS_OFICIO, ID_LISTA_AMIGOS, ID_ORO_BANCO, ID_PREGUNTA_SERVIDOR, ID_QUESTS, ID_FAMILIAR].contains(&ID_FAMILIAR_TIPOS));
+    }
+
+    /// D-417: la velocidad de `/VELOCIDAD` de un GM.
+    #[test]
+    fn velocidad_staff() {
+        for c in [50i16, 100, 250, 400] {
+            let p = PaqueteExtra::VelocidadStaff { centesimas: c };
+            let b = p.bytes();
+            assert_eq!(b, vec![ID_VELOCIDAD_STAFF, c as u8, (c >> 8) as u8]);
+            assert!(PaqueteExtra::es_extra(b[0]));
+            assert!(b[0] >= crate::server::SERVER_PACKET_COUNT && b[0] != crate::ID_HOLA_CLIENTE_NUEVO);
+            assert_eq!(p.version_minima(), 8);
+            assert!(p.version_minima() <= crate::VERSION_CLIENTE_NUEVO);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
+        }
+        assert!(![ID_POSICIONES_PARTY, ID_CORREO_BANDEJA, ID_CORREO_AVISO, ID_RECETAS_OFICIO, ID_LISTA_AMIGOS, ID_ORO_BANCO, ID_PREGUNTA_SERVIDOR, ID_QUESTS, ID_FAMILIAR, ID_FAMILIAR_TIPOS].contains(&ID_VELOCIDAD_STAFF));
+    }
+
+    /// D-424: todos los familiares del personaje con su progreso.
+    #[test]
+    fn familiares_propios_ida_y_vuelta() {
+        let ps = [
+            PaqueteExtra::FamiliaresPropios {
+                seleccionado: 132,
+                familiares: vec![
+                    FamiliarPropio { tipo: 128, nombre: "Chispa".into(), cuerpo: 1, cabeza: 0, nivel: 7, exp: 33, exp_siguiente: 980, min_hp: 0, max_hp: 120, estado: estado_familiar::MUERTO },
+                    FamiliarPropio { tipo: 132, nombre: "Ely".into(), nivel: 1, max_hp: 30, min_hp: 30, estado: estado_familiar::INVOCADO, ..Default::default() },
+                ],
+            },
+            PaqueteExtra::FamiliaresPropios { seleccionado: 0, familiares: vec![] },
+        ];
+        for p in ps {
+            let b = p.bytes();
+            assert_eq!(b[0], ID_FAMILIARES_PROPIOS);
+            assert!(PaqueteExtra::es_extra(b[0]));
+            assert!(b[0] >= crate::server::SERVER_PACKET_COUNT && b[0] != crate::ID_HOLA_CLIENTE_NUEVO);
+            assert_eq!(p.version_minima(), 9);
+            assert!(p.version_minima() <= crate::VERSION_CLIENTE_NUEVO);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
+        }
+        assert!(![
+            ID_POSICIONES_PARTY,
+            ID_CORREO_BANDEJA,
+            ID_CORREO_AVISO,
+            ID_RECETAS_OFICIO,
+            ID_LISTA_AMIGOS,
+            ID_ORO_BANCO,
+            ID_PREGUNTA_SERVIDOR,
+            ID_QUESTS,
+            ID_FAMILIAR,
+            ID_FAMILIAR_TIPOS,
+            ID_VELOCIDAD_STAFF
+        ]
+        .contains(&ID_FAMILIARES_PROPIOS));
     }
 
     #[test]
