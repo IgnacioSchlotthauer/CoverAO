@@ -311,6 +311,46 @@ impl World {
         )
     }
 
+    /// Mensaje de la runa usada fuera de zona segura. Con ciudades por facción dice dónde sí
+    /// se puede usar (las ciudades seguras para su bando y las neutrales), porque el texto del
+    /// VB6 ("debes estar en Zona Segura") no lo explica y casi ningún mapa es zona segura.
+    pub fn mensaje_runa_sin_zona_segura(&self, ui: i16) -> String {
+        if !self.opts.ciudades_faccion {
+            return "Para poder utilizar este objeto debes estar en Zona Segura...!".to_string();
+        }
+        let bando = self.bando(ui);
+        let mut propias: Vec<String> = Vec::new();
+        let mut neutrales: Vec<String> = Vec::new();
+        for c in self.data.ciudades_faccion.values() {
+            if !c.segura || c.ciudad.is_empty() {
+                continue;
+            }
+            let lista = if c.faccion == Faccion::Neutral {
+                &mut neutrales
+            } else if bando == Some(c.faccion) {
+                &mut propias
+            } else {
+                continue;
+            };
+            if !lista.contains(&c.ciudad) {
+                lista.push(c.ciudad.clone());
+            }
+        }
+        propias.sort();
+        neutrales.sort();
+        let mut s = String::from(
+            "La runa solo se puede usar dentro de una ciudad segura para vos",
+        );
+        if !propias.is_empty() {
+            s.push_str(&format!(" (de tu facción: {})", propias.join(", ")));
+        }
+        if !neutrales.is_empty() {
+            s.push_str(&format!(" o en una neutral ({})", neutrales.join(", ")));
+        }
+        s.push_str(". Estando muerto funciona desde cualquier lugar.");
+        s
+    }
+
     /// Índice (el valor de `Hogar`, desde 1) de la ciudad de hogar a la que pertenece `map`.
     pub fn indice_ciudad_de_mapa(&self, map: i16) -> Option<usize> {
         ciudad_de_mapa(&self.data.ciudades, &self.data.ciudades_faccion, map)

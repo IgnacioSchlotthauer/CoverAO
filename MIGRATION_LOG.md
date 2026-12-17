@@ -3950,3 +3950,15 @@ todos, sólo que el Bardo tiene más probabilidades que el resto*.
 - **Test**: `formulas_combate::nudillos_paralizan_y_el_bardo_mas` (tasas de 20.000 golpes del
   Guerrero 10,6 % y el Bardo 17,7 % con 100 de Artes a nivel 50, sin opción o sin nudillos nada,
   duración, espera de 2 s, anillo, NPC e inmunes).
+
+## D-412 — Mensaje de la runa y pasajes a Rinkel
+
+- **Runa fuera de zona segura** (`ciudades.rs::mensaje_runa_sin_zona_segura`): con ciudades por
+  facción, en vez del texto del VB6 ("debes estar en Zona Segura") dice dónde sí se puede usar:
+  las ciudades seguras de su facción y las neutrales (Rinkel, Nueva Esperanza, Tiama...). La regla
+  no cambia: vivo, solo en ciudad segura para su bando; muerto, desde cualquier lado. El dueño no
+  entendía por qué fallaba (estaba en una ciudad de la República sin ser republicano).
+- **Pasajes "X a Rinkel"** (OBJ597, 722, 726, 730, 1008, 1026, 1035, 1044): llevaban al mapa de la
+  ciudad (20, 49, 87), que con la reorganización de vendedores (D-3xx) quedó dentro de la casa de
+  hechizos. Ahora llevan al Puerto de Rinkel (99, 51, 33), al lado del pirata, como los pasajes al
+  resto de los puertos. El original también usaba (20, 49, 87).

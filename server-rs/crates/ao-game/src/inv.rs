@@ -981,12 +981,8 @@ impl World {
         if !muerto {
             // D-075: también en las ciudades donde está protegido y en baldosas de zona segura.
             if !self.en_zona_segura_runa(ui)? {
-                self.write_console_msg(
-                    1,
-                    ui,
-                    "Para poder utilizar este objeto debes estar en Zona Segura...!",
-                    font::INFO,
-                );
+                let msg = self.mensaje_runa_sin_zona_segura(ui);
+                self.write_console_msg(1, ui, &msg, font::INFO);
                 return Ok(());
             }
             // VB6: siempre Nix (34, 40, 87); ahora el punto de su ciudad de hogar (D-074), o el

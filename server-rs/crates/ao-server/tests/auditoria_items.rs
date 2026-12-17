@@ -270,7 +270,7 @@ fn runa_vivo_sigue_exigiendo_zona_segura() {
     let antes = s.w.users[s.ui as usize].pos;
     s.dar(RUNA, 1);
     let v = s.usar();
-    assert!(dice(&v, "Zona Segura"), "{:?}", mensajes(&v));
+    assert!(dice(&v, "ciudad segura para vos"), "{:?}", mensajes(&v));
     assert_eq!(s.w.users[s.ui as usize].pos, antes);
     // Vivo y en zona segura: como el VB6, a Nix (34, 40, 87).
     let ui = s.ui;

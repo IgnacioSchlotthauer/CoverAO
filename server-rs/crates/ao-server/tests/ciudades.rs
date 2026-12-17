@@ -447,7 +447,11 @@ fn runa_lleva_al_hogar_elegido() {
     let p = s.libre(1, None);
     s.llevar(ui, p);
     let v = s.usar_runa(c, ui);
-    assert!(dice(&v, "Zona Segura"), "{v:?}");
+    // El mensaje dice dónde sí se puede usar: sus ciudades (Milicia) y las neutrales.
+    assert!(dice(&v, "ciudad segura para vos"), "{v:?}");
+    assert!(dice(&v, "Suramei"), "{v:?}");
+    assert!(dice(&v, "Rinkel"), "{v:?}");
+    assert!(!dice(&v, "Ullathorpe"), "{v:?}");
     assert_eq!(s.w.users[ui as usize].pos, p);
     // Neutral (Rinkel): sí.
     s.llevar(ui, s.libre(20, None));
