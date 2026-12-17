@@ -35,9 +35,9 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | # | Pedido | Tareas | Estado |
 |---|---|---|---|
 | P-20 | Set Glacial: nombre, estadísticas y todo | Armadura Asesino/Ladrón + Bajos, Espada, efecto de hielo | ✅ |
-| P-21 | Set Glacial completo | Pesada, túnica, liviana, casco, **gorro** para clases mágicas, escudo, báculo/arco; Bajos; íconos | 🔄 |
-| P-22 | Varios sets temáticos más, no solo Glacial | 4–5 sets (Ígneo, Sombrío, Celestial, Tormenta, Silvestre…), cada uno en su escalón de nivel 30–50, mismas piezas que el Glacial | 🔄 |
-| P-23 | Íconos rotos | Gorro de Hechicería (cuadrado azul) y otros | 🔄 |
+| P-21 | Set Glacial completo | Pesada, túnica, liviana, casco, **gorro** para clases mágicas, escudo, báculo/arco; Bajos; íconos | ✅ D-434/D-440/D-442 (desplegado 4e5452e) |
+| P-22 | Varios sets temáticos más, no solo Glacial | 4–5 sets (Ígneo, Sombrío, Celestial, Tormenta, Silvestre…), cada uno en su escalón de nivel 30–50, mismas piezas que el Glacial | ✅ D-434/D-440/D-442 (desplegado 4e5452e) |
+| P-23 | Íconos rotos | Gorro de Hechicería (cuadrado azul) y otros | ✅ D-434/D-440/D-442 (desplegado 4e5452e) |
 
 ## Combate, mascotas e invocaciones
 
