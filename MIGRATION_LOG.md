@@ -3976,3 +3976,45 @@ todos, sólo que el Bardo tiene más probabilidades que el resto*.
 - **Runa del staff** (`ciudades.rs::en_zona_segura_runa`): un GM sin facción solo contaba como
   protegido en las ciudades neutrales (en Rinkel funcionaba y en Nix no). Ahora para el staff
   vale cualquier ciudad segura. Test en `ciudades::runa_lleva_al_hogar_elegido`.
+
+## D-415 — Gráficos nuevos: cuerpos recoloreados, casco e íconos (`cliente-editado/`, `ao-recursos::nuevos`)
+
+Pedido del dueño: el equipo nuevo o variante (facciones, Sacro, bajos) no tiene que verse con el
+dibujo de otro objeto, y fiel al estilo del juego. Detalle, tablas y números:
+[`docs-migracion/GRAFICOS-NUEVOS.md`](docs-migracion/GRAFICOS-NUEVOS.md); para aplicar:
+`datos-editados/graficos_nuevos.json`.
+
+- **Método (el dueño vio las dos pruebas)**: cuerpos con recoloreo en código de los cuadros
+  originales (4 direcciones, mismos tamaños y desplazamiento de cabeza; brillo normalizado con
+  todos los cuadros del cuerpo para que queden coherentes), no con la animación de PixelLab, que
+  salía despareja. Íconos: recoloreo del original, y PixelLab (bitforge, recoloreo como imagen
+  inicial y el ícono original como estilo) sólo para las tres piezas Sacro de diseño propio. 7
+  generaciones de PixelLab (quedan 27 de la prueba). Script: `server-rs/tools/graficos_nuevos/`.
+- **27 cuerpos** (483–509): livianas de facción de 1.ª y 2.ª (Armada, Caos, Milicia, altos y bajos;
+  apéndice C14), placas de la Milicia de 1.ª y 2.ª (C12/C13), túnica de 2.ª de la Milicia (C13),
+  placas de 2.ª de la Armada para bajos (C15), Sacro II y IV livianas y Sacro III túnica con su
+  versión para bajos (C2, C3, C4/C9) y Placas Completa +1/+2 (Bajos) (392/393, que usaban el
+  cuerpo de la Placas Completa común). **1 casco** (43, Gorro Sacro IV dorado, C5) y **13 íconos**.
+- Los gemelos para bajos 356, 369, 518, 1017, 1022 y 1101 ya tenían cuerpo e ícono propios.
+- **Formato** (`ao-recursos/src/nuevos.rs`): `graficos-nuevos.txt` acepta animaciones
+  (`grh=anim,velocidad,cuadro1,...`); `cuerpos-nuevos.txt` y `cascos-nuevos.txt` agregan registros
+  al final de `Init/personajes.ind` y `Init/Cascos.ind` (sin huecos). `ao-publicar
+  graficos-nuevos` los aplica con lo demás; el editor de datos los carga en sus buscadores.
+  Gráficos 32013–32731: quedan 36 números hasta 32767 para el editor.
+- **Pendiente**: aplicar `NumRopaje`/`GrhIndex` en `obj.dat` (24 objetos: 392, 393, 1506, 1507,
+  1528, 1529, 1550, 1551, 1571, 1572, 1573, 1579, 1581, 1583, 1588–1593, 1599–1602) y dar de alta
+  los objetos Sacro del apéndice C que usan los diseños nuevos. El cliente VB6 no recibe el parche:
+  con esos números dibuja el personaje sin cuerpo y el objeto sin ícono (haría falta que el
+  servidor le mande el número viejo a quien no es `cliente_nuevo`). Los guardias de facción de
+  `NPCs.dat` siguen con sus cuerpos.
+- **Tests** (`ao-recursos`): `nuevos::tests::animaciones_y_cuerpos` (lista, `graficos.ind` con
+  animación, cuadro inexistente, `personajes.ind` sin huecos) y
+  `los_graficos_de_d415_entran_en_el_cliente` (lo de `cliente-editado/` se aplica sobre `Cliente/`
+  y cada animación, cuerpo y casco apunta a gráficos que existen).
+
+## D-416 — `/MOD ORO` hasta 90 millones
+
+El VB6 rechaza `/MOD <nick> ORO` con 5 millones o más (Protocol.bas:7941). Hay hechizos que
+cuestan 3 millones y el dueño necesita darse más para probar. Con `[compat]
+mod_oro_hasta_maxoro` (por defecto sí) acepta de 0 a `MAXORO` (90 millones, Declares.bas:271).
+Test `auditoria_paquetes::mod_oro_hasta_maxoro`.

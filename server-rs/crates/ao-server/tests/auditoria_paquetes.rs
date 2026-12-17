@@ -312,3 +312,19 @@ fn idle_count_con_numeracion_del_exe() {
         assert_eq!(idle == 0, resetea, "raw {raw}: idle {idle}");
     }
 }
+
+/// D-416: `/MOD <nick> ORO` acepta hasta MAXORO (90 millones); el VB6 cortaba en 5 millones.
+#[test]
+fn mod_oro_hasta_maxoro() {
+    let mut s = Srv::nuevo("modoro", false);
+    let (c, ui) = s.pj(1, true);
+    let nick = s.w.users[ui as usize].name.clone();
+    let mut modo = |s: &mut Srv, v: &str| {
+        s.enviar(c, &ClientPacket::EditChar { user_name: nick.clone(), opcion: 1, arg1: v.into(), arg2: String::new() });
+        s.w.users[ui as usize].stats.gld
+    };
+    assert_eq!(modo(&mut s, "30000000"), 30_000_000);
+    assert_eq!(modo(&mut s, "90000000"), 90_000_000);
+    // Más que MAXORO, no.
+    assert_eq!(modo(&mut s, "90000001"), 90_000_000);
+}

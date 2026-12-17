@@ -1497,7 +1497,11 @@ impl World {
                 eo::GOLD => {
                     if t <= 0 {
                         offline(self);
-                    } else if val(&arg1) < 5_000_000.0 {
+                    } else if val(&arg1) < 5_000_000.0
+                        || (self.opts.mod_oro_hasta_maxoro
+                            && val(&arg1) >= 0.0
+                            && val(&arg1) <= crate::consts::MAXORO as f64)
+                    {
                         let g = clng(val(&arg1))?;
                         self.users[t as usize].stats.gld = g;
                         self.write(t, &ServerPacket::UpdateGold { gld: g });

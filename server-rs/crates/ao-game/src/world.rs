@@ -415,6 +415,9 @@ pub struct GameOptions {
     /// (`GolpeParalizaUsuario`/`GolpeParalizaNPC`): `skill × 0,2 + nivel × 0,66` sobre 500
     /// (Bardo sobre 300).
     pub nudillos_paralizan: bool,
+    /// D-416 (pedido del dueño): `/MOD <nick> ORO` acepta hasta `MAXORO` (90 millones) en vez
+    /// de menos de 5 millones (Protocol.bas:7941); hay hechizos que cuestan 3 millones.
+    pub mod_oro_hasta_maxoro: bool,
 }
 
 impl Default for GameOptions {
@@ -515,6 +518,7 @@ impl Default for GameOptions {
             errores_combate: false,
             usar_sin_expulsar: false,
             nudillos_paralizan: false,
+            mod_oro_hasta_maxoro: false,
         }
     }
 }

@@ -100,6 +100,7 @@ desmontar_automatico = true      # montado, entrar bajo techo (trigger >= 20) o 
 combate_sincronizado = true      # paso rechazado por parálisis contesta PosUpdate; caminar descansando sólo deja de descansar; sacar la parálisis saca la inmovilización (D-330)
 errores_combate = true           # escudo sin skills no corta el golpe (0/0); el personaje nuevo no hereda maná/skills del slot; el hechizo 36 avisa en vez de echar (D-340)
 usar_sin_expulsar = true         # usar objetos más rápido que el intervalo se ignora sin echar al cliente nuevo (D-341)
+mod_oro_hasta_maxoro = true      # /MOD ORO acepta hasta 90 millones (MAXORO) en vez de menos de 5 millones (D-416)
 nudillos_paralizan = true        # el golpe con nudillos puede paralizar (jugadores y NPCs); el Bardo con más probabilidad (D-411)
 
 # [actualizaciones]

@@ -454,6 +454,9 @@ pub struct Compat {
     /// El golpe con nudillos puede paralizar; el Bardo con más probabilidad (D-411).
     #[serde(default = "yes")]
     pub nudillos_paralizan: bool,
+    /// `/MOD ORO` hasta MAXORO (90 millones) en vez de menos de 5 millones (D-416).
+    #[serde(default = "yes")]
+    pub mod_oro_hasta_maxoro: bool,
 }
 
 fn d_torneo_cada_minutos() -> i32 {
@@ -578,6 +581,7 @@ impl Default for Compat {
             errores_combate: true,
             usar_sin_expulsar: true,
             nudillos_paralizan: true,
+            mod_oro_hasta_maxoro: true,
         }
     }
 }
