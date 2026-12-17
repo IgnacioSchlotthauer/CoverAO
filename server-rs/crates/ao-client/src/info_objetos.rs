@@ -6,6 +6,13 @@
 //! nivel, clases que no lo pueden usar, valor, qué hace y la descripción. Si el archivo no está
 //! (cliente sin parchear) se muestra lo que manda el servidor en `ChangeInventorySlot`
 //! (nombre, cantidad, golpe, defensa, precio).
+//!
+//! D-413 (pedido del dueño: "falta información de defensa mínima y máxima, ataque mínimo y máximo,
+//! qué nivel mínimo necesita y qué nivel máximo"): las armas, nudillos y flechas muestran siempre
+//! el golpe mínimo/máximo; armaduras, cascos, escudos y anillos la defensa; todo lo que se equipa
+//! el nivel ("desde N, sin nivel máximo": el servidor no tiene nivel máximo), las clases ("todas"
+//! si no hay prohibidas), la raza y el sexo de la ropa, la facción, la resistencia y el daño
+//! mágico.
 
 use crate::app::Item;
 use crate::datos_juego::{miles, DatosJuego, ObjInfo};
@@ -27,6 +34,14 @@ const OT_ARMADURA: i32 = 3;
 const OT_CASCO: i32 = 17;
 const OT_ESCUDO: i32 = 16;
 const OT_MUNICION: i32 = 32;
+const OT_ANILLO: i32 = 18;
+const OT_NUDILLOS: i32 = 46;
+const OT_ANILLOS: i32 = 47;
+
+/// Se equipa (arma, ropa, casco, escudo, anillo, flechas o nudillos).
+fn se_equipa(tipo: i32) -> bool {
+    matches!(tipo, OT_ARMA | OT_ARMADURA | OT_CASCO | OT_ESCUDO | OT_ANILLO | OT_MUNICION | OT_NUDILLOS | OT_ANILLOS)
+}
 
 /// Nombre del tipo de objeto cuando el archivo de datos no lo trae.
 fn nombre_tipo(t: i32) -> &'static str {
@@ -79,11 +94,12 @@ pub fn lineas(it: &Item, info: Option<&ObjInfo>, lugar: Lugar) -> Vec<String> {
     l.push(format!("Tipo: {tipo_nombre}"));
     // Golpe / defensa (del archivo si está; si no, lo que manda el servidor).
     let (min_hit, max_hit) = info.map(|o| (o.min_hit, o.max_hit)).filter(|h| h.1 > 0).unwrap_or((it.min_hit as i32, it.max_hit as i32));
-    if max_hit > 0 && matches!(tipo, OT_ARMA | OT_MUNICION) || (max_hit > 0 && info.is_none()) {
+    if max_hit > 0 && matches!(tipo, OT_ARMA | OT_MUNICION | OT_NUDILLOS) || (max_hit > 0 && info.is_none()) {
         l.push(format!("Golpe: {min_hit}/{max_hit}"));
     }
     let (min_def, max_def) = info.map(|o| (o.min_def, o.max_def)).filter(|d| d.1 > 0).unwrap_or((it.def as i32, it.def as i32));
-    if max_def > 0 && (matches!(tipo, OT_ARMADURA | OT_CASCO | OT_ESCUDO) || info.is_none()) {
+    let defensa = matches!(tipo, OT_ARMADURA | OT_CASCO | OT_ESCUDO);
+    if (max_def > 0 && (defensa || matches!(tipo, OT_ANILLO | OT_ANILLOS) || info.is_none())) || (defensa && info.is_some() && max_def == 0) {
         l.push(if min_def == max_def { format!("Defensa: {max_def}") } else { format!("Defensa: {min_def}/{max_def}") });
     }
     if let Some(o) = info {
@@ -95,11 +111,34 @@ pub fn lineas(it: &Item, info: Option<&ObjInfo>, lugar: Lugar) -> Vec<String> {
         if !repetido {
             l.push(format!("Efecto: {efecto}"));
         }
-        if o.nivel > 0 {
+        if o.dano_magico > 0 {
+            l.push(format!("Daño mágico: +{}", o.dano_magico));
+        }
+        if o.resistencia_magica > 0 {
+            l.push(format!("Resistencia mágica: +{}", o.resistencia_magica));
+        }
+        let equipa = se_equipa(tipo);
+        if equipa {
+            l.push(format!("Nivel: desde {}, sin nivel máximo", o.nivel.max(1)));
+        } else if o.nivel > 0 {
             l.push(format!("Nivel mínimo: {}", o.nivel));
         }
         if !o.clases_prohibidas.is_empty() {
             l.push(format!("No lo pueden usar: {}", o.clases_prohibidas.join(", ")));
+        } else if equipa {
+            l.push("Clases: todas".to_string());
+        }
+        match o.razas.as_str() {
+            "altas" => l.push("Razas: Humano, Elfo, Drow y Orco".to_string()),
+            "bajas" => l.push("Razas: Enano y Gnomo".to_string()),
+            "ninguna" => l.push("Razas: ninguna".to_string()),
+            _ => {}
+        }
+        if !o.sexo.is_empty() {
+            l.push(format!("Sólo {}", o.sexo.to_lowercase()));
+        }
+        if !o.faccion.is_empty() {
+            l.push(format!("Facción: {}", o.faccion));
         }
         if o.newbie {
             l.push("Objeto de newbie".to_string());
@@ -174,7 +213,16 @@ mod tests {
         let l = lineas(&it, buscar(Some(&d), &it), Lugar::Inventario);
         assert_eq!(
             l,
-            vec!["Espada Larga (1)", "Tipo: Arma", "Golpe: 4/8", "Nivel mínimo: 5", "No lo pueden usar: Mago, Druida", "Valor: 350 monedas", "", "Una espada."]
+            vec![
+                "Espada Larga (1)",
+                "Tipo: Arma",
+                "Golpe: 4/8",
+                "Nivel: desde 5, sin nivel máximo",
+                "No lo pueden usar: Mago, Druida",
+                "Valor: 350 monedas",
+                "",
+                "Una espada."
+            ]
         );
         // Sin número de objeto se busca por nombre; en la tienda va el precio del comerciante.
         let pocion = Item { nombre: "Poción Roja".into(), cantidad: 1, tipo: 11, precio: 25.0, ..Default::default() };
@@ -182,6 +230,50 @@ mod tests {
         assert_eq!(l, vec!["Poción Roja", "Tipo: Poción", "Efecto: Cura 30 de vida", "Precio: 25 monedas"]);
         // En la lista del herrero: sin cantidad ni precio.
         let l = lineas(&it, buscar(Some(&d), &it), Lugar::Construir);
-        assert_eq!(l, vec!["Espada Larga", "Tipo: Arma", "Golpe: 4/8", "Nivel mínimo: 5", "No lo pueden usar: Mago, Druida", "", "Una espada."]);
+        assert_eq!(
+            l,
+            vec!["Espada Larga", "Tipo: Arma", "Golpe: 4/8", "Nivel: desde 5, sin nivel máximo", "No lo pueden usar: Mago, Druida", "", "Una espada."]
+        );
+    }
+
+    /// D-413: ropa, nudillos y báculos muestran todo lo que hace falta para usarlos.
+    #[test]
+    fn equipables_con_todo() {
+        let d = DatosJuego::desde_json(
+            r#"{"objetos":{
+            "243":{"nombre":"Armadura de Placas Completa (Bajos)","tipo":3,"tipo_nombre":"Armadura","valor":36000,
+              "min_def":31,"max_def":35,"nivel":25,"clases_prohibidas":["Mago"],"efecto":"Defensa 31-35","razas":"bajas"},
+            "499":{"nombre":"Cota de Mallas (Mujer)","tipo":3,"tipo_nombre":"Armadura","min_def":15,"max_def":20,"nivel":8,"razas":"altas","sexo":"Mujer"},
+            "1611":{"nombre":"Báculo de Cristal (DM +5)","tipo":2,"tipo_nombre":"Arma","min_hit":18,"max_hit":22,"nivel":40,"dano_magico":5,"efecto":"Golpe 18-22"},
+            "686":{"nombre":"Nudillos de Hierro","tipo":46,"tipo_nombre":"Nudillos","min_hit":1,"max_hit":5,"efecto":"Golpe 1-5"},
+            "1090":{"nombre":"Túnica RM","tipo":3,"tipo_nombre":"Armadura","min_def":34,"max_def":37,"nivel":30,"resistencia_magica":15,"faccion":"Milicia"}}}"#,
+        )
+        .unwrap();
+        let ver = |obj: i16, lugar| {
+            let it = Item { obj, cantidad: 1, puede_usar: true, ..Default::default() };
+            lineas(&it, buscar(Some(&d), &it), lugar)
+        };
+        assert_eq!(
+            ver(243, Lugar::Tienda),
+            vec![
+                "Armadura de Placas Completa (Bajos)",
+                "Tipo: Armadura",
+                "Defensa: 31/35",
+                "Nivel: desde 25, sin nivel máximo",
+                "No lo pueden usar: Mago",
+                "Razas: Enano y Gnomo",
+                "Valor: 36.000 monedas"
+            ]
+        );
+        let cota = ver(499, Lugar::Inventario);
+        assert!(cota.contains(&"Clases: todas".to_string()) && cota.contains(&"Sólo mujer".to_string()), "{cota:?}");
+        assert!(cota.contains(&"Razas: Humano, Elfo, Drow y Orco".to_string()), "{cota:?}");
+        let baculo = ver(1611, Lugar::Inventario);
+        assert!(baculo.contains(&"Golpe: 18/22".to_string()) && baculo.contains(&"Daño mágico: +5".to_string()), "{baculo:?}");
+        let nudillos = ver(686, Lugar::Inventario);
+        assert!(nudillos.contains(&"Golpe: 1/5".to_string()), "{nudillos:?}");
+        assert!(nudillos.contains(&"Nivel: desde 1, sin nivel máximo".to_string()), "{nudillos:?}");
+        let tunica = ver(1090, Lugar::Inventario);
+        assert!(tunica.contains(&"Resistencia mágica: +15".to_string()) && tunica.contains(&"Facción: Milicia".to_string()), "{tunica:?}");
     }
 }

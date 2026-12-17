@@ -7,6 +7,9 @@
 //!   tramo de niveles, para altos y (desde nivel 10) para bajos.
 //! - Desde nivel 30 lo fabricado supera a lo de tienda y a nivel 50 lo mejor es fabricado.
 //! - Las versiones para bajos tienen la misma defensa (±1), nivel y clases que las altas.
+//! - D-413: de 1 a 40 cada clase encuentra en las tiendas algo mejor para cada lugar (cuerpo,
+//!   cabeza, escudo, arma; flechas hasta 24) al menos cada 6 niveles; lo de tienda nunca supera
+//!   al Sacro del mismo nivel; todo lo que nombran las tablas del plan se compra o se fabrica.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -315,6 +318,222 @@ fn las_versiones_para_bajos_igualan_a_las_altas() {
         }
     }
     assert!(pares >= 20, "sólo {pares} pares alto/bajo");
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// Lugar del equipo para la escalera de tienda (D-413).
+#[derive(Clone, Copy, PartialEq, Debug)]
+enum Ranura {
+    Cuerpo,
+    Cabeza,
+    Escudo,
+    Arma,
+    Flechas,
+}
+
+/// Arma principal de la clase: báculos (Mago, Druida, Nigromante), dagas (Asesino, Ladrón,
+/// Bardo), arcos (Cazador) o cuerpo a cuerpo (el resto).
+#[derive(Clone, Copy, PartialEq)]
+enum TipoArma {
+    Baculo,
+    Daga,
+    Arco,
+    Melee,
+}
+
+fn tipo_arma(clase: u8) -> TipoArma {
+    match clase {
+        class::MAGO | class::DRUIDA | class::NIGROMANTE => TipoArma::Baculo,
+        class::ASESINO | class::LADRON | class::BARDO => TipoArma::Daga,
+        class::CAZADOR => TipoArma::Arco,
+        _ => TipoArma::Melee,
+    }
+}
+
+/// Lo que hace mejor a un objeto en su lugar: defensa promedio, o golpe promedio (y el daño
+/// mágico de los báculos, que es lo que importa al Mago, por delante).
+fn valor(o: &ObjData, r: Ranura) -> f64 {
+    match r {
+        Ranura::Cuerpo | Ranura::Cabeza | Ranura::Escudo => (o.min_def as f64 + o.max_def as f64) / 2.0,
+        Ranura::Arma | Ranura::Flechas => {
+            let dm = if o.efecto_magico == ao_data::objs::efecto_magico::DANO_MAGICO { o.cuanto_aumento as f64 } else { 0.0 };
+            dm * 100.0 + (o.min_hit as f64 + o.max_hit as f64) / 2.0
+        }
+    }
+}
+
+/// `o` va en ese lugar y la clase lo puede usar (altos; sin facción, newbie ni sexo).
+fn sirve(o: &ObjData, clase: u8, r: Ranura) -> bool {
+    if faccion(o) || o.newbie != 0 || o.mujer != 0 || o.hombre != 0 {
+        return false;
+    }
+    if o.clase_tipo == 0 && o.clase_prohibida_v09.contains(&clase) {
+        return false;
+    }
+    let armadura = o.obj_type == ot::OT_ARMADURA && o.max_def > 0;
+    match r {
+        Ranura::Cuerpo => armadura && o.sub_tipo == 0 && o.raza_enana == 0,
+        Ranura::Cabeza => armadura && o.sub_tipo == 1,
+        Ranura::Escudo => armadura && o.sub_tipo == 2,
+        Ranura::Flechas => o.obj_type == ot::OT_FLECHAS && o.max_hit > 0,
+        Ranura::Arma => {
+            if o.obj_type != ot::OT_WEAPON || o.herramienta != 0 || o.max_hit == 0 || o.max_hit >= 1000 || matches!(o.sub_tipo, 5 | 6) {
+                return false;
+            }
+            let n = o.name.to_lowercase();
+            match tipo_arma(clase) {
+                TipoArma::Baculo => n.contains("báculo") || n.contains("baculo"),
+                TipoArma::Daga => o.apunala == 1,
+                TipoArma::Arco => o.proyectil == 1,
+                TipoArma::Melee => o.proyectil == 0,
+            }
+        }
+    }
+}
+
+/// Lo que se vende en alguna de las ciudades principales.
+fn vendidos_en_ciudades(com: &Comerciantes) -> BTreeSet<i16> {
+    CIUDADES.iter().flat_map(|&(m, _)| vendidos_en(com, Some(m))).collect()
+}
+
+/// Niveles (1..=hasta) en los que la tienda suma algo mejor que lo anterior para esa clase y lugar.
+fn mejoras(w: &World, vend: &BTreeSet<i16>, clase: u8, r: Ranura, hasta: u8) -> Vec<(u8, i16, f64)> {
+    let objs: Vec<(i16, &ObjData)> = vend.iter().filter_map(|&i| w.obj(i).ok().map(|o| (i, o))).filter(|(_, o)| sirve(o, clase, r)).collect();
+    let mut mejor = f64::MIN;
+    let mut out = Vec::new();
+    for nivel in 1..=hasta {
+        let nuevo = objs.iter().filter(|(_, o)| o.min_elv.max(1) == nivel).map(|&(i, o)| (i, valor(o, r))).fold(None::<(i16, f64)>, |a, b| match a {
+            Some(x) if x.1 >= b.1 => Some(x),
+            _ => Some(b),
+        });
+        if let Some((i, v)) = nuevo {
+            if v > mejor {
+                mejor = v;
+                out.push((nivel, i, v));
+            }
+        }
+    }
+    out
+}
+
+/// Lugares que la clase no usa por diseño: el Ladrón no tiene casco que lo acepte y Mago,
+/// Ladrón, Bardo y Druida sólo llevan los escudos de madera y tortuga (o ninguno).
+fn exenta(clase: u8, r: Ranura) -> bool {
+    match r {
+        Ranura::Cabeza => clase == class::LADRON,
+        Ranura::Escudo => matches!(clase, class::MAGO | class::LADRON | class::BARDO | class::DRUIDA),
+        Ranura::Flechas => clase != class::CAZADOR,
+        _ => false,
+    }
+}
+
+/// Pedido del dueño (D-413): "veo muchas cosas hasta level 12-16 y saltan directo al 40". De 1
+/// a 40 (flechas hasta 24) cada clase de combate tiene en las tiendas de las ciudades principales
+/// algo mejor para cada lugar al menos cada 6 niveles: en cada ventana [n, n+5] se desbloquea una
+/// mejora (la primera hasta el nivel 6 y la última desde el 35).
+#[test]
+fn la_tienda_mejora_cada_6_niveles_hasta_40() {
+    let w = mundo();
+    let com = comerciantes(&w);
+    let vend = vendidos_en_ciudades(&com);
+    let mut mal = Vec::new();
+    for clase in COMBATE {
+        for r in [Ranura::Cuerpo, Ranura::Cabeza, Ranura::Escudo, Ranura::Arma, Ranura::Flechas] {
+            if exenta(clase, r) {
+                continue;
+            }
+            let hasta = if r == Ranura::Flechas { 24 } else { 40 };
+            let m = mejoras(&w, &vend, clase, r, hasta);
+            let niveles: Vec<u8> = m.iter().map(|x| x.0).collect();
+            let mut huecos = Vec::new();
+            let mut antes = 0u8;
+            for &n in &niveles {
+                if n - antes > 6 {
+                    huecos.push(format!("{antes}→{n}"));
+                }
+                antes = n;
+            }
+            if hasta - antes > 5 {
+                huecos.push(format!("{antes}→{hasta}"));
+            }
+            if !huecos.is_empty() {
+                let lista: Vec<String> = m.iter().map(|(n, i, v)| format!("{n}:{i}({v})")).collect();
+                mal.push(format!("clase {clase} {r:?}: huecos {} | {}", huecos.join(", "), lista.join(" ")));
+            }
+        }
+    }
+    assert!(mal.is_empty(), "escalera de tienda con huecos de más de 6 niveles:\n{}", mal.join("\n"));
+}
+
+/// Lo de tienda nunca supera al Sacro (lo fabricado de nivel 30 o más que no se vende) que la
+/// clase ya puede usar, en cabeza, escudo y arma (el cuerpo lo cubren los tests de arriba).
+#[test]
+fn la_tienda_nunca_supera_al_sacro_del_mismo_nivel() {
+    let w = mundo();
+    let com = comerciantes(&w);
+    let vend = vendidos_en_ciudades(&com);
+    let sacro: BTreeSet<i16> = fabricables(&w).into_iter().filter(|i| !vend.contains(i) && w.obj(*i).map(|o| o.min_elv >= 30).unwrap_or(false)).collect();
+    let mejor_de = |set: &BTreeSet<i16>, clase: u8, r: Ranura, nivel: u8| {
+        set.iter().filter_map(|&i| w.obj(i).ok()).filter(|o| sirve(o, clase, r) && o.min_elv <= nivel).map(|o| valor(o, r)).fold(0.0f64, f64::max)
+    };
+    let mut mal = Vec::new();
+    for clase in COMBATE {
+        for r in [Ranura::Cabeza, Ranura::Escudo, Ranura::Arma] {
+            for nivel in 30..=50u8 {
+                let s = mejor_de(&sacro, clase, r, nivel);
+                let t = mejor_de(&vend, clase, r, nivel);
+                if s > 0.0 && t >= s {
+                    mal.push(format!("clase {clase} {r:?} nivel {nivel}: tienda {t} >= sacro {s}"));
+                }
+            }
+        }
+    }
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// Pedido del dueño: "creaste algunos objetos pero no los veo en ninguna tienda". Cada objeto de
+/// la tabla por clase y nivel de PLAN-EQUIPAMIENTO se vende en una ciudad principal o se fabrica
+/// con una receta que el taller muestra (skill y materiales cargados); y toda receta de equipo
+/// de los talleres se puede ver.
+#[test]
+fn todo_lo_del_plan_se_compra_o_se_fabrica() {
+    let w = mundo();
+    let com = comerciantes(&w);
+    let vend = vendidos_en_ciudades(&com);
+    let d = &w.data;
+    let receta_visible = |i: i16| -> bool {
+        let Ok(o) = w.obj(i) else { return false };
+        if o.name.trim().is_empty() {
+            return false;
+        }
+        (d.armaduras_herrero.contains(&i) || d.armas_herrero.contains(&i)) && o.sk_herreria > 0 && o.sk_herreria <= 100
+            || d.obj_carpintero.contains(&i) && o.sk_carpinteria > 0 && o.sk_carpinteria <= 100
+            || d.obj_sastre.contains(&i) && o.sk_sastreria > 0 && o.sk_sastreria <= 100 && (o.piel_lobo > 0 || o.piel_oso_pardo > 0 || o.piel_oso_polar > 0)
+    };
+    let mut mal = Vec::new();
+    for &i in d.armaduras_herrero.iter().chain(&d.armas_herrero).chain(&d.obj_carpintero).chain(&d.obj_sastre) {
+        let equipo = w.obj(i).map(|o| matches!(o.obj_type, ot::OT_WEAPON | ot::OT_ARMADURA | ot::OT_FLECHAS)).unwrap_or(false);
+        if equipo && !receta_visible(i) {
+            mal.push(format!("receta {i} no aparece en el taller"));
+        }
+    }
+    let plan = std::fs::read_to_string(raiz().join("docs-migracion/PLAN-EQUIPAMIENTO.md")).unwrap();
+    let ini = plan.find("## Tabla por clase y nivel").expect("tabla del plan");
+    let fin = plan[ini..].find("### Armaduras de facción").map(|x| ini + x).unwrap_or(plan.len());
+    let mut vistos = BTreeSet::new();
+    for parte in plan[ini..fin].split('(').skip(1) {
+        let num: String = parte.chars().take_while(|c| c.is_ascii_digit()).collect();
+        if !num.is_empty() && parte[num.len()..].starts_with(", niv") {
+            vistos.insert(num.parse::<i16>().unwrap());
+        }
+    }
+    assert!(vistos.len() >= 50, "sólo {} objetos en la tabla del plan", vistos.len());
+    for i in vistos {
+        if !vend.contains(&i) && !receta_visible(i) {
+            let n = w.obj(i).map(|o| o.name.clone()).unwrap_or_default();
+            mal.push(format!("{i} {n}: no se vende en ninguna ciudad principal ni se fabrica"));
+        }
+    }
     assert!(mal.is_empty(), "{}", mal.join("\n"));
 }
 

@@ -124,8 +124,10 @@ tienen ventana en el cliente nuevo.
   `cliente-editado/Graficos/` y lo anota en `cliente-editado/graficos-nuevos.txt`. Al publicar,
   el parche de los jugadores lo agrega al cliente. Si en la imagen hay negro puro, se cambia por
   casi negro (en el juego el negro puro es transparente).
-- Animaciones nuevas (un arma o una armadura que se vea distinta en el personaje) **todavía no
-  se pueden subir**: hay que elegir una de las que ya existen (ver «Pendiente» abajo).
+- Animaciones nuevas (un arma o una armadura que se vea distinta en el personaje) **no se suben
+  desde el editor**: hay que elegir una de las que ya existen. Los cuerpos y cascos que se
+  agregan por fuera (`cliente-editado/cuerpos-nuevos.txt` y `cascos-nuevos.txt`, D-415, ver
+  `docs-migracion/GRAFICOS-NUEVOS.md`) aparecen en los buscadores como los demás.
 
 Para ver las imágenes, el editor necesita la carpeta `Cliente/` del repo al lado de `Servidor/`
 (si tenés el repo con `sparse-checkout`, incluila: `git sparse-checkout set Cliente Servidor
@@ -205,7 +207,8 @@ subido se ve sin imagen. Con un ícono existente se ve bien.
 
 - **Anillos especiales y la Espada Matadragones**: igual, por número fijo.
 - **Montura**: el servidor no lee la skill mínima de equitación (cualquiera la monta).
-- **Animaciones nuevas** (cuerpo, arma, casco o escudo que se ve en el personaje): hace falta
-  agregar varios cuadros por dirección en `personajes.ind`, `armas.dat`, etc.; el editor sólo
-  sube íconos de un cuadro. Por ahora se elige una existente.
+- **Animaciones nuevas** (cuerpo, arma, casco o escudo que se ve en el personaje): el editor sólo
+  sube íconos de un cuadro. Cuerpos y cascos se pueden agregar a mano o con un script en
+  `cliente-editado/` (formato en `ao-recursos/src/nuevos.rs`, ejemplo en
+  `server-rs/tools/graficos_nuevos/`); armas y escudos (`armas.dat`, `escudos.dat`) todavía no.
 - **Cliente viejo VB6**: no recibe los íconos subidos (sí los objetos).

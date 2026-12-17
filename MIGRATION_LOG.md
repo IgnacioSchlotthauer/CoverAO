@@ -4034,3 +4034,70 @@ doble clic toma una cada 375 ms. Tests de `pociones.rs` actualizados.
 - La poción violeta (con `pocion_violeta_cura_veneno`) ahora muestra el mismo sonido y FX que el
   hechizo "Curar veneno" en lugar del sonido de beber (pedido del dueño). Test en
   `auditoria_items::violeta_cura_veneno_sin_estar_paralizado`.
+
+## D-421 — Ocultarse avisa cada fallo; hombre lobo y Demonio Ryghar
+
+- **Ocultarse (tecla O)**: con poco skill la chance es ~11 % y el "¡No has logrado
+  esconderte!" salía una sola vez seguida (`mensaje_unico`), así que la tecla parecía no hacer
+  nada. Con `avisos_trabajo` ahora usa `mensaje_trabajo` (se repite cada 3 s).
+- **Hombre lobo (NPC616)**: al morir sonaba `SND3=142` (grito de guerra). Ahora los sonidos del
+  lobo (`SND1=35`, `SND2=9`) y sin sonido de muerte, como los demás lobos.
+- **Demonio Ryghar (NPC596)**: tenía el cuerpo 284 (Lobo Invernal) en los datos originales;
+  ahora 365, el del Demonio.
+
+## D-413 — Escalera de tienda 1–40, información de los objetos y armas con golpe 6000+
+
+Pedido del dueño: *"Hay muchos productos con falta de información, de defensa mínima y max,
+ataque mínimo y max, qué lvl mínimos necesita y qué level máximo requiere, veo muchas cosas hasta
+level 12-16 y saltan directo al 40"*. Detalle completo en `docs-migracion/PLAN-EQUIPAMIENTO.md`
+("Escalera de tienda 1–40" y "Cambios de datos (D-413)"); `PROGRESION-CLASES.md` regenerado.
+
+- **Nivel máximo**: no existe. `obj.dat` no tiene ninguna clave de nivel máximo y ni el VB6 ni el
+  servidor nuevo la controlan; no se agregó. El cliente nuevo dice "sin nivel máximo".
+- **Lo que ve el jugador** (cliente nuevo; el VB6 no cambia): la ayuda de los objetos
+  (inventario, tienda, bóveda y taller, `ao-client/src/info_objetos.rs`) muestra siempre el golpe
+  mín/máx de armas, flechas y **nudillos** (antes se ocultaba), la defensa de armaduras, cascos,
+  escudos y anillos (también "Defensa: 0"), "Nivel: desde N, sin nivel máximo" en todo lo que se
+  equipa, "Clases: todas" cuando no hay prohibidas, la raza de la ropa de cuerpo (altas o bajas,
+  como `CheckRazaUsaRopa`), el sexo, la facción, la resistencia mágica y el daño mágico
+  (`EfectoMagico=14`). `ao-publicar` (`datos_cliente.rs`) agrega a `coverao-datos.json` los campos
+  `razas`, `sexo`, `faccion`, `resistencia_magica` y `dano_magico` (se omiten si están vacíos) y
+  llama "Casco"/"Escudo" a las armaduras con `SubTipo` 1/2. El editor (`ao-dateditor`) muestra
+  en la lista de objetos "tipo · golpe a-b · def a-b · niv N".
+- **Escalera de tienda**: para cada arquetipo (pesadas, livianas, túnicas; casco, gorro, escudo;
+  armas cuerpo a cuerpo, Gladiador, Clérigo, dagas, báculos, arcos y flechas) hay algo nuevo para
+  comprar cada 6 niveles como mucho de 1 a 40, siempre mejor que lo anterior y nunca mejor que el
+  Sacro del mismo nivel. Antes: pesadas 20 → 33 → 40, livianas 15 → 40, túnicas 18 → 30 → 40,
+  cascos 26 → 40, escudos 15 → 40, dagas 6 → 40, arcos 10 → 40, flechas 1 → 40, báculos 8 → 24 → 40.
+  Se usaron objetos existentes (nivel, defensa/golpe, precio, clases) y se crearon 11 con gráficos
+  reusados (1603–1613: Cuero Tachonado, Yelmo de Hierro, Yelmo de Acero, Gorro de Hechicería
+  (Experto), Daga de Acero, Daga Curva, Báculos de Roble/Rúnico/Cristal DM +2/+3/+5, Arco Largo,
+  Arco de Guerra; apéndice C, C16–C26). Los Pantalones Arábicos (y Rojos) quedan para Asesino,
+  Ladrón y trabajadores (el Bardo usa túnicas). Espada de Hielo y de Tierra pierden `Congela` y
+  `EfectoMagico=11`, que el servidor no implementa. Precios de flechas en escalera ($50–90; la +1
+  costaba $3 y la común $40) y Ballesta $2.500.
+- **Vendedores** (`NPCs.dat`; todas las listas de ciudad estaban en 25): herreros de armaduras con
+  todo el cuerpo y los cascos; herreros de armas con dagas y la escalera cuerpo a cuerpo (las armas
+  variadas pasan a la Herrería General 7 de la Arena / avanzadas / Fuerte Arandae); sastres con
+  todas las túnicas y gorros (los trajes que no entran, en la Sastrería General 12); Vendedor
+  General (80) con escudos, Pantalones, Cuero Tachonado y báculos baratos; Carpintero (44) con
+  arcos y flechas; Hechizos de Mago/Nigromante (47/61) con los báculos. Ningún objeto vendido quedó
+  sin vendedor salvo el "Hacha" (3, sin `ObjType`).
+- **Defensa faltante**: ropa común y de newbie con defensa 0 pasa a 1–2, Nobles 5–6, Sotana
+  (Bajos) 3–6, coronas y Gorro de Navidad 1.
+- **Golpe absurdo** (pedido del dueño: el báculo DM +20 pegaba 9000): Báculo de Hechicero
+  (DM +20) (1147, lo vende el Gran Hechicero Garveloth) tenía `MinHIT/MaxHIT=6000` y la clave mal
+  escrita `CuantoAumenta=50`; pasa a los valores de CoverAO V0.9 (17–22, `EfectoMagico=14`,
+  `CuantoAumento=20`, `Aura=3`, sonidos, `StaRequerido=30`; sigue sólo para Mago). Se revisó todo
+  `obj.dat` (golpe o defensa ≥ 500): Espada de Aire (1192, la suelta el Golem protector del Aire)
+  7000 → 20–24 y Espada de Oro (1259, Golem de oro; ninguna clase la usa, como en V0.9)
+  15000 → 26–30. No quedan otros.
+- **Pendiente**: la ropa de cuerpo de Enano y Gnomo sigue con saltos (pesadas 10 → 25 → 40,
+  livianas 10 → 40, túnicas cada 5–10) porque no hay cuerpos cortos de los escalones nuevos ni
+  lugar en los vendedores (apéndice C, C7–C11 y C27); la línea de nudillos no se tocó.
+- **Tests** (`ao-server/tests/equipamiento.rs`): `la_tienda_mejora_cada_6_niveles_hasta_40`
+  (arquetipo × lugar, ventanas de 6 niveles), `la_tienda_nunca_supera_al_sacro_del_mismo_nivel`
+  y `todo_lo_del_plan_se_compra_o_se_fabrica` (todo lo que nombra la tabla del plan se vende en
+  una ciudad principal o aparece en la lista de fabricación del taller, incluidas las versiones
+  para bajos 356, 518, 1017 y 1101 y todo el Sacro). Tests nuevos en `info_objetos.rs`,
+  `datos_cliente.rs` y `ao-dateditor/src/store.rs`.

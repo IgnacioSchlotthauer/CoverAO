@@ -75,6 +75,39 @@ pub struct Objeto {
     pub descripcion: String,
     pub efecto: String,
     pub newbie: bool,
+    /// D-413: quién puede vestir la ropa (sólo cuerpo, `CheckRazaUsaRopa`): "" (todos),
+    /// "altas" (Humano, Elfo, Drow, Orco) o "bajas" (Enano, Gnomo).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub razas: String,
+    /// D-413: "Mujer" u "Hombre" si sólo la puede vestir uno (sólo cuerpo, `SexoPuedeUsarItem`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub sexo: String,
+    /// D-413: "Armada Real", "Caos" o "Milicia" si es de facción (`FaccionPuedeUsarItem`).
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub faccion: String,
+    /// D-413: `ResistenciaMagica` (los "(RM +N)").
+    #[serde(skip_serializing_if = "es_cero")]
+    pub resistencia_magica: i32,
+    /// D-413: daño mágico que suma el arma (`EfectoMagico=14`, `CuantoAumento`).
+    #[serde(skip_serializing_if = "es_cero")]
+    pub dano_magico: i32,
+}
+
+fn es_cero(n: &i32) -> bool {
+    *n == 0
+}
+
+/// D-413: razas que pueden vestir una ropa de cuerpo (como `CheckRazaUsaRopa`, ao-game/src/inv.rs).
+fn razas_ropa(o: &ObjData) -> String {
+    if o.obj_type != OT_ARMADURA || o.sub_tipo != 0 {
+        return String::new();
+    }
+    match (o.raza_tipo, o.raza_enana) {
+        (1, _) | (0, 0) => "altas".into(),
+        (2, _) | (0, _) => "bajas".into(),
+        // `RazaTipo=3` (orcos) no lo puede vestir nadie (la rama del Orco es inalcanzable).
+        _ => "ninguna".into(),
+    }
 }
 
 #[derive(Debug, Clone, Serialize, PartialEq)]
@@ -529,7 +562,13 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
             Objeto {
                 nombre,
                 tipo: o.obj_type,
-                tipo_nombre: tipo_nombre(o.obj_type).to_string(),
+                // D-413: los cascos y escudos son `ObjType=3` con `SubTipo` 1 o 2.
+                tipo_nombre: match (o.obj_type, o.sub_tipo) {
+                    (OT_ARMADURA, 1) => "Casco",
+                    (OT_ARMADURA, 2) => "Escudo",
+                    _ => tipo_nombre(o.obj_type),
+                }
+                .to_string(),
                 grh: o.grh_index as i32,
                 valor: o.valor as i64,
                 min_hit: o.min_hit as i32,
@@ -547,6 +586,27 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
                 descripcion: texto(&o.texto),
                 efecto: efecto(o, &nombre_hechizo, &nombre_mapa),
                 newbie: o.newbie != 0,
+                razas: razas_ropa(o),
+                sexo: match (o.obj_type == OT_ARMADURA && o.sub_tipo == 0, o.mujer, o.hombre) {
+                    (true, 1, _) => "Mujer".into(),
+                    (true, _, 1) => "Hombre".into(),
+                    _ => String::new(),
+                },
+                faccion: if o.real == 1 {
+                    "Armada Real".into()
+                } else if o.caos == 1 {
+                    "Caos".into()
+                } else if o.milicia != 0 {
+                    "Milicia".into()
+                } else {
+                    String::new()
+                },
+                resistencia_magica: o.resistencia_magica as i32,
+                dano_magico: if o.efecto_magico == ao_data::objs::efecto_magico::DANO_MAGICO {
+                    o.cuanto_aumento as i32
+                } else {
+                    0
+                },
             },
         );
     }
@@ -619,6 +679,33 @@ mod tests {
             .map(|x| (x.obj, x.cantidad, x.probabilidad))
             .collect();
         assert_eq!(v, vec![(414, 1, 0.10), (27, 1, 0.20)]);
+    }
+
+    /// D-413: lo que el cliente muestra de quién puede usar un objeto (datos editados).
+    #[test]
+    fn razas_sexo_faccion_y_magia_de_los_objetos() {
+        let editados = servidor().join("../datos-editados");
+        if !servidor().join("Dat").is_dir() || !editados.join("Dat/obj.dat").is_file() {
+            return;
+        }
+        let d = armar(&Origen {
+            servidor: servidor(),
+            editados: Some(editados),
+        })
+        .unwrap();
+        let o = |i: i32| &d.objetos[&i];
+        // Armadura de Placas Completa (195) y su versión (Bajos) (243, RazaEnana=1).
+        assert_eq!(o(195).razas, "altas");
+        assert_eq!(o(243).razas, "bajas");
+        assert_eq!((o(195).min_def, o(195).max_def, o(195).nivel), (31, 35, 25));
+        // Cota de Mallas (Mujer) (499) y un casco (sin raza ni sexo).
+        assert_eq!(o(499).sexo, "Mujer");
+        assert_eq!((o(601).razas.as_str(), o(601).sexo.as_str()), ("", ""));
+        // Báculo de Cristal (DM +5) (1611, nuevo en D-413) y Báculo de Hechicero (DM +20).
+        assert_eq!((o(1611).dano_magico, o(1611).nivel), (5, 40));
+        assert_eq!((o(1147).min_hit, o(1147).max_hit, o(1147).dano_magico), (17, 22, 20));
+        assert!(d.objetos.values().any(|x| x.resistencia_magica > 0));
+        assert!(d.objetos.values().any(|x| !x.faccion.is_empty()));
     }
 
     /// Valores sacados a mano de `Servidor/Dat/NPCs.dat` y `Servidor/Dat/obj.dat`.

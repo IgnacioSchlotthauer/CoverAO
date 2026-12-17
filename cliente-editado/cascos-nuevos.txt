@@ -1,0 +1,2 @@
+' Cascos nuevos (Init/Cascos.ind), D-415: casco=norte,este,sur,oeste ; nombre
+43=32715,32716,32717,32718 ; Gorro Sacro IV (dorado)

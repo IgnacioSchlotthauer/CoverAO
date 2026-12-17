@@ -112,14 +112,50 @@ impl Graficos {
         };
         for n in &nuevos {
             if let Some(slot) = g.grh.get_mut(n.grh as usize) {
-                *slot = Some(GrhData {
-                    frames: vec![n.grh as u16],
-                    archivo: n.archivo as u32,
-                    sx: n.x as u16,
-                    sy: n.y as u16,
-                    ancho: n.ancho as u16,
-                    alto: n.alto as u16,
+                *slot = Some(if n.es_animacion() {
+                    GrhData {
+                        frames: n.cuadros.iter().map(|&c| c as u16).collect(),
+                        ..Default::default()
+                    }
+                } else {
+                    GrhData {
+                        frames: vec![n.grh as u16],
+                        archivo: n.archivo as u32,
+                        sx: n.x as u16,
+                        sy: n.y as u16,
+                        ancho: n.ancho as u16,
+                        alto: n.alto as u16,
+                    }
                 });
+            }
+        }
+        // Las animaciones nuevas toman el tamaño de su primer cuadro (como en `Graficos::leer`).
+        for n in nuevos.iter().filter(|n| n.es_animacion()) {
+            let (w, h) = g
+                .get(n.cuadros[0])
+                .map(|f| (f.ancho, f.alto))
+                .unwrap_or((0, 0));
+            if let Some(Some(x)) = g.grh.get_mut(n.grh as usize) {
+                x.ancho = w;
+                x.alto = h;
+            }
+        }
+        // Cuerpos y cascos nuevos (D-415), para verlos en los buscadores de NumRopaje y Anim.
+        let mut cuerpos = cuerpos;
+        let mut cascos = cascos;
+        for (lista, ancho) in [(nuevos::LISTA_CUERPOS, 6), (nuevos::LISTA_CASCOS, 4)] {
+            let Ok(b) = std::fs::read(salida.join(lista)) else { continue };
+            let regs = nuevos::leer_lista_ind(&vb6compat::encoding::decode_text_file(&b), lista, ancho)
+                .map_err(anyhow::Error::msg)?;
+            for r in regs {
+                let v = &r.valores;
+                if ancho == 6 {
+                    if r.num as usize == cuerpos.len() {
+                        cuerpos.push(Cuerpo { caminar: [v[0], v[1], v[2], v[3]], cabeza_x: v[4], cabeza_y: v[5] });
+                    }
+                } else if r.num as usize == cascos.len() {
+                    cascos.push([v[0], v[1], v[2], v[3]]);
+                }
             }
         }
         let mut s = Graficos {
@@ -292,6 +328,7 @@ impl Graficos {
             alto: img.alto as i32,
             color,
             nombre: nombre.trim().to_string(),
+            ..Default::default()
         };
         let dir = self.salida.join("Graficos");
         std::fs::create_dir_all(&dir)

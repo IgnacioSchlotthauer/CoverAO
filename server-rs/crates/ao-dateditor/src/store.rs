@@ -527,11 +527,29 @@ pub fn registros(doc: &Doc, d: &Def) -> Vec<Registro> {
             }
             Some(TipoReg::Obj) => {
                 let t = get("ObjType");
-                crate::campos::TIPOS_OBJ
+                let tipo = crate::campos::TIPOS_OBJ
                     .iter()
                     .find(|(k, _)| *k == t)
                     .map(|(_, v)| v.to_string())
-                    .unwrap_or_default()
+                    .unwrap_or_default();
+                // D-413: golpe o defensa mín–máx y nivel mínimo a la vista en la lista.
+                let mut r = vec![tipo];
+                let par = |a: &str, b: &str| {
+                    let (mn, mx) = (get(a), get(b));
+                    (!mx.is_empty() && mx != "0").then(|| format!("{}-{mx}", if mn.is_empty() { "0" } else { &mn }))
+                };
+                if let Some(g) = par("MinHIT", "MaxHIT") {
+                    r.push(format!("golpe {g}"));
+                }
+                if let Some(d) = par("MinDEF", "MaxDEF") {
+                    r.push(format!("def {d}"));
+                }
+                let niv = get("MinELV");
+                if !niv.is_empty() && niv != "0" {
+                    r.push(format!("niv {niv}"));
+                }
+                r.retain(|s| !s.is_empty());
+                r.join(" · ")
             }
             Some(TipoReg::Hechizo) => {
                 let m = get("ManaRequerido");
@@ -608,4 +626,21 @@ pub fn cuerpo_para_copiar(doc: &Doc, seccion: &str) -> Vec<String> {
         v.pop();
     }
     v
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// D-413: la lista de objetos muestra tipo, golpe o defensa mín–máx y nivel mínimo.
+    #[test]
+    fn resumen_de_objetos() {
+        let doc = Doc::parse(
+            b"[OBJ1]\nName=Espada\nObjType=2\nMinHIT=4\nMaxHIT=8\nMinELV=5\n[OBJ2]\nName=Casco\nObjType=3\nMINDEF=10\nMAXDEF=15\n[OBJ3]\nName=Pocion\nObjType=11\n",
+        );
+        let r: Vec<String> = registros(&doc, def("objetos").unwrap()).into_iter().map(|r| r.resumen).collect();
+        assert!(r[0].ends_with("golpe 4-8 · niv 5"), "{r:?}");
+        assert!(r[1].ends_with("def 10-15"), "{r:?}");
+        assert!(!r[2].contains("golpe") && !r[2].contains("niv"), "{r:?}");
+    }
 }

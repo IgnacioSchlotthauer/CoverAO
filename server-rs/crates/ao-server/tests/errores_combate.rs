@@ -315,24 +315,24 @@ fn tunica_de_nigromante_con_requisitos_de_v09() {
     let (cm, m) = s.pj(2, "Mago", class::MAGO);
     let (cn, n) = s.nuevo_pj(3, "Novato", class::MAGO);
     // Las demás túnicas de clase de magia tenían el mismo error (requisitos de V0.9). Niveles
-    // de la curva de PLAN-EQUIPAMIENTO.md (D-370/D-371).
+    // de la curva de PLAN-EQUIPAMIENTO.md (D-370/D-371, escalera de D-413).
     for (oi, nivel) in [
         (1089, 30),
         (357, 40),
         (1210, 40),
-        (1231, 30),
-        (45, 22),
+        (1231, 35),
+        (45, 20),
         (196, 6),
         (238, 1),
-        (239, 10),
-        (381, 8),
-        (491, 22),
+        (239, 12),
+        (381, 6),
+        (491, 25),
         (524, 30),
-        (525, 8),
-        (526, 8),
-        (528, 18),
-        (1226, 15),
-        (1363, 22),
+        (525, 6),
+        (526, 6),
+        (528, 16),
+        (1226, 16),
+        (1363, 25),
     ] {
         assert_eq!(s.w.obj(oi).unwrap().min_elv, nivel, "{oi}");
         for ui in [g, m, n] {

@@ -37,6 +37,16 @@ pub struct ObjInfo {
     /// estar vacío.
     pub efecto: String,
     pub newbie: bool,
+    /// D-413: "altas", "bajas" o "ninguna" para la ropa de cuerpo; vacío si no depende de la raza.
+    pub razas: String,
+    /// D-413: "Mujer" u "Hombre" si sólo la puede vestir uno.
+    pub sexo: String,
+    /// D-413: "Armada Real", "Caos" o "Milicia" si es de facción.
+    pub faccion: String,
+    /// D-413: resistencia mágica (los "(RM +N)").
+    pub resistencia_magica: i32,
+    /// D-413: daño mágico que suma el arma a los hechizos.
+    pub dano_magico: i32,
 }
 
 /// Un objeto que puede soltar una criatura al morir.

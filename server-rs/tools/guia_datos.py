@@ -1,0 +1,888 @@
+#!/usr/bin/env python3
+"""Datos para la guía de progresión por clase (`guia_pdf.py`).
+
+Lee los datos tal como los ve el servidor: `Servidor/` con `datos-editados/` encima (como
+`revisar_datos.py` e `inventario_mundo.py`) y arma, sin nada fijo a mano salvo las reglas del
+juego que viven en el código Rust (citadas en cada constante):
+
+- objetos (`obj.dat`), comerciantes (`NPCs.dat` + dónde están parados en los mapas `.csm`),
+  ciudades (`CiudadesFaccion.dat`), hechizos (`Hechizos.dat`), recetas (`ArmadurasHerrero.dat`,
+  `ArmasHerrero.dat`, `ObjCarpintero.dat`, `ObjSastre.dat`), misiones (`Quests.dat`), vida
+  (`Balance.dat`) y familiares (`server-rs/crates/ao-game/src/familiares.rs`);
+- de dónde sale cada objeto (tienda, oficio, intendente de facción o misión);
+- la progresión de cada clase nivel a nivel (lo mejor que puede usar en cada lugar);
+- los problemas: objetos de la progresión que no se consiguen, huecos de más de 6 niveles, etc.
+"""
+import functools
+import math
+import os
+import re
+import struct
+import unicodedata
+
+REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
+SRV = os.path.join(REPO, 'Servidor')
+ED = os.path.join(REPO, 'datos-editados')
+
+
+# ------------------------------------------------------------------ lectura de archivos
+def ci_find(d, name):
+    if not os.path.isdir(d):
+        return None
+    for f in os.listdir(d):
+        if f.lower() == name.lower():
+            return os.path.join(d, f)
+    return None
+
+
+def efectivo(rel):
+    d, n = os.path.split(rel)
+    return ci_find(os.path.join(ED, d), n) or ci_find(os.path.join(SRV, d), n)
+
+
+def texto(p):
+    b = open(p, 'rb').read()
+    if b[:2] == b'\xff\xfe':
+        return b[2:].decode('utf-16-le')
+    return b.decode('cp1252', errors='replace')
+
+
+def ini(p):
+    """Secciones -> {CLAVE: valor}; la primera aparición de una clave gana (como el servidor)."""
+    secs = {}
+    cur = None
+    for ln in re.split(r'\r\n|\r|\n', texto(p)):
+        s = ln.strip()
+        if s.startswith('['):
+            j = s.find(']')
+            if j > 0:
+                name = s[1:j].strip().upper()
+                cur = secs.setdefault(name, {})
+            continue
+        if cur is None or '=' not in ln:
+            continue
+        k, v = ln.split('=', 1)
+        k = k.strip().upper()
+        if k and k[0] not in "';" and k not in cur:
+            cur[k] = v.strip()
+    return secs
+
+
+def ival(s):
+    m = re.match(r"\s*([+-]?\d+)", s or '')
+    return int(m.group(1)) if m else 0
+
+
+def fval(s):
+    m = re.match(r"\s*([+-]?\d+(?:[.,]\d+)?)", s or '')
+    return float(m.group(1).replace(',', '.')) if m else 0.0
+
+
+def numerados(secs, pref):
+    out = {}
+    for s, kv in secs.items():
+        m = re.fullmatch(pref + r'(\d+)', s)
+        if m:
+            out[int(m.group(1))] = kv
+    return out
+
+
+OBJ = numerados(ini(efectivo('Dat/obj.dat')), 'OBJ')
+NPC = numerados(ini(efectivo('Dat/NPCs.dat')), 'NPC')
+HZ = numerados(ini(efectivo('Dat/Hechizos.dat')), 'HECHIZO')
+CFAC = numerados(ini(efectivo('Dat/CiudadesFaccion.dat')), 'MAPA')
+BAL = ini(efectivo('Dat/Balance.dat'))
+QUESTS = numerados(ini(efectivo('Dat/Quests.dat')), 'QUEST') if efectivo('Dat/Quests.dat') else {}
+
+
+def g(i, k):
+    return ival(OBJ.get(i, {}).get(k))
+
+
+def nombre(i):
+    return OBJ[i].get('NAME', f'Objeto {i}').strip()
+
+
+# ------------------------------------------------------------------ clases (ao-data consts.rs)
+CLASES = {1: 'Clérigo', 2: 'Mago', 3: 'Guerrero', 4: 'Asesino', 5: 'Ladrón', 6: 'Bardo', 7: 'Druida',
+          8: 'Gladiador', 9: 'Paladín', 10: 'Cazador', 11: 'Pescador', 12: 'Herrero', 13: 'Leñador',
+          14: 'Minero', 15: 'Carpintero', 16: 'Sastre', 17: 'Mercenario', 18: 'Nigromante'}
+# Claves de Balance.dat de cada clase.
+CLAVE_BAL = {1: 'CLERIGO', 2: 'MAGO', 3: 'GUERRERO', 4: 'ASESINO', 5: 'LADRON', 6: 'BARDO', 7: 'DRUIDA',
+             8: 'GLADIADOR', 9: 'PALADIN', 10: 'CAZADOR', 11: 'PESCADOR', 12: 'HERRERO', 13: 'LEÑADOR',
+             14: 'MINERO', 15: 'CARPINTERO', 16: 'SASTRE', 17: 'MERCENARIO', 18: 'NIGROMANTE'}
+# Orden de los capítulos: primero las de pelea, después las trabajadoras.
+ORDEN = [2, 1, 6, 7, 18, 9, 4, 5, 3, 8, 10, 17, 11, 12, 13, 14, 15, 16]
+TRABAJADORAS = {11, 12, 13, 14, 15, 16}
+
+
+def _sin_tildes(s):
+    s = unicodedata.normalize('NFKD', s.replace('\ufffd', 'N'))
+    return ''.join(ch for ch in s if not unicodedata.combining(ch)).upper()
+
+
+def clase_v09(s):
+    """`clase_v09` de ao-data/src/objs.rs."""
+    u = _sin_tildes((s or '').strip())
+    if not u:
+        return 0
+    for n, c in CLAVE_BAL.items():
+        if _sin_tildes(c) == u:
+            return n
+    if u == 'CAZARECOMPENSAS':
+        return 8
+    if u == 'DRAKKAR':
+        return 17
+    if u.isdigit() and 1 <= int(u) <= 18:
+        return int(u)
+    return 0
+
+
+@functools.lru_cache(maxsize=None)
+def prohibidas(i):
+    """`clases_prohibidas_v09` (ao-data/src/objs.rs), [compat] clases_prohibidas_v09 = true."""
+    o = OBJ[i]
+    v = []
+    u = clase_v09(o.get('CP', ''))
+    if u:
+        v = [c for c in range(1, 19) if c != u]
+    for n in range(1, 31):
+        c = clase_v09(o.get(f'CP{n}', ''))
+        if c and c not in v:
+            v.append(c)
+    return v[:18]
+
+
+def clase_puede(i, c):
+    """`clase_puede_usar_item` (ao-game/src/inv.rs)."""
+    if g(i, 'CLASETIPO') != 0:
+        return True
+    return c not in prohibidas(i)
+
+
+def clases_permitidas(i):
+    return [c for c in range(1, 19) if clase_puede(i, c)]
+
+
+def es_bajos(i):
+    """`check_raza_usa_ropa`: enanos y gnomos (bajos) sólo visten `RazaEnana=1`."""
+    rt = g(i, 'RAZATIPO')
+    if rt > 0:
+        return rt == 2
+    return g(i, 'RAZAENANA') == 1
+
+
+def es_ropa(i):
+    return OBJ[i].get('OBJTYPE', '').strip() == '3' and g(i, 'SUBTIPO') == 0
+
+
+# ------------------------------------------------------------------ vida y maná
+def _bal(sec, c):
+    kv = BAL.get(sec, {})
+    for k, v in kv.items():
+        if _sin_tildes(k) == _sin_tildes(CLAVE_BAL[c]):
+            return fval(v)
+    return 0.0
+
+
+CON_TIPO = 20   # humano con 18 al crear + 2 de raza (Balance.dat [MODRAZA])
+INT_TIPO = 18
+CON_MINIMA = 16  # [compat] constitucion_minima_vida (ao-server/src/config.rs)
+
+
+def vida_por_nivel(c):
+    """`promedio_vida` (ao-game/src/niveles.rs): MODVIDA − (21 − Constitución) × 0,5."""
+    return _bal('MODVIDA', c) - (21 - max(CON_TIPO, CON_MINIMA)) * 0.5
+
+
+def vida(c, L):
+    # Al crear: 15 + al azar 1..Constitución/3 (promedio ≈ 18,5).
+    return min(999, int(math.floor(18.5 + (L - 1) * vida_por_nivel(c) + 0.5)))
+
+
+def _cint(x):
+    f = math.floor(x)
+    d = x - f
+    if abs(d - 0.5) < 1e-9:
+        return f if f % 2 == 0 else f + 1
+    return f + 1 if d > 0.5 else f
+
+
+# `aumentos_clase` (ao-game/src/niveles.rs) y el maná inicial de la creación del personaje.
+MANA_FACTOR = {2: 2.7, 1: 2.0, 6: 2.0, 7: 2.2, 18: 2.4, 4: 0.95, 9: 1.0}
+MANA_INICIAL = {2: 3 * INT_TIPO, 1: 50, 6: 50, 7: 50, 18: 50, 4: 50, 9: 0}
+
+
+def mana_por_nivel(c):
+    f = MANA_FACTOR.get(c)
+    if f is None:
+        return 0
+    return INT_TIPO if c == 9 else _cint(f * INT_TIPO)
+
+
+def mana(c, L):
+    return MANA_INICIAL.get(c, 0) + mana_por_nivel(c) * (L - 1)
+
+
+def skill_tope(L):
+    """`level_skill` (ao-data/src/consts.rs)."""
+    T = [3, 5, 7, 10, 13, 15, 17, 20, 23, 25, 27, 30, 33, 35, 37, 40, 43, 45, 47, 50, 53, 55, 57,
+         60, 63, 65, 67, 70, 73, 75, 77, 80, 83, 85, 87, 90, 93, 95, 97, 100]
+    return T[L - 1] if L <= 40 else 100
+
+
+# ------------------------------------------------------------------ mapas y comerciantes
+def leer_npcs_csm(p):
+    """Nombre del mapa y NPCs (x, y, número) de un `.csm` (mismo formato que inventario_mundo)."""
+    b = open(p, 'rb').read()
+    pos = 0
+
+    def rd(fmt, n):
+        nonlocal pos
+        sz = struct.calcsize('<' + fmt)
+        if n < 0 or pos + sz * n > len(b):
+            raise ValueError('archivo cortado')
+        v = [struct.unpack_from('<' + fmt, b, pos + i * sz) for i in range(n)]
+        pos += sz * n
+        return v
+
+    nb, l2, l3, l4, nt, nl, npart, nnpc, nobj, nte = rd('10i', 1)[0]
+    xmax, xmin, ymax, ymin = rd('4h', 1)[0]
+    d = b[pos:pos + 182]
+    pos += 182
+    pos += 4 * (xmax - xmin + 1) * (ymax - ymin + 1)
+    for fmt, n in (('2h', nb), ('2hi', l2), ('2hi', l3), ('2hi', l4), ('3h', nt), ('2hi', npart),
+                   ('2hiB', nl), ('4h', nobj)):
+        rd(fmt, n)
+    npcs = rd('3h', nnpc)
+    return d[0:64].split(b'\0')[0].decode('cp1252', 'replace').strip(), npcs
+
+
+NUMMAPS = ival(ini(efectivo('Dat/Map.dat')).get('INIT', {}).get('NUMMAPS'))
+MAPA_NOMBRE = {}
+NPC_MAPAS = {}  # npc -> {mapa}
+for _n in range(1, NUMMAPS + 1):
+    _p = efectivo(f'Maps/mapa{_n}.csm')
+    if not _p:
+        continue
+    try:
+        _nom, _npcs = leer_npcs_csm(_p)
+    except (ValueError, struct.error):
+        continue
+    MAPA_NOMBRE[_n] = _nom
+    for _x, _y, _i in _npcs:
+        NPC_MAPAS.setdefault(_i, set()).add(_n)
+
+
+def ciudad_de_mapa(m):
+    kv = CFAC.get(m)
+    if kv and kv.get('CIUDAD', '').strip():
+        return kv['CIUDAD'].strip()
+    return MAPA_NOMBRE.get(m, f'Mapa {m}')
+
+
+# Ciudades "principales": las de CiudadesFaccion.dat con hogar en Ciudades.Dat.
+_CIU = ini(efectivo('Dat/Ciudades.Dat'))
+_HOGARES = {_sin_tildes(s) for s in _CIU if s not in ('INIT',)}
+CIUDADES_PRINCIPALES = sorted({kv.get('CIUDAD', '').strip() for kv in CFAC.values()
+                               if kv.get('CIUDAD', '').strip()
+                               and _sin_tildes(kv['CIUDAD'].strip()) in _HOGARES})
+
+
+def inventario(n):
+    d = NPC[n]
+    out = []
+    for k in range(1, ival(d.get('NROITEMS')) + 1):
+        v = d.get(f'OBJ{k}')
+        if v:
+            i = ival(v.split('-')[0])
+            if i in OBJ and i not in out:
+                out.append(i)
+    return out
+
+
+# Comerciantes que están parados en algún mapa.
+VENDEDORES = {n: kv for n, kv in NPC.items() if ival(kv.get('COMERCIA')) == 1 and n in NPC_MAPAS}
+VENDE = {}  # objeto -> [npc]
+for _n in VENDEDORES:
+    for _i in inventario(_n):
+        VENDE.setdefault(_i, []).append(_n)
+
+
+def ciudades_de_npc(n):
+    return sorted({ciudad_de_mapa(m) for m in NPC_MAPAS.get(n, ())})
+
+
+def nombre_npc(n):
+    return NPC[n].get('NAME', f'NPC {n}').strip()
+
+
+# ------------------------------------------------------------------ oficios
+def _lista(arch, clave, pref):
+    p = efectivo('Dat/' + arch)
+    if not p:
+        return []
+    s = ini(p)
+    n = ival(s.get('INIT', {}).get(clave))
+    out = []
+    for k in range(1, n + 1):
+        i = ival(s.get(f'{pref.upper()}{k}', {}).get('INDEX'))
+        if i in OBJ and i not in out:
+            out.append(i)
+    return out
+
+
+# (archivo, clave de cantidad, prefijo, taller, skill del objeto). Recetas válidas = el objeto
+# tiene la skill > 0 (`recetas_validas`, ao-game/src/oficios.rs).
+TALLERES = [('ArmasHerrero.dat', 'NUMARMAS', 'Arma', 'Herrería', 'SKHERRERIA'),
+            ('ArmadurasHerrero.dat', 'NUMARMADURAS', 'Armadura', 'Herrería', 'SKHERRERIA'),
+            ('ObjCarpintero.dat', 'NUMOBJS', 'Obj', 'Carpintería', 'SKCARPINTERIA'),
+            ('ObjSastre.dat', 'NUMOBJS', 'Obj', 'Sastrería', 'SKSASTRERIA')]
+CRAFT = {}  # objeto -> (taller, skill)
+CRAFT_LISTADO_SIN_SKILL = []
+for _a, _k, _p, _t, _sk in TALLERES:
+    for _i in _lista(_a, _k, _p):
+        if g(_i, _sk) > 0:
+            CRAFT.setdefault(_i, (_t, g(_i, _sk)))
+        else:
+            CRAFT_LISTADO_SIN_SKILL.append((_i, _t))
+
+MATERIALES = [('LINGH', 'lingotes de hierro'), ('LINGP', 'lingotes de plata'), ('LINGO', 'lingotes de oro'),
+              ('MADERA', 'madera'), ('MADERAELFICA', 'madera élfica'), ('PIELLOBO', 'pieles de lobo'),
+              ('PIELOSOPARDO', 'pieles de oso pardo'), ('PIELOSOPOLAR', 'pieles de oso polar')]
+
+
+def materiales(i):
+    return [(g(i, k), nm) for k, nm in MATERIALES if g(i, k) > 0]
+
+
+# ------------------------------------------------------------------ misiones
+QUEST_DA = {}  # objeto -> [(quest, nombre, nivelmin)]
+for _q, _kv in QUESTS.items():
+    for _k in range(1, 4):
+        _v = _kv.get(f'OBJ{_k}')
+        if _v:
+            _i = ival(_v.split('-')[0])
+            QUEST_DA.setdefault(_i, []).append((_q, _kv.get('NOMBRE', '').strip(), ival(_kv.get('NIVELMIN'))))
+
+
+# ------------------------------------------------------------------ facciones
+@functools.lru_cache(maxsize=None)
+def ejercito(i):
+    if g(i, 'REAL') == 1:
+        return 'Armada Real'
+    if g(i, 'CAOS') == 1:
+        return 'Caos'
+    if g(i, 'MILICIA') != 0:
+        return 'Milicia'
+    return None
+
+
+def es_segunda(i):
+    return bool(re.search(r'2\s*[ªa°º]|2da|segunda', nombre(i), re.I))
+
+
+# `Ejercito::rango_segunda` (ao-game/src/armaduras_faccion.rs).
+RANGO_SEGUNDA = {'Armada Real': 6, 'Caos': 6, 'Milicia': 4}
+# Nivel y muertes para enlistarse ([compat] alineación, facciones.rs / PROGRESION-CLASES).
+ENLISTAR = {'Armada Real': 'nivel 25', 'Milicia': 'nivel 25', 'Caos': 'nivel 40'}
+
+
+# ------------------------------------------------------------------ de dónde sale un objeto
+@functools.lru_cache(maxsize=None)
+def fuentes(i):
+    """Lista de fuentes: dicts con tipo 'tienda' | 'faccion' | 'oficio' | 'mision'."""
+    out = []
+    ej = ejercito(i)
+    for n in VENDE.get(i, []):
+        if ej:
+            out.append({'tipo': 'faccion', 'npc': n, 'ejercito': ej, 'ciudades': ciudades_de_npc(n),
+                        'rango': RANGO_SEGUNDA[ej] if es_segunda(i) else 1})
+        else:
+            out.append({'tipo': 'tienda', 'npc': n, 'ciudades': ciudades_de_npc(n)})
+    if i in CRAFT:
+        t, sk = CRAFT[i]
+        out.append({'tipo': 'oficio', 'taller': t, 'skill': sk, 'mats': materiales(i)})
+    for q, qn, lv in QUEST_DA.get(i, []):
+        out.append({'tipo': 'mision', 'quest': q, 'nombre': qn, 'nivel': lv})
+    return out
+
+
+def obtenible(i):
+    return bool(fuentes(i))
+
+
+def en_tienda(i):
+    return any(f['tipo'] == 'tienda' for f in fuentes(i))
+
+
+def tramo(i):
+    """Tienda / Fabricado / Sacro I–IV / Facción / Misión (PLAN-EQUIPAMIENTO: tramos)."""
+    if ejercito(i):
+        return 'Facción'
+    fs = fuentes(i)
+    if any(f['tipo'] == 'tienda' for f in fs):
+        return 'Tienda'
+    if i in CRAFT:
+        lv = g(i, 'MINELV')
+        if lv >= 50:
+            return 'Sacro IV'
+        if lv >= 43:
+            return 'Sacro III'
+        if lv >= 37:
+            return 'Sacro II'
+        if lv >= 30:
+            return 'Sacro I'
+        return 'Fabricado'
+    if fs:
+        return 'Misión'
+    return 'Sin fuente'
+
+
+# ------------------------------------------------------------------ ranuras y armas
+# Arma principal de cada clase (rol de diseño, PLAN-EQUIPAMIENTO "Armas"): báculo, daga para
+# apuñalar, arco o cuerpo a cuerpo. Los nudillos se suman a las clases que pegan más fuerte sin
+# arma que con arma (Balance.dat: MODDAÑOWRESTLING > MODDAÑOARMAS).
+ROL_ARMA = {2: 'baculo', 7: 'baculo', 18: 'baculo', 4: 'daga', 5: 'daga', 6: 'daga', 10: 'arco'}
+
+
+def _bal_dano(sec_pat, c):
+    for s in BAL:
+        if re.fullmatch(sec_pat, _sin_tildes(s)):
+            return _bal(s, c)
+    return 0.0
+
+
+def usa_nudillos(c):
+    return _bal_dano(r'MODDA.OWRESTLING', c) > _bal_dano(r'MODDA.OARMAS', c)
+
+
+@functools.lru_cache(maxsize=None)
+def tipo_arma(i):
+    if g(i, 'PROYECTIL') == 1:
+        return 'arco'
+    if g(i, 'APUÑALA') == 1 or g(i, 'APUNALA') == 1:
+        return 'daga'
+    if 'culo' in nombre(i).lower() or g(i, 'EFECTOMAGICO') == 14:
+        return 'baculo'
+    return 'melee'
+
+
+@functools.lru_cache(maxsize=None)
+def ranura(i):
+    o = OBJ[i]
+    t = ival(o.get('OBJTYPE'))
+    st = g(i, 'SUBTIPO')
+    if t == 3:
+        return {0: 'Cuerpo', 1: 'Cabeza', 2: 'Escudo'}.get(st)
+    if t == 17:
+        return 'Cabeza'
+    if t == 16:
+        return 'Escudo'
+    if t == 2:
+        if g(i, 'HERRAMIENTA') or st in (5, 6) or g(i, 'MAXHIT') == 0:
+            return None
+        return 'Arma'
+    if t == 46:
+        return 'Nudillos'
+    if t == 32:
+        return 'Flechas'
+    if t in (18, 47, 26):
+        return 'Accesorio'
+    return None
+
+
+def defensa_media(i):
+    return (g(i, 'MINDEF') + g(i, 'MAXDEF')) / 2
+
+
+def golpe_medio(i):
+    return (g(i, 'MINHIT') + g(i, 'MAXHIT')) / 2
+
+
+def dano_magico(i):
+    return g(i, 'CUANTOAUMENTO') if g(i, 'EFECTOMAGICO') == 14 else 0
+
+
+@functools.lru_cache(maxsize=None)
+def excluido(i):
+    """Fuera de la progresión: facción (va aparte), newbie, de un solo sexo."""
+    return bool(ejercito(i) or g(i, 'NEWBIE') or g(i, 'MUJER') or g(i, 'HOMBRE')
+                or 'newbie' in nombre(i).lower())
+
+
+def candidato(i, c, slot, bajo):
+    if ranura(i) != slot or excluido(i) or not clase_puede(i, c):
+        return False
+    if slot == 'Cuerpo':
+        if es_bajos(i) != bajo or defensa_media(i) <= 0:
+            return False
+    if slot == 'Arma':
+        rol = ROL_ARMA.get(c, 'melee')
+        ta = tipo_arma(i)
+        if rol == 'baculo':
+            # El mago sin báculo lleva cualquier arma barata (pierde menos daño mágico).
+            return True
+        if rol == 'arco':
+            return ta == 'arco'
+        if rol == 'daga':
+            return ta == 'daga'
+        return ta in ('melee',)
+    return True
+
+
+def puntaje(i, slot, c):
+    precio = -g(i, 'VALOR')
+    if slot == 'Arma' and ROL_ARMA.get(c) == 'baculo':
+        return (1 if tipo_arma(i) == 'baculo' else 0, dano_magico(i), golpe_medio(i), precio)
+    if slot in ('Arma', 'Nudillos', 'Flechas'):
+        return (golpe_medio(i), 0, 0, precio)
+    return (defensa_media(i), g(i, 'RESISTENCIAMAGICA'), 0, precio)
+
+
+def nivel_min(i):
+    return g(i, 'MINELV')
+
+
+@functools.lru_cache(maxsize=None)
+def _candidatos(c, slot, bajo, solo_obtenible):
+    return [i for i in OBJ if candidato(i, c, slot, bajo) and (obtenible(i) or not solo_obtenible)]
+
+
+def mejor(c, L, slot, bajo=False, solo_obtenible=True):
+    cand = [i for i in _candidatos(c, slot, bajo, solo_obtenible) if nivel_min(i) <= L]
+    if not cand:
+        return None
+    cand.sort(key=lambda i: (puntaje(i, slot, c), -i), reverse=True)
+    return cand[0]
+
+
+def slots_de(c):
+    s = ['Cuerpo', 'Cuerpo (bajos)', 'Cabeza', 'Escudo', 'Arma']
+    if usa_nudillos(c):
+        s.append('Nudillos')
+    if ROL_ARMA.get(c) == 'arco':
+        s.append('Flechas')
+    return s
+
+
+@functools.lru_cache(maxsize=None)
+def progresion(c):
+    """{slot: [(nivel, objeto)]} con cada cambio de 1 a 50 (lo mejor que se consigue)."""
+    out = {}
+    for slot in slots_de(c):
+        real = 'Cuerpo' if slot.startswith('Cuerpo') else slot
+        bajo = slot == 'Cuerpo (bajos)'
+        cur = None
+        ev = []
+        for L in range(1, 51):
+            b = mejor(c, L, real, bajo)
+            if b is not None and b != cur and (cur is None or puntaje(b, real, c)[:3] > puntaje(cur, real, c)[:3]):
+                ev.append((L, b))
+                cur = b
+        out[slot] = ev
+    return out
+
+
+def faccion_de_clase(c):
+    """Armaduras de facción que la clase puede vestir: {ejército: [(objeto, bajos)]}."""
+    out = {}
+    for i in sorted(OBJ):
+        ej = ejercito(i)
+        if not ej or not es_ropa(i) or not clase_puede(i, c) or g(i, 'MUJER') or g(i, 'HOMBRE'):
+            continue
+        out.setdefault(ej, []).append(i)
+    return out
+
+
+def accesorios(c):
+    return [i for i in sorted(OBJ, key=lambda i: (nivel_min(i), i))
+            if ranura(i) == 'Accesorio' and clase_puede(i, c) and not excluido(i)]
+
+
+# ------------------------------------------------------------------ hechizos
+PERGAMINOS = {i: g(i, 'HECHIZOINDEX') for i in OBJ
+              if ival(OBJ[i].get('OBJTYPE')) == 24 and g(i, 'HECHIZOINDEX') > 0}
+
+
+def hz(h, k):
+    return ival(HZ.get(h, {}).get(k))
+
+
+def efecto_hechizo(h):
+    d = HZ.get(h, {})
+    partes = []
+    if hz(h, 'SUBEHP') == 2:
+        partes.append(f"daño {hz(h, 'MINHP')}–{hz(h, 'MAXHP')}")
+    elif hz(h, 'SUBEHP') == 1:
+        partes.append(f"cura {hz(h, 'MINHP')}–{hz(h, 'MAXHP')}")
+    for k, t in (('PARALIZA', 'paraliza'), ('INMOVILIZA', 'inmoviliza'), ('CEGUERA', 'ciega'),
+                 ('ESTUPIDEZ', 'atonta'), ('INVISIBILIDAD', 'invisibilidad'), ('INVOCA', 'invoca'),
+                 ('REVIVIR', 'revive'), ('CURAVENENO', 'cura veneno'), ('REMOVERPARALISIS', 'quita parálisis'),
+                 ('MIMETIZA', 'mimetiza'), ('METAMORFOSIS', 'metamorfosis')):
+        if hz(h, k):
+            partes.append(t)
+    if hz(h, 'SUBEAGILIDAD') == 1 or hz(h, 'SUBEFUERZA') == 1:
+        partes.append('sube atributos')
+    if hz(h, 'HECHIZODEAREA'):
+        partes.append('en área')
+    if not partes:
+        partes.append('utilidad')
+    return ', '.join(partes)
+
+
+def hechizos_de_clase(c):
+    """[(nivel en que se puede usar, pergamino, hechizo)] para las clases con maná."""
+    if mana(c, 50) <= 0:
+        return []
+    out = []
+    vistos = set()
+    for i, h in PERGAMINOS.items():
+        if h not in HZ or not clase_puede(i, c) or h in vistos:
+            continue
+        L0 = None
+        for L in range(1, 51):
+            if nivel_min(i) > L or skill_tope(L) < hz(h, 'MINSKILL') or mana(c, L) < hz(h, 'MANAREQUERIDO'):
+                continue
+            L0 = L
+            break
+        # Si hay varios pergaminos del mismo hechizo, el que se vende.
+        alt = [j for j, hh in PERGAMINOS.items() if hh == h and clase_puede(j, c)]
+        alt.sort(key=lambda j: (not obtenible(j), j))
+        i = alt[0]
+        vistos.add(h)
+        out.append((L0, i, h))
+    out.sort(key=lambda x: (x[0] or 99, hz(x[2], 'MANAREQUERIDO')))
+    return out
+
+
+# ------------------------------------------------------------------ familiares (familiares.rs)
+FAM_RS = os.path.join(REPO, 'server-rs', 'crates', 'ao-game', 'src', 'familiares.rs')
+
+
+def _familiares():
+    src = open(FAM_RS, encoding='utf-8').read()
+    npcs = {m.group(1): int(m.group(2)) for m in re.finditer(r'pub const (NPC_\w+): i16 = (\d+);', src)}
+    consts = {m.group(1): m.group(2) for m in re.finditer(r'(\w+)\s*=>\s*(\w+),', src.split('pub fn mejoras')[1].split('}')[0])}
+    tabla = {}
+    for m in re.finditer(r'const (\w+): &\[Mejora\] = &\[(.*?)\n\];', src, re.S):
+        pasos = []
+        for mm in re.finditer(r'm\((\d+),\s*(\w+)\((.*?)\)\),?\s*$', m.group(2), re.M):
+            pasos.append((int(mm.group(1)), mm.group(2), mm.group(3)))
+        tabla[m.group(1)] = pasos
+    # mejoras(): "NPC_ELY => ELY," y "NPC_TIGRE | NPC_LOBO | ... => BESTIA,"
+    cuerpo = src.split('pub fn mejoras')[1].split('\n}\n')[0]
+    tipo_tabla = {}
+    for mm in re.finditer(r'((?:NPC_\w+\s*\|?\s*)+)=>\s*(\w+)', cuerpo):
+        for nn in re.findall(r'NPC_\w+', mm.group(1)):
+            tipo_tabla[nn] = mm.group(2)
+    # tipos_de_clase()
+    cuerpo = src.split('pub fn tipos_de_clase')[1].split('\n}\n')[0]
+    magicos = re.search(r'const MAGICOS: \[i16; \d+\] = \[(.*?)\];', src).group(1)
+    por_clase = {}
+    for mm in re.finditer(r'((?:class::\w+\s*\|?\s*)+)=>\s*(&MAGICOS|&\[(.*?)\])', cuerpo, re.S):
+        lista = re.findall(r'NPC_\w+', magicos if mm.group(2) == '&MAGICOS' else mm.group(3))
+        for cl in re.findall(r'class::(\w+)', mm.group(1)):
+            cn = clase_v09(cl)
+            por_clase[cn] = lista
+    desc = {}
+    cuerpo = src.split('pub fn descripcion_tipo')[1].split('\n}\n')[0]
+    for mm in re.finditer(r'(NPC_\w+)\s*=>\s*"(.*?)"', cuerpo):
+        desc[mm.group(1)] = mm.group(2)
+    return npcs, tabla, tipo_tabla, por_clase, desc
+
+
+try:
+    FAM_NPC, FAM_TABLA, FAM_TIPO_TABLA, FAM_POR_CLASE, FAM_DESC = _familiares()
+except Exception:  # noqa: BLE001 - si cambia el formato del .rs la guía sale sin familiares
+    FAM_NPC, FAM_TABLA, FAM_TIPO_TABLA, FAM_POR_CLASE, FAM_DESC = {}, {}, {}, {}, {}
+
+
+def nombre_familiar(k):
+    n = FAM_NPC.get(k)
+    if n in NPC:
+        return nombre_npc(n)
+    return k.replace('NPC_', '').replace('_', ' ').title()
+
+
+def _seg(ms):
+    s = f'{int(ms) / 1000:.2f}'.rstrip('0').rstrip('.')
+    return s.replace('.', ',')
+
+
+def texto_paso(paso, args, nombres):
+    """Una mejora de `familiares.rs` en castellano (como `texto_mejora`)."""
+    a = [x.strip() for x in re.split(r',(?![^(]*\))', args)]
+    q = lambda s: s.strip().strip('"')  # noqa: E731
+    if paso == 'Aprende':
+        mm = re.match(r'hab\("(\w+)",\s*"(.*?)",\s*"(.*?)"', args)
+        if mm:
+            nombres[mm.group(1)] = mm.group(2)
+            return f'Aprende {mm.group(2)}: {mm.group(3)}'
+        return 'Habilidad nueva'
+    clave = q(a[0]) if a else ''
+    nom = nombres.get(clave, clave)
+    if paso == 'Hechizo':
+        nuevo = q(a[2]) if len(a) > 2 else '?'
+        r = f'{nom} pasa a ser {nuevo}'
+        nombres[clave] = nuevo
+        return r
+    if paso == 'Cada':
+        return f'{nom}: cada {_seg(a[1])} s'
+    if paso == 'Potencia':
+        return f'{nom}: {a[1]} % de potencia'
+    if paso == 'Umbral':
+        return f'{nom}: cura bajo el {a[1]} % de vida'
+    if paso == 'Radio':
+        return f'{nom}: alcance {a[1]} baldosas'
+    if paso == 'Duracion':
+        return f'{nom}: parálisis {a[1]} %'
+    if paso == 'Defensa':
+        return f'Defensa extra +{a[0]}'
+    if paso == 'Golpe':
+        return f'Golpe +{a[0]} %'
+    return f'{paso}({args})'
+
+
+def mejoras_familiar(k):
+    nombres = {}
+    out = []
+    for lv, paso, args in FAM_TABLA.get(FAM_TIPO_TABLA.get(k, ''), []):
+        out.append((lv, texto_paso(paso, args, nombres)))
+    return out
+
+
+# ------------------------------------------------------------------ plan (PLAN-EQUIPAMIENTO)
+PLAN = os.path.join(REPO, 'docs-migracion', 'PLAN-EQUIPAMIENTO.md')
+
+
+def objetos_del_plan():
+    """{clase: {objeto}} de la sección "Progresión nivel a nivel" del plan (si existe)."""
+    out = {}
+    if not os.path.exists(PLAN):
+        return out
+    t = open(PLAN, encoding='utf-8').read()
+    if '## Progresión nivel a nivel' not in t:
+        return out
+    t = t.split('## Progresión nivel a nivel', 1)[1].split('\n## ', 1)[0]
+    cur = None
+    por_nombre = {_sin_tildes(v): k for k, v in CLASES.items()}
+    for ln in t.splitlines():
+        m = re.match(r'#+\s+(.+)', ln)
+        if m:
+            cur = por_nombre.get(_sin_tildes(m.group(1).strip()))
+            continue
+        if cur and ln.startswith('|'):
+            for mm in re.finditer(r'\((\d+)\)', ln):
+                i = int(mm.group(1))
+                if i in OBJ:
+                    out.setdefault(cur, set()).add(i)
+    return out
+
+
+# ------------------------------------------------------------------ problemas
+SLOTS_HUECO = ['Cuerpo', 'Cabeza', 'Escudo', 'Arma']
+
+
+def huecos(c, prog, max_niveles=6, hasta=40):
+    """Ranuras sin mejora durante más de `max_niveles` niveles entre 1 y `hasta`."""
+    out = []
+    for slot in SLOTS_HUECO + (['Cuerpo (bajos)'] if 'Cuerpo (bajos)' in prog else []):
+        ev = [L for L, _ in prog.get(slot, []) if L <= hasta]
+        if not prog.get(slot):
+            continue  # la clase no usa esa ranura
+        puntos = ([1] if not ev or ev[0] != 1 else []) + ev + [hasta]
+        for a, b in zip(puntos, puntos[1:]):
+            if b - a > max_niveles:
+                out.append((slot, a, b))
+    return out
+
+
+def problemas():
+    P = {'sin_fuente_plan': [], 'sin_fuente_mejor': [], 'huecos': [], 'sin_datos': [],
+         'hechizos_sin_venta': [], 'accesorios_sin_fuente': [], 'receta_sin_skill': [],
+         'creados_sin_fuente': [], 'faccion_sin_venta': []}
+    plan = objetos_del_plan()
+    for c, objs in sorted(plan.items()):
+        for i in sorted(objs):
+            if not obtenible(i):
+                P['sin_fuente_plan'].append((c, i))
+    usados = set()
+    for c in ORDEN:
+        prog = progresion(c)
+        for slot, ev in prog.items():
+            real = 'Cuerpo' if slot.startswith('Cuerpo') else slot
+            for L, i in ev:
+                usados.add(i)
+                if real in ('Cuerpo', 'Cabeza', 'Escudo') and g(i, 'MAXDEF') == 0:
+                    P['sin_datos'].append((c, i, 'sin defensa máxima'))
+                if real in ('Arma', 'Nudillos', 'Flechas') and g(i, 'MAXHIT') == 0:
+                    P['sin_datos'].append((c, i, 'sin golpe máximo'))
+        for slot, a, b in huecos(c, prog):
+            P['huecos'].append((c, slot, a, b))
+        # Lo mejor "en teoría" (cualquier objeto usable) que no se consigue y le gana a lo que hay.
+        for slot in ('Cuerpo', 'Cabeza', 'Escudo', 'Arma'):
+            for L in (10, 20, 30, 40, 50):
+                t = mejor(c, L, slot, solo_obtenible=False)
+                r = mejor(c, L, slot)
+                if t and not obtenible(t) and g(t, 'VALOR') > 0 and (
+                        r is None or puntaje(t, slot, c)[:3] > puntaje(r, slot, c)[:3]):
+                    if (c, t) not in [(x[0], x[1]) for x in P['sin_fuente_mejor']]:
+                        P['sin_fuente_mejor'].append((c, t, L, r))
+        for L, i, h in hechizos_de_clase(c):
+            if not obtenible(i):
+                P['hechizos_sin_venta'].append((c, i, h))
+    for i in sorted(OBJ):
+        s = ranura(i)
+        if s == 'Accesorio' and not obtenible(i) and nivel_min(i) > 0:
+            P['accesorios_sin_fuente'].append(i)
+        if s in ('Cuerpo', 'Cabeza', 'Escudo', 'Arma', 'Nudillos', 'Flechas') and not excluido(i) \
+                and not obtenible(i) and nivel_min(i) > 0 and g(i, 'VALOR') > 0:
+            P['creados_sin_fuente'].append(i)
+        if ejercito(i) and es_ropa(i) and not VENDE.get(i):
+            P['faccion_sin_venta'].append(i)
+    P['receta_sin_skill'] = CRAFT_LISTADO_SIN_SKILL
+    return P
+
+
+# ------------------------------------------------------------------ ropa de facción por clase
+FAC_RS = os.path.join(REPO, 'server-rs', 'crates', 'ao-game', 'src', 'facciones.rs')
+
+
+def _reparto_faccion():
+    """Bases y orden de `ropa_por_clase`, `tipo_ropa` y `ropa_milicia_por_tipo` (facciones.rs)."""
+    src = open(FAC_RS, encoding='utf-8').read()
+    orden = [clase_v09(x) for x in re.findall(r'class::(\w+)', src.split('pub fn ropa_por_clase')[1].split('];')[0])]
+    bases = {}
+    for ej, seg, base in re.findall(r'\(Ejercito::(\w+), (true|false)\) => self\.ropa_clase\((\d+)', src):
+        bases[(ej, seg == 'true')] = int(base)
+    tipos = {}
+    cuerpo = src.split('pub fn tipo_ropa')[1].split('\n}\n')[0]
+    for lista, tipo in re.findall(r'\[([^\]]*)\]\.contains\(&c\)\s*\{\s*TipoRopa::(\w+)', cuerpo):
+        for cl in re.findall(r'class::(\w+)', lista):
+            tipos[clase_v09(cl)] = tipo
+    mil = {}
+    for tipo, seg, base in re.findall(r'\(TipoRopa::(\w+), (true|false)\) => (\d+)', src):
+        mil[(tipo, seg == 'true')] = int(base)
+    return orden, bases, tipos, mil
+
+
+try:
+    FAC_ORDEN, FAC_BASES, FAC_TIPOS, FAC_MIL = _reparto_faccion()
+except Exception:  # noqa: BLE001
+    FAC_ORDEN, FAC_BASES, FAC_TIPOS, FAC_MIL = [], {}, {}, {}
+
+
+def ropa_de_faccion(c):
+    """Las ropas (altos) que el noble le da a la clase: Armada y Caos por clase, Milicia por tipo."""
+    tipo = FAC_TIPOS.get(c, 'Pesada')
+    cc = c if c in FAC_ORDEN else {'Pesada': 17, 'Liviana': 4, 'Tunica': 2}.get(tipo, 17)
+    out = set()
+    if cc in FAC_ORDEN:
+        k = FAC_ORDEN.index(cc)
+        for (ej, seg), base in FAC_BASES.items():
+            out.add(base + 2 * k)
+    for (t, seg), base in FAC_MIL.items():
+        if t == tipo:
+            out.add(base)
+    return out
