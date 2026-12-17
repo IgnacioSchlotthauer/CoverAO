@@ -4018,3 +4018,10 @@ El VB6 rechaza `/MOD <nick> ORO` con 5 millones o más (Protocol.bas:7941). Hay 
 cuestan 3 millones y el dueño necesita darse más para probar. Con `[compat]
 mod_oro_hasta_maxoro` (por defecto sí) acepta de 0 a `MAXORO` (90 millones, Declares.bas:271).
 Test `auditoria_paquetes::mod_oro_hasta_maxoro`.
+
+## D-419 — Pociones cada 300 ms
+
+Pedido del dueño ("como está ahora es muy lento"): `IntervaloPociones` de 500 a 300 ms
+(`datos-editados/Server.ini`) y el cliente nuevo no manda pociones a menos de 0,3 s
+(`app::INTERVALO_POCION`, también el auto-usar de los macros). El cliente VB6 a 125 ms por
+doble clic toma una cada 375 ms. Tests de `pociones.rs` actualizados.

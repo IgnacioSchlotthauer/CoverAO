@@ -1475,7 +1475,7 @@ mod tests {
     #[test]
     fn ritmo_del_auto_usar() {
         const { assert!(AUTO_USAR_INTERVALO > 0.125) };
-        const { assert!(crate::app::INTERVALO_POCION >= 0.5) };
+        const { assert!(crate::app::INTERVALO_POCION >= 0.3) };
         assert!(auto_usar_listo(None, 3, 0.0));
         assert!(!auto_usar_listo(Some((3, 1.0, true)), 3, 1.0 + 0.125));
         assert!(auto_usar_listo(Some((3, 1.0, true)), 3, 1.0 + AUTO_USAR_INTERVALO + 1e-9));

@@ -610,8 +610,8 @@ impl Ventanas {
     }
 }
 
-/// D-361: tiempo mínimo entre dos pociones (`IntervaloPociones=500` en `Server.ini`).
-pub const INTERVALO_POCION: f64 = 0.5;
+/// D-361: tiempo mínimo entre dos pociones (`IntervaloPociones=300` en `Server.ini`, D-419).
+pub const INTERVALO_POCION: f64 = 0.3;
 /// `ObjType` de las pociones.
 pub const OT_POCIONES: u8 = 11;
 
@@ -869,7 +869,7 @@ impl App {
     }
 
     pub fn enviar(&mut self, p: ClientPacket) {
-        // D-361: el servidor acepta una poción cada 500 ms (`IntervaloPociones`) e ignora las
+        // D-361: el servidor acepta una poción cada 300 ms (`IntervaloPociones`) e ignora las
         // adelantadas; no se mandan (doble clic, U, atajos, macros y auto-usar pasan por acá).
         if let ClientPacket::UseItem { slot } = p {
             if self.es_pocion(slot) {
