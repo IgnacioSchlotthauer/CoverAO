@@ -180,6 +180,16 @@ impl World {
             f.target_user = 0;
             f.target_npc = 0;
         }
+        // D-429: la criatura atacada es la elegida, no la última que tocó el área (el familiar
+        // va contra esa).
+        if self.opts.familiar_sigue_objetivo
+            && tn > 0
+            && npcs.contains(&tn)
+            && self.npcs[tn as usize].flags.npc_active
+            && self.npcs[tn as usize].flags.attacked_by == ui
+        {
+            self.users[ui as usize].flags.npc_atacado = tn;
+        }
         if alguno {
             self.subir_skill(ui, skill::MAGIA)?;
             let st = &mut self.users[ui as usize].stats;

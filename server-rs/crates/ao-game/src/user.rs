@@ -455,6 +455,8 @@ pub struct User {
     pub quests: crate::quests::EstadoQuests,
     /// D-350: familiar de la clase (`[FAMILIAR]` del charfile).
     pub familiar: crate::familiares::Familiar,
+    /// D-430: invocación en curso, esperas y criaturas invocadas (no se guarda).
+    pub invocacion: crate::invocaciones::EstadoInvocaciones,
 }
 
 impl Default for User {
@@ -506,6 +508,7 @@ impl Default for User {
             social: Default::default(),
             quests: Default::default(),
             familiar: Default::default(),
+            invocacion: Default::default(),
         }
     }
 }

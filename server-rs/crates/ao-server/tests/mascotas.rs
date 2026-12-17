@@ -15,7 +15,8 @@ fn mundo() -> World {
     let save = std::env::temp_dir().join(format!("coverao-pets-{}", std::process::id()));
     let _ = std::fs::remove_dir_all(&save);
     let toml = format!(
-        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n",
+        // `TiempoInvocacion` por tics del VB6 (sin los 60 s por reloj de D-430).
+        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\ninvocaciones_con_tiempos = false\n",
         data_dir(),
         save
     );

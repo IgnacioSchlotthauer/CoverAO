@@ -166,6 +166,8 @@ pub struct Npc {
     pub contadores: NpcCounters,
     pub invent: NpcInvent,
     pub can_attack: u8,
+    /// D-431: cuándo pegó o tiró un hechizo por última vez (`npc_golpe_sin_doble`).
+    pub ultimo_ataque: Option<i32>,
     pub nro_expresiones: u8,
     /// `Expresiones(1 To NroExpresiones)`; `ReDim` sólo si `NroExpresiones > 0`.
     pub expresiones: Vec<String>,
@@ -636,6 +638,12 @@ impl World {
                 e.clear();
             }
             n.nro_expresiones = 0;
+            n.ultimo_ataque = None;
+        }
+        // D-429: las mascotas (y los NPCs) que lo tenían de objetivo lo sueltan; si no, el índice
+        // reusado por otro NPC (el respawn) los mandaba contra una criatura cualquiera.
+        if self.opts.familiar_sigue_objetivo {
+            self.soltar_objetivo_npc(npc_index);
         }
         if npc_index == self.last_npc {
             while !self.npcs[self.last_npc as usize].flags.npc_active {
@@ -649,6 +657,26 @@ impl World {
             self.num_npcs -= 1;
         }
         Ok(())
+    }
+
+    /// D-429: los NPCs que atacaban a `ni` lo sueltan: las mascotas vuelven con su amo y las
+    /// demás criaturas a su movimiento de siempre.
+    fn soltar_objetivo_npc(&mut self, ni: i16) {
+        for i in 1..=self.last_npc {
+            if i == ni || self.npcs[i as usize].target_npc != ni as i32 || !self.npcs[i as usize].flags.npc_active {
+                continue;
+            }
+            if self.npcs[i as usize].maestro_user > 0 {
+                self.follow_amo(i);
+            } else {
+                let n = &mut self.npcs[i as usize];
+                n.target_npc = 0;
+                if n.movement == tipo_ai::NPC_ATACA_NPC {
+                    n.movement = n.flags.old_movement;
+                    n.hostile = n.flags.old_hostil;
+                }
+            }
+        }
     }
 
     /// `TestSpawnTrigger` (MODULO_NPCs.bas:338).

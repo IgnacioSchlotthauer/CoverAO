@@ -264,7 +264,8 @@ impl Srv {
     }
 }
 
-const COMPAT: &str = "familiares = true\nveterinaria_cura = true";
+/// D-430: estas pruebas son del llamado de 3 s (D-350); el de 5 s está en `invocaciones_y_golpes.rs`.
+const COMPAT: &str = "familiares = true\nveterinaria_cura = true\ninvocaciones_con_tiempos = false";
 
 fn dice(v: &[String], t: &str) -> bool {
     v.iter().any(|m| m.contains(t))

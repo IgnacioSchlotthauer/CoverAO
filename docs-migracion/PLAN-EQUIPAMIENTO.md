@@ -1675,6 +1675,16 @@ Ningún objeto que antes se vendía quedó sin vendedor, salvo el "Hacha" (3, si
   golpe y el nivel mínimo.
 - Nivel máximo: no existe en `obj.dat` ni en el servidor (VB6 tampoco); por eso no se agregó.
 
+## Set Glacial (D-434)
+
+Sacro intermedio de nivel 43 con los gráficos de la prueba de PixelLab, sólo fabricado (no lo
+vende ningún NPC): **Armadura de Escamas Glaciales** (1764) y **(Bajos)** (1765), Asesino y
+Ladrón, defensa 42–45, sastrería 97 (1000 piel de lobo, 500 de oso pardo, 700 de oso polar);
+**Espada Glacial** (1766), Guerrero, Gladiador, Paladín, Mercenario, Asesino y Ladrón, golpe
+21–26, herrería 98 (450 hierro, 400 plata, 200 oro). Mejoran al Sacro de 40 sin pasar al de 45.
+La Espada de Tierra (984) pasó de `Anim=33` (que no existía en el cliente y ahora es la Espada
+Glacial) a la espada común (4). Detalle en [PLAN-PROGRESION-LENTA.md](PLAN-PROGRESION-LENTA.md).
+
 ## Pendiente
 
 - Diseños faltantes: apéndice C (el dueño los dibuja; después se dan de alta).

@@ -530,7 +530,10 @@ struct Fila {
 
 #[test]
 fn todos_los_hechizos_de_cada_clase() {
+    // Las invocaciones al instante: el casteo de 3 s (D-430) se prueba en
+    // `invocaciones_y_golpes.rs`.
     let mut s = Srv::nuevo("");
+    s.w.opts.invocaciones_con_tiempos = false;
     // Lanzador ciudadano, aliado ciudadano y enemigo republicano, juntos fuera de las ciudades.
     let (c1, a) = s.pj(1, "Lanzador", class::MAGO);
     let (_c2, b) = s.pj(2, "Aliado", class::GUERRERO);

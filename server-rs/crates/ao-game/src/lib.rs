@@ -34,6 +34,7 @@ pub mod hechizos_portal;
 pub mod hechizos_v09;
 pub mod inv;
 pub mod invisibilidad;
+pub mod invocaciones;
 pub mod invasiones;
 pub mod logs;
 pub mod mascotas;

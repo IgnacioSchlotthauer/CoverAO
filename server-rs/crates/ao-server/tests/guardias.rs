@@ -810,8 +810,11 @@ fn un_nivel_40_con_equipo_de_tienda_da_pelea() {
         assert!(g2.is_none_or(|t| t > 7.0), "guardia {numero} x2 vs guerrero: {g2:?}");
         assert!(m1.is_none_or(|t| t > 6.0), "guardia {numero} x1 vs mago: {m1:?}");
         // D-290: con dos guardias que abren con un hechizo a la vez, el mago muere en el segundo
-        // turno de golpes (3,0-3,4 s según la tirada): se pide que llegue a ese turno.
-        assert!(m2.is_none_or(|t| t >= 3.0), "guardia {numero} x2 vs mago: {m2:?}");
+        // turno de golpes: se pide que llegue a ese turno. Con D-431 (`npc_golpe_sin_doble`)
+        // cada guardia cuenta su intervalo desde su último golpe y no esperan juntos al
+        // reinicio global de `npcataca`: los golpes quedan intercalados y el segundo turno
+        // llega antes (2,3-2,7 s en vez de 3,0-3,4 s), sin que ninguno pegue más seguido.
+        assert!(m2.is_none_or(|t| t >= 2.0), "guardia {numero} x2 vs mago: {m2:?}");
         // Pero no es un paseo: dos guardias lo matan en menos de un minuto si no se cura.
         assert!(g2.is_some() && m2.is_some(), "guardia {numero}: no pega lo suficiente");
     }

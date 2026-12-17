@@ -1116,6 +1116,10 @@ impl World {
             self.msg_familiar(ui, "En zona segura no puedes invocar a tu familiar.");
             return;
         }
+        // D-430: no mientras invoca otra cosa, ni antes de la espera tras una muerte.
+        if !self.puede_llamar_familiar(ui) {
+            return;
+        }
         let inicio = self.tactual();
         self.users[ui as usize].familiar.invocando = Some(Invocacion { inicio, pos, hp });
         self.users[ui as usize].familiar.volver = false;
@@ -1132,7 +1136,11 @@ impl World {
         if wav > 0 {
             self.play_wave_pc_area(ui, crate::send::to_u8(wav as i32), pos.x, pos.y);
         }
-        self.msg_familiar(ui, "Llamando a tu familiar... (3 segundos; moverte o recibir daño lo interrumpe)");
+        let m = format!(
+            "Llamando a tu familiar... ({} segundos; moverte o recibir daño lo interrumpe)",
+            self.tiempo_llamado_familiar() / 1000
+        );
+        self.msg_familiar(ui, &m);
         self.enviar_panel_familiar(ui, false);
     }
 
@@ -1169,7 +1177,7 @@ impl World {
             if let Some(i) = self.users[ui as usize].familiar.invocando.as_mut() {
                 i.hp = i.hp.max(hp);
             }
-            if ahora.wrapping_sub(inv.inicio) >= TIEMPO_INVOCACION_MS {
+            if ahora.wrapping_sub(inv.inicio) >= self.tiempo_llamado_familiar() {
                 self.users[ui as usize].familiar.invocando = None;
                 if self.aparecer_familiar(ui, true) {
                     let n = self.users[ui as usize].familiar.nombre.clone();
@@ -1303,7 +1311,8 @@ impl World {
         n.movement = tipo_ai::NPC_ATACA_NPC;
     }
 
-    /// Si está libre: primero lo que ataca al dueño, después lo que el dueño atacó.
+    /// Si está libre: primero lo que ataca al dueño, después lo que el dueño atacó. Con
+    /// `familiar_sigue_objetivo` (D-429), al revés: lo que ataca el dueño primero.
     fn familiar_buscar_pelea(&mut self, ui: i16, ni: i16) {
         if self.familiar_ocupado(ni) {
             return;
@@ -1314,9 +1323,13 @@ impl World {
         };
         let npos = self.npcs[ni as usize].pos;
         let cerca = |w: &World, t: i16| distancia(w.npcs[t as usize].pos, npos) <= DISTANCIA_PELEA;
-        if self.objetivo_valido(ni, atacante) && self.npcs[atacante as usize].target == ui as i32 && cerca(self, atacante) {
+        let ataca_al_duenio = |w: &World| w.objetivo_valido(ni, atacante) && w.npcs[atacante as usize].target == ui as i32 && cerca(w, atacante);
+        let atacada = |w: &World| w.objetivo_valido(ni, atacado) && w.npcs[atacado as usize].flags.attacked_by == ui && cerca(w, atacado);
+        if self.opts.familiar_sigue_objetivo && atacada(self) {
+            self.familiar_atacar(ni, atacado);
+        } else if ataca_al_duenio(self) {
             self.familiar_atacar(ni, atacante);
-        } else if self.objetivo_valido(ni, atacado) && self.npcs[atacado as usize].flags.attacked_by == ui && cerca(self, atacado) {
+        } else if atacada(self) {
             self.familiar_atacar(ni, atacado);
         }
     }

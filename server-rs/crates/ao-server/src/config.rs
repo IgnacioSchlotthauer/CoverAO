@@ -480,6 +480,15 @@ pub struct Compat {
     /// `/MOD ORO` hasta MAXORO (90 millones) en vez de menos de 5 millones (D-416).
     #[serde(default = "yes")]
     pub mod_oro_hasta_maxoro: bool,
+    /// El familiar ataca lo que ataca el dueño y no persigue índices reusados (D-429).
+    #[serde(default = "yes")]
+    pub familiar_sigue_objetivo: bool,
+    /// Llamado al familiar 5 s, invocaciones 3 s, duran 60 s, 15 s tras una muerte (D-430).
+    #[serde(default = "yes")]
+    pub invocaciones_con_tiempos: bool,
+    /// Un NPC no pega dos veces en menos de `IntervaloNpcPuedeAtacar` (D-431).
+    #[serde(default = "yes")]
+    pub npc_golpe_sin_doble: bool,
 }
 
 fn d_torneo_cada_minutos() -> i32 {
@@ -612,6 +621,9 @@ impl Default for Compat {
             posiciones_validas: true,
             hechizos_npc_variados: true,
             mod_oro_hasta_maxoro: true,
+            familiar_sigue_objetivo: true,
+            invocaciones_con_tiempos: true,
+            npc_golpe_sin_doble: true,
         }
     }
 }

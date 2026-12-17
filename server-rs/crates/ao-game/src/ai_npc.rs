@@ -257,10 +257,30 @@ impl World {
     }
 
     /// `npcataca_Timer` (frmMain.frm:730).
+    /// Con `npc_golpe_sin_doble` (D-431) sólo habilita a los que pegaron hace al menos
+    /// `IntervaloNpcPuedeAtacar` (la IA habilita a los demás cuando se cumple).
     pub fn npc_ataca_timer(&mut self) {
+        let (por_npc, ahora, iv) = (self.opts.npc_golpe_sin_doble, self.tactual(), self.data.server_ini.intervalos.npc_ataca);
         for i in 1..=self.last_npc {
-            self.npcs[i as usize].can_attack = 1;
+            let n = &mut self.npcs[i as usize];
+            if !por_npc || n.ultimo_ataque.map_or(true, |t| ahora.wrapping_sub(t) >= iv) {
+                n.can_attack = 1;
+            }
         }
+    }
+
+    /// D-431: antes de la IA de un NPC, lo habilita si ya pasó su intervalo desde su último
+    /// ataque; devuelve si estaba habilitado (para anotar el ataque después).
+    fn habilitar_ataque(&mut self, ni: i16) -> bool {
+        if !self.opts.npc_golpe_sin_doble {
+            return false;
+        }
+        let (ahora, iv) = (self.tactual(), self.data.server_ini.intervalos.npc_ataca);
+        let n = &mut self.npcs[ni as usize];
+        if n.can_attack == 0 && n.ultimo_ataque.is_some_and(|t| ahora.wrapping_sub(t) >= iv) {
+            n.can_attack = 1;
+        }
+        n.can_attack == 1
     }
 
     /// `TIMER_AI_Timer` (frmMain.frm:773).
@@ -286,6 +306,15 @@ impl World {
         if !self.npcs[ni as usize].flags.npc_active {
             return Ok(());
         }
+        let podia = self.habilitar_ataque(ni);
+        let r = self.timer_ai_npc_inner(ni);
+        if podia && self.npcs[ni as usize].flags.npc_active && self.npcs[ni as usize].can_attack == 0 {
+            self.npcs[ni as usize].ultimo_ataque = Some(self.tactual());
+        }
+        r
+    }
+
+    fn timer_ai_npc_inner(&mut self, ni: i16) -> VbResult<()> {
         self.efecto_veneno_npc(ni);
         if self.npcs[ni as usize].flags.paralizado == 1 {
             self.efecto_paralisis_npc(ni);

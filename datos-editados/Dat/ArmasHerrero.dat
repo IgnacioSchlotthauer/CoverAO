@@ -1,7 +1,7 @@
 ' Armas y herramientas que fabrica el herrero (pestaña "Armas")
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumArmas=34
+NumArmas=35
 
 [Arma1] ' Daga
 Index=15
@@ -105,3 +105,6 @@ Index=1693
 
 [Arma34] ' Báculo del Archimago (DM +12)
 Index=1694
+
+[Arma35] ' Espada Glacial
+Index=1766

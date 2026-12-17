@@ -587,7 +587,10 @@ impl World {
         };
         let h = self.hechizo_seleccionado(ui)?;
         let sp = self.hechizo_de(h)?;
-        let tiempo = self.data.server_ini.intervalos.intervalo_invocacion;
+        let mut tiempo = self.data.server_ini.intervalos.intervalo_invocacion as i32;
+        if self.opts.invocaciones_con_tiempos {
+            tiempo = tiempo.max(1);
+        }
         for _ in 1..=sp.cant {
             if self.users[ui as usize].nro_mascotas >= MAXMASCOTAS as i16 {
                 break;
@@ -610,9 +613,12 @@ impl World {
             {
                 let n = &mut self.npcs[ind as usize];
                 n.maestro_user = ui;
-                n.contadores.tiempo_existencia = tiempo as i32;
+                // D-430: con tiempos dura `DURACION_MAX_MS` por reloj; el contador sólo marca
+                // que es invocada (no se descuenta).
+                n.contadores.tiempo_existencia = tiempo;
                 n.give_gld = 0;
             }
+            self.invocacion_aparecio(ui, ind);
             self.follow_amo(ind);
         }
         self.info_hechizo(ui)?;
@@ -710,6 +716,10 @@ impl World {
         let sp = self.hechizo_de(uh)?;
         let mut b = false;
         match sp.tipo {
+            // D-430: con tiempos, primero el casteo de 3 s (`invocaciones.rs`).
+            tipo_hechizo::INVOCACION if self.opts.invocaciones_con_tiempos && !self.terminando_invocacion => {
+                self.empezar_invocacion(ui, uh)?
+            }
             tipo_hechizo::INVOCACION => self.hechizo_invocacion(ui, &mut b)?,
             tipo_hechizo::ESTADO => self.hechizo_terreno_estado(ui, &mut b)?,
             tipo_hechizo::MATERIALIZA_ITEM if self.opts.hechizo_materializar => {

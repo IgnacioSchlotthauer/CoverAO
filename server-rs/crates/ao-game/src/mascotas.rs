@@ -104,6 +104,10 @@ impl World {
     /// `TiempoInvocacion` (General.bas:955): descuenta la vida de las
     /// invocaciones y las mata al llegar a 0.
     pub fn tiempo_invocacion(&mut self, ui: i16) -> VbResult<()> {
+        // D-430: con tiempos las invocaciones duran 60 s por reloj (`invocaciones_juego`).
+        if self.opts.invocaciones_con_tiempos {
+            return Ok(());
+        }
         for i in 0..MAXMASCOTAS as usize {
             let mi = self.users[ui as usize].mascotas_index[i];
             if mi > 0 {

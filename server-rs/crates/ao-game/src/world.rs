@@ -448,6 +448,23 @@ pub struct GameOptions {
     /// D-416 (pedido del dueño): `/MOD <nick> ORO` acepta hasta `MAXORO` (90 millones) en vez
     /// de menos de 5 millones (Protocol.bas:7941); hay hechizos que cuestan 3 millones.
     pub mod_oro_hasta_maxoro: bool,
+    /// D-429 (reporte del dueño, "la mascota no toma bien los objetivos"): el familiar ataca
+    /// primero lo que ataca el dueño (antes que a lo que lo ataca a él), un hechizo de área
+    /// deja como atacada la criatura elegida (no la última que tocó) y, al morir o sacarse un
+    /// NPC, las mascotas que lo tenían de objetivo lo sueltan (si no, perseguían al NPC que
+    /// reaparecía con el mismo índice). El VB6 no tiene familiares.
+    pub familiar_sigue_objetivo: bool,
+    /// D-430 (pedido del dueño): el llamado al familiar tarda 5 s (antes 3) y las demás
+    /// invocaciones 3 s (antes instantáneas), no se encadenan, las criaturas invocadas duran 60
+    /// s y, si matan una invocación o el familiar, hay que esperar 15 s para volver a invocar
+    /// (`invocaciones.rs`). El VB6 invoca al instante y la invocación dura `IntervaloInvocacion`
+    /// tics del timer del juego.
+    pub invocaciones_con_tiempos: bool,
+    /// D-431 (reporte del dueño, "hay NPCs que se buggean y hitean 2 seguidos"): entre dos
+    /// golpes o hechizos del mismo NPC pasa al menos `IntervaloNpcPuedeAtacar`, contado por NPC.
+    /// En el VB6 `npcataca_Timer` habilita a todos a la vez: un NPC que pegó justo antes volvía
+    /// a pegar en el tic siguiente de la IA.
+    pub npc_golpe_sin_doble: bool,
 }
 
 impl Default for GameOptions {
@@ -556,6 +573,9 @@ impl Default for GameOptions {
             posiciones_validas: false,
             hechizos_npc_variados: false,
             mod_oro_hasta_maxoro: false,
+            familiar_sigue_objetivo: false,
+            invocaciones_con_tiempos: false,
+            npc_golpe_sin_doble: false,
         }
     }
 }
@@ -645,6 +665,8 @@ pub struct World {
     /// D-145: durante un hechizo de área ya se dijeron las palabras mágicas (no se repiten por
     /// cada objetivo).
     pub palabras_dichas: bool,
+    /// D-430: se está terminando una invocación con tiempo (se tira de verdad).
+    pub terminando_invocacion: bool,
     /// D-250: portales planares en curso.
     pub portales: Vec<crate::hechizos_portal::Portal>,
     /// D-175..D-179: chat global, retos y subasta en curso.
@@ -724,6 +746,7 @@ impl World {
             guilds: Vec::new(),
             gmb: Default::default(),
             palabras_dichas: false,
+            terminando_invocacion: false,
             portales: Vec::new(),
             sociales: Default::default(),
             torneos: Default::default(),

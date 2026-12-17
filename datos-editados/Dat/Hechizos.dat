@@ -686,7 +686,7 @@ Target=3
 [HECHIZO25]
 Nombre=Apocalipsis
 ' D-360: la Desc decía 50-90.
-Desc=Causa 80 a 85 puntos de daño en un area de cuatro tiles.
+Desc=Causa 80 a 85 puntos de daño.
 PalabrasMagicas=Rahma Nañarak O'al
 HechizeroMsg=Has lanzado Apocalipsis sobre
 TargetMsg=lanzo Apocalipsis sobre vos.
@@ -704,8 +704,6 @@ ManaRequerido=950
 StaRequerido=120
 
 Target=3
-HechizoDeArea=1
-AreaEfecto=4
 Afecta=3
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -2706,8 +2704,8 @@ HechizeroMsg=Has lanzado Cometa de hielo sobre
 TargetMsg=lanzo Cometa de hielo sobre vos.
 PropioMsg=Has lanzado Cometa de hielo sobre ti.
 Tipo=1
-WAV=26
-Particle=91
+WAV=83
+FXgrh=55
 loops=0
 Resis=1
 
@@ -3623,8 +3621,8 @@ HechizeroMsg=Has lanzado Lanza de hielo sobre
 TargetMsg=lanzo Lanza de hielo sobre vos.
 PropioMsg=Has lanzado Lanza de hielo sobre ti.
 Tipo=1
-WAV=26
-Particle=91
+WAV=83
+FXgrh=55
 loops=0
 Resis=1
 

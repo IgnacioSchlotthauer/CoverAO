@@ -162,8 +162,9 @@ Gorro Arcano), gráficos 32715–32718, archivo 19128.bmp.
 
 Prueba de calidad y costo antes de pagar PixelLab. Lo generado está registrado en
 `cliente-editado/` y lo arma `server-rs/tools/graficos_nuevos/prueba_pixellab.py` (no llama a la
-API: usa las salidas guardadas en `pixellab/prueba/`). **Falta darlo de alta en `obj.dat` y
-`Hechizos.dat`.**
+API: usa las salidas guardadas en `pixellab/prueba/`). Dado de alta en D-434 como el **set
+Glacial** (objetos 1764–1766, Cometa de hielo y Lanza de hielo con el FX 55; ver
+PLAN-PROGRESION-LENTA.md).
 
 | qué | número | archivo | cómo |
 |---|---|---|---|
@@ -172,6 +173,7 @@ API: usa las salidas guardadas en `pixellab/prueba/`). **Falta darlo de alta en 
 | Espada Glacial en la mano | Anim **33** (`armas.dat`), gráficos 23826–23851 | 19144.bmp | ARMA1 recoloreada + inpaint fuerte (en la práctica, un recoloreo) |
 | Ícono de la espada | GrhIndex **23866** | 19145.bmp | bitforge 32×32 (ícono 562 como estilo) |
 | Estallido Glacial (efecto) | FX **55** (`fxs.ind`), gráficos 23852–23864 | 19146.bmp | pixflux con sólo texto (10 cuadros en una hoja), ordenados/escalados/apagados en código |
+| Armadura de Escamas Glaciales (Bajos) (cuerpo corto, D-434) | cuerpo **511**, gráficos 23867–23892 | 19147.bmp | sin PixelLab: recoloreo del cuerpo 254 (el corto del 281) con la paleta del 510, mangas azul noche (`graficos_nuevos/glacial_bajos.py`) |
 
 - Los números de gráfico van en un **hueco** del cliente (23774–24999 está libre): después del
   32731 quedaban 36. `ao-recursos::nuevos::agregar` acepta ahora números en huecos y rearma

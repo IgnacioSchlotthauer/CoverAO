@@ -131,6 +131,9 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         posiciones_validas: cfg.compat.posiciones_validas,
         hechizos_npc_variados: cfg.compat.hechizos_npc_variados,
         mod_oro_hasta_maxoro: cfg.compat.mod_oro_hasta_maxoro,
+        familiar_sigue_objetivo: cfg.compat.familiar_sigue_objetivo,
+        invocaciones_con_tiempos: cfg.compat.invocaciones_con_tiempos,
+        npc_golpe_sin_doble: cfg.compat.npc_golpe_sin_doble,
         mapa_duelo: cfg.compat.mapa_duelo,
         mapa_death: cfg.compat.mapa_death,
     };

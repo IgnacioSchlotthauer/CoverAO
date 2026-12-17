@@ -81,8 +81,8 @@ primero lo de tienda (1–40), después lo que agrega lo fabricado (Sacro, 30–
 | Cuerpo a cuerpo (Guerrero, Gladiador, Mercenario, Paladín) | cuerpo | 1 6 8 10 13 15 18 20 23 25 28 30 33 35 38 40 | 30 34 38 40–46 50 |
 | | casco | 6 9 12 16 18 21 24 27 30 33 35 38 40 | 30 33 36 40 42 45 50 |
 | | escudo | 1 2 6 9 12 16 18 21 24 27 30 33 35 38 40 | 30 34 38 42 44 47 50 |
-| | arma | 1 6 9 10 12 15 16 20 23 25 28 30 35 38 40 | 28 30 32 35 40 45 |
-| Asesino / Ladrón | cuerpo | 1 6 8 10 13 15 18 20 23 25 28 30 33 35 38 40 | 30 35 40 45 |
+| | arma | 1 6 9 10 12 15 16 20 23 25 28 30 35 38 40 | 28 30 32 35 40 43 45 |
+| Asesino / Ladrón | cuerpo | 1 6 8 10 13 15 18 20 23 25 28 30 33 35 38 40 | 30 35 40 43 45 |
 | | daga | 1 6 9 12 16 18 21 24 27 30 33 35 38 40 | 30 35 40 45 |
 | Cazador | arco | 1 6 10 13 16 19 22 25 28 31 34 37 40 | 45 |
 | | flechas | 1 6 9 12 15 18 21 24 | — |
@@ -148,7 +148,7 @@ clase, `MinELV` = nivel) cuesta lo mismo que dice la tabla.
 
 ## Equipo nuevo
 
-Objetos 1615–1718 y 1761–1763 (los de tienda, en todas las ciudades principales; los Sacro, sólo fabricados; el precio de un Sacro es el valor de venta al NPC). Pergaminos 1719–1760.
+Objetos 1615–1718, 1761–1763 y el set Glacial 1764–1766 (D-434; los de tienda, en todas las ciudades principales; los Sacro, sólo fabricados; el precio de un Sacro es el valor de venta al NPC). Pergaminos 1719–1760.
 
 | ID | Objeto | Lugar | Clases | Nivel | Def./golpe | Precio | Dónde |
 |---|---|---|---|---|---|---|---|
@@ -256,6 +256,9 @@ Objetos 1615–1718 y 1761–1763 (los de tienda, en todas las ciudades principa
 | 1716 | Escudo de León +3 | escudo | Clérigo, Guerrero, Asesino, Gladiador, Paladín, Cazador, Nigromante, Mercenario | 43 | 17–18 | $2.600 | Sacro: herrería 89 (360 LingH, 110 LingP, 20 LingO) |
 | 1717 | Escudo de León +4 | escudo | Clérigo, Guerrero, Asesino, Gladiador, Paladín, Cazador, Nigromante, Mercenario | 48 | 18–19 | $2.800 | Sacro: herrería 94 (400 LingH, 130 LingP, 40 LingO) |
 | 1718 | Escudo Bendecido | escudo | Clérigo, Guerrero, Gladiador, Paladín, Cazador, Mercenario | 47 | 22–23 | $2.700 | Sacro: herrería 93 (440 LingH, 170 LingP, 40 LingO) |
+| 1764 | Armadura de Escamas Glaciales *(set Glacial, D-434)* | cuerpo | Asesino, Ladrón | 43 | 42–45 | $3.000 | Sacro: sastrería 97 (1000 PielLobo, 500 PielOsoPardo, 700 PielOsoPolar) |
+| 1765 | Armadura de Escamas Glaciales (Bajos) *(set Glacial, D-434)* | cuerpo | Asesino, Ladrón | 43 | 42–45 | $3.000 | Sacro: sastrería 97 (1000 PielLobo, 500 PielOsoPardo, 700 PielOsoPolar) |
+| 1766 | Espada Glacial *(set Glacial, D-434)* | arma | Guerrero, Asesino, Ladrón, Gladiador, Paladín, Mercenario | 43 | 21–26 | $3.500 | Sacro: herrería 98 (450 LingH, 400 LingP, 200 LingO) |
 | 1761 | Armadura de Cuero Endurecido (Bajos) | cuerpo | Clérigo, Guerrero, Asesino, Ladrón, Bardo, Druida, Gladiador, Paladín, Cazador, Nigromante, Mercenario | 6 | 15–15 | $5.000 | Sastre del Gremio (todas las ciudades) |
 | 1762 | Túnica Ceremonial (Bajos) | cuerpo | Mago, Clérigo, Bardo, Druida, Nigromante | 12 | 15–21 | $14.000 | Sastre del Gremio (todas las ciudades) |
 | 1763 | Túnica Infernal (Bajos) | cuerpo | Mago, Clérigo, Bardo, Druida, Nigromante | 20 | 22–26 | $20.500 | Sastre del Gremio (todas las ciudades) |
@@ -273,3 +276,23 @@ Objetos 1615–1718 y 1761–1763 (los de tienda, en todas las ciudades principa
   `los_bajos_tambien_mejoran_la_ropa_cada_5_niveles_hasta_40`,
   y los de antes (`la_tienda_nunca_supera_al_sacro_del_mismo_nivel`,
   `todo_lo_del_plan_se_compra_o_se_fabrica`, …).
+- `equipamiento.rs` (D-434): `el_set_glacial_existe_se_fabrica_y_usa_sus_graficos`.
+
+## Set Glacial (D-434)
+
+Los gráficos de la prueba de PixelLab (armadura, espada y efecto de hielo) son ahora un **Sacro
+intermedio de nivel 43**, sólo fabricado:
+
+- **Armadura de Escamas Glaciales** (1764, cuerpo 510) y su versión **(Bajos)** (1765, cuerpo 511,
+  recoloreo del 254 con la paleta del 510: `graficos_nuevos/glacial_bajos.py`): Asesino y Ladrón,
+  defensa 42–45. Entre la Armadura de Cuero de Wyvern (40, 41–44) y la de Cuero Endurecido
+  (RM +10) (45, 42–46, que además da resistencia mágica): un escalón más en la escalera fabricada
+  (30 35 40 **43** 45). Se cose (sastrería 97) con mucha piel de oso polar.
+- **Espada Glacial** (1766, arma 33 en la mano): Guerrero, Gladiador, Paladín y Mercenario (y
+  Asesino y Ladrón, para completar el set), golpe 21–26. Entre la Maza Sagrada (40, 20–25) y el
+  Martillo del Juicio (45, 22–27): escalón 43 en la escalera fabricada de cuerpo a cuerpo. La
+  forja el herrero (herrería 98).
+- Ninguna supera al Sacro siguiente ni la vende un NPC; ninguna pieza de tienda las supera.
+- El efecto **Estallido Glacial** (FX 55) lo usan **Cometa de hielo** (106, caza del Mago, 34) y
+  **Lanza de hielo** (142, PvP del Mago, 25), con el sonido de Dardo de escarcha (WAV 83), en vez de
+  la partícula prestada de Tempestad. El balance no cambia.

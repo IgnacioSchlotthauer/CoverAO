@@ -1,7 +1,7 @@
 ' Ropa que cose el sastre (skill Sastrería, con el Costurero equipado y pieles)
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumObjs=31
+NumObjs=33
 
 [Obj1] ' Vestimentas de Hombre
 Index=31
@@ -96,3 +96,9 @@ Index=1710
 
 [Obj31] ' Gorro Rúnico
 Index=1714
+
+[Obj32] ' Armadura de Escamas Glaciales
+Index=1764
+
+[Obj33] ' Armadura de Escamas Glaciales (Bajos)
+Index=1765

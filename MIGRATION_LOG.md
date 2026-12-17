@@ -4604,3 +4604,121 @@ Mismo pedido que D-432. Antes la tienda daba algo nuevo cada 5–6 niveles (D-41
   `oficios_v09.rs`: la sastrería tiene 31 recetas (antes 22).
 - Docs: `PLAN-PROGRESION-LENTA.md` (nuevo), notas en `PLAN-EQUIPAMIENTO.md`, `PLAN-HECHIZOS.md` y
   `AUDITORIA-HECHIZOS.md`, tablas de `PROGRESION-CLASES.md` y `GUIA-PROGRESION.pdf` regenerados.
+
+## D-429 — El familiar ataca lo que ataca el dueño (`[compat] familiar_sigue_objetivo`)
+
+Reporte del dueño: "la mascota no toma bien los objetivos a cuál hacerles daño; cuando tiro
+Apocalipsis a veces le pega a 2 NPCs al mismo tiempo". Tres causas:
+
+- **Prioridad al revés**: el familiar libre iba primero contra la criatura que atacaba al dueño y
+  recién después contra la que el dueño atacaba. Con la opción va primero contra la que ataca el
+  dueño (`npc_atacado`) y se queda con ella hasta que muere o se va (como antes, no cambia de
+  objetivo mientras pelea).
+- **El área lo desviaba**: Apocalipsis tiene `HechizoDeArea=1`/`AreaEfecto=4` en `Hechizos.dat`
+  (también el `Servidor/Dat` de este repo; el VB6 no leía el campo y era de un objetivo; en V0.9
+  el 25 no tiene área). Desde D-145 pega a todas las criaturas a 2 baldosas de la elegida: eso es
+  "le pega a 2 NPCs". Además, cada criatura tocada pasaba por `NPCAtacado` y la última quedaba
+  como `npc_atacado`, así que el familiar iba contra la del costado. Con la opción, al terminar el
+  área la atacada es la elegida. **Pendiente de datos** (no se tocó `datos-editados`): para que
+  Apocalipsis sea de un objetivo como en el CoverAO original, sacar `HechizoDeArea=1` y
+  `AreaEfecto=4` del `[HECHIZO25]` y cambiar su `Desc` ("Causa 80 a 85 puntos de daño."). La
+  tormenta del elemental de fuego familiar (área propia, D-351) también puede verse como "dos a la
+  vez".
+- **Índices reusados**: al morir un NPC sólo se soltaban las mascotas del que lo mató; el
+  familiar (y las mascotas de otros) seguían con `target_npc` apuntando al índice, que el respawn
+  reusa enseguida: salían a perseguir a la criatura nueva. Con la opción, `QuitarNPC` suelta ese
+  objetivo en todos los NPCs (las mascotas vuelven con su amo).
+
+Prueba: `invocaciones_y_golpes.rs` (`el_familiar_ataca_lo_que_ataca_el_duenio`,
+`el_familiar_no_persigue_al_que_reaparece_en_el_indice_del_muerto`,
+`apocalipsis_y_el_objetivo_del_familiar`; reproducen cada bug con la opción apagada).
+
+## D-430 — Invocaciones con tiempo de casteo, duración y espera tras morir (`[compat] invocaciones_con_tiempos`)
+
+Pedido del dueño: "no tiene cds para castear invocaciones, lo que provoca que pueda castear un
+montón juntas; tienen que tener una duración y un tiempo de casteo, subirle al de la mascota a 5
+segundos y el de las invocaciones a 3, con máxima duración de 60 segundos, y una vez que muere
+tiene que esperar 15 segundos para volver a castear una invocación". `ao-game/src/invocaciones.rs`:
+
+- **Casteo**: el llamado al familiar tarda 5 s (antes 3) y las invocaciones (`Tipo=4`:
+  elementales, Implorar ayuda, Sirviente invisible, esqueletos...) 3 s (antes instantáneas).
+  Moverse, recibir daño o morir las cortan, como el llamado al familiar. Las palabras mágicas se
+  dicen al empezar y el maná se cobra al terminar (si ya no alcanza, no sale).
+- **Sin encadenar**: mientras invoca no puede empezar otra ("Ya estás invocando.") y entre el
+  comienzo de una y el de la siguiente pasa al menos su tiempo, también si se cortó ("Debes
+  esperar N segundos para volver a invocar."). Con el máximo de mascotas (3) ni empieza ("No
+  puedes controlar más criaturas.").
+- **Duración**: cada criatura invocada dura 60 s por reloj y se desvanece ("Tu X se desvanece.");
+  reemplaza el `TiempoExistencia` de `IntervaloInvocacion` (1001 tics de 40 ms ≈ 40 s, que sólo
+  corrían con el dueño vivo). Desvanecerse no cuenta como muerte.
+- **Muerte**: si matan una invocación o el familiar, el dueño espera 15 s para invocar cualquier
+  cosa (criaturas o familiar): "X murió: debes esperar 15 segundos para volver a invocar.".
+
+Prueba: `invocaciones_y_golpes.rs` (`el_llamado_al_familiar_tarda_5_segundos`,
+`invocar_tarda_3_segundos_y_no_se_encadena`, `sin_la_opcion_invocar_es_instantaneo`,
+`las_invocaciones_duran_60_segundos`, `si_matan_la_invocacion_hay_que_esperar_15_segundos`,
+`si_matan_al_familiar_hay_que_esperar_15_segundos`).
+
+## D-431 — Un NPC no pega dos veces seguidas (`[compat] npc_golpe_sin_doble`)
+
+Reporte del dueño: "hay NPCs que vienen a hitear, se buggean y hitean 2 seguidos". Causa:
+`npcataca_Timer` (cada `IntervaloNpcPuedeAtacar` = 1600 ms) pone `CanAttack = 1` a todos los NPCs
+a la vez y la IA corre cada `IntervaloNpcAI` = 380 ms; un NPC que llega al lado y pega justo antes
+del reinicio vuelve a pegar en el tic siguiente de la IA (380 ms después). Con la opción cada NPC
+anota cuándo pegó o tiró un hechizo y sólo se habilita cuando pasó su intervalo desde ese
+momento (lo habilita la IA o el timer, lo que llegue primero). Los golpes quedan cada 1600 ms
+como mínimo; como la IA corre cada 380 ms, en la práctica cada 1900 ms (antes 1520–1900, con
+dobles de 380).
+
+Prueba: `invocaciones_y_golpes.rs::un_npc_no_pega_dos_veces_seguidas` (un zombie al lado durante
+60 s; con la opción apagada reproduce el golpe doble de 380 ms). `guardias.rs`: como cada guardia
+cuenta su intervalo y ya no esperan juntos al reinicio global, dos guardias contra el mago 40
+intercalan los golpes y el segundo turno llega a los 2,3–2,7 s (antes 3,0–3,4): el piso de
+`un_nivel_40_con_equipo_de_tienda_da_pelea` baja a 2 s. `familiares.rs`, `mascotas.rs` y
+`hechizos_por_clase::todos_los_hechizos_de_cada_clase` siguen probando el llamado de 3 s, el
+`TiempoInvocacion` por tics y las invocaciones al instante con `invocaciones_con_tiempos = false`.
+
+## D-434 — Set Glacial: los gráficos de la prueba de PixelLab como Sacro de nivel 43
+
+Pedido del dueño al ver la prueba de PixelLab (armadura, espada y efecto de hielo): *"quedó muy
+buena, hay que darle nombre, estadísticas y todo"*.
+
+- **Armadura de Escamas Glaciales** (1764, cuerpo 510, ícono 23865) y **(Bajos)** (1765, cuerpo
+  511): Asesino y Ladrón, nivel 43, defensa 42–45, $3.000 de venta al NPC. Se cose: sastrería 97
+  con 1000 pieles de lobo, 500 de oso pardo y 700 de oso polar (`ObjSastre.dat`, 33 recetas). Va
+  entre la Armadura de Cuero de Wyvern (40, 41–44) y la de Cuero Endurecido (RM +10) (45, 42–46 y
+  resistencia mágica): la escalera fabricada de Asesino y Ladrón queda 30 35 40 **43** 45.
+- **Espada Glacial** (1766, arma 33 en la mano, ícono 23866): Guerrero, Gladiador, Paladín,
+  Mercenario, Asesino y Ladrón, nivel 43, golpe 21–26, $3.500. La forja el herrero: herrería 98
+  con 450 hierro, 400 plata y 200 oro (`ArmasHerrero.dat`, 35). Entre la Maza Sagrada (40, 20–25)
+  y el Martillo del Juicio (45, 22–27): escalón 43 en la escalera fabricada de cuerpo a cuerpo.
+  Sin efecto especial (el servidor no implementa armas que congelen).
+- Las dos son **Sacro** (sólo fabricadas, ningún NPC las vende): mejoran a lo de tienda y al Sacro
+  anterior sin pasar al siguiente, así que no se rompe ninguna escalera. Las tres tienen `Texto=`
+  (la ayuda del objeto en el cliente).
+- **Cuerpo corto 511** sin PixelLab: recoloreo del cuerpo 254 (el de la Armadura de Cuero
+  Endurecido (Bajos), corto del 281 del que salió el 510) con la paleta del 510 y mangas azul
+  noche (`server-rs/tools/graficos_nuevos/glacial_bajos.py`): `cliente-editado/Graficos/19147.bmp`,
+  gráficos 23867–23892 en el mismo hueco de la prueba, `cuerpos-nuevos.txt`.
+- **Estallido Glacial** (FX 55): **Cometa de hielo** (106, caza del Mago, nivel 34) y **Lanza de
+  hielo** (142, PvP del Mago, 25) dejan la partícula prestada de Tempestad (91) y usan
+  `FXgrh=55` con el sonido de Dardo de escarcha (`WAV=83`). Daño, maná y skill sin cambios.
+- **Espada de Tierra** (984): tenía `Anim=33`, que no existía en el cliente (`NumArmas=32`) y
+  ahora es la Espada Glacial; pasa a la espada común (`Anim=4`). Quedan sin arreglar dos
+  referencias a armas que el cliente no tiene: Espada de Aire (1192, `Anim=36`) y Espada de Oro
+  (1259, `Anim=37`); si se agregan armas 36–37 en `armas-nuevas.txt` habría que cambiarlas antes.
+- `NumOBJs=1766`. Test nuevo `equipamiento::el_set_glacial_existe_se_fabrica_y_usa_sus_graficos`
+  (objetos, cuerpos 510/511, arma 33 sólo en la espada, íconos, que se fabrican y no se venden,
+  nivel, descripción, defensa y golpe entre tienda/Sacro anterior y el Sacro siguiente, clases, y
+  el FX 55 en los dos hechizos); `oficios_v09`: la sastrería tiene 33 recetas.
+- Docs: `PLAN-PROGRESION-LENTA.md` (escaleras y sección "Set Glacial"), `PLAN-EQUIPAMIENTO.md`,
+  `GRAFICOS-NUEVOS.md`; `PROGRESION-CLASES.md` (tablas) y `GUIA-PROGRESION.pdf` regenerados. La
+  "Guía de mi clase" del juego toma el set sola en el próximo parche del cliente.
+
+## D-435 — Apocalipsis vuelve a ser de un solo objetivo
+
+El dueño reportó que Apocalipsis le pegaba a dos criaturas a la vez. En el VB6 de este repo
+`HechizoDeArea`/`AreaEfecto` nunca se leían (un solo objetivo), y en CoverAO V0.9 el hechizo
+25 no tiene área; el área apareció al respetar ese campo con D-145. Se borran
+`HechizoDeArea=1` y `AreaEfecto=4` de `[HECHIZO25]` en `datos-editados/Dat/Hechizos.dat` y la
+`Desc` pasa a "Causa 80 a 85 puntos de daño.". Daño, maná y skill no cambian.

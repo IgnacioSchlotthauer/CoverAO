@@ -669,6 +669,93 @@ fn todo_lo_del_plan_se_compra_o_se_fabrica() {
     assert!(mal.is_empty(), "{}", mal.join("\n"));
 }
 
+/// D-434: el set Glacial (los gráficos de la prueba de PixelLab: cuerpo 510 y su versión para
+/// bajos 511, arma en la mano 33, íconos 23865 y 23866, efecto 55) es contenido de verdad: la
+/// armadura (alta y para bajos) se cose y la espada se forja, ninguna se vende, las dos son de
+/// nivel 43 y mejoran a la tienda sin pasar al Sacro siguiente; Cometa de hielo y Lanza de hielo
+/// usan el Estallido Glacial.
+#[test]
+fn el_set_glacial_existe_se_fabrica_y_usa_sus_graficos() {
+    let w = mundo();
+    let com = comerciantes(&w);
+    let vend = vendidos_en(&com, None);
+    let d = &w.data;
+    let buscar = |nombre: &str| -> (i16, &ObjData) {
+        let v: Vec<(i16, &ObjData)> = objetos(&w).filter(|(_, o)| o.name.trim() == nombre).collect();
+        assert_eq!(v.len(), 1, "{nombre}: {} objetos", v.len());
+        v[0]
+    };
+    let (ia, alta) = buscar("Armadura de Escamas Glaciales");
+    let (ib, baja) = buscar("Armadura de Escamas Glaciales (Bajos)");
+    let (ie, espada) = buscar("Espada Glacial");
+    assert_eq!((ia, ib, ie), (1764, 1765, 1766));
+    // Gráficos.
+    assert_eq!((alta.ropaje, alta.grh_index, alta.raza_enana), (510, 23865, 0));
+    assert_eq!((baja.ropaje, baja.grh_index, baja.raza_enana), (511, 23865, 1));
+    assert_eq!((espada.weapon_anim, espada.grh_index, espada.obj_type), (33, 23866, ot::OT_WEAPON));
+    // Las listas están en cp1252: alcanza con leer los números.
+    // Nadie más usa el arma 33 en la mano (la Espada de Tierra la tenía sin que existiera).
+    let con_33: Vec<i16> = objetos(&w).filter(|(_, o)| o.obj_type == ot::OT_WEAPON && o.weapon_anim == 33).map(|(i, _)| i).collect();
+    assert_eq!(con_33, vec![ie], "armas con Anim=33");
+    let lista = |f: &str| String::from_utf8_lossy(&std::fs::read(raiz().join("cliente-editado").join(f)).unwrap()).into_owned();
+    let tiene = |f: &str, n: &str| lista(f).lines().any(|l| l.trim_start().starts_with(&format!("{n}=")));
+    assert!(tiene("cuerpos-nuevos.txt", "510") && tiene("cuerpos-nuevos.txt", "511"), "faltan los cuerpos 510/511");
+    assert!(tiene("armas-nuevas.txt", "33") && tiene("fxs-nuevos.txt", "55"), "falta el arma 33 o el efecto 55");
+    for g in ["23865", "23866"] {
+        assert!(tiene("graficos-nuevos.txt", g), "falta el gráfico {g}");
+    }
+    // Se fabrican (con receta visible), no se venden, tienen descripción y nivel 43.
+    assert!(d.obj_sastre.contains(&ia) && d.obj_sastre.contains(&ib), "la armadura no la cose el sastre");
+    assert!(d.armas_herrero.contains(&ie), "la espada no la forja el herrero");
+    for (i, o) in [(ia, alta), (ib, baja), (ie, espada)] {
+        assert!(!vend.contains(&i), "{} se vende", o.name);
+        assert_eq!(o.min_elv, 43, "{}", o.name);
+        assert!(!o.texto.trim().is_empty(), "{} sin descripción", o.name);
+    }
+    assert!(alta.sk_sastreria > 0 && alta.sk_sastreria <= 100 && alta.piel_oso_polar > 0);
+    assert!(espada.sk_herreria > 0 && espada.sk_herreria <= 100 && espada.ling_h + espada.ling_p + espada.ling_o > 0);
+    // Misma defensa y clases en la versión para bajos.
+    assert_eq!((alta.min_def, alta.max_def, alta.clase_prohibida_v09), (baja.min_def, baja.max_def, baja.clase_prohibida_v09));
+    // La armadura: Asesino y Ladrón (altos y bajos); mejor que la tienda y que el Sacro anterior,
+    // peor que lo mejor que se fabrica para el 50.
+    let tienda = vendidos_en_ciudades(&com);
+    let fab = fabricables(&w);
+    for clase in [class::ASESINO, class::LADRON] {
+        for (bajo, o) in [(false, alta), (true, baja)] {
+            assert!(ropa_para(o, clase, 43, bajo), "clase {clase} bajos={bajo} no la viste");
+            let t = mejor(tienda.iter().filter_map(|&i| w.obj(i).ok()).filter(|x| ropa_para(x, clase, 43, bajo)));
+            let antes = mejor(fab.iter().filter(|&&i| i != ia && i != ib).filter_map(|&i| w.obj(i).ok()).filter(|x| ropa_para(x, clase, 42, bajo)));
+            // El tope es el de los altos (para bajos no hay pieza de 45).
+            let despues = mejor(fab.iter().filter(|&&i| i != ia && i != ib).filter_map(|&i| w.obj(i).ok()).filter(|x| ropa_para(x, clase, 50, false)));
+            assert!(def(o) > t && def(o) > antes && def(o) < despues, "clase {clase} bajos={bajo}: {} vs tienda {t}, antes {antes}, 50 {despues}", def(o));
+        }
+    }
+    for clase in [class::GUERRERO, class::PALADIN, class::MAGO, class::CLERIGO] {
+        assert!(!ropa_para(alta, clase, 50, false), "clase {clase} viste la armadura glacial");
+    }
+    // La espada: las clases de espada; mejor que la tienda y peor que el Sacro de 45.
+    for clase in [class::GUERRERO, class::GLADIADOR, class::PALADIN, class::MERCENARIO] {
+        assert!(sirve(espada, clase, Ranura::Arma), "clase {clase} no usa la espada glacial");
+        let mejor_arma = |set: &BTreeSet<i16>, nivel: u8| {
+            set.iter().filter(|&&i| i != ie).filter_map(|&i| w.obj(i).ok()).filter(|o| sirve(o, clase, Ranura::Arma) && o.min_elv <= nivel).map(|o| valor(o, Ranura::Arma)).fold(0.0f64, f64::max)
+        };
+        let v = valor(espada, Ranura::Arma);
+        let (t, antes, despues) = (mejor_arma(&tienda, 43), mejor_arma(&fab, 42), mejor_arma(&fab, 45));
+        assert!(v > t && v > antes && v < despues, "clase {clase}: espada {v} vs tienda {t}, antes {antes}, 45 {despues}");
+    }
+    for clase in [class::ASESINO, class::LADRON] {
+        assert!(espada.clase_prohibida_v09.iter().all(|&c| c != clase), "clase {clase} no puede usar la espada");
+    }
+    for clase in [class::MAGO, class::CLERIGO, class::CAZADOR, class::NIGROMANTE] {
+        assert!(espada.clase_prohibida_v09.contains(&clase), "clase {clase} puede usar la espada");
+    }
+    // El efecto: Cometa de hielo y Lanza de hielo.
+    for nombre in ["Cometa de hielo", "Lanza de hielo"] {
+        let sp = d.spells.spells.iter().find(|s| s.nombre.trim() == nombre).unwrap_or_else(|| panic!("falta {nombre}"));
+        assert_eq!(sp.fx_grh, 55, "{nombre}");
+    }
+}
+
 /// Lista los comerciantes del mundo cargado, con sus mapas.
 #[test]
 #[ignore]

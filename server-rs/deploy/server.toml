@@ -75,7 +75,7 @@ correo = true                    # correo de V0.9 en los buzones con el cliente 
 retos = true                     # /RETAR nick [oro]: duelo 1 contra 1 con apuesta en la sala de duelos (D-178)
 subastas = true                  # el Subastador atiende /SUBASTAR y /OFERTAR; objetos y oro se entregan por correo (D-179)
 quests = true                    # misiones de Dat/Quests.dat con los gobernadores y la ventana del cliente nuevo; avance en el charfile (D-190)
-familiares = true                # familiar de mago, druida y cazador como Expansiones: "Llamado al familiar" (3 s), niveles, panel, Veterinaria (D-350)
+familiares = true                # familiar de mago, druida y cazador como Expansiones: "Llamado al familiar" (3 s; 5 s con invocaciones_con_tiempos), niveles, panel, Veterinaria (D-350)
 torneos = true                   # torneos 1 contra 1 por eliminación en la sala de duelos: /TORNEO (GM), /PARTICIPAR, premio y anuncios (D-195)
 torneo_cada_minutos = 240        # cada cuántos minutos se abre solo un torneo; 0 = sólo los de los GMs (D-196)
 amigos = true                    # lista de amigos de V0.9: /AMIGOS, /ADDAMIGO, /DELAMIGO, /AMSG, aviso al entrar y salir, panel del cliente nuevo (D-205)
@@ -108,6 +108,9 @@ usar_sin_expulsar = true         # usar objetos más rápido que el intervalo se
 mod_oro_hasta_maxoro = true      # /MOD ORO acepta hasta 90 millones (MAXORO) en vez de menos de 5 millones (D-416)
 nudillos_paralizan = true        # el golpe con nudillos puede paralizar (jugadores y NPCs); el Bardo con más probabilidad (D-411)
 posiciones_validas = true        # respawn y warps nunca sobre un usuario ni en una baldosa bloqueada; al entrar y cada segundo se corrige (D-422)
+familiar_sigue_objetivo = true   # el familiar ataca lo que ataca el dueño; el área no lo desvía; suelta a los NPC muertos (D-429)
+invocaciones_con_tiempos = true  # llamado al familiar 5 s, invocaciones 3 s y no se encadenan; duran 60 s; 15 s de espera si las matan (D-430)
+npc_golpe_sin_doble = true       # un NPC no pega dos veces en menos de IntervaloNpcPuedeAtacar (D-431)
 hechizos_npc_variados = true     # las criaturas tiran sobre todo hechizos de daño; a lo sumo 1 control cada 4 y nunca sobre alguien ya paralizado (D-423)
 
 # [actualizaciones]

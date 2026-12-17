@@ -63,6 +63,8 @@ impl World {
         }
         // D-282: orco de la horda de una invasión.
         self.invasion_npc_muerto(ni, ui);
+        // D-430: si mataron una invocación o un familiar, su dueño espera para invocar.
+        self.invocacion_muerta(ni);
         // D-350: un familiar queda incapacitado.
         self.familiar_npc_muerto(ni);
         // D-281: facción del guardia antes de sacarlo del mapa.

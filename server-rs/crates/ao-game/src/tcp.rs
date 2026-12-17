@@ -1839,6 +1839,8 @@ impl World {
         u.nro_mascotas = 0;
         u.mascotas_index = [0; MAXMASCOTAS as usize];
         u.mascotas_type = [0; MAXMASCOTAS as usize];
+        // D-430 (no existe en el VB6).
+        u.invocacion = Default::default();
         u.banco_invent = BancoInventario::default();
         let cu = &mut u.com_usu;
         cu.acepto = false;
