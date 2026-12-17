@@ -1425,7 +1425,11 @@ impl World {
                             );
                         }
                         self.quitar_user_inv_item(ui, slot, 1)?;
-                        self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y);
+                        // D-420: el mismo efecto y sonido que el hechizo "Curar veneno" (1).
+                        match self.data.spells.get(HECHIZO_CURAR_VENENO).ok().cloned() {
+                            Some(sp) => self.fx_y_particula_pc(ui, &sp),
+                            None => self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y),
+                        }
                     }
                     7 if self.opts.pocion_violeta_cura_veneno => {
                         // D-072: el `Case 7` del VB6 (InvUsuario.bas:1152-1165) nunca saca la
@@ -2262,6 +2266,9 @@ pub fn porcentaje(total: i32, porc: i32) -> VbResult<i32> {
 }
 
 /// `Distancia` (Matematicas.bas:36).
+/// Hechizo "Curar veneno" de Hechizos.dat (D-420: efecto de la poción violeta).
+const HECHIZO_CURAR_VENENO: i32 = 1;
+
 pub fn distancia(a: WorldPos, b: WorldPos) -> i32 {
     (a.x as i32 - b.x as i32).abs()
         + (a.y as i32 - b.y as i32).abs()

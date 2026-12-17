@@ -326,6 +326,11 @@ fn violeta_cura_veneno_sin_estar_paralizado() {
     assert!(dice(&v, "curado del envenenamiento"), "{:?}", mensajes(&v));
     assert_eq!(s.w.users[s.ui as usize].flags.envenenado, 0);
     assert_eq!(s.cant(), 2);
+    // D-420: el mismo sonido y FX (2) que el hechizo "Curar veneno" (WAV 239 en
+    // datos-editados, como V0.9).
+    let wav = s.w.data.spells.get(1).unwrap().wav as u8;
+    assert!(v.iter().any(|p| matches!(p, ServerPacket::PlayWave { wave, .. } if *wave == wav)), "{v:?}");
+    assert!(v.iter().any(|p| matches!(p, ServerPacket::CreateFX { fx: 2, .. })), "{v:?}");
 }
 
 #[test]

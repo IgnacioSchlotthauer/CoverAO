@@ -4025,3 +4025,12 @@ Pedido del dueño ("como está ahora es muy lento"): `IntervaloPociones` de 500 
 (`datos-editados/Server.ini`) y el cliente nuevo no manda pociones a menos de 0,3 s
 (`app::INTERVALO_POCION`, también el auto-usar de los macros). El cliente VB6 a 125 ms por
 doble clic toma una cada 375 ms. Tests de `pociones.rs` actualizados.
+
+## D-420 — Sonido de Curar veneno y efecto de la poción violeta
+
+- `Cliente/Recursos/WAV/87.wav` es una copia exacta del 83 (Ráfaga ígnea), así que "Curar
+  veneno" (HECHIZO1, `WAV=87`) sonaba a fuego. CoverAO V0.9 usa `WAV=239`; se cambió en
+  `datos-editados/Dat/Hechizos.dat`.
+- La poción violeta (con `pocion_violeta_cura_veneno`) ahora muestra el mismo sonido y FX que el
+  hechizo "Curar veneno" en lugar del sonido de beber (pedido del dueño). Test en
+  `auditoria_items::violeta_cura_veneno_sin_estar_paralizado`.
