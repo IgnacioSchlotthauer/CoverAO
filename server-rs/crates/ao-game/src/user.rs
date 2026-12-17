@@ -211,6 +211,8 @@ impl UserStats {
 /// `UserFlags` (Declares.bas:981).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct UserFlags {
+    /// D-411: `GetTickCount` desde el que un golpe con nudillos puede volver a paralizarlo.
+    pub golpe_paraliza_hasta: u32,
     pub esta_empo: u8,
     pub muerto: u8,
     pub escondido: u8,

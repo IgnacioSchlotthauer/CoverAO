@@ -3894,3 +3894,59 @@ dueño). Test: `mundo::arreglos_d401_escaleras`.
   uso anotados en PLAN-MUNDO.md.
 - Pendientes que necesitan objetos nuevos en `obj.dat`: carteles en las entradas (M-50) y pirata
   de Orac (M-52).
+
+## D-410 — Armadura de facción desde el nivel 40 (`datos-editados/Dat/obj.dat`, `[compat] corregir_facciones`)
+
+Regla del dueño: *la armadura de facción se suele sacar después del nivel 40, después de matar a
+cierta cantidad de personajes*. Y después: *las jerarquías van de acuerdo a cuántos mataron de
+otras facciones; todavía no lo planifiqué, lo dejamos para después*. Así que sólo cambia el nivel;
+las muertes para enlistarse y las tablas de rango (`matadosArmada`/`matadosCaos`/`matadosMilicia`)
+quedan como estaban (pendiente en PLAN-EQUIPAMIENTO, "Armaduras de facción").
+
+- **Datos**: `MinELV` de las 100 armaduras de facción (1500–1593 y 1597–1602; Armada, Caos y
+  Milicia): 1.ª jerarquía 35 → **40**, 2.ª 40 → **43** (debajo del Sacro III, 44). Defensa sin
+  cambios (≈ Sacro II, D-390).
+- **Código** (con `corregir_facciones`, `ao-game/src/facciones.rs`): no se entrega una armadura
+  que todavía no se puede vestir. Al enlistarse (Armada y Milicia siguen en nivel 25, Caos en 40)
+  la ropa de 1.ª se da sólo si llega al nivel; si no, el noble avisa que la pida con `/RECOMPENSA`
+  al nivel 40. `/RECOMPENSA` (también en el rango máximo) entrega la que falta: la de 2.ª con el
+  rango de siempre (6; Milicia 4) y nivel 43, si no la de 1.ª con nivel 40, y avisa el nivel que
+  falta. No la repite si ya tiene una de ese ejército y jerarquía en el inventario o el banco (el
+  VB6 regalaba la de 2.ª en cada rango desde el 6). El intendente (`armaduras_faccion.rs`) pide
+  además el nivel ("Esta armadura es para el nivel N o más"), después del chequeo de rango. Sin la
+  opción, igual que el VB6.
+- **Tests**: `alineacion::armadura_de_faccion_desde_el_nivel_40` (nuevo: enlista a 25 sin
+  armadura, 39 no, 40 sí y una sola vez, rango 6 a 40 pendiente, 43 la da sin subir de rango y no
+  se repite en el 7), `alineacion::enlistarse_con_los_requisitos_de_v09` (la Milicia a 25 no recibe
+  la 1589 y la recibe con /RECOMPENSA a 40; el Ladrón de la Armada entra a 40),
+  `faltantes_imperium::armaduras_de_faccion_apenas_mejores_que_las_de_tienda` (40 / 43) y
+  `comprar_armadura_de_faccion_pide_ejercito_y_rango` (el intendente no vende a 39 ni la 2.ª a 40).
+- Docs: PLAN-EQUIPAMIENTO (tramos, tabla de facción, apéndice C12–C15, pendiente de rangos),
+  PROGRESION-CLASES (regenerada: hitos y línea de facción de cada clase).
+
+## D-411 — Los nudillos paralizan; el Bardo más (`[compat] nudillos_paralizan`, `Balance.dat`)
+
+Regla del dueño: *el Bardo con nudillos suele tener probabilidades de paralizar, al igual que
+todos, sólo que el Bardo tiene más probabilidades que el resto*.
+
+- **Fuente**: V0.9 `GolpeParalizaUsuario` / `GolpeParalizaNPC` (V09/SistemaCombate.bas:2204-2320,
+  llamados al impactar, :930 y :1225): sin arma (lucha libre, con o sin nudillos)
+  `Probabilidad = Wrestling × 0,2 + ELV × 0,66` contra `RandomNumber(1, 500)`, Gladiador y Bardo
+  contra `RandomNumber(1, 300)`. El VB6 de CoverAO no lo tiene (sólo los guantes de `DoHandInmo`,
+  25 %, y contra NPCs `Artes / 4` % con cualquier arma).
+- **Port** (`ao-game/src/combate.rs`, `nudillos_paralizan_usuario` / `nudillos_paralizan_npc`):
+  sólo pegando con nudillos (`NudiEqpObjIndex` y sin arma) y sólo el Bardo con el 300 (la regla
+  nombra sólo al Bardo; V0.9 también el Gladiador). Con 100 de Artes: nivel 40 9,3 % / 15,5 %,
+  nivel 50 10,6 % / 17,7 %. Jugadores: `IntervaloParalizado / 2` tics (10 s, como los guantes),
+  `ParalizeOK` y mensajes a los dos; el anillo antiparálisis (700) la rechaza. NPCs: los mismos
+  10 s en tics de IA (`IntervaloNpcAI`), salvo `AfectaParalisis`; se tira si no salió la parálisis
+  de Artes del VB6. Espera: no vuelve a paralizar con nudillos hasta 2 s después de terminada
+  (`golpe_paraliza_hasta` en `UserFlags` y `NpcFlags`), para que no se encadene.
+- **Balance**: matriz con la parálisis (`MATRIZ_REPS=8`): casi no mueve la tabla (el paralizado
+  sigue pegando). Bardo − Clérigo con ×1,7: +19/−2/+15/+4/+6 (promedio +8,4); con 1,4: +3,0; con
+  1,2: −4,6. `ModDañoWrestling` del Bardo **1,7 → 1,4** en `datos-editados/Dat/Balance.dat`: el
+  Bardo con nudillos queda en 54–73 % sin pociones (antes 60–74 %), a la altura del Clérigo, y
+  sigue prefiriendo los nudillos (×1,4 contra ×0,75 con arma). MATRIZ-COMBATE "Después de 2.7".
+- **Test**: `formulas_combate::nudillos_paralizan_y_el_bardo_mas` (tasas de 20.000 golpes del
+  Guerrero 10,6 % y el Bardo 17,7 % con 100 de Artes a nivel 50, sin opción o sin nudillos nada,
+  duración, espera de 2 s, anillo, NPC e inmunes).

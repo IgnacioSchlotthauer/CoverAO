@@ -803,6 +803,8 @@ impl World {
                     "Tu golpe ha dejado inmóvil a la criatura",
                     font::INFO,
                 );
+            } else {
+                self.nudillos_paralizan_npc(ui, ni);
             }
         } else {
             let p = self.users[ui as usize].pos;
@@ -957,6 +959,7 @@ impl World {
             }
             self.do_hurtar(atacante, victima)?;
             self.do_hand_inmo(atacante, victima)?;
+            self.nudillos_paralizan_usuario(atacante, victima)?;
             self.desarmar(atacante, victima)?;
             self.user_dano_user(atacante, victima)?;
         } else {
@@ -1647,6 +1650,92 @@ impl World {
             self.write_console_msg(1, vic, "¡El golpe ha Paralizado!", font::INFO);
         }
         Ok(())
+    }
+
+    /// D-411: ¿pega con nudillos? (`otNudillos` equipados en `NudiEqpObjIndex` y sin arma,
+    /// como en `CalcularDaño`).
+    fn pega_con_nudillos(&self, ui: i16) -> bool {
+        let inv = &self.users[ui as usize].invent;
+        inv.weapon_eqp_obj_index == 0
+            && inv.nudi_eqp_index > 0
+            && self
+                .obj(inv.nudi_eqp_index)
+                .map(|o| o.obj_type == ao_data::consts::obj_type::OT_NUDILLOS)
+                .unwrap_or(false)
+    }
+
+    /// D-411 (regla del dueño: con nudillos todos pueden paralizar, el Bardo más que el
+    /// resto). Probabilidad de V0.9 (`GolpeParalizaUsuario`, V09/SistemaCombate.bas:2254):
+    /// `Artes Marciales × 0,2 + nivel × 0,66` sobre `RandomNumber(1, 500)`, el Bardo sobre
+    /// 300 (V0.9 también el Gladiador, que acá no: la regla nombra sólo al Bardo). Con 100 de
+    /// skill: nivel 40 9,3 % / 15,5 %, nivel 50 10,6 % / 17,7 %.
+    fn golpe_nudillos_paraliza(&mut self, ui: i16) -> bool {
+        if !self.opts.nudillos_paralizan || !self.pega_con_nudillos(ui) {
+            return false;
+        }
+        let u = &self.users[ui as usize];
+        let prob = self.skill_of(ui, skill::ARTES) as f64 * 0.2 + u.stats.elv as f64 * 0.66;
+        let tope = if u.clase == class::BARDO as i32 { 300 } else { 500 };
+        (self.rng.random_number(1, tope) as f64) <= prob
+    }
+
+    /// D-411: golpe con nudillos a un jugador. La parálisis dura como la de los guantes
+    /// (`IntervaloParalizado / 2` tics de 40 ms, 10 s) y no se repite hasta 2 s después de
+    /// terminada. El anillo antiparálisis (`SUPERANILLO`) la rechaza como al hechizo.
+    pub fn nudillos_paralizan_usuario(&mut self, ui: i16, vic: i16) -> VbResult<()> {
+        let ahora = self.get_tick_count();
+        {
+            let v = &self.users[vic as usize];
+            if v.flags.paralizado == 1
+                || v.flags.muerto == 1
+                || ahora < v.flags.golpe_paraliza_hasta
+                || v.invent.anillo_eqp_obj_index == SUPERANILLO
+            {
+                return Ok(());
+            }
+        }
+        if !self.golpe_nudillos_paraliza(ui) {
+            return Ok(());
+        }
+        let tics = cint(self.data.server_ini.intervalos.intervalo_paralizado as f64 / 2.0)?;
+        {
+            let u = &mut self.users[vic as usize];
+            u.flags.paralizado = 1;
+            u.counters.paralisis = tics;
+            u.flags.golpe_paraliza_hasta = ahora.wrapping_add(tics.max(0) as u32 * 40 + 2000);
+        }
+        self.write(vic, &ServerPacket::ParalizeOK);
+        self.write_console_msg(1, ui, "¡Tu golpe con nudillos ha paralizado a tu oponente!", font::FIGHT);
+        self.write_console_msg(1, vic, "¡El golpe con nudillos te ha paralizado!", font::INFO);
+        Ok(())
+    }
+
+    /// D-411: golpe con nudillos a un NPC (`GolpeParalizaNPC`, V09/SistemaCombate.bas:2204).
+    /// Los mismos 10 s, en tics de IA (`IntervaloNpcAI`), salvo los inmunes (`AfectaParalisis`).
+    pub fn nudillos_paralizan_npc(&mut self, ui: i16, ni: i16) {
+        let ahora = self.get_tick_count();
+        {
+            let n = &self.npcs[ni as usize];
+            if !n.flags.npc_active
+                || n.flags.paralizado == 1
+                || n.flags.inmovilizado == 1
+                || n.flags.afecta_paralisis != 0
+                || ahora < n.flags.golpe_paraliza_hasta
+            {
+                return;
+            }
+        }
+        if !self.golpe_nudillos_paraliza(ui) {
+            return;
+        }
+        let ms = self.data.server_ini.intervalos.intervalo_paralizado.max(0) as i32 / 2 * 40;
+        let ai = self.data.server_ini.intervalos.timer_ai.max(1);
+        let n = &mut self.npcs[ni as usize];
+        n.flags.paralizado = 1;
+        n.flags.inmovilizado = 0;
+        n.contadores.paralisis = (ms / ai).clamp(1, i16::MAX as i32) as i16;
+        n.flags.golpe_paraliza_hasta = ahora.wrapping_add(ms as u32 + 2000);
+        self.write_console_msg(1, ui, "Tu golpe con nudillos ha paralizado a la criatura.", font::INFO);
     }
 
     /// `Desarmar` (Trabajo.bas:1492).

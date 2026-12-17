@@ -67,6 +67,8 @@ pub struct NpcCounters {
 /// `NPCFlags`.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct NpcFlags {
+    /// D-411: `GetTickCount` desde el que un golpe con nudillos puede volver a paralizarlo.
+    pub golpe_paraliza_hasta: u32,
     pub afecta_paralisis: u8,
     pub domable: i16,
     pub respawn: u8,

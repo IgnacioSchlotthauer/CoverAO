@@ -410,6 +410,11 @@ pub struct GameOptions {
     /// echar al cliente nuevo (el VB6 echa al 20.º seguido, modNuevoTimer.bas:179). El
     /// cliente VB6 sigue con la expulsión.
     pub usar_sin_expulsar: bool,
+    /// D-411 (regla del dueño): el golpe con nudillos puede paralizar (jugadores y NPCs) a
+    /// cualquier clase, al Bardo con más probabilidad. Fórmula de V0.9
+    /// (`GolpeParalizaUsuario`/`GolpeParalizaNPC`): `skill × 0,2 + nivel × 0,66` sobre 500
+    /// (Bardo sobre 300).
+    pub nudillos_paralizan: bool,
 }
 
 impl Default for GameOptions {
@@ -509,6 +514,7 @@ impl Default for GameOptions {
             combate_sincronizado: false,
             errores_combate: false,
             usar_sin_expulsar: false,
+            nudillos_paralizan: false,
         }
     }
 }

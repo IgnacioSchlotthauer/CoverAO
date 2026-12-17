@@ -273,9 +273,49 @@ Los mismos datos sin nudillos (`MATRIZ_SIN_NUDILLOS=1 MATRIZ_SIN_RAZAS=1`, 780 c
   entre los mejores, siendo además la clase de apoyo con 36 de maná por nivel. Los nudillos no
   tienen restricción de clase (como en V0.9) y el ×1,7 de `Balance.dat` es dato original, así que
   no se tocó: **decisión del dueño** (propuestas: `ModDañoWrestling` del Bardo 1,7 → 1,2, o
-  prohibirle los nudillos con `CP` en 1331–1333).
+  prohibirle los nudillos con `CP` en 1331–1333). Decidido en 2.7: los nudillos paralizan y el
+  Bardo más que el resto; su ×1,7 baja a 1,4 (D-411).
 - El resto (Clérigo, Guerrero, Druida y Mercenario bajan 3–8 puntos) es el efecto de tener dos
   rivales más fuertes en la tabla, no un cambio propio.
+
+## Después de 2.7 (nudillos que paralizan y Bardo, D-411)
+
+Regla del dueño: *el Bardo con nudillos suele tener probabilidades de paralizar, al igual que
+todos, sólo que el Bardo tiene más probabilidades que el resto*. Con `[compat]
+nudillos_paralizan` el golpe con nudillos que impacta puede paralizar (fórmula de V0.9
+`GolpeParalizaUsuario`/`GolpeParalizaNPC`: `Artes × 0,2 + nivel × 0,66` sobre 500, el Bardo sobre
+300; con 100 de Artes a nivel 50, 10,6 % y 17,7 %), 10 s, sin repetir hasta 2 s después. Corridas
+completas (`MATRIZ_REPS=8`, 822 celdas, ~30 s en release cada una) con la parálisis prendida.
+
+% total de la fila sin pociones (con pociones entre paréntesis). Con el `ModDañoWrestling` del
+Bardo original (1,7):
+
+| nivel | Mago | Cler | Guer | Ases | Ladr | Bard | Drui | Glad | Pala | Caza | Merc | Nigr |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 35 (11) | 55 (50) | 61 (72) | 65 (50) | 15 (38) | 74 (77) | 28 (10) | 68 (75) | 46 (65) | 76 (86) | 43 (58) | 35 (12) |
+| 15 | 28 (16) | 67 (50) | 62 (77) | 70 (46) | 2 (0) | 65 (55) | 38 (24) | 55 (85) | 72 (80) | 70 (88) | 42 (52) | 34 (25) |
+| 30 | 21 (0) | 57 (52) | 71 (66) | 64 (68) | 4 (11) | 72 (65) | 44 (23) | 53 (86) | 74 (85) | 78 (76) | 28 (34) | 38 (29) |
+| 40 | 21 (0) | 57 (36) | 72 (78) | 67 (62) | 3 (9) | 61 (60) | 22 (21) | 65 (80) | 72 (79) | 79 (84) | 46 (52) | 30 (28) |
+| 50 | 16 (5) | 61 (41) | 69 (77) | 66 (65) | 4 (17) | 67 (64) | 25 (18) | 62 (72) | 76 (73) | 88 (93) | 40 (48) | 26 (28) |
+
+La parálisis casi no mueve la tabla (Bardo 61–74 %, igual que en 2.6): en un duelo cuerpo a
+cuerpo el paralizado sigue pegando y lanzando; lo que pierde es moverse (huir, perseguir o tomar
+distancia). Bardo menos Clérigo: +19, −2, +15, +4, +6 (promedio +8). Con el ×1,7 sigue por encima
+del Clérigo, así que se probó bajarlo:
+
+| `ModDañoWrestling` Bardo | Bardo sin pociones (1/15/30/40/50) | con pociones | Bardo − Clérigo | promedio |
+|---|---|---|---|---|
+| 1,7 (original) | 74 / 65 / 72 / 61 / 67 | 77 / 55 / 65 / 60 / 64 | +19 / −2 / +15 / +4 / +6 | +8,4 |
+| **1,4 (queda)** | 73 / 59 / 68 / 54 / 62 | 74 / 43 / 52 / 49 / 53 | +17 / −10 / +10 / −3 / +1 | +3,0 |
+| 1,2 | 70 / 51 / 62 / 47 / 56 | 72 / 36 / 46 / 42 / 38 | +13 / −19 / +4 / −13 / −8 | −4,6 |
+
+- **Queda 1,4** (`datos-editados/Dat/Balance.dat`, `[MODDAÑOWRESTLING]`): el Bardo con nudillos
+  queda a la altura del Clérigo (a nivel 40–50 ±3 puntos) y sigue eligiendo los nudillos sobre las
+  armas (×1,4 contra ×0,75), con la parálisis como rasgo propio. Con 1,2 cae por debajo del Clérigo
+  en 15, 40 y 50. El nivel 1 sigue alto para todos los de golpe (se decide en uno o dos golpes).
+- El resto de las filas se mueve dentro del ruido de 8 duelos (±5).
+- Contra NPCs ya existía la parálisis por Artes Marciales del VB6 (`UsuarioAtacaNpc`,
+  `Artes / 4` %, con cualquier arma); la de los nudillos se tira si esa no salió.
 
 ## % de victorias por nivel
 

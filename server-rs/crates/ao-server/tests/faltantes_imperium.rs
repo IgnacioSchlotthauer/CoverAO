@@ -672,7 +672,8 @@ fn comprar(s: &mut Srv, conn: i32, ui: i16, num: i16, slot: u8) -> Vec<String> {
 fn armaduras_de_faccion_apenas_mejores_que_las_de_tienda() {
     // D-390 (regla del dueño): la ropa de facción le gana a lo mejor de la tienda y queda
     // por debajo del Sacro III, con las estadísticas del Sacro II: la 1.ª jerarquía entre el
-    // Sacro I y el II (nivel 35) y la 2.ª a la altura del Sacro II (nivel 40). Por tipo, en
+    // Sacro I y el II y la 2.ª a la altura del Sacro II. D-410 (regla del dueño: se consigue
+    // después del nivel 40): la 1.ª pide nivel 40 y la 2.ª 43 (antes 35 y 40). Por tipo, en
     // defensa promedio ×2 (mín + máx): tienda máxima pesada 79 (Placas Roja), liviana 74
     // (Armadura de Asesino), túnica 67 (Túnica de Druida); Sacro III pesada 105 (Dragón Azul),
     // liviana 88 (Cuero Endurecido RM +10), túnica 88 (Túnica Dorada, Sacro IV: no hay III).
@@ -690,7 +691,7 @@ fn armaduras_de_faccion_apenas_mejores_que_las_de_tienda() {
         assert!(o.valor > 0, "{i} sin precio");
         let segunda = o.name.contains("2ª");
         assert_eq!(o.jerarquia, if segunda { 2 } else { 1 }, "{i}");
-        assert_eq!(o.min_elv, if segunda { 40 } else { 35 }, "{i} {}", o.name);
+        assert_eq!(o.min_elv, if segunda { 43 } else { 40 }, "{i} {}", o.name);
         let prohibida = |c: u8| o.clase_prohibida_v09.contains(&c);
         let (tienda, sacro3) = if !prohibida(class::GUERRERO) {
             assert!(prohibida(class::MAGO) && prohibida(class::ASESINO), "{i} {}", o.name);
@@ -728,6 +729,12 @@ fn comprar_armadura_de_faccion_pide_ejercito_y_rango() {
         f.rango = 1;
         f.caos_matados = 20;
     }
+    // D-410: la 1.ª jerarquía pide nivel 40 (no se vende algo que no puede vestir).
+    s.w.users[a as usize].stats.elv = 39;
+    let v = comprar(&mut s, c1, a, 621, 5);
+    assert!(dice(&v, "Esta armadura es para el nivel 40 o más"), "{v:?}");
+    assert_eq!(cuantos(&s, a, 1548), 0);
+    s.w.users[a as usize].stats.elv = 40;
     let v = comprar(&mut s, c1, a, 621, 5);
     assert_eq!(cuantos(&s, a, 1548), 1, "{v:?}");
     assert!(s.w.users[a as usize].stats.gld < 1_000_000);
@@ -740,6 +747,10 @@ fn comprar_armadura_de_faccion_pide_ejercito_y_rango() {
     let v = comprar(&mut s, c1, a, 622, 5);
     assert!(dice(&v, "pedile tu recompensa"), "{v:?}");
     s.w.users[a as usize].faccion.rango = 6;
+    // Con el rango, la 2.ª todavía pide nivel 43.
+    let v = comprar(&mut s, c1, a, 622, 5);
+    assert!(dice(&v, "Esta armadura es para el nivel 43 o más"), "{v:?}");
+    s.w.users[a as usize].stats.elv = 43;
     let v = comprar(&mut s, c1, a, 622, 5);
     assert_eq!(cuantos(&s, a, 1570), 1, "{v:?}");
 

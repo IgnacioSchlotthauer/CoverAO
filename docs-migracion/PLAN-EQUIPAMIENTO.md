@@ -42,7 +42,8 @@ sólo cambiar `Name=` y queda a decisión del dueño. Defensa = promedio mín–
 
 Facciones (D-390, regla del dueño): **mejores que la tienda y peores que el Sacro III**, a la
 altura del Sacro II. La 1.ª jerarquía (pesadas 47, livianas 41, túnicas 37,5) queda entre el Sacro I
-y el II y pide **nivel 35**; la 2.ª (50 / 43 / 40) iguala al Sacro II y pide **nivel 40**. Se reparten
+y el II y pide **nivel 40**; la 2.ª (50 / 43 / 40) iguala al Sacro II y pide **nivel 43** (D-410,
+regla del dueño: la armadura de facción se consigue después del nivel 40; antes 35 y 40). Se reparten
 por tipo de ropa (pesada, liviana o túnica), no por clase: ninguna clase de túnica recibe una
 armadura pesada ni al revés. Su ventaja es que no se caen al morir.
 
@@ -338,19 +339,32 @@ equipo máximo de cada clase.
 | Sastre | 45 | Túnica de Absorción Mágica (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Celada (405, niv 18) | 15-20 | tienda | Escudo Arcano (1358, niv 25) | 7-7 | crafteo | Daga Infernal (740, niv 45) | 14-19 | crafteo |
 | Sastre | 50 | Túnica Dorada (519, niv 50) | 42-46 | crafteo | Túnica Dorada (Bajos) (518, niv 50) | 42-46 | Celada (405, niv 18) | 15-20 | tienda | Escudo Arcano (1358, niv 25) | 7-7 | crafteo | Daga Infernal (740, niv 45) | 14-19 | crafteo |
 
-### Armaduras de facción (aparte de la tabla, D-390)
+### Armaduras de facción (aparte de la tabla, D-390, D-410)
 
 | facción | rango | nivel | pesadas (Gue/Pal/Gla/Caz/Mer/Cle; Herrero) | livianas (Ase/Lad; Pes/Leñ/Min/Car) | túnicas (Mag/Cle/Bar/Dru/Nig; Sastre) | vende |
 |---|---|---|---|---|---|---|
-| Armada Real / Caos | 1.ª jerarquía | 35 | 45-49 | 39-43 | 35-40 | Intendente (621 Nix / 623 Orac) |
-| Armada Real / Caos | 2.ª jerarquía | 40 | 48-52 | 41-45 | 38-42 | Intendente Mayor (622 / 624) |
-| Milicia | 1.ª jerarquía | 35 | 45-49 (Vestimentas de Miliciano, 1588) | 39-43 (Armadura de Asesino Miliciano, 1599, nueva) | 35-40 (Túnica de Hechicero Miliciano, 1597, nueva) | Intendente de la Milicia (625 Illiandor) |
-| Milicia | 2.ª jerarquía | 40 | 48-52 (1590) | 41-45 (1601, nueva) | 38-42 (Túnica de Hechicero Miliciano de 2ª, 1592) | ídem |
+| Armada Real / Caos | 1.ª jerarquía | 40 | 45-49 | 39-43 | 35-40 | Intendente (621 Nix / 623 Orac) |
+| Armada Real / Caos | 2.ª jerarquía | 43 | 48-52 | 41-45 | 38-42 | Intendente Mayor (622 / 624) |
+| Milicia | 1.ª jerarquía | 40 | 45-49 (Vestimentas de Miliciano, 1588) | 39-43 (Armadura de Asesino Miliciano, 1599, nueva) | 35-40 (Túnica de Hechicero Miliciano, 1597, nueva) | Intendente de la Milicia (625 Illiandor) |
+| Milicia | 2.ª jerarquía | 43 | 48-52 (1590) | 41-45 (1601, nueva) | 38-42 (Túnica de Hechicero Miliciano de 2ª, 1592) | ídem |
 
 Referencias: Sacro I pesada 42–46,5, Sacro II 46,5–52 y Sacro III 52,5–55; livianas Pieles 40 (Sacro
 I) y Cuero Endurecido RM +10 44 (Sacro III); túnicas Absorción RM +15 35,5 (Sacro I), RM +5 40 (Sacro
 II), Dorada 44 (Sacro IV). Todas tienen versión para bajos y no se caen al morir.
 
+- **Nivel y entrega** (D-410, regla del dueño: *la armadura de facción se suele sacar después del
+  nivel 40, después de matar a cierta cantidad de personajes*). `MinELV` 40 la 1.ª jerarquía y 43
+  la 2.ª (por debajo del Sacro III, 44). Con `[compat] corregir_facciones` no se entrega ni se
+  vende una armadura que todavía no se puede vestir: el noble enlista igual que antes (Armada y
+  Milicia nivel 25, Caos 40, con sus muertes), pero la ropa de 1.ª llega con `/RECOMPENSA` al
+  nivel 40; la de 2.ª en el rango de siempre (6, la Milicia 4) y nivel 43. `/RECOMPENSA` entrega
+  la que falta (no la repite si está en el inventario o el banco; el VB6 regalaba la de 2.ª en
+  cada rango desde el 6) y avisa el nivel si todavía no llega. El intendente pide el nivel
+  además del ejército y el rango.
+- **Rangos y muertes: pendiente del plan del dueño.** *"Las jerarquías de facción van de acuerdo a
+  cuántos mataron de otras facciones; todavía no lo planifiqué, lo dejamos para después."* Las
+  muertes para enlistarse y las tablas de rango (`matadosArmada`/`matadosCaos`/`matadosMilicia`,
+  `ao-game/src/facciones.rs`) siguen como estaban; D-410 sólo agrega el nivel.
 - **Reparto** (`[compat] corregir_facciones`, `ao-game/src/facciones.rs`): cada clase recibe la de su
   clase en la Armada y el Caos (las 11 de `ropa_por_clase`); las que el VB6 no lista (Ladrón y
   trabajadores) reciben la de su tipo: la liviana del Asesino (Ladrón, Pescador, Leñador, Minero,
@@ -1893,10 +1907,10 @@ fabricación o en un vendedor). Defensa sugerida = promedio mín–máx del cuer
 | C9 | túnicas (Bajos) | túnica | Sacro II, 40 / Sacro III, 45 | 40 / 42 | sastrería | Absorción Mágica RM +5 corta; C4 corta | Absorción Mágica RM +15 (Bajos) (35,5) hasta la Dorada (Bajos) |
 | C10 | Asesino, Ladrón, Bardo (Bajos) | cuerpo liviano | Sacro III, 45 | 44 | herrería | Cuero Endurecido RM +10 corto | Armadura de Pieles (Bajos) (40) |
 | C11 | túnicas (Bajos) | túnica | 1–7 | 5–10 | sastre | Túnica de Aprendiz corta | ropa común de bajos (0–2) |
-| C12 | pesadas de la Milicia (+ Bajos) | cuerpo pesado | facción 1.ª y 2.ª, 35 / 40 | 45–49 / 48–52 | Intendente de la Milicia | placas naranjas y doradas | Vestimentas de Miliciano (1588, cuero naranja) y la 420/421 |
-| C13 | Milicia, todas | cuerpos de 2.ª jerarquía | facción 2.ª, 40 | ídem | Intendente de la Milicia | variante más ornamentada de la 1.ª | se repite el cuerpo de la 1.ª |
+| C12 | pesadas de la Milicia (+ Bajos) | cuerpo pesado | facción 1.ª y 2.ª, 40 / 43 | 45–49 / 48–52 | Intendente de la Milicia | placas naranjas y doradas | Vestimentas de Miliciano (1588, cuero naranja) y la 420/421 |
+| C13 | Milicia, todas | cuerpos de 2.ª jerarquía | facción 2.ª, 43 | ídem | Intendente de la Milicia | variante más ornamentada de la 1.ª | se repite el cuerpo de la 1.ª |
 | C14 | Asesino, Ladrón (Armada, Caos, Milicia) | cuerpo liviano de facción | facción 1.ª y 2.ª | 39–43 / 41–45 | intendentes | cuero azul (Armada), rojo y negro (Caos), naranja (Milicia) | la del Asesino de cada facción (420/421 en la Milicia) |
-| C15 | pesadas (Bajos), Armada Real | cuerpo pesado de 2.ª | facción 2.ª, 40 | 48–52 | Intendente Mayor | placas azules cortas | 323 (blanca y dorada) |
+| C15 | pesadas (Bajos), Armada Real | cuerpo pesado de 2.ª | facción 2.ª, 43 | 48–52 | Intendente Mayor | placas azules cortas | 323 (blanca y dorada) |
 
 Si se dibujan, los nombres pueden llevar el sufijo de tramo ("Armadura de Cuero Sacra", "Túnica
 Sacra III"), como pidió el dueño para lo que arman las profesiones.

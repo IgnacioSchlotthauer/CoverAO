@@ -451,6 +451,9 @@ pub struct Compat {
     /// No echar al cliente nuevo por usos de objetos adelantados (D-341).
     #[serde(default = "yes")]
     pub usar_sin_expulsar: bool,
+    /// El golpe con nudillos puede paralizar; el Bardo con más probabilidad (D-411).
+    #[serde(default = "yes")]
+    pub nudillos_paralizan: bool,
 }
 
 fn d_torneo_cada_minutos() -> i32 {
@@ -574,6 +577,7 @@ impl Default for Compat {
             combate_sincronizado: true,
             errores_combate: true,
             usar_sin_expulsar: true,
+            nudillos_paralizan: true,
         }
     }
 }

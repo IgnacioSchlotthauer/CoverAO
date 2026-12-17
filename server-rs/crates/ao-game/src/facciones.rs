@@ -3,6 +3,7 @@
 //! LeaveFaction). La expulsión y `QuitarItemsFaccionarios` viven en
 //! `muerte.rs`.
 
+use crate::armaduras_faccion::Ejercito;
 use crate::inv::{distancia, Obj};
 use crate::send::font;
 use crate::usuarios::{chat_over_head, VB_WHITE};
@@ -136,6 +137,104 @@ pub fn ropa_milicia_por_tipo(clase: i32, raza: i32, segunda: bool) -> i16 {
 fn suma(v: &[i16]) -> VbResult<i16> {
     v.iter()
         .try_fold(0i16, |a, &b| a.checked_add(b).ok_or(VbError::Overflow))
+}
+
+/// D-410 (`corregir_facciones`): qué pasó al querer entregar una ropa de facción.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum Entrega {
+    Dada,
+    YaLaTiene,
+    FaltaNivel(u8),
+}
+
+impl World {
+    /// D-410: ropa de 1.ª o 2.ª jerarquía de `e` que le toca a `ui` (la de su tipo, D-390).
+    fn ropa_de_ejercito(&self, ui: i16, e: Ejercito, segunda: bool) -> i16 {
+        let (c, z) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
+        match (e, segunda) {
+            (Ejercito::Armada, false) => self.ropa_clase(1544, c, z),
+            (Ejercito::Armada, true) => self.ropa_clase(1566, c, z),
+            (Ejercito::Caos, false) => self.ropa_clase(1500, c, z),
+            (Ejercito::Caos, true) => self.ropa_clase(1522, c, z),
+            (Ejercito::Milicia, s) => ropa_milicia_por_tipo(c, z, s),
+        }
+    }
+
+    /// D-410: ¿tiene (en el inventario o en el banco) alguna ropa de `e` de esa jerarquía?
+    fn tiene_ropa_de(&self, ui: i16, e: Ejercito, jerarquia: u8) -> bool {
+        let u = &self.users[ui as usize];
+        u.invent
+            .object
+            .iter()
+            .chain(u.banco_invent.object.iter())
+            .filter(|o| o.obj_index > 0)
+            .any(|o| {
+                self.ejercito_de_obj(o.obj_index) == Some(e)
+                    && self.obj(o.obj_index).map(|d| d.jerarquia).unwrap_or(0) == jerarquia
+            })
+    }
+
+    /// D-410: entrega la ropa si no la tiene y le da el nivel (`MinELV`: 40 la 1.ª, 43 la 2.ª).
+    fn entregar_ropa(&mut self, ui: i16, e: Ejercito, segunda: bool) -> Entrega {
+        let oi = self.ropa_de_ejercito(ui, e, segunda);
+        if oi <= 0 || self.tiene_ropa_de(ui, e, if segunda { 2 } else { 1 }) {
+            return Entrega::YaLaTiene;
+        }
+        let nivel = self.obj(oi).map(|o| o.min_elv).unwrap_or(0);
+        if nivel > self.users[ui as usize].stats.elv {
+            return Entrega::FaltaNivel(nivel);
+        }
+        self.dar_ropa(ui, oi);
+        let j = if segunda { "2ª" } else { "1ª" };
+        self.info(ui, &format!("Recibiste tu armadura de {j} Jerarquía."));
+        Entrega::Dada
+    }
+
+    /// D-410 (regla del dueño: la armadura de facción se consigue después del nivel 40 y de
+    /// matar cierta cantidad de personajes). Al enlistarse o al pedir `/RECOMPENSA` entrega la
+    /// ropa que corresponde y falta: la de 2.ª desde el rango que la da (6, la Milicia 4) y el
+    /// nivel 43; si no, la de 1.ª desde el nivel 40. Las muertes son las de enlistarse (1.ª) y
+    /// las de los rangos (2.ª). Sin el nivel no se entrega (no se carga una armadura que no se
+    /// puede vestir): se avisa y se entrega en la próxima `/RECOMPENSA`.
+    fn entregar_ropa_pendiente(&mut self, ui: i16, e: Ejercito) {
+        let mut aviso = Vec::new();
+        if self.users[ui as usize].faccion.rango >= e.rango_segunda() {
+            match self.entregar_ropa(ui, e, true) {
+                Entrega::FaltaNivel(n) => aviso.push(format!(
+                    "Tu armadura de 2ª Jerarquía te espera: volvé a pedir tu recompensa (/RECOMPENSA) cuando llegues a nivel {n}."
+                )),
+                _ => return,
+            }
+        }
+        match self.entregar_ropa(ui, e, false) {
+            Entrega::FaltaNivel(n) => aviso.push(format!(
+                "Tu armadura de 1ª Jerarquía te espera: volvé a pedir tu recompensa (/RECOMPENSA) cuando llegues a nivel {n}."
+            )),
+            Entrega::Dada | Entrega::YaLaTiene => {}
+        }
+        for m in aviso {
+            self.info(ui, &m);
+        }
+    }
+
+    /// Ropa al enlistarse. Con `corregir_facciones` (D-410), sólo con el nivel de la ropa;
+    /// devuelve `false` si queda pendiente (y ya avisó).
+    fn ropa_al_enlistarse(&mut self, ui: i16, e: Ejercito, ropa_vb6: i16) -> bool {
+        if !self.opts.corregir_facciones {
+            self.dar_ropa(ui, ropa_vb6);
+            return true;
+        }
+        match self.entregar_ropa(ui, e, false) {
+            Entrega::FaltaNivel(n) => {
+                self.info(
+                    ui,
+                    &format!("Tu armadura de 1ª Jerarquía te espera: pedila con /RECOMPENSA cuando llegues a nivel {n}."),
+                );
+                false
+            }
+            _ => true,
+        }
+    }
 }
 
 impl World {
@@ -337,8 +436,11 @@ impl World {
         self.enviar_char_status(ui);
         let (clase, raza) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
         let ropa = self.ropa_clase(1500, clase, raza);
-        self.dar_ropa(ui, ropa);
-        self.noble_dice(ui, "¡¡¡Bienvenido a la Horda del Caos!!!, aqui tienes tus vestimentas. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
+        if self.ropa_al_enlistarse(ui, Ejercito::Caos, ropa) {
+            self.noble_dice(ui, "¡¡¡Bienvenido a la Horda del Caos!!!, aqui tienes tus vestimentas. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
+        } else {
+            self.noble_dice(ui, "¡¡¡Bienvenido a la Horda del Caos!!! Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
+        }
         Ok(())
     }
 
@@ -432,8 +534,11 @@ impl World {
         } else {
             1588
         };
-        self.dar_ropa(ui, ropa);
-        self.noble_dice(ui, "Bienvenido a la Milicia Republicana, aqui tienes tu Armadura. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
+        if self.ropa_al_enlistarse(ui, Ejercito::Milicia, ropa) {
+            self.noble_dice(ui, "Bienvenido a la Milicia Republicana, aqui tienes tu Armadura. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
+        } else {
+            self.noble_dice(ui, "Bienvenido a la Milicia Republicana. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
+        }
         self.echar_de_clan_neutro(ui)?;
         if self.users[ui as usize].flags.navegando != 0 {
             self.refresh_char_status(ui)?;
@@ -510,8 +615,11 @@ impl World {
         self.enviar_char_status(ui);
         let (clase, raza) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
         let ropa = self.ropa_clase(1544, clase, raza);
-        self.dar_ropa(ui, ropa);
-        self.noble_dice(ui, "Bienvenido al Ejército Imperial, aqui tienes tus vestimentas. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
+        if self.ropa_al_enlistarse(ui, Ejercito::Armada, ropa) {
+            self.noble_dice(ui, "Bienvenido al Ejército Imperial, aqui tienes tus vestimentas. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
+        } else {
+            self.noble_dice(ui, "Bienvenido al Ejército Imperial. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
+        }
         self.echar_de_clan_neutro(ui)?;
         if self.users[ui as usize].flags.navegando != 0 {
             self.refresh_char_status(ui)?;
@@ -551,6 +659,9 @@ impl World {
     /// `RecompensaArmadaReal` (ModFacciones.bas:241).
     pub fn recompensa_armada_real(&mut self, ui: i16) -> VbResult<()> {
         if self.users[ui as usize].faccion.rango == 10 {
+            if self.opts.corregir_facciones {
+                self.entregar_ropa_pendiente(ui, Ejercito::Armada);
+            }
             return Ok(());
         }
         let f = &self.users[ui as usize].faccion;
@@ -560,7 +671,10 @@ impl World {
             f.milicianos_matados,
             f.republicanos_matados,
         ])?;
-        if let Some(r) = self.subir_rango(ui, 10, matados, matados_armada, "Criminales") {
+        let subio = self.subir_rango(ui, 10, matados, matados_armada, "Criminales");
+        if self.opts.corregir_facciones {
+            self.entregar_ropa_pendiente(ui, Ejercito::Armada);
+        } else if let Some(r) = subio {
             if r >= 6 {
                 let (c, z) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
                 let ropa = self.ropa_clase(1566, c, z);
@@ -573,6 +687,9 @@ impl World {
     /// `RecompensaMilicia` (ModFacciones.bas:297). Usa `matadosArmada` (R-060).
     pub fn recompensa_milicia(&mut self, ui: i16) -> VbResult<()> {
         if self.users[ui as usize].faccion.rango == 7 {
+            if self.opts.corregir_facciones {
+                self.entregar_ropa_pendiente(ui, Ejercito::Milicia);
+            }
             return Ok(());
         }
         let f = &self.users[ui as usize].faccion;
@@ -587,17 +704,15 @@ impl World {
         } else {
             matados_armada
         };
-        if let Some(r) = self.subir_rango(ui, 7, matados, umbral, "Criminales") {
+        let subio = self.subir_rango(ui, 7, matados, umbral, "Criminales");
+        if self.opts.corregir_facciones {
+            // D-390: la de su tipo (el Asesino ya no recibe la pesada y las clases sin `Case`,
+            // D-097, tampoco); D-410: con el nivel y sin repetirla.
+            self.entregar_ropa_pendiente(ui, Ejercito::Milicia);
+        } else if let Some(r) = subio {
             if r >= 4 {
                 let (c, z) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
-                // D-390 (`corregir_facciones`): la de su tipo; el Asesino ya no recibe la pesada
-                // y las clases sin `Case` (D-097) tampoco.
-                let ropa = if self.opts.corregir_facciones {
-                    ropa_milicia_por_tipo(c, z, true)
-                } else {
-                    ropa_milicia_alta(c, z)
-                };
-                self.dar_ropa(ui, ropa);
+                self.dar_ropa(ui, ropa_milicia_alta(c, z));
             }
         }
         Ok(())
@@ -606,6 +721,9 @@ impl World {
     /// `RecompensaCaos` (ModFacciones.bas:331).
     pub fn recompensa_caos(&mut self, ui: i16) -> VbResult<()> {
         if self.users[ui as usize].faccion.rango == 10 {
+            if self.opts.corregir_facciones {
+                self.entregar_ropa_pendiente(ui, Ejercito::Caos);
+            }
             return Ok(());
         }
         let f = &self.users[ui as usize].faccion;
@@ -628,7 +746,10 @@ impl World {
                 f.republicanos_matados,
             ])?
         };
-        if let Some(r) = self.subir_rango(ui, 10, matados, matados_caos, "enemigos") {
+        let subio = self.subir_rango(ui, 10, matados, matados_caos, "enemigos");
+        if self.opts.corregir_facciones {
+            self.entregar_ropa_pendiente(ui, Ejercito::Caos);
+        } else if let Some(r) = subio {
             if r >= 6 {
                 let (c, z) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
                 let ropa = self.ropa_clase(1522, c, z);

@@ -775,6 +775,93 @@ fn golpe_paralizante_de_artes_marciales() {
     assert_eq!(w.npcs[ni as usize].contadores.paralisis, iv);
 }
 
+/// D-411 (regla del dueño): con nudillos todos pueden paralizar y el Bardo más que el resto.
+/// V0.9 `GolpeParalizaUsuario`/`GolpeParalizaNPC` (V09/SistemaCombate.bas:2204-2320):
+/// `Artes × 0,2 + nivel × 0,66` sobre 500, el Bardo sobre 300. Con 100 y nivel 50: 53, es
+/// decir 10,6 % y 17,7 %. Parálisis de `IntervaloParalizado / 2` y 2 s más sin repetir; el
+/// anillo antiparálisis y `AfectaParalisis` la rechazan; sin nudillos o sin la opción, nada.
+#[test]
+fn nudillos_paralizan_y_el_bardo_mas() {
+    let mut w = mundo();
+    let (p, q) = lugar(&w);
+    let a = pj(&mut w, 1, class::GUERRERO, p);
+    let v = pj(&mut w, 2, class::GUERRERO, q);
+    let nudi = objeto(&mut w, ot::OT_NUDILLOS, |o| {
+        o.min_hit = 4;
+        o.max_hit = 4;
+    });
+    {
+        let u = &mut w.users[a as usize];
+        u.stats.user_skills[(skill::ARTES - 1) as usize] = 100;
+        u.stats.elv = 50;
+        u.invent.nudi_eqp_index = nudi;
+    }
+    let tasa = |w: &mut World, n: u32| {
+        let mut k = 0;
+        for _ in 0..n {
+            let u = &mut w.users[v as usize];
+            u.flags.paralizado = 0;
+            u.flags.golpe_paraliza_hasta = 0;
+            w.nudillos_paralizan_usuario(a, v).unwrap();
+            k += w.users[v as usize].flags.paralizado as u32;
+        }
+        k as f64 / n as f64
+    };
+    w.rng = VbRng::with_seed(7);
+    assert_eq!(tasa(&mut w, 2000), 0.0, "sin la opción");
+    w.opts.nudillos_paralizan = true;
+    let guerrero = tasa(&mut w, 20_000);
+    assert!((guerrero - 0.106).abs() < 0.01, "{guerrero}");
+    w.users[a as usize].clase = class::BARDO as i32;
+    let bardo = tasa(&mut w, 20_000);
+    assert!((bardo - 53.0 / 300.0).abs() < 0.012, "{bardo}");
+    // Sin nudillos (a mano limpia o con arma) no.
+    w.users[a as usize].invent.nudi_eqp_index = 0;
+    assert_eq!(tasa(&mut w, 2000), 0.0);
+    w.users[a as usize].invent.nudi_eqp_index = nudi;
+
+    // Duración y espera: hasta 2 s después de terminar no vuelve a paralizar.
+    let iv = w.data.server_ini.intervalos.intervalo_paralizado;
+    while w.users[v as usize].flags.paralizado == 0 {
+        w.nudillos_paralizan_usuario(a, v).unwrap();
+    }
+    assert_eq!(w.users[v as usize].counters.paralisis, cint(iv as f64 / 2.0).unwrap());
+    let hasta = w.users[v as usize].flags.golpe_paraliza_hasta;
+    assert_eq!(hasta, 10_000_000 + (iv as u32 / 2) * 40 + 2000);
+    w.users[v as usize].flags.paralizado = 0;
+    for _ in 0..500 {
+        w.nudillos_paralizan_usuario(a, v).unwrap();
+    }
+    assert_eq!(w.users[v as usize].flags.paralizado, 0, "en la espera");
+    // El anillo antiparálisis la rechaza.
+    w.users[v as usize].flags.golpe_paraliza_hasta = 0;
+    w.users[v as usize].invent.anillo_eqp_obj_index = 700;
+    assert_eq!(tasa(&mut w, 2000), 0.0);
+
+    // NPC: misma probabilidad, 10 s en tics de IA, y los inmunes no.
+    let ni = criatura(&mut w, WorldPos { x: q.x, y: q.y + 1, ..q });
+    let mut k = 0;
+    for _ in 0..20_000 {
+        let n = &mut w.npcs[ni as usize];
+        n.flags.paralizado = 0;
+        n.flags.golpe_paraliza_hasta = 0;
+        w.nudillos_paralizan_npc(a, ni);
+        k += w.npcs[ni as usize].flags.paralizado as u32;
+    }
+    let npc = k as f64 / 20_000.0;
+    assert!((npc - 53.0 / 300.0).abs() < 0.012, "{npc}");
+    let ai = w.data.server_ini.intervalos.timer_ai;
+    assert_eq!(w.npcs[ni as usize].contadores.paralisis as i32, (iv as i32 / 2 * 40) / ai);
+    w.npcs[ni as usize].flags.afecta_paralisis = 1;
+    for _ in 0..2000 {
+        let n = &mut w.npcs[ni as usize];
+        n.flags.paralizado = 0;
+        n.flags.golpe_paraliza_hasta = 0;
+        w.nudillos_paralizan_npc(a, ni);
+        assert_eq!(w.npcs[ni as usize].flags.paralizado, 0);
+    }
+}
+
 /// Experiencia en el muñeco de entrenamiento (`UsuarioAtacaPuesto`, SistemaCombate.bas:626-694):
 /// `ExpaDar = daño * 1.58396226415094 * 200` asignado a Long.
 #[test]

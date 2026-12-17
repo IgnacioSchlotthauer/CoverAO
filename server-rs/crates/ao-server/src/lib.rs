@@ -122,6 +122,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         combate_sincronizado: cfg.compat.combate_sincronizado,
         errores_combate: cfg.compat.errores_combate,
         usar_sin_expulsar: cfg.compat.usar_sin_expulsar,
+        nudillos_paralizan: cfg.compat.nudillos_paralizan,
         mapa_duelo: cfg.compat.mapa_duelo,
         mapa_death: cfg.compat.mapa_death,
     };

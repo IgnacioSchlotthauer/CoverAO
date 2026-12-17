@@ -748,13 +748,17 @@ fn enlistarse_con_los_requisitos_de_v09() {
     s.enviar(c, &ClientPacket::Enlist);
     let f = s.w.users[ui as usize].faccion;
     assert_eq!((f.milicia, f.republicano, f.rango), (1, 0, 1));
+    // D-410: a nivel 25 entra pero la armadura (nivel 40) queda pendiente.
+    assert!(!tiene(&s, ui, 1589) && !tiene(&s, ui, 1587));
     // D-097: enanos y gnomos reciben la 1589 "Vestimentas de Miliciano de 1ª Jerarquía
-    // (Bajos)" y no la 1587 imperial (ModFacciones.bas:128-132).
-    assert!(tiene(&s, ui, 1589) && !tiene(&s, ui, 1587));
+    // (Bajos)" y no la 1587 imperial (ModFacciones.bas:128-132); D-410: con /RECOMPENSA al
+    // llegar al nivel 40.
+    s.w.users[ui as usize].stats.elv = 40;
     // D-097: `RecompensaMilicia` con `matadosMilicia` (rango 1 → 20, ModFacciones.bas:580-594)
     // y no `matadosArmada` (25, :307). 15 no alcanza; 20 sí.
     s.enviar(c, &ClientPacket::Reward);
     assert_eq!(s.w.users[ui as usize].faccion.rango, 1);
+    assert!(tiene(&s, ui, 1589) && !tiene(&s, ui, 1587));
     s.w.users[ui as usize].faccion.armada_matados = 5;
     s.enviar(c, &ClientPacket::Reward);
     assert_eq!(s.w.users[ui as usize].faccion.rango, 2);
@@ -768,13 +772,68 @@ fn enlistarse_con_los_requisitos_de_v09() {
     s.bando(ui, Faccion::Real);
     {
         let u = &mut s.w.users[ui as usize];
-        u.stats.elv = 25;
+        u.stats.elv = 40;
         u.clase = ao_data::consts::class::LADRON as i32;
         u.faccion.renegados_matados = 15;
     }
     s.enviar(c, &ClientPacket::Enlist);
     assert_eq!(s.w.users[ui as usize].faccion.armada_real, 1);
     assert!(tiene(&s, ui, 1550) && !tiene(&s, ui, 1562));
+}
+
+/// D-410 (regla del dueño): la armadura de facción se consigue después del nivel 40. Las
+/// muertes y los rangos no cambian (el dueño los va a planificar): se entra a la Armada a
+/// nivel 25 con 15 muertes, pero la 1.ª jerarquía llega con /RECOMPENSA al nivel 40 y la 2.ª
+/// en el rango 6 (65 muertes) y nivel 43. Una sola vez cada una.
+#[test]
+fn armadura_de_faccion_desde_el_nivel_40() {
+    let mut s = Srv::nuevo("");
+    let (c, ui) = s.pj(1, "Legionario");
+    let jerek = s.npc(72, 60);
+    seleccionar(&mut s, ui, jerek);
+    s.bando(ui, Faccion::Real);
+    {
+        let u = &mut s.w.users[ui as usize];
+        u.stats.elv = 25;
+        u.clase = ao_data::consts::class::GUERRERO as i32;
+        u.raza = 1;
+        u.faccion.renegados_matados = 15;
+    }
+    let cuantas = |s: &Srv, obj: i16| {
+        s.w.users[ui as usize].invent.object.iter().filter(|o| o.obj_index == obj).count()
+    };
+    let m = s.enviar(c, &ClientPacket::Enlist);
+    assert_eq!(s.w.users[ui as usize].faccion.armada_real, 1);
+    assert_eq!(cuantas(&s, 1548), 0, "{m:?}");
+    assert!(m.iter().any(|x| x.contains("cuando llegues a nivel 40")), "{m:?}");
+
+    s.w.users[ui as usize].stats.elv = 39;
+    s.enviar(c, &ClientPacket::Reward);
+    assert_eq!(cuantas(&s, 1548), 0);
+    s.w.users[ui as usize].stats.elv = 40;
+    s.enviar(c, &ClientPacket::Reward);
+    assert_eq!(cuantas(&s, 1548), 1);
+    s.enviar(c, &ClientPacket::Reward);
+    assert_eq!(cuantas(&s, 1548), 1, "no se repite");
+
+    // Rango 6 (matadosArmada(5) = 65) a nivel 40: la 2.ª queda pendiente.
+    s.w.users[ui as usize].faccion.renegados_matados = 65;
+    let mut m = Vec::new();
+    for _ in 0..5 {
+        m = s.enviar(c, &ClientPacket::Reward);
+    }
+    assert_eq!(s.w.users[ui as usize].faccion.rango, 6);
+    assert_eq!(cuantas(&s, 1570), 0);
+    assert!(m.iter().any(|x| x.contains("cuando llegues a nivel 43")), "{m:?}");
+    // A nivel 43 la da aunque no suba de rango (el 7 pide 75), y una sola vez.
+    s.w.users[ui as usize].stats.elv = 43;
+    s.enviar(c, &ClientPacket::Reward);
+    assert_eq!(s.w.users[ui as usize].faccion.rango, 6);
+    assert_eq!(cuantas(&s, 1570), 1);
+    s.w.users[ui as usize].faccion.renegados_matados = 75;
+    s.enviar(c, &ClientPacket::Reward);
+    assert_eq!(s.w.users[ui as usize].faccion.rango, 7);
+    assert_eq!(cuantas(&s, 1570), 1, "el VB6 la regala en cada rango desde el 6");
 }
 
 #[test]

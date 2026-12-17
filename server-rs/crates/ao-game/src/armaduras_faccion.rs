@@ -2,7 +2,8 @@
 //! (`obj.dat` 1500-1593, `Real=1` / `Caos=1` / `Milicia=1`) se venden en los intendentes de
 //! cada ejército (NPC 621-625) a quien pertenece al ejército y tiene el rango: la 1ª con sólo
 //! estar enlistado (enlistarse ya pide muertes) y la 2ª desde el rango en el que el noble la
-//! regala (`RecompensaArmadaReal`/`RecompensaCaos` rango 6, `RecompensaMilicia` rango 4). El
+//! regala (`RecompensaArmadaReal`/`RecompensaCaos` rango 6, `RecompensaMilicia` rango 4). Con
+//! `corregir_facciones` (D-410) también el nivel de la armadura (40 la 1ª, 43 la 2ª). El
 //! regalo del VB6 al enlistarse y al subir de rango se mantiene; la venta sirve para reponerla
 //! y para tener la de otra raza o la otra de 2ª. Tampoco se pueden vender a un NPC (antes las
 //! de la Milicia sí: con `Valor` > 0 serían oro gratis).
@@ -113,13 +114,19 @@ impl World {
             self.info(ui, &m);
             return false;
         }
-        let jerarquia = self.obj(oi).map(|o| o.jerarquia).unwrap_or(1);
-        if jerarquia < 2 {
-            return true;
-        }
+        let (jerarquia, nivel) = self.obj(oi).map(|o| (o.jerarquia, o.min_elv)).unwrap_or((1, 0));
+        // D-410 (`corregir_facciones`): no se vende una armadura que todavía no puede vestir
+        // (`MinELV`: 40 la 1.ª jerarquía, 43 la 2.ª).
+        let elv = self.users[ui as usize].stats.elv;
+        let falta_nivel = self.opts.corregir_facciones && nivel > elv;
         let rango = self.users[ui as usize].faccion.rango;
         let req = e.rango_segunda();
-        if rango >= req {
+        if jerarquia < 2 || rango >= req {
+            if falta_nivel {
+                let m = format!("Esta armadura es para el nivel {nivel} o más (tenés el {elv}).");
+                self.info(ui, &m);
+                return false;
+            }
             return true;
         }
         let falta = self.umbral_rango(e, req) - self.matados_para_recompensa(ui, e);
