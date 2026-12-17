@@ -170,6 +170,7 @@ jobs:
             server-rs
             Servidor
             datos-editados
+            docs-migracion
             .github
 
       - name: Rust
