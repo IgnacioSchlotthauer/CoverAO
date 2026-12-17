@@ -504,11 +504,12 @@ fn sastreria_con_el_costurero() {
     let tunica = lista.iter().find(|r| r.index == 519).unwrap();
     let mats: Vec<(i16, i16)> = tunica.materiales.iter().map(|m| (m.obj, m.cantidad)).collect();
     // Las pieles por su nombre (V0.9 lee las dos de oso cruzadas).
-    assert_eq!(mats, vec![(414, 700), (415, 350), (1145, 70)]);
+    // Sacro IV (D-371): 1500 de lobo, 800 de oso pardo y 600 de oso polar.
+    assert_eq!(mats, vec![(414, 1500), (415, 800), (1145, 600)]);
     s.listo();
     s.enviar(&ClientPacket::CraftCarpenter { item: 519 });
     assert_eq!(s.cantidad(519), 1);
-    assert_eq!((s.cantidad(414), s.cantidad(415), s.cantidad(1145)), (1300, 650, 530));
+    assert_eq!((s.cantidad(414), s.cantidad(415), s.cantidad(1145)), (500, 200, 0));
     assert_eq!(s.w.users[ui as usize].stats.min_sta, 1000 - 50);
     // El carpintero sigue igual: la Flecha (480) por la misma vía necesita el serrucho.
     s.listo();

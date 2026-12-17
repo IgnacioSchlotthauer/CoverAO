@@ -670,20 +670,42 @@ fn comprar(s: &mut Srv, conn: i32, ui: i16, num: i16, slot: u8) -> Vec<String> {
 
 #[test]
 fn armaduras_de_faccion_apenas_mejores_que_las_de_tienda() {
+    // D-390 (regla del dueño): la ropa de facción le gana a lo mejor de la tienda y queda
+    // por debajo del Sacro III, con las estadísticas del Sacro II: la 1.ª jerarquía entre el
+    // Sacro I y el II (nivel 35) y la 2.ª a la altura del Sacro II (nivel 40). Por tipo, en
+    // defensa promedio ×2 (mín + máx): tienda máxima pesada 79 (Placas Roja), liviana 74
+    // (Armadura de Asesino), túnica 67 (Túnica de Druida); Sacro III pesada 105 (Dragón Azul),
+    // liviana 88 (Cuero Endurecido RM +10), túnica 88 (Túnica Dorada, Sacro IV: no hay III).
+    use ao_data::consts::class;
     let s = Srv::nuevo("");
     let d = &s.w.data;
-    for i in 1500..=1593 {
-        let o = d.objs.get(i).unwrap();
+    let mut cuantas = 0;
+    for i in 1500..=d.objs.num() {
+        let o = d.objs.get(i as i32).unwrap();
+        if o.real == 0 && o.caos == 0 && o.milicia == 0 {
+            continue;
+        }
+        cuantas += 1;
         assert_eq!(o.no_se_cae, 1, "{i} {} se cae al morir", o.name);
         assert!(o.valor > 0, "{i} sin precio");
         let segunda = o.name.contains("2ª");
         assert_eq!(o.jerarquia, if segunda { 2 } else { 1 }, "{i}");
-        let tunica = o.name.contains("Túnica") || o.name.contains("Nigromante");
-        let asesino = o.name.contains("Asesino");
-        // Mejor de tienda: Placas Roja 37-42, Armadura de Asesino 30-35, Túnica Arcana 30-35.
-        let tienda = if tunica || asesino { 35 } else { 42 };
-        assert!(o.max_def > tienda && o.max_def <= tienda + 8, "{i} {} {}", o.name, o.max_def);
+        assert_eq!(o.min_elv, if segunda { 40 } else { 35 }, "{i} {}", o.name);
+        let prohibida = |c: u8| o.clase_prohibida_v09.contains(&c);
+        let (tienda, sacro3) = if !prohibida(class::GUERRERO) {
+            assert!(prohibida(class::MAGO) && prohibida(class::ASESINO), "{i} {}", o.name);
+            (79, 105)
+        } else if !prohibida(class::ASESINO) {
+            assert!(prohibida(class::MAGO) && !prohibida(class::LADRON), "{i} {}", o.name);
+            (74, 88)
+        } else {
+            assert!(!prohibida(class::MAGO) && !prohibida(class::CLERIGO), "{i} {}", o.name);
+            (67, 88)
+        };
+        let prom = o.min_def as i32 + o.max_def as i32;
+        assert!(prom > tienda && prom < sacro3, "{i} {} {prom}", o.name);
     }
+    assert_eq!(cuantas, 100, "94 de 1500-1593 y 6 de la Milicia (1597-1602)");
     let vivos = npcs_en_el_mundo(&s);
     for (n, m) in [(621, 34), (622, 34), (623, 180), (624, 180), (625, 194)] {
         assert!(vivos.contains(&(n, m)), "falta el intendente {n} en el mapa {m}");

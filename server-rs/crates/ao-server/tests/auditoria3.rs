@@ -457,9 +457,10 @@ fn mercenarios_y_gladiadores_respetan_las_clases_prohibidas() {
         let s = &mut Srv::nuevo(compat);
         let (_c1, merc) = s.pj(1, "Merce", class::MERCENARIO);
         let (_c2, glad) = s.pj(2, "Glad", class::GLADIADOR);
-        // Túnica de Absorción Mágica (RM +5): CP2=DRAKKAR.
+        // Báculo del Deseo: CPn=DRAKKAR (la Túnica de Absorción Mágica RM +5, que se usaba
+        // antes, lleva desde D-370 los nombres de `LISTA_CLASES`).
         assert_eq!(
-            !s.w.clase_puede_usar_item(merc, 1091),
+            !s.w.clase_puede_usar_item(merc, 710),
             prohibido,
             "{compat:?}"
         );
@@ -469,9 +470,9 @@ fn mercenarios_y_gladiadores_respetan_las_clases_prohibidas() {
             prohibido,
             "{compat:?}"
         );
-        // Un mago sí puede la túnica.
+        // Un mago sí puede el báculo.
         let (_c3, mago) = s.pj(3, "Magito", class::MAGO);
-        assert!(s.w.clase_puede_usar_item(mago, 1091));
+        assert!(s.w.clase_puede_usar_item(mago, 710));
     }
 }
 

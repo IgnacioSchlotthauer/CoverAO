@@ -297,6 +297,9 @@ pub struct Compat {
     /// `/HOGAR` muerto y sin sacerdote seleccionado lleva al sacerdote del hogar (D-099).
     #[serde(default = "yes")]
     pub hogar_muerto_regresa: bool,
+    /// La runa deja en el medio de la ciudad de hogar (D-380).
+    #[serde(default = "yes")]
+    pub runa_centro_ciudad: bool,
     /// Equitación y Navegación suben por uso (D-100).
     #[serde(default = "yes")]
     pub skills_montar_navegar: bool,
@@ -521,6 +524,7 @@ impl Default for Compat {
             corregir_facciones: true,
             newbie_a_su_ciudad: true,
             hogar_muerto_regresa: true,
+            runa_centro_ciudad: true,
             skills_montar_navegar: true,
             hechizo_materializar: true,
             veterinaria_cura: true,

@@ -17,16 +17,26 @@
 //!   que la IA de mascotas (seguir al amo, `AiNpcAtacaNpc`, `SeguirAgresor`) lo maneja.
 //! - Se guarda en una sección nueva `[FAMILIAR]` del charfile; el resto queda como en el VB6.
 //! - El cliente viejo lo llama con el hechizo (no tiene el panel).
+//!
+//! D-351: varias clases eligen entre los tres elementales y la Ely (más el Fuego fatuo el mago y
+//! las bestias druida y cazador), una sola vez y con el familiar retirado (`/FAMILIAR TIPO n`
+//! o el panel). Cada criatura tiene habilidades que se suman o mejoran en los niveles 1, 15, 30
+//! y 39 ([`habilidades_activas`]), con hechizos de `Hechizos.dat` por número (daño, curación, FX y
+//! sonido del juego). Las descripciones son las de Expansiones (`locale_gui_es.ind`).
+//!
+//! D-352: las habilidades mejoran cada 3 niveles ([`mejoras`], [`Paso`]): en el 1, en cada
+//! múltiplo de 3 hasta el 48 y en el 50 cada criatura recibe algo concreto.
 
 use crate::inv::distancia;
 use crate::npc::tipo_ai;
-use crate::send::{font, SendTarget};
+use crate::send::{font, to_u8, SendTarget};
 use crate::sociales::NO_HABILITADO;
 use crate::usuarios::{chat_over_head, VB_WHITE};
 use crate::world::World;
 use ao_data::consts::{class, trigger};
 use ao_data::maps::WorldPos;
-use ao_protocol::extra::{estado_familiar, InfoFamiliar};
+use ao_data::spells::Hechizo;
+use ao_protocol::extra::{estado_familiar, HabilidadFamiliar, InfoFamiliar, OpcionFamiliar};
 use ao_protocol::{PaqueteExtra, ServerPacket};
 use vb6compat::ini::ProfileFile;
 use vb6compat::VbResult;
@@ -53,22 +63,469 @@ pub const NPC_ELEMENTAL_FUEGO: i16 = 128;
 pub const DISTANCIA_PERDIDO: i32 = 14;
 /// Distancia máxima a la que sale a pelear contra lo que ataca o atacó el dueño.
 pub const DISTANCIA_PELEA: i32 = 10;
+/// Alcance de los hechizos del familiar (D-351) y de "Provocar".
+pub const DISTANCIA_HECHIZO: i32 = 8;
+/// Aviso a una clase sin familiar.
+pub const SIN_FAMILIAR: &str = "Tu clase no tiene familiar: lo tienen magos, clérigos, bardos, nigromantes, druidas y cazadores.";
 /// Largo máximo del nombre.
 pub const MAX_NOMBRE: usize = 20;
 /// Color del canal MASCOTA (`FONTTYPE_FAMILIAR` de Expansiones, en negrita).
 pub const COLOR_MASCOTA: &str = "~132~219~130~1~0";
 
-/// Familiares que puede tener una clase; el primero es el que recibe al empezar.
+/// Plantillas de `NPCs.dat` de los familiares (`'FAMILIAR`).
+pub const NPC_FUEGO_FATUO: i16 = 126;
+pub const NPC_ELEMENTAL_AGUA: i16 = 127;
+pub const NPC_ELEMENTAL_TIERRA: i16 = 129;
+pub const NPC_TIGRE: i16 = 130;
+pub const NPC_OSO_PARDO: i16 = 131;
+pub const NPC_ELY: i16 = 132;
+pub const NPC_LOBO: i16 = 133;
+pub const NPC_ENT: i16 = 145;
+
+/// Los tres elementales y la Ely, en el orden de la pantalla de Expansiones
+/// (`locale_gui_es.ind`: Elemental De Fuego, De Agua, De Tierra, Ely).
+const MAGICOS: [i16; 4] = [NPC_ELEMENTAL_FUEGO, NPC_ELEMENTAL_AGUA, NPC_ELEMENTAL_TIERRA, NPC_ELY];
+
+/// Familiares que puede tener una clase; el primero es el que recibe al empezar (D-351).
+///
+/// La wiki de Expansiones (`wiki_domarmascotas.jpg`) da al mago los tres elementales, la Ely y
+/// el Fuego fatuo, y a cazador y druida lobo, oso pardo, ent y tigre; el dueño del juego
+/// recuerda que "varias clases" elegían entre los tres elementales y la Ely: se los damos
+/// también a las otras clases mágicas (clérigo, bardo, nigromante) y al druida además de sus
+/// bestias.
 pub fn tipos_de_clase(clase: u8) -> &'static [i16] {
     match clase {
-        // Elemental de fuego, de tierra, de agua, Ely y Fuego fatuo.
-        class::MAGO => &[128, 129, 127, 132, 126],
-        // Oso pardo, lobo, ent y tigre.
-        class::DRUIDA => &[131, 133, 145, 130],
-        // Lobo, tigre, oso pardo y ent.
-        class::CAZADOR => &[133, 130, 131, 145],
+        class::MAGO => &[NPC_ELEMENTAL_FUEGO, NPC_ELEMENTAL_AGUA, NPC_ELEMENTAL_TIERRA, NPC_ELY, NPC_FUEGO_FATUO],
+        class::CLERIGO | class::BARDO | class::NIGROMANTE => &MAGICOS,
+        class::DRUIDA => &[
+            NPC_OSO_PARDO,
+            NPC_LOBO,
+            NPC_ENT,
+            NPC_TIGRE,
+            NPC_ELEMENTAL_FUEGO,
+            NPC_ELEMENTAL_AGUA,
+            NPC_ELEMENTAL_TIERRA,
+            NPC_ELY,
+        ],
+        class::CAZADOR => &[NPC_LOBO, NPC_TIGRE, NPC_OSO_PARDO, NPC_ENT],
         _ => &[],
     }
+}
+
+/// Descripción de la criatura en la pantalla de elegir familiar de Expansiones
+/// (`locale_gui_es.ind`, renglones 271-288).
+pub fn descripcion_tipo(tipo: i16) -> &'static str {
+    match tipo {
+        NPC_ELEMENTAL_FUEGO => "Hecho de puro fuego, lanzará tormentas sobre tus contrincantes.",
+        NPC_ELEMENTAL_AGUA => "Con su cuerpo acuoso paralizará a tus enemigos.",
+        NPC_ELEMENTAL_TIERRA => "Sus fuertes brazos inmovilizarán cualquier criatura viviente.",
+        NPC_ELY => "Te protegerá constantemente con sus conjuros defensivos.",
+        NPC_FUEGO_FATUO => "Débil pero con gran poder mágico, siempre estará a tu lado.",
+        NPC_TIGRE => "Poseen grandes y filosas garras para atacar a tus oponentes.",
+        NPC_LOBO => "Astutos y arrogantes, su mordedura causa estragos en sus víctimas.",
+        NPC_OSO_PARDO => "Se caracterizan por ser territoriales y muy resistentes.",
+        NPC_ENT => "¡Esta robusta criatura te defenderá cual muro de piedra!",
+        _ => "",
+    }
+}
+
+/// Qué hace una habilidad del familiar (D-351).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Efecto {
+    /// Lanza el hechizo de daño a la criatura con la que pelea (la suya o la del dueño).
+    Dano,
+    /// Paraliza o inmoviliza (según el hechizo) a esa criatura, si no es inmune
+    /// (`AfectaParalisis`).
+    Paraliza,
+    /// Cura al dueño cuando tiene menos de `umbral` % de vida.
+    Cura { umbral: i32 },
+    /// Le quita la parálisis al dueño.
+    QuitaParalisis,
+    /// Le quita el veneno al dueño.
+    CuraVeneno,
+    /// Tormenta de fuego pegado a su objetivo: un golpe del familiar a cada criatura a
+    /// `radio` baldosas del objetivo.
+    Tormenta { radio: i16 },
+    /// Atrae hacia el familiar a las criaturas que atacan al dueño: la última que lo atacó y,
+    /// con `radio` > 0, todas las que lo tienen de objetivo a `radio` baldosas.
+    Provoca { radio: i16 },
+    /// Pasiva: defensa extra.
+    Defensa { extra: i16 },
+    /// Pasiva: golpe cuerpo a cuerpo `pct` % más fuerte.
+    Golpe { pct: i32 },
+}
+
+/// Una habilidad que el familiar usa, ya con las mejoras de su nivel (D-351).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Habilidad {
+    /// Nivel desde el que la tiene.
+    pub nivel: u8,
+    /// Las mejoras nombran la habilidad por su clave.
+    pub clave: &'static str,
+    pub nombre: &'static str,
+    pub desc: &'static str,
+    pub efecto: Efecto,
+    /// Hechizo de `Hechizos.dat` cuyo daño o curación, FX y sonido usa (0: ninguno).
+    pub hechizo: i16,
+    /// Cada cuánto la usa.
+    pub cada_ms: i32,
+    /// Daño o curación en % del del hechizo (o del golpe del familiar en la tormenta).
+    pub potencia: i32,
+    /// Parálisis en % de `IntervaloParalizado`.
+    pub duracion: i32,
+}
+
+const fn hab(clave: &'static str, nombre: &'static str, desc: &'static str, efecto: Efecto, hechizo: i16, cada_ms: i32) -> Habilidad {
+    Habilidad { nivel: 0, clave, nombre, desc, efecto, hechizo, cada_ms, potencia: 100, duracion: 60 }
+}
+
+/// Una mejora del familiar (D-351, "cada 3 niveles mejora", pedido del dueño del juego).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Paso {
+    /// Habilidad nueva.
+    Aprende(Habilidad),
+    /// La habilidad pasa al hechizo siguiente de su familia (la potencia vuelve a 100 %).
+    Hechizo(&'static str, i16, &'static str),
+    /// La usa más seguido (ms).
+    Cada(&'static str, i32),
+    /// Más daño o curación (% del hechizo).
+    Potencia(&'static str, i32),
+    /// Cura antes (% de vida del dueño).
+    Umbral(&'static str, i32),
+    /// Más área (tormenta) o alcance (provocar).
+    Radio(&'static str, i16),
+    /// Parálisis más larga (% de `IntervaloParalizado`).
+    Duracion(&'static str, i32),
+    /// Defensa extra (total).
+    Defensa(i16),
+    /// Golpe cuerpo a cuerpo extra (total, %).
+    Golpe(i32),
+}
+
+/// Una mejora y el nivel en que llega.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Mejora {
+    pub nivel: u8,
+    pub paso: Paso,
+}
+
+const fn m(nivel: u8, paso: Paso) -> Mejora {
+    Mejora { nivel, paso }
+}
+
+/// Hechizos de `Hechizos.dat` que usan los familiares.
+pub mod hechizo {
+    pub const CURAR_VENENO: i16 = 1;
+    pub const PROYECTIL_MAGICO: i16 = 2;
+    pub const CURAR_GRAVES: i16 = 5;
+    pub const SAETA_IGNEA: i16 = 6;
+    pub const PROYECTIL_ELECTRICO: i16 = 7;
+    pub const PARALIZAR: i16 = 9;
+    pub const REMOVER_PARALISIS: i16 = 10;
+    pub const TORMENTA_DE_FUEGO: i16 = 15;
+    pub const INMOVILIZAR: i16 = 24;
+    pub const INCINERAR: i16 = 56;
+    pub const TORNADO: i16 = 65;
+    pub const CURAR_CRITICAS: i16 = 67;
+    pub const MISIL_MAGICO: i16 = 92;
+    pub const DESCARGA_ELECTRICA: i16 = 93;
+}
+
+/// Cada cuántos niveles mejora (y el 50, el último).
+pub const CADA_NIVELES: u8 = 3;
+
+use Paso::*;
+
+const ELY: &[Mejora] = &[
+    m(1, Aprende(hab("ataque", "Proyectil mágico", "Lanza Proyectil mágico a la criatura con la que peleás.", Efecto::Dano, hechizo::PROYECTIL_MAGICO, 4000))),
+    m(3, Potencia("ataque", 115)),
+    m(6, Cada("ataque", 3500)),
+    m(9, Potencia("ataque", 130)),
+    m(12, Hechizo("ataque", hechizo::MISIL_MAGICO, "Misil mágico")),
+    m(15, Aprende(hab("cura", "Curar heridas graves", "Te cura cuando te queda poca vida.", Efecto::Cura { umbral: 50 }, hechizo::CURAR_GRAVES, 6000))),
+    m(18, Umbral("cura", 60)),
+    m(21, Cada("cura", 5000)),
+    m(24, Cada("ataque", 3000)),
+    m(27, Potencia("cura", 120)),
+    m(30, Aprende(hab("control", "Paralizar", "Paraliza a la criatura con la que peleás.", Efecto::Paraliza, hechizo::PARALIZAR, 20000))),
+    m(33, Duracion("control", 80)),
+    m(36, Cada("control", 16000)),
+    m(39, Hechizo("cura", hechizo::CURAR_CRITICAS, "Curar heridas críticas")),
+    m(39, Aprende(hab("paralisis", "Remover parálisis", "Te quita la parálisis.", Efecto::QuitaParalisis, hechizo::REMOVER_PARALISIS, 4000))),
+    m(42, Aprende(hab("veneno", "Curar veneno", "Te quita el veneno.", Efecto::CuraVeneno, hechizo::CURAR_VENENO, 4000))),
+    m(42, Umbral("cura", 70)),
+    m(45, Duracion("control", 100)),
+    m(45, Potencia("ataque", 115)),
+    m(48, Umbral("cura", 75)),
+    m(48, Cada("cura", 4000)),
+    m(50, Cada("control", 12000)),
+    m(50, Potencia("ataque", 130)),
+];
+
+const FUEGO: &[Mejora] = &[
+    m(1, Aprende(hab("tormenta", "Tormenta de fuego", "Pegado a su objetivo, quema a las criaturas de alrededor con su golpe.", Efecto::Tormenta { radio: 1 }, hechizo::TORMENTA_DE_FUEGO, 6000))),
+    m(3, Potencia("tormenta", 110)),
+    m(6, Cada("tormenta", 5500)),
+    m(9, Potencia("tormenta", 120)),
+    m(12, Cada("tormenta", 5000)),
+    m(15, Aprende(hab("ataque", "Saeta ígnea", "Lanza Saeta ígnea a la criatura con la que pelea, aunque esté lejos.", Efecto::Dano, hechizo::SAETA_IGNEA, 5000))),
+    m(18, Potencia("ataque", 115)),
+    m(21, Cada("ataque", 4500)),
+    m(24, Potencia("tormenta", 130)),
+    m(27, Hechizo("ataque", hechizo::INCINERAR, "Incinerar")),
+    m(30, Cada("tormenta", 4000)),
+    m(33, Potencia("ataque", 115)),
+    m(36, Cada("ataque", 4000)),
+    m(39, Radio("tormenta", 2)),
+    m(42, Potencia("tormenta", 140)),
+    m(45, Potencia("ataque", 130)),
+    m(48, Cada("tormenta", 3500)),
+    m(50, Cada("ataque", 3500)),
+];
+
+const AGUA: &[Mejora] = &[
+    m(1, Aprende(hab("control", "Paralizar", "Paraliza a la criatura con la que peleás.", Efecto::Paraliza, hechizo::PARALIZAR, 20000))),
+    m(3, Duracion("control", 70)),
+    m(6, Cada("control", 18000)),
+    m(9, Duracion("control", 80)),
+    m(12, Cada("control", 16000)),
+    m(15, Aprende(hab("ataque", "Proyectil eléctrico", "Lanza Proyectil eléctrico a la criatura con la que pelea.", Efecto::Dano, hechizo::PROYECTIL_ELECTRICO, 8000))),
+    m(18, Potencia("ataque", 115)),
+    m(21, Cada("ataque", 7000)),
+    m(24, Duracion("control", 90)),
+    m(27, Cada("ataque", 6000)),
+    m(30, Aprende(hab("paralisis", "Remover parálisis", "Te quita la parálisis.", Efecto::QuitaParalisis, hechizo::REMOVER_PARALISIS, 8000))),
+    m(33, Cada("paralisis", 6000)),
+    m(36, Hechizo("ataque", hechizo::DESCARGA_ELECTRICA, "Descarga eléctrica")),
+    m(39, Hechizo("control", hechizo::TORNADO, "Tornado")),
+    m(39, Cada("control", 14000)),
+    m(42, Duracion("control", 100)),
+    m(45, Potencia("ataque", 115)),
+    m(48, Cada("ataque", 5000)),
+    m(50, Cada("control", 12000)),
+    m(50, Duracion("control", 110)),
+];
+
+const TIERRA: &[Mejora] = &[
+    m(1, Aprende(hab("control", "Inmovilizar", "Inmoviliza a la criatura con la que peleás.", Efecto::Paraliza, hechizo::INMOVILIZAR, 20000))),
+    m(3, Defensa(1)),
+    m(6, Duracion("control", 70)),
+    m(9, Cada("control", 18000)),
+    m(12, Defensa(2)),
+    m(15, Aprende(hab("provoca", "Provocar", "La criatura que te ataca pasa a atacarlo a él.", Efecto::Provoca { radio: 0 }, 0, 10000))),
+    m(18, Cada("provoca", 9000)),
+    m(21, Defensa(3)),
+    m(24, Duracion("control", 80)),
+    m(27, Cada("provoca", 8000)),
+    m(30, Defensa(5)),
+    m(30, Cada("control", 14000)),
+    m(33, Duracion("control", 90)),
+    m(36, Cada("provoca", 7000)),
+    m(39, Radio("provoca", 4)),
+    m(42, Defensa(6)),
+    m(45, Radio("provoca", 6)),
+    m(45, Duracion("control", 100)),
+    m(48, Radio("provoca", 8)),
+    m(48, Defensa(7)),
+    m(50, Cada("control", 12000)),
+    m(50, Cada("provoca", 6000)),
+];
+
+const FATUO: &[Mejora] = &[
+    m(1, Aprende(hab("ataque", "Proyectil mágico", "Lanza Proyectil mágico a la criatura con la que pelea.", Efecto::Dano, hechizo::PROYECTIL_MAGICO, 4000))),
+    m(3, Potencia("ataque", 115)),
+    m(6, Cada("ataque", 3750)),
+    m(9, Potencia("ataque", 130)),
+    m(12, Hechizo("ataque", hechizo::MISIL_MAGICO, "Misil mágico")),
+    m(15, Potencia("ataque", 110)),
+    m(18, Cada("ataque", 3500)),
+    m(21, Potencia("ataque", 120)),
+    m(24, Hechizo("ataque", hechizo::DESCARGA_ELECTRICA, "Descarga eléctrica")),
+    m(27, Potencia("ataque", 110)),
+    m(30, Cada("ataque", 3250)),
+    m(33, Potencia("ataque", 120)),
+    m(36, Cada("ataque", 3000)),
+    m(39, Potencia("ataque", 130)),
+    m(42, Cada("ataque", 2900)),
+    m(45, Potencia("ataque", 140)),
+    m(48, Cada("ataque", 2800)),
+    m(50, Potencia("ataque", 150)),
+];
+
+/// Las bestias (lobo, tigre, oso pardo, ent) pelean cuerpo a cuerpo: mejoran el golpe y la
+/// defensa.
+const BESTIA: &[Mejora] = &[
+    m(3, Golpe(4)),
+    m(6, Defensa(1)),
+    m(9, Golpe(8)),
+    m(12, Defensa(2)),
+    m(15, Golpe(12)),
+    m(18, Defensa(3)),
+    m(21, Golpe(16)),
+    m(24, Defensa(4)),
+    m(27, Golpe(20)),
+    m(30, Defensa(5)),
+    m(33, Golpe(24)),
+    m(36, Defensa(6)),
+    m(39, Golpe(28)),
+    m(42, Defensa(7)),
+    m(45, Golpe(32)),
+    m(48, Defensa(8)),
+    m(50, Golpe(36)),
+];
+
+/// Todas las mejoras de una criatura, de menor a mayor nivel.
+pub fn mejoras(tipo: i16) -> &'static [Mejora] {
+    match tipo {
+        NPC_ELY => ELY,
+        NPC_ELEMENTAL_FUEGO => FUEGO,
+        NPC_ELEMENTAL_AGUA => AGUA,
+        NPC_ELEMENTAL_TIERRA => TIERRA,
+        NPC_FUEGO_FATUO => FATUO,
+        NPC_TIGRE | NPC_LOBO | NPC_OSO_PARDO | NPC_ENT => BESTIA,
+        _ => &[],
+    }
+}
+
+fn aplicar(v: &mut Vec<Habilidad>, paso: &Paso, nivel: u8) {
+    let buscar = |v: &mut Vec<Habilidad>, c: &str| v.iter_mut().position(|h| h.clave == c);
+    match *paso {
+        Aprende(h) => {
+            let h = Habilidad { nivel, ..h };
+            match buscar(v, h.clave) {
+                Some(i) => v[i] = h,
+                None => v.push(h),
+            }
+        }
+        Defensa(extra) => match buscar(v, "defensa") {
+            Some(i) => v[i].efecto = Efecto::Defensa { extra },
+            None => v.push(Habilidad { nivel, ..hab("defensa", "Piel dura", "Defensa extra.", Efecto::Defensa { extra }, 0, 0) }),
+        },
+        Golpe(pct) => match buscar(v, "golpe") {
+            Some(i) => v[i].efecto = Efecto::Golpe { pct },
+            None => v.push(Habilidad { nivel, ..hab("golpe", "Golpe feroz", "Golpe más fuerte.", Efecto::Golpe { pct }, 0, 0) }),
+        },
+        _ => {
+            let c = match *paso {
+                Hechizo(c, ..) | Cada(c, _) | Potencia(c, _) | Umbral(c, _) | Radio(c, _) | Duracion(c, _) => c,
+                _ => return,
+            };
+            let Some(i) = buscar(v, c) else { return };
+            let h = &mut v[i];
+            match *paso {
+                Hechizo(_, n, nombre) => {
+                    h.hechizo = n;
+                    h.nombre = nombre;
+                    h.potencia = 100;
+                }
+                Cada(_, ms) => h.cada_ms = ms,
+                Potencia(_, p) => h.potencia = p,
+                Duracion(_, p) => h.duracion = p,
+                Umbral(_, u) => {
+                    if let Efecto::Cura { umbral } = &mut h.efecto {
+                        *umbral = u;
+                    }
+                }
+                Radio(_, r) => match &mut h.efecto {
+                    Efecto::Tormenta { radio } | Efecto::Provoca { radio } => *radio = r,
+                    _ => {}
+                },
+                _ => {}
+            }
+        }
+    }
+}
+
+/// Las habilidades que usa a `nivel`, con todas las mejoras hasta ese nivel.
+pub fn habilidades_activas(tipo: i16, nivel: u8) -> Vec<Habilidad> {
+    let mut v = Vec::new();
+    for x in mejoras(tipo).iter().filter(|x| x.nivel <= nivel) {
+        aplicar(&mut v, &x.paso, x.nivel);
+    }
+    v
+}
+
+/// Las mejoras de un nivel exacto.
+pub fn mejoras_del_nivel(tipo: i16, nivel: u8) -> impl Iterator<Item = &'static Mejora> {
+    mejoras(tipo).iter().filter(move |x| x.nivel == nivel)
+}
+
+/// El próximo nivel con mejora después de `nivel`.
+pub fn proximo_nivel_mejora(tipo: i16, nivel: u8) -> Option<u8> {
+    mejoras(tipo).iter().map(|x| x.nivel).find(|&n| n > nivel)
+}
+
+fn segundos(ms: i32) -> String {
+    let s = format!("{:.2}", ms as f64 / 1000.0);
+    s.trim_end_matches('0').trim_end_matches('.').replace('.', ",")
+}
+
+/// Título y descripción de una mejora, para el panel y el aviso al subir de nivel.
+pub fn texto_mejora(tipo: i16, x: &Mejora) -> (String, String) {
+    let antes = habilidades_activas(tipo, x.nivel.saturating_sub(1));
+    let nombre = |c: &'static str| antes.iter().find(|h| h.clave == c).map(|h| h.nombre).unwrap_or(c);
+    let previa = |c: &str| antes.iter().find(|h| h.clave == c).copied();
+    match x.paso {
+        Aprende(h) => (h.nombre.to_string(), format!("{} {}", h.desc, resumen_valores(&Habilidad { nivel: x.nivel, ..h }))),
+        Hechizo(c, _, n) => (n.to_string(), format!("{} pasa a ser {n}.", nombre(c))),
+        Cada(c, ms) => (
+            format!("{}: cada {} s", nombre(c), segundos(ms)),
+            format!("La usa más seguido (antes cada {} s).", previa(c).map(|h| segundos(h.cada_ms)).unwrap_or_default()),
+        ),
+        Potencia(c, p) => {
+            let antes = previa(c).map(|h| h.potencia).unwrap_or(100);
+            let que = if previa(c).is_some_and(|h| matches!(h.efecto, Efecto::Cura { .. })) { "Cura" } else { "Daño" };
+            (format!("{}: {p}% de potencia", nombre(c)), format!("{que} {p}% del hechizo (antes {antes}%)."))
+        }
+        Umbral(c, u) => (format!("{}: bajo el {u}% de vida", nombre(c)), format!("Te cura cuando tenés menos del {u}% de vida.")),
+        Radio(c, r) => match previa(c).map(|h| h.efecto) {
+            Some(Efecto::Tormenta { .. }) => {
+                let b = (2 * r + 1) * (2 * r + 1);
+                (format!("{}: {b} baldosas", nombre(c)), format!("Quema las {b} baldosas alrededor del objetivo."))
+            }
+            _ => (format!("{}: a {r} baldosas", nombre(c)), format!("Provoca a todas las criaturas que te atacan a {r} baldosas.")),
+        },
+        Duracion(c, p) => (format!("{}: parálisis más larga", nombre(c)), format!("Dura el {p}% de la de un hechizo de jugador.")),
+        Defensa(d) => (format!("Defensa +{d}"), format!("Tiene {d} de defensa extra.")),
+        Golpe(p) => (format!("Golpe +{p}%"), format!("Su golpe es un {p}% más fuerte.")),
+    }
+}
+
+/// Cómo está una habilidad (cada cuánto, potencia, umbral...), en pocas palabras.
+pub fn resumen_valores(h: &Habilidad) -> String {
+    let cada = if h.cada_ms > 0 { format!("cada {} s", segundos(h.cada_ms)) } else { String::new() };
+    let extra = match h.efecto {
+        Efecto::Dano => format!("{}%", h.potencia),
+        Efecto::Cura { umbral } => format!("bajo el {umbral}%, {}%", h.potencia),
+        Efecto::Paraliza => format!("dura {}%", h.duracion),
+        Efecto::Tormenta { radio } => format!("{} baldosas, {}% del golpe", (2 * radio + 1) * (2 * radio + 1), h.potencia),
+        Efecto::Provoca { radio } if radio > 0 => format!("a {radio} baldosas"),
+        Efecto::Defensa { extra } => format!("+{extra} de defensa"),
+        Efecto::Golpe { pct } => format!("+{pct}% de golpe"),
+        _ => String::new(),
+    };
+    let partes: Vec<String> = [cada, extra].into_iter().filter(|s| !s.is_empty()).collect();
+    if partes.is_empty() {
+        String::new()
+    } else {
+        format!("({})", partes.join(", "))
+    }
+}
+
+/// Defensa extra de las pasivas.
+pub fn defensa_extra(tipo: i16, nivel: u8) -> i16 {
+    habilidades_activas(tipo, nivel)
+        .iter()
+        .map(|h| if let Efecto::Defensa { extra } = h.efecto { extra } else { 0 })
+        .sum()
+}
+
+/// Golpe extra (%) de las pasivas.
+pub fn golpe_extra(tipo: i16, nivel: u8) -> i32 {
+    habilidades_activas(tipo, nivel)
+        .iter()
+        .map(|h| if let Efecto::Golpe { pct } = h.efecto { pct } else { 0 })
+        .sum()
 }
 
 /// Experiencia para pasar del nivel `nivel` al siguiente (0 en el máximo).
@@ -120,13 +577,21 @@ pub fn stats_nivel(b: &BaseFamiliar, nivel: u8) -> StatsFamiliar {
     }
 }
 
-/// Habilidades especiales para el panel.
-pub fn habilidad(tipo: i16) -> &'static str {
-    if tipo == NPC_ELEMENTAL_FUEGO {
-        "Tormenta de fuego: cada 6 segundos, pegado a su objetivo, quema a las criaturas de alrededor."
+/// Habilidades especiales para el panel (en texto, también lo lee el cliente de versión 5):
+/// lo que usa ahora y la próxima mejora, con su nivel.
+pub fn habilidad(tipo: i16, nivel: u8) -> String {
+    let activas = habilidades_activas(tipo, nivel);
+    let mut t = if activas.is_empty() {
+        "Ninguna todavía: pelea cuerpo a cuerpo. Ataca lo que te ataca y lo que atacás; click derecho sobre una criatura lo manda a atacarla.".to_string()
     } else {
-        "Ninguna. Ataca lo que te ataca y lo que atacás; click derecho sobre una criatura lo manda a atacarla."
+        let v: Vec<String> = activas.iter().map(|h| format!("{} {}", h.nombre, resumen_valores(h))).collect();
+        format!("Ahora: {}.", v.join("; "))
+    };
+    if let Some(n) = proximo_nivel_mejora(tipo, nivel) {
+        let v: Vec<String> = mejoras_del_nivel(tipo, n).map(|x| texto_mejora(tipo, x).0).collect();
+        t.push_str(&format!(" Próxima mejora, en el nivel {n}: {}.", v.join(" y ")));
     }
+    t
 }
 
 /// Nombre aceptable para un familiar: letras y espacios.
@@ -152,6 +617,8 @@ pub struct Familiar {
     pub nombre: String,
     /// El jugador ya le puso nombre (sólo se cambia una vez).
     pub nombre_elegido: bool,
+    /// El jugador ya eligió la criatura (D-351: se elige una sola vez, como en Expansiones).
+    pub tipo_elegido: bool,
     pub nivel: u8,
     pub exp: i32,
     /// Vida guardada (la del NPC mientras está invocado).
@@ -163,21 +630,39 @@ pub struct Familiar {
     /// Se retiró solo (zona segura, barco): vuelve cuando el dueño sale.
     pub volver: bool,
     pub ultimo_golpe: Option<i32>,
-    pub ultima_tormenta: Option<i32>,
+    /// Cuándo usó por última vez cada habilidad (por clave).
+    pub usos: Vec<(&'static str, i32)>,
     /// Se leyó del charfile al entrar: sólo entonces se escribe al guardar.
     pub cargado: bool,
     /// Lo último que se le mandó al panel (para no repetirlo).
     pub enviado: Option<InfoFamiliar>,
+    /// Lo último de `FamiliarTipos` que se le mandó: (puede elegir, tipo).
+    pub enviado_tipos: Option<(bool, i16)>,
 }
 
 impl Familiar {
-    /// Lee `[FAMILIAR]` (`Tipo`, `Nombre`, `NombreElegido`, `Nivel`, `Exp`, `MinHP`, `Muerto`).
+    /// Si la habilidad `clave` se puede usar (pasaron `cada_ms` desde la última vez).
+    pub fn lista(&self, clave: &str, cada_ms: i32, ahora: i32) -> bool {
+        !self.usos.iter().any(|(c, t)| *c == clave && ahora.wrapping_sub(*t) < cada_ms)
+    }
+
+    /// Anota que usó la habilidad `clave`.
+    pub fn usar(&mut self, clave: &'static str, ahora: i32) {
+        match self.usos.iter_mut().find(|(c, _)| *c == clave) {
+            Some(x) => x.1 = ahora,
+            None => self.usos.push((clave, ahora)),
+        }
+    }
+
+    /// Lee `[FAMILIAR]` (`Tipo`, `Nombre`, `NombreElegido`, `TipoElegido`, `Nivel`, `Exp`,
+    /// `MinHP`, `Muerto`).
     pub fn leer(f: &ProfileFile) -> Familiar {
         let num = |k: &str| f.get("FAMILIAR", k).trim().parse::<i64>().unwrap_or(0);
         Familiar {
             tipo: num("Tipo").clamp(0, i16::MAX as i64) as i16,
             nombre: f.get("FAMILIAR", "Nombre").trim().to_string(),
             nombre_elegido: num("NombreElegido") == 1,
+            tipo_elegido: num("TipoElegido") == 1,
             nivel: num("Nivel").clamp(0, NIVEL_MAX as i64) as u8,
             exp: num("Exp").clamp(0, i32::MAX as i64) as i32,
             min_hp: num("MinHP").clamp(0, i32::MAX as i64) as i32,
@@ -192,6 +677,7 @@ impl Familiar {
         f.set("FAMILIAR", "Tipo", Some(&self.tipo.to_string()));
         f.set("FAMILIAR", "Nombre", Some(&self.nombre));
         f.set("FAMILIAR", "NombreElegido", Some(b(self.nombre_elegido)));
+        f.set("FAMILIAR", "TipoElegido", Some(b(self.tipo_elegido)));
         f.set("FAMILIAR", "Nivel", Some(&self.nivel.to_string()));
         f.set("FAMILIAR", "Exp", Some(&self.exp.to_string()));
         f.set("FAMILIAR", "MinHP", Some(&self.min_hp.to_string()));
@@ -220,7 +706,12 @@ impl World {
     /// Stats del familiar de `ui` a su nivel.
     pub fn stats_familiar(&self, ui: i16) -> StatsFamiliar {
         let f = &self.users[ui as usize].familiar;
-        stats_nivel(&self.base_familiar(f.tipo), f.nivel)
+        let mut st = stats_nivel(&self.base_familiar(f.tipo), f.nivel);
+        st.def += defensa_extra(f.tipo, f.nivel);
+        let g = golpe_extra(f.tipo, f.nivel);
+        st.min_hit = (st.min_hit as i32 * (100 + g) / 100) as i16;
+        st.max_hit = (st.max_hit as i32 * (100 + g) / 100) as i16;
+        st
     }
 
     /// Mensaje por el canal MASCOTA (con el color de Expansiones; el cliente viejo también
@@ -306,6 +797,35 @@ impl World {
         self.enviar_panel_familiar(ui, false);
     }
 
+    /// C-195: después de guardar un personaje nuevo, el familiar que eligió en la pantalla de
+    /// crear personaje del cliente nuevo ([`ao_protocol::PaqueteExtraCliente::FamiliarInicial`])
+    /// va a `[FAMILIAR]` con las reglas de `/FAMILIAR TIPO` y `NOMBRE`: la criatura tiene que
+    /// ser de su clase y queda elegida (`TipoElegido`, no se cambia más); el nombre, si es válido
+    /// (letras y espacios, hasta 20, distinto del personaje), queda puesto (`NombreElegido`). Lo
+    /// que no vale se ignora y se elige en el juego, como hace el cliente viejo.
+    pub fn familiar_al_crear(&mut self, ui: i16) {
+        let Some((tipo, nombre)) = self.users[ui as usize].familiar_inicial.take() else { return };
+        if !self.opts.familiares || !tipos_de_clase(self.users[ui as usize].clase as u8).contains(&tipo) {
+            return;
+        }
+        let limpio: String = nombre.split_whitespace().collect::<Vec<_>>().join(" ");
+        let personaje = self.users[ui as usize].name.clone();
+        let con_nombre = nombre_valido(&limpio) && limpio.to_lowercase() != personaje.to_lowercase();
+        let f = Familiar {
+            tipo,
+            tipo_elegido: true,
+            nombre: if con_nombre { limpio } else { self.base_familiar(tipo).nombre },
+            nombre_elegido: con_nombre,
+            ..Default::default()
+        };
+        let path = self.paths.charfile(&personaje);
+        let mut ini = ProfileFile::load(&path);
+        f.escribir(&mut ini);
+        if let Err(e) = ini.save(&path) {
+            tracing::error!("No se pudo guardar el familiar inicial de {personaje}: {e}");
+        }
+    }
+
     /// Pone "Llamado al familiar" en el primer lugar libre del libro de hechizos.
     fn dar_hechizo_familiar(&mut self, ui: i16) {
         let h = self.hechizo_familiar();
@@ -382,7 +902,7 @@ impl World {
     /// El hechizo "Llamado al familiar": llama o retira.
     pub fn familiar_hechizo(&mut self, ui: i16, uh: i16) -> VbResult<()> {
         if self.users[ui as usize].familiar.tipo == 0 {
-            self.msg_familiar(ui, "Sólo los magos, druidas y cazadores tienen familiar.");
+            self.msg_familiar(ui, SIN_FAMILIAR);
             return Ok(());
         }
         if let Ok(sp) = self.data.spells.get(uh as i32) {
@@ -427,7 +947,7 @@ impl World {
             (f.tipo, f.muerto, f.invocando.is_some(), u.flags.navegando == 1, u.flags.muerto == 0, u.pos, u.stats.min_hp)
         };
         if tipo == 0 {
-            self.msg_familiar(ui, "Sólo los magos, druidas y cazadores tienen familiar.");
+            self.msg_familiar(ui, SIN_FAMILIAR);
             return;
         }
         if !vivo {
@@ -612,7 +1132,7 @@ impl World {
             return;
         }
         self.familiar_buscar_pelea(ui, ni);
-        self.familiar_tormenta(ui, ni);
+        self.familiar_habilidades(ui, ni);
     }
 
     /// NPC al que puede atacar un familiar.
@@ -658,38 +1178,244 @@ impl World {
         }
     }
 
-    /// Tormenta de fuego del elemental: cada 6 s, pegado a su objetivo, daña a todas las
-    /// criaturas atacables de las 9 baldosas alrededor del objetivo.
-    fn familiar_tormenta(&mut self, ui: i16, ni: i16) {
-        if self.npcs[ni as usize].numero != NPC_ELEMENTAL_FUEGO || !self.familiar_ocupado(ni) {
+    /// D-351: las habilidades de su nivel. Primero ayuda al dueño (parálisis, veneno, curar),
+    /// después controla a la criatura (paralizar o inmovilizar), provoca, y el hechizo de daño.
+    /// Un hechizo por segundo como mucho; la tormenta y provocar no gastan ese turno.
+    fn familiar_habilidades(&mut self, ui: i16, ni: i16) {
+        let (tipo, nivel) = {
+            let f = &self.users[ui as usize].familiar;
+            (f.tipo, f.nivel)
+        };
+        let mut activas = habilidades_activas(tipo, nivel);
+        if activas.is_empty() {
             return;
+        }
+        let npos = self.npcs[ni as usize].pos;
+        if self.map_info(npos.map).map(|m| m.magia_sin_efecto > 0).unwrap_or(true) {
+            return;
+        }
+        let prioridad = |e: &Efecto| match e {
+            Efecto::QuitaParalisis | Efecto::CuraVeneno => 0,
+            Efecto::Cura { .. } => 1,
+            Efecto::Paraliza => 2,
+            Efecto::Provoca { .. } => 3,
+            Efecto::Dano => 4,
+            Efecto::Tormenta { .. } | Efecto::Defensa { .. } | Efecto::Golpe { .. } => 5,
+        };
+        activas.sort_by_key(|h| prioridad(&h.efecto));
+        let ahora = self.tactual();
+        let mut lanzo = false;
+        for h in &activas {
+            if !self.npc_familiar_valido(ui) || !self.users[ui as usize].familiar.lista(h.clave, h.cada_ms, ahora) {
+                continue;
+            }
+            let (hecho, gasta) = match h.efecto {
+                Efecto::Defensa { .. } | Efecto::Golpe { .. } => (false, false),
+                Efecto::Tormenta { radio } => (self.familiar_tormenta(ui, ni, h, radio), false),
+                Efecto::Provoca { radio } => (self.familiar_provoca(ui, ni, radio), false),
+                _ if lanzo => (false, false),
+                Efecto::QuitaParalisis | Efecto::CuraVeneno | Efecto::Cura { .. } => (self.familiar_ayuda_duenio(ui, ni, h), true),
+                Efecto::Paraliza => (self.familiar_paraliza(ui, ni, h), true),
+                Efecto::Dano => (self.familiar_hechizo_dano(ui, ni, h), true),
+            };
+            if hecho {
+                self.users[ui as usize].familiar.usar(h.clave, ahora);
+                lanzo |= gasta;
+            }
+        }
+    }
+
+    /// La criatura con la que pelea el familiar, si está al alcance de sus hechizos.
+    fn objetivo_hechizo(&self, ni: i16) -> Option<i16> {
+        let n = &self.npcs[ni as usize];
+        let t = n.target_npc as i16;
+        (n.movement == tipo_ai::NPC_ATACA_NPC && self.objetivo_valido(ni, t) && distancia(self.npcs[t as usize].pos, n.pos) <= DISTANCIA_HECHIZO)
+            .then_some(t)
+    }
+
+    fn hechizo_familiar_de(&self, h: &Habilidad) -> Option<Hechizo> {
+        self.data.spells.get(h.hechizo as i32).ok().cloned()
+    }
+
+    /// Sonido, FX y partícula de un hechizo sobre una criatura.
+    fn fx_hechizo_npc(&mut self, t: i16, sp: &Hechizo) {
+        let (ci, p) = (self.npcs[t as usize].ch.char_index, self.npcs[t as usize].pos);
+        if sp.wav > 0 {
+            self.send_data(SendTarget::ToNPCArea, t, &ServerPacket::PlayWave { wave: to_u8(sp.wav as i32), x: to_u8(p.x as i32), y: to_u8(p.y as i32) });
+        }
+        if sp.fx_grh > 0 {
+            self.send_data(SendTarget::ToNPCArea, t, &ServerPacket::CreateFX { char_index: ci, fx: sp.fx_grh, fx_loops: sp.loops as i16 });
+        }
+        if sp.particle > 0 {
+            self.send_data(SendTarget::ToNPCArea, t, &ServerPacket::CharParticleCreate { particle: sp.particle, char_index: ci });
+        }
+    }
+
+    /// El familiar le hace `dano` a la criatura `v`: si no peleaba con nadie, se le vuelve en
+    /// contra; la experiencia es del familiar y, si muere, del dueño (como `MuereNpc`).
+    fn familiar_dana(&mut self, ui: i16, ni: i16, v: i16, dano: i32) {
+        {
+            let n = &mut self.npcs[v as usize];
+            n.stats.min_hp -= dano;
+            if n.target_npc == 0 && n.target == 0 {
+                n.target_npc = ni as i32;
+                n.movement = tipo_ai::NPC_ATACA_NPC;
+            }
+        }
+        self.familiar_sumar_exp(ui, dano);
+        if self.npcs[v as usize].stats.min_hp < 1 {
+            self.npcs[v as usize].stats.min_hp = 0;
+            self.muere_npc(v, ui);
+        }
+    }
+
+    /// Hechizo de daño (`Efecto::Dano`) a la criatura con la que pelea.
+    fn familiar_hechizo_dano(&mut self, ui: i16, ni: i16, h: &Habilidad) -> bool {
+        let (Some(t), Some(sp)) = (self.objetivo_hechizo(ni), self.hechizo_familiar_de(h)) else { return false };
+        let dano = self.rng.random_number(sp.min_h_p as i32, (sp.max_h_p as i32).max(sp.min_h_p as i32)) * h.potencia / 100;
+        self.fx_hechizo_npc(t, &sp);
+        self.familiar_dana(ui, ni, t, dano);
+        true
+    }
+
+    /// Paraliza o inmoviliza (según el hechizo) a la criatura con la que pelea, si no lo está
+    /// ya y no es inmune (`AfectaParalisis`, como los hechizos de los jugadores). Sólo
+    /// criaturas: en PvP el familiar defiende como las mascotas del VB6.
+    fn familiar_paraliza(&mut self, ui: i16, ni: i16, h: &Habilidad) -> bool {
+        let (Some(t), Some(sp)) = (self.objetivo_hechizo(ni), self.hechizo_familiar_de(h)) else { return false };
+        {
+            let f = &self.npcs[t as usize].flags;
+            if f.paralizado != 0 || f.inmovilizado != 0 || f.afecta_paralisis != 0 || (sp.paraliza != 1 && sp.inmoviliza != 1) {
+                return false;
+            }
+        }
+        self.fx_hechizo_npc(t, &sp);
+        let ip = self.data.server_ini.intervalos.intervalo_paralizado;
+        let n = &mut self.npcs[t as usize];
+        let verbo = if sp.paraliza == 1 {
+            n.flags.paralizado = 1;
+            "paralizó"
+        } else {
+            n.flags.inmovilizado = 1;
+            "inmovilizó"
+        };
+        n.contadores.paralisis = (ip as i32 * h.duracion / 100).clamp(1, i16::MAX as i32) as i16;
+        let c = n.name.clone();
+        let nombre = self.users[ui as usize].familiar.nombre.clone();
+        self.msg_familiar(ui, &format!("{nombre} {verbo} a {c}."));
+        true
+    }
+
+    /// Ayuda al dueño: le quita la parálisis o el veneno, o lo cura si está bajo el umbral.
+    fn familiar_ayuda_duenio(&mut self, ui: i16, ni: i16, h: &Habilidad) -> bool {
+        let (vivo, upos, paralizado, envenenado, hp, max) = {
+            let u = &self.users[ui as usize];
+            (u.flags.muerto == 0, u.pos, u.flags.paralizado != 0, u.flags.envenenado != 0, u.stats.min_hp as i32, u.stats.max_hp as i32)
+        };
+        let npos = self.npcs[ni as usize].pos;
+        if !vivo || upos.map != npos.map || distancia(upos, npos) > DISTANCIA_HECHIZO {
+            return false;
+        }
+        let Some(sp) = self.hechizo_familiar_de(h) else { return false };
+        let nombre = self.users[ui as usize].familiar.nombre.clone();
+        match h.efecto {
+            Efecto::QuitaParalisis if paralizado => {
+                let u = &mut self.users[ui as usize];
+                u.flags.paralizado = 0;
+                u.flags.inmovilizado = 0;
+                u.counters.paralisis = 0;
+                self.write(ui, &ServerPacket::ParalizeOK);
+                self.fx_y_particula_pc(ui, &sp);
+                self.msg_familiar(ui, &format!("{nombre} te quitó la parálisis."));
+            }
+            Efecto::CuraVeneno if envenenado => {
+                self.users[ui as usize].flags.envenenado = 0;
+                self.fx_y_particula_pc(ui, &sp);
+                self.msg_familiar(ui, &format!("{nombre} te curó el veneno."));
+            }
+            Efecto::Cura { umbral } if max > 0 && hp * 100 < max * umbral => {
+                let d = (self.rng.random_number(sp.min_h_p as i32, (sp.max_h_p as i32).max(sp.min_h_p as i32)) * h.potencia / 100).max(1);
+                {
+                    let st = &mut self.users[ui as usize].stats;
+                    st.min_hp = (hp + d).min(max) as i16;
+                }
+                self.fx_y_particula_pc(ui, &sp);
+                self.msg_familiar(ui, &format!("{nombre} te curó {d} puntos de vida."));
+                if let Err(e) = self.write_update_user_stats(ui) {
+                    tracing::error!("familiar_ayuda_duenio: {e}");
+                }
+            }
+            _ => return false,
+        }
+        true
+    }
+
+    /// Provocar del elemental de tierra: las criaturas que atacan al dueño pasan a atacar al
+    /// familiar: la última que lo atacó (a 8 baldosas) y, con `radio` > 0, todas las que lo
+    /// tienen de objetivo a `radio` baldosas.
+    fn familiar_provoca(&mut self, ui: i16, ni: i16, radio: i16) -> bool {
+        let upos = self.users[ui as usize].pos;
+        let mut atacantes: Vec<i16> = Vec::new();
+        let ataca = |w: &World, t: i16| {
+            w.objetivo_valido(ni, t) && w.npcs[t as usize].target == ui as i32 && w.npcs[t as usize].pos.map == upos.map && distancia(w.npcs[t as usize].pos, upos) <= DISTANCIA_HECHIZO
+        };
+        if radio > 0 {
+            let r = radio.min(DISTANCIA_HECHIZO as i16);
+            for y in upos.y - r..=upos.y + r {
+                for x in upos.x - r..=upos.x + r {
+                    if !self.in_map_bounds(upos.map, x, y) {
+                        continue;
+                    }
+                    let t = self.tile(upos.map, x, y).map(|b| b.npc_index).unwrap_or(0);
+                    if ataca(self, t) && !atacantes.contains(&t) {
+                        atacantes.push(t);
+                    }
+                }
+            }
+        }
+        let ultimo = self.users[ui as usize].flags.atacado_por_npc;
+        if ataca(self, ultimo) && !atacantes.contains(&ultimo) {
+            atacantes.push(ultimo);
+        }
+        if atacantes.is_empty() {
+            return false;
+        }
+        let nombre = self.users[ui as usize].familiar.nombre.clone();
+        for &t in &atacantes {
+            let n = &mut self.npcs[t as usize];
+            n.target = 0;
+            n.target_npc = ni as i32;
+            n.movement = tipo_ai::NPC_ATACA_NPC;
+            n.flags.follow = false;
+            let c = n.name.clone();
+            self.msg_familiar(ui, &format!("{nombre} provoca a {c}."));
+        }
+        if !self.familiar_ocupado(ni) {
+            self.familiar_atacar(ni, atacantes[0]);
+        }
+        let ci = self.npcs[ni as usize].ch.char_index;
+        self.send_data(SendTarget::ToNPCArea, ni, &chat_over_head("¡Grrr!", ci, VB_WHITE));
+        true
+    }
+
+    /// Tormenta de fuego del elemental: pegado a su objetivo, un golpe del familiar a cada
+    /// criatura atacable a `radio` baldosas del objetivo, con el FX del hechizo.
+    fn familiar_tormenta(&mut self, ui: i16, ni: i16, h: &Habilidad, radio: i16) -> bool {
+        if !self.familiar_ocupado(ni) {
+            return false;
         }
         let t = self.npcs[ni as usize].target_npc as i16;
         if self.npcs[ni as usize].movement != tipo_ai::NPC_ATACA_NPC || !self.objetivo_valido(ni, t) {
-            return;
+            return false;
         }
         let (npos, tpos) = (self.npcs[ni as usize].pos, self.npcs[t as usize].pos);
         if distancia(npos, tpos) > 1 {
-            return;
+            return false;
         }
-        let ahora = self.tactual();
-        if let Some(u) = self.users[ui as usize].familiar.ultima_tormenta {
-            if ahora.wrapping_sub(u) < INTERVALO_TORMENTA_MS {
-                return;
-            }
-        }
-        self.users[ui as usize].familiar.ultima_tormenta = Some(ahora);
-        let (fx, wav) = self
-            .data
-            .spells
-            .spells
-            .iter()
-            .find(|h| h.nombre.to_lowercase().contains("tormenta de fuego"))
-            .map(|h| (h.fx_grh, h.wav))
-            .unwrap_or((0, 0));
+        let sp = self.hechizo_familiar_de(h);
         let mut victimas = Vec::new();
-        for y in tpos.y - 1..=tpos.y + 1 {
-            for x in tpos.x - 1..=tpos.x + 1 {
+        for y in tpos.y - radio..=tpos.y + radio {
+            for x in tpos.x - radio..=tpos.x + radio {
                 if !self.in_map_bounds(tpos.map, x, y) {
                     continue;
                 }
@@ -701,32 +1427,16 @@ impl World {
         }
         let (min, max) = (self.npcs[ni as usize].stats.min_hit as i32, self.npcs[ni as usize].stats.max_hit as i32);
         for v in victimas {
-            let dano = self.rng.random_number(min, max.max(min));
-            if fx > 0 {
-                let ci = self.npcs[v as usize].ch.char_index;
-                self.send_data(SendTarget::ToNPCArea, v, &ServerPacket::CreateFX { char_index: ci, fx, fx_loops: 0 });
+            if !self.npcs[v as usize].flags.npc_active {
+                continue;
             }
-            if wav > 0 {
-                let p = self.npcs[v as usize].pos;
-                self.send_data(
-                    SendTarget::ToNPCArea,
-                    v,
-                    &ServerPacket::PlayWave { wave: crate::send::to_u8(wav as i32), x: crate::send::to_u8(p.x as i32), y: crate::send::to_u8(p.y as i32) },
-                );
+            let dano = self.rng.random_number(min, max.max(min)) * h.potencia / 100;
+            if let Some(sp) = &sp {
+                self.fx_hechizo_npc(v, sp);
             }
-            {
-                let n = &mut self.npcs[v as usize];
-                n.stats.min_hp -= dano;
-                if n.target_npc == 0 {
-                    n.target_npc = ni as i32;
-                    n.movement = tipo_ai::NPC_ATACA_NPC;
-                }
-            }
-            self.familiar_sumar_exp(ui, dano);
-            if self.npcs[v as usize].stats.min_hp < 1 {
-                self.muere_npc(v, ui);
-            }
+            self.familiar_dana(ui, ni, v, dano);
         }
+        true
     }
 
     // ------------------------------------------------------------------ ganchos de combate
@@ -744,6 +1454,7 @@ impl World {
     /// Suma experiencia y sube de nivel.
     pub fn familiar_sumar_exp(&mut self, ui: i16, cant: i32) {
         let mut subio = false;
+        let nivel_antes = self.users[ui as usize].familiar.nivel;
         {
             let f = &mut self.users[ui as usize].familiar;
             if f.tipo == 0 || f.nivel >= NIVEL_MAX {
@@ -763,6 +1474,7 @@ impl World {
             return;
         }
         let st = self.stats_familiar(ui);
+        let tipo = self.users[ui as usize].familiar.tipo;
         let (nivel, nombre, ni) = {
             let f = &mut self.users[ui as usize].familiar;
             f.min_hp = st.max_hp;
@@ -781,6 +1493,12 @@ impl World {
             self.send_data(SendTarget::ToNPCArea, ni, &chat_over_head("¡Nivel!", ci, VB_WHITE));
         }
         self.msg_familiar(ui, &format!("¡{nombre} subió al nivel {nivel}! Ahora tiene {} de vida.", st.max_hp));
+        // D-351: lo que aprendió en estos niveles.
+        for x in mejoras(tipo).iter().filter(|x| x.nivel > nivel_antes && x.nivel <= nivel) {
+            let (t, d) = texto_mejora(tipo, x);
+            let verbo = if matches!(x.paso, Paso::Aprende(_)) { "aprendió" } else { "mejoró" };
+            self.msg_familiar(ui, &format!("¡{nombre} {verbo}: {t}! {d}"));
+        }
     }
 
     /// Gancho de `MuereNpc`: si era un familiar, queda incapacitado.
@@ -927,7 +1645,7 @@ impl World {
 
     // ------------------------------------------------------------------ comando y panel
 
-    /// `/FAMILIAR [INVOCAR|RETIRAR|NOMBRE n|TIPO n]` del cliente nuevo. Sin argumentos abre el
+    /// `/FAMILIAR [INVOCAR|RETIRAR|NOMBRE n|TIPO n|INFO n]`. Sin argumentos abre el
     /// panel (o escribe el estado si el cliente no lo tiene).
     pub fn familiar_comando(&mut self, ui: i16, args: &str) {
         if !self.opts.familiares {
@@ -954,8 +1672,9 @@ impl World {
             "INVOCAR" | "LLAMAR" => self.familiar_empezar_invocacion(ui),
             "RETIRAR" => self.familiar_retirar_pedido(ui),
             "NOMBRE" => self.familiar_nombre(ui, resto),
-            "TIPO" => self.familiar_tipo(ui, resto),
-            _ => self.msg_familiar(ui, "Uso: /FAMILIAR [INVOCAR | RETIRAR | NOMBRE nombre | TIPO criatura]"),
+            "TIPO" | "ELEGIR" => self.familiar_tipo(ui, resto),
+            "INFO" | "HABILIDADES" => self.familiar_info_tipo(ui, resto),
+            _ => self.msg_familiar(ui, "Uso: /FAMILIAR [INVOCAR | RETIRAR | NOMBRE nombre | TIPO criatura | INFO criatura]"),
         }
     }
 
@@ -988,50 +1707,128 @@ impl World {
         self.enviar_panel_familiar(ui, false);
     }
 
-    /// Cambiar de criatura: sólo con el familiar en nivel 1 y sin experiencia.
+    /// Índice (en `tipos_de_clase`) de lo que escribió el jugador: número desde 1 o el
+    /// principio del nombre.
+    fn elegir_de_lista(&self, tipos: &[i16], que: &str) -> Option<usize> {
+        let q = que.trim().to_lowercase();
+        if q.is_empty() {
+            return None;
+        }
+        q.parse::<usize>().ok().and_then(|i| i.checked_sub(1)).filter(|&i| i < tipos.len()).or_else(|| {
+            tipos.iter().position(|&t| {
+                let n = self.base_familiar(t).nombre.to_lowercase();
+                n.starts_with(&q) || n.split_whitespace().last().is_some_and(|w| w.starts_with(&q))
+            })
+        })
+    }
+
+    /// `/FAMILIAR TIPO n` (D-351): elige la criatura. Se elige una sola vez ("Sea muy
+    /// cuidadoso al seleccionar el tipo y el nombre, ya que éste no podrá ser cambiado",
+    /// `locale_gui_es.ind`), con el familiar retirado; conserva el nivel, la experiencia y el
+    /// nombre (es el mismo compañero). Sin argumento, lista las criaturas.
     fn familiar_tipo(&mut self, ui: i16, que: &str) {
         let tipos = tipos_de_clase(self.users[ui as usize].clase as u8);
-        if tipos.is_empty() {
-            self.msg_familiar(ui, "No tienes familiar.");
+        if tipos.is_empty() || self.users[ui as usize].familiar.tipo == 0 {
+            self.msg_familiar(ui, SIN_FAMILIAR);
             return;
         }
-        let nombres: Vec<String> = tipos.iter().map(|&t| self.base_familiar(t).nombre).collect();
-        let q = que.trim().to_lowercase();
-        let elegido = q
-            .parse::<usize>()
-            .ok()
-            .and_then(|i| i.checked_sub(1))
-            .filter(|&i| i < tipos.len())
-            .or_else(|| (!q.is_empty()).then(|| nombres.iter().position(|n| n.to_lowercase().starts_with(&q))).flatten());
-        let Some(i) = elegido else {
-            let lista: Vec<String> = nombres.iter().enumerate().map(|(i, n)| format!("{} {n}", i + 1)).collect();
-            self.msg_familiar(ui, &format!("Criaturas para tu clase: {}. Uso: /FAMILIAR TIPO número", lista.join(", ")));
+        let Some(i) = self.elegir_de_lista(tipos, que) else {
+            for (i, &t) in tipos.iter().enumerate() {
+                let n = self.base_familiar(t).nombre;
+                self.msg_familiar(ui, &format!("{} {n}: {}", i + 1, descripcion_tipo(t)));
+            }
+            let m = if self.users[ui as usize].familiar.tipo_elegido {
+                "Ya elegiste tu familiar. /FAMILIAR INFO número muestra las habilidades por nivel."
+            } else {
+                "Elegí con /FAMILIAR TIPO número (una sola vez, con el familiar retirado). /FAMILIAR INFO número muestra las habilidades por nivel."
+            };
+            self.msg_familiar(ui, m);
             return;
         };
         let f = &self.users[ui as usize].familiar;
-        if f.nivel > 1 || f.exp > 0 || f.muerto {
-            self.msg_familiar(ui, "Sólo puedes cambiar de criatura con tu familiar en nivel 1, sin experiencia y sano.");
+        if f.tipo_elegido {
+            self.msg_familiar(ui, "Ya elegiste tu familiar: no se puede cambiar.");
             return;
         }
-        if f.tipo == tipos[i] {
+        if f.invocando.is_some() || self.npc_familiar_valido(ui) {
+            self.msg_familiar(ui, "Retirá a tu familiar antes de elegir la criatura.");
             return;
         }
-        let estaba = self.npc_familiar_valido(ui);
-        self.retirar_familiar(ui);
-        let base = self.base_familiar(tipos[i]);
+        let nuevo = tipos[i];
+        let base = self.base_familiar(nuevo);
+        let viejo_max = self.stats_familiar(ui).max_hp.max(1);
         {
             let f = &mut self.users[ui as usize].familiar;
-            f.tipo = tipos[i];
-            f.min_hp = stats_nivel(&base, 1).max_hp;
-            if !f.nombre_elegido {
+            let viejo_nombre = self.data.npcs_dat.as_ref().map(|ini| ini.get_value(&format!("NPC{}", f.tipo), "Name").trim().to_string());
+            if !f.nombre_elegido || viejo_nombre.as_deref() == Some(f.nombre.as_str()) {
                 f.nombre = base.nombre.clone();
             }
+            f.tipo = nuevo;
+            f.tipo_elegido = true;
+            f.usos.clear();
+            f.volver = false;
         }
-        if estaba {
-            self.aparecer_familiar(ui, true);
+        // La vida, en la misma proporción.
+        let max = self.stats_familiar(ui).max_hp;
+        {
+            let f = &mut self.users[ui as usize].familiar;
+            if !f.muerto {
+                f.min_hp = (f.min_hp as i64 * max as i64 / viejo_max as i64).clamp(1, max as i64) as i32;
+            }
         }
-        self.msg_familiar(ui, &format!("Tu familiar ahora es un {}.", base.nombre.to_lowercase()));
+        let nivel = self.users[ui as usize].familiar.nivel;
+        self.msg_familiar(ui, &format!("Elegiste: {}. {}", base.nombre, descripcion_tipo(nuevo)));
+        let t = habilidad(nuevo, nivel);
+        self.msg_familiar(ui, &format!("Habilidades: {t}"));
         self.enviar_panel_familiar(ui, false);
+    }
+
+    /// `/FAMILIAR INFO n`: las habilidades por nivel de una criatura (para el cliente viejo).
+    fn familiar_info_tipo(&mut self, ui: i16, que: &str) {
+        let tipos = tipos_de_clase(self.users[ui as usize].clase as u8);
+        if tipos.is_empty() {
+            self.msg_familiar(ui, SIN_FAMILIAR);
+            return;
+        }
+        let t = match self.elegir_de_lista(tipos, que) {
+            Some(i) => tipos[i],
+            None => self.users[ui as usize].familiar.tipo,
+        };
+        let n = self.base_familiar(t).nombre;
+        self.msg_familiar(ui, &format!("{n}: {}", descripcion_tipo(t)));
+        if !mejoras(t).iter().any(|x| matches!(x.paso, Paso::Aprende(_))) {
+            self.msg_familiar(ui, "Sin hechizos: pelea cuerpo a cuerpo y mejora el golpe y la defensa.");
+        }
+        let mut niveles: Vec<u8> = mejoras(t).iter().map(|x| x.nivel).collect();
+        niveles.dedup();
+        for n in niveles {
+            let v: Vec<String> = mejoras_del_nivel(t, n).map(|x| texto_mejora(t, x).0).collect();
+            self.msg_familiar(ui, &format!("Nivel {n}: {}.", v.join(" y ")));
+        }
+    }
+
+    /// Las criaturas de la clase para el panel (D-351).
+    pub fn opciones_familiar(&self, ui: i16) -> Vec<OpcionFamiliar> {
+        tipos_de_clase(self.users[ui as usize].clase as u8)
+            .iter()
+            .map(|&t| {
+                let b = self.base_familiar(t);
+                OpcionFamiliar {
+                    numero: t,
+                    nombre: b.nombre,
+                    cuerpo: b.cuerpo,
+                    cabeza: b.cabeza,
+                    desc: descripcion_tipo(t).to_string(),
+                    habilidades: mejoras(t)
+                        .iter()
+                        .map(|x| {
+                            let (nombre, desc) = texto_mejora(t, x);
+                            HabilidadFamiliar { nivel: x.nivel, nombre, desc }
+                        })
+                        .collect(),
+                }
+            })
+            .collect()
     }
 
     fn cliente_con_panel_familiar(&self, ui: i16) -> bool {
@@ -1070,7 +1867,7 @@ impl World {
             max_hp: st.max_hp,
             min_hit: st.min_hit,
             max_hit: st.max_hit,
-            habilidad: habilidad(f.tipo).to_string(),
+            habilidad: habilidad(f.tipo, f.nivel),
         }
     }
 
@@ -1078,7 +1875,7 @@ impl World {
     pub fn texto_estado_familiar(&self, ui: i16) -> String {
         let i = self.info_familiar(ui);
         if i.estado == estado_familiar::SIN_FAMILIAR {
-            return "Sólo los magos, druidas y cazadores tienen familiar.".into();
+            return SIN_FAMILIAR.into();
         }
         let estado = match i.estado {
             estado_familiar::INVOCADO => "a tu lado",
@@ -1098,6 +1895,17 @@ impl World {
             return;
         }
         let info = self.info_familiar(ui);
+        // D-351: las criaturas para elegir y sus habilidades, antes del panel (que lo abre).
+        let u = &self.users[ui as usize];
+        let tipos = PaqueteExtra::FamiliarTipos { puede_elegir: false, actual: 0, opciones: vec![] };
+        if u.cliente_nuevo_version >= tipos.version_minima() {
+            let clave = (!u.familiar.tipo_elegido && u.familiar.tipo != 0, u.familiar.tipo);
+            if abrir || u.familiar.enviado_tipos != Some(clave) {
+                self.users[ui as usize].familiar.enviado_tipos = Some(clave);
+                let opciones = if clave.1 != 0 { self.opciones_familiar(ui) } else { vec![] };
+                self.write_raw(ui, &PaqueteExtra::FamiliarTipos { puede_elegir: clave.0, actual: clave.1, opciones }.bytes());
+            }
+        }
         if !abrir && self.users[ui as usize].familiar.enviado.as_ref() == Some(&info) {
             return;
         }
@@ -1147,5 +1955,97 @@ mod tests {
         assert!(nombre_valido("Chispa") && !nombre_valido("") && !nombre_valido("x1") && !nombre_valido(&"a".repeat(21)));
         assert_eq!(tipos_de_clase(class::MAGO)[0], NPC_ELEMENTAL_FUEGO);
         assert!(tipos_de_clase(class::GUERRERO).is_empty());
+    }
+
+    /// Criaturas con familiar en alguna clase.
+    fn todas_las_criaturas() -> Vec<i16> {
+        let mut v: Vec<i16> = (1..=18u8).flat_map(|c| tipos_de_clase(c).iter().copied()).collect();
+        v.sort();
+        v.dedup();
+        v
+    }
+
+    #[test]
+    fn mejora_cada_3_niveles_y_nunca_empeora() {
+        let ts = todas_las_criaturas();
+        assert_eq!(ts.len(), 9);
+        for &t in &ts {
+            assert!(!descripcion_tipo(t).is_empty(), "{t}");
+            let ms = mejoras(t);
+            assert!(ms.windows(2).all(|w| w[0].nivel <= w[1].nivel), "{t}: en orden");
+            assert!(ms.iter().all(|x| x.nivel == 1 || x.nivel == NIVEL_MAX || x.nivel % CADA_NIVELES == 0), "{t}: niveles 1, múltiplos de 3 y 50");
+            // Una mejora concreta en cada múltiplo de 3 hasta el 48 y en el 50.
+            for n in (CADA_NIVELES..=48).step_by(CADA_NIVELES as usize).chain([NIVEL_MAX]) {
+                assert!(mejoras_del_nivel(t, n).next().is_some(), "{t}: sin mejora en el {n}");
+                assert_ne!(habilidades_activas(t, n - 1), habilidades_activas(t, n), "{t}: la mejora del {n} no cambia nada");
+                for x in mejoras_del_nivel(t, n) {
+                    let (titulo, desc) = texto_mejora(t, x);
+                    assert!(!titulo.is_empty() && !desc.is_empty());
+                }
+            }
+            // Nada empeora al subir: cooldown, potencia, umbral, área, duración, defensa y golpe.
+            for n in 2..=NIVEL_MAX {
+                let (a, b) = (habilidades_activas(t, n - 1), habilidades_activas(t, n));
+                assert!(defensa_extra(t, n) >= defensa_extra(t, n - 1) && golpe_extra(t, n) >= golpe_extra(t, n - 1));
+                for h in &a {
+                    let Some(g) = b.iter().find(|x| x.clave == h.clave) else { panic!("{t}: perdió {} en el {n}", h.clave) };
+                    assert!(g.cada_ms <= h.cada_ms, "{t} {} {n}: cooldown", h.clave);
+                    assert!(g.duracion >= h.duracion, "{t} {} {n}: duración", h.clave);
+                    if g.hechizo == h.hechizo {
+                        assert!(g.potencia >= h.potencia, "{t} {} {n}: potencia", h.clave);
+                    }
+                    match (h.efecto, g.efecto) {
+                        (Efecto::Cura { umbral: u0 }, Efecto::Cura { umbral: u1 }) => assert!(u1 >= u0),
+                        (Efecto::Tormenta { radio: r0 }, Efecto::Tormenta { radio: r1 }) | (Efecto::Provoca { radio: r0 }, Efecto::Provoca { radio: r1 }) => assert!(r1 >= r0),
+                        (x, y) => assert_eq!(std::mem::discriminant(&x), std::mem::discriminant(&y)),
+                    }
+                }
+            }
+            // Tope para que un familiar de nivel 50 no supere a un jugador.
+            for h in habilidades_activas(t, NIVEL_MAX) {
+                assert!(h.potencia <= 150 && h.duracion <= 110, "{t} {}", h.clave);
+                assert!(h.cada_ms == 0 || h.cada_ms >= 2500, "{t} {}", h.clave);
+            }
+            assert!(defensa_extra(t, NIVEL_MAX) <= 8 && golpe_extra(t, NIVEL_MAX) <= 40);
+        }
+    }
+
+    #[test]
+    fn habilidades_por_nivel() {
+        let claves = |t: i16, n: u8| habilidades_activas(t, n).iter().map(|h| (h.clave, h.hechizo)).collect::<Vec<_>>();
+        // Ely: ataca; desde el 15 cura; desde el 30 paraliza; desde el 39 cura más y quita la
+        // parálisis, desde el 42 el veneno.
+        assert_eq!(claves(NPC_ELY, 1), [("ataque", hechizo::PROYECTIL_MAGICO)]);
+        assert_eq!(claves(NPC_ELY, 14), [("ataque", hechizo::MISIL_MAGICO)]);
+        assert_eq!(claves(NPC_ELY, 15), [("ataque", hechizo::MISIL_MAGICO), ("cura", hechizo::CURAR_GRAVES)]);
+        assert_eq!(claves(NPC_ELY, 30).len(), 3);
+        assert_eq!(claves(NPC_ELY, 42).len(), 5);
+        assert_eq!(claves(NPC_ELY, 50)[1], ("cura", hechizo::CURAR_CRITICAS));
+        let ely = |n| habilidades_activas(NPC_ELY, n);
+        assert_eq!((ely(3)[0].potencia, ely(6)[0].cada_ms), (115, 3500));
+        assert_eq!(ely(18)[1].efecto, Efecto::Cura { umbral: 60 });
+        assert_eq!(proximo_nivel_mejora(NPC_ELY, 14), Some(15));
+        assert_eq!(proximo_nivel_mejora(NPC_ELY, 50), None);
+        // Fuego: tormenta desde el 1 cada 6 s (Expansiones), 25 baldosas en el 39.
+        let tormenta = |n| habilidades_activas(NPC_ELEMENTAL_FUEGO, n).into_iter().find(|h| h.clave == "tormenta").unwrap();
+        assert_eq!((tormenta(1).cada_ms, tormenta(1).efecto), (INTERVALO_TORMENTA_MS, Efecto::Tormenta { radio: 1 }));
+        assert_eq!(tormenta(39).efecto, Efecto::Tormenta { radio: 2 });
+        // Tierra: inmoviliza (`Sp1=24` de la plantilla), provoca desde el 15 y a todas desde el 39.
+        assert_eq!(claves(NPC_ELEMENTAL_TIERRA, 1), [("control", hechizo::INMOVILIZAR)]);
+        assert!(claves(NPC_ELEMENTAL_TIERRA, 15).contains(&("provoca", 0)));
+        assert_eq!(defensa_extra(NPC_ELEMENTAL_TIERRA, 29), 3);
+        assert_eq!(defensa_extra(NPC_ELEMENTAL_TIERRA, 30), 5);
+        // Agua: paraliza desde el 1; Tornado en el 39.
+        assert_eq!(claves(NPC_ELEMENTAL_AGUA, 1), [("control", hechizo::PARALIZAR)]);
+        assert_eq!(claves(NPC_ELEMENTAL_AGUA, 39)[0], ("control", hechizo::TORNADO));
+        // Las bestias: golpe y defensa.
+        assert_eq!((golpe_extra(NPC_LOBO, 2), golpe_extra(NPC_LOBO, 3), defensa_extra(NPC_LOBO, 6)), (0, 4, 1));
+        assert!(habilidad(NPC_LOBO, 1).starts_with("Ninguna") && habilidad(NPC_LOBO, 1).contains("nivel 3: Golpe +4%"));
+        // Textos.
+        assert!(habilidad(NPC_ELY, 14).contains("Próxima mejora, en el nivel 15: Curar heridas graves"), "{}", habilidad(NPC_ELY, 14));
+        let m12 = mejoras_del_nivel(NPC_ELY, 12).next().unwrap();
+        assert_eq!(texto_mejora(NPC_ELY, m12), ("Misil mágico".into(), "Proyectil mágico pasa a ser Misil mágico.".into()));
+        let m6 = mejoras_del_nivel(NPC_ELY, 6).next().unwrap();
+        assert_eq!(texto_mejora(NPC_ELY, m6).0, "Proyectil mágico: cada 3,5 s");
     }
 }

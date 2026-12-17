@@ -13,6 +13,12 @@ use crate::red::Red;
 use crate::sonido::Sonido;
 use crate::ui::Ui;
 
+/// Nombre del juego que ve el jugador (título de la ventana, pantallas, avisos, etiqueta del
+/// staff...). Uno solo para poder cambiarlo (C-195; antes "CoverAO"). Los logos dibujados en
+/// las imágenes (`assets/clasica/{conectar,cuenta,creapj}.jpg`) se regeneran con
+/// `assets/clasica/logo/rehacer_logo.py`.
+pub const NOMBRE_JUEGO: &str = "LegionAO";
+
 pub const MAX_INVENTARIO: usize = 25;
 pub const MAX_HECHIZOS: usize = 35;
 pub const MAX_BANCO: usize = 40;
@@ -498,6 +504,8 @@ pub struct Ventanas {
     /// Panel del familiar (D-350) y lo último que mandó el servidor.
     pub familiar: Option<crate::familiar::VFamiliar>,
     pub datos_familiar: Option<ao_protocol::extra::InfoFamiliar>,
+    /// Criaturas para elegir y sus habilidades (`FamiliarTipos`, D-351).
+    pub tipos_familiar: crate::familiar::TiposFamiliar,
     /// Oro depositado en el banco (`PaqueteExtra::OroBanco`, D-210).
     pub oro_banco: Option<i32>,
     /// Ventanas no modales abiertas, de la de más abajo a la de arriba (la última abierta o
@@ -602,11 +610,18 @@ impl Ventanas {
     }
 }
 
+/// D-361: tiempo mínimo entre dos pociones (`IntervaloPociones=500` en `Server.ini`).
+pub const INTERVALO_POCION: f64 = 0.5;
+/// `ObjType` de las pociones.
+pub const OT_POCIONES: u8 = 11;
+
 #[derive(Default)]
 pub struct Intervalos {
     pub atacar: f64,
     pub hechizo: f64,
     pub usar: f64,
+    /// D-361: hora desde la que se puede tomar otra poción (`IntervaloPociones` del servidor).
+    pub pocion: f64,
     pub trabajo: f64,
     pub flechas: f64,
     pub mover_chequeo: f64,
@@ -725,6 +740,8 @@ pub struct App {
     pub aviso_combate: f64,
     /// El personaje se acaba de crear en esta sesión: el primer consejo es el del modo combate.
     pub recien_creado: bool,
+    /// Estilo de controles (windows, medieval, oscuro) guardado por [`App::ventana_oscura`].
+    pub estilo_oscuro: Option<(bool, bool, bool)>,
     /// Ya se pidió la música del menú.
     pub musica_menu: bool,
     /// Textura del guantelete (cursor normal), cargada la primera vez.
@@ -836,6 +853,7 @@ impl App {
             aviso_login: None,
             aviso_combate: 0.0,
             recien_creado: false,
+            estilo_oscuro: None,
             musica_menu: false,
             cursor_tex: None,
             fabricacion: None,
@@ -851,9 +869,25 @@ impl App {
     }
 
     pub fn enviar(&mut self, p: ClientPacket) {
+        // D-361: el servidor acepta una poción cada 500 ms (`IntervaloPociones`) e ignora las
+        // adelantadas; no se mandan (doble clic, U, atajos, macros y auto-usar pasan por acá).
+        if let ClientPacket::UseItem { slot } = p {
+            if self.es_pocion(slot) {
+                let t = get_time();
+                if t < self.iv.pocion {
+                    return;
+                }
+                self.iv.pocion = t + INTERVALO_POCION;
+            }
+        }
         if let Some(red) = self.red.as_mut() {
             red.enviar(p);
         }
+    }
+
+    /// ¿La casilla `slot` (1..) tiene una poción?
+    pub fn es_pocion(&self, slot: u8) -> bool {
+        self.inv.get((slot as usize).wrapping_sub(1)).is_some_and(|it| !it.vacio() && it.tipo == OT_POCIONES)
     }
 
     /// `/CI objeto cantidad`: el paquete `CreateItem` del VB6 lleva la cantidad después del

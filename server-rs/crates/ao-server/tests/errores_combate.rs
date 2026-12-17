@@ -297,40 +297,42 @@ fn hechizos_sin_minimos_mayores_que_maximos() {
             assert!(a <= b, "hechizo {} {}: Min{k}={a} > Max{k}={b}", i + 1, h.nombre);
         }
     }
+    // D-360 (AUDITORIA-HECHIZOS.md) lo bajó a 2-7 después.
     let p = s.w.data.spells.get(2).unwrap();
-    assert_eq!((p.min_h_p, p.max_h_p), (10, 30));
+    assert_eq!((p.min_h_p, p.max_h_p), (2, 7));
     let a = s.w.data.spells.get(25).unwrap();
     assert_eq!((a.min_h_p, a.max_h_p), (80, 85));
 }
 
-/// Túnica de Nigromante (1089): nivel 22 y las clases de V0.9 (Clérigo, Mago, Bardo, Druida,
+/// Túnica de Nigromante (1089): nivel 22 (30 desde D-371, PLAN-EQUIPAMIENTO.md) y las clases de V0.9 (Clérigo, Mago, Bardo, Druida,
 /// Sastre y Nigromante). Se vendía sin requisitos y todos la vestían desde nivel 1; sin ella
 /// pasaban a la de Clérigo, con el mismo error.
 #[test]
 fn tunica_de_nigromante_con_requisitos_de_v09() {
     let mut s = Srv::nuevo("");
-    assert_eq!(s.w.obj(1089).unwrap().min_elv, 22);
+    assert_eq!(s.w.obj(1089).unwrap().min_elv, 30);
     let (cg, g) = s.pj(1, "Guerrero", class::GUERRERO);
     let (cm, m) = s.pj(2, "Mago", class::MAGO);
     let (cn, n) = s.nuevo_pj(3, "Novato", class::MAGO);
-    // Las demás túnicas de clase de magia tenían el mismo error (requisitos de V0.9).
+    // Las demás túnicas de clase de magia tenían el mismo error (requisitos de V0.9). Niveles
+    // de la curva de PLAN-EQUIPAMIENTO.md (D-370/D-371).
     for (oi, nivel) in [
-        (1089, 22),
-        (357, 20),
-        (1210, 20),
-        (1231, 22),
-        (45, 18),
+        (1089, 30),
+        (357, 40),
+        (1210, 40),
+        (1231, 30),
+        (45, 22),
         (196, 6),
-        (238, 4),
+        (238, 1),
         (239, 10),
         (381, 8),
-        (491, 18),
-        (524, 22),
-        (525, 15),
-        (526, 15),
-        (528, 15),
+        (491, 22),
+        (524, 30),
+        (525, 8),
+        (526, 8),
+        (528, 18),
         (1226, 15),
-        (1363, 18),
+        (1363, 22),
     ] {
         assert_eq!(s.w.obj(oi).unwrap().min_elv, nivel, "{oi}");
         for ui in [g, m, n] {
@@ -342,7 +344,7 @@ fn tunica_de_nigromante_con_requisitos_de_v09() {
     assert!(dice(&v, "no puede usar este objeto"), "{v:?}");
     let sl = s.dar(n, 1089, 1);
     let v = s.enviar(cn, &ClientPacket::EquipItem { item_slot: sl });
-    assert!(dice(&v, "Debes ser nivel 22"), "{v:?}");
+    assert!(dice(&v, "Debes ser nivel 30"), "{v:?}");
     let sl = s.dar(m, 1089, 1);
     s.enviar(cm, &ClientPacket::EquipItem { item_slot: sl });
     assert_eq!(s.w.users[m as usize].invent.armour_eqp_obj_index, 1089);

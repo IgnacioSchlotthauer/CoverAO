@@ -118,7 +118,7 @@ impl World {
         u.stats.hechizo(u.flags.hechizo as i32)
     }
 
-    fn fx_y_particula_pc(&mut self, ui: i16, sp: &Hechizo) {
+    pub(crate) fn fx_y_particula_pc(&mut self, ui: i16, sp: &Hechizo) {
         let (ci, pos) = {
             let u = &self.users[ui as usize];
             (u.ch.char_index, u.pos)

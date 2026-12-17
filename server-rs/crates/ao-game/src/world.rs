@@ -198,6 +198,11 @@ pub struct GameOptions {
     /// como `RegresarHogar` de V0.9 (D-099). Con un sacerdote seleccionado sigue eligiendo hogar
     /// (D-074).
     pub hogar_muerto_regresa: bool,
+    /// D-380: la runa (vivo) deja en el medio de la ciudad de hogar y no en el punto de
+    /// Ciudades.Dat (el VB6: Nix 40, 87, abajo del mapa): `CentroX`/`CentroY` de la ciudad si
+    /// los tiene, si no el lugar libre al aire libre más cercano a (50, 50) unido caminando al
+    /// punto de la ciudad. Pedido del dueño del juego.
+    pub runa_centro_ciudad: bool,
     /// Equitación sube al caminar montado y Navegación al navegar (D-100). En el VB6 ninguna de
     /// las dos sube por uso.
     pub skills_montar_navegar: bool,
@@ -454,6 +459,7 @@ impl Default for GameOptions {
             corregir_facciones: false,
             newbie_a_su_ciudad: false,
             hogar_muerto_regresa: false,
+            runa_centro_ciudad: false,
             skills_montar_navegar: false,
             hechizo_materializar: false,
             veterinaria_cura: false,
@@ -860,6 +866,7 @@ impl World {
             u.cuenta_autenticada = None;
             u.cliente_nuevo = false;
             u.cliente_nuevo_version = 0;
+            u.familiar_inicial = None;
             u.posiciones_party_enviadas = None;
             self.sock_slots.insert(conn, new_index);
             true

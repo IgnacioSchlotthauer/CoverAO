@@ -72,6 +72,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         corregir_facciones: cfg.compat.corregir_facciones,
         newbie_a_su_ciudad: cfg.compat.newbie_a_su_ciudad,
         hogar_muerto_regresa: cfg.compat.hogar_muerto_regresa,
+        runa_centro_ciudad: cfg.compat.runa_centro_ciudad,
         skills_montar_navegar: cfg.compat.skills_montar_navegar,
         hechizo_materializar: cfg.compat.hechizo_materializar,
         veterinaria_cura: cfg.compat.veterinaria_cura,

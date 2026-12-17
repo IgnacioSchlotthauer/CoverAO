@@ -26,6 +26,7 @@ mod info_objetos;
 mod juego;
 mod mapa_mundo;
 mod mundo;
+mod oscuro;
 mod oficios;
 mod pantalla;
 mod pantallas;
@@ -55,7 +56,7 @@ fn ruta_config() -> std::path::PathBuf {
 fn conf() -> Conf {
     let (cfg, _) = Config::leer(&ruta_config());
     Conf {
-        window_title: "CoverAO".to_string(),
+        window_title: app::NOMBRE_JUEGO.to_string(),
         window_width: cfg.video.ancho.clamp(640, 7680) as i32,
         window_height: cfg.video.alto.clamp(480, 4320) as i32,
         window_resizable: true,
@@ -91,7 +92,7 @@ async fn pantalla_error(msg: String) {
 async fn main() {
     let carpeta = config::carpeta_exe();
     registro::iniciar(&carpeta);
-    registro::info(concat!("CoverAO ", env!("CARGO_PKG_VERSION"), " iniciando"));
+    registro::info(&format!("{} {} iniciando", app::NOMBRE_JUEGO, env!("CARGO_PKG_VERSION")));
     // Sin semilla `macroquad::rand` da siempre la misma secuencia: el consejo del día era
     // siempre el primero (C-072).
     macroquad::rand::srand(
@@ -110,7 +111,7 @@ async fn main() {
 
     // Cartel de carga.
     clear_background(BLACK);
-    draw_text("Cargando CoverAO...", 20.0, 40.0, 28.0, WHITE);
+    draw_text(format!("Cargando {}...", app::NOMBRE_JUEGO), 20.0, 40.0, 28.0, WHITE);
     next_frame().await;
 
     // Actualizaciones (antes de abrir cualquier recurso: en Windows un archivo abierto no se
@@ -163,6 +164,9 @@ async fn main() {
         }
 
         app.ui.comenzar();
+        if app.ui.madera.is_none() {
+            app.ui.madera = app.r.incrustada("panel-madera");
+        }
         app.preparar_estilo();
         app.atender_pantalla();
         teclas_de_ventana(&mut app);
@@ -260,29 +264,24 @@ fn dibujar_conectando(app: &mut App) {
     if !app.conectando {
         return;
     }
-    let a = r(260.0, 250.0, 280.0, 90.0);
-    app.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.4));
-    app.ui.panel(a);
+    app.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.45));
     let puntos = ".".repeat(((get_time() * 3.0) as usize) % 4);
-    app.ui.texto_centrado(&format!("Conectando con el servidor{puntos}"), a.x + a.w / 2.0, a.y + 18.0, 14.0, ui::C_TEXTO);
-    if app.ui.boton(r(a.x + 90.0, a.y + 50.0, 100.0, 26.0), "Cancelar") {
+    // C-195: el panel oscuro (antes `info.jpg`, el pergamino amarillo de `frmMensaje`, que el
+    // dueño del juego encontró fuera de tono). Los puntos van rellenos con espacios para que el
+    // texto no baile.
+    let texto = format!("Conectando con el servidor{}", puntos.clone() + &" ".repeat(3 - puntos.len()));
+    if app.dialogo_oscuro(Some(app::NOMBRE_JUEGO), &texto, &["Cancelar"]).is_some() {
         app.desconectar();
     }
     app.ui.click_usado = true;
 }
 
-/// Mensajes del servidor o del cliente (`MsgBox`), uno por vez.
+/// Mensajes del servidor o del cliente (`MsgBox`), uno por vez, con el panel oscuro (C-195;
+/// antes `info.jpg` de `frmMensaje`).
 fn dibujar_mensajes(app: &mut App) {
     let Some(m) = app.mensajes.front().cloned() else { return };
     app.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.45));
-    let lineas = app.ui.envolver(&m, 360.0, 14.0);
-    let h = 70.0 + lineas.len() as f32 * 18.0;
-    let a = r(200.0, 300.0 - h / 2.0, 400.0, h);
-    app.ui.panel(a);
-    for (i, l) in lineas.iter().enumerate() {
-        app.ui.texto_centrado(l, a.x + a.w / 2.0, a.y + 16.0 + i as f32 * 18.0, 14.0, ui::C_TEXTO);
-    }
-    let ok = app.ui.boton(r(a.x + a.w / 2.0 - 50.0, a.y + a.h - 36.0, 100.0, 26.0), "Aceptar");
+    let ok = app.dialogo_oscuro(None, &m, &["Aceptar"]).is_some();
     if ok || app.ui.enter || app.ui.escape {
         app.mensajes.pop_front();
         app.ui.enter = false;

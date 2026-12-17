@@ -760,7 +760,8 @@ fn enlistarse_con_los_requisitos_de_v09() {
     assert_eq!(s.w.users[ui as usize].faccion.rango, 2);
 
     // --- Armada: Noble 72 en Banderbill (60). Las clases sin `Case` (Ladrón,
-    // ModFacciones.bas:63-65) reciben la ropa del Mercenario: 1544 + 2 * 9 = 1562.
+    // ModFacciones.bas:63-65) reciben en el VB6 la ropa del Mercenario (1562); con
+    // `corregir_facciones` (D-390) la de su tipo, la liviana del Asesino: 1544 + 2 * 3 = 1550.
     let (c, ui) = s.pj(3, "Ladron");
     let jerek = s.npc(72, 60);
     seleccionar(&mut s, ui, jerek);
@@ -773,7 +774,7 @@ fn enlistarse_con_los_requisitos_de_v09() {
     }
     s.enviar(c, &ClientPacket::Enlist);
     assert_eq!(s.w.users[ui as usize].faccion.armada_real, 1);
-    assert!(tiene(&s, ui, 1562));
+    assert!(tiene(&s, ui, 1550) && !tiene(&s, ui, 1562));
 }
 
 #[test]
@@ -867,14 +868,13 @@ fn salas_de_duelo_y_deathmatch_en_los_datos() {
     assert_eq!(s.w.tile(238, 83, 71).unwrap().tile_exit.map, 248);
     // (861 y 868 no se cargan: `NumMaps=851` en Map.dat.)
     assert_eq!(s.w.num_maps(), 851);
-    let o = s.w.tile(355, 9, 50).unwrap().tile_exit;
-    assert_eq!((o.map, o.x, o.y), (126, 91, 50));
-    let o = s.w.tile(355, 92, 50).unwrap().tile_exit;
-    assert_eq!((o.map, o.x, o.y), (354, 10, 50));
-    let o = s.w.tile(355, 50, 7).unwrap().tile_exit;
-    assert_eq!((o.map, o.x, o.y), (342, 50, 93));
-    let o = s.w.tile(355, 50, 94).unwrap().tile_exit;
-    assert_eq!((o.map, o.x, o.y), (387, 50, 8));
+    // La isla 355 no tiene agua dibujada: los barcos nunca podían llegar por los bordes. Desde
+    // D-400 (PLAN-MUNDO M-12) se entra y se sale por un portal con el mar 126 (ver tests/mundo.rs).
+    for (x, y) in [(9, 50), (92, 50), (50, 7), (50, 94)] {
+        assert_eq!(s.w.tile(355, x, y).unwrap().tile_exit.map, 0, "355 ({x},{y})");
+    }
+    let o = s.w.tile(355, 48, 78).unwrap().tile_exit;
+    assert_eq!((o.map, o.x, o.y), (126, 89, 56));
 }
 
 #[test]

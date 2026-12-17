@@ -418,9 +418,10 @@ impl Config {
     }
 
     pub fn guardar(&self, ruta: &Path) -> Result<(), String> {
-        let mut t = String::from(
-            "# Configuración del cliente de CoverAO. Se puede editar con el juego cerrado.\n\
+        let mut t = format!(
+            "# Configuración del cliente de {}. Se puede editar con el juego cerrado.\n\
              # Las teclas usan nombres como \"W\", \"Arriba\", \"Control\", \"F5\", \"Enter\".\n\n",
+            crate::app::NOMBRE_JUEGO
         );
         t.push_str(&toml::to_string_pretty(self).map_err(|e| e.to_string())?);
         let tmp = ruta.with_extension("toml.tmp");

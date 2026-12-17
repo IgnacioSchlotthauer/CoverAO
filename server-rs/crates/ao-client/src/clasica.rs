@@ -29,7 +29,8 @@ pub const MINIMAPA: R = r(678.0, 489.0, 100.0, 100.0);
 /// en (573, 83) como en el fuente (medido en capturas del viejo); lo de adentro sube 3 píxeles.
 const PANEL: R = r(572.0, 80.0, 216.0, 285.0);
 /// Izquierda de cada `picMacro` (y = 562, 32×32).
-/// Auto-usar: tiempo mínimo entre dos `UseItem` (el servidor exige 125 ms).
+/// Auto-usar: tiempo mínimo entre dos `UseItem` (el servidor exige 125 ms; 500 ms entre
+/// pociones, `INTERVALO_POCION`, D-361).
 pub const AUTO_USAR_INTERVALO: f64 = 0.15;
 /// Auto-usar: espera si el servidor todavía no contestó el uso anterior.
 pub const AUTO_USAR_SIN_RESPUESTA: f64 = 0.6;
@@ -83,7 +84,7 @@ impl App {
         false
     }
 
-    fn imagen_incrustada(&mut self, nombre: &str, a: R) {
+    pub(crate) fn imagen_incrustada(&mut self, nombre: &str, a: R) {
         if self.imagen_nitida(&format!("@{nombre}"), a) {
             return;
         }
@@ -270,18 +271,35 @@ impl App {
             self.v.menu_chat = !self.v.menu_chat;
         }
         if self.v.menu_chat {
-            let a = r(508.0, 134.0, 49.0, 114.0);
+            // En la mejorada, con los colores y el bisel plateado de los marcos de `Main.jpg`
+            // (y un poco más ancho para que "Familiar" no toque el borde).
+            let a = if self.ui.mejorado { r(500.0, 134.0, 57.0, 114.0) } else { r(508.0, 134.0, 49.0, 114.0) };
             self.zonas.push(a);
-            self.ui.rect(a, BLACK);
-            self.ui.borde(a, rgb(110, 110, 110));
+            if self.ui.mejorado {
+                self.ui.rect(r(a.x + 3.0, a.y + 3.0, a.w, a.h), Color::new(0.0, 0.0, 0.0, 0.45));
+                self.ui.rect_degradado(a, Color::new(0.16, 0.16, 0.18, 0.97), Color::new(0.05, 0.05, 0.06, 0.97));
+                self.ui.bisel(a, true);
+            } else {
+                self.ui.rect(a, BLACK);
+                self.ui.borde(a, rgb(110, 110, 110));
+            }
             // D-205: "Amigos" abre la ventana de amigos.
             let items = [("Global", ";"), ("Gritar", "-"), ("Mp", "\\nick "), ("Msj gm", "/denunciar "), ("Rápidos", "/MENSAJES"), ("Amigos", "/AMIGOS"), ("Familiar", "/FAMILIAR")];
             for (i, (t, pre)) in items.iter().enumerate() {
                 let f = r(a.x + 1.0, a.y + 1.0 + i as f32 * 16.0, a.w - 2.0, 16.0);
-                if f.contiene(self.ui.mouse) {
-                    self.ui.rect(f, rgb(0, 0, 128));
+                let encima = f.contiene(self.ui.mouse);
+                if self.ui.mejorado {
+                    if encima {
+                        self.ui.rect(f, ui::M_SELEC);
+                    }
+                    let c = if encima { ui::M_TITULO } else { ui::M_TEXTO };
+                    self.ui.texto_caja(t, r(f.x + 5.0, f.y, f.w - 6.0, f.h), ui::Alin::Izq, 11.0, c, false, ui::Trazo::Sombra);
+                } else {
+                    if encima {
+                        self.ui.rect(f, rgb(0, 0, 128));
+                    }
+                    self.ui.texto(t, f.x + 3.0, f.y + 2.0, 11.0, BLANCO);
                 }
-                self.ui.texto(t, f.x + 3.0, f.y + 2.0, 11.0, BLANCO);
                 if self.boton_fondo(f) {
                     self.v.menu_chat = false;
                     if *pre == "/MENSAJES" || *pre == "/AMIGOS" || *pre == "/FAMILIAR" {
@@ -832,7 +850,9 @@ impl App {
                 }
                 // También respeta (y corre) el intervalo de los usos a mano (doble clic, U,
                 // atajos): mezclados nunca salen dos usos a menos de 125 ms (D-341).
-                if t >= self.iv.usar && auto_usar_listo(self.auto_uso, slot, t) {
+                // D-361: las pociones, una cada 500 ms (`enviar` no manda las adelantadas).
+                let pocion_lista = !self.es_pocion(slot) || t >= self.iv.pocion;
+                if t >= self.iv.usar && pocion_lista && auto_usar_listo(self.auto_uso, slot, t) {
                     self.auto_uso = Some((slot, t, false));
                     self.iv.usar = self.iv.usar.max(t + AUTO_USAR_INTERVALO);
                     self.enviar(C::UseItem { slot });
@@ -1116,12 +1136,34 @@ impl App {
 /// Posición de `frmComerciar` / `frmBancoObj` (462×511, centrados).
 const VENTANA_COMERCIO: R = r(169.0, 44.0, 462.0, 511.0);
 
+/// Colores de las listas de comercio y bóveda en la mejorada (ver [`App::lista_blanca`]):
+/// C-195, cajas oscuras hundidas en la madera con letra clara y tibia, la elegida en una franja
+/// dorada (antes, C-194, pergamino claro con letra marrón: al dueño el color le pareció raro).
+const LISTA_FONDO: Color = Color::new(0.055, 0.042, 0.030, 0.93);
+const LISTA_LETRA: Color = Color::new(0.94, 0.89, 0.78, 1.0);
+const LISTA_NADA: Color = Color::new(0.50, 0.46, 0.40, 1.0);
+const LISTA_ELEGIDA: (Color, Color) = (Color::new(0.86, 0.68, 0.33, 1.0), Color::new(0.58, 0.42, 0.17, 1.0));
+const LISTA_ELEGIDA_LETRA: Color = Color::new(0.10, 0.06, 0.02, 1.0);
+const LISTA_ENCIMA: Color = Color::new(1.0, 0.85, 0.50, 0.10);
+/// Letra de la tira del oro de la bóveda, sobre la madera clara de `boveda.jpg`.
+const TIRA_LETRA: Color = Color::new(0.17, 0.11, 0.06, 1.0);
+const TIRA_BANCO: Color = Color::new(0.42, 0.24, 0.11, 1.0);
+
 impl App {
-    /// `ListBox` de Windows: fondo blanco, letras negras, la elegida en azul.
+    /// `ListBox` de Windows: fondo blanco, letras negras, la elegida en azul. En la mejorada,
+    /// una caja oscura hundida en la madera de `comerciar.jpg` / `boveda.jpg`, letra clara, la
+    /// elegida en una franja dorada con letra oscura, la de abajo del mouse apenas iluminada y
+    /// los "Nada" apagados.
     fn lista_blanca(&mut self, a: R, items: &[String], sel: Option<usize>, scroll: &mut usize) -> Option<(usize, bool)> {
         let alto = 13.0;
-        self.ui.rect(a, WHITE);
-        self.ui.borde(a, rgb(128, 128, 128));
+        let mejorado = self.ui.mejorado;
+        if mejorado {
+            self.ui.rect(a, LISTA_FONDO);
+            self.ui.bisel(a, false);
+        } else {
+            self.ui.rect(a, WHITE);
+            self.ui.borde(a, rgb(128, 128, 128));
+        }
         let visibles = ((a.h - 2.0) / alto) as usize;
         let max = items.len().saturating_sub(visibles);
         if a.contiene(self.ui.mouse) && self.ui.rueda != 0.0 {
@@ -1135,11 +1177,32 @@ impl App {
             let Some(t) = items.get(i) else { break };
             let f = r(a.x + 1.0, a.y + 1.0 + k as f32 * alto, a.w - 2.0, alto);
             let elegido = sel == Some(i);
-            if elegido {
-                self.ui.rect(f, rgb(0, 0, 128));
-            }
+            let col = if mejorado {
+                if elegido {
+                    self.ui.rect_degradado(f, LISTA_ELEGIDA.0, LISTA_ELEGIDA.1);
+                    LISTA_ELEGIDA_LETRA
+                } else {
+                    if f.contiene(self.ui.mouse) {
+                        self.ui.rect(f, LISTA_ENCIMA);
+                    }
+                    if t == "Nada" {
+                        LISTA_NADA
+                    } else {
+                        LISTA_LETRA
+                    }
+                }
+            } else {
+                if elegido {
+                    self.ui.rect(f, rgb(0, 0, 128));
+                }
+                if elegido { WHITE } else { BLACK }
+            };
             let t = self.ui.acortar(t, f.w - 5.0, 11.0);
-            self.ui.texto(&t, f.x + 2.0, f.y, 11.0, if elegido { WHITE } else { BLACK });
+            if mejorado && !elegido {
+                self.ui.texto_caja(&t, r(f.x + 2.0, f.y, f.w - 2.0, f.h), ui::Alin::Izq, 11.0, col, false, ui::Trazo::Sombra);
+            } else {
+                self.ui.texto(&t, f.x + 2.0, f.y, 11.0, col);
+            }
             if f.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
                 self.ui.click_usado = true;
                 res = Some((i, self.ui.doble_click && elegido));
@@ -1333,17 +1396,30 @@ impl App {
         // Oro: una tira gris de Windows en el exacto; en la mejorada, piedra con bisel plateado
         // como las demás ventanas.
         if self.ui.mejorado {
-            self.ui.rect(tira, Color::new(0.06, 0.06, 0.07, 0.94));
+            // La misma madera de `boveda.jpg` (la del panel de la izquierda, sin tallas, en tres
+            // tramos para no estirar la veta) con el bisel de sus marcos: parece parte de la
+            // bóveda y no una barra agregada.
+            match self.r.interfaz("boveda.jpg") {
+                Some(t) => {
+                    let tramo = tira.w / 3.0;
+                    for k in 0..3 {
+                        self.ui.imagen_parte(&t, r(62.0, 200.0, 150.0, 34.0), r(tira.x + k as f32 * tramo, tira.y, tramo, tira.h), WHITE);
+                    }
+                }
+                None => self.ui.rect(tira, Color::new(0.06, 0.06, 0.07, 0.94)),
+            }
             self.ui.bisel(tira, true);
+            self.ui.bisel(r(tira.x + 2.0, tira.y + 2.0, tira.w - 4.0, tira.h - 4.0), false);
             let oro = format!("Oro: {}", crate::datos_juego::miles(self.user.oro as i64));
-            // D-210: con el oro depositado, en dos renglones.
+            // D-210: con el oro depositado, en dos renglones. Letra oscura, como las tallas de
+            // la imagen ("Cantidad").
             match self.v.oro_banco {
                 Some(b) => {
-                    self.ui.texto_caja(&oro, r(tira.x + 10.0, tira.y + 2.0, 134.0, 15.0), ui::Alin::Izq, 11.0, ui::M_TEXTO, true, ui::Trazo::Sombra);
+                    self.ui.texto_caja(&oro, r(tira.x + 10.0, tira.y + 2.0, 134.0, 15.0), ui::Alin::Izq, 11.0, TIRA_LETRA, true, ui::Trazo::Plano);
                     let b = format!("Banco: {}", crate::datos_juego::miles(b as i64));
-                    self.ui.texto_caja(&b, r(tira.x + 10.0, tira.y + 17.0, 134.0, 15.0), ui::Alin::Izq, 11.0, Color::from_rgba(255, 215, 80, 255), true, ui::Trazo::Sombra);
+                    self.ui.texto_caja(&b, r(tira.x + 10.0, tira.y + 17.0, 134.0, 15.0), ui::Alin::Izq, 11.0, TIRA_BANCO, true, ui::Trazo::Plano);
                 }
-                None => self.ui.texto_caja(&oro, r(tira.x + 10.0, tira.y + 8.0, 134.0, 18.0), ui::Alin::Izq, 12.0, ui::M_TEXTO, true, ui::Trazo::Sombra),
+                None => self.ui.texto_caja(&oro, r(tira.x + 10.0, tira.y + 8.0, 134.0, 18.0), ui::Alin::Izq, 12.0, TIRA_LETRA, true, ui::Trazo::Plano),
             }
         } else {
             self.ui.rect(tira, rgb(212, 208, 200));
@@ -1357,9 +1433,17 @@ impl App {
             }
             self.ui.campo_colores = Some((WHITE, BLACK));
         }
+        if self.ui.mejorado {
+            // Sobre la madera, el campo como las listas (caja oscura hundida, letra clara).
+            self.ui.campo_colores = Some((LISTA_FONDO, LISTA_LETRA));
+        }
         let m = self.ui.medieval;
         self.ui.medieval = self.ui.mejorado;
-        self.ui.campo("ban.oro", r(tira.x + 150.0, tira.y + 8.0, 90.0, 18.0), &mut v.oro, OpcCampo { clave: false, max: 9, solo_numeros: true });
+        let campo_oro = r(tira.x + 150.0, tira.y + 8.0, 90.0, 18.0);
+        self.ui.campo("ban.oro", campo_oro, &mut v.oro, OpcCampo { clave: false, max: 9, solo_numeros: true });
+        if self.ui.mejorado {
+            self.ui.bisel(campo_oro, false);
+        }
         self.ui.medieval = m;
         let oro = v.oro.trim().parse::<i32>().unwrap_or(0);
         if self.boton_windows(r(tira.x + 246.0, tira.y + 6.0, 100.0, 22.0), "Depositar oro") && oro > 0 {
@@ -1391,6 +1475,7 @@ mod tests {
     #[test]
     fn ritmo_del_auto_usar() {
         const { assert!(AUTO_USAR_INTERVALO > 0.125) };
+        const { assert!(crate::app::INTERVALO_POCION >= 0.5) };
         assert!(auto_usar_listo(None, 3, 0.0));
         assert!(!auto_usar_listo(Some((3, 1.0, true)), 3, 1.0 + 0.125));
         assert!(auto_usar_listo(Some((3, 1.0, true)), 3, 1.0 + AUTO_USAR_INTERVALO + 1e-9));

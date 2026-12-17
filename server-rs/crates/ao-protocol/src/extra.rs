@@ -32,6 +32,8 @@ pub const ID_PREGUNTA_SERVIDOR: u8 = 243;
 pub const ID_QUESTS: u8 = 245;
 /// ID de [`PaqueteExtra::Familiar`] (D-350).
 pub const ID_FAMILIAR: u8 = 244;
+/// ID de [`PaqueteExtra::FamiliarTipos`] (D-351).
+pub const ID_FAMILIAR_TIPOS: u8 = 246;
 
 /// Estado del familiar en [`InfoFamiliar::estado`] (D-350).
 pub mod estado_familiar {
@@ -70,12 +72,41 @@ pub struct InfoFamiliar {
     pub habilidad: String,
 }
 
+/// Una habilidad de una criatura familiar y el nivel del familiar desde el que la usa (D-351).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct HabilidadFamiliar {
+    pub nivel: u8,
+    pub nombre: String,
+    pub desc: String,
+}
+
+/// Una criatura que la clase puede tener de familiar (D-351).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct OpcionFamiliar {
+    /// Plantilla de `NPCs.dat` (el número que no ve el jugador).
+    pub numero: i16,
+    pub nombre: String,
+    pub cuerpo: i16,
+    pub cabeza: i16,
+    /// Descripción de Expansiones (`locale_gui_es.ind`).
+    pub desc: String,
+    /// Habilidades por nivel, de menor a mayor.
+    pub habilidades: Vec<HabilidadFamiliar>,
+}
+
+/// Máximo de criaturas en [`PaqueteExtra::FamiliarTipos`].
+pub const MAX_OPCIONES_FAMILIAR: usize = 16;
+/// Máximo de mejoras por criatura en [`PaqueteExtra::FamiliarTipos`].
+pub const MAX_HABILIDADES_FAMILIAR: usize = 40;
+
 /// ID de [`PaqueteExtraCliente::Comando`] (cliente → servidor, D-175).
 pub const ID_CLI_COMANDO: u8 = 252;
 /// ID de [`PaqueteExtraCliente::CorreoEnviar`] (cliente → servidor, D-177).
 pub const ID_CLI_CORREO_ENVIAR: u8 = 253;
 /// ID de [`PaqueteExtraCliente::CorreoAccion`] (cliente → servidor, D-177).
 pub const ID_CLI_CORREO_ACCION: u8 = 254;
+/// ID de [`PaqueteExtraCliente::FamiliarInicial`] (cliente → servidor, C-195).
+pub const ID_CLI_FAMILIAR_INICIAL: u8 = 249;
 
 /// Máximo de cartas en una bandeja que se mandan.
 pub const MAX_CARTAS: usize = 40;
@@ -263,6 +294,14 @@ pub enum PaqueteExtra {
     /// siguiente, vida, vida máxima (longs), golpe mínimo y máximo (integers) y habilidad
     /// (string).
     Familiar { abrir: bool, info: InfoFamiliar },
+    /// Las criaturas que la clase puede tener de familiar, con sus habilidades por nivel
+    /// (D-351): al entrar, cuando cambian (eligió) y con `/FAMILIAR`. `puede_elegir`: todavía no
+    /// eligió (se elige una sola vez, con el familiar retirado; el panel manda `Comando`
+    /// "FAMILIAR TIPO n", n desde 1 en el orden de `opciones`). `actual`: la plantilla de su
+    /// familiar. Formato: puede elegir (boolean), actual (integer), cantidad (byte) y por cada
+    /// una número, nombre, cuerpo, cabeza, descripción, cantidad de habilidades (byte) y por
+    /// cada habilidad nivel (byte), nombre y descripción.
+    FamiliarTipos { puede_elegir: bool, actual: i16, opciones: Vec<OpcionFamiliar> },
 }
 
 impl PaqueteExtra {
@@ -278,6 +317,7 @@ impl PaqueteExtra {
             PaqueteExtra::PreguntaServidor { .. } => ID_PREGUNTA_SERVIDOR,
             PaqueteExtra::Quests { .. } => ID_QUESTS,
             PaqueteExtra::Familiar { .. } => ID_FAMILIAR,
+            PaqueteExtra::FamiliarTipos { .. } => ID_FAMILIAR_TIPOS,
         }
     }
 
@@ -290,6 +330,7 @@ impl PaqueteExtra {
             PaqueteExtra::ListaAmigos { .. } | PaqueteExtra::OroBanco { .. } | PaqueteExtra::PreguntaServidor { .. } => 4,
             PaqueteExtra::Quests { .. } => 4,
             PaqueteExtra::Familiar { .. } => 5,
+            PaqueteExtra::FamiliarTipos { .. } => 6,
         }
     }
 
@@ -306,6 +347,7 @@ impl PaqueteExtra {
                 | ID_PREGUNTA_SERVIDOR
                 | ID_QUESTS
                 | ID_FAMILIAR
+                | ID_FAMILIAR_TIPOS
         )
     }
 
@@ -415,6 +457,26 @@ impl PaqueteExtra {
                 q.write_integer(info.min_hit)?;
                 q.write_integer(info.max_hit)?;
                 q.write_ascii_string(&info.habilidad)?;
+            }
+            PaqueteExtra::FamiliarTipos { puede_elegir, actual, opciones } => {
+                q.write_boolean(*puede_elegir)?;
+                q.write_integer(*actual)?;
+                let n = opciones.len().min(MAX_OPCIONES_FAMILIAR);
+                q.write_byte(n as u8)?;
+                for o in &opciones[..n] {
+                    q.write_integer(o.numero)?;
+                    q.write_ascii_string(&o.nombre)?;
+                    q.write_integer(o.cuerpo)?;
+                    q.write_integer(o.cabeza)?;
+                    q.write_ascii_string(&o.desc)?;
+                    let m = o.habilidades.len().min(MAX_HABILIDADES_FAMILIAR);
+                    q.write_byte(m as u8)?;
+                    for h in &o.habilidades[..m] {
+                        q.write_byte(h.nivel)?;
+                        q.write_ascii_string(&h.nombre)?;
+                        q.write_ascii_string(&h.desc)?;
+                    }
+                }
             }
         }
         Ok(())
@@ -548,6 +610,26 @@ impl PaqueteExtra {
                     habilidad: r.string()?,
                 },
             },
+            ID_FAMILIAR_TIPOS => {
+                let puede_elegir = r.boolean()?;
+                let actual = r.integer()?;
+                let n = r.byte()? as usize;
+                let mut opciones = Vec::with_capacity(n);
+                for _ in 0..n {
+                    let numero = r.integer()?;
+                    let nombre = r.string()?;
+                    let cuerpo = r.integer()?;
+                    let cabeza = r.integer()?;
+                    let desc = r.string()?;
+                    let m = r.byte()? as usize;
+                    let mut habilidades = Vec::with_capacity(m);
+                    for _ in 0..m {
+                        habilidades.push(HabilidadFamiliar { nivel: r.byte()?, nombre: r.string()?, desc: r.string()? });
+                    }
+                    opciones.push(OpcionFamiliar { numero, nombre, cuerpo, cabeza, desc, habilidades });
+                }
+                PaqueteExtra::FamiliarTipos { puede_elegir, actual, opciones }
+            }
             _ => return Ok(None),
         }))
     }
@@ -571,6 +653,12 @@ pub enum PaqueteExtraCliente {
     /// Una acción sobre la bandeja ([`accion_correo`]) y el número de carta (1..). Formato:
     /// acción (byte) e índice (byte).
     CorreoAccion { accion: u8, indice: u8 },
+    /// C-195: el familiar elegido en la pantalla de crear personaje, que el cliente manda justo
+    /// antes de `LoginNewChar` (sin personaje en juego; desde la versión
+    /// [`PaqueteExtraCliente::VERSION_FAMILIAR_INICIAL`] del saludo). El servidor lo guarda en
+    /// `[FAMILIAR]` del personaje nuevo con las mismas reglas que `/FAMILIAR TIPO` y `NOMBRE`.
+    /// Formato: tipo (integer, plantilla de `NPCs.dat`) y nombre (string, vacío: sin nombre).
+    FamiliarInicial { tipo: i16, nombre: String },
 }
 
 impl PaqueteExtraCliente {
@@ -579,15 +667,19 @@ impl PaqueteExtraCliente {
             PaqueteExtraCliente::Comando { .. } => ID_CLI_COMANDO,
             PaqueteExtraCliente::CorreoEnviar { .. } => ID_CLI_CORREO_ENVIAR,
             PaqueteExtraCliente::CorreoAccion { .. } => ID_CLI_CORREO_ACCION,
+            PaqueteExtraCliente::FamiliarInicial { .. } => ID_CLI_FAMILIAR_INICIAL,
         }
     }
+
+    /// Versión del saludo desde la que el cliente manda [`PaqueteExtraCliente::FamiliarInicial`].
+    pub const VERSION_FAMILIAR_INICIAL: u8 = 7;
 
     /// Versión del saludo desde la que el cliente nuevo los manda.
     pub const VERSION_MINIMA: u8 = 3;
 
     /// ¿`id` es de un paquete extra del cliente?
     pub fn es_extra(id: u8) -> bool {
-        matches!(id, ID_CLI_COMANDO | ID_CLI_CORREO_ENVIAR | ID_CLI_CORREO_ACCION)
+        matches!(id, ID_CLI_COMANDO | ID_CLI_CORREO_ENVIAR | ID_CLI_CORREO_ACCION | ID_CLI_FAMILIAR_INICIAL)
     }
 
     pub fn encode(&self, q: &mut ByteQueue) -> QResult<()> {
@@ -604,6 +696,10 @@ impl PaqueteExtraCliente {
             PaqueteExtraCliente::CorreoAccion { accion, indice } => {
                 q.write_byte(*accion)?;
                 q.write_byte(*indice)?;
+            }
+            PaqueteExtraCliente::FamiliarInicial { tipo, nombre } => {
+                q.write_integer(*tipo)?;
+                q.write_ascii_string(nombre)?;
             }
         }
         Ok(())
@@ -631,6 +727,7 @@ impl PaqueteExtraCliente {
                 oro: r.long()?,
             },
             ID_CLI_CORREO_ACCION => PaqueteExtraCliente::CorreoAccion { accion: r.byte()?, indice: r.byte()? },
+            ID_CLI_FAMILIAR_INICIAL => PaqueteExtraCliente::FamiliarInicial { tipo: r.integer()?, nombre: r.string()? },
             _ => return Ok(None),
         }))
     }
@@ -845,11 +942,52 @@ mod tests {
     }
 
     #[test]
+    fn familiar_tipos_ida_y_vuelta() {
+        let ps = [
+            PaqueteExtra::FamiliarTipos {
+                puede_elegir: true,
+                actual: 128,
+                opciones: vec![
+                    OpcionFamiliar {
+                        numero: 132,
+                        nombre: "Ely".into(),
+                        cuerpo: 143,
+                        cabeza: 0,
+                        desc: "Te protegerá constantemente con sus conjuros defensivos.".into(),
+                        habilidades: vec![
+                            HabilidadFamiliar { nivel: 1, nombre: "Proyectil mágico".into(), desc: "Ataca a tu objetivo.".into() },
+                            HabilidadFamiliar { nivel: 15, nombre: "Curar heridas graves".into(), desc: "Te cura.".into() },
+                        ],
+                    },
+                    OpcionFamiliar { numero: 128, nombre: "Elemental de fuego".into(), ..Default::default() },
+                ],
+            },
+            PaqueteExtra::FamiliarTipos { puede_elegir: false, actual: 0, opciones: vec![] },
+        ];
+        for p in ps {
+            let b = p.bytes();
+            assert_eq!(b[0], ID_FAMILIAR_TIPOS);
+            assert!(PaqueteExtra::es_extra(b[0]));
+            assert!(b[0] >= crate::server::SERVER_PACKET_COUNT && b[0] != crate::ID_HOLA_CLIENTE_NUEVO);
+            assert_eq!(p.version_minima(), 6);
+            assert!(p.version_minima() <= crate::VERSION_CLIENTE_NUEVO);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
+        }
+        assert!(![ID_POSICIONES_PARTY, ID_CORREO_BANDEJA, ID_CORREO_AVISO, ID_RECETAS_OFICIO, ID_LISTA_AMIGOS, ID_ORO_BANCO, ID_PREGUNTA_SERVIDOR, ID_QUESTS, ID_FAMILIAR].contains(&ID_FAMILIAR_TIPOS));
+    }
+
+    #[test]
     fn extras_del_cliente() {
         let ps = [
             PaqueteExtraCliente::Comando { texto: "GLOBAL hola a todos".into() },
             PaqueteExtraCliente::CorreoEnviar { destino: "Pepe".into(), mensaje: "Te mando esto".into(), slot: 3, cantidad: 10, oro: 500 },
             PaqueteExtraCliente::CorreoAccion { accion: accion_correo::RETIRAR, indice: 2 },
+            PaqueteExtraCliente::FamiliarInicial { tipo: 128, nombre: "Chispa".into() },
+            PaqueteExtraCliente::FamiliarInicial { tipo: 133, nombre: String::new() },
         ];
         for p in ps {
             let b = p.bytes();
@@ -863,5 +1001,6 @@ mod tests {
             assert!(PaqueteExtraCliente::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= PaqueteExtraCliente::VERSION_MINIMA) };
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= PaqueteExtraCliente::VERSION_FAMILIAR_INICIAL) };
     }
 }

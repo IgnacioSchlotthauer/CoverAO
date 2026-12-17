@@ -100,7 +100,9 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 4: entiende `ListaAmigos`, `OroBanco` y `PreguntaServidor` (D-205..D-210) y puede mandar
 /// `Comando` desde la pantalla de cuenta y la de recuperar contraseña (D-207/D-208).
 /// 5: entiende `Familiar` (panel del familiar, D-350).
-pub const VERSION_CLIENTE_NUEVO: u8 = 5;
+/// 6: entiende `FamiliarTipos` (elegir la criatura y sus habilidades por nivel, D-351).
+/// 7: manda `FamiliarInicial` (el familiar elegido al crear el personaje, C-195).
+pub const VERSION_CLIENTE_NUEVO: u8 = 7;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

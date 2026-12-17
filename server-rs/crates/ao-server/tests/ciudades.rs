@@ -368,7 +368,7 @@ fn hogar_con_sacerdote_cambia_la_ciudad() {
     assert!(dice(&v, "Primero hacé clic en un sacerdote."), "{v:?}");
     assert_eq!(s.w.users[ui as usize].hogar, 1);
     // Al lado del sacerdote de Suramei.
-    let sp = s.w.npcs[sac as usize].pos;    // D-094: se nace ciudadano y el sacerdote republicano no atiende a imperiales (D-088).
+    let sp = s.w.npcs[sac as usize].pos; // D-094: se nace ciudadano y el sacerdote republicano no atiende a imperiales (D-088).
     s.bando(ui, Faccion::Milicia);
 
     let p = s.libre(184, Some(sp));
@@ -430,7 +430,8 @@ fn hogar_muerto_y_ciudad_de_varios_mapas() {
 
 #[test]
 fn runa_lleva_al_hogar_elegido() {
-    let mut s = Srv::nuevo("");
+    // Al punto de Ciudades.Dat, como antes de D-380.
+    let mut s = Srv::nuevo("runa_centro_ciudad = false");
     let (c, ui) = s.pj(1, "Runero");
     s.bando(ui, Faccion::Milicia);
     let illi = indice(&s.w, "Illiandor");
@@ -464,6 +465,104 @@ fn runa_lleva_al_hogar_elegido() {
         (p.x - sac.x).abs() <= 2 && (p.y - sac.y).abs() <= 2,
         "{sac:?}: {p:?}"
     );
+}
+
+/// D-380: la runa (vivo) deja en el medio de la ciudad de hogar: la casilla libre, al aire
+/// libre y unida caminando al punto de Ciudades.Dat más cercana a (50, 50) (o a `CentroX`/
+/// `CentroY`). Con la del medio ocupada, la de al lado. Muerto sigue yendo al sacerdote.
+#[test]
+fn runa_lleva_al_medio_de_la_ciudad() {
+    let mut s = Srv::nuevo("");
+    // Cada ciudad de hogar: el centro está en el mapa de la ciudad, cerca del medio, libre, en
+    // tierra, sin techo ni salida, y no es el punto viejo (que en Nix está abajo de todo).
+    for c in s.w.data.ciudades.clone() {
+        let punto = WorldPos {
+            map: c.map,
+            x: c.x,
+            y: c.y,
+        };
+        let d = s.w.centro_de_ciudad(punto).unwrap();
+        assert_eq!(d.map, c.map, "{}", c.nombre);
+        assert!(
+            (d.x - 50).abs() <= 12 && (d.y - 50).abs() <= 12,
+            "{}: {d:?} lejos del medio",
+            c.nombre
+        );
+        assert!(
+            s.w.legal_pos(d.map, d.x, d.y, false, true).unwrap(),
+            "{}: {d:?}",
+            c.nombre
+        );
+        let t = s.w.tile(d.map, d.x, d.y).unwrap();
+        assert!(
+            t.trigger != 1 && t.trigger < 20,
+            "{}: techada {d:?}",
+            c.nombre
+        );
+        assert_eq!(t.tile_exit.map, 0, "{}: salida en {d:?}", c.nombre);
+    }
+    let (c, ui) = s.pj(1, "Viajero");
+    let (c2, ui2) = s.pj(2, "Viajera");
+    for (k, u) in [(c, ui), (c2, ui2)] {
+        s.bando(u, Faccion::Milicia);
+        s.w.users[u as usize].hogar = indice(&s.w, "Illiandor");
+        s.dar_runa(u);
+        s.llevar(u, s.libre(184, None));
+        s.drain(k);
+    }
+    let punto = s.w.ciudad_hogar(ui);
+    let centro = s.w.centro_de_ciudad(punto).unwrap();
+    let v = s.usar_runa(c, ui);
+    assert_eq!(s.w.users[ui as usize].pos, centro, "{v:?}");
+    assert_ne!(centro, punto);
+    // El segundo cae al lado (la del medio está ocupada).
+    s.usar_runa(c2, ui2);
+    let p2 = s.w.users[ui2 as usize].pos;
+    assert_eq!(p2.map, 194);
+    assert_ne!(p2, centro);
+    assert!(
+        (p2.x - centro.x).abs() <= 2 && (p2.y - centro.y).abs() <= 2,
+        "{centro:?} {p2:?}"
+    );
+    // Muerto: al sacerdote, como antes.
+    s.llevar(ui, s.libre(37, None));
+    s.w.user_die(ui);
+    s.drain(c);
+    s.usar_runa(c, ui);
+    let sac = s.w.npcs[s.sacerdote(194) as usize].pos;
+    let p = s.w.users[ui as usize].pos;
+    assert!(
+        (p.x - sac.x).abs() <= 2 && (p.y - sac.y).abs() <= 2,
+        "{sac:?}: {p:?}"
+    );
+}
+
+/// D-380: `CentroX`/`CentroY` de Ciudades.Dat mandan sobre (50, 50).
+#[test]
+fn centro_de_ciudades_dat() {
+    let dir = std::env::temp_dir().join(format!("coverao-centro-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&dir);
+    std::fs::create_dir_all(&dir).unwrap();
+    let p = dir.join("Ciudades.Dat");
+    std::fs::write(
+        &p,
+        "[NIX]\nX=40\nY=87\nMAPA=34\nCentroX=45\nCentroY=60\n[Otra]\nX=1\nY=1\nMAPA=1\nCentroX=0\n",
+    )
+    .unwrap();
+    let c = ao_data::ciudades::load_ciudades_from(&p);
+    assert_eq!(c[0].centro, Some((45, 60)));
+    assert_eq!(c[1].centro, None);
+    let mut s = Srv::nuevo("");
+    s.w.data.ciudades[0].centro = Some((45, 60));
+    let d =
+        s.w.centro_de_ciudad(WorldPos {
+            map: 34,
+            x: 40,
+            y: 87,
+        })
+        .unwrap();
+    assert!((d.x - 45).abs() <= 3 && (d.y - 60).abs() <= 3, "{d:?}");
+    let _ = std::fs::remove_dir_all(&dir);
 }
 
 #[test]
@@ -1036,7 +1135,11 @@ fn colores_de_nombre_de_los_npc() {
     let casos: [(i16, i16, u8); 3] = [(6, 1, 12), (138, 184, 14), (13, 180, 13)];
     for (numero, map, color) in casos {
         let ni = s.npc(numero, map);
-        assert_eq!(s.w.color_npc(ni, map), color, "NPC {numero} en el mapa {map}");
+        assert_eq!(
+            s.w.color_npc(ni, map),
+            color,
+            "NPC {numero} en el mapa {map}"
+        );
     }
     // Una criatura hostil: blanco.
     let hostil = (1..=s.w.last_npc)
@@ -1063,7 +1166,10 @@ fn el_cliente_recibe_el_color_del_guardia() {
     let mut lugar = None;
     'b: for dy in -3..=3i16 {
         for dx in -3..=3i16 {
-            if s.w.legal_pos(np.map, np.x + dx, np.y + dy, false, true).unwrap_or(false) {
+            if s.w
+                .legal_pos(np.map, np.x + dx, np.y + dy, false, true)
+                .unwrap_or(false)
+            {
                 lugar = Some((np.x + dx, np.y + dy));
                 break 'b;
             }
@@ -1082,7 +1188,12 @@ fn el_cliente_recibe_el_color_del_guardia() {
             }
             let mut r = Reader::new(&b);
             while let Ok(Some(p)) = ServerPacket::decode(&mut r) {
-                if let ServerPacket::CharacterCreate { char_index, privileges, .. } = p {
+                if let ServerPacket::CharacterCreate {
+                    char_index,
+                    privileges,
+                    ..
+                } = p
+                {
                     if char_index == ci {
                         visto = Some(privileges);
                     }

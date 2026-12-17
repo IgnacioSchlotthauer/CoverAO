@@ -131,7 +131,7 @@ impl World {
             self.write_console_msg(
                 1,
                 ui,
-                &format!("Tu cliente no tiene la ventana de {nombre}: actualizá al cliente nuevo de CoverAO."),
+                &format!("Tu cliente no tiene la ventana de {nombre}: actualizá al cliente nuevo de {}.", self.data.server_ini.nombre_juego),
                 font::INFO,
             );
             return 0;

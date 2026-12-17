@@ -240,7 +240,12 @@ impl App {
     /// una tanda en curso el botón es *Detener* y arriba de la ventana `a` se ve el avance.
     /// Devuelve la cantidad a fabricar al apretar *Construir* (o Enter en el campo).
     pub(crate) fn construir_n(&mut self, a: R, cant: R, boton: R, texto: &mut String, hay_sel: bool) -> Option<u32> {
-        self.ui.texto_caja("Cant.", r(cant.x, cant.y - 1.0, cant.w, 11.0), ui::Alin::Centro, 9.0, ui::C_TEXTO, false, ui::Trazo::Plano);
+        // En la mejorada, como los títulos de los marcos (con 9 px quedaba ilegible).
+        if self.ui.medieval {
+            self.ui.texto_caja("Cant.", r(cant.x, cant.y - 2.0, cant.w, 12.0), ui::Alin::Centro, 10.5, ui::C_TITULO, true, ui::Trazo::Sombra);
+        } else {
+            self.ui.texto_caja("Cant.", r(cant.x, cant.y - 1.0, cant.w, 11.0), ui::Alin::Centro, 9.0, ui::C_TEXTO, false, ui::Trazo::Plano);
+        }
         let campo = r(cant.x + 4.0, cant.y + 10.0, cant.w - 8.0, 18.0);
         let enter = self.ui.campo("fabricar.cantidad", campo, texto, OpcCampo { clave: false, max: 3, solo_numeros: true });
         self.ui.ayuda_si(campo, "Cuántos fabricar (de 1 a 999). Se hace uno cada 0,9 segundos.");
@@ -876,7 +881,7 @@ impl App {
         let ayudas = [
             "El mapa del mundo (también con clic en el minimapa)",
             "Los comandos del juego (/AYUDA)",
-            "Abre la página de CoverAO en el navegador",
+            &format!("Abre la página de {NOMBRE_JUEGO} en el navegador"),
             "Solapa Cuenta",
             "Los 10 mensajes que se dicen con Alt+Mayús+1 a 0",
             "Un consejo al azar",
@@ -900,7 +905,7 @@ impl App {
                         let url = self.cfg.juego.web.clone();
                         match crate::pantalla::abrir_url(&url) {
                             Ok(()) => self.aviso(format!("Abriendo {url} en el navegador.")),
-                            Err(_) => self.aviso("Página web: www.cover-ao.com.ar"),
+                            Err(_) => self.aviso(format!("Página web: {url}")),
                         }
                     }
                     3 => {

@@ -78,6 +78,8 @@ impl App {
 
         if cmd == "/PROBARVENTANA" && std::env::var_os("COVERAO_PRUEBAS").is_some() {
             self.probar_ventana(&a0.to_uppercase());
+            // El Enter que mandó el comando no es para la ventana que se acaba de abrir.
+            self.ui.enter = false;
             return;
         }
         if let Some(cmd) = cmd.strip_prefix('/') {
@@ -804,7 +806,8 @@ impl App {
 impl App {
     /// Sólo para probar el aspecto de las ventanas sin armar la situación en el juego (con la
     /// variable de entorno `COVERAO_PRUEBAS`): `/PROBARVENTANA HERRERO|CARPINTERO|COMERCIO|
-    /// LIDER|FUNDAR|ENTRENADOR|PAZ|INFO|PETICION|BOVEDA|ESTADISTICAS|PARTY`. Los botones mandan los paquetes de verdad.
+    /// LIDER|FUNDAR|ENTRENADOR|PAZ|INFO|PETICION|BOVEDA|ESTADISTICAS|PARTY|...` (la lista completa
+    /// la da el comando sin argumento). Los botones mandan los paquetes de verdad.
     fn probar_ventana(&mut self, que: &str) {
         use ao_protocol::server::{CarpItem, SmithItem};
         let smith = |n: &str, h, p, o, i| SmithItem { name: n.into(), ling_h: h, ling_p: p, ling_o: o, index: i };
@@ -875,14 +878,48 @@ impl App {
                     p.usuarios = vec!["Rustico".into(), "Pepe".into(), "Morgolock".into()];
                 }
             }
-            "MOTD" => self.v.motd = Some(VMotd { texto: "Bienvenidos a CoverAO~255~255~255~1~0\nRespetá las reglas~244~244~0~0~0".into(), ..Default::default() }),
+            "MOTD" => self.v.motd = Some(VMotd { texto: format!("Bienvenidos a {NOMBRE_JUEGO}~255~255~255~1~0\nRespetá las reglas~244~244~0~0~0"), ..Default::default() }),
             "PREGUNTA" => {
                 self.v.pregunta = Some(VPregunta { titulo: "/CARCEL a Pepe".into(), pasos: vec!["Escriba el motivo de la pena.".into()], plantilla: "/REM {0}".into(), ..Default::default() })
             }
             "CONFIRMAR" => self.v.confirmar = Some((TEXTO_RETIRAR.into(), AlConfirmar::Comando("/FPS".into()))),
+            "COMERCIONPC" => {
+                self.v.npc_inv = self.inv.iter().filter(|i| !i.vacio()).take(12).cloned().collect();
+                self.v.comercio = Some(VComercio { cantidad: "1".into(), ..Default::default() });
+            }
+            "CANTIDAD" => self.v.cantidad = Some((Cantidad::TirarOro, "1".into())),
+            "OPCIONES" => self.abrir_opciones(),
+            "SALIR" => self.v.confirmar_salir = true,
+            "AMIGOS" => self.abrir_amigos(),
+            "FAMILIAR" => self.abrir_familiar(),
+            "MAPA" => self.v.mapa = true,
+            "MAPALOCAL" => self.v.mapa_local = true,
+            "MACRO" => self.abrir_macro(0),
+            "MENSAJES" => self.v.mensajes_rapidos = Some(self.mensajes_rapidos()),
+            "CONSEJO" => self.v.consejo = Some(1),
+            "SOLICITUD" => self.v.solicitud_clan = Some(("Legion".into(), "Quiero entrar al clan.".into())),
+            "MENSAJE" => self.mensaje("No tenés suficiente maná para lanzar el hechizo."),
+            "CARTEL" => self.v.cartel = Some(("Bienvenidos a Illiandor. Respetá a los demás jugadores.".into(), 0)),
+            "MENUCHAT" => self.v.menu_chat = true,
+            "QUESTS" => {
+                use ao_protocol::extra::{InfoQuest, ObjetivoQuest};
+                let obj = |t: &str, h, n| ObjetivoQuest { texto: t.into(), hecho: h, total: n };
+                let q = |n, nom: &str, e, o| InfoQuest { numero: n, nombre: nom.into(), desc: "Los lobos atacan a los granjeros del camino al norte de la ciudad. Ayudalos.".into(), estado: e, objetivos: o, premio: "800 monedas de oro, 1500 de experiencia, Poción Roja x10".into(), requisitos: "Nivel 3 a 20".into(), entregar_a: "Markman".into(), se_entrega_aca: true };
+                let qs = vec![q(1, "Cazar lobos", 1, vec![obj("Matar lobos", 4, 10)]), q(2, "Pieles para el sastre", 0, vec![obj("Juntar pieles de lobo", 0, 5)]), q(3, "El bandido del puente", 2, vec![])];
+                self.recibir_quests("Markman".into(), true, qs);
+            }
+            "OFICIO" => {
+                use ao_protocol::extra::{oficio, MaterialReceta, Receta};
+                let m = |o, n: &str, c| MaterialReceta { obj: o, nombre: n.into(), cantidad: c };
+                let rec = vec![
+                    Receta { index: 38, nombre: "Poción Roja".into(), materiales: vec![m(0, "Raíz", 2), m(0, "Frasco", 1)] },
+                    Receta { index: 37, nombre: "Poción Azul".into(), materiales: vec![m(0, "Flor", 3), m(0, "Frasco", 1)] },
+                ];
+                self.abrir_oficio(oficio::ALQUIMIA, rec);
+            }
             "NOCHE" => self.mundo.noche = !self.mundo.noche,
             "MONTAR" => self.user.montando = !self.user.montando,
-            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO, PETICION, BOVEDA, ESTADISTICAS, PARTY, FORO, CORREO, PANELGM, MOTD, PREGUNTA, CONFIRMAR, NOCHE o MONTAR."),
+            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, COMERCIONPC, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO, PETICION, BOVEDA, ESTADISTICAS, PARTY, FORO, CORREO, PANELGM, MOTD, PREGUNTA, CONFIRMAR, CANTIDAD, OPCIONES, SALIR, AMIGOS, FAMILIAR, MAPA, MAPALOCAL, MACRO, MENSAJES, CONSEJO, SOLICITUD, MENSAJE, CARTEL, MENUCHAT, QUESTS, OFICIO, NOCHE o MONTAR."),
         }
     }
 }

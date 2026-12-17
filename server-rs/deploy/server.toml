@@ -50,6 +50,7 @@ timbero_apuestas = true          # /APOSTAR con el Timbero (NpcType 12) y no con
 corregir_facciones = true        # ropa 1589 para milicianos bajos, tabla de la Milicia en /RECOMPENSA, suma del Caos, ropa del Mercenario para clases sin Case (D-097)
 newbie_a_su_ciudad = true        # al dejar de ser newbie en un mapa NEWBIE va a su ciudad y no siempre a Nix (D-098)
 hogar_muerto_regresa = true      # /HOGAR muerto y sin sacerdote seleccionado lleva al sacerdote del hogar (D-099)
+runa_centro_ciudad = true        # la runa (vivo) deja en el medio de la ciudad de hogar, no en el punto de Ciudades.Dat (D-380)
 skills_montar_navegar = true     # Equitación y Navegación suben por uso (D-100)
 hechizo_materializar = true      # Materializar: Comida/Bebida (Tipo 7) crean su objeto (D-101)
 veterinaria_cura = true          # la Veterinaria cura a las mascotas con doble clic (D-102)

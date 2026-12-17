@@ -15,6 +15,7 @@
 use macroquad::prelude::*;
 
 use crate::app::*;
+use crate::oscuro::O_APAGADO;
 use crate::ui::{self, r, OpcCampo};
 
 /// Largo máximo (el del campo de la pantalla de entrada).
@@ -118,28 +119,26 @@ impl App {
         let Some(pj) = self.pj_sel.and_then(|i| self.pjs.get(i)).filter(|p| !p.nombre.is_empty()).cloned() else {
             return;
         };
-        let antes = (self.ui.windows, self.ui.medieval);
-        self.ui.windows = false;
-        self.ui.medieval = true;
         self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.55));
-        let a = r(225.0, 170.0, 350.0, 262.0);
-        let mut cerrar = self.ventana(a, "Borrar personaje");
-        let x = a.x + 18.0;
-        let w = a.w - 36.0;
+        // C-195: con el panel oscuro de los diálogos.
+        let a = r(215.0, 150.0, 370.0, 300.0);
+        let (mut cerrar, y0) = self.ventana_oscura(a, "Borrar personaje");
+        let x = a.x + 26.0;
+        let w = a.w - 52.0;
         let aviso = format!("Vas a borrar a {} (nivel {}). No se puede deshacer desde el juego.", pj.nombre, pj.nivel);
         for (i, l) in self.ui.envolver(&aviso, w, 12.0).iter().enumerate().take(2) {
-            self.ui.texto(l, x, a.y + 12.0 + i as f32 * 15.0, 12.0, Color::new(1.0, 0.75, 0.55, 1.0));
+            self.ui.texto_caja(l, r(x, y0 + i as f32 * 15.0, w, 15.0), ui::Alin::Centro, 12.0, Color::new(1.0, 0.72, 0.55, 1.0), true, ui::Trazo::Sombra);
         }
-        self.ui.texto("Escribí el nombre del personaje", x, a.y + 50.0, 12.0, ui::M_TITULO);
-        let mut enter = self.ui.campo("borrar.0", r(x, a.y + 66.0, w, 22.0), &mut campos[0], OpcCampo { clave: false, max: 30, solo_numeros: false });
-        self.ui.texto("Contraseña de la cuenta", x, a.y + 98.0, 12.0, ui::M_TITULO);
-        enter |= self.ui.campo("borrar.1", r(x, a.y + 114.0, w, 22.0), &mut campos[1], OpcCampo { clave: true, max: 30, solo_numeros: false });
-        self.ui.texto("Se guarda una copia: un administrador lo puede devolver.", x, a.y + 146.0, 11.0, ui::M_APAGADO);
-        let yb = a.y + a.h - 44.0;
+        self.etiqueta_oscura("Escribí el nombre del personaje", x, y0 + 38.0);
+        let mut enter = self.ui.campo("borrar.0", r(x, y0 + 55.0, w, 24.0), &mut campos[0], OpcCampo { clave: false, max: 30, solo_numeros: false });
+        self.etiqueta_oscura("Contraseña de la cuenta", x, y0 + 88.0);
+        enter |= self.ui.campo("borrar.1", r(x, y0 + 105.0, w, 24.0), &mut campos[1], OpcCampo { clave: true, max: 30, solo_numeros: false });
+        self.ui.texto_caja("Se guarda una copia: un administrador lo puede devolver.", r(x, y0 + 136.0, w, 15.0), ui::Alin::Centro, 11.0, O_APAGADO, false, ui::Trazo::Sombra);
+        let yb = a.y + a.h - 50.0;
         cerrar |= self.ui.boton(r(x, yb, 140.0, 30.0), "Cancelar") || self.ui.escape;
         let listo = campos[0].trim().eq_ignore_ascii_case(pj.nombre.trim()) && !campos[1].is_empty();
         let borrar = self.ui.boton_ex(r(x + w - 140.0, yb, 140.0, 30.0), "Borrar", listo) || (enter && listo);
-        (self.ui.windows, self.ui.medieval) = antes;
+        self.fin_oscuro();
         if cerrar {
             self.ui.escape = false;
             self.ui.foco = None;
@@ -158,80 +157,68 @@ impl App {
         self.borrar_pj = Some(campos);
     }
 
-    /// D-208: recuperar la contraseña con la respuesta secreta.
+    /// D-208: recuperar la contraseña con la respuesta secreta, con el panel oscuro (C-195)
+    /// como crear cuenta.
     pub fn pantalla_recuperar(&mut self) {
-        let antes = (self.ui.windows, self.ui.medieval);
-        self.ui.windows = false;
-        self.ui.medieval = true;
-        self.recuperar_medieval();
-        (self.ui.windows, self.ui.medieval) = antes;
-    }
-
-    fn recuperar_medieval(&mut self) {
         self.fondo("conectar.jpg");
         self.ui.rect(r(147.0, 229.0, 15.0, 14.0), Color::new(0.03, 0.03, 0.03, 1.0));
         self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.55));
         self.tomar_avisos();
-        let a = r(205.0, 128.0, 390.0, 384.0);
-        if self.ventana(a, "Recuperar la contraseña") {
-            self.aviso_login = None;
-            self.pantalla = Pantalla::Conectar;
-            return;
-        }
-        let x = a.x + 18.0;
-        let w = a.w - 36.0;
+        let a = r(190.0, 112.0, 420.0, 430.0);
+        let (cerrar, y0) = self.ventana_oscura(a, "Recuperar la contraseña");
+        let x = a.x + 28.0;
+        let w = a.w - 56.0;
         let nota = "Con la respuesta secreta que elegiste al crear la cuenta podés poner una contraseña nueva.";
         for (i, l) in self.ui.envolver(nota, w, 12.0).iter().enumerate().take(2) {
-            self.ui.texto(l, x, a.y + 10.0 + i as f32 * 15.0, 12.0, ui::M_APAGADO);
+            self.ui.texto_caja(l, r(x, y0 + i as f32 * 15.0, w, 15.0), ui::Alin::Centro, 12.0, O_APAGADO, false, ui::Trazo::Sombra);
         }
         let etiquetas = ["Nombre de la cuenta", "Respuesta secreta", "Contraseña nueva", "Repetir la contraseña nueva"];
         let mut enter = false;
-        let mut y = a.y + 46.0;
+        let mut y = y0 + 38.0;
+        let mut ver_pregunta = false;
         for (i, et) in etiquetas.iter().enumerate() {
-            self.ui.texto(et, x, y, 12.0, ui::M_TITULO);
-            let ancho = if i == 0 { w - 128.0 } else { w };
+            self.etiqueta_oscura(et, x, y);
+            let ancho = if i == 0 { w - 136.0 } else { w };
             let mut v = std::mem::take(&mut self.recuperar[i]);
             let antes = v.len();
-            enter |= self.ui.campo(&format!("rec.{i}"), r(x, y + 16.0, ancho, 22.0), &mut v, OpcCampo { clave: i >= 2, max: 40, solo_numeros: false });
+            enter |= self.ui.campo(&format!("rec.{i}"), r(x, y + 17.0, ancho, 24.0), &mut v, OpcCampo { clave: i >= 2, max: 40, solo_numeros: false });
             if v.len() != antes {
                 self.aviso_login = None;
             }
             self.recuperar[i] = v;
-            if i == 0 && self.ui.boton(r(x + w - 120.0, y + 15.0, 120.0, 24.0), "Ver mi pregunta") {
-                self.enviar_recuperar(true);
+            if i == 0 {
+                ver_pregunta = self.ui.boton(r(x + w - 128.0, y + 16.0, 128.0, 26.0), "Ver mi pregunta");
             }
-            y += 48.0;
+            y += 50.0;
         }
+        let caja = r(x, y, w, 34.0);
         if let Some(m) = self.aviso_login.clone() {
-            let exito = m.contains("con éxito");
             // La pregunta secreta no es un error: va en un recuadro neutro.
-            let info = m.starts_with("Tu pregunta secreta") || m.starts_with("Tu cuenta tiene una pregunta");
-            let caja = r(x, y - 2.0, w, 34.0);
-            let (fondo, borde) = if exito {
-                (Color::new(0.05, 0.25, 0.08, 0.85), Color::new(0.45, 0.85, 0.40, 0.9))
-            } else if info {
-                (Color::new(0.08, 0.12, 0.22, 0.85), Color::new(0.55, 0.65, 0.90, 0.9))
+            let tipo = if m.contains("con éxito") {
+                1
+            } else if m.starts_with("Tu pregunta secreta") || m.starts_with("Tu cuenta tiene una pregunta") {
+                2
             } else {
-                (Color::new(0.35, 0.06, 0.04, 0.85), Color::new(0.95, 0.45, 0.30, 0.9))
+                0
             };
-            self.ui.rect(caja, fondo);
-            self.ui.borde(caja, borde);
-            let lineas = self.ui.envolver(&m, w - 16.0, 12.0);
-            let y0 = if lineas.len() == 1 { caja.y + 10.0 } else { caja.y + 3.0 };
-            for (i, l) in lineas.iter().take(2).enumerate() {
-                self.ui.texto_ex(l, caja.x + 8.0, y0 + i as f32 * 15.0, 12.0, Color::new(1.0, 0.92, 0.85, 1.0), true);
-            }
+            self.aviso_oscuro(&m, caja, tipo);
         } else {
-            self.ui.texto("Tab: siguiente campo · Enter: cambiar la contraseña", x, y + 8.0, 12.0, ui::M_APAGADO);
+            self.ui.texto_caja("Tab: siguiente campo · Enter: cambiar la contraseña", caja, ui::Alin::Centro, 12.0, O_APAGADO, false, ui::Trazo::Sombra);
         }
-        let yb = a.y + a.h - 40.0;
-        if self.ui.boton(r(x, yb, 150.0, 30.0), "Volver") || self.ui.escape {
+        let yb = a.y + a.h - 52.0;
+        let volver = self.ui.boton(r(x, yb, 130.0, 30.0), "Volver");
+        let cambiar = self.ui.boton(r(x + w - 196.0, yb, 196.0, 30.0), "Cambiar la contraseña");
+        self.fin_oscuro();
+        if ver_pregunta {
+            self.enviar_recuperar(true);
+        }
+        if volver || cerrar || self.ui.escape {
             self.ui.escape = false;
             self.aviso_login = None;
             self.pantalla = Pantalla::Conectar;
             return;
         }
-        if self.ui.boton(r(x + w - 186.0, yb, 186.0, 30.0), "Cambiar la contraseña") || enter {
+        if cambiar || enter {
             self.aviso_login = None;
             self.enviar_recuperar(false);
         }

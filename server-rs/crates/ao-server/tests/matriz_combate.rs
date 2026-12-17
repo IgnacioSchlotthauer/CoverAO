@@ -12,7 +12,7 @@
 //!   `cargo test --release -p ao-server --test matriz_combate -- --ignored --nocapture matriz_completa`
 //!   Variables: `MATRIZ_REPS` (20), `MATRIZ_HILOS` (3), `MATRIZ_NIVELES` ("1,15,30,40,50"),
 //!   `MATRIZ_SALIDA` (archivo Markdown con las tablas; por defecto en el directorio temporal),
-//!   `MATRIZ_TOPE_S` (300 s de juego por duelo).
+//!   `MATRIZ_TOPE_S` (300 s de juego por duelo), `MATRIZ_SIN_NUDILLOS=1` (no usa nudillos, D-390).
 //! - `catalogo_de_tiendas` (ignorado) lista el equipo y los hechizos elegidos por clase y nivel.
 //!
 //! Supuestos (también en `docs-migracion/MATRIZ-COMBATE.md`):
@@ -20,8 +20,10 @@
 //!   I10 Car6, los de magia I18 A18 C18 F10 Car6, más el modificador de raza.
 //! - Skills de combate (Tácticas, Armas, Artes, Apuñalar, Arrojadizas, Proyectiles, Escudos,
 //!   Magia, Resistencia, Meditar) en el tope del nivel (`LevelSkill`), como quien las subió.
-//! - Equipo: lo mejor que vende algún comerciante del mundo cargado y que el equipar real
-//!   (`EquipItem`) le deja usar a esa clase, raza y nivel (sin objetos de facción).
+//! - Equipo: lo mejor que vende algún comerciante del mundo cargado o que se fabrica (herrería,
+//!   carpintería y sastrería: armas, armaduras, cascos y escudos, PLAN-EQUIPAMIENTO) y que el
+//!   equipar real (`EquipItem`) le deja usar a esa clase, raza y nivel (sin objetos de facción).
+//!   Con `MATRIZ_SOLO_TIENDA=1`, sólo lo que se vende (como antes del paso 2.5).
 //! - Hechizos: aprende (con `UseItem`) los pergaminos de daño que se venden y usa el que más
 //!   daño hace en 5 lanzamientos con el maná lleno, entre los que su skill de Magia permite.
 //! - Pelean en una zona de pelea (trigger 6) para que no cuenten bandos ni ciudades.
@@ -108,6 +110,8 @@ impl Drop for Srv {
 #[derive(Default, Clone)]
 struct Catalogo {
     armas: Vec<i16>,
+    /// Nudillos (`ObjType=46`, D-390); `MATRIZ_SIN_NUDILLOS=1` los deja afuera.
+    nudillos: Vec<i16>,
     arcos: Vec<i16>,
     flechas: Vec<i16>,
     armaduras: Vec<i16>,
@@ -431,6 +435,19 @@ fn catalogo(w: &World) -> Catalogo {
             }
         }
     }
+    // Paso 2.5 (PLAN-EQUIPAMIENTO): desde nivel 30 lo mejor se fabrica. Sólo armas y
+    // ropa (las flechas y pociones fabricadas quedan afuera para no cambiar el resto).
+    if std::env::var("MATRIZ_SOLO_TIENDA").map_or(true, |v| v != "1") {
+        let d = &w.data;
+        for &oi in d.armas_herrero.iter().chain(&d.armaduras_herrero).chain(&d.obj_carpintero).chain(&d.obj_sastre) {
+            if let Ok(o) = w.obj(oi) {
+                let arma_comun = o.obj_type == ot::OT_WEAPON && (o.sub_tipo == 0 || o.proyectil == 1);
+                if (arma_comun && o.max_hit < 1000) || o.obj_type == ot::OT_ARMADURA || o.obj_type == ot::OT_NUDILLOS {
+                    vendidos.insert(oi);
+                }
+            }
+        }
+    }
     let mut c = Catalogo::default();
     let prom = |a: i16, b: i16| a as i32 + b as i32;
     let mut rojas = Vec::new();
@@ -445,6 +462,7 @@ fn catalogo(w: &World) -> Catalogo {
             // Las arrojadizas (shuriken, jabalina...) no pegan con `Attack` (D-165).
             ot::OT_WEAPON if w.opts.arrojadizas && ao_game::arrojadizas::es_arrojadiza(o) => {}
             ot::OT_WEAPON => c.armas.push(oi),
+            ot::OT_NUDILLOS => c.nudillos.push(oi),
             ot::OT_FLECHAS => c.flechas.push(oi),
             // En este obj.dat cascos y escudos son `ObjType=3` con `SubTipo` 1 y 2.
             ot::OT_ARMADURA if o.sub_tipo == 1 => c.cascos.push(oi),
@@ -468,18 +486,23 @@ fn catalogo(w: &World) -> Catalogo {
     c.roja = rojas.first().map(|x| x.1).unwrap_or(38);
     azules.sort();
     c.azul = azules.first().map(|x| x.1).unwrap_or(37);
+    // A igual defensa o golpe, el más barato (antes ganaba el más caro: con los trajes de
+    // fiesta a la par de la Armadura de Cuero, el nivel 1 vestía el Traje de Duque).
     let defensa = |oi: &i16| {
         let o = w.obj(*oi).unwrap();
-        -(prom(o.min_def, o.max_def) * 10
-            + o.resistencia_magica as i32 * 10
-            + prom(o.defensa_magica_min, o.defensa_magica_max) * 10
-            + o.valor / 100_000)
+        (
+            -(prom(o.min_def, o.max_def) * 10
+                + o.resistencia_magica as i32 * 10
+                + prom(o.defensa_magica_min, o.defensa_magica_max) * 10),
+            o.valor,
+        )
     };
     let golpe = |oi: &i16| {
         let o = w.obj(*oi).unwrap();
-        -(prom(o.min_hit, o.max_hit) * 10 + o.valor / 100_000)
+        (-(prom(o.min_hit, o.max_hit) * 10), o.valor)
     };
     c.armas.sort_by_key(golpe);
+    c.nudillos.sort_by_key(golpe);
     c.arcos.sort_by_key(golpe);
     c.flechas.sort_by_key(golpe);
     c.armaduras.sort_by_key(defensa);
@@ -690,6 +713,44 @@ impl Srv {
         }
         if eq.arma == 0 {
             eq.arma = self.equipar_mejor(conn, ui, SLOT_ARMA, &armas);
+        }
+        // D-390: pelea con nudillos si el golpe promedio de la fórmula del servidor
+        // (`CalcularDaño`: lucha libre = nudillo + 1..3 por `ModDañoWrestling`) le gana al del
+        // arma elegida (con `ModDañoArmas`). Sólo cuerpo a cuerpo (no arqueros). Con
+        // `MATRIZ_SIN_NUDILLOS=1`, como antes de D-390 (sólo armas).
+        if std::env::var("MATRIZ_SIN_NUDILLOS").map_or(true, |v| v != "1") && eq.flechas == 0 {
+            let u = &self.w.users[ui as usize];
+            let fuerza = u.stats.user_atributos[(ao_data::consts::attr::FUERZA - 1) as usize];
+            let usuario = (u.stats.min_hit as i32 + u.stats.max_hit as i32) / 2;
+            let m = *self.w.data.balance.mod_clase(clase);
+            let prom = |arma: i32, max: i32, modif: f32| {
+                ao_game::combate::formula_dano(arma, max, fuerza, usuario, modif).unwrap_or(0)
+            };
+            let con_arma = if eq.arma > 0 {
+                let o = self.w.obj(eq.arma).unwrap();
+                prom((o.min_hit as i32 + o.max_hit as i32) / 2, o.max_hit as i32, m.dano_armas as f32)
+            } else {
+                prom(2, 3, m.dano_wrestling as f32)
+            };
+            let mut nudis = cat.nudillos.clone();
+            let w = &self.w;
+            nudis.sort_by_key(|oi| {
+                let o = w.obj(*oi).unwrap();
+                -prom((o.min_hit as i32 + o.max_hit as i32) / 2 + 2, o.max_hit as i32 + 3, m.dano_wrestling as f32)
+            });
+            if let Some(&n) = nudis.iter().find(|&&oi| w.obj(oi).unwrap().min_elv as i32 <= w.users[ui as usize].stats.elv as i32) {
+                let o = self.w.obj(n).unwrap();
+                let con_nudi = prom((o.min_hit as i32 + o.max_hit as i32) / 2 + 2, o.max_hit as i32 + 3, m.dano_wrestling as f32);
+                if con_nudi > con_arma {
+                    if eq.arma > 0 {
+                        let _ = self.w.desequipar(ui, SLOT_ARMA);
+                    }
+                    let puesto = self.equipar_mejor(conn, ui, SLOT_ARMA, &[n]);
+                    if puesto > 0 {
+                        eq.arma = puesto;
+                    }
+                }
+            }
         }
         eq.armadura = self.equipar_mejor(conn, ui, SLOT_ARMADURA, &cat.armaduras);
         eq.casco = self.equipar_mejor(conn, ui, SLOT_CASCO, &cat.cascos);

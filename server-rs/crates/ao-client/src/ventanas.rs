@@ -972,21 +972,26 @@ impl App {
         self.v.cantidad = Some((que, t));
     }
 
+    /// "¿Querés salir?" con el panel oscuro de los diálogos (C-195).
     pub fn v_salir(&mut self) {
-        let a = r(270.0, 220.0, 260.0, 140.0);
-        self.zonas.push(a);
-        self.ui.panel(a);
-        self.ui.texto_centrado("¿Querés salir?", a.x + a.w / 2.0, a.y + 14.0, 15.0, ui::C_TITULO);
-        if self.ui.boton(r(a.x + 14.0, a.y + 44.0, a.w - 28.0, 24.0), "Volver a la cuenta") {
+        let a = r(270.0, 200.0, 260.0, 186.0);
+        let (cerrar, y0) = self.ventana_oscura(a, "¿Querés salir?");
+        let x = a.x + 26.0;
+        let w = a.w - 52.0;
+        let cuenta = self.ui.boton(r(x, y0 + 4.0, w, 28.0), "Volver a la cuenta");
+        let juego = self.ui.boton(r(x, y0 + 40.0, w, 28.0), "Cerrar el juego");
+        let seguir = self.ui.boton(r(x, y0 + 76.0, w, 28.0), "Seguir jugando");
+        self.fin_oscuro();
+        if cuenta {
             self.v.confirmar_salir = false;
             self.comando("/SALIR");
         }
-        if self.ui.boton(r(a.x + 14.0, a.y + 72.0, a.w - 28.0, 24.0), "Cerrar el juego") {
+        if juego {
             self.v.confirmar_salir = false;
             self.enviar(C::Quit);
             self.salir_app = true;
         }
-        if self.ui.boton(r(a.x + 14.0, a.y + 100.0, a.w - 28.0, 24.0), "Seguir jugando") || self.ui.escape {
+        if seguir || self.ui.escape || cerrar {
             self.ui.escape = false;
             self.v.confirmar_salir = false;
         }

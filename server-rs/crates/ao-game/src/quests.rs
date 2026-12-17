@@ -331,7 +331,7 @@ impl World {
                 self.write(
                     ui,
                     &crate::usuarios::chat_over_head(
-                        &format!("{nombre}: Tengo trabajo para vos, pero las misiones se ven con el cliente nuevo de CoverAO."),
+                        &format!("{nombre}: Tengo trabajo para vos, pero las misiones se ven con el cliente nuevo de {}.", self.data.server_ini.nombre_juego),
                         ci,
                         crate::usuarios::VB_WHITE,
                     ),

@@ -98,6 +98,45 @@ esperar_arranque() {
   return 1
 }
 
+# Vigilante del firewall: el puerto del juego se pierde cuando algo recarga las reglas de
+# nftables (production_filter). Un timer lo vuelve a abrir cada 2 minutos. Ver deploy/FIREWALL.md.
+instalar_vigilante_puerto() {
+  command -v nft >/dev/null 2>&1 || return 0
+  cat > /opt/coverao/bin/coverao-puerto <<'SCRIPT'
+#!/bin/sh
+PUERTO="${1:-7666}"
+nft list chain inet production_filter input >/dev/null 2>&1 || exit 0
+nft list chain inet production_filter input | grep -q "dport $PUERTO " && exit 0
+nft add rule inet production_filter input tcp dport "$PUERTO" accept comment '"CoverAO"'
+logger -t coverao "puerto $PUERTO reabierto en inet production_filter"
+SCRIPT
+  chmod 0755 /opt/coverao/bin/coverao-puerto
+  cat > /etc/systemd/system/coverao-puerto.service <<'UNIT'
+[Unit]
+Description=Reabrir el puerto de CoverAO en nftables si se perdió
+After=nftables.service
+
+[Service]
+Type=oneshot
+ExecStart=/opt/coverao/bin/coverao-puerto 7666
+UNIT
+  cat > /etc/systemd/system/coverao-puerto.timer <<'UNIT'
+[Unit]
+Description=Revisar cada 2 minutos que el puerto de CoverAO siga abierto
+
+[Timer]
+OnBootSec=30s
+OnUnitActiveSec=2min
+
+[Install]
+WantedBy=timers.target
+UNIT
+  systemctl daemon-reload
+  systemctl enable --now coverao-puerto.timer >/dev/null 2>&1 || true
+  /opt/coverao/bin/coverao-puerto 7666 || true
+}
+instalar_vigilante_puerto || echo "AVISO: no se pudo instalar el vigilante del puerto" >&2
+
 echo "==> Reiniciando coverao"
 DESDE="$(date '+%Y-%m-%d %H:%M:%S')"
 systemctl restart coverao

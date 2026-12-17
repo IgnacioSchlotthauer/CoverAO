@@ -38,6 +38,60 @@ pub fn mod_raza(datos: Option<&crate::datos_juego::DatosJuego>, raza: usize) -> 
     datos.and_then(|d| d.mod_raza(RAZAS[raza])).unwrap_or(MOD_RAZA[raza])
 }
 
+/// Retratos de `Interfaces/` de los familiares que puede elegir cada clase (los de
+/// `familiares::tipos_de_clase` del servidor, D-351, con las imágenes de `ListaFamiliares` de
+/// `frmCrearPersonaje`). Vacío: la clase no tiene familiar.
+pub fn familiares_de_clase(clase: &str) -> &'static [&'static str] {
+    match clase {
+        "Mago" => &["elefuego", "eleagua", "eletierra", "ely", "fatuo"],
+        "Clérigo" | "Bardo" | "Nigromante" => &["elefuego", "eleagua", "eletierra", "ely"],
+        "Druida" => &["oso", "lobo", "ent", "tigre", "elefuego", "eleagua", "eletierra", "ely"],
+        "Cazador" => &["lobo", "tigre", "oso", "ent"],
+        _ => &[],
+    }
+}
+
+/// Una criatura que se puede elegir de familiar: el retrato de `Interfaces/`, la plantilla de
+/// `NPCs.dat` que entiende el servidor (`familiares::NPC_*`), el nombre y la descripción de la
+/// pantalla de Expansiones (`familiares::descripcion_tipo`).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Criatura {
+    pub retrato: &'static str,
+    pub npc: i16,
+    pub nombre: &'static str,
+    pub descripcion: &'static str,
+}
+
+pub const CRIATURAS: [Criatura; 9] = [
+    Criatura { retrato: "elefuego", npc: 128, nombre: "Elemental de fuego", descripcion: "Hecho de puro fuego, lanzará tormentas sobre tus contrincantes." },
+    Criatura { retrato: "eleagua", npc: 127, nombre: "Elemental de agua", descripcion: "Con su cuerpo acuoso paralizará a tus enemigos." },
+    Criatura { retrato: "eletierra", npc: 129, nombre: "Elemental de tierra", descripcion: "Sus fuertes brazos inmovilizarán cualquier criatura viviente." },
+    Criatura { retrato: "ely", npc: 132, nombre: "Ely", descripcion: "Te protegerá constantemente con sus conjuros defensivos." },
+    Criatura { retrato: "fatuo", npc: 126, nombre: "Fuego fatuo", descripcion: "Débil pero con gran poder mágico, siempre estará a tu lado." },
+    Criatura { retrato: "tigre", npc: 130, nombre: "Tigre", descripcion: "Poseen grandes y filosas garras para atacar a tus oponentes." },
+    Criatura { retrato: "lobo", npc: 133, nombre: "Lobo", descripcion: "Astutos y arrogantes, su mordedura causa estragos en sus víctimas." },
+    Criatura { retrato: "oso", npc: 131, nombre: "Oso pardo", descripcion: "Se caracterizan por ser territoriales y muy resistentes." },
+    Criatura { retrato: "ent", npc: 145, nombre: "Ent", descripcion: "¡Esta robusta criatura te defenderá cual muro de piedra!" },
+];
+
+/// La criatura del retrato `retrato`.
+pub fn criatura(retrato: &str) -> Option<&'static Criatura> {
+    CRIATURAS.iter().find(|c| c.retrato == retrato)
+}
+
+/// Largo máximo del nombre del familiar (`familiares::MAX_NOMBRE` del servidor).
+pub const MAX_NOMBRE_FAMILIAR: usize = 20;
+
+/// Nombre aceptable para el familiar, como lo valida el servidor (`familiares::nombre_valido` y
+/// distinto del personaje): letras sin acentos y espacios, hasta 20.
+pub fn nombre_familiar_valido(n: &str, personaje: &str) -> bool {
+    let n = n.split_whitespace().collect::<Vec<_>>().join(" ");
+    !n.is_empty()
+        && n.chars().count() <= MAX_NOMBRE_FAMILIAR
+        && n.chars().all(|c| c.is_ascii_alphabetic() || c == ' ')
+        && !n.eq_ignore_ascii_case(personaje.trim())
+}
+
 pub const PREGUNTAS: [&str; 4] =
     ["¿Lugar de Nacimiento?", "¿Nombre de Mascota?", "¿Pelicula Favorita?", "¿Nombre del Padre/Madre?"];
 
@@ -61,6 +115,11 @@ pub struct CrearPj {
     pub skills: [u8; NUM_SKILLS],
     /// Índice en `HOGARES`.
     pub hogar: usize,
+    /// C-195: el familiar elegido (índice en [`familiares_de_clase`]); `None`: se elige en el
+    /// juego con /FAMILIAR.
+    pub familiar: Option<usize>,
+    /// Nombre del familiar (vacío: el de la criatura; se pone en el juego).
+    pub nombre_familiar: String,
 }
 
 /// Ciudades de hogar que se pueden elegir al crear el personaje: (sección de Ciudades.Dat,
@@ -69,9 +128,9 @@ pub struct CrearPj {
 /// Rinkel (neutral) → renegado.
 type Hogar = (u8, &'static str, &'static str, (u8, u8, u8));
 pub const HOGARES: [Hogar; 3] = [
-    (1, "Nix", "Sagrada Orden - ciudadano", (90, 150, 255)),
-    (7, "Illiandor", "Milicia - republicano", (255, 150, 40)),
-    (8, "Rinkel", "Neutral - renegado", (160, 160, 160)),
+    (1, "Nix", "Sagrada Orden · Ciudadano", (110, 165, 255)),
+    (7, "Illiandor", "Milicia · Republicano", (255, 155, 50)),
+    (8, "Rinkel", "Neutral · Renegado", (175, 175, 175)),
 ];
 
 impl Default for CrearPj {
@@ -85,6 +144,8 @@ impl Default for CrearPj {
             atributos: [6; 5],
             skills: [0; NUM_SKILLS],
             hogar: 0,
+            familiar: None,
+            nombre_familiar: String::new(),
         }
     }
 }
@@ -104,6 +165,54 @@ impl CrearPj {
     pub fn puntos_skills(&self) -> i32 {
         PUNTOS_SKILLS as i32 - self.skills.iter().map(|&s| s as i32).sum::<i32>()
     }
+    /// Las criaturas que puede elegir la clase elegida.
+    pub fn criaturas(&self) -> Vec<&'static Criatura> {
+        familiares_de_clase(CLASES[self.clase.min(CLASES.len() - 1)]).iter().filter_map(|r| criatura(r)).collect()
+    }
+
+    /// Flechas del familiar: recorren "elegir en el juego" y las criaturas de la clase.
+    pub fn mover_familiar(&mut self, d: i32) {
+        let n = self.criaturas().len() as i32;
+        if n == 0 {
+            self.familiar = None;
+            return;
+        }
+        let actual = self.familiar.map(|i| (i as i32 + 1).min(n)).unwrap_or(0);
+        let nuevo = (actual + d).rem_euclid(n + 1);
+        self.familiar = if nuevo == 0 { None } else { Some(nuevo as usize - 1) };
+    }
+
+    /// Al cambiar de clase la elección del familiar se borra (cada clase tiene sus criaturas).
+    pub fn cambiar_clase(&mut self, d: i32) {
+        let nueva = ((self.clase as i32 + d).rem_euclid(CLASES.len() as i32)) as usize;
+        if nueva != self.clase {
+            self.clase = nueva;
+            self.familiar = None;
+        }
+    }
+
+    /// La criatura elegida, si la clase tiene familiar.
+    pub fn criatura_elegida(&self) -> Option<&'static Criatura> {
+        self.familiar.and_then(|i| self.criaturas().get(i).copied())
+    }
+
+    /// Lo que se manda al servidor en `FamiliarInicial`: la plantilla y el nombre (vacío si no
+    /// escribió uno válido: se pone en el juego). `None` si no eligió.
+    pub fn familiar_a_enviar(&self) -> Option<(i16, String)> {
+        let c = self.criatura_elegida()?;
+        let n = self.nombre_familiar.split_whitespace().collect::<Vec<_>>().join(" ");
+        let n = if nombre_familiar_valido(&n, &self.nombre) { n } else { String::new() };
+        Some((c.npc, n))
+    }
+
+    /// Error del nombre del familiar escrito (vacío está bien: se pone en el juego).
+    pub fn error_nombre_familiar(&self) -> Option<&'static str> {
+        if self.criatura_elegida().is_none() || self.nombre_familiar.trim().is_empty() || nombre_familiar_valido(&self.nombre_familiar, &self.nombre) {
+            return None;
+        }
+        Some("Nombre del familiar inválido: sólo letras (sin acentos ni ñ) y espacios, hasta 20, y distinto del personaje.")
+    }
+
     fn ajustar_cabeza(&mut self) {
         let (a, b) = self.rango_cabezas();
         if self.cabeza < a || self.cabeza > b {
@@ -384,7 +493,7 @@ impl App {
         self.ui.ayuda_si(refrescar, "Comprobar el servidor ahora");
         self.sonda.atender(&dir, get_time(), forzar);
         let x = a.x + 10.0;
-        self.ui.texto_titulo("CoverAO", a.x + a.w / 2.0, a.y + 7.0, 17.0, ui::M_TITULO);
+        self.ui.texto_titulo(NOMBRE_JUEGO, a.x + a.w / 2.0, a.y + 7.0, 17.0, ui::M_TITULO);
         let (punto, texto) = match &self.sonda.estado {
             Some(crate::sonda::Estado::EnLinea(ms)) => (Color::new(0.35, 0.95, 0.35, 1.0), format!("En línea · {ms} ms")),
             Some(crate::sonda::Estado::SinRespuesta) => (Color::new(0.95, 0.25, 0.20, 1.0), "Sin respuesta".to_string()),
@@ -423,7 +532,7 @@ impl App {
         let col = if encima { ui::M_TITULO } else { Color::new(0.85, 0.72, 0.45, 1.0) };
         self.ui.texto(t, l.x, l.y, 11.0, col);
         self.ui.rect(r(l.x, l.y + 13.0, w, 1.0), col);
-        self.ui.ayuda_si(l, "Volver al servidor oficial de CoverAO");
+        self.ui.ayuda_si(l, &format!("Volver al servidor oficial de {NOMBRE_JUEGO}"));
         if encima && self.ui.click && !self.ui.click_usado {
             self.ui.click_usado = true;
             self.cfg.servidor = Default::default();
@@ -460,7 +569,7 @@ impl App {
             }
             y += h + 8.0;
         }
-        self.ui.texto_ex("Bienvenido a CoverAO", n.x + 10.0, y, 14.0, ui::M_TITULO, true);
+        self.ui.texto_ex(&format!("Bienvenido a {NOMBRE_JUEGO}"), n.x + 10.0, y, 14.0, ui::M_TITULO, true);
         y += 22.0;
         let lineas = [
             "Si no tenés cuenta, tocá \"¿No tenés una cuenta?\" y creala.",
@@ -531,83 +640,79 @@ impl App {
 
     // ------------------------------------------------------------------ Crear cuenta
 
+    /// Crear cuenta con el panel oscuro (C-195) sobre `conectar.jpg`. Antes (C-194) era el
+    /// pergamino de `frmCrearCuenta.frx`, que el dueño del juego encontró muy claro al lado del
+    /// resto; antes de eso, una ventana medieval.
     pub fn pantalla_crear_cuenta(&mut self) {
-        // Con el estilo medieval de las ventanas del juego, sea cual sea la interfaz.
-        let antes = (self.ui.windows, self.ui.medieval);
-        self.ui.windows = false;
-        self.ui.medieval = true;
-        self.crear_cuenta_medieval();
-        (self.ui.windows, self.ui.medieval) = antes;
-    }
-
-    fn crear_cuenta_medieval(&mut self) {
         self.fondo("conectar.jpg");
         // La cruz roja de "Recordar cuenta" del fondo se tapa igual que en la pantalla de
         // conectar (si no, asomaba detrás de la ventana como si estuviera marcada).
         self.ui.rect(r(147.0, 229.0, 15.0, 14.0), Color::new(0.03, 0.03, 0.03, 1.0));
         self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.55));
         self.tomar_avisos();
-        let a = r(205.0, 128.0, 390.0, 392.0);
-        if self.ventana(a, "Crear cuenta") {
-            self.aviso_login = None;
-            self.pantalla = Pantalla::Conectar;
-            return;
-        }
-        let etiquetas = ["Nombre de la cuenta", "Contraseña", "Repetir contraseña", "Correo electrónico", "Respuesta secreta"];
+        let a = r(160.0, 112.0, 480.0, 430.0);
+        let (cerrar, y0) = self.ventana_oscura(a, "Crear cuenta");
+        let x = a.x + 30.0;
+        let w = a.w - 60.0;
+        let nota = format!("Una cuenta de {} guarda hasta 10 personajes.", NOMBRE_JUEGO);
+        self.ui.texto_caja(&nota, r(x, y0 + 2.0, w, 15.0), ui::Alin::Centro, 12.0, crate::oscuro::O_APAGADO, false, ui::Trazo::Sombra);
+        let etiquetas = ["Nombre de la cuenta", "Contraseña", "Repetir contraseña", "Correo electrónico", "Pregunta secreta", "Respuesta secreta"];
         let mut enter = false;
-        let mut y = a.y + 12.0;
-        let x = a.x + 18.0;
-        let w = a.w - 36.0;
-        for (i, et) in etiquetas.iter().enumerate() {
-            if i == 4 {
-                self.ui.texto("Pregunta secreta", x, y, 12.0, ui::M_TITULO);
-                let p = r(x, y + 16.0, w, 22.0);
-                self.ui.rect(p, Color::new(0.0, 0.0, 0.0, 0.72));
-                self.ui.bisel(p, false);
-                self.ui.texto_centrado(PREGUNTAS[self.pregunta], p.x + p.w / 2.0, p.y + 4.0, 13.0, ui::M_TEXTO);
-                if self.ui.boton(r(p.x, p.y, 22.0, 22.0), "<") {
+        let col_campo = x + 160.0;
+        let w_campo = w - 160.0;
+        for (fila, et) in etiquetas.iter().enumerate() {
+            let y = y0 + 28.0 + fila as f32 * 38.0;
+            self.etiqueta_oscura(et, x, y + 5.0);
+            let campo = r(col_campo, y, w_campo, 24.0);
+            if fila == 4 {
+                self.ui.rect(campo, Color::new(0.0, 0.0, 0.0, 0.72));
+                self.ui.bisel(campo, false);
+                self.ui.texto_caja(PREGUNTAS[self.pregunta], r(campo.x + 26.0, campo.y, campo.w - 52.0, campo.h), ui::Alin::Centro, 12.0, crate::oscuro::O_TEXTO, false, ui::Trazo::Sombra);
+                if self.ui.boton(r(campo.x, campo.y, 24.0, 24.0), "<") {
                     self.pregunta = (self.pregunta + PREGUNTAS.len() - 1) % PREGUNTAS.len();
                 }
-                if self.ui.boton(r(p.x + p.w - 22.0, p.y, 22.0, 22.0), ">") {
+                if self.ui.boton(r(campo.x + campo.w - 24.0, campo.y, 24.0, 24.0), ">") {
                     self.pregunta = (self.pregunta + 1) % PREGUNTAS.len();
                 }
-                y += 48.0;
+                continue;
             }
-            self.ui.texto(et, x, y, 12.0, ui::M_TITULO);
+            let i = if fila == 5 { 4 } else { fila };
             let mut v = std::mem::take(&mut self.nueva_cuenta[i]);
             let antes = v.len();
-            enter |= self.ui.campo(&format!("nc.{i}"), r(x, y + 16.0, w, 22.0), &mut v, OpcCampo { clave: i == 1 || i == 2, max: 40, solo_numeros: false });
+            enter |= self.ui.campo(&format!("nc.{i}"), campo, &mut v, OpcCampo { clave: i == 1 || i == 2, max: 40, solo_numeros: false });
             if v.len() != antes {
                 self.aviso_login = None;
             }
             self.nueva_cuenta[i] = v;
-            y += 48.0;
         }
-        let nota = match (self.nueva_cuenta[4].chars().count(), self.nueva_cuenta[1] == self.nueva_cuenta[2]) {
-            (_, false) if !self.nueva_cuenta[2].is_empty() => ("Las contraseñas no coinciden.", Color::new(1.0, 0.55, 0.45, 1.0)),
-            (n, _) if n > 0 && n < 11 => ("La respuesta secreta debe tener al menos 11 letras.", Color::new(1.0, 0.75, 0.45, 1.0)),
-            _ => ("Tab: siguiente campo · Enter: crear la cuenta", ui::M_APAGADO),
-        };
+        // Avisos debajo de los campos.
+        let caja = r(x, y0 + 28.0 + 6.0 * 38.0 + 4.0, w, 32.0);
         if let Some(m) = self.aviso_login.clone() {
-            let caja = r(x, y - 2.0, w, 34.0);
-            self.ui.rect(caja, Color::new(0.35, 0.06, 0.04, 0.85));
-            self.ui.borde(caja, Color::new(0.95, 0.45, 0.30, 0.9));
-            let lineas = self.ui.envolver(&m, w - 16.0, 12.0);
-            let y0 = if lineas.len() == 1 { caja.y + 10.0 } else { caja.y + 3.0 };
-            for (i, l) in lineas.iter().take(2).enumerate() {
-                self.ui.texto_ex(l, caja.x + 8.0, y0 + i as f32 * 15.0, 12.0, Color::new(1.0, 0.92, 0.85, 1.0), true);
-            }
+            self.aviso_oscuro(&m, caja, 0);
         } else {
-            self.ui.texto(nota.0, x, y + 8.0, 12.0, nota.1);
+            let nota = match (self.nueva_cuenta[4].chars().count(), self.nueva_cuenta[1] == self.nueva_cuenta[2]) {
+                (_, false) if !self.nueva_cuenta[2].is_empty() => Some("Las contraseñas no coinciden."),
+                (n, _) if n > 0 && n < 11 => Some("La respuesta secreta debe tener al menos 11 letras."),
+                _ => None,
+            };
+            match nota {
+                Some(n) => {
+                    self.aviso_oscuro(n, caja, 0);
+                }
+                None => self.ui.texto_caja("Tab: siguiente campo · Enter: crear la cuenta", caja, ui::Alin::Centro, 12.0, crate::oscuro::O_APAGADO, false, ui::Trazo::Sombra),
+            }
         }
-        let yb = a.y + a.h - 40.0;
-        if self.ui.boton(r(x, yb, 168.0, 30.0), "Volver") || self.ui.escape {
+        let yb = a.y + a.h - 52.0;
+        let volver = self.ui.boton(r(x, yb, 150.0, 30.0), "Volver");
+        let crear = self.ui.boton(r(x + w - 170.0, yb, 170.0, 30.0), "Crear cuenta");
+        self.fin_oscuro();
+        if volver || cerrar || self.ui.escape {
             self.ui.escape = false;
             self.aviso_login = None;
             self.pantalla = Pantalla::Conectar;
             return;
         }
-        if self.ui.boton(r(x + w - 168.0, yb, 168.0, 30.0), "Crear cuenta") || enter {
+        if crear || enter {
             self.aviso_login = None;
             self.crear_cuenta();
         }
@@ -766,7 +871,7 @@ impl App {
         c.nombre = nombre;
 
         let d = self.selector(r(58.0, 166.0, 137.0, 21.0), CLASES[c.clase]);
-        c.clase = ((c.clase as i32 + d).rem_euclid(CLASES.len() as i32)) as usize;
+        c.cambiar_clase(d);
         let d = self.selector(r(58.0, 210.0, 137.0, 21.0), if c.genero == 0 { "Hombre" } else { "Mujer" });
         if d != 0 {
             c.genero = 1 - c.genero;
@@ -825,25 +930,30 @@ impl App {
             }
         }
         self.ui.texto_ex(&c.puntos_skills().to_string(), 452.0, 484.0, 13.0, ui::C_TITULO, true);
-        // Hogar.
+        // Hogar. El bando ("Sagrada Orden · Ciudadano") va arriba de la vista previa: debajo del
+        // selector no había lugar y pisaba el borde de la caja (C-195).
         let (_, ciudad, bando, (cr, cg, cb)) = HOGARES[c.hogar.min(HOGARES.len() - 1)];
-        let d = self.selector(r(568.0, 240.0, 188.0, 21.0), ciudad);
+        let d = self.selector(r(568.0, 240.0, 188.0, 19.0), ciudad);
         c.hogar = ((c.hogar as i32 + d).rem_euclid(HOGARES.len() as i32)) as usize;
-        self.ui.texto_centrado(bando, 662.0, 265.0, 11.0, Color::from_rgba(cr, cg, cb, 255));
-        // "Mascota o familiar": el fondo trae los campos, pero el servidor no tiene mascotas
-        // (como la ventana de estadísticas, que dice "No disponible"). Antes quedaban las cajas
-        // vacías y parecía que faltaba algo por llenar. El tapón es opaco: con un poco de
-        // transparencia se seguían viendo, tenues, las etiquetas "Nombre" y "Clase" del fondo
-        // (C-143).
-        let mascota = r(561.0, 60.0, 200.0, 132.0);
-        self.ui.rect(mascota, Color::new(0.02, 0.02, 0.02, 1.0));
-        self.ui.texto_centrado("No disponible", mascota.x + mascota.w / 2.0, mascota.y + 50.0, 13.0, ui::C_GRIS);
+        // "Mascota o familiar" (C-195): los controles del `frmCrearPersonaje` dibujados en el
+        // fondo (`txtNombreMascota`, la lista de clases de mascota y `picFamiliar`) sirven para
+        // elegir la criatura y su nombre, que se mandan al crear (`FamiliarInicial`). Las clases
+        // sin familiar muestran `mascotanodisp.jpg` (`imgNoDisp`).
+        self.caja_familiar(&mut c);
         // Vista previa.
         let caja = r(565.0, 284.0, 189.0, 238.0);
         self.ui.rect(caja, Color::new(0.0, 0.0, 0.0, 0.4));
+        self.ui.texto_caja(bando, r(caja.x, caja.y + 7.0, caja.w, 16.0), ui::Alin::Centro, 12.0, Color::from_rgba(cr, cg, cb, 255), true, ui::Trazo::Sombra);
+        self.ui.separador_oscuro(caja.x + caja.w / 2.0, caja.y + 28.0, caja.w - 30.0);
         let cuerpo = cuerpo_inicial(c.raza, c.genero);
         self.dibujar_pj_ui(cuerpo, c.cabeza, 0, caja.x + caja.w / 2.0 - 16.0, caja.y + caja.h / 2.0);
-        self.ui.texto_centrado(&format!("{} {}", RAZAS[c.raza], CLASES[c.clase]), caja.x + caja.w / 2.0, caja.y + caja.h - 24.0, 13.0, ui::C_TEXTO);
+        self.ui.texto_centrado(&format!("{} {}", RAZAS[c.raza], CLASES[c.clase]), caja.x + caja.w / 2.0, caja.y + caja.h - 38.0, 13.0, ui::C_TEXTO);
+        if let Some(cr) = c.criatura_elegida() {
+            let n = c.nombre_familiar.split_whitespace().collect::<Vec<_>>().join(" ");
+            let t = if n.is_empty() { format!("con su {}", cr.nombre.to_lowercase()) } else { format!("con {n} ({})", cr.nombre.to_lowercase()) };
+            let t = self.ui.acortar(&t, caja.w - 12.0, 11.0);
+            self.ui.texto_caja(&t, r(caja.x, caja.y + caja.h - 21.0, caja.w, 14.0), ui::Alin::Centro, 11.0, crate::oscuro::O_TITULO, false, ui::Trazo::Sombra);
+        }
         // Ayuda.
         self.ui.texto("Repartí 10 puntos de skills y 40 de atributos (máximo 18 cada uno).", 180.0, 556.0, 12.0, ui::C_TEXTO);
 
@@ -854,6 +964,96 @@ impl App {
         }
         if self.boton_arte(r(640.0, 544.0, 117.0, 41.0), "crearover.jpg", "creardown.jpg") || enter {
             self.crear_personaje();
+        }
+    }
+
+    /// La caja "Mascota o familiar" de `creapj.jpg` (C-195): el nombre en el campo de arriba,
+    /// la criatura con flechas en el combo, su descripción en la lista y el retrato a la
+    /// derecha. Con "En el juego" no manda nada (se elige con /FAMILIAR, como hasta ahora).
+    fn caja_familiar(&mut self, c: &mut CrearPj) {
+        let criaturas = c.criaturas();
+        if criaturas.is_empty() {
+            self.ui.rect(r(561.0, 60.0, 200.0, 132.0), Color::new(0.02, 0.02, 0.02, 1.0));
+            if !self.imagen_interfaz("mascotanodisp.jpg", r(562.0, 57.0, 198.0, 137.0)) {
+                self.ui.texto_centrado("No disponible", 661.0, 110.0, 13.0, ui::C_GRIS);
+            }
+            return;
+        }
+        let elegida = c.criatura_elegida();
+        // Nombre (`txtNombreMascota`): sobre el campo dibujado.
+        let campo = r(621.0, 64.0, 140.0, 21.0);
+        if elegida.is_some() {
+            let mut n = std::mem::take(&mut c.nombre_familiar);
+            self.ui.campo("pj.familiar", campo, &mut n, OpcCampo { clave: false, max: MAX_NOMBRE_FAMILIAR, solo_numeros: false });
+            c.nombre_familiar = n;
+            if c.nombre_familiar.is_empty() && self.ui.foco != Some(ui::id("pj.familiar")) {
+                self.ui.texto_caja("Escribí su nombre", r(campo.x + 4.0, campo.y, campo.w - 6.0, campo.h), ui::Alin::Izq, 11.0, crate::oscuro::O_APAGADO, false, ui::Trazo::Plano);
+            }
+            if c.error_nombre_familiar().is_some() {
+                self.ui.borde(campo, Color::new(0.95, 0.35, 0.25, 0.9));
+            }
+        } else {
+            self.ui.rect(campo, Color::new(0.0, 0.0, 0.0, 0.55));
+            self.ui.bisel(campo, false);
+            self.ui.texto_caja("—", campo, ui::Alin::Centro, 11.0, crate::oscuro::O_APAGADO, false, ui::Trazo::Plano);
+            if self.ui.foco == Some(ui::id("pj.familiar")) {
+                self.ui.foco = None;
+            }
+        }
+        // La criatura (el combo de "Clase" del fondo).
+        let combo = r(566.0, 123.0, 117.0, 18.0);
+        self.ui.rect(combo, Color::new(0.0, 0.0, 0.0, 0.7));
+        let nombre = elegida.map(|x| x.nombre).unwrap_or("En el juego");
+        let col = if elegida.is_some() { crate::oscuro::O_TITULO } else { crate::oscuro::O_APAGADO };
+        let t = self.ui.acortar(nombre, combo.w - 30.0, 11.0);
+        self.ui.texto_caja(&t, r(combo.x + 14.0, combo.y, combo.w - 28.0, combo.h), ui::Alin::Centro, 11.0, col, elegida.is_some(), ui::Trazo::Sombra);
+        let mut d = 0;
+        if self.ui.boton(r(combo.x, combo.y, 14.0, combo.h), "<") {
+            d = -1;
+        }
+        if self.ui.boton(r(combo.x + combo.w - 14.0, combo.y, 14.0, combo.h), ">") {
+            d = 1;
+        }
+        // Clic en el retrato: la siguiente.
+        let marco = r(689.0, 103.0, 65.0, 86.0);
+        if self.zona(marco) {
+            d = 1;
+        }
+        if d != 0 {
+            c.mover_familiar(d);
+        }
+        let elegida = c.criatura_elegida();
+        // Descripción (la lista de abajo del combo).
+        let lista = r(566.0, 150.0, 117.0, 38.0);
+        self.ui.rect(lista, Color::new(0.0, 0.0, 0.0, 0.55));
+        let (texto, col) = match elegida {
+            Some(x) => (x.descripcion.to_string(), ui::M_TEXTO),
+            None => (format!("{} criaturas: elegila acá o después con /FAMILIAR.", criaturas.len()), crate::oscuro::O_APAGADO),
+        };
+        let lineas = self.ui.envolver(&texto, lista.w - 6.0, 10.0);
+        let n = lineas.len().min(3);
+        let y0 = lista.y + ((lista.h - n as f32 * 12.0) / 2.0).max(0.0).floor();
+        for (i, l) in lineas.iter().take(3).enumerate() {
+            self.ui.texto_caja(l, r(lista.x + 3.0, y0 + i as f32 * 12.0, lista.w - 6.0, 12.0), ui::Alin::Centro, 10.0, col, false, ui::Trazo::Sombra);
+        }
+        // Retrato (`picFamiliar`): el elegido o, sin elegir, los de la clase rotando, apagados.
+        let retrato = r(marco.x + 3.5, marco.y + 2.5, 58.0, 81.0);
+        match elegida {
+            Some(x) => {
+                self.imagen_interfaz(&format!("{}.jpg", x.retrato), retrato);
+                self.ui.borde(retrato, crate::oscuro::O_DORADO);
+            }
+            None => {
+                let k = (get_time() / 1.6) as usize % criaturas.len();
+                self.imagen_interfaz(&format!("{}.jpg", criaturas[k].retrato), retrato);
+                self.ui.rect(retrato, Color::new(0.0, 0.0, 0.0, 0.55));
+                self.ui.texto_caja("?", retrato, ui::Alin::Centro, 22.0, crate::oscuro::O_TITULO, true, ui::Trazo::Sombra);
+                self.ui.borde(retrato, Color::new(0.45, 0.45, 0.48, 0.8));
+            }
+        }
+        if let Some(i) = c.familiar {
+            let t = format!("{}/{}", i + 1, criaturas.len());
+            self.ui.texto_caja(&t, r(marco.x, marco.y + marco.h - 12.0, marco.w - 5.0, 11.0), ui::Alin::Der, 9.0, crate::oscuro::O_TEXTO, true, ui::Trazo::Contorno);
         }
     }
 
@@ -889,6 +1089,10 @@ impl App {
             self.mensaje("Atributos inválidos: cada uno va de 6 a 18 y se reparten 40 puntos.");
             return;
         }
+        if let Some(e) = c.error_nombre_familiar() {
+            self.mensaje(e);
+            return;
+        }
         if !self.red.as_ref().map(|r| r.conectado).unwrap_or(false) {
             self.mensaje("Error: Se ha perdido la conexion con el server.");
             self.conectar(AlConectar::EntrarCuenta);
@@ -898,6 +1102,10 @@ impl App {
         self.recien_creado = true;
         self.ya_dio_consejo = false;
         self.consola.clear();
+        // C-195: el familiar elegido va justo antes (el servidor lo guarda al crear).
+        if let Some((tipo, nombre)) = c.familiar_a_enviar() {
+            self.enviar_extra(ao_protocol::PaqueteExtraCliente::FamiliarInicial { tipo, nombre });
+        }
         self.enviar(ClientPacket::LoginNewChar {
             user_name: nombre,
             account: self.cuenta.clone(),
@@ -966,6 +1174,90 @@ fn ojo(u: &ui::Ui, a: R, abierto: bool, encima: bool) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// Las clases con familiar son las del servidor (D-351) y cada retrato existe en
+    /// `Interfaces/` del cliente viejo.
+    #[test]
+    fn retratos_de_familiares() {
+        let con: Vec<&str> = CLASES.iter().copied().filter(|c| !familiares_de_clase(c).is_empty()).collect();
+        assert_eq!(con, ["Clérigo", "Mago", "Bardo", "Druida", "Cazador", "Nigromante"]);
+        assert_eq!(familiares_de_clase("Mago").len(), 5);
+        assert_eq!(familiares_de_clase("Druida").len(), 8);
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Cliente/Interfaces");
+        if dir.is_dir() {
+            for c in CLASES {
+                for f in familiares_de_clase(c) {
+                    assert!(dir.join(format!("{f}.jpg")).is_file(), "{f}");
+                }
+            }
+            assert!(dir.join("mascotanodisp.jpg").is_file());
+        }
+    }
+
+    /// C-195: las criaturas del cliente son las del servidor (plantillas, nombres y
+    /// descripciones de `familiares.rs`).
+    #[test]
+    fn criaturas_iguales_al_servidor() {
+        let fuente = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ao-game/src/familiares.rs");
+        let Ok(t) = std::fs::read_to_string(&fuente) else { return };
+        for c in CRIATURAS {
+            assert!(t.contains(&format!("= {};", c.npc)), "{}: {}", c.retrato, c.npc);
+            assert!(t.contains(&format!("=> \"{}\",", c.descripcion)), "{}", c.retrato);
+        }
+        for clase in CLASES {
+            for r in familiares_de_clase(clase) {
+                assert!(criatura(r).is_some(), "{r}");
+            }
+        }
+    }
+
+    /// C-195: el selector del familiar en crear personaje.
+    #[test]
+    fn selector_de_familiar() {
+        let mut c = CrearPj { clase: 1, nombre: "Merlin".into(), ..Default::default() };
+        assert_eq!(CLASES[c.clase], "Mago");
+        assert_eq!(c.criaturas().len(), 5);
+        // Sin elegir: no se manda nada (se elige en el juego).
+        assert_eq!((c.familiar, c.familiar_a_enviar()), (None, None));
+        // Las flechas recorren "en el juego" y las cinco, en los dos sentidos.
+        c.mover_familiar(1);
+        assert_eq!(c.criatura_elegida().map(|x| x.nombre), Some("Elemental de fuego"));
+        assert_eq!(c.familiar_a_enviar(), Some((128, String::new())));
+        c.mover_familiar(-1);
+        assert_eq!(c.familiar, None);
+        c.mover_familiar(-1);
+        assert_eq!(c.criatura_elegida().map(|x| x.retrato), Some("fatuo"));
+        c.mover_familiar(1);
+        assert_eq!(c.familiar, None);
+        for _ in 0..4 {
+            c.mover_familiar(1);
+        }
+        assert_eq!(c.criatura_elegida().map(|x| (x.npc, x.nombre)), Some((132, "Ely")));
+        // El nombre va limpio; uno inválido no se manda (y avisa antes de crear).
+        c.nombre_familiar = "  Luz   del Alba ".into();
+        assert_eq!(c.error_nombre_familiar(), None);
+        assert_eq!(c.familiar_a_enviar(), Some((132, "Luz del Alba".into())));
+        for malo in ["R2D2", "Ñandú", "merlin", "Un nombre larguisimo de mas"] {
+            c.nombre_familiar = malo.into();
+            assert!(c.error_nombre_familiar().is_some(), "{malo}");
+            assert_eq!(c.familiar_a_enviar(), Some((132, String::new())), "{malo}");
+        }
+        c.nombre_familiar.clear();
+        assert_eq!(c.error_nombre_familiar(), None);
+        // Cambiar de clase borra la elección; una clase sin familiar no tiene qué elegir.
+        c.cambiar_clase(1);
+        assert_eq!(CLASES[c.clase], "Guerrero");
+        assert_eq!((c.familiar, c.familiar_a_enviar()), (None, None));
+        c.mover_familiar(1);
+        assert_eq!(c.familiar, None);
+        // El cazador elige entre sus bestias.
+        let mut c = CrearPj { clase: CLASES.iter().position(|x| *x == "Cazador").unwrap(), ..Default::default() };
+        c.mover_familiar(1);
+        assert_eq!(c.familiar_a_enviar(), Some((133, String::new())));
+        // Mismo cambio de clase (d = 0): la elección queda.
+        c.cambiar_clase(0);
+        assert_eq!(c.familiar, Some(0));
+    }
 
     #[test]
     fn puntos() {

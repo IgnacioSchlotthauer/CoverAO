@@ -829,13 +829,14 @@ impl Mundo {
         let x = (x + p.mov_x).round();
         let y = (y + p.mov_y).round();
 
-        // Auras.
+        // Auras (`plusGrh`): `Grh_Render(..., alpha_blend:=True)`, mezcla aditiva. Con la normal
+        // el fondo casi negro del gráfico se veía como un círculo negro alrededor del personaje.
         for k in [2usize, 0, 1] {
             let (g, c) = p.aura[k];
             if g != 0 {
                 let n = r.cuadros(g).max(1);
                 let f = ((get_time() * 9.0) as usize) % n;
-                r.dibujar_grh(g, f, x, y + 32.0, c, true);
+                r.dibujar_grh_aditivo(g, f, x, y + 32.0, c, true);
             }
         }
 
@@ -885,7 +886,7 @@ impl Mundo {
                 negrita: true,
                 tam: 11.0,
             });
-            let n2 = if p.privilegios == 5 { "<CoverAO Staff>".to_string() } else { n2 };
+            let n2 = if p.privilegios == 5 { format!("<{} Staff>", crate::app::NOMBRE_JUEGO) } else { n2 };
             if !n2.is_empty() {
                 self.textos.push(TextoMundo {
                     texto: n2,
@@ -934,13 +935,7 @@ impl Mundo {
             a.avanzar(r, ms);
             let d = r.fxs.get(*f).copied().unwrap_or_default();
             let (g, c) = (a.grh, a.indice());
-            if let Some(m) = r.aditivo.clone() {
-                gl_use_material(&m);
-                r.dibujar_grh(g, c, x + d.offset_x as f32, y + d.offset_y as f32, WHITE, true);
-                gl_use_default_material();
-            } else {
-                r.dibujar_grh(g, c, x + d.offset_x as f32, y + d.offset_y as f32, WHITE, true);
-            }
+            r.dibujar_grh_aditivo(g, c, x + d.offset_x as f32, y + d.offset_y as f32, WHITE, true);
             if !a.iniciada {
                 fin_fx = true;
             }

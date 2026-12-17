@@ -115,8 +115,12 @@ impl App {
             ao_protocol::PaqueteExtra::Familiar { abrir, info } => {
                 self.v.datos_familiar = Some(info);
                 if abrir && self.v.familiar.is_none() {
-                    self.v.familiar = Some(crate::familiar::VFamiliar);
+                    self.v.familiar = Some(crate::familiar::VFamiliar::default());
                 }
+            }
+            // D-351: criaturas para elegir y habilidades por nivel.
+            ao_protocol::PaqueteExtra::FamiliarTipos { puede_elegir, actual, opciones } => {
+                self.v.tipos_familiar = crate::familiar::TiposFamiliar { puede_elegir, actual, opciones };
             }
         }
     }

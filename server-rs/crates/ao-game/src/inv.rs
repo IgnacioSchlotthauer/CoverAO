@@ -989,8 +989,12 @@ impl World {
                 );
                 return Ok(());
             }
-            // VB6: siempre Nix (34, 40, 87); ahora el punto de su ciudad de hogar (D-074).
-            let d = self.ciudad_hogar(ui);
+            // VB6: siempre Nix (34, 40, 87); ahora el punto de su ciudad de hogar (D-074), o el
+            // medio de la ciudad con `runa_centro_ciudad` (D-380).
+            let mut d = self.ciudad_hogar(ui);
+            if self.opts.runa_centro_ciudad {
+                d = self.centro_de_ciudad(d)?;
+            }
             self.warp_user_char(ui, d.map, d.x, d.y, true)?;
             return Ok(());
         }
@@ -1321,6 +1325,10 @@ impl World {
                         "¡¡Debes esperar unos momentos para tomar otra poción!!",
                         font::INFO,
                     );
+                    return Ok(());
+                }
+                // D-361: una poción cada `IntervaloPociones` (500 ms); la adelantada se ignora.
+                if !self.intervalo_permite_pocion(ui) {
                     return Ok(());
                 }
                 // D-072: la "Poción de Remover Parálisis" (obj 893) tiene `TipoPocion=5` en

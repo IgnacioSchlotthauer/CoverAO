@@ -110,6 +110,8 @@ impl World {
                 self.correo_enviar(ui, &destino, &mensaje, slot, cantidad, oro)
             }
             PaqueteExtraCliente::CorreoAccion { accion, indice } => self.correo_accion(ui, accion, indice),
+            // C-195: sólo vale antes de `LoginNewChar`; en juego se elige con `/FAMILIAR`.
+            PaqueteExtraCliente::FamiliarInicial { .. } => Ok(()),
         }
     }
 

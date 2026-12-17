@@ -7,13 +7,116 @@ use crate::world::World;
 use ao_data::ciudades::{ciudad_de_mapa, normalizar, CiudadMapa, Faccion};
 use ao_data::consts::{npc_type, trigger};
 use ao_data::maps::WorldPos;
+use std::collections::VecDeque;
 use vb6compat::VbResult;
+
+/// D-380: casilla donde se puede caer con la runa: transitable, en tierra, sin salida y sin
+/// trigger de posición inválida.
+fn transitable(t: &ao_data::maps::MapBlock, agua: bool) -> bool {
+    t.blocked != 1 && !agua && t.tile_exit.map == 0 && t.trigger != trigger::POSINVALIDA as i32
+}
+
+/// D-380: casilla al aire libre: ni techada (`Trigger` 1 o >= 20, las casas de CoverAO) ni de
+/// pelea o antipiquete.
+fn al_aire_libre(trig: i32) -> bool {
+    !(trig == trigger::BAJOTECHO as i32
+        || trig >= 20
+        || trig == trigger::ANTIPIQUETE as i32
+        || trig == trigger::ZONAPELEA as i32)
+}
 
 /// Distancia máxima al sacerdote para `/HOGAR`: la misma que usa el sacerdote para resucitar y
 /// curar (`HandleResucitate`/`HandleHeal`, Protocol.bas:4949/4986).
 pub const DISTANCIA_SACERDOTE: i32 = 10;
 
 impl World {
+    /// D-380 (`[compat] runa_centro_ciudad`): a dónde lleva la runa en la ciudad de `punto` (el
+    /// de Ciudades.Dat). El objetivo es `CentroX`/`CentroY` de esa ciudad o, si no los tiene,
+    /// (50, 50). Se recorren caminando las casillas unidas al punto de la ciudad (así nunca se
+    /// cae del otro lado de una muralla, en una isla o adentro de una casa cerrada) y se elige
+    /// la libre (sin usuario ni NPC) al aire libre más cercana al objetivo; con la del medio
+    /// ocupada, la siguiente: los que llegan juntos quedan uno al lado del otro. Si no hay
+    /// ninguna, el punto de la ciudad.
+    pub fn centro_de_ciudad(&self, punto: WorldPos) -> VbResult<WorldPos> {
+        let map = punto.map;
+        if !self.in_map_bounds(map, punto.x, punto.y) {
+            return Ok(punto);
+        }
+        let (ox, oy) = self
+            .data
+            .ciudades
+            .iter()
+            .find(|c| c.map == map && c.x == punto.x && c.y == punto.y)
+            .or_else(|| self.data.ciudades.iter().find(|c| c.map == map))
+            .and_then(|c| c.centro)
+            .unwrap_or((50, 50));
+        let idx = |x: i16, y: i16| ((y - 1) as usize) * 100 + (x - 1) as usize;
+        let mut visto = vec![false; 100 * 100];
+        let mut cola = VecDeque::new();
+        // Si el punto de la ciudad no es transitable (p. ej. sobre una salida), se arranca de los
+        // vecinos que sí lo son.
+        let mut semillas = vec![(punto.x, punto.y)];
+        semillas.extend(
+            [(1, 0), (-1, 0), (0, 1), (0, -1)].map(|(dx, dy)| (punto.x + dx, punto.y + dy)),
+        );
+        for (x, y) in semillas {
+            if (1..=100).contains(&x) && (1..=100).contains(&y) && !visto[idx(x, y)] {
+                let t = self.tile(map, x, y)?;
+                if transitable(t, self.hay_agua(map, x, y)) {
+                    visto[idx(x, y)] = true;
+                    cola.push_back((x, y));
+                }
+            }
+        }
+        let mut mejor: Option<(i32, i16, i16)> = None;
+        while let Some((x, y)) = cola.pop_front() {
+            let t = self.tile(map, x, y)?;
+            if transitable(t, self.hay_agua(map, x, y))
+                && t.user_index == 0
+                && t.npc_index == 0
+                && al_aire_libre(t.trigger)
+            {
+                let d = (x as i32 - ox as i32).pow(2) + (y as i32 - oy as i32).pow(2);
+                if mejor.map_or(true, |m| (d, y, x) < m) {
+                    mejor = Some((d, y, x));
+                }
+            }
+            for (dx, dy) in [(1, 0), (-1, 0), (0, 1), (0, -1)] {
+                let (nx, ny) = (x + dx, y + dy);
+                if (1..=100).contains(&nx) && (1..=100).contains(&ny) && !visto[idx(nx, ny)] {
+                    visto[idx(nx, ny)] = true;
+                    let t = self.tile(map, nx, ny)?;
+                    // Una puerta cerrada (bloquea su casilla y la de la izquierda) se abre: se
+                    // pasa por ella, pero no se cae ahí (no es transitable).
+                    if transitable(t, self.hay_agua(map, nx, ny)) || self.es_puerta(map, nx, ny)? {
+                        cola.push_back((nx, ny));
+                    }
+                }
+            }
+        }
+        Ok(mejor.map_or(punto, |(_, y, x)| WorldPos { map, x, y }))
+    }
+
+    /// D-380: casilla de una puerta (`ObjType` 6) o la de su izquierda, que la puerta cerrada
+    /// también bloquea.
+    fn es_puerta(&self, map: i16, x: i16, y: i16) -> VbResult<bool> {
+        for px in [x, x + 1] {
+            if (1..=100).contains(&px) {
+                let o = self.tile(map, px, y)?.obj_info.obj_index;
+                if o > 0
+                    && self
+                        .data
+                        .objs
+                        .get(o as i32)
+                        .is_ok_and(|d| d.obj_type == ao_data::consts::obj_type::OT_PUERTAS)
+                {
+                    return Ok(true);
+                }
+            }
+        }
+        Ok(false)
+    }
+
     /// Bando del usuario, como lo muestra `LookatTile` (GameLogic.bas:756-800): la Armada es de
     /// la Sagrada Orden aunque tenga `Ciudadano = 0`, las Fuerzas del Caos son del Caos aunque
     /// tengan `Renegado = 0` y la Milicia es republicana aunque tenga `Republicano = 0`.
@@ -82,9 +185,13 @@ impl World {
         let n = &self.npcs[ni as usize];
         let de_ciudad = self.ciudad_faccion(map).map(|c| c.faccion);
         let f = if n.npc_type == npc_type::GUARDIA_REAL as i32 {
-            de_ciudad.filter(|f| *f != Faccion::Neutral).or(Some(Faccion::Real))
+            de_ciudad
+                .filter(|f| *f != Faccion::Neutral)
+                .or(Some(Faccion::Real))
         } else if n.npc_type == npc_type::GUARDIAS_CAOS as i32 {
-            de_ciudad.filter(|f| *f != Faccion::Neutral).or(Some(Faccion::Caos))
+            de_ciudad
+                .filter(|f| *f != Faccion::Neutral)
+                .or(Some(Faccion::Caos))
         } else if n.hostile == 0 {
             de_ciudad
         } else {

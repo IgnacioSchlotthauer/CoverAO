@@ -189,6 +189,9 @@ impl World {
             match &p {
                 ao_protocol::PaqueteExtraCliente::Comando { texto }
                     if crate::cuentas_cliente::es_comando_de_cuenta(texto) => {}
+                // C-195: el familiar elegido al crear el personaje, antes de `LoginNewChar`.
+                ao_protocol::PaqueteExtraCliente::FamiliarInicial { .. }
+                    if u.cliente_nuevo_version >= ao_protocol::PaqueteExtraCliente::VERSION_FAMILIAR_INICIAL => {}
                 _ => return None,
             }
         }
@@ -197,8 +200,12 @@ impl World {
         u.incoming_data.remove(n);
         u.counters.idle_count = 0;
         if !logueado {
-            if let ao_protocol::PaqueteExtraCliente::Comando { texto } = p {
-                self.comando_de_cuenta(ui, &texto);
+            match p {
+                ao_protocol::PaqueteExtraCliente::Comando { texto } => self.comando_de_cuenta(ui, &texto),
+                ao_protocol::PaqueteExtraCliente::FamiliarInicial { tipo, nombre } => {
+                    self.users[ui as usize].familiar_inicial = Some((tipo, nombre));
+                }
+                _ => {}
             }
             return Some(true);
         }

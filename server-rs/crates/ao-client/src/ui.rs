@@ -98,6 +98,11 @@ pub struct Ui {
     pub medieval: bool,
     /// Fondo de las ventanas medievales (el castillo de `Main.jpg`).
     pub fondo_ventana: Option<Texture2D>,
+    /// Botones con el estilo del panel oscuro ([`Ui::boton_oscuro`], C-195): las pantallas de
+    /// cuenta y los diálogos.
+    pub oscuro: bool,
+    /// Tablas de madera del panel oscuro (`assets/clasica/panel-madera.jpg`).
+    pub madera: Option<Texture2D>,
 }
 
 /// Alineación horizontal de un texto dentro de una caja (`Alignment` de los `Label` de VB).
@@ -207,6 +212,8 @@ impl Ui {
             mejorado: false,
             medieval: false,
             fondo_ventana: None,
+            oscuro: false,
+            madera: None,
         }
     }
 
@@ -434,6 +441,13 @@ impl Ui {
     pub fn imagen(&self, t: &Texture2D, a: R, c: Color) {
         let (x, y, w, h) = self.ajustado(a);
         draw_texture_ex(t, x, y, c, DrawTextureParams { dest_size: Some(vec2(w, h)), ..Default::default() });
+    }
+
+    /// Dibuja la parte `fuente` (en píxeles de la textura) de `t` estirada en `a`.
+    pub fn imagen_parte(&self, t: &Texture2D, fuente: R, a: R, c: Color) {
+        let (x, y, w, h) = self.ajustado(a);
+        let source = Some(Rect::new(fuente.x, fuente.y, fuente.w, fuente.h));
+        draw_texture_ex(t, x, y, c, DrawTextureParams { dest_size: Some(vec2(w, h)), source, ..Default::default() });
     }
 
     /// Dibuja la textura `t` (ya del tamaño en píxeles físicos de `a`, ver
@@ -786,6 +800,10 @@ impl Ui {
             ok = true;
         }
         let presionado = self.apretado == Some(hid) && self.boton_abajo;
+        if self.oscuro {
+            self.dibujar_boton_oscuro(a, texto, habilitado, hover, presionado && hover);
+            return ok;
+        }
         if self.medieval {
             self.boton_medieval(a, texto, habilitado, hover, presionado && hover);
             return ok;

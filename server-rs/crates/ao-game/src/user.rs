@@ -331,6 +331,8 @@ pub struct UserCounters {
     pub timer_puede_usar_arco: i32,
     pub timer_puede_trabajar: i32,
     pub timer_usar: i32,
+    /// D-361: `tactual()` de la última poción tomada (`IntervaloPociones`).
+    pub timer_pocion: i32,
     pub timer_magia_golpe: i32,
     pub timer_golpe_magia: i32,
     pub timer_golpe_usar: i32,
@@ -430,6 +432,9 @@ pub struct User {
     /// Versión que mandó el cliente nuevo en el saludo (0 si no saludó). Decide qué paquetes
     /// de `ao_protocol::extra` puede recibir.
     pub cliente_nuevo_version: u8,
+    /// C-195: familiar (tipo, nombre) elegido en la pantalla de crear personaje del cliente
+    /// nuevo, a la espera del `LoginNewChar`. El VB6 no tiene este campo.
+    pub familiar_inicial: Option<(i16, String)>,
     /// Última lista de `PosicionesParty` que se le mandó (`None`: nunca), para no repetirla
     /// si nada cambió (D-112).
     pub posiciones_party_enviadas: Option<Vec<ao_protocol::MiembroParty>>,
@@ -485,6 +490,7 @@ impl Default for User {
             cuenta_autenticada: None,
             cliente_nuevo: false,
             cliente_nuevo_version: 0,
+            familiar_inicial: None,
             posiciones_party_enviadas: None,
             social: Default::default(),
             quests: Default::default(),

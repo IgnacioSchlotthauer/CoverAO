@@ -80,13 +80,23 @@ cargo test --release -p ao-server --test matriz_combate -- --ignored --nocapture
 
 ## Lectura rápida
 
-- **Mercenario (y Sastre) no pueden ganar**: 0–4 % en todos los niveles. No tienen entradas en
-  `Balance.dat` (dato original, D-310): todos sus modificadores son 0 ⇒ ataque, evasión y daño
+Esta sección es la lectura de la **primera corrida** (antes de 2.1). Lo que cambió después está en
+las secciones "Después de…" de abajo; en particular:
+
+- *Ya corregido*: el Mercenario tiene sus entradas en `Balance.dat` (D-343: `MODVIDA` 9,5 como el
+  Paladín, ataque y daño de guerrero liviano) y queda en 31–53 %; el Sastre sigue sin pelear.
+  *Proyectil mágico* cuesta 6 de maná y hace 2–7 (D-360); la *Túnica de Nigromante* pide clase y
+  nivel (D-343).
+
+Lectura original:
+
+- **Mercenario (y Sastre) no podían ganar**: 0–4 % en todos los niveles. No tenían entradas en
+  `Balance.dat` (dato original, D-310): todos sus modificadores eran 0 ⇒ ataque, evasión y daño
   físico 0 y `MODVIDA` 0 (49 HP a nivel 30, 68 a nivel 50; un Guerrero tiene 301 y 486).
-- **Nivel 1**: todo se decide en el primer golpe o hechizo (mediana 0,5 s). Los que tienen maná
-  matan con *Proyectil mágico*, que cuesta 0 de maná y hace 10–30 contra 16–21 HP; los de golpe
-  pierden porque todos visten la *Túnica de Nigromante* (def. 30–35) que se vende sin nivel
-  mínimo ni restricción de clase, y una Espada Larga casi no la pasa.
+- **Nivel 1**: todo se decidía en el primer golpe o hechizo (mediana 0,5 s). Los que tienen maná
+  mataban con *Proyectil mágico*, que costaba 0 de maná y hacía 10–30 contra 16–21 HP; los de golpe
+  perdían porque todos vestían la *Túnica de Nigromante* (def. 30–35) que se vendía sin nivel
+  mínimo ni restricción de clase, y una Espada Larga casi no la pasaba.
 - **Desde nivel 15**: Paladín, Cazador y Guerrero dominan (70–91 % del total de su fila),
   siguen Clérigo (61–79 %) y Asesino (38–71 %). El Mago es el peor de los de maná (27–38 % sin pociones, 9–26 % con pociones) y
   pierde 0/20 contra Guerrero, Paladín y Cazador desde nivel 30: con evasión 0,2 recibe
@@ -140,6 +150,132 @@ V0.9, escudo sin skills, laúd equipado. Las tablas de abajo son de **antes** (2
   para 2.2.
 - Desde nivel 15 el resto no cambia (±5 puntos, ruido de 8 duelos): Paladín, Cazador y Guerrero
   arriba; Mago 20–32 %; Ladrón 3–5 %.
+
+## Después de 2.2 (hechizos y pociones, D-360/D-361)
+
+Corrida reducida (`MATRIZ_REPS=8 MATRIZ_SOLO_TIENDA=1 MATRIZ_SIN_RAZAS=1`, 40 s en release; sólo
+equipo de tienda, como las corridas anteriores, para comparar) con la auditoría de hechizos
+([AUDITORIA-HECHIZOS.md](AUDITORIA-HECHIZOS.md): Proyectil mágico 6 de maná y 2–7, escalera de
+daño con menos maná, Ráfaga ígnea sólo contra criaturas, Semillas de fuego 70–90, curaciones) y
+una poción cada 500 ms (`IntervaloPociones`). El simulador sigue intentando una poción cada 450 ms:
+la adelantada se ignora y la vuelve a pedir en el tick siguiente, así que toma una cada ~520 ms
+(antes 450). La corrida tomó también los cambios de `obj.dat`/`NPCs.dat` que el paso de
+equipamiento tenía a medio hacer en ese momento; hay que repetirla cuando ese paso termine.
+
+% total de la fila sin pociones (con pociones entre paréntesis):
+
+| nivel | Mago | Cler | Guer | Ases | Ladr | Bard | Drui | Glad | Pala | Caza | Merc | Nigr |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 38 (15) | 64 (57) | 69 (79) | 69 (58) | 21 (48) | 49 (30) | 36 (14) | 47 (66) | 50 (73) | 81 (90) | 45 (68) | 38 (11) |
+| 15 | 33 (18) | 72 (70) | 69 (86) | 69 (56) | 2 (0) | 38 (31) | 47 (32) | 32 (30) | 76 (86) | 74 (84) | 46 (54) | 44 (46) |
+| 30 | 24 (0) | 67 (71) | 77 (83) | 69 (66) | 5 (8) | 46 (32) | 50 (26) | 29 (27) | 83 (91) | 81 (85) | 30 (56) | 43 (47) |
+| 40 | 21 (4) | 70 (53) | 78 (85) | 75 (66) | 3 (8) | 45 (24) | 33 (28) | 34 (42) | 82 (88) | 82 (85) | 50 (69) | 27 (42) |
+| 50 | 16 (5) | 66 (61) | 73 (90) | 72 (65) | 4 (9) | 50 (25) | 41 (25) | 29 (44) | 82 (82) | 80 (85) | 50 (62) | 33 (43) |
+
+- **Nivel 1**: se terminó el dominio de los de maná. Antes (2.1) Mago 69, Clérigo 80, Druida 74,
+  Nigromante 76 y Bardo 68 %; ahora 38 / 64 / 36 / 38 / 49 %, y los de golpe suben (Guerrero
+  23 → 69, Paladín 26 → 50, Gladiador 24 → 47). El Proyectil mágico ya no es gratis ni mata en
+  uno o dos (2–7 contra 16–21 de vida): la mediana de TTK pasa de 0,6 a 3,0 s. (El simulador pone las skills en el tope del nivel: con magia 3 un
+  personaje de nivel 1 sólo tiene el Proyectil.)
+- **Mago en niveles altos**: 24 / 21 / 16 % en 30 / 40 / 50 (antes 23 / 21 / 20): no se lo subió
+  (pedido del dueño: es normal que sea de los peores en el 1 vs 1). Sigue tirando Corriente
+  eléctrica; la Descarga eléctrica más barata hace el mismo daño por lanzamiento y la Ráfaga ígnea
+  no sirve contra usuarios. El resto de las filas desde nivel 15 se mueve dentro del ruido de 8
+  duelos (Semillas de fuego 100–130 → 70–90 no cambia la fila del Druida: la matriz lo hace tirar
+  Corriente eléctrica o Implosión).
+- **Pociones**: con una cada ~520 ms la roja cura ~58 vida/s (antes 66 al ritmo de 450 ms y 240 al
+  del servidor) y los duelos con pociones terminan mucho antes: mediana de TTK 9,9 / 45 / 9,3 / 9,1
+  / 8,9 s (niveles 1 / 15 / 30 / 40 / 50; antes 0,6 / 64 / 27 / 16 / 15 s). Empates a 300 s: 40 de
+  3120 duelos con pociones, casi todos Ladrón contra Ladrón (8/8 en 15, 30 y 40, 3/8 en 50) y Mago
+  contra Mago en nivel 30 (8/8), que hacen menos daño por segundo que lo que cura la roja. Ninguna
+  otra celda empata más de 2 de 8.
+
+## Después de 2.5 (equipamiento, D-370/D-371)
+
+Corrida completa (`MATRIZ_REPS=8`, 822 celdas, 45 s en release) con el plan de equipamiento
+([PLAN-EQUIPAMIENTO.md](PLAN-EQUIPAMIENTO.md)): trajes cosméticos (defensa tope 6), tienda de 1 a
+40 con lo mejor de tienda a 40, equipo Sacro (fabricado) desde 30 y máximo a 50. Incluye la
+auditoría de hechizos de 2.2. El catálogo de la matriz suma ahora lo que se fabrica y a igual
+defensa elige lo más barato; entre corchetes, la misma corrida con `MATRIZ_SOLO_TIENDA=1` (sólo
+tienda, como las corridas anteriores).
+
+% total de la fila sin pociones (con pociones entre paréntesis):
+
+| nivel | Mago | Cler | Guer | Ases | Ladr | Bard | Drui | Glad | Pala | Caza | Merc | Nigr |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 38 (14) | 62 (56) | 70 (79) | 69 (59) | 20 (48) | 49 (30) | 35 (10) | 48 (65) | 50 (73) | 81 (90) | 46 (67) | 38 (15) |
+| 15 | 31 (16) | 74 (65) | 68 (84) | 76 (59) | 2 (0) | 44 (33) | 41 (23) | 32 (44) | 74 (85) | 73 (92) | 49 (65) | 41 (36) |
+| 30 | 21 (0) | 59 (67) | 74 (77) | 67 (75) | 4 (11) | 52 (44) | 48 (26) | 34 (45) | 80 (92) | 85 (82) | 31 (45) | 43 (32) |
+| 40 | 22 (0) | 65 (48) | 79 (83) | 73 (75) | 4 (9) | 42 (29) | 25 (22) | 41 (51) | 80 (86) | 83 (88) | 53 (66) | 32 (38) |
+| 50 | 17 (5) | 68 (52) | 73 (83) | 76 (70) | 4 (14) | 51 (32) | 28 (21) | 30 (51) | 79 (77) | 92 (94) | 49 (65) | 30 (34) |
+
+Sólo tienda [`MATRIZ_SOLO_TIENDA=1`]:
+
+| nivel | Mago | Cler | Guer | Ases | Ladr | Bard | Drui | Glad | Pala | Caza | Merc | Nigr |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 38 (14) | 62 (57) | 70 (79) | 69 (58) | 20 (48) | 49 (32) | 35 (7) | 48 (65) | 50 (73) | 81 (90) | 47 (67) | 34 (15) |
+| 15 | 30 (17) | 74 (66) | 69 (85) | 70 (53) | 2 (0) | 42 (33) | 42 (26) | 32 (41) | 77 (88) | 74 (86) | 50 (59) | 41 (45) |
+| 30 | 25 (0) | 67 (69) | 76 (84) | 66 (64) | 5 (8) | 48 (30) | 49 (30) | 31 (35) | 83 (91) | 81 (83) | 33 (54) | 41 (43) |
+| 40 | 22 (4) | 70 (53) | 78 (84) | 75 (72) | 4 (8) | 44 (23) | 33 (29) | 34 (44) | 82 (88) | 82 (84) | 50 (66) | 27 (42) |
+| 50 | 16 (7) | 66 (60) | 72 (90) | 73 (68) | 3 (5) | 49 (26) | 42 (26) | 29 (46) | 82 (81) | 80 (85) | 50 (64) | 33 (40) |
+
+- **Nivel 1** casi igual que después de 2.2: los trajes sin requisitos ya no le daban ventaja a
+  nadie en la matriz porque el catálogo sólo toma lo que se vende o fabrica con clase y nivel; el
+  cambio es para jugadores reales, que podían comprar o recibir esos trajes.
+- **Con Sacro (30–50)** las filas se mueven dentro del ruido de 8 duelos (±6 puntos): todos suben
+  su defensa a la vez, así que el orden no cambia. Paladín, Cazador y Guerrero siguen arriba; Mago
+  16–22 % y Ladrón 3–5 % (balance de 2.2, no de ropa).
+- Los que más se mueven con Sacro: Druida a 50 (42 → 28 %; la ficha cambia Túnica de Druida y
+  Báculo de Aquâlin por Túnica Dorada y Báculo de Larzüll: la diferencia parece venir del báculo,
+  queda para revisar con el paso de armas) y Asesino a 30 con pociones (64 → 75 %: Armadura de
+  Pieles 40 y Daga Ígnea contra Cota de Mallas +1 25 y Daga +3).
+
+## Después de 2.6 (correcciones de datos y nudillos, D-390)
+
+Corrida completa (`MATRIZ_REPS=8`, 822 celdas, 58 s en release) después de corregir las
+inconsistencias de la guía por clase ([PROGRESION-CLASES.md](PROGRESION-CLASES.md)): claves y
+secciones repetidas, Sacro II más fuerte que el I, casco y escudo Sacro IV para Clérigo, Paladín,
+Cazador y Asesino, hechizos que nadie podía pagar, vendedores. Novedad del simulador: los
+**nudillos** (Hierro 1–5, Plata 3–7 a 13, Oro 5–9 a 25) entran al catálogo y cada clase pelea con
+ellos si el golpe promedio de la fórmula del servidor (`ModDañoWrestling`) le gana al de su mejor
+arma (`MATRIZ_SIN_NUDILLOS=1` vuelve a sólo armas). Los eligen el Gladiador (×2,1 sin arma contra
+×0,85 con arma) y el Bardo (×1,7 contra ×0,75); el resto sigue con armas (el Mago de nivel 1 lleva
+los de Hierro en vez de la Daga, pero pelea con hechizos).
+
+% total de la fila sin pociones (con pociones entre paréntesis):
+
+| nivel | Mago | Cler | Guer | Ases | Ladr | Bard | Drui | Glad | Pala | Caza | Merc | Nigr |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 36 (14) | 55 (49) | 60 (72) | 62 (52) | 16 (38) | 74 (79) | 30 (6) | 68 (76) | 46 (62) | 76 (86) | 41 (56) | 38 (9) |
+| 15 | 27 (16) | 68 (50) | 65 (77) | 71 (44) | 2 (0) | 65 (57) | 35 (23) | 54 (88) | 72 (81) | 68 (85) | 44 (49) | 32 (27) |
+| 30 | 20 (0) | 56 (52) | 71 (66) | 65 (69) | 4 (11) | 67 (72) | 43 (25) | 56 (81) | 75 (84) | 78 (75) | 27 (33) | 40 (26) |
+| 40 | 21 (0) | 57 (39) | 72 (77) | 67 (60) | 3 (9) | 60 (62) | 23 (21) | 69 (78) | 74 (80) | 80 (84) | 46 (52) | 27 (29) |
+| 50 | 16 (5) | 61 (41) | 66 (72) | 71 (66) | 4 (16) | 61 (65) | 25 (20) | 62 (81) | 73 (73) | 89 (91) | 41 (46) | 27 (28) |
+
+Los mismos datos sin nudillos (`MATRIZ_SIN_NUDILLOS=1 MATRIZ_SIN_RAZAS=1`, 780 celdas):
+
+| nivel | Mago | Cler | Guer | Ases | Ladr | Bard | Drui | Glad | Pala | Caza | Merc | Nigr |
+|---|---|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 41 (17) | 62 (57) | 70 (77) | 68 (57) | 20 (50) | 50 (31) | 38 (10) | 47 (64) | 50 (73) | 81 (90) | 45 (67) | 35 (10) |
+| 15 | 30 (17) | 75 (69) | 67 (84) | 76 (60) | 2 (0) | 43 (34) | 42 (23) | 32 (40) | 75 (85) | 73 (91) | 49 (65) | 41 (33) |
+| 30 | 21 (0) | 59 (67) | 74 (78) | 67 (75) | 4 (11) | 52 (40) | 48 (28) | 34 (46) | 80 (91) | 86 (82) | 31 (46) | 42 (28) |
+| 40 | 22 (0) | 65 (49) | 79 (83) | 72 (75) | 4 (9) | 43 (28) | 26 (23) | 40 (52) | 82 (86) | 83 (88) | 53 (64) | 31 (38) |
+| 50 | 17 (5) | 67 (52) | 72 (82) | 76 (73) | 4 (16) | 51 (33) | 29 (19) | 30 (50) | 82 (77) | 91 (96) | 47 (60) | 30 (35) |
+
+- **Sin nudillos** las filas quedan como después de 2.5 (±6 puntos, ruido de 8 duelos): los
+  arreglos de datos de D-390 no cambian el balance (el Sacro IV nuevo de Paladín y Cazador sólo
+  mueve el nivel 50 dentro del ruido).
+- **Gladiador con nudillos**: de 30–47 % a 54–69 % sin pociones (76–88 % con pociones), a la altura
+  del Guerrero y el Asesino. Es para lo que está hecha la clase (lucha libre ×2,1): **se recomienda
+  que use nudillos** y la guía lo dice. Ojo: con los Nudillos de Oro a nivel 40 pega hasta ~310 y a
+  veces mata de un golpe a las clases de túnica (como el Cazador con flechas).
+- **Bardo con nudillos**: de 43–52 % a 60–74 % (con pociones 62–79 %): pasa al Clérigo y queda
+  entre los mejores, siendo además la clase de apoyo con 36 de maná por nivel. Los nudillos no
+  tienen restricción de clase (como en V0.9) y el ×1,7 de `Balance.dat` es dato original, así que
+  no se tocó: **decisión del dueño** (propuestas: `ModDañoWrestling` del Bardo 1,7 → 1,2, o
+  prohibirle los nudillos con `CP` en 1331–1333).
+- El resto (Clérigo, Guerrero, Druida y Mercenario bajan 3–8 puntos) es el efecto de tener dos
+  rivales más fuertes en la tabla, no un cambio propio.
 
 ## % de victorias por nivel
 

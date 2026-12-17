@@ -3301,3 +3301,596 @@ criatura (`dibujar_criatura_en`) y nombre; nivel, golpe, barras de experiencia y
 botones Invocar y Retirar (habilitados según el estado) y "Habilidades especiales". Se abre con
 `/FAMILIAR`, desde el menú de la pluma del chat ("Familiar") o cuando el servidor lo pide. Test
 `estado_del_panel`.
+
+## D-351 — Familiar: elegir entre los elementales y la Ely, habilidades por nivel (`[compat] familiares`)
+
+Corrección del dueño del juego (jugó CoverAO años): "las mascotas las tienen varias clases, y
+pueden elegir entre los 3 elementales y la Ely, cada uno tiene hechizos o defiende distinto. Según
+el nivel tienen ciertas diferencias. Por ejemplo la Ely a nivel bajo ayudaba a lanzar hechizos al
+objetivo, después podía lanzar hechizos y curar al dueño, después podía paralizar también a los
+objetivos... y así a medida que subía de nivel mejoraba".
+
+Fuentes: Expansiones `Init/locale_gui_es.ind` (pantalla de elegir familiar, renglones 94 y
+267-288): "Elemental De Fuego — Hecho de puro fuego, lanzará tormentas sobre tus contrincantes.",
+"Elemental De Agua — Con su cuerpo acuoso paralizará a tus enemigos.", "Elemental De Tierra — Sus
+fuertes brazos inmovilizarán cualquier criatura viviente.", "Ely — Te protegerá constantemente con
+sus conjuros defensivos.", "Fuego Fatuo — Débil pero con gran poder mágico, siempre estará a tu
+lado." (y las de Tigre, Lobo, Oso Pardo, Ent); "Sea muy cuidadoso al seleccionar el tipo y el
+nombre, ya que éste no podrá ser cambiado."; la wiki (`wiki_domarmascotas.jpg`: magos, cazadores y
+druidas "desde el nacimiento"); `locale_smg_es.ind` ("Si no eres Mago, Cazador o Druida..."); la
+plantilla `[NPC129]` del elemental de tierra (`LanzaSpells=1`, `Sp1=24` Inmovilizar,
+`IntervaloCasteo=5000`) y la de agua (`IntervaloCasteo=8000`). Ni Expansiones ni la web (no hay
+foros ni wikis indexados de CoverAO) dan los niveles: los escalones 1/15/30/40 siguen al dueño.
+
+- **Clases**: mago (fuego, agua, tierra, Ely, Fuego fatuo); clérigo, bardo y nigromante (los tres
+  elementales y la Ely: "varias clases", no están en la wiki); druida (oso pardo, lobo, ent, tigre
+  y además los tres elementales y la Ely); cazador (lobo, tigre, oso pardo, ent). Paladín, asesino
+  y las demás, sin familiar. Arrancan con el primero de su lista sin haber elegido.
+- **Elegir**: `/FAMILIAR TIPO n` (o el nombre: `TIPO ely`), una sola vez ("no podrá ser cambiado"),
+  con el familiar retirado (no invocado ni acudiendo). Conserva nivel, experiencia y nombre (si no
+  le puso nombre, toma el de la criatura); la vida se escala a la nueva. `TIPO` sin número lista
+  las criaturas con la descripción; `/FAMILIAR INFO n` muestra las habilidades por nivel (para el
+  cliente viejo). Charfile: `TipoElegido` nuevo en `[FAMILIAR]` (los personajes de D-350 quedan
+  con 0 y pueden elegir).
+- **Habilidades** (la tabla de abajo es la primera versión; D-352 la cambió por una mejora cada
+  3 niveles) (`habilidades(tipo)`, por clave: la de mayor nivel reemplaza a la anterior;
+  hechizos de `Hechizos.dat` por número: su daño o curación, FX, partícula y sonido):
+
+  | Criatura | Nivel 1 | Nivel 15 | Nivel 30 | Nivel 40 |
+  |---|---|---|---|---|
+  | Ely | Proyectil mágico (2) al objetivo, cada 4 s | + Curar heridas graves (5) al dueño bajo 60 % de vida, cada 6 s | + Paralizar (9) al objetivo, cada 20 s | Curar heridas críticas (67) bajo 75 %; + Remover parálisis (10) y Curar veneno (1) al dueño |
+  | Elemental de fuego | Tormenta de fuego (FX 15): golpe en las 9 baldosas del objetivo, cada 6 s (Expansiones) | + Saeta ígnea (6) a distancia, cada 5 s | tormenta cada 4 s | tormenta en 25 baldosas (radio 2) |
+  | Elemental de agua | Paralizar (9) al objetivo, cada 20 s | + Proyectil eléctrico (7), cada 8 s | + Remover parálisis (10) al dueño | Tornado (65) cada 10 s; ataque Corriente eléctrica (23) |
+  | Elemental de tierra | Inmovilizar (24, su `Sp1`), cada 20 s | + Provocar: la criatura que ataca al dueño pasa a atacarlo a él, cada 10 s | + Piel de piedra (+5 defensa); Inmovilizar cada 10 s | Muro de piedra: provoca a todas las que atacan al dueño (8 baldosas), cada 8 s |
+  | Fuego fatuo | Proyectil mágico (2) | Misil mágico (92) | Descarga eléctrica (93) | — |
+  | Bestias | cuerpo a cuerpo (sin cambios) | | | |
+
+  Cada segundo (`familiares_segundo`) usa como mucho un hechizo, por prioridad: ayudar al dueño
+  (parálisis, veneno, curar), paralizar/inmovilizar, el de daño; la tormenta y provocar no gastan
+  ese turno. El objetivo es la criatura con la que pelea (la que ataca o atacó el dueño, o la
+  señalada con click derecho) a 8 baldosas o menos; no en mapas con `MagiaSinEfecto`. Paralizar
+  respeta `AfectaParalisis` y no repite sobre una criatura ya paralizada o inmovilizada. **Sólo
+  criaturas**: los hechizos del familiar no van contra jugadores (en PvP defiende como las
+  mascotas del VB6, con las reglas de bando y seguro de `SeguirAgresor`; el elemental de tierra,
+  por su `LanzaSpells` de plantilla, puede inmovilizar ahí como cualquier mascota). Curar al
+  dueño: "MASCOTA> Ely te curó N puntos de vida."; al subir de nivel, "¡X aprendió Y!".
+- **Protocolo**: `PaqueteExtra::FamiliarTipos` (ID 246, saludo versión 6: `VERSION_CLIENTE_NUEVO`
+  pasa de 5 a 6): puede elegir, plantilla actual y por criatura número, nombre, cuerpo, cabeza,
+  descripción y habilidades (nivel, nombre, descripción). Se manda antes del panel, al entrar,
+  cuando cambia y con `/FAMILIAR`. `Familiar` (v5) no cambia: su texto de habilidad ahora lista las
+  que usa y "Próxima, en el nivel N: ...", así un cliente de versión 5 también lo ve.
+
+Tests (`tests/familiares.rs`): `elegir_la_criatura_una_sola_vez_y_se_guarda`,
+`las_habilidades_se_aprenden_al_subir_de_nivel` (también: cada hechizo de `Hechizos.dat` hace lo
+que dice la habilidad), `la_ely_ataca_y_cura_al_duenio_desde_el_15`,
+`la_ely_paraliza_al_objetivo_desde_el_30` (y no a una inmune),
+`el_elemental_de_agua_paraliza_y_el_de_tierra_inmoviliza`, `el_elemental_de_tierra_provoca_desde_el_15`,
+`el_panel_muestra_las_criaturas_para_elegir` y la lista de clases en
+`magos_druidas_y_cazadores_reciben_familiar_y_hechizo`; unitario `habilidades_por_nivel`
+(`familiares.rs`) y `familiar_tipos_ida_y_vuelta` (ao-protocol).
+
+**C-191 (cliente nuevo)**: el panel del familiar (C-190) lista en "Habilidades especiales" las de
+la criatura por nivel: las aprendidas en negro con "+", la próxima resaltada con su nivel y
+"(próxima)" y las demás en gris. Mientras no eligió, el botón "Elegir criatura..." (con el
+familiar retirado) muestra la grilla con los retratos y nombres de las criaturas de su clase; al
+marcar una se ven la descripción de Expansiones y sus habilidades por nivel; "Elegir" manda
+`FAMILIAR TIPO n`, "Volver" vuelve al panel. Controles de la interfaz clásica (exacta y mejorada).
+Test `habilidades_y_elegir`.
+
+## D-360 — Auditoría de todos los hechizos y plan de hechizos por clase (PLAN-COMBATE 2.2, `datos-editados/`)
+
+El Proyectil Mágico seguía costando 0 de maná (D-343 sólo dio vuelta su mínimo y máximo). Se
+revisaron los 128 lugares de `Hechizos.dat` (109 con sección) contra CoverAO V0.9 y Expansiones
+(`Init/locale_spl_es.ind` del cliente trae maná, energía y skill del servidor en producción):
+detalle, regla y tabla completa en
+[`docs-migracion/AUDITORIA-HECHIZOS.md`](docs-migracion/AUDITORIA-HECHIZOS.md); plan por clase y
+nivel en [`docs-migracion/PLAN-HECHIZOS.md`](docs-migracion/PLAN-HECHIZOS.md).
+
+- **Errores**: Proyectil mágico 0 de maná y 10–30 (más que Saeta y Proyectil eléctrico) → 6 de
+  maná, skill 3, 2–7; Detectar invisibilidad (62) y Remover invisibilidad (99) sin `MinSkill` → 95;
+  Golpe certero y Poder divino copiados uno del otro → valores de V0.9; Pregonar la palabra de Dios
+  curaba 150–200 en área → 40–55; Honor del Paladín curaba 100–140 → 40–60; Semillas de fuego
+  100–130 (el de más daño del juego con skill 85) → 70–90; Ráfaga ígnea 55–55 → 55–65; Arma mágica
+  sin efecto y a 500 → 9999 (deshabilitado, como V0.9); Desencantar sin sonido; HechizoNPCC sin
+  `Target`; 11 descripciones con números de otra versión (Lamento de las almas decía
+  "deshabilitado").
+- **Donde V0.9 y Expansiones coinciden** y el nuestro no: Resucitar 420 → 800, Desencantar
+  1250 → 900, Sanar energía 150 → 270, Detectar invisibilidad 1800/300, Descarga flamígera
+  1150 → 950, Pregonar 1000/350/70, Golpe certero 880/300, Poder divino 460/80, Círculo curativo
+  350, Rayo solar 1350 → 700, Lamento de las almas 950/180/100, Asistencia divina 880, Fuente de
+  vida 560. Revisados y sin cambio (con la razón en el documento): Resurrección, Curar heridas
+  críticas, Aura sagrada, Lamento de la Banshee, Intimidar al espíritu, Corriente eléctrica,
+  Apocalipsis, Implosión, Juicio final, Incinerar.
+- **Plan**: escalera de caza en Hechizos Generales con `MinELV` en el pergamino — Proyectil
+  mágico (1, 6 de maná), Saeta ígnea (5, 13), Proyectil eléctrico (9, 21), Misil mágico (12, 33),
+  Descarga eléctrica (20, 45, skill 65 → 50), Ráfaga ígnea (30, 60, skill 75, **sólo criaturas**,
+  `Target=2`) —: cada escalón pega más y rinde más por maná, alcanza para 8+ lanzamientos con el
+  maná del nivel y la energía se recupera entre lanzamientos. Contra usuarios el daño por
+  lanzamiento nunca pasa el de Corriente eléctrica: no sube el 1 vs 1 del Mago (matriz: 24/21/16 %
+  en niveles 30/40/50, antes 23/21/20).
+- **Tests** `tests/auditoria_hechizos.rs`: ninguno útil cuesta 0 (salvo NPC y familiar, lista con
+  razones), mínimos ≤ máximos, pergaminos a hechizos existentes y con skill/maná/target, escalera
+  creciente, plan de caza con 8+ lanzamientos por clase y tramo. `hechizos_sin_minimos_mayores_que_maximos`
+  (errores_combate.rs) espera 2–7.
+- Ojo familiares (D-351): el familiar que tira Proyectil mágico (2) hace 2–7.
+
+## D-361 — Una poción cada 500 ms (`IntervaloPociones` en `Server.ini`)
+
+Clave nueva `IntervaloPociones=500` en `[INTERVALOS]` de `datos-editados/Server.ini` (también
+se puede pisar con `[intervals]` de `server.toml`; sin la clave o en 0 queda como el VB6: sólo
+`IntervaloUserPuedeUsar` = 125 ms). Vale para todas las pociones (`ObjType=11`: roja, azul,
+amarilla, verde, violeta, anti-estupidez...), con un único reloj (`timer_pocion`): una roja y una
+azul juntas también esperan 500 ms. Comida, pergaminos y herramientas siguen con 125 ms. La
+adelantada se ignora sin aviso y **no cuenta** para los 20 usos adelantados que expulsan
+(`IntervaloPermiteUsar`): el cliente VB6 con doble clic cada 125 ms (`INT_USEITEMDCK`) no es
+expulsado (sus usos pasan el intervalo de usar y sólo los frena el de pociones). El `Server.ini`
+de intervalos se lee siempre del de datos (`paths.data`), no de la copia de
+`/var/lib/coverao/Server.ini` (esa sólo pesa para la lista de GMs); si el `server.toml` del VPS
+tiene `[intervals] IntervaloPociones`, manda ése.
+
+Cliente nuevo: `App::enviar` no manda un `UseItem` de una poción antes de 500 ms de la anterior
+(`INTERVALO_POCION`; cubre doble clic, U, atajos, macros y auto-usar) y el auto-usar espera ese
+tiempo antes de marcar el uso como enviado. Tests `tests/pociones.rs`: dos pociones a menos de
+500 ms (la segunda, y otra de otro color, se ignoran; a los 500 ms anda), el cliente VB6 a 125 ms
+durante 10 s no es expulsado y toma 20, sin la clave es como el VB6. Matriz: los duelos con
+pociones terminan (mediana de TTK 9,9/45/9,3/9,1/8,9 s contra 0,6/64/27/16/15; quedan empates casi sólo
+en Ladrón contra Ladrón y Mago contra Mago), ver MATRIZ-COMBATE.md "Después de 2.2".
+
+**C-192 (cliente nuevo)**: las auras de armas, escudos y cuerpos (`PonerAura`: `plusGrh`, p. ej. el
+espiral rojo del "Báculo de Hechicero (DM +20)", `Anim=24` → grh 20133) se dibujaban con la mezcla
+normal y su fondo, que no es negro puro (degradé casi negro alrededor del brillo, así que el
+color key `&HFF000000` de `clsTexManager` no lo vuelve transparente), tapaba el piso con un círculo
+negro. El VB6 las dibuja con `Grh_Render(..., alpha_blend:=True)` → `Device_Box_Textured_Render`
+con `D3DBLEND_ONE`/`D3DBLEND_ONE` (aditiva: el negro no suma nada). Nuevo
+`Recursos::dibujar_grh_aditivo` (usa el material aditivo que ya tenían las partículas) y lo usan
+las auras y los FX de los personajes (que ya eran aditivos, ahora por el mismo camino). Revisado el
+resto: en `clsEngineDX8` sólo auras (`plusGrh`), FX de personaje (`Draw_Grh` de `.fX`) y
+partículas con `AlphaBlend` usan la aditiva; las partículas ya la respetaban y los sprites
+normales (cuerpos, cabezas, armas, mapa) siguen con color key de negro puro + mezcla normal.
+Test `recursos::tests_mezcla` (el fondo casi negro tapa con la mezcla normal y no con la aditiva).
+
+## D-352 — Familiar: una mejora cada 3 niveles (`[compat] familiares`)
+
+Pedido del dueño del juego: "Hacelo más progresivo lo de las mascotas, que cada menos niveles haya
+mejoras. Ponele cada 3 niveles mejora el hechizo o cosas así". Las habilidades de D-351 pasan a ser
+una lista de mejoras por criatura (`mejoras(tipo)`, `Paso`): en el 1 y en cada múltiplo de 3 hasta
+el 48, más el 50, cada criatura recibe algo concreto: una habilidad nueva (`Aprende`, los hitos
+siguen cerca de los niveles de D-351: 15, 30 y 39), el hechizo siguiente de su familia (`Hechizo`,
+la potencia vuelve a 100 %), usarla más seguido (`Cada`), más daño o curación (`Potencia`, % del
+hechizo), curar antes (`Umbral`), más área o alcance (`Radio`), parálisis más larga (`Duracion`, %
+de `IntervaloParalizado`; arranca en 60 %), defensa (`Defensa`) o golpe (`Golpe`, las bestias).
+`habilidades_activas(tipo, nivel)` aplica las mejoras hasta el nivel; los textos del panel y de
+los avisos salen de `texto_mejora` ("¡Ely mejoró: Proyectil mágico: 115% de potencia! Daño 115%
+del hechizo (antes 100%)."; "¡Ely aprendió: Curar heridas graves! ...").
+
+| Nivel | Ely | Elemental de fuego | Elemental de agua | Elemental de tierra | Fuego fatuo | Bestias |
+|---|---|---|---|---|---|---|
+| 1 | Proyectil mágico (2) cada 4 s | Tormenta de fuego (golpe del familiar en 9 baldosas) cada 6 s | Paralizar (9) cada 20 s, 60 % | Inmovilizar (24) cada 20 s, 60 % | Proyectil mágico (2) cada 4 s | — |
+| 3 | ataque 115 % | tormenta 110 % | parálisis 70 % | defensa +1 | 115 % | golpe +4 % |
+| 6 | ataque cada 3,5 s | tormenta cada 5,5 s | paralizar cada 18 s | inmovilizar 70 % | cada 3,75 s | defensa +1 |
+| 9 | ataque 130 % | tormenta 120 % | parálisis 80 % | inmovilizar cada 18 s | 130 % | golpe +8 % |
+| 12 | → Misil mágico (92) | tormenta cada 5 s | paralizar cada 16 s | defensa +2 | → Misil mágico (92) | defensa +2 |
+| 15 | **Curar heridas graves (5)** bajo 50 %, cada 6 s | **Saeta ígnea (6)** cada 5 s | **Proyectil eléctrico (7)** cada 8 s | **Provocar** (el último que te atacó) cada 10 s | 110 % | golpe +12 % |
+| 18 | cura bajo 60 % | saeta 115 % | ataque 115 % | provocar cada 9 s | cada 3,5 s | defensa +3 |
+| 21 | cura cada 5 s | saeta cada 4,5 s | ataque cada 7 s | defensa +3 | 120 % | golpe +16 % |
+| 24 | ataque cada 3 s | tormenta 130 % | parálisis 90 % | inmovilizar 80 % | → Descarga eléctrica (93) | defensa +4 |
+| 27 | cura 120 % | → Incinerar (56) | ataque cada 6 s | provocar cada 8 s | 110 % | golpe +20 % |
+| 30 | **Paralizar (9)** cada 20 s, 60 % | tormenta cada 4 s | **Remover parálisis (10)** al dueño cada 8 s | defensa +5 e inmovilizar cada 14 s | cada 3,25 s | defensa +5 |
+| 33 | parálisis 80 % | ataque 115 % | remover cada 6 s | inmovilizar 90 % | 120 % | golpe +24 % |
+| 36 | paralizar cada 16 s | ataque cada 4 s | → Descarga eléctrica (93) | provocar cada 7 s | cada 3 s | defensa +6 |
+| 39 | → Curar heridas críticas (67) y **Remover parálisis (10)** | **tormenta en 25 baldosas** | → **Tornado (65)** cada 14 s | **Muro de piedra**: provoca a todas a 4 baldosas | 130 % | golpe +28 % |
+| 42 | **Curar veneno (1)**; cura bajo 70 % | tormenta 140 % | parálisis 100 % | defensa +6 | cada 2,9 s | defensa +7 |
+| 45 | parálisis 100 %; ataque 115 % | ataque 130 % | ataque 115 % | provoca a 6 baldosas; inmovilizar 100 % | 140 % | golpe +32 % |
+| 48 | cura bajo 75 %, cada 4 s | tormenta cada 3,5 s | ataque cada 5 s | provoca a 8 baldosas; defensa +7 | cada 2,8 s | defensa +8 |
+| 50 | paralizar cada 12 s; ataque 130 % | ataque cada 3,5 s | paralizar cada 12 s, 110 % | inmovilizar cada 12 s; provocar cada 6 s | 150 % | golpe +36 % |
+
+Balance: tope 150 % de potencia, 110 % de parálisis, nada más seguido que cada 2,5 s, defensa
+extra ≤ 8 y golpe ≤ 40 %; con los hechizos actuales de `Hechizos.dat` el que más daño hace a nivel
+50 (Fuego fatuo: Descarga eléctrica 150 % cada 2,8 s) queda en ~24 por segundo, menos que un
+mago de nivel alto, y sólo contra criaturas (como en D-351). Las bestias, que pelean cuerpo a
+cuerpo, alternan golpe y defensa (antes no mejoraban).
+
+Panel: `FamiliarTipos` manda las mejoras (nivel, título, descripción; tope 40 por criatura); el
+texto de `Familiar` (cliente de versión 5) dice "Ahora: ..." con los valores actuales y "Próxima
+mejora, en el nivel N: ...". `/FAMILIAR INFO n` lista las mejoras nivel por nivel.
+
+Tests: `mejora_cada_3_niveles_y_nunca_empeora` (tabla: cada criatura mejora en cada múltiplo de
+3 hasta el 48 y en el 50, cada mejora cambia algo y nada empeora: cooldown, potencia del mismo
+hechizo, umbral, área, duración, defensa, golpe; topes) y `habilidades_por_nivel` (unitarios);
+`el_danio_de_los_familiares_sube_parejo` (con `Hechizos.dat`: el daño y la curación por segundo
+nunca bajan y el daño a nivel 50 queda bajo 25 por segundo) y los de D-351 adaptados en
+`tests/familiares.rs`.
+
+**C-193 (cliente nuevo)**: la ventana del familiar pasa a 420×480. "Habilidades especiales" dice
+"Nivel N: X de Y mejoras" y, si no entran todas, muestra las 3 últimas aprendidas, la próxima
+(resaltada, "(próxima)") y las siguientes, con "... N anteriores" y "... y N más (/FAMILIAR
+INFO)"; en la grilla de elegir, un renglón por mejora. Test `habilidades_y_elegir` (ventana de la
+lista).
+
+**C-194 (cliente nuevo)**: auditoría de todas las ventanas contra el arte del juego. La tabla
+completa (42 ventanas, form del VB6, imagen, estado y captura) está en
+[`docs-migracion/AUDITORIA-VENTANAS.md`](docs-migracion/AUDITORIA-VENTANAS.md). No queda ninguna
+como panel genérico. Cambios:
+
+- **Avisos** (`MsgBox`): pasan a `frmMensaje`. Es `info.jpg` (261×179) con el texto blanco
+  centrado y *Aceptar* con `infoaceptarover` / `infoaceptardown`.
+  - La letra baja de 12 a 10 si hace falta.
+  - Si el texto no entra ni así, va en el panel de antes.
+  - Rige en la clásica y en las pantallas de antes de entrar.
+- **Conectando…**: también `info.jpg`, con el *Cancelar* de `preg.jpg` encima del botón.
+- **Confirmaciones Sí/No** (`v_confirmar`): en la clásica, `preg.jpg` con *Aceptar* / *Cancelar*
+  (`pregaceptar*` / `pregcancelar*`). La imagen estaba en `Interfaces/` y no la usaba nadie.
+- **Crear cuenta**: usa el pergamino de `frmCrearCuenta.frx`, guardado limpio en
+  `assets/clasica/crearcuenta.jpg` (incrustado).
+  - Se le sacó el "1.3.2" del encabezado y las etiquetas viejas (decían "Contraseá").
+  - Lleva los seis campos sobre el pergamino y los avisos debajo.
+  - *Crear Cuenta* es el botón dibujado en la imagen, con brillo al pasar. *Volver* va donde el
+    viejo tenía *Salir*.
+  - Antes era una ventana medieval sobre `conectar.jpg`.
+- **Crear personaje**: la caja "Mascota o familiar" muestra:
+  - `mascotanodisp.jpg` para las clases sin familiar;
+  - para las otras, los retratos de `ListaFamiliares` rotando (`familiares_de_clase`, igual a
+    `familiares::tipos_de_clase` del servidor), con "Se elige en el juego con /FAMILIAR".
+- **Bóveda y comercio** (mejorada): las listas pasan de blanco puro a pergamino claro sobre la
+  madera.
+  - Letra marrón, elegido en marrón oscuro y "Nada" apagado.
+  - La tira del oro de la bóveda es la madera de `boveda.jpg`, con bisel, letra oscura y el campo
+    de pergamino.
+  - El exacto no cambia.
+- **Más ajustes**:
+  - "¿Querés salir?" es una ventana con título y X.
+  - El menú de la pluma tiene el estilo medieval en la mejorada.
+  - Las solapas del panel GM reparten el ancho según el texto (`repartir_solapas`): "Mensajes" se
+    cortaba y "Admin" se salía de la ventana.
+  - "Cant." de herrería y carpintería pasa a 10,5 px dorado en la mejorada.
+- **`/PROBARVENTANA`** (sólo con `COVERAO_PRUEBAS`):
+  - suma COMERCIONPC, CANTIDAD, OPCIONES, SALIR, AMIGOS, FAMILIAR, MAPA, MAPALOCAL, MACRO,
+    MENSAJES, CONSEJO, SOLICITUD, MENSAJE, CARTEL, MENUCHAT, QUESTS y OFICIO;
+  - el Enter del comando ya no le llega a la ventana que abre.
+- Nuevo `Ui::imagen_parte` (dibuja una parte de una textura).
+- Tests: `letra_del_dialogo`, `solapas_repartidas_en_el_marco` y `retratos_de_familiares`.
+
+**C-195 (cliente nuevo y servidor)**: lo que pidió el dueño al ver C-194.
+
+- **Panel oscuro** (`ao-client/src/oscuro.rs`, nuevo): un solo estilo para los diálogos y las
+  pantallas de antes de entrar, en lugar del pergamino amarillo de `info.jpg` y el claro de
+  `frmCrearCuenta`.
+  - Fondo de tablas de madera oscura (`assets/clasica/panel-madera.jpg`, 512×258, hecha con
+    `assets/clasica/logo/madera.py`; incrustada como `panel-madera`), viñeta, marco dorado doble con
+    rombos en las esquinas, título dorado con filete, letra clara cálida.
+  - Botones oscuros con borde dorado (`Ui::oscuro` hace que `boton_ex` los dibuje así).
+  - `App::ventana_oscura`/`fin_oscuro`, `dialogo_oscuro` (texto envuelto + botones, devuelve el
+    elegido), `aviso_oscuro` (error/ok/info) y `etiqueta_oscura`.
+  - Lo usan: los avisos (`MsgBox`, en todos los modos), *Conectando…*, las confirmaciones Sí/No
+    (`v_confirmar`), *¿Querés salir?*, *Crear cuenta*, *Recuperar la contraseña* y *Borrar
+    personaje*. Se sacaron `dialogo_arte`, el pergamino `crearcuenta.jpg` y el test
+    `letra_del_dialogo`; queda `medidas_del_dialogo`.
+- **Bóveda y comercio** (mejorada): las listas pasan a fondo casi negro con letra clara cálida,
+  "Nada" apagado, el elegido en una franja dorada con letra oscura y el que está bajo el mouse
+  resaltado. La tira del oro vuelve a letra marrón sobre la madera. El exacto no cambia (blanco y
+  negro del VB6).
+- **Crear personaje**:
+  - La línea de facción ("Sagrada Orden · Ciudadano") va arriba de la caja de la vista previa, con
+    un filete; la ciudad de origen queda sola en su caja.
+  - **El familiar se elige acá, con nombre**, para las clases que tienen (`CRIATURAS`, igual a
+    `familiares::tipos_de_clase`; test `criaturas_iguales_al_servidor`): flechas en el combo
+    "Clase" de la caja (o clic en el retrato) recorren "En el juego" y las criaturas; se ve el
+    retrato, la descripción de Expansiones y "n/N"; el campo "Nombre" pide el nombre (mismas reglas
+    que el del personaje, hasta 20 letras, distinto del personaje). La vista previa dice "con
+    Chispa (elemental de fuego)". Sin elegir, se elige después con `/FAMILIAR` como antes. Test
+    `selector_de_familiar`.
+  - El arte decía "Nombr" (cortado por el campo): `creapj.jpg` editada lo escribe entero.
+- **Protocolo**: paquete extra del cliente nuevo `FamiliarInicial { tipo, nombre }` (ID 249,
+  `ao-protocol/src/extra.rs`), que el cliente manda antes de `LoginNewChar`. `VERSION_CLIENTE_NUEVO`
+  pasa a 7 (`VERSION_FAMILIAR_INICIAL`). El servidor lo acepta antes de entrar sólo con versión ≥ 7
+  (otro cliente que lo mande se corta, como cualquier paquete desconocido); el VB6 no cambia y
+  sigue con `/FAMILIAR TIPO` en el juego. Ya conectado, se ignora.
+- **Servidor** (`familiares::familiar_al_crear`, desde `connect_new_user` después de guardar): si
+  los familiares están activos y la criatura es de la clase, escribe `[FAMILIAR]` con `Tipo`,
+  `TipoElegido=1` y el nombre (`NombreElegido=1`) si es válido y distinto del personaje; si no, el
+  nombre base de la criatura (se puede cambiar una vez en el juego, como siempre). Tests en
+  `ao-server/tests/familiares.rs`: `el_familiar_elegido_al_crear_se_guarda_con_su_nombre`,
+  `familiar_inicial_de_un_cliente_viejo_corta`, `el_motd_lleva_el_nombre_del_juego`.
+- **Nombre del juego: "LegionAO"**, en un solo lugar de cada lado:
+  - cliente: `app::NOMBRE_JUEGO` (título de la ventana, "Cargando…", servidor por defecto,
+    bienvenida y ayuda de la pantalla de entrada, crear cuenta, `<LegionAO Staff>`, ayuda de la
+    web, encabezado de `coverao.toml`, MOTD de `/PROBARVENTANA`);
+  - servidor: `[INIT] NombreJuego` de `Server.ini` (`ServerIni::nombre_juego`, por defecto
+    `NOMBRE_JUEGO_DEFECTO = "LegionAO"`); el MOTD cambia `{JUEGO}` por él y lo usan los avisos de
+    "cliente nuevo de …" (correo, quests, oficios). `datos-editados/Server.ini` lleva
+    `NombreJuego=LegionAO` y `datos-editados/Dat/Motd.ini` dice "Bienvenido a {JUEGO}.".
+  - Imágenes (`assets/clasica/conectar.jpg`, `cuenta.jpg`, `creapj.jpg`, incrustadas; el cliente
+    las usa en lugar de las de `Interfaces/` con `reemplazo_incrustado`): el logo "Cover AO" pasa
+    a "Legion AO" y se borra "WWW.COVER-AO.COM.AR" de `conectar.jpg`; el encabezado "Cover AO
+    1.3.2" de `creapj.jpg` pasa a "Legion AO". Las hace `assets/clasica/logo/rehacer_logo.py`
+    (inpaint con OpenCV + Almendra SC, OFL, con su licencia al lado). PixelLab no se usó.
+  - No se cambió: nombres internos (crates, `coverao`, `COVERAO_PRUEBAS`, archivos), la web por
+    defecto `cover-ao.com.ar` de la config, el log del servidor, los títulos de los editores,
+    los nombres de la lista de invocación de GM de `Servidor/Dat/Invokar.dat` ("Medusa CoverAO"...,
+    no está en `datos-editados/`), y las imágenes del
+    cliente VB6 (`Interfaces/`: `Presentacion.jpg`, `cargando.jpg`, `launcher.jpg` y las mismas
+    `conectar`/`cuenta`/`creapj`), que el cliente viejo sigue mostrando.
+- Capturas antes/después: ver `docs-migracion/AUDITORIA-VENTANAS.md`.
+
+## D-370 — Equipamiento por clase y nivel (PLAN-COMBATE 2.5, `datos-editados/`)
+
+Pedido del dueño: "la ropa tiene que ser más adecuada", con progresión nivel a nivel. Plan
+completo, con tablas por clase × nivel (cada 5 niveles y nivel a nivel), inventario y candidatos
+para sets PvE y premios: [`docs-migracion/PLAN-EQUIPAMIENTO.md`](docs-migracion/PLAN-EQUIPAMIENTO.md).
+Sólo datos: `obj.dat` en UTF-16 con BOM y CRLF, `NPCs.dat` en cp1252. El código no cambia.
+
+- **Trajes y vestidos** sin requisitos pasan a ser cosméticos, con defensa tope 6 y sin nivel.
+  - Afecta a Traje Estival (20–30), Traje de Novio (15–25), Duque, Conde, Marqués, Estivalis, los
+    vestidos de Novia, Princesa, Duquesa, Yamilet y otros, Indumentaria de Minero, Campesino, y
+    Parlamento y Doncella de Banderbill (50).
+  - Antes eran lo mejor de nivel 1 para las clases de golpe.
+  - El Vestido de Bruja (y su versión Drow) pasa a ser una túnica de mujer: nivel 15, sólo clases
+    de túnica.
+  - Objetos sin fuente que tenían defensa y no pedían nivel ahora piden nivel 25–35: Casco
+    Imperial/Caótico, de Cruzado/Infernal, los Yelmos y los Gorros de Hechicero RM +5.
+- **Fabricado**:
+  - Nivel 30: Placas +1, Pieles (también Ladrón), Absorción Mágica RM +15 (defensa 34–37).
+  - Nivel 40: Absorción Mágica RM +5 (38–42).
+  - Nivel 45:
+    - Placas Dorada RM +10 (46–50), para Clérigo y pesadas.
+    - Armadura de Nigromante (44–48).
+    - Cuero Endurecido RM +10 (42–46), sólo Asesino, Ladrón y Bardo.
+  - Nivel 50: Armadura Legendaria y Túnica Dorada (42–46, sólo clases de túnica).
+  - Los dragones quedan entre los niveles 40 y 46. Cascos, gorros y escudos fabricados quedan
+    entre los niveles 28 y 50.
+  - El Sastre ya no puede usar las Cotas de Bandas Ocre.
+  - Materiales y skill de sastrería escalonados.
+- **Tienda**:
+  - Placas Completa pasa de nivel 25 a 20.
+  - Armadura de Cazador: también Guerrero, Gladiador y Ladrón.
+  - Cota de Mallas +1: también Ladrón.
+  - Casco de Campeón y Gorro de Aprendiz: nivel 6. Túnica de Aprendiz: nivel 1.
+  - Túnica Reforzada (Bajos/Bajas): 10–16, nivel 8.
+  - Precios en escalera (Placas Completa: 1.200 → 40.000).
+- **Armas**:
+  - Arcos con nivel (el Élfico pedía 1).
+  - Daga Ígnea: nivel 30. Daga Infernal: 14–19, nivel 45. Harbinger: nivel 45.
+  - El Gladiador puede usar las hachas de Plata y Saramiana.
+- Las listas de clases reescritas usan los nombres de `LISTA_CLASES`.
+- **Vendedores**:
+  - Los 12 sastres venden una túnica por tramo para altos y para bajos, y cuatro gorros. Para
+    hacer lugar salen colores repetidos de ropa común.
+  - Los herreros de armaduras 38, 56 y 149 suman la Cota de Mallas +1 y la Armadura de Cazador
+    (Bajos).
+  - Salen el Escudo de Hierro +2, el Escudo Imperial +1 y, en Banderbill y Tiama, la Armadura de
+    Cuero (Mujer).
+  - Todas las listas siguen con 25 lugares o menos.
+- **Matriz** (`tests/matriz_combate.rs`):
+  - El catálogo suma lo que se fabrica: armas y ropa. Con `MATRIZ_SOLO_TIENDA=1` usa sólo lo de
+    tienda.
+  - A igual defensa elige lo más barato.
+  - El resultado está en `MATRIZ-COMBATE.md` ("Después de 2.5").
+- **Tests** en `tests/equipamiento.rs`:
+  - `ninguna_ropa_sin_nivel_supera_el_tope_del_nivel_1`
+  - `cada_clase_compra_ropa_en_cada_tramo_y_ciudad`
+  - `desde_nivel_30_lo_fabricado_supera_a_la_tienda_y_a_50_es_lo_maximo`
+  - `las_versiones_para_bajos_igualan_a_las_altas`
+  - `listar_comerciantes` (ignorado)
+- `auditoria3::mercenarios_y_gladiadores_respetan_las_clases_prohibidas` ahora usa el Báculo del
+  Deseo, que sigue con `DRAKKAR`, en lugar de la Túnica de Absorción Mágica RM +5.
+
+## D-371 — Tienda hasta 40 y equipo "Sacro" por tramos (`datos-editados/`)
+
+Reglas del dueño para la curva de D-370:
+
+- La tienda se usa de 1 a 40, y lo mejor de la tienda se desbloquea a 40.
+- Desde 30–40 ya se usa lo "Sacro" (lo que arman las profesiones).
+- El sacro barato es apenas mejor que la tienda.
+- Lo mejor de lo mejor llega a 50.
+
+Tramos, en [`PLAN-EQUIPAMIENTO.md`](docs-migracion/PLAN-EQUIPAMIENTO.md) ("Tramos"):
+
+| tramo | nivel | defensa media de cuerpo (pesadas / túnicas / livianas) |
+|---|---|---|
+| Tienda máxima | 40 | Placas Roja 39,5 / Túnica de Druida 33,5 / Armadura de Asesino 37 |
+| Sacro I | 30–36 | 42 / 35,5 / 40 (+6–8 %) |
+| Sacro II | 38–42 | hasta 52 / 40 |
+| Sacro III | 44–46 | hasta 55 / 46 (Nigromante) / 44 |
+| Sacro IV | 50 | Armadura Legendaria 57, Túnica Dorada 44, Casco Vikingo |
+
+- Ningún objeto se llama "Sacro": es el nombre del tramo. Renombrar los fabricados queda a
+  decisión del dueño.
+- Lo que no tiene gráfico (por ejemplo la liviana de 25, 40 y 50, la túnica de 45, el gorro de 50
+  y varios cuerpos para bajos) está en el apéndice C, "Diseños faltantes".
+- Facciones: la 1.ª jerarquía queda apenas arriba de la tienda máxima, a la par del Sacro I. La
+  2.ª queda entre el Sacro I y el Sacro II.
+
+Cambios, uno por uno en el plan ("Sólo D-371"):
+
+- **Placas**: Azul nivel 33, Roja nivel 40.
+- **Armadura de Asesino** (alta y bajos): nivel 40, defensa 35–39, también Ladrón, precio 55.000.
+- **Túnica de Druida** (alta y bajos): nivel 40, defensa 31–36, precio 30.000. Es la túnica de
+  tienda máxima de todas las clases de túnica (placeholder C6).
+- **Otras túnicas**:
+  - Penumbras: nivel 18.
+  - Infernal/Celestial: nivel 22.
+  - Clérigo/Nigromante/Arcana (Bajos): nivel 30.
+- **Coraza Clerical**: nivel 30, ya no para Nigromante.
+- **Cota de Mallas +1**: nivel 15.
+- **Cascos de tienda**: Almete 12, Celada 18, Celada Bárbara 26, Yelmo 40.
+- **Gorros de tienda**: Gorro de Hechicería 28 y 40.
+- **Escudos de tienda**: Imperial 15, Plata +2 40.
+- **Fabricados**:
+  - Murex 38, Dragón Azul 44, Dragón Blanco 46.
+  - Casco Pretoriano: defensa 28–32. Casco Dorado: nivel 36. Casco Nórdico: nivel 40.
+  - Gorro Ancestral: defensa 19–22. Gorro Ígneo: nivel 40.
+  - Escudos: León 30, León +1 34, Mediano 38, Dual 42, Torre +1 50.
+- **Armas**:
+  - Tienda: Espada de Plata 35, Sica 40, Hacha de Piedra +1 30.
+  - Fabricada: Hacha de Plata 30.
+
+`errores_combate::tunica_de_nigromante_con_requisitos_de_v09` pasa a comprobar los niveles nuevos de las
+túnicas: Nigromante 30, Druida 40, Aprendiz 1, Reforzada 8, Penumbras 18, Infernal y Celestial 22.
+
+Nuevo test: `equipamiento::lo_mejor_de_la_tienda_llega_a_40_y_el_sacro_barato_apenas_lo_supera`.
+Comprueba, para las 12 clases de combate:
+
+- la tienda mejora a 40 y no después;
+- el Sacro de 30 supera a esa tienda, como mucho por un 20 %. El Druida, con la Armadura de
+  Pieles, es el caso más alto: +19 %.
+
+## D-380 — La runa deja en el medio de la ciudad de hogar (`[compat] runa_centro_ciudad`)
+
+Pedido del dueño del juego ("la runa de hogar, dependiendo cuál sea el hogar, debería enviar a la
+mitad del mapa"). El VB6 lleva siempre a Nix 34 (40, 87), abajo de todo del mapa; desde D-074 se
+iba al punto de `Ciudades.Dat` del hogar, que en casi todas las ciudades está en una punta o
+adentro de un templo. Con `[compat] runa_centro_ciudad` (sí en `server.toml`; `GameOptions` por
+defecto `false`) la runa **vivo** (`usar_runa`) lleva a `World::centro_de_ciudad` (ao-game
+`ciudades.rs`):
+
+- objetivo: `CentroX`/`CentroY` de la sección de la ciudad en `Ciudades.Dat` (claves nuevas y
+  opcionales, `ao_data::ciudades::Ciudad::centro`; el VB6 no las lee) o, sin ellas, (50, 50);
+- se recorren caminando las casillas unidas al punto de la ciudad (no bloqueadas, sin agua, sin
+  salida, sin `Trigger` 3; las puertas cerradas se cruzan) y se elige la libre (sin usuario ni
+  NPC) al aire libre (ni `Trigger` 1 o ≥ 20, techo de CoverAO, ni 5/6) más cercana al objetivo.
+  Nunca cae del otro lado de una muralla, en una isla ni en una casa cerrada; si la del medio
+  está ocupada, la siguiente más cercana (dos que llegan juntos quedan uno al lado del otro);
+- sin ninguna, el punto de la ciudad.
+
+Muerto sigue llevando al sacerdote (D-071); el newbie que sale del dungeon, el personaje nuevo y
+`/HOGAR` no cambian. Centros de hoy en PLAN-MUNDO.md §6 (todos a ≤ 9 casillas de 50, 50).
+Tests `ciudades.rs`: `runa_lleva_al_medio_de_la_ciudad` (las 13 ciudades: en su mapa, cerca del
+medio, legal, sin techo ni salida; dos jugadores no se apilan; muerto al sacerdote),
+`centro_de_ciudades_dat` (`CentroX/Y` mandan); `runa_lleva_al_hogar_elegido` corre con la opción
+apagada (el punto de Ciudades.Dat, como antes).
+
+## D-381 — Inventario y plan del mundo; primeros arreglos de mapas (`datos-editados/Maps`)
+
+Pedido del dueño del juego: mapas ordenados y con sentido (dungeons de progreso cerca de cada
+ciudad, los peligrosos entre las neutrales, ciudades unidas por dungeons). Sin gráficos nuevos.
+
+- `server-rs/tools/inventario_mundo.py [--md]`: todos los mapas (Servidor/ + datos-editados/) con
+  tipo, facción, posición en la grilla del mapa del mundo, criaturas con nivel estimado, servicios,
+  salidas, alcance caminando / navegando / con pasaje desde las ciudades de hogar (por zonas
+  caminables de cada mapa, puertas abiertas) y diagnóstico (salidas rotas, NPCs mal puestos,
+  mapas sin acceso, salidas de un solo sentido, copias). Escribe
+  `docs-migracion/MUNDO-INVENTARIO.{md,json,csv}` y `MUNDO-SALIDAS.csv`.
+- `docs-migracion/PLAN-MUNDO.md`: regiones, papel de cada ciudad, escalera de dungeons por ciudad
+  (1–10 … 40–50) con mapas existentes, los peligrosos entre neutrales (Fârzhé entre Rinkel y
+  Nueva Esperanza, Dungeon Zero, Caverna del Dragón, red de las Ruinas del Destino), conexiones y
+  tareas M-xx mapa por mapa con criterio de "hecho".
+- Arreglos (mismo tamaño de `.csm`, sin tocar gráficos; 3, 10, 17 y 242 copiados de
+  `Servidor/Maps`):
+  - NPCs: Vendedor de Caballos de Nueva Esperanza 112 (31,51) estaba en el agua → (29,51);
+    Escorpiones del Desierto Rinkel 17 (90,13) y (92,51) en el agua → (89,13) y (89,51);
+    Serpiente del Sendero del Sur 3 (9,37) en la pared → (10,37); Gallo Salvaje de Costas de
+    Dorck 242 (39,88) en el agua → (39,89).
+  - Esquinas que llevaban al agua de la esquina de enfrente del vecino (no te movían): Suramei 184
+    (9,7) → 183 (91,8) (antes (9,93)); Bosques Sagrados 10 (9,7) → 234 (91,8) y (9,94) → 234
+    (91,93) (antes (9,93) y (9,8)).
+- Test `ao-server/tests/mundo.rs` sobre los datos desplegados: toda salida pisable deja en una
+  casilla legal (como `DoTileEvents` + `ClosestLegalPos`), todo dungeon se alcanza desde una
+  ciudad de hogar (salidas, barco y pasajes), desde Nix se llega a todas las ciudades de hogar, y
+  los arreglos de arriba. Los problemas que ya traían los mapas están en listas `PENDIENTES_*`
+  con su tarea del plan; el test falla si uno ya se arregló y sigue en la lista.
+
+## D-390 — Inconsistencias de la guía por clase; armaduras de facción por tipo (`datos-editados/`, `[compat] corregir_facciones`)
+
+La guía [`docs-migracion/PROGRESION-CLASES.md`](docs-migracion/PROGRESION-CLASES.md) (generada de
+los datos) listaba 15 diferencias entre los planes y los datos. Se corrigieron en los datos de
+`datos-editados/` (`obj.dat` UTF-16 con BOM y CRLF, `NPCs.dat` y `Hechizos.dat` cp1252), en los
+planes y, para la facción, en `ao-game/src/facciones.rs`. Detalle por objeto y vendedor en
+"Cambios de datos (D-390)" de [`PLAN-EQUIPAMIENTO.md`](docs-migracion/PLAN-EQUIPAMIENTO.md).
+
+- **Claves y secciones repetidas.** `clsIniReader` (y su port en `vb6compat/src/ini.rs`) ordena y
+  busca con búsqueda binaria: con una clave o sección repetida se queda con una cualquiera.
+  - `obj.dat`: había dos `[OBJ1110]` (Manual de Liderazgo y "Semillas de Fuego (Druidas)"); el
+    servidor tomaba el manual y el vendedor de hechizos de Druida (NPC 104) lo vendía a
+    $10.000.000. Se borró la copia y el NPC 104 vende el pergamino real de Semillas (677). También
+    `[OBJ1195]` repetida, `NoSeCae` doble en 30/475/476, Casco Legendario (1276) con `SkHerreria`
+    90 y lingotes 450/275/120 (los del plan), Sica (398) `MinELV` 40.
+  - `NPCs.dat`: `Domable`, `Attackable` y `ReSpawn` dobles en 89, 90, 126, 146, 564 y 566.
+  - `Hechizos.dat`: Intimidar (82) con el bloque repetido (queda `MinSkill` 35, `StaRequerido` 25).
+  - `server-rs/tools/revisar_datos.py` da **error** si una sección o una clave dentro de una
+    sección aparece dos veces en cualquier `datos-editados/Dat/*.dat` (los originales de
+    `Servidor/` tienen 10 / 8 / 2).
+- **Hechizos**: Implosión (568) también en los vendedores de Druida, Clérigo y Bardo (antes sólo
+  Mago y Nigromante). Lluvia de mosquitos 2600 → 2100 y Portal planar 2300 → 2100 de maná (nadie
+  llegaba; ahora el Mago desde 43 y el Nigromante a 49). Desatar la ira, Maldición y Detectar
+  invisibilidad sin Paladín ni Asesino (piden 1440–1800; esas clases llegan a 882–883). Prevención
+  del mal y Arma mágica siguen deshabilitados (V0.9) y sin vender. PLAN-HECHIZOS con los niveles de
+  compra reales.
+- **Equipo**: Casco Nórdico 37–42 y Murex 47–50 (el Sacro II igualaba al I); Casco Vikingo y
+  Escudo de Torre +1 (Sacro IV) también para Clérigo, Paladín, Cazador y Asesino; nudillos en
+  escalera (Hierro 1–5 sin nivel, Plata 3–7 a 13, Oro 5–9 a 25); Flecha Explosiva `MinELV` 22;
+  "Gorro de Hechicería (Aprendiz / Adepto / Maestro)".
+- **Vendedores**: Sica, Báculo Arcano, Báculo de Aquâlin, Celada Bárbara, Escudo de Plata +2,
+  Túnica Infernal y Celestial (+ Bajos) en Orac, Suramei, Banderbill y Rinkel (y el 38 General),
+  sin pasar de 25 lugares: salen Horquilla, Sable, Martillo de Guerra, Hacha de Piedra, Daga
+  Arrojadiza, Coraza Clerical, Armadura de Cuero (Mujer) y ropa común repetida de esos vendedores.
+- **Armaduras de facción** (regla del dueño: mejores que la tienda, peores que el Sacro III, a la
+  altura del Sacro II). Las 94 de 1500–1593 y 6 nuevas de la Milicia (1597–1602, con gráficos
+  existentes):
+  - 1.ª jerarquía nivel 35, pesadas 45–49, livianas 39–43, túnicas 35–40; 2.ª nivel 40, 48–52 /
+    41–45 / 38–42. Antes 40–44 / 36–40 / 32–37 sin nivel, y las Vestimentas de Miliciano (40–44)
+    para todas las clases desde nivel 25 superaban a toda túnica hasta el Sacro IV.
+  - Clases por tipo de ropa (`CP`): pesada (Gue, Pal, Gla, Caz, Mer, Cle, Her), liviana (Ase, Lad,
+    Pes, Leñ, Min, Car), túnica (Mag, Cle, Bar, Dru, Nig, Sas).
+  - Código (con `corregir_facciones`): las clases que el VB6 no lista reciben la ropa de su tipo
+    (`facciones::tipo_ropa`): el Ladrón la liviana del Asesino, no la pesada del Mercenario. La
+    Milicia da la de su tipo al entrar y en el rango 4 (`ropa_milicia_por_tipo`); antes daba las
+    Vestimentas a todos y en el rango 4 la armadura de Guerrero o la Túnica de Hechicero de 2.ª,
+    que para quien tenía la otra era una baja. Sin la opción, igual que el VB6.
+  - Gráficos por color de facción (Armada azul, Caos rojo, Milicia naranja): cuerpos 156 → 169,
+    163 → 407, 232 → 322, 81 → 23 y los de demonio/hombre lobo de la Milicia (447, 448, 450) →
+    420, 421, 216; Casco Imperial `Anim` 5. Los guardias de cada facción en `NPCs.dat` (6, 13,
+    49, 81–87, 110, 111, 138, 177–179, 181–192) visten el mismo juego (cuerpo, casco, escudo).
+    Lo que falta dibujar está en el apéndice C de PLAN-EQUIPAMIENTO (C12–C15).
+- **Matriz** (`tests/matriz_combate.rs`): los nudillos entran al catálogo y cada clase pelea con
+  ellos si la fórmula del servidor le da más daño que su arma (`MATRIZ_SIN_NUDILLOS=1` para
+  apagarlo). Gladiador 30–47 % → 54–69 % y Bardo 43–52 % → 60–74 %; el del Bardo queda como
+  decisión de balance del dueño. MATRIZ-COMBATE: "Después de 2.6" y "Lectura rápida" al día.
+- **Tests**: `faltantes_imperium::armaduras_de_faccion_apenas_mejores_que_las_de_tienda` (reescrito
+  con la regla nueva: nivel, clases por tipo y defensa por tipo de las 100 armaduras),
+  `ao-game` `facciones::tests::ropa_de_faccion_por_tipo`, `alineacion` (el Ladrón recibe 1550 y no
+  1562), `punta_a_punta::portal_planar_lleva_a_intermundia` (2100 de maná),
+  `oficios_v09::sastreria_con_el_costurero` (la Túnica Dorada pide las pieles del Sacro IV
+  de D-371: 1500 / 800 / 600) y el chequeo de claves repetidas de `revisar_datos.py`.
+
+## D-400 — PLAN-MUNDO Fase 1: salidas que dejaban contra la pared o en ningún lado (`datos-editados/Maps`)
+
+Sólo salidas y nombres de mapas (sin gráficos: el parche del cliente sigue mandando los mapas
+editados porque las capas son las del cliente). Herramienta nueva `server-rs/tools/csmio.py`
+(lee/escribe `.csm` enteros; ida y vuelta igual en los 300 mapas de `Servidor/Maps`).
+
+- M-05/M-07/M-08: las salidas cuya llegada estaba bloqueada (Valle del Sur 778 → Avanzada Imperial,
+  Tundra Tiama 225 → 226, entradas a Rinkel, Nueva Esperanza, Terrenos de Banderbill, Arroyo de
+  Nix, Krôwh, Costas de Nix) apuntan a la casilla libre más cercana **del lado de la vuelta**
+  (misma zona caminable que las salidas de regreso, prefiriendo el mismo borde): ya no te pasan al
+  otro lado de la muralla.
+- M-09/M-15: esquinas sueltas de tierra y de mar llevan adonde lleva la casilla de borde vecina;
+  Desierto Rinkel 17 (83,14) vuelve a Lindos.
+- M-10: Isla Shilian 457 (50–51,53) → Rinkel 20.
+- M-12: el 355 (isla sin agua dibujada) se llama "Isla Olvidada"; sin salidas desde los mares
+  vecinos (no se podía llegar navegando) y con portal desde/hacia las Islas Perdidas 126.
+- M-13: el mar del inframundo 834–837 ya no apunta a dungeons sin agua (no hay forma legal de
+  entrar ni salir navegando); queda sin uso.
+- M-14: Laberinto en el Océano 206 (laberinto navegando): entrada desde el mar 288 (53,85); las
+  salidas, que estaban en casillas decoradas que un barco no pisa, pasan al agua de al lado.
+
+Tests: `mundo::arreglos_d400_salidas` (además, ninguna salida pisable fuera de los mapas de GM te
+corre más de 2 casillas); `PENDIENTES_SIN_LLEGADA` vacío y `PENDIENTES_MAPAS_SIN_LLEGADA` = [248].
+
+## D-401 — PLAN-MUNDO Fase 2: escaleras de dungeons por ciudad (`datos-editados/Maps`)
+
+Se movieron criaturas existentes entre mapas (ningún tipo de NPC nuevo ni cambiado en `NPCs.dat`)
+y se poblaron dungeons vacíos con tipos que ya existían, en casillas pisables lejos de las salidas.
+Entradas nuevas: Bosques de Illiandor 268 ↔ Instalaciones Secretas 249, Puerto de Orac 181 ↔
+Mazmorra 752, mausoleo del Cementerio 768 → Panteón 825. Detalle por tarea en PLAN-MUNDO.md §7
+(M-20 a M-41). Descartadas con motivo: Sótano 253 (zona segura), Segundo Piso 204 (dentro de
+Orac), Fuertes Arandae (mercado y zona de pelea). Pendiente: M-42 (inframundo 50–55, decisión del
+dueño). Test: `mundo::arreglos_d401_escaleras`.
+
+## D-402 — PLAN-MUNDO Fases 3 y 4: vueltas desde las Ruinas del Destino; nombres y limpieza
+
+- M-54: Ruinas del Destino 839 → Banderbill, Suramei y Rinkel (al lado del portal a la Isla
+  Shilian).
+- M-60/M-61: 847 "Isla Escondida"; 851 sin las apariciones de NPCs 31–33 (no existen); mapas sin
+  uso anotados en PLAN-MUNDO.md.
+- Pendientes que necesitan objetos nuevos en `obj.dat`: carteles en las entradas (M-50) y pirata
+  de Orac (M-52).

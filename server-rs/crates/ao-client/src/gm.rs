@@ -225,6 +225,21 @@ const COLORES_MOTD: [(&str, &str); 8] = [
     ("Marron", "~97~58~31"),
 ];
 
+/// Anchos de solapas que ocupan `total` (se pisan 1 píxel, como el `TabStrip`), cada una con
+/// su texto (`textos`, anchos medidos) más el margen, y el sobrante repartido parejo.
+fn repartir_solapas(textos: &[f32], total: f32) -> Vec<f32> {
+    let n = textos.len() as f32;
+    let disponible = total + (n - 1.0);
+    let justo: f32 = textos.iter().map(|t| t + 10.0).sum();
+    if justo <= disponible {
+        let extra = (disponible - justo) / n;
+        textos.iter().map(|t| t + 10.0 + extra).collect()
+    } else {
+        let f = disponible / justo;
+        textos.iter().map(|t| (t + 10.0) * f).collect()
+    }
+}
+
 impl App {
     /// `ShowGMPanelForm`: abre el panel y pide la lista de usuarios (`Form_Load`).
     pub fn abrir_panel_gm(&mut self) {
@@ -245,9 +260,17 @@ impl App {
             self.ui.foco = None;
             return;
         }
-        // `TabStrip`.
+        // `TabStrip`. Con las solapas medievales (letra más grande) los anchos salen del texto
+        // y se reparten en el ancho del marco: con los del `.frm` "Mensajes" no entraba y la
+        // última se salía de la ventana.
+        let anchos: Vec<f32> = if self.ui.medieval {
+            let textos: Vec<f32> = SOLAPAS.iter().map(|(t, _)| self.ui.ancho_texto_ex(t, 12.0, true)).collect();
+            repartir_solapas(&textos, 265.0)
+        } else {
+            SOLAPAS.iter().map(|(_, w)| *w).collect()
+        };
         let mut x = a.x + 8.0;
-        for (i, (t, w)) in SOLAPAS.iter().enumerate() {
+        for (i, ((t, _), w)) in SOLAPAS.iter().zip(&anchos).enumerate() {
             let caja = r(x, a.y + 4.0, *w, 18.0);
             if self.ui.pestana(caja, t, solapa == i) {
                 v.pestana = i;
@@ -395,21 +418,15 @@ impl App {
         self.v.pregunta = Some(p);
     }
 
-    /// `MsgBox ... vbYesNo`: Sí / No.
+    /// `MsgBox ... vbYesNo`: Aceptar / Cancelar, con el panel oscuro de los avisos (C-195;
+    /// antes `preg.jpg` en la clásica y una ventana "Atención" en la nueva).
     pub fn v_confirmar(&mut self) {
         let Some((texto, accion)) = self.v.confirmar.take() else { return };
-        let lineas = self.ui.envolver(&texto, 300.0, 12.0);
-        let a = centrado(330.0, 62.0 + lineas.len() as f32 * 15.0);
-        if self.ventana(a, "Atención") {
-            return;
-        }
-        for (i, l) in lineas.iter().enumerate() {
-            self.ui.texto_centrado(l, a.x + a.w / 2.0, a.y + 12.0 + i as f32 * 15.0, 12.0, BLACK);
-        }
-        let y = a.h - 34.0;
+        self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.35));
         // Sólo con el botón: el Enter que escribió el comando llega en este mismo cuadro.
-        let si = self.ui.boton(sub(a, a.w / 2.0 - 84.0, y, 76.0, 24.0), "Sí");
-        let no = self.ui.boton(sub(a, a.w / 2.0 + 8.0, y, 76.0, 24.0), "No") || self.ui.escape;
+        let b = self.dialogo_oscuro(None, &texto, &["Aceptar", "Cancelar"]);
+        let (si, no) = (b == Some(0), b == Some(1));
+        let no = no || self.ui.escape;
         if no {
             self.ui.escape = false;
             return;
@@ -475,6 +492,22 @@ mod tests {
         assert_eq!(armar("/CARCEL Pepe@{0}@{1}", "", &r(&["insultos", "10"])), "/CARCEL Pepe@insultos@10");
         assert_eq!(armar("/CHATCOLOR {0}", "", &r(&[""])), "/CHATCOLOR");
         assert_eq!(armar("¿Seguro desea crear el objeto {0}?", "", &r(&["12"])), "¿Seguro desea crear el objeto 12?");
+    }
+
+    /// Las solapas medievales llenan justo el marco (265 px, pisándose 1 px), nunca se salen
+    /// y cada una es al menos tan ancha como su texto cuando sobra lugar.
+    #[test]
+    fn solapas_repartidas_en_el_marco() {
+        let fin = |w: &[f32]| w.iter().sum::<f32>() - (w.len() as f32 - 1.0);
+        let cortos = [40.0, 20.0, 35.0, 12.0, 38.0, 30.0];
+        let w = repartir_solapas(&cortos, 265.0);
+        assert!((fin(&w) - 265.0).abs() < 0.01, "{w:?}");
+        assert!(w.iter().zip(cortos).all(|(w, t)| *w >= t + 10.0));
+        let largos = [60.0, 26.0, 50.0, 16.0, 44.0, 40.0];
+        let w = repartir_solapas(&largos, 265.0);
+        assert!((fin(&w) - 265.0).abs() < 0.01, "{w:?}");
+        // Más angostas en proporción (el texto se achica para entrar).
+        assert!(w[0] > w[1] && w[2] > w[3]);
     }
 
     /// Cada botón del `frmPanelGm` está, cae dentro de su marco y no pisa a otro de su solapa.

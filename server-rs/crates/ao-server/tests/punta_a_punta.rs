@@ -730,7 +730,7 @@ fn portal_planar_lleva_a_intermundia() {
     let (m, x, y) = s.buscar(|w, m, x, y| tierra(w, m, x, y) && tierra(w, m, x + 1, y) && tierra(w, m, x + 2, y));
     s.ir(m, x, y);
     let v = s.lanzar_en(x + 1, y);
-    assert_eq!(s.u().stats.min_man, 5000 - 2300, "{:?}", mensajes(&v));
+    assert_eq!(s.u().stats.min_man, 5000 - 2100, "{:?}", mensajes(&v));
     assert_eq!(s.w.portales.len(), 1);
     // Uno a la vez.
     let v = s.lanzar_en(x + 2, y);

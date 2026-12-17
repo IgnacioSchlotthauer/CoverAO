@@ -206,6 +206,23 @@ impl World {
         }
     }
 
+    /// D-361: `IntervaloPociones` de `Server.ini` (una poción cada 500 ms en producción). La
+    /// poción adelantada se ignora sin aviso y sin contar para la expulsión de
+    /// `intervalo_permite_usar` (el cliente VB6 deja usar cada 125 ms con doble clic).
+    pub fn intervalo_permite_pocion(&mut self, ui: i16) -> bool {
+        let iv = self.data.server_ini.intervalos.intervalo_pociones;
+        if iv <= 0 {
+            return true;
+        }
+        let t = self.tactual();
+        let c = &mut self.users[ui as usize].counters;
+        if c.timer_pocion != 0 && t.wrapping_sub(c.timer_pocion) < iv {
+            return false;
+        }
+        c.timer_pocion = t;
+        true
+    }
+
     /// `IntervaloPermiteUsarArcos` (modNuevoTimer.bas:187).
     pub fn intervalo_permite_usar_arcos(&mut self, ui: i16, actualizar: bool) -> bool {
         let t = self.tactual();

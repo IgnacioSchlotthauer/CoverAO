@@ -95,6 +95,43 @@ pub fn ropa_milicia_alta(clase: i32, raza: i32) -> i16 {
     }
 }
 
+/// D-390: tipo de ropa de facción que le toca a cada clase (el mismo reparto que las
+/// listas de clases de las armaduras de facción en `obj.dat`): pesada (Guerrero, Paladín,
+/// Gladiador, Cazador, Mercenario, Herrero), liviana (Asesino, Ladrón y los trabajadores que
+/// visten cuero) o túnica (Clérigo, Mago, Bardo, Druida, Nigromante, Sastre). El Clérigo
+/// recibe su túnica (como en el `Select Case` del VB6) y puede comprar la pesada.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum TipoRopa {
+    Pesada,
+    Liviana,
+    Tunica,
+}
+
+pub fn tipo_ropa(clase: i32) -> TipoRopa {
+    let c = clase as u8;
+    if [class::CLERIGO, class::MAGO, class::BARDO, class::DRUIDA, class::NIGROMANTE, class::SASTRE].contains(&c) {
+        TipoRopa::Tunica
+    } else if [class::ASESINO, class::LADRON, class::PESCADOR, class::LENADOR, class::MINERO, class::CARPINTERO].contains(&c) {
+        TipoRopa::Liviana
+    } else {
+        TipoRopa::Pesada
+    }
+}
+
+/// D-390: ropa de la Milicia por tipo, 1.ª (al enlistarse) o 2.ª jerarquía (rango 4):
+/// pesada 1588 / 1590, liviana 1599 / 1601, túnica 1597 / 1592 (+1 para enanos y gnomos).
+pub fn ropa_milicia_por_tipo(clase: i32, raza: i32, segunda: bool) -> i16 {
+    let base = match (tipo_ropa(clase), segunda) {
+        (TipoRopa::Pesada, false) => 1588,
+        (TipoRopa::Pesada, true) => 1590,
+        (TipoRopa::Liviana, false) => 1599,
+        (TipoRopa::Liviana, true) => 1601,
+        (TipoRopa::Tunica, false) => 1597,
+        (TipoRopa::Tunica, true) => 1592,
+    };
+    base + bajos(raza)
+}
+
 /// Suma de Integers de VB6: desborde → error 6.
 fn suma(v: &[i16]) -> VbResult<i16> {
     v.iter()
@@ -136,11 +173,18 @@ impl World {
 
     /// Vestimenta por clase. D-097 (`corregir_facciones`): las clases que el `Select Case` del
     /// VB6 no lista (Ladrón y las trabajadoras, por el `Case eClass.nigromante` duplicado,
-    /// ModFacciones.bas:63-65) reciben la del Mercenario en vez de nada.
+    /// ModFacciones.bas:63-65) reciben una en vez de nada. D-390: la de su tipo de ropa
+    /// (Ladrón y trabajadores de cuero la del Asesino, Herrero la del Mercenario, Sastre la del
+    /// Mago), no la pesada del Mercenario para todos.
     fn ropa_clase(&self, base: i16, clase: i32, raza: i32) -> i16 {
         match ropa_por_clase(base, clase, raza) {
             0 if self.opts.corregir_facciones => {
-                ropa_por_clase(base, class::MERCENARIO as i32, raza)
+                let como = match tipo_ropa(clase) {
+                    TipoRopa::Pesada => class::MERCENARIO,
+                    TipoRopa::Liviana => class::ASESINO,
+                    TipoRopa::Tunica => class::MAGO,
+                };
+                ropa_por_clase(base, como as i32, raza)
             }
             r => r,
         }
@@ -380,8 +424,14 @@ impl World {
         let raza = self.users[ui as usize].raza;
         // D-097: 1587 es "Armadura de Nigromante Imperial (Bajos)" (`Real=1`); la de la
         // Milicia para enanos y gnomos es 1589.
-        let baja = if self.opts.corregir_facciones { 1589 } else { 1587 };
-        let ropa = if bajos(raza) == 1 { baja } else { 1588 };
+        let ropa = if self.opts.corregir_facciones {
+            // D-390: pesada, liviana o túnica según la clase (antes 1588 para todos).
+            ropa_milicia_por_tipo(self.users[ui as usize].clase, raza, false)
+        } else if bajos(raza) == 1 {
+            1587
+        } else {
+            1588
+        };
         self.dar_ropa(ui, ropa);
         self.noble_dice(ui, "Bienvenido a la Milicia Republicana, aqui tienes tu Armadura. Cumple bien tu labor exterminando Criminales y me encargaré de recompensarte.");
         self.echar_de_clan_neutro(ui)?;
@@ -540,11 +590,13 @@ impl World {
         if let Some(r) = self.subir_rango(ui, 7, matados, umbral, "Criminales") {
             if r >= 4 {
                 let (c, z) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
-                let mut ropa = ropa_milicia_alta(c, z);
-                if ropa == 0 && self.opts.corregir_facciones {
-                    // D-097: clases sin `Case`: la de los guerreros.
-                    ropa = ropa_milicia_alta(class::MERCENARIO as i32, z);
-                }
+                // D-390 (`corregir_facciones`): la de su tipo; el Asesino ya no recibe la pesada
+                // y las clases sin `Case` (D-097) tampoco.
+                let ropa = if self.opts.corregir_facciones {
+                    ropa_milicia_por_tipo(c, z, true)
+                } else {
+                    ropa_milicia_alta(c, z)
+                };
                 self.dar_ropa(ui, ropa);
             }
         }
@@ -843,6 +895,21 @@ mod tests {
             ropa_milicia_alta(class::PESCADOR as i32, race::HUMANO as i32),
             0
         );
+    }
+
+    #[test]
+    fn ropa_de_faccion_por_tipo() {
+        let h = race::HUMANO as i32;
+        let e = race::ENANO as i32;
+        assert_eq!(ropa_milicia_por_tipo(class::GUERRERO as i32, h, false), 1588);
+        assert_eq!(ropa_milicia_por_tipo(class::GUERRERO as i32, e, true), 1591);
+        assert_eq!(ropa_milicia_por_tipo(class::MAGO as i32, h, false), 1597);
+        assert_eq!(ropa_milicia_por_tipo(class::CLERIGO as i32, e, true), 1593);
+        assert_eq!(ropa_milicia_por_tipo(class::ASESINO as i32, h, true), 1601);
+        assert_eq!(ropa_milicia_por_tipo(class::LADRON as i32, e, false), 1600);
+        assert_eq!(tipo_ropa(class::HERRERO as i32), TipoRopa::Pesada);
+        assert_eq!(tipo_ropa(class::SASTRE as i32), TipoRopa::Tunica);
+        assert_eq!(tipo_ropa(class::PESCADOR as i32), TipoRopa::Liviana);
     }
 
     #[test]

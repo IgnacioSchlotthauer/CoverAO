@@ -10,7 +10,9 @@ use std::sync::{Arc, OnceLock};
 
 use ao_data::consts::class;
 use ao_data::maps::WorldPos;
-use ao_game::familiares::{NIVEL_MAX, NPC_ELEMENTAL_FUEGO, VIDA_NIVEL_MAX};
+use ao_game::familiares::{
+    tipos_de_clase, NIVEL_MAX, NPC_ELEMENTAL_AGUA, NPC_ELEMENTAL_FUEGO, NPC_ELEMENTAL_TIERRA, NPC_ELY, NPC_FUEGO_FATUO, VIDA_NIVEL_MAX,
+};
 use ao_game::npc::tipo_ai;
 use ao_game::world::{NetCmd, World};
 use ao_protocol::extra::estado_familiar;
@@ -156,6 +158,12 @@ impl Srv {
 
     /// Personaje nuevo de clase `clase` (conexión `2k`).
     fn pj(&mut self, k: i32, nombre: &str, clase: u8) -> (i32, i16) {
+        self.pj_con(k, nombre, clase, &[])
+    }
+
+    /// Como [`Srv::pj`], mandando `antes` (bytes crudos: saludo, paquetes extra) justo antes de
+    /// `LoginNewChar`.
+    fn pj_con(&mut self, k: i32, nombre: &str, clase: u8, antes: &[u8]) -> (i32, i16) {
         let cuenta = format!("cta{k}");
         let (c1, c2) = (2 * k - 1, 2 * k);
         self.w.accept(c1, &format!("10.9.0.{c1}"));
@@ -171,6 +179,9 @@ impl Srv {
         );
         self.w.accept(c2, &format!("10.9.0.{c2}"));
         self.enviar(c2, &ClientPacket::ConnectAccount { user_name: cuenta.clone(), user_password: "clave".into() });
+        if !antes.is_empty() {
+            self.w.data(c2, antes);
+        }
         self.enviar(
             c2,
             &ClientPacket::LoginNewChar {
@@ -270,6 +281,19 @@ fn magos_druidas_y_cazadores_reciben_familiar_y_hechizo() {
         assert_eq!((f.tipo, f.nivel, f.muerto), (tipo, 1, false));
         assert!(f.min_hp > 0);
         assert!(s.w.users[ui as usize].stats.user_hechizos.contains(&h));
+    }
+    // D-351: las otras clases mágicas eligen entre los tres elementales y la Ely.
+    for (k, clase, nombre) in [(5, class::CLERIGO, "Famcle"), (6, class::BARDO, "Fambar"), (7, class::NIGROMANTE, "Famnig")] {
+        let (_, ui) = s.pj(k, nombre, clase);
+        let f = &s.w.users[ui as usize].familiar;
+        assert_eq!((f.tipo, f.tipo_elegido), (NPC_ELEMENTAL_FUEGO, false));
+        assert_eq!(tipos_de_clase(clase), &[NPC_ELEMENTAL_FUEGO, NPC_ELEMENTAL_AGUA, NPC_ELEMENTAL_TIERRA, NPC_ELY]);
+    }
+    assert_eq!(tipos_de_clase(class::MAGO), &[NPC_ELEMENTAL_FUEGO, NPC_ELEMENTAL_AGUA, NPC_ELEMENTAL_TIERRA, NPC_ELY, NPC_FUEGO_FATUO]);
+    assert!(tipos_de_clase(class::DRUIDA).contains(&NPC_ELY) && tipos_de_clase(class::DRUIDA)[0] == 131);
+    assert!(!tipos_de_clase(class::CAZADOR).contains(&NPC_ELY));
+    for c in [class::GUERRERO, class::PALADIN, class::ASESINO, class::LADRON, class::GLADIADOR] {
+        assert!(tipos_de_clase(c).is_empty());
     }
     let (_, gue) = s.pj(4, "Guerre", class::GUERRERO);
     assert_eq!(s.w.users[gue as usize].familiar.tipo, 0);
@@ -557,4 +581,392 @@ fn el_panel_del_cliente_nuevo() {
     // Sin cambios no se repite.
     s.w.familiares_segundo();
     assert!(s.extras(c).is_empty());
+}
+
+/// Mago con la criatura `tipo` (elegida con el comando) en el nivel `nivel`, invocada en un
+/// claro. Devuelve (conexión, usuario, familiar, lugar).
+fn con_familiar(s: &mut Srv, k: i32, nombre: &str, tipo_n: &str, nivel: u8) -> (i32, i16, i16, WorldPos) {
+    let (c, ui) = s.pj(k, nombre, class::MAGO);
+    let p = s.lugar_inseguro();
+    s.llevar(ui, p);
+    s.w.familiar_comando(ui, &format!("TIPO {tipo_n}"));
+    assert!(s.w.users[ui as usize].familiar.tipo_elegido, "{:?}", s.drain(c));
+    s.w.users[ui as usize].familiar.nivel = nivel;
+    s.w.users[ui as usize].familiar.min_hp = 100_000;
+    let ni = s.invocar(ui);
+    s.drain(c);
+    (c, ui, ni, p)
+}
+
+/// Criatura hostil (Lobo, 502) quieta al lado de `p`, con mucha vida.
+fn bicho(s: &mut Srv, p: WorldPos) -> i16 {
+    let z = s.w.spawn_npc(502, p, false, false).unwrap();
+    assert!(z > 0);
+    let n = &mut s.w.npcs[z as usize];
+    n.stats.min_hp = 100_000;
+    n.stats.max_hp = 100_000;
+    z
+}
+
+#[test]
+fn elegir_la_criatura_una_sola_vez_y_se_guarda() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (c, ui) = s.pj(1, "Elector", class::MAGO);
+    let p = s.lugar_inseguro();
+    s.llevar(ui, p);
+    // Sin número: la lista con las descripciones de Expansiones.
+    s.w.familiar_comando(ui, "TIPO");
+    let m = s.drain(c);
+    assert!(dice(&m, "4 Ely: Te protegerá constantemente") && dice(&m, "2 Elemental de agua: Con su cuerpo acuoso paralizará"), "{m:?}");
+    s.w.familiar_comando(ui, "INFO ely");
+    let m = s.drain(c);
+    assert!(dice(&m, "Nivel 15: Curar heridas graves") && dice(&m, "Nivel 30: Paralizar"), "{m:?}");
+    // Invocado no se puede.
+    s.w.users[ui as usize].familiar.nivel = 7;
+    s.w.users[ui as usize].familiar.exp = 33;
+    s.invocar(ui);
+    s.w.familiar_comando(ui, "TIPO 4");
+    assert!(dice(&s.drain(c), "Retirá a tu familiar"));
+    assert_eq!(s.w.users[ui as usize].familiar.tipo, NPC_ELEMENTAL_FUEGO);
+    s.w.familiar_comando(ui, "RETIRAR");
+    // Retirado: elige la Ely y conserva el nivel y la experiencia.
+    s.w.familiar_comando(ui, "TIPO 4");
+    let f = &s.w.users[ui as usize].familiar;
+    assert_eq!((f.tipo, f.tipo_elegido, f.nivel, f.exp, f.nombre.as_str()), (NPC_ELY, true, 7, 33, "Ely"));
+    assert!(dice(&s.drain(c), "Elegiste: Ely"));
+    // Una sola vez.
+    s.w.familiar_comando(ui, "TIPO 1");
+    assert!(dice(&s.drain(c), "no se puede cambiar"));
+    assert_eq!(s.w.users[ui as usize].familiar.tipo, NPC_ELY);
+    // Se guarda y se recupera.
+    s.w.close_user(ui);
+    let f = ProfileFile::load(&s.w.paths.charfile("Elector"));
+    assert_eq!((f.get("FAMILIAR", "Tipo"), f.get("FAMILIAR", "TipoElegido")), (NPC_ELY.to_string(), "1".to_string()));
+    let u2 = 5i16;
+    s.w.users[u2 as usize].name = "Elector".into();
+    s.w.users[u2 as usize].clase = class::MAGO as _;
+    s.w.familiar_al_entrar(u2);
+    let f = &s.w.users[u2 as usize].familiar;
+    assert_eq!((f.tipo, f.tipo_elegido, f.nivel), (NPC_ELY, true, 7));
+}
+
+#[test]
+fn las_habilidades_se_aprenden_al_subir_de_nivel() {
+    let mut s = Srv::nuevo(COMPAT);
+    // Los hechizos de Hechizos.dat que usan hacen lo que dice la habilidad.
+    use ao_game::familiares::{habilidades_activas, Efecto};
+    let todas: Vec<_> = tipos_de_clase(class::DRUIDA)
+        .iter()
+        .chain(tipos_de_clase(class::MAGO))
+        .flat_map(|&t| (1..=NIVEL_MAX).flat_map(move |n| habilidades_activas(t, n)))
+        .collect();
+    for h in &todas {
+        {
+            if h.hechizo == 0 {
+                continue;
+            }
+            let sp = s.w.data.spells.get(h.hechizo as i32).unwrap();
+            let ok = match h.efecto {
+                Efecto::Dano | Efecto::Tormenta { .. } => sp.sube_h_p == 2 && sp.max_h_p > 0,
+                Efecto::Cura { .. } => sp.sube_h_p == 1 && sp.max_h_p > 0,
+                Efecto::Paraliza => sp.paraliza == 1 || sp.inmoviliza == 1,
+                Efecto::QuitaParalisis => sp.remover_paralisis == 1,
+                Efecto::CuraVeneno => sp.cura_veneno == 1,
+                _ => false,
+            };
+            assert!(ok, "{} usa el hechizo {} ({})", h.nombre, h.hechizo, sp.nombre);
+        }
+    }
+    let (c, ui) = s.pj(1, "Aprendiz", class::MAGO);
+    s.w.familiar_comando(ui, "TIPO ely");
+    s.drain(c);
+    // Cada 3 niveles mejora: del 2 al 3, más potencia.
+    s.w.users[ui as usize].familiar.nivel = 2;
+    s.w.familiar_sumar_exp(ui, 20 * 2 * 2);
+    assert_eq!(s.w.users[ui as usize].familiar.nivel, 3);
+    let m = s.drain(c);
+    assert!(dice(&m, "mejoró: Proyectil mágico: 115% de potencia"), "{m:?}");
+    // Del 4 al 5 no hay mejora.
+    s.w.familiar_sumar_exp(ui, 20 * 3 * 3);
+    assert!(!dice(&s.drain(c), "mejoró"));
+    // En el 15 aprende a curar.
+    s.w.users[ui as usize].familiar.nivel = 14;
+    s.w.familiar_sumar_exp(ui, 20 * 14 * 14);
+    assert_eq!(s.w.users[ui as usize].familiar.nivel, 15);
+    assert!(dice(&s.drain(c), "aprendió: Curar heridas graves"));
+    let i = s.w.info_familiar(ui);
+    assert!(
+        i.habilidad.contains("Ahora: Misil mágico") && i.habilidad.contains("Curar heridas graves") && i.habilidad.contains("Próxima mejora, en el nivel 18: Curar heridas graves: bajo el 60% de vida"),
+        "{}",
+        i.habilidad
+    );
+}
+
+#[test]
+fn la_ely_ataca_y_cura_al_duenio_desde_el_15() {
+    let mut s = Srv::nuevo(COMPAT);
+    // Nivel 14: sólo ataca (Proyectil mágico) a lo que ataca el dueño.
+    let (c, ui, ni, p) = con_familiar(&mut s, 1, "Curado", "4", 14);
+    let z = bicho(&mut s, WorldPos { x: p.x + 3, ..p });
+    s.w.npcs[z as usize].flags.paralizado = 1;
+    s.w.npc_atacado(z, ui).unwrap();
+    let max = s.w.users[ui as usize].stats.max_hp;
+    s.w.users[ui as usize].stats.min_hp = max / 10;
+    s.w.familiares_segundo();
+    assert_eq!(s.w.npcs[ni as usize].target_npc, z as i32);
+    assert!(s.w.npcs[z as usize].stats.min_hp < 100_000, "no le lanzó el proyectil");
+    assert_eq!(s.w.users[ui as usize].stats.min_hp, max / 10, "en el 14 no cura");
+    // Nivel 15: primero cura al dueño.
+    s.w.users[ui as usize].familiar.nivel = 15;
+    s.avanzar(6000);
+    s.drain(c);
+    s.w.familiares_segundo();
+    assert!(s.w.users[ui as usize].stats.min_hp > max / 10, "no lo curó");
+    assert!(dice(&s.drain(c), "te curó"));
+    // Sano no lo cura.
+    s.w.users[ui as usize].stats.min_hp = max;
+    s.avanzar(6000);
+    s.w.familiares_segundo();
+    assert!(!dice(&s.drain(c), "te curó"));
+    // Nivel 40: le quita la parálisis.
+    s.w.users[ui as usize].familiar.nivel = 40;
+    s.w.users[ui as usize].flags.paralizado = 1;
+    s.avanzar(6000);
+    s.w.familiares_segundo();
+    assert_eq!(s.w.users[ui as usize].flags.paralizado, 0);
+    assert!(dice(&s.drain(c), "te quitó la parálisis"));
+}
+
+#[test]
+fn la_ely_paraliza_al_objetivo_desde_el_30() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (c, ui, ni, p) = con_familiar(&mut s, 1, "Paraliza", "ely", 29);
+    let z = bicho(&mut s, WorldPos { x: p.x + 3, ..p });
+    s.w.npcs[z as usize].flags.afecta_paralisis = 0;
+    s.w.npc_atacado(z, ui).unwrap();
+    s.w.familiares_segundo();
+    assert_eq!(s.w.npcs[ni as usize].target_npc, z as i32);
+    assert_eq!(s.w.npcs[z as usize].flags.paralizado, 0, "en el 29 no paraliza");
+    s.w.users[ui as usize].familiar.nivel = 30;
+    s.avanzar(1000);
+    s.w.familiares_segundo();
+    assert_eq!(s.w.npcs[z as usize].flags.paralizado, 1);
+    assert!(s.w.npcs[z as usize].contadores.paralisis > 0);
+    assert!(dice(&s.drain(c), "paralizó a"));
+    // Una criatura inmune no.
+    let z2 = bicho(&mut s, WorldPos { x: p.x - 3, ..p });
+    s.w.npcs[z2 as usize].flags.afecta_paralisis = 1;
+    s.w.follow_amo(ni);
+    s.w.users[ui as usize].flags.npc_atacado = 0;
+    s.w.npc_atacado(z2, ui).unwrap();
+    s.avanzar(30_000);
+    s.w.familiares_segundo();
+    assert_eq!(s.w.npcs[ni as usize].target_npc, z2 as i32);
+    assert_eq!(s.w.npcs[z2 as usize].flags.paralizado, 0);
+}
+
+#[test]
+fn el_elemental_de_agua_paraliza_y_el_de_tierra_inmoviliza() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (_, ui, _, p) = con_familiar(&mut s, 1, "Acuoso", "agua", 1);
+    let z = bicho(&mut s, WorldPos { x: p.x + 3, ..p });
+    s.w.npc_atacado(z, ui).unwrap();
+    s.w.familiares_segundo();
+    assert_eq!(s.w.npcs[z as usize].flags.paralizado, 1);
+    let (_, ui, _, p) = con_familiar(&mut s, 2, "Terroso", "tierra", 1);
+    let z = bicho(&mut s, WorldPos { x: p.x + 3, ..p });
+    s.w.npc_atacado(z, ui).unwrap();
+    s.w.familiares_segundo();
+    let n = &s.w.npcs[z as usize];
+    assert_eq!((n.flags.inmovilizado, n.flags.paralizado), (1, 0));
+}
+
+#[test]
+fn el_elemental_de_tierra_provoca_desde_el_15() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (c, ui, ni, p) = con_familiar(&mut s, 1, "Tanque", "tierra", 14);
+    let z = bicho(&mut s, WorldPos { x: p.x + 2, ..p });
+    let ataca_al_duenio = |s: &mut Srv| {
+        let n = &mut s.w.npcs[z as usize];
+        n.target = ui as i32;
+        n.target_npc = 0;
+        n.movement = tipo_ai::NPC_DEFENSA;
+        s.w.users[ui as usize].flags.atacado_por_npc = z;
+    };
+    ataca_al_duenio(&mut s);
+    s.w.familiares_segundo();
+    assert_eq!(s.w.npcs[z as usize].target, ui as i32, "en el 14 no provoca");
+    s.w.users[ui as usize].familiar.nivel = 15;
+    ataca_al_duenio(&mut s);
+    s.avanzar(1000);
+    s.drain(c);
+    s.w.familiares_segundo();
+    let n = &s.w.npcs[z as usize];
+    assert_eq!((n.target, n.target_npc, n.movement), (0, ni as i32, tipo_ai::NPC_ATACA_NPC));
+    assert!(dice(&s.drain(c), "provoca a"));
+    // Defensa extra: +2 en el 14, +5 en el 30 (más la de nivel, 1 cada 5).
+    assert_eq!(s.w.stats_familiar(ui).def, 14 / 5 + 2);
+    s.w.users[ui as usize].familiar.nivel = 30;
+    assert_eq!(s.w.stats_familiar(ui).def, 29 / 5 + 5);
+}
+
+#[test]
+fn el_panel_muestra_las_criaturas_para_elegir() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (c, ui) = s.pj(1, "Panelista", class::MAGO);
+    s.w.users[ui as usize].cliente_nuevo = true;
+    s.w.users[ui as usize].cliente_nuevo_version = ao_protocol::VERSION_CLIENTE_NUEVO;
+    s.w.familiar_comando(ui, "");
+    let e = s.extras(c);
+    let Some(PaqueteExtra::FamiliarTipos { puede_elegir: true, actual, opciones }) = e.iter().find(|x| matches!(x, PaqueteExtra::FamiliarTipos { .. })) else { panic!("{e:?}") };
+    assert_eq!(*actual, NPC_ELEMENTAL_FUEGO);
+    let nombres: Vec<&str> = opciones.iter().map(|o| o.nombre.as_str()).collect();
+    assert_eq!(nombres, ["Elemental de fuego", "Elemental de agua", "Elemental de tierra", "Ely", "Fuego fatuo"]);
+    let ely = &opciones[3];
+    assert!(ely.cuerpo > 0 && ely.desc.contains("conjuros defensivos"));
+    let niveles: Vec<u8> = ely.habilidades.iter().map(|h| h.nivel).collect();
+    assert_eq!(niveles, ao_game::familiares::mejoras(NPC_ELY).iter().map(|x| x.nivel).collect::<Vec<_>>());
+    assert!(niveles.contains(&3) && niveles.contains(&48) && niveles.contains(&50));
+    assert_eq!(ely.habilidades[1].nombre, "Proyectil mágico: 115% de potencia");
+    // Elegir desde el panel: el estado nuevo llega solo.
+    s.w.handle_comando_extra(ui, "FAMILIAR TIPO 4").unwrap();
+    let e = s.extras(c);
+    assert!(e.iter().any(|x| matches!(x, PaqueteExtra::FamiliarTipos { puede_elegir: false, actual, .. } if *actual == NPC_ELY)), "{e:?}");
+    assert!(e.iter().any(|x| matches!(x, PaqueteExtra::Familiar { info, .. } if info.tipo == "Ely")), "{e:?}");
+    // Un cliente nuevo de la versión 5 recibe sólo el panel de siempre.
+    s.w.users[ui as usize].cliente_nuevo_version = 5;
+    s.w.familiar_comando(ui, "");
+    assert!(s.extras(c).iter().all(|x| matches!(x, PaqueteExtra::Familiar { .. })));
+}
+
+/// El daño (y la curación) esperado de cada habilidad nunca baja al subir de nivel, con los
+/// hechizos de verdad de `Hechizos.dat`; y a nivel 50 queda por debajo de un jugador.
+#[test]
+fn el_danio_de_los_familiares_sube_parejo() {
+    use ao_game::familiares::{habilidades_activas, Efecto};
+    let s = Srv::nuevo(COMPAT);
+    let mut tipos: Vec<i16> = (1..=18u8).flat_map(|c| tipos_de_clase(c).iter().copied()).collect();
+    tipos.sort();
+    tipos.dedup();
+    for t in tipos {
+        let mut antes: std::collections::HashMap<&str, i32> = Default::default();
+        for n in 1..=NIVEL_MAX {
+            for h in habilidades_activas(t, n) {
+                if !matches!(h.efecto, Efecto::Dano | Efecto::Cura { .. }) {
+                    continue;
+                }
+                let sp = s.w.data.spells.get(h.hechizo as i32).unwrap();
+                // Promedio por golpe (x100) y por 10 segundos.
+                let prom = (sp.min_h_p as i32 + sp.max_h_p as i32) * h.potencia / 2;
+                let por_10s = prom * 10_000 / h.cada_ms;
+                let a = antes.entry(h.clave).or_insert(0);
+                assert!(por_10s >= *a, "{t} {} en el {n}: el daño por segundo baja ({por_10s} < {a})", h.clave);
+                *a = por_10s;
+                if n == NIVEL_MAX && matches!(h.efecto, Efecto::Dano) {
+                    // Menos de 25 de daño por segundo (un mago de nivel alto hace más).
+                    assert!(por_10s < 25_000, "{t} {}: {} por segundo", h.clave, por_10s / 1000);
+                }
+            }
+        }
+    }
+}
+
+/// C-195: el familiar elegido en la pantalla de crear personaje del cliente nuevo
+/// (`FamiliarInicial`, antes de `LoginNewChar`) queda guardado con su nombre y ya elegido.
+#[test]
+fn el_familiar_elegido_al_crear_se_guarda_con_su_nombre() {
+    use ao_protocol::PaqueteExtraCliente;
+    let hola = ao_protocol::hola_cliente_nuevo().to_vec();
+    let con = |tipo: i16, nombre: &str| {
+        let mut b = hola.clone();
+        b.extend(PaqueteExtraCliente::FamiliarInicial { tipo, nombre: nombre.into() }.bytes());
+        b
+    };
+    let mut s = Srv::nuevo(COMPAT);
+    let (c, ui) = s.pj_con(1, "Creadora", class::MAGO, &con(NPC_ELY, "  Luz   del  Alba "));
+    let f = s.w.users[ui as usize].familiar.clone();
+    assert_eq!((f.tipo, f.tipo_elegido, f.nombre.as_str(), f.nombre_elegido, f.nivel), (NPC_ELY, true, "Luz del Alba", true, 1));
+    let path = s.w.paths.charfile("Creadora");
+    let ini = ProfileFile::load(&path);
+    assert_eq!(
+        (ini.get("FAMILIAR", "Tipo"), ini.get("FAMILIAR", "TipoElegido"), ini.get("FAMILIAR", "Nombre"), ini.get("FAMILIAR", "NombreElegido")),
+        (NPC_ELY.to_string(), "1".to_string(), "Luz del Alba".to_string(), "1".to_string())
+    );
+    // Ya elegido: en el juego no se cambia (mismas reglas que `/FAMILIAR TIPO`).
+    s.w.familiar_comando(ui, "TIPO 1");
+    assert!(dice(&s.drain(c), "no se puede cambiar"));
+    s.w.familiar_comando(ui, "NOMBRE Otro");
+    assert_eq!(s.w.users[ui as usize].familiar.nombre, "Luz del Alba");
+    // Se guarda al salir y se recupera.
+    s.w.close_user(ui);
+    let ini = ProfileFile::load(&path);
+    assert_eq!((ini.get("FAMILIAR", "Tipo"), ini.get("FAMILIAR", "Nombre")), (NPC_ELY.to_string(), "Luz del Alba".to_string()));
+
+    // Nombre inválido: la criatura queda elegida y el nombre se pone en el juego.
+    let (_, ui) = s.pj_con(2, "Creador", class::MAGO, &con(NPC_ELEMENTAL_AGUA, "R2D2"));
+    let f = s.w.users[ui as usize].familiar.clone();
+    assert_eq!((f.tipo, f.tipo_elegido, f.nombre_elegido), (NPC_ELEMENTAL_AGUA, true, false));
+    // Igual al del personaje: tampoco.
+    let (_, ui) = s.pj_con(3, "Tocayo", class::MAGO, &con(NPC_ELEMENTAL_TIERRA, "tocayo"));
+    assert!(!s.w.users[ui as usize].familiar.nombre_elegido);
+    // Una criatura de otra clase (el lobo no es del mago) o una clase sin familiar: se ignora,
+    // como si no hubiera elegido.
+    let (_, ui) = s.pj_con(4, "Lobero", class::MAGO, &con(tipos_de_clase(class::CAZADOR)[0], "Colmillo"));
+    let f = s.w.users[ui as usize].familiar.clone();
+    assert_eq!((f.tipo, f.tipo_elegido, f.nombre_elegido), (NPC_ELEMENTAL_FUEGO, false, false));
+    let (_, ui) = s.pj_con(5, "Guerrera", class::GUERRERO, &con(NPC_ELY, "Chispa"));
+    assert_eq!(s.w.users[ui as usize].familiar.tipo, 0);
+    assert!(ProfileFile::load(&s.w.paths.charfile("Guerrera")).get("FAMILIAR", "TipoElegido") != "1");
+    // Sin elegir (el cliente viejo): el primero de la clase, sin elegir todavía.
+    let (_, ui) = s.pj(6, "Viejo", class::DRUIDA);
+    let f = s.w.users[ui as usize].familiar.clone();
+    assert_eq!((f.tipo, f.tipo_elegido), (tipos_de_clase(class::DRUIDA)[0], false));
+}
+
+/// C-195: `FamiliarInicial` sólo vale de un cliente nuevo con versión 7 o más; de otra
+/// conexión es un paquete desconocido y se corta, como el VB6.
+#[test]
+fn familiar_inicial_de_un_cliente_viejo_corta() {
+    use ao_protocol::PaqueteExtraCliente;
+    let mut s = Srv::nuevo(COMPAT);
+    s.w.accept(1, "10.9.1.1");
+    let p = PaqueteExtraCliente::FamiliarInicial { tipo: NPC_ELY, nombre: "Chispa".into() }.bytes();
+    s.w.data(1, &p);
+    s.leer_salida();
+    assert!(!s.w.sock_slots.contains_key(&1), "el VB6 no lo conoce: se corta");
+    // Cliente nuevo de versión 6: tampoco.
+    s.w.accept(3, "10.9.1.3");
+    let mut b = vec![ao_protocol::ID_HOLA_CLIENTE_NUEVO, 6];
+    b.extend(&p);
+    s.w.data(3, &b);
+    s.leer_salida();
+    assert!(!s.w.sock_slots.contains_key(&3));
+}
+
+/// C-195: `{JUEGO}` del MOTD (`datos-editados/Dat/Motd.ini`) sale con `[INIT] NombreJuego`
+/// (sin la clave, "LegionAO").
+#[test]
+fn el_motd_lleva_el_nombre_del_juego() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (c, ui) = s.pj(1, "Lector", class::GUERRERO);
+    assert_eq!(s.w.data.server_ini.nombre_juego, ao_data::server_ini::NOMBRE_JUEGO_DEFECTO);
+    let chat = |s: &mut Srv| -> Vec<String> {
+        s.leer_salida();
+        s.buzon
+            .remove(&c)
+            .unwrap_or_default()
+            .into_iter()
+            .filter_map(|p| match p {
+                ServerPacket::GuildChat { chat } => Some(chat),
+                _ => None,
+            })
+            .collect()
+    };
+    s.w.send_motd(ui);
+    let m = chat(&mut s);
+    assert!(m.iter().any(|l| l.starts_with("Bienvenido a LegionAO.")), "{m:?}");
+    assert!(!m.iter().any(|l| l.contains("{JUEGO}") || l.contains("CoverAO")), "{m:?}");
+    s.w.data.server_ini.nombre_juego = "OtroAO".into();
+    s.w.send_motd(ui);
+    assert!(chat(&mut s).iter().any(|l| l.starts_with("Bienvenido a OtroAO.")));
 }

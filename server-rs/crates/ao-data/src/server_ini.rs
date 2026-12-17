@@ -7,6 +7,9 @@ use vb6compat::ini::ProfileFile;
 use vb6compat::strings::{left, right, ucase, val};
 use vb6compat::VbResult;
 
+/// Nombre del juego que ven los jugadores si `Server.ini` no trae `[INIT] NombreJuego` (C-195).
+pub const NOMBRE_JUEGO_DEFECTO: &str = "LegionAO";
+
 /// Valores de `LoadSini`, con los tipos de las variables globales del VB6.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ServerIni {
@@ -38,6 +41,9 @@ pub struct ServerIni {
     pub max_users: i16,
     /// `Nix As WorldPos` ← Dat/Ciudades.dat [NIX] (asignación implícita String→Integer).
     pub nix: (i16, i16, i16),
+    /// C-195: `[INIT] NombreJuego` (no está en el VB6): el nombre del juego en los mensajes del
+    /// servidor. Sin la clave, [`NOMBRE_JUEGO_DEFECTO`].
+    pub nombre_juego: String,
 }
 
 /// Intervalos de `[INTERVALOS]` con los tipos originales.
@@ -74,6 +80,9 @@ pub struct Intervalos {
     pub minutos_ws: i32,
     pub intervalo_cerrar_conexion: i32,
     pub intervalo_user_puede_usar: i32,
+    /// D-361: `IntervaloPociones` (ms, no está en el VB6): tiempo mínimo entre dos pociones
+    /// (`ObjType=11`). 0 o sin la clave = sólo `IntervaloUserPuedeUsar`, como el VB6.
+    pub intervalo_pociones: i32,
     pub intervalo_flechas_cazadores: i32,
     pub intervalo_oculto: i16,
 }
@@ -113,6 +122,10 @@ impl ServerIni {
             server_solo_gms: vi(&g("init", "ServerSoloGMs"))?,
             mapa_pretoriano: vi(&g("INIT", "MapaPretoriano"))?,
             en_testing: val(&g("INIT", "Testing")) != 0.0,
+            nombre_juego: match g("INIT", "NombreJuego").trim() {
+                "" => NOMBRE_JUEGO_DEFECTO.to_string(),
+                n => n.to_string(),
+            },
             ..Default::default()
         };
         let i = &mut s.intervalos;
@@ -144,6 +157,8 @@ impl ServerIni {
         }
         i.intervalo_cerrar_conexion = vl(&iv("IntervaloCerrarConexion"))?;
         i.intervalo_user_puede_usar = vl(&iv("IntervaloUserPuedeUsar"))?;
+        // D-361: clave nueva; un valor raro vale 0 (no corta la carga como las del VB6).
+        i.intervalo_pociones = vl(&iv("IntervaloPociones")).unwrap_or(0).max(0);
         i.intervalo_flechas_cazadores = vl(&iv("IntervaloFlechasCazadores"))?;
         i.intervalo_oculto = vi(&iv("IntervaloOculto"))?;
         s.record_usuarios = vl(&g("INIT", "Record"))?;
@@ -223,6 +238,8 @@ mod tests {
         assert_eq!(s.ultima_version, "1.0.1");
         assert_eq!(s.mapa_pretoriano, 163);
         assert!(!s.en_testing);
+        // C-195: sin `NombreJuego`, el de fábrica.
+        assert_eq!(s.nombre_juego, NOMBRE_JUEGO_DEFECTO);
         assert_eq!(s.intervalos.sana_intervalo_sin_descansar, 1600);
         assert_eq!(s.intervalos.intervalo_sed, 6000);
         assert_eq!(s.intervalos.timer_ai, 380);

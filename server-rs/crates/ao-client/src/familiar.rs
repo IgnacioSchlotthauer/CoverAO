@@ -6,17 +6,81 @@
 //! `abrir` (al escribir `/FAMILIAR`) abre la ventana. Los botones contestan con `Comando`
 //! "FAMILIAR INVOCAR" / "FAMILIAR RETIRAR" (el mismo casteo de 3 s que el hechizo "Llamado al
 //! familiar"). Se abre con `/FAMILIAR` o desde el menú de la pluma del chat en la clásica.
+//!
+//! D-351 / C-191 (D-352 / C-193: una mejora cada 3 niveles): con `PaqueteExtra::FamiliarTipos`
+//! (saludo 6) el recuadro de habilidades
+//! lista las de la criatura por nivel (las que ya usa, la próxima con su nivel y las que
+//! faltan) y, mientras no eligió, el botón "Elegir criatura" abre la grilla con los retratos de
+//! las criaturas de su clase, la descripción de Expansiones y sus habilidades por nivel;
+//! "Elegir" manda `Comando` "FAMILIAR TIPO n".
 
 use macroquad::prelude::*;
 
 use crate::app::*;
 use crate::clasica_ventanas::{centrado, sub};
 use crate::ui;
-use ao_protocol::extra::{estado_familiar, InfoFamiliar};
+use ao_protocol::extra::{estado_familiar, HabilidadFamiliar, InfoFamiliar, OpcionFamiliar};
 
 /// La ventana abierta.
 #[derive(Debug, Clone, Default)]
-pub struct VFamiliar;
+pub struct VFamiliar {
+    /// Mostrando la grilla para elegir la criatura.
+    pub elegir: bool,
+    /// Criatura marcada en la grilla.
+    pub sel: usize,
+}
+
+/// Lo último de `PaqueteExtra::FamiliarTipos`.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct TiposFamiliar {
+    pub puede_elegir: bool,
+    pub actual: i16,
+    pub opciones: Vec<OpcionFamiliar>,
+}
+
+/// Cómo se muestra una habilidad en el panel.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EstadoHabilidad {
+    /// Ya la usa.
+    Aprendida,
+    /// La próxima que aprende.
+    Proxima,
+    /// Más adelante.
+    Bloqueada,
+}
+
+/// Estado de cada habilidad para un familiar de nivel `nivel`.
+pub fn estados_habilidades(hs: &[HabilidadFamiliar], nivel: u8) -> Vec<EstadoHabilidad> {
+    let proxima = hs.iter().filter(|h| h.nivel > nivel).map(|h| h.nivel).min();
+    hs.iter()
+        .map(|h| {
+            if h.nivel <= nivel {
+                EstadoHabilidad::Aprendida
+            } else if Some(h.nivel) == proxima {
+                EstadoHabilidad::Proxima
+            } else {
+                EstadoHabilidad::Bloqueada
+            }
+        })
+        .collect()
+}
+
+/// Qué mejoras entran en una lista de `caben` renglones: las 3 últimas aprendidas y las
+/// siguientes.
+pub fn ventana_lista(est: &[EstadoHabilidad], caben: usize) -> std::ops::Range<usize> {
+    let n = est.len();
+    if n <= caben {
+        return 0..n;
+    }
+    let proxima = est.iter().position(|e| *e != EstadoHabilidad::Aprendida).unwrap_or(n);
+    let inicio = proxima.saturating_sub(3).min(n - caben);
+    inicio..inicio + caben
+}
+
+/// Se puede abrir la grilla de elegir: no eligió y el familiar está retirado.
+pub fn puede_elegir(d: &InfoFamiliar, t: &TiposFamiliar) -> bool {
+    t.puede_elegir && !t.opciones.is_empty() && matches!(d.estado, estado_familiar::RETIRADO | estado_familiar::MUERTO)
+}
 
 /// Qué botones se pueden apretar: (Invocar, Retirar).
 pub fn botones_familiar(d: &InfoFamiliar) -> (bool, bool) {
@@ -30,7 +94,7 @@ pub fn botones_familiar(d: &InfoFamiliar) -> (bool, bool) {
 /// Estado en palabras.
 pub fn texto_estado(d: &InfoFamiliar) -> &'static str {
     match d.estado {
-        estado_familiar::SIN_FAMILIAR => "Sólo magos, druidas y cazadores tienen familiar.",
+        estado_familiar::SIN_FAMILIAR => "Tu clase no tiene familiar.",
         estado_familiar::RETIRADO => "Descansando",
         estado_familiar::INVOCADO => "A tu lado",
         estado_familiar::INVOCANDO => "Acudiendo a tu llamado...",
@@ -67,20 +131,29 @@ pub fn renglones(t: &str, max: usize) -> Vec<String> {
 impl App {
     /// `/FAMILIAR`: abre la ventana y pide el estado al servidor.
     pub fn abrir_familiar(&mut self) {
-        self.v.familiar = Some(VFamiliar);
+        self.v.familiar = Some(VFamiliar::default());
         self.comando_extra("FAMILIAR");
     }
 
     pub fn v_familiar(&mut self) {
         use crate::ui::r;
-        let Some(v) = self.v.familiar.take() else { return };
-        let a = centrado(420.0, 330.0);
+        let Some(mut v) = self.v.familiar.take() else { return };
+        let a = centrado(420.0, 480.0);
         if self.ventana(a, "Familiar") || self.ui.escape {
             self.ui.escape = false;
             self.ui.foco = None;
             return;
         }
         let d = self.v.datos_familiar.clone().unwrap_or_default();
+        let t = self.v.tipos_familiar.clone();
+        if v.elegir && puede_elegir(&d, &t) {
+            self.v_familiar_elegir(a, &mut v, &t);
+            if self.v.familiar.is_none() {
+                self.v.familiar = Some(v);
+            }
+            return;
+        }
+        v.elegir = false;
         // Retrato.
         let caja = sub(a, 14.0, 12.0, 130.0, 150.0);
         self.ui.rect(caja, Color::from_rgba(12, 28, 30, 255));
@@ -114,17 +187,123 @@ impl App {
         if self.ui.boton_ex(sub(a, x + 126.0, 166.0, 118.0, 24.0), "Retirar", ret) {
             self.comando_extra("FAMILIAR RETIRAR");
         }
+        if t.puede_elegir && !t.opciones.is_empty() {
+            let ok = puede_elegir(&d, &t);
+            if self.ui.boton_ex(sub(a, x, 194.0, 244.0, 22.0), "Elegir criatura...", ok) {
+                v.elegir = true;
+                v.sel = t.opciones.iter().position(|o| o.numero == t.actual).unwrap_or(0);
+            }
+        }
         // Habilidades especiales.
-        let f = sub(a, 8.0, 214.0, a.w - 16.0, 106.0);
+        let f = sub(a, 8.0, 224.0, a.w - 16.0, 246.0);
         self.ui.marco(f, "Habilidades especiales");
-        let mut y = f.y + 20.0;
-        for l in renglones(&d.habilidad, 62) {
+        let actual = t.opciones.iter().find(|o| o.numero == t.actual && t.actual != 0);
+        match actual {
+            Some(o) if !o.habilidades.is_empty() => {
+                self.dibujar_habilidades(&o.habilidades, d.nivel, sub(f, 10.0, 20.0, f.w - 20.0, f.h - 40.0), false);
+            }
+            _ => {
+                let mut y = f.y + 20.0;
+                for l in renglones(&d.habilidad, 62).into_iter().take(9) {
+                    self.ui.texto(&l, f.x + 10.0, y, 11.0, BLACK);
+                    y += 14.0;
+                }
+            }
+        }
+        let pie = if t.puede_elegir { "Elegí tu criatura una sola vez (retirada). /FAMILIAR NOMBRE x: nombre." } else { "/FAMILIAR NOMBRE x pone el nombre (una vez)." };
+        self.ui.texto(pie, f.x + 10.0, f.y + f.h - 20.0, 10.0, ui::C_GRIS);
+        if self.v.familiar.is_none() {
+            self.v.familiar = Some(v);
+        }
+    }
+
+    /// Mejoras por nivel (D-351: una cada 3 niveles): aprendidas en negro con "+", la próxima
+    /// resaltada y las que faltan en gris. Si no entran todas, muestra las últimas aprendidas
+    /// y las siguientes, con cuántas quedan arriba y abajo. `compacta`: un renglón por mejora,
+    /// sin la descripción.
+    fn dibujar_habilidades(&mut self, hs: &[HabilidadFamiliar], nivel: u8, a: crate::ui::R, compacta: bool) {
+        let est = estados_habilidades(hs, nivel);
+        let alto = if compacta { 13.0 } else { 24.0 };
+        let hechas = est.iter().filter(|e| **e == EstadoHabilidad::Aprendida).count();
+        let tit = format!("Nivel {nivel}: {hechas} de {} mejoras", hs.len());
+        self.ui.texto(&tit, a.x, a.y, 10.0, ui::C_GRIS);
+        let caben = (((a.h - 14.0 - 24.0) / alto).floor().max(1.0)) as usize;
+        let rango = ventana_lista(&est, caben);
+        let mut y = a.y + 14.0;
+        if rango.start > 0 {
+            self.ui.texto(&format!("... {} anteriores", rango.start), a.x, y, 10.0, ui::C_GRIS);
+            y += 12.0;
+        }
+        for i in rango.clone() {
+            let (h, e) = (&hs[i], est[i]);
+            let (marca, col) = match e {
+                EstadoHabilidad::Aprendida => ("+", BLACK),
+                EstadoHabilidad::Proxima => (">", Color::from_rgba(150, 80, 0, 255)),
+                EstadoHabilidad::Bloqueada => ("-", ui::C_GRIS),
+            };
+            let sufijo = if e == EstadoHabilidad::Proxima { " (próxima)" } else { "" };
+            let titulo = self.ui.acortar(&format!("{marca} Nivel {}: {}{sufijo}", h.nivel, h.nombre), a.w, 11.0);
+            self.ui.texto_ex(&titulo, a.x, y, 11.0, col, e != EstadoHabilidad::Bloqueada);
+            if !compacta {
+                let desc = self.ui.acortar(&h.desc, a.w - 14.0, 10.0);
+                self.ui.texto(&desc, a.x + 14.0, y + 11.0, 10.0, if e == EstadoHabilidad::Aprendida { BLACK } else { ui::C_GRIS });
+            }
+            y += alto;
+        }
+        if rango.end < hs.len() {
+            self.ui.texto(&format!("... y {} más (/FAMILIAR INFO)", hs.len() - rango.end), a.x, y, 10.0, ui::C_GRIS);
+        }
+    }
+
+    /// Grilla para elegir la criatura (D-351).
+    fn v_familiar_elegir(&mut self, a: crate::ui::R, v: &mut VFamiliar, t: &TiposFamiliar) {
+        use crate::ui::r;
+        let n = t.opciones.len();
+        v.sel = v.sel.min(n.saturating_sub(1));
+        self.ui.texto("Elegí la criatura que te acompañará. Sólo se elige una vez.", a.x + 12.0, a.y + 8.0, 11.0, BLACK);
+        let por_fila = 4usize;
+        let (cw, ch) = (94.0, if n > por_fila { 78.0 } else { 104.0 });
+        for (i, o) in t.opciones.iter().enumerate() {
+            let (fx, fy) = ((i % por_fila) as f32, (i / por_fila) as f32);
+            let c = sub(a, 14.0 + fx * (cw + 6.0), 26.0 + fy * (ch + 4.0), cw, ch);
+            let elegido = i == v.sel;
+            self.ui.rect(c, if elegido { Color::from_rgba(40, 70, 60, 255) } else { Color::from_rgba(12, 28, 30, 255) });
+            self.ui.borde(c, if elegido { ui::C_TITULO } else { ui::C_BORDE_OSCURO });
+            if o.cuerpo > 0 {
+                let dentro = r(c.x + 2.0, c.y + 2.0, c.w - 4.0, c.h - 18.0);
+                self.dibujar_criatura_en(o.cuerpo as i32, o.cabeza as i32, dentro, dentro);
+            }
+            let nombre = self.ui.acortar(&o.nombre, c.w - 4.0, 10.0);
+            self.ui.texto_caja(&nombre, r(c.x, c.y + c.h - 16.0, c.w, 14.0), ui::Alin::Centro, 10.0, WHITE, elegido, ui::Trazo::Plano);
+            if self.ui.click && !self.ui.click_usado && c.contiene(self.ui.mouse) {
+                self.ui.click_usado = true;
+                v.sel = i;
+            }
+        }
+        let filas = n.div_ceil(por_fila).max(1) as f32;
+        let y0 = 26.0 + filas * (ch + 4.0) + 4.0;
+        let Some(o) = t.opciones.get(v.sel) else { return };
+        let f = sub(a, 8.0, y0, a.w - 16.0, a.h - y0 - 40.0);
+        self.ui.marco(f, &o.nombre);
+        let mut y = f.y + 18.0;
+        for l in renglones(&o.desc, 66) {
             self.ui.texto(&l, f.x + 10.0, y, 11.0, BLACK);
             y += 14.0;
         }
-        self.ui.texto("/FAMILIAR NOMBRE x pone el nombre (una vez).", f.x + 10.0, f.y + f.h - 20.0, 10.0, ui::C_GRIS);
-        if self.v.familiar.is_none() {
-            self.v.familiar = Some(v);
+        if o.habilidades.is_empty() {
+            self.ui.texto("Sin hechizos: pelea cuerpo a cuerpo.", f.x + 10.0, y + 4.0, 11.0, ui::C_GRIS);
+        } else {
+            let nivel = self.v.datos_familiar.as_ref().map(|d| d.nivel).unwrap_or(1);
+            self.dibujar_habilidades(&o.habilidades, nivel, r(f.x + 10.0, y + 4.0, f.w - 20.0, f.y + f.h - y - 8.0), true);
+        }
+        let by = a.h - 32.0;
+        let texto = if o.numero == t.actual { "Elegir (actual)" } else { "Elegir" };
+        if self.ui.boton(sub(a, a.w - 260.0, by, 120.0, 24.0), texto) {
+            self.comando_extra(format!("FAMILIAR TIPO {}", v.sel + 1));
+            v.elegir = false;
+        }
+        if self.ui.boton(sub(a, a.w - 132.0, by, 120.0, 24.0), "Volver") {
+            v.elegir = false;
         }
     }
 }
@@ -162,5 +341,29 @@ mod tests {
         assert_eq!(textos_barras(&d).0, "Nivel máximo");
         assert_eq!(botones_familiar(&InfoFamiliar::default()), (false, false));
         assert_eq!(renglones("uno dos tres cuatro", 8), vec!["uno dos", "tres", "cuatro"]);
+    }
+
+    #[test]
+    fn habilidades_y_elegir() {
+        let h = |nivel: u8| HabilidadFamiliar { nivel, nombre: format!("h{nivel}"), desc: String::new() };
+        let hs = [h(1), h(15), h(30), h(40), h(40)];
+        use EstadoHabilidad::*;
+        assert_eq!(estados_habilidades(&hs, 1), vec![Aprendida, Proxima, Bloqueada, Bloqueada, Bloqueada]);
+        assert_eq!(estados_habilidades(&hs, 30), vec![Aprendida, Aprendida, Aprendida, Proxima, Proxima]);
+        assert_eq!(estados_habilidades(&hs, 50), vec![Aprendida; 5]);
+        let mut d = InfoFamiliar { estado: estado_familiar::RETIRADO, ..Default::default() };
+        let mut t = TiposFamiliar { puede_elegir: true, actual: 128, opciones: vec![OpcionFamiliar { numero: 128, ..Default::default() }] };
+        assert!(puede_elegir(&d, &t));
+        d.estado = estado_familiar::INVOCADO;
+        assert!(!puede_elegir(&d, &t), "invocado no");
+        d.estado = estado_familiar::RETIRADO;
+        t.puede_elegir = false;
+        assert!(!puede_elegir(&d, &t), "ya eligió");
+        // Si no entran, las 3 últimas aprendidas y las que siguen.
+        let hs: Vec<_> = (0..18u8).map(|i| h(if i == 0 { 1 } else { i * 3 })).collect();
+        assert_eq!(ventana_lista(&estados_habilidades(&hs, 1), 6), 0..6);
+        assert_eq!(ventana_lista(&estados_habilidades(&hs, 20), 6), 4..10);
+        assert_eq!(ventana_lista(&estados_habilidades(&hs, 50), 6), 12..18);
+        assert_eq!(ventana_lista(&estados_habilidades(&hs, 20), 40), 0..18);
     }
 }

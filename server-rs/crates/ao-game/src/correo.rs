@@ -272,8 +272,9 @@ impl World {
             self.info(
                 ui,
                 &format!(
-                    "Tenés {} carta(s), {nuevas} sin leer. Para leer y mandar cartas usá el cliente nuevo de CoverAO.",
-                    c.len()
+                    "Tenés {} carta(s), {nuevas} sin leer. Para leer y mandar cartas usá el cliente nuevo de {}.",
+                    c.len(),
+                    self.data.server_ini.nombre_juego
                 ),
             );
         }

@@ -728,6 +728,7 @@ impl World {
         }
         let upper = name.to_uppercase();
         self.save_user(ui, &upper, account, name);
+        self.familiar_al_crear(ui);
         self.connect_user(ui, name, account)
     }
 
@@ -1286,7 +1287,8 @@ impl World {
         u.ch.head != 0 && u.ch.body != 0
     }
 
-    /// `SendMOTD` (TCP.bas:1217).
+    /// `SendMOTD` (TCP.bas:1217). C-195: `{JUEGO}` en una línea se cambia por `[INIT]
+    /// NombreJuego` de `Server.ini` (el VB6 no lo tiene).
     pub fn send_motd(&mut self, ui: i16) {
         self.write(
             ui,
@@ -1294,7 +1296,8 @@ impl World {
                 chat: String::new(),
             },
         );
-        let lines: Vec<String> = self.data.motd.iter().map(|m| m.texto.clone()).collect();
+        let juego = self.data.server_ini.nombre_juego.clone();
+        let lines: Vec<String> = self.data.motd.iter().map(|m| m.texto.replace("{JUEGO}", &juego)).collect();
         for l in lines {
             self.write(ui, &ServerPacket::GuildChat { chat: l });
         }
@@ -1727,6 +1730,7 @@ impl World {
         c.timer_puede_usar_arco = 0;
         c.timer_puede_trabajar = 0;
         c.timer_usar = 0;
+        c.timer_pocion = 0;
         // ResetCharInfo (no toca Particles, CascoAnim sí)
         let ch = &mut u.ch;
         ch.body = 0;

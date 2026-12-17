@@ -11,6 +11,8 @@ mal se muestra como AVISO.
 Errores:
 - archivos de texto de datos-editados/ con saltos CRLF o guardados en UTF-8 (van en
   Windows-1252 con LF; obj.dat es la excepción: UTF-16);
+- .dat de datos-editados/Dat con una sección repetida o una clave repetida dentro de una sección
+  (el servidor ordena las claves con un quicksort y se queda con cualquiera de las dos, D-390);
 - NPCs.dat: NROITEMS que no coincide con los ObjN, objetos / hechizos / criaturas que no
   existen, daño o vida mínima mayor que la máxima;
 - mapas editados que no se pueden leer, con casillas fuera de 1..100, número mayor que NumMaps,
@@ -106,6 +108,45 @@ for raiz, _, archivos in os.walk(ED):
                 error(f'{rel}: parece guardado en UTF-8 (las tildes se rompen en el juego); va en Windows-1252')
             except UnicodeDecodeError:
                 pass
+
+# ------------------------------------------------------------------ claves repetidas (D-390)
+def repetidas(p):
+    """Secciones repetidas y claves repetidas dentro de una sección, leídas como clsIniReader
+    (clave = todo lo que está antes del primer '=', en mayúsculas; las líneas que empiezan con
+    ' o ; son comentarios para nosotros aunque el lector las cargue como claves raras)."""
+    out = []
+    vistas = {}
+    cur = None
+    claves = {}
+    for n, ln in enumerate(re.split(r'\r\n|\r|\n', texto(p)), 1):
+        if ln.startswith('['):
+            j = ln.find(']', 1)
+            if j > 0:
+                cur = ln[1:j].strip(' ').upper()
+                if cur in vistas:
+                    out.append(f'sección [{cur}] repetida (líneas {vistas[cur]} y {n})')
+                vistas.setdefault(cur, n)
+                claves = {}
+            continue
+        if cur is None or not ln or ln.lstrip()[:1] in ("'", ';'):
+            continue
+        j = ln.find('=', 1)
+        if j < 1:
+            continue
+        k = ln[:j].upper()
+        if k in claves:
+            out.append(f'[{cur}] clave {k} repetida (líneas {claves[k]} y {n})')
+        else:
+            claves[k] = n
+    return out
+
+
+_dat_ed = os.path.join(ED, 'Dat')
+if os.path.isdir(_dat_ed):
+    for f in sorted(os.listdir(_dat_ed)):
+        if f.lower().endswith('.dat'):
+            for m in repetidas(os.path.join(_dat_ed, f)):
+                error(f'datos-editados/Dat/{f}: {m}')
 
 # ------------------------------------------------------------------ dats
 NUMMAPS = ival(ini(efectivo('Dat/Map.dat'))['INIT'].get('NUMMAPS'))

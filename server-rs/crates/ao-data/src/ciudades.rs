@@ -54,6 +54,9 @@ pub struct Ciudad {
     pub map: i16,
     pub x: i16,
     pub y: i16,
+    /// D-380: centro de la ciudad para la runa (`CentroX`/`CentroY`, opcionales; no existen en
+    /// el VB6). Sin ellos la runa busca el lugar libre más cercano a (50, 50).
+    pub centro: Option<(i16, i16)>,
 }
 
 /// Una entrada `[MAPAn]` de CiudadesFaccion.dat.
@@ -100,10 +103,12 @@ pub fn load_ciudades_from(path: &Path) -> Vec<Ciudad> {
         .into_iter()
         .filter_map(|s| {
             let map = entero(&f.get(&s, "MAPA"));
+            let (cx, cy) = (entero(&f.get(&s, "CentroX")), entero(&f.get(&s, "CentroY")));
             (map > 0).then(|| Ciudad {
                 map,
                 x: entero(&f.get(&s, "X")),
                 y: entero(&f.get(&s, "Y")),
+                centro: ((1..=100).contains(&cx) && (1..=100).contains(&cy)).then_some((cx, cy)),
                 nombre: s,
             })
         })
@@ -294,12 +299,14 @@ mod tests {
                 map: 34,
                 x: 40,
                 y: 87,
+                centro: None,
             },
             Ciudad {
                 nombre: "Arghal".into(),
                 map: 151,
                 x: 52,
                 y: 75,
+                centro: None,
             },
         ];
         assert_eq!(ciudad_de_mapa(&c, &t, 151), Some(2));

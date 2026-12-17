@@ -195,6 +195,11 @@ impl Recursos {
         if let Some(t) = self.interfaces.get(nombre) {
             return t.clone();
         }
+        if let Some(n) = reemplazo_incrustado(nombre) {
+            let t = self.incrustada(n);
+            self.interfaces.insert(nombre.to_string(), t.clone());
+            return t;
+        }
         let t = leer(&self.dir, &format!("Interfaces/{nombre}"))
             .and_then(|b| ao_recursos::imagen::decodificar(&b))
             .map(|img| {
@@ -211,7 +216,7 @@ impl Recursos {
         if let Some(p) = self.pixeles.get(clave) {
             return p.clone();
         }
-        let img = if let Some(n) = clave.strip_prefix('@') {
+        let img = if let Some(n) = clave.strip_prefix('@').or_else(|| reemplazo_incrustado(clave)) {
             ao_recursos::imagen::decodificar(bytes_incrustada(n)).ok()
         } else {
             leer(&self.dir, &format!("Interfaces/{clave}")).and_then(|b| ao_recursos::imagen::decodificar(&b)).ok()
@@ -327,6 +332,21 @@ impl Recursos {
                 ..Default::default()
             },
         );
+    }
+
+    /// Como [`Self::dibujar_grh`] pero con mezcla aditiva (`alpha_blend = True` de
+    /// `Device_Box_Textured_Render`: `D3DBLEND_ONE`/`D3DBLEND_ONE`). Así se dibujan en VB6 las
+    /// auras de armas/escudos/cuerpos (`plusGrh`) y los FX de los personajes: el fondo negro
+    /// (y los tonos casi negros del borde del brillo) no tapa lo de abajo, sólo suma luz.
+    pub fn dibujar_grh_aditivo(&mut self, grh: i32, cuadro: usize, x: f32, y: f32, color: Color, centrar: bool) {
+        match self.aditivo.clone() {
+            Some(m) => {
+                gl_use_material(&m);
+                self.dibujar_grh(grh, cuadro, x, y, color, centrar);
+                gl_use_default_material();
+            }
+            None => self.dibujar_grh(grh, cuadro, x, y, color, centrar),
+        }
     }
 
     /// Como [`Self::dibujar_grh`] pero escalado a `ancho`×`alto` (íconos del inventario,
@@ -457,7 +477,7 @@ impl Anim {
 
 /// Nombres de las imágenes incrustadas (ver [`Recursos::incrustada`]).
 #[cfg(test)]
-const INCRUSTADAS: [&str; 8] = [
+const INCRUSTADAS: [&str; 12] = [
     "modocombate",
     "nomodocombate",
     "modoseguro",
@@ -466,7 +486,24 @@ const INCRUSTADAS: [&str; 8] = [
     "nomodorol",
     "mapa-superficie",
     "mapa-inframundo",
+    "conectar",
+    "cuenta",
+    "creapj",
+    "panel-madera",
 ];
+
+/// C-195: imágenes de `Interfaces/` con el nombre del juego dibujado, que se reemplazan por las
+/// incrustadas (con [`crate::app::NOMBRE_JUEGO`], hechas con
+/// `assets/clasica/logo/rehacer_logo.py`). Las de `Interfaces/` no se tocan: el cliente viejo
+/// las sigue usando.
+pub fn reemplazo_incrustado(nombre: &str) -> Option<&'static str> {
+    match nombre.to_ascii_lowercase().as_str() {
+        "conectar.jpg" => Some("conectar"),
+        "cuenta.jpg" => Some("cuenta"),
+        "creapj.jpg" => Some("creapj"),
+        _ => None,
+    }
+}
 
 fn bytes_incrustada(nombre: &str) -> &'static [u8] {
     match nombre {
@@ -478,7 +515,51 @@ fn bytes_incrustada(nombre: &str) -> &'static [u8] {
         "nomodorol" => include_bytes!("../assets/clasica/nomodorol.bmp"),
         "mapa-superficie" => include_bytes!("../assets/clasica/mapa-superficie.bmp"),
         "mapa-inframundo" => include_bytes!("../assets/clasica/mapa-inframundo.bmp"),
+        // C-195: los fondos con el logo del juego (ver [`reemplazo_incrustado`]).
+        "conectar" => include_bytes!("../assets/clasica/conectar.jpg"),
+        "cuenta" => include_bytes!("../assets/clasica/cuenta.jpg"),
+        "creapj" => include_bytes!("../assets/clasica/creapj.jpg"),
+        // C-195: las tablas de madera del panel oscuro (`assets/clasica/logo/madera.py`).
+        "panel-madera" => include_bytes!("../assets/clasica/panel-madera.jpg"),
         _ => &[],
+    }
+}
+
+#[cfg(test)]
+mod tests_mezcla {
+    /// Lo que hace `FRAG_ADITIVO` + `BlendState(One, One)` con un píxel (0..=1).
+    fn aditivo(fondo: [f32; 3], tex: [f32; 4], color: [f32; 4]) -> [f32; 3] {
+        let a = tex[3] * color[3];
+        std::array::from_fn(|i| (fondo[i] + tex[i] * color[i] * a).min(1.0))
+    }
+
+    /// Mezcla normal de macroquad (`SrcAlpha`, `OneMinusSrcAlpha`).
+    fn normal(fondo: [f32; 3], tex: [f32; 4], color: [f32; 4]) -> [f32; 3] {
+        let a = tex[3] * color[3];
+        std::array::from_fn(|i| tex[i] * color[i] * a + fondo[i] * (1.0 - a))
+    }
+
+    fn cerca(a: [f32; 3], b: [f32; 3], tol: f32) -> bool {
+        a.iter().zip(b).all(|(x, y)| (x - y).abs() <= tol)
+    }
+
+    /// El fondo casi negro de un aura (no es negro puro, así que el color key no lo vuelve
+    /// transparente) con mezcla normal tapa el suelo con un recuadro oscuro; con la aditiva de
+    /// VB6 apenas suma luz y lo de abajo se sigue viendo. El negro puro (alfa 0 por el color
+    /// key) no suma nada.
+    #[test]
+    fn fondo_oscuro_del_aura_no_tapa_con_mezcla_aditiva() {
+        let pasto = [0.25, 0.45, 0.15];
+        let rojo = [1.0, 0.2, 0.0, 1.0];
+        let casi_negro = [0.03, 0.02, 0.02, 1.0];
+        assert!(!cerca(normal(pasto, casi_negro, rojo), pasto, 0.1), "con mezcla normal tapa");
+        assert!(cerca(aditivo(pasto, casi_negro, rojo), pasto, 0.04), "con aditiva casi no cambia");
+        let negro_key = [0.0, 0.0, 0.0, 0.0];
+        assert_eq!(aditivo(pasto, negro_key, rojo), pasto);
+        // El espiral sí se ve (suma rojo).
+        let espiral = [0.9, 0.6, 0.6, 1.0];
+        let r = aditivo(pasto, espiral, rojo);
+        assert!(r[0] > 0.9 && r[1] >= pasto[1]);
     }
 }
 
@@ -494,5 +575,11 @@ mod tests_incrustadas {
             assert!(img.ancho > 0 && img.alto > 0, "{n}");
         }
         assert!(bytes_incrustada("otra").is_empty());
+        // Los fondos con el logo reemplazan a los de `Interfaces/` y miden lo mismo (800×600).
+        for n in ["conectar.jpg", "Cuenta.JPG", "creapj.jpg"] {
+            let img = ao_recursos::imagen::decodificar(bytes_incrustada(reemplazo_incrustado(n).unwrap())).unwrap();
+            assert_eq!((img.ancho, img.alto), (800, 600), "{n}");
+        }
+        assert_eq!(reemplazo_incrustado("Main.jpg"), None);
     }
 }

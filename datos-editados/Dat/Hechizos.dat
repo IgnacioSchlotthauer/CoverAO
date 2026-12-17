@@ -51,7 +51,7 @@ Target=1
 
 [HECHIZO2]
 Nombre=Proyectil magico
-Desc=Causa Un Daño Inmenso a la Criatura.
+Desc=Causa 2 a 7 puntos de daño a la víctima.
 PalabrasMagicas=                                         Fi'Ge'Lain
 HechizeroMsg=Has lanzado Proyectil magico sobre
 TargetMsg=lanzo Proyectil magico sobre vos.
@@ -59,10 +59,11 @@ Tipo=1
 WAV=81
 Particle=9
 SubeHP=2
-MinHP=10
-MaxHP=30
-MinSkill=0
-ManaRequerido=0
+MinHP=2
+MaxHP=7
+MinSkill=3
+' D-360: costaba 0 de maná y hacía 10-30 (más que Saeta y Proyectil eléctrico). Primer escalón de PLAN-HECHIZOS: daño de V0.9/Expansiones en su Desc (2-7), 6 de maná (8 lanzamientos con los 50 de nivel 1), skill 3 (tope de nivel 1).
+ManaRequerido=6
 StaRequerido=2
 Target=3
 
@@ -174,7 +175,8 @@ MinHP=7
 MaxHP=14
     
 MinSkill=12
-ManaRequerido=20
+' D-360: escalón de nivel 5 de PLAN-HECHIZOS (20 -> 13: rinde más que Proyectil mágico).
+ManaRequerido=13
 StaRequerido=5
 
 Target=3
@@ -200,7 +202,8 @@ MinHP=14
 MaxHP=22
     
 MinSkill=22
-ManaRequerido=35
+' D-360: escalón de nivel 9 de PLAN-HECHIZOS (35 -> 21).
+ManaRequerido=21
 StaRequerido=7
 
 Target=3
@@ -310,7 +313,8 @@ WAV=84
 Revivir=1
 
 MinSkill=75
-ManaRequerido=420
+' D-360: 420 -> 800 (V0.9 y Expansiones).
+ManaRequerido=800
 StaRequerido=100
 
 Target=1
@@ -402,6 +406,8 @@ StaRequerido=60
 
 Target=1
 Area=1
+' D-360: sin palabras mágicas (V0.9).
+PalabrasMagicas=Invisibilidad
 
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -602,12 +608,13 @@ HechizeroMsg=Has lanzado Desencantar sobre
 TargetMsg=lanzo Desencantar sobre vos.
 PropioMsg=Has lanzado Desencantar sobre ti.
 Tipo=2
-WAV=
+WAV=59
 FXgrh=
 Particle=70
 desencantar=1
 MinSkill=100
-ManaRequerido=1250
+' D-360: 1250 -> 900 y sonido 59 (V0.9 y Expansiones; no tenía WAV).
+ManaRequerido=900
 StaRequerido=180
 Target=1
 
@@ -678,7 +685,8 @@ Target=3
 
 [HECHIZO25]
 Nombre=Apocalipsis
-Desc=Causa 50 a 90 puntos de daño en un area de cuatro tiles.
+' D-360: la Desc decía 50-90.
+Desc=Causa 80 a 85 puntos de daño en un area de cuatro tiles.
 PalabrasMagicas=Rahma Nañarak O'al
 HechizeroMsg=Has lanzado Apocalipsis sobre
 TargetMsg=lanzo Apocalipsis sobre vos.
@@ -863,7 +871,8 @@ MaxHP=100
     
 MinSkill=80
 ManaRequerido=750
-StaRequerido=150
+' D-360: energía 150 -> 270 (V0.9 y Expansiones).
+StaRequerido=270
 
 Target=1
 
@@ -906,7 +915,8 @@ Target=1
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 [HECHIZO34]
 Nombre=Implosión
-Desc=Causa 120 a 150 puntos de daño a la victima.
+' D-360: la Desc decía 120-150.
+Desc=Causa 90 puntos de daño a la victima.
 PalabrasMagicas=                                       Nihil Mortem
 HechizeroMsg=Has lanzado Implosión sobre
 TargetMsg=lanzo Implosión sobre vos.
@@ -949,7 +959,7 @@ Paraliza=1
 Ceguera=1
 
 MinSkill=100
-ManaRequerido=2600
+ManaRequerido=2100
 StaRequerido=300
 
 Target=1
@@ -1283,6 +1293,8 @@ loops=1
 SubeHP=2
 MinHP=60
 MaxHP=100
+' D-360: no tenía Target (hechizo de NPC).
+Target=3
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -1292,7 +1304,8 @@ MaxHP=100
 
 [HECHIZO52]
 Nombre=Juicio final
-Desc=Causa 150 a 180 puntos de daño a la victima.
+' D-360: la Desc decía 150-180.
+Desc=Causa 90 a 95 puntos de daño a la victima.
 PalabrasMagicas=                                         Finis Mortem
 HechizeroMsg=Has lanzado Juicio final sobre
 TargetMsg=lanzo Juicio final sobre vos.
@@ -1329,7 +1342,7 @@ WAV=249
 Particle=52
 FXgrh=0
 MinSkill=100
-ManaRequerido=2300
+ManaRequerido=2100
 StaRequerido=300
 Target=4
 TeleportMap=49
@@ -1558,10 +1571,13 @@ Particle=82
 Tipo=2
 WAV=82
 fxgrh=0
-ManaRequerido=950
-StaRequerido=250
+' D-360: no tenía MinSkill (se lanzaba con skill 0); 950/250 -> 1800/300/95 (V0.9 y Expansiones).
+ManaRequerido=1800
+StaRequerido=300
 Target=4
 RemueveInvisibilidadParcial=1
+MinSkill=95
+PalabrasMagicas=Fant Visiblî
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -1571,7 +1587,8 @@ RemueveInvisibilidadParcial=1
 
 [HECHIZO63]
 Nombre=Lamento de la Banshee
-Desc=Causa 90 a 145 puntos de daño en un área de ocho tiles.
+' D-360: la Desc decía 90-145.
+Desc=Causa 75 a 90 puntos de daño en un área de ocho tiles.
 PalabrasMagicas=                                         VÂR NI MÈS
 HechizeroMsg=Has lanzado Lamento de la Banshee sobre
 TargetMsg=lanzo Lamento de la Banshee sobre vos.
@@ -1733,7 +1750,7 @@ StaRequerido=80
 
 [HECHIZO69] 'Lvl 32 en adelante
 Nombre=Descarga flamígera
-Desc=Castiga al enemigo con el fuego divino, causando entre 80 y 120 puntos de daño e incinerándolo
+Desc=Castiga al enemigo con el fuego divino, causando entre 50 y 90 puntos de daño.
 PalabrasMagicas=                                          Jâf Rashida
 
 HechizeroMsg=Has lanzado Descarga Flamígera sobre
@@ -1751,7 +1768,8 @@ MaxHP=90
 
 
 MinSkill=90
-ManaRequerido=1150
+' D-360: 1150 -> 950 (V0.9 y Expansiones); la Desc decía 80-120.
+ManaRequerido=950
 StaRequerido=75
 
 Target=3
@@ -1785,7 +1803,7 @@ Target=1
 
 [HECHIZO71] 'Lvl 28 en adelante
 Nombre=Pregonar la palabra de Dios
-Desc=Cura en un diámetro de 5 tiles entre 75 y 125 puntos de vida
+Desc=Cura en un diámetro de 5 tiles entre 40 y 55 puntos de vida.
 PalabrasMagicas=                                     Sanctis Espiritum
 
 HechizeroMsg=La palabra de Dios cura y fortalece
@@ -1799,12 +1817,13 @@ loops=0
 Sanacion=1
 
 SubeHP=1
-MinHP=150
-MaxHP=200
+MinHP=40
+MaxHP=55
     
-MinSkill=80
-ManaRequerido=1400
-StaRequerido=150
+MinSkill=70
+' D-360: curaba 150-200 en área (el doble de Sanar a una sola persona): 40-55 y 1000/350/70 (V0.9; maná, energía y skill también Expansiones).
+ManaRequerido=1000
+StaRequerido=350
 
 Target=1
 ' D-145: área de diámetro 5 (como V0.9 y como dice la descripción).
@@ -1835,9 +1854,10 @@ MinHP=15
 MaxHP=15
 
 MinSkill=90
-ManaRequerido=1160
+' D-360: copia de Poder divino (1160/200): 880/300 (V0.9 y Expansiones).
+ManaRequerido=880
 
-StaRequerido=200
+StaRequerido=300
 
 Target=1
 
@@ -1865,9 +1885,10 @@ MinHP=15
 MaxHP=15
 
 MinSkill=90
-ManaRequerido=1160
+' D-360: copia de Golpe certero (1160/200): 460/80 (V0.9 y Expansiones).
+ManaRequerido=460
 
-StaRequerido=200
+StaRequerido=80
 
 Target=1
 
@@ -1911,7 +1932,8 @@ MinHP=25
 MaxHP=35
     
 MinSkill=45
-ManaRequerido=300
+' D-360: 300 -> 350 (V0.9 y Expansiones).
+ManaRequerido=350
 StaRequerido=90
 
 hechizodearea=1
@@ -1922,7 +1944,7 @@ Afecta=1
 
 [HECHIZO76] 'Lvl 30 en adelante
 Nombre=Semillas de fuego
-Desc=Bellotas y bayas se convierten en bolas de fuego, causando 85 a 120 puntos de daño.
+Desc=Bellotas y bayas se convierten en bolas de fuego, causando 70 a 90 puntos de daño.
 PalabrasMagicas=                                         Samarin Tar
 HechizeroMsg=Has lanzado Semillas de fuego sobre
 TargetMsg=lanzo Semillas de fuego sobre vos.
@@ -1935,8 +1957,9 @@ loops=0
 
 
 SubeHP=2
-MinHP=100
-MaxHP=130
+' D-360: 100-130 era el hechizo de más daño del juego con skill 85 (más que Implosión y Juicio final, skill 100): 70-90, entre Apocalipsis (80-85, skill 80) e Implosión (90, skill 100).
+MinHP=70
+MaxHP=90
     
 MinSkill=85
 ManaRequerido=1250
@@ -1964,7 +1987,8 @@ MaxHP=100
 Ceguera=1
     
 MinSkill=100
-ManaRequerido=1350
+' D-360: 1350 -> 700 (V0.9 y Expansiones).
+ManaRequerido=700
 StaRequerido=125
 
 Target=3
@@ -2078,9 +2102,6 @@ ManaRequerido=75
 StaRequerido=25
 Target=1
 
-StaRequerido=200
-MinSkill=80
-ManaRaquerido=1000
 
 [HECHIZO83] 'Lvl 30 en adelante
 Nombre=Cobijo seguro de Leomundo
@@ -2110,7 +2131,7 @@ Target=1
 
 [HECHIZO84] 'Lvl 45 en adelante [EDIT deberia ser catidad / 100, en ese lvl debe tener como 2000 muertes]
 Nombre=Lamento de las almas
-Desc=Hechizo deshabilitado temporalmente.
+Desc=Causa 50 a 90 puntos de daño a la víctima.
 'Desc=Causa un daño similar a la cantidad de usuarios que el receptor haya matado
 PalabrasMagicas=                                    Espirictum Nifis
 HechizeroMsg=Has lanzado Lamento de las almas sobre
@@ -2126,9 +2147,10 @@ SubeHP=2
 MinHP=50
 MaxHP=90
     
-MinSkill=85
-ManaRequerido=1250
-StaRequerido=100
+MinSkill=100
+' D-360: 1250/100/85 -> 950/180/100 (V0.9 y Expansiones); la Desc decía "deshabilitado" pero se vende y funciona.
+ManaRequerido=950
+StaRequerido=180
 
 Target=3
 
@@ -2182,14 +2204,16 @@ Invoca=1
 NumNpc=134
 Cant=2
 MinSkill=75
-ManaRequerido=500
+' D-360: 500 -> 880 (V0.9 y Expansiones).
+ManaRequerido=880
 StaRequerido=250
 Target=4
 
 
 [HECHIZO87]
 Nombre=Castigo Divino
-Desc=Causa 75 a 100 puntos de daño a la victima.
+' D-360: la Desc decía 75-100.
+Desc=Causa 50 a 70 puntos de daño a la victima.
 PalabrasMagicas=                                         Abra Ainum
 HechizeroMsg=Has lanzado Castigo Divino sobre
 TargetMsg=lanzo Castigo Divino vos.
@@ -2212,7 +2236,7 @@ Target=3
 
 [HECHIZO88] 'Nivel 25 en adelante
 Nombre=Fuente de vida
-Desc=La fuente de vida recupera entre 75 y 100 puntos de vida.
+Desc=La fuente de vida recupera entre 70 y 90 puntos de vida.
 PalabrasMagicas=                                   Abra Ainum
 HechizeroMsg=Has lanzado Fuente de Vida sobre
 TargetMsg=lanzo Fuente de vida sobre vos.
@@ -2227,7 +2251,8 @@ MinHP=70
 MaxHP=90
     
 MinSkill=60
-ManaRequerido=500
+' D-360: 500 -> 560 (V0.9 y Expansiones); la Desc decía 75-100.
+ManaRequerido=560
 StaRequerido=150
 
 Target=3
@@ -2252,8 +2277,9 @@ MinAG=35
 MaxAG=35
 
 SubeHP=1
-MinHP=100
-MaxHP=140
+' D-360: curaba 100-140 por 500 de maná (más que Sanar por 750): 40-60 (V0.9).
+MinHP=40
+MaxHP=60
 
 MinSkill=100
 ManaRequerido=500
@@ -2310,7 +2336,8 @@ MinHit=14
 MaxHit=21
 
 MinSkill=87
-ManaRequerido=500
+' D-360: deshabilitado como en V0.9 (CreaTipo no está implementado; no tiene efecto). Su pergamino 1107 no se vende.
+ManaRequerido=9999
 StaRequerido=200
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -2336,8 +2363,9 @@ MinHP=25
 MaxHP=35
 
 MinSkill=30
-ManaRequerido=40
-StaRequerido=20
+' D-360: escalón de nivel 12 de PLAN-HECHIZOS (40 -> 33; energía 20 -> 15 para cazar sin cansarse).
+ManaRequerido=33
+StaRequerido=15
 
 Target=3
 
@@ -2364,9 +2392,10 @@ SubeHP=2
 MinHP=35
 MaxHP=55
     
-MinSkill=65
-ManaRequerido=200
-StaRequerido=60
+MinSkill=50
+' D-360: escalón de nivel 20 de PLAN-HECHIZOS (maná 200 -> 45, skill 65 -> 50, energía 60 -> 25). Mismo daño por golpe que Corriente eléctrica: no sube el 1 vs 1 del Mago.
+ManaRequerido=45
+StaRequerido=25
 
 Target=3
 
@@ -2378,7 +2407,7 @@ Target=3
 
 [HECHIZO94]
 Nombre=Ráfaga ígnea
-Desc=Causa 80 a 110 puntos de daño a la victima.
+Desc=Hechizo de caza: causa 55 a 65 puntos de daño a una criatura. No afecta a usuarios.
 PalabrasMagicas=                                          IGNÎS XAR
 HechizeroMsg=Has lanzado Ráfaga ígnea sobre
 TargetMsg=lanzo Ráfaga ígnea vos.
@@ -2391,13 +2420,14 @@ Resis=1
 
 SubeHP=2
 MinHP=55
-MaxHP=55
+MaxHP=65
     
-MinSkill=100
-ManaRequerido=700
-StaRequerido=150
+MinSkill=75
+ManaRequerido=60
+StaRequerido=35
 
-Target=3
+' D-360: escalón de nivel 30 de PLAN-HECHIZOS: sólo criaturas (Target 3 -> 2), maná 700 -> 60, skill 100 -> 75 y daño 55-55 -> 55-65 (V0.9), energía 150 -> 35.
+Target=2
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -2504,6 +2534,9 @@ ManaRequerido=950
 StaRequerido=250
 Target=4
 RemueveInvisibilidadParcial=1
+' D-360: no tenía MinSkill (se lanzaba con skill 0); 95 como Detectar invisibilidad. Se deja el maná de 950 (versión de clase del Mago).
+MinSkill=95
+PalabrasMagicas=Fant Visiblî
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
