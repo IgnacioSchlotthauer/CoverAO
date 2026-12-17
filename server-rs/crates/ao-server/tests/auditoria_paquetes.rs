@@ -319,7 +319,7 @@ fn mod_oro_hasta_maxoro() {
     let mut s = Srv::nuevo("modoro", false);
     let (c, ui) = s.pj(1, true);
     let nick = s.w.users[ui as usize].name.clone();
-    let mut modo = |s: &mut Srv, v: &str| {
+    let modo = |s: &mut Srv, v: &str| {
         s.enviar(c, &ClientPacket::EditChar { user_name: nick.clone(), opcion: 1, arg1: v.into(), arg2: String::new() });
         s.w.users[ui as usize].stats.gld
     };
