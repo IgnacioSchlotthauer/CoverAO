@@ -62,7 +62,11 @@ pub fn zona(faccion: &str, ciudad_segura: bool, b: Option<Bando>) -> Zona {
         return Zona::Ninguna;
     }
     if faccion == "Neutral" {
-        return if ciudad_segura { Zona::Segura } else { Zona::Ninguna };
+        return if ciudad_segura {
+            Zona::Segura
+        } else {
+            Zona::Ninguna
+        };
     }
     match (bando_de_ciudad(faccion), b) {
         (Some(c), Some(b)) if c == b => {
@@ -91,8 +95,18 @@ fn nombre_faccion(f: &str) -> &'static str {
 /// peligro (rojo) o no (verde).
 /// `newbie`: nivel 12 o menos; los guardias defensores (D-120) no atacan a los newbies salvo
 /// `AtacaNewbies=1`, así que el aviso no les dice que los van a atacar (C-074).
-pub fn aviso(antes: Zona, ahora: Zona, ciudad: &str, faccion: &str, newbie: bool) -> Option<(String, bool)> {
-    let lugar = if ciudad.is_empty() { "esta ciudad".to_string() } else { ciudad.to_string() };
+pub fn aviso(
+    antes: Zona,
+    ahora: Zona,
+    ciudad: &str,
+    faccion: &str,
+    newbie: bool,
+) -> Option<(String, bool)> {
+    let lugar = if ciudad.is_empty() {
+        "esta ciudad".to_string()
+    } else {
+        ciudad.to_string()
+    };
     match ahora {
         Zona::Segura if antes != Zona::Segura => {
             let de = if faccion == "Neutral" { "ciudad neutral".to_string() } else { format!("ciudad de {}", nombre_faccion(faccion)) };
@@ -127,9 +141,18 @@ impl App {
         if !self.logged || self.mundo.mapa <= 0 {
             return;
         }
-        let Some(privilegios) = self.mundo.personajes.get(&self.mundo.user_char).map(|p| p.privilegios) else { return };
+        let Some(privilegios) = self
+            .mundo
+            .personajes
+            .get(&self.mundo.user_char)
+            .map(|p| p.privilegios)
+        else {
+            return;
+        };
         let mapa = self.mundo.mapa;
-        let Some(datos) = self.datos_juego() else { return };
+        let Some(datos) = self.datos_juego() else {
+            return;
+        };
         let (faccion, ciudad, segura) = match datos.mapa(mapa as i32) {
             Some(m) => (m.faccion.clone(), m.ciudad.clone(), m.ciudad_segura),
             None => (String::new(), String::new(), false),
@@ -141,8 +164,18 @@ impl App {
             None => Zona::Ninguna,
         };
         self.zona_avisada = Some((mapa, ahora));
-        if let Some((texto, peligro)) = aviso(antes, ahora, &ciudad, &faccion, (1..=12).contains(&self.user.nivel)) {
-            let color = if peligro { Color::from_rgba(255, 90, 60, 255) } else { Color::from_rgba(90, 220, 110, 255) };
+        if let Some((texto, peligro)) = aviso(
+            antes,
+            ahora,
+            &ciudad,
+            &faccion,
+            (1..=12).contains(&self.user.nivel),
+        ) {
+            let color = if peligro {
+                Color::from_rgba(255, 90, 60, 255)
+            } else {
+                Color::from_rgba(90, 220, 110, 255)
+            };
             self.consola(texto, color, true, false, Canal::Chat);
         }
     }
@@ -180,11 +213,15 @@ mod tests {
     fn avisos_de_zona() {
         let (t, peligro) = aviso(Zona::Ninguna, Zona::Segura, "Nix", "Real", false).unwrap();
         assert!(t.contains("Nix") && t.contains("Sagrada Orden") && !peligro);
-        let (t, peligro) = aviso(Zona::Segura, Zona::Enemiga, "Illiandor", "Milicia", false).unwrap();
+        let (t, peligro) =
+            aviso(Zona::Segura, Zona::Enemiga, "Illiandor", "Milicia", false).unwrap();
         assert!(t.contains("guardias") && peligro);
         let (t, _) = aviso(Zona::Segura, Zona::Enemiga, "Nix", "Real", true).unwrap();
         assert!(t.contains("newbie"));
-        assert_eq!(aviso(Zona::Segura, Zona::Ninguna, "", "", false).unwrap().0, "Saliste de la zona segura.");
+        assert_eq!(
+            aviso(Zona::Segura, Zona::Ninguna, "", "", false).unwrap().0,
+            "Saliste de la zona segura."
+        );
         // De un mapa de la misma ciudad segura a otro: nada.
         assert!(aviso(Zona::Segura, Zona::Segura, "Nix", "Real", false).is_none());
         assert!(aviso(Zona::Ninguna, Zona::Ninguna, "", "", false).is_none());

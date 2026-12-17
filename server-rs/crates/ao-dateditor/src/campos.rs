@@ -114,6 +114,15 @@ pub const MOVIMIENTOS: &[(&str, &str)] = &[
     ("10", "Busca camino (pathfinding)"),
 ];
 
+/// D-440: valores de `Familia=` (NPCs.dat) y `MataFamilia=` (obj.dat).
+pub const FAMILIAS: &[(&str, &str)] = &[
+    ("", "Ninguna"),
+    ("Dragon", "Dragones"),
+    ("Demonio", "Demonios"),
+    ("NoMuerto", "No muertos"),
+    ("Gigante", "Gigantes y gólems"),
+];
+
 pub const TIPOS_NPC: &[(&str, &str)] = &[
     ("0", "Común"),
     ("1", "Revividor (resucita)"),
@@ -222,6 +231,7 @@ pub static NPC: &[Campo] = &[
     c("Name", "Nombre", G_BASICO, Texto, "Nombre que ven los jugadores."),
     c("Desc", "Descripción", G_BASICO, Texto, "Lo que dice cuando le hacen clic."),
     op(c("NpcType", "Tipo de NPC", G_BASICO, Largo, "Qué función especial tiene (comerciante común, banquero, guardia...)."), TIPOS_NPC),
+    op(c("Familia", "Familia de criatura", G_COMBATE, Texto, "D-440: dragones, demonios, no muertos o gigantes y gólems. Las armas y báculos cazadores (MataFamilia= en obj.dat) les pegan más."), FAMILIAS),
     c("Body", "Cuerpo (gráfico)", G_BASICO, Entero, "Número de cuerpo/animación (Body) del cliente."),
     c("Head", "Cabeza (gráfico)", G_BASICO, Entero, "Número de cabeza. 0 para bichos sin cabeza."),
     c("Arma", "Arma a la vista", G_BASICO, Entero, "Número de arma de armas.dat del cliente (el campo Anim de un arma de obj.dat). 0 o vacío = sin arma. Sólo se ve, no cambia el golpe."),
@@ -255,7 +265,7 @@ pub static NPC: &[Campo] = &[
     c("PosOrig", "Posición original (backup de mapas)", G_IA, SiNo, "1 = en el backup de mapas se guarda en su lugar original."),
     c("Comercia", "Es comerciante", G_INV, SiNo, "1 = se puede comerciar con él (vende lo de su inventario)."),
     op(c("TipoItems", "Qué compra", G_INV, Entero, "Tipo de objeto que les compra a los jugadores (1000 = cualquiera)."), TIPOS_OBJ),
-    rango(c("NROITEMS", "Cantidad de objetos", G_INV, Entero, "Cuántas líneas Obj1..ObjN lee el juego. Máximo 25."), 0.0, 25.0),
+    rango(c("NROITEMS", "Cantidad de objetos", G_INV, Entero, "Cuántas líneas Obj1..ObjN lee el juego. Máximo 25; un comerciante (Comercia=1), hasta 50 con [compat] tiendas_de_50 (D-441)."), 0.0, 50.0),
     c("Obj#", "Objeto", G_INV, ObjCant, "objeto-cantidad o objeto-cantidad-probabilidad. Comerciantes: lo venden (la probabilidad no se usa). Criaturas: lo pueden tirar al morir; la probabilidad va en % (1 a 100) y si no se pone es 9%."),
     c("InvReSpawn", "No repone el inventario", G_INV, SiNo, "1 = cuando le compran todo, no vuelve a cargar su inventario."),
     c("LanzaSpells", "Cantidad de hechizos", G_SP, Byte, "Cuántas líneas Sp1..SpN lee el juego."),
@@ -353,6 +363,11 @@ pub static OBJ: &[Campo] = &[
     c("CuantoAumento", "Bonus de daño mágico", O_MAGIA, Entero, "Armas (báculos): porcentaje extra de daño de los hechizos del mago que la tiene equipada."),
     c("StaffDamageBonus", "Bonus de daño del báculo", O_MAGIA, Entero, "El juego lo pisa con CuantoAumento."),
     c("CuantoAumenta", "Daño mágico recibido", O_MAGIA, Entero, "Armas: se SUMA al daño de los hechizos que recibe quien la tiene equipada (así está en el juego original)."),
+    op(
+        c("MataFamilia", "Cazador de", O_COMBATE, Texto, "Armas y báculos cazadores (D-440, [compat] armas_contra_familias): familia de criaturas (Familia= de NPCs.dat) contra la que el golpe, o el daño de los hechizos con el báculo, se multiplica por MultiplicadorFamilia."),
+        FAMILIAS,
+    ),
+    c("MultiplicadorFamilia", "Multiplicador contra la familia", O_COMBATE, Entero, "En %: 250 = dos veces y media el daño contra la familia de MataFamilia. Vacío = 100."),
     op(
         c("EfectoMagico", "Efecto mágico", O_MAGIA, Byte, "Anillos (tipo 18) y armas, como CoverAO V0.9 (con [compat] efecto_magico). Usa CuantoAumento, QueSkill y QueAtributo."),
         EFECTOS_MAGICOS,

@@ -15,7 +15,6 @@ use crate::consts::MAXORO;
 use crate::inv::{distancia, Obj};
 use crate::sociales::{limpiar_texto, nombre_valido, NO_HABILITADO};
 use crate::world::World;
-use ao_data::consts::MAX_INVENTORY_SLOTS;
 use ao_data::maps::WorldPos;
 use ao_protocol::extra::accion_correo;
 use ao_protocol::{Carta, PaqueteExtra, ServerPacket};
@@ -360,7 +359,7 @@ impl World {
         // Objeto adjunto.
         let mut adjunto: Option<Obj> = None;
         if slot != 0 {
-            if !(1..=MAX_INVENTORY_SLOTS).contains(&slot) || cantidad <= 0 {
+            if !self.users[ui as usize].invent.valido(slot as i32) || cantidad <= 0 {
                 self.info(ui, "Objeto inválido.");
                 return Ok(());
             }

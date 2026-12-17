@@ -31,12 +31,49 @@ struct Boton {
     vacio_ok: bool,
 }
 
-const fn b(solapa: u8, x: i32, y: i32, w: i32, texto: &'static str, comando: &'static str) -> Boton {
-    Boton { solapa, x, y, w, h: 315, texto, comando, pasos: &[], confirmar: "", vacio_ok: false }
+const fn b(
+    solapa: u8,
+    x: i32,
+    y: i32,
+    w: i32,
+    texto: &'static str,
+    comando: &'static str,
+) -> Boton {
+    Boton {
+        solapa,
+        x,
+        y,
+        w,
+        h: 315,
+        texto,
+        comando,
+        pasos: &[],
+        confirmar: "",
+        vacio_ok: false,
+    }
 }
 
-const fn bc(solapa: u8, x: i32, y: i32, w: i32, texto: &'static str, comando: &'static str, confirmar: &'static str) -> Boton {
-    Boton { solapa, x, y, w, h: 315, texto, comando, pasos: &[], confirmar, vacio_ok: false }
+const fn bc(
+    solapa: u8,
+    x: i32,
+    y: i32,
+    w: i32,
+    texto: &'static str,
+    comando: &'static str,
+    confirmar: &'static str,
+) -> Boton {
+    Boton {
+        solapa,
+        x,
+        y,
+        w,
+        h: 315,
+        texto,
+        comando,
+        pasos: &[],
+        confirmar,
+        vacio_ok: false,
+    }
 }
 
 #[allow(clippy::too_many_arguments)]
@@ -50,11 +87,29 @@ const fn bp(
     pasos: &'static [&'static str],
     confirmar: &'static str,
 ) -> Boton {
-    Boton { solapa, x, y, w, h: 315, texto, comando, pasos, confirmar, vacio_ok: false }
+    Boton {
+        solapa,
+        x,
+        y,
+        w,
+        h: 315,
+        texto,
+        comando,
+        pasos,
+        confirmar,
+        vacio_ok: false,
+    }
 }
 
 /// Solapas, en el orden de los botones `TabStrip` del formulario (de izquierda a derecha).
-const SOLAPAS: [(&str, f32); 6] = [("Mensajes", 57.0), ("Info", 33.0), ("Jugador", 49.0), ("Yo", 33.0), ("Mundo", 57.0), ("Admin", 49.0)];
+const SOLAPAS: [(&str, f32); 6] = [
+    ("Mensajes", 57.0),
+    ("Info", 33.0),
+    ("Jugador", 49.0),
+    ("Yo", 33.0),
+    ("Mundo", 57.0),
+    ("Admin", 49.0),
+];
 const S_MENSAJES: u8 = 0;
 const S_INFO: u8 = 1;
 const S_JUGADOR: u8 = 2;
@@ -195,7 +250,10 @@ pub fn validar_motd(texto: &str) -> Result<(), usize> {
     for (i, l) in texto.split('\n').enumerate() {
         let l = l.trim_end_matches('\r');
         // El viejo no cuenta un `~` que sea la última letra de la línea.
-        let n = l.char_indices().filter(|(p, c)| *c == '~' && p + 1 < l.len()).count();
+        let n = l
+            .char_indices()
+            .filter(|(p, c)| *c == '~' && p + 1 < l.len())
+            .count();
         if n != 5 {
             return Err(i + 1);
         }
@@ -205,7 +263,10 @@ pub fn validar_motd(texto: &str) -> Result<(), usize> {
 
 /// Texto del MOTD como lo manda el cliente viejo: sin el salto final y con `\r\n` entre líneas.
 pub fn motd_para_enviar(texto: &str) -> String {
-    let lineas: Vec<&str> = texto.split('\n').map(|l| l.trim_end_matches('\r')).collect();
+    let lineas: Vec<&str> = texto
+        .split('\n')
+        .map(|l| l.trim_end_matches('\r'))
+        .collect();
     let mut fin = lineas.len();
     while fin > 0 && lineas[fin - 1].is_empty() {
         fin -= 1;
@@ -244,13 +305,19 @@ impl App {
     /// `ShowGMPanelForm`: abre el panel y pide la lista de usuarios (`Form_Load`).
     pub fn abrir_panel_gm(&mut self) {
         let nick = self.v.panel_gm.take().map(|p| p.nick).unwrap_or_default();
-        self.v.panel_gm = Some(VPanelGm { pestana: S_JUGADOR as usize, nick, ..Default::default() });
+        self.v.panel_gm = Some(VPanelGm {
+            pestana: S_JUGADOR as usize,
+            nick,
+            ..Default::default()
+        });
         self.enviar(C::RequestUserList);
     }
 
     /// `frmPanelGm` (280 px de ancho; el alto depende de la solapa).
     pub fn v_panel_gm(&mut self) {
-        let Some(mut v) = self.v.panel_gm.take() else { return };
+        let Some(mut v) = self.v.panel_gm.take() else {
+            return;
+        };
         let solapa = v.pestana.min(SOLAPAS.len() - 1);
         let alto_marco = alto_marco(solapa);
         // Barra de solapas (24) + marco + botón Cerrar (25) y márgenes.
@@ -264,7 +331,10 @@ impl App {
         // y se reparten en el ancho del marco: con los del `.frm` "Mensajes" no entraba y la
         // última se salía de la ventana.
         let anchos: Vec<f32> = if self.ui.medieval {
-            let textos: Vec<f32> = SOLAPAS.iter().map(|(t, _)| self.ui.ancho_texto_ex(t, 12.0, true)).collect();
+            let textos: Vec<f32> = SOLAPAS
+                .iter()
+                .map(|(t, _)| self.ui.ancho_texto_ex(t, 12.0, true))
+                .collect();
             repartir_solapas(&textos, 265.0)
         } else {
             SOLAPAS.iter().map(|(_, w)| *w).collect()
@@ -286,18 +356,35 @@ impl App {
         if jugador {
             // `cmdActualiza` y `cboListaUsus`: un campo para el nick y la flecha que despliega
             // la lista de conectados.
-            if self.ui.boton(sub(f, tx(120), tx(120), tx(3675), 17.0), "Actualizar") {
+            if self
+                .ui
+                .boton(sub(f, tx(120), tx(120), tx(3675), 17.0), "Actualizar")
+            {
                 self.enviar(C::RequestUserList);
             }
             let campo = sub(f, tx(120), tx(480), tx(3675) - 18.0, 21.0);
-            self.ui.campo("gm.nick", campo, &mut v.nick, OpcCampo { clave: false, max: 30, solo_numeros: false });
+            self.ui.campo(
+                "gm.nick",
+                campo,
+                &mut v.nick,
+                OpcCampo {
+                    clave: false,
+                    max: 30,
+                    solo_numeros: false,
+                },
+            );
             let flecha = r(campo.x + campo.w, campo.y, 18.0, 21.0);
             if self.ui.boton(flecha, "▼") {
                 v.sel = if v.sel.is_some() { None } else { Some(0) };
                 self.ui.foco = None;
             }
             if v.sel.is_some() {
-                desplegada = Some(r(campo.x, campo.y + 21.0, campo.w + 18.0, 14.0 * FILA + 4.0));
+                desplegada = Some(r(
+                    campo.x,
+                    campo.y + 21.0,
+                    campo.w + 18.0,
+                    14.0 * FILA + 4.0,
+                ));
             }
         }
         // Con la lista desplegada, los botones de abajo no reciben el click.
@@ -306,7 +393,11 @@ impl App {
             self.ui.click = false;
         }
         let mut elegido = None;
-        for (k, bt) in BOTONES.iter().enumerate().filter(|(_, bt)| bt.solapa as usize == solapa) {
+        for (k, bt) in BOTONES
+            .iter()
+            .enumerate()
+            .filter(|(_, bt)| bt.solapa as usize == solapa)
+        {
             let caja = sub(f, tx(bt.x), y_control(solapa, bt.y), tx(bt.w), tx(bt.h));
             if self.ui.boton(caja, bt.texto) {
                 elegido = Some(k);
@@ -315,7 +406,11 @@ impl App {
         let cerrar = self.ui.boton(sub(a, 0.0, a.h - 27.0, a.w, 25.0), "Cerrar");
         self.ui.click = click;
         if let Some(d) = desplegada {
-            let items = if v.usuarios.is_empty() { vec!["(nadie conectado)".to_string()] } else { v.usuarios.clone() };
+            let items = if v.usuarios.is_empty() {
+                vec!["(nadie conectado)".to_string()]
+            } else {
+                v.usuarios.clone()
+            };
             if !self.ui.windows {
                 // La lista desplegada tapa los botones de abajo.
                 self.ui.rect(d, Color::new(0.04, 0.04, 0.05, 1.0));
@@ -357,7 +452,11 @@ impl App {
             }
             return;
         }
-        let titulo = if nick.is_empty() || !bt.comando.contains("{n}") { bt.texto.to_string() } else { format!("{} a {nick}", bt.texto) };
+        let titulo = if nick.is_empty() || !bt.comando.contains("{n}") {
+            bt.texto.to_string()
+        } else {
+            format!("{} a {nick}", bt.texto)
+        };
         self.v.pregunta = Some(VPregunta {
             titulo,
             pasos: bt.pasos.iter().map(|s| s.to_string()).collect(),
@@ -371,7 +470,9 @@ impl App {
 
     /// `InputBox`: un texto, un campo y Aceptar / Cancelar; uno por cada paso de la pregunta.
     pub fn v_pregunta(&mut self) {
-        let Some(mut p) = self.v.pregunta.take() else { return };
+        let Some(mut p) = self.v.pregunta.take() else {
+            return;
+        };
         let a = centrado(360.0, 112.0);
         if self.ventana(a, &p.titulo) {
             self.ui.foco = None;
@@ -379,13 +480,29 @@ impl App {
         }
         let paso = p.respuestas.len().min(p.pasos.len().saturating_sub(1));
         let texto = p.pasos.get(paso).cloned().unwrap_or_default();
-        for (i, l) in self.ui.envolver(&texto, 255.0, 11.0).iter().enumerate().take(4) {
-            self.ui.texto(l, a.x + 10.0, a.y + 10.0 + i as f32 * 14.0, 11.0, BLACK);
+        for (i, l) in self
+            .ui
+            .envolver(&texto, 255.0, 11.0)
+            .iter()
+            .enumerate()
+            .take(4)
+        {
+            self.ui
+                .texto(l, a.x + 10.0, a.y + 10.0 + i as f32 * 14.0, 11.0, BLACK);
         }
         let aceptar = self.ui.boton(sub(a, 278.0, 8.0, 74.0, 23.0), "Aceptar");
         let cancelar = self.ui.boton(sub(a, 278.0, 36.0, 74.0, 23.0), "Cancelar") || self.ui.escape;
         self.ui.foco = Some(ui::id("pregunta"));
-        let enter = self.ui.campo("pregunta", sub(a, 10.0, 80.0, 342.0, 21.0), &mut p.actual, OpcCampo { clave: false, max: 200, solo_numeros: false });
+        let enter = self.ui.campo(
+            "pregunta",
+            sub(a, 10.0, 80.0, 342.0, 21.0),
+            &mut p.actual,
+            OpcCampo {
+                clave: false,
+                max: 200,
+                solo_numeros: false,
+            },
+        );
         if cancelar {
             self.ui.escape = false;
             self.ui.enter = false;
@@ -410,7 +527,10 @@ impl App {
             self.ui.foco = None;
             let comando = armar(&p.plantilla, "", &p.respuestas);
             match p.confirmar {
-                Some(t) => self.v.confirmar = Some((armar(&t, "", &p.respuestas), AlConfirmar::Comando(comando))),
+                Some(t) => {
+                    self.v.confirmar =
+                        Some((armar(&t, "", &p.respuestas), AlConfirmar::Comando(comando)))
+                }
                 None => self.comando(&comando),
             }
             return;
@@ -421,8 +541,13 @@ impl App {
     /// `MsgBox ... vbYesNo`: Aceptar / Cancelar, con el panel oscuro de los avisos (C-195;
     /// antes `preg.jpg` en la clásica y una ventana "Atención" en la nueva).
     pub fn v_confirmar(&mut self) {
-        let Some((texto, accion)) = self.v.confirmar.take() else { return };
-        self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.35));
+        let Some((texto, accion)) = self.v.confirmar.take() else {
+            return;
+        };
+        self.ui.rect(
+            r(0.0, 0.0, ui::ANCHO, ui::ALTO),
+            Color::new(0.0, 0.0, 0.0, 0.35),
+        );
         // Sólo con el botón: el Enter que escribió el comando llega en este mismo cuadro.
         let b = self.dialogo_oscuro(None, &texto, &["Aceptar", "Cancelar"]);
         let (si, no) = (b == Some(0), b == Some(1));
@@ -445,7 +570,9 @@ impl App {
     /// `frmCambiaMotd` (345×361): el texto, los ocho colores, negrita / cursiva y Aceptar, que
     /// manda `SetMOTD`.
     pub fn v_motd(&mut self) {
-        let Some(mut v) = self.v.motd.take() else { return };
+        let Some(mut v) = self.v.motd.take() else {
+            return;
+        };
         let a = centrado(345.0, 361.0);
         if self.ventana(a, "\"ZMOTD\"") || self.ui.escape {
             self.ui.escape = false;
@@ -453,19 +580,39 @@ impl App {
             return;
         }
         let nota = "No olvides agregar los colores al final de cada línea (ver tabla de abajo)";
-        for (i, l) in self.ui.envolver(nota, 297.0, 11.0).iter().enumerate().take(2) {
-            self.ui.texto_centrado(l, a.x + 172.0, a.y + 5.0 + i as f32 * 14.0, 11.0, BLACK);
+        for (i, l) in self
+            .ui
+            .envolver(nota, 297.0, 11.0)
+            .iter()
+            .enumerate()
+            .take(2)
+        {
+            self.ui
+                .texto_centrado(l, a.x + 172.0, a.y + 5.0 + i as f32 * 14.0, 11.0, BLACK);
         }
-        self.ui.campo_multilinea("motd.texto", sub(a, 24.0, 44.0, 297.0, 161.0), &mut v.texto, 1000);
+        self.ui.campo_multilinea(
+            "motd.texto",
+            sub(a, 24.0, 44.0, 297.0, 161.0),
+            &mut v.texto,
+            1000,
+        );
         for (k, (nombre, codigo)) in COLORES_MOTD.iter().enumerate() {
-            let caja = sub(a, 40.0 + (k % 4) as f32 * 64.0, 216.0 + (k / 4) as f32 * 40.0, 57.0, 25.0);
+            let caja = sub(
+                a,
+                40.0 + (k % 4) as f32 * 64.0,
+                216.0 + (k / 4) as f32 * 40.0,
+                57.0,
+                25.0,
+            );
             if self.ui.boton(caja, nombre) {
                 v.texto += &format!("{codigo}~{}~{}", v.negrita as u8, v.cursiva as u8);
                 self.ui.foco = Some(ui::id("motd.texto"));
             }
         }
-        self.ui.casilla(a.x + 72.0, a.y + 289.0, "Negrita", &mut v.negrita);
-        self.ui.casilla(a.x + 192.0, a.y + 289.0, "Cursiva", &mut v.cursiva);
+        self.ui
+            .casilla(a.x + 72.0, a.y + 289.0, "Negrita", &mut v.negrita);
+        self.ui
+            .casilla(a.x + 192.0, a.y + 289.0, "Cursiva", &mut v.cursiva);
         if self.ui.boton(sub(a, 40.0, 320.0, 257.0, 25.0), "Aceptar") {
             let texto = motd_para_enviar(&v.texto);
             match validar_motd(&texto) {
@@ -489,9 +636,15 @@ mod tests {
     fn comandos_del_panel() {
         let r = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
         assert_eq!(armar("/IRA {n}", "Pepe", &[]), "/IRA Pepe");
-        assert_eq!(armar("/CARCEL Pepe@{0}@{1}", "", &r(&["insultos", "10"])), "/CARCEL Pepe@insultos@10");
+        assert_eq!(
+            armar("/CARCEL Pepe@{0}@{1}", "", &r(&["insultos", "10"])),
+            "/CARCEL Pepe@insultos@10"
+        );
         assert_eq!(armar("/CHATCOLOR {0}", "", &r(&[""])), "/CHATCOLOR");
-        assert_eq!(armar("¿Seguro desea crear el objeto {0}?", "", &r(&["12"])), "¿Seguro desea crear el objeto 12?");
+        assert_eq!(
+            armar("¿Seguro desea crear el objeto {0}?", "", &r(&["12"])),
+            "¿Seguro desea crear el objeto 12?"
+        );
     }
 
     /// Las solapas medievales llenan justo el marco (265 px, pisándose 1 px), nunca se salen
@@ -515,30 +668,60 @@ mod tests {
     fn botones_del_panel() {
         assert!(BOTONES.len() >= 75, "faltan botones: {}", BOTONES.len());
         for (i, a) in BOTONES.iter().enumerate() {
-            assert!(a.comando.starts_with(a.texto.split(' ').next().unwrap()), "{}", a.texto);
-            assert!(a.x >= 0 && a.x + a.w <= 3975, "{} se sale a lo ancho", a.texto);
-            assert!(a.y + a.h <= ALTO_SOLAPA[a.solapa as usize], "{} se sale a lo alto", a.texto);
+            assert!(
+                a.comando.starts_with(a.texto.split(' ').next().unwrap()),
+                "{}",
+                a.texto
+            );
+            assert!(
+                a.x >= 0 && a.x + a.w <= 3975,
+                "{} se sale a lo ancho",
+                a.texto
+            );
+            assert!(
+                a.y + a.h <= ALTO_SOLAPA[a.solapa as usize],
+                "{} se sale a lo alto",
+                a.texto
+            );
             let n = a.pasos.len();
             for k in 0..3 {
-                assert_eq!(a.comando.contains(&format!("{{{k}}}")), k < n, "{}: pasos y comando no coinciden", a.texto);
+                assert_eq!(
+                    a.comando.contains(&format!("{{{k}}}")),
+                    k < n,
+                    "{}: pasos y comando no coinciden",
+                    a.texto
+                );
             }
             for o in &BOTONES[i + 1..] {
-                let separados = a.solapa != o.solapa || a.x + a.w <= o.x || o.x + o.w <= a.x || a.y + a.h <= o.y || o.y + o.h <= a.y;
+                let separados = a.solapa != o.solapa
+                    || a.x + a.w <= o.x
+                    || o.x + o.w <= a.x
+                    || a.y + a.h <= o.y
+                    || o.y + o.h <= a.y;
                 assert!(separados, "{} pisa a {}", a.texto, o.texto);
             }
         }
         // Los de la solapa Player son los únicos que usan el nick.
-        assert!(BOTONES.iter().all(|b| (b.solapa == S_JUGADOR) == b.comando.contains("{n}")));
+        assert!(BOTONES
+            .iter()
+            .all(|b| (b.solapa == S_JUGADOR) == b.comando.contains("{n}")));
     }
 
     #[test]
     fn panel_entra_en_pantalla() {
         for s in 0..SOLAPAS.len() {
             // Marco + solapas + Cerrar + la barra de título medieval (30) y el borde.
-            assert!(alto_marco(s) + 63.0 + 36.0 <= 600.0, "la solapa {s} no entra");
+            assert!(
+                alto_marco(s) + 63.0 + 36.0 <= 600.0,
+                "la solapa {s} no entra"
+            );
         }
         // Las filas de Player siguen sin tocarse (21 px de alto cada botón).
-        let mut ys: Vec<f32> = BOTONES.iter().filter(|b| b.solapa == S_JUGADOR).map(|b| y_control(S_JUGADOR as usize, b.y)).collect();
+        let mut ys: Vec<f32> = BOTONES
+            .iter()
+            .filter(|b| b.solapa == S_JUGADOR)
+            .map(|b| y_control(S_JUGADOR as usize, b.y))
+            .collect();
         ys.sort_by(|a, b| a.partial_cmp(b).unwrap());
         ys.dedup();
         assert!(ys.windows(2).all(|w| w[1] - w[0] >= 21.0), "{ys:?}");
@@ -552,7 +735,10 @@ mod tests {
         assert_eq!(validar_motd("uno~1~1~1~1~1\nsin colores"), Err(2));
         assert_eq!(validar_motd("faltan~1~1~1"), Err(1));
         assert_eq!(validar_motd("sobra~1~1~1~1~1~1"), Err(1));
-        assert_eq!(motd_para_enviar("a~1~1~1~1~1\nb~1~1~1~0~0\n\n"), "a~1~1~1~1~1\r\nb~1~1~1~0~0");
+        assert_eq!(
+            motd_para_enviar("a~1~1~1~1~1\nb~1~1~1~0~0\n\n"),
+            "a~1~1~1~1~1\r\nb~1~1~1~0~0"
+        );
         assert_eq!(motd_para_enviar("a\r\nb"), "a\r\nb");
     }
 }

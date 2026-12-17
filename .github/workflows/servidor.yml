@@ -105,9 +105,10 @@ jobs:
           cd server-rs
           cargo build --release --locked -q -p ao-publicar
           # Íconos nuevos subidos con el editor de datos (cliente-editado/): se copian los .bmp y
-          # se dan de alta en Init/graficos.ind y Init/minimap.dat. Si falla, el parche sale sin
+          # se dan de alta en Init/graficos.ind y Init/minimap.dat; los sonidos nuevos
+          # (cliente-editado/WAV/<n>.wav, D-436) van a Recursos/WAV/. Si falla, el parche sale sin
           # ellos (los objetos que los usan se ven sin ícono) y queda el aviso.
-          if [ -f ../cliente-editado/graficos-nuevos.txt ]; then
+          if [ -f ../cliente-editado/graficos-nuevos.txt ] || [ -d ../cliente-editado/WAV ]; then
             target/release/ao-publicar graficos-nuevos --cliente ../cliente-publicar --nuevos ../cliente-editado \
               || echo "::warning::No se pudieron agregar los gráficos nuevos de cliente-editado/."
           fi

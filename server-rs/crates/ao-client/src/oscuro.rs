@@ -31,7 +31,11 @@ impl Ui {
     /// Tablas de madera repetidas 1:1 en `a` (o un degradé oscuro si no está la textura).
     fn madera(&self, a: R) {
         let Some(t) = &self.madera else {
-            self.rect_degradado(a, Color::new(0.14, 0.11, 0.08, 0.98), Color::new(0.06, 0.05, 0.04, 0.98));
+            self.rect_degradado(
+                a,
+                Color::new(0.14, 0.11, 0.08, 0.98),
+                Color::new(0.06, 0.05, 0.04, 0.98),
+            );
             return;
         };
         let (tw, th) = (t.width(), t.height());
@@ -59,13 +63,21 @@ impl Ui {
     fn rombo_dorado(&self, cx: f32, cy: f32, rad: f32) {
         self.rombo(cx, cy, rad + 1.2, Color::new(0.05, 0.03, 0.01, 0.95));
         self.rombo(cx, cy, rad, O_DORADO);
-        self.rombo(cx - rad * 0.22, cy - rad * 0.22, rad * 0.45, Color::new(1.0, 0.93, 0.70, 0.85));
+        self.rombo(
+            cx - rad * 0.22,
+            cy - rad * 0.22,
+            rad * 0.45,
+            Color::new(1.0, 0.93, 0.70, 0.85),
+        );
     }
 
     /// El panel oscuro: sombra, madera, orillas sombreadas, marco dorado doble y rombos en las
     /// esquinas. `a` es el rectángulo exterior.
     pub fn panel_oscuro(&self, a: R) {
-        self.rect(r(a.x + 4.0, a.y + 5.0, a.w, a.h), Color::new(0.0, 0.0, 0.0, 0.50));
+        self.rect(
+            r(a.x + 4.0, a.y + 5.0, a.w, a.h),
+            Color::new(0.0, 0.0, 0.0, 0.50),
+        );
         self.madera(a);
         // Orillas más oscuras (viñeta).
         let v = 22.0f32.min(a.h / 3.0);
@@ -79,11 +91,22 @@ impl Ui {
         self.borde(a, Color::new(0.02, 0.01, 0.0, 1.0));
         self.borde(r(a.x + 1.0, a.y + 1.0, a.w - 2.0, a.h - 2.0), O_DORADO);
         self.borde(r(a.x + 2.0, a.y + 2.0, a.w - 4.0, a.h - 4.0), O_DORADO_OSC);
-        self.borde(r(a.x + 3.0, a.y + 3.0, a.w - 6.0, a.h - 6.0), Color::new(0.0, 0.0, 0.0, 0.85));
+        self.borde(
+            r(a.x + 3.0, a.y + 3.0, a.w - 6.0, a.h - 6.0),
+            Color::new(0.0, 0.0, 0.0, 0.85),
+        );
         let i = r(a.x + 6.0, a.y + 6.0, a.w - 12.0, a.h - 12.0);
         self.borde(i, Color::new(0.70, 0.55, 0.28, 0.55));
-        self.borde(r(i.x + 1.0, i.y + 1.0, i.w - 2.0, i.h - 2.0), Color::new(0.0, 0.0, 0.0, 0.45));
-        for (x, y) in [(a.x + 4.0, a.y + 4.0), (a.x + a.w - 4.0, a.y + 4.0), (a.x + 4.0, a.y + a.h - 4.0), (a.x + a.w - 4.0, a.y + a.h - 4.0)] {
+        self.borde(
+            r(i.x + 1.0, i.y + 1.0, i.w - 2.0, i.h - 2.0),
+            Color::new(0.0, 0.0, 0.0, 0.45),
+        );
+        for (x, y) in [
+            (a.x + 4.0, a.y + 4.0),
+            (a.x + a.w - 4.0, a.y + 4.0),
+            (a.x + 4.0, a.y + a.h - 4.0),
+            (a.x + a.w - 4.0, a.y + a.h - 4.0),
+        ] {
             self.rombo_dorado(x, y, 4.5);
         }
     }
@@ -111,8 +134,16 @@ impl Ui {
         let g = 1.0;
         self.degradado_h(r(cx - mitad, y, mitad - 6.0, g), nada, c);
         self.degradado_h(r(cx + 6.0, y, mitad - 6.0, g), c, nada);
-        self.degradado_h(r(cx - mitad, y + g, mitad - 6.0, g), Color::new(0.0, 0.0, 0.0, 0.0), Color::new(0.0, 0.0, 0.0, 0.6));
-        self.degradado_h(r(cx + 6.0, y + g, mitad - 6.0, g), Color::new(0.0, 0.0, 0.0, 0.6), Color::new(0.0, 0.0, 0.0, 0.0));
+        self.degradado_h(
+            r(cx - mitad, y + g, mitad - 6.0, g),
+            Color::new(0.0, 0.0, 0.0, 0.0),
+            Color::new(0.0, 0.0, 0.0, 0.6),
+        );
+        self.degradado_h(
+            r(cx + 6.0, y + g, mitad - 6.0, g),
+            Color::new(0.0, 0.0, 0.0, 0.6),
+            Color::new(0.0, 0.0, 0.0, 0.0),
+        );
         self.rombo_dorado(cx, y + 0.5, 3.5);
     }
 
@@ -140,17 +171,39 @@ impl Ui {
     }
 
     /// Dibuja el botón oscuro (sin manejar el clic).
-    pub fn dibujar_boton_oscuro(&self, a: R, texto: &str, habilitado: bool, hover: bool, abajo: bool) {
+    pub fn dibujar_boton_oscuro(
+        &self,
+        a: R,
+        texto: &str,
+        habilitado: bool,
+        hover: bool,
+        abajo: bool,
+    ) {
         let (c1, c2) = if !habilitado {
-            (Color::new(0.13, 0.12, 0.11, 0.95), Color::new(0.07, 0.07, 0.06, 0.95))
+            (
+                Color::new(0.13, 0.12, 0.11, 0.95),
+                Color::new(0.07, 0.07, 0.06, 0.95),
+            )
         } else if abajo {
-            (Color::new(0.07, 0.05, 0.03, 1.0), Color::new(0.20, 0.15, 0.08, 1.0))
+            (
+                Color::new(0.07, 0.05, 0.03, 1.0),
+                Color::new(0.20, 0.15, 0.08, 1.0),
+            )
         } else if hover {
-            (Color::new(0.36, 0.27, 0.13, 1.0), Color::new(0.14, 0.10, 0.05, 1.0))
+            (
+                Color::new(0.36, 0.27, 0.13, 1.0),
+                Color::new(0.14, 0.10, 0.05, 1.0),
+            )
         } else {
-            (Color::new(0.24, 0.18, 0.10, 1.0), Color::new(0.08, 0.06, 0.04, 1.0))
+            (
+                Color::new(0.24, 0.18, 0.10, 1.0),
+                Color::new(0.08, 0.06, 0.04, 1.0),
+            )
         };
-        self.rect(r(a.x + 1.0, a.y + 2.0, a.w, a.h), Color::new(0.0, 0.0, 0.0, 0.45));
+        self.rect(
+            r(a.x + 1.0, a.y + 2.0, a.w, a.h),
+            Color::new(0.0, 0.0, 0.0, 0.45),
+        );
         self.rect_degradado(a, c1, c2);
         self.borde(a, Color::new(0.03, 0.02, 0.01, 1.0));
         let marco = if !habilitado {
@@ -163,12 +216,30 @@ impl Ui {
         let i = r(a.x + 1.0, a.y + 1.0, a.w - 2.0, a.h - 2.0);
         self.borde(i, marco);
         // Brillo de arriba (o sombra si está apretado).
-        let brillo = if abajo { Color::new(0.0, 0.0, 0.0, 0.5) } else { Color::new(1.0, 0.90, 0.65, if hover { 0.40 } else { 0.22 }) };
+        let brillo = if abajo {
+            Color::new(0.0, 0.0, 0.0, 0.5)
+        } else {
+            Color::new(1.0, 0.90, 0.65, if hover { 0.40 } else { 0.22 })
+        };
         self.rect(r(i.x + 1.0, i.y + 1.0, i.w - 2.0, 1.0), brillo);
         let tam = if a.h < 20.0 { 11.0 } else { 12.5 };
-        let col = if !habilitado { O_APAGADO } else if hover { Color::new(1.0, 0.92, 0.70, 1.0) } else { O_TITULO };
+        let col = if !habilitado {
+            O_APAGADO
+        } else if hover {
+            Color::new(1.0, 0.92, 0.70, 1.0)
+        } else {
+            O_TITULO
+        };
         let d = if abajo { 1.0 } else { 0.0 };
-        self.texto_caja(texto, r(a.x + 3.0 + d, a.y + d, a.w - 6.0, a.h), Alin::Centro, tam, col, true, Trazo::Sombra);
+        self.texto_caja(
+            texto,
+            r(a.x + 3.0 + d, a.y + d, a.w - 6.0, a.h),
+            Alin::Centro,
+            tam,
+            col,
+            true,
+            Trazo::Sombra,
+        );
     }
 }
 
@@ -192,8 +263,17 @@ pub fn medidas_dialogo(lineas: usize, con_titulo: bool) -> MedidasDialogo {
     let arriba = if con_titulo { 50.0 } else { 26.0 };
     let texto_h = (lineas.max(1) as f32 * DIALOGO_RENGLON).max(34.0);
     let h = arriba + texto_h + 18.0 + 28.0 + 20.0;
-    let caja = r(((800.0 - w) / 2.0).round(), ((600.0 - h) / 2.0).round(), w, h);
-    MedidasDialogo { caja, texto_y: caja.y + arriba, botones_y: caja.y + h - 20.0 - 28.0 }
+    let caja = r(
+        ((800.0 - w) / 2.0).round(),
+        ((600.0 - h) / 2.0).round(),
+        w,
+        h,
+    );
+    MedidasDialogo {
+        caja,
+        texto_y: caja.y + arriba,
+        botones_y: caja.y + h - 20.0 - 28.0,
+    }
 }
 
 impl crate::app::App {
@@ -204,16 +284,46 @@ impl crate::app::App {
     pub fn ventana_oscura(&mut self, a: R, titulo: &str) -> (bool, f32) {
         self.zonas.push(a);
         self.ui.panel_oscuro(a);
-        let y = self.ui.titulo_oscuro(titulo, a.x + a.w / 2.0, a.y + 14.0, a.w - 90.0);
+        let y = self
+            .ui
+            .titulo_oscuro(titulo, a.x + a.w / 2.0, a.y + 14.0, a.w - 90.0);
         let x = r(a.x + a.w - 30.0, a.y + 13.0, 18.0, 18.0);
         let hover = x.contiene(self.ui.mouse);
-        self.ui.rect(x, if hover { Color::new(0.45, 0.10, 0.05, 0.95) } else { Color::new(0.0, 0.0, 0.0, 0.45) });
-        self.ui.borde(x, if hover { Color::new(1.0, 0.84, 0.48, 1.0) } else { O_DORADO_OSC });
+        self.ui.rect(
+            x,
+            if hover {
+                Color::new(0.45, 0.10, 0.05, 0.95)
+            } else {
+                Color::new(0.0, 0.0, 0.0, 0.45)
+            },
+        );
+        self.ui.borde(
+            x,
+            if hover {
+                Color::new(1.0, 0.84, 0.48, 1.0)
+            } else {
+                O_DORADO_OSC
+            },
+        );
         let g = 1.6f32.max(1.5 / self.ui.escala);
         let c = if hover { WHITE } else { O_DORADO };
         let (cx, cy, m) = (x.x + x.w / 2.0, x.y + x.h / 2.0, 4.5);
-        draw_line(self.ui.x(cx - m), self.ui.y(cy - m), self.ui.x(cx + m), self.ui.y(cy + m), g * self.ui.escala, c);
-        draw_line(self.ui.x(cx - m), self.ui.y(cy + m), self.ui.x(cx + m), self.ui.y(cy - m), g * self.ui.escala, c);
+        draw_line(
+            self.ui.x(cx - m),
+            self.ui.y(cy - m),
+            self.ui.x(cx + m),
+            self.ui.y(cy + m),
+            g * self.ui.escala,
+            c,
+        );
+        draw_line(
+            self.ui.x(cx - m),
+            self.ui.y(cy + m),
+            self.ui.x(cx + m),
+            self.ui.y(cy - m),
+            g * self.ui.escala,
+            c,
+        );
         let mut cerro = false;
         if hover && self.ui.click && !self.ui.click_usado {
             self.ui.click_usado = true;
@@ -235,16 +345,30 @@ impl crate::app::App {
 
     /// Etiqueta de un campo del panel oscuro.
     pub fn etiqueta_oscura(&self, s: &str, x: f32, y: f32) {
-        self.ui.texto_caja(s, r(x, y, 400.0, 15.0), Alin::Izq, 12.0, O_TITULO, true, Trazo::Sombra);
+        self.ui.texto_caja(
+            s,
+            r(x, y, 400.0, 15.0),
+            Alin::Izq,
+            12.0,
+            O_TITULO,
+            true,
+            Trazo::Sombra,
+        );
     }
 
     /// Recuadro de aviso sobre el panel oscuro: `tipo` 0 = error, 1 = éxito, 2 = información.
     /// Devuelve el alto usado.
     pub fn aviso_oscuro(&self, m: &str, a: R, tipo: u8) -> f32 {
         let (fondo, borde) = match tipo {
-            1 => (Color::new(0.05, 0.22, 0.07, 0.88), Color::new(0.45, 0.85, 0.40, 0.9)),
+            1 => (
+                Color::new(0.05, 0.22, 0.07, 0.88),
+                Color::new(0.45, 0.85, 0.40, 0.9),
+            ),
             2 => (Color::new(0.06, 0.06, 0.05, 0.85), O_DORADO_OSC),
-            _ => (Color::new(0.30, 0.05, 0.03, 0.88), Color::new(0.95, 0.45, 0.30, 0.9)),
+            _ => (
+                Color::new(0.30, 0.05, 0.03, 0.88),
+                Color::new(0.95, 0.45, 0.30, 0.9),
+            ),
         };
         let lineas = self.ui.envolver(m, a.w - 16.0, 12.0);
         let lineas: Vec<&String> = lineas.iter().take(3).collect();
@@ -254,15 +378,32 @@ impl crate::app::App {
         self.ui.borde(caja, borde);
         let y0 = caja.y + ((h - lineas.len() as f32 * 15.0) / 2.0).round();
         for (i, l) in lineas.iter().enumerate() {
-            let col = if tipo == 2 { O_TEXTO } else { Color::new(1.0, 0.93, 0.86, 1.0) };
-            self.ui.texto_caja(l, r(caja.x + 8.0, y0 + i as f32 * 15.0, caja.w - 16.0, 15.0), Alin::Centro, 12.0, col, tipo != 2, Trazo::Sombra);
+            let col = if tipo == 2 {
+                O_TEXTO
+            } else {
+                Color::new(1.0, 0.93, 0.86, 1.0)
+            };
+            self.ui.texto_caja(
+                l,
+                r(caja.x + 8.0, y0 + i as f32 * 15.0, caja.w - 16.0, 15.0),
+                Alin::Centro,
+                12.0,
+                col,
+                tipo != 2,
+                Trazo::Sombra,
+            );
         }
         h
     }
 
     /// Diálogo con el panel oscuro: título opcional, el texto centrado y una fila de botones
     /// oscuros. Devuelve el índice del botón apretado.
-    pub fn dialogo_oscuro(&mut self, titulo: Option<&str>, texto: &str, botones: &[&str]) -> Option<usize> {
+    pub fn dialogo_oscuro(
+        &mut self,
+        titulo: Option<&str>,
+        texto: &str,
+        botones: &[&str],
+    ) -> Option<usize> {
         let lineas = self.ui.envolver(texto, DIALOGO_TEXTO_W, DIALOGO_LETRA);
         // Muy largo: los renglones de más se cortan (no pasa con los avisos del juego).
         let lineas: Vec<String> = lineas.into_iter().take(16).collect();
@@ -271,14 +412,28 @@ impl crate::app::App {
         self.zonas.push(a);
         self.ui.panel_oscuro(a);
         if let Some(t) = titulo {
-            self.ui.titulo_oscuro(t, a.x + a.w / 2.0, a.y + 14.0, a.w - 70.0);
+            self.ui
+                .titulo_oscuro(t, a.x + a.w / 2.0, a.y + 14.0, a.w - 70.0);
         }
         let alto_texto = lineas.len() as f32 * DIALOGO_RENGLON;
         let caja_texto = (m.botones_y - 18.0) - m.texto_y;
         let y0 = m.texto_y + ((caja_texto - alto_texto) / 2.0).max(0.0).round();
         for (i, l) in lineas.iter().enumerate() {
-            let c = r(a.x + 22.0, y0 + i as f32 * DIALOGO_RENGLON, DIALOGO_TEXTO_W, DIALOGO_RENGLON);
-            self.ui.texto_caja(l, c, Alin::Centro, DIALOGO_LETRA, O_TEXTO, false, Trazo::Sombra);
+            let c = r(
+                a.x + 22.0,
+                y0 + i as f32 * DIALOGO_RENGLON,
+                DIALOGO_TEXTO_W,
+                DIALOGO_RENGLON,
+            );
+            self.ui.texto_caja(
+                l,
+                c,
+                Alin::Centro,
+                DIALOGO_LETRA,
+                O_TEXTO,
+                false,
+                Trazo::Sombra,
+            );
         }
         let n = botones.len().max(1) as f32;
         let bw = if botones.len() > 1 { 118.0 } else { 128.0 };
@@ -287,7 +442,10 @@ impl crate::app::App {
         let mut x = a.x + (a.w - total) / 2.0;
         let mut res = None;
         for (i, b) in botones.iter().enumerate() {
-            if self.ui.boton_oscuro(r(x.round(), m.botones_y, bw, 28.0), b, true) {
+            if self
+                .ui
+                .boton_oscuro(r(x.round(), m.botones_y, bw, 28.0), b, true)
+            {
                 res = Some(i);
             }
             x += bw + sep;
@@ -308,8 +466,17 @@ mod tests {
             let mut alto = 0.0;
             for n in [1, 2, 5, 16] {
                 let m = medidas_dialogo(n, con_titulo);
-                assert!(m.caja.x >= 0.0 && m.caja.y >= 0.0 && m.caja.x + m.caja.w <= 800.0 && m.caja.y + m.caja.h <= 600.0, "{n}");
-                assert!(m.texto_y + n as f32 * DIALOGO_RENGLON <= m.botones_y - 10.0, "{n}");
+                assert!(
+                    m.caja.x >= 0.0
+                        && m.caja.y >= 0.0
+                        && m.caja.x + m.caja.w <= 800.0
+                        && m.caja.y + m.caja.h <= 600.0,
+                    "{n}"
+                );
+                assert!(
+                    m.texto_y + n as f32 * DIALOGO_RENGLON <= m.botones_y - 10.0,
+                    "{n}"
+                );
                 assert!(m.caja.h >= alto);
                 alto = m.caja.h;
             }

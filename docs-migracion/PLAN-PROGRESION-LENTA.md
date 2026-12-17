@@ -72,19 +72,19 @@ primero lo de tienda (1–40), después lo que agrega lo fabricado (Sacro, 30–
 
 | arquetipo | lugar | tienda (1–40) | Sacro (30–50) |
 |---|---|---|---|
-| Magia pura (Mago, Nigromante, Druida, Bardo) | túnica | 1 6 9 12 16 20 23 25 28 30 33 35 38 40 | 30 35 40 45 50 |
-| | gorro / casco | 6 9 12 16 18 21 24 27 30 33 35 38 40 | 30 35 40 45 |
-| | báculo (DM) / daga (Bardo) | 6 9 12 16 18 21 24 27 30 33 35 38 40 | 35 40 45 |
+| Magia pura (Mago, Nigromante, Druida, Bardo) | túnica | 1 6 9 12 16 20 23 25 28 30 33 35 38 40 | 30 31 35 38 40 41 43 45 50 (Druida: 30 35 40 45 50) |
+| | gorro / casco | 6 9 12 16 18 21 24 27 30 33 35 38 40 | 30 31 35 38 40 41 43 45 46 (Nigromante: 30 33 36 41 46) |
+| | báculo (DM) / daga (Bardo) | 6 9 12 16 18 21 24 27 30 33 35 38 40 | báculo 31 35 38 40 41 43 45 46; daga 30 35 40 41 45 46 |
 | Clérigo | cuerpo | 1 6 8 12 13 15 18 20 23 25 28 30 33 35 38 40 | 30 34 38 42 45 |
-| | casco / escudo | 6 9 12 16 18 21 24 27 30 33 35 38 40 | 30 33 36 40 42 45 50 |
-| | maza | 1 6 9 12 15 17 20 23 25 28 33 35 38 40 | 30 35 40 45 |
-| Cuerpo a cuerpo (Guerrero, Gladiador, Mercenario, Paladín) | cuerpo | 1 6 8 10 13 15 18 20 23 25 28 30 33 35 38 40 | 30 34 38 40–46 50 |
-| | casco | 6 9 12 16 18 21 24 27 30 33 35 38 40 | 30 33 36 40 42 45 50 |
-| | escudo | 1 2 6 9 12 16 18 21 24 27 30 33 35 38 40 | 30 34 38 42 44 47 50 |
-| | arma | 1 6 9 10 12 15 16 20 23 25 28 30 35 38 40 | 28 30 32 35 40 43 45 |
-| Asesino / Ladrón | cuerpo | 1 6 8 10 13 15 18 20 23 25 28 30 33 35 38 40 | 30 35 40 43 45 |
-| | daga | 1 6 9 12 16 18 21 24 27 30 33 35 38 40 | 30 35 40 45 |
-| Cazador | arco | 1 6 10 13 16 19 22 25 28 31 34 37 40 | 45 |
+| | casco / escudo | 6 9 12 16 18 21 24 27 30 33 35 38 40 | casco 30 31 33 36 38 40 42 43 45 46 50; escudo 30 31 34 38 41 42 43 47 50 |
+| | maza | 1 6 9 12 15 17 20 23 25 28 33 35 38 40 | 30 31 35 40 41 45 46 |
+| Cuerpo a cuerpo (Guerrero, Gladiador, Mercenario, Paladín) | cuerpo | 1 6 8 10 13 15 18 20 23 25 28 30 33 35 38 40 | 30 31 34 38 40–46 50 |
+| | casco | 6 9 12 16 18 21 24 27 30 33 35 38 40 | 30 31 33 36 38 40 42 43 45 46 50 |
+| | escudo | 1 2 6 9 12 16 18 21 24 27 30 33 35 38 40 | 30 31 34 38 41 42 43 44 47 50 |
+| | arma | 1 6 9 10 12 15 16 20 23 25 28 30 35 38 40 | 28 30 31 32 35 40 41 43 45 46 |
+| Asesino / Ladrón | cuerpo | 1 6 8 10 13 15 18 20 23 25 28 30 33 35 38 40 | 30 31 35 38 40 41 43 45 46 |
+| | daga | 1 6 9 12 16 18 21 24 27 30 33 35 38 40 | 30 35 40 41 45 46 |
+| Cazador | arco | 1 6 10 13 16 19 22 25 28 31 34 37 40 | 31 36 41 43 46 |
 | | flechas | 1 6 9 12 15 18 21 24 | — |
 
 Las armaduras de cuerpo tienen siempre su versión **(Bajos)** con la misma defensa (test
@@ -230,7 +230,7 @@ Objetos 1615–1718, 1761–1763 y el set Glacial 1764–1766 (D-434; los de tie
 | 1690 | Daga de Mithril | arma | todas | 40 | 14–17 | $2.600 | Sacro: herrería 96 (300 LingH, 80 LingP, 30 LingO) |
 | 1691 | Maza Sagrada | arma | Clérigo, Guerrero, Gladiador, Paladín, Mercenario | 40 | 20–25 | $3.200 | Sacro: herrería 97 (420 LingH, 380 LingP, 100 LingO) |
 | 1692 | Martillo del Juicio | arma | Clérigo, Guerrero, Gladiador, Paladín, Mercenario | 45 | 22–27 | $3.800 | Sacro: herrería 99 (500 LingH, 450 LingP, 300 LingO) |
-| 1693 | Báculo Rúnico (DM +11) | arma | Mago, Druida, Nigromante | 40 | 7–13 | $3.000 | Sacro: herrería 70 (600 LingH, 620 LingP, 60 LingO) |
+| 1693 | Báculo de Runas Mayores (DM +11) | arma | Mago, Druida, Nigromante | 40 | 7–13 | $3.000 | Sacro: herrería 70 (600 LingH, 620 LingP, 60 LingO) |
 | 1694 | Báculo del Archimago (DM +12) | arma | Mago, Druida, Nigromante | 45 | 8–14 | $3.600 | Sacro: herrería 80 (650 LingH, 680 LingP, 120 LingO) |
 | 1695 | Coraza de Escamas de Sierpe | cuerpo | Asesino, Ladrón | 35 | 40–42 | $2.500 | Sacro: herrería 100 (320 LingH, 300 LingP) |
 | 1696 | Coraza de Escamas de Sierpe (Bajos) | cuerpo | Asesino, Ladrón | 35 | 40–42 | $2.500 | Sacro: herrería 100 (320 LingH, 300 LingP) |
@@ -296,3 +296,160 @@ intermedio de nivel 43**, sólo fabricado:
 - El efecto **Estallido Glacial** (FX 55) lo usan **Cometa de hielo** (106, caza del Mago, 34) y
   **Lanza de hielo** (142, PvP del Mago, 25), con el sonido de Dardo de escarcha (WAV 83), en vez de
   la partícula prestada de Tempestad. El balance no cambia.
+
+### El resto del set (D-437)
+
+Pedido del dueño: *"un solo objeto no es un set"*. Se suman siete piezas, también Sacro III de
+nivel 43, sólo fabricadas (ninguna la vende un NPC), con gráficos nuevos (PixelLab sobre el
+cuerpo original, ver GRAFICOS-NUEVOS.md):
+
+| ID | pieza | clases | stats | entre (Sacro anterior → siguiente) | se fabrica |
+|---|---|---|---|---|---|
+| 1767 / 1768 | **Armadura de Placas Glaciales** (y Bajos) | Guerrero, Paladín, Gladiador, Mercenario, Cazador | def. 51–55 | Cotas de Bandas Ocre 42 (50–54) / Dragón Verde (Bajos) → Armadura Escarlata 44 (50–57) / Esmeraldas (Bajos) | herrería 94: 400 hierro + 390 plata + 420 oro |
+| 1769 / 1770 | **Túnica Glacial** (y Bajos) | Mago, Nigromante, Bardo (Druida y Clérigo la pueden vestir, pero no les mejora) | def. 41–45 | Túnica del Velo Arcano (RM +5) 40 (38–42) → Túnica del Archimago 45 (41–46) | sastrería 97: 1.300 p. lobo + 650 p. oso pardo + 520 p. oso polar |
+| 1771 | **Yelmo Glacial** | Guerrero, Paladín, Gladiador, Mercenario, Cazador, Clérigo | def. 40–44 | Casco Legendario 42 (40) → Casco Bifurcado 45 (40–45) | herrería 93: 470 hierro + 300 plata + 150 oro |
+| 1772 | **Gorro Glacial** | Mago, Druida, Bardo | def. 22–25 | Gorro Ígneo 40 (21–24) → Gorro Arcano 45 (25) | sastrería 95: 350 p. lobo + 175 p. oso pardo + 60 p. oso polar |
+| 1773 | **Escudo Glacial** | Guerrero, Paladín, Gladiador, Mercenario, Cazador, Clérigo | def. 21 | Escudo Dual 42 (20) → Escudo de Torre 44 (22) / Escudo Bendecido 47 (Clérigo, Cazador) | herrería 92: 450 hierro + 175 plata + 20 oro |
+| 1774 | **Báculo Glacial (DM +11)** | Mago, Druida, Nigromante | +11 daño mágico, golpe 11–17 | Báculo de Runas Mayores (DM +11) 40 (7–13) → Báculo del Archimago (DM +12) 45 | herrería 75: 620 hierro + 640 plata + 90 oro |
+| 1775 | **Arco Glacial** | Cazador | golpe 18–30 | Arco de Guerra 40 (tienda, 16–23) → Arco Cazademonios 45 (20–60) | carpintería 98: 4.500 madera |
+
+- El escalón del báculo es chico a propósito: el daño mágico sube de a uno por tramo (+11 a 40,
+  +12 a 45), así que el glacial repite el +11 con más golpe. El Clérigo no tiene túnica ni
+  báculo glacial (viste placas Consagradas y su siguiente, la Dorada RM +10, es 46–50: no hay
+  lugar para un 43); el Druida puede vestir la túnica pero su Manto del Bosque Ancestral ya da lo
+  mismo, así que su pieza del set es el gorro y el báculo. El Asesino y el Ladrón tienen las
+  escamas y la espada de D-434.
+- Ninguna pasa al Sacro siguiente de ninguna clase que la usa, ni la supera nada de tienda (test
+  `equipamiento::el_set_glacial_completo_existe_se_fabrica_y_usa_sus_graficos`).
+
+## Sets temáticos: Silvestre, Volcánico, Celestial y Abisal (D-442)
+
+Pedido del dueño: *"no fabriques solo el set glacial, hacé varios, me gustó mucho la idea y el
+nombre"*. Cuatro sets más, repartidos por la escalera fabricada (no amontonados en el 43): cada
+pieza es un escalón real, mejor que la tienda y que todo lo fabricado hasta su nivel y por debajo
+de la próxima mejora fabricada de cada clase que la usa (test
+`equipamiento::los_sets_tematicos_existen_se_fabrican_y_mejoran_la_escalera`). Todo se fabrica
+(herrería, sastrería o carpintería) y no lo vende ningún NPC; los cuerpos tienen su versión
+(Bajos) gemela. Gráficos: PixelLab sobre el cuerpo original y recoloreos (GRAFICOS-NUEVOS.md).
+
+Dónde entra cada uno: Silvestre en el **31** (entre el Sacro del 30 y los del 33–35), Volcánico
+en el **38** (el arco en el 36), Celestial en el **41** (las placas en el 40 y el yelmo en el 42)
+y Abisal en el **46**. Hay piezas que no tienen lugar: la espada y la daga entre 32 y 39 (la
+escalera de tienda y Sacro sube de a medio punto, no entra nada entre dos escalones), la daga
+antes del 40, la túnica y el escudo después del 44 (el Sacro siguiente ya es igual o menor que lo
+que hay): esos sets no las traen.
+
+| set | ID | pieza | clases | nivel | stats | se fabrica |
+|---|---|---|---|---|---|---|
+| Silvestre | 1776 / 1777 | **Armadura de Placas Silvestres** (y Bajos) | Guerrero, Paladín, Gladiador, Mercenario, Cazador | 31 | def. 42–47 | herrería 82: 260 hierro + 220 plata + 180 oro |
+| | 1778 / 1779 | **Túnica Silvestre** (y Bajos) | Mago, Nigromante, Bardo | 31 | def. 35–38 | sastrería 85: 800 p. lobo + 400 p. oso pardo + 200 p. oso polar |
+| | 1780 / 1781 | **Armadura de Cuero Silvestre** (y Bajos) | Asesino, Ladrón | 31 | def. 39–42 | sastrería 86: 650 + 320 + 300 |
+| | 1782 | **Yelmo Silvestre** | Guerrero, Paladín, Gladiador, Mercenario, Cazador, Clérigo | 31 | def. 30–33 | herrería 81: 300 + 180 + 80 |
+| | 1783 | **Gorro Silvestre** | Mago, Clérigo, Druida, Bardo | 31 | def. 20–22 | sastrería 84: 220 + 110 + 30 |
+| | 1784 | **Escudo Silvestre** | las de casco | 31 | def. 15–16 | herrería 80: 280 + 100 + 10 |
+| | 1785 | **Espada Silvestre** | Guerrero, Paladín, Gladiador, Mercenario, Clérigo | 31 | golpe 18–24 | herrería 85: 300 + 250 + 100 |
+| | 1786 | **Báculo Silvestre (DM +6)** | Mago, Druida, Nigromante | 31 | +6 DM, golpe 7–11 | herrería 65: 350 + 380 + 40 |
+| | 1787 | **Arco Silvestre** | Cazador | 31 | golpe 15–25 | carpintería 85: 2.800 madera |
+| Volcánico | 1788 / 1789 | **Armadura de Placas Volcánicas** (y Bajos) | pesadas | 38 | def. 47–51 | herrería 88: 330 + 300 + 300 |
+| | 1790 / 1791 | **Túnica Volcánica** (y Bajos) | Mago, Nigromante, Bardo | 38 | def. 37–40 | sastrería 91: 1.050 + 520 + 330 |
+| | 1792 / 1793 | **Armadura de Cuero Volcánico** (y Bajos) | Asesino, Ladrón | 38 | def. 40–43 | sastrería 92: 850 + 420 + 480 |
+| | 1794 | **Yelmo Volcánico** | las de casco | 38 | def. 37–40 | herrería 88: 400 + 250 + 120 |
+| | 1795 | **Gorro Volcánico** | las de gorro | 38 | def. 21–23 | sastrería 90: 290 + 145 + 45 |
+| | 1796 | **Escudo Volcánico** | las de casco | 38 | def. 18–20 | herrería 87: 380 + 140 + 15 |
+| | 1797 | **Báculo Volcánico (DM +10)** | Mago, Druida, Nigromante | 38 | +10 DM, golpe 12–16 | herrería 72: 520 + 540 + 70 |
+| | 1798 | **Arco Volcánico** | Cazador | 36 | golpe 16–26 | carpintería 91: 3.500 madera |
+| Celestial | 1799 / 1800 | **Armadura de Placas Celestiales** (y Bajos) | pesadas | 40 | def. 49–53 | herrería 91: 360 + 340 + 380 |
+| | 1801 / 1802 | **Túnica Celestial Sagrada** (y Bajos) | Mago, Nigromante, Bardo | 41 | def. 40–43 | sastrería 94: 1.200 + 600 + 420 |
+| | 1803 / 1804 | **Armadura de Cuero Celestial** (y Bajos) | Asesino, Ladrón | 41 | def. 42–44 | sastrería 95: 950 + 470 + 600 |
+| | 1805 | **Yelmo Celestial** | las de casco | 42 | def. 40–42 | herrería 91: 440 + 280 + 140 |
+| | 1806 | **Gorro Celestial** | las de gorro | 41 | def. 22–24 | sastrería 93: 320 + 160 + 55 |
+| | 1807 | **Escudo Celestial** | las de casco | 41 | def. 19–20 | herrería 90: 420 + 160 + 20 |
+| | 1808 | **Espada Celestial** | Guerrero, Paladín, Gladiador, Mercenario, Clérigo | 41 | golpe 20–26 | herrería 95: 420 + 380 + 180 |
+| | 1809 | **Báculo Celestial (DM +11)** | Mago, Druida, Nigromante | 41 | +11 DM, golpe 11–13 | herrería 74: 580 + 600 + 85 |
+| | 1810 | **Arco Celestial** | Cazador | 41 | golpe 18–27 | carpintería 95: 4.000 madera |
+| | 1811 | **Daga Celestial** | Asesino, Ladrón, Bardo | 41 | golpe 14–18 (apuñala) | herrería 96: 320 + 100 + 60 |
+| Abisal | 1812 / 1813 | **Armadura de Placas Abisales** (y Bajos) | pesadas | 46 | def. 54–58 | herrería 97: 450 + 430 + 480 |
+| | 1814 / 1815 | **Armadura de Escamas Abisales** (y Bajos) | Asesino, Ladrón | 46 | def. 43–47 | sastrería 98: 1.100 + 550 + 800 |
+| | 1816 | **Yelmo Abisal** | las de casco | 46 | def. 43–47 | herrería 95: 500 + 340 + 170 |
+| | 1817 | **Gorro Abisal** | las de gorro | 46 | def. 24–28 | sastrería 97: 380 + 190 + 70 |
+| | 1818 | **Espada Abisal** | Guerrero, Paladín, Gladiador, Mercenario, Clérigo | 46 | golpe 23–30 | herrería 99: 480 + 440 + 230 |
+| | 1819 | **Báculo Abisal (DM +12)** | Mago, Druida, Nigromante | 46 | +12 DM, golpe 15–21 | herrería 78: 660 + 680 + 100 |
+| | 1820 | **Arco Abisal** | Cazador | 46 | golpe 34–48 | carpintería 99: 5.000 madera |
+| | 1821 | **Daga Abisal** | Asesino, Ladrón, Bardo | 46 | golpe 15–20 (apuñala) | herrería 98: 360 + 120 + 80 |
+
+- Cada set tiene **gorro** para las clases de gorro (pedido del dueño), además del yelmo; el
+  Gorro Glacial (1772) queda sólo para ellas (antes también lo podían usar Gladiador y
+  Mercenario).
+- El arco ahora tiene escalón fabricado cada 5 niveles: 31, 36, 41, 43, 46 (la tienda no puede
+  superar al Sacro que la clase ya usa, así que un arco fabricado obliga a seguir la escalera
+  fabricada). La espada del Guerrero sigue después del 43 con la Abisal (46).
+
+## Sin huecos en ninguna clase, nombres únicos y armas cazadoras (D-440)
+
+Pedidos del dueño (P-44, P-45, P-46): *"varios tienen el mismo nombre que otro o mismo ícono…
+el guerrero después de nivel 42/43 no tiene arma, no tiene que pasar con ninguno eso… la
+espada matadragones, arco cazademonios y varios más así, pensalos y replanteá eso"*.
+
+**Regla (P-45)**: para cada una de las 18 clases, de 1 al nivel máximo (50), en cuerpo (alto y
+bajos), cabeza, escudo y arma siempre hay algo que se compra, se fabrica o se gana en una misión
+que mejora lo anterior cada 5 niveles o menos (`equipamiento::ninguna_clase_se_queda_sin_equipo_hasta_el_nivel_maximo`).
+Fuera por diseño: el escudo del Mago y, en las trabajadoras (Pescador, Herrero, Leñador,
+Minero, Carpintero, Sastre), la cabeza y el arma (el VB6 les prohíbe cascos y armas de guerra;
+el Herrero igual tiene las dos escaleras). Las armas cazadoras no cuentan como escalón.
+
+Qué faltaba y cómo se llenó:
+
+| Clase | Lugar | Hueco | Arreglo |
+|---|---|---|---|
+| Guerrero | arma | la guía ponía la Espada Mata Dragones (385–430 contra dragones, 1 a todo lo demás) como "la mejor" desde el 35 y no mostraba nada después | la Matadragones es cazadora (no escalón); la escalera queda 32 · 35 · 40 · 43 · 45 (y el set Abisal del 46) |
+| Mago, Bardo, Nigromante | cuerpo (bajos) | 35 → 43 | **Túnica del Velo Arcano (RM +5) (Bajos)** (1907, 40, sastrería 95) |
+| Asesino, Ladrón | cuerpo (bajos) | 43 → 50 | **Armadura de Cuero de Basilisco (RM +10) (Bajos)** (1908, 45, herrería 100) |
+| Ladrón | cabeza | nunca tuvo | puede usar los gorros (los de tela: Aprendiz de Mago 6 … Arcano 45) |
+| Bardo, Druida, Ladrón (y trabajadoras) | escudo | 4 → 25 → 50 (sólo madera, tortuga y el Escudo Arcano) | **escudos livianos de madera** cada 4–5 niveles: Broquel de Roble 7, de Fresno 12, Rodela de Mimbre Trenzado 16, Broquel Tachonado 20, de Corteza Élfica 24, Rodela del Trovador 29, Broquel de Ébano 34, Égida del Bosque 39 (Arquero del Gremio, 11 ciudades), Égida de Madera Élfica 44 y del Árbol Ancestral 48 (Sacro, carpintería 90 y 100) — 1909–1918, todas menos el Mago |
+| Pescador, Leñador, Minero, Carpintero | cuerpo | 10 → 23 y 43 → 50 | pueden usar la Cota de Mallas Reforzada (13) y la Cota de Escamas (18) con sus versiones para bajos, y la de Cuero de Basilisco (45) |
+| Sastre | cuerpo | 20 → 28 | puede usar la Armadura de Cuero Reforzado (23) y el Ropaje del Merodeador (28) |
+| Herrero | cuerpo | 42 → 50 | puede usar la Armadura de Placas Dorada (RM +10) (45, y bajos) |
+| Minero | escudo | 18 → 39 (usaba tres escudos de hierro y ninguno más) | como las otras trabajadoras, escudos livianos (deja los de hierro) |
+| Cazador | arma | 43 → 50 al bajar el Arco Cazademonios a cazador | lo cubre el Arco Abisal (46) del set temático |
+
+**Nombres (P-44)**: no hay dos objetos que se consiguen con el mismo nombre (la versión para
+bajos es el mismo nombre más " (Bajos)"); la serie "+1, +2…" sigue siendo la mejora de la misma
+pieza. Cambios: Gorro de Aprendiz de Mago (12) → **Gorro del Escriba**, (18) → **Gorro del
+Astrólogo**; Báculo Rúnico (DM +11) → **Báculo de Runas Mayores (DM +11)** (había otro Báculo
+Rúnico (DM +3)); Baculo Del Deseo → **Báculo del Deseo (DM +10)**; Báculo de Hechicero (DM +20)
+(cae de Garveloth) → **Báculo de Garveloth (DM +20)**; Túnica de Absorción Mágica (RM +5) →
+**Túnica del Velo Arcano (RM +5)**; Armadura de Cuero Endurecido (RM +10) → **Armadura de Cuero
+de Basilisco (RM +10)**; Hacha de Plata +1 (más floja y de menos nivel que la Hacha de Plata) →
+**Hacha de Plata Ligera**; Espada Mata Dragones → **Espada Matadragones**; Arco Caza Demonios →
+**Arco Cazademonios**; vestimentas y muebles con el color o la posición (Vestimentas de Hombre
+(Verdes/Beige/Rojas), de Mujer (Arena/Celestes/Rosas), Tribales (Grises/Rituales/Pardas), de
+Bajo (Verdes/Pardas), Cama Simple (de frente), Silla Enfrentada).
+
+**Íconos (P-44)**: cada arma, cuerpo, casco, escudo y flecha que se consigue tiene su ícono; si
+dos lo compartían, el primero se lo queda y el otro recibe un recoloreo (125 íconos nuevos para lo que ya
+existía, más los de los objetos nuevos; ver GRAFICOS-NUEVOS.md). Lo que se ve en la mano o puesto
+(`Anim`, `NumRopaje`) puede seguir compartido. Excepciones documentadas: gemelos "X" / "X
+(Bajos)" y armaduras de facción de distintas clases del mismo rango (`equipamiento::nombres_e_iconos_unicos`).
+
+### Armas cazadoras (P-46)
+
+Familias de criaturas (`Familia=` en NPCs.dat): **Dragon** (Draco, Dragón Rojo, Gran Dragón
+Negro/Verde/Azul, Dragón Legendario, Rey Dragón), **Demonio** (Demonio, Demonio Abisal, Demonio
+Ryghar, Asolador de la Muerte), **NoMuerto** (Zombie, Lord Zombie, Esqueleto, Esqueleto
+Guerrero, Liche, Momia, Aparición, Vampiro Trasformado, Alma de Morgolock) y **Gigante** (Ogro,
+Ogro Guerrero, Cíclope, Yeti y los gólems). Con `[compat] armas_contra_familias` un arma con
+`MataFamilia=` multiplica su golpe por `MultiplicadorFamilia`/100 contra esa familia y un báculo
+multiplica el daño de los hechizos; contra lo demás pegan menos que un arma común de su nivel.
+
+| Arma | Familia | Nivel / clases | Golpe | Contra su familia | Cómo se consigue |
+|---|---|---|---|---|---|
+| Espada Matadragones (402) | dragones | 35 · Guerrero, Paladín, Gladiador, Mercenario | 17–22 (Lazurt +1: 19–25) | × 3 | 6 Escamas de Dragón a Aleroy, o herrería 85 |
+| Arco Cazademonios (666) | demonios | 45 · Cazador | 17–27 (Glacial: 18–30) | × 2,5 | 8 Cuernos de Demonio a Aleroy, o carpintería 100 |
+| Hacha Rompegigantes (1901) | gigantes y gólems | 38 · Guerrero, Paladín, Gladiador, Mercenario | 16–22 (Gran Hacha de Guerra: 18–24) | × 2,5 | 10 Fragmentos de Titán a Aleroy |
+| Daga Exorcista (1902) | no muertos | 30 · Asesino, Ladrón, Bardo | 10–15, apuñala (Daga Ígnea: 12–17) | × 2,5 | 20 Huesos Malditos a Aleroy |
+| Báculo Exorcista (1900) | no muertos | 35 · Mago, Druida, Nigromante | DM +7 (Báculo de Hechicero: +10) | hechizos × 1,5 | 25 Huesos Malditos a Aleroy |
+
+Trofeos (1903 Escama de Dragón, 1904 Cuerno de Demonio, 1905 Hueso Maldito, 1906 Fragmento de
+Titán): los deja caer cada criatura de la familia (2 % los esqueletos chicos, 5 % las de menos
+de 1.500 de vida, 12 % hasta 5.000, 25 % hasta 30.000 y 60 % los jefes; los de más de 100.000
+de vida dejan 3). Misiones repetibles 16–20 de Aleroy (Nix y Orac) en `Quests.dat`.

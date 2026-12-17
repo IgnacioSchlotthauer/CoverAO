@@ -38,7 +38,8 @@ Uso:
   ao-publicar graficos-nuevos --cliente DIR --nuevos DIR
       Agrega a la carpeta del cliente --cliente (la que se va a publicar) los gráficos que se
       subieron con el editor de datos (--nuevos, normalmente cliente-editado/): copia los .bmp
-      y los suma al final de Init/graficos.ind y Init/minimap.dat.
+      y los suma al final de Init/graficos.ind y Init/minimap.dat. También copia los sonidos
+      de --nuevos/WAV/<n>.wav a Recursos/WAV/ (sin pisar ningún sonido original).
   ao-publicar mapas-cliente --servidor DIR --editados DIR --cliente DIR
       Copia a --cliente (Recursos/ del cliente que se publica) los .csm de --editados que no le
       cambian el aspecto al cliente: mapas nuevos, mapas cuyo original era igual en --servidor
@@ -244,7 +245,7 @@ fn correr() -> anyhow::Result<()> {
                 std::path::Path::new(&nuevos),
             )
             .map_err(anyhow::Error::msg)?;
-            println!("Gráficos nuevos agregados a {cliente}: {n}");
+            println!("Gráficos y sonidos nuevos agregados a {cliente}: {n}");
         }
         _ => unreachable!(),
     }

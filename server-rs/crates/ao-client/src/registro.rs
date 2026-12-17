@@ -12,10 +12,17 @@ static ARCHIVO: Mutex<Option<File>> = Mutex::new(None);
 
 pub fn iniciar(carpeta: &Path) {
     let ruta = carpeta.join("coverao.log");
-    if std::fs::metadata(&ruta).map(|m| m.len() > 1_000_000).unwrap_or(false) {
+    if std::fs::metadata(&ruta)
+        .map(|m| m.len() > 1_000_000)
+        .unwrap_or(false)
+    {
         let _ = std::fs::rename(&ruta, carpeta.join("coverao.log.1"));
     }
-    let f = OpenOptions::new().create(true).append(true).open(&ruta).ok();
+    let f = OpenOptions::new()
+        .create(true)
+        .append(true)
+        .open(&ruta)
+        .ok();
     if let Ok(mut g) = ARCHIVO.lock() {
         *g = f;
     }
@@ -33,7 +40,10 @@ pub fn iniciar(carpeta: &Path) {
             .unwrap_or_default();
         if donde.contains("quad-snd") || donde.contains("quad_snd") {
             crate::sonido::AUDIO_ROTO.store(true, std::sync::atomic::Ordering::Relaxed);
-            escribir("ERROR", &format!("no se pudo usar el sonido ({msg}); el juego sigue sin sonido"));
+            escribir(
+                "ERROR",
+                &format!("no se pudo usar el sonido ({msg}); el juego sigue sin sonido"),
+            );
         } else {
             escribir("ERROR", &format!("error interno en {donde}: {msg}"));
         }

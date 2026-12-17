@@ -421,7 +421,9 @@ fn sirve(o: &ObjData, clase: u8, r: Ranura) -> bool {
                 return false;
             }
             let n = o.name.to_lowercase();
-            match tipo_arma(clase) {
+            // D-440: las armas cazadoras (`MataFamilia=`) son una herramienta para su familia
+            // de criaturas, no un escalón: contra lo demás pegan menos que las de su nivel.
+            o.mata_familia == 0 && match tipo_arma(clase) {
                 TipoArma::Baculo => n.contains("báculo") || n.contains("baculo"),
                 TipoArma::Daga => o.apunala == 1,
                 TipoArma::Arco => o.proyectil == 1,
@@ -458,12 +460,13 @@ fn mejoras(w: &World, vend: &BTreeSet<i16>, clase: u8, r: Ranura, hasta: u8) -> 
     out
 }
 
-/// Lugares que la clase no usa por diseño: el Ladrón no tiene casco que lo acepte y Mago,
-/// Ladrón, Bardo y Druida sólo llevan los escudos de madera y tortuga (o ninguno).
+/// Lugares que la clase no usa por diseño: el Mago no lleva escudo.
 fn exenta(clase: u8, r: Ranura) -> bool {
     match r {
-        Ranura::Cabeza => clase == class::LADRON,
-        Ranura::Escudo => matches!(clase, class::MAGO | class::LADRON | class::BARDO | class::DRUIDA),
+        // D-440: el Ladrón usa los gorros y Bardo, Druida y Ladrón los escudos livianos de
+        // madera (1909-1918); el Mago sigue sin escudo.
+        Ranura::Cabeza => false,
+        Ranura::Escudo => clase == class::MAGO,
         Ranura::Flechas => clase != class::CAZADOR,
         _ => false,
     }
@@ -565,6 +568,10 @@ fn el_equipo_de_la_progresion_lenta_se_compra_o_se_fabrica() {
         }
         n += 1;
         let (v, f) = (vend.contains(&i), fab.contains(&i));
+        // D-440: las armas cazadoras nuevas se ganan en una misión (trofeos de su familia).
+        if !v && !f && o.mata_familia > 0 && premios_de_misiones(&w).contains(&i) {
+            continue;
+        }
         if v == f {
             mal.push(format!("{i} {}: vendido {v}, fabricado {f}", o.name));
         }
@@ -574,6 +581,11 @@ fn el_equipo_de_la_progresion_lenta_se_compra_o_se_fabrica() {
     }
     assert!(n >= 90, "sólo {n} piezas nuevas");
     assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// Objetos que dan las misiones de `Quests.dat`.
+fn premios_de_misiones(w: &World) -> BTreeSet<i16> {
+    w.data.quests.quests.iter().flat_map(|q| q.premio_objs.iter().map(|x| x.0)).collect()
 }
 
 /// D-433 (regla del dueño): el Sacro (armas y ropa que se fabrican, de nivel 30 o más) es el
@@ -756,6 +768,167 @@ fn el_set_glacial_existe_se_fabrica_y_usa_sus_graficos() {
     }
 }
 
+/// D-437: el resto del Set Glacial (pedido del dueño: "un solo objeto no es un set"): placas
+/// (cuerpos 512/513), túnica (514/515), yelmo (casco 44), gorro (casco 45), escudo (escudo 33),
+/// báculo (arma 34) y arco (arma 35), con sus íconos de PixelLab. Todo existe con sus gráficos
+/// registrados en `cliente-editado/`, se fabrica en su taller y no se vende, es de nivel 43, las
+/// versiones para bajos son gemelas de las altas y cada pieza mejora a la tienda y al Sacro
+/// anterior de cada clase que la usa sin llegar al Sacro siguiente. El Gorro de Hechicería
+/// (Adepto/Avanzado/Experto) deja el ícono 1231 (un cuadrado azul) por el 24090.
+#[test]
+fn el_set_glacial_completo_existe_se_fabrica_y_usa_sus_graficos() {
+    let w = mundo();
+    let com = comerciantes(&w);
+    let vend = vendidos_en(&com, None);
+    let tienda = vendidos_en_ciudades(&com);
+    let fab = fabricables(&w);
+    let d = &w.data;
+    let buscar = |nombre: &str| -> (i16, &ObjData) {
+        let v: Vec<(i16, &ObjData)> = objetos(&w).filter(|(_, o)| o.name.trim() == nombre).collect();
+        assert_eq!(v.len(), 1, "{nombre}: {} objetos", v.len());
+        v[0]
+    };
+    let set: Vec<(i16, &ObjData)> = [
+        "Armadura de Placas Glaciales",
+        "Armadura de Placas Glaciales (Bajos)",
+        "Túnica Glacial",
+        "Túnica Glacial (Bajos)",
+        "Yelmo Glacial",
+        "Gorro Glacial",
+        "Escudo Glacial",
+        "Báculo Glacial (DM +11)",
+        "Arco Glacial",
+    ]
+    .iter()
+    .map(|n| buscar(n))
+    .collect();
+    let ids: Vec<i16> = set.iter().map(|x| x.0).collect();
+    assert_eq!(ids, (1767..=1775).collect::<Vec<i16>>());
+    let o = |i: i16| set[(i - 1767) as usize].1;
+    let glacial = |i: i16| (1764..=1775).contains(&i);
+
+    // Gráficos: cuerpo / casco / escudo / arma e ícono, registrados en las listas del parche.
+    let lista = |f: &str| String::from_utf8_lossy(&std::fs::read(raiz().join("cliente-editado").join(f)).unwrap_or_default()).into_owned();
+    let tiene = |f: &str, n: i32| lista(f).lines().any(|l| l.trim_start().starts_with(&format!("{n}=")));
+    for (i, ropaje, enano) in [(1767, 512, 0), (1768, 513, 1), (1769, 514, 0), (1770, 515, 1)] {
+        assert_eq!((o(i).ropaje, o(i).raza_enana), (ropaje, enano), "{}", o(i).name);
+        assert!(tiene("cuerpos-nuevos.txt", ropaje as i32), "falta el cuerpo {ropaje}");
+    }
+    assert_eq!((o(1771).casco_anim, o(1772).casco_anim), (44, 45));
+    assert!(tiene("cascos-nuevos.txt", 44) && tiene("cascos-nuevos.txt", 45), "faltan los cascos 44/45");
+    assert_eq!(o(1773).shield_anim, 33);
+    assert!(tiene("escudos-nuevos.txt", 33), "falta el escudo 33");
+    assert_eq!((o(1774).weapon_anim, o(1775).weapon_anim), (34, 35));
+    assert!(tiene("armas-nuevas.txt", 34) && tiene("armas-nuevas.txt", 35), "faltan las armas 34/35");
+    for (i, g) in [(1767, 24083), (1768, 24083), (1769, 24084), (1770, 24084), (1771, 24085), (1772, 24086), (1773, 24087), (1774, 24088), (1775, 24089)] {
+        assert_eq!(o(i).grh_index as i32, g, "{}", o(i).name);
+        assert!(tiene("graficos-nuevos.txt", g), "falta el ícono {g}");
+    }
+    // Nadie más usa esos gráficos en el cuerpo, la cabeza o la mano.
+    for (i, x) in objetos(&w).filter(|(i, _)| !glacial(*i)) {
+        let cuerpo = x.obj_type == ot::OT_ARMADURA && x.sub_tipo == 0 && (512..=515).contains(&x.ropaje);
+        let casco = x.obj_type == ot::OT_ARMADURA && x.sub_tipo == 1 && (44..=45).contains(&x.casco_anim);
+        let escudo = x.obj_type == ot::OT_ARMADURA && x.sub_tipo == 2 && x.shield_anim == 33;
+        let arma = x.obj_type == ot::OT_WEAPON && (34..=35).contains(&x.weapon_anim);
+        assert!(!(cuerpo || casco || escudo || arma), "{i} {} usa un gráfico del set Glacial", x.name);
+    }
+    // El Gorro de Hechicería ya no es el cuadrado azul 1231 (la auditoría de íconos puede darle
+    // a cada rango del gorro un ícono propio; el del Adepto sigue siendo el 24090).
+    assert_eq!(w.obj(1240).unwrap().grh_index, 24090);
+    for i in [1606, 1655] {
+        assert_ne!(w.obj(i).unwrap().grh_index, 1231, "{i}");
+    }
+    assert!(tiene("graficos-nuevos.txt", 24090));
+
+    // Se fabrican en su taller (con receta visible), no se venden, nivel 43 y descripción.
+    for i in [1767, 1768, 1771, 1773] {
+        assert!(d.armaduras_herrero.contains(&i) && o(i).sk_herreria > 0 && o(i).sk_herreria <= 100, "{}", o(i).name);
+    }
+    assert!(d.armas_herrero.contains(&1774) && o(1774).sk_herreria > 0 && o(1774).ling_h > 0);
+    for i in [1769, 1770, 1772] {
+        assert!(d.obj_sastre.contains(&i) && o(i).sk_sastreria > 0 && o(i).piel_oso_polar > 0, "{}", o(i).name);
+    }
+    assert!(d.obj_carpintero.contains(&1775) && o(1775).sk_carpinteria > 0 && o(1775).madera > 0);
+    for &(i, x) in &set {
+        assert!(!vend.contains(&i), "{} se vende", x.name);
+        assert_eq!(x.min_elv, 43, "{}", x.name);
+        assert!(!x.texto.trim().is_empty(), "{} sin descripción", x.name);
+    }
+    // Las versiones para bajos son gemelas: misma defensa, receta, clases e ícono.
+    for (alta, baja) in [(1767, 1768), (1769, 1770)] {
+        let (a, b) = (o(alta), o(baja));
+        assert_eq!((a.min_def, a.max_def, a.grh_index, &a.clase_prohibida_v09), (b.min_def, b.max_def, b.grh_index, &b.clase_prohibida_v09));
+        assert_eq!((a.ling_h, a.ling_p, a.ling_o, a.piel_lobo, a.piel_oso_pardo, a.piel_oso_polar), (b.ling_h, b.ling_p, b.ling_o, b.piel_lobo, b.piel_oso_pardo, b.piel_oso_polar));
+    }
+
+    // Lo mejor de un conjunto para la clase en un lugar a un nivel (sin el set Glacial). El
+    // cuerpo distingue altos y bajos.
+    let mejor_de = |conj: &BTreeSet<i16>, clase: u8, r: Ranura, nivel: u8, bajo: bool| -> f64 {
+        conj.iter()
+            .filter(|&&i| !glacial(i))
+            .filter_map(|&i| w.obj(i).ok())
+            .filter(|x| match r {
+                Ranura::Cuerpo => ropa_para(x, clase, nivel, bajo),
+                _ => sirve(x, clase, r) && x.min_elv <= nivel,
+            })
+            .map(|x| valor(x, r))
+            .fold(0.0f64, f64::max)
+    };
+    // El Sacro siguiente: la primera mejora fabricada después del 43.
+    let siguiente = |clase: u8, r: Ranura, bajo: bool| -> f64 {
+        let antes = mejor_de(&fab, clase, r, 43, bajo);
+        (44..=50u8).map(|n| mejor_de(&fab, clase, r, n, bajo)).find(|&v| v > antes).unwrap_or(f64::MAX)
+    };
+    let pieza = |i: i16, r: Ranura, clases: &[u8], bajo: bool| {
+        let x = o(i);
+        for &clase in clases {
+            let usa = match r {
+                Ranura::Cuerpo => ropa_para(x, clase, 43, bajo),
+                _ => sirve(x, clase, r),
+            };
+            assert!(usa, "clase {clase} no usa {}", x.name);
+            let v = valor(x, r);
+            let (t, antes, despues) = (mejor_de(&tienda, clase, r, 43, bajo), mejor_de(&fab, clase, r, 42, bajo), siguiente(clase, r, bajo));
+            assert!(v > t && v > antes && v < despues, "clase {clase} {}: {v} vs tienda {t}, Sacro anterior {antes}, siguiente {despues}", x.name);
+        }
+    };
+    let pesadas = [class::GUERRERO, class::PALADIN, class::GLADIADOR, class::MERCENARIO, class::CAZADOR];
+    pieza(1767, Ranura::Cuerpo, &pesadas, false);
+    pieza(1768, Ranura::Cuerpo, &pesadas, true);
+    pieza(1769, Ranura::Cuerpo, &[class::MAGO, class::NIGROMANTE, class::BARDO], false);
+    pieza(1770, Ranura::Cuerpo, &[class::MAGO, class::NIGROMANTE, class::BARDO], true);
+    let con_casco = [class::GUERRERO, class::PALADIN, class::GLADIADOR, class::MERCENARIO, class::CAZADOR, class::CLERIGO];
+    pieza(1771, Ranura::Cabeza, &con_casco, false);
+    pieza(1772, Ranura::Cabeza, &[class::MAGO, class::DRUIDA, class::BARDO], false);
+    // El gorro es para las clases de gorro (el Clérigo también lo puede usar, aunque su mejora
+    // al 43 es el yelmo) y no para las de casco.
+    assert!(sirve(o(1772), class::CLERIGO, Ranura::Cabeza), "el clérigo no usa el gorro glacial");
+    for clase in [class::GUERRERO, class::PALADIN, class::GLADIADOR, class::MERCENARIO, class::CAZADOR, class::ASESINO, class::LADRON] {
+        assert!(!sirve(o(1772), clase, Ranura::Cabeza), "clase {clase} usa el gorro glacial");
+    }
+    pieza(1773, Ranura::Escudo, &con_casco, false);
+    pieza(1774, Ranura::Arma, &[class::MAGO, class::DRUIDA, class::NIGROMANTE], false);
+    pieza(1775, Ranura::Arma, &[class::CAZADOR], false);
+    // Quien la puede vestir sin que sea su mejora (Druida y Clérigo con la túnica) tampoco pasa
+    // al Sacro siguiente.
+    for clase in [class::DRUIDA, class::CLERIGO] {
+        assert!(def(o(1769)) as f64 / 2.0 < siguiente(clase, Ranura::Cuerpo, false), "clase {clase}");
+    }
+    // Y las clases que no corresponden no las usan.
+    for clase in [class::CLERIGO, class::MAGO, class::ASESINO, class::LADRON] {
+        assert!(!ropa_para(o(1767), clase, 50, false), "clase {clase} viste las placas glaciales");
+    }
+    for clase in [class::GUERRERO, class::PALADIN, class::ASESINO] {
+        assert!(!ropa_para(o(1769), clase, 50, false), "clase {clase} viste la túnica glacial");
+    }
+    for clase in [class::ASESINO, class::LADRON, class::MAGO] {
+        assert!(!sirve(o(1771), clase, Ranura::Cabeza) && !sirve(o(1773), clase, Ranura::Escudo), "clase {clase}");
+    }
+    for clase in [class::GUERRERO, class::PALADIN, class::GLADIADOR, class::MERCENARIO, class::CLERIGO] {
+        assert!(o(1775).clase_prohibida_v09.contains(&clase), "clase {clase} puede usar el arco glacial");
+    }
+}
+
 /// Lista los comerciantes del mundo cargado, con sus mapas.
 #[test]
 #[ignore]
@@ -787,4 +960,462 @@ fn imprimir_escaleras() {
             println!("ESC\t{clase}\t{r:?}\t{}\t{}", t.join(" "), f.join(" "));
         }
     }
+}
+
+/// Para diseñar un set temático: a cada nivel, por clase y lugar (y bajos), lo mejor de la
+/// tienda y de lo fabricado hasta el nivel anterior, y la próxima mejora fabricada.
+#[test]
+#[ignore]
+fn imprimir_cotas_de_los_sets() {
+    let w = mundo();
+    let com = comerciantes(&w);
+    let tienda = vendidos_en_ciudades(&com);
+    let fab = fabricables(&w);
+    let mejor_de = |conj: &BTreeSet<i16>, clase: u8, r: Ranura, nivel: u8, bajo: bool| -> f64 {
+        conj.iter()
+            .filter_map(|&i| w.obj(i).ok())
+            .filter(|x| match r {
+                Ranura::Cuerpo => ropa_para(x, clase, nivel, bajo),
+                _ => sirve(x, clase, r) && x.min_elv <= nivel,
+            })
+            .map(|x| valor(x, r))
+            .fold(0.0f64, f64::max)
+    };
+    let niveles: Vec<u8> = std::env::var("NIVELES").unwrap_or_else(|_| "32 37 48".into()).split_whitespace().map(|n| n.parse().unwrap()).collect();
+    for &nivel in &niveles {
+        for clase in COMBATE {
+            for (r, bajo) in [(Ranura::Cuerpo, false), (Ranura::Cuerpo, true), (Ranura::Cabeza, false), (Ranura::Escudo, false), (Ranura::Arma, false)] {
+                let antes = mejor_de(&tienda, clase, r, nivel, bajo).max(mejor_de(&fab, clase, r, nivel, bajo));
+                let base = antes;
+                let sig = (nivel + 1..=50u8).map(|n| (n, mejor_de(&fab, clase, r, n, bajo))).find(|&(_, v)| v > base);
+                println!("COTA\t{nivel}\t{clase}\t{r:?}\t{bajo}\t{antes}\t{}", sig.map_or("-".into(), |(n, v)| format!("{v}@{n}")));
+            }
+        }
+    }
+}
+
+/// Una pieza de un set temático: objeto, lugar, clases para las que es una mejora y si es la
+/// versión para bajos (su gemela alta es el objeto anterior).
+type PiezaSet = (i16, Ranura, &'static [u8], bool);
+
+const PESADAS: &[u8] = &[class::GUERRERO, class::PALADIN, class::GLADIADOR, class::MERCENARIO, class::CAZADOR];
+const CON_TUNICA: &[u8] = &[class::MAGO, class::NIGROMANTE, class::BARDO];
+const LIGERAS: &[u8] = &[class::ASESINO, class::LADRON];
+const CON_CASCO: &[u8] = &[class::GUERRERO, class::PALADIN, class::GLADIADOR, class::MERCENARIO, class::CAZADOR, class::CLERIGO];
+const CON_GORRO: &[u8] = &[class::MAGO, class::DRUIDA, class::BARDO];
+const CON_ESPADA: &[u8] = &[class::GUERRERO, class::PALADIN, class::GLADIADOR, class::MERCENARIO, class::CLERIGO];
+const CON_BACULO: &[u8] = &[class::MAGO, class::DRUIDA, class::NIGROMANTE];
+const CON_DAGA: &[u8] = &[class::ASESINO, class::LADRON, class::BARDO];
+const CON_ARCO: &[u8] = &[class::CAZADOR];
+
+/// D-442: los sets temáticos que siguieron al Glacial (pedido del dueño: "no fabriques solo el
+/// set glacial, hacé varios"): nombre, nivel de cada pieza y piezas.
+const SETS_TEMATICOS: &[(&str, &[(u8, PiezaSet)])] = &[(
+    "Silvestre",
+    &[
+        (31, (1776, Ranura::Cuerpo, PESADAS, false)),
+        (31, (1777, Ranura::Cuerpo, PESADAS, true)),
+        (31, (1778, Ranura::Cuerpo, CON_TUNICA, false)),
+        (31, (1779, Ranura::Cuerpo, CON_TUNICA, true)),
+        (31, (1780, Ranura::Cuerpo, LIGERAS, false)),
+        (31, (1781, Ranura::Cuerpo, LIGERAS, true)),
+        (31, (1782, Ranura::Cabeza, CON_CASCO, false)),
+        (31, (1783, Ranura::Cabeza, CON_GORRO, false)),
+        (31, (1784, Ranura::Escudo, CON_CASCO, false)),
+        (31, (1785, Ranura::Arma, CON_ESPADA, false)),
+        (31, (1786, Ranura::Arma, CON_BACULO, false)),
+        (31, (1787, Ranura::Arma, CON_ARCO, false)),
+    ],
+), (
+    "Volcánico",
+    &[
+        (38, (1788, Ranura::Cuerpo, PESADAS, false)),
+        (38, (1789, Ranura::Cuerpo, PESADAS, true)),
+        (38, (1790, Ranura::Cuerpo, CON_TUNICA, false)),
+        (38, (1791, Ranura::Cuerpo, CON_TUNICA, true)),
+        (38, (1792, Ranura::Cuerpo, LIGERAS, false)),
+        (38, (1793, Ranura::Cuerpo, LIGERAS, true)),
+        (38, (1794, Ranura::Cabeza, CON_CASCO, false)),
+        (38, (1795, Ranura::Cabeza, CON_GORRO, false)),
+        (38, (1796, Ranura::Escudo, CON_CASCO, false)),
+        (38, (1797, Ranura::Arma, CON_BACULO, false)),
+        (36, (1798, Ranura::Arma, CON_ARCO, false)),
+    ]), (
+    "Celestial",
+    &[
+        (40, (1799, Ranura::Cuerpo, PESADAS, false)),
+        (40, (1800, Ranura::Cuerpo, PESADAS, true)),
+        (41, (1801, Ranura::Cuerpo, CON_TUNICA, false)),
+        (41, (1802, Ranura::Cuerpo, CON_TUNICA, true)),
+        (41, (1803, Ranura::Cuerpo, LIGERAS, false)),
+        (41, (1804, Ranura::Cuerpo, LIGERAS, true)),
+        (42, (1805, Ranura::Cabeza, CON_CASCO, false)),
+        (41, (1806, Ranura::Cabeza, CON_GORRO, false)),
+        (41, (1807, Ranura::Escudo, CON_CASCO, false)),
+        (41, (1808, Ranura::Arma, CON_ESPADA, false)),
+        (41, (1809, Ranura::Arma, CON_BACULO, false)),
+        (41, (1810, Ranura::Arma, CON_ARCO, false)),
+        (41, (1811, Ranura::Arma, CON_DAGA, false)),
+    ],
+), (
+    "Abisal",
+    &[
+        (46, (1812, Ranura::Cuerpo, PESADAS, false)),
+        (46, (1813, Ranura::Cuerpo, PESADAS, true)),
+        (46, (1814, Ranura::Cuerpo, LIGERAS, false)),
+        (46, (1815, Ranura::Cuerpo, LIGERAS, true)),
+        (46, (1816, Ranura::Cabeza, CON_CASCO, false)),
+        (46, (1817, Ranura::Cabeza, CON_GORRO, false)),
+        (46, (1818, Ranura::Arma, CON_ESPADA, false)),
+        (46, (1819, Ranura::Arma, CON_BACULO, false)),
+        (46, (1820, Ranura::Arma, CON_ARCO, false)),
+        (46, (1821, Ranura::Arma, CON_DAGA, false)),
+    ],
+)];
+
+/// D-442: cada pieza de cada set temático existe con un nombre único y su ícono propio (que no
+/// usa ningún otro objeto), con su cuerpo / casco / escudo / arma registrados en
+/// `cliente-editado/` y de nadie más; se fabrica en su taller, no se vende, tiene descripción y el
+/// nivel del set; las versiones para bajos son gemelas de las altas; y para cada clase que la usa
+/// es mejor que la tienda y que todo lo fabricado hasta su nivel, sin llegar a la próxima mejora
+/// fabricada.
+#[test]
+fn los_sets_tematicos_existen_se_fabrican_y_mejoran_la_escalera() {
+    let w = mundo();
+    let com = comerciantes(&w);
+    let vend = vendidos_en(&com, None);
+    let tienda = vendidos_en_ciudades(&com);
+    let fab = fabricables(&w);
+    let d = &w.data;
+    let lista = |f: &str| String::from_utf8_lossy(&std::fs::read(raiz().join("cliente-editado").join(f)).unwrap_or_default()).into_owned();
+    let tiene = |f: &str, n: i32| lista(f).lines().any(|l| l.trim_start().starts_with(&format!("{n}=")));
+    let o = |i: i16| w.obj(i).unwrap();
+    let mut mal = Vec::new();
+    for &(set, piezas) in SETS_TEMATICOS {
+        for &(nivel, (i, r, clases, bajo)) in piezas {
+            let x = o(i);
+            let n = x.name.trim();
+            let raiz_set: String = set.to_lowercase().chars().take(6).collect();
+            if !n.to_lowercase().contains(&raiz_set) {
+                mal.push(format!("{i} {n}: no lleva el nombre del set {set}"));
+            }
+            if objetos(&w).filter(|(_, y)| y.name.trim() == n).count() != 1 {
+                mal.push(format!("{i} {n}: nombre repetido"));
+            }
+            // Gráficos.
+            if !tiene("graficos-nuevos.txt", x.grh_index as i32) {
+                mal.push(format!("{n}: ícono {} sin registrar", x.grh_index));
+            }
+            let gemela = if bajo { Some(i - 1) } else if piezas.iter().any(|p| p.1 .0 == i + 1 && p.1 .3) { Some(i + 1) } else { None };
+            for (j, y) in objetos(&w) {
+                if j == i || Some(j) == gemela {
+                    continue;
+                }
+                if y.grh_index == x.grh_index {
+                    mal.push(format!("{n}: su ícono {} también lo usa {j} {}", x.grh_index, y.name));
+                }
+                let mismo = match r {
+                    Ranura::Cuerpo => y.obj_type == ot::OT_ARMADURA && y.sub_tipo == 0 && y.ropaje == x.ropaje,
+                    Ranura::Cabeza => y.obj_type == ot::OT_ARMADURA && y.sub_tipo == 1 && y.casco_anim == x.casco_anim,
+                    Ranura::Escudo => y.obj_type == ot::OT_ARMADURA && y.sub_tipo == 2 && y.shield_anim == x.shield_anim,
+                    _ => y.obj_type == ot::OT_WEAPON && y.weapon_anim == x.weapon_anim,
+                };
+                if mismo {
+                    mal.push(format!("{n}: {j} {} usa el mismo gráfico puesto", y.name));
+                }
+            }
+            let (f, num) = match r {
+                Ranura::Cuerpo => ("cuerpos-nuevos.txt", x.ropaje),
+                Ranura::Cabeza => ("cascos-nuevos.txt", x.casco_anim),
+                Ranura::Escudo => ("escudos-nuevos.txt", x.shield_anim),
+                _ => ("armas-nuevas.txt", x.weapon_anim),
+            };
+            if num <= 0 || !tiene(f, num as i32) {
+                mal.push(format!("{n}: {num} no está en {f}"));
+            }
+            // Fabricado, no vendido, nivel y descripción.
+            let receta = if x.sk_sastreria > 0 {
+                d.obj_sastre.contains(&i) && (x.piel_lobo > 0 || x.piel_oso_pardo > 0)
+            } else if x.sk_carpinteria > 0 {
+                d.obj_carpintero.contains(&i) && x.madera > 0
+            } else if x.obj_type == ot::OT_WEAPON {
+                d.armas_herrero.contains(&i) && x.sk_herreria > 0 && x.ling_h > 0
+            } else {
+                d.armaduras_herrero.contains(&i) && x.sk_herreria > 0 && x.ling_h > 0
+            };
+            if !receta || vend.contains(&i) || x.min_elv != nivel || x.texto.trim().is_empty() {
+                mal.push(format!("{n}: receta {receta}, vendido {}, nivel {}, texto {:?}", vend.contains(&i), x.min_elv, x.texto.trim()));
+            }
+            if bajo {
+                let a = o(i - 1);
+                if (a.min_def, a.max_def, a.grh_index, &a.clase_prohibida_v09, a.min_elv) != (x.min_def, x.max_def, x.grh_index, &x.clase_prohibida_v09, x.min_elv)
+                    || (a.ling_h, a.ling_p, a.ling_o, a.piel_lobo, a.piel_oso_pardo, a.piel_oso_polar) != (x.ling_h, x.ling_p, x.ling_o, x.piel_lobo, x.piel_oso_pardo, x.piel_oso_polar)
+                    || x.raza_enana != 1
+                    || a.raza_enana != 0
+                {
+                    mal.push(format!("{n}: no es gemela de {}", a.name));
+                }
+            }
+            // La escalera, por clase (lo fabricado de los otros sets cuenta como cualquier Sacro).
+            let mejor_de = |conj: &BTreeSet<i16>, clase: u8, nv: u8| -> f64 {
+                conj.iter()
+                    .filter(|&&j| j != i && Some(j) != gemela)
+                    .filter_map(|&j| w.obj(j).ok())
+                    .filter(|y| match r {
+                        Ranura::Cuerpo => ropa_para(y, clase, nv, bajo),
+                        _ => sirve(y, clase, r) && y.min_elv <= nv,
+                    })
+                    .map(|y| valor(y, r))
+                    .fold(0.0f64, f64::max)
+            };
+            for &clase in clases {
+                let usa = match r {
+                    Ranura::Cuerpo => ropa_para(x, clase, nivel, bajo),
+                    _ => sirve(x, clase, r),
+                };
+                if !usa {
+                    mal.push(format!("{n}: la clase {clase} no lo usa"));
+                    continue;
+                }
+                let v = valor(x, r);
+                let antes = mejor_de(&tienda, clase, nivel).max(mejor_de(&fab, clase, nivel));
+                let despues = (nivel + 1..=50u8).map(|nv| mejor_de(&fab, clase, nv)).find(|&u| u > antes).unwrap_or(f64::MAX);
+                if !(v > antes && v < despues) {
+                    mal.push(format!("{n} clase {clase}: {v} fuera de ({antes}, {despues})"));
+                }
+            }
+        }
+    }
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// Todo lo que se consigue: lo que vende algún NPC parado en un mapa, lo que se fabrica y los
+/// premios de las misiones.
+fn obtenibles(w: &World) -> BTreeSet<i16> {
+    let com = comerciantes(w);
+    let mut s = vendidos_en(&com, None);
+    s.extend(fabricables(w));
+    s.extend(premios_de_misiones(w));
+    s
+}
+
+/// Lo que dejan caer los NPCs que no comercian y están en el mundo (`ObjN=` de NPCs.dat).
+fn caidas(w: &World) -> BTreeMap<i16, BTreeSet<i16>> {
+    let mut m: BTreeMap<i16, BTreeSet<i16>> = BTreeMap::new();
+    for i in 1..=w.last_npc {
+        let n = &w.npcs[i as usize];
+        if n.flags.npc_active && n.comercia != 1 {
+            for o in n.invent.object.iter().filter(|o| o.obj_index > 0) {
+                m.entry(o.obj_index).or_default().insert(n.numero);
+            }
+        }
+    }
+    m
+}
+
+fn es_trabajador(clase: u8) -> bool {
+    matches!(clase, class::PESCADOR | class::HERRERO | class::LENADOR | class::MINERO | class::CARPINTERO | class::SASTRE)
+}
+
+/// P-45 (D-440), pedido del dueño: "el guerrero después de nivel 42/43 no tiene arma, no tiene
+/// que pasar con ninguno eso, revisá todos los casos". Para cada clase (las 18, también las
+/// trabajadoras) y cada lugar —cuerpo (alto y para bajos), cabeza, escudo y arma— hay algo que
+/// se compra, se fabrica o se gana en una misión que mejora lo anterior cada 5 niveles o menos,
+/// desde el nivel 1 hasta el máximo (`STAT_MAXELV`). Las armas cazadoras no cuentan (son para
+/// una familia de criaturas). Fuera por diseño: el escudo del Mago y, en las trabajadoras, la
+/// cabeza y el arma (el VB6 les prohíbe cascos y armas de guerra; su arma es la herramienta).
+#[test]
+fn ninguna_clase_se_queda_sin_equipo_hasta_el_nivel_maximo() {
+    let w = mundo();
+    let todo = obtenibles(&w);
+    let max = ao_game::consts::STAT_MAXELV;
+    let mut mal = Vec::new();
+    for clase in 1..=NUMCLASES {
+        for (lugar, r, bajo) in [
+            ("cuerpo", Ranura::Cuerpo, false),
+            ("cuerpo (bajos)", Ranura::Cuerpo, true),
+            ("cabeza", Ranura::Cabeza, false),
+            ("escudo", Ranura::Escudo, false),
+            ("arma", Ranura::Arma, false),
+        ] {
+            if exenta(clase, r) || es_trabajador(clase) && matches!(r, Ranura::Cabeza | Ranura::Arma) {
+                continue;
+            }
+            let objs: Vec<(i16, &ObjData)> = todo
+                .iter()
+                .filter_map(|&i| w.obj(i).ok().map(|o| (i, o)))
+                .filter(|(_, o)| match r {
+                    Ranura::Cuerpo => ropa_para(o, clase, max, bajo),
+                    _ => sirve(o, clase, r),
+                })
+                .collect();
+            let mut mejor = f64::MIN;
+            let mut escalones = Vec::new();
+            for nivel in 1..=max {
+                let v = objs.iter().filter(|(_, o)| o.min_elv.max(1) == nivel).map(|(_, o)| valor(o, r)).fold(f64::MIN, f64::max);
+                if v > mejor {
+                    mejor = v;
+                    escalones.push(nivel);
+                }
+            }
+            let mut huecos = Vec::new();
+            let mut antes = 1u8;
+            for &n in &escalones {
+                if n - antes > 5 {
+                    huecos.push(format!("{antes}→{n}"));
+                }
+                antes = n;
+            }
+            if max - antes > 5 {
+                huecos.push(format!("{antes}→{max}"));
+            }
+            if !huecos.is_empty() {
+                mal.push(format!("clase {clase} {lugar}: huecos {} (escalones {escalones:?})", huecos.join(", ")));
+            }
+        }
+    }
+    assert!(mal.is_empty(), "equipo con huecos de más de 5 niveles:\n{}", mal.join("\n"));
+}
+
+fn sin_tildes(s: &str) -> String {
+    s.to_lowercase()
+        .chars()
+        .map(|c| match c {
+            'á' | 'à' => 'a',
+            'é' => 'e',
+            'í' => 'i',
+            'ó' => 'o',
+            'ú' | 'ü' => 'u',
+            c => c,
+        })
+        .collect::<String>()
+        .split_whitespace()
+        .collect::<Vec<_>>()
+        .join(" ")
+}
+
+/// P-44 (D-440), pedido del dueño: "varios tienen el mismo nombre que otro o mismo ícono;
+/// hacelos únicos". Entre todo lo que se consigue (se compra, se fabrica, se gana en una misión
+/// o lo deja caer un NPC del mundo): no hay dos objetos con el mismo nombre (sin contar tildes ni
+/// mayúsculas; la versión para bajos se llama igual más " (Bajos)" y es `RazaEnana=1`), y no hay
+/// dos armas, cuerpos, cascos, escudos o flechas que compartan ícono (`GrhIndex`), salvo los
+/// gemelos "X" / "X (Bajos)" y las armaduras de facción (la misma armadura de rango para varias
+/// clases, como en el VB6).
+#[test]
+fn nombres_e_iconos_unicos() {
+    let w = mundo();
+    let mut todo = obtenibles(&w);
+    todo.extend(caidas(&w).into_keys());
+    let mut nombres: BTreeMap<String, Vec<i16>> = BTreeMap::new();
+    let mut iconos: BTreeMap<(&str, i16), BTreeMap<String, Vec<i16>>> = BTreeMap::new();
+    let mut mal = Vec::new();
+    for &i in &todo {
+        let Ok(o) = w.obj(i) else { continue };
+        if o.name.trim().is_empty() {
+            continue;
+        }
+        let n = sin_tildes(&o.name);
+        nombres.entry(n.clone()).or_default().push(i);
+        if n.ends_with("(bajos)") && o.raza_enana != 1 && o.obj_type == ot::OT_ARMADURA {
+            mal.push(format!("{i} {} se llama (Bajos) y no es RazaEnana=1", o.name));
+        }
+        let tipo = match (o.obj_type, o.sub_tipo) {
+            (ot::OT_WEAPON, _) => "arma",
+            (ot::OT_ARMADURA, 0) => "cuerpo",
+            (ot::OT_ARMADURA, 1) => "casco",
+            (ot::OT_ARMADURA, 2) => "escudo",
+            (ot::OT_FLECHAS, _) => "flecha",
+            _ => continue,
+        };
+        if faccion(o) {
+            continue;
+        }
+        let unidad = n.trim_end_matches("(bajos)").trim().to_string();
+        iconos.entry((tipo, o.grh_index)).or_default().entry(unidad).or_default().push(i);
+    }
+    for (n, v) in &nombres {
+        if v.len() > 1 {
+            mal.push(format!("nombre repetido \"{n}\": {v:?}"));
+        }
+    }
+    for ((tipo, grh), u) in &iconos {
+        if u.len() > 1 {
+            mal.push(format!("{tipo} con el ícono {grh} repetido: {:?}", u.values().collect::<Vec<_>>()));
+        }
+    }
+    assert!(todo.len() > 500, "sólo {} objetos", todo.len());
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// P-46 (D-440): armas cazadoras. Cada objeto con `MataFamilia=`: multiplica más de 100 %,
+/// dice en su ayuda (`Texto=`) contra qué y en qué nivel, es más flojo que lo mejor que la
+/// clase consigue a su nivel en el mismo tipo de arma (contra lo demás no es una mejora), y se
+/// consigue: lo da una misión de un NPC que está en el mundo, a cambio de un trofeo que dejan
+/// caer criaturas de esa familia (`Familia=` en NPCs.dat) que también están en el mundo. Hay
+/// al menos una por familia, y la Espada Mata Dragones (402) es la de los dragones.
+#[test]
+fn las_armas_cazadoras_se_consiguen_y_no_son_un_escalon() {
+    use ao_data::consts::familia;
+    let w = mundo();
+    let caen = caidas(&w);
+    let todo = obtenibles(&w);
+    let npc_en_mundo = |num: i16| (1..=w.last_npc).any(|i| w.npcs[i as usize].flags.npc_active && w.npcs[i as usize].numero == num);
+    let familia_de = |num: i16| (1..=w.last_npc).map(|i| &w.npcs[i as usize]).find(|n| n.flags.npc_active && n.numero == num).map(|n| n.familia).unwrap_or(0);
+    let categoria = |o: &ObjData| {
+        if o.proyectil == 1 {
+            1
+        } else if o.apunala == 1 {
+            2
+        } else if o.efecto_magico == ao_data::objs::efecto_magico::DANO_MAGICO {
+            3
+        } else {
+            4
+        }
+    };
+    let mut mal = Vec::new();
+    let mut familias = BTreeSet::new();
+    for (i, o) in objetos(&w).filter(|(_, o)| o.mata_familia > 0) {
+        familias.insert(o.mata_familia);
+        if o.multiplicador_familia <= 100 {
+            mal.push(format!("{i} {}: multiplicador {}", o.name, o.multiplicador_familia));
+        }
+        let fam = familia::nombre(o.mata_familia);
+        if !o.texto.contains(fam) && !o.texto.to_lowercase().contains(&fam[..fam.len() - 1]) || !o.texto.contains("nivel") {
+            mal.push(format!("{i} {}: la ayuda no dice contra qué ({fam}) ni el nivel: {}", o.name, o.texto));
+        }
+        // Más flojo que lo mejor de su tipo para alguna clase que lo usa, a su nivel.
+        let clases: Vec<u8> = (1..=NUMCLASES).filter(|c| sirve(&ObjData { mata_familia: 0, ..o.clone() }, *c, Ranura::Arma) || o.clase_tipo == 0 && !o.clase_prohibida_v09.contains(c)).collect();
+        let val = |x: &ObjData| if categoria(x) == 3 { x.cuanto_aumento as f64 * 100.0 } else { (x.min_hit as f64 + x.max_hit as f64) / 2.0 };
+        let mejor = todo
+            .iter()
+            .filter_map(|&j| w.obj(j).ok())
+            .filter(|x| x.obj_type == ot::OT_WEAPON && x.mata_familia == 0 && x.herramienta == 0 && categoria(x) == categoria(o) && x.min_elv <= o.min_elv && x.max_hit < 100 && !faccion(x))
+            .filter(|x| clases.iter().any(|c| x.clase_tipo != 0 || !x.clase_prohibida_v09.contains(c)))
+            .map(val)
+            .fold(0.0f64, f64::max);
+        if val(o) >= mejor {
+            mal.push(format!("{i} {}: {} no es más flojo que lo mejor de su nivel ({mejor})", o.name, val(o)));
+        }
+        // Se consigue: misión de un NPC del mundo, con trofeos que dejan caer los de su familia.
+        let qs: Vec<_> = w.data.quests.quests.iter().filter(|q| q.premio_objs.iter().any(|p| p.0 == i)).collect();
+        let bien = qs.iter().any(|q| {
+            npc_en_mundo(q.npc)
+                && !q.traer.is_empty()
+                && q.traer.iter().all(|&(t, _)| caen.get(&t).is_some_and(|ns| ns.iter().any(|&n| familia_de(n) == o.mata_familia)))
+        });
+        if !bien {
+            mal.push(format!("{i} {}: ninguna misión de un NPC del mundo lo da por trofeos de {fam}", o.name));
+        }
+    }
+    assert_eq!(familias.len(), 4, "familias con arma cazadora: {familias:?}");
+    let mdr = w.obj(402).unwrap();
+    assert_eq!((mdr.mata_familia, mdr.multiplicador_familia > 100), (familia::DRAGON, true));
+    // Cada familia tiene criaturas en el mundo.
+    for f in [familia::DRAGON, familia::DEMONIO, familia::NO_MUERTO, familia::GIGANTE] {
+        let n = (1..=w.last_npc).filter(|&i| w.npcs[i as usize].flags.npc_active && w.npcs[i as usize].familia == f).count();
+        if n == 0 {
+            mal.push(format!("ninguna criatura de {} en el mundo", familia::nombre(f)));
+        }
+    }
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
 }

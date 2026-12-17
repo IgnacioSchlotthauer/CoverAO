@@ -38,7 +38,11 @@ pub fn validar_cambio_clave(c: &[String; 3]) -> Option<&'static str> {
     }
     // `WriteASCIIString`: sólo letras que entran en un byte, y nada de espacios al principio o
     // al final (el campo de entrada no los distingue a simple vista).
-    if nueva.chars().any(|ch| (ch as u32) > 0xFF || ch.is_control()) || nueva.trim() != nueva {
+    if nueva
+        .chars()
+        .any(|ch| (ch as u32) > 0xFF || ch.is_control())
+        || nueva.trim() != nueva
+    {
         return Some("La contraseña nueva tiene caracteres que no se pueden usar.");
     }
     None
@@ -55,7 +59,9 @@ pub fn respuesta(mensaje: &str) -> Option<Respuesta> {
     let m = mensaje.trim();
     if m.starts_with("La contraseña fue cambiada") {
         Some(Respuesta::Cambiada)
-    } else if m.starts_with("La contraseña actual proporcionada no es correcta") || m.starts_with("Debe especificar una contraseña nueva") {
+    } else if m.starts_with("La contraseña actual proporcionada no es correcta")
+        || m.starts_with("Debe especificar una contraseña nueva")
+    {
         Some(Respuesta::Rechazada)
     } else {
         None
@@ -76,7 +82,10 @@ pub fn comando_borrar(elegido: &str, escrito: &str, clave: &str) -> Result<Strin
 
 /// El comando para recuperar la contraseña (`campos`: cuenta, respuesta, nueva, repetida), o
 /// por qué no se puede. Sin respuesta ni contraseña nueva sólo pregunta cuál es la pregunta.
-pub fn comando_recuperar(campos: &[String; 4], solo_pregunta: bool) -> Result<String, &'static str> {
+pub fn comando_recuperar(
+    campos: &[String; 4],
+    solo_pregunta: bool,
+) -> Result<String, &'static str> {
     let [cuenta, resp, nueva, repetida] = campos;
     let cuenta = cuenta.trim();
     if cuenta.is_empty() {
@@ -115,29 +124,80 @@ impl App {
 
     /// D-207: la ventana de confirmación para borrar el personaje elegido.
     pub fn dialogo_borrar_pj(&mut self) {
-        let Some(mut campos) = self.borrar_pj.take() else { return };
-        let Some(pj) = self.pj_sel.and_then(|i| self.pjs.get(i)).filter(|p| !p.nombre.is_empty()).cloned() else {
+        let Some(mut campos) = self.borrar_pj.take() else {
             return;
         };
-        self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.55));
+        let Some(pj) = self
+            .pj_sel
+            .and_then(|i| self.pjs.get(i))
+            .filter(|p| !p.nombre.is_empty())
+            .cloned()
+        else {
+            return;
+        };
+        self.ui.rect(
+            r(0.0, 0.0, ui::ANCHO, ui::ALTO),
+            Color::new(0.0, 0.0, 0.0, 0.55),
+        );
         // C-195: con el panel oscuro de los diálogos.
         let a = r(215.0, 150.0, 370.0, 300.0);
         let (mut cerrar, y0) = self.ventana_oscura(a, "Borrar personaje");
         let x = a.x + 26.0;
         let w = a.w - 52.0;
-        let aviso = format!("Vas a borrar a {} (nivel {}). No se puede deshacer desde el juego.", pj.nombre, pj.nivel);
+        let aviso = format!(
+            "Vas a borrar a {} (nivel {}). No se puede deshacer desde el juego.",
+            pj.nombre, pj.nivel
+        );
         for (i, l) in self.ui.envolver(&aviso, w, 12.0).iter().enumerate().take(2) {
-            self.ui.texto_caja(l, r(x, y0 + i as f32 * 15.0, w, 15.0), ui::Alin::Centro, 12.0, Color::new(1.0, 0.72, 0.55, 1.0), true, ui::Trazo::Sombra);
+            self.ui.texto_caja(
+                l,
+                r(x, y0 + i as f32 * 15.0, w, 15.0),
+                ui::Alin::Centro,
+                12.0,
+                Color::new(1.0, 0.72, 0.55, 1.0),
+                true,
+                ui::Trazo::Sombra,
+            );
         }
         self.etiqueta_oscura("Escribí el nombre del personaje", x, y0 + 38.0);
-        let mut enter = self.ui.campo("borrar.0", r(x, y0 + 55.0, w, 24.0), &mut campos[0], OpcCampo { clave: false, max: 30, solo_numeros: false });
+        let mut enter = self.ui.campo(
+            "borrar.0",
+            r(x, y0 + 55.0, w, 24.0),
+            &mut campos[0],
+            OpcCampo {
+                clave: false,
+                max: 30,
+                solo_numeros: false,
+            },
+        );
         self.etiqueta_oscura("Contraseña de la cuenta", x, y0 + 88.0);
-        enter |= self.ui.campo("borrar.1", r(x, y0 + 105.0, w, 24.0), &mut campos[1], OpcCampo { clave: true, max: 30, solo_numeros: false });
-        self.ui.texto_caja("Se guarda una copia: un administrador lo puede devolver.", r(x, y0 + 136.0, w, 15.0), ui::Alin::Centro, 11.0, O_APAGADO, false, ui::Trazo::Sombra);
+        enter |= self.ui.campo(
+            "borrar.1",
+            r(x, y0 + 105.0, w, 24.0),
+            &mut campos[1],
+            OpcCampo {
+                clave: true,
+                max: 30,
+                solo_numeros: false,
+            },
+        );
+        self.ui.texto_caja(
+            "Se guarda una copia: un administrador lo puede devolver.",
+            r(x, y0 + 136.0, w, 15.0),
+            ui::Alin::Centro,
+            11.0,
+            O_APAGADO,
+            false,
+            ui::Trazo::Sombra,
+        );
         let yb = a.y + a.h - 50.0;
         cerrar |= self.ui.boton(r(x, yb, 140.0, 30.0), "Cancelar") || self.ui.escape;
-        let listo = campos[0].trim().eq_ignore_ascii_case(pj.nombre.trim()) && !campos[1].is_empty();
-        let borrar = self.ui.boton_ex(r(x + w - 140.0, yb, 140.0, 30.0), "Borrar", listo) || (enter && listo);
+        let listo =
+            campos[0].trim().eq_ignore_ascii_case(pj.nombre.trim()) && !campos[1].is_empty();
+        let borrar = self
+            .ui
+            .boton_ex(r(x + w - 140.0, yb, 140.0, 30.0), "Borrar", listo)
+            || (enter && listo);
         self.fin_oscuro();
         if cerrar {
             self.ui.escape = false;
@@ -150,7 +210,8 @@ impl App {
                     self.comando_extra(c);
                     campos[1].clear();
                 }
-                Ok(_) => self.mensaje("Se perdió la conexión con el servidor. Volvé a entrar a la cuenta."),
+                Ok(_) => self
+                    .mensaje("Se perdió la conexión con el servidor. Volvé a entrar a la cuenta."),
                 Err(e) => self.mensaje(e),
             }
         }
@@ -161,8 +222,14 @@ impl App {
     /// como crear cuenta.
     pub fn pantalla_recuperar(&mut self) {
         self.fondo("conectar.jpg");
-        self.ui.rect(r(147.0, 229.0, 15.0, 14.0), Color::new(0.03, 0.03, 0.03, 1.0));
-        self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.55));
+        self.ui.rect(
+            r(147.0, 229.0, 15.0, 14.0),
+            Color::new(0.03, 0.03, 0.03, 1.0),
+        );
+        self.ui.rect(
+            r(0.0, 0.0, ui::ANCHO, ui::ALTO),
+            Color::new(0.0, 0.0, 0.0, 0.55),
+        );
         self.tomar_avisos();
         let a = r(190.0, 112.0, 420.0, 430.0);
         let (cerrar, y0) = self.ventana_oscura(a, "Recuperar la contraseña");
@@ -170,9 +237,22 @@ impl App {
         let w = a.w - 56.0;
         let nota = "Con la respuesta secreta que elegiste al crear la cuenta podés poner una contraseña nueva.";
         for (i, l) in self.ui.envolver(nota, w, 12.0).iter().enumerate().take(2) {
-            self.ui.texto_caja(l, r(x, y0 + i as f32 * 15.0, w, 15.0), ui::Alin::Centro, 12.0, O_APAGADO, false, ui::Trazo::Sombra);
+            self.ui.texto_caja(
+                l,
+                r(x, y0 + i as f32 * 15.0, w, 15.0),
+                ui::Alin::Centro,
+                12.0,
+                O_APAGADO,
+                false,
+                ui::Trazo::Sombra,
+            );
         }
-        let etiquetas = ["Nombre de la cuenta", "Respuesta secreta", "Contraseña nueva", "Repetir la contraseña nueva"];
+        let etiquetas = [
+            "Nombre de la cuenta",
+            "Respuesta secreta",
+            "Contraseña nueva",
+            "Repetir la contraseña nueva",
+        ];
         let mut enter = false;
         let mut y = y0 + 38.0;
         let mut ver_pregunta = false;
@@ -181,13 +261,24 @@ impl App {
             let ancho = if i == 0 { w - 136.0 } else { w };
             let mut v = std::mem::take(&mut self.recuperar[i]);
             let antes = v.len();
-            enter |= self.ui.campo(&format!("rec.{i}"), r(x, y + 17.0, ancho, 24.0), &mut v, OpcCampo { clave: i >= 2, max: 40, solo_numeros: false });
+            enter |= self.ui.campo(
+                &format!("rec.{i}"),
+                r(x, y + 17.0, ancho, 24.0),
+                &mut v,
+                OpcCampo {
+                    clave: i >= 2,
+                    max: 40,
+                    solo_numeros: false,
+                },
+            );
             if v.len() != antes {
                 self.aviso_login = None;
             }
             self.recuperar[i] = v;
             if i == 0 {
-                ver_pregunta = self.ui.boton(r(x + w - 128.0, y + 16.0, 128.0, 26.0), "Ver mi pregunta");
+                ver_pregunta = self
+                    .ui
+                    .boton(r(x + w - 128.0, y + 16.0, 128.0, 26.0), "Ver mi pregunta");
             }
             y += 50.0;
         }
@@ -196,18 +287,30 @@ impl App {
             // La pregunta secreta no es un error: va en un recuadro neutro.
             let tipo = if m.contains("con éxito") {
                 1
-            } else if m.starts_with("Tu pregunta secreta") || m.starts_with("Tu cuenta tiene una pregunta") {
+            } else if m.starts_with("Tu pregunta secreta")
+                || m.starts_with("Tu cuenta tiene una pregunta")
+            {
                 2
             } else {
                 0
             };
             self.aviso_oscuro(&m, caja, tipo);
         } else {
-            self.ui.texto_caja("Tab: siguiente campo · Enter: cambiar la contraseña", caja, ui::Alin::Centro, 12.0, O_APAGADO, false, ui::Trazo::Sombra);
+            self.ui.texto_caja(
+                "Tab: siguiente campo · Enter: cambiar la contraseña",
+                caja,
+                ui::Alin::Centro,
+                12.0,
+                O_APAGADO,
+                false,
+                ui::Trazo::Sombra,
+            );
         }
         let yb = a.y + a.h - 52.0;
         let volver = self.ui.boton(r(x, yb, 130.0, 30.0), "Volver");
-        let cambiar = self.ui.boton(r(x + w - 196.0, yb, 196.0, 30.0), "Cambiar la contraseña");
+        let cambiar = self
+            .ui
+            .boton(r(x + w - 196.0, yb, 196.0, 30.0), "Cambiar la contraseña");
         self.fin_oscuro();
         if ver_pregunta {
             self.enviar_recuperar(true);
@@ -248,13 +351,17 @@ impl App {
         self.recuperar[2].clear();
         self.recuperar[3].clear();
         if self.mensajes.is_empty() {
-            self.mensaje(error.unwrap_or_else(|| "El servidor no contestó. Probá de nuevo.".into()));
+            self.mensaje(
+                error.unwrap_or_else(|| "El servidor no contestó. Probá de nuevo.".into()),
+            );
         }
     }
 
     /// Mensaje del servidor mientras se espera la respuesta a `ChangePassword`.
     pub fn al_mensaje_contrasena(&mut self, chat: &str) {
-        let Some(nueva) = self.clave_pedida.clone() else { return };
+        let Some(nueva) = self.clave_pedida.clone() else {
+            return;
+        };
         match respuesta(chat) {
             Some(Respuesta::Cambiada) => {
                 self.clave_pedida = None;
@@ -284,7 +391,10 @@ mod tests {
         assert_eq!(validar_cambio_clave(&c("vieja", "nueva", "nueva")), None);
         assert!(validar_cambio_clave(&c("", "nueva", "nueva")).is_some());
         assert!(validar_cambio_clave(&c("vieja", "", "")).is_some());
-        assert_eq!(validar_cambio_clave(&c("vieja", "nueva", "Nueva")), Some("Las contraseñas nuevas no coinciden."));
+        assert_eq!(
+            validar_cambio_clave(&c("vieja", "nueva", "Nueva")),
+            Some("Las contraseñas nuevas no coinciden.")
+        );
         assert!(validar_cambio_clave(&c("vieja", &"x".repeat(31), &"x".repeat(31))).is_some());
         assert!(validar_cambio_clave(&c("vieja", " nueva", " nueva")).is_some());
         assert!(validar_cambio_clave(&c("vieja", "año€", "año€")).is_some());
@@ -293,12 +403,23 @@ mod tests {
 
     #[test]
     fn borrar_y_recuperar() {
-        assert_eq!(comando_borrar("Pepe", " pepe ", "clave"), Ok("BORRARPJ Pepe|clave".into()));
+        assert_eq!(
+            comando_borrar("Pepe", " pepe ", "clave"),
+            Ok("BORRARPJ Pepe|clave".into())
+        );
         assert!(comando_borrar("Pepe", "Pep", "clave").is_err());
         assert!(comando_borrar("Pepe", "Pepe", "").is_err());
-        let c = |a: &str, b: &str, n: &str, r: &str| [a.to_string(), b.to_string(), n.to_string(), r.to_string()];
-        assert_eq!(comando_recuperar(&c(" Mi Cuenta ", "", "", ""), true), Ok("RECUPERAR Mi Cuenta".into()));
-        assert_eq!(comando_recuperar(&c("cta", " Rosario ", "nueva", "nueva"), false), Ok("RECUPERAR cta|Rosario|nueva".into()));
+        let c = |a: &str, b: &str, n: &str, r: &str| {
+            [a.to_string(), b.to_string(), n.to_string(), r.to_string()]
+        };
+        assert_eq!(
+            comando_recuperar(&c(" Mi Cuenta ", "", "", ""), true),
+            Ok("RECUPERAR Mi Cuenta".into())
+        );
+        assert_eq!(
+            comando_recuperar(&c("cta", " Rosario ", "nueva", "nueva"), false),
+            Ok("RECUPERAR cta|Rosario|nueva".into())
+        );
         assert!(comando_recuperar(&c("cta", "", "nueva", "nueva"), false).is_err());
         assert!(comando_recuperar(&c("cta", "r", "nueva", "otra"), false).is_err());
         assert!(comando_recuperar(&c("", "r", "n", "n"), true).is_err());
@@ -306,12 +427,18 @@ mod tests {
 
     #[test]
     fn respuestas_del_servidor() {
-        assert_eq!(respuesta("La contraseña fue cambiada con éxito"), Some(Respuesta::Cambiada));
+        assert_eq!(
+            respuesta("La contraseña fue cambiada con éxito"),
+            Some(Respuesta::Cambiada)
+        );
         assert_eq!(
             respuesta("La contraseña actual proporcionada no es correcta. La contraseña no ha sido cambiada, inténtelo de nuevo."),
             Some(Respuesta::Rechazada)
         );
-        assert_eq!(respuesta("Debe especificar una contraseña nueva, inténtelo de nuevo"), Some(Respuesta::Rechazada));
+        assert_eq!(
+            respuesta("Debe especificar una contraseña nueva, inténtelo de nuevo"),
+            Some(Respuesta::Rechazada)
+        );
         assert_eq!(respuesta("Has construido el arma!."), None);
     }
 }

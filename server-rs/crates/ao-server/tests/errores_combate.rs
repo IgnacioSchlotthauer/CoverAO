@@ -351,7 +351,8 @@ fn tunica_de_nigromante_con_requisitos_de_v09() {
 }
 
 /// Los herreros de armaduras venden la versión para bajos de la Armadura de Asesino (369) y
-/// de la Cota de Mallas (1022) al lado de la alta (237, 359), sin pasar de 25 objetos.
+/// de la Cota de Mallas (1022) al lado de la alta (237, 359), sin pasar de 25 objetos (D-441: 50,
+/// con lo que vendía el Armero del Gremio y `[compat] tiendas_de_50`).
 #[test]
 fn herreros_venden_las_armaduras_para_bajos() {
     let s = Srv::nuevo("");
@@ -359,7 +360,7 @@ fn herreros_venden_las_armaduras_para_bajos() {
     for npc in [38, 123, 56, 124, 19, 70, 26, 23, 149] {
         let sec = format!("NPC{npc}");
         let n: usize = ini.get_value(&sec, "NROITEMS").trim().parse().unwrap();
-        assert!(n <= 25, "{sec}: {n}");
+        assert!(n <= ao_data::consts::MAX_NPC_INVENTORY_SLOTS as usize, "{sec}: {n}");
         let objs: Vec<i16> = (1..=n)
             .map(|i| {
                 let v = ini.get_value(&sec, &format!("Obj{i}"));

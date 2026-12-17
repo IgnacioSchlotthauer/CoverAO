@@ -55,13 +55,21 @@ fn parte(t: u8) -> Option<(&'static str, &'static str, &'static str)> {
 }
 
 fn lista_separada(s: &str) -> Vec<String> {
-    s.split('\0').filter(|x| !x.is_empty()).map(|x| x.to_string()).collect()
+    s.split('\0')
+        .filter(|x| !x.is_empty())
+        .map(|x| x.to_string())
+        .collect()
 }
 
 impl App {
     /// Nombre visible de un personaje (sin el clan).
     pub fn nombre_pj(&self, ci: i16) -> String {
-        let n = self.mundo.personajes.get(&ci).map(|p| p.nombre.clone()).unwrap_or_default();
+        let n = self
+            .mundo
+            .personajes
+            .get(&ci)
+            .map(|p| p.nombre.clone())
+            .unwrap_or_default();
         match n.find('<') {
             Some(p) => n[..p].trim_end().to_string(),
             None => n,
@@ -95,12 +103,29 @@ impl App {
                     v.con_servidor = true;
                 }
             }
-            ao_protocol::PaqueteExtra::CorreoAviso { no_leidas } => self.v.correo_sin_leer = no_leidas,
-            ao_protocol::PaqueteExtra::RecetasOficio { oficio, recetas } => self.abrir_oficio(oficio, recetas),
-            ao_protocol::PaqueteExtra::Quests { npc, abrir, quests } => self.recibir_quests(npc, abrir, quests),
-            ao_protocol::PaqueteExtra::ListaAmigos { amigos, pedidos, pareja, pareja_conectada } => {
+            ao_protocol::PaqueteExtra::CorreoAviso { no_leidas } => {
+                self.v.correo_sin_leer = no_leidas
+            }
+            ao_protocol::PaqueteExtra::RecetasOficio { oficio, recetas } => {
+                self.abrir_oficio(oficio, recetas)
+            }
+            ao_protocol::PaqueteExtra::Quests { npc, abrir, quests } => {
+                self.recibir_quests(npc, abrir, quests)
+            }
+            ao_protocol::PaqueteExtra::ListaAmigos {
+                amigos,
+                pedidos,
+                pareja,
+                pareja_conectada,
+            } => {
                 let n = self.v.datos_amigos.amigos.len();
-                self.v.datos_amigos = crate::amigos::DatosAmigos { amigos, pedidos, pareja, pareja_conectada, recibida: true };
+                self.v.datos_amigos = crate::amigos::DatosAmigos {
+                    amigos,
+                    pedidos,
+                    pareja,
+                    pareja_conectada,
+                    recibida: true,
+                };
                 if let Some(v) = self.v.amigos.as_mut() {
                     if self.v.datos_amigos.amigos.len() != n {
                         v.sel = None;
@@ -108,6 +133,14 @@ impl App {
                 }
             }
             ao_protocol::PaqueteExtra::OroBanco { oro } => self.v.oro_banco = Some(oro),
+            // D-445: la casa de subastas.
+            ao_protocol::PaqueteExtra::CasaSubastas { abrir, reglas, lotes, historial } => self.recibir_casa(abrir, reglas, lotes, historial),
+            // D-439: inventario 6×6 y ranuras de equipo.
+            ao_protocol::PaqueteExtra::DisposicionInventario {
+                casillas,
+                equipo,
+                flag_oro,
+            } => self.disposicion_inventario(casillas, equipo, flag_oro),
             ao_protocol::PaqueteExtra::PreguntaServidor { texto, comando } => {
                 self.v.confirmar = Some((texto, AlConfirmar::Extra(comando)));
             }
@@ -119,15 +152,28 @@ impl App {
                 }
             }
             // D-351: criaturas para elegir y habilidades por nivel.
-            ao_protocol::PaqueteExtra::FamiliarTipos { puede_elegir, actual, opciones } => {
-                self.v.tipos_familiar.fijar_tipos(puede_elegir, actual, opciones);
+            ao_protocol::PaqueteExtra::FamiliarTipos {
+                puede_elegir,
+                actual,
+                opciones,
+            } => {
+                self.v
+                    .tipos_familiar
+                    .fijar_tipos(puede_elegir, actual, opciones);
             }
             // D-424: todos los familiares con su progreso.
-            ao_protocol::PaqueteExtra::FamiliaresPropios { seleccionado, familiares } => {
-                self.v.tipos_familiar.fijar_propios(seleccionado, familiares);
+            ao_protocol::PaqueteExtra::FamiliaresPropios {
+                seleccionado,
+                familiares,
+            } => {
+                self.v
+                    .tipos_familiar
+                    .fijar_propios(seleccionado, familiares);
             }
             // D-417: `/VELOCIDAD` del staff.
-            ao_protocol::PaqueteExtra::VelocidadStaff { centesimas } => self.mundo.fijar_velocidad_staff(centesimas),
+            ao_protocol::PaqueteExtra::VelocidadStaff { centesimas } => {
+                self.mundo.fijar_velocidad_staff(centesimas)
+            }
         }
     }
 
@@ -136,10 +182,17 @@ impl App {
         match std::mem::replace(&mut self.al_conectar, AlConectar::Nada) {
             AlConectar::Nada => {}
             AlConectar::EntrarCuenta => {
-                let p = ClientPacket::ConnectAccount { user_name: self.cuenta.clone(), user_password: self.clave.clone() };
+                let p = ClientPacket::ConnectAccount {
+                    user_name: self.cuenta.clone(),
+                    user_password: self.clave.clone(),
+                };
                 self.enviar(p);
             }
-            AlConectar::CrearCuenta { mail, pregunta, respuesta } => {
+            AlConectar::CrearCuenta {
+                mail,
+                pregunta,
+                respuesta,
+            } => {
                 let p = ClientPacket::CreateNewAccount {
                     user_name: self.cuenta.clone(),
                     user_password: self.clave.clone(),
@@ -148,7 +201,11 @@ impl App {
                     user_question: pregunta,
                 };
                 self.enviar(p);
-                self.al_conectar = AlConectar::CrearCuenta { mail: String::new(), pregunta: 0, respuesta: String::new() };
+                self.al_conectar = AlConectar::CrearCuenta {
+                    mail: String::new(),
+                    pregunta: 0,
+                    respuesta: String::new(),
+                };
             }
             AlConectar::Recuperar(texto) => {
                 self.comando_extra(texto);
@@ -194,7 +251,9 @@ impl App {
             } else {
                 self.volver_al_login();
                 if self.mensajes.is_empty() {
-                    self.mensaje(error.unwrap_or_else(|| "Se perdió la conexión con el servidor.".into()));
+                    self.mensaje(
+                        error.unwrap_or_else(|| "Se perdió la conexión con el servidor.".into()),
+                    );
                 }
             }
             return;
@@ -230,7 +289,9 @@ impl App {
         // que pidió los datos, p. ej. las noticias del clan detrás de la administración) los
         // datos nuevos la traen al frente (C-160).
         let al_frente = match &p {
-            S::GuildNews { .. } | S::CharacterInfo { .. } | S::GuildDetails { .. } => Some(Vid::Info),
+            S::GuildNews { .. } | S::CharacterInfo { .. } | S::GuildDetails { .. } => {
+                Some(Vid::Info)
+            }
             S::GuildList { .. }
             | S::TrainerCreatureList { .. }
             | S::SpawnList { .. }
@@ -271,8 +332,18 @@ impl App {
             S::NavigateToggle => self.user.navegando = !self.user.navegando,
             S::EquitateToggle => {
                 self.user.montando = !self.user.montando;
-                let m = if self.user.montando { "Montaste: caminás más rápido. Bajo techo y en los dungeons te bajás solo." } else { "Te bajaste de la montura." };
-                self.consola(m, Color::from_rgba(255, 220, 120, 255), false, false, Canal::Chat);
+                let m = if self.user.montando {
+                    "Montaste: caminás más rápido. Bajo techo y en los dungeons te bajás solo."
+                } else {
+                    "Te bajaste de la montura."
+                };
+                self.consola(
+                    m,
+                    Color::from_rgba(255, 220, 120, 255),
+                    false,
+                    false,
+                    Canal::Chat,
+                );
             }
             S::Disconnect => {
                 // Fin de /SALIR: el servidor manda enseguida el panel de la cuenta por la misma
@@ -284,13 +355,22 @@ impl App {
             S::CommerceEnd => self.v.comercio = None,
             S::BankEnd => self.v.banco = None,
             S::CommerceInit => {
-                self.v.comercio = Some(VComercio { cantidad: "1".into(), ..Default::default() });
+                self.v.comercio = Some(VComercio {
+                    cantidad: "1".into(),
+                    ..Default::default()
+                });
             }
             S::BankInit => {
-                self.v.banco = Some(VBanco { cantidad: "1".into(), ..Default::default() });
+                self.v.banco = Some(VBanco {
+                    cantidad: "1".into(),
+                    ..Default::default()
+                });
             }
             S::UserCommerceInit => {
-                self.v.comercio_usu = Some(VComercioUsu { cantidad: "1".into(), ..Default::default() });
+                self.v.comercio_usu = Some(VComercioUsu {
+                    cantidad: "1".into(),
+                    ..Default::default()
+                });
             }
             S::UserCommerceEnd => self.v.comercio_usu = None,
             S::ShowBlacksmithForm => self.v.herrero = Some(VHerrero::default()),
@@ -300,7 +380,9 @@ impl App {
             S::BlockedWithShieldUser => self.combate(RECHAZO_ESCUDO),
             S::BlockedWithShieldOther => self.combate(USUARIO_RECHAZO_ESCUDO),
             S::UserSwing => self.combate(FALLASTE),
-            S::UpdateNeeded => self.mensaje("Hay una versión nueva del juego. Actualizá el cliente."),
+            S::UpdateNeeded => {
+                self.mensaje("Hay una versión nueva del juego. Actualizá el cliente.")
+            }
             S::SafeModeOn => {
                 self.user.seguro = true;
                 self.combate("Seguro activado");
@@ -318,7 +400,9 @@ impl App {
                 self.combate("SEGURO DE RESURRECCION DESACTIVADO");
             }
             S::NobilityLost => self.consola(PIERDE_NOBLEZA, rojo(), false, false, Canal::Chat),
-            S::CantUseWhileMeditating => self.consola(USAR_MEDITANDO, rojo(), false, false, Canal::Chat),
+            S::CantUseWhileMeditating => {
+                self.consola(USAR_MEDITANDO, rojo(), false, false, Canal::Chat)
+            }
             S::UpdateSta { min_sta } => self.user.min_sta = min_sta,
             S::UpdateMana { min_man } => self.user.min_man = min_man,
             S::UpdateHP { min_hp } => self.user.min_hp = min_hp,
@@ -329,7 +413,10 @@ impl App {
                     crate::registro::error(&e);
                     self.mensaje(e);
                 }
-                if self.cfg.juego.nombre_mapa && !map_name.trim().is_empty() && map_name != self.mundo.nombre_mapa {
+                if self.cfg.juego.nombre_mapa
+                    && !map_name.trim().is_empty()
+                    && map_name != self.mundo.nombre_mapa
+                {
                     self.cartel_mapa = Some((map_name.trim().to_string(), get_time() + 4.0));
                 }
                 self.mundo.nombre_mapa = map_name;
@@ -341,7 +428,11 @@ impl App {
                 // El servidor rechazó un paso (bloqueado, más rápido de lo permitido, o un cruce
                 // de costa que no pudo hacer) y dice dónde está: se planta ahí el personaje y la
                 // cámara. Si ya está ahí, se deja terminar la animación (sin tirón).
-                let ya_esta = self.mundo.personajes.get(&ci).is_some_and(|p| (p.x, p.y) == (x, y))
+                let ya_esta = self
+                    .mundo
+                    .personajes
+                    .get(&ci)
+                    .is_some_and(|p| (p.x, p.y) == (x, y))
                     && (self.mundo.user_x, self.mundo.user_y) == (x, y);
                 if ya_esta {
                     return;
@@ -384,41 +475,67 @@ impl App {
                     self.aviso_combate = get_time() + 8.0;
                 }
             }
-            S::UserHitNPC { damage } => self.combate(format!("¡¡Le has pegado a la criatura por {damage}!!")),
+            S::UserHitNPC { damage } => {
+                self.combate(format!("¡¡Le has pegado a la criatura por {damage}!!"))
+            }
             S::UserAttackedSwing { char_index } => {
                 let n = self.nombre_completo(char_index);
                 self.combate(format!("¡¡{n} te ataco y fallo!!"));
             }
-            S::UserHittedByUser { attacker_char, target, damage } => {
+            S::UserHittedByUser {
+                attacker_char,
+                target,
+                damage,
+            } => {
                 let n = self.nombre_completo(attacker_char);
                 if let Some((_, t, _)) = parte(target) {
                     self.combate(format!("¡¡{n}{t}{damage}!!"));
                 }
             }
-            S::UserHittedUser { attacked_char, target, damage } => {
+            S::UserHittedUser {
+                attacked_char,
+                target,
+                damage,
+            } => {
                 let n = self.nombre_completo(attacked_char);
                 if let Some((_, _, t)) = parte(target) {
                     self.combate(format!("¡¡Le has pegado a {n}{t}{damage}!!"));
                 }
             }
-            S::ChatOverHead { chat, char_index, red, green, blue } => {
+            S::ChatOverHead {
+                chat,
+                char_index,
+                red,
+                green,
+                blue,
+            } => {
                 let c = Color::from_rgba(red, green, blue, 255);
                 let existe = self.mundo.personajes.contains_key(&char_index);
                 if existe {
                     self.mundo.decir(char_index, &chat, c);
                     let n = self.nombre_pj(char_index);
                     // Los números de daño (D-235) van solo sobre la cabeza, no a la consola.
-                    let es_dano = !chat.is_empty() && chat.trim_start_matches(['-', '+']).chars().all(|c| c.is_ascii_digit());
+                    let es_dano = !chat.is_empty()
+                        && chat
+                            .trim_start_matches(['-', '+'])
+                            .chars()
+                            .all(|c| c.is_ascii_digit());
                     if !es_dano && !self.mundo.personajes[&char_index].nombre.is_empty() {
                         self.consola(format!("[{n}]{chat}"), c, false, false, Canal::Chat);
                     }
                 }
             }
-            S::ConsoleMsg { chat, console, font_index } => {
+            S::ConsoleMsg {
+                chat,
+                console,
+                font_index,
+            } => {
                 self.al_mensaje_servidor(&chat);
                 // Sin el modo combate el golpe no sale y el aviso se perdía entre los diálogos
                 // de las criaturas: también va a la pestaña Combate y queda sobre la vista.
-                if chat.starts_with("No estás en modo de combate") || chat.starts_with("Debes estar en modo de combate") {
+                if chat.starts_with("No estás en modo de combate")
+                    || chat.starts_with("Debes estar en modo de combate")
+                {
                     self.aviso_combate = get_time() + 8.0;
                     if console != 2 {
                         self.consola_fuente(chat.clone(), font_index, Canal::Combate);
@@ -476,7 +593,10 @@ impl App {
                     p.invisible = false;
                     p.particulas.clear();
                 }
-                self.mundo.crear_personaje(&self.r, char_index, body, head, heading, x as i32, y as i32, weapon, shield, helmet);
+                self.mundo.crear_personaje(
+                    &self.r, char_index, body, head, heading, x as i32, y as i32, weapon, shield,
+                    helmet,
+                );
                 self.mundo.poner_fx(&self.r, char_index, fx, fx_loops);
                 if char_index == self.mundo.user_char {
                     self.user.nombre = self.nombre_pj(char_index);
@@ -486,7 +606,9 @@ impl App {
             S::CharacterMove { char_index, x, y } => {
                 let (dist, sonar) = match self.mundo.personajes.get(&char_index) {
                     Some(p) => {
-                        let d = (p.x - self.mundo.user_x).abs().max((p.y - self.mundo.user_y).abs());
+                        let d = (p.x - self.mundo.user_x)
+                            .abs()
+                            .max((p.y - self.mundo.user_y).abs());
                         (d, !p.muerto && !matches!(p.privilegios, 1 | 2 | 3 | 5 | 25))
                     }
                     None => (0, false),
@@ -501,7 +623,17 @@ impl App {
                 self.mundo.mover_personaje_rumbo(ci, direccion);
                 self.mundo.mover_pantalla(direccion);
             }
-            S::CharacterChange { char_index, body, head, heading, weapon, shield, helmet, fx, fx_loops } => {
+            S::CharacterChange {
+                char_index,
+                body,
+                head,
+                heading,
+                weapon,
+                shield,
+                helmet,
+                fx,
+                fx_loops,
+            } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.cuerpo = body;
                     p.cabeza = head;
@@ -534,7 +666,12 @@ impl App {
                     }
                 }
             }
-            S::ObjectCreate { x, y, grh_index, name } => {
+            S::ObjectCreate {
+                x,
+                y,
+                grh_index,
+                name,
+            } => {
                 let (x, y) = (x as i32, y as i32);
                 if grh_index == 669 {
                     // Fogata: partícula 34.
@@ -543,7 +680,10 @@ impl App {
                         b.particula = g;
                     }
                     if let Some(b) = self.mundo.bm(x, y) {
-                        b.obj = Some(mundo::ObjSuelo { anim: Anim::quieta(0), nombre: name });
+                        b.obj = Some(mundo::ObjSuelo {
+                            anim: Anim::quieta(0),
+                            nombre: name,
+                        });
                     }
                 } else {
                     let anim = Anim::nueva(&self.r, grh_index as i32);
@@ -570,7 +710,9 @@ impl App {
                 let d = if x == 0 && y == 0 {
                     0
                 } else {
-                    (x as i32 - self.mundo.user_x).abs().max((y as i32 - self.mundo.user_y).abs())
+                    (x as i32 - self.mundo.user_x)
+                        .abs()
+                        .max((y as i32 - self.mundo.user_y).abs())
                 };
                 self.son.wav(wave as i32, d);
             }
@@ -588,13 +730,32 @@ impl App {
             S::RainToggle => {
                 // `HandleRainToggle`: al parar suena el final de la lluvia (adentro o afuera).
                 if self.mundo.lluvia {
-                    let fin = if self.mundo.bajo_techo() { "lluviainend" } else { "lluviaoutend" };
+                    let fin = if self.mundo.bajo_techo() {
+                        "lluviainend"
+                    } else {
+                        "lluviaoutend"
+                    };
                     self.son.wav_nombre(fin, 0);
                 }
                 self.mundo.lluvia = !self.mundo.lluvia;
             }
-            S::CreateFX { char_index, fx, fx_loops } => self.mundo.poner_fx(&self.r, char_index, fx, fx_loops),
-            S::UpdateUserStats { max_hp, min_hp, max_man, min_man, max_sta, min_sta, gld, elv, elu, exp } => {
+            S::CreateFX {
+                char_index,
+                fx,
+                fx_loops,
+            } => self.mundo.poner_fx(&self.r, char_index, fx, fx_loops),
+            S::UpdateUserStats {
+                max_hp,
+                min_hp,
+                max_man,
+                min_man,
+                max_sta,
+                min_sta,
+                gld,
+                elv,
+                elu,
+                exp,
+            } => {
                 let u = &mut self.user;
                 u.max_hp = max_hp;
                 u.min_hp = min_hp;
@@ -623,7 +784,13 @@ impl App {
                     _ => "",
                 };
                 if !m.is_empty() {
-                    self.consola(m, Color::from_rgba(100, 100, 120, 255), false, false, Canal::Chat);
+                    self.consola(
+                        m,
+                        Color::from_rgba(100, 100, 120, 255),
+                        false,
+                        false,
+                        Canal::Chat,
+                    );
                 }
             }
             S::ChangeInventorySlot {
@@ -643,7 +810,8 @@ impl App {
                 if let Some(a) = self.auto_uso.as_mut().filter(|a| a.0 == slot) {
                     a.2 = true;
                 }
-                if let Some(it) = self.inv.get_mut((slot as usize).wrapping_sub(1)) {
+                // D-439: las casillas 37..=43 son las ranuras de equipo.
+                if let Some(it) = self.casilla_mut(slot) {
                     *it = Item {
                         obj: obj_index,
                         nombre: name,
@@ -662,7 +830,18 @@ impl App {
                     }
                 }
             }
-            S::ChangeBankSlot { slot, obj_index, name, amount, grh_index, obj_type, max_hit, min_hit, def, valor } => {
+            S::ChangeBankSlot {
+                slot,
+                obj_index,
+                name,
+                amount,
+                grh_index,
+                obj_type,
+                max_hit,
+                min_hit,
+                def,
+                valor,
+            } => {
                 if let Some(it) = self.banco.get_mut((slot as usize).wrapping_sub(1)) {
                     *it = Item {
                         obj: obj_index,
@@ -678,13 +857,29 @@ impl App {
                     };
                 }
             }
-            S::ChangeSpellSlot { slot, spell_index, name } => {
+            S::ChangeSpellSlot {
+                slot,
+                spell_index,
+                name,
+            } => {
                 if let Some(h) = self.hechizos.get_mut((slot as usize).wrapping_sub(1)) {
                     *h = (spell_index, name);
                 }
             }
-            S::Atributes { user_atributos, user_atributos2, user_atributos3, user_atributos4, user_atributos5 } => {
-                self.user.atributos = [user_atributos, user_atributos2, user_atributos3, user_atributos4, user_atributos5];
+            S::Atributes {
+                user_atributos,
+                user_atributos2,
+                user_atributos3,
+                user_atributos4,
+                user_atributos5,
+            } => {
+                self.user.atributos = [
+                    user_atributos,
+                    user_atributos2,
+                    user_atributos3,
+                    user_atributos4,
+                    user_atributos5,
+                ];
             }
             S::BlacksmithWeapons { items } => self.v.armas_herrero = items,
             S::BlacksmithArmors { items } => self.v.armaduras_herrero = items,
@@ -693,7 +888,10 @@ impl App {
             S::ErrorMsg { message } => self.mensaje(message),
             S::Blind => self.user.ciego = true,
             S::Dumb => self.user.estupido = true,
-            S::ShowSignal { texto, grh_secundario } => self.v.cartel = Some((texto, grh_secundario)),
+            S::ShowSignal {
+                texto,
+                grh_secundario,
+            } => self.v.cartel = Some((texto, grh_secundario)),
             S::ChangeNPCInventorySlot {
                 slot,
                 name,
@@ -729,7 +927,17 @@ impl App {
             S::ParalizeOK => self.user.paralizado = !self.user.paralizado,
             S::ShowUserRequest { details } => self.v.peticion = Some(details),
             S::TradeOK | S::BankOK => {}
-            S::ChangeUserTradeSlot { obj_index, name, amount, grh_index, obj_type, max_hit, min_hit, def, sale_price } => {
+            S::ChangeUserTradeSlot {
+                obj_index,
+                name,
+                amount,
+                grh_index,
+                obj_type,
+                max_hit,
+                min_hit,
+                def,
+                sale_price,
+            } => {
                 if let Some(c) = self.v.comercio_usu.as_mut() {
                     c.esperando = false;
                     c.oferta_otro = Some(Item {
@@ -748,7 +956,12 @@ impl App {
             }
             // `clsMeteorologic`: de noche el mundo se tiñe con (170, 170, 170).
             S::SendNight { night } => self.mundo.noche = night,
-            S::UpdateHungerAndThirst { max_agu, min_agu, max_ham, min_ham } => {
+            S::UpdateHungerAndThirst {
+                max_agu,
+                min_agu,
+                max_ham,
+                min_ham,
+            } => {
                 self.user.max_agu = max_agu;
                 self.user.min_agu = min_agu;
                 self.user.max_ham = max_ham;
@@ -790,7 +1003,10 @@ impl App {
                     self.v.correo = Some(VCorreo::default());
                 }
             }
-            S::SetInvisible { char_index, invisible } => {
+            S::SetInvisible {
+                char_index,
+                invisible,
+            } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.invisible = invisible;
                 }
@@ -808,8 +1024,16 @@ impl App {
                     tipo: TipoLista::Entrenador,
                 });
             }
-            S::GuildNews { guild_news, tmp, tmp2 } => {
-                let mut l: Vec<String> = guild_news.split(['\r', '\n']).filter(|s| !s.is_empty()).map(String::from).collect();
+            S::GuildNews {
+                guild_news,
+                tmp,
+                tmp2,
+            } => {
+                let mut l: Vec<String> = guild_news
+                    .split(['\r', '\n'])
+                    .filter(|s| !s.is_empty())
+                    .map(String::from)
+                    .collect();
                 l.push(String::new());
                 l.push("Clanes en guerra:".into());
                 l.extend(lista_separada(&tmp).into_iter().map(|s| format!("   {s}")));
@@ -824,11 +1048,21 @@ impl App {
                     self.ping_ms = Some(ms);
                     if self.ping_manual {
                         self.ping_manual = false;
-                        self.consola(format!("El ping es {ms} ms."), rojo(), true, false, Canal::Chat);
+                        self.consola(
+                            format!("El ping es {ms} ms."),
+                            rojo(),
+                            true,
+                            false,
+                            Canal::Chat,
+                        );
                     }
                 }
             }
-            S::UpdateTagAndStatus { char_index, is_criminal, tag } => {
+            S::UpdateTagAndStatus {
+                char_index,
+                is_criminal,
+                tag,
+            } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.criminal = is_criminal as u8;
                     p.nombre = tag;
@@ -858,10 +1092,24 @@ impl App {
                 });
             }
             S::ShowMOTDEditionForm { current_motd } => {
-                self.v.motd = Some(VMotd { texto: current_motd.replace("\r\n", "\n").replace('\r', "\n"), ..Default::default() });
+                self.v.motd = Some(VMotd {
+                    texto: current_motd.replace("\r\n", "\n").replace('\r', "\n"),
+                    ..Default::default()
+                });
                 self.ui.foco = Some(crate::ui::id("motd.texto"));
             }
+            // P-17: `/MOD` solo pidió el panel nuevo.
+            S::ShowGMPanelForm if std::mem::take(&mut self.v.gm_mod_pedido) => self.abrir_gm_mod(),
             S::ShowGMPanelForm => self.abrir_panel_gm(),
+            S::UserNameList { tmp } if self.v.gm_mod.is_some() => {
+                let l = lista_separada(&tmp);
+                if let Some(p) = self.v.panel_gm.as_mut() {
+                    p.usuarios = l.clone();
+                }
+                if let Some(p) = self.v.gm_mod.as_mut() {
+                    p.usuarios = l;
+                }
+            }
             // Con el panel de GM abierto la lista es la de su desplegable (`cboListaUsus`).
             S::UserNameList { tmp } if self.v.panel_gm.is_some() => {
                 if let Some(p) = self.v.panel_gm.as_mut() {
@@ -878,7 +1126,19 @@ impl App {
                     tipo: TipoLista::Informativa,
                 });
             }
-            S::AddPJ { index, name_user, head, body, casco, weapon, shield, nivel, asd2, clase, color } => {
+            S::AddPJ {
+                index,
+                name_user,
+                head,
+                body,
+                casco,
+                weapon,
+                shield,
+                nivel,
+                asd2,
+                clase,
+                color,
+            } => {
                 let i = (index as usize).wrapping_sub(1);
                 if i < 10 {
                     if self.pjs.len() <= i {
@@ -915,9 +1175,18 @@ impl App {
             }
             S::AlianceProposalsList { tmp } | S::PeaceProposalsList { tmp } => {
                 // Los dos llegan igual; se distinguen por el pedido que se hizo.
-                let alianza = self.v.lista.as_ref().map(|l| l.tipo == TipoLista::Propuestas { alianza: true }).unwrap_or(false);
+                let alianza = self
+                    .v
+                    .lista
+                    .as_ref()
+                    .map(|l| l.tipo == TipoLista::Propuestas { alianza: true })
+                    .unwrap_or(false);
                 self.v.lista = Some(VLista {
-                    titulo: if alianza { "Propuestas de alianza".into() } else { "Propuestas de paz".into() },
+                    titulo: if alianza {
+                        "Propuestas de alianza".into()
+                    } else {
+                        "Propuestas de paz".into()
+                    },
                     items: lista_separada(&tmp),
                     sel: None,
                     scroll: 0,
@@ -942,7 +1211,14 @@ impl App {
                 criminals_killed,
             } => {
                 let mut l = vec![
-                    format!("Nombre: {char_name}{}", if reputation > 0 { " (Ciudadano)" } else { " (Criminal)" }),
+                    format!(
+                        "Nombre: {char_name}{}",
+                        if reputation > 0 {
+                            " (Ciudadano)"
+                        } else {
+                            " (Criminal)"
+                        }
+                    ),
                     format!("Raza: {}", nombre_raza(race)),
                     format!("Clase: {}", nombre_clase(class)),
                     format!("Género: {}", if gender == 1 { "Hombre" } else { "Mujer" }),
@@ -970,7 +1246,12 @@ impl App {
                     s.0 = char_name;
                 }
             }
-            S::GuildLeaderInfo { tmp, tmp2, guild_news, tmp3 } => {
+            S::GuildLeaderInfo {
+                tmp,
+                tmp2,
+                guild_news,
+                tmp3,
+            } => {
                 self.v.lider = Some(VLider {
                     clanes: lista_separada(&tmp),
                     miembros: lista_separada(&tmp2),
@@ -1001,7 +1282,10 @@ impl App {
                     format!("Líder: {leader}"),
                     format!("Sitio web: {url}"),
                     format!("Miembros: {member_count}"),
-                    format!("Elección de líder: {}", if elections_open { "ABIERTA" } else { "CERRADA" }),
+                    format!(
+                        "Elección de líder: {}",
+                        if elections_open { "ABIERTA" } else { "CERRADA" }
+                    ),
                     format!("Alineación: {alignment}"),
                     format!("Clanes enemigos: {enemies_count}"),
                     format!("Clanes aliados: {allies_count}"),
@@ -1009,9 +1293,18 @@ impl App {
                     String::new(),
                     "Códice:".into(),
                 ];
-                l.extend(temp.split('\0').filter(|s| !s.is_empty()).map(|s| format!("   {s}")));
+                l.extend(
+                    temp.split('\0')
+                        .filter(|s| !s.is_empty())
+                        .map(|s| format!("   {s}")),
+                );
                 l.push(String::new());
-                l.extend(guild_desc.split(['\r', '\n']).filter(|s| !s.is_empty()).map(String::from));
+                l.extend(
+                    guild_desc
+                        .split(['\r', '\n'])
+                        .filter(|s| !s.is_empty())
+                        .map(String::from),
+                );
                 self.v.info = Some((format!("Clan {guild_name}"), l));
             }
             S::Fuerza { user_atributos } => self.user.fuerza = user_atributos,
@@ -1025,7 +1318,15 @@ impl App {
                     b.particula = None;
                 }
             }
-            S::CharParticleCreate { particle, char_index } | S::CharParticleCreateAlt { particle, char_index, .. } => {
+            S::CharParticleCreate {
+                particle,
+                char_index,
+            }
+            | S::CharParticleCreateAlt {
+                particle,
+                char_index,
+                ..
+            } => {
                 if particle >= 1 && (particle as usize) < self.r.streams.len() {
                     if let Some(g) = Grupo::nuevo(&self.r, particle as usize, 0) {
                         if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
@@ -1036,12 +1337,19 @@ impl App {
                 }
             }
             S::DestParticle { x, y, particle } => {
-                let g = if particle >= 1 { Grupo::nuevo(&self.r, particle as usize, -1).map(Box::new) } else { None };
+                let g = if particle >= 1 {
+                    Grupo::nuevo(&self.r, particle as usize, -1).map(Box::new)
+                } else {
+                    None
+                };
                 if let Some(b) = self.mundo.bm(x as i32, y as i32) {
                     b.particula = g;
                 }
             }
-            S::DestCharParticle { particle, char_index } => {
+            S::DestCharParticle {
+                particle,
+                char_index,
+            } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.particulas.retain(|x| x.tipo != particle as usize);
                 }
@@ -1051,24 +1359,30 @@ impl App {
 
     /// Nombre completo (con clan) para los mensajes de combate.
     fn nombre_completo(&self, ci: i16) -> String {
-        self.mundo.personajes.get(&ci).map(|p| p.nombre.clone()).unwrap_or_default()
+        self.mundo
+            .personajes
+            .get(&ci)
+            .map(|p| p.nombre.clone())
+            .unwrap_or_default()
     }
 
     /// `DoPasosFx`.
     pub fn pasos(&mut self, ci: i16, distancia: i32) {
         let propio = ci == self.mundo.user_char;
-        // `DoPasosFx`: montado no se oyen los pasos propios.
-        if propio && self.user.montando && !self.user.navegando {
-            return;
-        }
         let navegando = propio && self.user.navegando;
         if navegando {
             self.son.wav(50, distancia);
             return;
         }
+        // `DoPasosFx` (TileEngine.bas:488) sin navegar siempre suena, montado o no (la rama
+        // `ElseIf UserMontando` vacía nunca se alcanza). Montado (el propio con /MONTAR, o un
+        // cuerpo de montura) suenan los cascos (D-436) si el cliente los tiene.
+        let hay_cascos = self.son.hay_cascos();
         if let Some(p) = self.mundo.personajes.get_mut(&ci) {
             p.pie = !p.pie;
-            let w = if p.pie { 23 } else { 24 };
+            let montado =
+                (propio && self.user.montando) || crate::mundo::es_cuerpo_montura(p.cuerpo);
+            let w = crate::sonido::sonido_paso(montado, p.pie, hay_cascos);
             self.son.wav(w, distancia);
         }
     }

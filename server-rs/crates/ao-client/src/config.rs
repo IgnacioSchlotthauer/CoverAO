@@ -324,7 +324,6 @@ impl Default for Juego {
     }
 }
 
-
 /// Carpeta del ejecutable (donde va la configuración y el registro).
 pub fn carpeta_exe() -> PathBuf {
     std::env::current_exe()
@@ -344,7 +343,10 @@ impl Config {
 
     /// Valor de la casilla "Auto-usar" del macro `i` (aunque la acción no sea repetible).
     pub fn auto_marcado(&self, i: usize) -> bool {
-        self.macros.get(i).and_then(|m| m.auto).unwrap_or(i >= MAX_MACROS - 2)
+        self.macros
+            .get(i)
+            .and_then(|m| m.auto)
+            .unwrap_or(i >= MAX_MACROS - 2)
     }
 
     /// Modo de pantalla configurado.
@@ -362,14 +364,22 @@ impl Config {
     /// cambiado las teclas a mano se respetan, sólo se cambian las que estaban de fábrica.
     pub fn migrar(&mut self) {
         if self.version < 2 {
-            let viejas = [("W", "Arriba"), ("S", "Abajo"), ("A", "Izquierda"), ("D", "Derecha")];
+            let viejas = [
+                ("W", "Arriba"),
+                ("S", "Abajo"),
+                ("A", "Izquierda"),
+                ("D", "Derecha"),
+            ];
             let t = &mut self.teclas;
             let era_wasd = [&t.arriba, &t.abajo, &t.izquierda, &t.derecha]
                 .iter()
                 .zip(viejas.iter())
                 .all(|(v, (w, _))| v.eq_ignore_ascii_case(w));
             if era_wasd {
-                let mut nuevas = Teclas { wasd: true, ..Teclas::default() };
+                let mut nuevas = Teclas {
+                    wasd: true,
+                    ..Teclas::default()
+                };
                 // Con WASD, agarrar y domar quedan en Q y Z (como estaban).
                 nuevas.agarrar = "Q".into();
                 nuevas.domar = "Z".into();
@@ -447,10 +457,16 @@ impl Config {
     /// campo; los atajos, por personaje) y del resto queda lo del disco. Así cerrar un segundo
     /// cliente no deshace lo que se cambió en el otro (C-005).
     pub fn fusionar(base: &Config, mio: &Config, disco: &Config) -> Config {
-        let (Ok(b), Ok(m), Ok(d)) = (toml::Value::try_from(base), toml::Value::try_from(mio), toml::Value::try_from(disco)) else {
+        let (Ok(b), Ok(m), Ok(d)) = (
+            toml::Value::try_from(base),
+            toml::Value::try_from(mio),
+            toml::Value::try_from(disco),
+        ) else {
             return mio.clone();
         };
-        let mut c: Config = fusionar_valor(&b, &m, &d).try_into().unwrap_or_else(|_| mio.clone());
+        let mut c: Config = fusionar_valor(&b, &m, &d)
+            .try_into()
+            .unwrap_or_else(|_| mio.clone());
         c.migrar();
         c
     }
@@ -548,11 +564,25 @@ mod tests {
     fn dos_clientes_no_se_pisan() {
         // Los dos clientes leyeron lo mismo al abrir.
         let mut base = Config::default();
-        base.atajos.insert("juan".into(), vec![crate::atajos::Atajo { tipo: 1, indice: 38, ..Default::default() }]);
+        base.atajos.insert(
+            "juan".into(),
+            vec![crate::atajos::Atajo {
+                tipo: 1,
+                indice: 38,
+                ..Default::default()
+            }],
+        );
         // El cliente B destilda "Mostrar próxima vez" y lo guarda.
         let mut b = base.clone();
         b.juego.consejos = false;
-        b.atajos.insert("pedro".into(), vec![crate::atajos::Atajo { tipo: 2, indice: 24, ..Default::default() }]);
+        b.atajos.insert(
+            "pedro".into(),
+            vec![crate::atajos::Atajo {
+                tipo: 2,
+                indice: 24,
+                ..Default::default()
+            }],
+        );
         let disco = Config::fusionar(&base, &b, &base);
         assert!(!disco.juego.consejos);
         // El cliente A (abierto desde antes) cambió otra cosa y se cierra: no vuelve a prender
@@ -571,7 +601,10 @@ mod tests {
         a2.servidor.puerto = 9999;
         let f2 = Config::fusionar(&a, &a2, &f);
         assert_eq!(f2.servidor.puerto, 9999);
-        assert!(!f2.juego.consejos, "A no tocó los consejos respecto de su base");
+        assert!(
+            !f2.juego.consejos,
+            "A no tocó los consejos respecto de su base"
+        );
     }
 
     #[test]
@@ -605,7 +638,9 @@ mod tests {
 
     #[test]
     fn migra_a_sin_bordes() {
-        let mut c: Config = toml::from_str("version = 2\n[video]\npantalla_completa = true\nsin_bordes = false\n").unwrap();
+        let mut c: Config =
+            toml::from_str("version = 2\n[video]\npantalla_completa = true\nsin_bordes = false\n")
+                .unwrap();
         c.migrar();
         assert_eq!(c.version, VERSION);
         assert!(c.video.sin_bordes);
@@ -619,20 +654,34 @@ mod tests {
 
     #[test]
     fn auto_usar_de_fabrica_y_migracion() {
-        let mut c: Config = toml::from_str("version = 2\n[[macros]]\naccion = 4\ncasilla = 3\n").unwrap();
+        let mut c: Config =
+            toml::from_str("version = 2\n[[macros]]\naccion = 4\ncasilla = 3\n").unwrap();
         c.migrar();
         assert_eq!(c.macros.len(), MAX_MACROS);
         assert!(!c.auto_usar(0));
         assert!(!c.auto_usar(10), "sin acción no hay nada que repetir");
-        c.macros[10] = Macro { accion: 5, casilla: 2, ..Default::default() };
+        c.macros[10] = Macro {
+            accion: 5,
+            casilla: 2,
+            ..Default::default()
+        };
         c.migrar();
         assert_eq!(c.macros[10].accion, 4);
         assert!(c.auto_usar(10));
-        c.macros[9] = Macro { accion: 2, hechizo: 1, ..Default::default() };
+        c.macros[9] = Macro {
+            accion: 2,
+            hechizo: 1,
+            ..Default::default()
+        };
         assert!(c.auto_usar(9), "10 y 11 vienen con auto-usar");
         c.macros[9].auto = Some(false);
         assert!(!c.auto_usar(9));
-        c.macros[0] = Macro { accion: 3, casilla: 1, auto: Some(true), ..Default::default() };
+        c.macros[0] = Macro {
+            accion: 3,
+            casilla: 1,
+            auto: Some(true),
+            ..Default::default()
+        };
         assert!(!c.auto_usar(0), "equipar no se repite");
         // Se guarda y se lee igual.
         let t = toml::to_string_pretty(&c).unwrap();

@@ -12,7 +12,7 @@ use crate::gamelogic::heading;
 use crate::send::{font, SendTarget};
 use crate::usuarios::chat_over_head;
 use crate::world::World;
-use ao_data::consts::{player_type, MAX_INVENTORY_SLOTS};
+use ao_data::consts::player_type;
 use ao_protocol::{decode_client_compat, ClientPacket, Decoded, ServerPacket};
 use vb6compat::VbResult;
 
@@ -904,14 +904,15 @@ impl World {
         {
             return Ok(());
         }
-        if slot == MAX_INVENTORY_SLOTS + 1 {
+        // D-439: el oro llega con el `FLAGORO` de la conexión (26, o 44 con 36 casillas).
+        if slot == self.users[ui as usize].invent.flag_oro() {
             if amount > 100000 {
                 return Ok(());
             }
             self.tirar_oro(amount, ui);
             let gld = self.users[ui as usize].stats.gld;
             self.write(ui, &ServerPacket::UpdateGold { gld });
-        } else if slot <= MAX_INVENTORY_SLOTS && slot > 0 {
+        } else if self.users[ui as usize].invent.valido(slot as i32) {
             if self.users[ui as usize].invent.object[(slot - 1) as usize].obj_index == 0 {
                 return Ok(());
             }
@@ -924,8 +925,10 @@ impl World {
 
     /// `HandleUseItem` (Protocol.bas:2251).
     fn handle_use_item(&mut self, ui: i16, slot: u8) -> VbResult<()> {
-        if slot <= MAX_INVENTORY_SLOTS
-            && slot > 0
+        // D-439: si la casilla quedó vacía porque lo recién equipado pasó a su ranura, se usa
+        // la ranura (equipar y usar seguidos, como el doble clic del cliente).
+        let slot = self.redireccion_de_uso(ui, slot);
+        if self.users[ui as usize].invent.valido(slot as i32)
             && self.users[ui as usize].invent.object[(slot - 1) as usize].obj_index == 0
         {
             return Ok(());
@@ -933,13 +936,15 @@ impl World {
         if self.users[ui as usize].flags.meditando {
             return Ok(());
         }
+        // D-439: con las ranuras de equipo, la barca, la montura y la runa pasan a su ranura.
+        let slot = self.a_ranura_al_usar(ui, slot)?;
         self.use_inv_item(ui, slot)
     }
 
     /// `HandleEquipItem` (Protocol.bas:2885).
     fn handle_equip_item(&mut self, ui: i16, slot: u8) {
         // D-071: la runa también anda muerto.
-        let es_runa = self.opts.runa_muerto && (1..=MAX_INVENTORY_SLOTS).contains(&slot) && {
+        let es_runa = self.opts.runa_muerto && self.users[ui as usize].invent.valido(slot as i32) && {
             let oi = self.users[ui as usize].invent.object[(slot - 1) as usize].obj_index;
             oi > 0
                 && self
@@ -957,13 +962,14 @@ impl World {
             );
             return;
         }
-        if !(1..=MAX_INVENTORY_SLOTS).contains(&slot) {
+        if !self.users[ui as usize].invent.valido(slot as i32) {
             return;
         }
         if self.users[ui as usize].invent.object[(slot - 1) as usize].obj_index == 0 {
             return;
         }
-        self.equipar_inv_item(ui, slot);
+        // D-439: con las ranuras de equipo, lo equipado pasa a su ranura.
+        self.equipar_con_ranuras(ui, slot);
     }
 }
 
@@ -1040,12 +1046,9 @@ impl World {
                 }
                 let (dummy, w_slot, m_slot) = {
                     let inv = &self.users[ui as usize].invent;
-                    let max = ao_data::consts::MAX_INVENTORY_SLOTS;
                     let d = if inv.weapon_eqp_obj_index == 0
-                        || inv.weapon_eqp_slot < 1
-                        || inv.weapon_eqp_slot > max
-                        || inv.municion_eqp_slot < 1
-                        || inv.municion_eqp_slot > max
+                        || !inv.valido(inv.weapon_eqp_slot as i32)
+                        || !inv.valido(inv.municion_eqp_slot as i32)
                         || inv.municion_eqp_obj_index == 0
                     {
                         1

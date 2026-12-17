@@ -5,9 +5,7 @@ use crate::consts::*;
 use crate::send::{font, to_u8, SendTarget};
 use crate::tcp::{I_CABEZA_MUERTO, I_CUERPO_MUERTO, NINGUN_ARMA, NINGUN_CASCO, NINGUN_ESCUDO};
 use crate::world::World;
-use ao_data::consts::{
-    class, gender, npc_type, obj_type as ot, race, skill, MAX_INVENTORY_SLOTS, NUMCLASES,
-};
+use ao_data::consts::{class, gender, npc_type, obj_type as ot, race, skill, NUMCLASES};
 use ao_data::maps::{ObjSlot, WorldPos};
 use ao_data::objs::ObjData;
 use ao_protocol::ServerPacket;
@@ -71,7 +69,8 @@ impl World {
 
     /// `TieneObjetosRobables` (InvUsuario.bas:32). `On Error Resume Next`.
     pub fn tiene_objetos_robables(&self, ui: i16) -> bool {
-        for o in self.users[ui as usize].invent.object.iter() {
+        let inv = &self.users[ui as usize].invent;
+        for o in inv.slots_activos().into_iter().map(|s| inv.object[s as usize - 1]) {
             if o.obj_index > 0 {
                 let Ok(d) = self.obj(o.obj_index) else {
                     continue;
@@ -118,7 +117,7 @@ impl World {
 
     /// `QuitarNewbieObj` (InvUsuario.bas:100).
     pub fn quitar_newbie_obj(&mut self, ui: i16) -> VbResult<()> {
-        for j in 1..=MAX_INVENTORY_SLOTS {
+        for j in self.users[ui as usize].invent.slots_activos() {
             let oi = self.users[ui as usize].invent.object[(j - 1) as usize].obj_index;
             if oi > 0 {
                 if self.obj(oi)?.newbie == 1 {
@@ -250,7 +249,7 @@ impl World {
 
     /// `QuitarUserInvItem` (InvUsuario.bas:256).
     pub fn quitar_user_inv_item(&mut self, ui: i16, slot: u8, cantidad: i16) -> VbResult<()> {
-        if !(1..=MAX_INVENTORY_SLOTS).contains(&slot) {
+        if !self.users[ui as usize].invent.valido(slot as i32) {
             return Ok(());
         }
         let o = *self.users[ui as usize].invent.slot(slot as i32)?;
@@ -392,7 +391,8 @@ impl World {
     }
 
     fn meter_item_inner(&mut self, ui: i16, mi_obj: Obj) -> VbResult<bool> {
-        let max = MAX_INVENTORY_SLOTS as usize;
+        // D-439: sólo en las casillas del inventario (25 o 36), nunca en las ranuras de equipo.
+        let max = self.users[ui as usize].invent.max_slots as usize;
         let mut slot: usize = 1;
         loop {
             let o = self.users[ui as usize].invent.object[slot - 1];
@@ -476,7 +476,7 @@ impl World {
 
     /// `Desequipar` (InvUsuario.bas:491). Sin `On Error`.
     pub fn desequipar(&mut self, ui: i16, slot: u8) -> VbResult<()> {
-        if !(1..=MAX_INVENTORY_SLOTS).contains(&slot) {
+        if !self.users[ui as usize].invent.valido(slot as i32) {
             return Ok(());
         }
         let oi = self.users[ui as usize].invent.object[(slot - 1) as usize].obj_index;
@@ -1811,92 +1811,12 @@ impl World {
                 self.usar_runa(ui)?;
             }
             ot::OT_PASAJES => {
-                if muerto {
-                    self.write_console_msg(1, ui, MUERTO, font::INFO);
+                // D-438: los chequeos y el viaje están en `pasaje_permite_viajar`/`viajar_con_pasaje`,
+                // que comparte el "Viajar ya" de la ventana del pirata.
+                if !self.pasaje_permite_viajar(ui, so.obj_index, &obj)? {
                     return Ok(());
                 }
-                let tnpc = self.users[ui as usize].flags.target_npc;
-                const CLICK: &str = "Primero debes hacer clic sobre el pirata.";
-                if tnpc != 0 {
-                    let n = self.npc(tnpc as i32)?;
-                    if self.opts.pasajes_validar_puerto {
-                        // D-104: el pirata es el `NpcType = 7` (transportadores) y el pasaje
-                        // tiene que ser de los que vende (los de su puerto). `Desde` del
-                        // objeto es el mapa de la ciudad, no el del muelle, así que no sirve
-                        // compararlo con el mapa del jugador (V09/InvUsuario.bas:1378-1400).
-                        if n.npc_type != NPC_TRANSPORTADOR {
-                            self.write_console_msg(1, ui, CLICK, font::INFO);
-                            return Ok(());
-                        }
-                        if !n.invent.object.iter().any(|o| o.obj_index == so.obj_index) {
-                            self.write_console_msg(
-                                1,
-                                ui,
-                                "Ese pasaje no sale de este puerto.",
-                                font::INFO,
-                            );
-                            return Ok(());
-                        }
-                    } else if vb6compat::strings::left(&n.name, 6)? != "Pirata" {
-                        self.write_console_msg(1, ui, CLICK, font::INFO);
-                        return Ok(());
-                    }
-                } else {
-                    self.write_console_msg(1, ui, CLICK, font::INFO);
-                    return Ok(());
-                }
-                let npos = self.npc(tnpc as i32)?.pos;
-                let upos = self.users[ui as usize].pos;
-                if distancia(npos, upos) > 3 {
-                    self.write_console_msg(
-                        1,
-                        ui,
-                        "Estás demasiado lejos del vendedor.",
-                        font::INFO,
-                    );
-                    return Ok(());
-                }
-                if !self.mapa_valido(long_to_int(obj.hasta_map)?) {
-                    self.write_console_msg(
-                        1,
-                        ui,
-                        "El pasaje lleva hacia un mapa que ya no esta disponible! Disculpa las molestias.",
-                        font::INFO,
-                    );
-                    return Ok(());
-                }
-                // `Obj.CantidadSkill` nunca se carga en LoadOBJData: siempre 0.
-                let cantidad_skill = 0u8;
-                if self.users[ui as usize].stats.user_skills[4] < cantidad_skill {
-                    self.write_console_msg(
-                        1,
-                        ui,
-                        "Debido a la peligrosidad del viaje, no puedo llevarte, ya que al menos necesitas saber manejar una barca.",
-                        font::INFO,
-                    );
-                    return Ok(());
-                }
-                self.warp_user_char(
-                    ui,
-                    long_to_int(obj.hasta_map)?,
-                    obj.hasta_x as i16,
-                    obj.hasta_y as i16,
-                    true,
-                )?;
-                self.write_console_msg(
-                    1,
-                    ui,
-                    "Has viajado por varios días, te sientes exhausto!",
-                    font::CENTINELA,
-                );
-                {
-                    let u = &mut self.users[ui as usize];
-                    u.stats.min_agu = 0;
-                    u.stats.min_ham = 0;
-                    u.flags.sed = 1;
-                    u.flags.hambre = 1;
-                }
-                self.write_update_hunger_and_thirst(ui)?;
+                self.viajar_con_pasaje(ui, &obj)?;
                 self.quitar_user_inv_item(ui, slot, 1)?;
                 self.update_user_inv(false, ui, slot)?;
             }
@@ -1921,6 +1841,83 @@ impl World {
             | self.legal_pos(p.map, p.x, p.y - 1, false, true)?
             | self.legal_pos(p.map, p.x + 1, p.y, false, true)?
             | self.legal_pos(p.map, p.x, p.y + 1, false, true)?)
+    }
+
+    /// Chequeos de `Case otPasajes` de `UseInvItem` (V09/InvUsuario.bas:1378-1400, D-104):
+    /// vivo, el pirata elegido (y que venda ese pasaje), cerca, mapa de destino válido y skill.
+    /// Avisa por consola y devuelve `false` si no se puede viajar. Lo comparten usar el pasaje
+    /// del inventario y el "Viajar ya" de la ventana del pirata (D-438).
+    pub(crate) fn pasaje_permite_viajar(&mut self, ui: i16, oi: i16, obj: &ObjData) -> VbResult<bool> {
+        const MUERTO: &str = "¡¡Estas muerto!! Solo podes usar items cuando estas vivo. ";
+        const CLICK: &str = "Primero debes hacer clic sobre el pirata.";
+        if self.users[ui as usize].flags.muerto == 1 {
+            self.write_console_msg(1, ui, MUERTO, font::INFO);
+            return Ok(false);
+        }
+        let tnpc = self.users[ui as usize].flags.target_npc;
+        if tnpc == 0 {
+            self.write_console_msg(1, ui, CLICK, font::INFO);
+            return Ok(false);
+        }
+        let n = self.npc(tnpc as i32)?;
+        if self.opts.pasajes_validar_puerto {
+            // D-104: el pirata es el `NpcType = 7` (transportadores) y el pasaje tiene que ser
+            // de los que vende (los de su puerto). `Desde` del objeto es el mapa de la ciudad,
+            // no el del muelle, así que no sirve compararlo con el mapa del jugador.
+            if n.npc_type != NPC_TRANSPORTADOR {
+                self.write_console_msg(1, ui, CLICK, font::INFO);
+                return Ok(false);
+            }
+            if !n.invent.object.iter().any(|o| o.obj_index == oi) {
+                self.write_console_msg(1, ui, "Ese pasaje no sale de este puerto.", font::INFO);
+                return Ok(false);
+            }
+        } else if vb6compat::strings::left(&n.name, 6)? != "Pirata" {
+            self.write_console_msg(1, ui, CLICK, font::INFO);
+            return Ok(false);
+        }
+        let npos = n.pos;
+        let upos = self.users[ui as usize].pos;
+        if distancia(npos, upos) > 3 {
+            self.write_console_msg(1, ui, "Estás demasiado lejos del vendedor.", font::INFO);
+            return Ok(false);
+        }
+        if !self.mapa_valido(long_to_int(obj.hasta_map)?) {
+            self.write_console_msg(
+                1,
+                ui,
+                "El pasaje lleva hacia un mapa que ya no esta disponible! Disculpa las molestias.",
+                font::INFO,
+            );
+            return Ok(false);
+        }
+        // `Obj.CantidadSkill` nunca se carga en LoadOBJData: siempre 0.
+        let cantidad_skill = 0u8;
+        if self.users[ui as usize].stats.user_skills[4] < cantidad_skill {
+            self.write_console_msg(
+                1,
+                ui,
+                "Debido a la peligrosidad del viaje, no puedo llevarte, ya que al menos necesitas saber manejar una barca.",
+                font::INFO,
+            );
+            return Ok(false);
+        }
+        Ok(true)
+    }
+
+    /// El viaje de `Case otPasajes`: lleva al destino del pasaje y deja al personaje con hambre
+    /// y sed. No saca el pasaje (el que lo usa del inventario lo quita después).
+    pub(crate) fn viajar_con_pasaje(&mut self, ui: i16, obj: &ObjData) -> VbResult<()> {
+        self.warp_user_char(ui, long_to_int(obj.hasta_map)?, obj.hasta_x as i16, obj.hasta_y as i16, true)?;
+        self.write_console_msg(1, ui, "Has viajado por varios días, te sientes exhausto!", font::CENTINELA);
+        {
+            let u = &mut self.users[ui as usize];
+            u.stats.min_agu = 0;
+            u.stats.min_ham = 0;
+            u.flags.sed = 1;
+            u.flags.hambre = 1;
+        }
+        self.write_update_hunger_and_thirst(ui)
     }
 
     /// `TirarTodo` (InvUsuario.bas:1422). `On Error Resume Next`.
@@ -1953,7 +1950,8 @@ impl World {
 
     /// `TirarTodosLosItems` (InvUsuario.bas:1454).
     pub fn tirar_todos_los_items(&mut self, ui: i16) -> VbResult<()> {
-        for i in 1..=MAX_INVENTORY_SLOTS {
+        // D-439: también lo de las ranuras de equipo (con las mismas reglas que el VB6).
+        for i in self.users[ui as usize].invent.slots_activos() {
             let it = self.users[ui as usize].invent.object[(i - 1) as usize];
             let item_index = it.obj_index;
             if item_index > 0 && self.item_se_cae(item_index)? {
@@ -2001,7 +1999,8 @@ impl World {
                 }
             }
         }
-        Ok(())
+        // D-439: lo guardado en casillas que esta conexión no ve también se cae.
+        self.tirar_ocultas(ui, false)
     }
 
     /// `TirarTodosLosItemsNoNewbies` (InvUsuario.bas:1504). ⚠ El original carga
@@ -2011,7 +2010,7 @@ impl World {
         if self.tile(p.map, p.x, p.y)?.trigger == 6 {
             return Ok(());
         }
-        for i in 1..=MAX_INVENTORY_SLOTS {
+        for i in self.users[ui as usize].invent.slots_activos() {
             let item_index = self.users[ui as usize].invent.object[(i - 1) as usize].obj_index;
             if item_index > 0 && self.item_se_cae(item_index)? && self.obj(item_index)?.newbie != 1
             {
@@ -2041,7 +2040,7 @@ impl World {
                 }
             }
         }
-        Ok(())
+        self.tirar_ocultas(ui, true)
     }
 
     /// `Tilelibre` (Modulo_UsUaRiOs.bas:1303).
@@ -2115,10 +2114,11 @@ impl World {
 
     /// `TieneObjetos` (Trabajo.bas:240).
     pub fn tiene_objetos(&self, item: i16, cant: i16, ui: i16) -> bool {
-        let total: i32 = self.users[ui as usize]
-            .invent
-            .object
-            .iter()
+        let inv = &self.users[ui as usize].invent;
+        let total: i32 = inv
+            .slots_activos()
+            .into_iter()
+            .map(|s| inv.object[s as usize - 1])
             .filter(|o| o.obj_index == item)
             .map(|o| o.amount as i32)
             .sum();
@@ -2127,7 +2127,7 @@ impl World {
 
     /// `QuitarObjetos` (Trabajo.bas:258).
     pub fn quitar_objetos(&mut self, item: i16, mut cant: i16, ui: i16) -> VbResult<bool> {
-        for i in 1..=MAX_INVENTORY_SLOTS {
+        for i in self.users[ui as usize].invent.slots_activos() {
             if self.users[ui as usize].invent.object[(i - 1) as usize].obj_index == item {
                 self.desequipar(ui, i)?;
                 {
@@ -2236,7 +2236,8 @@ impl World {
     /// `QuitarNpcInvItem` (Modulo_InventANDobj.bas:155).
     pub fn quitar_npc_inv_item(&mut self, ni: i16, slot: u8, cantidad: i16) -> VbResult<()> {
         let s = slot as usize;
-        if !(1..=MAX_INVENTORY_SLOTS as usize).contains(&s) {
+        // D-441: 25 como el VB6, o 50 en una tienda grande (`tiendas_de_50`).
+        if !(1..=self.npcs[ni as usize].invent.capacidad as usize).contains(&s) {
             return Err(VbError::SubscriptOutOfRange);
         }
         let oi = self.npcs[ni as usize].invent.object[s - 1].obj_index;
@@ -2280,7 +2281,7 @@ impl World {
             return 0;
         };
         let sec = format!("NPC{}", self.npcs[ni as usize].numero);
-        for i in 1..=MAX_INVENTORY_SLOTS {
+        for i in 1..=self.npcs[ni as usize].invent.capacidad {
             let ln = leer.get_value(&sec, &format!("Obj{i}"));
             let f1 = vb6compat::strings::val(&vb6compat::strings::read_field(1, &ln, 45));
             if oi as f64 == f1 {
@@ -2299,9 +2300,10 @@ impl World {
         };
         let sec = format!("NPC{}", self.npcs[ni as usize].numero);
         let nro = ao_data::conv::vi(&leer.get_value(&sec, "NROITEMS"))?;
+        let cap = crate::npc::capacidad_npc_inv(self.opts.tiendas_de_50, nro);
         let mut objs = Vec::new();
         for i in 1..=nro.max(0) as i32 {
-            if i > MAX_INVENTORY_SLOTS as i32 {
+            if i > cap as i32 {
                 return Err(VbError::SubscriptOutOfRange);
             }
             let ln = leer.get_value(&sec, &format!("Obj{i}"));
@@ -2311,6 +2313,7 @@ impl World {
         }
         let n = &mut self.npcs[ni as usize];
         n.invent.nro_items = nro;
+        n.invent.capacidad = cap;
         for (i, (oi, am)) in objs.into_iter().enumerate() {
             n.invent.object[i].obj_index = oi;
             n.invent.object[i].amount = am;

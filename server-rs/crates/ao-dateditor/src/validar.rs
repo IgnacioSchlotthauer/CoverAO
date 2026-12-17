@@ -284,7 +284,15 @@ pub fn validar_registro(tipo: TipoReg, ents: &[(String, String)], ctx: &Contexto
                 }
             }
             let n = get("NROITEMS").unwrap_or(0.0) as i32;
-            for i in 1..=n.min(25) {
+            // D-441: más de 25 sólo en un comerciante (`[compat] tiendas_de_50`); el VB6 corta
+            // la carga con error 9.
+            if n > 25 && get("Comercia") != Some(1.0) {
+                out.push(error(
+                    "NROITEMS",
+                    format!("{n} objetos: más de 25 sólo en un comerciante (Comercia=1)"),
+                ));
+            }
+            for i in 1..=n.min(50) {
                 if !tiene(&format!("Obj{i}")) {
                     out.push(aviso(
                         "NROITEMS",

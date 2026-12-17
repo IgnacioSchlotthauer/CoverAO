@@ -204,6 +204,13 @@ impl World {
                 st.min_hp = st.max_hp;
                 self.write_update_user_stats(ui)?;
             }
+        } else if tipo == crate::subastas::NPC_SUBASTADOR && self.opts.casa_subastas && self.opts.subastas {
+            // D-445: el Subastador abre la casa de subastas del cliente nuevo.
+            if distancia(upos, npos) > 3 {
+                self.write_console_msg(1, ui, "Estás demasiado lejos del Subastador.", font::INFO);
+                return Ok(());
+            }
+            self.casa_abrir(ui);
         } else if tipo == NPC_VETERINARIA && (self.opts.veterinaria_cura || self.opts.familiares) {
             if distancia(upos, npos) > 3 {
                 self.write_console_msg(1, ui, "Estas lejos.", font::INFO);

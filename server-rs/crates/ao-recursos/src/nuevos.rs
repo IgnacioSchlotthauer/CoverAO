@@ -34,6 +34,10 @@
 //!   al final de `Init/fxs.ind` (el `FXgrh` de `Hechizos.dat`);
 //! * `cliente-editado/armas-nuevas.txt` ([`LISTA_ARMAS`]): `arma=norte,este,sur,oeste ; nombre`,
 //!   secciones `[ARMAn]` al final de `Init/armas.dat` (el `Anim` de un arma en `obj.dat`).
+//! * D-437: `cliente-editado/escudos-nuevos.txt` ([`LISTA_ESCUDOS`]): igual, secciones `[ESCn]`
+//!   al final de `Init/escudos.dat` (el `Anim` de un escudo en `obj.dat`).
+//!
+//! D-436: también sonidos, `cliente-editado/WAV/<n>.wav` a `Recursos/WAV/` ([`crate::sonidos`]).
 
 use std::path::Path;
 
@@ -47,6 +51,15 @@ pub const LISTA_CASCOS: &str = "cascos-nuevos.txt";
 pub const LISTA_FXS: &str = "fxs-nuevos.txt";
 /// Animaciones de armas nuevas (`Init/armas.dat`), dentro de `cliente-editado/`.
 pub const LISTA_ARMAS: &str = "armas-nuevas.txt";
+/// Animaciones de escudos nuevos (`Init/escudos.dat`), dentro de `cliente-editado/` (D-437).
+pub const LISTA_ESCUDOS: &str = "escudos-nuevos.txt";
+
+/// Las listas de animaciones en `.dat` de texto: lista, archivo del cliente, prefijo de las
+/// secciones y clave del total en `[INIT]`.
+pub const LISTAS_DAT: [(&str, &str, &str, &str); 2] = [
+    (LISTA_ARMAS, "Init/armas.dat", "ARMA", "NumArmas"),
+    (LISTA_ESCUDOS, "Init/escudos.dat", "ESC", "NumEscudos"),
+];
 
 /// Las listas de registros de `.ind` binarios: lista, archivo del cliente, valores por registro
 /// y cuántos de ellos (los primeros) son gráficos.
@@ -291,16 +304,19 @@ pub fn aplicar(cliente: &Path, nuevos: &Path) -> Result<usize, String> {
         std::fs::write(&p, b).map_err(|e| format!("{}: {e}", p.display()))?;
         total += regs.len();
     }
-    if let Some(t) = leer_texto(LISTA_ARMAS) {
-        let regs = leer_lista_ind(&t, LISTA_ARMAS, 4)?;
+    for (lista, dat, prefijo, clave) in LISTAS_DAT {
+        let Some(t) = leer_texto(lista) else { continue };
+        let regs = leer_lista_ind(&t, lista, 4)?;
         if !regs.is_empty() {
-            let p = crate::buscar(cliente, "Init/armas.dat");
+            let p = crate::buscar(cliente, dat);
             let b = std::fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?;
-            let b = agregar_anims_dat(&b, "ARMA", "NumArmas", &regs).map_err(|e| format!("{LISTA_ARMAS}: {e}"))?;
+            let b = agregar_anims_dat(&b, prefijo, clave, &regs).map_err(|e| format!("{lista}: {e}"))?;
             std::fs::write(&p, b).map_err(|e| format!("{}: {e}", p.display()))?;
             total += regs.len();
         }
     }
+    // D-436: sonidos nuevos (`cliente-editado/WAV/<n>.wav`).
+    total += crate::sonidos::aplicar(cliente, nuevos)?;
     Ok(total)
 }
 
@@ -639,14 +655,15 @@ mod tests {
                 }
             }
         }
-        if let Ok(t) = std::fs::read(ed.join(LISTA_ARMAS)) {
-            let regs = leer_lista_ind(&vb6compat::encoding::decode_text_file(&t), LISTA_ARMAS, 4).unwrap();
-            let b = std::fs::read(crate::buscar(&cli, "Init/armas.dat")).unwrap();
-            let b = agregar_anims_dat(&b, "ARMA", "NumArmas", &regs).unwrap();
-            let armas = crate::indices::leer_anims_dat(&vb6compat::encoding::decode_text_file(&b), "ARMA", "NumArmas");
+        for (lista, dat, prefijo, clave) in LISTAS_DAT {
+            let Ok(t) = std::fs::read(ed.join(lista)) else { continue };
+            let regs = leer_lista_ind(&vb6compat::encoding::decode_text_file(&t), lista, 4).unwrap();
+            let b = std::fs::read(crate::buscar(&cli, dat)).unwrap();
+            let b = agregar_anims_dat(&b, prefijo, clave, &regs).unwrap();
+            let anims = crate::indices::leer_anims_dat(&vb6compat::encoding::decode_text_file(&b), prefijo, clave);
             for r in &regs {
-                for &g in &armas[r.num as usize] {
-                    assert!(gr.get(g as i32).is_some(), "{LISTA_ARMAS} {}: gráfico {g}", r.num);
+                for &g in &anims[r.num as usize] {
+                    assert!(gr.get(g as i32).is_some(), "{lista} {}: gráfico {g}", r.num);
                 }
             }
         }

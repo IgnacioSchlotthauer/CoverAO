@@ -114,7 +114,7 @@ impl World {
         let nav = u.stats.user_skills[(ao_data::consts::skill::NAVEGACION - 1) as usize] as f64;
         let preferido = u.invent.barco_slot;
         let slots = std::iter::once(preferido)
-            .chain(1..=ao_data::consts::MAX_INVENTORY_SLOTS)
+            .chain(u.invent.slots_activos())
             .filter(|&s| s > 0);
         for s in slots {
             let Ok(o) = u.invent.slot(s as i32) else { continue };

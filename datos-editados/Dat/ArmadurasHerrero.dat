@@ -1,7 +1,7 @@
 ' Armaduras, cascos y escudos que fabrica el herrero (pestaña "Armaduras")
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumArmaduras=64
+NumArmaduras=84
 
 [Armadura1] ' Armadura de Placas Completa +1
 Index=390
@@ -96,7 +96,7 @@ Index=1093
 [Armadura31] ' Armadura de Placas Dorada (RM +10) (Bajos)
 Index=1101
 
-[Armadura32] ' Armadura de Cuero Endurecido (RM +10)
+[Armadura32] ' Armadura de Cuero de Basilisco (RM +10)
 Index=1139
 
 [Armadura33] ' Armadura Legendaria
@@ -195,3 +195,63 @@ Index=1717
 
 [Armadura64] ' Escudo Bendecido
 Index=1718
+
+[Armadura65] ' Armadura de Placas Glaciales
+Index=1767
+
+[Armadura66] ' Armadura de Placas Glaciales (Bajos)
+Index=1768
+
+[Armadura67] ' Yelmo Glacial
+Index=1771
+
+[Armadura68] ' Escudo Glacial
+Index=1773
+
+[Armadura69] ' Armadura de Placas Silvestres
+Index=1776
+
+[Armadura70] ' Armadura de Placas Silvestres (Bajos)
+Index=1777
+
+[Armadura71] ' Yelmo Silvestre
+Index=1782
+
+[Armadura72] ' Escudo Silvestre
+Index=1784
+
+[Armadura73] ' Armadura de Placas Volcánicas
+Index=1788
+
+[Armadura74] ' Armadura de Placas Volcánicas (Bajos)
+Index=1789
+
+[Armadura75] ' Yelmo Volcánico
+Index=1794
+
+[Armadura76] ' Escudo Volcánico
+Index=1796
+
+[Armadura77] ' Armadura de Cuero de Basilisco (RM +10) (Bajos)
+Index=1908
+
+[Armadura78] ' Armadura de Placas Celestiales
+Index=1799
+
+[Armadura79] ' Armadura de Placas Celestiales (Bajos)
+Index=1800
+
+[Armadura80] ' Yelmo Celestial
+Index=1805
+
+[Armadura81] ' Escudo Celestial
+Index=1807
+
+[Armadura82] ' Armadura de Placas Abisales
+Index=1812
+
+[Armadura83] ' Armadura de Placas Abisales (Bajos)
+Index=1813
+
+[Armadura84] ' Yelmo Abisal
+Index=1816

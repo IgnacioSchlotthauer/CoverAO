@@ -15,7 +15,110 @@ use crate::bytequeue::{ByteQueue, QResult, Reader};
 
 /// ID de [`PaqueteExtra::PosicionesParty`].
 pub const ID_POSICIONES_PARTY: u8 = 251;
-// 253 queda libre (los oficios usan el 240, `ID_RECETAS_OFICIO`).
+/// ID de [`PaqueteExtra::DisposicionInventario`] (D-439). Los oficios usan el 240,
+/// `ID_RECETAS_OFICIO`.
+pub const ID_DISPOSICION_INVENTARIO: u8 = 253;
+/// Versión del saludo desde la que el cliente nuevo tiene el inventario 6×6 y las ranuras de
+/// equipo (D-439): entiende [`PaqueteExtra::DisposicionInventario`] y `ChangeInventorySlot`
+/// de las casillas 26..=43.
+pub const VERSION_INVENTARIO_NUEVO: u8 = 11;
+/// ID de [`PaqueteExtra::CasaSubastas`] (D-445, P-16). Elegido lejos de los que se van sumando
+/// desde arriba (240..=255): los del VB6 terminan en [`crate::server::SERVER_PACKET_COUNT`] − 1.
+pub const ID_CASA_SUBASTAS: u8 = 230;
+/// Versión del saludo desde la que el cliente entiende [`PaqueteExtra::CasaSubastas`] (sale en
+/// la misma tanda que el inventario 6×6, D-439).
+pub const VERSION_CASA_SUBASTAS: u8 = 11;
+/// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
+pub const MAX_LOTES_CASA: usize = 300;
+/// Subastas terminadas del jugador que entran en un [`PaqueteExtra::CasaSubastas`].
+pub const MAX_HISTORIAL_CASA: usize = 40;
+/// Duraciones que entran en [`ReglasCasa::duraciones`].
+pub const MAX_DURACIONES_CASA: usize = 8;
+
+/// Qué es un lote para el que recibe [`PaqueteExtra::CasaSubastas`] (D-445).
+pub mod estado_lote {
+    /// Ni lo publicó ni ofertó.
+    pub const NINGUNO: u8 = 0;
+    /// Tiene la mejor oferta.
+    pub const GANANDO: u8 = 1;
+    /// Ofertó y alguien lo superó (su oro ya volvió por correo).
+    pub const SUPERADO: u8 = 2;
+    /// Lo publicó él.
+    pub const MIO: u8 = 3;
+}
+
+/// Cómo terminó una subasta del historial (D-445).
+pub mod resultado_lote {
+    /// El que recibe la vendió (el oro le llegó por correo).
+    pub const VENDIDA: u8 = 0;
+    /// El que recibe la ganó o la compró (el objeto le llegó por correo).
+    pub const COMPRADA: u8 = 1;
+    /// Venció sin ofertas: el objeto volvió al vendedor por correo.
+    pub const VENCIDA: u8 = 2;
+    /// El vendedor la canceló (sin ofertas): el objeto volvió por correo.
+    pub const CANCELADA: u8 = 3;
+}
+
+/// Un lote en venta de la casa de subastas (D-445).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct LoteSubasta {
+    pub id: i32,
+    pub obj: i16,
+    pub grh: i16,
+    pub nombre: String,
+    /// `ObjType`.
+    pub tipo: u8,
+    /// Nivel mínimo para usarlo (0 = cualquiera).
+    pub nivel: u8,
+    pub cantidad: i16,
+    pub vendedor: String,
+    pub precio_inicial: i32,
+    /// Mejor oferta (0 = sin ofertas).
+    pub oferta: i32,
+    pub ofertas: i16,
+    /// Lo mínimo que hay que ofertar ahora.
+    pub minima: i32,
+    /// "Comprar ya" (0 = no tiene).
+    pub compra_ya: i32,
+    /// Segundos que le quedan.
+    pub restante_s: i32,
+    /// [`estado_lote`] para el que lo recibe.
+    pub estado: u8,
+}
+
+/// Una subasta terminada en la que participó el que la recibe (D-445).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct LoteTerminado {
+    pub obj: i16,
+    pub grh: i16,
+    pub nombre: String,
+    pub cantidad: i16,
+    /// Precio final (0 si venció o se canceló).
+    pub precio: i32,
+    /// [`resultado_lote`].
+    pub resultado: u8,
+    /// El comprador (si la vendió) o el vendedor (si la compró).
+    pub otro: String,
+    /// Segundos desde que terminó.
+    pub hace_s: i32,
+}
+
+/// Reglas de la casa de subastas que muestra la ventana (D-445).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ReglasCasa {
+    /// (horas, porcentaje del precio inicial que se cobra al publicar).
+    pub duraciones: Vec<(u16, u8)>,
+    /// Comisión mínima al publicar (oro).
+    pub comision_minima: i32,
+    /// Porcentaje que se descuenta al vendedor al venderse.
+    pub comision_venta_pct: u8,
+    /// Cada oferta supera a la anterior al menos en este porcentaje (mínimo 1 moneda).
+    pub aumento_minimo_pct: u8,
+    pub nivel_minimo: u8,
+    /// Subastas abiertas a la vez por jugador.
+    pub max_por_jugador: u8,
+}
+
 /// ID de [`PaqueteExtra::FamiliaresPropios`] (D-424).
 pub const ID_FAMILIARES_PROPIOS: u8 = 252;
 /// ID de [`PaqueteExtra::CorreoBandeja`] (D-177).
@@ -133,6 +236,8 @@ pub const ID_CLI_CORREO_ACCION: u8 = 254;
 pub const ID_CLI_FAMILIAR_INICIAL: u8 = 249;
 /// ID de [`PaqueteExtraCliente::MoverObjeto`] (cliente → servidor, D-427).
 pub const ID_CLI_MOVER_OBJETO: u8 = 248;
+/// ID de [`PaqueteExtraCliente::ViajarDirecto`] (cliente → servidor, D-438).
+pub const ID_CLI_VIAJAR_DIRECTO: u8 = 255;
 
 /// Dónde se mueve un objeto en [`PaqueteExtraCliente::MoverObjeto`].
 pub mod lugar_objeto {
@@ -348,6 +453,24 @@ pub enum PaqueteExtra {
     /// (integer), nombre (string), cuerpo, cabeza (integers), nivel (byte), exp, exp siguiente,
     /// vida, vida máxima (longs) y estado (byte).
     FamiliaresPropios { seleccionado: i16, familiares: Vec<FamiliarPropio> },
+    /// D-439: cómo es el inventario de esta conexión, al entrar y antes de las casillas:
+    /// `casillas` (25 o 36), si tiene las ranuras de equipo (casillas 37..=43: arma, armadura,
+    /// casco, escudo, barca, montura y runa) y el `FLAGORO` con el que se tira u ofrece oro
+    /// (26, o 44 con 36 casillas). Sin este paquete el cliente usa 25 casillas sin ranuras.
+    /// Formato: casillas (byte), equipo (boolean) y flag de oro (byte).
+    DisposicionInventario { casillas: u8, equipo: bool, flag_oro: u8 },
+    /// D-445 (P-16): la casa de subastas para el que la recibe: si hay que abrir la ventana
+    /// (clic en el Subastador o `/SUBASTA`; si no, sólo se actualiza la abierta), las reglas,
+    /// los lotes en venta (con su [`estado_lote`] para él) y sus subastas terminadas. Desde la
+    /// versión [`VERSION_CASA_SUBASTAS`] del saludo. Formato: abrir (boolean); reglas: cantidad
+    /// de duraciones (byte) y cada una horas (integer) y porcentaje (byte), comisión mínima
+    /// (long), comisión de venta, aumento mínimo, nivel mínimo y máximo por jugador (bytes);
+    /// cantidad de lotes (integer) y cada uno id (long), obj, grh (integers), nombre (string),
+    /// tipo, nivel (bytes), cantidad (integer), vendedor (string), precio inicial, oferta
+    /// (longs), ofertas (integer), mínima, compra ya, restante (longs) y estado (byte);
+    /// cantidad de terminadas (byte) y cada una obj, grh (integers), nombre (string), cantidad
+    /// (integer), precio (long), resultado (byte), otro (string) y hace (long).
+    CasaSubastas { abrir: bool, reglas: ReglasCasa, lotes: Vec<LoteSubasta>, historial: Vec<LoteTerminado> },
 }
 
 impl PaqueteExtra {
@@ -366,6 +489,8 @@ impl PaqueteExtra {
             PaqueteExtra::FamiliarTipos { .. } => ID_FAMILIAR_TIPOS,
             PaqueteExtra::VelocidadStaff { .. } => ID_VELOCIDAD_STAFF,
             PaqueteExtra::FamiliaresPropios { .. } => ID_FAMILIARES_PROPIOS,
+            PaqueteExtra::DisposicionInventario { .. } => ID_DISPOSICION_INVENTARIO,
+            PaqueteExtra::CasaSubastas { .. } => ID_CASA_SUBASTAS,
         }
     }
 
@@ -381,6 +506,8 @@ impl PaqueteExtra {
             PaqueteExtra::FamiliarTipos { .. } => 6,
             PaqueteExtra::VelocidadStaff { .. } => 8,
             PaqueteExtra::FamiliaresPropios { .. } => 9,
+            PaqueteExtra::DisposicionInventario { .. } => VERSION_INVENTARIO_NUEVO,
+            PaqueteExtra::CasaSubastas { .. } => VERSION_CASA_SUBASTAS,
         }
     }
 
@@ -400,6 +527,8 @@ impl PaqueteExtra {
                 | ID_FAMILIAR_TIPOS
                 | ID_VELOCIDAD_STAFF
                 | ID_FAMILIARES_PROPIOS
+                | ID_DISPOSICION_INVENTARIO
+                | ID_CASA_SUBASTAS
         )
     }
 
@@ -546,6 +675,56 @@ impl PaqueteExtra {
                     q.write_long(f.min_hp)?;
                     q.write_long(f.max_hp)?;
                     q.write_byte(f.estado)?;
+                }
+            }
+            PaqueteExtra::DisposicionInventario { casillas, equipo, flag_oro } => {
+                q.write_byte(*casillas)?;
+                q.write_boolean(*equipo)?;
+                q.write_byte(*flag_oro)?;
+            }
+            PaqueteExtra::CasaSubastas { abrir, reglas, lotes, historial } => {
+                q.write_boolean(*abrir)?;
+                let n = reglas.duraciones.len().min(MAX_DURACIONES_CASA);
+                q.write_byte(n as u8)?;
+                for (h, p) in &reglas.duraciones[..n] {
+                    q.write_integer(*h as i16)?;
+                    q.write_byte(*p)?;
+                }
+                q.write_long(reglas.comision_minima)?;
+                q.write_byte(reglas.comision_venta_pct)?;
+                q.write_byte(reglas.aumento_minimo_pct)?;
+                q.write_byte(reglas.nivel_minimo)?;
+                q.write_byte(reglas.max_por_jugador)?;
+                let n = lotes.len().min(MAX_LOTES_CASA);
+                q.write_integer(n as i16)?;
+                for l in &lotes[..n] {
+                    q.write_long(l.id)?;
+                    q.write_integer(l.obj)?;
+                    q.write_integer(l.grh)?;
+                    q.write_ascii_string(&l.nombre)?;
+                    q.write_byte(l.tipo)?;
+                    q.write_byte(l.nivel)?;
+                    q.write_integer(l.cantidad)?;
+                    q.write_ascii_string(&l.vendedor)?;
+                    q.write_long(l.precio_inicial)?;
+                    q.write_long(l.oferta)?;
+                    q.write_integer(l.ofertas)?;
+                    q.write_long(l.minima)?;
+                    q.write_long(l.compra_ya)?;
+                    q.write_long(l.restante_s)?;
+                    q.write_byte(l.estado)?;
+                }
+                let n = historial.len().min(MAX_HISTORIAL_CASA);
+                q.write_byte(n as u8)?;
+                for h in &historial[..n] {
+                    q.write_integer(h.obj)?;
+                    q.write_integer(h.grh)?;
+                    q.write_ascii_string(&h.nombre)?;
+                    q.write_integer(h.cantidad)?;
+                    q.write_long(h.precio)?;
+                    q.write_byte(h.resultado)?;
+                    q.write_ascii_string(&h.otro)?;
+                    q.write_long(h.hace_s)?;
                 }
             }
         }
@@ -721,6 +900,63 @@ impl PaqueteExtra {
                 }
                 PaqueteExtra::FamiliaresPropios { seleccionado, familiares }
             }
+            ID_DISPOSICION_INVENTARIO => PaqueteExtra::DisposicionInventario {
+                casillas: r.byte()?,
+                equipo: r.boolean()?,
+                flag_oro: r.byte()?,
+            },
+            ID_CASA_SUBASTAS => {
+                let abrir = r.boolean()?;
+                let n = r.byte()? as usize;
+                let mut duraciones = Vec::with_capacity(n.min(MAX_DURACIONES_CASA));
+                for _ in 0..n {
+                    duraciones.push((r.integer()? as u16, r.byte()?));
+                }
+                let reglas = ReglasCasa {
+                    duraciones,
+                    comision_minima: r.long()?,
+                    comision_venta_pct: r.byte()?,
+                    aumento_minimo_pct: r.byte()?,
+                    nivel_minimo: r.byte()?,
+                    max_por_jugador: r.byte()?,
+                };
+                let n = r.integer()?.max(0) as usize;
+                let mut lotes = Vec::with_capacity(n.min(MAX_LOTES_CASA));
+                for _ in 0..n {
+                    lotes.push(LoteSubasta {
+                        id: r.long()?,
+                        obj: r.integer()?,
+                        grh: r.integer()?,
+                        nombre: r.string()?,
+                        tipo: r.byte()?,
+                        nivel: r.byte()?,
+                        cantidad: r.integer()?,
+                        vendedor: r.string()?,
+                        precio_inicial: r.long()?,
+                        oferta: r.long()?,
+                        ofertas: r.integer()?,
+                        minima: r.long()?,
+                        compra_ya: r.long()?,
+                        restante_s: r.long()?,
+                        estado: r.byte()?,
+                    });
+                }
+                let n = r.byte()? as usize;
+                let mut historial = Vec::with_capacity(n.min(MAX_HISTORIAL_CASA));
+                for _ in 0..n {
+                    historial.push(LoteTerminado {
+                        obj: r.integer()?,
+                        grh: r.integer()?,
+                        nombre: r.string()?,
+                        cantidad: r.integer()?,
+                        precio: r.long()?,
+                        resultado: r.byte()?,
+                        otro: r.string()?,
+                        hace_s: r.long()?,
+                    });
+                }
+                PaqueteExtra::CasaSubastas { abrir, reglas, lotes, historial }
+            }
             _ => return Ok(None),
         }))
     }
@@ -755,6 +991,11 @@ pub enum PaqueteExtraCliente {
     /// la versión [`PaqueteExtraCliente::VERSION_MOVER_OBJETO`] del saludo. Formato: lugar,
     /// desde y hasta (bytes).
     MoverObjeto { lugar: u8, desde: u8, hasta: u8 },
+    /// D-438: "Viajar ya" en la ventana del pirata del puerto: paga el pasaje de la casilla
+    /// `slot` (1..) del vendedor y viaja en el momento, sin que el pasaje pase por el
+    /// inventario. Desde la versión [`PaqueteExtraCliente::VERSION_VIAJAR_DIRECTO`] del saludo.
+    /// Formato: slot (byte).
+    ViajarDirecto { slot: u8 },
 }
 
 impl PaqueteExtraCliente {
@@ -765,11 +1006,15 @@ impl PaqueteExtraCliente {
             PaqueteExtraCliente::CorreoAccion { .. } => ID_CLI_CORREO_ACCION,
             PaqueteExtraCliente::FamiliarInicial { .. } => ID_CLI_FAMILIAR_INICIAL,
             PaqueteExtraCliente::MoverObjeto { .. } => ID_CLI_MOVER_OBJETO,
+            PaqueteExtraCliente::ViajarDirecto { .. } => ID_CLI_VIAJAR_DIRECTO,
         }
     }
 
     /// Versión del saludo desde la que el cliente manda [`PaqueteExtraCliente::MoverObjeto`].
     pub const VERSION_MOVER_OBJETO: u8 = 10;
+
+    /// Versión del saludo desde la que el cliente manda [`PaqueteExtraCliente::ViajarDirecto`].
+    pub const VERSION_VIAJAR_DIRECTO: u8 = 11;
 
     /// Versión del saludo desde la que el cliente manda [`PaqueteExtraCliente::FamiliarInicial`].
     pub const VERSION_FAMILIAR_INICIAL: u8 = 7;
@@ -781,7 +1026,7 @@ impl PaqueteExtraCliente {
     pub fn es_extra(id: u8) -> bool {
         matches!(
             id,
-            ID_CLI_COMANDO | ID_CLI_CORREO_ENVIAR | ID_CLI_CORREO_ACCION | ID_CLI_FAMILIAR_INICIAL | ID_CLI_MOVER_OBJETO
+            ID_CLI_COMANDO | ID_CLI_CORREO_ENVIAR | ID_CLI_CORREO_ACCION | ID_CLI_FAMILIAR_INICIAL | ID_CLI_MOVER_OBJETO | ID_CLI_VIAJAR_DIRECTO
         )
     }
 
@@ -809,6 +1054,7 @@ impl PaqueteExtraCliente {
                 q.write_byte(*desde)?;
                 q.write_byte(*hasta)?;
             }
+            PaqueteExtraCliente::ViajarDirecto { slot } => q.write_byte(*slot)?,
         }
         Ok(())
     }
@@ -837,6 +1083,7 @@ impl PaqueteExtraCliente {
             ID_CLI_CORREO_ACCION => PaqueteExtraCliente::CorreoAccion { accion: r.byte()?, indice: r.byte()? },
             ID_CLI_FAMILIAR_INICIAL => PaqueteExtraCliente::FamiliarInicial { tipo: r.integer()?, nombre: r.string()? },
             ID_CLI_MOVER_OBJETO => PaqueteExtraCliente::MoverObjeto { lugar: r.byte()?, desde: r.byte()?, hasta: r.byte()? },
+            ID_CLI_VIAJAR_DIRECTO => PaqueteExtraCliente::ViajarDirecto { slot: r.byte()? },
             _ => return Ok(None),
         }))
     }
@@ -1161,6 +1408,8 @@ mod tests {
             PaqueteExtraCliente::FamiliarInicial { tipo: 133, nombre: String::new() },
             PaqueteExtraCliente::MoverObjeto { lugar: lugar_objeto::INVENTARIO, desde: 1, hasta: 25 },
             PaqueteExtraCliente::MoverObjeto { lugar: lugar_objeto::BOVEDA, desde: 40, hasta: 3 },
+            PaqueteExtraCliente::ViajarDirecto { slot: 1 },
+            PaqueteExtraCliente::ViajarDirecto { slot: 25 },
         ];
         for p in ps {
             let b = p.bytes();
@@ -1176,5 +1425,102 @@ mod tests {
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= PaqueteExtraCliente::VERSION_MINIMA) };
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= PaqueteExtraCliente::VERSION_FAMILIAR_INICIAL) };
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= PaqueteExtraCliente::VERSION_MOVER_OBJETO) };
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= PaqueteExtraCliente::VERSION_VIAJAR_DIRECTO) };
+    }
+
+    #[test]
+    fn disposicion_inventario_ida_y_vuelta() {
+        let ps = [
+            PaqueteExtra::DisposicionInventario { casillas: 36, equipo: true, flag_oro: 44 },
+            PaqueteExtra::DisposicionInventario { casillas: 25, equipo: false, flag_oro: 26 },
+            PaqueteExtra::DisposicionInventario { casillas: 25, equipo: true, flag_oro: 26 },
+        ];
+        for p in ps {
+            let b = p.bytes();
+            assert_eq!(b[0], ID_DISPOSICION_INVENTARIO);
+            assert_eq!(b.len(), 4);
+            assert!(PaqueteExtra::es_extra(b[0]));
+            assert!(b[0] >= crate::server::SERVER_PACKET_COUNT && b[0] != crate::ID_HOLA_CLIENTE_NUEVO);
+            assert_eq!(p.version_minima(), VERSION_INVENTARIO_NUEVO);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
+            match crate::decode_server(&b) {
+                crate::DecodedServer::Extra(q, n) => assert_eq!((q, n), (p, b.len())),
+                otro => panic!("{otro:?}"),
+            }
+        }
+        // Ningún otro paquete extra del servidor usa el 253.
+        assert_eq!(PaqueteExtra::FamiliaresPropios { seleccionado: 0, familiares: vec![] }.id(), ID_FAMILIARES_PROPIOS);
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_INVENTARIO_NUEVO) };
+    }
+    #[test]
+    fn casa_subastas_ida_y_vuelta() {
+        let reglas = ReglasCasa {
+            duraciones: vec![(6, 1), (12, 2), (24, 3), (48, 5)],
+            comision_minima: 10,
+            comision_venta_pct: 5,
+            aumento_minimo_pct: 5,
+            nivel_minimo: 10,
+            max_por_jugador: 10,
+        };
+        let lote = LoteSubasta {
+            id: 70_000,
+            obj: 2,
+            grh: 504,
+            nombre: "Espada Larga".into(),
+            tipo: 2,
+            nivel: 12,
+            cantidad: 1,
+            vendedor: "Ana María".into(),
+            precio_inicial: 1000,
+            oferta: 1500,
+            ofertas: 3,
+            minima: 1575,
+            compra_ya: 5000,
+            restante_s: 86_000,
+            estado: estado_lote::SUPERADO,
+        };
+        let term = LoteTerminado {
+            obj: 38,
+            grh: 542,
+            nombre: "Poción Roja".into(),
+            cantidad: 100,
+            precio: 2500,
+            resultado: resultado_lote::VENDIDA,
+            otro: "Pepe".into(),
+            hace_s: 3600,
+        };
+        let ps = [
+            PaqueteExtra::CasaSubastas { abrir: true, reglas: reglas.clone(), lotes: vec![lote.clone(), LoteSubasta::default()], historial: vec![term] },
+            PaqueteExtra::CasaSubastas { abrir: false, reglas: ReglasCasa::default(), lotes: vec![], historial: vec![] },
+        ];
+        for p in ps {
+            let b = p.bytes();
+            assert_eq!(b[0], ID_CASA_SUBASTAS);
+            assert!(PaqueteExtra::es_extra(b[0]));
+            assert!(b[0] >= crate::server::SERVER_PACKET_COUNT && b[0] != crate::ID_HOLA_CLIENTE_NUEVO);
+            assert_eq!(p.version_minima(), VERSION_CASA_SUBASTAS);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
+            match crate::decode_server(&b) {
+                crate::DecodedServer::Extra(q, n) => assert_eq!((q, n), (p, b.len())),
+                otro => panic!("{otro:?}"),
+            }
+        }
+        // Más lotes que el máximo: se mandan los primeros.
+        let muchos = PaqueteExtra::CasaSubastas { abrir: false, reglas, lotes: vec![lote; MAX_LOTES_CASA + 5], historial: vec![] };
+        match PaqueteExtra::decode(&mut Reader::new(&muchos.bytes())).unwrap() {
+            Some(PaqueteExtra::CasaSubastas { lotes, .. }) => assert_eq!(lotes.len(), MAX_LOTES_CASA),
+            otro => panic!("{otro:?}"),
+        }
+        // No choca con ningún otro paquete extra.
+        assert!(![ID_POSICIONES_PARTY, ID_RECETAS_OFICIO, ID_LISTA_AMIGOS, ID_ORO_BANCO, ID_PREGUNTA_SERVIDOR, ID_QUESTS, ID_FAMILIAR, ID_FAMILIAR_TIPOS, ID_VELOCIDAD_STAFF, ID_FAMILIARES_PROPIOS, ID_DISPOSICION_INVENTARIO, ID_CORREO_BANDEJA, ID_CORREO_AVISO].contains(&ID_CASA_SUBASTAS));
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_CASA_SUBASTAS) };
     }
 }

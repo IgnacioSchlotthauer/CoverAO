@@ -29,6 +29,49 @@ pub const MAXMASCOTAS: u8 = 3;
 pub const MAXMASCOTASENTRENADOR: u8 = 7;
 /// Declares.bas:497
 pub const MAX_INVENTORY_SLOTS: u8 = 25;
+/// D-441: casillas del inventario de un NPC comerciante con más de 25 objetos en NPCs.dat
+/// (`[compat] tiendas_de_50`). El cliente VB6 ya las tenía (`MAX_NPC_INVENTORY_SLOTS = 50`,
+/// Cliente/Codigo/Modules/Declares.bas:164); el servidor VB6 se quedaba en 25.
+pub const MAX_NPC_INVENTORY_SLOTS: u8 = 50;
+/// D-439: casillas del inventario con el cliente nuevo (6×6). El `.exe` viejo sigue con 25.
+pub const MAX_INVENTORY_SLOTS_NUEVO: u8 = 36;
+/// D-439: casillas físicas de `Invent.Object`: las 36 del inventario y las 7 ranuras de
+/// equipo ([`ranura_equipo`]).
+pub const INVENTARIO_SLOTS_TOTAL: u8 = 43;
+/// D-439: `FLAGORO` (tirar u ofrecer oro) del cliente nuevo con 36 casillas (el 26 es una
+/// casilla de verdad).
+pub const FLAGORO_NUEVO: u8 = INVENTARIO_SLOTS_TOTAL + 1;
+
+/// D-439: ranuras de equipo fuera del inventario (cliente nuevo), como casillas 37..=43 de
+/// `Invent.Object`. Lo equipado vive ahí con `Equipped = 1` y los `*EqpSlot` apuntan a la
+/// ranura, así el combate, la defensa y la navegación no cambian.
+pub mod ranura_equipo {
+    /// Arma (o nudillos).
+    pub const ARMA: u8 = 37;
+    /// Armadura (vestimenta).
+    pub const ARMADURA: u8 = 38;
+    pub const CASCO: u8 = 39;
+    pub const ESCUDO: u8 = 40;
+    pub const BARCA: u8 = 41;
+    pub const MONTURA: u8 = 42;
+    pub const RUNA: u8 = 43;
+    /// Primera y última ranura.
+    pub const PRIMERA: u8 = ARMA;
+    pub const ULTIMA: u8 = RUNA;
+    /// Nombre para los mensajes y el cliente.
+    pub fn nombre(r: u8) -> &'static str {
+        match r {
+            ARMA => "arma",
+            ARMADURA => "armadura",
+            CASCO => "casco",
+            ESCUDO => "escudo",
+            BARCA => "barca",
+            MONTURA => "montura",
+            RUNA => "runa",
+            _ => "",
+        }
+    }
+}
 /// Declares.bas:912
 pub const MAX_BANCOINVENTORY_SLOTS: u8 = 40;
 /// Declares.bas:144
@@ -117,6 +160,53 @@ pub mod npc_type {
     pub const RESUCITADOR_NEWBIE: i16 = 9;
     pub const PIRATA: i16 = 10;
     pub const BOT: i16 = 11;
+}
+
+/// D-440: `Familia=` de `NPCs.dat` y `MataFamilia=` de `obj.dat` (claves de CoverAO; el VB6 no
+/// las lee): a qué familia de criaturas pertenece un NPC y contra cuál pega más un arma o báculo
+/// "cazador" (`[compat] armas_contra_familias`).
+pub mod familia {
+    pub const NINGUNA: u8 = 0;
+    pub const DRAGON: u8 = 1;
+    pub const DEMONIO: u8 = 2;
+    pub const NO_MUERTO: u8 = 3;
+    pub const GIGANTE: u8 = 4;
+
+    /// Nombre de la clave (`Dragon`, `Demonio`, `NoMuerto`, `Gigante`, sin importar mayúsculas
+    /// ni tildes) o su número; otra cosa ⇒ [`NINGUNA`].
+    pub fn desde_texto(s: &str) -> u8 {
+        let t: String = s
+            .trim()
+            .chars()
+            .filter(|c| !c.is_whitespace() && *c != '-' && *c != '_')
+            .map(|c| match c {
+                'á' | 'Á' => 'a',
+                'é' | 'É' => 'e',
+                'í' | 'Í' => 'i',
+                'ó' | 'Ó' => 'o',
+                'ú' | 'Ú' => 'u',
+                c => c.to_ascii_lowercase(),
+            })
+            .collect();
+        match t.as_str() {
+            "dragon" | "dragones" | "1" => DRAGON,
+            "demonio" | "demonios" | "2" => DEMONIO,
+            "nomuerto" | "nomuertos" | "3" => NO_MUERTO,
+            "gigante" | "gigantes" | "4" => GIGANTE,
+            _ => NINGUNA,
+        }
+    }
+
+    /// Nombre para los mensajes y la ayuda de los objetos.
+    pub fn nombre(f: u8) -> &'static str {
+        match f {
+            DRAGON => "dragones",
+            DEMONIO => "demonios",
+            NO_MUERTO => "no muertos",
+            GIGANTE => "gigantes y gólems",
+            _ => "",
+        }
+    }
 }
 
 /// `eSkill`.

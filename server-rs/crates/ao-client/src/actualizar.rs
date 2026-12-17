@@ -53,7 +53,9 @@ pub async fn al_iniciar(cfg: &Config) -> Option<String> {
     };
     registro::info(&format!("actualizaciones: {}", resultado.mensaje()));
     match resultado {
-        ao_update::Resultado::Actualizado { reiniciar: true, .. } => {
+        ao_update::Resultado::Actualizado {
+            reiniciar: true, ..
+        } => {
             // Se reemplazó el ejecutable: abrir el nuevo y cerrar éste.
             match std::env::current_exe().and_then(|exe| ao_update::reiniciar(&exe)) {
                 Ok(()) => std::process::exit(0),
@@ -74,14 +76,30 @@ fn dibujar(p: &ao_update::Progreso, fuente: Option<&Font>) {
     clear_background(Color::from_rgba(12, 10, 8, 255));
     let (w, h) = (screen_width(), screen_height());
     let texto = |s: &str, x: f32, y: f32, tam: u16, c: Color| {
-        draw_text_ex(s, x, y, TextParams { font: fuente, font_size: tam, color: c, ..Default::default() });
+        draw_text_ex(
+            s,
+            x,
+            y,
+            TextParams {
+                font: fuente,
+                font_size: tam,
+                color: c,
+                ..Default::default()
+            },
+        );
     };
     let ancho = (w * 0.6).clamp(240.0, 700.0);
     let x = (w - ancho) / 2.0;
     let y = h / 2.0;
     texto(p.fase.texto(), x, y - 20.0, 22, WHITE);
     draw_rectangle(x, y, ancho, 18.0, Color::from_rgba(40, 34, 26, 255));
-    draw_rectangle(x, y, ancho * p.fraccion(), 18.0, Color::from_rgba(200, 170, 40, 255));
+    draw_rectangle(
+        x,
+        y,
+        ancho * p.fraccion(),
+        18.0,
+        Color::from_rgba(200, 170, 40, 255),
+    );
     draw_rectangle_lines(x, y, ancho, 18.0, 1.0, Color::from_rgba(120, 100, 70, 255));
     if p.bytes_total > 0 {
         let mb = |b: u64| b as f64 / 1_048_576.0;

@@ -283,14 +283,17 @@ fn mover_en_el_inventario_con_lo_equipado_y_se_guarda() {
     assert_eq!(s.w.users[ui as usize].invent, antes);
     assert!(s.w.users[ui as usize].flags.user_logged, "un pedido inválido no corta la conexión");
 
-    // Se guarda en el charfile y al volver a entrar sigue igual (y equipada).
+    // Se guarda en el charfile y al volver a entrar sigue igual (y equipada). D-439: con el
+    // cliente nuevo, lo equipado pasa a su ranura de equipo (la 37, el arma).
     s.salir(c);
     let (_, ui) = s.reentrar(1, "Acomodador");
     let u = &s.w.users[ui as usize];
     assert!(u.flags.user_logged);
-    assert_eq!(u.invent.object[1].obj_index, arma);
-    assert_eq!(u.invent.object[1].equipped, 1);
-    assert_eq!(u.invent.weapon_eqp_slot, 2);
+    let arma_en = ao_data::consts::ranura_equipo::ARMA as usize;
+    assert_eq!(u.invent.object[arma_en - 1].obj_index, arma);
+    assert_eq!(u.invent.object[arma_en - 1].equipped, 1);
+    assert_eq!(u.invent.weapon_eqp_slot as usize, arma_en);
+    assert_eq!(u.invent.object[1].obj_index, 0);
     assert_eq!(u.invent.object[4].obj_index, 38);
     assert_eq!(u.invent.object[4].amount, 7);
 }

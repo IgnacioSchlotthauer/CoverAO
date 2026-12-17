@@ -11,7 +11,7 @@
 //! ofrecidas o elegidas cambiarían de lugar); con la bóveda abierta sí. La bóveda sólo se
 //! acomoda con la bóveda abierta (frente al banquero).
 
-use ao_data::consts::{npc_type, MAX_BANCOINVENTORY_SLOTS, MAX_INVENTORY_SLOTS};
+use ao_data::consts::{npc_type, INVENTARIO_SLOTS_TOTAL, MAX_BANCOINVENTORY_SLOTS};
 use ao_protocol::extra::lugar_objeto;
 use ao_protocol::PaqueteExtraCliente;
 use vb6compat::VbResult;
@@ -29,9 +29,10 @@ fn cambiar(slot: &mut u8, a: u8, b: u8) {
     }
 }
 
-/// Intercambia las casillas `a` y `b` (1..=`MAX_INVENTORY_SLOTS`) del inventario, con lo equipado.
+/// Intercambia las casillas físicas `a` y `b` (1..=`INVENTARIO_SLOTS_TOTAL`, D-439) del
+/// inventario, con lo equipado.
 pub fn intercambiar_inventario(inv: &mut Inventario, a: u8, b: u8) {
-    if a == b || !(1..=MAX_INVENTORY_SLOTS).contains(&a) || !(1..=MAX_INVENTORY_SLOTS).contains(&b) {
+    if a == b || !(1..=INVENTARIO_SLOTS_TOTAL).contains(&a) || !(1..=INVENTARIO_SLOTS_TOTAL).contains(&b) {
         return;
     }
     inv.object.swap(a as usize - 1, b as usize - 1);
@@ -73,7 +74,7 @@ impl World {
         }
         match lugar {
             lugar_objeto::INVENTARIO => {
-                if !(1..=MAX_INVENTORY_SLOTS).contains(&desde) || !(1..=MAX_INVENTORY_SLOTS).contains(&hasta) {
+                if !u.invent.valido(desde as i32) || !u.invent.valido(hasta as i32) {
                     return Ok(());
                 }
                 if u.flags.comerciando && !self.boveda_abierta(ui) {
@@ -81,6 +82,10 @@ impl World {
                     // El cliente ya las movió: se las devuelve como estaban.
                     self.write_change_inventory_slot(ui, desde);
                     self.write_change_inventory_slot(ui, hasta);
+                    return Ok(());
+                }
+                // D-439: entre el inventario y una ranura de equipo es equipar o desequipar.
+                if self.mover_con_ranuras(ui, desde, hasta)? {
                     return Ok(());
                 }
                 let u = &mut self.users[ui as usize];
@@ -132,7 +137,7 @@ mod tests {
         assert_eq!(inv.armour_eqp_slot, 1);
         assert_eq!(inv.casco_eqp_slot, 7);
         // A una casilla vacía: mover.
-        let ult = MAX_INVENTORY_SLOTS;
+        let ult = ao_data::consts::MAX_INVENTORY_SLOTS;
         intercambiar_inventario(&mut inv, 5, ult);
         assert_eq!(inv.object[ult as usize - 1].obj_index, 10);
         assert_eq!(inv.object[4].obj_index, 0);
@@ -140,7 +145,7 @@ mod tests {
         // Fuera de rango: nada.
         let antes = inv.clone();
         intercambiar_inventario(&mut inv, 0, 3);
-        intercambiar_inventario(&mut inv, 3, ult + 1);
+        intercambiar_inventario(&mut inv, 3, INVENTARIO_SLOTS_TOTAL + 1);
         assert_eq!(inv, antes);
     }
 }

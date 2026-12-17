@@ -14,6 +14,7 @@ pub mod imagen;
 pub mod indices;
 pub mod nuevos;
 pub mod recursos;
+pub mod sonidos;
 
 use std::path::{Path, PathBuf};
 

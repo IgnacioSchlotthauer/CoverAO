@@ -47,17 +47,34 @@ impl App {
     /// Dibuja el fondo de una grilla de `cols` × `filas` en (`x`, `y`) con `total` elementos
     /// desde la fila `scroll` (la ruedita la mueve) y atiende el mouse. Los íconos los dibuja
     /// quien llama, con [`App::casillero`], en las celdas que devuelve.
-    pub fn grilla(&mut self, x: f32, y: f32, cols: usize, filas: usize, total: usize, scroll: &mut usize) -> Grilla {
+    pub fn grilla(
+        &mut self,
+        x: f32,
+        y: f32,
+        cols: usize,
+        filas: usize,
+        total: usize,
+        scroll: &mut usize,
+    ) -> Grilla {
         let (w, h) = tamano(cols, filas);
         let area = r(x, y, w, h);
         let max = scroll_max(total, cols, filas);
         if area.contiene(self.ui.mouse) && self.ui.rueda != 0.0 {
-            *scroll = if self.ui.rueda > 0.0 { scroll.saturating_sub(1) } else { (*scroll + 1).min(max) };
+            *scroll = if self.ui.rueda > 0.0 {
+                scroll.saturating_sub(1)
+            } else {
+                (*scroll + 1).min(max)
+            };
         }
         *scroll = (*scroll).min(max);
         let mut g = Grilla::default();
         for k in 0..cols * filas {
-            let c = r(x + (k % cols) as f32 * LADO, y + (k / cols) as f32 * LADO, LADO, LADO);
+            let c = r(
+                x + (k % cols) as f32 * LADO,
+                y + (k / cols) as f32 * LADO,
+                LADO,
+                LADO,
+            );
             self.fondo_casillero(c);
             let i = *scroll * cols + k;
             if i >= total {
@@ -99,7 +116,15 @@ impl App {
     /// texto `esquina` abajo a la derecha. Sin gráfico (datos del juego viejos) se ven las
     /// iniciales de `nombre`.
     #[allow(clippy::too_many_arguments)]
-    pub fn casillero(&mut self, c: R, grh: i32, nombre: &str, cantidad: Option<(&str, Color)>, esquina: Option<&str>, elegido: bool) {
+    pub fn casillero(
+        &mut self,
+        c: R,
+        grh: i32,
+        nombre: &str,
+        cantidad: Option<(&str, Color)>,
+        esquina: Option<&str>,
+        elegido: bool,
+    ) {
         let icono = r(c.x + 1.0, c.y + 1.0, 32.0, 32.0);
         if elegido {
             self.ui.rect(icono, ui::C_SELEC);
@@ -107,15 +132,35 @@ impl App {
         if grh > 0 && self.r.graficos.get(grh).is_some() {
             self.grh_ui(grh, icono.x, icono.y, 32.0, 32.0, WHITE);
         } else {
-            let ini: String = nombre.split_whitespace().filter_map(|p| p.chars().next()).take(3).collect();
-            self.ui.texto_caja(&ini, icono, ui::Alin::Centro, 11.0, ui::C_TEXTO, true, ui::Trazo::Sombra);
+            let ini: String = nombre
+                .split_whitespace()
+                .filter_map(|p| p.chars().next())
+                .take(3)
+                .collect();
+            self.ui.texto_caja(
+                &ini,
+                icono,
+                ui::Alin::Centro,
+                11.0,
+                ui::C_TEXTO,
+                true,
+                ui::Trazo::Sombra,
+            );
         }
         if let Some((t, col)) = cantidad {
-            self.ui.texto_contorno(t, c.x + 2.0, c.y + 1.0, 9.0, col, false);
+            self.ui
+                .texto_contorno(t, c.x + 2.0, c.y + 1.0, 9.0, col, false);
         }
         if let Some(t) = esquina {
             let w = self.ui.ancho_texto_ex(t, 9.0, true);
-            self.ui.texto_contorno(t, c.x + c.w - w - 2.0, c.y + c.h - 12.0, 9.0, AMARILLO, true);
+            self.ui.texto_contorno(
+                t,
+                c.x + c.w - w - 2.0,
+                c.y + c.h - 12.0,
+                9.0,
+                AMARILLO,
+                true,
+            );
         }
         if elegido {
             // El marco del inventario clásico (`DrawInventory`, gráfico 2).

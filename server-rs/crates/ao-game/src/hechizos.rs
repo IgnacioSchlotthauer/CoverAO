@@ -1566,6 +1566,10 @@ impl World {
             if self.tiene_laud_magico(ui) || self.tiene_flauta_magica(ui) {
                 d = dano_laud(d)?;
             }
+            // D-440: báculo cazador (`MataFamilia=`) contra su familia de criaturas.
+            if let Some(mult) = self.multiplicador_contra_familia(arma, ni) {
+                d = crate::combate::dano_contra_familia(d, mult);
+            }
             self.info_hechizo(ui)?;
             *b = true;
             let (snd2, npos, def_m) = {

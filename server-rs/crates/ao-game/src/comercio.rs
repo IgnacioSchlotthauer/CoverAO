@@ -16,6 +16,18 @@ use vb6compat::{VbError, VbResult};
 pub const REDUCTOR_PRECIOVENTA: u8 = 3;
 /// `FLAGORO` (Declares.bas:501).
 pub const FLAGORO: i16 = MAX_INVENTORY_SLOTS as i16 + 1;
+/// D-439: `ComUsu.Objeto` de una oferta de la casilla 26 del inventario 6×6 (el 26 es
+/// `FLAGORO`, el oro).
+pub const SLOT_26_NUEVO: i16 = 1026;
+
+/// D-439: la casilla del inventario de un `ComUsu.Objeto` que no es oro.
+pub fn slot_real(objeto: i16) -> i32 {
+    if objeto == SLOT_26_NUEVO {
+        FLAGORO as i32
+    } else {
+        objeto as i32
+    }
+}
 /// `MAX_ORO_LOGUEABLE` (mdlCOmercioConUsuario.bas:25).
 const MAX_ORO_LOGUEABLE: i32 = 50_000;
 /// `MAX_OBJ_LOGUEABLE` (mdlCOmercioConUsuario.bas:26).
@@ -57,23 +69,23 @@ pub fn precio_mostrado(valor: i32, desc: f32) -> f32 {
 }
 
 impl World {
-    fn descuento_user(&self, ui: i16) -> f32 {
+    pub(crate) fn descuento_user(&self, ui: i16) -> f32 {
         descuento(self.users[ui as usize].stats.user_skills[skill::COMERCIAR as usize - 1])
     }
 
     /// Slot del inventario del usuario con chequeo de rango (`Object(1 To 25)`).
     fn user_inv_slot(&self, ui: i16, slot: i32) -> VbResult<crate::user::UserObj> {
-        if !(1..=MAX_INVENTORY_SLOTS as i32).contains(&slot) {
-            return Err(VbError::SubscriptOutOfRange);
-        }
-        Ok(self.users[ui as usize].invent.object[slot as usize - 1])
+        // D-439: las casillas que usa la conexión (25 o 36 y las ranuras de equipo).
+        self.users[ui as usize].invent.slot(slot).copied()
     }
 
     /// `EnviarNpcInv` (Comercio.bas:244).
     pub fn enviar_npc_inv(&mut self, ui: i16, ni: i16) -> VbResult<()> {
         self.npc(ni as i32)?;
         let desc = self.descuento_user(ui);
-        for slot in 1..=MAX_INVENTORY_SLOTS {
+        // D-441: 25 casillas como el VB6, o 50 si es una tienda grande (`tiendas_de_50`).
+        let cap = self.npcs[ni as usize].invent.capacidad;
+        for slot in 1..=cap {
             let o = self.npcs[ni as usize].invent.object[slot as usize - 1];
             let (obj, price) = if o.obj_index > 0 {
                 let valor = self.obj(o.obj_index)?.valor;
@@ -151,6 +163,8 @@ impl World {
     /// `SlotEnNPCInv` (Comercio.bas:201).
     fn slot_en_npc_inv(&mut self, ni: i16, objeto: i16, cantidad: i16) -> i32 {
         let n = &mut self.npcs[ni as usize];
+        // D-441: `MAX_INVENTORY_SLOTS` del VB6, o 50 en una tienda grande.
+        let cap = n.invent.capacidad as i32;
         let mut s: i32 = 1;
         loop {
             let o = n.invent.object[s as usize - 1];
@@ -160,22 +174,22 @@ impl World {
                 break;
             }
             s += 1;
-            if s > MAX_INVENTORY_SLOTS as i32 {
+            if s > cap {
                 break;
             }
         }
-        if s > MAX_INVENTORY_SLOTS as i32 {
+        if s > cap {
             s = 1;
             loop {
                 if n.invent.object[s as usize - 1].obj_index == 0 {
                     break;
                 }
                 s += 1;
-                if s > MAX_INVENTORY_SLOTS as i32 {
+                if s > cap {
                     break;
                 }
             }
-            if s <= MAX_INVENTORY_SLOTS as i32 {
+            if s <= cap {
                 n.invent.nro_items += 1;
             }
         }
@@ -195,7 +209,7 @@ impl World {
         self.comercio_refrescar(ui)
     }
 
-    fn log_obj_comercio(&self, oi: i16, amount: i16, texto: &str) -> VbResult<()> {
+    pub(crate) fn log_obj_comercio(&self, oi: i16, amount: i16, texto: &str) -> VbResult<()> {
         let o = self.obj(oi)?;
         if o.log == 1 || (amount == 1000 && o.no_log != 1) {
             self.log_desarrollo(&format!("{} {} {}", texto, amount, o.name));
@@ -218,7 +232,8 @@ impl World {
         let tn = self.users[ui as usize].flags.target_npc;
         match modo {
             ModoComercio::Compra => {
-                if slot > MAX_INVENTORY_SLOTS as i32 {
+                let cap = self.npcs.get(ni as usize).map_or(MAX_INVENTORY_SLOTS, |n| n.invent.capacidad);
+                if slot > cap as i32 {
                     return Ok(());
                 } else if cantidad > MAX_INVENTORY_OBJS {
                     let name = self.users[ui as usize].name.clone();
@@ -367,7 +382,7 @@ impl World {
                     u.stats.gld = MAXORO;
                 }
                 let npc_slot = self.slot_en_npc_inv(ni, objeto.obj_index, objeto.amount);
-                if npc_slot <= MAX_INVENTORY_SLOTS as i32 {
+                if npc_slot <= self.npcs[ni as usize].invent.capacidad as i32 {
                     let o = &mut self.npcs[ni as usize].invent.object[npc_slot as usize - 1];
                     o.obj_index = objeto.obj_index;
                     o.amount += objeto.amount;
@@ -437,7 +452,7 @@ impl World {
         let obj_ind = if d.com_usu.objeto == FLAGORO {
             I_ORO
         } else {
-            self.user_inv_slot(dest, d.com_usu.objeto as i32)?.obj_index
+            self.user_inv_slot(dest, slot_real(d.com_usu.objeto))?.obj_index
         };
         if obj_cant <= 0 || obj_ind <= 0 {
             return Ok(());
@@ -461,7 +476,7 @@ impl World {
             ))
         } else {
             let amount = long_to_int(c.cant)?;
-            let uo = self.user_inv_slot(ui, c.objeto as i32)?;
+            let uo = self.user_inv_slot(ui, slot_real(c.objeto))?;
             Ok((
                 Obj {
                     obj_index: uo.obj_index,
@@ -721,8 +736,19 @@ impl World {
     /// `HandleUserCommerceOffer` (Protocol.bas:3437).
     pub fn handle_user_commerce_offer(&mut self, ui: i16, slot: u8, amount: i32) -> VbResult<()> {
         let t_user = self.users[ui as usize].com_usu.dest_usu;
-        let slot = slot as i16;
-        if ((!(1..=MAX_INVENTORY_SLOTS as i16).contains(&slot)) && slot != FLAGORO) || amount <= 0 {
+        // D-439: el oro llega con el `FLAGORO` de la conexión (26 o 44 con 36 casillas) y se
+        // guarda como `FLAGORO`; una casilla 26 de verdad se guarda como `SLOT_26_NUEVO`.
+        let flag_oro = self.users[ui as usize].invent.flag_oro();
+        let slot = if slot == flag_oro {
+            FLAGORO
+        } else if !self.users[ui as usize].invent.valido(slot as i32) {
+            return Ok(());
+        } else if slot as i16 == FLAGORO {
+            SLOT_26_NUEVO
+        } else {
+            slot as i16
+        };
+        if amount <= 0 {
             return Ok(());
         }
         if t_user < 1 || t_user > self.max_users {
@@ -741,7 +767,7 @@ impl World {
         let tiene = if slot == FLAGORO {
             self.users[ui as usize].stats.gld
         } else {
-            self.user_inv_slot(ui, slot as i32)?.amount as i32
+            self.user_inv_slot(ui, slot_real(slot))?.amount as i32
         };
         if amount > tiene {
             self.write_console_msg(1, ui, "No tienes esa cantidad.", font::TALK);
@@ -752,7 +778,7 @@ impl World {
             return Ok(());
         }
         let u = &self.users[ui as usize];
-        if u.flags.navegando == 1 && u.invent.barco_slot as i16 == slot {
+        if u.flags.navegando == 1 && u.invent.barco_slot as i32 == slot_real(slot) {
             self.write_console_msg(
                 1,
                 ui,

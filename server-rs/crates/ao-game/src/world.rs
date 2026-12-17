@@ -301,6 +301,11 @@ pub struct GameOptions {
     /// D-179: el Subastador (`NpcType = 16`) atiende `/SUBASTAR` y `/OFERTAR`; los objetos y el
     /// oro se entregan por correo. El VB6 no hace nada con el NPC.
     pub subastas: bool,
+    /// D-445 (P-16): casa de subastas con muchos lotes a la vez (con `subastas` y `correo`):
+    /// ventana del cliente nuevo al hacer clic en el Subastador, precio inicial, "comprar ya",
+    /// duración a elección con comisión, vencimiento que devuelve el objeto y todo guardado en
+    /// `Subastas/casa.txt`. Sin la opción queda la subasta única de D-179.
+    pub casa_subastas: bool,
     /// D-190..D-193: misiones de `Dat/Quests.dat` (matar criaturas, traer objetos, hablar con
     /// un NPC; premio en oro, experiencia y objetos) con los gobernadores (`NpcType = 13`), la
     /// ventana del cliente nuevo y el avance guardado en el charfile (`[QUESTS]`). El VB6 no
@@ -396,6 +401,8 @@ pub struct GameOptions {
     /// D-425: la runa se usa en cualquier ciudad (también las de otra facción) si no hubo
     /// combate en los últimos 10 s; fuera de las ciudades sigue sin funcionar (vivo).
     pub runa_cualquier_ciudad: bool,
+    /// D-437: `/SALIR` sin espera en una zona segura para uno mismo.
+    pub salir_directo_zona_segura: bool,
     /// D-428: el skill Comercio sube 5 veces más seguido al comprar o vender.
     pub comercio_sube_rapido: bool,
     /// D-426: invisibilidad arcana de los magos (`InvisibilidadArcana`): se lanza sola sobre uno
@@ -406,6 +413,14 @@ pub struct GameOptions {
     /// D-427: el cliente nuevo acomoda el inventario y la bóveda arrastrando objetos
     /// ([`ao_protocol::PaqueteExtraCliente::MoverObjeto`]). El VB6 no lo tiene.
     pub mover_objetos: bool,
+    /// D-439: el cliente nuevo (saludo ≥ 11) tiene 36 casillas de inventario (6×6). El `.exe`
+    /// viejo sigue con 25; lo de las casillas 26..=36 se guarda como `Obj26..Obj36` y queda
+    /// guardado (o pasa a las 25 si hay lugar) cuando entra con el viejo.
+    pub inventario_6x6: bool,
+    /// D-439: el cliente nuevo tiene ranuras de equipo fuera del inventario (arma, armadura,
+    /// casco, escudo, barca, montura y runa, casillas 37..=43 de `Invent.Object`); se guardan
+    /// en `[Equipo]` del charfile.
+    pub ranuras_equipo: bool,
     /// D-286: montado, entrar a una baldosa techada (`Trigger >= 20`) o a un mapa `Zona=DUNGEON`
     /// baja de la montura, como `MoveUserChar` de V0.9. El VB6 deja andar montado bajo techo.
     pub desmontar_automatico: bool,
@@ -465,6 +480,19 @@ pub struct GameOptions {
     /// En el VB6 `npcataca_Timer` habilita a todos a la vez: un NPC que pegó justo antes volvía
     /// a pegar en el tic siguiente de la IA.
     pub npc_golpe_sin_doble: bool,
+    /// D-438: en la ventana del pirata (`NpcType = 7`) el cliente nuevo puede "Viajar ya": paga
+    /// el pasaje y viaja en el momento sin que el pasaje pase por el inventario
+    /// ([`ao_protocol::PaqueteExtraCliente::ViajarDirecto`]). El VB6 sólo vende el pasaje.
+    pub pasaje_viaje_directo: bool,
+    /// D-440: armas y báculos cazadores (`MataFamilia=`/`MultiplicadorFamilia=` en obj.dat)
+    /// multiplican el golpe y el daño de los hechizos contra los NPCs de esa familia
+    /// (`Familia=` en NPCs.dat); la Espada Mata Dragones deja la regla del VB6 (1 de daño a
+    /// todo lo que no es `NpcType=6`, `CalcularDaño`) y pasa a ser una más de ellas.
+    pub armas_contra_familias: bool,
+    /// D-441: un NPC comerciante con más de 25 objetos en NPCs.dat vende hasta 50 (un solo
+    /// herrero, sastre y carpintero por ciudad con toda la escalera de equipo). El VB6 corta
+    /// la carga con error 9 si pasa de 25 (`OpenNPC`, `CargarInvent`); su cliente ya tenía 50.
+    pub tiendas_de_50: bool,
 }
 
 impl Default for GameOptions {
@@ -538,6 +566,7 @@ impl Default for GameOptions {
             correo: false,
             retos: false,
             subastas: false,
+            casa_subastas: false,
             quests: false,
             familiares: false,
             torneos: false,
@@ -562,9 +591,12 @@ impl Default for GameOptions {
             control_velocidad: false,
             velocidad_staff: false,
             runa_cualquier_ciudad: false,
+            salir_directo_zona_segura: false,
             comercio_sube_rapido: false,
             invisibilidad_arcana: false,
             mover_objetos: false,
+            inventario_6x6: false,
+            ranuras_equipo: false,
             desmontar_automatico: false,
             combate_sincronizado: false,
             errores_combate: false,
@@ -576,6 +608,9 @@ impl Default for GameOptions {
             familiar_sigue_objetivo: false,
             invocaciones_con_tiempos: false,
             npc_golpe_sin_doble: false,
+            pasaje_viaje_directo: false,
+            armas_contra_familias: false,
+            tiendas_de_50: false,
         }
     }
 }

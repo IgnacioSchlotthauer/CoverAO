@@ -13,8 +13,8 @@
 //! al banear, etc.) lo escriben otros módulos con `WriteVar` directo y se conserva tal cual.
 
 use crate::consts::{
-    MAXMASCOTAS, MAXUSERHECHIZOS, MAX_BANCOINVENTORY_SLOTS, MAX_INVENTORY_SLOTS, NUMATRIBUTOS,
-    NUMSKILLS,
+    ranura_equipo, INVENTARIO_SLOTS_TOTAL, MAXMASCOTAS, MAXUSERHECHIZOS, MAX_BANCOINVENTORY_SLOTS,
+    MAX_INVENTORY_SLOTS, MAX_INVENTORY_SLOTS_NUEVO, NUMATRIBUTOS, NUMSKILLS,
 };
 use crate::conv::vi;
 use crate::maps::{ObjSlot, WorldPos};
@@ -137,6 +137,12 @@ pub struct CharFile {
     /// `MonturaSlot As Byte` (cargado con `CInt`).
     pub montura_slot: u8,
     pub anillo_eqp_slot: u8,
+    /// D-439: casillas 26..=43 de `Invent.Object` (`objs_nuevos[i]` es la casilla `26 + i`): las
+    /// 26..=36 del inventario 6×6 se guardan como `Obj26..Obj36` de `[Inventory]` y las ranuras
+    /// de equipo 37..=43 en `[Equipo]` ([`CLAVES_EQUIPO`]). El VB6 lee sólo `Obj1..Obj25` y no
+    /// conoce `[Equipo]`: las ignora. Los `*EqpSlot` de arriba pueden valer más de 25; en
+    /// `[Inventory]` se escriben en 0 (el VB6 daría error 9) y el valor real va a `[Equipo]`.
+    pub objs_nuevos: [InvSlot; (INVENTARIO_SLOTS_TOTAL - MAX_INVENTORY_SLOTS) as usize],
     // [HECHIZOS]
     pub hechizos: [i16; MAXUSERHECHIZOS as usize],
     // [MASCOTAS]
@@ -210,11 +216,21 @@ impl Default for CharFile {
             municion_eqp_slot: 0,
             montura_slot: 0,
             anillo_eqp_slot: 0,
+            objs_nuevos: [InvSlot::default(); (INVENTARIO_SLOTS_TOTAL - MAX_INVENTORY_SLOTS) as usize],
             hechizos: [0; MAXUSERHECHIZOS as usize],
             nro_mascotas: 0,
             mascotas_type: [0; MAXMASCOTAS as usize],
             guild_index: 0,
         }
+    }
+}
+
+/// D-439: un `*EqpSlot` como lo puede leer el VB6 (las casillas nuevas, 26..=43, van en 0).
+fn vb6_slot(s: u8) -> u8 {
+    if s > MAX_INVENTORY_SLOTS {
+        0
+    } else {
+        s
     }
 }
 
@@ -252,6 +268,30 @@ pub struct SaveOutcome {
     /// durante el guardado y `iCabezaMuerto` al terminar bien).
     pub char_head: Option<i16>,
 }
+
+/// D-439: claves de `[Equipo]` para las ranuras de equipo 37..=43, en orden.
+pub const CLAVES_EQUIPO: [(u8, &str); 7] = [
+    (ranura_equipo::ARMA, "Arma"),
+    (ranura_equipo::ARMADURA, "Armadura"),
+    (ranura_equipo::CASCO, "Casco"),
+    (ranura_equipo::ESCUDO, "Escudo"),
+    (ranura_equipo::BARCA, "Barca"),
+    (ranura_equipo::MONTURA, "Montura"),
+    (ranura_equipo::RUNA, "Runa"),
+];
+
+/// D-439: claves de los `*EqpSlot` (las de `[Inventory]`, repetidas en `[Equipo]` cuando el
+/// valor real pasa de 25).
+const CLAVES_EQP_SLOT: [&str; 8] = [
+    "WeaponEqpSlot",
+    "ArmourEqpSlot",
+    "EscudoEqpSlot",
+    "CascoEqpSlot",
+    "BarcoSlot",
+    "MunicionSlot",
+    "MonturaSlot",
+    "AnilloSlot",
+];
 
 /// `iCabezaMuerto` (Declares.bas:387).
 pub const I_CABEZA_MUERTO: i16 = 500;
@@ -338,6 +378,7 @@ impl CharFile {
         c.municion_eqp_slot = chk(cbyte_str(&g("Inventory", "MunicionSlot"))?)?;
         c.montura_slot = chk(int_to_byte(cint_str(&g("Inventory", "MonturaSlot"))?)?)?;
         c.anillo_eqp_slot = chk(cbyte_str(&g("Inventory", "AnilloSlot"))?)?;
+        c.cargar_inventario_nuevo(f);
         c.nro_mascotas = cint_str(&g("MASCOTAS", "NroMascotas"))?;
         for i in 0..MAXMASCOTAS as usize {
             c.mascotas_type[i] = vi(&g("MASCOTAS", &format!("MAS{}", i + 1)))?;
@@ -378,6 +419,103 @@ impl CharFile {
         c.pertenece = cbyte_str(&g("CONSEJO", "PERTENECE"))?;
         c.pertenece_caos = cbyte_str(&g("CONSEJO", "PERTENECECAOS"))?;
         Ok(c)
+    }
+
+    /// D-439: casilla `slot` (1..=43) del inventario guardado.
+    pub fn obj(&self, slot: u8) -> InvSlot {
+        match slot {
+            1..=MAX_INVENTORY_SLOTS => self.objs[slot as usize - 1],
+            s if s <= INVENTARIO_SLOTS_TOTAL => self.objs_nuevos[(s - MAX_INVENTORY_SLOTS - 1) as usize],
+            _ => InvSlot::default(),
+        }
+    }
+
+    /// D-439: versión mutable de [`obj`](Self::obj) (`None` fuera de 1..=43).
+    pub fn obj_mut(&mut self, slot: u8) -> Option<&mut InvSlot> {
+        match slot {
+            1..=MAX_INVENTORY_SLOTS => Some(&mut self.objs[slot as usize - 1]),
+            s if s <= INVENTARIO_SLOTS_TOTAL && s > 0 => {
+                Some(&mut self.objs_nuevos[(s - MAX_INVENTORY_SLOTS - 1) as usize])
+            }
+            _ => None,
+        }
+    }
+
+    fn eqp_slots_mut(&mut self) -> [&mut u8; 8] {
+        [
+            &mut self.weapon_eqp_slot,
+            &mut self.armour_eqp_slot,
+            &mut self.escudo_eqp_slot,
+            &mut self.casco_eqp_slot,
+            &mut self.barco_slot,
+            &mut self.municion_eqp_slot,
+            &mut self.montura_slot,
+            &mut self.anillo_eqp_slot,
+        ]
+    }
+
+    /// D-439: lee `Obj26..Obj36` de `[Inventory]` y `[Equipo]` sin cortar la carga (un charfile
+    /// del VB6 no las tiene: quedan vacías).
+    fn cargar_inventario_nuevo(&mut self, f: &IniReader) {
+        let objeto = |ln: &str| InvSlot {
+            obj_index: vi(&read_field(1, ln, 45)).unwrap_or(0).max(0),
+            amount: vi(&read_field(2, ln, 45)).unwrap_or(0).max(0),
+            equipped: u8::from(vi(&read_field(3, ln, 45)).unwrap_or(0) == 1),
+        };
+        for s in MAX_INVENTORY_SLOTS + 1..=MAX_INVENTORY_SLOTS_NUEVO {
+            if let Some(ln) = f.get_value_opt("Inventory", &format!("Obj{s}")) {
+                if let Some(o) = self.obj_mut(s) {
+                    *o = objeto(&ln);
+                }
+            }
+        }
+        for (s, k) in CLAVES_EQUIPO {
+            if let Some(ln) = f.get_value_opt("Equipo", k) {
+                if let Some(o) = self.obj_mut(s) {
+                    *o = objeto(&ln);
+                }
+            }
+        }
+        for (i, k) in CLAVES_EQP_SLOT.iter().enumerate() {
+            if let Some(v) = f.get_value_opt("Equipo", k) {
+                let v = vi(&v).unwrap_or(0);
+                if v > MAX_INVENTORY_SLOTS as i16 && v <= INVENTARIO_SLOTS_TOTAL as i16 {
+                    *self.eqp_slots_mut()[i] = v as u8;
+                }
+            }
+        }
+        for o in self.objs_nuevos.iter_mut() {
+            if o.obj_index <= 0 || o.amount <= 0 {
+                *o = InvSlot::default();
+            }
+        }
+    }
+
+    /// D-439: escribe (o borra si están vacías) las casillas 26..=43 y los `*EqpSlot` reales.
+    fn guardar_inventario_nuevo(&self, f: &mut ProfileFile) {
+        let txt = |o: InvSlot| {
+            (o.obj_index > 0).then(|| format!("{}-{}-{}", o.obj_index, o.amount, o.equipped))
+        };
+        for s in MAX_INVENTORY_SLOTS + 1..=MAX_INVENTORY_SLOTS_NUEVO {
+            f.set("Inventory", &format!("Obj{s}"), txt(self.obj(s)).as_deref());
+        }
+        for (s, k) in CLAVES_EQUIPO {
+            f.set("Equipo", k, txt(self.obj(s)).as_deref());
+        }
+        let reales = [
+            self.weapon_eqp_slot,
+            self.armour_eqp_slot,
+            self.escudo_eqp_slot,
+            self.casco_eqp_slot,
+            self.barco_slot,
+            self.municion_eqp_slot,
+            self.montura_slot,
+            self.anillo_eqp_slot,
+        ];
+        for (k, v) in CLAVES_EQP_SLOT.iter().zip(reales) {
+            let v = (v > MAX_INVENTORY_SLOTS).then(|| v.to_string());
+            f.set("Equipo", k, v.as_deref());
+        }
     }
 
     /// `SaveUser` sobre un archivo en memoria. `exists` = `FileExist(UserFile)`.
@@ -547,27 +685,29 @@ impl CharFile {
         w(
             "Inventory",
             "WeaponEqpSlot",
-            self.weapon_eqp_slot.to_string(),
+            vb6_slot(self.weapon_eqp_slot).to_string(),
         );
         w(
             "Inventory",
             "ArmourEqpSlot",
-            self.armour_eqp_slot.to_string(),
+            vb6_slot(self.armour_eqp_slot).to_string(),
         );
-        w("Inventory", "CascoEqpSlot", self.casco_eqp_slot.to_string());
+        w("Inventory", "CascoEqpSlot", vb6_slot(self.casco_eqp_slot).to_string());
         w(
             "Inventory",
             "EscudoEqpSlot",
-            self.escudo_eqp_slot.to_string(),
+            vb6_slot(self.escudo_eqp_slot).to_string(),
         );
-        w("Inventory", "MonturaSlot", self.montura_slot.to_string());
-        w("Inventory", "BarcoSlot", self.barco_slot.to_string());
+        w("Inventory", "MonturaSlot", vb6_slot(self.montura_slot).to_string());
+        w("Inventory", "BarcoSlot", vb6_slot(self.barco_slot).to_string());
         w(
             "Inventory",
             "MunicionSlot",
-            self.municion_eqp_slot.to_string(),
+            vb6_slot(self.municion_eqp_slot).to_string(),
         );
-        w("Inventory", "AnilloSlot", self.anillo_eqp_slot.to_string());
+        w("Inventory", "AnilloSlot", vb6_slot(self.anillo_eqp_slot).to_string());
+        self.guardar_inventario_nuevo(f);
+        let mut w = |s: &str, k: &str, v: String| f.set(s, k, Some(&v));
         for (i, h) in self.hechizos.iter().enumerate() {
             w("HECHIZOS", &format!("H{}", i + 1), h.to_string());
         }

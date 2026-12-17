@@ -19,7 +19,14 @@ use crate::ui::Ui;
 /// `assets/clasica/logo/rehacer_logo.py`.
 pub const NOMBRE_JUEGO: &str = "LegionAO";
 
+/// Casillas del inventario del VB6 (y de un servidor que no manda `DisposicionInventario`).
 pub const MAX_INVENTARIO: usize = 25;
+/// D-439: casillas con el inventario 6×6.
+pub const MAX_INVENTARIO_NUEVO: usize = 36;
+/// D-439: primera casilla (del servidor, desde 1) de las ranuras de equipo.
+pub const PRIMERA_RANURA: u8 = 37;
+/// D-439: ranuras de equipo (arma, armadura, casco, escudo, barca, montura, runa).
+pub const NUM_RANURAS: usize = 7;
 pub const MAX_HECHIZOS: usize = 35;
 pub const MAX_BANCO: usize = 40;
 pub const MAX_NPC: usize = 50;
@@ -76,13 +83,25 @@ pub const SKILLS: [&str; NUM_SKILLS] = [
     "Navegación",
     "Equitación",
 ];
-pub const ATRIBUTOS: [&str; 5] = ["Fuerza", "Agilidad", "Inteligencia", "Carisma", "Constitución"];
+pub const ATRIBUTOS: [&str; 5] = [
+    "Fuerza",
+    "Agilidad",
+    "Inteligencia",
+    "Carisma",
+    "Constitución",
+];
 
 pub fn nombre_raza(n: u8) -> &'static str {
-    RAZAS.get((n as usize).wrapping_sub(1)).copied().unwrap_or("?")
+    RAZAS
+        .get((n as usize).wrapping_sub(1))
+        .copied()
+        .unwrap_or("?")
 }
 pub fn nombre_clase(n: u8) -> &'static str {
-    CLASES.get((n as usize).wrapping_sub(1)).copied().unwrap_or("?")
+    CLASES
+        .get((n as usize).wrapping_sub(1))
+        .copied()
+        .unwrap_or("?")
 }
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -101,7 +120,11 @@ pub enum Pantalla {
 pub enum AlConectar {
     Nada,
     EntrarCuenta,
-    CrearCuenta { mail: String, pregunta: u8, respuesta: String },
+    CrearCuenta {
+        mail: String,
+        pregunta: u8,
+        respuesta: String,
+    },
     /// Mandar `RECUPERAR ...` (D-208): el servidor contesta y cierra.
     Recuperar(String),
 }
@@ -497,6 +520,11 @@ pub struct Ventanas {
     /// Cartas sin leer según el último `PaqueteExtra::CorreoAviso` (D-177).
     pub correo_sin_leer: u8,
     pub panel_gm: Option<VPanelGm>,
+    /// P-17: el panel de `/MOD` ([`crate::gm_mod`]) y si se pidió (espera `ShowGMPanelForm`).
+    pub gm_mod: Option<crate::gm_mod::VGmMod>,
+    pub gm_mod_pedido: bool,
+    /// D-445: la casa de subastas ([`crate::subasta`]).
+    pub subasta: Option<crate::subasta::VSubasta>,
     pub motd: Option<VMotd>,
     pub pregunta: Option<VPregunta>,
     /// Confirmación (Sí / No) con su texto.
@@ -548,6 +576,8 @@ pub enum Vid {
     Amigos,
     Familiar,
     PanelGm,
+    GmMod,
+    Subasta,
     Guia,
 }
 
@@ -597,8 +627,14 @@ impl Ventanas {
             (self.familiar.is_some(), Vid::Familiar),
             (self.guia.is_some(), Vid::Guia),
             (self.panel_gm.is_some(), Vid::PanelGm),
+            (self.gm_mod.is_some(), Vid::GmMod),
+            (self.subasta.is_some(), Vid::Subasta),
         ];
-        todas.into_iter().filter(|(a, _)| *a).map(|(_, v)| v).collect()
+        todas
+            .into_iter()
+            .filter(|(a, _)| *a)
+            .map(|(_, v)| v)
+            .collect()
     }
 
     /// Pone al día [`Self::orden`]: las que se abrieron van arriba (en el orden fijo de
@@ -677,10 +713,19 @@ pub struct App {
     // Juego
     pub logged: bool,
     pub user: Usuario,
+    /// Las casillas del inventario (25, o 36 con el inventario 6×6 de D-439).
     pub inv: Vec<Item>,
+    /// D-439: las ranuras de equipo (casillas 37..=43 del servidor), si el servidor las tiene.
+    pub equipo: Vec<Item>,
+    /// D-439: el servidor tiene las ranuras de equipo para esta conexión.
+    pub con_equipo: bool,
+    /// D-439: casilla con la que se tira u ofrece oro (26 como el VB6, o la que diga el servidor).
+    pub flag_oro: u8,
     pub banco: Vec<Item>,
     pub hechizos: Vec<(i16, String)>,
     pub inv_sel: Option<usize>,
+    /// D-439: la ranura de equipo elegida (0..7), para el doble clic.
+    pub ranura_sel: Option<usize>,
     pub hech_sel: Option<usize>,
     pub hech_scroll: usize,
     pub pestana_inv: usize,
@@ -793,7 +838,11 @@ impl App {
         let mut mundo = Mundo::new();
         mundo.nombres = cfg.juego.nombres;
         let recordar = cfg.cuenta.recordar;
-        let cuenta = if recordar { cfg.cuenta.nombre.clone() } else { String::new() };
+        let cuenta = if recordar {
+            cfg.cuenta.nombre.clone()
+        } else {
+            String::new()
+        };
         let mostrar_fps = cfg.video.mostrar_fps;
         App {
             cfg_base: cfg.clone(),
@@ -823,9 +872,13 @@ impl App {
             logged: false,
             user: Usuario::default(),
             inv: vec![Item::default(); MAX_INVENTARIO],
+            equipo: vec![Item::default(); NUM_RANURAS],
+            con_equipo: false,
+            flag_oro: FLAGORO,
             banco: vec![Item::default(); MAX_BANCO],
             hechizos: vec![(0, String::new()); MAX_HECHIZOS],
             inv_sel: None,
+            ranura_sel: None,
             hech_sel: None,
             hech_scroll: 0,
             pestana_inv: 0,
@@ -908,7 +961,9 @@ impl App {
 
     /// ¿La casilla `slot` (1..) tiene una poción?
     pub fn es_pocion(&self, slot: u8) -> bool {
-        self.inv.get((slot as usize).wrapping_sub(1)).is_some_and(|it| !it.vacio() && it.tipo == OT_POCIONES)
+        self.inv
+            .get((slot as usize).wrapping_sub(1))
+            .is_some_and(|it| !it.vacio() && it.tipo == OT_POCIONES)
     }
 
     /// `/CI objeto cantidad`: el paquete `CreateItem` del VB6 lleva la cantidad después del
@@ -928,7 +983,9 @@ impl App {
 
     /// Un comando de chat que sólo tiene el servidor nuevo (`/GLOBAL`, `/TRANSFERIR`...), sin la barra.
     pub fn comando_extra(&mut self, texto: impl Into<String>) {
-        self.enviar_extra(ao_protocol::PaqueteExtraCliente::Comando { texto: texto.into() });
+        self.enviar_extra(ao_protocol::PaqueteExtraCliente::Comando {
+            texto: texto.into(),
+        });
     }
 
     pub fn mensaje(&mut self, m: impl Into<String>) {
@@ -940,11 +997,25 @@ impl App {
     }
 
     /// Agrega una línea a la consola.
-    pub fn consola(&mut self, texto: impl Into<String>, color: Color, negrita: bool, italica: bool, canal: Canal) {
+    pub fn consola(
+        &mut self,
+        texto: impl Into<String>,
+        color: Color,
+        negrita: bool,
+        italica: bool,
+        canal: Canal,
+    ) {
         let texto: String = texto.into();
         let tambien_chat = canal == Canal::Global && global_tambien_en_chat(&texto);
         for l in texto.split(['\r', '\n']).filter(|l| !l.is_empty()) {
-            self.consola.push(Linea { texto: l.to_string(), color, negrita, italica, canal, tambien_chat });
+            self.consola.push(Linea {
+                texto: l.to_string(),
+                color,
+                negrita,
+                italica,
+                canal,
+                tambien_chat,
+            });
             if self.consola_scroll > 0 {
                 self.consola_scroll += 1;
             }
@@ -958,7 +1029,13 @@ impl App {
 
     /// Mensaje rojo en negrita en la consola de combate (como `AddtoRichTextBox(RecCombat, ..., 255,0,0,True)`).
     pub fn combate(&mut self, texto: impl Into<String>) {
-        self.consola(texto, Color::from_rgba(255, 0, 0, 255), true, false, Canal::Combate);
+        self.consola(
+            texto,
+            Color::from_rgba(255, 0, 0, 255),
+            true,
+            false,
+            Canal::Combate,
+        );
     }
 
     /// Mensaje con un `FontType` del cliente viejo.
@@ -994,6 +1071,9 @@ impl App {
         self.mundo.nombres = nombres;
         self.user = Usuario::default();
         self.inv = vec![Item::default(); MAX_INVENTARIO];
+        self.equipo = vec![Item::default(); NUM_RANURAS];
+        self.con_equipo = false;
+        self.flag_oro = FLAGORO;
         self.banco = vec![Item::default(); MAX_BANCO];
         self.hechizos = vec![(0, String::new()); MAX_HECHIZOS];
         self.inv_sel = None;
@@ -1037,7 +1117,10 @@ impl App {
         match self.cfg.guardar(&self.ruta_cfg) {
             Ok(()) => self.cfg_base = self.cfg.clone(),
             Err(e) => {
-                crate::registro::error(&format!("no se pudo guardar la configuración en {}: {e}", self.ruta_cfg.display()));
+                crate::registro::error(&format!(
+                    "no se pudo guardar la configuración en {}: {e}",
+                    self.ruta_cfg.display()
+                ));
                 if !self.aviso_guardar && self.pantalla == Pantalla::Juego {
                     self.aviso_guardar = true;
                     self.consola(
@@ -1088,7 +1171,12 @@ pub fn fuente_color(i: u8) -> (Color, bool, bool) {
 pub fn texto_con_color(chat: &str) -> Option<(String, Color, bool, bool)> {
     let pos = chat.find('~')?;
     let campos: Vec<&str> = chat.split('~').collect();
-    let n = |i: usize| -> f64 { campos.get(i).map(|s| ao_recursos::indices::val(s)).unwrap_or(0.0) };
+    let n = |i: usize| -> f64 {
+        campos
+            .get(i)
+            .map(|s| ao_recursos::indices::val(s))
+            .unwrap_or(0.0)
+    };
     let c = |v: f64| v.clamp(0.0, 255.0) as u8;
     Some((
         chat[..pos].to_string(),
@@ -1104,10 +1192,21 @@ mod tests {
 
     #[test]
     fn torneo_tambien_en_chat() {
-        assert!(global_tambien_en_chat("Torneo> Se abrió un torneo: 8 cupos."));
+        assert!(global_tambien_en_chat(
+            "Torneo> Se abrió un torneo: 8 cupos."
+        ));
         assert!(!global_tambien_en_chat("[Global] Pepe: hola"));
-        let l = Linea { texto: "Torneo> x".into(), color: WHITE, negrita: false, italica: false, canal: Canal::Global, tambien_chat: true };
-        assert!(l.se_ve_en(Canal::Chat) && l.se_ve_en(Canal::Global) && !l.se_ve_en(Canal::Combate));
+        let l = Linea {
+            texto: "Torneo> x".into(),
+            color: WHITE,
+            negrita: false,
+            italica: false,
+            canal: Canal::Global,
+            tambien_chat: true,
+        };
+        assert!(
+            l.se_ve_en(Canal::Chat) && l.se_ve_en(Canal::Global) && !l.se_ve_en(Canal::Combate)
+        );
     }
 
     #[test]

@@ -20,7 +20,16 @@ pub struct Recursos {
     pub escudos: Vec<[i16; 4]>,
     pub fxs: Vec<Fx>,
     pub streams: Vec<Stream>,
-    texturas: HashMap<u32, Option<Texture2D>>,
+    /// C-206: dónde quedó cada `Graficos/<n>.bmp` (índice `n`; `None` = todavía no se cargó,
+    /// `Some(None)` = no existe o no se pudo leer).
+    texturas: Vec<Option<Option<Lugar>>>,
+    /// Cuántos gráficos hay cargados (para [`Self::liberar_texturas_si_hace_falta`]).
+    cargadas: usize,
+    /// C-206: hojas grandes donde se juntan los gráficos chicos (ver [`Atlas`]).
+    hojas: Vec<(Texture2D, Atlas)>,
+    /// C-206: qué píxeles de cada `Graficos/<n>.bmp` no son transparentes (para saber si un
+    /// techo o un árbol tapa el nombre de un personaje, ver [`Self::opaco`]).
+    mascaras: Vec<Option<Mascara>>,
     interfaces: HashMap<String, Option<Texture2D>>,
     /// Píxeles de las imágenes de `Interfaces/` (para reescalarlas con calidad).
     pixeles: HashMap<String, Option<std::rc::Rc<ao_recursos::imagen::Rgba>>>,
@@ -120,9 +129,7 @@ impl Recursos {
         let cabezas = indices::leer_cabezas(&leer(dir, "Init/cabezas.ind")?);
         let cascos = indices::leer_cabezas(&leer(dir, "Init/cascos.ind").unwrap_or_default());
         let fxs = indices::leer_fxs(&leer(dir, "Init/fxs.ind").unwrap_or_default());
-        let texto = |rel: &str| {
-            ao_recursos::recursos::leer_texto(&ao_recursos::buscar(dir, rel))
-        };
+        let texto = |rel: &str| ao_recursos::recursos::leer_texto(&ao_recursos::buscar(dir, rel));
         let armas = indices::leer_anims_dat(&texto("Init/armas.dat"), "ARMA", "NumArmas");
         let escudos = indices::leer_anims_dat(&texto("Init/escudos.dat"), "ESC", "NumEscudos");
         let streams = indices::leer_streams(&texto("Init/particulas.ini"));
@@ -172,7 +179,10 @@ impl Recursos {
             escudos,
             fxs,
             streams,
-            texturas: HashMap::new(),
+            texturas: Vec::new(),
+            cargadas: 0,
+            hojas: Vec::new(),
+            mascaras: Vec::new(),
             interfaces: HashMap::new(),
             pixeles: HashMap::new(),
             hq: HashMap::new(),
@@ -183,27 +193,92 @@ impl Recursos {
         })
     }
 
-    /// Textura de `Graficos/<n>.bmp` (negro transparente). `None` si no existe o no se puede leer.
-    pub fn textura(&mut self, n: u32) -> Option<Texture2D> {
-        if let Some(t) = self.texturas.get(&n) {
-            return t.clone();
+    /// Dónde está `Graficos/<n>.bmp` (negro transparente): en una hoja del atlas o en una
+    /// textura propia si es grande. `None` si no existe o no se puede leer. La primera vez lo
+    /// decodifica y lo sube a la placa de video.
+    fn lugar(&mut self, n: u32) -> Option<Lugar> {
+        if let Some(Some(l)) = self.texturas.get(n as usize) {
+            return l.clone();
         }
-        let t = leer(&self.dir, &format!("Graficos/{n}.bmp"))
+        let l = match leer(&self.dir, &format!("Graficos/{n}.bmp"))
             .and_then(|b| ao_recursos::imagen::decodificar_con_negro_transparente(&b))
-            .map(|img| {
-                let t = textura_rgba(img.ancho as u16, img.alto as u16, &img.px);
-                t.set_filter(FilterMode::Nearest);
-                t
-            });
-        let t = match t {
-            Ok(t) => Some(t),
+        {
+            Ok(img) => {
+                let i = n as usize;
+                if self.mascaras.len() <= i {
+                    self.mascaras.resize(i + 1, None);
+                }
+                self.mascaras[i] = Some(Mascara::de_rgba(img.ancho, img.alto, &img.px));
+                Some(self.subir(img.ancho, img.alto, &img.px))
+            }
             Err(e) => {
                 crate::registro::error(&format!("gráfico {n}: {e}"));
                 None
             }
         };
-        self.texturas.insert(n, t.clone());
-        t
+        let i = n as usize;
+        if self.texturas.len() <= i {
+            self.texturas.resize(i + 1, None);
+        }
+        self.texturas[i] = Some(l.clone());
+        self.cargadas += 1;
+        l
+    }
+
+    /// C-206: sube una imagen a una hoja del atlas (con un borde de 1 píxel que repite el de
+    /// la imagen, para que al estirarla no se cuele lo de al lado) o, si es grande o las hojas
+    /// están llenas, a una textura propia como antes.
+    fn subir(&mut self, ancho: u32, alto: u32, px: &[u8]) -> Lugar {
+        let propia = |px: &[u8]| {
+            let t = textura_rgba(ancho as u16, alto as u16, px);
+            t.set_filter(FilterMode::Nearest);
+            Lugar {
+                tex: t,
+                x: 0.0,
+                y: 0.0,
+            }
+        };
+        // `COVERAO_SIN_ATLAS`: como antes, una textura por archivo (para comparar).
+        static SIN_ATLAS: std::sync::OnceLock<bool> = std::sync::OnceLock::new();
+        let sin_atlas = *SIN_ATLAS.get_or_init(|| std::env::var_os("COVERAO_SIN_ATLAS").is_some());
+        if sin_atlas || ancho > ATLAS_MAX_LADO || alto > ATLAS_MAX_LADO || ancho == 0 || alto == 0 {
+            return propia(px);
+        }
+        let (w, h) = (ancho + 2, alto + 2);
+        let mut sitio = None;
+        for (k, (_, a)) in self.hojas.iter_mut().enumerate() {
+            if let Some(p) = a.ubicar(w, h) {
+                sitio = Some((k, p));
+                break;
+            }
+        }
+        if sitio.is_none() && self.hojas.len() < ATLAS_MAX_HOJAS {
+            let t = textura_rgba(
+                ATLAS_LADO as u16,
+                ATLAS_LADO as u16,
+                &vec![0u8; (ATLAS_LADO * ATLAS_LADO * 4) as usize],
+            );
+            t.set_filter(FilterMode::Nearest);
+            let mut a = Atlas::new(ATLAS_LADO);
+            let p = a.ubicar(w, h);
+            self.hojas.push((t, a));
+            sitio = p.map(|p| (self.hojas.len() - 1, p));
+        }
+        let Some((k, (x, y))) = sitio else {
+            return propia(px);
+        };
+        let img = Image {
+            bytes: con_borde(ancho, alto, px),
+            width: w as u16,
+            height: h as u16,
+        };
+        let tex = self.hojas[k].0.clone();
+        tex.update_part(&img, x as i32, y as i32, w as i32, h as i32);
+        Lugar {
+            tex,
+            x: (x + 1) as f32,
+            y: (y + 1) as f32,
+        }
     }
 
     /// Imagen de `Interfaces/<nombre>` (con extensión).
@@ -232,10 +307,15 @@ impl Recursos {
         if let Some(p) = self.pixeles.get(clave) {
             return p.clone();
         }
-        let img = if let Some(n) = clave.strip_prefix('@').or_else(|| reemplazo_incrustado(clave)) {
+        let img = if let Some(n) = clave
+            .strip_prefix('@')
+            .or_else(|| reemplazo_incrustado(clave))
+        {
             ao_recursos::imagen::decodificar(bytes_incrustada(n)).ok()
         } else {
-            leer(&self.dir, &format!("Interfaces/{clave}")).and_then(|b| ao_recursos::imagen::decodificar(&b)).ok()
+            leer(&self.dir, &format!("Interfaces/{clave}"))
+                .and_then(|b| ao_recursos::imagen::decodificar(&b))
+                .ok()
         };
         let img = img.map(std::rc::Rc::new);
         self.pixeles.insert(clave.to_string(), img.clone());
@@ -246,7 +326,13 @@ impl Recursos {
     /// Lanczos a `ancho`×`alto` píxeles físicos, para dibujarla 1:1 sin el borroneo del filtro
     /// lineal al agrandar. Si `generar` es `false` sólo devuelve la que ya esté hecha a ese
     /// tamaño (mientras se arrastra el borde de la ventana no se recalcula en cada cuadro).
-    pub fn interfaz_hq(&mut self, nombre: &str, ancho: u32, alto: u32, generar: bool) -> Option<Texture2D> {
+    pub fn interfaz_hq(
+        &mut self,
+        nombre: &str,
+        ancho: u32,
+        alto: u32,
+        generar: bool,
+    ) -> Option<Texture2D> {
         if let Some((w, h, t)) = self.hq.get(nombre) {
             if *w == ancho && *h == alto {
                 return Some(t.clone());
@@ -309,15 +395,26 @@ impl Recursos {
 
     /// Libera las texturas (al cambiar de mapa, si hay demasiadas cargadas).
     pub fn liberar_texturas_si_hace_falta(&mut self) {
-        if self.texturas.len() > 1500 {
+        if self.cargadas > 1500 {
             self.texturas.clear();
+            self.hojas.clear();
+            self.mascaras.clear();
+            self.cargadas = 0;
         }
     }
 
     /// Dibuja el cuadro `cuadro` (desde 0) del gráfico `grh` con la esquina en (x, y), como
     /// `Device_Box_Textured_Render`. Si `centrar`, aplica el centrado de `Draw_Grh`
     /// (gráficos más anchos o altos que una baldosa se apoyan abajo y al centro).
-    pub fn dibujar_grh(&mut self, grh: i32, cuadro: usize, x: f32, y: f32, color: Color, centrar: bool) {
+    pub fn dibujar_grh(
+        &mut self,
+        grh: i32,
+        cuadro: usize,
+        x: f32,
+        y: f32,
+        color: Color,
+        centrar: bool,
+    ) {
         let Some(anim) = self.graficos.get(grh) else {
             return;
         };
@@ -335,16 +432,21 @@ impl Recursos {
                 y = y - (th_anim * 32.0).floor() + 32.0;
             }
         }
-        let Some(t) = self.textura(archivo) else {
+        let Some(l) = self.lugar(archivo) else {
             return;
         };
         draw_texture_ex(
-            &t,
+            &l.tex,
             x.round(),
             y.round(),
             color,
             DrawTextureParams {
-                source: Some(Rect::new(sx as f32, sy as f32, w as f32, h as f32)),
+                source: Some(Rect::new(
+                    l.x + sx as f32,
+                    l.y + sy as f32,
+                    w as f32,
+                    h as f32,
+                )),
                 ..Default::default()
             },
         );
@@ -354,7 +456,15 @@ impl Recursos {
     /// `Device_Box_Textured_Render`: `D3DBLEND_ONE`/`D3DBLEND_ONE`). Así se dibujan en VB6 las
     /// auras de armas/escudos/cuerpos (`plusGrh`) y los FX de los personajes: el fondo negro
     /// (y los tonos casi negros del borde del brillo) no tapa lo de abajo, sólo suma luz.
-    pub fn dibujar_grh_aditivo(&mut self, grh: i32, cuadro: usize, x: f32, y: f32, color: Color, centrar: bool) {
+    pub fn dibujar_grh_aditivo(
+        &mut self,
+        grh: i32,
+        cuadro: usize,
+        x: f32,
+        y: f32,
+        color: Color,
+        centrar: bool,
+    ) {
         match self.aditivo.clone() {
             Some(m) => {
                 gl_use_material(&m);
@@ -383,21 +493,55 @@ impl Recursos {
             return;
         };
         let (archivo, sx, sy, w, h) = (g.archivo, g.sx, g.sy, g.ancho, g.alto);
-        let Some(t) = self.textura(archivo) else {
+        let Some(l) = self.lugar(archivo) else {
             return;
         };
         draw_texture_ex(
-            &t,
+            &l.tex,
             x,
             y,
             color,
             DrawTextureParams {
-                source: Some(Rect::new(sx as f32, sy as f32, w as f32, h as f32)),
+                source: Some(Rect::new(
+                    l.x + sx as f32,
+                    l.y + sy as f32,
+                    w as f32,
+                    h as f32,
+                )),
                 dest_size: Some(vec2(ancho, alto)),
                 rotation: rotacion,
                 ..Default::default()
             },
         );
+    }
+
+    /// C-206: ¿el gráfico `grh` (cuadro `cuadro`) dibujado con [`Self::dibujar_grh`] en
+    /// (x, y), centrado, tapa el punto `punto` con un píxel no transparente? (`false` si el
+    /// gráfico todavía no se cargó).
+    pub fn opaco(&self, grh: i32, cuadro: usize, x: f32, y: f32, punto: (f32, f32)) -> bool {
+        let Some(anim) = self.graficos.get(grh) else {
+            return false;
+        };
+        let (tw, th) = (anim.tile_ancho(), anim.tile_alto());
+        let Some(g) = self.graficos.cuadro(grh, cuadro) else {
+            return false;
+        };
+        let (mut x, mut y) = (x, y);
+        if tw != 1.0 {
+            x = x - (tw * 16.0).floor() + 16.0;
+        }
+        if th != 1.0 {
+            y = y - (th * 32.0).floor() + 32.0;
+        }
+        let lx = (punto.0 - x.round()).floor();
+        let ly = (punto.1 - y.round()).floor();
+        if lx < 0.0 || ly < 0.0 || lx >= g.ancho as f32 || ly >= g.alto as f32 {
+            return false;
+        }
+        match self.mascaras.get(g.archivo as usize) {
+            Some(Some(m)) => m.opaco(g.sx as u32 + lx as u32, g.sy as u32 + ly as u32),
+            _ => false,
+        }
     }
 
     /// Cantidad de cuadros de un gráfico (1 si es simple, 0 si no existe).
@@ -407,7 +551,13 @@ impl Recursos {
 
     /// Rectángulo (x, y, ancho, alto) que ocupa un gráfico dibujado con
     /// [`Self::dibujar_grh`] en (x, y).
-    pub fn rect_grh(&self, grh: i32, x: f32, y: f32, centrar: bool) -> Option<(f32, f32, f32, f32)> {
+    pub fn rect_grh(
+        &self,
+        grh: i32,
+        x: f32,
+        y: f32,
+        centrar: bool,
+    ) -> Option<(f32, f32, f32, f32)> {
         let anim = self.graficos.get(grh)?;
         let (mut x, mut y) = (x, y);
         if centrar {
@@ -428,6 +578,115 @@ impl Recursos {
             .map(|g| (g.ancho as f32, g.alto as f32))
             .unwrap_or((0.0, 0.0))
     }
+}
+
+/// C-206: dónde se dibuja un gráfico de `Graficos/`: la textura (una hoja del atlas o la suya
+/// propia) y la esquina de la imagen adentro.
+#[derive(Clone)]
+struct Lugar {
+    tex: Texture2D,
+    x: f32,
+    y: f32,
+}
+
+/// C-206: un bit por píxel de una imagen: 1 si no es transparente.
+#[derive(Clone)]
+pub struct Mascara {
+    ancho: u32,
+    alto: u32,
+    bits: Vec<u64>,
+}
+
+impl Mascara {
+    pub fn de_rgba(ancho: u32, alto: u32, px: &[u8]) -> Mascara {
+        let mut bits = vec![0u64; (ancho as usize * alto as usize).div_ceil(64)];
+        for (i, p) in px.chunks_exact(4).enumerate().take(ancho as usize * alto as usize) {
+            if p[3] != 0 {
+                bits[i / 64] |= 1 << (i % 64);
+            }
+        }
+        Mascara { ancho, alto, bits }
+    }
+
+    pub fn opaco(&self, x: u32, y: u32) -> bool {
+        if x >= self.ancho || y >= self.alto {
+            return false;
+        }
+        let i = (y * self.ancho + x) as usize;
+        self.bits[i / 64] & (1 << (i % 64)) != 0
+    }
+}
+
+/// Lado de las hojas del atlas (4096: cualquier placa de video de PC lo acepta).
+const ATLAS_LADO: u32 = 4096;
+/// Las imágenes más grandes que esto van en una textura propia.
+const ATLAS_MAX_LADO: u32 = 1024;
+/// Como mucho estas hojas (64 MB cada una); después, texturas propias como antes.
+const ATLAS_MAX_HOJAS: usize = 6;
+
+/// C-206: reparto de una hoja del atlas en estantes (filas de alto fijo que se llenan de
+/// izquierda a derecha). Los gráficos son casi todos cuadrados de 32 a 1024, así que se pierde
+/// poco. Antes cada `Graficos/<n>.bmp` era una textura aparte y macroquad cortaba la tanda de
+/// dibujo cada vez que cambiaba (casi en cada baldosa y en cada parte de cada personaje):
+/// cientos de llamadas de dibujo por cuadro. Con las imágenes juntas en pocas hojas el mundo
+/// entero sale en unas pocas.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Atlas {
+    lado: u32,
+    /// (y, alto, x libre) de cada estante.
+    estantes: Vec<(u32, u32, u32)>,
+    y_libre: u32,
+}
+
+impl Atlas {
+    pub fn new(lado: u32) -> Atlas {
+        Atlas {
+            lado,
+            estantes: Vec::new(),
+            y_libre: 0,
+        }
+    }
+
+    /// Lugar para un rectángulo de `w`×`h` (esquina superior izquierda), o `None` si no entra.
+    /// Usa el estante más bajo donde entra (que no sea más del doble de alto) o abre uno nuevo.
+    pub fn ubicar(&mut self, w: u32, h: u32) -> Option<(u32, u32)> {
+        if w > self.lado || h > self.lado {
+            return None;
+        }
+        let mejor = self
+            .estantes
+            .iter_mut()
+            .filter(|e| e.1 >= h && e.1 <= h * 2 && self.lado - e.2 >= w)
+            .min_by_key(|e| e.1);
+        if let Some(e) = mejor {
+            let p = (e.2, e.0);
+            e.2 += w;
+            return Some(p);
+        }
+        if self.lado - self.y_libre < h {
+            return None;
+        }
+        let y = self.y_libre;
+        self.estantes.push((y, h, w));
+        self.y_libre += h;
+        Some((0, y))
+    }
+}
+
+/// Copia de una imagen RGBA con un borde de 1 píxel que repite el de la orilla (como
+/// `CLAMP_TO_EDGE`, lo que hacía cada textura suelta).
+fn con_borde(ancho: u32, alto: u32, px: &[u8]) -> Vec<u8> {
+    let (w, h) = (ancho as usize + 2, alto as usize + 2);
+    let mut out = vec![0u8; w * h * 4];
+    for y in 0..h {
+        let sy = y.saturating_sub(1).min(alto as usize - 1);
+        for x in 0..w {
+            let sx = x.saturating_sub(1).min(ancho as usize - 1);
+            let s = (sy * ancho as usize + sx) * 4;
+            out[(y * w + x) * 4..(y * w + x) * 4 + 4].copy_from_slice(&px[s..s + 4]);
+        }
+    }
+    out
 }
 
 /// Estado de animación de un gráfico (`Grh` del VB6: `FrameCounter`, `Started`, `Loops`).
@@ -577,8 +836,14 @@ mod tests_mezcla {
         let pasto = [0.25, 0.45, 0.15];
         let rojo = [1.0, 0.2, 0.0, 1.0];
         let casi_negro = [0.03, 0.02, 0.02, 1.0];
-        assert!(!cerca(normal(pasto, casi_negro, rojo), pasto, 0.1), "con mezcla normal tapa");
-        assert!(cerca(aditivo(pasto, casi_negro, rojo), pasto, 0.04), "con aditiva casi no cambia");
+        assert!(
+            !cerca(normal(pasto, casi_negro, rojo), pasto, 0.1),
+            "con mezcla normal tapa"
+        );
+        assert!(
+            cerca(aditivo(pasto, casi_negro, rojo), pasto, 0.04),
+            "con aditiva casi no cambia"
+        );
         let negro_key = [0.0, 0.0, 0.0, 0.0];
         assert_eq!(aditivo(pasto, negro_key, rojo), pasto);
         // El espiral sí se ve (suma rojo).
@@ -596,15 +861,70 @@ mod tests_incrustadas {
     #[test]
     fn incrustadas_se_decodifican() {
         for n in INCRUSTADAS {
-            let img = ao_recursos::imagen::decodificar(bytes_incrustada(n)).unwrap_or_else(|e| panic!("{n}: {e}"));
+            let img = ao_recursos::imagen::decodificar(bytes_incrustada(n))
+                .unwrap_or_else(|e| panic!("{n}: {e}"));
             assert!(img.ancho > 0 && img.alto > 0, "{n}");
         }
         assert!(bytes_incrustada("otra").is_empty());
         // Los fondos con el logo reemplazan a los de `Interfaces/` y miden lo mismo (800×600).
         for n in ["conectar.jpg", "Cuenta.JPG", "creapj.jpg"] {
-            let img = ao_recursos::imagen::decodificar(bytes_incrustada(reemplazo_incrustado(n).unwrap())).unwrap();
+            let img = ao_recursos::imagen::decodificar(bytes_incrustada(
+                reemplazo_incrustado(n).unwrap(),
+            ))
+            .unwrap();
             assert_eq!((img.ancho, img.alto), (800, 600), "{n}");
         }
         assert_eq!(reemplazo_incrustado("Main.jpg"), None);
+    }
+}
+
+#[cfg(test)]
+mod tests_atlas {
+    use super::*;
+
+    /// C-206: los rectángulos del atlas no se pisan, quedan adentro de la hoja y cuando no
+    /// entra más devuelve `None`.
+    #[test]
+    fn atlas_reparte_sin_pisar() {
+        let mut a = Atlas::new(256);
+        let pedidos = [(34u32, 34u32), (34, 34), (130, 130), (66, 66), (34, 34), (66, 66), (258, 10), (130, 130)];
+        let mut puestos: Vec<(u32, u32, u32, u32)> = Vec::new();
+        for (w, h) in pedidos {
+            if let Some((x, y)) = a.ubicar(w, h) {
+                assert!(x + w <= 256 && y + h <= 256, "fuera de la hoja: {x},{y} {w}x{h}");
+                for &(px, py, pw, ph) in &puestos {
+                    let pisa = x < px + pw && px < x + w && y < py + ph && py < y + h;
+                    assert!(!pisa, "{x},{y} {w}x{h} pisa {px},{py} {pw}x{ph}");
+                }
+                puestos.push((x, y, w, h));
+            }
+        }
+        // Más ancho que la hoja: no entra.
+        assert_eq!(Atlas::new(256).ubicar(258, 10), None);
+        // Se llena: 64 de 32×32 en 256×256 y el siguiente ya no entra.
+        let mut b = Atlas::new(256);
+        for _ in 0..64 {
+            assert!(b.ubicar(32, 32).is_some());
+        }
+        assert_eq!(b.ubicar(32, 32), None);
+    }
+
+    /// El borde repite la orilla de la imagen y la máscara marca los píxeles no transparentes.
+    #[test]
+    fn borde_y_mascara() {
+        // 2×1: rojo opaco y negro transparente.
+        let px = [255, 0, 0, 255, 0, 0, 0, 0];
+        let b = con_borde(2, 1, &px);
+        assert_eq!(b.len(), 4 * 3 * 4);
+        // Fila de arriba (borde) = fila de la imagen con sus orillas repetidas.
+        assert_eq!(&b[0..4], &[255, 0, 0, 255]);
+        assert_eq!(&b[4..8], &[255, 0, 0, 255]);
+        assert_eq!(&b[8..12], &[0, 0, 0, 0]);
+        assert_eq!(&b[12..16], &[0, 0, 0, 0]);
+        let m = Mascara::de_rgba(2, 1, &px);
+        assert!(m.opaco(0, 0));
+        assert!(!m.opaco(1, 0));
+        assert!(!m.opaco(2, 0));
+        assert!(!m.opaco(0, 1));
     }
 }

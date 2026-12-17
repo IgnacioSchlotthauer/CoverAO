@@ -136,7 +136,11 @@ fn cerrar_todo(app: &mut App) {
 /// Personaje de mentira en el mapa 1 con inventario, bóveda y tienda llenos.
 fn entrar(app: &mut App) {
     app.paquete(S::Logged);
-    app.paquete(S::ChangeMap { map: 1, version: 0, map_name: "Prueba".into() });
+    app.paquete(S::ChangeMap {
+        map: 1,
+        version: 0,
+        map_name: "Prueba".into(),
+    });
     app.paquete(S::CharacterCreate {
         char_index: 1,
         body: 1,
@@ -227,13 +231,17 @@ pub fn demo_cuadro(app: &mut App) {
     thread_local! {
         static ULTIMA: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
     }
-    let Some(ruta) = std::env::var_os("COVERAO_DEMO_ORDENES") else { return };
+    let Some(ruta) = std::env::var_os("COVERAO_DEMO_ORDENES") else {
+        return;
+    };
     let t = get_time();
     if t - ULTIMA.get() < 0.5 {
         return;
     }
     ULTIMA.set(t);
-    let Ok(texto) = std::fs::read_to_string(&ruta) else { return };
+    let Ok(texto) = std::fs::read_to_string(&ruta) else {
+        return;
+    };
     if texto.trim().is_empty() {
         return;
     }
@@ -242,7 +250,17 @@ pub fn demo_cuadro(app: &mut App) {
         let (orden, arg) = l.trim().split_once(' ').unwrap_or((l.trim(), ""));
         match orden {
             "tienda" => app.paquete(S::CommerceInit),
+            // D-438: la ventana del pirata del puerto con un pasaje elegido.
+            "pirata" => demo_pirata(app),
             "boveda" => app.paquete(S::BankInit),
+            // D-439: inventario 6×6 con las ranuras de equipo llenas.
+            "inv6" => demo_inventario_6x6(app),
+            // P-03: la cantidad de la bóveda en 1000 (el botón rápido).
+            "cant" => {
+                if let Some(v) = app.v.banco.as_mut() {
+                    v.cantidad = arg.to_string();
+                }
+            }
             "herrero" => app.paquete(S::ShowBlacksmithForm),
             "carpintero" => app.paquete(S::ShowCarpenterForm),
             "comercio" => app.paquete(S::UserCommerceInit),
@@ -251,6 +269,10 @@ pub fn demo_cuadro(app: &mut App) {
             "guia" => demo_guia(app, arg),
             "cerrar" => cerrar_todo(app),
             "skills" => app.user.skill_pts = arg.parse().unwrap_or(10),
+            // P-17: `gmmod SOLAPA [texto]` abre el panel de /MOD (ver `gm_mod::demo`).
+            "gmmod" => crate::gm_mod::demo(app, arg),
+            // D-445: `subasta SOLAPA` abre la casa de subastas con lotes de mentira.
+            "subasta" => crate::subasta::demo(app, arg),
             "captura" => {
                 get_screen_data().export_png(arg);
             }
@@ -259,36 +281,145 @@ pub fn demo_cuadro(app: &mut App) {
     }
 }
 
+/// `pirata`: la tienda con los pasajes de un pirata del puerto y el primero elegido (para ver
+/// "Viajar ya", D-438).
+fn demo_pirata(app: &mut App) {
+    let pases = [
+        ("Pase: Nix a Rinkel", 597i16, 1200.0f32),
+        ("Pase: Nix a Banderbill", 598, 1500.0),
+    ];
+    for i in 1..=20u8 {
+        let (name, obj_index, price) = pases
+            .get(i as usize - 1)
+            .map(|(n, o, p)| (n.to_string(), *o, *p))
+            .unwrap_or_default();
+        let amount = if obj_index > 0 { 100 } else { 0 };
+        let obj_type = if obj_index > 0 {
+            crate::viaje_directo::OT_PASAJES
+        } else {
+            0
+        };
+        let grh_index = if obj_index > 0 { 910 } else { 0 };
+        app.paquete(S::ChangeNPCInventorySlot {
+            slot: i,
+            name,
+            amount,
+            price,
+            grh_index,
+            obj_index,
+            obj_type,
+            max_hit: 0,
+            min_hit: 0,
+            def: 0,
+        });
+    }
+    app.paquete(S::CommerceInit);
+    if let Some(v) = app.v.comercio.as_mut() {
+        v.sel_npc = Some(0);
+    }
+}
+
+/// `inv6`: el inventario de 36 casillas y las ranuras de equipo como las manda el servidor
+/// (D-439), con objetos de verdad de `obj.dat`.
+fn demo_inventario_6x6(app: &mut App) {
+    app.disposicion_inventario(36, true, 44);
+    app.inv = vec![crate::app::Item::default(); 36];
+    // (casilla, objeto, nombre, grh, tipo, cantidad, equipado)
+    let objs: [(u8, i16, &str, i16, u8, i16, bool); 23] = [
+        (1, 38, "Poción Roja", 542, 11, 250, false),
+        (2, 37, "Poción Azul", 541, 11, 180, false),
+        (3, 1, "Manzana Roja", 506, 1, 40, false),
+        (4, 480, "Flecha", 752, 32, 500, false),
+        (5, 386, "Lingote de Hierro", 724, 29, 120, false),
+        (6, 387, "Lingote de Plata", 725, 29, 35, false),
+        (7, 388, "Lingote de Oro", 723, 29, 12, false),
+        (8, 127, "Hacha de Leñador", 565, 2, 1, false),
+        (9, 164, "Espada Corta", 588, 2, 1, false),
+        (10, 976, "Anillo del Carisma (+10)", 879, 18, 1, true),
+        (11, 40, "Atlas Argentum", 538, 12, 1, false),
+        (12, 661, "Casco Dorado", 883, 3, 1, false),
+        (13, 654, "Escudo del Caballero", 1035, 3, 1, false),
+        (14, 902, "Trozo de Pergamino", 910, 12, 3, false),
+        (26, 129, "Hacha de Dos Filos", 566, 2, 1, false),
+        (31, 1342, "Montura (Altos)", 30094, 44, 1, false),
+        (36, 38, "Poción Roja", 542, 11, 1000, false),
+        (37, 2, "Espada Larga", 504, 2, 1, true),
+        (38, 195, "Armadura de Placas Completa", 605, 3, 1, true),
+        (39, 132, "Casco de Campeón", 559, 3, 1, true),
+        (40, 652, "Escudo Legendario", 5203, 3, 1, true),
+        (41, 474, "Barca", 749, 31, 1, false),
+        (43, 606, "Runa De teletrasportacion", 707, 38, 1, false),
+    ];
+    for (slot, obj_index, name, grh_index, obj_type, amount, equipped) in objs {
+        app.paquete(S::ChangeInventorySlot {
+            slot,
+            obj_index,
+            name: name.to_string(),
+            amount,
+            equipped,
+            grh_index,
+            obj_type,
+            max_hit: 0,
+            min_hit: 0,
+            def: 0,
+            sale_price: 100.0,
+            can_use: 1,
+        });
+    }
+    app.pestana_inv = 0;
+}
+
 /// `guia CLASE RAZA NIVEL`: el personaje de mentira pasa a ser de esa clase, raza y nivel, con
 /// la ropa que le toca equipada y el primer hechizo de la guía aprendido (para ver las marcas),
 /// y se abre la guía.
 fn demo_guia(app: &mut App, arg: &str) {
-    let n: Vec<u8> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+    let n: Vec<u8> = arg
+        .split_whitespace()
+        .filter_map(|x| x.parse().ok())
+        .collect();
     app.user.mini.clase = n.first().copied().unwrap_or(2);
     app.user.mini.raza = n.get(1).copied().unwrap_or(1);
     app.user.nivel = n.get(2).copied().unwrap_or(30);
     app.v.guia = None;
     app.abrir_guia();
-    let datos = crate::guia_clase::GuiaDatos::cargar(&app.r.dir).or_else(|| crate::guia_clase::GuiaDatos::cargar(&crate::config::carpeta_exe()));
+    let datos = crate::guia_clase::GuiaDatos::cargar(&app.r.dir)
+        .or_else(|| crate::guia_clase::GuiaDatos::cargar(&crate::config::carpeta_exe()));
     let Some(g) = datos else { return };
-    let Some(c) = g.clase(app.user.mini.clase) else { return };
+    let Some(c) = g.clase(app.user.mini.clase) else {
+        return;
+    };
     let nivel = &c.niveles[(app.user.nivel.clamp(1, 50) - 1) as usize];
     let bajos = crate::guia_clase::raza_baja(app.user.mini.raza);
     let ropa = if bajos { "Cuerpo (bajos)" } else { "Cuerpo" };
-    if let (Some(o), Some(it)) = (nivel.equipo.get(ropa).and_then(|o| g.objetos.get(o).map(|x| (*o, x))), app.inv.get_mut(0)) {
+    if let (Some(o), Some(it)) = (
+        nivel
+            .equipo
+            .get(ropa)
+            .and_then(|o| g.objetos.get(o).map(|x| (*o, x))),
+        app.inv.get_mut(0),
+    ) {
         it.obj = o.0 as i16;
         it.nombre = o.1.nombre.clone();
         it.grh = o.1.grh as i16;
         it.equipado = true;
     }
     if let Some(h) = c.niveles.iter().flat_map(|n| n.hechizos.iter()).next() {
-        app.hechizos[0] = (h.hechizo as i16, g.hechizos.get(&h.hechizo).map(|x| x.nombre.clone()).unwrap_or_default());
+        app.hechizos[0] = (
+            h.hechizo as i16,
+            g.hechizos
+                .get(&h.hechizo)
+                .map(|x| x.nombre.clone())
+                .unwrap_or_default(),
+        );
     }
 }
 
 /// Corre la prueba y termina.
 pub async fn correr(app: &mut App) {
-    let cuadros = std::env::var("COVERAO_BENCH_CUADROS").ok().and_then(|v| v.parse().ok()).unwrap_or(300usize);
+    let cuadros = std::env::var("COVERAO_BENCH_CUADROS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(300usize);
     app.mostrar_fps = false;
     app.cfg.juego.consejos = false;
     entrar(app);
@@ -311,19 +442,33 @@ pub async fn correr(app: &mut App) {
         ("Amigos", |a| a.abrir_amigos()),
         ("Familiar", |a| a.abrir_familiar()),
         ("Panel GM", |a| a.abrir_panel_gm()),
-        ("Aviso (panel oscuro)", |a| a.mensaje("Mensaje de prueba del servidor para medir el panel oscuro.")),
+        ("Aviso (panel oscuro)", |a| {
+            a.mensaje("Mensaje de prueba del servidor para medir el panel oscuro.")
+        }),
         ("Confirmar (panel oscuro)", |a| {
-            a.v.confirmar = Some(("¿Seguro que querés hacer esto? No se puede deshacer.".into(), AlConfirmar::Extra("NADA".into())))
+            a.v.confirmar = Some((
+                "¿Seguro que querés hacer esto? No se puede deshacer.".into(),
+                AlConfirmar::Extra("NADA".into()),
+            ))
         }),
         ("Pantalla conectar", |a| a.pantalla = Pantalla::Conectar),
-        ("Pantalla crear cuenta", |a| a.pantalla = Pantalla::CrearCuenta),
+        ("Pantalla crear cuenta", |a| {
+            a.pantalla = Pantalla::CrearCuenta
+        }),
         ("Pantalla cuenta", |a| a.pantalla = Pantalla::Cuenta),
-        ("Pantalla crear personaje", |a| a.pantalla = Pantalla::CrearPj),
+        ("Pantalla crear personaje", |a| {
+            a.pantalla = Pantalla::CrearPj
+        }),
     ];
-    let solo = std::env::var("COVERAO_BENCH_SOLO").unwrap_or_default().to_lowercase();
+    let solo = std::env::var("COVERAO_BENCH_SOLO")
+        .unwrap_or_default()
+        .to_lowercase();
     // Dos vueltas: la primera vez que se abre cada ventana (decodificar, reescalar, letras
     // nuevas) y la segunda (todo ya hecho).
-    let vueltas = std::env::var("COVERAO_BENCH_VUELTAS").ok().and_then(|v| v.parse().ok()).unwrap_or(2u32);
+    let vueltas = std::env::var("COVERAO_BENCH_VUELTAS")
+        .ok()
+        .and_then(|v| v.parse().ok())
+        .unwrap_or(2u32);
     for vuelta in 1..=vueltas {
         let mut out: Vec<Medida> = Vec::new();
         for (nombre, abrir) in &casos {
@@ -335,7 +480,9 @@ pub async fn correr(app: &mut App) {
             // El mapa del mundo se arma en otro hilo: se espera a que esté (como mucho 20 s).
             if *nombre == "Mapa del mundo" {
                 let fin = get_time() + 20.0;
-                while get_time() < fin && !matches!(app.mapa_mundo, crate::mapa_mundo::Estado::Listo(_)) {
+                while get_time() < fin
+                    && !matches!(app.mapa_mundo, crate::mapa_mundo::Estado::Listo(_))
+                {
                     un_cuadro(app).await;
                 }
             }

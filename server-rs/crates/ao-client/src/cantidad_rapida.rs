@@ -49,8 +49,19 @@ impl App {
     /// Fila de botones rápidos en `a` que ponen la cantidad en `texto`. `max`: lo más que se
     /// puede ahora (`None` si no hay nada elegido); `techo`: lo más que acepta el campo. Con
     /// `con_max` agrega "Máx". Devuelve `true` si cambió la cantidad.
-    pub fn botones_cantidad(&mut self, a: R, texto: &mut String, max: Option<i64>, techo: i64, con_max: bool) -> bool {
-        let mut botones: Vec<(String, i64)> = RAPIDAS.iter().filter(|&&n| n <= techo).map(|&n| (n.to_string(), n)).collect();
+    pub fn botones_cantidad(
+        &mut self,
+        a: R,
+        texto: &mut String,
+        max: Option<i64>,
+        techo: i64,
+        con_max: bool,
+    ) -> bool {
+        let mut botones: Vec<(String, i64)> = RAPIDAS
+            .iter()
+            .filter(|&&n| n <= techo)
+            .map(|&n| (n.to_string(), n))
+            .collect();
         if con_max {
             botones.push(("Máx".to_string(), i64::MAX));
         }
@@ -99,19 +110,39 @@ impl App {
                 Some(t) => {
                     let tramo = tira.w / 3.0;
                     for k in 0..3 {
-                        self.ui.imagen_parte(&t, r(62.0, 200.0, 150.0, tira.h), r(tira.x + k as f32 * tramo, tira.y, tramo, tira.h), WHITE);
+                        self.ui.imagen_parte(
+                            &t,
+                            r(62.0, 200.0, 150.0, tira.h),
+                            r(tira.x + k as f32 * tramo, tira.y, tramo, tira.h),
+                            WHITE,
+                        );
                     }
                 }
                 None => self.ui.rect(tira, Color::new(0.06, 0.06, 0.07, 0.94)),
             }
             self.ui.bisel(tira, true);
-            self.ui.bisel(r(tira.x + 2.0, tira.y + 2.0, tira.w - 4.0, tira.h - 4.0), false);
+            self.ui.bisel(
+                r(tira.x + 2.0, tira.y + 2.0, tira.w - 4.0, tira.h - 4.0),
+                false,
+            );
         } else {
             self.ui.rect(tira, crate::clasica::rgb(212, 208, 200));
             self.ui.borde(tira, crate::clasica::rgb(128, 128, 128));
         }
-        let letra = if self.ui.mejorado { Color::new(0.17, 0.11, 0.06, 1.0) } else { BLACK };
-        self.ui.texto_caja("Cantidad rápida:", r(tira.x + 10.0, tira.y, 120.0, tira.h), ui::Alin::Izq, 11.0, letra, true, ui::Trazo::Plano);
+        let letra = if self.ui.mejorado {
+            Color::new(0.17, 0.11, 0.06, 1.0)
+        } else {
+            BLACK
+        };
+        self.ui.texto_caja(
+            "Cantidad rápida:",
+            r(tira.x + 10.0, tira.y, 120.0, tira.h),
+            ui::Alin::Izq,
+            11.0,
+            letra,
+            true,
+            ui::Trazo::Plano,
+        );
         let b = r(tira.x + 134.0, tira.y + 4.0, tira.w - 144.0, tira.h - 8.0);
         self.botones_cantidad(b, texto, max, MAX_PILA, true)
     }
@@ -120,6 +151,29 @@ impl App {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// P-03: "1000" (o "10000") en el campo angosto de la bóveda y el comercio entra entero.
+    #[test]
+    fn el_numero_entra_entero_en_el_campo() {
+        // Letra de ancho fijo: 0,6 × tamaño por cifra.
+        let ancho = |t: &str, tam: f32| t.chars().count() as f32 * tam * 0.6;
+        for n in ["1", "10", "100", "1000", "10000"] {
+            let (tam, pad) = crate::ui::tam_que_entra(n, 42.0, 11.0, ancho);
+            assert!(
+                ancho(n, tam) <= 42.0 - 2.0 * pad - 2.0,
+                "{n} no entra con letra {tam}"
+            );
+            assert!(tam >= 7.0);
+        }
+        // Lo corto no se achica.
+        assert_eq!(
+            crate::ui::tam_que_entra("1", 42.0, 11.0, ancho),
+            (11.0, 4.0)
+        );
+        // En el campo viejo de 34 también entra "1000".
+        let (tam, pad) = crate::ui::tam_que_entra("1000", 34.0, 11.0, ancho);
+        assert!(ancho("1000", tam) <= 34.0 - 2.0 * pad - 2.0);
+    }
 
     #[test]
     fn acota_a_lo_posible() {

@@ -28,6 +28,8 @@ use crate::ui::R;
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Origen {
     Inventario(usize),
+    /// D-439: una ranura de equipo (0..7).
+    Equipo(usize),
     Boveda(usize),
     Hechizo(usize),
 }
@@ -36,6 +38,8 @@ pub enum Origen {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Destino {
     Inventario(usize),
+    /// D-439: una ranura de equipo (0..7).
+    Equipo(usize),
     Boveda(usize),
     Atajo(usize),
 }
@@ -44,6 +48,9 @@ pub enum Destino {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Accion {
     MoverInventario(usize, usize),
+    /// D-439: entre el inventario y una ranura de equipo: casillas del servidor (1..), desde y
+    /// hasta (equipar o desequipar).
+    MoverRanura(u8, u8),
     MoverBoveda(usize, usize),
     Depositar(usize),
     Retirar(usize),
@@ -54,7 +61,15 @@ pub enum Accion {
 /// La acción de soltar `origen` en `destino` (`con_atajo`: lo arrastrado sirve de atajo).
 pub fn accion(origen: Origen, destino: Option<Destino>, con_atajo: bool) -> Accion {
     match (origen, destino) {
-        (Origen::Inventario(a), Some(Destino::Inventario(b))) if a != b => Accion::MoverInventario(a, b),
+        (Origen::Inventario(a), Some(Destino::Inventario(b))) if a != b => {
+            Accion::MoverInventario(a, b)
+        }
+        (Origen::Inventario(a), Some(Destino::Equipo(k))) => {
+            Accion::MoverRanura(a as u8 + 1, PRIMERA_RANURA + k as u8)
+        }
+        (Origen::Equipo(k), Some(Destino::Inventario(b))) => {
+            Accion::MoverRanura(PRIMERA_RANURA + k as u8, b as u8 + 1)
+        }
         (Origen::Boveda(a), Some(Destino::Boveda(b))) if a != b => Accion::MoverBoveda(a, b),
         (Origen::Inventario(a), Some(Destino::Boveda(_))) => Accion::Depositar(a),
         (Origen::Boveda(a), Some(Destino::Inventario(_))) => Accion::Retirar(a),
@@ -66,7 +81,11 @@ pub fn accion(origen: Origen, destino: Option<Destino>, con_atajo: bool) -> Acci
 /// El destino bajo `mouse`: el último anotado que lo contiene, si ninguna zona de ventana
 /// anotada después (dibujada encima) lo tapa. `destinos`: (rectángulo, destino, cantidad de
 /// zonas cuando se anotó).
-pub fn buscar_destino(destinos: &[(R, Destino, usize)], zonas: &[R], mouse: Vec2) -> Option<Destino> {
+pub fn buscar_destino(
+    destinos: &[(R, Destino, usize)],
+    zonas: &[R],
+    mouse: Vec2,
+) -> Option<Destino> {
     destinos
         .iter()
         .rev()
@@ -85,14 +104,26 @@ pub fn celdas_grilla(area: R, n: usize, lado: f32) -> (Vec<R>, usize) {
     let (mut cols, mut s) = (1usize, 0.0f32);
     for c in 1..=n {
         let filas = n.div_ceil(c);
-        let t = (area.w / c as f32).min(area.h / filas as f32).min(lado).floor();
+        let t = (area.w / c as f32)
+            .min(area.h / filas as f32)
+            .min(lado)
+            .floor();
         // Con el mismo tamaño, más columnas (menos filas): 25 en 5×5 y no en 4×7.
         if t >= s {
             (cols, s) = (c, t);
         }
     }
     let x0 = (area.x + (area.w - cols as f32 * s) / 2.0).floor();
-    let celdas = (0..n).map(|i| crate::ui::r(x0 + (i % cols) as f32 * s, area.y + (i / cols) as f32 * s, s, s)).collect();
+    let celdas = (0..n)
+        .map(|i| {
+            crate::ui::r(
+                x0 + (i % cols) as f32 * s,
+                area.y + (i / cols) as f32 * s,
+                s,
+                s,
+            )
+        })
+        .collect();
     (celdas, cols)
 }
 
@@ -118,7 +149,11 @@ impl App {
 
     /// Con algo arrastrado encima de la casilla `c` (donde se puede soltar), la resalta.
     pub fn marca_destino(&mut self, c: R) {
-        let encima = self.arrastre.as_ref().is_some_and(|a| a.movido(self.ui.mouse)) && c.contiene(self.ui.mouse);
+        let encima = self
+            .arrastre
+            .as_ref()
+            .is_some_and(|a| a.movido(self.ui.mouse))
+            && c.contiene(self.ui.mouse);
         if encima {
             self.ui.rect(c, Color::new(0.47, 1.0, 0.47, 0.18));
             self.ui.borde(c, Color::new(0.47, 1.0, 0.47, 0.9));
@@ -129,25 +164,47 @@ impl App {
     /// el botón sobre ella).
     pub fn empezar_arrastre_objeto(&mut self, origen: Origen) {
         let (it, atajo) = match origen {
-            Origen::Inventario(i) => (self.inv.get(i).cloned(), self.atajo_de_objeto(i).filter(|_| self.cfg.juego.barra_atajos)),
+            Origen::Inventario(i) => (
+                self.inv.get(i).cloned(),
+                self.atajo_de_objeto(i)
+                    .filter(|_| self.cfg.juego.barra_atajos),
+            ),
             Origen::Boveda(i) => (self.banco.get(i).cloned(), None),
+            Origen::Equipo(k) => (self.equipo.get(k).cloned(), None),
             Origen::Hechizo(_) => return,
         };
-        let Some(it) = it.filter(|it| !it.vacio()) else { return };
-        self.arrastre = Some(Arrastre { atajo, origen, grh: it.grh as i32, desde: self.ui.mouse });
+        let Some(it) = it.filter(|it| !it.vacio()) else {
+            return;
+        };
+        self.arrastre = Some(Arrastre {
+            atajo,
+            origen,
+            grh: it.grh as i32,
+            desde: self.ui.mouse,
+        });
     }
 
     /// Dibuja lo que se arrastra bajo el mouse y, al soltar el botón, hace lo que corresponde.
     /// Se llama una vez por cuadro, después de dibujar el HUD y las ventanas.
     pub fn soltar_arrastre(&mut self) {
         let destinos = std::mem::take(&mut self.destinos);
-        let Some(arr) = self.arrastre.clone() else { return };
+        let Some(arr) = self.arrastre.clone() else {
+            return;
+        };
         let m = self.ui.mouse;
         let movido = arr.movido(m);
         if movido && arr.grh > 0 {
-            self.grh_ui(arr.grh, m.x - 16.0, m.y - 16.0, 32.0, 32.0, Color::new(1.0, 1.0, 1.0, 0.8));
+            self.grh_ui(
+                arr.grh,
+                m.x - 16.0,
+                m.y - 16.0,
+                32.0,
+                32.0,
+                Color::new(1.0, 1.0, 1.0, 0.8),
+            );
         }
-        let soltado = is_mouse_button_released(MouseButton::Left) || !is_mouse_button_down(MouseButton::Left);
+        let soltado =
+            is_mouse_button_released(MouseButton::Left) || !is_mouse_button_down(MouseButton::Left);
         if !soltado {
             return;
         }
@@ -159,8 +216,11 @@ impl App {
         let todo = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
         match accion(arr.origen, destino, arr.atajo.is_some()) {
             Accion::MoverInventario(a, b) => self.mover_inventario(a, b),
+            Accion::MoverRanura(a, b) => self.mover_con_ranura(a, b),
             Accion::MoverBoveda(a, b) => self.mover_boveda(a, b),
-            Accion::Depositar(a) => self.pedir_cantidad_boveda(Cantidad::Depositar(a as u8 + 1), todo),
+            Accion::Depositar(a) => {
+                self.pedir_cantidad_boveda(Cantidad::Depositar(a as u8 + 1), todo)
+            }
             Accion::Retirar(a) => self.pedir_cantidad_boveda(Cantidad::Retirar(a as u8 + 1), todo),
             Accion::Atajo(i) => {
                 if let Some(a) = arr.atajo {
@@ -174,13 +234,21 @@ impl App {
     /// Intercambia dos casillas del inventario (y le avisa al servidor).
     pub fn mover_inventario(&mut self, a: usize, b: usize) {
         if self.v.comercio.is_some() || self.v.comercio_usu.is_some() {
-            self.consola_fuente("No podés acomodar el inventario mientras comerciás.", 3, Canal::Chat);
+            self.consola_fuente(
+                "No podés acomodar el inventario mientras comerciás.",
+                3,
+                Canal::Chat,
+            );
             return;
         }
         if a >= self.inv.len() || b >= self.inv.len() || a == b {
             return;
         }
-        self.enviar_extra(PaqueteExtraCliente::MoverObjeto { lugar: lugar_objeto::INVENTARIO, desde: a as u8 + 1, hasta: b as u8 + 1 });
+        self.enviar_extra(PaqueteExtraCliente::MoverObjeto {
+            lugar: lugar_objeto::INVENTARIO,
+            desde: a as u8 + 1,
+            hasta: b as u8 + 1,
+        });
         // Se mueve ya (el servidor manda las dos casillas igual).
         self.inv_sel = intercambiar(&mut self.inv, a, b, self.inv_sel);
         if let Some(v) = self.v.banco.as_mut() {
@@ -198,7 +266,11 @@ impl App {
         if self.v.banco.is_none() || a >= self.banco.len() || b >= self.banco.len() || a == b {
             return;
         }
-        self.enviar_extra(PaqueteExtraCliente::MoverObjeto { lugar: lugar_objeto::BOVEDA, desde: a as u8 + 1, hasta: b as u8 + 1 });
+        self.enviar_extra(PaqueteExtraCliente::MoverObjeto {
+            lugar: lugar_objeto::BOVEDA,
+            desde: a as u8 + 1,
+            hasta: b as u8 + 1,
+        });
         let sel = self.v.banco.as_ref().and_then(|v| v.sel_banco);
         let sel = intercambiar(&mut self.banco, a, b, sel);
         if let Some(v) = self.v.banco.as_mut() {
@@ -227,7 +299,11 @@ impl App {
 
     /// Lo más que se puede en el diálogo de cantidad `que`.
     pub fn max_cantidad(&self, que: &Cantidad) -> i32 {
-        let de = |v: &[Item], s: u8| v.get((s as usize).wrapping_sub(1)).map(|i| i.cantidad).unwrap_or(0);
+        let de = |v: &[Item], s: u8| {
+            v.get((s as usize).wrapping_sub(1))
+                .map(|i| i.cantidad)
+                .unwrap_or(0)
+        };
         match que {
             Cantidad::Tirar(s) | Cantidad::Depositar(s) => de(&self.inv, *s),
             Cantidad::Retirar(s) => de(&self.banco, *s),
@@ -243,9 +319,18 @@ impl App {
         let n16 = n.min(crate::cantidad_rapida::MAX_PILA as i32) as i16;
         match *que {
             Cantidad::Tirar(s) => self.enviar(C::Drop { slot: s, amount: n }),
-            Cantidad::TirarOro => self.enviar(C::Drop { slot: FLAGORO, amount: n }),
-            Cantidad::Depositar(s) => self.enviar(C::BankDeposit { slot: s, amount: n16 }),
-            Cantidad::Retirar(s) => self.enviar(C::BankExtractItem { slot: s, amount: n16 }),
+            Cantidad::TirarOro => self.enviar(C::Drop {
+                slot: self.flag_oro,
+                amount: n,
+            }),
+            Cantidad::Depositar(s) => self.enviar(C::BankDeposit {
+                slot: s,
+                amount: n16,
+            }),
+            Cantidad::Retirar(s) => self.enviar(C::BankExtractItem {
+                slot: s,
+                amount: n16,
+            }),
         }
     }
 }
@@ -260,17 +345,46 @@ mod tests {
         use Accion as A;
         use Destino as D;
         use Origen as O;
-        assert_eq!(accion(O::Inventario(0), Some(D::Inventario(4)), true), A::MoverInventario(0, 4));
-        assert_eq!(accion(O::Inventario(3), Some(D::Inventario(3)), true), A::Nada);
-        assert_eq!(accion(O::Inventario(3), Some(D::Boveda(10)), true), A::Depositar(3));
-        assert_eq!(accion(O::Boveda(7), Some(D::Inventario(0)), false), A::Retirar(7));
-        assert_eq!(accion(O::Boveda(7), Some(D::Boveda(39)), false), A::MoverBoveda(7, 39));
-        assert_eq!(accion(O::Inventario(1), Some(D::Atajo(2)), true), A::Atajo(2));
+        assert_eq!(
+            accion(O::Inventario(0), Some(D::Inventario(4)), true),
+            A::MoverInventario(0, 4)
+        );
+        assert_eq!(
+            accion(O::Inventario(3), Some(D::Inventario(3)), true),
+            A::Nada
+        );
+        assert_eq!(
+            accion(O::Inventario(3), Some(D::Boveda(10)), true),
+            A::Depositar(3)
+        );
+        assert_eq!(
+            accion(O::Boveda(7), Some(D::Inventario(0)), false),
+            A::Retirar(7)
+        );
+        assert_eq!(
+            accion(O::Boveda(7), Some(D::Boveda(39)), false),
+            A::MoverBoveda(7, 39)
+        );
+        assert_eq!(
+            accion(O::Inventario(1), Some(D::Atajo(2)), true),
+            A::Atajo(2)
+        );
         assert_eq!(accion(O::Inventario(1), Some(D::Atajo(2)), false), A::Nada);
         assert_eq!(accion(O::Boveda(1), Some(D::Atajo(2)), false), A::Nada);
         assert_eq!(accion(O::Hechizo(1), Some(D::Atajo(0)), true), A::Atajo(0));
         assert_eq!(accion(O::Hechizo(1), Some(D::Inventario(0)), true), A::Nada);
         assert_eq!(accion(O::Inventario(1), None, true), A::Nada);
+        // D-439: entre el inventario y las ranuras de equipo, con las casillas del servidor.
+        assert_eq!(
+            accion(O::Inventario(30), Some(D::Equipo(0)), true),
+            A::MoverRanura(31, 37)
+        );
+        assert_eq!(
+            accion(O::Equipo(6), Some(D::Inventario(0)), false),
+            A::MoverRanura(43, 1)
+        );
+        assert_eq!(accion(O::Equipo(1), Some(D::Equipo(2)), false), A::Nada);
+        assert_eq!(accion(O::Equipo(1), Some(D::Boveda(2)), false), A::Nada);
     }
 
     #[test]
@@ -284,7 +398,10 @@ mod tests {
         assert_eq!(buscar_destino(&d, &[ventana], m), None);
         assert_eq!(buscar_destino(&d, &[], m), Some(Destino::Inventario(0)));
         // La de la ventana se anotó después de su zona: gana.
-        let d = [(inv, Destino::Inventario(0), 0), (boveda, Destino::Boveda(3), 1)];
+        let d = [
+            (inv, Destino::Inventario(0), 0),
+            (boveda, Destino::Boveda(3), 1),
+        ];
         assert_eq!(buscar_destino(&d, &[ventana], m), Some(Destino::Boveda(3)));
         // Afuera de todo, nada.
         assert_eq!(buscar_destino(&d, &[ventana], vec2(10.0, 10.0)), None);
@@ -297,15 +414,23 @@ mod tests {
         let (c, cols) = celdas_grilla(area, MAX_BANCO, 33.0);
         assert_eq!((cols, c.len()), (5, MAX_BANCO));
         assert_eq!(celdas_grilla(area, 25, 33.0).1, 5);
-        assert!(c.iter().all(|x| x.w >= 32.0 && x.x >= area.x && x.y >= area.y && x.x + x.w <= area.x + area.w && x.y + x.h <= area.y + area.h));
+        assert!(c.iter().all(|x| x.w >= 32.0
+            && x.x >= area.x
+            && x.y >= area.y
+            && x.x + x.w <= area.x + area.w
+            && x.y + x.h <= area.y + area.h));
         // El inventario, de cualquier tamaño, entra entero y sin pisarse.
         for n in [MAX_INVENTARIO, 30, 36, 49, 60] {
             let (c, _) = celdas_grilla(area, n, 33.0);
             assert_eq!(c.len(), n);
             for (i, x) in c.iter().enumerate() {
-                assert!(x.x + x.w <= area.x + area.w + 0.01 && x.y + x.h <= area.y + area.h + 0.01, "{n}: {x:?}");
+                assert!(
+                    x.x + x.w <= area.x + area.w + 0.01 && x.y + x.h <= area.y + area.h + 0.01,
+                    "{n}: {x:?}"
+                );
                 for y in &c[i + 1..] {
-                    let pisa = x.x < y.x + y.w && y.x < x.x + x.w && x.y < y.y + y.h && y.y < x.y + x.h;
+                    let pisa =
+                        x.x < y.x + y.w && y.x < x.x + x.w && x.y < y.y + y.h && y.y < x.y + x.h;
                     assert!(!pisa, "{n}: {x:?} {y:?}");
                 }
             }

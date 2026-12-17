@@ -411,6 +411,11 @@ impl World {
         let u = &self.users[ui as usize];
         let pk = self.map_info(u.pos.map).map(|m| m.pk).unwrap_or(false);
         // `(Privilegios And User) And Pk`: Pk es Boolean (-1) ⇒ And bit a bit con 1.
+        // D-437: en una zona segura para uno mismo (ciudad de su facción o neutral, zona
+        // segura del mapa) se sale en el momento; afuera, la espera de siempre.
+        if self.opts.salir_directo_zona_segura && pk && self.en_zona_segura_salir(ui) {
+            return 0;
+        }
         if (u.flags.privilegios & player_type::USER) != 0 && pk {
             self.data.server_ini.intervalos.intervalo_cerrar_conexion as i16
         } else {

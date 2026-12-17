@@ -1410,3 +1410,128 @@ fn porcentaje_bancario() {
     assert_eq!(dano_mas_nivel(25, 3, 10).unwrap(), 33);
     assert_eq!(clng(2.5).unwrap(), 2);
 }
+
+// ------------------------------------------------------------------ armas cazadoras (D-440)
+
+/// D-440 (`[compat] armas_contra_familias`, `ao-game/src/combate.rs::calcular_dano` y
+/// `dano_contra_familia`): un arma con `MataFamilia=` multiplica el resultado de `CalcularDaño`
+/// por `MultiplicadorFamilia / 100` contra los NPCs de esa familia (`Familia=` en NPCs.dat); a
+/// los demás (y a los usuarios) les pega su golpe común. La Espada Mata Dragones (402) deja la
+/// regla del VB6 (1 de daño a todo lo que no es `NpcType=6`) y pasa a ser una de ellas.
+#[test]
+fn arma_cazadora_contra_su_familia() {
+    use ao_data::consts::familia;
+    let mut w = mundo();
+    w.opts.armas_contra_familias = true;
+    let (p, q) = lugar(&w);
+    let ui = pj(&mut w, 1, class::GUERRERO, p);
+    let ni = criatura(&mut w, q);
+    let hacha = objeto(&mut w, ot::OT_WEAPON, |o| {
+        o.min_hit = 20;
+        o.max_hit = 20;
+        o.mata_familia = familia::GIGANTE;
+        o.multiplicador_familia = 250;
+    });
+    equipar_arma(&mut w, ui, hacha);
+    {
+        let u = &mut w.users[ui as usize];
+        u.stats.user_atributos[0] = 20;
+        u.stats.min_hit = 5;
+        u.stats.max_hit = 5;
+    }
+    // Sin familia: (3·20 + 20/5·5 + 5) · 1.1 (ModClase Guerrero, DañoArmas) = 85 · 1.1 = 93.5
+    // → 94 (como en `espada_mata_dragones`, el Single redondea para arriba).
+    assert_eq!(w.calcular_dano(ui, ni).unwrap(), 94);
+    // Otra familia: igual.
+    w.npcs[ni as usize].familia = familia::DRAGON;
+    assert_eq!(w.calcular_dano(ui, ni).unwrap(), 94);
+    // Su familia: 94 · 250 / 100 = 235.
+    w.npcs[ni as usize].familia = familia::GIGANTE;
+    assert_eq!(w.calcular_dano(ui, ni).unwrap(), 235);
+    // Contra usuarios no hay familia.
+    assert_eq!(w.calcular_dano(ui, 0).unwrap(), 94);
+    // Sin la opción, el golpe común aun contra su familia.
+    w.opts.armas_contra_familias = false;
+    assert_eq!(w.calcular_dano(ui, ni).unwrap(), 94);
+    // Sin MultiplicadorFamilia vale 100 (no cambia nada).
+    w.opts.armas_contra_familias = true;
+    w.data.objs.objs[hacha as usize - 1].multiplicador_familia = 0;
+    assert_eq!(w.calcular_dano(ui, ni).unwrap(), 94);
+}
+
+/// D-440: con la opción, la Espada Mata Dragones (402) pega su golpe a todo (no 1) y multiplica
+/// contra los NPCs con `Familia=Dragon`, no contra `NpcType=6` (Hechicero de Fuego, Hombre lobo…
+/// son `NpcType=6` en NPCs.dat y no son dragones).
+#[test]
+fn la_mata_dragones_con_la_opcion() {
+    use ao_data::consts::familia;
+    let mut w = mundo();
+    w.opts.armas_contra_familias = true;
+    let (p, q) = lugar(&w);
+    let ui = pj(&mut w, 1, class::GUERRERO, p);
+    let ni = criatura(&mut w, q);
+    {
+        let o = &mut w.data.objs.objs[401];
+        o.obj_type = ot::OT_WEAPON;
+        o.proyectil = 0;
+        o.min_hit = 30;
+        o.max_hit = 30;
+        o.mata_familia = familia::DRAGON;
+        o.multiplicador_familia = 300;
+    }
+    equipar_arma(&mut w, ui, 402);
+    {
+        let u = &mut w.users[ui as usize];
+        u.stats.user_atributos[0] = 20;
+        u.stats.min_hit = 5;
+        u.stats.max_hit = 5;
+    }
+    // (90 + 30/5·5 + 5) · 1.1 = 137.5 → 138, a un NPC cualquiera y a un usuario.
+    assert_eq!(w.calcular_dano(ui, ni).unwrap(), 138);
+    assert_eq!(w.calcular_dano(ui, 0).unwrap(), 138);
+    // NpcType=6 sin Familia=Dragon: 138 (antes de la opción sería el golpe del dragón).
+    w.npcs[ni as usize].npc_type = ao_data::consts::npc_type::DRAGON as i32;
+    assert_eq!(w.calcular_dano(ui, ni).unwrap(), 138);
+    // Familia=Dragon: 138 · 3 = 414.
+    w.npcs[ni as usize].familia = familia::DRAGON;
+    assert_eq!(w.calcular_dano(ui, ni).unwrap(), 414);
+}
+
+/// D-440: báculo cazador. `HechizoPropNPC` (como en `dano_magico_contra_npc`) y, después del
+/// bonus del báculo y del laúd, `× MultiplicadorFamilia / 100` contra su familia; la DEFm se
+/// resta después.
+#[test]
+fn baculo_cazador_contra_su_familia() {
+    use ao_data::consts::familia;
+    let mut w = mundo();
+    w.opts.armas_contra_familias = true;
+    let (p, q) = lugar(&w);
+    let ui = pj(&mut w, 1, class::MAGO, p);
+    let ni = criatura(&mut w, q);
+    w.users[ui as usize].stats.elv = 20;
+    let h = hechizo(&mut w, ui, |h| {
+        h.tipo = 1;
+        h.sube_h_p = 2;
+        h.min_h_p = 50;
+        h.max_h_p = 50;
+    });
+    let baculo = objeto(&mut w, ot::OT_WEAPON, |o| {
+        o.staff_damage_bonus = 10;
+        o.mata_familia = familia::NO_MUERTO;
+        o.multiplicador_familia = 150;
+    });
+    equipar_arma(&mut w, ui, baculo);
+    let mut b = false;
+    // 50 + Porcentaje(50, 60) = 80; + 10 del báculo = 90 contra un NPC de otra familia.
+    w.hechizo_prop_npc(h, ni, ui, &mut b).unwrap();
+    assert_eq!(w.npcs[ni as usize].stats.min_hp, 10_000 - 90);
+    // No muerto: 90 · 150 / 100 = 135; con DEFm 5 ⇒ 130.
+    w.npcs[ni as usize].familia = familia::NO_MUERTO;
+    w.npcs[ni as usize].stats.def_m = 5;
+    w.hechizo_prop_npc(h, ni, ui, &mut b).unwrap();
+    assert_eq!(w.npcs[ni as usize].stats.min_hp, 9910 - 130);
+    // Sin la opción: 90 − 5 = 85.
+    w.opts.armas_contra_familias = false;
+    w.hechizo_prop_npc(h, ni, ui, &mut b).unwrap();
+    assert_eq!(w.npcs[ni as usize].stats.min_hp, 9780 - 85);
+}

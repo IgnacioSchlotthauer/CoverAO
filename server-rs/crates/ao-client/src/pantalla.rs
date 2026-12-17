@@ -69,7 +69,10 @@ impl App {
         self.sin_bordes_en = 0;
         match modo {
             Modo::Ventana => {
-                let (w, h) = (self.cfg.video.ancho.clamp(640, 7680), self.cfg.video.alto.clamp(480, 4320));
+                let (w, h) = (
+                    self.cfg.video.ancho.clamp(640, 7680),
+                    self.cfg.video.alto.clamp(480, 4320),
+                );
                 if antes == Modo::SinBordes && cfg!(windows) {
                     // miniquad no sabe que la ventana estaba sin bordes (se hizo a mano): su
                     // `set_fullscreen(false)` la dejaba en la esquina (0, 0). Se le devuelven
@@ -213,7 +216,15 @@ mod win {
         fn IsWindowVisible(h: Hwnd) -> i32;
         fn GetClassNameW(h: Hwnd, buf: *mut u16, max: i32) -> i32;
         fn SetWindowLongPtrW(h: Hwnd, indice: i32, valor: isize) -> isize;
-        fn SetWindowPos(h: Hwnd, despues: Hwnd, x: i32, y: i32, cx: i32, cy: i32, flags: u32) -> i32;
+        fn SetWindowPos(
+            h: Hwnd,
+            despues: Hwnd,
+            x: i32,
+            y: i32,
+            cx: i32,
+            cy: i32,
+            flags: u32,
+        ) -> i32;
         fn MonitorFromWindow(h: Hwnd, flags: u32) -> *mut c_void;
         fn GetMonitorInfoW(m: *mut c_void, info: *mut MonitorInfo) -> i32;
         fn GetWindowLongPtrW(h: Hwnd, indice: i32) -> isize;
@@ -256,7 +267,10 @@ mod win {
 
     /// El monitor donde está la ventana `h`.
     fn monitor(h: Hwnd) -> Result<MonitorInfo, String> {
-        let mut info = MonitorInfo { cb_size: std::mem::size_of::<MonitorInfo>() as u32, ..Default::default() };
+        let mut info = MonitorInfo {
+            cb_size: std::mem::size_of::<MonitorInfo>() as u32,
+            ..Default::default()
+        };
         // SAFETY: `h` es una ventana válida de este proceso e `info` tiene el tamaño declarado
         // en `cb_size`.
         unsafe {
@@ -273,18 +287,48 @@ mod win {
     pub fn con_bordes(ancho: i32, alto: i32) -> Result<(), String> {
         let h = ventana().ok_or("no se encontró la ventana del juego")?;
         let info = monitor(h)?;
-        let estilo = WS_VISIBLE | WS_CLIPSIBLINGS | WS_CLIPCHILDREN | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX | WS_MAXIMIZEBOX | WS_SIZEBOX;
+        let estilo = WS_VISIBLE
+            | WS_CLIPSIBLINGS
+            | WS_CLIPCHILDREN
+            | WS_CAPTION
+            | WS_SYSMENU
+            | WS_MINIMIZEBOX
+            | WS_MAXIMIZEBOX
+            | WS_SIZEBOX;
         // SAFETY: `h` es una ventana válida de este proceso y `r` vive durante la llamada.
         unsafe {
             SetWindowLongPtrW(h, GWL_STYLE, estilo);
             let ex = GetWindowLongPtrW(h, GWL_EXSTYLE) as u32;
-            let mut r = Rect { left: 0, top: 0, right: ancho, bottom: alto };
+            let mut r = Rect {
+                left: 0,
+                top: 0,
+                right: ancho,
+                bottom: alto,
+            };
             if AdjustWindowRectEx(&mut r, estilo as u32, 0, ex) == 0 {
-                r = Rect { left: 0, top: 0, right: ancho, bottom: alto };
+                r = Rect {
+                    left: 0,
+                    top: 0,
+                    right: ancho,
+                    bottom: alto,
+                };
             }
             let w = info.rc_work;
-            let (x, y, cx, cy) = super::rect_centrado((w.left, w.top, w.right, w.bottom), r.right - r.left, r.bottom - r.top);
-            if SetWindowPos(h, std::ptr::null_mut(), x, y, cx, cy, SWP_FRAMECHANGED | SWP_NOZORDER | SWP_SHOWWINDOW) == 0 {
+            let (x, y, cx, cy) = super::rect_centrado(
+                (w.left, w.top, w.right, w.bottom),
+                r.right - r.left,
+                r.bottom - r.top,
+            );
+            if SetWindowPos(
+                h,
+                std::ptr::null_mut(),
+                x,
+                y,
+                cx,
+                cy,
+                SWP_FRAMECHANGED | SWP_NOZORDER | SWP_SHOWWINDOW,
+            ) == 0
+            {
                 return Err("SetWindowPos falló".into());
             }
         }
@@ -306,9 +350,23 @@ mod win {
         unsafe {
             let m = info.rc_monitor;
             let (x, y, w, alto) = super::rect_sin_bordes((m.left, m.top, m.right, m.bottom));
-            let estilo = WS_POPUP | WS_VISIBLE | WS_SYSMENU | WS_MINIMIZEBOX | WS_CLIPSIBLINGS | WS_CLIPCHILDREN;
+            let estilo = WS_POPUP
+                | WS_VISIBLE
+                | WS_SYSMENU
+                | WS_MINIMIZEBOX
+                | WS_CLIPSIBLINGS
+                | WS_CLIPCHILDREN;
             SetWindowLongPtrW(h, GWL_STYLE, estilo);
-            if SetWindowPos(h, std::ptr::null_mut(), x, y, w, alto, SWP_FRAMECHANGED | SWP_NOZORDER | SWP_SHOWWINDOW) == 0 {
+            if SetWindowPos(
+                h,
+                std::ptr::null_mut(),
+                x,
+                y,
+                w,
+                alto,
+                SWP_FRAMECHANGED | SWP_NOZORDER | SWP_SHOWWINDOW,
+            ) == 0
+            {
                 return Err("SetWindowPos falló".into());
             }
         }
@@ -353,8 +411,15 @@ pub fn leer_parche(dir: &std::path::Path) -> Parche {
     let fecha = std::fs::metadata(dir.join(ao_update::ARCHIVO_VERSION))
         .and_then(|m| m.modified())
         .ok()
-        .map(|t| chrono::DateTime::<chrono::Local>::from(t).format("%d/%m/%Y").to_string());
-    texto_parche(v.as_ref().map(|v| (v.version, v.version_texto.as_str())), fecha.as_deref())
+        .map(|t| {
+            chrono::DateTime::<chrono::Local>::from(t)
+                .format("%d/%m/%Y")
+                .to_string()
+        });
+    texto_parche(
+        v.as_ref().map(|v| (v.version, v.version_texto.as_str())),
+        fecha.as_deref(),
+    )
 }
 
 // ---------------------------------------------------------------------- Enlaces
@@ -366,7 +431,11 @@ pub fn url_valida(url: &str) -> bool {
     let u = url.trim();
     (u.starts_with("https://") || u.starts_with("http://"))
         && u.len() > 10
-        && !u.chars().any(|c| c.is_whitespace() || c.is_control() || matches!(c, '"' | '\'' | '`' | '<' | '>' | '|' | '^' | '\\'))
+        && !u.chars().any(|c| {
+            c.is_whitespace()
+                || c.is_control()
+                || matches!(c, '"' | '\'' | '`' | '<' | '>' | '|' | '^' | '\\')
+        })
 }
 
 /// Abre `url` en el navegador del sistema (los botones del `frmLauncher`).
@@ -391,7 +460,9 @@ pub fn abrir_url(url: &str) -> Result<(), String> {
         cmd = std::process::Command::new("xdg-open");
         cmd.arg(url);
     }
-    cmd.stdin(std::process::Stdio::null()).stdout(std::process::Stdio::null()).stderr(std::process::Stdio::null());
+    cmd.stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
     cmd.spawn().map(|_| ()).map_err(|e| e.to_string())
 }
 
@@ -413,16 +484,28 @@ mod tests {
     fn ventana_sin_bordes_un_pixel_mas_alta() {
         assert_eq!(rect_sin_bordes((0, 0, 1920, 1080)), (0, 0, 1920, 1081));
         // Segundo monitor a la izquierda del principal.
-        assert_eq!(rect_sin_bordes((-1280, 56, 0, 1080)), (-1280, 56, 1280, 1025));
+        assert_eq!(
+            rect_sin_bordes((-1280, 56, 0, 1080)),
+            (-1280, 56, 1280, 1025)
+        );
     }
 
     #[test]
     fn ventana_centrada_al_volver() {
-        assert_eq!(rect_centrado((0, 0, 1920, 1040), 1040, 807), (440, 116, 1040, 807));
+        assert_eq!(
+            rect_centrado((0, 0, 1920, 1040), 1040, 807),
+            (440, 116, 1040, 807)
+        );
         // Más grande que el monitor: arriba a la izquierda, sin salirse.
-        assert_eq!(rect_centrado((0, 0, 1280, 720), 1600, 900), (0, 0, 1600, 900));
+        assert_eq!(
+            rect_centrado((0, 0, 1280, 720), 1600, 900),
+            (0, 0, 1600, 900)
+        );
         // Monitor a la izquierda del principal.
-        assert_eq!(rect_centrado((-1280, 0, 0, 1000), 800, 600), (-1040, 200, 800, 600));
+        assert_eq!(
+            rect_centrado((-1280, 0, 0, 1000), 800, 600),
+            (-1040, 200, 800, 600)
+        );
     }
 
     #[test]

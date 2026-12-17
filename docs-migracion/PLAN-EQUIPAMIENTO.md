@@ -175,10 +175,10 @@ en Expansiones). Las armas de daño mágico (DM) suman al daño de los hechizos 
 9. **Armas**: tienda hasta 40 también (escalera de D-413: Martillo de Piedra 15, Martillo de
    Guerra 20, Spatha 25, Espada de Plata 30, Hacha de Piedra +1 / Espada de Tierra 35, Espada de
    Hielo 40); Sacro desde 30 (Hacha de Plata 30, Espada de Lazurt 30, Daga Ígnea 30) hasta
-   Harbinger Kin, Daga Infernal (14–19) y Arco Caza Demonios a 45. Arcos: Compuesto 6, Ballesta
+   Harbinger Kin, Daga Infernal (14–19) y Arco Cazademonios a 45. Arcos: Compuesto 6, Ballesta
    10, Reforzado 16, de Cazador 22, Élfico 28, Largo 34, de Guerra 40. El Gladiador puede usar las hachas de Plata y Saramiana. Armas de
    tope: Harbinger Kin (Guerrero), Espada Saramiana / Lazurt +1 (Paladín, Mercenario, Clérigo),
-   Hacha Saramiana (Gladiador), Arco Caza Demonios (Cazador), Daga Infernal (Asesino, Ladrón,
+   Hacha Saramiana (Gladiador), Arco Cazademonios (Cazador), Daga Infernal (Asesino, Ladrón,
    Bardo), Báculo del Deseo / de Hechicero DM +10 (Mago, Druida, Nigromante). El Bardo y el Druida
    suman el Laúd y la Flauta (instrumentos, carpintería, D-342).
 
@@ -231,10 +231,10 @@ equipo máximo de cada clase.
 | Mago | 20 | Túnica Infernal (45, niv 20) | 22-26 | tienda: sastre (todas) | Túnica del Aventurero (Bajos) (1226, niv 16) | 18-24 | Gorro de Aprendiz de Mago (1237, niv 18) | 8-11 | tienda: sastre (todas) | — |  |  | Báculo de Aquâlin (1248, niv 18) | 16-17 | tienda: hechizos de mago / hechizos de nigromante (Banderbill, Orac, Rinkel, Suramei) |
 | Mago | 25 | Túnica Celestial (491, niv 25) | 24-30 | tienda: sastre (todas) | Túnica Celestial (Bajos) (1363, niv 25) | 24-30 | Gorro de Hechicería (Aprendiz) (1239, niv 24) | 11-14 | tienda: sastre (todas) | — |  |  | Báculo de Larzüll (1252, niv 24) | 17-20 | tienda: hechizos de mago / hechizos de nigromante (Banderbill, Orac, Rinkel, Suramei) |
 | Mago | 30 | Túnica de Absorción Mágica (RM +15) (1090, niv 30) | 34-37 RM15 | crafteo: sastrería 90 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Ancestral (1202, niv 30) | 19-22 | crafteo: sastrería 80 | — |  |  | Báculo de Roble (DM +2) (1609, niv 30) | 17-21 | tienda: hechizos de mago / hechizos de nigromante (Banderbill, Orac, Rinkel, Suramei) |
-| Mago | 35 | Túnica de Absorción Mágica (RM +15) (1090, niv 30) | 34-37 RM15 | crafteo: sastrería 90 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Ancestral (1202, niv 30) | 19-22 | crafteo: sastrería 80 | — |  |  | Baculo Del Deseo (710, niv 35) | 6-12 | crafteo: herrería 65 |
-| Mago | 40 | Túnica de Absorción Mágica (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Ígneo (1203, niv 40) | 21-24 | crafteo: sastrería 90 | — |  |  | Baculo Del Deseo (710, niv 35) | 6-12 | crafteo: herrería 65 |
-| Mago | 45 | Túnica de Absorción Mágica (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Arcano (1206, niv 45) | 25-25 | crafteo: sastrería 100 | — |  |  | Baculo Del Deseo (710, niv 35) | 6-12 | crafteo: herrería 65 |
-| Mago | 50 | Túnica Dorada (519, niv 50) | 42-46 | crafteo: sastrería 100 | Túnica Dorada (Bajos) (518, niv 50) | 42-46 | Gorro Arcano (1206, niv 45) | 25-25 | crafteo: sastrería 100 | — |  |  | Baculo Del Deseo (710, niv 35) | 6-12 | crafteo: herrería 65 |
+| Mago | 35 | Túnica de Absorción Mágica (RM +15) (1090, niv 30) | 34-37 RM15 | crafteo: sastrería 90 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Ancestral (1202, niv 30) | 19-22 | crafteo: sastrería 80 | — |  |  | Báculo del Deseo (DM +10) (710, niv 35) | 6-12 | crafteo: herrería 65 |
+| Mago | 40 | Túnica del Velo Arcano (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Ígneo (1203, niv 40) | 21-24 | crafteo: sastrería 90 | — |  |  | Báculo del Deseo (DM +10) (710, niv 35) | 6-12 | crafteo: herrería 65 |
+| Mago | 45 | Túnica del Velo Arcano (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Arcano (1206, niv 45) | 25-25 | crafteo: sastrería 100 | — |  |  | Báculo del Deseo (DM +10) (710, niv 35) | 6-12 | crafteo: herrería 65 |
+| Mago | 50 | Túnica Dorada (519, niv 50) | 42-46 | crafteo: sastrería 100 | Túnica Dorada (Bajos) (518, niv 50) | 42-46 | Gorro Arcano (1206, niv 45) | 25-25 | crafteo: sastrería 100 | — |  |  | Báculo del Deseo (DM +10) (710, niv 35) | 6-12 | crafteo: herrería 65 |
 | Clérigo | 1 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Madera (997, niv 0) | 1-1 | tienda: carpintero (todas) | Espada Larga (2, niv 0) | 4-8 | tienda: herrero de armas (todas) |
 | Clérigo | 5 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Tortuga +1 (1007, niv 4) | 3-3 | crafteo: herrería 60 | Espada Larga (2, niv 0) | 4-8 | tienda: herrero de armas (todas) |
 | Clérigo | 10 | Cota de Mallas (359, niv 8) | 15-20 | tienda: herrero de armaduras (todas) | Cota de Mallas (Bajos) (1022, niv 8) | 15-20 | Casco de Campeón (132, niv 6) | 5-10 | tienda: herrero de armaduras (todas) | Escudo de Hierro (128, niv 6) | 7-7 | tienda: vendedor general (todas) | Cimitarra (399, niv 9) | 6-14 | tienda: herrero de armas (todas) |
@@ -254,9 +254,9 @@ equipo máximo de cada clase.
 | Bardo | 25 | Túnica Celestial (491, niv 25) | 24-30 | tienda: sastre (todas) | Túnica Celestial (Bajos) (1363, niv 25) | 24-30 | Gorro de Hechicería (Aprendiz) (1239, niv 24) | 11-14 | tienda: sastre (todas) | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Espada Corta +1 (743, niv 24) | 6-11 | tienda: herrero de armas (todas) |
 | Bardo | 30 | Túnica de Absorción Mágica (RM +15) (1090, niv 30) | 34-37 RM15 | crafteo: sastrería 90 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Ancestral (1202, niv 30) | 19-22 | crafteo: sastrería 80 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
 | Bardo | 35 | Túnica de Absorción Mágica (RM +15) (1090, niv 30) | 34-37 RM15 | crafteo: sastrería 90 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Ancestral (1202, niv 30) | 19-22 | crafteo: sastrería 80 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
-| Bardo | 40 | Túnica de Absorción Mágica (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Ígneo (1203, niv 40) | 21-24 | crafteo: sastrería 90 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
-| Bardo | 45 | Armadura de Cuero Endurecido (RM +10) (1139, niv 45) | 42-46 RM10 | crafteo: herrería 100 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Arcano (1206, niv 45) | 25-25 | crafteo: sastrería 100 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
-| Bardo | 50 | Armadura de Cuero Endurecido (RM +10) (1139, niv 45) | 42-46 RM10 | crafteo: herrería 100 | Túnica Dorada (Bajos) (518, niv 50) | 42-46 | Gorro Arcano (1206, niv 45) | 25-25 | crafteo: sastrería 100 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
+| Bardo | 40 | Túnica del Velo Arcano (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Ígneo (1203, niv 40) | 21-24 | crafteo: sastrería 90 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
+| Bardo | 45 | Armadura de Cuero de Basilisco (RM +10) (1139, niv 45) | 42-46 RM10 | crafteo: herrería 100 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Gorro Arcano (1206, niv 45) | 25-25 | crafteo: sastrería 100 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
+| Bardo | 50 | Armadura de Cuero de Basilisco (RM +10) (1139, niv 45) | 42-46 RM10 | crafteo: herrería 100 | Túnica Dorada (Bajos) (518, niv 50) | 42-46 | Gorro Arcano (1206, niv 45) | 25-25 | crafteo: sastrería 100 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
 | Druida | 1 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Madera (997, niv 0) | 1-1 | tienda: carpintero (todas) | Arco Simple Reforzado (1001, niv 0) | 7-10 | tienda: carpintero (todas) |
 | Druida | 5 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Tortuga +1 (1007, niv 4) | 3-3 | crafteo: herrería 60 | Arco Simple Reforzado (1001, niv 0) | 7-10 | tienda: carpintero (todas) |
 | Druida | 10 | Armadura de Cuero Endurecido (998, niv 6) | 15-15 | tienda: herrero de armaduras (todas) | Túnica Reforzada (Bajos) (525, niv 6) | 10-16 | Gorro de Aprendiz de Mago (1236, niv 6) | 2-5 | tienda: sastre (todas) | Escudo de Tortuga +1 (1007, niv 4) | 3-3 | crafteo: herrería 60 | Báculo Óseo (1251, niv 6) | 9-12 | tienda: hechizos de mago / hechizos de nigromante / vendedor general (todas) |
@@ -264,10 +264,10 @@ equipo máximo de cada clase.
 | Druida | 20 | Túnica Infernal (45, niv 20) | 22-26 | tienda: sastre (todas) | Túnica del Aventurero (Bajos) (1226, niv 16) | 18-24 | Gorro de Aprendiz de Mago (1237, niv 18) | 8-11 | tienda: sastre (todas) | Escudo de Tortuga +1 (1007, niv 4) | 3-3 | crafteo: herrería 60 | Báculo de Aquâlin (1248, niv 18) | 16-17 | tienda: hechizos de mago / hechizos de nigromante (Banderbill, Orac, Rinkel, Suramei) |
 | Druida | 25 | Túnica Celestial (491, niv 25) | 24-30 | tienda: sastre (todas) | Túnica Celestial (Bajos) (1363, niv 25) | 24-30 | Gorro de Hechicería (Aprendiz) (1239, niv 24) | 11-14 | tienda: sastre (todas) | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Báculo de Larzüll (1252, niv 24) | 17-20 | tienda: hechizos de mago / hechizos de nigromante (Banderbill, Orac, Rinkel, Suramei) |
 | Druida | 30 | Armadura de Pieles (872, niv 30) | 40-40 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Gorro Ancestral (1202, niv 30) | 19-22 | crafteo: sastrería 80 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Báculo de Roble (DM +2) (1609, niv 30) | 17-21 | tienda: hechizos de mago / hechizos de nigromante (Banderbill, Orac, Rinkel, Suramei) |
-| Druida | 35 | Armadura de Pieles (872, niv 30) | 40-40 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Gorro Ancestral (1202, niv 30) | 19-22 | crafteo: sastrería 80 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Baculo Del Deseo (710, niv 35) | 6-12 | crafteo: herrería 65 |
-| Druida | 40 | Túnica de Absorción Mágica (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Gorro Ígneo (1203, niv 40) | 21-24 | crafteo: sastrería 90 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Baculo Del Deseo (710, niv 35) | 6-12 | crafteo: herrería 65 |
-| Druida | 45 | Túnica de Absorción Mágica (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Gorro Arcano (1206, niv 45) | 25-25 | crafteo: sastrería 100 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Baculo Del Deseo (710, niv 35) | 6-12 | crafteo: herrería 65 |
-| Druida | 50 | Túnica Dorada (519, niv 50) | 42-46 | crafteo: sastrería 100 | Túnica Dorada (Bajos) (518, niv 50) | 42-46 | Gorro Arcano (1206, niv 45) | 25-25 | crafteo: sastrería 100 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Baculo Del Deseo (710, niv 35) | 6-12 | crafteo: herrería 65 |
+| Druida | 35 | Armadura de Pieles (872, niv 30) | 40-40 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Gorro Ancestral (1202, niv 30) | 19-22 | crafteo: sastrería 80 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Báculo del Deseo (DM +10) (710, niv 35) | 6-12 | crafteo: herrería 65 |
+| Druida | 40 | Túnica del Velo Arcano (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Gorro Ígneo (1203, niv 40) | 21-24 | crafteo: sastrería 90 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Báculo del Deseo (DM +10) (710, niv 35) | 6-12 | crafteo: herrería 65 |
+| Druida | 45 | Túnica del Velo Arcano (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Gorro Arcano (1206, niv 45) | 25-25 | crafteo: sastrería 100 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Báculo del Deseo (DM +10) (710, niv 35) | 6-12 | crafteo: herrería 65 |
+| Druida | 50 | Túnica Dorada (519, niv 50) | 42-46 | crafteo: sastrería 100 | Túnica Dorada (Bajos) (518, niv 50) | 42-46 | Gorro Arcano (1206, niv 45) | 25-25 | crafteo: sastrería 100 | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Báculo del Deseo (DM +10) (710, niv 35) | 6-12 | crafteo: herrería 65 |
 | Nigromante | 1 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Madera (997, niv 0) | 1-1 | tienda: carpintero (todas) | Arco Simple Reforzado (1001, niv 0) | 7-10 | tienda: carpintero (todas) |
 | Nigromante | 5 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Tortuga +1 (1007, niv 4) | 3-3 | crafteo: herrería 60 | Arco Simple Reforzado (1001, niv 0) | 7-10 | tienda: carpintero (todas) |
 | Nigromante | 10 | Cota de Mallas (359, niv 8) | 15-20 | tienda: herrero de armaduras (todas) | Cota de Mallas (Bajos) (1022, niv 8) | 15-20 | Casco de Campeón (132, niv 6) | 5-10 | tienda: herrero de armaduras (todas) | Escudo de Hierro (128, niv 6) | 7-7 | tienda: vendedor general (todas) | Báculo Óseo (1251, niv 6) | 9-12 | tienda: hechizos de mago / hechizos de nigromante / vendedor general (todas) |
@@ -275,10 +275,10 @@ equipo máximo de cada clase.
 | Nigromante | 20 | Túnica Infernal (45, niv 20) | 22-26 | tienda: sastre (todas) | Túnica del Aventurero (Bajos) (1226, niv 16) | 18-24 | Celada (405, niv 18) | 15-20 | tienda: herrero de armaduras (todas) | Escudo de Hierro +2 (1000, niv 18) | 8-10 | tienda: vendedor general (todas) | Báculo de Aquâlin (1248, niv 18) | 16-17 | tienda: hechizos de mago / hechizos de nigromante (Banderbill, Orac, Rinkel, Suramei) |
 | Nigromante | 25 | Túnica Celestial (491, niv 25) | 24-30 | tienda: sastre (todas) | Túnica Celestial (Bajos) (1363, niv 25) | 24-30 | Celada Bárbara (1277, niv 24) | 20-25 | tienda: herrero de armaduras (todas) | Escudo Imperial (133, niv 24) | 10-12 | tienda: vendedor general (todas) | Báculo de Larzüll (1252, niv 24) | 17-20 | tienda: hechizos de mago / hechizos de nigromante (Banderbill, Orac, Rinkel, Suramei) |
 | Nigromante | 30 | Túnica de Absorción Mágica (RM +15) (1090, niv 30) | 34-37 RM15 | crafteo: sastrería 90 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Casco Pretoriano (990, niv 30) | 28-32 | crafteo: herrería 87 | Escudo de León (658, niv 30) | 15-15 | crafteo: herrería 75 | Báculo de Roble (DM +2) (1609, niv 30) | 17-21 | tienda: hechizos de mago / hechizos de nigromante (Banderbill, Orac, Rinkel, Suramei) |
-| Nigromante | 35 | Túnica de Absorción Mágica (RM +15) (1090, niv 30) | 34-37 RM15 | crafteo: sastrería 90 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Casco Pretoriano (990, niv 30) | 28-32 | crafteo: herrería 87 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Baculo Del Deseo (710, niv 35) | 6-12 | crafteo: herrería 65 |
-| Nigromante | 40 | Túnica de Absorción Mágica (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Casco Dorado (661, niv 36) | 35-40 | crafteo: herrería 87 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Baculo Del Deseo (710, niv 35) | 6-12 | crafteo: herrería 65 |
-| Nigromante | 45 | Armadura de Nigromante (903, niv 45) | 44-48 | crafteo: herrería 100 | Armadura de Nigromante (Bajos) (1017, niv 45) | 44-48 | Casco Dorado (661, niv 36) | 35-40 | crafteo: herrería 87 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Baculo Del Deseo (710, niv 35) | 6-12 | crafteo: herrería 65 |
-| Nigromante | 50 | Armadura de Nigromante (903, niv 45) | 44-48 | crafteo: herrería 100 | Armadura de Nigromante (Bajos) (1017, niv 45) | 44-48 | Casco Dorado (661, niv 36) | 35-40 | crafteo: herrería 87 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Baculo Del Deseo (710, niv 35) | 6-12 | crafteo: herrería 65 |
+| Nigromante | 35 | Túnica de Absorción Mágica (RM +15) (1090, niv 30) | 34-37 RM15 | crafteo: sastrería 90 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Casco Pretoriano (990, niv 30) | 28-32 | crafteo: herrería 87 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Báculo del Deseo (DM +10) (710, niv 35) | 6-12 | crafteo: herrería 65 |
+| Nigromante | 40 | Túnica del Velo Arcano (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Casco Dorado (661, niv 36) | 35-40 | crafteo: herrería 87 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Báculo del Deseo (DM +10) (710, niv 35) | 6-12 | crafteo: herrería 65 |
+| Nigromante | 45 | Armadura de Nigromante (903, niv 45) | 44-48 | crafteo: herrería 100 | Armadura de Nigromante (Bajos) (1017, niv 45) | 44-48 | Casco Dorado (661, niv 36) | 35-40 | crafteo: herrería 87 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Báculo del Deseo (DM +10) (710, niv 35) | 6-12 | crafteo: herrería 65 |
+| Nigromante | 50 | Armadura de Nigromante (903, niv 45) | 44-48 | crafteo: herrería 100 | Armadura de Nigromante (Bajos) (1017, niv 45) | 44-48 | Casco Dorado (661, niv 36) | 35-40 | crafteo: herrería 87 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Báculo del Deseo (DM +10) (710, niv 35) | 6-12 | crafteo: herrería 65 |
 | Asesino | 1 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Madera (997, niv 0) | 1-1 | tienda: carpintero (todas) | Espada Corta (164, niv 0) | 1-6 | tienda: herrero de armas (todas) |
 | Asesino | 5 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Tortuga +1 (1007, niv 4) | 3-3 | crafteo: herrería 60 | Espada Corta (164, niv 0) | 1-6 | tienda: herrero de armas (todas) |
 | Asesino | 10 | Armadura de Cazador (360, niv 10) | 20-25 | tienda: herrero de armaduras (todas) | Armadura de Cazador (Bajos) (1005, niv 10) | 20-25 | Casco de Campeón (132, niv 6) | 5-10 | tienda: herrero de armaduras (todas) | Escudo de Hierro (128, niv 6) | 7-7 | tienda: vendedor general (todas) | Daga +3 (366, niv 6) | 4-6 | tienda: herrero de armas (todas) |
@@ -288,8 +288,8 @@ equipo máximo de cada clase.
 | Asesino | 30 | Armadura de Pieles (872, niv 30) | 40-40 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Casco Pretoriano (990, niv 30) | 28-32 | crafteo: herrería 87 | Escudo de León (658, niv 30) | 15-15 | crafteo: herrería 75 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
 | Asesino | 35 | Armadura de Pieles (872, niv 30) | 40-40 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Casco Pretoriano (990, niv 30) | 28-32 | crafteo: herrería 87 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
 | Asesino | 40 | Armadura de Pieles (872, niv 30) | 40-40 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Casco Nórdico (1266, niv 40) | 37-42 | crafteo: herrería 87 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
-| Asesino | 45 | Armadura de Cuero Endurecido (RM +10) (1139, niv 45) | 42-46 RM10 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Casco Legendario (1276, niv 42) | 40-40 | crafteo: herrería 90 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
-| Asesino | 50 | Armadura de Cuero Endurecido (RM +10) (1139, niv 45) | 42-46 RM10 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Casco Vikingo (1079, niv 50) | 45-50 | crafteo: herrería 100 | Escudo de Torre +1 (1002, niv 50) | 23-23 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
+| Asesino | 45 | Armadura de Cuero de Basilisco (RM +10) (1139, niv 45) | 42-46 RM10 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Casco Legendario (1276, niv 42) | 40-40 | crafteo: herrería 90 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
+| Asesino | 50 | Armadura de Cuero de Basilisco (RM +10) (1139, niv 45) | 42-46 RM10 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | Casco Vikingo (1079, niv 50) | 45-50 | crafteo: herrería 100 | Escudo de Torre +1 (1002, niv 50) | 23-23 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
 | Ladrón | 1 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Madera (997, niv 0) | 1-1 | tienda: carpintero (todas) | Espada Corta (164, niv 0) | 1-6 | tienda: herrero de armas (todas) |
 | Ladrón | 5 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Tortuga +1 (1007, niv 4) | 3-3 | crafteo: herrería 60 | Espada Corta (164, niv 0) | 1-6 | tienda: herrero de armas (todas) |
 | Ladrón | 10 | Armadura de Cazador (360, niv 10) | 20-25 | tienda: herrero de armaduras (todas) | Armadura de Cazador (Bajos) (1005, niv 10) | 20-25 | — |  |  | Escudo de Tortuga +1 (1007, niv 4) | 3-3 | crafteo: herrería 60 | Daga +3 (366, niv 6) | 4-6 | tienda: herrero de armas (todas) |
@@ -299,8 +299,8 @@ equipo máximo de cada clase.
 | Ladrón | 30 | Armadura de Pieles (872, niv 30) | 40-40 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | — |  |  | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
 | Ladrón | 35 | Armadura de Pieles (872, niv 30) | 40-40 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | — |  |  | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
 | Ladrón | 40 | Armadura de Pieles (872, niv 30) | 40-40 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | — |  |  | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
-| Ladrón | 45 | Armadura de Cuero Endurecido (RM +10) (1139, niv 45) | 42-46 RM10 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | — |  |  | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
-| Ladrón | 50 | Armadura de Cuero Endurecido (RM +10) (1139, niv 45) | 42-46 RM10 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | — |  |  | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
+| Ladrón | 45 | Armadura de Cuero de Basilisco (RM +10) (1139, niv 45) | 42-46 RM10 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | — |  |  | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
+| Ladrón | 50 | Armadura de Cuero de Basilisco (RM +10) (1139, niv 45) | 42-46 RM10 | crafteo: herrería 100 | Armadura de Pieles (Bajos) (356, niv 30) | 40-40 | — |  |  | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
 | Guerrero | 1 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Madera (997, niv 0) | 1-1 | tienda: carpintero (todas) | Espada Larga (2, niv 0) | 4-8 | tienda: herrero de armas (todas) |
 | Guerrero | 5 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Tortuga +1 (1007, niv 4) | 3-3 | crafteo: herrería 60 | Espada Larga (2, niv 0) | 4-8 | tienda: herrero de armas (todas) |
 | Guerrero | 10 | Armadura de Cazador (360, niv 10) | 20-25 | tienda: herrero de armaduras (todas) | Armadura de Cazador (Bajos) (1005, niv 10) | 20-25 | Casco de Campeón (132, niv 6) | 5-10 | tienda: herrero de armaduras (todas) | Escudo de Hierro (128, niv 6) | 7-7 | tienda: vendedor general (todas) | Alabarda (126, niv 10) | 8-16 | tienda: herrero de armas (todas) |
@@ -343,8 +343,8 @@ equipo máximo de cada clase.
 | Cazador | 30 | Armadura de Placas Completa +1 (390, niv 30) | 40-44 | crafteo: herrería 75 | Armadura Bruñida (Bajos) (500, niv 30) | 40-45 | Casco Pretoriano (990, niv 30) | 28-32 | crafteo: herrería 87 | Escudo de León (658, niv 30) | 15-15 | crafteo: herrería 75 | Arco Élfico (899, niv 28) | 14-19 | tienda: carpintero (todas) |
 | Cazador | 35 | Armadura de Placas Completa +2 (391, niv 34) | 45-48 | crafteo: herrería 80 | Armadura de Placas Completa +2 (Bajos) (393, niv 34) | 45-48 | Casco Pretoriano (990, niv 30) | 28-32 | crafteo: herrería 87 | Escudo de León +1 (1100, niv 34) | 16-16 | crafteo: herrería 80 | Arco Largo (1612, niv 34) | 15-21 | tienda: carpintero (todas) |
 | Cazador | 40 | Armadura de Dragón Rojo (481, niv 40) | 50-50 | crafteo: herrería 83 | Armadura de Dragón Rojo (Bajos) (483, niv 40) | 50-50 | Casco Nórdico (1266, niv 40) | 37-42 | crafteo: herrería 87 | Escudo Mediano (1268, niv 38) | 18-18 | crafteo: herrería 85 | Arco de Guerra (1613, niv 40) | 16-23 | tienda: carpintero (todas) |
-| Cazador | 45 | Armadura de Dragón Negro (1217, niv 45) | 50-58 | crafteo: herrería 95 | Armadura de Dragón Negro (Bajos) (1218, niv 45) | 50-58 | Casco Bifurcado (1078, niv 45) | 40-45 | crafteo: herrería 95 | Escudo Dual (1267, niv 42) | 20-20 | crafteo: herrería 90 | Arco Caza Demonios (666, niv 45) | 20-60 | crafteo: carpintería 100 |
-| Cazador | 50 | Armadura Legendaria (1211, niv 50) | 54-60 | crafteo: herrería 100 | Armadura Legendaria (Bajos) (1212, niv 50) | 54-60 | Casco Vikingo (1079, niv 50) | 45-50 | crafteo: herrería 100 | Escudo de Torre +1 (1002, niv 50) | 23-23 | crafteo: herrería 100 | Arco Caza Demonios (666, niv 45) | 20-60 | crafteo: carpintería 100 |
+| Cazador | 45 | Armadura de Dragón Negro (1217, niv 45) | 50-58 | crafteo: herrería 95 | Armadura de Dragón Negro (Bajos) (1218, niv 45) | 50-58 | Casco Bifurcado (1078, niv 45) | 40-45 | crafteo: herrería 95 | Escudo Dual (1267, niv 42) | 20-20 | crafteo: herrería 90 | Arco Cazademonios (666, niv 45) | 20-60 | crafteo: carpintería 100 |
+| Cazador | 50 | Armadura Legendaria (1211, niv 50) | 54-60 | crafteo: herrería 100 | Armadura Legendaria (Bajos) (1212, niv 50) | 54-60 | Casco Vikingo (1079, niv 50) | 45-50 | crafteo: herrería 100 | Escudo de Torre +1 (1002, niv 50) | 23-23 | crafteo: herrería 100 | Arco Cazademonios (666, niv 45) | 20-60 | crafteo: carpintería 100 |
 | Mercenario | 1 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Madera (997, niv 0) | 1-1 | tienda: carpintero (todas) | Espada Larga (2, niv 0) | 4-8 | tienda: herrero de armas (todas) |
 | Mercenario | 5 | Armadura de Cuero (30, niv 0) | 10-10 | tienda: herrero de armaduras (todas) | Armadura de Cuero (Bajos) (1004, niv 0) | 10-10 | — |  |  | Escudo de Tortuga +1 (1007, niv 4) | 3-3 | crafteo: herrería 60 | Espada Larga (2, niv 0) | 4-8 | tienda: herrero de armas (todas) |
 | Mercenario | 10 | Armadura de Cazador (360, niv 10) | 20-25 | tienda: herrero de armaduras (todas) | Armadura de Cazador (Bajos) (1005, niv 10) | 20-25 | Casco de Campeón (132, niv 6) | 5-10 | tienda: herrero de armaduras (todas) | Escudo de Hierro (128, niv 6) | 7-7 | tienda: vendedor general (todas) | Alabarda (126, niv 10) | 8-16 | tienda: herrero de armas (todas) |
@@ -419,8 +419,8 @@ equipo máximo de cada clase.
 | Sastre | 25 | Ropaje Reforzado (484, niv 20) | 26-30 | tienda: herrero de armaduras (todas) | Túnica Celestial (Bajos) (1363, niv 25) | 24-30 | Celada (405, niv 18) | 15-20 | tienda: herrero de armaduras (todas) | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Espada Corta +1 (743, niv 24) | 6-11 | tienda: herrero de armas (todas) |
 | Sastre | 30 | Túnica de Absorción Mágica (RM +15) (1090, niv 30) | 34-37 RM15 | crafteo: sastrería 90 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Celada (405, niv 18) | 15-20 | tienda: herrero de armaduras (todas) | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
 | Sastre | 35 | Túnica de Absorción Mágica (RM +15) (1090, niv 30) | 34-37 RM15 | crafteo: sastrería 90 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Celada (405, niv 18) | 15-20 | tienda: herrero de armaduras (todas) | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
-| Sastre | 40 | Túnica de Absorción Mágica (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Celada (405, niv 18) | 15-20 | tienda: herrero de armaduras (todas) | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
-| Sastre | 45 | Túnica de Absorción Mágica (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Celada (405, niv 18) | 15-20 | tienda: herrero de armaduras (todas) | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
+| Sastre | 40 | Túnica del Velo Arcano (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Celada (405, niv 18) | 15-20 | tienda: herrero de armaduras (todas) | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Ígnea (1261, niv 30) | 12-17 | crafteo: herrería 90 |
+| Sastre | 45 | Túnica del Velo Arcano (RM +5) (1091, niv 40) | 38-42 RM5 | crafteo: sastrería 95 | Túnica de Absorción Mágica (RM +15) (Bajos) (1092, niv 30) | 34-37 RM15 | Celada (405, niv 18) | 15-20 | tienda: herrero de armaduras (todas) | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
 | Sastre | 50 | Túnica Dorada (519, niv 50) | 42-46 | crafteo: sastrería 100 | Túnica Dorada (Bajos) (518, niv 50) | 42-46 | Celada (405, niv 18) | 15-20 | tienda: herrero de armaduras (todas) | Escudo Arcano (1358, niv 25) | 7-7 | crafteo: herrería 100 | Daga Infernal (740, niv 45) | 14-19 | crafteo: herrería 100 |
 
 ### Armaduras de facción (aparte de la tabla, D-390, D-410)
@@ -507,8 +507,8 @@ aparecen no cambian nada). "Cuerpo (bajos)" es la línea de Enano y Gnomo.
 | 30 | Cabeza | Gorro Ancestral (1202) | 19-22 | crafteo: sastrería 80 |
 | 30 | Arma | Báculo de Roble (DM +2) (1609) | 17-21 | tienda: hechizos de mago / hechizos de nigromante (Banderbill, Orac, Rinkel, Suramei) |
 | 30 | Cuerpo (bajos) | Túnica de Absorción Mágica (RM +15) (Bajos) (1092) | 34-37 RM15 | crafteo: sastrería 90 |
-| 35 | Arma | Baculo Del Deseo (710) | 6-12 | crafteo: herrería 65 |
-| 40 | Cuerpo | Túnica de Absorción Mágica (RM +5) (1091) | 38-42 RM5 | crafteo: sastrería 95 |
+| 35 | Arma | Báculo del Deseo (DM +10) (710) | 6-12 | crafteo: herrería 65 |
+| 40 | Cuerpo | Túnica del Velo Arcano (RM +5) (1091) | 38-42 RM5 | crafteo: sastrería 95 |
 | 40 | Cabeza | Gorro Ígneo (1203) | 21-24 | crafteo: sastrería 90 |
 | 45 | Cabeza | Gorro Arcano (1206) | 25-25 | crafteo: sastrería 100 |
 | 50 | Cuerpo | Túnica Dorada (519) | 42-46 | crafteo: sastrería 100 |
@@ -598,9 +598,9 @@ aparecen no cambian nada). "Cuerpo (bajos)" es la línea de Enano y Gnomo.
 | 30 | Cabeza | Gorro Ancestral (1202) | 19-22 | crafteo: sastrería 80 |
 | 30 | Arma | Daga Ígnea (1261) | 12-17 | crafteo: herrería 90 |
 | 30 | Cuerpo (bajos) | Túnica de Absorción Mágica (RM +15) (Bajos) (1092) | 34-37 RM15 | crafteo: sastrería 90 |
-| 40 | Cuerpo | Túnica de Absorción Mágica (RM +5) (1091) | 38-42 RM5 | crafteo: sastrería 95 |
+| 40 | Cuerpo | Túnica del Velo Arcano (RM +5) (1091) | 38-42 RM5 | crafteo: sastrería 95 |
 | 40 | Cabeza | Gorro Ígneo (1203) | 21-24 | crafteo: sastrería 90 |
-| 45 | Cuerpo | Armadura de Cuero Endurecido (RM +10) (1139) | 42-46 RM10 | crafteo: herrería 100 |
+| 45 | Cuerpo | Armadura de Cuero de Basilisco (RM +10) (1139) | 42-46 RM10 | crafteo: herrería 100 |
 | 45 | Cabeza | Gorro Arcano (1206) | 25-25 | crafteo: sastrería 100 |
 | 45 | Arma | Daga Infernal (740) | 14-19 | crafteo: herrería 100 |
 | 50 | Cuerpo (bajos) | Túnica Dorada (Bajos) (518) | 42-46 | crafteo: sastrería 100 |
@@ -636,8 +636,8 @@ aparecen no cambian nada). "Cuerpo (bajos)" es la línea de Enano y Gnomo.
 | 30 | Cabeza | Gorro Ancestral (1202) | 19-22 | crafteo: sastrería 80 |
 | 30 | Arma | Báculo de Roble (DM +2) (1609) | 17-21 | tienda: hechizos de mago / hechizos de nigromante (Banderbill, Orac, Rinkel, Suramei) |
 | 30 | Cuerpo (bajos) | Armadura de Pieles (Bajos) (356) | 40-40 | crafteo: herrería 100 |
-| 35 | Arma | Baculo Del Deseo (710) | 6-12 | crafteo: herrería 65 |
-| 40 | Cuerpo | Túnica de Absorción Mágica (RM +5) (1091) | 38-42 RM5 | crafteo: sastrería 95 |
+| 35 | Arma | Báculo del Deseo (DM +10) (710) | 6-12 | crafteo: herrería 65 |
+| 40 | Cuerpo | Túnica del Velo Arcano (RM +5) (1091) | 38-42 RM5 | crafteo: sastrería 95 |
 | 40 | Cabeza | Gorro Ígneo (1203) | 21-24 | crafteo: sastrería 90 |
 | 45 | Cabeza | Gorro Arcano (1206) | 25-25 | crafteo: sastrería 100 |
 | 50 | Cuerpo | Túnica Dorada (519) | 42-46 | crafteo: sastrería 100 |
@@ -681,9 +681,9 @@ aparecen no cambian nada). "Cuerpo (bajos)" es la línea de Enano y Gnomo.
 | 30 | Arma | Báculo de Roble (DM +2) (1609) | 17-21 | tienda: hechizos de mago / hechizos de nigromante (Banderbill, Orac, Rinkel, Suramei) |
 | 30 | Cuerpo (bajos) | Túnica de Absorción Mágica (RM +15) (Bajos) (1092) | 34-37 RM15 | crafteo: sastrería 90 |
 | 34 | Escudo | Escudo de León +1 (1100) | 16-16 | crafteo: herrería 80 |
-| 35 | Arma | Baculo Del Deseo (710) | 6-12 | crafteo: herrería 65 |
+| 35 | Arma | Báculo del Deseo (DM +10) (710) | 6-12 | crafteo: herrería 65 |
 | 36 | Cabeza | Casco Dorado (661) | 35-40 | crafteo: herrería 87 |
-| 40 | Cuerpo | Túnica de Absorción Mágica (RM +5) (1091) | 38-42 RM5 | crafteo: sastrería 95 |
+| 40 | Cuerpo | Túnica del Velo Arcano (RM +5) (1091) | 38-42 RM5 | crafteo: sastrería 95 |
 | 45 | Cuerpo | Armadura de Nigromante (903) | 44-48 | crafteo: herrería 100 |
 | 45 | Cuerpo (bajos) | Armadura de Nigromante (Bajos) (1017) | 44-48 | crafteo: herrería 100 |
 
@@ -726,7 +726,7 @@ aparecen no cambian nada). "Cuerpo (bajos)" es la línea de Enano y Gnomo.
 | 36 | Cabeza | Casco Dorado (661) | 35-40 | crafteo: herrería 87 |
 | 40 | Cabeza | Casco Nórdico (1266) | 37-42 | crafteo: herrería 87 |
 | 42 | Cabeza | Casco Legendario (1276) | 40-40 | crafteo: herrería 90 |
-| 45 | Cuerpo | Armadura de Cuero Endurecido (RM +10) (1139) | 42-46 RM10 | crafteo: herrería 100 |
+| 45 | Cuerpo | Armadura de Cuero de Basilisco (RM +10) (1139) | 42-46 RM10 | crafteo: herrería 100 |
 | 45 | Arma | Daga Infernal (740) | 14-19 | crafteo: herrería 100 |
 | 50 | Cabeza | Casco Vikingo (1079) | 45-50 | crafteo: herrería 100 |
 | 50 | Escudo | Escudo de Torre +1 (1002) | 23-23 | crafteo: herrería 100 |
@@ -757,7 +757,7 @@ aparecen no cambian nada). "Cuerpo (bajos)" es la línea de Enano y Gnomo.
 | 30 | Cuerpo | Armadura de Pieles (872) | 40-40 | crafteo: herrería 100 |
 | 30 | Arma | Daga Ígnea (1261) | 12-17 | crafteo: herrería 90 |
 | 30 | Cuerpo (bajos) | Armadura de Pieles (Bajos) (356) | 40-40 | crafteo: herrería 100 |
-| 45 | Cuerpo | Armadura de Cuero Endurecido (RM +10) (1139) | 42-46 RM10 | crafteo: herrería 100 |
+| 45 | Cuerpo | Armadura de Cuero de Basilisco (RM +10) (1139) | 42-46 RM10 | crafteo: herrería 100 |
 | 45 | Arma | Daga Infernal (740) | 14-19 | crafteo: herrería 100 |
 
 #### Guerrero
@@ -795,7 +795,7 @@ aparecen no cambian nada). "Cuerpo (bajos)" es la línea de Enano y Gnomo.
 | 25 | Cuerpo | Armadura de Placas Completa (195) | 31-35 | tienda: herrero de armaduras (todas) |
 | 25 | Arma | Spatha (569) | 16-19 | tienda: herrero de armas (todas) |
 | 25 | Cuerpo (bajos) | Armadura de Placas Completa (Bajos) (243) | 31-35 | tienda: herrero de armaduras (todas) |
-| 28 | Arma | Hacha de Plata +1 (1245) | 18-20 | crafteo: herrería 75 |
+| 28 | Arma | Hacha de Plata Ligera (1245) | 18-20 | crafteo: herrería 75 |
 | 30 | Cuerpo | Armadura de Placas Completa +1 (390) | 40-44 | crafteo: herrería 75 |
 | 30 | Cabeza | Casco Pretoriano (990) | 28-32 | crafteo: herrería 87 |
 | 30 | Escudo | Escudo de León (658) | 15-15 | crafteo: herrería 75 |
@@ -866,7 +866,7 @@ aparecen no cambian nada). "Cuerpo (bajos)" es la línea de Enano y Gnomo.
 | 25 | Cuerpo | Armadura de Placas Completa (195) | 31-35 | tienda: herrero de armaduras (todas) |
 | 25 | Arma | Spatha (569) | 16-19 | tienda: herrero de armas (todas) |
 | 25 | Cuerpo (bajos) | Armadura de Placas Completa (Bajos) (243) | 31-35 | tienda: herrero de armaduras (todas) |
-| 28 | Arma | Hacha de Plata +1 (1245) | 18-20 | crafteo: herrería 75 |
+| 28 | Arma | Hacha de Plata Ligera (1245) | 18-20 | crafteo: herrería 75 |
 | 30 | Cuerpo | Armadura de Placas Completa +1 (390) | 40-44 | crafteo: herrería 75 |
 | 30 | Cabeza | Casco Pretoriano (990) | 28-32 | crafteo: herrería 87 |
 | 30 | Escudo | Escudo de León (658) | 15-15 | crafteo: herrería 75 |
@@ -1023,7 +1023,7 @@ aparecen no cambian nada). "Cuerpo (bajos)" es la línea de Enano y Gnomo.
 | 44 | Cuerpo (bajos) | Armadura de Esmeraldas (Bajos) (901) | 50-57 | crafteo: herrería 93 |
 | 45 | Cuerpo | Armadura de Dragón Negro (1217) | 50-58 | crafteo: herrería 95 |
 | 45 | Cabeza | Casco Bifurcado (1078) | 40-45 | crafteo: herrería 95 |
-| 45 | Arma | Arco Caza Demonios (666) | 20-60 | crafteo: carpintería 100 |
+| 45 | Arma | Arco Cazademonios (666) | 20-60 | crafteo: carpintería 100 |
 | 45 | Cuerpo (bajos) | Armadura de Dragón Negro (Bajos) (1218) | 50-58 | crafteo: herrería 95 |
 | 46 | Cuerpo | Armadura de Dragón Blanco (876) | 52-58 | crafteo: herrería 97 |
 | 46 | Cuerpo (bajos) | Armadura de Dragón Blanco (Bajos) (878) | 52-58 | crafteo: herrería 97 |
@@ -1067,7 +1067,7 @@ aparecen no cambian nada). "Cuerpo (bajos)" es la línea de Enano y Gnomo.
 | 25 | Cuerpo | Armadura de Placas Completa (195) | 31-35 | tienda: herrero de armaduras (todas) |
 | 25 | Arma | Spatha (569) | 16-19 | tienda: herrero de armas (todas) |
 | 25 | Cuerpo (bajos) | Armadura de Placas Completa (Bajos) (243) | 31-35 | tienda: herrero de armaduras (todas) |
-| 28 | Arma | Hacha de Plata +1 (1245) | 18-20 | crafteo: herrería 75 |
+| 28 | Arma | Hacha de Plata Ligera (1245) | 18-20 | crafteo: herrería 75 |
 | 30 | Cuerpo | Armadura de Placas Completa +1 (390) | 40-44 | crafteo: herrería 75 |
 | 30 | Cabeza | Casco Pretoriano (990) | 28-32 | crafteo: herrería 87 |
 | 30 | Escudo | Escudo de León (658) | 15-15 | crafteo: herrería 75 |
@@ -1159,7 +1159,7 @@ aparecen no cambian nada). "Cuerpo (bajos)" es la línea de Enano y Gnomo.
 | 25 | Cuerpo | Armadura de Placas Completa (195) | 31-35 | tienda: herrero de armaduras (todas) |
 | 25 | Arma | Spatha (569) | 16-19 | tienda: herrero de armas (todas) |
 | 25 | Cuerpo (bajos) | Armadura de Placas Completa (Bajos) (243) | 31-35 | tienda: herrero de armaduras (todas) |
-| 28 | Arma | Hacha de Plata +1 (1245) | 18-20 | crafteo: herrería 75 |
+| 28 | Arma | Hacha de Plata Ligera (1245) | 18-20 | crafteo: herrería 75 |
 | 30 | Cuerpo | Armadura de Placas Completa +1 (390) | 40-44 | crafteo: herrería 75 |
 | 30 | Cabeza | Casco Pretoriano (990) | 28-32 | crafteo: herrería 87 |
 | 30 | Escudo | Escudo de León (658) | 15-15 | crafteo: herrería 75 |
@@ -1269,7 +1269,7 @@ aparecen no cambian nada). "Cuerpo (bajos)" es la línea de Enano y Gnomo.
 | 30 | Cuerpo | Túnica de Absorción Mágica (RM +15) (1090) | 34-37 RM15 | crafteo: sastrería 90 |
 | 30 | Arma | Daga Ígnea (1261) | 12-17 | crafteo: herrería 90 |
 | 30 | Cuerpo (bajos) | Túnica de Absorción Mágica (RM +15) (Bajos) (1092) | 34-37 RM15 | crafteo: sastrería 90 |
-| 40 | Cuerpo | Túnica de Absorción Mágica (RM +5) (1091) | 38-42 RM5 | crafteo: sastrería 95 |
+| 40 | Cuerpo | Túnica del Velo Arcano (RM +5) (1091) | 38-42 RM5 | crafteo: sastrería 95 |
 | 45 | Arma | Daga Infernal (740) | 14-19 | crafteo: herrería 100 |
 | 50 | Cuerpo | Túnica Dorada (519) | 42-46 | crafteo: sastrería 100 |
 | 50 | Cuerpo (bajos) | Túnica Dorada (Bajos) (518) | 42-46 | crafteo: sastrería 100 |
@@ -1348,7 +1348,7 @@ Acumulado de D-370 y D-371 respecto del `obj.dat` anterior. Lo que cambió en D-
 | 659 | Casco Imperial | nivel 0 → 25 |
 | 660 | Casco Caótico | nivel 0 → 25 |
 | 661 | Casco Dorado | nivel 30 → 36 |
-| 666 | Arco Caza Demonios | nivel 32 → 45 |
+| 666 | Arco Cazademonios | nivel 32 → 45 |
 | 668 | Harbinger Kin | nivel 40 → 45 |
 | 709 | Arco Reforzado | nivel 1 → 15 |
 | 740 | Daga Infernal | golpe 10-17 → 14-19; nivel 25 → 45 |
@@ -1381,12 +1381,12 @@ Acumulado de D-370 y D-371 respecto del `obj.dat` anterior. Lo que cambió en D-
 | 1079 | Casco Vikingo | nivel 40 → 50 |
 | 1089 | Túnica de Nigromante | nivel 22 → 30 |
 | 1090 | Túnica de Absorción Mágica (RM +15) | def 20-25 → 34-37; nivel 35 → 30; sk sastrería 100 → 90; pieles 1200/600/500 → 600/250/40; clases Cle+Mag+Ase+Bar+Dru+Gla+Pal+Caz+Sas+Nig → Cle+Mag+Bar+Dru+Sas+Nig |
-| 1091 | Túnica de Absorción Mágica (RM +5) | def 20-20 → 38-42; nivel 24 → 40; sk sastrería 80 → 95; pieles 600/250/40 → 1200/600/500; clases Cle+Mag+Ase+Bar+Dru+Gla+Pal+Caz+Sas+Nig → Cle+Mag+Bar+Dru+Sas+Nig |
+| 1091 | Túnica del Velo Arcano (RM +5) | def 20-20 → 38-42; nivel 24 → 40; sk sastrería 80 → 95; pieles 600/250/40 → 1200/600/500; clases Cle+Mag+Ase+Bar+Dru+Gla+Pal+Caz+Sas+Nig → Cle+Mag+Bar+Dru+Sas+Nig |
 | 1092 | Túnica de Absorción Mágica (RM +15) (Bajos) | def 20-25 → 34-37; nivel 35 → 30; sk sastrería 100 → 90; pieles 1200/600/500 → 600/250/40; clases Cle+Mag+Ase+Bar+Dru+Gla+Pal+Caz+Sas+Nig → Cle+Mag+Bar+Dru+Sas+Nig |
 | 1093 | Armadura de Placas Dorada (RM +10) | def 30-30 → 46-50; nivel 35 → 45; clases Cle+Gue+Gla+Pal+Caz+Nig → Cle+Gue+Gla+Pal+Caz |
 | 1100 | Escudo de León +1 | nivel 30 → 34 |
 | 1101 | Armadura de Placas Dorada (RM +10) (Bajos) | def 30-30 → 46-50; nivel 35 → 45; clases Cle+Gue+Gla+Pal+Caz+Nig → Cle+Gue+Gla+Pal+Caz |
-| 1139 | Armadura de Cuero Endurecido (RM +10) | def 10-15 → 42-46; nivel 24 → 45; clases Cle+Gue+Ase+Lad+Bar+Dru+Gla+Pal+Caz+Mer+Nig → Ase+Lad+Bar |
+| 1139 | Armadura de Cuero de Basilisco (RM +10) | def 10-15 → 42-46; nivel 24 → 45; clases Cle+Gue+Ase+Lad+Bar+Dru+Gla+Pal+Caz+Mer+Nig → Ase+Lad+Bar |
 | 1202 | Gorro Ancestral | def 20-23 → 19-22 |
 | 1203 | Gorro Ígneo | nivel 32 → 40 |
 | 1206 | Gorro Arcano | nivel 35 → 45 |
@@ -1536,7 +1536,7 @@ Sin cambio, documentado:
 - **Báculo del Deseo (710) y Báculo de Hechicero (DM +10) (1181)**: mismo daño, nivel, clases y receta;
   son dos aspectos del mismo báculo (dos gráficos). No se diferenció para no subir el 1 vs 1 del
   Mago (pedido del dueño).
-- **Espada Mata Dragones**: se deja como está (arma de premio contra dragones, no de progresión).
+- **Espada Matadragones**: se deja como está (arma de premio contra dragones, no de progresión).
 - **Báculo Óseo (1251)**: no se repartió a más ciudades porque el Báculo Arcano (ahora en las 4
   principales) lo supera.
 - **Prevención del mal y Arma mágica**: hechizos deshabilitados desde V0.9; sus pergaminos no se venden.
@@ -1611,7 +1611,7 @@ C16–C26). Defensa y golpe = mín–máx.
 | 749 | Ballesta | $2.500 (costaba menos que el Arco Compuesto del nivel 6) |
 | 31, 32, 35, 170, 240, 486, 1097–1099, 1272–1274, 463–465, 987, 988, 1087, 1283–1285 | ropa común y de newbie | def 1–2 (no tenían defensa) |
 | 1179 / 1228 | Vestimentas Nobles Rojiza / Dorada | def 5–6 |
-| 1147 | Báculo de Hechicero (DM +20) | golpe 17–22 (tenía 6000 y pegaba 9000), `EfectoMagico=14` y `CuantoAumento=20` (estaba mal escrito `CuantoAumenta=50`, sin efecto), `Aura`, sonidos y `StaRequerido=30` como en V0.9 |
+| 1147 | Báculo de Garveloth (DM +20) | golpe 17–22 (tenía 6000 y pegaba 9000), `EfectoMagico=14` y `CuantoAumento=20` (estaba mal escrito `CuantoAumenta=50`, sin efecto), `Aura`, sonidos y `StaRequerido=30` como en V0.9 |
 | 1192 | Espada de Aire | golpe 20–24 (tenía 7000; la suelta el Golem protector del Aire) |
 | 1259 | Espada de Oro | golpe 26–30 (tenía 15000; la suelta el Golem de oro; ninguna clase la usa, como en V0.9) |
 | 1309 | Sotana (Bajos) | def 3–6 |
@@ -1684,6 +1684,27 @@ Ladrón, defensa 42–45, sastrería 97 (1000 piel de lobo, 500 de oso pardo, 70
 21–26, herrería 98 (450 hierro, 400 plata, 200 oro). Mejoran al Sacro de 40 sin pasar al de 45.
 La Espada de Tierra (984) pasó de `Anim=33` (que no existía en el cliente y ahora es la Espada
 Glacial) a la espada común (4). Detalle en [PLAN-PROGRESION-LENTA.md](PLAN-PROGRESION-LENTA.md).
+
+D-437 completa el set, también nivel 43 y sólo fabricado: **Armadura de Placas Glaciales** (1767) y
+**(Bajos)** (1768), Guerrero, Paladín, Gladiador, Mercenario y Cazador, defensa 51–55, herrería 94
+(400 hierro, 390 plata, 420 oro); **Túnica Glacial** (1769) y **(Bajos)** (1770), Mago, Nigromante
+y Bardo, 41–45, sastrería 97 (1300 piel de lobo, 650 de oso pardo, 520 de oso polar); **Yelmo
+Glacial** (1771), las clases de placas y el Clérigo, 40–44, herrería 93; **Gorro Glacial** (1772),
+Mago, Druida y Bardo, 22–25, sastrería 95; **Escudo Glacial** (1773), las clases de placas y el
+Clérigo, 21, herrería 92; **Báculo Glacial (DM +11)** (1774), Mago, Druida y Nigromante, golpe
+11–17, herrería 75; **Arco Glacial** (1775), Cazador, golpe 18–30, carpintería 98 (4500 madera).
+Cada una mejora a la tienda y al Sacro anterior de su clase sin llegar al Sacro siguiente.
+
+D-442 suma cuatro sets temáticos más, repartidos por la escalera fabricada y con gorro para las
+clases de gorro en cada uno: **Silvestre** (nivel 31, 1776–1787: placas, túnica, cuero, yelmo,
+gorro, escudo, espada, báculo DM +6 y arco), **Volcánico** (38, 1788–1798: placas, túnica, cuero,
+yelmo, gorro, escudo, báculo DM +10 y arco de nivel 36), **Celestial** (41, 1799–1811: placas de
+nivel 40, túnica, cuero, yelmo de nivel 42, gorro, escudo, espada, báculo DM +11, arco y daga) y
+**Abisal** (46, 1812–1821: placas, escamas, yelmo, gorro, espada, báculo DM +12, arco y daga).
+Todo se fabrica (no lo vende ningún NPC), los cuerpos tienen versión (Bajos) y cada pieza mejora
+a la tienda y a todo lo fabricado hasta su nivel sin llegar a la próxima mejora fabricada; stats
+y recetas en [PLAN-PROGRESION-LENTA.md](PLAN-PROGRESION-LENTA.md). El Gorro Glacial queda sólo
+para las clases de gorro (Mago, Clérigo, Druida, Bardo y Nigromante).
 
 ## Pendiente
 
@@ -1862,7 +1883,7 @@ de ciudad (salvo el 38 General y los intendentes) están también en Fuerte Aran
 | 493 | Armadura de Placas Roja (Mujer) | 37-42 | 40 | Cle+Gue+Gla+Pal+Caz+Her+Mer | M | 60000 | 38,123,56,124,19,70,26,23,149 | — |
 | 872 | Armadura de Pieles | 40-40 | 30 | Gue+Ase+Lad+Dru+Gla+Pal+Caz+Her |  | 2311 | — | Herrero (100) |
 | 356 | Armadura de Pieles (Bajos) | 40-40 | 30 | Gue+Ase+Lad+Dru+Gla+Pal+Caz+Her | B | 2311 | — | Herrero (100) |
-| 1091 | Túnica de Absorción Mágica (RM +5) | 38-42 | 40 | Cle+Mag+Bar+Dru+Sas+Nig | rm5 | 0 | — | Sastre (95) |
+| 1091 | Túnica del Velo Arcano (RM +5) | 38-42 | 40 | Cle+Mag+Bar+Dru+Sas+Nig | rm5 | 0 | — | Sastre (95) |
 | 1522 | Túnica de Clérigo del Caos de 2ª Jerarquía | 38-42 | 43 | Cle+Mag+Bar+Dru+Sas+Nig | C1 | 30000 | 624 | — |
 | 1523 | Túnica de Clérigo del Caos de 2ª Jerarquía (Bajos) | 38-42 | 43 | Cle+Mag+Bar+Dru+Sas+Nig | B C1 | 30000 | 624 | — |
 | 1524 | Túnica de Mago del Caos de 2ª Jerarquía | 38-42 | 43 | Cle+Mag+Bar+Dru+Sas+Nig | C1 | 30000 | 624 | — |
@@ -1900,7 +1921,7 @@ de ciudad (salvo el 38 General y los intendentes) están también en Fuerte Aran
 | 1573 | Armadura de Asesino Imperial de 2ª Jerarquía (Bajos) | 41-45 | 43 | Ase+Lad+Pes+Leñ+Min+Car | B R1 | 18000 | 622 | — |
 | 1601 | Armadura de Asesino Miliciano de 2ª Jerarquía | 41-45 | 43 | Ase+Lad+Pes+Leñ+Min+Car | M1 | 18000 | 625 | — |
 | 1602 | Armadura de Asesino Miliciano de 2ª Jerarquía (Bajos) | 41-45 | 43 | Ase+Lad+Pes+Leñ+Min+Car | B M1 | 18000 | 625 | — |
-| 1139 | Armadura de Cuero Endurecido (RM +10) | 42-46 | 45 | Ase+Lad+Bar | rm10 | 0 | — | Herrero (100) |
+| 1139 | Armadura de Cuero de Basilisco (RM +10) | 42-46 | 45 | Ase+Lad+Bar | rm10 | 0 | — | Herrero (100) |
 | 519 | Túnica Dorada | 42-46 | 50 | Cle+Mag+Bar+Dru+Sas+Nig |  | 0 | — | Sastre (100) |
 | 518 | Túnica Dorada (Bajos) | 42-46 | 50 | Cle+Mag+Bar+Dru+Sas+Nig | B | 0 | — | Sastre (100) |
 | 903 | Armadura de Nigromante | 44-48 | 45 | Nig |  | 5040 | — | Herrero (100) |
@@ -2079,7 +2100,7 @@ de ciudad (salvo el 38 General y los intendentes) están también en Fuerte Aran
 | 125 | Sable | 4-10 | 6 | Cle+Gue+Ase+Gla+Pal+Her+Mer |  | 2000 | 16,122,55,125,20,37,18,71,25,22,148 | — |
 | 743 | Espada Corta +1 | 6-11 | 24 | todas | apuñ | 11000 | 16,122,55,125,20,37,18,71,25,22,148 | Herrero (70) |
 | 1001 | Arco Simple Reforzado | 7-10 | 0 | no Mag | arco | 1600 | 44 | — |
-| 710 | Baculo Del Deseo | 6-12 | 35 | Mag+Dru+Nig | staff | 0 | — | Herrero (65) |
+| 710 | Báculo del Deseo (DM +10) | 6-12 | 35 | Mag+Dru+Nig | staff | 0 | — | Herrero (65) |
 | 123 | Espada Vikinga | 6-12 | 8 | Gue+Pal+Her+Mer |  | 3200 | 7 | — |
 | 1181 | Báculo de Hechicero (DM +10) | 6-12 | 35 | Mag+Dru+Nig | staff | 0 | — | Herrero (65) |
 | 559 | Daga de Plata | 8-12 | 30 | todas | apuñ | 13000 | 16,122,55,125,20,37,18,71,25,22,148 | Herrero (75) |
@@ -2115,12 +2136,12 @@ de ciudad (salvo el 38 General y los intendentes) están también en Fuerte Aran
 | 1612 | Arco Largo | 15-21 | 34 | Caz | arco | 14000 | 44 | — |
 | 1252 | Báculo de Larzüll | 17-20 | 24 | Mag+Dru+Nig |  | 9000 | 47,61 | Herrero (100) |
 | 906 | Sica de Lazurt | 18-20 | 34 | Gue+Pal+Her |  | 7200 | — | Herrero (85) |
-| 1245 | Hacha de Plata +1 | 18-20 | 28 | Gue+Pal+Her+Mer |  | 0 | — | Herrero (75) |
+| 1245 | Hacha de Plata Ligera | 18-20 | 28 | Gue+Pal+Her+Mer |  | 0 | — | Herrero (75) |
 | 984 | Espada de Tierra | 17-21 | 35 | Cle+Gue+Ase+Gla+Pal+Caz+Mer+Nig |  | 14000 | 16,122,55,125,20,37,18,71,25,22,148 | — |
 | 1609 | Báculo de Roble (DM +2) | 17-21 | 30 | Mag+Dru+Nig | staff | 12000 | 47,61 | — |
 | 744 | Espada de Lazurt | 17-22 | 30 | Cle+Gue+Pal+Her |  | 2320 | — | Herrero (83) |
 | 1247 | Hacha de Piedra +1 | 18-21 | 35 | Gue+Gla+Pal+Her+Mer |  | 14000 | 7,16,122,55,125,20,37,18,71,25,22,148 | — |
-| 1147 | Báculo de Hechicero (DM +20) | 17-22 | 38 | Mag | staff | 0 | — | — |
+| 1147 | Báculo de Garveloth (DM +20) | 17-22 | 38 | Mag | staff | 0 | — | — |
 | 1610 | Báculo Rúnico (DM +3) | 18-21 | 35 | Mag+Dru+Nig | staff | 16000 | 47,61 | — |
 | 1613 | Arco de Guerra | 16-23 | 40 | Caz | arco | 18000 | 44 | — |
 | 398 | Sica | 17-23 | 40 | Gue+Pal+Her |  | 15000 | 7 | — |
@@ -2138,8 +2159,8 @@ de ciudad (salvo el 38 General y los intendentes) están también en Fuerte Aran
 | 668 | Harbinger Kin | 25-26 | 45 | Gue |  | 0 | — | Herrero (100) |
 | 1095 | Espada Argentum | 25-29 | 40 | todas |  | 0 | — | — |
 | 1259 | Espada de Oro | 26-30 | 42 |  |  | 0 | — | — |
-| 402 | Espada Mata Dragones | 385-430 | 35 | Gue |  | 250000 | — | Herrero (12) |
-| 666 | Arco Caza Demonios | 20-60 | 45 | Caz | arco | 56320 | — | Carpintero (100) |
+| 402 | Espada Matadragones | 385-430 | 35 | Gue |  | 250000 | — | Herrero (12) |
+| 666 | Arco Cazademonios | 20-60 | 45 | Caz | arco | 56320 | — | Carpintero (100) |
 | 671 | Daga Arrojadiza | 1-3 | 0 | todas |  | 10 | 7 | — |
 | 751 | Daga Arrojadiza +1 | 2-4 | 0 | todas |  | 14 | 7 | — |
 | 576 | Daga Arrojadiza (Newbies) | 4-5 | 0 | todas |  | 0 | — | — |
@@ -2172,7 +2193,7 @@ vende la tienda (Escudo Real, Escudos de Hierro +1/+2, Imperial +1, Espadas de H
 | 992 | Gorro Mágico (RM +10) | casco | 15-15 RM10 | 24 | Cle+Mag+Bar+Dru+Nig | |
 | 993 | Gorro Mágico (RM +20) | casco | 20-20 RM20 | 35 | Cle+Mag+Bar+Dru+Nig | |
 | 1095 | Espada Argentum | arma | 25-29 | 40 | todas | |
-| 1147 | Báculo de Hechicero (DM +20) | arma | 17-22 DM20 | 38 | Mag | lo vende el Gran Hechicero Garveloth (614); D-413: tenía 6000 (pegaba 9000), valores de V0.9 |
+| 1147 | Báculo de Garveloth (DM +20) | arma | 17-22 DM20 | 38 | Mag | lo vende el Gran Hechicero Garveloth (614); D-413: tenía 6000 (pegaba 9000), valores de V0.9 |
 | 1180 | Escudo de Reflexión (RM +30) | escudo | 14-14 RM30 | 38 | Cle+Gue+Gla+Pal+Caz | |
 | 1192 | Espada de Aire | arma | 20-24 | 38 | Cle+Gue+Ase+Gla+Pal+Caz+Mer+Nig | la suelta el Golem protector del Aire (601); D-413: tenía 7000, valores de V0.9 |
 | 1259 | Espada de Oro | arma | 26-30 | 42 |  | la suelta el Golem de oro (575); ninguna clase la puede usar (como en V0.9); D-413: tenía 15000 |

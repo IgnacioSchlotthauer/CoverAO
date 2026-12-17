@@ -85,6 +85,12 @@ pub fn poder_ataque(sk: u8, agilidad: u8, elv: u8, modif: f64) -> VbResult<i32> 
     clng(temp as f64 + bonus_nivel(elv)?)
 }
 
+/// D-440: el daño de un golpe de arma cazadora contra su familia: `d × mult / 100`
+/// (redondeando para abajo, como `\` del VB6 con enteros positivos).
+pub fn dano_contra_familia(d: i32, mult: i32) -> i32 {
+    (d as i64 * mult as i64 / 100).clamp(i32::MIN as i64, i32::MAX as i64) as i32
+}
+
 /// Fórmula final de `CalcularDaño` (SistemaCombate.bas:296). `ModifClase` es `Single`.
 pub fn formula_dano(
     dano_arma: i32,
@@ -300,7 +306,10 @@ impl World {
                 }
             } else {
                 modif = m.dano_armas as f32;
-                if weapon == ESPADA_MATA_DRAGONES_INDEX {
+                // D-440: con `armas_contra_familias` la Espada Mata Dragones es un arma cazadora
+                // más (`MataFamilia=Dragon` en obj.dat): pega su golpe a todos y multiplica
+                // contra los dragones (abajo), en vez de 1 a todo lo que no es `NpcType=6`.
+                if weapon == ESPADA_MATA_DRAGONES_INDEX && !self.opts.armas_contra_familias {
                     if ni > 0 && self.npc(ni as i32)?.npc_type == npc_type::DRAGON as i32 {
                         dano_arma = self
                             .rng
@@ -331,9 +340,34 @@ impl World {
         }
         let dano_usuario = self.rng.random_number(min_hit as i32, max_hit as i32);
         // matoDragon siempre es False en este código.
-        let d = formula_dano(dano_arma, dano_max, fuerza, dano_usuario, modif)?;
+        let mut d = formula_dano(dano_arma, dano_max, fuerza, dano_usuario, modif)?;
+        // D-440: arma cazadora contra su familia de criaturas.
+        if weapon > 0 {
+            if let Some(mult) = self.multiplicador_contra_familia(weapon, ni) {
+                d = dano_contra_familia(d, mult);
+            }
+        }
         // D-251: anillo `AumentaGolpe` contra NPC (V0.9 `CalcularDaño`).
         Ok(d + self.golpe_magico_vs_npc(ui, ni))
+    }
+
+    /// D-440 (`[compat] armas_contra_familias`): si el objeto `oi` (arma o báculo equipado) es
+    /// cazador (`MataFamilia=`) y el NPC `ni` es de esa familia (`Familia=` en NPCs.dat), el
+    /// multiplicador en % (`MultiplicadorFamilia=`, 100 si falta). `None` con la opción apagada,
+    /// contra usuarios (`ni <= 0`) o contra otra familia.
+    pub fn multiplicador_contra_familia(&self, oi: i16, ni: i16) -> Option<i32> {
+        if !self.opts.armas_contra_familias || oi <= 0 || ni <= 0 {
+            return None;
+        }
+        let o = self.obj(oi).ok()?;
+        if o.mata_familia == 0 {
+            return None;
+        }
+        let n = self.npcs.get(ni as usize)?;
+        if n.familia != o.mata_familia {
+            return None;
+        }
+        Some(if o.multiplicador_familia > 0 { o.multiplicador_familia as i32 } else { 100 })
     }
 
     /// Daño extra por barco y montura del atacante (`UserDañoNpc`, `UsuarioAtacaPuesto`).
@@ -1777,7 +1811,7 @@ impl World {
         let mut i: i16;
         if self.rng.random_number(1, 12) < 6 {
             i = 1;
-            while !flag && i <= ao_data::consts::MAX_INVENTORY_SLOTS as i16 {
+            while !flag && i <= self.users[vic as usize].invent.max_slots as i16 {
                 if self.users[vic as usize].invent.slot(i as i32)?.obj_index > 0
                     && self.obj_es_robable(vic, i)?
                     && self.rng.random_number(1, 10) < 4

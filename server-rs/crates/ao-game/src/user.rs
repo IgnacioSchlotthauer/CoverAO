@@ -6,8 +6,8 @@
 
 use crate::areas::AreaInfo;
 use ao_data::consts::{
-    MAXMASCOTAS, MAXUSERHECHIZOS, MAX_BANCOINVENTORY_SLOTS, MAX_INVENTORY_SLOTS, NUMATRIBUTOS,
-    NUMSKILLS,
+    ranura_equipo, FLAGORO_NUEVO, INVENTARIO_SLOTS_TOTAL, MAXMASCOTAS, MAXUSERHECHIZOS,
+    MAX_BANCOINVENTORY_SLOTS, MAX_INVENTORY_SLOTS, NUMATRIBUTOS, NUMSKILLS,
 };
 use ao_data::maps::WorldPos;
 use ao_protocol::ByteQueue;
@@ -23,9 +23,19 @@ pub struct UserObj {
 }
 
 /// `Inventario` (Declares.bas:693).
+///
+/// D-439: `object` tiene las 43 casillas físicas (`INVENTARIO_SLOTS_TOTAL`): 1..=25 las del VB6,
+/// 26..=36 las del inventario 6×6 del cliente nuevo y 37..=43 las ranuras de equipo
+/// ([`ranura_equipo`]). Qué casillas ve y usa la conexión lo dicen [`max_slots`](Self::max_slots)
+/// y [`con_equipo`](Self::con_equipo) (25 y `false` como el VB6 salvo con el cliente nuevo y las
+/// opciones `inventario_6x6` / `ranuras_equipo`). Las demás quedan guardadas sin tocar.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Inventario {
-    pub object: [UserObj; MAX_INVENTORY_SLOTS as usize],
+    pub object: [UserObj; INVENTARIO_SLOTS_TOTAL as usize],
+    /// D-439: casillas del inventario que usa esta conexión (25 o 36).
+    pub max_slots: u8,
+    /// D-439: la conexión tiene las ranuras de equipo 37..=43.
+    pub con_equipo: bool,
     pub weapon_eqp_obj_index: i16,
     pub weapon_eqp_slot: u8,
     pub nudi_eqp_slot: u8,
@@ -50,7 +60,9 @@ pub struct Inventario {
 impl Default for Inventario {
     fn default() -> Self {
         Self {
-            object: [UserObj::default(); MAX_INVENTORY_SLOTS as usize],
+            object: [UserObj::default(); INVENTARIO_SLOTS_TOTAL as usize],
+            max_slots: MAX_INVENTORY_SLOTS,
+            con_equipo: false,
             weapon_eqp_obj_index: 0,
             weapon_eqp_slot: 0,
             nudi_eqp_slot: 0,
@@ -75,9 +87,41 @@ impl Default for Inventario {
 }
 
 impl Inventario {
-    /// `Invent.Object(slot)` (1..=25, error 9 fuera de rango).
+    /// D-439: ¿la conexión ve y usa la casilla `slot`? (1..=`max_slots` y, con las ranuras de
+    /// equipo, 37..=43). Con las opciones apagadas o el `.exe` viejo: 1..=25, como el VB6.
+    pub fn valido(&self, slot: i32) -> bool {
+        (1..=self.max_slots as i32).contains(&slot)
+            || (self.con_equipo
+                && (ranura_equipo::PRIMERA as i32..=ranura_equipo::ULTIMA as i32).contains(&slot))
+    }
+
+    /// D-439: las casillas que usa la conexión, en orden (inventario y ranuras de equipo).
+    pub fn slots_activos(&self) -> Vec<u8> {
+        let mut v: Vec<u8> = (1..=self.max_slots).collect();
+        if self.con_equipo {
+            v.extend(ranura_equipo::PRIMERA..=ranura_equipo::ULTIMA);
+        }
+        v
+    }
+
+    /// D-439: ¿`slot` es una ranura de equipo?
+    pub fn es_ranura(slot: u8) -> bool {
+        (ranura_equipo::PRIMERA..=ranura_equipo::ULTIMA).contains(&slot)
+    }
+
+    /// D-439: el `FLAGORO` (oro en `Drop` y `UserCommerceOffer`) de esta conexión: 26 como el
+    /// VB6 o [`FLAGORO_NUEVO`] con 36 casillas.
+    pub fn flag_oro(&self) -> u8 {
+        if self.max_slots > MAX_INVENTORY_SLOTS {
+            FLAGORO_NUEVO
+        } else {
+            MAX_INVENTORY_SLOTS + 1
+        }
+    }
+
+    /// `Invent.Object(slot)` (casillas de [`valido`](Self::valido), error 9 fuera de rango).
     pub fn slot(&self, slot: i32) -> VbResult<&UserObj> {
-        if (1..=MAX_INVENTORY_SLOTS as i32).contains(&slot) {
+        if self.valido(slot) {
             Ok(&self.object[(slot - 1) as usize])
         } else {
             Err(VbError::SubscriptOutOfRange)
@@ -85,7 +129,7 @@ impl Inventario {
     }
     /// Versión mutable de [`slot`](Self::slot).
     pub fn slot_mut(&mut self, slot: i32) -> VbResult<&mut UserObj> {
-        if (1..=MAX_INVENTORY_SLOTS as i32).contains(&slot) {
+        if self.valido(slot) {
             Ok(&mut self.object[(slot - 1) as usize])
         } else {
             Err(VbError::SubscriptOutOfRange)
@@ -443,6 +487,9 @@ pub struct User {
     /// Versión que mandó el cliente nuevo en el saludo (0 si no saludó). Decide qué paquetes
     /// de `ao_protocol::extra` puede recibir.
     pub cliente_nuevo_version: u8,
+    /// D-439: el último `EquipItem` pasó lo de la casilla `.0` a la ranura `.1` (en el tick
+    /// `.2`): el `UseItem` del doble clic sobre `.0` usa la ranura.
+    pub redir_uso: Option<(u8, u8, u32)>,
     /// C-195: familiar (tipo, nombre) elegido en la pantalla de crear personaje del cliente
     /// nuevo, a la espera del `LoginNewChar`. El VB6 no tiene este campo.
     pub familiar_inicial: Option<(i16, String)>,
@@ -503,6 +550,7 @@ impl Default for User {
             cuenta_autenticada: None,
             cliente_nuevo: false,
             cliente_nuevo_version: 0,
+            redir_uso: None,
             familiar_inicial: None,
             posiciones_party_enviadas: None,
             social: Default::default(),

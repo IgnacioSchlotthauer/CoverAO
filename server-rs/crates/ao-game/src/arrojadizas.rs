@@ -72,8 +72,7 @@ impl World {
             self.write_console_msg(1, ui, "No tenés equipada un arma arrojadiza.", font::INFO);
             return Ok(());
         }
-        let max = ao_data::consts::MAX_INVENTORY_SLOTS;
-        if w_slot < 1 || w_slot > max || self.users[ui as usize].invent.slot(w_slot as i32)?.amount < 1 {
+        if !self.users[ui as usize].invent.valido(w_slot as i32) || self.users[ui as usize].invent.slot(w_slot as i32)?.amount < 1 {
             self.write_console_msg(1, ui, "No te quedan armas para lanzar.", font::INFO);
             return Ok(());
         }

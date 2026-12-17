@@ -37,7 +37,13 @@ pub fn carta_enviada(v: &mut VCorreo, chat: &str) {
 
 /// El paquete para mandar una carta, o por qué no se puede. `slot` es el índice (desde 0) del
 /// objeto elegido en el inventario.
-pub fn preparar_carta(para: &str, mensaje: &str, slot: Option<usize>, cantidad: &str, oro: &str) -> Result<ao_protocol::PaqueteExtraCliente, &'static str> {
+pub fn preparar_carta(
+    para: &str,
+    mensaje: &str,
+    slot: Option<usize>,
+    cantidad: &str,
+    oro: &str,
+) -> Result<ao_protocol::PaqueteExtraCliente, &'static str> {
     let para = para.trim();
     let mensaje = mensaje.trim();
     if para.is_empty() {
@@ -46,22 +52,41 @@ pub fn preparar_carta(para: &str, mensaje: &str, slot: Option<usize>, cantidad: 
     if mensaje.is_empty() {
         return Err("Escribí el mensaje.");
     }
-    let oro = if oro.trim().is_empty() { 0 } else { oro.trim().parse::<i32>().map_err(|_| "La cantidad de oro no es válida.")? };
+    let oro = if oro.trim().is_empty() {
+        0
+    } else {
+        oro.trim()
+            .parse::<i32>()
+            .map_err(|_| "La cantidad de oro no es válida.")?
+    };
     if oro < 0 {
         return Err("La cantidad de oro no es válida.");
     }
     let (slot, cantidad) = match slot {
         None => (0, 0),
         Some(i) => {
-            let c = cantidad.trim().parse::<i16>().map_err(|_| "Escribí cuántos querés mandar.")?;
+            let c = cantidad
+                .trim()
+                .parse::<i16>()
+                .map_err(|_| "Escribí cuántos querés mandar.")?;
             if c <= 0 {
                 return Err("Escribí cuántos querés mandar.");
             }
             ((i + 1).min(255) as u8, c)
         }
     };
-    let texto: String = mensaje.replace(['\r', '\n'], " ").chars().take(MAX_LARGO_CARTA).collect();
-    Ok(ao_protocol::PaqueteExtraCliente::CorreoEnviar { destino: para.into(), mensaje: texto, slot, cantidad, oro })
+    let texto: String = mensaje
+        .replace(['\r', '\n'], " ")
+        .chars()
+        .take(MAX_LARGO_CARTA)
+        .collect();
+    Ok(ao_protocol::PaqueteExtraCliente::CorreoEnviar {
+        destino: para.into(),
+        mensaje: texto,
+        slot,
+        cantidad,
+        oro,
+    })
 }
 
 /// Título y texto listos para `ForumPost`, o por qué no se puede publicar.
@@ -75,7 +100,11 @@ pub fn preparar_mensaje_foro(titulo: &str, texto: &str) -> Result<(String, Strin
         return Err("Escribí el mensaje.");
     }
     // El servidor guarda el mensaje en un archivo de texto: los renglones van con `\r\n`.
-    let cuerpo: String = texto.chars().take(MAX_MENSAJE_FORO).collect::<String>().replace('\n', "\r\n");
+    let cuerpo: String = texto
+        .chars()
+        .take(MAX_MENSAJE_FORO)
+        .collect::<String>()
+        .replace('\n', "\r\n");
     Ok((titulo.chars().take(MAX_TITULO_FORO).collect(), cuerpo))
 }
 
@@ -108,13 +137,18 @@ impl App {
     /// `ShowForumForm`: abre el foro con los mensajes que llegaron en `AddForumMsg`.
     pub fn abrir_foro(&mut self) {
         let mensajes = std::mem::take(&mut self.v.foro);
-        self.v.foro_v = Some(VForo { mensajes, ..Default::default() });
+        self.v.foro_v = Some(VForo {
+            mensajes,
+            ..Default::default()
+        });
     }
 
     /// `frmForo` (410×457): la lista de títulos; un clic abre el mensaje; *Dejar Mensaje* pasa
     /// a redactar y, con título y texto, manda `ForumPost`.
     pub fn v_foro(&mut self) {
-        let Some(mut v) = self.v.foro_v.take() else { return };
+        let Some(mut v) = self.v.foro_v.take() else {
+            return;
+        };
         let a = centrado(410.0, 457.0);
         if self.ventana(a, "Foro") || self.ui.escape {
             self.ui.escape = false;
@@ -124,17 +158,37 @@ impl App {
         let caja = sub(a, 22.0, 19.0, 362.0, 368.0);
         match v.modo {
             2 => {
-                self.ui.texto_ex("Título", a.x + 22.0, a.y + 3.0, 11.0, BLACK, true);
-                self.ui.campo("foro.titulo", sub(a, 22.0, 19.0, 360.0, 23.0), &mut v.titulo, OpcCampo { clave: false, max: MAX_TITULO_FORO, solo_numeros: false });
-                self.ui.texto("Mensaje", a.x + 22.0, a.y + 51.0, 11.0, BLACK);
-                self.ui.campo_multilinea("foro.texto", sub(a, 22.0, 67.0, 360.0, 320.0), &mut v.texto, MAX_MENSAJE_FORO);
+                self.ui
+                    .texto_ex("Título", a.x + 22.0, a.y + 3.0, 11.0, BLACK, true);
+                self.ui.campo(
+                    "foro.titulo",
+                    sub(a, 22.0, 19.0, 360.0, 23.0),
+                    &mut v.titulo,
+                    OpcCampo {
+                        clave: false,
+                        max: MAX_TITULO_FORO,
+                        solo_numeros: false,
+                    },
+                );
+                self.ui
+                    .texto("Mensaje", a.x + 22.0, a.y + 51.0, 11.0, BLACK);
+                self.ui.campo_multilinea(
+                    "foro.texto",
+                    sub(a, 22.0, 67.0, 360.0, 320.0),
+                    &mut v.texto,
+                    MAX_MENSAJE_FORO,
+                );
                 let n = v.texto.chars().count();
                 let t = format!("{n} / {MAX_MENSAJE_FORO}");
                 let w = self.ui.ancho_texto(&t, 10.0);
-                self.ui.texto(&t, a.x + 382.0 - w, a.y + 391.0, 10.0, ui::C_GRIS);
+                self.ui
+                    .texto(&t, a.x + 382.0 - w, a.y + 391.0, 10.0, ui::C_GRIS);
             }
             1 => {
-                let (titulo, texto) = v.sel.and_then(|i| v.mensajes.get(i).cloned()).unwrap_or_default();
+                let (titulo, texto) = v
+                    .sel
+                    .and_then(|i| v.mensajes.get(i).cloned())
+                    .unwrap_or_default();
                 let mut filas = vec![titulo, String::new()];
                 for l in texto.split('\n') {
                     let l = l.trim_end_matches('\r');
@@ -155,21 +209,33 @@ impl App {
                     v.scroll_texto = 0;
                 }
                 if titulos.is_empty() {
-                    self.ui.texto_centrado("No hay mensajes en este foro.", caja.x + caja.w / 2.0, caja.y + 12.0, 11.0, ui::C_GRIS);
+                    self.ui.texto_centrado(
+                        "No hay mensajes en este foro.",
+                        caja.x + caja.w / 2.0,
+                        caja.y + 12.0,
+                        11.0,
+                        ui::C_GRIS,
+                    );
                 }
             }
         }
         let y = 422.0;
         // `Command1`: la primera vez abre la redacción; con el mensaje escrito lo publica.
         let listo = v.modo != 2 || (!v.titulo.trim().is_empty() && !v.texto.trim().is_empty());
-        if self.ui.boton_ex(sub(a, 23.0, y, 104.0, 25.0), "Dejar Mensaje", listo) {
+        if self
+            .ui
+            .boton_ex(sub(a, 23.0, y, 104.0, 25.0), "Dejar Mensaje", listo)
+        {
             if v.modo != 2 {
                 v.modo = 2;
                 self.ui.foco = Some(ui::id("foro.titulo"));
             } else {
                 match preparar_mensaje_foro(&v.titulo, &v.texto) {
                     Ok((title, msg)) => {
-                        self.enviar(C::ForumPost { title: title.clone(), msg });
+                        self.enviar(C::ForumPost {
+                            title: title.clone(),
+                            msg,
+                        });
                         v.mensajes.push((title, std::mem::take(&mut v.texto)));
                         v.titulo.clear();
                         v.modo = 0;
@@ -180,7 +246,10 @@ impl App {
                 }
             }
         }
-        if self.ui.boton(sub(a, 147.0, y, 104.0, 25.0), "Lista de mensajes") {
+        if self
+            .ui
+            .boton(sub(a, 147.0, y, 104.0, 25.0), "Lista de mensajes")
+        {
             v.modo = 0;
             self.ui.foco = None;
         }
@@ -200,7 +269,9 @@ impl App {
     pub fn v_correo(&mut self) {
         use ao_protocol::extra::accion_correo;
         use ao_protocol::PaqueteExtraCliente as X;
-        let Some(mut v) = self.v.correo.take() else { return };
+        let Some(mut v) = self.v.correo.take() else {
+            return;
+        };
         let a = centrado(480.0, 460.0);
         let titulo = match self.v.correo_sin_leer {
             0 => "Correo".to_string(),
@@ -213,23 +284,39 @@ impl App {
         }
         // Mensajes recibidos.
         let f = sub(a, 8.0, 0.0, 465.0, 209.0);
-        self.ui.marco(f, &format!("Mensajes ({} de {MAX_CARTAS_CORREO})", v.cartas.len()));
+        self.ui.marco(
+            f,
+            &format!("Mensajes ({} de {MAX_CARTAS_CORREO})", v.cartas.len()),
+        );
         let nombres: Vec<String> = v
             .cartas
             .iter()
             .map(|c| {
-                let adj = if c.obj_index > 0 || c.oro > 0 { " +" } else { "" };
+                let adj = if c.obj_index > 0 || c.oro > 0 {
+                    " +"
+                } else {
+                    ""
+                };
                 let nueva = if c.leida { "" } else { "* " };
                 format!("{nueva}{}{adj}", c.emisor)
             })
             .collect();
-        if let Some((i, _)) = self.ui.lista(sub(f, 16.0, 16.0, 145.0, 186.0), &nombres, v.sel, &mut v.scroll_msg, FILA) {
+        if let Some((i, _)) = self.ui.lista(
+            sub(f, 16.0, 16.0, 145.0, 186.0),
+            &nombres,
+            v.sel,
+            &mut v.scroll_msg,
+            FILA,
+        ) {
             v.sel = Some(i);
             v.scroll_texto = 0;
             if let Some(c) = v.cartas.get_mut(i) {
                 if !c.leida {
                     c.leida = true;
-                    self.enviar_extra(X::CorreoAccion { accion: accion_correo::LEER, indice: (i + 1) as u8 });
+                    self.enviar_extra(X::CorreoAccion {
+                        accion: accion_correo::LEER,
+                        indice: (i + 1) as u8,
+                    });
                 }
             }
         }
@@ -254,8 +341,20 @@ impl App {
                 } else {
                     "Elegí una carta de la lista."
                 };
-                for (i, l) in self.ui.envolver(nota, caja.w - 14.0, 11.0).iter().enumerate().take(6) {
-                    self.ui.texto(l, caja.x + 6.0, caja.y + 6.0 + i as f32 * 14.0, 11.0, ui::C_GRIS);
+                for (i, l) in self
+                    .ui
+                    .envolver(nota, caja.w - 14.0, 11.0)
+                    .iter()
+                    .enumerate()
+                    .take(6)
+                {
+                    self.ui.texto(
+                        l,
+                        caja.x + 6.0,
+                        caja.y + 6.0 + i as f32 * 14.0,
+                        11.0,
+                        ui::C_GRIS,
+                    );
                 }
             }
         }
@@ -269,43 +368,105 @@ impl App {
             if c.obj_index > 0 && c.cantidad > 0 {
                 con_adjuntos = true;
                 self.grh_ui(c.grh, pic.x + 4.0, pic.y + 4.0, 32.0, 32.0, WHITE);
-                self.ui.texto(&format!("{} x{}", c.obj_nombre, c.cantidad), pic.x + 48.0, y, 11.0, BLACK);
+                self.ui.texto(
+                    &format!("{} x{}", c.obj_nombre, c.cantidad),
+                    pic.x + 48.0,
+                    y,
+                    11.0,
+                    BLACK,
+                );
                 y += 16.0;
             }
             if c.oro > 0 {
                 con_adjuntos = true;
-                self.ui.texto(&format!("{} monedas de oro", c.oro), pic.x + 48.0, y, 11.0, BLACK);
+                self.ui.texto(
+                    &format!("{} monedas de oro", c.oro),
+                    pic.x + 48.0,
+                    y,
+                    11.0,
+                    BLACK,
+                );
             } else if !con_adjuntos {
-                self.ui.texto("Sin adjuntos", pic.x + 48.0, y, 11.0, ui::C_GRIS);
+                self.ui
+                    .texto("Sin adjuntos", pic.x + 48.0, y, 11.0, ui::C_GRIS);
             }
         }
         let indice = v.sel.map(|i| (i + 1) as u8);
         let b = sub(f, 336.0, 128.0, 113.0, 33.0);
-        if self.ui.boton_ex(b, "Borrar", elegida.is_some() && !con_adjuntos) {
+        if self
+            .ui
+            .boton_ex(b, "Borrar", elegida.is_some() && !con_adjuntos)
+        {
             if let Some(i) = indice {
-                self.enviar_extra(X::CorreoAccion { accion: accion_correo::BORRAR, indice: i });
+                self.enviar_extra(X::CorreoAccion {
+                    accion: accion_correo::BORRAR,
+                    indice: i,
+                });
                 v.sel = None;
             }
         }
         if con_adjuntos {
             self.ui.ayuda_si(b, "Retirá primero lo que trae la carta.");
         }
-        if self.ui.boton_ex(sub(f, 336.0, 168.0, 113.0, 33.0), "Guardar Item", con_adjuntos) {
+        if self.ui.boton_ex(
+            sub(f, 336.0, 168.0, 113.0, 33.0),
+            "Guardar Item",
+            con_adjuntos,
+        ) {
             if let Some(i) = indice {
-                self.enviar_extra(X::CorreoAccion { accion: accion_correo::RETIRAR, indice: i });
+                self.enviar_extra(X::CorreoAccion {
+                    accion: accion_correo::RETIRAR,
+                    indice: i,
+                });
             }
         }
         // Enviar.
         let f = sub(a, 8.0, 216.0, 465.0, 241.0);
         self.ui.marco(f, "Enviar Mensaje");
         self.ui.texto("Para:", f.x + 8.0, f.y + 24.0, 11.0, BLACK);
-        self.ui.campo("correo.para", sub(f, 8.0, 40.0, 129.0, 19.0), &mut v.para, OpcCampo { clave: false, max: 30, solo_numeros: false });
-        self.ui.texto("Mensaje:", f.x + 8.0, f.y + 64.0, 11.0, BLACK);
-        self.ui.campo_multilinea("correo.mensaje", sub(f, 8.0, 80.0, 129.0, 145.0), &mut v.mensaje, MAX_LARGO_CARTA);
-        self.ui.texto("Adjuntar Item", f.x + 160.0, f.y + 18.0, 11.0, BLACK);
-        let inv: Vec<String> = self.inv.iter().map(|i| if i.vacio() { String::new() } else { i.nombre.clone() }).collect();
-        if let Some((i, _)) = self.ui.lista(sub(f, 144.0, 40.0, 161.0, 186.0), &inv, v.sel_inv, &mut v.scroll_inv, FILA) {
-            v.sel_inv = if v.sel_inv == Some(i) || self.inv[i].vacio() { None } else { Some(i) };
+        self.ui.campo(
+            "correo.para",
+            sub(f, 8.0, 40.0, 129.0, 19.0),
+            &mut v.para,
+            OpcCampo {
+                clave: false,
+                max: 30,
+                solo_numeros: false,
+            },
+        );
+        self.ui
+            .texto("Mensaje:", f.x + 8.0, f.y + 64.0, 11.0, BLACK);
+        self.ui.campo_multilinea(
+            "correo.mensaje",
+            sub(f, 8.0, 80.0, 129.0, 145.0),
+            &mut v.mensaje,
+            MAX_LARGO_CARTA,
+        );
+        self.ui
+            .texto("Adjuntar Item", f.x + 160.0, f.y + 18.0, 11.0, BLACK);
+        let inv: Vec<String> = self
+            .inv
+            .iter()
+            .map(|i| {
+                if i.vacio() {
+                    String::new()
+                } else {
+                    i.nombre.clone()
+                }
+            })
+            .collect();
+        if let Some((i, _)) = self.ui.lista(
+            sub(f, 144.0, 40.0, 161.0, 186.0),
+            &inv,
+            v.sel_inv,
+            &mut v.scroll_inv,
+            FILA,
+        ) {
+            v.sel_inv = if v.sel_inv == Some(i) || self.inv[i].vacio() {
+                None
+            } else {
+                Some(i)
+            };
             if let Some(it) = v.sel_inv.and_then(|i| self.inv.get(i)) {
                 v.cantidad = it.cantidad.to_string();
             }
@@ -313,14 +474,36 @@ impl App {
         let pic = sub(f, 320.0, 40.0, 41.0, 41.0);
         self.ui.rect(pic, BLACK);
         self.ui.borde3d(pic, false);
-        let elegido = v.sel_inv.and_then(|i| self.inv.get(i).cloned()).filter(|i| !i.vacio());
+        let elegido = v
+            .sel_inv
+            .and_then(|i| self.inv.get(i).cloned())
+            .filter(|i| !i.vacio());
         if let Some(it) = &elegido {
             self.grh_ui(it.grh as i32, pic.x + 4.0, pic.y + 4.0, 32.0, 32.0, WHITE);
         }
         self.ui.texto("Oro:", f.x + 368.0, f.y + 40.0, 11.0, BLACK);
-        self.ui.campo("correo.oro", sub(f, 368.0, 56.0, 81.0, 19.0), &mut v.oro, OpcCampo { clave: false, max: 8, solo_numeros: true });
-        self.ui.texto("Cantidad:", f.x + 320.0, f.y + 96.0, 11.0, BLACK);
-        self.ui.campo("correo.cantidad", sub(f, 320.0, 120.0, 129.0, 19.0), &mut v.cantidad, OpcCampo { clave: false, max: 5, solo_numeros: true });
+        self.ui.campo(
+            "correo.oro",
+            sub(f, 368.0, 56.0, 81.0, 19.0),
+            &mut v.oro,
+            OpcCampo {
+                clave: false,
+                max: 8,
+                solo_numeros: true,
+            },
+        );
+        self.ui
+            .texto("Cantidad:", f.x + 320.0, f.y + 96.0, 11.0, BLACK);
+        self.ui.campo(
+            "correo.cantidad",
+            sub(f, 320.0, 120.0, 129.0, 19.0),
+            &mut v.cantidad,
+            OpcCampo {
+                clave: false,
+                max: 5,
+                solo_numeros: true,
+            },
+        );
         if let (Some(it), Ok(n)) = (&elegido, v.cantidad.trim().parse::<i32>()) {
             if n > it.cantidad {
                 v.cantidad = it.cantidad.to_string();
@@ -340,9 +523,16 @@ impl App {
         if v.enviando.is_some_and(|t| get_time() - t > ESPERA_CARTA) {
             v.enviando = None;
         }
-        let listo = !v.para.trim().is_empty() && !v.mensaje.trim().is_empty() && v.enviando.is_none();
+        let listo =
+            !v.para.trim().is_empty() && !v.mensaje.trim().is_empty() && v.enviando.is_none();
         if self.ui.boton_ex(b, "Enviar", listo) {
-            match preparar_carta(&v.para, &v.mensaje, elegido.as_ref().and(v.sel_inv), &v.cantidad, &v.oro) {
+            match preparar_carta(
+                &v.para,
+                &v.mensaje,
+                elegido.as_ref().and(v.sel_inv),
+                &v.cantidad,
+                &v.oro,
+            ) {
                 Ok(p) => {
                     self.enviar_extra(p);
                     v.enviando = Some(get_time());
@@ -351,7 +541,10 @@ impl App {
                 Err(e) => self.mensaje(e),
             }
         }
-        self.ui.ayuda_si(b, &format!("Mandar una carta cuesta {COSTO_CARTA} monedas de oro."));
+        self.ui.ayuda_si(
+            b,
+            &format!("Mandar una carta cuesta {COSTO_CARTA} monedas de oro."),
+        );
         self.v.correo = Some(v);
     }
 
@@ -366,7 +559,9 @@ impl App {
 
     /// `frmMessageTxt` (306×297): diez campos, *Guardar* y *Cancelar*.
     pub fn v_mensajes_rapidos(&mut self) {
-        let Some(mut m) = self.v.mensajes_rapidos.take() else { return };
+        let Some(mut m) = self.v.mensajes_rapidos.take() else {
+            return;
+        };
         let a = centrado(306.0, 311.0);
         if self.ventana(a, "Mensajes Predefinidos") || self.ui.escape {
             self.ui.escape = false;
@@ -376,10 +571,31 @@ impl App {
         m.resize(MAX_MENSAJES_RAPIDOS, String::new());
         for (i, t) in m.iter_mut().enumerate() {
             let y = 14.0 + i as f32 * 24.0;
-            self.ui.texto(&format!("Mensaje {}:", i + 1), a.x + 8.0, a.y + y + 3.0, 11.0, BLACK);
-            self.ui.campo(&format!("mensaje.{i}"), sub(a, 72.0, y, 227.0, 19.0), t, OpcCampo { clave: false, max: 120, solo_numeros: false });
+            self.ui.texto(
+                &format!("Mensaje {}:", i + 1),
+                a.x + 8.0,
+                a.y + y + 3.0,
+                11.0,
+                BLACK,
+            );
+            self.ui.campo(
+                &format!("mensaje.{i}"),
+                sub(a, 72.0, y, 227.0, 19.0),
+                t,
+                OpcCampo {
+                    clave: false,
+                    max: 120,
+                    solo_numeros: false,
+                },
+            );
         }
-        self.ui.texto_centrado("Alt+Mayús+1 ... Alt+Mayús+0 dicen cada mensaje.", a.x + a.w / 2.0, a.y + 256.0, 10.0, ui::C_GRIS);
+        self.ui.texto_centrado(
+            "Alt+Mayús+1 ... Alt+Mayús+0 dicen cada mensaje.",
+            a.x + a.w / 2.0,
+            a.y + 256.0,
+            10.0,
+            ui::C_GRIS,
+        );
         if self.ui.boton(sub(a, 8.0, 274.0, 137.0, 30.0), "Guardar") {
             while m.last().is_some_and(|t| t.trim().is_empty()) {
                 m.pop();
@@ -404,9 +620,24 @@ impl App {
         if !(alt && mayus) {
             return;
         }
-        let Some(i) = crate::atajos::TECLAS.iter().position(|k| is_key_pressed(*k)) else { return };
-        let Some(t) = self.cfg.juego.mensajes.get(i).map(|t| t.trim().to_string()).filter(|t| !t.is_empty()) else {
-            self.aviso(format!("El mensaje {} está vacío. Escribí /MENSAJES para definirlo.", i + 1));
+        let Some(i) = crate::atajos::TECLAS
+            .iter()
+            .position(|k| is_key_pressed(*k))
+        else {
+            return;
+        };
+        let Some(t) = self
+            .cfg
+            .juego
+            .mensajes
+            .get(i)
+            .map(|t| t.trim().to_string())
+            .filter(|t| !t.is_empty())
+        else {
+            self.aviso(format!(
+                "El mensaje {} está vacío. Escribí /MENSAJES para definirlo.",
+                i + 1
+            ));
             return;
         };
         self.comando(&t);
@@ -421,7 +652,11 @@ impl App {
         }
         self.ya_dio_consejo = true;
         // Un personaje recién creado ve primero cómo atacar (C-071).
-        self.v.consejo = Some(if std::mem::take(&mut self.recien_creado) { 0 } else { macroquad::rand::gen_range(0, CONSEJOS.len()) });
+        self.v.consejo = Some(if std::mem::take(&mut self.recien_creado) {
+            0
+        } else {
+            macroquad::rand::gen_range(0, CONSEJOS.len())
+        });
     }
 
     /// `frmtip` (312×131): el consejo, *Aceptar* y "Mostrar próxima vez".
@@ -433,16 +668,38 @@ impl App {
             return;
         }
         let texto = CONSEJOS[i % CONSEJOS.len()];
-        for (k, l) in self.ui.envolver(texto, 287.0, 12.0).iter().enumerate().take(5) {
-            self.ui.texto_ex(l, a.x + 10.0, a.y + 8.0 + k as f32 * 16.0, 12.0, BLACK, true);
+        for (k, l) in self
+            .ui
+            .envolver(texto, 287.0, 12.0)
+            .iter()
+            .enumerate()
+            .take(5)
+        {
+            self.ui.texto_ex(
+                l,
+                a.x + 10.0,
+                a.y + 8.0 + k as f32 * 16.0,
+                12.0,
+                BLACK,
+                true,
+            );
         }
         let mut mostrar = self.cfg.juego.consejos;
-        if self.ui.casilla(a.x + 136.0, a.y + 109.0, "Mostrar próxima vez", &mut mostrar) {
+        if self.ui.casilla(
+            a.x + 136.0,
+            a.y + 109.0,
+            "Mostrar próxima vez",
+            &mut mostrar,
+        ) {
             self.cfg.juego.consejos = mostrar;
             self.guardar_config();
         }
         // *Aceptar* tiene el foco en `frmtip`: Enter también lo cierra (y no abre el chat).
-        if self.ui.boton(r(a.x + 8.0, a.y + 105.0, 79.0, 20.0), "Aceptar") || self.ui.enter {
+        if self
+            .ui
+            .boton(r(a.x + 8.0, a.y + 105.0, 79.0, 20.0), "Aceptar")
+            || self.ui.enter
+        {
             self.ui.enter = false;
             self.v.consejo = None;
         }
@@ -455,13 +712,21 @@ mod tests {
 
     #[test]
     fn la_carta_se_borra_solo_si_salio() {
-        let mut v = VCorreo { para: "Bruno".into(), mensaje: "hola".into(), oro: "10".into(), sel_inv: Some(3), ..Default::default() };
+        let mut v = VCorreo {
+            para: "Bruno".into(),
+            mensaje: "hola".into(),
+            oro: "10".into(),
+            sel_inv: Some(3),
+            ..Default::default()
+        };
         v.enviando = Some(1.0);
         carta_enviada(&mut v, "Ese objeto no se puede mandar por correo.");
         assert_eq!(v.mensaje, "hola");
         assert!(v.enviando.is_some());
         carta_enviada(&mut v, CARTA_ENVIADA);
-        assert!(v.mensaje.is_empty() && v.oro.is_empty() && v.sel_inv.is_none() && v.enviando.is_none());
+        assert!(
+            v.mensaje.is_empty() && v.oro.is_empty() && v.sel_inv.is_none() && v.enviando.is_none()
+        );
         assert_eq!(v.para, "Bruno");
         // Sin una carta en camino no se toca nada.
         v.mensaje = "otra".into();
@@ -473,7 +738,8 @@ mod tests {
     fn mensaje_del_foro() {
         assert!(preparar_mensaje_foro("", "hola").is_err());
         assert!(preparar_mensaje_foro("Venta", "   ").is_err());
-        let (t, m) = preparar_mensaje_foro("  Venta de espadas ", "Vendo.\nPrecio a convenir.").unwrap();
+        let (t, m) =
+            preparar_mensaje_foro("  Venta de espadas ", "Vendo.\nPrecio a convenir.").unwrap();
         assert_eq!(t, "Venta de espadas");
         assert_eq!(m, "Vendo.\r\nPrecio a convenir.");
         let largo = "ñ".repeat(600);
@@ -491,17 +757,31 @@ mod tests {
         assert!(preparar_carta("Pepe", "hola", Some(2), "0", "").is_err());
         assert_eq!(
             preparar_carta(" Pepe ", "hola\nche", None, "", "").unwrap(),
-            X::CorreoEnviar { destino: "Pepe".into(), mensaje: "hola che".into(), slot: 0, cantidad: 0, oro: 0 }
+            X::CorreoEnviar {
+                destino: "Pepe".into(),
+                mensaje: "hola che".into(),
+                slot: 0,
+                cantidad: 0,
+                oro: 0
+            }
         );
         assert_eq!(
             preparar_carta("Pepe", "toma", Some(2), "5", "300").unwrap(),
-            X::CorreoEnviar { destino: "Pepe".into(), mensaje: "toma".into(), slot: 3, cantidad: 5, oro: 300 }
+            X::CorreoEnviar {
+                destino: "Pepe".into(),
+                mensaje: "toma".into(),
+                slot: 3,
+                cantidad: 5,
+                oro: 300
+            }
         );
     }
 
     #[test]
     fn consejos_cortos() {
         // Tienen que entrar en las cinco líneas de `frmtip`.
-        assert!(CONSEJOS.iter().all(|c| !c.is_empty() && c.chars().count() <= 170));
+        assert!(CONSEJOS
+            .iter()
+            .all(|c| !c.is_empty() && c.chars().count() <= 170));
     }
 }

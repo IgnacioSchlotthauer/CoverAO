@@ -92,7 +92,9 @@ pub enum AccionObjeto {
 
 pub fn accion_objeto(it: &Item) -> AccionObjeto {
     match it.tipo {
-        OT_ARMADURA | OT_ESCUDO | OT_CASCO | OT_ANILLO | OT_FLECHAS | OT_NUDILLOS | OT_ANILLOS => AccionObjeto::Equipar,
+        OT_ARMADURA | OT_ESCUDO | OT_CASCO | OT_ANILLO | OT_FLECHAS | OT_NUDILLOS | OT_ANILLOS => {
+            AccionObjeto::Equipar
+        }
         OT_WEAPON if !it.equipado => AccionObjeto::Equipar,
         _ => AccionObjeto::Usar,
     }
@@ -101,7 +103,10 @@ pub fn accion_objeto(it: &Item) -> AccionObjeto {
 /// Casilla (0..) del inventario con el objeto `obj`: la última conocida (`ultima`, 1..) si
 /// todavía lo tiene, si no la primera que lo tenga.
 pub fn buscar_objeto(inv: &[Item], obj: i16, ultima: u8) -> Option<usize> {
-    let tiene = |i: usize| inv.get(i).is_some_and(|it| it.obj == obj && obj > 0 && it.cantidad > 0);
+    let tiene = |i: usize| {
+        inv.get(i)
+            .is_some_and(|it| it.obj == obj && obj > 0 && it.cantidad > 0)
+    };
     let u = (ultima as usize).wrapping_sub(1);
     if tiene(u) {
         return Some(u);
@@ -122,7 +127,10 @@ pub fn buscar_hechizo(hechizos: &[(i16, String)], n: i16, ultima: u8) -> Option<
 
 /// Cantidad total del objeto `obj` en el inventario.
 pub fn cantidad_total(inv: &[Item], obj: i16) -> i64 {
-    inv.iter().filter(|it| it.obj == obj && obj > 0).map(|it| it.cantidad.max(0) as i64).sum()
+    inv.iter()
+        .filter(|it| it.obj == obj && obj > 0)
+        .map(|it| it.cantidad.max(0) as i64)
+        .sum()
 }
 
 /// Cuadros por fila: la barra son dos filas de cinco (1 a 5 arriba, 6 a 0 abajo).
@@ -169,7 +177,12 @@ pub fn clave_pj(nombre: &str) -> String {
 impl App {
     /// Atajos del personaje que está jugando (siempre [`NUM_ATAJOS`]).
     pub fn atajos(&self) -> Vec<Atajo> {
-        let mut v = self.cfg.atajos.get(&clave_pj(&self.user.nombre)).cloned().unwrap_or_default();
+        let mut v = self
+            .cfg
+            .atajos
+            .get(&clave_pj(&self.user.nombre))
+            .cloned()
+            .unwrap_or_default();
         v.resize(NUM_ATAJOS, Atajo::default());
         v
     }
@@ -193,13 +206,25 @@ impl App {
     /// Atajo con el objeto de la casilla `s` (0..) del inventario.
     pub fn atajo_de_objeto(&self, s: usize) -> Option<Atajo> {
         let it = self.inv.get(s).filter(|it| !it.vacio() && it.obj > 0)?;
-        Some(Atajo { tipo: OBJETO, indice: it.obj, casilla: s as u8 + 1, nombre: it.nombre.clone(), grh: it.grh })
+        Some(Atajo {
+            tipo: OBJETO,
+            indice: it.obj,
+            casilla: s as u8 + 1,
+            nombre: it.nombre.clone(),
+            grh: it.grh,
+        })
     }
 
     /// Atajo con el hechizo de la posición `s` (0..) de la lista.
     pub fn atajo_de_hechizo(&self, s: usize) -> Option<Atajo> {
         let h = self.hechizos.get(s).filter(|h| h.0 > 0)?;
-        Some(Atajo { tipo: HECHIZO, indice: h.0, casilla: s as u8 + 1, nombre: h.1.clone(), grh: 0 })
+        Some(Atajo {
+            tipo: HECHIZO,
+            indice: h.0,
+            casilla: s as u8 + 1,
+            nombre: h.1.clone(),
+            grh: 0,
+        })
     }
 
     /// ¿La tecla `k` está tomada por una acción o un macro (Opciones → Teclas)?
@@ -207,9 +232,13 @@ impl App {
         if self.macro_en(k).is_some() {
             return true;
         }
-        let Some(nombre) = crate::teclas::tecla_a_nombre(k) else { return false };
+        let Some(nombre) = crate::teclas::tecla_a_nombre(k) else {
+            return false;
+        };
         let mut t = self.cfg.teclas.clone();
-        let ocupada = crate::ventanas::teclas_editables(&mut t).iter().any(|(_, v)| v.trim().eq_ignore_ascii_case(nombre));
+        let ocupada = crate::ventanas::teclas_editables(&mut t)
+            .iter()
+            .any(|(_, v)| v.trim().eq_ignore_ascii_case(nombre));
         ocupada
     }
 
@@ -248,24 +277,41 @@ impl App {
                 self.consola(t, rgb(0, 200, 200), false, false, Canal::Chat);
             }
             None => {
-                let que = if self.pestana_inv == 1 { "un hechizo de la lista" } else { "un objeto del inventario" };
-                self.consola(format!("Para asignar el atajo {} elegí primero {que}.", ETIQUETAS[i]), rgb(0, 200, 200), false, false, Canal::Chat);
+                let que = if self.pestana_inv == 1 {
+                    "un hechizo de la lista"
+                } else {
+                    "un objeto del inventario"
+                };
+                self.consola(
+                    format!(
+                        "Para asignar el atajo {} elegí primero {que}.",
+                        ETIQUETAS[i]
+                    ),
+                    rgb(0, 200, 200),
+                    false,
+                    false,
+                    Canal::Chat,
+                );
             }
         }
     }
 
     /// Usa el atajo `i`.
     pub fn usar_atajo(&mut self, i: usize) {
-        let Some(a) = self.atajos().get(i).cloned() else { return };
+        let Some(a) = self.atajos().get(i).cloned() else {
+            return;
+        };
         match a.tipo {
             OBJETO => {
-                let Some(s) = buscar_objeto(&self.inv, a.indice, a.casilla) else {
+                // D-439: también en las ranuras de equipo (casillas 37..=43).
+                let todo = self.todo_inv();
+                let Some(s) = buscar_objeto(&todo, a.indice, a.casilla) else {
                     self.consola_fuente(format!("No tenés {}.", a.nombre), 3, Canal::Chat);
                     return;
                 };
-                self.recordar_casilla(i, s as u8 + 1);
-                let it = self.inv[s].clone();
-                let slot = s as u8 + 1;
+                self.recordar_casilla(i, crate::equipo::slot_de_indice(s));
+                let it = todo[s].clone();
+                let slot = crate::equipo::slot_de_indice(s);
                 match accion_objeto(&it) {
                     AccionObjeto::Equipar => {
                         if self.user.muerto() {
@@ -285,7 +331,11 @@ impl App {
             }
             HECHIZO => {
                 let Some(s) = buscar_hechizo(&self.hechizos, a.indice, a.casilla) else {
-                    self.consola_fuente(format!("No sabés el hechizo {}.", a.nombre), 3, Canal::Chat);
+                    self.consola_fuente(
+                        format!("No sabés el hechizo {}.", a.nombre),
+                        3,
+                        Canal::Chat,
+                    );
                     return;
                 };
                 self.recordar_casilla(i, s as u8 + 1);
@@ -308,8 +358,14 @@ impl App {
     pub fn empezar_arrastre(&mut self, a: Option<Atajo>) {
         if let Some(atajo) = a {
             if self.cfg.juego.barra_atajos {
-                let origen = crate::arrastre::Origen::Hechizo(atajo.casilla.saturating_sub(1) as usize);
-                self.arrastre = Some(Arrastre { atajo: Some(atajo), origen, grh: GRH_HECHIZO, desde: self.ui.mouse });
+                let origen =
+                    crate::arrastre::Origen::Hechizo(atajo.casilla.saturating_sub(1) as usize);
+                self.arrastre = Some(Arrastre {
+                    atajo: Some(atajo),
+                    origen,
+                    grh: GRH_HECHIZO,
+                    desde: self.ui.mouse,
+                });
             }
         }
     }
@@ -325,7 +381,10 @@ impl App {
             return;
         }
         let atajos = self.atajos();
-        let arrastrando = self.arrastre.as_ref().is_some_and(|a| a.movido(self.ui.mouse) && a.atajo.is_some());
+        let arrastrando = self
+            .arrastre
+            .as_ref()
+            .is_some_and(|a| a.movido(self.ui.mouse) && a.atajo.is_some());
         for (i, a) in atajos.iter().enumerate() {
             let c = self.cuadro_atajo(i);
             self.destino_arrastre(c, crate::arrastre::Destino::Atajo(i));
@@ -343,19 +402,37 @@ impl App {
             let mut ayuda = format!("Atajo {} (tecla {}): ", i + 1, ETIQUETAS[i]);
             match a.tipo {
                 OBJETO => {
-                    let hay = buscar_objeto(&self.inv, a.indice, a.casilla);
-                    let grh = hay.map(|s| self.inv[s].grh).unwrap_or(a.grh) as i32;
-                    let col = if hay.is_some() { WHITE } else { Color::new(1.0, 1.0, 1.0, 0.35) };
+                    let todo = self.todo_inv();
+                    let hay = buscar_objeto(&todo, a.indice, a.casilla);
+                    let grh = hay.map(|s| todo[s].grh).unwrap_or(a.grh) as i32;
+                    let col = if hay.is_some() {
+                        WHITE
+                    } else {
+                        Color::new(1.0, 1.0, 1.0, 0.35)
+                    };
                     if grh > 0 {
                         self.grh_ui(grh, c.x, c.y, LADO, LADO, col);
                     }
-                    let n = cantidad_total(&self.inv, a.indice);
+                    let n = cantidad_total(&todo, a.indice);
                     if n > 1 {
-                        let t = if n > 9999 { format!("{}k", n / 1000) } else { n.to_string() };
-                        self.ui.texto_caja(&t, r(c.x, c.y + 22.0, c.w - 1.0, 10.0), ui::Alin::Der, 8.0, WHITE, true, ui::Trazo::Contorno);
+                        let t = if n > 9999 {
+                            format!("{}k", n / 1000)
+                        } else {
+                            n.to_string()
+                        };
+                        self.ui.texto_caja(
+                            &t,
+                            r(c.x, c.y + 22.0, c.w - 1.0, 10.0),
+                            ui::Alin::Der,
+                            8.0,
+                            WHITE,
+                            true,
+                            ui::Trazo::Contorno,
+                        );
                     }
-                    if hay.is_some_and(|s| self.inv[s].equipado) {
-                        self.ui.texto_contorno("+", c.x + 23.0, c.y, 11.0, rgb(255, 0, 0), true);
+                    if hay.is_some_and(|s| todo[s].equipado) {
+                        self.ui
+                            .texto_contorno("+", c.x + 23.0, c.y, 11.0, rgb(255, 0, 0), true);
                     }
                     ayuda.push_str(&a.nombre);
                     if hay.is_none() {
@@ -364,16 +441,30 @@ impl App {
                 }
                 HECHIZO => {
                     let hay = buscar_hechizo(&self.hechizos, a.indice, a.casilla).is_some();
-                    let col = if hay { WHITE } else { Color::new(1.0, 1.0, 1.0, 0.35) };
+                    let col = if hay {
+                        WHITE
+                    } else {
+                        Color::new(1.0, 1.0, 1.0, 0.35)
+                    };
                     self.grh_ui(GRH_HECHIZO, c.x, c.y, LADO, LADO, col);
                     let corto: String = a.nombre.chars().take(6).collect();
-                    self.ui.texto_caja(&corto, r(c.x, c.y + 22.0, c.w, 10.0), ui::Alin::Centro, 7.0, rgb(200, 220, 255), true, ui::Trazo::Contorno);
+                    self.ui.texto_caja(
+                        &corto,
+                        r(c.x, c.y + 22.0, c.w, 10.0),
+                        ui::Alin::Centro,
+                        7.0,
+                        rgb(200, 220, 255),
+                        true,
+                        ui::Trazo::Contorno,
+                    );
                     ayuda.push_str(&format!("hechizo {}", a.nombre));
                     if !hay {
                         ayuda.push_str(" (no lo sabés)");
                     }
                 }
-                _ => ayuda.push_str("vacío. Arrastrá un objeto o un hechizo, o elegilo y apretá Shift + número."),
+                _ => ayuda.push_str(
+                    "vacío. Arrastrá un objeto o un hechizo, o elegilo y apretá Shift + número.",
+                ),
             }
             if a.tipo != VACIO {
                 ayuda.push_str("\nClic: usar. Clic derecho: quitar.");
@@ -413,18 +504,40 @@ mod tests {
     use super::*;
 
     fn item(obj: i16, tipo: u8, cantidad: i32, equipado: bool) -> Item {
-        Item { obj, nombre: format!("obj {obj}"), cantidad, tipo, equipado, ..Default::default() }
+        Item {
+            obj,
+            nombre: format!("obj {obj}"),
+            cantidad,
+            tipo,
+            equipado,
+            ..Default::default()
+        }
     }
 
     #[test]
     fn que_hace_cada_objeto() {
         assert_eq!(accion_objeto(&item(38, 11, 5, false)), AccionObjeto::Usar);
-        assert_eq!(accion_objeto(&item(1, OT_ARMADURA, 1, false)), AccionObjeto::Equipar);
-        assert_eq!(accion_objeto(&item(1, OT_ARMADURA, 1, true)), AccionObjeto::Equipar);
-        assert_eq!(accion_objeto(&item(1, OT_CASCO, 1, false)), AccionObjeto::Equipar);
+        assert_eq!(
+            accion_objeto(&item(1, OT_ARMADURA, 1, false)),
+            AccionObjeto::Equipar
+        );
+        assert_eq!(
+            accion_objeto(&item(1, OT_ARMADURA, 1, true)),
+            AccionObjeto::Equipar
+        );
+        assert_eq!(
+            accion_objeto(&item(1, OT_CASCO, 1, false)),
+            AccionObjeto::Equipar
+        );
         // Arma: se equipa y, puesta, se usa (herramientas, arcos).
-        assert_eq!(accion_objeto(&item(1, OT_WEAPON, 1, false)), AccionObjeto::Equipar);
-        assert_eq!(accion_objeto(&item(1, OT_WEAPON, 1, true)), AccionObjeto::Usar);
+        assert_eq!(
+            accion_objeto(&item(1, OT_WEAPON, 1, false)),
+            AccionObjeto::Equipar
+        );
+        assert_eq!(
+            accion_objeto(&item(1, OT_WEAPON, 1, true)),
+            AccionObjeto::Usar
+        );
     }
 
     #[test]
@@ -445,7 +558,11 @@ mod tests {
 
     #[test]
     fn busca_el_hechizo() {
-        let h = vec![(0, String::new()), (10, "Curar".to_string()), (24, "Misil".to_string())];
+        let h = vec![
+            (0, String::new()),
+            (10, "Curar".to_string()),
+            (24, "Misil".to_string()),
+        ];
         assert_eq!(buscar_hechizo(&h, 24, 3), Some(2));
         assert_eq!(buscar_hechizo(&h, 24, 1), Some(2));
         assert_eq!(buscar_hechizo(&h, 10, 0), Some(1));
@@ -471,7 +588,9 @@ mod tests {
         for i in 0..NUM_ATAJOS {
             for j in i + 1..NUM_ATAJOS {
                 let (a, b) = (c[i], c[j]);
-                assert!(a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y);
+                assert!(
+                    a.x + a.w <= b.x || b.x + b.w <= a.x || a.y + a.h <= b.y || b.y + b.h <= a.y
+                );
             }
         }
     }
@@ -480,8 +599,20 @@ mod tests {
     fn se_guardan_en_el_toml() {
         let mut c = crate::config::Config::default();
         let mut v = vec![Atajo::default(); NUM_ATAJOS];
-        v[0] = Atajo { tipo: OBJETO, indice: 38, casilla: 3, nombre: "Poción Roja".into(), grh: 542 };
-        v[9] = Atajo { tipo: HECHIZO, indice: 24, casilla: 1, nombre: "Misil".into(), grh: 0 };
+        v[0] = Atajo {
+            tipo: OBJETO,
+            indice: 38,
+            casilla: 3,
+            nombre: "Poción Roja".into(),
+            grh: 542,
+        };
+        v[9] = Atajo {
+            tipo: HECHIZO,
+            indice: 24,
+            casilla: 1,
+            nombre: "Misil".into(),
+            grh: 0,
+        };
         c.atajos.insert(clave_pj("Juan Perez"), v.clone());
         let t = toml::to_string(&c).unwrap();
         let c2: crate::config::Config = toml::from_str(&t).unwrap();

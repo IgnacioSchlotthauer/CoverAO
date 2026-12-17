@@ -262,7 +262,7 @@ impl World {
     /// `DoLingotes` (Trabajo.bas:496).
     fn do_lingotes(&mut self, ui: i16) -> VbResult<()> {
         let slot = self.users[ui as usize].flags.target_obj_inv_slot;
-        if !(1..=ao_data::consts::MAX_INVENTORY_SLOTS as i16).contains(&slot) {
+        if !self.users[ui as usize].invent.valido(slot as i32) {
             return Err(VbError::SubscriptOutOfRange);
         }
         let s = slot as usize - 1;
@@ -1275,7 +1275,7 @@ impl World {
                 if to > 0 && self.obj(to)?.obj_type == ot::OT_FRAGUA {
                     let f = &self.users[ui as usize].flags;
                     let (slot, tinv) = (f.target_obj_inv_slot, f.target_obj_inv_index);
-                    if !(1..=ao_data::consts::MAX_INVENTORY_SLOTS as i16).contains(&slot) {
+                    if !self.users[ui as usize].invent.valido(slot as i32) {
                         return Ok(());
                     }
                     let o = self.users[ui as usize].invent.object[slot as usize - 1];

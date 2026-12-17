@@ -171,7 +171,9 @@ const LETRAS_COMUNES: &str = " !\"#$%&'()*+,-./0123456789:;<=>?@ABCDEFGHIJKLMNOP
 
 /// D-418: tamaños de letra (en píxeles del lienzo 800×600) que más usa la interfaz: se
 /// rasterizan de a uno por cuadro al empezar ([`Ui::precalentar_letras`]).
-const TAMANOS_COMUNES: [f32; 14] = [8.0, 9.0, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 14.0, 15.0, 16.0, 18.0, 20.0];
+const TAMANOS_COMUNES: [f32; 14] = [
+    8.0, 9.0, 10.0, 10.5, 11.0, 11.5, 12.0, 12.5, 13.0, 14.0, 15.0, 16.0, 18.0, 20.0,
+];
 
 /// Hash FNV-1a de 64 bits de `s` con los parámetros `p` delante.
 fn clave_texto(p: &[u64], s: &str) -> u64 {
@@ -334,7 +336,9 @@ impl Ui {
         let (i, bit) = ((fs / 64) as usize, 1u64 << (fs % 64));
         {
             let mut c = self.cache_texto.borrow_mut();
-            let Some(fila) = c.preparadas.get_mut(id as usize) else { return };
+            let Some(fila) = c.preparadas.get_mut(id as usize) else {
+                return;
+            };
             if fila[i.min(3)] & bit != 0 {
                 return;
             }
@@ -492,7 +496,12 @@ impl Ui {
             let varias = lineas.len() > 1;
             let tam = 12.0;
             let alto_l = 15.0;
-            let w = lineas.iter().enumerate().map(|(i, l)| self.ancho_texto_ex(l, tam, varias && i == 0)).fold(0.0, f32::max) + 12.0;
+            let w = lineas
+                .iter()
+                .enumerate()
+                .map(|(i, l)| self.ancho_texto_ex(l, tam, varias && i == 0))
+                .fold(0.0, f32::max)
+                + 12.0;
             let h = lineas.len() as f32 * alto_l + 6.0;
             let x = (self.mouse.x + 14.0).min(ANCHO - w - 2.0).max(2.0);
             let mut y = self.mouse.y + 18.0;
@@ -511,7 +520,14 @@ impl Ui {
             }
             for (i, l) in lineas.iter().enumerate() {
                 let col = if varias && i == 0 { M_TITULO } else { C_TEXTO };
-                self.texto_ex(l, x + 6.0, y + 3.0 + i as f32 * alto_l, tam, col, varias && i == 0);
+                self.texto_ex(
+                    l,
+                    x + 6.0,
+                    y + 3.0 + i as f32 * alto_l,
+                    tam,
+                    col,
+                    varias && i == 0,
+                );
             }
             (self.medieval, self.windows) = (m, win);
         }
@@ -606,7 +622,11 @@ impl Ui {
 
     pub fn borde(&self, a: R, c: Color) {
         let (x, y, w, h) = self.ajustado(a);
-        let g = if self.mejorado { (self.s(1.0) * self.dpi()).round().max(1.0) / self.dpi() } else { self.s(1.0).max(1.0) };
+        let g = if self.mejorado {
+            (self.s(1.0) * self.dpi()).round().max(1.0) / self.dpi()
+        } else {
+            self.s(1.0).max(1.0)
+        };
         draw_rectangle(x, y, w, g, c);
         draw_rectangle(x, y + h - g, w, g, c);
         draw_rectangle(x, y + g, g, h - 2.0 * g, c);
@@ -615,14 +635,33 @@ impl Ui {
 
     pub fn imagen(&self, t: &Texture2D, a: R, c: Color) {
         let (x, y, w, h) = self.ajustado(a);
-        draw_texture_ex(t, x, y, c, DrawTextureParams { dest_size: Some(vec2(w, h)), ..Default::default() });
+        draw_texture_ex(
+            t,
+            x,
+            y,
+            c,
+            DrawTextureParams {
+                dest_size: Some(vec2(w, h)),
+                ..Default::default()
+            },
+        );
     }
 
     /// Dibuja la parte `fuente` (en píxeles de la textura) de `t` estirada en `a`.
     pub fn imagen_parte(&self, t: &Texture2D, fuente: R, a: R, c: Color) {
         let (x, y, w, h) = self.ajustado(a);
         let source = Some(Rect::new(fuente.x, fuente.y, fuente.w, fuente.h));
-        draw_texture_ex(t, x, y, c, DrawTextureParams { dest_size: Some(vec2(w, h)), source, ..Default::default() });
+        draw_texture_ex(
+            t,
+            x,
+            y,
+            c,
+            DrawTextureParams {
+                dest_size: Some(vec2(w, h)),
+                source,
+                ..Default::default()
+            },
+        );
     }
 
     /// Dibuja la textura `t` (ya del tamaño en píxeles físicos de `a`, ver
@@ -630,7 +669,16 @@ impl Ui {
     pub fn imagen_fisica(&self, t: &Texture2D, a: R, c: Color) {
         let (x0, y0, w, h) = self.rect_fisico(a);
         let d = self.dpi();
-        draw_texture_ex(t, x0 as f32 / d, y0 as f32 / d, c, DrawTextureParams { dest_size: Some(vec2(w as f32 / d, h as f32 / d)), ..Default::default() });
+        draw_texture_ex(
+            t,
+            x0 as f32 / d,
+            y0 as f32 / d,
+            c,
+            DrawTextureParams {
+                dest_size: Some(vec2(w as f32 / d, h as f32 / d)),
+                ..Default::default()
+            },
+        );
     }
 
     fn params(&self, tam: f32, color: Color, negrita: bool) -> TextParams<'_> {
@@ -659,7 +707,12 @@ impl Ui {
             // Sobre el fondo texturado de las ventanas medievales, una sombra leve.
             let d = 1.0 / self.dpi();
             let p = self.params(tam, Color::new(0.0, 0.0, 0.0, c.a * 0.7), negrita);
-            draw_text_ex(s, self.px(self.x(x)) + d, self.px(self.y(y + tam * 0.82)) + d, p);
+            draw_text_ex(
+                s,
+                self.px(self.x(x)) + d,
+                self.px(self.y(y + tam * 0.82)) + d,
+                p,
+            );
         }
         let p = self.params(tam, c, negrita);
         draw_text_ex(s, self.px(self.x(x)), self.px(self.y(y + tam * 0.82)), p);
@@ -670,7 +723,16 @@ impl Ui {
     /// medio de la caja, al píxel). Si no entra a lo ancho se achica la letra hasta que entre,
     /// así ningún número se sale de su recuadro.
     #[allow(clippy::too_many_arguments)]
-    pub fn texto_caja(&self, s: &str, a: R, alin: Alin, tam: f32, c: Color, negrita: bool, trazo: Trazo) {
+    pub fn texto_caja(
+        &self,
+        s: &str,
+        a: R,
+        alin: Alin,
+        tam: f32,
+        c: Color,
+        negrita: bool,
+        trazo: Trazo,
+    ) {
         if s.is_empty() {
             return;
         }
@@ -694,7 +756,13 @@ impl Ui {
         let base = self.y(a.y + a.h / 2.0) + cap / 2.0;
         let (x, base) = (self.px(x), self.px(base));
         let d = 1.0 / self.dpi();
-        let p = |col: Color| TextParams { font: Some(f), font_size: fs, font_scale: 1.0, color: col, ..Default::default() };
+        let p = |col: Color| TextParams {
+            font: Some(f),
+            font_size: fs,
+            font_scale: 1.0,
+            color: col,
+            ..Default::default()
+        };
         match trazo {
             Trazo::Plano => {}
             Trazo::Sombra => {
@@ -739,16 +807,38 @@ impl Ui {
             self.rect(lleno, c);
             return;
         }
-        let mezclar = |c: Color, k: f32| Color::new((c.r * k).min(1.0), (c.g * k).min(1.0), (c.b * k).min(1.0), c.a);
-        let claro = Color::new(c.r + (1.0 - c.r) * 0.35, c.g + (1.0 - c.g) * 0.35, c.b + (1.0 - c.b) * 0.35, 1.0);
+        let mezclar = |c: Color, k: f32| {
+            Color::new(
+                (c.r * k).min(1.0),
+                (c.g * k).min(1.0),
+                (c.b * k).min(1.0),
+                c.a,
+            )
+        };
+        let claro = Color::new(
+            c.r + (1.0 - c.r) * 0.35,
+            c.g + (1.0 - c.g) * 0.35,
+            c.b + (1.0 - c.b) * 0.35,
+            1.0,
+        );
         let medio = r(lleno.x, lleno.y, lleno.w, lleno.h * 0.45);
         self.rect_degradado(medio, claro, c);
-        self.rect_degradado(r(lleno.x, medio.y + medio.h, lleno.w, lleno.h - medio.h), c, mezclar(c, 0.55));
+        self.rect_degradado(
+            r(lleno.x, medio.y + medio.h, lleno.w, lleno.h - medio.h),
+            c,
+            mezclar(c, 0.55),
+        );
         // Brillo de 1 píxel arriba y borde derecho más oscuro (corte limpio).
         let d = 1.0 / self.dpi() / self.escala;
-        self.rect(r(lleno.x, lleno.y, lleno.w, d), Color::new(1.0, 1.0, 1.0, 0.35));
+        self.rect(
+            r(lleno.x, lleno.y, lleno.w, d),
+            Color::new(1.0, 1.0, 1.0, 0.35),
+        );
         if f < 1.0 {
-            self.rect(r(lleno.x + lleno.w - d, lleno.y, d, lleno.h), mezclar(c, 0.5));
+            self.rect(
+                r(lleno.x + lleno.w - d, lleno.y, d, lleno.h),
+                mezclar(c, 0.5),
+            );
         }
     }
 
@@ -786,7 +876,11 @@ impl Ui {
             self.bisel(a, alto);
             return;
         }
-        let (c1, c2, c3, c4) = if alto { (W_GRIS, WHITE, W_OSCURO, W_SOMBRA) } else { (W_SOMBRA, W_OSCURO, WHITE, W_GRIS) };
+        let (c1, c2, c3, c4) = if alto {
+            (W_GRIS, WHITE, W_OSCURO, W_SOMBRA)
+        } else {
+            (W_SOMBRA, W_OSCURO, WHITE, W_GRIS)
+        };
         let lado = |x: f32, y: f32, w: f32, h: f32, c: Color| self.rect(r(x, y, w, h), c);
         lado(a.x, a.y, a.w, 1.0, c1);
         lado(a.x, a.y, 1.0, a.h, c1);
@@ -825,7 +919,11 @@ impl Ui {
             return;
         }
         let sombra = Color::new(0.0, 0.0, 0.0, c.a * 0.85);
-        let d = if self.mejorado { 1.0 / self.dpi() } else { (self.escala * 0.9).max(1.0) };
+        let d = if self.mejorado {
+            1.0 / self.dpi()
+        } else {
+            (self.escala * 0.9).max(1.0)
+        };
         let bx = self.px(self.x(x));
         let by = self.px(self.y(y + tam * 0.82));
         for (dx, dy) in [(-d, 0.0), (d, 0.0), (0.0, -d), (0.0, d)] {
@@ -839,7 +937,9 @@ impl Ui {
     }
 
     pub fn ancho_texto_ex(&self, s: &str, tam: f32, negrita: bool) -> f32 {
-        self.medir(s, self.fuente_id(negrita), self.tam_px(tam)).width / self.escala
+        self.medir(s, self.fuente_id(negrita), self.tam_px(tam))
+            .width
+            / self.escala
     }
 
     pub fn texto_centrado(&self, s: &str, cx: f32, y: f32, tam: f32, c: Color) {
@@ -854,7 +954,16 @@ impl Ui {
             return s.to_string();
         }
         // D-418: se recuerda (antes medía el texto una vez por letra en cada cuadro).
-        let k = clave_texto(&[1, self.fuente_id(false) as u64, ancho.to_bits() as u64, tam.to_bits() as u64, self.escala.to_bits() as u64], s);
+        let k = clave_texto(
+            &[
+                1,
+                self.fuente_id(false) as u64,
+                ancho.to_bits() as u64,
+                tam.to_bits() as u64,
+                self.escala.to_bits() as u64,
+            ],
+            s,
+        );
         if let Some(t) = self.cache_texto.borrow().acortados.get(&k) {
             return t.clone();
         }
@@ -875,7 +984,16 @@ impl Ui {
     /// textos en negrita se pasaban del borde: los anuncios del torneo en la consola).
     pub fn envolver_ex(&self, s: &str, ancho: f32, tam: f32, negrita: bool) -> Vec<String> {
         // D-418: se recuerda (los avisos y la consola se parten en cada cuadro).
-        let k = clave_texto(&[2, self.fuente_id(negrita) as u64, ancho.to_bits() as u64, tam.to_bits() as u64, self.escala.to_bits() as u64], s);
+        let k = clave_texto(
+            &[
+                2,
+                self.fuente_id(negrita) as u64,
+                ancho.to_bits() as u64,
+                tam.to_bits() as u64,
+                self.escala.to_bits() as u64,
+            ],
+            s,
+        );
         if let Some(v) = self.cache_texto.borrow().envueltos.get(&k) {
             return v.clone();
         }
@@ -901,10 +1019,13 @@ impl Ui {
                     linea = prueba;
                 }
                 // Palabras más largas que la línea: se cortan.
-                while self.ancho_texto_ex(&linea, tam, negrita) > ancho && linea.chars().count() > 1 {
+                while self.ancho_texto_ex(&linea, tam, negrita) > ancho && linea.chars().count() > 1
+                {
                     let mut corte = linea.clone();
                     let mut resto = String::new();
-                    while self.ancho_texto_ex(&corte, tam, negrita) > ancho && corte.chars().count() > 1 {
+                    while self.ancho_texto_ex(&corte, tam, negrita) > ancho
+                        && corte.chars().count() > 1
+                    {
                         let c = corte.pop().unwrap_or(' ');
                         resto.insert(0, c);
                     }
@@ -931,7 +1052,10 @@ impl Ui {
         }
         self.rect(a, C_FONDO);
         self.borde(a, C_BORDE);
-        self.borde(r(a.x + 2.0, a.y + 2.0, a.w - 4.0, a.h - 4.0), C_BORDE_OSCURO);
+        self.borde(
+            r(a.x + 2.0, a.y + 2.0, a.w - 4.0, a.h - 4.0),
+            C_BORDE_OSCURO,
+        );
     }
 
     /// Ventana con título. Devuelve `true` si se apretó la cruz de cerrar.
@@ -947,7 +1071,14 @@ impl Ui {
         self.texto_ex(titulo, a.x + 10.0, a.y + 6.0, 13.0, C_TITULO, true);
         let cerrar = r(a.x + a.w - 22.0, a.y + 5.0, 16.0, 16.0);
         let hover = cerrar.contiene(self.mouse);
-        self.rect(cerrar, if hover { Color::new(0.5, 0.1, 0.1, 1.0) } else { C_FONDO });
+        self.rect(
+            cerrar,
+            if hover {
+                Color::new(0.5, 0.1, 0.1, 1.0)
+            } else {
+                C_FONDO
+            },
+        );
         self.borde(cerrar, C_BORDE_OSCURO);
         self.texto_centrado("x", cerrar.x + 8.0, cerrar.y + 1.0, 12.0, C_TEXTO);
         let mut cerro = false;
@@ -1032,7 +1163,13 @@ impl Ui {
         let tam = if a.h < 18.0 { 11.0 } else { 13.0 };
         let w = self.ancho_texto(texto, tam);
         let col = if habilitado { C_TEXTO } else { C_GRIS };
-        self.texto(texto, a.x + (a.w - w) / 2.0, a.y + (a.h - tam) / 2.0 - 1.0, tam, col);
+        self.texto(
+            texto,
+            a.x + (a.w - w) / 2.0,
+            a.y + (a.h - tam) / 2.0 - 1.0,
+            tam,
+            col,
+        );
         ok
     }
 
@@ -1103,7 +1240,10 @@ impl Ui {
             self.rect(a, Color::new(0.0, 0.0, 0.0, 0.72));
             self.bisel(a, false);
             if con_foco {
-                self.borde(r(a.x + 1.0, a.y + 1.0, a.w - 2.0, a.h - 2.0), Color::new(0.95, 0.80, 0.48, 0.45));
+                self.borde(
+                    r(a.x + 1.0, a.y + 1.0, a.w - 2.0, a.h - 2.0),
+                    Color::new(0.95, 0.80, 0.48, 0.45),
+                );
             }
         } else if self.windows {
             self.rect(a, WHITE);
@@ -1159,8 +1299,24 @@ impl Ui {
         } else {
             valor.clone()
         };
-        let tam = if self.medieval { (a.h - 7.0).clamp(10.0, 12.0) } else if self.clasico || self.windows { (a.h - 6.0).clamp(10.0, 12.0) } else { (a.h - 8.0).clamp(10.0, 14.0) };
-        let col = if let Some((_, t)) = propios { t } else if self.medieval { M_TEXTO } else if self.windows { BLACK } else if self.clasico { WHITE } else { C_TEXTO };
+        let tam = if self.medieval {
+            (a.h - 7.0).clamp(10.0, 12.0)
+        } else if self.clasico || self.windows {
+            (a.h - 6.0).clamp(10.0, 12.0)
+        } else {
+            (a.h - 8.0).clamp(10.0, 14.0)
+        };
+        let col = if let Some((_, t)) = propios {
+            t
+        } else if self.medieval {
+            M_TEXTO
+        } else if self.windows {
+            BLACK
+        } else if self.clasico {
+            WHITE
+        } else {
+            C_TEXTO
+        };
         // Campo alto (noticias, descripción): varias líneas desde arriba, mostrando el final.
         if a.h >= 30.0 && !o.clave {
             let alto = tam + 3.0;
@@ -1181,15 +1337,18 @@ impl Ui {
             }
             return enter;
         }
-        // Si no entra, se muestra el final.
+        // P-03: en un campo angosto (la cantidad entre − y + de la bóveda y el comercio) un
+        // número que no entra se achica hasta que entre entero ("1000" se veía "000"); un texto
+        // largo que ni así entra muestra el final.
+        let (tam, pad) = tam_que_entra(&mostrado, a.w, tam, |t, s| self.ancho_texto(t, s));
         let mut vis = mostrado.clone();
-        while self.ancho_texto(&vis, tam) > a.w - 10.0 && !vis.is_empty() {
+        while self.ancho_texto(&vis, tam) > a.w - 2.0 * pad - 2.0 && !vis.is_empty() {
             vis.remove(0);
         }
         let ty = a.y + (a.h - tam) / 2.0 - 1.0;
-        self.texto(&vis, a.x + 4.0, ty, tam, col);
+        self.texto(&vis, a.x + pad, ty, tam, col);
         if con_foco && (get_time() * 2.0) as i64 % 2 == 0 {
-            let cx = a.x + 5.0 + self.ancho_texto(&vis, tam);
+            let cx = a.x + pad + 1.0 + self.ancho_texto(&vis, tam);
             self.rect(r(cx, ty, 1.0, tam + 2.0), col);
         }
         enter
@@ -1209,7 +1368,10 @@ impl Ui {
             self.rect(a, Color::new(0.0, 0.0, 0.0, 0.72));
             self.bisel(a, false);
             if con_foco {
-                self.borde(r(a.x + 1.0, a.y + 1.0, a.w - 2.0, a.h - 2.0), Color::new(0.95, 0.80, 0.48, 0.45));
+                self.borde(
+                    r(a.x + 1.0, a.y + 1.0, a.w - 2.0, a.h - 2.0),
+                    Color::new(0.95, 0.80, 0.48, 0.45),
+                );
             }
         } else if self.windows {
             self.rect(a, WHITE);
@@ -1237,11 +1399,16 @@ impl Ui {
                 valor.pop();
                 self.borrar_desde = t;
                 self.borrar_ultimo = t;
-            } else if is_key_down(KeyCode::Backspace) && t - self.borrar_desde > 0.45 && t - self.borrar_ultimo > 0.04 {
+            } else if is_key_down(KeyCode::Backspace)
+                && t - self.borrar_desde > 0.45
+                && t - self.borrar_ultimo > 0.04
+            {
                 valor.pop();
                 self.borrar_ultimo = t;
             }
-            if (is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl)) && is_key_pressed(KeyCode::V) {
+            if (is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl))
+                && is_key_pressed(KeyCode::V)
+            {
                 if let Some(p) = pegar() {
                     for c in p.chars().filter(|c| *c == '\n' || !c.is_control()) {
                         if lleno(valor) {
@@ -1253,7 +1420,13 @@ impl Ui {
             }
         }
         let tam = 11.0;
-        let col = if self.medieval { M_TEXTO } else if self.windows { BLACK } else { C_TEXTO };
+        let col = if self.medieval {
+            M_TEXTO
+        } else if self.windows {
+            BLACK
+        } else {
+            C_TEXTO
+        };
         let alto = tam + 3.0;
         let caben = (((a.h - 6.0) / alto).floor() as usize).max(1);
         let mut lineas = self.envolver(valor, a.w - 10.0, tam);
@@ -1302,18 +1475,54 @@ impl Ui {
         *scroll = (*scroll).min(items.len().saturating_sub(visibles));
         let mut res = None;
         for (k, it) in items.iter().enumerate().skip(*scroll).take(visibles) {
-            let fila = r(a.x + 2.0, a.y + 2.0 + (k - *scroll) as f32 * alto_item, a.w - 4.0, alto_item);
+            let fila = r(
+                a.x + 2.0,
+                a.y + 2.0 + (k - *scroll) as f32 * alto_item,
+                a.w - 4.0,
+                alto_item,
+            );
             let sel = selec == Some(k);
             if sel {
-                self.rect(fila, if self.medieval { M_SELEC } else if self.windows { W_SELEC } else { C_SELEC });
+                self.rect(
+                    fila,
+                    if self.medieval {
+                        M_SELEC
+                    } else if self.windows {
+                        W_SELEC
+                    } else {
+                        C_SELEC
+                    },
+                );
             } else if fila.contiene(self.mouse) && !self.windows {
                 self.rect(fila, Color::new(1.0, 1.0, 1.0, 0.06));
             }
-            let tam = (alto_item - 3.0).min(if self.medieval { 12.0 } else if self.windows { 11.0 } else { 13.0 });
-            let barra = if items.len() > visibles { if self.medieval { 8.0 } else if self.windows { 18.0 } else { 8.0 } } else { 0.0 };
+            let tam = (alto_item - 3.0).min(if self.medieval {
+                12.0
+            } else if self.windows {
+                11.0
+            } else {
+                13.0
+            });
+            let barra = if items.len() > visibles {
+                if self.medieval {
+                    8.0
+                } else if self.windows {
+                    18.0
+                } else {
+                    8.0
+                }
+            } else {
+                0.0
+            };
             let t = self.acortar(it, fila.w - 6.0 - barra, tam);
             let col = if self.windows && sel { WHITE } else { C_TEXTO };
-            self.texto(&t, fila.x + 3.0, fila.y + (alto_item - tam) / 2.0 - 1.0, tam, col);
+            self.texto(
+                &t,
+                fila.x + 3.0,
+                fila.y + (alto_item - tam) / 2.0 - 1.0,
+                tam,
+                col,
+            );
             if self.click && !self.click_usado && fila.contiene(self.mouse) {
                 self.click_usado = true;
                 res = Some((k, self.doble_click));
@@ -1324,12 +1533,28 @@ impl Ui {
             let h = (a.h * visibles as f32 / total).max(10.0);
             let y = a.y + (a.h - h) * (*scroll as f32 / (total - visibles as f32).max(1.0));
             if self.medieval {
-                self.rect(r(a.x + a.w - 7.0, a.y + 2.0, 5.0, a.h - 4.0), Color::new(0.0, 0.0, 0.0, 0.5));
-                let b = r(a.x + a.w - 7.0, y.clamp(a.y + 2.0, a.y + a.h - 2.0 - h), 5.0, h.min(a.h - 4.0));
+                self.rect(
+                    r(a.x + a.w - 7.0, a.y + 2.0, 5.0, a.h - 4.0),
+                    Color::new(0.0, 0.0, 0.0, 0.5),
+                );
+                let b = r(
+                    a.x + a.w - 7.0,
+                    y.clamp(a.y + 2.0, a.y + a.h - 2.0 - h),
+                    5.0,
+                    h.min(a.h - 4.0),
+                );
                 self.rect_degradado(b, M_PLATA, M_PLATA_OSC);
             } else if self.windows {
-                self.rect(r(a.x + a.w - 18.0, a.y + 2.0, 16.0, a.h - 4.0), Color::new(0.92, 0.92, 0.9, 1.0));
-                let b = r(a.x + a.w - 18.0, y.clamp(a.y + 2.0, a.y + a.h - 2.0 - h), 16.0, h.min(a.h - 4.0));
+                self.rect(
+                    r(a.x + a.w - 18.0, a.y + 2.0, 16.0, a.h - 4.0),
+                    Color::new(0.92, 0.92, 0.9, 1.0),
+                );
+                let b = r(
+                    a.x + a.w - 18.0,
+                    y.clamp(a.y + 2.0, a.y + a.h - 2.0 - h),
+                    16.0,
+                    h.min(a.h - 4.0),
+                );
                 self.rect(b, W_GRIS);
                 self.borde3d(b, true);
             } else {
@@ -1354,7 +1579,11 @@ impl Ui {
         let g = self.linea();
         let claro = Color::new(0.86, 0.86, 0.90, 0.80);
         let oscuro = Color::new(0.02, 0.02, 0.03, 0.85);
-        let (c1, c2) = if alto { (claro, oscuro) } else { (oscuro, claro) };
+        let (c1, c2) = if alto {
+            (claro, oscuro)
+        } else {
+            (oscuro, claro)
+        };
         let ajust = |x: f32, y: f32, w: f32, h: f32, c: Color| {
             let (x, y, w, h) = self.ajustado(r(x, y, w, h));
             draw_rectangle(x, y, w, h, c);
@@ -1371,7 +1600,11 @@ impl Ui {
             self.imagen(t, a, WHITE);
             self.rect(a, Color::new(0.02, 0.03, 0.05, 0.60));
         } else {
-            self.rect_degradado(a, Color::new(0.16, 0.18, 0.21, 0.97), Color::new(0.06, 0.07, 0.09, 0.97));
+            self.rect_degradado(
+                a,
+                Color::new(0.16, 0.18, 0.21, 0.97),
+                Color::new(0.06, 0.07, 0.09, 0.97),
+            );
         }
     }
 
@@ -1396,7 +1629,13 @@ impl Ui {
         let x = self.px(self.x(cx) - w / 2.0);
         let base = self.px(self.y(y + tam * 0.82));
         let d = (self.escala.round().max(1.0)) / self.dpi();
-        let p = |col: Color| TextParams { font: Some(&self.serif), font_size: fs, font_scale: 1.0, color: col, ..Default::default() };
+        let p = |col: Color| TextParams {
+            font: Some(&self.serif),
+            font_size: fs,
+            font_scale: 1.0,
+            color: col,
+            ..Default::default()
+        };
         draw_text_ex(s, x + d, base + d, p(Color::new(0.0, 0.0, 0.0, 0.9)));
         draw_text_ex(s, x, base, p(c));
     }
@@ -1404,17 +1643,34 @@ impl Ui {
     /// Ventana medieval: `a` es el área de cliente; el título (24 px) y el borde van por fuera.
     fn ventana_medieval(&mut self, a: R, titulo: &str) -> bool {
         let m = self.marco_ventana(a);
-        self.rect(r(m.x + 4.0, m.y + 5.0, m.w, m.h), Color::new(0.0, 0.0, 0.0, 0.45));
+        self.rect(
+            r(m.x + 4.0, m.y + 5.0, m.w, m.h),
+            Color::new(0.0, 0.0, 0.0, 0.45),
+        );
         self.fondo_medieval(m);
         self.bisel(m, true);
         self.bisel(r(m.x + 3.0, m.y + 3.0, m.w - 6.0, m.h - 6.0), false);
         let barra = r(m.x + 4.0, m.y + 4.0, m.w - 8.0, 22.0);
-        self.rect_degradado(barra, Color::new(1.0, 1.0, 1.0, 0.10), Color::new(0.0, 0.0, 0.0, 0.30));
-        self.rect(r(barra.x, barra.y + barra.h, barra.w, self.linea()), Color::new(0.86, 0.86, 0.90, 0.45));
+        self.rect_degradado(
+            barra,
+            Color::new(1.0, 1.0, 1.0, 0.10),
+            Color::new(0.0, 0.0, 0.0, 0.30),
+        );
+        self.rect(
+            r(barra.x, barra.y + barra.h, barra.w, self.linea()),
+            Color::new(0.86, 0.86, 0.90, 0.45),
+        );
         self.texto_titulo(titulo, m.x + m.w / 2.0, barra.y + 4.0, 14.0, M_TITULO);
         let cerrar = r(barra.x + barra.w - 20.0, barra.y + 3.0, 17.0, 16.0);
         let hover = cerrar.contiene(self.mouse);
-        self.rect(cerrar, if hover { Color::new(0.55, 0.08, 0.06, 0.95) } else { Color::new(0.0, 0.0, 0.0, 0.45) });
+        self.rect(
+            cerrar,
+            if hover {
+                Color::new(0.55, 0.08, 0.06, 0.95)
+            } else {
+                Color::new(0.0, 0.0, 0.0, 0.45)
+            },
+        );
         self.bisel(cerrar, !(hover && self.boton_abajo));
         self.cruz(cerrar, if hover { WHITE } else { M_PLATA });
         let mut cerro = false;
@@ -1430,33 +1686,76 @@ impl Ui {
         let g = (1.6 * self.escala).max(1.5);
         let m = a.w.min(a.h) * 0.28;
         let (cx, cy) = (a.x + a.w / 2.0, a.y + a.h / 2.0);
-        draw_line(self.x(cx - m), self.y(cy - m), self.x(cx + m), self.y(cy + m), g, c);
-        draw_line(self.x(cx - m), self.y(cy + m), self.x(cx + m), self.y(cy - m), g, c);
+        draw_line(
+            self.x(cx - m),
+            self.y(cy - m),
+            self.x(cx + m),
+            self.y(cy + m),
+            g,
+            c,
+        );
+        draw_line(
+            self.x(cx - m),
+            self.y(cy + m),
+            self.x(cx + m),
+            self.y(cy - m),
+            g,
+            c,
+        );
     }
 
     /// Botón medieval: caja translúcida con bisel plateado y letra clara (dorada al pasar).
     fn boton_medieval(&self, a: R, texto: &str, habilitado: bool, hover: bool, abajo: bool) {
         let (c1, c2) = if !habilitado {
-            (Color::new(0.16, 0.16, 0.17, 0.75), Color::new(0.08, 0.08, 0.09, 0.8))
+            (
+                Color::new(0.16, 0.16, 0.17, 0.75),
+                Color::new(0.08, 0.08, 0.09, 0.8),
+            )
         } else if abajo {
-            (Color::new(0.06, 0.05, 0.04, 0.92), Color::new(0.20, 0.17, 0.12, 0.92))
+            (
+                Color::new(0.06, 0.05, 0.04, 0.92),
+                Color::new(0.20, 0.17, 0.12, 0.92),
+            )
         } else if hover {
-            (Color::new(0.44, 0.38, 0.27, 0.92), Color::new(0.17, 0.14, 0.09, 0.92))
+            (
+                Color::new(0.44, 0.38, 0.27, 0.92),
+                Color::new(0.17, 0.14, 0.09, 0.92),
+            )
         } else {
-            (Color::new(0.32, 0.32, 0.35, 0.88), Color::new(0.09, 0.09, 0.11, 0.90))
+            (
+                Color::new(0.32, 0.32, 0.35, 0.88),
+                Color::new(0.09, 0.09, 0.11, 0.90),
+            )
         };
         self.rect_degradado(a, c1, c2);
         self.bisel(a, !abajo);
         let tam = if a.h < 20.0 { 11.0 } else { 12.0 };
-        let col = if !habilitado { M_APAGADO } else if hover { M_TITULO } else { M_TEXTO };
+        let col = if !habilitado {
+            M_APAGADO
+        } else if hover {
+            M_TITULO
+        } else {
+            M_TEXTO
+        };
         let d = if abajo { 1.0 } else { 0.0 };
-        self.texto_caja(texto, r(a.x + 3.0 + d, a.y + d, a.w - 6.0, a.h), Alin::Centro, tam, col, true, Trazo::Sombra);
+        self.texto_caja(
+            texto,
+            r(a.x + 3.0 + d, a.y + d, a.w - 6.0, a.h),
+            Alin::Centro,
+            tam,
+            col,
+            true,
+            Trazo::Sombra,
+        );
     }
 
     /// Casilla de verificación medieval: caja negra hundida con la tilde roja del viejo
     /// (`correron.jpg`).
     pub fn tilde(&self, a: R, valor: bool, habilitado: bool) {
-        self.rect(a, Color::new(0.0, 0.0, 0.0, if habilitado { 0.75 } else { 0.35 }));
+        self.rect(
+            a,
+            Color::new(0.0, 0.0, 0.0, if habilitado { 0.75 } else { 0.35 }),
+        );
         self.bisel(a, false);
         if valor {
             let p = |fx: f32, fy: f32| vec2(self.x(a.x + a.w * fx), self.y(a.y + a.h * fy));
@@ -1465,7 +1764,11 @@ impl Ui {
             let borde = Color::new(0.0, 0.0, 0.0, 0.9);
             draw_line(p1.x, p1.y, p2.x, p2.y, g + 2.0, borde);
             draw_line(p2.x, p2.y, p3.x, p3.y, g + 2.0, borde);
-            let c = if habilitado { M_ROJO } else { Color::new(0.45, 0.2, 0.2, 1.0) };
+            let c = if habilitado {
+                M_ROJO
+            } else {
+                Color::new(0.45, 0.2, 0.2, 1.0)
+            };
             draw_line(p1.x, p1.y, p2.x, p2.y, g, c);
             draw_line(p2.x, p2.y, p3.x, p3.y, g, c);
         }
@@ -1480,7 +1783,13 @@ impl Ui {
             let c = r(x, y, 13.0, 13.0);
             draw_rectangle(self.x(c.x), self.y(c.y), self.s(c.w), self.s(c.h), W_GRIS);
             self.borde3d(c, false);
-            self.texto(texto, x + 18.0, y, 11.0, if self.windows { W_SOMBRA } else { C_GRIS });
+            self.texto(
+                texto,
+                x + 18.0,
+                y,
+                11.0,
+                if self.windows { W_SOMBRA } else { C_GRIS },
+            );
         }
     }
 
@@ -1489,13 +1798,28 @@ impl Ui {
         let caja = r(a.x, a.y + 6.0, a.w, a.h - 6.0);
         self.rect(caja, Color::new(0.0, 0.0, 0.0, 0.30));
         self.bisel(caja, false);
-        self.bisel(r(caja.x + 1.0, caja.y + 1.0, caja.w - 2.0, caja.h - 2.0), true);
+        self.bisel(
+            r(caja.x + 1.0, caja.y + 1.0, caja.w - 2.0, caja.h - 2.0),
+            true,
+        );
         if !titulo.is_empty() {
             let w = self.ancho_texto_ex(titulo, 12.0, true);
             let placa = r(a.x + 8.0, a.y, w + 10.0, 13.0);
-            self.rect_degradado(placa, Color::new(0.20, 0.20, 0.23, 0.98), Color::new(0.07, 0.07, 0.09, 0.98));
+            self.rect_degradado(
+                placa,
+                Color::new(0.20, 0.20, 0.23, 0.98),
+                Color::new(0.07, 0.07, 0.09, 0.98),
+            );
             self.bisel(placa, true);
-            self.texto_caja(titulo, placa, Alin::Centro, 11.0, M_TITULO, true, Trazo::Sombra);
+            self.texto_caja(
+                titulo,
+                placa,
+                Alin::Centro,
+                11.0,
+                M_TITULO,
+                true,
+                Trazo::Sombra,
+            );
         }
     }
 
@@ -1503,10 +1827,22 @@ impl Ui {
     pub fn pestana(&mut self, a: R, texto: &str, elegida: bool) -> bool {
         let hover = a.contiene(self.mouse);
         if !self.medieval {
-            let caja = if elegida { r(a.x, a.y - 2.0, a.w, a.h + 2.0) } else { a };
+            let caja = if elegida {
+                r(a.x, a.y - 2.0, a.w, a.h + 2.0)
+            } else {
+                a
+            };
             self.rect(caja, W_GRIS);
             self.borde3d(caja, true);
-            self.texto_caja(texto, caja, Alin::Centro, 11.0, BLACK, elegida, Trazo::Plano);
+            self.texto_caja(
+                texto,
+                caja,
+                Alin::Centro,
+                11.0,
+                BLACK,
+                elegida,
+                Trazo::Plano,
+            );
             if self.click && hover && !self.click_usado {
                 self.click_usado = true;
                 return true;
@@ -1514,15 +1850,30 @@ impl Ui {
             return false;
         }
         let (c1, c2) = if elegida {
-            (Color::new(0.40, 0.36, 0.28, 0.95), Color::new(0.12, 0.11, 0.09, 0.6))
+            (
+                Color::new(0.40, 0.36, 0.28, 0.95),
+                Color::new(0.12, 0.11, 0.09, 0.6),
+            )
         } else if hover {
-            (Color::new(0.28, 0.28, 0.30, 0.9), Color::new(0.08, 0.08, 0.10, 0.9))
+            (
+                Color::new(0.28, 0.28, 0.30, 0.9),
+                Color::new(0.08, 0.08, 0.10, 0.9),
+            )
         } else {
-            (Color::new(0.18, 0.18, 0.20, 0.9), Color::new(0.05, 0.05, 0.06, 0.9))
+            (
+                Color::new(0.18, 0.18, 0.20, 0.9),
+                Color::new(0.05, 0.05, 0.06, 0.9),
+            )
         };
         self.rect_degradado(a, c1, c2);
         self.bisel(a, true);
-        let col = if elegida { M_TITULO } else if hover { M_TEXTO } else { M_APAGADO };
+        let col = if elegida {
+            M_TITULO
+        } else if hover {
+            M_TEXTO
+        } else {
+            M_APAGADO
+        };
         self.texto_caja(texto, a, Alin::Centro, 12.0, col, true, Trazo::Sombra);
         if self.click && hover && !self.click_usado {
             self.click_usado = true;
@@ -1540,10 +1891,19 @@ impl Ui {
             self.bisel(surco, false);
             let f = *v as f32 / 100.0;
             if habilitado {
-                self.relleno_barra_m(r(surco.x + 1.0, surco.y + 1.0, (surco.w - 2.0) * f, surco.h - 2.0));
+                self.relleno_barra_m(r(
+                    surco.x + 1.0,
+                    surco.y + 1.0,
+                    (surco.w - 2.0) * f,
+                    surco.h - 2.0,
+                ));
             }
             let pulgar = r(a.x + (a.w - 10.0) * f, a.y, 10.0, a.h);
-            self.rect_degradado(pulgar, if habilitado { M_PLATA } else { M_APAGADO }, M_PLATA_OSC);
+            self.rect_degradado(
+                pulgar,
+                if habilitado { M_PLATA } else { M_APAGADO },
+                M_PLATA_OSC,
+            );
             self.bisel(pulgar, true);
         } else {
             self.rect(a, Color::new(0.92, 0.92, 0.9, 1.0));
@@ -1552,20 +1912,40 @@ impl Ui {
             let pulgar = r(x, a.y, a.h, a.h);
             self.rect(pulgar, W_GRIS);
             self.borde3d(pulgar, true);
-            for (b, t) in [(r(a.x, a.y, a.h, a.h), "<"), (r(a.x + a.w - a.h, a.y, a.h, a.h), ">")] {
+            for (b, t) in [
+                (r(a.x, a.y, a.h, a.h), "<"),
+                (r(a.x + a.w - a.h, a.y, a.h, a.h), ">"),
+            ] {
                 self.rect(b, W_GRIS);
                 self.borde3d(b, true);
-                self.texto_centrado(t, b.x + b.w / 2.0, b.y + (b.h - 11.0) / 2.0 - 1.0, 11.0, if habilitado { BLACK } else { W_SOMBRA });
+                self.texto_centrado(
+                    t,
+                    b.x + b.w / 2.0,
+                    b.y + (b.h - 11.0) / 2.0 - 1.0,
+                    11.0,
+                    if habilitado { BLACK } else { W_SOMBRA },
+                );
                 if habilitado && self.click && !self.click_usado && b.contiene(self.mouse) {
                     self.click_usado = true;
-                    *v = if t == "<" { v.saturating_sub(10) } else { (*v + 10).min(100) };
+                    *v = if t == "<" {
+                        v.saturating_sub(10)
+                    } else {
+                        (*v + 10).min(100)
+                    };
                 }
             }
         }
-        let pista = if self.medieval { a } else { r(a.x + a.h, a.y, a.w - 2.0 * a.h, a.h) };
+        let pista = if self.medieval {
+            a
+        } else {
+            r(a.x + a.h, a.y, a.w - 2.0 * a.h, a.h)
+        };
         let ancho_pulgar = if self.medieval { 10.0 } else { a.h };
         if habilitado && self.boton_abajo && pista.contiene(self.mouse) {
-            *v = (((self.mouse.x - pista.x - ancho_pulgar / 2.0) / (pista.w - ancho_pulgar)) * 100.0).round().clamp(0.0, 100.0) as u8;
+            *v = (((self.mouse.x - pista.x - ancho_pulgar / 2.0) / (pista.w - ancho_pulgar))
+                * 100.0)
+                .round()
+                .clamp(0.0, 100.0) as u8;
             self.click_usado = true;
         }
         *v != antes
@@ -1575,18 +1955,33 @@ impl Ui {
         if a.w <= 0.0 {
             return;
         }
-        self.rect_degradado(a, Color::new(0.95, 0.30, 0.22, 1.0), Color::new(0.45, 0.05, 0.03, 1.0));
+        self.rect_degradado(
+            a,
+            Color::new(0.95, 0.30, 0.22, 1.0),
+            Color::new(0.45, 0.05, 0.03, 1.0),
+        );
     }
 
     /// Barra de progreso con texto.
     pub fn barra(&self, a: R, valor: f32, max: f32, color: Color, texto: &str) {
         self.rect(a, Color::new(0.0, 0.0, 0.0, 0.8));
-        let f = if max > 0.0 { (valor / max).clamp(0.0, 1.0) } else { 0.0 };
+        let f = if max > 0.0 {
+            (valor / max).clamp(0.0, 1.0)
+        } else {
+            0.0
+        };
         self.rect(r(a.x + 1.0, a.y + 1.0, (a.w - 2.0) * f, a.h - 2.0), color);
         self.borde(a, C_BORDE_OSCURO);
         let tam = (a.h - 3.0).clamp(8.0, 12.0);
         let w = self.ancho_texto(texto, tam);
-        self.texto_contorno(texto, a.x + (a.w - w) / 2.0, a.y + (a.h - tam) / 2.0 - 1.0, tam, WHITE, false);
+        self.texto_contorno(
+            texto,
+            a.x + (a.w - w) / 2.0,
+            a.y + (a.h - tam) / 2.0 - 1.0,
+            tam,
+            WHITE,
+            false,
+        );
     }
 
     /// El mouse está sobre `a` y no lo tapa otra cosa: muestra `texto` como ayuda.
@@ -1595,10 +1990,28 @@ impl Ui {
             self.ayuda = Some(texto.to_string());
         }
     }
-
 }
 
 /// Texto del portapapeles (sólo en Windows y X11 a través de miniquad).
 fn pegar() -> Option<String> {
     macroquad::miniquad::window::clipboard_get()
+}
+
+/// P-03: tamaño de letra y margen para que `texto` entre en un campo de ancho `w`: el margen
+/// normal (4) y el tamaño `tam` si entra; si no, un margen de 2 y la letra más chica que haga
+/// falta, hasta 7. `ancho(t, tam)` mide el texto.
+pub fn tam_que_entra(
+    texto: &str,
+    w: f32,
+    tam: f32,
+    ancho: impl Fn(&str, f32) -> f32,
+) -> (f32, f32) {
+    if ancho(texto, tam) <= w - 10.0 {
+        return (tam, 4.0);
+    }
+    let mut t = tam;
+    while t > 7.0 && ancho(texto, t) > w - 6.0 {
+        t -= 0.5;
+    }
+    (t, 2.0)
 }

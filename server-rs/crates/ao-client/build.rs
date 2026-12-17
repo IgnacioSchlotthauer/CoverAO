@@ -17,7 +17,10 @@ fn main() {
         "/lib64",
         "/lib",
     ];
-    if dirs.iter().any(|d| std::path::Path::new(d).join("libasound.so").exists()) {
+    if dirs
+        .iter()
+        .any(|d| std::path::Path::new(d).join("libasound.so").exists())
+    {
         return;
     }
     let Some(real) = dirs

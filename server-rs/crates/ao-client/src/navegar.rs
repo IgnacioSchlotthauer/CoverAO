@@ -54,7 +54,12 @@ impl App {
 
     /// Flecha apretada en este cuadro (con repetición al mantenerla): (dx, dy).
     pub fn flecha(&mut self) -> (i32, i32) {
-        let teclas = [(KeyCode::Up, (0, -1)), (KeyCode::Down, (0, 1)), (KeyCode::Left, (-1, 0)), (KeyCode::Right, (1, 0))];
+        let teclas = [
+            (KeyCode::Up, (0, -1)),
+            (KeyCode::Down, (0, 1)),
+            (KeyCode::Left, (-1, 0)),
+            (KeyCode::Right, (1, 0)),
+        ];
         let t = get_time();
         for (k, d) in teclas {
             if is_key_pressed(k) {
@@ -67,7 +72,11 @@ impl App {
                 self.flecha_rep = None;
             } else if t >= prox {
                 self.flecha_rep = Some((k, t + REPETIR_CADA));
-                return teclas.iter().find(|(x, _)| *x == k).map(|(_, d)| *d).unwrap_or((0, 0));
+                return teclas
+                    .iter()
+                    .find(|(x, _)| *x == k)
+                    .map(|(_, d)| *d)
+                    .unwrap_or((0, 0));
             }
         }
         (0, 0)

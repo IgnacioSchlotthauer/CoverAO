@@ -64,6 +64,8 @@ pub struct EstadoMundo {
     pub subasta_cargada: bool,
     /// Segundos desde el último guardado de la subasta.
     pub subasta_sin_guardar: i32,
+    /// D-445: la casa de subastas (`[compat] casa_subastas`).
+    pub casa: crate::casa_subastas::Casa,
     /// D-267: buscados del Cazarecompensas: nombre en mayúsculas → (nombre, oro).
     pub buscados: HashMap<String, (String, i32)>,
     /// `Buscados.dat` ya se leyó del disco.
@@ -114,6 +116,8 @@ impl World {
             PaqueteExtraCliente::FamiliarInicial { .. } => Ok(()),
             // D-427: acomodar el inventario o la bóveda arrastrando.
             PaqueteExtraCliente::MoverObjeto { lugar, desde, hasta } => self.mover_objeto(ui, lugar, desde, hasta),
+            // D-438: "Viajar ya" en la ventana del pirata del puerto.
+            PaqueteExtraCliente::ViajarDirecto { slot } => self.viajar_directo(ui, slot),
         }
     }
 
@@ -131,6 +135,11 @@ impl World {
             "ACTIVARGLOBAL" => self.activar_global(ui),
             "TRANSFERIR" => self.transferir_oro(ui, args)?,
             "RETAR" => self.retar(ui, args)?,
+            // D-445: con la casa de subastas, los comandos de D-179 van a la casa.
+            "SUBASTAR" if self.opts.casa_subastas && self.opts.subastas && self.opts.correo => self.casa_subastar_chat(ui, args)?,
+            "OFERTAR" if self.opts.casa_subastas && self.opts.subastas && self.opts.correo => self.casa_ofertar_chat(ui, args)?,
+            "SUBASTA" if self.opts.casa_subastas && self.opts.subastas && self.opts.correo => self.casa_abrir(ui),
+            "CASA" => self.comando_casa(ui, args)?,
             "SUBASTAR" => self.subastar(ui, args)?,
             "OFERTAR" => self.ofertar(ui, args)?,
             "SUBASTA" => self.info_subasta(ui),
@@ -533,6 +542,9 @@ impl World {
         }
         if self.opts.subastas {
             self.subastas_segundo();
+        }
+        if self.opts.casa_subastas && self.opts.subastas {
+            self.casa_segundo();
         }
     }
 }

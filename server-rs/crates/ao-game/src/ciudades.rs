@@ -316,6 +316,25 @@ impl World {
         }
     }
 
+    /// D-437: zona segura *para el propio usuario*, para salir sin espera: mapa no pk, zona
+    /// segura del mapa, ciudad segura para su facción (o neutral), o el staff en una ciudad
+    /// segura. A diferencia de la runa (D-425), una ciudad enemiga no cuenta.
+    pub fn en_zona_segura_salir(&self, ui: i16) -> bool {
+        let p = self.users[ui as usize].pos;
+        let Ok(mi) = self.map_info(p.map) else { return false };
+        if !mi.pk {
+            return true;
+        }
+        let zona = self.tile(p.map, p.x, p.y).map(|t| t.trigger == trigger::ZONASEGURA as i32).unwrap_or(false);
+        if zona {
+            return true;
+        }
+        if !self.opts.ciudades_faccion {
+            return false;
+        }
+        self.protegido_en_ciudad(ui) || (self.es_gm(ui) && self.ciudad_faccion(p.map).is_some_and(|c| c.segura))
+    }
+
     pub fn en_zona_segura_runa(&self, ui: i16) -> VbResult<bool> {
         let p = self.users[ui as usize].pos;
         // D-425: en cualquier ciudad, sea de la facción que sea (el combate se mira aparte).

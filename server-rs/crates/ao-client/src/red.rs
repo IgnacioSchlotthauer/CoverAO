@@ -51,7 +51,9 @@ fn hilo(direccion: String, tx: std::sync::mpsc::Sender<Evento>) {
         }
     }
     let Some(mut s) = stream else {
-        crate::registro::error(&format!("no se pudo conectar a {direccion}: {ultimo_error}"));
+        crate::registro::error(&format!(
+            "no se pudo conectar a {direccion}: {ultimo_error}"
+        ));
         let _ = tx.send(Evento::Cerrado(Some(
             "No se pudo conectar con el servidor. Puede estar apagado o sin Internet.".into(),
         )));

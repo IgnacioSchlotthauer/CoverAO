@@ -10,13 +10,24 @@ use image::{imageops, ImageBuffer, Rgba};
 pub static REESCALADOS: std::sync::atomic::AtomicU64 = std::sync::atomic::AtomicU64::new(0);
 
 /// Reescala una imagen RGBA8 con Lanczos (3 lóbulos). `None` si los tamaños no cierran.
-pub fn reescalar(px: &[u8], ancho: u32, alto: u32, nuevo_ancho: u32, nuevo_alto: u32) -> Option<Vec<u8>> {
+pub fn reescalar(
+    px: &[u8],
+    ancho: u32,
+    alto: u32,
+    nuevo_ancho: u32,
+    nuevo_alto: u32,
+) -> Option<Vec<u8>> {
     REESCALADOS.fetch_add(1, std::sync::atomic::Ordering::Relaxed);
     let img: ImageBuffer<Rgba<u8>, &[u8]> = ImageBuffer::from_raw(ancho, alto, px)?;
     if nuevo_ancho == ancho && nuevo_alto == alto {
         return Some(px.to_vec());
     }
-    let r = imageops::resize(&img, nuevo_ancho, nuevo_alto, imageops::FilterType::Lanczos3);
+    let r = imageops::resize(
+        &img,
+        nuevo_ancho,
+        nuevo_alto,
+        imageops::FilterType::Lanczos3,
+    );
     Some(r.into_raw())
 }
 
@@ -46,7 +57,10 @@ mod tests {
         let px: Vec<u8> = [200u8, 100, 50, 255].repeat(10 * 10);
         let r = reescalar(&px, 10, 10, 23, 17).unwrap();
         for p in r.chunks_exact(4) {
-            assert!((p[0] as i32 - 200).abs() <= 1 && (p[1] as i32 - 100).abs() <= 1, "{p:?}");
+            assert!(
+                (p[0] as i32 - 200).abs() <= 1 && (p[1] as i32 - 100).abs() <= 1,
+                "{p:?}"
+            );
         }
     }
 }

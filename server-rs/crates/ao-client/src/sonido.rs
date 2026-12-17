@@ -52,7 +52,8 @@ pub fn duracion_wav(b: &[u8]) -> Option<f64> {
         let tam = u32::from_le_bytes([b[i + 4], b[i + 5], b[i + 6], b[i + 7]]) as usize;
         let cuerpo = i + 8;
         if id == b"fmt " && cuerpo + 12 <= b.len() {
-            byte_rate = u32::from_le_bytes([b[cuerpo + 8], b[cuerpo + 9], b[cuerpo + 10], b[cuerpo + 11]]);
+            byte_rate =
+                u32::from_le_bytes([b[cuerpo + 8], b[cuerpo + 9], b[cuerpo + 10], b[cuerpo + 11]]);
         } else if id == b"data" {
             if byte_rate == 0 {
                 return None;
@@ -105,6 +106,25 @@ pub struct Sonido {
     bucles_pedidos: Vec<(String, f32)>,
     /// Si el audio falló al iniciar, no se intenta más.
     roto: bool,
+    /// Si están los cascos de la montura ([`CASCOS_MONTURA`]); se mira la primera vez.
+    hay_cascos: Option<bool>,
+}
+
+/// Pasos a pie (`SND_PASOS1`/`SND_PASOS2` del cliente viejo).
+pub const PASOS_PIE: [i32; 2] = [23, 24];
+/// Cascos de la montura (D-436: `cliente-editado/WAV/374.wav` y `375.wav`, llegan en el
+/// parche; el cliente VB6 no los tiene).
+pub const CASCOS_MONTURA: [i32; 2] = [374, 375];
+
+/// El sonido de un paso: alterna los dos de cada par con `pie`. Montado suenan los cascos si
+/// están; si no, los pasos de siempre (nunca silencio: `DoPasosFx` del VB6 siempre sonaba).
+pub fn sonido_paso(montado: bool, pie: bool, hay_cascos: bool) -> i32 {
+    let par = if montado && hay_cascos {
+        CASCOS_MONTURA
+    } else {
+        PASOS_PIE
+    };
+    par[if pie { 0 } else { 1 }]
 }
 
 impl Sonido {
@@ -125,7 +145,19 @@ impl Sonido {
             bucles: HashMap::new(),
             bucles_pedidos: Vec::new(),
             roto: false,
+            hay_cascos: None,
         }
+    }
+
+    /// Si están los dos sonidos de cascos de la montura en `Recursos/WAV/`.
+    pub fn hay_cascos(&mut self) -> bool {
+        if self.hay_cascos.is_none() {
+            let hay = CASCOS_MONTURA
+                .iter()
+                .all(|n| self.ruta_wav(&n.to_string()).is_some());
+            self.hay_cascos = Some(hay);
+        }
+        self.hay_cascos == Some(true)
     }
 
     /// Pide reproducir `Recursos/WAV/<n>.wav`. `distancia` (en baldosas) baja el volumen.
@@ -140,7 +172,11 @@ impl Sonido {
         if !self.efectos || self.roto || (!self.navegacion && nombre == "50") {
             return;
         }
-        let vol = if distancia > 14 { 0.0 } else { 1.0 - distancia.max(0) as f32 / 18.0 };
+        let vol = if distancia > 14 {
+            0.0
+        } else {
+            1.0 - distancia.max(0) as f32 / 18.0
+        };
         if vol <= 0.0 {
             return;
         }
@@ -169,7 +205,14 @@ impl Sonido {
         self.musica = cfg.musica;
         self.volumen_musica = cfg.volumen_musica.min(100) as f32 / 100.0;
         if let Some((_, s)) = &self.musica_actual {
-            audio::set_sound_volume(s, if self.musica { self.volumen_musica } else { 0.0 });
+            audio::set_sound_volume(
+                s,
+                if self.musica {
+                    self.volumen_musica
+                } else {
+                    0.0
+                },
+            );
         }
         if cambia && self.musica {
             if let Some((n, _)) = self.musica_actual.take() {
@@ -243,7 +286,13 @@ impl Sonido {
             }
             let ruta = self.ruta_wav(&nombre);
             if let Some(s) = self.cargar(&nombre, ruta) {
-                audio::play_sound(&s, PlaySoundParams { looped: false, volume: vol * self.volumen_efectos });
+                audio::play_sound(
+                    &s,
+                    PlaySoundParams {
+                        looped: false,
+                        volume: vol * self.volumen_efectos,
+                    },
+                );
                 self.ultimo_inicio.insert(nombre, ahora);
             }
         }
@@ -256,7 +305,13 @@ impl Sonido {
                     if let Some(ruta) = self.ruta_musica(n) {
                         let clave = format!("musica-{n}");
                         if let Some(s) = self.cargar(&clave, Some(ruta)) {
-                            audio::play_sound(&s, PlaySoundParams { looped: true, volume: self.volumen_musica });
+                            audio::play_sound(
+                                &s,
+                                PlaySoundParams {
+                                    looped: true,
+                                    volume: self.volumen_musica,
+                                },
+                            );
                             self.musica_actual = Some((n, s));
                         }
                     }
@@ -267,9 +322,21 @@ impl Sonido {
 
     /// Arranca, corta o cambia el volumen de los sonidos ambientales en bucle.
     fn atender_bucles(&mut self) {
-        let pedidos: Vec<(String, f32)> =
-            if self.efectos { self.bucles_pedidos.iter().filter(|(_, v)| *v > 0.0).cloned().collect() } else { Vec::new() };
-        let sobran: Vec<String> = self.bucles.keys().filter(|k| !pedidos.iter().any(|(n, _)| n == *k)).cloned().collect();
+        let pedidos: Vec<(String, f32)> = if self.efectos {
+            self.bucles_pedidos
+                .iter()
+                .filter(|(_, v)| *v > 0.0)
+                .cloned()
+                .collect()
+        } else {
+            Vec::new()
+        };
+        let sobran: Vec<String> = self
+            .bucles
+            .keys()
+            .filter(|k| !pedidos.iter().any(|(n, _)| n == *k))
+            .cloned()
+            .collect();
         for k in sobran {
             if let Some(s) = self.bucles.remove(&k) {
                 audio::stop_sound(&s);
@@ -285,7 +352,13 @@ impl Sonido {
             let clave = format!("bucle-{nombre}");
             let ruta = self.ruta_wav(&nombre);
             if let Some(s) = self.cargar(&clave, ruta) {
-                audio::play_sound(&s, PlaySoundParams { looped: true, volume: vol });
+                audio::play_sound(
+                    &s,
+                    PlaySoundParams {
+                        looped: true,
+                        volume: vol,
+                    },
+                );
                 registro::info(&format!("sonido ambiental: empieza {nombre}"));
                 self.bucles.insert(nombre, s);
             }
@@ -295,7 +368,9 @@ impl Sonido {
     /// Evita que un efecto se apile consigo mismo: los continuos (el agua del barco) no se
     /// relanzan mientras suenan y ninguno arranca dos veces en menos de 80 ms.
     fn puede_sonar(&self, nombre: &str, ahora: f64) -> bool {
-        let Some(&t) = self.ultimo_inicio.get(nombre) else { return true };
+        let Some(&t) = self.ultimo_inicio.get(nombre) else {
+            return true;
+        };
         let pasado = ahora - t;
         if CONTINUOS.contains(&nombre) {
             let dur = self.duraciones.get(nombre).copied().unwrap_or(1.0);
@@ -318,7 +393,43 @@ impl Sonido {
 
 #[cfg(test)]
 mod tests {
-    use super::{duracion_wav, incorporado};
+    use super::{duracion_wav, incorporado, sonido_paso};
+
+    /// Montado suenan los cascos alternados; sin los archivos, los pasos de siempre.
+    #[test]
+    fn pasos_de_la_montura() {
+        assert_eq!(
+            [
+                sonido_paso(false, true, true),
+                sonido_paso(false, false, true)
+            ],
+            [23, 24]
+        );
+        assert_eq!(
+            [
+                sonido_paso(true, true, true),
+                sonido_paso(true, false, true)
+            ],
+            [374, 375]
+        );
+        assert_eq!(
+            [
+                sonido_paso(true, true, false),
+                sonido_paso(true, false, false)
+            ],
+            [23, 24]
+        );
+        let raiz =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../cliente-editado/WAV");
+        if raiz.is_dir() {
+            for n in super::CASCOS_MONTURA {
+                assert!(
+                    raiz.join(format!("{n}.wav")).is_file(),
+                    "falta cliente-editado/WAV/{n}.wav"
+                );
+            }
+        }
+    }
 
     /// El chapoteo de pesca incorporado es un WAV corto que se entiende (el de los recursos
     /// dura más de 5 s).
@@ -332,7 +443,8 @@ mod tests {
 
     #[test]
     fn duracion_de_los_wav_del_cliente() {
-        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Cliente/Recursos/WAV/50.wav");
+        let p = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../Cliente/Recursos/WAV/50.wav");
         if let Ok(b) = std::fs::read(&p) {
             let d = duracion_wav(&b).expect("50.wav es PCM");
             assert!(d > 0.2 && d < 30.0, "{d}");

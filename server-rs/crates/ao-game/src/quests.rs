@@ -140,7 +140,8 @@ impl World {
     }
 
     fn cant_en_inventario(&self, ui: i16, oi: i16) -> i32 {
-        self.users[ui as usize].invent.object.iter().filter(|o| o.obj_index == oi).map(|o| o.amount as i32).sum()
+        let inv = &self.users[ui as usize].invent;
+        inv.slots_activos().into_iter().map(|s| inv.object[s as usize - 1]).filter(|o| o.obj_index == oi).map(|o| o.amount as i32).sum()
     }
 
     /// ¿Es de la facción que pide la misión?
@@ -511,7 +512,8 @@ impl World {
 
     /// ¿Hay lugar para estos objetos en el inventario?
     fn entra_premio(&self, ui: i16, objs: &[(i16, i16)]) -> bool {
-        let inv = &self.users[ui as usize].invent.object;
+        let inv = &self.users[ui as usize].invent;
+        let inv = &inv.object[..inv.max_slots as usize];
         let libres = inv.iter().filter(|o| o.obj_index == 0).count();
         let necesita = objs
             .iter()

@@ -7,7 +7,7 @@
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
-use ao_data::consts::{heading, obj_type as ot, skill};
+use ao_data::consts::{heading, obj_type as ot, ranura_equipo as rq, skill};
 use ao_game::inv::Obj;
 use ao_game::world::{NetCmd, World};
 use ao_protocol::{ByteQueue, ClientPacket, DecodedServer, ServerPacket};
@@ -427,10 +427,12 @@ fn navegar_sube_y_baja_solo_en_la_costa() {
     let v = s.usar(1);
     assert!(dice(&v, "aproximarte al agua"), "{:?}", mensajes(&v));
     assert_eq!(s.u().flags.navegando, 0);
+    // D-439: con las ranuras de equipo, usar la barca la pasó a su ranura; se usa desde ahí.
+    assert_eq!(s.u().invent.object[rq::BARCA as usize - 1].obj_index, BARCA);
 
     // En la costa sube.
     s.ir(m, x, y);
-    let v = s.usar(1);
+    let v = s.usar(rq::BARCA);
     assert!(hay(&v, |p| matches!(p, ServerPacket::NavigateToggle)), "{:?}", mensajes(&v));
     assert_eq!(s.u().flags.navegando, 1);
     assert_eq!(s.u().invent.barco_obj_index, BARCA);
@@ -442,7 +444,7 @@ fn navegar_sube_y_baja_solo_en_la_costa() {
     assert_eq!(s.pos(), (m, x + 3, y));
 
     // Mar adentro no se baja.
-    let v = s.usar(1);
+    let v = s.usar(rq::BARCA);
     assert!(dice(&v, "acercarte a la costa"), "{:?}", mensajes(&v));
     assert_eq!(s.u().flags.navegando, 1);
 
@@ -450,7 +452,7 @@ fn navegar_sube_y_baja_solo_en_la_costa() {
     s.caminar(heading::WEST);
     s.caminar(heading::WEST);
     assert_eq!(s.pos(), (m, x + 1, y));
-    let v = s.usar(1);
+    let v = s.usar(rq::BARCA);
     assert!(hay(&v, |p| matches!(p, ServerPacket::NavigateToggle)), "{:?}", mensajes(&v));
     assert_eq!(s.u().flags.navegando, 0);
     s.caminar(heading::WEST);
@@ -488,7 +490,8 @@ fn barco_y_montura() {
     assert_eq!(s.u().flags.montando, 0, "sigue montado en el barco");
     assert_eq!(s.u().invent.montura_obj_index, 0);
     assert!(hay(&v, |p| matches!(p, ServerPacket::EquitateToggle)));
-    let v = s.usar(1);
+    // D-439: la montura quedó en su ranura.
+    let v = s.usar(rq::MONTURA);
     assert!(dice(&v, "No puedes montar mientras navegas"), "{:?}", mensajes(&v));
     assert_eq!(s.u().flags.montando, 0);
 }
@@ -507,9 +510,11 @@ fn montar_y_desmontar() {
     let v = s.usar(1);
     assert!(dice(&v, "puntos en equitación"), "{:?}", mensajes(&v));
     assert_eq!(s.u().flags.montando, 0);
+    // D-439: con las ranuras de equipo, la montura pasó a su ranura; se usa desde ahí.
+    assert_eq!(s.u().invent.object[rq::MONTURA as usize - 1].obj_index, MONTURA_ALTOS);
 
     s.skill(skill::EQUITACION, 100);
-    let v = s.usar(1);
+    let v = s.usar(rq::MONTURA);
     assert!(hay(&v, |p| matches!(p, ServerPacket::EquitateToggle)), "{:?}", mensajes(&v));
     assert_eq!(s.u().flags.montando, 1);
     assert_eq!(s.u().invent.montura_obj_index, MONTURA_ALTOS);
@@ -518,7 +523,7 @@ fn montar_y_desmontar() {
     s.caminar(heading::EAST);
     assert_eq!(s.pos(), (m, x + 1, y));
 
-    let v = s.usar(1);
+    let v = s.usar(rq::MONTURA);
     assert!(hay(&v, |p| matches!(p, ServerPacket::EquitateToggle)), "{:?}", mensajes(&v));
     assert_eq!(s.u().flags.montando, 0);
     assert_eq!(s.u().invent.montura_obj_index, 0);
@@ -526,7 +531,7 @@ fn montar_y_desmontar() {
 
     // Muerto no monta.
     s.w.users[s.ui as usize].flags.muerto = 1;
-    let v = s.usar(1);
+    let v = s.usar(rq::MONTURA);
     assert!(dice(&v, "Los muertos no dominan"), "{:?}", mensajes(&v));
     assert_eq!(s.u().flags.montando, 0);
 }

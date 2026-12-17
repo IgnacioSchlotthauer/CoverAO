@@ -528,7 +528,8 @@ fn reto_con_apuesta() {
 
 #[test]
 fn subasta_con_entrega_por_correo() {
-    let mut s = Srv::nuevo(compat_todo());
+    // La subasta global de antes (sin la casa de subastas de D-445).
+    let mut s = Srv::nuevo("chat_global = true\ntransferir_oro = true\ncorreo = true\nretos = true\nsubastas = true\narenas_duelo = true\ncasa_subastas = false");
     let (ca, a) = s.pj(1, "Uno", true);
     let (cb, b) = s.pj(2, "Dos", true);
     let (cc, c) = s.pj(3, "Tres", true);

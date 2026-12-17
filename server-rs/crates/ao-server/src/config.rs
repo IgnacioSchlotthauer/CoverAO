@@ -372,6 +372,9 @@ pub struct Compat {
     /// Subastas con el Subastador (D-179).
     #[serde(default = "yes")]
     pub subastas: bool,
+    /// Casa de subastas con muchos lotes y ventana en el cliente nuevo (D-445).
+    #[serde(default = "yes")]
+    pub casa_subastas: bool,
     /// Misiones de `Dat/Quests.dat` con los gobernadores y la ventana del cliente nuevo (D-190).
     #[serde(default = "yes")]
     pub quests: bool,
@@ -445,6 +448,9 @@ pub struct Compat {
     /// D-425: runa en cualquier ciudad sin combate en los últimos 10 s.
     #[serde(default = "yes")]
     pub runa_cualquier_ciudad: bool,
+    /// D-437: `/SALIR` sin espera en una ciudad segura para uno mismo.
+    #[serde(default = "yes")]
+    pub salir_directo_zona_segura: bool,
     /// D-428: Comercio sube 5 veces más seguido.
     #[serde(default = "yes")]
     pub comercio_sube_rapido: bool,
@@ -455,6 +461,13 @@ pub struct Compat {
     /// D-427: arrastrar objetos para acomodar el inventario y la bóveda (cliente nuevo).
     #[serde(default = "yes")]
     pub mover_objetos: bool,
+    /// D-439: inventario 6×6 (36 casillas) para el cliente nuevo.
+    #[serde(default = "yes")]
+    pub inventario_6x6: bool,
+    /// D-439: ranuras de equipo fuera del inventario (arma, armadura, casco, escudo, barca,
+    /// montura, runa) para el cliente nuevo.
+    #[serde(default = "yes")]
+    pub ranuras_equipo: bool,
     /// Bajar de la montura al entrar bajo techo o a un dungeon (D-286).
     #[serde(default = "yes")]
     pub desmontar_automatico: bool,
@@ -489,6 +502,18 @@ pub struct Compat {
     /// Un NPC no pega dos veces en menos de `IntervaloNpcPuedeAtacar` (D-431).
     #[serde(default = "yes")]
     pub npc_golpe_sin_doble: bool,
+    /// "Viajar ya" en la ventana del pirata del puerto: paga el pasaje y viaja sin que pase por
+    /// el inventario (cliente nuevo, D-438).
+    #[serde(default = "yes")]
+    pub pasaje_viaje_directo: bool,
+    /// Armas y báculos cazadores (`MataFamilia=` en obj.dat) pegan más a su familia de
+    /// criaturas (`Familia=` en NPCs.dat); la Espada Mata Dragones es una de ellas (D-440).
+    #[serde(default = "yes")]
+    pub armas_contra_familias: bool,
+    /// Un comerciante con más de 25 objetos en NPCs.dat vende hasta 50: un solo herrero,
+    /// sastre y carpintero por ciudad (D-441).
+    #[serde(default = "yes")]
+    pub tiendas_de_50: bool,
 }
 
 fn d_torneo_cada_minutos() -> i32 {
@@ -586,6 +611,7 @@ impl Default for Compat {
             correo: true,
             retos: true,
             subastas: true,
+            casa_subastas: true,
             quests: true,
             familiares: true,
             torneos: true,
@@ -610,9 +636,12 @@ impl Default for Compat {
             control_velocidad: true,
             velocidad_staff: true,
             runa_cualquier_ciudad: true,
+            salir_directo_zona_segura: true,
             comercio_sube_rapido: true,
             invisibilidad_arcana: true,
             mover_objetos: true,
+            inventario_6x6: true,
+            ranuras_equipo: true,
             desmontar_automatico: true,
             combate_sincronizado: true,
             errores_combate: true,
@@ -624,6 +653,9 @@ impl Default for Compat {
             familiar_sigue_objetivo: true,
             invocaciones_con_tiempos: true,
             npc_golpe_sin_doble: true,
+            pasaje_viaje_directo: true,
+            armas_contra_familias: true,
+            tiendas_de_50: true,
         }
     }
 }

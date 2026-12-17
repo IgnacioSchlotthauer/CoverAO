@@ -156,6 +156,13 @@ pub struct ObjData {
     pub piel_lobo: i16,
     pub piel_oso_pardo: i16,
     pub piel_oso_polar: i16,
+    /// D-440: `MataFamilia=` (Dragon, Demonio, NoMuerto, Gigante; ver
+    /// [`crate::consts::familia`]): armas y báculos "cazadores" que pegan más a esa familia de
+    /// criaturas (`[compat] armas_contra_familias`). 0 = ninguna.
+    pub mata_familia: u8,
+    /// D-440: `MultiplicadorFamilia=`: en %, cuánto multiplica el golpe (o el daño de los
+    /// hechizos, en un báculo) contra la familia de `MataFamilia`. 0 o vacío = 100.
+    pub multiplicador_familia: i16,
 }
 
 /// Valores de `Herramienta=` en `obj.dat` (D-161). Un objeto nuevo con una de estas claves hace
@@ -480,6 +487,8 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     o.piel_lobo = n("PielLobo");
     o.piel_oso_pardo = n("PielOsoPardo");
     o.piel_oso_polar = n("PielOsoPolar");
+    o.mata_familia = crate::consts::familia::desde_texto(&g("MataFamilia"));
+    o.multiplicador_familia = n("MultiplicadorFamilia");
     Ok(())
 }
 

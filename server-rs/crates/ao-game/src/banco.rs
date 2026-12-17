@@ -5,7 +5,7 @@ use crate::inv::distancia;
 use crate::send::font;
 use crate::usuarios::{chat_over_head, VB_WHITE};
 use crate::world::World;
-use ao_data::consts::{npc_type, MAX_BANCOINVENTORY_SLOTS, MAX_INVENTORY_SLOTS};
+use ao_data::consts::{npc_type, MAX_BANCOINVENTORY_SLOTS};
 use ao_data::objs::ObjData;
 use ao_protocol::ServerPacket;
 use vb6compat::num::long_to_byte;
@@ -20,14 +20,6 @@ fn banco_idx(slot: i32) -> VbResult<usize> {
     }
 }
 
-/// Chequeo de rango de `Invent.Object(1 To MAX_INVENTORY_SLOTS)`.
-fn inv_idx(slot: i32) -> VbResult<usize> {
-    if (1..=MAX_INVENTORY_SLOTS as i32).contains(&slot) {
-        Ok(slot as usize - 1)
-    } else {
-        Err(VbError::SubscriptOutOfRange)
-    }
-}
 
 impl World {
     /// D-210: el oro depositado, para la ventana de la bóveda del cliente nuevo.
@@ -132,6 +124,8 @@ impl World {
         }
         let obji = b.obj_index;
         let inv = &self.users[ui as usize].invent;
+        // D-439: 25 o 36 casillas (nunca las ranuras de equipo).
+        let max = inv.max_slots as usize;
         let mut slot = 1usize;
         loop {
             let o = inv.object[slot - 1];
@@ -140,15 +134,15 @@ impl World {
                 break;
             }
             slot += 1;
-            if slot > MAX_INVENTORY_SLOTS as usize {
+            if slot > max {
                 break;
             }
         }
-        if slot > MAX_INVENTORY_SLOTS as usize {
+        if slot > max {
             slot = 1;
             while inv.object[slot - 1].obj_index != 0 {
                 slot += 1;
-                if slot > MAX_INVENTORY_SLOTS as usize {
+                if slot > max {
                     self.write_console_msg(1, ui, "No podés tener mas objetos.", font::INFO);
                     return Ok(());
                 }
@@ -188,7 +182,7 @@ impl World {
     }
 
     fn user_deposita_item_inner(&mut self, ui: i16, item: i32, mut cantidad: i16) -> VbResult<()> {
-        let o = self.users[ui as usize].invent.object[inv_idx(item)?];
+        let o = *self.users[ui as usize].invent.slot(item)?;
         if o.amount > 0 && cantidad > 0 {
             if cantidad > o.amount {
                 cantidad = o.amount;
@@ -206,7 +200,7 @@ impl World {
         if cantidad < 1 {
             return Ok(());
         }
-        let obji = self.users[ui as usize].invent.object[inv_idx(inv_slot)?].obj_index;
+        let obji = self.users[ui as usize].invent.slot(inv_slot)?.obj_index;
         let banco = &self.users[ui as usize].banco_invent;
         let mut slot = 1usize;
         loop {

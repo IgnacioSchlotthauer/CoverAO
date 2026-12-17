@@ -163,9 +163,21 @@ impl GuiaDatos {
 /// Las ciudades de una fuente: "todas las ciudades" si están todas las principales; las que no
 /// son principales (Fuerte Arandae) van como "también ...".
 pub fn texto_ciudades(ciudades: &[String], principales: &[String]) -> String {
-    let prin: Vec<&str> = ciudades.iter().filter(|c| principales.contains(c)).map(|c| c.as_str()).collect();
-    let otras: Vec<&str> = ciudades.iter().filter(|c| !principales.contains(c)).map(|c| c.as_str()).collect();
-    let faltan: Vec<&str> = principales.iter().filter(|c| !ciudades.contains(c)).map(|c| c.as_str()).collect();
+    let prin: Vec<&str> = ciudades
+        .iter()
+        .filter(|c| principales.contains(c))
+        .map(|c| c.as_str())
+        .collect();
+    let otras: Vec<&str> = ciudades
+        .iter()
+        .filter(|c| !principales.contains(c))
+        .map(|c| c.as_str())
+        .collect();
+    let faltan: Vec<&str> = principales
+        .iter()
+        .filter(|c| !ciudades.contains(c))
+        .map(|c| c.as_str())
+        .collect();
     let mut s = if !principales.is_empty() && faltan.is_empty() {
         "todas las ciudades".to_string()
     } else if faltan.len() <= 2 && prin.len() >= 6 {
@@ -190,7 +202,17 @@ pub fn raza_baja(raza: u8) -> bool {
 
 /// Ranuras que se muestran: la ropa de altos o la de bajos, no las dos.
 pub fn ranuras_visibles(c: &ClaseGuia, bajos: bool) -> Vec<&str> {
-    c.ranuras.iter().map(|s| s.as_str()).filter(|s| if bajos { *s != "Cuerpo" } else { *s != "Cuerpo (bajos)" }).collect()
+    c.ranuras
+        .iter()
+        .map(|s| s.as_str())
+        .filter(|s| {
+            if bajos {
+                *s != "Cuerpo"
+            } else {
+                *s != "Cuerpo (bajos)"
+            }
+        })
+        .collect()
 }
 
 /// "Cuerpo (bajos)" se ve como "Cuerpo".
@@ -207,7 +229,12 @@ pub fn nombre_ranura(s: &str) -> &str {
 pub enum Entrada {
     /// Equipo para `ranura`, que conviene usar hasta `hasta` (`None`: hasta el 50).
     /// `fabricado`: la alternativa de un oficio (Sacro), no lo de tienda.
-    Obj { ranura: String, obj: i32, hasta: Option<i32>, fabricado: bool },
+    Obj {
+        ranura: String,
+        obj: i32,
+        hasta: Option<i32>,
+        fabricado: bool,
+    },
     /// Hechizo nuevo (con su pergamino).
     Hechizo { hechizo: i32, obj: i32 },
 }
@@ -230,10 +257,20 @@ pub fn filas(c: &ClaseGuia, bajos: bool, nivel_actual: i32) -> Vec<Fila> {
             if !n.nuevos.iter().any(|x| x == s) {
                 continue;
             }
-            let Some(&obj) = n.equipo.get(*s) else { continue };
+            let Some(&obj) = n.equipo.get(*s) else {
+                continue;
+            };
             // Hasta el nivel anterior al próximo cambio de esa ranura.
-            let hasta = c.niveles[k + 1..].iter().find(|m| m.nuevos.iter().any(|x| x == s)).map(|m| m.nivel - 1);
-            entradas.push(Entrada::Obj { ranura: s.to_string(), obj, hasta, fabricado: false });
+            let hasta = c.niveles[k + 1..]
+                .iter()
+                .find(|m| m.nuevos.iter().any(|x| x == s))
+                .map(|m| m.nivel - 1);
+            entradas.push(Entrada::Obj {
+                ranura: s.to_string(),
+                obj,
+                hasta,
+                fabricado: false,
+            });
         }
         // La alternativa fabricada va después de lo de tienda (pedido del dueño: hasta el 40 lo
         // principal es lo que se compra; el Sacro, al lado).
@@ -241,18 +278,34 @@ pub fn filas(c: &ClaseGuia, bajos: bool, nivel_actual: i32) -> Vec<Fila> {
             if !n.fabricados_nuevos.iter().any(|x| x == s) {
                 continue;
             }
-            let Some(&obj) = n.fabricado.get(*s) else { continue };
+            let Some(&obj) = n.fabricado.get(*s) else {
+                continue;
+            };
             let hasta = c.niveles[k + 1..]
                 .iter()
-                .find(|m| m.fabricado.get(*s) != Some(&obj) || m.fabricados_nuevos.iter().any(|x| x == s))
+                .find(|m| {
+                    m.fabricado.get(*s) != Some(&obj) || m.fabricados_nuevos.iter().any(|x| x == s)
+                })
                 .map(|m| m.nivel - 1);
-            entradas.push(Entrada::Obj { ranura: s.to_string(), obj, hasta, fabricado: true });
+            entradas.push(Entrada::Obj {
+                ranura: s.to_string(),
+                obj,
+                hasta,
+                fabricado: true,
+            });
         }
         for h in &n.hechizos {
-            entradas.push(Entrada::Hechizo { hechizo: h.hechizo, obj: h.obj });
+            entradas.push(Entrada::Hechizo {
+                hechizo: h.hechizo,
+                obj: h.obj,
+            });
         }
         if !entradas.is_empty() || !n.hitos.is_empty() || n.nivel == nivel_actual {
-            out.push(Fila { nivel: n.nivel, hitos: n.hitos.clone(), entradas });
+            out.push(Fila {
+                nivel: n.nivel,
+                hitos: n.hitos.clone(),
+                entradas,
+            });
         }
     }
     out
@@ -320,8 +373,15 @@ fn stats(o: &ObjGuia) -> String {
 /// Precio y dónde, en una línea corta.
 fn precio_donde(g: &GuiaDatos, o: &ObjGuia) -> String {
     let donde = g.donde(o);
-    let primero = donde.first().cloned().unwrap_or_else(|| "No se consigue".into());
-    let mas = if donde.len() > 1 { format!(" (+{})", donde.len() - 1) } else { String::new() };
+    let primero = donde
+        .first()
+        .cloned()
+        .unwrap_or_else(|| "No se consigue".into());
+    let mas = if donde.len() > 1 {
+        format!(" (+{})", donde.len() - 1)
+    } else {
+        String::new()
+    };
     if o.precio > 0 {
         format!("${} · {primero}{mas}", miles(o.precio))
     } else {
@@ -333,16 +393,35 @@ fn precio_donde(g: &GuiaDatos, o: &ObjGuia) -> String {
 fn ayuda_entrada(g: &GuiaDatos, e: &Entrada, nivel_fila: i32) -> String {
     let mut l = Vec::new();
     match e {
-        Entrada::Obj { ranura, obj, hasta, fabricado } => {
-            let Some(o) = g.objetos.get(obj) else { return String::new() };
+        Entrada::Obj {
+            ranura,
+            obj,
+            hasta,
+            fabricado,
+        } => {
+            let Some(o) = g.objetos.get(obj) else {
+                return String::new();
+            };
             l.push(format!("{} ({})", o.nombre, o.tramo));
             if *fabricado {
-                l.push("Alternativa fabricada: la hace un artesano con el oficio (o se le compra)".into());
+                l.push(
+                    "Alternativa fabricada: la hace un artesano con el oficio (o se le compra)"
+                        .into(),
+                );
             }
             let st = stats(o);
-            l.push(if st.is_empty() { nombre_ranura(ranura).to_string() } else { format!("{} · {st}", nombre_ranura(ranura)) });
-            let hasta = hasta.map(|h| format!("hasta el nivel {h}")).unwrap_or_else(|| "hasta el final".into());
-            l.push(format!("Pide nivel {} · conviene desde el {nivel_fila}, {hasta}", o.nivel));
+            l.push(if st.is_empty() {
+                nombre_ranura(ranura).to_string()
+            } else {
+                format!("{} · {st}", nombre_ranura(ranura))
+            });
+            let hasta = hasta
+                .map(|h| format!("hasta el nivel {h}"))
+                .unwrap_or_else(|| "hasta el final".into());
+            l.push(format!(
+                "Pide nivel {} · conviene desde el {nivel_fila}, {hasta}",
+                o.nivel
+            ));
             if o.precio > 0 {
                 l.push(format!("Precio: ${} (menos con Comercio)", miles(o.precio)));
             }
@@ -353,7 +432,10 @@ fn ayuda_entrada(g: &GuiaDatos, e: &Entrada, nivel_fila: i32) -> String {
         Entrada::Hechizo { hechizo, obj } => {
             let h = g.hechizos.get(hechizo).cloned().unwrap_or_default();
             l.push(h.nombre.clone());
-            l.push(format!("{} · maná {} · Magia {}", h.efecto, h.mana, h.skill));
+            l.push(format!(
+                "{} · maná {} · Magia {}",
+                h.efecto, h.mana, h.skill
+            ));
             if let Some(o) = g.objetos.get(obj) {
                 l.push(format!("Pergamino: {}", o.nombre));
                 if o.precio > 0 {
@@ -384,10 +466,17 @@ impl App {
     /// Los datos de la guía (en la carpeta de recursos o junto al ejecutable), leídos una vez.
     fn datos_guia(&mut self) -> Option<Rc<GuiaDatos>> {
         if self.v.guia_datos.is_none() {
-            let d = GuiaDatos::cargar(&self.r.dir).or_else(|| GuiaDatos::cargar(&crate::config::carpeta_exe()));
+            let d = GuiaDatos::cargar(&self.r.dir)
+                .or_else(|| GuiaDatos::cargar(&crate::config::carpeta_exe()));
             match &d {
-                Some(d) => crate::registro::info(&format!("guía de clases: {} clases, {} objetos", d.clases.len(), d.objetos.len())),
-                None => crate::registro::info("sin Init/coverao-guia.json: la guía de mi clase no tiene datos"),
+                Some(d) => crate::registro::info(&format!(
+                    "guía de clases: {} clases, {} objetos",
+                    d.clases.len(),
+                    d.objetos.len()
+                )),
+                None => crate::registro::info(
+                    "sin Init/coverao-guia.json: la guía de mi clase no tiene datos",
+                ),
             }
             self.v.guia_datos = Some(d.map(Rc::new));
         }
@@ -395,7 +484,9 @@ impl App {
     }
 
     pub fn v_guia(&mut self) {
-        let Some(mut v) = self.v.guia.take() else { return };
+        let Some(mut v) = self.v.guia.take() else {
+            return;
+        };
         let a = r(64.0, 34.0, 672.0, 540.0);
         let (cerrar, y0) = self.ventana_oscura(a, "Guía de mi clase");
         let seguir = self.v_guia_cuerpo(a, y0, &mut v);
@@ -412,7 +503,15 @@ impl App {
     fn guia_aviso(&mut self, a: R, texto: &str) {
         let mut y = a.y + a.h / 2.0 - 30.0;
         for l in self.ui.envolver(texto, a.w - 80.0, 13.0) {
-            self.ui.texto_caja(&l, r(a.x + 40.0, y, a.w - 80.0, 16.0), Alin::Centro, 13.0, O_TEXTO, false, Trazo::Sombra);
+            self.ui.texto_caja(
+                &l,
+                r(a.x + 40.0, y, a.w - 80.0, 16.0),
+                Alin::Centro,
+                13.0,
+                O_TEXTO,
+                false,
+                Trazo::Sombra,
+            );
             y += 18.0;
         }
     }
@@ -445,22 +544,47 @@ impl App {
             v.clase = if n_clase <= 1 { 18 } else { n_clase - 1 };
             v.centrada = false;
         }
-        self.ui.texto_caja(&titulo, r(x0 + 28.0, y0 + 1.0, 330.0, 18.0), Alin::Izq, 15.0, O_TITULO, true, Trazo::Sombra);
+        self.ui.texto_caja(
+            &titulo,
+            r(x0 + 28.0, y0 + 1.0, 330.0, 18.0),
+            Alin::Izq,
+            15.0,
+            O_TITULO,
+            true,
+            Trazo::Sombra,
+        );
         let wt = self.ui.ancho_texto_ex(&titulo, 15.0, true).min(330.0);
-        if self.ui.boton_oscuro(r(x0 + 34.0 + wt, y0, 22.0, 20.0), ">", true) {
+        if self
+            .ui
+            .boton_oscuro(r(x0 + 34.0 + wt, y0, 22.0, 20.0), ">", true)
+        {
             v.clase = if n_clase >= 18 { 1 } else { n_clase + 1 };
             v.centrada = false;
         }
-        self.ui.ayuda_si(r(x0, y0, 62.0 + wt, 20.0), "< / >: mirar la guía de otra clase");
-        if v.clase != 0 && v.clase != propia && self.ui.boton_oscuro(r(a.x + a.w - 210.0, y0, 90.0, 20.0), "Mi clase", true) {
+        self.ui.ayuda_si(
+            r(x0, y0, 62.0 + wt, 20.0),
+            "< / >: mirar la guía de otra clase",
+        );
+        if v.clase != 0
+            && v.clase != propia
+            && self
+                .ui
+                .boton_oscuro(r(a.x + a.w - 210.0, y0, 90.0, 20.0), "Mi clase", true)
+        {
             v.clase = 0;
             v.centrada = false;
         }
         let mut b = bajos;
-        if self.ui.casilla(a.x + a.w - 106.0, y0 + 3.0, "Bajos", &mut b) {
+        if self
+            .ui
+            .casilla(a.x + a.w - 106.0, y0 + 3.0, "Bajos", &mut b)
+        {
             v.bajos = Some(b);
         }
-        self.ui.ayuda_si(r(a.x + a.w - 106.0, y0, 84.0, 20.0), "Ropa (Bajos) de Enano y Gnomo");
+        self.ui.ayuda_si(
+            r(a.x + a.w - 106.0, y0, 84.0, 20.0),
+            "Ropa (Bajos) de Enano y Gnomo",
+        );
         let fila_n = &c.niveles[(nivel - 1).clamp(0, c.niveles.len() as i32 - 1) as usize];
         let mut info = format!("Vida ≈{} · ", fila_n.vida);
         if c.mana_por_nivel > 0 {
@@ -474,12 +598,31 @@ impl App {
             info += &format!(" · Familiares: {}", c.familiares.join(", "));
         }
         let info = self.ui.acortar(&info, ancho, 11.0);
-        self.ui.texto_caja(&info, r(x0, y0 + 23.0, ancho, 14.0), Alin::Izq, 11.0, O_APAGADO, false, Trazo::Sombra);
+        self.ui.texto_caja(
+            &info,
+            r(x0, y0 + 23.0, ancho, 14.0),
+            Alin::Izq,
+            11.0,
+            O_APAGADO,
+            false,
+            Trazo::Sombra,
+        );
 
         // Lo mejor para el nivel del personaje.
         let y = y0 + 42.0;
-        self.ui.texto_caja(&format!("Lo mejor para el nivel {nivel}:"), r(x0, y, 200.0, 14.0), Alin::Izq, 11.0, O_TITULO, true, Trazo::Sombra);
-        let ranuras: Vec<String> = ranuras_visibles(c, bajos).into_iter().map(String::from).collect();
+        self.ui.texto_caja(
+            &format!("Lo mejor para el nivel {nivel}:"),
+            r(x0, y, 200.0, 14.0),
+            Alin::Izq,
+            11.0,
+            O_TITULO,
+            true,
+            Trazo::Sombra,
+        );
+        let ranuras: Vec<String> = ranuras_visibles(c, bajos)
+            .into_iter()
+            .map(String::from)
+            .collect();
         let n = ranuras.len().max(1) as f32;
         let wc = ((ancho - (n - 1.0) * 6.0) / n).floor();
         for (k, s) in ranuras.iter().enumerate() {
@@ -487,20 +630,54 @@ impl App {
             self.ui.rect(caja, Color::new(0.0, 0.0, 0.0, 0.40));
             let obj = fila_n.equipo.get(s).copied();
             let fab = fila_n.fabricado.get(s).copied();
-            let equipado = obj.is_some_and(|o| self.inv.iter().any(|it| it.equipado && it.obj as i32 == o));
-            let fab_equipado = fab.is_some_and(|o| self.inv.iter().any(|it| it.equipado && it.obj as i32 == o));
-            self.ui.borde(caja, if equipado || fab_equipado { Color::new(0.45, 0.85, 0.45, 0.9) } else { O_DORADO_OSC });
+            // D-439: lo equipado puede estar en las ranuras de equipo.
+            let equipado = obj.is_some_and(|o| {
+                self.inv
+                    .iter()
+                    .chain(self.equipo.iter())
+                    .any(|it| it.equipado && it.obj as i32 == o)
+            });
+            let fab_equipado = fab.is_some_and(|o| {
+                self.inv
+                    .iter()
+                    .chain(self.equipo.iter())
+                    .any(|it| it.equipado && it.obj as i32 == o)
+            });
+            self.ui.borde(
+                caja,
+                if equipado || fab_equipado {
+                    Color::new(0.45, 0.85, 0.45, 0.9)
+                } else {
+                    O_DORADO_OSC
+                },
+            );
             let etiqueta = match fab.and_then(|f| g.objetos.get(&f)) {
                 Some(f) => format!("{} · o {}", nombre_ranura(s), f.tramo),
                 None => nombre_ranura(s).to_string(),
             };
             let etiqueta = self.ui.acortar(&etiqueta, wc - 44.0, 10.0);
-            self.ui.texto_caja(&etiqueta, r(caja.x + 40.0, caja.y + 3.0, wc - 44.0, 12.0), Alin::Izq, 10.0, O_APAGADO, false, Trazo::Plano);
+            self.ui.texto_caja(
+                &etiqueta,
+                r(caja.x + 40.0, caja.y + 3.0, wc - 44.0, 12.0),
+                Alin::Izq,
+                10.0,
+                O_APAGADO,
+                false,
+                Trazo::Plano,
+            );
             match obj.and_then(|o| g.objetos.get(&o).map(|x| (o, x))) {
                 Some((o, x)) => {
                     self.grh_ui(x.grh, caja.x + 4.0, caja.y + 5.0, 32.0, 32.0, WHITE);
                     let nom = self.ui.acortar(&x.nombre, wc - 44.0, 11.0);
-                    self.ui.texto_caja(&nom, r(caja.x + 40.0, caja.y + 15.0, wc - 44.0, 13.0), Alin::Izq, 11.0, O_TEXTO, false, Trazo::Sombra);
+                    self.ui.texto_caja(
+                        &nom,
+                        r(caja.x + 40.0, caja.y + 15.0, wc - 44.0, 13.0),
+                        Alin::Izq,
+                        11.0,
+                        O_TEXTO,
+                        false,
+                        Trazo::Sombra,
+                    );
                     let est = if equipado {
                         "equipado".to_string()
                     } else if fab_equipado {
@@ -509,14 +686,50 @@ impl App {
                         stats(x)
                     };
                     let est = self.ui.acortar(&est, wc - 44.0, 10.0);
-                    let col = if equipado { Color::new(0.55, 0.95, 0.55, 1.0) } else { O_APAGADO };
-                    self.ui.texto_caja(&est, r(caja.x + 40.0, caja.y + 28.0, wc - 44.0, 12.0), Alin::Izq, 10.0, col, false, Trazo::Plano);
-                    let desde = c.niveles.iter().rev().find(|m| m.nivel <= nivel && m.nuevos.iter().any(|z| z == s)).map(|m| m.nivel).unwrap_or(1);
-                    let hasta = c.niveles.iter().find(|m| m.nivel > nivel && m.nuevos.iter().any(|z| z == s)).map(|m| m.nivel - 1);
+                    let col = if equipado {
+                        Color::new(0.55, 0.95, 0.55, 1.0)
+                    } else {
+                        O_APAGADO
+                    };
+                    self.ui.texto_caja(
+                        &est,
+                        r(caja.x + 40.0, caja.y + 28.0, wc - 44.0, 12.0),
+                        Alin::Izq,
+                        10.0,
+                        col,
+                        false,
+                        Trazo::Plano,
+                    );
+                    let desde = c
+                        .niveles
+                        .iter()
+                        .rev()
+                        .find(|m| m.nivel <= nivel && m.nuevos.iter().any(|z| z == s))
+                        .map(|m| m.nivel)
+                        .unwrap_or(1);
+                    let hasta = c
+                        .niveles
+                        .iter()
+                        .find(|m| m.nivel > nivel && m.nuevos.iter().any(|z| z == s))
+                        .map(|m| m.nivel - 1);
                     if caja.contiene(self.ui.mouse) {
-                        let mut t = ayuda_entrada(&g, &Entrada::Obj { ranura: s.clone(), obj: o, hasta, fabricado: false }, desde);
+                        let mut t = ayuda_entrada(
+                            &g,
+                            &Entrada::Obj {
+                                ranura: s.clone(),
+                                obj: o,
+                                hasta,
+                                fabricado: false,
+                            },
+                            desde,
+                        );
                         if let Some(f) = fila_n.fabricado.get(s).and_then(|f| g.objetos.get(f)) {
-                            t += &format!("\n\nO fabricado ({}): {} · {}", f.tramo, f.nombre, stats(f));
+                            t += &format!(
+                                "\n\nO fabricado ({}): {} · {}",
+                                f.tramo,
+                                f.nombre,
+                                stats(f)
+                            );
                             for d in g.donde(f) {
                                 t += &format!("\n· {d}");
                             }
@@ -525,7 +738,15 @@ impl App {
                     }
                 }
                 None => {
-                    self.ui.texto_caja("-", r(caja.x + 40.0, caja.y + 15.0, wc - 44.0, 13.0), Alin::Izq, 11.0, O_APAGADO, false, Trazo::Plano);
+                    self.ui.texto_caja(
+                        "-",
+                        r(caja.x + 40.0, caja.y + 15.0, wc - 44.0, 13.0),
+                        Alin::Izq,
+                        11.0,
+                        O_APAGADO,
+                        false,
+                        Trazo::Plano,
+                    );
                 }
             }
         }
@@ -575,7 +796,13 @@ impl App {
             if yy + h <= fondo {
                 ultima = i;
             }
-            self.dibujar_fila_guia(&g, f, r(lista.x + 2.0, yy, lista.w - 4.0, h), nivel, recorte);
+            self.dibujar_fila_guia(
+                &g,
+                f,
+                r(lista.x + 2.0, yy, lista.w - 4.0, h),
+                nivel,
+                recorte,
+            );
             yy += h;
         }
         self.ui.recortar(None);
@@ -586,12 +813,26 @@ impl App {
             let total = fs.len() as f32;
             let vis = (ultima + 1 - v.scroll) as f32;
             let hh = (barra.h * vis / total).max(14.0).min(barra.h);
-            let yb = barra.y + (barra.h - hh) * if max > 0 { v.scroll as f32 / max as f32 } else { 0.0 };
+            let yb = barra.y
+                + (barra.h - hh)
+                    * if max > 0 {
+                        v.scroll as f32 / max as f32
+                    } else {
+                        0.0
+                    };
             self.ui.rect(r(barra.x, yb, barra.w, hh), O_DORADO);
         }
         let pie = "↑/↓, RePág/AvPág o la ruedita: moverse · Inicio: tu nivel · Esc: cerrar · Pasá el mouse para ver dónde se consigue";
         let pie = self.ui.acortar(pie, ancho, 10.0);
-        self.ui.texto_caja(&pie, r(x0, a.y + a.h - 24.0, ancho, 12.0), Alin::Centro, 10.0, O_APAGADO, false, Trazo::Sombra);
+        self.ui.texto_caja(
+            &pie,
+            r(x0, a.y + a.h - 24.0, ancho, 12.0),
+            Alin::Centro,
+            10.0,
+            O_APAGADO,
+            false,
+            Trazo::Sombra,
+        );
         true
     }
 
@@ -602,81 +843,239 @@ impl App {
             self.ui.rect(a, Color::new(0.80, 0.64, 0.33, 0.16));
             self.ui.borde(a, O_DORADO);
         } else {
-            self.ui.rect(r(a.x, a.y + a.h - 1.0, a.w, 1.0), O_DORADO_OSC);
+            self.ui
+                .rect(r(a.x, a.y + a.h - 1.0, a.w, 1.0), O_DORADO_OSC);
         }
-        let apagar = |c: Color| if pasado { Color::new(c.r, c.g, c.b, c.a * 0.55) } else { c };
+        let apagar = |c: Color| {
+            if pasado {
+                Color::new(c.r, c.g, c.b, c.a * 0.55)
+            } else {
+                c
+            }
+        };
         // Nivel.
-        self.ui.texto_caja("Nivel", r(a.x, a.y + 5.0, 46.0, 11.0), Alin::Centro, 9.0, apagar(O_APAGADO), false, Trazo::Plano);
-        self.ui.texto_caja(&f.nivel.to_string(), r(a.x, a.y + 15.0, 46.0, 20.0), Alin::Centro, 18.0, apagar(if actual { O_TITULO } else { O_TEXTO }), true, Trazo::Sombra);
+        self.ui.texto_caja(
+            "Nivel",
+            r(a.x, a.y + 5.0, 46.0, 11.0),
+            Alin::Centro,
+            9.0,
+            apagar(O_APAGADO),
+            false,
+            Trazo::Plano,
+        );
+        self.ui.texto_caja(
+            &f.nivel.to_string(),
+            r(a.x, a.y + 15.0, 46.0, 20.0),
+            Alin::Centro,
+            18.0,
+            apagar(if actual { O_TITULO } else { O_TEXTO }),
+            true,
+            Trazo::Sombra,
+        );
         if actual {
-            self.ui.texto_caja("(vos)", r(a.x, a.y + 35.0, 46.0, 11.0), Alin::Centro, 9.0, O_TITULO, false, Trazo::Plano);
+            self.ui.texto_caja(
+                "(vos)",
+                r(a.x, a.y + 35.0, 46.0, 11.0),
+                Alin::Centro,
+                9.0,
+                O_TITULO,
+                false,
+                Trazo::Plano,
+            );
         }
         let x = a.x + 50.0;
         let w = a.w - 54.0;
         let mut y = a.y + 4.0;
         for h in &f.hitos {
             let t = self.ui.acortar(&format!("» {h}"), w, 11.0);
-            self.ui.texto_caja(&t, r(x, y, w, ALTO_HITO), Alin::Izq, 11.0, apagar(O_TITULO), true, Trazo::Sombra);
+            self.ui.texto_caja(
+                &t,
+                r(x, y, w, ALTO_HITO),
+                Alin::Izq,
+                11.0,
+                apagar(O_TITULO),
+                true,
+                Trazo::Sombra,
+            );
             y += ALTO_HITO;
         }
         if f.entradas.is_empty() {
-            self.ui.texto_caja("Nada nuevo: seguí con lo que tenés.", r(x, y + 12.0, w, 13.0), Alin::Izq, 11.0, O_APAGADO, false, Trazo::Plano);
+            self.ui.texto_caja(
+                "Nada nuevo: seguí con lo que tenés.",
+                r(x, y + 12.0, w, 13.0),
+                Alin::Izq,
+                11.0,
+                O_APAGADO,
+                false,
+                Trazo::Plano,
+            );
             return;
         }
         let wc = ((w - 6.0) / COLUMNAS as f32).floor();
         for (k, e) in f.entradas.iter().enumerate() {
-            let caja = r(x + (k % COLUMNAS) as f32 * (wc + 6.0), y + (k / COLUMNAS) as f32 * ALTO_ENTRADA, wc, ALTO_ENTRADA - 2.0);
+            let caja = r(
+                x + (k % COLUMNAS) as f32 * (wc + 6.0),
+                y + (k / COLUMNAS) as f32 * ALTO_ENTRADA,
+                wc,
+                ALTO_ENTRADA - 2.0,
+            );
             self.dibujar_entrada_guia(g, e, caja, f.nivel, pasado, recorte);
         }
     }
 
-    fn dibujar_entrada_guia(&mut self, g: &GuiaDatos, e: &Entrada, a: R, nivel_fila: i32, pasado: bool, recorte: R) {
+    fn dibujar_entrada_guia(
+        &mut self,
+        g: &GuiaDatos,
+        e: &Entrada,
+        a: R,
+        nivel_fila: i32,
+        pasado: bool,
+        recorte: R,
+    ) {
         let (obj, titulo, etiqueta, tengo, linea2) = match e {
-            Entrada::Obj { ranura, obj, hasta, fabricado } => {
+            Entrada::Obj {
+                ranura,
+                obj,
+                hasta,
+                fabricado,
+            } => {
                 let Some(o) = g.objetos.get(obj) else { return };
-                let equipado = self.inv.iter().any(|it| it.obj as i32 == *obj && it.equipado);
-                let en_inv = self.inv.iter().any(|it| it.obj as i32 == *obj);
+                let equipado = self
+                    .inv
+                    .iter()
+                    .chain(self.equipo.iter())
+                    .any(|it| it.obj as i32 == *obj && it.equipado);
+                let en_inv = self
+                    .inv
+                    .iter()
+                    .chain(self.equipo.iter())
+                    .any(|it| it.obj as i32 == *obj);
                 let rango = match hasta {
                     Some(h) if *h > nivel_fila => format!("niv. {nivel_fila}–{h}"),
                     Some(_) => format!("niv. {nivel_fila}"),
                     None => format!("niv. {nivel_fila}+"),
                 };
-                let tengo = if equipado { Some("equipado") } else if en_inv { Some("lo tenés") } else { None };
-                if *fabricado {
-                    let oficio = o.donde.iter().find(|f| f.tipo == "oficio").map(|f| f.texto.clone()).unwrap_or_else(|| "un oficio".into());
-                    let l2 = format!("Fabricado: {oficio}, o comprado a un artesano");
-                    (*obj, o.nombre.clone(), format!("o fabricado · {} · {rango}", o.tramo), tengo, l2)
+                let tengo = if equipado {
+                    Some("equipado")
+                } else if en_inv {
+                    Some("lo tenés")
                 } else {
-                    (*obj, o.nombre.clone(), format!("{} · {rango}", nombre_ranura(ranura)), tengo, precio_donde(g, o))
+                    None
+                };
+                if *fabricado {
+                    let oficio = o
+                        .donde
+                        .iter()
+                        .find(|f| f.tipo == "oficio")
+                        .map(|f| f.texto.clone())
+                        .unwrap_or_else(|| "un oficio".into());
+                    let l2 = format!("Fabricado: {oficio}, o comprado a un artesano");
+                    (
+                        *obj,
+                        o.nombre.clone(),
+                        format!("o fabricado · {} · {rango}", o.tramo),
+                        tengo,
+                        l2,
+                    )
+                } else {
+                    (
+                        *obj,
+                        o.nombre.clone(),
+                        format!("{} · {rango}", nombre_ranura(ranura)),
+                        tengo,
+                        precio_donde(g, o),
+                    )
                 }
             }
             Entrada::Hechizo { hechizo, obj } => {
                 let h = g.hechizos.get(hechizo).cloned().unwrap_or_default();
                 let sabe = self.hechizos.iter().any(|(id, _)| *id as i32 == *hechizo);
-                let tipo = if h.ataque { "Hechizo de ataque" } else { "Hechizo" };
-                let l2 = g.objetos.get(obj).map(|o| precio_donde(g, o)).unwrap_or_default();
-                (*obj, h.nombre.clone(), format!("{tipo} · maná {}", h.mana), sabe.then_some("ya lo sabés"), l2)
+                let tipo = if h.ataque {
+                    "Hechizo de ataque"
+                } else {
+                    "Hechizo"
+                };
+                let l2 = g
+                    .objetos
+                    .get(obj)
+                    .map(|o| precio_donde(g, o))
+                    .unwrap_or_default();
+                (
+                    *obj,
+                    h.nombre.clone(),
+                    format!("{tipo} · maná {}", h.mana),
+                    sabe.then_some("ya lo sabés"),
+                    l2,
+                )
             }
         };
-        let apagar = |c: Color| if pasado { Color::new(c.r, c.g, c.b, c.a * 0.6) } else { c };
+        let apagar = |c: Color| {
+            if pasado {
+                Color::new(c.r, c.g, c.b, c.a * 0.6)
+            } else {
+                c
+            }
+        };
         let icono = r(a.x, a.y + 2.0, 34.0, 34.0);
         self.ui.rect(icono, Color::new(0.0, 0.0, 0.0, 0.45));
-        self.ui.borde(icono, if tengo.is_some() { Color::new(0.45, 0.85, 0.45, 0.9) } else { O_DORADO_OSC });
+        self.ui.borde(
+            icono,
+            if tengo.is_some() {
+                Color::new(0.45, 0.85, 0.45, 0.9)
+            } else {
+                O_DORADO_OSC
+            },
+        );
         if let Some(o) = g.objetos.get(&obj) {
-            self.grh_ui(o.grh, icono.x + 1.0, icono.y + 1.0, 32.0, 32.0, if pasado { Color::new(1.0, 1.0, 1.0, 0.6) } else { WHITE });
+            self.grh_ui(
+                o.grh,
+                icono.x + 1.0,
+                icono.y + 1.0,
+                32.0,
+                32.0,
+                if pasado {
+                    Color::new(1.0, 1.0, 1.0, 0.6)
+                } else {
+                    WHITE
+                },
+            );
         }
         let xt = a.x + 39.0;
         let wt = a.w - 41.0;
         let wet = self.ui.ancho_texto(&etiqueta, 9.0).min(wt * 0.5);
         let t = self.ui.acortar(&titulo, wt - wet - 6.0, 12.0);
-        self.ui.texto_caja(&t, r(xt, a.y + 2.0, wt - wet - 4.0, 14.0), Alin::Izq, 12.0, apagar(O_TEXTO), true, Trazo::Sombra);
-        self.ui.texto_caja(&etiqueta, r(a.x + a.w - wet - 2.0, a.y + 4.0, wet, 11.0), Alin::Der, 9.0, apagar(O_APAGADO), false, Trazo::Plano);
+        self.ui.texto_caja(
+            &t,
+            r(xt, a.y + 2.0, wt - wet - 4.0, 14.0),
+            Alin::Izq,
+            12.0,
+            apagar(O_TEXTO),
+            true,
+            Trazo::Sombra,
+        );
+        self.ui.texto_caja(
+            &etiqueta,
+            r(a.x + a.w - wet - 2.0, a.y + 4.0, wet, 11.0),
+            Alin::Der,
+            9.0,
+            apagar(O_APAGADO),
+            false,
+            Trazo::Plano,
+        );
         let (l2, c2) = match tengo {
             Some(t) => (format!("{t} · {linea2}"), Color::new(0.55, 0.95, 0.55, 1.0)),
             None => (linea2, Color::new(0.85, 0.78, 0.62, 1.0)),
         };
         let l2 = self.ui.acortar(&l2, wt, 10.0);
-        self.ui.texto_caja(&l2, r(xt, a.y + 19.0, wt, 13.0), Alin::Izq, 10.0, apagar(c2), false, Trazo::Plano);
+        self.ui.texto_caja(
+            &l2,
+            r(xt, a.y + 19.0, wt, 13.0),
+            Alin::Izq,
+            10.0,
+            apagar(c2),
+            false,
+            Trazo::Plano,
+        );
         if a.contiene(self.ui.mouse) && recorte.contiene(self.ui.mouse) {
             self.ui.ayuda = Some(ayuda_entrada(g, e, nivel_fila));
         }
@@ -688,13 +1087,21 @@ mod tests {
     use super::*;
 
     fn clase_ejemplo() -> ClaseGuia {
-        let niv = |n: i32, equipo: &[(&str, i32)], nuevos: &[&str], hz: &[i32], hitos: &[&str]| NivelGuia {
-            nivel: n,
-            equipo: equipo.iter().map(|(s, o)| (s.to_string(), *o)).collect(),
-            nuevos: nuevos.iter().map(|s| s.to_string()).collect(),
-            hechizos: hz.iter().map(|&h| HechizoNivel { hechizo: h, obj: 900 + h }).collect(),
-            hitos: hitos.iter().map(|s| s.to_string()).collect(),
-            ..Default::default()
+        let niv = |n: i32, equipo: &[(&str, i32)], nuevos: &[&str], hz: &[i32], hitos: &[&str]| {
+            NivelGuia {
+                nivel: n,
+                equipo: equipo.iter().map(|(s, o)| (s.to_string(), *o)).collect(),
+                nuevos: nuevos.iter().map(|s| s.to_string()).collect(),
+                hechizos: hz
+                    .iter()
+                    .map(|&h| HechizoNivel {
+                        hechizo: h,
+                        obj: 900 + h,
+                    })
+                    .collect(),
+                hitos: hitos.iter().map(|s| s.to_string()).collect(),
+                ..Default::default()
+            }
         };
         let mut niveles = Vec::new();
         for n in 1..=50 {
@@ -707,8 +1114,18 @@ mod tests {
                 _ => vec![],
             };
             let hz: &[i32] = if n == 5 { &[7] } else { &[] };
-            let hitos: &[&str] = if n == 30 { &["Primer equipo Sacro I"] } else { &[] };
-            let mut nv = niv(n, &[("Cuerpo", cuerpo), ("Cuerpo (bajos)", bajos)], &nuevos, hz, hitos);
+            let hitos: &[&str] = if n == 30 {
+                &["Primer equipo Sacro I"]
+            } else {
+                &[]
+            };
+            let mut nv = niv(
+                n,
+                &[("Cuerpo", cuerpo), ("Cuerpo (bajos)", bajos)],
+                &nuevos,
+                hz,
+                hitos,
+            );
             // Sacro de 30 a 39 (después lo de tienda le gana).
             if (30..40).contains(&n) {
                 nv.fabricado.insert("Cuerpo".into(), 50);
@@ -718,7 +1135,13 @@ mod tests {
             }
             niveles.push(nv);
         }
-        ClaseGuia { numero: 2, nombre: "Mago".into(), ranuras: vec!["Cuerpo".into(), "Cuerpo (bajos)".into()], niveles, ..Default::default() }
+        ClaseGuia {
+            numero: 2,
+            nombre: "Mago".into(),
+            ranuras: vec!["Cuerpo".into(), "Cuerpo (bajos)".into()],
+            niveles,
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -728,15 +1151,45 @@ mod tests {
         let niveles: Vec<i32> = f.iter().map(|x| x.nivel).collect();
         // 1 (ropa), 3 (el del personaje), 5 (hechizo), 6 (ropa de altos), 30 (hito).
         assert_eq!(niveles, vec![1, 3, 5, 6, 30]);
-        assert_eq!(f[0].entradas, vec![Entrada::Obj { ranura: "Cuerpo".into(), obj: 1, hasta: Some(5), fabricado: false }]);
-        assert_eq!(f[2].entradas, vec![Entrada::Hechizo { hechizo: 7, obj: 907 }]);
+        assert_eq!(
+            f[0].entradas,
+            vec![Entrada::Obj {
+                ranura: "Cuerpo".into(),
+                obj: 1,
+                hasta: Some(5),
+                fabricado: false
+            }]
+        );
+        assert_eq!(
+            f[2].entradas,
+            vec![Entrada::Hechizo {
+                hechizo: 7,
+                obj: 907
+            }]
+        );
         // El Sacro va como alternativa, hasta el último nivel en que le gana a la tienda.
         assert_eq!(f[4].nivel, 30);
-        assert_eq!(f[4].entradas, vec![Entrada::Obj { ranura: "Cuerpo".into(), obj: 50, hasta: Some(39), fabricado: true }]);
+        assert_eq!(
+            f[4].entradas,
+            vec![Entrada::Obj {
+                ranura: "Cuerpo".into(),
+                obj: 50,
+                hasta: Some(39),
+                fabricado: true
+            }]
+        );
         let f = filas(&c, true, 3);
         let niveles: Vec<i32> = f.iter().map(|x| x.nivel).collect();
         assert_eq!(niveles, vec![1, 3, 5, 10, 30]);
-        assert_eq!(f[3].entradas, vec![Entrada::Obj { ranura: "Cuerpo (bajos)".into(), obj: 12, hasta: None, fabricado: false }]);
+        assert_eq!(
+            f[3].entradas,
+            vec![Entrada::Obj {
+                ranura: "Cuerpo (bajos)".into(),
+                obj: 12,
+                hasta: None,
+                fabricado: false
+            }]
+        );
         assert_eq!(fila_de_nivel(&f, 3), 1);
         assert_eq!(fila_de_nivel(&f, 20), 3);
     }
@@ -745,11 +1198,20 @@ mod tests {
     fn ciudades_y_razas() {
         let p: Vec<String> = ["Nix", "Orac"].iter().map(|s| s.to_string()).collect();
         let c = |v: &[&str]| v.iter().map(|s| s.to_string()).collect::<Vec<_>>();
-        assert_eq!(texto_ciudades(&c(&["Fuerte Arandae", "Nix", "Orac"]), &p), "todas las ciudades (también Fuerte Arandae)");
+        assert_eq!(
+            texto_ciudades(&c(&["Fuerte Arandae", "Nix", "Orac"]), &p),
+            "todas las ciudades (también Fuerte Arandae)"
+        );
         assert_eq!(texto_ciudades(&c(&["Nix"]), &p), "Nix");
-        assert_eq!(texto_ciudades(&c(&["Fuerte Arandae"]), &p), "Fuerte Arandae");
+        assert_eq!(
+            texto_ciudades(&c(&["Fuerte Arandae"]), &p),
+            "Fuerte Arandae"
+        );
         let p8 = c(&["A", "B", "C", "D", "E", "F", "G", "H"]);
-        assert_eq!(texto_ciudades(&c(&["A", "B", "C", "D", "E", "F"]), &p8), "todas menos G y H");
+        assert_eq!(
+            texto_ciudades(&c(&["A", "B", "C", "D", "E", "F"]), &p8),
+            "todas menos G y H"
+        );
         assert_eq!(texto_ciudades(&c(&["A", "B"]), &p8), "A, B");
         assert!(raza_baja(4) && raza_baja(5) && !raza_baja(1));
         assert_eq!(nombre_ranura("Cuerpo (bajos)"), "Cuerpo");
@@ -775,13 +1237,24 @@ mod tests {
             eprintln!("sin Servidor/Dat: no se prueba la guía generada");
             return;
         }
-        let salida = std::env::temp_dir().join(format!("coverao-guia-test-{}.json", std::process::id()));
-        let res = std::process::Command::new("python3").arg("-I").arg(&script).arg("--json").arg(&salida).env("PYTHONHASHSEED", "0").output();
+        let salida =
+            std::env::temp_dir().join(format!("coverao-guia-test-{}.json", std::process::id()));
+        let res = std::process::Command::new("python3")
+            .arg("-I")
+            .arg(&script)
+            .arg("--json")
+            .arg(&salida)
+            .env("PYTHONHASHSEED", "0")
+            .output();
         let Ok(res) = res else {
             eprintln!("sin python3: no se prueba la guía generada");
             return;
         };
-        assert!(res.status.success(), "guia_datos.py falló: {}", String::from_utf8_lossy(&res.stderr));
+        assert!(
+            res.status.success(),
+            "guia_datos.py falló: {}",
+            String::from_utf8_lossy(&res.stderr)
+        );
         let texto = std::fs::read_to_string(&salida).unwrap();
         let _ = std::fs::remove_file(&salida);
         let g = GuiaDatos::desde_json(&texto).expect("el cliente entiende la guía");
@@ -793,36 +1266,85 @@ mod tests {
             assert_eq!(c.nombre, nombre_clase(n), "nombre de la clase {n}");
             let niveles: Vec<i32> = c.niveles.iter().map(|x| x.nivel).collect();
             assert_eq!(niveles, (1..=50).collect::<Vec<_>>(), "{}", c.nombre);
-            assert!(c.ranuras.iter().any(|s| s == "Cuerpo") && c.ranuras.iter().any(|s| s == "Cuerpo (bajos)"), "{}", c.nombre);
+            assert!(
+                c.ranuras.iter().any(|s| s == "Cuerpo")
+                    && c.ranuras.iter().any(|s| s == "Cuerpo (bajos)"),
+                "{}",
+                c.nombre
+            );
             for niv in &c.niveles {
                 for (s, o) in &niv.equipo {
                     assert!(c.ranuras.contains(s), "{} {s}", c.nombre);
-                    assert!(g.objetos.contains_key(o), "{} nivel {}: falta el objeto {o}", c.nombre, niv.nivel);
+                    assert!(
+                        g.objetos.contains_key(o),
+                        "{} nivel {}: falta el objeto {o}",
+                        c.nombre,
+                        niv.nivel
+                    );
                 }
                 for s in &niv.nuevos {
-                    assert!(niv.equipo.contains_key(s), "{} nivel {}: {s} nuevo sin objeto", c.nombre, niv.nivel);
+                    assert!(
+                        niv.equipo.contains_key(s),
+                        "{} nivel {}: {s} nuevo sin objeto",
+                        c.nombre,
+                        niv.nivel
+                    );
                 }
                 // Lo principal hasta el 40 es lo que se compra; el Sacro va como alternativa.
                 if niv.nivel <= 40 {
                     for (s, o) in &niv.equipo {
-                        assert!(!g.objetos[o].tramo.starts_with("Sacro"), "{} nivel {} {s}: {} es Sacro", c.nombre, niv.nivel, g.objetos[o].nombre);
+                        assert!(
+                            !g.objetos[o].tramo.starts_with("Sacro"),
+                            "{} nivel {} {s}: {} es Sacro",
+                            c.nombre,
+                            niv.nivel,
+                            g.objetos[o].nombre
+                        );
                     }
                 }
                 for (s, o) in &niv.fabricado {
-                    let t = &g.objetos.get(o).unwrap_or_else(|| panic!("falta el objeto {o}")).tramo;
-                    assert!(niv.nivel >= 30 && (t.starts_with("Sacro") || t == "Fabricado"), "{} nivel {} {s}: {t}", c.nombre, niv.nivel);
+                    let t = &g
+                        .objetos
+                        .get(o)
+                        .unwrap_or_else(|| panic!("falta el objeto {o}"))
+                        .tramo;
+                    assert!(
+                        niv.nivel >= 30 && (t.starts_with("Sacro") || t == "Fabricado"),
+                        "{} nivel {} {s}: {t}",
+                        c.nombre,
+                        niv.nivel
+                    );
                 }
                 for h in &niv.hechizos {
-                    assert!(g.hechizos.contains_key(&h.hechizo) && g.objetos.contains_key(&h.obj), "{} nivel {}", c.nombre, niv.nivel);
+                    assert!(
+                        g.hechizos.contains_key(&h.hechizo) && g.objetos.contains_key(&h.obj),
+                        "{} nivel {}",
+                        c.nombre,
+                        niv.nivel
+                    );
                 }
             }
             // Siempre hay algo que ponerse desde el nivel 1 y la guía tiene filas.
             assert!(c.niveles[0].equipo.contains_key("Cuerpo"), "{}", c.nombre);
-            assert!(filas(c, false, 1).len() > 3 && filas(c, true, 50).len() > 3, "{}", c.nombre);
+            assert!(
+                filas(c, false, 1).len() > 3 && filas(c, true, 50).len() > 3,
+                "{}",
+                c.nombre
+            );
         }
         // Las clases con maná compran hechizos; las otras no.
-        assert!(g.clase(2).unwrap().niveles.iter().any(|n| !n.hechizos.is_empty()));
-        assert!(g.clase(3).unwrap().niveles.iter().all(|n| n.hechizos.is_empty()));
+        assert!(g
+            .clase(2)
+            .unwrap()
+            .niveles
+            .iter()
+            .any(|n| !n.hechizos.is_empty()));
+        assert!(g
+            .clase(3)
+            .unwrap()
+            .niveles
+            .iter()
+            .all(|n| n.hechizos.is_empty()));
         for o in g.objetos.values() {
             assert!(!o.nombre.is_empty());
         }

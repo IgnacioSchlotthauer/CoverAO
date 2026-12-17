@@ -518,6 +518,10 @@ def candidato(i, c, slot, bajo):
         if es_bajos(i) != bajo or defensa_media(i) <= 0:
             return False
     if slot == 'Arma':
+        # D-440: las armas cazadoras (`MataFamilia=`) son para una familia de criaturas; contra
+        # lo demás pegan menos que las de su nivel, así que no son un escalón.
+        if OBJ[i].get('MATAFAMILIA', '').strip():
+            return False
         rol = ROL_ARMA.get(c, 'melee')
         ta = tipo_arma(i)
         if rol == 'baculo':

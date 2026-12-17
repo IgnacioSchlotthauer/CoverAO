@@ -36,8 +36,19 @@ impl VOficio {
 impl App {
     /// Llegó la lista de un oficio: abre (o actualiza) su ventana.
     pub fn abrir_oficio(&mut self, que: u8, recetas: Vec<Receta>) {
-        let cantidad = self.v.oficio.as_ref().filter(|v| v.oficio == que).map(|v| v.cantidad.clone()).unwrap_or_default();
-        self.v.oficio = Some(VOficio { oficio: que, recetas, cantidad, ..Default::default() });
+        let cantidad = self
+            .v
+            .oficio
+            .as_ref()
+            .filter(|v| v.oficio == que)
+            .map(|v| v.cantidad.clone())
+            .unwrap_or_default();
+        self.v.oficio = Some(VOficio {
+            oficio: que,
+            recetas,
+            cantidad,
+            ..Default::default()
+        });
     }
 
     /// Dibuja la ventana del oficio en el estilo de la interfaz elegida.
@@ -58,9 +69,18 @@ impl App {
     }
 
     fn v_oficio(&mut self, clasica: bool) {
-        let Some(mut v) = self.v.oficio.take() else { return };
+        let Some(mut v) = self.v.oficio.take() else {
+            return;
+        };
         let lista: Vec<Construible> = v.recetas.iter().map(Construible::de_receta).collect();
-        let w = Ventana { titulo: v.titulo(), taller: Taller::Oficio, pestana: None, lista: &lista, paneles: &mut v.paneles, cantidad: &mut v.cantidad };
+        let w = Ventana {
+            titulo: v.titulo(),
+            taller: Taller::Oficio,
+            pestana: None,
+            lista: &lista,
+            paneles: &mut v.paneles,
+            cantidad: &mut v.cantidad,
+        };
         if !self.ventana_taller(clasica, w) {
             self.v.oficio = Some(v);
         }
@@ -73,9 +93,15 @@ mod tests {
 
     #[test]
     fn titulos() {
-        let v = VOficio { oficio: oficio::SASTRERIA, ..Default::default() };
+        let v = VOficio {
+            oficio: oficio::SASTRERIA,
+            ..Default::default()
+        };
         assert_eq!(v.titulo(), "Sastrería");
-        let v = VOficio { oficio: oficio::ALQUIMIA, ..Default::default() };
+        let v = VOficio {
+            oficio: oficio::ALQUIMIA,
+            ..Default::default()
+        };
         assert_eq!(v.titulo(), "Alquimia");
     }
 }

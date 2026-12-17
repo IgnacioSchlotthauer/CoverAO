@@ -40,7 +40,17 @@ const OT_ANILLOS: i32 = 47;
 
 /// Se equipa (arma, ropa, casco, escudo, anillo, flechas o nudillos).
 fn se_equipa(tipo: i32) -> bool {
-    matches!(tipo, OT_ARMA | OT_ARMADURA | OT_CASCO | OT_ESCUDO | OT_ANILLO | OT_MUNICION | OT_NUDILLOS | OT_ANILLOS)
+    matches!(
+        tipo,
+        OT_ARMA
+            | OT_ARMADURA
+            | OT_CASCO
+            | OT_ESCUDO
+            | OT_ANILLO
+            | OT_MUNICION
+            | OT_NUDILLOS
+            | OT_ANILLOS
+    )
 }
 
 /// Nombre del tipo de objeto cuando el archivo de datos no lo trae.
@@ -84,23 +94,51 @@ fn nombre_tipo(t: i32) -> &'static str {
 /// Líneas del tooltip: la primera es el título ("Nombre (cantidad)").
 pub fn lineas(it: &Item, info: Option<&ObjInfo>, lugar: Lugar) -> Vec<String> {
     let mut l = Vec::new();
-    let nombre = info.map(|o| o.nombre.as_str()).filter(|n| !n.is_empty()).unwrap_or(&it.nombre);
-    let nombre = if it.nombre.is_empty() { nombre } else { it.nombre.as_str() };
+    let nombre = info
+        .map(|o| o.nombre.as_str())
+        .filter(|n| !n.is_empty())
+        .unwrap_or(&it.nombre);
+    let nombre = if it.nombre.is_empty() {
+        nombre
+    } else {
+        it.nombre.as_str()
+    };
     l.push(if lugar == Lugar::Construir {
         nombre.to_string()
-    } else if it.cantidad > 1 || lugar != Lugar::Tienda { format!("{nombre} ({})", miles(it.cantidad as i64)) } else { nombre.to_string() });
+    } else if it.cantidad > 1 || lugar != Lugar::Tienda {
+        format!("{nombre} ({})", miles(it.cantidad as i64))
+    } else {
+        nombre.to_string()
+    });
     let tipo = info.map(|o| o.tipo).unwrap_or(it.tipo as i32);
-    let tipo_nombre = info.map(|o| o.tipo_nombre.clone()).filter(|t| !t.is_empty()).unwrap_or_else(|| nombre_tipo(tipo).to_string());
+    let tipo_nombre = info
+        .map(|o| o.tipo_nombre.clone())
+        .filter(|t| !t.is_empty())
+        .unwrap_or_else(|| nombre_tipo(tipo).to_string());
     l.push(format!("Tipo: {tipo_nombre}"));
     // Golpe / defensa (del archivo si está; si no, lo que manda el servidor).
-    let (min_hit, max_hit) = info.map(|o| (o.min_hit, o.max_hit)).filter(|h| h.1 > 0).unwrap_or((it.min_hit as i32, it.max_hit as i32));
-    if max_hit > 0 && matches!(tipo, OT_ARMA | OT_MUNICION | OT_NUDILLOS) || (max_hit > 0 && info.is_none()) {
+    let (min_hit, max_hit) = info
+        .map(|o| (o.min_hit, o.max_hit))
+        .filter(|h| h.1 > 0)
+        .unwrap_or((it.min_hit as i32, it.max_hit as i32));
+    if max_hit > 0 && matches!(tipo, OT_ARMA | OT_MUNICION | OT_NUDILLOS)
+        || (max_hit > 0 && info.is_none())
+    {
         l.push(format!("Golpe: {min_hit}/{max_hit}"));
     }
-    let (min_def, max_def) = info.map(|o| (o.min_def, o.max_def)).filter(|d| d.1 > 0).unwrap_or((it.def as i32, it.def as i32));
+    let (min_def, max_def) = info
+        .map(|o| (o.min_def, o.max_def))
+        .filter(|d| d.1 > 0)
+        .unwrap_or((it.def as i32, it.def as i32));
     let defensa = matches!(tipo, OT_ARMADURA | OT_CASCO | OT_ESCUDO);
-    if (max_def > 0 && (defensa || matches!(tipo, OT_ANILLO | OT_ANILLOS) || info.is_none())) || (defensa && info.is_some() && max_def == 0) {
-        l.push(if min_def == max_def { format!("Defensa: {max_def}") } else { format!("Defensa: {min_def}/{max_def}") });
+    if (max_def > 0 && (defensa || matches!(tipo, OT_ANILLO | OT_ANILLOS) || info.is_none()))
+        || (defensa && info.is_some() && max_def == 0)
+    {
+        l.push(if min_def == max_def {
+            format!("Defensa: {max_def}")
+        } else {
+            format!("Defensa: {min_def}/{max_def}")
+        });
     }
     if let Some(o) = info {
         let efecto = o.efecto.trim();
@@ -124,7 +162,10 @@ pub fn lineas(it: &Item, info: Option<&ObjInfo>, lugar: Lugar) -> Vec<String> {
             l.push(format!("Nivel mínimo: {}", o.nivel));
         }
         if !o.clases_prohibidas.is_empty() {
-            l.push(format!("No lo pueden usar: {}", o.clases_prohibidas.join(", ")));
+            l.push(format!(
+                "No lo pueden usar: {}",
+                o.clases_prohibidas.join(", ")
+            ));
         } else if equipa {
             l.push("Clases: todas".to_string());
         }
@@ -145,13 +186,19 @@ pub fn lineas(it: &Item, info: Option<&ObjInfo>, lugar: Lugar) -> Vec<String> {
         }
     }
     match lugar {
-        Lugar::Tienda if it.precio > 0.0 => l.push(format!("Precio: {} monedas", miles(it.precio.round() as i64))),
+        Lugar::Tienda if it.precio > 0.0 => l.push(format!(
+            "Precio: {} monedas",
+            miles(it.precio.round() as i64)
+        )),
         Lugar::Construir => {}
         _ => {
             if let Some(v) = info.map(|o| o.valor).filter(|v| *v > 0) {
                 l.push(format!("Valor: {} monedas", miles(v)));
             } else if it.precio > 0.0 {
-                l.push(format!("Valor: {} monedas", miles(it.precio.round() as i64)));
+                l.push(format!(
+                    "Valor: {} monedas",
+                    miles(it.precio.round() as i64)
+                ));
             }
         }
     }
@@ -176,7 +223,9 @@ pub fn buscar<'a>(datos: Option<&'a DatosJuego>, it: &Item) -> Option<&'a ObjInf
     if it.nombre.is_empty() {
         return None;
     }
-    d.objetos.values().find(|o| o.nombre.eq_ignore_ascii_case(&it.nombre))
+    d.objetos
+        .values()
+        .find(|o| o.nombre.eq_ignore_ascii_case(&it.nombre))
 }
 
 #[cfg(test)]
@@ -184,7 +233,16 @@ mod tests {
     use super::*;
 
     fn espada() -> Item {
-        Item { obj: 2, nombre: "Espada Larga".into(), cantidad: 1, tipo: 2, min_hit: 4, max_hit: 8, puede_usar: true, ..Default::default() }
+        Item {
+            obj: 2,
+            nombre: "Espada Larga".into(),
+            cantidad: 1,
+            tipo: 2,
+            min_hit: 4,
+            max_hit: 8,
+            puede_usar: true,
+            ..Default::default()
+        }
     }
 
     #[test]
@@ -193,7 +251,14 @@ mod tests {
         assert_eq!(l[0], "Espada Larga (1)");
         assert!(l.contains(&"Tipo: Arma".to_string()));
         assert!(l.contains(&"Golpe: 4/8".to_string()));
-        let mut casco = Item { nombre: "Casco".into(), cantidad: 1, tipo: 17, def: 3, puede_usar: false, ..Default::default() };
+        let mut casco = Item {
+            nombre: "Casco".into(),
+            cantidad: 1,
+            tipo: 17,
+            def: 3,
+            puede_usar: false,
+            ..Default::default()
+        };
         casco.precio = 120.0;
         let l = lineas(&casco, None, Lugar::Inventario);
         assert!(l.contains(&"Defensa: 3".to_string()), "{l:?}");
@@ -225,14 +290,36 @@ mod tests {
             ]
         );
         // Sin número de objeto se busca por nombre; en la tienda va el precio del comerciante.
-        let pocion = Item { nombre: "Poción Roja".into(), cantidad: 1, tipo: 11, precio: 25.0, ..Default::default() };
+        let pocion = Item {
+            nombre: "Poción Roja".into(),
+            cantidad: 1,
+            tipo: 11,
+            precio: 25.0,
+            ..Default::default()
+        };
         let l = lineas(&pocion, buscar(Some(&d), &pocion), Lugar::Tienda);
-        assert_eq!(l, vec!["Poción Roja", "Tipo: Poción", "Efecto: Cura 30 de vida", "Precio: 25 monedas"]);
+        assert_eq!(
+            l,
+            vec![
+                "Poción Roja",
+                "Tipo: Poción",
+                "Efecto: Cura 30 de vida",
+                "Precio: 25 monedas"
+            ]
+        );
         // En la lista del herrero: sin cantidad ni precio.
         let l = lineas(&it, buscar(Some(&d), &it), Lugar::Construir);
         assert_eq!(
             l,
-            vec!["Espada Larga", "Tipo: Arma", "Golpe: 4/8", "Nivel: desde 5, sin nivel máximo", "No lo pueden usar: Mago, Druida", "", "Una espada."]
+            vec![
+                "Espada Larga",
+                "Tipo: Arma",
+                "Golpe: 4/8",
+                "Nivel: desde 5, sin nivel máximo",
+                "No lo pueden usar: Mago, Druida",
+                "",
+                "Una espada."
+            ]
         );
     }
 
@@ -250,7 +337,12 @@ mod tests {
         )
         .unwrap();
         let ver = |obj: i16, lugar| {
-            let it = Item { obj, cantidad: 1, puede_usar: true, ..Default::default() };
+            let it = Item {
+                obj,
+                cantidad: 1,
+                puede_usar: true,
+                ..Default::default()
+            };
             lineas(&it, buscar(Some(&d), &it), lugar)
         };
         assert_eq!(
@@ -266,14 +358,31 @@ mod tests {
             ]
         );
         let cota = ver(499, Lugar::Inventario);
-        assert!(cota.contains(&"Clases: todas".to_string()) && cota.contains(&"Sólo mujer".to_string()), "{cota:?}");
-        assert!(cota.contains(&"Razas: Humano, Elfo, Drow y Orco".to_string()), "{cota:?}");
+        assert!(
+            cota.contains(&"Clases: todas".to_string()) && cota.contains(&"Sólo mujer".to_string()),
+            "{cota:?}"
+        );
+        assert!(
+            cota.contains(&"Razas: Humano, Elfo, Drow y Orco".to_string()),
+            "{cota:?}"
+        );
         let baculo = ver(1611, Lugar::Inventario);
-        assert!(baculo.contains(&"Golpe: 18/22".to_string()) && baculo.contains(&"Daño mágico: +5".to_string()), "{baculo:?}");
+        assert!(
+            baculo.contains(&"Golpe: 18/22".to_string())
+                && baculo.contains(&"Daño mágico: +5".to_string()),
+            "{baculo:?}"
+        );
         let nudillos = ver(686, Lugar::Inventario);
         assert!(nudillos.contains(&"Golpe: 1/5".to_string()), "{nudillos:?}");
-        assert!(nudillos.contains(&"Nivel: desde 1, sin nivel máximo".to_string()), "{nudillos:?}");
+        assert!(
+            nudillos.contains(&"Nivel: desde 1, sin nivel máximo".to_string()),
+            "{nudillos:?}"
+        );
         let tunica = ver(1090, Lugar::Inventario);
-        assert!(tunica.contains(&"Resistencia mágica: +15".to_string()) && tunica.contains(&"Facción: Milicia".to_string()), "{tunica:?}");
+        assert!(
+            tunica.contains(&"Resistencia mágica: +15".to_string())
+                && tunica.contains(&"Facción: Milicia".to_string()),
+            "{tunica:?}"
+        );
     }
 }

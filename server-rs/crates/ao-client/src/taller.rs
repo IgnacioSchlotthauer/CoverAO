@@ -41,7 +41,11 @@ pub struct Construible {
 }
 
 fn material(obj: i16, nombre: &str, cantidad: i16) -> Option<Material> {
-    (cantidad > 0).then(|| Material { obj, nombre: nombre.to_string(), cantidad: cantidad as i64 })
+    (cantidad > 0).then(|| Material {
+        obj,
+        nombre: nombre.to_string(),
+        cantidad: cantidad as i64,
+    })
 }
 
 impl Construible {
@@ -52,18 +56,34 @@ impl Construible {
             material(LINGOTE_PLATA, "Lingote de plata", s.ling_p),
             material(LINGOTE_ORO, "Lingote de oro", s.ling_o),
         ];
-        Self { obj: s.index, nombre: s.name.clone(), materiales: materiales.into_iter().flatten().collect() }
+        Self {
+            obj: s.index,
+            nombre: s.name.clone(),
+            materiales: materiales.into_iter().flatten().collect(),
+        }
     }
 
     /// Un objeto del carpintero (`CarpenterObjects`).
     pub fn de_carpinteria(s: &CarpItem) -> Self {
-        Self { obj: s.index, nombre: s.name.clone(), materiales: material(LENA, "Leña", s.madera).into_iter().collect() }
+        Self {
+            obj: s.index,
+            nombre: s.name.clone(),
+            materiales: material(LENA, "Leña", s.madera).into_iter().collect(),
+        }
     }
 
     /// Una receta de alquimia o sastrería (`PaqueteExtra::RecetasOficio`).
     pub fn de_receta(rc: &Receta) -> Self {
-        let materiales = rc.materiales.iter().filter_map(|m| material(m.obj, &m.nombre, m.cantidad)).collect();
-        Self { obj: rc.index, nombre: rc.nombre.clone(), materiales }
+        let materiales = rc
+            .materiales
+            .iter()
+            .filter_map(|m| material(m.obj, &m.nombre, m.cantidad))
+            .collect();
+        Self {
+            obj: rc.index,
+            nombre: rc.nombre.clone(),
+            materiales,
+        }
     }
 
     /// "10 Lingote de hierro, 2 Lingote de plata" (para la ayuda).
@@ -71,7 +91,11 @@ impl Construible {
         if self.materiales.is_empty() {
             return "nada".into();
         }
-        self.materiales.iter().map(|m| format!("{} {}", m.cantidad, m.nombre)).collect::<Vec<_>>().join(", ")
+        self.materiales
+            .iter()
+            .map(|m| format!("{} {}", m.cantidad, m.nombre))
+            .collect::<Vec<_>>()
+            .join(", ")
     }
 }
 
@@ -87,7 +111,10 @@ pub fn disponibles(items: &[Item]) -> HashMap<i16, i64> {
 /// Para cada material, si alcanza con lo `disponible` para fabricar `veces` unidades (un
 /// conteo de [`disponibles`]: hoy el inventario; a futuro, inventario más bóveda).
 pub fn alcanza(materiales: &[Material], veces: u32, disponible: &HashMap<i16, i64>) -> Vec<bool> {
-    materiales.iter().map(|m| disponible.get(&m.obj).copied().unwrap_or(0) >= m.cantidad * veces.max(1) as i64).collect()
+    materiales
+        .iter()
+        .map(|m| disponible.get(&m.obj).copied().unwrap_or(0) >= m.cantidad * veces.max(1) as i64)
+        .collect()
 }
 
 /// Columnas y filas de la grilla de lo que se construye y de la de materiales.
@@ -139,7 +166,8 @@ impl App {
         self.ui.borde(caja, ui::C_BORDE_OSCURO);
         let w = self.ui.ancho_texto_ex(titulo, 12.0, true);
         self.ui.rect(r(a.x + 8.0, a.y, w + 8.0, 13.0), ui::C_FONDO2);
-        self.ui.texto_ex(titulo, a.x + 12.0, a.y, 12.0, ui::C_TITULO, true);
+        self.ui
+            .texto_ex(titulo, a.x + 12.0, a.y, 12.0, ui::C_TITULO, true);
     }
 
     /// Gráfico de un objeto: el del inventario si lo tiene encima, si no el de los datos del
@@ -148,13 +176,22 @@ impl App {
         if let Some(it) = self.inv.iter().find(|it| it.obj == obj && it.grh > 0) {
             return it.grh as i32;
         }
-        self.datos_juego().and_then(|d| d.objeto(obj as i32).map(|o| o.grh)).unwrap_or(0)
+        self.datos_juego()
+            .and_then(|d| d.objeto(obj as i32).map(|o| o.grh))
+            .unwrap_or(0)
     }
 
     /// Dibuja los dos paneles con la esquina de arriba a la izquierda en (`x`, `y`); los
     /// materiales se muestran para fabricar `veces` unidades (la cantidad de la ventana).
     /// Devuelve el índice de `lista` que recibió doble clic (fabricar uno).
-    pub fn paneles_taller(&mut self, x: f32, y: f32, lista: &[Construible], veces: u32, p: &mut Paneles) -> Option<usize> {
+    pub fn paneles_taller(
+        &mut self,
+        x: f32,
+        y: f32,
+        lista: &[Construible],
+        veces: u32,
+        p: &mut Paneles,
+    ) -> Option<usize> {
         let veces = veces.max(1);
         if p.sel.is_some_and(|i| i >= lista.len()) {
             p.sel = None;
@@ -163,7 +200,14 @@ impl App {
         // Izquierda: lo que se puede construir.
         let izq = r(x, y, ANCHO_PANEL, ALTO_PANEL);
         self.marco_taller(izq, "Construir");
-        let g = self.grilla(izq.x + 10.0, izq.y + 16.0, COLS, FILAS, lista.len(), &mut p.scroll);
+        let g = self.grilla(
+            izq.x + 10.0,
+            izq.y + 16.0,
+            COLS,
+            FILAS,
+            lista.len(),
+            &mut p.scroll,
+        );
         for &(i, c) in &g.celdas {
             let grh = self.grh_objeto(lista[i].obj);
             self.casillero(c, grh, &lista[i].nombre, None, None, p.sel == Some(i));
@@ -186,9 +230,23 @@ impl App {
         if lista.is_empty() {
             let t = "Tu skill todavía no te deja fabricar nada.";
             let lineas = self.ui.envolver(t, ANCHO_PANEL - 30.0, 11.0);
-            self.ui.rect(r(izq.x + 10.0, izq.y + 84.0, ANCHO_PANEL - 20.0, lineas.len() as f32 * 14.0 + 10.0), Color::new(0.0, 0.0, 0.0, 0.85));
+            self.ui.rect(
+                r(
+                    izq.x + 10.0,
+                    izq.y + 84.0,
+                    ANCHO_PANEL - 20.0,
+                    lineas.len() as f32 * 14.0 + 10.0,
+                ),
+                Color::new(0.0, 0.0, 0.0, 0.85),
+            );
             for (k, l) in lineas.iter().enumerate() {
-                self.ui.texto_centrado(l, izq.x + ANCHO_PANEL / 2.0, izq.y + 90.0 + k as f32 * 14.0, 11.0, ui::C_TEXTO);
+                self.ui.texto_centrado(
+                    l,
+                    izq.x + ANCHO_PANEL / 2.0,
+                    izq.y + 90.0 + k as f32 * 14.0,
+                    11.0,
+                    ui::C_TEXTO,
+                );
             }
         }
 
@@ -196,9 +254,19 @@ impl App {
         let der = r(x + ANCHO_PANEL + SEPARACION, y, ANCHO_PANEL, ALTO_PANEL);
         self.marco_taller(der, "Materiales");
         let Some(c) = p.sel.and_then(|i| lista.get(i)).cloned() else {
-            let lineas = self.ui.envolver("Elegí en la grilla de la izquierda qué querés construir.", ANCHO_PANEL - 30.0, 11.0);
+            let lineas = self.ui.envolver(
+                "Elegí en la grilla de la izquierda qué querés construir.",
+                ANCHO_PANEL - 30.0,
+                11.0,
+            );
             for (k, l) in lineas.iter().enumerate() {
-                self.ui.texto_centrado(l, der.x + ANCHO_PANEL / 2.0, der.y + 90.0 + k as f32 * 14.0, 11.0, texto);
+                self.ui.texto_centrado(
+                    l,
+                    der.x + ANCHO_PANEL / 2.0,
+                    der.y + 90.0 + k as f32 * 14.0,
+                    11.0,
+                    texto,
+                );
             }
             return doble;
         };
@@ -218,47 +286,122 @@ impl App {
         let tx = celda.x + celda.w + 6.0;
         let tw = der.x + der.w - 8.0 - tx;
         let mut ty = celda.y;
-        for l in self.ui.envolver_ex(&c.nombre, tw, 11.0, true).iter().take(2) {
-            self.ui.texto_ex(l, tx, ty, 11.0, if self.ui.windows { BLACK } else { ui::C_TITULO }, true);
+        for l in self
+            .ui
+            .envolver_ex(&c.nombre, tw, 11.0, true)
+            .iter()
+            .take(2)
+        {
+            self.ui.texto_ex(
+                l,
+                tx,
+                ty,
+                11.0,
+                if self.ui.windows { BLACK } else { ui::C_TITULO },
+                true,
+            );
             ty += 13.0;
         }
-        let efecto = self.datos_juego().and_then(|d| d.objeto(c.obj as i32).map(|o| o.efecto.clone())).unwrap_or_default();
+        let efecto = self
+            .datos_juego()
+            .and_then(|d| d.objeto(c.obj as i32).map(|o| o.efecto.clone()))
+            .unwrap_or_default();
         if !efecto.is_empty() && ty < celda.y + 30.0 {
             let e = self.ui.acortar(&efecto, tw, 10.0);
-            self.ui.texto(&e, tx, ty, 10.0, if self.ui.windows { BLACK } else { ui::C_GRIS });
+            self.ui.texto(
+                &e,
+                tx,
+                ty,
+                10.0,
+                if self.ui.windows { BLACK } else { ui::C_GRIS },
+            );
         }
         // Materiales.
         let disp = self.materiales_disponibles();
         let ok = alcanza(&c.materiales, veces, &disp);
         let gy = celda.y + grilla::LADO + 10.0;
-        let cuesta = if veces == 1 { "Cuesta (por unidad):".to_string() } else { format!("Cuesta (para {veces}):") };
-        self.ui.texto_ex(&cuesta, der.x + 10.0, gy - 1.0, 10.0, texto, true);
-        let gm = self.grilla(der.x + 10.0, gy + 12.0, COLS, FILAS_MAT, c.materiales.len(), &mut p.scroll_mat);
+        let cuesta = if veces == 1 {
+            "Cuesta (por unidad):".to_string()
+        } else {
+            format!("Cuesta (para {veces}):")
+        };
+        self.ui
+            .texto_ex(&cuesta, der.x + 10.0, gy - 1.0, 10.0, texto, true);
+        let gm = self.grilla(
+            der.x + 10.0,
+            gy + 12.0,
+            COLS,
+            FILAS_MAT,
+            c.materiales.len(),
+            &mut p.scroll_mat,
+        );
         for &(i, cel) in &gm.celdas {
             let m = &c.materiales[i];
             let grh = self.grh_objeto(m.obj);
             let col = if ok[i] { grilla::BLANCO } else { grilla::ROJO };
-            self.casillero(cel, grh, &m.nombre, Some((&(m.cantidad * veces as i64).to_string(), col)), None, false);
+            self.casillero(
+                cel,
+                grh,
+                &m.nombre,
+                Some((&(m.cantidad * veces as i64).to_string(), col)),
+                None,
+                false,
+            );
         }
         if let Some(i) = gm.encima {
             let m = &c.materiales[i];
-            let nombre = self.datos_juego().and_then(|d| d.objeto(m.obj as i32).map(|o| o.nombre.clone())).filter(|n| !n.is_empty()).unwrap_or_else(|| m.nombre.clone());
+            let nombre = self
+                .datos_juego()
+                .and_then(|d| d.objeto(m.obj as i32).map(|o| o.nombre.clone()))
+                .filter(|n| !n.is_empty())
+                .unwrap_or_else(|| m.nombre.clone());
             let hay = disp.get(&m.obj).copied().unwrap_or(0);
             let total = m.cantidad * veces as i64;
-            let falta = if ok[i] { String::new() } else { format!(" (te faltan {})", total - hay) };
-            let para = if veces == 1 { String::new() } else { format!(" para {veces}") };
-            self.ui.ayuda = Some(format!("{nombre}\nNecesitás {total}{para} y tenés {hay} en el inventario{falta}."));
+            let falta = if ok[i] {
+                String::new()
+            } else {
+                format!(" (te faltan {})", total - hay)
+            };
+            let para = if veces == 1 {
+                String::new()
+            } else {
+                format!(" para {veces}")
+            };
+            self.ui.ayuda = Some(format!(
+                "{nombre}\nNecesitás {total}{para} y tenés {hay} en el inventario{falta}."
+            ));
         }
         if c.materiales.is_empty() {
-            self.ui.texto("No necesita materiales.", der.x + 12.0, gy + 24.0, 11.0, texto);
+            self.ui.texto(
+                "No necesita materiales.",
+                der.x + 12.0,
+                gy + 24.0,
+                11.0,
+                texto,
+            );
         }
         // Referencia de los colores.
         let ly = gy + 12.0 + FILAS_MAT as f32 * grilla::LADO + 8.0;
-        let (blanco, rojo) = if self.ui.windows { (Color::from_rgba(0, 0, 0, 255), Color::from_rgba(200, 0, 0, 255)) } else { (grilla::BLANCO, grilla::ROJO) };
-        let lx = der.x + 14.0 + self.ui.ancho_texto_ex("Blanco:", 10.0, true).max(self.ui.ancho_texto_ex("Rojo:", 10.0, true));
-        self.ui.texto_ex("Blanco:", der.x + 10.0, ly, 10.0, blanco, true);
-        self.ui.texto("lo tenés en el inventario.", lx, ly, 10.0, texto);
-        self.ui.texto_ex("Rojo:", der.x + 10.0, ly + 13.0, 10.0, rojo, true);
+        let (blanco, rojo) = if self.ui.windows {
+            (
+                Color::from_rgba(0, 0, 0, 255),
+                Color::from_rgba(200, 0, 0, 255),
+            )
+        } else {
+            (grilla::BLANCO, grilla::ROJO)
+        };
+        let lx = der.x
+            + 14.0
+            + self
+                .ui
+                .ancho_texto_ex("Blanco:", 10.0, true)
+                .max(self.ui.ancho_texto_ex("Rojo:", 10.0, true));
+        self.ui
+            .texto_ex("Blanco:", der.x + 10.0, ly, 10.0, blanco, true);
+        self.ui
+            .texto("lo tenés en el inventario.", lx, ly, 10.0, texto);
+        self.ui
+            .texto_ex("Rojo:", der.x + 10.0, ly + 13.0, 10.0, rojo, true);
         self.ui.texto("no te alcanza.", lx, ly + 13.0, 10.0, texto);
         doble
     }
@@ -290,14 +433,26 @@ impl App {
     /// herrería, los dos paneles, *Salir*/*Cerrar*, la cantidad y *Construir* (*Detener* con una
     /// tanda en curso). Devuelve `true` si hay que cerrarla.
     pub fn ventana_taller(&mut self, clasica: bool, v: Ventana) -> bool {
-        let Ventana { titulo, taller, pestana, lista, paneles, cantidad } = v;
+        let Ventana {
+            titulo,
+            taller,
+            pestana,
+            lista,
+            paneles,
+            cantidad,
+        } = v;
         let tabs = if pestana.is_some() { 30.0 } else { 0.0 };
         let w = ANCHO + 16.0;
         let a = if clasica {
             crate::clasica_ventanas::centrado(w, 8.0 + tabs + ALTO + 8.0 + 29.0 + 8.0)
         } else {
             let h = 32.0 + tabs + ALTO + 62.0;
-            r(((800.0 - w) / 2.0).round(), ((600.0 - h) / 2.0).round(), w, h)
+            r(
+                ((800.0 - w) / 2.0).round(),
+                ((600.0 - h) / 2.0).round(),
+                w,
+                h,
+            )
         };
         if self.ventana(a, titulo) {
             return true;
@@ -308,7 +463,14 @@ impl App {
                 let b = r(a.x + 8.0 + i as f32 * 122.0, y0, 116.0, 24.0);
                 if *t == i {
                     // La pestaña elegida queda marcada.
-                    self.ui.rect(r(b.x - 2.0, b.y - 2.0, b.w + 4.0, b.h + 4.0), if self.ui.windows { Color::from_rgba(0, 0, 128, 255) } else { ui::C_BORDE });
+                    self.ui.rect(
+                        r(b.x - 2.0, b.y - 2.0, b.w + 4.0, b.h + 4.0),
+                        if self.ui.windows {
+                            Color::from_rgba(0, 0, 128, 255)
+                        } else {
+                            ui::C_BORDE
+                        },
+                    );
                 }
                 if self.ui.boton(b, nombre) && *t != i {
                     *t = i;
@@ -337,7 +499,11 @@ impl App {
                 paneles.teclado = true;
             }
         }
-        let enter = flechas && paneles.teclado && paneles.sel.is_some() && self.fabricacion.is_none() && self.enter_lista();
+        let enter = flechas
+            && paneles.teclado
+            && paneles.sel.is_some()
+            && self.fabricacion.is_none()
+            && self.enter_lista();
         let sel_antes = paneles.sel;
         let veces = crate::fabricar::cantidad(cantidad);
         let doble = self.paneles_taller(a.x + 8.0, y0 + tabs, lista, veces, paneles);
@@ -351,18 +517,39 @@ impl App {
             if self.ui.boton(r(a.x + 8.0, by, 100.0, 29.0), "Salir") {
                 return true;
             }
-            let p = self.construir_n(a, r(a.x + 112.0, by, 52.0, 29.0), r(a.x + 168.0, by, 114.0, 29.0), cantidad, hay_sel);
+            let p = self.construir_n(
+                a,
+                r(a.x + 112.0, by, 52.0, 29.0),
+                r(a.x + 168.0, by, 114.0, 29.0),
+                cantidad,
+                hay_sel,
+            );
             // C-198: cantidades rápidas a la derecha de *Construir*.
             if self.fabricacion.is_none() {
-                self.botones_cantidad(r(a.x + 290.0, by + 4.0, a.w - 298.0, 21.0), cantidad, None, 999, false);
+                self.botones_cantidad(
+                    r(a.x + 290.0, by + 4.0, a.w - 298.0, 21.0),
+                    cantidad,
+                    None,
+                    999,
+                    false,
+                );
             }
             p
         } else {
-            if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0), "Cerrar") {
+            if self.ui.boton(
+                r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0),
+                "Cerrar",
+            ) {
                 return true;
             }
             if self.fabricacion.is_none() {
-                self.botones_cantidad(r(a.x + 172.0, a.y + a.h - 64.0, 160.0, 20.0), cantidad, None, 999, false);
+                self.botones_cantidad(
+                    r(a.x + 172.0, a.y + a.h - 64.0, 160.0, 20.0),
+                    cantidad,
+                    None,
+                    999,
+                    false,
+                );
             }
             self.construir_n_nueva(a, cantidad, hay_sel)
         };
@@ -385,43 +572,102 @@ mod tests {
     use ao_protocol::extra::MaterialReceta;
 
     fn item(obj: i16, cantidad: i32) -> Item {
-        Item { obj, nombre: "x".into(), cantidad, ..Default::default() }
+        Item {
+            obj,
+            nombre: "x".into(),
+            cantidad,
+            ..Default::default()
+        }
     }
 
     #[test]
     fn materiales_de_cada_oficio() {
-        let espada = SmithItem { name: "Espada Larga".into(), ling_h: 10, ling_p: 0, ling_o: 2, index: 129 };
+        let espada = SmithItem {
+            name: "Espada Larga".into(),
+            ling_h: 10,
+            ling_p: 0,
+            ling_o: 2,
+            index: 129,
+        };
         let c = Construible::de_herreria(&espada);
-        assert_eq!(c.materiales.iter().map(|m| (m.obj, m.cantidad)).collect::<Vec<_>>(), vec![(LINGOTE_HIERRO, 10), (LINGOTE_ORO, 2)]);
+        assert_eq!(
+            c.materiales
+                .iter()
+                .map(|m| (m.obj, m.cantidad))
+                .collect::<Vec<_>>(),
+            vec![(LINGOTE_HIERRO, 10), (LINGOTE_ORO, 2)]
+        );
         assert_eq!(c.necesita(), "10 Lingote de hierro, 2 Lingote de oro");
-        let flecha = CarpItem { name: "Flecha".into(), madera: 3, index: 553 };
-        assert_eq!(Construible::de_carpinteria(&flecha).materiales, vec![Material { obj: LENA, nombre: "Leña".into(), cantidad: 3 }]);
+        let flecha = CarpItem {
+            name: "Flecha".into(),
+            madera: 3,
+            index: 553,
+        };
+        assert_eq!(
+            Construible::de_carpinteria(&flecha).materiales,
+            vec![Material {
+                obj: LENA,
+                nombre: "Leña".into(),
+                cantidad: 3
+            }]
+        );
         let rc = Receta {
             index: 519,
             nombre: "Túnica Dorada".into(),
             materiales: vec![
-                MaterialReceta { obj: 414, nombre: "Piel de Lobo".into(), cantidad: 700 },
-                MaterialReceta { obj: 415, nombre: "Piel de Oso Pardo".into(), cantidad: 350 },
+                MaterialReceta {
+                    obj: 414,
+                    nombre: "Piel de Lobo".into(),
+                    cantidad: 700,
+                },
+                MaterialReceta {
+                    obj: 415,
+                    nombre: "Piel de Oso Pardo".into(),
+                    cantidad: 350,
+                },
             ],
         };
-        assert_eq!(Construible::de_receta(&rc).necesita(), "700 Piel de Lobo, 350 Piel de Oso Pardo");
+        assert_eq!(
+            Construible::de_receta(&rc).necesita(),
+            "700 Piel de Lobo, 350 Piel de Oso Pardo"
+        );
     }
 
     #[test]
     fn blanco_si_alcanza_rojo_si_no() {
-        let espada = Construible::de_herreria(&SmithItem { name: "Espada".into(), ling_h: 10, ling_p: 5, ling_o: 1, index: 1 });
+        let espada = Construible::de_herreria(&SmithItem {
+            name: "Espada".into(),
+            ling_h: 10,
+            ling_p: 5,
+            ling_o: 1,
+            index: 1,
+        });
         // Dos casilleros de hierro se suman; la plata no alcanza; no hay oro.
-        let inv = vec![item(LINGOTE_HIERRO, 6), item(LINGOTE_PLATA, 4), item(LINGOTE_HIERRO, 4), Item::default()];
+        let inv = vec![
+            item(LINGOTE_HIERRO, 6),
+            item(LINGOTE_PLATA, 4),
+            item(LINGOTE_HIERRO, 4),
+            Item::default(),
+        ];
         let disp = disponibles(&inv);
         assert_eq!(disp.get(&LINGOTE_HIERRO), Some(&10));
-        assert_eq!(alcanza(&espada.materiales, 1, &disp), vec![true, false, false]);
+        assert_eq!(
+            alcanza(&espada.materiales, 1, &disp),
+            vec![true, false, false]
+        );
         // Para fabricar dos ya no alcanza el hierro.
-        assert_eq!(alcanza(&espada.materiales, 2, &disp), vec![false, false, false]);
+        assert_eq!(
+            alcanza(&espada.materiales, 2, &disp),
+            vec![false, false, false]
+        );
         // A futuro: con lo de la bóveda sumado al conteo.
         let mut con_boveda = disp.clone();
         for (k, v) in disponibles(&[item(LINGOTE_PLATA, 1), item(LINGOTE_ORO, 1)]) {
             *con_boveda.entry(k).or_insert(0) += v;
         }
-        assert_eq!(alcanza(&espada.materiales, 1, &con_boveda), vec![true, true, true]);
+        assert_eq!(
+            alcanza(&espada.materiales, 1, &con_boveda),
+            vec![true, true, true]
+        );
     }
 }

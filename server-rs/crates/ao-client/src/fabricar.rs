@@ -40,7 +40,11 @@ impl Fabricacion {
     }
     /// Texto para la ventana: "Fabricando 3 de 10".
     pub fn estado(&self) -> String {
-        format!("Fabricando {} de {}", self.mandados.min(self.total), self.total)
+        format!(
+            "Fabricando {} de {}",
+            self.mandados.min(self.total),
+            self.total
+        )
     }
 }
 
@@ -69,7 +73,13 @@ impl App {
             self.fabricacion = None;
             return;
         }
-        self.consola(format!("Comenzás a fabricar {total} {nombre}."), rgb(0, 200, 200), true, false, Canal::Chat);
+        self.consola(
+            format!("Comenzás a fabricar {total} {nombre}."),
+            rgb(0, 200, 200),
+            true,
+            false,
+            Canal::Chat,
+        );
         self.fabricacion = Some(Fabricacion {
             carpinteria,
             item,
@@ -91,14 +101,20 @@ impl App {
     /// Corta la tanda en curso (con un aviso en la consola).
     pub fn detener_fabricacion(&mut self, motivo: &str) {
         if let Some(f) = self.fabricacion.take() {
-            let t = format!("Fabricación detenida ({} de {}){motivo}.", f.mandados.min(f.total), f.total);
+            let t = format!(
+                "Fabricación detenida ({} de {}){motivo}.",
+                f.mandados.min(f.total),
+                f.total
+            );
             self.consola(t, rgb(0, 200, 200), true, false, Canal::Chat);
         }
     }
 
     /// Cada cuadro: manda el próximo pedido de la tanda.
     pub fn atender_fabricacion(&mut self) {
-        let Some(f) = self.fabricacion.clone() else { return };
+        let Some(f) = self.fabricacion.clone() else {
+            return;
+        };
         if get_time() < f.proximo {
             return;
         }
@@ -112,11 +128,21 @@ impl App {
         }
         if f.restantes() == 0 {
             self.fabricacion = None;
-            self.consola(format!("Terminaste de fabricar {} {}.", f.total, f.nombre), rgb(0, 200, 200), true, false, Canal::Chat);
+            self.consola(
+                format!("Terminaste de fabricar {} {}.", f.total, f.nombre),
+                rgb(0, 200, 200),
+                true,
+                false,
+                Canal::Chat,
+            );
             return;
         }
         self.mandar_fabricar(f.carpinteria, f.item);
-        self.fabricacion = Some(Fabricacion { mandados: f.mandados + 1, proximo: get_time() + INTERVALO, ..f });
+        self.fabricacion = Some(Fabricacion {
+            mandados: f.mandados + 1,
+            proximo: get_time() + INTERVALO,
+            ..f
+        });
     }
 
     /// Mensajes de la consola que importan a lo que está en curso (fabricar, cambiar la
@@ -155,7 +181,14 @@ mod tests {
 
     #[test]
     fn estado() {
-        let f = Fabricacion { carpinteria: false, item: 1, nombre: "Espada".into(), total: 10, mandados: 3, proximo: 0.0 };
+        let f = Fabricacion {
+            carpinteria: false,
+            item: 1,
+            nombre: "Espada".into(),
+            total: 10,
+            mandados: 3,
+            proximo: 0.0,
+        };
         assert_eq!(f.restantes(), 7);
         assert_eq!(f.estado(), "Fabricando 3 de 10");
     }

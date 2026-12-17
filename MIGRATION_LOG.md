@@ -4722,3 +4722,480 @@ El dueño reportó que Apocalipsis le pegaba a dos criaturas a la vez. En el VB6
 25 no tiene área; el área apareció al respetar ese campo con D-145. Se borran
 `HechizoDeArea=1` y `AreaEfecto=4` de `[HECHIZO25]` en `datos-editados/Dat/Hechizos.dat` y la
 `Desc` pasa a "Causa 80 a 85 puntos de daño.". Daño, maná y skill no cambian.
+
+## D-436 — Sonidos propios para hechizos (ElevenLabs)
+
+El dueño aprobó los sonidos generados con ElevenLabs ("Muy buenos"). Se generaron 25 más
+(además de las tres muestras: hielo, curar, invocar) y 28 hechizos/grupos tienen sonido propio
+en el cliente nuevo. Lista completa, prompts y criterio en `docs-migracion/SONIDOS-NUEVOS.md`.
+
+- **Qué se cambió** (`WAV=` en `datos-editados/Dat/Hechizos.dat`, 43 líneas): los de hielo
+  (Dardo de escarcha 103, Cometa de hielo 106 y Lanza de hielo 142 sonaban a fuego, `WAV=83`),
+  Dardo de hueso (109, también fuego), Curar veneno (1), Invisibilidad arcana (102), Paralizar
+  (9) y Mirada penetrante (81) (sonaban a Envenenar), Detectar y Remover invisibilidad (62, 99;
+  el 82 es el de comer manzana), Ceguera, Estupidez, Torpeza, Fuerza y Debilidad (30, 31, 19,
+  20, 21; tenían el de Curar heridas leves), las invocaciones (elementales 26–28, Implorar ayuda
+  29, Animar a la naturaleza 74, Sirviente invisible 80, Asistencia divina 86, esqueletos 95 y
+  zombies 96), Llamado al familiar (59, tenía el de materializar comida), las 13 Metamorfosis
+  (38–50, uno compartido), Aura sagrada (70), Inspiración (85, tenía el grito de muerte de
+  mujer, 74) y Arma mágica (91). Los sonidos originales que andaban bien quedan.
+- **Números**: `PlayWave` lleva el sonido en un byte (servidor y cliente VB6), así que no hay
+  números nuevos libres: del 1 al 255 están todos en `Cliente/Recursos/WAV`. Se usan los que son
+  **copia exacta** de otro archivo que queda y que nada usa (87, 106, 214 y 242 eran el 83;
+  216 el 239; 213 y 248 el 110; etc.). El cliente VB6 sigue con sus archivos (casi siempre el
+  mismo sonido que ya tenía). Para liberar 88 y 129 (copias del 75), Bomba mágica (8) y Tornado
+  (65) pasan a `WAV=75`, el mismo archivo.
+- **Entrega**: `cliente-editado/WAV/<n>.wav` (PCM 16 bits mono 22050 Hz, sin silencio al
+  principio, ~-15 dB medio, 1,8 MB en total). Módulo nuevo `ao-recursos::sonidos`:
+  `ao-publicar graficos-nuevos` (que ya corre en `servidor.yml`, ahora también si sólo existe
+  `cliente-editado/WAV/`) los copia a `Recursos/WAV/` del cliente que se publica, y se niega a
+  pisar un sonido que no sea copia de otro que queda, o un número fuera de 1–255.
+- La poción violeta suena como Curar veneno (D-420), así que toma el sonido nuevo sola.
+- Tests: `sonidos::tests` (copia sin perder originales, idempotente, rechaza números y archivos
+  inválidos; los `.wav` de `cliente-editado/` entran en el cliente real; cada `WAV=` de
+  `Hechizos.dat` existe en `Cliente/Recursos/WAV` o `cliente-editado/WAV` y ningún sonido nuevo
+  lo comparten hechizos de distinto propósito, salvo Metamorfosis y Paralizar/Mirada
+  penetrante).
+- Pendiente: los hechizos de luz que usan el sonido de fuego (119, 130, 139, 145, 151) y los
+  demás de daño con sonido prestado de su elemento; no quedan números (ver el documento).
+- **Montura sin sonido al andar** (pedido del dueño): `pasos()` del cliente nuevo cortaba sin
+  sonido los pasos propios montado, por leer mal `DoPasosFx` (TileEngine.bas:488: sin navegar
+  siempre suenan 23/24; la rama `ElseIf UserMontando` vacía es inalcanzable). Ahora montado
+  (el propio con /MONTAR o un personaje con cuerpo de montura) suenan dos cascos alternados,
+  `cliente-editado/WAV/374.wav` y `375.wav` (ElevenLabs, volumen de los pasos); si el cliente
+  no los tiene, los pasos de siempre. Como los elige el cliente, pueden pasar de 255:
+  `sonidos::planear` acepta 1–32767 y los de más de 255 tienen que ser números libres. Test
+  `sonido::tests::pasos_de_la_montura`.
+
+## D-437 — Set Glacial completo: placas, túnica, yelmo, gorro, escudo, báculo y arco
+
+Pedido del dueño después de ver la prueba de PixelLab: *"con 1 solo no deberíamos hacer nada,
+deberían ser varios"* (ya pagó el plan Tier 1). Se suman siete piezas al set de D-434, todas
+**Sacro III de nivel 43, sólo fabricadas** (ningún NPC las vende), con descripción (`Texto=`):
+
+| ID | objeto | clases | stats | receta |
+|---|---|---|---|---|
+| 1767 / 1768 | Armadura de Placas Glaciales (y Bajos) | Guerrero, Paladín, Gladiador, Mercenario, Cazador | def. 51–55 | herrería 94: 400 hierro + 390 plata + 420 oro |
+| 1769 / 1770 | Túnica Glacial (y Bajos) | Mago, Nigromante, Bardo (la visten también Druida y Clérigo) | def. 41–45 | sastrería 97: 1300 p. lobo + 650 p. oso pardo + 520 p. oso polar |
+| 1771 | Yelmo Glacial | Guerrero, Paladín, Gladiador, Mercenario, Cazador, Clérigo | def. 40–44 | herrería 93: 470 hierro + 300 plata + 150 oro |
+| 1772 | Gorro Glacial | Mago, Druida, Bardo | def. 22–25 | sastrería 95: 350 p. lobo + 175 p. oso pardo + 60 p. oso polar |
+| 1773 | Escudo Glacial | Guerrero, Paladín, Gladiador, Mercenario, Cazador, Clérigo | def. 21 | herrería 92: 450 hierro + 175 plata + 20 oro |
+| 1774 | Báculo Glacial (DM +11) | Mago, Druida, Nigromante | +11 daño mágico, golpe 11–17 | herrería 75: 620 hierro + 640 plata + 90 oro |
+| 1775 | Arco Glacial | Cazador | golpe 18–30 | carpintería 98: 4500 madera |
+
+- Cada pieza mejora lo de tienda y el Sacro anterior de cada clase que la usa y queda debajo del
+  Sacro siguiente (Cotas de Bandas Ocre 42 → **43** → Escarlata 44; Absorción Mágica 40 → **43** →
+  Archimago 45; Casco Legendario 42 → **43** → Bifurcado 45; Gorro Ígneo 40 → **43** → Arcano 45;
+  Escudo Dual 42 → **43** → Torre 44 / Bendecido 47; Báculo Rúnico DM +11 40 → **43** → Archimago
+  DM +12 45; Arco de Guerra 40 → **43** → Caza Demonios 45). Las clases (`CP`) copian las de la
+  pieza vecina de la misma escalera. No hay túnica para el Clérigo (sus placas Consagradas +1 y
+  Dorada no dejan lugar a un 43) ni le mejora al Druida (su Manto Ancestral ya da 42–44): su
+  parte del set son el gorro y el báculo.
+- `NumOBJs=1775`. Recetas: `ArmadurasHerrero.dat` 68, `ArmasHerrero.dat` 36, `ObjSastre.dat` 36,
+  `ObjCarpintero.dat` 23.
+- **Gráficos** (`server-rs/tools/graficos_nuevos/set_glacial.py`, salidas de PixelLab en
+  `pixellab/glacial/` con su `costos_pixellab.log`): cuerpos 512–515 (placas y túnica altas:
+  bitforge sobre el recoloreo del cuerpo 45 / 130, recortado a la silueta original y con el tono
+  corregido; bajos: recoloreo del 54 / 428), cascos 44–45, escudo 33, armas en la mano 34–35
+  (recoloreos), íconos 24083–24089 (bitforge 32×32). Gráficos 23893–24090 en el hueco del
+  cliente, archivos 19148–19164. 22 generaciones (quedan 1978 del mes). Detalle en
+  GRAFICOS-NUEVOS.md, sección "Set Glacial completo".
+- **Escudos nuevos**: `cliente-editado/escudos-nuevos.txt` (`[ESCn]` al final de
+  `Init/escudos.dat`); `ao-recursos::nuevos` aplica las listas `.dat` de armas y escudos con la
+  misma función (`LISTAS_DAT`) y el editor de datos las muestra en su buscador de `Anim`.
+- **Gorro de Hechicería** (Adepto 1240, Experto 1606, Avanzado 1655): su ícono era el gráfico
+  1231, un cuadrado azul oscuro; ahora el 24090 (el del Aprendiz pasado al azul del casco que se
+  ve puesto). Revisados todos los íconos de `obj.dat`: no hay otro de equipo roto.
+- Tests: `equipamiento::el_set_glacial_completo_existe_se_fabrica_y_usa_sus_graficos` (cada pieza
+  existe con su cuerpo/casco/escudo/arma e ícono en las listas, nadie más usa esos números, se
+  fabrica en su taller con receta visible, no se vende, nivel 43, descripción, gemelos para bajos
+  iguales, y para cada clase: mejor que la tienda y el Sacro anterior y peor que el Sacro
+  siguiente; el ícono del Gorro de Hechicería); `oficios_v09`: la sastrería tiene 36 recetas.
+- Docs: `PLAN-PROGRESION-LENTA.md` (escaleras y "El resto del set"), `PLAN-EQUIPAMIENTO.md`,
+  `GRAFICOS-NUEVOS.md`; `PROGRESION-CLASES.md` (tablas; de paso toma Apocalipsis sin área de
+  D-435) y `GUIA-PROGRESION.pdf` regenerados.
+
+## D-437 — Salir con Escape; sin espera en una zona segura para uno mismo (`[compat] salir_directo_zona_segura`)
+
+Pedido del dueño: "Que se pueda salir con escape, cuando salís en una zona segura para uno
+mismo salís directo, sino tiene un delay de 10 segundos". En el VB6 (`Cerrar_Usuario`,
+Modulo_UsUaRiOs.bas:1508) la espera de `IntervaloCerrarConexion` (10 s) se aplica en todo mapa
+`Pk`, y casi todos los mapas lo son, así que se esperaba también dentro de la propia ciudad.
+Con la opción (encendida por defecto), `intervalo_salir` da 0 si el usuario está en una zona
+segura *para él*: mapa no Pk, casilla de zona segura, ciudad segura para su facción o neutral
+(`protegido_en_ciudad`), o staff en una ciudad segura (`en_zona_segura_salir`, ciudades.rs).
+Una ciudad enemiga no cuenta (a diferencia de la runa, D-425). En el cliente nuevo, Escape sin
+ninguna ventana abierta ni hechizo elegido abre la misma pregunta que el botón de salir
+("Volver a la cuenta" / "Cerrar el juego" / "Seguir jugando"); el cliente viejo no cambia.
+Prueba: `ciudades::salir_directo_en_zona_segura_propia`.
+
+## D-438 — Pirata del puerto: "Comprar pasaje" o "Viajar ya" (`[compat] pasaje_viaje_directo`)
+
+Pedido del dueño (P-12): "En el mercader del puerto debería haber 2 opciones, comprar pasaje o
+ir directo". Hasta ahora el pirata (`NpcType = 7`, D-104) sólo vendía el pasaje: había que
+comprarlo, cerrar la ventana y usarlo al lado del pirata, y con el inventario lleno no se podía.
+
+- **Cliente nuevo**: en la ventana de comercio, al elegir un pasaje del vendedor aparece
+  "Viajar ya" junto a "Comprar" (en la clásica ocupa el lugar de "Vender", que con un objeto
+  del vendedor elegido no hace nada, con el mismo tablón de madera de la ventana; en la
+  mejorada es un botón más entre "Comprar" y "Vender"). "Comprar" sigue igual (el pasaje va al
+  inventario). "Viajar ya" manda el paquete extra nuevo `ViajarDirecto { slot }` (ID 255
+  cliente → servidor, desde la versión 11 del saludo, la misma del inventario 6×6 de D-439).
+- **Servidor**: `viajar_directo` (ao-game/src/viaje_directo.rs) hace comprar + usar en un solo
+  paso, sin que el pasaje toque el inventario: tiene que estar comerciando con un transportador,
+  la casilla tiene que ser un pasaje (`OT_PASAJES`), los chequeos de `UseInvItem` (nivel,
+  newbie) y los de `Case otPasajes` (vivo, el pirata y que venda ese pase, a 3 baldosas o menos,
+  mapa de destino válido, skill), que ahora están en una sola función
+  (`pasaje_permite_viajar`) que comparte con usar el pasaje del inventario; el viaje también
+  (`viajar_con_pasaje`: warp, "Has viajado por varios días, te sientes exhausto!", hambre y sed
+  a 0). Cobra lo mismo que la compra (`Valor / Descuento` del skill Comercio, `precio_compra`),
+  le saca uno al stock del pirata, deja el log de compra, sube Comercio como una compra y cierra
+  la ventana (`CommerceEnd`) antes de viajar. Sin oro: "No tienes suficiente dinero.".
+- El cliente VB6 no cambia (compra y usa); un ID 255 de una conexión sin el saludo del cliente
+  nuevo es desconocido y se corta, como siempre. Con `pasaje_viaje_directo = false` el paquete
+  se ignora.
+- Pruebas: `ao-server/tests/viaje_directo.rs` (viaja cobrando el precio con descuento y sin
+  tocar el inventario, sin oro, lejos, con un vendedor que no es el pirata o sin la ventana
+  abierta, con el inventario lleno, comprar y usar como antes, opción apagada y cliente viejo)
+  y la ida y vuelta del paquete en `ao-protocol` (`extras_del_cliente`).
+
+## D-441 — Un solo comerciante de cada oficio por ciudad; tiendas de hasta 50 objetos (`[compat] tiendas_de_50`)
+
+El dueño: "duplicaste todos los mercaderes de Rinkel y no sé si de todas las ciudades" (y antes:
+uno solo de cada tipo por ciudad; "dejá 1 solo de cada uno", también los repetidos del original).
+Causa: D-433 puso al lado del herrero de armas, del de armaduras, del sastre y del carpintero de
+las 11 ciudades a cuatro vendedores nuevos (NPC 193 "Armero del Gremio", 194 "Sastre del
+Gremio", 195 "Herrero de Armas del Gremio", 196 "Arquero del Gremio"), porque los de cada
+ciudad ya tenían 25 objetos, el tope del inventario de un NPC.
+
+- **Tiendas de 50** (`[compat] tiendas_de_50`, prendida en `Compat::default()`, apagada en
+  `GameOptions::default()`): un NPC con más de 25 objetos en NPCs.dat tiene 50 casillas
+  (`MAX_NPC_INVENTORY_SLOTS`, ao-data); los demás siguen con 25 y se portan igual que siempre.
+  `NpcInvent` tiene lugar para 50 y `capacidad` dice cuántas usa: es la que se manda al abrir el
+  comercio (`EnviarNpcInv`), el tope de la compra, donde cae lo que le venden (`SlotEnNPCInv`),
+  `QuitarNpcInvItem`, `EncontrarCant`, `CargarInvent` (al reponer) y el guardado del mundo. Lo
+  que tira al morir recorre todas las casillas (las vacías no tiran el dado).
+- **El `.exe` viejo ya soporta 50**: `Cliente/Codigo/Modules/Declares.bas:164`
+  `MAX_NPC_INVENTORY_SLOTS = 50` y `NPCInventory(1 To MAX_NPC_INVENTORY_SLOTS)`; la lista de
+  `frmComerciar` es un `ListBox` que se vacía al cerrar (`HandleCommerceEnd`) y `CommerceBuy`
+  manda la casilla en un byte. Al cliente viejo se le mandan las 50 de una tienda grande y las
+  25 de las demás, como al nuevo (`MAX_NPC = 50`).
+- Con la opción apagada, una tienda de más de 25 no carga (error 9 en `OpenNPC`, como el VB6):
+  los datos de `datos-editados/` necesitan `tiendas_de_50`.
+- **Datos (NPCs.dat)**: lo del Gremio pasó al comerciante de su oficio en cada ciudad, sin sacar
+  nada de lo que ya vendían, ordenado por tipo (nudillos, dagas, armas, arrojadizas, báculos,
+  arcos, flechas, escudos, armaduras, cascos, gorros, herramientas, el resto) y dentro por nivel
+  y precio:
+  - herreros de armas 16, 20, 122, 55, 37, 25, 125, 18, 22, 71, 148 (+24 del 195: armas,
+    dagas, báculos y escudos) ⇒ 49;
+  - herreros de armaduras 38, 19, 123, 56, 26, 124, 23, 70, 149 (+24 del 193: armaduras,
+    cascos y gorros) ⇒ 49;
+  - sastres 54, 17, 39, 21, 29, 99, 28, 30, 167, 102, 27 (+21 del 194) ⇒ 46 (44 en Rinkel y
+    Orac);
+  - carpintero 44, el mismo en todas (+16 del 196: arcos, flechas y los broqueles de madera)
+    ⇒ 40.
+  Los NPC 193–196 quedan definidos con un comentario "sin uso".
+- **Mapas** (`datos-editados/Maps`, con `tools/csmio.py`): se sacaron los 193–196 de las 11
+  ciudades (44 lugares) y los repetidos del original: Rinkel (20) un Banquero (79,35), un
+  Markman (29,51) y un Namatuflê (50,26); Nix (34) un Banquero (29,42); Banderbill (59) un
+  Sacerdote (18,12); Lindos (62) un Subastador (21,68; queda el de adentro, 69,81) y un Pescador
+  (58 en 72,63; los dos vendían lo mismo). Quedan repetidos a propósito guardias, gallos y los
+  "Guardia del vaticano" de Tiama (no comercian).
+- **Cliente nuevo** (estilo clásico): la ventana de comercio muestra la tienda y el inventario
+  en casillas como la bóveda (ícono, cantidad, en rojo lo que la clase no puede usar, marco en
+  la elegida; precio y datos al pasar el mouse y al elegir); doble clic compra o vende, las
+  flechas mueven por la grilla y Enter compra/vende. La tienda chica muestra 25 casillas y la
+  grande 50. La ventana del estilo nuevo sigue con listas.
+- **Editor de datos**: `NROITEMS` hasta 50 en un comerciante (más de 25 en otro NPC es error);
+  "Agregar objeto a un NPC" deja llegar a 50 a un comerciante.
+- Pruebas: `ao-server/tests/tiendas_por_ciudad.rs` (un solo comerciante de cada oficio en cada
+  ciudad, sin los del Gremio en ningún mapa, lo del Gremio se compra en cada ciudad en su
+  oficio, capacidad 25/50, la tienda grande manda 50 casillas a los dos clientes, se compra la
+  casilla 49 y lo vendido cae pasando la 25, la chica manda 25, y sin la opción no carga).
+
+## D-439 — Inventario 6×6 y ranuras de equipo fuera del inventario (`[compat] inventario_6x6`, `ranuras_equipo`)
+
+Pedidos del dueño P-01, P-02 y P-03: *"Me gustaría que el inventario sea más grande de 6x6,
+también que tenga aparte de eso, secciones de cosas básicas que no ocupen inventario, por
+ejemplo equipación, barca, montura y runa…"* y *"Cuando clickeo 1000, se ve 000"*.
+
+- **Modelo**: `Invent.Object` pasa a tener 43 casillas físicas: 1..25 las del VB6
+  (`MAX_INVENTORY_SLOTS`, Declares.bas:497), 26..36 las del 6×6 (`MAX_INVENTORY_SLOTS_NUEVO`) y
+  37..43 las ranuras (`ranura_equipo`: arma 37, armadura 38, casco 39, escudo 40, barca 41,
+  montura 42, runa 43). Lo equipado vive en su ranura con `Equipped = 1` y los `*EqpSlot`
+  apuntan ahí: combate, defensa, navegación, montura y runa leen lo mismo que siempre, sin
+  cambios. Cada conexión tiene `max_slots` (25 o 36) y `con_equipo`; `valido(slot)` y
+  `slot()/slot_mut()` validan contra lo que ve esa conexión (fuera de eso, error 9 como el VB6).
+- **Quién ve qué**: el cliente nuevo desde la versión 11 del saludo (`VERSION_CLIENTE_NUEVO`
+  sube a 11) con las opciones prendidas ve 36 casillas y las ranuras; recibe el extra nuevo
+  `DisposicionInventario` (ID 253: casillas, ranuras sí/no, flag del oro). El `.exe` viejo, un
+  cliente nuevo anterior o las opciones apagadas: 25 casillas sin ranuras, y el servidor nunca
+  le manda una casilla mayor a 25.
+- **FLAGORO**: con 36 casillas el oro de `Drop` y `UserCommerceOffer` es la 44
+  (`FLAGORO_NUEVO`); con 25 sigue siendo la 26 del VB6. En el comercio entre usuarios, la
+  casilla 26 real del cliente nuevo se guarda como `SLOT_26_NUEVO` para no confundirla con el oro.
+- **Equipar**: arma (y nudillos), armadura, casco y escudo se equipan como siempre y después
+  pasan a su ranura; lo que había ahí se desequipa y queda en la casilla de donde salió lo
+  nuevo (nunca hace falta lugar). Barca, montura y runa pasan a su ranura al usarlas o
+  equiparlas (no con la barca o la montura en uso). Desequipar desde la ranura (doble clic,
+  clic derecho o arrastrar al inventario) necesita una casilla libre: si no hay, *"No tenés
+  lugar en el inventario para sacarlo."* Lo que no va en una ranura se rechaza (*"Eso no va en
+  la ranura de …"*). El doble clic del cliente manda `EquipItem` y `UseItem` de la misma
+  casilla: durante 1 s el `UseItem` de la casilla de donde salió lo equipado usa la ranura (así
+  la herramienta recién equipada trabaja como antes). La tecla de usar con una ranura elegida
+  la usa.
+- **Accesorios**: anillos, instrumentos y municiones siguen en el inventario como en el VB6
+  (no tienen ranura).
+- **Guardado** (el VB6 lo sigue leyendo): las casillas 26..36 van como `Obj26=`…`Obj36=` en
+  `[Inventory]` (sólo las ocupadas; `CantidadItems` cuenta todo); las ranuras en una sección
+  nueva `[Equipo]` (`Arma=obj-cant-equipado`, …, `Runa=`), que el VB6 ignora. Un `*EqpSlot`
+  mayor a 25 se escribe 0 en `[Inventory]` (el VB6 daría error 9) y el real en `[Equipo]`.
+  Un charfile viejo carga igual y, al entrar con las ranuras, lo equipado y la barca, montura o
+  runa pasan solos a su ranura.
+- **Entrar con el `.exe` viejo** con cosas en la 26..36 o en las ranuras: lo que está en uso
+  (equipado, barca o montura en uso) se mueve a las 25 (si están llenas, se intercambia con un
+  objeto sin equipar de las últimas casillas, que queda guardado); lo demás pasa a casillas
+  libres mientras haya. **Nada se pierde**: lo que no entra queda guardado sin verse ni poder
+  tocarse, y reaparece al entrar con el cliente nuevo. Al morir, lo guardado en casillas que la
+  conexión no ve se cae con las mismas reglas que lo visible (no queda a salvo por usar el
+  `.exe` viejo).
+- **Revisado** cada recorrido de casillas: muerte (también las ranuras), newbies y facción,
+  robar, comercio con NPC y entre usuarios, bóveda, correo, subastas, oficios, arrojadizas,
+  quests, navegación, mover objetos, comandos de GM y la validación de las casillas que manda
+  el cliente.
+- **Cliente nuevo**: grilla 6×6 (celdas cuadradas) en la interfaz clásica y en la nueva, y
+  una fila de 7 ranuras con marco de madera y dorado debajo, con ayuda, arrastrar y soltar,
+  doble clic y clic derecho. Los atajos usan la numeración del servidor (1..43).
+- **P-03**: el campo de cantidad de la cantidad rápida (bóveda, comercio, comercio entre
+  usuarios, tirar) es más ancho y, si el número igual no entra, achica la letra hasta que entre
+  (`ui::tam_que_entra`): "1000" se ve entero.
+- Opciones: `[compat] inventario_6x6` y `ranuras_equipo` (prendidas por defecto; apagadas,
+  el inventario del VB6).
+- Pruebas: `ao-server/tests/inventario_equipo.rs` (36 casillas con el cliente nuevo y 25 con
+  el viejo, equipar/cambiar/desequipar cada ranura, inventario lleno, muerte, guardado y
+  recarga, charfile del formato viejo al nuevo, `.exe` viejo con equipo en ranuras y objetos en
+  la 26..36), `ao-game/src/equipo.rs`, `extra.rs` (ida y vuelta de `DisposicionInventario`),
+  y en el cliente `equipo.rs`, `arrastre.rs` y `cantidad_rapida.rs`.
+
+## D-440 — Nombres e íconos únicos, sin huecos de equipo y armas cazadoras (`[compat] armas_contra_familias`)
+
+Pedido del dueño (P-44, P-45, P-46): *"vi que creaste báculos y todo, pero veo que varios tienen
+el mismo nombre que otro o mismo ícono. Revisá eso y hacelos únicos. También veo que el guerrero
+después de nivel 42/43 no tiene arma, no tiene que pasar con ninguno eso, revisá todos los
+casos. También hay espadas o báculos que son específicos para derrotar dragones o bosses, por
+ejemplo la espada matadragones, arco cazademonios y varios más así, pensalos y replanteá eso."*
+
+- **Nombres únicos (P-44)**: ningún objeto que se compra, se fabrica, se cae o se gana en una
+  misión repite el nombre de otro (salvo "X" / "X (Bajos)"). Renombrados: Gorro de Aprendiz de
+  Mago (1238 → Gorro del Escriba, 1237 → Gorro del Astrólogo), Báculo Rúnico (DM +11) → Báculo de
+  Runas Mayores (DM +11), Baculo Del Deseo → Báculo del Deseo (DM +10), Báculo de Hechicero
+  (DM +20) (1147, de Garveloth) → Báculo de Garveloth (DM +20), Túnica de Absorción Mágica
+  (RM +5) → Túnica del Velo Arcano (RM +5), Armadura de Cuero Endurecido (RM +10) → Armadura de
+  Cuero de Basilisco (RM +10), Hacha de Plata +1 → Hacha de Plata Ligera, Espada Mata Dragones →
+  Espada Matadragones, Arco Caza Demonios → Arco Cazademonios, las vestimentas de color
+  (Hombre: Verdes/Beige/Rojas; Mujer: Arena/Celestes/Rosas; Tribales: Grises/Rituales/Pardas;
+  Bajo: Verdes/Pardas), Cama Simple (de frente) y Silla Enfrentada. Recetas, PLAN-EQUIPAMIENTO,
+  PLAN-PROGRESION-LENTA y `ao-publicar` con los nombres nuevos.
+- **Íconos únicos (P-44)**: 125 objetos que compartían ícono de inventario con otro distinto
+  reciben un recoloreo propio (`tools/graficos_nuevos/iconos_unicos.py`, sin PixelLab;
+  `Graficos/19500–19502.bmp`, gráficos 24500–24642, ver GRAFICOS-NUEVOS.md). Lo que se ve
+  puesto (`Anim`/`NumRopaje`) no cambia.
+- **Sin huecos (P-45)**: cada clase, de 1 a 50, en cuerpo (alto y bajos), cabeza, escudo y arma
+  mejora cada 5 niveles o menos. El Guerrero "sin arma después del 42/43" era la guía, que
+  ponía la Mata Dragones (385–430 contra dragones, 1 contra el resto) como la mejor arma; ahora
+  es cazadora y no cuenta. Nuevos: 1907 Túnica del Velo Arcano (RM +5) (Bajos) (sastrería), 1908
+  Armadura de Cuero de Basilisco (RM +10) (Bajos) (herrería), escudos livianos de madera
+  1909–1916 (Arquero del Gremio) y 1917–1918 (Sacro, carpintería) para Bardo, Druida, Ladrón y
+  las trabajadoras; el Ladrón usa los gorros; las trabajadoras pueden usar más armaduras (ver
+  PLAN-PROGRESION-LENTA.md). Las trabajadoras no tienen escalera de cabeza ni de arma (el VB6
+  se las prohíbe; queda como está, a decidir por el dueño).
+- **Armas cazadoras (P-46)**: `Familia=Dragon|Demonio|NoMuerto|Gigante` en NPCs.dat (42
+  criaturas) y `MataFamilia=`/`MultiplicadorFamilia=` (en %) en obj.dat. Con
+  `[compat] armas_contra_familias` (prendida por defecto): golpe × mult / 100 contra su familia
+  (`combate.rs::dano_contra_familia`, después de la fórmula y antes de la defensa como hoy) y,
+  en un báculo, el daño de los hechizos contra NPC (`hechizos.rs`, después del laúd y antes de
+  la defensa mágica). Apagada, la Espada Matadragones (402) es la del VB6 (`CalcularDaño`:
+  todo su golpe a NpcType=6, 1 al resto). Espada Matadragones 17–22 ×3 contra dragones, Arco
+  Cazademonios 17–27 ×2,5 contra demonios, nuevos 1900 Báculo Exorcista (DM +7, hechizos ×1,5
+  contra no muertos), 1901 Hacha Rompegigantes (16–22, ×2,5 contra gigantes y gólems) y 1902
+  Daga Exorcista (10–15, ×2,5 contra no muertos); contra lo demás pegan menos que un arma de su
+  nivel. Se consiguen con trofeos que caen de la familia (1903 Escama de Dragón, 1904 Cuerno de
+  Demonio, 1905 Hueso Maldito, 1906 Fragmento de Titán) en las misiones 16–20 de Aleroy;
+  Matadragones y Cazademonios también se fabrican. La ayuda (`Texto=`) dice contra qué y
+  cuánto. Editor de datos: campos Familia, MataFamilia y MultiplicadorFamilia.
+- Pruebas: `formulas_combate.rs` (`arma_cazadora_contra_su_familia`,
+  `la_mata_dragones_con_la_opcion`, `baculo_cazador_contra_su_familia`, con los números de la
+  fórmula) y `equipamiento.rs` (`ninguna_clase_se_queda_sin_equipo_hasta_el_nivel_maximo`,
+  `nombres_e_iconos_unicos`, `las_armas_cazadoras_se_consiguen_y_no_son_un_escalon`).
+- Regenerados PROGRESION-CLASES.md (tablas y notas 6 y 8) y GUIA-PROGRESION.pdf (la guía ya no
+  cuenta las armas cazadoras como escalón: `guia_datos.py`).
+
+## D-442 — Sets temáticos fabricados: Silvestre, Volcánico, Celestial y Abisal (y gorro en cada set)
+
+Pedido del dueño: *"no fabriques solo el set glacial, hacé varios, me gustó mucho la idea y el
+nombre"* y *"puede que haya faltado gorro?"*. Cuatro sets más, repartidos por la escalera
+fabricada para que cada pieza sea un escalón real: **Silvestre** (31), **Volcánico** (38; arco 36),
+**Celestial** (41; placas 40, yelmo 42) y **Abisal** (46). Todo se fabrica (herrería, sastrería o
+carpintería), no lo vende ningún NPC y los cuerpos tienen versión (Bajos) gemela.
+
+- Datos: obj.dat 1776–1821 (46 objetos; `NumOBJs` sigue en 1918 por la auditoría de objetos),
+  recetas en ArmadurasHerrero.dat, ArmasHerrero.dat, ObjSastre.dat y ObjCarpintero.dat. Stats,
+  clases y recetas en PLAN-PROGRESION-LENTA.md («Sets temáticos»). Piezas que no entran por la
+  escalera: espada y daga entre 32 y 39, daga antes del 40, túnica y escudo después del 44.
+- Gorro en cada set (Silvestre, Volcánico, Celestial, Abisal) además del yelmo; el **Gorro
+  Glacial** (1772) ya existía pero lo podían usar Gladiador y Mercenario: queda sólo para las
+  clases de gorro (Mago, Clérigo, Druida, Bardo y Nigromante).
+- Arco: escalón fabricado cada 5 niveles (31, 36, 41, 43, 46). Espada del Guerrero después del
+  43: la Abisal (46).
+- Espada de Aire (1192) `Anim` 36 → 22 y Espada de Oro (1259) 37 → 5 (apuntaban a armas que no
+  existían; la 36 es ahora la Espada Silvestre).
+- Gráficos (`cliente-editado/`): cuerpos 516–537, cascos 46–53, escudos 34–36, armas 36–48,
+  archivos 19165–19287, gráficos en los huecos 20380–20899, 24091–24499 y 27794–28099. Los arma
+  `server-rs/tools/graficos_nuevos/sets_tematicos.py` con las salidas de PixelLab guardadas en
+  `pixellab/<set>/` (47 generaciones: 12 cuerpos y 35 íconos). Ver GRAFICOS-NUEVOS.md.
+- Pruebas: `equipamiento::los_sets_tematicos_existen_se_fabrican_y_mejoran_la_escalera` (cada
+  pieza: nombre único, ícono propio, gráfico puesto registrado y de nadie más, receta, no se vende,
+  nivel, texto, gemela para bajos y, por clase, mejor que la tienda y lo fabricado hasta su nivel
+  sin llegar a la próxima mejora); `imprimir_cotas_de_los_sets` (ignorado) da los márgenes por
+  clase y nivel para diseñar otro set. El test del Glacial ya no fija el ícono de los gorros de
+  Hechicería Avanzado y Experto (la auditoría de íconos les dio uno propio). `oficios_v09`: 55
+  recetas de sastrería.
+- Regenerados PROGRESION-CLASES.md y GUIA-PROGRESION.pdf.
+
+## C-204 — Panel de GM al escribir `/MOD` solo (P-17)
+
+Pedido del dueño: *"Hacé que cuando coloco /MOD se abra un HUD para hacer todos, con
+desplegables, así no tengo que andar acordándome comandos. Si ponés para ir a mapas que muestre
+qué mapa es, o si colocás para agarrar un ítem que puedas buscarlo por texto o por id y que
+aparezca la preview de cuál es para seleccionarlo."*
+
+- `/MOD` sin nada pide el panel de GM al servidor (`GMPanel`); si contesta (sólo a GMs), se abre
+  la ventana nueva (`ao-client/src/gm_mod.rs`) en vez del panel clásico. `/MOD nick X Y` escrito
+  entero sigue igual. No hay permisos nuevos: la ventana arma y manda los comandos de texto de
+  siempre, y muestra el comando antes de mandarlo.
+- Solapas:
+  - **Editar** (`/MOD`): desplegable de jugador (los conectados, pedidos con la lista de
+    nombres, y "(yo)"), desplegable de qué cambiar con todo lo que entiende el servidor (oro,
+    experiencia, nivel, skills con desplegable de skills, skills libres, clase, raza, sexo,
+    cuerpo, cabeza, ciudadanos y criminales matados, velocidad) y el valor con su rango o su
+    lista.
+  - **Teletransportar** (`/TELEP`): buscador de mapas por número o nombre (de
+    `coverao-datos.json`), x/y y una vista previa del mapa con el punto elegido; también
+    "crear portal" (`/CT`).
+  - **Criaturas** (`/ACC` y `/RACC`): buscador por nombre o número con la criatura dibujada.
+  - **Objetos** (`/CI`): buscador por texto o número con ícono, nombre, tipo y nivel, y cantidad.
+  - **Comandos rápidos**: sobre el jugador elegido (ir, traer, ir cerca, dónde, info, stats,
+    inventario, bóveda, skills, revivir, silenciar, echar, ejecutar y facción: `/CONDEN`,
+    `/PERDON`, `/RAJAR`, `/NOREAL`, `/NOCAOS`) y propios o del mundo (invisible, ignorado, nave,
+    nombre, `/SHOW SOS`, conectados, trabajando, ocultando, matar/respawn de criaturas, limpiar,
+    lluvia, noche, grabar…). Los que pueden hacer daño piden confirmación.
+- El servidor no tiene `/MOD` para hogar ni facción (y `PART`, `NOB`, `ASE` no hacen nada), así
+  que la facción va por los comandos rápidos y lo demás no se ofrece.
+- Pruebas: `gm_mod::tests` (búsqueda y orden de resultados, armado de cada comando, nombres con
+  espacios y tildes). Demo: `COVERAO_DEMO_ORDENES` con `gmmod SOLAPA [texto]`.
+
+## D-445 — Casa de subastas con muchos lotes (`[compat] casa_subastas`, P-16)
+
+Pedido del dueño: *"Falta un HUD para la subasta, tené en cuenta todos los features que
+tendría."* La subasta de D-179 es una sola a la vez para todo el servidor; con la opción (y con
+`subastas` y `correo`), el Subastador es una casa de subastas. Diseño completo en
+`docs-migracion/SUBASTA.md`.
+
+- `ao-game/src/casa_subastas.rs`: publicar al lado del Subastador (nivel 10, hasta 10 por
+  jugador y 300 en total) con cantidad, precio inicial, "comprar ya" opcional y duración de 6,
+  12, 24 o 48 h (comisión de 1, 2, 3 o 5 % del inicial, mínimo 10, no se devuelve); ofertar con
+  el oro encima (queda retenido, mínimo +5 % sobre la mejor; si te superan vuelve por correo; a
+  menos de 2 min la estira a 2 min; si llega al "comprar ya", compra); comprar ya; cancelar sin
+  ofertas; vencimiento por hora real (objeto al ganador y oro menos 5 % al vendedor, o el objeto
+  de vuelta, siempre por correo). No se oferta en lo propio ni se publican objetos equipados, de
+  newbie, de facción o que no se caen. Avisos por consola y cartas del "Subastador".
+- Se guarda en `<save>/Subastas/casa.txt` (lotes, historial de las últimas 500 y el próximo
+  número) en cada cambio; sobrevive a un reinicio.
+- Protocolo: `PaqueteExtra::CasaSubastas` (id 230, versión 11; no sube `VERSION_CLIENTE_NUEVO`)
+  con las reglas, los lotes (con el estado para el que lo recibe) y su historial. El cliente
+  manda `CASA ABRIR|LISTA|CERRAR|PUBLICAR|OFERTAR|COMPRAR|CANCELAR` como comando de texto
+  (`PaqueteExtraCliente::Comando`), porque no quedan ids de cliente. Con la opción, `/SUBASTA`
+  abre la ventana y `/SUBASTAR` y `/OFERTAR` van a la casa. Clic en el Subastador (≤ 3
+  baldosas) la abre; el cliente viejo recibe un aviso por consola.
+- `[compat] casa_subastas` (default `true` en `server.toml`, `false` en `GameOptions`).
+- Pruebas: `ao-protocol` `casa_subastas_ida_y_vuelta`; `ao-game` `casa_subastas::tests`;
+  `ao-server/tests/casa_subastas.rs` (publicar → ofertar → superar → vencer → guardar y cargar,
+  comprar ya devuelve la oferta anterior, vencer sin ofertas, cancelar, casos inválidos, el
+  Subastador abre la ventana y sin la opción no).
+
+## C-205 — Ventana de la casa de subastas (P-16)
+
+`ao-client/src/subasta.rs`, con el estilo madera oscura y dorado. Se abre con el paquete de
+D-445 (clic en el Subastador o `/SUBASTA`) y se actualiza sola.
+
+- **Explorar**: categorías, búsqueda por nombre o vendedor (sin tildes), nivel máximo, "mi
+  clase", "comprar ya" y 6 órdenes; filas con ícono, cantidad, vendedor, ofertas, precio, "ya" y
+  tiempo (rojo si falta poco); detalle con efecto, nivel, clases que no lo usan, oferta mínima
+  con la regla, "Mínima", "Ofertar" y "Comprar ya por …".
+- **Publicar**: inventario en grilla 6×6 (lo equipado marcado y bloqueado), cantidad con
+  "Todo", inicial, comprar ya, duración con su porcentaje y el cálculo de comisión y de lo que
+  recibís.
+- **Mis subastas** / **Mis ofertas**: lo tuyo en venta (con "Cancelar subasta" si no tiene
+  ofertas), donde ofertaste (ganando o superado) y el historial de las terminadas.
+- Pruebas: `subasta::tests` (filtros y órdenes, tiempos y comisiones, comandos). Demo:
+  `subasta SOLAPA` en `COVERAO_DEMO_ORDENES`.
+
+## C-206 — Más FPS en el cliente nuevo y nombres tapados por las casas (P-18, P-19)
+
+"Noto bajo rendimiento de FPS y se me hace raro porque hasta lo pasamos a Rust" y "los nombres
+cuando estás detrás de una estructura deberían ocultarse".
+
+**Medición** (prueba nueva, `ao-client/src/perfil.rs`: con `COVERAO_BENCH_MUNDO=mapa` el cliente
+entra con un personaje de mentira al mapa, llena la vista con 60 personajes con nombre y clan que
+caminan y hablan, y mide cada parte del cuadro; `COVERAO_BENCH_POS=x,y`, `COVERAO_BENCH_PJS=n`,
+`COVERAO_BENCH_CAPTURA=ruta.png`; en Linux con `xvfb-run`). Las partes quedan medidas siempre
+(un `Instant::now()` por parte y por cuadro).
+
+- **Lo que pesaba**: cada `Graficos/<n>.bmp` era una textura aparte y macroquad corta la tanda de
+  dibujo cada vez que cambia la textura: casi en cada baldosa y en cada parte de cada personaje
+  (cuerpo, cabeza, arma, escudo, casco). Con la ciudad llena eran 340–590 llamadas de dibujo por
+  cuadro, y cada una cambia de lienzo, sube sus vértices y arma el estado de la placa de video.
+  Además los nombres (en negrita) y los clanes (letra normal) usan dos fuentes, así que cada
+  personaje cortaba dos tandas más.
+- **Atlas** (`recursos.rs`): los gráficos de hasta 1024×1024 se juntan, a medida que se usan, en
+  hojas de 4096×4096 (como mucho 6; los más grandes y los que no entran siguen con textura propia),
+  con un borde de 1 píxel que repite la orilla (igual que antes al estirar los íconos). El mundo
+  entero sale en pocas llamadas. `COVERAO_SIN_ATLAS` vuelve a lo de antes (para comparar, o si
+  alguna placa diera problemas).
+- **Textos en tres tandas** (`mundo.rs`): primero todos los nombres, después los clanes y al final
+  los diálogos (como `Dialogos.Render` del viejo, después de todos los personajes). Un nombre y
+  un clan no se pisan, así que se ve igual.
+- **Resultados** (60 personajes, interfaz clásica):
+  - llamadas de dibujo por cuadro: Rinkel (mapa 20) 590 → 36, Ullathorpe (mapa 1) 378 → 35,
+    Nix (mapa 34) 339 → 30;
+  - CPU del hilo del juego (callgrind, 40 cuadros de Rinkel, instrucciones): 1.815 M → 593 M
+    (−67 %);
+  - tiempo de CPU por cuadro en la máquina de prueba (llvmpipe, con mucha carga, ruidoso):
+    Rinkel 18,3–20,5 ms → 7,0–7,6 ms. En una placa de video de verdad lo que más se nota es la
+    cantidad de llamadas.
+  - Las capturas de antes y después son idénticas píxel por píxel (mismo cuadro, misma semilla).
+- **Queda**: ahora lo que más CPU usa son los textos con contorno (cada nombre se dibuja 5 veces
+  y macroquad busca cada letra en dos tablas con SipHash): ~70 % de lo que queda con 60 nombres
+  en pantalla. Se podrían guardar ya dibujados en un lienzo. El VSync (`vsync = true` de fábrica)
+  y `fps_maximo` no cambiaron: con VSync los FPS quedan al refresco del monitor.
+
+**Nombres tapados** (`mundo.rs`, `recursos.rs`). En el viejo (`clsEngineDX8.Char_Render`) el
+nombre se dibuja junto con el personaje, así que le pasan por encima la capa 3 de las filas de
+más abajo (paredes, frentes de casas, árboles) y los techos (capa 4); los diálogos van después de
+la capa 3 y antes de los techos. Acá los textos se dibujan aparte, nítidos, encima de todo; antes
+sólo se apagaban si el personaje estaba en una baldosa con trigger de techo, así que se veían los
+nombres de los que estaban detrás de una casa (la casa los tapa pero el texto quedaba arriba) y
+los de baldosas con techo sin trigger (113 en Rinkel). Ahora:
+
+- se mira si los gráficos dibujados después del personaje tapan el texto con **píxeles no
+  transparentes** (cada gráfico guarda una máscara de 1 bit por píxel), en 3 puntos (izquierda,
+  centro y derecha); tapado si lo están 2 o más;
+- tapado por la capa 3 de más abajo o a la derecha (pared, casa, árbol): el nombre y el clan no se
+  ven;
+- tapado por un techo: se apagan junto con el techo (al entrar a una casa los techos se vuelven
+  transparentes y los nombres de adentro aparecen de a poco, como antes);
+- los diálogos sólo los tapan los techos (como en el viejo);
+- el propio nombre y lo que uno dice se ven siempre (como la silueta propia de C-142: uno no se
+  pierde detrás de una casa o un árbol). En el viejo también se tapaba; es a propósito.
+- Pruebas: `mundo::tests_nombres_tapados` (la regla), `recursos::tests_atlas` (el reparto del
+  atlas no pisa nada, el borde y la máscara).

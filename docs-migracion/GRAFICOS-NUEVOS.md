@@ -181,3 +181,90 @@ PLAN-PROGRESION-LENTA.md).
 - Listas nuevas en `cliente-editado/`: `armas-nuevas.txt` (secciones `[ARMAn]` al final de
   `Init/armas.dat`, sube `NumArmas`) y `fxs-nuevos.txt` (registros al final de `Init/fxs.ind`).
 - 11 generaciones usadas (cada llamada cuesta 1, sin importar el tamaño).
+
+## Set Glacial completo (D-437)
+
+El resto del set Glacial (objetos 1767–1775, ver PLAN-PROGRESION-LENTA.md). Lo arma
+`server-rs/tools/graficos_nuevos/set_glacial.py` (no llama a la API: usa las salidas guardadas en
+`pixellab/glacial/`, con los pedidos y el costo de cada llamada en `costos_pixellab.log`).
+Cuerpos con el método de la prueba: el cuerpo original recoloreado es la imagen inicial de
+**bitforge** sobre la hoja entera (fuerza 600, estilo = la misma hoja, una llamada para los 22
+cuadros); la salida se recorta a la silueta original (cada cuadro queda en su lugar, con las manos
+del original), se reduce a 20 colores y se le corrige el tono hacia el azul hielo (PixelLab la
+devuelve grisácea). Los gemelos para bajos son recoloreos del cuerpo corto del original, como
+`glacial_bajos.py`.
+
+| qué | número | archivo | cómo |
+|---|---|---|---|
+| Armadura de Placas Glaciales (cuerpo) | cuerpo **512**, gráficos 23893–23918 | 19148.bmp | recoloreo del 45 (Placas Completa) + bitforge |
+| Armadura de Placas Glaciales (Bajos) | cuerpo **513**, 23919–23944 | 19149.bmp | recoloreo del 54 (su versión corta) |
+| Túnica Glacial (cuerpo) | cuerpo **514**, 23945–23970 | 19150.bmp | recoloreo del 130 (Túnica Dorada) + bitforge |
+| Túnica Glacial (Bajos) | cuerpo **515**, 23971–23996 | 19151.bmp | recoloreo del 428 (Túnica Dorada (Bajos)) |
+| Yelmo Glacial (en la cabeza) | casco **44**, 23997–24000 | 19152.bmp | recoloreo del casco 30 (Casco Legendario) |
+| Gorro Glacial (en la cabeza) | casco **45**, 24001–24004 | 19153.bmp | recoloreo del casco 15 (Gorro de Hechicería) |
+| Escudo Glacial (en la mano) | escudo **33** (`escudos-nuevos.txt`, nueva), 24005–24030 | 19154.bmp | recoloreo del escudo 29 (Escudo de Torre) |
+| Báculo Glacial (en la mano) | arma **34**, 24031–24056 | 19155.bmp | recoloreo del arma 23 (báculos DM) |
+| Arco Glacial (en la mano) | arma **35**, 24057–24082 | 19156.bmp | recoloreo del arma 7 (arcos) |
+| íconos de las 7 piezas | GrhIndex **24083–24089** | 19157–19163.bmp | bitforge 32×32 (recoloreo del ícono base como imagen inicial, el original como estilo) |
+| Gorro de Hechicería (Adepto, Avanzado, Experto) | GrhIndex **24090** | 19164.bmp | recoloreo del ícono del Aprendiz (19343) al azul de su casco 20: el 1231 que usaban era un cuadrado azul oscuro |
+
+- Lista nueva `cliente-editado/escudos-nuevos.txt` (secciones `[ESCn]` al final de
+  `Init/escudos.dat`, sube `NumEscudos`): la aplica `ao-recursos::nuevos::aplicar` igual que
+  `armas-nuevas.txt`, y el editor de datos muestra las armas y escudos nuevos en su buscador.
+- Las armas 36 y 37 siguen sin existir en el cliente (las nombran la Espada de Aire y la de Oro);
+  la próxima arma nueva tiene que ser la 36 y cambiar antes esos dos objetos.
+- Revisión de íconos rotos del equipo (todos los `GrhIndex` de `obj.dat`: que exista el gráfico,
+  que no esté vacío ni sea un cuadrado de un color): sólo apareció el 1231. Lo demás que salta son
+  objetos de mapa (puertas, cuadros, carteles) que son así.
+- 22 generaciones usadas (6 de cuerpos, 16 de íconos; quedan 1978 del mes).
+- Vistas: `server-rs/tools/graficos_nuevos/set_glacial.py` deja todo en `cliente-editado/`; las
+  previsualizaciones (caminando en las 4 direcciones, íconos) se arman con las reglas de dibujo
+  de `ao-client` (`dibujar_partes`).
+
+## Íconos únicos (D-440, P-44)
+
+Pedido del dueño: *"varios tienen el mismo nombre que otro o mismo ícono… hacelos únicos"*.
+Cada arma, cuerpo, casco, escudo y flecha que se consigue (se compra, se fabrica, se cae o se
+gana en una misión) tiene su propio ícono de inventario. Cuando dos lo compartían, se lo queda
+el de número más bajo (o el del set temático) y los demás reciben un recoloreo del mismo dibujo
+(bronce, zafiro, oro, ébano, carmesí, cobre, amatista, esmeralda, turquesa, jade, rosa, oliva,
+plata y ámbar, en ese orden). Lo que se ve puesto o en la mano (`Anim`, `NumRopaje`) no cambia.
+Quedan compartidos a propósito: "X" y "X (Bajos)" (es la misma pieza) y las armaduras de
+facción del mismo rango para distintas clases.
+
+- Script: `server-rs/tools/graficos_nuevos/iconos_unicos.py` (sin PixelLab; con `SOLO_PLAN=1`
+  sólo muestra el plan; se puede volver a correr, no repite lo hecho). El mapeo objeto → ícono
+  queda en `iconos_unicos.json`.
+- Archivos `Graficos/19500.bmp`–`19502.bmp` (planchas de 8×8 íconos de 32×32), gráficos
+  24500–24642 en `graficos-nuevos.txt` (143): 125 recoloreos para objetos que compartían ícono
+  (40 armas, 50 cuerpos, 19 cascos, 10 escudos y 6 flechas; algunos con su gemelo de bajos), 14 para
+  las armas cazadoras, la armadura de bajos y los escudos livianos nuevos (1900–1918) y 4 trofeos
+  (Escama de Dragón, Cuerno de Demonio, Hueso Maldito, Fragmento de Titán; recoloreos de gemas y
+  piedras).
+- Lo controla `equipamiento::nombres_e_iconos_unicos`.
+
+## Sets temáticos: Silvestre, Volcánico, Celestial y Abisal (D-442)
+
+Los cuatro sets que siguieron al Glacial (objetos 1776–1821, ver PLAN-PROGRESION-LENTA.md). Los
+arma `server-rs/tools/graficos_nuevos/sets_tematicos.py` (`python3 -I sets_tematicos.py [set]`):
+no llama a la API, usa las salidas guardadas en `pixellab/<set>/` (los pedidos, semillas y el
+costo de cada llamada en `pixellab/<set>/costos_pixellab.log`). Mismo método que el Glacial:
+cuerpos altos con **bitforge** sobre el cuerpo original recoloreado (fuerza 600, estilo = la misma
+hoja, una llamada por cuerpo), recortados a la silueta original con la piel del original y 20
+colores; gemelos para bajos, casco, gorro, escudo y armas en la mano por recoloreo de un gráfico
+del cliente; íconos 32×32 con bitforge sobre el recoloreo del ícono del objeto base. Cada set
+tiene sus huecos de números de gráfico (pedido de coordinación: debajo del 24500, salvo el
+Abisal en el hueco 27794–28099 del cliente) y de archivos.
+
+| set | gráficos | archivos | piezas |
+|---|---|---|---|
+| Silvestre | 20380–20699 (usados 20380–20656) | 19165–19185.bmp | Armadura de Placas Silvestres cuerpo **516** (19165.bmp, recoloreo del 107 + bitforge); Armadura de Placas Silvestres (Bajos) cuerpo **517** (19166.bmp, recoloreo del 54 (corto)); Túnica Silvestre cuerpo **518** (19167.bmp, recoloreo del 56 + bitforge); Túnica Silvestre (Bajos) cuerpo **519** (19168.bmp, recoloreo del 331 (corto)); Armadura de Cuero Silvestre cuerpo **520** (19169.bmp, recoloreo del 243 + bitforge); Armadura de Cuero Silvestre (Bajos) cuerpo **521** (19170.bmp, recoloreo del 431 (corto)); Yelmo Silvestre casco **46** (19171.bmp, recoloreo del casco 22); Gorro Silvestre casco **47** (19172.bmp, recoloreo del casco 16); Escudo Silvestre escudo **34** (19173.bmp, recoloreo del escudo 15); Espada Silvestre arma **36** (19174.bmp, recoloreo del arma 4); Báculo Silvestre arma **37** (19175.bmp, recoloreo del arma 16); Arco Silvestre arma **38** (19176.bmp, recoloreo del arma 7); íconos GrhIndex 20648–20656 |
+| Volcánico | 24091–24380 (usados 24091–24340) | 19200–19218.bmp | Armadura de Placas Volcánicas cuerpo **522** (19200.bmp, recoloreo del 338 + bitforge); Armadura de Placas Volcánicas (Bajos) cuerpo **523** (19201.bmp, recoloreo del 339 (corto)); Túnica Volcánica cuerpo **524** (19202.bmp, recoloreo del 268 + bitforge); Túnica Volcánica (Bajos) cuerpo **525** (19203.bmp, recoloreo del 135 (corto)); Armadura de Cuero Volcánico cuerpo **526** (19204.bmp, recoloreo del 281 + bitforge); Armadura de Cuero Volcánico (Bajos) cuerpo **527** (19205.bmp, recoloreo del 254 (corto)); Yelmo Volcánico casco **48** (19206.bmp, recoloreo del casco 29); Gorro Volcánico casco **49** (19207.bmp, recoloreo del casco 14); Escudo Volcánico escudo **35** (19208.bmp, recoloreo del escudo 7); Báculo Volcánico arma **39** (19209.bmp, recoloreo del arma 24); Arco Volcánico arma **40** (19210.bmp, recoloreo del arma 7); íconos GrhIndex 24333–24340 |
+| Celestial | 20700–20899, 24381–24499 (usados 20700–24484) | 19235–19257.bmp | Armadura de Placas Celestiales cuerpo **528** (19235.bmp, recoloreo del 354 + bitforge); Armadura de Placas Celestiales (Bajos) cuerpo **529** (19236.bmp, recoloreo del 426 (corto)); Túnica Celestial Sagrada cuerpo **530** (19237.bmp, recoloreo del 269 + bitforge); Túnica Celestial Sagrada (Bajos) cuerpo **531** (19238.bmp, recoloreo del 305 (corto)); Armadura de Cuero Celestial cuerpo **532** (19239.bmp, recoloreo del 281 + bitforge); Armadura de Cuero Celestial (Bajos) cuerpo **533** (19240.bmp, recoloreo del 254 (corto)); Yelmo Celestial casco **50** (19241.bmp, recoloreo del casco 25); Gorro Celestial casco **51** (19242.bmp, recoloreo del casco 33); Escudo Celestial escudo **36** (19243.bmp, recoloreo del escudo 23); Espada Celestial arma **41** (19244.bmp, recoloreo del arma 4); Báculo Celestial arma **42** (19245.bmp, recoloreo del arma 18); Arco Celestial arma **43** (19246.bmp, recoloreo del arma 7); Daga Celestial arma **44** (19247.bmp, recoloreo del arma 8); íconos GrhIndex 24475–24484 |
+| Abisal | 27794–28099 (usados 27794–28017) | 19270–19287.bmp | Armadura de Placas Abisales cuerpo **534** (19270.bmp, recoloreo del 355 + bitforge); Armadura de Placas Abisales (Bajos) cuerpo **535** (19271.bmp, recoloreo del 110 (corto)); Armadura de Escamas Abisales cuerpo **536** (19272.bmp, recoloreo del 48 + bitforge); Armadura de Escamas Abisales (Bajos) cuerpo **537** (19273.bmp, recoloreo del 430 (corto)); Yelmo Abisal casco **52** (19274.bmp, recoloreo del casco 9); Gorro Abisal casco **53** (19275.bmp, recoloreo del casco 31); Espada Abisal arma **45** (19276.bmp, recoloreo del arma 4); Báculo Abisal arma **46** (19277.bmp, recoloreo del arma 23); Arco Abisal arma **47** (19278.bmp, recoloreo del arma 7); Daga Abisal arma **48** (19279.bmp, recoloreo del arma 25); íconos GrhIndex 28010–28017 |
+
+- Antes de usar el arma 36 se cambiaron los dos objetos que nombraban armas inexistentes: la
+  Espada de Aire (1192) pasó de `Anim=36` a la 22 y la Espada de Oro (1259) de `Anim=37` a la 5.
+- Los gráficos del cliente que no sirven de base: el arma 13 (le faltan los gráficos 18256–18259)
+  y el arma 12 (es una flecha). El arma 17 y la 22 se ven con un cuadro de más.
+- 47 generaciones de PixelLab (12 cuerpos, uno repetido por color, y 35 íconos; con el Glacial, 69; quedaban 1931 del mes).

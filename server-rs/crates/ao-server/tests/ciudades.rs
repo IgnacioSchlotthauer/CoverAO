@@ -1268,3 +1268,46 @@ fn el_cliente_recibe_el_color_del_guardia() {
     }
     assert_eq!(visto, Some(12));
 }
+
+/// D-437: `/SALIR` (o Escape en el cliente nuevo) sale en el momento en una ciudad segura
+/// para uno mismo; en una ciudad enemiga o en el campo, la espera de `IntervaloCerrarConexion`.
+#[test]
+fn salir_directo_en_zona_segura_propia() {
+    let mut s = Srv::nuevo("");
+    let espera = s.w.data.server_ini.intervalos.intervalo_cerrar_conexion as i16;
+    assert!(espera > 0);
+    let (_c, ui) = s.pj(1, "Saliente");
+    let p = s.libre(1, None);
+    let probar = |s: &mut Srv, bando: Faccion| {
+        s.bando(ui, bando);
+        s.llevar(ui, p);
+        s.w.users[ui as usize].counters.saliendo = false;
+        s.w.cerrar_usuario(ui);
+        s.w.users[ui as usize].counters.salir
+    };
+    // Ullathorpe es de la Sagrada Orden: segura para los suyos, enemiga para la Milicia.
+    assert_eq!(probar(&mut s, Faccion::Real), 0, "en su ciudad sale directo");
+    assert_eq!(probar(&mut s, Faccion::Milicia), espera, "en ciudad enemiga espera");
+    // Campo inseguro sin ciudad: espera.
+    let mapa = (1..=s.w.data.maps.len() as i16)
+        .find(|&m| {
+            s.w.map_info(m).is_ok_and(|i| i.pk)
+                && s.w.ciudad_faccion(m).is_none()
+                && s.w.indice_ciudad_de_mapa(m).is_none()
+        })
+        .expect("mapa inseguro sin ciudad");
+    let fuera = s.libre(mapa, None);
+    s.bando(ui, Faccion::Real);
+    s.llevar(ui, fuera);
+    s.w.users[ui as usize].counters.saliendo = false;
+    s.w.cerrar_usuario(ui);
+    assert_eq!(s.w.users[ui as usize].counters.salir, espera);
+    // Con la opción apagada, como el VB6: espera también en su ciudad.
+    let mut s = Srv::nuevo("salir_directo_zona_segura = false");
+    let (_c, ui) = s.pj(1, "Saliente");
+    s.bando(ui, Faccion::Real);
+    let p = s.libre(1, None);
+    s.llevar(ui, p);
+    s.w.cerrar_usuario(ui);
+    assert_eq!(s.w.users[ui as usize].counters.salir, espera);
+}

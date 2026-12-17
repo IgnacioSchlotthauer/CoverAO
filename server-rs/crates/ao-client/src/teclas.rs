@@ -93,7 +93,10 @@ const TABLA: &[(&str, KeyCode)] = &[
 /// Convierte un nombre (sin importar mayúsculas) en tecla.
 pub fn nombre_a_tecla(n: &str) -> Option<KeyCode> {
     let n = n.trim();
-    TABLA.iter().find(|(k, _)| k.eq_ignore_ascii_case(n)).map(|(_, c)| *c)
+    TABLA
+        .iter()
+        .find(|(k, _)| k.eq_ignore_ascii_case(n))
+        .map(|(_, c)| *c)
 }
 
 /// Nombre legible de una tecla (o `None` si no está en la tabla).
@@ -105,7 +108,9 @@ pub fn tecla_a_nombre(c: KeyCode) -> Option<&'static str> {
 /// `GetHotkeyLabel` del cliente de referencia (Argentum Online 2.0): "Supr", "Ctrl", "N5"...
 pub fn etiqueta_corta(n: &str) -> String {
     let n = n.trim();
-    let Some(k) = nombre_a_tecla(n) else { return String::new() };
+    let Some(k) = nombre_a_tecla(n) else {
+        return String::new();
+    };
     let t = match k {
         KeyCode::Delete => "Supr",
         KeyCode::Insert => "Ins",

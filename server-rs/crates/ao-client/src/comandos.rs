@@ -38,11 +38,24 @@ pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un
 /// Comandos que se mandan tal cual al servidor nuevo (`PaqueteExtraCliente::Comando`, D-175):
 /// el servidor los separa y contesta por consola.
 pub const COMANDOS_EXTRA: [&str; 16] = [
-    "GLOBAL", "FMSG", "RETAR", "OFERTAR", "SUBASTA", "CORREO", "MUTEGLOBAL", "ACTIVARGLOBAL",
+    "GLOBAL",
+    "FMSG",
+    "RETAR",
+    "OFERTAR",
+    "SUBASTA",
+    "CORREO",
+    "MUTEGLOBAL",
+    "ACTIVARGLOBAL",
     // D-205 / D-206: amigos y casamiento.
-    "ADDAMIGO", "DELAMIGO", "AMSG", "CASAR", "ACEPTO", "DIVORCIO",
+    "ADDAMIGO",
+    "DELAMIGO",
+    "AMSG",
+    "CASAR",
+    "ACEPTO",
+    "DIVORCIO",
     // D-266: Cazarecompensas.
-    "BUSCADOS", "OFRECER",
+    "BUSCADOS",
+    "OFRECER",
 ];
 
 /// Pregunta antes de `/TRANSFERIR`.
@@ -71,7 +84,11 @@ impl App {
             None => (raw.trim().to_uppercase(), String::new()),
         };
         let hay = !args.trim().is_empty();
-        let todos: Vec<String> = if args.is_empty() { vec![] } else { args.split(' ').map(String::from).collect() };
+        let todos: Vec<String> = if args.is_empty() {
+            vec![]
+        } else {
+            args.split(' ').map(String::from).collect()
+        };
         let n = todos.len();
         let muerto = self.user.muerto();
         let a0 = todos.first().cloned().unwrap_or_default();
@@ -347,6 +364,8 @@ impl App {
                     _ if hay => self.aviso("Formato incorrecto. Utilice /advertencia NICKNAME@MOTIVO."),
                     _ => self.aviso("Faltan parámetros. Utilice /advertencia NICKNAME@MOTIVO."),
                 },
+                // P-17: `/MOD` solo abre el panel de GM (si el servidor dice que es GM).
+                "MOD" if !hay => self.pedir_gm_mod(),
                 "MOD" => {
                     if hay && n >= 3 {
                         let op = match todos[1].to_uppercase().as_str() {
@@ -755,7 +774,9 @@ impl App {
                 self.aviso_muerto();
                 return;
             }
-            let nombre = raw.split(' ').next().unwrap_or("")[1..].replace('+', " ").to_uppercase();
+            let nombre = raw.split(' ').next().unwrap_or("")[1..]
+                .replace('+', " ")
+                .to_uppercase();
             if nombre.is_empty() || nick.is_empty() {
                 return;
             }
@@ -765,7 +786,10 @@ impl App {
                 (n == nombre || n.starts_with(&con_clan)).then_some(ci)
             });
             if let Some(ci) = destino {
-                self.enviar(C::Whisper { target_char_index: ci, chat: args });
+                self.enviar(C::Whisper {
+                    target_char_index: ci,
+                    chat: args,
+                });
             }
             return;
         }
@@ -773,12 +797,18 @@ impl App {
             if muerto {
                 self.aviso_muerto();
             } else {
-                self.enviar(C::Talk { chat: t.to_string(), talk_mode: 2 });
+                self.enviar(C::Talk {
+                    chat: t.to_string(),
+                    talk_mode: 2,
+                });
             }
             return;
         }
         if let Some(t) = raw.strip_prefix(';') {
-            self.enviar(C::Talk { chat: t.to_string(), talk_mode: 3 });
+            self.enviar(C::Talk {
+                chat: t.to_string(),
+                talk_mode: 3,
+            });
             return;
         }
         if self.consola_filtro == Some(Canal::Global) {
@@ -786,7 +816,10 @@ impl App {
             self.comando_extra(format!("GLOBAL {raw}"));
             return;
         }
-        self.enviar(C::Talk { chat: raw.to_string(), talk_mode: 1 });
+        self.enviar(C::Talk {
+            chat: raw.to_string(),
+            talk_mode: 1,
+        });
     }
 
     pub fn ping(&mut self, manual: bool) {
@@ -817,7 +850,13 @@ impl App {
     /// la da el comando sin argumento). Los botones mandan los paquetes de verdad.
     fn probar_ventana(&mut self, que: &str) {
         use ao_protocol::server::{CarpItem, SmithItem};
-        let smith = |n: &str, h, p, o, i| SmithItem { name: n.into(), ling_h: h, ling_p: p, ling_o: o, index: i };
+        let smith = |n: &str, h, p, o, i| SmithItem {
+            name: n.into(),
+            ling_h: h,
+            ling_p: p,
+            ling_o: o,
+            index: i,
+        };
         match que {
             "HERRERO" => {
                 self.v.armas_herrero = vec![smith("Daga", 5, 0, 0, 15), smith("Espada Larga", 20, 0, 0, 2), smith("Hacha de Bárbaro", 40, 5, 0, 124)];
@@ -879,6 +918,7 @@ impl App {
                     ..Default::default()
                 });
             }
+            "GMMOD" => crate::gm_mod::demo(self, "0"),
             "PANELGM" => {
                 self.abrir_panel_gm();
                 if let Some(p) = self.v.panel_gm.as_mut() {

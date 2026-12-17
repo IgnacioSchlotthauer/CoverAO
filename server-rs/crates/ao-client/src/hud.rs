@@ -64,7 +64,8 @@ impl App {
             return None;
         }
         (0..crate::config::MAX_MACROS).find(|&i| {
-            self.tecla_de_macro(i) == Some(k) && self.cfg.macros.get(i).is_some_and(|m| m.accion != 0)
+            self.tecla_de_macro(i) == Some(k)
+                && self.cfg.macros.get(i).is_some_and(|m| m.accion != 0)
         })
     }
 
@@ -87,8 +88,12 @@ impl App {
 
     fn apretada(&self, nombre: &str) -> bool {
         match self.tecla(nombre) {
-            Some(KeyCode::LeftControl) => is_key_pressed(KeyCode::LeftControl) || is_key_pressed(KeyCode::RightControl),
-            Some(KeyCode::LeftShift) => is_key_pressed(KeyCode::LeftShift) || is_key_pressed(KeyCode::RightShift),
+            Some(KeyCode::LeftControl) => {
+                is_key_pressed(KeyCode::LeftControl) || is_key_pressed(KeyCode::RightControl)
+            }
+            Some(KeyCode::LeftShift) => {
+                is_key_pressed(KeyCode::LeftShift) || is_key_pressed(KeyCode::RightShift)
+            }
             Some(k) => is_key_pressed(k),
             None => false,
         }
@@ -96,7 +101,9 @@ impl App {
 
     fn abajo(&self, nombre: &str) -> bool {
         match self.tecla(nombre) {
-            Some(KeyCode::LeftControl) => is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl),
+            Some(KeyCode::LeftControl) => {
+                is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl)
+            }
             Some(k) => is_key_down(k),
             None => false,
         }
@@ -104,7 +111,11 @@ impl App {
 
     /// ¿Hay un barco (`ObjType=31`, `OT_BARCOS`: Barca, Galera, Galeón) en el inventario?
     pub fn tiene_barco(&self) -> bool {
-        self.inv.iter().any(|i| i.tipo == OT_BARCOS && i.cantidad > 0)
+        // D-439: también la de la ranura de la barca.
+        self.inv
+            .iter()
+            .chain(self.equipo.iter())
+            .any(|i| i.tipo == OT_BARCOS && i.cantidad > 0)
     }
 
     /// `MoveTo`.
@@ -113,7 +124,9 @@ impl App {
         let (nx, ny) = (self.mundo.user_x + dx, self.mundo.user_y + dy);
         // Navegando o con un barco a mano, el paso que cruza la costa lo decide el servidor.
         let cruza_costa = self.user.navegando || self.tiene_barco();
-        let legal = self.mundo.posicion_legal(nx, ny, self.user.navegando, cruza_costa);
+        let legal = self
+            .mundo
+            .posicion_legal(nx, ny, self.user.navegando, cruza_costa);
         let ci = self.mundo.user_char;
         if legal && !self.user.paralizado {
             self.enviar(C::Walk { heading: dir });
@@ -140,7 +153,9 @@ impl App {
             // Mientras llega la respuesta no se repite el pedido.
             let rumbo = self.mundo.personajes.get(&ci).map(|p| p.rumbo).unwrap_or(0);
             let t = get_time();
-            let repetido = self.rumbo_pedido.is_some_and(|(r, hasta)| r == dir && t < hasta);
+            let repetido = self
+                .rumbo_pedido
+                .is_some_and(|(r, hasta)| r == dir && t < hasta);
             if rumbo != dir && !repetido {
                 self.enviar(C::ChangeHeading { heading: dir });
                 self.rumbo_pedido = Some((dir, t + 0.5));
@@ -153,16 +168,28 @@ impl App {
         let flechas = t.flechas_tambien;
         let wasd = t.wasd;
         // Mismo orden que `CheckKeys`: arriba, derecha, abajo, izquierda.
-        if self.abajo(&t.arriba) || (flechas && is_key_down(KeyCode::Up)) || (wasd && is_key_down(KeyCode::W)) {
+        if self.abajo(&t.arriba)
+            || (flechas && is_key_down(KeyCode::Up))
+            || (wasd && is_key_down(KeyCode::W))
+        {
             return Some(mundo::NORTE);
         }
-        if self.abajo(&t.derecha) || (flechas && is_key_down(KeyCode::Right)) || (wasd && is_key_down(KeyCode::D)) {
+        if self.abajo(&t.derecha)
+            || (flechas && is_key_down(KeyCode::Right))
+            || (wasd && is_key_down(KeyCode::D))
+        {
             return Some(mundo::ESTE);
         }
-        if self.abajo(&t.abajo) || (flechas && is_key_down(KeyCode::Down)) || (wasd && is_key_down(KeyCode::S)) {
+        if self.abajo(&t.abajo)
+            || (flechas && is_key_down(KeyCode::Down))
+            || (wasd && is_key_down(KeyCode::S))
+        {
             return Some(mundo::SUR);
         }
-        if self.abajo(&t.izquierda) || (flechas && is_key_down(KeyCode::Left)) || (wasd && is_key_down(KeyCode::A)) {
+        if self.abajo(&t.izquierda)
+            || (flechas && is_key_down(KeyCode::Left))
+            || (wasd && is_key_down(KeyCode::A))
+        {
             return Some(mundo::OESTE);
         }
         None
@@ -185,6 +212,19 @@ impl App {
     }
 
     pub fn usar_item(&mut self, doble: bool) {
+        // D-439: con una ranura de equipo elegida (la herramienta equipada, el arco...), se usa esa.
+        if let (None, Some(k)) = (self.inv_sel, self.ranura_sel) {
+            if self.con_equipo && self.equipo.get(k).is_some_and(|i| !i.vacio()) {
+                let t = get_time();
+                if t >= self.iv.usar {
+                    self.iv.usar = t + if doble { INT_USAR_DOBLE } else { INT_USAR };
+                    self.enviar(C::UseItem {
+                        slot: crate::app::PRIMERA_RANURA + k as u8,
+                    });
+                }
+            }
+            return;
+        }
         let Some(s) = self.inv_sel else { return };
         if self.inv.get(s).map(|i| i.vacio()).unwrap_or(true) {
             return;
@@ -206,7 +246,9 @@ impl App {
             self.consola_fuente("¡¡Estás muerto!!", 3, Canal::Chat);
             return;
         }
-        self.enviar(C::EquipItem { item_slot: s as u8 + 1 });
+        self.enviar(C::EquipItem {
+            item_slot: s as u8 + 1,
+        });
     }
 
     pub fn tirar_item(&mut self) {
@@ -215,14 +257,26 @@ impl App {
             return;
         }
         let Some(s) = self.inv_sel else { return };
-        let Some(it) = self.inv.get(s).cloned() else { return };
+        let Some(it) = self.inv.get(s).cloned() else {
+            return;
+        };
         if it.vacio() {
             return;
         }
         if it.cantidad <= 1 && !self.cfg.juego.confirmar_tirar {
-            self.enviar(C::Drop { slot: s as u8 + 1, amount: 1 });
+            self.enviar(C::Drop {
+                slot: s as u8 + 1,
+                amount: 1,
+            });
         } else {
-            self.v.cantidad = Some((Cantidad::Tirar(s as u8 + 1), if self.cfg.clasica() { String::new() } else { "1".into() }));
+            self.v.cantidad = Some((
+                Cantidad::Tirar(s as u8 + 1),
+                if self.cfg.clasica() {
+                    String::new()
+                } else {
+                    "1".into()
+                },
+            ));
             self.ui.foco = Some(ui::id("cantidad"));
         }
     }
@@ -243,12 +297,16 @@ impl App {
 
     pub fn info_hechizo(&mut self) {
         if let Some(s) = self.hechizo_elegido() {
-            self.enviar(C::SpellInfo { spell_slot: s as u8 + 1 });
+            self.enviar(C::SpellInfo {
+                spell_slot: s as u8 + 1,
+            });
         }
     }
 
     pub fn lanzar_hechizo(&mut self) {
-        let Some(s) = self.hechizo_elegido() else { return };
+        let Some(s) = self.hechizo_elegido() else {
+            return;
+        };
         if self.user.muerto() {
             self.consola_fuente("¡¡Estás muerto!!", 3, Canal::Chat);
             return;
@@ -288,7 +346,12 @@ impl App {
         let sobre_si = tx == ux && (ty == uy || ty == uy - 1);
         if !sobre_si && (is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift)) {
             let map = self.mundo.mapa;
-            self.enviar(C::WarpChar { user_name: "YO".into(), map, x, y });
+            self.enviar(C::WarpChar {
+                user_name: "YO".into(),
+                map,
+                x,
+                y,
+            });
             return;
         }
         if self.usando_skill != 0 {
@@ -348,12 +411,17 @@ impl App {
         for i in 0..crate::config::MAX_MACROS {
             if let Some(k) = self.tecla_de_macro(i) {
                 let apretada = match k {
-                    KeyCode::LeftControl => is_key_pressed(k) || is_key_pressed(KeyCode::RightControl),
+                    KeyCode::LeftControl => {
+                        is_key_pressed(k) || is_key_pressed(KeyCode::RightControl)
+                    }
                     KeyCode::LeftShift => is_key_pressed(k) || is_key_pressed(KeyCode::RightShift),
                     _ => is_key_pressed(k),
                 };
                 // Con auto-usar lo atiende `atender_auto_usar` (también la primera vez).
-                if apretada && self.macro_en(k) == Some(i) && !(self.cfg.clasica() && self.cfg.auto_usar(i)) {
+                if apretada
+                    && self.macro_en(k) == Some(i)
+                    && !(self.cfg.clasica() && self.cfg.auto_usar(i))
+                {
                     self.ejecutar_macro(i);
                 }
             }
@@ -470,7 +538,11 @@ impl App {
         if self.apretada(&t.musica) {
             self.cfg.sonido.musica = !self.cfg.sonido.musica;
             self.son.aplicar_config(&self.cfg.sonido);
-            let m = if self.cfg.sonido.musica { "Música activada." } else { "Música desactivada." };
+            let m = if self.cfg.sonido.musica {
+                "Música activada."
+            } else {
+                "Música desactivada."
+            };
             self.aviso(m);
         }
     }
@@ -482,7 +554,11 @@ impl App {
         let mut pedidos = Vec::new();
         if self.pantalla == Pantalla::Juego && self.logged {
             if self.mundo.lluvia {
-                let n = if self.mundo.bajo_techo() { "lluviain" } else { "lluviaout" };
+                let n = if self.mundo.bajo_techo() {
+                    "lluviain"
+                } else {
+                    "lluviaout"
+                };
                 pedidos.push((n.to_string(), 1.0));
             }
             if let Some(d) = self.mundo.fogata_cerca() {
@@ -500,12 +576,21 @@ impl App {
         // Si el mouse está sobre una ventana, el HUD de abajo no recibe el click.
         self.ui.clasico = self.cfg.clasica();
         self.zonas_prev = std::mem::take(&mut self.zonas);
-        let tapado = self.zonas_prev.iter().any(|z| z.contiene(self.ui.mouse)) || self.v.alguna_modal() || !self.mensajes.is_empty();
+        let tapado = self.zonas_prev.iter().any(|z| z.contiene(self.ui.mouse))
+            || self.v.alguna_modal()
+            || !self.mensajes.is_empty();
         // Si al empezar el cuadro había una ventana que toma el teclado o un campo con el
         // cursor, las teclas de este cuadro son de ella aunque la ventana se cierre ahora: antes
         // el Enter que aceptaba "Cantidad a dejar" abría además el chat (y Escape, etc.).
-        let teclado_tomado = self.v.alguna_modal() || !self.mensajes.is_empty() || self.ui.foco.is_some();
-        let guardado = (self.ui.click, self.ui.click_der, self.ui.doble_click, self.ui.rueda, self.ui.mouse);
+        let teclado_tomado =
+            self.v.alguna_modal() || !self.mensajes.is_empty() || self.ui.foco.is_some();
+        let guardado = (
+            self.ui.click,
+            self.ui.click_der,
+            self.ui.doble_click,
+            self.ui.rueda,
+            self.ui.mouse,
+        );
         if tapado {
             self.ui.click = false;
             self.ui.click_der = false;
@@ -518,6 +603,7 @@ impl App {
                 self.ui.mouse = vec2(-10_000.0, -10_000.0);
             }
         }
+        let t_interfaz = std::time::Instant::now();
         if self.cfg.clasica() {
             self.dibujar_clasica(ms);
         } else {
@@ -530,8 +616,15 @@ impl App {
             self.dibujar_panel();
             self.dibujar_minimapa();
         }
+        crate::perfil::sumar(crate::perfil::Fase::Interfaz, t_interfaz);
         if tapado {
-            (self.ui.click, self.ui.click_der, self.ui.doble_click, self.ui.rueda, self.ui.mouse) = guardado;
+            (
+                self.ui.click,
+                self.ui.click_der,
+                self.ui.doble_click,
+                self.ui.rueda,
+                self.ui.mouse,
+            ) = guardado;
         }
         // Ventanas (por encima de todo).
         let t_ventanas = std::time::Instant::now();
@@ -545,25 +638,38 @@ impl App {
 
         // Entrada.
         let vista = self.vista();
-        let chat = if self.cfg.clasica() { crate::clasica::CHAT } else { CHAT };
+        let chat = if self.cfg.clasica() {
+            crate::clasica::CHAT
+        } else {
+            CHAT
+        };
         let modal = self.v.alguna_modal() || !self.mensajes.is_empty() || self.conectando;
         let chat_cerrado = std::mem::take(&mut self.chat_cerrado);
         self.atender_zona();
-        if !self.escribiendo && !modal && !teclado_tomado && self.ui.foco.is_none() && !chat_cerrado {
+        if !self.escribiendo && !modal && !teclado_tomado && self.ui.foco.is_none() && !chat_cerrado
+        {
             self.atender_mensajes_rapidos();
             self.teclado_juego();
             // Como `CheckKeys`: no se camina comerciando ni con la bóveda abierta.
-            let comerciando = self.v.comercio.is_some() || self.v.banco.is_some() || self.v.comercio_usu.is_some();
+            let comerciando = self.v.comercio.is_some()
+                || self.v.banco.is_some()
+                || self.v.comercio_usu.is_some();
             // C-198: con un taller arriba, las flechas eligen en su grilla y no caminan (C-199: y
             // con la guía de la clase arriba, la mueven).
-            let taller_arriba = matches!(self.v.orden.last(), Some(Vid::Herrero | Vid::Carpintero | Vid::Oficio | Vid::Guia));
-            let flechas = [KeyCode::Up, KeyCode::Down, KeyCode::Left, KeyCode::Right].iter().any(|k| is_key_down(*k));
+            let taller_arriba = matches!(
+                self.v.orden.last(),
+                Some(Vid::Herrero | Vid::Carpintero | Vid::Oficio | Vid::Guia)
+            );
+            let flechas = [KeyCode::Up, KeyCode::Down, KeyCode::Left, KeyCode::Right]
+                .iter()
+                .any(|k| is_key_down(*k));
             let comerciando = comerciando || (taller_arriba && flechas);
             if !comerciando && !self.mundo.user_moving && get_time() >= self.iv.mover_chequeo {
                 if let Some(d) = self.direccion_apretada() {
                     self.mover(d);
                     // D-417: con `/VELOCIDAD` alto una baldosa tarda menos que este chequeo.
-                    self.iv.mover_chequeo = get_time() + 0.056 / self.mundo.velocidad_staff.max(1.0) as f64;
+                    self.iv.mover_chequeo =
+                        get_time() + 0.056 / self.mundo.velocidad_staff.max(1.0) as f64;
                 }
             }
         }
@@ -601,24 +707,39 @@ impl App {
     fn dibujar_marco(&mut self) {
         let vista = self.vista();
         let u = &self.ui;
-        u.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::from_rgba(24, 19, 14, 255));
+        u.rect(
+            r(0.0, 0.0, ui::ANCHO, ui::ALTO),
+            Color::from_rgba(24, 19, 14, 255),
+        );
         u.rect(r(PANEL_X - 2.0, 0.0, 1.0, ui::ALTO), ui::C_BORDE_OSCURO);
-        u.borde(r(vista.x - 1.0, vista.y - 1.0, vista.w + 2.0, vista.h + 2.0), ui::C_BORDE);
+        u.borde(
+            r(vista.x - 1.0, vista.y - 1.0, vista.w + 2.0, vista.h + 2.0),
+            ui::C_BORDE,
+        );
     }
 
     pub fn dibujar_mundo(&mut self, ms: f32) {
+        let t_mundo = std::time::Instant::now();
         let vista = self.vista();
         // Clásica mejorada con suavizado: el mundo se dibuja a un múltiplo entero de 544×416
         // (cada píxel del juego = k×k píxeles iguales) y recién ese se achica con filtro lineal
         // al tamaño de la pantalla ("sharp bilinear"): los píxeles quedan parejos y nítidos en
         // vez de borrosos (lineal desde 544×416) o desparejos (vecino más cercano con escala no
         // entera).
-        let k = if self.ui.mejorado && self.cfg.video.suavizado { (self.ui.escala * self.ui.dpi()).ceil().clamp(1.0, 4.0) as u32 } else { 1 };
+        let k = if self.ui.mejorado && self.cfg.video.suavizado {
+            (self.ui.escala * self.ui.dpi()).ceil().clamp(1.0, 4.0) as u32
+        } else {
+            1
+        };
         let rt = match &self.rt_mundo {
             Some(rt) if rt.texture.width() as u32 == PX_W as u32 * k => rt.clone(),
             _ => {
                 let rt = crate::recursos::lienzo(PX_W as u32 * k, PX_H as u32 * k);
-                rt.texture.set_filter(if self.cfg.video.suavizado { FilterMode::Linear } else { FilterMode::Nearest });
+                rt.texture.set_filter(if self.cfg.video.suavizado {
+                    FilterMode::Linear
+                } else {
+                    FilterMode::Nearest
+                });
                 self.rt_mundo = Some(rt.clone());
                 rt
             }
@@ -629,8 +750,14 @@ impl App {
         clear_background(BLACK);
         // Montado se camina más rápido. Además de `EquitateToggle` se mira el cuerpo, por si el
         // personaje entró montado o se perdió un aviso.
-        let cuerpo = self.mundo.personajes.get(&self.mundo.user_char).map(|p| p.cuerpo).unwrap_or(0);
-        let montado = !self.user.navegando && (mundo::es_cuerpo_montura(cuerpo) || (self.user.montando && !self.user.muerto()));
+        let cuerpo = self
+            .mundo
+            .personajes
+            .get(&self.mundo.user_char)
+            .map(|p| p.cuerpo)
+            .unwrap_or(0);
+        let montado = !self.user.navegando
+            && (mundo::es_cuerpo_montura(cuerpo) || (self.user.montando && !self.user.muerto()));
         self.mundo.fijar_velocidad_propia(montado);
         self.mundo.dibujar(&mut self.r, ms);
         if self.user.ciego {
@@ -644,9 +771,14 @@ impl App {
             x0 as f32 / d,
             y0 as f32 / d,
             WHITE,
-            DrawTextureParams { dest_size: Some(vec2(w as f32 / d, h as f32 / d)), flip_y: true, ..Default::default() },
+            DrawTextureParams {
+                dest_size: Some(vec2(w as f32 / d, h as f32 / d)),
+                flip_y: true,
+                ..Default::default()
+            },
         );
         // Nombres y diálogos, nítidos a la resolución de la pantalla.
+        let t_textos = std::time::Instant::now();
         let textos = std::mem::take(&mut self.mundo.textos);
         self.ui.recortar(Some(vista));
         for t in &textos {
@@ -656,13 +788,16 @@ impl App {
             let (vx, vy) = (vista.x + t.x, vista.y + t.y);
             if t.centrado {
                 let w = self.ui.ancho_texto_ex(&t.texto, t.tam, t.negrita);
-                self.ui.texto_contorno(&t.texto, vx - w / 2.0, vy, t.tam, t.color, t.negrita);
+                self.ui
+                    .texto_contorno(&t.texto, vx - w / 2.0, vy, t.tam, t.color, t.negrita);
             } else {
-                self.ui.texto_contorno(&t.texto, vx, vy, t.tam, t.color, t.negrita);
+                self.ui
+                    .texto_contorno(&t.texto, vx, vy, t.tam, t.color, t.negrita);
             }
         }
         self.ui.recortar(None);
         self.mundo.textos = textos;
+        crate::perfil::sumar(crate::perfil::Fase::Textos, t_textos);
         // Cartel.
         if let Some((texto, grh)) = self.v.cartel.clone() {
             let a = r(vista.x + 112.0, vista.y + 40.0, 320.0, 200.0);
@@ -674,7 +809,13 @@ impl App {
             }
             let lineas = self.ui.envolver(&texto, a.w - 20.0, 13.0);
             for (i, l) in lineas.iter().enumerate().take(6) {
-                self.ui.texto_centrado(l, a.x + a.w / 2.0, a.y + 136.0 + i as f32 * 15.0, 13.0, ui::C_TEXTO);
+                self.ui.texto_centrado(
+                    l,
+                    a.x + a.w / 2.0,
+                    a.y + 136.0 + i as f32 * 15.0,
+                    13.0,
+                    ui::C_TEXTO,
+                );
             }
             if self.ui.click && a.contiene(self.ui.mouse) {
                 self.ui.click_usado = true;
@@ -691,7 +832,14 @@ impl App {
                 let tam = 22.0;
                 let w = self.ui.ancho_texto_ex(&nombre, tam, true);
                 let x = vista.x + (vista.w - w) / 2.0;
-                self.ui.texto_contorno(&nombre, x, vista.y + 28.0, tam, Color::new(1.0, 0.86, 0.45, alfa), true);
+                self.ui.texto_contorno(
+                    &nombre,
+                    x,
+                    vista.y + 28.0,
+                    tam,
+                    Color::new(1.0, 0.86, 0.45, alfa),
+                    true,
+                );
             }
         }
         // Estados sobre la vista.
@@ -709,7 +857,14 @@ impl App {
         ];
         for (on, t) in estados {
             if on {
-                self.ui.texto_contorno(t, vista.x + 6.0, y, 13.0, Color::from_rgba(255, 220, 120, 255), true);
+                self.ui.texto_contorno(
+                    t,
+                    vista.x + 6.0,
+                    y,
+                    13.0,
+                    Color::from_rgba(255, 220, 120, 255),
+                    true,
+                );
                 y += 16.0;
             }
         }
@@ -718,7 +873,14 @@ impl App {
                 "No estás en modo combate: apretá {} para poder atacar.",
                 crate::teclas::nombre_visible(&self.cfg.teclas.modo_combate)
             );
-            self.ui.texto_contorno(&t, vista.x + 6.0, vista.y + vista.h - 22.0, 13.0, Color::from_rgba(255, 200, 90, 255), true);
+            self.ui.texto_contorno(
+                &t,
+                vista.x + 6.0,
+                vista.y + vista.h - 22.0,
+                13.0,
+                Color::from_rgba(255, 200, 90, 255),
+                true,
+            );
         }
         if self.user.muerto() {
             self.ui.texto_contorno(
@@ -732,13 +894,16 @@ impl App {
         }
         // Objeto bajo el mouse.
         if vista.contiene(self.ui.mouse) && self.v.cartel.is_none() {
-            let (tx, ty) = self.mundo.baldosa_en(self.ui.mouse.x - vista.x, self.ui.mouse.y - vista.y);
+            let (tx, ty) = self
+                .mundo
+                .baldosa_en(self.ui.mouse.x - vista.x, self.ui.mouse.y - vista.y);
             if let Some(o) = self.mundo.b(tx, ty).and_then(|b| b.obj.as_ref()) {
                 if !o.nombre.is_empty() {
                     self.ui.ayuda = Some(o.nombre.clone());
                 }
             }
         }
+        crate::perfil::sumar(crate::perfil::Fase::Mundo, t_mundo);
     }
 
     /// Consola (`RecChat`): `filtro` elige el canal (`None` = todos).
@@ -771,7 +936,8 @@ impl App {
         let max_scroll = filas.len().saturating_sub(visibles);
         if a.contiene(self.ui.mouse) && self.ui.rueda != 0.0 {
             if self.ui.rueda > 0.0 {
-                self.consola_scroll = (self.consola_scroll + 2).min(max_scroll.max(self.consola_scroll));
+                self.consola_scroll =
+                    (self.consola_scroll + 2).min(max_scroll.max(self.consola_scroll));
             } else {
                 self.consola_scroll = self.consola_scroll.saturating_sub(2);
             }
@@ -785,10 +951,18 @@ impl App {
             } else {
                 a.y + a.h - 4.0 - (k + 1) as f32 * alto
             };
-            self.ui.texto_ex(t, a.x + if clasica { 3.0 } else { 6.0 }, y, tam, *c, *b);
+            self.ui
+                .texto_ex(t, a.x + if clasica { 3.0 } else { 6.0 }, y, tam, *c, *b);
         }
         if self.consola_scroll > 0 && !clasica {
-            self.ui.texto_ex("▼ más nuevos (rueda del mouse)", a.x + a.w - 190.0, a.y + a.h - 15.0, 11.0, ui::C_TITULO, false);
+            self.ui.texto_ex(
+                "▼ más nuevos (rueda del mouse)",
+                a.x + a.w - 190.0,
+                a.y + a.h - 15.0,
+                11.0,
+                ui::C_TITULO,
+                false,
+            );
         }
         if clasica {
             if filas.is_empty() {
@@ -798,7 +972,14 @@ impl App {
                     Some(Canal::Global) => "Acá aparece el chat global. Con esta solapa elegida, lo que escribís va al global.",
                     _ => "",
                 };
-                self.ui.texto_ex(t, a.x + 3.0, a.y + 3.0, tam, Color::new(0.55, 0.55, 0.55, 1.0), false);
+                self.ui.texto_ex(
+                    t,
+                    a.x + 3.0,
+                    a.y + 3.0,
+                    tam,
+                    Color::new(0.55, 0.55, 0.55, 1.0),
+                    false,
+                );
             }
             if self.consola_scroll > 0 {
                 // Leyendo mensajes viejos: aviso abajo a la derecha (rueda para volver).
@@ -806,7 +987,14 @@ impl App {
                 let w = self.ui.ancho_texto_ex(t, 10.0, true);
                 let b = r(a.x + a.w - w - 10.0, a.y + a.h - 15.0, w + 8.0, 13.0);
                 self.ui.rect(b, Color::new(0.0, 0.0, 0.3, 0.85));
-                self.ui.texto_ex(t, b.x + 4.0, b.y + 1.0, 10.0, Color::new(1.0, 0.9, 0.6, 1.0), true);
+                self.ui.texto_ex(
+                    t,
+                    b.x + 4.0,
+                    b.y + 1.0,
+                    10.0,
+                    Color::new(1.0, 0.9, 0.6, 1.0),
+                    true,
+                );
                 if b.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
                     self.ui.click_usado = true;
                     self.consola_scroll = 0;
@@ -829,7 +1017,16 @@ impl App {
                 self.ui.rect(a, BLACK);
                 self.ui.borde(a, Color::from_rgba(128, 128, 128, 255));
             }
-            let enter = self.ui.campo("chat", a, &mut t, OpcCampo { clave: false, max: 160, solo_numeros: false });
+            let enter = self.ui.campo(
+                "chat",
+                a,
+                &mut t,
+                OpcCampo {
+                    clave: false,
+                    max: 160,
+                    solo_numeros: false,
+                },
+            );
             // Historial con flechas.
             if is_key_pressed(KeyCode::Up) && !self.historial.is_empty() {
                 self.historial_i = self.historial_i.saturating_sub(1);
@@ -837,7 +1034,11 @@ impl App {
             }
             if is_key_pressed(KeyCode::Down) && !self.historial.is_empty() {
                 self.historial_i = (self.historial_i + 1).min(self.historial.len());
-                t = self.historial.get(self.historial_i).cloned().unwrap_or_default();
+                t = self
+                    .historial
+                    .get(self.historial_i)
+                    .cloned()
+                    .unwrap_or_default();
             }
             if enter {
                 let linea = std::mem::take(&mut t);
@@ -865,7 +1066,13 @@ impl App {
         } else if !clasica {
             self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.5));
             self.ui.borde(a, ui::C_BORDE_OSCURO);
-            self.ui.texto("Apretá Enter para hablar.  -grito  ;susurro global  \\nick privado  /comando", a.x + 6.0, a.y + 5.0, 12.0, ui::C_GRIS);
+            self.ui.texto(
+                "Apretá Enter para hablar.  -grito  ;susurro global  \\nick privado  /comando",
+                a.x + 6.0,
+                a.y + 5.0,
+                12.0,
+                ui::C_GRIS,
+            );
             if self.ui.click && a.contiene(self.ui.mouse) {
                 self.ui.click_usado = true;
                 self.escribiendo = true;
@@ -893,7 +1100,13 @@ impl App {
         };
         self.ui.texto(&ping, 10.0, y + 16.0, 12.0, col);
         if self.mostrar_fps {
-            self.ui.texto(&format!("FPS: {:.0}", self.fps_suave), 110.0, y + 16.0, 12.0, ui::C_TEXTO);
+            self.ui.texto(
+                &format!("FPS: {:.0}", self.fps_suave),
+                110.0,
+                y + 16.0,
+                12.0,
+                ui::C_TEXTO,
+            );
         }
         // Indicadores (clickeables).
         let mut x = 300.0;
@@ -904,10 +1117,15 @@ impl App {
         ];
         for (t, on, k) in ind {
             let a = r(x, y, 78.0, 26.0);
-            let c = if on { Color::from_rgba(60, 140, 60, 255) } else { Color::from_rgba(120, 40, 40, 255) };
+            let c = if on {
+                Color::from_rgba(60, 140, 60, 255)
+            } else {
+                Color::from_rgba(120, 40, 40, 255)
+            };
             self.ui.rect(a, c);
             self.ui.borde(a, ui::C_BORDE_OSCURO);
-            self.ui.texto_centrado(t, a.x + a.w / 2.0, a.y + 6.0, 12.0, WHITE);
+            self.ui
+                .texto_centrado(t, a.x + a.w / 2.0, a.y + 6.0, 12.0, WHITE);
             let ayuda = match k {
                 0 => "Seguro: impide atacar ciudadanos sin querer (tecla X)",
                 1 => "Seguro de resurrección (tecla Fin)",
@@ -928,13 +1146,31 @@ impl App {
             x += 84.0;
         }
         // Filtro de consola.
-        let filtros = [(None, "Todo"), (Some(Canal::Chat), "Chat"), (Some(Canal::Combate), "Combate"), (Some(Canal::Global), "Global")];
+        let filtros = [
+            (None, "Todo"),
+            (Some(Canal::Chat), "Chat"),
+            (Some(Canal::Combate), "Combate"),
+            (Some(Canal::Global), "Global"),
+        ];
         let mut fx = CONSOLA.x + CONSOLA.w - 4.0 * 52.0 - 2.0;
         for (f, t) in filtros {
             let a = r(fx, CONSOLA.y + 2.0, 50.0, 14.0);
             let sel = self.consola_filtro == f;
-            self.ui.rect(a, if sel { Color::from_rgba(90, 66, 30, 230) } else { Color::from_rgba(30, 24, 16, 200) });
-            self.ui.texto_centrado(t, a.x + a.w / 2.0, a.y + 1.0, 10.0, if sel { ui::C_TITULO } else { ui::C_GRIS });
+            self.ui.rect(
+                a,
+                if sel {
+                    Color::from_rgba(90, 66, 30, 230)
+                } else {
+                    Color::from_rgba(30, 24, 16, 200)
+                },
+            );
+            self.ui.texto_centrado(
+                t,
+                a.x + a.w / 2.0,
+                a.y + 1.0,
+                10.0,
+                if sel { ui::C_TITULO } else { ui::C_GRIS },
+            );
             if self.ui.click && a.contiene(self.ui.mouse) && !self.ui.click_usado {
                 self.ui.click_usado = true;
                 self.consola_filtro = f;
@@ -949,7 +1185,13 @@ impl App {
         // Nombre, nivel y experiencia.
         let nombre = self.user.nombre.clone();
         self.ui.texto_ex(&nombre, x0, 6.0, 16.0, ui::C_TITULO, true);
-        self.ui.texto(&format!("Nivel {}", self.user.nivel), x0, 28.0, 13.0, ui::C_TEXTO);
+        self.ui.texto(
+            &format!("Nivel {}", self.user.nivel),
+            x0,
+            28.0,
+            13.0,
+            ui::C_TEXTO,
+        );
         let (exp, elu) = (self.user.exp, self.user.elu);
         let texto_exp = if elu != 0 {
             if r(x0, 44.0, 220.0, 13.0).contiene(self.ui.mouse) {
@@ -960,15 +1202,34 @@ impl App {
         } else {
             "¡Nivel máximo!".into()
         };
-        self.ui.barra(r(x0, 44.0, 220.0, 13.0), exp as f32, elu.max(1) as f32, Color::from_rgba(200, 170, 40, 255), &texto_exp);
+        self.ui.barra(
+            r(x0, 44.0, 220.0, 13.0),
+            exp as f32,
+            elu.max(1) as f32,
+            Color::from_rgba(200, 170, 40, 255),
+            &texto_exp,
+        );
 
         // Pestañas.
         for (i, t) in ["Inventario", "Hechizos"].iter().enumerate() {
             let a = r(x0 + i as f32 * 111.0, 62.0, 109.0, 22.0);
             let sel = self.pestana_inv == i;
-            self.ui.rect(a, if sel { Color::from_rgba(90, 66, 30, 255) } else { Color::from_rgba(40, 32, 22, 255) });
+            self.ui.rect(
+                a,
+                if sel {
+                    Color::from_rgba(90, 66, 30, 255)
+                } else {
+                    Color::from_rgba(40, 32, 22, 255)
+                },
+            );
             self.ui.borde(a, ui::C_BORDE_OSCURO);
-            self.ui.texto_centrado(t, a.x + a.w / 2.0, a.y + 4.0, 13.0, if sel { ui::C_TITULO } else { ui::C_TEXTO });
+            self.ui.texto_centrado(
+                t,
+                a.x + a.w / 2.0,
+                a.y + 4.0,
+                13.0,
+                if sel { ui::C_TITULO } else { ui::C_TEXTO },
+            );
             if self.ui.click && a.contiene(self.ui.mouse) && !self.ui.click_usado {
                 self.ui.click_usado = true;
                 self.pestana_inv = i;
@@ -983,40 +1244,102 @@ impl App {
         // Barras.
         let u = self.user.clone();
         let barras = [
-            ("Vida", u.min_hp as f32, u.max_hp as f32, Color::from_rgba(190, 30, 30, 255)),
-            ("Maná", u.min_man as f32, u.max_man as f32, Color::from_rgba(40, 80, 200, 255)),
-            ("Energía", u.min_sta as f32, u.max_sta as f32, Color::from_rgba(200, 180, 30, 255)),
-            ("Hambre", u.min_ham as f32, u.max_ham as f32, Color::from_rgba(190, 110, 40, 255)),
-            ("Sed", u.min_agu as f32, u.max_agu as f32, Color::from_rgba(40, 160, 200, 255)),
+            (
+                "Vida",
+                u.min_hp as f32,
+                u.max_hp as f32,
+                Color::from_rgba(190, 30, 30, 255),
+            ),
+            (
+                "Maná",
+                u.min_man as f32,
+                u.max_man as f32,
+                Color::from_rgba(40, 80, 200, 255),
+            ),
+            (
+                "Energía",
+                u.min_sta as f32,
+                u.max_sta as f32,
+                Color::from_rgba(200, 180, 30, 255),
+            ),
+            (
+                "Hambre",
+                u.min_ham as f32,
+                u.max_ham as f32,
+                Color::from_rgba(190, 110, 40, 255),
+            ),
+            (
+                "Sed",
+                u.min_agu as f32,
+                u.max_agu as f32,
+                Color::from_rgba(40, 160, 200, 255),
+            ),
         ];
         for (i, (n, v, m, c)) in barras.iter().enumerate() {
             let y = 322.0 + i as f32 * 20.0;
-            let t = if *m > 0.0 { format!("{n}: {}/{}", *v as i32, *m as i32) } else { format!("{n}: -") };
+            let t = if *m > 0.0 {
+                format!("{n}: {}/{}", *v as i32, *m as i32)
+            } else {
+                format!("{n}: -")
+            };
             self.ui.barra(r(x0, y, 220.0, 16.0), *v, *m, *c, &t);
         }
         let oro = u.oro;
-        self.ui.texto_ex(&format!("Oro: {oro}"), x0, 424.0, 13.0, Color::from_rgba(255, 215, 80, 255), true);
+        self.ui.texto_ex(
+            &format!("Oro: {oro}"),
+            x0,
+            424.0,
+            13.0,
+            Color::from_rgba(255, 215, 80, 255),
+            true,
+        );
         let zona_oro = r(x0 - 2.0, 420.0, 110.0, 20.0);
         self.ui.ayuda_si(zona_oro, "Click para tirar oro al piso");
         if oro > 0 && self.zona(zona_oro) {
             self.v.cantidad = Some((Cantidad::TirarOro, oro.to_string()));
         }
-        let fc = |v: u8| if v >= 35 { Color::from_rgba(192, 64, 0, 255) } else { WHITE };
+        let fc = |v: u8| {
+            if v >= 35 {
+                Color::from_rgba(192, 64, 0, 255)
+            } else {
+                WHITE
+            }
+        };
         if u.fuerza > 0 {
-            self.ui.texto(&format!("Fue {}", u.fuerza), x0 + 120.0, 424.0, 12.0, fc(u.fuerza));
-            self.ui.texto(&format!("Agi {}", u.agilidad), x0 + 170.0, 424.0, 12.0, fc(u.agilidad));
+            self.ui.texto(
+                &format!("Fue {}", u.fuerza),
+                x0 + 120.0,
+                424.0,
+                12.0,
+                fc(u.fuerza),
+            );
+            self.ui.texto(
+                &format!("Agi {}", u.agilidad),
+                x0 + 170.0,
+                424.0,
+                12.0,
+                fc(u.agilidad),
+            );
         }
 
         // Botones.
         let bx = 674.0;
-        let botones = ["Estadísticas", "Clanes", "Party", "Mapa", "Opciones", "Salir"];
+        let botones = [
+            "Estadísticas",
+            "Clanes",
+            "Party",
+            "Mapa",
+            "Opciones",
+            "Salir",
+        ];
         for (i, t) in botones.iter().enumerate() {
             let mut a = r(bx, 446.0 + i as f32 * 25.0, 118.0, 22.0);
             // D-205: Party y Amigos comparten la fila.
             if i == 2 {
                 a.w = 57.0;
                 let b = r(bx + 61.0, a.y, 57.0, 22.0);
-                self.ui.ayuda_si(b, "Tus amigos: quién está conectado y dónde (/AMIGOS)");
+                self.ui
+                    .ayuda_si(b, "Tus amigos: quién está conectado y dónde (/AMIGOS)");
                 if self.ui.boton(b, "Amigos") && self.v.amigos.take().is_none() {
                     self.abrir_amigos();
                 }
@@ -1026,7 +1349,11 @@ impl App {
                 a.w = 57.0;
                 let b = r(bx + 61.0, a.y, 57.0, 22.0);
                 let (t2, ayuda, cmd) = if i == 1 {
-                    ("Torneo", "Torneo 1 contra 1: estado e inscripción (/TORNEO, /PARTICIPAR)", "TORNEO")
+                    (
+                        "Torneo",
+                        "Torneo 1 contra 1: estado e inscripción (/TORNEO, /PARTICIPAR)",
+                        "TORNEO",
+                    )
                 } else {
                     ("Misiones", "Diario de misiones (/QUEST). Los gobernadores ofrecen trabajo con doble clic.", "QUEST")
                 };
@@ -1043,7 +1370,10 @@ impl App {
             if i == 4 {
                 a.w = 57.0;
                 let b = r(bx + 61.0, a.y, 57.0, 22.0);
-                self.ui.ayuda_si(b, "Tu familiar: nivel, vida, habilidades e invocar (/FAMILIAR)");
+                self.ui.ayuda_si(
+                    b,
+                    "Tu familiar: nivel, vida, habilidades e invocar (/FAMILIAR)",
+                );
                 if self.ui.boton(b, "Familiar") && self.v.familiar.take().is_none() {
                     self.abrir_familiar();
                 }
@@ -1077,25 +1407,61 @@ impl App {
     }
 
     fn dibujar_inventario(&mut self) {
-        let a = INV;
-        self.ui.rect(r(a.x - 2.0, a.y - 2.0, a.w + 4.0, a.h + 4.0), Color::new(0.0, 0.0, 0.0, 0.6));
+        // D-439: con las ranuras de equipo, la grilla deja lugar abajo para la fila de ranuras.
+        let a = if self.con_equipo {
+            r(INV.x, INV.y - 2.0, INV.w, 174.0)
+        } else {
+            INV
+        };
+        self.ui.rect(
+            r(INV.x - 2.0, INV.y - 2.0, INV.w + 4.0, INV.h + 4.0),
+            Color::new(0.0, 0.0, 0.0, 0.6),
+        );
+        if self.con_equipo {
+            let celdas = crate::equipo::ranuras_en_fila(r(INV.x, INV.y + 175.0, INV.w, 26.0), 3.0);
+            self.dibujar_ranuras(&celdas);
+        }
         let mut doble_uso = false;
         let mut equipar = false;
-        for i in 0..MAX_INVENTARIO {
-            let c = r(a.x + (i % 5) as f32 * 40.0, a.y + (i / 5) as f32 * 40.0, 40.0, 40.0);
+        // D-439: 5×5 de 40, o 6×6 de 33 con el inventario nuevo.
+        let cols = crate::equipo::columnas(self.inv.len());
+        let chica = cols > 5;
+        for i in 0..self.inv.len() {
+            let c = crate::equipo::celda(a, cols, i);
             self.ui.borde(c, Color::from_rgba(60, 50, 36, 255));
             self.destino_arrastre(c, crate::arrastre::Destino::Inventario(i));
             self.marca_destino(c);
             let it = self.inv[i].clone();
             if self.inv_sel == Some(i) {
-                self.ui.rect(r(c.x + 1.0, c.y + 1.0, 38.0, 38.0), ui::C_SELEC);
+                self.ui
+                    .rect(r(c.x + 1.0, c.y + 1.0, c.w - 2.0, c.h - 2.0), ui::C_SELEC);
             }
             if !it.vacio() {
-                let col = if it.puede_usar { WHITE } else { Color::from_rgba(255, 110, 110, 255) };
-                self.grh_ui(it.grh as i32, c.x + 4.0, c.y + 4.0, 32.0, 32.0, col);
-                self.ui.texto_contorno(&it.cantidad.to_string(), c.x + 2.0, c.y + 1.0, 10.0, WHITE, false);
+                let col = if it.puede_usar {
+                    WHITE
+                } else {
+                    Color::from_rgba(255, 110, 110, 255)
+                };
+                let lado = (c.w - 2.0).min(32.0);
+                let m = ((c.w - lado) / 2.0).floor();
+                self.grh_ui(it.grh as i32, c.x + m, c.y + m, lado, lado, col);
+                self.ui.texto_contorno(
+                    &it.cantidad.to_string(),
+                    c.x + 2.0,
+                    c.y + 1.0,
+                    if chica { 9.0 } else { 10.0 },
+                    WHITE,
+                    false,
+                );
                 if it.equipado {
-                    self.ui.texto_contorno("+", c.x + 31.0, c.y + 26.0, 13.0, Color::from_rgba(255, 230, 0, 255), true);
+                    self.ui.texto_contorno(
+                        "+",
+                        c.x + c.w - 9.0,
+                        c.y + c.h - 14.0,
+                        13.0,
+                        Color::from_rgba(255, 230, 0, 255),
+                        true,
+                    );
                 }
                 if c.contiene(self.ui.mouse) {
                     let mut ayuda = format!("{} ({})", it.nombre, it.cantidad);
@@ -1120,9 +1486,11 @@ impl App {
                     // C-198: arrastrar para acomodar.
                     self.empezar_arrastre_objeto(crate::arrastre::Origen::Inventario(i));
                     self.inv_sel = Some(i);
+                    self.ranura_sel = None;
                 } else if self.ui.click_der {
                     self.ui.click_usado = true;
                     self.inv_sel = Some(i);
+                    self.ranura_sel = None;
                     equipar = true;
                 }
             }
@@ -1151,7 +1519,13 @@ impl App {
             .hechizos
             .iter()
             .enumerate()
-            .map(|(i, (n, s))| if *n == 0 { "(Nada)".to_string() } else { format!("{}. {s}", i + 1) })
+            .map(|(i, (n, s))| {
+                if *n == 0 {
+                    "(Nada)".to_string()
+                } else {
+                    format!("{}. {s}", i + 1)
+                }
+            })
             .collect();
         let mut scroll = self.hech_scroll;
         if let Some((i, doble)) = self.ui.lista(a, &items, self.hech_sel, &mut scroll, 17.0) {
@@ -1170,13 +1544,19 @@ impl App {
         }
         if self.ui.boton(r(a.x + 148.0, y, 34.0, 22.0), "▲") {
             if let Some(s) = self.hech_sel.filter(|&s| s > 0) {
-                self.enviar(C::MoveSpell { unused: true, unused2: s as u8 + 1 });
+                self.enviar(C::MoveSpell {
+                    unused: true,
+                    unused2: s as u8 + 1,
+                });
                 self.hech_sel = Some(s - 1);
             }
         }
         if self.ui.boton(r(a.x + 186.0, y, 34.0, 22.0), "▼") {
             if let Some(s) = self.hech_sel.filter(|&s| s + 1 < MAX_HECHIZOS) {
-                self.enviar(C::MoveSpell { unused: false, unused2: s as u8 + 1 });
+                self.enviar(C::MoveSpell {
+                    unused: false,
+                    unused2: s as u8 + 1,
+                });
                 self.hech_sel = Some(s + 1);
             }
         }
@@ -1194,13 +1574,26 @@ impl App {
                 let mut img = Image::gen_image_color(100, 100, BLACK);
                 for y in 1..=100 {
                     for x in 1..=100 {
-                        let Some(b) = self.mundo.b(x, y) else { continue };
+                        let Some(b) = self.mundo.b(x, y) else {
+                            continue;
+                        };
                         for k in [0usize, 1, 3] {
                             let g = b.capa[k].grh;
                             if g > 0 {
-                                let c = self.r.graficos.minimapa.get(g as usize).copied().unwrap_or(0);
+                                let c = self
+                                    .r
+                                    .graficos
+                                    .minimapa
+                                    .get(g as usize)
+                                    .copied()
+                                    .unwrap_or(0);
                                 if c != 0 || k == 0 {
-                                    let col = Color::from_rgba((c & 0xFF) as u8, ((c >> 8) & 0xFF) as u8, ((c >> 16) & 0xFF) as u8, 255);
+                                    let col = Color::from_rgba(
+                                        (c & 0xFF) as u8,
+                                        ((c >> 8) & 0xFF) as u8,
+                                        ((c >> 16) & 0xFF) as u8,
+                                        255,
+                                    );
                                     img.set_pixel(x as u32 - 1, y as u32 - 1, col);
                                 }
                             }
@@ -1220,7 +1613,12 @@ impl App {
         let (ux, uy) = (self.mundo.user_x as f32, self.mundo.user_y as f32);
         // Los compañeros de party en este mapa (verde, con borde para que se vean sobre el pasto).
         let mut ayuda_party = None;
-        for m in self.mundo.party.iter().filter(|m| m.mapa == self.mundo.mapa) {
+        for m in self
+            .mundo
+            .party
+            .iter()
+            .filter(|m| m.mapa == self.mundo.mapa)
+        {
             let (mx, my) = (a.x + m.x as f32 - 3.0, a.y + m.y as f32 - 3.0);
             self.ui.rect(r(mx, my, 5.0, 5.0), BLACK);
             self.ui.rect(r(mx + 1.0, my + 1.0, 3.0, 3.0), COLOR_PARTY);
@@ -1228,8 +1626,12 @@ impl App {
                 ayuda_party = Some(format!("{} (grupo) — {}, {}", m.nombre, m.x, m.y));
             }
         }
-        self.ui.rect(r(a.x + ux - 2.0, a.y + uy - 2.0, 3.0, 3.0), Color::from_rgba(255, 40, 40, 255));
-        self.ui.ayuda_si(a, "Minimapa (click para ver el mapa del mundo)");
+        self.ui.rect(
+            r(a.x + ux - 2.0, a.y + uy - 2.0, 3.0, 3.0),
+            Color::from_rgba(255, 40, 40, 255),
+        );
+        self.ui
+            .ayuda_si(a, "Minimapa (click para ver el mapa del mundo)");
         if let Some(t) = ayuda_party {
             self.ui.ayuda_si(a, &t);
         }
@@ -1239,7 +1641,13 @@ impl App {
             self.v.mapa_capa = 2;
         }
         if coordenadas {
-            self.ui.texto(&format!("{}, {}", self.mundo.user_x, self.mundo.user_y), a.x, a.y + a.h + 2.0, 11.0, ui::C_GRIS);
+            self.ui.texto(
+                &format!("{}, {}", self.mundo.user_x, self.mundo.user_y),
+                a.x,
+                a.y + a.h + 2.0,
+                11.0,
+                ui::C_GRIS,
+            );
         }
     }
 }

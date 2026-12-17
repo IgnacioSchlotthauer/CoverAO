@@ -1,7 +1,7 @@
 ' Ropa que cose el sastre (skill Sastrería, con el Costurero equipado y pieles)
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumObjs=33
+NumObjs=55
 
 [Obj1] ' Vestimentas de Hombre
 Index=31
@@ -39,7 +39,7 @@ Index=1274
 [Obj12] ' Vestimentas de Baja
 Index=527
 
-[Obj13] ' Túnica de Absorción Mágica (RM +5)
+[Obj13] ' Túnica del Velo Arcano (RM +5)
 Index=1091
 
 [Obj14] ' Gorro Ancestral
@@ -102,3 +102,69 @@ Index=1764
 
 [Obj33] ' Armadura de Escamas Glaciales (Bajos)
 Index=1765
+
+[Obj34] ' Túnica Glacial
+Index=1769
+
+[Obj35] ' Túnica Glacial (Bajos)
+Index=1770
+
+[Obj36] ' Gorro Glacial
+Index=1772
+
+[Obj37] ' Túnica Silvestre
+Index=1778
+
+[Obj38] ' Túnica Silvestre (Bajos)
+Index=1779
+
+[Obj39] ' Armadura de Cuero Silvestre
+Index=1780
+
+[Obj40] ' Armadura de Cuero Silvestre (Bajos)
+Index=1781
+
+[Obj41] ' Gorro Silvestre
+Index=1783
+
+[Obj42] ' Túnica Volcánica
+Index=1790
+
+[Obj43] ' Túnica Volcánica (Bajos)
+Index=1791
+
+[Obj44] ' Armadura de Cuero Volcánico
+Index=1792
+
+[Obj45] ' Armadura de Cuero Volcánico (Bajos)
+Index=1793
+
+[Obj46] ' Gorro Volcánico
+Index=1795
+
+[Obj47] ' Túnica del Velo Arcano (RM +5) (Bajos)
+Index=1907
+
+[Obj48] ' Túnica Celestial Sagrada
+Index=1801
+
+[Obj49] ' Túnica Celestial Sagrada (Bajos)
+Index=1802
+
+[Obj50] ' Armadura de Cuero Celestial
+Index=1803
+
+[Obj51] ' Armadura de Cuero Celestial (Bajos)
+Index=1804
+
+[Obj52] ' Gorro Celestial
+Index=1806
+
+[Obj53] ' Armadura de Escamas Abisales
+Index=1814
+
+[Obj54] ' Armadura de Escamas Abisales (Bajos)
+Index=1815
+
+[Obj55] ' Gorro Abisal
+Index=1817

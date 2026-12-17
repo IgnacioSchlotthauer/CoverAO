@@ -10,7 +10,7 @@
 
 use crate::send::{font, SendTarget};
 use crate::world::World;
-use ao_data::consts::{obj_type, MAX_INVENTORY_SLOTS};
+use ao_data::consts::obj_type;
 use ao_data::maps::WorldPos;
 use ao_protocol::ServerPacket;
 use vb6compat::ini::write_var;
@@ -240,7 +240,8 @@ impl World {
         set("Domable", n.flags.domable.to_string());
         set("NroItems", n.invent.nro_items.to_string());
         if n.invent.nro_items > 0 {
-            for i in 1..=MAX_INVENTORY_SLOTS as usize {
+            // D-441: las casillas en uso (25 como el VB6, o 50 en una tienda grande).
+            for i in 1..=n.invent.capacidad as usize {
                 let o = n.invent.object.get(i - 1).copied().unwrap_or_default();
                 // D-080: conserva la probabilidad propia (el VB6 lee sólo dos campos).
                 let v = if self.opts.drop_probabilidad_por_objeto && o.prob_tirar != 9 {

@@ -28,7 +28,7 @@
 ' Un jugador puede tener 5 misiones aceptadas a la vez.
 
 [INIT]
-NumQuests=15
+NumQuests=20
 
 ' ---------------------------- Ullathorpe: Markman (151) ----------------------------
 
@@ -219,3 +219,57 @@ Hablar=116
 Oro=5000
 Exp=7000
 Fin=¿Dijo que sí? Perfecto: el próximo cargamento sale por el mar. Esto es por tu silencio.
+
+' ---------------------------- D-440: armas cazadoras, Aleroy (150) ----------------------------
+' Se cambian trofeos (Escama de Dragón 1903, Cuerno de Demonio 1904, Hueso Maldito 1905,
+' Fragmento de Titán 1906) que dejan las criaturas de cada familia (Familia= en NPCs.dat).
+
+[QUEST16]
+Nombre=La espada de los cazadores de dragones
+Desc=Los viejos cazadores de dragones forjaban una espada que muerde la escama como si fuera manteca, pero a cualquier otra cosa le pega flojo. Traeme 6 Escamas de Dragón (se las sacás a los dracos y a los dragones) y te doy una.
+NPC=150
+NivelMin=35
+Repetible=1
+Traer1=1903-6
+Obj1=402-1
+Fin=Cuidala: contra un dragón vale por tres espadas. Contra lo demás, mejor llevá otra.
+
+[QUEST17]
+Nombre=El arco de los cazadores de demonios
+Desc=Un arco tallado para atravesar la piel de los demonios. Traeme 8 Cuernos de Demonio y es tuyo. Sólo un Cazador sabe tensarlo.
+NPC=150
+NivelMin=45
+Repetible=1
+Traer1=1904-8
+Obj1=666-1
+Fin=Que tus flechas no fallen: contra un demonio pegan dos veces y media.
+
+[QUEST18]
+Nombre=La daga del exorcista
+Desc=Los zombis, esqueletos, momias y apariciones dejan huesos que todavía tiemblan. Traeme 20 Huesos Malditos y te doy una daga de plata bendecida que los hace polvo.
+NPC=150
+NivelMin=30
+Repetible=1
+Traer1=1905-20
+Obj1=1902-1
+Fin=Contra los muertos que caminan no hay nada mejor. Contra los vivos, es una daga más.
+
+[QUEST19]
+Nombre=El báculo del exorcista
+Desc=Con 25 Huesos Malditos puedo bendecir un báculo de fresno: los hechizos que salgan de él les hacen la mitad más de daño a los no muertos.
+NPC=150
+NivelMin=35
+Repetible=1
+Traer1=1905-25
+Obj1=1900-1
+Fin=Que la luz te acompañe en las criptas.
+
+[QUEST20]
+Nombre=El hacha rompegigantes
+Desc=Los ogros, cíclopes, yetis y gólems tienen el cuero de piedra. Traeme 10 Fragmentos de Titán y te doy un hacha que los parte al medio.
+NPC=150
+NivelMin=38
+Repetible=1
+Traer1=1906-10
+Obj1=1901-1
+Fin=Contra un gigante pega dos veces y media. Contra lo demás, preferí tu hacha de siempre.

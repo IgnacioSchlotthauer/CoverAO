@@ -35,7 +35,9 @@ pub const MOD_RAZA: [[i32; 5]; 6] = [
 /// parche, así reflejan lo que se edite en el servidor) o, si no están, los de fábrica.
 pub fn mod_raza(datos: Option<&crate::datos_juego::DatosJuego>, raza: usize) -> [i32; 5] {
     let raza = raza.min(RAZAS.len() - 1);
-    datos.and_then(|d| d.mod_raza(RAZAS[raza])).unwrap_or(MOD_RAZA[raza])
+    datos
+        .and_then(|d| d.mod_raza(RAZAS[raza]))
+        .unwrap_or(MOD_RAZA[raza])
 }
 
 /// Retratos de `Interfaces/` de los familiares que puede elegir cada clase (los de
@@ -45,7 +47,16 @@ pub fn familiares_de_clase(clase: &str) -> &'static [&'static str] {
     match clase {
         "Mago" => &["elefuego", "eleagua", "eletierra", "ely", "fatuo"],
         "Clérigo" | "Bardo" | "Nigromante" => &["elefuego", "eleagua", "eletierra", "ely"],
-        "Druida" => &["oso", "lobo", "ent", "tigre", "elefuego", "eleagua", "eletierra", "ely"],
+        "Druida" => &[
+            "oso",
+            "lobo",
+            "ent",
+            "tigre",
+            "elefuego",
+            "eleagua",
+            "eletierra",
+            "ely",
+        ],
         "Cazador" => &["lobo", "tigre", "oso", "ent"],
         _ => &[],
     }
@@ -63,15 +74,60 @@ pub struct Criatura {
 }
 
 pub const CRIATURAS: [Criatura; 9] = [
-    Criatura { retrato: "elefuego", npc: 128, nombre: "Elemental de fuego", descripcion: "Hecho de puro fuego, lanzará tormentas sobre tus contrincantes." },
-    Criatura { retrato: "eleagua", npc: 127, nombre: "Elemental de agua", descripcion: "Con su cuerpo acuoso paralizará a tus enemigos." },
-    Criatura { retrato: "eletierra", npc: 129, nombre: "Elemental de tierra", descripcion: "Sus fuertes brazos inmovilizarán cualquier criatura viviente." },
-    Criatura { retrato: "ely", npc: 132, nombre: "Ely", descripcion: "Te protegerá constantemente con sus conjuros defensivos." },
-    Criatura { retrato: "fatuo", npc: 126, nombre: "Fuego fatuo", descripcion: "Débil pero con gran poder mágico, siempre estará a tu lado." },
-    Criatura { retrato: "tigre", npc: 130, nombre: "Tigre", descripcion: "Poseen grandes y filosas garras para atacar a tus oponentes." },
-    Criatura { retrato: "lobo", npc: 133, nombre: "Lobo", descripcion: "Astutos y arrogantes, su mordedura causa estragos en sus víctimas." },
-    Criatura { retrato: "oso", npc: 131, nombre: "Oso pardo", descripcion: "Se caracterizan por ser territoriales y muy resistentes." },
-    Criatura { retrato: "ent", npc: 145, nombre: "Ent", descripcion: "¡Esta robusta criatura te defenderá cual muro de piedra!" },
+    Criatura {
+        retrato: "elefuego",
+        npc: 128,
+        nombre: "Elemental de fuego",
+        descripcion: "Hecho de puro fuego, lanzará tormentas sobre tus contrincantes.",
+    },
+    Criatura {
+        retrato: "eleagua",
+        npc: 127,
+        nombre: "Elemental de agua",
+        descripcion: "Con su cuerpo acuoso paralizará a tus enemigos.",
+    },
+    Criatura {
+        retrato: "eletierra",
+        npc: 129,
+        nombre: "Elemental de tierra",
+        descripcion: "Sus fuertes brazos inmovilizarán cualquier criatura viviente.",
+    },
+    Criatura {
+        retrato: "ely",
+        npc: 132,
+        nombre: "Ely",
+        descripcion: "Te protegerá constantemente con sus conjuros defensivos.",
+    },
+    Criatura {
+        retrato: "fatuo",
+        npc: 126,
+        nombre: "Fuego fatuo",
+        descripcion: "Débil pero con gran poder mágico, siempre estará a tu lado.",
+    },
+    Criatura {
+        retrato: "tigre",
+        npc: 130,
+        nombre: "Tigre",
+        descripcion: "Poseen grandes y filosas garras para atacar a tus oponentes.",
+    },
+    Criatura {
+        retrato: "lobo",
+        npc: 133,
+        nombre: "Lobo",
+        descripcion: "Astutos y arrogantes, su mordedura causa estragos en sus víctimas.",
+    },
+    Criatura {
+        retrato: "oso",
+        npc: 131,
+        nombre: "Oso pardo",
+        descripcion: "Se caracterizan por ser territoriales y muy resistentes.",
+    },
+    Criatura {
+        retrato: "ent",
+        npc: 145,
+        nombre: "Ent",
+        descripcion: "¡Esta robusta criatura te defenderá cual muro de piedra!",
+    },
 ];
 
 /// La criatura del retrato `retrato`.
@@ -92,8 +148,12 @@ pub fn nombre_familiar_valido(n: &str, personaje: &str) -> bool {
         && !n.eq_ignore_ascii_case(personaje.trim())
 }
 
-pub const PREGUNTAS: [&str; 4] =
-    ["¿Lugar de Nacimiento?", "¿Nombre de Mascota?", "¿Pelicula Favorita?", "¿Nombre del Padre/Madre?"];
+pub const PREGUNTAS: [&str; 4] = [
+    "¿Lugar de Nacimiento?",
+    "¿Nombre de Mascota?",
+    "¿Pelicula Favorita?",
+    "¿Nombre del Padre/Madre?",
+];
 
 pub const PUNTOS_SKILLS: u8 = 10;
 pub const PUNTOS_ATRIBUTOS: u8 = 40;
@@ -101,7 +161,8 @@ pub const PUNTOS_ATRIBUTOS: u8 = 40;
 /// Lo mismo que valida el servidor al crear (D-079): cada atributo entre 6 y 18 y la suma no
 /// más de 70 (5 × 6 + [`PUNTOS_ATRIBUTOS`]).
 pub fn atributos_validos(a: &[u8; 5]) -> bool {
-    a.iter().all(|v| (6..=18).contains(v)) && a.iter().map(|&v| v as u32).sum::<u32>() <= 5 * 6 + PUNTOS_ATRIBUTOS as u32
+    a.iter().all(|v| (6..=18).contains(v))
+        && a.iter().map(|&v| v as u32).sum::<u32>() <= 5 * 6 + PUNTOS_ATRIBUTOS as u32
 }
 
 #[derive(Clone, Debug)]
@@ -167,7 +228,10 @@ impl CrearPj {
     }
     /// Las criaturas que puede elegir la clase elegida.
     pub fn criaturas(&self) -> Vec<&'static Criatura> {
-        familiares_de_clase(CLASES[self.clase.min(CLASES.len() - 1)]).iter().filter_map(|r| criatura(r)).collect()
+        familiares_de_clase(CLASES[self.clase.min(CLASES.len() - 1)])
+            .iter()
+            .filter_map(|r| criatura(r))
+            .collect()
     }
 
     /// Flechas del familiar: recorren "elegir en el juego" y las criaturas de la clase.
@@ -179,7 +243,11 @@ impl CrearPj {
         }
         let actual = self.familiar.map(|i| (i as i32 + 1).min(n)).unwrap_or(0);
         let nuevo = (actual + d).rem_euclid(n + 1);
-        self.familiar = if nuevo == 0 { None } else { Some(nuevo as usize - 1) };
+        self.familiar = if nuevo == 0 {
+            None
+        } else {
+            Some(nuevo as usize - 1)
+        };
     }
 
     /// Al cambiar de clase la elección del familiar se borra (cada clase tiene sus criaturas).
@@ -200,14 +268,25 @@ impl CrearPj {
     /// escribió uno válido: se pone en el juego). `None` si no eligió.
     pub fn familiar_a_enviar(&self) -> Option<(i16, String)> {
         let c = self.criatura_elegida()?;
-        let n = self.nombre_familiar.split_whitespace().collect::<Vec<_>>().join(" ");
-        let n = if nombre_familiar_valido(&n, &self.nombre) { n } else { String::new() };
+        let n = self
+            .nombre_familiar
+            .split_whitespace()
+            .collect::<Vec<_>>()
+            .join(" ");
+        let n = if nombre_familiar_valido(&n, &self.nombre) {
+            n
+        } else {
+            String::new()
+        };
         Some((c.npc, n))
     }
 
     /// Error del nombre del familiar escrito (vacío está bien: se pone en el juego).
     pub fn error_nombre_familiar(&self) -> Option<&'static str> {
-        if self.criatura_elegida().is_none() || self.nombre_familiar.trim().is_empty() || nombre_familiar_valido(&self.nombre_familiar, &self.nombre) {
+        if self.criatura_elegida().is_none()
+            || self.nombre_familiar.trim().is_empty()
+            || nombre_familiar_valido(&self.nombre_familiar, &self.nombre)
+        {
             return None;
         }
         Some("Nombre del familiar inválido: sólo letras (sin acentos ni ñ) y espacios, hasta 20, y distinto del personaje.")
@@ -223,8 +302,7 @@ impl CrearPj {
 
 /// Nombre válido (como `AsciiValidos` del servidor: letras sin acentos y espacios).
 pub fn nombre_valido(n: &str) -> bool {
-    !n.trim().is_empty()
-        && n.chars().all(|c| c == ' ' || c.is_ascii_alphabetic())
+    !n.trim().is_empty() && n.chars().all(|c| c == ' ' || c.is_ascii_alphabetic())
 }
 
 impl App {
@@ -246,7 +324,8 @@ impl App {
     /// Dibuja un gráfico en coordenadas de la interfaz (800×600), escalado.
     pub fn grh_ui(&mut self, grh: i32, x: f32, y: f32, w: f32, h: f32, color: Color) {
         let (sx, sy, s) = (self.ui.x(x), self.ui.y(y), self.ui.escala);
-        self.r.dibujar_grh_escalado(grh, 0, sx, sy, w * s, h * s, color, 0.0);
+        self.r
+            .dibujar_grh_escalado(grh, 0, sx, sy, w * s, h * s, color, 0.0);
     }
 
     /// Gráfico con su tamaño natural, apoyado abajo y centrado sobre la baldosa (`tx`, `ty`)
@@ -259,7 +338,11 @@ impl App {
         if w <= 0.0 {
             return;
         }
-        let x = if w == 32.0 { tx } else { tx - (w / 32.0 * 16.0).floor() + 16.0 };
+        let x = if w == 32.0 {
+            tx
+        } else {
+            tx - (w / 32.0 * 16.0).floor() + 16.0
+        };
         let y = if h == 32.0 { ty } else { ty - h + 32.0 };
         self.grh_ui(grh, x, y, w, h, WHITE);
     }
@@ -270,7 +353,13 @@ impl App {
             Some(c) => (c.caminar[2] as i32, c.cabeza_x as f32, c.cabeza_y as f32),
             None => (0, 0.0, 0.0),
         };
-        let g_cuerpo = self.r.graficos.get(g_cuerpo).and_then(|g| g.frames.first().copied()).map(|f| f as i32).unwrap_or(g_cuerpo);
+        let g_cuerpo = self
+            .r
+            .graficos
+            .get(g_cuerpo)
+            .and_then(|g| g.frames.first().copied())
+            .map(|f| f as i32)
+            .unwrap_or(g_cuerpo);
         self.grh_ui_centrado(g_cuerpo, tx, ty);
         // Un personaje que salió navegando se guarda con el cuerpo del barco: sin cabeza ni
         // casco encima (`DrawPJ` de V0.9).
@@ -295,23 +384,48 @@ impl App {
     /// no tiene gráfico.
     pub fn dibujar_criatura_en(&mut self, cuerpo: i32, cabeza: i32, caja: R, recorte: R) -> bool {
         const SUR: usize = 2;
-        let c = self.r.cuerpos.get(cuerpo.max(0) as usize).cloned().unwrap_or_default();
-        let g_cabeza = self.r.cabezas.get(cabeza.max(0) as usize).map(|h| h[SUR] as i32).unwrap_or(0);
+        let c = self
+            .r
+            .cuerpos
+            .get(cuerpo.max(0) as usize)
+            .cloned()
+            .unwrap_or_default();
+        let g_cabeza = self
+            .r
+            .cabezas
+            .get(cabeza.max(0) as usize)
+            .map(|h| h[SUR] as i32)
+            .unwrap_or(0);
         // (gráfico, x, y, ancho, alto) con la baldosa en (0, 0).
         let mut partes: Vec<(i32, f32, f32, f32, f32)> = Vec::new();
-        for (g, dx, dy) in [(c.caminar[SUR] as i32, 0.0, 0.0), (g_cabeza, c.cabeza_x as f32, c.cabeza_y as f32)] {
+        for (g, dx, dy) in [
+            (c.caminar[SUR] as i32, 0.0, 0.0),
+            (g_cabeza, c.cabeza_x as f32, c.cabeza_y as f32),
+        ] {
             if g <= 0 {
                 continue;
             }
-            let Some(anim) = self.r.graficos.get(g) else { continue };
+            let Some(anim) = self.r.graficos.get(g) else {
+                continue;
+            };
             let (tw, th) = (anim.tile_ancho(), anim.tile_alto());
-            let Some(f) = self.r.graficos.cuadro(g, 0) else { continue };
+            let Some(f) = self.r.graficos.cuadro(g, 0) else {
+                continue;
+            };
             let (w, h) = (f.ancho as f32, f.alto as f32);
             if w <= 0.0 || h <= 0.0 {
                 continue;
             }
-            let x = if tw != 1.0 { -(tw * 16.0).floor() + 16.0 } else { 0.0 };
-            let y = if th != 1.0 { -(th * 32.0).floor() + 32.0 } else { 0.0 };
+            let x = if tw != 1.0 {
+                -(tw * 16.0).floor() + 16.0
+            } else {
+                0.0
+            };
+            let y = if th != 1.0 {
+                -(th * 32.0).floor() + 32.0
+            } else {
+                0.0
+            };
             partes.push((g, x + dx, y + dy, w, h));
         }
         if partes.is_empty() {
@@ -368,15 +482,30 @@ impl App {
 
     /// Campo de texto sobre una de las cajas negras del fondo: sin fondo propio, letras claras
     /// y un borde dorado cuando tiene el foco.
-    fn campo_tallado(&mut self, id: &str, caja: R, ancho_texto: f32, valor: &mut String, o: OpcCampo) -> bool {
+    fn campo_tallado(
+        &mut self,
+        id: &str,
+        caja: R,
+        ancho_texto: f32,
+        valor: &mut String,
+        o: OpcCampo,
+    ) -> bool {
         let con_foco = self.ui.foco == Some(ui::id(id));
         if con_foco {
             brillo_dorado(&self.ui, caja);
         } else if caja.contiene(self.ui.mouse) {
             self.ui.borde(caja, Color::new(0.85, 0.75, 0.55, 0.35));
         }
-        self.ui.campo_colores = Some((Color::new(0.0, 0.0, 0.0, 0.0), Color::new(0.96, 0.92, 0.82, 1.0)));
-        let a = r(caja.x + 3.0, caja.y + (caja.h - 18.0) / 2.0, ancho_texto - 6.0, 18.0);
+        self.ui.campo_colores = Some((
+            Color::new(0.0, 0.0, 0.0, 0.0),
+            Color::new(0.96, 0.92, 0.82, 1.0),
+        ));
+        let a = r(
+            caja.x + 3.0,
+            caja.y + (caja.h - 18.0) / 2.0,
+            ancho_texto - 6.0,
+            18.0,
+        );
         self.ui.campo(id, a, valor, o)
     }
 
@@ -401,22 +530,58 @@ impl App {
         let mut cuenta = std::mem::take(&mut self.cuenta);
         let mut clave = std::mem::take(&mut self.clave);
         if self.ui.foco.is_none() {
-            self.ui.foco = Some(ui::id(if cuenta.is_empty() { "con.cuenta" } else { "con.clave" }));
+            self.ui.foco = Some(ui::id(if cuenta.is_empty() {
+                "con.cuenta"
+            } else {
+                "con.clave"
+            }));
         }
         let antes = (cuenta.len(), clave.len());
-        let mut entrar = self.campo_tallado("con.cuenta", r(148.0, 140.0, 284.0, 22.0), 284.0, &mut cuenta, OpcCampo { clave: false, max: 30, solo_numeros: false });
+        let mut entrar = self.campo_tallado(
+            "con.cuenta",
+            r(148.0, 140.0, 284.0, 22.0),
+            284.0,
+            &mut cuenta,
+            OpcCampo {
+                clave: false,
+                max: 30,
+                solo_numeros: false,
+            },
+        );
         let caja_clave = r(148.0, 197.0, 159.0, 22.0);
-        entrar |= self.campo_tallado("con.clave", caja_clave, 136.0, &mut clave, OpcCampo { clave: !self.ver_clave, max: 30, solo_numeros: false });
+        entrar |= self.campo_tallado(
+            "con.clave",
+            caja_clave,
+            136.0,
+            &mut clave,
+            OpcCampo {
+                clave: !self.ver_clave,
+                max: 30,
+                solo_numeros: false,
+            },
+        );
         if (cuenta.len(), clave.len()) != antes {
             self.aviso_login = None;
         }
         self.cuenta = cuenta;
         self.clave = clave;
         // Ojo para mostrar u ocultar la contraseña.
-        let ojo_r = r(caja_clave.x + caja_clave.w - 22.0, caja_clave.y + 2.0, 20.0, 18.0);
+        let ojo_r = r(
+            caja_clave.x + caja_clave.w - 22.0,
+            caja_clave.y + 2.0,
+            20.0,
+            18.0,
+        );
         let encima = ojo_r.contiene(self.ui.mouse);
         ojo(&self.ui, ojo_r, self.ver_clave, encima);
-        self.ui.ayuda_si(ojo_r, if self.ver_clave { "Ocultar la contraseña" } else { "Mostrar la contraseña" });
+        self.ui.ayuda_si(
+            ojo_r,
+            if self.ver_clave {
+                "Ocultar la contraseña"
+            } else {
+                "Mostrar la contraseña"
+            },
+        );
         if encima && self.ui.click && !self.ui.click_usado {
             self.ui.click_usado = true;
             self.ver_clave = !self.ver_clave;
@@ -426,7 +591,15 @@ impl App {
         let casilla = r(147.0, 229.0, 15.0, 14.0);
         self.ui.rect(casilla, Color::new(0.03, 0.03, 0.03, 1.0));
         self.ui.borde(casilla, Color::new(0.55, 0.50, 0.42, 0.9));
-        self.ui.borde(r(casilla.x + 1.0, casilla.y + 1.0, casilla.w - 2.0, casilla.h - 2.0), Color::new(0.0, 0.0, 0.0, 1.0));
+        self.ui.borde(
+            r(
+                casilla.x + 1.0,
+                casilla.y + 1.0,
+                casilla.w - 2.0,
+                casilla.h - 2.0,
+            ),
+            Color::new(0.0, 0.0, 0.0, 1.0),
+        );
         if self.recordar {
             let (x, y) = (self.ui.x(casilla.x), self.ui.y(casilla.y));
             let s = self.ui.escala;
@@ -447,24 +620,41 @@ impl App {
         }
 
         // Los tres botones del fondo, con sus imágenes de `Interfaces/`.
-        if self.boton_arte(r(318.0, 180.0, 117.0, 41.0), "btnconectarmouse.jpg", "btnconectarapretado.jpg") || entrar {
+        if self.boton_arte(
+            r(318.0, 180.0, 117.0, 41.0),
+            "btnconectarmouse.jpg",
+            "btnconectarapretado.jpg",
+        ) || entrar
+        {
             self.aviso_login = None;
             self.intentar_entrar_cuenta();
         }
-        if self.boton_arte(r(150.0, 248.0, 140.0, 45.0), "btncuentamouse.jpg", "btncuentaapretado.jpg") {
+        if self.boton_arte(
+            r(150.0, 248.0, 140.0, 45.0),
+            "btncuentamouse.jpg",
+            "btncuentaapretado.jpg",
+        ) {
             self.aviso_login = None;
             self.nueva_cuenta = Default::default();
             self.nueva_cuenta[0] = self.cuenta.clone();
             self.pantalla = Pantalla::CrearCuenta;
             self.ui.foco = Some(ui::id("nc.0"));
         }
-        if self.boton_arte(r(297.0, 248.0, 138.0, 45.0), "btnpassmouse.jpg", "btnpassapretado.jpg") {
+        if self.boton_arte(
+            r(297.0, 248.0, 138.0, 45.0),
+            "btnpassmouse.jpg",
+            "btnpassapretado.jpg",
+        ) {
             // D-208: con la respuesta secreta (`cuenta.rs`).
             self.aviso_login = None;
             self.recuperar = Default::default();
             self.recuperar[0] = self.cuenta.trim().to_string();
             self.pantalla = Pantalla::Recuperar;
-            self.ui.foco = Some(ui::id(if self.recuperar[0].is_empty() { "rec.0" } else { "rec.1" }));
+            self.ui.foco = Some(ui::id(if self.recuperar[0].is_empty() {
+                "rec.0"
+            } else {
+                "rec.1"
+            }));
         }
 
         self.panel_servidor();
@@ -493,31 +683,69 @@ impl App {
         self.ui.ayuda_si(refrescar, "Comprobar el servidor ahora");
         self.sonda.atender(&dir, get_time(), forzar);
         let x = a.x + 10.0;
-        self.ui.texto_titulo(NOMBRE_JUEGO, a.x + a.w / 2.0, a.y + 7.0, 17.0, ui::M_TITULO);
+        self.ui
+            .texto_titulo(NOMBRE_JUEGO, a.x + a.w / 2.0, a.y + 7.0, 17.0, ui::M_TITULO);
         let (punto, texto) = match &self.sonda.estado {
-            Some(crate::sonda::Estado::EnLinea(ms)) => (Color::new(0.35, 0.95, 0.35, 1.0), format!("En línea · {ms} ms")),
-            Some(crate::sonda::Estado::SinRespuesta) => (Color::new(0.95, 0.25, 0.20, 1.0), "Sin respuesta".to_string()),
-            _ => (Color::new(0.95, 0.80, 0.30, 1.0), "Comprobando…".to_string()),
+            Some(crate::sonda::Estado::EnLinea(ms)) => (
+                Color::new(0.35, 0.95, 0.35, 1.0),
+                format!("En línea · {ms} ms"),
+            ),
+            Some(crate::sonda::Estado::SinRespuesta) => (
+                Color::new(0.95, 0.25, 0.20, 1.0),
+                "Sin respuesta".to_string(),
+            ),
+            _ => (
+                Color::new(0.95, 0.80, 0.30, 1.0),
+                "Comprobando…".to_string(),
+            ),
         };
         let tw = self.ui.ancho_texto_ex(&texto, 12.0, true);
         let tx = a.x + (a.w - tw - 14.0) / 2.0;
-        self.ui.rect(r(tx - 1.0, a.y + 33.0, 10.0, 10.0), Color::new(0.0, 0.0, 0.0, 1.0));
+        self.ui.rect(
+            r(tx - 1.0, a.y + 33.0, 10.0, 10.0),
+            Color::new(0.0, 0.0, 0.0, 1.0),
+        );
         self.ui.rect(r(tx, a.y + 34.0, 8.0, 8.0), punto);
-        self.ui.texto_ex(&texto, tx + 14.0, a.y + 31.0, 12.0, ui::M_TEXTO, true);
-        self.ui.rect(r(a.x + 8.0, a.y + 52.0, a.w - 16.0, 1.0), Color::new(0.75, 0.65, 0.45, 0.35));
+        self.ui
+            .texto_ex(&texto, tx + 14.0, a.y + 31.0, 12.0, ui::M_TEXTO, true);
+        self.ui.rect(
+            r(a.x + 8.0, a.y + 52.0, a.w - 16.0, 1.0),
+            Color::new(0.75, 0.65, 0.45, 0.35),
+        );
 
         let mut ip = self.cfg.servidor.ip.clone();
         let mut puerto = self.cfg.servidor.puerto.to_string();
-        self.ui.texto("Dirección", x, a.y + 59.0, 11.0, ui::M_APAGADO);
+        self.ui
+            .texto("Dirección", x, a.y + 59.0, 11.0, ui::M_APAGADO);
         let caja_ip = r(x, a.y + 73.0, a.w - 20.0, 20.0);
         self.ui.rect(caja_ip, Color::new(0.08, 0.08, 0.08, 1.0));
         self.ui.borde(caja_ip, Color::new(0.35, 0.33, 0.30, 1.0));
-        self.campo_tallado("con.ip", caja_ip, caja_ip.w, &mut ip, OpcCampo { clave: false, max: 60, solo_numeros: false });
+        self.campo_tallado(
+            "con.ip",
+            caja_ip,
+            caja_ip.w,
+            &mut ip,
+            OpcCampo {
+                clave: false,
+                max: 60,
+                solo_numeros: false,
+            },
+        );
         self.ui.texto("Puerto", x, a.y + 98.0, 11.0, ui::M_APAGADO);
         let caja_p = r(x, a.y + 112.0, 64.0, 20.0);
         self.ui.rect(caja_p, Color::new(0.08, 0.08, 0.08, 1.0));
         self.ui.borde(caja_p, Color::new(0.35, 0.33, 0.30, 1.0));
-        self.campo_tallado("con.puerto", caja_p, caja_p.w, &mut puerto, OpcCampo { clave: false, max: 5, solo_numeros: true });
+        self.campo_tallado(
+            "con.puerto",
+            caja_p,
+            caja_p.w,
+            &mut puerto,
+            OpcCampo {
+                clave: false,
+                max: 5,
+                solo_numeros: true,
+            },
+        );
         if ip != self.cfg.servidor.ip {
             self.cfg.servidor.ip = ip.trim().to_string();
         }
@@ -529,10 +757,15 @@ impl App {
         let w = self.ui.ancho_texto(t, 11.0);
         let l = r(a.x + a.w - 10.0 - w, a.y + 115.0, w, 14.0);
         let encima = l.contiene(self.ui.mouse);
-        let col = if encima { ui::M_TITULO } else { Color::new(0.85, 0.72, 0.45, 1.0) };
+        let col = if encima {
+            ui::M_TITULO
+        } else {
+            Color::new(0.85, 0.72, 0.45, 1.0)
+        };
         self.ui.texto(t, l.x, l.y, 11.0, col);
         self.ui.rect(r(l.x, l.y + 13.0, w, 1.0), col);
-        self.ui.ayuda_si(l, &format!("Volver al servidor oficial de {NOMBRE_JUEGO}"));
+        self.ui
+            .ayuda_si(l, &format!("Volver al servidor oficial de {NOMBRE_JUEGO}"));
         if encima && self.ui.click && !self.ui.click_usado {
             self.ui.click_usado = true;
             self.cfg.servidor = Default::default();
@@ -546,7 +779,14 @@ impl App {
         if let Some(m) = self.aviso_login.clone() {
             // Los avisos de que algo salió bien (la cuenta creada) en verde, no como un error.
             let exito = m.contains("con exito") || m.contains("con éxito");
-            let m = if exito { format!("{} Ya podés conectarte.", m.replace("con exito", "con éxito")) } else { m };
+            let m = if exito {
+                format!(
+                    "{} Ya podés conectarte.",
+                    m.replace("con exito", "con éxito")
+                )
+            } else {
+                m
+            };
             let lineas = self.ui.envolver(&m, n.w - 52.0, 13.0);
             let h = 12.0 + lineas.len() as f32 * 17.0;
             let caja = r(n.x + 6.0, y, n.w - 12.0, h);
@@ -558,18 +798,42 @@ impl App {
                 self.ui.borde(caja, Color::new(0.95, 0.45, 0.30, 0.9));
             }
             for (i, l) in lineas.iter().enumerate() {
-                self.ui.texto_ex(l, caja.x + 10.0, caja.y + 6.0 + i as f32 * 17.0, 13.0, Color::new(1.0, 0.92, 0.85, 1.0), true);
+                self.ui.texto_ex(
+                    l,
+                    caja.x + 10.0,
+                    caja.y + 6.0 + i as f32 * 17.0,
+                    13.0,
+                    Color::new(1.0, 0.92, 0.85, 1.0),
+                    true,
+                );
             }
             let x = r(caja.x + caja.w - 22.0, caja.y + 4.0, 16.0, 16.0);
             let encima = x.contiene(self.ui.mouse);
-            self.ui.texto_centrado("×", x.x + 8.0, x.y - 1.0, 15.0, if encima { WHITE } else { Color::new(1.0, 0.7, 0.6, 1.0) });
+            self.ui.texto_centrado(
+                "×",
+                x.x + 8.0,
+                x.y - 1.0,
+                15.0,
+                if encima {
+                    WHITE
+                } else {
+                    Color::new(1.0, 0.7, 0.6, 1.0)
+                },
+            );
             if encima && self.ui.click && !self.ui.click_usado {
                 self.ui.click_usado = true;
                 self.aviso_login = None;
             }
             y += h + 8.0;
         }
-        self.ui.texto_ex(&format!("Bienvenido a {NOMBRE_JUEGO}"), n.x + 10.0, y, 14.0, ui::M_TITULO, true);
+        self.ui.texto_ex(
+            &format!("Bienvenido a {NOMBRE_JUEGO}"),
+            n.x + 10.0,
+            y,
+            14.0,
+            ui::M_TITULO,
+            true,
+        );
         y += 22.0;
         let lineas = [
             "Si no tenés cuenta, tocá \"¿No tenés una cuenta?\" y creala.",
@@ -582,27 +846,47 @@ impl App {
             if y > n.y + n.h - 52.0 {
                 break;
             }
-            self.ui.texto_ex("•", n.x + 12.0, y, 13.0, Color::new(0.85, 0.70, 0.40, 1.0), true);
+            self.ui.texto_ex(
+                "•",
+                n.x + 12.0,
+                y,
+                13.0,
+                Color::new(0.85, 0.70, 0.40, 1.0),
+                true,
+            );
             self.ui.texto(l, n.x + 24.0, y, 13.0, ui::M_TEXTO);
             y += 18.0;
         }
         // Enlaces (los botones "Sitio", "Foro" y "Manual" del `frmLauncher`): los que estén
         // configurados en `[juego]`.
-        let enlaces = [("Sitio web", self.cfg.juego.web.clone()), ("Foro", self.cfg.juego.foro.clone()), ("Manual", self.cfg.juego.manual.clone())];
+        let enlaces = [
+            ("Sitio web", self.cfg.juego.web.clone()),
+            ("Foro", self.cfg.juego.foro.clone()),
+            ("Manual", self.cfg.juego.manual.clone()),
+        ];
         let mut x = n.x + 10.0;
         let ye = n.y + n.h - 37.0;
-        for (t, url) in enlaces.iter().filter(|(_, u)| crate::pantalla::url_valida(u)) {
+        for (t, url) in enlaces
+            .iter()
+            .filter(|(_, u)| crate::pantalla::url_valida(u))
+        {
             let w = self.ui.ancho_texto(t, 12.0);
             let l = r(x, ye, w, 15.0);
             let encima = l.contiene(self.ui.mouse);
-            let col = if encima { ui::M_TITULO } else { Color::new(0.85, 0.72, 0.45, 1.0) };
+            let col = if encima {
+                ui::M_TITULO
+            } else {
+                Color::new(0.85, 0.72, 0.45, 1.0)
+            };
             self.ui.texto(t, l.x, l.y, 12.0, col);
             self.ui.rect(r(l.x, l.y + 14.0, w, 1.0), col);
             self.ui.ayuda_si(l, &format!("Abrir {url} en el navegador"));
             if encima && self.ui.click && !self.ui.click_usado {
                 self.ui.click_usado = true;
                 if let Err(e) = crate::pantalla::abrir_url(url) {
-                    self.aviso_login = Some(format!("No se pudo abrir el navegador ({e}). La dirección es {url}"));
+                    self.aviso_login = Some(format!(
+                        "No se pudo abrir el navegador ({e}). La dirección es {url}"
+                    ));
                 }
             }
             x += w + 18.0;
@@ -613,15 +897,21 @@ impl App {
             self.parche = Some(crate::pantalla::leer_parche(&crate::config::carpeta_exe()));
         }
         let parche = self.parche.clone().unwrap_or_default();
-        let v = format!(concat!("Cliente v", env!("CARGO_PKG_VERSION"), " · {}"), parche.texto);
+        let v = format!(
+            concat!("Cliente v", env!("CARGO_PKG_VERSION"), " · {}"),
+            parche.texto
+        );
         let yv = n.y + n.h - 18.0;
         let wv = self.ui.ancho_texto(&v, 11.0);
-        self.ui.texto(&v, n.x + 10.0, yv, 11.0, Color::new(0.80, 0.76, 0.66, 1.0));
-        self.ui.ayuda_si(r(n.x + 10.0, yv - 2.0, wv, 15.0), &parche.ayuda);
+        self.ui
+            .texto(&v, n.x + 10.0, yv, 11.0, Color::new(0.80, 0.76, 0.66, 1.0));
+        self.ui
+            .ayuda_si(r(n.x + 10.0, yv - 2.0, wv, 15.0), &parche.ayuda);
         let t = "Tab: cambiar de campo · Enter: conectar";
         let w = self.ui.ancho_texto(t, 11.0);
         if n.x + 10.0 + wv + 16.0 < n.x + n.w - w - 10.0 {
-            self.ui.texto(t, n.x + n.w - w - 10.0, yv, 11.0, ui::M_APAGADO);
+            self.ui
+                .texto(t, n.x + n.w - w - 10.0, yv, 11.0, ui::M_APAGADO);
         }
     }
 
@@ -647,16 +937,37 @@ impl App {
         self.fondo("conectar.jpg");
         // La cruz roja de "Recordar cuenta" del fondo se tapa igual que en la pantalla de
         // conectar (si no, asomaba detrás de la ventana como si estuviera marcada).
-        self.ui.rect(r(147.0, 229.0, 15.0, 14.0), Color::new(0.03, 0.03, 0.03, 1.0));
-        self.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.55));
+        self.ui.rect(
+            r(147.0, 229.0, 15.0, 14.0),
+            Color::new(0.03, 0.03, 0.03, 1.0),
+        );
+        self.ui.rect(
+            r(0.0, 0.0, ui::ANCHO, ui::ALTO),
+            Color::new(0.0, 0.0, 0.0, 0.55),
+        );
         self.tomar_avisos();
         let a = r(160.0, 112.0, 480.0, 430.0);
         let (cerrar, y0) = self.ventana_oscura(a, "Crear cuenta");
         let x = a.x + 30.0;
         let w = a.w - 60.0;
         let nota = format!("Una cuenta de {} guarda hasta 10 personajes.", NOMBRE_JUEGO);
-        self.ui.texto_caja(&nota, r(x, y0 + 2.0, w, 15.0), ui::Alin::Centro, 12.0, crate::oscuro::O_APAGADO, false, ui::Trazo::Sombra);
-        let etiquetas = ["Nombre de la cuenta", "Contraseña", "Repetir contraseña", "Correo electrónico", "Pregunta secreta", "Respuesta secreta"];
+        self.ui.texto_caja(
+            &nota,
+            r(x, y0 + 2.0, w, 15.0),
+            ui::Alin::Centro,
+            12.0,
+            crate::oscuro::O_APAGADO,
+            false,
+            ui::Trazo::Sombra,
+        );
+        let etiquetas = [
+            "Nombre de la cuenta",
+            "Contraseña",
+            "Repetir contraseña",
+            "Correo electrónico",
+            "Pregunta secreta",
+            "Respuesta secreta",
+        ];
         let mut enter = false;
         let col_campo = x + 160.0;
         let w_campo = w - 160.0;
@@ -667,11 +978,22 @@ impl App {
             if fila == 4 {
                 self.ui.rect(campo, Color::new(0.0, 0.0, 0.0, 0.72));
                 self.ui.bisel(campo, false);
-                self.ui.texto_caja(PREGUNTAS[self.pregunta], r(campo.x + 26.0, campo.y, campo.w - 52.0, campo.h), ui::Alin::Centro, 12.0, crate::oscuro::O_TEXTO, false, ui::Trazo::Sombra);
+                self.ui.texto_caja(
+                    PREGUNTAS[self.pregunta],
+                    r(campo.x + 26.0, campo.y, campo.w - 52.0, campo.h),
+                    ui::Alin::Centro,
+                    12.0,
+                    crate::oscuro::O_TEXTO,
+                    false,
+                    ui::Trazo::Sombra,
+                );
                 if self.ui.boton(r(campo.x, campo.y, 24.0, 24.0), "<") {
                     self.pregunta = (self.pregunta + PREGUNTAS.len() - 1) % PREGUNTAS.len();
                 }
-                if self.ui.boton(r(campo.x + campo.w - 24.0, campo.y, 24.0, 24.0), ">") {
+                if self
+                    .ui
+                    .boton(r(campo.x + campo.w - 24.0, campo.y, 24.0, 24.0), ">")
+                {
                     self.pregunta = (self.pregunta + 1) % PREGUNTAS.len();
                 }
                 continue;
@@ -679,7 +1001,16 @@ impl App {
             let i = if fila == 5 { 4 } else { fila };
             let mut v = std::mem::take(&mut self.nueva_cuenta[i]);
             let antes = v.len();
-            enter |= self.ui.campo(&format!("nc.{i}"), campo, &mut v, OpcCampo { clave: i == 1 || i == 2, max: 40, solo_numeros: false });
+            enter |= self.ui.campo(
+                &format!("nc.{i}"),
+                campo,
+                &mut v,
+                OpcCampo {
+                    clave: i == 1 || i == 2,
+                    max: 40,
+                    solo_numeros: false,
+                },
+            );
             if v.len() != antes {
                 self.aviso_login = None;
             }
@@ -690,21 +1021,38 @@ impl App {
         if let Some(m) = self.aviso_login.clone() {
             self.aviso_oscuro(&m, caja, 0);
         } else {
-            let nota = match (self.nueva_cuenta[4].chars().count(), self.nueva_cuenta[1] == self.nueva_cuenta[2]) {
-                (_, false) if !self.nueva_cuenta[2].is_empty() => Some("Las contraseñas no coinciden."),
-                (n, _) if n > 0 && n < 11 => Some("La respuesta secreta debe tener al menos 11 letras."),
+            let nota = match (
+                self.nueva_cuenta[4].chars().count(),
+                self.nueva_cuenta[1] == self.nueva_cuenta[2],
+            ) {
+                (_, false) if !self.nueva_cuenta[2].is_empty() => {
+                    Some("Las contraseñas no coinciden.")
+                }
+                (n, _) if n > 0 && n < 11 => {
+                    Some("La respuesta secreta debe tener al menos 11 letras.")
+                }
                 _ => None,
             };
             match nota {
                 Some(n) => {
                     self.aviso_oscuro(n, caja, 0);
                 }
-                None => self.ui.texto_caja("Tab: siguiente campo · Enter: crear la cuenta", caja, ui::Alin::Centro, 12.0, crate::oscuro::O_APAGADO, false, ui::Trazo::Sombra),
+                None => self.ui.texto_caja(
+                    "Tab: siguiente campo · Enter: crear la cuenta",
+                    caja,
+                    ui::Alin::Centro,
+                    12.0,
+                    crate::oscuro::O_APAGADO,
+                    false,
+                    ui::Trazo::Sombra,
+                ),
             }
         }
         let yb = a.y + a.h - 52.0;
         let volver = self.ui.boton(r(x, yb, 150.0, 30.0), "Volver");
-        let crear = self.ui.boton(r(x + w - 170.0, yb, 170.0, 30.0), "Crear cuenta");
+        let crear = self
+            .ui
+            .boton(r(x + w - 170.0, yb, 170.0, 30.0), "Crear cuenta");
         self.fin_oscuro();
         if volver || cerrar || self.ui.escape {
             self.ui.escape = false;
@@ -723,7 +1071,9 @@ impl App {
         let [nombre, clave, clave2, mail, resp] = self.nueva_cuenta.clone();
         let nombre = nombre.trim().to_string();
         if nombre.is_empty() || !nombre_valido(&nombre) {
-            self.mensaje("Nombre de cuenta inválido. Usá solo letras (sin acentos ni ñ) y espacios.");
+            self.mensaje(
+                "Nombre de cuenta inválido. Usá solo letras (sin acentos ni ñ) y espacios.",
+            );
             return;
         }
         if clave.is_empty() {
@@ -740,7 +1090,11 @@ impl App {
         }
         self.cuenta = nombre;
         self.clave = clave;
-        self.conectar(AlConectar::CrearCuenta { mail, pregunta: self.pregunta as u8, respuesta: resp });
+        self.conectar(AlConectar::CrearCuenta {
+            mail,
+            pregunta: self.pregunta as u8,
+            respuesta: resp,
+        });
     }
 
     // ------------------------------------------------------------------ Cuenta
@@ -748,10 +1102,14 @@ impl App {
     pub fn pantalla_cuenta(&mut self) {
         self.fondo("cuenta.jpg");
         let cuenta = self.cuenta.clone();
-        self.ui.texto_ex(&cuenta, 156.0, 163.0, 16.0, ui::C_TITULO, true);
+        self.ui
+            .texto_ex(&cuenta, 156.0, 163.0, 16.0, ui::C_TITULO, true);
         let mut conectar = false;
         for i in 0..10 {
-            let (cx, cy) = (150.0 + (i % 5) as f32 * 100.0, if i < 5 { 234.0 } else { 354.0 });
+            let (cx, cy) = (
+                150.0 + (i % 5) as f32 * 100.0,
+                if i < 5 { 234.0 } else { 354.0 },
+            );
             let caja = r(cx, cy, 97.0, 117.0);
             let pj = self.pjs.get(i).filter(|p| !p.nombre.is_empty()).cloned();
             if self.pj_sel == Some(i) {
@@ -783,11 +1141,33 @@ impl App {
             }
         }
         if let Some(pj) = self.pj_sel.and_then(|i| self.pjs.get(i)).cloned() {
-            self.ui.texto(&format!("Nivel: {}", pj.nivel), 412.0, 508.0, 11.0, ui::C_TEXTO);
-            self.ui.texto(&format!("Ubicación: mapa {}", pj.mapa), 412.0, 520.0, 11.0, ui::C_TEXTO);
-            self.ui.texto(&format!("Clase: {}", nombre_clase(pj.clase)), 412.0, 532.0, 11.0, ui::C_TEXTO);
+            self.ui.texto(
+                &format!("Nivel: {}", pj.nivel),
+                412.0,
+                508.0,
+                11.0,
+                ui::C_TEXTO,
+            );
+            self.ui.texto(
+                &format!("Ubicación: mapa {}", pj.mapa),
+                412.0,
+                520.0,
+                11.0,
+                ui::C_TEXTO,
+            );
+            self.ui.texto(
+                &format!("Clase: {}", nombre_clase(pj.clase)),
+                412.0,
+                532.0,
+                11.0,
+                ui::C_TEXTO,
+            );
         }
-        if self.boton_arte(r(147.0, 505.0, 117.0, 41.0), "acccreover.jpg", "acccredown.jpg") {
+        if self.boton_arte(
+            r(147.0, 505.0, 117.0, 41.0),
+            "acccreover.jpg",
+            "acccredown.jpg",
+        ) {
             let cant = self.pjs.iter().filter(|p| !p.nombre.is_empty()).count();
             if cant >= 10 {
                 self.mensaje("Ya tenés 10 personajes en esta cuenta.");
@@ -798,9 +1178,17 @@ impl App {
                 self.ui.foco = Some(ui::id("pj.nombre"));
             }
         }
-        if self.boton_arte(r(275.0, 505.0, 117.0, 41.0), "accborrarover.jpg", "accborrardown.jpg") {
+        if self.boton_arte(
+            r(275.0, 505.0, 117.0, 41.0),
+            "accborrarover.jpg",
+            "accborrardown.jpg",
+        ) {
             // D-207: pide el nombre y la contraseña de la cuenta (`cuenta.rs`).
-            match self.pj_sel.and_then(|i| self.pjs.get(i)).filter(|p| !p.nombre.is_empty()) {
+            match self
+                .pj_sel
+                .and_then(|i| self.pjs.get(i))
+                .filter(|p| !p.nombre.is_empty())
+            {
                 Some(_) => {
                     self.borrar_pj = Some(Default::default());
                     self.ui.foco = Some(ui::id("borrar.0"));
@@ -808,29 +1196,53 @@ impl App {
                 None => self.mensaje("Elegí el personaje que querés borrar."),
             }
         }
-        if self.boton_arte(r(410.0, 139.0, 117.0, 41.0), "acccambiarover.jpg", "acccambiardown.jpg") {
+        if self.boton_arte(
+            r(410.0, 139.0, 117.0, 41.0),
+            "acccambiarover.jpg",
+            "acccambiardown.jpg",
+        ) {
             // El servidor sólo atiende `ChangePassword` con un personaje en juego.
             self.mensaje("Entrá al juego con un personaje y cambiala en Opciones → Cuenta (F5).");
         }
-        if self.boton_arte(r(533.0, 136.0, 117.0, 41.0), "accsaover.jpg", "accsaldown.jpg") || (self.ui.escape && self.mensajes.is_empty()) {
+        if self.boton_arte(
+            r(533.0, 136.0, 117.0, 41.0),
+            "accsaover.jpg",
+            "accsaldown.jpg",
+        ) || (self.ui.escape && self.mensajes.is_empty())
+        {
             self.desconectar();
             // La contraseña no queda escrita en la pantalla de entrada (el cliente nunca la
             // recuerda: "Recordar" guarda sólo el nombre de la cuenta).
             self.volver_al_login();
             return;
         }
-        if self.boton_arte(r(533.0, 505.0, 117.0, 41.0), "accconover.jpg", "acccondown.jpg") || (self.ui.enter && self.mensajes.is_empty()) {
+        if self.boton_arte(
+            r(533.0, 505.0, 117.0, 41.0),
+            "accconover.jpg",
+            "acccondown.jpg",
+        ) || (self.ui.enter && self.mensajes.is_empty())
+        {
             conectar = true;
         }
         if conectar {
-            match self.pj_sel.and_then(|i| self.pjs.get(i)).filter(|p| !p.nombre.is_empty()).cloned() {
+            match self
+                .pj_sel
+                .and_then(|i| self.pjs.get(i))
+                .filter(|p| !p.nombre.is_empty())
+                .cloned()
+            {
                 Some(pj) => {
                     if self.red.as_ref().map(|r| r.conectado).unwrap_or(false) {
                         self.consola.clear();
-                        self.enviar(ClientPacket::LoginExistingChar { user_name: pj.nombre, cuenta: self.cuenta.clone() });
+                        self.enviar(ClientPacket::LoginExistingChar {
+                            user_name: pj.nombre,
+                            cuenta: self.cuenta.clone(),
+                        });
                     } else {
                         self.conectar(AlConectar::EntrarCuenta);
-                        self.mensaje("Se perdió la conexión; se volvió a conectar. Probá de nuevo.");
+                        self.mensaje(
+                            "Se perdió la conexión; se volvió a conectar. Probá de nuevo.",
+                        );
                     }
                 }
                 None => self.mensaje("Elegí un personaje."),
@@ -843,7 +1255,13 @@ impl App {
     fn selector(&mut self, a: R, texto: &str) -> i32 {
         self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.7));
         self.ui.borde(a, ui::C_BORDE_OSCURO);
-        self.ui.texto_centrado(texto, a.x + a.w / 2.0, a.y + (a.h - 13.0) / 2.0, 13.0, ui::C_TEXTO);
+        self.ui.texto_centrado(
+            texto,
+            a.x + a.w / 2.0,
+            a.y + (a.h - 13.0) / 2.0,
+            13.0,
+            ui::C_TEXTO,
+        );
         let mut d = 0;
         if self.ui.boton(r(a.x, a.y, 18.0, a.h), "<") {
             d = -1;
@@ -867,12 +1285,24 @@ impl App {
         self.fondo("creapj.jpg");
         let mut c = std::mem::take(&mut self.crear);
         let mut nombre = std::mem::take(&mut c.nombre);
-        let enter = self.ui.campo("pj.nombre", r(142.0, 72.0, 386.0, 28.0), &mut nombre, OpcCampo { clave: false, max: 30, solo_numeros: false });
+        let enter = self.ui.campo(
+            "pj.nombre",
+            r(142.0, 72.0, 386.0, 28.0),
+            &mut nombre,
+            OpcCampo {
+                clave: false,
+                max: 30,
+                solo_numeros: false,
+            },
+        );
         c.nombre = nombre;
 
         let d = self.selector(r(58.0, 166.0, 137.0, 21.0), CLASES[c.clase]);
         c.cambiar_clase(d);
-        let d = self.selector(r(58.0, 210.0, 137.0, 21.0), if c.genero == 0 { "Hombre" } else { "Mujer" });
+        let d = self.selector(
+            r(58.0, 210.0, 137.0, 21.0),
+            if c.genero == 0 { "Hombre" } else { "Mujer" },
+        );
         if d != 0 {
             c.genero = 1 - c.genero;
             c.ajustar_cabeza();
@@ -904,10 +1334,15 @@ impl App {
             let y = [380.0, 404.0, 428.0, 452.0, 476.0][i];
             let m = mods[i];
             if m != 0 {
-                let col = if m > 0 { Color::from_rgba(120, 255, 120, 255) } else { Color::from_rgba(255, 120, 120, 255) };
+                let col = if m > 0 {
+                    Color::from_rgba(120, 255, 120, 255)
+                } else {
+                    Color::from_rgba(255, 120, 120, 255)
+                };
                 self.ui.texto(&format!("{m:+}"), 140.0, y, 12.0, col);
             }
-            self.ui.texto_ex(&c.atributos[i].to_string(), 162.0, y, 12.0, WHITE, true);
+            self.ui
+                .texto_ex(&c.atributos[i].to_string(), 162.0, y, 12.0, WHITE, true);
             if self.zona(r(181.0, y - 4.0, 13.0, 9.0)) && c.atributos[i] < 18 && libres > 0 {
                 c.atributos[i] += 1;
             }
@@ -915,13 +1350,24 @@ impl App {
                 c.atributos[i] -= 1;
             }
         }
-        self.ui.texto_ex(&c.puntos_atributos().to_string(), 168.0, 500.0, 13.0, ui::C_TITULO, true);
+        self.ui.texto_ex(
+            &c.puntos_atributos().to_string(),
+            168.0,
+            500.0,
+            13.0,
+            ui::C_TITULO,
+            true,
+        );
         // Skills.
         let libres = c.puntos_skills();
         for i in 0..NUM_SKILLS {
             let (x, fila) = if i < 14 { (354.0, i) } else { (491.0, i - 14) };
-            let y = [156.0, 180.0, 206.0, 230.0, 256.0, 280.0, 306.0, 330.0, 356.0, 380.0, 406.0, 430.0, 456.0, 480.0][fila];
-            self.ui.texto_ex(&c.skills[i].to_string(), x, y, 12.0, WHITE, true);
+            let y = [
+                156.0, 180.0, 206.0, 230.0, 256.0, 280.0, 306.0, 330.0, 356.0, 380.0, 406.0, 430.0,
+                456.0, 480.0,
+            ][fila];
+            self.ui
+                .texto_ex(&c.skills[i].to_string(), x, y, 12.0, WHITE, true);
             if self.zona(r(x + 17.0, y - 4.0, 13.0, 9.0)) && libres > 0 {
                 c.skills[i] += 1;
             }
@@ -929,7 +1375,14 @@ impl App {
                 c.skills[i] -= 1;
             }
         }
-        self.ui.texto_ex(&c.puntos_skills().to_string(), 452.0, 484.0, 13.0, ui::C_TITULO, true);
+        self.ui.texto_ex(
+            &c.puntos_skills().to_string(),
+            452.0,
+            484.0,
+            13.0,
+            ui::C_TITULO,
+            true,
+        );
         // Hogar. El bando ("Sagrada Orden · Ciudadano") va arriba de la vista previa: debajo del
         // selector no había lugar y pisaba el borde de la caja (C-195).
         let (_, ciudad, bando, (cr, cg, cb)) = HOGARES[c.hogar.min(HOGARES.len() - 1)];
@@ -943,26 +1396,79 @@ impl App {
         // Vista previa.
         let caja = r(565.0, 284.0, 189.0, 238.0);
         self.ui.rect(caja, Color::new(0.0, 0.0, 0.0, 0.4));
-        self.ui.texto_caja(bando, r(caja.x, caja.y + 7.0, caja.w, 16.0), ui::Alin::Centro, 12.0, Color::from_rgba(cr, cg, cb, 255), true, ui::Trazo::Sombra);
-        self.ui.separador_oscuro(caja.x + caja.w / 2.0, caja.y + 28.0, caja.w - 30.0);
+        self.ui.texto_caja(
+            bando,
+            r(caja.x, caja.y + 7.0, caja.w, 16.0),
+            ui::Alin::Centro,
+            12.0,
+            Color::from_rgba(cr, cg, cb, 255),
+            true,
+            ui::Trazo::Sombra,
+        );
+        self.ui
+            .separador_oscuro(caja.x + caja.w / 2.0, caja.y + 28.0, caja.w - 30.0);
         let cuerpo = cuerpo_inicial(c.raza, c.genero);
-        self.dibujar_pj_ui(cuerpo, c.cabeza, 0, caja.x + caja.w / 2.0 - 16.0, caja.y + caja.h / 2.0);
-        self.ui.texto_centrado(&format!("{} {}", RAZAS[c.raza], CLASES[c.clase]), caja.x + caja.w / 2.0, caja.y + caja.h - 38.0, 13.0, ui::C_TEXTO);
+        self.dibujar_pj_ui(
+            cuerpo,
+            c.cabeza,
+            0,
+            caja.x + caja.w / 2.0 - 16.0,
+            caja.y + caja.h / 2.0,
+        );
+        self.ui.texto_centrado(
+            &format!("{} {}", RAZAS[c.raza], CLASES[c.clase]),
+            caja.x + caja.w / 2.0,
+            caja.y + caja.h - 38.0,
+            13.0,
+            ui::C_TEXTO,
+        );
         if let Some(cr) = c.criatura_elegida() {
-            let n = c.nombre_familiar.split_whitespace().collect::<Vec<_>>().join(" ");
-            let t = if n.is_empty() { format!("con su {}", cr.nombre.to_lowercase()) } else { format!("con {n} ({})", cr.nombre.to_lowercase()) };
+            let n = c
+                .nombre_familiar
+                .split_whitespace()
+                .collect::<Vec<_>>()
+                .join(" ");
+            let t = if n.is_empty() {
+                format!("con su {}", cr.nombre.to_lowercase())
+            } else {
+                format!("con {n} ({})", cr.nombre.to_lowercase())
+            };
             let t = self.ui.acortar(&t, caja.w - 12.0, 11.0);
-            self.ui.texto_caja(&t, r(caja.x, caja.y + caja.h - 21.0, caja.w, 14.0), ui::Alin::Centro, 11.0, crate::oscuro::O_TITULO, false, ui::Trazo::Sombra);
+            self.ui.texto_caja(
+                &t,
+                r(caja.x, caja.y + caja.h - 21.0, caja.w, 14.0),
+                ui::Alin::Centro,
+                11.0,
+                crate::oscuro::O_TITULO,
+                false,
+                ui::Trazo::Sombra,
+            );
         }
         // Ayuda.
-        self.ui.texto("Repartí 10 puntos de skills y 40 de atributos (máximo 18 cada uno).", 180.0, 556.0, 12.0, ui::C_TEXTO);
+        self.ui.texto(
+            "Repartí 10 puntos de skills y 40 de atributos (máximo 18 cada uno).",
+            180.0,
+            556.0,
+            12.0,
+            ui::C_TEXTO,
+        );
 
         self.crear = c;
-        if self.boton_arte(r(43.0, 544.0, 117.0, 41.0), "volverover.jpg", "volverdown.jpg") || (self.ui.escape && self.mensajes.is_empty()) {
+        if self.boton_arte(
+            r(43.0, 544.0, 117.0, 41.0),
+            "volverover.jpg",
+            "volverdown.jpg",
+        ) || (self.ui.escape && self.mensajes.is_empty())
+        {
             self.pantalla = Pantalla::Cuenta;
             return;
         }
-        if self.boton_arte(r(640.0, 544.0, 117.0, 41.0), "crearover.jpg", "creardown.jpg") || enter {
+        if self.boton_arte(
+            r(640.0, 544.0, 117.0, 41.0),
+            "crearover.jpg",
+            "creardown.jpg",
+        ) || enter
+        {
             self.crear_personaje();
         }
     }
@@ -973,9 +1479,13 @@ impl App {
     fn caja_familiar(&mut self, c: &mut CrearPj) {
         let criaturas = c.criaturas();
         if criaturas.is_empty() {
-            self.ui.rect(r(561.0, 60.0, 200.0, 132.0), Color::new(0.02, 0.02, 0.02, 1.0));
+            self.ui.rect(
+                r(561.0, 60.0, 200.0, 132.0),
+                Color::new(0.02, 0.02, 0.02, 1.0),
+            );
             if !self.imagen_interfaz("mascotanodisp.jpg", r(562.0, 57.0, 198.0, 137.0)) {
-                self.ui.texto_centrado("No disponible", 661.0, 110.0, 13.0, ui::C_GRIS);
+                self.ui
+                    .texto_centrado("No disponible", 661.0, 110.0, 13.0, ui::C_GRIS);
             }
             return;
         }
@@ -984,10 +1494,27 @@ impl App {
         let campo = r(621.0, 64.0, 140.0, 21.0);
         if elegida.is_some() {
             let mut n = std::mem::take(&mut c.nombre_familiar);
-            self.ui.campo("pj.familiar", campo, &mut n, OpcCampo { clave: false, max: MAX_NOMBRE_FAMILIAR, solo_numeros: false });
+            self.ui.campo(
+                "pj.familiar",
+                campo,
+                &mut n,
+                OpcCampo {
+                    clave: false,
+                    max: MAX_NOMBRE_FAMILIAR,
+                    solo_numeros: false,
+                },
+            );
             c.nombre_familiar = n;
             if c.nombre_familiar.is_empty() && self.ui.foco != Some(ui::id("pj.familiar")) {
-                self.ui.texto_caja("Escribí su nombre", r(campo.x + 4.0, campo.y, campo.w - 6.0, campo.h), ui::Alin::Izq, 11.0, crate::oscuro::O_APAGADO, false, ui::Trazo::Plano);
+                self.ui.texto_caja(
+                    "Escribí su nombre",
+                    r(campo.x + 4.0, campo.y, campo.w - 6.0, campo.h),
+                    ui::Alin::Izq,
+                    11.0,
+                    crate::oscuro::O_APAGADO,
+                    false,
+                    ui::Trazo::Plano,
+                );
             }
             if c.error_nombre_familiar().is_some() {
                 self.ui.borde(campo, Color::new(0.95, 0.35, 0.25, 0.9));
@@ -995,7 +1522,15 @@ impl App {
         } else {
             self.ui.rect(campo, Color::new(0.0, 0.0, 0.0, 0.55));
             self.ui.bisel(campo, false);
-            self.ui.texto_caja("—", campo, ui::Alin::Centro, 11.0, crate::oscuro::O_APAGADO, false, ui::Trazo::Plano);
+            self.ui.texto_caja(
+                "—",
+                campo,
+                ui::Alin::Centro,
+                11.0,
+                crate::oscuro::O_APAGADO,
+                false,
+                ui::Trazo::Plano,
+            );
             if self.ui.foco == Some(ui::id("pj.familiar")) {
                 self.ui.foco = None;
             }
@@ -1004,14 +1539,29 @@ impl App {
         let combo = r(566.0, 123.0, 117.0, 18.0);
         self.ui.rect(combo, Color::new(0.0, 0.0, 0.0, 0.7));
         let nombre = elegida.map(|x| x.nombre).unwrap_or("En el juego");
-        let col = if elegida.is_some() { crate::oscuro::O_TITULO } else { crate::oscuro::O_APAGADO };
+        let col = if elegida.is_some() {
+            crate::oscuro::O_TITULO
+        } else {
+            crate::oscuro::O_APAGADO
+        };
         let t = self.ui.acortar(nombre, combo.w - 30.0, 11.0);
-        self.ui.texto_caja(&t, r(combo.x + 14.0, combo.y, combo.w - 28.0, combo.h), ui::Alin::Centro, 11.0, col, elegida.is_some(), ui::Trazo::Sombra);
+        self.ui.texto_caja(
+            &t,
+            r(combo.x + 14.0, combo.y, combo.w - 28.0, combo.h),
+            ui::Alin::Centro,
+            11.0,
+            col,
+            elegida.is_some(),
+            ui::Trazo::Sombra,
+        );
         let mut d = 0;
         if self.ui.boton(r(combo.x, combo.y, 14.0, combo.h), "<") {
             d = -1;
         }
-        if self.ui.boton(r(combo.x + combo.w - 14.0, combo.y, 14.0, combo.h), ">") {
+        if self
+            .ui
+            .boton(r(combo.x + combo.w - 14.0, combo.y, 14.0, combo.h), ">")
+        {
             d = 1;
         }
         // Clic en el retrato: la siguiente.
@@ -1028,13 +1578,27 @@ impl App {
         self.ui.rect(lista, Color::new(0.0, 0.0, 0.0, 0.55));
         let (texto, col) = match elegida {
             Some(x) => (x.descripcion.to_string(), ui::M_TEXTO),
-            None => (format!("{} criaturas: elegila acá o después con /FAMILIAR.", criaturas.len()), crate::oscuro::O_APAGADO),
+            None => (
+                format!(
+                    "{} criaturas: elegila acá o después con /FAMILIAR.",
+                    criaturas.len()
+                ),
+                crate::oscuro::O_APAGADO,
+            ),
         };
         let lineas = self.ui.envolver(&texto, lista.w - 6.0, 10.0);
         let n = lineas.len().min(3);
         let y0 = lista.y + ((lista.h - n as f32 * 12.0) / 2.0).max(0.0).floor();
         for (i, l) in lineas.iter().take(3).enumerate() {
-            self.ui.texto_caja(l, r(lista.x + 3.0, y0 + i as f32 * 12.0, lista.w - 6.0, 12.0), ui::Alin::Centro, 10.0, col, false, ui::Trazo::Sombra);
+            self.ui.texto_caja(
+                l,
+                r(lista.x + 3.0, y0 + i as f32 * 12.0, lista.w - 6.0, 12.0),
+                ui::Alin::Centro,
+                10.0,
+                col,
+                false,
+                ui::Trazo::Sombra,
+            );
         }
         // Retrato (`picFamiliar`): el elegido o, sin elegir, los de la clase rotando, apagados.
         let retrato = r(marco.x + 3.5, marco.y + 2.5, 58.0, 81.0);
@@ -1047,13 +1611,29 @@ impl App {
                 let k = (get_time() / 1.6) as usize % criaturas.len();
                 self.imagen_interfaz(&format!("{}.jpg", criaturas[k].retrato), retrato);
                 self.ui.rect(retrato, Color::new(0.0, 0.0, 0.0, 0.55));
-                self.ui.texto_caja("?", retrato, ui::Alin::Centro, 22.0, crate::oscuro::O_TITULO, true, ui::Trazo::Sombra);
+                self.ui.texto_caja(
+                    "?",
+                    retrato,
+                    ui::Alin::Centro,
+                    22.0,
+                    crate::oscuro::O_TITULO,
+                    true,
+                    ui::Trazo::Sombra,
+                );
                 self.ui.borde(retrato, Color::new(0.45, 0.45, 0.48, 0.8));
             }
         }
         if let Some(i) = c.familiar {
             let t = format!("{}/{}", i + 1, criaturas.len());
-            self.ui.texto_caja(&t, r(marco.x, marco.y + marco.h - 12.0, marco.w - 5.0, 11.0), ui::Alin::Der, 9.0, crate::oscuro::O_TEXTO, true, ui::Trazo::Contorno);
+            self.ui.texto_caja(
+                &t,
+                r(marco.x, marco.y + marco.h - 12.0, marco.w - 5.0, 11.0),
+                ui::Alin::Der,
+                9.0,
+                crate::oscuro::O_TEXTO,
+                true,
+                ui::Trazo::Contorno,
+            );
         }
     }
 
@@ -1138,11 +1718,16 @@ pub fn cuerpo_inicial(raza: usize, genero: usize) -> i16 {
     }
 }
 
-
 /// Brillo dorado alrededor de un botón o campo (dos bordes, uno difuso).
 fn brillo_dorado(u: &ui::Ui, a: R) {
-    u.borde(r(a.x - 2.0, a.y - 2.0, a.w + 4.0, a.h + 4.0), Color::new(1.0, 0.80, 0.35, 0.25));
-    u.borde(r(a.x - 1.0, a.y - 1.0, a.w + 2.0, a.h + 2.0), Color::new(1.0, 0.85, 0.45, 0.55));
+    u.borde(
+        r(a.x - 2.0, a.y - 2.0, a.w + 4.0, a.h + 4.0),
+        Color::new(1.0, 0.80, 0.35, 0.25),
+    );
+    u.borde(
+        r(a.x - 1.0, a.y - 1.0, a.w + 2.0, a.h + 2.0),
+        Color::new(1.0, 0.85, 0.45, 0.55),
+    );
     u.borde(a, Color::new(1.0, 0.90, 0.60, 0.85));
 }
 
@@ -1150,7 +1735,11 @@ fn brillo_dorado(u: &ui::Ui, a: R) {
 fn ojo(u: &ui::Ui, a: R, abierto: bool, encima: bool) {
     let s = u.escala;
     let (cx, cy) = (u.x(a.x + a.w / 2.0), u.y(a.y + a.h / 2.0));
-    let c = if encima { Color::new(1.0, 0.88, 0.55, 1.0) } else { Color::new(0.75, 0.68, 0.55, 1.0) };
+    let c = if encima {
+        Color::new(1.0, 0.88, 0.55, 1.0)
+    } else {
+        Color::new(0.75, 0.68, 0.55, 1.0)
+    };
     let g = (1.3 * s).max(1.2);
     // Párpados: dos arcos hechos con tramos.
     let (w, h) = (7.5 * s, 4.5 * s);
@@ -1166,7 +1755,14 @@ fn ojo(u: &ui::Ui, a: R, abierto: bool, encima: bool) {
     }
     draw_circle(cx, cy, 2.2 * s, c);
     if !abierto {
-        draw_line(cx - 7.0 * s, cy + 5.0 * s, cx + 7.0 * s, cy - 5.0 * s, g + 1.5, Color::new(0.0, 0.0, 0.0, 1.0));
+        draw_line(
+            cx - 7.0 * s,
+            cy + 5.0 * s,
+            cx + 7.0 * s,
+            cy - 5.0 * s,
+            g + 1.5,
+            Color::new(0.0, 0.0, 0.0, 1.0),
+        );
         draw_line(cx - 7.0 * s, cy + 5.0 * s, cx + 7.0 * s, cy - 5.0 * s, g, c);
     }
 }
@@ -1179,11 +1775,26 @@ mod tests {
     /// `Interfaces/` del cliente viejo.
     #[test]
     fn retratos_de_familiares() {
-        let con: Vec<&str> = CLASES.iter().copied().filter(|c| !familiares_de_clase(c).is_empty()).collect();
-        assert_eq!(con, ["Clérigo", "Mago", "Bardo", "Druida", "Cazador", "Nigromante"]);
+        let con: Vec<&str> = CLASES
+            .iter()
+            .copied()
+            .filter(|c| !familiares_de_clase(c).is_empty())
+            .collect();
+        assert_eq!(
+            con,
+            [
+                "Clérigo",
+                "Mago",
+                "Bardo",
+                "Druida",
+                "Cazador",
+                "Nigromante"
+            ]
+        );
         assert_eq!(familiares_de_clase("Mago").len(), 5);
         assert_eq!(familiares_de_clase("Druida").len(), 8);
-        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Cliente/Interfaces");
+        let dir =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Cliente/Interfaces");
         if dir.is_dir() {
             for c in CLASES {
                 for f in familiares_de_clase(c) {
@@ -1198,11 +1809,23 @@ mod tests {
     /// descripciones de `familiares.rs`).
     #[test]
     fn criaturas_iguales_al_servidor() {
-        let fuente = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ao-game/src/familiares.rs");
-        let Ok(t) = std::fs::read_to_string(&fuente) else { return };
+        let fuente =
+            std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../ao-game/src/familiares.rs");
+        let Ok(t) = std::fs::read_to_string(&fuente) else {
+            return;
+        };
         for c in CRIATURAS {
-            assert!(t.contains(&format!("= {};", c.npc)), "{}: {}", c.retrato, c.npc);
-            assert!(t.contains(&format!("=> \"{}\",", c.descripcion)), "{}", c.retrato);
+            assert!(
+                t.contains(&format!("= {};", c.npc)),
+                "{}: {}",
+                c.retrato,
+                c.npc
+            );
+            assert!(
+                t.contains(&format!("=> \"{}\",", c.descripcion)),
+                "{}",
+                c.retrato
+            );
         }
         for clase in CLASES {
             for r in familiares_de_clase(clase) {
@@ -1214,14 +1837,21 @@ mod tests {
     /// C-195: el selector del familiar en crear personaje.
     #[test]
     fn selector_de_familiar() {
-        let mut c = CrearPj { clase: 1, nombre: "Merlin".into(), ..Default::default() };
+        let mut c = CrearPj {
+            clase: 1,
+            nombre: "Merlin".into(),
+            ..Default::default()
+        };
         assert_eq!(CLASES[c.clase], "Mago");
         assert_eq!(c.criaturas().len(), 5);
         // Sin elegir: no se manda nada (se elige en el juego).
         assert_eq!((c.familiar, c.familiar_a_enviar()), (None, None));
         // Las flechas recorren "en el juego" y las cinco, en los dos sentidos.
         c.mover_familiar(1);
-        assert_eq!(c.criatura_elegida().map(|x| x.nombre), Some("Elemental de fuego"));
+        assert_eq!(
+            c.criatura_elegida().map(|x| x.nombre),
+            Some("Elemental de fuego")
+        );
         assert_eq!(c.familiar_a_enviar(), Some((128, String::new())));
         c.mover_familiar(-1);
         assert_eq!(c.familiar, None);
@@ -1232,7 +1862,10 @@ mod tests {
         for _ in 0..4 {
             c.mover_familiar(1);
         }
-        assert_eq!(c.criatura_elegida().map(|x| (x.npc, x.nombre)), Some((132, "Ely")));
+        assert_eq!(
+            c.criatura_elegida().map(|x| (x.npc, x.nombre)),
+            Some((132, "Ely"))
+        );
         // El nombre va limpio; uno inválido no se manda (y avisa antes de crear).
         c.nombre_familiar = "  Luz   del Alba ".into();
         assert_eq!(c.error_nombre_familiar(), None);
@@ -1251,7 +1884,10 @@ mod tests {
         c.mover_familiar(1);
         assert_eq!(c.familiar, None);
         // El cazador elige entre sus bestias.
-        let mut c = CrearPj { clase: CLASES.iter().position(|x| *x == "Cazador").unwrap(), ..Default::default() };
+        let mut c = CrearPj {
+            clase: CLASES.iter().position(|x| *x == "Cazador").unwrap(),
+            ..Default::default()
+        };
         c.mover_familiar(1);
         assert_eq!(c.familiar_a_enviar(), Some((133, String::new())));
         // Mismo cambio de clase (d = 0): la elección queda.
@@ -1297,10 +1933,22 @@ mod tests {
     /// Los de fábrica tienen que ser los de `Servidor/Dat/Balance.dat`.
     #[test]
     fn modificadores_de_fabrica_iguales_a_balance() {
-        let ruta = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Servidor/Dat/Balance.dat");
-        let Ok(texto) = std::fs::read_to_string(&ruta) else { return };
+        let ruta = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../../Servidor/Dat/Balance.dat");
+        let Ok(texto) = std::fs::read_to_string(&ruta) else {
+            return;
+        };
         for (i, raza) in RAZAS.iter().enumerate() {
-            for (j, atr) in ["Fuerza", "Agilidad", "Inteligencia", "Carisma", "Constitucion"].iter().enumerate() {
+            for (j, atr) in [
+                "Fuerza",
+                "Agilidad",
+                "Inteligencia",
+                "Carisma",
+                "Constitucion",
+            ]
+            .iter()
+            .enumerate()
+            {
                 let clave = format!("{raza}{atr}=");
                 let v: i32 = texto
                     .lines()

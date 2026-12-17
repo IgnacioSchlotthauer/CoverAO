@@ -1,7 +1,7 @@
 ' Objetos que fabrica el carpintero
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumObjs=22
+NumObjs=29
 
 [Obj1] ' Caña de Pesca
 Index=881
@@ -15,7 +15,7 @@ Index=478
 [Obj4] ' Arco Reforzado
 Index=709
 
-[Obj5] ' Arco Caza Demonios
+[Obj5] ' Arco Cazademonios
 Index=666
 
 [Obj6] ' Arco Élfico
@@ -68,3 +68,24 @@ Index=163
 
 [Obj22] ' Sillón
 Index=167
+
+[Obj23] ' Arco Glacial
+Index=1775
+
+[Obj24] ' Arco Silvestre
+Index=1787
+
+[Obj25] ' Arco Volcánico
+Index=1798
+
+[Obj26] ' Égida de Madera Élfica
+Index=1917
+
+[Obj27] ' Égida del Árbol Ancestral
+Index=1918
+
+[Obj28] ' Arco Celestial
+Index=1810
+
+[Obj29] ' Arco Abisal
+Index=1820

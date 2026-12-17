@@ -841,8 +841,11 @@ fn agregar_a_npc(st: &mut Store, b: &Value) -> Result<Value> {
             .unwrap_or_default()
     };
     let n = vb6compat::strings::val(&get("NROITEMS")).max(0.0) as i64;
-    if n >= ao_data::consts::MAX_INVENTORY_SLOTS as i64 {
-        bail!("ese NPC ya tiene {n} objetos (el máximo que lee el juego es 25)");
+    // D-441: un comerciante llega a 50 con `[compat] tiendas_de_50`; el resto, 25 como el VB6.
+    let comerciante = vb6compat::strings::val(&get("Comercia")) == 1.0;
+    let tope = if comerciante { ao_data::consts::MAX_NPC_INVENTORY_SLOTS } else { ao_data::consts::MAX_INVENTORY_SLOTS };
+    if n >= tope as i64 {
+        bail!("ese NPC ya tiene {n} objetos (el máximo que lee el juego es {tope})");
     }
     for i in 1..=n {
         let l = get(&format!("Obj{i}"));

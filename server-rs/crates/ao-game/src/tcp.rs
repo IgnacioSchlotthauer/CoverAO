@@ -186,12 +186,15 @@ pub fn user_to_charfile(u: &User) -> CharFile {
             amount: s.amount,
         };
     }
-    for (d, s) in c.objs.iter_mut().zip(u.invent.object.iter()) {
-        *d = InvSlot {
-            obj_index: s.obj_index,
-            amount: s.amount,
-            equipped: s.equipped,
-        };
+    // D-439: las 43 casillas físicas (las 26..=43 van a `objs_nuevos`).
+    for (i, s) in u.invent.object.iter().enumerate() {
+        if let Some(d) = c.obj_mut(i as u8 + 1) {
+            *d = InvSlot {
+                obj_index: s.obj_index,
+                amount: s.amount,
+                equipped: s.equipped,
+            };
+        }
     }
     c
 }
@@ -255,11 +258,16 @@ impl World {
             d.obj_index = s.obj_index;
             d.amount = s.amount;
         }
-        for (d, s) in u.invent.object.iter_mut().zip(c.objs.iter()) {
+        // D-439: también las casillas 26..=43 del charfile (vacías en uno del VB6). Hasta
+        // `inventario_al_entrar` se pueden leer todas (las `*EqpSlot` pueden apuntar ahí).
+        for (i, d) in u.invent.object.iter_mut().enumerate() {
+            let s = c.obj(i as u8 + 1);
             d.obj_index = s.obj_index;
             d.amount = s.amount;
             d.equipped = s.equipped;
         }
+        u.invent.max_slots = ao_data::consts::INVENTARIO_SLOTS_TOTAL;
+        u.invent.con_equipo = false;
         let inv = &mut u.invent;
         inv.weapon_eqp_slot = c.weapon_eqp_slot;
         if inv.weapon_eqp_slot > 0 {
@@ -836,6 +844,8 @@ impl World {
         // Leer.Initialize + LoadUserInit + LoadUserStats (D-014: todo o nada).
         let cf = CharFile::load(&charpath)?;
         self.apply_charfile(ui, &cf)?;
+        // D-439: 25 o 36 casillas y las ranuras de equipo según el cliente; acomoda lo guardado.
+        self.inventario_al_entrar(ui);
         if !self.validate_chr(ui) {
             self.write_error_msg(ui, "Error en el personaje.");
             self.close_socket(ui, true);
@@ -1354,7 +1364,7 @@ impl World {
     /// `UpdateUserInv` (InvUsuario.bas:281) + `ChangeUserInv`.
     pub fn update_user_inv(&mut self, all: bool, ui: i16, slot: u8) -> VbResult<()> {
         let slots: Vec<u8> = if all {
-            (1..=ao_data::consts::MAX_INVENTORY_SLOTS).collect()
+            self.users[ui as usize].invent.slots_activos()
         } else {
             vec![slot]
         };
@@ -1373,6 +1383,10 @@ impl World {
 
     /// `WriteChangeInventorySlot` (Protocol.bas:14555).
     pub fn write_change_inventory_slot(&mut self, ui: i16, slot: u8) {
+        // D-439: al `.exe` viejo nunca se le manda una casilla que no tiene (> 25).
+        if !self.users[ui as usize].invent.valido(slot as i32) {
+            return;
+        }
         match self.build_change_inventory_slot(ui, slot) {
             Ok(p) => self.write(ui, &p),
             Err(e) => tracing::error!("WriteChangeInventorySlot: {e}"),

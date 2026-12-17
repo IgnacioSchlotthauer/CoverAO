@@ -671,7 +671,8 @@ impl World {
             let u = &self.users[ui as usize];
             l.push(u.name.clone());
             l.push(format!("Tiene {} objetos.", u.invent.nro_items));
-            for (j, o) in u.invent.object.iter().enumerate() {
+            for j in u.invent.slots_activos() {
+                let (j, o) = (j as usize - 1, &u.invent.object[j as usize - 1]);
                 if o.obj_index > 0 {
                     if let Ok(d) = self.obj(o.obj_index) {
                         l.push(format!(

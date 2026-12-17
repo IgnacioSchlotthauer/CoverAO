@@ -7,7 +7,7 @@
 use crate::send::{console_msg, font, SendTarget};
 use crate::usuarios::{chat_over_head, VB_WHITE};
 use crate::world::World;
-use ao_data::consts::{attr, class, npc_type, player_type, MAX_INVENTORY_SLOTS, NUMSKILLS};
+use ao_data::consts::{attr, class, npc_type, player_type, NUMSKILLS};
 use ao_protocol::{ClientPacket, ServerPacket};
 use vb6compat::ini::{get_var, write_var};
 use vb6compat::num::cint;
@@ -1026,7 +1026,7 @@ impl World {
             &format!("{name} Checkeo el slot {slot} de {user_name}"),
         );
         if ti > 0 {
-            if slot > 0 && slot <= MAX_INVENTORY_SLOTS {
+            if slot > 0 && self.users[ti as usize].invent.valido(slot as i32) {
                 let o = self.users[ti as usize].invent.object[(slot - 1) as usize];
                 if o.obj_index > 0 {
                     let oname = self.obj(o.obj_index)?.name.clone();

@@ -701,7 +701,7 @@ mod tests {
         // Cota de Mallas (Mujer) (499) y un casco (sin raza ni sexo).
         assert_eq!(o(499).sexo, "Mujer");
         assert_eq!((o(601).razas.as_str(), o(601).sexo.as_str()), ("", ""));
-        // Báculo de Cristal (DM +5) (1611, nuevo en D-413) y Báculo de Hechicero (DM +20).
+        // Báculo de Cristal (DM +5) (1611, nuevo en D-413) y Báculo de Garveloth (DM +20) (antes "de Hechicero", D-440).
         assert_eq!((o(1611).dano_magico, o(1611).nivel), (5, 40));
         assert_eq!((o(1147).min_hit, o(1147).max_hit, o(1147).dano_magico), (17, 22, 20));
         assert!(d.objetos.values().any(|x| x.resistencia_magica > 0));

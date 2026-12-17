@@ -158,6 +158,20 @@ impl Graficos {
                 }
             }
         }
+        // Armas y escudos en la mano nuevos (prueba de PixelLab, D-437), para el buscador de Anim.
+        let (mut armas, mut escudos) = (armas, escudos);
+        for (lista, ..) in nuevos::LISTAS_DAT {
+            let Ok(b) = std::fs::read(salida.join(lista)) else { continue };
+            let regs = nuevos::leer_lista_ind(&vb6compat::encoding::decode_text_file(&b), lista, 4)
+                .map_err(anyhow::Error::msg)?;
+            let destino = if lista == nuevos::LISTA_ARMAS { &mut armas } else { &mut escudos };
+            for r in regs {
+                if r.num as usize == destino.len() {
+                    let v = &r.valores;
+                    destino.push([v[0], v[1], v[2], v[3]]);
+                }
+            }
+        }
         let mut s = Graficos {
             cliente: cliente.to_path_buf(),
             salida: salida.to_path_buf(),

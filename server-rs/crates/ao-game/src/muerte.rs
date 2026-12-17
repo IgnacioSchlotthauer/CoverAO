@@ -7,7 +7,7 @@ use crate::npc::{tipo_ai, Npc};
 use crate::send::{font, SendTarget};
 use crate::tcp::{I_CABEZA_MUERTO, I_CUERPO_MUERTO, NINGUN_ARMA, NINGUN_CASCO, NINGUN_ESCUDO};
 use crate::world::World;
-use ao_data::consts::{attr, gender, npc_type, player_type, MAXMASCOTAS, MAX_INVENTORY_SLOTS};
+use ao_data::consts::{attr, gender, npc_type, player_type, MAXMASCOTAS};
 use ao_protocol::ServerPacket;
 use vb6compat::{VbError, VbResult};
 
@@ -871,7 +871,7 @@ impl World {
 
     /// `QuitarItemsFaccionarios` (ModFacciones.bas:596).
     pub fn quitar_items_faccionarios(&mut self, ui: i16) -> VbResult<()> {
-        for i in 1..=MAX_INVENTORY_SLOTS {
+        for i in self.users[ui as usize].invent.slots_activos() {
             let o = self.users[ui as usize].invent.object[(i - 1) as usize];
             if o.obj_index != 0 {
                 let d = self.obj(o.obj_index)?;

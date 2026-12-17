@@ -5,7 +5,7 @@ use crate::areas::{AreaInfo, USER_NUEVO};
 use crate::send::SendTarget;
 use crate::user::Char;
 use crate::world::World;
-use ao_data::consts::MAX_INVENTORY_SLOTS;
+use ao_data::consts::{MAX_INVENTORY_SLOTS, MAX_NPC_INVENTORY_SLOTS};
 use ao_data::conv::{vb, vi, vl};
 use ao_data::maps::WorldPos;
 use ao_protocol::ServerPacket;
@@ -117,21 +117,38 @@ pub struct PathFindingInfo {
     pub no_path: bool,
 }
 
+/// D-441: casillas del inventario de un NPC según cuántos objetos le da NPCs.dat: 25 como el
+/// VB6 (que con más de 25 corta con error 9), o 50 con `[compat] tiendas_de_50` para los que
+/// tienen más de 25.
+pub fn capacidad_npc_inv(tiendas_de_50: bool, nro_items: i16) -> u8 {
+    if tiendas_de_50 && nro_items > MAX_INVENTORY_SLOTS as i16 {
+        MAX_NPC_INVENTORY_SLOTS
+    } else {
+        MAX_INVENTORY_SLOTS
+    }
+}
+
 /// Inventario de NPC (mismo tipo `Inventario` que el usuario; sólo se usan los objetos).
+/// D-441: lugar para 50; [`NpcInvent::capacidad`] dice cuántas casillas usa (25 como en el
+/// VB6, o 50 con `[compat] tiendas_de_50` si NPCs.dat le da más de 25 objetos).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct NpcInvent {
-    pub object: [crate::user::UserObj; MAX_INVENTORY_SLOTS as usize],
+    pub object: [crate::user::UserObj; MAX_NPC_INVENTORY_SLOTS as usize],
     pub nro_items: i16,
     /// `Invent.ArmourEqpSlot`: los pretorianos lo usan como "alcoba".
     pub armour_eqp_slot: u8,
+    /// D-441: casillas en uso (`MAX_INVENTORY_SLOTS` o `MAX_NPC_INVENTORY_SLOTS`): las que se
+    /// mandan al abrir el comercio y donde puede caer lo que le venden.
+    pub capacidad: u8,
 }
 
 impl Default for NpcInvent {
     fn default() -> Self {
         Self {
-            object: [crate::user::UserObj::default(); MAX_INVENTORY_SLOTS as usize],
+            object: [crate::user::UserObj::default(); MAX_NPC_INVENTORY_SLOTS as usize],
             nro_items: 0,
             armour_eqp_slot: 0,
+            capacidad: MAX_INVENTORY_SLOTS,
         }
     }
 }
@@ -143,6 +160,8 @@ pub struct Npc {
     pub ch: Char,
     pub desc: String,
     pub npc_type: i32,
+    /// D-440: `Familia=` de `NPCs.dat` (ver [`ao_data::consts::familia`]); 0 = ninguna.
+    pub familia: u8,
     pub numero: i16,
     pub inv_respawn: u8,
     pub comercia: i16,
@@ -214,6 +233,7 @@ impl World {
     /// VB6 (no tiene `On Error`); el NPC queda a medio cargar.
     pub fn open_npc(&mut self, npc_number: i16, respawn: bool) -> VbResult<i16> {
         let drop_por_objeto = self.opts.drop_probabilidad_por_objeto;
+        let tiendas_de_50 = self.opts.tiendas_de_50;
         let Some(leer) = self.data.npcs_dat.as_ref() else {
             // `LeerNPCs` sin inicializar ⇒ "Object variable not set" (91).
             return Err(VbError::ObjectNotSet);
@@ -239,6 +259,7 @@ impl World {
         n.flags.faccion = vb(&g("Faccion"))?;
         n.flags.ataca_doble = vb(&g("AtacaDoble"))?;
         n.npc_type = vl(&g("NpcType"))?;
+        n.familia = ao_data::consts::familia::desde_texto(&g("Familia"));
         n.ch.body = vi(&g("Body"))?;
         n.ch.head = vi(&g("Head"))?;
         // D-290: equipo a la vista (no existe en el VB6, que manda 0): índices de `armas.dat`,
@@ -269,9 +290,10 @@ impl World {
         n.stats.def_m = vi(&g("DEFm"))?;
         n.stats.alineacion = vi(&g("Alineacion"))?;
         n.invent.nro_items = vi(&g("NROITEMS"))?;
+        n.invent.capacidad = capacidad_npc_inv(tiendas_de_50, n.invent.nro_items);
         if n.invent.nro_items > 0 {
             for i in 1..=n.invent.nro_items as i32 {
-                if i > MAX_INVENTORY_SLOTS as i32 {
+                if i > n.invent.capacidad as i32 {
                     return Err(VbError::SubscriptOutOfRange);
                 }
                 let ln = g(&format!("Obj{i}"));
@@ -537,6 +559,7 @@ impl World {
         {
             let n = &mut self.npcs[npc_index as usize];
             n.invent.nro_items = 0;
+            n.invent.capacidad = MAX_INVENTORY_SLOTS;
             for o in n.invent.object.iter_mut() {
                 o.obj_index = 0;
                 o.amount = 0;

@@ -85,12 +85,12 @@ pub fn elegir(skill: u8, arrastrando: bool, sobre: Sobre) -> Cursor {
 /// Gráfico (Grh) de la herramienta de cada trabajo (los de `obj.dat`).
 pub fn grh_herramienta(skill: u8) -> i32 {
     match skill {
-        SKILL_PESCA => 574,                    // Caña de Pesca
-        SKILL_MINERIA => 608,                  // Piquete de Minero
-        SKILL_TALAR => 565,                    // Hacha de Leñador
-        SKILL_HERRERIA | SKILL_FUNDIR => 726,  // Martillo de Herrero
-        SKILL_CARPINTERIA => 607,              // Serrucho
-        SKILL_BOTANICA => 982,                 // Tijeras
+        SKILL_PESCA => 574,                   // Caña de Pesca
+        SKILL_MINERIA => 608,                 // Piquete de Minero
+        SKILL_TALAR => 565,                   // Hacha de Leñador
+        SKILL_HERRERIA | SKILL_FUNDIR => 726, // Martillo de Herrero
+        SKILL_CARPINTERIA => 607,             // Serrucho
+        SKILL_BOTANICA => 982,                // Tijeras
         _ => 0,
     }
 }
@@ -107,11 +107,18 @@ impl App {
         if !v.contiene(self.ui.mouse) {
             return Sobre::Nada;
         }
-        let (x, y) = self.mundo.baldosa_en(self.ui.mouse.x - v.x, self.ui.mouse.y - v.y);
-        let Some(b) = self.mundo.b(x, y) else { return Sobre::Nada };
+        let (x, y) = self
+            .mundo
+            .baldosa_en(self.ui.mouse.x - v.x, self.ui.mouse.y - v.y);
+        let Some(b) = self.mundo.b(x, y) else {
+            return Sobre::Nada;
+        };
         if b.personaje != 0 && b.personaje != self.mundo.user_char {
             if let Some(p) = self.mundo.personajes.get(&b.personaje) {
-                if crate::mundo::es_codigo_npc(p.privilegios) && !p.nombre.is_empty() && !p.invisible {
+                if crate::mundo::es_codigo_npc(p.privilegios)
+                    && !p.nombre.is_empty()
+                    && !p.invisible
+                {
                     return Sobre::Npc;
                 }
             }
@@ -137,8 +144,15 @@ impl App {
         if !self.cfg.video.cursor_propio {
             return;
         }
-        let arrastrando = self.arrastre.as_ref().is_some_and(|a| (a.desde - self.ui.mouse).length() > 4.0);
-        let skill = if self.pantalla == crate::app::Pantalla::Juego { self.usando_skill } else { 0 };
+        let arrastrando = self
+            .arrastre
+            .as_ref()
+            .is_some_and(|a| (a.desde - self.ui.mouse).length() > 4.0);
+        let skill = if self.pantalla == crate::app::Pantalla::Juego {
+            self.usando_skill
+        } else {
+            0
+        };
         let c = elegir(skill, arrastrando, self.sobre_mouse());
         let (mx, my) = mouse_position();
         // Tamaño: el de la interfaz, sin achicarlo nunca.
@@ -151,7 +165,10 @@ impl App {
                 if g > 0 {
                     // La herramienta abajo a la derecha de la mira, un poco transparente.
                     let (ux, uy) = (self.ui.mouse.x, self.ui.mouse.y);
-                    self.ui.rect(r(ux + 7.0, uy + 7.0, 26.0, 26.0), Color::new(0.0, 0.0, 0.0, 0.45));
+                    self.ui.rect(
+                        r(ux + 7.0, uy + 7.0, 26.0, 26.0),
+                        Color::new(0.0, 0.0, 0.0, 0.45),
+                    );
                     self.grh_ui(g, ux + 8.0, uy + 8.0, 24.0, 24.0, WHITE);
                 }
                 mira_trabajo(mx, my, s);
@@ -173,7 +190,10 @@ impl App {
 
     fn guantelete(&mut self, mx: f32, my: f32, s: f32) {
         let t = self.cursor_tex.get_or_insert_with(|| {
-            let t = Texture2D::from_file_with_format(include_bytes!("../assets/cursores/normal.png"), Some(ImageFormat::Png));
+            let t = Texture2D::from_file_with_format(
+                include_bytes!("../assets/cursores/normal.png"),
+                Some(ImageFormat::Png),
+            );
             t.set_filter(FilterMode::Nearest);
             t
         });
@@ -184,7 +204,10 @@ impl App {
             (mx - PUNTO_NORMAL.0 * k).round(),
             (my - PUNTO_NORMAL.1 * k).round(),
             WHITE,
-            DrawTextureParams { dest_size: Some(vec2(32.0 * k, 32.0 * k)), ..Default::default() },
+            DrawTextureParams {
+                dest_size: Some(vec2(32.0 * k, 32.0 * k)),
+                ..Default::default()
+            },
         );
     }
 }
@@ -211,7 +234,14 @@ fn mira_hechizo(x: f32, y: f32, s: f32) {
     let g = (1.4 * s).max(1.4);
     circulo(x, y, 10.0 * s, g, c);
     for (dx, dy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
-        linea(x + dx * 4.0 * s, y + dy * 4.0 * s, x + dx * 15.0 * s, y + dy * 15.0 * s, g, c);
+        linea(
+            x + dx * 4.0 * s,
+            y + dy * 4.0 * s,
+            x + dx * 15.0 * s,
+            y + dy * 15.0 * s,
+            g,
+            c,
+        );
     }
     punto(x, y, 1.3 * s, Color::new(1.0, 0.25, 0.25, 1.0));
 }
@@ -238,7 +268,14 @@ fn mira_trabajo(x: f32, y: f32, s: f32) {
     let g = (1.3 * s).max(1.3);
     circulo(x, y, 6.0 * s, g, c);
     for (dx, dy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
-        linea(x + dx * 3.0 * s, y + dy * 3.0 * s, x + dx * 9.0 * s, y + dy * 9.0 * s, g, c);
+        linea(
+            x + dx * 3.0 * s,
+            y + dy * 3.0 * s,
+            x + dx * 9.0 * s,
+            y + dy * 9.0 * s,
+            g,
+            c,
+        );
     }
     punto(x, y, 1.0 * s, WHITE);
 }
@@ -247,7 +284,12 @@ fn monedas(x: f32, y: f32, s: f32) {
     let oro = Color::new(1.0, 0.82, 0.2, 1.0);
     for (dx, dy) in [(-4.0, 2.0), (3.0, 3.0), (0.0, -3.0)] {
         punto(x + dx * s, y + dy * s, 3.2 * s, oro);
-        draw_circle(x + dx * s - 0.8 * s, y + dy * s - 0.8 * s, 1.0 * s, Color::new(1.0, 1.0, 0.8, 1.0));
+        draw_circle(
+            x + dx * s - 0.8 * s,
+            y + dy * s - 0.8 * s,
+            1.0 * s,
+            Color::new(1.0, 1.0, 0.8, 1.0),
+        );
     }
 }
 
@@ -264,9 +306,19 @@ fn globo(x: f32, y: f32, s: f32) {
     let (x0, y0) = (x - w / 2.0, y - h / 2.0);
     draw_rectangle(x0 - 1.0, y0 - 1.0, w + 2.0, h + 2.0, NEGRO);
     draw_rectangle(x0, y0, w, h, Color::new(1.0, 0.97, 0.88, 1.0));
-    draw_triangle(vec2(x0 + 3.0 * s, y0 + h), vec2(x0 + 8.0 * s, y0 + h), vec2(x0 + 2.0 * s, y0 + h + 4.0 * s), Color::new(1.0, 0.97, 0.88, 1.0));
+    draw_triangle(
+        vec2(x0 + 3.0 * s, y0 + h),
+        vec2(x0 + 8.0 * s, y0 + h),
+        vec2(x0 + 2.0 * s, y0 + h + 4.0 * s),
+        Color::new(1.0, 0.97, 0.88, 1.0),
+    );
     for k in 0..3 {
-        draw_circle(x0 + (4.0 + 4.0 * k as f32) * s, y, 1.1 * s, Color::new(0.25, 0.18, 0.1, 1.0));
+        draw_circle(
+            x0 + (4.0 + 4.0 * k as f32) * s,
+            y,
+            1.1 * s,
+            Color::new(0.25, 0.18, 0.1, 1.0),
+        );
     }
 }
 
@@ -275,8 +327,22 @@ fn brillo(x: f32, y: f32, s: f32) {
     let g = (1.3 * s).max(1.3);
     linea(x - 5.0 * s, y, x + 5.0 * s, y, g, c);
     linea(x, y - 5.0 * s, x, y + 5.0 * s, g, c);
-    linea(x - 3.0 * s, y - 3.0 * s, x + 3.0 * s, y + 3.0 * s, g * 0.7, c);
-    linea(x - 3.0 * s, y + 3.0 * s, x + 3.0 * s, y - 3.0 * s, g * 0.7, c);
+    linea(
+        x - 3.0 * s,
+        y - 3.0 * s,
+        x + 3.0 * s,
+        y + 3.0 * s,
+        g * 0.7,
+        c,
+    );
+    linea(
+        x - 3.0 * s,
+        y + 3.0 * s,
+        x + 3.0 * s,
+        y - 3.0 * s,
+        g * 0.7,
+        c,
+    );
 }
 
 fn flechas(x: f32, y: f32, s: f32) {
@@ -288,8 +354,22 @@ fn flechas(x: f32, y: f32, s: f32) {
     for (dx, dy) in [(1.0, 0.0), (-1.0, 0.0), (0.0, 1.0), (0.0, -1.0)] {
         let (px, py) = (x + dx * l, y + dy * l);
         // Punta de cada flecha.
-        linea(px, py, px - dx * 2.5 * s - dy * 2.5 * s, py - dy * 2.5 * s - dx * 2.5 * s, g, c);
-        linea(px, py, px - dx * 2.5 * s + dy * 2.5 * s, py - dy * 2.5 * s + dx * 2.5 * s, g, c);
+        linea(
+            px,
+            py,
+            px - dx * 2.5 * s - dy * 2.5 * s,
+            py - dy * 2.5 * s - dx * 2.5 * s,
+            g,
+            c,
+        );
+        linea(
+            px,
+            py,
+            px - dx * 2.5 * s + dy * 2.5 * s,
+            py - dy * 2.5 * s + dx * 2.5 * s,
+            g,
+            c,
+        );
     }
 }
 
@@ -301,9 +381,18 @@ mod tests {
     fn que_cursor_va() {
         assert_eq!(elegir(0, false, Sobre::Nada), Cursor::Normal);
         assert_eq!(elegir(SKILL_MAGIA, true, Sobre::Npc), Cursor::Hechizo);
-        assert_eq!(elegir(SKILL_PROYECTILES, false, Sobre::Nada), Cursor::Proyectil);
-        assert_eq!(elegir(SKILL_ARROJADIZAS, false, Sobre::Nada), Cursor::Proyectil);
-        assert_eq!(elegir(SKILL_PESCA, false, Sobre::Nada), Cursor::Trabajo(SKILL_PESCA));
+        assert_eq!(
+            elegir(SKILL_PROYECTILES, false, Sobre::Nada),
+            Cursor::Proyectil
+        );
+        assert_eq!(
+            elegir(SKILL_ARROJADIZAS, false, Sobre::Nada),
+            Cursor::Proyectil
+        );
+        assert_eq!(
+            elegir(SKILL_PESCA, false, Sobre::Nada),
+            Cursor::Trabajo(SKILL_PESCA)
+        );
         assert_eq!(elegir(SKILL_ROBAR, false, Sobre::Nada), Cursor::Robar);
         assert_eq!(elegir(SKILL_DOMAR, false, Sobre::Nada), Cursor::Domar);
         assert_eq!(elegir(0, true, Sobre::Npc), Cursor::Arrastrar);
@@ -313,7 +402,15 @@ mod tests {
 
     #[test]
     fn herramientas() {
-        for s in [SKILL_PESCA, SKILL_MINERIA, SKILL_TALAR, SKILL_HERRERIA, SKILL_FUNDIR, SKILL_CARPINTERIA, SKILL_BOTANICA] {
+        for s in [
+            SKILL_PESCA,
+            SKILL_MINERIA,
+            SKILL_TALAR,
+            SKILL_HERRERIA,
+            SKILL_FUNDIR,
+            SKILL_CARPINTERIA,
+            SKILL_BOTANICA,
+        ] {
             assert!(grh_herramienta(s) > 0);
         }
         assert_eq!(grh_herramienta(SKILL_MAGIA), 0);

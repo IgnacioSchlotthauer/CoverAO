@@ -8,21 +8,22 @@ mod actualizar;
 mod amigos;
 mod app;
 mod arrastre;
-mod clasica;
-mod cursores;
-mod sonda;
-mod clasica_ventanas;
-mod comandos;
-mod config;
 mod atajos;
 mod bench;
 mod cantidad_rapida;
-mod datos_juego;
+mod clasica;
+mod clasica_ventanas;
+mod comandos;
+mod config;
 mod cuenta;
+mod cursores;
+mod datos_juego;
+mod equipo;
 mod fabricar;
 mod familiar;
 mod foro;
 mod gm;
+mod gm_mod;
 mod grilla;
 mod guia_clase;
 mod hud;
@@ -31,21 +32,25 @@ mod juego;
 mod mapa_mundo;
 mod mundo;
 mod navegar;
-mod oscuro;
 mod oficios;
+mod oscuro;
 mod pantalla;
 mod pantallas;
-mod quests;
 mod particulas;
+mod perfil;
+mod quests;
 mod recursos;
 mod red;
 mod reescalar;
 mod registro;
+mod sonda;
 mod sonido;
+mod subasta;
 mod taller;
 mod teclas;
 mod ui;
 mod ventanas;
+mod viaje_directo;
 mod zonas;
 
 use macroquad::prelude::*;
@@ -85,7 +90,13 @@ async fn pantalla_error(msg: String) {
         for (i, l) in lineas.iter().enumerate() {
             draw_text(l, 20.0, 40.0 + i as f32 * 24.0, 22.0, WHITE);
         }
-        draw_text("Apretá Escape para salir.", 20.0, 60.0 + lineas.len() as f32 * 24.0, 22.0, GRAY);
+        draw_text(
+            "Apretá Escape para salir.",
+            20.0,
+            60.0 + lineas.len() as f32 * 24.0,
+            22.0,
+            GRAY,
+        );
         if is_key_pressed(KeyCode::Escape) || is_quit_requested() {
             return;
         }
@@ -97,11 +108,18 @@ async fn pantalla_error(msg: String) {
 async fn main() {
     let carpeta = config::carpeta_exe();
     registro::iniciar(&carpeta);
-    registro::info(&format!("{} {} iniciando", app::NOMBRE_JUEGO, env!("CARGO_PKG_VERSION")));
+    registro::info(&format!(
+        "{} {} iniciando",
+        app::NOMBRE_JUEGO,
+        env!("CARGO_PKG_VERSION")
+    ));
     // Sin semilla `macroquad::rand` da siempre la misma secuencia: el consejo del día era
     // siempre el primero (C-072).
     macroquad::rand::srand(
-        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_nanos() as u64).unwrap_or(1),
+        std::time::SystemTime::now()
+            .duration_since(std::time::UNIX_EPOCH)
+            .map(|d| d.as_nanos() as u64)
+            .unwrap_or(1),
     );
     let ruta_cfg = ruta_config();
     let (cfg, aviso) = Config::leer(&ruta_cfg);
@@ -116,7 +134,13 @@ async fn main() {
 
     // Cartel de carga.
     clear_background(BLACK);
-    draw_text(format!("Cargando {}...", app::NOMBRE_JUEGO), 20.0, 40.0, 28.0, WHITE);
+    draw_text(
+        format!("Cargando {}...", app::NOMBRE_JUEGO),
+        20.0,
+        40.0,
+        28.0,
+        WHITE,
+    );
     next_frame().await;
 
     // Actualizaciones (antes de abrir cualquier recurso: en Windows un archivo abierto no se
@@ -139,7 +163,10 @@ async fn main() {
         Ok(r) => r,
         Err(e) => {
             registro::error(&e);
-            pantalla_error(format!("No se pudieron cargar los recursos del juego:\n{e}")).await;
+            pantalla_error(format!(
+                "No se pudieron cargar los recursos del juego:\n{e}"
+            ))
+            .await;
             return;
         }
     };
@@ -147,6 +174,14 @@ async fn main() {
     // D-418: prueba de rendimiento de las ventanas (sólo para desarrollo).
     if std::env::var_os("COVERAO_BENCH_VENTANAS").is_some() {
         bench::correr(&mut app).await;
+        return;
+    }
+    // C-206: prueba de rendimiento del mundo (sólo para desarrollo).
+    if let Some(m) = std::env::var("COVERAO_BENCH_MUNDO")
+        .ok()
+        .and_then(|v| v.trim().parse().ok())
+    {
+        perfil::correr(&mut app, m).await;
         return;
     }
     let demo = std::env::var_os("COVERAO_DEMO").is_some();
@@ -224,7 +259,9 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
     app.procesar_red();
 
     // Con un aviso o "Conectando..." encima, la pantalla de abajo no recibe la entrada.
-    let tapada = app.ui.tomar_entrada(!app.mensajes.is_empty() || app.conectando);
+    let tapada = app
+        .ui
+        .tomar_entrada(!app.mensajes.is_empty() || app.conectando);
     match app.pantalla {
         Pantalla::Conectar => app.pantalla_conectar(),
         Pantalla::CrearCuenta => app.pantalla_crear_cuenta(),
@@ -248,7 +285,13 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
         }
     }
     if app.pantalla != Pantalla::Juego && app.mostrar_fps {
-        app.ui.texto(&format!("FPS: {:.0}", app.fps_suave), 4.0, 586.0, 11.0, WHITE);
+        app.ui.texto(
+            &format!("FPS: {:.0}", app.fps_suave),
+            4.0,
+            586.0,
+            11.0,
+            WHITE,
+        );
     }
     app.ui.devolver_entrada(tapada);
     dibujar_conectando(app);
@@ -263,8 +306,12 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
 fn teclas_de_ventana(app: &mut App) {
     let alt = is_key_down(KeyCode::LeftAlt) || is_key_down(KeyCode::RightAlt);
     // Las F con un macro asignado son del macro (F1..F11).
-    let libre = |app: &App, n: &str| teclas::nombre_a_tecla(n).filter(|k| app.macro_en(*k).is_none());
-    let f11 = libre(app, &app.cfg.teclas.pantalla_completa).map(is_key_pressed).unwrap_or(false) && app.ui.foco.is_none();
+    let libre =
+        |app: &App, n: &str| teclas::nombre_a_tecla(n).filter(|k| app.macro_en(*k).is_none());
+    let f11 = libre(app, &app.cfg.teclas.pantalla_completa)
+        .map(is_key_pressed)
+        .unwrap_or(false)
+        && app.ui.foco.is_none();
     if (alt && app.ui.enter) || f11 {
         app.ui.enter = false;
         app.cfg.video.pantalla_completa = !app.cfg.video.pantalla_completa;
@@ -272,11 +319,15 @@ fn teclas_de_ventana(app: &mut App) {
         app.poner_modo_pantalla(modo);
         app.guardar_config();
     }
-    let captura = libre(app, &app.cfg.teclas.captura).map(is_key_pressed).unwrap_or(false);
+    let captura = libre(app, &app.cfg.teclas.captura)
+        .map(is_key_pressed)
+        .unwrap_or(false);
     if captura && app.ui.foco.is_none() {
         let dir = config::carpeta_exe().join("Capturas");
         let _ = std::fs::create_dir_all(&dir);
-        let nombre = chrono::Local::now().format("captura-%Y%m%d-%H%M%S.png").to_string();
+        let nombre = chrono::Local::now()
+            .format("captura-%Y%m%d-%H%M%S.png")
+            .to_string();
         let ruta = dir.join(nombre);
         get_screen_data().export_png(&ruta.to_string_lossy());
         if app.pantalla == Pantalla::Juego {
@@ -289,13 +340,22 @@ fn dibujar_conectando(app: &mut App) {
     if !app.conectando {
         return;
     }
-    app.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.45));
+    app.ui.rect(
+        r(0.0, 0.0, ui::ANCHO, ui::ALTO),
+        Color::new(0.0, 0.0, 0.0, 0.45),
+    );
     let puntos = ".".repeat(((get_time() * 3.0) as usize) % 4);
     // C-195: el panel oscuro (antes `info.jpg`, el pergamino amarillo de `frmMensaje`, que el
     // dueño del juego encontró fuera de tono). Los puntos van rellenos con espacios para que el
     // texto no baile.
-    let texto = format!("Conectando con el servidor{}", puntos.clone() + &" ".repeat(3 - puntos.len()));
-    if app.dialogo_oscuro(Some(app::NOMBRE_JUEGO), &texto, &["Cancelar"]).is_some() {
+    let texto = format!(
+        "Conectando con el servidor{}",
+        puntos.clone() + &" ".repeat(3 - puntos.len())
+    );
+    if app
+        .dialogo_oscuro(Some(app::NOMBRE_JUEGO), &texto, &["Cancelar"])
+        .is_some()
+    {
         app.desconectar();
     }
     app.ui.click_usado = true;
@@ -304,8 +364,13 @@ fn dibujar_conectando(app: &mut App) {
 /// Mensajes del servidor o del cliente (`MsgBox`), uno por vez, con el panel oscuro (C-195;
 /// antes `info.jpg` de `frmMensaje`).
 fn dibujar_mensajes(app: &mut App) {
-    let Some(m) = app.mensajes.front().cloned() else { return };
-    app.ui.rect(r(0.0, 0.0, ui::ANCHO, ui::ALTO), Color::new(0.0, 0.0, 0.0, 0.45));
+    let Some(m) = app.mensajes.front().cloned() else {
+        return;
+    };
+    app.ui.rect(
+        r(0.0, 0.0, ui::ANCHO, ui::ALTO),
+        Color::new(0.0, 0.0, 0.0, 0.45),
+    );
     let ok = app.dialogo_oscuro(None, &m, &["Aceptar"]).is_some();
     if ok || app.ui.enter || app.ui.escape {
         app.mensajes.pop_front();

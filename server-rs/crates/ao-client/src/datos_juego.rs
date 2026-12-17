@@ -160,7 +160,10 @@ impl DatosJuego {
 
     /// Modificadores de la raza `nombre` (sin distinguir mayúsculas), si vinieron.
     pub fn mod_raza(&self, nombre: &str) -> Option<[i32; 5]> {
-        self.razas.iter().find(|r| r.nombre.eq_ignore_ascii_case(nombre)).map(|r| r.modificadores)
+        self.razas
+            .iter()
+            .find(|r| r.nombre.eq_ignore_ascii_case(nombre))
+            .map(|r| r.modificadores)
     }
 }
 
@@ -205,12 +208,29 @@ mod tests {
     fn leer_ejemplo() {
         let d = DatosJuego::desde_json(EJEMPLO).unwrap();
         assert_eq!(d.objeto(38).unwrap().efecto, "Cura 30 de vida");
-        assert_eq!(d.objeto(38).unwrap().clases_prohibidas, Vec::<String>::new());
+        assert_eq!(
+            d.objeto(38).unwrap().clases_prohibidas,
+            Vec::<String>::new()
+        );
         let lobo = d.npc(501).unwrap();
         assert_eq!((lobo.exp, lobo.oro), (23000, 120));
-        assert_eq!((lobo.cuerpo, lobo.cabeza, lobo.poder_ataque, lobo.poder_evasion), (10, 0, 80, 50));
+        assert_eq!(
+            (
+                lobo.cuerpo,
+                lobo.cabeza,
+                lobo.poder_ataque,
+                lobo.poder_evasion
+            ),
+            (10, 0, 80, 50)
+        );
         assert_eq!(porcentaje(lobo.drops[0].probabilidad), "9%");
-        assert_eq!(d.mapa(1).unwrap().npcs[0], NpcEnMapa { npc: 501, cantidad: 3 });
+        assert_eq!(
+            d.mapa(1).unwrap().npcs[0],
+            NpcEnMapa {
+                npc: 501,
+                cantidad: 3
+            }
+        );
         assert!(d.mapa(2).is_none());
         assert!(DatosJuego::desde_json("no es json").is_none());
         // Un archivo sin `razas` (generado antes de agregarlas) se sigue leyendo.

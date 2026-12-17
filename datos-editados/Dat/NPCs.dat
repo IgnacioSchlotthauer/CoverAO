@@ -133,55 +133,87 @@ Body=1
 Heading=3
 Movement=1
 Comercia=1
-NROITEMS=24
+NROITEMS=40
 'Jabalina
 Obj1=741-100
-'Escudo de Madera
-Obj2=997-100
-'Escudo de Tortuga
-Obj3=404-100
-'Ballesta
-Obj4=749-100
 'Arco Simple
-Obj5=989-100
+Obj2=989-100
 'Arco Simple Reforzado
-Obj6=1001-100
+Obj3=1001-100
 'Arco Compuesto
-Obj7=479-100
-'Cuchara de Madera
-Obj8=163-100
-'Cama Simple
-Obj9=155-100
-'Cama Simple
-Obj10=156-100
-'Silla
-Obj11=162-100
-'Silla
-Obj12=168-100
-'Serrucho
-Obj13=198-100
-'Hacha de Leñador
-Obj14=127-100
-'Flecha
-Obj15=480-500
+Obj4=479-100
+'Ballesta
+Obj5=749-100
+'Arco de Tejo
+Obj6=1681-100
 'Arco Reforzado
-Obj16=709-100
+Obj7=709-100
+'Arco Recurvo
+Obj8=1682-100
 'Arco de Cazador
-Obj17=478-100
+Obj9=478-100
+'Ballesta Pesada
+Obj10=1683-100
 'Arco Élfico
-Obj18=899-100
+Obj11=899-100
+'Arco de Batalla
+Obj12=1684-100
 'Arco Largo
-Obj19=1612-100
+Obj13=1612-100
+'Arco Largo de Fresno Negro
+Obj14=1685-100
 'Arco de Guerra
-Obj20=1613-100
+Obj15=1613-100
+'Flecha
+Obj16=480-500
 'Flecha +1
-Obj21=551-100
+Obj17=551-100
+'Flecha Afilada
+Obj18=1686-100
 'Flecha +2
-Obj22=552-100
+Obj19=552-100
+'Flecha de Acero
+Obj20=1687-100
 'Flecha +3
-Obj23=553-100
+Obj21=553-100
+'Flecha de Punta Dentada
+Obj22=1688-100
 'Flecha Explosiva
-Obj24=1082-100
+Obj23=1082-100
+'Escudo de Madera
+Obj24=997-100
+'Escudo de Tortuga
+Obj25=404-100
+'Broquel de Roble
+Obj26=1909-100
+'Broquel de Fresno
+Obj27=1910-100
+'Rodela de Mimbre Trenzado
+Obj28=1911-100
+'Broquel Tachonado
+Obj29=1912-100
+'Broquel de Corteza Élfica
+Obj30=1913-100
+'Rodela del Trovador
+Obj31=1914-100
+'Broquel de Ébano
+Obj32=1915-100
+'Égida del Bosque
+Obj33=1916-100
+'Serrucho
+Obj34=198-100
+'Hacha de Leñador
+Obj35=127-100
+'Cuchara de Madera
+Obj36=163-100
+'Silla
+Obj37=162-100
+'Silla Enfrentada
+Obj38=168-100
+'Cama Simple
+Obj39=155-100
+'Cama Simple (de frente)
+Obj40=156-100
 LocaleID=39
 
 '--------------> Minería <--------------
@@ -768,57 +800,99 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=25
-'Túnica de Aprendiz
-Obj1=238-100
-'Túnica de Monje
-Obj2=381-100
-'Túnica Reforzada (Bajos)
-Obj3=525-100
-'Túnica Ceremonial
-Obj4=239-100
-'Túnica del Aventurero (Bajos)
-Obj5=1226-100
-'Túnica de las Penumbras
-Obj6=528-100
-'Túnica Infernal
-Obj7=45-100
-'Túnica Celestial
-Obj8=491-100
-'Túnica Celestial (Bajos)
-Obj9=1363-100
-'Túnica de Nigromante
-Obj10=1089-100
-'Túnica Arcana (Bajos)
-Obj11=524-100
-'Túnica de Clérigo
-Obj12=1231-100
-'Túnica de Druida
-Obj13=357-100
-'Túnica de Druida (Bajos)
-Obj14=1210-100
-'Gorro de Aprendiz de Mago
-Obj15=1236-100
-'Gorro de Aprendiz de Mago
-Obj16=1238-100
-'Gorro de Aprendiz de Mago
-Obj17=1237-100
-'Gorro de Hechicería (Aprendiz)
-Obj18=1239-100
-'Gorro de Hechicería (Adepto)
-Obj19=1240-100
-'Gorro de Hechicería (Experto)
-Obj20=1606-100
-'Gorro de Hechicería (Maestro)
-Obj21=991-100
-'Vestimentas Tribales
-Obj22=1097-100
-'Vestimentas Tribales
-Obj23=1098-100
-'Vestimentas Tribales
-Obj24=1099-100
+NROITEMS=46
+'Vestimentas Tribales (Grises)
+Obj1=1097-100
+'Vestimentas Tribales (Rituales)
+Obj2=1098-100
+'Vestimentas Tribales (Pardas)
+Obj3=1099-100
 'Indumentaria de Tabernero
-Obj25=951-100
+Obj4=951-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
 LocaleID=48
 
 '--------------> Nix <--------------
@@ -832,57 +906,99 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=25
-'Túnica de Aprendiz
-Obj1=238-100
-'Túnica de Monje
-Obj2=381-100
-'Túnica Reforzada (Bajos)
-Obj3=525-100
-'Túnica Ceremonial
-Obj4=239-100
-'Túnica del Aventurero (Bajos)
-Obj5=1226-100
-'Túnica de las Penumbras
-Obj6=528-100
-'Túnica Infernal
-Obj7=45-100
-'Túnica Celestial
-Obj8=491-100
-'Túnica Celestial (Bajos)
-Obj9=1363-100
-'Túnica de Nigromante
-Obj10=1089-100
-'Túnica Arcana (Bajos)
-Obj11=524-100
-'Túnica de Clérigo
-Obj12=1231-100
-'Túnica de Druida
-Obj13=357-100
-'Túnica de Druida (Bajos)
-Obj14=1210-100
-'Gorro de Aprendiz de Mago
-Obj15=1236-100
-'Gorro de Aprendiz de Mago
-Obj16=1238-100
-'Gorro de Aprendiz de Mago
-Obj17=1237-100
-'Gorro de Hechicería (Aprendiz)
-Obj18=1239-100
-'Gorro de Hechicería (Adepto)
-Obj19=1240-100
-'Gorro de Hechicería (Experto)
-Obj20=1606-100
-'Gorro de Hechicería (Maestro)
-Obj21=991-100
-'Vestido Insinuante
-Obj22=510-100
-'Vestido de Novia (Bajas)
-Obj23=971-100
-'Indumentaria de Minero
-Obj24=490-100
+NROITEMS=46
 'Vestido Azul
-Obj25=382-100
+Obj1=382-100
+'Vestido Insinuante
+Obj2=510-100
+'Indumentaria de Minero
+Obj3=490-100
+'Vestido de Novia (Bajas)
+Obj4=971-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
 LocaleID=35
 
 '--------------> Banderbill <--------------
@@ -895,57 +1011,99 @@ Heading=3
 Movement=1
 Attackable=0
 Comercia=1
-NROITEMS=25
-'Túnica de Aprendiz
-Obj1=238-100
-'Túnica de Monje
-Obj2=381-100
-'Túnica Reforzada (Bajos)
-Obj3=525-100
-'Túnica Ceremonial
-Obj4=239-100
-'Túnica del Aventurero (Bajos)
-Obj5=1226-100
-'Túnica de las Penumbras
-Obj6=528-100
-'Túnica Infernal
-Obj7=45-100
-'Túnica Celestial
-Obj8=491-100
-'Túnica Celestial (Bajos)
-Obj9=1363-100
-'Túnica de Nigromante
-Obj10=1089-100
-'Túnica Arcana (Bajos)
-Obj11=524-100
-'Túnica de Clérigo
-Obj12=1231-100
-'Túnica de Druida
-Obj13=357-100
-'Túnica de Druida (Bajos)
-Obj14=1210-100
-'Gorro de Aprendiz de Mago
-Obj15=1236-100
-'Gorro de Aprendiz de Mago
-Obj16=1238-100
-'Gorro de Aprendiz de Mago
-Obj17=1237-100
-'Gorro de Hechicería (Aprendiz)
-Obj18=1239-100
-'Gorro de Hechicería (Adepto)
-Obj19=1240-100
-'Gorro de Hechicería (Experto)
-Obj20=1606-100
-'Gorro de Hechicería (Maestro)
-Obj21=991-100
-'Vestido de Princesa
-Obj22=462-100
-'Traje de Duque
-Obj23=55-100
-'Vestido de Duquesa
-Obj24=56-100
+NROITEMS=46
 'Traje de Marqués
-Obj25=950-100
+Obj1=950-100
+'Traje de Duque
+Obj2=55-100
+'Vestido de Duquesa
+Obj3=56-100
+'Vestido de Princesa
+Obj4=462-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
 LocaleID=21
 
 '--------------> Arghâl <--------------
@@ -959,57 +1117,99 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=25
-'Túnica de Aprendiz
-Obj1=238-100
-'Túnica de Monje
-Obj2=381-100
-'Túnica Reforzada (Bajos)
-Obj3=525-100
-'Túnica Ceremonial
-Obj4=239-100
-'Túnica del Aventurero (Bajos)
-Obj5=1226-100
-'Túnica de las Penumbras
-Obj6=528-100
-'Túnica Infernal
-Obj7=45-100
-'Túnica Celestial
-Obj8=491-100
-'Túnica Celestial (Bajos)
-Obj9=1363-100
-'Túnica de Nigromante
-Obj10=1089-100
-'Túnica Arcana (Bajos)
-Obj11=524-100
-'Túnica de Clérigo
-Obj12=1231-100
-'Túnica de Druida
-Obj13=357-100
-'Túnica de Druida (Bajos)
-Obj14=1210-100
-'Gorro de Aprendiz de Mago
-Obj15=1236-100
-'Gorro de Aprendiz de Mago
-Obj16=1238-100
-'Gorro de Aprendiz de Mago
-Obj17=1237-100
-'Gorro de Hechicería (Aprendiz)
-Obj18=1239-100
-'Gorro de Hechicería (Adepto)
-Obj19=1240-100
-'Gorro de Hechicería (Experto)
-Obj20=1606-100
-'Gorro de Hechicería (Maestro)
-Obj21=991-100
+NROITEMS=46
 'Vestido de Novia
-Obj22=511-100
+Obj1=511-100
 'Vestido de Novia (Drow)
-Obj23=550-100
+Obj2=550-100
+'Túnica de Aprendiz
+Obj3=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj4=1761-100
+'Túnica de Monje
+Obj5=381-100
+'Túnica Reforzada (Bajos)
+Obj6=525-100
+'Túnica de Novicio
+Obj7=1615-100
+'Túnica de Novicio (Bajos)
+Obj8=1616-100
+'Túnica Ceremonial
+Obj9=239-100
+'Túnica Ceremonial (Bajos)
+Obj10=1762-100
 'Vestido de Bruja
-Obj24=513-100
+Obj11=513-100
 'Vestido de Bruja (Drow)
-Obj25=514-100
+Obj12=514-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
 LocaleID=28
 
 '--------------> Rinkel <--------------
@@ -1023,53 +1223,95 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=23
-'Túnica de Aprendiz
-Obj1=238-100
-'Túnica de Monje
-Obj2=381-100
-'Túnica Reforzada (Bajos)
-Obj3=525-100
-'Túnica Ceremonial
-Obj4=239-100
-'Túnica del Aventurero (Bajos)
-Obj5=1226-100
-'Túnica de las Penumbras
-Obj6=528-100
-'Túnica Infernal
-Obj7=45-100
-'Túnica Celestial
-Obj8=491-100
-'Túnica Celestial (Bajos)
-Obj9=1363-100
-'Túnica de Nigromante
-Obj10=1089-100
-'Túnica Arcana (Bajos)
-Obj11=524-100
-'Túnica de Clérigo
-Obj12=1231-100
-'Túnica de Druida
-Obj13=357-100
-'Túnica de Druida (Bajos)
-Obj14=1210-100
-'Gorro de Aprendiz de Mago
-Obj15=1236-100
-'Gorro de Aprendiz de Mago
-Obj16=1238-100
-'Gorro de Aprendiz de Mago
-Obj17=1237-100
-'Gorro de Hechicería (Aprendiz)
-Obj18=1239-100
-'Gorro de Hechicería (Adepto)
-Obj19=1240-100
-'Gorro de Hechicería (Experto)
-Obj20=1606-100
-'Gorro de Hechicería (Maestro)
-Obj21=991-100
+NROITEMS=44
 'Ropaje Rinkeliano
-Obj22=80-100
+Obj1=80-100
 'Vestimenta Legionaria (Mujer)
-Obj23=508-100
+Obj2=508-100
+'Túnica de Aprendiz
+Obj3=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj4=1761-100
+'Túnica de Monje
+Obj5=381-100
+'Túnica Reforzada (Bajos)
+Obj6=525-100
+'Túnica de Novicio
+Obj7=1615-100
+'Túnica de Novicio (Bajos)
+Obj8=1616-100
+'Túnica Ceremonial
+Obj9=239-100
+'Túnica Ceremonial (Bajos)
+Obj10=1762-100
+'Túnica del Aventurero (Bajos)
+Obj11=1226-100
+'Túnica de las Penumbras
+Obj12=528-100
+'Túnica Infernal
+Obj13=45-100
+'Túnica Infernal (Bajos)
+Obj14=1763-100
+'Túnica del Peregrino
+Obj15=1637-100
+'Túnica del Peregrino (Bajos)
+Obj16=1638-100
+'Armadura de Cuero Reforzado
+Obj17=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj18=1630-100
+'Túnica Celestial
+Obj19=491-100
+'Túnica Celestial (Bajos)
+Obj20=1363-100
+'Túnica de Seda Lunar
+Obj21=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj22=1640-100
+'Ropaje del Merodeador
+Obj23=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj24=1632-100
+'Túnica de Nigromante
+Obj25=1089-100
+'Túnica Arcana (Bajos)
+Obj26=524-100
+'Túnica del Erudito
+Obj27=1641-100
+'Túnica del Erudito (Bajos)
+Obj28=1642-100
+'Ropaje del Acechador
+Obj29=1633-100
+'Ropaje del Acechador (Bajos)
+Obj30=1634-100
+'Túnica de Clérigo
+Obj31=1231-100
+'Túnica del Sabio
+Obj32=1643-100
+'Túnica del Sabio (Bajos)
+Obj33=1644-100
+'Armadura de Sombras
+Obj34=1635-100
+'Armadura de Sombras (Bajos)
+Obj35=1636-100
+'Túnica de Druida
+Obj36=357-100
+'Túnica de Druida (Bajos)
+Obj37=1210-100
+'Gorro de Aprendiz de Mago
+Obj38=1236-100
+'Gorro del Escriba
+Obj39=1238-100
+'Gorro del Astrólogo
+Obj40=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj41=1239-100
+'Gorro de Hechicería (Adepto)
+Obj42=1240-100
+'Gorro de Hechicería (Experto)
+Obj43=1606-100
+'Gorro de Hechicería (Maestro)
+Obj44=991-100
 LocaleID=17
 
 '--------------> Lindos <--------------
@@ -1083,57 +1325,99 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=25
-'Túnica de Aprendiz
-Obj1=238-100
-'Túnica de Monje
-Obj2=381-100
-'Túnica Reforzada (Bajos)
-Obj3=525-100
-'Túnica Ceremonial
-Obj4=239-100
-'Túnica del Aventurero (Bajos)
-Obj5=1226-100
-'Túnica de las Penumbras
-Obj6=528-100
-'Túnica Infernal
-Obj7=45-100
-'Túnica Celestial
-Obj8=491-100
-'Túnica Celestial (Bajos)
-Obj9=1363-100
-'Túnica de Nigromante
-Obj10=1089-100
-'Túnica Arcana (Bajos)
-Obj11=524-100
-'Túnica de Clérigo
-Obj12=1231-100
-'Túnica de Druida
-Obj13=357-100
-'Túnica de Druida (Bajos)
-Obj14=1210-100
-'Gorro de Aprendiz de Mago
-Obj15=1236-100
-'Gorro de Aprendiz de Mago
-Obj16=1238-100
-'Gorro de Aprendiz de Mago
-Obj17=1237-100
-'Gorro de Hechicería (Aprendiz)
-Obj18=1239-100
-'Gorro de Hechicería (Adepto)
-Obj19=1240-100
-'Gorro de Hechicería (Experto)
-Obj20=1606-100
-'Gorro de Hechicería (Maestro)
-Obj21=991-100
-'Estivalis
-Obj22=467-100
-'Vestimenta de Ostentación
-Obj23=515-100
-'Vestimenta Legionaria (Mujer)
-Obj24=508-100
+NROITEMS=46
 'Vestido Azul
-Obj25=382-100
+Obj1=382-100
+'Vestimenta de Ostentación
+Obj2=515-100
+'Vestimenta Legionaria (Mujer)
+Obj3=508-100
+'Estivalis
+Obj4=467-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
 LocaleID=29
 
 '--------------> Orac <--------------
@@ -1148,53 +1432,95 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=23
-'Túnica de Aprendiz
-Obj1=238-100
-'Túnica de Monje
-Obj2=381-100
-'Túnica Reforzada (Bajos)
-Obj3=525-100
-'Túnica Ceremonial
-Obj4=239-100
-'Túnica del Aventurero (Bajos)
-Obj5=1226-100
-'Túnica de las Penumbras
-Obj6=528-100
-'Túnica Infernal
-Obj7=45-100
-'Túnica Celestial
-Obj8=491-100
-'Túnica Celestial (Bajos)
-Obj9=1363-100
-'Túnica de Nigromante
-Obj10=1089-100
-'Túnica Arcana (Bajos)
-Obj11=524-100
-'Túnica de Clérigo
-Obj12=1231-100
-'Túnica de Druida
-Obj13=357-100
-'Túnica de Druida (Bajos)
-Obj14=1210-100
-'Gorro de Aprendiz de Mago
-Obj15=1236-100
-'Gorro de Aprendiz de Mago
-Obj16=1238-100
-'Gorro de Aprendiz de Mago
-Obj17=1237-100
-'Gorro de Hechicería (Aprendiz)
-Obj18=1239-100
-'Gorro de Hechicería (Adepto)
-Obj19=1240-100
-'Gorro de Hechicería (Experto)
-Obj20=1606-100
-'Gorro de Hechicería (Maestro)
-Obj21=991-100
-'Vestimenta de Campesino
-Obj22=501-100
+NROITEMS=44
 'Vestimenta de Campesino (Bajos)
-Obj23=502-100
+Obj1=502-100
+'Vestimenta de Campesino
+Obj2=501-100
+'Túnica de Aprendiz
+Obj3=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj4=1761-100
+'Túnica de Monje
+Obj5=381-100
+'Túnica Reforzada (Bajos)
+Obj6=525-100
+'Túnica de Novicio
+Obj7=1615-100
+'Túnica de Novicio (Bajos)
+Obj8=1616-100
+'Túnica Ceremonial
+Obj9=239-100
+'Túnica Ceremonial (Bajos)
+Obj10=1762-100
+'Túnica del Aventurero (Bajos)
+Obj11=1226-100
+'Túnica de las Penumbras
+Obj12=528-100
+'Túnica Infernal
+Obj13=45-100
+'Túnica Infernal (Bajos)
+Obj14=1763-100
+'Túnica del Peregrino
+Obj15=1637-100
+'Túnica del Peregrino (Bajos)
+Obj16=1638-100
+'Armadura de Cuero Reforzado
+Obj17=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj18=1630-100
+'Túnica Celestial
+Obj19=491-100
+'Túnica Celestial (Bajos)
+Obj20=1363-100
+'Túnica de Seda Lunar
+Obj21=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj22=1640-100
+'Ropaje del Merodeador
+Obj23=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj24=1632-100
+'Túnica de Nigromante
+Obj25=1089-100
+'Túnica Arcana (Bajos)
+Obj26=524-100
+'Túnica del Erudito
+Obj27=1641-100
+'Túnica del Erudito (Bajos)
+Obj28=1642-100
+'Ropaje del Acechador
+Obj29=1633-100
+'Ropaje del Acechador (Bajos)
+Obj30=1634-100
+'Túnica de Clérigo
+Obj31=1231-100
+'Túnica del Sabio
+Obj32=1643-100
+'Túnica del Sabio (Bajos)
+Obj33=1644-100
+'Armadura de Sombras
+Obj34=1635-100
+'Armadura de Sombras (Bajos)
+Obj35=1636-100
+'Túnica de Druida
+Obj36=357-100
+'Túnica de Druida (Bajos)
+Obj37=1210-100
+'Gorro de Aprendiz de Mago
+Obj38=1236-100
+'Gorro del Escriba
+Obj39=1238-100
+'Gorro del Astrólogo
+Obj40=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj41=1239-100
+'Gorro de Hechicería (Adepto)
+Obj42=1240-100
+'Gorro de Hechicería (Experto)
+Obj43=1606-100
+'Gorro de Hechicería (Maestro)
+Obj44=991-100
 LocaleID=30
 
 '--------------> Illiandor <--------------
@@ -1208,57 +1534,99 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=25
-'Túnica de Aprendiz
-Obj1=238-100
-'Túnica de Monje
-Obj2=381-100
-'Túnica Reforzada (Bajos)
-Obj3=525-100
-'Túnica Ceremonial
-Obj4=239-100
-'Túnica del Aventurero (Bajos)
-Obj5=1226-100
-'Túnica de las Penumbras
-Obj6=528-100
-'Túnica Infernal
-Obj7=45-100
-'Túnica Celestial
-Obj8=491-100
-'Túnica Celestial (Bajos)
-Obj9=1363-100
-'Túnica de Nigromante
-Obj10=1089-100
-'Túnica Arcana (Bajos)
-Obj11=524-100
-'Túnica de Clérigo
-Obj12=1231-100
-'Túnica de Druida
-Obj13=357-100
-'Túnica de Druida (Bajos)
-Obj14=1210-100
-'Gorro de Aprendiz de Mago
-Obj15=1236-100
-'Gorro de Aprendiz de Mago
-Obj16=1238-100
-'Gorro de Aprendiz de Mago
-Obj17=1237-100
-'Gorro de Hechicería (Aprendiz)
-Obj18=1239-100
-'Gorro de Hechicería (Adepto)
-Obj19=1240-100
-'Gorro de Hechicería (Experto)
-Obj20=1606-100
-'Gorro de Hechicería (Maestro)
-Obj21=991-100
-'Traje de Novio
-Obj22=477-100
-'Traje de Arlequín
-Obj23=962-100
+NROITEMS=46
 'Vestido Élfico
-Obj24=488-100
+Obj1=488-100
+'Traje de Arlequín
+Obj2=962-100
 'Indumentaria de Tabernero
-Obj25=951-100
+Obj3=951-100
+'Traje de Novio
+Obj4=477-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
 LocaleID=90
 
 '--------------> Nueva Esperanza <--------------
@@ -1272,57 +1640,99 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=25
-'Túnica de Aprendiz
-Obj1=238-100
-'Túnica de Monje
-Obj2=381-100
-'Túnica Reforzada (Bajos)
-Obj3=525-100
-'Túnica Ceremonial
-Obj4=239-100
-'Túnica del Aventurero (Bajos)
-Obj5=1226-100
-'Túnica de las Penumbras
-Obj6=528-100
-'Túnica Infernal
-Obj7=45-100
-'Túnica Celestial
-Obj8=491-100
-'Túnica Celestial (Bajos)
-Obj9=1363-100
-'Túnica de Nigromante
-Obj10=1089-100
-'Túnica Arcana (Bajos)
-Obj11=524-100
-'Túnica de Clérigo
-Obj12=1231-100
-'Túnica de Druida
-Obj13=357-100
-'Túnica de Druida (Bajos)
-Obj14=1210-100
-'Gorro de Aprendiz de Mago
-Obj15=1236-100
-'Gorro de Aprendiz de Mago
-Obj16=1238-100
-'Gorro de Aprendiz de Mago
-Obj17=1237-100
-'Gorro de Hechicería (Aprendiz)
-Obj18=1239-100
-'Gorro de Hechicería (Adepto)
-Obj19=1240-100
-'Gorro de Hechicería (Experto)
-Obj20=1606-100
-'Gorro de Hechicería (Maestro)
-Obj21=991-100
+NROITEMS=46
 'Vestido Doncella (Bajas)
-Obj22=512-100
+Obj1=512-100
 'Vestido de Novia (Drow)
-Obj23=550-100
+Obj2=550-100
+'Túnica de Aprendiz
+Obj3=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj4=1761-100
+'Túnica de Monje
+Obj5=381-100
+'Túnica Reforzada (Bajos)
+Obj6=525-100
+'Túnica de Novicio
+Obj7=1615-100
+'Túnica de Novicio (Bajos)
+Obj8=1616-100
+'Túnica Ceremonial
+Obj9=239-100
+'Túnica Ceremonial (Bajos)
+Obj10=1762-100
 'Vestido de Bruja
-Obj24=513-100
+Obj11=513-100
 'Vestido de Bruja (Drow)
-Obj25=514-100
+Obj12=514-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
 Inflacion=2
 LocaleID=87
 
@@ -1337,57 +1747,99 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=25
-'Túnica de Aprendiz
-Obj1=238-100
-'Túnica de Monje
-Obj2=381-100
-'Túnica Reforzada (Bajos)
-Obj3=525-100
-'Túnica Ceremonial
-Obj4=239-100
-'Túnica del Aventurero (Bajos)
-Obj5=1226-100
-'Túnica de las Penumbras
-Obj6=528-100
-'Túnica Infernal
-Obj7=45-100
-'Túnica Celestial
-Obj8=491-100
-'Túnica Celestial (Bajos)
-Obj9=1363-100
-'Túnica de Nigromante
-Obj10=1089-100
-'Túnica Arcana (Bajos)
-Obj11=524-100
-'Túnica de Clérigo
-Obj12=1231-100
-'Túnica de Druida
-Obj13=357-100
-'Túnica de Druida (Bajos)
-Obj14=1210-100
-'Gorro de Aprendiz de Mago
-Obj15=1236-100
-'Gorro de Aprendiz de Mago
-Obj16=1238-100
-'Gorro de Aprendiz de Mago
-Obj17=1237-100
-'Gorro de Hechicería (Aprendiz)
-Obj18=1239-100
-'Gorro de Hechicería (Adepto)
-Obj19=1240-100
-'Gorro de Hechicería (Experto)
-Obj20=1606-100
-'Gorro de Hechicería (Maestro)
-Obj21=991-100
-'Traje Estival
-Obj22=945-100
-'Vestido Yamilet
-Obj23=503-100
+NROITEMS=46
 'Vestimentas de Gala
-Obj24=712-100
+Obj1=712-100
 'Sotana (Bajos)
-Obj25=1309-100
+Obj2=1309-100
+'Vestido Yamilet
+Obj3=503-100
+'Traje Estival
+Obj4=945-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
 LocaleID=152
 
 '--------------> Tiama <--------------
@@ -1401,57 +1853,99 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=25
-'Túnica de Aprendiz
-Obj1=238-100
-'Túnica de Monje
-Obj2=381-100
-'Túnica Reforzada (Bajos)
-Obj3=525-100
-'Túnica Ceremonial
-Obj4=239-100
-'Túnica del Aventurero (Bajos)
-Obj5=1226-100
-'Túnica de las Penumbras
-Obj6=528-100
-'Túnica Infernal
-Obj7=45-100
-'Túnica Celestial
-Obj8=491-100
-'Túnica Celestial (Bajos)
-Obj9=1363-100
-'Túnica de Nigromante
-Obj10=1089-100
-'Túnica Arcana (Bajos)
-Obj11=524-100
-'Túnica de Clérigo
-Obj12=1231-100
-'Túnica de Druida
-Obj13=357-100
-'Túnica de Druida (Bajos)
-Obj14=1210-100
-'Gorro de Aprendiz de Mago
-Obj15=1236-100
-'Gorro de Aprendiz de Mago
-Obj16=1238-100
-'Gorro de Aprendiz de Mago
-Obj17=1237-100
-'Gorro de Hechicería (Aprendiz)
-Obj18=1239-100
-'Gorro de Hechicería (Adepto)
-Obj19=1240-100
-'Gorro de Hechicería (Experto)
-Obj20=1606-100
-'Gorro de Hechicería (Maestro)
-Obj21=991-100
-'Traje de Novio (Bajos)
-Obj22=236-100
+NROITEMS=46
 'Vestimentas de Gala (Bajos)
-Obj23=713-100
-'Vestido de Novia (Bajas)
-Obj24=971-100
+Obj1=713-100
 'Indumentaria de Minero
-Obj25=490-100
+Obj2=490-100
+'Traje de Novio (Bajos)
+Obj3=236-100
+'Vestido de Novia (Bajas)
+Obj4=971-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
 LocaleID=27
 
 '--------------> Pergaminos <--------------
@@ -1970,7 +2464,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Armadura de Cuero
 Obj1=30-100
 'Armadura de Cuero (Bajos)
@@ -1987,40 +2481,88 @@ Obj6=499-100
 Obj7=360-100
 'Armadura de Cazador (Bajos)
 Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
 'Cota de Mallas +1
-Obj9=1271-100
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
 'Ropaje Reforzado
-Obj10=484-100
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
 'Armadura de Placas Completa
-Obj11=195-100
+Obj17=195-100
 'Armadura de Placas Completa (Bajos)
-Obj12=243-100
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
 'Coraza Clerical
-Obj13=135-100
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
 'Armadura de Placas Azul
-Obj14=489-100
-'Armadura de Placas Roja
-Obj15=497-100
-'Armadura de Placas Roja (Mujer)
-Obj16=493-100
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
 'Armadura de Asesino
-Obj17=237-100
+Obj27=237-100
 'Armadura de Asesino (Bajos)
-Obj18=369-100
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
 'Casco de Campeón
-Obj19=132-100
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
 'Almete de Hierro
-Obj20=131-100
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
 'Celada
-Obj21=405-100
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
 'Celada Bárbara
-Obj22=1277-100
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
 'Yelmo de Hierro
-Obj23=1604-100
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
 'Yelmo de Acero
-Obj24=1605-100
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
 'Yelmo
-Obj25=601-100
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
 Domable=0
 LocaleID=34
 
@@ -2062,7 +2604,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
@@ -2071,48 +2613,96 @@ Obj2=1332-100
 Obj3=164-100
 'Daga +3
 Obj4=366-100
+'Daga de Bronce
+Obj5=1669-100
 'Daga +4
-Obj5=367-100
+Obj6=367-100
+'Daga Afilada
+Obj7=1670-100
 'Daga +5
-Obj6=746-100
+Obj8=746-100
+'Daga de Hierro Templado
+Obj9=1671-100
 'Espada Corta +1
-Obj7=743-100
+Obj10=743-100
+'Puñal del Cazador
+Obj11=1672-100
 'Daga de Plata
-Obj8=559-100
+Obj12=559-100
+'Daga Dentada
+Obj13=1673-100
 'Daga de Acero
-Obj9=1607-100
+Obj14=1607-100
+'Estilete de Acero
+Obj15=1674-100
 'Daga Curva
-Obj10=1608-100
+Obj16=1608-100
 'Espada Larga
-Obj11=2-100
+Obj17=2-100
 'Sable
-Obj12=125-100
-'Lanza
-Obj13=656-100
+Obj18=125-100
 'Cimitarra
-Obj14=399-100
+Obj19=399-100
 'Alabarda
-Obj15=126-100
+Obj20=126-100
+'Maza de Hierro
+Obj21=1663-100
 'Hacha de Dos Filos
-Obj16=129-100
-'Hacha de Dos Filos +1
-Obj17=1080-100
+Obj22=129-100
 'Martillo de Piedra
-Obj18=401-100
+Obj23=401-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Maza Pesada
+Obj25=1664-100
 'Martillo de Guerra
-Obj19=1144-100
+Obj26=1144-100
+'Espada Bastarda
+Obj27=1665-100
 'Spatha
-Obj20=569-100
-'Espada de Plata
-Obj21=403-100
+Obj28=569-100
+'Mandoble de Acero
+Obj29=1666-100
 'Hacha de Piedra
-Obj22=1246-100
+Obj30=1246-100
+'Espada de Plata
+Obj31=403-100
+'Hacha de Batalla
+Obj32=1667-100
 'Espada de Tierra
-Obj23=984-100
+Obj33=984-100
 'Hacha de Piedra +1
-Obj24=1247-100
+Obj34=1247-100
+'Gran Hacha de Guerra
+Obj35=1668-100
 'Espada De Hielo
-Obj25=905-100
+Obj36=905-100
+'Lanza
+Obj37=656-100
+'Báculo de Avellano
+Obj38=1675-100
+'Báculo de Fresno
+Obj39=1676-100
+'Báculo de Sauce Blanco
+Obj40=1677-100
+'Báculo de Ónix (DM +1)
+Obj41=1678-100
+'Báculo de Ámbar (DM +3)
+Obj42=1679-100
+'Báculo de Ébano (DM +4)
+Obj43=1680-100
+'Escudo de Hierro Remachado
+Obj44=1657-100
+'Rodela de Hierro
+Obj45=1658-100
+'Escudo de Hierro Templado
+Obj46=1659-100
+'Escudo de Infantería
+Obj47=1660-100
+'Escudo Imperial +2
+Obj48=1661-100
+'Escudo Real +1
+Obj49=1662-100
 LocaleID=16
 
 '--------------> Nix <--------------
@@ -2130,7 +2720,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
@@ -2139,48 +2729,96 @@ Obj2=1332-100
 Obj3=164-100
 'Daga +3
 Obj4=366-100
+'Daga de Bronce
+Obj5=1669-100
 'Daga +4
-Obj5=367-100
+Obj6=367-100
+'Daga Afilada
+Obj7=1670-100
 'Daga +5
-Obj6=746-100
+Obj8=746-100
+'Daga de Hierro Templado
+Obj9=1671-100
 'Espada Corta +1
-Obj7=743-100
+Obj10=743-100
+'Puñal del Cazador
+Obj11=1672-100
 'Daga de Plata
-Obj8=559-100
+Obj12=559-100
+'Daga Dentada
+Obj13=1673-100
 'Daga de Acero
-Obj9=1607-100
+Obj14=1607-100
+'Estilete de Acero
+Obj15=1674-100
 'Daga Curva
-Obj10=1608-100
+Obj16=1608-100
 'Espada Larga
-Obj11=2-100
+Obj17=2-100
 'Sable
-Obj12=125-100
-'Lanza
-Obj13=656-100
+Obj18=125-100
 'Cimitarra
-Obj14=399-100
+Obj19=399-100
 'Alabarda
-Obj15=126-100
+Obj20=126-100
+'Maza de Hierro
+Obj21=1663-100
 'Hacha de Dos Filos
-Obj16=129-100
-'Hacha de Dos Filos +1
-Obj17=1080-100
+Obj22=129-100
 'Martillo de Piedra
-Obj18=401-100
+Obj23=401-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Maza Pesada
+Obj25=1664-100
 'Martillo de Guerra
-Obj19=1144-100
+Obj26=1144-100
+'Espada Bastarda
+Obj27=1665-100
 'Spatha
-Obj20=569-100
-'Espada de Plata
-Obj21=403-100
+Obj28=569-100
+'Mandoble de Acero
+Obj29=1666-100
 'Hacha de Piedra
-Obj22=1246-100
+Obj30=1246-100
+'Espada de Plata
+Obj31=403-100
+'Hacha de Batalla
+Obj32=1667-100
 'Espada de Tierra
-Obj23=984-100
+Obj33=984-100
 'Hacha de Piedra +1
-Obj24=1247-100
+Obj34=1247-100
+'Gran Hacha de Guerra
+Obj35=1668-100
 'Espada De Hielo
-Obj25=905-100
+Obj36=905-100
+'Lanza
+Obj37=656-100
+'Báculo de Avellano
+Obj38=1675-100
+'Báculo de Fresno
+Obj39=1676-100
+'Báculo de Sauce Blanco
+Obj40=1677-100
+'Báculo de Ónix (DM +1)
+Obj41=1678-100
+'Báculo de Ámbar (DM +3)
+Obj42=1679-100
+'Báculo de Ébano (DM +4)
+Obj43=1680-100
+'Escudo de Hierro Remachado
+Obj44=1657-100
+'Rodela de Hierro
+Obj45=1658-100
+'Escudo de Hierro Templado
+Obj46=1659-100
+'Escudo de Infantería
+Obj47=1660-100
+'Escudo Imperial +2
+Obj48=1661-100
+'Escudo Real +1
+Obj49=1662-100
 LocaleID=109
 
 [NPC123]
@@ -2196,7 +2834,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Armadura de Cuero
 Obj1=30-100
 'Armadura de Cuero (Bajos)
@@ -2213,40 +2851,88 @@ Obj6=499-100
 Obj7=360-100
 'Armadura de Cazador (Bajos)
 Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
 'Cota de Mallas +1
-Obj9=1271-100
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
 'Ropaje Reforzado
-Obj10=484-100
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
 'Armadura de Placas Completa
-Obj11=195-100
+Obj17=195-100
 'Armadura de Placas Completa (Bajos)
-Obj12=243-100
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
 'Coraza Clerical
-Obj13=135-100
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
 'Armadura de Placas Azul
-Obj14=489-100
-'Armadura de Placas Roja
-Obj15=497-100
-'Armadura de Placas Roja (Mujer)
-Obj16=493-100
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
 'Armadura de Asesino
-Obj17=237-100
+Obj27=237-100
 'Armadura de Asesino (Bajos)
-Obj18=369-100
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
 'Casco de Campeón
-Obj19=132-100
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
 'Almete de Hierro
-Obj20=131-100
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
 'Celada
-Obj21=405-100
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
 'Celada Bárbara
-Obj22=1277-100
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
 'Yelmo de Hierro
-Obj23=1604-100
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
 'Yelmo de Acero
-Obj24=1605-100
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
 'Yelmo
-Obj25=601-100
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
 LocaleID=110
 
 '--------------> Banderbill <--------------
@@ -2264,7 +2950,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
@@ -2273,48 +2959,96 @@ Obj2=1332-100
 Obj3=164-100
 'Daga +3
 Obj4=366-100
+'Daga de Bronce
+Obj5=1669-100
 'Daga +4
-Obj5=367-100
+Obj6=367-100
+'Daga Afilada
+Obj7=1670-100
 'Daga +5
-Obj6=746-100
+Obj8=746-100
+'Daga de Hierro Templado
+Obj9=1671-100
 'Espada Corta +1
-Obj7=743-100
+Obj10=743-100
+'Puñal del Cazador
+Obj11=1672-100
 'Daga de Plata
-Obj8=559-100
+Obj12=559-100
+'Daga Dentada
+Obj13=1673-100
 'Daga de Acero
-Obj9=1607-100
+Obj14=1607-100
+'Estilete de Acero
+Obj15=1674-100
 'Daga Curva
-Obj10=1608-100
+Obj16=1608-100
 'Espada Larga
-Obj11=2-100
+Obj17=2-100
 'Sable
-Obj12=125-100
-'Lanza
-Obj13=656-100
+Obj18=125-100
 'Cimitarra
-Obj14=399-100
+Obj19=399-100
 'Alabarda
-Obj15=126-100
+Obj20=126-100
+'Maza de Hierro
+Obj21=1663-100
 'Hacha de Dos Filos
-Obj16=129-100
-'Hacha de Dos Filos +1
-Obj17=1080-100
+Obj22=129-100
 'Martillo de Piedra
-Obj18=401-100
+Obj23=401-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Maza Pesada
+Obj25=1664-100
 'Martillo de Guerra
-Obj19=1144-100
+Obj26=1144-100
+'Espada Bastarda
+Obj27=1665-100
 'Spatha
-Obj20=569-100
-'Espada de Plata
-Obj21=403-100
+Obj28=569-100
+'Mandoble de Acero
+Obj29=1666-100
 'Hacha de Piedra
-Obj22=1246-100
+Obj30=1246-100
+'Espada de Plata
+Obj31=403-100
+'Hacha de Batalla
+Obj32=1667-100
 'Espada de Tierra
-Obj23=984-100
+Obj33=984-100
 'Hacha de Piedra +1
-Obj24=1247-100
+Obj34=1247-100
+'Gran Hacha de Guerra
+Obj35=1668-100
 'Espada De Hielo
-Obj25=905-100
+Obj36=905-100
+'Lanza
+Obj37=656-100
+'Báculo de Avellano
+Obj38=1675-100
+'Báculo de Fresno
+Obj39=1676-100
+'Báculo de Sauce Blanco
+Obj40=1677-100
+'Báculo de Ónix (DM +1)
+Obj41=1678-100
+'Báculo de Ámbar (DM +3)
+Obj42=1679-100
+'Báculo de Ébano (DM +4)
+Obj43=1680-100
+'Escudo de Hierro Remachado
+Obj44=1657-100
+'Rodela de Hierro
+Obj45=1658-100
+'Escudo de Hierro Templado
+Obj46=1659-100
+'Escudo de Infantería
+Obj47=1660-100
+'Escudo Imperial +2
+Obj48=1661-100
+'Escudo Real +1
+Obj49=1662-100
 LocaleID=49
 
 [NPC56]
@@ -2330,7 +3064,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Armadura de Cuero
 Obj1=30-100
 'Armadura de Cuero (Bajos)
@@ -2347,40 +3081,88 @@ Obj6=499-100
 Obj7=360-100
 'Armadura de Cazador (Bajos)
 Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
 'Cota de Mallas +1
-Obj9=1271-100
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
 'Ropaje Reforzado
-Obj10=484-100
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
 'Armadura de Placas Completa
-Obj11=195-100
+Obj17=195-100
 'Armadura de Placas Completa (Bajos)
-Obj12=243-100
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
 'Coraza Clerical
-Obj13=135-100
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
 'Armadura de Placas Azul
-Obj14=489-100
-'Armadura de Placas Roja
-Obj15=497-100
-'Armadura de Placas Roja (Mujer)
-Obj16=493-100
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
 'Armadura de Asesino
-Obj17=237-100
+Obj27=237-100
 'Armadura de Asesino (Bajos)
-Obj18=369-100
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
 'Casco de Campeón
-Obj19=132-100
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
 'Almete de Hierro
-Obj20=131-100
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
 'Celada
-Obj21=405-100
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
 'Celada Bárbara
-Obj22=1277-100
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
 'Yelmo de Hierro
-Obj23=1604-100
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
 'Yelmo de Acero
-Obj24=1605-100
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
 'Yelmo
-Obj25=601-100
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
 LocaleID=50
 
 '--------------> Arghâl <--------------
@@ -2398,7 +3180,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
@@ -2407,48 +3189,96 @@ Obj2=1332-100
 Obj3=164-100
 'Daga +3
 Obj4=366-100
+'Daga de Bronce
+Obj5=1669-100
 'Daga +4
-Obj5=367-100
+Obj6=367-100
+'Daga Afilada
+Obj7=1670-100
 'Daga +5
-Obj6=746-100
+Obj8=746-100
+'Daga de Hierro Templado
+Obj9=1671-100
 'Espada Corta +1
-Obj7=743-100
+Obj10=743-100
+'Puñal del Cazador
+Obj11=1672-100
 'Daga de Plata
-Obj8=559-100
+Obj12=559-100
+'Daga Dentada
+Obj13=1673-100
 'Daga de Acero
-Obj9=1607-100
+Obj14=1607-100
+'Estilete de Acero
+Obj15=1674-100
 'Daga Curva
-Obj10=1608-100
+Obj16=1608-100
 'Espada Larga
-Obj11=2-100
+Obj17=2-100
 'Sable
-Obj12=125-100
-'Lanza
-Obj13=656-100
+Obj18=125-100
 'Cimitarra
-Obj14=399-100
+Obj19=399-100
 'Alabarda
-Obj15=126-100
+Obj20=126-100
+'Maza de Hierro
+Obj21=1663-100
 'Hacha de Dos Filos
-Obj16=129-100
-'Hacha de Dos Filos +1
-Obj17=1080-100
+Obj22=129-100
 'Martillo de Piedra
-Obj18=401-100
+Obj23=401-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Maza Pesada
+Obj25=1664-100
 'Martillo de Guerra
-Obj19=1144-100
+Obj26=1144-100
+'Espada Bastarda
+Obj27=1665-100
 'Spatha
-Obj20=569-100
-'Espada de Plata
-Obj21=403-100
+Obj28=569-100
+'Mandoble de Acero
+Obj29=1666-100
 'Hacha de Piedra
-Obj22=1246-100
+Obj30=1246-100
+'Espada de Plata
+Obj31=403-100
+'Hacha de Batalla
+Obj32=1667-100
 'Espada de Tierra
-Obj23=984-100
+Obj33=984-100
 'Hacha de Piedra +1
-Obj24=1247-100
+Obj34=1247-100
+'Gran Hacha de Guerra
+Obj35=1668-100
 'Espada De Hielo
-Obj25=905-100
+Obj36=905-100
+'Lanza
+Obj37=656-100
+'Báculo de Avellano
+Obj38=1675-100
+'Báculo de Fresno
+Obj39=1676-100
+'Báculo de Sauce Blanco
+Obj40=1677-100
+'Báculo de Ónix (DM +1)
+Obj41=1678-100
+'Báculo de Ámbar (DM +3)
+Obj42=1679-100
+'Báculo de Ébano (DM +4)
+Obj43=1680-100
+'Escudo de Hierro Remachado
+Obj44=1657-100
+'Rodela de Hierro
+Obj45=1658-100
+'Escudo de Hierro Templado
+Obj46=1659-100
+'Escudo de Infantería
+Obj47=1660-100
+'Escudo Imperial +2
+Obj48=1661-100
+'Escudo Real +1
+Obj49=1662-100
 LocaleID=112
 
 [NPC124]
@@ -2464,7 +3294,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Armadura de Cuero
 Obj1=30-100
 'Armadura de Cuero (Bajos)
@@ -2481,40 +3311,88 @@ Obj6=499-100
 Obj7=360-100
 'Armadura de Cazador (Bajos)
 Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
 'Cota de Mallas +1
-Obj9=1271-100
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
 'Ropaje Reforzado
-Obj10=484-100
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
 'Armadura de Placas Completa
-Obj11=195-100
+Obj17=195-100
 'Armadura de Placas Completa (Bajos)
-Obj12=243-100
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
 'Coraza Clerical
-Obj13=135-100
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
 'Armadura de Placas Azul
-Obj14=489-100
-'Armadura de Placas Roja
-Obj15=497-100
-'Armadura de Placas Roja (Mujer)
-Obj16=493-100
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
 'Armadura de Asesino
-Obj17=237-100
+Obj27=237-100
 'Armadura de Asesino (Bajos)
-Obj18=369-100
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
 'Casco de Campeón
-Obj19=132-100
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
 'Almete de Hierro
-Obj20=131-100
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
 'Celada
-Obj21=405-100
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
 'Celada Bárbara
-Obj22=1277-100
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
 'Yelmo de Hierro
-Obj23=1604-100
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
 'Yelmo de Acero
-Obj24=1605-100
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
 'Yelmo
-Obj25=601-100
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
 LocaleID=111
 
 '--------------> Rinkel <--------------
@@ -2532,7 +3410,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
@@ -2541,48 +3419,96 @@ Obj2=1332-100
 Obj3=164-100
 'Daga +3
 Obj4=366-100
+'Daga de Bronce
+Obj5=1669-100
 'Daga +4
-Obj5=367-100
+Obj6=367-100
+'Daga Afilada
+Obj7=1670-100
 'Daga +5
-Obj6=746-100
+Obj8=746-100
+'Daga de Hierro Templado
+Obj9=1671-100
 'Espada Corta +1
-Obj7=743-100
+Obj10=743-100
+'Puñal del Cazador
+Obj11=1672-100
 'Daga de Plata
-Obj8=559-100
+Obj12=559-100
+'Daga Dentada
+Obj13=1673-100
 'Daga de Acero
-Obj9=1607-100
+Obj14=1607-100
+'Estilete de Acero
+Obj15=1674-100
 'Daga Curva
-Obj10=1608-100
+Obj16=1608-100
 'Espada Larga
-Obj11=2-100
+Obj17=2-100
 'Sable
-Obj12=125-100
-'Lanza
-Obj13=656-100
+Obj18=125-100
 'Cimitarra
-Obj14=399-100
+Obj19=399-100
 'Alabarda
-Obj15=126-100
+Obj20=126-100
+'Maza de Hierro
+Obj21=1663-100
 'Hacha de Dos Filos
-Obj16=129-100
-'Hacha de Dos Filos +1
-Obj17=1080-100
+Obj22=129-100
 'Martillo de Piedra
-Obj18=401-100
+Obj23=401-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Maza Pesada
+Obj25=1664-100
 'Martillo de Guerra
-Obj19=1144-100
+Obj26=1144-100
+'Espada Bastarda
+Obj27=1665-100
 'Spatha
-Obj20=569-100
-'Espada de Plata
-Obj21=403-100
+Obj28=569-100
+'Mandoble de Acero
+Obj29=1666-100
 'Hacha de Piedra
-Obj22=1246-100
+Obj30=1246-100
+'Espada de Plata
+Obj31=403-100
+'Hacha de Batalla
+Obj32=1667-100
 'Espada de Tierra
-Obj23=984-100
+Obj33=984-100
 'Hacha de Piedra +1
-Obj24=1247-100
+Obj34=1247-100
+'Gran Hacha de Guerra
+Obj35=1668-100
 'Espada De Hielo
-Obj25=905-100
+Obj36=905-100
+'Lanza
+Obj37=656-100
+'Báculo de Avellano
+Obj38=1675-100
+'Báculo de Fresno
+Obj39=1676-100
+'Báculo de Sauce Blanco
+Obj40=1677-100
+'Báculo de Ónix (DM +1)
+Obj41=1678-100
+'Báculo de Ámbar (DM +3)
+Obj42=1679-100
+'Báculo de Ébano (DM +4)
+Obj43=1680-100
+'Escudo de Hierro Remachado
+Obj44=1657-100
+'Rodela de Hierro
+Obj45=1658-100
+'Escudo de Hierro Templado
+Obj46=1659-100
+'Escudo de Infantería
+Obj47=1660-100
+'Escudo Imperial +2
+Obj48=1661-100
+'Escudo Real +1
+Obj49=1662-100
 LocaleID=20
 
 [NPC19]
@@ -2598,7 +3524,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Armadura de Cuero
 Obj1=30-100
 'Armadura de Cuero (Bajos)
@@ -2615,40 +3541,88 @@ Obj6=499-100
 Obj7=360-100
 'Armadura de Cazador (Bajos)
 Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
 'Cota de Mallas +1
-Obj9=1271-100
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
 'Ropaje Reforzado
-Obj10=484-100
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
 'Armadura de Placas Completa
-Obj11=195-100
+Obj17=195-100
 'Armadura de Placas Completa (Bajos)
-Obj12=243-100
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
 'Coraza Clerical
-Obj13=135-100
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
 'Armadura de Placas Azul
-Obj14=489-100
-'Armadura de Placas Roja
-Obj15=497-100
-'Armadura de Placas Roja (Mujer)
-Obj16=493-100
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
 'Armadura de Asesino
-Obj17=237-100
+Obj27=237-100
 'Armadura de Asesino (Bajos)
-Obj18=369-100
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
 'Casco de Campeón
-Obj19=132-100
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
 'Almete de Hierro
-Obj20=131-100
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
 'Celada
-Obj21=405-100
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
 'Celada Bárbara
-Obj22=1277-100
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
 'Yelmo de Hierro
-Obj23=1604-100
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
 'Yelmo de Acero
-Obj24=1605-100
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
 'Yelmo
-Obj25=601-100
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
 LocaleID=19
 
 '--------------> Lindos <--------------
@@ -2666,7 +3640,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
@@ -2675,48 +3649,96 @@ Obj2=1332-100
 Obj3=164-100
 'Daga +3
 Obj4=366-100
+'Daga de Bronce
+Obj5=1669-100
 'Daga +4
-Obj5=367-100
+Obj6=367-100
+'Daga Afilada
+Obj7=1670-100
 'Daga +5
-Obj6=746-100
+Obj8=746-100
+'Daga de Hierro Templado
+Obj9=1671-100
 'Espada Corta +1
-Obj7=743-100
+Obj10=743-100
+'Puñal del Cazador
+Obj11=1672-100
 'Daga de Plata
-Obj8=559-100
+Obj12=559-100
+'Daga Dentada
+Obj13=1673-100
 'Daga de Acero
-Obj9=1607-100
+Obj14=1607-100
+'Estilete de Acero
+Obj15=1674-100
 'Daga Curva
-Obj10=1608-100
+Obj16=1608-100
 'Espada Larga
-Obj11=2-100
+Obj17=2-100
 'Sable
-Obj12=125-100
-'Lanza
-Obj13=656-100
+Obj18=125-100
 'Cimitarra
-Obj14=399-100
+Obj19=399-100
 'Alabarda
-Obj15=126-100
+Obj20=126-100
+'Maza de Hierro
+Obj21=1663-100
 'Hacha de Dos Filos
-Obj16=129-100
-'Hacha de Dos Filos +1
-Obj17=1080-100
+Obj22=129-100
 'Martillo de Piedra
-Obj18=401-100
+Obj23=401-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Maza Pesada
+Obj25=1664-100
 'Martillo de Guerra
-Obj19=1144-100
+Obj26=1144-100
+'Espada Bastarda
+Obj27=1665-100
 'Spatha
-Obj20=569-100
-'Espada de Plata
-Obj21=403-100
+Obj28=569-100
+'Mandoble de Acero
+Obj29=1666-100
 'Hacha de Piedra
-Obj22=1246-100
+Obj30=1246-100
+'Espada de Plata
+Obj31=403-100
+'Hacha de Batalla
+Obj32=1667-100
 'Espada de Tierra
-Obj23=984-100
+Obj33=984-100
 'Hacha de Piedra +1
-Obj24=1247-100
+Obj34=1247-100
+'Gran Hacha de Guerra
+Obj35=1668-100
 'Espada De Hielo
-Obj25=905-100
+Obj36=905-100
+'Lanza
+Obj37=656-100
+'Báculo de Avellano
+Obj38=1675-100
+'Báculo de Fresno
+Obj39=1676-100
+'Báculo de Sauce Blanco
+Obj40=1677-100
+'Báculo de Ónix (DM +1)
+Obj41=1678-100
+'Báculo de Ámbar (DM +3)
+Obj42=1679-100
+'Báculo de Ébano (DM +4)
+Obj43=1680-100
+'Escudo de Hierro Remachado
+Obj44=1657-100
+'Rodela de Hierro
+Obj45=1658-100
+'Escudo de Hierro Templado
+Obj46=1659-100
+'Escudo de Infantería
+Obj47=1660-100
+'Escudo Imperial +2
+Obj48=1661-100
+'Escudo Real +1
+Obj49=1662-100
 LocaleID=33
 
 '--------------> Orac <--------------
@@ -2734,7 +3756,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
@@ -2743,48 +3765,96 @@ Obj2=1332-100
 Obj3=164-100
 'Daga +3
 Obj4=366-100
+'Daga de Bronce
+Obj5=1669-100
 'Daga +4
-Obj5=367-100
+Obj6=367-100
+'Daga Afilada
+Obj7=1670-100
 'Daga +5
-Obj6=746-100
+Obj8=746-100
+'Daga de Hierro Templado
+Obj9=1671-100
 'Espada Corta +1
-Obj7=743-100
+Obj10=743-100
+'Puñal del Cazador
+Obj11=1672-100
 'Daga de Plata
-Obj8=559-100
+Obj12=559-100
+'Daga Dentada
+Obj13=1673-100
 'Daga de Acero
-Obj9=1607-100
+Obj14=1607-100
+'Estilete de Acero
+Obj15=1674-100
 'Daga Curva
-Obj10=1608-100
+Obj16=1608-100
 'Espada Larga
-Obj11=2-100
+Obj17=2-100
 'Sable
-Obj12=125-100
-'Lanza
-Obj13=656-100
+Obj18=125-100
 'Cimitarra
-Obj14=399-100
+Obj19=399-100
 'Alabarda
-Obj15=126-100
+Obj20=126-100
+'Maza de Hierro
+Obj21=1663-100
 'Hacha de Dos Filos
-Obj16=129-100
-'Hacha de Dos Filos +1
-Obj17=1080-100
+Obj22=129-100
 'Martillo de Piedra
-Obj18=401-100
+Obj23=401-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Maza Pesada
+Obj25=1664-100
 'Martillo de Guerra
-Obj19=1144-100
+Obj26=1144-100
+'Espada Bastarda
+Obj27=1665-100
 'Spatha
-Obj20=569-100
-'Espada de Plata
-Obj21=403-100
+Obj28=569-100
+'Mandoble de Acero
+Obj29=1666-100
 'Hacha de Piedra
-Obj22=1246-100
+Obj30=1246-100
+'Espada de Plata
+Obj31=403-100
+'Hacha de Batalla
+Obj32=1667-100
 'Espada de Tierra
-Obj23=984-100
+Obj33=984-100
 'Hacha de Piedra +1
-Obj24=1247-100
+Obj34=1247-100
+'Gran Hacha de Guerra
+Obj35=1668-100
 'Espada De Hielo
-Obj25=905-100
+Obj36=905-100
+'Lanza
+Obj37=656-100
+'Báculo de Avellano
+Obj38=1675-100
+'Báculo de Fresno
+Obj39=1676-100
+'Báculo de Sauce Blanco
+Obj40=1677-100
+'Báculo de Ónix (DM +1)
+Obj41=1678-100
+'Báculo de Ámbar (DM +3)
+Obj42=1679-100
+'Báculo de Ébano (DM +4)
+Obj43=1680-100
+'Escudo de Hierro Remachado
+Obj44=1657-100
+'Rodela de Hierro
+Obj45=1658-100
+'Escudo de Hierro Templado
+Obj46=1659-100
+'Escudo de Infantería
+Obj47=1660-100
+'Escudo Imperial +2
+Obj48=1661-100
+'Escudo Real +1
+Obj49=1662-100
 Domable=0
 LocaleID=18
 
@@ -2803,7 +3873,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
@@ -2812,48 +3882,96 @@ Obj2=1332-100
 Obj3=164-100
 'Daga +3
 Obj4=366-100
+'Daga de Bronce
+Obj5=1669-100
 'Daga +4
-Obj5=367-100
+Obj6=367-100
+'Daga Afilada
+Obj7=1670-100
 'Daga +5
-Obj6=746-100
+Obj8=746-100
+'Daga de Hierro Templado
+Obj9=1671-100
 'Espada Corta +1
-Obj7=743-100
+Obj10=743-100
+'Puñal del Cazador
+Obj11=1672-100
 'Daga de Plata
-Obj8=559-100
+Obj12=559-100
+'Daga Dentada
+Obj13=1673-100
 'Daga de Acero
-Obj9=1607-100
+Obj14=1607-100
+'Estilete de Acero
+Obj15=1674-100
 'Daga Curva
-Obj10=1608-100
+Obj16=1608-100
 'Espada Larga
-Obj11=2-100
+Obj17=2-100
 'Sable
-Obj12=125-100
-'Lanza
-Obj13=656-100
+Obj18=125-100
 'Cimitarra
-Obj14=399-100
+Obj19=399-100
 'Alabarda
-Obj15=126-100
+Obj20=126-100
+'Maza de Hierro
+Obj21=1663-100
 'Hacha de Dos Filos
-Obj16=129-100
-'Hacha de Dos Filos +1
-Obj17=1080-100
+Obj22=129-100
 'Martillo de Piedra
-Obj18=401-100
+Obj23=401-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Maza Pesada
+Obj25=1664-100
 'Martillo de Guerra
-Obj19=1144-100
+Obj26=1144-100
+'Espada Bastarda
+Obj27=1665-100
 'Spatha
-Obj20=569-100
-'Espada de Plata
-Obj21=403-100
+Obj28=569-100
+'Mandoble de Acero
+Obj29=1666-100
 'Hacha de Piedra
-Obj22=1246-100
+Obj30=1246-100
+'Espada de Plata
+Obj31=403-100
+'Hacha de Batalla
+Obj32=1667-100
 'Espada de Tierra
-Obj23=984-100
+Obj33=984-100
 'Hacha de Piedra +1
-Obj24=1247-100
+Obj34=1247-100
+'Gran Hacha de Guerra
+Obj35=1668-100
 'Espada De Hielo
-Obj25=905-100
+Obj36=905-100
+'Lanza
+Obj37=656-100
+'Báculo de Avellano
+Obj38=1675-100
+'Báculo de Fresno
+Obj39=1676-100
+'Báculo de Sauce Blanco
+Obj40=1677-100
+'Báculo de Ónix (DM +1)
+Obj41=1678-100
+'Báculo de Ámbar (DM +3)
+Obj42=1679-100
+'Báculo de Ébano (DM +4)
+Obj43=1680-100
+'Escudo de Hierro Remachado
+Obj44=1657-100
+'Rodela de Hierro
+Obj45=1658-100
+'Escudo de Hierro Templado
+Obj46=1659-100
+'Escudo de Infantería
+Obj47=1660-100
+'Escudo Imperial +2
+Obj48=1661-100
+'Escudo Real +1
+Obj49=1662-100
 LocaleID=59
 
 
@@ -2870,7 +3988,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Armadura de Cuero
 Obj1=30-100
 'Armadura de Cuero (Bajos)
@@ -2887,40 +4005,88 @@ Obj6=499-100
 Obj7=360-100
 'Armadura de Cazador (Bajos)
 Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
 'Cota de Mallas +1
-Obj9=1271-100
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
 'Ropaje Reforzado
-Obj10=484-100
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
 'Armadura de Placas Completa
-Obj11=195-100
+Obj17=195-100
 'Armadura de Placas Completa (Bajos)
-Obj12=243-100
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
 'Coraza Clerical
-Obj13=135-100
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
 'Armadura de Placas Azul
-Obj14=489-100
-'Armadura de Placas Roja
-Obj15=497-100
-'Armadura de Placas Roja (Mujer)
-Obj16=493-100
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
 'Armadura de Asesino
-Obj17=237-100
+Obj27=237-100
 'Armadura de Asesino (Bajos)
-Obj18=369-100
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
 'Casco de Campeón
-Obj19=132-100
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
 'Almete de Hierro
-Obj20=131-100
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
 'Celada
-Obj21=405-100
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
 'Celada Bárbara
-Obj22=1277-100
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
 'Yelmo de Hierro
-Obj23=1604-100
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
 'Yelmo de Acero
-Obj24=1605-100
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
 'Yelmo
-Obj25=601-100
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
 LocaleID=58
 
 '--------------> Nueva Esperanza <--------------
@@ -2938,7 +4104,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
@@ -2947,48 +4113,96 @@ Obj2=1332-100
 Obj3=164-100
 'Daga +3
 Obj4=366-100
+'Daga de Bronce
+Obj5=1669-100
 'Daga +4
-Obj5=367-100
+Obj6=367-100
+'Daga Afilada
+Obj7=1670-100
 'Daga +5
-Obj6=746-100
+Obj8=746-100
+'Daga de Hierro Templado
+Obj9=1671-100
 'Espada Corta +1
-Obj7=743-100
+Obj10=743-100
+'Puñal del Cazador
+Obj11=1672-100
 'Daga de Plata
-Obj8=559-100
+Obj12=559-100
+'Daga Dentada
+Obj13=1673-100
 'Daga de Acero
-Obj9=1607-100
+Obj14=1607-100
+'Estilete de Acero
+Obj15=1674-100
 'Daga Curva
-Obj10=1608-100
+Obj16=1608-100
 'Espada Larga
-Obj11=2-100
+Obj17=2-100
 'Sable
-Obj12=125-100
-'Lanza
-Obj13=656-100
+Obj18=125-100
 'Cimitarra
-Obj14=399-100
+Obj19=399-100
 'Alabarda
-Obj15=126-100
+Obj20=126-100
+'Maza de Hierro
+Obj21=1663-100
 'Hacha de Dos Filos
-Obj16=129-100
-'Hacha de Dos Filos +1
-Obj17=1080-100
+Obj22=129-100
 'Martillo de Piedra
-Obj18=401-100
+Obj23=401-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Maza Pesada
+Obj25=1664-100
 'Martillo de Guerra
-Obj19=1144-100
+Obj26=1144-100
+'Espada Bastarda
+Obj27=1665-100
 'Spatha
-Obj20=569-100
-'Espada de Plata
-Obj21=403-100
+Obj28=569-100
+'Mandoble de Acero
+Obj29=1666-100
 'Hacha de Piedra
-Obj22=1246-100
+Obj30=1246-100
+'Espada de Plata
+Obj31=403-100
+'Hacha de Batalla
+Obj32=1667-100
 'Espada de Tierra
-Obj23=984-100
+Obj33=984-100
 'Hacha de Piedra +1
-Obj24=1247-100
+Obj34=1247-100
+'Gran Hacha de Guerra
+Obj35=1668-100
 'Espada De Hielo
-Obj25=905-100
+Obj36=905-100
+'Lanza
+Obj37=656-100
+'Báculo de Avellano
+Obj38=1675-100
+'Báculo de Fresno
+Obj39=1676-100
+'Báculo de Sauce Blanco
+Obj40=1677-100
+'Báculo de Ónix (DM +1)
+Obj41=1678-100
+'Báculo de Ámbar (DM +3)
+Obj42=1679-100
+'Báculo de Ébano (DM +4)
+Obj43=1680-100
+'Escudo de Hierro Remachado
+Obj44=1657-100
+'Rodela de Hierro
+Obj45=1658-100
+'Escudo de Hierro Templado
+Obj46=1659-100
+'Escudo de Infantería
+Obj47=1660-100
+'Escudo Imperial +2
+Obj48=1661-100
+'Escudo Real +1
+Obj49=1662-100
 LocaleID=25
 
 [NPC26]
@@ -3004,7 +4218,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Armadura de Cuero
 Obj1=30-100
 'Armadura de Cuero (Bajos)
@@ -3021,40 +4235,88 @@ Obj6=499-100
 Obj7=360-100
 'Armadura de Cazador (Bajos)
 Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
 'Cota de Mallas +1
-Obj9=1271-100
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
 'Ropaje Reforzado
-Obj10=484-100
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
 'Armadura de Placas Completa
-Obj11=195-100
+Obj17=195-100
 'Armadura de Placas Completa (Bajos)
-Obj12=243-100
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
 'Coraza Clerical
-Obj13=135-100
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
 'Armadura de Placas Azul
-Obj14=489-100
-'Armadura de Placas Roja
-Obj15=497-100
-'Armadura de Placas Roja (Mujer)
-Obj16=493-100
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
 'Armadura de Asesino
-Obj17=237-100
+Obj27=237-100
 'Armadura de Asesino (Bajos)
-Obj18=369-100
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
 'Casco de Campeón
-Obj19=132-100
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
 'Almete de Hierro
-Obj20=131-100
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
 'Celada
-Obj21=405-100
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
 'Celada Bárbara
-Obj22=1277-100
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
 'Yelmo de Hierro
-Obj23=1604-100
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
 'Yelmo de Acero
-Obj24=1605-100
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
 'Yelmo
-Obj25=601-100
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
 LocaleID=26
 
 '--------------> Suramei <--------------
@@ -3072,7 +4334,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
@@ -3081,48 +4343,96 @@ Obj2=1332-100
 Obj3=164-100
 'Daga +3
 Obj4=366-100
+'Daga de Bronce
+Obj5=1669-100
 'Daga +4
-Obj5=367-100
+Obj6=367-100
+'Daga Afilada
+Obj7=1670-100
 'Daga +5
-Obj6=746-100
+Obj8=746-100
+'Daga de Hierro Templado
+Obj9=1671-100
 'Espada Corta +1
-Obj7=743-100
+Obj10=743-100
+'Puñal del Cazador
+Obj11=1672-100
 'Daga de Plata
-Obj8=559-100
+Obj12=559-100
+'Daga Dentada
+Obj13=1673-100
 'Daga de Acero
-Obj9=1607-100
+Obj14=1607-100
+'Estilete de Acero
+Obj15=1674-100
 'Daga Curva
-Obj10=1608-100
+Obj16=1608-100
 'Espada Larga
-Obj11=2-100
+Obj17=2-100
 'Sable
-Obj12=125-100
-'Lanza
-Obj13=656-100
+Obj18=125-100
 'Cimitarra
-Obj14=399-100
+Obj19=399-100
 'Alabarda
-Obj15=126-100
+Obj20=126-100
+'Maza de Hierro
+Obj21=1663-100
 'Hacha de Dos Filos
-Obj16=129-100
-'Hacha de Dos Filos +1
-Obj17=1080-100
+Obj22=129-100
 'Martillo de Piedra
-Obj18=401-100
+Obj23=401-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Maza Pesada
+Obj25=1664-100
 'Martillo de Guerra
-Obj19=1144-100
+Obj26=1144-100
+'Espada Bastarda
+Obj27=1665-100
 'Spatha
-Obj20=569-100
-'Espada de Plata
-Obj21=403-100
+Obj28=569-100
+'Mandoble de Acero
+Obj29=1666-100
 'Hacha de Piedra
-Obj22=1246-100
+Obj30=1246-100
+'Espada de Plata
+Obj31=403-100
+'Hacha de Batalla
+Obj32=1667-100
 'Espada de Tierra
-Obj23=984-100
+Obj33=984-100
 'Hacha de Piedra +1
-Obj24=1247-100
+Obj34=1247-100
+'Gran Hacha de Guerra
+Obj35=1668-100
 'Espada De Hielo
-Obj25=905-100
+Obj36=905-100
+'Lanza
+Obj37=656-100
+'Báculo de Avellano
+Obj38=1675-100
+'Báculo de Fresno
+Obj39=1676-100
+'Báculo de Sauce Blanco
+Obj40=1677-100
+'Báculo de Ónix (DM +1)
+Obj41=1678-100
+'Báculo de Ámbar (DM +3)
+Obj42=1679-100
+'Báculo de Ébano (DM +4)
+Obj43=1680-100
+'Escudo de Hierro Remachado
+Obj44=1657-100
+'Rodela de Hierro
+Obj45=1658-100
+'Escudo de Hierro Templado
+Obj46=1659-100
+'Escudo de Infantería
+Obj47=1660-100
+'Escudo Imperial +2
+Obj48=1661-100
+'Escudo Real +1
+Obj49=1662-100
 LocaleID=22
 
 [NPC23]
@@ -3138,7 +4448,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Armadura de Cuero
 Obj1=30-100
 'Armadura de Cuero (Bajos)
@@ -3155,40 +4465,88 @@ Obj6=499-100
 Obj7=360-100
 'Armadura de Cazador (Bajos)
 Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
 'Cota de Mallas +1
-Obj9=1271-100
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
 'Ropaje Reforzado
-Obj10=484-100
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
 'Armadura de Placas Completa
-Obj11=195-100
+Obj17=195-100
 'Armadura de Placas Completa (Bajos)
-Obj12=243-100
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
 'Coraza Clerical
-Obj13=135-100
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
 'Armadura de Placas Azul
-Obj14=489-100
-'Armadura de Placas Roja
-Obj15=497-100
-'Armadura de Placas Roja (Mujer)
-Obj16=493-100
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
 'Armadura de Asesino
-Obj17=237-100
+Obj27=237-100
 'Armadura de Asesino (Bajos)
-Obj18=369-100
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
 'Casco de Campeón
-Obj19=132-100
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
 'Almete de Hierro
-Obj20=131-100
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
 'Celada
-Obj21=405-100
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
 'Celada Bárbara
-Obj22=1277-100
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
 'Yelmo de Hierro
-Obj23=1604-100
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
 'Yelmo de Acero
-Obj24=1605-100
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
 'Yelmo
-Obj25=601-100
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
 LocaleID=23
 
 '--------------> Tiama <--------------
@@ -3206,7 +4564,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
@@ -3215,48 +4573,96 @@ Obj2=1332-100
 Obj3=164-100
 'Daga +3
 Obj4=366-100
+'Daga de Bronce
+Obj5=1669-100
 'Daga +4
-Obj5=367-100
+Obj6=367-100
+'Daga Afilada
+Obj7=1670-100
 'Daga +5
-Obj6=746-100
+Obj8=746-100
+'Daga de Hierro Templado
+Obj9=1671-100
 'Espada Corta +1
-Obj7=743-100
+Obj10=743-100
+'Puñal del Cazador
+Obj11=1672-100
 'Daga de Plata
-Obj8=559-100
+Obj12=559-100
+'Daga Dentada
+Obj13=1673-100
 'Daga de Acero
-Obj9=1607-100
+Obj14=1607-100
+'Estilete de Acero
+Obj15=1674-100
 'Daga Curva
-Obj10=1608-100
+Obj16=1608-100
 'Espada Larga
-Obj11=2-100
+Obj17=2-100
 'Sable
-Obj12=125-100
-'Lanza
-Obj13=656-100
+Obj18=125-100
 'Cimitarra
-Obj14=399-100
+Obj19=399-100
 'Alabarda
-Obj15=126-100
+Obj20=126-100
+'Maza de Hierro
+Obj21=1663-100
 'Hacha de Dos Filos
-Obj16=129-100
-'Hacha de Dos Filos +1
-Obj17=1080-100
+Obj22=129-100
 'Martillo de Piedra
-Obj18=401-100
+Obj23=401-100
+'Hacha de Dos Filos +1
+Obj24=1080-100
+'Maza Pesada
+Obj25=1664-100
 'Martillo de Guerra
-Obj19=1144-100
+Obj26=1144-100
+'Espada Bastarda
+Obj27=1665-100
 'Spatha
-Obj20=569-100
-'Espada de Plata
-Obj21=403-100
+Obj28=569-100
+'Mandoble de Acero
+Obj29=1666-100
 'Hacha de Piedra
-Obj22=1246-100
+Obj30=1246-100
+'Espada de Plata
+Obj31=403-100
+'Hacha de Batalla
+Obj32=1667-100
 'Espada de Tierra
-Obj23=984-100
+Obj33=984-100
 'Hacha de Piedra +1
-Obj24=1247-100
+Obj34=1247-100
+'Gran Hacha de Guerra
+Obj35=1668-100
 'Espada De Hielo
-Obj25=905-100
+Obj36=905-100
+'Lanza
+Obj37=656-100
+'Báculo de Avellano
+Obj38=1675-100
+'Báculo de Fresno
+Obj39=1676-100
+'Báculo de Sauce Blanco
+Obj40=1677-100
+'Báculo de Ónix (DM +1)
+Obj41=1678-100
+'Báculo de Ámbar (DM +3)
+Obj42=1679-100
+'Báculo de Ébano (DM +4)
+Obj43=1680-100
+'Escudo de Hierro Remachado
+Obj44=1657-100
+'Rodela de Hierro
+Obj45=1658-100
+'Escudo de Hierro Templado
+Obj46=1659-100
+'Escudo de Infantería
+Obj47=1660-100
+'Escudo Imperial +2
+Obj48=1661-100
+'Escudo Real +1
+Obj49=1662-100
 LocaleID=134
 
 [NPC149]
@@ -3272,7 +4678,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=49
 'Armadura de Cuero
 Obj1=30-100
 'Armadura de Cuero (Bajos)
@@ -3289,40 +4695,88 @@ Obj6=499-100
 Obj7=360-100
 'Armadura de Cazador (Bajos)
 Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
 'Cota de Mallas +1
-Obj9=1271-100
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
 'Ropaje Reforzado
-Obj10=484-100
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
 'Armadura de Placas Completa
-Obj11=195-100
+Obj17=195-100
 'Armadura de Placas Completa (Bajos)
-Obj12=243-100
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
 'Coraza Clerical
-Obj13=135-100
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
 'Armadura de Placas Azul
-Obj14=489-100
-'Armadura de Placas Roja
-Obj15=497-100
-'Armadura de Placas Roja (Mujer)
-Obj16=493-100
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
 'Armadura de Asesino
-Obj17=237-100
+Obj27=237-100
 'Armadura de Asesino (Bajos)
-Obj18=369-100
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
 'Casco de Campeón
-Obj19=132-100
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
 'Almete de Hierro
-Obj20=131-100
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
 'Celada
-Obj21=405-100
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
 'Celada Bárbara
-Obj22=1277-100
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
 'Yelmo de Hierro
-Obj23=1604-100
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
 'Yelmo de Acero
-Obj24=1605-100
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
 'Yelmo
-Obj25=601-100
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
 LocaleID=135
 
 '**************************** NPCS COMUNES NO VENDEDORES ****************************
@@ -4129,6 +5583,7 @@ LocaleID=10
 
 [NPC90]
 Name=Alma de Morgolock
+Familia=NoMuerto
 Head=0
 Body=144
 Heading=3
@@ -4150,6 +5605,8 @@ Sp1=24
 Sp2=51
 AguaValida=1
 LocaleID=78
+NROITEMS=1
+Obj1=1905-1-25
 
 [NPC112]
 Name=Galeón
@@ -5693,6 +7150,7 @@ LocaleID=163
 
 [NPC502] 'Zombie
 Name=Zombie
+Familia=NoMuerto
 Head=0
 Body=11
 Heading=3
@@ -5708,9 +7166,10 @@ MaxHP=320
 MaxHIT=30
 MinHIT=25
 DEF=20
-NROITEMS=2
+NROITEMS=3
 Obj1=38-1-10
 Obj2=192-3-15
+Obj3=1905-1-5
 PoderAtaque=90
 PoderEvasion=26
 SND2=33
@@ -5719,6 +7178,7 @@ LocaleID=164
 
 [NPC503] 'Esqueleto
 Name=Esqueleto
+Familia=NoMuerto
 Head=0
 Body=12
 Heading=3
@@ -5734,8 +7194,9 @@ MaxHP=50
 MaxHIT=9
 MinHIT=3
 DEF=10
-NROITEMS=1
+NROITEMS=2
 Obj1=192-2-15
+Obj2=1905-1-2
 PoderAtaque=45
 PoderEvasion=40
 miedo=2
@@ -5823,6 +7284,7 @@ LocaleID=168
 
 [NPC507] 'Zombie
 Name=Lord Zombie
+Familia=NoMuerto
 Head=0
 Body=11
 Heading=3
@@ -5838,9 +7300,10 @@ MaxHP=430
 MaxHIT=65
 MinHIT=55
 DEF=35
-NROITEMS=2
+NROITEMS=3
 Obj1=38-2-15
 Obj2=193-2-10
+Obj3=1905-1-5
 PoderAtaque=160
 PoderEvasion=50
 SND2=33
@@ -5849,6 +7312,7 @@ LocaleID=169
 
 [NPC508] 'Esqueleto
 Name=Esqueleto Guerrero
+Familia=NoMuerto
 Head=0
 Body=12
 Heading=3
@@ -5868,12 +7332,14 @@ PoderAtaque=90
 PoderEvasion=80
 miedo=2
 LocaleID=170
-NROITEMS=2
+NROITEMS=3
 Obj1=192-5-20
 Obj2=386-1-5
+Obj3=1905-1-2
 
 [NPC509] 'dragon
 Name=Draco
+Familia=Dragon
 Head=0
 NpcType=6
 Body=362
@@ -5895,9 +7361,10 @@ PoderAtaque=350
 PoderEvasion=220
 miedo=8
 LocaleID=171
-NROITEMS=2
+NROITEMS=3
 Obj1=38-5-20
 Obj2=388-1-10
+Obj3=1903-1-12
 
 [NPC510] 'Araña gigante
 Name=Araña Gigante
@@ -5930,6 +7397,7 @@ Obj1=166-2-20
 Obj2=38-2-15
 [NPC511] 'Dragon legendario
 Name=Dragón Legendario
+Familia=Dragon
 NpcType=6
 Body=361
 Heading=3
@@ -5955,11 +7423,12 @@ Sp2=25
 miedo=10
 TiraItem=10
 LocaleID=173
-NROITEMS=4
+NROITEMS=5
 Obj1=388-10-40
 Obj2=39-10-30
 Obj3=36-10-30
 Obj4=1081-1-2
+Obj5=1903-3-60
 
 [NPC512] 'Hechicero
 Name=Hechicero de Fuego
@@ -5995,6 +7464,7 @@ Obj4=868-1-3
 
 [NPC513] 'Zombie
 Name=Zombie
+Familia=NoMuerto
 Head=0
 Body=11
 Heading=3
@@ -6010,9 +7480,10 @@ MaxHP=250
 MaxHIT=12
 MinHIT=4
 DEF=35
-NROITEMS=2
+NROITEMS=3
 Obj1=38-1-10
 Obj2=192-3-15
+Obj3=1905-1-2
 PoderAtaque=100
 PoderEvasion=20
 SND2=33
@@ -6021,6 +7492,7 @@ LocaleID=175
 
 [NPC514] 'Esqueleto
 Name=Esqueleto
+Familia=NoMuerto
 Head=0
 Body=12
 Heading=3
@@ -6036,8 +7508,9 @@ MaxHP=40
 MaxHIT=8
 MinHIT=1
 DEF=10
-NROITEMS=1
+NROITEMS=2
 Obj1=192-2-15
+Obj2=1905-1-2
 PoderAtaque=50
 PoderEvasion=50
 miedo=2
@@ -6125,6 +7598,7 @@ Obj1=26-1-30
 
 [NPC518] 'Zombie
 Name=Lord Zombie
+Familia=NoMuerto
 Head=0
 Body=11
 Heading=3
@@ -6140,9 +7614,10 @@ MaxHP=350
 MaxHIT=25
 MinHIT=10
 DEF=35
-NROITEMS=2
+NROITEMS=3
 Obj1=38-2-15
 Obj2=193-2-10
+Obj3=1905-1-5
 PoderAtaque=150
 PoderEvasion=35
 SND2=33
@@ -6151,6 +7626,7 @@ LocaleID=180
 
 [NPC519] 'Esqueleto
 Name=Esqueleto Guerrero
+Familia=NoMuerto
 Head=0
 Body=12
 Heading=3
@@ -6175,12 +7651,14 @@ LocaleID=181
 
 
 '<------------------ NO RESPAWN ------------------->
-NROITEMS=2
+NROITEMS=3
 Obj1=192-5-20
 Obj2=386-1-5
+Obj3=1905-1-2
 
 [NPC520] 'dragon
 Name=Dragon Rojo
+Familia=Dragon
 Respawn=1
 Info=No Respawn
 Head=0
@@ -6203,10 +7681,11 @@ PoderAtaque=300
 PoderEvasion=250
 miedo=8
 LocaleID=182
-NROITEMS=3
+NROITEMS=4
 Obj1=38-5-20
 Obj2=388-1-15
 Obj3=39-1-10
+Obj4=1903-1-12
 
 [NPC521] 'Araña gigante
 Name=Araña Gigante
@@ -6380,6 +7859,7 @@ Obj2=38-3-15
 
 [NPC527] 'dragon
 Name=Dragon Rojo
+Familia=Dragon
 Info=Llave dungeon malaheing -- No Respawn
 ReSpawn=1
 Head=0
@@ -6401,10 +7881,11 @@ PoderAtaque=300
 PoderEvasion=250
 miedo=8
 LocaleID=189
-NROITEMS=3
+NROITEMS=4
 Obj1=38-5-20
 Obj2=388-1-15
 Obj3=39-1-10
+Obj4=1903-1-12
 
 [NPC528] 'Araña gigante
 Name=Araña Gigante
@@ -6734,6 +8215,7 @@ LocaleID=202
 
 [NPC541] ' Ogro
 Name=Ogro
+Familia=Gigante
 Head=0
 Body=76
 Heading=3
@@ -6755,13 +8237,15 @@ miedo=7
 SND2=189
 SND3=122
 LocaleID=203
-NROITEMS=3
+NROITEMS=4
 Obj1=27-3-25
 Obj2=38-3-20
 Obj3=386-1-15
+Obj4=1906-1-12
 
 [NPC542]
 Name=Gran Dragón Negro
+Familia=Dragon
 NpcType=6
 Body=362
 Heading=3
@@ -6787,14 +8271,16 @@ Sp2=25
 miedo=10
 TiraItem=10
 LocaleID=204
-NROITEMS=4
+NROITEMS=5
 Obj1=388-10-30
 Obj2=39-5-25
 Obj3=36-5-25
 Obj4=1081-1-1
+Obj5=1903-3-60
 
 [NPC543] ' Demonio
 Name=Demonio
+Familia=Demonio
 NpcType=0
 Body=365
 Heading=3
@@ -6815,10 +8301,11 @@ PoderEvasion=170
 miedo=9
 SND2=52
 LocaleID=205
-NROITEMS=3
+NROITEMS=4
 Obj1=39-2-15
 Obj2=36-2-15
 Obj3=388-2-15
+Obj4=1904-1-25
 
 [NPC544] 'Lobo
 Name=Lobo
@@ -6878,6 +8365,7 @@ LocaleID=207
 
 [NPC546] ' Zombie magico (NO DEJA ORO)
 Name=Zombie
+Familia=NoMuerto
 Respawn=1
 Head=0
 Body=11
@@ -6894,9 +8382,10 @@ MaxHP=350
 MaxHIT=50
 MinHIT=40
 DEF=30
-NROITEMS=2
+NROITEMS=3
 Obj1=38-1-10
 Obj2=192-3-15
+Obj3=1905-1-5
 PoderAtaque=200
 PoderEvasion=80
 SND2=33
@@ -6905,6 +8394,7 @@ LocaleID=208
 
 [NPC547]
 Name=Draco
+Familia=Dragon
 Respawn=1
 Body=362
 Heading=3
@@ -6929,9 +8419,10 @@ LanzaSpells=2
 Sp1=36
 Sp2=25
 LocaleID=209
-NROITEMS=2
+NROITEMS=3
 Obj1=388-3-25
 Obj2=39-3-20
+Obj3=1903-1-60
 
 [NPC548]
 Name=Leviatán
@@ -7046,6 +8537,7 @@ Obj2=36-1-10
 
 [NPC552]
 Name=Golem de piedra
+Familia=Gigante
 Head=0
 Body=371
 Heading=3
@@ -7064,10 +8556,11 @@ DEF=40
 PoderAtaque=400
 PoderEvasion=60
 LocaleID=214
-NROITEMS=3
+NROITEMS=4
 Obj1=192-30-50
 Obj2=386-3-25
 Obj3=984-1-2
+Obj4=1906-1-60
 
 [NPC553] 
 Name=Medusa
@@ -7098,6 +8591,7 @@ Obj2=37-5-20
 
 [NPC554] 
 Name=Liche
+Familia=NoMuerto
 Head=0
 Body=149
 Heading=3
@@ -7116,10 +8610,11 @@ DEF=30
 PoderAtaque=230
 PoderEvasion=190
 LocaleID=216
-NROITEMS=3
+NROITEMS=4
 Obj1=37-3-20
 Obj2=193-5-15
 Obj3=36-1-5
+Obj4=1905-1-12
 
 [NPC555] 
 Name=Lord Orco
@@ -7506,6 +9001,7 @@ LocaleID=231
 
 [NPC570]
 Name=Gran Dragón Verde
+Familia=Dragon
 NpcType=6
 Body=360
 Heading=3
@@ -7530,10 +9026,11 @@ Sp1=9
 Sp2=25
 miedo=10
 LocaleID=232
-NROITEMS=3
+NROITEMS=4
 Obj1=388-5-30
 Obj2=39-5-25
 Obj3=36-5-25
+Obj4=1903-1-60
 
 [NPC571] 'Fango
 Name=Fango
@@ -7559,6 +9056,7 @@ Obj1=37-2-15
 
 [NPC572]
 Name=Demonio Abisal
+Familia=Demonio
 NpcType=0
 Body=363
 Heading=3
@@ -7579,11 +9077,12 @@ PoderEvasion=200
 miedo=9
 Snd3=98
 LocaleID=234
-NROITEMS=4
+NROITEMS=5
 Obj1=39-5-25
 Obj2=36-5-25
 Obj3=388-5-20
 Obj4=1006-1-2
+Obj5=1904-1-60
 
 [NPC573] 'Basilisco
 Name=Basilisco
@@ -7611,6 +9110,7 @@ Obj3=57-1-3
 
 [NPC574] ' Ogro
 Name=Ogro Guerrero
+Familia=Gigante
 Head=0
 Body=237
 Heading=3
@@ -7632,14 +9132,16 @@ miedo=8
 SND2=189
 SND3=122
 LocaleID=236
-NROITEMS=4
+NROITEMS=5
 Obj1=27-3-25
 Obj2=38-5-20
 Obj3=386-2-15
 Obj4=707-1-1
+Obj5=1906-1-12
 
 [NPC575]
 Name=Golem de oro
+Familia=Gigante
 Head=0
 Body=373
 Heading=3
@@ -7660,13 +9162,15 @@ PoderEvasion=180
 miedo=10
 TiraItem=7
 LocaleID=237
-NROITEMS=3
+NROITEMS=4
 Obj1=194-30-50
 Obj2=388-5-25
 Obj3=1259-1-2
+Obj4=1906-3-60
 
 [NPC576] 
 Name=Momia
+Familia=NoMuerto
 Body=369
 Heading=3
 Movement=3
@@ -7686,13 +9190,15 @@ PoderEvasion=110
 miedo=7
 TiraItem=3
 LocaleID=238
-NROITEMS=3
+NROITEMS=4
 Obj1=37-5-20
 Obj2=194-5-15
 Obj3=388-1-10
+Obj4=1905-1-25
 
 [NPC577]
 Name=Golem de bronce
+Familia=Gigante
 Head=0
 Body=373
 Heading=3
@@ -7713,9 +9219,10 @@ PoderEvasion=50
 miedo=7
 TiraItem=4
 LocaleID=239
-NROITEMS=2
+NROITEMS=3
 Obj1=193-20-40
 Obj2=386-5-25
+Obj3=1906-1-60
 
 [NPC578] 
 Name=Medusa Matriarch
@@ -7751,6 +9258,7 @@ Obj4=976-1-3
 
 [NPC579]
 Name=Golem de plata 
+Familia=Gigante
 Head=0
 Body=375
 Heading=3
@@ -7768,9 +9276,10 @@ MinHIT=400
 DEF=30
 PoderAtaque=400
 PoderEvasion=160
-NROITEMS=2
+NROITEMS=3
 Obj1=193-30-50
 Obj2=387-5-25
+Obj3=1906-1-60
 miedo=9
 TiraItem=6
 LocaleID=241
@@ -7804,6 +9313,7 @@ LocaleID=242
 
 [NPC581]
 Name=Golem infernal
+Familia=Gigante
 Head=0
 Body=374
 Heading=3
@@ -7826,13 +9336,15 @@ sp1=25
 miedo=10
 TiraItem=8
 LocaleID=243
-NROITEMS=3
+NROITEMS=4
 Obj1=388-10-30
 Obj2=39-5-25
 Obj3=706-1-2
+Obj4=1906-3-60
 
 [NPC582]
 Name=Gran Dragón Azul
+Familia=Dragon
 NpcType=6
 Body=359
 Heading=3
@@ -7856,13 +9368,15 @@ SND3=32
 miedo=10
 TiraItem=80
 LocaleID=244
-NROITEMS=3
+NROITEMS=4
 Obj1=388-8-30
 Obj2=39-5-25
 Obj3=36-5-25
+Obj4=1903-3-60
 
 [NPC583] 'Esqueleto
 Name=Esqueleto Guerrero
+Familia=NoMuerto
 Head=0
 Body=171
 Heading=3
@@ -7882,13 +9396,15 @@ PoderAtaque=60
 PoderEvasion=80
 miedo=5
 LocaleID=245
-NROITEMS=3
+NROITEMS=4
 Obj1=192-5-20
 Obj2=386-1-8
 Obj3=38-2-15
+Obj4=1905-1-5
 
 [NPC584] 'Ciclope
 Name=Cíclope
+Familia=Gigante
 Head=0
 Body=166
 Heading=3
@@ -7909,13 +9425,15 @@ SND1=114
 SND2=113
 SND3=102
 LocaleID=246
-NROITEMS=3
+NROITEMS=4
 Obj1=27-5-25
 Obj2=38-5-20
 Obj3=387-1-15
+Obj4=1906-1-12
 
 [NPC585]'
 Name=Yeti
+Familia=Gigante
 Body=370
 Heading=3
 Movement=10
@@ -7934,14 +9452,16 @@ PoderEvasion=180
 miedo=10
 TiraItem=8
 LocaleID=247
-NROITEMS=4
+NROITEMS=5
 Obj1=416-3-40
 Obj2=27-10-50
 Obj3=388-3-20
 Obj4=707-1-3
+Obj5=1906-1-60
 
 [NPC586] 'Aparicion
 Name=Aparición
+Familia=NoMuerto
 Head=0
 Body=245
 Heading=3
@@ -7958,9 +9478,10 @@ MaxHIT=80
 MinHIT=40
 SND3=28
 DEF=20
-NROITEMS=2
+NROITEMS=3
 Obj1=37-5-20
 Obj2=166-2-15
+Obj3=1905-1-12
 PoderAtaque=200
 PoderEvasion=70
 miedo=5
@@ -7968,6 +9489,7 @@ LocaleID=248
 
 [NPC587]'Ruthnar cambio EXP a 260 k, evasion a 60, ORO a 80000
 Name=Golem de hielo
+Familia=Gigante
 Body=377
 Heading=3
 Movement=10
@@ -7986,11 +9508,12 @@ PoderEvasion=238
 miedo=10
 TiraItem=10
 LocaleID=249
-NROITEMS=4
+NROITEMS=5
 Obj1=388-10-30
 Obj2=416-2-25
 Obj3=670-1-2
 Obj4=905-1-2
+Obj5=1906-3-60
 
 [NPC588] 'Beholder nieve (update Tiama)
 Name=Crako
@@ -8040,6 +9563,7 @@ Obj1=38-3-20
 
 [NPC590]
 Name=Rey Dragón
+Familia=Dragon
 NpcType=6
 Body=357
 Heading=3
@@ -8068,11 +9592,12 @@ Sp4=65
 miedo=11
 TiraItem=100
 LocaleID=252
-NROITEMS=4
+NROITEMS=5
 Obj1=26-1
 Obj2=388-15-40
 Obj3=39-10-30
 Obj4=1081-1-2
+Obj5=1903-3-60
 
 [NPC591] ' Dark Greco
 Name=Dark Greco
@@ -8217,6 +9742,7 @@ Obj3=737-1-3
 
 [NPC596]'Aika
 Name=Demonio Ryghar
+Familia=Demonio
 NpcType=0
 Body=365
 Heading=3
@@ -8239,13 +9765,15 @@ Snd3=98
 LocaleID=258
 
 'Npc.Dat balanceado By Ruthnar.
-NROITEMS=3
+NROITEMS=4
 Obj1=39-5-25
 Obj2=36-5-25
 Obj3=388-5-20
+Obj4=1904-1-60
 
 [NPC597]
 Name=Rey Dragón
+Familia=Dragon
 NpcType=6
 Body=357
 Heading=3
@@ -8273,11 +9801,12 @@ Sp3=66
 Sp4=65
 miedo=11
 TiraItem=100
-NROITEMS=4
+NROITEMS=5
 Obj1=481-1
 Obj2=388-10-40
 Obj3=39-5-30
 Obj4=1095-1-2
+Obj5=1903-3-60
 
 '[NPC598] 'Vaca loca
 'Name=Vaca
@@ -8335,6 +9864,7 @@ LocaleID=259
 
 [NPC600]
 Name=Golem protector del Fuego
+Familia=Gigante
 Head=0
 Body=374
 Heading=3
@@ -8352,13 +9882,15 @@ MinHIT=440
 DEF=30
 PoderAtaque=400
 PoderEvasion=160
-NROITEMS=2
+NROITEMS=3
 Obj1=1193-1
 Obj2=388-5-25
+Obj3=1906-1-60
 LocaleID=260
 
 [NPC601]
 Name=Golem protector del Aire
+Familia=Gigante
 Head=0
 Body=375
 Heading=3
@@ -8376,9 +9908,10 @@ MinHIT=400
 DEF=30
 PoderAtaque=400
 PoderEvasion=160
-NROITEMS=2
+NROITEMS=3
 Obj1=1192-1
 Obj2=388-5-25
+Obj3=1906-1-60
 LocaleID=261
 
 [NPC602] ' Dark PleXus jajaj
@@ -8756,6 +10289,7 @@ Obj3=388-5-25
 
 [NPC618] 'Guardian
 Name=Asolador de la Muerte
+Familia=Demonio
 NpcType=6
 Body=458
 Heading=3
@@ -8779,13 +10313,15 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
-NROITEMS=3
+NROITEMS=4
 Obj1=38-10-30
 Obj2=37-10-30
 Obj3=388-5-25
+Obj4=1904-1-60
 
 [NPC619] 'Guardian
 Name=Asolador de la Muerte
+Familia=Demonio
 NpcType=6
 Body=458
 Heading=3
@@ -8809,13 +10345,15 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
-NROITEMS=3
+NROITEMS=4
 Obj1=38-10-30
 Obj2=37-10-30
 Obj3=388-5-25
+Obj4=1904-1-25
 
 [NPC620] 'Guardian
 Name=Vampiro Trasformado
+Familia=NoMuerto
 NpcType=6
 Body=463
 Heading=3
@@ -8840,10 +10378,11 @@ Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
-NROITEMS=3
+NROITEMS=4
 Obj1=38-10-30
 Obj2=37-10-30
 Obj3=388-10-30
+Obj4=1905-1-60
 
 '**************************** INTENDENTES DE FACCIÓN (D-268) ****************************
 ' Venden las armaduras de facción a los miembros del ejército ([compat] armaduras_faccion_venta).
@@ -9403,6 +10942,7 @@ Sp2=24
 RangoSpell=4
 
 [NPC193]
+' D-441: sin uso; sus objetos los venden los herreros, sastres y el carpintero de cada ciudad (un solo comerciante de cada oficio).
 ' D-433: vendedor de la escalera intermedia (PLAN-PROGRESION-LENTA), en las 11 ciudades.
 Name=Armero del Gremio
 Desc=El Gremio forja una pieza para cada paso del camino: armaduras, cascos y gorros para quien sube de a poco.
@@ -9467,6 +11007,7 @@ Obj23=1655-100
 Obj24=1656-100
 
 [NPC194]
+' D-441: sin uso; sus objetos los venden los herreros, sastres y el carpintero de cada ciudad (un solo comerciante de cada oficio).
 ' D-433: vendedor de la escalera intermedia (PLAN-PROGRESION-LENTA), en las 11 ciudades.
 Name=Sastre del Gremio
 Desc=Túnicas y cueros curtidos del Gremio, cosidos para cada etapa del aventurero, también a la medida de enanos y gnomos.
@@ -9525,6 +11066,7 @@ Obj20=1762-100
 Obj21=1763-100
 
 [NPC195]
+' D-441: sin uso; sus objetos los venden los herreros, sastres y el carpintero de cada ciudad (un solo comerciante de cada oficio).
 ' D-433: vendedor de la escalera intermedia (PLAN-PROGRESION-LENTA), en las 11 ciudades.
 Name=Herrero de Armas del Gremio
 Desc=Espadas, hachas, dagas, báculos y escudos del Gremio: siempre hay algo un poco mejor para el que se lo gana.
@@ -9589,9 +11131,10 @@ Obj23=1679-100
 Obj24=1680-100
 
 [NPC196]
+' D-441: sin uso; sus objetos los venden los herreros, sastres y el carpintero de cada ciudad (un solo comerciante de cada oficio).
 ' D-433: vendedor de la escalera intermedia (PLAN-PROGRESION-LENTA), en las 11 ciudades.
 Name=Arquero del Gremio
-Desc=Arcos, ballestas y flechas del Gremio. Un buen arquero cambia de arco cada pocas lunas.
+Desc=Arcos, ballestas, flechas y broqueles de madera del Gremio. Un buen arquero cambia de arco cada pocas lunas.
 Head=2
 Body=58
 Heading=3
@@ -9602,7 +11145,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=8
+NROITEMS=16
 'Arco de Tejo
 Obj1=1681-100
 'Arco Recurvo
@@ -9619,3 +11162,19 @@ Obj6=1686-100
 Obj7=1687-100
 'Flecha de Punta Dentada
 Obj8=1688-100
+'Broquel de Roble
+Obj9=1909-100
+'Broquel de Fresno
+Obj10=1910-100
+'Rodela de Mimbre Trenzado
+Obj11=1911-100
+'Broquel Tachonado
+Obj12=1912-100
+'Broquel de Corteza Élfica
+Obj13=1913-100
+'Rodela del Trovador
+Obj14=1914-100
+'Broquel de Ébano
+Obj15=1915-100
+'Égida del Bosque
+Obj16=1916-100

@@ -1,0 +1,5 @@
+' Escudos nuevos (Init/escudos.dat, Anim de obj.dat de un escudo): escudo=norte,este,sur,oeste ; nombre
+33=24027,24028,24029,24030 ; Escudo Glacial
+34=20566,20567,20568,20569 ; Escudo Silvestre
+35=24277,24278,24279,24280 ; Escudo Volcánico
+36=20886,20887,20888,20889 ; Escudo Celestial

@@ -106,7 +106,10 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 9: entiende `FamiliaresPropios` (todos los familiares con su progreso y cuál está elegido,
 /// D-424).
 /// 10: manda `MoverObjeto` (arrastrar objetos en el inventario y la bóveda, D-427).
-pub const VERSION_CLIENTE_NUEVO: u8 = 10;
+/// 11: inventario 6×6 y ranuras de equipo (D-439): entiende `DisposicionInventario` y las
+/// casillas 26..=43 de `ChangeInventorySlot`. También manda `ViajarDirecto` ("Viajar ya" en
+/// la ventana del pirata del puerto, D-438).
+pub const VERSION_CLIENTE_NUEVO: u8 = 11;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

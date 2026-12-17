@@ -64,7 +64,11 @@ impl Grupo {
             cb += c[2] as f32;
         }
         let color = Color::new(cr / 1020.0, cg / 1020.0, cb / 1020.0, 1.0);
-        let vida = if vida_ms == 0 { s.life_counter } else { vida_ms };
+        let vida = if vida_ms == 0 {
+            s.life_counter
+        } else {
+            vida_ms
+        };
         Some(Grupo {
             tipo,
             particulas: vec![Particula::default(); s.num_particulas.min(2000) as usize],

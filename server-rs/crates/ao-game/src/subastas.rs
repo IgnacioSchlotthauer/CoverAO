@@ -16,7 +16,7 @@ use crate::inv::{distancia, Obj};
 use crate::send::{console_msg, font, SendTarget};
 use crate::sociales::NO_HABILITADO;
 use crate::world::World;
-use ao_data::consts::MAX_INVENTORY_SLOTS;
+use ao_data::consts::INVENTARIO_SLOTS_TOTAL;
 use ao_protocol::ServerPacket;
 use vb6compat::VbResult;
 
@@ -164,7 +164,7 @@ impl World {
             self.info(ui, "El precio inicial tiene que ser mayor a cero.");
             return Ok(());
         }
-        if !(1..=MAX_INVENTORY_SLOTS as i64).contains(&slot) || cant < 1 {
+        if !(1..=INVENTARIO_SLOTS_TOTAL as i64).contains(&slot) || !self.users[ui as usize].invent.valido(slot as i32) || cant < 1 {
             self.info(ui, "Elegí un objeto del inventario.");
             return Ok(());
         }
