@@ -393,6 +393,9 @@ pub struct GameOptions {
     /// de caminata del GM en el cliente nuevo (0,5 a 4) para probar cosas. Sólo GMs; se vuelve a
     /// 1 al salir. El VB6 no lo tiene.
     pub velocidad_staff: bool,
+    /// D-425: la runa se usa en cualquier ciudad (también las de otra facción) si no hubo
+    /// combate en los últimos 10 s; fuera de las ciudades sigue sin funcionar (vivo).
+    pub runa_cualquier_ciudad: bool,
     /// D-286: montado, entrar a una baldosa techada (`Trigger >= 20`) o a un mapa `Zona=DUNGEON`
     /// baja de la montura, como `MoveUserChar` de V0.9. El VB6 deja andar montado bajo techo.
     pub desmontar_automatico: bool,
@@ -531,6 +534,7 @@ impl Default for GameOptions {
             navegacion_automatica: false,
             control_velocidad: false,
             velocidad_staff: false,
+            runa_cualquier_ciudad: false,
             desmontar_automatico: false,
             combate_sincronizado: false,
             errores_combate: false,

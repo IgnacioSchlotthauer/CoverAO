@@ -297,8 +297,33 @@ impl World {
     /// Zona segura para usar la runa vivo. El VB6 sólo mira `MapInfo.Pk` (InvUsuario.bas:801);
     /// con ciudades por facción también cuentan las baldosas de zona segura (trigger 4) y las
     /// ciudades donde el usuario está protegido (D-075).
+    /// D-425: anota que el usuario dio o recibió un golpe o hechizo hostil ahora.
+    pub fn marcar_combate(&mut self, ui: i16) {
+        if ui <= 0 || ui as usize >= self.users.len() {
+            return;
+        }
+        let t = self.get_tick_count();
+        self.users[ui as usize].flags.ultimo_combate = Some(t);
+    }
+
+    /// D-425: milisegundos que faltan para que pasen 10 s desde el último combate (0 si ya
+    /// pasaron o nunca peleó).
+    pub fn espera_combate_runa(&self, ui: i16) -> u32 {
+        const ESPERA_MS: u32 = 10_000;
+        match self.users[ui as usize].flags.ultimo_combate {
+            Some(t) => ESPERA_MS.saturating_sub(self.get_tick_count().wrapping_sub(t)),
+            None => 0,
+        }
+    }
+
     pub fn en_zona_segura_runa(&self, ui: i16) -> VbResult<bool> {
         let p = self.users[ui as usize].pos;
+        // D-425: en cualquier ciudad, sea de la facción que sea (el combate se mira aparte).
+        if self.opts.runa_cualquier_ciudad
+            && self.ciudad_faccion(p.map).is_some_and(|c| !c.ciudad.is_empty())
+        {
+            return Ok(true);
+        }
         if !self.map_info(p.map)?.pk {
             return Ok(true);
         }
@@ -322,6 +347,9 @@ impl World {
     pub fn mensaje_runa_sin_zona_segura(&self, ui: i16) -> String {
         if !self.opts.ciudades_faccion {
             return "Para poder utilizar este objeto debes estar en Zona Segura...!".to_string();
+        }
+        if self.opts.runa_cualquier_ciudad {
+            return "La runa solo se puede usar dentro de una ciudad. Estando muerto funciona desde cualquier lugar.".to_string();
         }
         let bando = self.bando(ui);
         let mut propias: Vec<String> = Vec::new();

@@ -97,6 +97,7 @@ barco_consistente = true         # llegar a tierra termina la navegación; se gu
 navegacion_automatica = true     # caminar al agua con un barco en el inventario sube al barco y caminar a tierra baja (D-284)
 control_velocidad = true         # el servidor rechaza pasos más rápidos que el cliente (con margen); montado se permite un 30 % más (D-285)
 velocidad_staff = true           # /VELOCIDAD x y /MOD nick VELOCIDAD x (0.5 a 4): el staff camina más rápido en el cliente nuevo para probar; vuelve a 1 al salir (D-417)
+runa_cualquier_ciudad = true     # la runa funciona en cualquier ciudad (de cualquier facción) si no peleaste en los últimos 10 s (D-425)
 desmontar_automatico = true      # montado, entrar bajo techo (trigger >= 20) o a un dungeon baja de la montura, como V0.9 (D-286)
 combate_sincronizado = true      # paso rechazado por parálisis contesta PosUpdate; caminar descansando sólo deja de descansar; sacar la parálisis saca la inmovilización (D-330)
 errores_combate = true           # escudo sin skills no corta el golpe (0/0); el personaje nuevo no hereda maná/skills del slot; el hechizo 36 avisa en vez de echar (D-340)

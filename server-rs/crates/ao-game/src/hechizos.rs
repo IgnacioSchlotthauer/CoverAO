@@ -173,6 +173,9 @@ impl World {
         self.npcs[ni as usize].can_attack = 0;
         let sp = self.hechizo_de(spell)?;
         let npc_name = self.npcs[ni as usize].name.clone();
+        if sp.sube_h_p != 1 {
+            self.marcar_combate(ui);
+        }
 
         if sp.sube_h_p == 1 {
             let dano = long_to_int(self.rng.random_number(sp.min_h_p as i32, sp.max_h_p as i32))?;

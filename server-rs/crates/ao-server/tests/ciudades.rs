@@ -431,7 +431,8 @@ fn hogar_muerto_y_ciudad_de_varios_mapas() {
 #[test]
 fn runa_lleva_al_hogar_elegido() {
     // Al punto de Ciudades.Dat, como antes de D-380.
-    let mut s = Srv::nuevo("runa_centro_ciudad = false");
+    // Las reglas de D-412/D-414 (sólo ciudades seguras para su bando), sin D-425.
+    let mut s = Srv::nuevo("runa_centro_ciudad = false\nruna_cualquier_ciudad = false");
     let (c, ui) = s.pj(1, "Runero");
     s.bando(ui, Faccion::Milicia);
     let illi = indice(&s.w, "Illiandor");
@@ -475,6 +476,60 @@ fn runa_lleva_al_hogar_elegido() {
         (p.x - sac.x).abs() <= 2 && (p.y - sac.y).abs() <= 2,
         "{sac:?}: {p:?}"
     );
+}
+
+/// D-425 (pedido del dueño): la runa se usa desde cualquier ciudad, también una de otra
+/// facción, salvo que haya peleado (golpe o hechizo dado o recibido) en los últimos 10 s. Fuera
+/// de las ciudades sigue sin funcionar estando vivo.
+#[test]
+fn runa_en_cualquier_ciudad_sin_combate_reciente() {
+    let mut s = Srv::nuevo("runa_centro_ciudad = false");
+    let (c, ui) = s.pj(1, "Viajero");
+    s.bando(ui, Faccion::Milicia);
+    let punto = s.w.ciudad_hogar(ui);
+    s.dar_runa(ui);
+    // Ciudad enemiga (Ullathorpe, Sagrada Orden), sin pelear: funciona.
+    let p = s.libre(1, None);
+    s.llevar(ui, p);
+    let v = s.usar_runa(c, ui);
+    assert_eq!(s.w.users[ui as usize].pos, punto, "{v:?}");
+    // Recién atacado por una criatura: no deja, y dice cuánto falta.
+    s.llevar(ui, p);
+    s.w.marcar_combate(ui);
+    let v = s.usar_runa(c, ui);
+    assert!(dice(&v, "en combate"), "{v:?}");
+    assert!(dice(&v, "10 segundos"), "{v:?}");
+    assert_eq!(s.w.users[ui as usize].pos, p);
+    // A los 4 s todavía no.
+    let t = s.w.get_tick_count();
+    s.w.users[ui as usize].flags.ultimo_combate = Some(t.wrapping_sub(4_000));
+    let v = s.usar_runa(c, ui);
+    assert!(dice(&v, "6 segundos"), "{v:?}");
+    assert_eq!(s.w.users[ui as usize].pos, p);
+    // Pasados 10 s: sí.
+    let t = s.w.get_tick_count();
+    s.w.users[ui as usize].flags.ultimo_combate = Some(t.wrapping_sub(10_500));
+    let v = s.usar_runa(c, ui);
+    assert_eq!(s.w.users[ui as usize].pos, punto, "{v:?}");
+    // Fuera de una ciudad (un mapa inseguro sin ciudad), vivo: no.
+    let mapa = (1..=s.w.data.maps.len() as i16)
+        .find(|&m| {
+            s.w.map_info(m).is_ok_and(|i| i.pk)
+                && s.w.ciudad_faccion(m).is_none()
+                && s.w.indice_ciudad_de_mapa(m).is_none()
+        })
+        .expect("mapa inseguro sin ciudad");
+    let fuera = s.libre(mapa, None);
+    s.llevar(ui, fuera);
+    let v = s.usar_runa(c, ui);
+    assert!(dice(&v, "dentro de una ciudad"), "{v:?}");
+    assert_eq!(s.w.users[ui as usize].pos, fuera);
+    // Un golpe entre jugadores marca a los dos.
+    let (_c2, u2) = s.pj(2, "Rival");
+    s.w.users[ui as usize].flags.ultimo_combate = None;
+    s.w.usuario_atacado_por_usuario(u2, ui).unwrap();
+    assert!(s.w.espera_combate_runa(ui) > 9_000);
+    assert!(s.w.espera_combate_runa(u2) > 9_000);
 }
 
 /// D-380: la runa (vivo) deja en el medio de la ciudad de hogar: la casilla libre, al aire

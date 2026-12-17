@@ -211,6 +211,9 @@ impl UserStats {
 /// `UserFlags` (Declares.bas:981).
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct UserFlags {
+    /// D-425: tick (`get_tick_count`) del último golpe o hechizo dado o recibido, para la runa
+    /// (`runa_cualquier_ciudad`: no se usa con combate en los últimos 10 s). `None` sin combate.
+    pub ultimo_combate: Option<u32>,
     /// D-417: velocidad de caminata de `/VELOCIDAD` en centésimas (0 = normal, 100). Sólo staff;
     /// `ResetUserFlags` la vuelve a 0 al salir.
     pub velocidad_staff: i16,

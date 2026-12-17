@@ -732,6 +732,7 @@ impl World {
 
     /// `NPCAtacado` (Modulo_UsUaRiOs.bas:962).
     pub fn npc_atacado(&mut self, ni: i16, ui: i16) -> VbResult<()> {
+        self.marcar_combate(ui);
         self.npc_mut_checked(ni as i32)?.flags.attacked_by = ui;
         let last = self.users[ui as usize].flags.npc_atacado;
         self.users[ui as usize].flags.npc_atacado = ni;

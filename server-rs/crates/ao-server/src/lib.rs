@@ -119,6 +119,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         navegacion_automatica: cfg.compat.navegacion_automatica,
         control_velocidad: cfg.compat.control_velocidad,
         velocidad_staff: cfg.compat.velocidad_staff,
+        runa_cualquier_ciudad: cfg.compat.runa_cualquier_ciudad,
         desmontar_automatico: cfg.compat.desmontar_automatico,
         combate_sincronizado: cfg.compat.combate_sincronizado,
         errores_combate: cfg.compat.errores_combate,

@@ -442,6 +442,9 @@ pub struct Compat {
     /// `/VELOCIDAD x` para el staff (caminar más rápido para probar; D-417).
     #[serde(default = "yes")]
     pub velocidad_staff: bool,
+    /// D-425: runa en cualquier ciudad sin combate en los últimos 10 s.
+    #[serde(default = "yes")]
+    pub runa_cualquier_ciudad: bool,
     /// Bajar de la montura al entrar bajo techo o a un dungeon (D-286).
     #[serde(default = "yes")]
     pub desmontar_automatico: bool,
@@ -587,6 +590,7 @@ impl Default for Compat {
             navegacion_automatica: true,
             control_velocidad: true,
             velocidad_staff: true,
+            runa_cualquier_ciudad: true,
             desmontar_automatico: true,
             combate_sincronizado: true,
             errores_combate: true,

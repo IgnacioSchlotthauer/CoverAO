@@ -4315,3 +4315,20 @@ sobre los cuadros medidos.
   pantallas de cuenta) se decodifica su `.jpg` y se reescala con Lanczos (~15 ms, una vez por
   tamaño de ventana); el mapa del lugar la primera vez por mapa carga los gráficos de todo el
   mapa (28 texturas, ~200 ms). Se podrían hacer en otro hilo.
+
+## D-425 — Runa desde cualquier ciudad, sin combate en los últimos 10 s
+
+Pedido del dueño: "Desde cualquier ciudad, siempre y cuando no esté peleando o no haya entrado
+en combate en los últimos 10 segundos". Con `[compat] runa_cualquier_ciudad` (activo en
+`server.toml`):
+
+- Vivo, la runa funciona en cualquier mapa con ciudad de `CiudadesFaccion.dat`, sea de la
+  facción que sea (antes, D-412/D-414: sólo las seguras para su bando o las neutrales). Fuera
+  de las ciudades sigue sin funcionar vivo; muerto, desde cualquier lugar (al sacerdote).
+- `UserFlags::ultimo_combate` guarda el tick del último golpe o hechizo hostil dado o recibido:
+  `npc_atacado` (el usuario golpea o hechiza a una criatura), `usuario_atacado_por_usuario`
+  (marca a los dos), `npc_ataca_user` y `npc_lanza_spell_sobre_user` (salvo curaciones). Se
+  borra al salir del juego.
+- Con combate hace menos de 10 s: "No puedes usar la runa en combate. Espera N segundos."
+- Prueba: `ciudades::runa_en_cualquier_ciudad_sin_combate_reciente`. La prueba de D-412
+  (`runa_lleva_al_hogar_elegido`) corre con la opción apagada.

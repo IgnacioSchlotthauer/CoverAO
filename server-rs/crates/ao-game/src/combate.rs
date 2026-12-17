@@ -555,6 +555,7 @@ impl World {
             return Ok(false);
         }
         self.check_pets(ni, ui, false)?;
+        self.marcar_combate(ui);
         {
             let n = &mut self.npcs[ni as usize];
             if n.target == 0 {
@@ -1133,6 +1134,8 @@ impl World {
 
     /// `UsuarioAtacadoPorUsuario` (SistemaCombate.bas:1059).
     pub fn usuario_atacado_por_usuario(&mut self, att: i16, vic: i16) -> VbResult<()> {
+        self.marcar_combate(att);
+        self.marcar_combate(vic);
         if self.trigger_zona_pelea(att, vic) == trigger6::PERMITE {
             return Ok(());
         }

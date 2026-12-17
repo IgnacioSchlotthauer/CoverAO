@@ -985,6 +985,18 @@ impl World {
                 self.write_console_msg(1, ui, &msg, font::INFO);
                 return Ok(());
             }
+            // D-425: no se puede escapar de una pelea con la runa.
+            let espera = if self.opts.runa_cualquier_ciudad { self.espera_combate_runa(ui) } else { 0 };
+            if espera > 0 {
+                let seg = espera.div_ceil(1000);
+                self.write_console_msg(
+                    1,
+                    ui,
+                    &format!("No puedes usar la runa en combate. Espera {seg} segundo{}.", if seg == 1 { "" } else { "s" }),
+                    font::INFO,
+                );
+                return Ok(());
+            }
             // VB6: siempre Nix (34, 40, 87); ahora el punto de su ciudad de hogar (D-074), o el
             // medio de la ciudad con `runa_centro_ciudad` (D-380).
             let mut d = self.ciudad_hogar(ui);

@@ -1828,6 +1828,7 @@ impl World {
         f.centinela_ok = false;
         f.admin_perseguible = false;
         f.velocidad_staff = 0;
+        f.ultimo_combate = None;
         // LimpiarInventario (no toca NudiEqp*)
         let keep_nudi = (u.invent.nudi_eqp_slot, u.invent.nudi_eqp_index);
         u.invent = Inventario::default();
