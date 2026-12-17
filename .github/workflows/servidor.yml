@@ -177,6 +177,7 @@ jobs:
             Servidor
             datos-editados
             docs-migracion
+            cliente-editado
             .github
 
       - name: Rust
