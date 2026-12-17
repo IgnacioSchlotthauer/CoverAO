@@ -1333,7 +1333,7 @@ fn los_pasajes_valen_en_su_puerto() {
     dar(&mut s, ui, 597);
     s.w.users[ui as usize].flags.target_npc = pirata;
     usar(&mut s, c, ui, 597);
-    assert_eq!(s.w.users[ui as usize].pos.map, 20);
+    assert_eq!(s.w.users[ui as usize].pos.map, 99); // D-412: Puerto de Rinkel
     // Sin la opción cualquier "Pirata" acepta cualquier pase (InvUsuario.bas:1358-1385).
     let mut s = Srv::nuevo("pasajes_validar_puerto = false");
     let (c, ui) = s.pj(1, "Viajero");
@@ -1341,7 +1341,7 @@ fn los_pasajes_valen_en_su_puerto() {
     seleccionar(&mut s, ui, pirata);
     dar(&mut s, ui, 722);
     usar(&mut s, c, ui, 722);
-    assert_eq!(s.w.users[ui as usize].pos.map, 20);
+    assert_eq!(s.w.users[ui as usize].pos.map, 99); // D-412: Puerto de Rinkel
 }
 
 // D-106: el campo `Restringir` del `.csm` es de 4 caracteres; "NEWB" cuenta como NEWBIE y sólo
