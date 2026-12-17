@@ -226,7 +226,10 @@ impl World {
             self.write_console_msg(1, ui, "¡Te has escondido entre las sombras!", font::INFO);
             self.subir_skill(ui, skill::OCULTARSE)?;
         } else {
-            self.mensaje_unico(ui, 4, "¡No has logrado esconderte!");
+            // D-421: con `avisos_trabajo` el fallo se avisa en cada intento (cada tanto), no
+            // solo la primera vez: con poco skill casi siempre falla y parecía que la tecla no
+            // hacía nada.
+            self.mensaje_trabajo(ui, 4, "¡No has logrado esconderte!");
         }
         let c = &mut self.users[ui as usize].counters;
         c.ocultando = c.ocultando.checked_add(1).ok_or(VbError::Overflow)?;
