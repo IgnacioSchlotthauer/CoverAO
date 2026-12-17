@@ -3962,3 +3962,17 @@ todos, sólo que el Bardo tiene más probabilidades que el resto*.
   ciudad (20, 49, 87), que con la reorganización de vendedores (D-3xx) quedó dentro de la casa de
   hechizos. Ahora llevan al Puerto de Rinkel (99, 51, 33), al lado del pirata, como los pasajes al
   resto de los puertos. El original también usaba (20, 49, 87).
+
+## D-414 — El familiar camina detrás del dueño; la runa del staff
+
+- **Familiar** (`ai_npc.rs::seguir_amo`, con `familiares`): no lo seguía y solo aparecía de golpe
+  al pasar las 14 baldosas. Tres causas: `FindDirection` no se mueve si la baldosa al este del
+  dueño está ocupada (`Rodeado`, rareza del VB6); pedía que el dueño estuviera en su rango de
+  visión y visible; y la IA corre cada 380 ms mientras el dueño camina cada 200 ms. Ahora el
+  familiar usa `paso_familiar` (eje con más distancia, después el otro, después los
+  perpendiculares, sin volver atrás), sigue aunque el dueño esté oculto y da un segundo paso
+  por tic si quedó a más de 5 baldosas. Las mascotas comunes siguen como en el VB6.
+  Test `familiares::el_familiar_alcanza_al_duenio_caminando`.
+- **Runa del staff** (`ciudades.rs::en_zona_segura_runa`): un GM sin facción solo contaba como
+  protegido en las ciudades neutrales (en Rinkel funcionaba y en Nix no). Ahora para el staff
+  vale cualquier ciudad segura. Test en `ciudades::runa_lleva_al_hogar_elegido`.

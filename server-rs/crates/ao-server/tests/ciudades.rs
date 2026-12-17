@@ -453,6 +453,12 @@ fn runa_lleva_al_hogar_elegido() {
     assert!(dice(&v, "Rinkel"), "{v:?}");
     assert!(!dice(&v, "Ullathorpe"), "{v:?}");
     assert_eq!(s.w.users[ui as usize].pos, p);
+    // D-414: el staff puede usarla en cualquier ciudad segura, aunque sea de otra facción.
+    s.w.users[ui as usize].flags.privilegios |= ao_data::consts::player_type::DIOS;
+    s.usar_runa(c, ui);
+    assert_eq!(s.w.users[ui as usize].pos, punto, "el staff no pudo usar la runa en Ullathorpe");
+    s.w.users[ui as usize].flags.privilegios &= !ao_data::consts::player_type::DIOS;
+    s.llevar(ui, p);
     // Neutral (Rinkel): sí.
     s.llevar(ui, s.libre(20, None));
     s.usar_runa(c, ui);

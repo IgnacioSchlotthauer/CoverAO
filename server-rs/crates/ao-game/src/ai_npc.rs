@@ -562,6 +562,54 @@ impl World {
         f.muerto == 0 && f.invisible == 0 && f.oculto == 0
     }
 
+    /// D-414: un paso del familiar hacia `target`. `FindDirection` no sirve para seguir al
+    /// dueño: no se mueve si la baldosa al este del dueño está ocupada (`Rodeado`). Prueba
+    /// primero el eje con más distancia, después el otro y por último los perpendiculares,
+    /// sin volver a la baldosa de la que vino.
+    fn paso_familiar(&mut self, ni: i16, target: WorldPos) -> VbResult<()> {
+        use heading::{EAST, NORTH, SOUTH, WEST};
+        let (pos, old) = {
+            let n = &self.npcs[ni as usize];
+            (n.pos, n.old_pos)
+        };
+        let (dx, dy) = (target.x - pos.x, target.y - pos.y);
+        let hx = if dx > 0 { (EAST, 1i16) } else { (WEST, -1) };
+        let hy = if dy > 0 { (SOUTH, 1i16) } else { (NORTH, -1) };
+        let mut orden: Vec<(u8, i16, i16)> = Vec::with_capacity(4);
+        let ex = (hx.0, hx.1, 0);
+        let ey = (hy.0, 0, hy.1);
+        if dx.abs() >= dy.abs() {
+            if dx != 0 {
+                orden.push(ex);
+            }
+            if dy != 0 {
+                orden.push(ey);
+            }
+            orden.push((NORTH, 0, -1));
+            orden.push((SOUTH, 0, 1));
+        } else {
+            if dy != 0 {
+                orden.push(ey);
+            }
+            if dx != 0 {
+                orden.push(ex);
+            }
+            orden.push((WEST, -1, 0));
+            orden.push((EAST, 1, 0));
+        }
+        for (h, mx, my) in orden {
+            let (nx, ny) = (pos.x + mx, pos.y + my);
+            if nx == old.x && ny == old.y && old.map == pos.map {
+                continue;
+            }
+            if self.puede_npc(pos.map, nx, ny)? {
+                self.move_npc_char(ni, h);
+                return Ok(());
+            }
+        }
+        Ok(())
+    }
+
     fn moverse_hacia(&mut self, ni: i16, target: WorldPos) -> VbResult<()> {
         let h = self.find_direction(ni, target)?;
         self.move_npc_char(ni, h);
@@ -793,7 +841,24 @@ impl World {
         };
         if target == 0 && target_npc == 0 {
             let up = self.user(amo as i32)?.pos;
-            if self.en_vision(ni, amo, None) && self.visible_vivo(amo) && distancia(np, up) > 3 {
+            // D-414: el familiar sigue al dueño aunque se le adelante (camina a 200 ms y la IA
+            // corre cada 380 ms): sin pedir que esté en su rango de visión ni que sea visible
+            // para él, y con un segundo paso si quedó a más de 5 baldosas, para que no se quede
+            // atrás y termine "teletransportándose" a los 14.
+            if self.opts.familiares && self.duenio_familiar(ni) == Some(amo) {
+                let u = &self.users[amo as usize];
+                if up.map == np.map && u.flags.muerto == 0 && distancia(np, up) > 2 {
+                    self.paso_familiar(ni, up)?;
+                    let np2 = self.npcs[ni as usize].pos;
+                    if distancia(np2, up) > 5 {
+                        self.paso_familiar(ni, up)?;
+                    }
+                    return Ok(());
+                }
+            } else if self.en_vision(ni, amo, None)
+                && self.visible_vivo(amo)
+                && distancia(np, up) > 3
+            {
                 self.moverse_hacia(ni, up)?;
                 return Ok(());
             }

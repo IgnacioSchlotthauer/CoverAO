@@ -305,9 +305,14 @@ impl World {
         if !self.opts.ciudades_faccion {
             return Ok(false);
         }
+        // D-414: el staff no tiene facción propia (`bando` = None) y solo contaba como protegido
+        // en las ciudades neutrales; para él vale cualquier ciudad segura.
+        let staff_en_ciudad = self.es_gm(ui)
+            && self.ciudad_faccion(p.map).is_some_and(|c| c.segura);
         Ok(
             self.tile(p.map, p.x, p.y)?.trigger == trigger::ZONASEGURA as i32
-                || self.protegido_en_ciudad(ui),
+                || self.protegido_en_ciudad(ui)
+                || staff_en_ciudad,
         )
     }
 

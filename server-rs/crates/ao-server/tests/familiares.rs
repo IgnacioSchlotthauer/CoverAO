@@ -970,3 +970,48 @@ fn el_motd_lleva_el_nombre_del_juego() {
     s.w.send_motd(ui);
     assert!(chat(&mut s).iter().any(|l| l.starts_with("Bienvenido a OtroAO.")));
 }
+
+/// D-414: el familiar camina detrás del dueño aunque éste se le adelante (dos pasos por tic de
+/// IA si quedó a más de 5) y aunque esté oculto, en vez de esperar a "teletransportarse".
+#[test]
+fn el_familiar_alcanza_al_duenio_caminando() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (_c, ui) = s.pj(1, "Pastor", class::DRUIDA);
+    let p = s.lugar_inseguro();
+    s.llevar(ui, p);
+    let ni = s.invocar(ui);
+    let d = |s: &Srv| {
+        let (a, b) = (s.w.npcs[ni as usize].pos, s.w.users[ui as usize].pos);
+        (a.x - b.x).abs() as i32 + (a.y - b.y).abs() as i32
+    };
+    // El dueño se aleja más de 5 baldosas (sin pasar las 14 del teletransporte), oculto.
+    let fpos = s.w.npcs[ni as usize].pos;
+    let lejos = (10..=90)
+        .flat_map(|y| (10..=90).map(move |x| (x, y)))
+        .map(|(x, y)| WorldPos { x, y, ..p })
+        .filter(|q| {
+            let dd = (q.x - fpos.x).abs() + (q.y - fpos.y).abs();
+            (8..=10).contains(&dd) && (q.x == fpos.x || q.y == fpos.y)
+        })
+        .find(|q| {
+            let (dx, dy) = ((q.x - fpos.x).signum(), (q.y - fpos.y).signum());
+            let n = (q.x - fpos.x).abs().max((q.y - fpos.y).abs());
+            (1..=n).all(|i| s.w.legal_pos(p.map, fpos.x + dx * i, fpos.y + dy * i, false, true).unwrap_or(false))
+        })
+        .expect("sin camino recto");
+    s.llevar(ui, lejos);
+    s.w.users[ui as usize].flags.oculto = 1;
+    let d0 = d(&s);
+    s.avanzar(380);
+    s.w.timer_ai();
+    let d1 = d(&s);
+    assert_eq!(s.w.users[ui as usize].familiar.npc, ni);
+    assert!(d1 <= d0 - 2, "no dio dos pasos: {d0} → {d1}");
+    for _ in 0..6 {
+        s.avanzar(380);
+        s.w.timer_ai();
+        s.w.familiares_segundo();
+    }
+    assert_eq!(s.w.users[ui as usize].familiar.npc, ni, "se teletransportó en vez de caminar");
+    assert!(d(&s) <= 3, "no llegó: {}", d(&s));
+}
