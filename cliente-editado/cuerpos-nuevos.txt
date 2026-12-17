@@ -26,3 +26,4 @@
 507=32659,32660,32661,32662,0,-28 ; Túnica Sacra III (rúnica, Bajos)
 508=32685,32686,32687,32688,0,-28 ; Armadura de Placas Completa +1 (Bajos)
 509=32711,32712,32713,32714,0,-28 ; Armadura de Placas Completa +2 (Bajos)
+510=23822,23823,23824,23825,0,-38 ; Armadura de Escamas Glaciales (PixelLab)

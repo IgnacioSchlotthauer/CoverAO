@@ -650,7 +650,8 @@ fn todos_los_hechizos_de_cada_clase() {
                             // Al morir se activa el seguro de resurrección; el aliado lo saca.
                             s.w.users[t as usize].flags.seguro_resu = false;
                         }
-                        let t = if sp.metamorfosis == 1 { a } else { t };
+                        // D-426: los `AutoLanzar` (Invisibilidad arcana) van sobre uno mismo.
+                        let t = if sp.metamorfosis == 1 || sp.auto_lanzar == 1 { a } else { t };
                         let antes = estado_user(&s, t);
                         let v = s.lanzar_a_usuario(c1, a, t);
                         let despues = estado_user(&s, t);

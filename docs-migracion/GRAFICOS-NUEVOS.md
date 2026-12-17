@@ -157,3 +157,25 @@ Gorro Arcano), gráficos 32715–32718, archivo 19128.bmp.
   cortarse).
   Si todavía se juega con el VB6, el servidor tendría que mandarle el número viejo (`antes` en el
   JSON) a los usuarios que no son `cliente_nuevo`; no está hecho.
+
+## Prueba de PixelLab (armadura, arma y efecto)
+
+Prueba de calidad y costo antes de pagar PixelLab. Lo generado está registrado en
+`cliente-editado/` y lo arma `server-rs/tools/graficos_nuevos/prueba_pixellab.py` (no llama a la
+API: usa las salidas guardadas en `pixellab/prueba/`). **Falta darlo de alta en `obj.dat` y
+`Hechizos.dat`.**
+
+| qué | número | archivo | cómo |
+|---|---|---|---|
+| Armadura de Escamas Glaciales (cuerpo) | cuerpo **510**, gráficos 23800–23825 | 19142.bmp | recoloreo del cuerpo 281 + bitforge sobre la hoja entera (1 llamada para los 22 cuadros), recortado a la silueta original |
+| Ícono de la armadura | GrhIndex **23865** | 19143.bmp | bitforge 32×32 (ícono 17509 como estilo) |
+| Espada Glacial en la mano | Anim **33** (`armas.dat`), gráficos 23826–23851 | 19144.bmp | ARMA1 recoloreada + inpaint fuerte (en la práctica, un recoloreo) |
+| Ícono de la espada | GrhIndex **23866** | 19145.bmp | bitforge 32×32 (ícono 562 como estilo) |
+| Estallido Glacial (efecto) | FX **55** (`fxs.ind`), gráficos 23852–23864 | 19146.bmp | pixflux con sólo texto (10 cuadros en una hoja), ordenados/escalados/apagados en código |
+
+- Los números de gráfico van en un **hueco** del cliente (23774–24999 está libre): después del
+  32731 quedaban 36. `ao-recursos::nuevos::agregar` acepta ahora números en huecos y rearma
+  `minimap.dat` en orden.
+- Listas nuevas en `cliente-editado/`: `armas-nuevas.txt` (secciones `[ARMAn]` al final de
+  `Init/armas.dat`, sube `NumArmas`) y `fxs-nuevos.txt` (registros al final de `Init/fxs.ind`).
+- 11 generaciones usadas (cada llamada cuesta 1, sin importar el tamaño).

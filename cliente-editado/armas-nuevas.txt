@@ -1,0 +1,2 @@
+' Armas nuevas (Init/armas.dat, Anim de obj.dat): arma=norte,este,sur,oeste ; nombre
+33=23848,23849,23850,23851 ; Espada Glacial (PixelLab)

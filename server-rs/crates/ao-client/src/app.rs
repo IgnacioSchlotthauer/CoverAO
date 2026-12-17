@@ -238,6 +238,9 @@ impl Usuario {
 pub enum Cantidad {
     Tirar(u8),
     TirarOro,
+    /// C-198: depositar o retirar de la bóveda lo arrastrado (casilla desde 1).
+    Depositar(u8),
+    Retirar(u8),
 }
 
 #[derive(Default)]
@@ -247,6 +250,8 @@ pub struct VComercio {
     pub cantidad: String,
     pub scroll_npc: usize,
     pub scroll_inv: usize,
+    /// Lo elegido se eligió con las flechas: Enter compra o vende (C-198).
+    pub teclado: bool,
 }
 
 #[derive(Default)]
@@ -257,6 +262,8 @@ pub struct VBanco {
     pub oro: String,
     pub scroll_banco: usize,
     pub scroll_inv: usize,
+    /// Lo elegido se eligió con las flechas: Enter retira o deposita (C-198).
+    pub teclado: bool,
 }
 
 #[derive(Default)]
@@ -506,6 +513,9 @@ pub struct Ventanas {
     pub datos_familiar: Option<ao_protocol::extra::InfoFamiliar>,
     /// Criaturas para elegir y sus habilidades (`FamiliarTipos`, D-351).
     pub tipos_familiar: crate::familiar::TiposFamiliar,
+    /// C-199: "Guía de mi clase" y sus datos (`Init/coverao-guia.json`, leídos una vez).
+    pub guia: Option<crate::guia_clase::VGuia>,
+    pub guia_datos: Option<Option<std::rc::Rc<crate::guia_clase::GuiaDatos>>>,
     /// Oro depositado en el banco (`PaqueteExtra::OroBanco`, D-210).
     pub oro_banco: Option<i32>,
     /// Ventanas no modales abiertas, de la de más abajo a la de arriba (la última abierta o
@@ -538,6 +548,7 @@ pub enum Vid {
     Amigos,
     Familiar,
     PanelGm,
+    Guia,
 }
 
 impl Ventanas {
@@ -584,6 +595,7 @@ impl Ventanas {
             (self.correo.is_some(), Vid::Correo),
             (self.amigos.is_some(), Vid::Amigos),
             (self.familiar.is_some(), Vid::Familiar),
+            (self.guia.is_some(), Vid::Guia),
             (self.panel_gm.is_some(), Vid::PanelGm),
         ];
         todas.into_iter().filter(|(a, _)| *a).map(|(_, v)| v).collect()
@@ -727,6 +739,12 @@ pub struct App {
     pub mapa_mundo: crate::mapa_mundo::Estado,
     /// Objeto o hechizo que se está arrastrando a la barra de atajos.
     pub arrastre: Option<crate::atajos::Arrastre>,
+    /// Casillas donde soltar lo arrastrado, anotadas en este cuadro (ver [`crate::arrastre`]).
+    pub destinos: Vec<(crate::ui::R, crate::arrastre::Destino, usize)>,
+    /// Flecha que se mantiene apretada y cuándo repite (ver [`crate::navegar`]).
+    pub flecha_rep: Option<(KeyCode, f64)>,
+    /// Botón de skill que se mantiene apretado en Estadísticas: (skill, +1/−1, próxima vez).
+    pub skill_rep: Option<(usize, i32, f64)>,
     /// El cursor del sistema está escondido (se dibuja el del juego).
     pub cursor_oculto: bool,
     /// Estado del servidor en la pantalla de conexión.
@@ -847,6 +865,9 @@ impl App {
             mapa_local_rt: None,
             mapa_mundo: Default::default(),
             arrastre: None,
+            destinos: Vec::new(),
+            flecha_rep: None,
+            skill_rep: None,
             cursor_oculto: false,
             sonda: Default::default(),
             ver_clave: false,

@@ -131,6 +131,16 @@ pub const ID_CLI_CORREO_ENVIAR: u8 = 253;
 pub const ID_CLI_CORREO_ACCION: u8 = 254;
 /// ID de [`PaqueteExtraCliente::FamiliarInicial`] (cliente → servidor, C-195).
 pub const ID_CLI_FAMILIAR_INICIAL: u8 = 249;
+/// ID de [`PaqueteExtraCliente::MoverObjeto`] (cliente → servidor, D-427).
+pub const ID_CLI_MOVER_OBJETO: u8 = 248;
+
+/// Dónde se mueve un objeto en [`PaqueteExtraCliente::MoverObjeto`].
+pub mod lugar_objeto {
+    /// El inventario del personaje (casillas 1..=25).
+    pub const INVENTARIO: u8 = 0;
+    /// La bóveda (casillas 1..=40), con la bóveda abierta.
+    pub const BOVEDA: u8 = 1;
+}
 
 /// Máximo de cartas en una bandeja que se mandan.
 pub const MAX_CARTAS: usize = 40;
@@ -740,6 +750,11 @@ pub enum PaqueteExtraCliente {
     /// `[FAMILIAR]` del personaje nuevo con las mismas reglas que `/FAMILIAR TIPO` y `NOMBRE`.
     /// Formato: tipo (integer, plantilla de `NPCs.dat`) y nombre (string, vacío: sin nombre).
     FamiliarInicial { tipo: i16, nombre: String },
+    /// D-427: arrastrar un objeto de la casilla `desde` a la casilla `hasta` (1..) del
+    /// inventario o de la bóveda ([`lugar_objeto`]): se intercambian (con lo equipado). Desde
+    /// la versión [`PaqueteExtraCliente::VERSION_MOVER_OBJETO`] del saludo. Formato: lugar,
+    /// desde y hasta (bytes).
+    MoverObjeto { lugar: u8, desde: u8, hasta: u8 },
 }
 
 impl PaqueteExtraCliente {
@@ -749,8 +764,12 @@ impl PaqueteExtraCliente {
             PaqueteExtraCliente::CorreoEnviar { .. } => ID_CLI_CORREO_ENVIAR,
             PaqueteExtraCliente::CorreoAccion { .. } => ID_CLI_CORREO_ACCION,
             PaqueteExtraCliente::FamiliarInicial { .. } => ID_CLI_FAMILIAR_INICIAL,
+            PaqueteExtraCliente::MoverObjeto { .. } => ID_CLI_MOVER_OBJETO,
         }
     }
+
+    /// Versión del saludo desde la que el cliente manda [`PaqueteExtraCliente::MoverObjeto`].
+    pub const VERSION_MOVER_OBJETO: u8 = 10;
 
     /// Versión del saludo desde la que el cliente manda [`PaqueteExtraCliente::FamiliarInicial`].
     pub const VERSION_FAMILIAR_INICIAL: u8 = 7;
@@ -760,7 +779,10 @@ impl PaqueteExtraCliente {
 
     /// ¿`id` es de un paquete extra del cliente?
     pub fn es_extra(id: u8) -> bool {
-        matches!(id, ID_CLI_COMANDO | ID_CLI_CORREO_ENVIAR | ID_CLI_CORREO_ACCION | ID_CLI_FAMILIAR_INICIAL)
+        matches!(
+            id,
+            ID_CLI_COMANDO | ID_CLI_CORREO_ENVIAR | ID_CLI_CORREO_ACCION | ID_CLI_FAMILIAR_INICIAL | ID_CLI_MOVER_OBJETO
+        )
     }
 
     pub fn encode(&self, q: &mut ByteQueue) -> QResult<()> {
@@ -781,6 +803,11 @@ impl PaqueteExtraCliente {
             PaqueteExtraCliente::FamiliarInicial { tipo, nombre } => {
                 q.write_integer(*tipo)?;
                 q.write_ascii_string(nombre)?;
+            }
+            PaqueteExtraCliente::MoverObjeto { lugar, desde, hasta } => {
+                q.write_byte(*lugar)?;
+                q.write_byte(*desde)?;
+                q.write_byte(*hasta)?;
             }
         }
         Ok(())
@@ -809,6 +836,7 @@ impl PaqueteExtraCliente {
             },
             ID_CLI_CORREO_ACCION => PaqueteExtraCliente::CorreoAccion { accion: r.byte()?, indice: r.byte()? },
             ID_CLI_FAMILIAR_INICIAL => PaqueteExtraCliente::FamiliarInicial { tipo: r.integer()?, nombre: r.string()? },
+            ID_CLI_MOVER_OBJETO => PaqueteExtraCliente::MoverObjeto { lugar: r.byte()?, desde: r.byte()?, hasta: r.byte()? },
             _ => return Ok(None),
         }))
     }
@@ -1131,6 +1159,8 @@ mod tests {
             PaqueteExtraCliente::CorreoAccion { accion: accion_correo::RETIRAR, indice: 2 },
             PaqueteExtraCliente::FamiliarInicial { tipo: 128, nombre: "Chispa".into() },
             PaqueteExtraCliente::FamiliarInicial { tipo: 133, nombre: String::new() },
+            PaqueteExtraCliente::MoverObjeto { lugar: lugar_objeto::INVENTARIO, desde: 1, hasta: 25 },
+            PaqueteExtraCliente::MoverObjeto { lugar: lugar_objeto::BOVEDA, desde: 40, hasta: 3 },
         ];
         for p in ps {
             let b = p.bytes();
@@ -1145,5 +1175,6 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= PaqueteExtraCliente::VERSION_MINIMA) };
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= PaqueteExtraCliente::VERSION_FAMILIAR_INICIAL) };
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= PaqueteExtraCliente::VERSION_MOVER_OBJETO) };
     }
 }

@@ -155,6 +155,16 @@ pub struct Hechizo {
     pub sube_tipo: u8,
     pub min_def: i16,
     pub max_def: i16,
+    /// D-426: `AutoLanzar` (V0.9 Declares.bas:765): se lanza sobre uno mismo apenas se elige,
+    /// sin pedir objetivo (con `[compat] invisibilidad_arcana`). El VB6 no la lee.
+    pub auto_lanzar: u8,
+    /// D-426: `InvisibilidadArcana` (con `Invisibilidad=1`): la invisibilidad de los magos, que
+    /// dura el doble y no se rompe al lanzar hechizos (con `[compat] invisibilidad_arcana`).
+    pub invisibilidad_arcana: u8,
+    /// D-432: `Reemplaza` (lista separada por comas): al aprenderlo, ocupa el lugar de esos
+    /// hechizos (y de los que ellos reemplazan) si el usuario ya los sabe, en vez de gastar
+    /// otro lugar del libro; y no se aprende si ya sabe uno que lo reemplaza. El VB6 no la lee.
+    pub reemplaza: Vec<i16>,
 }
 
 /// Resultado de `CargarHechizos`.
@@ -297,6 +307,14 @@ fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
     h.sube_tipo = byte("SubeTipo");
     h.min_def = int("MinDef");
     h.max_def = int("MaxDef");
+    h.auto_lanzar = byte("AutoLanzar");
+    h.invisibilidad_arcana = byte("InvisibilidadArcana");
+    h.reemplaza = leer
+        .get_value(&sec, "Reemplaza")
+        .split(',')
+        .filter_map(|x| x.split('\'').next().unwrap_or("").trim().parse::<i16>().ok())
+        .filter(|&x| x > 0)
+        .collect();
     Ok(())
 }
 

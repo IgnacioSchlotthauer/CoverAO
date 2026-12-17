@@ -544,13 +544,33 @@ def nivel_min(i):
     return g(i, 'MINELV')
 
 
+# Lo que se arma con un oficio (tramo Fabricado / Sacro I–IV): la guía lo muestra como
+# alternativa, no como lo principal (pedido del dueño: hasta el 40 se recomienda lo mejor de
+# tienda; el Sacro aparece desde el 30 al lado, como "fabricado o comprado a un artesano").
+def es_fabricado(i):
+    return tramo(i) == 'Fabricado' or tramo(i).startswith('Sacro')
+
+
+SACRO_DESDE = 30  # desde qué nivel se muestra la alternativa fabricada
+
+
 @functools.lru_cache(maxsize=None)
-def _candidatos(c, slot, bajo, solo_obtenible):
-    return [i for i in OBJ if candidato(i, c, slot, bajo) and (obtenible(i) or not solo_obtenible)]
+def _candidatos(c, slot, bajo, solo_obtenible, origen=None):
+    """`origen`: None (todo), 'comprable' (no fabricado) o 'fabricado'."""
+    out = []
+    for i in OBJ:
+        if not candidato(i, c, slot, bajo) or not (obtenible(i) or not solo_obtenible):
+            continue
+        if origen == 'comprable' and es_fabricado(i):
+            continue
+        if origen == 'fabricado' and not es_fabricado(i):
+            continue
+        out.append(i)
+    return out
 
 
-def mejor(c, L, slot, bajo=False, solo_obtenible=True):
-    cand = [i for i in _candidatos(c, slot, bajo, solo_obtenible) if nivel_min(i) <= L]
+def mejor(c, L, slot, bajo=False, solo_obtenible=True, origen=None):
+    cand = [i for i in _candidatos(c, slot, bajo, solo_obtenible, origen) if nivel_min(i) <= L]
     if not cand:
         return None
     cand.sort(key=lambda i: (puntaje(i, slot, c), -i), reverse=True)
@@ -566,9 +586,16 @@ def slots_de(c):
     return s
 
 
+def _mejor_principal(c, L, real, bajo):
+    """Lo mejor que se compra (tienda, facción o misión); si la ranura no tiene nada así a ese
+    nivel, lo mejor que se consigue."""
+    return mejor(c, L, real, bajo, origen='comprable') or mejor(c, L, real, bajo)
+
+
 @functools.lru_cache(maxsize=None)
 def progresion(c):
-    """{slot: [(nivel, objeto)]} con cada cambio de 1 a 50 (lo mejor que se consigue)."""
+    """{slot: [(nivel, objeto)]} con cada cambio de 1 a 50: lo mejor que se COMPRA (el Sacro y
+    lo fabricado van aparte, en `progresion_fabricada`)."""
     out = {}
     for slot in slots_de(c):
         real = 'Cuerpo' if slot.startswith('Cuerpo') else slot
@@ -576,12 +603,52 @@ def progresion(c):
         cur = None
         ev = []
         for L in range(1, 51):
-            b = mejor(c, L, real, bajo)
+            b = _mejor_principal(c, L, real, bajo)
             if b is not None and b != cur and (cur is None or puntaje(b, real, c)[:3] > puntaje(cur, real, c)[:3]):
                 ev.append((L, b))
                 cur = b
         out[slot] = ev
     return out
+
+
+def principal_en(c, slot, L):
+    """Objeto de `progresion` vigente en el nivel `L` (o None)."""
+    cur = None
+    for L2, i in progresion(c).get(slot, []):
+        if L2 <= L:
+            cur = i
+    return cur
+
+
+@functools.lru_cache(maxsize=None)
+def progresion_fabricada(c):
+    """{slot: [(nivel, objeto)]}: desde el nivel 30, lo mejor fabricado (Sacro) cuando le gana
+    a lo que se compra a ese nivel. Un evento por cada cambio (o cuando deja de convenir: no se
+    anota, simplemente no aparece un objeto nuevo)."""
+    out = {}
+    for slot in slots_de(c):
+        real = 'Cuerpo' if slot.startswith('Cuerpo') else slot
+        bajo = slot == 'Cuerpo (bajos)'
+        cur = None
+        ev = []
+        for L in range(SACRO_DESDE, 51):
+            f = mejor(c, L, real, bajo, origen='fabricado')
+            p = principal_en(c, slot, L)
+            if f is None or f == p or (p is not None and puntaje(f, real, c)[:3] <= puntaje(p, real, c)[:3]):
+                continue
+            if f != cur and (cur is None or puntaje(f, real, c)[:3] > puntaje(cur, real, c)[:3]):
+                ev.append((L, f))
+                cur = f
+        out[slot] = ev
+    return out
+
+
+def fabricada_en(c, slot, L):
+    cur = None
+    for L2, i in progresion_fabricada(c).get(slot, []):
+        if L2 <= L:
+            cur = i
+    return cur
 
 
 def faccion_de_clase(c):
@@ -886,3 +953,211 @@ def ropa_de_faccion(c):
         if t == tipo:
             out.add(base)
     return out
+
+
+# ------------------------------------------------------------------ textos compartidos (PDF y cliente)
+_POR_NOMBRE = {}
+for _i in sorted(OBJ):
+    _POR_NOMBRE.setdefault(nombre(_i).lower(), _i)
+
+
+def version_bajos(i):
+    """La versión "(Bajos)" de una ropa de altos, si existe."""
+    n = nombre(i)
+    for suf in (' (Bajos)', ' (Bajas)'):
+        j = _POR_NOMBRE.get((n + suf).lower())
+        if j:
+            return j
+    return None
+
+
+def nombre_vendedor(n):
+    """'SastreRinkel' -> 'Sastre'; 'Herrero Armas Nix' -> 'Herrero de Armas'."""
+    s = nombre_npc(n)
+    for c in sorted(set(CIUDADES_PRINCIPALES) | {'Arghal', 'NuevaEsperanza', 'Nueva Esperanza'}, key=len,
+                    reverse=True):
+        s = re.sub(re.escape(c).replace(r'\ ', r'\s*'), '', s, flags=re.I)
+        s = re.sub(re.escape(_sin_tildes(c)).replace(r'\ ', r'\s*'), '', s, flags=re.I)
+    s = re.sub(r'([a-zñ])([A-Z])', r'\1 \2', s).strip()
+    s = re.sub(r'^Herrero Armas$', 'Herrero de Armas', s, flags=re.I)
+    s = re.sub(r'^Herrero Armaduras$', 'Herrero de Armaduras', s, flags=re.I)
+    s = re.sub(r'^Herreria General$', 'Herrería General', s, flags=re.I)
+    s = re.sub(r'^Armaduras General$', 'Armaduras General', s, flags=re.I)
+    return s or nombre_npc(n)
+
+
+# ------------------------------------------------------------------ guía para el cliente (C-199)
+# `Init/coverao-guia.json`: la misma progresión del PDF, compacta, para la ventana "Guía de mi
+# clase" del cliente nuevo (`ao-client/src/guia_clase.rs`). La arma el pipeline al publicar el
+# parche del cliente: `python3 server-rs/tools/guia_datos.py --json <salida>`.
+VERSION_GUIA = 1
+
+
+def _donde_json(i):
+    """Fuentes de un objeto para el cliente: [{tipo, texto, ciudades, detalle}]."""
+    out = []
+    vend, cs = set(), set()
+    for f in fuentes(i):
+        if f['tipo'] == 'tienda':
+            vend.add(nombre_vendedor(f['npc']))
+            cs.update(f['ciudades'])
+    if vend:
+        out.append({'tipo': 'tienda', 'texto': ' / '.join(sorted(vend)), 'ciudades': sorted(cs)})
+    for f in fuentes(i):
+        if f['tipo'] == 'oficio':
+            mats = ' + '.join(f'{n} {m}' for n, m in f['mats']) or 'sin materiales'
+            out.append({'tipo': 'oficio', 'texto': f"{f['taller']} (skill {f['skill']})", 'detalle': mats})
+        elif f['tipo'] == 'faccion':
+            rango = f"rango {f['rango']}" if f['rango'] > 1 else 'enlistado'
+            out.append({'tipo': 'faccion', 'texto': f"{nombre_npc(f['npc'])} ({f['ejercito']}, {rango})",
+                        'ciudades': f['ciudades']})
+        elif f['tipo'] == 'mision':
+            out.append({'tipo': 'mision', 'texto': f"Misión «{f['nombre']}»"})
+    return out
+
+
+def _obj_json(i):
+    r = ranura(i) or ''
+    d = {'nombre': nombre(i), 'grh': g(i, 'GRHINDEX'), 'nivel': nivel_min(i), 'ranura': r, 'tramo': tramo(i),
+         'precio': g(i, 'VALOR') if (en_tienda(i) or any(f['tipo'] == 'faccion' for f in fuentes(i))) else 0,
+         'donde': _donde_json(i)}
+    if r in ('Arma', 'Nudillos', 'Flechas'):
+        d['golpe'] = [g(i, 'MINHIT'), g(i, 'MAXHIT')]
+        if dano_magico(i):
+            d['dano_magico'] = dano_magico(i)
+    elif r in ('Cuerpo', 'Cabeza', 'Escudo'):
+        d['defensa'] = [g(i, 'MINDEF'), g(i, 'MAXDEF')]
+    if g(i, 'RESISTENCIAMAGICA'):
+        d['rm'] = g(i, 'RESISTENCIAMAGICA')
+    if r == 'Cuerpo':
+        d['bajos'] = es_bajos(i)
+    return d
+
+
+def _hitos_clase(c, prog, hz_c):
+    """Hitos de cada nivel, sacados de los datos: primer equipo de cada tramo, hechizos de
+    caza nuevos, facciones, ropa de facción y skills a 100."""
+    hitos = {}
+
+    def add(L, t):
+        if 1 <= L <= 50 and t not in hitos.setdefault(L, []):
+            hitos[L].append(t)
+    vistos = set()
+    fab = progresion_fabricada(c)
+    eventos = sorted((L, s, i) for p in (prog, fab) for s, ev in p.items() if s != 'Cuerpo (bajos)' for L, i in ev)
+    for L, s, i in eventos:
+        t = tramo(i)
+        if t not in vistos:
+            vistos.add(t)
+            if t.startswith('Sacro'):
+                add(L, f'Primer equipo {t} (fabricado, opcional)')
+            elif t == 'Fabricado':
+                add(L, 'Primer equipo fabricado (opcional)')
+    ataque = {}
+    for L, i, h in hz_c:
+        if L and hz(h, 'SUBEHP') == 2:
+            ataque.setdefault(L, []).append(HZ[h].get('NOMBRE', nombre(i)).strip())
+    for L, ns in sorted(ataque.items()):
+        add(L, ('Nuevo hechizo de caza: ' if len(ns) == 1 else 'Nuevos hechizos de caza: ') + ', '.join(ns))
+    por_nivel = {}
+    for ej, req in ENLISTAR.items():
+        por_nivel.setdefault(ival(req.replace('nivel', '')), []).append(ej)
+    for L, ejs in sorted(por_nivel.items()):
+        add(L, 'Podés enlistarte: ' + ' o '.join(sorted(ejs)))
+    ropa = [i for i in ropa_de_faccion(c) if i in OBJ]
+    for seg in (False, True):
+        xs = [nivel_min(i) for i in ropa if es_segunda(i) == seg]
+        if xs:
+            add(min(xs), f"Armadura de facción de {'2.ª' if seg else '1.ª'} jerarquía (/RECOMPENSA)")
+    L100 = next((L for L in range(1, 51) if skill_tope(L) >= 100), None)
+    if L100:
+        add(L100, 'Skills hasta 100')
+    return hitos
+
+
+
+def guia_json():
+    """Diccionario de `Init/coverao-guia.json` (determinista: todo ordenado)."""
+    objetos = {}
+    hechizos = {}
+    clases = []
+    for c in range(1, 19):
+        prog = progresion(c)
+        fab = progresion_fabricada(c)
+        hz_c = hechizos_de_clase(c)
+        slots = [s for s in slots_de(c) if prog.get(s)]
+        hitos = _hitos_clase(c, prog, hz_c)
+        for s in slots:
+            for _, i in prog[s] + fab.get(s, []):
+                objetos[i] = None
+                vb = version_bajos(i)
+                if vb:
+                    objetos[vb] = None
+        nuevos_hz = {}
+        sin_nivel = []
+        for L, i, h in hz_c:
+            objetos[i] = None
+            hechizos[h] = None
+            if L:
+                nuevos_hz.setdefault(L, []).append({'hechizo': h, 'obj': i})
+            else:
+                sin_nivel.append({'hechizo': h, 'obj': i})
+        niveles = []
+        for L in range(1, 51):
+            equipo, nuevos, fabricado, fab_nuevos = {}, [], {}, []
+            for s in slots:
+                cur = principal_en(c, s, L)
+                if any(L2 == L for L2, _ in prog[s]):
+                    nuevos.append(s)
+                if cur is not None:
+                    equipo[s] = cur
+                # Alternativa fabricada (Sacro) mientras le gane a lo que se compra.
+                f = fabricada_en(c, s, L)
+                real = 'Cuerpo' if s.startswith('Cuerpo') else s
+                if f is not None and (cur is None or puntaje(f, real, c)[:3] > puntaje(cur, real, c)[:3]):
+                    fabricado[s] = f
+                    if any(L2 == L for L2, _ in fab.get(s, [])) or s in nuevos:
+                        fab_nuevos.append(s)
+            niveles.append({'nivel': L, 'vida': vida(c, L), 'mana': mana(c, L), 'skill': skill_tope(L),
+                            'equipo': equipo, 'nuevos': nuevos, 'fabricado': fabricado,
+                            'fabricados_nuevos': fab_nuevos, 'hechizos': nuevos_hz.get(L, []),
+                            'hitos': hitos.get(L, [])})
+        rol = {'baculo': 'báculos', 'daga': 'dagas (apuñalar)', 'arco': 'arcos y flechas',
+               'melee': 'armas cuerpo a cuerpo'}[ROL_ARMA.get(c, 'melee')]
+        clases.append({'numero': c, 'nombre': CLASES[c], 'vida_por_nivel': round(vida_por_nivel(c), 2),
+                       'mana_por_nivel': mana_por_nivel(c), 'arma': rol, 'nudillos': usa_nudillos(c),
+                       'ranuras': slots, 'familiares': [nombre_familiar(k) for k in FAM_POR_CLASE.get(c, [])],
+                       'niveles': niveles, 'hechizos_sin_nivel': sin_nivel})
+    # "Todas las ciudades" = las principales que tienen comerciantes (las avanzadas no tienen).
+    con_tiendas = set()
+    for n in VENDEDORES:
+        con_tiendas.update(ciudades_de_npc(n))
+    return {
+        'version': VERSION_GUIA,
+        'ciudades_principales': [c for c in CIUDADES_PRINCIPALES if c in con_tiendas],
+        'objetos': {str(i): _obj_json(i) for i in sorted(objetos)},
+        'hechizos': {str(h): {'nombre': HZ[h].get('NOMBRE', '').strip(), 'efecto': efecto_hechizo(h),
+                              'mana': hz(h, 'MANAREQUERIDO'), 'skill': hz(h, 'MINSKILL'),
+                              'ataque': hz(h, 'SUBEHP') == 2} for h in sorted(hechizos)},
+        'clases': clases,
+    }
+
+
+def main():
+    import argparse
+    import json
+    ap = argparse.ArgumentParser(description='Datos de la guía de progresión por clase.')
+    ap.add_argument('--json', metavar='SALIDA', required=True,
+                    help='escribe la guía compacta del cliente (Init/coverao-guia.json)')
+    a = ap.parse_args()
+    d = guia_json()
+    texto = json.dumps(d, ensure_ascii=False, sort_keys=False, separators=(',', ':'))
+    os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True)
+    with open(a.json, 'w', encoding='utf-8', newline='\n') as f:
+        f.write(texto)
+    print(f'{a.json}: {len(d["clases"])} clases, {len(d["objetos"])} objetos, {len(d["hechizos"])} hechizos, '
+          f'{len(texto) // 1024} KB')
+
+
+if __name__ == '__main__':
+    main()

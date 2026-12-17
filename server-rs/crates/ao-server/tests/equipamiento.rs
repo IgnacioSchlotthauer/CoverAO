@@ -7,9 +7,12 @@
 //!   tramo de niveles, para altos y (desde nivel 10) para bajos.
 //! - Desde nivel 30 lo fabricado supera a lo de tienda y a nivel 50 lo mejor es fabricado.
 //! - Las versiones para bajos tienen la misma defensa (±1), nivel y clases que las altas.
-//! - D-413: de 1 a 40 cada clase encuentra en las tiendas algo mejor para cada lugar (cuerpo,
-//!   cabeza, escudo, arma; flechas hasta 24) al menos cada 6 niveles; lo de tienda nunca supera
-//!   al Sacro del mismo nivel; todo lo que nombran las tablas del plan se compra o se fabrica.
+//! - D-413/D-433: de 1 a 40 cada clase encuentra en las tiendas algo mejor para cada lugar
+//!   (cuerpo, cabeza, escudo, arma; flechas hasta 24) al menos cada 5 niveles (D-413 pedía 6; la
+//!   progresión lenta, D-433, pide cambiar de equipo cada 3 a 5); lo de tienda nunca supera al
+//!   Sacro del mismo nivel; todo lo que nombran las tablas del plan se compra o se fabrica.
+//! - D-433: con lo fabricado (Sacro) la escalera sigue mejorando cada 5 niveles como mucho hasta
+//!   el 50, y el Sacro (lo fabricado de nivel 30 o más) no lo vende ningún NPC.
 
 use std::collections::{BTreeMap, BTreeSet};
 
@@ -321,6 +324,43 @@ fn las_versiones_para_bajos_igualan_a_las_altas() {
     assert!(mal.is_empty(), "{}", mal.join("\n"));
 }
 
+/// D-433: enanos y gnomos también cambian de ropa cada 5 niveles como mucho de 1 a 40 con lo
+/// que se compra en las ciudades principales (antes la túnica para bajos saltaba 9 → 16 → 23 y
+/// la armadura 1 → 8).
+#[test]
+fn los_bajos_tambien_mejoran_la_ropa_cada_5_niveles_hasta_40() {
+    let w = mundo();
+    let com = comerciantes(&w);
+    let vend = vendidos_en_ciudades(&com);
+    let mut mal = Vec::new();
+    for clase in COMBATE {
+        let mut mejor_def = 0;
+        let mut niveles = Vec::new();
+        for nivel in 1..=40u8 {
+            let d = mejor(vend.iter().filter_map(|&i| w.obj(i).ok()).filter(|o| ropa_para(o, clase, nivel, true)));
+            if d > mejor_def {
+                mejor_def = d;
+                niveles.push(nivel);
+            }
+        }
+        let mut antes = 1u8;
+        let mut huecos = Vec::new();
+        for &n in &niveles {
+            if n - antes > 5 {
+                huecos.push(format!("{antes}→{n}"));
+            }
+            antes = n;
+        }
+        if 40 - antes > 4 {
+            huecos.push(format!("{antes}→40"));
+        }
+        if niveles.first() != Some(&1) || !huecos.is_empty() {
+            mal.push(format!("clase {clase}: {niveles:?} huecos {}", huecos.join(", ")));
+        }
+    }
+    assert!(mal.is_empty(), "ropa para bajos con huecos de más de 5 niveles:\n{}", mal.join("\n"));
+}
+
 /// Lugar del equipo para la escalera de tienda (D-413).
 #[derive(Clone, Copy, PartialEq, Debug)]
 enum Ranura {
@@ -385,7 +425,9 @@ fn sirve(o: &ObjData, clase: u8, r: Ranura) -> bool {
                 TipoArma::Baculo => n.contains("báculo") || n.contains("baculo"),
                 TipoArma::Daga => o.apunala == 1,
                 TipoArma::Arco => o.proyectil == 1,
-                TipoArma::Melee => o.proyectil == 0,
+                // D-433: los báculos son de los magos (los de daño mágico valen por su +DM, que
+                // al guerrero no le sirve) y la Espada Mata Dragones sólo pega a dragones.
+                TipoArma::Melee => o.proyectil == 0 && !n.contains("báculo") && !n.contains("baculo") && o.max_hit < 100,
             }
         }
     }
@@ -427,12 +469,15 @@ fn exenta(clase: u8, r: Ranura) -> bool {
     }
 }
 
-/// Pedido del dueño (D-413): "veo muchas cosas hasta level 12-16 y saltan directo al 40". De 1
-/// a 40 (flechas hasta 24) cada clase de combate tiene en las tiendas de las ciudades principales
-/// algo mejor para cada lugar al menos cada 6 niveles: en cada ventana [n, n+5] se desbloquea una
-/// mejora (la primera hasta el nivel 6 y la última desde el 35).
+/// Pedido del dueño (D-413): "veo muchas cosas hasta level 12-16 y saltan directo al 40"; y
+/// D-433 (progresión lenta): "que las armaduras se tengan que cambiar cada 3-5 niveles... estar
+/// quizás 10 días con todo lo mismo equipado se volvería súper denso". De 1 a 40 (flechas hasta
+/// 24) cada clase de combate tiene en las tiendas de las ciudades principales algo mejor para
+/// cada lugar al menos cada 5 niveles: entre dos mejoras hay 5 niveles o menos (la primera hasta
+/// el nivel 6 y la última desde el 36), sin contar lo fabricado: quien no fabrica nunca se queda
+/// sin una mejora que comprar.
 #[test]
-fn la_tienda_mejora_cada_6_niveles_hasta_40() {
+fn la_tienda_mejora_cada_5_niveles_hasta_40() {
     let w = mundo();
     let com = comerciantes(&w);
     let vend = vendidos_en_ciudades(&com);
@@ -448,12 +493,12 @@ fn la_tienda_mejora_cada_6_niveles_hasta_40() {
             let mut huecos = Vec::new();
             let mut antes = 0u8;
             for &n in &niveles {
-                if n - antes > 6 {
+                if n - antes.max(1) > 5 {
                     huecos.push(format!("{antes}→{n}"));
                 }
                 antes = n;
             }
-            if hasta - antes > 5 {
+            if hasta - antes > 4 {
                 huecos.push(format!("{antes}→{hasta}"));
             }
             if !huecos.is_empty() {
@@ -462,7 +507,94 @@ fn la_tienda_mejora_cada_6_niveles_hasta_40() {
             }
         }
     }
-    assert!(mal.is_empty(), "escalera de tienda con huecos de más de 6 niveles:\n{}", mal.join("\n"));
+    assert!(mal.is_empty(), "escalera de tienda con huecos de más de 5 niveles:\n{}", mal.join("\n"));
+}
+
+/// D-433: con lo que se compra en las ciudades y lo que se fabrica (el Sacro, desde 30), cada
+/// clase de combate mejora cada lugar al menos cada 5 niveles de 1 a 50: el Sacro sigue la
+/// escalera donde la tienda se termina (40) y la mejora hasta el 50. Una pieza fabricada que
+/// supera a la tienda de varios niveles no deja un hueco: hace falta otra pieza fabricada a los
+/// 5 niveles.
+#[test]
+fn con_lo_fabricado_mejora_cada_5_niveles_hasta_50() {
+    let w = mundo();
+    let com = comerciantes(&w);
+    let mut todo = vendidos_en_ciudades(&com);
+    todo.extend(fabricables(&w));
+    let mut mal = Vec::new();
+    for clase in COMBATE {
+        for r in [Ranura::Cuerpo, Ranura::Cabeza, Ranura::Escudo, Ranura::Arma] {
+            if exenta(clase, r) {
+                continue;
+            }
+            let m = mejoras(&w, &todo, clase, r, 50);
+            let mut huecos = Vec::new();
+            let mut antes = 1u8;
+            for &(n, _, _) in &m {
+                if n - antes > 5 {
+                    huecos.push(format!("{antes}→{n}"));
+                }
+                antes = n;
+            }
+            if 50 - antes > 5 {
+                huecos.push(format!("{antes}→50"));
+            }
+            if !huecos.is_empty() {
+                let lista: Vec<String> = m.iter().map(|(n, i, v)| format!("{n}:{i}({v})")).collect();
+                mal.push(format!("clase {clase} {r:?}: huecos {} | {}", huecos.join(", "), lista.join(" ")));
+            }
+        }
+    }
+    assert!(mal.is_empty(), "escalera completa con huecos de más de 5 niveles:\n{}", mal.join("\n"));
+}
+
+/// D-433: el equipo nuevo de la progresión lenta (desde el objeto 1615) se compra en una ciudad
+/// principal o se fabrica, con nivel mínimo; lo de tienda llega hasta el 40 y lo fabricado
+/// arranca en el 30.
+#[test]
+fn el_equipo_de_la_progresion_lenta_se_compra_o_se_fabrica() {
+    let w = mundo();
+    let com = comerciantes(&w);
+    let vend = vendidos_en_ciudades(&com);
+    let fab = fabricables(&w);
+    let mut mal = Vec::new();
+    let mut n = 0;
+    for (i, o) in objetos(&w).filter(|(i, _)| *i >= 1615) {
+        if !matches!(o.obj_type, ot::OT_WEAPON | ot::OT_ARMADURA | ot::OT_FLECHAS) {
+            continue;
+        }
+        n += 1;
+        let (v, f) = (vend.contains(&i), fab.contains(&i));
+        if v == f {
+            mal.push(format!("{i} {}: vendido {v}, fabricado {f}", o.name));
+        }
+        if o.min_elv == 0 || v && o.min_elv > 40 || f && o.min_elv < 30 {
+            mal.push(format!("{i} {}: nivel {} (vendido {v})", o.name, o.min_elv));
+        }
+    }
+    assert!(n >= 90, "sólo {n} piezas nuevas");
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// D-433 (regla del dueño): el Sacro (armas y ropa que se fabrican, de nivel 30 o más) es el
+/// camino del que fabrica; ningún comerciante de ningún mapa lo vende. Quedan las piezas que ya
+/// se vendían antes de la regla: los Pantalones Arabicos Rojos (sastre de Banderbill), la Daga
+/// de Plata (herreros) y las dos armaduras de bajos del armero de los enanos.
+#[test]
+fn el_sacro_no_lo_vende_ningun_npc() {
+    const YA_SE_VENDIAN: [i16; 4] = [302, 559, 393, 483];
+    let w = mundo();
+    let com = comerciantes(&w);
+    let vend = vendidos_en(&com, None);
+    let mut mal = Vec::new();
+    for i in fabricables(&w) {
+        let Ok(o) = w.obj(i) else { continue };
+        let equipo = matches!(o.obj_type, ot::OT_WEAPON | ot::OT_ARMADURA);
+        if equipo && o.min_elv >= 30 && vend.contains(&i) && !YA_SE_VENDIAN.contains(&i) {
+            mal.push(format!("{i} {} (nivel {}) se vende", o.name, o.min_elv));
+        }
+    }
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
 }
 
 /// Lo de tienda nunca supera al Sacro (lo fabricado de nivel 30 o más que no se vende) que la
@@ -545,5 +677,27 @@ fn listar_comerciantes() {
     for (num, (mapas, nombres, objs)) in comerciantes(&w) {
         let nombre = w.npcs.iter().find(|n| n.numero == num).map(|n| n.name.clone()).unwrap_or_default();
         println!("NPC{num}\t{nombre}\t{mapas:?}\t{nombres:?}\t{}", objs.len());
+    }
+}
+
+/// D-433: imprime, para cada clase de combate y lugar, los niveles en los que hay una mejora
+/// (tienda hasta 40 / tienda + fabricado hasta 50). Sirve para el plan de progresión lenta.
+#[test]
+#[ignore]
+fn imprimir_escaleras() {
+    let w = mundo();
+    let com = comerciantes(&w);
+    let vend = vendidos_en_ciudades(&com);
+    let mut todo = vend.clone();
+    todo.extend(fabricables(&w));
+    for clase in COMBATE {
+        for r in [Ranura::Cuerpo, Ranura::Cabeza, Ranura::Escudo, Ranura::Arma, Ranura::Flechas] {
+            if exenta(clase, r) {
+                continue;
+            }
+            let t: Vec<String> = mejoras(&w, &vend, clase, r, 40).iter().map(|x| x.0.to_string()).collect();
+            let f: Vec<String> = mejoras(&w, &todo, clase, r, 50).iter().filter(|x| x.0 > 40 || !vend.contains(&x.1)).map(|x| x.0.to_string()).collect();
+            println!("ESC\t{clase}\t{r:?}\t{}\t{}", t.join(" "), f.join(" "));
+        }
     }
 }

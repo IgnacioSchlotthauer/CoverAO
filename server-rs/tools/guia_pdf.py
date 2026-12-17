@@ -230,18 +230,9 @@ def vista_cuerpo(i, alto=1.15 * cm):
 # ------------------------------------------------------------------ textos de objetos
 ABREV = {1: 'Clé', 2: 'Mag', 3: 'Gue', 4: 'Ase', 5: 'Lad', 6: 'Bar', 7: 'Dru', 8: 'Gla', 9: 'Pal', 10: 'Caz',
          11: 'Pes', 12: 'Her', 13: 'Leñ', 14: 'Min', 15: 'Car', 16: 'Sas', 17: 'Mer', 18: 'Nig'}
-POR_NOMBRE = {}
-for _i in sorted(D.OBJ):
-    POR_NOMBRE.setdefault(D.nombre(_i).lower(), _i)
-
-
-def version_bajos(i):
-    n = D.nombre(i)
-    for suf in (' (Bajos)', ' (Bajas)'):
-        j = POR_NOMBRE.get((n + suf).lower())
-        if j:
-            return j
-    return None
+# Compartidos con la guía del cliente (`guia_datos.guia_json`).
+version_bajos = D.version_bajos
+nombre_vendedor = D.nombre_vendedor
 
 
 def texto_clases(i):
@@ -292,21 +283,6 @@ def ciudades_txt(ciudades):
     if otras:
         s += (' · ' if s else '') + '<font size="6">también ' + ', '.join(otras) + '</font>'
     return s
-
-
-def nombre_vendedor(n):
-    """'SastreRinkel' -> 'Sastre'; 'Herrero Armas Nix' -> 'Herrero de Armas'."""
-    s = D.nombre_npc(n)
-    for c in sorted(set(D.CIUDADES_PRINCIPALES) | {'Arghal', 'NuevaEsperanza', 'Nueva Esperanza'}, key=len,
-                    reverse=True):
-        s = re.sub(re.escape(c).replace(r'\ ', r'\s*'), '', s, flags=re.I)
-        s = re.sub(re.escape(D._sin_tildes(c)).replace(r'\ ', r'\s*'), '', s, flags=re.I)
-    s = re.sub(r'([a-zñ])([A-Z])', r'\1 \2', s).strip()
-    s = re.sub(r'^Herrero Armas$', 'Herrero de Armas', s, flags=re.I)
-    s = re.sub(r'^Herrero Armaduras$', 'Herrero de Armaduras', s, flags=re.I)
-    s = re.sub(r'^Herreria General$', 'Herrería General', s, flags=re.I)
-    s = re.sub(r'^Armaduras General$', 'Armaduras General', s, flags=re.I)
-    return s or D.nombre_npc(n)
 
 
 def donde(i, corto=False):
@@ -492,7 +468,9 @@ def como_leer():
        f'Personaje tipo: humano con Constitución {D.CON_TIPO} e Inteligencia {D.INT_TIPO}. La vida por nivel es '
        'un promedio (el juego tira un número al azar).')
     li('<b>Equipo nivel a nivel</b>: una fila cada vez que algo mejora. Es <b>lo mejor que la clase puede usar '
-       'a ese nivel entre lo que se consigue</b> (se vende en una tienda o se fabrica con un oficio), con las '
+       'a ese nivel entre lo que se compra</b> (tienda, facción o misión). Desde el nivel 30, si un objeto '
+       'fabricado con un oficio (Sacro) es mejor, va en otra fila como <b>"o fabricado"</b>: lo arma un '
+       'artesano (herrería, sastrería, carpintería) o se le compra a uno. Todo con las '
        'mismas reglas que usa el juego para dejar equiparlo: clase, nivel mínimo y raza. Se compara por defensa '
        'promedio (cuerpo, cabeza, escudo) o golpe promedio (armas); en los báculos primero el daño mágico. '
        'No cuentan la ropa de facción (va aparte), la de newbie ni la de un solo sexo.')
@@ -543,6 +521,8 @@ def nombre_cell(i, extra=''):
 def capitulo_clase(c):
     L = [PageBreak(), h1(D.CLASES[c])]
     prog = D.progresion(c)
+    # Lo fabricado (Sacro) va como alternativa de lo que se compra (C-199, pedido del dueño).
+    fab = D.progresion_fabricada(c)
     vpn = D.vida_por_nivel(c)
     mpn = D.mana_por_nivel(c)
     rol = {'baculo': 'báculos (antes del primer báculo, cualquier arma barata)', 'daga': 'dagas (para apuñalar)',
@@ -584,7 +564,7 @@ def capitulo_clase(c):
         fila = [P(f'<font color="{TIER_COLOR[t]}"><b>{t}</b></font>')]
         hay = False
         for s in slots:
-            items = [(L_, i) for L_, i in prog[s] if D.tramo(i) == t]
+            items = [(L_, i) for L_, i in prog[s] + fab.get(s, []) if D.tramo(i) == t]
             if items:
                 hay = True
             fila.append(P(' → '.join(f'{esc(D.nombre(i))} <font size="6">({L_})</font>' for L_, i in items) or '—'))
@@ -616,12 +596,15 @@ def capitulo_clase(c):
     orden_slot = {s: k for k, s in enumerate(D.slots_de(c))}
     for s, ev in prog.items():
         for L_, i in ev:
-            eventos.append((L_, orden_slot[s], s, i))
+            eventos.append((L_, orden_slot[s], 0, s, i))
+    for s, ev in fab.items():
+        for L_, i in ev:
+            eventos.append((L_, orden_slot[s], 1, s + ' · o fabricado', i))
     eventos.sort()
     filas = [cabs('Nivel', 'Lugar', 'Ícono', 'Objeto y datos', 'Requisitos', 'Dónde se consigue', 'Precio')]
     estilos = []
     prev = None
-    for L_, _, s, i in eventos:
+    for L_, _, _, s, i in eventos:
         ic = icono(i)
         vc = vista_cuerpo(i, alto=1.0 * cm) if s.startswith('Cuerpo') else ''
         celda_ic = Table([[ic, vc]], colWidths=[0.75 * cm, 0.75 * cm]) if vc else ic

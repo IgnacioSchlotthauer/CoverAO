@@ -4332,3 +4332,275 @@ en combate en los últimos 10 segundos". Con `[compat] runa_cualquier_ciudad` (a
 - Con combate hace menos de 10 s: "No puedes usar la runa en combate. Espera N segundos."
 - Prueba: `ciudades::runa_en_cualquier_ciudad_sin_combate_reciente`. La prueba de D-412
   (`runa_lleva_al_hogar_elegido`) corre con la opción apagada.
+
+## D-426 — Invisibilidad arcana de los magos; la común se rompe al lanzar (`[compat] invisibilidad_arcana`)
+
+Pedido del dueño: "La invisibilidad que era solo de magos tenía la ventaja que duraba más y
+podías tirar hechizos sin que se deshaga. La de magos debe ser automática, la común normalmente
+se tira a uno mismo únicamente pero que se pueda tirar a otros me parece algo raro y copado".
+Con `[compat] invisibilidad_arcana` (activo por defecto; en `server.toml` comentada):
+
+- **Hechizo 102 "Invisibilidad arcana"** (lugar libre de `Hechizos.dat`; `Tipo=2`, `Target=1`,
+  `MinSkill=90` = nivel 36 del mago, 800 de maná, 100 de energía, mismo sonido y FX que la
+  común). Claves nuevas que el VB6 no lee: `InvisibilidadArcana=1` y `AutoLanzar=1` (la de V0.9,
+  Declares.bas:765 / FileIO.bas:367, que los datos ya tenían en las metamorfosis).
+- **Automática**: como `HandleCastSpell` de V0.9 (Protocol.bas:2185), un hechizo `AutoLanzar`
+  se lanza sobre uno mismo apenas se elige. Los dos clientes mandan `CastSpell` + `Work` de
+  magia al apretar "Lanzar"; `HandleWork` lo lanza ahí (mapa sin magia e intervalos como el clic
+  de magia) en vez de mandar `WorkRequestTarget`, así que el cliente nuevo no queda esperando un
+  clic y no hizo falta tocarlo. Si llega igual un clic con un `AutoLanzar` elegido, va sobre uno
+  mismo. Vale para todos los `AutoLanzar=1`: las metamorfosis del druida (que ya iban siempre
+  sobre uno mismo) también se lanzan sin clic, como en V0.9.
+- **Dura el doble**: `IntervaloInvisible × 2` pasos del timer de usuarios (500 → 1000 con el
+  `Server.ini` desplegado). `UserFlags::invisible_arcana` marca cuál tiene; la arcana arranca el
+  contador de cero (la común sigue sin reiniciarlo, como el VB6).
+- **Lanzar hechizos**: la arcana no se rompe; la **común (14) se rompe** al lanzar cualquier
+  hechizo que gaste maná o energía y no sea de invisibilidad ("¡Has vuelto a ser visible!" +
+  `SetInvisible` al área). Volver a tirarse invisibilidad no la rompe. La común se sigue
+  pudiendo tirar a otros.
+- **Golpear o disparar** (cuerpo a cuerpo, arco, arrojadizas: `usuario_ataca_npc` /
+  `usuario_ataca_usuario` después de `PuedeAtacar`) rompe **cualquiera** de las dos, como el
+  `UsuarioAtacaNpc` de V0.9 (SistemaCombate.bas:898). Decisión: la ventaja del mago es lanzar
+  hechizos sin que se deshaga, no pegar invisible. `/INVISIBLE` de los GMs no se toca.
+- Sin la opción, como el VB6: ni lanzar ni atacar rompen la invisibilidad, la 102 dura lo mismo
+  que la común y pide objetivo como cualquier hechizo.
+- **Pergamino 1614 "Invisibilidad arcana (Magos)"** (`obj.dat`, `NumOBJs` 1613 → 1614):
+  $450.000, gráfico del de Invisibilidad, `CP1..CP17` con todas las clases menos el mago (como
+  "Lamento de la Banshee (Magos)": sólo el mago lo aprende con las dos formas de leer las
+  clases). Lo vende **Hechizos de Mago** (NPC 47, `Obj19`, `NROITEMS` 18 → 19).
+- `ao-dateditor` conoce las dos claves nuevas; `PROGRESION-CLASES.md` (mago 36–37) y
+  `AUDITORIA-HECHIZOS.md` actualizados. El cliente nuevo muestra el pergamino en la tienda con
+  el nombre del hechizo (`ao-publicar` lo arma de los datos) y la descripción del hechizo llega
+  por `SpellInfo` del servidor.
+- Prueba: `tests/invisibilidad_arcana.rs` (se lanza sola sin pedir objetivo, dura el doble,
+  lanzar no rompe la arcana y sí la común, sin la opción no la rompe, la común se tira a otro,
+  golpear la rompe, el pergamino es sólo de magos, se aprende y lo vende Hechizos de Mago).
+
+## C-197 — El familiar pasa de Estadísticas a un botón del Menú
+
+Pedido del dueño: "En el menú de estadísticas sigue estando la sección de familiar y no tiene
+info. Me gustaría que esa sección esté como botón en el desplegable de MENU".
+
+- **Estadísticas** (`frmEstadisticas`, clásica): la caja "Familiar o Mascota / No Disponible"
+  estaba dibujada en `estisticas.jpg` y nunca mostró nada. Ahora se usa una `estisticas.jpg`
+  incrustada (`assets/clasica/`, como las de C-195) sin esa caja: la de Estadísticas se ensancha
+  hasta el borde derecho (se borra el marco del medio y se completa el de arriba y el de abajo)
+  y sus textos ("Estadísticas", "Caídas en batalla", "Criaturas aniquiladas") quedan centrados;
+  el número de criaturas aniquiladas se movió al centro nuevo (x 287,5). La de `Interfaces/` no
+  se toca (el cliente viejo la sigue usando).
+- **Menú** (la pestaña Menú del panel de la derecha): `menu.jpg` incrustada con los seis botones
+  dibujados un poco más juntos (paso de 33 píxeles en vez de 39) y uno nuevo, **Familiar**, entre
+  Estadísticas y Clanes, con el mismo recuadro y letra oscura con halo (Almendra SC, la de C-195).
+  `clasica_menu` usa `FILAS_MENU` y `BOTONES_MENU` (`clasica.rs`); Familiar abre el panel
+  (`abrir_familiar`, que pide `/FAMILIAR` al servidor) y otro clic lo cierra. En la interfaz nueva
+  (`hud.rs`) Familiar comparte la fila con Opciones.
+- **Panel del familiar** (`familiar.rs`): en vez de un panel vacío muestra un aviso
+  (`aviso_sin_familiar`): "Consultando a tu familiar..." mientras no llegó `PaqueteExtra::Familiar`,
+  "No hay datos del familiar" si a los 3 s no llegó (servidor sin `[compat] familiares`), y
+  "Sin familiar" con la explicación ("Tu clase (Guerrero) no tiene familiar. Lo tienen los magos,
+  clérigos, bardos, nigromantes, druidas y cazadores.") si el servidor dice `SIN_FAMILIAR`.
+- Las dos imágenes se rehacen con `assets/clasica/logo/menu_familiar.py CARPETA_INTERFACES`
+  (Pillow, numpy y OpenCV: los botones viejos se recortan y se pegan en las filas nuevas; los
+  textos de la caja del familiar se tapan con paisaje de la misma caja por clonado de Poisson).
+- Test: `familiar::aviso_sin_familiar_c197`; `incrustadas_se_decodifican` incluye las dos nuevas.
+
+## D-427 — Acomodar el inventario y la bóveda arrastrando (`MoverObjeto`, `[compat] mover_objetos`)
+
+Pedido del dueño: "no se pueden arrastrar items en el inventario para acomodarlos, deberia
+poderse [...] que puedan arrastrarse items del inventario a la boveda cuando lo abris". El VB6 de
+CoverAO no tiene `MoverItem`/`DragInventory` (está en AO posteriores); lo sumamos sólo para el
+cliente nuevo y sin tocar el protocolo del VB6:
+
+- **Paquete extra del cliente `MoverObjeto { lugar, desde, hasta }`** (`ID_CLI_MOVER_OBJETO =
+  248`, tres bytes; `lugar_objeto::INVENTARIO = 0`, `BOVEDA = 1`; slots desde 1). Lo acepta una
+  conexión con saludo ≥ `PaqueteExtraCliente::VERSION_MOVER_OBJETO` = 10:
+  `VERSION_CLIENTE_NUEVO` pasa de 9 a 10.
+- `ao-game/src/mover_objetos.rs`: `intercambiar_inventario` cambia de lugar los dos slots (o
+  mueve a uno vacío) y **los índices de lo equipado siguen al objeto** (arma, escudo, casco,
+  armadura, nudillos, munición, anillo, barco, montura); `flags.target_obj_inv_slot` también.
+  `World::mover_objeto` valida: opción activa, versión del cliente, logueado, slots en rango
+  (`MAX_INVENTORY_SLOTS` / `MAX_BANCOINVENTORY_SLOTS`, nada fijo) y distintos. En el inventario
+  no se puede mientras se comercia con un NPC o con otro usuario ("No podés acomodar el
+  inventario mientras comerciás.", y se reenvían los dos slots para que el cliente vuelva a como
+  estaba); **sí con la bóveda abierta**. La bóveda sólo se acomoda con la bóveda abierta
+  (`boveda_abierta`: comerciando, sin comercio con usuario y con un banquero de target). Se
+  mandan `ChangeInventorySlot`/`ChangeBankSlot` de los dos slots. El orden queda en el charfile
+  al guardar como cualquier cambio de inventario.
+- `[compat] mover_objetos` (por defecto activo; `GameOptions::mover_objetos` en falso para los
+  tests viejos; línea comentada en `deploy/server.toml`). Apagado, el paquete se ignora.
+- Depositar y retirar arrastrando usan los `BankDeposit`/`BankExtractItem` de siempre.
+- Tests: `mover_objetos::tests::intercambia_con_lo_equipado`;
+  `ao-server/tests/mover_objetos.rs` (equipado sigue equipado y el orden sobrevive a salir y
+  volver a entrar; no se mueve comerciando ni con la opción apagada ni fuera de rango; acomodar la
+  bóveda y el inventario con la bóveda abierta y depositar después); ida y vuelta del paquete en
+  `extra.rs`.
+
+## C-198 — Skills cómodos, arrastrar objetos, bóveda en grilla, cantidades rápidas y flechas en las listas
+
+Pedido del dueño: "en estadisticas la asignacion de skills funciona feo, los clicks no estan
+exactamente sobre los botones, son espacios muy chicos. La boveda deberia ser como un
+inventario grande [...] que en los mercaderes y en todos lados haya accesos rapidos a compra en
+cantidad, por ejemplo 10-100-1000". Más: flechas arriba/abajo y Enter en las listas de los
+mercaderes, la bóveda y los oficios.
+
+- **Estadísticas (clásica)**: las flechitas de la imagen (13×7) se tapan con un botón "+" de
+  20×14 lógicos (escala con la interfaz) a la derecha del número y, con puntos sin guardar en
+  ese skill, un "−" igual a la izquierda al pasar por el renglón. El área de clic es justo lo
+  dibujado (`botones_skill`, sin pisarse con el renglón vecino ni la otra columna). Shift: de a
+  10; mantener apretado repite (0,4 s y después cada 0,05 s); ruedita y clic derecho en el
+  renglón también. Test `tests_skills::botones_de_skills_grandes_y_sin_pisarse`.
+- **Arrastrar objetos** (`arrastre.rs`, generaliza el arrastre de hechizos a la barra de
+  atajos): en el inventario del HUD (clásica y nueva) se arrastra a otro slot para acomodar
+  (`MoverObjeto`, D-427; se ve al instante y el servidor confirma); un clic sin mover sigue
+  eligiendo/usando como antes. Mientras se comercia no se acomoda (aviso en consola). Las
+  casillas destino se marcan en verde; la ventana de arriba tapa a las de abajo
+  (`buscar_destino`). Nada depende de 25/36 slots: las grillas salen de `celdas_grilla(área, n,
+  lado)` con las constantes de slots.
+- **Bóveda como inventario grande (clásica)**: la ventana de la bóveda dibuja **todos** los
+  slots de la bóveda en grilla (casillas de 33 px con la cantidad en la esquina) a la izquierda
+  y el inventario en grilla a la derecha, con una ayuda abajo. Inventario → bóveda deposita,
+  bóveda → inventario retira (si hay más de uno pregunta cuántos con un cuadro chico con
+  cantidades rápidas; Shift: todo), dentro de cada grilla acomoda. Siguen los botones
+  Retirar/Depositar, el doble clic y el oro. La interfaz nueva mantiene sus listas con flechas,
+  Enter y cantidades rápidas.
+- **Cantidades rápidas** (`cantidad_rapida.rs`): botones 1 / 10 / 100 / 1000 / Máx que ponen la
+  cantidad, acotada a lo posible (`acotar`, `max_compra`: oro, stock, pila de 10.000) en:
+  comercio con NPC (una tira "Cantidad rápida:" debajo de la ventana clásica), bóveda, tirar
+  objetos y oro (oro hasta 100.000), comercio entre usuarios y herrería/carpintería/oficios
+  (1/10/100, hasta 999, sin Máx). Tests `acota_a_lo_posible`, `compra_maxima_con_el_oro`.
+- **Flechas y Enter** (`navegar.rs`): con la ventana arriba de todo, sin escribir en el chat
+  ni modales, ↑/↓ mueven la elección (con repetición y scroll para que se vea) en comercio,
+  bóveda (también ←/→ en las grillas) y oficios; Enter compra / vende / retira / deposita /
+  fabrica según la lista elegida, sin abrir el chat. Caminar con flechas queda bloqueado sólo
+  mientras una ventana de oficio está arriba.
+- Modo demo para mirar ventanas sin servidor (`COVERAO_DEMO=1`, órdenes por archivo en
+  `COVERAO_DEMO_ORDENES`: `tienda`, `boveda`, `herrero`, `carpintero`, `comercio`, `est`,
+  `skills N`, `cerrar`, `captura RUTA`), reusando el personaje inventado de `bench.rs`.
+- Tests: `arrastre::tests::*` (qué hace cada soltada, lo tapado, grillas enteras a la vista,
+  intercambiar sigue a la elegida), `navegar::tests::*`.
+
+## D-428 — El skill Comercio sube más seguido (`[compat] comercio_sube_rapido`)
+
+Pedido del dueño: "el comercio no sube al comprar o tiene una cuota muy baja". Sube, pero como
+en el VB6: `SubirSkill` una vez por compra o venta (Comercio.bas:194) con 1 en 25–50 según el
+nivel, sin importar la cantidad. Con la opción la chance de Comercio es 5 veces mayor (1 en 5–10;
+mínimo 7 porque el sorteo pide sacar un 7). El tope por nivel (`level_skill`: 3 en el nivel 1, 100
+en el 40) no cambia. Prueba: `auditoria_items::comercio_sube_mas_seguido`.
+
+## C-199 — "Guía de mi clase" dentro del juego (generada de los datos)
+
+Pedido del dueño: ver en el juego la progresión de la clase del personaje (lo mismo que
+`docs-migracion/GUIA-PROGRESION.pdf`): para su nivel y los siguientes, qué equipo comprar o
+fabricar y qué hechizos comprar, dónde y a qué precio.
+
+- **Datos, no código**: `server-rs/tools/guia_datos.py --json SALIDA` (sólo biblioteca estándar)
+  arma `Init/coverao-guia.json` con la misma lógica del PDF (`Servidor/` con `datos-editados/`
+  encima): por clase, los niveles 1 a 50 (vida, maná, tope de skills, lo mejor de cada ranura,
+  qué cambia, hechizos nuevos con su pergamino e hitos: "Primer equipo Sacro I (fabricado,
+  opcional)", "Nuevos hechizos de caza: …", "Podés enlistarte: …", ropa de facción, skills a
+  100), los objetos que nombra (ícono, nivel, tramo, golpe/defensa/RM, precio y fuentes: tienda
+  con sus ciudades, oficio con skill y materiales, facción, misión) y los hechizos (efecto, maná,
+  skill). Determinista (todo ordenado). Si se agregan objetos u hechizos a los datos, la guía
+  cambia sola con el próximo parche. `nombre_vendedor` y `version_bajos` pasaron de
+  `guia_pdf.py` a `guia_datos.py` (los usan los dos).
+- **Tienda primero, Sacro como alternativa** (aclaración del dueño): `progresion()` es ahora lo
+  mejor que se **compra** (tienda, facción o misión; lo fabricado sólo si la ranura no tiene nada
+  comprable) y la nueva `progresion_fabricada()` da, desde el nivel 30, lo mejor fabricado
+  (Sacro) cuando le gana a lo de tienda. El cliente lo muestra como "o fabricado · Sacro I" con
+  "Fabricado: Sastrería (skill 90), o comprado a un artesano"; el PDF, como filas "· o
+  fabricado". Los objetos nuevos de tienda que se agreguen para 30–40 entran solos.
+- **Pipeline**: el paso "Armar actualizaciones del cliente" corre
+  `python tools/guia_datos.py --json ../cliente-publicar/Init/coverao-guia.json` (con
+  `PYTHONHASHSEED=0`) antes de `ao-publicar armar`, así viaja en el parche firmado; si falla,
+  queda un aviso y el cliente sigue con la guía que tenía.
+- **Ventana** (`ao-client/src/guia_clase.rs`, panel oscuro, las dos interfaces): clase · nivel ·
+  raza (con < / > para mirar otras clases y "Mi clase" para volver), vida/maná/skills del nivel,
+  "Lo mejor para el nivel N" por ranura (borde verde si lo tiene equipado), y la lista por nivel
+  con los hitos y cada cosa nueva: ícono, nombre, niveles en que conviene ("niv. 30–34"), precio
+  y dónde; los hechizos marcan "ya lo sabés", el equipo "equipado" / "lo tenés". Ayuda al pasar
+  el mouse con todas las fuentes y materiales. Enano y Gnomo ven la ropa "(Bajos)" (casilla
+  "Bajos" para cambiar). ↑/↓, RePág/AvPág y la ruedita mueven la lista (las flechas no caminan
+  con la guía arriba), Inicio vuelve al nivel del personaje, Escape cierra. La clase y la raza
+  llegan con `MiniStats` (se piden al abrir si todavía no vinieron).
+- **Dónde se abre**: pestaña Menú de la clásica, botón nuevo "Guía de clase" (`menu.jpg`
+  regenerado con `assets/clasica/logo/menu_familiar.py`: ocho botones a 29 píxeles de paso,
+  `FILAS_MENU`), botón "Guía" al lado de "Salir" en la interfaz nueva, y `/GUIA`.
+- Modo demo: orden `guia CLASE RAZA NIVEL` (`bench.rs`).
+- Tests: `guia_clase::tests::guia_generada_de_los_datos` corre el generador (si hay `python3` y
+  `Servidor/`) y verifica las 18 clases, los niveles 1 a 50, que todo lo nombrado existe, que
+  hasta el 40 lo principal no es Sacro y que la alternativa fabricada es Sacro/fabricado desde el
+  30; más `filas_por_nivel_con_altos_o_bajos`, `ciudades_y_razas`,
+  `scroll_maximo_deja_ver_las_ultimas`.
+- Pendiente: regenerar `docs-migracion/GUIA-PROGRESION.pdf` con `guia_pdf.py` (con imágenes)
+  para que el PDF publicado muestre el Sacro como alternativa.
+
+## D-432 — Progresión lenta: un hechizo de caza nuevo cada 3–5 niveles (`Reemplaza=`)
+
+Pedido del dueño: *"siento que le faltan muchos entremedio, la idea es que el juego sea de
+progreso lento, que cueste subir de nivel, y eso genera que de level 12 a 40 solo haya 4 spells
+de mejoras"*; y *"que las armaduras se tengan que cambiar cada 3-5 niveles, al igual que los
+hechizos"*. La curva de experiencia no cambia. Plan completo en
+`docs-migracion/PLAN-PROGRESION-LENTA.md`.
+
+- **Escalera de caza** (`Target=2`, sólo criaturas): cada clase de magia pura tiene un hechizo
+  propio a los 16, 24, 27, 34 y 38 (Mago 103–107: Dardo de escarcha, Esfera de relámpagos,
+  Llamarada arcana, Cometa de hielo, Haz arcano; Nigromante 108–112; Druida 113–117; Clérigo
+  118–120, 129, 130; Bardo 131–135), y Paladín (149, 138, 139, 151) y Asesino (150, 140, 141,
+  152) a los 16, 25, 35 y 40. Después del 40, dos generales para todos: Estallido elemental
+  (136, nivel 43) y Furia de los elementos (137, nivel 47). Con los de antes (5, 9, 12, 20, 30)
+  queda un escalón cada 3–5 niveles de 1 a 50, cada uno con más daño y rindiendo igual o más por
+  punto de maná. A su nivel alcanzan para 15 lanzamientos o más con el maná lleno (Int 18) en las
+  clases de magia y 8 o más en las híbridas; la energía que piden se recupera entre lanzamiento y
+  lanzamiento.
+- **Pelea** (`Target=3`): uno por clase, más despacio: Lanza de hielo (142), Garra de la muerte
+  (143), Zarzas desgarradoras (144), Ira divina (145), Alarido de la sirena (146) al 25, Martillo
+  de luz (147, Paladín, 26) y Puñal de las sombras (148, Asesino, 34). Pegan más que Descarga
+  eléctrica por lanzamiento pero vacían el maná, así que la matriz de combate no cambia de
+  elección.
+- Ráfaga ígnea (94): maná 60 → 55, para que el escalón de 30 no rinda menos que el de 27.
+- **`Reemplaza=`** (clave nueva de `Hechizos.dat`, lista de índices; `ao-data` `Hechizo::reemplaza`,
+  editor `campos.rs`): al aprender un hechizo se reemplaza en su mismo lugar del libro el que
+  reemplaza (en cadena, transitivo; los otros de la cadena se borran); si ya se conoce uno que lo
+  reemplaza, no se aprende ("Ya conocés un hechizo mejor que reemplaza a éste.") y el pergamino no
+  se gasta. `ao-game` `inv.rs`: `reemplazados_por`, `aprender_reemplazando`.
+- Pergaminos 1719–1760 (nombre con la clase entre paréntesis, `CP` del resto de las clases,
+  `MinELV`, precio de $35.000 a $3.000.000), vendidos por Hechizos de Mago (47), de Nigromante (61),
+  de Druida (104), de Clérigo (154), de Bardo (157), de Paladín (156) y Generales (51, también los
+  del Asesino). Para hacer lugar (25 por vendedor): los báculos 1251, 400, 1248, 1252, 1609–1611
+  salen del 47 (siguen en las armerías) y 589, 1109, 1168 pasan del 104 al 46.
+- Gráficos y sonidos reutilizados de hechizos parecidos (sin gráficos nuevos).
+- Tests: `auditoria_hechizos.rs` (`escalera_de_caza_cada_5_niveles_hasta_50`,
+  `los_escalones_de_caza_nuevos_rinden_y_se_venden`, `los_hechizos_de_pelea_no_cambian_la_matriz`,
+  `reemplaza_apunta_a_escalones_peores`) y `mejora_hechizos.rs` (nuevo, 4 tests).
+
+## D-433 — Progresión lenta: equipo nuevo cada 3–5 niveles y Sacro intermedio
+
+Mismo pedido que D-432. Antes la tienda daba algo nuevo cada 5–6 niveles (D-413). Ahora:
+
+- **Tienda (1–40)**: 74 objetos nuevos (1615–1688, con versión para bajos de cada cuerpo): cuerpos
+  pesados (Cota de Mallas Reforzada 13, Cota de Escamas 18, Coraza de Hierro 23, Placas Pavonada
+  28, Templada 33, de la Guardia 38), livianos (Cuero Reforzado 23, Merodeador 28, Acechador 33,
+  Armadura de Sombras 38), túnicas (Novicio 9, Peregrino 23, Seda Lunar 28, Erudito 33, Sabio 38),
+  cascos (9, 16, 21, 27, 33, 38), gorros (9, 16, 21, 27, 33, 38), escudos (9, 16, 21, 27, 33, 38),
+  mazas/espadas/hachas (12, 17, 23, 28, 33, 38), dagas (9, 16, 21, 27, 33, 38), báculos (9, 16,
+  21, 27 DM +1, 33 DM +3, 38 DM +4), arcos (13, 19, 25, 31, 37) y flechas (9, 15, 21). Más las
+  versiones para bajos de la Armadura de Cuero Endurecido, la Túnica Ceremonial y la Túnica
+  Infernal (1761–1763), que no tenían. Retoques: 569 golpe máx. 20, 403 16–22, 1246 17–22, 1247
+  máx. 23, 984 18–22, 905 18–25.
+- **Cuatro NPCs nuevos en las 11 ciudades principales** (193 Armero del Gremio: armaduras, cascos
+  y gorros; 194 Sastre del Gremio: túnicas y cueros; 195 Herrero de Armas del Gremio: armas y
+  escudos; 196 Arquero del Gremio: arcos y flechas), parados al lado de los vendedores de
+  referencia (mapas 1, 20, 34, 59, 62, 112, 151, 180, 184, 194, 218).
+- **Sacro intermedio (30–50, sólo fabricado)**: 30 objetos (1689–1718): dagas (35, 40), mazas
+  (40, 45), báculos (DM +11 al 40, +12 al 45), cuerpos livianos (35, 40), pesados (38, 42),
+  túnicas (35, 45), mantos de druida (35, 40), cascos (33, 41, 46), gorro (35), escudos (38, 43,
+  47, 48), con sus versiones para bajos. Recetas en `ArmasHerrero.dat`, `ArmadurasHerrero.dat` y
+  `ObjSastre.dat` (marca `' D-433: Sacro intermedio`). Ningún NPC los vende.
+- Gráficos: todos reutilizados de objetos parecidos (no se generó ninguno; PixelLab no se usó).
+- Tests (`equipamiento.rs`): `la_tienda_mejora_cada_5_niveles_hasta_40` (antes cada 6),
+  `con_lo_fabricado_mejora_cada_5_niveles_hasta_50`,
+  `el_equipo_de_la_progresion_lenta_se_compra_o_se_fabrica`, `el_sacro_no_lo_vende_ningun_npc`,
+  `los_bajos_tambien_mejoran_la_ropa_cada_5_niveles_hasta_40`, `imprimir_escaleras` (ignorado);
+  `oficios_v09.rs`: la sastrería tiene 31 recetas (antes 22).
+- Docs: `PLAN-PROGRESION-LENTA.md` (nuevo), notas en `PLAN-EQUIPAMIENTO.md`, `PLAN-HECHIZOS.md` y
+  `AUDITORIA-HECHIZOS.md`, tablas de `PROGRESION-CLASES.md` y `GUIA-PROGRESION.pdf` regenerados.

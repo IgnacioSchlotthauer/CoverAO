@@ -2,12 +2,17 @@
 
 Pedido del dueño del juego (16/12/2026): "no entiendo cómo, habiendo mandado a revisar todos los
 hechizos, el Proyectil Mágico cueste 0 de maná. Revisá todo". Se revisaron **los 128 lugares de
-`Hechizos.dat`** (109 hechizos con sección; 102–120 no tienen sección y son lugares libres), uno
+`Hechizos.dat`** (109 hechizos con sección; 102–120 no tenían sección y eran lugares libres; desde D-426 el 102 es la Invisibilidad arcana de los magos), uno
 por uno, sobre `datos-editados/Dat/Hechizos.dat` (que pisa al de `Servidor/`).
 
 Junto con esta auditoría se armó el plan de hechizos por clase y nivel
 ([PLAN-HECHIZOS.md](PLAN-HECHIZOS.md)); algunos cambios de maná de la escalera de daño salen de
 ese plan y están marcados así.
+
+> **D-432**: se sumaron los hechizos 103–120 y 129–152 (escalones de caza por clase, dos
+> generales para después del 40 y uno de pelea por clase) con sus pergaminos 1719–1760; los
+> cubren los tests nuevos de `auditoria_hechizos.rs` y `mejora_hechizos.rs`. Ver
+> [PLAN-PROGRESION-LENTA.md](PLAN-PROGRESION-LENTA.md).
 
 ## Qué se miró en cada hechizo
 

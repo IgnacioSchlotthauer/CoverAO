@@ -129,13 +129,15 @@ impl World {
 
     /// `EfectoInvisibilidad` (General.bas:1024).
     pub fn efecto_invisibilidad(&mut self, ui: i16) {
-        let intervalo = self.data.server_ini.intervalos.intervalo_invisible;
+        // D-426: la arcana de los magos dura el doble (`invisibilidad_arcana`).
+        let intervalo = self.duracion_invisibilidad(ui);
         let u = &mut self.users[ui as usize];
         if u.counters.invisibilidad < intervalo {
             u.counters.invisibilidad += 1;
         } else {
             u.counters.invisibilidad = 0;
             u.flags.invisible = 0;
+            u.flags.invisible_arcana = false;
             if u.flags.oculto == 0 {
                 let ci = u.ch.char_index;
                 self.write_console_msg(1, ui, "Has vuelto a ser visible.", font::INFO);

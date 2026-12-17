@@ -102,6 +102,7 @@ impl App {
             Vid::Correo => self.v.correo = None,
             Vid::Amigos => self.v.amigos = None,
             Vid::Familiar => self.v.familiar = None,
+            Vid::Guia => self.v.guia = None,
             Vid::PanelGm => self.v.panel_gm = None,
         }
         self.ui.foco = None;
@@ -154,6 +155,7 @@ impl App {
             Vid::Correo => self.con_windows(App::v_correo),
             Vid::Amigos => self.con_windows(App::v_amigos),
             Vid::Familiar => self.con_windows(App::v_familiar),
+            Vid::Guia => self.v_guia(),
             Vid::PanelGm => self.con_windows(App::v_panel_gm),
         }
         if tapada {
@@ -298,13 +300,17 @@ impl App {
         self.ui.texto_ex("Tu inventario", a.x + 290.0, a.y + 30.0, 13.0, ui::C_TITULO, true);
         let l1 = r(a.x + 12.0, a.y + 48.0, 260.0, 250.0);
         let l2 = r(a.x + 288.0, a.y + 48.0, 260.0, 250.0);
+        // C-198: flechas para elegir (ver `crate::navegar`).
+        self.flechas_tienda(&mut v, npc.len(), inv.len(), ((l1.h - 4.0) / 16.0) as usize);
         if let Some((i, _)) = self.ui.lista(l1, &npc, v.sel_npc, &mut v.scroll_npc, 16.0) {
             v.sel_npc = Some(i);
             v.sel_inv = None;
+            v.teclado = false;
         }
         if let Some((i, _)) = self.ui.lista(l2, &inv, v.sel_inv, &mut v.scroll_inv, 16.0) {
             v.sel_inv = Some(i);
             v.sel_npc = None;
+            v.teclado = false;
         }
         let it = match (v.sel_npc, v.sel_inv) {
             (Some(i), _) => self.v.npc_inv.get(i).cloned(),
@@ -316,14 +322,22 @@ impl App {
         }
         let y = a.y + a.h - 70.0;
         self.ui.texto("Cantidad:", a.x + 290.0, y + 4.0, 13.0, ui::C_TEXTO);
-        self.ui.campo("com.cant", r(a.x + 360.0, y, 80.0, 22.0), &mut v.cantidad, NUMERO);
+        let enter_campo = self.ui.campo("com.cant", r(a.x + 360.0, y, 80.0, 22.0), &mut v.cantidad, NUMERO);
+        // C-198: cantidades rápidas, acotadas al oro y a lo que tiene el vendedor (o a la pila).
+        let max = match (v.sel_npc, v.sel_inv) {
+            (Some(i), _) => self.v.npc_inv.get(i).filter(|it| !it.vacio()).map(|it| crate::cantidad_rapida::max_compra(self.user.oro as i64, it.precio, it.cantidad as i64)),
+            (_, Some(i)) => self.inv.get(i).filter(|it| !it.vacio()).map(|it| it.cantidad as i64),
+            _ => None,
+        };
+        self.botones_cantidad(r(a.x + 290.0, y - 26.0, 258.0, 20.0), &mut v.cantidad, max, crate::cantidad_rapida::MAX_PILA, true);
         let n = cantidad(&v.cantidad).clamp(1, 10000) as i16;
-        if self.ui.boton_ex(r(a.x + 14.0, a.y + a.h - 38.0, 160.0, 28.0), "Comprar", v.sel_npc.is_some()) {
+        let enter = enter_campo || (v.teclado && self.flechas_para(Vid::Comercio, "com.cant") && self.enter_lista());
+        if self.ui.boton_ex(r(a.x + 14.0, a.y + a.h - 38.0, 160.0, 28.0), "Comprar", v.sel_npc.is_some()) || (enter && v.sel_npc.is_some()) {
             if let Some(i) = v.sel_npc {
                 self.enviar(C::CommerceBuy { slot: i as u8 + 1, amount: n });
             }
         }
-        if self.ui.boton_ex(r(a.x + 290.0, a.y + a.h - 38.0, 160.0, 28.0), "Vender", v.sel_inv.is_some()) {
+        if self.ui.boton_ex(r(a.x + 290.0, a.y + a.h - 38.0, 160.0, 28.0), "Vender", v.sel_inv.is_some()) || (enter && v.sel_inv.is_some()) {
             if let Some(i) = v.sel_inv {
                 self.enviar(C::CommerceSell { slot: i as u8 + 1, amount: n });
             }
@@ -359,13 +373,20 @@ impl App {
         self.ui.texto_ex("Tu inventario", a.x + 290.0, a.y + 30.0, 13.0, ui::C_TITULO, true);
         let l1 = r(a.x + 12.0, a.y + 48.0, 260.0, 240.0);
         let l2 = r(a.x + 288.0, a.y + 48.0, 260.0, 240.0);
+        // C-198: flechas para elegir; después, Enter retira o deposita.
+        let visibles = ((l1.h - 4.0) / 16.0) as usize;
+        if self.flechas_dos_listas(Vid::Banco, "ban.cant", (&mut v.sel_banco, &mut v.scroll_banco, banco.len()), (&mut v.sel_inv, &mut v.scroll_inv, inv.len()), visibles) {
+            v.teclado = true;
+        }
         if let Some((i, _)) = self.ui.lista(l1, &banco, v.sel_banco, &mut v.scroll_banco, 16.0) {
             v.sel_banco = Some(i);
             v.sel_inv = None;
+            v.teclado = false;
         }
         if let Some((i, _)) = self.ui.lista(l2, &inv, v.sel_inv, &mut v.scroll_inv, 16.0) {
             v.sel_inv = Some(i);
             v.sel_banco = None;
+            v.teclado = false;
         }
         let it = match (v.sel_banco, v.sel_inv) {
             (Some(i), _) => self.banco.get(i).cloned(),
@@ -378,14 +399,22 @@ impl App {
         let y = a.y + 340.0;
         self.ui.texto("Cantidad:", a.x + 290.0, y + 4.0, 13.0, ui::C_TEXTO);
         self.ui.campo("ban.cant", r(a.x + 360.0, y, 80.0, 22.0), &mut v.cantidad, NUMERO);
+        // C-198: cantidades rápidas (hasta la pila elegida).
+        let max = match (v.sel_banco, v.sel_inv) {
+            (Some(i), _) => self.banco.get(i).filter(|it| !it.vacio()).map(|it| it.cantidad as i64),
+            (_, Some(i)) => self.inv.get(i).filter(|it| !it.vacio()).map(|it| it.cantidad as i64),
+            _ => None,
+        };
+        self.botones_cantidad(r(a.x + 290.0, y - 26.0, 258.0, 20.0), &mut v.cantidad, max, crate::cantidad_rapida::MAX_PILA, true);
         let n = cantidad(&v.cantidad).clamp(1, 10000) as i16;
         let yb = a.y + a.h - 76.0;
-        if self.ui.boton_ex(r(a.x + 14.0, yb, 160.0, 26.0), "Retirar", v.sel_banco.is_some()) {
+        let enter = v.teclado && self.flechas_para(Vid::Banco, "ban.cant") && self.enter_lista();
+        if self.ui.boton_ex(r(a.x + 14.0, yb, 160.0, 26.0), "Retirar", v.sel_banco.is_some()) || (enter && v.sel_banco.is_some()) {
             if let Some(i) = v.sel_banco {
                 self.enviar(C::BankExtractItem { slot: i as u8 + 1, amount: n });
             }
         }
-        if self.ui.boton_ex(r(a.x + 290.0, yb, 160.0, 26.0), "Depositar", v.sel_inv.is_some()) {
+        if self.ui.boton_ex(r(a.x + 290.0, yb, 160.0, 26.0), "Depositar", v.sel_inv.is_some()) || (enter && v.sel_inv.is_some()) {
             if let Some(i) = v.sel_inv {
                 self.enviar(C::BankDeposit { slot: i as u8 + 1, amount: n });
             }
@@ -424,12 +453,15 @@ impl App {
         let Some(mut v) = self.v.comercio_usu.take() else { return };
         let inv: Vec<String> = self.inv.iter().map(|i| texto_item(i, false)).collect();
         self.ui.texto_ex("Tu inventario", a.x + 14.0, a.y + 30.0, 13.0, ui::C_TITULO, true);
-        let l = r(a.x + 12.0, a.y + 48.0, 230.0, 240.0);
+        let l = r(a.x + 12.0, a.y + 48.0, 230.0, 214.0);
         if let Some((i, _)) = self.ui.lista(l, &inv, v.sel_inv, &mut v.scroll, 16.0) {
             v.sel_inv = Some(i);
         }
         self.ui.texto("Cantidad:", a.x + 14.0, a.y + 298.0, 13.0, ui::C_TEXTO);
         self.ui.campo("cu.cant", r(a.x + 84.0, a.y + 294.0, 80.0, 22.0), &mut v.cantidad, NUMERO);
+        // C-198: cantidades rápidas (hasta la pila elegida).
+        let max = v.sel_inv.and_then(|i| self.inv.get(i)).filter(|it| !it.vacio()).map(|it| it.cantidad as i64);
+        self.botones_cantidad(r(a.x + 12.0, a.y + 268.0, 230.0, 20.0), &mut v.cantidad, max, crate::cantidad_rapida::MAX_PILA, true);
         let n = cantidad(&v.cantidad).max(1);
         if self.ui.boton_ex(r(a.x + 12.0, a.y + 324.0, 110.0, 24.0), "Ofrecer ítem", v.sel_inv.is_some()) {
             if let Some(i) = v.sel_inv {
@@ -929,30 +961,34 @@ impl App {
     // ------------------------------------------------------------------ Diálogos
 
     fn v_cantidad(&mut self) {
+        if matches!(self.v.cantidad, Some((Cantidad::Depositar(_) | Cantidad::Retirar(_), _))) {
+            self.v_cantidad_boveda();
+            return;
+        }
         let Some((que, mut t)) = self.v.cantidad.take() else { return };
-        let a = r(300.0, 220.0, 200.0, 130.0);
+        let a = r(290.0, 210.0, 220.0, 156.0);
         self.zonas.push(a);
         self.ui.panel(a);
         let titulo = match &que {
-            Cantidad::Tirar(_) => "¿Cuántos tirás?",
             Cantidad::TirarOro => "¿Cuánto oro tirás?",
+            _ => "¿Cuántos tirás?",
         };
         self.ui.texto_ex(titulo, a.x + 12.0, a.y + 10.0, 13.0, ui::C_TITULO, true);
         self.ui.foco = Some(ui::id("cantidad"));
         let enter = self.ui.campo("cantidad", r(a.x + 12.0, a.y + 34.0, a.w - 24.0, 24.0), &mut t, NUMERO);
-        let max = match &que {
-            Cantidad::Tirar(s) => self.inv.get(*s as usize - 1).map(|i| i.cantidad).unwrap_or(0),
-            Cantidad::TirarOro => self.user.oro,
-        };
+        let max = self.max_cantidad(&que);
+        // C-198: botones rápidos.
+        let techo = if matches!(que, Cantidad::TirarOro) { 100_000 } else { crate::cantidad_rapida::MAX_PILA };
+        self.botones_cantidad(r(a.x + 12.0, a.y + 64.0, a.w - 24.0, 20.0), &mut t, Some(max as i64), techo, true);
         let mut enviar = enter;
-        if self.ui.boton(r(a.x + 12.0, a.y + 66.0, 84.0, 24.0), "Tirar") {
+        if self.ui.boton(r(a.x + 12.0, a.y + 92.0, 94.0, 24.0), "Tirar") {
             enviar = true;
         }
-        if self.ui.boton(r(a.x + 104.0, a.y + 66.0, 84.0, 24.0), "Todo") {
+        if self.ui.boton(r(a.x + 114.0, a.y + 92.0, 94.0, 24.0), "Todo") {
             t = max.to_string();
             enviar = true;
         }
-        let cancelar = self.ui.boton(r(a.x + 12.0, a.y + 96.0, 176.0, 24.0), "Cancelar") || self.ui.escape;
+        let cancelar = self.ui.boton(r(a.x + 12.0, a.y + 122.0, 196.0, 24.0), "Cancelar") || self.ui.escape;
         if cancelar {
             self.ui.foco = None;
             self.ui.escape = false;
@@ -960,12 +996,7 @@ impl App {
         }
         if enviar {
             let n = cantidad(&t).clamp(0, max.max(0));
-            if n > 0 {
-                match que {
-                    Cantidad::Tirar(s) => self.enviar(C::Drop { slot: s, amount: n }),
-                    Cantidad::TirarOro => self.enviar(C::Drop { slot: FLAGORO, amount: n }),
-                }
-            }
+            self.hacer_cantidad(&que, n);
             self.ui.foco = None;
             return;
         }

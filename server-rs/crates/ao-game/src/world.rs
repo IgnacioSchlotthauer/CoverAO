@@ -396,6 +396,16 @@ pub struct GameOptions {
     /// D-425: la runa se usa en cualquier ciudad (también las de otra facción) si no hubo
     /// combate en los últimos 10 s; fuera de las ciudades sigue sin funcionar (vivo).
     pub runa_cualquier_ciudad: bool,
+    /// D-428: el skill Comercio sube 5 veces más seguido al comprar o vender.
+    pub comercio_sube_rapido: bool,
+    /// D-426: invisibilidad arcana de los magos (`InvisibilidadArcana`): se lanza sola sobre uno
+    /// mismo al elegirla (`AutoLanzar`), dura el doble y no se rompe al lanzar hechizos. La
+    /// invisibilidad común se rompe al lanzar un hechizo y cualquiera al golpear o disparar
+    /// (como el `UsuarioAtacaNpc` de V0.9). El VB6 no deja de ser invisible por atacar.
+    pub invisibilidad_arcana: bool,
+    /// D-427: el cliente nuevo acomoda el inventario y la bóveda arrastrando objetos
+    /// ([`ao_protocol::PaqueteExtraCliente::MoverObjeto`]). El VB6 no lo tiene.
+    pub mover_objetos: bool,
     /// D-286: montado, entrar a una baldosa techada (`Trigger >= 20`) o a un mapa `Zona=DUNGEON`
     /// baja de la montura, como `MoveUserChar` de V0.9. El VB6 deja andar montado bajo techo.
     pub desmontar_automatico: bool,
@@ -535,6 +545,9 @@ impl Default for GameOptions {
             control_velocidad: false,
             velocidad_staff: false,
             runa_cualquier_ciudad: false,
+            comercio_sube_rapido: false,
+            invisibilidad_arcana: false,
+            mover_objetos: false,
             desmontar_automatico: false,
             combate_sincronizado: false,
             errores_combate: false,

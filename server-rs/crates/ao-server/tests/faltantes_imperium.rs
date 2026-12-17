@@ -528,7 +528,7 @@ fn hechizos_sin_pergamino_estan_justificados() {
     let s = Srv::nuevo("");
     let d = &s.w.data;
     let ini = d.npcs_dat.as_ref().unwrap();
-    // Ningún NPC tira un hechizo vacío (102-120 no existen).
+    // Ningún NPC tira un hechizo vacío (103-120 no existen).
     for i in 1..=s.w.last_npc {
         let n = &s.w.npcs[i as usize];
         if !n.flags.npc_active {

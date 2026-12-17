@@ -9,9 +9,10 @@
 //!
 //! Al publicar el parche del cliente, `ao-publicar graficos-nuevos` copia los `.bmp` y agrega
 //! los registros al final de `Init/graficos.ind` y `Init/minimap.dat` de la carpeta que se
-//! publica ([`aplicar`]). Los números de gráfico nuevos son siempre mayores que el último de
-//! `graficos.ind`, así el orden de `minimap.dat` (un color por gráfico existente, en orden) se
-//! mantiene agregando al final. Formato de `graficos.ind`: `LoadGrhData`
+//! publica ([`aplicar`]). Un número de gráfico nuevo va después del último de `graficos.ind` o
+//! en un hueco (un número que el cliente no usa: hay unos 6000 libres debajo del 32013, y
+//! después del 32731 quedan muy pocos); `minimap.dat` (un color por gráfico existente, en orden
+//! de número) se rearma en orden. Formato de `graficos.ind`: `LoadGrhData`
 //! (`Cliente/Codigo/Modules/modLoadData.bas`): 10 bytes de cabecera y registros
 //! `grh, cuadros(=1), archivo, x, y, ancho, alto` (Integers) hasta el final del archivo. D-133.
 //!
@@ -26,6 +27,13 @@
 //!
 //! Los cuerpos y cascos nuevos tienen que seguir al último del cliente sin huecos (el `.ind`
 //! guarda sólo la cantidad).
+//!
+//! Prueba de PixelLab: también efectos y armas en la mano.
+//!
+//! * `cliente-editado/fxs-nuevos.txt` ([`LISTA_FXS`]): `fx=animacion,offsetX,offsetY ; nombre`,
+//!   al final de `Init/fxs.ind` (el `FXgrh` de `Hechizos.dat`);
+//! * `cliente-editado/armas-nuevas.txt` ([`LISTA_ARMAS`]): `arma=norte,este,sur,oeste ; nombre`,
+//!   secciones `[ARMAn]` al final de `Init/armas.dat` (el `Anim` de un arma en `obj.dat`).
 
 use std::path::Path;
 
@@ -35,6 +43,18 @@ pub const LISTA: &str = "graficos-nuevos.txt";
 pub const LISTA_CUERPOS: &str = "cuerpos-nuevos.txt";
 /// Cascos nuevos (`Init/Cascos.ind`), dentro de `cliente-editado/`.
 pub const LISTA_CASCOS: &str = "cascos-nuevos.txt";
+/// Efectos nuevos (`Init/fxs.ind`), dentro de `cliente-editado/`.
+pub const LISTA_FXS: &str = "fxs-nuevos.txt";
+/// Animaciones de armas nuevas (`Init/armas.dat`), dentro de `cliente-editado/`.
+pub const LISTA_ARMAS: &str = "armas-nuevas.txt";
+
+/// Las listas de registros de `.ind` binarios: lista, archivo del cliente, valores por registro
+/// y cuántos de ellos (los primeros) son gráficos.
+pub const LISTAS_IND: [(&str, &str, usize, usize); 3] = [
+    (LISTA_CUERPOS, "Init/personajes.ind", 6, 4),
+    (LISTA_CASCOS, "Init/Cascos.ind", 4, 4),
+    (LISTA_FXS, "Init/fxs.ind", 3, 1),
+];
 
 /// Máximo número de gráfico y de archivo: en `graficos.ind` y en `GrhIndex` de `obj.dat` son
 /// `Integer` de VB6.
@@ -185,9 +205,9 @@ pub fn numeros_en_ind(b: &[u8]) -> (Vec<i32>, usize) {
     (out, fin)
 }
 
-/// Agrega los gráficos nuevos al final de `graficos.ind` y sus colores al final de
-/// `minimap.dat`. Falla si alguno no es mayor que el último gráfico que ya está (sería un
-/// número repetido o rompería el orden del minimapa).
+/// Agrega los gráficos nuevos al final de `graficos.ind` (el cliente los ubica por número, no
+/// por orden) y sus colores a `minimap.dat`, que se rearma en orden de número. Un número nuevo
+/// puede ir en un hueco o después del último; falla si el cliente ya lo tiene.
 pub fn agregar(ind: &[u8], minimapa: &[u8], nuevos: &[GrhNuevo]) -> Result<(Vec<u8>, Vec<u8>), String> {
     let (nums, fin) = numeros_en_ind(ind);
     let max = nums.iter().copied().max().unwrap_or(0);
@@ -200,12 +220,21 @@ pub fn agregar(ind: &[u8], minimapa: &[u8], nuevos: &[GrhNuevo]) -> Result<(Vec<
     mm.truncate(nums.len() * 4);
     mm.resize(nums.len() * 4, 0);
     let existentes: std::collections::HashSet<i32> = nums.iter().copied().collect();
-    let mut ultimo = max;
+    // Color de cada gráfico existente: el i-ésimo color es el del i-ésimo número, en orden.
+    let mut orden = nums.clone();
+    orden.sort_unstable();
+    let mut colores: std::collections::BTreeMap<i32, [u8; 4]> = orden
+        .iter()
+        .zip(mm.chunks_exact(4))
+        .map(|(&g, c)| (g, [c[0], c[1], c[2], c[3]]))
+        .collect();
+    let mut ultimo = 0;
     for g in nuevos {
-        if g.grh <= ultimo {
+        if g.grh <= ultimo || existentes.contains(&g.grh) {
             return Err(format!(
-                "el gráfico nuevo {} ({}) choca con los del cliente (el último es {max}); \
-                 volvé a subir la imagen con el editor de datos para que tome otro número",
+                "el gráfico nuevo {} ({}) choca con los del cliente (ya existe o está repetido; \
+                 el último es {max}); volvé a subir la imagen con el editor de datos para que tome \
+                 otro número",
                 g.grh, g.nombre
             ));
         }
@@ -230,8 +259,9 @@ pub fn agregar(ind: &[u8], minimapa: &[u8], nuevos: &[GrhNuevo]) -> Result<(Vec<
                 ind.extend_from_slice(&(x as i16).to_le_bytes());
             }
         }
-        mm.extend_from_slice(&g.color.to_le_bytes());
+        colores.insert(g.grh, g.color.to_le_bytes());
     }
+    let mm = colores.into_values().flatten().collect();
     Ok((ind, mm))
 }
 
@@ -249,12 +279,9 @@ pub fn aplicar(cliente: &Path, nuevos: &Path) -> Result<usize, String> {
         Some(t) => aplicar_graficos(cliente, nuevos, &t)?,
         None => 0,
     };
-    for (lista, ind, ancho) in [
-        (LISTA_CUERPOS, "Init/personajes.ind", 6),
-        (LISTA_CASCOS, "Init/Cascos.ind", 4),
-    ] {
+    for (lista, ind, ancho, graficos) in LISTAS_IND {
         let Some(t) = leer_texto(lista) else { continue };
-        let regs = leer_lista_ind(&t, lista, ancho)?;
+        let regs = leer_lista_ind_con(&t, lista, ancho, graficos)?;
         if regs.is_empty() {
             continue;
         }
@@ -264,7 +291,58 @@ pub fn aplicar(cliente: &Path, nuevos: &Path) -> Result<usize, String> {
         std::fs::write(&p, b).map_err(|e| format!("{}: {e}", p.display()))?;
         total += regs.len();
     }
+    if let Some(t) = leer_texto(LISTA_ARMAS) {
+        let regs = leer_lista_ind(&t, LISTA_ARMAS, 4)?;
+        if !regs.is_empty() {
+            let p = crate::buscar(cliente, "Init/armas.dat");
+            let b = std::fs::read(&p).map_err(|e| format!("{}: {e}", p.display()))?;
+            let b = agregar_anims_dat(&b, "ARMA", "NumArmas", &regs).map_err(|e| format!("{LISTA_ARMAS}: {e}"))?;
+            std::fs::write(&p, b).map_err(|e| format!("{}: {e}", p.display()))?;
+            total += regs.len();
+        }
+    }
     Ok(total)
+}
+
+/// Agrega secciones `[{prefijo}n]` con `Dir1..Dir4` al final de `armas.dat` o `escudos.dat`
+/// (texto) y actualiza `{total}` en `[INIT]`. Los números tienen que seguir al último sin
+/// huecos. Trabaja sobre los bytes: el resto del archivo (en cp1252) queda igual.
+pub fn agregar_anims_dat(b: &[u8], prefijo: &str, total: &str, nuevos: &[IndNuevo]) -> Result<Vec<u8>, String> {
+    let texto = vb6compat::encoding::decode_text_file(b);
+    let n = crate::indices::leer_anims_dat(&texto, prefijo, total).len().saturating_sub(1);
+    // La línea `total=` (sin distinguir mayúsculas) y dónde está su número.
+    let clave = format!("{}=", total.to_ascii_lowercase());
+    let bajo = b.to_ascii_lowercase();
+    let ini = bajo
+        .windows(clave.len())
+        .position(|w| w == clave.as_bytes())
+        .ok_or_else(|| format!("no tiene {total}="))?
+        + clave.len();
+    let fin = ini + b[ini..].iter().take_while(|c| c.is_ascii_digit() || **c == b' ').count();
+    let mut siguiente = n + 1;
+    let mut cola = Vec::new();
+    if !b.ends_with(b"\n") {
+        cola.extend_from_slice(b"\r\n");
+    }
+    for r in nuevos {
+        if r.num as usize != siguiente {
+            return Err(format!(
+                "el número {} ({}) no sigue al último del cliente ({n}); tiene que ser {siguiente}",
+                r.num, r.nombre
+            ));
+        }
+        let nombre: String = r.nombre.chars().filter(|c| c.is_ascii() && !c.is_ascii_control()).collect();
+        cola.extend_from_slice(format!("\r\n'{}\r\n[{prefijo}{}]\r\n", nombre.trim(), r.num).as_bytes());
+        for (d, g) in r.valores.iter().enumerate() {
+            cola.extend_from_slice(format!("Dir{}={g}\r\n", d + 1).as_bytes());
+        }
+        siguiente += 1;
+    }
+    let mut out = b[..ini].to_vec();
+    out.extend_from_slice((siguiente - 1).to_string().as_bytes());
+    out.extend_from_slice(&b[fin..]);
+    out.extend_from_slice(&cola);
+    Ok(out)
 }
 
 fn aplicar_graficos(cliente: &Path, nuevos: &Path, texto: &str) -> Result<usize, String> {
@@ -312,8 +390,14 @@ pub struct IndNuevo {
     pub nombre: String,
 }
 
-/// Lee una lista de cuerpos (`ancho` 6) o cascos (`ancho` 4). Ordenada por número.
+/// Lee una lista de cuerpos (`ancho` 6), cascos o armas (`ancho` 4). Ordenada por número.
 pub fn leer_lista_ind(texto: &str, lista: &str, ancho: usize) -> Result<Vec<IndNuevo>, String> {
+    leer_lista_ind_con(texto, lista, ancho, 4)
+}
+
+/// Como [`leer_lista_ind`], con `graficos` = cuántos valores (los primeros) son gráficos y
+/// tienen que ser positivos (1 en los efectos: después van los desplazamientos).
+pub fn leer_lista_ind_con(texto: &str, lista: &str, ancho: usize, graficos: usize) -> Result<Vec<IndNuevo>, String> {
     let mut v = Vec::new();
     for (i, l) in texto.lines().enumerate() {
         let l = l.trim();
@@ -332,7 +416,10 @@ pub fn leer_lista_ind(texto: &str, lista: &str, ancho: usize) -> Result<Vec<IndN
             .map(|x| x.trim().parse::<i16>())
             .collect::<Result<_, _>>()
             .map_err(|_| mal())?;
-        if valores.len() != ancho || !(1..=MAXIMO).contains(&num) || valores[..4].iter().any(|&g| g <= 0) {
+        if valores.len() != ancho
+            || !(1..=MAXIMO).contains(&num)
+            || valores[..graficos.min(ancho)].iter().any(|&g| g <= 0)
+        {
             return Err(mal());
         }
         v.push(IndNuevo { num, valores, nombre });
@@ -451,9 +538,40 @@ mod tests {
         let gr = crate::indices::Graficos::leer(&ind2);
         let x = gr.get(8).unwrap();
         assert_eq!((x.archivo, x.ancho, x.alto), (9, 32, 32));
-        // Un número que no es mayor que el último choca.
-        let mal = GrhNuevo { grh: 7, ..g };
+        // Un número que ya existe choca.
+        let mal = GrhNuevo { grh: 7, ..g.clone() };
         assert!(agregar(&ind, &mm, &[mal]).is_err());
+        // Uno en un hueco entra, y el minimapa queda en orden de número.
+        let hueco = GrhNuevo { grh: 4, color: 9, ..g };
+        let (ind3, mm3) = agregar(&ind, &mm, &[hueco]).unwrap();
+        assert_eq!(mm3, vec![1, 0, 0, 0, 9, 0, 0, 0, 2, 0, 0, 0]);
+        let mut gr = crate::indices::Graficos::leer(&ind3);
+        gr.leer_minimapa(&mm3);
+        assert_eq!((gr.minimapa[1], gr.minimapa[4], gr.minimapa[7]), (1, 9, 2));
+    }
+
+    #[test]
+    fn efectos_y_armas() {
+        let fx = leer_lista_ind_con("2=12,0,-15 ; hielo\n", LISTA_FXS, 3, 1).unwrap();
+        let mut b = vec![0u8; 263];
+        b.extend_from_slice(&1i16.to_le_bytes());
+        b.extend_from_slice(&[5, 0, 0, 0, 30, 0]);
+        let fxs = crate::indices::leer_fxs(&agregar_ind(&b, 3, &fx).unwrap());
+        assert_eq!(fxs[2].animacion, 12);
+        assert_eq!(fxs[2].offset_y, -15);
+        assert!(leer_lista_ind_con("2=0,0,0", LISTA_FXS, 3, 1).is_err());
+
+        let dat = "[INIT]\r\nNumArmas=2\r\n\r\n'Espada\r\n[Arma1]\r\nDir1=4 'norte\r\nDir2=5\r\nDir3=6\r\nDir4=7\r\n[ARMA2]\r\nDir1=1\r\n*** fin";
+        let a = leer_lista_ind("3=10,11,12,13 ; Espada Glacial\n", LISTA_ARMAS, 4).unwrap();
+        let out = agregar_anims_dat(dat.as_bytes(), "ARMA", "NumArmas", &a).unwrap();
+        let t = String::from_utf8(out).unwrap();
+        let armas = crate::indices::leer_anims_dat(&t, "ARMA", "NumArmas");
+        assert_eq!(armas.len(), 4);
+        assert_eq!(armas[1], [4, 5, 6, 7]);
+        assert_eq!(armas[3], [10, 11, 12, 13]);
+        assert!(t.contains("NumArmas=3\r\n"));
+        let hueco = leer_lista_ind("4=10,11,12,13", LISTA_ARMAS, 4).unwrap();
+        assert!(agregar_anims_dat(dat.as_bytes(), "ARMA", "NumArmas", &hueco).is_err());
     }
 
     #[test]
@@ -510,14 +628,25 @@ mod tests {
                 assert!(ed.join(format!("Graficos/{}.bmp", g.archivo)).is_file(), "{}", g.archivo);
             }
         }
-        for (lista, ind, ancho) in [(LISTA_CUERPOS, "Init/personajes.ind", 6), (LISTA_CASCOS, "Init/Cascos.ind", 4)] {
+        for (lista, ind, ancho, graficos) in LISTAS_IND {
             let Ok(t) = std::fs::read(ed.join(lista)) else { continue };
-            let regs = leer_lista_ind(&vb6compat::encoding::decode_text_file(&t), lista, ancho).unwrap();
+            let regs = leer_lista_ind_con(&vb6compat::encoding::decode_text_file(&t), lista, ancho, graficos).unwrap();
             let b = agregar_ind(&std::fs::read(crate::buscar(&cli, ind)).unwrap(), ancho, &regs).unwrap();
             let todos = crate::recursos::leer_ind(&b, ancho);
             for r in &regs {
-                for &g in &todos[r.num as usize][..4] {
+                for &g in &todos[r.num as usize][..graficos] {
                     assert!(gr.get(g as i32).is_some(), "{lista} {}: gráfico {g}", r.num);
+                }
+            }
+        }
+        if let Ok(t) = std::fs::read(ed.join(LISTA_ARMAS)) {
+            let regs = leer_lista_ind(&vb6compat::encoding::decode_text_file(&t), LISTA_ARMAS, 4).unwrap();
+            let b = std::fs::read(crate::buscar(&cli, "Init/armas.dat")).unwrap();
+            let b = agregar_anims_dat(&b, "ARMA", "NumArmas", &regs).unwrap();
+            let armas = crate::indices::leer_anims_dat(&vb6compat::encoding::decode_text_file(&b), "ARMA", "NumArmas");
+            for r in &regs {
+                for &g in &armas[r.num as usize] {
+                    assert!(gr.get(g as i32).is_some(), "{LISTA_ARMAS} {}: gráfico {g}", r.num);
                 }
             }
         }

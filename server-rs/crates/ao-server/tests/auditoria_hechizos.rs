@@ -208,7 +208,7 @@ fn pergaminos_apuntan_a_hechizos_existentes() {
         assert!(sp.tipo > 0, "hechizo {h} {}: sin Tipo", sp.nombre);
         assert!(sp.mana_requerido > 0, "hechizo {h} {} se vende y no cuesta maná", sp.nombre);
     }
-    // Todos los hechizos con nombre tienen Target (102-120 no tienen sección: lugares libres).
+    // Todos los hechizos con nombre tienen Target (el 102 es la Invisibilidad arcana, D-426; 103-120 y 129-152 son los escalones de la progresión lenta, D-432).
     for (i, h) in hechizos(&w) {
         if !vacio(&h) {
             assert!((1..=4).contains(&h.target), "hechizo {i} {}: Target={}", h.nombre, h.target);
@@ -400,4 +400,243 @@ fn plan_de_caza_alcanza_ocho_lanzamientos() {
         assert!(niveles.windows(2).all(|x| x[1] - x[0] <= 5), "{clase}: {niveles:?}");
         assert_eq!(*niveles.last().unwrap(), 50);
     }
+}
+
+// ------------------------------------------------------------------ D-432: progresión lenta
+
+/// Clases que lanzan hechizos de daño: las de magia y las híbridas con maná.
+const PUROS: [u8; 5] = [class::MAGO, class::CLERIGO, class::DRUIDA, class::BARDO, class::NIGROMANTE];
+const HIBRIDOS: [u8; 2] = [class::PALADIN, class::ASESINO];
+
+/// Lanzamientos con el maná lleno para que un hechizo cuente como "de caza" (sostenible): 8 para
+/// las clases de magia (lo de `plan_de_caza_alcanza_ocho_lanzamientos`) y 7 para las híbridas,
+/// que tienen la mitad de maná y pelean también con el arma.
+fn umbral(clase: u8) -> i32 {
+    if HIBRIDOS.contains(&clase) {
+        7
+    } else {
+        8
+    }
+}
+
+/// NPCs que comercian y están en alguna ciudad principal (mapa ⇒ número de NPC).
+fn vendedores_en_ciudades(w: &World) -> BTreeSet<i16> {
+    const CIUDADES: [i16; 11] = [1, 34, 59, 151, 20, 194, 112, 184, 218, 62, 180];
+    (1..=w.last_npc)
+        .map(|i| &w.npcs[i as usize])
+        .filter(|n| n.flags.npc_active && n.comercia == 1 && CIUDADES.contains(&n.pos.map))
+        .map(|n| n.numero)
+        .collect()
+}
+
+/// Energía que se recupera en promedio entre dos lanzamientos (1,4 s), como en
+/// `plan_de_caza_alcanza_ocho_lanzamientos`.
+fn recupera(w: &World, clase: u8, nivel: u8) -> f64 {
+    let iv_sta = w.data.server_ini.intervalos.stamina_intervalo_sin_descansar as f64;
+    let sta = energia_max(clase, nivel) as f64;
+    1400.0 / ((iv_sta + 1.0) * 40.0) * (1.0 + (sta * 0.05).floor().max(1.0)) / 2.0
+}
+
+/// Escalera de caza de la clase: (nivel, hechizo, daño promedio, daño por maná) cada vez que
+/// aparece un hechizo de daño que hace más daño que lo anterior y que la clase puede comprar
+/// en una ciudad, lanzar con el skill del nivel y sostener (`umbral` lanzamientos con el maná
+/// lleno y la energía que pide se recupera entre lanzamiento y lanzamiento).
+fn escalera_de_caza(w: &World, clase: u8) -> Vec<(u8, i32, f64, f64)> {
+    let perg = pergaminos(w);
+    let vende = ventas(w);
+    let en_ciudad = vendedores_en_ciudades(w);
+    let mut entradas: Vec<(u8, i32, f64, f64)> = Vec::new();
+    for (h, sp) in hechizos(w) {
+        if sp.sube_h_p != 2 || sp.tipo != 1 || !(sp.target == 2 || sp.target == 3) || sp.mana_requerido <= 0 {
+            continue;
+        }
+        let Some(nivel_perg) = perg.get(&(h as i16)).and_then(|v| {
+            v.iter()
+                .filter(|(oi, o)| {
+                    !o.clase_prohibida_v09.contains(&clase) && vende.get(oi).is_some_and(|s| s.iter().any(|n| en_ciudad.contains(n)))
+                })
+                .map(|(_, o)| o.min_elv.max(1))
+                .min()
+        }) else {
+            continue;
+        };
+        let entrada = (nivel_perg..=50).find(|&n| {
+            level_skill(n) >= sp.min_skill
+                && mana_max(clase, n) / sp.mana_requerido as i32 >= umbral(clase)
+                && sp.sta_requerido as f64 <= recupera(w, clase, n) + 0.5
+        });
+        if let Some(n) = entrada {
+            let prom = (sp.min_h_p + sp.max_h_p) as f64 / 2.0;
+            entradas.push((n, h, prom, prom / sp.mana_requerido as f64));
+        }
+    }
+    let mut out: Vec<(u8, i32, f64, f64)> = Vec::new();
+    for nivel in 1..=50u8 {
+        let mejor = entradas.iter().filter(|e| e.0 == nivel).fold(None::<&(u8, i32, f64, f64)>, |a, b| match a {
+            Some(x) if x.2 >= b.2 => Some(x),
+            _ => Some(b),
+        });
+        if let Some(&e) = mejor {
+            if out.last().map_or(true, |u| e.2 > u.2) {
+                out.push(e);
+            }
+        }
+    }
+    out
+}
+
+/// Pedido del dueño (D-432): "la idea es que el juego sea de progreso lento... de level 12 a 40
+/// solo hay 4 spells de mejoras"; y "que las armaduras se tengan que cambiar cada 3-5 niveles, al
+/// igual que los hechizos". Cada clase con maná sube su hechizo de caza (uno que hace más daño,
+/// sostenible a ese nivel) cada 5 niveles o menos de 1 a 50 (el Paladín, sin maná al nacer,
+/// desde el 16), y cada escalón rinde igual o más por punto de maná que el anterior.
+#[test]
+fn escalera_de_caza_cada_5_niveles_hasta_50() {
+    let w = mundo();
+    let mut mal = Vec::new();
+    for clase in PUROS.into_iter().chain(HIBRIDOS) {
+        let e = escalera_de_caza(&w, clase);
+        let lista: Vec<String> = e.iter().map(|(n, h, p, d)| format!("{n}:{h}({p}, {d:.2}/maná)")).collect();
+        let primero = if clase == class::PALADIN { 16 } else { 1 };
+        let mut antes = e.first().map_or(50, |x| x.0);
+        if antes > primero {
+            mal.push(format!("clase {clase}: el primer hechizo de caza llega a nivel {antes} | {}", lista.join(" ")));
+        }
+        for x in &e {
+            if x.0 - antes > 5 {
+                mal.push(format!("clase {clase}: hueco {antes}→{} | {}", x.0, lista.join(" ")));
+            }
+            antes = x.0;
+        }
+        if 50 - antes > 5 {
+            mal.push(format!("clase {clase}: la escalera termina en {antes} | {}", lista.join(" ")));
+        }
+        // Después del 40 todavía hay dos escalones (el juego es lento: del 40 al 50 se tarda).
+        if e.iter().filter(|x| x.0 > 40).count() < 2 {
+            mal.push(format!("clase {clase}: menos de 2 escalones después del 40 | {}", lista.join(" ")));
+        }
+        for par in e.windows(2) {
+            if par[1].3 + 1e-9 < par[0].3 {
+                mal.push(format!("clase {clase}: {} rinde menos por maná que {} | {}", par[1].1, par[0].1, lista.join(" ")));
+            }
+        }
+    }
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// Escalones de caza de clase de D-432 (sólo criaturas).
+const CAZA_D428: [i32; 33] = [
+    103, 104, 105, 106, 107, 108, 109, 110, 111, 112, 113, 114, 115, 116, 117, 118, 119, 120, 129, 130, 131, 132, 133,
+    134, 135, 138, 139, 140, 141, 149, 150, 151, 152,
+];
+/// Escalones generales de D-432 (Hechizos Generales, después del 40).
+const GENERALES_D428: [i32; 2] = [136, 137];
+/// Hechizos de pelea de D-432 (también a usuarios).
+const PELEA_D428: [i32; 7] = [142, 143, 144, 145, 146, 147, 148];
+
+/// Los escalones de caza nuevos no dejan sin maná: a su nivel (el del pergamino) alcanzan para 15
+/// lanzamientos o más a las clases de magia y 8 o más a las híbridas (con el maná lleno, Int 18),
+/// la energía que piden se recupera entre lanzamiento y lanzamiento, sólo dañan criaturas, se
+/// lanzan con el skill de su nivel y su pergamino lo vende un NPC de una ciudad principal.
+#[test]
+fn los_escalones_de_caza_nuevos_rinden_y_se_venden() {
+    let w = mundo();
+    let perg = pergaminos(&w);
+    let vende = ventas(&w);
+    let en_ciudad = vendedores_en_ciudades(&w);
+    let mut mal = Vec::new();
+    for h in CAZA_D428.into_iter().chain(GENERALES_D428) {
+        let sp = w.data.spells.get(h).unwrap();
+        if sp.target != 2 || sp.sube_h_p != 2 {
+            mal.push(format!("{h} {}: no es de caza (Target {}, SubeHP {})", sp.nombre, sp.target, sp.sube_h_p));
+        }
+        let Some(v) = perg.get(&(h as i16)) else {
+            mal.push(format!("{h} {}: sin pergamino", sp.nombre));
+            continue;
+        };
+        for (oi, o) in v {
+            if !vende.get(oi).is_some_and(|s| s.iter().any(|n| en_ciudad.contains(n))) {
+                mal.push(format!("{h} {}: el pergamino {oi} no se vende en ninguna ciudad principal", sp.nombre));
+            }
+            let nivel = o.min_elv;
+            if level_skill(nivel) < sp.min_skill || sp.min_skill < 100 && nivel > 1 && level_skill(nivel - 1) >= sp.min_skill {
+                mal.push(format!("{h} {}: skill {} no es el tope del nivel {nivel}", sp.nombre, sp.min_skill));
+            }
+            for clase in PUROS.into_iter().chain(HIBRIDOS) {
+                if o.clase_prohibida_v09.contains(&clase) {
+                    continue;
+                }
+                let minimo = if HIBRIDOS.contains(&clase) { 8 } else { 15 };
+                let casts = mana_max(clase, nivel) / sp.mana_requerido as i32;
+                if casts < minimo {
+                    mal.push(format!("{h} {} clase {clase} nivel {nivel}: {casts} lanzamientos (< {minimo})", sp.nombre));
+                }
+                if sp.sta_requerido as f64 > recupera(&w, clase, nivel) + 0.5 {
+                    mal.push(format!("{h} {} clase {clase} nivel {nivel}: energía {}", sp.nombre, sp.sta_requerido));
+                }
+            }
+        }
+    }
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// Los hechizos de pelea de D-432 son una mejora lenta para el 1 vs 1: hacen más daño por
+/// lanzamiento que Descarga eléctrica pero vacían el maná, así que con la cuenta de la matriz de
+/// combate (daño de 5 lanzamientos con el maná lleno) a 30, 40 y 50 ninguna clase los prefiere a
+/// la Descarga: no mueven el equilibrio medido.
+#[test]
+fn los_hechizos_de_pelea_no_cambian_la_matriz() {
+    let w = mundo();
+    let perg = pergaminos(&w);
+    let descarga = w.data.spells.get(93).unwrap().clone();
+    let cuenta = |sp: &Hechizo, pool: i32| (sp.min_h_p + sp.max_h_p) as i64 * (pool / sp.mana_requerido as i32).min(5) as i64;
+    let mut mal = Vec::new();
+    for h in PELEA_D428 {
+        let sp = w.data.spells.get(h).unwrap().clone();
+        assert_eq!(sp.target, 3, "{h} {}", sp.nombre);
+        let (_, o) = &perg[&(h as i16)][0];
+        for clase in PUROS.into_iter().chain(HIBRIDOS) {
+            if o.clase_prohibida_v09.contains(&clase) {
+                continue;
+            }
+            for nivel in [30u8, 40, 50] {
+                let pool = mana_max(clase, nivel);
+                if cuenta(&sp, pool) >= cuenta(&descarga, pool) {
+                    mal.push(format!("{h} {} clase {clase} nivel {nivel}: {} >= Descarga {}", sp.nombre, cuenta(&sp, pool), cuenta(&descarga, pool)));
+                }
+            }
+        }
+    }
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// `Reemplaza` (D-432) apunta a hechizos que existen, que hacen menos daño y que no lo
+/// reemplazan de vuelta (sin ciclos).
+#[test]
+fn reemplaza_apunta_a_escalones_peores() {
+    let w = mundo();
+    let mut mal = Vec::new();
+    let mut con = 0;
+    for (h, sp) in hechizos(&w) {
+        if sp.reemplaza.is_empty() {
+            continue;
+        }
+        con += 1;
+        let prom = sp.min_h_p as i32 + sp.max_h_p as i32;
+        for &r in &sp.reemplaza {
+            match w.data.spells.get(r as i32) {
+                Ok(v) if !vacio(v) => {
+                    if v.min_h_p as i32 + v.max_h_p as i32 >= prom {
+                        mal.push(format!("{h} {} reemplaza a {r} {} que hace igual o más daño", sp.nombre, v.nombre));
+                    }
+                }
+                _ => mal.push(format!("{h} {} reemplaza al hechizo {r}, que no existe", sp.nombre)),
+            }
+        }
+        if w.reemplazados_por(h as i16).iter().any(|&r| w.reemplazados_por(r).contains(&(h as i16))) {
+            mal.push(format!("{h} {}: ciclo en Reemplaza", sp.nombre));
+        }
+    }
+    assert!(con >= 25, "sólo {con} hechizos con Reemplaza");
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
 }

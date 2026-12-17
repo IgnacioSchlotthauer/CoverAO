@@ -1161,6 +1161,7 @@ impl World {
                     return Ok(());
                 }
                 self.users[ui as usize].flags.invisible = 1;
+                self.users[ui as usize].flags.invisible_arcana = false;
                 self.write_console_msg(1, ui, "Te has echo invisible Pasa de Mapa", font::GUILD);
                 self.quitar_user_inv_item(ui, slot, 1)?;
                 self.update_user_inv(false, ui, slot)?;
@@ -2153,6 +2154,9 @@ impl World {
     pub fn agregar_hechizo(&mut self, ui: i16, slot: i16) -> VbResult<()> {
         let oi = self.users[ui as usize].invent.slot(slot as i32)?.obj_index;
         let h_index = self.obj(oi)?.hechizo_index;
+        if !self.tiene_hechizo(h_index, ui) && self.aprender_reemplazando(ui, slot, h_index)? {
+            return Ok(());
+        }
         if !self.tiene_hechizo(h_index, ui) {
             let mut j: i32 = 1;
             while j <= ao_data::consts::MAXUSERHECHIZOS as i32 {
@@ -2178,6 +2182,50 @@ impl World {
             self.write_console_msg(1, ui, "Ya tenes ese hechizo.", font::INFO);
         }
         Ok(())
+    }
+
+    /// D-432: los hechizos que `h` reemplaza (`Reemplaza` de Hechizos.dat), directa o
+    /// indirectamente (el escalón de nivel 38 reemplaza al de 34, que reemplaza a Ráfaga ígnea...).
+    pub fn reemplazados_por(&self, h: i16) -> Vec<i16> {
+        let mut out: Vec<i16> = Vec::new();
+        let mut pendientes = vec![h];
+        while let Some(x) = pendientes.pop() {
+            let Ok(sp) = self.data.spells.get(x as i32) else { continue };
+            for &r in &sp.reemplaza {
+                if r != h && !out.contains(&r) {
+                    out.push(r);
+                    pendientes.push(r);
+                }
+            }
+        }
+        out
+    }
+
+    /// D-432 (PLAN-PROGRESION-LENTA): aprender un escalón de caza. Si el usuario ya sabe un
+    /// hechizo que reemplaza a éste, no lo aprende (y no gasta el pergamino); si sabe alguno de
+    /// los que éste reemplaza, lo aprende en ese lugar del libro (y borra los demás que
+    /// reemplaza), así subir de escalón no llena los 35 lugares. Devuelve `true` si ya resolvió.
+    fn aprender_reemplazando(&mut self, ui: i16, slot: i16, h: i16) -> VbResult<bool> {
+        let sabidos: Vec<i16> = self.users[ui as usize].stats.user_hechizos.iter().copied().filter(|&x| x > 0).collect();
+        if sabidos.iter().any(|&k| self.reemplazados_por(k).contains(&h)) {
+            self.write_console_msg(1, ui, "Ya conocés un hechizo mejor que reemplaza a éste.", font::INFO);
+            return Ok(true);
+        }
+        let viejos = self.reemplazados_por(h);
+        let lugares: Vec<usize> = (0..ao_data::consts::MAXUSERHECHIZOS as usize)
+            .filter(|&j| viejos.contains(&self.users[ui as usize].stats.user_hechizos[j]))
+            .collect();
+        let Some(&primero) = lugares.first() else { return Ok(false) };
+        let viejo = self.users[ui as usize].stats.user_hechizos[primero];
+        for &j in &lugares {
+            self.users[ui as usize].stats.user_hechizos[j] = if j == primero { h } else { 0 };
+            self.update_user_hechizos(false, ui, (j + 1) as u8)?;
+        }
+        self.quitar_user_inv_item(ui, long_to_byte(slot as i32)?, 1)?;
+        let nuevo = self.data.spells.get(h as i32).map(|s| s.nombre.clone()).unwrap_or_default();
+        let antes = self.data.spells.get(viejo as i32).map(|s| s.nombre.clone()).unwrap_or_default();
+        self.write_console_msg(1, ui, &format!("Aprendiste {nuevo}: ocupa el lugar de {antes}."), font::INFO);
+        Ok(true)
     }
 
     /// `TieneHechizo` (modHechizos.bas). `On Error GoTo errhandler` ⇒ False.

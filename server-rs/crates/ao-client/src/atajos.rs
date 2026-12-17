@@ -143,11 +143,22 @@ pub fn cuadro_en(v: R, i: usize) -> R {
     r(x0 + col as f32 * PASO, y0 + fila as f32 * PASO, LADO, LADO)
 }
 
-/// Atajo que se arrastra (desde el inventario o la lista de hechizos) y dónde empezó.
+/// Lo que se arrastra (desde el inventario, la bóveda o la lista de hechizos), dónde empezó y,
+/// si se puede soltar en la barra, su atajo (C-198: antes sólo se arrastraban atajos).
 #[derive(Debug, Clone)]
 pub struct Arrastre {
-    pub atajo: Atajo,
+    pub atajo: Option<Atajo>,
+    pub origen: crate::arrastre::Origen,
+    /// Gráfico que se dibuja bajo el mouse.
+    pub grh: i32,
     pub desde: Vec2,
+}
+
+impl Arrastre {
+    /// ¿Ya se movió lo suficiente para que sea arrastrar (y no un clic)?
+    pub fn movido(&self, mouse: Vec2) -> bool {
+        (self.desde - mouse).length() > 4.0
+    }
 }
 
 /// Clave de los atajos de un personaje en `coverao.toml`.
@@ -293,11 +304,12 @@ impl App {
         }
     }
 
-    /// Empieza a arrastrar un atajo (al apretar el botón sobre un objeto o un hechizo).
+    /// Empieza a arrastrar un hechizo a la barra (al apretar el botón sobre él).
     pub fn empezar_arrastre(&mut self, a: Option<Atajo>) {
         if let Some(atajo) = a {
             if self.cfg.juego.barra_atajos {
-                self.arrastre = Some(Arrastre { atajo, desde: self.ui.mouse });
+                let origen = crate::arrastre::Origen::Hechizo(atajo.casilla.saturating_sub(1) as usize);
+                self.arrastre = Some(Arrastre { atajo: Some(atajo), origen, grh: GRH_HECHIZO, desde: self.ui.mouse });
             }
         }
     }
@@ -309,15 +321,14 @@ impl App {
 
     /// Dibuja la barra de atajos y atiende sus clics y lo que se suelta encima.
     pub fn dibujar_barra_atajos(&mut self) {
-        let soltado = is_mouse_button_released(MouseButton::Left) || !is_mouse_button_down(MouseButton::Left);
         if !self.cfg.juego.barra_atajos || self.user.nombre.is_empty() {
-            self.arrastre = None;
             return;
         }
         let atajos = self.atajos();
-        let arrastrando = self.arrastre.as_ref().is_some_and(|a| (a.desde - self.ui.mouse).length() > 4.0);
+        let arrastrando = self.arrastre.as_ref().is_some_and(|a| a.movido(self.ui.mouse) && a.atajo.is_some());
         for (i, a) in atajos.iter().enumerate() {
             let c = self.cuadro_atajo(i);
+            self.destino_arrastre(c, crate::arrastre::Destino::Atajo(i));
             let sobre = c.contiene(self.ui.mouse);
             let fondo = if a.tipo == VACIO { 0.25 } else { 0.55 };
             self.ui.rect(c, Color::new(0.0, 0.0, 0.0, fondo));
@@ -382,26 +393,18 @@ impl App {
                 }
             }
         }
-        // Lo que se arrastra: el gráfico bajo el mouse y, al soltar sobre un cuadro, se asigna.
-        if let Some(arr) = self.arrastre.clone() {
-            if arrastrando {
-                let m = self.ui.mouse;
-                let grh = if arr.atajo.tipo == HECHIZO { GRH_HECHIZO } else { arr.atajo.grh as i32 };
-                if grh > 0 {
-                    self.grh_ui(grh, m.x - 16.0, m.y - 16.0, LADO, LADO, Color::new(1.0, 1.0, 1.0, 0.8));
-                }
-            }
-            if soltado {
-                self.arrastre = None;
-                if arrastrando {
-                    if let Some(i) = (0..NUM_ATAJOS).find(|&i| self.cuadro_atajo(i).contiene(self.ui.mouse)) {
-                        let t = format!("Atajo {}: {}", ETIQUETAS[i], arr.atajo.nombre);
-                        self.asignar_atajo(i, arr.atajo);
-                        self.consola(t, rgb(0, 200, 200), false, false, Canal::Chat);
-                    }
-                }
-            }
+        // Lo que se arrastra se dibuja y se suelta en `App::soltar_arrastre` (C-198), después
+        // de las ventanas: también se suelta en el inventario y en la bóveda.
+    }
+
+    /// Suelta un atajo arrastrado sobre el cuadro `i` de la barra.
+    pub fn soltar_en_atajo(&mut self, i: usize, atajo: Atajo) {
+        if i >= NUM_ATAJOS {
+            return;
         }
+        let t = format!("Atajo {}: {}", ETIQUETAS[i], atajo.nombre);
+        self.asignar_atajo(i, atajo);
+        self.consola(t, rgb(0, 200, 200), false, false, Canal::Chat);
     }
 }
 

@@ -779,6 +779,7 @@ impl World {
         if !self.puede_atacar_npc(ui, ni)? {
             return Ok(());
         }
+        self.invisibilidad_al_atacar(ui);
         self.npc_atacado(ni, ui)?;
         if self.user_impacto_npc(ui, ni)? {
             let (snd2, np) = {
@@ -942,6 +943,7 @@ impl World {
             self.write_console_msg(1, atacante, "Estás muy lejos para disparar.", font::FIGHT);
             return Ok(());
         }
+        self.invisibilidad_al_atacar(atacante);
         self.usuario_atacado_por_usuario(atacante, victima)?;
         if self.usuario_impacto(atacante, victima)? {
             self.play_wave_pc_area(atacante, snd::IMPACTO, pa.x, pa.y);

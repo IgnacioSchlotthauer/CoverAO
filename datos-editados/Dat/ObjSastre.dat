@@ -1,7 +1,7 @@
 ' Ropa que cose el sastre (skill Sastrería, con el Costurero equipado y pieles)
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumObjs=22
+NumObjs=31
 
 [Obj1] ' Vestimentas de Hombre
 Index=31
@@ -68,3 +68,31 @@ Index=1092
 
 [Obj22] ' Gorro Arcano
 Index=1206
+
+' D-433: Sacro intermedio de la progresión lenta (PLAN-PROGRESION-LENTA).
+[Obj23] ' Túnica de Hechicero
+Index=1703
+
+[Obj24] ' Túnica de Hechicero (Bajos)
+Index=1704
+
+[Obj25] ' Túnica del Archimago
+Index=1705
+
+[Obj26] ' Túnica del Archimago (Bajos)
+Index=1706
+
+[Obj27] ' Manto del Bosque
+Index=1707
+
+[Obj28] ' Manto del Bosque (Bajos)
+Index=1708
+
+[Obj29] ' Manto del Bosque Ancestral
+Index=1709
+
+[Obj30] ' Manto del Bosque Ancestral (Bajos)
+Index=1710
+
+[Obj31] ' Gorro Rúnico
+Index=1714

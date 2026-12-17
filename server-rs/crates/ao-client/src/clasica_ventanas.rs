@@ -29,6 +29,31 @@ pub(crate) fn sub(a: R, x: f32, y: f32, w: f32, h: f32) -> R {
     r(a.x + x, a.y + y, w, h)
 }
 
+/// Renglón (arriba de cada número) de los skills de `frmEstadisticas`, en dos columnas de 14.
+const Y_SKILLS: [f32; 14] = [47.0, 62.0, 77.0, 91.0, 106.0, 121.0, 136.0, 152.0, 167.0, 181.0, 197.0, 212.0, 227.0, 241.0];
+
+/// Izquierda del recuadro del número del skill `i` y arriba del texto (relativo a la ventana).
+pub(crate) fn posicion_skill(i: usize) -> (f32, f32) {
+    if i < 14 {
+        (270.0, Y_SKILLS[i])
+    } else {
+        (383.0, Y_SKILLS[i.min(27) - 14])
+    }
+}
+
+/// C-198: renglón, botón "+" y botón "−" del skill `i` en `frmEstadisticas` (relativos a la
+/// ventana). El "+" va sobre las flechitas de la imagen (13×7 cada una, no se acertaba) y llega
+/// hasta donde empiezan los nombres de la otra columna; el "−" a la izquierda del número. 20×14:
+/// los renglones están a 14-16 píxeles y no se pisan. El renglón (para la ayuda, la ruedita y el
+/// clic derecho) va desde los nombres hasta el "+".
+pub(crate) fn botones_skill(i: usize) -> (R, R, R) {
+    let (x, y) = posicion_skill(i);
+    let mas = r(x + 17.0, y - 2.0, 20.0, 14.0);
+    let menos = r(x - 21.0, y - 2.0, 20.0, 14.0);
+    let desde = if i < 14 { x - 112.0 } else { x - 76.0 };
+    (r(desde, y - 2.0, mas.x + mas.w - desde, 14.0), mas, menos)
+}
+
 impl App {
     /// Dibuja `f` con los controles de las ventanas clásicas: los de Windows en el clásico
     /// exacto (como eran los formularios sin imagen del VB6) o los medievales en el mejorado.
@@ -53,16 +78,29 @@ impl App {
 
     /// `frmCantidad` (148×89, `Cantidad.jpg`): Dejar / Dejar todo.
     pub fn v_cantidad_clasica(&mut self) {
+        if matches!(self.v.cantidad, Some((Cantidad::Depositar(_) | Cantidad::Retirar(_), _))) {
+            self.con_windows(App::v_cantidad_boveda);
+            return;
+        }
         let Some((que, mut t)) = self.v.cantidad.take() else { return };
         let a = r(326.0, 255.0, 148.0, 89.0);
         self.zonas.push(a);
         self.imagen_interfaz("Cantidad.jpg", a);
         self.ui.foco = Some(ui::id("cantidad"));
         let enter = self.ui.campo("cantidad", sub(a, 20.0, 37.0, 99.0, 13.0), &mut t, NUMERO);
-        let max = match &que {
-            Cantidad::Tirar(s) => self.inv.get(*s as usize - 1).map(|i| i.cantidad).unwrap_or(0),
-            Cantidad::TirarOro => self.user.oro,
-        };
+        let max = self.max_cantidad(&que);
+        // C-198: los botones rápidos en una tira debajo de la imagen.
+        let tira = r(a.x - 26.0, a.y + a.h, a.w + 52.0, 26.0);
+        self.zonas.push(tira);
+        if self.ui.mejorado {
+            self.ui.rect(tira, Color::new(0.08, 0.06, 0.04, 0.96));
+            self.ui.bisel(tira, true);
+        } else {
+            self.ui.rect(tira, rgb_c(212, 208, 200));
+            self.ui.borde3d(tira, true);
+        }
+        let techo = if matches!(que, Cantidad::TirarOro) { 100_000 } else { crate::cantidad_rapida::MAX_PILA };
+        self.botones_cantidad(r(tira.x + 4.0, tira.y + 4.0, tira.w - 8.0, tira.h - 8.0), &mut t, Some(max as i64), techo, true);
         // `Text1_Change`: no más de lo que hay.
         if let Ok(n) = t.trim().parse::<i64>() {
             if n > max as i64 {
@@ -87,12 +125,63 @@ impl App {
             } else {
                 t.trim().parse::<i32>().unwrap_or(0).clamp(0, max.max(0))
             };
-            if n > 0 {
-                match que {
-                    Cantidad::Tirar(s) => self.enviar(C::Drop { slot: s, amount: n }),
-                    Cantidad::TirarOro => self.enviar(C::Drop { slot: FLAGORO, amount: n }),
-                }
+            self.hacer_cantidad(&que, n);
+            self.ui.foco = None;
+            return;
+        }
+        self.v.cantidad = Some((que, t));
+    }
+
+    /// C-198: cuántos depositar o retirar de lo que se arrastró a la bóveda (o desde ella):
+    /// campo, botones rápidos, *Aceptar*, *Todo* y *Cancelar*. Empieza en la pila entera.
+    pub fn v_cantidad_boveda(&mut self) {
+        let Some((que, mut t)) = self.v.cantidad.take() else { return };
+        let (titulo, verbo) = match que {
+            Cantidad::Retirar(_) => ("Retirar de la bóveda", "retirás"),
+            _ => ("Depositar en la bóveda", "depositás"),
+        };
+        let a = centrado(250.0, 122.0);
+        if self.ventana(a, titulo) {
+            self.ui.foco = None;
+            return;
+        }
+        let it = match que {
+            Cantidad::Retirar(s) => self.banco.get(s as usize - 1).cloned(),
+            Cantidad::Depositar(s) => self.inv.get(s as usize - 1).cloned(),
+            _ => None,
+        }
+        .unwrap_or_default();
+        let max = self.max_cantidad(&que);
+        let letra = if self.ui.windows { BLACK } else { ui::C_TEXTO };
+        // "¿Cuántos depositás? (tenés 10)" y, si entra, el nombre del objeto.
+        let pregunta = format!("¿Cuántos {verbo}? (tenés {max})");
+        let wp = self.ui.ancho_texto(&pregunta, 11.0);
+        self.ui.texto(&pregunta, a.x + 12.0, a.y + 8.0, 11.0, letra);
+        let resto = a.w - 24.0 - wp - 8.0;
+        if resto > 30.0 {
+            let n = self.ui.acortar(&it.nombre, resto, 11.0);
+            let col = if self.ui.windows { BLACK } else { ui::C_TITULO };
+            self.ui.texto(&n, a.x + 12.0 + wp + 8.0, a.y + 8.0, 11.0, col);
+        }
+        self.ui.foco = Some(ui::id("cantidad"));
+        let enter = self.ui.campo("cantidad", sub(a, 12.0, 26.0, a.w - 24.0, 20.0), &mut t, NUMERO);
+        if let Ok(n) = t.trim().parse::<i64>() {
+            if n > max as i64 {
+                t = max.to_string();
             }
+        }
+        self.botones_cantidad(sub(a, 12.0, 54.0, a.w - 24.0, 20.0), &mut t, Some(max as i64), crate::cantidad_rapida::MAX_PILA, true);
+        let ok = self.ui.boton(sub(a, 12.0, 84.0, 72.0, 26.0), "Aceptar") || enter;
+        let todo = self.ui.boton(sub(a, 89.0, 84.0, 72.0, 26.0), "Todo");
+        let cancelar = self.ui.boton(sub(a, 166.0, 84.0, 72.0, 26.0), "Cancelar") || self.ui.escape;
+        if cancelar {
+            self.ui.escape = false;
+            self.ui.foco = None;
+            return;
+        }
+        if ok || todo {
+            let n = if todo { max } else { t.trim().parse::<i32>().unwrap_or(0).clamp(0, max.max(0)) };
+            self.hacer_cantidad(&que, n);
             self.ui.foco = None;
             return;
         }
@@ -102,7 +191,8 @@ impl App {
     // ------------------------------------------------------------------ frmEstadisticas
 
     /// `frmEstadisticas` (434×454, `estisticas.jpg`): atributos, características, reputación,
-    /// skills con las flechitas para repartir los puntos libres, y *Guardar*.
+    /// skills con las flechitas para repartir los puntos libres, y *Guardar*. C-197: sin la caja
+    /// "Familiar o Mascota" (la imagen incrustada de `assets/clasica/logo/menu_familiar.py`).
     /// Un número de `frmEstadisticas`: `x` es el centro o el borde derecho según `alin` e `y`
     /// la parte de arriba del texto (como el `Label` del `.frm`). En la mejorada va en negrita
     /// con sombra, como los textos del HUD.
@@ -139,38 +229,75 @@ impl App {
         for (v, y) in [(m.ciudadanos, 296.0), (m.republicanos, 312.0), (m.renegados, 326.0), (m.armada, 350.0), (m.milicianos, 366.0), (m.caos, 380.0)] {
             self.valor_est(&v.to_string(), a.x + 122.0, a.y + y, ui::Alin::Der, 9.0, blanco);
         }
-        // Criaturas aniquiladas (`est(1)`).
-        self.valor_est(&m.npcs.to_string(), a.x + 205.5, a.y + 412.0, ui::Alin::Centro, tam, blanco);
-        // Skills: dos columnas con las flechas `command1(2i)` (+) y `command1(2i+1)` (−).
-        const Y1: [f32; 14] = [47.0, 62.0, 77.0, 91.0, 106.0, 121.0, 136.0, 152.0, 167.0, 181.0, 197.0, 212.0, 227.0, 241.0];
+        // Criaturas aniquiladas (`est(1)`). C-197: la caja de Estadísticas ocupa también el lugar
+        // de la del familiar (que se abre desde el menú), con los textos centrados en x 287,5.
+        self.valor_est(&m.npcs.to_string(), a.x + 287.5, a.y + 412.0, ui::Alin::Centro, tam, blanco);
+        // Skills: dos columnas. Las flechas `command1(2i)` (+) y `command1(2i+1)` (−) de la
+        // imagen medían 13×7 y no se acertaba: C-198 dibuja encima un botón "+" de 20×14 y, con
+        // puntos sin guardar en el skill, un "−" igual a la izquierda del número al pasar por el
+        // renglón (ver [`botones_skill`]). Shift: de a 10; mantener apretado repite; la ruedita
+        // y el clic derecho en el renglón también suman y restan.
         let usados: i32 = d.iter().map(|&x| x as i32).sum();
         let mut libres = u.skill_pts as i32 - usados;
-        for i in 0..NUM_SKILLS {
-            let (x, y) = if i < 14 { (270.0, Y1[i]) } else { (383.0, Y1[i - 14]) };
-            let total = u.skills[i] as i32 + d[i] as i32;
-            let col = if d[i] > 0 { RED } else { blanco };
+        let paso = if is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift) { 10 } else { 1 };
+        let t = get_time();
+        if !self.ui.boton_abajo {
+            self.skill_rep = None;
+        }
+        for (i, di) in d.iter_mut().enumerate() {
+            let (x, y) = posicion_skill(i);
+            let total = u.skills[i] as i32 + *di as i32;
+            let col = if *di > 0 { RED } else { blanco };
             self.valor_est(&total.to_string(), a.x + x + 8.5, a.y + y, ui::Alin::Centro, tam, col);
-            let mas = sub(a, x + 17.0, y, 13.0, 7.0);
-            let menos = sub(a, x + 17.0, y + 7.0, 13.0, 7.0);
-            // Las flechas son parte de la imagen y muy chicas: se resalta la que está bajo el
-            // mouse, y con Shift se suman o restan 10 de una vez.
-            for f in [mas, menos] {
-                if f.contiene(self.ui.mouse) {
-                    self.ui.rect(f, Color::new(1.0, 0.85, 0.4, 0.35));
-                    self.ui.borde(f, Color::new(1.0, 0.85, 0.4, 0.9));
+            let (fila, mas, menos) = botones_skill(i);
+            let (fila, mas, menos) = (sub(a, fila.x, fila.y, fila.w, fila.h), sub(a, mas.x, mas.y, mas.w, mas.h), sub(a, menos.x, menos.y, menos.w, menos.h));
+            let en_fila = fila.contiene(self.ui.mouse);
+            let puede_mas = libres > 0 && total < 100;
+            let puede_menos = *di > 0;
+            self.boton_skill(mas, "+", puede_mas);
+            if en_fila && puede_menos {
+                self.boton_skill(menos, "−", true);
+            }
+            if en_fila {
+                let ayuda = if puede_menos {
+                    "+ / −: sumar o restar 1 (Shift: 10; mantener: repite). Ruedita o clic derecho también."
+                } else {
+                    "+: sumar 1 (Shift: 10; mantener apretado: repite). También la ruedita."
+                };
+                self.ui.ayuda_si(fila, ayuda);
+            }
+            let mut delta = 0;
+            if mas.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
+                self.ui.click_usado = true;
+                delta = paso;
+                self.skill_rep = Some((i, 1, t + 0.4));
+            } else if puede_menos && menos.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
+                self.ui.click_usado = true;
+                delta = -paso;
+                self.skill_rep = Some((i, -1, t + 0.4));
+            } else if en_fila && self.ui.click_der && !self.ui.click_usado {
+                self.ui.click_usado = true;
+                delta = -paso;
+            } else if en_fila && self.ui.rueda != 0.0 {
+                delta = if self.ui.rueda > 0.0 { paso } else { -paso };
+                self.ui.rueda = 0.0;
+            } else if let Some((s, dir, prox)) = self.skill_rep {
+                let boton = if dir > 0 { mas } else { menos };
+                if s == i && t >= prox && boton.contiene(self.ui.mouse) {
+                    delta = dir * paso;
+                    self.skill_rep = Some((s, dir, t + 0.05));
                 }
             }
-            self.ui.ayuda_si(r(mas.x, mas.y, mas.w, 14.0), "Clic: sumar o restar 1 (con Shift, 10)");
-            let paso = if is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift) { 10 } else { 1 };
-            if self.boton_fondo(mas) && libres > 0 && total < 100 {
-                let n = paso.min(libres).min(100 - total);
-                d[i] += n as u8;
+            if delta > 0 && puede_mas {
+                let n = delta.min(libres).min(100 - total);
+                *di += n as u8;
                 libres -= n;
-            }
-            if self.boton_fondo(menos) && d[i] > 0 {
-                let n = paso.min(d[i] as i32);
-                d[i] -= n as u8;
+                self.son.wav_nombre("click", 0);
+            } else if delta < 0 && puede_menos {
+                let n = (-delta).min(*di as i32);
+                *di -= n as u8;
                 libres += n;
+                self.son.wav_nombre("click", 0);
             }
         }
         self.valor_est(&libres.to_string(), a.x + 401.5, a.y + 253.0, ui::Alin::Centro, tam, blanco);
@@ -341,7 +468,8 @@ impl App {
             }
         }
         let inv: Vec<String> = self.inv.iter().map(|i| if i.vacio() { String::new() } else { i.nombre.clone() }).collect();
-        let l = sub(f2, 12.0, 32.0, 166.0, 264.0);
+        // C-198: la lista, un poco más baja para los botones de cantidad rápida.
+        let l = sub(f2, 12.0, 32.0, 166.0, 242.0);
         if let Some((i, _)) = self.ui.lista(l, &inv, v.sel_inv, &mut v.scroll, FILA) {
             if !v.oro {
                 v.sel_inv = Some(i);
@@ -355,6 +483,13 @@ impl App {
         let w = self.ui.ancho_texto("Cantidad:", 11.0);
         self.ui.texto("Cantidad:", f2.x + 93.0 - w, f2.y + 307.0, 11.0, BLACK);
         self.ui.campo("cu.cant", sub(f2, 96.0, 304.0, 81.0, 19.0), &mut v.cantidad, NUMERO);
+        let max = if v.oro {
+            Some(self.user.oro as i64)
+        } else {
+            v.sel_inv.and_then(|i| self.inv.get(i)).filter(|it| !it.vacio()).map(|it| it.cantidad as i64)
+        };
+        let techo = if v.oro { i32::MAX as i64 } else { crate::cantidad_rapida::MAX_PILA };
+        self.botones_cantidad(sub(f2, 12.0, 280.0, 166.0, 19.0), &mut v.cantidad, max, techo, true);
         let n = v.cantidad.trim().parse::<i32>().unwrap_or(1).max(1);
         // Sin objeto elegido (ni oro) el botón no hacía nada: queda deshabilitado (C-148).
         let hay_obj = v.sel_inv.map(|i| self.inv.get(i).map(|it| !it.vacio()).unwrap_or(false)).unwrap_or(false);
@@ -1254,3 +1389,56 @@ impl App {
     }
 }
 
+impl App {
+    /// Botón chico de "+" / "−" de los skills (C-198): caja oscura con borde dorado; apagado si
+    /// no se puede.
+    fn boton_skill(&mut self, b: R, t: &str, habilitado: bool) {
+        let encima = habilitado && b.contiene(self.ui.mouse);
+        let apretado = encima && self.ui.boton_abajo;
+        let fondo = if apretado { Color::new(0.35, 0.26, 0.10, 0.95) } else if encima { Color::new(0.22, 0.17, 0.08, 0.95) } else { Color::new(0.06, 0.05, 0.04, 0.85) };
+        self.ui.rect(b, fondo);
+        let borde = if !habilitado { Color::new(0.45, 0.40, 0.32, 0.55) } else if encima { Color::new(1.0, 0.85, 0.45, 1.0) } else { Color::new(0.80, 0.64, 0.33, 0.9) };
+        self.ui.borde(b, borde);
+        let letra = if !habilitado { Color::new(0.55, 0.52, 0.46, 0.8) } else if encima { Color::new(1.0, 0.92, 0.6, 1.0) } else { Color::new(0.94, 0.90, 0.81, 1.0) };
+        self.ui.texto_caja(t, b, ui::Alin::Centro, 12.0, letra, true, ui::Trazo::Plano);
+    }
+}
+
+#[cfg(test)]
+mod tests_skills {
+    use super::*;
+
+    /// Los botones de los skills son de 20×14 (antes 13×7), no se pisan entre sí ni con los de
+    /// la otra columna y quedan dentro de la ventana (434 de ancho); el "+" queda sobre las
+    /// flechitas de la imagen.
+    #[test]
+    fn botones_de_skills_grandes_y_sin_pisarse() {
+        let pisan = |a: &R, b: &R| a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h;
+        let mut todos = Vec::new();
+        for i in 0..NUM_SKILLS {
+            let (fila, mas, menos) = botones_skill(i);
+            let (x, y) = posicion_skill(i);
+            assert!(mas.w >= 20.0 && mas.h >= 14.0 && menos.w >= 20.0 && menos.h >= 14.0);
+            // Cubre las dos flechas viejas (x + 17, y, 13×14).
+            assert!(mas.x <= x + 17.0 && mas.x + mas.w >= x + 30.0 && mas.y <= y && mas.y + mas.h >= y + 12.0);
+            // El renglón contiene a sus dos botones; nada se sale de la ventana.
+            for b in [mas, menos] {
+                assert!(b.x >= fila.x && b.x + b.w <= fila.x + fila.w + 0.01);
+                assert!(b.x >= 0.0 && b.x + b.w <= 434.0);
+            }
+            // No tapan el número (x .. x + 17).
+            assert!(menos.x + menos.w <= x && mas.x >= x + 17.0);
+            todos.push((i, fila, mas, menos));
+        }
+        for (k, (i, fa, ma, me)) in todos.iter().enumerate() {
+            for (j, fb, mb, mf) in &todos[k + 1..] {
+                assert!(!pisan(fa, fb), "renglones {i} y {j}");
+                for x in [ma, me] {
+                    for y in [mb, mf] {
+                        assert!(!pisan(x, y), "botones de {i} y {j}");
+                    }
+                }
+            }
+        }
+    }
+}

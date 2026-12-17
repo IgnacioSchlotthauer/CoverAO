@@ -445,6 +445,16 @@ pub struct Compat {
     /// D-425: runa en cualquier ciudad sin combate en los últimos 10 s.
     #[serde(default = "yes")]
     pub runa_cualquier_ciudad: bool,
+    /// D-428: Comercio sube 5 veces más seguido.
+    #[serde(default = "yes")]
+    pub comercio_sube_rapido: bool,
+    /// D-426: invisibilidad arcana de los magos (automática, dura el doble, no se rompe al
+    /// lanzar); la común se rompe al lanzar y cualquiera al atacar.
+    #[serde(default = "yes")]
+    pub invisibilidad_arcana: bool,
+    /// D-427: arrastrar objetos para acomodar el inventario y la bóveda (cliente nuevo).
+    #[serde(default = "yes")]
+    pub mover_objetos: bool,
     /// Bajar de la montura al entrar bajo techo o a un dungeon (D-286).
     #[serde(default = "yes")]
     pub desmontar_automatico: bool,
@@ -591,6 +601,9 @@ impl Default for Compat {
             control_velocidad: true,
             velocidad_staff: true,
             runa_cualquier_ciudad: true,
+            comercio_sube_rapido: true,
+            invisibilidad_arcana: true,
+            mover_objetos: true,
             desmontar_automatico: true,
             combate_sincronizado: true,
             errores_combate: true,

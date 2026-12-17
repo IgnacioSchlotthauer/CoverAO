@@ -970,6 +970,12 @@ impl World {
         }
         self.cancel_exit(ui);
         match sk {
+            // D-426: `AutoLanzar` (V0.9 `HandleCastSpell`) se lanza ya, sin pedir objetivo.
+            skill::MAGIA if self.hechizo_elegido_auto_lanzar(ui) => {
+                if let Err(e) = self.lanzar_hechizo_automatico(ui) {
+                    tracing::warn!("AutoLanzar de {ui}: {e:?}");
+                }
+            }
             skill::ROBAR | skill::MAGIA | skill::DOMAR => {
                 self.write(ui, &ServerPacket::WorkRequestTarget { skill: sk });
             }

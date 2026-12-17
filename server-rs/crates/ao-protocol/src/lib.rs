@@ -105,7 +105,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 8: entiende `VelocidadStaff` (la velocidad de caminata de `/VELOCIDAD` de los GMs, D-417).
 /// 9: entiende `FamiliaresPropios` (todos los familiares con su progreso y cuál está elegido,
 /// D-424).
-pub const VERSION_CLIENTE_NUEVO: u8 = 9;
+/// 10: manda `MoverObjeto` (arrastrar objetos en el inventario y la bóveda, D-427).
+pub const VERSION_CLIENTE_NUEVO: u8 = 10;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

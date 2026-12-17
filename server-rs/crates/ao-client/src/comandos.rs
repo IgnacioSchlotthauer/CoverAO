@@ -732,6 +732,8 @@ impl App {
                 // D-350: /FAMILIAR abre el panel; con argumentos va al servidor.
                 "FAMILIAR" if !hay => self.abrir_familiar(),
                 "FAMILIAR" => self.comando_extra(format!("FAMILIAR {}", a.trim())),
+                // C-199: la guía de la clase (sólo del cliente).
+                "GUIA" | "GUÍA" => self.abrir_guia(),
                 // D-417: velocidad de caminata del staff (el servidor contesta si no es GM).
                 "VELOCIDAD" => self.comando_extra(format!("VELOCIDAD {}", a.trim()).trim().to_string()),
                 "ADDAMIGO" | "DELAMIGO" | "CASAR" | "ACEPTO" if !hay => self.aviso(format!("Faltan parámetros. Utilice /{} NICKNAME.", cmd.trim_start_matches('/'))),
@@ -897,6 +899,7 @@ impl App {
             "SALIR" => self.v.confirmar_salir = true,
             "AMIGOS" => self.abrir_amigos(),
             "FAMILIAR" => self.abrir_familiar(),
+            "GUIA" => self.abrir_guia(),
             "MAPA" => self.v.mapa = true,
             "MAPALOCAL" => self.v.mapa_local = true,
             "MACRO" => self.abrir_macro(0),

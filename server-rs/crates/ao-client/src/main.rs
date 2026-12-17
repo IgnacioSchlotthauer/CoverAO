@@ -7,6 +7,7 @@
 mod actualizar;
 mod amigos;
 mod app;
+mod arrastre;
 mod clasica;
 mod cursores;
 mod sonda;
@@ -15,6 +16,7 @@ mod comandos;
 mod config;
 mod atajos;
 mod bench;
+mod cantidad_rapida;
 mod datos_juego;
 mod cuenta;
 mod fabricar;
@@ -22,11 +24,13 @@ mod familiar;
 mod foro;
 mod gm;
 mod grilla;
+mod guia_clase;
 mod hud;
 mod info_objetos;
 mod juego;
 mod mapa_mundo;
 mod mundo;
+mod navegar;
 mod oscuro;
 mod oficios;
 mod pantalla;
@@ -145,6 +149,10 @@ async fn main() {
         bench::correr(&mut app).await;
         return;
     }
+    let demo = std::env::var_os("COVERAO_DEMO").is_some();
+    if demo {
+        bench::demo_entrar(&mut app);
+    }
     if let Some(a) = aviso {
         app.mensaje(a);
     }
@@ -170,6 +178,9 @@ async fn main() {
         }
 
         cuadro(&mut app, ms);
+        if demo {
+            bench::demo_cuadro(&mut app);
+        }
 
         if is_quit_requested() {
             app.salir_app = true;

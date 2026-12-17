@@ -791,3 +791,29 @@ fn montar_lejos_del_agua() {
     assert!(dice(&v, "montar en el mar"), "{:?}", mensajes(&v));
     assert_eq!(s.w.users[ui as usize].flags.montando, 0);
 }
+
+/// D-428 (pedido del dueño: "el comercio no sube al comprar o tiene una cuota muy baja"). El VB6
+/// sube Comercio con 1 en 50 por operación desde el nivel 20 (`SubirSkill`, Comercio.bas:194);
+/// con `comercio_sube_rapido` es 1 en 10. El tope por nivel no cambia.
+#[test]
+fn comercio_sube_mas_seguido() {
+    let mut s = Srv::nuevo("");
+    let ui = s.ui;
+    let contar = |s: &mut Srv, rapido: bool| -> i32 {
+        s.w.opts.comercio_sube_rapido = rapido;
+        let u = &mut s.w.users[ui as usize];
+        u.stats.elv = 40;
+        u.flags.hambre = 0;
+        u.flags.sed = 0;
+        u.stats.user_skills[ao_data::consts::skill::COMERCIAR as usize - 1] = 0;
+        for _ in 0..500 {
+            s.w.subir_skill(ui, ao_data::consts::skill::COMERCIAR).unwrap();
+        }
+        s.w.users[ui as usize].stats.user_skills[ao_data::consts::skill::COMERCIAR as usize - 1] as i32
+    };
+    let lento = contar(&mut s, false);
+    let rapido = contar(&mut s, true);
+    // 500 operaciones: ≈10 puntos como el VB6, ≈50 con la opción.
+    assert!((3..=20).contains(&lento), "VB6: {lento}");
+    assert!(rapido >= 35, "rápido: {rapido}");
+}

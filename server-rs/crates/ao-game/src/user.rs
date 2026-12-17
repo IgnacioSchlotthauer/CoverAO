@@ -242,6 +242,9 @@ pub struct UserFlags {
     pub estupidez: u8,
     pub ceguera: u8,
     pub invisible: u8,
+    /// D-426: la invisibilidad actual es la arcana de los magos (`InvisibilidadArcana`): dura
+    /// el doble y no se rompe al lanzar hechizos. Sólo vale con `invisible == 1`.
+    pub invisible_arcana: bool,
     pub maldicion: u8,
     pub bendicion: u8,
     pub oculto: u8,

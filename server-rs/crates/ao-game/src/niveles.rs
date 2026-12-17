@@ -397,7 +397,12 @@ impl World {
         if valor as i16 >= level_skill(lvl) {
             return Ok(());
         }
-        let prob = prob_subir_skill(lvl);
+        let mut prob = prob_subir_skill(lvl);
+        // D-428: Comercio sube 5 veces más seguido (1 en 5–10 en vez de 1 en 25–50 por compra o
+        // venta); el tope por nivel (`level_skill`) sigue igual.
+        if sk == skill::COMERCIAR && self.opts.comercio_sube_rapido {
+            prob = (prob / 5).max(7);
+        }
         if self.rng.random_number(1, prob) == 7 {
             let nuevo = {
                 let s = &mut self.users[ui as usize].stats.user_skills[(sk - 1) as usize];

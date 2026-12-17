@@ -1468,25 +1468,49 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=18
+NROITEMS=21
+'Curar Veneno
 Obj1=200-100
+'Curar Heridas Leves
 Obj2=201-100
+'Remover Parálisis
 Obj3=207-100
+'Celeridad
 Obj4=396-100
+'Fuerza
 Obj5=470-100
+'Curar Heridas Graves
 Obj6=203-100
+'Llamado a la Naturaleza
 Obj7=395-100
+'Resucitar
 Obj8=319-100
+'Invisibilidad
 Obj9=318-100
+'Llamado Musical
 Obj10=394-100
+'Paralizar
 Obj11=206-100
+'Grito de Igôr
 Obj12=363-100
+'Inmovilizar
 Obj13=530-100
+'Furia de Uhkrul
 Obj14=364-100
+'Invocar Elemental de Agua
 Obj15=537-100
+'Invocar Elemental de Tierra
 Obj16=538-100
+'Invocar Elemental de Fuego
 Obj17=536-100
+'Detectar Invisibilidad
 Obj18=1153-100
+'Desencantar (Druidas)
+Obj19=589-100
+'Círculo Curativo (Druidas)
+Obj20=1109-100
+'Resucitar Familiar o Mascota (Druidas)
+Obj21=1168-100
 Domable=0
 LocaleID=41
 
@@ -1503,17 +1527,39 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=10
+NROITEMS=16
+'Curar Heridas Críticas (Clérigos)
 Obj1=1117-100
+'Poder Divino (Clérigos)
 Obj2=1118-100
+'Resurrección (Clérigos)
 Obj3=757-100
+'Palabra Sagrada (Clérigos)
 Obj4=1113-100
+'Sanar (Clérigos)
 Obj5=566-100
+'Aura Sagrada (Clérigos)
 Obj6=1115-100
+'Pregonar la Palabra de Dios (Clérigos)
 Obj7=1116-100
+'Golpe Certero (Clérigos)
 Obj8=1171-100
+'Descarga Flamígera (Clérigos)
 Obj9=1114-100
+'Implosión
 Obj10=568-100
+'Luz Punitiva (Clérigos)
+Obj11=1734-100
+'Llama Bendita (Clérigos)
+Obj12=1735-100
+'Destello Divino (Clérigos)
+Obj13=1736-100
+'Rayo de Fe (Clérigos)
+Obj14=1737-100
+'Sol Purificador (Clérigos)
+Obj15=1738-100
+'Ira Divina (Clérigos)
+Obj16=1753-100
 Domable=0
 LocaleID=140
 
@@ -1530,11 +1576,25 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=4
+NROITEMS=9
+'Fuente de Vida (Paladines)
 Obj1=1104-100
+'Honor del Paladín (Paladines)
 Obj2=1105-100
+'Asistencia Divina (Paladines)
 Obj3=1102-100
+'Castigo Divino (Paladines)
 Obj4=1103-100
+'Luz Justiciera (Paladines)
+Obj5=1746-100
+'Juicio del Cruzado (Paladines)
+Obj6=1747-100
+'Martillo de Luz (Paladines)
+Obj7=1755-100
+'Golpe de Luz (Paladines)
+Obj8=1757-100
+'Espada de los Cielos (Paladines)
+Obj9=1759-100
 Domable=0
 LocaleID=142
 
@@ -1551,14 +1611,33 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=7
+NROITEMS=13
+'Mirada Penetrante (Bardos)
 Obj1=1120-100
+'Sirviente Invisible (Bardos)
 Obj2=1119-100
+'Intimidar al Espíritu (Bardos)
 Obj3=1121-100
+'Inspiración (Bardos)
 Obj4=1124-100
+'Cobijo Seguro de Leomund (Bardos)
 Obj5=1122-100
+'Lamento de las Almas (Bardos)
 Obj6=1123-100
+'Implosión
 Obj7=568-100
+'Nota Hiriente (Bardos)
+Obj8=1739-100
+'Acorde Disonante (Bardos)
+Obj9=1740-100
+'Balada Cortante (Bardos)
+Obj10=1741-100
+'Canto del Trueno (Bardos)
+Obj11=1742-100
+'Réquiem Atronador (Bardos)
+Obj12=1743-100
+'Alarido de la Sirena (Bardos)
+Obj13=1754-100
 Domable=0
 LocaleID=143
 
@@ -1575,29 +1654,57 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=22
+NROITEMS=25
+'Metamorfosis: Serpiente (Druidas)
 Obj1=579-100
+'Metamorfosis: Murciélago (Druidas)
 Obj2=578-100
+'Metamorfosis: Lobo (Druidas)
 Obj3=580-100
+'Metamorfosis: Jabalí (Druidas)
 Obj4=591-100
+'Metamorfosis: Tigre (Druidas)
 Obj5=590-100
+'Metamorfosis: Oso Pardo (Druidas)
 Obj6=581-100
+'Metamorfosis: Tortuga (Druidas)
 Obj7=582-100
+'Metamorfosis: Araña (Druidas)
 Obj8=583-100
+'Metamorfosis: Ogro (Druidas)
 Obj9=585-100
+'Metamorfosis: Demonio (Druidas)
 Obj10=584-100
+'Metamorfosis: Árbol (Druidas)
 Obj11=586-100
-Obj12=1109-100
-Obj13=587-100
-Obj14=1108-100
-Obj15=1112-100
-Obj16=1111-100
-Obj17=589-100
-Obj18=588-100
-Obj19=677-100
-Obj20=1150-100
-Obj21=1168-100
-Obj22=568-100
+'Metamorfosis: Gólem (Druidas)
+Obj12=587-100
+'Animar a la Naturaleza (Druidas)
+Obj13=1108-100
+'Terremoto (Druidas)
+Obj14=1112-100
+'Rayo Solar (Druidas)
+Obj15=1111-100
+'Metamorfosis: Dragón (Druidas)
+Obj16=588-100
+'Semillas de Fuego (Druidas)
+Obj17=677-100
+'Tornado (Druidas)
+Obj18=1150-100
+'Implosión
+Obj19=568-100
+'Espinas Punzantes (Druidas)
+Obj20=1729-100
+'Enjambre de Avispas (Druidas)
+Obj21=1730-100
+'Raíces Asfixiantes (Druidas)
+Obj22=1731-100
+'Furia del Bosque (Druidas)
+Obj23=1732-100
+'Ira de Gaia (Druidas)
+Obj24=1733-100
+'Zarzas Desgarradoras (Druidas)
+Obj25=1752-100
 Domable=0
 LocaleID=92
 
@@ -1637,20 +1744,20 @@ Obj9=647-100
 Obj10=1151-100
 'Portal Planar (Magos y Nigromantes)
 Obj11=665-100
-'Báculo Óseo
-Obj12=1251-100
-'Báculo Arcano
-Obj13=400-100
-'Báculo de Aquâlin
-Obj14=1248-100
-'Báculo de Larzüll
-Obj15=1252-100
-'Báculo de Roble (DM +2)
-Obj16=1609-100
-'Báculo Rúnico (DM +3)
-Obj17=1610-100
-'Báculo de Cristal (DM +5)
-Obj18=1611-100
+'Invisibilidad arcana (Magos)
+Obj12=1614-100
+'Dardo de Escarcha (Magos)
+Obj13=1719-100
+'Esfera de Relámpagos (Magos)
+Obj14=1720-100
+'Llamarada Arcana (Magos)
+Obj15=1721-100
+'Cometa de Hielo (Magos)
+Obj16=1722-100
+'Haz Arcano (Magos)
+Obj17=1723-100
+'Lanza de Hielo (Magos)
+Obj18=1750-100
 Domable=0
 LocaleID=42
 
@@ -1667,25 +1774,57 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=18
+NROITEMS=25
+'Proyectil Magico
 Obj1=199-100
+'Saeta Ígnea
 Obj2=197-100
+'Envenenar
 Obj3=202-100
+'Proyectil Eléctrico
 Obj4=204-100
+'Misil Mágico
 Obj5=1169-100
+'Bomba Mágica
 Obj6=205-100
+'Torpeza
 Obj7=397-100
+'Debilidad
 Obj8=471-100
+'Tormenta de Fuego
 Obj9=361-100
+'Estupidez
 Obj10=542-100
+'Desatar la Ira
 Obj11=567-100
+'Ceguera
 Obj12=541-100
+'Descarga Eléctrica
 Obj13=1170-100
+'Corriente Eléctrica
 Obj14=531-100
+'Tormenta Ácida
 Obj15=760-100
+'Veneno Crítico
 Obj16=1152-100
+'Ráfaga Ígnea
 Obj17=1178-100
+'Maldición
 Obj18=761-100
+'Estallido Elemental
+Obj19=1744-100
+'Furia de los Elementos
+Obj20=1745-100
+'Daga Espectral (Asesinos)
+Obj21=1748-100
+'Corte Umbrío (Asesinos)
+Obj22=1749-100
+'Puñal de las Sombras (Asesinos)
+Obj23=1756-100
+'Aguijón Sombrío (Asesinos)
+Obj24=1758-100
+'Hoja del Vacío (Asesinos)
+Obj25=1760-100
 Domable=0
 LocaleID=46
 
@@ -1702,7 +1841,7 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=15
+NROITEMS=21
 'Invocar Esqueletos (Nigromantes)
 Obj1=1173-100
 'Invocar Zombies (Nigromantes)
@@ -1733,6 +1872,18 @@ Obj13=1609-100
 Obj14=1610-100
 'Báculo de Cristal (DM +5)
 Obj15=1611-100
+'Toque Sombrío (Nigromantes)
+Obj16=1724-100
+'Dardo de Hueso (Nigromantes)
+Obj17=1725-100
+'Marchitar (Nigromantes)
+Obj18=1726-100
+'Lanza de Sombras (Nigromantes)
+Obj19=1727-100
+'Tormento del Abismo (Nigromantes)
+Obj20=1728-100
+'Garra de la Muerte (Nigromantes)
+Obj21=1751-100
 Domable=0
 LocaleID=53
 
@@ -9250,3 +9401,221 @@ LanzaSpells=2
 Sp1=92
 Sp2=24
 RangoSpell=4
+
+[NPC193]
+' D-433: vendedor de la escalera intermedia (PLAN-PROGRESION-LENTA), en las 11 ciudades.
+Name=Armero del Gremio
+Desc=El Gremio forja una pieza para cada paso del camino: armaduras, cascos y gorros para quien sube de a poco.
+Head=304
+Body=253
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=24
+'Cota de Mallas Reforzada
+Obj1=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj2=1618-100
+'Cota de Escamas
+Obj3=1619-100
+'Cota de Escamas (Bajos)
+Obj4=1620-100
+'Coraza de Hierro
+Obj5=1621-100
+'Coraza de Hierro (Bajos)
+Obj6=1622-100
+'Armadura de Placas Pavonada
+Obj7=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj8=1624-100
+'Armadura de Placas Templada
+Obj9=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj10=1626-100
+'Armadura de Placas de la Guardia
+Obj11=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj12=1628-100
+'Capacete de Bronce
+Obj13=1645-100
+'Capacete de Hierro
+Obj14=1646-100
+'Bacinete
+Obj15=1647-100
+'Celada de Acero
+Obj16=1648-100
+'Yelmo Cerrado
+Obj17=1649-100
+'Yelmo de la Guardia
+Obj18=1650-100
+'Gorro de Novicio
+Obj19=1651-100
+'Gorro de Mago Errante
+Obj20=1652-100
+'Capucha del Iniciado
+Obj21=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj22=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj23=1655-100
+'Gorro de Hechicería (Erudito)
+Obj24=1656-100
+
+[NPC194]
+' D-433: vendedor de la escalera intermedia (PLAN-PROGRESION-LENTA), en las 11 ciudades.
+Name=Sastre del Gremio
+Desc=Túnicas y cueros curtidos del Gremio, cosidos para cada etapa del aventurero, también a la medida de enanos y gnomos.
+Head=472
+Body=356
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=21
+'Túnica de Novicio
+Obj1=1615-100
+'Túnica de Novicio (Bajos)
+Obj2=1616-100
+'Armadura de Cuero Reforzado
+Obj3=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj4=1630-100
+'Ropaje del Merodeador
+Obj5=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj6=1632-100
+'Ropaje del Acechador
+Obj7=1633-100
+'Ropaje del Acechador (Bajos)
+Obj8=1634-100
+'Armadura de Sombras
+Obj9=1635-100
+'Armadura de Sombras (Bajos)
+Obj10=1636-100
+'Túnica del Peregrino
+Obj11=1637-100
+'Túnica del Peregrino (Bajos)
+Obj12=1638-100
+'Túnica de Seda Lunar
+Obj13=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj14=1640-100
+'Túnica del Erudito
+Obj15=1641-100
+'Túnica del Erudito (Bajos)
+Obj16=1642-100
+'Túnica del Sabio
+Obj17=1643-100
+'Túnica del Sabio (Bajos)
+Obj18=1644-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj19=1761-100
+'Túnica Ceremonial (Bajos)
+Obj20=1762-100
+'Túnica Infernal (Bajos)
+Obj21=1763-100
+
+[NPC195]
+' D-433: vendedor de la escalera intermedia (PLAN-PROGRESION-LENTA), en las 11 ciudades.
+Name=Herrero de Armas del Gremio
+Desc=Espadas, hachas, dagas, báculos y escudos del Gremio: siempre hay algo un poco mejor para el que se lo gana.
+Head=306
+Body=254
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=24
+'Escudo de Hierro Remachado
+Obj1=1657-100
+'Rodela de Hierro
+Obj2=1658-100
+'Escudo de Hierro Templado
+Obj3=1659-100
+'Escudo de Infantería
+Obj4=1660-100
+'Escudo Imperial +2
+Obj5=1661-100
+'Escudo Real +1
+Obj6=1662-100
+'Maza de Hierro
+Obj7=1663-100
+'Maza Pesada
+Obj8=1664-100
+'Espada Bastarda
+Obj9=1665-100
+'Mandoble de Acero
+Obj10=1666-100
+'Hacha de Batalla
+Obj11=1667-100
+'Gran Hacha de Guerra
+Obj12=1668-100
+'Daga de Bronce
+Obj13=1669-100
+'Daga Afilada
+Obj14=1670-100
+'Daga de Hierro Templado
+Obj15=1671-100
+'Puñal del Cazador
+Obj16=1672-100
+'Daga Dentada
+Obj17=1673-100
+'Estilete de Acero
+Obj18=1674-100
+'Báculo de Avellano
+Obj19=1675-100
+'Báculo de Fresno
+Obj20=1676-100
+'Báculo de Sauce Blanco
+Obj21=1677-100
+'Báculo de Ónix (DM +1)
+Obj22=1678-100
+'Báculo de Ámbar (DM +3)
+Obj23=1679-100
+'Báculo de Ébano (DM +4)
+Obj24=1680-100
+
+[NPC196]
+' D-433: vendedor de la escalera intermedia (PLAN-PROGRESION-LENTA), en las 11 ciudades.
+Name=Arquero del Gremio
+Desc=Arcos, ballestas y flechas del Gremio. Un buen arquero cambia de arco cada pocas lunas.
+Head=2
+Body=58
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=8
+'Arco de Tejo
+Obj1=1681-100
+'Arco Recurvo
+Obj2=1682-100
+'Ballesta Pesada
+Obj3=1683-100
+'Arco de Batalla
+Obj4=1684-100
+'Arco Largo de Fresno Negro
+Obj5=1685-100
+'Flecha Afilada
+Obj6=1686-100
+'Flecha de Acero
+Obj7=1687-100
+'Flecha de Punta Dentada
+Obj8=1688-100

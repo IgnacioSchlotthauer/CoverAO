@@ -112,6 +112,8 @@ impl World {
             PaqueteExtraCliente::CorreoAccion { accion, indice } => self.correo_accion(ui, accion, indice),
             // C-195: sólo vale antes de `LoginNewChar`; en juego se elige con `/FAMILIAR`.
             PaqueteExtraCliente::FamiliarInicial { .. } => Ok(()),
+            // D-427: acomodar el inventario o la bóveda arrastrando.
+            PaqueteExtraCliente::MoverObjeto { lugar, desde, hasta } => self.mover_objeto(ui, lugar, desde, hasta),
         }
     }
 

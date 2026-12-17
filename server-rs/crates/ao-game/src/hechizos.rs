@@ -823,9 +823,21 @@ impl World {
         Ok(())
     }
 
-    /// `LanzarHechizo` (modHechizos.bas:506).
+    /// `LanzarHechizo` (modHechizos.bas:506). D-426: los `AutoLanzar` van siempre sobre uno
+    /// mismo y lanzar rompe la invisibilidad común (`invisibilidad_arcana`).
     pub fn lanzar_hechizo(&mut self, index: i16, ui: i16) -> VbResult<()> {
         let uh = self.users[ui as usize].stats.hechizo(index as i32)?;
+        if self.opts.invisibilidad_arcana && self.hechizo_de(uh)?.auto_lanzar == 1 {
+            let f = &mut self.users[ui as usize].flags;
+            f.target_user = ui;
+            f.target_npc = 0;
+        }
+        let antes = self.invisibilidad_antes_de_lanzar(ui);
+        self.lanzar_hechizo_sin_invisibilidad(ui, uh)?;
+        self.invisibilidad_despues_de_lanzar(ui, uh, antes)
+    }
+
+    fn lanzar_hechizo_sin_invisibilidad(&mut self, ui: i16, uh: i16) -> VbResult<()> {
         let sp_v09 = self.hechizo_de(uh)?;
         // D-350: "Llamado al familiar" (`Tipo=6`) y "Resucitar familiar" (`ResucitaFamiliar`).
         if self.opts.familiares
@@ -1021,7 +1033,16 @@ impl World {
             if self.user_sobre_gm(ui, tu) {
                 return Ok(());
             }
-            self.users[tu as usize].flags.invisible = 1;
+            {
+                // D-426: la arcana de los magos (dura el doble y no se rompe al lanzar).
+                let arcana = self.opts.invisibilidad_arcana && sp.invisibilidad_arcana == 1;
+                let t = &mut self.users[tu as usize];
+                if arcana {
+                    t.counters.invisibilidad = 0;
+                }
+                t.flags.invisible = 1;
+                t.flags.invisible_arcana = arcana;
+            }
             let ci = self.users[tu as usize].ch.char_index;
             self.send_data(
                 SendTarget::ToPCArea,

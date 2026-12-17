@@ -18,7 +18,7 @@
 '4.....Terreno
 
 [INIT]
-NumeroHechizos=128
+NumeroHechizos=152
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -2423,10 +2423,13 @@ MinHP=55
 MaxHP=65
     
 MinSkill=75
-ManaRequerido=60
+' D-432: maná 60 -> 55 (rinde un poco más que el escalón de caza de nivel 27) y ocupa el lugar
+' de ese escalón de clase y del de nivel 25 de Paladín y Asesino.
+ManaRequerido=55
 StaRequerido=35
 
 ' D-360: escalón de nivel 30 de PLAN-HECHIZOS: sólo criaturas (Target 3 -> 2), maná 700 -> 60, skill 100 -> 75 y daño 55-55 -> 55-65 (V0.9), energía 150 -> 35.
+Reemplaza=105,110,115,120,133,138,140
 Target=2
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -2591,6 +2594,494 @@ ManaRequerido=700
 StaRequerido=150
 
 Target=3
+
+[HECHIZO102]
+Nombre=Invisibilidad arcana
+' D-426: la invisibilidad de los magos. Con [compat] invisibilidad_arcana se lanza sola sobre
+' uno mismo (AutoLanzar), dura el doble que la común (IntervaloInvisible x 2) y no se rompe al
+' lanzar hechizos. Pergamino 1614, sólo magos, en Hechizos de Mago.
+Desc=Te vuelve invisible el doble de tiempo que la común y podés lanzar hechizos sin dejar de serlo. Se lanza sola sobre vos (sólo magos).
+PalabrasMagicas=Arcanum Invisibilis
+HechizeroMsg=Has lanzado Invisibilidad arcana sobre
+TargetMsg=lanzo Invisibilidad arcana sobre vos.
+PropioMsg=Te envolvés en la invisibilidad arcana.
+Tipo=2
+WAV=110
+FXgrh=46
+
+Invisibilidad=1
+InvisibilidadArcana=1
+AutoLanzar=1
+
+MinSkill=90
+ManaRequerido=800
+StaRequerido=100
+
+Target=1
+
+'&&&&&&&&&&&&&& Progresión lenta (D-432): escalones de caza y pelea &&&&&&&&&&&&&&
+
+[HECHIZO103]
+' D-432: escalón de caza de nivel 16 (del Mago; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Dardo de escarcha
+Desc=Hechizo de caza: un dardo de hielo que se clava en la criatura. Causa 33 a 43 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=GLACIES TELUM
+HechizeroMsg=Has lanzado Dardo de escarcha sobre
+TargetMsg=lanzo Dardo de escarcha sobre vos.
+PropioMsg=Has lanzado Dardo de escarcha sobre ti.
+Tipo=1
+WAV=83
+FXgrh=10
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=33
+MaxHP=43
+
+MinSkill=40
+ManaRequerido=38
+StaRequerido=18
+
+Target=2
+
+[HECHIZO104]
+' D-432: escalón de caza de nivel 24 (del Mago; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Esfera de relámpagos
+Desc=Hechizo de caza: una esfera crepitante que estalla sobre la criatura. Causa 42 a 54 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=FULGUR ORBIS
+HechizeroMsg=Has lanzado Esfera de relámpagos sobre
+TargetMsg=lanzo Esfera de relámpagos sobre vos.
+PropioMsg=Has lanzado Esfera de relámpagos sobre ti.
+Tipo=1
+WAV=109
+Particle=49
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=42
+MaxHP=54
+
+MinSkill=60
+ManaRequerido=46
+StaRequerido=28
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=103
+
+Target=2
+
+[HECHIZO105]
+' D-432: escalón de caza de nivel 27 (del Mago; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Llamarada arcana
+Desc=Hechizo de caza: una llamarada de fuego arcano. Causa 46 a 60 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=ARCANA FLAMMA
+HechizeroMsg=Has lanzado Llamarada arcana sobre
+TargetMsg=lanzo Llamarada arcana sobre vos.
+PropioMsg=Has lanzado Llamarada arcana sobre ti.
+Tipo=1
+WAV=26
+Particle=83
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=46
+MaxHP=60
+
+MinSkill=67
+ManaRequerido=49
+StaRequerido=30
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=104
+
+Target=2
+
+[HECHIZO106]
+' D-432: escalón de caza de nivel 34 (del Mago; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Cometa de hielo
+Desc=Hechizo de caza: un cometa de hielo que cae sobre la criatura. Causa 57 a 73 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=COMETES GELU
+HechizeroMsg=Has lanzado Cometa de hielo sobre
+TargetMsg=lanzo Cometa de hielo sobre vos.
+PropioMsg=Has lanzado Cometa de hielo sobre ti.
+Tipo=1
+WAV=26
+Particle=91
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=57
+MaxHP=73
+
+MinSkill=85
+ManaRequerido=58
+StaRequerido=36
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=94
+
+Target=2
+
+[HECHIZO107]
+' D-432: escalón de caza de nivel 38 (del Mago; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Haz arcano
+Desc=Hechizo de caza: un haz de energía arcana pura. Causa 61 a 79 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=RADIUS ARCANUS
+HechizeroMsg=Has lanzado Haz arcano sobre
+TargetMsg=lanzo Haz arcano sobre vos.
+PropioMsg=Has lanzado Haz arcano sobre ti.
+Tipo=1
+WAV=56
+Particle=46
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=61
+MaxHP=79
+
+MinSkill=95
+ManaRequerido=61
+StaRequerido=40
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=106
+
+Target=2
+
+[HECHIZO108]
+' D-432: escalón de caza de nivel 16 (del Nigromante; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Toque sombrío
+Desc=Hechizo de caza: sombras heladas que muerden la carne de la criatura. Causa 33 a 43 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=UMBRA TANGO
+HechizeroMsg=Has lanzado Toque sombrío sobre
+TargetMsg=lanzo Toque sombrío sobre vos.
+PropioMsg=Has lanzado Toque sombrío sobre ti.
+Tipo=1
+WAV=16
+Particle=32
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=33
+MaxHP=43
+
+MinSkill=40
+ManaRequerido=38
+StaRequerido=18
+
+Target=2
+
+[HECHIZO109]
+' D-432: escalón de caza de nivel 24 (del Nigromante; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Dardo de hueso
+Desc=Hechizo de caza: una astilla de hueso maldito. Causa 42 a 54 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=OSSA TELUM
+HechizeroMsg=Has lanzado Dardo de hueso sobre
+TargetMsg=lanzo Dardo de hueso sobre vos.
+PropioMsg=Has lanzado Dardo de hueso sobre ti.
+Tipo=1
+WAV=83
+FXgrh=10
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=42
+MaxHP=54
+
+MinSkill=60
+ManaRequerido=46
+StaRequerido=28
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=108
+
+Target=2
+
+[HECHIZO110]
+' D-432: escalón de caza de nivel 27 (del Nigromante; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Marchitar
+Desc=Hechizo de caza: una plaga que pudre a la criatura en vida. Causa 46 a 60 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=MARCESCE
+HechizeroMsg=Has lanzado Marchitar sobre
+TargetMsg=lanzo Marchitar sobre vos.
+PropioMsg=Has lanzado Marchitar sobre ti.
+Tipo=1
+WAV=26
+Particle=114
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=46
+MaxHP=60
+
+MinSkill=67
+ManaRequerido=49
+StaRequerido=30
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=109
+
+Target=2
+
+[HECHIZO111]
+' D-432: escalón de caza de nivel 34 (del Nigromante; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Lanza de sombras
+Desc=Hechizo de caza: una lanza de oscuridad sólida. Causa 57 a 73 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=HASTA UMBRAE
+HechizeroMsg=Has lanzado Lanza de sombras sobre
+TargetMsg=lanzo Lanza de sombras sobre vos.
+PropioMsg=Has lanzado Lanza de sombras sobre ti.
+Tipo=1
+WAV=26
+Particle=116
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=57
+MaxHP=73
+
+MinSkill=85
+ManaRequerido=58
+StaRequerido=36
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=94
+
+Target=2
+
+[HECHIZO112]
+' D-432: escalón de caza de nivel 38 (del Nigromante; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Tormento del abismo
+Desc=Hechizo de caza: las almas del abismo, que desgarran a la criatura. Causa 61 a 79 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=ABYSSUS CRUCIAT
+HechizeroMsg=Has lanzado Tormento del abismo sobre
+TargetMsg=lanzo Tormento del abismo sobre vos.
+PropioMsg=Has lanzado Tormento del abismo sobre ti.
+Tipo=1
+WAV=65
+Particle=45
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=61
+MaxHP=79
+
+MinSkill=95
+ManaRequerido=61
+StaRequerido=40
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=111
+
+Target=2
+
+[HECHIZO113]
+' D-432: escalón de caza de nivel 16 (del Druida; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Espinas punzantes
+Desc=Hechizo de caza: una ráfaga de espinas que brotan de la tierra. Causa 33 a 43 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=SPINAE ACUTAE
+HechizeroMsg=Has lanzado Espinas punzantes sobre
+TargetMsg=lanzo Espinas punzantes sobre vos.
+PropioMsg=Has lanzado Espinas punzantes sobre ti.
+Tipo=1
+WAV=16
+FXgrh=25
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=33
+MaxHP=43
+
+MinSkill=40
+ManaRequerido=38
+StaRequerido=18
+
+Target=2
+
+[HECHIZO114]
+' D-432: escalón de caza de nivel 24 (del Druida; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Enjambre de avispas
+Desc=Hechizo de caza: un enjambre de avispas furiosas. Causa 42 a 54 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=VESPAE AGMEN
+HechizeroMsg=Has lanzado Enjambre de avispas sobre
+TargetMsg=lanzo Enjambre de avispas sobre vos.
+PropioMsg=Has lanzado Enjambre de avispas sobre ti.
+Tipo=1
+WAV=26
+Particle=51
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=42
+MaxHP=54
+
+MinSkill=60
+ManaRequerido=46
+StaRequerido=28
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=113
+
+Target=2
+
+[HECHIZO115]
+' D-432: escalón de caza de nivel 27 (del Druida; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Raíces asfixiantes
+Desc=Hechizo de caza: raíces que aprietan a la criatura hasta quebrarla. Causa 46 a 60 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=RADICES STRANGULANT
+HechizeroMsg=Has lanzado Raíces asfixiantes sobre
+TargetMsg=lanzo Raíces asfixiantes sobre vos.
+PropioMsg=Has lanzado Raíces asfixiantes sobre ti.
+Tipo=1
+WAV=124
+Particle=70
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=46
+MaxHP=60
+
+MinSkill=67
+ManaRequerido=49
+StaRequerido=30
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=114
+
+Target=2
+
+[HECHIZO116]
+' D-432: escalón de caza de nivel 34 (del Druida; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Furia del bosque
+Desc=Hechizo de caza: la furia de los árboles antiguos. Causa 57 a 73 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=SILVAE FUROR
+HechizeroMsg=Has lanzado Furia del bosque sobre
+TargetMsg=lanzo Furia del bosque sobre vos.
+PropioMsg=Has lanzado Furia del bosque sobre ti.
+Tipo=1
+WAV=27
+FXgrh=7
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=57
+MaxHP=73
+
+MinSkill=85
+ManaRequerido=58
+StaRequerido=36
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=94
+
+Target=2
+
+[HECHIZO117]
+' D-432: escalón de caza de nivel 38 (del Druida; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Ira de Gaia
+Desc=Hechizo de caza: la ira de la tierra misma. Causa 61 a 79 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=GAIA IRASCITUR
+HechizeroMsg=Has lanzado Ira de Gaia sobre
+TargetMsg=lanzo Ira de Gaia sobre vos.
+PropioMsg=Has lanzado Ira de Gaia sobre ti.
+Tipo=1
+WAV=65
+Particle=44
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=61
+MaxHP=79
+
+MinSkill=95
+ManaRequerido=61
+StaRequerido=40
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=116
+
+Target=2
+
+[HECHIZO118]
+' D-432: escalón de caza de nivel 16 (del Clérigo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Luz punitiva
+Desc=Hechizo de caza: una luz que castiga a las criaturas impías. Causa 33 a 43 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=LUX PUNIENS
+HechizeroMsg=Has lanzado Luz punitiva sobre
+TargetMsg=lanzo Luz punitiva sobre vos.
+PropioMsg=Has lanzado Luz punitiva sobre ti.
+Tipo=1
+WAV=8
+Particle=118
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=33
+MaxHP=43
+
+MinSkill=40
+ManaRequerido=38
+StaRequerido=18
+
+Target=2
+
+[HECHIZO119]
+' D-432: escalón de caza de nivel 24 (del Clérigo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Llama bendita
+Desc=Hechizo de caza: una llama bendecida por los dioses. Causa 42 a 54 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=FLAMMA BENEDICTA
+HechizeroMsg=Has lanzado Llama bendita sobre
+TargetMsg=lanzo Llama bendita sobre vos.
+PropioMsg=Has lanzado Llama bendita sobre ti.
+Tipo=1
+WAV=89
+Particle=84
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=42
+MaxHP=54
+
+MinSkill=60
+ManaRequerido=46
+StaRequerido=28
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=118
+
+Target=2
+
+[HECHIZO120]
+' D-432: escalón de caza de nivel 27 (del Clérigo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Destello divino
+Desc=Hechizo de caza: un destello divino que quema a la criatura. Causa 46 a 60 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=FULGOR DIVINUS
+HechizeroMsg=Has lanzado Destello divino sobre
+TargetMsg=lanzo Destello divino sobre vos.
+PropioMsg=Has lanzado Destello divino sobre ti.
+Tipo=1
+WAV=72
+Particle=5
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=46
+MaxHP=60
+
+MinSkill=67
+ManaRequerido=49
+StaRequerido=30
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=119
+
+Target=2
+
+'&&&&&&&&&&&&&& Fin de la progresión lenta (D-432) &&&&&&&&&&&&&&
 
 [HECHIZO121]
 Nombre=Campeon De Eventos
@@ -2784,3 +3275,611 @@ ManaRequerido=700
 StaRequerido=150
 
 Target=3
+
+'&&&&&&&&&&&&&& Progresión lenta (D-432): más escalones de caza y pelea &&&&&&&&&&&&&&
+
+[HECHIZO129]
+' D-432: escalón de caza de nivel 34 (del Clérigo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Rayo de fe
+Desc=Hechizo de caza: un rayo de fe que atraviesa a la criatura. Causa 57 a 73 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=RADIUS FIDEI
+HechizeroMsg=Has lanzado Rayo de fe sobre
+TargetMsg=lanzo Rayo de fe sobre vos.
+PropioMsg=Has lanzado Rayo de fe sobre ti.
+Tipo=1
+WAV=27
+Particle=44
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=57
+MaxHP=73
+
+MinSkill=85
+ManaRequerido=58
+StaRequerido=36
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=94
+
+Target=2
+
+[HECHIZO130]
+' D-432: escalón de caza de nivel 38 (del Clérigo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Sol purificador
+Desc=Hechizo de caza: el fuego de un sol que purifica. Causa 61 a 79 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=SOL PURIFICANS
+HechizeroMsg=Has lanzado Sol purificador sobre
+TargetMsg=lanzo Sol purificador sobre vos.
+PropioMsg=Has lanzado Sol purificador sobre ti.
+Tipo=1
+WAV=89
+Particle=84
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=61
+MaxHP=79
+
+MinSkill=95
+ManaRequerido=61
+StaRequerido=40
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=129
+
+Target=2
+
+[HECHIZO131]
+' D-432: escalón de caza de nivel 16 (del Bardo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Nota hiriente
+Desc=Hechizo de caza: una nota aguda que lastima a la criatura. Causa 33 a 43 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=NOTA VULNERANS
+HechizeroMsg=Has lanzado Nota hiriente sobre
+TargetMsg=lanzo Nota hiriente sobre vos.
+PropioMsg=Has lanzado Nota hiriente sobre ti.
+Tipo=1
+WAV=49
+Particle=120
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=33
+MaxHP=43
+
+MinSkill=40
+ManaRequerido=38
+StaRequerido=18
+
+Target=2
+
+[HECHIZO132]
+' D-432: escalón de caza de nivel 24 (del Bardo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Acorde disonante
+Desc=Hechizo de caza: un acorde disonante que la retuerce de dolor. Causa 42 a 54 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=DISSONANTIA
+HechizeroMsg=Has lanzado Acorde disonante sobre
+TargetMsg=lanzo Acorde disonante sobre vos.
+PropioMsg=Has lanzado Acorde disonante sobre ti.
+Tipo=1
+WAV=94
+FXgrh=45
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=42
+MaxHP=54
+
+MinSkill=60
+ManaRequerido=46
+StaRequerido=28
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=131
+
+Target=2
+
+[HECHIZO133]
+' D-432: escalón de caza de nivel 27 (del Bardo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Balada cortante
+Desc=Hechizo de caza: una balada cuyas notas cortan como cuchillas. Causa 46 a 60 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=CARMEN SECANS
+HechizeroMsg=Has lanzado Balada cortante sobre
+TargetMsg=lanzo Balada cortante sobre vos.
+PropioMsg=Has lanzado Balada cortante sobre ti.
+Tipo=1
+WAV=27
+Particle=120
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=46
+MaxHP=60
+
+MinSkill=67
+ManaRequerido=49
+StaRequerido=30
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=132
+
+Target=2
+
+[HECHIZO134]
+' D-432: escalón de caza de nivel 34 (del Bardo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Canto del trueno
+Desc=Hechizo de caza: un canto que retumba como un trueno. Causa 57 a 73 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=CANTUS TONITRUI
+HechizeroMsg=Has lanzado Canto del trueno sobre
+TargetMsg=lanzo Canto del trueno sobre vos.
+PropioMsg=Has lanzado Canto del trueno sobre ti.
+Tipo=1
+WAV=109
+Particle=49
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=57
+MaxHP=73
+
+MinSkill=85
+ManaRequerido=58
+StaRequerido=36
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=94
+
+Target=2
+
+[HECHIZO135]
+' D-432: escalón de caza de nivel 38 (del Bardo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Réquiem atronador
+Desc=Hechizo de caza: un réquiem que estremece hasta los huesos. Causa 61 a 79 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=REQUIEM TONANS
+HechizeroMsg=Has lanzado Réquiem atronador sobre
+TargetMsg=lanzo Réquiem atronador sobre vos.
+PropioMsg=Has lanzado Réquiem atronador sobre ti.
+Tipo=1
+WAV=94
+Particle=120
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=61
+MaxHP=79
+
+MinSkill=95
+ManaRequerido=61
+StaRequerido=40
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=134
+
+Target=2
+
+[HECHIZO136]
+' D-432: escalón de caza de nivel 43 (general; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Estallido elemental
+Desc=Hechizo de caza: fuego, hielo y rayo a la vez. Causa 66 a 84 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=ELEMENTA ERUMPUNT
+HechizeroMsg=Has lanzado Estallido elemental sobre
+TargetMsg=lanzo Estallido elemental sobre vos.
+PropioMsg=Has lanzado Estallido elemental sobre ti.
+Tipo=1
+WAV=26
+Particle=83
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=66
+MaxHP=84
+
+MinSkill=100
+ManaRequerido=63
+StaRequerido=42
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=107,112,117,130,135,151,152
+
+Target=2
+
+[HECHIZO137]
+' D-432: escalón de caza de nivel 47 (general; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Furia de los elementos
+Desc=Hechizo de caza: la furia de todos los elementos. Causa 70 a 90 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=FUROR ELEMENTORUM
+HechizeroMsg=Has lanzado Furia de los elementos sobre
+TargetMsg=lanzo Furia de los elementos sobre vos.
+PropioMsg=Has lanzado Furia de los elementos sobre ti.
+Tipo=1
+WAV=26
+Particle=91
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=70
+MaxHP=90
+
+MinSkill=100
+ManaRequerido=66
+StaRequerido=45
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=136
+
+Target=2
+
+[HECHIZO138]
+' D-432: escalón de caza de nivel 25 (del Paladín; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Luz justiciera
+Desc=Hechizo de caza: la luz de la justicia. Causa 40 a 52 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=LUX IUSTA
+HechizeroMsg=Has lanzado Luz justiciera sobre
+TargetMsg=lanzo Luz justiciera sobre vos.
+PropioMsg=Has lanzado Luz justiciera sobre ti.
+Tipo=1
+WAV=8
+Particle=118
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=40
+MaxHP=52
+
+MinSkill=63
+ManaRequerido=43
+StaRequerido=26
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=149
+
+Target=2
+
+[HECHIZO139]
+' D-432: escalón de caza de nivel 35 (del Paladín; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Juicio del cruzado
+Desc=Hechizo de caza: el juicio sagrado del cruzado. Causa 55 a 69 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=IUDICIUM CRUCIS
+HechizeroMsg=Has lanzado Juicio del cruzado sobre
+TargetMsg=lanzo Juicio del cruzado sobre vos.
+PropioMsg=Has lanzado Juicio del cruzado sobre ti.
+Tipo=1
+WAV=89
+Particle=84
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=55
+MaxHP=69
+
+MinSkill=87
+ManaRequerido=56
+StaRequerido=36
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=94
+
+Target=2
+
+[HECHIZO140]
+' D-432: escalón de caza de nivel 25 (del Asesino; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Daga espectral
+Desc=Hechizo de caza: una daga espectral que aparece en su espalda. Causa 40 a 52 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=PUGIO SPECTRALIS
+HechizeroMsg=Has lanzado Daga espectral sobre
+TargetMsg=lanzo Daga espectral sobre vos.
+PropioMsg=Has lanzado Daga espectral sobre ti.
+Tipo=1
+WAV=16
+Particle=32
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=40
+MaxHP=52
+
+MinSkill=63
+ManaRequerido=43
+StaRequerido=26
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=150
+
+Target=2
+
+[HECHIZO141]
+' D-432: escalón de caza de nivel 35 (del Asesino; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Corte umbrío
+Desc=Hechizo de caza: un corte de sombra que no deja rastro. Causa 55 a 69 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=SECTIO UMBRAE
+HechizeroMsg=Has lanzado Corte umbrío sobre
+TargetMsg=lanzo Corte umbrío sobre vos.
+PropioMsg=Has lanzado Corte umbrío sobre ti.
+Tipo=1
+WAV=26
+Particle=114
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=55
+MaxHP=69
+
+MinSkill=87
+ManaRequerido=56
+StaRequerido=36
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=94
+
+Target=2
+
+[HECHIZO142]
+' D-432: hechizo de pelea de nivel 25 (del Mago; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
+Nombre=Lanza de hielo
+Desc=Hechizo de pelea: una lanza de hielo que atraviesa al enemigo. Causa 62 a 78 puntos de daño.
+PalabrasMagicas=HASTA GLACIEI
+HechizeroMsg=Has lanzado Lanza de hielo sobre
+TargetMsg=lanzo Lanza de hielo sobre vos.
+PropioMsg=Has lanzado Lanza de hielo sobre ti.
+Tipo=1
+WAV=26
+Particle=91
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=62
+MaxHP=78
+
+MinSkill=63
+ManaRequerido=615
+StaRequerido=90
+
+Target=3
+
+[HECHIZO143]
+' D-432: hechizo de pelea de nivel 25 (del Nigromante; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
+Nombre=Garra de la muerte
+Desc=Hechizo de pelea: la garra de la muerte, que arranca la vida del enemigo. Causa 60 a 76 puntos de daño.
+PalabrasMagicas=UNGUIS MORTIS
+HechizeroMsg=Has lanzado Garra de la muerte sobre
+TargetMsg=lanzo Garra de la muerte sobre vos.
+PropioMsg=Has lanzado Garra de la muerte sobre ti.
+Tipo=1
+WAV=26
+Particle=116
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=60
+MaxHP=76
+
+MinSkill=63
+ManaRequerido=541
+StaRequerido=90
+
+Target=3
+
+[HECHIZO144]
+' D-432: hechizo de pelea de nivel 25 (del Druida; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
+Nombre=Zarzas desgarradoras
+Desc=Hechizo de pelea: zarzas que brotan bajo el enemigo y lo desgarran. Causa 58 a 74 puntos de daño.
+PalabrasMagicas=SENTES LACERANT
+HechizeroMsg=Has lanzado Zarzas desgarradoras sobre
+TargetMsg=lanzo Zarzas desgarradoras sobre vos.
+PropioMsg=Has lanzado Zarzas desgarradoras sobre ti.
+Tipo=1
+WAV=27
+FXgrh=7
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=58
+MaxHP=74
+
+MinSkill=63
+ManaRequerido=505
+StaRequerido=90
+
+Target=3
+
+[HECHIZO145]
+' D-432: hechizo de pelea de nivel 25 (del Clérigo; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
+Nombre=Ira divina
+Desc=Hechizo de pelea: la ira de los dioses sobre el enemigo. Causa 56 a 72 puntos de daño.
+PalabrasMagicas=IRA DIVINA
+HechizeroMsg=Has lanzado Ira divina sobre
+TargetMsg=lanzo Ira divina sobre vos.
+PropioMsg=Has lanzado Ira divina sobre ti.
+Tipo=1
+WAV=89
+Particle=84
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=56
+MaxHP=72
+
+MinSkill=63
+ManaRequerido=457
+StaRequerido=90
+
+Target=3
+
+[HECHIZO146]
+' D-432: hechizo de pelea de nivel 25 (del Bardo; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
+Nombre=Alarido de la sirena
+Desc=Hechizo de pelea: el alarido de una sirena que revienta los oídos del enemigo. Causa 56 a 72 puntos de daño.
+PalabrasMagicas=ULULATUS SIRENIS
+HechizeroMsg=Has lanzado Alarido de la sirena sobre
+TargetMsg=lanzo Alarido de la sirena sobre vos.
+PropioMsg=Has lanzado Alarido de la sirena sobre ti.
+Tipo=1
+WAV=94
+FXgrh=45
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=56
+MaxHP=72
+
+MinSkill=63
+ManaRequerido=457
+StaRequerido=90
+
+Target=3
+
+[HECHIZO147]
+' D-432: hechizo de pelea de nivel 26 (del Paladín; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
+Nombre=Martillo de luz
+Desc=Hechizo de pelea: un martillo de luz que cae sobre el enemigo. Causa 52 a 68 puntos de daño.
+PalabrasMagicas=MALLEUS LUCIS
+HechizeroMsg=Has lanzado Martillo de luz sobre
+TargetMsg=lanzo Martillo de luz sobre vos.
+PropioMsg=Has lanzado Martillo de luz sobre ti.
+Tipo=1
+WAV=8
+Particle=118
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=52
+MaxHP=68
+
+MinSkill=65
+ManaRequerido=225
+StaRequerido=80
+
+Target=3
+
+[HECHIZO148]
+' D-432: hechizo de pelea de nivel 34 (del Asesino; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
+Nombre=Puñal de las sombras
+Desc=Hechizo de pelea: un puñal de sombra que se hunde en el enemigo. Causa 54 a 70 puntos de daño.
+PalabrasMagicas=PUGIO UMBRARUM
+HechizeroMsg=Has lanzado Puñal de las sombras sobre
+TargetMsg=lanzo Puñal de las sombras sobre vos.
+PropioMsg=Has lanzado Puñal de las sombras sobre ti.
+Tipo=1
+WAV=26
+Particle=114
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=54
+MaxHP=70
+
+MinSkill=85
+ManaRequerido=225
+StaRequerido=80
+
+Target=3
+
+[HECHIZO149]
+' D-432: escalón de caza de nivel 16 (del Paladín; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Golpe de luz
+Desc=Hechizo de caza: un golpe de luz sagrada. Causa 28 a 36 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=LUX ICTUS
+HechizeroMsg=Has lanzado Golpe de luz sobre
+TargetMsg=lanzo Golpe de luz sobre vos.
+PropioMsg=Has lanzado Golpe de luz sobre ti.
+Tipo=1
+WAV=8
+Particle=118
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=28
+MaxHP=36
+
+MinSkill=40
+ManaRequerido=32
+StaRequerido=16
+
+Target=2
+
+[HECHIZO150]
+' D-432: escalón de caza de nivel 16 (del Asesino; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Aguijón sombrío
+Desc=Hechizo de caza: un aguijón de sombra que se clava en la criatura. Causa 28 a 36 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=ACULEUS UMBRAE
+HechizeroMsg=Has lanzado Aguijón sombrío sobre
+TargetMsg=lanzo Aguijón sombrío sobre vos.
+PropioMsg=Has lanzado Aguijón sombrío sobre ti.
+Tipo=1
+WAV=16
+Particle=32
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=28
+MaxHP=36
+
+MinSkill=40
+ManaRequerido=32
+StaRequerido=16
+
+Target=2
+
+[HECHIZO151]
+' D-432: escalón de caza de nivel 40 (del Paladín; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Espada de los cielos
+Desc=Hechizo de caza: una espada de luz que baja de los cielos. Causa 59 a 75 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=GLADIUS CAELI
+HechizeroMsg=Has lanzado Espada de los cielos sobre
+TargetMsg=lanzo Espada de los cielos sobre vos.
+PropioMsg=Has lanzado Espada de los cielos sobre ti.
+Tipo=1
+WAV=89
+Particle=84
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=59
+MaxHP=75
+
+MinSkill=100
+ManaRequerido=59
+StaRequerido=38
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=139
+
+Target=2
+
+[HECHIZO152]
+' D-432: escalón de caza de nivel 40 (del Asesino; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
+Nombre=Hoja del vacío
+Desc=Hechizo de caza: una hoja hecha de vacío que corta la carne y el alma. Causa 59 a 75 puntos de daño a una criatura. No afecta a usuarios.
+PalabrasMagicas=LAMINA VACUI
+HechizeroMsg=Has lanzado Hoja del vacío sobre
+TargetMsg=lanzo Hoja del vacío sobre vos.
+PropioMsg=Has lanzado Hoja del vacío sobre ti.
+Tipo=1
+WAV=65
+Particle=45
+loops=0
+Resis=1
+
+SubeHP=2
+MinHP=59
+MaxHP=75
+
+MinSkill=100
+ManaRequerido=59
+StaRequerido=38
+' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
+Reemplaza=141
+
+Target=2
+
+'&&&&&&&&&&&&&& Fin de la progresión lenta (D-432, 2) &&&&&&&&&&&&&&

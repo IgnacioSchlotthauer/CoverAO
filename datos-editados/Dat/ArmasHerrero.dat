@@ -1,7 +1,7 @@
 ' Armas y herramientas que fabrica el herrero (pestaña "Armas")
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumArmas=28
+NumArmas=34
 
 [Arma1] ' Daga
 Index=15
@@ -86,3 +86,22 @@ Index=1252
 
 [Arma28] ' Nudillos de Oro
 Index=1333
+
+' D-433: Sacro intermedio de la progresión lenta (PLAN-PROGRESION-LENTA).
+[Arma29] ' Daga Ígnea +1
+Index=1689
+
+[Arma30] ' Daga de Mithril
+Index=1690
+
+[Arma31] ' Maza Sagrada
+Index=1691
+
+[Arma32] ' Martillo del Juicio
+Index=1692
+
+[Arma33] ' Báculo Rúnico (DM +11)
+Index=1693
+
+[Arma34] ' Báculo del Archimago (DM +12)
+Index=1694

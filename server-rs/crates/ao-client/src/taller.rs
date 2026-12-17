@@ -108,6 +108,8 @@ pub struct Paneles {
     pub sel: Option<usize>,
     pub scroll: usize,
     pub scroll_mat: usize,
+    /// Lo elegido se eligió con las flechas: Enter fabrica (C-198).
+    pub teclado: bool,
 }
 
 impl App {
@@ -314,8 +316,34 @@ impl App {
                 }
             }
         }
+        // C-198: las flechas eligen en la grilla y, después, Enter fabrica.
+        let vid = match taller {
+            Taller::Herreria => crate::app::Vid::Herrero,
+            Taller::Carpinteria => crate::app::Vid::Carpintero,
+            Taller::Oficio => crate::app::Vid::Oficio,
+        };
+        let flechas = self.flechas_para(vid, "fabricar.cantidad");
+        if flechas {
+            let (dx, dy) = self.flecha();
+            if dx != 0 || dy != 0 {
+                let antes = paneles.sel;
+                paneles.sel = crate::navegar::mover_sel(antes, dx + dy * COLS as i32, lista.len());
+                if let Some(s) = paneles.sel {
+                    paneles.scroll = crate::navegar::scroll_para(s / COLS, paneles.scroll, FILAS);
+                }
+                if paneles.sel != antes {
+                    paneles.scroll_mat = 0;
+                }
+                paneles.teclado = true;
+            }
+        }
+        let enter = flechas && paneles.teclado && paneles.sel.is_some() && self.fabricacion.is_none() && self.enter_lista();
+        let sel_antes = paneles.sel;
         let veces = crate::fabricar::cantidad(cantidad);
         let doble = self.paneles_taller(a.x + 8.0, y0 + tabs, lista, veces, paneles);
+        if paneles.sel != sel_antes || doble.is_some() {
+            paneles.teclado = false;
+        }
         let hay_sel = paneles.sel.is_some();
         let carpinteria = taller != Taller::Herreria;
         let pedido = if clasica {
@@ -323,13 +351,22 @@ impl App {
             if self.ui.boton(r(a.x + 8.0, by, 100.0, 29.0), "Salir") {
                 return true;
             }
-            self.construir_n(a, r(a.x + 112.0, by, 52.0, 29.0), r(a.x + 168.0, by, 114.0, 29.0), cantidad, hay_sel)
+            let p = self.construir_n(a, r(a.x + 112.0, by, 52.0, 29.0), r(a.x + 168.0, by, 114.0, 29.0), cantidad, hay_sel);
+            // C-198: cantidades rápidas a la derecha de *Construir*.
+            if self.fabricacion.is_none() {
+                self.botones_cantidad(r(a.x + 290.0, by + 4.0, a.w - 298.0, 21.0), cantidad, None, 999, false);
+            }
+            p
         } else {
             if self.ui.boton(r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0), "Cerrar") {
                 return true;
             }
+            if self.fabricacion.is_none() {
+                self.botones_cantidad(r(a.x + 172.0, a.y + a.h - 64.0, 160.0, 20.0), cantidad, None, 999, false);
+            }
             self.construir_n_nueva(a, cantidad, hay_sel)
         };
+        let pedido = pedido.or_else(|| enter.then(|| crate::fabricar::cantidad(cantidad)));
         if let Some(n) = pedido {
             if let Some(c) = paneles.sel.and_then(|i| lista.get(i)) {
                 self.fabricar(carpinteria, c.obj, &c.nombre, n);

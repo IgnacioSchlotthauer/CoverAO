@@ -58,8 +58,14 @@ armadura pesada ni al revés. Su ventaja es que no se caen al morir.
 
 ## Escalera de tienda 1–40 (D-413)
 
+> **D-433 (progresión lenta)**: la regla pasó a **cada 5 niveles como mucho** (meta 3–4) de 1 a
+> 40 con la tienda (test `la_tienda_mejora_cada_5_niveles_hasta_40`) y de 1 a 50 contando el Sacro
+> (`con_lo_fabricado_mejora_cada_5_niveles_hasta_50`), con 104 objetos nuevos (1615–1718) que
+> venden cuatro NPCs nuevos del Gremio en todas las ciudades. Ver
+> [PLAN-PROGRESION-LENTA.md](PLAN-PROGRESION-LENTA.md). Lo que sigue es el estado de D-413.
+
 Regla: para cada arquetipo y lugar hay algo **nuevo para comprar cada 6 niveles como mucho** de 1
-a 40 (test `la_tienda_mejora_cada_6_niveles_hasta_40`), cada escalón mejor que el anterior y nunca
+a 40 (test de entonces `la_tienda_mejora_cada_6_niveles_hasta_40`), cada escalón mejor que el anterior y nunca
 mejor que el Sacro del mismo nivel (test `la_tienda_nunca_supera_al_sacro_del_mismo_nivel`).
 Cuentan sólo los comerciantes de las ciudades principales (Ullathorpe, Nix, Banderbill, Arghâl,
 Rinkel, Illiandor, Nueva Esperanza, Suramei, Tiama, Lindos, Orac).

@@ -28,6 +28,32 @@ pub const MINIMAPA: R = r(678.0, 489.0, 100.0, 100.0);
 /// `InvEqu`: el panel con las tres pestañas. En el `.exe` de los jugadores está en (572, 80), no
 /// en (573, 83) como en el fuente (medido en capturas del viejo); lo de adentro sube 3 píxeles.
 const PANEL: R = r(572.0, 80.0, 216.0, 285.0);
+/// Botones de la pestaña Menú, de arriba abajo (C-197: con Familiar; C-199: con la guía de la
+/// clase).
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum BotonMenu {
+    Grupo,
+    Estadisticas,
+    Familiar,
+    Guia,
+    Clanes,
+    Quests,
+    Torneos,
+    Opciones,
+}
+pub const BOTONES_MENU: [BotonMenu; 8] = [
+    BotonMenu::Grupo,
+    BotonMenu::Estadisticas,
+    BotonMenu::Familiar,
+    BotonMenu::Guia,
+    BotonMenu::Clanes,
+    BotonMenu::Quests,
+    BotonMenu::Torneos,
+    BotonMenu::Opciones,
+];
+/// Arriba de cada botón de la pestaña Menú (28 de alto): las filas de `menu.jpg`, 29 píxeles
+/// de paso desde y = 46 del panel (`MENU_Y_NUEVAS` de `menu_familiar.py`).
+pub const FILAS_MENU: [f32; 8] = [126.0, 155.0, 184.0, 213.0, 242.0, 271.0, 300.0, 329.0];
 /// Izquierda de cada `picMacro` (y = 562, 32×32).
 /// Auto-usar: tiempo mínimo entre dos `UseItem` (el servidor exige 125 ms; 500 ms entre
 /// pociones, `INTERVALO_POCION`, D-361).
@@ -392,6 +418,9 @@ impl App {
         let mut equipar = false;
         for i in 0..MAX_INVENTARIO {
             let c = r(a.x + (i % 5) as f32 * 32.0, a.y + (i / 5) as f32 * 32.0, 32.0, 32.0);
+            // C-198: se puede soltar acá lo que se arrastra (acomodar, retirar de la bóveda).
+            self.destino_arrastre(c, crate::arrastre::Destino::Inventario(i));
+            self.marca_destino(c);
             let it = self.inv[i].clone();
             if !it.vacio() && it.grh > 0 {
                 let col = if it.puede_usar { WHITE } else { rgb(255, 0, 0) };
@@ -409,8 +438,7 @@ impl App {
                         if self.ui.doble_click && self.inv_sel == Some(i) {
                             doble = true;
                         }
-                        let a = self.atajo_de_objeto(i);
-                        self.empezar_arrastre(a);
+                        self.empezar_arrastre_objeto(crate::arrastre::Origen::Inventario(i));
                         self.inv_sel = Some(i);
                         self.son.wav_nombre("click", 0);
                     } else if self.ui.click_der {
@@ -565,11 +593,10 @@ impl App {
     }
 
     fn clasica_menu(&mut self) {
-        // Los botones están dibujados en `Menu.jpg`: Grupo, Estadísticas, Clanes, Quests,
-        // Torneos, Opciones.
-        let filas = [130.0, 172.0, 213.0, 252.0, 290.0, 329.0];
-        for (i, y) in filas.into_iter().enumerate() {
-            let b = r(618.0, y, 125.0, 25.0);
+        // Los botones están dibujados en `Menu.jpg` (C-197: la incrustada, con "Familiar"
+        // agregado y, C-199, "Guía de clase"; `assets/clasica/logo/menu_familiar.py`).
+        for (i, y) in FILAS_MENU.into_iter().enumerate() {
+            let b = r(618.0, y, 125.0, 28.0);
             if b.contiene(self.ui.mouse) {
                 // Los botones son parte del dibujo: sin esto no se notaba cuál se iba a apretar.
                 let alfa = if self.ui.boton_abajo { 0.18 } else { 0.10 };
@@ -577,17 +604,25 @@ impl App {
                 self.ui.borde(b, Color::new(1.0, 0.85, 0.5, 0.7));
             }
             if self.boton_fondo(b) {
-                match i {
-                    0 => self.v.party = !self.v.party,
-                    1 => {
+                match BOTONES_MENU[i] {
+                    BotonMenu::Grupo => self.v.party = !self.v.party,
+                    BotonMenu::Estadisticas => {
                         self.enviar(C::RequestEstadisticas);
                         self.v.estadisticas = true;
                     }
-                    2 => self.enviar(C::RequestGuildLeaderInfo),
-                    5 => self.abrir_opciones(),
+                    // C-197: el panel del familiar (antes una caja vacía en Estadísticas).
+                    BotonMenu::Familiar => {
+                        if self.v.familiar.take().is_none() {
+                            self.abrir_familiar();
+                        }
+                    }
+                    // C-199: qué comprar en cada nivel (`guia_clase.rs`).
+                    BotonMenu::Guia => self.abrir_guia(),
+                    BotonMenu::Clanes => self.enviar(C::RequestGuildLeaderInfo),
                     // D-191 / D-195: el diario de misiones y el estado del torneo.
-                    3 => self.comando_extra("QUEST"),
-                    _ => self.comando_extra("TORNEO"),
+                    BotonMenu::Quests => self.comando_extra("QUEST"),
+                    BotonMenu::Torneos => self.comando_extra("TORNEO"),
+                    BotonMenu::Opciones => self.abrir_opciones(),
                 }
             }
         }
@@ -1135,6 +1170,8 @@ impl App {
 
 /// Posición de `frmComerciar` / `frmBancoObj` (462×511, centrados).
 const VENTANA_COMERCIO: R = r(169.0, 44.0, 462.0, 511.0);
+/// La bóveda, más arriba: abajo lleva la tira de cantidades rápidas y la del oro (C-198).
+const VENTANA_BOVEDA: R = r(169.0, 26.0, 462.0, 511.0);
 
 /// Colores de las listas de comercio y bóveda en la mejorada (ver [`App::lista_blanca`]):
 /// C-195, cajas oscuras hundidas en la madera con letra clara y tibia, la elegida en una franja
@@ -1212,14 +1249,15 @@ impl App {
         res
     }
 
-    /// Cuadro de cantidad con los botones − y + (`cmdMasMenos`).
-    fn cantidad_mas_menos(&mut self, a: R, id: &str, cantidad: &mut String, fondo: Color) {
+    /// Cuadro de cantidad con los botones − y + (`cmdMasMenos`). Devuelve `true` con Enter en
+    /// el campo.
+    fn cantidad_mas_menos(&mut self, a: R, id: &str, cantidad: &mut String, fondo: Color) -> bool {
         let menos = r(a.x + 197.0, a.y + 459.0, 13.0, 28.0);
         let mas = r(a.x + 256.0, a.y + 459.0, 13.0, 28.0);
         let campo = r(a.x + 216.0, a.y + 464.0, 34.0, 17.0);
         // `TextBox` sin borde con el `BackColor` del `.frm` y texto negro.
         self.ui.campo_colores = Some((fondo, BLACK));
-        self.ui.campo(id, campo, cantidad, OpcCampo { clave: false, max: 5, solo_numeros: true });
+        let enter = self.ui.campo(id, campo, cantidad, OpcCampo { clave: false, max: 5, solo_numeros: true });
         let mut n = cantidad.trim().parse::<i32>().unwrap_or(1);
         for (b, nombre, d) in [(menos, "menos", -1), (mas, "mas", 1)] {
             if b.contiene(self.ui.mouse) {
@@ -1236,6 +1274,7 @@ impl App {
         } else if cantidad.is_empty() && self.ui.foco != Some(ui::id(id)) {
             *cantidad = "1".into();
         }
+        enter
     }
 
     /// Botón de imagen con su versión `-over` / `-down` (`Image1` de comercio y bóveda).
@@ -1273,6 +1312,57 @@ impl App {
         }
     }
 
+    /// Flechas en dos listas lado a lado de la ventana `id` (C-198): arriba y abajo mueven el
+    /// elegido de la lista activa (la de la derecha si hay algo elegido ahí, si no la de la
+    /// izquierda); izquierda y derecha pasan a la otra lista. Cada lista: (elegido, primera
+    /// fila visible, total). Devuelve `true` si cambió el elegido.
+    pub(crate) fn flechas_dos_listas(
+        &mut self,
+        id: Vid,
+        campo: &str,
+        izq: (&mut Option<usize>, &mut usize, usize),
+        der: (&mut Option<usize>, &mut usize, usize),
+        visibles: usize,
+    ) -> bool {
+        if !self.flechas_para(id, campo) {
+            return false;
+        }
+        let (dx, dy) = self.flecha();
+        let (si, ri, ti) = izq;
+        let (sd, rd, td) = der;
+        let en_der = sd.is_some();
+        if dx < 0 && en_der {
+            *si = crate::navegar::mover_sel(sd.map(|s| s.min(ti.saturating_sub(1))), 0, ti);
+            *sd = None;
+        } else if dx > 0 && !en_der {
+            *sd = crate::navegar::mover_sel(si.map(|s| s.min(td.saturating_sub(1))), 0, td);
+            *si = None;
+        } else if dy != 0 {
+            if en_der {
+                *sd = crate::navegar::mover_sel(*sd, dy, td);
+            } else {
+                *si = crate::navegar::mover_sel(*si, dy, ti);
+            }
+        } else {
+            return false;
+        }
+        if let Some(s) = *si {
+            *ri = crate::navegar::scroll_para(s, *ri, visibles);
+        }
+        if let Some(s) = *sd {
+            *rd = crate::navegar::scroll_para(s, *rd, visibles);
+        }
+        true
+    }
+
+    /// [`App::flechas_dos_listas`] en la tienda (vendedor a la izquierda, inventario a la
+    /// derecha).
+    pub(crate) fn flechas_tienda(&mut self, v: &mut VComercio, total_npc: usize, total_inv: usize, visibles: usize) {
+        if self.flechas_dos_listas(Vid::Comercio, "com.cant", (&mut v.sel_npc, &mut v.scroll_npc, total_npc), (&mut v.sel_inv, &mut v.scroll_inv, total_inv), visibles) {
+            v.teclado = true;
+        }
+    }
+
     /// `frmComerciar`.
     pub fn v_comercio_clasico(&mut self) {
         let a = VENTANA_COMERCIO;
@@ -1285,30 +1375,44 @@ impl App {
         let nombre = |i: &Item| if i.vacio() { "Nada".to_string() } else { i.nombre.clone() };
         let npc: Vec<String> = self.v.npc_inv.iter().map(nombre).collect();
         let inv: Vec<String> = self.inv.iter().map(nombre).collect();
-        if let Some((i, _)) = self.lista_blanca(r(a.x + 49.0, a.y + 172.0, 166.0, 264.0), &npc, v.sel_npc, &mut v.scroll_npc) {
+        let (l_npc, l_inv) = (r(a.x + 49.0, a.y + 172.0, 166.0, 264.0), r(a.x + 248.0, a.y + 172.0, 166.0, 264.0));
+        // C-198: con las flechas se elige en la lista (sin elegido, en la del vendedor).
+        let visibles = ((l_npc.h - 2.0) / 13.0) as usize;
+        self.flechas_tienda(&mut v, npc.len(), inv.len(), visibles);
+        if let Some((i, _)) = self.lista_blanca(l_npc, &npc, v.sel_npc, &mut v.scroll_npc) {
             v.sel_npc = Some(i);
             v.sel_inv = None;
+            v.teclado = false;
         }
-        if let Some((i, _)) = self.lista_blanca(r(a.x + 248.0, a.y + 172.0, 166.0, 264.0), &inv, v.sel_inv, &mut v.scroll_inv) {
+        if let Some((i, _)) = self.lista_blanca(l_inv, &inv, v.sel_inv, &mut v.scroll_inv) {
             v.sel_inv = Some(i);
             v.sel_npc = None;
+            v.teclado = false;
         }
         use crate::info_objetos::Lugar;
-        if let Some(i) = self.fila_bajo_mouse(r(a.x + 49.0, a.y + 172.0, 166.0, 264.0), v.scroll_npc, npc.len()) {
+        if let Some(i) = self.fila_bajo_mouse(l_npc, v.scroll_npc, npc.len()) {
             let it = self.v.npc_inv[i].clone();
             self.ayuda_item(&it, Lugar::Tienda);
         }
-        if let Some(i) = self.fila_bajo_mouse(r(a.x + 248.0, a.y + 172.0, 166.0, 264.0), v.scroll_inv, inv.len()) {
+        if let Some(i) = self.fila_bajo_mouse(l_inv, v.scroll_inv, inv.len()) {
             let it = self.inv[i].clone();
             self.ayuda_item(&it, Lugar::Inventario);
         }
-        self.cantidad_mas_menos(a, "com.cant", &mut v.cantidad, rgb(200, 200, 200));
+        let enter_campo = self.cantidad_mas_menos(a, "com.cant", &mut v.cantidad, rgb(200, 200, 200));
+        // C-198: lo más que se puede comprar (oro, lo que tiene el vendedor) o vender (la pila).
+        let max = match (v.sel_npc, v.sel_inv) {
+            (Some(i), _) => self.v.npc_inv.get(i).filter(|it| !it.vacio()).map(|it| crate::cantidad_rapida::max_compra(self.user.oro as i64, it.precio, it.cantidad as i64)),
+            (_, Some(i)) => self.inv.get(i).filter(|it| !it.vacio()).map(|it| it.cantidad as i64),
+            _ => None,
+        };
+        let tira = r(a.x, a.y + a.h, a.w, 26.0);
+        self.tira_cantidad(tira, &mut v.cantidad, max);
         let n = v.cantidad.trim().parse::<i32>().unwrap_or(1).clamp(1, 10000);
         // Precio: `CalculateSellPrice` (lo que cobra el NPC) y `CalculateBuyPrice` (lo que paga).
         let (it, precio) = match (v.sel_npc, v.sel_inv) {
             (Some(i), _) => {
                 let it = self.v.npc_inv[i].clone();
-                let p = (it.precio as f64 * n as f64 + 0.5).floor() as i64;
+                let p = crate::cantidad_rapida::costo(it.precio, n as i64);
                 (Some(it), Some(p))
             }
             (_, Some(i)) => {
@@ -1321,7 +1425,11 @@ impl App {
         if let Some(it) = &it {
             self.detalle_clasico(a, it, precio, false);
         }
-        if self.boton_imagen(r(a.x + 39.0, a.y + 457.0, 145.0, 30.0), "comprar") {
+        // Enter: en el campo de la cantidad, o después de elegir con las flechas.
+        let enter = enter_campo || (v.teclado && self.flechas_para(Vid::Comercio, "com.cant") && self.enter_lista());
+        let comprar = self.boton_imagen(r(a.x + 39.0, a.y + 457.0, 145.0, 30.0), "comprar") || (enter && v.sel_npc.is_some());
+        let vender = self.boton_imagen(r(a.x + 282.0, a.y + 457.0, 145.0, 30.0), "vender") || (enter && v.sel_inv.is_some());
+        if comprar {
             if let Some(i) = v.sel_npc.filter(|&i| !self.v.npc_inv[i].vacio()) {
                 if self.user.oro as i64 >= precio.unwrap_or(0) {
                     self.enviar(C::CommerceBuy { slot: i as u8 + 1, amount: n as i16 });
@@ -1330,7 +1438,7 @@ impl App {
                 }
             }
         }
-        if self.boton_imagen(r(a.x + 282.0, a.y + 457.0, 145.0, 30.0), "vender") {
+        if vender {
             if let Some(i) = v.sel_inv.filter(|&i| !self.inv[i].vacio()) {
                 self.enviar(C::CommerceSell { slot: i as u8 + 1, amount: n as i16 });
             }
@@ -1345,35 +1453,135 @@ impl App {
         }
     }
 
-    /// `frmBancoObj`, más una tira para el oro (el viejo lo hacía con /DEPOSITAR y /RETIRAR).
+    /// Grilla de casillas de objetos como el inventario (C-198), todas a la vista dentro de
+    /// `area`: el ícono, la cantidad arriba a la izquierda, "+" si está equipado y el marco del
+    /// gráfico 2 en la elegida. Se puede arrastrar desde y soltar en cada casilla (`banco`: las
+    /// de la bóveda). Devuelve (clic con doble clic, casilla bajo el mouse, columnas).
+    fn grilla_objetos(&mut self, area: R, banco: bool, sel: Option<usize>) -> (Option<(usize, bool)>, Option<usize>, usize) {
+        use crate::arrastre::{Destino, Origen};
+        let items = if banco { self.banco.clone() } else { self.inv.clone() };
+        let (celdas, cols) = crate::arrastre::celdas_grilla(area, items.len(), 33.0);
+        let (mut click, mut encima) = (None, None);
+        for (i, c) in celdas.iter().copied().enumerate() {
+            if self.ui.mejorado {
+                self.ui.rect(c, LISTA_FONDO);
+                self.ui.bisel(c, false);
+            } else {
+                self.ui.rect(c, BLACK);
+                self.ui.borde(c, rgb(64, 64, 64));
+            }
+            let lado = c.w - 1.0;
+            let it = &items[i];
+            if !it.vacio() && it.grh > 0 {
+                let col = if it.puede_usar || banco { WHITE } else { rgb(255, 0, 0) };
+                self.grh_ui(it.grh as i32, c.x, c.y, lado, lado, col);
+                self.ui.texto_contorno(&it.cantidad.to_string(), c.x + 1.0, c.y, 9.0, BLANCO, false);
+                if it.equipado {
+                    self.ui.texto_contorno("+", c.x + c.w - 10.0, c.y + 1.0, 11.0, rgb(255, 0, 0), true);
+                }
+            } else if !it.vacio() {
+                let ini: String = it.nombre.split_whitespace().filter_map(|p| p.chars().next()).take(3).collect();
+                self.ui.texto_caja(&ini, c, ui::Alin::Centro, 10.0, LISTA_LETRA, true, ui::Trazo::Sombra);
+            }
+            if sel == Some(i) {
+                if self.r.graficos.get(2).is_some() {
+                    self.grh_ui(2, c.x, c.y, lado, lado, WHITE);
+                } else {
+                    self.ui.borde(c, WHITE);
+                }
+            }
+            let d = if banco { Destino::Boveda(i) } else { Destino::Inventario(i) };
+            self.destino_arrastre(c, d);
+            self.marca_destino(c);
+            if c.contiene(self.ui.mouse) {
+                encima = Some(i);
+                if self.ui.click && !self.ui.click_usado {
+                    self.ui.click_usado = true;
+                    click = Some((i, self.ui.doble_click && sel == Some(i)));
+                    self.empezar_arrastre_objeto(if banco { Origen::Boveda(i) } else { Origen::Inventario(i) });
+                    self.son.wav_nombre("click", 0);
+                }
+            }
+        }
+        (click, encima, cols)
+    }
+
+    /// `frmBancoObj` como dos inventarios grandes (C-198): la bóveda entera a la izquierda y el
+    /// inventario a la derecha, en casillas como las del inventario. Se arrastra de uno al otro
+    /// para depositar o retirar (de una pila pregunta cuántos; con Shift, todo) y dentro de cada
+    /// uno para acomodar. Elegir y *Retirar* / *Depositar* con la cantidad (o doble clic, o las
+    /// flechas y Enter) sigue andando. Abajo, los botones rápidos de cantidad y el oro.
     pub fn v_banco_clasico(&mut self) {
-        let a = VENTANA_COMERCIO;
-        let tira = r(a.x, a.y + a.h, a.w, 34.0);
+        let a = VENTANA_BOVEDA;
+        let tira_cant = r(a.x, a.y + a.h, a.w, 26.0);
+        let tira = r(a.x, tira_cant.y + tira_cant.h, a.w, 34.0);
         self.zonas.push(a);
         self.zonas.push(tira);
         let Some(mut v) = self.v.banco.take() else { return };
         self.imagen_interfaz("boveda.jpg", r(a.x, a.y, 465.0, 509.0));
-        let nombre = |i: &Item| if i.vacio() { "Nada".to_string() } else { i.nombre.clone() };
-        let banco: Vec<String> = self.banco.iter().map(nombre).collect();
-        let inv: Vec<String> = self.inv.iter().map(nombre).collect();
-        if let Some((i, _)) = self.lista_blanca(r(a.x + 52.0, a.y + 172.0, 166.0, 264.0), &banco, v.sel_banco, &mut v.scroll_banco) {
-            v.sel_banco = Some(i);
-            v.sel_inv = None;
-        }
-        if let Some((i, _)) = self.lista_blanca(r(a.x + 248.0, a.y + 172.0, 166.0, 264.0), &inv, v.sel_inv, &mut v.scroll_inv) {
-            v.sel_inv = Some(i);
+        let (g_banco, g_inv) = (r(a.x + 52.0, a.y + 172.0, 166.0, 264.0), r(a.x + 248.0, a.y + 172.0, 166.0, 264.0));
+        if v.sel_banco.is_some_and(|i| i >= self.banco.len()) {
             v.sel_banco = None;
         }
+        if v.sel_inv.is_some_and(|i| i >= self.inv.len()) {
+            v.sel_inv = None;
+        }
+        let (click_b, encima_b, cols_b) = self.grilla_objetos(g_banco, true, v.sel_banco);
+        let (click_i, encima_i, cols_i) = self.grilla_objetos(g_inv, false, v.sel_inv);
+        let mut doble = (false, false);
+        if let Some((i, d)) = click_b {
+            v.sel_banco = Some(i);
+            v.sel_inv = None;
+            v.teclado = false;
+            doble.0 = d;
+        }
+        if let Some((i, d)) = click_i {
+            v.sel_inv = Some(i);
+            v.sel_banco = None;
+            v.teclado = false;
+            doble.1 = d;
+        }
+        // Flechas: en la grilla de lo elegido (arriba/abajo de a una fila); sin elegido, la bóveda.
+        if self.flechas_para(Vid::Banco, "ban.cant") {
+            let (dx, dy) = self.flecha();
+            if dx != 0 || dy != 0 {
+                let (sel, total, cols) = if v.sel_inv.is_some() { (&mut v.sel_inv, self.inv.len(), cols_i) } else { (&mut v.sel_banco, self.banco.len(), cols_b) };
+                *sel = crate::navegar::mover_sel(*sel, dx + dy * cols as i32, total);
+                v.teclado = true;
+            }
+        }
+        // El inventario no siempre llena su panel: abajo, cómo se usa.
+        let (celdas_inv, _) = crate::arrastre::celdas_grilla(g_inv, self.inv.len(), 33.0);
+        let fondo_inv = celdas_inv.last().map(|c| c.y + c.h).unwrap_or(g_inv.y);
+        if g_inv.y + g_inv.h - fondo_inv >= 40.0 {
+            let t = "Arrastrá entre la bóveda y el inventario para guardar o sacar (Shift: todo), o dentro de cada uno para acomodar.";
+            // Sobre la madera de `boveda.jpg`: letra oscura como sus tallas.
+            let col = TIRA_LETRA;
+            let caja = r(g_inv.x + 2.0, fondo_inv + 6.0, g_inv.w - 4.0, g_inv.y + g_inv.h - fondo_inv - 8.0);
+            for (k, l) in self.ui.envolver(t, caja.w, 10.0).iter().enumerate() {
+                let y = caja.y + k as f32 * 12.0;
+                if y + 12.0 > caja.y + caja.h {
+                    break;
+                }
+                self.ui.texto_caja(l, r(caja.x, y, caja.w, 12.0), ui::Alin::Centro, 10.0, col, true, ui::Trazo::Plano);
+            }
+        }
         use crate::info_objetos::Lugar;
-        if let Some(i) = self.fila_bajo_mouse(r(a.x + 52.0, a.y + 172.0, 166.0, 264.0), v.scroll_banco, banco.len()) {
+        if let Some(i) = encima_b {
             let it = self.banco[i].clone();
             self.ayuda_item(&it, Lugar::Boveda);
         }
-        if let Some(i) = self.fila_bajo_mouse(r(a.x + 248.0, a.y + 172.0, 166.0, 264.0), v.scroll_inv, inv.len()) {
+        if let Some(i) = encima_i {
             let it = self.inv[i].clone();
             self.ayuda_item(&it, Lugar::Inventario);
         }
-        self.cantidad_mas_menos(a, "ban.cant", &mut v.cantidad, rgb(192, 192, 192));
+        let enter_campo = self.cantidad_mas_menos(a, "ban.cant", &mut v.cantidad, rgb(192, 192, 192));
+        let max = match (v.sel_banco, v.sel_inv) {
+            (Some(i), _) => self.banco.get(i).filter(|it| !it.vacio()).map(|it| it.cantidad as i64),
+            (_, Some(i)) => self.inv.get(i).filter(|it| !it.vacio()).map(|it| it.cantidad as i64),
+            _ => None,
+        };
+        self.tira_cantidad(tira_cant, &mut v.cantidad, max);
         let n = v.cantidad.trim().parse::<i32>().unwrap_or(1).clamp(1, 10000) as i16;
         let it = match (v.sel_banco, v.sel_inv) {
             (Some(i), _) => self.banco.get(i).cloned(),
@@ -1383,12 +1591,15 @@ impl App {
         if let Some(it) = &it {
             self.detalle_clasico(a, it, None, true);
         }
-        if self.boton_imagen(r(a.x + 39.0, a.y + 457.0, 145.0, 30.0), "retirar") {
+        let enter = enter_campo || (v.teclado && self.flechas_para(Vid::Banco, "ban.cant") && self.enter_lista());
+        let retirar = self.boton_imagen(r(a.x + 39.0, a.y + 457.0, 145.0, 30.0), "retirar") || doble.0 || (enter && v.sel_banco.is_some());
+        let depositar = self.boton_imagen(r(a.x + 282.0, a.y + 457.0, 145.0, 30.0), "depositar") || doble.1 || (enter && v.sel_inv.is_some());
+        if retirar {
             if let Some(i) = v.sel_banco.filter(|&i| !self.banco[i].vacio()) {
                 self.enviar(C::BankExtractItem { slot: i as u8 + 1, amount: n });
             }
         }
-        if self.boton_imagen(r(a.x + 282.0, a.y + 457.0, 145.0, 30.0), "depositar") {
+        if depositar {
             if let Some(i) = v.sel_inv.filter(|&i| !self.inv[i].vacio()) {
                 self.enviar(C::BankDeposit { slot: i as u8 + 1, amount: n });
             }

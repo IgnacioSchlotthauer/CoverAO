@@ -537,6 +537,8 @@ impl App {
         let t_ventanas = std::time::Instant::now();
         self.ventanas();
         crate::bench::sumar_ventanas(t_ventanas.elapsed());
+        // C-198: lo que se arrastra, encima de las ventanas, y soltarlo.
+        self.soltar_arrastre();
         if tapado {
             self.ui.click_usado = true;
         }
@@ -552,6 +554,11 @@ impl App {
             self.teclado_juego();
             // Como `CheckKeys`: no se camina comerciando ni con la bóveda abierta.
             let comerciando = self.v.comercio.is_some() || self.v.banco.is_some() || self.v.comercio_usu.is_some();
+            // C-198: con un taller arriba, las flechas eligen en su grilla y no caminan (C-199: y
+            // con la guía de la clase arriba, la mueven).
+            let taller_arriba = matches!(self.v.orden.last(), Some(Vid::Herrero | Vid::Carpintero | Vid::Oficio | Vid::Guia));
+            let flechas = [KeyCode::Up, KeyCode::Down, KeyCode::Left, KeyCode::Right].iter().any(|k| is_key_down(*k));
+            let comerciando = comerciando || (taller_arriba && flechas);
             if !comerciando && !self.mundo.user_moving && get_time() >= self.iv.mover_chequeo {
                 if let Some(d) = self.direccion_apretada() {
                     self.mover(d);
@@ -1032,6 +1039,24 @@ impl App {
                     }
                 }
             }
+            // C-197: Opciones y Familiar comparten la fila.
+            if i == 4 {
+                a.w = 57.0;
+                let b = r(bx + 61.0, a.y, 57.0, 22.0);
+                self.ui.ayuda_si(b, "Tu familiar: nivel, vida, habilidades e invocar (/FAMILIAR)");
+                if self.ui.boton(b, "Familiar") && self.v.familiar.take().is_none() {
+                    self.abrir_familiar();
+                }
+            }
+            // C-199: Salir y la guía de la clase comparten la fila.
+            if i == 5 {
+                a.w = 57.0;
+                let b = r(bx + 61.0, a.y, 57.0, 22.0);
+                self.ui.ayuda_si(b, "Guía de mi clase: qué equipo y hechizos comprar en cada nivel, dónde y a qué precio");
+                if self.ui.boton(b, "Guía") {
+                    self.abrir_guia();
+                }
+            }
             if self.ui.boton(a, t) {
                 match i {
                     0 => {
@@ -1059,6 +1084,8 @@ impl App {
         for i in 0..MAX_INVENTARIO {
             let c = r(a.x + (i % 5) as f32 * 40.0, a.y + (i / 5) as f32 * 40.0, 40.0, 40.0);
             self.ui.borde(c, Color::from_rgba(60, 50, 36, 255));
+            self.destino_arrastre(c, crate::arrastre::Destino::Inventario(i));
+            self.marca_destino(c);
             let it = self.inv[i].clone();
             if self.inv_sel == Some(i) {
                 self.ui.rect(r(c.x + 1.0, c.y + 1.0, 38.0, 38.0), ui::C_SELEC);
@@ -1090,6 +1117,8 @@ impl App {
                     if self.ui.doble_click && self.inv_sel == Some(i) {
                         doble_uso = true;
                     }
+                    // C-198: arrastrar para acomodar.
+                    self.empezar_arrastre_objeto(crate::arrastre::Origen::Inventario(i));
                     self.inv_sel = Some(i);
                 } else if self.ui.click_der {
                     self.ui.click_usado = true;

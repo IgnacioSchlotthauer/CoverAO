@@ -1,7 +1,7 @@
 ' Armaduras, cascos y escudos que fabrica el herrero (pestaña "Armaduras")
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumArmaduras=49
+NumArmaduras=64
 
 [Armadura1] ' Armadura de Placas Completa +1
 Index=390
@@ -149,3 +149,49 @@ Index=1088
 
 [Armadura49] ' Escudo Arcano
 Index=1358
+
+' D-433: Sacro intermedio de la progresión lenta (PLAN-PROGRESION-LENTA).
+[Armadura50] ' Coraza de Escamas de Sierpe
+Index=1695
+
+[Armadura51] ' Coraza de Escamas de Sierpe (Bajos)
+Index=1696
+
+[Armadura52] ' Armadura de Cuero de Wyvern
+Index=1697
+
+[Armadura53] ' Armadura de Cuero de Wyvern (Bajos)
+Index=1698
+
+[Armadura54] ' Armadura de Placas Consagrada
+Index=1699
+
+[Armadura55] ' Armadura de Placas Consagrada (Bajos)
+Index=1700
+
+[Armadura56] ' Armadura de Placas Consagrada +1
+Index=1701
+
+[Armadura57] ' Armadura de Placas Consagrada +1 (Bajos)
+Index=1702
+
+[Armadura58] ' Casco Pretoriano +1
+Index=1711
+
+[Armadura59] ' Yelmo Rúnico
+Index=1712
+
+[Armadura60] ' Yelmo de las Sombras
+Index=1713
+
+[Armadura61] ' Escudo de León +2
+Index=1715
+
+[Armadura62] ' Escudo de León +3
+Index=1716
+
+[Armadura63] ' Escudo de León +4
+Index=1717
+
+[Armadura64] ' Escudo Bendecido
+Index=1718

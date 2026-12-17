@@ -125,6 +125,12 @@ jobs:
           target/release/ao-publicar datos-cliente --servidor ../Servidor --editados ../datos-editados \
             --salida ../cliente-publicar/Init/coverao-datos.json \
             || echo "::warning::No se pudo generar Init/coverao-datos.json del cliente."
+          # C-199: "Guía de mi clase" del cliente: la progresión de cada clase (la misma de
+          # docs-migracion/GUIA-PROGRESION.pdf) sale de los datos con tools/guia_datos.py (sólo
+          # biblioteca estándar). Si falla, el cliente sigue con la guía que tenía.
+          PY="$(command -v python || command -v python3)"
+          PYTHONHASHSEED=0 PYTHONUTF8=1 "$PY" tools/guia_datos.py --json ../cliente-publicar/Init/coverao-guia.json \
+            || echo "::warning::No se pudo generar Init/coverao-guia.json del cliente."
           target/release/ao-publicar armar --origen ../cliente-publicar --salida ../actualizaciones \
             --ejecutable CoverAO.exe --texto "$(date -u +%Y-%m-%d) ${GITHUB_SHA::7}" \
             --version-en ../cliente-publicar

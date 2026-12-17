@@ -5,7 +5,8 @@
 //! El servidor manda `PaqueteExtra::Familiar` al entrar y cada vez que algo cambia; con
 //! `abrir` (al escribir `/FAMILIAR`) abre la ventana. Los botones contestan con `Comando`
 //! "FAMILIAR INVOCAR" / "FAMILIAR RETIRAR" (el mismo casteo de 3 s que el hechizo "Llamado al
-//! familiar"). Se abre con `/FAMILIAR` o desde el menú de la pluma del chat en la clásica.
+//! familiar"). Se abre con `/FAMILIAR`, desde el menú de la pluma del chat en la clásica o (C-197)
+//! con el botón "Familiar" de la pestaña Menú (y del panel de la derecha en la nueva).
 //!
 //! D-351 / C-191 (D-352 / C-193: una mejora cada 3 niveles): con `PaqueteExtra::FamiliarTipos`
 //! (saludo 6) el recuadro de habilidades
@@ -34,6 +35,9 @@ pub struct VFamiliar {
     pub elegir: bool,
     /// Criatura marcada en la grilla.
     pub sel: usize,
+    /// C-197: cuándo se abrió (`get_time`), para esperar la respuesta del servidor antes de
+    /// decir que no hay datos.
+    pub abierto: f64,
 }
 
 /// Lo último de `PaqueteExtra::FamiliarTipos` y (D-424) de `PaqueteExtra::FamiliaresPropios`.
@@ -153,6 +157,28 @@ pub fn textos_barras(d: &InfoFamiliar) -> (String, String) {
     (exp, format!("{}/{}", d.min_hp.max(0), d.max_hp))
 }
 
+/// Segundos que se espera el panel del servidor antes de decir que no llegó.
+pub const ESPERA_DATOS: f64 = 3.0;
+
+/// C-197: lo que muestra el panel en vez de los datos cuando no hay familiar que mostrar
+/// (título y explicación), o `None` si hay datos. `datos`: lo último de `PaqueteExtra::Familiar`;
+/// `espera`: segundos desde que se abrió; `clase`: el nombre de la clase del personaje.
+pub fn aviso_sin_familiar(datos: Option<&InfoFamiliar>, t: &TiposFamiliar, espera: f64, clase: &str) -> Option<(&'static str, String)> {
+    match datos {
+        None if espera < ESPERA_DATOS => Some(("Consultando a tu familiar...", "Esperando la respuesta del servidor.".to_string())),
+        None => Some(("No hay datos del familiar.", "El servidor no tiene los familiares habilitados o no respondió. Probá de nuevo con /FAMILIAR.".to_string())),
+        Some(d) if d.estado == estado_familiar::SIN_FAMILIAR && t.propios.is_empty() && t.opciones.is_empty() => {
+            let porque = if crate::pantallas::familiares_de_clase(clase).is_empty() {
+                format!("Tu clase ({clase}) no tiene familiar.")
+            } else {
+                "Tu personaje todavía no tiene familiar.".to_string()
+            };
+            Some(("Sin familiar", format!("{porque} Lo tienen los magos, clérigos, bardos, nigromantes, druidas y cazadores.")))
+        }
+        Some(_) => None,
+    }
+}
+
 /// Corta `t` en renglones de como mucho `max` caracteres (por palabras).
 pub fn renglones(t: &str, max: usize) -> Vec<String> {
     let mut out: Vec<String> = Vec::new();
@@ -175,7 +201,7 @@ pub fn renglones(t: &str, max: usize) -> Vec<String> {
 impl App {
     /// `/FAMILIAR`: abre la ventana y pide el estado al servidor.
     pub fn abrir_familiar(&mut self) {
-        self.v.familiar = Some(VFamiliar::default());
+        self.v.familiar = Some(VFamiliar { abierto: get_time(), ..Default::default() });
         self.comando_extra("FAMILIAR");
     }
 
@@ -188,8 +214,26 @@ impl App {
             self.ui.foco = None;
             return;
         }
-        let d = self.v.datos_familiar.clone().unwrap_or_default();
         let t = self.v.tipos_familiar.clone();
+        // C-197: sin familiar (o sin datos todavía) un aviso claro en vez del panel vacío.
+        let clase = nombre_clase(self.user.mini.clase);
+        if let Some((titulo, texto)) = aviso_sin_familiar(self.v.datos_familiar.as_ref(), &t, get_time() - v.abierto, clase) {
+            let lineas = renglones(&texto, 56);
+            let alto = 44.0 + lineas.len() as f32 * 18.0;
+            let f = sub(a, 20.0, ((a.h - alto) / 2.0 - 20.0).round(), a.w - 40.0, alto);
+            self.ui.marco(f, titulo);
+            let mut y = f.y + 26.0;
+            for l in lineas {
+                self.ui.texto_caja(&l, r(f.x + 8.0, y, f.w - 16.0, 14.0), ui::Alin::Centro, 12.0, BLACK, false, ui::Trazo::Plano);
+                y += 18.0;
+            }
+            if self.ui.boton(sub(a, (a.w - 120.0) / 2.0, a.h - 44.0, 120.0, 26.0), "Cerrar") {
+                return;
+            }
+            self.v.familiar = Some(v);
+            return;
+        }
+        let d = self.v.datos_familiar.clone().unwrap_or_default();
         if v.elegir && puede_elegir(&d, &t) {
             self.v_familiar_elegir(a, &mut v, &t);
             if self.v.familiar.is_none() {
@@ -439,6 +483,26 @@ mod tests {
         assert_eq!(textos_barras(&d).0, "Nivel máximo");
         assert_eq!(botones_familiar(&InfoFamiliar::default()), (false, false));
         assert_eq!(renglones("uno dos tres cuatro", 8), vec!["uno dos", "tres", "cuatro"]);
+    }
+
+    #[test]
+    fn aviso_sin_familiar_c197() {
+        let t = TiposFamiliar::default();
+        // Recién abierto y sin datos: esperando; después, que no llegaron.
+        assert_eq!(aviso_sin_familiar(None, &t, 0.5, "Mago").map(|x| x.0), Some("Consultando a tu familiar..."));
+        assert_eq!(aviso_sin_familiar(None, &t, ESPERA_DATOS + 1.0, "Mago").map(|x| x.0), Some("No hay datos del familiar."));
+        // Una clase sin familiar.
+        let sin = InfoFamiliar::default();
+        let (titulo, texto) = aviso_sin_familiar(Some(&sin), &t, 0.0, "Guerrero").unwrap();
+        assert_eq!(titulo, "Sin familiar");
+        assert!(texto.starts_with("Tu clase (Guerrero) no tiene familiar."), "{texto}");
+        assert!(aviso_sin_familiar(Some(&sin), &t, 0.0, "Mago").unwrap().1.starts_with("Tu personaje todavía"));
+        // Con familiar: el panel de siempre.
+        let con = InfoFamiliar { estado: estado_familiar::RETIRADO, ..Default::default() };
+        assert_eq!(aviso_sin_familiar(Some(&con), &t, 0.0, "Mago"), None);
+        // Con criaturas para elegir tampoco se tapa el panel.
+        let t2 = TiposFamiliar { opciones: vec![OpcionFamiliar::default()], ..Default::default() };
+        assert_eq!(aviso_sin_familiar(Some(&sin), &t2, 0.0, "Mago"), None);
     }
 
     #[test]

@@ -209,6 +209,83 @@ fn entrar(app: &mut App) {
     }
 }
 
+/// Modo de demostración (sólo para desarrollo, C-198): con `COVERAO_DEMO` el cliente entra con
+/// el personaje de mentira de [`correr`] y sigue andando normalmente (para manejarlo con el
+/// mouse, p. ej. con `xdotool` bajo `xvfb-run`, y sacar capturas). Si además está
+/// `COVERAO_DEMO_ORDENES=archivo`, cada medio segundo lee ese archivo, hace lo que dice cada
+/// renglón (`tienda`, `boveda`, `est`, `cerrar`, `skills n`, `guia clase raza nivel`, `captura
+/// ruta.png`) y lo vacía.
+pub fn demo_entrar(app: &mut App) {
+    app.mostrar_fps = false;
+    app.cfg.juego.consejos = false;
+    entrar(app);
+    app.user.skill_pts = 25;
+}
+
+/// Ver [`demo_entrar`]. Se llama una vez por cuadro, después de dibujar.
+pub fn demo_cuadro(app: &mut App) {
+    thread_local! {
+        static ULTIMA: std::cell::Cell<f64> = const { std::cell::Cell::new(0.0) };
+    }
+    let Some(ruta) = std::env::var_os("COVERAO_DEMO_ORDENES") else { return };
+    let t = get_time();
+    if t - ULTIMA.get() < 0.5 {
+        return;
+    }
+    ULTIMA.set(t);
+    let Ok(texto) = std::fs::read_to_string(&ruta) else { return };
+    if texto.trim().is_empty() {
+        return;
+    }
+    let _ = std::fs::write(&ruta, "");
+    for l in texto.lines() {
+        let (orden, arg) = l.trim().split_once(' ').unwrap_or((l.trim(), ""));
+        match orden {
+            "tienda" => app.paquete(S::CommerceInit),
+            "boveda" => app.paquete(S::BankInit),
+            "herrero" => app.paquete(S::ShowBlacksmithForm),
+            "carpintero" => app.paquete(S::ShowCarpenterForm),
+            "comercio" => app.paquete(S::UserCommerceInit),
+            "est" => app.v.estadisticas = true,
+            // C-199: `guia CLASE RAZA NIVEL` (números) abre la guía de esa clase.
+            "guia" => demo_guia(app, arg),
+            "cerrar" => cerrar_todo(app),
+            "skills" => app.user.skill_pts = arg.parse().unwrap_or(10),
+            "captura" => {
+                get_screen_data().export_png(arg);
+            }
+            _ => {}
+        }
+    }
+}
+
+/// `guia CLASE RAZA NIVEL`: el personaje de mentira pasa a ser de esa clase, raza y nivel, con
+/// la ropa que le toca equipada y el primer hechizo de la guía aprendido (para ver las marcas),
+/// y se abre la guía.
+fn demo_guia(app: &mut App, arg: &str) {
+    let n: Vec<u8> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+    app.user.mini.clase = n.first().copied().unwrap_or(2);
+    app.user.mini.raza = n.get(1).copied().unwrap_or(1);
+    app.user.nivel = n.get(2).copied().unwrap_or(30);
+    app.v.guia = None;
+    app.abrir_guia();
+    let datos = crate::guia_clase::GuiaDatos::cargar(&app.r.dir).or_else(|| crate::guia_clase::GuiaDatos::cargar(&crate::config::carpeta_exe()));
+    let Some(g) = datos else { return };
+    let Some(c) = g.clase(app.user.mini.clase) else { return };
+    let nivel = &c.niveles[(app.user.nivel.clamp(1, 50) - 1) as usize];
+    let bajos = crate::guia_clase::raza_baja(app.user.mini.raza);
+    let ropa = if bajos { "Cuerpo (bajos)" } else { "Cuerpo" };
+    if let (Some(o), Some(it)) = (nivel.equipo.get(ropa).and_then(|o| g.objetos.get(o).map(|x| (*o, x))), app.inv.get_mut(0)) {
+        it.obj = o.0 as i16;
+        it.nombre = o.1.nombre.clone();
+        it.grh = o.1.grh as i16;
+        it.equipado = true;
+    }
+    if let Some(h) = c.niveles.iter().flat_map(|n| n.hechizos.iter()).next() {
+        app.hechizos[0] = (h.hechizo as i16, g.hechizos.get(&h.hechizo).map(|x| x.nombre.clone()).unwrap_or_default());
+    }
+}
+
 /// Corre la prueba y termina.
 pub async fn correr(app: &mut App) {
     let cuadros = std::env::var("COVERAO_BENCH_CUADROS").ok().and_then(|v| v.parse().ok()).unwrap_or(300usize);

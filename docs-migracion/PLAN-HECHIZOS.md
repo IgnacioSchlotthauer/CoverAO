@@ -10,6 +10,14 @@ Los cambios de datos de este plan están en [AUDITORIA-HECHIZOS.md](AUDITORIA-HE
 está hecha para unirla con [PLAN-EQUIPAMIENTO.md](PLAN-EQUIPAMIENTO.md): una fila por clase y
 tramo de nivel.
 
+> **D-432 (progresión lenta)**: entre el 12 y el 40 había sólo 4 mejoras de hechizo de caza.
+> Ahora cada clase con maná tiene un escalón de caza cada 3–5 niveles de 1 a 50 (hechizos de clase
+> a los 16, 24, 27, 34 y 38; Paladín y Asesino a los 16, 25, 35 y 40; generales a los 43 y 47),
+> uno de pelea por clase (25–34) y la clave nueva `Reemplaza=` para que el escalón nuevo ocupe el
+> lugar del viejo. Tablas y reglas en [PLAN-PROGRESION-LENTA.md](PLAN-PROGRESION-LENTA.md); las
+> tablas por clase de abajo son las de antes de D-432 (las vigentes están en
+> [PROGRESION-CLASES.md](PROGRESION-CLASES.md)).
+
 ## Números de base (del servidor)
 
 - **Maná máximo** (Inteligencia 18; humano): al crear, Mago `3 × Int` = 54, Clérigo, Druida,
