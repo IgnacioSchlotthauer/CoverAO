@@ -1,7 +1,9 @@
-//! D-432 (PLAN-PROGRESION-LENTA): los escalones de caza se reemplazan en el libro de hechizos.
-//! Aprender un escalón (`Reemplaza=` en Hechizos.dat) ocupa el lugar del anterior que ya se sabe
-//! en vez de gastar otro de los 35 lugares; un escalón más viejo que uno que ya se sabe no se
-//! aprende y el pergamino no se gasta. Con la configuración de producción y los datos como se
+//! D-432 (PLAN-PROGRESION-LENTA) y D-446 (P-70): los escalones de caza (`Reemplaza=` en
+//! Hechizos.dat). Un pergamino que se gasta siempre deja su hechizo en el libro y no borra
+//! ningún otro (antes el escalón nuevo pisaba al viejo y borraba el resto de la cadena: el dueño
+//! compraba hechizos, los usaba y no le aparecían). Un escalón más viejo que uno que ya se sabe
+//! no se aprende y el pergamino no se gasta; con los 35 lugares llenos el escalón nuevo ocupa el
+//! lugar de uno viejo de su escalera. Con la configuración de producción y los datos como se
 //! despliegan (datos-editados/ encima de Servidor/).
 
 use std::path::{Path, PathBuf};
@@ -254,8 +256,10 @@ fn reemplaza_se_lee_de_hechizos_dat() {
     assert!(!cadena.contains(&HAZ_ARCANO));
 }
 
+/// D-446: cada escalón aprendido queda en el libro (en el primer lugar libre) y no borra al
+/// anterior; un escalón más viejo que uno que se sabe no se aprende ni gasta el pergamino.
 #[test]
-fn subir_de_escalon_ocupa_el_mismo_lugar_del_libro() {
+fn subir_de_escalon_no_borra_el_anterior() {
     let mut s = Srv::nuevo("");
     let (_c, m) = s.pj(1, "Escarcha", class::MAGO);
     s.w.users[m as usize].stats.user_skills[(skill::MAGIA - 1) as usize] = 100;
@@ -264,44 +268,47 @@ fn subir_de_escalon_ocupa_el_mismo_lugar_del_libro() {
     let j = s.lugar(m, DARDO_DE_ESCARCHA).expect("no sabe el Dardo de escarcha");
     assert_eq!(s.sabidos(m), antes + 1);
 
-    // El escalón de nivel 24 ocupa el lugar del de 16.
+    // El de nivel 24 va a otro lugar; el de 16 sigue.
     assert!(s.aprender(m, ESFERA_DE_RELAMPAGOS));
-    assert_eq!(s.lugar(m, ESFERA_DE_RELAMPAGOS), Some(j));
-    assert_eq!(s.lugar(m, DARDO_DE_ESCARCHA), None);
-    assert_eq!(s.sabidos(m), antes + 1);
+    assert!(s.lugar(m, ESFERA_DE_RELAMPAGOS).is_some_and(|k| k != j));
+    assert_eq!(s.lugar(m, DARDO_DE_ESCARCHA), Some(j));
+    assert_eq!(s.sabidos(m), antes + 2);
 
-    // El de 16 ya no se aprende (el pergamino no se gasta).
-    assert!(!s.aprender(m, DARDO_DE_ESCARCHA), "gastó el pergamino de un escalón más viejo");
-    assert_eq!(s.lugar(m, DARDO_DE_ESCARCHA), None);
-    assert_eq!(s.sabidos(m), antes + 1);
-
-    // Ráfaga ígnea salta el escalón de 27 y también ocupa ese lugar; después el de 38 salta
-    // el de 34.
+    // Ráfaga ígnea y el de 38 también se suman.
     assert!(s.aprender(m, RAFAGA_IGNEA));
-    assert_eq!(s.lugar(m, RAFAGA_IGNEA), Some(j));
     assert!(s.aprender(m, HAZ_ARCANO));
-    assert_eq!(s.lugar(m, HAZ_ARCANO), Some(j));
-    assert_eq!(s.lugar(m, RAFAGA_IGNEA), None);
-    assert!(!s.aprender(m, COMETA_DE_HIELO));
-    assert!(!s.aprender(m, RAFAGA_IGNEA));
-    assert_eq!(s.sabidos(m), antes + 1);
+    for h in [DARDO_DE_ESCARCHA, ESFERA_DE_RELAMPAGOS, RAFAGA_IGNEA, HAZ_ARCANO] {
+        assert!(s.lugar(m, h).is_some(), "se borró el hechizo {h}");
+    }
+    assert_eq!(s.sabidos(m), antes + 4);
+
+    // El de 34 es más viejo que el de 38: no se aprende y el pergamino no se gasta.
+    assert!(!s.aprender(m, COMETA_DE_HIELO), "gastó el pergamino de un escalón más viejo");
+    assert_eq!(s.lugar(m, COMETA_DE_HIELO), None);
+    assert_eq!(s.sabidos(m), antes + 4);
 }
 
-/// Si sabía dos escalones de la misma cadena (de antes de D-432, cuando no se reemplazaban), el
-/// nuevo ocupa el primer lugar y libera el otro.
+/// D-446: con los 35 lugares llenos, el escalón nuevo ocupa el lugar del primer escalón viejo
+/// de su escalera (sólo ése); sin ninguno, no hay espacio y el pergamino no se gasta.
 #[test]
-fn el_escalon_nuevo_libera_los_lugares_repetidos() {
+fn con_el_libro_lleno_el_escalon_nuevo_ocupa_el_lugar_de_uno_viejo() {
     let mut s = Srv::nuevo("");
     let (_c, m) = s.pj(1, "Arcano", class::MAGO);
-    let libres: Vec<usize> = (0..35).filter(|&i| s.w.users[m as usize].stats.user_hechizos[i] == 0).take(2).collect();
-    s.w.users[m as usize].stats.user_hechizos[libres[0]] = DARDO_DE_ESCARCHA;
-    s.w.users[m as usize].stats.user_hechizos[libres[1]] = RAFAGA_IGNEA;
-    let antes = s.sabidos(m);
+    // Libro lleno con hechizos fuera de las escaleras (1..=35 salvo los de la escalera).
+    let relleno: Vec<i16> = (1..=60).filter(|h| ![RAFAGA_IGNEA, 92, 93].contains(h)).take(35).collect();
+    s.w.users[m as usize].stats.user_hechizos.copy_from_slice(&relleno);
+    s.w.users[m as usize].stats.user_hechizos[10] = DARDO_DE_ESCARCHA;
+    s.w.users[m as usize].stats.user_hechizos[20] = RAFAGA_IGNEA;
+    assert_eq!(s.sabidos(m), 35);
     assert!(s.aprender(m, COMETA_DE_HIELO));
-    assert_eq!(s.lugar(m, COMETA_DE_HIELO), Some(libres[0]));
-    assert_eq!(s.lugar(m, RAFAGA_IGNEA), None);
+    // El primero de la cadena que aparece en el libro es el Dardo (lugar 11); Ráfaga queda.
+    assert_eq!(s.lugar(m, COMETA_DE_HIELO), Some(10));
+    assert_eq!(s.lugar(m, RAFAGA_IGNEA), Some(20));
     assert_eq!(s.lugar(m, DARDO_DE_ESCARCHA), None);
-    assert_eq!(s.sabidos(m), antes - 1);
+    assert_eq!(s.sabidos(m), 35);
+    // Un hechizo sin escalera con el libro lleno: no hay espacio, el pergamino queda.
+    assert!(!s.aprender(m, 93), "gastó el pergamino sin lugar en el libro");
+    assert_eq!(s.lugar(m, 93), None);
 }
 
 /// Los hechizos sin `Reemplaza` se aprenden como siempre (en el primer lugar libre).

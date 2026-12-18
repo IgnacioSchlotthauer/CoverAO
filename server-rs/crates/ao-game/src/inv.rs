@@ -2151,10 +2151,16 @@ impl World {
     }
 
     /// `AgregarHechizo` (modHechizos.bas:201).
+    ///
+    /// D-446 (P-70): un pergamino que se gasta siempre deja su hechizo en el libro y no borra
+    /// ningún otro. Con `Reemplaza=` (D-432) sólo cambia que (1) si ya se sabe uno que lo
+    /// reemplaza no se aprende ni se gasta el pergamino, y (2) con los 35 lugares llenos ocupa el
+    /// lugar de un escalón viejo de su escalera en vez de decir que no hay espacio.
     pub fn agregar_hechizo(&mut self, ui: i16, slot: i16) -> VbResult<()> {
         let oi = self.users[ui as usize].invent.slot(slot as i32)?.obj_index;
         let h_index = self.obj(oi)?.hechizo_index;
-        if !self.tiene_hechizo(h_index, ui) && self.aprender_reemplazando(ui, slot, h_index)? {
+        if !self.tiene_hechizo(h_index, ui) && self.ya_sabe_uno_mejor(ui, h_index) {
+            self.write_console_msg(1, ui, "Ya conocés un hechizo mejor que reemplaza a éste.", font::INFO);
             return Ok(());
         }
         if !self.tiene_hechizo(h_index, ui) {
@@ -2164,6 +2170,10 @@ impl World {
                     break;
                 }
                 j += 1;
+            }
+            // D-446: libro lleno ⇒ el escalón nuevo ocupa el lugar de uno viejo de su escalera.
+            if j > ao_data::consts::MAXUSERHECHIZOS as i32 && self.aprender_en_lugar_de_uno_viejo(ui, slot, h_index)? {
+                return Ok(());
             }
             // D-340: con los 35 lugares llenos el VB6 sale del For con j = 36 y
             // `UserHechizos(36)` es error 9 (modHechizos.bas:208-212): echaba al jugador.
@@ -2201,30 +2211,38 @@ impl World {
         out
     }
 
-    /// D-432 (PLAN-PROGRESION-LENTA): aprender un escalón de caza. Si el usuario ya sabe un
-    /// hechizo que reemplaza a éste, no lo aprende (y no gasta el pergamino); si sabe alguno de
-    /// los que éste reemplaza, lo aprende en ese lugar del libro (y borra los demás que
-    /// reemplaza), así subir de escalón no llena los 35 lugares. Devuelve `true` si ya resolvió.
-    fn aprender_reemplazando(&mut self, ui: i16, slot: i16, h: i16) -> VbResult<bool> {
-        let sabidos: Vec<i16> = self.users[ui as usize].stats.user_hechizos.iter().copied().filter(|&x| x > 0).collect();
-        if sabidos.iter().any(|&k| self.reemplazados_por(k).contains(&h)) {
-            self.write_console_msg(1, ui, "Ya conocés un hechizo mejor que reemplaza a éste.", font::INFO);
-            return Ok(true);
-        }
+    /// D-432: ¿el usuario ya sabe un hechizo que reemplaza (en cadena) a `h`?
+    pub fn ya_sabe_uno_mejor(&self, ui: i16, h: i16) -> bool {
+        self.users[ui as usize]
+            .stats
+            .user_hechizos
+            .iter()
+            .any(|&k| k > 0 && k != h && self.reemplazados_por(k).contains(&h))
+    }
+
+    /// D-446 (antes D-432): con el libro lleno, aprender `h` en el lugar del primer hechizo que
+    /// sabe y que `h` reemplaza (sólo ése: los demás quedan). Devuelve `true` si lo aprendió.
+    /// Antes (D-432) el escalón nuevo ocupaba siempre el lugar del viejo y borraba los demás de
+    /// la cadena: se gastaba el pergamino y el jugador veía desaparecer hechizos (P-70).
+    fn aprender_en_lugar_de_uno_viejo(&mut self, ui: i16, slot: i16, h: i16) -> VbResult<bool> {
         let viejos = self.reemplazados_por(h);
-        let lugares: Vec<usize> = (0..ao_data::consts::MAXUSERHECHIZOS as usize)
-            .filter(|&j| viejos.contains(&self.users[ui as usize].stats.user_hechizos[j]))
-            .collect();
-        let Some(&primero) = lugares.first() else { return Ok(false) };
-        let viejo = self.users[ui as usize].stats.user_hechizos[primero];
-        for &j in &lugares {
-            self.users[ui as usize].stats.user_hechizos[j] = if j == primero { h } else { 0 };
-            self.update_user_hechizos(false, ui, (j + 1) as u8)?;
-        }
+        let Some(j) = (0..ao_data::consts::MAXUSERHECHIZOS as usize)
+            .find(|&j| viejos.contains(&self.users[ui as usize].stats.user_hechizos[j]))
+        else {
+            return Ok(false);
+        };
+        let viejo = self.users[ui as usize].stats.user_hechizos[j];
+        self.users[ui as usize].stats.user_hechizos[j] = h;
+        self.update_user_hechizos(false, ui, (j + 1) as u8)?;
         self.quitar_user_inv_item(ui, long_to_byte(slot as i32)?, 1)?;
         let nuevo = self.data.spells.get(h as i32).map(|s| s.nombre.clone()).unwrap_or_default();
         let antes = self.data.spells.get(viejo as i32).map(|s| s.nombre.clone()).unwrap_or_default();
-        self.write_console_msg(1, ui, &format!("Aprendiste {nuevo}: ocupa el lugar de {antes}."), font::INFO);
+        self.write_console_msg(
+            1,
+            ui,
+            &format!("Tu libro de hechizos está lleno: aprendiste {nuevo} en el lugar de {antes}."),
+            font::INFO,
+        );
         Ok(true)
     }
 

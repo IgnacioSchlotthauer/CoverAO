@@ -167,6 +167,33 @@ impl DatosJuego {
     }
 }
 
+/// D-446 (P-72): ¿un personaje de clase `clase`, raza `raza` y género `genero` (los números del
+/// servidor, desde 1; 0 = no se sabe todavía) puede usar el objeto? Como lo decide el servidor
+/// al equiparlo o usarlo: la clase no está entre las prohibidas (`ClasePuedeUsarItem` con
+/// `clases_prohibidas_v09`), la ropa de cuerpo es de su altura (`CheckRazaUsaRopa`: Humano,
+/// Elfo, Drow y Orco visten la de altos; Gnomo y Enano la de bajos) y la ropa de un solo sexo es
+/// del suyo (`SexoPuedeUsarItem`). La facción y el nivel no cuentan (el nivel se ve en la
+/// descripción y se puede comprar antes). Sin el dato (clase o raza 0) no se descarta.
+pub fn puede_usar(o: &ObjInfo, clase: u8, raza: u8, genero: u8) -> bool {
+    if let Some(c) = crate::app::CLASES.get((clase as usize).wrapping_sub(1)) {
+        let c = crate::gm_mod::normalizar(c);
+        if o.clases_prohibidas.iter().any(|p| crate::gm_mod::normalizar(p) == c) {
+            return false;
+        }
+    }
+    // `race`: 1 Humano, 2 Elfo, 3 Drow, 4 Gnomo, 5 Enano, 6 Orco.
+    let alta = matches!(raza, 1 | 2 | 3 | 6);
+    let baja = matches!(raza, 4 | 5);
+    match o.razas.as_str() {
+        "altas" if baja => return false,
+        "bajas" if alta => return false,
+        "ninguna" if alta || baja => return false,
+        _ => {}
+    }
+    // `eGenero`: 1 Hombre, 2 Mujer.
+    !matches!((o.sexo.as_str(), genero), ("Mujer", 1) | ("Hombre", 2))
+}
+
 /// Número con puntos de miles: `23000` → `"23.000"`.
 pub fn miles(n: i64) -> String {
     let s = n.unsigned_abs().to_string();

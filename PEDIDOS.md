@@ -54,7 +54,7 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-40 | Progresión lenta: armaduras y hechizos nuevos cada 3–5 niveles | — | ✅ |
 | P-41 | Tienda hasta 40, Sacro desde 30 | — | ✅ |
 | P-42 | Rangos de facción por muertes de otras facciones | El dueño lo va a planificar | ⏸️ |
-| P-43 | Hechizos de Paladín 90/91 sin vendedor, huecos de nivel en clases trabajadoras | | ⬜ |
+| P-43 | Hechizos de Paladín 90/91 sin vendedor | Las clases trabajadoras siguen sin casco ni arma, como en el original (decidido el 18/12) | ⬜ |
 | P-44 | Nombres e íconos únicos | Ningún objeto con el mismo nombre ni el mismo ícono que otro (báculos y demás); íconos nuevos recoloreados | ✅  (desplegado 4e5452e) |
 | P-45 | Sin huecos de equipo en ninguna clase | Guerrero sin arma después del 42/43 y todos los casos parecidos: arma, armadura, casco/gorro y escudo cada 3–5 niveles hasta el nivel máximo | ✅  (desplegado 4e5452e) |
 | P-46 | Armas contra dragones y jefes | Matadragones, Cazademonios y otras: mucho más daño contra su familia de criaturas y menos contra el resto; báculos que potencian hechizos contra esa familia; cómo se consiguen | ✅  (desplegado 4e5452e) |
@@ -83,3 +83,17 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 |---|---|---|---|
 | P-60 | Cliente para Ubuntu y versión web | Lo dejamos para otro día | ⏸️ |
 | P-61 | Administración: backup diario fuera del VPS, panel de estado, botón "publicar" en el editor, editor de personajes | | ⬜ |
+
+## Decisiones pendientes del dueño
+
+| # | Decisión | Opciones / qué hace falta | Estado |
+|---|---|---|---|
+| X-01 | Rangos de facción (P-42) | Cuántas muertes de la facción enemiga pide cada rango, qué da cada uno | ⏸️ |
+| X-02 | Inframundo (P-50) | Hoy todo es nivel 50–55: ¿se escalona por zonas? | ⏸️ |
+| X-03 | Sonidos ampliados | Paquete nuevo para el cliente nuevo para pasar de 255 sonidos y dar sonido propio a hechizos de luz y otros que repiten | ⏸️ |
+| X-04 | Árboles tapan nombres | Hoy sí (como el original); ¿solo construcciones? | ⏸️ |
+| X-05 | Puerto de Orac (P-51) | Texto del cartel y a qué puertos viaja el pirata, con precios | ⏸️ |
+| X-06 | Administración (P-61) | Qué va primero: backup fuera del VPS, panel de estado, botón "publicar" del editor, editor de personajes | ⏸️ |
+| X-07 | Hechizos de Paladín 90/91 (P-43) | ¿Se venden en Hechizos de Paladín o se sacan del juego? | ⏸️ |
+| X-08 | Cliente Ubuntu y web (P-60) | Pospuesto por el dueño | ⏸️ |
+| X-09 | Trabajadores con casco y arma | Decidido el 18/12: no, como en el original | ✅ |

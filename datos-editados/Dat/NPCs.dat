@@ -133,87 +133,101 @@ Body=1
 Heading=3
 Movement=1
 Comercia=1
-NROITEMS=40
+NROITEMS=47
 'Jabalina
 Obj1=741-100
+'Báculo Óseo
+Obj2=1251-100
+'Báculo Arcano
+Obj3=400-100
+'Báculo de Aquâlin
+Obj4=1248-100
+'Báculo de Larzüll
+Obj5=1252-100
+'Báculo de Roble (DM +2)
+Obj6=1609-100
+'Báculo Rúnico (DM +3)
+Obj7=1610-100
+'Báculo de Cristal (DM +5)
+Obj8=1611-100
 'Arco Simple
-Obj2=989-100
+Obj9=989-100
 'Arco Simple Reforzado
-Obj3=1001-100
+Obj10=1001-100
 'Arco Compuesto
-Obj4=479-100
+Obj11=479-100
 'Ballesta
-Obj5=749-100
+Obj12=749-100
 'Arco de Tejo
-Obj6=1681-100
+Obj13=1681-100
 'Arco Reforzado
-Obj7=709-100
+Obj14=709-100
 'Arco Recurvo
-Obj8=1682-100
+Obj15=1682-100
 'Arco de Cazador
-Obj9=478-100
+Obj16=478-100
 'Ballesta Pesada
-Obj10=1683-100
+Obj17=1683-100
 'Arco Élfico
-Obj11=899-100
+Obj18=899-100
 'Arco de Batalla
-Obj12=1684-100
+Obj19=1684-100
 'Arco Largo
-Obj13=1612-100
+Obj20=1612-100
 'Arco Largo de Fresno Negro
-Obj14=1685-100
+Obj21=1685-100
 'Arco de Guerra
-Obj15=1613-100
+Obj22=1613-100
 'Flecha
-Obj16=480-500
+Obj23=480-500
 'Flecha +1
-Obj17=551-100
+Obj24=551-100
 'Flecha Afilada
-Obj18=1686-100
+Obj25=1686-100
 'Flecha +2
-Obj19=552-100
+Obj26=552-100
 'Flecha de Acero
-Obj20=1687-100
+Obj27=1687-100
 'Flecha +3
-Obj21=553-100
+Obj28=553-100
 'Flecha de Punta Dentada
-Obj22=1688-100
+Obj29=1688-100
 'Flecha Explosiva
-Obj23=1082-100
+Obj30=1082-100
 'Escudo de Madera
-Obj24=997-100
+Obj31=997-100
 'Escudo de Tortuga
-Obj25=404-100
+Obj32=404-100
 'Broquel de Roble
-Obj26=1909-100
+Obj33=1909-100
 'Broquel de Fresno
-Obj27=1910-100
+Obj34=1910-100
 'Rodela de Mimbre Trenzado
-Obj28=1911-100
+Obj35=1911-100
 'Broquel Tachonado
-Obj29=1912-100
+Obj36=1912-100
 'Broquel de Corteza Élfica
-Obj30=1913-100
+Obj37=1913-100
 'Rodela del Trovador
-Obj31=1914-100
+Obj38=1914-100
 'Broquel de Ébano
-Obj32=1915-100
+Obj39=1915-100
 'Égida del Bosque
-Obj33=1916-100
+Obj40=1916-100
 'Serrucho
-Obj34=198-100
+Obj41=198-100
 'Hacha de Leñador
-Obj35=127-100
+Obj42=127-100
 'Cuchara de Madera
-Obj36=163-100
+Obj43=163-100
 'Silla
-Obj37=162-100
+Obj44=162-100
 'Silla Enfrentada
-Obj38=168-100
+Obj45=168-100
 'Cama Simple
-Obj39=155-100
+Obj46=155-100
 'Cama Simple (de frente)
-Obj40=156-100
+Obj47=156-100
 LocaleID=39
 
 '--------------> Minería <--------------
@@ -2335,7 +2349,7 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=21
+NROITEMS=14
 'Invocar Esqueletos (Nigromantes)
 Obj1=1173-100
 'Invocar Zombies (Nigromantes)
@@ -2352,32 +2366,18 @@ Obj6=568-100
 Obj7=647-100
 'Portal Planar (Magos y Nigromantes)
 Obj8=665-100
-'Báculo Óseo
-Obj9=1251-100
-'Báculo Arcano
-Obj10=400-100
-'Báculo de Aquâlin
-Obj11=1248-100
-'Báculo de Larzüll
-Obj12=1252-100
-'Báculo de Roble (DM +2)
-Obj13=1609-100
-'Báculo Rúnico (DM +3)
-Obj14=1610-100
-'Báculo de Cristal (DM +5)
-Obj15=1611-100
 'Toque Sombrío (Nigromantes)
-Obj16=1724-100
+Obj9=1724-100
 'Dardo de Hueso (Nigromantes)
-Obj17=1725-100
+Obj10=1725-100
 'Marchitar (Nigromantes)
-Obj18=1726-100
+Obj11=1726-100
 'Lanza de Sombras (Nigromantes)
-Obj19=1727-100
+Obj12=1727-100
 'Tormento del Abismo (Nigromantes)
-Obj20=1728-100
+Obj13=1728-100
 'Garra de la Muerte (Nigromantes)
-Obj21=1751-100
+Obj14=1751-100
 Domable=0
 LocaleID=53
 
