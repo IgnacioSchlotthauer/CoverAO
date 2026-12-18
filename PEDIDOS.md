@@ -71,12 +71,13 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-76 | Sonidos sin repetir | Paquete de sonido ampliado para el cliente nuevo (más de 255); sonido propio para cada hechizo y criatura que hoy repite, salvo casos puntuales | 🔄 hecho (D-448), sale con la próxima tanda |
 | P-77 | Administración | Panel de estado del servidor, botón "publicar" en los editores, editor de personajes guardados | 🔄 hecho (D-449), sale con la próxima tanda |
 | P-78 | Niveles 51 a 60 e inframundo 50–60 | Nivel máximo 60. Del 51 al 60 no se suben stats (vida, maná, golpe…); en cambio, contra alguien de menor nivel tenés un extra muy leve de daño y defensa por cada nivel de diferencia. Criaturas del inframundo escalonadas de 50 a 60 | 🔄 hecho (D-450), sale con la próxima tanda |
-| P-79 | Puertos y mercaderes mal configurados | Cartel y pirata de Orac como los demás; revisar en todos los mapas piratas con destinos equivocados y mercaderes con nombres erróneos || 🔄 hecho (D-451), sale con la próxima tanda |
+| P-79 | Puertos y mercaderes mal configurados | Cartel y pirata de Orac como los demás; revisar en todos los mapas piratas con destinos equivocados y mercaderes con nombres erróneos | 🔄 hecho (D-451), sale con la próxima tanda |
 | P-80 | Propuesta de rangos de facción | Tabla de rangos, muertes de la facción enemiga, nivel y recompensas, para que el dueño la ajuste | 🔄 propuesta lista en docs-migracion/PROPUESTA-FACCIONES.md, esperando revisión |
 | P-81 | Plan del modo Battlemap (PvP a nivel máximo) | Personajes aparte creados directo en nivel máximo con equipo de tienda; mapas de PvP donde matar da monedas para comprar equipo Sacro; estadísticas (quién mató más, rachas, ranking) y lo que haga falta. Primero el plan para revisar | 🔄 plan listo en docs-migracion/PLAN-BATTLEMAP.md, esperando revisión |
 | P-82 | Puerta cerrada con alguien parado en ella | No se puede cerrar una puerta si hay alguien en sus baldosas (en el VB6 sí, y el que quedaba adentro salía igual) | 🔄 hecho (D-452), sale con la próxima tanda |
 | P-86 | Macros de pociones dejan de andar al terminarse la pila | Usar otra casilla con el mismo objeto sin reasignar el macro | 🔄 hecho (C-209), sale con la próxima tanda |
 | P-87 | ¿Báculo del mago contra dragones? | Hoy no hay: solo la Espada Matadragones. Propuesta: Báculo Matadragones (hechizos x1,5 contra dragones) | ⏸️ |
+| P-88 | Textos de golpes, daño y hechizos con animación | Que aparezcan suave, subiendo desde abajo, en vez de aparecer de golpe (daño, golpes, palabras mágicas, avisos sobre la cabeza) | 🔄 |
 | P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
 
 ## Mundo
@@ -84,7 +85,7 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | # | Pedido | Tareas | Estado |
 |---|---|---|---|
 | P-50 | Inframundo todo de nivel 50–55 | Pasa a 50–60 (ver P-78) | 🔄 hecho (D-450), sale con la próxima tanda |
-| P-51 | Cartel y pirata del puerto de Orac | Igual que los otros puertos (ver P-79) || 🔄 hecho (D-451), sale con la próxima tanda |
+| P-51 | Cartel y pirata del puerto de Orac | Igual que los otros puertos (ver P-79) | 🔄 hecho (D-451), sale con la próxima tanda |
 
 ## Otros
 
