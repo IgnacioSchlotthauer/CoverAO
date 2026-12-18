@@ -2136,11 +2136,8 @@ impl App {
             let lado = c.w - 1.0;
             let it = &items[i];
             if !it.vacio() && it.grh > 0 {
-                let col = if it.puede_usar || banco {
-                    WHITE
-                } else {
-                    rgb(255, 0, 0)
-                };
+                // D-446 (P-72): la bóveda también (antes siempre blanca: no venía el dato).
+                let col = if it.puede_usar { WHITE } else { rgb(255, 0, 0) };
                 self.grh_ui(it.grh as i32, c.x, c.y, lado, lado, col);
                 self.ui.texto_contorno(
                     &it.cantidad.to_string(),

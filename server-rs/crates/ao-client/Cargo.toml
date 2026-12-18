@@ -22,3 +22,7 @@ chrono.workspace = true
 # ao-recursos para decodificarlas.
 image = { version = "0.24", default-features = false }
 macroquad = { version = "0.4", default-features = false, features = ["audio"] }
+
+[dev-dependencies]
+# D-446: las pruebas de "¿lo puedo usar?" arman `coverao-datos.json` con los datos reales.
+ao-publicar = { path = "../ao-publicar" }

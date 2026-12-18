@@ -290,4 +290,60 @@ mod tests {
     fn sin_archivo() {
         assert!(DatosJuego::cargar(Path::new("/no/existe")).is_none());
     }
+
+    /// D-446 (P-72): con los datos reales (`Servidor/` con `datos-editados/` encima, como los
+    /// arma `ao-publicar datos-cliente`), qué objetos se ven en rojo para cada personaje. Antes la
+    /// tienda entera salía en rojo: el servidor no manda si se puede usar y quedaba en `false`.
+    #[test]
+    fn puede_usar_con_objetos_reales() {
+        use std::path::Path;
+        let servidor = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../Servidor");
+        let editados = servidor.join("../datos-editados");
+        if !servidor.join("Dat").is_dir() || !editados.join("Dat/obj.dat").is_file() {
+            return;
+        }
+        let d = ao_publicar::datos_cliente::armar(&ao_publicar::datos_cliente::Origen {
+            servidor,
+            editados: Some(editados),
+        })
+        .unwrap();
+        let d = DatosJuego::desde_json(&serde_json::to_string(&d).unwrap()).unwrap();
+        let o = |i: i32| d.objeto(i).unwrap_or_else(|| panic!("sin el objeto {i}"));
+        // Clases (desde 1): 2 Mago, 3 Guerrero, 18 Nigromante. Razas: 1 Humano, 5 Enano.
+        // Géneros: 1 Hombre, 2 Mujer.
+        const MAGO: u8 = 2;
+        const GUERRERO: u8 = 3;
+        const NIGROMANTE: u8 = 18;
+        const HUMANO: u8 = 1;
+        const ENANO: u8 = 5;
+        const HOMBRE: u8 = 1;
+        const MUJER: u8 = 2;
+        // Pergamino general (Proyectil Mágico, 199): para todos.
+        for c in 1..=18 {
+            assert!(puede_usar(o(199), c, HUMANO, HOMBRE), "clase {c}");
+        }
+        // Pergamino de mago (Dardo de Escarcha, 1719, CP del resto) y de nigromante (Toque
+        // Sombrío, 1724).
+        assert!(puede_usar(o(1719), MAGO, HUMANO, HOMBRE));
+        assert!(!puede_usar(o(1719), GUERRERO, HUMANO, HOMBRE));
+        assert!(!puede_usar(o(1719), NIGROMANTE, HUMANO, HOMBRE));
+        assert!(puede_usar(o(1724), NIGROMANTE, ENANO, MUJER));
+        assert!(!puede_usar(o(1724), MAGO, HUMANO, HOMBRE));
+        // Armadura de Placas Completa (195, de altos) y su versión de bajos (243).
+        assert!(puede_usar(o(195), GUERRERO, HUMANO, HOMBRE));
+        assert!(!puede_usar(o(195), GUERRERO, ENANO, HOMBRE));
+        assert!(puede_usar(o(243), GUERRERO, ENANO, HOMBRE));
+        assert!(!puede_usar(o(243), GUERRERO, HUMANO, HOMBRE));
+        // Cota de Mallas (Mujer) (499).
+        assert!(puede_usar(o(499), GUERRERO, HUMANO, MUJER));
+        assert!(!puede_usar(o(499), GUERRERO, HUMANO, HOMBRE));
+        // Lo que vende el herrero de armas sin restricciones (Espada Larga, 2) y un báculo
+        // (Báculo de Cristal, 1611) para el mago.
+        assert!(puede_usar(o(2), GUERRERO, ENANO, MUJER));
+        assert!(puede_usar(o(1611), MAGO, HUMANO, HOMBRE));
+        // Sin saber todavía la clase ni la raza (antes de `MiniStats`), nada en rojo.
+        for i in [195, 243, 499, 1719, 1724] {
+            assert!(puede_usar(o(i), 0, 0, 0), "objeto {i}");
+        }
+    }
 }

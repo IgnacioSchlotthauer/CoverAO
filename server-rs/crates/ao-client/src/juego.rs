@@ -317,6 +317,9 @@ impl App {
                 // (C-160).
                 self.proximo_ping = get_time() + 1.0;
                 self.dar_consejo();
+                // D-446 (P-72): clase, raza y género (`MiniStats`) para saber qué objetos se
+                // pueden usar en la tienda, la bóveda y el inventario.
+                self.enviar(ClientPacket::RequestEstadisticas);
                 crate::registro::info("entró al juego");
             }
             S::RemoveDialogs => {
@@ -810,6 +813,8 @@ impl App {
                 if let Some(a) = self.auto_uso.as_mut().filter(|a| a.0 == slot) {
                     a.2 = true;
                 }
+                // D-446: lo del servidor (clase, sexo, facción) y la raza de la ropa.
+                let puede_usar = can_use != 0 && self.usable_por_mi(obj_index);
                 // D-439: las casillas 37..=43 son las ranuras de equipo.
                 if let Some(it) = self.casilla_mut(slot) {
                     *it = Item {
@@ -823,7 +828,7 @@ impl App {
                         min_hit,
                         def,
                         precio: sale_price,
-                        puede_usar: can_use != 0,
+                        puede_usar,
                     };
                     if it.obj == 0 {
                         it.nombre.clear();
@@ -842,6 +847,7 @@ impl App {
                 def,
                 valor,
             } => {
+                let puede_usar = self.usable_por_mi(obj_index);
                 if let Some(it) = self.banco.get_mut((slot as usize).wrapping_sub(1)) {
                     *it = Item {
                         obj: obj_index,
@@ -853,6 +859,7 @@ impl App {
                         min_hit,
                         def,
                         precio: valor as f32,
+                        puede_usar,
                         ..Default::default()
                     };
                 }
@@ -909,6 +916,7 @@ impl App {
                     if self.v.npc_inv.len() < MAX_NPC {
                         self.v.npc_inv.resize(MAX_NPC, Item::default());
                     }
+                    let puede_usar = self.usable_por_mi(obj_index);
                     self.v.npc_inv[i] = Item {
                         obj: obj_index,
                         nombre: name,
@@ -919,6 +927,9 @@ impl App {
                         min_hit,
                         def,
                         precio: price,
+                        // D-446 (P-72): el servidor no lo manda; antes quedaba en `false` y la
+                        // tienda entera se veía en rojo.
+                        puede_usar,
                         ..Default::default()
                     };
                 }
@@ -995,6 +1006,7 @@ impl App {
                     genero,
                 };
                 self.user.skill_pts = skill_pts;
+                self.recalcular_usables();
             }
             S::AddForumMsg { title, message } => self.v.foro.push((title, message)),
             S::ShowForumForm => self.abrir_foro(),
@@ -1384,6 +1396,46 @@ impl App {
                 (propio && self.user.montando) || crate::mundo::es_cuerpo_montura(p.cuerpo);
             let w = crate::sonido::sonido_paso(montado, p.pie, hay_cascos);
             self.son.wav(w, distancia);
+        }
+    }
+}
+
+impl App {
+    /// D-446 (P-72): ¿el personaje puede usar el objeto `obj`? Con la clase, raza y género de
+    /// `MiniStats` y los datos de `Init/coverao-datos.json` ([`crate::datos_juego::puede_usar`]);
+    /// sin esos datos, sí (rojo sólo si de verdad no se puede).
+    pub fn usable_por_mi(&mut self, obj: i16) -> bool {
+        if obj <= 0 {
+            return true;
+        }
+        let m = &self.user.mini;
+        let (c, r, g) = (m.clase, m.raza, m.genero);
+        match self.datos_juego() {
+            Some(d) => d.objeto(obj as i32).map_or(true, |o| crate::datos_juego::puede_usar(o, c, r, g)),
+            None => true,
+        }
+    }
+
+    /// Al llegar la clase/raza (`MiniStats`): vuelve a calcular qué se puede usar en la tienda,
+    /// la bóveda y el inventario (en éste sólo puede pasar a rojo: el servidor ya mandó lo suyo).
+    fn recalcular_usables(&mut self) {
+        for i in 0..self.v.npc_inv.len() {
+            let o = self.v.npc_inv[i].obj;
+            self.v.npc_inv[i].puede_usar = self.usable_por_mi(o);
+        }
+        for i in 0..self.banco.len() {
+            let o = self.banco[i].obj;
+            self.banco[i].puede_usar = self.usable_por_mi(o);
+        }
+        for i in 0..self.inv.len() {
+            let o = self.inv[i].obj;
+            let u = self.usable_por_mi(o);
+            self.inv[i].puede_usar &= u;
+        }
+        for i in 0..self.equipo.len() {
+            let o = self.equipo[i].obj;
+            let u = self.usable_por_mi(o);
+            self.equipo[i].puede_usar &= u;
         }
     }
 }

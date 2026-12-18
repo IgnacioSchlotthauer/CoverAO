@@ -54,7 +54,7 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-40 | Progresión lenta: armaduras y hechizos nuevos cada 3–5 niveles | — | ✅ |
 | P-41 | Tienda hasta 40, Sacro desde 30 | — | ✅ |
 | P-42 | Rangos de facción por muertes de otras facciones | El dueño lo va a planificar | ⏸️ |
-| P-43 | Hechizos de Paladín 90/91 sin vendedor | Las clases trabajadoras siguen sin casco ni arma, como en el original (decidido el 18/12) | ⬜ |
+| P-43 | Hechizos de Paladín 90/91 sin vendedor | Venderlos en Hechizos de Paladín en su nivel. Las clases trabajadoras siguen sin casco ni arma (decidido el 18/12) | 🔄 |
 | P-44 | Nombres e íconos únicos | Ningún objeto con el mismo nombre ni el mismo ícono que otro (báculos y demás); íconos nuevos recoloreados | ✅  (desplegado 4e5452e) |
 | P-45 | Sin huecos de equipo en ninguna clase | Guerrero sin arma después del 42/43 y todos los casos parecidos: arma, armadura, casco/gorro y escudo cada 3–5 niveles hasta el nivel máximo | ✅  (desplegado 4e5452e) |
 | P-46 | Armas contra dragones y jefes | Matadragones, Cazademonios y otras: mucho más daño contra su familia de criaturas y menos contra el resto; báculos que potencian hechizos contra esa familia; cómo se consiguen | ✅  (desplegado 4e5452e) |
@@ -63,11 +63,13 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 
 | # | Pedido | Tareas | Estado |
 |---|---|---|---|
-| P-70 | Hechizos nuevos comprados y usados no aparecen en la lista de hechizos | Reproducir con cada hechizo nuevo; revisar que el servidor los agregue y que el cliente los muestre | 🔄 |
-| P-71 | Los mercaderes de hechizos venden equipo de mago | Solo hechizos en las tiendas de magia; el equipo va al herrero o al sastre | 🔄 |
-| P-72 | Todos los objetos se ven en rojo (como si no fueran para mi clase o raza) | En tiendas, inventario y bóveda; rojo solo si de verdad no lo podés usar | 🔄 |
+| P-70 | Hechizos nuevos comprados y usados no aparecen en la lista de hechizos | Reproducir con cada hechizo nuevo; revisar que el servidor los agregue y que el cliente los muestre | 🔄 hecho (D-446), sale con la próxima tanda |
+| P-71 | Los mercaderes de hechizos venden equipo de mago | Solo hechizos en las tiendas de magia; el equipo va al herrero o al sastre | 🔄 hecho (D-446), sale con la próxima tanda |
+| P-72 | Todos los objetos se ven en rojo (como si no fueran para mi clase o raza) | En tiendas, inventario y bóveda; rojo solo si de verdad no lo podés usar | 🔄 hecho (D-446, C-207), sale con la próxima tanda |
 | P-73 | Objetos nuevos que son copias de otros con otro color | Ej.: escudo de tortuga repetido N veces. Dibujos propios para cada objeto nuevo, con su estilo | 🔄 |
 | P-74 | Ver los sets en capturas | Mandadas el 18/12 | ✅ |
+| P-76 | Sonidos sin repetir | Paquete de sonido ampliado para el cliente nuevo (más de 255); sonido propio para cada hechizo y criatura que hoy repite, salvo casos puntuales | 🔄 |
+| P-77 | Administración | Panel de estado del servidor, botón "publicar" en los editores, editor de personajes guardados | 🔄 |
 | P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
 
 ## Mundo
@@ -90,10 +92,10 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 |---|---|---|---|
 | X-01 | Rangos de facción (P-42) | Cuántas muertes de la facción enemiga pide cada rango, qué da cada uno | ⏸️ |
 | X-02 | Inframundo (P-50) | Hoy todo es nivel 50–55: ¿se escalona por zonas? | ⏸️ |
-| X-03 | Sonidos ampliados | Paquete nuevo para el cliente nuevo para pasar de 255 sonidos y dar sonido propio a hechizos de luz y otros que repiten | ⏸️ |
-| X-04 | Árboles tapan nombres | Hoy sí (como el original); ¿solo construcciones? | ⏸️ |
+| X-03 | Sonidos ampliados | Decidido el 18/12: sí. Ningún sonido repetido salvo casos puntuales (P-76) | ✅ decidido |
+| X-04 | Árboles tapan nombres | Decidido el 18/12: sí, también árboles (como está) | ✅ decidido |
 | X-05 | Puerto de Orac (P-51) | Texto del cartel y a qué puertos viaja el pirata, con precios | ⏸️ |
-| X-06 | Administración (P-61) | Qué va primero: backup fuera del VPS, panel de estado, botón "publicar" del editor, editor de personajes | ⏸️ |
-| X-07 | Hechizos de Paladín 90/91 (P-43) | ¿Se venden en Hechizos de Paladín o se sacan del juego? | ⏸️ |
+| X-06 | Administración (P-61) | Decidido el 18/12: backup más adelante; ahora panel de estado, botón "publicar" del editor y editor de personajes (P-77) | ✅ decidido |
+| X-07 | Hechizos de Paladín 90/91 (P-43) | Decidido el 18/12: venderlos en Hechizos de Paladín | ✅ decidido |
 | X-08 | Cliente Ubuntu y web (P-60) | Pospuesto por el dueño | ⏸️ |
 | X-09 | Trabajadores con casco y arma | Decidido el 18/12: no, como en el original | ✅ |

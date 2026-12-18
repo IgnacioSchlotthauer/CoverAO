@@ -34,10 +34,12 @@ la tienda y el Sacro en [PLAN-EQUIPAMIENTO.md](PLAN-EQUIPAMIENTO.md) y el de los
    lanzamientos con el maná lleno o menos): son para rematar en un duelo, no para cazar. Con la
    cuenta de la matriz de combate ninguna clase los prefiere a la Descarga, así que el
    equilibrio medido en `matriz_combate.rs` no se mueve.
-6. **Un hechizo nuevo ocupa el lugar del viejo** (`Reemplaza=` en `Hechizos.dat`, nuevo): al
-   aprender un escalón se reemplaza en el mismo lugar del libro el escalón anterior de la misma
-   escalera (en cadena); si ya conocés uno mejor, no se aprende y el pergamino no se gasta. Así
-   el libro de hechizos (35 lugares) no se llena de escalones viejos.
+6. **Escalones y libro de hechizos** (`Reemplaza=` en `Hechizos.dat`, nuevo): si ya conocés un
+   escalón mejor, el viejo no se aprende y el pergamino no se gasta. Desde D-446 (P-70) un
+   pergamino que se gasta siempre deja su hechizo en el libro, en el primer lugar libre, y no
+   borra ninguno; sólo con los 35 lugares llenos el escalón nuevo ocupa el lugar de uno viejo de
+   su escalera (antes, D-432, lo pisaba siempre y borraba el resto de la cadena: el dueño
+   compraba hechizos, los usaba y no le aparecían).
 
 ## Escalera de caza por arquetipo
 

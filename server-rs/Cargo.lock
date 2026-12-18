@@ -43,6 +43,7 @@ name = "ao-client"
 version = "0.1.0"
 dependencies = [
  "ao-protocol",
+ "ao-publicar",
  "ao-recursos",
  "ao-update",
  "chrono",

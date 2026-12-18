@@ -5199,3 +5199,93 @@ los de baldosas con techo sin trigger (113 en Rinkel). Ahora:
   pierde detrás de una casa o un árbol). En el viejo también se tapaba; es a propósito.
 - Pruebas: `mundo::tests_nombres_tapados` (la regla), `recursos::tests_atlas` (el reparto del
   atlas no pisa nada, el borde y la máscara).
+
+## D-446 — Los hechizos comprados aparecen en el libro; los de hechizos venden sólo pergaminos (P-70, P-71)
+
+El dueño (tras 4e5452e): *"Compré los nuevos spells, algunos los consumí y no me aparecen en la
+lista de hechizos"* y *"en los mercaderes de hechizos aparece equipación de magos, no debería,
+solo hechizos"*.
+
+**P-70 — causa.** Los datos están bien: los 132 pergaminos que venden los NPC apuntan a un
+hechizo que existe (con nombre), una clase los puede aprender, y con el libro vacío cada uno se
+compra, se usa, se gasta y llega en `ChangeSpellSlot` (cliente nuevo y viejo; el índice viaja en
+un `Integer`, el nombre lo manda el servidor). El problema era `Reemplaza=` (D-432): al aprender
+un escalón de caza ocupaba **siempre** el lugar del escalón viejo que se sabía y **borraba** los
+demás de la cadena, que es transitiva y pasa por Ráfaga ígnea (94) y Estallido elemental (136).
+Ejemplo: un mago que ya sabía Ráfaga ígnea usa Cometa de hielo (pisa a Ráfaga), Haz arcano (pisa
+a Cometa), Estallido (pisa a Haz) y Furia de los elementos (pisa a Estallido): gastó cuatro
+pergaminos y en el libro hay uno solo, y Ráfaga desapareció. Eso es "los consumí y no aparecen".
+
+- **Arreglo** (`ao-game` `inv.rs`, `agregar_hechizo`): un pergamino que se gasta siempre deja su
+  hechizo en el libro, en el primer lugar libre como el VB6, y no borra ninguno. De `Reemplaza=`
+  quedan dos cosas: si ya se sabe uno que lo reemplaza no se aprende ni se gasta ("Ya conocés un
+  hechizo mejor...", `ya_sabe_uno_mejor`), y con los 35 lugares llenos el escalón nuevo ocupa el
+  lugar del primer escalón viejo de su escalera que se sepa (sólo ése) en vez de decir que no hay
+  espacio, con el aviso "Tu libro de hechizos está lleno: aprendiste X en el lugar de Y."
+  (`aprender_en_lugar_de_uno_viejo`). Sin escalón viejo, "No tenés espacio" y el pergamino queda.
+- Nota: las clases de magia pueden comprar más hechizos que los 35 lugares (el mago ~56); el
+  libro se llena antes de terminar de comprar todo y los últimos dicen que no hay espacio (no se
+  gastan). No hay forma de olvidar un hechizo; si molesta, es un pedido aparte (subir el libro
+  sólo para el cliente nuevo o un "olvidar hechizo").
+- `PLAN-PROGRESION-LENTA.md` (punto 6) y la ayuda del campo `Reemplaza` del editor de datos
+  dicen la regla nueva.
+
+**P-71 — causa.** "Hechizos de Nigromante" (NPC 61) vendía 7 báculos (1251 Óseo, 400 Arcano, 1248
+de Aquâlin, 1252 de Larzüll, 1609 de Roble DM+2, 1610 Rúnico DM+3, 1611 de Cristal DM+5). D-432
+los había sacado del de Mago diciendo que "siguen en las armerías", pero sólo estaban en el 61
+(y 1251/400 en el Vendedor General); el resto de los mercaderes de hechizos (46, 47, 51, 104,
+154, 156, 157) ya vendían sólo pergaminos.
+
+- **Datos** (`datos-editados/Dat/NPCs.dat`): el 61 queda con sus 14 pergaminos; los 7 báculos
+  pasan al **Carpintero** (NPC 44, el mismo en las 11 ciudades), después de la jabalina y antes
+  de los arcos (40 → 47 objetos, tienda de 50). No fueron al herrero de armas porque está en 49
+  de 50 (y ya vende sus 6 báculos de madera 1675–1680); el carpintero es el de la madera y los
+  arcos.
+- Las escaleras de equipo (`equipamiento.rs`) siguen pasando.
+
+**Pruebas** — `ao-server/tests/hechizos_en_venta.rs` (nuevo):
+- `cada_pergamino_en_venta_se_aprende_y_aparece_en_el_libro`: cada pergamino que vende algún NPC
+  de algún mapa apunta a un hechizo con nombre; un personaje de una clase que lo puede aprender lo
+  compra, lo usa (`UseItem`), se gasta y el hechizo está en el libro y llega en `ChangeSpellSlot`
+  con su número y nombre.
+- `comprar_todos_los_de_una_clase_no_pierde_ninguno`: con cada una de las 18 clases (cliente
+  viejo) se compran y usan todos sus pergaminos en el orden de las tiendas; un pergamino gastado
+  deja su hechizo en el libro y no se pierde ninguno sabido (sólo con el libro lleno puede ocupar
+  el lugar de un escalón viejo, uno solo); uno sin gastar no cambia el libro y avisa. Con el
+  código de D-432 falla ("Estallido Elemental borró los hechizos [94]"...).
+- `los_mercaderes_de_hechizos_solo_venden_pergaminos` (todas las secciones de NPCs.dat con
+  "hechizo"/"magia" en el nombre que comercian, y los que están en los mapas).
+- `los_baculos_que_vendia_el_de_hechizos_se_compran_en_cada_ciudad`.
+- `mejora_hechizos.rs`: `subir_de_escalon_ocupa_el_mismo_lugar_del_libro` y
+  `el_escalon_nuevo_libera_los_lugares_repetidos` pasan a `subir_de_escalon_no_borra_el_anterior`
+  y `con_el_libro_lleno_el_escalon_nuevo_ocupa_el_lugar_de_uno_viejo`.
+
+## C-207 — Rojo sólo lo que de verdad no se puede usar (P-72)
+
+El dueño: *"Todos los ítems, tanto en magia como equipación me aparecen en rojo, como si no
+fueran para mi clase/raza."*
+
+**Causa.** La grilla de la tienda del estilo clásico (D-441) pinta en rojo lo que tiene
+`puede_usar = false`, pero `ChangeNPCInventorySlot` no trae ese dato (el VB6 no lo pintaba) y el
+cliente armaba la casilla con `..Default::default()`: `puede_usar` quedaba en `false` y la tienda
+entera (pergaminos, armas, ropa) salía roja. La bóveda, al revés, nunca pintaba nada.
+
+- **Arreglo** (`ao-client`): `datos_juego::puede_usar(objeto, clase, raza, género)` decide como
+  el servidor con `Init/coverao-datos.json`: clase entre las prohibidas (`clases_prohibidas`, como
+  `clases_prohibidas_v09`), ropa de cuerpo de altos/bajos (`razas`, como `CheckRazaUsaRopa`:
+  Humano, Elfo, Drow y Orco altos; Gnomo y Enano bajos) y ropa de un solo sexo. Facción y nivel no
+  pintan (el nivel está en la descripción y se puede comprar antes). Sin el archivo, o antes de
+  saber la clase, nada en rojo.
+- La clase, raza y género llegan con `MiniStats`: el cliente la pide al entrar
+  (`RequestEstadisticas` en `Logged`) y al llegar vuelve a calcular la tienda, la bóveda, el
+  inventario y las ranuras de equipo (`recalcular_usables`).
+- Tienda (`ChangeNPCInventorySlot`) y bóveda (`ChangeBankSlot`) usan `puede_usar`; el inventario
+  usa lo del servidor (`ChangeInventorySlot`: clase, sexo, facción) y además la raza de la ropa
+  (el servidor no la mira en ese paquete pero no la deja equipar). La grilla de la bóveda ya no
+  fuerza blanco.
+- Prueba: `datos_juego::tests::puede_usar_con_objetos_reales` arma los datos del cliente con
+  `ao-publicar` sobre `Servidor/` + `datos-editados/` (nueva dependencia de pruebas de
+  `ao-client`) y mira pergaminos de Mago (1719) y Nigromante (1724), uno general (199), las
+  Placas Completas de altos (195) y de bajos (243), la Cota de Mallas (Mujer) (499), la Espada
+  Larga (2) y el Báculo de Cristal (1611) con Mago, Guerrero y Nigromante, Humano y Enano, hombre
+  y mujer, y que sin clase ni raza nada sale en rojo.

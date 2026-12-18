@@ -683,7 +683,7 @@ pub static HECHIZO: &[Campo] = &[
     c("Desencantar", "Desencantar", H_ESTADO, SiNo, "1 = quita ceguera, estupidez, parálisis, veneno y la metamorfosis."),
     c("InvisibilidadArcana", "Invisibilidad arcana", H_ESTADO, SiNo, "Con Invisibilidad=1: la de los magos, dura el doble y no se rompe al lanzar hechizos ([compat] invisibilidad_arcana)."),
     c("AutoLanzar", "Se lanza solo", H_ESTADO, SiNo, "1 = se lanza sobre uno mismo apenas se elige, sin pedir objetivo ([compat] invisibilidad_arcana)."),
-    c("Reemplaza", "Reemplaza a", H_ESTADO, Texto, "Números de hechizo separados por comas: al aprenderlo ocupa su lugar en el libro, y no se aprende si ya se sabe uno que lo reemplaza (escalones de caza, D-432)."),
+    c("Reemplaza", "Reemplaza a", H_ESTADO, Texto, "Números de hechizo separados por comas: no se aprende si ya se sabe uno que lo reemplaza, y con el libro lleno ocupa el lugar de uno de éstos (escalones de caza, D-432, D-446)."),
     c("WAV", "Sonido", H_GRAF, Entero, "Número de .wav."),
     c("FXgrh", "Efecto visual", H_GRAF, Entero, "Número de FX."),
     c("Loops", "Repeticiones del efecto", H_GRAF, Byte, ""),
