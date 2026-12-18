@@ -232,7 +232,10 @@ impl World {
                         let o = self.data.objs.get(oi as i32)?;
                         (o.obj_type, o.grh_index)
                     };
-                    if !crate::gamelogic::es_objeto_fijo(otype) {
+                    // D-455: los carteles se mandan igual. En el VB6 eran casi todos muebles
+                    // (ObjType 20, se mandan); D-451 los pasó a 8 para poder leerlos y el
+                    // cliente no los trae en su mapa: sin esto quedaban invisibles.
+                    if !crate::gamelogic::es_objeto_fijo(otype) || otype == ao_data::consts::obj_type::OT_CARTELES {
                         self.write_object_create(user_index, grh, x, y, oi);
                         if otype == ao_data::consts::obj_type::OT_PUERTAS {
                             let b = self.tile(map, x, y)?.blocked;

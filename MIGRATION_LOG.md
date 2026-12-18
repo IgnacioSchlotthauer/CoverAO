@@ -5757,3 +5757,17 @@ parálisis o inmovilización que le quedan a una criatura (`(contador + 1) × In
 cuando empieza, se renueva o se termina, y a quien la ve aparecer. El cliente nuevo cuenta hacia
 atrás y lo dibuja arriba de la criatura ("3.2s"; celeste = paralizada, amarillo = inmovilizada).
 El VB6 no recibe nada. Pendiente: una casilla en Opciones para apagarlo.
+
+## D-455 — Los carteles se ven en el mapa; íconos de arcos, flechas y otros que no se entendían (P-95, P-96)
+
+- **Carteles invisibles**: el VB6 no manda los objetos fijos (`EsObjetoFijo`: foros, carteles,
+  árboles, yacimientos) porque el cliente los trae en su mapa. Los carteles de CoverAO eran casi
+  todos `ObjType=20` (mueble, se mandan); D-451 los pasó a 8 para poder leerlos y quedaron
+  invisibles aunque bloqueaban. Ahora `areas.rs` manda también los `OT_CARTELES`. Además
+  OBJ609 ("Hacia Arghâl") tenía `GrhIndex=0` también en el original: pasa a 960 como los otros
+  carteles de camino.
+- **Íconos rehechos con PixelLab** (estilo tomado del ícono original del mismo tipo, no de una
+  espada): Arco Reforzado, Arco Largo, Arco de Guerra, Arco de Batalla, Arco Largo de Fresno
+  Negro, Ballesta Pesada, Flecha Afilada, Flecha de Acero, Flecha de Punta Dentada, Báculo
+  Exorcista y Daga Arrojadiza +1 (`rediseno_prompts.py`, `elegidos.json`; 42 generaciones).
+  Los arcos ya usaban en la mano la animación de arco (Anim 7 o la del set), no la de espada.

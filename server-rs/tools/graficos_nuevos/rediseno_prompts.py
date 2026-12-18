@@ -10,20 +10,20 @@ ICONOS = {
     24503: 'bastard sword with a long steel blade, wide straight crossguard and long two hand leather grip with round pommel',
     24504: 'hunting knife with a broad clip point blade, antler bone handle and brass guard',
     24505: 'huge two handed zweihander with a wavy flamberge blade, long spiked cross guard and red grip',
-    24506: 'reinforced short bow of dark wood with iron plates on the limbs and a leather grip',
-    24507: 'very tall simple longbow of pale yellow yew wood with a thin string and leather grip',
+    24506: 'reinforced short wooden bow, curved D shape with a taut string, iron plates on the limbs, leather grip, the whole bow is visible, clearly a bow',
+    24507: 'very tall simple longbow, curved D shape with a straight taut string, pale yellow yew wood, clearly a bow',
     24508: 'recurve bow with strongly curved tips of red lacquered horn and a cloth wrapped grip',
     24509: 'bow of orange brown yew wood with natural knots and green fletched string',
     24510: 'magic staff of dark wood with three glowing blue runes carved along it and a big sapphire crystal on top',
     24511: 'archmage staff of black wood topped with a golden crescent holding a floating violet orb',
-    24512: 'short white holy scepter with a big silver cross on top and hanging prayer beads, vertical',
-    24513: 'heavy crossbow with a thick wooden stock, steel bow arms and a crank',
+    24512: 'long white wooden priest staff topped with a big shining silver holy cross and hanging prayer beads, a staff not a sword, vertical',
+    24513: 'heavy crossbow seen from above, horizontal steel bow arms across a thick wooden stock, string and a loaded bolt, clearly a crossbow',
     24514: 'elegant dagger with a shining pale mithril blade with a blue sheen and silver guard',
     24515: 'enchanted longsword with a blue glowing blade and a golden hilt with a red gem',
-    24516: 'war bow of black wood with steel tipped limbs and red cloth wrapped grip',
-    24517: 'battle bow of reinforced dark brown wood with bone tips and leather straps',
-    24518: 'longbow of black ash wood with silver tips and a white string',
-    24519: 'small throwing knife with a leaf shaped blade and a ring at the end of the handle',
+    24516: 'black war bow, curved D shape with a taut white string, steel tipped limbs, red cloth grip, clearly a bow',
+    24517: 'battle bow of dark brown wood, curved D shape with a taut string, bone tips and leather straps, clearly a bow',
+    24518: 'longbow of black ash wood, curved D shape with a taut white string, silver tips, clearly a bow',
+    24519: 'three small throwing knives fanned out, short leaf shaped steel blades with ring pommels, clearly throwing knives',
     24520: 'curved dagger like a claw with a crescent shaped steel blade and black handle',
     24521: 'wide serrated hunting dagger with big jagged saw teeth along the back of the blade, pointing up and to the left',
     24522: 'heavy war mace with a big spiked iron ball head and a thick iron handle',
@@ -142,11 +142,11 @@ ICONOS = {
     24632: 'tempered steel heater shield with a blue tinted face and a steel cross',
     # ---------------------------------------------------------------- flechas (D-440)
     24633: 'bundle of fire arrows with burning flaming tips',
-    24634: 'bundle of arrows with barbed jagged arrowheads and black feathers',
+    24634: 'three arrows tied together, wooden shafts, barbed jagged arrowheads, black feathers, clearly arrows',
     24635: 'bundle of arrows with glowing blue paralyzing tips and white feathers',
-    24636: 'bundle of arrows with heavy steel arrowheads and grey feathers',
+    24636: 'three arrows tied together, wooden shafts, heavy steel arrowheads, grey feathers, clearly arrows',
     24637: 'bundle of arrows with small round bombs tied to the tips with fuses',
-    24638: 'bundle of arrows with very sharp thin needle arrowheads and red feathers',
+    24638: 'three arrows tied together, thin wooden shafts, very sharp needle steel arrowheads, red feathers, clearly arrows',
     # ---------------------------------------------------------------- trofeos (D-440)
     24639: 'single large red dragon scale shaped like a leaf with ridges, glossy',
     24640: 'curved black horn of a demon, pointed tip, with glowing purple cracks',
@@ -174,11 +174,11 @@ ICONOS = {
 }
 
 # Ícono del juego que da el estilo (si no está en iconos_unicos.json).
-ESTILO = {24083: 605, 24476: 1011, 24085: 21685, 24087: 1017, 24481: 713, 28014: 713, 20654: 713, 24090: 19343,
+ESTILO = {24506: 750, 24507: 917, 24516: 887, 24517: 751, 24518: 886, 24513: 896, 24638: 752, 24636: 752, 24634: 754, 24512: 17513, 24519: 927, 24083: 605, 24476: 1011, 24085: 21685, 24087: 1017, 24481: 713, 28014: 713, 20654: 713, 24090: 19343,
           32719: 680, 32720: 680, 32721: 680, 32722: 680, 32723: 680, 32724: 680, 32725: 690, 32726: 870,
           32727: 31201}
 
 # Fuerza del estilo (por defecto 50): los trofeos se parecían demasiado a la gema de estilo.
-FUERZA_ESTILO = {24616: 0, 24618: 0, 24620: 0, 24621: 0, 24623: 0, 24624: 0, 32719: 0, 32720: 0, 32721: 0, 32722: 0, 32723: 0, 32724: 0, 24553: 0, 24559: 0, 24560: 0, 24090: 0, 24083: 0, 24505: 0, 28014: 0, 24512: 0, 24521: 0, 24525: 0, 24526: 0, 24534: 0, 24542: 0, 24546: 0, 24557: 0, 24476: 0, 24639: 15, 24640: 0, 24641: 0, 24642: 15, 24614: 0, 24589: 0, 24582: 0}
+FUERZA_ESTILO = {24506: 35, 24507: 35, 24516: 35, 24517: 35, 24518: 35, 24513: 35, 24638: 35, 24636: 35, 24634: 35, 24519: 35, 24616: 0, 24618: 0, 24620: 0, 24621: 0, 24623: 0, 24624: 0, 32719: 0, 32720: 0, 32721: 0, 32722: 0, 32723: 0, 32724: 0, 24553: 0, 24559: 0, 24560: 0, 24090: 0, 24083: 0, 24505: 0, 28014: 0, 24512: 30, 24521: 0, 24525: 0, 24526: 0, 24534: 0, 24542: 0, 24546: 0, 24557: 0, 24476: 0, 24639: 15, 24640: 0, 24641: 0, 24642: 15, 24614: 0, 24589: 0, 24582: 0}
 # Porcentaje del lienzo que tiene que ocupar (sin estilo algunos salían diminutos).
 COBERTURA = {24620: 85, 24623: 85, 32723: 85}
