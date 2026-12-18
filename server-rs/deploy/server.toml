@@ -75,6 +75,7 @@ correo = true                    # correo de V0.9 en los buzones con el cliente 
 retos = true                     # /RETAR nick [oro]: duelo 1 contra 1 con apuesta en la sala de duelos (D-178)
 subastas = true                  # el Subastador atiende /SUBASTAR y /OFERTAR; objetos y oro se entregan por correo (D-179)
 # casa_subastas = true           # casa de subastas con muchos lotes, comprar ya, duración y comisión; ventana al hacer clic en el Subastador (D-445)
+# sonidos_ext = true             # sonidos propios de hechizos, criaturas y pociones (número > 255) para el cliente nuevo; el VB6 oye el original (D-448)
 quests = true                    # misiones de Dat/Quests.dat con los gobernadores y la ventana del cliente nuevo; avance en el charfile (D-190)
 familiares = true                # familiar de mago, druida y cazador como Expansiones: "Llamado al familiar" (3 s; 5 s con invocaciones_con_tiempos), niveles, panel, Veterinaria (D-350)
 torneos = true                   # torneos 1 contra 1 por eliminación en la sala de duelos: /TORNEO (GM), /PARTICIPAR, premio y anuncios (D-195)

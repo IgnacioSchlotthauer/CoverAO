@@ -55,6 +55,7 @@ pub mod protocol;
 pub mod quests;
 pub mod send;
 pub mod sociales;
+pub mod sonidos;
 pub mod subastas;
 pub mod casa_subastas;
 pub mod tcp;

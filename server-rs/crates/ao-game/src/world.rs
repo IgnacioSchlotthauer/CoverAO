@@ -306,6 +306,12 @@ pub struct GameOptions {
     /// duración a elección con comisión, vencimiento que devuelve el objeto y todo guardado en
     /// `Subastas/casa.txt`. Sin la opción queda la subasta única de D-179.
     pub casa_subastas: bool,
+    /// D-448: sonidos con número de más de 255 (`cliente-editado/WAV/<n>.wav`, `WAV=` de
+    /// `Hechizos.dat` y `SND` de `NPCs.dat`): al cliente nuevo (saludo 12 o más) se le mandan
+    /// con `PaqueteExtra::SonidoExt`; al VB6 y a clientes nuevos más viejos, el sonido original
+    /// que reemplazan (`sonidos::respaldo`) con `PlayWave`. Sin la opción todos reciben el de
+    /// respaldo.
+    pub sonidos_ext: bool,
     /// D-190..D-193: misiones de `Dat/Quests.dat` (matar criaturas, traer objetos, hablar con
     /// un NPC; premio en oro, experiencia y objetos) con los gobernadores (`NpcType = 13`), la
     /// ventana del cliente nuevo y el avance guardado en el charfile (`[QUESTS]`). El VB6 no
@@ -567,6 +573,7 @@ impl Default for GameOptions {
             retos: false,
             subastas: false,
             casa_subastas: false,
+            sonidos_ext: false,
             quests: false,
             familiares: false,
             torneos: false,

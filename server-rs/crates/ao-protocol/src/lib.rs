@@ -109,7 +109,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 11: inventario 6×6 y ranuras de equipo (D-439): entiende `DisposicionInventario` y las
 /// casillas 26..=43 de `ChangeInventorySlot`. También manda `ViajarDirecto` ("Viajar ya" en
 /// la ventana del pirata del puerto, D-438).
-pub const VERSION_CLIENTE_NUEVO: u8 = 11;
+/// 12: entiende `SonidoExt` (sonidos con número de 16 bits, `cliente-editado/WAV`, D-448).
+pub const VERSION_CLIENTE_NUEVO: u8 = 12;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

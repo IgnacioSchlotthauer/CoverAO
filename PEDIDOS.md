@@ -70,14 +70,17 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-74 | Ver los sets en capturas | Mandadas el 18/12 | ✅ |
 | P-76 | Sonidos sin repetir | Paquete de sonido ampliado para el cliente nuevo (más de 255); sonido propio para cada hechizo y criatura que hoy repite, salvo casos puntuales | 🔄 |
 | P-77 | Administración | Panel de estado del servidor, botón "publicar" en los editores, editor de personajes guardados | 🔄 |
+| P-78 | Niveles 51 a 60 e inframundo 50–60 | Nivel máximo 60. Del 51 al 60 no se suben stats (vida, maná, golpe…); en cambio, contra alguien de menor nivel tenés un extra muy leve de daño y defensa por cada nivel de diferencia. Criaturas del inframundo escalonadas de 50 a 60 | 🔄 |
+| P-79 | Puertos y mercaderes mal configurados | Cartel y pirata de Orac como los demás; revisar en todos los mapas piratas con destinos equivocados y mercaderes con nombres erróneos | 🔄 |
+| P-80 | Propuesta de rangos de facción | Tabla de rangos, muertes de la facción enemiga, nivel y recompensas, para que el dueño la ajuste | 🔄 |
 | P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
 
 ## Mundo
 
 | # | Pedido | Tareas | Estado |
 |---|---|---|---|
-| P-50 | Inframundo todo de nivel 50–55 | Decidir rango por zona | ⏸️ |
-| P-51 | Cartel y pirata del puerto de Orac | Faltan los datos | ⬜ |
+| P-50 | Inframundo todo de nivel 50–55 | Pasa a 50–60 (ver P-78) | 🔄 |
+| P-51 | Cartel y pirata del puerto de Orac | Igual que los otros puertos (ver P-79) | 🔄 |
 
 ## Otros
 
@@ -90,11 +93,11 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 
 | # | Decisión | Opciones / qué hace falta | Estado |
 |---|---|---|---|
-| X-01 | Rangos de facción (P-42) | Cuántas muertes de la facción enemiga pide cada rango, qué da cada uno | ⏸️ |
-| X-02 | Inframundo (P-50) | Hoy todo es nivel 50–55: ¿se escalona por zonas? | ⏸️ |
+| X-01 | Rangos de facción (P-42) | 18/12: armo una propuesta (P-80) para que el dueño la ajuste; no se aplica hasta que la apruebe | 🔄 |
+| X-02 | Inframundo (P-50) | Decidido el 18/12: inframundo de 50 a 60, con niveles 51–60 sin mejoras de stats (P-78) | ✅ decidido |
 | X-03 | Sonidos ampliados | Decidido el 18/12: sí. Ningún sonido repetido salvo casos puntuales (P-76) | ✅ decidido |
 | X-04 | Árboles tapan nombres | Decidido el 18/12: sí, también árboles (como está) | ✅ decidido |
-| X-05 | Puerto de Orac (P-51) | Texto del cartel y a qué puertos viaja el pirata, con precios | ⏸️ |
+| X-05 | Puerto de Orac (P-51) | Decidido el 18/12: igual que los otros puertos; revisar todos los piratas y mercaderes (P-79) | ✅ decidido |
 | X-06 | Administración (P-61) | Decidido el 18/12: backup más adelante; ahora panel de estado, botón "publicar" del editor y editor de personajes (P-77) | ✅ decidido |
 | X-07 | Hechizos de Paladín 90/91 (P-43) | Decidido el 18/12: venderlos en Hechizos de Paladín | ✅ decidido |
 | X-08 | Cliente Ubuntu y web (P-60) | Pospuesto por el dueño | ⏸️ |

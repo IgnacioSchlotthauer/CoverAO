@@ -1419,3 +1419,148 @@ fn las_armas_cazadoras_se_consiguen_y_no_son_un_escalon() {
     }
     assert!(mal.is_empty(), "{}", mal.join("\n"));
 }
+
+/// Íconos de inventario (32×32 a lo sumo) del cliente con los gráficos de `cliente-editado/`
+/// encima: `GrhIndex` ⇒ píxeles RGBA (el negro puro es transparente, como en el juego).
+struct Iconos {
+    ind: Vec<Option<ao_recursos::recursos::Grh>>,
+    nuevos: BTreeMap<i32, ao_recursos::nuevos::GrhNuevo>,
+    bmps: std::cell::RefCell<BTreeMap<i32, Option<ao_recursos::imagen::Rgba>>>,
+}
+
+impl Iconos {
+    fn cargar() -> Self {
+        let ind = ao_recursos::recursos::leer_graficos(&std::fs::read(raiz().join("Cliente/Init/graficos.ind")).unwrap());
+        let txt = String::from_utf8_lossy(&std::fs::read(raiz().join("cliente-editado/graficos-nuevos.txt")).unwrap()).into_owned();
+        let nuevos = ao_recursos::nuevos::leer_lista(&txt).unwrap().into_iter().map(|g| (g.grh, g)).collect();
+        Iconos { ind, nuevos, bmps: Default::default() }
+    }
+
+    fn es_nuevo(&self, g: i32) -> bool {
+        self.nuevos.contains_key(&g)
+    }
+
+    /// (archivo, x, y, ancho, alto) del primer cuadro.
+    fn recorte(&self, g: i32) -> Option<(i32, i32, i32, i32, i32)> {
+        if let Some(n) = self.nuevos.get(&g) {
+            return match n.cuadros.first() {
+                Some(&c) => self.recorte(c),
+                None => Some((n.archivo, n.x, n.y, n.ancho, n.alto)),
+            };
+        }
+        match self.ind.get(g as usize)?.as_ref()? {
+            ao_recursos::recursos::Grh::Simple(d) => Some((d[0] as u16 as i32, d[1] as i32, d[2] as i32, d[3] as i32, d[4] as i32)),
+            ao_recursos::recursos::Grh::Animado { f } => self.recorte(*f.first()? as i32),
+        }
+    }
+
+    fn bmp(&self, archivo: i32) -> Option<ao_recursos::imagen::Rgba> {
+        self.bmps
+            .borrow_mut()
+            .entry(archivo)
+            .or_insert_with(|| {
+                let mut cands = vec![raiz().join(format!("cliente-editado/Graficos/{archivo}.bmp"))];
+                for ext in ["bmp", "BMP", "png"] {
+                    cands.push(raiz().join(format!("Cliente/Graficos/{archivo}.{ext}")));
+                }
+                let p = cands.into_iter().find(|p| p.exists())?;
+                ao_recursos::imagen::decodificar_con_negro_transparente(&std::fs::read(p).ok()?).ok()
+            })
+            .clone()
+    }
+
+    /// El ícono en una grilla de 32×32 (RGBA), o `None` si no se puede leer.
+    fn pixeles(&self, g: i32) -> Option<Vec<[u8; 4]>> {
+        let (ar, x, y, w, h) = self.recorte(g)?;
+        let b = self.bmp(ar)?;
+        let mut out = vec![[0u8; 4]; 32 * 32];
+        for yy in 0..h.min(32) {
+            for xx in 0..w.min(32) {
+                let (sx, sy) = (x + xx, y + yy);
+                if sx < 0 || sy < 0 || sx >= b.ancho as i32 || sy >= b.alto as i32 {
+                    continue;
+                }
+                let p = ((sy as u32 * b.ancho + sx as u32) * 4) as usize;
+                out[(yy * 32 + xx) as usize] = [b.px[p], b.px[p + 1], b.px[p + 2], b.px[p + 3]];
+            }
+        }
+        Some(out)
+    }
+}
+
+/// Qué tan "recoloreo" es un ícono de otro (0..1): la misma silueta (intersección sobre unión
+/// del alfa) y el mismo dibujo en brillo (correlación de la luminancia en la silueta común). Un
+/// cambio de tono o de paleta deja las dos casi en 1; un dibujo distinto no. Igual que
+/// `parecido` en `tools/graficos_nuevos/rediseno.py`.
+fn parecido_de_recoloreo(a: &[[u8; 4]], b: &[[u8; 4]]) -> f64 {
+    let lum = |p: &[u8; 4]| 0.299 * p[0] as f64 + 0.587 * p[1] as f64 + 0.114 * p[2] as f64;
+    let (mut inter, mut union) = (0usize, 0usize);
+    let mut pares = Vec::new();
+    for (p, q) in a.iter().zip(b) {
+        let (ea, eb) = (p[3] > 0, q[3] > 0);
+        if ea || eb {
+            union += 1;
+        }
+        if ea && eb {
+            inter += 1;
+            pares.push((lum(p), lum(q)));
+        }
+    }
+    if union == 0 || pares.len() < 8 {
+        return 0.0;
+    }
+    let iou = inter as f64 / union as f64;
+    let n = pares.len() as f64;
+    let (ma, mb) = (pares.iter().map(|x| x.0).sum::<f64>() / n, pares.iter().map(|x| x.1).sum::<f64>() / n);
+    let (mut sab, mut saa, mut sbb) = (0.0, 0.0, 0.0);
+    for (x, y) in &pares {
+        sab += (x - ma) * (y - mb);
+        saa += (x - ma) * (x - ma);
+        sbb += (y - mb) * (y - mb);
+    }
+    if saa.sqrt() / n.sqrt() < 1.0 || sbb.sqrt() / n.sqrt() < 1.0 {
+        return iou;
+    }
+    iou.min(sab / (saa.sqrt() * sbb.sqrt()))
+}
+
+/// P-73 (D-447), pedido del dueño: "hay nuevos ítems que no tienen nuevo estilo ni nada, son
+/// réplicas de otros en otros colores (el escudo de tortuga para cazadores, lo multiplicaste y
+/// cambiaste de color N veces)". Entre todo lo que se consigue (como `nombres_e_iconos_unicos`,
+/// más los trofeos), ningún ícono dibujado para el juego nuevo (`cliente-editado/`) es un
+/// recoloreo de otro ícono de un objeto que se consigue: misma silueta y mismo dibujo en brillo
+/// (ver [`parecido_de_recoloreo`]). Los pares de dos íconos del juego original quedan como
+/// están (el VB6 ya tenía armaduras que son recoloreos entre sí).
+#[test]
+fn ningun_icono_nuevo_es_recoloreo_de_otro() {
+    let w = mundo();
+    let mut todo = obtenibles(&w);
+    todo.extend(caidas(&w).into_keys());
+    let ic = Iconos::cargar();
+    let mut grhs: BTreeMap<i32, Vec<i16>> = BTreeMap::new();
+    for &i in &todo {
+        let Ok(o) = w.obj(i) else { continue };
+        let tipo_equipo = matches!(o.obj_type, ot::OT_WEAPON | ot::OT_ARMADURA | ot::OT_FLECHAS);
+        if o.name.trim().is_empty() || o.grh_index <= 0 || !(tipo_equipo || (1903..=1906).contains(&i)) {
+            continue;
+        }
+        grhs.entry(o.grh_index as i32).or_default().push(i);
+    }
+    let px: Vec<(i32, Vec<[u8; 4]>)> = grhs.keys().filter_map(|&g| ic.pixeles(g).map(|p| (g, p))).collect();
+    let nuevos = px.iter().filter(|(g, _)| ic.es_nuevo(*g)).count();
+    assert!(nuevos > 150, "sólo {nuevos} íconos nuevos de objetos que se consiguen");
+    let nombre = |g: &i32| grhs[g].iter().map(|&i| format!("{i} {}", w.obj(i).unwrap().name.trim())).collect::<Vec<_>>().join(", ");
+    let mut mal = Vec::new();
+    for (k, (ga, pa)) in px.iter().enumerate() {
+        for (gb, pb) in &px[k + 1..] {
+            if !ic.es_nuevo(*ga) && !ic.es_nuevo(*gb) {
+                continue;
+            }
+            let s = parecido_de_recoloreo(pa, pb);
+            if s >= 0.85 {
+                mal.push(format!("ícono {gb} ({}) es un recoloreo del {ga} ({}): {s:.3}", nombre(gb), nombre(ga)));
+            }
+        }
+    }
+    assert!(mal.is_empty(), "{} íconos recoloreados:\n{}", mal.len(), mal.join("\n"));
+}

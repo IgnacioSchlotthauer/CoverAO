@@ -174,7 +174,22 @@ impl App {
             ao_protocol::PaqueteExtra::VelocidadStaff { centesimas } => {
                 self.mundo.fijar_velocidad_staff(centesimas)
             }
+            // D-448: sonido con número de 16 bits (`cliente-editado/WAV/<n>.wav`).
+            ao_protocol::PaqueteExtra::SonidoExt { wave, x, y } => self.sonar_en(wave as i32, x, y),
         }
+    }
+
+    /// `PlayWave`/`SonidoExt`: suena `wave` más bajo cuanto más lejos esté (x, y); (0, 0) =
+    /// sin distancia.
+    fn sonar_en(&mut self, wave: i32, x: u8, y: u8) {
+        let d = if x == 0 && y == 0 {
+            0
+        } else {
+            (x as i32 - self.mundo.user_x)
+                .abs()
+                .max((y as i32 - self.mundo.user_y).abs())
+        };
+        self.son.wav(wave, d);
     }
 
     fn al_abrir_conexion(&mut self) {
@@ -709,16 +724,7 @@ impl App {
                 }
             }
             S::PlayMidi { midi, .. } => self.son.pedir_musica(midi as i32),
-            S::PlayWave { wave, x, y } => {
-                let d = if x == 0 && y == 0 {
-                    0
-                } else {
-                    (x as i32 - self.mundo.user_x)
-                        .abs()
-                        .max((y as i32 - self.mundo.user_y).abs())
-                };
-                self.son.wav(wave as i32, d);
-            }
+            S::PlayWave { wave, x, y } => self.sonar_en(wave as i32, x, y),
             S::GuildList { tmp } => {
                 self.v.lista = Some(VLista {
                     titulo: "Clanes".into(),

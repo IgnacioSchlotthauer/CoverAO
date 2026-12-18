@@ -66,6 +66,15 @@ pub fn encode(p: &ServerPacket) -> Vec<u8> {
     q.as_slice().to_vec()
 }
 
+/// Bytes para mandar con [`World::send_datos`]: los mismos a todos o, D-448, unos para los
+/// clientes nuevos con saludo `version` o más y otros para el resto (el VB6 y los clientes
+/// nuevos más viejos). Vacío = a ésos no se les manda nada.
+#[derive(Debug, Clone, Copy)]
+pub enum Datos<'a> {
+    Todos(&'a [u8]),
+    PorVersion { version: u8, nuevo: &'a [u8], viejo: &'a [u8] },
+}
+
 const GMS: i32 = pt::ADMIN | pt::DIOS | pt::SEMI_DIOS | pt::CONSEJERO;
 
 impl World {
@@ -89,6 +98,23 @@ impl World {
             self.close_socket_sl(user_index);
             self.cerrar_usuario(user_index);
         }
+    }
+
+    /// [`enviar_datos_a_slot`](Self::enviar_datos_a_slot) eligiendo los bytes de [`Datos`]
+    /// según el cliente de `user_index`.
+    fn enviar_a(&mut self, user_index: i16, data: Datos<'_>) {
+        let b = match data {
+            Datos::Todos(b) => b,
+            Datos::PorVersion { version, nuevo, viejo } => {
+                let u = &self.users[user_index as usize];
+                if u.cliente_nuevo && u.cliente_nuevo_version >= version {
+                    nuevo
+                } else {
+                    viejo
+                }
+            }
+        };
+        self.enviar_datos_a_slot(user_index, b);
     }
 
     /// `FlushBuffer` (Protocol.bas:16080).
@@ -134,6 +160,12 @@ impl World {
 
     /// [`send_data`](Self::send_data) con el mensaje ya preparado.
     pub fn send_data_raw(&mut self, route: SendTarget, snd_index: i16, data: &[u8]) {
+        self.send_datos(route, snd_index, Datos::Todos(data));
+    }
+
+    /// [`send_data_raw`](Self::send_data_raw) con bytes que pueden depender de la conexión
+    /// ([`Datos`]).
+    pub fn send_datos(&mut self, route: SendTarget, snd_index: i16, data: Datos<'_>) {
         use SendTarget::*;
         let last = self.last_user;
         match route {
@@ -142,7 +174,7 @@ impl World {
                 for i in 1..=last {
                     let u = &self.users[i as usize];
                     if u.conn_id != -1 && u.flags.privilegios & GMS != 0 {
-                        self.enviar_datos_a_slot(i, data);
+                        self.enviar_a(i, data);
                     }
                 }
             }
@@ -150,7 +182,7 @@ impl World {
                 for i in 1..=last {
                     let u = &self.users[i as usize];
                     if u.conn_id != -1 && u.flags.user_logged {
-                        self.enviar_datos_a_slot(i, data);
+                        self.enviar_a(i, data);
                     }
                 }
             }
@@ -158,12 +190,12 @@ impl World {
                 for i in 1..=last {
                     let u = &self.users[i as usize];
                     if u.conn_id != -1 && i != snd_index && u.flags.user_logged {
-                        self.enviar_datos_a_slot(i, data);
+                        self.enviar_a(i, data);
                     }
                 }
             }
-            ToMap => self.send_to_map(snd_index, data),
-            ToMapButIndex => self.send_to_map_but_index(snd_index, data),
+            ToMap => self.send_to_map_datos(snd_index, data),
+            ToMapButIndex => self.send_to_map_but_index_datos(snd_index, data),
             ToGuildMembers | ToDiosesYclan => {
                 self.send_to_guild(route, snd_index, data);
             }
@@ -203,33 +235,33 @@ impl World {
         }
     }
 
-    fn send_by_flag(&mut self, data: &[u8], f: impl Fn(&crate::user::User) -> bool) {
+    fn send_by_flag(&mut self, data: Datos<'_>, f: impl Fn(&crate::user::User) -> bool) {
         for i in 1..=self.last_user {
             let u = &self.users[i as usize];
             if u.conn_id != -1 && f(u) {
-                self.enviar_datos_a_slot(i, data);
+                self.enviar_a(i, data);
             }
         }
     }
 
-    fn send_to_guild(&mut self, route: SendTarget, snd_index: i16, data: &[u8]) {
+    fn send_to_guild(&mut self, route: SendTarget, snd_index: i16, data: Datos<'_>) {
         let members = self.guild_online_members(snd_index);
         for i in members {
             if self.users[i as usize].conn_id != -1 {
-                self.enviar_datos_a_slot(i, data);
+                self.enviar_a(i, data);
             }
         }
         if route == SendTarget::ToDiosesYclan {
             for i in self.guild_listening_gms(snd_index) {
                 if self.users[i as usize].conn_id != -1 {
-                    self.enviar_datos_a_slot(i, data);
+                    self.enviar_a(i, data);
                 }
             }
         }
     }
 
     /// `SendToUserArea` y variantes (modSendData.bas:280-481).
-    fn send_to_user_area(&mut self, user_index: i16, data: &[u8], filter: AreaFilter) {
+    fn send_to_user_area(&mut self, user_index: i16, data: Datos<'_>, filter: AreaFilter) {
         let (map, ax, ay, guild, party) = {
             let u = &self.users[user_index as usize];
             (
@@ -274,13 +306,13 @@ impl World {
                 }
             };
             if ok {
-                self.enviar_datos_a_slot(t, data);
+                self.enviar_a(t, data);
             }
         }
     }
 
     /// `SendToNpcArea` (modSendData.bas:483).
-    fn send_to_npc_area(&mut self, npc_index: i16, data: &[u8]) {
+    fn send_to_npc_area(&mut self, npc_index: i16, data: Datos<'_>) {
         let (map, ax, ay) = {
             let n = &self.npcs[npc_index as usize];
             (
@@ -299,7 +331,7 @@ impl World {
                 && u.areas_info.area_recive_y & ay != 0
                 && u.conn_id_valida
             {
-                self.enviar_datos_a_slot(t, data);
+                self.enviar_a(t, data);
             }
         }
     }
@@ -326,19 +358,27 @@ impl World {
 
     /// `SendToMap` (modSendData.bas:548).
     pub fn send_to_map(&mut self, map: i16, data: &[u8]) {
+        self.send_to_map_datos(map, Datos::Todos(data));
+    }
+
+    fn send_to_map_datos(&mut self, map: i16, data: Datos<'_>) {
         if !self.mapa_valido(map) {
             return;
         }
         let entries = self.conn_groups[map as usize].clone();
         for t in entries {
             if self.users[t as usize].conn_id_valida {
-                self.enviar_datos_a_slot(t, data);
+                self.enviar_a(t, data);
             }
         }
     }
 
     /// `SendToMapButIndex` (modSendData.bas:568).
     pub fn send_to_map_but_index(&mut self, user_index: i16, data: &[u8]) {
+        self.send_to_map_but_index_datos(user_index, Datos::Todos(data));
+    }
+
+    fn send_to_map_but_index_datos(&mut self, user_index: i16, data: Datos<'_>) {
         let map = self.users[user_index as usize].pos.map;
         if !self.mapa_valido(map) {
             return;
@@ -346,7 +386,7 @@ impl World {
         let entries = self.conn_groups[map as usize].clone();
         for t in entries {
             if t != user_index && self.users[t as usize].conn_id_valida {
-                self.enviar_datos_a_slot(t, data);
+                self.enviar_a(t, data);
             }
         }
     }

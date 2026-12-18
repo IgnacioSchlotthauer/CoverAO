@@ -2287,56 +2287,52 @@ Target=1
 
 [HECHIZO90] 'Lvl 20 en adelante
 Nombre=Prevención del mal
-Desc=Hechizo deshabilitado temporalmente.
-'Desc=Aumenta tu agilidad y te vuelves invisible
+Desc=Aumenta tu agilidad y tu defensa por un tiempo.
+' D-446 (P-43): habilitado. Era invisibilidad + agilidad (deshabilitado, 9999 de maná);
+' ahora agilidad +10 y defensa +15 a un usuario (uno mismo o un aliado), como el Cobijo del Bardo pero menor.
 PalabrasMagicas=Rohl A'Inc
 PropioMsg=Te has prevenido de los ataques
 
-Tipo=2
+Tipo=1
 Target=1
 wav=69
 fxgrh=46
 loops=0
 
-Invisibilidad=0
+SubeAG=1
+MinAG=10
+MaxAG=10
 
-SubeAG=0
-MinAG=0
-MaxAG=0
-
-'Invisibilidad=1
-
-'SubeAG=1
-'MinAG=35
-'MaxAG=35
+SubeTipo=3
+MinDef=15
+MaxDef=15
 
 MinSkill=50
-ManaRequerido=9999
-StaRequerido=200
+ManaRequerido=120
+StaRequerido=60
 
 [HECHIZO91] 'Lvl 35 en adelante
 Nombre=Arma mágica
-Desc=Hechizo deshabilitado temporalmente.
-'Desc=Crea momentáneamente un arma que inflige un daño considerable
+Desc=Bendice tu arma por un tiempo: tu fuerza aumenta y tus golpes pegan más.
+' D-446 (P-43): habilitado. Era "crea un arma" (CreaTipo, no implementado; 9999 de maná);
+' ahora fuerza +15 a un usuario (uno mismo o un aliado): más daño con el arma.
 PalabrasMagicas=Sarapiens Herinoenous
-PropioMsg=Un arma mágica se blande en tu mano
+PropioMsg=Un brillo sagrado envuelve tu arma
 
 Tipo=1
 Target=1
 
-Creatipo=1
-Anim=1
 FxGrh=30
 loops=0
 Wav=233
 
-MinHit=14
-MaxHit=21
+SubeFU=1
+MinFU=15
+MaxFU=15
 
-MinSkill=87
-' D-360: deshabilitado como en V0.9 (CreaTipo no está implementado; no tiene efecto). Su pergamino 1107 no se vende.
-ManaRequerido=9999
-StaRequerido=200
+MinSkill=70
+ManaRequerido=180
+StaRequerido=80
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&

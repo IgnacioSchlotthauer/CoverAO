@@ -375,6 +375,9 @@ pub struct Compat {
     /// Casa de subastas con muchos lotes y ventana en el cliente nuevo (D-445).
     #[serde(default = "yes")]
     pub casa_subastas: bool,
+    /// Sonidos propios (número > 255) para el cliente nuevo; el VB6 oye el original (D-448).
+    #[serde(default = "yes")]
+    pub sonidos_ext: bool,
     /// Misiones de `Dat/Quests.dat` con los gobernadores y la ventana del cliente nuevo (D-190).
     #[serde(default = "yes")]
     pub quests: bool,
@@ -612,6 +615,7 @@ impl Default for Compat {
             retos: true,
             subastas: true,
             casa_subastas: true,
+            sonidos_ext: true,
             quests: true,
             familiares: true,
             torneos: true,

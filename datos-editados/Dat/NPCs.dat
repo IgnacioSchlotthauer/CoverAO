@@ -2084,7 +2084,7 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=9
+NROITEMS=11
 'Fuente de Vida (Paladines)
 Obj1=1104-100
 'Honor del Paladín (Paladines)
@@ -2103,6 +2103,10 @@ Obj7=1755-100
 Obj8=1757-100
 'Espada de los Cielos (Paladines)
 Obj9=1759-100
+'Prevención del Mal (Paladines)
+Obj10=1106-100
+'Arma Mágica (Paladines)
+Obj11=1107-100
 Domable=0
 LocaleID=142
 

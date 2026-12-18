@@ -480,9 +480,9 @@ fn sanar(s: &mut Srv, ui: i16, p: WorldPos) {
 }
 
 /// Hechizos que el dato deja sin efecto en el servidor (se informan aparte, no se prueban):
-/// 79 Resucitar familiar (`ResucitaFamiliar`, el servidor no lo lee), 90 Prevención del mal
-/// (sin ningún efecto y 9999 de maná) y 91 Arma mágica (`Creatipo`, el servidor no lo lee).
-const SIN_EFECTO: [i16; 3] = [79, 90, 91];
+/// 79 Resucitar familiar (`ResucitaFamiliar`, el servidor no lo lee). D-446 (P-43): 90
+/// Prevención del mal y 91 Arma mágica ya hacen algo (agilidad y defensa; fuerza) y se prueban.
+const SIN_EFECTO: [i16; 1] = [79];
 
 /// El hechizo cobró: maná o energía (el Proyectil mágico no pide maná).
 fn gasto(s: &Srv, man0: i16, sta0: i16) -> bool {

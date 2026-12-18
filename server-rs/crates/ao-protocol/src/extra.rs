@@ -28,6 +28,10 @@ pub const ID_CASA_SUBASTAS: u8 = 230;
 /// Versión del saludo desde la que el cliente entiende [`PaqueteExtra::CasaSubastas`] (sale en
 /// la misma tanda que el inventario 6×6, D-439).
 pub const VERSION_CASA_SUBASTAS: u8 = 11;
+/// ID de [`PaqueteExtra::SonidoExt`] (D-448).
+pub const ID_SONIDO_EXT: u8 = 248;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::SonidoExt`] (D-448).
+pub const VERSION_SONIDO_EXT: u8 = 12;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
 pub const MAX_LOTES_CASA: usize = 300;
 /// Subastas terminadas del jugador que entran en un [`PaqueteExtra::CasaSubastas`].
@@ -471,6 +475,11 @@ pub enum PaqueteExtra {
     /// cantidad de terminadas (byte) y cada una obj, grh (integers), nombre (string), cantidad
     /// (integer), precio (long), resultado (byte), otro (string) y hace (long).
     CasaSubastas { abrir: bool, reglas: ReglasCasa, lotes: Vec<LoteSubasta>, historial: Vec<LoteTerminado> },
+    /// D-448: como `PlayWave` pero con el número de sonido de 16 bits, para los sonidos propios
+    /// del cliente nuevo (`cliente-editado/WAV/<n>.wav`, n > 255). `x` = `y` = 0: sin distancia
+    /// (suena a todo volumen), como `PlayWave`. Desde la versión [`VERSION_SONIDO_EXT`] del
+    /// saludo. Formato: sonido (integer), x, y (bytes).
+    SonidoExt { wave: u16, x: u8, y: u8 },
 }
 
 impl PaqueteExtra {
@@ -491,6 +500,7 @@ impl PaqueteExtra {
             PaqueteExtra::FamiliaresPropios { .. } => ID_FAMILIARES_PROPIOS,
             PaqueteExtra::DisposicionInventario { .. } => ID_DISPOSICION_INVENTARIO,
             PaqueteExtra::CasaSubastas { .. } => ID_CASA_SUBASTAS,
+            PaqueteExtra::SonidoExt { .. } => ID_SONIDO_EXT,
         }
     }
 
@@ -508,6 +518,7 @@ impl PaqueteExtra {
             PaqueteExtra::FamiliaresPropios { .. } => 9,
             PaqueteExtra::DisposicionInventario { .. } => VERSION_INVENTARIO_NUEVO,
             PaqueteExtra::CasaSubastas { .. } => VERSION_CASA_SUBASTAS,
+            PaqueteExtra::SonidoExt { .. } => VERSION_SONIDO_EXT,
         }
     }
 
@@ -529,6 +540,7 @@ impl PaqueteExtra {
                 | ID_FAMILIARES_PROPIOS
                 | ID_DISPOSICION_INVENTARIO
                 | ID_CASA_SUBASTAS
+                | ID_SONIDO_EXT
         )
     }
 
@@ -681,6 +693,11 @@ impl PaqueteExtra {
                 q.write_byte(*casillas)?;
                 q.write_boolean(*equipo)?;
                 q.write_byte(*flag_oro)?;
+            }
+            PaqueteExtra::SonidoExt { wave, x, y } => {
+                q.write_integer(*wave as i16)?;
+                q.write_byte(*x)?;
+                q.write_byte(*y)?;
             }
             PaqueteExtra::CasaSubastas { abrir, reglas, lotes, historial } => {
                 q.write_boolean(*abrir)?;
@@ -905,6 +922,7 @@ impl PaqueteExtra {
                 equipo: r.boolean()?,
                 flag_oro: r.byte()?,
             },
+            ID_SONIDO_EXT => PaqueteExtra::SonidoExt { wave: r.integer()? as u16, x: r.byte()?, y: r.byte()? },
             ID_CASA_SUBASTAS => {
                 let abrir = r.boolean()?;
                 let n = r.byte()? as usize;
@@ -1522,5 +1540,33 @@ mod tests {
         // No choca con ningún otro paquete extra.
         assert!(![ID_POSICIONES_PARTY, ID_RECETAS_OFICIO, ID_LISTA_AMIGOS, ID_ORO_BANCO, ID_PREGUNTA_SERVIDOR, ID_QUESTS, ID_FAMILIAR, ID_FAMILIAR_TIPOS, ID_VELOCIDAD_STAFF, ID_FAMILIARES_PROPIOS, ID_DISPOSICION_INVENTARIO, ID_CORREO_BANDEJA, ID_CORREO_AVISO].contains(&ID_CASA_SUBASTAS));
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_CASA_SUBASTAS) };
+    }
+
+    #[test]
+    fn sonido_ext_ida_y_vuelta() {
+        for p in [
+            PaqueteExtra::SonidoExt { wave: 400, x: 50, y: 61 },
+            PaqueteExtra::SonidoExt { wave: 32767, x: 0, y: 0 },
+            PaqueteExtra::SonidoExt { wave: 1, x: 100, y: 100 },
+        ] {
+            let b = p.bytes();
+            assert_eq!(b[0], ID_SONIDO_EXT);
+            assert_eq!(b.len(), 5);
+            assert!(PaqueteExtra::es_extra(b[0]));
+            assert!(b[0] >= crate::server::SERVER_PACKET_COUNT && b[0] != crate::ID_HOLA_CLIENTE_NUEVO);
+            assert_eq!(p.version_minima(), VERSION_SONIDO_EXT);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
+            match crate::decode_server(&b) {
+                crate::DecodedServer::Extra(q, n) => assert_eq!((q, n), (p, b.len())),
+                otro => panic!("{otro:?}"),
+            }
+        }
+        // No choca con ningún otro paquete extra del servidor ni con los del cliente.
+        assert!(![ID_POSICIONES_PARTY, ID_CORREO_BANDEJA, ID_CORREO_AVISO, ID_RECETAS_OFICIO, ID_LISTA_AMIGOS, ID_ORO_BANCO, ID_PREGUNTA_SERVIDOR, ID_QUESTS, ID_FAMILIAR, ID_FAMILIAR_TIPOS, ID_VELOCIDAD_STAFF, ID_FAMILIARES_PROPIOS, ID_DISPOSICION_INVENTARIO, ID_CASA_SUBASTAS].contains(&ID_SONIDO_EXT));
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_SONIDO_EXT) };
     }
 }

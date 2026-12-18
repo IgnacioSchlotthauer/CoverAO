@@ -97,6 +97,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         retos: cfg.compat.retos,
         subastas: cfg.compat.subastas,
         casa_subastas: cfg.compat.casa_subastas,
+        sonidos_ext: cfg.compat.sonidos_ext,
         quests: cfg.compat.quests,
         familiares: cfg.compat.familiares,
         torneos: cfg.compat.torneos,
