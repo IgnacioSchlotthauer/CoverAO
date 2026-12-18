@@ -1,0 +1,1863 @@
+[
+ {
+  "objetos": [
+   165
+  ],
+  "nombres": [
+   "Daga +1"
+  ],
+  "tipo": "arma",
+  "grh_antes": 510,
+  "grh": 24500,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   399
+  ],
+  "nombres": [
+   "Cimitarra"
+  ],
+  "tipo": "arma",
+  "grh_antes": 563,
+  "grh": 24501,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1663
+  ],
+  "nombres": [
+   "Maza de Hierro"
+  ],
+  "tipo": "arma",
+  "grh_antes": 708,
+  "grh": 24502,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1665
+  ],
+  "nombres": [
+   "Espada Bastarda"
+  ],
+  "tipo": "arma",
+  "grh_antes": 709,
+  "grh": 24503,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1672
+  ],
+  "nombres": [
+   "Puñal del Cazador"
+  ],
+  "tipo": "arma",
+  "grh_antes": 710,
+  "grh": 24504,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1666
+  ],
+  "nombres": [
+   "Mandoble de Acero"
+  ],
+  "tipo": "arma",
+  "grh_antes": 713,
+  "grh": 24505,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   709
+  ],
+  "nombres": [
+   "Arco Reforzado"
+  ],
+  "tipo": "arma",
+  "grh_antes": 750,
+  "grh": 24506,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1612
+  ],
+  "nombres": [
+   "Arco Largo"
+  ],
+  "tipo": "arma",
+  "grh_antes": 750,
+  "grh": 24507,
+  "archivo": 19500,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1682
+  ],
+  "nombres": [
+   "Arco Recurvo"
+  ],
+  "tipo": "arma",
+  "grh_antes": 750,
+  "grh": 24508,
+  "archivo": 19500,
+  "tono": "carmesí"
+ },
+ {
+  "objetos": [
+   1681
+  ],
+  "nombres": [
+   "Arco de Tejo"
+  ],
+  "tipo": "arma",
+  "grh_antes": 751,
+  "grh": 24509,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1693
+  ],
+  "nombres": [
+   "Báculo de Runas Mayores (DM +11)"
+  ],
+  "tipo": "arma",
+  "grh_antes": 873,
+  "grh": 24510,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1694
+  ],
+  "nombres": [
+   "Báculo del Archimago (DM +12)"
+  ],
+  "tipo": "arma",
+  "grh_antes": 873,
+  "grh": 24511,
+  "archivo": 19500,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1900
+  ],
+  "nombres": [
+   "Báculo Exorcista"
+  ],
+  "tipo": "arma",
+  "grh_antes": 873,
+  "grh": 24512,
+  "archivo": 19500,
+  "tono": "amatista"
+ },
+ {
+  "objetos": [
+   1683
+  ],
+  "nombres": [
+   "Ballesta Pesada"
+  ],
+  "tipo": "arma",
+  "grh_antes": 896,
+  "grh": 24513,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1690
+  ],
+  "nombres": [
+   "Daga de Mithril"
+  ],
+  "tipo": "arma",
+  "grh_antes": 900,
+  "grh": 24514,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   747
+  ],
+  "nombres": [
+   "Espada de Lazurt +1"
+  ],
+  "tipo": "arma",
+  "grh_antes": 912,
+  "grh": 24515,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1613
+  ],
+  "nombres": [
+   "Arco de Guerra"
+  ],
+  "tipo": "arma",
+  "grh_antes": 917,
+  "grh": 24516,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1684
+  ],
+  "nombres": [
+   "Arco de Batalla"
+  ],
+  "tipo": "arma",
+  "grh_antes": 917,
+  "grh": 24517,
+  "archivo": 19500,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1685
+  ],
+  "nombres": [
+   "Arco Largo de Fresno Negro"
+  ],
+  "tipo": "arma",
+  "grh_antes": 917,
+  "grh": 24518,
+  "archivo": 19500,
+  "tono": "carmesí"
+ },
+ {
+  "objetos": [
+   751
+  ],
+  "nombres": [
+   "Daga Arrojadiza +1"
+  ],
+  "tipo": "arma",
+  "grh_antes": 927,
+  "grh": 24519,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1608
+  ],
+  "nombres": [
+   "Daga Curva"
+  ],
+  "tipo": "arma",
+  "grh_antes": 963,
+  "grh": 24520,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1673
+  ],
+  "nombres": [
+   "Daga Dentada"
+  ],
+  "tipo": "arma",
+  "grh_antes": 963,
+  "grh": 24521,
+  "archivo": 19500,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1664
+  ],
+  "nombres": [
+   "Maza Pesada"
+  ],
+  "tipo": "arma",
+  "grh_antes": 1000,
+  "grh": 24522,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1692
+  ],
+  "nombres": [
+   "Martillo del Juicio"
+  ],
+  "tipo": "arma",
+  "grh_antes": 1000,
+  "grh": 24523,
+  "archivo": 19500,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1607
+  ],
+  "nombres": [
+   "Daga de Acero"
+  ],
+  "tipo": "arma",
+  "grh_antes": 5603,
+  "grh": 24524,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1671
+  ],
+  "nombres": [
+   "Daga de Hierro Templado"
+  ],
+  "tipo": "arma",
+  "grh_antes": 5603,
+  "grh": 24525,
+  "archivo": 19500,
+  "tono": "oro"
+ },
+ {
+  "objetos": [
+   1674
+  ],
+  "nombres": [
+   "Estilete de Acero"
+  ],
+  "tipo": "arma",
+  "grh_antes": 5603,
+  "grh": 24526,
+  "archivo": 19500,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1689
+  ],
+  "nombres": [
+   "Daga Ígnea +1"
+  ],
+  "tipo": "arma",
+  "grh_antes": 5605,
+  "grh": 24527,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1902
+  ],
+  "nombres": [
+   "Daga Exorcista"
+  ],
+  "tipo": "arma",
+  "grh_antes": 5605,
+  "grh": 24528,
+  "archivo": 19500,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1691
+  ],
+  "nombres": [
+   "Maza Sagrada"
+  ],
+  "tipo": "arma",
+  "grh_antes": 17507,
+  "grh": 24529,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1609
+  ],
+  "nombres": [
+   "Báculo de Roble (DM +2)"
+  ],
+  "tipo": "arma",
+  "grh_antes": 17513,
+  "grh": 24530,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1678
+  ],
+  "nombres": [
+   "Báculo de Ónix (DM +1)"
+  ],
+  "tipo": "arma",
+  "grh_antes": 17513,
+  "grh": 24531,
+  "archivo": 19500,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1667
+  ],
+  "nombres": [
+   "Hacha de Batalla"
+  ],
+  "tipo": "arma",
+  "grh_antes": 19584,
+  "grh": 24532,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1668
+  ],
+  "nombres": [
+   "Gran Hacha de Guerra"
+  ],
+  "tipo": "arma",
+  "grh_antes": 19585,
+  "grh": 24533,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1901
+  ],
+  "nombres": [
+   "Hacha Rompegigantes"
+  ],
+  "tipo": "arma",
+  "grh_antes": 19585,
+  "grh": 24534,
+  "archivo": 19500,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1677
+  ],
+  "nombres": [
+   "Báculo de Sauce Blanco"
+  ],
+  "tipo": "arma",
+  "grh_antes": 19586,
+  "grh": 24535,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1680
+  ],
+  "nombres": [
+   "Báculo de Ébano (DM +4)"
+  ],
+  "tipo": "arma",
+  "grh_antes": 19587,
+  "grh": 24536,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1610
+  ],
+  "nombres": [
+   "Báculo Rúnico (DM +3)"
+  ],
+  "tipo": "arma",
+  "grh_antes": 19589,
+  "grh": 24537,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1675
+  ],
+  "nombres": [
+   "Báculo de Avellano"
+  ],
+  "tipo": "arma",
+  "grh_antes": 19589,
+  "grh": 24538,
+  "archivo": 19500,
+  "tono": "oro"
+ },
+ {
+  "objetos": [
+   1676
+  ],
+  "nombres": [
+   "Báculo de Fresno"
+  ],
+  "tipo": "arma",
+  "grh_antes": 19589,
+  "grh": 24539,
+  "archivo": 19500,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1679
+  ],
+  "nombres": [
+   "Báculo de Ámbar (DM +3)"
+  ],
+  "tipo": "arma",
+  "grh_antes": 19590,
+  "grh": 24540,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1669
+  ],
+  "nombres": [
+   "Daga de Bronce"
+  ],
+  "tipo": "arma",
+  "grh_antes": 19593,
+  "grh": 24541,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1670
+  ],
+  "nombres": [
+   "Daga Afilada"
+  ],
+  "tipo": "arma",
+  "grh_antes": 19593,
+  "grh": 24542,
+  "archivo": 19500,
+  "tono": "oro"
+ },
+ {
+  "objetos": [
+   1645
+  ],
+  "nombres": [
+   "Capacete de Bronce"
+  ],
+  "tipo": "casco",
+  "grh_antes": 559,
+  "grh": 24543,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1646
+  ],
+  "nombres": [
+   "Capacete de Hierro"
+  ],
+  "tipo": "casco",
+  "grh_antes": 559,
+  "grh": 24544,
+  "archivo": 19500,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1605
+  ],
+  "nombres": [
+   "Yelmo de Acero"
+  ],
+  "tipo": "casco",
+  "grh_antes": 717,
+  "grh": 24545,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1648
+  ],
+  "nombres": [
+   "Celada de Acero"
+  ],
+  "tipo": "casco",
+  "grh_antes": 717,
+  "grh": 24546,
+  "archivo": 19500,
+  "tono": "oro"
+ },
+ {
+  "objetos": [
+   1650
+  ],
+  "nombres": [
+   "Yelmo de la Guardia"
+  ],
+  "tipo": "casco",
+  "grh_antes": 867,
+  "grh": 24547,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1712
+  ],
+  "nombres": [
+   "Yelmo Rúnico"
+  ],
+  "tipo": "casco",
+  "grh_antes": 883,
+  "grh": 24548,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1604
+  ],
+  "nombres": [
+   "Yelmo de Hierro"
+  ],
+  "tipo": "casco",
+  "grh_antes": 990,
+  "grh": 24549,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1647
+  ],
+  "nombres": [
+   "Bacinete"
+  ],
+  "tipo": "casco",
+  "grh_antes": 990,
+  "grh": 24550,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1713
+  ],
+  "nombres": [
+   "Yelmo de las Sombras"
+  ],
+  "tipo": "casco",
+  "grh_antes": 991,
+  "grh": 24551,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1711
+  ],
+  "nombres": [
+   "Casco Pretoriano +1"
+  ],
+  "tipo": "casco",
+  "grh_antes": 17510,
+  "grh": 24552,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1656
+  ],
+  "nombres": [
+   "Gorro de Hechicería (Erudito)"
+  ],
+  "tipo": "casco",
+  "grh_antes": 17516,
+  "grh": 24553,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1651
+  ],
+  "nombres": [
+   "Gorro de Novicio"
+  ],
+  "tipo": "casco",
+  "grh_antes": 19341,
+  "grh": 24554,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1653
+  ],
+  "nombres": [
+   "Capucha del Iniciado"
+  ],
+  "tipo": "casco",
+  "grh_antes": 19341,
+  "grh": 24555,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1652
+  ],
+  "nombres": [
+   "Gorro de Mago Errante"
+  ],
+  "tipo": "casco",
+  "grh_antes": 19342,
+  "grh": 24556,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1654
+  ],
+  "nombres": [
+   "Gorro de Hechicería (Iniciado)"
+  ],
+  "tipo": "casco",
+  "grh_antes": 19343,
+  "grh": 24557,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1649
+  ],
+  "nombres": [
+   "Yelmo Cerrado"
+  ],
+  "tipo": "casco",
+  "grh_antes": 21700,
+  "grh": 24558,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1606
+  ],
+  "nombres": [
+   "Gorro de Hechicería (Experto)"
+  ],
+  "tipo": "casco",
+  "grh_antes": 24090,
+  "grh": 24559,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1655
+  ],
+  "nombres": [
+   "Gorro de Hechicería (Avanzado)"
+  ],
+  "tipo": "casco",
+  "grh_antes": 24090,
+  "grh": 24560,
+  "archivo": 19500,
+  "tono": "oro"
+ },
+ {
+  "objetos": [
+   1714
+  ],
+  "nombres": [
+   "Gorro Rúnico"
+  ],
+  "tipo": "casco",
+  "grh_antes": 26235,
+  "grh": 24561,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1621
+  ],
+  "nombres": [
+   "Coraza de Hierro"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 571,
+  "grh": 24562,
+  "archivo": 19500,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1625
+  ],
+  "nombres": [
+   "Armadura de Placas Templada"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 605,
+  "grh": 24563,
+  "archivo": 19500,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1637
+  ],
+  "nombres": [
+   "Túnica del Peregrino"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 606,
+  "grh": 24564,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1622
+  ],
+  "nombres": [
+   "Coraza de Hierro (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 659,
+  "grh": 24565,
+  "archivo": 19501,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1624
+  ],
+  "nombres": [
+   "Armadura de Placas Pavonada (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 659,
+  "grh": 24566,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1635
+  ],
+  "nombres": [
+   "Armadura de Sombras"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 680,
+  "grh": 24567,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1707
+  ],
+  "nombres": [
+   "Manto del Bosque"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 681,
+  "grh": 24568,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1709
+  ],
+  "nombres": [
+   "Manto del Bosque Ancestral"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 681,
+  "grh": 24569,
+  "archivo": 19501,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1617
+  ],
+  "nombres": [
+   "Cota de Mallas Reforzada"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 682,
+  "grh": 24570,
+  "archivo": 19501,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1615
+  ],
+  "nombres": [
+   "Túnica de Novicio"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 693,
+  "grh": 24571,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1628
+  ],
+  "nombres": [
+   "Armadura de Placas de la Guardia (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 758,
+  "grh": 24572,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1623
+  ],
+  "nombres": [
+   "Armadura de Placas Pavonada"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 765,
+  "grh": 24573,
+  "archivo": 19501,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1762
+  ],
+  "nombres": [
+   "Túnica Ceremonial (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 767,
+  "grh": 24574,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1627
+  ],
+  "nombres": [
+   "Armadura de Placas de la Guardia"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 773,
+  "grh": 24575,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1626
+  ],
+  "nombres": [
+   "Armadura de Placas Templada (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 776,
+  "grh": 24576,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1642
+  ],
+  "nombres": [
+   "Túnica del Erudito (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 801,
+  "grh": 24577,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1616
+  ],
+  "nombres": [
+   "Túnica de Novicio (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 802,
+  "grh": 24578,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1638
+  ],
+  "nombres": [
+   "Túnica del Peregrino (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 802,
+  "grh": 24579,
+  "archivo": 19501,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1639
+  ],
+  "nombres": [
+   "Túnica de Seda Lunar"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 806,
+  "grh": 24580,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1695
+  ],
+  "nombres": [
+   "Coraza de Escamas de Sierpe"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 933,
+  "grh": 24581,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1632
+  ],
+  "nombres": [
+   "Ropaje del Merodeador (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 993,
+  "grh": 24582,
+  "archivo": 19501,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1630
+  ],
+  "nombres": [
+   "Armadura de Cuero Reforzado (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 994,
+  "grh": 24583,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1698
+  ],
+  "nombres": [
+   "Armadura de Cuero de Wyvern (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 994,
+  "grh": 24584,
+  "archivo": 19501,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1761
+  ],
+  "nombres": [
+   "Armadura de Cuero Endurecido (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 994,
+  "grh": 24585,
+  "archivo": 19501,
+  "tono": "carmesí"
+ },
+ {
+  "objetos": [
+   1699
+  ],
+  "nombres": [
+   "Armadura de Placas Consagrada"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 1001,
+  "grh": 24586,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1701
+  ],
+  "nombres": [
+   "Armadura de Placas Consagrada +1"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 1001,
+  "grh": 24587,
+  "archivo": 19501,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1633
+  ],
+  "nombres": [
+   "Ropaje del Acechador"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 1004,
+  "grh": 24588,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1631
+  ],
+  "nombres": [
+   "Ropaje del Merodeador"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 1005,
+  "grh": 24589,
+  "archivo": 19501,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1705
+  ],
+  "nombres": [
+   "Túnica del Archimago"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 1011,
+  "grh": 24590,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1703
+  ],
+  "nombres": [
+   "Túnica de Hechicero"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 1012,
+  "grh": 24591,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1641
+  ],
+  "nombres": [
+   "Túnica del Erudito"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 1048,
+  "grh": 24592,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1644
+  ],
+  "nombres": [
+   "Túnica del Sabio (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 1444,
+  "grh": 24593,
+  "archivo": 19501,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1708
+  ],
+  "nombres": [
+   "Manto del Bosque (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 1444,
+  "grh": 24594,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1710
+  ],
+  "nombres": [
+   "Manto del Bosque Ancestral (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 1444,
+  "grh": 24595,
+  "archivo": 19501,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1618
+  ],
+  "nombres": [
+   "Cota de Mallas Reforzada (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 5755,
+  "grh": 24596,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1620
+  ],
+  "nombres": [
+   "Cota de Escamas (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 5755,
+  "grh": 24597,
+  "archivo": 19501,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1696
+  ],
+  "nombres": [
+   "Coraza de Escamas de Sierpe (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 13910,
+  "grh": 24598,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1139,
+   1908
+  ],
+  "nombres": [
+   "Armadura de Cuero de Basilisco (RM +10)",
+   "Armadura de Cuero de Basilisco (RM +10) (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 17509,
+  "grh": 24599,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1603
+  ],
+  "nombres": [
+   "Armadura de Cuero Tachonado"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 17509,
+  "grh": 24600,
+  "archivo": 19501,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1629
+  ],
+  "nombres": [
+   "Armadura de Cuero Reforzado"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 17509,
+  "grh": 24601,
+  "archivo": 19501,
+  "tono": "carmesí"
+ },
+ {
+  "objetos": [
+   1697
+  ],
+  "nombres": [
+   "Armadura de Cuero de Wyvern"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 17509,
+  "grh": 24602,
+  "archivo": 19501,
+  "tono": "amatista"
+ },
+ {
+  "objetos": [
+   1640
+  ],
+  "nombres": [
+   "Túnica de Seda Lunar (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 19365,
+  "grh": 24603,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1763
+  ],
+  "nombres": [
+   "Túnica Infernal (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 19365,
+  "grh": 24604,
+  "archivo": 19501,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1704
+  ],
+  "nombres": [
+   "Túnica de Hechicero (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 19446,
+  "grh": 24605,
+  "archivo": 19501,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1706
+  ],
+  "nombres": [
+   "Túnica del Archimago (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 19446,
+  "grh": 24606,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1619
+  ],
+  "nombres": [
+   "Cota de Escamas"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 21357,
+  "grh": 24607,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1643
+  ],
+  "nombres": [
+   "Túnica del Sabio"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 26169,
+  "grh": 24608,
+  "archivo": 19501,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1700
+  ],
+  "nombres": [
+   "Armadura de Placas Consagrada (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 31873,
+  "grh": 24609,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1702
+  ],
+  "nombres": [
+   "Armadura de Placas Consagrada +1 (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 31873,
+  "grh": 24610,
+  "archivo": 19501,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1634
+  ],
+  "nombres": [
+   "Ropaje del Acechador (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 31954,
+  "grh": 24611,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1636
+  ],
+  "nombres": [
+   "Armadura de Sombras (Bajos)"
+  ],
+  "tipo": "cuerpo",
+  "grh_antes": 31954,
+  "grh": 24612,
+  "archivo": 19501,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1657
+  ],
+  "nombres": [
+   "Escudo de Hierro Remachado"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 557,
+  "grh": 24613,
+  "archivo": 19501,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1660
+  ],
+  "nombres": [
+   "Escudo de Infantería"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 560,
+  "grh": 24614,
+  "archivo": 19501,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1909
+  ],
+  "nombres": [
+   "Broquel de Roble"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 712,
+  "grh": 24615,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1910
+  ],
+  "nombres": [
+   "Broquel de Fresno"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 712,
+  "grh": 24616,
+  "archivo": 19501,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1911
+  ],
+  "nombres": [
+   "Rodela de Mimbre Trenzado"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 712,
+  "grh": 24617,
+  "archivo": 19501,
+  "tono": "carmesí"
+ },
+ {
+  "objetos": [
+   1912
+  ],
+  "nombres": [
+   "Broquel Tachonado"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 712,
+  "grh": 24618,
+  "archivo": 19501,
+  "tono": "amatista"
+ },
+ {
+  "objetos": [
+   1913
+  ],
+  "nombres": [
+   "Broquel de Corteza Élfica"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 712,
+  "grh": 24619,
+  "archivo": 19501,
+  "tono": "esmeralda"
+ },
+ {
+  "objetos": [
+   1914
+  ],
+  "nombres": [
+   "Rodela del Trovador"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 712,
+  "grh": 24620,
+  "archivo": 19501,
+  "tono": "turquesa"
+ },
+ {
+  "objetos": [
+   1915
+  ],
+  "nombres": [
+   "Broquel de Ébano"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 712,
+  "grh": 24621,
+  "archivo": 19501,
+  "tono": "jade"
+ },
+ {
+  "objetos": [
+   1916
+  ],
+  "nombres": [
+   "Égida del Bosque"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 712,
+  "grh": 24622,
+  "archivo": 19501,
+  "tono": "rosa"
+ },
+ {
+  "objetos": [
+   1917
+  ],
+  "nombres": [
+   "Égida de Madera Élfica"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 712,
+  "grh": 24623,
+  "archivo": 19501,
+  "tono": "plata"
+ },
+ {
+  "objetos": [
+   1918
+  ],
+  "nombres": [
+   "Égida del Árbol Ancestral"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 712,
+  "grh": 24624,
+  "archivo": 19501,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1662
+  ],
+  "nombres": [
+   "Escudo Real +1"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 914,
+  "grh": 24625,
+  "archivo": 19501,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1715
+  ],
+  "nombres": [
+   "Escudo de León +2"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 996,
+  "grh": 24626,
+  "archivo": 19501,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1716
+  ],
+  "nombres": [
+   "Escudo de León +3"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 996,
+  "grh": 24627,
+  "archivo": 19501,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1717
+  ],
+  "nombres": [
+   "Escudo de León +4"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 996,
+  "grh": 24628,
+  "archivo": 19502,
+  "tono": "carmesí"
+ },
+ {
+  "objetos": [
+   1718
+  ],
+  "nombres": [
+   "Escudo Bendecido"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 5201,
+  "grh": 24629,
+  "archivo": 19502,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1658
+  ],
+  "nombres": [
+   "Rodela de Hierro"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 17517,
+  "grh": 24630,
+  "archivo": 19502,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1661
+  ],
+  "nombres": [
+   "Escudo Imperial +2"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 17518,
+  "grh": 24631,
+  "archivo": 19502,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1659
+  ],
+  "nombres": [
+   "Escudo de Hierro Templado"
+  ],
+  "tipo": "escudo",
+  "grh_antes": 17521,
+  "grh": 24632,
+  "archivo": 19502,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1084
+  ],
+  "nombres": [
+   "Flecha Incendiaria"
+  ],
+  "tipo": "flecha",
+  "grh_antes": 753,
+  "grh": 24633,
+  "archivo": 19502,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1688
+  ],
+  "nombres": [
+   "Flecha de Punta Dentada"
+  ],
+  "tipo": "flecha",
+  "grh_antes": 753,
+  "grh": 24634,
+  "archivo": 19502,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1085
+  ],
+  "nombres": [
+   "Flecha Paralizante"
+  ],
+  "tipo": "flecha",
+  "grh_antes": 754,
+  "grh": 24635,
+  "archivo": 19502,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1687
+  ],
+  "nombres": [
+   "Flecha de Acero"
+  ],
+  "tipo": "flecha",
+  "grh_antes": 754,
+  "grh": 24636,
+  "archivo": 19502,
+  "tono": "ébano"
+ },
+ {
+  "objetos": [
+   1082
+  ],
+  "nombres": [
+   "Flecha Explosiva"
+  ],
+  "tipo": "flecha",
+  "grh_antes": 755,
+  "grh": 24637,
+  "archivo": 19502,
+  "tono": "bronce"
+ },
+ {
+  "objetos": [
+   1686
+  ],
+  "nombres": [
+   "Flecha Afilada"
+  ],
+  "tipo": "flecha",
+  "grh_antes": 755,
+  "grh": 24638,
+  "archivo": 19502,
+  "tono": "zafiro"
+ },
+ {
+  "objetos": [
+   1903
+  ],
+  "nombres": [
+   "Escama de Dragón"
+  ],
+  "tipo": "trofeo",
+  "grh_antes": 702,
+  "grh": 24639,
+  "archivo": 19502,
+  "tono": "escama roja"
+ },
+ {
+  "objetos": [
+   1904
+  ],
+  "nombres": [
+   "Cuerno de Demonio"
+  ],
+  "tipo": "trofeo",
+  "grh_antes": 701,
+  "grh": 24640,
+  "archivo": 19502,
+  "tono": "cuerno negro violáceo"
+ },
+ {
+  "objetos": [
+   1905
+  ],
+  "nombres": [
+   "Hueso Maldito"
+  ],
+  "tipo": "trofeo",
+  "grh_antes": 700,
+  "grh": 24641,
+  "archivo": 19502,
+  "tono": "hueso"
+ },
+ {
+  "objetos": [
+   1906
+  ],
+  "nombres": [
+   "Fragmento de Titán"
+  ],
+  "tipo": "trofeo",
+  "grh_antes": 707,
+  "grh": 24642,
+  "archivo": 19502,
+  "tono": "piedra viva"
+ }
+]

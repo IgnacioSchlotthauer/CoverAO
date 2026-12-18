@@ -1,0 +1,13 @@
+# Logs del juego que escribe el servidor (formato del VB6) en save_dir/logs.
+# El servidor abre, agrega y cierra el archivo en cada línea, así que rotar con
+# create (sin copytruncate) es seguro.
+/var/lib/coverao/logs/*.log /var/log/coverao/backup.log {
+    weekly
+    rotate 8
+    compress
+    delaycompress
+    missingok
+    notifempty
+    create 0640 coverao coverao
+    su coverao coverao
+}

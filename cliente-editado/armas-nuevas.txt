@@ -1,0 +1,17 @@
+' Armas nuevas (Init/armas.dat, Anim de obj.dat): arma=norte,este,sur,oeste ; nombre
+33=23848,23849,23850,23851 ; Espada Glacial (PixelLab)
+34=24053,24054,24055,24056 ; Báculo Glacial
+35=24079,24080,24081,24082 ; Arco Glacial
+36=20592,20593,20594,20595 ; Espada Silvestre
+37=20618,20619,20620,20621 ; Báculo Silvestre
+38=20644,20645,20646,20647 ; Arco Silvestre
+39=24303,24304,24305,24306 ; Báculo Volcánico
+40=24329,24330,24331,24332 ; Arco Volcánico
+41=24393,24394,24395,24396 ; Espada Celestial
+42=24419,24420,24421,24422 ; Báculo Celestial
+43=24445,24446,24447,24448 ; Arco Celestial
+44=24471,24472,24473,24474 ; Daga Celestial
+45=27928,27929,27930,27931 ; Espada Abisal
+46=27954,27955,27956,27957 ; Báculo Abisal
+47=27980,27981,27982,27983 ; Arco Abisal
+48=28006,28007,28008,28009 ; Daga Abisal

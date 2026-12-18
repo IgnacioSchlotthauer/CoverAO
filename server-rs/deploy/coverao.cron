@@ -1,0 +1,4 @@
+# Backup diario de charfiles y estado del juego (04:17 hora del servidor).
+SHELL=/bin/bash
+PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
+17 4 * * * root /opt/coverao/bin/coverao-backup.sh >> /var/log/coverao/backup.log 2>&1

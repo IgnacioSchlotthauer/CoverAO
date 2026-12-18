@@ -1,0 +1,515 @@
+//! Grafo del mundo (PLAN-MUNDO.md, D-381) sobre los datos reales **con `datos-editados/`
+//! encima**, como se despliega: cada salida que se puede pisar lleva a un mapa que existe y a una
+//! casilla legal (o a una a menos de 12, como `DoTileEvents` con `ClosestLegalPos`), y cada
+//! dungeon se alcanza desde alguna ciudad de hogar (caminando, navegando o con pasaje).
+//!
+//! Las listas `PENDIENTES_*` son los problemas que ya traían los mapas y que el plan todavía no
+//! arregló (cada uno es una tarea de PLAN-MUNDO.md). Cuando se arregla uno, se saca de la lista:
+//! el test falla si un pendiente ya no lo es, para que la lista no quede vieja.
+
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use ao_data::consts::obj_type::OT_PASAJES;
+use ao_data::maps::WorldPos;
+use ao_game::world::World;
+use ao_server::config::Config;
+
+fn raiz() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+
+/// `Servidor/` (sin `Codigo/`) con `datos-editados/` encima, con enlaces simbólicos.
+fn datos_combinados() -> &'static Path {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let dst = std::env::temp_dir().join(format!("coverao-mundo-datos-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dst);
+        fn enlazar(src: &Path, dst: &Path, reemplazar: bool) {
+            std::fs::create_dir_all(dst).unwrap();
+            for e in std::fs::read_dir(src).unwrap() {
+                let e = e.unwrap();
+                let nombre = e.file_name();
+                let n = nombre.to_string_lossy().to_string();
+                if !reemplazar && n == "Codigo" {
+                    continue;
+                }
+                let p = e.path();
+                if p.is_dir() {
+                    let destino = std::fs::read_dir(dst)
+                        .unwrap()
+                        .filter_map(|x| x.ok())
+                        .find(|x| x.file_name().to_string_lossy().eq_ignore_ascii_case(&n))
+                        .map(|x| x.path())
+                        .unwrap_or_else(|| dst.join(&nombre));
+                    enlazar(&p, &destino, reemplazar);
+                } else {
+                    if reemplazar {
+                        for x in std::fs::read_dir(dst).unwrap().filter_map(|x| x.ok()) {
+                            if x.file_name().to_string_lossy().eq_ignore_ascii_case(&n) {
+                                std::fs::remove_file(x.path()).unwrap();
+                            }
+                        }
+                    }
+                    std::os::unix::fs::symlink(&p, dst.join(&nombre)).unwrap();
+                }
+            }
+        }
+        enlazar(&raiz().join("Servidor"), &dst, false);
+        enlazar(&raiz().join("datos-editados"), &dst, true);
+        dst
+    })
+}
+
+fn mundo() -> World {
+    let save = std::env::temp_dir().join(format!("coverao-mundo-{}", std::process::id()));
+    let toml = format!(
+        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n",
+        datos_combinados(),
+        save
+    );
+    let w = ao_server::build_world(&Config::from_toml(&toml).unwrap()).unwrap();
+    assert!(w.data.load_errors.is_empty(), "{:#?}", w.data.load_errors);
+    w
+}
+
+/// Una salida: origen (mapa, x, y) → destino.
+#[derive(Clone, Copy, Debug)]
+struct Salida {
+    map: i16,
+    x: i16,
+    y: i16,
+    dest: WorldPos,
+}
+
+/// Salidas que se pueden pisar (la casilla no está bloqueada).
+fn salidas(w: &World) -> Vec<Salida> {
+    let mut out = Vec::new();
+    for map in 1..=w.num_maps() {
+        for y in 1..=100 {
+            for x in 1..=100 {
+                let t = w.tile(map, x, y).unwrap();
+                if t.tile_exit.map != 0 && t.blocked != 1 {
+                    out.push(Salida {
+                        map,
+                        x,
+                        y,
+                        dest: t.tile_exit,
+                    });
+                }
+            }
+        }
+    }
+    out
+}
+
+/// Dónde queda el usuario al pisar la salida, como `DoTileEvents`: la casilla si es legal
+/// (navegando, también en el agua), si no `ClosestLegalPos` en tierra. `None`: no se mueve.
+fn llegada(w: &World, s: &Salida) -> Option<WorldPos> {
+    let d = s.dest;
+    if !w.mapa_valido(d.map) || !(1..=100).contains(&d.x) || !(1..=100).contains(&d.y) {
+        return None;
+    }
+    let navegando = w.hay_agua(s.map, s.x, s.y);
+    if w.legal_pos(d.map, d.x, d.y, navegando, true).unwrap() {
+        return Some(d);
+    }
+    let mut n = WorldPos::default();
+    w.closest_legal_pos(d, &mut n, false, true).unwrap();
+    (n.x != 0 && n.y != 0).then_some(n)
+}
+
+/// Salidas que todavía no dejan en ningún lado (mapa, x, y). Tareas de PLAN-MUNDO.md §6.
+const PENDIENTES_SIN_LLEGADA: &[(i16, i16, i16)] = &[];
+
+/// Mapas de salida con muchas casillas sin llegada (se cuentan por mapa, no una por una).
+const PENDIENTES_MAPAS_SIN_LLEGADA: &[i16] = &[
+    248, // Jardín Secreto (mapa de GM): no se toca.
+];
+
+#[test]
+fn salidas_llevan_a_un_lugar_legal() {
+    let w = mundo();
+    let mut malas = Vec::new();
+    let mut fuera_de_mapa = Vec::new();
+    for s in salidas(&w) {
+        if !w.mapa_valido(s.dest.map)
+            || !(1..=100).contains(&s.dest.x)
+            || !(1..=100).contains(&s.dest.y)
+        {
+            fuera_de_mapa.push(s);
+            continue;
+        }
+        if llegada(&w, &s).is_none()
+            && !PENDIENTES_MAPAS_SIN_LLEGADA.contains(&s.map)
+            && !PENDIENTES_SIN_LLEGADA.contains(&(s.map, s.x, s.y))
+        {
+            malas.push(s);
+        }
+    }
+    assert!(
+        fuera_de_mapa.is_empty(),
+        "salidas a mapas o casillas que no existen: {fuera_de_mapa:?}"
+    );
+    assert!(
+        malas.is_empty(),
+        "salidas que no dejan en ninguna casilla legal: {malas:#?}"
+    );
+    // Los pendientes siguen siéndolo (si no, sacarlos de la lista).
+    for &(m, x, y) in PENDIENTES_SIN_LLEGADA {
+        let t = w.tile(m, x, y).unwrap();
+        let s = Salida {
+            map: m,
+            x,
+            y,
+            dest: t.tile_exit,
+        };
+        assert!(
+            t.tile_exit.map != 0 && llegada(&w, &s).is_none(),
+            "({m},{x},{y}) ya anda: sacarla de PENDIENTES_SIN_LLEGADA"
+        );
+    }
+}
+
+/// D-381: lo que se arregló en esta tanda no vuelve a romperse.
+#[test]
+fn arreglos_d381() {
+    let w = mundo();
+    // Esquinas que llevaban al agua de la esquina de enfrente.
+    for (m, x, y, d) in [
+        (184, 9, 7, (183, 91, 8)),
+        (10, 9, 7, (234, 91, 8)),
+        (10, 9, 94, (234, 91, 93)),
+    ] {
+        let t = w.tile(m, x, y).unwrap();
+        assert_eq!(
+            (t.tile_exit.map, t.tile_exit.x, t.tile_exit.y),
+            d,
+            "{m} ({x},{y})"
+        );
+        let s = Salida {
+            map: m,
+            x,
+            y,
+            dest: t.tile_exit,
+        };
+        assert_eq!(llegada(&w, &s), Some(t.tile_exit), "{m} ({x},{y})");
+    }
+    // NPCs fuera del agua y de las paredes: en tierra, en una casilla no bloqueada.
+    for (map, numero) in [(112, 147), (17, 529), (3, 504), (242, 506)] {
+        let mut hay = false;
+        for n in w
+            .npcs
+            .iter()
+            .skip(1)
+            .filter(|n| n.flags.npc_active && n.pos.map == map && n.numero == numero)
+        {
+            hay = true;
+            let p = n.pos;
+            let t = w.tile(map, p.x, p.y).unwrap();
+            assert!(
+                t.blocked != 1 && !w.hay_agua(map, p.x, p.y),
+                "NPC {numero} en {p:?}"
+            );
+        }
+        assert!(hay, "no está el NPC {numero} en el mapa {map}");
+    }
+}
+
+/// D-400 (PLAN-MUNDO Fase 1): salidas que dejaban contra la pared o en ningún lado.
+#[test]
+fn arreglos_d400_salidas() {
+    let w = mundo();
+    let destino = |m: i16, x: i16, y: i16| {
+        let t = w.tile(m, x, y).unwrap().tile_exit;
+        (t.map, t.x, t.y)
+    };
+    // Toda salida pisable deja a 2 casillas o menos de donde apunta (sin correr al usuario al
+    // otro lado de una muralla), salvo los mapas de GM.
+    let mut corridas = Vec::new();
+    for s in salidas(&w) {
+        if PENDIENTES_MAPAS_SIN_LLEGADA.contains(&s.map) {
+            continue;
+        }
+        if let Some(l) = llegada(&w, &s) {
+            if (l.x - s.dest.x).abs().max((l.y - s.dest.y).abs()) > 2 {
+                corridas.push(s);
+            }
+        }
+    }
+    assert!(
+        corridas.is_empty(),
+        "salidas que te corren lejos: {corridas:#?}"
+    );
+    // M-05: del Valle del Sur a la Avanzada Imperial por las puertas de la muralla.
+    assert_eq!(destino(778, 34, 7), (770, 31, 93));
+    // M-10: de la Isla Shilian se vuelve a Rinkel.
+    assert_eq!(destino(457, 50, 53), (20, 65, 52));
+    // M-12: la Isla Olvidada se entra y se sale por el portal de las Islas Perdidas.
+    assert_eq!(w.map_info(355).unwrap().name, "Isla Olvidada");
+    assert_eq!(destino(126, 90, 56), (355, 48, 73));
+    assert_eq!(destino(355, 48, 78), (126, 89, 56));
+    // M-13: el mar 834–837 ya no apunta a los dungeons de tierra del inframundo.
+    for m in 834..=837 {
+        for y in 1..=100 {
+            for x in 1..=100 {
+                let d = destino(m, x, y).0;
+                assert!(!(830..=839).contains(&d) || d == m || (834..=837).contains(&d));
+            }
+        }
+    }
+    // M-14: al Laberinto en el Océano se entra navegando desde el 288.
+    assert_eq!(destino(288, 53, 85), (206, 14, 88));
+}
+
+/// D-401 (PLAN-MUNDO Fase 2): cada criatura en el tramo de su dungeon (se movieron, no se
+/// borraron tipos).
+#[test]
+fn arreglos_d401_escaleras() {
+    let w = mundo();
+    let hay = |map: i16, numero: i16| {
+        w.npcs
+            .iter()
+            .skip(1)
+            .filter(|n| n.flags.npc_active && n.pos.map == map && n.numero == numero)
+            .count()
+    };
+    // Lo que ya no está donde no correspondía.
+    for (map, numero, que) in [
+        (249, 537, "Beholder en Instalaciones Secretas (10–20)"),
+        (826, 556, "Quark en el Panteón Inferior"),
+        (826, 515, "Serpiente en el Panteón Inferior"),
+        (
+            45,
+            510,
+            "Araña Gigante en la punta de Nix de las Catacumbas",
+        ),
+        (
+            40,
+            510,
+            "Araña Gigante en la punta de Ullathorpe de las Catacumbas",
+        ),
+        (33, 510, "Araña Gigante en Minas Thyr (1–10)"),
+        (850, 504, "Serpiente (3) en el Bosque Nÿmphaer (20–30)"),
+        (205, 575, "Golem de oro en Minas Thôrdore (20–30)"),
+        (205, 579, "Golem de plata en Minas Thôrdore"),
+        (205, 561, "Saqueador en Minas Thôrdore"),
+        (233, 587, "Golem de hielo en la Mina Kirle"),
+        (226, 587, "Golem de hielo en el Bosque Helado"),
+        (113, 548, "Leviatán en los Arrecifes (10–20)"),
+        (113, 555, "Lord Orco en los Arrecifes"),
+        (61, 539, "Tortuga Gigante en el Puerto de Banderbill"),
+        (157, 573, "Basilisco en los Bosques de Banderbill"),
+        (36, 557, "Jabalí en el Campamento Orco"),
+        (140, 552, "Golem de piedra en la entrada de Veriil"),
+        (754, 561, "Saqueador en el Subsuelo de Fârzhé"),
+        (760, 522, "Orco con el Dragón Legendario"),
+    ] {
+        assert_eq!(hay(map, numero), 0, "{que}");
+    }
+    // Dungeons que estaban vacíos ahora tienen sus criaturas.
+    for (map, numero) in [
+        (752, 574),
+        (257, 530),
+        (256, 502),
+        (410, 523),
+        (747, 574),
+        (41, 507),
+        (44, 507),
+        (50, 501),
+    ] {
+        assert!(hay(map, numero) > 0, "falta el NPC {numero} en el {map}");
+    }
+    // Toda criatura de un mapa queda en una casilla pisable (y fuera del agua si no nada).
+    for n in w.npcs.iter().skip(1).filter(|n| n.flags.npc_active) {
+        let p = n.pos;
+        let t = w.tile(p.map, p.x, p.y).unwrap();
+        assert!(
+            t.blocked != 1,
+            "NPC {} en {p:?} sobre una casilla bloqueada",
+            n.numero
+        );
+    }
+}
+
+/// Dungeons sin entrada desde ninguna ciudad: tareas de PLAN-MUNDO.md §6.
+const PENDIENTES_DUNGEONS_AISLADOS: &[i16] = &[
+    253, // Sótano: un cuarto de 14×11 todo zona segura, no es dungeon (M-21, sin uso: M-61).
+];
+
+/// Mapas de GM y eventos (se entra con /TELEP, torneos, duelos): no necesitan entrada.
+const MAPAS_DE_EVENTOS: &[i16] = &[
+    49, 238, 247, 248, 251, 745, 750, 751, 840, 841, 842, 843, 845, 848,
+];
+
+#[test]
+fn todo_dungeon_se_alcanza_desde_una_ciudad() {
+    let w = mundo();
+    // Grafo por mapas: salidas que se pisan y que dejan en algún lado, y pasajes de barco.
+    let mut ady: BTreeMap<i16, BTreeSet<i16>> = BTreeMap::new();
+    for s in salidas(&w) {
+        if let Some(d) = llegada(&w, &s) {
+            ady.entry(s.map).or_default().insert(d.map);
+        }
+    }
+    for o in &w.data.objs.objs {
+        if o.obj_type == OT_PASAJES && o.desde_map > 0 && o.hasta_map > 0 {
+            ady.entry(o.desde_map as i16)
+                .or_default()
+                .insert(o.hasta_map as i16);
+        }
+    }
+    let mut visto: BTreeSet<i16> = w.data.ciudades.iter().map(|c| c.map).collect();
+    let mut cola: VecDeque<i16> = visto.iter().copied().collect();
+    while let Some(m) = cola.pop_front() {
+        for &d in ady.get(&m).into_iter().flatten() {
+            if visto.insert(d) {
+                cola.push_back(d);
+            }
+        }
+    }
+    let mut aislados = Vec::new();
+    for m in 1..=w.num_maps() {
+        let info = w.map_info(m).unwrap();
+        let nombre = info.name.to_lowercase();
+        let dungeon = info
+            .zona
+            .trim_matches(|c: char| c == '\0' || c.is_whitespace())
+            .eq_ignore_ascii_case("DUNGEON")
+            || [
+                "dungeon",
+                "cueva",
+                "caverna",
+                "mina",
+                "catacumba",
+                "mazmorra",
+                "sotano",
+                "sótano",
+                "panteón",
+                "templo",
+                "laberinto",
+            ]
+            .iter()
+            .any(|k| nombre.contains(k));
+        let evento = nombre.contains("arena") || MAPAS_DE_EVENTOS.contains(&m);
+        if dungeon && !evento && !visto.contains(&m) && !PENDIENTES_DUNGEONS_AISLADOS.contains(&m) {
+            aislados.push(format!("{m} {}", info.name));
+        }
+    }
+    assert!(
+        aislados.is_empty(),
+        "dungeons sin entrada desde ninguna ciudad: {aislados:#?}"
+    );
+    for &m in PENDIENTES_DUNGEONS_AISLADOS {
+        assert!(
+            !visto.contains(&m),
+            "el {m} ya se alcanza: sacarlo de PENDIENTES_DUNGEONS_AISLADOS"
+        );
+    }
+    // Desde Nix (donde nacen los ciudadanos) se llega a todas las ciudades de hogar (por
+    // tierra, mar o pasaje).
+    let mut desde_nix: BTreeSet<i16> = [34].into();
+    let mut cola: VecDeque<i16> = [34].into();
+    while let Some(m) = cola.pop_front() {
+        for &d in ady.get(&m).into_iter().flatten() {
+            if desde_nix.insert(d) {
+                cola.push_back(d);
+            }
+        }
+    }
+    for c in &w.data.ciudades {
+        assert!(
+            desde_nix.contains(&c.map),
+            "{} no se alcanza desde Nix",
+            c.nombre
+        );
+    }
+}
+
+/// "Nivel" de una criatura como `tools/inventario_mundo.py` (`nivel_npc`): interpolación
+/// logarítmica de VidaMáx × GolpeMáx entre criaturas de referencia (hechicero de tierra = 50).
+fn nivel_criatura(max_hp: i32, max_hit: i16) -> f64 {
+    const ANCLAS: [(f64, f64); 8] = [
+        (5.0, 1.0),
+        (1320.0, 6.0),
+        (3000.0, 10.0),
+        (58500.0, 20.0),
+        (319000.0, 28.0),
+        (1350000.0, 38.0),
+        (4000000.0, 45.0),
+        (8400000.0, 50.0),
+    ];
+    let lx = ((max_hp.max(1) as f64) * (max_hit.max(1) as f64)).ln();
+    let p: Vec<(f64, f64)> = ANCLAS.iter().map(|&(a, b)| (a.ln(), b)).collect();
+    if lx <= p[0].0 {
+        return 1.0;
+    }
+    for w in p.windows(2) {
+        let ((x0, y0), (x1, y1)) = (w[0], w[1]);
+        if lx <= x1 {
+            return y0 + (y1 - y0) * (lx - x0) / (x1 - x0);
+        }
+    }
+    let ((x0, y0), (x1, y1)) = (p[6], p[7]);
+    y1 + (y1 - y0) * (lx - x1) / (x1 - x0)
+}
+
+/// D-450 (PLAN-MUNDO M-42): el inframundo va de 50 a 60 por zonas: al lado de las Avanzadas y
+/// de las Ruinas Caóticas ~50, más lejos sube, y los dungeons (Panteón, Castillo Maldito, Atrio
+/// Arcano) suben piso a piso hasta 60 con los jefes sólo en el fondo.
+#[test]
+fn inframundo_50_a_60_por_zona() {
+    let w = mundo();
+    let ciudades = [770, 793, 815];
+    let jefes = [(614, 833), (547, 828), (597, 826)];
+    let mut por_mapa: BTreeMap<i16, Vec<i32>> = BTreeMap::new();
+    for n in w.npcs.iter().skip(1).filter(|n| n.flags.npc_active) {
+        let m = n.pos.map;
+        if !(m == 746 || (761..=833).contains(&m)) || ciudades.contains(&m) {
+            continue;
+        }
+        if n.hostile != 1 || n.attackable != 1 || n.npc_type == 2 || n.npc_type == 8 {
+            continue;
+        }
+        if let Some(&(_, fondo)) = jefes.iter().find(|&&(j, _)| j == n.numero) {
+            assert_eq!(m, fondo, "el jefe {} va en el fondo ({fondo})", n.numero);
+            continue;
+        }
+        let nv = nivel_criatura(n.stats.max_hp, n.stats.max_hit).round() as i32;
+        assert!((50..=60).contains(&nv), "NPC {} en {m}: nivel {nv}", n.numero);
+        por_mapa.entry(m).or_default().push(nv);
+    }
+    for (j, fondo) in jefes {
+        assert!(
+            w.npcs.iter().any(|n| n.flags.npc_active && n.numero == j && n.pos.map == fondo),
+            "falta el jefe {j} en {fondo}"
+        );
+    }
+    let mediana = |m: i16| {
+        let mut v = por_mapa.get(&m).cloned().unwrap_or_else(|| panic!("{m} sin criaturas"));
+        v.sort();
+        v[v.len() / 2]
+    };
+    // Entradas: a un paso de una ciudad.
+    for m in [762, 769, 771, 778, 785, 794, 801, 807, 814, 816, 823] {
+        assert!(mediana(m) <= 51, "entrada {m}: {}", mediana(m));
+    }
+    // Lejos de las ciudades (4 o más pasos).
+    for m in [765, 766, 767, 774, 775, 776, 781, 782, 783, 788, 797, 804, 811, 819, 820] {
+        assert!(mediana(m) >= 54, "{m}: {}", mediana(m));
+    }
+    assert!((53..=56).contains(&mediana(746)), "Umbral Negro: {}", mediana(746));
+    // Dungeons: cada piso igual o más difícil que el anterior y el fondo en 59–60.
+    for cadena in [
+        &[768, 825, 826][..],
+        &[818, 827, 829, 828],
+        &[789, 830, 831, 832, 833],
+    ] {
+        let v: Vec<i32> = cadena.iter().map(|&m| mediana(m)).collect();
+        assert!(v.windows(2).all(|x| x[0] <= x[1]), "{cadena:?}: {v:?}");
+        assert!(*v.last().unwrap() >= 59, "{cadena:?}: {v:?}");
+    }
+    let todas: Vec<i32> = por_mapa.keys().map(|&m| mediana(m)).collect();
+    assert_eq!((todas.iter().min(), todas.iter().max()), (Some(&50), Some(&60)));
+}

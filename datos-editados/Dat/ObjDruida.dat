@@ -1,0 +1,31 @@
+' Pociones que prepara el alquimista (skill Alquimia, con la Olla equipada y raíces)
+' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
+[INIT]
+NumObjs=9
+
+[Obj1] ' Poción Violeta (Alquimia)
+Index=890
+
+[Obj2] ' Poción Azul (Alquimia)
+Index=894
+
+[Obj3] ' Poción Roja (Alquimia)
+Index=891
+
+[Obj4] ' Poción Amarilla (Alquimia)
+Index=889
+
+[Obj5] ' Poción Verde (Alquimia)
+Index=892
+
+[Obj6] ' Poción de Metamorfosis (Alquimia)
+Index=649
+
+[Obj7] ' Portal
+Index=895
+
+[Obj8] ' Poción Anti-Estupidez (Alquimia)
+Index=896
+
+[Obj9] ' Poción de Invisibilidad (Alquimia)
+Index=1096

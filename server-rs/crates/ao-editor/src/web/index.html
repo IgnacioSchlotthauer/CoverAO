@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Editor de mapas · CoverAO</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<header id="barra">
+  <strong class="titulo">Editor de mapas</strong>
+  <label>Mapa <input id="numMapa" type="number" min="1" max="32767" value="1" list="listaMapas"></label>
+  <datalist id="listaMapas"></datalist>
+  <select id="origen" title="De dónde leer el mapa">
+    <option value="auto">Abrir: editado o original</option>
+    <option value="servidor">Abrir: original del servidor</option>
+    <option value="cliente">Abrir: original del cliente</option>
+    <option value="salida">Abrir: editado (salida)</option>
+  </select>
+  <button id="btnAbrir" title="Abrir el mapa (Enter)">Abrir</button>
+  <span class="sep"></span>
+  <button id="btnNuevo" title="Crear un mapa vacío">Nuevo</button>
+  <button id="btnDuplicar" title="Guardar una copia de este mapa con otro número">Duplicar…</button>
+  <button id="btnGuardar" class="primario" title="Guardar (Ctrl+S)">Guardar</button>
+  <span class="sep"></span>
+  <button id="btnDeshacer" title="Deshacer (Ctrl+Z)">↶ Deshacer</button>
+  <button id="btnRehacer" title="Rehacer (Ctrl+Y)">↷ Rehacer</button>
+  <span class="sep"></span>
+  <button id="zoomMenos" title="Alejar (-)">−</button>
+  <span id="zoomTxt">100%</span>
+  <button id="zoomMas" title="Acercar (+)">+</button>
+  <span id="titulo" class="nombre-mapa"></span>
+</header>
+
+<div id="principal">
+  <aside id="panel">
+    <nav id="pestanas">
+      <button data-tab="graficos" class="activa">Gráficos</button>
+      <button data-tab="bloqueos">Bloqueos</button>
+      <button data-tab="triggers">Triggers</button>
+      <button data-tab="salidas">Salidas</button>
+      <button data-tab="npcs">NPCs</button>
+      <button data-tab="objetos">Objetos</button>
+      <button data-tab="luces">Luces</button>
+      <button data-tab="particulas">Partículas</button>
+      <button data-tab="propiedades">Propiedades</button>
+    </nav>
+
+    <div id="modos" class="fila">
+      <label><input type="radio" name="modo" value="poner" checked> Poner</label>
+      <label><input type="radio" name="modo" value="quitar"> Quitar</label>
+      <label><input type="radio" name="modo" value="copiar"> Copiar</label>
+      <label id="pincelBox">Pincel
+        <select id="pincel"><option value="1">1×1</option><option value="3">3×3</option><option value="5">5×5</option></select>
+      </label>
+    </div>
+    <p class="ayuda">Click izquierdo: según el modo. Click derecho: quitar. Alt+click: copiar. Rueda: zoom. Arrastrar con la rueda apretada (o Espacio + arrastrar) o las flechas: mover.</p>
+
+    <section data-panel="graficos">
+      <div class="fila">Capa:
+        <label><input type="radio" name="capa" value="1" checked> 1 piso</label>
+        <label><input type="radio" name="capa" value="2"> 2</label>
+        <label><input type="radio" name="capa" value="3"> 3 objetos</label>
+        <label><input type="radio" name="capa" value="4"> 4 techos</label>
+      </div>
+      <div class="fila">
+        <label>Gráfico (Grh) <input id="grhNum" type="number" min="1" value="1"></label>
+      </div>
+      <canvas id="grhPrev" width="192" height="160"></canvas>
+      <div id="grhInfo" class="chico"></div>
+      <div class="fila">
+        <label>Ver desde <input id="grhDesde" type="number" min="1" value="1"></label>
+        <button id="grhAnt" title="Página anterior">◀</button>
+        <button id="grhSig" title="Página siguiente">▶</button>
+      </div>
+      <div id="grhGrilla" class="grilla"></div>
+    </section>
+
+    <section data-panel="bloqueos" hidden>
+      <p>Pintá las casillas donde no se puede caminar. Usá el pincel para áreas grandes.</p>
+      <div class="fila"><button id="bloqBordes">Bloquear los bordes del mapa</button></div>
+      <p class="chico" id="bloqCuenta"></p>
+    </section>
+
+    <section data-panel="triggers" hidden>
+      <div class="fila">
+        <label>Trigger <input id="trigNum" type="number" min="0" max="32767" value="1"></label>
+        <select id="trigSel"></select>
+      </div>
+      <p class="chico">Los triggers marcan zonas especiales. 1 a 6 los usa el servidor (bajo techo, zona segura, etc.).
+        Del 20 en adelante el cliente los toma como "bajo techo": cada casa usa su propio número.
+        Poner 0 equivale a quitar.</p>
+    </section>
+
+    <section data-panel="salidas" hidden>
+      <p>Una salida (teleport) lleva al jugador que la pisa a otro mapa.</p>
+      <div class="fila">
+        <label>Mapa <input id="salMapa" type="number" min="1" value="1"></label>
+        <label>X <input id="salX" type="number" min="1" max="100" value="50"></label>
+        <label>Y <input id="salY" type="number" min="1" max="100" value="50"></label>
+      </div>
+      <p class="chico">Con "Copiar" (o Alt+click) sobre una salida se cargan sus datos acá. Doble click en una salida abre el mapa destino.</p>
+    </section>
+
+    <section data-panel="npcs" hidden>
+      <label>Buscar <input id="npcBuscar" type="search" placeholder="nombre o número"></label>
+      <select id="npcLista" size="12"></select>
+      <canvas id="npcPrev" width="96" height="96"></canvas>
+      <div id="npcInfo" class="chico"></div>
+    </section>
+
+    <section data-panel="objetos" hidden>
+      <label>Buscar <input id="objBuscar" type="search" placeholder="nombre o número"></label>
+      <select id="objLista" size="12"></select>
+      <div class="fila"><label>Cantidad <input id="objCant" type="number" min="1" max="10000" value="1"></label></div>
+      <canvas id="objPrev" width="96" height="96"></canvas>
+      <div id="objInfo" class="chico"></div>
+    </section>
+
+    <section data-panel="luces" hidden>
+      <div class="fila">
+        <label>Color <input id="luzColor" type="color" value="#ffffff"></label>
+        <label>Rango <input id="luzRango" type="number" min="1" max="255" value="3"></label>
+      </div>
+      <p class="chico">Las luces las dibuja el cliente. El rango es en casillas. Una luz por casilla.</p>
+    </section>
+
+    <section data-panel="particulas" hidden>
+      <label>Buscar <input id="partBuscar" type="search" placeholder="nombre o número"></label>
+      <select id="partLista" size="12"></select>
+      <p class="chico">Efectos de partículas del cliente (Init/particulas.ini): fuego, humo, fuentes…</p>
+    </section>
+
+    <section data-panel="propiedades" hidden>
+      <form id="formProps" onsubmit="return false"></form>
+    </section>
+
+    <fieldset id="ver">
+      <legend>Ver</legend>
+      <label><input type="checkbox" data-ver="c1" checked> Capa 1</label>
+      <label><input type="checkbox" data-ver="c2" checked> Capa 2</label>
+      <label><input type="checkbox" data-ver="c3" checked> Capa 3</label>
+      <label><input type="checkbox" data-ver="c4" checked> Capa 4</label>
+      <label><input type="checkbox" data-ver="bloq" checked> Bloqueos</label>
+      <label><input type="checkbox" data-ver="trig" checked> Triggers</label>
+      <label><input type="checkbox" data-ver="sal" checked> Salidas</label>
+      <label><input type="checkbox" data-ver="npc" checked> NPCs</label>
+      <label><input type="checkbox" data-ver="obj" checked> Objetos</label>
+      <label><input type="checkbox" data-ver="luz" checked> Luces</label>
+      <label><input type="checkbox" data-ver="part" checked> Partículas</label>
+      <label><input type="checkbox" data-ver="grilla"> Grilla</label>
+      <label><input type="checkbox" data-ver="anim"> Animar</label>
+    </fieldset>
+  </aside>
+
+  <main id="vista">
+    <canvas id="lienzo"></canvas>
+    <div id="aviso" hidden></div>
+    <div id="cargando" hidden>Cargando…</div>
+  </main>
+</div>
+
+<footer id="estado"><span id="posTxt">—</span><span id="infoTxt"></span><span id="destino"></span></footer>
+<div id="toast" hidden></div>
+<script src="/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,14 @@
+[package]
+name = "ao-game"
+description = "Lógica de juego de CoverAO portada del servidor VB6"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vb6compat.workspace = true
+ao-data.workspace = true
+ao-protocol.workspace = true
+thiserror.workspace = true
+tracing.workspace = true

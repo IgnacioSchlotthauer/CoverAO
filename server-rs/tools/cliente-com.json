@@ -1,0 +1,391 @@
+{
+ "captura.ocx": {
+  "classes": [
+   {
+    "clsid": "{E5311E70-C9FD-11D1-A8BC-004033CA9316}",
+    "misc": "0",
+    "misc1": "132497",
+    "progid": "Captura.wndCaptura",
+    "threading": "Apartment",
+    "tlb": "{B370EF78-425C-11D1-9A28-004033CA9316}"
+   }
+  ],
+  "typelibs": {
+   "{B370EF78-425C-11D1-9A28-004033CA9316}": {
+    "flags": "10",
+    "version": "2.0"
+   }
+  }
+ },
+ "comdlg32.ocx": {
+  "classes": [
+   {
+    "clsid": "{3C4F3BE3-47EB-101B-A3C9-08002B2F49FB}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{3C4F3BE5-47EB-101B-A3C9-08002B2F49FB}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{3C4F3BE7-47EB-101B-A3C9-08002B2F49FB}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{7629CFA2-3FE5-101B-A3C9-08002B2F49FB}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{7629CFA4-3FE5-101B-A3C9-08002B2F49FB}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{F9043C85-F6F2-101A-A3C9-08002B2F49FB}",
+    "misc": "0",
+    "misc1": "132499",
+    "progid": "MSComDlg.CommonDialog.1",
+    "threading": "Apartment",
+    "tlb": "{F9043C88-F6F2-101A-A3C9-08002B2F49FB}"
+   }
+  ],
+  "typelibs": {
+   "{F9043C88-F6F2-101A-A3C9-08002B2F49FB}": {
+    "flags": "10",
+    "version": "1.2"
+   }
+  }
+ },
+ "cswsk32.ocx": {
+  "classes": [
+   {
+    "clsid": "{33101C03-75C3-11CF-A8A0-444553540000}",
+    "misc": "0",
+    "misc1": "132497",
+    "progid": "Catalyst.SocketCtrl.1",
+    "threading": "Apartment",
+    "tlb": "{33101C00-75C3-11CF-A8A0-444553540000}"
+   },
+   {
+    "clsid": "{33101C04-75C3-11CF-A8A0-444553540000}",
+    "threading": "Apartment"
+   }
+  ],
+  "typelibs": {
+   "{33101C00-75C3-11CF-A8A0-444553540000}": {
+    "flags": "10",
+    "version": "1.0"
+   }
+  }
+ },
+ "dx8vb.dll": {
+  "classes": [
+   {
+    "clsid": "{58356C5D-0BFD-48ED-93C5-F4520B6233DE}",
+    "progid": "DIRECT.D3DX8.0",
+    "threading": "both"
+   },
+   {
+    "clsid": "{E7FF1300-96A5-11D3-AC85-00C04FC2C602}",
+    "progid": "DIRECT.DirectX8.0",
+    "threading": "both"
+   }
+  ],
+  "typelibs": {
+   "{E1211242-8E94-11D1-8808-00C04FC2C603}": {
+    "flags": "8",
+    "version": "1.0"
+   }
+  }
+ },
+ "fm20.dll": {
+  "classes": [
+   {
+    "clsid": "{1C3B4210-F441-11CE-B9EA-00AA006B1A69}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{338E9310-7C07-11CE-8CA9-00AA0044BB60}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{46E31370-3F7A-11CE-BED6-00AA00611080}",
+    "misc": "2228625",
+    "progid": "Forms.MultiPage.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{4C599241-6926-101B-9992-00000B65C6F9}",
+    "misc": "2769297",
+    "progid": "Forms.Image.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{5512D110-5CC6-11CF-8D67-00AA00BDCE1D}",
+    "misc": "657809",
+    "progid": "Forms.HTML:Submitbutton.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{5512D112-5CC6-11CF-8D67-00AA00BDCE1D}",
+    "misc": "657809",
+    "progid": "Forms.HTML:Image.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{5512D114-5CC6-11CF-8D67-00AA00BDCE1D}",
+    "misc": "657809",
+    "progid": "Forms.HTML:Reset.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{5512D116-5CC6-11CF-8D67-00AA00BDCE1D}",
+    "misc": "657809",
+    "progid": "Forms.HTML:Checkbox.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{5512D118-5CC6-11CF-8D67-00AA00BDCE1D}",
+    "misc": "657809",
+    "progid": "Forms.HTML:Option.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{5512D11A-5CC6-11CF-8D67-00AA00BDCE1D}",
+    "misc": "657809",
+    "progid": "Forms.HTML:Text.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{5512D11C-5CC6-11CF-8D67-00AA00BDCE1D}",
+    "misc": "658817",
+    "progid": "Forms.HTML:Hidden.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{5512D11E-5CC6-11CF-8D67-00AA00BDCE1D}",
+    "misc": "657809",
+    "progid": "Forms.HTML:Password.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{5512D122-5CC6-11CF-8D67-00AA00BDCE1D}",
+    "misc": "657809",
+    "progid": "Forms.HTML:Select.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{5512D124-5CC6-11CF-8D67-00AA00BDCE1D}",
+    "misc": "657809",
+    "progid": "Forms.HTML:TextArea.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{5728F10E-27CC-101B-A8EF-00000B65C5F8}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{6E182020-F460-11CE-9BCD-00AA00608E01}",
+    "misc": "2228625",
+    "progid": "Forms.Frame.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{79176FB0-B7F2-11CE-97EF-00AA006D2776}",
+    "misc": "2752913",
+    "progid": "Forms.SpinButton.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{7CBBABF0-36B9-11CE-BF0D-00AA0044BB60}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{8BD21D10-EC42-11CE-9E0D-00AA006002F3}",
+    "misc": "2752913",
+    "progid": "Forms.TextBox.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{8BD21D20-EC42-11CE-9E0D-00AA006002F3}",
+    "misc": "2228625",
+    "progid": "Forms.ListBox.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{8BD21D30-EC42-11CE-9E0D-00AA006002F3}",
+    "misc": "2752913",
+    "progid": "Forms.ComboBox.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{8BD21D40-EC42-11CE-9E0D-00AA006002F3}",
+    "misc": "2752913",
+    "progid": "Forms.CheckBox.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{8BD21D50-EC42-11CE-9E0D-00AA006002F3}",
+    "misc": "2752913",
+    "progid": "Forms.OptionButton.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{8BD21D60-EC42-11CE-9E0D-00AA006002F3}",
+    "misc": "2752913",
+    "progid": "Forms.ToggleButton.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{972C4270-11FD-11CE-B841-00AA004CD6D8}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{978C9E23-D4B0-11CE-BF2D-00AA003F40D0}",
+    "misc": "2761105",
+    "progid": "Forms.Label.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{AC9F2F90-E877-11CE-9F68-00AA00574A4F}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{AFC20920-DA4E-11CE-B943-00AA006887B4}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{C62A69F0-16DC-11CE-9E98-00AA00574A4F}",
+    "misc": "2228625",
+    "progid": "Forms.Form.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{D7053240-CE69-11CD-A777-00DD01143C57}",
+    "misc": "2757009",
+    "progid": "Forms.CommandButton.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{DFD181E0-5E2F-11CE-A449-00AA004A803D}",
+    "misc": "2752913",
+    "progid": "Forms.ScrollBar.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{EAE50EB0-4A62-11CE-BED6-00AA00611080}",
+    "misc": "2752913",
+    "progid": "Forms.TabStrip.1",
+    "threading": "Apartment",
+    "tlb": "{0D452EE1-E08F-101A-852E-02608C4D0BB4}"
+   },
+   {
+    "clsid": "{F748B5F0-15D0-11CE-BF0D-00AA0044BB60}",
+    "threading": "Apartment"
+   }
+  ],
+  "typelibs": {
+   "{0D452EE1-E08F-101A-852E-02608C4D0BB4}": {
+    "flags": "10",
+    "version": "2.0"
+   }
+  }
+ },
+ "msinet.ocx": {
+  "classes": [
+   {
+    "clsid": "{48E59293-9880-11CF-9754-00AA00C00908}",
+    "misc": "0",
+    "misc1": "132497",
+    "progid": "InetCtls.Inet.1",
+    "threading": "Apartment",
+    "tlb": "{48E59290-9880-11CF-9754-00AA00C00908}"
+   },
+   {
+    "clsid": "{48E59294-9880-11CF-9754-00AA00C00908}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{48E59295-9880-11CF-9754-00AA00C00908}",
+    "threading": "Apartment"
+   }
+  ],
+  "typelibs": {
+   "{48E59290-9880-11CF-9754-00AA00C00908}": {
+    "flags": "10",
+    "version": "1.0"
+   }
+  }
+ },
+ "mswinsck.ocx": {
+  "classes": [
+   {
+    "clsid": "{248DD896-BB45-11CF-9ABC-0080C7E7B78D}",
+    "misc": "0",
+    "misc1": "132497",
+    "progid": "MSWinsock.Winsock.1",
+    "threading": "Apartment",
+    "tlb": "{248DD890-BB45-11CF-9ABC-0080C7E7B78D}"
+   },
+   {
+    "clsid": "{248DD897-BB45-11CF-9ABC-0080C7E7B78D}",
+    "threading": "Apartment"
+   }
+  ],
+  "typelibs": {
+   "{248DD890-BB45-11CF-9ABC-0080C7E7B78D}": {
+    "flags": "10",
+    "version": "1.0"
+   }
+  }
+ },
+ "richtx32.ocx": {
+  "classes": [
+   {
+    "clsid": "{3B7C8860-D78F-101B-B9B5-04021C009402}",
+    "misc": "0",
+    "misc1": "131473",
+    "progid": "RICHTEXT.RichtextCtrl.1",
+    "threading": "Apartment",
+    "tlb": "{3B7C8863-D78F-101B-B9B5-04021C009402}"
+   },
+   {
+    "clsid": "{78E5A540-1850-11CF-9D53-00AA003C9CB6}",
+    "threading": "Apartment"
+   },
+   {
+    "clsid": "{AFC634B0-4B8B-11CF-8989-00AA00688B10}",
+    "threading": "Apartment"
+   }
+  ],
+  "typelibs": {
+   "{3B7C8863-D78F-101B-B9B5-04021C009402}": {
+    "flags": "10",
+    "version": "1.2"
+   }
+  }
+ }
+}

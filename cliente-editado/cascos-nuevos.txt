@@ -1,0 +1,12 @@
+' Cascos nuevos (Init/Cascos.ind), D-415: casco=norte,este,sur,oeste ; nombre
+43=32715,32716,32717,32718 ; Gorro Sacro IV (dorado)
+44=23997,23998,23999,24000 ; Yelmo Glacial
+45=24001,24002,24003,24004 ; Gorro Glacial
+46=20536,20537,20538,20539 ; Yelmo Silvestre
+47=20540,20541,20542,20543 ; Gorro Silvestre
+48=24247,24248,24249,24250 ; Yelmo Volcánico
+49=24251,24252,24253,24254 ; Gorro Volcánico
+50=20856,20857,20858,20859 ; Yelmo Celestial
+51=20860,20861,20862,20863 ; Gorro Celestial
+52=27898,27899,27900,27901 ; Yelmo Abisal
+53=27902,27903,27904,27905 ; Gorro Abisal

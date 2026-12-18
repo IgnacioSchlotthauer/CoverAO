@@ -1,0 +1,894 @@
+//! Pruebas de punta a punta de los trabajos y sistemas de todos los días, sobre los datos reales
+//! con `datos-editados/` encima (como se despliega) y por protocolo, como los manda el cliente:
+//! pescar (caña y red), talar, minar, navegar, montar, banco y repartir skills libres (D-253),
+//! y lo pendiente de AUDITORIA-3: Portal planar (D-250), `EfectoMagico` (D-251), montar y navegar
+//! como V0.9 (D-252).
+
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
+use ao_data::consts::{heading, obj_type as ot, ranura_equipo as rq, skill};
+use ao_game::inv::Obj;
+use ao_game::world::{NetCmd, World};
+use ao_protocol::{ByteQueue, ClientPacket, DecodedServer, ServerPacket};
+use ao_server::config::Config;
+
+fn raiz() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+
+/// `Servidor/` (sin `Codigo/`) con `datos-editados/` encima, con enlaces simbólicos.
+fn datos_combinados() -> &'static Path {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let dst = std::env::temp_dir().join(format!("coverao-punta-datos-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dst);
+        fn enlazar(src: &Path, dst: &Path, reemplazar: bool) {
+            std::fs::create_dir_all(dst).unwrap();
+            for e in std::fs::read_dir(src).unwrap() {
+                let e = e.unwrap();
+                let nombre = e.file_name();
+                let n = nombre.to_string_lossy().to_string();
+                if !reemplazar && n == "Codigo" {
+                    continue;
+                }
+                let p = e.path();
+                if p.is_dir() {
+                    let destino = std::fs::read_dir(dst)
+                        .unwrap()
+                        .filter_map(|x| x.ok())
+                        .find(|x| x.file_name().to_string_lossy().eq_ignore_ascii_case(&n))
+                        .map(|x| x.path())
+                        .unwrap_or_else(|| dst.join(&nombre));
+                    enlazar(&p, &destino, reemplazar);
+                } else {
+                    if reemplazar {
+                        for x in std::fs::read_dir(dst).unwrap().filter_map(|x| x.ok()) {
+                            if x.file_name().to_string_lossy().eq_ignore_ascii_case(&n) {
+                                std::fs::remove_file(x.path()).unwrap();
+                            }
+                        }
+                    }
+                    std::os::unix::fs::symlink(&p, dst.join(&nombre)).unwrap();
+                }
+            }
+        }
+        enlazar(&raiz().join("Servidor"), &dst, false);
+        enlazar(&raiz().join("datos-editados"), &dst, true);
+        dst
+    })
+}
+
+const CONN: i32 = 2;
+
+const CANA: i16 = 881;
+const RED: i16 = 138;
+const PESCADO: i16 = 139;
+const HACHA: i16 = 127;
+const LENA: i16 = 58;
+const PIQUETE: i16 = 187;
+const HIERRO_CRUDO: i16 = 192;
+const BARCA: i16 = 474;
+const MONTURA_ALTOS: i16 = 1342;
+const MANZANA: i16 = 1;
+
+struct Srv {
+    w: World,
+    ui: i16,
+    save: PathBuf,
+}
+
+impl Drop for Srv {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.save);
+    }
+}
+
+impl Srv {
+    fn nuevo(compat: &str) -> Srv {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        let n = N.fetch_add(1, Ordering::SeqCst);
+        let save = std::env::temp_dir().join(format!("coverao-punta-{}-{n}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&save);
+        let toml = format!(
+            "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\nlimite_conexiones_ip = false\nguardias_defensores = false\n{compat}\n",
+            datos_combinados(),
+            save
+        );
+        let cfg = Config::from_toml(&toml).unwrap();
+        let w = ao_server::build_world(&cfg).unwrap();
+        assert!(w.data.load_errors.is_empty(), "{:#?}", w.data.load_errors);
+        let mut s = Srv { w, ui: 0, save };
+        s.pj();
+        s
+    }
+
+    fn drain(&mut self) -> Vec<ServerPacket> {
+        for i in 1..=self.w.last_user {
+            self.w.flush_buffer(i);
+        }
+        let mut out = Vec::new();
+        for c in self.w.take_outbox() {
+            match c {
+                NetCmd::Send(k, b) if k == CONN => {
+                    let mut d = &b[..];
+                    loop {
+                        match ao_protocol::decode_server(d) {
+                            DecodedServer::Packet(p, n) => {
+                                out.push(p);
+                                d = &d[n..];
+                            }
+                            DecodedServer::Extra(_, n) => d = &d[n..],
+                            _ => break,
+                        }
+                    }
+                }
+                NetCmd::Close(k) => self.w.closed(k),
+                _ => {}
+            }
+        }
+        out
+    }
+
+    fn enviar(&mut self, p: &ClientPacket) -> Vec<ServerPacket> {
+        let mut q = ByteQueue::with_capacity(usize::MAX);
+        p.encode(&mut q).unwrap();
+        self.w.data(CONN, q.as_slice());
+        self.drain()
+    }
+
+    fn pj(&mut self) {
+        self.w.accept(1, "10.9.3.1");
+        self.drain();
+        let mut q = ByteQueue::with_capacity(usize::MAX);
+        ClientPacket::CreateNewAccount {
+            user_name: "puntacta".into(),
+            user_password: "clave".into(),
+            user_email: "puntacta@example.com".into(),
+            user_answer: "r".into(),
+            user_question: 1,
+        }
+        .encode(&mut q)
+        .unwrap();
+        self.w.data(1, q.as_slice());
+        self.drain();
+        self.w.accept(CONN, "10.9.3.2");
+        self.w.data(CONN, &ao_protocol::hola_cliente_nuevo());
+        self.drain();
+        self.enviar(&ClientPacket::ConnectAccount { user_name: "puntacta".into(), user_password: "clave".into() });
+        self.enviar(&ClientPacket::LoginNewChar {
+            user_name: "Andariego".into(),
+            account: "puntacta".into(),
+            race: 1,
+            gender: 1,
+            class: 1,
+            skills: [0u8; 27],
+            homeland: 1,
+            fuerza: 18,
+            agilidad: 18,
+            carisma: 6,
+            constitucion: 10,
+            inteligencia: 18,
+            cabeza: 1,
+        });
+        self.ui = self.w.sock_slots[&CONN];
+        let u = &mut self.w.users[self.ui as usize];
+        u.stats.elv = 10;
+        u.stats.max_sta = 1000;
+        u.stats.min_sta = 1000;
+        self.drain();
+    }
+
+    fn u(&self) -> &ao_game::user::User {
+        &self.w.users[self.ui as usize]
+    }
+
+    /// Vacía el inventario y pone los objetos en las casillas 1, 2, ...
+    fn dar(&mut self, objs: &[(i16, i16)]) {
+        let ui = self.ui;
+        let u = &mut self.w.users[ui as usize];
+        u.invent.object.iter_mut().for_each(|o| *o = Default::default());
+        u.invent.nro_items = 0;
+        u.invent.weapon_eqp_obj_index = 0;
+        u.invent.weapon_eqp_slot = 0;
+        u.invent.armour_eqp_obj_index = 0;
+        u.invent.armour_eqp_slot = 0;
+        for &(oi, cant) in objs {
+            assert!(self.w.meter_item_en_inventario(ui, Obj { obj_index: oi, amount: cant }));
+        }
+    }
+
+    fn listo(&mut self) {
+        let t = self.w.tactual();
+        let c = &mut self.w.users[self.ui as usize].counters;
+        c.timer_usar = t.wrapping_sub(100_000);
+        c.timer_golpe_usar = t.wrapping_sub(100_000);
+        c.timer_puede_trabajar = t.wrapping_sub(100_000);
+        c.timer_puede_atacar = t.wrapping_sub(100_000);
+        c.timer_lanzar_spell = t.wrapping_sub(100_000);
+        self.w.users[self.ui as usize].stats.min_sta = 1000;
+    }
+
+    fn equipar(&mut self, slot: u8) -> Vec<ServerPacket> {
+        self.listo();
+        self.enviar(&ClientPacket::EquipItem { item_slot: slot })
+    }
+
+    fn usar(&mut self, slot: u8) -> Vec<ServerPacket> {
+        self.listo();
+        self.enviar(&ClientPacket::UseItem { slot })
+    }
+
+    fn clic_trabajo(&mut self, x: i16, y: i16, sk: u8) -> Vec<ServerPacket> {
+        self.listo();
+        self.enviar(&ClientPacket::WorkLeftClick { x: x as u8, y: y as u8, skill: sk })
+    }
+
+    fn caminar(&mut self, h: u8) -> Vec<ServerPacket> {
+        self.listo();
+        self.enviar(&ClientPacket::Walk { heading: h })
+    }
+
+    fn ir(&mut self, m: i16, x: i16, y: i16) {
+        self.w.warp_user_char(self.ui, m, x, y, false).unwrap();
+        self.drain();
+    }
+
+    fn skill(&mut self, sk: u8, v: u8) {
+        self.w.users[self.ui as usize].stats.user_skills[(sk - 1) as usize] = v;
+    }
+
+    fn cantidad(&self, oi: i16) -> i32 {
+        self.u().invent.object.iter().filter(|o| o.obj_index == oi).map(|o| o.amount as i32).sum()
+    }
+
+    fn pos(&self) -> (i16, i16, i16) {
+        let p = self.u().pos;
+        (p.map, p.x, p.y)
+    }
+
+    /// Recorre las baldosas de los mapas inseguros (no dungeon) buscando una que cumpla `f`.
+    fn buscar(&self, f: impl Fn(&World, i16, i16, i16) -> bool) -> (i16, i16, i16) {
+        self.buscar_en(false, f)
+    }
+
+    /// Como [`Srv::buscar`]; con `dungeons` también en los dungeons.
+    fn buscar_en(&self, dungeons: bool, f: impl Fn(&World, i16, i16, i16) -> bool) -> (i16, i16, i16) {
+        for m in 1..=self.w.num_maps() {
+            let info = self.w.map_info(m).unwrap();
+            if !info.pk || (!dungeons && info.zona.trim().eq_ignore_ascii_case("DUNGEON")) {
+                continue;
+            }
+            for y in 10..90 {
+                for x in 10..90 {
+                    if f(&self.w, m, x, y) {
+                        return (m, x, y);
+                    }
+                }
+            }
+        }
+        panic!("no se encontró la baldosa");
+    }
+}
+
+fn tierra(w: &World, m: i16, x: i16, y: i16) -> bool {
+    w.legal_pos(m, x, y, false, true).unwrap_or(false) && w.tile(m, x, y).unwrap().trigger == 0
+}
+
+fn agua(w: &World, m: i16, x: i16, y: i16) -> bool {
+    w.legal_pos(m, x, y, true, false).unwrap_or(false) && w.tile(m, x, y).unwrap().trigger == 0
+}
+
+fn mensajes(v: &[ServerPacket]) -> Vec<String> {
+    v.iter()
+        .filter_map(|p| match p {
+            ServerPacket::ConsoleMsg { chat, .. } => Some(chat.clone()),
+            _ => None,
+        })
+        .collect()
+}
+
+fn dice(v: &[ServerPacket], texto: &str) -> bool {
+    mensajes(v).iter().any(|m| m.contains(texto))
+}
+
+fn pide_objetivo(v: &[ServerPacket]) -> Option<u8> {
+    v.iter().find_map(|p| match p {
+        ServerPacket::WorkRequestTarget { skill } => Some(*skill),
+        _ => None,
+    })
+}
+
+fn hay(v: &[ServerPacket], f: impl Fn(&ServerPacket) -> bool) -> bool {
+    v.iter().any(f)
+}
+
+// ------------------------------------------------------------------ pescar, talar, minar
+
+/// Tierra con agua dos baldosas al sur: (mapa, x, y de tierra, y del agua).
+fn orilla(s: &Srv) -> (i16, i16, i16, i16) {
+    let (m, x, y) = s.buscar(|w, m, x, y| tierra(w, m, x, y) && w.hay_agua(m, x, y + 2));
+    (m, x, y, y + 2)
+}
+
+fn pescar_con(herramienta: i16) {
+    let mut s = Srv::nuevo("");
+    let (m, x, y, ya) = orilla(&s);
+    s.ir(m, x, y);
+    s.skill(skill::PESCA, 100);
+    s.dar(&[(herramienta, 1)]);
+    s.equipar(1);
+    assert_eq!(s.u().invent.weapon_eqp_obj_index, herramienta);
+    let v = s.usar(1);
+    assert_eq!(pide_objetivo(&v), Some(skill::PESCA), "{:?}", mensajes(&v));
+    let mut pesco = false;
+    for _ in 0..20 {
+        let v = s.clic_trabajo(x, ya, skill::PESCA);
+        assert!(!dice(&v, "No hay agua"), "{:?}", mensajes(&v));
+        if s.cantidad(PESCADO) > 0 {
+            pesco = true;
+            break;
+        }
+    }
+    assert!(pesco, "no pescó con {herramienta}");
+    // En tierra no se pesca.
+    let antes = s.cantidad(PESCADO);
+    let v = s.clic_trabajo(x, y, skill::PESCA);
+    assert_eq!(s.cantidad(PESCADO), antes, "{:?}", mensajes(&v));
+}
+
+#[test]
+fn pescar_con_cana() {
+    pescar_con(CANA);
+}
+
+#[test]
+fn pescar_con_red() {
+    pescar_con(RED);
+}
+
+#[test]
+fn talar_arboles() {
+    let mut s = Srv::nuevo("");
+    let (m, x, y) = s.buscar(|w, m, x, y| {
+        let oi = w.tile(m, x, y).unwrap().obj_info.obj_index;
+        oi > 0 && w.obj(oi).unwrap().obj_type == ot::OT_ARBOLES && tierra(w, m, x, y + 1)
+    });
+    s.ir(m, x, y + 1);
+    s.skill(skill::TALAR, 100);
+    s.dar(&[(HACHA, 1)]);
+    s.equipar(1);
+    assert_eq!(pide_objetivo(&s.usar(1)), Some(skill::TALAR));
+    let mut talo = false;
+    for _ in 0..20 {
+        let v = s.clic_trabajo(x, y, skill::TALAR);
+        assert!(!dice(&v, "No hay ningún árbol"), "{:?}", mensajes(&v));
+        if s.cantidad(LENA) > 0 {
+            talo = true;
+            break;
+        }
+    }
+    assert!(talo, "no taló");
+    // Sin árbol no da leña.
+    let antes = s.cantidad(LENA);
+    s.clic_trabajo(x, y + 1, skill::TALAR);
+    assert_eq!(s.cantidad(LENA), antes);
+}
+
+#[test]
+fn minar_yacimientos() {
+    let mut s = Srv::nuevo("");
+    let (m, x, y) = s.buscar_en(true, |w, m, x, y| {
+        let oi = w.tile(m, x, y).unwrap().obj_info.obj_index;
+        oi > 0 && w.obj(oi).unwrap().mineral_index == HIERRO_CRUDO && tierra(w, m, x + 1, y)
+    });
+    s.ir(m, x + 1, y);
+    s.skill(skill::MINERIA, 100);
+    s.dar(&[(PIQUETE, 1)]);
+    s.equipar(1);
+    assert_eq!(pide_objetivo(&s.usar(1)), Some(skill::MINERIA));
+    let mut mino = false;
+    for _ in 0..40 {
+        let v = s.clic_trabajo(x, y, skill::MINERIA);
+        assert!(!dice(&v, "no hay ningún yacimiento"), "{:?}", mensajes(&v));
+        if s.cantidad(HIERRO_CRUDO) > 0 {
+            mino = true;
+            break;
+        }
+    }
+    assert!(mino, "no minó");
+}
+
+// ------------------------------------------------------------------ navegar
+
+/// Tierra con agua navegable al este y, siguiendo al este, agua sin tierra alrededor.
+fn costa(s: &Srv) -> (i16, i16, i16) {
+    s.buscar(|w, m, x, y| {
+        tierra(w, m, x, y)
+            && agua(w, m, x + 1, y)
+            && (x + 2..=x + 4).all(|xx| agua(w, m, xx, y))
+            && [(x + 3, y - 1), (x + 3, y + 1), (x + 4, y)].iter().all(|&(a, b)| w.hay_agua(m, a, b))
+    })
+}
+
+#[test]
+fn navegar_sube_y_baja_solo_en_la_costa() {
+    let mut s = Srv::nuevo("");
+    let (m, x, y) = costa(&s);
+    s.skill(skill::NAVEGACION, 100);
+    s.dar(&[(BARCA, 1)]);
+
+    // Lejos del agua no sube.
+    let (mt, xt, yt) = s.buscar(|w, m, x, y| {
+        tierra(w, m, x, y) && (-1..=1).all(|d| !w.hay_agua(m, x + d, y) && !w.hay_agua(m, x, y + d))
+    });
+    s.ir(mt, xt, yt);
+    let v = s.usar(1);
+    assert!(dice(&v, "aproximarte al agua"), "{:?}", mensajes(&v));
+    assert_eq!(s.u().flags.navegando, 0);
+    // D-439: con las ranuras de equipo, usar la barca la pasó a su ranura; se usa desde ahí.
+    assert_eq!(s.u().invent.object[rq::BARCA as usize - 1].obj_index, BARCA);
+
+    // En la costa sube.
+    s.ir(m, x, y);
+    let v = s.usar(rq::BARCA);
+    assert!(hay(&v, |p| matches!(p, ServerPacket::NavigateToggle)), "{:?}", mensajes(&v));
+    assert_eq!(s.u().flags.navegando, 1);
+    assert_eq!(s.u().invent.barco_obj_index, BARCA);
+    // Navegando no se camina por tierra: al agua sí.
+    s.caminar(heading::EAST);
+    assert_eq!(s.pos(), (m, x + 1, y));
+    s.caminar(heading::EAST);
+    s.caminar(heading::EAST);
+    assert_eq!(s.pos(), (m, x + 3, y));
+
+    // Mar adentro no se baja.
+    let v = s.usar(rq::BARCA);
+    assert!(dice(&v, "acercarte a la costa"), "{:?}", mensajes(&v));
+    assert_eq!(s.u().flags.navegando, 1);
+
+    // Vuelve a la costa, baja y camina a tierra.
+    s.caminar(heading::WEST);
+    s.caminar(heading::WEST);
+    assert_eq!(s.pos(), (m, x + 1, y));
+    let v = s.usar(rq::BARCA);
+    assert!(hay(&v, |p| matches!(p, ServerPacket::NavigateToggle)), "{:?}", mensajes(&v));
+    assert_eq!(s.u().flags.navegando, 0);
+    s.caminar(heading::WEST);
+    assert_eq!(s.pos(), (m, x, y));
+    // A pie no se entra al agua.
+    s.caminar(heading::EAST);
+    assert_eq!(s.pos(), (m, x, y));
+}
+
+#[test]
+fn navegar_pide_skill() {
+    let mut s = Srv::nuevo("");
+    let (m, x, y) = costa(&s);
+    s.ir(m, x, y);
+    s.skill(skill::NAVEGACION, 10);
+    s.dar(&[(BARCA, 1)]);
+    let v = s.usar(1);
+    assert!(dice(&v, "puntos en navegacion"), "{:?}", mensajes(&v));
+    assert_eq!(s.u().flags.navegando, 0);
+}
+
+/// Como V0.9 (`DoNavega`): subir al barco montado baja de la montura; navegando no se monta.
+#[test]
+fn barco_y_montura() {
+    let mut s = Srv::nuevo("");
+    let (m, x, y) = costa(&s);
+    s.ir(m, x, y);
+    s.skill(skill::NAVEGACION, 100);
+    s.skill(skill::EQUITACION, 100);
+    s.dar(&[(MONTURA_ALTOS, 1), (BARCA, 1)]);
+    s.usar(1);
+    assert_eq!(s.u().flags.montando, 1);
+    let v = s.usar(2);
+    assert_eq!(s.u().flags.navegando, 1, "{:?}", mensajes(&v));
+    assert_eq!(s.u().flags.montando, 0, "sigue montado en el barco");
+    assert_eq!(s.u().invent.montura_obj_index, 0);
+    assert!(hay(&v, |p| matches!(p, ServerPacket::EquitateToggle)));
+    // D-439: la montura quedó en su ranura.
+    let v = s.usar(rq::MONTURA);
+    assert!(dice(&v, "No puedes montar mientras navegas"), "{:?}", mensajes(&v));
+    assert_eq!(s.u().flags.montando, 0);
+}
+
+// ------------------------------------------------------------------ montar
+
+#[test]
+fn montar_y_desmontar() {
+    let mut s = Srv::nuevo("");
+    let (m, x, y) = s.buscar(|w, m, x, y| tierra(w, m, x, y) && tierra(w, m, x + 1, y));
+    s.ir(m, x, y);
+    s.dar(&[(MONTURA_ALTOS, 1)]);
+
+    // Sin skill no monta.
+    s.skill(skill::EQUITACION, 0);
+    let v = s.usar(1);
+    assert!(dice(&v, "puntos en equitación"), "{:?}", mensajes(&v));
+    assert_eq!(s.u().flags.montando, 0);
+    // D-439: con las ranuras de equipo, la montura pasó a su ranura; se usa desde ahí.
+    assert_eq!(s.u().invent.object[rq::MONTURA as usize - 1].obj_index, MONTURA_ALTOS);
+
+    s.skill(skill::EQUITACION, 100);
+    let v = s.usar(rq::MONTURA);
+    assert!(hay(&v, |p| matches!(p, ServerPacket::EquitateToggle)), "{:?}", mensajes(&v));
+    assert_eq!(s.u().flags.montando, 1);
+    assert_eq!(s.u().invent.montura_obj_index, MONTURA_ALTOS);
+    assert_eq!(s.u().ch.body, s.w.obj(MONTURA_ALTOS).unwrap().ropaje);
+    // Montado camina.
+    s.caminar(heading::EAST);
+    assert_eq!(s.pos(), (m, x + 1, y));
+
+    let v = s.usar(rq::MONTURA);
+    assert!(hay(&v, |p| matches!(p, ServerPacket::EquitateToggle)), "{:?}", mensajes(&v));
+    assert_eq!(s.u().flags.montando, 0);
+    assert_eq!(s.u().invent.montura_obj_index, 0);
+    assert_ne!(s.u().ch.body, s.w.obj(MONTURA_ALTOS).unwrap().ropaje);
+
+    // Muerto no monta.
+    s.w.users[s.ui as usize].flags.muerto = 1;
+    let v = s.usar(rq::MONTURA);
+    assert!(dice(&v, "Los muertos no dominan"), "{:?}", mensajes(&v));
+    assert_eq!(s.u().flags.montando, 0);
+}
+
+/// Como V0.9 (`DoEquita`): en un dungeon no se monta.
+#[test]
+fn no_se_monta_en_dungeon() {
+    let mut s = Srv::nuevo("");
+    let mut lugar = None;
+    'f: for m in 1..=s.w.num_maps() {
+        let info = s.w.map_info(m).unwrap();
+        if !info.zona.trim().eq_ignore_ascii_case("DUNGEON") {
+            continue;
+        }
+        for y in 10..90 {
+            for x in 10..90 {
+                if tierra(&s.w, m, x, y) {
+                    lugar = Some((m, x, y));
+                    break 'f;
+                }
+            }
+        }
+    }
+    let (m, x, y) = lugar.expect("no hay dungeons");
+    s.ir(m, x, y);
+    s.skill(skill::EQUITACION, 100);
+    s.dar(&[(MONTURA_ALTOS, 1)]);
+    let v = s.usar(1);
+    assert!(dice(&v, "No puedes montar aquí"), "{:?}", mensajes(&v));
+    assert_eq!(s.u().flags.montando, 0);
+}
+
+// ------------------------------------------------------------------ banco
+
+#[test]
+fn banco_depositar_y_retirar() {
+    let mut s = Srv::nuevo("");
+    let ni = (1..=s.w.last_npc)
+        .find(|&i| {
+            let n = &s.w.npcs[i as usize];
+            n.flags.npc_active && n.npc_type == 4
+        })
+        .expect("no hay banquero");
+    let np = s.w.npcs[ni as usize].pos;
+    let (m, x, y) = (|| {
+        for dy in -2i16..=2 {
+            for dx in -2i16..=2 {
+                if s.w.legal_pos(np.map, np.x + dx, np.y + dy, false, true).unwrap_or(false) {
+                    return (np.map, np.x + dx, np.y + dy);
+                }
+            }
+        }
+        panic!("el banquero no tiene lugar al lado");
+    })();
+    s.ir(m, x, y);
+    s.dar(&[(MANZANA, 10)]);
+    s.w.users[s.ui as usize].stats.gld = 5_000;
+
+    // Sin banquero elegido no abre.
+    let v = s.enviar(&ClientPacket::BankStart);
+    assert!(!hay(&v, |p| matches!(p, ServerPacket::BankInit)));
+
+    s.enviar(&ClientPacket::LeftClick { x: np.x as u8, y: np.y as u8 });
+    assert_eq!(s.u().flags.target_npc, ni);
+    let v = s.enviar(&ClientPacket::BankStart);
+    assert!(hay(&v, |p| matches!(p, ServerPacket::BankInit)), "{:?}", mensajes(&v));
+
+    let v = s.enviar(&ClientPacket::BankDeposit { slot: 1, amount: 4 });
+    assert!(hay(&v, |p| matches!(p, ServerPacket::ChangeBankSlot { .. })), "{:?}", mensajes(&v));
+    assert_eq!(s.cantidad(MANZANA), 6);
+    assert_eq!(s.u().banco_invent.object[0].obj_index, MANZANA);
+    assert_eq!(s.u().banco_invent.object[0].amount, 4);
+
+    s.enviar(&ClientPacket::BankExtractItem { slot: 1, amount: 3 });
+    assert_eq!(s.cantidad(MANZANA), 9);
+    assert_eq!(s.u().banco_invent.object[0].amount, 1);
+
+    // Oro: no más del que hay.
+    s.enviar(&ClientPacket::BankDepositGold { amount: 9_000 });
+    assert_eq!((s.u().stats.gld, s.u().stats.banco), (5_000, 0));
+    s.enviar(&ClientPacket::BankDepositGold { amount: 2_000 });
+    assert_eq!((s.u().stats.gld, s.u().stats.banco), (3_000, 2_000));
+    s.enviar(&ClientPacket::BankExtractGold { amount: 2_500 });
+    assert_eq!((s.u().stats.gld, s.u().stats.banco), (3_000, 2_000));
+    s.enviar(&ClientPacket::BankExtractGold { amount: 500 });
+    assert_eq!((s.u().stats.gld, s.u().stats.banco), (3_500, 1_500));
+
+    let v = s.enviar(&ClientPacket::BankEnd);
+    assert!(!s.u().flags.comerciando, "{:?}", mensajes(&v));
+
+    // Lo depositado sigue al volver a entrar.
+    s.w.close_socket(s.ui, true);
+    s.drain();
+    s.w.closed(CONN);
+    s.w.accept(CONN, "10.9.3.2");
+    s.w.data(CONN, &ao_protocol::hola_cliente_nuevo());
+    s.drain();
+    s.enviar(&ClientPacket::ConnectAccount { user_name: "puntacta".into(), user_password: "clave".into() });
+    s.enviar(&ClientPacket::LoginExistingChar { user_name: "Andariego".into(), cuenta: "puntacta".into() });
+    s.ui = s.w.sock_slots[&CONN];
+    assert!(s.u().flags.user_logged);
+    assert_eq!(s.u().stats.banco, 1_500);
+    assert_eq!(s.u().banco_invent.object[0].obj_index, MANZANA);
+    assert_eq!(s.u().banco_invent.object[0].amount, 1);
+}
+
+// ------------------------------------------------------------------ skills libres
+
+#[test]
+fn asignar_skills_libres() {
+    let mut s = Srv::nuevo("");
+    let ui = s.ui;
+    s.w.users[ui as usize].stats.skill_pts = 10;
+    s.skill(skill::MAGIA, 98);
+    let mut p = [0u8; 27];
+    p[(skill::PESCA - 1) as usize] = 5;
+    p[(skill::MAGIA - 1) as usize] = 4; // 98 + 4: se recorta a 100 y devuelve 2.
+    s.enviar(&ClientPacket::ModifySkills { points: p });
+    let u = s.u();
+    assert_eq!(u.stats.user_skills[(skill::PESCA - 1) as usize], 5);
+    assert_eq!(u.stats.user_skills[(skill::MAGIA - 1) as usize], 100);
+    assert_eq!(u.stats.skill_pts, 3);
+
+    // Más de los que tiene: no asigna nada (el VB6 además corta la conexión).
+    let mut p = [0u8; 27];
+    p[(skill::TALAR - 1) as usize] = 4;
+    s.enviar(&ClientPacket::ModifySkills { points: p });
+    assert_eq!(s.w.users[ui as usize].stats.user_skills[(skill::TALAR - 1) as usize], 0);
+}
+
+/// Fiel al VB6 (`montar_navegar_v09 = false`): la montura no pide skill, se sigue montado en el
+/// barco y en un dungeon se monta.
+#[test]
+fn montar_y_navegar_como_el_vb6() {
+    let mut s = Srv::nuevo("montar_navegar_v09 = false\n");
+    let (m, x, y) = costa(&s);
+    s.ir(m, x, y);
+    s.skill(skill::NAVEGACION, 100);
+    s.skill(skill::EQUITACION, 0);
+    s.dar(&[(MONTURA_ALTOS, 1), (BARCA, 1)]);
+    s.usar(1);
+    assert_eq!(s.u().flags.montando, 1, "el VB6 no lee MinSkill de las monturas");
+    s.usar(2);
+    assert_eq!(s.u().flags.navegando, 1);
+    assert_eq!(s.u().flags.montando, 1);
+}
+
+// ------------------------------------------------------------------ D-250 Portal planar
+
+const HECHIZO_PORTAL: i16 = 53;
+const OBJ_PORTAL: i16 = 672;
+
+impl Srv {
+    /// Deja al personaje listo para lanzar el hechizo `h` desde la casilla 1.
+    fn mago(&mut self, h: i16) {
+        let u = &mut self.w.users[self.ui as usize];
+        u.stats.user_hechizos[0] = h;
+        u.stats.max_man = 5000;
+        u.stats.min_man = 5000;
+        u.stats.elv = 40;
+        u.flags.modo_combate = true;
+        u.flags.hambre = 0;
+        u.flags.sed = 0;
+        self.skill(skill::MAGIA, 100);
+    }
+
+    fn lanzar_en(&mut self, x: i16, y: i16) -> Vec<ServerPacket> {
+        self.listo();
+        self.enviar(&ClientPacket::CastSpell { spell: 1 });
+        self.listo();
+        self.enviar(&ClientPacket::WorkLeftClick { x: x as u8, y: y as u8, skill: skill::MAGIA })
+    }
+}
+
+#[test]
+fn portal_planar_lleva_a_intermundia() {
+    let mut s = Srv::nuevo("");
+    let sp = s.w.data.spells.get(HECHIZO_PORTAL as i32).unwrap().clone();
+    assert_eq!((sp.tipo, sp.teleport_map, sp.teleport_x, sp.teleport_y), (5, 49, 50, 50));
+    assert!(s.w.legal_pos(49, 50, 50, false, true).unwrap(), "Intermundia (49,50,50) no es pisable");
+    s.mago(HECHIZO_PORTAL);
+
+    // En zona segura no se puede.
+    let (ms, xs, ys) = (1..=s.w.num_maps())
+        .find_map(|m| {
+            (20..80).find_map(|y| {
+                (20..80).find_map(|x| {
+                    let ok = |x| {
+                        s.w.legal_pos(m, x, y, false, true).unwrap_or(false) && s.w.tile(m, x, y).unwrap().trigger == 4
+                    };
+                    (ok(x) && ok(x + 1)).then_some((m, x, y))
+                })
+            })
+        })
+        .unwrap();
+    s.ir(ms, xs, ys);
+    let v = s.lanzar_en(xs + 1, ys);
+    assert!(dice(&v, "No puedes crear un portal"), "{:?}", mensajes(&v));
+    assert_eq!(s.u().stats.min_man, 5000);
+
+    let (m, x, y) = s.buscar(|w, m, x, y| tierra(w, m, x, y) && tierra(w, m, x + 1, y) && tierra(w, m, x + 2, y));
+    s.ir(m, x, y);
+    let v = s.lanzar_en(x + 1, y);
+    assert_eq!(s.u().stats.min_man, 5000 - 2100, "{:?}", mensajes(&v));
+    assert_eq!(s.w.portales.len(), 1);
+    // Uno a la vez.
+    let v = s.lanzar_en(x + 2, y);
+    assert!(dice(&v, "Debes esperar"), "{:?}", mensajes(&v));
+    assert_eq!(s.w.portales.len(), 1);
+
+    for _ in 0..4 {
+        s.w.pasar_segundo();
+    }
+    assert_eq!(s.w.tile(m, x + 1, y).unwrap().tile_exit.map, 0, "abre antes de los 5 s");
+    s.w.pasar_segundo();
+    let t = s.w.tile(m, x + 1, y).unwrap();
+    assert_eq!((t.tile_exit.map, t.tile_exit.x, t.tile_exit.y), (49, 50, 50));
+    assert_eq!(t.obj_info.obj_index, OBJ_PORTAL);
+    s.drain();
+
+    // Pisarlo lleva a Intermundia.
+    s.caminar(heading::EAST);
+    s.w.game_timer_user(s.ui).unwrap(); // las salidas se revisan en el GameTimer, como el VB6
+    assert_eq!(s.pos(), (49, 50, 50));
+
+    // A los 15 s se cierra.
+    for _ in 5..15 {
+        s.w.pasar_segundo();
+    }
+    let t = s.w.tile(m, x + 1, y).unwrap();
+    assert_eq!(t.tile_exit.map, 0);
+    assert_eq!(t.obj_info.obj_index, 0);
+    assert!(s.w.portales.is_empty());
+}
+
+#[test]
+fn portal_planar_se_cancela_si_el_mago_se_va() {
+    let mut s = Srv::nuevo("");
+    s.mago(HECHIZO_PORTAL);
+    let (m, x, y) = s.buscar(|w, m, x, y| tierra(w, m, x, y) && tierra(w, m, x + 1, y));
+    s.ir(m, x, y);
+    s.lanzar_en(x + 1, y);
+    assert_eq!(s.w.portales.len(), 1);
+    // Se va del mapa antes de que abra.
+    let (m2, x2, y2) = s.buscar(|w, m2, x, y| m2 != m && tierra(w, m2, x, y));
+    s.ir(m2, x2, y2);
+    for _ in 0..5 {
+        s.w.pasar_segundo();
+    }
+    assert!(s.w.portales.is_empty());
+    assert_eq!(s.w.tile(m, x + 1, y).unwrap().tile_exit.map, 0);
+}
+
+/// Fiel al VB6 (`portal_planar = false`): el `Tipo=5` no hace nada y no cobra.
+#[test]
+fn portal_planar_apagado() {
+    let mut s = Srv::nuevo("portal_planar = false\n");
+    s.mago(HECHIZO_PORTAL);
+    let (m, x, y) = s.buscar(|w, m, x, y| tierra(w, m, x, y) && tierra(w, m, x + 1, y));
+    s.ir(m, x, y);
+    s.lanzar_en(x + 1, y);
+    assert_eq!(s.u().stats.min_man, 5000);
+    assert!(s.w.portales.is_empty());
+}
+
+// ------------------------------------------------------------------ D-251 EfectoMagico
+
+const ANILLO_GUERRERO_20: i16 = 734; // EfectoMagico=3, QueSkill=5, CuantoAumento=20
+const BOTAS_CELERIDAD: i16 = 752; // EfectoMagico=2, QueAtributo=2, CuantoAumento=10
+const BRAZALETE_OGRO: i16 = 707; // EfectoMagico=6, CuantoAumento=30
+const BACULO_HECHICERO: i16 = 1181; // EfectoMagico=14, CuantoAumento=10
+const AMULETO_SILENCIO: i16 = 755; // EfectoMagico=16
+
+#[test]
+fn anillos_suman_skill_y_atributo() {
+    let mut s = Srv::nuevo("");
+    let ui = s.ui;
+    s.w.users[ui as usize].stats.elv = 40;
+    let d = s.w.obj(ANILLO_GUERRERO_20).unwrap().clone();
+    assert_eq!((d.efecto_magico, d.que_skill, d.cuanto_aumento), (3, 5, 20));
+    let sk = |s: &Srv| s.u().stats.user_skills[(skill::ARROJADIZAS - 1) as usize];
+
+    // Skill.
+    s.skill(skill::ARROJADIZAS, 30);
+    s.dar(&[(ANILLO_GUERRERO_20, 1), (BOTAS_CELERIDAD, 1)]);
+    s.equipar(1);
+    assert_eq!(s.u().invent.anillo_eqp_obj_index, ANILLO_GUERRERO_20);
+    assert_eq!(sk(&s), 50);
+    s.equipar(1); // de nuevo: lo quita
+    assert_eq!(s.u().invent.anillo_eqp_obj_index, 0);
+    assert_eq!(sk(&s), 30);
+
+    // Repartir skills con el anillo puesto: el tope de 100 no cuenta el bonus.
+    s.skill(skill::ARROJADIZAS, 95);
+    s.equipar(1);
+    assert_eq!(sk(&s), 115);
+    s.w.users[ui as usize].stats.skill_pts = 10;
+    let mut p = [0u8; 27];
+    p[(skill::ARROJADIZAS - 1) as usize] = 10;
+    s.enviar(&ClientPacket::ModifySkills { points: p });
+    assert_eq!(sk(&s), 120);
+    assert_eq!(s.u().stats.skill_pts, 5);
+    s.equipar(1);
+    assert_eq!(sk(&s), 100);
+
+    // Atributo (Agilidad), también en la copia que restauran las pociones.
+    let ag = s.u().stats.user_atributos[1];
+    let bk = s.u().stats.user_atributos_backup[1];
+    let v = s.equipar(2);
+    assert_eq!(s.u().invent.anillo_eqp_obj_index, BOTAS_CELERIDAD, "{:?}", mensajes(&v));
+    assert_eq!(s.u().stats.user_atributos[1], ag + 10);
+    assert_eq!(s.u().stats.user_atributos_backup[1], bk + 10);
+    assert!(hay(&v, |p| matches!(p, ServerPacket::Agilidad { .. })));
+    // Cambiar de anillo saca el bonus del anterior.
+    s.equipar(1);
+    assert_eq!(s.u().stats.user_atributos[1], ag);
+    assert_eq!(sk(&s), 120);
+    s.equipar(1);
+
+    // Al morir se desequipa y se va el bonus.
+    s.equipar(2);
+    s.w.users[ui as usize].stats.min_hp = 0;
+    s.w.user_die(ui);
+    assert_eq!(s.u().stats.user_atributos[1], ag);
+}
+
+#[test]
+fn efectos_magicos_de_combate() {
+    let mut s = Srv::nuevo("");
+    let ui = s.ui;
+    s.w.users[ui as usize].stats.elv = 40;
+    s.w.users[ui as usize].clase = ao_data::consts::class::MAGO as i32;
+    s.dar(&[(BRAZALETE_OGRO, 1), (BACULO_HECHICERO, 1), (AMULETO_SILENCIO, 1)]);
+    let ni = (1..=s.w.last_npc).find(|&i| s.w.npcs[i as usize].flags.npc_active).unwrap();
+    assert_eq!(s.w.golpe_magico_vs_npc(ui, ni), 0);
+    s.equipar(1);
+    assert_eq!(s.w.golpe_magico_vs_npc(ui, ni), 30);
+    assert_eq!(s.w.golpe_magico_vs_npc(ui, 0), 0, "sólo contra NPC");
+    assert_eq!(s.w.dano_magico_arma(ui), 0);
+    let v = s.equipar(2);
+    assert_eq!(s.u().invent.weapon_eqp_obj_index, BACULO_HECHICERO, "{:?}", mensajes(&v));
+    assert_eq!(s.w.dano_magico_arma(ui), 10);
+    assert!(!s.w.anillo_de_silencio(ui));
+    s.equipar(3);
+    assert!(s.w.anillo_de_silencio(ui));
+}
+
+/// Fiel al VB6 (`efecto_magico = false`): los anillos no suman nada.
+#[test]
+fn efecto_magico_apagado() {
+    let mut s = Srv::nuevo("efecto_magico = false\n");
+    s.w.users[s.ui as usize].stats.elv = 40;
+    s.skill(skill::ARROJADIZAS, 30);
+    s.w.users[s.ui as usize].clase = ao_data::consts::class::MAGO as i32;
+    s.dar(&[(ANILLO_GUERRERO_20, 1), (BACULO_HECHICERO, 1)]);
+    s.equipar(1);
+    assert_eq!(s.u().stats.user_skills[(skill::ARROJADIZAS - 1) as usize], 30);
+    s.equipar(2);
+    assert_eq!(s.w.dano_magico_arma(s.ui), 0);
+}

@@ -1,0 +1,254 @@
+//! Descarga contra un servidor HTTP falso que corta las conexiones a mitad: se reanuda con
+//! `Range` sin volver a bajar lo que ya estaba.
+
+use ao_update::manifiesto::{self, Archivo, Contenido, FORMATO};
+use ao_update::{Opciones, Resultado, SigningKey};
+use std::collections::HashMap;
+use std::io::{BufRead, BufReader, Write};
+use std::net::TcpListener;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex};
+use std::time::Duration;
+
+fn tmp(n: &str) -> PathBuf {
+    let d = std::env::temp_dir().join(format!("ao-update-it-{n}-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&d);
+    std::fs::create_dir_all(&d).unwrap();
+    d
+}
+
+/// Servidor falso: `archivos` por ruta; corta cada respuesta de `objetos/` después de
+/// `corte` bytes de cuerpo (las primeras `cortes` veces). Registra los `Range` pedidos.
+struct Falso {
+    addr: String,
+    rangos: Arc<Mutex<Vec<String>>>,
+}
+
+fn falso(archivos: HashMap<String, Vec<u8>>, corte: usize, cortes: usize) -> Falso {
+    let l = TcpListener::bind("127.0.0.1:0").unwrap();
+    let addr = l.local_addr().unwrap().to_string();
+    let rangos = Arc::new(Mutex::new(Vec::new()));
+    let r2 = rangos.clone();
+    let restantes = Arc::new(Mutex::new(cortes));
+    std::thread::spawn(move || {
+        for s in l.incoming() {
+            let Ok(mut s) = s else { continue };
+            let archivos = archivos.clone();
+            let rangos = r2.clone();
+            let restantes = restantes.clone();
+            std::thread::spawn(move || {
+                let mut rd = BufReader::new(s.try_clone().unwrap());
+                loop {
+                    let mut linea = String::new();
+                    if rd.read_line(&mut linea).unwrap_or(0) == 0 {
+                        return;
+                    }
+                    let ruta = linea
+                        .split(' ')
+                        .nth(1)
+                        .unwrap_or("/")
+                        .trim_start_matches('/')
+                        .to_string();
+                    let mut desde = 0usize;
+                    loop {
+                        let mut h = String::new();
+                        rd.read_line(&mut h).unwrap();
+                        if h.trim().is_empty() {
+                            break;
+                        }
+                        if let Some(v) = h.strip_prefix("Range: bytes=") {
+                            rangos.lock().unwrap().push(format!("{ruta} {}", v.trim()));
+                            desde = v.trim().trim_end_matches('-').parse().unwrap();
+                        }
+                    }
+                    let Some(datos) = archivos.get(&ruta) else {
+                        let _ = s.write_all(b"HTTP/1.1 404 Not Found\r\nContent-Length: 0\r\n\r\n");
+                        continue;
+                    };
+                    let cuerpo = &datos[desde..];
+                    let estado = if desde > 0 {
+                        format!(
+                            "206 Partial Content\r\nContent-Range: bytes {desde}-{}/{}",
+                            datos.len() - 1,
+                            datos.len()
+                        )
+                    } else {
+                        "200 OK".to_string()
+                    };
+                    let cab = format!(
+                        "HTTP/1.1 {estado}\r\nContent-Length: {}\r\n\r\n",
+                        cuerpo.len()
+                    );
+                    s.write_all(cab.as_bytes()).unwrap();
+                    let cortar = ruta.starts_with("objetos/") && {
+                        let mut r = restantes.lock().unwrap();
+                        if *r > 0 {
+                            *r -= 1;
+                            true
+                        } else {
+                            false
+                        }
+                    };
+                    if cortar {
+                        let _ = s.write_all(&cuerpo[..corte.min(cuerpo.len())]);
+                        let _ = s.flush();
+                        let _ = s.shutdown(std::net::Shutdown::Both);
+                        return;
+                    }
+                    let _ = s.write_all(cuerpo);
+                }
+            });
+        }
+    });
+    Falso { addr, rangos }
+}
+
+fn publicar(sk: &SigningKey, version: u64, archivos: &[(&str, &[u8])]) -> HashMap<String, Vec<u8>> {
+    let mut m = HashMap::new();
+    let mut lista = Vec::new();
+    for (ruta, datos) in archivos {
+        let sha = ao_update::sha256_bytes(datos);
+        m.insert(format!("objetos/{sha}"), datos.to_vec());
+        lista.push(Archivo {
+            ruta: ruta.to_string(),
+            tamano: datos.len() as u64,
+            sha256: sha,
+        });
+    }
+    lista.sort_by(|a, b| a.ruta.cmp(&b.ruta));
+    let c = Contenido {
+        formato: FORMATO,
+        version,
+        version_texto: format!("v{version}"),
+        fecha: "2026-12-11T00:00:00Z".into(),
+        ejecutable: None,
+        archivos: lista,
+    };
+    m.insert(
+        "manifiesto.json".into(),
+        manifiesto::firmar(&c, sk).unwrap(),
+    );
+    m
+}
+
+#[test]
+fn reanuda_descargas_cortadas() {
+    let sk = SigningKey::from_bytes(&[1u8; 32]);
+    let grande: Vec<u8> = (0..500_000u32).map(|i| (i % 253) as u8).collect();
+    let archivos = publicar(
+        &sk,
+        5,
+        &[("Graficos/g.bmp", &grande), ("Init/x.ind", b"chico")],
+    );
+    // Cada corte deja pasar 100 000 bytes: hacen falta varias reanudaciones.
+    let f = falso(archivos, 100_000, 4);
+    let dir = tmp("reanuda");
+    let mut opc = Opciones::para_carpeta(f.addr.clone(), &dir, sk.verifying_key().to_bytes());
+    opc.reintentos = 2; // menos que los cortes: las descargas que avanzan no gastan intentos
+    opc.espera_reintento = Duration::from_millis(10);
+    let mut maximo = 0.0f32;
+    let r = ao_update::actualizar(&opc, &mut |p| {
+        if p.fase == ao_update::Fase::Descargando {
+            maximo = maximo.max(p.fraccion());
+        }
+    });
+    assert!(
+        matches!(r, Resultado::Actualizado { version: 5, .. }),
+        "{r:?}"
+    );
+    assert_eq!(std::fs::read(dir.join("Graficos/g.bmp")).unwrap(), grande);
+    assert_eq!(std::fs::read(dir.join("Init/x.ind")).unwrap(), b"chico");
+    assert_eq!(maximo, 1.0);
+    let rangos = f.rangos.lock().unwrap().clone();
+    let sha = ao_update::sha256_bytes(&grande);
+    assert!(
+        rangos.contains(&format!("objetos/{sha} 100000-"))
+            && rangos.contains(&format!("objetos/{sha} 200000-")),
+        "rangos: {rangos:?}"
+    );
+    assert!(!dir.join(ao_update::DIR_PARCHE).exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn versiones() {
+    let sk = SigningKey::from_bytes(&[2u8; 32]);
+    let f = falso(publicar(&sk, 3, &[("a.txt", b"a")]), 0, 0);
+    let dir = tmp("versiones");
+    let opc = Opciones::para_carpeta(f.addr.clone(), &dir, sk.verifying_key().to_bytes());
+    let v = |n: u64| ao_update::VersionLocal {
+        version: n,
+        version_texto: String::new(),
+    };
+    // Instalación descomprimida de un ZIP con los mismos archivos pero sin versión: no baja nada
+    // y queda marcada.
+    std::fs::write(dir.join("a.txt"), b"a").unwrap();
+    let r = ao_update::actualizar(&opc, &mut |_| {});
+    assert!(
+        matches!(
+            r,
+            Resultado::Actualizado {
+                version: 3,
+                reiniciar: false,
+                ..
+            }
+        ),
+        "{r:?}"
+    );
+    assert!(f.rangos.lock().unwrap().is_empty());
+    assert_eq!(
+        ao_update::actualizar(&opc, &mut |_| {}),
+        Resultado::AlDia { version: 3 }
+    );
+    // El servidor publica una versión más vieja que la local: no se baja de versión.
+    ao_update::guardar_version(&dir, &v(9)).unwrap();
+    std::fs::write(dir.join("a.txt"), b"modificado").unwrap();
+    let r = ao_update::actualizar(&opc, &mut |_| {});
+    assert!(
+        matches!(r, Resultado::Fallo(ref m) if m.contains("más vieja")),
+        "{r:?}"
+    );
+    assert_eq!(std::fs::read(dir.join("a.txt")).unwrap(), b"modificado");
+    // Sin clave: no se intenta nada.
+    let mut sin = opc.clone();
+    sin.clave_publica = None;
+    assert!(matches!(
+        ao_update::actualizar(&sin, &mut |_| {}),
+        Resultado::Fallo(_)
+    ));
+    // Servidor sin manifiesto.
+    let vacio = falso(HashMap::new(), 0, 0);
+    let opc2 = Opciones::para_carpeta(vacio.addr.clone(), &dir, sk.verifying_key().to_bytes());
+    assert_eq!(
+        ao_update::actualizar(&opc2, &mut |_| {}),
+        Resultado::SinActualizaciones
+    );
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+#[test]
+fn tarea_en_segundo_plano() {
+    let sk = SigningKey::from_bytes(&[3u8; 32]);
+    let f = falso(publicar(&sk, 1, &[("b.txt", b"bbb")]), 0, 0);
+    let dir = tmp("tarea");
+    let t = ao_update::Tarea::iniciar(Opciones::para_carpeta(
+        f.addr.clone(),
+        &dir,
+        sk.verifying_key().to_bytes(),
+    ));
+    let mut r = None;
+    for _ in 0..500 {
+        let _ = t.progreso(); // lo que dibujaría la barra
+        r = t.resultado();
+        if r.is_some() {
+            break;
+        }
+        std::thread::sleep(Duration::from_millis(10));
+    }
+    assert!(
+        matches!(r, Some(Resultado::Actualizado { version: 1, .. })),
+        "{r:?}"
+    );
+    assert_eq!(std::fs::read(dir.join("b.txt")).unwrap(), b"bbb");
+    let _ = std::fs::remove_dir_all(&dir);
+}
