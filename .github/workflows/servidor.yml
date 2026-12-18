@@ -176,6 +176,8 @@ jobs:
           sparse-checkout: |
             server-rs
             Servidor
+            Cliente/Init
+            Cliente/Graficos
             datos-editados
             docs-migracion
             cliente-editado
