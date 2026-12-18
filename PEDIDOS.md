@@ -80,11 +80,12 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-85 | Vendedor de caballos con túnicas y gorros | Eran casillas viejas de la tienda grande anterior en el cliente nuevo | 🔄 hecho (C-208), sale con la próxima tanda |
 | P-86 | Macros de pociones dejan de andar al terminarse la pila | Usar otra casilla con el mismo objeto sin reasignar el macro | 🔄 hecho (C-209), sale con la próxima tanda |
 | P-87 | ¿Báculo del mago contra dragones? | Hoy no hay: solo la Espada Matadragones. Propuesta: Báculo Matadragones (hechizos x1,5 contra dragones) | ⏸️ |
-| P-88 | Textos de golpes, daño y hechizos con animación | Que aparezcan suave, subiendo desde abajo, en vez de aparecer de golpe (daño, golpes, palabras mágicas, avisos sobre la cabeza) | 🔄 |
-| P-89 | Tiempo de parálisis sobre las criaturas | Mostrar sobre cada criatura paralizada o inmovilizada cuánto le queda | 🔄 |
-| P-90 | Chat y combate a la vez | Pestaña "Todo" que junte chat, combate y el resto en una sola vista (y que sea la de fábrica) | 🔄 |
-| P-91 | Demasiados mensajes en la consola | Revisar los mensajes repetitivos o innecesarios; agruparlos, acortarlos o dejar elegir cuáles ver | 🔄 |
-| P-92 | Pociones, hechizos y golpes más rápidos | Pociones cada 0,25 s (antes 0,3); hechizos 1,4 → 1,3 s y golpes 1,5 → 1,4 s; el cliente nuevo con los mismos tiempos | 🔄 |
+| P-88 | Textos de golpes, daño y hechizos con animación | Que aparezcan suave, subiendo desde abajo, en vez de aparecer de golpe (daño, golpes, palabras mágicas, avisos sobre la cabeza) | 🔄 hecho (animación de textos, opción en Opciones), sale con la próxima tanda |
+| P-89 | Tiempo de parálisis sobre las criaturas | Mostrar sobre cada criatura paralizada o inmovilizada cuánto le queda | 🔄 hecho (D-454, contador sobre la criatura), sale con la próxima tanda |
+| P-90 | Chat y combate a la vez | Pestaña "Todo" que junte chat, combate y el resto en una sola vista (y que sea la de fábrica) | ⬜ para la semana que viene (el agente quedó cortado por el límite de uso) |
+| P-91 | Demasiados mensajes en la consola | Revisar los mensajes repetitivos o innecesarios; agruparlos, acortarlos o dejar elegir cuáles ver | ⬜ para la semana que viene (el agente quedó cortado por el límite de uso) |
+| P-92 | Pociones, hechizos y golpes más rápidos | Pociones cada 0,25 s (antes 0,3); hechizos 1,4 → 1,3 s y golpes 1,5 → 1,4 s; el cliente nuevo con los mismos tiempos | ⬜ para la semana que viene, junto con P-93 (el agente quedó cortado por el límite de uso) |
+| P-93 | Tiempos distintos por clase | El dueño: "El mago creo que suele tener 1.025, dependiendo la clase y varían muy poco". Multiplicador leve por clase para golpe y hechizo (mago ~1,025), detrás de una opción `[compat]` | ⬜ para la semana que viene |
 | P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
 
 ## Mundo

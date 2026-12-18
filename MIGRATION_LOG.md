@@ -5260,6 +5260,23 @@ los había sacado del de Mago diciendo que "siguen en las armerías", pero sólo
   `el_escalon_nuevo_libera_los_lugares_repetidos` pasan a `subir_de_escalon_no_borra_el_anterior`
   y `con_el_libro_lleno_el_escalon_nuevo_ocupa_el_lugar_de_uno_viejo`.
 
+**P-43 — Hechizos de Paladín 90 y 91** (el dueño decidió venderlos, X-07). Estaban
+deshabilitados (9999 de maná, "Hechizo deshabilitado temporalmente"): el 90 sin efecto y el 91
+con `CreaTipo`, que el servidor no implementa. Se habilitan con claves que el servidor ya lee
+(`datos-editados/Dat/Hechizos.dat`; no se tocaron las líneas `WAV=`):
+- 90 **Prevención del mal** (nivel 20): `Tipo=1`, `Target=1`, agilidad +10 y defensa +15
+  temporal (`SubeTipo=3`, D-261, como el Cobijo del Bardo pero menor); 120 de maná, 60 de
+  energía, skill 50.
+- 91 **Arma mágica** (nivel 35): `Tipo=1`, `Target=1`, fuerza +15 (más daño con el arma); 180 de
+  maná, 80 de energía, skill 70.
+- Pergaminos 1106 y 1107 (ya existían, `CP=PALADIN`): `MinELV` 20 y 35 y precio 300.000 y
+  1.000.000 (entre Golpe de luz 35.000 al 16, Luz justiciera 450.000 al 25 y Juicio del cruzado
+  1.000.000 al 35); a la venta en "Hechizos de Paladín" (NPC 156, 9 → 11 objetos).
+- Pruebas: `hechizos_en_venta.rs` `los_hechizos_de_paladin_90_y_91_se_venden` (vendedor, nivel,
+  sólo Paladín, maná y efecto) y los dos entran en
+  `cada_pergamino_en_venta_se_aprende_y_aparece_en_el_libro`; `hechizos_por_clase.rs` ya no los
+  saltea (`SIN_EFECTO` queda con el 79) y prueba que cobran y hacen efecto.
+
 ## C-207 — Rojo sólo lo que de verdad no se puede usar (P-72)
 
 El dueño: *"Todos los ítems, tanto en magia como equipación me aparecen en rojo, como si no
@@ -5289,3 +5306,454 @@ entera (pergaminos, armas, ropa) salía roja. La bóveda, al revés, nunca pinta
   Placas Completas de altos (195) y de bajos (243), la Cota de Mallas (Mujer) (499), la Espada
   Larga (2) y el Báculo de Cristal (1611) con Mago, Guerrero y Nigromante, Humano y Enano, hombre
   y mujer, y que sin clase ni raza nada sale en rojo.
+
+## D-452 — No se cierra una puerta con alguien parado en ella (`[compat] puerta_no_cierra_ocupada`)
+
+`AccionParaPuerta` (Acciones.bas:296) cierra la puerta sin mirar si hay alguien en sus dos
+baldosas (x, y) y (x-1, y): el personaje queda sobre una baldosa bloqueada y, como el
+movimiento solo revisa el destino, sale igual. El dueño lo reportó como error. Con la opción
+(prendida por defecto) cerrar falla con "No podés cerrar la puerta: hay alguien en el medio."
+si hay un usuario o una criatura en cualquiera de las dos baldosas; abrir no cambia. Apagada,
+como el VB6. Prueba: `oficios::no_se_cierra_la_puerta_con_alguien_adentro`.
+
+## D-450 — Nivel máximo 60 e inframundo 50–60 (`[compat] nivel_maximo_60`, P-78, P-50, M-42)
+
+Decisión del dueño: *"De 50-60 sería lo ideal, de 50 a 60 no recibís mejoras de stats, sino que
+cuando enfrentás a alguien de menor nivel tenés un extra en defensa y daño, muy leve por cada
+nivel que le lleves de diferencia."* Opción `[compat] nivel_maximo_60` (prendida por defecto en
+`server.toml`; `GameOptions` la deja apagada = VB6, tope 50).
+
+- **Tope**: `World::nivel_maximo()` (60 con la opción; `STAT_MAXELV` sigue en 50 = VB6). Lo usan
+  `CheckUserLevel` y `/MOD LEVEL` ("No puedes tener un nivel superior a 60."; con la opción
+  `/MOD LEVEL` también pone el ELU del nivel nuevo, el VB6 no lo recalcula). El paquete `Beta`
+  sigue llevando a 50. Nivel, experiencia y ELU ya viajaban como Byte/Long y el charfile guarda
+  `ELV` como número: no cambia nada del protocolo ni del archivo.
+- **Curva 51–60**: sigue el × 1,25 de los niveles 41–49 (`nuevo_elu(elv, elu, nivel_max)`, mismo
+  `CLng` del VB6) y en el 60 el ELU pasa a 0 ("¡Nivel máximo!" en el cliente). Experiencia para
+  pasar de cada nivel al siguiente: 50 → 51 **158.516.289**; 51 → 52 198.145.361; 52 → 53
+  247.681.701; 53 → 54 309.602.126; 54 → 55 387.002.658; 55 → 56 483.753.322; 56 → 57
+  604.691.652; 57 → 58 755.864.565; 58 → 59 944.830.706; 59 → 60 **1.181.038.382**. Del 1 al 50
+  hacen falta 637.822.558 en total; del 50 al 60, 5.271.126.762 (8,3 veces todo lo anterior).
+  Con las criaturas nuevas del inframundo (experiencia × 1,25 por nivel, igual que el ELU) son
+  unas 6.300 criaturas de su nivel por nivel, como del 49 al 50. **Para ajustar**: el factor del
+  51 en adelante está en `nuevo_elu` (rama `else`).
+- **Tope de experiencia**: el `MAXEXP` del VB6 (199.999.999) no deja pasar del 51; con la opción es
+  `MAXEXP_60` = 2.000.000.000 (`World::max_exp()`, en todos los lugares que topeaban).
+- **Personajes que ya están en 50**: el VB6 los dejó con ELU 0; `reparar_elu` (al entrar y al
+  empezar `CheckUserLevel`) les pone el ELU del 50 para que no suban de golpe al 60.
+- **Del 51 al 60 no se gana nada**: ni vida, maná, energía, golpe ni skillpoints (sólo el aviso
+  "Llegaste al nivel N. Desde el 50 subir no da vida, maná, energía, golpe ni skillpoints…").
+  Si se sube del 49 al 51 de una vez se cobran los 5 skillpoints del 50. En el 60 sigue el ciclo
+  (skillpoints pendientes y `UpdateUserStats`) en vez del `Exit Sub` del VB6 (R-034).
+- **Fórmulas con nivel** (`World::nivel_formulas`: del 51 al 60 cuenta 50):
+  - `PoderEvasion` y `PoderAtaque` (armas, proyectiles, arrojadizas, artes marciales:
+    `2,5 × (ELV − 12)`): 50.
+  - Daño y curación de hechizos (`dano_mas_nivel`: +3 × ELV % curar y dañar NPCs, +2 × ELV % dañar
+    usuarios): 50.
+  - Vida que pierde el que resucita (`MinHP × (1 − ELV × 0,015)`, nivel del resucitado): 50.
+  - Probabilidad de paralizar con nudillos (`0,66 × ELV`, D-411): 50.
+  - Poción azul tipo 4 (`ELV \ 2 + 40 / ELV`): 50.
+  - Vida mínima por nivel (D-067) y Constitución mínima (D-076) al entrar: 50 (si no, le
+    "devolverían" vida por los niveles 51–60).
+  - Tope de skills (`level_skill`) y probabilidad de subirlas: ya usaban `min(ELV, 50)`: 100.
+  - **Quedan con el nivel real** (no son stats): requisitos de nivel (`MinELV` de objetos,
+    facciones, clanes, quests, torneos, subastas, correo, etc.: siempre "nivel N o más"), los 10
+    niveles de diferencia de `ContarMuerte`, la experiencia por matar a un usuario (`ELV × 2`), el
+    reparto de experiencia de la party (`ELV ^ exponente`, para que las sumas de la party sigan
+    cerrando) y la pena de muerte en party, y la partícula de nivel (ya tenía casos 57/59/60).
+  - No hay fórmula de experiencia de NPCs por diferencia de nivel (`CalcularDarExp` es por daño).
+- **Ventaja PvP** (sólo entre usuarios; criaturas y mascotas no): el de más nivel pega
+  `ventaja_nivel_pct` % más y recibe ese % menos **por nivel de diferencia contando sólo los
+  niveles por encima del 50**, con tope `ventaja_nivel_tope` %. Por defecto **1 % por nivel, tope
+  10 %**: 55 contra 50 → +5 % / −5 %; 60 contra 45 → 10 %; 52 contra 51 → 1 %; 50 contra 30 → 0.
+  Se aplica al final de la fórmula de siempre (después de armadura, barco, montura y defensa de
+  hechizo en golpes y flechas, `UserDañoUser`; después de la defensa mágica y la resistencia en
+  hechizos, `HechizoPropUsuario`), redondeando y sin bajar de 1 un daño positivo. Se ajusta en
+  `server.toml`: `ventaja_nivel_pct` y `ventaja_nivel_tope` en `[compat]` (`0` la apaga).
+- **Inframundo 50–60** (PLAN-MUNDO M-42, ver el detalle allí): cada criatura hostil de 746 y
+  761–833 cambió de número en su misma casilla (70 mapas en `datos-editados/Maps`) por una de la
+  escalera de un tipo por nivel, mezclando en cada mapa su nivel con el de arriba y el de abajo.
+  Campos por pasos hasta la ciudad (Avanzadas, Ruinas Caóticas): 1 → 50, 2 → 51, 3 → 53, 4 → 55,
+  5 → 56, 6 → 57; Umbral Negro 54; Panteón 56 → 58 → Panteón Inferior 59 con un Rey Dragón; Castillo Maldito 57 → 58 → 59 → Salón
+  Principal 60 con el Draco; Atrio Arcano 55 → 56 → 57 → 58 → Santuario de Éter 60 con Garveloth.
+  `NPCs.dat` (sólo vida, golpe, defensa, ataque, evasión, experiencia y oro de los tipos del
+  inframundo, que no aparecen en ningún otro mapa): vida y golpe escalados juntos hasta el nivel
+  que estima `inventario_mundo.py` (VidaMáx × GolpeMáx; × 2,1 cada 5 niveles), ataque/evasión/
+  defensa +3 % por nivel subido, **experiencia `25.000 × 1,25^(nivel − 50)`** (los Hechiceros del
+  50 ya daban 25.000, los Dark del 55 80.000 y los Golems del 60 250.000) y **oro `40.000 ×
+  1,05^(nivel − 50)`**; los jefes × 3.
+
+  | nivel | NPC | vida | golpe | exp | oro |
+  |---|---|---|---|---|---|
+  | 50 | 610/611/612 Hechiceros | 28.000 | 200–300 | 25.000 | 40.000 (era 65.000) |
+  | 51 | 596 Demonio Ryghar | 40.000 | 150–250 | 31.000 (era 80.000) | 42.000 |
+  | 52 | 619 Asolador de la Muerte | 40.500 | 275–280 | 39.000 | 44.100 |
+  | 53 | 559 Dark XoGo | 38.500 | 45–340 | 49.000 | 46.300 |
+  | 54 | 613 Profeta Arcano | 55.000 | 185–275 | 61.000 | 48.600 |
+  | 55 | 558 Dark MaRcHaO | 45.000 | 50–400 | 76.500 | 51.100 |
+  | 56 | 615 Guardian | 64.000 | 215–320 | 95.500 | 53.600 |
+  | 57 | 591 Dark Greco | 51.500 | 55–460 | 119.000 | 56.300 |
+  | 57 | 618 Asolador de la Muerte (uno, Senda Ilusoria 831) | 48.500 | 325–485 | 119.000 | 56.300 |
+  | 58 | 620 Vampiro Trasformado | 60.500 | 335–455 | 149.000 | 59.100 (era 999.999) |
+  | 59 | 601 Golem protector del Aire | 72.000 | 360–440 | 186.500 | 62.100 |
+  | 60 | 600 Golem protector del Fuego | 75.000 | 410–495 | 233.000 | 65.200 |
+  | 60 | 617 Castigador | 70.500 | 525 | 233.000 | 65.200 |
+  | 61 | 614 Garveloth (jefe, 833) | 150.000 | 250–300 | 873.000 | 205.200 |
+  | 63 | 547 Draco (jefe, 828) | 120.000 | 400–480 (era 1000–5000) | 1.364.000 | 226.300 |
+  | 87 | 597 Rey Dragón (jefe de grupo, 826; sin cambios) | 350.000 | 3000–6100 | 1.000.000 | 150.000 |
+
+  Salieron de los campos los 10 Rey Dragón (87): queda uno solo, de jefe de grupo, en el fondo del
+  Panteón (826; es el único lugar del mundo donde está, y tira el objeto 1095 de D-265). Salieron
+  del inframundo los Hombres lobo, Arañas Gigantes, Águilas, Quarks, Serpientes y los bichos de
+  superficie de Atrio/Senda/Salón/Antesala; los Dragones Rojos 520 y 527 (35–38, D-266) pasaron a
+  la Mazmorra de Orac 752 (30–40) en lugar de 3 Ogros; el 512 sigue en la Isla Olvidada.
+  `faltantes_imperium::entrenador_y_jefes_sin_colocar_ya_estan_en_el_mundo` ahora espera 520 en
+  752 y 619 en 764.
+- **Cliente nuevo**: el nivel es un Byte y la barra de experiencia ya usaba `Long` y "¡Nivel
+  máximo!" con ELU 0; la guía de clase muestra el nivel real en el título (sus tablas llegan al 50,
+  del 51 al 60 no hay equipo ni hechizos nuevos).
+- **Tests**: `formulas_combate::nivel_60_curva_de_experiencia`,
+  `nivel_60_subir_del_50_no_da_nada` (sin opción el 50 no sube; con opción del 50 al 60 sin
+  cambiar vida/maná/energía/golpe/skillpoints, skills topean en 100, evasión de 60 = la de 50,
+  del 49 al 51 de una vez da 5 skillpoints), `nivel_60_ventaja_pvp` (ejemplos 55/50, 60/45,
+  50/50, al revés, configurable, sin opción = VB6, contra una criatura no cambia, hechizo de un
+  mago 55 contra un 50), `mundo::inframundo_50_a_60_por_zona`.
+
+## D-448 — Sin sonidos repetidos: sonido de 16 bits para el cliente nuevo (`[compat] sonidos_ext`, P-76)
+
+Decisión del dueño (X-03): *"Sí, exceptuando casos puntuales no quiero sonidos repetidos."*
+
+- **Paquete nuevo** `PaqueteExtra::SonidoExt { wave: u16, x, y }` (servidor → cliente, ID 248,
+  sonido integer y x, y bytes, como `PlayWave`). Saludo del cliente nuevo **12**
+  (`VERSION_CLIENTE_NUEVO`, `VERSION_SONIDO_EXT`). El cliente lo toca igual que `PlayWave`
+  (`juego.rs`, `sonar_en`).
+- **Servidor**: `World::play_wave(route, idx, wave: i32, x, y)` (`ao-game/src/sonidos.rs`)
+  reemplaza los `PlayWave` que salen de los datos (`WAV=` de los hechizos, también de
+  familiares, portal y NPCs que lanzan; `SND1..3` de los NPCs al atacar, recibir daño y morir;
+  `SND1` de objetos) y los de las pociones. Para un número de más de 255 manda `SonidoExt` a
+  los clientes nuevos con saludo ≥ 12 y `PlayWave` con el sonido de respaldo
+  (`sonidos::RESPALDO`: el original que reemplaza) al resto, en la misma ruta (`send.rs`:
+  `Datos::PorVersion` elige los bytes por conexión). El VB6 oye exactamente lo de antes.
+  `[compat] sonidos_ext` (prendido por defecto; `GameOptions` lo trae apagado): apagado,
+  todos reciben el respaldo.
+- **Auditoría** (`server-rs/tools/sonidos/auditar.py`, por contenido del archivo: hechizos,
+  NPCs, objetos y sonidos del código). Se repetían, entre otros: 16 hechizos con el 26, 9 con
+  el 27 (y la muerte de los demonios, 98 = 27), 8 con el 16, 8 con el fuego 83/89 (los de luz),
+  7 con el 8 (y la vaca herida), 6 con el 65, 5 con el 56, 4 con el 94; Pregonar la palabra
+  de Dios y Destello divino con el grito de muerte de mujer (72 = 74), Honor del Paladín y
+  Prevención del mal con la daga +20 (69 = 243), Inmovilizar con el trueno de `/LLUVIA` (105),
+  dos hechizos de NPC con el impacto (10), el Bandido atacaba con el sonido de beber, cinco
+  criaturas distintas morían con el sonido de los hechiceros (142), el Cíclope con Furia de
+  Uhkrul, el Hombre lobo con los lobos, el Bardo con Llamado musical, y todas las pociones
+  con el 46. Detalle en `docs-migracion/SONIDOS-NUEVOS.md`.
+- **Casos puntuales que siguen compartiendo** (decisión de esta entrada): el mismo hechizo
+  en otro rango o variante (13 Metamorfosis; Paralizar/Mirada penetrante; Materializar
+  comida/bebida; las dos Bomba mágica, el 97 pasa de 138 a 75 como el 8; Furia de Uhkrul y
+  "Campeón de eventos", su copia); familias de criaturas (dragones con su "Terror Rey Dragón",
+  lobos, zombies, arañas gigantes, serpientes, gallos, murciélagos, ogros, hechiceros, los dos
+  Asoladores, los dos demonios); la misma acción del código en varios lugares y la poción
+  violeta = Curar veneno (D-420).
+- **89 sonidos nuevos** con ElevenLabs (72 hechizos, 6 pociones: amarilla, verde, roja, azul,
+  parálisis y anti-estupidez, y 11 de criaturas), `cliente-editado/WAV/400.wav`..`488.wav`
+  (PCM 16 bits mono 22050 Hz, ~-15 dB medio, 4,8 MB); los copia `ao-publicar graficos-nuevos`
+  como los de D-436. 2544 créditos (20 por segundo pedido); quedan 6504. Prompts, segundos y
+  créditos de cada uno en `server-rs/tools/sonidos/registro_d448.jsonl` (generador
+  `generar.py`, plan `plan_d448.json`).
+- **Datos** (sólo `WAV=` de `Hechizos.dat`, 73 líneas, y `SND1..3` de `NPCs.dat`, 14 líneas;
+  `tools/sonidos/aplicar_datos.py`, idempotente): cada hechizo y criatura apunta a su número
+  nuevo; el Lobo 545 pasa a `SND2=9` como los otros lobos.
+- **Tests**: `ao-protocol` `sonido_ext_ida_y_vuelta`; `ao-game` `sonidos::tests` (tabla de
+  respaldo ordenada y válida); `ao-server/tests/sonidos_unicos.rs`: el cliente nuevo recibe
+  `SonidoExt` y el VB6 y el cliente nuevo 11 un `PlayWave` con el respaldo, sin la opción
+  todos el respaldo, cada número nuevo tiene su `.wav` y respaldo, y **ningún archivo de
+  sonido lo comparten dos hechizos, dos NPCs o un hechizo/NPC y una acción del código fuera de
+  `EXCEPCIONES`**. `ao-recursos` `los_hechizos_tienen_sus_sonidos` acepta `WAV=` de más de 255
+  que estén en `cliente-editado/WAV`.
+
+## D-451 — Puertos y mercaderes: pirata y cartel de Orac, llegadas de los pasajes y nombres (P-79, P-51)
+
+El dueño: *"Igual que los otros, fijate que hay mercaderes y piratas que en algunos mapas están
+apuntando a cualquier lado o tienen nombres erróneos. Revisalo."* Sólo datos (`datos-editados/`)
+y una prueba nueva.
+
+**Qué estaba mal**
+- **Orac (181)**: no había pirata (M-52) y el cartel del puerto (OBJ1142 "Hacia Orac") no se
+  podía leer.
+- **Ningún cartel se leía salvo el de la herrería**: los 73 carteles con texto (ciudades,
+  templos, bancos, cruces, dungeons…) eran `ObjType=20` (mueble) y el doble clic sólo muestra el
+  texto de un `ObjType=8` (`AccionParaCartel`). Pasan a 8 (siguen sin poder levantarse).
+- **Pasajes a Banderbill** (OBJ598, 594, 727, 731, 1012, 1030, 1039, 1048): dejaban en
+  (61, 67, 66), agua a 12 baldosas del pirata; el warp terminaba en la baldosa libre más cercana.
+  Ahora (61, 67, 54), al lado del pirata (68, 54).
+- **Pasajes a Arghâl** (OBJ596, 600, 724, 729, 1010, 1028, 1037, 1046): dejaban en (150, 35, 28),
+  al principio del muelle, a 11 baldosas del pirata. Ahora (150, 45, 39), al lado del pirata (46, 39).
+- **Precios de ida distintos de los de vuelta**: Nix → Arghâl 9500 (vuelta 6500), Rinkel → Arghâl
+  6000 (vuelta 6500), Suramei → Illiandor 6000 (vuelta 3000). Quedan 6500, 6500 y 3000.
+- El resto de las llegadas (Nix, Rinkel, Nueva Esperanza, Tiama, Illiandor, Lindos, Suramei) ya
+  dejaban en tierra al lado del pirata; ningún pirata vendía un pasaje a su propio puerto y todos
+  los nombres "Pase: X a Y" coincidían con el destino.
+- **Nombres**: los piratas se llamaban "PirataNix", "PirataNuevaEsperanza"… (y el de Suramei sólo
+  "Pirata"); los comerciantes de cada ciudad "SastreRinkel", "Herrero Armas Rinkel", "Herrero
+  armaduras Illiandor", "Herrero General Orac", "Herrero General Ullathorpe"… y los genéricos
+  "HerreriaGeneral", "SastreGeneral", "ArmadurasGeneral". En el Fuerte Arandae (475), que junta
+  a los sastres y herreros de todas las ciudades, aparecían 11 "Sastre…" pegados con el nombre de
+  otra ciudad. También "Granjero Norte Ullathorpe" (puesto en el Sendero del Norte 7 y en los
+  Terrenos de Banderbill 65), "Comidas Newbie Dungeon" y "Tabernero Newbie Dungeon".
+
+**Arreglos**
+- `obj.dat`: pasajes "Pase: X a Orac" en los huecos de cada bloque (OBJ1013 Tiama, 1032
+  Illiandor, 1041 Lindos, 1050 Suramei, 1054 Rinkel, 1059 Nix, 1064 Banderbill, 1069 Nueva
+  Esperanza, 1074 Arghâl), "Pase: Orac a X" (OBJ1919–1927) y un cartel por puerto (OBJ1928–1937,
+  `ObjType=8`, gráfico 960): "Puerto de X. El pirata del muelle lleva a … Cómprale un pase y úsalo
+  a su lado para zarpar." `NumOBJs=1937`.
+- `NPCs.dat`: NPC 140 "Pirata de Orac" (`NpcType=7`, el mismo aspecto que los otros, 9 pasajes);
+  cada pirata vende además el pasaje a Orac (`NROITEMS=9`) y se llama "Pirata de <ciudad>".
+  Comerciantes: "Sastre de <ciudad>", "Herrero de Armas de <ciudad>", "Herrero de Armaduras de
+  <ciudad>" (NPC 16–30, 37, 39, 54–56, 70, 71, 99, 102, 122–125, 148, 149, 167; el de Orac y el
+  de Lindos venden armas, como los "Herrero Armas" de las otras); genéricos 7 "Herrero de Armas",
+  12 "Sastre", 38 "Herrero de Armaduras", 9 "Granjero", 42 "Comidas", 43 "Tabernero". El nombre
+  con la ciudad queda bien también en el Fuerte Arandae (cada puesto vende lo de su ciudad). No
+  cambia lo que vende ninguno. "Bienvenido mi Herrería" → "Bienvenido a mi herrería" (NPC 16).
+- Mapas: pirata 140 en el Puerto de Orac 181 (36, 44), al final del muelle; cartel al lado de
+  cada pirata (copiados de `Servidor/Maps` los que no estaban editados: 99, 111, 150, 217).
+- `tools/guia_datos.py`: `nombre_vendedor` saca el " de" que queda al quitar la ciudad.
+- `PLAN-MUNDO.md`: M-52 hecha.
+
+**Puertos** (pirata, llegada de los pasajes y cartel):
+
+| puerto | mapa | pirata (NPC) | pirata en | llegada | cartel |
+|---|---|---|---|---|---|
+| Nix | 34 | 107 | 26,78 | 27,77 | 28,79 |
+| Banderbill | 61 | 106 | 68,54 | 67,54 | 69,52 |
+| Arghâl | 150 | 108 | 46,39 | 45,39 | 45,41 |
+| Rinkel | 99 | 116 | 50,33 | 51,33 | 52,32 |
+| Nueva Esperanza | 111 | 109 | 78,65 | 79,65 | 79,63 |
+| Tiama | 217 | 139 | 53,12 | 54,12 | 54,10 |
+| Illiandor | 179 | 141 | 68,50 | 69,50 | 69,52 |
+| Lindos | 64 | 142 | 68,59 | 67,59 | 68,57 |
+| Suramei | 183 | 143 | 38,49 | 39,49 | 39,51 |
+| Orac | 181 | 140 | 36,44 | 35,44 | 36,42 |
+
+**Precios** (monedas; el de vuelta es igual al de ida; Orac según la distancia en el mapa del
+mundo, como los demás):
+
+| desde \ a | Nix | Banderbill | Arghâl | Rinkel | Nueva Esperanza | Tiama | Illiandor | Lindos | Suramei | Orac |
+|---|---|---|---|---|---|---|---|---|---|---|
+| Nix | — | 1500 | 6500 | 1000 | 4500 | 8000 | 6000 | 4500 | 6000 | 6000 |
+| Banderbill | 1500 | — | 1000 | 2000 | 6500 | 10500 | 4000 | 8000 | 7000 | 5000 |
+| Arghâl | 6500 | 1000 | — | 6500 | 5000 | 9500 | 3300 | 7000 | 5000 | 4000 |
+| Rinkel | 1000 | 2000 | 6500 | — | 3500 | 12000 | 4500 | 3500 | 4000 | 4000 |
+| Nueva Esperanza | 4500 | 6500 | 5000 | 3500 | — | 14000 | 5500 | 3000 | 3000 | 4000 |
+| Tiama | 8000 | 10500 | 9500 | 12000 | 14000 | — | 15000 | 11000 | 15000 | 12000 |
+| Illiandor | 6000 | 4000 | 3300 | 4500 | 5500 | 15000 | — | 4000 | 3000 | 3500 |
+| Lindos | 4500 | 8000 | 7000 | 3500 | 3000 | 11000 | 4000 | — | 6000 | 3000 |
+| Suramei | 6000 | 7000 | 5000 | 4000 | 3000 | 15000 | 3000 | 6000 | — | 3000 |
+| Orac | 6000 | 5000 | 4000 | 4000 | 4000 | 12000 | 3500 | 3000 | 3000 | — |
+
+Queda para decidir: desde las ciudades de la Sagrada Orden y de la República también se puede
+comprar el pasaje a Orac (los guardias del Caos atacan al que llega); si no se quiere, se sacan
+los `Obj9` de esos piratas.
+
+Prueba: `ao-server/tests/puertos.rs` (cada puerto tiene un pirata "Pirata de X" y un cartel
+"Puerto de X." que se lee a 4 baldosas o menos; el de Orac vende 9 pasajes; sólo los piratas
+venden pasajes; cada pasaje se llama "Pase: <origen> a <destino>", no va a su propio puerto, cada
+pirata lleva a todos los otros puertos, la llegada es una baldosa libre de tierra sin techo,
+salida ni objeto a 2 baldosas o menos del pirata de destino, y ida y vuelta cuestan lo mismo).
+
+## D-447 — Diseños propios para lo que era un recoloreo de otro objeto (P-73)
+
+Pedido del dueño: *"Hay nuevos ítems que no tienen nuevo estilo ni nada, son réplicas de otros
+en otros colores. Un ejemplo muy bruto es el escudo de tortuga para cazadores, lo multiplicaste y
+cambiaste de color N veces nomás."*
+
+- **Inventario**: 160 íconos que eran recoloreos (cambio de tono de otro ícono): los 143 de
+  D-440 (`iconos_unicos`: 43 armas, 51 cuerpos, 19 cascos/gorros, 20 escudos —entre ellos los
+  10 broqueles 1909–1918 que eran el Escudo de Tortuga en 10 colores—, 6 flechas y los 4 trofeos),
+  los 9 de las armaduras de facción de D-415 (Asesino Imperial/Caos/Miliciano, Vestimentas,
+  Guerrero y Túnica de Hechicero Miliciano), el del Gorro de Hechicería (Adepto) y 7 de los sets
+  que salían casi iguales a su base o entre sí (Placas Glaciales, Yelmo Glacial, Escudo Glacial,
+  Túnica Celestial y las espadas Silvestre/Celestial/Abisal). Puesto: los 10 broqueles usaban el
+  escudo 6 (tortuga); los escudos de los sets (33–36), las armas en la mano (33–48), los gemelos
+  para bajos de los sets (511–537 impares) y los cuerpos de D-415 (483–501, 508, 509) eran
+  recoloreos de gráficos del cliente. Tabla completa en GRAFICOS-NUEVOS.md («Rediseño»).
+- **Íconos nuevos (160)**: PixelLab bitforge 32×32 **sin imagen inicial**, con la descripción del
+  objeto según su nombre y el ícono original como estilo (paleta y trazo del juego); cuando el
+  estilo arrastraba la misma composición (dagas, espadas, broqueles, trofeos, gorros) se pidió
+  sin estilo. En los cuerpos se borra la cabeza que dibuja PixelLab (`sin_cabeza`). Los GrhIndex
+  **no cambian**: sus líneas de `graficos-nuevos.txt` apuntan ahora a `Graficos/19600–19602.bmp`
+  (obj.dat no se toca para los íconos).
+- **Escudos en la mano**: la cara del escudo es el ícono nuevo achicado dentro de la silueta de un
+  escudo del juego que va con el nombre (redondo, ovalado, octogonal, de punta, almendrado); dorso
+  y canto con los tonos oscuros del ícono. Broqueles 1909–1918 → **escudos nuevos 40–49**
+  (`escudos-nuevos.txt`, `Anim=` en obj.dat; gráficos 28100–28359 en el hueco del cliente);
+  escudos de los sets 33–36 con cuadros nuevos (mismos números).
+- **Cuerpos** (35: los 14 gemelos para bajos de los sets y los 21 de D-415): bitforge sobre la hoja
+  entera (el recoloreo como imagen inicial, fuerza 600; estilo = la versión alta del set o el
+  cuerpo original; paleta forzada = el ícono nuevo), recortado a la silueta original con la piel
+  del original. Los de facción conservan su color (azul, rojo/negro, naranja) con otro dibujo.
+- **Armas en la mano** (16 de los sets): mismo método (fuerza 550, recorte a la silueta + 1 px).
+  A 2–3 px de ancho la silueta es la del arma base: cambian el dibujo de la hoja/empuñadura y la
+  paleta (la del ícono), no la forma.
+- **Sin cambio (siguen siendo recoloreos)**: los 10 cascos/gorros de los sets (44–53). Se
+  probaron bitforge sobre la hoja, bitforge 64×64 + rotaciones e init fuerte: a 16×25 PixelLab
+  los agrisaba o deformaba y no quedaban alineados a la cabeza. Sus **íconos** sí son propios.
+  Tampoco se tocó el compartir cuerpo/arma puesto entre objetos distintos (como en el VB6).
+- `ao-recursos::nuevos::agregar_anims_dat`: un hueco en `armas-nuevas.txt`/`escudos-nuevos.txt`
+  (37–39 quedan reservados para otro trabajo) se escribe como secciones vacías (`Dir1..4=0`);
+  antes era un error.
+- Scripts: `tools/graficos_nuevos/rediseno.py` (arma todo sin API, idempotente; lo llaman al
+  final `set_glacial.py`, `sets_tematicos.py` y `gen.py` para que volver a correrlos no deshaga
+  el rediseño), `rediseno_pl.py` (pedidos a PixelLab), `rediseno_prompts.py` (qué dibujar),
+  `pl_api.py` (cliente; espera los 429). Salidas en `pixellab/rediseno/` (`iconos/`, `puestos/`,
+  `init/`, `elegidos.json` = semilla elegida) y `rediseno.json`.
+- PixelLab: **375 generaciones** (todas en `pixellab/rediseno/costos_pixellab.log`, con pedido,
+  semilla y saldo; incluye ~25 de pruebas); quedan 1556 del mes.
+- Pruebas: `equipamiento::ningun_icono_nuevo_es_recoloreo_de_otro` (ningún ícono de
+  `cliente-editado/` de un objeto que se consigue tiene la misma silueta —IoU del alfa— y el mismo
+  dibujo en brillo —correlación de luminancia ≥ 0,85— que otro ícono de un objeto que se
+  consigue; antes del rediseño daba 279 pares), `equipamiento::los_broqueles_tienen_escudo_propio_en_la_mano`
+  y el test de `agregar_anims_dat` con hueco.
+
+## D-449 — Herramientas de administración: panel de estado, botón "Publicar" y editor de personajes (P-77)
+
+Decisión del dueño (X-06, 18/12): "Para el backup es muy temprano, el resto me gustan todos".
+Tres herramientas; ninguna cambia el juego.
+
+**1. Panel de estado** (`ao-server/src/estado.rs`, `estado.html`). `/estado` (página que se
+actualiza sola cada 5 s) y `/estado.json` en el HTTP que ya atendía el puerto del juego para las
+actualizaciones del cliente (`http.rs`): no se abre ningún puerto. Muestra versión (la del paquete
+y el commit si se compiló en GitHub Actions: `option_env!("GITHUB_SHA")`), encendido desde,
+último despliegue (última línea de `deploys.log` en `[log] dir`), CPU (desde el pedido anterior y
+promedio) y memoria RSS del proceso (`/proc/self`), jugadores conectados (nombre, nivel, clase,
+mapa, posición, GM), cuenta por mapa, NPCs vivos, tiempos del loop (vueltas/s, ticks de juego/s,
+ms promedio y máximo de la ventana y desde que arrancó, % ocupado), tráfico (lecturas y bytes de
+entrada, envíos y bytes de salida por segundo, conexiones) y los últimos 60 WARN/ERROR del log
+(una capa de `tracing` que sólo se activa con esos niveles).
+- Costo: el loop de juego (`net.rs`, ahora con un `enum Paso` para medir cada vuelta) acumula
+  contadores locales sin locks y una vez por segundo (en el tick de `Auditoria`) arma la
+  instantánea y la publica reemplazando un `Arc` bajo un `Mutex` (un lock por segundo del juego
+  y uno por pedido del panel). CPU, memoria y el log de despliegues se leen al atender el pedido,
+  fuera del juego. Sin panel no se mide nada.
+- Seguridad: `[admin] token` en `server.toml` (vacío o de menos de 12 caracteres = apagado, 404).
+  Se acepta `?token=` o `Authorization: Bearer`; comparación en tiempo constante; un token
+  equivocado da 401 tras 300 ms; el token no se loguea (la ruta logueada no lleva la query y
+  `Debug` de la configuración lo tapa); respuestas con `no-store`, `no-referrer`, CSP y
+  `X-Frame-Options`. El token va **sólo** en `/etc/coverao/server.toml` del VPS (el del repo trae
+  la sección comentada y un test verifica que no tenga token). Sin carpeta de actualizaciones,
+  con panel prendido igual se atiende HTTP (todo 404 salvo el panel: `Config::http_servidor`).
+- Pruebas: `ao-server/tests/panel_estado.rs` (401 sin token, con uno equivocado, con un prefijo
+  del bueno y con uno más largo; 200 con `?token=` y con Bearer; JSON con todas las claves y
+  ticks medidos; HTML con CSP; los avisos del log llegan al JSON; instantánea de un mundo con 3
+  jugadores logueados y uno no: orden, clases, cuenta por mapa) y tests unitarios de
+  `estado.rs` (comparación del token, medidor, avisos acotados) y `config.rs` (`admin_token`).
+
+**2. Botón "Publicar" del editor de datos** (`ao-dateditor/src/publicar.rs`, pestaña Publicar).
+Revisa y después hace `git add -A -- datos-editados cliente-editado`, `git commit` y `git push
+<remoto> HEAD:refs/heads/<rama>` con el git local (nunca `--force`; `GIT_TERMINAL_PROMPT=0` para
+no colgarse pidiendo contraseña en la consola). Muestra la lista de archivos con líneas +/− y,
+después de publicar, el enlace al commit y a GitHub Actions de la rama (armado desde la URL del
+remoto, https o ssh). Se niega sin tocar nada si: hay archivos modificados o preparados fuera de
+esas carpetas (los nuevos sin seguimiento fuera sólo se avisan y no viajan), la rama está atrás de
+la del remoto tras `git fetch` (ofrece "Traer lo nuevo": `git pull --ff-only --autostash`, y
+después relee los archivos abiertos), la validación da errores, HEAD está suelto o no hay nada
+que publicar. Un commit de datos que quedó sin subir (push fallido) se puede publicar después;
+uno que toca otros archivos, no. Avisa si la rama no es una de las que despliega el pipeline.
+- Validación (`herramientas::validar_publicacion`): en cada archivo de datos cambiado, los errores
+  del editor (registro por registro, `Balance.dat` entero y la prueba de carga con los lectores
+  del servidor) que **agrega** la edición respecto del original de `Servidor/` (como el
+  pipeline, lo viejo no frena); sin los números de gráficos, que dependen de lo que haya en
+  `Cliente/` de esa PC y el pipeline no revisa. Además corre `tools/revisar_datos.py` (el mismo
+  freno del pipeline, incluye mapas) si encuentra `python3`, `python` o `py -3`; sin Python
+  avisa y sigue. Para que la revisión de obj.dat sea rápida se recorre el archivo una sola vez
+  (buscar cada sección por nombre lo recorría entero por registro).
+- El editor de mapas es otro programa (no comparte el servidor web): sus mapas se guardan en
+  `datos-editados/Maps/` y se publican desde esta misma pestaña.
+- Pruebas: `ao-dateditor/tests/herramientas.rs` con un remoto pelado y clones temporales: nada
+  para publicar, cambio fuera de las carpetas (modificado y preparado), validación con errores,
+  mensaje vacío, copia atrasada (otro clon sube algo; "Traer lo nuevo" conserva el cambio de
+  datos), publicación correcta (el remoto queda con el commit y sólo los archivos de datos; el
+  archivo suelto de afuera no viaja), HEAD suelto, commit pendiente de datos sí y de código no.
+
+**3. Editor de personajes** (`ao-dateditor/src/personajes.rs`, pestaña Personajes). Abre los
+`.chr` de una carpeta de copias (`--charfiles`, por defecto `personajes/` en la raíz del repo,
+agregada a `.gitignore`; también se cambia desde la página) y edita nivel, experiencia, ELU, oro y
+banco, skills libres, clase, raza, género, hogar (lista de `Ciudades.Dat`), muerto, posición,
+atributos, vida/energía/maná/golpe/sed/hambre, facción (los seis flags y el rango), inventario
+1..36, bóveda 1..40, hechizos H1..H35, mascotas y `[FAMILIAR]` (Tipo, Nombre, Nivel, Exp, MinHP,
+Muerto; `[FAMILIARES]` se muestra sin editar), con buscadores de objetos (con ícono), hechizos y
+criaturas. Escribe con `CharFile::save_to` de `ao-data` (el `SaveUser` que usa el servidor) sobre
+el archivo existente, así quedan todas las secciones que no maneja (`[Guild]`, `Logged`,
+`[CONTACTO]`...) y el formato lo leen el VB6 (Obj1..Obj25) y el servidor Rust (Obj26..Obj36 y
+`[Equipo]`, D-439); `LastIP1..5` se restauran tal cual (el editor no es un login).
+- Se niega si el archivo dice `Logged=1` (personaje en juego), si cambió en el disco desde que se
+  abrió (hash), si se cambia o vacía el objeto de una casilla equipada (la cantidad sí) o se toca
+  una ranura de equipo 37..43, y con objetos o hechizos inexistentes, cantidades fuera de 1..10000,
+  oro de más de 90 millones (`MAXORO`), skills fuera de 0..100, posición fuera de 1..100, nivel 0,
+  mínimos mayores que máximos o valores del familiar no numéricos. `CantidadItems` (inventario y
+  bóveda) se corrige por la diferencia de casillas ocupadas y `NroMascotas` se recuenta. Antes de
+  escribir deja `NOMBRE.chr.bak` con lo anterior y después verifica que `CharFile::load` lo lea
+  (si no, restaura).
+- Sin comando de GM nuevo: en el VPS se edita con el personaje afuera (el servidor sólo lee el
+  `.chr` al entrar) o con el servidor apagado; pasos en `deploy/EDITAR.md`.
+- Pruebas: `ao-dateditor/tests/herramientas.rs`: ida y vuelta de `ETER.chr` (cambios de todo
+  tipo, se vuelve a cargar con `ao-data` y se compara campo por campo, lo no tocado queda igual,
+  `LastIP1` intacto, `.bak` igual al original, guardar otra vez sin cambios es idempotente) y
+  rechazos (equipado, ranura de equipo, ocho valores inválidos, conectado, versión vieja, nombres
+  con rutas) sin escribir nada.
+
+Documentación: `deploy/EDITAR.md` ("Herramientas de administración"); `deploy/server.toml` y
+`server.toml.example` con la sección `[admin]`.
+
+## C-209 — Los macros de objeto siguen con otra casilla del mismo objeto
+
+Los macros guardaban solo la casilla del inventario: al terminarse las pociones de esa casilla
+el macro (y el auto-usar de F10/F11) dejaba de andar aunque hubiera otra pila del mismo objeto,
+y había que volver a asignarlo. Ahora el macro recuerda también el objeto (`obj` en
+`coverao.toml`; los macros viejos lo aprenden la primera vez que se usan) y, si su casilla se
+vació o cambió, usa la primera otra casilla con ese objeto, igual que los atajos
+(`atajos::buscar_objeto`). Aplica a usar, auto-usar y equipar (`clasica.rs::casilla_macro`).
+
+## D-453 — Tope de atributos de los hechizos como el de las pociones; Prevención del mal con defensa y resistencia (P-83, P-84)
+
+El dueño: *"La agilidad llega hasta el 32 nomás tomando pociones"*. Con `tope_pociones_atributo`
+(D-084) las pociones de agilidad y fuerza topean en el doble del valor original
+(`UserAtributosBackUP`) y nunca pasan de 35; los hechizos (Celeridad, Fuerza, los de Paladín)
+sólo topeaban en 35 y podían pasar a las pociones. Decidió: **mismo tope que las pociones**, y para
+Prevención del mal (cuyo +10 de agilidad casi no sumaba con ese tope) **defensa y resistencia**.
+
+- **`[compat] tope_hechizos_atributo`** (prendida en `Compat::default()` y en
+  `deploy/server.toml`, apagada en `GameOptions::default()`): un hechizo que sube agilidad o
+  fuerza (`SubeAG=1`/`SubeFU=1`, `hechizos.rs`) topea en `min(2 × original, 35)`; sin backup no
+  se topea, como las pociones. Apagada: sólo 35, como el VB6. Los hechizos de NPC sólo bajan
+  atributos (D-291): no cambian.
+- **Resistencia mágica temporal**: clave nueva `ResistenciaMagica=` de `Hechizos.dat`
+  (`ao-data` `Hechizo::resistencia_magica`; el VB6 no la lee). Con `[compat] resistencia_magica`
+  el hechizo la da al usuario por 1200 ciclos (como la defensa de D-261; `flags.rm_hechizo`,
+  `rm_hechizo_cont`, se limpia al salir) y `reducir_dano_magico` la resta del daño de los
+  hechizos junto con la de los objetos "(RM +N)", antes del porcentaje de la skill.
+- **Prevención del mal (90)**: sin `SubeAG`; defensa +15 (`SubeTipo=3`) y `ResistenciaMagica=10`;
+  `Desc` "Aumenta la defensa y la resistencia mágica por un tiempo.". No se tocó su `wav=`.
+- Pruebas (`hechizos_en_venta.rs`): `hechizos_de_atributo_topean_como_las_pociones` (base 16:
+  diez pociones de agilidad y diez Celeridad quedan en 32; sin la opción el hechizo llega a 35),
+  `prevencion_del_mal_da_defensa_y_resistencia_magica` (defensa 15 y resistencia 10, la
+  agilidad no cambia, 100 de daño mágico entra como 90 y todo se va con el efecto) y
+  `los_hechizos_de_paladin_90_y_91_se_venden` actualizada.
+
+## C-208 — La tienda chica mostraba objetos de la tienda grande anterior (P-85)
+
+El dueño: *"Viste que hay en el vendedor de caballos túnicas y gorros, así con casi todos los
+mercaderes"*. El servidor manda las casillas de la tienda (la 1 primero) antes de
+`CommerceInit`; una tienda de 25 no pisa las casillas 26–50, y el cliente nuevo seguía mostrando
+las de la tienda de 50 abierta antes (túnicas y gorros del sastre en el vendedor de caballos).
+Con la casilla 1 y el comercio cerrado se vacía la lista (`juego.rs`, `poner_casilla_tienda`);
+con el comercio abierto (compra o venta) sólo cambia esa casilla. El cliente viejo no tenía el
+problema (vacía la lista al cerrar). Prueba:
+`juego::tests_tienda::la_tienda_chica_no_muestra_lo_de_la_grande_anterior`.
+
+## D-454 — Cuenta regresiva de parálisis sobre las criaturas (`[compat] timers_paralisis`, P-89)
+
+El servidor manda `PaqueteExtra::EstadoNpc` (ID 239, saludo 13) con los milisegundos de
+parálisis o inmovilización que le quedan a una criatura (`(contador + 1) × IntervaloNpcAI`),
+cuando empieza, se renueva o se termina, y a quien la ve aparecer. El cliente nuevo cuenta hacia
+atrás y lo dibuja arriba de la criatura ("3.2s"; celeste = paralizada, amarillo = inmovilizada).
+El VB6 no recibe nada. Pendiente: una casilla en Opciones para apagarlo.

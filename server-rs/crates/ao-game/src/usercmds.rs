@@ -1343,6 +1343,10 @@ impl World {
                 // `For i = ELV To 50`: los límites se evalúan una vez.
                 let desde = self.users[ui as usize].stats.elv;
                 for _ in desde..=50u8 {
+                    // D-450: con `nivel_maximo_60` el 50 ya no es el tope; Beta sigue dando 50.
+                    if self.opts.nivel_maximo_60 && self.users[ui as usize].stats.elv >= 50 {
+                        break;
+                    }
                     let st = &mut self.users[ui as usize].stats;
                     st.exp = st.elu as f64;
                     self.check_user_level(ui);

@@ -97,7 +97,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 96,Costas de Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S14,17",11,6,6,2,99 Rinkel,1,1,0,97 24 606 95,"11x Lobo (501, nv 6)"
 97,Costas de Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S14,16",13,3,6,1,99 Rinkel,1,1,0,98 27 99 96,"8x Serpiente (504, nv 3); 5x Lobo (501, nv 6)"
 98,Río Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S14,15",0,0,0,1,20 Rinkel,1,1,0,15 19 20 97,
-99,Puerto de Rinkel,ciudad,CIUDAD,DESIERTO,,1,0,Neutral,Rinkel,"S15,16",0,0,0,0,99 Rinkel,1,1,0,20 97 100 606,
+99,Puerto de Rinkel,ciudad,CIUDAD,DESIERTO,,1,0,Neutral,Rinkel,"S15,16",0,0,0,0,99 Rinkel,1,1,1,20 97 100 606,
 100,Puerto de Rinkel,ciudad,CIUDAD,DESIERTO,,1,0,Neutral,Rinkel,"S16,16",0,0,0,0,100 Rinkel,1,1,0,101 99 588 607,
 101,Rinkel,ciudad,CIUDAD,DESIERTO,,1,0,Neutral,Rinkel,"S16,15",0,0,0,0,101 Rinkel,1,1,1,17 20 102 100,
 102,Río Otoren,mar,CAMPO,BOSQUE,No,1,0,,,"S17,15",0,0,0,1,101 Rinkel,1,1,0,103 101 105 588,
@@ -109,7 +109,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 108,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,11",0,0,0,3,62 Lindos,0,1,0,109 506 505 107,
 109,Isla Morgolock,mar,CAMPO,BOSQUE,No,1,0,,,"S19,10",0,0,0,2,180 Orac,0,1,0,120 498 110 108,
 110,Costas de Orac,campo,CAMPO,BOSQUE,No,1,0,,,"S20,10",0,0,0,1,180 Orac,1,1,0,109 469 180 505,
-111,Puerto Nueva Esperanza,campo,CAMPO,BOSQUE,No,1,0,,,"S19,20",0,0,0,1,112 Nueva Esperanza,1,1,0,155 676 112 114,
+111,Puerto Nueva Esperanza,campo,CAMPO,BOSQUE,No,1,0,,,"S19,20",0,0,0,1,112 Nueva Esperanza,1,1,1,155 676 112 114,
 112,Nueva Esperanza,ciudad,CIUDAD,BOSQUE,No,1,0,Neutral,Nueva Esperanza,"S20,20",0,0,0,0,112 Nueva Esperanza,1,1,1,111 653 197 113,
 113,Arrecifes Nueva Esperanza,campo,CAMPO,BOSQUE,No,1,0,,,"S20,21",10,15,18,1,112 Nueva Esperanza,1,1,1,112 114 700 729,"6x Orco (523, nv 15); 4x Lord Zombie (507, nv 18)"
 114,Arrecifes Nueva Esperanza,campo,CAMPO,BOSQUE,No,1,0,,,"S19,21",24,4,4,2,112 Nueva Esperanza,1,1,1,111 113 699 728,"13x Escorpión (529, nv 4); 11x Águila (532, nv 3)"
@@ -148,7 +148,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 147,Río Arghâl,mar,CAMPO,BOSQUE,No,1,0,,,"S18,5",0,0,0,3,150 Arghâl,0,1,0,148 386 124 416,
 148,Costas de Arghâl,mar,CAMPO,BOSQUE,No,1,0,,,"S17,5",0,0,0,2,150 Arghâl,0,1,0,150 385 148 149 147 415,
 149,Costas de Arghâl,mar,CAMPO,BOSQUE,No,1,0,,,"S16,5",0,0,0,1,150 Arghâl,0,1,0,150 384 148 414,
-150,Puerto de Arghâl,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Arghâl,"S15,5",1,5,5,0,150 Arghâl,1,1,0,383 149 151 413,"1x Cuervo (533, nv 5)"
+150,Puerto de Arghâl,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Arghâl,"S15,5",1,5,5,0,150 Arghâl,1,1,1,383 149 151 413,"1x Cuervo (533, nv 5)"
 151,Arghâl Central,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Arghâl,"S14,5",0,0,0,0,151 Arghâl,1,1,1,749 150 156 412,
 152,Costas de Lindos,mar,CAMPO,BOSQUE,No,1,0,,,"S19,16",0,0,0,1,63 Lindos,0,1,0,63 589 590 153,
 153,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,17",0,0,0,2,63 Lindos,0,1,0,234 152 242 609 610 154,
@@ -215,7 +215,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 214,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S2,13",0,0,0,4,218 Tiama,0,1,0,215 561 560 213,
 215,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S2,12",0,0,0,3,218 Tiama,0,1,0,216 523 524 214,
 216,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S2,11",0,0,0,2,218 Tiama,0,1,0,217 520 519 215,
-217,Costas de Tiama,mar,CAMPO,NIEVE,No,1,0,,,"S2,10",0,0,0,1,218 Tiama,1,1,0,218 484 485 216,
+217,Costas de Tiama,mar,CAMPO,NIEVE,No,1,0,,,"S2,10",0,0,0,1,218 Tiama,1,1,1,218 484 485 216,
 218,Tiama,ciudad,CIUDAD,NIEVE,No,1,70,Neutral,Tiama,"S2,9",0,0,0,0,218 Tiama,1,1,1,222 219 220 217,
 219,Alrededores de Tiama,campo,CAMPO,NIEVE,No,1,11,,,"S1,9",4,14,14,1,218 Tiama,1,1,1,221 482 218 484,"4x Lobo Invernal (580, nv 14)"
 220,Alrededores de Tiama,campo,CAMPO,NIEVE,No,1,0,,,"S3,9",0,0,0,1,218 Tiama,1,1,1,223 218 481 485,
@@ -744,7 +744,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 743,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S1,0",0,0,0,9,194 Illiandor,0,1,0,710 77 739 322,
 744,Costas del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S29,5",0,0,0,2,194 Illiandor,1,1,0,393 270 402 422,
 745,Arena del Caos,arena,DUNGEON,BOSQUE,NO,1,0,,,,0,0,0,-1,,0,0,0,,
-746,Umbral Negro,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,46,55,55,1,770 Avanzada Imperial,1,1,1,770 815,"22x Guardian (615, nv 55); 10x Hechicero de Agua (610, nv 50); 7x Profeta Arcano (613, nv 55); 6x Dark MaRcHaO (558, nv 55); 1x Águila (525, nv 3)"
+746,Umbral Negro,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,46,54,55,1,770 Avanzada Imperial,1,1,1,770 815,"16x Dark XoGo (559, nv 53); 15x Profeta Arcano (613, nv 54); 15x Dark MaRcHaO (558, nv 55)"
 747,Fuerte Central,dungeon,DUNGEON,BOSQUE,No,1,0,,,,15,28,34,6,151 Arghâl,0,1,1,494,"6x Lord Orco (555, nv 27); 4x Ogro Guerrero (574, nv 34); 3x Orco brujo (549, nv 28); 2x Draco (509, nv 34)"
 748,Fuerte Krip-Bhûrz,dungeon,DUNGEON,BOSQUE,No,1,0,,,,0,0,0,6,99 Rinkel,0,1,0,213,
 749,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,4",0,0,0,1,151 Arghâl,1,1,1,234 360 242 161 383 151,
@@ -759,79 +759,79 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 758,Dungeon Krôwh,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,19,27,34,6,63 Lindos,0,1,1,758 759 612,"6x Orco brujo (549, nv 28); 6x Lord Orco (555, nv 27); 4x Aparición (586, nv 27); 3x Ogro Guerrero (574, nv 34)"
 759,Dungeon Krôwh,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,11,28,35,7,63 Lindos,0,1,0,758 759,"4x Orco brujo (549, nv 28); 3x Aparición (586, nv 27); 2x Cíclope (584, nv 27); 1x Gladiador (593, nv 35); 1x Medusa (553, nv 35)"
 760,Dungeon Fârzhé (2do Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,1,75,75,5,100 Rinkel,0,1,1,756,"1x Dragón Legendario (511, nv 75)"
-761,Llanura Silenciosa,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,0",17,55,55,2,770 Avanzada Imperial,1,1,0,762 769,"6x Guardian (615, nv 55); 6x Profeta Arcano (613, nv 55); 5x Hechicero de Agua (610, nv 50)"
-762,Arroyo Interior,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,0",23,55,55,1,770 Avanzada Imperial,1,1,1,761 763 770,"10x Hechicero de Agua (610, nv 50); 10x Guardian (615, nv 55); 3x Dark XoGo (559, nv 55)"
-763,Pasaje Sinuoso,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,0",8,55,55,2,770 Avanzada Imperial,1,1,1,762 764 771,"7x Profeta Arcano (613, nv 55); 1x Dark XoGo (559, nv 55)"
-764,Cumbre del vendaval,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,0",22,55,87,3,770 Avanzada Imperial,1,1,0,763 765 772,"8x Hechicero de Agua (610, nv 50); 7x Guardian (615, nv 55); 4x Golem protector del Aire (601, nv 60); 3x Rey Dragón (597, nv 87)"
-765,Manantial Lúgubre,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,0",12,55,55,4,770 Avanzada Imperial,1,1,0,764 766 773,"9x Profeta Arcano (613, nv 55); 3x Quark (556, nv 5)"
-766,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,0",15,55,55,5,770 Avanzada Imperial,1,1,0,765 767 774,"7x Guardian (615, nv 55); 5x Profeta Arcano (613, nv 55); 3x Hechicero de Agua (610, nv 50)"
-767,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,0",22,40,50,6,770 Avanzada Imperial,1,1,0,766 768 775,"10x Hombre lobo (616, nv 40); 8x Águila (525, nv 3); 2x Araña Gigante (526, nv 26); 2x Hechicero de Tierra (612, nv 50)"
-768,Cementerio Abandonado,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,0",14,40,50,5,770 Avanzada Imperial,1,1,1,767 825 776,"6x Araña Gigante (526, nv 26); 4x Hombre lobo (616, nv 40); 3x Hechicero de Tierra (612, nv 50); 1x Araña Gigante (528, nv 23)"
-769,Arroyo Interior,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,1",12,55,55,1,770 Avanzada Imperial,1,1,1,761 770 777,"10x Dark XoGo (559, nv 55); 2x Profeta Arcano (613, nv 55)"
+761,Llanura Silenciosa,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,0",17,51,52,2,770 Avanzada Imperial,1,1,1,762 769,"6x Demonio Ryghar (596, nv 51); 5x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+762,Arroyo Interior,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,0",23,50,51,1,770 Avanzada Imperial,1,1,1,761 763 770,"7x Demonio Ryghar (596, nv 51); 6x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 5x Hechicero de Tierra (612, nv 50)"
+763,Pasaje Sinuoso,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,0",8,51,52,2,770 Avanzada Imperial,1,1,1,762 764 771,"3x Demonio Ryghar (596, nv 51); 2x Asolador de la Muerte (619, nv 52); 1x Hechicero de Agua (610, nv 50); 1x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
+764,Cumbre del vendaval,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,0",22,53,54,3,770 Avanzada Imperial,1,1,1,763 765 772,"8x Asolador de la Muerte (619, nv 52); 7x Dark XoGo (559, nv 53); 7x Profeta Arcano (613, nv 54)"
+765,Manantial Lúgubre,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,0",12,55,56,4,770 Avanzada Imperial,1,1,1,764 766 773,"4x Profeta Arcano (613, nv 54); 4x Dark MaRcHaO (558, nv 55); 4x Guardian (615, nv 56)"
+766,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,0",15,56,57,5,770 Avanzada Imperial,1,1,1,765 767 774,"5x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56); 5x Dark Greco (591, nv 57)"
+767,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,0",22,57,58,6,770 Avanzada Imperial,1,1,1,766 768 775,"8x Guardian (615, nv 56); 7x Dark Greco (591, nv 57); 7x Vampiro Trasformado (620, nv 58)"
+768,Cementerio Abandonado,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,0",14,56,57,5,770 Avanzada Imperial,1,1,1,767 825 776,"5x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56); 4x Dark Greco (591, nv 57)"
+769,Arroyo Interior,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,1",12,50,51,1,770 Avanzada Imperial,1,1,1,761 770 777,"4x Demonio Ryghar (596, nv 51); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
 770,Avanzada Imperial,ciudad,CIUDAD,INFRAMUNDO,,1,0,Real,Avanzada Imperial,"I1,1",0,0,0,0,770 Avanzada Imperial,1,1,1,762 769 771 839 746 778,
-771,Lagunas Solitarias,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,1",14,55,55,1,770 Avanzada Imperial,1,1,1,763 770 772 779,"6x Profeta Arcano (613, nv 55); 4x Guardian (615, nv 55); 3x Hechicero de Agua (610, nv 50); 1x Dark XoGo (559, nv 55)"
-772,Montes del Silencio,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,1",20,55,55,2,770 Avanzada Imperial,1,1,1,764 771 773 780,"14x Dark XoGo (559, nv 55); 6x Dark MaRcHaO (558, nv 55)"
-773,Montes del Silencio,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,1",18,55,55,3,770 Avanzada Imperial,1,1,1,765 772 774 781,"15x Dark XoGo (559, nv 55); 3x Dark MaRcHaO (558, nv 55)"
-774,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,1",19,40,55,4,770 Avanzada Imperial,1,1,0,766 773 775 782,"8x Hombre lobo (616, nv 40); 6x Profeta Arcano (613, nv 55); 3x Quark (556, nv 5); 2x Araña Gigante (526, nv 26)"
-775,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,1",13,55,55,5,770 Avanzada Imperial,1,1,0,767 774 776 783,"10x Profeta Arcano (613, nv 55); 3x Hombre lobo (616, nv 40)"
-776,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,1",18,40,50,4,770 Avanzada Imperial,1,1,0,768 775 784,"8x Hombre lobo (616, nv 40); 6x Águila (525, nv 3); 3x Hechicero de Tierra (612, nv 50); 1x Araña Gigante (526, nv 26)"
-777,Laguna Oculta,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,2",23,55,55,2,770 Avanzada Imperial,1,1,1,769 778 785,"16x Dark XoGo (559, nv 55); 4x Hechicero de Agua (610, nv 50); 3x Guardian (615, nv 55)"
-778,Valle del Sur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,2",21,55,55,1,770 Avanzada Imperial,1,1,1,770 777 779 786,"18x Dark XoGo (559, nv 55); 3x Profeta Arcano (613, nv 55)"
-779,Valle del Sur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,2",26,55,55,2,770 Avanzada Imperial,1,1,1,771 778 780 787,"10x Profeta Arcano (613, nv 55); 7x Hechicero de Agua (610, nv 50); 7x Guardian (615, nv 55); 2x Dark XoGo (559, nv 55)"
-780,Cuenca Sigilosa,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,2",22,55,55,3,770 Avanzada Imperial,1,1,0,772 779 781 788,"11x Dark MaRcHaO (558, nv 55); 7x Dark XoGo (559, nv 55); 4x Hombre lobo (616, nv 40)"
-781,Estanque Secreto,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,2",16,50,55,4,770 Avanzada Imperial,1,1,0,773 780 782 789,"7x Dark XoGo (559, nv 55); 4x Hombre lobo (616, nv 40); 3x Águila (525, nv 3); 2x Hechicero de Tierra (612, nv 50)"
-782,Montes del Silencio,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,2",20,40,50,5,770 Avanzada Imperial,1,1,0,774 781 783 790,"10x Hombre lobo (616, nv 40); 7x Águila (525, nv 3); 3x Hechicero de Tierra (612, nv 50)"
-783,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,2",22,40,55,4,770 Avanzada Imperial,1,1,0,775 782 784 791,"8x Profeta Arcano (613, nv 55); 6x Hombre lobo (616, nv 40); 5x Quark (556, nv 5); 3x Araña Gigante (526, nv 26)"
-784,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,2",13,55,55,3,770 Avanzada Imperial,1,1,0,776 783 792,"10x Profeta Arcano (613, nv 55); 3x Quark (556, nv 5)"
-785,Orillas del Río Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,3",22,55,55,1,793 Ruinas Caóticas,1,1,0,777 786 793,"20x Dark MaRcHaO (558, nv 55); 2x Serpiente (515, nv 2)"
-786,Puente Frisgur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,3",13,55,55,2,770 Avanzada Imperial,1,1,0,778 785 787 794,"10x Profeta Arcano (613, nv 55); 3x Araña Gigante (526, nv 26)"
-787,Orillas del Río Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,3",30,55,55,3,770 Avanzada Imperial,1,1,1,779 786 788 795,"22x Dark MaRcHaO (558, nv 55); 5x Araña Gigante (526, nv 26); 3x Dark XoGo (559, nv 55)"
-788,Sendas Ígneas,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,3",3,50,50,4,770 Avanzada Imperial,1,1,0,780 787 789 796,"3x Hechicero de Viento (611, nv 50)"
-789,Templo Kalath,dungeon,CAMPO,INFRAMUNDO,,1,0,,,"I4,3",4,26,26,4,100 Rinkel,1,1,0,781 788 790 830 797,"2x Araña Gigante (526, nv 26); 2x Serpiente (515, nv 2)"
-790,Sendas Ígneas,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,3",3,23,50,4,770 Avanzada Imperial,1,1,0,782 789 791 798,"2x Araña Gigante (528, nv 23); 1x Hechicero de Viento (611, nv 50)"
-791,Puente Rismont,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,3",17,40,50,3,770 Avanzada Imperial,1,1,0,783 790 792 799,"10x Hombre lobo (616, nv 40); 7x Hechicero de Tierra (612, nv 50)"
-792,Desembocadura Tétrica,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,3",13,26,55,2,770 Avanzada Imperial,1,1,0,784 791 800,"10x Araña Gigante (526, nv 26); 3x Dark XoGo (559, nv 55)"
+771,Lagunas Solitarias,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,1",14,50,51,1,770 Avanzada Imperial,1,1,1,763 770 772 779,"4x Hechicero de Agua (610, nv 50); 4x Demonio Ryghar (596, nv 51); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50)"
+772,Montes del Silencio,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,1",20,51,52,2,770 Avanzada Imperial,1,1,1,764 771 773 780,"7x Demonio Ryghar (596, nv 51); 6x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+773,Montes del Silencio,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,1",18,53,54,3,770 Avanzada Imperial,1,1,1,765 772 774 781,"6x Asolador de la Muerte (619, nv 52); 6x Dark XoGo (559, nv 53); 6x Profeta Arcano (613, nv 54)"
+774,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,1",19,55,56,4,770 Avanzada Imperial,1,1,1,766 773 775 782,"7x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 6x Guardian (615, nv 56)"
+775,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,1",13,56,57,5,770 Avanzada Imperial,1,1,1,767 774 776 783,"5x Dark MaRcHaO (558, nv 55); 4x Guardian (615, nv 56); 4x Dark Greco (591, nv 57)"
+776,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,1",18,55,56,4,770 Avanzada Imperial,1,1,1,768 775 784,"6x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 6x Guardian (615, nv 56)"
+777,Laguna Oculta,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,2",23,51,52,2,770 Avanzada Imperial,1,1,1,769 778 785,"8x Demonio Ryghar (596, nv 51); 7x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+778,Valle del Sur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,2",21,50,51,1,770 Avanzada Imperial,1,1,1,770 777 779 786,"7x Demonio Ryghar (596, nv 51); 5x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 4x Hechicero de Tierra (612, nv 50)"
+779,Valle del Sur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,2",26,51,52,2,770 Avanzada Imperial,1,1,1,771 778 780 787,"9x Demonio Ryghar (596, nv 51); 8x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50)"
+780,Cuenca Sigilosa,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,2",22,53,54,3,770 Avanzada Imperial,1,1,1,772 779 781 788,"8x Asolador de la Muerte (619, nv 52); 7x Dark XoGo (559, nv 53); 7x Profeta Arcano (613, nv 54)"
+781,Estanque Secreto,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,2",16,55,56,4,770 Avanzada Imperial,1,1,1,773 780 782 789,"6x Profeta Arcano (613, nv 54); 5x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56)"
+782,Montes del Silencio,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,2",20,56,57,5,770 Avanzada Imperial,1,1,1,774 781 783 790,"7x Dark MaRcHaO (558, nv 55); 7x Guardian (615, nv 56); 6x Dark Greco (591, nv 57)"
+783,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,2",22,55,56,4,770 Avanzada Imperial,1,1,1,775 782 784 791,"8x Profeta Arcano (613, nv 54); 7x Dark MaRcHaO (558, nv 55); 7x Guardian (615, nv 56)"
+784,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,2",13,53,54,3,770 Avanzada Imperial,1,1,1,776 783 792,"5x Asolador de la Muerte (619, nv 52); 4x Dark XoGo (559, nv 53); 4x Profeta Arcano (613, nv 54)"
+785,Orillas del Río Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,3",22,50,51,1,793 Ruinas Caóticas,1,1,1,777 786 793,"7x Demonio Ryghar (596, nv 51); 5x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 5x Hechicero de Tierra (612, nv 50)"
+786,Puente Frisgur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,3",13,51,52,2,770 Avanzada Imperial,1,1,1,778 785 787 794,"4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
+787,Orillas del Río Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,3",30,53,54,3,770 Avanzada Imperial,1,1,1,779 786 788 795,"10x Asolador de la Muerte (619, nv 52); 10x Dark XoGo (559, nv 53); 10x Profeta Arcano (613, nv 54)"
+788,Sendas Ígneas,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,3",3,55,56,4,770 Avanzada Imperial,1,1,1,780 787 789 796,"1x Profeta Arcano (613, nv 54); 1x Dark MaRcHaO (558, nv 55); 1x Guardian (615, nv 56)"
+789,Templo Kalath,dungeon,CAMPO,INFRAMUNDO,,1,0,,,"I4,3",4,55,56,4,100 Rinkel,1,1,1,781 788 790 830 797,"2x Profeta Arcano (613, nv 54); 1x Dark MaRcHaO (558, nv 55); 1x Guardian (615, nv 56)"
+790,Sendas Ígneas,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,3",3,55,56,4,770 Avanzada Imperial,1,1,1,782 789 791 798,"1x Profeta Arcano (613, nv 54); 1x Dark MaRcHaO (558, nv 55); 1x Guardian (615, nv 56)"
+791,Puente Rismont,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,3",17,53,54,3,770 Avanzada Imperial,1,1,1,783 790 792 799,"6x Asolador de la Muerte (619, nv 52); 6x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54)"
+792,Desembocadura Tétrica,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,3",13,51,52,2,770 Avanzada Imperial,1,1,1,784 791 800,"4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
 793,Ruinas Caóticas,ciudad,CIUDAD,INFRAMUNDO,,1,0,Caos,Ruinas Caóticas,"I0,4",0,0,0,0,793 Ruinas Caóticas,1,1,1,785 794 838 801,
-794,Puente Frisgur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,4",11,50,55,1,793 Ruinas Caóticas,1,1,0,786 793 795 802,"6x Hechicero de Agua (610, nv 50); 5x Guardian (615, nv 55)"
-795,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,4",15,55,55,2,793 Ruinas Caóticas,1,1,0,787 794 796 803,"10x Profeta Arcano (613, nv 55); 5x Dark MaRcHaO (558, nv 55)"
-796,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,4",17,55,55,3,793 Ruinas Caóticas,1,1,1,788 795 797 804,"14x Dark MaRcHaO (558, nv 55); 2x Araña Gigante (526, nv 26); 1x Hechicero de Viento (611, nv 50)"
-797,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,4",18,55,55,4,793 Ruinas Caóticas,1,1,1,789 796 798 805,"12x Dark MaRcHaO (558, nv 55); 3x Hechicero de Viento (611, nv 50); 3x Araña Gigante (526, nv 26)"
-798,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,4",16,55,55,3,815 Avanzada Republicana,1,1,1,790 797 799 806,"11x Dark MaRcHaO (558, nv 55); 4x Araña Gigante (526, nv 26); 1x Hechicero de Viento (611, nv 50)"
-799,Puente Rismont,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,4",22,55,55,2,815 Avanzada Republicana,1,1,0,791 798 800 807,"17x Dark MaRcHaO (558, nv 55); 3x Dark XoGo (559, nv 55); 2x Serpiente (515, nv 2)"
-800,Desembocadura Tétrica,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,4",13,26,55,3,770 Avanzada Imperial,1,1,0,792 799 808,"8x Araña Gigante (526, nv 26); 5x Dark XoGo (559, nv 55)"
-801,Bosque de la desolación,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,5",22,55,55,1,793 Ruinas Caóticas,1,1,1,793 802 809,"15x Guardian (615, nv 55); 4x Hechicero de Agua (610, nv 50); 3x Dark XoGo (559, nv 55)"
-802,Riveras meridionales,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,5",12,55,55,2,793 Ruinas Caóticas,1,1,0,794 801 803 810,"7x Profeta Arcano (613, nv 55); 5x Araña Gigante (526, nv 26)"
-803,Riveras meridionales,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,5",14,55,87,3,793 Ruinas Caóticas,1,1,0,795 802 804 811,"5x Profeta Arcano (613, nv 55); 3x Araña Gigante (526, nv 26); 3x Rey Dragón (597, nv 87); 3x Golem protector del Aire (601, nv 60)"
-804,Bosque mortecino,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,5",18,50,55,4,793 Ruinas Caóticas,1,1,0,796 803 805 812,"8x Guardian (615, nv 55); 7x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Serpiente (515, nv 2)"
-805,Bosque mortecino,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,5",16,50,55,3,815 Avanzada Republicana,1,1,0,797 804 806 813,"11x Hechicero de Agua (610, nv 50); 4x Guardian (615, nv 55); 1x Hechicero de Viento (611, nv 50)"
-806,Cordillera del Norte,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I5,5",16,55,55,2,815 Avanzada Republicana,1,1,1,798 805 807 814,"6x Profeta Arcano (613, nv 55); 4x Hechicero de Agua (610, nv 50); 4x Guardian (615, nv 55); 2x Dark XoGo (559, nv 55)"
-807,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I6,5",11,55,55,1,815 Avanzada Republicana,1,1,1,799 806 808 815,"6x Profeta Arcano (613, nv 55); 5x Dark XoGo (559, nv 55)"
-808,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I7,5",23,55,55,2,815 Avanzada Republicana,1,1,1,800 807 816,"9x Hechicero de Agua (610, nv 50); 8x Profeta Arcano (613, nv 55); 6x Guardian (615, nv 55)"
-809,Bosque de la desolación,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I0,6",35,55,55,2,793 Ruinas Caóticas,1,1,1,801 810 817,"35x Guardian (615, nv 55)"
-810,Jardín Místico,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I1,6",11,38,87,3,793 Ruinas Caóticas,1,1,1,802 809 811 829 818,"4x Araña Gigante (528, nv 23); 2x Golem protector del Fuego (600, nv 61); 2x Dragon Rojo (527, nv 38); 1x Golem protector del Aire (601, nv 60); 1x Rey Dragón (597, nv 87); 1x Dragon Rojo (520, nv 35)"
-811,Albariza sórdida,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I2,6",15,55,55,4,793 Ruinas Caóticas,1,1,0,803 810 812 819,"8x Profeta Arcano (613, nv 55); 5x Araña Gigante (526, nv 26); 2x Serpiente (515, nv 2)"
-812,Lago lóbrego,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I3,6",24,40,50,3,815 Avanzada Republicana,1,1,0,804 811 813 820,"12x Hombre lobo (616, nv 40); 8x Águila (525, nv 3); 2x Quark (556, nv 5); 2x Hechicero de Tierra (612, nv 50)"
-813,Lago lóbrego,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I4,6",20,55,55,2,815 Avanzada Republicana,1,1,1,805 812 814 821,"13x Guardian (615, nv 55); 7x Hechicero de Agua (610, nv 50)"
-814,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I5,6",14,55,55,1,815 Avanzada Republicana,1,1,1,806 813 815 822,"10x Profeta Arcano (613, nv 55); 4x Dark XoGo (559, nv 55)"
+794,Puente Frisgur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,4",11,50,51,1,793 Ruinas Caóticas,1,1,1,786 793 795 802,"3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Demonio Ryghar (596, nv 51); 2x Hechicero de Tierra (612, nv 50)"
+795,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,4",15,51,52,2,793 Ruinas Caóticas,1,1,1,787 794 796 803,"5x Demonio Ryghar (596, nv 51); 5x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
+796,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,4",17,53,54,3,793 Ruinas Caóticas,1,1,1,788 795 797 804,"6x Asolador de la Muerte (619, nv 52); 6x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54)"
+797,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,4",18,55,56,4,793 Ruinas Caóticas,1,1,1,789 796 798 805,"6x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 6x Guardian (615, nv 56)"
+798,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,4",16,53,54,3,815 Avanzada Republicana,1,1,1,790 797 799 806,"6x Asolador de la Muerte (619, nv 52); 5x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54)"
+799,Puente Rismont,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,4",22,51,52,2,815 Avanzada Republicana,1,1,1,791 798 800 807,"7x Demonio Ryghar (596, nv 51); 7x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+800,Desembocadura Tétrica,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,4",13,53,54,3,770 Avanzada Imperial,1,1,1,792 799 808,"5x Asolador de la Muerte (619, nv 52); 4x Dark XoGo (559, nv 53); 4x Profeta Arcano (613, nv 54)"
+801,Bosque de la desolación,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,5",22,50,51,1,793 Ruinas Caóticas,1,1,1,793 802 809,"7x Demonio Ryghar (596, nv 51); 5x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 5x Hechicero de Tierra (612, nv 50)"
+802,Riveras meridionales,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,5",12,51,52,2,793 Ruinas Caóticas,1,1,1,794 801 803 810,"4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 1x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
+803,Riveras meridionales,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,5",14,53,54,3,793 Ruinas Caóticas,1,1,1,795 802 804 811,"5x Asolador de la Muerte (619, nv 52); 5x Dark XoGo (559, nv 53); 4x Profeta Arcano (613, nv 54)"
+804,Bosque mortecino,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,5",18,55,56,4,793 Ruinas Caóticas,1,1,1,796 803 805 812,"6x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 6x Guardian (615, nv 56)"
+805,Bosque mortecino,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,5",16,53,54,3,815 Avanzada Republicana,1,1,1,797 804 806 813,"6x Asolador de la Muerte (619, nv 52); 5x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54)"
+806,Cordillera del Norte,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I5,5",16,51,52,2,815 Avanzada Republicana,1,1,1,798 805 807 814,"5x Demonio Ryghar (596, nv 51); 5x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+807,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I6,5",11,50,51,1,815 Avanzada Republicana,1,1,1,799 806 808 815,"3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Demonio Ryghar (596, nv 51); 2x Hechicero de Tierra (612, nv 50)"
+808,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I7,5",23,51,52,2,815 Avanzada Republicana,1,1,1,800 807 816,"8x Demonio Ryghar (596, nv 51); 7x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+809,Bosque de la desolación,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I0,6",35,51,52,2,793 Ruinas Caóticas,1,1,1,801 810 817,"12x Demonio Ryghar (596, nv 51); 11x Asolador de la Muerte (619, nv 52); 4x Hechicero de Agua (610, nv 50); 4x Hechicero de Viento (611, nv 50); 4x Hechicero de Tierra (612, nv 50)"
+810,Jardín Místico,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I1,6",11,53,54,3,793 Ruinas Caóticas,1,1,1,802 809 811 829 818,"4x Asolador de la Muerte (619, nv 52); 4x Dark XoGo (559, nv 53); 3x Profeta Arcano (613, nv 54)"
+811,Albariza sórdida,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I2,6",15,55,56,4,793 Ruinas Caóticas,1,1,1,803 810 812 819,"5x Profeta Arcano (613, nv 54); 5x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56)"
+812,Lago lóbrego,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I3,6",24,53,54,3,815 Avanzada Republicana,1,1,1,804 811 813 820,"8x Asolador de la Muerte (619, nv 52); 8x Dark XoGo (559, nv 53); 8x Profeta Arcano (613, nv 54)"
+813,Lago lóbrego,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I4,6",20,51,52,2,815 Avanzada Republicana,1,1,1,805 812 814 821,"7x Demonio Ryghar (596, nv 51); 6x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+814,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I5,6",14,50,51,1,815 Avanzada Republicana,1,1,1,806 813 815 822,"4x Hechicero de Agua (610, nv 50); 4x Demonio Ryghar (596, nv 51); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50)"
 815,Avanzada republicana,ciudad,CIUDAD,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I6,6",0,0,0,0,815 Avanzada Republicana,1,1,1,807 814 816 839 746 823,
-816,Monte del Este,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I7,6",14,55,55,1,815 Avanzada Republicana,1,1,1,808 815 824,"5x Profeta Arcano (613, nv 55); 4x Guardian (615, nv 55); 4x Hechicero de Agua (610, nv 50); 1x Dark XoGo (559, nv 55)"
-817,Bosque de la desolación,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I0,7",26,55,55,3,793 Ruinas Caóticas,1,1,1,809 818,"26x Guardian (615, nv 55)"
-818,Castillo Maldito,dungeon,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I1,7",6,60,60,4,793 Ruinas Caóticas,1,1,1,810 817 819 827,"6x Golem protector del Aire (601, nv 60)"
-819,Albuferas Tétricas,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I2,7",13,60,87,5,770 Avanzada Imperial,1,1,0,811 818 820,"4x Araña Gigante (528, nv 23); 3x Golem protector del Aire (601, nv 60); 3x Rey Dragón (597, nv 87); 3x Golem protector del Fuego (600, nv 61)"
-820,Lago lóbrego,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I3,7",17,55,55,4,770 Avanzada Imperial,1,1,1,812 819 821,"12x Dark MaRcHaO (558, nv 55); 5x Dark XoGo (559, nv 55)"
-821,Lago lóbrego,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I4,7",30,55,55,3,770 Avanzada Imperial,1,1,1,813 820 822,"22x Dark MaRcHaO (558, nv 55); 5x Araña Gigante (526, nv 26); 3x Dark XoGo (559, nv 55)"
-822,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I5,7",13,55,55,2,770 Avanzada Imperial,1,1,1,814 821 823,"7x Profeta Arcano (613, nv 55); 3x Dark XoGo (559, nv 55); 3x Hechicero de Agua (610, nv 50)"
-823,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I6,7",30,55,55,1,815 Avanzada Republicana,1,1,1,815 822 824,"15x Dark XoGo (559, nv 55); 8x Guardian (615, nv 55); 7x Hechicero de Agua (610, nv 50)"
-824,Alberca olvidada,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I7,7",26,55,55,2,815 Avanzada Republicana,1,1,1,816 823,"23x Profeta Arcano (613, nv 55); 3x Dark XoGo (559, nv 55)"
-825,Panteón Superior,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,23,50,55,6,770 Avanzada Imperial,1,1,1,825 826 768,"11x Hechicero de Tierra (612, nv 50); 5x Dark XoGo (559, nv 55); 4x Dark MaRcHaO (558, nv 55); 3x Hombre lobo (616, nv 40)"
-826,Panteón Inferior,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,6,50,50,7,770 Avanzada Imperial,1,1,1,825,"3x Hechicero de Viento (611, nv 50); 3x Hombre lobo (616, nv 40)"
-827,Antesala,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,17,55,60,5,793 Ruinas Caóticas,1,1,0,829 828 818,"5x Guardian (615, nv 55); 4x Golem protector del Aire (601, nv 60); 4x Hechicero de Agua (610, nv 50); 2x Hechicero de Tierra (612, nv 50); 1x Araña Gigante (528, nv 23); 1x Esqueleto (514, nv 5)"
-828,Salón Principal,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,9,55,61,6,793 Ruinas Caóticas,1,1,1,827,"4x Dark MaRcHaO (558, nv 55); 2x Golem protector del Aire (601, nv 60); 1x Golem protector del Fuego (600, nv 61); 1x Zombie (513, nv 10); 1x Esqueleto (514, nv 5)"
-829,Mazmorras,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,22,50,70,4,793 Ruinas Caóticas,1,1,1,827 810,"15x Hechicero de Tierra (612, nv 50); 3x Dark XoGo (559, nv 55); 3x Golem protector del Aire (601, nv 60); 1x Draco (547, nv 70)"
-830,Atrio Arcano,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,8,24,50,5,100 Rinkel,1,1,0,831 789,"3x Hechicero de Viento (611, nv 50); 2x Araña Gigante (521, nv 24); 2x Esqueleto Guerrero (519, nv 9); 1x Lobo (544, nv 6)"
-831,Senda Ilusioria,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,13,51,55,6,100 Rinkel,1,1,1,831 830 832,"3x Esqueleto Guerrero (583, nv 17); 3x Dark Greco (591, nv 55); 3x Demonio Ryghar (596, nv 51); 2x Orco (522, nv 14); 1x Asolador de la Muerte (618, nv 50); 1x Vampiro Trasformado (620, nv 52)"
-832,Salón Elemental,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,14,50,55,7,100 Rinkel,1,1,1,831 832 833,"3x Esqueleto Guerrero (583, nv 17); 3x Dark Greco (591, nv 55); 3x Demonio Ryghar (596, nv 51); 1x Goblin (516, nv 6); 1x Hechicero de Fuego (512, nv 50); 1x Gallo Salvaje (517, nv 2); 1x Lord Zombie (518, nv 14); 1x Asolador de la Muerte (619, nv 48)"
-833,Santuario de Éter,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,2,61,61,8,100 Rinkel,1,1,0,832,"1x Castigador (617, nv 43); 1x Gran Hechicero Garveloth (614, nv 61)"
+816,Monte del Este,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I7,6",14,50,51,1,815 Avanzada Republicana,1,1,1,808 815 824,"4x Hechicero de Agua (610, nv 50); 4x Demonio Ryghar (596, nv 51); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50)"
+817,Bosque de la desolación,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I0,7",26,53,54,3,793 Ruinas Caóticas,1,1,1,809 818,"9x Asolador de la Muerte (619, nv 52); 9x Dark XoGo (559, nv 53); 8x Profeta Arcano (613, nv 54)"
+818,Castillo Maldito,dungeon,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I1,7",6,57,58,4,793 Ruinas Caóticas,1,1,1,810 817 819 827,"2x Guardian (615, nv 56); 2x Dark Greco (591, nv 57); 2x Vampiro Trasformado (620, nv 58)"
+819,Albuferas Tétricas,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I2,7",13,56,57,5,770 Avanzada Imperial,1,1,1,811 818 820,"5x Dark MaRcHaO (558, nv 55); 4x Guardian (615, nv 56); 4x Dark Greco (591, nv 57)"
+820,Lago lóbrego,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I3,7",17,55,56,4,770 Avanzada Imperial,1,1,1,812 819 821,"6x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56)"
+821,Lago lóbrego,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I4,7",30,53,54,3,770 Avanzada Imperial,1,1,1,813 820 822,"10x Asolador de la Muerte (619, nv 52); 10x Dark XoGo (559, nv 53); 10x Profeta Arcano (613, nv 54)"
+822,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I5,7",13,51,52,2,770 Avanzada Imperial,1,1,1,814 821 823,"4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
+823,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I6,7",30,50,51,1,815 Avanzada Republicana,1,1,1,815 822 824,"10x Demonio Ryghar (596, nv 51); 7x Hechicero de Agua (610, nv 50); 7x Hechicero de Viento (611, nv 50); 6x Hechicero de Tierra (612, nv 50)"
+824,Alberca olvidada,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I7,7",26,51,52,2,815 Avanzada Republicana,1,1,1,816 823,"9x Demonio Ryghar (596, nv 51); 8x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50)"
+825,Panteón Superior,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,23,58,59,6,770 Avanzada Imperial,1,1,1,825 826 768,"8x Dark Greco (591, nv 57); 8x Vampiro Trasformado (620, nv 58); 7x Golem protector del Aire (601, nv 59)"
+826,Panteón Inferior,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,6,59,60,7,770 Avanzada Imperial,1,1,1,825,"2x Vampiro Trasformado (620, nv 58); 2x Golem protector del Aire (601, nv 59); 1x Castigador (617, nv 60); 1x Golem protector del Fuego (600, nv 60)"
+827,Antesala,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,17,58,59,5,793 Ruinas Caóticas,1,1,1,829 828 818,"6x Dark Greco (591, nv 57); 6x Vampiro Trasformado (620, nv 58); 5x Golem protector del Aire (601, nv 59)"
+828,Salón Principal,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,9,60,63,6,793 Ruinas Caóticas,1,1,1,827,"3x Golem protector del Aire (601, nv 59); 3x Golem protector del Fuego (600, nv 60); 2x Castigador (617, nv 60); 1x Draco (547, nv 63)"
+829,Mazmorras,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,22,59,60,4,793 Ruinas Caóticas,1,1,1,827 810,"8x Golem protector del Aire (601, nv 59); 7x Vampiro Trasformado (620, nv 58); 4x Castigador (617, nv 60); 3x Golem protector del Fuego (600, nv 60)"
+830,Atrio Arcano,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,8,56,57,5,100 Rinkel,1,1,1,831 789,"3x Dark MaRcHaO (558, nv 55); 3x Guardian (615, nv 56); 2x Dark Greco (591, nv 57)"
+831,Senda Ilusioria,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,13,57,58,6,100 Rinkel,1,1,1,831 830 832,"5x Guardian (615, nv 56); 4x Dark Greco (591, nv 57); 4x Vampiro Trasformado (620, nv 58)"
+832,Salón Elemental,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,14,58,59,7,100 Rinkel,1,1,1,831 832 833,"5x Dark Greco (591, nv 57); 5x Vampiro Trasformado (620, nv 58); 4x Golem protector del Aire (601, nv 59)"
+833,Santuario de Éter,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,2,61,61,8,100 Rinkel,1,1,0,832,"1x Castigador (617, nv 60); 1x Gran Hechicero Garveloth (614, nv 61)"
 834,Oceano abierto,mar,CAMPO,INFRAMUNDO,No,1,0,,,,0,0,0,-1,,0,0,1,665 835,
 835,Oceano abierto,mar,CAMPO,INFRAMUNDO,No,1,0,,,,0,0,0,-1,,0,0,1,834 836,
 836,Oceano abierto,mar,CAMPO,INFRAMUNDO,No,1,0,,,,0,0,0,-1,,0,0,1,835 837,

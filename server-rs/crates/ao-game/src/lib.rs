@@ -39,6 +39,7 @@ pub mod invasiones;
 pub mod logs;
 pub mod mascotas;
 pub mod equipo;
+pub mod estado_npc;
 pub mod mover_objetos;
 pub mod muerte;
 pub mod navegacion;

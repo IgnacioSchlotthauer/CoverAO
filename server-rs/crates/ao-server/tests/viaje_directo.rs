@@ -1,6 +1,6 @@
 //! D-438: "Viajar ya" en la ventana del pirata del puerto (`PaqueteExtraCliente::ViajarDirecto`,
 //! `[compat] pasaje_viaje_directo`), sobre los datos reales con `datos-editados/` encima y el
-//! cliente nuevo por el socket. El pirata de Nix (`PirataNix`, NPC 107 del mapa 34) vende el
+//! cliente nuevo por el socket. El pirata de Nix (`Pirata de Nix`, NPC 107 del mapa 34) vende el
 //! 597 "Pase: Nix a Rinkel".
 
 use std::path::{Path, PathBuf};
@@ -16,7 +16,7 @@ use ao_server::config::Config;
 
 /// "Pase: Nix a Rinkel".
 const PASE_NIX: i16 = 597;
-/// `PirataNix` y su mapa.
+/// El `Pirata de Nix` y su mapa.
 const PIRATA_NIX: (i16, i16) = (107, 34);
 
 fn raiz() -> PathBuf {

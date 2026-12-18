@@ -5,7 +5,7 @@
 
 use crate::consts::*;
 use crate::inv::porcentaje;
-use crate::send::{font, to_u8, SendTarget};
+use crate::send::{font, SendTarget};
 use crate::usuarios::chat_over_head;
 use crate::world::World;
 use ao_data::consts::{attr, class, gender, npc_type, player_type, skill, trigger, MAXMASCOTAS};
@@ -123,15 +123,7 @@ impl World {
             let u = &self.users[ui as usize];
             (u.ch.char_index, u.pos)
         };
-        self.send_data(
-            SendTarget::ToPCArea,
-            ui,
-            &ServerPacket::PlayWave {
-                wave: to_u8(sp.wav as i32),
-                x: to_u8(pos.x as i32),
-                y: to_u8(pos.y as i32),
-            },
-        );
+        self.play_wave(SendTarget::ToPCArea, ui, sp.wav as i32, pos.x, pos.y);
         if sp.fx_grh != 0 {
             self.send_data(
                 SendTarget::ToPCArea,
@@ -360,15 +352,7 @@ impl World {
                 let n = self.npc(target as i32)?;
                 (n.ch.char_index, n.pos)
             };
-            self.send_data(
-                SendTarget::ToNPCArea,
-                target,
-                &ServerPacket::PlayWave {
-                    wave: to_u8(sp.wav as i32),
-                    x: to_u8(pos.x as i32),
-                    y: to_u8(pos.y as i32),
-                },
-            );
+            self.play_wave(SendTarget::ToNPCArea, target, sp.wav as i32, pos.x, pos.y);
             if sp.fx_grh != 0 {
                 self.send_data(
                     SendTarget::ToNPCArea,
@@ -676,6 +660,8 @@ impl World {
                 d -= self.obj(oi)?.resistencia_magica as i32;
             }
         }
+        // D-453: la de un hechizo (Prevención del mal).
+        d -= self.users[tu as usize].flags.rm_hechizo.max(0) as i32;
         if d > 0 {
             let sk = self.users[tu as usize].stats.skill(skill::RESISTENCIA) as i32;
             d -= porcentaje(d, (sk + 1) / 4)?;
@@ -765,7 +751,7 @@ impl World {
             self.write_console_msg(1, ui, "No hay lugar ahí para materializar.", font::INFO);
             return Ok(());
         }
-        self.play_wave_pc_area(ui, to_u8(sp.wav as i32), x, y);
+        self.play_wave(SendTarget::ToPCArea, ui, sp.wav as i32, x, y);
         self.make_obj(
             crate::inv::Obj {
                 obj_index: oi,
@@ -823,6 +809,7 @@ impl World {
             tipo_hechizo::PROPIEDADES => self.hechizo_prop_npc(uh, tn, ui, &mut b)?,
             _ => {}
         }
+        self.avisar_estado_npc(tn);
         if b {
             self.subir_skill(ui, skill::MAGIA)?;
             self.users[ui as usize].flags.target_npc = 0;
@@ -1291,7 +1278,7 @@ impl World {
                 if self.trigger_zona_pelea(ui, tu) != trigger6::PERMITE
                     && self.users[ui as usize].flags.privilegios & player_type::USER != 0
                 {
-                    let elv_t = self.users[tu as usize].stats.elv;
+                    let elv_t = self.nivel_formulas(tu);
                     let st = &mut self.users[ui as usize].stats;
                     st.min_hp = vida_tras_resucitar(st.min_hp, elv_t)?;
                 }
@@ -1528,7 +1515,7 @@ impl World {
     fn hechizo_prop_npc_base(&mut self, h: i16, ni: i16, ui: i16, b: &mut bool) -> VbResult<()> {
         self.npc(ni as i32)?;
         let sp = self.hechizo_de(h)?;
-        let elv = self.users[ui as usize].stats.elv;
+        let elv = self.nivel_formulas(ui);
 
         if sp.sube_h_p == 1 {
             let d = self.rng.random_number(sp.min_h_p as i32, sp.max_h_p as i32);
@@ -1577,15 +1564,7 @@ impl World {
                 (n.flags.snd2, n.pos, n.stats.def_m)
             };
             if snd2 > 0 {
-                self.send_data(
-                    SendTarget::ToNPCArea,
-                    ni,
-                    &ServerPacket::PlayWave {
-                        wave: to_u8(snd2 as i32),
-                        x: to_u8(npos.x as i32),
-                        y: to_u8(npos.y as i32),
-                    },
-                );
+                self.play_wave(SendTarget::ToNPCArea, ni, snd2 as i32, npos.x, npos.y);
             }
             d = d.checked_sub(def_m as i32).ok_or(VbError::Overflow)?;
             if d < 0 {
@@ -1680,15 +1659,7 @@ impl World {
                 },
             );
         }
-        self.send_data(
-            route,
-            idx,
-            &ServerPacket::PlayWave {
-                wave: to_u8(sp.wav as i32),
-                x: to_u8(pos.x as i32),
-                y: to_u8(pos.y as i32),
-            },
-        );
+        self.play_wave(route, idx, sp.wav as i32, pos.x, pos.y);
         if sp.particle != 0 {
             self.send_data(
                 route,
@@ -1907,6 +1878,12 @@ impl World {
                 if t.stats.user_atributos[idx] > MAXATRIBUTOS {
                     t.stats.user_atributos[idx] = MAXATRIBUTOS;
                 }
+                // D-453: el mismo tope que las pociones (D-084): el doble del atributo
+                // original. Sin backup no se topea.
+                let orig = t.stats.user_atributos_backup[idx] as i32;
+                if self.opts.tope_hechizos_atributo && orig > 0 && t.stats.user_atributos[idx] as i32 > 2 * orig {
+                    t.stats.user_atributos[idx] = (2 * orig).min(255) as u8;
+                }
                 let v = t.stats.user_atributos[idx];
                 if at == attr::AGILIDAD {
                     self.write(tc, &ServerPacket::Agilidad { user_atributos: v });
@@ -1979,6 +1956,22 @@ impl World {
             *b = true;
         }
 
+        // D-453: resistencia mágica temporal (`ResistenciaMagica`), para el aliado o uno mismo.
+        if self.opts.resistencia_magica && sp.resistencia_magica > 0 {
+            if !*b {
+                if self.bloquea_ayuda_criminal(ui, tc, MSG_ARMADA, false)? {
+                    return Ok(());
+                }
+                self.info_hechizo(ui)?;
+            }
+            let v = sp.resistencia_magica;
+            let t = &mut self.users[tc as usize].flags;
+            t.rm_hechizo = v;
+            t.rm_hechizo_cont = 1200;
+            self.write_console_msg(1, tc, &format!("Tu resistencia mágica aumentó en {v}."), font::INFO);
+            *b = true;
+        }
+
         // Salud
         if sp.sube_h_p == 1 {
             if self.users[tc as usize].flags.muerto == 1 {
@@ -1990,7 +1983,7 @@ impl World {
                 *b = false;
                 return Ok(());
             }
-            let elv = self.users[ui as usize].stats.elv;
+            let elv = self.nivel_formulas(ui);
             dano = self.rng.random_number(sp.min_h_p as i32, sp.max_h_p as i32);
             dano = dano_mas_nivel(dano, 3, elv)?;
             self.info_hechizo(ui)?;
@@ -2012,7 +2005,7 @@ impl World {
             if self.no_atacarse(ui, tc) {
                 return Ok(());
             }
-            let elv = self.users[ui as usize].stats.elv;
+            let elv = self.nivel_formulas(ui);
             dano = self.rng.random_number(sp.min_h_p as i32, sp.max_h_p as i32);
             dano = dano_mas_nivel(dano, 2, elv)?;
             let (clase, arma) = {
@@ -2059,6 +2052,8 @@ impl World {
                 dano = dano.checked_add(dm as i32).ok_or(VbError::Overflow)?;
             }
             dano = self.reducir_dano_magico(tc, dano)?;
+            // D-450: ventaja del de más nivel (por encima del 50) entre usuarios.
+            dano = self.dano_pvp_con_ventaja(ui, tc, dano);
             if dano < 0 {
                 dano = 0;
             }

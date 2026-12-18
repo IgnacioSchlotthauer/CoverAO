@@ -87,6 +87,47 @@ fn abrir_y_cerrar_puerta() {
     let _ = std::fs::remove_dir_all(&save);
 }
 
+/// D-452: no se puede cerrar una puerta con alguien parado en ella (en el VB6 sí,
+/// y el que quedaba adentro salía igual). Con la opción apagada, como el VB6.
+#[test]
+fn no_se_cierra_la_puerta_con_alguien_adentro() {
+    let (mut w, save) = mundo("puerta-ocupada");
+    let mut hallada = None;
+    'busca: for m in 1..=w.num_maps() {
+        for y in 2..=99 {
+            for x in 2..=99 {
+                let oi = w.tile(m, x, y).unwrap().obj_info.obj_index;
+                if oi > 0 {
+                    let d = w.data.objs.get(oi as i32).unwrap();
+                    if d.obj_type == 6 && d.llave == 0 && d.cerrada == 0 && d.index_cerrada > 0 {
+                        hallada = Some((m, x, y, oi));
+                        break 'busca;
+                    }
+                }
+            }
+        }
+    }
+    let (m, x, y, oi) = hallada.expect("no hay puertas abiertas en los mapas");
+    let ui = user_en(&mut w, m, x, y);
+    w.tile_mut(m, x, y).unwrap().user_index = ui;
+    assert!(w.opts.puerta_no_cierra_ocupada);
+    w.accion(ui, m, x, y).unwrap();
+    assert_eq!(w.tile(m, x, y).unwrap().obj_info.obj_index, oi, "la puerta no se cierra");
+    assert_eq!(w.tile(m, x, y).unwrap().blocked, 0);
+    // Parado en la baldosa de al lado (la otra hoja) tampoco.
+    w.tile_mut(m, x, y).unwrap().user_index = 0;
+    w.tile_mut(m, x - 1, y).unwrap().user_index = ui;
+    w.users[ui as usize].pos.x = x - 1;
+    w.accion(ui, m, x, y).unwrap();
+    assert_eq!(w.tile(m, x, y).unwrap().obj_info.obj_index, oi);
+    // Con la opción apagada se cierra igual que en el VB6.
+    w.opts.puerta_no_cierra_ocupada = false;
+    w.accion(ui, m, x, y).unwrap();
+    assert_ne!(w.tile(m, x, y).unwrap().obj_info.obj_index, oi);
+    assert_eq!(w.tile(m, x, y).unwrap().blocked, 1);
+    let _ = std::fs::remove_dir_all(&save);
+}
+
 /// Trabajo.bas:360 — herrería: consume lingotes y energía, entrega el ítem.
 #[test]
 fn herreria_construye() {

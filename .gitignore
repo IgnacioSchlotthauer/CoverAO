@@ -12,3 +12,6 @@ Servidor/*.bak
 # Editor de mapas (ao-editor): mapas guardados y respaldos de --escribir-en-repo
 mapas-editados/
 Cliente/Recursos/*.bak
+
+# Editor de personajes (ao-dateditor, D-449): copias de charfiles bajadas del servidor
+/personajes/

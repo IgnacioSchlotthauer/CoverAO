@@ -342,6 +342,7 @@ impl World {
         }
         self.reparar_vida_maxima(ui);
         self.recalcular_vida_por_constitucion(ui);
+        self.reparar_elu(ui);
         Ok(())
     }
 
@@ -360,7 +361,8 @@ impl World {
             (
                 u.clase,
                 u.stats.user_atributos[(ao_data::consts::attr::CONSTITUCION - 1) as usize],
-                (u.stats.elv as i32).max(1),
+                // D-450: del 51 al 60 no se gana vida.
+                (self.nivel_formulas(ui) as i32).max(1),
             )
         };
         let Some(&mod_vida) = (clase >= 1)
@@ -400,8 +402,9 @@ impl World {
         if min <= 0 {
             return;
         }
+        // D-450: del 51 al 60 no se gana vida.
+        let elv = (self.nivel_formulas(ui) as i32).max(1);
         let u = &mut self.users[ui as usize];
-        let elv = (u.stats.elv as i32).max(1);
         let piso = (15 + (elv - 1) * min).min(crate::consts::STAT_MAXHP as i32) as i16;
         if u.stats.max_hp < piso {
             tracing::info!(
@@ -1798,6 +1801,8 @@ impl World {
         f.duracion_efecto = 0;
         f.def_hechizo = 0;
         f.def_hechizo_cont = 0;
+        f.rm_hechizo = 0;
+        f.rm_hechizo_cont = 0;
         f.npc_inv = 0;
         f.stats_changed = 0;
         f.target_npc = 0;

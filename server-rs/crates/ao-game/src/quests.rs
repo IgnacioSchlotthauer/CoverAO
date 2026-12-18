@@ -541,8 +541,9 @@ impl World {
             }
         }
         if q.exp > 0 {
+            let tope_exp = self.max_exp();
             let st = &mut self.users[ui as usize].stats;
-            st.exp = (st.exp + q.exp as f64).min(crate::consts::MAXEXP);
+            st.exp = (st.exp + q.exp as f64).min(tope_exp);
             self.write_update_exp(ui)?;
             self.check_user_level(ui);
         }

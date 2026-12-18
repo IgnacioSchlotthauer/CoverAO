@@ -34,6 +34,29 @@ pub struct Config {
     /// Actualizaciones del cliente servidas por HTTP en el puerto del juego.
     #[serde(default)]
     pub actualizaciones: Actualizaciones,
+    /// Herramientas de administración (D-449): panel de estado.
+    #[serde(default)]
+    pub admin: Admin,
+}
+
+/// `[admin]` (opcional). Ver `deploy/EDITAR.md`, "Panel de estado".
+#[derive(Clone, Default, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Admin {
+    /// Token del panel de estado (`/estado?token=...` en el puerto del juego). Vacío = panel
+    /// apagado; uno de menos de [`crate::estado::TOKEN_MINIMO`] caracteres también lo apaga.
+    /// **No** va en el `server.toml` del repo: va en `/etc/coverao/server.toml` del VPS.
+    #[serde(default)]
+    pub token: String,
+}
+
+impl std::fmt::Debug for Admin {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        // El token nunca se muestra (ni en logs ni en mensajes de error).
+        f.debug_struct("Admin")
+            .field("token", &if self.token.is_empty() { "" } else { "***" })
+            .finish()
+    }
 }
 
 /// Servidor de actualizaciones del cliente (`[actualizaciones]`, opcional). Ver
@@ -252,6 +275,10 @@ pub struct Compat {
     /// Pociones de fuerza/agilidad con tope en el doble del atributo original, como 0.13 (D-084).
     #[serde(default = "yes")]
     pub tope_pociones_atributo: bool,
+    /// Hechizos de fuerza/agilidad con el mismo tope que las pociones: el doble del atributo
+    /// original (D-453).
+    #[serde(default = "yes")]
+    pub tope_hechizos_atributo: bool,
     /// El oro de más de 100.001 de un NPC muerto sin usuario cae al piso (D-085); el VB6 da
     /// error 9.
     #[serde(default = "yes")]
@@ -378,6 +405,9 @@ pub struct Compat {
     /// Sonidos propios (número > 255) para el cliente nuevo; el VB6 oye el original (D-448).
     #[serde(default = "yes")]
     pub sonidos_ext: bool,
+    /// Cuenta regresiva de la parálisis de las criaturas en el cliente nuevo (D-454).
+    #[serde(default = "yes")]
+    pub timers_paralisis: bool,
     /// Misiones de `Dat/Quests.dat` con los gobernadores y la ventana del cliente nuevo (D-190).
     #[serde(default = "yes")]
     pub quests: bool,
@@ -454,6 +484,9 @@ pub struct Compat {
     /// D-437: `/SALIR` sin espera en una ciudad segura para uno mismo.
     #[serde(default = "yes")]
     pub salir_directo_zona_segura: bool,
+    /// D-452: no se puede cerrar una puerta con alguien parado en ella.
+    #[serde(default = "yes")]
+    pub puerta_no_cierra_ocupada: bool,
     /// D-428: Comercio sube 5 veces más seguido.
     #[serde(default = "yes")]
     pub comercio_sube_rapido: bool,
@@ -517,6 +550,17 @@ pub struct Compat {
     /// sastre y carpintero por ciudad (D-441).
     #[serde(default = "yes")]
     pub tiendas_de_50: bool,
+    /// Nivel máximo 60: del 51 al 60 no se gana nada al subir y en PvP el de más nivel pega un
+    /// poco más y recibe un poco menos contra los de menor nivel (D-450).
+    #[serde(default = "yes")]
+    pub nivel_maximo_60: bool,
+    /// % de daño extra (y de daño menos recibido) por nivel de diferencia por encima del 50
+    /// entre usuarios (D-450).
+    #[serde(default = "uno")]
+    pub ventaja_nivel_pct: i16,
+    /// Tope en % de esa ventaja (D-450).
+    #[serde(default = "diez")]
+    pub ventaja_nivel_tope: i16,
 }
 
 fn d_torneo_cada_minutos() -> i32 {
@@ -537,6 +581,10 @@ fn dieciseis() -> i16 {
 
 fn uno() -> i16 {
     1
+}
+
+fn diez() -> i16 {
+    10
 }
 
 fn yes() -> bool {
@@ -577,6 +625,7 @@ impl Default for Compat {
             distribucion_vida_013: true,
             pocion_anti_estupidez: true,
             tope_pociones_atributo: true,
+            tope_hechizos_atributo: true,
             oro_npc_sin_usuario_al_piso: true,
             facciones_013: true,
             ignorar_fin_comercio_sin_comercio: true,
@@ -616,6 +665,7 @@ impl Default for Compat {
             subastas: true,
             casa_subastas: true,
             sonidos_ext: true,
+            timers_paralisis: true,
             quests: true,
             familiares: true,
             torneos: true,
@@ -641,6 +691,7 @@ impl Default for Compat {
             velocidad_staff: true,
             runa_cualquier_ciudad: true,
             salir_directo_zona_segura: true,
+            puerta_no_cierra_ocupada: true,
             comercio_sube_rapido: true,
             invisibilidad_arcana: true,
             mover_objetos: true,
@@ -660,6 +711,9 @@ impl Default for Compat {
             pasaje_viaje_directo: true,
             armas_contra_familias: true,
             tiendas_de_50: true,
+            nivel_maximo_60: true,
+            ventaja_nivel_pct: 1,
+            ventaja_nivel_tope: 10,
         }
     }
 }
@@ -712,6 +766,39 @@ impl Config {
         let a = &self.actualizaciones;
         Some(crate::http::HttpConfig {
             dir: self.actualizaciones_dir()?,
+            max_conexiones: a.max_conexiones.max(1),
+            max_por_ip: a.max_por_ip.max(1),
+            inactividad: std::time::Duration::from_secs(a.inactividad_seg.max(1)),
+            duracion_max: std::time::Duration::from_secs(a.duracion_max_seg.max(1)),
+        })
+    }
+
+    /// Configuración del panel de estado, o `None` si está apagado (sin token o token corto).
+    pub fn panel(&self) -> Option<crate::estado::PanelConfig> {
+        let t = self.admin.token.trim();
+        if t.chars().count() < crate::estado::TOKEN_MINIMO {
+            return None;
+        }
+        Some(crate::estado::PanelConfig {
+            token: t.to_string(),
+            deploys_log: self.log.dir.as_ref().map(|d| d.join("deploys.log")),
+        })
+    }
+
+    /// HTTP del puerto del juego: el de actualizaciones si corre; si no, y el panel está
+    /// prendido, uno sin archivos (todo 404 salvo el panel).
+    pub fn http_servidor(&self) -> Option<crate::http::HttpConfig> {
+        if let Some(h) = self.http() {
+            return Some(h);
+        }
+        self.panel()?;
+        let a = &self.actualizaciones;
+        Some(crate::http::HttpConfig {
+            dir: self
+                .data_dir
+                .parent()
+                .map(|p| p.join("actualizaciones"))
+                .unwrap_or_else(|| PathBuf::from("actualizaciones-inexistente")),
             max_conexiones: a.max_conexiones.max(1),
             max_por_ip: a.max_por_ip.max(1),
             inactividad: std::time::Duration::from_secs(a.inactividad_seg.max(1)),
@@ -810,5 +897,27 @@ mod tests {
             None
         );
         let _ = std::fs::remove_dir_all(&base);
+    }
+
+    /// D-449: `[admin] token`: vacío o corto = panel apagado; el token no aparece en `Debug`.
+    #[test]
+    fn admin_token() {
+        let c = Config::from_toml("data_dir = \"/no/existe/data\"\n").unwrap();
+        assert!(c.panel().is_none() && c.http_servidor().is_none());
+        let c = Config::from_toml("data_dir = \"/x/data\"\n[admin]\ntoken = \"corto\"\n").unwrap();
+        assert!(c.panel().is_none());
+        let c = Config::from_toml(
+            "data_dir = \"/no/existe/data\"\n[log]\ndir = \"/var/log/coverao\"\n[admin]\ntoken = \"un-token-bien-largo\"\n",
+        )
+        .unwrap();
+        let p = c.panel().unwrap();
+        assert_eq!(p.token, "un-token-bien-largo");
+        assert_eq!(p.deploys_log, Some(PathBuf::from("/var/log/coverao/deploys.log")));
+        // Sin carpeta de actualizaciones igual hay HTTP (sólo para el panel).
+        assert!(c.http().is_none() && c.http_servidor().is_some());
+        assert!(!format!("{c:?}").contains("un-token-bien-largo"));
+        // El server.toml del repo no trae token (va en el del VPS).
+        let d = Config::from_toml(include_str!("../../../deploy/server.toml")).unwrap();
+        assert!(d.admin.token.is_empty());
     }
 }

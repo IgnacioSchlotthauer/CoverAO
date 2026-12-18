@@ -759,6 +759,8 @@ impl App {
         let montado = !self.user.navegando
             && (mundo::es_cuerpo_montura(cuerpo) || (self.user.montando && !self.user.muerto()));
         self.mundo.fijar_velocidad_propia(montado);
+        // C-210 (P-88): la opción se lee en cada cuadro (cambia al aceptar Opciones).
+        self.mundo.textos_animados = self.cfg.juego.textos_animados;
         self.mundo.dibujar(&mut self.r, ms);
         if self.user.ciego {
             draw_rectangle(0.0, 0.0, PX_W, PX_H, Color::new(0.0, 0.0, 0.0, 0.92));

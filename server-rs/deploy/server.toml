@@ -37,6 +37,7 @@ drop_probabilidad_por_objeto = true # NPCs.dat ObjN=idx-cant-prob: probabilidad 
 distribucion_vida_013 = true     # vida por nivel con la corrección de AO 0.13 (DistribucionEnteraVida(1), sin caso del mago) (D-082)
 pocion_anti_estupidez = true     # la Poción Anti-Estupidez (TipoPocion 9) cura la estupidez; el VB6 no hace nada (D-083)
 tope_pociones_atributo = true    # pociones de fuerza/agilidad con tope 2x el atributo original, como 0.13 (D-084)
+tope_hechizos_atributo = true    # hechizos de fuerza/agilidad (Celeridad, Fuerza...) con el mismo tope que las pociones (D-453)
 oro_npc_sin_usuario_al_piso = true # oro > 100.001 de un NPC muerto sin usuario cae al piso; el VB6 da error 9 (D-085)
 facciones_013 = true             # al enlistarse: máximo 4 reenlistadas y sin muertes de la propia facción, como 0.13 (D-086)
 ignorar_fin_comercio_sin_comercio = true # fin de comercio entre usuarios sin comercio abierto se ignora; el VB6 desconecta (D-087)
@@ -76,6 +77,7 @@ retos = true                     # /RETAR nick [oro]: duelo 1 contra 1 con apues
 subastas = true                  # el Subastador atiende /SUBASTAR y /OFERTAR; objetos y oro se entregan por correo (D-179)
 # casa_subastas = true           # casa de subastas con muchos lotes, comprar ya, duración y comisión; ventana al hacer clic en el Subastador (D-445)
 # sonidos_ext = true             # sonidos propios de hechizos, criaturas y pociones (número > 255) para el cliente nuevo; el VB6 oye el original (D-448)
+# timers_paralisis = true        # el cliente nuevo muestra sobre cada criatura paralizada o inmovilizada cuánto le queda (D-454)
 quests = true                    # misiones de Dat/Quests.dat con los gobernadores y la ventana del cliente nuevo; avance en el charfile (D-190)
 familiares = true                # familiar de mago, druida y cazador como Expansiones: "Llamado al familiar" (3 s; 5 s con invocaciones_con_tiempos), niveles, panel, Veterinaria (D-350)
 torneos = true                   # torneos 1 contra 1 por eliminación en la sala de duelos: /TORNEO (GM), /PARTICIPAR, premio y anuncios (D-195)
@@ -101,6 +103,7 @@ control_velocidad = true         # el servidor rechaza pasos más rápidos que e
 velocidad_staff = true           # /VELOCIDAD x y /MOD nick VELOCIDAD x (0.5 a 4): el staff camina más rápido en el cliente nuevo para probar; vuelve a 1 al salir (D-417)
 runa_cualquier_ciudad = true     # la runa funciona en cualquier ciudad (de cualquier facción) si no peleaste en los últimos 10 s (D-425)
 salir_directo_zona_segura = true # /SALIR (o Escape) sin esperar en una ciudad segura para tu facción o zona segura; afuera, 10 s (D-437)
+puerta_no_cierra_ocupada = true # no se puede cerrar una puerta con alguien parado en ella; en el VB6 sí, y el que quedaba adentro salía igual (D-452)
 comercio_sube_rapido = true      # el skill Comercio sube 5 veces más seguido al comprar o vender (VB6: 1 en 25-50 por operación; D-428)
 # invisibilidad_arcana = true    # invisibilidad arcana de magos: automática, dura el doble y no se rompe al lanzar; la común se rompe al lanzar y cualquiera al golpear o disparar (D-426)
 # mover_objetos = true           # el cliente nuevo acomoda el inventario y la bóveda arrastrando objetos (D-427)
@@ -119,8 +122,19 @@ npc_golpe_sin_doble = true       # un NPC no pega dos veces en menos de Interval
 # pasaje_viaje_directo = true    # en la ventana del pirata del puerto, "Viajar ya": paga el pasaje y viaja sin que pase por el inventario (cliente nuevo, D-438)
 # armas_contra_familias = true   # armas y báculos cazadores (MataFamilia=) multiplican el daño contra su familia (Familia= en NPCs.dat: dragones, demonios, no muertos, gigantes); la Mata Dragones deja el "1 a todo lo demás" del VB6 (D-440)
 # tiendas_de_50 = true          # un comerciante con más de 25 objetos en NPCs.dat vende hasta 50 (un solo herrero, sastre y carpintero por ciudad; el .exe viejo ya mostraba 50) (D-441)
+# nivel_maximo_60 = true        # nivel máximo 60: del 51 al 60 no se gana vida, maná, golpe ni skillpoints; en PvP el de más nivel pega más y recibe menos (D-450)
+# ventaja_nivel_pct = 1         # % por nivel de diferencia por encima del 50 (55 contra 50: 5 %; 60 contra 45: 10 %) (D-450)
+# ventaja_nivel_tope = 10       # tope de esa ventaja en % (D-450)
 hechizos_npc_variados = true     # las criaturas tiran sobre todo hechizos de daño; a lo sumo 1 control cada 4 y nunca sobre alguien ya paralizado (D-423)
 
 # [actualizaciones]
 # No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)
 # si existe. Para apagarlo: habilitado = false. Ver deploy/ACTUALIZACIONES.md.
+
+# [admin]
+# Panel de estado en http://SERVIDOR:7666/estado?token=... (D-449, ver deploy/EDITAR.md).
+# ¡NO pongas el token en este archivo del repo! Va SÓLO en /etc/coverao/server.toml del VPS
+# (que el despliegue nunca pisa): `sudo nano /etc/coverao/server.toml`, agregá estas dos líneas
+# con un token largo al azar (`openssl rand -hex 24`) y `sudo systemctl restart coverao`.
+# Vacío o de menos de 12 caracteres = panel apagado.
+# token = ""

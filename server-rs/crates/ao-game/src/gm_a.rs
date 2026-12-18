@@ -1568,17 +1568,25 @@ impl World {
                     if t <= 0 {
                         offline(self);
                     } else {
-                        if val(&arg1) > crate::consts::STAT_MAXELV as f64 {
-                            arg1 = crate::consts::STAT_MAXELV.to_string();
+                        // D-450: el tope es 60 con `nivel_maximo_60`.
+                        let nivel_max = self.nivel_maximo();
+                        if val(&arg1) > nivel_max as f64 {
+                            arg1 = nivel_max.to_string();
                             self.gma_info(
                                 ui,
-                                &format!(
-                                    "No puedes tener un nivel superior a {}.",
-                                    crate::consts::STAT_MAXELV
-                                ),
+                                &format!("No puedes tener un nivel superior a {nivel_max}."),
                             );
                         }
                         self.users[t as usize].stats.elv = cbyte(val(&arg1))?;
+                        if self.opts.nivel_maximo_60 {
+                            // El VB6 no recalcula el ELU; con la opción queda el del nivel nuevo.
+                            let elv = self.users[t as usize].stats.elv;
+                            let st = &mut self.users[t as usize].stats;
+                            st.elu = crate::niveles::elu_de_nivel(elv, nivel_max);
+                            if st.exp > st.elu as f64 && st.elu > 0 {
+                                st.exp = 0.0;
+                            }
+                        }
                         if self.users[t as usize].stats.elv >= 25 {
                             let gi = self.users[t as usize].guild_index;
                             if gi > 0 {

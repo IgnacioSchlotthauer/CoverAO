@@ -528,7 +528,10 @@ impl App {
             self.guia_aviso(a, "Esperando los datos de tu personaje...");
             return true;
         };
-        let nivel = (self.user.nivel as i32).clamp(1, 50);
+        // D-450: la guía llega hasta el 50 (del 51 al 60 no cambia nada: no hay equipo ni
+        // hechizos nuevos); el título muestra el nivel real.
+        let nivel_real = (self.user.nivel as i32).max(1);
+        let nivel = nivel_real.min(50);
         let raza = self.user.mini.raza;
         let bajos = v.bajos.unwrap_or_else(|| raza_baja(raza));
         let x0 = a.x + 22.0;
@@ -536,7 +539,7 @@ impl App {
 
         // Encabezado: clase (con flechas para mirar otras), nivel y raza.
         let titulo = if n_clase == propia {
-            format!("{} · nivel {nivel} · {}", c.nombre, nombre_raza(raza))
+            format!("{} · nivel {nivel_real} · {}", c.nombre, nombre_raza(raza))
         } else {
             format!("{} (tu clase: {})", c.nombre, nombre_clase(propia))
         };

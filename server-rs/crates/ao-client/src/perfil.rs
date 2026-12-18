@@ -10,7 +10,10 @@
 //! hablan, mide `COVERAO_BENCH_CUADROS` cuadros (600) e imprime cuánto tardó cada parte y las
 //! llamadas de dibujo. Con `COVERAO_BENCH_CAPTURA=ruta.png` guarda una captura del cuadro 60
 //! (para comparar antes y después: el azar arranca siempre con la misma semilla y cada cuadro
-//! cuenta 16 ms). Se usa como la de las ventanas: `xvfb-run -s "-screen 0 1280x800x24" coverao`.
+//! cuenta 16 ms). `COVERAO_BENCH_CAPTURA_CUADROS=90,92,94` elige qué cuadros se guardan (con
+//! más de uno, `ruta-090.png`, `ruta-092.png`...) y `COVERAO_BENCH_NUMEROS` hace que algunos,
+//! además de hablar, muestren números de daño (C-210, para ver los textos animados).
+//! Se usa como la de las ventanas: `xvfb-run -s "-screen 0 1280x800x24" coverao`.
 //! Con `COVERAO_SIN_ATLAS` los gráficos se cargan como antes, una textura por archivo (para
 //! comparar las llamadas de dibujo, o por si alguna placa de video tuviera problemas con el
 //! atlas).
@@ -207,6 +210,12 @@ pub async fn correr(app: &mut App, mapa: i16) {
     let antes = leer();
     let (mut total, mut cpu, mut peor) = (0.0f64, 0.0f64, 0.0f64);
     let captura = std::env::var("COVERAO_BENCH_CAPTURA").ok();
+    let cuadros_captura: Vec<usize> = std::env::var("COVERAO_BENCH_CAPTURA_CUADROS")
+        .ok()
+        .map(|v| v.split(',').filter_map(|n| n.trim().parse().ok()).collect())
+        .filter(|v: &Vec<usize>| !v.is_empty())
+        .unwrap_or_else(|| vec![60]);
+    let numeros = std::env::var_os("COVERAO_BENCH_NUMEROS").is_some();
     for f in 0..cuadros {
         // Un tercio camina de ida y vuelta y algunos hablan.
         if f % 24 == 0 {
@@ -232,13 +241,29 @@ pub async fn correr(app: &mut App, mapa: i16) {
                     blue: 255,
                 });
             }
+            if numeros {
+                for &(ci, _, _) in pjs.iter().filter(|p| p.0 % 7 == (f / 90 + 3) as i16 % 7) {
+                    app.paquete(S::ChatOverHead {
+                        chat: format!("{}", 10 + ci * 7 % 140),
+                        char_index: ci,
+                        red: 255,
+                        green: 0,
+                        blue: 0,
+                    });
+                }
+            }
         }
         let t0 = get_time();
         cuadro_medido(app);
         let c = get_time() - t0;
-        if f == 60 {
+        if cuadros_captura.contains(&f) {
             if let Some(ruta) = &captura {
-                get_screen_data().export_png(ruta);
+                if cuadros_captura.len() > 1 {
+                    let base = ruta.strip_suffix(".png").unwrap_or(ruta);
+                    get_screen_data().export_png(&format!("{base}-{f:03}.png"));
+                } else {
+                    get_screen_data().export_png(ruta);
+                }
                 next_frame().await;
                 continue;
             }

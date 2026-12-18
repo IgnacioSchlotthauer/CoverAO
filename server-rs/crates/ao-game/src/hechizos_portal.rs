@@ -101,7 +101,7 @@ impl World {
             return Ok(());
         }
         if sp.wav != 0 {
-            self.play_wave_pc_area(ui, crate::send::to_u8(sp.wav as i32), tx, ty);
+            self.play_wave(crate::send::SendTarget::ToPCArea, ui, sp.wav as i32, tx, ty);
         }
         self.decir_palabras_magicas(&sp.palabras_magicas, ui);
         if !sp.hechizero_msg.is_empty() {

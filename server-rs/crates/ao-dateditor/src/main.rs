@@ -19,6 +19,8 @@ Uso: ao-dateditor [opciones]
   --salida-cliente CARPETA
                        dónde guardar los gráficos nuevos (por defecto cliente-editado/,
                        al lado de Servidor/; Cliente/ nunca se toca)
+  --charfiles CARPETA  copias de charfiles (.chr) para el editor de personajes
+                       (por defecto personajes/, al lado de Servidor/; git la ignora)
   --puerto N           puerto de la web (por defecto 8766)
   --no-abrir           no abrir el navegador al arrancar
   --ayuda              esta ayuda
@@ -29,6 +31,7 @@ struct Opciones {
     salida: Option<PathBuf>,
     cliente: Option<PathBuf>,
     salida_cliente: Option<PathBuf>,
+    charfiles: Option<PathBuf>,
     en_repo: bool,
     puerto: u16,
     abrir: bool,
@@ -40,6 +43,7 @@ fn opciones() -> Result<Opciones> {
         salida: None,
         cliente: None,
         salida_cliente: None,
+        charfiles: None,
         en_repo: false,
         puerto: 8766,
         abrir: true,
@@ -59,6 +63,7 @@ fn opciones() -> Result<Opciones> {
             ),
             "--cliente" => o.cliente = Some(PathBuf::from(valor(&a)?)),
             "--salida-cliente" => o.salida_cliente = Some(PathBuf::from(valor(&a)?)),
+            "--charfiles" => o.charfiles = Some(PathBuf::from(valor(&a)?)),
             "--puerto" => {
                 o.puerto = valor(&a)?
                     .parse()
@@ -154,6 +159,9 @@ fn main() -> Result<()> {
         None => raiz.join("cliente-editado"),
     };
     st.abrir_cliente(&cliente, &salida_cliente);
+    if let Some(c) = o.charfiles {
+        st.charfiles = absoluta(c)?;
+    }
     let dir = format!("127.0.0.1:{}", o.puerto);
     let server = tiny_http::Server::http(&dir).map_err(|e| {
         anyhow::anyhow!(

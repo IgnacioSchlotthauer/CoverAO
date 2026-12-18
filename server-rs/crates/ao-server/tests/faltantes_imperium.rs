@@ -512,7 +512,9 @@ fn los_objetos_de_alto_nivel_caen_de_jefes_colocados() {
 fn entrenador_y_jefes_sin_colocar_ya_estan_en_el_mundo() {
     let s = Srv::nuevo("");
     let vivos = npcs_en_el_mundo(&s);
-    for (n, m) in [(60, 59), (520, 810), (618, 831), (620, 831), (619, 832)] {
+    // D-450: el inframundo pasó a 50–60; los Dragones Rojos (35–38) fueron a la Mazmorra de Orac
+    // 752 (30–40) y el Asolador 619 (52) a los campos de 51–53.
+    for (n, m) in [(60, 59), (520, 752), (618, 831), (620, 831), (619, 764)] {
         assert!(vivos.contains(&(n, m)), "falta el NPC {n} en el mapa {m}");
     }
     let ent = (1..=s.w.last_npc)

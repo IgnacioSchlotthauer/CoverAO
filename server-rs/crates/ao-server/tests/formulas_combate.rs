@@ -1535,3 +1535,192 @@ fn baculo_cazador_contra_su_familia() {
     w.hechizo_prop_npc(h, ni, ui, &mut b).unwrap();
     assert_eq!(w.npcs[ni as usize].stats.min_hp, 9780 - 85);
 }
+
+// ------------------------------------------------------------------ D-450: nivel máximo 60
+
+/// D-450: la curva de experiencia sigue con el × 1,25 de los niveles 41–49 hasta el 60; sin la
+/// opción el 50 es el tope (ELU 0) como en el VB6.
+#[test]
+fn nivel_60_curva_de_experiencia() {
+    use ao_game::niveles::{elu_de_nivel, nuevo_elu, MAXEXP_60, NIVEL_MAXIMO_60};
+    let mut antes = 0;
+    for n in 1..NIVEL_MAXIMO_60 {
+        let e = elu_de_nivel(n, NIVEL_MAXIMO_60);
+        assert!(e > antes, "nivel {n}: {e} <= {antes}");
+        assert!((e as f64) < MAXEXP_60, "nivel {n}: {e}");
+        antes = e;
+    }
+    assert_eq!(elu_de_nivel(NIVEL_MAXIMO_60, NIVEL_MAXIMO_60), 0);
+    // Del 1 al 49 igual que el VB6; el del 50 pasa a ser el 50 → 51.
+    for n in 1..50 {
+        assert_eq!(elu_de_nivel(n, 50), elu_de_nivel(n, NIVEL_MAXIMO_60));
+    }
+    assert_eq!(elu_de_nivel(50, 50), 0);
+    let e50 = elu_de_nivel(50, NIVEL_MAXIMO_60);
+    assert_eq!(e50, clng(elu_de_nivel(49, 60) as f64 * 1.25).unwrap());
+    assert_eq!(nuevo_elu(51, e50, 60).unwrap(), (clng(e50 as f64 * 1.25).unwrap(), false));
+    assert_eq!(nuevo_elu(60, 1_000_000, 60).unwrap(), (0, true));
+    assert_eq!((e50, elu_de_nivel(59, 60)), (158_516_289, 1_181_038_382));
+}
+
+/// D-450: subir del 50 al 51 (y hasta el 60) no da vida, maná, energía, golpe ni skillpoints;
+/// el tope de skills sigue en 100 y las fórmulas cuentan el nivel como 50.
+#[test]
+fn nivel_60_subir_del_50_no_da_nada() {
+    use ao_game::niveles::elu_de_nivel;
+    let mut w = mundo();
+    let (p, _) = lugar(&w);
+    let g = pj(&mut w, 1, class::GUERRERO, p);
+    // Sin la opción (VB6): en el 50 la experiencia no sube de nivel.
+    {
+        let st = &mut w.users[g as usize].stats;
+        st.elv = 50;
+        st.elu = 0;
+        st.exp = 5_000_000.0;
+    }
+    assert_eq!(w.nivel_maximo(), 50);
+    w.check_user_level(g);
+    assert_eq!((w.users[g as usize].stats.elv, w.users[g as usize].stats.elu), (50, 0));
+
+    w.opts.nivel_maximo_60 = true;
+    assert_eq!(w.nivel_maximo(), 60);
+    // Un 50 de antes (ELU 0) no sube de golpe: toma el ELU del 50.
+    w.check_user_level(g);
+    let st = w.users[g as usize].stats.clone();
+    assert_eq!((st.elv, st.elu, st.exp), (50, elu_de_nivel(50, 60), 0.0));
+    let foto = |w: &World| {
+        let s = &w.users[g as usize].stats;
+        (s.max_hp, s.max_man, s.max_sta, s.min_hit, s.max_hit, s.skill_pts)
+    };
+    let antes = foto(&w);
+    for n in 51..=60u8 {
+        let elu = w.users[g as usize].stats.elu;
+        w.users[g as usize].stats.exp = elu as f64;
+        w.check_user_level(g);
+        assert_eq!(w.users[g as usize].stats.elv, n);
+        assert_eq!(foto(&w), antes, "nivel {n}");
+        assert_eq!(w.users[g as usize].stats.elu, elu_de_nivel(n, 60));
+        assert_eq!(w.nivel_formulas(g), 50);
+    }
+    // En el 60 no se sube más.
+    w.users[g as usize].stats.exp = 1_500_000_000.0;
+    w.check_user_level(g);
+    let st = &w.users[g as usize].stats;
+    assert_eq!((st.elv, st.elu, st.exp), (60, 0, 0.0));
+    // Tope de skills: el de nivel 50 (100).
+    assert_eq!(ao_data::consts::level_skill(50), 100);
+    w.users[g as usize].stats.user_skills[skill::TACTICAS as usize - 1] = 100;
+    for _ in 0..200 {
+        w.subir_skill(g, skill::TACTICAS).unwrap();
+    }
+    assert_eq!(w.users[g as usize].stats.user_skills[skill::TACTICAS as usize - 1], 100);
+    // Evasión y ataque como un 50.
+    let ev60 = w.user_poder_evasion(g).unwrap();
+    w.users[g as usize].stats.elv = 50;
+    assert_eq!(w.user_poder_evasion(g).unwrap(), ev60);
+
+    // Del 49 al 51 de una vez: los 5 skillpoints del 49 → 50 y nada más.
+    {
+        let st = &mut w.users[g as usize].stats;
+        st.elv = 49;
+        st.elu = elu_de_nivel(49, 60);
+        st.exp = (elu_de_nivel(49, 60) + elu_de_nivel(50, 60)) as f64;
+        st.skill_pts = 0;
+    }
+    w.rng = semilla(0, 0, 100, 10);
+    w.check_user_level(g);
+    let st = &w.users[g as usize].stats;
+    assert_eq!((st.elv, st.skill_pts, st.exp), (51, 5, 0.0));
+}
+
+/// D-450: ventaja en PvP del de más nivel por encima del 50: +1 % de daño hecho y −1 % de daño
+/// recibido por nivel de diferencia (sólo los niveles arriba del 50), tope 10 %.
+#[test]
+fn nivel_60_ventaja_pvp() {
+    use ao_game::niveles::{dano_con_ventaja_nivel as d, ventaja_nivel_pct as v};
+    assert_eq!(v(55, 50, 1, 10), 5);
+    assert_eq!(v(60, 45, 1, 10), 10);
+    assert_eq!(v(50, 50, 1, 10), 0);
+    assert_eq!(v(50, 30, 1, 10), 0);
+    assert_eq!(v(52, 51, 1, 10), 1);
+    assert_eq!(v(60, 50, 2, 10), 10);
+    assert_eq!(v(50, 55, 1, 10), 0);
+    assert_eq!(d(100, 55, 50, 1, 10), 105);
+    assert_eq!(d(100, 60, 45, 1, 10), 110);
+    assert_eq!(d(100, 45, 60, 1, 10), 90);
+    assert_eq!(d(100, 50, 50, 1, 10), 100);
+    assert_eq!(d(1, 45, 60, 1, 10), 1);
+    assert_eq!(d(0, 60, 45, 1, 10), 0);
+
+    // Cuerpo a cuerpo: el golpe de 39 en la cabeza (ver `dano_entre_usuarios_...`).
+    let mut w = mundo();
+    let (p, q) = lugar(&w);
+    let a = pj(&mut w, 1, class::GUERRERO, p);
+    let vi = pj(&mut w, 2, class::GUERRERO, q);
+    let arma = objeto(&mut w, ot::OT_WEAPON, |o| {
+        o.min_hit = 10;
+        o.max_hit = 10;
+    });
+    equipar_arma(&mut w, a, arma);
+    {
+        let u = &mut w.users[a as usize];
+        u.stats.user_atributos[0] = 15;
+        u.stats.min_hit = 5;
+        u.stats.max_hit = 5;
+    }
+    let golpe = |w: &mut World, na: u8, nv: u8| {
+        w.users[a as usize].stats.elv = na;
+        w.users[vi as usize].stats.elv = nv;
+        w.users[vi as usize].stats.min_hp = 500;
+        w.rng = semilla(2, 1, 6, 1);
+        w.user_dano_user(a, vi).unwrap();
+        500 - hp(w, vi)
+    };
+    // Sin la opción (VB6) el nivel no cambia nada.
+    assert_eq!(golpe(&mut w, 55, 50), 39);
+    w.opts.nivel_maximo_60 = true;
+    assert_eq!(golpe(&mut w, 50, 50), 39);
+    assert_eq!(golpe(&mut w, 55, 50), 41); // 40,95
+    assert_eq!(golpe(&mut w, 60, 45), 43); // 42,9
+    assert_eq!(golpe(&mut w, 45, 60), 35); // 35,1
+    assert_eq!(golpe(&mut w, 49, 30), 39);
+    // Configurable: 2 % por nivel, tope 6 %.
+    w.opts.ventaja_nivel_pct = 2;
+    w.opts.ventaja_nivel_tope = 6;
+    assert_eq!(golpe(&mut w, 55, 50), 41); // 41,34
+    w.opts.ventaja_nivel_pct = 1;
+    w.opts.ventaja_nivel_tope = 10;
+
+    // Contra una criatura no hay ventaja: un 60 pega lo mismo que un 50.
+    let q2 = (1..20)
+        .flat_map(|d| [WorldPos { y: p.y - d, ..p }, WorldPos { y: p.y + d, x: p.x - 1, ..p }])
+        .find(|t| t.y >= 1 && w.legal_pos(t.map, t.x, t.y, false, true).unwrap())
+        .unwrap();
+    let ni = criatura(&mut w, q2);
+    w.users[a as usize].stats.elv = 50;
+    w.user_dano_npc(a, ni).unwrap();
+    let d50 = 10_000 - w.npcs[ni as usize].stats.min_hp;
+    w.users[a as usize].stats.elv = 60;
+    w.user_dano_npc(a, ni).unwrap();
+    let d60 = 10_000 - d50 - w.npcs[ni as usize].stats.min_hp;
+    assert_eq!((d50, d60), (39, 39));
+
+    // Hechizo: mago 55 (cuenta como 50: 40 + 100 % = 80; sin báculo × 0,7 = 56) contra un 50:
+    // 56 × 1,05 = 58,8 → 59.
+    let m = pj(&mut w, 3, class::MAGO, q);
+    w.users[m as usize].stats.elv = 55;
+    w.users[m as usize].flags.target_user = vi;
+    w.users[vi as usize].stats.elv = 50;
+    w.users[vi as usize].stats.min_hp = 500;
+    hechizo(&mut w, m, |h| {
+        h.tipo = 1;
+        h.sube_h_p = 2;
+        h.min_h_p = 40;
+        h.max_h_p = 40;
+        h.staff_affected = true;
+    });
+    let mut b = false;
+    w.hechizo_prop_usuario(m, &mut b).unwrap();
+    assert!(b);
+    assert_eq!(500 - hp(&w, vi), 59);
+}

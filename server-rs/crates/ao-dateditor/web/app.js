@@ -179,7 +179,7 @@ async function iniciar() {
   $('#btnNuevoVacio').addEventListener('click', () => nuevo(false));
   window.addEventListener('beforeunload', e => { if (S.sucio) { e.preventDefault(); e.returnValue = ''; } });
   const inicial = (location.hash || '#npcs').slice(1);
-  irA(['npcs', 'objetos', 'hechizos', 'balance', 'gms', 'faccion', 'otros', 'cambios', 'llevar'].includes(inicial) ? inicial : 'npcs');
+  irA(['npcs', 'objetos', 'hechizos', 'balance', 'gms', 'faccion', 'otros', 'cambios', 'llevar', 'personajes', 'publicar'].includes(inicial) ? inicial : 'npcs');
 }
 
 function pintarDestino() {
@@ -232,7 +232,7 @@ function irA(p) {
   S.pestana = p;
   history.replaceState(null, '', '#' + p);
   for (const b of document.querySelectorAll('#pestanas button')) b.classList.toggle('activa', b.dataset.p === p);
-  for (const id of ['p-registros', 'p-balance', 'p-gms', 'p-faccion', 'p-otros', 'p-cambios', 'p-llevar']) $('#' + id).hidden = true;
+  for (const id of ['p-registros', 'p-balance', 'p-gms', 'p-faccion', 'p-otros', 'p-cambios', 'p-llevar', 'p-personajes', 'p-publicar']) $('#' + id).hidden = true;
   if (ES_REGISTRO(p)) {
     $('#p-registros').hidden = false;
     $('#buscar').value = S.busqueda[p] || '';
@@ -244,7 +244,7 @@ function irA(p) {
   } else {
     const panel = $('#p-' + p);
     panel.hidden = false;
-    ({ balance: pintarBalance, gms: pintarGms, faccion: pintarFaccion, otros: pintarOtros, cambios: pintarCambios, llevar: pintarLlevar })[p](panel);
+    ({ balance: pintarBalance, gms: pintarGms, faccion: pintarFaccion, otros: pintarOtros, cambios: pintarCambios, llevar: pintarLlevar, personajes: pintarPersonajes, publicar: pintarPublicar })[p](panel);
   }
 }
 
@@ -1422,7 +1422,8 @@ async function pintarLlevar(panel) {
     lista,
     g.ok && g.nuevos ? h('p', null, `Gráficos nuevos subidos: ${g.nuevos}, en `, h('code', null, g.salida), '. Llegan a los jugadores con el parche del cliente.') : null,
     h('ol', { class: 'pasos' },
-      h('li', null, 'Hacé commit y push de ', h('code', null, 'datos-editados/'), g.ok ? [' y ', h('code', null, 'cliente-editado/')] : null,
+      h('li', null, 'Lo más fácil: pestaña ', h('button', { class: 'chico', onclick: () => irA('publicar') }, 'Publicar'),
+        ' (revisa, hace el commit y el push por vos). A mano: hacé commit y push de ', h('code', null, 'datos-editados/'), g.ok ? [' y ', h('code', null, 'cliente-editado/')] : null,
         ' (con GitHub Desktop o ', h('code', null, 'git add datos-editados cliente-editado && git commit -m "Objetos nuevos" && git push'), '). No edites estos archivos desde la web de GitHub: se rompen las tildes. Revisá en el diff que sólo cambiaron las líneas que tocaste. Ojo: cada push a la rama del servidor se despliega a producción.'),
       h('li', null, 'El pipeline prueba, sube los datos al servidor y lo reinicia solo (1-2 minutos). Los jugadores conectados se desconectan unos segundos.'),
       h('li', null, 'El mismo push arma el parche del cliente nuevo: los nombres y descripciones de los objetos (para el mouse) y los íconos nuevos les llegan a los jugadores la próxima vez que abren el juego.'),
@@ -1430,6 +1431,267 @@ async function pintarLlevar(panel) {
         h('code', null, '/RELOADNPCS'), ', ', h('code', null, '/RELOADOBJ'), ', ', h('code', null, '/RELOADHECHIZOS'), ' y ', h('code', null, '/RELOADSINI'),
         '. Recargan los archivos que hay EN EL SERVIDOR, así que sirven después de que el pipeline subió los datos.')),
     h('p', null, 'Guía paso a paso para crear objetos: ', h('code', null, 'server-rs/deploy/CREAR-ITEMS.md'), '.')));
+}
+
+
+// ---------------------------------------------------------------------------------------
+// Publicar (D-449): commit + push de datos-editados/ y cliente-editado/ con el git local
+// ---------------------------------------------------------------------------------------
+async function pintarPublicar(panel) {
+  panel.replaceChildren(h('div', { class: 'tarjeta' }, h('h2', null, 'Publicar los cambios'),
+    h('p', { class: 'gris' }, 'Revisando el repo y consultando GitHub…')));
+  let r;
+  try { r = await api('/api/publicar'); } catch (e) {
+    panel.replaceChildren(h('div', { class: 'tarjeta' }, h('h2', null, 'Publicar los cambios'), h('div', { class: 'msg error' }, e.message),
+      h('p', null, h('button', { onclick: () => pintarPublicar(panel) }, 'Volver a revisar'))));
+    return;
+  }
+  const v = r.revision;
+  const tabla = v.archivos.length ? h('div', { class: 'scroll-x' }, h('table', { class: 'tabla' },
+    h('tr', null, h('th', null, 'Archivo'), h('th', null, 'Cambio'), h('th', null, 'Líneas')),
+    v.archivos.map(a => h('tr', null, h('td', { class: 'mono' }, a.ruta), h('td', null, a.estado),
+      h('td', null, a.mas == null ? 'binario' : `+${a.mas} −${a.menos ?? 0}`)))))
+    : h('p', { class: 'gris' }, v.adelante ? `No hay archivos sin guardar en git, pero hay ${v.adelante} commit(s) de datos sin subir.` : 'No hay archivos cambiados en ' + r.carpetas.join(' ni ') + '.');
+  const mensaje = h('input', { type: 'text', placeholder: 'Qué cambiaste, en pocas palabras (ej.: "Más vida a los dragones")', style: 'width:100%', maxlength: '200' });
+  const resultado = h('div');
+  const boton = h('button', { class: 'primario', disabled: v.bloqueos.length > 0 }, 'Publicar');
+  boton.addEventListener('click', async () => {
+    if (!mensaje.value.trim()) { toast('Escribí un mensaje corto.', true); mensaje.focus(); return; }
+    if (!confirm(`Se va a hacer commit y push a la rama ${v.rama}.` + (RAMAS_DESPLIEGUE.includes(v.rama) ? ' Eso DESPLIEGA a producción en 1-2 minutos (los jugadores conectados se desconectan unos segundos).' : '') + ' ¿Seguir?')) return;
+    boton.disabled = true;
+    resultado.replaceChildren(h('p', { class: 'gris' }, 'Publicando…'));
+    try {
+      const p = await api('/api/publicar', { mensaje: mensaje.value });
+      resultado.replaceChildren(h('div', { class: 'msg ok' }, `Publicado: commit ${p.commit.slice(0, 7)} en ${p.rama} (${p.archivos} archivo(s)).`,
+        p.despliega ? ' El pipeline lo prueba y lo despliega en 1-2 minutos.' : ' Esta rama no se despliega sola.'),
+        p.url_actions ? h('p', null, h('a', { href: p.url_actions, target: '_blank', rel: 'noopener' }, 'Ver el pipeline en GitHub Actions'), ' · ',
+          h('a', { href: p.url_commit, target: '_blank', rel: 'noopener' }, 'ver el commit')) : null,
+        h('p', null, h('button', { onclick: () => pintarPublicar(panel) }, 'Volver a revisar')));
+      await actualizarEstado();
+    } catch (e) {
+      resultado.replaceChildren(h('div', { class: 'msg error', style: 'white-space:pre-wrap' }, e.message));
+      boton.disabled = false;
+    }
+  });
+  const actualizar = v.puede_actualizar ? h('button', {
+    onclick: async () => {
+      if (!confirmarSalir()) return;
+      try {
+        const x = await api('/api/publicar/actualizar', {});
+        toast(x.mensaje);
+        await Promise.all(['npcs', 'objetos', 'hechizos'].map(cargarLista));
+        await actualizarEstado();
+      } catch (e) { toast(e.message, true); }
+      pintarPublicar(panel);
+    },
+  }, 'Traer lo nuevo (git pull)') : null;
+  panel.replaceChildren(h('div', { class: 'tarjeta' },
+    h('h2', null, 'Publicar los cambios'),
+    h('p', null, 'Rama ', h('b', null, v.rama || '—'), v.web ? [' de ', h('a', { href: v.web, target: '_blank', rel: 'noopener' }, v.web)] : null,
+      '. Se suben sólo ', r.carpetas.map((c, i) => [i ? ' y ' : '', h('code', null, c + '/')]), ' (commit + push con el git de esta PC, nunca forzado).'),
+    tabla,
+    v.bloqueos.length ? h('div', { class: 'msg error' }, h('b', null, 'No se puede publicar todavía:'), h('ul', null, v.bloqueos.map(b => h('li', null, b)))) : null,
+    v.errores.length ? h('details', { open: v.errores.length < 15 }, h('summary', null, `Errores de validación (${v.errores.length})`), h('ul', { class: 'chico' }, v.errores.map(e => h('li', null, e)))) : null,
+    v.ajenos.length ? h('details', null, h('summary', null, `Archivos modificados fuera de los datos (${v.ajenos.length})`), h('ul', { class: 'chico mono' }, v.ajenos.map(e => h('li', null, e)))) : null,
+    v.avisos.length ? h('ul', { class: 'chico gris' }, v.avisos.map(a => h('li', null, a))) : null,
+    h('p', null, mensaje),
+    h('div', { class: 'fila-botones' }, boton, actualizar, h('button', { onclick: () => pintarPublicar(panel) }, 'Volver a revisar')),
+    resultado));
+}
+const RAMAS_DESPLIEGUE = ['master', 'claude/sweet-lovelace-ym0n01'];
+
+// ---------------------------------------------------------------------------------------
+// Editor de personajes (D-449): copias de charfiles
+// ---------------------------------------------------------------------------------------
+const PJ = { catalogo: null, abierto: null, listas: null };
+
+async function catalogoPj() {
+  if (!PJ.catalogo) {
+    const c = await api('/api/pj/catalogo');
+    PJ.catalogo = {
+      ...c,
+      obj: new Map(c.objetos.map(([n, nom, g]) => [n, { nom, g }])),
+      hech: new Map(c.hechizos.map(([n, nom]) => [n, nom])),
+      npc: new Map(c.npcs.map(([n, nom]) => [n, nom])),
+    };
+  }
+  return PJ.catalogo;
+}
+
+// Selector con buscador: objetos (con ícono), hechizos o NPCs.
+function elegirDe(tipo, elegir) {
+  const cat = PJ.catalogo;
+  const items = tipo === 'obj' ? cat.objetos : tipo === 'hechizo' ? cat.hechizos : cat.npcs;
+  const buscar = h('input', { type: 'search', placeholder: 'Buscar por nombre o número…', style: 'width:100%' });
+  const lista = h('div', { class: 'galeria' });
+  const m = modal(tipo === 'obj' ? 'Elegir objeto' : tipo === 'hechizo' ? 'Elegir hechizo' : 'Elegir criatura', buscar, lista);
+  const pintar = () => {
+    const q = sinTildes(buscar.value.trim());
+    lista.replaceChildren();
+    let n = 0;
+    for (const it of items) {
+      if (q && !(String(it[0]) === q || sinTildes(it[1]).includes(q))) continue;
+      if (++n > 200) break;
+      lista.append(h('button', { class: 'celda', title: it[1], onclick: () => { elegir(it[0]); m.cerrar(); } },
+        tipo === 'obj' && hayGraficos() && it[2] > 0 ? imagen(urlGrh(it[2])) : null,
+        h('span', { class: 'n' }, String(it[0])), h('span', { class: 'nom' }, it[1])));
+    }
+    if (!n) lista.append(h('div', { class: 'gris' }, 'No encontré ninguno.'));
+  };
+  let t = null;
+  buscar.addEventListener('input', () => { clearTimeout(t); t = setTimeout(pintar, 200); });
+  pintar();
+  buscar.focus();
+}
+
+async function pintarPersonajes(panel) {
+  let l;
+  try { l = await api('/api/pj/lista'); await catalogoPj(); } catch (e) { panel.replaceChildren(h('div', { class: 'msg error' }, e.message)); return; }
+  PJ.listas = l.listas;
+  const carpeta = h('input', { type: 'text', value: l.carpeta, style: 'width:min(560px,100%)' });
+  const cambiar = h('button', {
+    onclick: async () => {
+      try { await api('/api/pj/carpeta', { carpeta: carpeta.value }); pintarPersonajes(panel); } catch (e) { toast(e.message, true); }
+    },
+  }, 'Usar esta carpeta');
+  const detalle = h('div');
+  const lista = l.existe
+    ? (l.personajes.length ? h('div', { class: 'scroll-x' }, h('table', { class: 'tabla' },
+      h('tr', null, h('th', null, 'Personaje'), h('th', null, 'Nivel'), h('th', null, 'Clase'), h('th', null, '')),
+      l.personajes.map(p => h('tr', null, h('td', null, p.nombre, p.conectado ? h('span', { class: 'etiqueta-borrado', title: 'Logged=1: figura en juego' }, ' conectado') : null),
+        h('td', null, p.nivel), h('td', null, p.clase),
+        h('td', null, h('button', { class: 'chico', onclick: () => abrirPj(detalle, p.nombre) }, 'Abrir'))))))
+      : h('p', { class: 'gris' }, 'La carpeta no tiene archivos .chr.'))
+    : h('p', { class: 'msg aviso' }, 'La carpeta no existe. Creala y copiá ahí los .chr del servidor (ver EDITAR.md, "Editor de personajes").');
+  panel.replaceChildren(h('div', { class: 'tarjeta' },
+    h('h2', null, 'Editor de personajes'),
+    h('p', { class: 'chico' }, 'Trabaja sobre COPIAS de los charfiles (los del servidor están en ', h('code', null, '/var/lib/coverao/Charfile'),
+      '). Bajá el .chr con el personaje desconectado, editalo acá y volvé a subirlo con el servidor apagado o el personaje afuera. Antes de cada guardado queda un ', h('code', null, '.bak'), '.'),
+    h('div', { class: 'fila-botones' }, h('span', { class: 'chico' }, 'Carpeta:'), carpeta, cambiar,
+      h('button', { onclick: () => pintarPersonajes(panel) }, 'Releer')),
+    lista), detalle);
+  if (PJ.abierto && l.personajes.some(p => p.nombre.toUpperCase() === PJ.abierto.nombre.toUpperCase())) abrirPj(detalle, PJ.abierto.nombre);
+}
+
+async function abrirPj(cont, nombre) {
+  let a;
+  try { a = await api('/api/pj?nombre=' + encodeURIComponent(nombre)); } catch (e) { toast(e.message, true); return; }
+  PJ.abierto = a;
+  pintarPj(cont, a);
+}
+
+function pintarPj(cont, a) {
+  const f = JSON.parse(JSON.stringify(a.ficha));
+  const cat = PJ.catalogo, L = PJ.listas;
+  const num = (obj, k, attrs = {}) => {
+    const i = h('input', { type: 'number', value: obj[k], class: 'num', ...attrs });
+    i.addEventListener('input', () => { obj[k] = i.value === '' ? 0 : Number(i.value); });
+    return i;
+  };
+  const sel = (obj, k, opciones) => {
+    const s = h('select', null, opciones.map(([v, t]) => h('option', { value: v }, t)));
+    if (!opciones.some(([v]) => Number(v) === Number(obj[k]))) s.append(h('option', { value: obj[k] }, `${obj[k]} (desconocido)`));
+    s.value = String(obj[k]);
+    s.addEventListener('change', () => { obj[k] = Number(s.value); });
+    return s;
+  };
+  const campo = (et, ...c) => h('label', { class: 'pj-campo' }, h('span', { class: 'chico gris' }, et), ...c);
+  const seccion = (tit, ...c) => h('details', { class: 'tarjeta pj-sec', open: true }, h('summary', null, h('b', null, tit)), ...c);
+  const nomObj = n => (cat.obj.get(Number(n)) || {}).nom;
+
+  // Casilla de objeto: ícono, número, cantidad, nombre y botón para elegir.
+  const casilla = (c, editable, titulo) => {
+    const ico = h('span', { class: 'pj-ico' });
+    const nom = h('span', { class: 'chico' });
+    const io = h('input', { type: 'number', class: 'num', value: c.obj || '', disabled: !editable, title: 'Número de objeto' });
+    const ic = h('input', { type: 'number', class: 'cant', value: c.cant || '', disabled: !editable, title: 'Cantidad' });
+    const refrescar = () => {
+      const o = cat.obj.get(Number(c.obj));
+      ico.replaceChildren(o && o.g > 0 && hayGraficos() ? imagen(urlGrh(o.g)) : '');
+      nom.textContent = c.obj > 0 ? (o ? o.nom : '¡no existe!') : '(vacía)';
+      nom.className = 'chico' + (c.obj > 0 && !o ? ' msg error' : '');
+    };
+    io.addEventListener('input', () => { c.obj = Number(io.value) || 0; if (c.obj > 0 && !c.cant) { c.cant = 1; ic.value = 1; } refrescar(); });
+    ic.addEventListener('input', () => { c.cant = Number(ic.value) || 0; });
+    refrescar();
+    return h('div', { class: 'pj-casilla' + (c.equipado ? ' equipado' : '') },
+      h('span', { class: 'chico gris' }, titulo || String(c.slot)), ico, io, '×', ic,
+      editable ? h('button', { class: 'chico', onclick: () => elegirDe('obj', n => { c.obj = n; io.value = n; if (!c.cant) { c.cant = 1; ic.value = 1; } refrescar(); }) }, 'Elegir') : null,
+      c.equipado ? h('span', { class: 'chico', title: 'Equipado: se puede cambiar la cantidad, no el objeto' }, '⚔') : null,
+      nom);
+  };
+  const equipo = new Map((L.equipo || []).map(([s, k]) => [s, k]));
+  const inv = f.inventario.map(c => casilla(c, c.slot <= L.inventario_6x6, equipo.get(c.slot)));
+  const refHech = (i, ref) => { const n = f.hechizos[i]; ref.textContent = n > 0 ? (cat.hech.get(n) || '¡no existe!') : ''; };
+  const hechizos = f.hechizos.map((v, i) => {
+    const ref = h('span', { class: 'chico' });
+    const inp = h('input', { type: 'number', class: 'num', value: v || '' });
+    inp.addEventListener('input', () => { f.hechizos[i] = Number(inp.value) || 0; refHech(i, ref); });
+    refHech(i, ref);
+    return h('div', { class: 'pj-casilla' }, h('span', { class: 'chico gris' }, 'H' + (i + 1)), inp,
+      h('button', { class: 'chico', onclick: () => elegirDe('hechizo', n => { f.hechizos[i] = n; inp.value = n; refHech(i, ref); }) }, 'Elegir'), ref);
+  });
+  const mascotas = f.mascotas.map((v, i) => {
+    const ref = h('span', { class: 'chico' });
+    const inp = h('input', { type: 'number', class: 'num', value: v || '' });
+    const r = () => { ref.textContent = f.mascotas[i] > 0 ? (cat.npc.get(f.mascotas[i]) || '¿?') : '(vacía)'; };
+    inp.addEventListener('input', () => { f.mascotas[i] = Number(inp.value) || 0; r(); });
+    r();
+    return h('div', { class: 'pj-casilla' }, h('span', { class: 'chico gris' }, 'Mascota ' + (i + 1)), inp,
+      h('button', { class: 'chico', onclick: () => elegirDe('npc', n => { f.mascotas[i] = n; inp.value = n; r(); }) }, 'Elegir'), ref);
+  });
+  const familiar = ['Tipo', 'Nombre', 'Nivel', 'Exp', 'MinHP', 'Muerto'].map(k => {
+    const inp = h('input', { type: 'text', value: f.familiar[k] ?? '', class: k === 'Nombre' ? '' : 'num' });
+    inp.addEventListener('input', () => { f.familiar[k] = inp.value; });
+    const extra = k === 'Tipo' ? h('button', { class: 'chico', onclick: () => elegirDe('npc', n => { f.familiar.Tipo = String(n); inp.value = n; }) }, 'Elegir') : null;
+    return campo(k, inp, extra);
+  });
+  const fac = ['EjercitoReal', 'EjercitoCaos', 'EjercitoMili', 'Republicano', 'Ciudadano', 'Renegado'].map(k => {
+    const cb = h('input', { type: 'checkbox', checked: !!f.faccion[k] });
+    cb.addEventListener('change', () => { f.faccion[k] = cb.checked ? 1 : 0; });
+    return h('label', { class: 'pj-campo' }, cb, ' ', k);
+  });
+  const errores = h('div');
+  const guardar = h('button', { class: 'primario', disabled: a.conectado }, 'Guardar en ' + a.archivo);
+  guardar.addEventListener('click', async () => {
+    guardar.disabled = true;
+    try {
+      const n = await api('/api/pj/guardar', { nombre: a.nombre, version: a.version, ficha: f });
+      PJ.abierto = n;
+      toast(`Guardado ${a.nombre} (quedó ${a.nombre}.chr.bak con lo anterior).`);
+      pintarPj(cont, n);
+    } catch (e) {
+      errores.replaceChildren(h('div', { class: 'msg error', style: 'white-space:pre-wrap' }, e.message));
+      guardar.disabled = false;
+    }
+  });
+  const ciudades = [[0, '0 — ninguna'], ...cat.ciudades.map(([n, nom]) => [n, `${n} — ${nom}`])];
+  cont.replaceChildren(
+    h('div', { class: 'tarjeta' }, h('h2', null, a.nombre),
+      h('p', { class: 'chico gris mono' }, a.archivo),
+      a.conectado ? h('div', { class: 'msg error' }, 'Este personaje figura CONECTADO (Logged=1). No se puede guardar: el servidor pisaría los cambios. Copiá el archivo de nuevo cuando salga del juego (o con el servidor apagado).') : null),
+    seccion('Nivel, oro y datos básicos', h('div', { class: 'pj-grilla' },
+      campo('Nivel', num(f, 'nivel', { min: 1, max: 255 })), campo('Experiencia', num(f, 'exp', { min: 0 })),
+      campo('Exp. para subir (ELU)', num(f, 'elu', { min: 0 })), campo('Oro', num(f, 'oro', { min: 0, max: 90000000 })),
+      campo('Oro en el banco', num(f, 'banco_oro', { min: 0 })), campo('Skills libres', num(f, 'skill_pts', { min: 0 })),
+      campo('Clase', sel(f, 'clase', L.clases.map((c, i) => [i + 1, c]))), campo('Raza', sel(f, 'raza', L.razas.map((c, i) => [i + 1, c]))),
+      campo('Género', sel(f, 'genero', [[1, 'Hombre'], [2, 'Mujer']])), campo('Ciudad de hogar', sel(f, 'hogar', ciudades)),
+      campo('Muerto', sel(f, 'muerto', [[0, 'No'], [1, 'Sí']])))),
+    seccion('Posición', h('div', { class: 'pj-grilla' }, campo('Mapa', num(f, 'mapa', { min: 1 })), campo('X', num(f, 'x', { min: 1, max: 100 })), campo('Y', num(f, 'y', { min: 1, max: 100 })))),
+    seccion('Atributos y estadísticas', h('div', { class: 'pj-grilla' },
+      L.atributos.map((nom, i) => campo(nom, num(f.atributos, i, { min: 1, max: 60 }))),
+      [['Vida', 'hp'], ['Energía', 'sta'], ['Maná', 'man'], ['Golpe', 'hit'], ['Sed', 'agu'], ['Hambre', 'ham']].map(([t, k]) =>
+        campo(`${t} (actual / máx.)`, h('span', null, num(f, 'min_' + k, { min: 0 }), ' / ', num(f, 'max_' + k, { min: 0 })))))),
+    seccion('Skills', h('div', { class: 'pj-grilla' }, L.skills.map((nom, i) => campo(nom, num(f.skills, i, { min: 0, max: 100 }))))),
+    seccion('Facción', h('div', { class: 'pj-grilla' }, fac, campo('Rango', num(f.faccion, 'Rango', { min: 0, max: 255 })))),
+    seccion('Inventario (1 a 36) y equipo puesto', h('p', { class: 'chico gris' }, 'Lo equipado (⚔) sólo cambia de cantidad; las ranuras de equipo (Arma, Armadura...) no se editan. Para dar un objeto, ponelo en una casilla libre.'),
+      h('div', { class: 'pj-casillas' }, inv)),
+    seccion('Bóveda', h('div', { class: 'pj-casillas' }, f.banco.map(c => casilla(c, true)))),
+    seccion('Hechizos', h('div', { class: 'pj-casillas' }, hechizos)),
+    seccion('Mascotas y familiar', h('div', { class: 'pj-casillas' }, mascotas), h('div', { class: 'pj-grilla' }, familiar),
+      a.familiares.length ? h('p', { class: 'chico gris' }, 'Otras criaturas del familiar (sólo lectura): ', a.familiares.map(([k, v]) => `${k}=${v}`).join(' · ')) : null),
+    h('div', { class: 'tarjeta' }, errores, h('div', { class: 'fila-botones' }, guardar,
+      h('button', { onclick: () => abrirPj(cont, a.nombre) }, 'Descartar cambios'))));
 }
 
 iniciar();

@@ -244,6 +244,13 @@ impl World {
                 u.flags.def_hechizo = 0;
             }
         }
+        // D-453: resistencia mágica de los hechizos `ResistenciaMagica`.
+        if u.flags.rm_hechizo_cont > 0 {
+            u.flags.rm_hechizo_cont -= 1;
+            if u.flags.rm_hechizo_cont == 0 {
+                u.flags.rm_hechizo = 0;
+            }
+        }
         if u.flags.duracion_efecto > 0 {
             u.flags.duracion_efecto -= 1;
             if u.flags.duracion_efecto == 0 {

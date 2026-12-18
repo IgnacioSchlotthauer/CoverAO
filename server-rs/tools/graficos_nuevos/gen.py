@@ -113,3 +113,5 @@ open(OUT+'/cascos-nuevos.txt','w',encoding='cp1252',newline='\r\n').write("' Cas
 mapa['rango']={'grh':[GRH0,grh[0]-1],'archivo':[ARCH0,arch[0]-1],'cuerpos':[CUERPO0,CUERPO0+len(cuerpos)-1],'cascos':[CASCO0,CASCO0]}
 json.dump(mapa,open(os.path.join(AQUI,'mapa.json'),'w'),ensure_ascii=False,indent=1)
 print(mapa['rango'], len(lineas))
+# D-447: vuelve a apuntar lo rediseñado (íconos y cuerpos que eran recoloreos)
+import rediseno; rediseno.main()

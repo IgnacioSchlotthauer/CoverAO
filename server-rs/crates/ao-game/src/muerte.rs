@@ -76,15 +76,7 @@ impl World {
         self.quitar_npc(ni);
         if ui > 0 {
             if mi_npc.flags.snd3 > 0 {
-                self.send_data(
-                    SendTarget::ToPCArea,
-                    ui,
-                    &ServerPacket::PlayWave {
-                        wave: crate::send::to_u8(mi_npc.flags.snd3 as i32),
-                        x: crate::send::to_u8(mi_npc.pos.x as i32),
-                        y: crate::send::to_u8(mi_npc.pos.y as i32),
-                    },
-                );
+                self.play_wave(SendTarget::ToPCArea, ui, mi_npc.flags.snd3 as i32, mi_npc.pos.x, mi_npc.pos.y);
             }
             {
                 let f = &mut self.users[ui as usize].flags;
@@ -104,10 +96,11 @@ impl World {
                     let p = mi_npc.pos;
                     self.obtener_exito(ui, mi_npc.flags.exp_count, p.map, p.x, p.y)?;
                 } else {
+                    let tope_exp = self.max_exp();
                     let st = &mut self.users[ui as usize].stats;
                     st.exp += mi_npc.flags.exp_count as f64;
-                    if st.exp > MAXEXP {
-                        st.exp = MAXEXP;
+                    if st.exp > tope_exp {
+                        st.exp = tope_exp;
                     }
                     self.write_console_msg(
                         2,
@@ -218,10 +211,11 @@ impl World {
     pub fn act_stats(&mut self, victim: i16, attacker: i16) {
         let da_exp = self.users[victim as usize].stats.elv as i16 * 2;
         {
+            let tope_exp = self.max_exp();
             let st = &mut self.users[attacker as usize].stats;
             st.exp += da_exp as f64;
-            if st.exp > MAXEXP {
-                st.exp = MAXEXP;
+            if st.exp > tope_exp {
+                st.exp = tope_exp;
             }
         }
         let vn = self.users[victim as usize].name.clone();

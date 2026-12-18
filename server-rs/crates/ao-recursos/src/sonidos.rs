@@ -13,8 +13,10 @@
 //! (`RIFF`/`WAVE`) y que, si el cliente ya tiene ese número, su contenido siga estando en otro
 //! archivo del cliente que no se reemplaza: nunca se pierde un sonido original.
 //!
-//! Los números de más de 255 no los puede pedir el servidor; sirven para sonidos que elige el
-//! propio cliente nuevo (los cascos de la montura, 374 y 375) y tienen que ser libres.
+//! Los números de más de 255 tienen que ser libres: los elige el propio cliente nuevo (los
+//! cascos de la montura, 374 y 375) o, desde D-448, los manda el servidor al cliente nuevo con
+//! `PaqueteExtra::SonidoExt` (hechizos, criaturas y pociones con sonido propio, 400 en
+//! adelante; el VB6 oye el sonido original de `ao_game::sonidos::RESPALDO`).
 
 use std::collections::BTreeMap;
 use std::path::{Path, PathBuf};
@@ -26,7 +28,7 @@ pub const CARPETA_CLIENTE: &str = "Recursos/WAV";
 
 /// Número más alto de un sonido (`Integer` de VB6).
 pub const MAXIMO: u16 = 32767;
-/// Hasta acá los puede mandar el servidor (`PlayWave` lleva un byte).
+/// Hasta acá los puede mandar `PlayWave` (un byte); los demás van con `SonidoExt` (D-448).
 pub const MAXIMO_SERVIDOR: u16 = 255;
 
 /// Un sonido nuevo listo para copiar.
@@ -239,7 +241,14 @@ mod tests {
             if s.wav <= 0 {
                 continue;
             }
-            assert!(s.wav <= 255, "HECHIZO{} ({}): WAV={} no entra en PlayWave", i + 1, s.nombre, s.wav);
+            // D-448: los de más de 255 los manda `SonidoExt` y tienen que estar en `cliente-editado`.
+            assert!(
+                s.wav <= 255 || nuevos.contains(&(s.wav as u16)),
+                "HECHIZO{} ({}): WAV={} no está en cliente-editado/WAV",
+                i + 1,
+                s.nombre,
+                s.wav
+            );
             let esta = crate::buscar(&cli, &format!("{}.wav", s.wav)).is_file()
                 || nuevos.contains(&(s.wav as u16));
             assert!(esta, "HECHIZO{} ({}): falta {}.wav", i + 1, s.nombre, s.wav);

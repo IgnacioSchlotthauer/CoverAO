@@ -308,6 +308,7 @@ impl World {
         }
         let podia = self.habilitar_ataque(ni);
         let r = self.timer_ai_npc_inner(ni);
+        self.avisar_estado_npc(ni);
         if podia && self.npcs[ni as usize].flags.npc_active && self.npcs[ni as usize].can_attack == 0 {
             self.npcs[ni as usize].ultimo_ataque = Some(self.tactual());
         }

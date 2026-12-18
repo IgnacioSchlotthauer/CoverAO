@@ -13,6 +13,7 @@ use tracing_subscriber::EnvFilter;
 /// se vacíe el buffer del escritor en segundo plano.
 fn init_logging(
     cfg: &Config,
+    avisos: std::sync::Arc<ao_server::estado::Avisos>,
 ) -> anyhow::Result<Option<tracing_appender::non_blocking::WorkerGuard>> {
     use tracing_subscriber::layer::SubscriberExt;
     use tracing_subscriber::util::SubscriberInitExt;
@@ -40,6 +41,8 @@ fn init_logging(
         .with(filter)
         .with(stdout)
         .with(archivo)
+        // D-449: los WARN/ERROR también quedan en memoria para el panel de estado.
+        .with(ao_server::estado::CapaAvisos(avisos))
         .init();
     Ok(guard)
 }
@@ -67,7 +70,8 @@ async fn main() -> anyhow::Result<()> {
         .map(PathBuf::from)
         .unwrap_or_else(|| PathBuf::from("server.toml"));
     let cfg = Config::load(&path).with_context(|| format!("cargando {}", path.display()))?;
-    let _log_guard = init_logging(&cfg)?;
+    let avisos = ao_server::estado::Avisos::new();
+    let _log_guard = init_logging(&cfg, avisos.clone())?;
     tracing::info!(
         data_dir = %cfg.data_dir.display(),
         save_dir = %cfg.save_dir().display(),
@@ -87,15 +91,28 @@ async fn main() -> anyhow::Result<()> {
     );
     let listener = net::bind(&format!("{}:{}", cfg.network.bind, port)).await?;
     world.log_server_iniciado();
-    let http = cfg.http();
-    match &http {
+    match cfg.http() {
         Some(h) => tracing::info!(
             "Actualizaciones del cliente: sirviendo {} por HTTP en el puerto del juego",
             h.dir.display()
         ),
         None => tracing::info!("Actualizaciones del cliente: desactivadas (no hay carpeta)"),
     }
-    let mut handle = net::start_con_http(world, listener, net::Timers::default(), http)?;
+    // D-449: panel de estado en /estado (el token nunca se loguea).
+    let panel = cfg
+        .panel()
+        .map(|p| ao_server::estado::Panel::new(p, avisos.clone()));
+    if panel.is_some() {
+        tracing::info!("Panel de estado: /estado en el puerto del juego (con el token de [admin])");
+    } else if !cfg.admin.token.trim().is_empty() {
+        tracing::warn!(
+            "Panel de estado apagado: el token de [admin] tiene que tener al menos {} caracteres",
+            ao_server::estado::TOKEN_MINIMO
+        );
+    }
+    let http = cfg.http_servidor();
+    let mut handle =
+        net::start_completo(world, listener, net::Timers::default(), http, panel)?;
     tracing::info!("Escuchando en {}", handle.local_addr);
     tokio::select! {
         _ = wait_signal() => {}

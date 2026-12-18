@@ -266,3 +266,5 @@ def main():
 
 if __name__ == '__main__':
     main()
+    import rediseno  # D-447: vuelve a apuntar lo rediseñado (íconos y cuadros que eran recoloreos)
+    rediseno.main()

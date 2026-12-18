@@ -976,13 +976,14 @@ def version_bajos(i):
 
 
 def nombre_vendedor(n):
-    """'SastreRinkel' -> 'Sastre'; 'Herrero Armas Nix' -> 'Herrero de Armas'."""
+    """'Sastre de Rinkel' -> 'Sastre'; 'Herrero de Armas de Nix' -> 'Herrero de Armas'."""
     s = nombre_npc(n)
     for c in sorted(set(CIUDADES_PRINCIPALES) | {'Arghal', 'NuevaEsperanza', 'Nueva Esperanza'}, key=len,
                     reverse=True):
         s = re.sub(re.escape(c).replace(r'\ ', r'\s*'), '', s, flags=re.I)
         s = re.sub(re.escape(_sin_tildes(c)).replace(r'\ ', r'\s*'), '', s, flags=re.I)
     s = re.sub(r'([a-zñ])([A-Z])', r'\1 \2', s).strip()
+    s = re.sub(r'\s+(de|del)$', '', s)  # D-451: 'Sastre de Rinkel' -> 'Sastre'
     s = re.sub(r'^Herrero Armas$', 'Herrero de Armas', s, flags=re.I)
     s = re.sub(r'^Herrero Armaduras$', 'Herrero de Armaduras', s, flags=re.I)
     s = re.sub(r'^Herreria General$', 'Herrería General', s, flags=re.I)

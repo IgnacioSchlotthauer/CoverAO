@@ -1500,16 +1500,18 @@ impl App {
         // botones de información en una grilla de 3 × 2 del mismo ancho.
         let paso = 22.0;
         let col = (c.w - 10.0) / 2.0;
-        let f = r(c.x, c.y, col, 160.0);
+        let f = r(c.x, c.y, col, 182.0);
         self.ui.marco(f, "Interfaz");
         let mut clasica = o.cfg.juego.interfaz != "nueva";
         let mut y = f.y + 20.0;
         self.ui
             .casilla(f.x + 12.0, y, "Interfaz clásica", &mut clasica);
         o.cfg.juego.interfaz = if clasica { "clasica" } else { "nueva" }.to_string();
-        let casillas_izq: [(&str, &mut bool); 5] = [
+        let casillas_izq: [(&str, &mut bool); 6] = [
             ("Nombres de los personajes", &mut o.cfg.juego.nombres),
             ("Nombre del mapa al entrar", &mut o.cfg.juego.nombre_mapa),
+            // C-210 (P-88).
+            ("Textos que entran subiendo", &mut o.cfg.juego.textos_animados),
             (
                 "Barra de atajos (teclas 1 a 0)",
                 &mut o.cfg.juego.barra_atajos,
@@ -1522,7 +1524,7 @@ impl App {
             self.ui.casilla(f.x + 12.0, y, t, v);
         }
 
-        let f2 = r(c.x + col + 10.0, c.y, col, 160.0);
+        let f2 = r(c.x + col + 10.0, c.y, col, 182.0);
         self.ui.marco(f2, "General");
         let casillas_der: [(&str, &mut bool); 5] = [
             (
@@ -1545,7 +1547,7 @@ impl App {
                 .casilla(f2.x + 12.0, f2.y + 20.0 + k as f32 * paso, t, v);
         }
 
-        let f3 = r(c.x, c.y + 170.0, c.w, 52.0);
+        let f3 = r(c.x, c.y + 192.0, c.w, 52.0);
         self.ui.marco(f3, "Servidor");
         let y = f3.y + 20.0;
         self.ui.texto_caja(
@@ -1601,7 +1603,7 @@ impl App {
             "El cambio de servidor se usa la próxima vez que conectes.",
         );
 
-        self.op_informacion(o, r(c.x, c.y + 232.0, c.w, 92.0));
+        self.op_informacion(o, r(c.x, c.y + 254.0, c.w, 92.0));
     }
 
     /// Marco *Información* de Opciones (las dos interfaces): mapa, ayuda, página web, cambiar

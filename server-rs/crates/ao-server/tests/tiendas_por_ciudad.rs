@@ -34,7 +34,7 @@ const CIUDADES: [(i16, &str); 11] = [
 /// Los vendedores del Gremio (D-433), ya sin uso.
 const GREMIO: [i16; 4] = [193, 194, 195, 196];
 
-/// "Herrero Armas Rinkel" (49 objetos desde D-441).
+/// "Herrero de Armas de Rinkel" (49 objetos desde D-441; antes "Herrero Armas Rinkel", D-451).
 const HERRERO_ARMAS_RINKEL: i16 = 20;
 
 fn raiz() -> PathBuf {

@@ -426,6 +426,17 @@ impl World {
         } else {
             (d.index_cerrada, 1u8)
         };
+        // D-452: en el VB6 la puerta se cerraba con alguien parado en ella y ese
+        // personaje quedaba sobre una baldosa bloqueada, desde la que igual podía salir.
+        if bloqueo == 1 && self.opts.puerta_no_cierra_ocupada {
+            let ocupada = [(x, y), (x - 1, y)].iter().any(|&(bx, by)| {
+                self.tile(map, bx, by).is_ok_and(|t| t.user_index > 0 || t.npc_index > 0)
+            });
+            if ocupada {
+                self.write_console_msg(1, ui, "No podés cerrar la puerta: hay alguien en el medio.", font::INFO);
+                return;
+            }
+        }
         if let Ok(t) = self.tile_mut(map, x, y) {
             t.obj_info.obj_index = nuevo;
         }

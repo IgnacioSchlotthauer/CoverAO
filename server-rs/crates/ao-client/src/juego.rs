@@ -176,6 +176,13 @@ impl App {
             }
             // D-448: sonido con número de 16 bits (`cliente-editado/WAV/<n>.wav`).
             ao_protocol::PaqueteExtra::SonidoExt { wave, x, y } => self.sonar_en(wave as i32, x, y),
+            ao_protocol::PaqueteExtra::EstadoNpc { char_index, paralizado_ms, inmovilizado_ms } => {
+                if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
+                    let ms = paralizado_ms.max(inmovilizado_ms);
+                    p.paralisis_hasta = (ms > 0)
+                        .then(|| (get_time() + ms as f64 / 1000.0, paralizado_ms == 0));
+                }
+            }
         }
     }
 
@@ -918,27 +925,23 @@ impl App {
                 def,
             } => {
                 let i = (slot as usize).wrapping_sub(1);
-                if i < MAX_NPC {
-                    if self.v.npc_inv.len() < MAX_NPC {
-                        self.v.npc_inv.resize(MAX_NPC, Item::default());
-                    }
-                    let puede_usar = self.usable_por_mi(obj_index);
-                    self.v.npc_inv[i] = Item {
-                        obj: obj_index,
-                        nombre: name,
-                        cantidad: amount as i32,
-                        grh: grh_index,
-                        tipo: obj_type,
-                        max_hit,
-                        min_hit,
-                        def,
-                        precio: price,
-                        // D-446 (P-72): el servidor no lo manda; antes quedaba en `false` y la
-                        // tienda entera se veía en rojo.
-                        puede_usar,
-                        ..Default::default()
-                    };
-                }
+                let puede_usar = self.usable_por_mi(obj_index);
+                let it = Item {
+                    obj: obj_index,
+                    nombre: name,
+                    cantidad: amount as i32,
+                    grh: grh_index,
+                    tipo: obj_type,
+                    max_hit,
+                    min_hit,
+                    def,
+                    precio: price,
+                    // D-446 (P-72): el servidor no lo manda; antes quedaba en `false` y la
+                    // tienda entera se veía en rojo.
+                    puede_usar,
+                    ..Default::default()
+                };
+                poner_casilla_tienda(&mut self.v.npc_inv, self.v.comercio.is_some(), i, it);
             }
             S::ShowGuildFundationForm => self.v.fundar = Some(VFundar::default()),
             S::ParalizeOK => self.user.paralizado = !self.user.paralizado,
@@ -1446,6 +1449,57 @@ impl App {
     }
 }
 
+/// Casilla `i` (desde 0) de la tienda que llegó en `ChangeNPCInventorySlot`.
+///
+/// C-208: el servidor manda la tienda entera (casilla 1 primero) antes de `CommerceInit`. Una
+/// tienda de 25 no pisa las casillas 26-50, así que la casilla 1 con el comercio cerrado vacía
+/// la lista: si no, quedaban los objetos de la tienda grande anterior (túnicas en el vendedor de
+/// caballos). Con el comercio abierto (una compra o venta) sólo cambia esa casilla.
+pub fn poner_casilla_tienda(inv: &mut Vec<Item>, comercio_abierto: bool, i: usize, it: Item) {
+    if i == 0 && !comercio_abierto {
+        inv.clear();
+    }
+    if i < MAX_NPC {
+        if inv.len() < MAX_NPC {
+            inv.resize(MAX_NPC, Item::default());
+        }
+        inv[i] = it;
+    }
+}
+
 pub fn rojo() -> Color {
     Color::from_rgba(255, 0, 0, 255)
+}
+
+#[cfg(test)]
+mod tests_tienda {
+    use super::*;
+
+    fn obj(n: i16) -> Item {
+        Item { obj: n, nombre: format!("Objeto {n}"), cantidad: 1, ..Default::default() }
+    }
+
+    /// C-208: abrir una tienda de 25 después de una de 50 no deja las casillas 26-50 viejas.
+    #[test]
+    fn la_tienda_chica_no_muestra_lo_de_la_grande_anterior() {
+        let mut inv = Vec::new();
+        for i in 0..50 {
+            poner_casilla_tienda(&mut inv, false, i, obj(1000 + i as i16));
+        }
+        assert!(inv.iter().all(|x| !x.vacio()));
+        // Se cierra y se abre el vendedor de caballos (25 casillas, 10 con objeto).
+        for i in 0..25 {
+            let it = if i < 10 { obj(2000 + i as i16) } else { Item::default() };
+            poner_casilla_tienda(&mut inv, false, i, it);
+        }
+        assert_eq!(inv.len(), MAX_NPC);
+        assert_eq!(inv.iter().filter(|x| !x.vacio()).count(), 10);
+        assert!(inv.iter().all(|x| x.vacio() || x.obj >= 2000));
+        // Con el comercio abierto, una compra cambia sólo su casilla.
+        poner_casilla_tienda(&mut inv, true, 0, Item::default());
+        assert_eq!(inv.iter().filter(|x| !x.vacio()).count(), 9);
+        // Fuera de rango no hace nada.
+        poner_casilla_tienda(&mut inv, true, 60, obj(1));
+        assert_eq!(inv.len(), MAX_NPC);
+    }
 }

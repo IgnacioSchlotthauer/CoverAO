@@ -106,6 +106,10 @@ pub struct GameOptions {
     /// Tope de las pociones de atributo en 2× el valor original (`UserAtributosBackUP`), como
     /// AO 0.13 (D-084). El VB6 sólo topea en `MAXATRIBUTOS`.
     pub tope_pociones_atributo: bool,
+    /// D-453: los hechizos que suben agilidad o fuerza (Celeridad, Fuerza...) topean como las
+    /// pociones con `tope_pociones_atributo`: en 2× el valor original. El VB6 sólo en
+    /// `MAXATRIBUTOS`.
+    pub tope_hechizos_atributo: bool,
     /// Oro de un NPC (> 100.001) muerto sin usuario: se tira al piso (D-085). El VB6 hace
     /// `UserList(0).Stats.GLD = ...` (MODULO_NPCs.bas:709-710) ⇒ error 9.
     pub oro_npc_sin_usuario_al_piso: bool,
@@ -312,6 +316,10 @@ pub struct GameOptions {
     /// que reemplazan (`sonidos::respaldo`) con `PlayWave`. Sin la opción todos reciben el de
     /// respaldo.
     pub sonidos_ext: bool,
+    /// D-454 (P-89): al cliente nuevo (saludo 13 o más) se le manda `PaqueteExtra::EstadoNpc`
+    /// con cuánto le queda paralizada o inmovilizada a cada criatura que ve, para que dibuje
+    /// la cuenta regresiva. El VB6 no recibe nada nuevo.
+    pub timers_paralisis: bool,
     /// D-190..D-193: misiones de `Dat/Quests.dat` (matar criaturas, traer objetos, hablar con
     /// un NPC; premio en oro, experiencia y objetos) con los gobernadores (`NpcType = 13`), la
     /// ventana del cliente nuevo y el avance guardado en el charfile (`[QUESTS]`). El VB6 no
@@ -409,6 +417,8 @@ pub struct GameOptions {
     pub runa_cualquier_ciudad: bool,
     /// D-437: `/SALIR` sin espera en una zona segura para uno mismo.
     pub salir_directo_zona_segura: bool,
+    /// D-452: no se puede cerrar una puerta con alguien parado en ella.
+    pub puerta_no_cierra_ocupada: bool,
     /// D-428: el skill Comercio sube 5 veces más seguido al comprar o vender.
     pub comercio_sube_rapido: bool,
     /// D-426: invisibilidad arcana de los magos (`InvisibilidadArcana`): se lanza sola sobre uno
@@ -499,6 +509,15 @@ pub struct GameOptions {
     /// herrero, sastre y carpintero por ciudad con toda la escalera de equipo). El VB6 corta
     /// la carga con error 9 si pasa de 25 (`OpenNPC`, `CargarInvent`); su cliente ya tenía 50.
     pub tiendas_de_50: bool,
+    /// D-450: nivel máximo 60. Del 51 al 60 no se gana vida, maná, energía, golpe ni
+    /// skillpoints y las fórmulas cuentan el nivel como 50 (`World::nivel_formulas`); en PvP el
+    /// de más nivel pega `ventaja_nivel_pct` % más y recibe ese % menos por nivel de diferencia
+    /// por encima del 50, con tope `ventaja_nivel_tope` %. El VB6 topea en 50.
+    pub nivel_maximo_60: bool,
+    /// D-450: % por nivel de la ventaja PvP (con `nivel_maximo_60`).
+    pub ventaja_nivel_pct: i16,
+    /// D-450: tope en % de la ventaja PvP (con `nivel_maximo_60`).
+    pub ventaja_nivel_tope: i16,
 }
 
 impl Default for GameOptions {
@@ -526,6 +545,7 @@ impl Default for GameOptions {
             distribucion_vida_013: false,
             pocion_anti_estupidez: false,
             tope_pociones_atributo: false,
+            tope_hechizos_atributo: false,
             oro_npc_sin_usuario_al_piso: false,
             facciones_013: false,
             ignorar_fin_comercio_sin_comercio: false,
@@ -574,6 +594,7 @@ impl Default for GameOptions {
             subastas: false,
             casa_subastas: false,
             sonidos_ext: false,
+            timers_paralisis: false,
             quests: false,
             familiares: false,
             torneos: false,
@@ -599,6 +620,7 @@ impl Default for GameOptions {
             velocidad_staff: false,
             runa_cualquier_ciudad: false,
             salir_directo_zona_segura: false,
+            puerta_no_cierra_ocupada: false,
             comercio_sube_rapido: false,
             invisibilidad_arcana: false,
             mover_objetos: false,
@@ -618,6 +640,9 @@ impl Default for GameOptions {
             pasaje_viaje_directo: false,
             armas_contra_familias: false,
             tiendas_de_50: false,
+            nivel_maximo_60: false,
+            ventaja_nivel_pct: 1,
+            ventaja_nivel_tope: 10,
         }
     }
 }

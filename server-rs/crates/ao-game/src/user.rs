@@ -306,6 +306,9 @@ pub struct UserFlags {
     /// D-261: defensa de un hechizo `SubeTipo` (positiva o negativa) y cuántos ciclos le quedan.
     pub def_hechizo: i16,
     pub def_hechizo_cont: i32,
+    /// D-453: resistencia mágica de un hechizo (`ResistenciaMagica`) y cuántos ciclos le quedan.
+    pub rm_hechizo: i16,
+    pub rm_hechizo_cont: i32,
     pub target_npc: i16,
     pub target_npc_tipo: i32,
     pub npc_inv: i16,

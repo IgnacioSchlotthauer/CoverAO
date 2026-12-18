@@ -232,6 +232,9 @@ pub struct Store {
     pub graficos: Option<crate::graficos::Graficos>,
     /// Por qué no hay gráficos.
     pub graficos_error: Option<String>,
+    /// Carpeta con copias de charfiles para el editor de personajes (D-449). Por defecto
+    /// `personajes/` en la raíz del repo (ignorada por git).
+    pub charfiles: PathBuf,
 }
 
 fn resolver(base: &Path, rel: &str) -> PathBuf {
@@ -246,7 +249,12 @@ impl Store {
                 repo.join("Server.ini").display()
             );
         }
+        let charfiles = repo
+            .parent()
+            .map(|p| p.join("personajes"))
+            .unwrap_or_else(|| PathBuf::from("personajes"));
         let mut s = Store {
+            charfiles,
             repo,
             salida,
             en_repo,

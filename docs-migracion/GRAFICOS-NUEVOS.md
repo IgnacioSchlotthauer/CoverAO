@@ -268,3 +268,264 @@ Abisal en el hueco 27794–28099 del cliente) y de archivos.
 - Los gráficos del cliente que no sirven de base: el arma 13 (le faltan los gráficos 18256–18259)
   y el arma 12 (es una flecha). El arma 17 y la 22 se ven con un cuadro de más.
 - 47 generaciones de PixelLab (12 cuerpos, uno repetido por color, y 35 íconos; con el Glacial, 69; quedaban 1931 del mes).
+
+
+## Rediseño: lo que era un recoloreo de otro objeto (D-447, P-73)
+
+Pedido del dueño: *"son réplicas de otros en otros colores (el escudo de tortuga para cazadores,
+lo multiplicaste y cambiaste de color N veces)"*. Lo arma `server-rs/tools/graficos_nuevos/rediseno.py`
+(sin API; pedidos con `rediseno_pl.py`, descripciones en `rediseno_prompts.py`, costos en
+`pixellab/rediseno/costos_pixellab.log`). Los íconos **conservan su GrhIndex**: sus líneas de
+`graficos-nuevos.txt` apuntan a `Graficos/19600–19602.bmp`; los cuadros puestos reemplazados también
+conservan su número (archivos 19603–19667); los broqueles tienen escudos nuevos 40–49 (gráficos
+28100–28359). `set_glacial.py`, `sets_tematicos.py` y `gen.py` llaman a `rediseno.py` al terminar.
+Control: `equipamiento::ningun_icono_nuevo_es_recoloreo_de_otro`.
+
+### Íconos (160)
+
+| objeto | copiaba a | gráfico | ahora |
+|---|---|---|---|
+| 1785 Espada Silvestre | Espada de Plata (713) | ícono 20654 (set / D-437) | bitforge, semilla 11 |
+| 1767 Armadura de Placas Glaciales, 1768 Armadura de Placas Glaciales (Bajos) | Armadura de Placas Completa (605) | ícono 24083 (set / D-437) | bitforge, semilla 61 |
+| 1771 Yelmo Glacial | Casco Legendario (21685) | ícono 24085 (set / D-437) | bitforge, semilla 11 |
+| 1773 Escudo Glacial | Escudo de Torre (1017) | ícono 24087 (set / D-437) | bitforge, semilla 11 |
+| 1240 Gorro de Hechicería (Adepto) | Gorro de Hechicería (Aprendiz) (19343) | ícono 24090 (set / D-437) | bitforge, semilla 61 |
+| 1801 Túnica Celestial Sagrada, 1802 Túnica Celestial Sagrada (Bajos) | Túnica del Velo Arcano (RM +5) (1011) | ícono 24476 (set / D-437) | bitforge, semilla 53 |
+| 1808 Espada Celestial | Espada de Plata (713) | ícono 24481 (set / D-437) | bitforge, semilla 11 |
+| 165 Daga +1 | Daga (510) | ícono 24500 (recoloreo D-440) | bitforge, semilla 11 |
+| 399 Cimitarra | Sable (563) | ícono 24501 (recoloreo D-440) | bitforge, semilla 11 |
+| 1663 Maza de Hierro | Martillo de Piedra (708) | ícono 24502 (recoloreo D-440) | bitforge, semilla 11 |
+| 1665 Espada Bastarda | Spatha (709) | ícono 24503 (recoloreo D-440) | bitforge, semilla 11 |
+| 1672 Puñal del Cazador | Daga +5 (710) | ícono 24504 (recoloreo D-440) | bitforge, semilla 11 |
+| 1666 Mandoble de Acero | Espada de Plata (713) | ícono 24505 (recoloreo D-440) | bitforge, semilla 61 |
+| 709 Arco Reforzado | Arco de Cazador (750) | ícono 24506 (recoloreo D-440) | bitforge, semilla 11 |
+| 1612 Arco Largo | Arco de Cazador (750) | ícono 24507 (recoloreo D-440) | bitforge, semilla 11 |
+| 1682 Arco Recurvo | Arco de Cazador (750) | ícono 24508 (recoloreo D-440) | bitforge, semilla 11 |
+| 1681 Arco de Tejo | Arco Compuesto (751) | ícono 24509 (recoloreo D-440) | bitforge, semilla 11 |
+| 1693 Báculo de Runas Mayores (DM +11) | Báculo de Hechicero (DM +10) (873) | ícono 24510 (recoloreo D-440) | bitforge, semilla 11 |
+| 1694 Báculo del Archimago (DM +12) | Báculo de Hechicero (DM +10) (873) | ícono 24511 (recoloreo D-440) | bitforge, semilla 11 |
+| 1900 Báculo Exorcista | Báculo de Hechicero (DM +10) (873) | ícono 24512 (recoloreo D-440) | bitforge, semilla 61 |
+| 1683 Ballesta Pesada | Ballesta (896) | ícono 24513 (recoloreo D-440) | bitforge, semilla 11 |
+| 1690 Daga de Mithril | Daga Infernal (900) | ícono 24514 (recoloreo D-440) | bitforge, semilla 11 |
+| 747 Espada de Lazurt +1 | Espada de Lazurt (912) | ícono 24515 (recoloreo D-440) | bitforge, semilla 11 |
+| 1613 Arco de Guerra | Arco Élfico (917) | ícono 24516 (recoloreo D-440) | bitforge, semilla 11 |
+| 1684 Arco de Batalla | Arco Élfico (917) | ícono 24517 (recoloreo D-440) | bitforge, semilla 11 |
+| 1685 Arco Largo de Fresno Negro | Arco Élfico (917) | ícono 24518 (recoloreo D-440) | bitforge, semilla 11 |
+| 751 Daga Arrojadiza +1 | Daga Arrojadiza (Newbies) (927) | ícono 24519 (recoloreo D-440) | bitforge, semilla 11 |
+| 1608 Daga Curva | Daga de Plata (963) | ícono 24520 (recoloreo D-440) | bitforge, semilla 11 |
+| 1673 Daga Dentada | Daga de Plata (963) | ícono 24521 (recoloreo D-440) | bitforge, semilla 61 |
+| 1664 Maza Pesada | Martillo de Guerra (1000) | ícono 24522 (recoloreo D-440) | bitforge, semilla 11 |
+| 1692 Martillo del Juicio | Martillo de Guerra (1000) | ícono 24523 (recoloreo D-440) | bitforge, semilla 11 |
+| 1607 Daga de Acero | Daga +4 (5603) | ícono 24524 (recoloreo D-440) | bitforge, semilla 11 |
+| 1671 Daga de Hierro Templado | Daga +4 (5603) | ícono 24525 (recoloreo D-440) | bitforge, semilla 61 |
+| 1674 Estilete de Acero | Daga +4 (5603) | ícono 24526 (recoloreo D-440) | bitforge, semilla 61 |
+| 1689 Daga Ígnea +1 | Daga Ígnea (5605) | ícono 24527 (recoloreo D-440) | bitforge, semilla 11 |
+| 1902 Daga Exorcista | Daga Ígnea (5605) | ícono 24528 (recoloreo D-440) | bitforge, semilla 11 |
+| 1691 Maza Sagrada | Martillo de Guerra +1 (17507) | ícono 24529 (recoloreo D-440) | bitforge, semilla 11 |
+| 1609 Báculo de Roble (DM +2) | Báculo Arcano (17513) | ícono 24530 (recoloreo D-440) | bitforge, semilla 11 |
+| 1678 Báculo de Ónix (DM +1) | Báculo Arcano (17513) | ícono 24531 (recoloreo D-440) | bitforge, semilla 11 |
+| 1667 Hacha de Batalla | Hacha de Piedra (19584) | ícono 24532 (recoloreo D-440) | bitforge, semilla 11 |
+| 1668 Gran Hacha de Guerra | Hacha de Piedra +1 (19585) | ícono 24533 (recoloreo D-440) | bitforge, semilla 11 |
+| 1901 Hacha Rompegigantes | Hacha de Piedra +1 (19585) | ícono 24534 (recoloreo D-440) | bitforge, semilla 61 |
+| 1677 Báculo de Sauce Blanco | Báculo de Aquâlin (19586) | ícono 24535 (recoloreo D-440) | bitforge, semilla 11 |
+| 1680 Báculo de Ébano (DM +4) | Báculo del Orden (DM +4) (19587) | ícono 24536 (recoloreo D-440) | bitforge, semilla 11 |
+| 1610 Báculo Rúnico (DM +3) | Báculo Óseo (19589) | ícono 24537 (recoloreo D-440) | bitforge, semilla 11 |
+| 1675 Báculo de Avellano | Báculo Óseo (19589) | ícono 24538 (recoloreo D-440) | bitforge, semilla 11 |
+| 1676 Báculo de Fresno | Báculo Óseo (19589) | ícono 24539 (recoloreo D-440) | bitforge, semilla 11 |
+| 1679 Báculo de Ámbar (DM +3) | Báculo de Larzüll (19590) | ícono 24540 (recoloreo D-440) | bitforge, semilla 11 |
+| 1669 Daga de Bronce | Daga +3 (19593) | ícono 24541 (recoloreo D-440) | bitforge, semilla 11 |
+| 1670 Daga Afilada | Daga +3 (19593) | ícono 24542 (recoloreo D-440) | bitforge, semilla 61 |
+| 1645 Capacete de Bronce | Casco de Campeón (559) | ícono 24543 (recoloreo D-440) | bitforge, semilla 11 |
+| 1646 Capacete de Hierro | Casco de Campeón (559) | ícono 24544 (recoloreo D-440) | bitforge, semilla 11 |
+| 1605 Yelmo de Acero | Celada (717) | ícono 24545 (recoloreo D-440) | bitforge, semilla 11 |
+| 1648 Celada de Acero | Celada (717) | ícono 24546 (recoloreo D-440) | bitforge, semilla 61 |
+| 1650 Yelmo de la Guardia | Yelmo (867) | ícono 24547 (recoloreo D-440) | bitforge, semilla 11 |
+| 1712 Yelmo Rúnico | Casco Dorado (883) | ícono 24548 (recoloreo D-440) | bitforge, semilla 11 |
+| 1604 Yelmo de Hierro | Almete de Hierro (990) | ícono 24549 (recoloreo D-440) | bitforge, semilla 11 |
+| 1647 Bacinete | Almete de Hierro (990) | ícono 24550 (recoloreo D-440) | bitforge, semilla 11 |
+| 1713 Yelmo de las Sombras | Casco Bifurcado (991) | ícono 24551 (recoloreo D-440) | bitforge, semilla 11 |
+| 1711 Casco Pretoriano +1 | Casco Pretoriano (17510) | ícono 24552 (recoloreo D-440) | bitforge, semilla 11 |
+| 1656 Gorro de Hechicería (Erudito) | Gorro de Hechicería (Maestro) (17516) | ícono 24553 (recoloreo D-440) | bitforge, semilla 61 |
+| 1651 Gorro de Novicio | Gorro del Astrólogo (19341) | ícono 24554 (recoloreo D-440) | bitforge, semilla 11 |
+| 1653 Capucha del Iniciado | Gorro del Astrólogo (19341) | ícono 24555 (recoloreo D-440) | bitforge, semilla 11 |
+| 1652 Gorro de Mago Errante | Gorro del Escriba (19342) | ícono 24556 (recoloreo D-440) | bitforge, semilla 11 |
+| 1654 Gorro de Hechicería (Iniciado) | Gorro de Hechicería (Aprendiz) (19343) | ícono 24557 (recoloreo D-440) | bitforge, semilla 61 |
+| 1649 Yelmo Cerrado | Celada Bárbara (21700) | ícono 24558 (recoloreo D-440) | bitforge, semilla 11 |
+| 1606 Gorro de Hechicería (Experto) | Gorro de Hechicería (Aprendiz) (19343) | ícono 24559 (recoloreo D-440) | bitforge, semilla 61 |
+| 1655 Gorro de Hechicería (Avanzado) | Gorro de Hechicería (Aprendiz) (19343) | ícono 24560 (recoloreo D-440) | bitforge, semilla 61 |
+| 1714 Gorro Rúnico | Gorro Ancestral (26235) | ícono 24561 (recoloreo D-440) | bitforge, semilla 11 |
+| 1621 Coraza de Hierro | Coraza Clerical (571) | ícono 24562 (recoloreo D-440) | bitforge, semilla 23 |
+| 1625 Armadura de Placas Templada | Armadura de Placas Completa (605) | ícono 24563 (recoloreo D-440) | bitforge, semilla 23 |
+| 1637 Túnica del Peregrino | Túnica de Mago (606) | ícono 24564 (recoloreo D-440) | bitforge, semilla 23 |
+| 1622 Coraza de Hierro (Bajos) | Armadura de Placas Completa (Bajos) (659) | ícono 24565 (recoloreo D-440) | bitforge, semilla 23 |
+| 1624 Armadura de Placas Pavonada (Bajos) | Armadura de Placas Completa (Bajos) (659) | ícono 24566 (recoloreo D-440) | bitforge, semilla 23 |
+| 1635 Armadura de Sombras | Armadura de Asesino (680) | ícono 24567 (recoloreo D-440) | bitforge, semilla 23 |
+| 1707 Manto del Bosque | Túnica de Druida (681) | ícono 24568 (recoloreo D-440) | bitforge, semilla 23 |
+| 1709 Manto del Bosque Ancestral | Túnica de Druida (681) | ícono 24569 (recoloreo D-440) | bitforge, semilla 23 |
+| 1617 Cota de Mallas Reforzada | Cota de Mallas (682) | ícono 24570 (recoloreo D-440) | bitforge, semilla 23 |
+| 1615 Túnica de Novicio | Túnica de Monje (693) | ícono 24571 (recoloreo D-440) | bitforge, semilla 23 |
+| 1628 Armadura de Placas de la Guardia (Bajos) | Armadura de Dragón Rojo (Bajos) (758) | ícono 24572 (recoloreo D-440) | bitforge, semilla 23 |
+| 1623 Armadura de Placas Pavonada | Armadura de Placas Azul (765) | ícono 24573 (recoloreo D-440) | bitforge, semilla 23 |
+| 1762 Túnica Ceremonial (Bajos) | Túnica Celestial (767) | ícono 24574 (recoloreo D-440) | bitforge, semilla 23 |
+| 1627 Armadura de Placas de la Guardia | Armadura de Placas Roja (773) | ícono 24575 (recoloreo D-440) | bitforge, semilla 23 |
+| 1626 Armadura de Placas Templada (Bajos) | Armadura Bruñida (Bajos) (776) | ícono 24576 (recoloreo D-440) | bitforge, semilla 23 |
+| 1642 Túnica del Erudito (Bajos) | Túnica Arcana (Bajos) (801) | ícono 24577 (recoloreo D-440) | bitforge, semilla 23 |
+| 1616 Túnica de Novicio (Bajos) | Túnica Reforzada (Bajos) (802) | ícono 24578 (recoloreo D-440) | bitforge, semilla 23 |
+| 1638 Túnica del Peregrino (Bajos) | Túnica Reforzada (Bajos) (802) | ícono 24579 (recoloreo D-440) | bitforge, semilla 23 |
+| 1639 Túnica de Seda Lunar | Túnica de las Penumbras (806) | ícono 24580 (recoloreo D-440) | bitforge, semilla 23 |
+| 1695 Coraza de Escamas de Sierpe | Armadura de Pieles (933) | ícono 24581 (recoloreo D-440) | bitforge, semilla 23 |
+| 1632 Ropaje del Merodeador (Bajos) | Armadura de Cazador (Bajos) (993) | ícono 24582 (recoloreo D-440) | bitforge, semilla 43 |
+| 1630 Armadura de Cuero Reforzado (Bajos) | Armadura de Cuero (Bajos) (994) | ícono 24583 (recoloreo D-440) | bitforge, semilla 23 |
+| 1698 Armadura de Cuero de Wyvern (Bajos) | Armadura de Cuero (Bajos) (994) | ícono 24584 (recoloreo D-440) | bitforge, semilla 23 |
+| 1761 Armadura de Cuero Endurecido (Bajos) | Armadura de Cuero (Bajos) (994) | ícono 24585 (recoloreo D-440) | bitforge, semilla 23 |
+| 1699 Armadura de Placas Consagrada | Armadura de Placas Dorada (RM +10) (1001) | ícono 24586 (recoloreo D-440) | bitforge, semilla 23 |
+| 1701 Armadura de Placas Consagrada +1 | Armadura de Placas Dorada (RM +10) (1001) | ícono 24587 (recoloreo D-440) | bitforge, semilla 23 |
+| 1633 Ropaje del Acechador | Pantalones Arabicos Rojos (1004) | ícono 24588 (recoloreo D-440) | bitforge, semilla 23 |
+| 1631 Ropaje del Merodeador | Pantalones Arabicos (1005) | ícono 24589 (recoloreo D-440) | bitforge, semilla 43 |
+| 1705 Túnica del Archimago | Túnica del Velo Arcano (RM +5) (1011) | ícono 24590 (recoloreo D-440) | bitforge, semilla 23 |
+| 1703 Túnica de Hechicero | Túnica de Absorción Mágica (RM +15) (1012) | ícono 24591 (recoloreo D-440) | bitforge, semilla 23 |
+| 1641 Túnica del Erudito | Túnica de Nigromante (1048) | ícono 24592 (recoloreo D-440) | bitforge, semilla 23 |
+| 1644 Túnica del Sabio (Bajos) | Túnica de Druida (Bajos) (1444) | ícono 24593 (recoloreo D-440) | bitforge, semilla 23 |
+| 1708 Manto del Bosque (Bajos) | Túnica de Druida (Bajos) (1444) | ícono 24594 (recoloreo D-440) | bitforge, semilla 23 |
+| 1710 Manto del Bosque Ancestral (Bajos) | Túnica de Druida (Bajos) (1444) | ícono 24595 (recoloreo D-440) | bitforge, semilla 23 |
+| 1618 Cota de Mallas Reforzada (Bajos) | Cota de Mallas (Bajos) (5755) | ícono 24596 (recoloreo D-440) | bitforge, semilla 23 |
+| 1620 Cota de Escamas (Bajos) | Cota de Mallas (Bajos) (5755) | ícono 24597 (recoloreo D-440) | bitforge, semilla 23 |
+| 1696 Coraza de Escamas de Sierpe (Bajos) | Armadura de Pieles (Bajos) (13910) | ícono 24598 (recoloreo D-440) | bitforge, semilla 23 |
+| 1139 Armadura de Cuero de Basilisco (RM +10), 1908 Armadura de Cuero de Basilisco (RM +10) (Bajos) | Armadura de Cuero Endurecido (17509) | ícono 24599 (recoloreo D-440) | bitforge, semilla 23 |
+| 1603 Armadura de Cuero Tachonado | Armadura de Cuero Endurecido (17509) | ícono 24600 (recoloreo D-440) | bitforge, semilla 23 |
+| 1629 Armadura de Cuero Reforzado | Armadura de Cuero Endurecido (17509) | ícono 24601 (recoloreo D-440) | bitforge, semilla 23 |
+| 1697 Armadura de Cuero de Wyvern | Armadura de Cuero Endurecido (17509) | ícono 24602 (recoloreo D-440) | bitforge, semilla 23 |
+| 1640 Túnica de Seda Lunar (Bajos) | Túnica del Aventurero (Bajos) (19365) | ícono 24603 (recoloreo D-440) | bitforge, semilla 23 |
+| 1763 Túnica Infernal (Bajos) | Túnica del Aventurero (Bajos) (19365) | ícono 24604 (recoloreo D-440) | bitforge, semilla 23 |
+| 1704 Túnica de Hechicero (Bajos) | Túnica de Absorción Mágica (RM +15) (Bajos) (19446) | ícono 24605 (recoloreo D-440) | bitforge, semilla 23 |
+| 1706 Túnica del Archimago (Bajos) | Túnica de Absorción Mágica (RM +15) (Bajos) (19446) | ícono 24606 (recoloreo D-440) | bitforge, semilla 23 |
+| 1619 Cota de Escamas | Cota de Mallas +1 (21357) | ícono 24607 (recoloreo D-440) | bitforge, semilla 23 |
+| 1643 Túnica del Sabio | Túnica de Clérigo (26169) | ícono 24608 (recoloreo D-440) | bitforge, semilla 23 |
+| 1700 Armadura de Placas Consagrada (Bajos) | Armadura de Placas Dorada (RM +10) (Bajos) (31873) | ícono 24609 (recoloreo D-440) | bitforge, semilla 23 |
+| 1702 Armadura de Placas Consagrada +1 (Bajos) | Armadura de Placas Dorada (RM +10) (Bajos) (31873) | ícono 24610 (recoloreo D-440) | bitforge, semilla 23 |
+| 1634 Ropaje del Acechador (Bajos) | Armadura de Asesino (Bajos) (31954) | ícono 24611 (recoloreo D-440) | bitforge, semilla 23 |
+| 1636 Armadura de Sombras (Bajos) | Armadura de Asesino (Bajos) (31954) | ícono 24612 (recoloreo D-440) | bitforge, semilla 23 |
+| 1657 Escudo de Hierro Remachado | Escudo de Hierro (557) | ícono 24613 (recoloreo D-440) | bitforge, semilla 11 |
+| 1660 Escudo de Infantería | Escudo Imperial (560) | ícono 24614 (recoloreo D-440) | bitforge, semilla 37 |
+| 1909 Broquel de Roble | Escudo de Tortuga (712) | ícono 24615 (recoloreo D-440) | bitforge, semilla 11 |
+| 1910 Broquel de Fresno | Escudo de Tortuga (712) | ícono 24616 (recoloreo D-440) | bitforge, semilla 61 |
+| 1911 Rodela de Mimbre Trenzado | Escudo de Tortuga (712) | ícono 24617 (recoloreo D-440) | bitforge, semilla 11 |
+| 1912 Broquel Tachonado | Escudo de Tortuga (712) | ícono 24618 (recoloreo D-440) | bitforge, semilla 61 |
+| 1913 Broquel de Corteza Élfica | Escudo de Tortuga (712) | ícono 24619 (recoloreo D-440) | bitforge, semilla 11 |
+| 1914 Rodela del Trovador | Escudo de Tortuga (712) | ícono 24620 (recoloreo D-440) | bitforge, semilla 67 |
+| 1915 Broquel de Ébano | Escudo de Tortuga (712) | ícono 24621 (recoloreo D-440) | bitforge, semilla 61 |
+| 1916 Égida del Bosque | Escudo de Tortuga (712) | ícono 24622 (recoloreo D-440) | bitforge, semilla 11 |
+| 1917 Égida de Madera Élfica | Escudo de Tortuga (712) | ícono 24623 (recoloreo D-440) | bitforge, semilla 61 |
+| 1918 Égida del Árbol Ancestral | Escudo de Tortuga (712) | ícono 24624 (recoloreo D-440) | bitforge, semilla 61 |
+| 1662 Escudo Real +1 | Escudo Real (914) | ícono 24625 (recoloreo D-440) | bitforge, semilla 11 |
+| 1715 Escudo de León +2 | Escudo de León +1 (996) | ícono 24626 (recoloreo D-440) | bitforge, semilla 11 |
+| 1716 Escudo de León +3 | Escudo de León +1 (996) | ícono 24627 (recoloreo D-440) | bitforge, semilla 11 |
+| 1717 Escudo de León +4 | Escudo de León +1 (996) | ícono 24628 (recoloreo D-440) | bitforge, semilla 11 |
+| 1718 Escudo Bendecido | Escudo Dual (5201) | ícono 24629 (recoloreo D-440) | bitforge, semilla 11 |
+| 1658 Rodela de Hierro | Escudo de Hierro +1 (17517) | ícono 24630 (recoloreo D-440) | bitforge, semilla 23 |
+| 1661 Escudo Imperial +2 | Escudo Imperial +1 (17518) | ícono 24631 (recoloreo D-440) | bitforge, semilla 11 |
+| 1659 Escudo de Hierro Templado | Escudo de Hierro +2 (17521) | ícono 24632 (recoloreo D-440) | bitforge, semilla 11 |
+| 1084 Flecha Incendiaria | Flecha +3 (753) | ícono 24633 (recoloreo D-440) | bitforge, semilla 11 |
+| 1688 Flecha de Punta Dentada | Flecha +3 (753) | ícono 24634 (recoloreo D-440) | bitforge, semilla 11 |
+| 1085 Flecha Paralizante | Flecha +2 (754) | ícono 24635 (recoloreo D-440) | bitforge, semilla 11 |
+| 1687 Flecha de Acero | Flecha +2 (754) | ícono 24636 (recoloreo D-440) | bitforge, semilla 11 |
+| 1082 Flecha Explosiva | Flecha +1 (755) | ícono 24637 (recoloreo D-440) | bitforge, semilla 11 |
+| 1686 Flecha Afilada | Flecha +1 (755) | ícono 24638 (recoloreo D-440) | bitforge, semilla 11 |
+| 1903 Escama de Dragón | Gema Naranja (702) | ícono 24639 (recoloreo D-440) | bitforge, semilla 23 |
+| 1904 Cuerno de Demonio | Gema Azul (701) | ícono 24640 (recoloreo D-440) | bitforge, semilla 37 |
+| 1905 Hueso Maldito | Gema Lunar (700) | ícono 24641 (recoloreo D-440) | bitforge, semilla 37 |
+| 1906 Fragmento de Titán | Piedra de Hogar (707) | ícono 24642 (recoloreo D-440) | bitforge, semilla 23 |
+| 1818 Espada Abisal | Espada de Plata (713) | ícono 28014 (set / D-437) | bitforge, semilla 61 |
+| 1550 Armadura de Asesino Imperial de 1ª Jerarquía, 1551 Armadura de Asesino Imperial de 1ª Jerarquía (Bajos) | Armadura de Asesino (680) | ícono 32719 (recoloreo D-415) | bitforge, semilla 61 |
+| 1572 Armadura de Asesino Imperial de 2ª Jerarquía, 1573 Armadura de Asesino Imperial de 2ª Jerarquía (Bajos) | Armadura de Asesino (680) | ícono 32720 (recoloreo D-415) | bitforge, semilla 61 |
+| 1506 Armadura de Asesino del Caos de 1ª Jerarquía, 1507 Armadura de Asesino del Caos de 1ª Jerarquía (Bajos) | Armadura de Asesino (680) | ícono 32721 (recoloreo D-415) | bitforge, semilla 61 |
+| 1528 Armadura de Asesino del Caos de 2ª Jerarquía, 1529 Armadura de Asesino del Caos de 2ª Jerarquía (Bajos) | Armadura de Asesino (680) | ícono 32722 (recoloreo D-415) | bitforge, semilla 61 |
+| 1599 Armadura de Asesino Miliciano de 1ª Jerarquía, 1600 Armadura de Asesino Miliciano de 1ª Jerarquía (Bajos) | Armadura de Asesino (680) | ícono 32723 (recoloreo D-415) | bitforge, semilla 67 |
+| 1601 Armadura de Asesino Miliciano de 2ª Jerarquía, 1602 Armadura de Asesino Miliciano de 2ª Jerarquía (Bajos) | Armadura de Asesino (680) | ícono 32724 (recoloreo D-415) | bitforge, semilla 61 |
+| 1588 Vestimentas de Miliciano de 1ª Jerarquía, 1589 Vestimentas de Miliciano de 1ª Jerarquía (Bajos) | Armadura de Guerrero Imperial de 1ª Jerarquía (690) | ícono 32725 (recoloreo D-415) | bitforge, semilla 23 |
+| 1590 Armadura de Guerrero Miliciano de 2ª Jerarquía, 1591 Armadura de Guerrero Miliciano de 2ª Jerarquía (Bajos) | Armadura de Guerrero Imperial de 2ª Jerarquía (870) | ícono 32726 (recoloreo D-415) | bitforge, semilla 23 |
+| 1592 Túnica de Hechicero Miliciano de 2ª Jerarquía, 1593 Túnica de Hechicero Miliciano de 2ª Jerarquía (Bajos) | Túnica de Hechicero Miliciano de 1ª Jerarquía (31201) | ícono 32727 (recoloreo D-415) | bitforge, semilla 23 |
+
+### Gráficos puestos
+
+| objeto | copiaba a | gráfico | ahora |
+|---|---|---|---|
+| Armadura de Asesino Imperial de 1ª Jerarquía | cuerpo 48 | cuerpo 483 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Asesino Imperial de 1ª Jerarquía (Bajos) | cuerpo 430 | cuerpo 484 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Asesino Imperial de 2ª Jerarquía | cuerpo 48 | cuerpo 485 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Asesino Imperial de 2ª Jerarquía (Bajos) | cuerpo 430 | cuerpo 486 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Asesino del Caos de 1ª Jerarquía | cuerpo 48 | cuerpo 487 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Asesino del Caos de 1ª Jerarquía (Bajos) | cuerpo 430 | cuerpo 488 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Asesino del Caos de 2ª Jerarquía | cuerpo 48 | cuerpo 489 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Asesino del Caos de 2ª Jerarquía (Bajos) | cuerpo 430 | cuerpo 490 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Asesino Miliciano de 1ª Jerarquía | cuerpo 48 | cuerpo 491 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Asesino Miliciano de 1ª Jerarquía (Bajos) | cuerpo 430 | cuerpo 492 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Asesino Miliciano de 2ª Jerarquía | cuerpo 48 | cuerpo 493 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Asesino Miliciano de 2ª Jerarquía (Bajos) | cuerpo 430 | cuerpo 494 | bitforge sobre la hoja, recortado a la silueta |
+| Vestimentas de Miliciano de 1ª Jerarquía | cuerpo 64 | cuerpo 495 | bitforge sobre la hoja, recortado a la silueta |
+| Vestimentas de Miliciano de 1ª Jerarquía (Bajos) | cuerpo 102 | cuerpo 496 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Guerrero Miliciano de 2ª Jerarquía | cuerpo 169 | cuerpo 497 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Guerrero Miliciano de 2ª Jerarquía (Bajos) | cuerpo 102 | cuerpo 498 | bitforge sobre la hoja, recortado a la silueta |
+| Túnica de Hechicero Miliciano de 2ª Jerarquía | cuerpo 217 | cuerpo 499 | bitforge sobre la hoja, recortado a la silueta |
+| Túnica de Hechicero Miliciano de 2ª Jerarquía (Bajos) | cuerpo 216 | cuerpo 500 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Guerrero Imperial de 2ª Jerarquía (Bajos) | cuerpo 102 | cuerpo 501 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Placas Completa +1 (Bajos) | cuerpo 54 | cuerpo 508 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Placas Completa +2 (Bajos) | cuerpo 54 | cuerpo 509 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Escamas Glaciales (Bajos) | versión corta del cuerpo base (estilo: cuerpo 510) | cuerpo 511 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Placas Glaciales (Bajos) | versión corta del cuerpo base (estilo: cuerpo 512) | cuerpo 513 | bitforge sobre la hoja, recortado a la silueta |
+| Túnica Glacial (Bajos) | versión corta del cuerpo base (estilo: cuerpo 514) | cuerpo 515 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Placas Silvestres (Bajos) | versión corta del cuerpo base (estilo: cuerpo 516) | cuerpo 517 | bitforge sobre la hoja, recortado a la silueta |
+| Túnica Silvestre (Bajos) | versión corta del cuerpo base (estilo: cuerpo 518) | cuerpo 519 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Cuero Silvestre (Bajos) | versión corta del cuerpo base (estilo: cuerpo 520) | cuerpo 521 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Placas Volcánicas (Bajos) | versión corta del cuerpo base (estilo: cuerpo 522) | cuerpo 523 | bitforge sobre la hoja, recortado a la silueta |
+| Túnica Volcánica (Bajos) | versión corta del cuerpo base (estilo: cuerpo 524) | cuerpo 525 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Cuero Volcánico (Bajos) | versión corta del cuerpo base (estilo: cuerpo 526) | cuerpo 527 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Placas Celestiales (Bajos) | versión corta del cuerpo base (estilo: cuerpo 528) | cuerpo 529 | bitforge sobre la hoja, recortado a la silueta |
+| Túnica Celestial Sagrada (Bajos) | versión corta del cuerpo base (estilo: cuerpo 530) | cuerpo 531 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Cuero Celestial (Bajos) | versión corta del cuerpo base (estilo: cuerpo 532) | cuerpo 533 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Placas Abisales (Bajos) | versión corta del cuerpo base (estilo: cuerpo 534) | cuerpo 535 | bitforge sobre la hoja, recortado a la silueta |
+| Armadura de Escamas Abisales (Bajos) | versión corta del cuerpo base (estilo: cuerpo 536) | cuerpo 537 | bitforge sobre la hoja, recortado a la silueta |
+| Yelmo Glacial | gráfico del cliente (ver «Sets temáticos») | casco 44 | sin cambio (sigue recoloreo) |
+| Gorro Glacial | gráfico del cliente (ver «Sets temáticos») | casco 45 | sin cambio (sigue recoloreo) |
+| Yelmo Silvestre | gráfico del cliente (ver «Sets temáticos») | casco 46 | sin cambio (sigue recoloreo) |
+| Gorro Silvestre | gráfico del cliente (ver «Sets temáticos») | casco 47 | sin cambio (sigue recoloreo) |
+| Yelmo Volcánico | gráfico del cliente (ver «Sets temáticos») | casco 48 | sin cambio (sigue recoloreo) |
+| Gorro Volcánico | gráfico del cliente (ver «Sets temáticos») | casco 49 | sin cambio (sigue recoloreo) |
+| Yelmo Celestial | gráfico del cliente (ver «Sets temáticos») | casco 50 | sin cambio (sigue recoloreo) |
+| Gorro Celestial | gráfico del cliente (ver «Sets temáticos») | casco 51 | sin cambio (sigue recoloreo) |
+| Yelmo Abisal | gráfico del cliente (ver «Sets temáticos») | casco 52 | sin cambio (sigue recoloreo) |
+| Gorro Abisal | gráfico del cliente (ver «Sets temáticos») | casco 53 | sin cambio (sigue recoloreo) |
+| Espada Glacial | gráfico del cliente (ver «Sets temáticos») | arma 33 | bitforge sobre la hoja, recortado a la silueta |
+| Báculo Glacial (DM +11) | gráfico del cliente (ver «Sets temáticos») | arma 34 | bitforge sobre la hoja, recortado a la silueta |
+| Arco Glacial | gráfico del cliente (ver «Sets temáticos») | arma 35 | bitforge sobre la hoja, recortado a la silueta |
+| Espada Silvestre | gráfico del cliente (ver «Sets temáticos») | arma 36 | bitforge sobre la hoja, recortado a la silueta |
+| Báculo Silvestre (DM +6) | gráfico del cliente (ver «Sets temáticos») | arma 37 | bitforge sobre la hoja, recortado a la silueta |
+| Arco Silvestre | gráfico del cliente (ver «Sets temáticos») | arma 38 | bitforge sobre la hoja, recortado a la silueta |
+| Báculo Volcánico (DM +10) | gráfico del cliente (ver «Sets temáticos») | arma 39 | bitforge sobre la hoja, recortado a la silueta |
+| Arco Volcánico | gráfico del cliente (ver «Sets temáticos») | arma 40 | bitforge sobre la hoja, recortado a la silueta |
+| Espada Celestial | gráfico del cliente (ver «Sets temáticos») | arma 41 | bitforge sobre la hoja, recortado a la silueta |
+| Báculo Celestial (DM +11) | gráfico del cliente (ver «Sets temáticos») | arma 42 | bitforge sobre la hoja, recortado a la silueta |
+| Arco Celestial | gráfico del cliente (ver «Sets temáticos») | arma 43 | bitforge sobre la hoja, recortado a la silueta |
+| Daga Celestial | gráfico del cliente (ver «Sets temáticos») | arma 44 | bitforge sobre la hoja, recortado a la silueta |
+| Espada Abisal | gráfico del cliente (ver «Sets temáticos») | arma 45 | bitforge sobre la hoja, recortado a la silueta |
+| Báculo Abisal (DM +12) | gráfico del cliente (ver «Sets temáticos») | arma 46 | bitforge sobre la hoja, recortado a la silueta |
+| Arco Abisal | gráfico del cliente (ver «Sets temáticos») | arma 47 | bitforge sobre la hoja, recortado a la silueta |
+| Daga Abisal | gráfico del cliente (ver «Sets temáticos») | arma 48 | bitforge sobre la hoja, recortado a la silueta |
+| 1909 Broquel de Roble | Escudo de Tortuga (escudo 6) | escudo 6 → **40** | cara = ícono 24615, silueta del escudo 16 |
+| 1910 Broquel de Fresno | Escudo de Tortuga (escudo 6) | escudo 6 → **41** | cara = ícono 24616, silueta del escudo 20 |
+| 1911 Rodela de Mimbre Trenzado | Escudo de Tortuga (escudo 6) | escudo 6 → **42** | cara = ícono 24617, silueta del escudo 16 |
+| 1912 Broquel Tachonado | Escudo de Tortuga (escudo 6) | escudo 6 → **43** | cara = ícono 24618, silueta del escudo 20 |
+| 1913 Broquel de Corteza Élfica | Escudo de Tortuga (escudo 6) | escudo 6 → **44** | cara = ícono 24619, silueta del escudo 6 |
+| 1914 Rodela del Trovador | Escudo de Tortuga (escudo 6) | escudo 6 → **45** | cara = ícono 24620, silueta del escudo 10 |
+| 1915 Broquel de Ébano | Escudo de Tortuga (escudo 6) | escudo 6 → **46** | cara = ícono 24621, silueta del escudo 18 |
+| 1916 Égida del Bosque | Escudo de Tortuga (escudo 6) | escudo 6 → **47** | cara = ícono 24622, silueta del escudo 12 |
+| 1917 Égida de Madera Élfica | Escudo de Tortuga (escudo 6) | escudo 6 → **48** | cara = ícono 24623, silueta del escudo 24 |
+| 1918 Égida del Árbol Ancestral | Escudo de Tortuga (escudo 6) | escudo 6 → **49** | cara = ícono 24624, silueta del escudo 26 |
+| escudo 33 (Escudo Glacial) | recoloreo de un escudo del cliente | escudo 33 | cara = ícono 24087, silueta del escudo 29 |
+| escudo 34 (Escudo Silvestre) | recoloreo de un escudo del cliente | escudo 34 | cara = ícono 20653, silueta del escudo 16 |
+| escudo 35 (Escudo Volcánico) | recoloreo de un escudo del cliente | escudo 35 | cara = ícono 24338, silueta del escudo 7 |
+| escudo 36 (Escudo Celestial) | recoloreo de un escudo del cliente | escudo 36 | cara = ícono 24480, silueta del escudo 23 |
+
+Los cascos y gorros de los sets (44–53) siguen siendo recoloreos de cascos del cliente: a 16×25
+PixelLab los agrisaba o los deformaba (se probaron 3 métodos). Las armas en la mano cambian dibujo y
+paleta pero no la silueta (miden 2–3 px de ancho).

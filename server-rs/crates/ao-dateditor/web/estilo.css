@@ -174,3 +174,18 @@ img.miniatura.grande { max-width: 256px; max-height: 256px; min-width: 64px; }
 .vista-subida { display: flex; gap: 10px; align-items: center; margin: 8px 0; }
 .venta { margin-top: 6px; }
 .venta summary { cursor: pointer; color: var(--acento); font-weight: 600; }
+
+/* Editor de personajes (D-449) */
+.pj-sec { margin-top: 10px; }
+.pj-sec summary { cursor: pointer; margin-bottom: 8px; }
+.pj-grilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 8px 14px; }
+.pj-campo { display: flex; flex-direction: column; gap: 2px; }
+.pj-campo input.num { width: 110px; }
+.pj-casillas { display: grid; grid-template-columns: repeat(auto-fill, minmax(330px, 1fr)); gap: 6px; }
+.pj-casilla { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 4px 6px; border: 1px solid var(--borde); border-radius: 6px; }
+.pj-casilla.equipado { background: var(--acento-claro); }
+.pj-casilla input.num { width: 80px; }
+.pj-casilla input.cant { width: 70px; }
+.pj-ico { display: inline-flex; width: 32px; height: 32px; align-items: center; justify-content: center; }
+.pj-ico img { max-width: 32px; max-height: 32px; }
+.msg.ok { color: var(--ok); font-weight: 600; }

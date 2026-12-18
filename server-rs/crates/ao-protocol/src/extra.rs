@@ -32,6 +32,10 @@ pub const VERSION_CASA_SUBASTAS: u8 = 11;
 pub const ID_SONIDO_EXT: u8 = 248;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::SonidoExt`] (D-448).
 pub const VERSION_SONIDO_EXT: u8 = 12;
+/// ID de [`PaqueteExtra::EstadoNpc`] (D-454, P-89).
+pub const ID_ESTADO_NPC: u8 = 239;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::EstadoNpc`] (D-454).
+pub const VERSION_ESTADO_NPC: u8 = 13;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
 pub const MAX_LOTES_CASA: usize = 300;
 /// Subastas terminadas del jugador que entran en un [`PaqueteExtra::CasaSubastas`].
@@ -480,6 +484,14 @@ pub enum PaqueteExtra {
     /// (suena a todo volumen), como `PlayWave`. Desde la versión [`VERSION_SONIDO_EXT`] del
     /// saludo. Formato: sonido (integer), x, y (bytes).
     SonidoExt { wave: u16, x: u8, y: u8 },
+    /// D-454 (P-89): cuánto le queda paralizado e inmovilizado a la criatura del `char_index`,
+    /// en milisegundos (0 = ya no lo está; con `IntervaloNpcAI` = 380 la parálisis de un
+    /// hechizo dura más de 3 minutos, por eso son longs). Se manda al área
+    /// cuando se la paraliza o inmoviliza, cuando se le termina antes (remover parálisis,
+    /// muerte) y a quien la ve aparecer todavía paralizada. El cliente cuenta hacia atrás solo.
+    /// Desde la versión [`VERSION_ESTADO_NPC`] del saludo. Formato: char index (integer),
+    /// paralizado, inmovilizado (longs).
+    EstadoNpc { char_index: i16, paralizado_ms: u32, inmovilizado_ms: u32 },
 }
 
 impl PaqueteExtra {
@@ -501,6 +513,7 @@ impl PaqueteExtra {
             PaqueteExtra::DisposicionInventario { .. } => ID_DISPOSICION_INVENTARIO,
             PaqueteExtra::CasaSubastas { .. } => ID_CASA_SUBASTAS,
             PaqueteExtra::SonidoExt { .. } => ID_SONIDO_EXT,
+            PaqueteExtra::EstadoNpc { .. } => ID_ESTADO_NPC,
         }
     }
 
@@ -519,6 +532,7 @@ impl PaqueteExtra {
             PaqueteExtra::DisposicionInventario { .. } => VERSION_INVENTARIO_NUEVO,
             PaqueteExtra::CasaSubastas { .. } => VERSION_CASA_SUBASTAS,
             PaqueteExtra::SonidoExt { .. } => VERSION_SONIDO_EXT,
+            PaqueteExtra::EstadoNpc { .. } => VERSION_ESTADO_NPC,
         }
     }
 
@@ -541,6 +555,7 @@ impl PaqueteExtra {
                 | ID_DISPOSICION_INVENTARIO
                 | ID_CASA_SUBASTAS
                 | ID_SONIDO_EXT
+                | ID_ESTADO_NPC
         )
     }
 
@@ -698,6 +713,11 @@ impl PaqueteExtra {
                 q.write_integer(*wave as i16)?;
                 q.write_byte(*x)?;
                 q.write_byte(*y)?;
+            }
+            PaqueteExtra::EstadoNpc { char_index, paralizado_ms, inmovilizado_ms } => {
+                q.write_integer(*char_index)?;
+                q.write_long(*paralizado_ms as i32)?;
+                q.write_long(*inmovilizado_ms as i32)?;
             }
             PaqueteExtra::CasaSubastas { abrir, reglas, lotes, historial } => {
                 q.write_boolean(*abrir)?;
@@ -923,6 +943,11 @@ impl PaqueteExtra {
                 flag_oro: r.byte()?,
             },
             ID_SONIDO_EXT => PaqueteExtra::SonidoExt { wave: r.integer()? as u16, x: r.byte()?, y: r.byte()? },
+            ID_ESTADO_NPC => PaqueteExtra::EstadoNpc {
+                char_index: r.integer()?,
+                paralizado_ms: r.long()? as u32,
+                inmovilizado_ms: r.long()? as u32,
+            },
             ID_CASA_SUBASTAS => {
                 let abrir = r.boolean()?;
                 let n = r.byte()? as usize;
@@ -1568,5 +1593,33 @@ mod tests {
         // No choca con ningún otro paquete extra del servidor ni con los del cliente.
         assert!(![ID_POSICIONES_PARTY, ID_CORREO_BANDEJA, ID_CORREO_AVISO, ID_RECETAS_OFICIO, ID_LISTA_AMIGOS, ID_ORO_BANCO, ID_PREGUNTA_SERVIDOR, ID_QUESTS, ID_FAMILIAR, ID_FAMILIAR_TIPOS, ID_VELOCIDAD_STAFF, ID_FAMILIARES_PROPIOS, ID_DISPOSICION_INVENTARIO, ID_CASA_SUBASTAS].contains(&ID_SONIDO_EXT));
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_SONIDO_EXT) };
+    }
+
+    #[test]
+    fn estado_npc_ida_y_vuelta() {
+        for p in [
+            PaqueteExtra::EstadoNpc { char_index: 12, paralizado_ms: 3200, inmovilizado_ms: 0 },
+            PaqueteExtra::EstadoNpc { char_index: 10000, paralizado_ms: 0, inmovilizado_ms: 190_380 },
+            PaqueteExtra::EstadoNpc { char_index: 1, paralizado_ms: 0, inmovilizado_ms: 0 },
+        ] {
+            let b = p.bytes();
+            assert_eq!(b[0], ID_ESTADO_NPC);
+            assert_eq!(b.len(), 11);
+            assert!(PaqueteExtra::es_extra(b[0]));
+            assert!(b[0] >= crate::server::SERVER_PACKET_COUNT && b[0] != crate::ID_HOLA_CLIENTE_NUEVO);
+            assert_eq!(p.version_minima(), VERSION_ESTADO_NPC);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
+            match crate::decode_server(&b) {
+                crate::DecodedServer::Extra(q, n) => assert_eq!((q, n), (p, b.len())),
+                otro => panic!("{otro:?}"),
+            }
+        }
+        // No choca con ningún otro paquete extra del servidor.
+        assert!(![ID_POSICIONES_PARTY, ID_CORREO_BANDEJA, ID_CORREO_AVISO, ID_RECETAS_OFICIO, ID_LISTA_AMIGOS, ID_ORO_BANCO, ID_PREGUNTA_SERVIDOR, ID_QUESTS, ID_FAMILIAR, ID_FAMILIAR_TIPOS, ID_VELOCIDAD_STAFF, ID_FAMILIARES_PROPIOS, ID_DISPOSICION_INVENTARIO, ID_CASA_SUBASTAS, ID_SONIDO_EXT].contains(&ID_ESTADO_NPC));
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_ESTADO_NPC) };
     }
 }

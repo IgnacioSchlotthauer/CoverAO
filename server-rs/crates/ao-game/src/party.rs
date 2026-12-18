@@ -6,7 +6,6 @@
 //! `World::parties: Vec<Option<Party>>` (índice 0 sin uso); `Nothing` = `None`.
 
 use crate::ai_npc::distance;
-use crate::consts::MAXEXP;
 use crate::inv::distancia;
 use crate::send::{font, SendTarget};
 use crate::world::World;
@@ -129,10 +128,11 @@ impl World {
 
     /// `UserList(i).Stats.Exp += Fix(exp)`, tope `MAXEXP`, `CheckUserLevel`.
     fn party_sumar_exp(&mut self, ui: i16, exp: f64) {
+        let tope_exp = self.max_exp();
         let st = &mut self.users[ui as usize].stats;
         st.exp += fix(exp);
-        if st.exp > MAXEXP {
-            st.exp = MAXEXP;
+        if st.exp > tope_exp {
+            st.exp = tope_exp;
         }
         self.check_user_level(ui);
     }

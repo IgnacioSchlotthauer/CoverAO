@@ -62,6 +62,9 @@ pub struct NpcCounters {
     pub veneno_restante: i16,
     pub veneno: i16,
     pub tiempo_existencia: i32,
+    /// D-454: `(paralizado, inmovilizado, paralisis)` del último `EstadoNpc` avisado
+    /// (`estado_npc`).
+    pub paralisis_avisada: (u8, u8, i16),
 }
 
 /// `NPCFlags`.
@@ -388,6 +391,7 @@ impl World {
                 privileges: color,
             };
             self.write(snd_index, &p);
+            self.write_estado_npc(snd_index, npc_index);
             self.flush_buffer(snd_index);
         } else {
             self.agregar_npc(npc_index)?;

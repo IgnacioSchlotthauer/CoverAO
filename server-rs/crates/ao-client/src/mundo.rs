@@ -61,6 +61,12 @@ pub struct Dialogo {
     pub color: Color,
     pub inicio: f64,
     pub vida_ms: f64,
+    /// C-210 (P-88): cuánto lleva dibujándose (suma los ms de cada cuadro dibujado, así la
+    /// prueba del mundo, que cuenta 16 ms por cuadro, sale siempre igual).
+    pub edad_ms: f32,
+    /// Es un número de daño o curación (`write_dano_over_head`: "37", "¡146!"): sigue subiendo
+    /// despacio y se apaga al final.
+    pub numero: bool,
 }
 
 #[derive(Clone, Default)]
@@ -94,6 +100,9 @@ pub struct Personaje {
     pub alfa: f32,
     pub alfa_subiendo: bool,
     pub pie: bool,
+    /// D-454 (P-89): hasta cuándo (`get_time()`) sigue paralizada (false) o inmovilizada
+    /// (true) la criatura, según el último `EstadoNpc`.
+    pub paralisis_hasta: Option<(f64, bool)>,
 }
 
 /// Un texto a dibujar encima del mundo (nombres, diálogos), en píxeles de la vista.
@@ -135,6 +144,10 @@ pub struct Mundo {
     alfa_techo: f32,
     pub luces: Vec<(i16, i16, i32, u8)>,
     pub nombres: bool,
+    /// C-210 (P-88): lo que dicen los personajes (diálogos, palabras mágicas, números de daño)
+    /// entra subiendo y apareciendo de a poco (ver [`anim_texto`]). Lo fija la opción
+    /// `juego.textos_animados`.
+    pub textos_animados: bool,
     pub lluvia: bool,
     /// `SendNight`: es de noche (el mundo se oscurece de a poco, ver [`Mundo::avanzar_luz`]).
     pub noche: bool,
@@ -224,6 +237,39 @@ pub fn texto_tapado(puntos_tapados: usize) -> bool {
 /// Puntos de un texto centrado en `cx` a la altura `y` que se miran para saber si está tapado.
 fn puntos_texto(cx: f32, y: f32) -> [(f32, f32); 3] {
     [(cx - 18.0, y), (cx, y), (cx + 18.0, y)]
+}
+
+/// C-210 (P-88): cuánto tarda un texto sobre la cabeza en entrar (subir y aparecer).
+pub const ENTRADA_TEXTO_MS: f32 = 200.0;
+/// C-210: cuántos píxeles más abajo arranca un texto que entra.
+pub const SUBIDA_TEXTO_PX: f32 = 10.0;
+/// C-210: lo que sigue subiendo un número de daño, en píxeles por segundo.
+pub const SUBIDA_NUMERO_PX_S: f32 = 4.0;
+/// C-210: en cuánto se apaga un número de daño al final de su vida.
+pub const SALIDA_NUMERO_MS: f32 = 500.0;
+
+/// C-210 (P-88): desplazamiento vertical (positivo = más abajo) y opacidad de un texto sobre
+/// la cabeza que lleva `edad_ms` dibujándose y al que le quedan `restante_ms` de vida.
+/// Entra en [`ENTRADA_TEXTO_MS`] desde [`SUBIDA_TEXTO_PX`] más abajo, frenando al llegar
+/// (cúbica de salida) y apareciendo a la par. Un número de daño (`numero`) además sigue
+/// subiendo despacio y se apaga en los últimos [`SALIDA_NUMERO_MS`].
+pub fn anim_texto(edad_ms: f32, restante_ms: f32, numero: bool) -> (f32, f32) {
+    let t = (edad_ms / ENTRADA_TEXTO_MS).clamp(0.0, 1.0);
+    let e = 1.0 - (1.0 - t).powi(3);
+    let mut dy = SUBIDA_TEXTO_PX * (1.0 - e);
+    let mut alfa = 1.0 - (1.0 - t) * (1.0 - t);
+    if numero {
+        dy -= SUBIDA_NUMERO_PX_S * edad_ms.max(0.0) / 1000.0;
+        alfa *= (restante_ms / SALIDA_NUMERO_MS).clamp(0.0, 1.0);
+    }
+    (dy, alfa)
+}
+
+/// C-210: un texto sobre la cabeza que es sólo un número de daño o curación ("37", "¡146!",
+/// "-12", "+30").
+pub fn es_numero_dano(texto: &str) -> bool {
+    let t = texto.trim().trim_matches(['¡', '!', '-', '+']);
+    !t.is_empty() && t.chars().all(|c| c.is_ascii_digit())
 }
 
 /// Gráfico de la fogata encendida (`HayFogata`: `ObjGrh.GrhIndex = 1521`).
@@ -322,6 +368,7 @@ impl Mundo {
             orden_propio: 0,
             luces: Vec::new(),
             nombres: true,
+            textos_animados: true,
             lluvia: false,
             noche: false,
             area: (1, 100, 1, 100),
@@ -676,6 +723,8 @@ impl Mundo {
             color,
             inicio: get_time(),
             vida_ms: 5000.0 + 100.0 * texto.chars().count() as f64,
+            edad_ms: 0.0,
+            numero: es_numero_dano(texto),
         });
     }
 
@@ -974,6 +1023,7 @@ impl Mundo {
         let orden = self.capa3_dib.len();
         let inicio_textos = self.textos.len();
         let velocidad_propia = self.velocidad_propia;
+        let textos_animados = self.textos_animados;
         let Some(p) = self.personajes.get_mut(&ci) else {
             return;
         };
@@ -1119,15 +1169,42 @@ impl Mundo {
             }
         }
 
+        // D-454: cuánto le queda de parálisis o inmovilización.
+        if let Some((hasta, inmo)) = p.paralisis_hasta {
+            let resta = hasta - get_time();
+            if resta <= 0.0 {
+                p.paralisis_hasta = None;
+            } else if !p.invisible {
+                self.textos.push(TextoMundo {
+                    texto: format!("{resta:.1}s"),
+                    x: x + 16.0,
+                    y: y - hy.abs().max(8.0) - 14.0,
+                    color: if inmo { Color::from_rgba(240, 210, 90, 255) } else { Color::from_rgba(140, 200, 255, 255) },
+                    centrado: true,
+                    negrita: true,
+                    tam: 11.0,
+                    tanda: 0,
+                });
+            }
+        }
+
         let fin_nombre = self.textos.len();
         // Diálogo.
-        if let Some(dl) = &p.dialogo {
+        if let Some(dl) = &mut p.dialogo {
             let t = (get_time() - dl.inicio) * 1000.0;
             if t > dl.vida_ms {
                 p.dialogo = None;
             } else {
-                let color = dl.color;
-                let base = y + hy - 4.0 - (dl.lineas.len() as f32) * 13.0;
+                // C-210 (P-88): entra subiendo y apareciendo (cada diálogo nuevo vuelve a 0).
+                dl.edad_ms += ms;
+                let (dy, alfa) = if textos_animados {
+                    anim_texto(dl.edad_ms, (dl.vida_ms - t) as f32, dl.numero)
+                } else {
+                    (0.0, 1.0)
+                };
+                let mut color = dl.color;
+                color.a *= alfa;
+                let base = y + hy - 4.0 - (dl.lineas.len() as f32) * 13.0 + dy.round();
                 for (k, l) in dl.lineas.iter().enumerate() {
                     self.textos.push(TextoMundo {
                         texto: l.clone(),
@@ -1638,5 +1715,57 @@ mod tests_nombres_tapados {
         let p = puntos_texto(100.0, 50.0);
         assert_eq!(p[1], (100.0, 50.0));
         assert!(p[0].0 < 100.0 && p[2].0 > 100.0);
+    }
+}
+
+#[cfg(test)]
+mod tests_textos_animados {
+    use super::*;
+
+    #[test]
+    fn entra_desde_abajo_y_aparece() {
+        let (dy, a) = anim_texto(0.0, 5000.0, false);
+        assert_eq!(dy, SUBIDA_TEXTO_PX);
+        assert_eq!(a, 0.0);
+        // A mitad de camino ya subió más de la mitad (frena al llegar) y se ve bastante.
+        let (dy, a) = anim_texto(ENTRADA_TEXTO_MS / 2.0, 5000.0, false);
+        assert!(dy > 0.0 && dy < SUBIDA_TEXTO_PX / 2.0, "{dy}");
+        assert!(a > 0.5 && a < 1.0, "{a}");
+        // Terminada la entrada queda quieto y opaco para siempre (un diálogo no se mueve).
+        for edad in [ENTRADA_TEXTO_MS, 1000.0, 4000.0] {
+            assert_eq!(anim_texto(edad, 10.0, false), (0.0, 1.0));
+        }
+    }
+
+    #[test]
+    fn sube_y_aparece_sin_volver_atras() {
+        let mut antes = anim_texto(0.0, 5000.0, false);
+        for k in 1..=30 {
+            let ahora = anim_texto(k as f32 * 8.0, 5000.0, false);
+            assert!(ahora.0 <= antes.0 && ahora.1 >= antes.1, "{k}: {antes:?} -> {ahora:?}");
+            antes = ahora;
+        }
+    }
+
+    #[test]
+    fn numero_sigue_subiendo_y_se_apaga_al_final() {
+        let (dy1, a1) = anim_texto(1000.0, 4000.0, true);
+        let (dy2, a2) = anim_texto(3000.0, 2000.0, true);
+        assert!(dy1 < 0.0 && dy2 < dy1, "{dy1} {dy2}");
+        assert_eq!((a1, a2), (1.0, 1.0));
+        let (_, a) = anim_texto(5000.0, SALIDA_NUMERO_MS / 2.0, true);
+        assert!((a - 0.5).abs() < 1e-6, "{a}");
+        assert_eq!(anim_texto(5300.0, 0.0, true).1, 0.0);
+        assert_eq!(anim_texto(5400.0, -50.0, true).1, 0.0);
+    }
+
+    #[test]
+    fn numeros_de_dano() {
+        for t in ["37", "¡146!", "-12", "+30", " 5 "] {
+            assert!(es_numero_dano(t), "{t}");
+        }
+        for t in ["", "¡!", "Hola", "In Vax Por", "12 de daño", "+"] {
+            assert!(!es_numero_dano(t), "{t}");
+        }
     }
 }

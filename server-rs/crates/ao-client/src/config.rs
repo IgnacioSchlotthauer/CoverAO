@@ -50,11 +50,19 @@ pub struct Macro {
     pub hechizo: u8,
     /// Casilla del inventario (1..).
     pub casilla: u8,
+    /// C-209: objeto de esa casilla al asignarlo. Si la casilla se vacía (se terminaron las
+    /// pociones) el macro usa otra casilla con el mismo objeto.
+    #[serde(default, skip_serializing_if = "es_cero")]
+    pub obj: i16,
     /// Auto-usar: mientras se mantiene apretada la tecla (o el botón del mouse sobre el cuadro)
     /// la acción se repite (ver `clasica::atender_auto_usar`). Sin la clave en el archivo vale lo
     /// de fábrica: prendido en los macros 10 y 11 (ver [`Config::auto_usar`]).
     #[serde(skip_serializing_if = "Option::is_none")]
     pub auto: Option<bool>,
+}
+
+fn es_cero(v: &i16) -> bool {
+    *v == 0
 }
 
 impl Macro {
@@ -294,6 +302,9 @@ pub struct Juego {
     /// "Nombre en el mapa" (`frmOpciones`): al entrar a un mapa se muestra su nombre arriba
     /// de la vista unos segundos.
     pub nombre_mapa: bool,
+    /// C-210 (P-88): lo que dicen los personajes (diálogos, palabras mágicas, números de daño)
+    /// entra subiendo y apareciendo de a poco, en vez de aparecer de golpe.
+    pub textos_animados: bool,
     /// Los 10 mensajes predefinidos (`frmMessageTxt`): Alt+Mayús+1 ... Alt+Mayús+0 los dicen.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mensajes: Vec<String>,
@@ -316,6 +327,7 @@ impl Default for Juego {
             barra_atajos: true,
             consejos: true,
             nombre_mapa: true,
+            textos_animados: true,
             mensajes: Vec::new(),
             web: "https://www.cover-ao.com.ar".into(),
             foro: String::new(),
@@ -697,3 +709,4 @@ mod tests {
         assert_eq!(c.direccion(), "153.76.114.208:7666");
     }
 }
+

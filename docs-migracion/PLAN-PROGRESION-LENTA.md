@@ -455,3 +455,12 @@ Trofeos (1903 Escama de Dragón, 1904 Cuerno de Demonio, 1905 Hueso Maldito, 190
 Titán): los deja caer cada criatura de la familia (2 % los esqueletos chicos, 5 % las de menos
 de 1.500 de vida, 12 % hasta 5.000, 25 % hasta 30.000 y 60 % los jefes; los de más de 100.000
 de vida dejan 3). Misiones repetibles 16–20 de Aleroy (Nix y Orac) en `Quests.dat`.
+
+## Niveles 51 a 60 (P-78, D-450)
+
+Con `[compat] nivel_maximo_60` el tope pasa a 60, pero la escalera de equipo y hechizos sigue
+terminando en el 50 (Sacro IV): del 51 al 60 no se gana vida, maná, energía, golpe ni
+skillpoints, y las fórmulas que crecen con el nivel cuentan 50. El premio es una ventaja leve en
+PvP contra los de menor nivel (+1 % de daño hecho y −1 % de daño recibido por nivel por encima del
+50, tope 10 %). La curva de experiencia sigue con el × 1,25 de los niveles 41–49 (del 50 al 51:
+158.516.289; del 59 al 60: 1.181.038.382). El inframundo pasa a 50–60 por zonas (PLAN-MUNDO M-42).

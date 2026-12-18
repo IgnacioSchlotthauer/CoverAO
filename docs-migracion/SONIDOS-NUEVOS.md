@@ -84,11 +84,153 @@ Compartidos a propósito: 245 (las 13 Metamorfosis) y 203 (Paralizar y Mirada pe
 también paraliza). La poción violeta usa el sonido de "Curar veneno" (D-420), así que suena con
 el 216.
 
-## Pendiente
+## Sin sonidos repetidos (D-448)
 
-Los hechizos nuevos de daño que siguen con sonido prestado de su mismo elemento (fuego, sombra,
-luz, rayo) no se cambiaron: quedan sólo cuatro números libres ≤ 255 (187, 188, 195, 196), y en el cliente VB6 esos
-hechizos sonarían a clic, dados o lluvia. Los "de luz con fuego" (Llama
-bendita 119, Sol purificador 130, Juicio del cruzado 139, Ira divina 145, Espada de los cielos
-151, `WAV=89` = 83) serían los siguientes; harían falta un paquete de sonido con número de 16
-bits para el cliente nuevo o liberar más copias.
+Lo pendiente de arriba quedó resuelto con un sonido de 16 bits. Pedido del dueño: *"Sí,
+exceptuando casos puntuales no quiero sonidos repetidos."*
+
+**Cómo llega**: el cliente nuevo con saludo 12 o más recibe `PaqueteExtra::SonidoExt` (ID
+248: sonido integer, x, y bytes, como `PlayWave`); el VB6 y los clientes nuevos más viejos
+reciben `PlayWave` con el sonido de **respaldo**, el original que ese número reemplaza (columna
+"VB6"; la tabla está en `ao-game/src/sonidos.rs`, `RESPALDO`), así que oyen lo mismo que antes.
+`[compat] sonidos_ext` (prendido por defecto); apagado, todos reciben el respaldo. Los sonidos
+nuevos usan del 400 en adelante (libres: el cliente llega hasta el 375 y el 9999), viven en
+`cliente-editado/WAV/` y `ao-publicar graficos-nuevos` los copia al cliente como los demás.
+
+**Auditoría** (`server-rs/tools/sonidos/auditar.py`: agrupa por contenido del archivo los
+`WAV=` de `Hechizos.dat`, los `SND1..3` de `NPCs.dat`, el `SND1` de `obj.dat` y los sonidos del
+código). Antes de D-448 se repetían, entre otros: 16 hechizos con el 26 (Lluvia de mosquitos),
+9 con el 27 (Tormenta de fuego; el 98 de los demonios es el mismo archivo), 8 con el 16
+(Envenenar), 8 con el 83/89 (fuego), 7 con el 8 (fuego; también la vaca al recibir un golpe),
+6 con el 65/138, 5 con el 56, 4 con el 94, 3 con el 75, 3 con el 109; Pregonar la palabra de
+Dios y Destello divino con el grito de muerte de mujer (72 = 74); Honor del Paladín y Prevención
+del mal con el de la daga +20 (69 = 243); Inmovilizar con el trueno de `/LLUVIA` (105); dos
+hechizos de NPC con el impacto de un golpe (10); el Bandido atacaba con el sonido de beber
+(46); un Lobo con el quejido de los zombies; el Guardián, el Castigador, los Asoladores y el
+Vampiro morían con el sonido de los hechiceros (142); el Cíclope con el de Furia de Uhkrul
+(102 = 73); el Hombre lobo con los de los lobos; el Bardo con el de Llamado musical; y todas
+las pociones sonaban igual (46).
+
+**Casos puntuales que siguen compartiendo** (los controla
+`ao-server/tests/sonidos_unicos.rs`, `EXCEPCIONES`):
+
+- el mismo hechizo con distinto resultado o rango: las 13 Metamorfosis (245), Paralizar y
+  Mirada penetrante (203), Materializar comida y bebida (130), las dos Bomba mágica (8 y 97:
+  el 97 pasa de `WAV=138`, copia del 65, a 75 como el 8), Furia de Uhkrul y su copia de
+  eventos "Campeón de eventos" (73);
+- familias de criaturas: dragones (30/31/32, y "Terror Rey Dragón", su rugido como hechizo),
+  lobos (el 545 pasa de `SND2=33` a 9), zombies, arañas gigantes, serpientes, gallos y gallinas,
+  murciélagos, ogros, hechiceros (de fuego, agua, viento, tierra, Profeta arcano y Garveloth),
+  los dos Asoladores de la Muerte y los dos demonios (Abisal y Ryghar);
+- una misma acción del código en varios lugares (golpe al aire, impacto, beber una bebida,
+  etc.), y la poción violeta, que suena como Curar veneno (D-420).
+
+**Generados**: 89 sonidos (72 hechizos, 6 pociones, 11 de criaturas), ElevenLabs con
+`prompt_influence` 0.6, mismo formato y volumen que los de D-436. Registro de cada generación
+(prompt, segundos, créditos) en `server-rs/tools/sonidos/registro_d448.jsonl`; plan en
+`plan_d448.json`; `generar.py` y `aplicar_datos.py` (cambia sólo `WAV=`/`SND`). Costo: 20
+créditos por segundo pedido, 2544 créditos en total (quedan 6504 de 10000 en el plan gratis).
+La primera toma de la flecha de la guardia (0,23 s) se descartó.
+
+| Pociones (código) | WAV |
+|---|---|
+| amarilla (agilidad) `sonidos::pocion::AGILIDAD` | 472 |
+| verde (fuerza) | 473 |
+| roja (vida) | 474 |
+| azul (maná) | 475 |
+| de parálisis | 476 |
+| anti-estupidez | 477 |
+
+Las bebidas (agua, vino…) siguen con el 46.
+
+| WAV | Para | VB6 | Seg. | Prompt |
+|---|---|---|---|---|
+| 400 | 100 Llamarada | 26 | 1,48 | Fantasy RPG flame burst spell: a burst of roaring flame blasting from a monster's hands |
+| 401 | 101 Tempestad | 26 | 1,75 | Fantasy RPG tempest spell: a violent storm gust with howling wind and crackling thunder |
+| 402 | 105 Llamarada arcana | 26 | 1,17 | Fantasy RPG arcane flame spell: a purple arcane flame flare igniting with a magical whoosh and crackle |
+| 403 | 110 Marchitar | 26 | 0,82 | Fantasy RPG wither spell: a rotting plague, wet decaying hiss and withering creak |
+| 404 | 111 Lanza de sombras | 26 | 0,94 | Fantasy RPG shadow lance spell: a solid lance of darkness hurled with a deep dark whoosh and a piercing thud |
+| 405 | 114 Enjambre de avispas | 26 | 1,76 | Fantasy RPG wasp swarm spell: an angry swarm of wasps buzzing in and stinging |
+| 406 | 122 Desolación | 26 | 2,0 | Fantasy RPG desolation spell: a devastating wave of desolation, deep rumbling dark boom and crumbling echo |
+| 407 | 123 Azote lóbrego | 26 | 1,28 | Fantasy RPG gloomy scourge spell: a dark whip lash with an eerie ghostly crack |
+| 408 | 124 Azote | 26 | 0,57 | Fantasy RPG scourge spell: a magical energy whip lash cracking hard |
+| 409 | 125 Castigo de la Guardia | 26 | 1,28 | Fantasy RPG city guard punishment spell: a stern magical strike with a sharp metallic impact |
+| 410 | 136 Estallido elemental | 26 | 1,76 | Fantasy RPG elemental burst spell: fire, ice and lightning exploding together |
+| 411 | 137 Furia de los elementos | 26 | 2,0 | Fantasy RPG fury of the elements spell: roaring fire, crackling lightning, rushing wind and rumbling earth in one powerful blast |
+| 412 | 141 Corte umbrío | 26 | 0,76 | Fantasy RPG shadow cut spell: a quick dark swish and a soft cutting hiss |
+| 413 | 143 Garra de la muerte | 26 | 1,48 | Fantasy RPG death claw spell: a ghastly raking tear with a deathly wail |
+| 414 | 148 Puñal de las sombras | 26 | 1,0 | Fantasy RPG shadow dagger spell: a quick dark whoosh and a sinking stab |
+| 415 | 36 Hechizo de NPC | 27 | 1,2 | Fantasy RPG monster magic bolt: a short crackling energy blast |
+| 416 | 77 Rayo solar | 27 | 1,48 | Fantasy RPG sunbeam spell: a blinding beam of sunlight, bright radiant hum and searing burst |
+| 417 | 84 Lamento de las almas | 27 | 2,0 | Fantasy RPG lament of souls spell: tormented souls wailing as a ghostly wave hits |
+| 418 | 116 Furia del bosque | 27 | 1,29 | Fantasy RPG forest fury spell: creaking wood, rustling branches and a heavy wooden smash |
+| 419 | 128 Ira de la Naturaleza | 27 | 1,17 | Fantasy RPG nature's wrath spell: roaring wind through leaves and cracking roots |
+| 420 | 129 Rayo de fe | 27 | 0,72 | Fantasy RPG ray of faith spell: a clear angelic choir tone with a piercing light zap |
+| 421 | 133 Balada cortante | 27 | 0,56 | Fantasy RPG cutting ballad spell: a sharp plucked lute note with slicing metallic swishes |
+| 422 | 144 Zarzas desgarradoras | 27 | 1,37 | Fantasy RPG tearing brambles spell: thorny brambles bursting from the ground, rustling and ripping |
+| 423 | 33 Desatar la ira | 32 | 1,48 | Fantasy RPG unleash rage curse: a furious dark roar and a draining magical pulse |
+| 424 | 7 Proyectil eléctrico | 16 | 1,0 | Fantasy RPG electric projectile spell: a quick zap and a crackling spark impact |
+| 425 | 58 Maldición | 16 | 1,48 | Fantasy RPG curse spell: sinister whispering voices and a dark magical hum |
+| 426 | 68 Palabra sagrada | 16 | 1,48 | Fantasy RPG holy word spell: a resonant sacred chime with a single echoing choral note |
+| 427 | 108 Toque sombrío | 16 | 0,6 | Fantasy RPG shadow touch spell: an icy dark hiss and a biting chill |
+| 428 | 113 Espinas punzantes | 16 | 0,92 | Fantasy RPG piercing thorns spell: a burst of sharp thorns erupting from the earth with stabbing cracks |
+| 429 | 140 Daga espectral | 16 | 1,0 | Fantasy RPG spectral dagger spell: a ghostly shimmer and a quick stab |
+| 430 | 150 Aguijón sombrío | 16 | 0,8 | Fantasy RPG shadow sting spell: a short dark buzz and a sharp piercing sting |
+| 431 | 92 Misil mágico | 83 | 1,0 | Fantasy RPG magic missile spell: a bright arcane projectile whizzing and popping on impact |
+| 432 | 94 Ráfaga ígnea | 83 | 1,2 | Fantasy RPG fire gust spell: a quick rushing blast of fire |
+| 433 | 119 Llama bendita | 89 | 0,97 | Fantasy RPG blessed flame spell: warm holy fire ignition with a soft choir shimmer |
+| 434 | 130 Sol purificador | 89 | 1,22 | Fantasy RPG purifying sun spell: a radiant swelling glow that bursts into a searing holy flash |
+| 435 | 139 Juicio del cruzado | 89 | 0,51 | Fantasy RPG crusader's judgement spell: a heavy holy hammer strike with a ringing bell tone |
+| 436 | 145 Ira divina | 89 | 1,76 | Fantasy RPG divine wrath spell: a thunderous heavenly strike with an angelic choir burst |
+| 437 | 151 Espada de los cielos | 89 | 1,48 | Fantasy RPG sword of the heavens spell: a sword of light descending with a shimmering swoosh and a bright ringing blade impact |
+| 438 | 98 Hechizo de la vaca loca | 8 | 1,41 | Fantasy RPG mad cow spell: a distorted angry cow moo with a comic magical boing and impact |
+| 439 | 118 Luz punitiva | 8 | 0,58 | Fantasy RPG punishing light spell: a sharp bright zap of holy light |
+| 440 | 138 Luz justiciera | 8 | 0,83 | Fantasy RPG light of justice spell: a clear rising holy tone with a bright flash impact |
+| 441 | 147 Martillo de luz | 8 | 1,48 | Fantasy RPG hammer of light spell: a glowing whoosh and a heavy radiant slam |
+| 442 | 149 Golpe de luz | 8 | 0,4 | Fantasy RPG strike of light spell: a short bright holy thump |
+| 443 | 78 Terremoto | 65 | 1,61 | Fantasy RPG earthquake spell: deep rumbling ground shake with cracking rocks |
+| 444 | 112 Tormento del abismo | 65 | 2,0 | Fantasy RPG torment of the abyss spell: souls screaming from a dark pit with a deep demonic rumble |
+| 445 | 117 Ira de Gaia | 65 | 1,76 | Fantasy RPG wrath of Gaia spell: a huge rock eruption with a booming ground crack |
+| 446 | 152 Hoja del vacío | 65 | 1,28 | Fantasy RPG void blade spell: a hollow warping whoosh and an otherworldly slicing hum |
+| 447 | 51 HechizoNPCC | 56 | 1,2 | Fantasy RPG monster dark energy spell: a crackling purple burst |
+| 448 | 76 Semillas de fuego | 56 | 1,48 | Fantasy RPG fire seeds spell: several quick popping little fireball bursts |
+| 449 | 107 Haz arcano | 56 | 1,48 | Fantasy RPG arcane beam spell: a humming laser-like beam of pure magical energy |
+| 450 | 127 Descarga de la Guardia | 56 | 1,0 | Fantasy RPG guard mage discharge spell: a sharp blue energy bolt crack |
+| 451 | 132 Acorde disonante | 94 | 1,19 | Fantasy RPG dissonant chord spell: harsh clashing lute strings with a painful warble |
+| 452 | 135 Réquiem atronador | 94 | 2,0 | Fantasy RPG thundering requiem spell: a deep ominous choir note and a booming thunder hit |
+| 453 | 146 Alarido de la sirena | 94 | 1,48 | Fantasy RPG siren's shriek spell: a piercing high-pitched eerie female scream |
+| 454 | 57 Tormenta ácida | 75 | 2,0 | Fantasy RPG acid storm spell: sizzling acid rain and bubbling corrosive hiss |
+| 455 | 65 Tornado | 75 | 1,54 | Fantasy RPG tornado spell: a whirling howling magical wind vortex |
+| 456 | 131 Nota hiriente | 49 | 1,0 | Fantasy RPG hurtful note spell: a single shrill high-pitched flute tone that stings |
+| 457 | 104 Esfera de relámpagos | 109 | 1,48 | Fantasy RPG lightning sphere spell: a crackling sphere of lightning that bursts with an electric explosion |
+| 458 | 134 Canto del trueno | 109 | 2,0 | Fantasy RPG thunder chant spell: a low chanting voice and a rolling thunderclap |
+| 459 | 82 Intimidar al espíritu | 17 | 1,48 | Fantasy RPG intimidate spirit spell: a ghostly menacing growl and a weakening low drone |
+| 460 | 83 Cobijo seguro de Leomundo | 92 | 1,43 | Fantasy RPG bard shelter spell: a soft lute strum and a warm protective magical dome forming |
+| 461 | 115 Raíces asfixiantes | 124 | 1,33 | Fantasy RPG strangling roots spell: creaking wood squeezing tight and cracking |
+| 462 | 79 Resucitar familiar o mascota | 55 | 1,76 | Fantasy RPG revive pet spell: a gentle rising magical chime and a soft creature breath |
+| 463 | 37 HechizoNPCB | 10 | 1,2 | Fantasy RPG monster heavy magic blow: a thick dark impact blast |
+| 464 | 126 Flecha de la Guardia | 10 | 0,54 | Fantasy RPG guard archer shot: a bow string twang, an arrow whooshing through the air and a solid thud into the target |
+| 465 | 88 Fuente de vida | 70 | 1,35 | Fantasy RPG fountain of life spell: bubbling magical water and a warm healing shimmer |
+| 466 | 75 Círculo curativo | 18 | 1,48 | Fantasy RPG healing circle spell: a soft expanding ring of gentle chimes |
+| 467 | 71 Pregonar la palabra de Dios | 72 | 1,51 | Fantasy RPG holy sermon healing spell: a powerful choir chord and a wide warm healing wave |
+| 468 | 120 Destello divino | 72 | 1,0 | Fantasy RPG divine flash spell: a quick burst of bright holy light with a sizzle |
+| 469 | 89 Honor del Paladín | 69 | 1,4 | Fantasy RPG paladin's honor spell: a noble heroic magical swell and a shining shield ring |
+| 470 | 90 Prevención del mal | 69 | 1,48 | Fantasy RPG protection from evil spell: a shimmering defensive barrier forming with a low protective hum |
+| 471 | 24 Inmovilizar | 105 | 0,82 | Fantasy RPG immobilize spell: magical vines snapping tight around the target's feet |
+| 472 | Poción amarilla (agilidad) | 46 | 0,87 | Fantasy RPG drinking an agility potion: a quick gulp followed by a light swift airy sparkle |
+| 473 | Poción verde (fuerza) | 46 | 1,07 | Fantasy RPG drinking a strength potion: a gulp followed by a deep powerful rising thump |
+| 474 | Poción roja (vida) | 46 | 0,66 | Fantasy RPG drinking a healing potion: a gulp followed by a warm soft healing shimmer |
+| 475 | Poción azul (maná) | 46 | 0,64 | Fantasy RPG drinking a mana potion: a gulp followed by a cool bubbling magical tingle |
+| 476 | Poción para la parálisis | 46 | 1,28 | Fantasy RPG drinking a potion that cures paralysis: a gulp followed by magical bonds breaking loose |
+| 477 | Poción anti-estupidez | 46 | 0,81 | Fantasy RPG drinking a potion that clears the mind: a gulp followed by a clear bright bell ding |
+| 478 | Demonios (muerte) — NPC 572 SND3, NPC 596 SND3 | 98 | 1,76 | Fantasy RPG demon dying: a deep demonic roar fading into a hellish hiss |
+| 479 | Guardián (muerte) — NPC 615 SND3 | 142 | 1,48 | Fantasy RPG magical armored guardian dying: metal clanging collapse with a magical fizzle |
+| 480 | Castigador (muerte) — NPC 617 SND3 | 142 | 1,28 | Fantasy RPG dark warrior dying: a heavy pained grunt and armor falling to the ground |
+| 481 | Asolador de la Muerte (muerte) — NPC 618 SND3, NPC 619 SND3 | 142 | 1,48 | Fantasy RPG undead ravager dying: a ghastly shriek dissolving into dust |
+| 482 | Vampiro transformado (muerte) — NPC 620 SND3 | 142 | 1,36 | Fantasy RPG vampire dying: a hissing scream turning into a flutter of bats |
+| 483 | Hombre lobo (ataque) — NPC 616 SND1 | 35 | 0,84 | Fantasy RPG werewolf attacking: a vicious snarl and a claw swipe |
+| 484 | Hombre lobo (herido) — NPC 616 SND2 | 9 | 0,69 | Fantasy RPG werewolf getting hurt: a short pained growl and yelp |
+| 485 | Vaca (herida) — NPC 4 SND2 | 8 | 0,8 | a cow getting hit: a short pained moo |
+| 486 | Cíclope (muerte) — NPC 584 SND3 | 102 | 1,76 | Fantasy RPG cyclops dying: a huge giant groaning roar and a heavy body thud |
+| 487 | Bardo (ataque) — NPC 10 SND1 | 49 | 0,74 | Fantasy RPG bard attacking with music: a sharp quick angry lute strum |
+| 488 | Bandido (ataque) — NPC 530 SND1 | 46 | 0,67 | Fantasy RPG bandit attacking: a gruff shout and a short sword swing |

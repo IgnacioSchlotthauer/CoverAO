@@ -9,6 +9,9 @@
 //! Sirve archivos de una carpeta (`[actualizaciones] dir`): sólo `GET` y `HEAD`, con `Range`,
 //! conexión persistente, sin listado de carpetas, sin `..`, sin archivos ocultos ni enlaces que
 //! salgan de la carpeta, con tope de conexiones (total y por IP) y de tiempo.
+//!
+//! D-449: con `[admin] token` configurado atiende además `/estado` (página) y `/estado.json`
+//! (ver [`crate::estado`]), sólo con el token correcto (`?token=` o `Authorization: Bearer`).
 
 use std::collections::HashMap;
 use std::net::IpAddr;
@@ -46,6 +49,7 @@ pub fn parece_http(primer_byte: u8) -> bool {
 /// Estado compartido entre conexiones.
 pub struct Http {
     cfg: HttpConfig,
+    panel: Option<Arc<crate::estado::Panel>>,
     activas: Mutex<(usize, HashMap<IpAddr, usize>)>,
 }
 
@@ -72,8 +76,14 @@ impl Drop for Cupo<'_> {
 impl Http {
     /// Prepara el servidor.
     pub fn new(cfg: HttpConfig) -> Arc<Self> {
+        Self::con_panel(cfg, None)
+    }
+
+    /// Como [`Http::new`], con el panel de estado (D-449).
+    pub fn con_panel(cfg: HttpConfig, panel: Option<Arc<crate::estado::Panel>>) -> Arc<Self> {
         Arc::new(Self {
             cfg,
+            panel,
             activas: Mutex::new((0, HashMap::new())),
         })
     }
@@ -149,6 +159,10 @@ impl Http {
                 .await?;
             return Ok(false);
         }
+        if let (Some(panel), "/estado" | "/estado.json") = (&self.panel, cab.ruta.as_str()) {
+            self.responder_panel(s, cab, panel).await?;
+            return Ok(true);
+        }
         let Some(path) = resolver(&self.cfg.dir, &cab.ruta).await else {
             self.con_tiempo(responder_error(s, 404, "Not Found", cerrar))
                 .await?;
@@ -220,8 +234,89 @@ impl Http {
 struct Pedido {
     metodo: String,
     ruta: String,
+    /// Lo que viene después de `?` (no se loguea: puede traer el token del panel).
+    query: String,
+    /// `Authorization: Bearer ...` (no se loguea).
+    bearer: Option<String>,
     rango: Option<String>,
     cerrar: bool,
+}
+
+impl Http {
+    /// `/estado` y `/estado.json` (D-449). Sin el token correcto: 401, sin decir nada más.
+    async fn responder_panel(
+        &self,
+        s: &mut TcpStream,
+        cab: &Pedido,
+        panel: &crate::estado::Panel,
+    ) -> std::io::Result<()> {
+        let dado = cab
+            .bearer
+            .clone()
+            .or_else(|| parametro(&cab.query, "token"))
+            .unwrap_or_default();
+        let seguridad = "Cache-Control: no-store\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\n";
+        if !panel.autorizado(&dado) {
+            // Un poco de espera para que probar tokens a ciegas sea lento.
+            tokio::time::sleep(Duration::from_millis(300)).await;
+            return self
+                .con_tiempo(responder(
+                    s,
+                    401,
+                    "Unauthorized",
+                    seguridad,
+                    b"401 Unauthorized\n",
+                    cab.cerrar,
+                ))
+                .await;
+        }
+        let (tipo, cuerpo) = if cab.ruta == "/estado.json" {
+            ("application/json; charset=utf-8", panel.json())
+        } else {
+            (
+                "text/html; charset=utf-8",
+                crate::estado::PAGINA.as_bytes().to_vec(),
+            )
+        };
+        let extra = format!(
+            "{seguridad}Content-Security-Policy: default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; connect-src 'self'\r\n"
+        );
+        let cuerpo = if cab.metodo == "HEAD" { Vec::new() } else { cuerpo };
+        self.con_tiempo(responder_tipo(s, 200, "OK", tipo, &extra, &cuerpo, cab.cerrar))
+            .await
+    }
+}
+
+/// Valor de `clave` en una query `a=1&b=2` (con `%XX` y `+` decodificados).
+fn parametro(query: &str, clave: &str) -> Option<String> {
+    query.split('&').find_map(|p| {
+        let (k, v) = p.split_once('=')?;
+        (k == clave).then(|| decodificar(v))
+    })
+}
+
+fn decodificar(s: &str) -> String {
+    let b = s.as_bytes();
+    let mut out = Vec::with_capacity(b.len());
+    let mut i = 0;
+    while i < b.len() {
+        let hex = |c: u8| (c as char).to_digit(16);
+        match b[i] {
+            b'+' => out.push(b' '),
+            b'%' if i + 2 < b.len() => {
+                match (hex(b[i + 1]), hex(b[i + 2])) {
+                    (Some(h), Some(l)) => {
+                        out.push((h * 16 + l) as u8);
+                        i += 2;
+                    }
+                    _ => out.push(b'%'),
+                }
+            }
+            x => out.push(x),
+        }
+        i += 1;
+    }
+    String::from_utf8_lossy(&out).into_owned()
 }
 
 struct Mal(u16, &'static str);
@@ -260,9 +355,12 @@ async fn leer_cabecera(
     if version != "HTTP/1.1" && version != "HTTP/1.0" {
         return Err(Mal(505, "HTTP Version Not Supported"));
     }
+    let (ruta, query) = objetivo.split_once('?').unwrap_or((objetivo, ""));
     let mut pedido = Pedido {
         metodo: metodo.to_string(),
-        ruta: objetivo.split('?').next().unwrap_or("").to_string(),
+        ruta: ruta.to_string(),
+        query: query.to_string(),
+        bearer: None,
         rango: None,
         cerrar: version == "HTTP/1.0",
     };
@@ -273,6 +371,11 @@ async fn leer_cabecera(
         let v = v.trim();
         match k.trim().to_ascii_lowercase().as_str() {
             "range" => pedido.rango = Some(v.to_string()),
+            "authorization" => {
+                if let Some(t) = v.strip_prefix("Bearer ") {
+                    pedido.bearer = Some(t.trim().to_string());
+                }
+            }
             "connection" => {
                 if v.eq_ignore_ascii_case("close") {
                     pedido.cerrar = true;
@@ -377,8 +480,20 @@ async fn responder(
     cuerpo: &[u8],
     cerrar: bool,
 ) -> std::io::Result<()> {
+    responder_tipo(s, code, txt, "text/plain; charset=utf-8", extra, cuerpo, cerrar).await
+}
+
+async fn responder_tipo(
+    s: &mut TcpStream,
+    code: u16,
+    txt: &str,
+    tipo: &str,
+    extra: &str,
+    cuerpo: &[u8],
+    cerrar: bool,
+) -> std::io::Result<()> {
     let c = format!(
-        "HTTP/1.1 {code} {txt}\r\nContent-Length: {}\r\nContent-Type: text/plain; charset=utf-8\r\n{extra}Connection: {}\r\n\r\n",
+        "HTTP/1.1 {code} {txt}\r\nContent-Length: {}\r\nContent-Type: {tipo}\r\n{extra}Connection: {}\r\n\r\n",
         cuerpo.len(),
         if cerrar { "close" } else { "keep-alive" }
     );

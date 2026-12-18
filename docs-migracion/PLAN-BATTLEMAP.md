@@ -87,8 +87,8 @@ apagados en el battle.
 
 ### 2.2 Cómo nace (todo parejo)
 
-- **Nivel máximo** (`STAT_MAXELV`: hoy 50, pasa a 60 con P-78; el battle usa la constante, no un
-  número fijo).
+- **Nivel máximo** (`World::nivel_maximo()`: 60 con `[compat] nivel_maximo_60`, D-450; la
+  constante `STAT_MAXELV` sigue en 50, el tope del VB6; el battle usa la función, no un número fijo).
 - **Atributos fijos** **[D5]**: 18 en todo + el modificador de la raza (lo máximo que permite la
   creación normal). Así dos Magos elfos son iguales y lo único que cambia es el equipo y la mano.
   Alternativa: repartir los 40 puntos como en la creación normal, con "reacomodar gratis" en la
@@ -405,7 +405,7 @@ Por **total**, **temporada**, **semana** y **día**:
 ### 6.1 Plus por diferencia de nivel (P-78)
 
 Todos los personajes de batalla están en el nivel máximo, así que el plus de daño y defensa por
-nivel de diferencia nunca se activa. Igual se apaga en `battle.toml` (la opción que agregue P-78)
+nivel de diferencia nunca se activa. Igual se apaga en `battle.toml` (`ventaja_nivel_pct = 0`, D-450)
 para que no aparezca por un error.
 
 ### 6.2 Balance de clases con datos

@@ -17,7 +17,8 @@ Lo más cómodo es usar los editores, que ya guardan en `datos-editados/`:
 1. Editá en tu PC (clon del repo) con los editores, o a mano copiando primero el archivo de
    `Servidor/` a la misma ruta dentro de `datos-editados/`.
 2. `git commit` y `git push` a la rama `claude/sweet-lovelace-ym0n01` (o a `master` cuando se
-   mergee el PR). **Cada push a esas ramas se despliega a producción.**
+   mergee el PR). **Cada push a esas ramas se despliega a producción.** Lo más cómodo es el botón
+   **Publicar** del editor de datos (ver abajo), que revisa y hace el commit y el push solo.
 3. El pipeline prueba, sube los datos al VPS y reinicia el servidor (1-2 minutos). Los jugadores
    conectados se desconectan unos segundos. Conviene juntar los cambios y subirlos de a tandas.
 
@@ -107,3 +108,108 @@ Los `.csm` son binarios: se editan con el editor de mapas ([EDITOR-MAPAS.md](EDI
 que guarda en `datos-editados/Maps/`. El despliegue los pone en el servidor y en el parche del
 cliente, así que los jugadores los reciben solos (con una salvedad en los mapas que el cliente tiene
 distintos; ver la advertencia en EDITOR-MAPAS.md).
+
+## Herramientas de administración (D-449)
+
+### Publicar desde el editor de datos
+
+Pestaña **Publicar** del editor de datos (`ao-dateditor`, también se llega desde "¿Cómo llevo
+los cambios al juego?"). Usa el Git de tu PC (tiene que estar instalado y el repo clonado, con tu
+usuario de GitHub ya configurado: si `git push` funciona en la consola, el botón también).
+
+1. Al abrir la pestaña revisa todo (tarda unos segundos porque consulta GitHub):
+   - qué archivos cambiaron dentro de `datos-editados/` y `cliente-editado/` (con líneas + y −);
+     incluye los mapas que guardó el editor de mapas, así que **los mapas se publican desde acá**
+     (el editor de mapas no tiene botón propio);
+   - valida los datos: los errores que tu edición **agrega** en NPCs, objetos, hechizos, balance,
+     etc. (lo que ya venía mal en `Servidor/` no frena) y, si tenés Python instalado, corre
+     `server-rs/tools/revisar_datos.py`, la misma revisión que frena el despliegue en el
+     pipeline. Sin Python avisa y sigue (el pipeline la corre igual).
+2. Escribí un mensaje corto ("Más vida a los dragones") y tocá **Publicar**: hace `git add` de
+   esas dos carpetas, `git commit` y `git push` a la rama actual, y te muestra el commit con un
+   enlace al pipeline en GitHub Actions. En 1-2 minutos está en producción.
+
+No publica (y no toca nada) si:
+
+- hay archivos **modificados o preparados fuera** de esas carpetas (código, documentación...):
+  esos se suben aparte con git o GitHub Desktop. Los archivos nuevos sin agregar a git fuera de
+  las carpetas sólo se avisan y no viajan;
+- tu copia está **atrasada** respecto de GitHub (hace `git fetch` antes): aparece el botón
+  **Traer lo nuevo**, que hace `git pull --ff-only --autostash` (no mezcla nada raro; si no se
+  puede, lo resolvés con git);
+- la validación encontró errores, el repo no está en una rama, o no hay nada para publicar.
+
+Nunca hace `push --force`. Si el push falla (por ejemplo, alguien subió algo justo antes), el
+commit queda en tu PC: tocá "Traer lo nuevo" y después Publicar otra vez (sube el commit
+pendiente si sólo tiene datos).
+
+### Panel de estado del servidor
+
+Una página con la versión (commit) y hace cuánto está prendido, jugadores conectados (nombre,
+nivel, clase, mapa), cuántos hay por mapa, CPU y memoria del proceso, tiempos del loop de juego,
+tráfico (envíos y bytes por segundo), los últimos avisos y errores del log y el último
+despliegue. Se actualiza sola cada 5 segundos.
+
+Se sirve en el **mismo puerto del juego** (no se abre ningún puerto nuevo):
+`http://IP-DEL-VPS:7666/estado?token=TU_TOKEN`. Los mismos datos en JSON:
+`/estado.json?token=...` (o con la cabecera `Authorization: Bearer TU_TOKEN`).
+
+Para prenderlo, en el VPS (no en el repo, que es público):
+
+```bash
+openssl rand -hex 24                       # inventa un token largo
+sudo nano /etc/coverao/server.toml         # agregá al final:
+#   [admin]
+#   token = "el-token-que-salió"
+sudo chgrp coverao /etc/coverao/server.toml && sudo chmod 640 /etc/coverao/server.toml
+sudo systemctl restart coverao
+```
+
+Vacío o de menos de 12 caracteres = apagado (responde 404 como cualquier ruta). Con un token
+equivocado responde 401 (y tarda un poco, para que probar tokens sea lento). El token no se
+escribe nunca en el log. Ojo: el puerto 7666 es HTTP sin cifrar; usalo desde redes de confianza y
+cambiá el token si sospechás que se filtró. Guardalo como marcador en el navegador.
+
+Qué mirar: "Loop de juego" es cuánto tarda el servidor en procesar cada vuelta; con el máximo
+seguido por encima de 40 ms el juego se siente trabado (se pinta en rojo). "Ticks/s" debería
+estar cerca de 25.
+
+### Editor de personajes
+
+Pestaña **Personajes** del editor de datos. Abre los `.chr` de una carpeta de **copias** (por
+defecto `personajes/` en la raíz del repo, que git ignora; se cambia con `--charfiles CARPETA` o
+desde la misma pestaña) y deja editar nivel, experiencia, oro (encima y en el banco), skills,
+atributos, vida/maná/energía, posición, ciudad de hogar, facción, inventario (las 36 casillas;
+las ranuras de equipo se ven pero no se editan), bóveda, hechizos, mascotas y el familiar, con
+buscadores de objetos (con ícono), hechizos y criaturas.
+
+Guarda con el mismo código del servidor (`SaveUser` de `ao-data`), así el archivo lo siguen
+leyendo el servidor nuevo y el VB6. Antes de cada guardado deja `NOMBRE.chr.bak` con lo que
+había. No deja guardar:
+
+- un personaje que figura **conectado** (`Logged=1` en el archivo): el servidor pisaría los
+  cambios al guardarlo;
+- cambiar el objeto de una casilla **equipada** (sí la cantidad) ni las ranuras de equipo: para
+  darle algo, ponelo en una casilla libre;
+- objetos o hechizos que no existen, cantidades de más de 10.000, más de 90 millones de oro,
+  skills de más de 100, posiciones fuera del mapa, etc.;
+- si el archivo cambió en el disco desde que lo abriste.
+
+**Cómo aplicarlo en el VPS** (los personajes están en `/var/lib/coverao/Charfile/NOMBRE.chr`):
+
+1. Mirá en el panel de estado que el personaje **no esté conectado**. El servidor sólo lee el
+   archivo al entrar y lo escribe mientras está conectado, así que con el personaje afuera se
+   puede reemplazar sin apagar nada. Para estar 100 % seguro (o si es un personaje que puede
+   entrar en cualquier momento), apagá el servidor: `sudo systemctl stop coverao` (desconecta a
+   todos).
+2. Bajalo: `scp usuario@VPS:/var/lib/coverao/Charfile/NOMBRE.chr personajes/`
+3. Editalo en el editor y guardá.
+4. Subilo y dejalo con el dueño correcto:
+   ```bash
+   scp personajes/NOMBRE.chr usuario@VPS:/tmp/
+   ssh usuario@VPS 'sudo install -m 0644 -o coverao -g coverao /tmp/NOMBRE.chr /var/lib/coverao/Charfile/NOMBRE.chr'
+   ```
+5. Si lo apagaste: `sudo systemctl start coverao`.
+
+Si el personaje entró al juego entre el paso 2 y el 4, no lo subas: el servidor lo vuelve a
+guardar al salir y se pierde uno de los dos cambios. Bajalo de nuevo y repetí.

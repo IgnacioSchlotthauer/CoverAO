@@ -17,7 +17,8 @@ personaje que la caza cómodo, estimado de VidaMáx × GolpeMáx (ver el inventa
   de 8 × 8 (`Cliente/Init/mapsworlddata.ini`).
 - **El peligro no tiene escalera.** Casi todos los campos de la superficie son de nivel 2–8; los
   dungeons saltan de 23 a 55. Entre 10 y 20 casi no hay dungeons (Mazmorras de Fóltherg, Minas
-  Thyr y la Cueva orca, todos alrededor de Nix). Todo el inframundo es 50–55 parejo.
+  Thyr y la Cueva orca, todos alrededor de Nix). Todo el inframundo es 50–55 parejo (pasó a
+  50–60 por zonas: M-42, D-450).
 - **Saltos adentro de un mismo dungeon**: Golem de piedra (57) en el primer piso de Veriil con
   Duendes (13); Golem infernal (65) y de oro (62) en Fârzhé; Golem de hielo (66) en el primer piso
   de Cristal y en Mina Kirle; Saqueador (55) y Golems (60–62) en Minas Thôrdore con Arañas (23);
@@ -82,7 +83,7 @@ máximo del inventario.
 | **Nueva Esperanza** | Arrecifes 114 (4) | Arrecifes 113 bajados a 15–20 (hoy 28/40) | Caverna del Pirata 117 (Islas Perdidas, barco) | Fârzhé (§4) | Dungeon Zero 209–211 (§4) |
 | **Tiama** | Alrededores 220 (0) | Alrededores y Tundra 219–228 (14–22) | Mina Kirle 233 sin los Golems de hielo | Dungeon Cristal 230–232; Fuerte Krip-Bhûrz 748 (vacío, Estrecho Glaciar 213) | Caverna del Dragón 250 (Rey Dragón: jefe de grupo) |
 | **Orac** | — (no hay newbies del Caos) | — | — (el Segundo Piso 204 es dentro de la ciudad, M-24) | Mazmorra 752 con entrada en el Puerto de Orac 181 | Fuerte Orac 258 → Infierno 239 → Kerthon 838 → Ruinas Caóticas |
-| **Avanzadas** (inframundo) | — | — | — | alrededores de cada Avanzada bajados a 40–45 (Hombre lobo, Leviatán) | Umbral Negro 746, Castillo Maldito 818/827–829, Atrio Arcano 830–833, Panteón 825/826 |
+| **Avanzadas** (inframundo) | — | — | — | alrededores de cada Avanzada 50–51, más lejos 53–57 (M-42: el dueño eligió 50–60, no 40–45) | Umbral Negro 746 (54), Castillo Maldito 818/827–829 (57–60), Atrio Arcano 830–833 (56–60), Panteón 825/826 (58–59) |
 
 Regla para acomodar un dungeon: entrada al nivel bajo del tramo, fondo al alto; el jefe (un NPC
 de 10+ niveles más que el tramo) sólo en el último piso, solo. Las criaturas que sobran se mueven
@@ -107,9 +108,8 @@ al dungeon del tramo que les corresponde (no se borran tipos de NPC).
   las puntas y 20–30 en el medio); Umbral Negro 746 (Avanzada Imperial ↔ Avanzada Republicana, ya
   existe); Orac → Fuerte Orac → Infierno → Fortaleza Kerthon → Ruinas Caóticas (ya existe);
   Sótano de Lindos 256 ↔ Laberinto en el Océano 206 (hoy el Laberinto sólo sale; tarea M-14).
-- **Mar**: los 9 piratas venden pasajes entre Nix, Rinkel, Banderbill, Arghâl, Nueva Esperanza,
-  Tiama, Illiandor, Lindos y Suramei (todos con todos, precio por distancia). Orac no tiene
-  pirata: tarea M-52. Las islas de dungeons (Isla Rakj 139, Islas Perdidas 127, Archipiélago
+- **Mar**: los 10 piratas venden pasajes entre Nix, Rinkel, Banderbill, Arghâl, Nueva Esperanza,
+  Tiama, Illiandor, Lindos, Suramei y Orac (todos con todos, precio por distancia; D-451). Las islas de dungeons (Isla Rakj 139, Islas Perdidas 127, Archipiélago
   Krôwh 612, Latifundio 650, Tundra Zero 201) se alcanzan navegando.
 - **Inframundo**: Rinkel, Banderbill y Suramei → Isla Shilian 457 → Ruinas del Destino 839 →
   Avanzada Imperial / Avanzada Republicana / Ruinas Caóticas. Hoy no se vuelve a pie de la Isla
@@ -274,16 +274,28 @@ manda sin cambiarle el aspecto (ver `ao-publicar mapas_cliente.rs`).
   10–20 de Nix) y el Bosque Desconocido 74 (13, tramo 10–20 de Ullathorpe).
 - [x] **M-41** Tiama: Alrededores 219/221/223/228 sólo Lobos Invernales (14); los Huargos (22) a la
   Tundra 222/224/225 (14/22).
-- [ ] **M-42** *Pendiente (decisión del dueño):* el inframundo es todo 50–55 a propósito (fin de
-  juego, puestos con guardias de facción). Bajar los mapas pegados a las Avanzadas a 40–45 cambia
-  la experiencia de los que farmean ahí; no se tocó.
+- [x] **M-42** *Decidido por el dueño (18/12): inframundo de 50 a 60* (con niveles 51–60, P-78).
+  Hecho en D-450, cambiando en el lugar el número de cada criatura (mismas casillas) y ajustando
+  los tipos en `NPCs.dat` a una escalera de un tipo por nivel: 50 Hechiceros de Agua/Viento/
+  Tierra, 51 Demonio Ryghar, 52 Asolador de la Muerte (619), 53 Dark XoGo, 54 Profeta Arcano, 55
+  Dark MaRcHaO, 56 Guardian, 57 Dark Greco, 58 Vampiro Trasformado, 59 Golem protector del Aire,
+  60 Golem protector del Fuego y Castigador (y un Asolador 618 de 57 en 831). Cada mapa mezcla su nivel con el de arriba y el de
+  abajo. Campos por pasos hasta la ciudad más cercana (Avanzadas, Ruinas Caóticas): 1 → 50, 2 →
+  51, 3 → 53, 4 → 55, 5 → 56, 6 → 57; Umbral Negro 746 54. Dungeons piso a piso: Panteón 768 56
+  → 825 58 → 826 59 con un **Rey Dragón** (jefe de grupo, 87); Castillo Maldito 818 57 → Antesala 827 58 → Mazmorras 829 59 → Salón
+  Principal 828 60 con el **Draco** (jefe, 63; antes en 829 y de un golpe de hasta 5000); Atrio
+  Arcano (Templo Kalath 789 55) 830 56 → Senda Ilusoria 831 57 → Salón Elemental 832 58 →
+  Santuario de Éter 833 60 con **Garveloth** (jefe, 61). Los otros Rey Dragón salieron de los campos;
+  también los Hombres lobo, Arañas, Águilas, Quarks, Serpientes y los bichos de superficie de los
+  dungeons; los Dragones Rojos 520/527 fueron a la Mazmorra de Orac 752. Test: `mundo::inframundo_50_a_60_por_zona`.
 
 ### Fase 3 — conexiones
 
 - [ ] **M-50** *Pendiente (necesita `obj.dat`):* el único cartel (OBJ13) tiene un texto fijo
   ("Herrería"); un cartel por entrada necesita objetos nuevos con su `Texto`. Coordinarlo con quien
   edita `obj.dat` y después poner los carteles en las entradas nuevas (268, 181, 768, Catacumbas).
-- [ ] **M-52** *Pendiente (necesita `obj.dat`):* pirata en el Puerto de Orac 181.
+- [x] **M-52** Pirata en el Puerto de Orac 181 (36,44), con pasajes a los otros 9 puertos y de
+  ellos a Orac; cartel "Puerto de X" que se lee al lado de cada pirata (D-451).
 - [x] **M-54** Ruinas del Destino 839: alrededor del portal a la Isla Shilian, (45,47) → Banderbill
   59 (46,42), (56,47) → Suramei 185 (46,73) y (45,56) → Rinkel 20 (65,52) (D-402).
 

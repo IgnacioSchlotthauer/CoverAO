@@ -62,3 +62,8 @@ hogar_por_faccion = true         # hogar de una ciudad enemiga: la runa lleva a 
 # max_por_ip = 4           # conexiones HTTP simultáneas por IP
 # inactividad_seg = 20     # se corta una conexión HTTP sin actividad
 # duracion_max_seg = 3600  # duración máxima de una conexión HTTP
+
+[admin]
+# Panel de estado (D-449): /estado (página) y /estado.json en el puerto del juego, con
+# ?token=... o "Authorization: Bearer ...". Vacío o de menos de 12 caracteres = apagado.
+token = ""

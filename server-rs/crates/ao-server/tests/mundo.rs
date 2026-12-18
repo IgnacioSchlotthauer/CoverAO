@@ -426,3 +426,90 @@ fn todo_dungeon_se_alcanza_desde_una_ciudad() {
         );
     }
 }
+
+/// "Nivel" de una criatura como `tools/inventario_mundo.py` (`nivel_npc`): interpolación
+/// logarítmica de VidaMáx × GolpeMáx entre criaturas de referencia (hechicero de tierra = 50).
+fn nivel_criatura(max_hp: i32, max_hit: i16) -> f64 {
+    const ANCLAS: [(f64, f64); 8] = [
+        (5.0, 1.0),
+        (1320.0, 6.0),
+        (3000.0, 10.0),
+        (58500.0, 20.0),
+        (319000.0, 28.0),
+        (1350000.0, 38.0),
+        (4000000.0, 45.0),
+        (8400000.0, 50.0),
+    ];
+    let lx = ((max_hp.max(1) as f64) * (max_hit.max(1) as f64)).ln();
+    let p: Vec<(f64, f64)> = ANCLAS.iter().map(|&(a, b)| (a.ln(), b)).collect();
+    if lx <= p[0].0 {
+        return 1.0;
+    }
+    for w in p.windows(2) {
+        let ((x0, y0), (x1, y1)) = (w[0], w[1]);
+        if lx <= x1 {
+            return y0 + (y1 - y0) * (lx - x0) / (x1 - x0);
+        }
+    }
+    let ((x0, y0), (x1, y1)) = (p[6], p[7]);
+    y1 + (y1 - y0) * (lx - x1) / (x1 - x0)
+}
+
+/// D-450 (PLAN-MUNDO M-42): el inframundo va de 50 a 60 por zonas: al lado de las Avanzadas y
+/// de las Ruinas Caóticas ~50, más lejos sube, y los dungeons (Panteón, Castillo Maldito, Atrio
+/// Arcano) suben piso a piso hasta 60 con los jefes sólo en el fondo.
+#[test]
+fn inframundo_50_a_60_por_zona() {
+    let w = mundo();
+    let ciudades = [770, 793, 815];
+    let jefes = [(614, 833), (547, 828), (597, 826)];
+    let mut por_mapa: BTreeMap<i16, Vec<i32>> = BTreeMap::new();
+    for n in w.npcs.iter().skip(1).filter(|n| n.flags.npc_active) {
+        let m = n.pos.map;
+        if !(m == 746 || (761..=833).contains(&m)) || ciudades.contains(&m) {
+            continue;
+        }
+        if n.hostile != 1 || n.attackable != 1 || n.npc_type == 2 || n.npc_type == 8 {
+            continue;
+        }
+        if let Some(&(_, fondo)) = jefes.iter().find(|&&(j, _)| j == n.numero) {
+            assert_eq!(m, fondo, "el jefe {} va en el fondo ({fondo})", n.numero);
+            continue;
+        }
+        let nv = nivel_criatura(n.stats.max_hp, n.stats.max_hit).round() as i32;
+        assert!((50..=60).contains(&nv), "NPC {} en {m}: nivel {nv}", n.numero);
+        por_mapa.entry(m).or_default().push(nv);
+    }
+    for (j, fondo) in jefes {
+        assert!(
+            w.npcs.iter().any(|n| n.flags.npc_active && n.numero == j && n.pos.map == fondo),
+            "falta el jefe {j} en {fondo}"
+        );
+    }
+    let mediana = |m: i16| {
+        let mut v = por_mapa.get(&m).cloned().unwrap_or_else(|| panic!("{m} sin criaturas"));
+        v.sort();
+        v[v.len() / 2]
+    };
+    // Entradas: a un paso de una ciudad.
+    for m in [762, 769, 771, 778, 785, 794, 801, 807, 814, 816, 823] {
+        assert!(mediana(m) <= 51, "entrada {m}: {}", mediana(m));
+    }
+    // Lejos de las ciudades (4 o más pasos).
+    for m in [765, 766, 767, 774, 775, 776, 781, 782, 783, 788, 797, 804, 811, 819, 820] {
+        assert!(mediana(m) >= 54, "{m}: {}", mediana(m));
+    }
+    assert!((53..=56).contains(&mediana(746)), "Umbral Negro: {}", mediana(746));
+    // Dungeons: cada piso igual o más difícil que el anterior y el fondo en 59–60.
+    for cadena in [
+        &[768, 825, 826][..],
+        &[818, 827, 829, 828],
+        &[789, 830, 831, 832, 833],
+    ] {
+        let v: Vec<i32> = cadena.iter().map(|&m| mediana(m)).collect();
+        assert!(v.windows(2).all(|x| x[0] <= x[1]), "{cadena:?}: {v:?}");
+        assert!(*v.last().unwrap() >= 59, "{cadena:?}: {v:?}");
+    }
+    let todas: Vec<i32> = por_mapa.keys().map(|&m| mediana(m)).collect();
+    assert_eq!((todas.iter().min(), todas.iter().max()), (Some(&50), Some(&60)));
+}

@@ -6,6 +6,7 @@
 //! original.
 
 pub mod config;
+pub mod estado;
 pub mod http;
 pub mod net;
 
@@ -61,6 +62,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         distribucion_vida_013: cfg.compat.distribucion_vida_013,
         pocion_anti_estupidez: cfg.compat.pocion_anti_estupidez,
         tope_pociones_atributo: cfg.compat.tope_pociones_atributo,
+        tope_hechizos_atributo: cfg.compat.tope_hechizos_atributo,
         oro_npc_sin_usuario_al_piso: cfg.compat.oro_npc_sin_usuario_al_piso,
         facciones_013: cfg.compat.facciones_013,
         ignorar_fin_comercio_sin_comercio: cfg.compat.ignorar_fin_comercio_sin_comercio,
@@ -98,6 +100,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         subastas: cfg.compat.subastas,
         casa_subastas: cfg.compat.casa_subastas,
         sonidos_ext: cfg.compat.sonidos_ext,
+        timers_paralisis: cfg.compat.timers_paralisis,
         quests: cfg.compat.quests,
         familiares: cfg.compat.familiares,
         torneos: cfg.compat.torneos,
@@ -123,6 +126,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         velocidad_staff: cfg.compat.velocidad_staff,
         runa_cualquier_ciudad: cfg.compat.runa_cualquier_ciudad,
         salir_directo_zona_segura: cfg.compat.salir_directo_zona_segura,
+        puerta_no_cierra_ocupada: cfg.compat.puerta_no_cierra_ocupada,
         comercio_sube_rapido: cfg.compat.comercio_sube_rapido,
         invisibilidad_arcana: cfg.compat.invisibilidad_arcana,
         mover_objetos: cfg.compat.mover_objetos,
@@ -142,6 +146,9 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         pasaje_viaje_directo: cfg.compat.pasaje_viaje_directo,
         armas_contra_familias: cfg.compat.armas_contra_familias,
         tiendas_de_50: cfg.compat.tiendas_de_50,
+        nivel_maximo_60: cfg.compat.nivel_maximo_60,
+        ventaja_nivel_pct: cfg.compat.ventaja_nivel_pct,
+        ventaja_nivel_tope: cfg.compat.ventaja_nivel_tope,
         mapa_duelo: cfg.compat.mapa_duelo,
         mapa_death: cfg.compat.mapa_death,
     };

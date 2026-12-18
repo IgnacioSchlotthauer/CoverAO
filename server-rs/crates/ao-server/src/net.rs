@@ -90,14 +90,26 @@ pub fn start_con_http(
     timers: Timers,
     http: Option<crate::http::HttpConfig>,
 ) -> std::io::Result<ServerHandle> {
+    start_completo(world, listener, timers, http, None)
+}
+
+/// Como [`start_con_http`], y con el panel de estado (D-449): el loop de juego le publica una
+/// [`crate::estado::Instantanea`] por segundo y el HTTP atiende `/estado` y `/estado.json`.
+pub fn start_completo(
+    world: World,
+    listener: TcpListener,
+    timers: Timers,
+    http: Option<crate::http::HttpConfig>,
+    panel: Option<std::sync::Arc<crate::estado::Panel>>,
+) -> std::io::Result<ServerHandle> {
     let local_addr = listener.local_addr()?;
-    let http = http.map(crate::http::Http::new);
+    let http = http.map(|h| crate::http::Http::con_panel(h, panel.clone()));
     let (ev_tx, ev_rx) = mpsc::unbounded_channel();
     let (sd_tx, sd_rx) = oneshot::channel();
     let (st_tx, st_rx) = tokio::sync::watch::channel(false);
     let accept = tokio::spawn(accept_loop(listener, ev_tx, http));
     let join = tokio::spawn(async move {
-        let w = game_loop(world, ev_rx, sd_rx, timers).await;
+        let w = game_loop(world, ev_rx, sd_rx, timers, panel).await;
         accept.abort();
         let _ = st_tx.send(true);
         w
@@ -226,11 +238,26 @@ async fn writer(mut wr: tokio::net::tcp::OwnedWriteHalf, mut rx: mpsc::Unbounded
     }
 }
 
+/// Lo que despertó al loop de juego.
+enum Paso {
+    Apagar,
+    Evento(Option<Event>),
+    Game,
+    Segundo,
+    Ai,
+    NpcAtaca,
+    AutoSave,
+    KillLog,
+    Piquete,
+    Fx,
+}
+
 async fn game_loop(
     mut world: World,
     mut ev: mpsc::UnboundedReceiver<Event>,
     mut shutdown: oneshot::Receiver<()>,
     timers: Timers,
+    panel: Option<std::sync::Arc<crate::estado::Panel>>,
 ) -> World {
     let mut conns: HashMap<i32, Conn> = HashMap::new();
     let mut game = tokio::time::interval(timers.game);
@@ -248,40 +275,69 @@ async fn game_loop(
     let mut kill_log = timer_vb(60_000);
     let mut piquete = timer_vb(6_000);
     let mut fx = timer_vb(4_000);
+    // D-449: mediciones para el panel (sólo si está prendido).
+    let mut med = panel.as_ref().map(|_| crate::estado::Medidor::new());
     loop {
-        tokio::select! {
+        let paso = tokio::select! {
             biased;
-            _ = &mut shutdown => {
+            _ = &mut shutdown => Paso::Apagar,
+            e = ev.recv() => Paso::Evento(e),
+            _ = game.tick() => Paso::Game,
+            _ = segundo.tick() => Paso::Segundo,
+            _ = tick_opcional(&mut ai) => Paso::Ai,
+            _ = tick_opcional(&mut npc_ataca) => Paso::NpcAtaca,
+            _ = auto_save.tick() => Paso::AutoSave,
+            _ = kill_log.tick() => Paso::KillLog,
+            _ = piquete.tick() => Paso::Piquete,
+            _ = fx.tick() => Paso::Fx,
+        };
+        let t0 = med.as_ref().map(|_| std::time::Instant::now());
+        let es_game = matches!(paso, Paso::Game);
+        let es_segundo = matches!(paso, Paso::Segundo);
+        match paso {
+            Paso::Apagar => {
                 // SIGTERM/Ctrl+C: igual que cerrar frmMain (`Form_Unload`): `CloseSocket` a
                 // todos (guarda a los logueados) y "server cerrado." en Main.log (D-039).
                 world.gmb_unload_frm_main();
                 break;
             }
-            e = ev.recv() => {
-                let Some(e) = e else { break };
-                match e {
-                    Event::Accept { conn, ip, tx, reader } => {
-                        conns.insert(conn, Conn { tx, reader });
-                        world.accept(conn, &ip);
+            Paso::Evento(None) => break,
+            Paso::Evento(Some(e)) => match e {
+                Event::Accept { conn, ip, tx, reader } => {
+                    conns.insert(conn, Conn { tx, reader });
+                    world.accept(conn, &ip);
+                }
+                Event::Data(conn, b) => {
+                    if let Some(m) = med.as_mut() {
+                        m.entrada(b.len());
                     }
-                    Event::Data(conn, b) => world.data(conn, &b),
-                    Event::Closed(conn) => {
-                        world.closed(conn);
-                        conns.remove(&conn);
-                    }
-                    Event::ReadError(conn) => world.read_error(conn),
+                    world.data(conn, &b)
+                }
+                Event::Closed(conn) => {
+                    world.closed(conn);
+                    conns.remove(&conn);
+                }
+                Event::ReadError(conn) => world.read_error(conn),
+            },
+            Paso::Game => world.game_timer(),
+            Paso::Segundo => world.auditoria_timer(),
+            Paso::Ai => world.timer_ai(),
+            Paso::NpcAtaca => world.npc_ataca_timer(),
+            Paso::AutoSave => world.auto_save_timer(),
+            Paso::KillLog => world.kill_log_timer(),
+            Paso::Piquete => world.piquete_timer(),
+            Paso::Fx => world.fx_timer(),
+        }
+        dispatch(&mut world, &mut conns, med.as_mut());
+        if let (Some(m), Some(t0)) = (med.as_mut(), t0) {
+            m.vuelta(t0.elapsed(), es_game);
+            if es_segundo {
+                if let Some(p) = &panel {
+                    let (l, r) = m.cerrar(conns.len());
+                    p.publicar(crate::estado::instantanea(&world, l, r));
                 }
             }
-            _ = game.tick() => world.game_timer(),
-            _ = segundo.tick() => world.auditoria_timer(),
-            _ = tick_opcional(&mut ai) => world.timer_ai(),
-            _ = tick_opcional(&mut npc_ataca) => world.npc_ataca_timer(),
-            _ = auto_save.tick() => world.auto_save_timer(),
-            _ = kill_log.tick() => world.kill_log_timer(),
-            _ = piquete.tick() => world.piquete_timer(),
-            _ = fx.tick() => world.fx_timer(),
         }
-        dispatch(&mut world, &mut conns);
         if world.gmb.apagar_pedido {
             // `/APAGAR`: `Unload frmMain` ya cerró y guardó a todos (D-052).
             tracing::info!("Apagado pedido por un GM");
@@ -289,7 +345,7 @@ async fn game_loop(
         }
     }
     world.cerrar_pendientes_al_apagar();
-    dispatch(&mut world, &mut conns);
+    dispatch(&mut world, &mut conns, None);
     world
 }
 
@@ -319,11 +375,18 @@ async fn tick_opcional(t: &mut Option<tokio::time::Interval>) {
     }
 }
 
-fn dispatch(world: &mut World, conns: &mut HashMap<i32, Conn>) {
+fn dispatch(
+    world: &mut World,
+    conns: &mut HashMap<i32, Conn>,
+    mut med: Option<&mut crate::estado::Medidor>,
+) {
     for cmd in world.take_outbox() {
         match cmd {
             NetCmd::Send(c, b) => {
                 if let Some(cn) = conns.get(&c) {
+                    if let Some(m) = med.as_deref_mut() {
+                        m.salida(b.len());
+                    }
                     let _ = cn.tx.send(Out::Data(b));
                 }
             }

@@ -1564,3 +1564,26 @@ fn ningun_icono_nuevo_es_recoloreo_de_otro() {
     }
     assert!(mal.is_empty(), "{} íconos recoloreados:\n{}", mal.len(), mal.join("\n"));
 }
+
+/// P-73 (D-447): los broqueles de madera 1909–1918 ya no usan en la mano el Escudo de Tortuga
+/// (escudo 6): cada uno tiene su escudo (40–49, `cliente-editado/escudos-nuevos.txt`) que no usa
+/// ningún otro objeto.
+#[test]
+fn los_broqueles_tienen_escudo_propio_en_la_mano() {
+    let w = mundo();
+    let lista = String::from_utf8_lossy(&std::fs::read(raiz().join("cliente-editado/escudos-nuevos.txt")).unwrap()).into_owned();
+    let mut mal = Vec::new();
+    for i in 1909..=1918i16 {
+        let o = w.obj(i).unwrap();
+        let n = o.shield_anim;
+        if !(40..=49).contains(&n) || !lista.lines().any(|l| l.trim_start().starts_with(&format!("{n}="))) {
+            mal.push(format!("{i} {}: escudo en la mano {n}", o.name));
+        }
+        for (j, y) in objetos(&w) {
+            if j != i && y.obj_type == ot::OT_ARMADURA && y.sub_tipo == 2 && y.shield_anim == n {
+                mal.push(format!("{i} {}: su escudo {n} también lo usa {j} {}", o.name, y.name));
+            }
+        }
+    }
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}

@@ -321,8 +321,8 @@ pub fn aplicar(cliente: &Path, nuevos: &Path) -> Result<usize, String> {
 }
 
 /// Agrega secciones `[{prefijo}n]` con `Dir1..Dir4` al final de `armas.dat` o `escudos.dat`
-/// (texto) y actualiza `{total}` en `[INIT]`. Los números tienen que seguir al último sin
-/// huecos. Trabaja sobre los bytes: el resto del archivo (en cp1252) queda igual.
+/// (texto) y actualiza `{total}` en `[INIT]`. Los números siguen al último; un hueco (números
+/// reservados para otro trabajo, D-447) queda con secciones vacías (`Dir1..4=0`). Trabaja sobre los bytes: el resto del archivo (en cp1252) queda igual.
 pub fn agregar_anims_dat(b: &[u8], prefijo: &str, total: &str, nuevos: &[IndNuevo]) -> Result<Vec<u8>, String> {
     let texto = vb6compat::encoding::decode_text_file(b);
     let n = crate::indices::leer_anims_dat(&texto, prefijo, total).len().saturating_sub(1);
@@ -341,11 +341,20 @@ pub fn agregar_anims_dat(b: &[u8], prefijo: &str, total: &str, nuevos: &[IndNuev
         cola.extend_from_slice(b"\r\n");
     }
     for r in nuevos {
-        if r.num as usize != siguiente {
+        if (r.num as usize) < siguiente {
             return Err(format!(
-                "el número {} ({}) no sigue al último del cliente ({n}); tiene que ser {siguiente}",
+                "el número {} ({}) no sigue al último del cliente ({n}); tiene que ser {siguiente} o más",
                 r.num, r.nombre
             ));
+        }
+        // D-447: los números reservados para otro trabajo quedan como secciones vacías (sin
+        // gráficos: el cliente no dibuja nada, como con `Anim=0`).
+        while siguiente < r.num as usize {
+            cola.extend_from_slice(format!("\r\n'(reservado)\r\n[{prefijo}{siguiente}]\r\n").as_bytes());
+            for d in 1..=4 {
+                cola.extend_from_slice(format!("Dir{d}=0\r\n").as_bytes());
+            }
+            siguiente += 1;
         }
         let nombre: String = r.nombre.chars().filter(|c| c.is_ascii() && !c.is_ascii_control()).collect();
         cola.extend_from_slice(format!("\r\n'{}\r\n[{prefijo}{}]\r\n", nombre.trim(), r.num).as_bytes());
@@ -586,8 +595,15 @@ mod tests {
         assert_eq!(armas[1], [4, 5, 6, 7]);
         assert_eq!(armas[3], [10, 11, 12, 13]);
         assert!(t.contains("NumArmas=3\r\n"));
-        let hueco = leer_lista_ind("4=10,11,12,13", LISTA_ARMAS, 4).unwrap();
-        assert!(agregar_anims_dat(dat.as_bytes(), "ARMA", "NumArmas", &hueco).is_err());
+        // D-447: un hueco (números reservados) queda con secciones vacías; un número repetido
+        // o anterior al último del cliente sigue siendo un error.
+        let hueco = leer_lista_ind("5=10,11,12,13", LISTA_ARMAS, 4).unwrap();
+        let t = String::from_utf8(agregar_anims_dat(dat.as_bytes(), "ARMA", "NumArmas", &hueco).unwrap()).unwrap();
+        let armas = crate::indices::leer_anims_dat(&t, "ARMA", "NumArmas");
+        assert_eq!((armas.len(), armas[3], armas[4], armas[5]), (6, [0; 4], [0; 4], [10, 11, 12, 13]));
+        assert!(t.contains("NumArmas=5\r\n"));
+        let viejo = leer_lista_ind("2=10,11,12,13", LISTA_ARMAS, 4).unwrap();
+        assert!(agregar_anims_dat(dat.as_bytes(), "ARMA", "NumArmas", &viejo).is_err());
     }
 
     #[test]

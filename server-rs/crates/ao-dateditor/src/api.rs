@@ -141,6 +141,14 @@ pub fn manejar(st: &mut Store, metodo: &str, url: &str, cuerpo: &[u8]) -> Respue
         ("POST", "/api/nuevo") => nuevo(st, &body),
         ("POST", "/api/borrado") => borrado(st, &body),
         ("POST", "/api/gms") => guardar_gms(st, &body),
+        ("GET", "/api/publicar") => crate::herramientas::revisar_publicar(st),
+        ("POST", "/api/publicar") => crate::herramientas::publicar(st, &body),
+        ("POST", "/api/publicar/actualizar") => crate::herramientas::actualizar(st),
+        ("GET", "/api/pj/lista") => crate::herramientas::pj_lista(st),
+        ("GET", "/api/pj/catalogo") => crate::herramientas::pj_catalogo(st),
+        ("GET", "/api/pj") => crate::herramientas::pj_abrir(st, s(&q, "nombre").unwrap_or("")),
+        ("POST", "/api/pj/guardar") => crate::herramientas::pj_guardar(st, &body),
+        ("POST", "/api/pj/carpeta") => crate::herramientas::pj_carpeta(st, &body),
         ("POST", "/api/recargar") => {
             let id = body["archivo"].as_str().unwrap_or_default();
             st.recargar(id).map(|_| json!({"ok": true}))
@@ -421,7 +429,7 @@ fn clave_valida(clave: &str) -> Result<()> {
 
 /// Validaciones de un archivo entero sin registros numerados (D-254): `Balance.dat` (clases y
 /// razas). `None` si el archivo no tiene.
-fn validar_archivo(id: &str, doc: &Doc) -> Option<Vec<Problema>> {
+pub(crate) fn validar_archivo(id: &str, doc: &Doc) -> Option<Vec<Problema>> {
     match id {
         "balance" => Some(crate::validar::validar_balance(&|s, k| doc.valor(s, k))),
         _ => None,
@@ -429,7 +437,7 @@ fn validar_archivo(id: &str, doc: &Doc) -> Option<Vec<Problema>> {
 }
 
 /// Prueba de carga con los mismos lectores del servidor.
-fn prueba_carga(id: &str, doc: &Doc) -> Vec<String> {
+pub(crate) fn prueba_carga(id: &str, doc: &Doc) -> Vec<String> {
     let texto = doc.texto();
     let mut out = Vec::new();
     match id {

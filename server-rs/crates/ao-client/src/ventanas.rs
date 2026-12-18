@@ -2066,6 +2066,13 @@ impl App {
                 self.ui.casilla(
                     x,
                     y,
+                    "Diálogos y hechizos entran subiendo (animados)",
+                    &mut c.textos_animados,
+                );
+                y += 26.0;
+                self.ui.casilla(
+                    x,
+                    y,
                     "Preguntar la cantidad al tirar objetos",
                     &mut c.confirmar_tirar,
                 );

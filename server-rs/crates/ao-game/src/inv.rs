@@ -1385,7 +1385,8 @@ impl World {
                             }
                         }
                         self.quitar_user_inv_item(ui, slot, 1)?;
-                        self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y);
+                        let s = if obj.tipo_pocion == 1 { crate::sonidos::pocion::AGILIDAD } else { crate::sonidos::pocion::FUERZA };
+                        self.play_wave(SendTarget::ToPCArea, ui, s, pos.x, pos.y);
                         let v = self.users[ui as usize].stats.user_atributos[at];
                         if obj.tipo_pocion == 1 {
                             self.write(ui, &ServerPacket::Agilidad { user_atributos: v });
@@ -1405,14 +1406,15 @@ impl World {
                             }
                         }
                         self.quitar_user_inv_item(ui, slot, 1)?;
-                        self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y);
+                        self.play_wave(SendTarget::ToPCArea, ui, crate::sonidos::pocion::VIDA, pos.x, pos.y);
                     }
                     4 => {
                         {
+                            // D-450: del 51 al 60 cuenta como 50.
+                            let elv = self.nivel_formulas(ui) as i32;
                             let st = &mut self.users[ui as usize].stats;
                             // MinMAN + Porcentaje(MaxMAN, 4) + ELV \ 2 + 40 / ELV  (Double ⇒ CInt)
                             let porc = porcentaje(st.max_man as i32, 4)?;
-                            let elv = st.elv as i32;
                             if elv == 0 {
                                 return Err(VbError::DivisionByZero);
                             }
@@ -1423,7 +1425,7 @@ impl World {
                             }
                         }
                         self.quitar_user_inv_item(ui, slot, 1)?;
-                        self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y);
+                        self.play_wave(SendTarget::ToPCArea, ui, crate::sonidos::pocion::MANA, pos.x, pos.y);
                     }
                     5 if self.opts.pocion_violeta_cura_veneno => {
                         // D-072: como en AO (ao-libre InvUsuario.bas:1897-1902, `otCuraVeneno`)
@@ -1462,7 +1464,7 @@ impl World {
                                 font::INFO,
                             );
                             self.quitar_user_inv_item(ui, slot, 1)?;
-                            self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y);
+                            self.play_wave(SendTarget::ToPCArea, ui, crate::sonidos::pocion::PARALISIS, pos.x, pos.y);
                         } else {
                             self.write_console_msg(
                                 1,
@@ -1513,7 +1515,7 @@ impl World {
                             );
                         }
                         self.quitar_user_inv_item(ui, slot, 1)?;
-                        self.play_wave_pc_area(ui, snd::BEBER, pos.x, pos.y);
+                        self.play_wave(SendTarget::ToPCArea, ui, crate::sonidos::pocion::ESTUPIDEZ, pos.x, pos.y);
                     }
                     6 => {
                         self.users[ui as usize].stats.user_skills
@@ -1730,21 +1732,13 @@ impl World {
                             );
                             return Ok(());
                         }
-                        self.send_data(
-                            SendTarget::ToMap,
-                            pos.map,
-                            &ServerPacket::PlayWave {
-                                wave: to_u8(obj.snd1 as i32),
-                                x: to_u8(pos.x as i32),
-                                y: to_u8(pos.y as i32),
-                            },
-                        );
+                        self.play_wave(SendTarget::ToMap, pos.map, obj.snd1 as i32, pos.x, pos.y);
                     } else {
                         self.write_console_msg(1, ui, msg_no, font::INFO);
                     }
                     return Ok(());
                 }
-                self.play_wave_pc_area(ui, to_u8(obj.snd1 as i32), pos.x, pos.y);
+                self.play_wave(SendTarget::ToPCArea, ui, obj.snd1 as i32, pos.x, pos.y);
             }
             ot::OT_MONTURAS => {
                 if self.bloquea_por_metamorfosis(ui) {

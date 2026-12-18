@@ -39,39 +39,39 @@ Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-edita
 
 | mapa | nombre | grilla | facción | restr. | hostiles | nivel típ/máx | ciudad cercana (saltos) | acceso | salidas a | hogar / servicios |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 1 | Ullathorpe | S10,14 | Real |  | 1 | 3/3 | 1 Ullathorpe (0) | pie | 5 8 11 40 37 2 | **hogar** banquero, Alquimista, ArmadurasGeneral, Carpintero, Comidas, Hechizos Generales, Hechizos de Soporte, Herrero General Ullathorpe, Minero, SastreUllathorpe, Tabe |
-| 20 | Rinkel | S15,15 | Neutral |  | 0 | — | 20 Rinkel (0) | pie | 16 98 101 457 37 99 | **hogar** banquero x2, Alquimista, Carpintero, Hechizos Generales, Hechizos de Bardo, Hechizos de Clérigo, Hechizos de Druida, Hechizos de Mago, Hechizos de Nigromante, H |
-| 34 | Nix | S9,18 | Real |  | 0 | — | 34 Nix (0) | pie | 35 78 32 37 45 87 | **hogar** banquero x2, Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Soporte, Herrero Armaduras Nix, Herrero Armas Nix, Intendente Mayor de la Sagrada  |
+| 1 | Ullathorpe | S10,14 | Real |  | 1 | 3/3 | 1 Ullathorpe (0) | pie | 5 8 11 40 37 2 | **hogar** banquero, Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Soporte, Herrero de Armaduras, Herrero de Armas de Ullathorpe, Minero, Sastre de Ulla |
+| 20 | Rinkel | S15,15 | Neutral |  | 0 | — | 20 Rinkel (0) | pie | 16 98 101 457 37 99 | **hogar** banquero, Alquimista, Carpintero, Hechizos Generales, Hechizos de Bardo, Hechizos de Clérigo, Hechizos de Druida, Hechizos de Mago, Hechizos de Nigromante, Hech |
+| 34 | Nix | S9,18 | Real |  | 0 | — | 34 Nix (0) | pie | 35 78 32 37 45 87 | **hogar** banquero, Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Soporte, Herrero de Armaduras de Nix, Herrero de Armas de Nix, Intendente Mayor de la |
 | 58 | Barrios Bajos | S10,5 | Real |  | 4 | 3/3 | 58 Banderbill (0) | pie | 59 65 158 57 | guardia x2 |
 | 59 | Banderbill Central | S10,4 | Real |  | 0 | — | 59 Banderbill (0) | pie | 60 254 457 37 58 | **hogar** Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Bardo, Hechizos de Clérigo, Hechizos de Druida, Hechizos de Mago, Hechizos de Nigromante, Hechi |
 | 60 | Distrito Real | S10,3 | Real |  | 0 | — | 60 Banderbill (0) | pie | 61 255 364 59 60 | banquero x2, Hechizos de Soporte, guardia x16 |
 | 61 | Puerto de Banderbill | S10,2 | Real |  | 0 | — | 61 Banderbill (0) | pie | 137 333 334 60 | Carpintero, Pescador, guardia x2, pirata/viajes |
-| 62 | Lindos | S19,14 | Milicia |  | 4 | 3/3 | 62 Lindos (0) | pie | 104 106 64 17 37 63 | **hogar** Alquimista, ArmadurasGeneral, Carpintero, Comidas, Hechizos Generales, Hechizos de Soporte, Herrero General Lindos, Minero, Pescador x2, SastreLindos, Tabernero |
+| 62 | Lindos | S19,14 | Milicia |  | 4 | 3/3 | 62 Lindos (0) | pie | 104 106 64 17 37 63 | **hogar** Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Soporte, Herrero de Armaduras, Herrero de Armas de Lindos, Minero, Pescador, Sastre de Lindos,  |
 | 63 | Abadía de Lindos | S19,15 | Milicia |  | 0 | — | 63 Lindos (0) | pie | 105 62 572 256 152 | Vendedor de Caballos, guardia x6, sacerdote |
 | 64 | Lindos | S20,14 | Milicia |  | 0 | — | 64 Lindos (0) | pie | 62 548 163 64 572 | banquero x2, guardia x5, pirata/viajes, sacerdote |
-| 65 | Terrenos de Banderbill | S9,5 | — |  | 8 | 3/5 | 65 Terrenos de Banderbill (0) | pie | 66 394 58 67 | Granjero Norte Ullathorpe |
+| 65 | Terrenos de Banderbill | S9,5 | — |  | 8 | 3/5 | 65 Terrenos de Banderbill (0) | pie | 66 394 58 67 | Granjero |
 | 99 | Puerto de Rinkel | S15,16 | Neutral |  | 0 | — | 99 Rinkel (0) | pie | 20 97 100 606 | Comidas, Tabernero, pirata/viajes |
 | 100 | Puerto de Rinkel | S16,16 | Neutral |  | 0 | — | 100 Rinkel (0) | pie | 101 99 588 607 | Pescador |
 | 101 | Rinkel | S16,15 | Neutral |  | 0 | — | 101 Rinkel (0) | pie | 17 20 102 100 |  |
-| 112 | Nueva Esperanza | S20,20 | Neutral |  | 0 | — | 112 Nueva Esperanza (0) | pie | 111 653 197 113 | **hogar** banquero, Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Soporte, Herrero Armaduras Nueva Esperanza, Herrero Armas Nueva Esperanza, Minero, Sa |
+| 112 | Nueva Esperanza | S20,20 | Neutral |  | 0 | — | 112 Nueva Esperanza (0) | pie | 111 653 197 113 | **hogar** banquero, Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Soporte, Herrero de Armaduras de Nueva Esperanza, Herrero de Armas de Nueva Esperanza |
 | 150 | Puerto de Arghâl | S15,5 | Real |  | 1 | 5/5 | 150 Arghâl (0) | pie | 383 149 151 413 | guardia x2, pirata/viajes |
-| 151 | Arghâl Central | S14,5 | Real |  | 0 | — | 151 Arghâl (0) | pie | 749 150 156 412 | **hogar** banquero, Alquimista, Carpintero, Hechizos Generales, Hechizos de Soporte, Herrero Armaduras Arghal, Herrero Armas Arghal, Minero, SastreArghal, Vendedor Genera |
+| 151 | Arghâl Central | S14,5 | Real |  | 0 | — | 151 Arghâl (0) | pie | 749 150 156 412 | **hogar** banquero, Alquimista, Carpintero, Hechizos Generales, Hechizos de Soporte, Herrero de Armaduras de Arghâl, Herrero de Armas de Arghâl, Minero, Sastre de Arghâl, |
 | 156 | Arghâl Oeste | S13,5 | Real |  | 0 | — | 156 Arghâl (0) | pie | 161 157 151 411 | Comidas, Tabernero, guardia x3 |
 | 179 | Puerto de Illiandor | S26,5 | Milicia |  | 0 | — | 179 Illiandor (0) | pie | 178 275 194 276 | guardia x3, pirata/viajes |
-| 180 | Orac | S21,10 | Caos |  | 0 | — | 180 Orac (0) | pie | 110 468 181 204 258 504 | **hogar** banquero, Alquimista, ArmadurasGeneral, Carpintero, Comidas, Hechizos Generales, Hechizos de Bardo, Hechizos de Clérigo, Hechizos de Druida, Hechizos de Mago, H |
-| 181 | Puerto de Orac | S22,10 | Caos |  | 0 | — | 181 Orac (0) | pie | 180 467 182 503 752 | guardia caos x2 |
+| 180 | Orac | S21,10 | Caos |  | 0 | — | 180 Orac (0) | pie | 110 468 181 204 258 504 | **hogar** banquero, Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Bardo, Hechizos de Clérigo, Hechizos de Druida, Hechizos de Mago, Hechizos de Nigroma |
+| 181 | Puerto de Orac | S22,10 | Caos |  | 0 | — | 181 Orac (0) | pie | 180 467 182 503 752 | guardia caos x2, pirata/viajes |
 | 183 | Puerto de Suramei | S25,14 | Milicia |  | 14 | 3/3 | 183 Suramei (0) | pie | 544 166 184 576 | Pescador, guardia x3, pirata/viajes |
 | 184 | Suramei | S26,14 | Milicia |  | 0 | — | 184 Suramei (0) | pie | 183 185 259 | **hogar** banquero, Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Bardo, Hechizos de Clérigo, Hechizos de Druida, Hechizos de Mago, Hechizos de Nigroma |
 | 185 | Suramei | S26,13 | Milicia |  | 0 | — | 185 Suramei (0) | pie | 186 544 261 449 457 37 184 | guardia x4 |
-| 194 | Illiandor | S27,5 | Milicia |  | 0 | — | 194 Illiandor (0) | pie | 195 179 270 37 193 | **hogar** banquero, Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Soporte, Herrero Armas Illiandor, Herrero armaduras Illiandor, Intendente de la Milic |
-| 218 | Tiama | S2,9 | Neutral |  | 0 | — | 218 Tiama (0) | pie | 222 219 220 217 | **hogar** banquero, Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Soporte, Herrero Armaduras Tiama, Herrero Armas Tiama, Minero, Sastre Tiama, Taberner |
+| 194 | Illiandor | S27,5 | Milicia |  | 0 | — | 194 Illiandor (0) | pie | 195 179 270 37 193 | **hogar** banquero, Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Soporte, Herrero de Armaduras de Illiandor, Herrero de Armas de Illiandor, Intendente |
+| 218 | Tiama | S2,9 | Neutral |  | 0 | — | 218 Tiama (0) | pie | 222 219 220 217 | **hogar** banquero, Alquimista, Carpintero, Comidas, Hechizos Generales, Hechizos de Soporte, Herrero de Armaduras de Tiama, Herrero de Armas de Tiama, Minero, Sastre de  |
 | 239 | Infierno | — | Caos |  | 0 | — | 239 Infierno (0) | pie | 838 180 | guardia caos x5 |
 | 258 | Fuerte Orac | — | Caos |  | 0 | — | 258 Orac (0) | pie | 239 180 | guardia caos x4 |
 | 364 | Banderbill | S9,3 | Real |  | 0 | — | 364 Banderbill (0) | pie | 333 60 365 844 66 | guardia x3 |
 | 449 | 2do Piso Suramei | — | Milicia |  | 0 | — | 449 Suramei (0) | pie | 185 |  |
-| 770 | Avanzada Imperial | I1,1 | Real |  | 0 | — | 770 Avanzada Imperial (0) | pie | 762 769 771 839 746 778 | **hogar** banquero x2, Alquimista, ArmadurasGeneral, Carpintero, Comidas, Hechizos de Soporte, HerreriaGeneral, SastreGeneral, Tabernero, Vendedor General, guardia x15, s |
+| 770 | Avanzada Imperial | I1,1 | Real |  | 0 | — | 770 Avanzada Imperial (0) | pie | 762 769 771 839 746 778 | **hogar** banquero x2, Alquimista, Carpintero, Comidas, Hechizos de Soporte, Herrero de Armaduras, Herrero de Armas, Sastre, Tabernero, Vendedor General, guardia x15, sac |
 | 793 | Ruinas Caóticas | I0,4 | Caos |  | 0 | — | 793 Ruinas Caóticas (0) | pie | 785 794 838 801 | guardia caos x5 |
-| 815 | Avanzada republicana | I6,6 | Milicia |  | 0 | — | 815 Avanzada Republicana (0) | pie | 807 814 816 839 746 823 | **hogar** banquero x2, Alquimista, ArmadurasGeneral, Carpintero, Comidas, Hechizos de Soporte, HerreriaGeneral, SastreGeneral, Tabernero, Vendedor General, guardia x18, s |
+| 815 | Avanzada republicana | I6,6 | Milicia |  | 0 | — | 815 Avanzada Republicana (0) | pie | 807 814 816 839 746 823 | **hogar** banquero x2, Alquimista, Carpintero, Comidas, Hechizos de Soporte, Herrero de Armaduras, Herrero de Armas, Sastre, Tabernero, Vendedor General, guardia x18, sac |
 | 838 | Fortaleza Kerthon | — | Caos |  | 0 | — | 838 Fortaleza Kerthon (0) | pie | 239 793 | guardia caos x7 |
 | 844 | Banderbill (2do piso) | — | Real |  | 0 | — | 844 Banderbill (0) | pie | 364 |  |
 | 846 | Barrios Bajos | — | — |  | 4 | 3/3 | 846 Barrios Bajos (0) | **no** | 59 65 158 57 | Hechizos de Soporte, guardia x2 |
@@ -120,7 +120,7 @@ Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-edita
 | 253 | Sotano | — | — |  | 0 | — |  (-1) | **no** | 35 |  |
 | 256 | Sotano | — | — |  | 8 | 14/18 | 63 Lindos (1) | pie | 63 | 3x Esqueleto (503, nv 5); 3x Zombie (502, nv 14); 2x Lord Zombie (507, nv 18) |
 | 257 | Cueva de ladrones | — | — |  | 10 | 17/17 | 65 Terrenos de Banderbill (3) | pie | 68 | 5x Duende (540, nv 13); 5x Bandido (530, nv 17) |
-| 746 | Umbral Negro | — | — |  | 46 | 55/55 | 770 Avanzada Imperial (1) | pie | 770 815 | 22x Guardian (615, nv 55); 10x Hechicero de Agua (610, nv 50); 7x Profeta Arcano (613, nv 55); 6x Dark MaRcHaO (558, nv 55); 1x Águila (525, nv 3) |
+| 746 | Umbral Negro | — | — |  | 46 | 54/55 | 770 Avanzada Imperial (1) | pie | 770 815 | 16x Dark XoGo (559, nv 53); 15x Profeta Arcano (613, nv 54); 15x Dark MaRcHaO (558, nv 55) |
 | 747 | Fuerte Central | — | — |  | 15 | 28/34 | 151 Arghâl (6) | barca | 494 | 6x Lord Orco (555, nv 27); 4x Ogro Guerrero (574, nv 34); 3x Orco brujo (549, nv 28); 2x Draco (509, nv 34) |
 | 748 | Fuerte Krip-Bhûrz | — | — |  | 0 | — | 99 Rinkel (6) | barca | 213 |  |
 | 752 | Mazmorra | — | — |  | 18 | 34/35 | 181 Orac (1) | pie | 181 | 6x Ogro Guerrero (574, nv 34); 4x Medusa (553, nv 35); 4x Gladiador (593, nv 35); 4x Ogro (541, nv 28) |
@@ -132,17 +132,17 @@ Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-edita
 | 758 | Dungeon Krôwh | — | — |  | 19 | 27/34 | 63 Lindos (6) | barca | 758 759 612 | 6x Orco brujo (549, nv 28); 6x Lord Orco (555, nv 27); 4x Aparición (586, nv 27); 3x Ogro Guerrero (574, nv 34) |
 | 759 | Dungeon Krôwh | — | — |  | 11 | 28/35 | 63 Lindos (7) | barca | 758 759 | 4x Orco brujo (549, nv 28); 3x Aparición (586, nv 27); 2x Cíclope (584, nv 27); 1x Gladiador (593, nv 35); 1x Medusa (553, nv 35) |
 | 760 | Dungeon Fârzhé (2do Piso) | — | — |  | 1 | 75/75 | 100 Rinkel (5) | barca | 756 | 1x Dragón Legendario (511, nv 75) |
-| 789 | Templo Kalath | I4,3 | — |  | 4 | 26/26 | 100 Rinkel (4) | pie | 781 788 790 830 797 | 2x Araña Gigante (526, nv 26); 2x Serpiente (515, nv 2) |
-| 818 | Castillo Maldito | I1,7 | Milicia |  | 6 | 60/60 | 793 Ruinas Caóticas (4) | pie | 810 817 819 827 | 6x Golem protector del Aire (601, nv 60) |
-| 825 | Panteón Superior | — | — |  | 23 | 50/55 | 770 Avanzada Imperial (6) | pie | 825 826 768 | 11x Hechicero de Tierra (612, nv 50); 5x Dark XoGo (559, nv 55); 4x Dark MaRcHaO (558, nv 55); 3x Hombre lobo (616, nv 40) |
-| 826 | Panteón Inferior | — | — |  | 6 | 50/50 | 770 Avanzada Imperial (7) | pie | 825 | 3x Hechicero de Viento (611, nv 50); 3x Hombre lobo (616, nv 40) |
-| 827 | Antesala | — | — |  | 17 | 55/60 | 793 Ruinas Caóticas (5) | pie | 829 828 818 | 5x Guardian (615, nv 55); 4x Golem protector del Aire (601, nv 60); 4x Hechicero de Agua (610, nv 50); 2x Hechicero de Tierra (612, nv 50); 1x Araña Gigante (528, nv 23) … |
-| 828 | Salón Principal | — | — |  | 9 | 55/61 | 793 Ruinas Caóticas (6) | pie | 827 | 4x Dark MaRcHaO (558, nv 55); 2x Golem protector del Aire (601, nv 60); 1x Golem protector del Fuego (600, nv 61); 1x Zombie (513, nv 10); 1x Esqueleto (514, nv 5) |
-| 829 | Mazmorras | — | — |  | 22 | 50/70 | 793 Ruinas Caóticas (4) | pie | 827 810 | 15x Hechicero de Tierra (612, nv 50); 3x Dark XoGo (559, nv 55); 3x Golem protector del Aire (601, nv 60); 1x Draco (547, nv 70) |
-| 830 | Atrio Arcano | — | — |  | 8 | 24/50 | 100 Rinkel (5) | pie | 831 789 | 3x Hechicero de Viento (611, nv 50); 2x Araña Gigante (521, nv 24); 2x Esqueleto Guerrero (519, nv 9); 1x Lobo (544, nv 6) |
-| 831 | Senda Ilusioria | — | — |  | 13 | 51/55 | 100 Rinkel (6) | pie | 831 830 832 | 3x Esqueleto Guerrero (583, nv 17); 3x Dark Greco (591, nv 55); 3x Demonio Ryghar (596, nv 51); 2x Orco (522, nv 14); 1x Asolador de la Muerte (618, nv 50) … |
-| 832 | Salón Elemental | — | — |  | 14 | 50/55 | 100 Rinkel (7) | pie | 831 832 833 | 3x Esqueleto Guerrero (583, nv 17); 3x Dark Greco (591, nv 55); 3x Demonio Ryghar (596, nv 51); 1x Goblin (516, nv 6); 1x Hechicero de Fuego (512, nv 50) … |
-| 833 | Santuario de Éter | — | — |  | 2 | 61/61 | 100 Rinkel (8) | pie | 832 | 1x Castigador (617, nv 43); 1x Gran Hechicero Garveloth (614, nv 61) |
+| 789 | Templo Kalath | I4,3 | — |  | 4 | 55/56 | 100 Rinkel (4) | pie | 781 788 790 830 797 | 2x Profeta Arcano (613, nv 54); 1x Dark MaRcHaO (558, nv 55); 1x Guardian (615, nv 56) |
+| 818 | Castillo Maldito | I1,7 | Milicia |  | 6 | 57/58 | 793 Ruinas Caóticas (4) | pie | 810 817 819 827 | 2x Guardian (615, nv 56); 2x Dark Greco (591, nv 57); 2x Vampiro Trasformado (620, nv 58) |
+| 825 | Panteón Superior | — | — |  | 23 | 58/59 | 770 Avanzada Imperial (6) | pie | 825 826 768 | 8x Dark Greco (591, nv 57); 8x Vampiro Trasformado (620, nv 58); 7x Golem protector del Aire (601, nv 59) |
+| 826 | Panteón Inferior | — | — |  | 6 | 59/60 | 770 Avanzada Imperial (7) | pie | 825 | 2x Vampiro Trasformado (620, nv 58); 2x Golem protector del Aire (601, nv 59); 1x Castigador (617, nv 60); 1x Golem protector del Fuego (600, nv 60) |
+| 827 | Antesala | — | — |  | 17 | 58/59 | 793 Ruinas Caóticas (5) | pie | 829 828 818 | 6x Dark Greco (591, nv 57); 6x Vampiro Trasformado (620, nv 58); 5x Golem protector del Aire (601, nv 59) |
+| 828 | Salón Principal | — | — |  | 9 | 60/63 | 793 Ruinas Caóticas (6) | pie | 827 | 3x Golem protector del Aire (601, nv 59); 3x Golem protector del Fuego (600, nv 60); 2x Castigador (617, nv 60); 1x Draco (547, nv 63) |
+| 829 | Mazmorras | — | — |  | 22 | 59/60 | 793 Ruinas Caóticas (4) | pie | 827 810 | 8x Golem protector del Aire (601, nv 59); 7x Vampiro Trasformado (620, nv 58); 4x Castigador (617, nv 60); 3x Golem protector del Fuego (600, nv 60) |
+| 830 | Atrio Arcano | — | — |  | 8 | 56/57 | 100 Rinkel (5) | pie | 831 789 | 3x Dark MaRcHaO (558, nv 55); 3x Guardian (615, nv 56); 2x Dark Greco (591, nv 57) |
+| 831 | Senda Ilusioria | — | — |  | 13 | 57/58 | 100 Rinkel (6) | pie | 831 830 832 | 5x Guardian (615, nv 56); 4x Dark Greco (591, nv 57); 4x Vampiro Trasformado (620, nv 58) |
+| 832 | Salón Elemental | — | — |  | 14 | 58/59 | 100 Rinkel (7) | pie | 831 832 833 | 5x Dark Greco (591, nv 57); 5x Vampiro Trasformado (620, nv 58); 4x Golem protector del Aire (601, nv 59) |
+| 833 | Santuario de Éter | — | — |  | 2 | 61/61 | 100 Rinkel (8) | pie | 832 | 1x Castigador (617, nv 60); 1x Gran Hechicero Garveloth (614, nv 61) |
 | 839 | Ruinas del Destino | — | — |  | 0 | — | 770 Avanzada Imperial (1) | pie | 792 770 457 793 815 822 59 185 … |  |
 | 849 | MAZMORRAS DE FÓLTHERG | — | — |  | 48 | 5/27 | 34 Nix (4) | pie | 28 | 10x Cuervo (533, nv 5); 9x Murciélago (500, nv 2); 8x Esqueleto (503, nv 5); 6x Zombie (502, nv 14); 5x Esqueleto Guerrero (508, nv 12) … |
 | 850 | Bosque Nÿmphaer | — | — |  | 54 | 20/27 | 185 Suramei (3) | pie | 281 | 13x Jabalí Salvaje (557, nv 20); 11x Araña Gigante (510, nv 23); 8x Duende (540, nv 13); 6x Bandido (530, nv 17); 5x Ent (592, nv 20) … |
@@ -357,65 +357,65 @@ Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-edita
 
 | mapa | nombre | grilla | facción | restr. | hostiles | nivel típ/máx | ciudad cercana (saltos) | acceso | salidas a | criaturas (cantidad, número, nivel estimado) |
 |---|---|---|---|---|---|---|---|---|---|---|
-| 761 | Llanura Silenciosa | I0,0 | — |  | 17 | 55/55 | 770 Avanzada Imperial (2) | pie | 762 769 | 6x Guardian (615, nv 55); 6x Profeta Arcano (613, nv 55); 5x Hechicero de Agua (610, nv 50) |
-| 762 | Arroyo Interior | I1,0 | — |  | 23 | 55/55 | 770 Avanzada Imperial (1) | pie | 761 763 770 | 10x Hechicero de Agua (610, nv 50); 10x Guardian (615, nv 55); 3x Dark XoGo (559, nv 55) |
-| 763 | Pasaje Sinuoso | I2,0 | — |  | 8 | 55/55 | 770 Avanzada Imperial (2) | pie | 762 764 771 | 7x Profeta Arcano (613, nv 55); 1x Dark XoGo (559, nv 55) |
-| 764 | Cumbre del vendaval | I3,0 | — |  | 22 | 55/87 | 770 Avanzada Imperial (3) | pie | 763 765 772 | 8x Hechicero de Agua (610, nv 50); 7x Guardian (615, nv 55); 4x Golem protector del Aire (601, nv 60); 3x Rey Dragón (597, nv 87) |
-| 765 | Manantial Lúgubre | I4,0 | — |  | 12 | 55/55 | 770 Avanzada Imperial (4) | pie | 764 766 773 | 9x Profeta Arcano (613, nv 55); 3x Quark (556, nv 5) |
-| 766 | Ciénaga de Eishnër | I5,0 | — |  | 15 | 55/55 | 770 Avanzada Imperial (5) | pie | 765 767 774 | 7x Guardian (615, nv 55); 5x Profeta Arcano (613, nv 55); 3x Hechicero de Agua (610, nv 50) |
-| 767 | Ciénaga de Eishnër | I6,0 | — |  | 22 | 40/50 | 770 Avanzada Imperial (6) | pie | 766 768 775 | 10x Hombre lobo (616, nv 40); 8x Águila (525, nv 3); 2x Araña Gigante (526, nv 26); 2x Hechicero de Tierra (612, nv 50) |
-| 768 | Cementerio Abandonado | I7,0 | — |  | 14 | 40/50 | 770 Avanzada Imperial (5) | pie | 767 825 776 | 6x Araña Gigante (526, nv 26); 4x Hombre lobo (616, nv 40); 3x Hechicero de Tierra (612, nv 50); 1x Araña Gigante (528, nv 23) |
-| 769 | Arroyo Interior | I0,1 | — |  | 12 | 55/55 | 770 Avanzada Imperial (1) | pie | 761 770 777 | 10x Dark XoGo (559, nv 55); 2x Profeta Arcano (613, nv 55) |
-| 771 | Lagunas Solitarias | I2,1 | — |  | 14 | 55/55 | 770 Avanzada Imperial (1) | pie | 763 770 772 779 | 6x Profeta Arcano (613, nv 55); 4x Guardian (615, nv 55); 3x Hechicero de Agua (610, nv 50); 1x Dark XoGo (559, nv 55) |
-| 772 | Montes del Silencio | I3,1 | — |  | 20 | 55/55 | 770 Avanzada Imperial (2) | pie | 764 771 773 780 | 14x Dark XoGo (559, nv 55); 6x Dark MaRcHaO (558, nv 55) |
-| 773 | Montes del Silencio | I4,1 | — |  | 18 | 55/55 | 770 Avanzada Imperial (3) | pie | 765 772 774 781 | 15x Dark XoGo (559, nv 55); 3x Dark MaRcHaO (558, nv 55) |
-| 774 | Ciénaga de Eishnër | I5,1 | — |  | 19 | 40/55 | 770 Avanzada Imperial (4) | pie | 766 773 775 782 | 8x Hombre lobo (616, nv 40); 6x Profeta Arcano (613, nv 55); 3x Quark (556, nv 5); 2x Araña Gigante (526, nv 26) |
-| 775 | Ciénaga de Eishnër | I6,1 | — |  | 13 | 55/55 | 770 Avanzada Imperial (5) | pie | 767 774 776 783 | 10x Profeta Arcano (613, nv 55); 3x Hombre lobo (616, nv 40) |
-| 776 | Ciénaga de Eishnër | I7,1 | — |  | 18 | 40/50 | 770 Avanzada Imperial (4) | pie | 768 775 784 | 8x Hombre lobo (616, nv 40); 6x Águila (525, nv 3); 3x Hechicero de Tierra (612, nv 50); 1x Araña Gigante (526, nv 26) |
-| 777 | Laguna Oculta | I0,2 | — |  | 23 | 55/55 | 770 Avanzada Imperial (2) | pie | 769 778 785 | 16x Dark XoGo (559, nv 55); 4x Hechicero de Agua (610, nv 50); 3x Guardian (615, nv 55) |
-| 778 | Valle del Sur | I1,2 | — |  | 21 | 55/55 | 770 Avanzada Imperial (1) | pie | 770 777 779 786 | 18x Dark XoGo (559, nv 55); 3x Profeta Arcano (613, nv 55) |
-| 779 | Valle del Sur | I2,2 | — |  | 26 | 55/55 | 770 Avanzada Imperial (2) | pie | 771 778 780 787 | 10x Profeta Arcano (613, nv 55); 7x Hechicero de Agua (610, nv 50); 7x Guardian (615, nv 55); 2x Dark XoGo (559, nv 55) |
-| 780 | Cuenca Sigilosa | I3,2 | — |  | 22 | 55/55 | 770 Avanzada Imperial (3) | pie | 772 779 781 788 | 11x Dark MaRcHaO (558, nv 55); 7x Dark XoGo (559, nv 55); 4x Hombre lobo (616, nv 40) |
-| 781 | Estanque Secreto | I4,2 | — |  | 16 | 50/55 | 770 Avanzada Imperial (4) | pie | 773 780 782 789 | 7x Dark XoGo (559, nv 55); 4x Hombre lobo (616, nv 40); 3x Águila (525, nv 3); 2x Hechicero de Tierra (612, nv 50) |
-| 782 | Montes del Silencio | I5,2 | — |  | 20 | 40/50 | 770 Avanzada Imperial (5) | pie | 774 781 783 790 | 10x Hombre lobo (616, nv 40); 7x Águila (525, nv 3); 3x Hechicero de Tierra (612, nv 50) |
-| 783 | Ciénaga de Eishnër | I6,2 | — |  | 22 | 40/55 | 770 Avanzada Imperial (4) | pie | 775 782 784 791 | 8x Profeta Arcano (613, nv 55); 6x Hombre lobo (616, nv 40); 5x Quark (556, nv 5); 3x Araña Gigante (526, nv 26) |
-| 784 | Ciénaga de Eishnër | I7,2 | — |  | 13 | 55/55 | 770 Avanzada Imperial (3) | pie | 776 783 792 | 10x Profeta Arcano (613, nv 55); 3x Quark (556, nv 5) |
-| 785 | Orillas del Río Daglor | I0,3 | — |  | 22 | 55/55 | 793 Ruinas Caóticas (1) | pie | 777 786 793 | 20x Dark MaRcHaO (558, nv 55); 2x Serpiente (515, nv 2) |
-| 786 | Puente Frisgur | I1,3 | — |  | 13 | 55/55 | 770 Avanzada Imperial (2) | pie | 778 785 787 794 | 10x Profeta Arcano (613, nv 55); 3x Araña Gigante (526, nv 26) |
-| 787 | Orillas del Río Daglor | I2,3 | — |  | 30 | 55/55 | 770 Avanzada Imperial (3) | pie | 779 786 788 795 | 22x Dark MaRcHaO (558, nv 55); 5x Araña Gigante (526, nv 26); 3x Dark XoGo (559, nv 55) |
-| 788 | Sendas Ígneas | I3,3 | — |  | 3 | 50/50 | 770 Avanzada Imperial (4) | pie | 780 787 789 796 | 3x Hechicero de Viento (611, nv 50) |
-| 790 | Sendas Ígneas | I5,3 | — |  | 3 | 23/50 | 770 Avanzada Imperial (4) | pie | 782 789 791 798 | 2x Araña Gigante (528, nv 23); 1x Hechicero de Viento (611, nv 50) |
-| 791 | Puente Rismont | I6,3 | — |  | 17 | 40/50 | 770 Avanzada Imperial (3) | pie | 783 790 792 799 | 10x Hombre lobo (616, nv 40); 7x Hechicero de Tierra (612, nv 50) |
-| 792 | Desembocadura Tétrica | I7,3 | — |  | 13 | 26/55 | 770 Avanzada Imperial (2) | pie | 784 791 800 | 10x Araña Gigante (526, nv 26); 3x Dark XoGo (559, nv 55) |
-| 794 | Puente Frisgur | I1,4 | — |  | 11 | 50/55 | 793 Ruinas Caóticas (1) | pie | 786 793 795 802 | 6x Hechicero de Agua (610, nv 50); 5x Guardian (615, nv 55) |
-| 795 | Rio Daglor | I2,4 | — |  | 15 | 55/55 | 793 Ruinas Caóticas (2) | pie | 787 794 796 803 | 10x Profeta Arcano (613, nv 55); 5x Dark MaRcHaO (558, nv 55) |
-| 796 | Rio Daglor | I3,4 | — |  | 17 | 55/55 | 793 Ruinas Caóticas (3) | pie | 788 795 797 804 | 14x Dark MaRcHaO (558, nv 55); 2x Araña Gigante (526, nv 26); 1x Hechicero de Viento (611, nv 50) |
-| 797 | Rio Daglor | I4,4 | — |  | 18 | 55/55 | 793 Ruinas Caóticas (4) | pie | 789 796 798 805 | 12x Dark MaRcHaO (558, nv 55); 3x Hechicero de Viento (611, nv 50); 3x Araña Gigante (526, nv 26) |
-| 798 | Rio Daglor | I5,4 | — |  | 16 | 55/55 | 815 Avanzada Republicana (3) | pie | 790 797 799 806 | 11x Dark MaRcHaO (558, nv 55); 4x Araña Gigante (526, nv 26); 1x Hechicero de Viento (611, nv 50) |
-| 799 | Puente Rismont | I6,4 | — |  | 22 | 55/55 | 815 Avanzada Republicana (2) | pie | 791 798 800 807 | 17x Dark MaRcHaO (558, nv 55); 3x Dark XoGo (559, nv 55); 2x Serpiente (515, nv 2) |
-| 800 | Desembocadura Tétrica | I7,4 | — |  | 13 | 26/55 | 770 Avanzada Imperial (3) | pie | 792 799 808 | 8x Araña Gigante (526, nv 26); 5x Dark XoGo (559, nv 55) |
-| 801 | Bosque de la desolación | I0,5 | — |  | 22 | 55/55 | 793 Ruinas Caóticas (1) | pie | 793 802 809 | 15x Guardian (615, nv 55); 4x Hechicero de Agua (610, nv 50); 3x Dark XoGo (559, nv 55) |
-| 802 | Riveras meridionales | I1,5 | — |  | 12 | 55/55 | 793 Ruinas Caóticas (2) | pie | 794 801 803 810 | 7x Profeta Arcano (613, nv 55); 5x Araña Gigante (526, nv 26) |
-| 803 | Riveras meridionales | I2,5 | — |  | 14 | 55/87 | 793 Ruinas Caóticas (3) | pie | 795 802 804 811 | 5x Profeta Arcano (613, nv 55); 3x Araña Gigante (526, nv 26); 3x Rey Dragón (597, nv 87); 3x Golem protector del Aire (601, nv 60) |
-| 804 | Bosque mortecino | I3,5 | — |  | 18 | 50/55 | 793 Ruinas Caóticas (4) | pie | 796 803 805 812 | 8x Guardian (615, nv 55); 7x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Serpiente (515, nv 2) |
-| 805 | Bosque mortecino | I4,5 | — |  | 16 | 50/55 | 815 Avanzada Republicana (3) | pie | 797 804 806 813 | 11x Hechicero de Agua (610, nv 50); 4x Guardian (615, nv 55); 1x Hechicero de Viento (611, nv 50) |
-| 806 | Cordillera del Norte | I5,5 | Milicia |  | 16 | 55/55 | 815 Avanzada Republicana (2) | pie | 798 805 807 814 | 6x Profeta Arcano (613, nv 55); 4x Hechicero de Agua (610, nv 50); 4x Guardian (615, nv 55); 2x Dark XoGo (559, nv 55) |
-| 807 | Torrente Sombrío | I6,5 | Milicia |  | 11 | 55/55 | 815 Avanzada Republicana (1) | pie | 799 806 808 815 | 6x Profeta Arcano (613, nv 55); 5x Dark XoGo (559, nv 55) |
-| 808 | Torrente Sombrío | I7,5 | Milicia |  | 23 | 55/55 | 815 Avanzada Republicana (2) | pie | 800 807 816 | 9x Hechicero de Agua (610, nv 50); 8x Profeta Arcano (613, nv 55); 6x Guardian (615, nv 55) |
-| 809 | Bosque de la desolación | I0,6 | Milicia |  | 35 | 55/55 | 793 Ruinas Caóticas (2) | pie | 801 810 817 | 35x Guardian (615, nv 55) |
-| 810 | Jardín Místico | I1,6 | Milicia |  | 11 | 38/87 | 793 Ruinas Caóticas (3) | pie | 802 809 811 829 818 | 4x Araña Gigante (528, nv 23); 2x Golem protector del Fuego (600, nv 61); 2x Dragon Rojo (527, nv 38); 1x Golem protector del Aire (601, nv 60); 1x Rey Dragón (597, nv 87) … |
-| 811 | Albariza sórdida | I2,6 | Milicia |  | 15 | 55/55 | 793 Ruinas Caóticas (4) | pie | 803 810 812 819 | 8x Profeta Arcano (613, nv 55); 5x Araña Gigante (526, nv 26); 2x Serpiente (515, nv 2) |
-| 812 | Lago lóbrego | I3,6 | Milicia |  | 24 | 40/50 | 815 Avanzada Republicana (3) | pie | 804 811 813 820 | 12x Hombre lobo (616, nv 40); 8x Águila (525, nv 3); 2x Quark (556, nv 5); 2x Hechicero de Tierra (612, nv 50) |
-| 813 | Lago lóbrego | I4,6 | Milicia |  | 20 | 55/55 | 815 Avanzada Republicana (2) | pie | 805 812 814 821 | 13x Guardian (615, nv 55); 7x Hechicero de Agua (610, nv 50) |
-| 814 | Torrente Sombrío | I5,6 | Milicia |  | 14 | 55/55 | 815 Avanzada Republicana (1) | pie | 806 813 815 822 | 10x Profeta Arcano (613, nv 55); 4x Dark XoGo (559, nv 55) |
-| 816 | Monte del Este | I7,6 | Milicia |  | 14 | 55/55 | 815 Avanzada Republicana (1) | pie | 808 815 824 | 5x Profeta Arcano (613, nv 55); 4x Guardian (615, nv 55); 4x Hechicero de Agua (610, nv 50); 1x Dark XoGo (559, nv 55) |
-| 817 | Bosque de la desolación | I0,7 | Milicia |  | 26 | 55/55 | 793 Ruinas Caóticas (3) | pie | 809 818 | 26x Guardian (615, nv 55) |
-| 819 | Albuferas Tétricas | I2,7 | Milicia |  | 13 | 60/87 | 770 Avanzada Imperial (5) | pie | 811 818 820 | 4x Araña Gigante (528, nv 23); 3x Golem protector del Aire (601, nv 60); 3x Rey Dragón (597, nv 87); 3x Golem protector del Fuego (600, nv 61) |
-| 820 | Lago lóbrego | I3,7 | Milicia |  | 17 | 55/55 | 770 Avanzada Imperial (4) | pie | 812 819 821 | 12x Dark MaRcHaO (558, nv 55); 5x Dark XoGo (559, nv 55) |
-| 821 | Lago lóbrego | I4,7 | Milicia |  | 30 | 55/55 | 770 Avanzada Imperial (3) | pie | 813 820 822 | 22x Dark MaRcHaO (558, nv 55); 5x Araña Gigante (526, nv 26); 3x Dark XoGo (559, nv 55) |
-| 822 | Torrente Sombrío | I5,7 | Milicia |  | 13 | 55/55 | 770 Avanzada Imperial (2) | pie | 814 821 823 | 7x Profeta Arcano (613, nv 55); 3x Dark XoGo (559, nv 55); 3x Hechicero de Agua (610, nv 50) |
-| 823 | Torrente Sombrío | I6,7 | Milicia |  | 30 | 55/55 | 815 Avanzada Republicana (1) | pie | 815 822 824 | 15x Dark XoGo (559, nv 55); 8x Guardian (615, nv 55); 7x Hechicero de Agua (610, nv 50) |
-| 824 | Alberca olvidada | I7,7 | Milicia |  | 26 | 55/55 | 815 Avanzada Republicana (2) | pie | 816 823 | 23x Profeta Arcano (613, nv 55); 3x Dark XoGo (559, nv 55) |
+| 761 | Llanura Silenciosa | I0,0 | — |  | 17 | 51/52 | 770 Avanzada Imperial (2) | pie | 762 769 | 6x Demonio Ryghar (596, nv 51); 5x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50) |
+| 762 | Arroyo Interior | I1,0 | — |  | 23 | 50/51 | 770 Avanzada Imperial (1) | pie | 761 763 770 | 7x Demonio Ryghar (596, nv 51); 6x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 5x Hechicero de Tierra (612, nv 50) |
+| 763 | Pasaje Sinuoso | I2,0 | — |  | 8 | 51/52 | 770 Avanzada Imperial (2) | pie | 762 764 771 | 3x Demonio Ryghar (596, nv 51); 2x Asolador de la Muerte (619, nv 52); 1x Hechicero de Agua (610, nv 50); 1x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50) |
+| 764 | Cumbre del vendaval | I3,0 | — |  | 22 | 53/54 | 770 Avanzada Imperial (3) | pie | 763 765 772 | 8x Asolador de la Muerte (619, nv 52); 7x Dark XoGo (559, nv 53); 7x Profeta Arcano (613, nv 54) |
+| 765 | Manantial Lúgubre | I4,0 | — |  | 12 | 55/56 | 770 Avanzada Imperial (4) | pie | 764 766 773 | 4x Profeta Arcano (613, nv 54); 4x Dark MaRcHaO (558, nv 55); 4x Guardian (615, nv 56) |
+| 766 | Ciénaga de Eishnër | I5,0 | — |  | 15 | 56/57 | 770 Avanzada Imperial (5) | pie | 765 767 774 | 5x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56); 5x Dark Greco (591, nv 57) |
+| 767 | Ciénaga de Eishnër | I6,0 | — |  | 22 | 57/58 | 770 Avanzada Imperial (6) | pie | 766 768 775 | 8x Guardian (615, nv 56); 7x Dark Greco (591, nv 57); 7x Vampiro Trasformado (620, nv 58) |
+| 768 | Cementerio Abandonado | I7,0 | — |  | 14 | 56/57 | 770 Avanzada Imperial (5) | pie | 767 825 776 | 5x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56); 4x Dark Greco (591, nv 57) |
+| 769 | Arroyo Interior | I0,1 | — |  | 12 | 50/51 | 770 Avanzada Imperial (1) | pie | 761 770 777 | 4x Demonio Ryghar (596, nv 51); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50) |
+| 771 | Lagunas Solitarias | I2,1 | — |  | 14 | 50/51 | 770 Avanzada Imperial (1) | pie | 763 770 772 779 | 4x Hechicero de Agua (610, nv 50); 4x Demonio Ryghar (596, nv 51); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50) |
+| 772 | Montes del Silencio | I3,1 | — |  | 20 | 51/52 | 770 Avanzada Imperial (2) | pie | 764 771 773 780 | 7x Demonio Ryghar (596, nv 51); 6x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50) |
+| 773 | Montes del Silencio | I4,1 | — |  | 18 | 53/54 | 770 Avanzada Imperial (3) | pie | 765 772 774 781 | 6x Asolador de la Muerte (619, nv 52); 6x Dark XoGo (559, nv 53); 6x Profeta Arcano (613, nv 54) |
+| 774 | Ciénaga de Eishnër | I5,1 | — |  | 19 | 55/56 | 770 Avanzada Imperial (4) | pie | 766 773 775 782 | 7x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 6x Guardian (615, nv 56) |
+| 775 | Ciénaga de Eishnër | I6,1 | — |  | 13 | 56/57 | 770 Avanzada Imperial (5) | pie | 767 774 776 783 | 5x Dark MaRcHaO (558, nv 55); 4x Guardian (615, nv 56); 4x Dark Greco (591, nv 57) |
+| 776 | Ciénaga de Eishnër | I7,1 | — |  | 18 | 55/56 | 770 Avanzada Imperial (4) | pie | 768 775 784 | 6x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 6x Guardian (615, nv 56) |
+| 777 | Laguna Oculta | I0,2 | — |  | 23 | 51/52 | 770 Avanzada Imperial (2) | pie | 769 778 785 | 8x Demonio Ryghar (596, nv 51); 7x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50) |
+| 778 | Valle del Sur | I1,2 | — |  | 21 | 50/51 | 770 Avanzada Imperial (1) | pie | 770 777 779 786 | 7x Demonio Ryghar (596, nv 51); 5x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 4x Hechicero de Tierra (612, nv 50) |
+| 779 | Valle del Sur | I2,2 | — |  | 26 | 51/52 | 770 Avanzada Imperial (2) | pie | 771 778 780 787 | 9x Demonio Ryghar (596, nv 51); 8x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50) |
+| 780 | Cuenca Sigilosa | I3,2 | — |  | 22 | 53/54 | 770 Avanzada Imperial (3) | pie | 772 779 781 788 | 8x Asolador de la Muerte (619, nv 52); 7x Dark XoGo (559, nv 53); 7x Profeta Arcano (613, nv 54) |
+| 781 | Estanque Secreto | I4,2 | — |  | 16 | 55/56 | 770 Avanzada Imperial (4) | pie | 773 780 782 789 | 6x Profeta Arcano (613, nv 54); 5x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56) |
+| 782 | Montes del Silencio | I5,2 | — |  | 20 | 56/57 | 770 Avanzada Imperial (5) | pie | 774 781 783 790 | 7x Dark MaRcHaO (558, nv 55); 7x Guardian (615, nv 56); 6x Dark Greco (591, nv 57) |
+| 783 | Ciénaga de Eishnër | I6,2 | — |  | 22 | 55/56 | 770 Avanzada Imperial (4) | pie | 775 782 784 791 | 8x Profeta Arcano (613, nv 54); 7x Dark MaRcHaO (558, nv 55); 7x Guardian (615, nv 56) |
+| 784 | Ciénaga de Eishnër | I7,2 | — |  | 13 | 53/54 | 770 Avanzada Imperial (3) | pie | 776 783 792 | 5x Asolador de la Muerte (619, nv 52); 4x Dark XoGo (559, nv 53); 4x Profeta Arcano (613, nv 54) |
+| 785 | Orillas del Río Daglor | I0,3 | — |  | 22 | 50/51 | 793 Ruinas Caóticas (1) | pie | 777 786 793 | 7x Demonio Ryghar (596, nv 51); 5x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 5x Hechicero de Tierra (612, nv 50) |
+| 786 | Puente Frisgur | I1,3 | — |  | 13 | 51/52 | 770 Avanzada Imperial (2) | pie | 778 785 787 794 | 4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50) |
+| 787 | Orillas del Río Daglor | I2,3 | — |  | 30 | 53/54 | 770 Avanzada Imperial (3) | pie | 779 786 788 795 | 10x Asolador de la Muerte (619, nv 52); 10x Dark XoGo (559, nv 53); 10x Profeta Arcano (613, nv 54) |
+| 788 | Sendas Ígneas | I3,3 | — |  | 3 | 55/56 | 770 Avanzada Imperial (4) | pie | 780 787 789 796 | 1x Profeta Arcano (613, nv 54); 1x Dark MaRcHaO (558, nv 55); 1x Guardian (615, nv 56) |
+| 790 | Sendas Ígneas | I5,3 | — |  | 3 | 55/56 | 770 Avanzada Imperial (4) | pie | 782 789 791 798 | 1x Profeta Arcano (613, nv 54); 1x Dark MaRcHaO (558, nv 55); 1x Guardian (615, nv 56) |
+| 791 | Puente Rismont | I6,3 | — |  | 17 | 53/54 | 770 Avanzada Imperial (3) | pie | 783 790 792 799 | 6x Asolador de la Muerte (619, nv 52); 6x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54) |
+| 792 | Desembocadura Tétrica | I7,3 | — |  | 13 | 51/52 | 770 Avanzada Imperial (2) | pie | 784 791 800 | 4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50) |
+| 794 | Puente Frisgur | I1,4 | — |  | 11 | 50/51 | 793 Ruinas Caóticas (1) | pie | 786 793 795 802 | 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Demonio Ryghar (596, nv 51); 2x Hechicero de Tierra (612, nv 50) |
+| 795 | Rio Daglor | I2,4 | — |  | 15 | 51/52 | 793 Ruinas Caóticas (2) | pie | 787 794 796 803 | 5x Demonio Ryghar (596, nv 51); 5x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50) |
+| 796 | Rio Daglor | I3,4 | — |  | 17 | 53/54 | 793 Ruinas Caóticas (3) | pie | 788 795 797 804 | 6x Asolador de la Muerte (619, nv 52); 6x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54) |
+| 797 | Rio Daglor | I4,4 | — |  | 18 | 55/56 | 793 Ruinas Caóticas (4) | pie | 789 796 798 805 | 6x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 6x Guardian (615, nv 56) |
+| 798 | Rio Daglor | I5,4 | — |  | 16 | 53/54 | 815 Avanzada Republicana (3) | pie | 790 797 799 806 | 6x Asolador de la Muerte (619, nv 52); 5x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54) |
+| 799 | Puente Rismont | I6,4 | — |  | 22 | 51/52 | 815 Avanzada Republicana (2) | pie | 791 798 800 807 | 7x Demonio Ryghar (596, nv 51); 7x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50) |
+| 800 | Desembocadura Tétrica | I7,4 | — |  | 13 | 53/54 | 770 Avanzada Imperial (3) | pie | 792 799 808 | 5x Asolador de la Muerte (619, nv 52); 4x Dark XoGo (559, nv 53); 4x Profeta Arcano (613, nv 54) |
+| 801 | Bosque de la desolación | I0,5 | — |  | 22 | 50/51 | 793 Ruinas Caóticas (1) | pie | 793 802 809 | 7x Demonio Ryghar (596, nv 51); 5x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 5x Hechicero de Tierra (612, nv 50) |
+| 802 | Riveras meridionales | I1,5 | — |  | 12 | 51/52 | 793 Ruinas Caóticas (2) | pie | 794 801 803 810 | 4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 1x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50) |
+| 803 | Riveras meridionales | I2,5 | — |  | 14 | 53/54 | 793 Ruinas Caóticas (3) | pie | 795 802 804 811 | 5x Asolador de la Muerte (619, nv 52); 5x Dark XoGo (559, nv 53); 4x Profeta Arcano (613, nv 54) |
+| 804 | Bosque mortecino | I3,5 | — |  | 18 | 55/56 | 793 Ruinas Caóticas (4) | pie | 796 803 805 812 | 6x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 6x Guardian (615, nv 56) |
+| 805 | Bosque mortecino | I4,5 | — |  | 16 | 53/54 | 815 Avanzada Republicana (3) | pie | 797 804 806 813 | 6x Asolador de la Muerte (619, nv 52); 5x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54) |
+| 806 | Cordillera del Norte | I5,5 | Milicia |  | 16 | 51/52 | 815 Avanzada Republicana (2) | pie | 798 805 807 814 | 5x Demonio Ryghar (596, nv 51); 5x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50) |
+| 807 | Torrente Sombrío | I6,5 | Milicia |  | 11 | 50/51 | 815 Avanzada Republicana (1) | pie | 799 806 808 815 | 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Demonio Ryghar (596, nv 51); 2x Hechicero de Tierra (612, nv 50) |
+| 808 | Torrente Sombrío | I7,5 | Milicia |  | 23 | 51/52 | 815 Avanzada Republicana (2) | pie | 800 807 816 | 8x Demonio Ryghar (596, nv 51); 7x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50) |
+| 809 | Bosque de la desolación | I0,6 | Milicia |  | 35 | 51/52 | 793 Ruinas Caóticas (2) | pie | 801 810 817 | 12x Demonio Ryghar (596, nv 51); 11x Asolador de la Muerte (619, nv 52); 4x Hechicero de Agua (610, nv 50); 4x Hechicero de Viento (611, nv 50); 4x Hechicero de Tierra (612, nv 50) |
+| 810 | Jardín Místico | I1,6 | Milicia |  | 11 | 53/54 | 793 Ruinas Caóticas (3) | pie | 802 809 811 829 818 | 4x Asolador de la Muerte (619, nv 52); 4x Dark XoGo (559, nv 53); 3x Profeta Arcano (613, nv 54) |
+| 811 | Albariza sórdida | I2,6 | Milicia |  | 15 | 55/56 | 793 Ruinas Caóticas (4) | pie | 803 810 812 819 | 5x Profeta Arcano (613, nv 54); 5x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56) |
+| 812 | Lago lóbrego | I3,6 | Milicia |  | 24 | 53/54 | 815 Avanzada Republicana (3) | pie | 804 811 813 820 | 8x Asolador de la Muerte (619, nv 52); 8x Dark XoGo (559, nv 53); 8x Profeta Arcano (613, nv 54) |
+| 813 | Lago lóbrego | I4,6 | Milicia |  | 20 | 51/52 | 815 Avanzada Republicana (2) | pie | 805 812 814 821 | 7x Demonio Ryghar (596, nv 51); 6x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50) |
+| 814 | Torrente Sombrío | I5,6 | Milicia |  | 14 | 50/51 | 815 Avanzada Republicana (1) | pie | 806 813 815 822 | 4x Hechicero de Agua (610, nv 50); 4x Demonio Ryghar (596, nv 51); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50) |
+| 816 | Monte del Este | I7,6 | Milicia |  | 14 | 50/51 | 815 Avanzada Republicana (1) | pie | 808 815 824 | 4x Hechicero de Agua (610, nv 50); 4x Demonio Ryghar (596, nv 51); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50) |
+| 817 | Bosque de la desolación | I0,7 | Milicia |  | 26 | 53/54 | 793 Ruinas Caóticas (3) | pie | 809 818 | 9x Asolador de la Muerte (619, nv 52); 9x Dark XoGo (559, nv 53); 8x Profeta Arcano (613, nv 54) |
+| 819 | Albuferas Tétricas | I2,7 | Milicia |  | 13 | 56/57 | 770 Avanzada Imperial (5) | pie | 811 818 820 | 5x Dark MaRcHaO (558, nv 55); 4x Guardian (615, nv 56); 4x Dark Greco (591, nv 57) |
+| 820 | Lago lóbrego | I3,7 | Milicia |  | 17 | 55/56 | 770 Avanzada Imperial (4) | pie | 812 819 821 | 6x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56) |
+| 821 | Lago lóbrego | I4,7 | Milicia |  | 30 | 53/54 | 770 Avanzada Imperial (3) | pie | 813 820 822 | 10x Asolador de la Muerte (619, nv 52); 10x Dark XoGo (559, nv 53); 10x Profeta Arcano (613, nv 54) |
+| 822 | Torrente Sombrío | I5,7 | Milicia |  | 13 | 51/52 | 770 Avanzada Imperial (2) | pie | 814 821 823 | 4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50) |
+| 823 | Torrente Sombrío | I6,7 | Milicia |  | 30 | 50/51 | 815 Avanzada Republicana (1) | pie | 815 822 824 | 10x Demonio Ryghar (596, nv 51); 7x Hechicero de Agua (610, nv 50); 7x Hechicero de Viento (611, nv 50); 6x Hechicero de Tierra (612, nv 50) |
+| 824 | Alberca olvidada | I7,7 | Milicia |  | 26 | 51/52 | 815 Avanzada Republicana (2) | pie | 816 823 | 9x Demonio Ryghar (596, nv 51); 8x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50) |
 
 ### Arenas y mapas de eventos
 

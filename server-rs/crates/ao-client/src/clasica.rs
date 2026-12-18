@@ -1193,6 +1193,32 @@ impl App {
         }
     }
 
+    /// C-209: casilla (1..) a usar para el macro `i` de objeto. Si el macro recuerda el objeto
+    /// y su casilla se vació o cambió, busca otra casilla con el mismo objeto (como los
+    /// atajos). Los macros guardados antes aprenden el objeto la primera vez que se usan.
+    pub fn casilla_macro(&mut self, i: usize) -> u8 {
+        let Some(m) = self.cfg.macros.get(i).cloned() else {
+            return 0;
+        };
+        let todo = self.todo_inv();
+        if m.obj == 0 {
+            if let Some(it) = todo.get((m.casilla as usize).wrapping_sub(1)).filter(|it| !it.vacio()) {
+                self.cfg.macros[i].obj = it.obj;
+            }
+            return m.casilla;
+        }
+        match crate::atajos::buscar_objeto(&todo, m.obj, m.casilla) {
+            Some(s) => {
+                let c = crate::equipo::slot_de_indice(s);
+                if c != m.casilla {
+                    self.cfg.macros[i].casilla = c;
+                }
+                c
+            }
+            None => m.casilla,
+        }
+    }
+
     /// `frmBindKey.Bind_Accion`: una vez (tecla apretada o clic en el cuadro).
     pub fn ejecutar_macro(&mut self, i: usize) {
         let Some(m) = self.cfg.macros.get(i).cloned() else {
@@ -1207,17 +1233,17 @@ impl App {
             }
             2 => self.lanzar_hechizo_n((m.hechizo as usize).wrapping_sub(1)),
             3 => {
-                if !self.user.muerto() && m.casilla > 0 {
-                    self.enviar(C::EquipItem {
-                        item_slot: m.casilla,
-                    });
+                let casilla = self.casilla_macro(i);
+                if !self.user.muerto() && casilla > 0 {
+                    self.enviar(C::EquipItem { item_slot: casilla });
                 }
             }
             4 | 5 => {
                 let t = get_time();
-                if m.casilla > 0 && t >= self.iv.usar {
+                let casilla = self.casilla_macro(i);
+                if casilla > 0 && t >= self.iv.usar {
                     self.iv.usar = t + 0.45;
-                    self.enviar(C::UseItem { slot: m.casilla });
+                    self.enviar(C::UseItem { slot: casilla });
                 }
             }
             _ => {}
@@ -1273,7 +1299,7 @@ impl App {
         let t = get_time();
         match m.accion {
             4 | 5 => {
-                let slot = m.casilla;
+                let slot = self.casilla_macro(i);
                 let hay = self
                     .inv
                     .get((slot as usize).wrapping_sub(1))
@@ -1459,7 +1485,13 @@ impl App {
                     m.comando = c;
                 }
                 2 => m.hechizo = self.hech_sel.map(|s| s as u8 + 1).unwrap_or(0),
-                _ => m.casilla = self.inv_sel.map(|s| s as u8 + 1).unwrap_or(0),
+                _ => {
+                    m.casilla = self.inv_sel.map(|s| s as u8 + 1).unwrap_or(0);
+                    m.obj = self
+                        .inv
+                        .get((m.casilla as usize).wrapping_sub(1))
+                        .map_or(0, |it| it.obj);
+                }
             }
             if (m.accion == 2 && m.hechizo == 0) || (m.accion >= 3 && m.casilla == 0) {
                 let que = if m.accion == 2 {

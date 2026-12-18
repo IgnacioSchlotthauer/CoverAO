@@ -77,8 +77,47 @@ pub fn promedio_vida(mod_vida: f64, con: i16, con_minima: i16) -> f64 {
     mod_vida - (21.0 - con as f64) * 0.5
 }
 
+/// D-450 (`[compat] nivel_maximo_60`): nivel máximo con la opción (sin ella, `STAT_MAXELV` = 50).
+pub const NIVEL_MAXIMO_60: u8 = 60;
+/// D-450: nivel desde el que subir no da nada (vida, maná, energía, golpe ni skillpoints) y tope
+/// del nivel que cuentan las fórmulas (evasión, ataque, daño de hechizos, ...).
+pub const NIVEL_TOPE_STATS: u8 = 50;
+/// D-450: tope de experiencia con la opción. El `MAXEXP` del VB6 (199.999.999) no alcanza para
+/// pasar del 51 (el ELU del 51 al 52 es 247.681.705); la experiencia viaja como `Long`.
+pub const MAXEXP_60: f64 = 2_000_000_000.0;
+
+/// D-450: ventaja en PvP del de más nivel, en %: `pct` por cada nivel de diferencia contando sólo
+/// los niveles por encima de 50 del más alto (55 contra 50 → 5 niveles; 60 contra 45 → 10;
+/// 52 contra 51 → 1), con tope `tope`. 0 si el más alto no pasa de 50.
+pub fn ventaja_nivel_pct(nivel_alto: u8, nivel_bajo: u8, pct: i16, tope: i16) -> i32 {
+    if nivel_alto <= nivel_bajo || nivel_alto <= NIVEL_TOPE_STATS {
+        return 0;
+    }
+    let niveles = (nivel_alto - nivel_bajo.max(NIVEL_TOPE_STATS)) as i32;
+    (niveles * pct.max(0) as i32).min(tope.max(0) as i32)
+}
+
+/// D-450: aplica la ventaja de nivel a un golpe o hechizo entre usuarios (después de la fórmula
+/// de siempre): `+v %` si pega el de más nivel, `-v %` si lo recibe. Redondea al entero más
+/// cercano y no baja de 1 un daño que era positivo.
+pub fn dano_con_ventaja_nivel(dano: i32, nivel_atacante: u8, nivel_victima: u8, pct: i16, tope: i16) -> i32 {
+    if dano <= 0 {
+        return dano;
+    }
+    let mas = ventaja_nivel_pct(nivel_atacante, nivel_victima, pct, tope);
+    let menos = ventaja_nivel_pct(nivel_victima, nivel_atacante, pct, tope);
+    let v = mas - menos;
+    if v == 0 {
+        return dano;
+    }
+    let r = (dano as f64 * (100 + v) as f64 / 100.0).round() as i32;
+    r.max(1)
+}
+
 /// Nuevo `ELU` tras subir a `elv` (Modulo_UsUaRiOs.bas:385-398). Devuelve `(elu, reset_exp)`.
-pub fn nuevo_elu(elv: u8, elu: i32) -> VbResult<(i32, bool)> {
+/// `nivel_max` es 50 en el VB6; con `nivel_maximo_60` (D-450) la curva sigue con el mismo
+/// × 1,25 de los niveles 41–49 hasta el 60.
+pub fn nuevo_elu(elv: u8, elu: i32, nivel_max: u8) -> VbResult<(i32, bool)> {
     let e = elu as f64;
     Ok(if elv < 15 {
         (clng(e * 1.4)?, false)
@@ -88,11 +127,24 @@ pub fn nuevo_elu(elv: u8, elu: i32) -> VbResult<(i32, bool)> {
         (clng(e * 1.3)?, false)
     } else if elv < 41 {
         (clng(e * 1.225)?, false)
-    } else if elv == 50 {
+    } else if elv == nivel_max {
         (0, true)
     } else {
         (clng(e * 1.25)?, false)
     })
+}
+
+/// D-450: `ELU` de quien está en el nivel `elv` (la cadena de `nuevo_elu` desde los 300 del
+/// nivel 1). En el nivel máximo es 0.
+pub fn elu_de_nivel(elv: u8, nivel_max: u8) -> i32 {
+    let mut elu = 300;
+    for n in 2..=elv {
+        match nuevo_elu(n, elu, nivel_max) {
+            Ok((e, _)) => elu = e,
+            Err(_) => return 0,
+        }
+    }
+    elu
 }
 
 /// `(AumentoHIT, AumentoMANA, AumentoSTA)` por clase (Modulo_UsUaRiOs.bas:448-523).
@@ -144,6 +196,64 @@ fn add_i16(a: i16, b: i16) -> VbResult<i16> {
 }
 
 impl World {
+    /// Nivel máximo: 50 (`STAT_MAXELV`, VB6) o 60 con `[compat] nivel_maximo_60` (D-450).
+    pub fn nivel_maximo(&self) -> u8 {
+        if self.opts.nivel_maximo_60 {
+            NIVEL_MAXIMO_60
+        } else {
+            STAT_MAXELV
+        }
+    }
+
+    /// Tope de experiencia acumulada: `MAXEXP` del VB6 o `MAXEXP_60` con la opción (D-450).
+    pub fn max_exp(&self) -> f64 {
+        if self.opts.nivel_maximo_60 {
+            MAXEXP_60
+        } else {
+            MAXEXP
+        }
+    }
+
+    /// D-450: nivel que usan las fórmulas que crecen con el nivel (poder de ataque y evasión,
+    /// daño y curación de hechizos, nudillos, vida mínima, poción de maná, resucitar): del 51 al
+    /// 60 cuentan como 50. Sin la opción nadie pasa de 50 y es el nivel de siempre.
+    pub fn nivel_formulas(&self, ui: i16) -> u8 {
+        let elv = self.users[ui as usize].stats.elv;
+        if self.opts.nivel_maximo_60 {
+            elv.min(NIVEL_TOPE_STATS)
+        } else {
+            elv
+        }
+    }
+
+    /// D-450: daño de un golpe (cuerpo a cuerpo, a distancia) o hechizo de `atacante` a
+    /// `victima` (los dos usuarios) con la ventaja de nivel. Sin la opción, igual.
+    pub fn dano_pvp_con_ventaja(&self, atacante: i16, victima: i16, dano: i32) -> i32 {
+        if !self.opts.nivel_maximo_60 || atacante == victima {
+            return dano;
+        }
+        dano_con_ventaja_nivel(
+            dano,
+            self.users[atacante as usize].stats.elv,
+            self.users[victima as usize].stats.elv,
+            self.opts.ventaja_nivel_pct,
+            self.opts.ventaja_nivel_tope,
+        )
+    }
+
+    /// D-450: un personaje que llegó al 50 sin la opción tiene `ELU` 0 (el VB6 lo pone así en el
+    /// tope); con `nivel_maximo_60` se le pone el del nivel para que no suba de golpe al 60.
+    pub fn reparar_elu(&mut self, ui: i16) {
+        if !self.opts.nivel_maximo_60 {
+            return;
+        }
+        let nivel_max = self.nivel_maximo();
+        let st = &mut self.users[ui as usize].stats;
+        if st.elv >= 1 && st.elv < nivel_max && st.elu <= 0 {
+            st.elu = elu_de_nivel(st.elv, nivel_max);
+        }
+    }
+
     /// `CheckUserLevel` (Modulo_UsUaRiOs.bas:326). `On Error GoTo Errhandler` ⇒ log.
     pub fn check_user_level(&mut self, ui: i16) {
         if let Err(e) = self.check_user_level_inner(ui) {
@@ -157,37 +267,66 @@ impl World {
     fn check_user_level_inner(&mut self, ui: i16) -> VbResult<()> {
         let mut pts: i16 = 0;
         let was_newbie = self.es_newbie(ui);
-        if self.users[ui as usize].stats.elv >= STAT_MAXELV {
+        let nivel_max = self.nivel_maximo();
+        self.reparar_elu(ui);
+        if self.users[ui as usize].stats.elv >= nivel_max {
             let st = &mut self.users[ui as usize].stats;
             st.exp = 0.0;
             st.elu = 0;
             return Ok(());
         }
         while self.users[ui as usize].stats.exp >= self.users[ui as usize].stats.elu as f64 {
-            if self.users[ui as usize].stats.elv >= STAT_MAXELV {
+            if self.users[ui as usize].stats.elv >= nivel_max {
                 let st = &mut self.users[ui as usize].stats;
                 st.exp = 0.0;
                 st.elu = 0;
+                // R-034: el VB6 sale sin dar los skillpoints ni mandar los stats. D-450: con la
+                // opción se sigue (skillpoints del tramo hasta el 50 y `UpdateUserStats`).
+                if self.opts.nivel_maximo_60 {
+                    break;
+                }
                 return Ok(());
             }
             // Statistics.UserLevelUp: sólo escribe logs\statistics.log (no portado, D-026).
             let pos = self.users[ui as usize].pos;
             self.play_wave_pc_area(ui, snd::NIVEL, pos.x, pos.y);
             self.write_console_msg(1, ui, "¡Has subido de nivel!", font::INFO);
+            // D-450: del 50 en adelante (con `nivel_maximo_60`) no se gana nada al subir, ni
+            // skillpoints: sólo la ventaja contra los de menor nivel en PvP.
+            let sin_bonificaciones = self.opts.nivel_maximo_60
+                && self.users[ui as usize].stats.elv >= NIVEL_TOPE_STATS;
             if self.users[ui as usize].stats.elv == 1 {
                 pts = 10;
-            } else {
+            } else if !sin_bonificaciones {
                 pts = add_i16(pts, 5)?;
             }
             {
                 let st = &mut self.users[ui as usize].stats;
                 st.elv = st.elv.checked_add(1).ok_or(VbError::Overflow)?;
                 st.exp -= st.elu as f64;
-                let (elu, reset) = nuevo_elu(st.elv, st.elu)?;
+                let (elu, reset) = nuevo_elu(st.elv, st.elu, nivel_max)?;
                 st.elu = elu;
                 if reset {
                     st.exp = 0.0;
                 }
+            }
+            if sin_bonificaciones {
+                let elv = self.users[ui as usize].stats.elv;
+                self.write_console_msg(
+                    1,
+                    ui,
+                    &format!(
+                        "Llegaste al nivel {elv}. Desde el 50 subir no da vida, maná, energía, golpe ni skillpoints: das y recibís un poco menos de daño contra los de menor nivel."
+                    ),
+                    font::INFO,
+                );
+                let t = {
+                    let u = &self.users[ui as usize];
+                    format!("{} paso a nivel {} (sin bonificaciones)", u.name, u.stats.elv)
+                };
+                self.log_desarrollo(&t);
+                self.actualizar_suma_niveles_elevados(ui)?;
+                continue;
             }
             if self.users[ui as usize].stats.elv > 50 {
                 self.write_console_msg(
@@ -419,10 +558,11 @@ impl World {
                 font::INFO,
             );
             {
+                let tope_exp = self.max_exp();
                 let st = &mut self.users[ui as usize].stats;
                 st.exp += 50.0;
-                if st.exp > MAXEXP {
-                    st.exp = MAXEXP;
+                if st.exp > tope_exp {
+                    st.exp = tope_exp;
                 }
             }
             self.write_console_msg(1, ui, "¡Has ganado 50 puntos de experiencia!", font::FIGHT);
@@ -484,15 +624,15 @@ mod tests {
     #[test]
     fn elu_por_nivel() {
         // Nivel 1 → 2 con ELU inicial 300: 300 * 1.4 = 420.
-        assert_eq!(nuevo_elu(2, 300).unwrap(), (420, false));
+        assert_eq!(nuevo_elu(2, 300, 50).unwrap(), (420, false));
         // 15: ×1.35. 1000 * 1.35 = 1350.
-        assert_eq!(nuevo_elu(15, 1000).unwrap(), (1350, false));
+        assert_eq!(nuevo_elu(15, 1000, 50).unwrap(), (1350, false));
         // 21..32: ×1.3; 33..40: ×1.225 (CLng banker's: 1000*1.225 = 1225 exacto).
-        assert_eq!(nuevo_elu(21, 1001).unwrap(), (1301, false)); // 1301.3
-        assert_eq!(nuevo_elu(33, 2).unwrap(), (2, false)); // 2.45 → 2
-        assert_eq!(nuevo_elu(50, 12345).unwrap(), (0, true));
-        assert_eq!(nuevo_elu(41, 10).unwrap(), (12, false)); // 12.5 → 12 (banker's)
-        assert_eq!(nuevo_elu(14, 5).unwrap(), (7, false)); // 7.0
+        assert_eq!(nuevo_elu(21, 1001, 50).unwrap(), (1301, false)); // 1301.3
+        assert_eq!(nuevo_elu(33, 2, 50).unwrap(), (2, false)); // 2.45 → 2
+        assert_eq!(nuevo_elu(50, 12345, 50).unwrap(), (0, true));
+        assert_eq!(nuevo_elu(41, 10, 50).unwrap(), (12, false)); // 12.5 → 12 (banker's)
+        assert_eq!(nuevo_elu(14, 5, 50).unwrap(), (7, false)); // 7.0
     }
 
     /// Modulo_UsUaRiOs.bas:403-446 con distribuciones de Balance.dat (S=25×4, E=20×5).

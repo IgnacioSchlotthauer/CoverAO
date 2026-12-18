@@ -37,7 +37,7 @@
 
 use crate::inv::distancia;
 use crate::npc::tipo_ai;
-use crate::send::{font, to_u8, SendTarget};
+use crate::send::{font, SendTarget};
 use crate::sociales::NO_HABILITADO;
 use crate::usuarios::{chat_over_head, VB_WHITE};
 use crate::world::World;
@@ -1134,7 +1134,7 @@ impl World {
             self.send_data(SendTarget::ToPCArea, ui, &ServerPacket::CreateFX { char_index: ci, fx, fx_loops: 0 });
         }
         if wav > 0 {
-            self.play_wave_pc_area(ui, crate::send::to_u8(wav as i32), pos.x, pos.y);
+            self.play_wave(SendTarget::ToPCArea, ui, wav as i32, pos.x, pos.y);
         }
         let m = format!(
             "Llamando a tu familiar... ({} segundos; moverte o recibir daño lo interrumpe)",
@@ -1397,7 +1397,7 @@ impl World {
     fn fx_hechizo_npc(&mut self, t: i16, sp: &Hechizo) {
         let (ci, p) = (self.npcs[t as usize].ch.char_index, self.npcs[t as usize].pos);
         if sp.wav > 0 {
-            self.send_data(SendTarget::ToNPCArea, t, &ServerPacket::PlayWave { wave: to_u8(sp.wav as i32), x: to_u8(p.x as i32), y: to_u8(p.y as i32) });
+            self.play_wave(SendTarget::ToNPCArea, t, sp.wav as i32, p.x, p.y);
         }
         if sp.fx_grh > 0 {
             self.send_data(SendTarget::ToNPCArea, t, &ServerPacket::CreateFX { char_index: ci, fx: sp.fx_grh, fx_loops: sp.loops as i16 });
@@ -1459,6 +1459,7 @@ impl World {
         let c = n.name.clone();
         let nombre = self.users[ui as usize].familiar.nombre.clone();
         self.msg_familiar(ui, &format!("{nombre} {verbo} a {c}."));
+        self.avisar_estado_npc(t);
         true
     }
 
@@ -1794,7 +1795,7 @@ impl World {
         }
         let p = self.users[tu as usize].pos;
         if sp.wav > 0 {
-            self.play_wave_pc_area(tu, crate::send::to_u8(sp.wav as i32), p.x, p.y);
+            self.play_wave(SendTarget::ToPCArea, tu, sp.wav as i32, p.x, p.y);
         }
         {
             let st = &mut self.users[ui as usize].stats;

@@ -3,3 +3,13 @@
 34=20566,20567,20568,20569 ; Escudo Silvestre
 35=24277,24278,24279,24280 ; Escudo Volcánico
 36=20886,20887,20888,20889 ; Escudo Celestial
+40=28122,28123,28124,28125 ; Broquel de Roble (D-447)
+41=28148,28149,28150,28151 ; Broquel de Fresno (D-447)
+42=28174,28175,28176,28177 ; Rodela de Mimbre Trenzado (D-447)
+43=28200,28201,28202,28203 ; Broquel Tachonado (D-447)
+44=28226,28227,28228,28229 ; Broquel de Corteza Élfica (D-447)
+45=28252,28253,28254,28255 ; Rodela del Trovador (D-447)
+46=28278,28279,28280,28281 ; Broquel de Ébano (D-447)
+47=28304,28305,28306,28307 ; Égida del Bosque (D-447)
+48=28330,28331,28332,28333 ; Égida de Madera Élfica (D-447)
+49=28356,28357,28358,28359 ; Égida del Árbol Ancestral (D-447)

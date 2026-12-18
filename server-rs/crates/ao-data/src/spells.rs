@@ -155,6 +155,10 @@ pub struct Hechizo {
     pub sube_tipo: u8,
     pub min_def: i16,
     pub max_def: i16,
+    /// D-453: `ResistenciaMagica`: resistencia mágica temporal (se resta del daño de los
+    /// hechizos, como la de los objetos "(RM +N)"; con `[compat] resistencia_magica`). El VB6
+    /// no la lee.
+    pub resistencia_magica: i16,
     /// D-426: `AutoLanzar` (V0.9 Declares.bas:765): se lanza sobre uno mismo apenas se elige,
     /// sin pedir objetivo (con `[compat] invisibilidad_arcana`). El VB6 no la lee.
     pub auto_lanzar: u8,
@@ -307,6 +311,7 @@ fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
     h.sube_tipo = byte("SubeTipo");
     h.min_def = int("MinDef");
     h.max_def = int("MaxDef");
+    h.resistencia_magica = int("ResistenciaMagica");
     h.auto_lanzar = byte("AutoLanzar");
     h.invisibilidad_arcana = byte("InvisibilidadArcana");
     h.reemplaza = leer

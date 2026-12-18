@@ -173,7 +173,7 @@ impl World {
         poder_evasion(
             self.skill_of(ui, skill::TACTICAS),
             self.agilidad(ui),
-            self.users[ui as usize].stats.elv,
+            self.nivel_formulas(ui),
             m.evasion,
         )
     }
@@ -188,7 +188,7 @@ impl World {
     fn poder_ataque_actual(&self, ui: i16) -> VbResult<(i32, u8)> {
         let m = self.mod_clase(ui)?;
         let arma = self.users[ui as usize].invent.weapon_eqp_obj_index;
-        let elv = self.users[ui as usize].stats.elv;
+        let elv = self.nivel_formulas(ui);
         let agi = self.agilidad(ui);
         Ok(if arma > 0 {
             if self.arrojadiza(arma) {
@@ -608,15 +608,7 @@ impl World {
             (n.flags.snd1, n.pos)
         };
         if snd1 > 0 {
-            self.send_data(
-                SendTarget::ToNPCArea,
-                ni,
-                &ServerPacket::PlayWave {
-                    wave: to_u8(snd1 as i32),
-                    x: to_u8(npos.x as i32),
-                    y: to_u8(npos.y as i32),
-                },
-            );
+            self.play_wave(SendTarget::ToNPCArea, ni, snd1 as i32, npos.x, npos.y);
         }
         if self.npc_impacto(ni, ui)? {
             let p = self.users[ui as usize].pos;
@@ -693,15 +685,7 @@ impl World {
 
     fn npc_wave(&mut self, ni: i16, wave: i32) {
         let p = self.npcs[ni as usize].pos;
-        self.send_data(
-            SendTarget::ToNPCArea,
-            ni,
-            &ServerPacket::PlayWave {
-                wave: to_u8(wave),
-                x: to_u8(p.x as i32),
-                y: to_u8(p.y as i32),
-            },
-        );
+        self.play_wave(SendTarget::ToNPCArea, ni, wave, p.x, p.y);
     }
 
     /// `NpcAtacaNpc` (SistemaCombate.bas:574).
@@ -787,10 +771,11 @@ impl World {
                     let p = self.users[ui as usize].pos;
                     self.obtener_exito(ui, expa, p.map, p.x, p.y)?;
                 } else {
+                    let tope_exp = self.max_exp();
                     let st = &mut self.users[ui as usize].stats;
                     st.exp += expa as f64;
-                    if st.exp > MAXEXP {
-                        st.exp = MAXEXP;
+                    if st.exp > tope_exp {
+                        st.exp = tope_exp;
                     }
                     self.write_console_msg(
                         2,
@@ -833,6 +818,7 @@ impl World {
                 n.flags.paralizado = 1;
                 n.flags.inmovilizado = 0;
                 n.contadores.paralisis = iv;
+                self.avisar_estado_npc(ni);
                 self.write_console_msg(
                     1,
                     ui,
@@ -1102,6 +1088,8 @@ impl World {
         if self.opts.hechizo_defensa && d != 0 {
             dano = (dano - d).max(1);
         }
+        // D-450: ventaja del de más nivel (por encima del 50) entre usuarios.
+        dano = self.dano_pvp_con_ventaja(atacante, victima, dano);
         let dano_i = long_to_int(dano)?;
         let aci = self.users[atacante as usize].ch.char_index;
         let vci = self.users[victima as usize].ch.char_index;
@@ -1509,10 +1497,11 @@ impl World {
             if self.users[ui as usize].party_index > 0 {
                 self.obtener_exito(ui, expa, pos.map, pos.x, pos.y)?;
             } else {
+                let tope_exp = self.max_exp();
                 let st = &mut self.users[ui as usize].stats;
                 st.exp += expa as f64;
-                if st.exp > MAXEXP {
-                    st.exp = MAXEXP;
+                if st.exp > tope_exp {
+                    st.exp = tope_exp;
                 }
                 self.write_console_msg(
                     2,
@@ -1713,7 +1702,7 @@ impl World {
             return false;
         }
         let u = &self.users[ui as usize];
-        let prob = self.skill_of(ui, skill::ARTES) as f64 * 0.2 + u.stats.elv as f64 * 0.66;
+        let prob = self.skill_of(ui, skill::ARTES) as f64 * 0.2 + self.nivel_formulas(ui) as f64 * 0.66;
         let tope = if u.clase == class::BARDO as i32 { 300 } else { 500 };
         (self.rng.random_number(1, tope) as f64) <= prob
     }
@@ -1774,6 +1763,7 @@ impl World {
         n.flags.inmovilizado = 0;
         n.contadores.paralisis = (ms / ai).clamp(1, i16::MAX as i32) as i16;
         n.flags.golpe_paraliza_hasta = ahora.wrapping_add(ms as u32 + 2000);
+        self.avisar_estado_npc(ni);
         self.write_console_msg(1, ui, "Tu golpe con nudillos ha paralizado a la criatura.", font::INFO);
     }
 

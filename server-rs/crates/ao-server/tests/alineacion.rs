@@ -1320,8 +1320,8 @@ fn morir_en_la_ciudad_propia_no_tira_el_inventario() {
 
 #[test]
 fn los_pasajes_valen_en_su_puerto() {
-    // 597 "Pase: Nix a Rinkel" (`Map=20`, lo vende el PirataNix 107, mapa 34);
-    // 722 "Pase: Banderbill a Rinkel" (lo vende el PirataBanderbill 106, mapa 61).
+    // 597 "Pase: Nix a Rinkel" (`Map=20`, lo vende el Pirata de Nix 107, mapa 34);
+    // 722 "Pase: Banderbill a Rinkel" (lo vende el Pirata de Banderbill 106, mapa 61).
     let mut s = Srv::nuevo("");
     let (c, ui) = s.pj(1, "Viajero");
     let pirata = s.npc(107, 34);
