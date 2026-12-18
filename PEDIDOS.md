@@ -84,6 +84,7 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-89 | Tiempo de parálisis sobre las criaturas | Mostrar sobre cada criatura paralizada o inmovilizada cuánto le queda | 🔄 |
 | P-90 | Chat y combate a la vez | Pestaña "Todo" que junte chat, combate y el resto en una sola vista (y que sea la de fábrica) | 🔄 |
 | P-91 | Demasiados mensajes en la consola | Revisar los mensajes repetitivos o innecesarios; agruparlos, acortarlos o dejar elegir cuáles ver | 🔄 |
+| P-92 | Pociones, hechizos y golpes más rápidos | Pociones cada 0,25 s (antes 0,3); hechizos 1,4 → 1,3 s y golpes 1,5 → 1,4 s; el cliente nuevo con los mismos tiempos | 🔄 |
 | P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
 
 ## Mundo
