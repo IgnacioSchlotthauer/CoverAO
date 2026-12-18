@@ -66,23 +66,25 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-70 | Hechizos nuevos comprados y usados no aparecen en la lista de hechizos | Reproducir con cada hechizo nuevo; revisar que el servidor los agregue y que el cliente los muestre | 🔄 hecho (D-446), sale con la próxima tanda |
 | P-71 | Los mercaderes de hechizos venden equipo de mago | Solo hechizos en las tiendas de magia; el equipo va al herrero o al sastre | 🔄 hecho (D-446), sale con la próxima tanda |
 | P-72 | Todos los objetos se ven en rojo (como si no fueran para mi clase o raza) | En tiendas, inventario y bóveda; rojo solo si de verdad no lo podés usar | 🔄 hecho (D-446, C-207), sale con la próxima tanda |
-| P-73 | Objetos nuevos que son copias de otros con otro color | Ej.: escudo de tortuga repetido N veces. Dibujos propios para cada objeto nuevo, con su estilo | 🔄 |
+| P-73 | Objetos nuevos que son copias de otros con otro color | Ej.: escudo de tortuga repetido N veces. Dibujos propios para cada objeto nuevo, con su estilo | 🔄 hecho (D-447), sale con la próxima tanda |
 | P-74 | Ver los sets en capturas | Mandadas el 18/12 | ✅ |
-| P-76 | Sonidos sin repetir | Paquete de sonido ampliado para el cliente nuevo (más de 255); sonido propio para cada hechizo y criatura que hoy repite, salvo casos puntuales | 🔄 |
-| P-77 | Administración | Panel de estado del servidor, botón "publicar" en los editores, editor de personajes guardados | 🔄 |
-| P-78 | Niveles 51 a 60 e inframundo 50–60 | Nivel máximo 60. Del 51 al 60 no se suben stats (vida, maná, golpe…); en cambio, contra alguien de menor nivel tenés un extra muy leve de daño y defensa por cada nivel de diferencia. Criaturas del inframundo escalonadas de 50 a 60 | 🔄 |
-| P-79 | Puertos y mercaderes mal configurados | Cartel y pirata de Orac como los demás; revisar en todos los mapas piratas con destinos equivocados y mercaderes con nombres erróneos | 🔄 |
+| P-76 | Sonidos sin repetir | Paquete de sonido ampliado para el cliente nuevo (más de 255); sonido propio para cada hechizo y criatura que hoy repite, salvo casos puntuales | 🔄 hecho (D-448), sale con la próxima tanda |
+| P-77 | Administración | Panel de estado del servidor, botón "publicar" en los editores, editor de personajes guardados | 🔄 hecho (D-449), sale con la próxima tanda |
+| P-78 | Niveles 51 a 60 e inframundo 50–60 | Nivel máximo 60. Del 51 al 60 no se suben stats (vida, maná, golpe…); en cambio, contra alguien de menor nivel tenés un extra muy leve de daño y defensa por cada nivel de diferencia. Criaturas del inframundo escalonadas de 50 a 60 | 🔄 hecho (D-450), sale con la próxima tanda |
+| P-79 | Puertos y mercaderes mal configurados | Cartel y pirata de Orac como los demás; revisar en todos los mapas piratas con destinos equivocados y mercaderes con nombres erróneos || 🔄 hecho (D-451), sale con la próxima tanda |
 | P-80 | Propuesta de rangos de facción | Tabla de rangos, muertes de la facción enemiga, nivel y recompensas, para que el dueño la ajuste | 🔄 propuesta lista en docs-migracion/PROPUESTA-FACCIONES.md, esperando revisión |
 | P-81 | Plan del modo Battlemap (PvP a nivel máximo) | Personajes aparte creados directo en nivel máximo con equipo de tienda; mapas de PvP donde matar da monedas para comprar equipo Sacro; estadísticas (quién mató más, rachas, ranking) y lo que haga falta. Primero el plan para revisar | 🔄 plan listo en docs-migracion/PLAN-BATTLEMAP.md, esperando revisión |
 | P-82 | Puerta cerrada con alguien parado en ella | No se puede cerrar una puerta si hay alguien en sus baldosas (en el VB6 sí, y el que quedaba adentro salía igual) | 🔄 hecho (D-452), sale con la próxima tanda |
+| P-86 | Macros de pociones dejan de andar al terminarse la pila | Usar otra casilla con el mismo objeto sin reasignar el macro | 🔄 hecho (C-209), sale con la próxima tanda |
+| P-87 | ¿Báculo del mago contra dragones? | Hoy no hay: solo la Espada Matadragones. Propuesta: Báculo Matadragones (hechizos x1,5 contra dragones) | ⏸️ |
 | P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
 
 ## Mundo
 
 | # | Pedido | Tareas | Estado |
 |---|---|---|---|
-| P-50 | Inframundo todo de nivel 50–55 | Pasa a 50–60 (ver P-78) | 🔄 |
-| P-51 | Cartel y pirata del puerto de Orac | Igual que los otros puertos (ver P-79) | 🔄 |
+| P-50 | Inframundo todo de nivel 50–55 | Pasa a 50–60 (ver P-78) | 🔄 hecho (D-450), sale con la próxima tanda |
+| P-51 | Cartel y pirata del puerto de Orac | Igual que los otros puertos (ver P-79) || 🔄 hecho (D-451), sale con la próxima tanda |
 
 ## Otros
 
