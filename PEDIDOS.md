@@ -87,7 +87,7 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-92 | Pociones, hechizos y golpes más rápidos | Pociones cada 0,25 s (antes 0,3); hechizos 1,4 → 1,3 s y golpes 1,5 → 1,4 s; el cliente nuevo con los mismos tiempos | ⬜ para la semana que viene, junto con P-93 (el agente quedó cortado por el límite de uso) |
 | P-93 | Tiempos distintos por clase | El dueño: "El mago creo que suele tener 1.025, dependiendo la clase y varían muy poco". Multiplicador leve por clase para golpe y hechizo (mago ~1,025), detrás de una opción `[compat]` | ⬜ para la semana que viene |
 | P-94 | Escudo ancestral visto de espaldas | Mirando hacia arriba (de espaldas) el escudo se dibuja tapando la espalda; tiene que quedar detrás del cuerpo o al costado como los demás escudos | ⬜ para la semana que viene |
-| P-95 | Arcos que en la mano se ven como espada | Algunos arcos con dibujo nuevo (D-447 o los sets temáticos) muestran en el personaje la animación de una espada. Revisar cada arco (ObjType arma con proyectil) y que use una animación de arco | ⬜ para la semana que viene |
+| P-95 | Arcos y flechas que se ven como espada; íconos que no se entienden | Algunos arcos con dibujo nuevo (D-447 o los sets temáticos) muestran en el personaje la animación de una espada, y algunas flechas tienen ícono de espada. El Báculo Exorcista y la Ballesta Pesada tienen íconos que no se entienden. Revisar todos los arcos, ballestas, flechas y báculos con dibujo nuevo: ícono acorde y animación de arco o de báculo en la mano | ⬜ para la semana que viene |
 | P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
 
 ## Mundo
