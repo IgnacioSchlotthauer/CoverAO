@@ -59,6 +59,17 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-45 | Sin huecos de equipo en ninguna clase | Guerrero sin arma después del 42/43 y todos los casos parecidos: arma, armadura, casco/gorro y escudo cada 3–5 niveles hasta el nivel máximo | ✅  (desplegado 4e5452e) |
 | P-46 | Armas contra dragones y jefes | Matadragones, Cazademonios y otras: mucho más daño contra su familia de criaturas y menos contra el resto; báculos que potencian hechizos contra esa familia; cómo se consiguen | ✅  (desplegado 4e5452e) |
 
+## Errores reportados el 18/12
+
+| # | Pedido | Tareas | Estado |
+|---|---|---|---|
+| P-70 | Hechizos nuevos comprados y usados no aparecen en la lista de hechizos | Reproducir con cada hechizo nuevo; revisar que el servidor los agregue y que el cliente los muestre | 🔄 |
+| P-71 | Los mercaderes de hechizos venden equipo de mago | Solo hechizos en las tiendas de magia; el equipo va al herrero o al sastre | 🔄 |
+| P-72 | Todos los objetos se ven en rojo (como si no fueran para mi clase o raza) | En tiendas, inventario y bóveda; rojo solo si de verdad no lo podés usar | 🔄 |
+| P-73 | Objetos nuevos que son copias de otros con otro color | Ej.: escudo de tortuga repetido N veces. Dibujos propios para cada objeto nuevo, con su estilo | 🔄 |
+| P-74 | Ver los sets en capturas | Mandadas el 18/12 | ✅ |
+| P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
+
 ## Mundo
 
 | # | Pedido | Tareas | Estado |
