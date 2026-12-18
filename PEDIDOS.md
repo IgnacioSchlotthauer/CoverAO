@@ -75,9 +75,13 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-80 | Propuesta de rangos de facción | Tabla de rangos, muertes de la facción enemiga, nivel y recompensas, para que el dueño la ajuste | 🔄 propuesta lista en docs-migracion/PROPUESTA-FACCIONES.md, esperando revisión |
 | P-81 | Plan del modo Battlemap (PvP a nivel máximo) | Personajes aparte creados directo en nivel máximo con equipo de tienda; mapas de PvP donde matar da monedas para comprar equipo Sacro; estadísticas (quién mató más, rachas, ranking) y lo que haga falta. Primero el plan para revisar | 🔄 plan listo en docs-migracion/PLAN-BATTLEMAP.md, esperando revisión |
 | P-82 | Puerta cerrada con alguien parado en ella | No se puede cerrar una puerta si hay alguien en sus baldosas (en el VB6 sí, y el que quedaba adentro salía igual) | 🔄 hecho (D-452), sale con la próxima tanda |
+| P-83 | Tope de atributos en hechizos igual que en pociones | Celeridad, Fuerza y los de Paladín topean en el doble del valor base (como las pociones, máx. 35) | 🔄 hecho (D-453), sale con la próxima tanda |
+| P-84 | Paladín: Prevención del mal con defensa y resistencia | Sin agilidad; defensa +15 y resistencia mágica +10 mientras dura | 🔄 hecho (D-453), sale con la próxima tanda |
+| P-85 | Vendedor de caballos con túnicas y gorros | Eran casillas viejas de la tienda grande anterior en el cliente nuevo | 🔄 hecho (C-208), sale con la próxima tanda |
 | P-86 | Macros de pociones dejan de andar al terminarse la pila | Usar otra casilla con el mismo objeto sin reasignar el macro | 🔄 hecho (C-209), sale con la próxima tanda |
 | P-87 | ¿Báculo del mago contra dragones? | Hoy no hay: solo la Espada Matadragones. Propuesta: Báculo Matadragones (hechizos x1,5 contra dragones) | ⏸️ |
 | P-88 | Textos de golpes, daño y hechizos con animación | Que aparezcan suave, subiendo desde abajo, en vez de aparecer de golpe (daño, golpes, palabras mágicas, avisos sobre la cabeza) | 🔄 |
+| P-89 | Tiempo de parálisis sobre las criaturas | Mostrar sobre cada criatura paralizada o inmovilizada cuánto le queda | 🔄 |
 | P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
 
 ## Mundo
