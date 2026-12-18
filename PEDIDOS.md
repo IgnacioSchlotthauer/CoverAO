@@ -82,6 +82,8 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-87 | ¿Báculo del mago contra dragones? | Hoy no hay: solo la Espada Matadragones. Propuesta: Báculo Matadragones (hechizos x1,5 contra dragones) | ⏸️ |
 | P-88 | Textos de golpes, daño y hechizos con animación | Que aparezcan suave, subiendo desde abajo, en vez de aparecer de golpe (daño, golpes, palabras mágicas, avisos sobre la cabeza) | 🔄 |
 | P-89 | Tiempo de parálisis sobre las criaturas | Mostrar sobre cada criatura paralizada o inmovilizada cuánto le queda | 🔄 |
+| P-90 | Chat y combate a la vez | Pestaña "Todo" que junte chat, combate y el resto en una sola vista (y que sea la de fábrica) | 🔄 |
+| P-91 | Demasiados mensajes en la consola | Revisar los mensajes repetitivos o innecesarios; agruparlos, acortarlos o dejar elegir cuáles ver | 🔄 |
 | P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
 
 ## Mundo
