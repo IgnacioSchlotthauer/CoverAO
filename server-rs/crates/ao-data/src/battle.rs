@@ -7,6 +7,7 @@
 
 use crate::consts::{class, race, trigger};
 use crate::maps::NpcSpawn;
+use crate::misc::MotdLine;
 use crate::objs::ObjDb;
 use crate::paths::DataPaths;
 use crate::world::GameData;
@@ -93,6 +94,8 @@ pub struct BattleDat {
     pub recompra_pct: i32,
     /// Precio en monedas de cada pieza vendible.
     pub precios: BTreeMap<i16, i32>,
+    /// Lo que se lee al entrar, en vez de `Motd.ini`.
+    pub bienvenida: Vec<MotdLine>,
     kit: BTreeMap<String, Vec<i16>>,
     hechizos: BTreeMap<String, Vec<i16>>,
     tipos_npc: BTreeMap<i16, TipoNpcBattle>,
@@ -288,6 +291,11 @@ impl BattleDat {
             }
         }
         let d = Self {
+            bienvenida: l
+                .sec("BIENVENIDA")?
+                .iter()
+                .map(|(_, v)| MotdLine { texto: v.clone(), formato: String::new() })
+                .collect(),
             base_mapa: l.num("MAPAS", "Base")?,
             base_nombre: l.txt("MAPAS", "BaseNombre")?.to_string(),
             base_x: l.num("BASE", "X")?,
@@ -373,6 +381,10 @@ impl BattleDat {
         }
         data.npcs_dat = Some(self.npcs(paths).map_err(|e| format!("NPCs.dat: {e}"))?);
         self.poner_precios(&mut data.objs);
+        // Si un GM cambió el mensaje en el battle quedó en su carpeta de guardado: vale ese.
+        if !paths.save("Dat/Motd.ini").is_file() {
+            data.motd = self.bienvenida.clone();
+        }
         for m in data.maps.iter_mut() {
             m.npc_spawns.clear();
         }

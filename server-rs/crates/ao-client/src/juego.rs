@@ -1256,7 +1256,7 @@ impl App {
                     format!("Clase: {}", nombre_clase(class)),
                     format!("Género: {}", if gender == 1 { "Hombre" } else { "Mujer" }),
                     format!("Nivel: {level}"),
-                    format!("Oro: {gold}"),
+                    format!("{}: {gold}", self.battle.moneda()),
                     format!("Banco: {bank}"),
                     format!("Reputación: {reputation}"),
                     format!("Clan: {current_guild}"),

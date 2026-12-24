@@ -408,6 +408,8 @@ fn se_entra_con_la_cuenta_del_mundo() {
 
     let l = s.crear(c, "Anita", "ana", class::MAGO, race::ELFO, 2);
     assert!(l.p.contains(&ServerPacket::Logged), "con el nombre de su personaje del mundo: {l:?}");
+    let bienvenida = |p: &ServerPacket| matches!(p, ServerPacket::GuildChat { chat } if chat.starts_with("Bienvenido al Battle de "));
+    assert!(l.p.iter().any(bienvenida), "el mensaje de entrada no es el del mundo");
     s.salir(c);
     let c = s.cliente("10.0.0.1");
     let l = s.entrar_cuenta(c, "ANA", "Clave1");

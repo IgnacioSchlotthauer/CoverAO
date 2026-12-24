@@ -1138,7 +1138,12 @@ impl App {
         if let Some(mut r) = self.red.take() {
             r.cerrar();
         }
-        let dir = self.cfg.direccion();
+        // C-220: las cuentas se crean y se recuperan siempre en el mundo.
+        let dir = match accion {
+            AlConectar::CrearCuenta { .. } | AlConectar::Recuperar(_) => self.cfg.direccion_mundo(),
+            _ => self.cfg.direccion(),
+        };
+        self.battle = Default::default();
         crate::registro::info(&format!("conectando a {dir}"));
         self.red = Some(Red::conectar(&dir));
         self.al_conectar = accion;

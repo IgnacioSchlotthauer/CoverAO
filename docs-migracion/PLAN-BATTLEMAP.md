@@ -550,10 +550,13 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
   `monedas.rs` y la integración pasan. → D-487.
 - [x] 1.7 Tienda de Sacro por monedas con precios de `[PRECIOS]` y recompra al 25 %. (S)
   *Hecho cuando*: se compra un Sacro IV con monedas y se recompra. → D-488.
-- [ ] 1.8 Cliente: selector Mundo/Battle, creación sin dados, "monedas", barra de batalla y avisos
+- [x] 1.8 Cliente: selector Mundo/Battle, creación sin dados, "monedas", barra de batalla y avisos
   de muertes. (M) *Hecho cuando*: se juega la fase entera desde el cliente nuevo.
+  → D-489, C-220 a C-223.
 - [ ] 1.9 MIGRATION_LOG, guía corta para jugadores, prueba con 2–3 personas. *Hecho cuando*: el
   dueño lo probó.
+  → Registro (D-480 a D-489, C-220 a C-223) y guía ([GUIA-BATTLE.md](GUIA-BATTLE.md)) hechos; falta la
+  prueba con gente.
 
 **Fase 2 — Estadísticas, ranking y moderación**
 

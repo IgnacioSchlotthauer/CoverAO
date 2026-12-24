@@ -10,6 +10,12 @@ BaseNombre=Base de batalla
 Coliseo=118
 ColiseoNombre=Coliseo
 
+[BIENVENIDA]
+' Lo que se lee al entrar, en vez de Motd.ini. Como ahí: texto~R~G~B~negrita~cursiva.
+L1=Bienvenido al Battle de {JUEGO}: todos al nivel máximo y con el mismo equipo de arranque.~255~255~0~1~0
+L2=Matá en el Coliseo para ganar monedas y gastalas en los intendentes de la base. Al morir no perdés nada.~0~255~255~0~0
+L3=/BATALLA: entrar al Coliseo. /BASE: volver. /GLOBAL: hablarles a todos. /GM: pedir ayuda.~255~255~255~0~0
+
 [BASE]
 ' Dónde se aparece y los NPCs que se ponen al arrancar (número-x-y; definidos más abajo).
 X=72

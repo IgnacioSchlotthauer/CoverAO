@@ -6077,3 +6077,44 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
 - `/RELOADOBJ` y `/RELOADNPCS` de un GM vuelven a poner los precios y los NPCs del battle.
 - Pruebas: `comprar_y_recomprar` (la pieza de nivel 50 de 2.800 monedas) y
   `lo_que_se_vende_le_sirve_a_alguien` (las 160 piezas).
+
+## D-489 — Battlemap 1.8: mensaje de entrada propio
+
+- `Battle.dat` tiene una sección `[BIENVENIDA]` con lo que se lee al entrar, en el formato de
+  `Motd.ini`. El del mundo hablaba de misiones, torneos y correo, que en el battle no existen. Si un GM
+  cambia el mensaje desde el juego, vale el suyo (`Dat/Motd.ini` de la carpeta del battle).
+- `/AYUDA` sigue mostrando la lista del mundo; lo que no va contesta "Eso no está disponible en el
+  Battle."
+
+## C-220 — Entrada: selector Mundo / Battle
+
+- En la caja "Servidor" hay dos botones, **Mundo** y **Battle**, con el estado, la dirección y el
+  puerto del elegido. En `coverao.toml`, `[servidor] puerto_battle` (7667) y `battle` (cuál quedó
+  elegido); un archivo de antes sigue en el Mundo.
+- Crear y recuperar cuentas, y las actualizaciones, van siempre al Mundo aunque esté elegido el Battle.
+- En la cuenta del battle, "Personajes de batalla" y **Cambiar de mundo** en el lugar de "Cambiar
+  contraseña" (que se hace desde el Mundo): desconecta y vuelve a la entrada con el Mundo elegido.
+- Que el servidor sea el battle lo dice él (`PaqueteExtra::ModoBattle`): sin ese aviso no cambia nada
+  de lo que sigue.
+
+## C-221 — Creación del personaje de batalla
+
+- Nombre, clase (las 12 de pelea), raza, género y cabeza. Los atributos se muestran fijos en 18 más lo
+  de la raza, y en el lugar de las skills está explicado cómo nace. Sin familiar ni ciudad.
+
+## C-222 — Barra de batalla, avisos de muertes y "monedas"
+
+- Arriba al medio de la vista: monedas, racha, a cuántos mataste y cuántas veces te mataron. Arriba a la
+  derecha, las últimas 5 muertes durante 6 segundos ("Ana mató a Beto +24"): en amarillo las tuyas y en
+  rojo cuando el muerto sos vos.
+- "Monedas" en vez de "Oro" en el panel, la bóveda y la ventana de datos. La bolsa no tira monedas y la
+  ayuda de los objetos muestra el precio del battle y no el del mundo.
+- Al estar muerto dice que se vuelve solo a la base.
+- La guía de clase (`/GUIA`) sigue mostrando los precios del mundo.
+
+## C-223 — Comandos `/BATALLA` y `/BASE`
+
+- Se mandan sólo conectado al battle; en el Mundo siguen siendo comandos desconocidos.
+- Probado con el cliente de verdad (dos copias en Xvfb contra un mundo y un battle locales): crear la
+  cuenta con el Battle elegido, crear los personajes, entrar al Coliseo, matar, cobrar, morir y volver,
+  mirar la tienda, salir, cambiar de mundo y entrar al Mundo. Capturas en `docs-migracion/battlemap/`.

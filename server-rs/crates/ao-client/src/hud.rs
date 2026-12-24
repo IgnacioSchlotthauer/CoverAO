@@ -866,8 +866,10 @@ impl App {
                 );
             }
         }
+        // C-222: barra de batalla y avisos de muertes.
+        let alto_battle = self.dibujar_battle(vista);
         // Estados sobre la vista.
-        let mut y = vista.y + 4.0;
+        let mut y = vista.y + 4.0 + alto_battle;
         let estados = [
             (self.user.meditando, "Meditando"),
             (self.user.descansando, "Descansando"),
@@ -908,7 +910,11 @@ impl App {
         }
         if self.user.muerto() {
             self.ui.texto_contorno(
-                "Estás muerto. Hacé doble clic en un sacerdote para resucitar (o usá la runa).",
+                if self.battle.activo {
+                    "Estás muerto. En unos segundos volvés solo a la base, con todas tus cosas."
+                } else {
+                    "Estás muerto. Hacé doble clic en un sacerdote para resucitar (o usá la runa)."
+                },
                 vista.x + 6.0,
                 vista.y + vista.h - 22.0,
                 13.0,
@@ -1322,7 +1328,7 @@ impl App {
         }
         let oro = u.oro;
         self.ui.texto_ex(
-            &format!("Oro: {oro}"),
+            &format!("{}: {oro}", self.battle.moneda()),
             x0,
             424.0,
             13.0,
@@ -1330,8 +1336,10 @@ impl App {
             true,
         );
         let zona_oro = r(x0 - 2.0, 420.0, 110.0, 20.0);
-        self.ui.ayuda_si(zona_oro, "Click para tirar oro al piso");
-        if oro > 0 && self.zona(zona_oro) {
+        if !self.battle.activo {
+            self.ui.ayuda_si(zona_oro, "Click para tirar oro al piso");
+        }
+        if oro > 0 && !self.battle.activo && self.zona(zona_oro) {
             self.v.cantidad = Some((Cantidad::TirarOro, oro.to_string()));
         }
         let fc = |v: u8| {

@@ -683,8 +683,7 @@ impl App {
         self.ui.ayuda_si(refrescar, "Comprobar el servidor ahora");
         self.sonda.atender(&dir, get_time(), forzar);
         let x = a.x + 10.0;
-        self.ui
-            .texto_titulo(NOMBRE_JUEGO, a.x + a.w / 2.0, a.y + 7.0, 17.0, ui::M_TITULO);
+        self.selector_de_servidor(r(a.x, a.y + 5.0, a.w, 21.0));
         let (punto, texto) = match &self.sonda.estado {
             Some(crate::sonda::Estado::EnLinea(ms)) => (
                 Color::new(0.35, 0.95, 0.35, 1.0),
@@ -714,7 +713,7 @@ impl App {
         );
 
         let mut ip = self.cfg.servidor.ip.clone();
-        let mut puerto = self.cfg.servidor.puerto.to_string();
+        let mut puerto = self.cfg.servidor.puerto_elegido().to_string();
         self.ui
             .texto("Dirección", x, a.y + 59.0, 11.0, ui::M_APAGADO);
         let caja_ip = r(x, a.y + 73.0, a.w - 20.0, 20.0);
@@ -750,7 +749,7 @@ impl App {
             self.cfg.servidor.ip = ip.trim().to_string();
         }
         if let Ok(p) = puerto.parse::<u16>() {
-            self.cfg.servidor.puerto = p;
+            *self.cfg.servidor.puerto_elegido() = p;
         }
         // "Por defecto" como un vínculo.
         let t = "Por defecto";
@@ -768,7 +767,10 @@ impl App {
             .ayuda_si(l, &format!("Volver al servidor oficial de {NOMBRE_JUEGO}"));
         if encima && self.ui.click && !self.ui.click_usado {
             self.ui.click_usado = true;
-            self.cfg.servidor = Default::default();
+            self.cfg.servidor = crate::config::Servidor {
+                battle: self.cfg.servidor.battle,
+                ..Default::default()
+            };
         }
     }
 
@@ -835,13 +837,14 @@ impl App {
             true,
         );
         y += 22.0;
-        let lineas = [
+        let del_mundo = [
             "Si no tenés cuenta, tocá \"¿No tenés una cuenta?\" y creala.",
             "Con la cuenta podés tener hasta 10 personajes.",
             "Flechas para caminar, Control para atacar, Enter para hablar.",
             "F1 a F11: macros · 1 a 0: barra de atajos · F5: opciones.",
             "Alt+Enter: pantalla completa.",
         ];
+        let lineas = if self.cfg.servidor.battle { crate::battle::NOTICIAS } else { del_mundo };
         for l in lineas {
             if y > n.y + n.h - 52.0 {
                 break;
@@ -1196,7 +1199,11 @@ impl App {
                 None => self.mensaje("Elegí el personaje que querés borrar."),
             }
         }
-        if self.boton_arte(
+        if self.battle.activo {
+            if self.cuenta_battle() {
+                return;
+            }
+        } else if self.boton_arte(
             r(410.0, 139.0, 117.0, 41.0),
             "acccambiarover.jpg",
             "acccambiardown.jpg",
@@ -1297,8 +1304,12 @@ impl App {
         );
         c.nombre = nombre;
 
+        let battle = self.battle.activo;
         let d = self.selector(r(58.0, 166.0, 137.0, 21.0), CLASES[c.clase]);
         c.cambiar_clase(d);
+        while battle && !crate::battle::clase_de_pelea(c.clase) {
+            c.cambiar_clase(if d < 0 { -1 } else { 1 });
+        }
         let d = self.selector(
             r(58.0, 210.0, 137.0, 21.0),
             if c.genero == 0 { "Hombre" } else { "Mujer" },
@@ -1327,7 +1338,12 @@ impl App {
             self.grh_ui(g, 125.5 - w / 2.0, 315.5 - h / 2.0 - 4.0, w, h, WHITE);
         }
         // Atributos.
-        let libres = c.puntos_atributos();
+        if battle {
+            // Fijos: 18 en todo, más lo de la raza.
+            c.atributos = [18; 5];
+            c.skills = [0; NUM_SKILLS];
+        }
+        let libres = if battle { 0 } else { c.puntos_atributos() };
         let datos = self.datos_juego();
         let mods = mod_raza(datos.as_deref(), c.raza);
         for i in 0..5 {
@@ -1346,7 +1362,7 @@ impl App {
             if self.zona(r(181.0, y - 4.0, 13.0, 9.0)) && c.atributos[i] < 18 && libres > 0 {
                 c.atributos[i] += 1;
             }
-            if self.zona(r(181.0, y + 6.0, 13.0, 9.0)) && c.atributos[i] > 6 {
+            if self.zona(r(181.0, y + 6.0, 13.0, 9.0)) && c.atributos[i] > 6 && !battle {
                 c.atributos[i] -= 1;
             }
         }
@@ -1359,7 +1375,7 @@ impl App {
             true,
         );
         // Skills.
-        let libres = c.puntos_skills();
+        let libres = if battle { 0 } else { c.puntos_skills() };
         for i in 0..NUM_SKILLS {
             let (x, fila) = if i < 14 { (354.0, i) } else { (491.0, i - 14) };
             let y = [
@@ -1371,7 +1387,7 @@ impl App {
             if self.zona(r(x + 17.0, y - 4.0, 13.0, 9.0)) && libres > 0 {
                 c.skills[i] += 1;
             }
-            if self.zona(r(x + 17.0, y + 6.0, 13.0, 9.0)) && c.skills[i] > 0 {
+            if self.zona(r(x + 17.0, y + 6.0, 13.0, 9.0)) && c.skills[i] > 0 && !battle {
                 c.skills[i] -= 1;
             }
         }
@@ -1385,14 +1401,22 @@ impl App {
         );
         // Hogar. El bando ("Sagrada Orden · Ciudadano") va arriba de la vista previa: debajo del
         // selector no había lugar y pisaba el borde de la caja (C-195).
-        let (_, ciudad, bando, (cr, cg, cb)) = HOGARES[c.hogar.min(HOGARES.len() - 1)];
-        let d = self.selector(r(568.0, 240.0, 188.0, 19.0), ciudad);
-        c.hogar = ((c.hogar as i32 + d).rem_euclid(HOGARES.len() as i32)) as usize;
+        let (_, ciudad, mut bando, (mut cr, mut cg, mut cb)) = HOGARES[c.hogar.min(HOGARES.len() - 1)];
+        if battle {
+            self.creacion_battle();
+            bando = "Personaje de batalla";
+            (cr, cg, cb) = (242, 204, 122);
+        } else {
+            let d = self.selector(r(568.0, 240.0, 188.0, 19.0), ciudad);
+            c.hogar = ((c.hogar as i32 + d).rem_euclid(HOGARES.len() as i32)) as usize;
+        }
         // "Mascota o familiar" (C-195): los controles del `frmCrearPersonaje` dibujados en el
         // fondo (`txtNombreMascota`, la lista de clases de mascota y `picFamiliar`) sirven para
         // elegir la criatura y su nombre, que se mandan al crear (`FamiliarInicial`). Las clases
         // sin familiar muestran `mascotanodisp.jpg` (`imgNoDisp`).
-        self.caja_familiar(&mut c);
+        if !battle {
+            self.caja_familiar(&mut c);
+        }
         // Vista previa.
         let caja = r(565.0, 284.0, 189.0, 238.0);
         self.ui.rect(caja, Color::new(0.0, 0.0, 0.0, 0.4));
@@ -1446,7 +1470,11 @@ impl App {
         }
         // Ayuda.
         self.ui.texto(
-            "Repartí 10 puntos de skills y 40 de atributos (máximo 18 cada uno).",
+            if battle {
+                "Elegí nombre, clase, raza, género y cabeza: el resto es igual para todos."
+            } else {
+                "Repartí 10 puntos de skills y 40 de atributos (máximo 18 cada uno)."
+            },
             180.0,
             556.0,
             12.0,
@@ -1649,7 +1677,9 @@ impl App {
             self.mensaje("Nombre inválido: usá sólo letras (sin acentos ni ñ) y espacios.");
             return;
         }
-        if c.puntos_skills() > 0 {
+        // C-221: en el battle no se reparte nada, los números los pone el servidor.
+        let battle = self.battle.activo;
+        if c.puntos_skills() > 0 && !battle {
             self.mensaje(format!(
                 "Te quedan {} puntos de skills por repartir: usá las flechitas al lado de cada skill.",
                 c.puntos_skills()
@@ -1665,7 +1695,7 @@ impl App {
             ));
             return;
         }
-        if !atributos_validos(&c.atributos) {
+        if !atributos_validos(&c.atributos) && !battle {
             self.mensaje("Atributos inválidos: cada uno va de 6 a 18 y se reparten 40 puntos.");
             return;
         }
@@ -1683,7 +1713,7 @@ impl App {
         self.ya_dio_consejo = false;
         self.consola.clear();
         // C-195: el familiar elegido va justo antes (el servidor lo guarda al crear).
-        if let Some((tipo, nombre)) = c.familiar_a_enviar() {
+        if let Some((tipo, nombre)) = c.familiar_a_enviar().filter(|_| !battle) {
             self.enviar_extra(ao_protocol::PaqueteExtraCliente::FamiliarInicial { tipo, nombre });
         }
         self.enviar(ClientPacket::LoginNewChar {

@@ -29,7 +29,7 @@ pub async fn al_iniciar(cfg: &Config) -> Option<String> {
             return None;
         }
     }
-    let mut opc = match ao_update::Opciones::para_este_ejecutable(cfg.direccion()) {
+    let mut opc = match ao_update::Opciones::para_este_ejecutable(cfg.direccion_mundo()) {
         Ok(o) => o,
         Err(e) => {
             registro::error(&format!("actualizaciones: {e}"));
