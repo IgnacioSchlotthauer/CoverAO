@@ -5866,3 +5866,19 @@ personaje, y el juego sólo los sube a la placa de video, uno por cuadro como mu
 después de entrar y después no se carga ninguno. Las texturas se liberan al cambiar de mapa con más
 de 1000 gráficos cargados (antes 1500), porque ahora se llega antes. Responde también a P-75
 (precargar): sólo el mapa en el que se está, no todos.
+
+## D-462 — Un cartel con el nivel recomendado en cada entrada a un dungeon (M-50, P-101)
+
+De 40 entradas (dungeons, portales a la Isla Shilian, a las Ruinas del Destino y al Newbie Dungeon)
+sólo 5 tenían cartel, y ninguno decía para qué nivel era.
+
+- `obj.dat`: OBJ1938–1961, `ObjType=8` con el gráfico 960 de los carteles de camino. Los niveles salen
+  de `MUNDO-INVENTARIO.md`. A los originales de Marabel, Gaugin, Mina de Oro, Cristal, Veriil y Zero
+  se les agregó sólo "Nivel recomendado: …" al final. El de Dungeon Zero (OBJ860) existía pero no
+  estaba puesto en ningún mapa: va en la Tundra Zero 201 (50, 54).
+- Mapas: 29 en `datos-editados/Maps` (sólo cambia la lista de objetos). Uno por cada boca, al costado
+  del paso, sin bloquear la casilla y elegido con el mapa dibujado para que no lo tape un árbol.
+- El cartel original del Newbie Dungeon (OBJ225) no se repite en las ciudades: es enorme y dice "zona
+  segura controlada por el imperio" (hay portales en ciudades de la República y neutrales).
+- `tools/carteles_entradas.py` (se puede volver a correr). Prueba:
+  `mundo::las_entradas_a_dungeons_tienen_cartel_con_nivel`.

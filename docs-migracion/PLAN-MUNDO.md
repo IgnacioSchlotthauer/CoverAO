@@ -291,9 +291,9 @@ manda sin cambiarle el aspecto (ver `ao-publicar mapas_cliente.rs`).
 
 ### Fase 3 — conexiones
 
-- [ ] **M-50** *Pendiente (necesita `obj.dat`):* el único cartel (OBJ13) tiene un texto fijo
-  ("Herrería"); un cartel por entrada necesita objetos nuevos con su `Texto`. Coordinarlo con quien
-  edita `obj.dat` y después poner los carteles en las entradas nuevas (268, 181, 768, Catacumbas).
+- [x] **M-50** Un cartel en cada entrada a un dungeon (y en los portales a la Isla Shilian, a las
+  Ruinas del Destino y al Newbie Dungeon) con el nombre y el nivel recomendado (D-462, objetos
+  1938–1961, `tools/carteles_entradas.py`). *Hecho:* `mundo::las_entradas_a_dungeons_tienen_cartel_con_nivel`.
 - [x] **M-52** Pirata en el Puerto de Orac 181 (36,44), con pasajes a los otros 9 puertos y de
   ellos a Orac; cartel "Puerto de X" que se lee al lado de cada pirata (D-451).
 - [x] **M-54** Ruinas del Destino 839: alrededor del portal a la Isla Shilian, (45,47) → Banderbill

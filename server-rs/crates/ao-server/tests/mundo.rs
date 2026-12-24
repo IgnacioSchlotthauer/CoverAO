@@ -513,3 +513,45 @@ fn inframundo_50_a_60_por_zona() {
     let todas: Vec<i32> = por_mapa.keys().map(|&m| mediana(m)).collect();
     assert_eq!((todas.iter().min(), todas.iter().max()), (Some(&50), Some(&60)));
 }
+
+/// D-462 (M-50): cada entrada a un dungeon desde la superficie, una ciudad o el mar tiene cerca un
+/// cartel que se puede leer y dice el nivel recomendado.
+#[test]
+fn las_entradas_a_dungeons_tienen_cartel_con_nivel() {
+    let w = mundo();
+    // (mapa de afuera, dungeon)
+    let entradas = [
+        (1, 40), (34, 45), (22, 33), (28, 849), (36, 753), (38, 50), (63, 256), (68, 257),
+        (76, 116), (127, 117), (139, 140), (181, 752), (201, 209), (202, 207), (203, 205),
+        (225, 233), (227, 230), (268, 249), (281, 850), (494, 747), (612, 758), (650, 755),
+        (650, 789), (768, 825), (770, 746), (815, 746), (810, 829), (20, 457), (59, 457),
+        (185, 457), (457, 839), (258, 239), (126, 355), (1, 37), (20, 37), (34, 37), (59, 37),
+        (62, 37), (185, 37), (194, 37),
+    ];
+    let todas = salidas(&w);
+    for (map, dungeon) in entradas {
+        let puertas: Vec<_> = todas
+            .iter()
+            .filter(|s| s.map == map && s.dest.map == dungeon)
+            .collect();
+        assert!(!puertas.is_empty(), "{map} ya no lleva a {dungeon}");
+        for s in puertas {
+            let hay = (-10..=10).any(|dy: i16| {
+                (-10..=10).any(|dx: i16| {
+                    let (x, y) = (s.x + dx, s.y + dy);
+                    if !(1..=100).contains(&x) || !(1..=100).contains(&y) {
+                        return false;
+                    }
+                    let i = w.tile(map, x, y).unwrap().obj_info.obj_index;
+                    if i <= 0 {
+                        return false;
+                    }
+                    let o = w.data.objs.get(i as i32).unwrap();
+                    o.obj_type == ao_data::consts::obj_type::OT_CARTELES
+                        && o.texto.contains("Nivel recomendado")
+                })
+            });
+            assert!(hay, "sin cartel en {map} ({}, {}) -> {dungeon}", s.x, s.y);
+        }
+    }
+}

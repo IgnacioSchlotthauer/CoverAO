@@ -93,6 +93,7 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-98 | "Revisá pedidos y continuá avanzando" (24/12) | Terminar lo cortado (P-90 a P-94, P-96, opción de P-89), revisar los planes y listas de faltantes por cosas sin hacer y seguir con ellas | 🔄 hecho en esta tanda: olvidar hechizos (D-460), pozos (D-461), avisos al construir, nivel del Vestido de Bruja (D-459), sin tirón al abrir ventanas ni al caminar por zonas nuevas (C-212, C-213), guía de SSH por IP y documentos al día |
 | P-99 | ¿Armas de dos manos sin escudo? | En los datos, arcos, ballestas, lanzas y la Espada Matadragones son "de dos manos", pero el servidor no lo aplica: se puede usar arco con escudo. En CoverAO V0.9 no se podía. Aplicarlo baja la defensa de cazadores y arqueros | ⏸️ |
 | P-100 | ¿Música para el juego? | El juego no tiene música: los archivos originales no vienen en el repositorio ni en el cliente V0.9. Se puede hacer con ElevenLabs (ciudad, campo, dungeon, combate); la música suele pedir un plan pago | ⏸️ |
+| P-101 | Carteles en las entradas de los dungeons (M-50 del plan del mundo) | Un cartel en cada entrada con el nombre del lugar y el nivel recomendado, para que se entienda el progreso entre dungeons | 🔄 D-462, sale después de la tanda del 24/12 |
 | P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
 
 ## Mundo
