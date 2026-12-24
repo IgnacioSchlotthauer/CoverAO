@@ -354,9 +354,11 @@ fn leer_cp1252(p: &Path) -> String {
 #[test]
 fn textos_de_ayuda_y_bienvenida() {
     let src = raiz().join("server-rs/crates/ao-game/src");
-    for e in std::fs::read_dir(&src).unwrap() {
-        let p = e.unwrap().path();
-        let t = std::fs::read_to_string(&p).unwrap().to_lowercase();
+    let archivos = |d: &Path| std::fs::read_dir(d).unwrap().map(|e| e.unwrap().path()).collect::<Vec<_>>();
+    let mut todos = archivos(&src);
+    todos.extend(archivos(&src.join("battle")));
+    for p in todos.iter().filter(|p| p.is_file()) {
+        let t = std::fs::read_to_string(p).unwrap().to_lowercase();
         for mal in ["hace click", "haz click", "hacer click", "hacé click", "clickear"] {
             assert!(!t.contains(mal), "{} dice \"{mal}\"", p.display());
         }

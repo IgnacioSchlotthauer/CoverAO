@@ -887,6 +887,8 @@ pub struct App {
     pub ya_dio_consejo: bool,
     /// Último giro pedido al servidor (`ChangeHeading`) y hasta cuándo no repetirlo.
     pub rumbo_pedido: Option<(u8, f64)>,
+    /// Modo Battlemap (C-220): se prende con `ModoBattle` y se apaga al cambiar de conexión.
+    pub battle: crate::battle::Estado,
     /// Cuadros que faltan para pasar a pantalla completa sin bordes (0 = nada pendiente).
     pub sin_bordes_en: u8,
 }
@@ -998,6 +1000,7 @@ impl App {
             cartel_mapa: None,
             ya_dio_consejo: false,
             rumbo_pedido: None,
+            battle: Default::default(),
             sin_bordes_en: 0,
         }
     }
@@ -1135,7 +1138,12 @@ impl App {
         if let Some(mut r) = self.red.take() {
             r.cerrar();
         }
-        let dir = self.cfg.direccion();
+        // C-220: las cuentas se crean y se recuperan siempre en el mundo.
+        let dir = match accion {
+            AlConectar::CrearCuenta { .. } | AlConectar::Recuperar(_) => self.cfg.direccion_mundo(),
+            _ => self.cfg.direccion(),
+        };
+        self.battle = Default::default();
         crate::registro::info(&format!("conectando a {dir}"));
         self.red = Some(Red::conectar(&dir));
         self.al_conectar = accion;

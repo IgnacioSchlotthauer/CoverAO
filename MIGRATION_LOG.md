@@ -5980,3 +5980,215 @@ mapa, pero los archivos no vienen en el repo, así que no sonaba nada.
 El `50.wav` original es un oleaje de 7,6 s que se relanzaba en cada paso: aturdía y seguía sonando
 después de bajar de la barca. Ahora es un golpe de remo de 0,6 s incorporado en el cliente, cada 1,5 s
 como mínimo, a un volumen parecido al de los pasos, y se corta al bajar.
+
+## D-480 — Battlemap 0.2: base en 851 y Coliseo en 118 (`Dat/Battle.dat`)
+
+Primer paso de `docs-migracion/PLAN-BATTLEMAP.md`, aprobado el 24/12/2026 con todas las respuestas
+recomendadas. `datos-editados/Dat/Battle.dat` (Windows-1252) lo lee sólo el servidor del battle.
+
+- **Base: 851 Zona de Inicio**, sólo el salón de baldosas rojas (65–80, 60–79). Es un lugar cerrado
+  de 16×20 donde se ve a todos sin caminar; 846 Barrios Bajos es un campo abierto de 84×80 con 249
+  salidas. Los ocho NPCs van contra las paredes y se aparece en el medio.
+- **Coliseo: 118 Mapa de La Gloria**: abierto, simétrico, con estatuas y muros bajos para cubrirse y
+  sin agua ni criaturas. Se usa sin el 119 (su otra mitad) para que con poca gente se encuentren.
+  16 puntos de aparición, todos caminables y conectados entre sí.
+- Capturas para el dueño: `docs-migracion/battlemap/`.
+
+## D-481 — Battlemap 0.3: generador del kit, los hechizos, los precios y las tiendas
+
+`server-rs/tools/battle_datos.py` (usa las reglas de `guia_datos.py`) escribe los bloques generados
+de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tablas.
+
+- **Kit**: lo mejor de tienda hasta el nivel 40. Cambios contra la tabla de 2.2: los bajos llevan la
+  Armadura de Placas de la Guardia (1628, el Rojo no tiene versión para ellos), el Gladiador la Gran
+  Hacha de Guerra (1668), el Ladrón también gorro (991), y Bardo, Druida y Ladrón la Égida del Bosque
+  (1916). El Cazador lleva la Égida y no el Escudo de Plata: el arco es de dos manos y el 1916 es de
+  los escudos para dos manos.
+- **Hechizos**: el libro tiene 35 lugares y hay clases que pueden aprender 66, así que "todos" no
+  entra. Quedan afuera las invocaciones, los portales, materializar, los escalones viejos de la
+  escalera de caza y, sólo donde no entran, las metamorfosis, Resucitar y los de daño más flojos.
+  El Coliseo no deja resucitar ni invocar (D9, D10).
+- **Precios**: 160 piezas fabricadas de nivel 30 a 50, de 300 a 2.800 monedas (la mitad en cabeza y
+  escudo). No entran las armas cazadoras (`MataFamilia`) ni lo que ya se vende en tiendas.
+
+## D-482 — Battlemap 1.1: segundo proceso con `[battle] activo = true`
+
+- El battle es el mismo `ao-server` con otra configuración (`deploy/battle.toml`): puerto 7667,
+  `save_dir` propio y la sección nueva `[battle]` (`activo`, `mundo`, `max_personajes`,
+  `misma_ip_cuenta`, `un_personaje_por_ip`, `cliente_minimo`), apagada por defecto. En el proceso
+  del battle `World::battle` es `Some`; en el mundo es `None` y ningún gancho hace nada.
+- **Distinto del plan** (8.1): `mundo` es la carpeta de guardado del mundo y reemplaza a
+  `cuentas_mundo` y `charfile_mundo`, que siempre iban a ser dos carpetas del mismo lugar. Los NPCs
+  del battle están en `Battle.dat` y no en `NPCs.dat` con `SoloBattle=1`: así el mundo ni siquiera
+  los carga.
+- `ao-data/src/battle.rs` lee `Battle.dat` y prepara lo cargado en memoria: ninguna criatura en
+  ningún mapa, base y Coliseo sin salidas, sin zonas seguras adentro del Coliseo, el `Valor` de cada
+  objeto es su precio en monedas y los NPCs de la base en su lugar. Los archivos no se tocan.
+- `ao_game::battle::apagar_opciones` apaga lo de 3.5 aunque `battle.toml` diga otra cosa
+  (facciones, alineación, correo, subastas, misiones, duelos, torneos, familiares, viajes...).
+  También van apagadas `comerciantes_faccion` y `pasajes_faccion` (D-463): los NPCs de la base
+  atienden a todos.
+- No arranca si `save_dir` es la carpeta del mundo o la de los datos, y crea sus carpetas vacías
+  para que `seed_save_dir` no copie los personajes de `Servidor/`.
+- Despliegue: `coverao-battle.service` (la carpeta del mundo queda en sólo lectura para él),
+  `instalar-battle.sh` (el único comando para el VPS, ver `deploy/BATTLE.md`), puerto 7667 en el
+  vigilante, el respaldo, la rotación de logs y `coverao-deploy.sh`, que lo reinicia si está
+  instalado. Si el battle no arranca avisa, sin volver atrás el mundo.
+- Pruebas: `ao-server/tests/battle.rs` (arranque, mundo sin cambios, `battle.toml` igual que
+  `server.toml` salvo lo apagado, carpeta propia).
+
+## D-483 — Battlemap 1.2: se entra con la cuenta del mundo
+
+- La contraseña se compara con el `.cnt` **del mundo**, que sólo se lee. El battle tiene su propio
+  `Cuentas/` con la lista de personajes de batalla, sin contraseñas: se crea solo la primera vez que
+  alguien entra. La contraseña maestra nunca vale y una cuenta sin contraseña no entra.
+- En el battle no se crean cuentas, no se recuperan ni se cambia la contraseña: se contesta que se
+  hace en el Mundo. Borrar un personaje (D-207) pide la contraseña del mundo.
+- El `.exe` de 2015 y un cliente nuevo con versión menor a 15 reciben "El Battle se juega con el
+  cliente nuevo, actualizado a la última versión." con su primer paquete y se corta (D3).
+- Al que saluda se le manda `ModoBattle` (extra 229) antes que nada.
+- Un solo personaje de batalla conectado por cuenta y, con `un_personaje_por_ip`, por IP.
+- `battle/permitido.rs` es la lista de lo que se puede hacer (3.5). Es una lista de lo **permitido**:
+  una función nueva del mundo no aparece sola en el battle. Lo demás contesta "Eso no está disponible
+  en el Battle."; los comandos de GM siguen con sus permisos de siempre.
+
+## D-484 — Battlemap 1.3: el personaje nace en el nivel máximo
+
+- `battle/creacion.rs`: atributos 18 más el modificador de raza (lo que mande el cliente no cuenta),
+  vida `15 + 49 × promedio` de su clase y raza (la cuenta de D-076), y maná, energía y golpe sumados
+  nivel por nivel con las reglas de `CheckUserLevel`. Dos personajes de la misma clase, raza y género
+  son iguales. Los números se vuelven a poner en cada entrada: si cambia el balance, nadie queda atrás.
+- Skills de pelear en 100. **Distinto del plan**: también Liderazgo, porque sin ella no se puede
+  armar una party (`CARISMA × LIDERAZGO ≥ 100`). Los oficios, Robar y Domar quedan en 0.
+- Hechizos y kit de `Battle.dat`. El kit se pone con las mismas reglas que un doble clic, así que
+  también verifica que cada objeto le sirva a esa clase, raza, género y nivel.
+- Se rechazan las clases de trabajo, el cuarto personaje de la cuenta (`max_personajes`) y los
+  nombres que ya usa otra cuenta en el Mundo. Al revés, el Mundo rechaza los del battle con
+  `[compat] nombres_battle` (la carpeta de guardado del battle, apagada por defecto). Los nombres con
+  permisos de staff en `Server.ini` sólo los puede usar la cuenta que tiene ese personaje en el Mundo.
+- Pruebas en `ao-server/tests/battle.rs`: las 144 combinaciones de clase, raza y género con el kit
+  entero puesto; los números contra los de subir de nivel de a uno; rechazos y nombres.
+
+## D-485 — Battlemap 1.4: la base
+
+- Se entra siempre en la base, vivo, entero y con el equipo puesto (`battle/base.rs`), aunque se haya
+  salido muerto o desde el Coliseo. Un preso sigue donde lo dejó el GM hasta cumplir la pena.
+- El boticario completa gratis hasta el tope de `[POCIONES]`; las azules sólo a quien tiene maná y las
+  flechas a quien lleva un arma que las usa. **Además del plan**, también se completan solas al entrar y
+  cada vez que se vuelve a la base. No se pueden guardar en la bóveda, para que nadie junte más del tope.
+- `/BASE` (y la runa de hogar) lleva del Coliseo a la base con 10 segundos sin combate, como D-425.
+- Banquero, sacerdote e intendentes son los de siempre. No hay hambre ni sed. Las puertas, pozos,
+  foros y buzones no se usan.
+
+## D-486 — Battlemap 1.5: el Coliseo
+
+- Se entra con doble clic en el Guía de batalla o con `/BATALLA` desde la base. **Distinto del plan**:
+  es un NPC y no un portal, para que nadie entre sin querer. Vida, maná y energía llenas y sin veneno,
+  parálisis, ceguera ni invisibilidad heredados.
+- Se aparece en el punto de `[COLISEO]` con el rival más cercano lo más lejos posible. 3 segundos sin
+  recibir daño ni hechizos, que se cortan al atacar o lanzar un hechizo.
+- Al morir no se cae nada ni hay penalidad de experiencia para la party. 5 segundos de fantasma y se
+  aparece en la base con el mismo equipo puesto. Salir del juego en esos segundos no cambia nada, y
+  salir en pelea deja al personaje los segundos de siempre en el mapa.
+- Los dos mapas no tienen ninguna salida. Una vez por segundo, el que esté vivo en otro mapa (y no sea
+  del staff ni esté preso) va a la base.
+- Quedan fuera las invocaciones, el hurto del Gladiador con guantes y el comercio entre jugadores,
+  además de lo de `battle/permitido.rs` (D-483).
+- Pruebas: `la_base_y_sus_npcs`, `se_matan_sin_perder_nada`, `proteccion_al_aparecer`,
+  `volver_a_la_base`, `no_se_sale_del_battle`.
+
+## D-487 — Battlemap 1.6: monedas por muerte, asistencias, rachas y registros
+
+- `battle/monedas.rs` tiene las cuentas puras de 4.2 y 4.4 (base, equipo, misma víctima, extras,
+  tope diario) y `battle/poder.rs` el poder de equipo. `battle/pagos.rs` junta lo que pasó en la
+  pelea: quién le pegó en los últimos 15 segundos, quién curó o le sacó la parálisis al que mató en
+  los últimos 10, y paga. Las monedas son `stats.gld`.
+- La muerte es del que dio el golpe final. Si murió por el veneno, del último que le pegó.
+- Reglas que el plan dejaba abiertas:
+  - La 4.ª muerte de la misma víctima en 30 minutos no paga nada, tampoco los extras. Suma a las
+    muertes pero no a la racha: si no, con un amigo se junta una racha de 19 y se cobra la de 20.
+  - La asistencia tiene el mismo rendimiento por repetir víctima, contado aparte de las muertes.
+  - La primera sangre del día la cobra el primero que mata desde las 6 de la mañana, una sola vez en
+    todo el servidor (`Battle/Estado.dat`).
+  - La venganza se cobra una vez por cada muerte sufrida.
+  - Misma cuenta o IP: 0 monedas, no cuenta para ninguno de los dos y queda en `Battle-Sospechas.log`.
+  - El staff no paga ni cobra.
+- El poder de equipo sale del precio y el nivel mínimo: lo que tiene precio en `[PRECIOS]` vale su
+  escalón y el resto es de tienda (0).
+- **Desarme apagado**: con 100 en Combate sin armas, que en el battle tienen todos, el VB6 desarma en 2
+  de cada 5 golpes, y al desarmado de nivel 20 o más no se le avisa. En el mundo sigue igual.
+- Se guarda en `[BATTLE]` del charfile: muertes, recibidas, asistencias, racha, mejor racha y lo
+  ganado en el día. Lo de los 30 minutos y los 5 de la venganza está en memoria: no se pierde al
+  salir y volver a entrar, sí al reiniciar el proceso.
+- Registros en `logs/`: `Battle-Muertes.csv` (separado con `;`), `Battle-Monedas.log` y
+  `Battle-Sospechas.log`.
+- Pruebas: las cuentas en `monedas.rs` y `poder.rs`; en `ao-server/tests/battle.rs`,
+  `monedas_por_matar`, `asistencias`, `misma_ip`, `tope_del_dia`, `muerte_por_veneno` y
+  `dos_clientes_se_matan_en_el_coliseo` (dos clientes por la red que entran, crean su personaje, se
+  matan uno al otro y cobran).
+
+## D-488 — Battlemap 1.7: tienda de equipo por monedas
+
+- `battle/tienda.rs` reemplaza a `Comercio` en el battle: cada pieza sale justo lo que dice
+  `[PRECIOS]` (sin el descuento por la skill Comerciar), de a una, y la tienda no se vacía ni se
+  llena con lo que le venden. El intendente recompra al 25 %.
+- El kit, las pociones y las flechas no tienen precio, así que no se venden.
+- **Además del plan**: no deja comprar lo que el personaje no puede usar (clase, raza, género) porque
+  ni el equipo ni las monedas pasan de un personaje a otro, y no deja vender lo que se tiene puesto.
+- El precio de venta que muestra el cliente en el inventario es el de recompra.
+- `/RELOADOBJ` y `/RELOADNPCS` de un GM vuelven a poner los precios y los NPCs del battle.
+- Pruebas: `comprar_y_recomprar` (la pieza de nivel 50 de 2.800 monedas) y
+  `lo_que_se_vende_le_sirve_a_alguien` (las 160 piezas).
+
+## D-489 — Battlemap 1.8: mensaje de entrada propio
+
+- `Battle.dat` tiene una sección `[BIENVENIDA]` con lo que se lee al entrar, en el formato de
+  `Motd.ini`. El del mundo hablaba de misiones, torneos y correo, que en el battle no existen. Si un GM
+  cambia el mensaje desde el juego, vale el suyo (`Dat/Motd.ini` de la carpeta del battle).
+- `/AYUDA` sigue mostrando la lista del mundo; lo que no va contesta "Eso no está disponible en el
+  Battle."
+
+## C-220 — Entrada: selector Mundo / Battle
+
+- En la caja "Servidor" hay dos botones, **Mundo** y **Battle**, con el estado, la dirección y el
+  puerto del elegido. En `coverao.toml`, `[servidor] puerto_battle` (7667) y `battle` (cuál quedó
+  elegido); un archivo de antes sigue en el Mundo.
+- Crear y recuperar cuentas, y las actualizaciones, van siempre al Mundo aunque esté elegido el Battle.
+- En la cuenta del battle, "Personajes de batalla" y **Cambiar de mundo** en el lugar de "Cambiar
+  contraseña" (que se hace desde el Mundo): desconecta y vuelve a la entrada con el Mundo elegido.
+- Que el servidor sea el battle lo dice él (`PaqueteExtra::ModoBattle`): sin ese aviso no cambia nada
+  de lo que sigue.
+
+## C-221 — Creación del personaje de batalla
+
+- Nombre, clase (las 12 de pelea), raza, género y cabeza. Los atributos se muestran fijos en 18 más lo
+  de la raza, y en el lugar de las skills está explicado cómo nace. Sin familiar ni ciudad.
+
+## C-222 — Barra de batalla, avisos de muertes y "monedas"
+
+- Arriba al medio de la vista: monedas, racha, a cuántos mataste y cuántas veces te mataron. Arriba a la
+  derecha, las últimas 5 muertes durante 6 segundos ("Ana mató a Beto +24"): en amarillo las tuyas y en
+  rojo cuando el muerto sos vos.
+- "Monedas" en vez de "Oro" en el panel, la bóveda y la ventana de datos. La bolsa no tira monedas y la
+  ayuda de los objetos muestra el precio del battle y no el del mundo.
+- Al estar muerto dice que se vuelve solo a la base.
+- La guía de clase (`/GUIA`) sigue mostrando los precios del mundo.
+
+## C-223 — Comandos `/BATALLA` y `/BASE`
+
+- Se mandan sólo conectado al battle; en el Mundo siguen siendo comandos desconocidos.
+- Probado con el cliente de verdad (dos copias en Xvfb contra un mundo y un battle locales): crear la
+  cuenta con el Battle elegido, crear los personajes, entrar al Coliseo, matar, cobrar, morir y volver,
+  mirar la tienda, salir, cambiar de mundo y entrar al Mundo. Capturas en `docs-migracion/battlemap/`.
+
+## D-490 — Battlemap y los rangos de facción; música de la base y del Coliseo
+
+- Al juntar la rama con D-465: `[compat] rangos_faccion_v2` va apagado en el battle (`battle.toml`, y el
+  servidor lo apaga aunque ahí diga otra cosa). Matar en el Coliseo no da méritos, no hay ascensos ni
+  insignias. Prueba: `sin_rangos_de_faccion`.
+- La versión del saludo queda en 16 y el battle pide 15 (`VERSION_BATTLE`). El cliente publicado con la
+  tanda de C-214/D-465 ya saluda con 16 pero todavía no trae el Battlemap: si alguien le cambiara el
+  puerto a mano, el battle no lo distingue. No tiene el selector y se actualiza solo, así que alcanza con
+  publicar el cliente nuevo antes de activar el servicio.
+- Música (C-214): `tools/musica/pistas.py` lee de `Battle.dat` cuáles son la base y el Coliseo y les pone
+  `fuerte` y `arena`. En el mundo no se llega caminando a ninguno de los dos mapas.

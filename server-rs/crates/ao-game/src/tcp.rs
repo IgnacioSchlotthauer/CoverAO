@@ -486,6 +486,7 @@ impl World {
                 self.guardar_quests(ui, &path);
                 // D-350: el familiar en `[FAMILIAR]`.
                 self.guardar_familiar(ui, &path);
+                self.battle_guardar(ui, &path);
                 if !account.is_empty() {
                     if let Err(e) = add_user_in_account(&self.paths, name, account) {
                         tracing::error!("Error en SaveUser ({e})");
@@ -570,6 +571,14 @@ impl World {
         }
         if self.paths.charfile(name).exists() {
             self.write_error_msg(ui, "Ya existe el personaje.");
+            return Ok(());
+        }
+        if self.en_battle() {
+            return self.battle_crear(ui, name, account, user_raza, user_sexo, user_clase, cabeza);
+        }
+        // D-484 (`[compat] nombres_battle`): el nombre es de un personaje de batalla ajeno.
+        if self.nombre_de_battle_ajeno(name, account) {
+            self.write_error_msg(ui, "Ese nombre lo usa un personaje del Battle de otra cuenta.");
             return Ok(());
         }
         // ModRaza(UserRaza): índice fuera de 1..6 ⇒ error 9.
@@ -751,7 +760,7 @@ impl World {
         self.connect_user(ui, name, account)
     }
 
-    fn fail_login(&mut self, ui: i16, msg: &str) {
+    pub(crate) fn fail_login(&mut self, ui: i16, msg: &str) {
         self.write_error_msg(ui, msg);
         self.flush_buffer(ui);
         self.close_socket(ui, true);
@@ -792,6 +801,10 @@ impl World {
                 );
                 return Ok(());
             }
+        }
+        // D-483: una sola sesión de batalla por cuenta.
+        if !self.battle_puede_entrar(ui, name, account) {
+            return Ok(());
         }
         let charpath = self.paths.charfile(name);
         if !charpath.exists() {
@@ -857,6 +870,7 @@ impl World {
         self.apply_charfile(ui, &cf)?;
         // D-439: 25 o 36 casillas y las ranuras de equipo según el cliente; acomoda lo guardado.
         self.inventario_al_entrar(ui);
+        self.battle_al_cargar(ui, name)?;
         // D-464: un arma de dos manos con un escudo común.
         let sin_escudo = self.revisar_dos_manos_al_entrar(ui)?;
         // D-465: los soldados de antes de los rangos con méritos conservan el suyo.
@@ -1104,6 +1118,7 @@ impl World {
         };
         self.write(ui, &ServerPacket::Fuerza { user_atributos: fu });
         self.write(ui, &ServerPacket::Agilidad { user_atributos: ag });
+        self.battle_al_entrar(ui)?;
         let now = self.now();
         tracing::info!(target: "connect",
             "{} ha entrado al juego. UserIndex:{} {} {}", name, ui, now.time_str(), now.date_str());
@@ -1448,7 +1463,7 @@ impl World {
             max_hit: d.max_hit,
             min_hit: d.min_hit,
             def: d.def,
-            sale_price: sale_price(d.valor),
+            sale_price: self.precio_de_venta(oi, d.valor),
             can_use,
         })
     }
@@ -1905,6 +1920,10 @@ impl World {
         respuesta: &str,
         pregunta: u8,
     ) {
+        if self.en_battle() {
+            self.fail_login(ui, crate::battle::cuenta::MSG_CREAR_EN_EL_MUNDO);
+            return;
+        }
         match ao_data::accounts::create_account(&self.paths, name, pass, mail, respuesta, pregunta)
         {
             Ok(false) => self.close_socket(ui, true),
@@ -1924,6 +1943,9 @@ impl World {
     /// `ConectarCuenta` (Cuentas.bas:74). Devuelve `Err` si la conversión de `NumPjs` falla
     /// (el handler cierra el socket).
     pub fn conectar_cuenta(&mut self, ui: i16, name: &str, pass: &str) -> VbResult<()> {
+        if self.en_battle() {
+            return self.battle_conectar_cuenta(ui, name, pass);
+        }
         let name = normalize_name(name);
         let path = self.paths.account(&name);
         if !path.exists() {

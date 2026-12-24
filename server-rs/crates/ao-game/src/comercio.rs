@@ -229,6 +229,9 @@ impl World {
         if cantidad < 1 || slot < 1 {
             return Ok(());
         }
+        if self.en_battle() {
+            return self.battle_comercio(modo, ui, ni, slot, cantidad); // D-488
+        }
         let tn = self.users[ui as usize].flags.target_npc;
         match modo {
             ModoComercio::Compra => {

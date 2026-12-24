@@ -23,6 +23,7 @@ numero 16 = rinkel
 numero 62 = fuerte
 
 # arena
+mapa 118 = arena  # Mapa de La Gloria
 mapa 237 = arena  # Arena
 mapa 238 = arena  # Arena
 mapa 247 = arena  # Arena
@@ -73,7 +74,6 @@ mapa 16 = desierto  # Desierto Rinkel
 mapa 17 = desierto  # Desierto Rinkel
 mapa 21 = desierto  # Desierto Rinkel
 mapa 551 = desierto  # Desierto Rinkel
-mapa 851 = desierto  # Zona de Inicio
 
 # fuerte
 mapa 36 = fuerte  # Campamento Orco
@@ -88,6 +88,7 @@ mapa 748 = fuerte  # Fuerte Krip-Bhûrz
 mapa 770 = fuerte  # Avanzada Imperial
 mapa 793 = fuerte  # Ruinas Caóticas
 mapa 815 = fuerte  # Avanzada republicana
+mapa 851 = fuerte  # Zona de Inicio
 
 # illiandor
 mapa 179 = illiandor  # Puerto de Illiandor

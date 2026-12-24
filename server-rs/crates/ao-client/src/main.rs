@@ -9,6 +9,7 @@ mod amigos;
 mod app;
 mod arrastre;
 mod atajos;
+mod battle;
 mod bench;
 mod cantidad_rapida;
 mod clasica;

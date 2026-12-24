@@ -270,7 +270,7 @@ impl World {
     /// `HambreYSed` (General.bas:1146). `Not Privilegios And User`: sale si
     /// no tiene el bit de usuario común.
     pub fn hambre_y_sed(&mut self, ui: i16, enviar_ays: &mut bool) {
-        if !self.es_user_comun(ui) {
+        if !self.es_user_comun(ui) || self.en_battle() {
             return;
         }
         let iv = self.data.server_ini.intervalos.clone();

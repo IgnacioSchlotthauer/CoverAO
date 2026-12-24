@@ -572,7 +572,8 @@ impl App {
         // D-210: el oro depositado (antes sólo lo decía el banquero).
         if let Some(oro) = self.v.oro_banco {
             let t = format!(
-                "· Oro depositado: {}",
+                "· {}: {}",
+                if self.battle.activo { "Monedas depositadas" } else { "Oro depositado" },
                 crate::datos_juego::miles(oro as i64)
             );
             let x = a.x + 14.0 + self.ui.ancho_texto_ex("Bóveda", 13.0, true) + 8.0;

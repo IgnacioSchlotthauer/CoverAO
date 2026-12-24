@@ -532,6 +532,8 @@ pub struct GameOptions {
     pub ventaja_nivel_pct: i16,
     /// D-450: tope en % de la ventaja PvP (con `nivel_maximo_60`).
     pub ventaja_nivel_tope: i16,
+    /// D-484: carpeta de guardado del battle, para no repetir nombres entre cuentas.
+    pub nombres_battle: Option<std::path::PathBuf>,
 }
 
 impl Default for GameOptions {
@@ -662,6 +664,7 @@ impl Default for GameOptions {
             nivel_maximo_60: false,
             ventaja_nivel_pct: 1,
             ventaja_nivel_tope: 10,
+            nombres_battle: None,
         }
     }
 }
@@ -763,6 +766,8 @@ pub struct World {
     pub vinculos: crate::vinculos::EstadoVinculos,
     /// D-281/D-282: guardias por reaparecer e invasión en curso.
     pub invasiones: crate::invasiones::EstadoInvasiones,
+    /// D-482: `Some` sólo en el proceso del modo Battlemap (`[battle] activo = true`).
+    pub battle: Option<Box<crate::battle::Battle>>,
 }
 
 impl World {
@@ -838,6 +843,7 @@ impl World {
             torneos: Default::default(),
             vinculos: Default::default(),
             invasiones: Default::default(),
+            battle: None,
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;
         // `Main` (General.bas:361) y `LoadSini` (FileIO.bas:1682).

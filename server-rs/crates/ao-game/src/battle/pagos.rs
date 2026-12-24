@@ -1,0 +1,355 @@
+//! Quién mató a quién, las asistencias, las monedas y los registros (D-487). Las cuentas están
+//! en `monedas.rs`; acá se junta lo que pasó en la pelea y se paga.
+
+use super::monedas::{con_tope_diario, por_asistencia, por_muerte, Muerte};
+use super::{Dano, Jugador, Victima};
+use crate::clan::date_serial;
+use crate::consts::MAXORO;
+use crate::send::{console_msg, font, SendTarget};
+use crate::world::World;
+use ao_data::accounts::normalize_name;
+use ao_data::consts::{LISTA_CLASES, LISTA_RAZAS};
+use ao_protocol::PaqueteExtra;
+use std::path::Path;
+use vb6compat::ini::ProfileFile;
+
+const SECCION: &str = "BATTLE";
+const CABECERA_MUERTES: &str =
+    "fecha;asesino;clase;raza;pe;victima;clase;raza;pe;mapa;modo;monedas;detalle";
+
+impl World {
+    // -------------------------------------------------------------- lo que pasa en la pelea
+
+    /// `att` le sacó `dano` de vida a `vic` (la vida ya está restada).
+    pub(crate) fn battle_dano(&mut self, att: i16, vic: i16, dano: i32) {
+        let Some(b) = &self.battle else { return };
+        let ventana = b.datos.monedas.asistencia_seg.max(0) as u32 * 1000;
+        // Lo que pasó de 0 no es daño de verdad.
+        let cuanto = dano + (self.users[vic as usize].stats.min_hp as i32).min(0);
+        if att == vic || cuanto <= 0 {
+            return;
+        }
+        let ahora = self.get_tick_count();
+        let quien = self.users[att as usize].name.to_uppercase();
+        if let Some(j) = self.battle_jugador(vic) {
+            j.danos.retain(|d| ahora.wrapping_sub(d.cuando) <= ventana);
+            j.danos.push(Dano { quien, cuanto, cuando: ahora });
+        }
+    }
+
+    /// `ui` curó o le sacó la parálisis a `a`.
+    pub(crate) fn battle_ayuda(&mut self, ui: i16, a: i16) {
+        let Some(b) = &self.battle else { return };
+        let ventana = b.datos.monedas.ayuda_seg.max(0) as u32 * 1000;
+        if ui == a {
+            return;
+        }
+        let ahora = self.get_tick_count();
+        let quien = self.users[ui as usize].name.to_uppercase();
+        if let Some(j) = self.battle_jugador(a) {
+            j.ayudas.retain(|(n, t)| *n != quien && ahora.wrapping_sub(*t) <= ventana);
+            j.ayudas.push((quien, ahora));
+        }
+    }
+
+    /// `ActStats` del battle: anota quién dio el golpe final. Se cobra en `UserDie`.
+    pub(crate) fn battle_mato(&mut self, vic: i16, att: i16) {
+        let quien = self.users[att as usize].name.to_uppercase();
+        if let Some(j) = self.battle_jugador(vic) {
+            j.mato = Some(quien);
+        }
+    }
+
+    // -------------------------------------------------------------- la muerte
+
+    /// La muerte de `vic`, con su equipo todavía puesto: estadísticas, monedas, avisos y registro.
+    /// Sin golpe final (veneno), la muerte es del último que le pegó.
+    pub(crate) fn battle_cobrar(&mut self, vic: i16) {
+        let Some(b) = &self.battle else { return };
+        let datos = b.datos.clone();
+        let (t, a) = (&datos.monedas, &datos.abuso);
+        let ahora = self.get_tick_count();
+        let dia = self.battle_dia();
+        let Some(j) = self.battle_jugador(vic) else { return };
+        let ventana = t.asistencia_seg.max(0) as u32 * 1000;
+        let danos: Vec<Dano> =
+            std::mem::take(&mut j.danos).into_iter().filter(|d| ahora.wrapping_sub(d.cuando) <= ventana).collect();
+        let ultimo = j.mato.take().or_else(|| danos.last().map(|d| d.quien.clone()));
+        let (racha_victima, aparecio) = (j.racha, j.aparecio);
+        let ase = ultimo.map_or(0, |n| self.usuario_conectado(&n));
+        if self.es_gm(vic) || (ase > 0 && self.es_gm(ase)) {
+            // El staff no participa: ni paga, ni cobra, ni corta rachas.
+            return;
+        }
+        let n_vic = self.users[vic as usize].name.clone();
+        if ase <= 0 || ase == vic {
+            // El que lo envenenó ya se fue: la muerte es suya igual.
+            if let Some(j) = self.battle_jugador(vic) {
+                (j.recibidas, j.racha) = (j.recibidas + 1, 0);
+            }
+            self.battle_mandar_barra(vic);
+            return;
+        }
+        let n_ase = self.users[ase as usize].name.clone();
+        let (k_vic, k_ase) = (n_vic.to_uppercase(), n_ase.to_uppercase());
+        let mismo_origen = self.battle_mismo_origen(ase, vic);
+        let (pe_asesino, pe_victima) = (self.battle_poder(ase), self.battle_poder(vic));
+        let dentro = |t: u32, seg: i32| ahora.wrapping_sub(t) <= seg.max(0) as u32 * 1000;
+        let sin_sangre = self.battle.as_ref().is_some_and(|b| b.primera_sangre != dia);
+        let Some(j) = self.battle_jugador(ase) else { return };
+        let m = Muerte {
+            pe_asesino,
+            pe_victima,
+            previas: j.previas(&k_vic, false, ahora, a.misma_victima_min),
+            mismo_origen,
+            racha_asesino: j.racha,
+            racha_victima,
+            venganza: j.ultimo_asesino.as_ref().is_some_and(|(n, c)| *n == k_vic && dentro(*c, t.venganza_min * 60)),
+            primera_sangre: sin_sangre,
+            recien_aparecido: aparecio.is_some_and(|c| dentro(c, t.recien_aparecido_seg)),
+        };
+        let pago = por_muerte(t, a, &m);
+        let ayudas: Vec<String> = j.ayudas.iter().filter(|(_, c)| dentro(*c, t.ayuda_seg)).map(|x| x.0.clone()).collect();
+        if pago.cuenta {
+            j.muertes += 1;
+            j.racha = pago.racha;
+            j.racha_max = j.racha_max.max(pago.racha);
+            j.victimas.push(Victima { quien: k_vic.clone(), cuando: ahora, asistencia: false });
+            if m.venganza {
+                j.ultimo_asesino = None;
+            }
+            if let Some(v) = self.battle_jugador(vic) {
+                (v.recibidas, v.racha) = (v.recibidas + 1, 0);
+                v.ultimo_asesino = Some((k_ase.clone(), ahora));
+            }
+        }
+        let cobro = self.battle_dar_monedas(ase, pago.total(), &format!("mató a {n_vic} ({})", pago.detalle()));
+        let motivo = pago.motivo();
+        let porque = if motivo.is_empty() { String::new() } else { format!(" ({motivo})") };
+        let texto = if pago.paga {
+            format!("Mataste a {n_vic}: {cobro} monedas{porque}.")
+        } else {
+            format!("Mataste a {n_vic}: sin monedas{porque}.")
+        };
+        self.write_console_msg(2, ase, &texto, font::FIGHT);
+        self.write_console_msg(2, vic, &format!("¡{n_ase} te mató!"), font::FIGHT);
+
+        // Asistencias: el que hizo buena parte del daño o el que mantuvo en pie al que mató.
+        let total: i32 = danos.iter().map(|d| d.cuanto).sum();
+        let mut ayudantes: Vec<String> = Vec::new();
+        for n in danos.iter().map(|d| &d.quien).chain(&ayudas) {
+            let hizo: i32 = danos.iter().filter(|d| d.quien == *n).map(|d| d.cuanto).sum();
+            let vale = ayudas.contains(n) || hizo as i64 * 100 >= total as i64 * t.asistencia_dano_pct as i64;
+            if vale && *n != k_ase && *n != k_vic && !ayudantes.contains(n) {
+                ayudantes.push(n.clone());
+            }
+        }
+        for n in ayudantes {
+            let ui = self.usuario_conectado(&n);
+            if ui <= 0 || !pago.paga || self.es_gm(ui) || self.battle_mismo_origen(ui, vic) {
+                continue;
+            }
+            let Some(j) = self.battle_jugador(ui) else { continue };
+            let gana = por_asistencia(t, a, j.previas(&k_vic, true, ahora, a.misma_victima_min));
+            j.asistencias += 1;
+            j.victimas.push(Victima { quien: k_vic.clone(), cuando: ahora, asistencia: true });
+            let cobro = self.battle_dar_monedas(ui, gana, &format!("asistencia: {n_ase} mató a {n_vic}"));
+            self.write_console_msg(2, ui, &format!("Asistencia en la muerte de {n_vic}: {cobro} monedas."), font::FIGHT);
+            self.battle_mandar_barra(ui);
+        }
+
+        if m.primera_sangre && pago.paga {
+            self.battle_guardar_primera_sangre(dia);
+            self.battle_anunciar(&format!("{n_ase} se llevó la primera sangre del día."));
+        }
+        if pago.paga && t.rachas.iter().any(|r| r.0 == pago.racha) {
+            self.battle_anunciar(&format!("{n_ase} lleva {} muertes seguidas.", pago.racha));
+        }
+        if pago.paga && racha_victima >= t.cortar_racha_desde {
+            self.battle_anunciar(&format!("{n_ase} le cortó una racha de {racha_victima} a {n_vic}."));
+        }
+        let aviso = PaqueteExtra::BattleAviso { asesino: n_ase.clone(), victima: n_vic.clone(), monedas: cobro, motivo };
+        for i in 1..=self.last_user {
+            if self.users[i as usize].flags.user_logged {
+                self.battle_extra(i, &aviso);
+            }
+        }
+        self.battle_mandar_barra(ase);
+        self.battle_mandar_barra(vic);
+
+        // Registros.
+        let ficha = |w: &World, ui: i16, pe: f64| {
+            let u = &w.users[ui as usize];
+            let de = |l: &[&str], i: i32| l.get((i - 1).max(0) as usize).copied().unwrap_or("?").to_string();
+            format!("{};{};{};{pe:.2}", u.name, de(&LISTA_CLASES, u.clase), de(&LISTA_RAZAS, u.raza))
+        };
+        let linea = format!(
+            "{};{};{};{};coliseo;{cobro};{}",
+            self.fecha_hora(),
+            ficha(self, ase, pe_asesino),
+            ficha(self, vic, pe_victima),
+            self.users[vic as usize].pos.map,
+            pago.detalle()
+        );
+        let mut lineas = vec![linea];
+        if !self.paths.save("logs/Battle-Muertes.csv").is_file() {
+            lineas.insert(0, CABECERA_MUERTES.to_string());
+        }
+        self.append_log("Battle-Muertes.csv", &lineas);
+        if mismo_origen {
+            self.append_log(
+                "Battle-Sospechas.log",
+                &[format!(
+                    "{} {n_ase} mató a {n_vic} con la misma cuenta o conexión ({} y {})",
+                    self.fecha_hora(),
+                    self.users[ase as usize].ip,
+                    self.users[vic as usize].ip
+                )],
+            );
+        }
+    }
+
+    /// Misma cuenta o misma IP (`[battle] misma_ip_cuenta`).
+    fn battle_mismo_origen(&self, a: i16, b: i16) -> bool {
+        if !self.battle.as_ref().is_some_and(|b| b.opciones.misma_ip_cuenta) {
+            return false;
+        }
+        let (a, b) = (&self.users[a as usize], &self.users[b as usize]);
+        normalize_name(&a.account) == normalize_name(&b.account) || (!a.ip.is_empty() && a.ip == b.ip)
+    }
+
+    /// Un aviso en la consola de todos.
+    fn battle_anunciar(&mut self, texto: &str) {
+        self.send_data(SendTarget::ToAll, 0, &console_msg(1, &format!("Battle> {texto}"), font::GUILD));
+    }
+
+    // -------------------------------------------------------------- monedas
+
+    /// Suma lo ganado peleando, con el tope diario. Devuelve lo que cobró.
+    fn battle_dar_monedas(&mut self, ui: i16, n: i32, motivo: &str) -> i32 {
+        let Some(b) = &self.battle else { return 0 };
+        let datos = b.datos.clone();
+        let dia = self.battle_dia();
+        let Some(j) = self.battle_jugador(ui) else { return 0 };
+        if j.dia != dia {
+            (j.dia, j.monedas_dia) = (dia, 0);
+        }
+        let cobra = con_tope_diario(&datos.abuso, j.monedas_dia, n);
+        if cobra <= 0 {
+            return 0;
+        }
+        j.monedas_dia = j.monedas_dia.saturating_add(cobra);
+        let tope = if cobra < n { ", pasado el tope del día" } else { "" };
+        self.battle_mover_monedas(ui, cobra, &format!("{motivo}{tope}"));
+        cobra
+    }
+
+    /// Cambia las monedas de `ui` y lo anota en `Battle-Monedas.log`.
+    pub(crate) fn battle_mover_monedas(&mut self, ui: i16, n: i32, motivo: &str) {
+        let s = &mut self.users[ui as usize].stats;
+        s.gld = s.gld.saturating_add(n).clamp(0, MAXORO);
+        let (saldo, nombre) = (s.gld, self.users[ui as usize].name.clone());
+        self.append_log("Battle-Monedas.log", &[format!("{} {nombre} {n:+} (quedan {saldo}) {motivo}", self.fecha_hora())]);
+        if let Err(e) = self.write_update_user_stats(ui) {
+            tracing::error!("battle_mover_monedas: {e}");
+        }
+    }
+
+    /// Barra de batalla: monedas, racha, muertes y muertes recibidas.
+    pub(crate) fn battle_mandar_barra(&mut self, ui: i16) {
+        let monedas = self.users[ui as usize].stats.gld;
+        let Some(j) = self.battle_jugador(ui) else { return };
+        let p = PaqueteExtra::BattleBarra {
+            monedas,
+            racha: j.racha.clamp(0, i16::MAX as i32) as i16,
+            muertes: j.muertes,
+            muertes_recibidas: j.recibidas,
+        };
+        self.battle_extra(ui, &p);
+    }
+
+    // -------------------------------------------------------------- días y guardado
+
+    /// Número de día del battle: cambia a las `HoraReinicio`, no a medianoche.
+    fn battle_dia(&self) -> i32 {
+        let hora = self.battle.as_ref().map_or(0, |b| b.datos.abuso.hora_reinicio) as i64;
+        ((date_serial(&(self.clock)()) - hora * 3600).div_euclid(86_400)) as i32
+    }
+
+    pub(super) fn battle_leer_primera_sangre(&mut self) {
+        let f = ProfileFile::load(&self.paths.save("Battle/Estado.dat"));
+        if let Some(b) = &mut self.battle {
+            b.primera_sangre = f.get("ESTADO", "PrimeraSangre").trim().parse().unwrap_or(0);
+        }
+    }
+
+    fn battle_guardar_primera_sangre(&mut self, dia: i32) {
+        if let Some(b) = &mut self.battle {
+            b.primera_sangre = dia;
+        }
+        let p = self.paths.save("Battle/Estado.dat");
+        if let Some(d) = p.parent() {
+            let _ = std::fs::create_dir_all(d);
+        }
+        let mut f = ProfileFile::load(&p);
+        f.set("ESTADO", "PrimeraSangre", Some(&dia.to_string()));
+        if let Err(e) = f.save(&p) {
+            tracing::error!("No se pudo guardar {}: {e}", p.display());
+        }
+    }
+
+    /// Lee `[BATTLE]` del personaje la primera vez que entra desde que arrancó el proceso.
+    pub(crate) fn battle_leer_personaje(&mut self, nombre: &str) {
+        let path = self.paths.charfile(nombre);
+        let Some(b) = &mut self.battle else { return };
+        let j = b.jugador(nombre);
+        if !j.cargado {
+            j.leer(&ProfileFile::load(&path));
+        }
+    }
+
+    /// Después de `SaveUser`: escribe `[BATTLE]`.
+    pub(crate) fn battle_guardar(&mut self, ui: i16, path: &Path) {
+        let Some(j) = self.battle_jugador(ui) else { return };
+        let mut f = ProfileFile::load(path);
+        j.escribir(&mut f);
+        if let Err(e) = f.save(path) {
+            tracing::error!("No se pudo guardar el battle de {}: {e}", self.users[ui as usize].name);
+        }
+    }
+}
+
+impl Jugador {
+    /// Veces que ya cobró por `quien` (muertes o asistencias) en los últimos `minutos`.
+    fn previas(&mut self, quien: &str, asistencia: bool, ahora: u32, minutos: i32) -> usize {
+        let ventana = minutos.max(0) as u32 * 60_000;
+        self.victimas.retain(|v| ahora.wrapping_sub(v.cuando) <= ventana);
+        self.victimas.iter().filter(|v| v.quien == quien && v.asistencia == asistencia).count()
+    }
+
+    fn leer(&mut self, f: &ProfileFile) {
+        let n = |k: &str| f.get(SECCION, k).trim().parse::<i32>().unwrap_or(0);
+        self.cargado = true;
+        self.muertes = n("Muertes");
+        self.recibidas = n("Recibidas");
+        self.asistencias = n("Asistencias");
+        self.racha = n("Racha");
+        self.racha_max = n("RachaMax");
+        self.dia = n("Dia");
+        self.monedas_dia = n("MonedasDia");
+    }
+
+    fn escribir(&self, f: &mut ProfileFile) {
+        for (k, v) in [
+            ("Muertes", self.muertes),
+            ("Recibidas", self.recibidas),
+            ("Asistencias", self.asistencias),
+            ("Racha", self.racha),
+            ("RachaMax", self.racha_max),
+            ("Dia", self.dia),
+            ("MonedasDia", self.monedas_dia),
+        ] {
+            f.set(SECCION, k, Some(&v.to_string()));
+        }
+    }
+}

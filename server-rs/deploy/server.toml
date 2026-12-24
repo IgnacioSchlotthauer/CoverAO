@@ -130,6 +130,7 @@ npc_golpe_sin_doble = true       # un NPC no pega dos veces en menos de Interval
 # nivel_maximo_60 = true        # nivel máximo 60: del 51 al 60 no se gana vida, maná, golpe ni skillpoints; en PvP el de más nivel pega más y recibe menos (D-450)
 # ventaja_nivel_pct = 1         # % por nivel de diferencia por encima del 50 (55 contra 50: 5 %; 60 contra 45: 10 %) (D-450)
 # ventaja_nivel_tope = 10       # tope de esa ventaja en % (D-450)
+# nombres_battle = "/var/lib/coverao-battle" # no repetir nombres entre el mundo y el Battlemap (otra cuenta); lo agrega deploy/instalar-battle.sh (D-484)
 hechizos_npc_variados = true     # las criaturas tiran sobre todo hechizos de daño; a lo sumo 1 control cada 4 y nunca sobre alguien ya paralizado (D-423)
 
 # [actualizaciones]

@@ -155,6 +155,13 @@ impl App {
         }
         let datos = self.datos_juego();
         let info = crate::info_objetos::buscar(datos.as_deref(), it);
+        // C-222: en el battle no vale el precio del mundo, sólo el que manda el servidor.
+        let sin_valor = info.filter(|_| self.battle.activo).map(|o| {
+            let mut o = o.clone();
+            o.valor = 0;
+            o
+        });
+        let info = sin_valor.as_ref().or(info);
         let mut out = Vec::new();
         for (k, l) in crate::info_objetos::lineas(it, info, lugar)
             .into_iter()
@@ -973,8 +980,10 @@ impl App {
             sombra,
         );
         let bolsa = r(684.0, 378.0, 20.0, 20.0);
-        self.ui.ayuda_si(bolsa, "Tirar oro");
-        if self.boton_fondo(bolsa) && u.oro > 0 {
+        let tirable = !self.battle.activo;
+        self.ui
+            .ayuda_si(bolsa, if tirable { "Tirar oro" } else { "Monedas de batalla" });
+        if tirable && self.boton_fondo(bolsa) && u.oro > 0 {
             self.v.cantidad = Some((Cantidad::TirarOro, String::new()));
             self.ui.foco = Some(ui::id("cantidad"));
         }
@@ -2151,7 +2160,11 @@ impl App {
                     });
                 } else {
                     self.consola(
-                        "No tenés suficiente oro.",
+                        if self.battle.activo {
+                            "No te alcanzan las monedas."
+                        } else {
+                            "No tenés suficiente oro."
+                        },
                         rgb(2, 51, 223),
                         true,
                         true,
@@ -2446,7 +2459,11 @@ impl App {
                 r(tira.x + 2.0, tira.y + 2.0, tira.w - 4.0, tira.h - 4.0),
                 false,
             );
-            let oro = format!("Oro: {}", crate::datos_juego::miles(self.user.oro as i64));
+            let oro = format!(
+                "{}: {}",
+                self.battle.moneda(),
+                crate::datos_juego::miles(self.user.oro as i64)
+            );
             // D-210: con el oro depositado, en dos renglones. Letra oscura, como las tallas de
             // la imagen ("Cantidad").
             match self.v.oro_banco {
@@ -2487,7 +2504,7 @@ impl App {
             match self.v.oro_banco {
                 Some(b) => {
                     self.ui.texto(
-                        &format!("Oro: {}", self.user.oro),
+                        &format!("{}: {}", self.battle.moneda(), self.user.oro),
                         tira.x + 8.0,
                         tira.y + 4.0,
                         11.0,
@@ -2502,7 +2519,7 @@ impl App {
                     );
                 }
                 None => self.ui.texto(
-                    &format!("Oro: {}", self.user.oro),
+                    &format!("{}: {}", self.battle.moneda(), self.user.oro),
                     tira.x + 8.0,
                     tira.y + 10.0,
                     11.0,
@@ -2535,13 +2552,13 @@ impl App {
         let oro = v.oro.trim().parse::<i32>().unwrap_or(0);
         if self.boton_windows(
             r(tira.x + 246.0, tira.y + 6.0, 100.0, 22.0),
-            "Depositar oro",
+            if self.battle.activo { "Depositar" } else { "Depositar oro" },
         ) && oro > 0
         {
             self.enviar(C::BankDepositGold { amount: oro });
             v.oro.clear();
         }
-        if self.boton_windows(r(tira.x + 352.0, tira.y + 6.0, 100.0, 22.0), "Retirar oro")
+        if self.boton_windows(r(tira.x + 352.0, tira.y + 6.0, 100.0, 22.0), if self.battle.activo { "Retirar" } else { "Retirar oro" })
             && oro > 0
         {
             self.enviar(C::BankExtractGold { amount: oro });

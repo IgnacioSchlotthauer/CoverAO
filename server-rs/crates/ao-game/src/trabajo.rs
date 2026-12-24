@@ -172,7 +172,7 @@ impl World {
     }
 
     /// D-252: saca la invisibilidad y el ocultamiento, como V0.9 al montar o subir al barco.
-    fn hacer_visible(&mut self, ui: i16) {
+    pub(crate) fn hacer_visible(&mut self, ui: i16) {
         let u = &mut self.users[ui as usize];
         if u.flags.invisible == 0 && u.flags.oculto == 0 {
             return;

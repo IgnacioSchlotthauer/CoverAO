@@ -87,7 +87,7 @@ impl World {
         };
         let nombre = nombre.trim();
         let path_cnt = self.paths.account(&cuenta);
-        let password = ProfileFile::load(&path_cnt).get(&cuenta, "Password");
+        let password = self.clave_de_cuenta(&cuenta);
         if password.is_empty() || clave != password {
             let conn = self.users[ui as usize].conn_id;
             let fallos = {
@@ -217,6 +217,11 @@ impl World {
             w.flush_buffer(ui);
             w.close_socket(ui, true);
         };
+        if self.en_battle() {
+            self.rechazo_cuenta(ui, crate::battle::cuenta::MSG_CREAR_EN_EL_MUNDO);
+            cerrar(self, ui);
+            return;
+        }
         if !self.opts.recuperar_cuenta {
             self.rechazo_cuenta(ui, "Para recuperar la contraseña escribile a un administrador del juego.");
             cerrar(self, ui);

@@ -10,6 +10,8 @@ use std::path::{Path, PathBuf};
 pub const ARCHIVO: &str = "coverao.toml";
 pub const SERVIDOR_POR_DEFECTO: &str = "153.76.114.208";
 pub const PUERTO_POR_DEFECTO: u16 = 7666;
+/// Puerto del battle, en la misma dirección que el mundo (C-220).
+pub const PUERTO_BATTLE_POR_DEFECTO: u16 = 7667;
 
 #[derive(Debug, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default)]
@@ -83,6 +85,10 @@ pub struct Servidor {
     /// IP o nombre del servidor.
     pub ip: String,
     pub puerto: u16,
+    /// C-220: puerto del battle y cuál de los dos servidores está elegido en la pantalla de
+    /// entrada.
+    pub puerto_battle: u16,
+    pub battle: bool,
 }
 
 impl Default for Config {
@@ -107,6 +113,19 @@ impl Default for Servidor {
         Servidor {
             ip: SERVIDOR_POR_DEFECTO.into(),
             puerto: PUERTO_POR_DEFECTO,
+            puerto_battle: PUERTO_BATTLE_POR_DEFECTO,
+            battle: false,
+        }
+    }
+}
+
+impl Servidor {
+    /// El puerto del servidor elegido (el que se ve y se edita en la pantalla de entrada).
+    pub fn puerto_elegido(&mut self) -> &mut u16 {
+        if self.battle {
+            &mut self.puerto_battle
+        } else {
+            &mut self.puerto
         }
     }
 }
@@ -499,6 +518,13 @@ impl Config {
 
     /// `ip:puerto` para conectar.
     pub fn direccion(&self) -> String {
+        let s = &self.servidor;
+        let puerto = if s.battle { s.puerto_battle } else { s.puerto };
+        format!("{}:{puerto}", s.ip.trim())
+    }
+
+    /// La del mundo, aunque esté elegido el battle: ahí están las cuentas y las actualizaciones.
+    pub fn direccion_mundo(&self) -> String {
         format!("{}:{}", self.servidor.ip.trim(), self.servidor.puerto)
     }
 }
@@ -713,6 +739,15 @@ mod tests {
     fn por_defecto() {
         let c = Config::default();
         assert_eq!(c.direccion(), "153.76.114.208:7666");
+        // C-220: el battle está en la misma dirección con otro puerto; los archivos de antes no
+        // lo tienen y siguen en el mundo.
+        let mut c: Config = toml::from_str("[servidor]\nip = \"10.0.0.5\"\npuerto = 7700\n").unwrap();
+        assert_eq!(c.direccion(), "10.0.0.5:7700");
+        c.servidor.battle = true;
+        assert_eq!(c.direccion(), "10.0.0.5:7667");
+        assert_eq!(c.direccion_mundo(), "10.0.0.5:7700");
+        *c.servidor.puerto_elegido() = 9000;
+        assert_eq!((c.servidor.puerto, c.servidor.puerto_battle), (7700, 9000));
     }
 }
 

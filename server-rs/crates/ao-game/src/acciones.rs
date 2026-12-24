@@ -101,7 +101,14 @@ impl World {
             if self.familiar_mandar_atacar(ui, ni) {
                 return Ok(());
             }
+            if self.en_battle() && self.battle_accion_npc(ui, ni)? {
+                return Ok(());
+            }
             return self.accion_npc(ui, ni);
+        }
+        // D-485: en el battle no se abren puertas ni se usan pozos, foros o buzones.
+        if self.en_battle() {
+            return Ok(());
         }
         let candidatos = [
             (x, y, true),

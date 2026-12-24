@@ -520,37 +520,43 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
 
 **Fase 0 — Preparación (antes de programar)**
 
-- [ ] 0.1 Respuestas del dueño a la sección 9. *Hecho cuando*: las decisiones están anotadas acá.
-- [ ] 0.2 Elegir la base y el mapa del Coliseo mirándolos en el editor (846, 851, 118/119,
+- [x] 0.1 Respuestas del dueño a la sección 9. *Hecho cuando*: las decisiones están anotadas acá.
+  **Decidido el 24/12/2026: todo como se recomienda en la sección 9 (D1 a D14).**
+- [x] 0.2 Elegir la base y el mapa del Coliseo mirándolos en el editor (846, 851, 118/119,
   245/246, uno del inframundo); marcar puntos de aparición. (S) *Hecho cuando*: capturas al dueño
-  y `Battle.dat` con los mapas.
-- [ ] 0.3 Generador del kit por clase/raza/género y de la tabla de precios desde `obj.dat`. (S)
+  y `Battle.dat` con los mapas. → Base 851, Coliseo 118 (D-480); capturas en `battlemap/`.
+- [x] 0.3 Generador del kit por clase/raza/género y de la tabla de precios desde `obj.dat`. (S)
   *Hecho cuando*: la tabla de 2.2 y 4.5 sale del generador y el dueño la revisa.
+  → `server-rs/tools/battle_datos.py` (D-481); con `--md` imprime las tablas para revisar.
 - [ ] 0.4 (si [D7] = sí) Diseñar las piezas de nivel 50 que faltan (cuerpo liviano y gorro). (M)
   *Hecho cuando*: existen, se fabrican en el mundo y entran al escalón 4.
 
 **Fase 1 — Battle jugable: crear, pelear en el Coliseo, ganar monedas y comprar Sacro**
 
-- [ ] 1.1 Segundo proceso: `battle.toml`, `[battle]`, carpeta propia, servicio, puerto, respaldo.
-  (S) *Hecho cuando*: el battle arranca en 7667 en el VPS y el mundo no cambió.
-- [ ] 1.2 Entrada con la cuenta del mundo, lista propia de personajes, rechazo del cliente viejo.
-  (M) *Hecho cuando*: con una cuenta del mundo se entra al battle y se ve el panel vacío.
-- [ ] 1.3 Creación al nivel máximo (atributos, vida promedio, skills, hechizos, kit, nombres).
-  (M) *Hecho cuando*: los tests de creación pasan para todas las combinaciones.
-- [ ] 1.4 Base (NPCs `SoloBattle`, banquero, sacerdote, boticario con reposición gratis) y
-  `/BASE`. (S) *Hecho cuando*: se aparece en la base y se reponen las pociones.
-- [ ] 1.5 Coliseo: entrar por el portal, puntos de aparición, protección de 3 s, muerte sin drop,
+- [x] 1.1 Segundo proceso: `battle.toml`, `[battle]`, carpeta propia, servicio, puerto, respaldo.
+  (S) *Hecho cuando*: el battle arranca en 7667 en el VPS y el mundo no cambió. → D-482. Falta que
+  el dueño corra el comando de `server-rs/deploy/BATTLE.md` en el VPS.
+- [x] 1.2 Entrada con la cuenta del mundo, lista propia de personajes, rechazo del cliente viejo.
+  (M) *Hecho cuando*: con una cuenta del mundo se entra al battle y se ve el panel vacío. → D-483.
+- [x] 1.3 Creación al nivel máximo (atributos, vida promedio, skills, hechizos, kit, nombres).
+  (M) *Hecho cuando*: los tests de creación pasan para todas las combinaciones. → D-484.
+- [x] 1.4 Base (NPCs `SoloBattle`, banquero, sacerdote, boticario con reposición gratis) y
+  `/BASE`. (S) *Hecho cuando*: se aparece en la base y se reponen las pociones. → D-485.
+- [x] 1.5 Coliseo: entrar por el portal, puntos de aparición, protección de 3 s, muerte sin drop,
   reaparecer en la base, apagar lo que no va (3.5). (M) *Hecho cuando*: dos jugadores se matan sin
-  perder nada y no hay forma de salir del battle.
-- [ ] 1.6 Monedas: base, asistencias, rachas, PE, misma víctima, misma IP/cuenta, tope diario,
+  perder nada y no hay forma de salir del battle. → D-486.
+- [x] 1.6 Monedas: base, asistencias, rachas, PE, misma víctima, misma IP/cuenta, tope diario,
   registros `Battle-Muertes.csv` y `Battle-Monedas.log`. (M) *Hecho cuando*: los tests de
-  `monedas.rs` y la integración pasan.
-- [ ] 1.7 Tienda de Sacro por monedas con precios de `[PRECIOS]` y recompra al 25 %. (S)
-  *Hecho cuando*: se compra un Sacro IV con monedas y se recompra.
-- [ ] 1.8 Cliente: selector Mundo/Battle, creación sin dados, "monedas", barra de batalla y avisos
+  `monedas.rs` y la integración pasan. → D-487.
+- [x] 1.7 Tienda de Sacro por monedas con precios de `[PRECIOS]` y recompra al 25 %. (S)
+  *Hecho cuando*: se compra un Sacro IV con monedas y se recompra. → D-488.
+- [x] 1.8 Cliente: selector Mundo/Battle, creación sin dados, "monedas", barra de batalla y avisos
   de muertes. (M) *Hecho cuando*: se juega la fase entera desde el cliente nuevo.
+  → D-489, C-220 a C-223.
 - [ ] 1.9 MIGRATION_LOG, guía corta para jugadores, prueba con 2–3 personas. *Hecho cuando*: el
   dueño lo probó.
+  → Registro (D-480 a D-490, C-220 a C-223) y guía ([GUIA-BATTLE.md](GUIA-BATTLE.md)) hechos; falta la
+  prueba con gente.
 
 **Fase 2 — Estadísticas, ranking y moderación**
 

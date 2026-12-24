@@ -692,6 +692,7 @@ impl World {
                     let r = vb6compat::ini::IniReader::load(&self.paths.data("Dat/NPCs.dat"))
                         .map_err(|_| VbError::FileNotFound)?;
                     self.data.npcs_dat = Some(r);
+                    self.battle_reaplicar_datos();
                     self.gmb_info(ui, "Npcs.dat recargado.");
                 }
             }
@@ -720,6 +721,7 @@ impl World {
                         Ok(o) => self.data.objs = o,
                         Err(e) => tracing::error!("LoadOBJData: {e}"),
                     }
+                    self.battle_reaplicar_datos();
                 }
             }
             ClientPacket::Restart => self.gmb_restart(ui)?,

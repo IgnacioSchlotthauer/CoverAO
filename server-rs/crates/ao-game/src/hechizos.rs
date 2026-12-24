@@ -546,6 +546,10 @@ impl World {
 
     /// `HechizoInvocacion` (modHechizos.bas:347).
     pub fn hechizo_invocacion(&mut self, ui: i16, b: &mut bool) -> VbResult<()> {
+        if self.en_battle() {
+            self.write_console_msg(1, ui, crate::battle::permitido::MSG_NO_DISPONIBLE, font::INFO);
+            return Ok(());
+        }
         if self.users[ui as usize].nro_mascotas >= MAXMASCOTAS as i16 {
             return Ok(());
         }
@@ -1154,6 +1158,7 @@ impl World {
             let t = &mut self.users[tu as usize];
             t.flags.inmovilizado = 0;
             t.flags.paralizado = 0;
+            self.battle_ayuda(ui, tu);
             self.write(tu, &ServerPacket::ParalizeOK);
             self.info_hechizo(ui)?;
             *b = true;
@@ -1987,6 +1992,7 @@ impl World {
             dano = self.rng.random_number(sp.min_h_p as i32, sp.max_h_p as i32);
             dano = dano_mas_nivel(dano, 3, elv)?;
             self.info_hechizo(ui)?;
+            let antes = self.users[tc as usize].stats.min_hp;
             let hp = {
                 let st = &mut self.users[tc as usize].stats;
                 st.min_hp = long_to_int(st.min_hp as i32 + dano)?;
@@ -1996,6 +2002,9 @@ impl World {
                 st.min_hp
             };
             self.write(tc, &ServerPacket::UpdateHP { min_hp: hp });
+            if hp > antes {
+                self.battle_ayuda(ui, tc);
+            }
             self.msg_restaurado(ui, tc, dano, "vida", "restaurado");
             *b = true;
             if self.opts.hechizos_v09 && sp.sanacion == 1 {
@@ -2070,6 +2079,7 @@ impl World {
                 st.min_hp = long_to_int(st.min_hp as i32 - dano)?;
                 st.min_hp
             };
+            self.battle_dano(ui, tc, dano);
             self.write(tc, &ServerPacket::UpdateHP { min_hp: hp });
             let tname = self.users[tc as usize].name.clone();
             let uname = self.users[ui as usize].name.clone();

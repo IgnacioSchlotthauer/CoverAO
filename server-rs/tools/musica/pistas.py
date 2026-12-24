@@ -42,6 +42,12 @@ def ciudades():
     return out
 
 
+def battle():
+    """La base y el Coliseo del Battlemap (en el mundo no se llega a esos mapas)."""
+    t = open(os.path.join(RAIZ, 'datos-editados/Dat/Battle.dat'), encoding='cp1252').read()
+    return {int(re.search(rf'^{k}=(\d+)', t, re.M).group(1)): p for k, p in (('Base', 'fuerte'), ('Coliseo', 'arena'))}
+
+
 def pista(num, nombre, zona, terreno, ciudad):
     """La pista propia del mapa, o None si le alcanza con la de su número."""
     bajo = nombre.lower()
@@ -67,14 +73,14 @@ def pista(num, nombre, zona, terreno, ciudad):
 
 
 def main():
-    ciu, propias, nombres = ciudades(), {}, {}
+    ciu, bat, propias, nombres = ciudades(), battle(), {}, {}
     for n, p in mapas():
         d = bytes(csmio.leer(p).dat)
         campo = lambda a, b: d[a:b].split(b'\0')[0].decode('cp1252').strip()
         nombre, num = campo(0, 64), campo(70, 86).split('-')[0]
         zona, terreno = campo(86, 102).upper(), campo(102, 118).upper()
         num = int(num) if num.isdigit() else 0
-        t = pista(num, nombre, zona, terreno, ciu.get(n))
+        t = bat.get(n) or pista(num, nombre, zona, terreno, ciu.get(n))
         if t is None and num not in NUMEROS:
             print('sin pista:', n, nombre, num)
         if t is not None and t != NUMEROS.get(num):
