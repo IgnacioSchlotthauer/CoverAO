@@ -6,6 +6,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use ao_data::consts::{class, race, skill};
+use ao_game::battle::stats::{Dato, Periodo};
 use ao_game::world::{NetCmd, World};
 use ao_protocol::{ByteQueue, ClientPacket, DecodedServer, PaqueteExtra, PaqueteExtraCliente, ServerPacket};
 use ao_server::config::Config;
@@ -1100,14 +1101,14 @@ fn monedas_por_matar() {
     assert_eq!(s.oro(ua), 38);
     assert!(l.dice("sin monedas (misma víctima)"), "{l:?}");
     let j = s.jugador("Anita");
-    assert_eq!((j.muertes, j.racha, j.racha_max, j.monedas_dia), (4, 3, 3, 38), "cuenta, pero no suma racha");
-    assert_eq!(s.jugador("Betito").recibidas, 4);
+    assert_eq!((j.total(Dato::Muertes), j.racha, j.total(Dato::RachaMax), j.monedas_dia), (4, 3, 3, 38), "cuenta, pero no suma racha");
+    assert_eq!(s.jugador("Betito").total(Dato::Recibidas), 4);
 
     // Venganza: 10 + 5 (una racha de 3 no alcanza para cobrar por cortarla).
     let l = s.matar(cb, ca);
     assert_eq!(s.oro(ub), 15);
     assert!(l.dice("(venganza)"), "{l:?}");
-    assert_eq!((s.jugador("Anita").racha, s.jugador("Anita").recibidas), (0, 1));
+    assert_eq!((s.jugador("Anita").racha, s.jugador("Anita").total(Dato::Recibidas)), (0, 1));
 
     // A la media hora la misma víctima vuelve a pagar entero.
     s.segundos(6);
@@ -1137,7 +1138,7 @@ fn monedas_por_matar() {
     let l = s.enviar(c, &ClientPacket::LoginExistingChar { user_name: "Anita".into(), cuenta: "ctaanita".into() });
     let b = PaqueteExtra::BattleBarra { monedas: 48, racha: 1, muertes: 5, muertes_recibidas: 1 };
     assert!(l.extra.contains(&b), "{:?}", l.extra);
-    assert_eq!(s.jugador("Anita").racha_max, 3);
+    assert_eq!(s.jugador("Anita").total(Dato::RachaMax), 3);
 }
 
 /// Asistencias: el que hizo buena parte del daño y el que curó o le sacó la parálisis al que mató.
@@ -1179,6 +1180,17 @@ fn asistencias() {
     let l = s.enviar(cc, &ClientPacket::WorkLeftClick { x: p.x as u8, y: p.y as u8, skill: skill::MAGIA });
     assert!(s.w.users[ua as usize].stats.min_hp > 50, "no la curó: {l:?}");
     assert_eq!(s.jugador("ANITA").ayudas.len(), 1);
+    let curada = s.w.users[ua as usize].stats.min_hp as i32 - 50;
+    assert_eq!(s.jugador("Clerita").total(Dato::Curado), curada, "sólo la vida que recuperó");
+    // Curar al que uno mismo lastimó no suma.
+    s.jugador("ANITA").hirio = "CLERITA".into();
+    s.w.users[ua as usize].stats.min_hp = 50;
+    s.ms.fetch_add(3_000, Ordering::SeqCst);
+    s.w.users[uc as usize].flags.target_user = ua;
+    s.enviar(cc, &ClientPacket::CastSpell { spell: sp });
+    s.enviar(cc, &ClientPacket::WorkLeftClick { x: p.x as u8, y: p.y as u8, skill: skill::MAGIA });
+    assert!(s.w.users[ua as usize].stats.min_hp > 50);
+    assert_eq!(s.jugador("Clerita").total(Dato::Curado), curada);
 
     let t = s.ms.load(Ordering::SeqCst);
     for d in &mut s.jugador("Betito").danos {
@@ -1190,7 +1202,7 @@ fn asistencias() {
     assert_eq!(s.oro(ud), 4, "Danito hizo más del 20 %");
     assert_eq!(s.oro(uc), 4, "Clerita curó al que mató");
     assert_eq!(s.oro(ue), 0, "Elenita hizo poco daño");
-    assert_eq!((s.jugador("Danito").asistencias, s.jugador("Clerita").asistencias, s.jugador("Elenita").asistencias), (1, 1, 0));
+    assert_eq!((s.jugador("Danito").total(Dato::Asistencias), s.jugador("Clerita").total(Dato::Asistencias), s.jugador("Elenita").total(Dato::Asistencias)), (1, 1, 0));
 }
 
 /// Misma IP: ni monedas ni estadísticas, y queda anotado. Con la opción apagada, paga.
@@ -1211,8 +1223,8 @@ fn misma_ip() {
         s.al_coliseo(cb);
         let l = s.matar(ca, cb);
         assert_eq!(s.oro(ua) > 0, paga);
-        assert_eq!(s.jugador("Anita").muertes, i32::from(paga));
-        assert_eq!(s.jugador("Betito").recibidas, i32::from(paga));
+        assert_eq!(s.jugador("Anita").total(Dato::Muertes), i32::from(paga));
+        assert_eq!(s.jugador("Betito").total(Dato::Recibidas), i32::from(paga));
         assert_eq!(l.dice("misma cuenta o conexión"), !paga);
         assert_eq!(s.registro("Battle-Sospechas.log").len(), usize::from(!paga));
     }
@@ -1272,6 +1284,72 @@ fn muerte_por_veneno() {
     assert_eq!(s.w.users[ub as usize].flags.muerto, 1);
     assert_eq!(s.oro(ua), 25);
     let _ = (ca, cb);
+}
+
+// ------------------------------------------------------------------ 2.1 estadísticas
+
+impl Srv {
+    /// Reloj de la prueba: horas desde el lunes 21/12/2026 a las 0. Devuelve la perilla.
+    fn reloj(&mut self, hora: u32) -> Arc<AtomicU32> {
+        let h = Arc::new(AtomicU32::new(hora));
+        let t = h.clone();
+        self.w.clock = Box::new(move || {
+            vb6compat::time::VbDateTime::from_unix(20_808 * 86_400 + t.load(Ordering::SeqCst) as i64 * 3600, 0)
+        });
+        h
+    }
+
+    /// Un dato del personaje por día, semana, temporada y total, leído del charfile.
+    fn guardado(&self, nombre: &str, clave: &str) -> [String; 4] {
+        let f = vb6compat::ini::ProfileFile::load(&self.save.join(format!("Charfile/{}.chr", nombre.to_uppercase())));
+        ["BATTLE_DIA", "BATTLE_SEMANA", "BATTLE_T1", "BATTLE"].map(|s| f.get(s, clave))
+    }
+}
+
+/// Total, temporada, semana y día: cada cosa suma en los cuatro, el día y la semana empiezan de
+/// cero a su hora y todo se guarda con el personaje.
+#[test]
+fn estadisticas_por_periodo() {
+    let mut s = Srv::nuevo();
+    let hora = s.reloj(12); // lunes al mediodía
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, _) = s.pj("Betito", class::MAGO);
+    s.al_coliseo(ca);
+    s.al_coliseo(cb);
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    s.segundos(10);
+    s.matar_y_volver(ca, cb);
+    let gano = s.oro(ua);
+    hora.store(24 + 12, Ordering::SeqCst); // martes
+    s.matar_y_volver(ca, cb);
+    let gana2 = s.oro(ua) - gano;
+    s.segundos(12);
+    let hoy = s.w.battle_fechas();
+    let j = s.jugador("Anita");
+    let ve = |j: &ao_game::battle::Jugador, d: Dato| Periodo::TODOS.map(|p| j.registro.de(p, hoy).map_or(0, |n| n[d]));
+    assert_eq!(ve(j, Dato::Muertes), [1, 2, 2, 2]);
+    assert_eq!(ve(j, Dato::RachaMax), [2, 2, 2, 2]);
+    assert_eq!(ve(j, Dato::PrimerasSangres), [1, 2, 2, 2]);
+    assert_eq!(ve(j, Dato::Ganadas), [gana2 as i64, (gano + gana2) as i64, (gano + gana2) as i64, (gano + gana2) as i64]);
+    assert_eq!(ve(j, Dato::DanoHecho), [1, 2, 2, 2], "sólo la vida que de verdad le sacó");
+    let pelea = ve(j, Dato::SegPelea);
+    assert!(pelea[0] >= 12 && pelea[3] >= 22 && ve(j, Dato::SegConectado)[3] >= pelea[3], "{pelea:?}");
+    assert_eq!(j.registro.total.clases[&class::MAGO], [2, 0]);
+    let b = s.jugador("Betito");
+    assert_eq!(ve(b, Dato::Recibidas), [1, 2, 2, 2]);
+    assert_eq!(b.registro.total.clases[&class::GUERRERO], [0, 2]);
+
+    // Se guarda en las cuatro secciones y se vuelve a leer con el proceso reiniciado.
+    s.salir(ca);
+    assert_eq!(s.guardado("Anita", "Muertes"), ["1", "2", "2", "2"]);
+    s.w.battle.as_mut().unwrap().jugadores.clear();
+    hora.store(24 * 7 + 7, Ordering::SeqCst); // el lunes siguiente, pasadas las 6
+    let c = s.cliente("10.0.0.1");
+    s.entrar_cuenta(c, "ctaanita", "clave");
+    s.enviar(c, &ClientPacket::LoginExistingChar { user_name: "Anita".into(), cuenta: "ctaanita".into() });
+    let hoy = s.w.battle_fechas();
+    let ve = |j: &ao_game::battle::Jugador, d: Dato| Periodo::TODOS.map(|p| j.registro.de(p, hoy).map_or(0, |n| n[d]));
+    assert_eq!(ve(s.jugador("Anita"), Dato::Muertes), [0, 0, 2, 2]);
 }
 
 // ------------------------------------------------------------------ integración por la red
@@ -1521,6 +1599,8 @@ fn comprar_y_recomprar() {
     assert!(l.dice("por 2800 monedas"), "{l:?}");
     assert!(l.p.contains(&ServerPacket::TradeOK));
     assert_eq!((s.oro(ui), s.hay(ui, obj)), (200, 1));
+    let nombre = s.w.users[ui as usize].name.clone();
+    assert_eq!(s.jugador(&nombre).total(Dato::Gastadas), 2800);
     assert!(l.p.iter().any(|p| matches!(p, ServerPacket::ChangeInventorySlot { obj_index, sale_price, .. }
         if *obj_index == obj && *sale_price == 700.0)), "el cliente ve lo que le pagarían");
     // La tienda no se vacía.

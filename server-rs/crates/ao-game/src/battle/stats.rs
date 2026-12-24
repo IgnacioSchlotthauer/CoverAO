@@ -1,0 +1,351 @@
+//! Estadísticas por personaje (D-491): total, temporada, semana y día. Se guardan con el
+//! personaje, en `[BATTLE]`, `[BATTLE_T<n>]`, `[BATTLE_SEMANA]` y `[BATTLE_DIA]`.
+
+use super::Jugador;
+use crate::clan::date_serial;
+use crate::world::World;
+use std::collections::BTreeMap;
+use std::ops::Index;
+use vb6compat::ini::ProfileFile;
+
+/// Lo que se cuenta. El orden es el de [`CLAVES`].
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Dato {
+    Muertes,
+    Recibidas,
+    Asistencias,
+    /// La racha más larga: no se suma, se queda el mayor.
+    RachaMax,
+    PrimerasSangres,
+    RachasCortadas,
+    /// Matar a un marcado de "cabeza con precio".
+    Cabezas,
+    DanoHecho,
+    DanoRecibido,
+    /// Vida curada a otros.
+    Curado,
+    /// Parálisis y venenos que les sacó a otros.
+    Auxilios,
+    /// Monedas ganadas peleando.
+    Ganadas,
+    /// Monedas gastadas en la tienda.
+    Gastadas,
+    /// Segundos vivo en los mapas de pelea.
+    SegPelea,
+    /// Segundos conectado.
+    SegConectado,
+}
+
+const DATOS: usize = 15;
+
+/// La clave de cada dato en el charfile. Los primeros cuatro son los de la fase 1.
+const CLAVES: [(Dato, &str); DATOS] = [
+    (Dato::Muertes, "Muertes"),
+    (Dato::Recibidas, "Recibidas"),
+    (Dato::Asistencias, "Asistencias"),
+    (Dato::RachaMax, "RachaMax"),
+    (Dato::PrimerasSangres, "PrimerasSangres"),
+    (Dato::RachasCortadas, "RachasCortadas"),
+    (Dato::Cabezas, "Cabezas"),
+    (Dato::DanoHecho, "DanioHecho"),
+    (Dato::DanoRecibido, "DanioRecibido"),
+    (Dato::Curado, "Curado"),
+    (Dato::Auxilios, "Auxilios"),
+    (Dato::Ganadas, "MonedasGanadas"),
+    (Dato::Gastadas, "MonedasGastadas"),
+    (Dato::SegPelea, "SegPelea"),
+    (Dato::SegConectado, "SegConectado"),
+];
+
+/// Los números de un personaje en un período.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Numeros {
+    v: [i64; DATOS],
+    /// Por clase rival: cuántas veces le ganó y cuántas perdió.
+    pub clases: BTreeMap<u8, [i32; 2]>,
+}
+
+impl Index<Dato> for Numeros {
+    type Output = i64;
+    fn index(&self, d: Dato) -> &i64 {
+        &self.v[d as usize]
+    }
+}
+
+impl Numeros {
+    /// Suma `n`, o se queda con el mayor si es un récord.
+    pub fn sumar(&mut self, d: Dato, n: i64) {
+        let x = &mut self.v[d as usize];
+        *x = if d == Dato::RachaMax { (*x).max(n) } else { x.saturating_add(n).max(0) };
+    }
+
+    /// Muertes por cada vez que murió; sin haber muerto, las muertes.
+    pub fn kd(&self) -> f64 {
+        self[Dato::Muertes] as f64 / self[Dato::Recibidas].max(1) as f64
+    }
+
+    /// Lo mismo contando las asistencias.
+    pub fn kda(&self) -> f64 {
+        (self[Dato::Muertes] + self[Dato::Asistencias]) as f64 / self[Dato::Recibidas].max(1) as f64
+    }
+
+    fn leer(f: &ProfileFile, sec: &str) -> Self {
+        let mut n = Self::default();
+        for (d, k) in CLAVES {
+            n.v[d as usize] = f.get(sec, k).trim().parse::<i64>().unwrap_or(0).max(0);
+        }
+        for p in f.get(sec, "Clases").split(',') {
+            let v: Vec<i32> = p.split(':').filter_map(|x| x.trim().parse().ok()).collect();
+            if let [c, gano, perdio] = v[..] {
+                if let Ok(c) = u8::try_from(c) {
+                    n.clases.insert(c, [gano.max(0), perdio.max(0)]);
+                }
+            }
+        }
+        n
+    }
+
+    fn escribir(&self, f: &mut ProfileFile, sec: &str) {
+        for (d, k) in CLAVES {
+            f.set(sec, k, Some(&self[d].to_string()));
+        }
+        let c: Vec<String> = self.clases.iter().map(|(c, [g, p])| format!("{c}:{g}:{p}")).collect();
+        f.set(sec, "Clases", Some(&c.join(",")));
+    }
+}
+
+/// Un período de las estadísticas y de las tablas del ranking.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+pub enum Periodo {
+    Dia,
+    Semana,
+    Temporada,
+    Total,
+}
+
+impl Periodo {
+    pub const TODOS: [Periodo; 4] = [Periodo::Dia, Periodo::Semana, Periodo::Temporada, Periodo::Total];
+}
+
+/// En qué temporada, semana y día se está.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Fechas {
+    pub temporada: i32,
+    pub semana: i32,
+    pub dia: i32,
+}
+
+impl Fechas {
+    /// `dia` = días desde el 1/1/1970 (que fue jueves); la semana empieza el lunes.
+    pub fn del_dia(dia: i32, temporada: i32) -> Self {
+        Self { temporada, semana: (dia + 3).div_euclid(7), dia }
+    }
+}
+
+/// Las estadísticas de un personaje en los cuatro períodos.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Registro {
+    pub total: Numeros,
+    temporada: Numeros,
+    semana: Numeros,
+    dia: Numeros,
+    /// A qué temporada, semana y día corresponden.
+    fechas: Fechas,
+}
+
+impl Registro {
+    /// Empieza de cero lo que ya no es de `hoy`.
+    pub fn al_dia(&mut self, hoy: Fechas) {
+        if self.fechas.dia != hoy.dia {
+            self.dia = Numeros::default();
+        }
+        if self.fechas.semana != hoy.semana {
+            self.semana = Numeros::default();
+        }
+        if self.fechas.temporada != hoy.temporada {
+            self.temporada = Numeros::default();
+        }
+        self.fechas = hoy;
+    }
+
+    fn cada_uno(&mut self) -> [&mut Numeros; 4] {
+        [&mut self.total, &mut self.temporada, &mut self.semana, &mut self.dia]
+    }
+
+    pub fn sumar(&mut self, hoy: Fechas, d: Dato, n: i64) {
+        self.al_dia(hoy);
+        for x in self.cada_uno() {
+            x.sumar(d, n);
+        }
+    }
+
+    /// Le ganó (o perdió) contra uno de la clase `clase`.
+    pub fn contra(&mut self, hoy: Fechas, clase: i32, gano: bool) {
+        self.al_dia(hoy);
+        let Ok(c) = u8::try_from(clase) else { return };
+        for x in self.cada_uno() {
+            x.clases.entry(c).or_default()[usize::from(!gano)] += 1;
+        }
+    }
+
+    /// Los números del período, si son de `hoy` (`None`: todavía no hizo nada).
+    pub fn de(&self, p: Periodo, hoy: Fechas) -> Option<&Numeros> {
+        match p {
+            Periodo::Total => Some(&self.total),
+            Periodo::Temporada => (self.fechas.temporada == hoy.temporada).then_some(&self.temporada),
+            Periodo::Semana => (self.fechas.semana == hoy.semana).then_some(&self.semana),
+            Periodo::Dia => (self.fechas.dia == hoy.dia).then_some(&self.dia),
+        }
+    }
+
+    pub fn leer(f: &ProfileFile, hoy: Fechas) -> Self {
+        let n = |s: &str, k: &str| f.get(s, k).trim().parse::<i32>().unwrap_or(0);
+        let mut r = Self {
+            total: Numeros::leer(f, SEC_TOTAL),
+            temporada: Numeros::leer(f, &sec_temporada(hoy.temporada)),
+            semana: Numeros::leer(f, SEC_SEMANA),
+            dia: Numeros::leer(f, SEC_DIA),
+            fechas: Fechas { temporada: hoy.temporada, semana: n(SEC_SEMANA, "Semana"), dia: n(SEC_DIA, "Dia") },
+        };
+        if f.get(SEC_TOTAL, "SegConectado").trim().is_empty() {
+            // Personaje de la fase 1, que sólo tenía el total: todo lo que hizo fue en la
+            // primera temporada, y el que ya peleó no es nuevo.
+            if hoy.temporada == 1 {
+                r.temporada = r.total.clone();
+            }
+            if r.total[Dato::Muertes] + r.total[Dato::Recibidas] > 0 {
+                r.total.sumar(Dato::SegConectado, YA_JUGO_SEG);
+            }
+        }
+        r
+    }
+
+    pub fn escribir(&self, f: &mut ProfileFile) {
+        self.total.escribir(f, SEC_TOTAL);
+        if self.fechas == Fechas::default() {
+            return; // recién creado, sin nada que contar
+        }
+        self.temporada.escribir(f, &sec_temporada(self.fechas.temporada));
+        self.semana.escribir(f, SEC_SEMANA);
+        f.set(SEC_SEMANA, "Semana", Some(&self.fechas.semana.to_string()));
+        self.dia.escribir(f, SEC_DIA);
+        f.set(SEC_DIA, "Dia", Some(&self.fechas.dia.to_string()));
+    }
+}
+
+/// Sección de las estadísticas totales y del resto de lo del battle.
+pub const SEC_TOTAL: &str = "BATTLE";
+const SEC_SEMANA: &str = "BATTLE_SEMANA";
+const SEC_DIA: &str = "BATTLE_DIA";
+
+/// Tiempo de juego que se le reconoce a un personaje de la fase 1 que ya peleó.
+const YA_JUGO_SEG: i64 = 24 * 3600;
+
+fn sec_temporada(n: i32) -> String {
+    format!("BATTLE_T{n}")
+}
+
+impl Jugador {
+    /// Un número total, para los avisos y la barra.
+    pub fn total(&self, d: Dato) -> i32 {
+        self.registro.total[d].min(i32::MAX as i64) as i32
+    }
+}
+
+impl World {
+    /// Número de día del battle: cambia a las `HoraReinicio`, no a medianoche.
+    pub(crate) fn battle_dia(&self) -> i32 {
+        let hora = self.battle.as_ref().map_or(0, |b| b.datos.abuso.hora_reinicio) as i64;
+        ((date_serial(&(self.clock)()) - hora * 3600).div_euclid(86_400)) as i32
+    }
+
+    /// Temporada, semana y día de ahora.
+    pub fn battle_fechas(&self) -> Fechas {
+        Fechas::del_dia(self.battle_dia(), self.battle.as_ref().map_or(0, |b| b.datos.temporada))
+    }
+
+    /// Suma `n` al dato `d` del personaje conectado en `ui`, en los cuatro períodos.
+    pub(crate) fn battle_contar(&mut self, ui: i16, d: Dato, n: i64) {
+        let hoy = self.battle_fechas();
+        if let Some(j) = self.battle_jugador(ui) {
+            j.registro.sumar(hoy, d, n);
+        }
+    }
+
+    /// Cada segundo, por jugador: tiempo conectado y peleando.
+    pub(crate) fn battle_contar_tiempo(&mut self, ui: i16, peleando: bool) {
+        self.battle_contar(ui, Dato::SegConectado, 1);
+        if peleando {
+            self.battle_contar(ui, Dato::SegPelea, 1);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn hoy(dia: i32) -> Fechas {
+        Fechas::del_dia(dia, 1)
+    }
+
+    #[test]
+    fn la_semana_empieza_el_lunes() {
+        // 21/12/2026 es lunes: 20.808 días desde 1970.
+        let lunes = hoy(20_808).semana;
+        assert_eq!(hoy(20_807).semana, lunes - 1);
+        assert_eq!(hoy(20_814).semana, lunes);
+        assert_eq!(hoy(20_815).semana, lunes + 1);
+    }
+
+    #[test]
+    fn cada_periodo_empieza_de_cero() {
+        let mut r = Registro::default();
+        r.sumar(hoy(20_808), Dato::Muertes, 3);
+        r.sumar(hoy(20_808), Dato::RachaMax, 3);
+        r.sumar(hoy(20_809), Dato::Muertes, 1);
+        r.sumar(hoy(20_809), Dato::RachaMax, 2);
+        let ve = |r: &Registro, h: Fechas, d: Dato| Periodo::TODOS.map(|p| r.de(p, h).map_or(0, |n| n[d]));
+        assert_eq!(ve(&r, hoy(20_809), Dato::Muertes), [1, 4, 4, 4]);
+        assert_eq!(ve(&r, hoy(20_809), Dato::RachaMax), [2, 3, 3, 3]);
+        // Sin jugar, al día siguiente no tiene nada en el día, y el lunes tampoco en la semana.
+        assert_eq!(ve(&r, hoy(20_810), Dato::Muertes), [0, 4, 4, 4]);
+        assert_eq!(ve(&r, hoy(20_815), Dato::Muertes), [0, 0, 4, 4]);
+        assert_eq!(ve(&r, Fechas::del_dia(20_815, 2), Dato::Muertes), [0, 0, 0, 4]);
+    }
+
+    #[test]
+    fn se_guarda_y_se_lee() {
+        let mut r = Registro::default();
+        for (i, (d, _)) in CLAVES.iter().enumerate() {
+            r.sumar(hoy(20_808), *d, i as i64 + 1);
+        }
+        r.contra(hoy(20_808), 3, true);
+        r.contra(hoy(20_808), 3, true);
+        r.contra(hoy(20_808), 5, false);
+        let mut f = ProfileFile::parse("");
+        r.escribir(&mut f);
+        assert_eq!(f.get("BATTLE_T1", "Clases"), "3:2:0,5:0:1");
+        assert_eq!(Registro::leer(&f, hoy(20_808)), r);
+        // En la temporada 2 la primera queda guardada y la nueva arranca vacía.
+        let mut t2 = Registro::leer(&f, Fechas::del_dia(20_808, 2));
+        assert_eq!(t2.temporada, Numeros::default());
+        t2.sumar(Fechas::del_dia(20_808, 2), Dato::Muertes, 1);
+        t2.escribir(&mut f);
+        assert_eq!((f.get("BATTLE_T1", "Muertes"), f.get("BATTLE_T2", "Muertes")), ("1".into(), "1".into()));
+    }
+
+    #[test]
+    fn personaje_de_la_fase_1() {
+        let f = ProfileFile::parse("[BATTLE]\r\nMuertes=30\r\nRecibidas=10\r\nAsistencias=5\r\nRacha=2\r\nRachaMax=7\r\nDia=20800\r\nMonedasDia=90\r\n");
+        let r = Registro::leer(&f, hoy(20_808));
+        let t = r.de(Periodo::Temporada, hoy(20_808)).unwrap();
+        assert_eq!((t[Dato::Muertes], t[Dato::RachaMax]), (30, 7), "todo fue en la primera temporada");
+        assert_eq!((t.kd(), t.kda()), (3.0, 3.5));
+        assert_eq!(r.de(Periodo::Semana, hoy(20_808)), None);
+        assert!(r.total[Dato::SegConectado] >= 2 * 3600, "no es un personaje nuevo");
+        // Con la temporada 2 ya abierta no se le regala nada.
+        let t2 = Registro::leer(&f, Fechas::del_dia(20_808, 2));
+        assert_eq!(t2.temporada, Numeros::default());
+    }
+}

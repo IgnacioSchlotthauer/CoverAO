@@ -6192,3 +6192,24 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
   publicar el cliente nuevo antes de activar el servicio.
 - Música (C-214): `tools/musica/pistas.py` lee de `Battle.dat` cuáles son la base y el Coliseo y les pone
   `fuerte` y `arena`. En el mundo no se llega caminando a ninguno de los dos mapas.
+
+## D-491 — Battlemap 2.1: estadísticas por personaje
+
+- `ao-game/src/battle/stats.rs`. De cada personaje, por total, temporada, semana y día: muertes,
+  muertes recibidas, asistencias, racha más larga, primeras sangres, rachas cortadas, cabezas cobradas,
+  daño hecho y recibido, vida curada a otros, parálisis y venenos sacados, monedas ganadas peleando y
+  gastadas en la tienda, segundos en los mapas de pelea y conectado, y contra cada clase cuántas veces
+  ganó y perdió. K/D y KDA se calculan.
+- Se guardan con el personaje: `[BATTLE]` (el total, con las mismas claves de la fase 1),
+  `[BATTLE_T<n>]`, `[BATTLE_SEMANA]` y `[BATTLE_DIA]`, estas dos con su número. El día cambia a la
+  `HoraReinicio` (las 6) y la semana empieza el lunes a esa hora.
+- **Temporada**: `[TEMPORADA] Numero` de `Battle.dat`. Subirlo empieza una nueva; la anterior queda en
+  el personaje. El cierre automático con premios es de la fase 4.
+- **Personajes de la fase 1**: sólo tenían el total, así que ese total pasa a ser también el de la
+  temporada 1. El que ya peleó no cuenta como personaje nuevo (4.4).
+- El daño es la vida que de verdad se sacó (sin lo que pasa de 0) y la curación la que de verdad se
+  recuperó. No cuenta como curación curar al que uno mismo lastimó último ni a alguien de la misma
+  cuenta o conexión, para que no se pueda inflar la tabla de curación entre dos.
+- Sacar el veneno cuenta igual que curar para la asistencia.
+- Pruebas: 4 de `stats.rs`, `estadisticas_por_periodo`, y curación y gasto en `asistencias` y
+  `comprar_y_recomprar`.

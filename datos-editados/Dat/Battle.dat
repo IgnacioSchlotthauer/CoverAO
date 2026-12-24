@@ -90,6 +90,11 @@ TopeDiario=1500
 TopeDiarioPct=25
 HoraReinicio=6
 
+[TEMPORADA]
+' Subir el número empieza una temporada nueva: las estadísticas y las tablas de la temporada
+' arrancan de cero (las anteriores quedan guardadas en cada personaje).
+Numero=1
+
 [ESCALONES]
 ' Nivel mínimo del objeto fabricado desde el que vale cada escalón del poder de equipo.
 ' Lo de tienda es 0.

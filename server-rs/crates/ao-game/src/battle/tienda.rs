@@ -2,6 +2,7 @@
 //! revende al intendente por una parte. El precio que ve el cliente es el `Valor` del objeto,
 //! que en el battle es su precio en monedas.
 
+use super::stats::Dato;
 use crate::comercio::ModoComercio;
 use crate::inv::Obj;
 use crate::send::font;
@@ -59,6 +60,7 @@ impl World {
         }
         let nombre = self.obj(obj)?.name.clone();
         self.battle_mover_monedas(ui, -precio, &format!("compró {nombre} ({obj})"));
+        self.battle_contar(ui, Dato::Gastadas, precio as i64);
         self.write_console_msg(1, ui, &format!("Compraste {nombre} por {precio} monedas."), font::INFO);
         Ok(None)
     }

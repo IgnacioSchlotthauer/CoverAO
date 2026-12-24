@@ -2,8 +2,8 @@
 //! en `monedas.rs`; acá se junta lo que pasó en la pelea y se paga.
 
 use super::monedas::{con_tope_diario, por_asistencia, por_muerte, Muerte};
+use super::stats::{Dato, Fechas, Registro, SEC_TOTAL as SECCION};
 use super::{Dano, Jugador, Victima};
-use crate::clan::date_serial;
 use crate::consts::MAXORO;
 use crate::send::{console_msg, font, SendTarget};
 use crate::world::World;
@@ -13,7 +13,6 @@ use ao_protocol::PaqueteExtra;
 use std::path::Path;
 use vb6compat::ini::ProfileFile;
 
-const SECCION: &str = "BATTLE";
 const CABECERA_MUERTES: &str =
     "fecha;asesino;clase;raza;pe;victima;clase;raza;pe;mapa;modo;monedas;detalle";
 
@@ -31,14 +30,17 @@ impl World {
         }
         let ahora = self.get_tick_count();
         let quien = self.users[att as usize].name.to_uppercase();
+        self.battle_contar(att, Dato::DanoHecho, cuanto as i64);
+        self.battle_contar(vic, Dato::DanoRecibido, cuanto as i64);
         if let Some(j) = self.battle_jugador(vic) {
             j.danos.retain(|d| ahora.wrapping_sub(d.cuando) <= ventana);
+            j.hirio.clone_from(&quien);
             j.danos.push(Dano { quien, cuanto, cuando: ahora });
         }
     }
 
-    /// `ui` curó o le sacó la parálisis a `a`.
-    pub(crate) fn battle_ayuda(&mut self, ui: i16, a: i16) {
+    /// `ui` le curó `vida` puntos a `a`, o (con 0) le sacó la parálisis o el veneno.
+    pub(crate) fn battle_ayuda(&mut self, ui: i16, a: i16, vida: i32) {
         let Some(b) = &self.battle else { return };
         let ventana = b.datos.monedas.ayuda_seg.max(0) as u32 * 1000;
         if ui == a {
@@ -46,6 +48,12 @@ impl World {
         }
         let ahora = self.get_tick_count();
         let quien = self.users[ui as usize].name.to_uppercase();
+        // Curar al que uno mismo lastimó, o al otro personaje propio, no es curación.
+        let lo_hirio = self.battle_jugador(a).is_some_and(|j| j.hirio == quien);
+        if !lo_hirio && !self.battle_mismo_origen(ui, a) {
+            let (d, n) = if vida > 0 { (Dato::Curado, vida as i64) } else { (Dato::Auxilios, 1) };
+            self.battle_contar(ui, d, n);
+        }
         if let Some(j) = self.battle_jugador(a) {
             j.ayudas.retain(|(n, t)| *n != quien && ahora.wrapping_sub(*t) <= ventana);
             j.ayudas.push((quien, ahora));
@@ -69,7 +77,8 @@ impl World {
         let datos = b.datos.clone();
         let (t, a) = (&datos.monedas, &datos.abuso);
         let ahora = self.get_tick_count();
-        let dia = self.battle_dia();
+        let hoy = self.battle_fechas();
+        let dia = hoy.dia;
         let Some(j) = self.battle_jugador(vic) else { return };
         let ventana = t.asistencia_seg.max(0) as u32 * 1000;
         let danos: Vec<Dano> =
@@ -85,7 +94,8 @@ impl World {
         if ase <= 0 || ase == vic {
             // El que lo envenenó ya se fue: la muerte es suya igual.
             if let Some(j) = self.battle_jugador(vic) {
-                (j.recibidas, j.racha) = (j.recibidas + 1, 0);
+                j.registro.sumar(hoy, Dato::Recibidas, 1);
+                j.racha = 0;
             }
             self.battle_mandar_barra(vic);
             return;
@@ -96,6 +106,7 @@ impl World {
         let (pe_asesino, pe_victima) = (self.battle_poder(ase), self.battle_poder(vic));
         let dentro = |t: u32, seg: i32| ahora.wrapping_sub(t) <= seg.max(0) as u32 * 1000;
         let sin_sangre = self.battle.as_ref().is_some_and(|b| b.primera_sangre != dia);
+        let (c_ase, c_vic) = (self.users[ase as usize].clase, self.users[vic as usize].clase);
         let Some(j) = self.battle_jugador(ase) else { return };
         let m = Muerte {
             pe_asesino,
@@ -111,15 +122,25 @@ impl World {
         let pago = por_muerte(t, a, &m);
         let ayudas: Vec<String> = j.ayudas.iter().filter(|(_, c)| dentro(*c, t.ayuda_seg)).map(|x| x.0.clone()).collect();
         if pago.cuenta {
-            j.muertes += 1;
             j.racha = pago.racha;
-            j.racha_max = j.racha_max.max(pago.racha);
+            let corto = racha_victima >= t.cortar_racha_desde;
+            for (d, n) in [
+                (Dato::Muertes, 1),
+                (Dato::RachaMax, pago.racha as i64),
+                (Dato::PrimerasSangres, i64::from(m.primera_sangre && pago.paga)),
+                (Dato::RachasCortadas, i64::from(corto && pago.paga)),
+            ] {
+                j.registro.sumar(hoy, d, n);
+            }
+            j.registro.contra(hoy, c_vic, true);
             j.victimas.push(Victima { quien: k_vic.clone(), cuando: ahora, asistencia: false });
             if m.venganza {
                 j.ultimo_asesino = None;
             }
             if let Some(v) = self.battle_jugador(vic) {
-                (v.recibidas, v.racha) = (v.recibidas + 1, 0);
+                v.registro.sumar(hoy, Dato::Recibidas, 1);
+                v.registro.contra(hoy, c_ase, false);
+                v.racha = 0;
                 v.ultimo_asesino = Some((k_ase.clone(), ahora));
             }
         }
@@ -151,7 +172,7 @@ impl World {
             }
             let Some(j) = self.battle_jugador(ui) else { continue };
             let gana = por_asistencia(t, a, j.previas(&k_vic, true, ahora, a.misma_victima_min));
-            j.asistencias += 1;
+            j.registro.sumar(hoy, Dato::Asistencias, 1);
             j.victimas.push(Victima { quien: k_vic.clone(), cuando: ahora, asistencia: true });
             let cobro = self.battle_dar_monedas(ui, gana, &format!("asistencia: {n_ase} mató a {n_vic}"));
             self.write_console_msg(2, ui, &format!("Asistencia en la muerte de {n_vic}: {cobro} monedas."), font::FIGHT);
@@ -239,6 +260,7 @@ impl World {
             return 0;
         }
         j.monedas_dia = j.monedas_dia.saturating_add(cobra);
+        self.battle_contar(ui, Dato::Ganadas, cobra as i64);
         let tope = if cobra < n { ", pasado el tope del día" } else { "" };
         self.battle_mover_monedas(ui, cobra, &format!("{motivo}{tope}"));
         cobra
@@ -262,19 +284,13 @@ impl World {
         let p = PaqueteExtra::BattleBarra {
             monedas,
             racha: j.racha.clamp(0, i16::MAX as i32) as i16,
-            muertes: j.muertes,
-            muertes_recibidas: j.recibidas,
+            muertes: j.total(Dato::Muertes),
+            muertes_recibidas: j.total(Dato::Recibidas),
         };
         self.battle_extra(ui, &p);
     }
 
     // -------------------------------------------------------------- días y guardado
-
-    /// Número de día del battle: cambia a las `HoraReinicio`, no a medianoche.
-    fn battle_dia(&self) -> i32 {
-        let hora = self.battle.as_ref().map_or(0, |b| b.datos.abuso.hora_reinicio) as i64;
-        ((date_serial(&(self.clock)()) - hora * 3600).div_euclid(86_400)) as i32
-    }
 
     pub(super) fn battle_leer_primera_sangre(&mut self) {
         let f = ProfileFile::load(&self.paths.save("Battle/Estado.dat"));
@@ -298,17 +314,18 @@ impl World {
         }
     }
 
-    /// Lee `[BATTLE]` del personaje la primera vez que entra desde que arrancó el proceso.
+    /// Lee lo del battle del personaje la primera vez que entra desde que arrancó el proceso.
     pub(crate) fn battle_leer_personaje(&mut self, nombre: &str) {
         let path = self.paths.charfile(nombre);
+        let hoy = self.battle_fechas();
         let Some(b) = &mut self.battle else { return };
         let j = b.jugador(nombre);
         if !j.cargado {
-            j.leer(&ProfileFile::load(&path));
+            j.leer(&ProfileFile::load(&path), hoy);
         }
     }
 
-    /// Después de `SaveUser`: escribe `[BATTLE]`.
+    /// Después de `SaveUser`: escribe `[BATTLE]` y las secciones de cada período.
     pub(crate) fn battle_guardar(&mut self, ui: i16, path: &Path) {
         let Some(j) = self.battle_jugador(ui) else { return };
         let mut f = ProfileFile::load(path);
@@ -327,28 +344,18 @@ impl Jugador {
         self.victimas.iter().filter(|v| v.quien == quien && v.asistencia == asistencia).count()
     }
 
-    fn leer(&mut self, f: &ProfileFile) {
+    fn leer(&mut self, f: &ProfileFile, hoy: Fechas) {
         let n = |k: &str| f.get(SECCION, k).trim().parse::<i32>().unwrap_or(0);
         self.cargado = true;
-        self.muertes = n("Muertes");
-        self.recibidas = n("Recibidas");
-        self.asistencias = n("Asistencias");
+        self.registro = Registro::leer(f, hoy);
         self.racha = n("Racha");
-        self.racha_max = n("RachaMax");
         self.dia = n("Dia");
         self.monedas_dia = n("MonedasDia");
     }
 
     fn escribir(&self, f: &mut ProfileFile) {
-        for (k, v) in [
-            ("Muertes", self.muertes),
-            ("Recibidas", self.recibidas),
-            ("Asistencias", self.asistencias),
-            ("Racha", self.racha),
-            ("RachaMax", self.racha_max),
-            ("Dia", self.dia),
-            ("MonedasDia", self.monedas_dia),
-        ] {
+        self.registro.escribir(f);
+        for (k, v) in [("Racha", self.racha), ("Dia", self.dia), ("MonedasDia", self.monedas_dia)] {
             f.set(SECCION, k, Some(&v.to_string()));
         }
     }

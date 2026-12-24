@@ -98,6 +98,7 @@ impl World {
         (s.min_hp, s.min_man, s.min_sta) = (s.max_hp, s.max_man, s.max_sta);
         if let Some(j) = self.battle_jugador(ui) {
             j.danos.clear();
+            j.hirio.clear();
             j.ayudas.clear();
             j.mato = None;
         }
@@ -212,6 +213,7 @@ impl World {
                 continue;
             }
             let (muerto, mapa, gm) = (u.flags.muerto == 1, u.pos.map, self.es_gm(ui));
+            self.battle_contar_tiempo(ui, !muerto && mapa == datos.coliseo_mapa);
             let volver = if muerto {
                 // Sin hora anotada (no debería pasar) no se lo deja de fantasma para siempre.
                 let murio = self.battle_jugador(ui).and_then(|j| j.fantasma);

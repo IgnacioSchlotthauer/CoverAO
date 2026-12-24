@@ -560,7 +560,8 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
 
 **Fase 2 — Estadísticas, ranking y moderación**
 
-- [ ] 2.1 Estadísticas por personaje (total, temporada, semana, día) con daño y curación. (M)
+- [x] 2.1 Estadísticas por personaje (total, temporada, semana, día) con daño y curación. (M)
+  → D-491.
 - [ ] 2.2 Ranking en memoria, `/RANKING`, ventana de Ranking en el cliente. (M)
 - [ ] 2.3 Página pública `/ranking` y `/ranking.json`. (S)
 - [ ] 2.4 Abuso completo: víctima pasiva, intercambio de muertes, personaje nuevo, AFK,

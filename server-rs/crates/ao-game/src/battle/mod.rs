@@ -15,6 +15,7 @@ pub mod monedas;
 pub mod pagos;
 pub mod permitido;
 pub mod poder;
+pub mod stats;
 pub mod tienda;
 
 use crate::world::{GameOptions, World};
@@ -56,6 +57,8 @@ pub struct Jugador {
     pub fantasma: Option<u32>,
     /// Quién le pegó en esta vida, para saber de quién es la muerte y las asistencias.
     pub danos: Vec<Dano>,
+    /// El último que lo lastimó (en mayúsculas): curarlo él mismo no cuenta como curación.
+    pub hirio: String,
     /// Quién lo curó o le sacó la parálisis, y cuándo.
     pub ayudas: Vec<(String, u32)>,
     /// El que le dio el golpe final (`ActStats`), hasta que `UserDie` lo cobra.
@@ -66,11 +69,10 @@ pub struct Jugador {
     pub victimas: Vec<Victima>,
     /// Lo que sigue se guarda en `[BATTLE]` del charfile. `cargado`: ya se leyó.
     pub cargado: bool,
-    pub muertes: i32,
-    pub recibidas: i32,
-    pub asistencias: i32,
+    /// Muertes seguidas sin morir.
     pub racha: i32,
-    pub racha_max: i32,
+    /// Estadísticas (`stats.rs`).
+    pub registro: stats::Registro,
     /// Día del battle al que corresponde `monedas_dia`.
     pub dia: i32,
     pub monedas_dia: i32,

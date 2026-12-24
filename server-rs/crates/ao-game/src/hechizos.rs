@@ -1086,7 +1086,9 @@ impl World {
             if self.user_sobre_gm(ui, tu) {
                 return Ok(());
             }
-            self.users[tu as usize].flags.envenenado = 0;
+            if std::mem::take(&mut self.users[tu as usize].flags.envenenado) != 0 {
+                self.battle_ayuda(ui, tu, 0);
+            }
             self.info_hechizo(ui)?;
             *b = true;
         }
@@ -1158,7 +1160,7 @@ impl World {
             let t = &mut self.users[tu as usize];
             t.flags.inmovilizado = 0;
             t.flags.paralizado = 0;
-            self.battle_ayuda(ui, tu);
+            self.battle_ayuda(ui, tu, 0);
             self.write(tu, &ServerPacket::ParalizeOK);
             self.info_hechizo(ui)?;
             *b = true;
@@ -2003,7 +2005,7 @@ impl World {
             };
             self.write(tc, &ServerPacket::UpdateHP { min_hp: hp });
             if hp > antes {
-                self.battle_ayuda(ui, tc);
+                self.battle_ayuda(ui, tc, (hp - antes) as i32);
             }
             self.msg_restaurado(ui, tc, dano, "vida", "restaurado");
             *b = true;

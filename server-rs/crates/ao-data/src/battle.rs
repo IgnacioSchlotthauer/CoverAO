@@ -84,6 +84,8 @@ pub struct BattleDat {
     pub puntos: Vec<(i16, i16)>,
     pub monedas: TablaMonedas,
     pub abuso: TablaAbuso,
+    /// Número de la temporada en curso.
+    pub temporada: i32,
     /// Nivel mínimo del objeto desde el que un fabricado es de escalón 1, 2, 3 y 4.
     pub escalones: [i32; 4],
     /// `(objeto, tope)` que repone el boticario.
@@ -308,6 +310,7 @@ impl BattleDat {
             puntos,
             monedas,
             abuso,
+            temporada: l.num("TEMPORADA", "Numero")?,
             escalones,
             pociones,
             flecha,
@@ -442,6 +445,7 @@ mod tests {
         assert_eq!(d.puntos.len(), 16);
         assert_eq!(d.monedas.rachas, vec![(3, 5), (5, 10), (10, 20), (15, 30), (20, 50)]);
         assert_eq!(d.abuso.misma_victima_pct, vec![100, 50, 25, 0]);
+        assert_eq!(d.temporada, 1);
         assert_eq!(d.escalones, [30, 37, 43, 50]);
         assert_eq!(d.flecha, Some((1082, 1000)));
         assert!(d.pociones.contains(&(38, 1000)));
