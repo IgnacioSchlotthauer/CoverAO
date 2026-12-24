@@ -205,6 +205,15 @@ impl World {
         }
     }
 
+    /// D-504: por cuánto se multiplica el `GiveEXP` de las criaturas (200 en el VB6,
+    /// `[INIT] MultiplicadorExperiencia` de Server.ini).
+    pub fn multiplicador_exp(&self) -> f64 {
+        match self.data.server_ini.multiplicador_exp {
+            m if m > 0.0 => m,
+            _ => ao_data::server_ini::EXPERIENCIA_VB6,
+        }
+    }
+
     /// Tope de experiencia acumulada: `MAXEXP` del VB6 o `MAXEXP_60` con la opción (D-450).
     pub fn max_exp(&self) -> f64 {
         if self.opts.nivel_maximo_60 {

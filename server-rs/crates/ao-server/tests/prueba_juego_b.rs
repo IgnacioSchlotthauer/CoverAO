@@ -416,11 +416,15 @@ fn arma_inicial_por_clase() {
     let (_, caza) = s.pj(2, "Cazanuevo", CAZADOR);
     let (_, guer) = s.pj(3, "Guerrero", GUERRERO);
     let inv = |s: &Srv, ui: i16| s.w.users[ui as usize].invent.clone();
-    assert_eq!(inv(&s, mago).object[2].obj_index, 1356);
-    assert_eq!(inv(&s, mago).weapon_eqp_obj_index, 1356);
-    assert_eq!(inv(&s, guer).object[2].obj_index, 574);
+    // D-501: nace con el arma puesta y marcada, así que con el cliente nuevo ya está en su
+    // casilla de equipo y no ocupa lugar en el inventario.
+    for (ui, arma) in [(mago, 1356), (guer, 574), (caza, 1355)] {
+        let v = inv(&s, ui);
+        assert_eq!(v.weapon_eqp_obj_index, arma);
+        let o = &v.object[v.weapon_eqp_slot as usize - 1];
+        assert_eq!((o.obj_index, o.equipped), (arma, 1));
+    }
     let c = inv(&s, caza);
-    assert_eq!(c.object[2].obj_index, 1355);
     assert_eq!((c.object[6].obj_index, c.object[6].amount), (1357, 500));
     assert_eq!((c.municion_eqp_slot, c.municion_eqp_obj_index), (7, 1357));
 

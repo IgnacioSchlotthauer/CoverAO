@@ -1,7 +1,7 @@
 ' Objetos que fabrica el carpintero
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumObjs=29
+NumObjs=31
 
 [Obj1] ' Caña de Pesca
 Index=881
@@ -89,3 +89,9 @@ Index=1810
 
 [Obj29] ' Arco Abisal
 Index=1820
+
+[Obj30] ' Rodela Astral
+Index=1987
+
+[Obj31] ' Arco Astral
+Index=1990

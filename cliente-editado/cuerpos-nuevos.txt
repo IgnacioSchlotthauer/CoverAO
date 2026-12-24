@@ -55,3 +55,7 @@
 536=27868,27869,27870,27871,0,-38 ; Armadura de Escamas Abisales
 537=27894,27895,27896,27897,0,-28 ; Armadura de Escamas Abisales (Bajos)
 169=17056,17062,17069,17075,0,-40 ; Armadura Imperial 2ª, placas (D-466)
+538=18169,18170,18171,18172,0,-38 ; Cota Astral
+539=18195,18196,18197,18198,0,-28 ; Cota Astral (Bajos)
+540=18221,18222,18223,18224,0,-38 ; Coraza Astral
+541=18247,18248,18249,18250,0,-28 ; Coraza Astral (Bajos)

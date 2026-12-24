@@ -552,6 +552,8 @@ struct Luchador {
     costo_hechizo: i16,
     ultimo_paso: u32,
     ultima_pocion: u32,
+    /// Hechizo de apoyo de este tick (casilla, baldosa y maná), en lugar del de daño.
+    apoyo: Option<(u8, WorldPos, i16)>,
     st: Medida,
 }
 
@@ -614,6 +616,25 @@ fn rol_de(clase: u8, eq: &Equipo) -> Rol {
 }
 
 impl Srv {
+    /// Usa cada pergamino (`UseItem`) y devuelve los que el juego no le dejó aprender.
+    fn aprender(&mut self, conn: i32, ui: i16, pergaminos: &[i16]) -> Vec<i16> {
+        let mut no = Vec::new();
+        for &p in pergaminos {
+            // `IntervaloUserPuedeUsar`: 20 usos seguidos antes de tiempo patean.
+            self.reloj.fetch_add(200, Ordering::SeqCst);
+            self.poner(ui, SLOT_PERGAMINO, p, 1);
+            self.enviar(conn, &ClientPacket::UseItem { slot: SLOT_PERGAMINO });
+            let inv = &mut self.w.users[ui as usize].invent;
+            if inv.object[(SLOT_PERGAMINO - 1) as usize].obj_index != 0 {
+                inv.object[(SLOT_PERGAMINO - 1) as usize] = UserObj::default();
+                inv.nro_items -= 1;
+                no.push(p);
+            }
+            self.drain(&[]);
+        }
+        no
+    }
+
     /// Crea, equipa y le enseña los hechizos a un luchador.
     fn luchador(&mut self, clase: u8, raza: u8, nivel: u8) -> Luchador {
         let (c1, conn, ui) = self.pj(clase, raza, nivel);
@@ -633,18 +654,7 @@ impl Srv {
                     w.data.spells.get(h as i32).is_ok_and(|sp| sp.sube_h_p == 2)
                 })
                 .collect();
-            for &p in &de_dano {
-                // `IntervaloUserPuedeUsar`: 20 usos seguidos antes de tiempo patean.
-                self.reloj.fetch_add(200, Ordering::SeqCst);
-                self.poner(ui, SLOT_PERGAMINO, p, 1);
-                self.enviar(conn, &ClientPacket::UseItem { slot: SLOT_PERGAMINO });
-                let inv = &mut self.w.users[ui as usize].invent;
-                if inv.object[(SLOT_PERGAMINO - 1) as usize].obj_index != 0 {
-                    inv.object[(SLOT_PERGAMINO - 1) as usize] = UserObj::default();
-                    inv.nro_items -= 1;
-                }
-                self.drain(&[]);
-            }
+            self.aprender(conn, ui, &de_dano);
         }
         let u = &self.w.users[ui as usize];
         let magia = u.stats.user_skills[(skill::MAGIA - 1) as usize] as i16;
@@ -683,17 +693,15 @@ impl Srv {
         // Arco y flechas para el cazador; arma de mano para los demás (el mago, el báculo que
         // más daño mágico le da; el asesino, la mejor que apuñala).
         let mut armas = cat.armas.clone();
-        if clase == class::MAGO {
+        if matches!(clase, class::MAGO | class::DRUIDA | class::NIGROMANTE) {
+            // D-500: también Druida y Nigromante pelean con el báculo de más daño mágico
+            // (`EfectoMagico=14`, D-251); antes se miraba un campo que ningún objeto tiene y
+            // salían a pelear con una espada o con el báculo de la tienda.
             let w = &self.w;
             armas.sort_by_key(|oi| {
                 let o = w.obj(*oi).unwrap();
-                -(o.staff_damage_bonus as i32 * 100 + o.dano_magico as i32 * 100 + o.min_hit as i32 + o.max_hit as i32)
-            });
-        } else if es_magico(clase) {
-            let w = &self.w;
-            armas.sort_by_key(|oi| {
-                let o = w.obj(*oi).unwrap();
-                -(o.dano_magico as i32 * 100 + o.min_hit as i32 + o.max_hit as i32)
+                let dm = if o.efecto_magico == ao_data::objs::efecto_magico::DANO_MAGICO { o.cuanto_aumento as i32 } else { 0 };
+                -(dm * 100 + o.min_hit as i32 + o.max_hit as i32)
             });
         } else if clase == class::ASESINO {
             let w = &self.w;
@@ -780,6 +788,7 @@ impl Srv {
             costo_hechizo: costo,
             ultimo_paso: 0,
             ultima_pocion: 0,
+            apoyo: None,
             st,
         }
     }
@@ -814,19 +823,19 @@ fn rumbo(dx: i16, dy: i16, eje_x: bool) -> u8 {
 const TICK: u32 = 40;
 /// El cliente camina una baldosa cada 200 ms (`IntervaloMover`).
 const PASO_CLIENTE: u32 = 210;
-/// El cliente deja usar un objeto con la U cada 450 ms (`INT_USEITEMU`, Declares.bas:82).
-const POCION_CLIENTE: u32 = 450;
+/// Pociones cada 250 ms (P-92: lo que dejan `IntervaloPociones` y el cliente nuevo; el `.exe`
+/// viejo tomaba una cada 450 ms, `INT_USEITEMU`, Declares.bas:82).
+const POCION_CLIENTE: u32 = 250;
 /// Pociones de cada color con las que entra al duelo (las que trae un personaje nuevo).
 const POCIONES: i16 = 100;
 
 impl Srv {
     /// Lo que hace el cliente de `yo` en este tick.
-    fn actuar(&mut self, l: &mut Luchador, rival: i16, pociones: bool) {
+    fn actuar(&mut self, l: &mut Luchador, rp: WorldPos, pociones: bool) {
         let t = self.ahora();
-        let (mp, rp, hp, max_hp, man) = {
+        let (mp, hp, max_hp, man) = {
             let u = &self.w.users[l.ui as usize];
-            let r = &self.w.users[rival as usize];
-            (u.pos, r.pos, u.stats.min_hp, u.stats.max_hp, u.stats.min_man)
+            (u.pos, u.stats.min_hp, u.stats.max_hp, u.stats.min_man)
         };
         // Si lo desarmaron (`Desarmar`, Trabajo.bas:1492) vuelve a equiparse, como un jugador.
         for (oi, slot) in [(l.eq.arma, SLOT_ARMA), (l.eq.flechas, SLOT_FLECHAS)] {
@@ -863,12 +872,15 @@ impl Srv {
         let (dx, dy) = distancia(mp, rp);
         let al_lado = dx.abs() + dy.abs() == 1;
         let en_rango = dx.abs() <= 8 && dy.abs() <= 6;
-        let con_mana = l.eq.hechizo.is_some() && man >= l.costo_hechizo;
+        let con_mana = l.apoyo.is_some() || (l.eq.hechizo.is_some() && man >= l.costo_hechizo);
         let flechas = l.eq.flechas > 0
             && self.w.users[l.ui as usize].invent.object[(l.slot_flechas - 1) as usize].amount > 0
             && self.w.users[l.ui as usize].invent.municion_eqp_obj_index > 0;
         let tirar_hechizo = |s: &mut Srv, l: &mut Luchador| {
-            let (slot, _) = l.eq.hechizo.unwrap();
+            let (slot, rp) = match l.apoyo {
+                Some((slot, donde, _)) => (slot, donde),
+                None => (l.eq.hechizo.unwrap().0, rp),
+            };
             let antes = s.w.users[l.ui as usize].counters.timer_lanzar_spell;
             s.enviar(l.conn, &ClientPacket::CastSpell { spell: slot });
             s.enviar(
@@ -882,10 +894,8 @@ impl Srv {
                     let me = s.w.users[l.ui as usize].pos;
                     for m in p.get(&l.conn).map(|x| x.consola.clone()).unwrap_or_default() {
                         if !m.contains("Nivel") {
-                            let r = &s.w.users[rival as usize];
                             let t0 = s.w.tile(rp.map, rp.x, rp.y).map(|t| (t.user_index, t.npc_index)).ok();
-                            let t1 = s.w.tile(rp.map, rp.x, rp.y + 1).map(|t| (t.user_index, t.npc_index)).ok();
-                            println!("yo {:?} rival {:?} ahora {:?} muerto {} clase {} inv {} oc {} tiles {:?} {:?} rival_ui {} : {m}", (me.x, me.y), (rp.x, rp.y), r.pos, r.flags.muerto, r.clase, r.flags.invisible, r.flags.oculto, t0, t1, rival);
+                            println!("yo {:?} a {:?} (usuario, npc) {t0:?}: {m}", (me.x, me.y), (rp.x, rp.y));
                         }
                     }
                 }
@@ -909,7 +919,7 @@ impl Srv {
                     return;
                 }
             }
-            Rol::Mago if con_mana && en_rango => {
+            Rol::Mago if con_mana && (en_rango || l.apoyo.is_some()) => {
                 tirar_hechizo(self, l);
                 return;
             }
@@ -938,7 +948,7 @@ impl Srv {
                 }
             }
         }
-        if l.rol == Rol::Hibrido && con_mana && en_rango {
+        if con_mana && (l.apoyo.is_some() || l.rol == Rol::Hibrido && en_rango) {
             tirar_hechizo(self, l);
         }
     }
@@ -978,12 +988,11 @@ impl Srv {
                 self.w.auditoria_timer();
             }
             // Quién manda primero en el tick, al azar (los dos clientes llegan "a la vez").
-            if orden.rnd() < 0.5 {
-                self.actuar(a, b.ui, pociones);
-                self.actuar(b, a.ui, pociones);
-            } else {
-                self.actuar(b, a.ui, pociones);
-                self.actuar(a, b.ui, pociones);
+            let primero_a = orden.rnd() < 0.5;
+            for turno_a in [primero_a, !primero_a] {
+                let (yo, rival) = if turno_a { (&mut *a, b.ui) } else { (&mut *b, a.ui) };
+                let rp = self.w.users[rival as usize].pos;
+                self.actuar(yo, rp, pociones);
             }
             let p = self.drain(&[a.conn, b.conn]);
             for (i, l) in [&mut *a, &mut *b].into_iter().enumerate() {
@@ -1065,6 +1074,14 @@ fn esperado(m: &str) -> bool {
         " Nivel ",
         "Estas muerto",
         "Estás muerto",
+        "(Dudoso)",
+        "Le has causado",
+        "te ha curado",
+        "Has curado a",
+        "restaurado",
+        "Tu golpe",
+        "Has inmovilizado a",
+        "Has paralizado a",
     ];
     OK.iter().any(|k| m.contains(k))
 }
@@ -1707,6 +1724,733 @@ fn matriz_completa() {
     println!("matriz escrita en {}", salida.display());
 }
 
+// ------------------------------------------------------------------ P-107: todas las clases y razas
 
+/// Las 18 clases con las 6 razas.
+fn todas() -> impl Iterator<Item = (u8, u8)> {
+    CLASES_COMBATE.iter().chain(CLASES_TRABAJO.iter()).flat_map(|&c| RAZAS.iter().map(move |&r| (c, r)))
+}
 
+/// Reparte `v` en `hilos` mundos y junta lo que devuelve `f`.
+fn en_paralelo<T: Send + Sync + Clone + 'static, R: Send + 'static>(
+    v: Vec<T>,
+    hilos: usize,
+    id: u32,
+    f: impl Fn(&mut Srv, &T) -> R + Send + Sync + 'static,
+) -> Vec<R> {
+    let n = v.len();
+    let cola = Arc::new(Mutex::new(v.into_iter().enumerate().collect::<Vec<_>>()));
+    let hechas = Arc::new(Mutex::new((0..n).map(|_| None).collect::<Vec<Option<R>>>()));
+    let f = Arc::new(f);
+    let hs: Vec<_> = (0..hilos)
+        .map(|h| {
+            let (cola, hechas, f) = (cola.clone(), hechas.clone(), f.clone());
+            std::thread::Builder::new()
+                .stack_size(64 << 20)
+                .spawn(move || {
+                    let mut s = Srv::nuevo(id + h as u32);
+                    loop {
+                        let Some((i, t)) = cola.lock().unwrap().pop() else { break };
+                        let r = f(&mut s, &t);
+                        hechas.lock().unwrap()[i] = Some(r);
+                    }
+                })
+                .unwrap()
+        })
+        .collect();
+    for h in hs {
+        h.join().unwrap();
+    }
+    let v = std::mem::take(&mut *hechas.lock().unwrap());
+    v.into_iter().map(|x| x.unwrap()).collect()
+}
 
+/// Las 108 combinaciones de clase y raza se crean, suben a 1, 25 y 50, y todo lo que se vende o
+/// se fabrica se equipa si (y sólo si) su clase, raza y nivel lo permiten; con lo mejor puesto,
+/// el personaje se ve con el cuerpo, el casco, el escudo y el arma de esos objetos.
+#[test]
+fn todas_las_clases_y_razas_se_visten() {
+    let mal: Vec<String> = en_paralelo(todas().collect(), 2, 910, |s, &(clase, raza)| {
+        let mut mal = Vec::new();
+        for nivel in [1u8, 25, 50] {
+            let quien = format!("{} {} nivel {nivel}", nombre_clase(clase), nombre_raza(raza));
+            let (c1, conn, ui) = s.pj(clase, raza, nivel);
+            let u = &s.w.users[ui as usize];
+            if u.stats.max_hp <= 0 || u.stats.max_sta <= 0 || u.stats.max_hit <= 0 || u.ch.body <= 0 || u.ch.head <= 0 {
+                mal.push(format!("{quien}: vida {} energía {} golpe {} cuerpo {} cabeza {}", u.stats.max_hp, u.stats.max_sta, u.stats.max_hit, u.ch.body, u.ch.head));
+            }
+            if es_magico(clase) && u.stats.max_man <= 0 {
+                mal.push(format!("{quien}: sin maná"));
+            }
+            s.vaciar(ui);
+            let c = s.cat.clone();
+            let bajo = matches!(raza, race::GNOMO | race::ENANO);
+            let nombre_v09 = |o: &ao_data::objs::ObjData| o.clase_prohibida_v09.contains(&clase);
+            let mut hay = [0usize; 4];
+            for (r, lista) in [(0, &c.armaduras), (1, &c.cascos), (2, &c.escudos), (3, &c.armas), (3, &c.arcos), (3, &c.nudillos)] {
+                for &oi in lista {
+                    let o = s.w.obj(oi).unwrap().clone();
+                    let deja = !nombre_v09(&o)
+                        && o.min_elv <= nivel
+                        && o.mujer != 1
+                        && (r != 0 || if o.raza_tipo > 0 { o.raza_tipo == if bajo { 2 } else { 1 } } else { (o.raza_enana == 1) == bajo });
+                    let puesto = s.equipar_mejor(conn, ui, 1, &[oi]) == oi;
+                    if puesto != deja {
+                        mal.push(format!("{quien}: {} (nivel {}) {}", o.name, o.min_elv, if puesto { "lo equipó sin poder" } else { "no lo pudo equipar" }));
+                    }
+                    hay[r] += puesto as usize;
+                    s.vaciar(ui);
+                }
+            }
+            if hay[0] == 0 || hay[3] == 0 {
+                mal.push(format!("{quien}: ropa {} cascos {} escudos {} armas {}", hay[0], hay[1], hay[2], hay[3]));
+            }
+            // Lo mejor de cada lugar, todo junto; el arma antes que el escudo, que con una de
+            // dos manos es el mejor para dos manos (D-464).
+            let m = s.equipar_mejor(conn, ui, SLOT_ARMA, if clase == class::CAZADOR { &c.arcos } else { &c.armas });
+            let (a, h, e) = (
+                s.equipar_mejor(conn, ui, SLOT_ARMADURA, &c.armaduras),
+                s.equipar_mejor(conn, ui, SLOT_CASCO, &c.cascos),
+                s.equipar_mejor(conn, ui, SLOT_ESCUDO, &c.escudos),
+            );
+            let (w, u) = (&s.w, &s.w.users[ui as usize]);
+            let puestos: Vec<i16> = u.invent.object.iter().filter(|o| o.equipped == 1).map(|o| o.obj_index).collect();
+            for oi in [a, h, e, m] {
+                if oi > 0 && !puestos.contains(&oi) {
+                    mal.push(format!("{quien}: {} se le salió al ponerse el resto", nombre_obj(w, oi)));
+                }
+            }
+            if a > 0 && u.ch.body != w.obj(a).unwrap().ropaje {
+                mal.push(format!("{quien}: con {} se ve el cuerpo {} y no {}", nombre_obj(w, a), u.ch.body, w.obj(a).unwrap().ropaje));
+            }
+            if h > 0 && u.ch.casco_anim != w.obj(h).unwrap().casco_anim {
+                mal.push(format!("{quien}: con {} se ve el casco {}", nombre_obj(w, h), u.ch.casco_anim));
+            }
+            if e > 0 && u.ch.shield_anim != w.obj(e).unwrap().shield_anim {
+                mal.push(format!("{quien}: con {} se ve el escudo {}", nombre_obj(w, e), u.ch.shield_anim));
+            }
+            if m > 0 && u.ch.weapon_anim != w.obj(m).unwrap().weapon_anim {
+                mal.push(format!("{quien}: con {} se ve el arma {}", nombre_obj(w, m), u.ch.weapon_anim));
+            }
+            s.cerrar(c1, conn);
+        }
+        mal
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    assert!(mal.is_empty(), "{} fallas:\n{}", mal.len(), mal[..mal.len().min(800)].join("\n"));
+}
+
+/// Cada clase, con cada raza, a nivel 50 aprende todos los pergaminos que se venden para ella y
+/// tiene maná, energía y magia para lanzar cada uno (una raza con poca inteligencia no se queda
+/// con hechizos comprados que nunca puede usar: el juego se lo avisa y no se lo enseña).
+#[test]
+fn todas_las_clases_y_razas_pueden_lanzar_lo_que_compran() {
+    let mal: Vec<String> = en_paralelo(todas().collect(), 2, 920, |s, &(clase, raza)| {
+        let mut mal = Vec::new();
+        let quien = format!("{} {}", nombre_clase(clase), nombre_raza(raza));
+        let (c1, conn, ui) = s.pj(clase, raza, 50);
+        s.vaciar(ui);
+        if s.w.users[ui as usize].stats.max_man > 0 {
+            let suyos: Vec<i16> = s
+                .cat
+                .pergaminos
+                .iter()
+                .copied()
+                .filter(|&p| !s.w.obj(p).unwrap().clase_prohibida_v09.contains(&clase))
+                .collect();
+            // Cada uno con el libro vacío: un escalón mejor no deja aprender el anterior (D-432).
+            for p in suyos {
+                s.w.users[ui as usize].stats.user_hechizos.iter_mut().for_each(|h| *h = 0);
+                let avisa = s.w.pergamino_inalcanzable(ui, p).is_some();
+                let aprende = s.aprender(conn, ui, &[p]).is_empty();
+                if avisa {
+                    // D-502: no se lo deja aprender a quien nunca lo va a poder lanzar.
+                    if aprende {
+                        mal.push(format!("{quien}: aprende {} y nunca lo va a lanzar", nombre_obj(&s.w, p)));
+                    }
+                    continue;
+                }
+                if !aprende {
+                    mal.push(format!("{quien}: no aprende {}", nombre_obj(&s.w, p)));
+                }
+                let u = &s.w.users[ui as usize];
+                for &h in u.stats.user_hechizos.iter().filter(|&&h| h > 0) {
+                    let sp = s.w.data.spells.get(h as i32).unwrap();
+                    if sp.mana_requerido > u.stats.max_man || sp.sta_requerido > u.stats.max_sta || sp.min_skill > 100 {
+                        mal.push(format!(
+                            "{quien}: {} pide {} de maná y {} de energía, y tiene {} y {} (magia {})",
+                            sp.nombre, sp.mana_requerido, sp.sta_requerido, u.stats.max_man, u.stats.max_sta, sp.min_skill
+                        ));
+                    }
+                }
+            }
+        }
+        s.cerrar(c1, conn);
+        mal
+    })
+    .into_iter()
+    .flatten()
+    .collect();
+    assert!(mal.is_empty(), "{} fallas:\n{}", mal.len(), mal[..mal.len().min(800)].join("\n"));
+}
+
+/// D-501: el arma con la que nace cada clase está puesta y marcada en el inventario; los
+/// nudillos del Gladiador van en su lugar (pegan como nudillos) y siguen puestos al volver a
+/// entrar, y nadie hereda los del que usó el slot antes.
+#[test]
+fn el_arma_inicial_esta_equipada_y_los_nudillos_se_guardan() {
+    let mut s = Srv::nuevo(931);
+    for &clase in CLASES_COMBATE.iter().chain(CLASES_TRABAJO.iter()) {
+        let (c1, conn, ui) = s.pj(clase, race::HUMANO, 1);
+        let inv = &s.w.users[ui as usize].invent;
+        let quien = nombre_clase(clase);
+        let arma = inv.weapon_eqp_obj_index.max(inv.nudi_eqp_index);
+        let puestas: Vec<i16> = inv.object.iter().filter(|o| o.equipped != 0).map(|o| o.obj_index).collect();
+        assert!(arma > 0 && puestas.contains(&arma), "{quien}: arma {arma}, puestos {puestas:?}");
+        assert_eq!(s.w.pega_con_nudillos(ui), clase == class::GLADIADOR, "{quien}");
+        s.cerrar(c1, conn);
+    }
+
+    let (c1, conn, ui) = s.pj(class::GLADIADOR, race::HUMANO, 1);
+    let nudillos = s.w.users[ui as usize].invent.nudi_eqp_index;
+    let (nombre, cuenta) = (s.w.users[ui as usize].name.clone(), s.w.users[ui as usize].account.clone());
+    s.cerrar(c1, conn);
+    // Otro personaje usa el mismo slot: no se lleva los nudillos.
+    let (c1, conn, otro) = s.pj(class::GUERRERO, race::HUMANO, 1);
+    assert_eq!((otro, s.w.users[otro as usize].invent.nudi_eqp_index), (ui, 0));
+    s.cerrar(c1, conn);
+
+    s.w.accept(5, "10.9.9.9");
+    s.enviar(5, &ClientPacket::ConnectAccount { user_name: cuenta.clone(), user_password: "clave".into() });
+    s.enviar(5, &ClientPacket::LoginExistingChar { user_name: nombre.clone(), cuenta });
+    let ui = s.w.sock_slots[&5];
+    assert!(s.w.users[ui as usize].flags.user_logged, "{nombre} no volvió a entrar");
+    assert_eq!(s.w.users[ui as usize].invent.nudi_eqp_index, nudillos);
+    assert!(s.w.pega_con_nudillos(ui), "volvió pegando a mano limpia");
+}
+
+/// D-502: comprar un pergamino que pide más maná del que el personaje va a tener nunca primero
+/// avisa y no cobra; si insiste (es para otro) se lo vende, pero él no lo aprende.
+#[test]
+fn avisa_antes_de_vender_un_pergamino_inalcanzable() {
+    let mut s = Srv::nuevo(932);
+    let (_, conn, ui) = s.pj(class::MAGO, race::ENANO, 30);
+    s.vaciar(ui);
+    let caro = (1..2000).find(|&i| s.w.obj(i).is_ok_and(|o| o.name.starts_with("Lamento de la Banshee ("))).unwrap();
+    let pos = s.w.users[ui as usize].pos;
+    let ini = s.w.data.npcs_dat.as_ref().unwrap();
+    let vendedor = (1..=800)
+        .find(|n| (1..=50).any(|i| ini.get_value(&format!("NPC{n}"), &format!("Obj{i}")).starts_with(&format!("{caro}-"))))
+        .expect("alguien lo vende");
+    let ni = s.w.spawn_npc(vendedor, WorldPos { x: pos.x + 1, ..pos }, false, false).unwrap();
+    let slot = 1 + s.w.npcs[ni as usize].invent.object.iter().position(|o| o.obj_index == caro).unwrap() as i32;
+    s.w.users[ui as usize].flags.target_npc = ni;
+    s.w.users[ui as usize].stats.gld = 50_000_000;
+    let tiene = |s: &Srv| s.w.users[ui as usize].invent.object.iter().any(|o| o.obj_index == caro);
+
+    assert!(s.w.pergamino_inalcanzable(ui, caro).is_some(), "maná {} a futuro", s.w.mana_maximo_futuro(ui));
+    s.w.comercio(ao_game::comercio::ModoComercio::Compra, ui, ni, slot, 1).unwrap();
+    assert_eq!((tiene(&s), s.w.users[ui as usize].stats.gld), (false, 50_000_000), "avisa y no cobra");
+    s.w.comercio(ao_game::comercio::ModoComercio::Compra, ui, ni, slot, 1).unwrap();
+    assert!(tiene(&s) && s.w.users[ui as usize].stats.gld < 50_000_000, "la segunda vez se lo vende");
+    assert_eq!(s.aprender(conn, ui, &[caro]), [caro], "no lo aprende");
+
+    // A un mago humano se lo vende sin vueltas aunque todavía no le alcance el maná.
+    let (_, _, ui) = s.pj(class::MAGO, race::HUMANO, 30);
+    assert!(s.w.pergamino_inalcanzable(ui, caro).is_none());
+}
+
+// ------------------------------------------------------------------ P-107: en grupo y contra criaturas
+
+/// Hechizos de apoyo que sabe un luchador: `(casilla, maná, mínimo y máximo que cura)`.
+#[derive(Clone, Copy, Debug, Default)]
+struct Apoyo {
+    curar: Option<(u8, i16, i16)>,
+    soltar: Option<(u8, i16)>,
+    trabar: Option<(u8, i16)>,
+}
+
+impl Srv {
+    /// Le enseña al luchador lo que se vende para su clase para curar, soltar y trabar.
+    fn aprender_apoyo(&mut self, l: &Luchador) -> Apoyo {
+        let ui = l.ui;
+        if self.w.users[ui as usize].stats.max_man <= 0 {
+            return Apoyo::default();
+        }
+        let w = &self.w;
+        let u = &w.users[ui as usize];
+        let magia = u.stats.user_skills[(skill::MAGIA - 1) as usize] as i16;
+        let sirve = |p: i16| {
+            let o = w.obj(p).unwrap();
+            let sp = w.data.spells.get(o.hechizo_index as i32).ok()?;
+            (!o.clase_prohibida_v09.contains(&(u.clase as u8))
+                && o.min_elv as i32 <= u.stats.elv as i32
+                && sp.min_skill <= magia
+                && sp.mana_requerido <= u.stats.max_man / 2
+                && matches!(sp.target, 1 | 3))
+            .then_some((p, o.hechizo_index, sp))
+        };
+        let v: Vec<_> = self.cat.pergaminos.iter().filter_map(|&p| sirve(p)).collect();
+        // La que más cura por segundo entre las que puede repetir.
+        let cura = v.iter().filter(|x| x.2.sube_h_p == 1).max_by_key(|x| x.2.max_h_p).map(|x| (x.0, x.1));
+        let suelta = v.iter().find(|x| x.2.remover_paralisis == 1).map(|x| (x.0, x.1));
+        let traba = v
+            .iter()
+            .filter(|x| x.2.paraliza == 1 || x.2.inmoviliza == 1)
+            .min_by_key(|x| x.2.mana_requerido)
+            .map(|x| (x.0, x.1));
+        let mut casilla = |x: Option<(i16, i16)>| {
+            let (p, h) = x?;
+            if !self.w.tiene_hechizo(h, ui) {
+                self.aprender(l.conn, ui, &[p]);
+            }
+            let i = self.w.users[ui as usize].stats.user_hechizos.iter().position(|&y| y == h)?;
+            let sp = self.w.data.spells.get(h as i32).unwrap();
+            Some((i as u8 + 1, sp.mana_requerido, sp.max_h_p))
+        };
+        Apoyo {
+            curar: casilla(cura),
+            soltar: casilla(suelta).map(|x| (x.0, x.1)),
+            trabar: casilla(traba).map(|x| (x.0, x.1)),
+        }
+    }
+
+    fn vivo(&self, ui: i16) -> bool {
+        let f = &self.w.users[ui as usize].flags;
+        f.user_logged && f.muerto == 0
+    }
+
+    /// Lo que haría un jugador que cuida a su grupo: soltar al trabado, curar al malherido y
+    /// trabar al que viene a pegar; si no hace falta nada, su hechizo de daño.
+    fn elegir_apoyo(&self, l: &Luchador, ap: &Apoyo, aliados: &[i16], enemigos: &[i16], trabados: &BTreeMap<i16, u32>) -> Option<(u8, WorldPos, i16)> {
+        let w = &self.w;
+        let yo = &w.users[l.ui as usize];
+        let man = yo.stats.min_man;
+        let cerca = |p: WorldPos| (p.x - yo.pos.x).abs() <= 8 && (p.y - yo.pos.y).abs() <= 6;
+        let trabado = |ui: i16| w.users[ui as usize].flags.paralizado == 1 || w.users[ui as usize].flags.inmovilizado == 1;
+        if let Some((slot, costo)) = ap.soltar.filter(|x| x.1 <= man) {
+            if let Some(&a) = aliados.iter().find(|&&a| trabado(a) && cerca(w.users[a as usize].pos)) {
+                return Some((slot, w.users[a as usize].pos, costo));
+            }
+        }
+        if let Some((slot, costo, cura)) = ap.curar.filter(|x| x.1 <= man) {
+            let herido = aliados
+                .iter()
+                .map(|&a| (a, &w.users[a as usize]))
+                .filter(|(_, u)| u.stats.min_hp as i32 * 100 < u.stats.max_hp as i32 * 60 && cerca(u.pos))
+                .min_by_key(|(_, u)| u.stats.min_hp as i32 * 1000 / u.stats.max_hp.max(1) as i32);
+            if let Some((_, u)) = herido.filter(|_| cura >= 20) {
+                return Some((slot, u.pos, costo));
+            }
+        }
+        if let Some((slot, costo)) = ap.trabar.filter(|x| x.1 <= man) {
+            let t = self.ahora();
+            let viene = enemigos.iter().find(|&&e| {
+                !es_magico(w.users[e as usize].clase as u8)
+                    && !trabado(e)
+                    && cerca(w.users[e as usize].pos)
+                    && trabados.get(&e).map_or(true, |&u| t.wrapping_sub(u) > 8_000)
+            });
+            if let Some(&e) = viene {
+                return Some((slot, w.users[e as usize].pos, costo));
+            }
+        }
+        None
+    }
+
+    /// Pelea de dos equipos con curaciones, parálisis y pociones: quién gana y quiénes quedan.
+    fn pelea_en_grupo(&mut self, equipos: &[Vec<(u8, u8)>; 2], nivel: u8, semilla: u32, tope_ms: u32) -> (Option<usize>, u32, [Vec<Medida>; 2]) {
+        let mut ls: Vec<(usize, Luchador, Apoyo)> = Vec::new();
+        for (lado, eq) in equipos.iter().enumerate() {
+            for &(c, r) in eq {
+                let l = self.luchador(c, r, nivel);
+                let ap = self.aprender_apoyo(&l);
+                ls.push((lado, l, ap));
+            }
+        }
+        let (pa, pb) = self.arena;
+        let mut fila = [0i16; 2];
+        for (lado, l, _) in &mut ls {
+            let p = if *lado == 0 { pa } else { pb };
+            let y = p.y - 1 + fila[*lado];
+            fila[*lado] += 1;
+            self.w.warp_user_char(l.ui, p.map, p.x, y, false).unwrap();
+            let u = &mut self.w.users[l.ui as usize];
+            u.stats.min_man = u.stats.max_man;
+            let (roja, azul) = (self.cat.roja, self.cat.azul);
+            self.poner(l.ui, l.slot_roja, roja, POCIONES);
+            self.poner(l.ui, l.slot_azul, azul, POCIONES);
+        }
+        self.w.rng = VbRng::with_seed(semilla);
+        self.reloj.fetch_add(5_000, Ordering::SeqCst);
+        self.drain(&[]);
+        let conns: Vec<i32> = ls.iter().map(|x| x.1.conn).collect();
+        let mut orden = VbRng::with_seed(semilla ^ 0x33CC);
+        let mut trabados: BTreeMap<i16, u32> = BTreeMap::new();
+        let (mut ms, mut gana) = (0, None);
+        while ms < tope_ms {
+            self.reloj.fetch_add(TICK, Ordering::SeqCst);
+            ms += TICK;
+            self.w.game_timer();
+            if ms % 1000 < TICK {
+                self.w.auditoria_timer();
+            }
+            let vivos: [Vec<i16>; 2] =
+                [0, 1].map(|l| ls.iter().filter(|x| x.0 == l && self.vivo(x.1.ui)).map(|x| x.1.ui).collect());
+            if vivos[0].is_empty() || vivos[1].is_empty() {
+                gana = if !vivos[0].is_empty() { Some(0) } else if !vivos[1].is_empty() { Some(1) } else { None };
+                break;
+            }
+            let desde = (orden.rnd() * ls.len() as f32) as usize;
+            for k in 0..ls.len() {
+                let i = (desde + k) % ls.len();
+                let (lado, l, ap) = &mut ls[i];
+                if !self.vivo(l.ui) {
+                    continue;
+                }
+                let (mios, otros) = (&vivos[*lado], &vivos[1 - *lado]);
+                let yo = self.w.users[l.ui as usize].pos;
+                let blanco = otros
+                    .iter()
+                    .filter(|&&e| self.vivo(e))
+                    .min_by_key(|&&e| {
+                        let p = self.w.users[e as usize].pos;
+                        (p.x - yo.x).abs() + (p.y - yo.y).abs()
+                    })
+                    .copied();
+                let Some(blanco) = blanco else { continue };
+                l.apoyo = self.elegir_apoyo(l, ap, mios, otros, &trabados);
+                if let (Some((slot, p, _)), Some((traba, _))) = (l.apoyo, ap.trabar) {
+                    if slot == traba {
+                        let e = self.w.tile(p.map, p.x, p.y).unwrap().user_index;
+                        if self.w.users[e.max(0) as usize].flags.paralizado == 1 {
+                            trabados.insert(e, self.ahora());
+                        }
+                    }
+                }
+                let rp = self.w.users[blanco as usize].pos;
+                self.actuar(l, rp, true);
+            }
+            let p = self.drain(&conns);
+            for (_, l, _) in &mut ls {
+                if let Some(pq) = p.get(&l.conn) {
+                    registrar(&mut l.st, pq);
+                }
+            }
+        }
+        let mut m = [Vec::new(), Vec::new()];
+        for (lado, l, _) in &ls {
+            m[*lado].push(l.st.clone());
+        }
+        for (_, l, _) in ls {
+            self.cerrar(l.c1, l.conn);
+        }
+        (gana, ms, m)
+    }
+}
+
+/// Los dos equipos de una pelea en grupo: (clase, raza) de cada uno.
+type Equipos = [Vec<(u8, u8)>; 2];
+
+/// Peleas de 3 contra 3 con clases y razas al azar: cuánto gana el equipo que lleva cada
+/// clase y cada raza. `MATRIZ_PELEAS` (240) por nivel, `MATRIZ_HILOS` (2).
+#[test]
+#[ignore]
+fn peleas_en_grupo() {
+    let (n, hilos) = (env_u32("MATRIZ_PELEAS", 240), env_u32("MATRIZ_HILOS", 2) as usize);
+    for nivel in [25u8, 40, 50] {
+        let mut az = VbRng::with_seed(777 + nivel as u32);
+        let mut azar = |k: usize| (az.rnd() * k as f32) as usize % k;
+        let trabajos: Vec<(Equipos, u32)> = (0..n)
+            .map(|i| ([0, 1].map(|_| (0..3).map(|_| (CLASES_COMBATE[azar(12)], RAZAS[azar(6)])).collect()), 1000 + i))
+            .collect();
+        let copia = trabajos.clone();
+        let r = en_paralelo(trabajos, hilos, 940, move |s, (eq, sem)| s.pelea_en_grupo(eq, nivel, *sem, 120_000));
+        let mut clase: BTreeMap<&str, [u32; 3]> = BTreeMap::new();
+        let mut raza: BTreeMap<&str, [u32; 3]> = BTreeMap::new();
+        let mut raros: BTreeMap<String, u32> = BTreeMap::new();
+        let (mut ms, mut sin) = (0u64, 0);
+        for ((eq, _), (gana, t, m)) in copia.iter().zip(&r) {
+            ms += *t as u64;
+            sin += gana.is_none() as u32;
+            for lado in 0..2 {
+                for &(c, r) in &eq[lado] {
+                    for e in [clase.entry(nombre_clase(c)).or_default(), raza.entry(nombre_raza(r)).or_default()] {
+                        e[0] += 1;
+                        e[1] += (*gana == Some(lado)) as u32;
+                        e[2] += gana.is_none() as u32;
+                    }
+                }
+                for x in m[lado].iter().flat_map(|m| &m.raros) {
+                    *raros.entry(x.0.clone()).or_default() += x.1;
+                }
+            }
+        }
+        println!("## Nivel {nivel}: {n} peleas de 3 contra 3, {:.0} s cada una, {sin} sin ganador", ms as f64 / 1000.0 / n as f64);
+        for t in [clase, raza] {
+            let mut v: Vec<_> = t.into_iter().collect();
+            v.sort_by_key(|(_, e)| std::cmp::Reverse(e[1] * 1000 / e[0].max(1)));
+            println!("{}", v.iter().map(|(k, e)| format!("{k} {} ({})", pct(e[1], e[0] - e[2]), e[0])).collect::<Vec<_>>().join(" · "));
+        }
+        let mut raros: Vec<_> = raros.into_iter().collect();
+        raros.sort_by_key(|x| std::cmp::Reverse(x.1));
+        println!("mensajes raros: {:?}", &raros[..raros.len().min(12)]);
+    }
+}
+
+/// Nivel de una criatura como lo calcula `tools/inventario_mundo.py` (`nivel_npc`).
+fn nivel_criatura(vida: f64, golpe: f64) -> i32 {
+    const A: [(f64, f64); 8] = [
+        (5.0, 1.0), (1320.0, 6.0), (3000.0, 10.0), (58500.0, 20.0),
+        (319000.0, 28.0), (1350000.0, 38.0), (4000000.0, 45.0), (8400000.0, 50.0),
+    ];
+    let lx = (vida.max(1.0) * golpe.max(1.0)).ln();
+    let i = (1..7).find(|&i| lx <= A[i].0.ln()).unwrap_or(7);
+    let ((x0, y0), (x1, y1)) = ((A[i - 1].0.ln(), A[i - 1].1), (A[i].0.ln(), A[i].1));
+    (y0 + (y1 - y0) * (lx - x0) / (x1 - x0)).round().max(1.0) as i32
+}
+
+/// Lo que rinde una criatura para un personaje.
+#[derive(Clone, Debug, Default)]
+struct Caza {
+    nombre: String,
+    nivel: i32,
+    /// La mató sin morir en 60 s.
+    gano: bool,
+    murio: bool,
+    ms: u32,
+    exp: f64,
+    rojas: u32,
+    azules: u32,
+}
+
+impl Srv {
+    /// Una pelea de `l` contra una criatura `c` recién aparecida: la traba si sabe y puede, y
+    /// después su golpe o hechizo de daño, con pociones.
+    fn cazar(&mut self, l: &mut Luchador, ap: &Apoyo, c: i16, semilla: u32) -> Caza {
+        let u = &mut self.w.users[l.ui as usize];
+        (u.stats.min_hp, u.stats.min_man, u.stats.min_sta) = (u.stats.max_hp, u.stats.max_man, u.stats.max_sta);
+        (u.stats.min_ham, u.stats.min_agu) = (u.stats.max_ham, u.stats.max_agu);
+        let (pa, pb) = self.arena;
+        self.w.warp_user_char(l.ui, pa.map, pa.x, pa.y, false).unwrap();
+        let (roja, azul) = (self.cat.roja, self.cat.azul);
+        self.poner(l.ui, l.slot_roja, roja, POCIONES);
+        self.poner(l.ui, l.slot_azul, azul, POCIONES);
+        let ni = self.w.spawn_npc(c, pb, false, false).unwrap();
+        let n = &self.w.npcs[ni as usize];
+        let mut r = Caza { nombre: n.name.clone(), exp: n.give_exp as f64, ..Default::default() };
+        let iv = &self.w.data.server_ini.intervalos;
+        let (cada_ai, cada_ataca) = (iv.timer_ai.max(40) as u32, iv.npc_ataca.max(40) as u32);
+        self.w.rng = VbRng::with_seed(semilla);
+        self.reloj.fetch_add(5_000, Ordering::SeqCst);
+        let antes = (l.st.pociones_rojas, l.st.pociones_azules);
+        while r.ms < 60_000 {
+            self.reloj.fetch_add(TICK, Ordering::SeqCst);
+            r.ms += TICK;
+            self.w.game_timer();
+            if r.ms % cada_ai < TICK {
+                self.w.timer_ai();
+            }
+            if r.ms % cada_ataca < TICK {
+                self.w.npc_ataca_timer();
+            }
+            if r.ms % 1000 < TICK {
+                self.w.auditoria_timer();
+            }
+            let n = &self.w.npcs[ni as usize];
+            if !n.flags.npc_active || n.numero != c {
+                r.gano = true;
+                break;
+            }
+            if !self.vivo(l.ui) {
+                r.murio = true;
+                break;
+            }
+            let trabada = n.flags.paralizado == 1 || n.flags.inmovilizado == 1;
+            let (rp, man) = (n.pos, self.w.users[l.ui as usize].stats.min_man);
+            l.apoyo = ap
+                .trabar
+                .filter(|x| !trabada && n.flags.afecta_paralisis == 0 && x.1 <= man && l.rol == Rol::Mago)
+                .map(|(slot, costo)| (slot, rp, costo));
+            self.actuar(l, rp, true);
+            let p = self.drain(&[l.conn]);
+            if let Some(pq) = p.get(&l.conn) {
+                registrar(&mut l.st, pq);
+            }
+        }
+        (r.rojas, r.azules) = (l.st.pociones_rojas - antes.0, l.st.pociones_azules - antes.1);
+        if self.w.npcs[ni as usize].flags.npc_active {
+            self.w.quitar_npc(ni);
+        }
+        self.drain(&[]);
+        r
+    }
+}
+
+/// Cada clase de combate, sola y con lo que vende la tienda, prueba las criaturas de los mapas
+/// de su nivel hasta 20 niveles menos y se queda con la que más experiencia por minuto le da:
+/// muestra si alguna clase no tiene qué cazar en algún tramo. `MATRIZ_HILOS` (2).
+#[test]
+#[ignore]
+fn clases_contra_criaturas() {
+    let hilos = env_u32("MATRIZ_HILOS", 2) as usize;
+    let niveles = [2u8, 5, 8, 12, 16, 20, 25, 30, 35, 40, 45, 50];
+    let trabajos: Vec<(u8, u8)> = niveles.iter().flat_map(|&n| CLASES_COMBATE.iter().map(move |&c| (n, c))).collect();
+    let copia = trabajos.clone();
+    let r = en_paralelo(trabajos, hilos, 960, |s, &(nivel, clase)| {
+        let mut cuantas: BTreeMap<i16, u32> = BTreeMap::new();
+        for n in &s.w.npcs[1..=s.w.last_npc as usize] {
+            if n.flags.npc_active {
+                *cuantas.entry(n.numero).or_default() += 1;
+            }
+        }
+        let criaturas: Vec<(i32, i16)> = {
+            let ini = s.w.data.npcs_dat.as_ref().unwrap();
+            let num = |n: i16, k: &str| ini.get_value(&format!("NPC{n}"), k).trim().parse::<f64>().unwrap_or(0.0);
+            cuantas
+                .iter()
+                .filter(|&(&n, &k)| {
+                    k >= 3 && num(n, "HOSTILE") == 1.0 && num(n, "ATTACKABLE") == 1.0 && ![2.0, 8.0].contains(&num(n, "NPCTYPE"))
+                        && num(n, "GiveEXP") > 0.0 && num(n, "AguaValida") == 0.0
+                })
+                .map(|(&n, _)| (nivel_criatura(num(n, "MaxHP"), num(n, "MaxHIT")), n))
+                .filter(|&(nv, _)| nv <= nivel as i32 + 1 && nv + 20 >= nivel as i32)
+                .collect()
+        };
+        let raza = if es_magico(clase) { race::ELFO } else { race::HUMANO };
+        let mut l = s.luchador(clase, raza, nivel);
+        let mut ap = s.aprender_apoyo(&l);
+        let elu = s.w.users[l.ui as usize].stats.elu as f64;
+        let v: Vec<Caza> = criaturas
+            .iter()
+            .enumerate()
+            .map(|(k, &(nv, c))| {
+                if !s.vivo(l.ui) {
+                    // Al morir se le cae todo: sigue uno nuevo igual.
+                    s.cerrar(l.c1, l.conn);
+                    l = s.luchador(clase, raza, nivel);
+                    ap = s.aprender_apoyo(&l);
+                }
+                Caza { nivel: nv, ..s.cazar(&mut l, &ap, c, 4000 + k as u32) }
+            })
+            .collect();
+        s.cerrar(l.c1, l.conn);
+        (v, elu)
+    });
+    for nivel in niveles {
+        println!("\n## Nivel {nivel}\n| Clase | Le gana a | Mejor presa | s | Rojas | Azules | Exp/min | Min. para subir | Muere contra |\n|---|---|---|---|---|---|---|---|---|");
+        for ((_, c), (v, elu)) in copia.iter().zip(&r).filter(|x| x.0 .0 == nivel) {
+            // 3 s entre criatura y criatura.
+            let rinde = |x: &Caza| x.exp / ((x.ms + 3_000) as f64 / 60_000.0);
+            let mejor = v.iter().filter(|x| x.gano).max_by(|a, b| rinde(a).total_cmp(&rinde(b)));
+            let mueren: Vec<String> = v.iter().filter(|x| x.murio).map(|x| format!("{} ({})", x.nombre, x.nivel)).collect();
+            let gana = v.iter().filter(|x| x.gano).count();
+            let fila = mejor.map_or("| **nadie** | | | | | |".into(), |m| {
+                format!(
+                    "| {} (nv {}) | {:.0} | {} | {} | {:.0} | {:.0} |",
+                    m.nombre, m.nivel, m.ms as f64 / 1000.0, m.rojas, m.azules, rinde(m), elu / rinde(m)
+                )
+            });
+            println!("| {} | {gana} de {} {fila} {} |", nombre_clase(*c), v.len(), mueren.join(", "));
+        }
+    }
+    // Horas cazando sin parar (3 s entre criaturas, sin caminar ni comprar) por tramo.
+    let elus: Vec<f64> = {
+        let mut s = Srv::nuevo(990);
+        let (_, _, ui) = s.pj(class::GUERRERO, race::HUMANO, 1);
+        (1..60)
+            .map(|_| {
+                let st = &mut s.w.users[ui as usize].stats;
+                let e = st.elu as f64;
+                st.exp = e;
+                s.w.check_user_level(ui);
+                e
+            })
+            .collect()
+    };
+    println!("\n## Horas de caza sin parar\n| Clase | 1 a 20 | 20 a 30 | 30 a 40 | 40 a 50 | Total a 50 | 50 a 60 |\n|---|---|---|---|---|---|---|");
+    for &clase in &CLASES_COMBATE {
+        let puntos: Vec<(f64, f64)> = copia
+            .iter()
+            .zip(&r)
+            .filter(|x| x.0 .1 == clase)
+            .map(|((n, _), (v, _))| {
+                let m = v.iter().filter(|x| x.gano).map(|x| x.exp / ((x.ms + 3_000) as f64 / 3_600_000.0)).fold(1.0, f64::max);
+                (*n as f64, m)
+            })
+            .collect();
+        let por_hora = |nivel: f64| {
+            let i = puntos.iter().position(|p| p.0 >= nivel).unwrap_or(puntos.len() - 1).max(1);
+            let ((x0, y0), (x1, y1)) = (puntos[i - 1], puntos[i]);
+            y0 + (y1 - y0) * ((nivel - x0) / (x1 - x0)).clamp(0.0, 1.0)
+        };
+        let h = |a: usize, b: usize| (a..b).map(|n| elus[n - 1] / por_hora(n as f64)).sum::<f64>();
+        println!(
+            "| {} | {:.1} | {:.1} | {:.1} | {:.1} | **{:.1}** | {:.1} |",
+            nombre_clase(clase), h(1, 20), h(20, 30), h(30, 40), h(40, 50), h(1, 50), h(50, 60)
+        );
+    }
+}
+
+/// D-503: con un enemigo pegado al norte, el hechizo al clic en sus pies le pega a él y no a uno
+/// mismo (que está justo debajo y el VB6 elige primero); con un fantasma debajo del enemigo,
+/// tampoco se va contra el fantasma. Curarse clickeándose la cabeza sigue andando, y sin la
+/// opción todo es como en el VB6.
+#[test]
+fn el_hechizo_va_al_que_se_clickea() {
+    for opcion in [true, false] {
+        let mut s = Srv::nuevo(933);
+        s.w.opts.clic_al_blanco = opcion;
+        let mut yo = s.luchador(class::MAGO, race::HUMANO, 30);
+        let otro = s.luchador(class::GUERRERO, race::HUMANO, 30);
+        let muerto = s.luchador(class::GUERRERO, race::HUMANO, 30);
+        let ap = s.aprender_apoyo(&yo);
+        let c = s.arena.0;
+        let poner = |s: &mut Srv, ui: i16, dx: i16, dy: i16| {
+            s.w.warp_user_char(ui, c.map, c.x + dx, c.y + dy, false).unwrap();
+            assert_eq!((s.w.users[ui as usize].pos.x, s.w.users[ui as usize].pos.y), (c.x + dx, c.y + dy));
+        };
+        let tirar = |s: &mut Srv, yo: &mut Luchador, slot: u8, dx: i16, dy: i16| {
+            s.reloj.fetch_add(5_000, Ordering::SeqCst);
+            let u = &mut s.w.users[yo.ui as usize];
+            (u.stats.min_man, u.stats.min_sta) = (u.stats.max_man, u.stats.max_sta);
+            s.enviar(yo.conn, &ClientPacket::CastSpell { spell: slot });
+            s.enviar(yo.conn, &ClientPacket::WorkLeftClick { x: (c.x + dx) as u8, y: (c.y + dy) as u8, skill: skill::MAGIA });
+            s.drain(&[]);
+        };
+        let vida = |s: &Srv, ui: i16| s.w.users[ui as usize].stats.min_hp;
+        // Uno de daño de un solo blanco (los de área le pegan igual al de al lado).
+        let dano = 1 + s.w.users[yo.ui as usize]
+            .stats
+            .user_hechizos
+            .iter()
+            .position(|&h| h > 0 && s.w.data.spells.get(h as i32).is_ok_and(|p| p.sube_h_p == 2 && p.hechizo_de_area == 0))
+            .unwrap() as u8;
+
+        // Yo justo debajo del enemigo.
+        poner(&mut s, muerto.ui, 4, 1);
+        poner(&mut s, yo.ui, 0, 1);
+        poner(&mut s, otro.ui, 0, 0);
+        let antes = vida(&s, otro.ui);
+        tirar(&mut s, &mut yo, dano, 0, 0);
+        assert_eq!(vida(&s, otro.ui) < antes, opcion, "contra el de arriba");
+
+        // Un fantasma justo debajo del enemigo.
+        s.w.user_die(muerto.ui);
+        poner(&mut s, yo.ui, 3, 0);
+        poner(&mut s, muerto.ui, 0, 1);
+        let antes = vida(&s, otro.ui);
+        tirar(&mut s, &mut yo, dano, 0, 0);
+        assert_eq!(vida(&s, otro.ui) < antes, opcion, "con un fantasma debajo");
+
+        // Curarse con el enemigo encima de la cabeza.
+        poner(&mut s, muerto.ui, 4, 1);
+        poner(&mut s, yo.ui, 0, 1);
+        s.w.users[yo.ui as usize].stats.min_hp = 10;
+        let (curar, _, _) = ap.curar.expect("el mago cura");
+        tirar(&mut s, &mut yo, curar, 0, 0);
+        assert!(vida(&s, yo.ui) > 10, "curarse clickeándose la cabeza");
+    }
+}

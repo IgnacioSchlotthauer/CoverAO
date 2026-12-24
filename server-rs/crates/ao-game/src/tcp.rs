@@ -10,7 +10,7 @@ use crate::usuarios::VB_WHITE;
 use crate::world::World;
 use ao_data::accounts::{add_user_in_account, is_pj_of_account, normalize_name, MASTER_PASSWORD};
 use ao_data::charfile::{CharFile, Faccion, InvSlot, SaveExtra};
-use ao_data::consts::{class, gender, player_type, race, MAXMASCOTAS};
+use ao_data::consts::{class, gender, obj_type, player_type, race, MAXMASCOTAS};
 use ao_data::maps::{ObjSlot, WorldPos};
 use ao_data::server_ini::{es_gm, GmList};
 use ao_protocol::ServerPacket;
@@ -313,6 +313,8 @@ impl World {
         if inv.anillo_eqp_slot > 0 {
             inv.anillo_eqp_obj_index = inv.slot(inv.anillo_eqp_slot as i32)?.obj_index;
         }
+        self.nudillos_al_cargar(ui);
+        let u = &mut self.users[ui as usize];
         u.nro_mascotas = c.nro_mascotas;
         u.mascotas_type = c.mascotas_type;
         u.guild_index = c.guild_index;
@@ -737,6 +739,20 @@ impl World {
         inv.weapon_eqp_slot = 3;
         if self.opts.arma_inicial_por_clase {
             self.arma_inicial_v09(ui, user_clase);
+            // D-501: el VB6 la pone en la mano sin marcarla en el inventario (`Equipped = 0`):
+            // parecía guardada, y al Cazador el arco de dos manos que "no tenía" le rechazaba
+            // los escudos. Los nudillos del Gladiador van en su lugar (`NudiEqpSlot`): como arma
+            // pegaban con `ModDañoArmas` y nunca paralizaban.
+            let arma = self.users[ui as usize].invent.object[2].obj_index;
+            let nudillos = self.obj(arma).is_ok_and(|o| o.obj_type == obj_type::OT_NUDILLOS);
+            let inv = &mut self.users[ui as usize].invent;
+            inv.object[2].equipped = 1;
+            if nudillos {
+                inv.weapon_eqp_slot = 0;
+                inv.weapon_eqp_obj_index = 0;
+                inv.nudi_eqp_slot = 3;
+                inv.nudi_eqp_index = arma;
+            }
         }
         self.reset_facciones(ui);
         if self.opts.alineacion {
@@ -1225,6 +1241,37 @@ impl World {
             inv.municion_eqp_slot = 7;
             inv.municion_eqp_obj_index = flechas;
             inv.nro_items = 7;
+        }
+    }
+
+    /// D-501: el charfile no guarda `NudiEqpSlot`: al volver a entrar, los nudillos puestos
+    /// seguían marcados en el inventario pero el personaje pegaba a mano limpia. Se toman de la
+    /// casilla marcada. Un Gladiador creado antes los tiene en `WeaponEqpSlot` (pegaban como
+    /// arma): pasan a su lugar.
+    fn nudillos_al_cargar(&mut self, ui: i16) {
+        if !self.opts.nudillos_guardados {
+            return;
+        }
+        let es_nudillo = |w: &World, oi: i16| oi > 0 && w.obj(oi).is_ok_and(|o| o.obj_type == obj_type::OT_NUDILLOS);
+        let inv = &self.users[ui as usize].invent;
+        let slot = if es_nudillo(self, inv.weapon_eqp_obj_index) {
+            inv.weapon_eqp_slot
+        } else if inv.weapon_eqp_obj_index == 0 {
+            let marcada = |o: &UserObj| o.equipped != 0 && es_nudillo(self, o.obj_index);
+            inv.object.iter().position(marcada).map_or(0, |i| i as u8 + 1)
+        } else {
+            0
+        };
+        let inv = &mut self.users[ui as usize].invent;
+        inv.nudi_eqp_slot = 0;
+        inv.nudi_eqp_index = 0;
+        if slot > 0 {
+            let o = &mut inv.object[(slot - 1) as usize];
+            o.equipped = 1;
+            inv.nudi_eqp_index = o.obj_index;
+            inv.nudi_eqp_slot = slot;
+            inv.weapon_eqp_slot = 0;
+            inv.weapon_eqp_obj_index = 0;
         }
     }
 
@@ -1755,6 +1802,7 @@ impl World {
         // ResetGuildInfo (en el VB6 va después de ResetBasicUserInfo; no depende de ellos)
         self.reset_guild_info(ui);
         let limpiar_stats = self.opts.errores_combate;
+        let nudillos_guardados = self.opts.nudillos_guardados;
         let u = &mut self.users[ui as usize];
         // ResetContadores
         let c = &mut u.counters;
@@ -1887,8 +1935,10 @@ impl World {
         f.admin_perseguible = false;
         f.velocidad_staff = 0;
         f.ultimo_combate = None;
-        // LimpiarInventario (no toca NudiEqp*)
-        let keep_nudi = (u.invent.nudi_eqp_slot, u.invent.nudi_eqp_index);
+        f.aviso_pergamino = 0;
+        // LimpiarInventario (no toca NudiEqp*: el siguiente que usa el slot los hereda; con
+        // `nudillos_guardados`, D-501, no).
+        let keep_nudi = if nudillos_guardados { (0, 0) } else { (u.invent.nudi_eqp_slot, u.invent.nudi_eqp_index) };
         u.invent = Inventario::default();
         u.invent.nudi_eqp_slot = keep_nudi.0;
         u.invent.nudi_eqp_index = keep_nudi.1;

@@ -646,3 +646,99 @@ por pociones (A8).
   Proyectil mágico, Túnica de Nigromante, Mago, Ladrón, pociones, `MODEVASION` del Carpintero).
 - Una variante de IA de Mago que paralice/inmovilice y mantenga distancia daría una cota
   superior para la fila del Mago.
+
+# Repaso del 24/12: todas las clases y razas, solas y en grupo (P-107)
+
+Con el set Astral (D-500) y los arreglos D-501 a D-503. Sale de `tests/matriz_combate.rs`:
+las pruebas comunes corren siempre y los informes con `--ignored` (`peleas_en_grupo`,
+`clases_contra_criaturas`), un minuto entre los dos.
+
+- **Las 12 clases × 6 razas se visten** con lo mejor de cada escalón y **pueden lanzar lo que
+  compran** (o el vendedor avisa, D-502).
+- Errores encontrados y corregidos: arma inicial sin marcar, nudillos del Gladiador, nudillos que se
+  perdían al reconectar y ataques que se iban contra uno mismo o un fantasma.
+
+## 3 contra 3 (300 peleas por nivel): % de victorias del equipo que lleva esa clase o raza
+
+| Clase | 25 | 40 | 50 |
+|---|---|---|---|
+| Cazador | 80 % | 71 % | 74 % |
+| Gladiador | 73 % | 74 % | 74 % |
+| Paladin | 58 % | 56 % | 60 % |
+| Guerrero | 55 % | 60 % | 56 % |
+| Asesino | 55 % | 60 % | 54 % |
+| Clerigo | 46 % | 48 % | 46 % |
+| Bardo | 44 % | 38 % | 47 % |
+| Mercenario | 44 % | 43 % | 41 % |
+| Druida | 41 % | 39 % | 38 % |
+| Mago | 40 % | 37 % | 40 % |
+| Nigromante | 37 % | 41 % | 32 % |
+| Ladron | 24 % | 34 % | 38 % |
+
+| Raza | 25 | 40 | 50 |
+|---|---|---|---|
+| Humano | 56 % | 49 % | 51 % |
+| Enano | 53 % | 51 % | 52 % |
+| Orco | 47 % | 52 % | 54 % |
+| Elfo | 51 % | 50 % | 47 % |
+| Elfo Oscuro | 51 % | 49 % | 47 % |
+| Gnomo | 42 % | 50 % | 48 % |
+
+Las razas están parejas. El personaje simulado no escapa ni mantiene distancia, así que las clases de
+magia (Mago, Nigromante, Druida) rinden acá menos que en manos de una persona.
+
+## Contra criaturas, nivel 40
+
+| Clase | Le gana a | Mejor presa | s | Rojas | Azules | Exp/min | Min. para subir | Muere contra |
+|---|---|---|---|---|---|---|---|---|
+| Mago | 24 de 28 | Gladiador (nv 35) | 33 | 0 | 53 | 2310231 | 7 |  |
+| Clerigo | 24 de 28 | Medusa (nv 35) | 51 | 0 | 100 | 4428044 | 4 | Draco (34), Crako (39) |
+| Guerrero | 26 de 28 | Medusa (nv 35) | 47 | 6 | 0 | 4800000 | 4 | Crako (39) |
+| Asesino | 28 de 28 | Momia (nv 39) | 34 | 5 | 20 | 6096257 | 3 |  |
+| Ladron | 13 de 28 | Orco brujo (nv 28) | 20 | 0 | 0 | 1538462 | 11 | Draco (34), Crako (39), Gladiador (35) |
+| Bardo | 23 de 28 | Medusa (nv 35) | 48 | 0 | 93 | 4735596 | 4 | Draco (34), Beholder (28), Ogro Guerrero (34), Gladiador (35) |
+| Druida | 24 de 28 | Gladiador (nv 35) | 33 | 0 | 64 | 2328160 | 7 |  |
+| Gladiador | 26 de 28 | Hombre lobo (nv 40) | 47 | 0 | 0 | 4800000 | 4 | Draco (34) |
+| Paladin | 27 de 28 | Medusa (nv 35) | 38 | 4 | 24 | 5911330 | 3 | Draco (34) |
+| Cazador | 28 de 28 | Medusa (nv 35) | 36 | 0 | 0 | 6166495 | 3 |  |
+| Mercenario | 20 de 28 | Protector (nv 23) | 8 | 0 | 0 | 2777778 | 6 | Crako (39) |
+| Nigromante | 24 de 28 | Gladiador (nv 35) | 33 | 0 | 62 | 2310231 | 7 |  |
+
+## Contra criaturas, nivel 50
+
+| Clase | Le gana a | Mejor presa | s | Rojas | Azules | Exp/min | Min. para subir | Muere contra |
+|---|---|---|---|---|---|---|---|---|
+| Mago | 9 de 20 | Gladiador (nv 35) | 21 | 0 | 57 | 3565365 | 44 |  |
+| Clerigo | 11 de 20 | Medusa (nv 35) | 36 | 0 | 85 | 6122449 | 26 |  |
+| Guerrero | 12 de 20 | Medusa (nv 35) | 41 | 0 | 0 | 5405405 | 29 |  |
+| Asesino | 12 de 20 | Medusa (nv 35) | 33 | 0 | 14 | 6593407 | 24 |  |
+| Ladron | 2 de 20 | Yuan Ti (nv 30) | 41 | 8 | 0 | 1243243 | 128 | Guerrero Pirata (46), Crako (39) |
+| Bardo | 12 de 20 | Medusa (nv 35) | 30 | 1 | 73 | 7228916 | 22 | Guerrero Pirata (46) |
+| Druida | 9 de 20 | Crako (nv 39) | 33 | 0 | 86 | 3492239 | 45 |  |
+| Gladiador | 12 de 20 | Momia (nv 39) | 34 | 0 | 0 | 6096257 | 26 |  |
+| Paladin | 12 de 20 | Medusa (nv 35) | 30 | 0 | 12 | 7228916 | 22 |  |
+| Cazador | 12 de 20 | Medusa (nv 35) | 35 | 0 | 0 | 6376196 | 25 | Guerrero Pirata (46) |
+| Mercenario | 10 de 20 | Medusa (nv 35) | 56 | 0 | 0 | 4089980 | 39 | Crako (39) |
+| Nigromante | 10 de 20 | Medusa (nv 35) | 57 | 0 | 100 | 4002668 | 40 |  |
+
+## Horas de caza sin parar
+
+| Clase | 1 a 20 | 20 a 30 | 30 a 40 | 40 a 50 | Total a 50 | 50 a 60 |
+|---|---|---|---|---|---|---|
+| Mago | 0.0 | 0.1 | 0.5 | 2.9 | **3.6** | 24.6 |
+| Clerigo | 0.0 | 0.0 | 0.3 | 1.7 | **2.1** | 14.3 |
+| Guerrero | 0.0 | 0.0 | 0.3 | 1.8 | **2.1** | 16.3 |
+| Asesino | 0.0 | 0.0 | 0.2 | 1.4 | **1.7** | 13.3 |
+| Ladron | 0.0 | 0.1 | 0.7 | 6.2 | **7.1** | 70.7 |
+| Bardo | 0.0 | 0.0 | 0.3 | 1.6 | **1.9** | 12.2 |
+| Druida | 0.0 | 0.1 | 0.5 | 3.0 | **3.6** | 25.2 |
+| Gladiador | 0.0 | 0.0 | 0.2 | 1.6 | **1.9** | 14.4 |
+| Paladin | 0.0 | 0.0 | 0.2 | 1.4 | **1.7** | 12.2 |
+| Cazador | 0.0 | 0.0 | 0.2 | 1.5 | **1.7** | 13.8 |
+| Mercenario | 0.0 | 0.1 | 0.4 | 2.9 | **3.4** | 21.5 |
+| Nigromante | 0.0 | 0.1 | 0.5 | 2.8 | **3.4** | 21.9 |
+
+Sin contar caminar, comprar ni descansar: en el juego real es bastante más. Aun así, del 1 al 20 son
+minutos, lejos del "progreso lento" que pidió el dueño; se ajusta con D-504. En el 50 la mejor presa
+sigue siendo una criatura de nivel 35–39: las del inframundo dan 0,8–1,3 de experiencia por punto de vida
+contra 2,4–3,3 de la Momia o la Medusa.

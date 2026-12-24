@@ -10,6 +10,12 @@ vendedor y ciudad sale de los datos que usa el servidor hoy (`datos-editados/Dat
 planes está al final, en **Inconsistencias encontradas**. Dónde cazar en cada nivel queda para el
 plan del mundo ("zona: ver PLAN-MUNDO").
 
+> **Al 24/12 (D-500)**: al nivel 50 se sumó el set **Astral** (cota y coraza con +10 de resistencia
+> mágica, gorro, yelmo, escudo, rodela, espada, báculo DM +13, arco y daga) y hay nudillos en los
+> niveles 19, 31, 38, 44 y 50 para Gladiador y Bardo. Las tablas de abajo son anteriores; la guía al
+> día, que sale sola de los datos, es [GUIA-PROGRESION.pdf](GUIA-PROGRESION.pdf) y `/GUIA` en el
+> juego. Detalle en [PLAN-PROGRESION-LENTA.md](PLAN-PROGRESION-LENTA.md).
+
 ## Cómo leer las tablas
 
 - **Una fila por nivel**; los niveles seguidos en los que no cambia nada se juntan ("6–7"). Vida,

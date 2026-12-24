@@ -133,7 +133,7 @@ Body=1
 Heading=3
 Movement=1
 Comercia=1
-NROITEMS=47
+NROITEMS=50
 'Jabalina
 Obj1=741-100
 'Báculo Óseo
@@ -150,84 +150,90 @@ Obj6=1609-100
 Obj7=1610-100
 'Báculo de Cristal (DM +5)
 Obj8=1611-100
+'Báculo de Ónix (DM +1)
+Obj9=1678-100
+'Báculo de Ámbar (DM +3)
+Obj10=1679-100
+'Báculo de Ébano (DM +4)
+Obj11=1680-100
 'Arco Simple
-Obj9=989-100
+Obj12=989-100
 'Arco Simple Reforzado
-Obj10=1001-100
+Obj13=1001-100
 'Arco Compuesto
-Obj11=479-100
+Obj14=479-100
 'Ballesta
-Obj12=749-100
+Obj15=749-100
 'Arco de Tejo
-Obj13=1681-100
+Obj16=1681-100
 'Arco Reforzado
-Obj14=709-100
+Obj17=709-100
 'Arco Recurvo
-Obj15=1682-100
+Obj18=1682-100
 'Arco de Cazador
-Obj16=478-100
+Obj19=478-100
 'Ballesta Pesada
-Obj17=1683-100
+Obj20=1683-100
 'Arco Élfico
-Obj18=899-100
+Obj21=899-100
 'Arco de Batalla
-Obj19=1684-100
+Obj22=1684-100
 'Arco Largo
-Obj20=1612-100
+Obj23=1612-100
 'Arco Largo de Fresno Negro
-Obj21=1685-100
+Obj24=1685-100
 'Arco de Guerra
-Obj22=1613-100
+Obj25=1613-100
 'Flecha
-Obj23=480-500
+Obj26=480-500
 'Flecha +1
-Obj24=551-100
+Obj27=551-100
 'Flecha Afilada
-Obj25=1686-100
+Obj28=1686-100
 'Flecha +2
-Obj26=552-100
+Obj29=552-100
 'Flecha de Acero
-Obj27=1687-100
+Obj30=1687-100
 'Flecha +3
-Obj28=553-100
+Obj31=553-100
 'Flecha de Punta Dentada
-Obj29=1688-100
+Obj32=1688-100
 'Flecha Explosiva
-Obj30=1082-100
+Obj33=1082-100
 'Escudo de Madera
-Obj31=997-100
+Obj34=997-100
 'Escudo de Tortuga
-Obj32=404-100
+Obj35=404-100
 'Broquel de Roble
-Obj33=1909-100
+Obj36=1909-100
 'Broquel de Fresno
-Obj34=1910-100
+Obj37=1910-100
 'Rodela de Mimbre Trenzado
-Obj35=1911-100
+Obj38=1911-100
 'Broquel Tachonado
-Obj36=1912-100
+Obj39=1912-100
 'Broquel de Corteza Élfica
-Obj37=1913-100
+Obj40=1913-100
 'Rodela del Trovador
-Obj38=1914-100
+Obj41=1914-100
 'Broquel de Ébano
-Obj39=1915-100
+Obj42=1915-100
 'Égida del Bosque
-Obj40=1916-100
+Obj43=1916-100
 'Serrucho
-Obj41=198-100
+Obj44=198-100
 'Hacha de Leñador
-Obj42=127-100
+Obj45=127-100
 'Cuchara de Madera
-Obj43=163-100
+Obj46=163-100
 'Silla
-Obj44=162-100
+Obj47=162-100
 'Silla Enfrentada
-Obj45=168-100
+Obj48=168-100
 'Cama Simple
-Obj46=155-100
+Obj49=155-100
 'Cama Simple (de frente)
-Obj47=156-100
+Obj50=156-100
 LocaleID=39
 
 '--------------> Minería <--------------
@@ -2608,105 +2614,107 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=49
+NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
 Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
 'Espada Corta
-Obj3=164-100
+Obj7=164-100
 'Daga +3
-Obj4=366-100
+Obj8=366-100
 'Daga de Bronce
-Obj5=1669-100
+Obj9=1669-100
 'Daga +4
-Obj6=367-100
+Obj10=367-100
 'Daga Afilada
-Obj7=1670-100
+Obj11=1670-100
 'Daga +5
-Obj8=746-100
+Obj12=746-100
 'Daga de Hierro Templado
-Obj9=1671-100
+Obj13=1671-100
 'Espada Corta +1
-Obj10=743-100
+Obj14=743-100
 'Puñal del Cazador
-Obj11=1672-100
+Obj15=1672-100
 'Daga de Plata
-Obj12=559-100
+Obj16=559-100
 'Daga Dentada
-Obj13=1673-100
+Obj17=1673-100
 'Daga de Acero
-Obj14=1607-100
+Obj18=1607-100
 'Estilete de Acero
-Obj15=1674-100
+Obj19=1674-100
 'Daga Curva
-Obj16=1608-100
+Obj20=1608-100
 'Espada Larga
-Obj17=2-100
+Obj21=2-100
 'Sable
-Obj18=125-100
+Obj22=125-100
 'Cimitarra
-Obj19=399-100
+Obj23=399-100
 'Alabarda
-Obj20=126-100
+Obj24=126-100
 'Maza de Hierro
-Obj21=1663-100
+Obj25=1663-100
 'Hacha de Dos Filos
-Obj22=129-100
+Obj26=129-100
 'Martillo de Piedra
-Obj23=401-100
+Obj27=401-100
 'Hacha de Dos Filos +1
-Obj24=1080-100
+Obj28=1080-100
 'Maza Pesada
-Obj25=1664-100
+Obj29=1664-100
 'Martillo de Guerra
-Obj26=1144-100
+Obj30=1144-100
 'Espada Bastarda
-Obj27=1665-100
+Obj31=1665-100
 'Spatha
-Obj28=569-100
+Obj32=569-100
 'Mandoble de Acero
-Obj29=1666-100
+Obj33=1666-100
 'Hacha de Piedra
-Obj30=1246-100
+Obj34=1246-100
 'Espada de Plata
-Obj31=403-100
+Obj35=403-100
 'Hacha de Batalla
-Obj32=1667-100
+Obj36=1667-100
 'Espada de Tierra
-Obj33=984-100
+Obj37=984-100
 'Hacha de Piedra +1
-Obj34=1247-100
+Obj38=1247-100
 'Gran Hacha de Guerra
-Obj35=1668-100
+Obj39=1668-100
 'Espada De Hielo
-Obj36=905-100
+Obj40=905-100
 'Lanza
-Obj37=656-100
+Obj41=656-100
 'Báculo de Avellano
-Obj38=1675-100
+Obj42=1675-100
 'Báculo de Fresno
-Obj39=1676-100
+Obj43=1676-100
 'Báculo de Sauce Blanco
-Obj40=1677-100
-'Báculo de Ónix (DM +1)
-Obj41=1678-100
-'Báculo de Ámbar (DM +3)
-Obj42=1679-100
-'Báculo de Ébano (DM +4)
-Obj43=1680-100
+Obj44=1677-100
 'Escudo de Hierro Remachado
-Obj44=1657-100
+Obj45=1657-100
 'Rodela de Hierro
-Obj45=1658-100
+Obj46=1658-100
 'Escudo de Hierro Templado
-Obj46=1659-100
+Obj47=1659-100
 'Escudo de Infantería
-Obj47=1660-100
+Obj48=1660-100
 'Escudo Imperial +2
-Obj48=1661-100
+Obj49=1661-100
 'Escudo Real +1
-Obj49=1662-100
+Obj50=1662-100
 LocaleID=16
 
 '--------------> Nix <--------------
@@ -2724,105 +2732,107 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=49
+NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
 Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
 'Espada Corta
-Obj3=164-100
+Obj7=164-100
 'Daga +3
-Obj4=366-100
+Obj8=366-100
 'Daga de Bronce
-Obj5=1669-100
+Obj9=1669-100
 'Daga +4
-Obj6=367-100
+Obj10=367-100
 'Daga Afilada
-Obj7=1670-100
+Obj11=1670-100
 'Daga +5
-Obj8=746-100
+Obj12=746-100
 'Daga de Hierro Templado
-Obj9=1671-100
+Obj13=1671-100
 'Espada Corta +1
-Obj10=743-100
+Obj14=743-100
 'Puñal del Cazador
-Obj11=1672-100
+Obj15=1672-100
 'Daga de Plata
-Obj12=559-100
+Obj16=559-100
 'Daga Dentada
-Obj13=1673-100
+Obj17=1673-100
 'Daga de Acero
-Obj14=1607-100
+Obj18=1607-100
 'Estilete de Acero
-Obj15=1674-100
+Obj19=1674-100
 'Daga Curva
-Obj16=1608-100
+Obj20=1608-100
 'Espada Larga
-Obj17=2-100
+Obj21=2-100
 'Sable
-Obj18=125-100
+Obj22=125-100
 'Cimitarra
-Obj19=399-100
+Obj23=399-100
 'Alabarda
-Obj20=126-100
+Obj24=126-100
 'Maza de Hierro
-Obj21=1663-100
+Obj25=1663-100
 'Hacha de Dos Filos
-Obj22=129-100
+Obj26=129-100
 'Martillo de Piedra
-Obj23=401-100
+Obj27=401-100
 'Hacha de Dos Filos +1
-Obj24=1080-100
+Obj28=1080-100
 'Maza Pesada
-Obj25=1664-100
+Obj29=1664-100
 'Martillo de Guerra
-Obj26=1144-100
+Obj30=1144-100
 'Espada Bastarda
-Obj27=1665-100
+Obj31=1665-100
 'Spatha
-Obj28=569-100
+Obj32=569-100
 'Mandoble de Acero
-Obj29=1666-100
+Obj33=1666-100
 'Hacha de Piedra
-Obj30=1246-100
+Obj34=1246-100
 'Espada de Plata
-Obj31=403-100
+Obj35=403-100
 'Hacha de Batalla
-Obj32=1667-100
+Obj36=1667-100
 'Espada de Tierra
-Obj33=984-100
+Obj37=984-100
 'Hacha de Piedra +1
-Obj34=1247-100
+Obj38=1247-100
 'Gran Hacha de Guerra
-Obj35=1668-100
+Obj39=1668-100
 'Espada De Hielo
-Obj36=905-100
+Obj40=905-100
 'Lanza
-Obj37=656-100
+Obj41=656-100
 'Báculo de Avellano
-Obj38=1675-100
+Obj42=1675-100
 'Báculo de Fresno
-Obj39=1676-100
+Obj43=1676-100
 'Báculo de Sauce Blanco
-Obj40=1677-100
-'Báculo de Ónix (DM +1)
-Obj41=1678-100
-'Báculo de Ámbar (DM +3)
-Obj42=1679-100
-'Báculo de Ébano (DM +4)
-Obj43=1680-100
+Obj44=1677-100
 'Escudo de Hierro Remachado
-Obj44=1657-100
+Obj45=1657-100
 'Rodela de Hierro
-Obj45=1658-100
+Obj46=1658-100
 'Escudo de Hierro Templado
-Obj46=1659-100
+Obj47=1659-100
 'Escudo de Infantería
-Obj47=1660-100
+Obj48=1660-100
 'Escudo Imperial +2
-Obj48=1661-100
+Obj49=1661-100
 'Escudo Real +1
-Obj49=1662-100
+Obj50=1662-100
 LocaleID=109
 
 [NPC123]
@@ -2954,105 +2964,107 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=49
+NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
 Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
 'Espada Corta
-Obj3=164-100
+Obj7=164-100
 'Daga +3
-Obj4=366-100
+Obj8=366-100
 'Daga de Bronce
-Obj5=1669-100
+Obj9=1669-100
 'Daga +4
-Obj6=367-100
+Obj10=367-100
 'Daga Afilada
-Obj7=1670-100
+Obj11=1670-100
 'Daga +5
-Obj8=746-100
+Obj12=746-100
 'Daga de Hierro Templado
-Obj9=1671-100
+Obj13=1671-100
 'Espada Corta +1
-Obj10=743-100
+Obj14=743-100
 'Puñal del Cazador
-Obj11=1672-100
+Obj15=1672-100
 'Daga de Plata
-Obj12=559-100
+Obj16=559-100
 'Daga Dentada
-Obj13=1673-100
+Obj17=1673-100
 'Daga de Acero
-Obj14=1607-100
+Obj18=1607-100
 'Estilete de Acero
-Obj15=1674-100
+Obj19=1674-100
 'Daga Curva
-Obj16=1608-100
+Obj20=1608-100
 'Espada Larga
-Obj17=2-100
+Obj21=2-100
 'Sable
-Obj18=125-100
+Obj22=125-100
 'Cimitarra
-Obj19=399-100
+Obj23=399-100
 'Alabarda
-Obj20=126-100
+Obj24=126-100
 'Maza de Hierro
-Obj21=1663-100
+Obj25=1663-100
 'Hacha de Dos Filos
-Obj22=129-100
+Obj26=129-100
 'Martillo de Piedra
-Obj23=401-100
+Obj27=401-100
 'Hacha de Dos Filos +1
-Obj24=1080-100
+Obj28=1080-100
 'Maza Pesada
-Obj25=1664-100
+Obj29=1664-100
 'Martillo de Guerra
-Obj26=1144-100
+Obj30=1144-100
 'Espada Bastarda
-Obj27=1665-100
+Obj31=1665-100
 'Spatha
-Obj28=569-100
+Obj32=569-100
 'Mandoble de Acero
-Obj29=1666-100
+Obj33=1666-100
 'Hacha de Piedra
-Obj30=1246-100
+Obj34=1246-100
 'Espada de Plata
-Obj31=403-100
+Obj35=403-100
 'Hacha de Batalla
-Obj32=1667-100
+Obj36=1667-100
 'Espada de Tierra
-Obj33=984-100
+Obj37=984-100
 'Hacha de Piedra +1
-Obj34=1247-100
+Obj38=1247-100
 'Gran Hacha de Guerra
-Obj35=1668-100
+Obj39=1668-100
 'Espada De Hielo
-Obj36=905-100
+Obj40=905-100
 'Lanza
-Obj37=656-100
+Obj41=656-100
 'Báculo de Avellano
-Obj38=1675-100
+Obj42=1675-100
 'Báculo de Fresno
-Obj39=1676-100
+Obj43=1676-100
 'Báculo de Sauce Blanco
-Obj40=1677-100
-'Báculo de Ónix (DM +1)
-Obj41=1678-100
-'Báculo de Ámbar (DM +3)
-Obj42=1679-100
-'Báculo de Ébano (DM +4)
-Obj43=1680-100
+Obj44=1677-100
 'Escudo de Hierro Remachado
-Obj44=1657-100
+Obj45=1657-100
 'Rodela de Hierro
-Obj45=1658-100
+Obj46=1658-100
 'Escudo de Hierro Templado
-Obj46=1659-100
+Obj47=1659-100
 'Escudo de Infantería
-Obj47=1660-100
+Obj48=1660-100
 'Escudo Imperial +2
-Obj48=1661-100
+Obj49=1661-100
 'Escudo Real +1
-Obj49=1662-100
+Obj50=1662-100
 LocaleID=49
 
 [NPC56]
@@ -3184,105 +3196,107 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=49
+NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
 Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
 'Espada Corta
-Obj3=164-100
+Obj7=164-100
 'Daga +3
-Obj4=366-100
+Obj8=366-100
 'Daga de Bronce
-Obj5=1669-100
+Obj9=1669-100
 'Daga +4
-Obj6=367-100
+Obj10=367-100
 'Daga Afilada
-Obj7=1670-100
+Obj11=1670-100
 'Daga +5
-Obj8=746-100
+Obj12=746-100
 'Daga de Hierro Templado
-Obj9=1671-100
+Obj13=1671-100
 'Espada Corta +1
-Obj10=743-100
+Obj14=743-100
 'Puñal del Cazador
-Obj11=1672-100
+Obj15=1672-100
 'Daga de Plata
-Obj12=559-100
+Obj16=559-100
 'Daga Dentada
-Obj13=1673-100
+Obj17=1673-100
 'Daga de Acero
-Obj14=1607-100
+Obj18=1607-100
 'Estilete de Acero
-Obj15=1674-100
+Obj19=1674-100
 'Daga Curva
-Obj16=1608-100
+Obj20=1608-100
 'Espada Larga
-Obj17=2-100
+Obj21=2-100
 'Sable
-Obj18=125-100
+Obj22=125-100
 'Cimitarra
-Obj19=399-100
+Obj23=399-100
 'Alabarda
-Obj20=126-100
+Obj24=126-100
 'Maza de Hierro
-Obj21=1663-100
+Obj25=1663-100
 'Hacha de Dos Filos
-Obj22=129-100
+Obj26=129-100
 'Martillo de Piedra
-Obj23=401-100
+Obj27=401-100
 'Hacha de Dos Filos +1
-Obj24=1080-100
+Obj28=1080-100
 'Maza Pesada
-Obj25=1664-100
+Obj29=1664-100
 'Martillo de Guerra
-Obj26=1144-100
+Obj30=1144-100
 'Espada Bastarda
-Obj27=1665-100
+Obj31=1665-100
 'Spatha
-Obj28=569-100
+Obj32=569-100
 'Mandoble de Acero
-Obj29=1666-100
+Obj33=1666-100
 'Hacha de Piedra
-Obj30=1246-100
+Obj34=1246-100
 'Espada de Plata
-Obj31=403-100
+Obj35=403-100
 'Hacha de Batalla
-Obj32=1667-100
+Obj36=1667-100
 'Espada de Tierra
-Obj33=984-100
+Obj37=984-100
 'Hacha de Piedra +1
-Obj34=1247-100
+Obj38=1247-100
 'Gran Hacha de Guerra
-Obj35=1668-100
+Obj39=1668-100
 'Espada De Hielo
-Obj36=905-100
+Obj40=905-100
 'Lanza
-Obj37=656-100
+Obj41=656-100
 'Báculo de Avellano
-Obj38=1675-100
+Obj42=1675-100
 'Báculo de Fresno
-Obj39=1676-100
+Obj43=1676-100
 'Báculo de Sauce Blanco
-Obj40=1677-100
-'Báculo de Ónix (DM +1)
-Obj41=1678-100
-'Báculo de Ámbar (DM +3)
-Obj42=1679-100
-'Báculo de Ébano (DM +4)
-Obj43=1680-100
+Obj44=1677-100
 'Escudo de Hierro Remachado
-Obj44=1657-100
+Obj45=1657-100
 'Rodela de Hierro
-Obj45=1658-100
+Obj46=1658-100
 'Escudo de Hierro Templado
-Obj46=1659-100
+Obj47=1659-100
 'Escudo de Infantería
-Obj47=1660-100
+Obj48=1660-100
 'Escudo Imperial +2
-Obj48=1661-100
+Obj49=1661-100
 'Escudo Real +1
-Obj49=1662-100
+Obj50=1662-100
 LocaleID=112
 
 [NPC124]
@@ -3414,105 +3428,107 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=49
+NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
 Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
 'Espada Corta
-Obj3=164-100
+Obj7=164-100
 'Daga +3
-Obj4=366-100
+Obj8=366-100
 'Daga de Bronce
-Obj5=1669-100
+Obj9=1669-100
 'Daga +4
-Obj6=367-100
+Obj10=367-100
 'Daga Afilada
-Obj7=1670-100
+Obj11=1670-100
 'Daga +5
-Obj8=746-100
+Obj12=746-100
 'Daga de Hierro Templado
-Obj9=1671-100
+Obj13=1671-100
 'Espada Corta +1
-Obj10=743-100
+Obj14=743-100
 'Puñal del Cazador
-Obj11=1672-100
+Obj15=1672-100
 'Daga de Plata
-Obj12=559-100
+Obj16=559-100
 'Daga Dentada
-Obj13=1673-100
+Obj17=1673-100
 'Daga de Acero
-Obj14=1607-100
+Obj18=1607-100
 'Estilete de Acero
-Obj15=1674-100
+Obj19=1674-100
 'Daga Curva
-Obj16=1608-100
+Obj20=1608-100
 'Espada Larga
-Obj17=2-100
+Obj21=2-100
 'Sable
-Obj18=125-100
+Obj22=125-100
 'Cimitarra
-Obj19=399-100
+Obj23=399-100
 'Alabarda
-Obj20=126-100
+Obj24=126-100
 'Maza de Hierro
-Obj21=1663-100
+Obj25=1663-100
 'Hacha de Dos Filos
-Obj22=129-100
+Obj26=129-100
 'Martillo de Piedra
-Obj23=401-100
+Obj27=401-100
 'Hacha de Dos Filos +1
-Obj24=1080-100
+Obj28=1080-100
 'Maza Pesada
-Obj25=1664-100
+Obj29=1664-100
 'Martillo de Guerra
-Obj26=1144-100
+Obj30=1144-100
 'Espada Bastarda
-Obj27=1665-100
+Obj31=1665-100
 'Spatha
-Obj28=569-100
+Obj32=569-100
 'Mandoble de Acero
-Obj29=1666-100
+Obj33=1666-100
 'Hacha de Piedra
-Obj30=1246-100
+Obj34=1246-100
 'Espada de Plata
-Obj31=403-100
+Obj35=403-100
 'Hacha de Batalla
-Obj32=1667-100
+Obj36=1667-100
 'Espada de Tierra
-Obj33=984-100
+Obj37=984-100
 'Hacha de Piedra +1
-Obj34=1247-100
+Obj38=1247-100
 'Gran Hacha de Guerra
-Obj35=1668-100
+Obj39=1668-100
 'Espada De Hielo
-Obj36=905-100
+Obj40=905-100
 'Lanza
-Obj37=656-100
+Obj41=656-100
 'Báculo de Avellano
-Obj38=1675-100
+Obj42=1675-100
 'Báculo de Fresno
-Obj39=1676-100
+Obj43=1676-100
 'Báculo de Sauce Blanco
-Obj40=1677-100
-'Báculo de Ónix (DM +1)
-Obj41=1678-100
-'Báculo de Ámbar (DM +3)
-Obj42=1679-100
-'Báculo de Ébano (DM +4)
-Obj43=1680-100
+Obj44=1677-100
 'Escudo de Hierro Remachado
-Obj44=1657-100
+Obj45=1657-100
 'Rodela de Hierro
-Obj45=1658-100
+Obj46=1658-100
 'Escudo de Hierro Templado
-Obj46=1659-100
+Obj47=1659-100
 'Escudo de Infantería
-Obj47=1660-100
+Obj48=1660-100
 'Escudo Imperial +2
-Obj48=1661-100
+Obj49=1661-100
 'Escudo Real +1
-Obj49=1662-100
+Obj50=1662-100
 LocaleID=20
 
 [NPC19]
@@ -3644,105 +3660,107 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=49
+NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
 Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
 'Espada Corta
-Obj3=164-100
+Obj7=164-100
 'Daga +3
-Obj4=366-100
+Obj8=366-100
 'Daga de Bronce
-Obj5=1669-100
+Obj9=1669-100
 'Daga +4
-Obj6=367-100
+Obj10=367-100
 'Daga Afilada
-Obj7=1670-100
+Obj11=1670-100
 'Daga +5
-Obj8=746-100
+Obj12=746-100
 'Daga de Hierro Templado
-Obj9=1671-100
+Obj13=1671-100
 'Espada Corta +1
-Obj10=743-100
+Obj14=743-100
 'Puñal del Cazador
-Obj11=1672-100
+Obj15=1672-100
 'Daga de Plata
-Obj12=559-100
+Obj16=559-100
 'Daga Dentada
-Obj13=1673-100
+Obj17=1673-100
 'Daga de Acero
-Obj14=1607-100
+Obj18=1607-100
 'Estilete de Acero
-Obj15=1674-100
+Obj19=1674-100
 'Daga Curva
-Obj16=1608-100
+Obj20=1608-100
 'Espada Larga
-Obj17=2-100
+Obj21=2-100
 'Sable
-Obj18=125-100
+Obj22=125-100
 'Cimitarra
-Obj19=399-100
+Obj23=399-100
 'Alabarda
-Obj20=126-100
+Obj24=126-100
 'Maza de Hierro
-Obj21=1663-100
+Obj25=1663-100
 'Hacha de Dos Filos
-Obj22=129-100
+Obj26=129-100
 'Martillo de Piedra
-Obj23=401-100
+Obj27=401-100
 'Hacha de Dos Filos +1
-Obj24=1080-100
+Obj28=1080-100
 'Maza Pesada
-Obj25=1664-100
+Obj29=1664-100
 'Martillo de Guerra
-Obj26=1144-100
+Obj30=1144-100
 'Espada Bastarda
-Obj27=1665-100
+Obj31=1665-100
 'Spatha
-Obj28=569-100
+Obj32=569-100
 'Mandoble de Acero
-Obj29=1666-100
+Obj33=1666-100
 'Hacha de Piedra
-Obj30=1246-100
+Obj34=1246-100
 'Espada de Plata
-Obj31=403-100
+Obj35=403-100
 'Hacha de Batalla
-Obj32=1667-100
+Obj36=1667-100
 'Espada de Tierra
-Obj33=984-100
+Obj37=984-100
 'Hacha de Piedra +1
-Obj34=1247-100
+Obj38=1247-100
 'Gran Hacha de Guerra
-Obj35=1668-100
+Obj39=1668-100
 'Espada De Hielo
-Obj36=905-100
+Obj40=905-100
 'Lanza
-Obj37=656-100
+Obj41=656-100
 'Báculo de Avellano
-Obj38=1675-100
+Obj42=1675-100
 'Báculo de Fresno
-Obj39=1676-100
+Obj43=1676-100
 'Báculo de Sauce Blanco
-Obj40=1677-100
-'Báculo de Ónix (DM +1)
-Obj41=1678-100
-'Báculo de Ámbar (DM +3)
-Obj42=1679-100
-'Báculo de Ébano (DM +4)
-Obj43=1680-100
+Obj44=1677-100
 'Escudo de Hierro Remachado
-Obj44=1657-100
+Obj45=1657-100
 'Rodela de Hierro
-Obj45=1658-100
+Obj46=1658-100
 'Escudo de Hierro Templado
-Obj46=1659-100
+Obj47=1659-100
 'Escudo de Infantería
-Obj47=1660-100
+Obj48=1660-100
 'Escudo Imperial +2
-Obj48=1661-100
+Obj49=1661-100
 'Escudo Real +1
-Obj49=1662-100
+Obj50=1662-100
 LocaleID=33
 
 '--------------> Orac <--------------
@@ -3760,105 +3778,107 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=49
+NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
 Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
 'Espada Corta
-Obj3=164-100
+Obj7=164-100
 'Daga +3
-Obj4=366-100
+Obj8=366-100
 'Daga de Bronce
-Obj5=1669-100
+Obj9=1669-100
 'Daga +4
-Obj6=367-100
+Obj10=367-100
 'Daga Afilada
-Obj7=1670-100
+Obj11=1670-100
 'Daga +5
-Obj8=746-100
+Obj12=746-100
 'Daga de Hierro Templado
-Obj9=1671-100
+Obj13=1671-100
 'Espada Corta +1
-Obj10=743-100
+Obj14=743-100
 'Puñal del Cazador
-Obj11=1672-100
+Obj15=1672-100
 'Daga de Plata
-Obj12=559-100
+Obj16=559-100
 'Daga Dentada
-Obj13=1673-100
+Obj17=1673-100
 'Daga de Acero
-Obj14=1607-100
+Obj18=1607-100
 'Estilete de Acero
-Obj15=1674-100
+Obj19=1674-100
 'Daga Curva
-Obj16=1608-100
+Obj20=1608-100
 'Espada Larga
-Obj17=2-100
+Obj21=2-100
 'Sable
-Obj18=125-100
+Obj22=125-100
 'Cimitarra
-Obj19=399-100
+Obj23=399-100
 'Alabarda
-Obj20=126-100
+Obj24=126-100
 'Maza de Hierro
-Obj21=1663-100
+Obj25=1663-100
 'Hacha de Dos Filos
-Obj22=129-100
+Obj26=129-100
 'Martillo de Piedra
-Obj23=401-100
+Obj27=401-100
 'Hacha de Dos Filos +1
-Obj24=1080-100
+Obj28=1080-100
 'Maza Pesada
-Obj25=1664-100
+Obj29=1664-100
 'Martillo de Guerra
-Obj26=1144-100
+Obj30=1144-100
 'Espada Bastarda
-Obj27=1665-100
+Obj31=1665-100
 'Spatha
-Obj28=569-100
+Obj32=569-100
 'Mandoble de Acero
-Obj29=1666-100
+Obj33=1666-100
 'Hacha de Piedra
-Obj30=1246-100
+Obj34=1246-100
 'Espada de Plata
-Obj31=403-100
+Obj35=403-100
 'Hacha de Batalla
-Obj32=1667-100
+Obj36=1667-100
 'Espada de Tierra
-Obj33=984-100
+Obj37=984-100
 'Hacha de Piedra +1
-Obj34=1247-100
+Obj38=1247-100
 'Gran Hacha de Guerra
-Obj35=1668-100
+Obj39=1668-100
 'Espada De Hielo
-Obj36=905-100
+Obj40=905-100
 'Lanza
-Obj37=656-100
+Obj41=656-100
 'Báculo de Avellano
-Obj38=1675-100
+Obj42=1675-100
 'Báculo de Fresno
-Obj39=1676-100
+Obj43=1676-100
 'Báculo de Sauce Blanco
-Obj40=1677-100
-'Báculo de Ónix (DM +1)
-Obj41=1678-100
-'Báculo de Ámbar (DM +3)
-Obj42=1679-100
-'Báculo de Ébano (DM +4)
-Obj43=1680-100
+Obj44=1677-100
 'Escudo de Hierro Remachado
-Obj44=1657-100
+Obj45=1657-100
 'Rodela de Hierro
-Obj45=1658-100
+Obj46=1658-100
 'Escudo de Hierro Templado
-Obj46=1659-100
+Obj47=1659-100
 'Escudo de Infantería
-Obj47=1660-100
+Obj48=1660-100
 'Escudo Imperial +2
-Obj48=1661-100
+Obj49=1661-100
 'Escudo Real +1
-Obj49=1662-100
+Obj50=1662-100
 Domable=0
 LocaleID=18
 
@@ -3877,105 +3897,107 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=49
+NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
 Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
 'Espada Corta
-Obj3=164-100
+Obj7=164-100
 'Daga +3
-Obj4=366-100
+Obj8=366-100
 'Daga de Bronce
-Obj5=1669-100
+Obj9=1669-100
 'Daga +4
-Obj6=367-100
+Obj10=367-100
 'Daga Afilada
-Obj7=1670-100
+Obj11=1670-100
 'Daga +5
-Obj8=746-100
+Obj12=746-100
 'Daga de Hierro Templado
-Obj9=1671-100
+Obj13=1671-100
 'Espada Corta +1
-Obj10=743-100
+Obj14=743-100
 'Puñal del Cazador
-Obj11=1672-100
+Obj15=1672-100
 'Daga de Plata
-Obj12=559-100
+Obj16=559-100
 'Daga Dentada
-Obj13=1673-100
+Obj17=1673-100
 'Daga de Acero
-Obj14=1607-100
+Obj18=1607-100
 'Estilete de Acero
-Obj15=1674-100
+Obj19=1674-100
 'Daga Curva
-Obj16=1608-100
+Obj20=1608-100
 'Espada Larga
-Obj17=2-100
+Obj21=2-100
 'Sable
-Obj18=125-100
+Obj22=125-100
 'Cimitarra
-Obj19=399-100
+Obj23=399-100
 'Alabarda
-Obj20=126-100
+Obj24=126-100
 'Maza de Hierro
-Obj21=1663-100
+Obj25=1663-100
 'Hacha de Dos Filos
-Obj22=129-100
+Obj26=129-100
 'Martillo de Piedra
-Obj23=401-100
+Obj27=401-100
 'Hacha de Dos Filos +1
-Obj24=1080-100
+Obj28=1080-100
 'Maza Pesada
-Obj25=1664-100
+Obj29=1664-100
 'Martillo de Guerra
-Obj26=1144-100
+Obj30=1144-100
 'Espada Bastarda
-Obj27=1665-100
+Obj31=1665-100
 'Spatha
-Obj28=569-100
+Obj32=569-100
 'Mandoble de Acero
-Obj29=1666-100
+Obj33=1666-100
 'Hacha de Piedra
-Obj30=1246-100
+Obj34=1246-100
 'Espada de Plata
-Obj31=403-100
+Obj35=403-100
 'Hacha de Batalla
-Obj32=1667-100
+Obj36=1667-100
 'Espada de Tierra
-Obj33=984-100
+Obj37=984-100
 'Hacha de Piedra +1
-Obj34=1247-100
+Obj38=1247-100
 'Gran Hacha de Guerra
-Obj35=1668-100
+Obj39=1668-100
 'Espada De Hielo
-Obj36=905-100
+Obj40=905-100
 'Lanza
-Obj37=656-100
+Obj41=656-100
 'Báculo de Avellano
-Obj38=1675-100
+Obj42=1675-100
 'Báculo de Fresno
-Obj39=1676-100
+Obj43=1676-100
 'Báculo de Sauce Blanco
-Obj40=1677-100
-'Báculo de Ónix (DM +1)
-Obj41=1678-100
-'Báculo de Ámbar (DM +3)
-Obj42=1679-100
-'Báculo de Ébano (DM +4)
-Obj43=1680-100
+Obj44=1677-100
 'Escudo de Hierro Remachado
-Obj44=1657-100
+Obj45=1657-100
 'Rodela de Hierro
-Obj45=1658-100
+Obj46=1658-100
 'Escudo de Hierro Templado
-Obj46=1659-100
+Obj47=1659-100
 'Escudo de Infantería
-Obj47=1660-100
+Obj48=1660-100
 'Escudo Imperial +2
-Obj48=1661-100
+Obj49=1661-100
 'Escudo Real +1
-Obj49=1662-100
+Obj50=1662-100
 LocaleID=59
 
 
@@ -4108,105 +4130,107 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=49
+NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
 Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
 'Espada Corta
-Obj3=164-100
+Obj7=164-100
 'Daga +3
-Obj4=366-100
+Obj8=366-100
 'Daga de Bronce
-Obj5=1669-100
+Obj9=1669-100
 'Daga +4
-Obj6=367-100
+Obj10=367-100
 'Daga Afilada
-Obj7=1670-100
+Obj11=1670-100
 'Daga +5
-Obj8=746-100
+Obj12=746-100
 'Daga de Hierro Templado
-Obj9=1671-100
+Obj13=1671-100
 'Espada Corta +1
-Obj10=743-100
+Obj14=743-100
 'Puñal del Cazador
-Obj11=1672-100
+Obj15=1672-100
 'Daga de Plata
-Obj12=559-100
+Obj16=559-100
 'Daga Dentada
-Obj13=1673-100
+Obj17=1673-100
 'Daga de Acero
-Obj14=1607-100
+Obj18=1607-100
 'Estilete de Acero
-Obj15=1674-100
+Obj19=1674-100
 'Daga Curva
-Obj16=1608-100
+Obj20=1608-100
 'Espada Larga
-Obj17=2-100
+Obj21=2-100
 'Sable
-Obj18=125-100
+Obj22=125-100
 'Cimitarra
-Obj19=399-100
+Obj23=399-100
 'Alabarda
-Obj20=126-100
+Obj24=126-100
 'Maza de Hierro
-Obj21=1663-100
+Obj25=1663-100
 'Hacha de Dos Filos
-Obj22=129-100
+Obj26=129-100
 'Martillo de Piedra
-Obj23=401-100
+Obj27=401-100
 'Hacha de Dos Filos +1
-Obj24=1080-100
+Obj28=1080-100
 'Maza Pesada
-Obj25=1664-100
+Obj29=1664-100
 'Martillo de Guerra
-Obj26=1144-100
+Obj30=1144-100
 'Espada Bastarda
-Obj27=1665-100
+Obj31=1665-100
 'Spatha
-Obj28=569-100
+Obj32=569-100
 'Mandoble de Acero
-Obj29=1666-100
+Obj33=1666-100
 'Hacha de Piedra
-Obj30=1246-100
+Obj34=1246-100
 'Espada de Plata
-Obj31=403-100
+Obj35=403-100
 'Hacha de Batalla
-Obj32=1667-100
+Obj36=1667-100
 'Espada de Tierra
-Obj33=984-100
+Obj37=984-100
 'Hacha de Piedra +1
-Obj34=1247-100
+Obj38=1247-100
 'Gran Hacha de Guerra
-Obj35=1668-100
+Obj39=1668-100
 'Espada De Hielo
-Obj36=905-100
+Obj40=905-100
 'Lanza
-Obj37=656-100
+Obj41=656-100
 'Báculo de Avellano
-Obj38=1675-100
+Obj42=1675-100
 'Báculo de Fresno
-Obj39=1676-100
+Obj43=1676-100
 'Báculo de Sauce Blanco
-Obj40=1677-100
-'Báculo de Ónix (DM +1)
-Obj41=1678-100
-'Báculo de Ámbar (DM +3)
-Obj42=1679-100
-'Báculo de Ébano (DM +4)
-Obj43=1680-100
+Obj44=1677-100
 'Escudo de Hierro Remachado
-Obj44=1657-100
+Obj45=1657-100
 'Rodela de Hierro
-Obj45=1658-100
+Obj46=1658-100
 'Escudo de Hierro Templado
-Obj46=1659-100
+Obj47=1659-100
 'Escudo de Infantería
-Obj47=1660-100
+Obj48=1660-100
 'Escudo Imperial +2
-Obj48=1661-100
+Obj49=1661-100
 'Escudo Real +1
-Obj49=1662-100
+Obj50=1662-100
 LocaleID=25
 
 [NPC26]
@@ -4338,105 +4362,107 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=49
+NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
 Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
 'Espada Corta
-Obj3=164-100
+Obj7=164-100
 'Daga +3
-Obj4=366-100
+Obj8=366-100
 'Daga de Bronce
-Obj5=1669-100
+Obj9=1669-100
 'Daga +4
-Obj6=367-100
+Obj10=367-100
 'Daga Afilada
-Obj7=1670-100
+Obj11=1670-100
 'Daga +5
-Obj8=746-100
+Obj12=746-100
 'Daga de Hierro Templado
-Obj9=1671-100
+Obj13=1671-100
 'Espada Corta +1
-Obj10=743-100
+Obj14=743-100
 'Puñal del Cazador
-Obj11=1672-100
+Obj15=1672-100
 'Daga de Plata
-Obj12=559-100
+Obj16=559-100
 'Daga Dentada
-Obj13=1673-100
+Obj17=1673-100
 'Daga de Acero
-Obj14=1607-100
+Obj18=1607-100
 'Estilete de Acero
-Obj15=1674-100
+Obj19=1674-100
 'Daga Curva
-Obj16=1608-100
+Obj20=1608-100
 'Espada Larga
-Obj17=2-100
+Obj21=2-100
 'Sable
-Obj18=125-100
+Obj22=125-100
 'Cimitarra
-Obj19=399-100
+Obj23=399-100
 'Alabarda
-Obj20=126-100
+Obj24=126-100
 'Maza de Hierro
-Obj21=1663-100
+Obj25=1663-100
 'Hacha de Dos Filos
-Obj22=129-100
+Obj26=129-100
 'Martillo de Piedra
-Obj23=401-100
+Obj27=401-100
 'Hacha de Dos Filos +1
-Obj24=1080-100
+Obj28=1080-100
 'Maza Pesada
-Obj25=1664-100
+Obj29=1664-100
 'Martillo de Guerra
-Obj26=1144-100
+Obj30=1144-100
 'Espada Bastarda
-Obj27=1665-100
+Obj31=1665-100
 'Spatha
-Obj28=569-100
+Obj32=569-100
 'Mandoble de Acero
-Obj29=1666-100
+Obj33=1666-100
 'Hacha de Piedra
-Obj30=1246-100
+Obj34=1246-100
 'Espada de Plata
-Obj31=403-100
+Obj35=403-100
 'Hacha de Batalla
-Obj32=1667-100
+Obj36=1667-100
 'Espada de Tierra
-Obj33=984-100
+Obj37=984-100
 'Hacha de Piedra +1
-Obj34=1247-100
+Obj38=1247-100
 'Gran Hacha de Guerra
-Obj35=1668-100
+Obj39=1668-100
 'Espada De Hielo
-Obj36=905-100
+Obj40=905-100
 'Lanza
-Obj37=656-100
+Obj41=656-100
 'Báculo de Avellano
-Obj38=1675-100
+Obj42=1675-100
 'Báculo de Fresno
-Obj39=1676-100
+Obj43=1676-100
 'Báculo de Sauce Blanco
-Obj40=1677-100
-'Báculo de Ónix (DM +1)
-Obj41=1678-100
-'Báculo de Ámbar (DM +3)
-Obj42=1679-100
-'Báculo de Ébano (DM +4)
-Obj43=1680-100
+Obj44=1677-100
 'Escudo de Hierro Remachado
-Obj44=1657-100
+Obj45=1657-100
 'Rodela de Hierro
-Obj45=1658-100
+Obj46=1658-100
 'Escudo de Hierro Templado
-Obj46=1659-100
+Obj47=1659-100
 'Escudo de Infantería
-Obj47=1660-100
+Obj48=1660-100
 'Escudo Imperial +2
-Obj48=1661-100
+Obj49=1661-100
 'Escudo Real +1
-Obj49=1662-100
+Obj50=1662-100
 LocaleID=22
 
 [NPC23]
@@ -4568,105 +4594,107 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=49
+NROITEMS=50
 'Nudillos de Hierro
 Obj1=1331-100
 'Nudillos de Plata
 Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
 'Espada Corta
-Obj3=164-100
+Obj7=164-100
 'Daga +3
-Obj4=366-100
+Obj8=366-100
 'Daga de Bronce
-Obj5=1669-100
+Obj9=1669-100
 'Daga +4
-Obj6=367-100
+Obj10=367-100
 'Daga Afilada
-Obj7=1670-100
+Obj11=1670-100
 'Daga +5
-Obj8=746-100
+Obj12=746-100
 'Daga de Hierro Templado
-Obj9=1671-100
+Obj13=1671-100
 'Espada Corta +1
-Obj10=743-100
+Obj14=743-100
 'Puñal del Cazador
-Obj11=1672-100
+Obj15=1672-100
 'Daga de Plata
-Obj12=559-100
+Obj16=559-100
 'Daga Dentada
-Obj13=1673-100
+Obj17=1673-100
 'Daga de Acero
-Obj14=1607-100
+Obj18=1607-100
 'Estilete de Acero
-Obj15=1674-100
+Obj19=1674-100
 'Daga Curva
-Obj16=1608-100
+Obj20=1608-100
 'Espada Larga
-Obj17=2-100
+Obj21=2-100
 'Sable
-Obj18=125-100
+Obj22=125-100
 'Cimitarra
-Obj19=399-100
+Obj23=399-100
 'Alabarda
-Obj20=126-100
+Obj24=126-100
 'Maza de Hierro
-Obj21=1663-100
+Obj25=1663-100
 'Hacha de Dos Filos
-Obj22=129-100
+Obj26=129-100
 'Martillo de Piedra
-Obj23=401-100
+Obj27=401-100
 'Hacha de Dos Filos +1
-Obj24=1080-100
+Obj28=1080-100
 'Maza Pesada
-Obj25=1664-100
+Obj29=1664-100
 'Martillo de Guerra
-Obj26=1144-100
+Obj30=1144-100
 'Espada Bastarda
-Obj27=1665-100
+Obj31=1665-100
 'Spatha
-Obj28=569-100
+Obj32=569-100
 'Mandoble de Acero
-Obj29=1666-100
+Obj33=1666-100
 'Hacha de Piedra
-Obj30=1246-100
+Obj34=1246-100
 'Espada de Plata
-Obj31=403-100
+Obj35=403-100
 'Hacha de Batalla
-Obj32=1667-100
+Obj36=1667-100
 'Espada de Tierra
-Obj33=984-100
+Obj37=984-100
 'Hacha de Piedra +1
-Obj34=1247-100
+Obj38=1247-100
 'Gran Hacha de Guerra
-Obj35=1668-100
+Obj39=1668-100
 'Espada De Hielo
-Obj36=905-100
+Obj40=905-100
 'Lanza
-Obj37=656-100
+Obj41=656-100
 'Báculo de Avellano
-Obj38=1675-100
+Obj42=1675-100
 'Báculo de Fresno
-Obj39=1676-100
+Obj43=1676-100
 'Báculo de Sauce Blanco
-Obj40=1677-100
-'Báculo de Ónix (DM +1)
-Obj41=1678-100
-'Báculo de Ámbar (DM +3)
-Obj42=1679-100
-'Báculo de Ébano (DM +4)
-Obj43=1680-100
+Obj44=1677-100
 'Escudo de Hierro Remachado
-Obj44=1657-100
+Obj45=1657-100
 'Rodela de Hierro
-Obj45=1658-100
+Obj46=1658-100
 'Escudo de Hierro Templado
-Obj46=1659-100
+Obj47=1659-100
 'Escudo de Infantería
-Obj47=1660-100
+Obj48=1660-100
 'Escudo Imperial +2
-Obj48=1661-100
+Obj49=1661-100
 'Escudo Real +1
-Obj49=1662-100
+Obj50=1662-100
 LocaleID=134
 
 [NPC149]
@@ -11174,7 +11202,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=24
+NROITEMS=21
 'Escudo de Hierro Remachado
 Obj1=1657-100
 'Rodela de Hierro
@@ -11217,12 +11245,6 @@ Obj19=1675-100
 Obj20=1676-100
 'Báculo de Sauce Blanco
 Obj21=1677-100
-'Báculo de Ónix (DM +1)
-Obj22=1678-100
-'Báculo de Ámbar (DM +3)
-Obj23=1679-100
-'Báculo de Ébano (DM +4)
-Obj24=1680-100
 
 [NPC196]
 ' D-441: sin uso; sus objetos los venden los herreros, sastres y el carpintero de cada ciudad (un solo comerciante de cada oficio).
@@ -11239,7 +11261,7 @@ TipoItems=2
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=16
+NROITEMS=19
 'Arco de Tejo
 Obj1=1681-100
 'Arco Recurvo
@@ -11272,3 +11294,9 @@ Obj14=1914-100
 Obj15=1915-100
 'Égida del Bosque
 Obj16=1916-100
+'Báculo de Ónix (DM +1)
+Obj17=1678-100
+'Báculo de Ámbar (DM +3)
+Obj18=1679-100
+'Báculo de Ébano (DM +4)
+Obj19=1680-100

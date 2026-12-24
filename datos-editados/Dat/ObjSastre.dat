@@ -1,7 +1,7 @@
 ' Ropa que cose el sastre (skill Sastrería, con el Costurero equipado y pieles)
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumObjs=55
+NumObjs=58
 
 [Obj1] ' Vestimentas de Hombre
 Index=31
@@ -168,3 +168,12 @@ Index=1815
 
 [Obj55] ' Gorro Abisal
 Index=1817
+
+[Obj56] ' Cota Astral (RM +10)
+Index=1980
+
+[Obj57] ' Cota Astral (RM +10) (Bajos)
+Index=1981
+
+[Obj58] ' Gorro Astral
+Index=1984

@@ -1,7 +1,7 @@
 ' Armas y herramientas que fabrica el herrero (pestaña "Armas")
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumArmas=45
+NumArmas=50
 
 [Arma1] ' Daga
 Index=15
@@ -138,3 +138,18 @@ Index=1819
 
 [Arma45] ' Daga Abisal
 Index=1821
+
+[Arma46] ' Espada Astral
+Index=1988
+
+[Arma47] ' Báculo Astral (DM +13)
+Index=1989
+
+[Arma48] ' Daga Astral
+Index=1991
+
+[Arma49] ' Nudillos de Mithril
+Index=1995
+
+[Arma50] ' Nudillos Astrales
+Index=1996

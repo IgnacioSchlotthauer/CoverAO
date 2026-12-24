@@ -7,7 +7,8 @@
 //!
 //! Cómo se calcula lo que se muestra (igual que el servidor):
 //!
-//! - **Experiencia**: `GiveEXP × 200` (`OpenNPC`, MODULO_NPCs.bas:774; `ao-game/src/npc.rs`).
+//! - **Experiencia**: `GiveEXP × 200` (`OpenNPC`, MODULO_NPCs.bas:774; `ao-game/src/npc.rs`), o
+//!   por `[INIT] MultiplicadorExperiencia` de Server.ini (D-504).
 //!   Es el total que da la criatura: se reparte por golpe según el daño
 //!   (`CalcularDarExp`, SistemaCombate.bas:1367) y lo que queda se da al matarla
 //!   (`MuereNpc`, MODULO_NPCs.bas:129). En party se reparte entre los miembros.
@@ -404,7 +405,7 @@ fn por(s: &str, k: f64) -> i64 {
     vb6compat::num::clng(val(s) * k).map(i64::from).unwrap_or(0)
 }
 
-fn leer_npc(leer: &IniReader, n: i32, objetos: &BTreeMap<i32, Objeto>) -> Option<Npc> {
+fn leer_npc(leer: &IniReader, n: i32, objetos: &BTreeMap<i32, Objeto>, mult_exp: f64) -> Option<Npc> {
     let sec = format!("NPC{n}");
     if !leer.key_exists(&sec) {
         return None;
@@ -436,7 +437,7 @@ fn leer_npc(leer: &IniReader, n: i32, objetos: &BTreeMap<i32, Objeto>) -> Option
     Some(Npc {
         nombre: texto(&g("Name")),
         vida: val(&g("MaxHP")) as i64,
-        exp: por(&g("GiveEXP"), 200.0).max(0),
+        exp: por(&g("GiveEXP"), mult_exp).max(0),
         oro,
         hostil: val(&g("Hostile")) != 0.0,
         atacable,
@@ -492,6 +493,11 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
     let ruta_npcs = origen.ruta("Dat/NPCs.dat");
     let npcs_dat =
         IniReader::load(&ruta_npcs).with_context(|| format!("leyendo {}", ruta_npcs.display()))?;
+
+    // D-504: lo que da cada criatura con el multiplicador del servidor.
+    let mult_exp = ao_data::server_ini::multiplicador_experiencia(&vb6compat::ini::ProfileFile::load(
+        &origen.ruta("Server.ini"),
+    ));
 
     // Mapas: `NumMaps` de Dat/Map.dat; cada `.csm` del lugar que corresponda.
     let map_dat = vb6compat::ini::ProfileFile::load(&origen.ruta("Dat/Map.dat"));
@@ -621,7 +627,7 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
     for m in mapas.values() {
         for e in &m.npcs {
             if let std::collections::btree_map::Entry::Vacant(v) = npcs.entry(e.npc) {
-                if let Some(n) = leer_npc(&npcs_dat, e.npc, &objetos) {
+                if let Some(n) = leer_npc(&npcs_dat, e.npc, &objetos, mult_exp) {
                     v.insert(n);
                 }
             }

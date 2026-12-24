@@ -765,7 +765,7 @@ impl World {
                 self.write_console_msg(1, ui, "Comienzas a trabajar...", font::INFO);
                 self.users[ui as usize].flags.entrenando = 1;
             }
-            let expa = clng(dano as f64 * 1.58396226415094 * 200.0)?;
+            let expa = clng(dano as f64 * 1.58396226415094 * self.multiplicador_exp())?;
             if expa > 0 {
                 if self.users[ui as usize].party_index > 0 {
                     let p = self.users[ui as usize].pos;
@@ -1688,7 +1688,7 @@ impl World {
 
     /// D-411: ¿pega con nudillos? (`otNudillos` equipados en `NudiEqpObjIndex` y sin arma,
     /// como en `CalcularDaño`).
-    fn pega_con_nudillos(&self, ui: i16) -> bool {
+    pub fn pega_con_nudillos(&self, ui: i16) -> bool {
         let inv = &self.users[ui as usize].invent;
         inv.weapon_eqp_obj_index == 0
             && inv.nudi_eqp_index > 0

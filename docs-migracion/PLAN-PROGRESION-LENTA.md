@@ -464,3 +464,23 @@ skillpoints, y las fórmulas que crecen con el nivel cuentan 50. El premio es un
 PvP contra los de menor nivel (+1 % de daño hecho y −1 % de daño recibido por nivel por encima del
 50, tope 10 %). La curva de experiencia sigue con el × 1,25 de los niveles 41–49 (del 50 al 51:
 158.516.289; del 59 al 60: 1.181.038.382). El inframundo pasa a 50–60 por zonas (PLAN-MUNDO M-42).
+
+## Set Astral (nivel 50) y nudillos por escalón (D-500)
+
+| ID | pieza | nivel | stats | se fabrica |
+|---|---|---|---|---|
+| 1980 / 1981 | **Cota Astral (RM +10)** (y Bajos): Asesino, Ladrón, Bardo | 50 | def. 45–49 | sastrería 100 |
+| 1982 / 1983 | **Coraza Astral (RM +10)** (y Bajos): Clérigo, Nigromante | 50 | def. 48–52 | herrería 100 |
+| 1984 | **Gorro Astral**: Mago, Clérigo, Druida, Bardo, Ladrón | 50 | def. 26–30 | sastrería 100 |
+| 1985 | **Yelmo Astral**: Nigromante | 50 | def. 42–45 | herrería 100 |
+| 1986 | **Escudo Astral**: Nigromante | 50 | def. 19–20 | herrería 100 |
+| 1987 | **Rodela Astral** (también para armas de dos manos) | 50 | def. 12–13 | carpintería 100 |
+| 1988 | **Espada Astral** | 50 | golpe 24–32 | herrería 100 |
+| 1989 | **Báculo Astral (DM +13)** | 50 | golpe 16–22 | herrería 82 |
+| 1990 | **Arco Astral** | 50 | golpe 21–34 | carpintería 100 |
+| 1991 | **Daga Astral** | 50 | golpe 16–21 | herrería 100 |
+| 1992 | **Nudillos con Púas** | 19 | golpe 4–8 | se compran |
+| 1993 | **Nudillos de Acero** | 31 | golpe 6–10 | se compran |
+| 1994 | **Nudillos de Ónix** | 38 | golpe 7–11 | se compran |
+| 1995 | **Nudillos de Mithril** | 44 | golpe 8–12 | herrería 96 |
+| 1996 | **Nudillos Astrales** | 50 | golpe 9–13 | herrería 100 |

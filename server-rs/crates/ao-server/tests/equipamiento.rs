@@ -1040,6 +1040,9 @@ const CON_ESPADA: &[u8] = &[class::GUERRERO, class::PALADIN, class::GLADIADOR, c
 const CON_BACULO: &[u8] = &[class::MAGO, class::DRUIDA, class::NIGROMANTE];
 const CON_DAGA: &[u8] = &[class::ASESINO, class::LADRON, class::BARDO];
 const CON_ARCO: &[u8] = &[class::CAZADOR];
+const CON_CORAZA: &[u8] = &[class::CLERIGO, class::NIGROMANTE];
+const CON_GORRO_ASTRAL: &[u8] = &[class::MAGO, class::DRUIDA, class::BARDO, class::LADRON];
+const CON_RODELA: &[u8] = &[class::BARDO, class::DRUIDA, class::LADRON];
 
 /// D-442: los sets temáticos que siguieron al Glacial (pedido del dueño: "no fabriques solo el
 /// set glacial, hacé varios"): nombre, nivel de cada pieza y piezas.
@@ -1103,6 +1106,23 @@ const SETS_TEMATICOS: &[(&str, &[(u8, PiezaSet)])] = &[(
         (46, (1819, Ranura::Arma, CON_BACULO, false)),
         (46, (1820, Ranura::Arma, CON_ARCO, false)),
         (46, (1821, Ranura::Arma, CON_DAGA, false)),
+    ],
+), (
+    // D-500 (P-106): lo que le faltaba al nivel 50 de cada clase.
+    "Astral",
+    &[
+        (50, (1980, Ranura::Cuerpo, CON_DAGA, false)),
+        (50, (1981, Ranura::Cuerpo, CON_DAGA, true)),
+        (50, (1982, Ranura::Cuerpo, CON_CORAZA, false)),
+        (50, (1983, Ranura::Cuerpo, CON_CORAZA, true)),
+        (50, (1984, Ranura::Cabeza, CON_GORRO_ASTRAL, false)),
+        (50, (1985, Ranura::Cabeza, &[class::NIGROMANTE], false)),
+        (50, (1986, Ranura::Escudo, &[class::NIGROMANTE], false)),
+        (50, (1987, Ranura::Escudo, CON_RODELA, false)),
+        (50, (1988, Ranura::Arma, CON_ESPADA, false)),
+        (50, (1989, Ranura::Arma, CON_BACULO, false)),
+        (50, (1990, Ranura::Arma, CON_ARCO, false)),
+        (50, (1991, Ranura::Arma, CON_DAGA, false)),
     ],
 )];
 

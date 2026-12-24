@@ -291,6 +291,14 @@ impl World {
                     self.write_console_msg(1, ui, "No tienes suficiente dinero.", font::INFO);
                     return Ok(());
                 }
+                // D-502: el primer intento de comprar un pergamino inalcanzable sólo avisa.
+                if self.users[ui as usize].flags.aviso_pergamino != objeto.obj_index {
+                    if let Some(m) = self.pergamino_inalcanzable(ui, objeto.obj_index) {
+                        self.users[ui as usize].flags.aviso_pergamino = objeto.obj_index;
+                        self.write_console_msg(1, ui, &format!("{m} Si es para otro, compralo de nuevo."), font::INFO);
+                        return Ok(());
+                    }
+                }
                 if !self.meter_item_en_inventario(ui, objeto) {
                     return self.comercio_refrescar(ui);
                 }

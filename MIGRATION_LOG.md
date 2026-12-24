@@ -6371,3 +6371,45 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
   mandaba lo cerraba.
 - Capturas en `docs-migracion/battlemap/`: `cliente-ayuda.png`, `cliente-guia-como-se-juega.png`,
   `cliente-guia-monedas.png` y `cliente-guia-equipo.png`.
+
+## D-500 — Set Astral del nivel 50 y nudillos por escalón (P-106)
+
+Pedido del dueño: *"vi que el mago lvl 50 desbloquea solo 1 item"*. Entre el 46 y el 50 casi no había
+nada nuevo. Set **Astral** (nivel 50, objetos 1980–1991, todo se fabrica): Cota y Coraza con +10 de
+resistencia mágica (y Bajos), Gorro, Yelmo, Escudo, Rodela, Espada, Báculo (DM +13), Arco y Daga. Los
+nudillos del Gladiador y del Bardo saltaban de los de newbie a los últimos: cinco escalones nuevos
+(1992–1996: Púas 19, Acero 31, Ónix 38, Mithril 44, Astrales 50). El Arco Abisal (1820) pasó a 20–32
+para que el Astral sea una mejora. Dibujos propios de PixelLab (`tools/graficos_nuevos/set_astral.py`).
+Lo vigilan las pruebas de `equipamiento.rs`.
+
+## D-501 — El arma con la que nace el personaje está equipada (`nudillos_guardados`, P-107)
+
+- El arma inicial (D-341) se ponía en la mano pero la casilla no quedaba marcada: el inventario la
+  mostraba sin equipar y al Cazador le rechazaba los escudos.
+- Los nudillos iniciales del Gladiador iban a la ranura del arma: pegaban como un arma y nunca
+  paralizaban. Van a la de nudillos.
+- El charfile no guarda la ranura de nudillos: al volver a entrar dejaban de funcionar aunque se vieran
+  equipados. `nudillos_al_cargar` los recupera de la casilla marcada. Y el siguiente jugador que ocupaba
+  el lugar de otro heredaba sus nudillos.
+
+## D-502 — Aviso antes de vender un pergamino que nunca vas a poder lanzar (`avisar_hechizo_sin_mana`)
+
+Hay pergaminos de millones cuyo maná no lo alcanza nunca ese personaje (p. ej. un Mago Enano).
+`pergamino_inalcanzable` calcula el maná máximo del nivel tope: la primera compra sólo avisa, la segunda
+lo vende (puede ser para otro). Usarlo no lo gasta: explica por qué.
+
+## D-503 — Hechizos y flechas van al que se clickea (`clic_al_blanco`)
+
+`LookatTile` del VB6 elige primero al que está una baldosa más abajo del clic, porque su cabeza la tapa.
+Apuntando a los pies de un rival con uno mismo o un fantasma justo debajo, el ataque salía contra uno
+mismo ("No puedes atacarte a vos mismo") o contra el muerto. Con la opción, sólo en ataques (hechizos que
+hacen daño o estados malos, flechas, arrojadizas) y sólo si el de abajo es uno mismo o un fantasma, se
+elige al que está en la baldosa del clic. Curarse, revivir y el clic común quedan como en el VB6. Prueba:
+`matriz_combate::el_hechizo_va_al_que_se_clickea`.
+
+## D-504 — Multiplicador de experiencia en `Server.ini`
+
+El `* 200` de `GiveEXP` (MODULO_NPCs.bas:774) estaba fijo. `[INIT] MultiplicadorExperiencia` lo cambia
+(sin la clave, 200: nada cambia). Lo usan las criaturas, el muñeco de entrenamiento y los datos del mapa
+del mundo que ve el jugador. Queda en 200 hasta que el dueño decida con las horas medidas en
+MATRIZ-COMBATE.md.

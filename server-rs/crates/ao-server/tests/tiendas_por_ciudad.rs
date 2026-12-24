@@ -405,9 +405,11 @@ fn la_tienda_grande_manda_50_casillas_y_vende_pasando_la_25() {
         assert_eq!(s.w.npcs[ni as usize].invent.object[slot as usize - 1].amount, antes - 1);
         s.enviar(c, &ClientPacket::CommerceEnd);
     }
-    // Lo que se le vende y no tiene cae en la primera casilla libre (la 50).
+    // Lo que se le vende y no tiene cae en la primera casilla libre, pasando la 25. El herrero de
+    // armas vende 50 cosas (D-500): se le saca la última para que tenga un lugar.
     let (c, ui) = s.pj(3, "Vendedor Ambulante", true);
     let ni = s.npc(HERRERO_ARMAS_RINKEL, 20);
+    s.w.npcs[ni as usize].invent.object[49] = Default::default();
     // Un arma común (el herrero compra armas, `TipoItems=2`) que no tenga.
     let manzana = (1..=s.w.data.objs.num())
         .find(|&i| {

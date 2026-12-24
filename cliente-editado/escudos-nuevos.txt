@@ -19,3 +19,5 @@
 53=24850,24854,24861,24865 ; Broquel de Alas Abismales (P-80)
 54=24982,24987,24993,24998 ; Pavés del Miliciano (P-80)
 55=16931,16935,16942,16946 ; Rodela de Tablas Miliciana (P-80)
+56=18281,18282,18283,18284 ; Rodela Astral
+57=17580,17581,17582,17583 ; Escudo Astral

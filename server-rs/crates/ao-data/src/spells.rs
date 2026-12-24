@@ -171,6 +171,18 @@ pub struct Hechizo {
     pub reemplaza: Vec<i16>,
 }
 
+impl Hechizo {
+    /// D-503: el hechizo le hace mal al que lo recibe.
+    pub fn ofensivo(&self) -> bool {
+        self.sube_h_p == 2
+            || self.sube_agilidad == 2
+            || self.sube_fuerza == 2
+            || [self.paraliza, self.inmoviliza, self.envenena, self.maldicion, self.ceguera, self.estupidez]
+                .iter()
+                .any(|&x| x > 0)
+    }
+}
+
 /// Resultado de `CargarHechizos`.
 #[derive(Debug, Clone, Default)]
 pub struct SpellDb {

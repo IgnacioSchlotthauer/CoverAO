@@ -208,6 +208,7 @@ SETS = {
         },
     ),
 }
+NOMBRES_EXTRA = {}  # íconos sin dibujo puesto (los nudillos de `set_astral.py`)
 ORDEN = ['silvestre', 'volcanico', 'celestial', 'abisal']
 
 
@@ -328,7 +329,7 @@ def registrar(clave):
             listas[f].append(f'{num}={cam[0]},{cam[1]},{cam[2]},{cam[3]} ; {nombre}')
             nums[f].add(num)
             res[k] = {tipo: num, 'archivo': n_ar}
-    nombres = {k: n for k, _, _, _, _, n in s['piezas']}
+    nombres = dict(NOMBRES_EXTRA, **{k: n for k, _, _, _, _, n in s['piezas']})
     res['iconos'] = {}
     for k, im in iconos(clave).items():
         n_ar = archivo(); rgb, op = a_rgb(im); rgb.save(f'{OUT}/Graficos/{n_ar}.bmp')

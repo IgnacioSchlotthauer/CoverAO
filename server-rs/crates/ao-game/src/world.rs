@@ -477,6 +477,15 @@ pub struct GameOptions {
     /// (`GolpeParalizaUsuario`/`GolpeParalizaNPC`): `skill × 0,2 + nivel × 0,66` sobre 500
     /// (Bardo sobre 300).
     pub nudillos_paralizan: bool,
+    /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
+    /// siguiente personaje que usa el mismo slot (`NudiEqpSlot` no se guardaba ni se limpiaba).
+    pub nudillos_guardados: bool,
+    /// D-502: un pergamino cuyo hechizo pide más maná del que el personaje va a tener nunca no
+    /// se aprende, y al comprarlo primero se avisa.
+    pub avisar_hechizo_sin_mana: bool,
+    /// D-503: apuntando a los pies de un enemigo, el hechizo o la flecha no se van contra uno
+    /// mismo ni contra el fantasma que esté parado justo debajo.
+    pub clic_al_blanco: bool,
     /// D-422: nadie queda en una baldosa bloqueada ni debajo de una criatura. El respawn en la
     /// posición original (`PosOrig=1`, invasiones) usa la legal más cercana si hay alguien
     /// parado ahí; un warp (Shift + click del staff, `/TELEP`, portales) a una baldosa
@@ -652,6 +661,9 @@ impl Default for GameOptions {
             errores_combate: false,
             usar_sin_expulsar: false,
             nudillos_paralizan: false,
+            nudillos_guardados: false,
+            avisar_hechizo_sin_mana: false,
+            clic_al_blanco: false,
             posiciones_validas: false,
             hechizos_npc_variados: false,
             mod_oro_hasta_maxoro: false,

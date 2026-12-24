@@ -89,7 +89,7 @@ impl World {
             return Ok(());
         }
         let map = self.users[ui as usize].pos.map;
-        self.look_at_tile(ui, map, x, y)?;
+        self.look_at_tile_con(ui, map, x, y, crate::gamelogic::Mira::Ataque)?;
         let (tu, tn, my) = {
             let u = &self.users[ui as usize];
             (u.flags.target_user, u.flags.target_npc, u.pos)

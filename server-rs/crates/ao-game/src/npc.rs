@@ -237,6 +237,7 @@ impl World {
     pub fn open_npc(&mut self, npc_number: i16, respawn: bool) -> VbResult<i16> {
         let drop_por_objeto = self.opts.drop_probabilidad_por_objeto;
         let tiendas_de_50 = self.opts.tiendas_de_50;
+        let mult_exp = self.multiplicador_exp();
         let Some(leer) = self.data.npcs_dat.as_ref() else {
             // `LeerNPCs` sin inicializar ⇒ "Object variable not set" (91).
             return Err(VbError::ObjectNotSet);
@@ -276,8 +277,8 @@ impl World {
         n.comercia = vi(&g("Comercia"))?;
         n.hostile = vb(&g("Hostile"))?;
         n.flags.old_hostil = n.hostile;
-        // `.GiveEXP = Val(...) * 200` (Double → Long).
-        n.give_exp = vb6compat::num::clng(vb6compat::strings::val(&g("GiveEXP")) * 200.0)?;
+        // `.GiveEXP = Val(...) * 200` (Double → Long); el 200 se cambia en Server.ini (D-504).
+        n.give_exp = vb6compat::num::clng(vb6compat::strings::val(&g("GiveEXP")) * mult_exp)?;
         n.flags.exp_count = n.give_exp;
         n.veneno = vb(&g("Veneno"))?;
         n.flags.domable = vi(&g("Domable"))?;

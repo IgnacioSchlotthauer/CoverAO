@@ -27,3 +27,7 @@
 58=16979,16985,16992,16998 ; Arco del Montaraz Miliciano (P-80)
 59=17005,17011,17018,17024 ; Cayado de la Milicia (P-80)
 60=17030,17036,17043,17049 ; Puñal del Miliciano (P-80)
+61=17606,17607,17608,17609 ; Espada Astral
+62=17632,17633,17634,17635 ; Báculo Astral
+63=17658,17659,17660,17661 ; Arco Astral
+64=17684,17685,17686,17687 ; Daga Astral

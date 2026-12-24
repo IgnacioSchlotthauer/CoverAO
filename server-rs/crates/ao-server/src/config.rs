@@ -593,6 +593,18 @@ pub struct Compat {
     /// El golpe con nudillos puede paralizar; el Bardo con más probabilidad (D-411).
     #[serde(default = "yes")]
     pub nudillos_paralizan: bool,
+    /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
+    /// siguiente personaje que usa el mismo slot.
+    #[serde(default = "yes")]
+    pub nudillos_guardados: bool,
+    /// D-502: avisar (y no dejar aprender) los hechizos que piden más maná del que el personaje
+    /// va a tener nunca.
+    #[serde(default = "yes")]
+    pub avisar_hechizo_sin_mana: bool,
+    /// D-503: el hechizo o la flecha van al que está en la baldosa del clic y no a uno mismo ni
+    /// al fantasma que esté justo debajo.
+    #[serde(default = "yes")]
+    pub clic_al_blanco: bool,
     /// Nadie en baldosas bloqueadas ni debajo de una criatura; respawn y warps a la libre más
     /// cercana (D-422).
     #[serde(default = "yes")]
@@ -785,6 +797,9 @@ impl Default for Compat {
             errores_combate: true,
             usar_sin_expulsar: true,
             nudillos_paralizan: true,
+            nudillos_guardados: true,
+            avisar_hechizo_sin_mana: true,
+            clic_al_blanco: true,
             posiciones_validas: true,
             hechizos_npc_variados: true,
             mod_oro_hasta_maxoro: true,

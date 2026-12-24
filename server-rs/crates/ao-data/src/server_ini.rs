@@ -10,6 +10,16 @@ use vb6compat::VbResult;
 /// Nombre del juego que ven los jugadores si `Server.ini` no trae `[INIT] NombreJuego` (C-195).
 pub const NOMBRE_JUEGO_DEFECTO: &str = "LegionAO";
 
+/// El `* 200` de `GiveEXP` en `OpenNPC` (MODULO_NPCs.bas:774).
+pub const EXPERIENCIA_VB6: f64 = 200.0;
+
+/// D-504: `[INIT] MultiplicadorExperiencia` (no está en el VB6): por cuánto se multiplica el
+/// `GiveEXP` de las criaturas. Sin la clave (o con un valor que no es positivo), 200.
+pub fn multiplicador_experiencia(p: &ProfileFile) -> f64 {
+    let v = val(&p.get("INIT", "MultiplicadorExperiencia"));
+    if v > 0.0 { v } else { EXPERIENCIA_VB6 }
+}
+
 /// Valores de `LoadSini`, con los tipos de las variables globales del VB6.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ServerIni {
@@ -44,6 +54,8 @@ pub struct ServerIni {
     /// C-195: `[INIT] NombreJuego` (no está en el VB6): el nombre del juego en los mensajes del
     /// servidor. Sin la clave, [`NOMBRE_JUEGO_DEFECTO`].
     pub nombre_juego: String,
+    /// D-504: ver [`multiplicador_experiencia`].
+    pub multiplicador_exp: f64,
 }
 
 /// Intervalos de `[INTERVALOS]` con los tipos originales.
@@ -126,6 +138,7 @@ impl ServerIni {
                 "" => NOMBRE_JUEGO_DEFECTO.to_string(),
                 n => n.to_string(),
             },
+            multiplicador_exp: multiplicador_experiencia(p),
             ..Default::default()
         };
         let i = &mut s.intervalos;
@@ -240,6 +253,8 @@ mod tests {
         assert!(!s.en_testing);
         // C-195: sin `NombreJuego`, el de fábrica.
         assert_eq!(s.nombre_juego, NOMBRE_JUEGO_DEFECTO);
+        // D-504: sin `MultiplicadorExperiencia`, el × 200 del VB6.
+        assert_eq!(s.multiplicador_exp, 200.0);
         assert_eq!(s.intervalos.sana_intervalo_sin_descansar, 1600);
         assert_eq!(s.intervalos.intervalo_sed, 6000);
         assert_eq!(s.intervalos.timer_ai, 380);

@@ -65,6 +65,17 @@ pub fn graphic_es_agua(g1: i16, g2: i16) -> bool {
         && g2 == 0
 }
 
+/// Para qué se mira una baldosa ([`World::look_at_tile_con`], D-503).
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Mira {
+    /// Un clic para ver qué hay: como en el VB6.
+    Normal,
+    /// Una flecha o un arma arrojadiza.
+    Ataque,
+    /// Un hechizo (su número).
+    Hechizo(i16),
+}
+
 impl World {
     /// `InMapBounds` (GameLogic.bas:237).
     pub fn in_map_bounds(&self, map: i16, x: i16, y: i16) -> bool {
@@ -530,6 +541,38 @@ impl World {
 
     /// `LookatTile` (GameLogic.bas:633): responde al click del usuario sobre el mapa.
     pub fn look_at_tile(&mut self, ui: i16, map: i16, x: i16, y: i16) -> VbResult<()> {
+        self.look_at_tile_con(ui, map, x, y, Mira::Normal)
+    }
+
+    /// D-503: el VB6 (`LookatTile`) elige primero al que está una baldosa más abajo de la que se
+    /// clickeó, porque su cabeza la tapa. Apuntando a los pies de un enemigo con uno mismo o un
+    /// fantasma parado justo debajo, el hechizo o la flecha salían contra uno mismo o contra el
+    /// muerto. ¿Hay que saltear a `abajo` y quedarse con el que está en la baldosa del clic?
+    fn saltear_al_de_abajo(&self, ui: i16, abajo: i16, map: i16, x: i16, y: i16, mira: Mira) -> VbResult<bool> {
+        let (ofensivo, revive) = match mira {
+            Mira::Normal => return Ok(false),
+            Mira::Ataque => (true, false),
+            Mira::Hechizo(h) => match self.data.spells.get(h as i32) {
+                Ok(sp) => (sp.ofensivo(), sp.revivir > 0 || sp.resucita > 0),
+                Err(_) => return Ok(false),
+            },
+        };
+        let molesta = (abajo == ui && ofensivo) || (self.user(abajo as i32)?.flags.muerto == 1 && !revive);
+        if !self.opts.clic_al_blanco || !molesta {
+            return Ok(false);
+        }
+        let t = self.tile(map, x, y)?;
+        if t.npc_index > 0 {
+            return Ok(true);
+        }
+        let otro = t.user_index;
+        Ok(otro > 0 && otro != abajo && {
+            let f = &self.user(otro as i32)?.flags;
+            f.muerto == 0 && f.admin_invisible == 0 && f.invisible == 0 && f.oculto == 0
+        })
+    }
+
+    pub fn look_at_tile_con(&mut self, ui: i16, map: i16, x: i16, y: i16, mira: Mira) -> VbResult<()> {
         use crate::consts::{RANGO_VISION_X, RANGO_VISION_Y};
         use ao_data::consts::{
             npc_type, obj_type as ot, skill, LISTA_CLASES, LISTA_RAZAS, Y_MAX_MAP_SIZE,
@@ -607,6 +650,9 @@ impl World {
                 temp = t.npc_index;
                 found_char = 2;
             }
+        }
+        if found_char == 1 && self.saltear_al_de_abajo(ui, temp, map, x, y, mira)? {
+            found_char = 0;
         }
         if found_char == 0 {
             let t = self.tile(map, x, y)?;

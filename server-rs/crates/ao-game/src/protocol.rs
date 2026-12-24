@@ -1092,7 +1092,7 @@ impl World {
                     return Ok(());
                 }
                 let map = self.users[ui as usize].pos.map;
-                self.look_at_tile(ui, map, x, y)?;
+                self.look_at_tile_con(ui, map, x, y, crate::gamelogic::Mira::Ataque)?;
                 let (tu, tn, my) = {
                     let u = &self.users[ui as usize];
                     (u.flags.target_user, u.flags.target_npc, u.pos)
@@ -1167,7 +1167,9 @@ impl World {
                     );
                     return Ok(());
                 }
-                self.look_at_tile(ui, map, x, y)?;
+                let st = &self.users[ui as usize];
+                let h = st.stats.hechizo(st.flags.hechizo as i32).unwrap_or(0);
+                self.look_at_tile_con(ui, map, x, y, crate::gamelogic::Mira::Hechizo(h))?;
                 if (pos.x - x).abs() > RANGO_VISION_X || (pos.y - y).abs() > RANGO_VISION_Y {
                     let u = &self.users[ui as usize];
                     tracing::warn!(

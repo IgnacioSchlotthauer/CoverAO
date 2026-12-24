@@ -2178,6 +2178,12 @@ impl World {
     pub fn agregar_hechizo(&mut self, ui: i16, slot: i16) -> VbResult<()> {
         let oi = self.users[ui as usize].invent.slot(slot as i32)?.obj_index;
         let h_index = self.obj(oi)?.hechizo_index;
+        if !self.tiene_hechizo(h_index, ui) {
+            if let Some(m) = self.pergamino_inalcanzable(ui, oi) {
+                self.write_console_msg(1, ui, &m, font::INFO);
+                return Ok(());
+            }
+        }
         if !self.tiene_hechizo(h_index, ui) && self.ya_sabe_uno_mejor(ui, h_index) {
             self.write_console_msg(1, ui, "Ya conocés un hechizo mejor que reemplaza a éste.", font::INFO);
             return Ok(());
@@ -2211,6 +2217,34 @@ impl World {
             self.write_console_msg(1, ui, "Ya tenes ese hechizo.", font::INFO);
         }
         Ok(())
+    }
+
+    /// D-502: el maná que el personaje va a tener al llegar al nivel 50 (desde ahí no crece),
+    /// según su clase y su inteligencia.
+    pub fn mana_maximo_futuro(&self, ui: i16) -> i32 {
+        let u = &self.users[ui as usize];
+        let int = u.stats.user_atributos_backup[(ao_data::consts::attr::INTELIGENCIA - 1) as usize];
+        let faltan = (crate::consts::STAT_MAXELV as i32 - u.stats.elv as i32).max(0);
+        let por_nivel = crate::niveles::aumentos_clase(u.clase, u.stats.elv, int).map_or(0, |a| a.1 as i32);
+        u.stats.max_man as i32 + faltan * por_nivel
+    }
+
+    /// D-502: si `oi` es un pergamino cuyo hechizo pide más maná del que el personaje va a tener
+    /// nunca, el aviso. El VB6 lo vendía y lo dejaba aprender igual (un mago enano pagaba
+    /// 4 millones por el Lamento de la Banshee sin poder lanzarlo jamás).
+    pub fn pergamino_inalcanzable(&self, ui: i16, oi: i16) -> Option<String> {
+        if !self.opts.avisar_hechizo_sin_mana || self.users[ui as usize].stats.max_man <= 0 {
+            return None;
+        }
+        let o = self.obj(oi).ok().filter(|o| o.obj_type == ot::OT_PERGAMINOS)?;
+        let sp = self.data.spells.get(o.hechizo_index as i32).ok()?;
+        let tope = self.mana_maximo_futuro(ui);
+        (sp.mana_requerido as i32 > tope).then(|| {
+            format!(
+                "{} pide {} de maná y tu personaje, por su inteligencia, nunca va a tener más de {tope}.",
+                sp.nombre, sp.mana_requerido
+            )
+        })
     }
 
     /// D-432: los hechizos que `h` reemplaza (`Reemplaza` de Hechizos.dat), directa o

@@ -315,7 +315,7 @@ fn listas_de_herreria_y_carpinteria_validas() {
         assert!(d.obj_carpintero.contains(&i), "falta el {i} en ObjCarpintero");
     }
     assert_eq!(d.obj_druida.len(), 9);
-    assert_eq!(d.obj_sastre.len(), 55); // D-301: + 518 Túnica Dorada (Bajos); D-433: + 9 del Sacro intermedio; D-434: + 2 del set Glacial; D-437: + túnica (y bajos) y gorro glaciales; D-442: + 18 de los sets Silvestre, Volcánico, Celestial y Abisal; + 1907 de la auditoría de objetos
+    assert_eq!(d.obj_sastre.len(), 58); // D-500: + 3 del set Astral; D-301: + 518 Túnica Dorada (Bajos); D-433: + 9 del Sacro intermedio; D-434: + 2 del set Glacial; D-437: + túnica (y bajos) y gorro glaciales; D-442: + 18 de los sets Silvestre, Volcánico, Celestial y Abisal; + 1907 de la auditoría de objetos
 }
 
 #[test]
@@ -504,7 +504,7 @@ fn sastreria_con_el_costurero() {
     s.equipar(1);
     let (que, lista) = recetas(&s.usar(1)).expect("no abrió la ventana de sastrería");
     assert_eq!(que, oficio::SASTRERIA);
-    assert_eq!(lista.len(), 55); // D-301; D-433: + 9 del Sacro intermedio; D-434: + 2 del set Glacial; D-437: + 3; D-442: + 18 de los sets temáticos y el 1907
+    assert_eq!(lista.len(), 58); // D-500: + 3 del set Astral; D-301; D-433: + 9 del Sacro intermedio; D-434: + 2 del set Glacial; D-437: + 3; D-442: + 18 de los sets temáticos y el 1907
     let tunica = lista.iter().find(|r| r.index == 519).unwrap();
     let mats: Vec<(i16, i16)> = tunica.materiales.iter().map(|m| (m.obj, m.cantidad)).collect();
     // Las pieles por su nombre (V0.9 lee las dos de oso cruzadas).

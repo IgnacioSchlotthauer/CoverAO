@@ -16,3 +16,5 @@
 57=24820,24821,24822,24823 ; Sombrero de la Calavera Abismal (P-80)
 58=24969,24970,24971,24972 ; Capelina del Miliciano (P-80)
 59=24973,24974,24975,24976 ; Sombrero de Plumas Miliciano (P-80)
+60=18251,18252,18253,18254 ; Gorro Astral
+61=18255,18256,18257,18258 ; Yelmo Astral
