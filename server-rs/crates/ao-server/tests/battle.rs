@@ -1474,3 +1474,129 @@ async fn dos_clientes_se_matan_en_el_coliseo() {
     let csv = std::fs::read(save.join("logs/Battle-Muertes.csv")).unwrap();
     assert_eq!(vb6compat::encoding::decode_text_file(&csv).lines().count(), 3, "la cabecera y dos muertes");
 }
+
+// ------------------------------------------------------------------ 1.7 tienda
+
+/// Se compra un Sacro IV con monedas, se lo pone, sube el poder de equipo y se recompra al 25 %.
+#[test]
+fn comprar_y_recomprar() {
+    let mut s = Srv::nuevo();
+    let (c, ui) = s.pj("Anita", class::GUERRERO);
+    let datos = s.w.battle.as_ref().unwrap().datos.clone();
+    assert_eq!(s.w.battle_poder(ui), 0.0);
+    // Una armadura de nivel 50 que le sirva a un Guerrero humano.
+    let l = s.hablar(c, 9002);
+    assert!(l.p.contains(&ServerPacket::CommerceInit), "{l:?}");
+    let ofertas: Vec<(u8, i16, f32)> = l
+        .p
+        .iter()
+        .filter_map(|p| match p {
+            ServerPacket::ChangeNPCInventorySlot { slot, obj_index, price, .. } if *obj_index > 0 => Some((*slot, *obj_index, *price)),
+            _ => None,
+        })
+        .collect();
+    assert_eq!(ofertas.len(), 43);
+    for (_, o, precio) in &ofertas {
+        assert_eq!(Some(*precio as i32), datos.precio(*o), "el cliente ve el precio en monedas de {o}");
+    }
+    let (slot, obj, precio) = ofertas
+        .iter()
+        .copied()
+        .find(|(_, o, _)| {
+            let d = s.w.obj(*o).unwrap();
+            d.min_elv == 50 && s.w.clase_puede_usar_item(ui, *o) && s.w.check_raza_usa_ropa(ui, *o)
+        })
+        .expect("hay un cuerpo de nivel 50 para el Guerrero");
+    let precio = precio as i32;
+    assert_eq!(precio, 2800);
+
+    // Sin monedas, no.
+    let l = s.enviar(c, &ClientPacket::CommerceBuy { slot, amount: 1 });
+    assert!(l.dice("No te alcanzan las monedas"), "{l:?}");
+    s.w.users[ui as usize].stats.gld = 3000;
+    // Aunque pida 5, compra uno.
+    let l = s.enviar(c, &ClientPacket::CommerceBuy { slot, amount: 5 });
+    assert!(l.dice("por 2800 monedas"), "{l:?}");
+    assert!(l.p.contains(&ServerPacket::TradeOK));
+    assert_eq!((s.oro(ui), s.hay(ui, obj)), (200, 1));
+    assert!(l.p.iter().any(|p| matches!(p, ServerPacket::ChangeInventorySlot { obj_index, sale_price, .. }
+        if *obj_index == obj && *sale_price == 700.0)), "el cliente ve lo que le pagarían");
+    // La tienda no se vacía.
+    assert!(l.p.iter().any(|p| matches!(p, ServerPacket::ChangeNPCInventorySlot { slot: x, obj_index, amount: 1, .. }
+        if *x == slot && *obj_index == obj)));
+
+    // Puesto, vale 4 de 4 en el cuerpo: 1 de promedio.
+    let donde = |s: &Srv, o: i16| {
+        s.w.users[ui as usize].invent.object.iter().position(|x| x.obj_index == o).unwrap() as u8 + 1
+    };
+    let d = donde(&s, obj);
+    s.enviar(c, &ClientPacket::EquipItem { item_slot: d });
+    assert_eq!(s.w.users[ui as usize].invent.armour_eqp_obj_index, obj);
+    assert_eq!(s.w.battle_poder(ui), 1.0);
+    // Puesto no se vende; sacado, sí, al 25 %.
+    s.ms.fetch_add(2000, Ordering::SeqCst);
+    let d = donde(&s, obj);
+    assert!(s.enviar(c, &ClientPacket::CommerceSell { slot: d, amount: 1 }).dice("lo tenés puesto"));
+    s.enviar(c, &ClientPacket::EquipItem { item_slot: d });
+    let d = donde(&s, obj);
+    let l = s.enviar(c, &ClientPacket::CommerceSell { slot: d, amount: 1 });
+    assert!(l.dice("te dio 700 monedas"), "{l:?}");
+    assert_eq!((s.oro(ui), s.hay(ui, obj)), (900, 0));
+
+    // El kit y las pociones no se venden.
+    for o in [497, 38] {
+        let d = donde(&s, o);
+        assert!(s.enviar(c, &ClientPacket::CommerceSell { slot: d, amount: 1 }).dice("no compra eso"));
+        assert!(s.hay(ui, o) > 0);
+    }
+    // Lo que no le sirve no se lo venden: una túnica de Mago.
+    s.enviar(c, &ClientPacket::CommerceEnd);
+    let l = s.hablar(c, 9003);
+    let ajeno = l.p.iter().find_map(|p| match p {
+        ServerPacket::ChangeNPCInventorySlot { slot, obj_index, .. }
+            if *obj_index > 0 && !s.w.clase_puede_usar_item(ui, *obj_index) => Some(*slot),
+        _ => None,
+    });
+    let l = s.enviar(c, &ClientPacket::CommerceBuy { slot: ajeno.unwrap(), amount: 1 });
+    assert!(l.dice("no puede usar eso"), "{l:?}");
+    assert_eq!(s.oro(ui), 900);
+
+    let m = s.registro("Battle-Monedas.log");
+    assert_eq!(m.len(), 2, "{m:#?}");
+    assert!(m[0].contains("Anita -2800 (quedan 200) compró ") && m[1].contains("Anita +700 (quedan 900) vendió 1 "));
+}
+
+/// Cada pieza de los cuatro intendentes tiene precio y le sirve al menos a una clase de pelea.
+#[test]
+fn lo_que_se_vende_le_sirve_a_alguien() {
+    let mut s = Srv::nuevo();
+    let (c, ui) = s.pj("Anita", class::GUERRERO);
+    let datos = s.w.battle.as_ref().unwrap().datos.clone();
+    let mut total = 0;
+    for num in 9001..=9004 {
+        let n = s.w.npcs.iter().find(|n| n.flags.npc_active && n.numero == num).unwrap().invent.object;
+        for o in n.iter().map(|o| o.obj_index).filter(|o| *o > 0) {
+            assert!(datos.precio(o).is_some(), "{o} sin precio");
+            assert!(s.w.obj(o).unwrap().min_elv <= 60);
+            let alguien = CLASES.iter().any(|c| {
+                s.w.users[ui as usize].clase = *c as i32;
+                s.w.clase_puede_usar_item(ui, o)
+            });
+            assert!(alguien, "{o} no le sirve a nadie");
+            total += 1;
+        }
+    }
+    assert_eq!(total, datos.precios.len(), "todo lo que tiene precio se vende");
+
+    // Un GM que recarga objetos y NPCs no trae los precios ni los NPCs del mundo.
+    s.w.users[ui as usize].clase = class::GUERRERO as i32;
+    s.w.users[ui as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    s.enviar(c, &ClientPacket::ReloadObjects);
+    s.enviar(c, &ClientPacket::ReloadNPCs);
+    for (o, p) in &datos.precios {
+        assert_eq!(s.w.obj(*o).unwrap().valor, *p);
+    }
+    assert_eq!(s.w.obj(497).unwrap().valor, 0);
+    let npcs = s.w.data.npcs_dat.as_ref().unwrap();
+    assert_eq!(npcs.get_value("NPC9008", "Name"), "Guía de Batalla");
+}

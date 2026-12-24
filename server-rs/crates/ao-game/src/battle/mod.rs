@@ -15,6 +15,7 @@ pub mod monedas;
 pub mod pagos;
 pub mod permitido;
 pub mod poder;
+pub mod tienda;
 
 use crate::world::{GameOptions, World};
 use ao_data::battle::BattleDat;

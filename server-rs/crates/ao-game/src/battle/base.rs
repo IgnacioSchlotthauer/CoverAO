@@ -72,7 +72,7 @@ impl World {
         self.write_console_msg(
             1,
             ui,
-            "Estás en la base del Battle. Hablá con el Guía de batalla (doble clic) para entrar al Coliseo.",
+            "Estás en la base del Battle. Hablá con el Guía de Batalla (doble clic) para entrar al Coliseo.",
             font::GUILD,
         );
         self.battle_mandar_barra(ui);

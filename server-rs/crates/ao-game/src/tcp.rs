@@ -1450,7 +1450,7 @@ impl World {
             max_hit: d.max_hit,
             min_hit: d.min_hit,
             def: d.def,
-            sale_price: sale_price(d.valor),
+            sale_price: self.precio_de_venta(oi, d.valor),
             can_use,
         })
     }

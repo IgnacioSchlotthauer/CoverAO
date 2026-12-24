@@ -6064,3 +6064,16 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
   `monedas_por_matar`, `asistencias`, `misma_ip`, `tope_del_dia`, `muerte_por_veneno` y
   `dos_clientes_se_matan_en_el_coliseo` (dos clientes por la red que entran, crean su personaje, se
   matan uno al otro y cobran).
+
+## D-488 — Battlemap 1.7: tienda de equipo por monedas
+
+- `battle/tienda.rs` reemplaza a `Comercio` en el battle: cada pieza sale justo lo que dice
+  `[PRECIOS]` (sin el descuento por la skill Comerciar), de a una, y la tienda no se vacía ni se
+  llena con lo que le venden. El intendente recompra al 25 %.
+- El kit, las pociones y las flechas no tienen precio, así que no se venden.
+- **Además del plan**: no deja comprar lo que el personaje no puede usar (clase, raza, género) porque
+  ni el equipo ni las monedas pasan de un personaje a otro, y no deja vender lo que se tiene puesto.
+- El precio de venta que muestra el cliente en el inventario es el de recompra.
+- `/RELOADOBJ` y `/RELOADNPCS` de un GM vuelven a poner los precios y los NPCs del battle.
+- Pruebas: `comprar_y_recomprar` (la pieza de nivel 50 de 2.800 monedas) y
+  `lo_que_se_vende_le_sirve_a_alguien` (las 160 piezas).
