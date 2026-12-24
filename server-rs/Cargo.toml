@@ -26,6 +26,10 @@ tokio = { version = "1", features = ["full"] }
 anyhow = "1"
 chrono = "0.4"
 
+# Sin datos de depuración completos: `target/debug` pasa de ~17 GB a ~5 (quedan los números de línea).
+[profile.dev]
+debug = "line-tables-only"
+
 [profile.release]
 opt-level = 3
 debug = 1
