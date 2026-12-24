@@ -53,7 +53,7 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 |---|---|---|---|
 | P-40 | Progresión lenta: armaduras y hechizos nuevos cada 3–5 niveles | — | ✅ |
 | P-41 | Tienda hasta 40, Sacro desde 30 | — | ✅ |
-| P-42 | Rangos de facción por muertes de otras facciones | El dueño lo va a planificar | ⏸️ |
+| P-42 | Rangos de facción por muertes de otras facciones | El dueño lo va a planificar | 🔄 24/12: aplicar la propuesta P-80 con lo recomendado |
 | P-43 | Hechizos de Paladín 90/91 sin vendedor | Venderlos en Hechizos de Paladín en su nivel. Las clases trabajadoras siguen sin casco ni arma (decidido el 18/12) | ✅ D-446 (desplegado d225c75) |
 | P-44 | Nombres e íconos únicos | Ningún objeto con el mismo nombre ni el mismo ícono que otro (báculos y demás); íconos nuevos recoloreados | ✅  (desplegado 4e5452e) |
 | P-45 | Sin huecos de equipo en ninguna clase | Guerrero sin arma después del 42/43 y todos los casos parecidos: arma, armadura, casco/gorro y escudo cada 3–5 niveles hasta el nivel máximo | ✅  (desplegado 4e5452e) |
@@ -72,28 +72,30 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-77 | Administración | Panel de estado del servidor, botón "publicar" en los editores, editor de personajes guardados | ✅ D-449 (desplegado d225c75) |
 | P-78 | Niveles 51 a 60 e inframundo 50–60 | Nivel máximo 60. Del 51 al 60 no se suben stats (vida, maná, golpe…); en cambio, contra alguien de menor nivel tenés un extra muy leve de daño y defensa por cada nivel de diferencia. Criaturas del inframundo escalonadas de 50 a 60 | ✅ D-450 (desplegado d225c75) |
 | P-79 | Puertos y mercaderes mal configurados | Cartel y pirata de Orac como los demás; revisar en todos los mapas piratas con destinos equivocados y mercaderes con nombres erróneos | ✅ D-451 (desplegado d225c75) |
-| P-80 | Propuesta de rangos de facción | Tabla de rangos, muertes de la facción enemiga, nivel y recompensas, para que el dueño la ajuste | 🔄 propuesta lista en docs-migracion/PROPUESTA-FACCIONES.md, esperando revisión |
-| P-81 | Plan del modo Battlemap (PvP a nivel máximo) | Personajes aparte creados directo en nivel máximo con equipo de tienda; mapas de PvP donde matar da monedas para comprar equipo Sacro; estadísticas (quién mató más, rachas, ranking) y lo que haga falta. Primero el plan para revisar | 🔄 plan listo en docs-migracion/PLAN-BATTLEMAP.md, esperando revisión |
+| P-80 | Propuesta de rangos de facción | Tabla de rangos, muertes de la facción enemiga, nivel y recompensas, para que el dueño la ajuste | 🔄 24/12: el dueño aprobó aplicar todas las respuestas recomendadas (★) de docs-migracion/PROPUESTA-FACCIONES.md |
+| P-81 | Plan del modo Battlemap (PvP a nivel máximo) | Personajes aparte creados directo en nivel máximo con equipo de tienda; mapas de PvP donde matar da monedas para comprar equipo Sacro; estadísticas (quién mató más, rachas, ranking) y lo que haga falta. Primero el plan para revisar | 🔄 24/12: arrancar con las 14 respuestas recomendadas (D1–D14); primero la fase 1 de docs-migracion/PLAN-BATTLEMAP.md |
 | P-82 | Puerta cerrada con alguien parado en ella | No se puede cerrar una puerta si hay alguien en sus baldosas (en el VB6 sí, y el que quedaba adentro salía igual) | ✅ D-452 (desplegado d225c75) |
 | P-83 | Tope de atributos en hechizos igual que en pociones | Celeridad, Fuerza y los de Paladín topean en el doble del valor base (como las pociones, máx. 35) | ✅ D-453 (desplegado d225c75) |
 | P-84 | Paladín: Prevención del mal con defensa y resistencia | Sin agilidad; defensa +15 y resistencia mágica +10 mientras dura | ✅ D-453 (desplegado d225c75) |
 | P-85 | Vendedor de caballos con túnicas y gorros | Eran casillas viejas de la tienda grande anterior en el cliente nuevo | ✅ C-208 (desplegado d225c75) |
 | P-86 | Macros de pociones dejan de andar al terminarse la pila | Usar otra casilla con el mismo objeto sin reasignar el macro | ✅ C-209 (desplegado d225c75) |
-| P-87 | ¿Báculo del mago contra dragones? | Hoy no hay: solo la Espada Matadragones. Propuesta: Báculo Matadragones (hechizos x1,5 contra dragones) | ⏸️ |
+| P-87 | ¿Báculo del mago contra dragones? | Hoy no hay: solo la Espada Matadragones. Propuesta: Báculo Matadragones (hechizos x1,5 contra dragones) | ⏸️ 24/12: no lo eligió; no se hace por ahora |
 | P-88 | Textos de golpes, daño y hechizos con animación | Que aparezcan suave, subiendo desde abajo, en vez de aparecer de golpe (daño, golpes, palabras mágicas, avisos sobre la cabeza) | ✅ animación de textos, opción en Opciones (desplegado d225c75) |
-| P-89 | Tiempo de parálisis sobre las criaturas | Mostrar sobre cada criatura paralizada o inmovilizada cuánto le queda | ✅ D-454 y casilla en Opciones → Jugabilidad (sale con la tanda del 24/12) |
-| P-90 | Chat y combate a la vez | Pestaña "Todo" que junte chat, combate y el resto en una sola vista (y que sea la de fábrica) | ✅ C-211: pestaña "Todo", la de fábrica (sale con la tanda del 24/12) |
-| P-91 | Demasiados mensajes en la consola | Revisar los mensajes repetitivos o innecesarios; agruparlos, acortarlos o dejar elegir cuáles ver | ✅ C-211: los repetidos se juntan "(x3)", y en Opciones → Consola se elige qué ver (sale con la tanda del 24/12) |
-| P-92 | Pociones, hechizos y golpes más rápidos | Pociones cada 0,25 s (antes 0,3); hechizos 1,4 → 1,3 s y golpes 1,5 → 1,4 s; el cliente nuevo con los mismos tiempos | ✅ D-457 (sale con la tanda del 24/12) |
-| P-93 | Tiempos distintos por clase | El dueño: "El mago creo que suele tener 1.025, dependiendo la clase y varían muy poco". Multiplicador leve por clase para golpe y hechizo (mago ~1,025), detrás de una opción `[compat]` | ✅ D-457: mago golpe 1,436 s y hechizo 1,268 s; se ajusta en `Balance.dat` `[MODVEL*]` (sale con la tanda del 24/12) |
-| P-94 | Escudo ancestral visto de espaldas | Mirando hacia arriba (de espaldas) el escudo se dibuja tapando la espalda; tiene que quedar detrás del cuerpo o al costado como los demás escudos | ✅ D-458 (sale con la tanda del 24/12) |
+| P-89 | Tiempo de parálisis sobre las criaturas | Mostrar sobre cada criatura paralizada o inmovilizada cuánto le queda | ✅ D-454 y casilla en Opciones → Jugabilidad (desplegado 24/12, 7104853) |
+| P-90 | Chat y combate a la vez | Pestaña "Todo" que junte chat, combate y el resto en una sola vista (y que sea la de fábrica) | ✅ C-211: pestaña "Todo", la de fábrica (desplegado 24/12, 7104853) |
+| P-91 | Demasiados mensajes en la consola | Revisar los mensajes repetitivos o innecesarios; agruparlos, acortarlos o dejar elegir cuáles ver | ✅ C-211: los repetidos se juntan "(x3)", y en Opciones → Consola se elige qué ver (desplegado 24/12, 7104853) |
+| P-92 | Pociones, hechizos y golpes más rápidos | Pociones cada 0,25 s (antes 0,3); hechizos 1,4 → 1,3 s y golpes 1,5 → 1,4 s; el cliente nuevo con los mismos tiempos | ✅ D-457 (desplegado 24/12, 7104853) |
+| P-93 | Tiempos distintos por clase | El dueño: "El mago creo que suele tener 1.025, dependiendo la clase y varían muy poco". Multiplicador leve por clase para golpe y hechizo (mago ~1,025), detrás de una opción `[compat]` | ✅ D-457: mago golpe 1,436 s y hechizo 1,268 s; se ajusta en `Balance.dat` `[MODVEL*]` (desplegado 24/12, 7104853) |
+| P-94 | Escudo ancestral visto de espaldas | Mirando hacia arriba (de espaldas) el escudo se dibuja tapando la espalda; tiene que quedar detrás del cuerpo o al costado como los demás escudos | ✅ D-458 (desplegado 24/12, 7104853) |
 | P-95 | Arcos y flechas que se ven como espada; íconos que no se entienden | Algunos arcos con dibujo nuevo (D-447 o los sets temáticos) muestran en el personaje la animación de una espada, y algunas flechas tienen ícono de espada. El Báculo Exorcista, la Ballesta Pesada y la Daga Arrojadiza tienen íconos que no se entienden. Revisar todos los arcos, ballestas, flechas y báculos con dibujo nuevo: ícono acorde y animación de arco o de báculo en la mano | ✅ (D-455) |
-| P-96 | Carteles que se ven como un guantelete | En el mapa el cartel (ej. OBJ33 Sastrería, GrhIndex 530) se dibuja como un guantelete, y al leerlo la ventana muestra el guantelete encima de la tabla de madera. Pasó al convertir los carteles a ObjType 8 (D-451). Revisar qué gráfico usaba el original para cada cartel, que en el mapa se vea el cartel y que la ventana muestre solo la tabla (VGrande) con el texto | ✅ carteles visibles en D-455; la ventana, en C-211 (sale con la tanda del 24/12) |
-| P-97 | Ícono propio para la Daga Arrojadiza común | La común y la de newbies usan el ícono original (tres cuchillas en abanico), que no se entiende | ✅ D-456 (sale con la tanda del 24/12) |
-| P-98 | "Revisá pedidos y continuá avanzando" (24/12) | Terminar lo cortado (P-90 a P-94, P-96, opción de P-89), revisar los planes y listas de faltantes por cosas sin hacer y seguir con ellas | 🔄 hecho en esta tanda: olvidar hechizos (D-460), pozos (D-461), avisos al construir, nivel del Vestido de Bruja (D-459), sin tirón al abrir ventanas ni al caminar por zonas nuevas (C-212, C-213), guía de SSH por IP y documentos al día |
-| P-99 | ¿Armas de dos manos sin escudo? | En los datos, arcos, ballestas, lanzas y la Espada Matadragones son "de dos manos", pero el servidor no lo aplica: se puede usar arco con escudo. En CoverAO V0.9 no se podía. Aplicarlo baja la defensa de cazadores y arqueros | ⏸️ |
-| P-100 | ¿Música para el juego? | El juego no tiene música: los archivos originales no vienen en el repositorio ni en el cliente V0.9. Se puede hacer con ElevenLabs (ciudad, campo, dungeon, combate); la música suele pedir un plan pago | ⏸️ |
+| P-96 | Carteles que se ven como un guantelete | En el mapa el cartel (ej. OBJ33 Sastrería, GrhIndex 530) se dibuja como un guantelete, y al leerlo la ventana muestra el guantelete encima de la tabla de madera. Pasó al convertir los carteles a ObjType 8 (D-451). Revisar qué gráfico usaba el original para cada cartel, que en el mapa se vea el cartel y que la ventana muestre solo la tabla (VGrande) con el texto | ✅ carteles visibles en D-455; la ventana, en C-211 (desplegado 24/12, 7104853) |
+| P-97 | Ícono propio para la Daga Arrojadiza común | La común y la de newbies usan el ícono original (tres cuchillas en abanico), que no se entiende | ✅ D-456 (desplegado 24/12, 7104853) |
+| P-98 | "Revisá pedidos y continuá avanzando" (24/12) | Terminar lo cortado (P-90 a P-94, P-96, opción de P-89), revisar los planes y listas de faltantes por cosas sin hacer y seguir con ellas | ✅ desplegado 24/12, 7104853 |
+| P-99 | ¿Armas de dos manos sin escudo? | En los datos, arcos, ballestas, lanzas y la Espada Matadragones son "de dos manos", pero el servidor no lo aplica: se puede usar arco con escudo. En CoverAO V0.9 no se podía. Aplicarlo baja la defensa de cazadores y arqueros | 🔄 24/12, el dueño: "hay escudos que defienden mucho menos pero son para 2 manos, evaden golpes normal, pero defienden menos". Con un arma de dos manos sólo se puede usar un escudo para dos manos: misma evasión, mucha menos defensa |
+| P-100 | ¿Música para el juego? | El juego no tiene música: los archivos originales no vienen en el repositorio ni en el cliente V0.9. Se puede hacer con ElevenLabs (ciudad, campo, dungeon, combate); la música suele pedir un plan pago | 🔄 24/12: probar una pista de ciudad con la cuenta de ElevenLabs para que la escuche |
 | P-101 | Carteles en las entradas de los dungeons (M-50 del plan del mundo) | Un cartel en cada entrada con el nombre del lugar y el nivel recomendado, para que se entienda el progreso entre dungeons | 🔄 D-462, sale después de la tanda del 24/12 |
+| P-102 | Ciudades enemigas: nadie te atiende | 24/12, el dueño: "eso tiene que pasar entre todas las facciones, si estas en nix y sos caos, no podes usar los mercaderes de ahi ni curas ni veterinario". Comerciantes, sacerdotes y veterinario de una ciudad de facción no atienden a sus enemigos | 🔄 |
+| P-103 | Pasajes sólo a ciudades propias o neutrales | 24/12: "si sos imperial solo podes viajar a ciudades imperiales o neutrales", y Orac sólo para el Caos. Vale para todas las facciones, al comprar, al viajar en el momento y al usar el pasaje | 🔄 |
 | P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
 
 ## Mundo
@@ -114,7 +116,7 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 
 | # | Decisión | Opciones / qué hace falta | Estado |
 |---|---|---|---|
-| X-01 | Rangos de facción (P-42) | 18/12: armo una propuesta (P-80) para que el dueño la ajuste; no se aplica hasta que la apruebe | 🔄 |
+| X-01 | Rangos de facción (P-42) | Decidido el 24/12: aplicar lo recomendado de la propuesta (P-80) | ✅ decidido |
 | X-02 | Inframundo (P-50) | Decidido el 18/12: inframundo de 50 a 60, con niveles 51–60 sin mejoras de stats (P-78) | ✅ decidido |
 | X-03 | Sonidos ampliados | Decidido el 18/12: sí. Ningún sonido repetido salvo casos puntuales (P-76) | ✅ decidido |
 | X-04 | Árboles tapan nombres | Decidido el 18/12: sí, también árboles (como está) | ✅ decidido |
@@ -123,3 +125,8 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | X-07 | Hechizos de Paladín 90/91 (P-43) | Decidido el 18/12: venderlos en Hechizos de Paladín | ✅ decidido |
 | X-08 | Cliente Ubuntu y web (P-60) | Pospuesto por el dueño | ⏸️ |
 | X-09 | Trabajadores con casco y arma | Decidido el 18/12: no, como en el original | ✅ |
+| X-10 | Battlemap (P-81) | Decidido el 24/12: arrancar con las respuestas recomendadas, fase 1 primero | ✅ decidido |
+| X-11 | Armas de dos manos (P-99) | Decidido el 24/12: sólo con escudos para dos manos (evaden igual, defienden mucho menos) | ✅ decidido |
+| X-12 | Orac y ciudades enemigas (P-102, P-103) | Decidido el 24/12: ninguna ciudad atiende a sus enemigos y los piratas sólo llevan a ciudades propias o neutrales | ✅ decidido |
+| X-13 | Báculo Matadragones (P-87) | 24/12: no por ahora | ⏸️ |
+| X-14 | Música (P-100) | Decidido el 24/12: probar una pista de ciudad | ✅ decidido |
