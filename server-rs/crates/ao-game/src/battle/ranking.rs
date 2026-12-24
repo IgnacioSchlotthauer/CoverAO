@@ -188,7 +188,7 @@ impl World {
     /// Al arrancar: todos los personajes de batalla que hay guardados. La lista sale de las
     /// cuentas, que tienen el nombre como lo escribió el jugador.
     pub(super) fn battle_cargar_ranking(&mut self) {
-        let hoy = self.battle_fechas();
+        let ahora = self.battle_ahora();
         let mut nombres = Vec::new();
         for e in std::fs::read_dir(self.paths.save("Cuentas")).into_iter().flatten().flatten() {
             let f = ProfileFile::load(&e.path());
@@ -213,7 +213,7 @@ impl World {
             };
             let Some(b) = &mut self.battle else { return };
             let j = b.jugador(&nombre);
-            j.leer(&f, hoy);
+            j.leer(&f, ahora);
             j.ficha = ficha;
             cuantos += 1;
         }

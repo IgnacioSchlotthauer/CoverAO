@@ -63,6 +63,9 @@ pub struct Battle {
     /// Un solo personaje conectado por IP (por cuenta siempre es uno solo).
     #[serde(default = "yes")]
     pub un_personaje_por_ip: bool,
+    /// IPs a las que no se les aplica ninguna de las dos anteriores (D-495).
+    #[serde(default)]
+    pub ip_sin_control: Vec<String>,
     /// Versión mínima del saludo del cliente nuevo; el cliente viejo nunca entra.
     #[serde(default = "d_cliente_minimo")]
     pub cliente_minimo: u8,
@@ -86,6 +89,7 @@ impl Default for Battle {
             max_personajes: d_max_personajes(),
             misma_ip_cuenta: true,
             un_personaje_por_ip: true,
+            ip_sin_control: Vec::new(),
             cliente_minimo: d_cliente_minimo(),
             ranking_web: true,
         }

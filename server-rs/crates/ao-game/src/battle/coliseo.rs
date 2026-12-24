@@ -50,6 +50,7 @@ impl World {
         if let Some(j) = self.battle_jugador(ui) {
             j.aparecio = Some(ahora);
             j.protegido = true;
+            (j.se_movio, j.actuo) = (Some(ahora), Some(ahora));
         }
         let otros = self.battle_rivales(ui, arena.mapa).len();
         let quienes = match otros {
@@ -110,6 +111,7 @@ impl World {
             j.hirio.clear();
             j.ayudas.clear();
             j.mato = None;
+            j.vida = Default::default();
         }
         self.write_update_user_stats(ui)
     }
@@ -121,6 +123,9 @@ impl World {
             return true;
         }
         self.battle_cortar_proteccion(att);
+        if let Some(j) = self.battle_jugador(att) {
+            j.vida.peleo = true;
+        }
         if !self.battle_protegido(vic) {
             return true;
         }
@@ -231,10 +236,15 @@ impl World {
             } else {
                 !gm && mapa != datos.base_mapa && !en_arena
             };
-            if volver {
-                if let Err(e) = self.battle_volver_a_base(ui) {
-                    tracing::error!("battle_volver_a_base de {}: {e}", self.users[ui as usize].name);
-                }
+            let r = if volver {
+                self.battle_volver_a_base(ui)
+            } else if en_arena && !muerto && !gm {
+                self.battle_ausente(ui)
+            } else {
+                Ok(())
+            };
+            if let Err(e) = r {
+                tracing::error!("battle_segundo de {}: {e}", self.users[ui as usize].name);
             }
         }
     }

@@ -7,6 +7,7 @@
 //!
 //! Las monedas son el oro del personaje (`stats.gld`) del proceso del battle.
 
+pub mod abuso;
 pub mod base;
 pub mod coliseo;
 pub mod creacion;
@@ -41,6 +42,8 @@ pub struct Opciones {
     pub misma_ip_cuenta: bool,
     /// Un solo personaje conectado por IP.
     pub un_personaje_por_ip: bool,
+    /// IPs a las que no se les controla ninguna de las dos (un ciber conocido, la casa de un GM).
+    pub ip_sin_control: Vec<String>,
     /// Versión mínima del saludo del cliente nuevo.
     pub cliente_minimo: u8,
     /// Página pública `/ranking` en el puerto del battle.
@@ -73,6 +76,15 @@ pub struct Jugador {
     pub ultimo_asesino: Option<(String, u32)>,
     /// Por quiénes cobró hace poco (rendimiento por repetir víctima).
     pub victimas: Vec<Victima>,
+    /// Con quiénes se turnó para morir y qué día: entre ellos no se cobra.
+    pub marcados: Vec<(String, i32)>,
+    /// Lo que hizo desde que entró a pelear.
+    pub vida: abuso::Vida,
+    /// Última vez que se movió o atacó, y última que hizo algo.
+    pub se_movio: Option<u32>,
+    pub actuo: Option<u32>,
+    /// Día y cuántas veces volvió a la base por ausente.
+    pub ausente: (i32, i32),
     /// Lo que sigue se guarda en `[BATTLE]` del charfile. `cargado`: ya se leyó.
     pub cargado: bool,
     /// Muertes seguidas sin morir.
@@ -90,6 +102,8 @@ pub struct Victima {
     pub quien: String,
     pub cuando: u32,
     pub asistencia: bool,
+    /// Casi no se defendió (`abuso.rs`).
+    pub floja: bool,
 }
 
 /// Un golpe recibido de otro jugador.

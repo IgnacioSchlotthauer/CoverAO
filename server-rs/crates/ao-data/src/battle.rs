@@ -84,6 +84,20 @@ pub struct TablaAbuso {
     pub tope_diario_pct: i32,
     /// Hora (0..23) en la que empieza el día del battle.
     pub hora_reinicio: i32,
+    /// Segundos sin moverse ni atacar para que matarlo no pague.
+    pub pasiva_seg: i32,
+    /// Matar a uno que no peleó ni se curó en toda la vida tampoco paga.
+    pub pasiva_sin_pelea: bool,
+    /// Más de estas muertes entre dos, por turnos y casi sin defenderse, en `intercambio_min`.
+    pub intercambio_muertes: i32,
+    pub intercambio_min: i32,
+    /// % de la vida del que mata: si el que muere le sacó menos, casi no se defendió.
+    pub intercambio_dano_pct: i32,
+    /// Minutos de juego en los que un personaje es nuevo, y qué % paga matarlo.
+    pub nuevo_min: i32,
+    pub nuevo_pct: i32,
+    /// Segundos sin hacer nada en un mapa de pelea para volver a la base (0 = nunca).
+    pub ausente_seg: i32,
 }
 
 /// Contenido de `Battle.dat`.
@@ -279,6 +293,14 @@ impl BattleDat {
             tope_diario: l.num("ABUSO", "TopeDiario")?,
             tope_diario_pct: l.num("ABUSO", "TopeDiarioPct")?,
             hora_reinicio: l.num("ABUSO", "HoraReinicio")?,
+            pasiva_seg: l.num("ABUSO", "PasivaSeg")?,
+            pasiva_sin_pelea: l.num::<i32>("ABUSO", "PasivaSinPelea")? != 0,
+            intercambio_muertes: l.num("ABUSO", "IntercambioMuertes")?,
+            intercambio_min: l.num("ABUSO", "IntercambioMin")?,
+            intercambio_dano_pct: l.num("ABUSO", "IntercambioDanoPct")?,
+            nuevo_min: l.num("ABUSO", "NuevoMin")?,
+            nuevo_pct: l.num("ABUSO", "NuevoPct")?,
+            ausente_seg: l.num("ABUSO", "AusenteSeg")?,
         };
         let mut escalones = [0; 4];
         for (i, e) in escalones.iter_mut().enumerate() {

@@ -101,12 +101,17 @@ impl World {
         ProfileFile::load(&path).get(cuenta, "Password")
     }
 
+    /// `false` si no se sabe la IP o está en `[battle] ip_sin_control`.
+    pub(super) fn battle_ip_controlada(&self, ip: &str) -> bool {
+        !ip.is_empty() && self.battle.as_ref().is_some_and(|b| !b.opciones.ip_sin_control.iter().any(|x| x.trim() == ip))
+    }
+
     /// Una sola sesión de batalla por cuenta y, con `un_personaje_por_ip`, por IP.
     pub(crate) fn battle_puede_entrar(&mut self, ui: i16, name: &str, account: &str) -> bool {
         let Some(b) = &self.battle else { return true };
-        let por_ip = b.opciones.un_personaje_por_ip;
         let cuenta = normalize_name(account);
         let ip = self.users[ui as usize].ip.clone();
+        let por_ip = b.opciones.un_personaje_por_ip && self.battle_ip_controlada(&ip);
         // El mismo personaje lo atiende `check_for_same_name`, que saca al que quedó colgado.
         let otro = |u: &crate::user::User| u.flags.user_logged && !u.name.eq_ignore_ascii_case(name);
         let motivo = self.users[1..].iter().enumerate().find_map(|(i, u)| {
@@ -114,7 +119,7 @@ impl World {
                 None
             } else if normalize_name(&u.account) == cuenta {
                 Some("Ya hay otro personaje de batalla de tu cuenta conectado.")
-            } else if por_ip && !ip.is_empty() && u.ip == ip {
+            } else if por_ip && u.ip == ip {
                 Some("Ya hay un personaje de batalla conectado desde tu conexión.")
             } else {
                 None

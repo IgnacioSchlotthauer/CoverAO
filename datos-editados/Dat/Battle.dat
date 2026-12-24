@@ -114,6 +114,21 @@ MismaVictimaPct=100,50,25,0
 TopeDiario=1500
 TopeDiarioPct=25
 HoraReinicio=6
+' Víctima pasiva: matar al que no se movió ni atacó en PasivaSeg segundos no paga. Con
+' PasivaSinPelea=1 tampoco paga matar al que murió sin haber peleado ni haberse curado.
+PasivaSeg=60
+PasivaSinPelea=1
+' Intercambio de muertes: más de IntercambioMuertes entre dos en IntercambioMin minutos, por turnos y
+' con el que muere sacándole al otro menos de IntercambioDanoPct % de la vida. No cobran entre ellos
+' por el resto del día y se avisa a los GMs.
+IntercambioMuertes=6
+IntercambioMin=60
+IntercambioDanoPct=20
+' Personaje nuevo: matar al que tiene menos de NuevoMin minutos de juego paga NuevoPct %.
+NuevoMin=120
+NuevoPct=50
+' Segundos sin hacer nada en un mapa de pelea para volver solo a la base (0 = nunca).
+AusenteSeg=180
 
 [TEMPORADA]
 ' Subir el número empieza una temporada nueva: las estadísticas y las tablas de la temporada

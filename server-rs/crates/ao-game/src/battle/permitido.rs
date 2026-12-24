@@ -116,6 +116,7 @@ impl World {
         if !self.en_battle() || !self.users[ui as usize].flags.user_logged {
             return Ok(true);
         }
+        self.battle_anotar_accion(ui, p);
         let m = match p {
             // La runa de hogar del mundo es acá `/BASE`.
             ClientPacket::Hogar => {
@@ -146,7 +147,7 @@ impl World {
     }
 
     /// ¿La casilla tiene pociones o flechas de las que repone el boticario?
-    fn battle_es_consumible(&self, ui: i16, slot: u8) -> bool {
+    pub(super) fn battle_es_consumible(&self, ui: i16, slot: u8) -> bool {
         let Some(b) = &self.battle else { return false };
         let o = self.users[ui as usize].invent.slot(slot as i32).map_or(0, |o| o.obj_index);
         o > 0 && b.datos.pociones.iter().chain(&b.datos.flecha).any(|p| p.0 == o)

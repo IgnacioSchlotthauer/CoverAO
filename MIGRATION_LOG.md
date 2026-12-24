@@ -6294,3 +6294,26 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
   invisibles ni muertos. `/BATALLA` escrito a mano ahora pasa lo que sigue (antes se perdía `NOVATOS`).
 - El mapa 290 suena con la música de arena.
 - Capturas: `docs-migracion/battlemap/cliente-novatos.png` y `cliente-cabeza-con-precio.png`.
+
+## D-495 — Battlemap 2.4: reglas completas contra el farmeo
+
+- `ao-game/src/battle/abuso.rs`. Todas las cifras, en `[ABUSO]` de `Battle.dat`.
+- **Víctima pasiva**: matar al que no se movió ni atacó en 60 segundos no paga. Tampoco al que murió sin
+  haber peleado ni haberse curado en toda esa vida. "Pelear" es atacar a alguien, aunque le erre, y
+  "curarse" incluye tomar pociones estando herido: con el "no pegó nada" literal del plan, matar rápido
+  al que se defendió mal tampoco habría pagado. La segunda parte se apaga con `PasivaSinPelea=0`.
+- **Intercambio de muertes**: más de 6 en una hora entre los dos, por turnos (al menos un tercio de cada
+  lado) y contando sólo las que el muerto le sacó al otro menos del 20 % de la vida. No cobran entre
+  ellos por el resto del día, se avisa a los GMs conectados y queda en `Battle-Sospechas.log`.
+- **Personaje nuevo**: hasta las 2 horas de juego, matarlo paga la mitad de la base (los extras, enteros).
+  Los personajes de la fase 1 que ya habían peleado no son nuevos (D-491).
+- **Ausente**: 3 minutos sin hacer nada en un mapa de pelea y vuelve a la base. Lo que el cliente manda
+  solo (ping, posición) no cuenta como hacer algo. Desde la 3.ª vez en el día queda anotado.
+- Las tres primeras cuentan para las estadísticas; las que no pagan no suman a la racha ni gastan la
+  primera sangre. El que cobra ve por qué cobró menos.
+- **Memoria entre reinicios**: a quiénes mató en la última hora, el último que lo mató (venganza) y con
+  quiénes está marcado se guardan con el personaje, en `[BATTLE_MEMORIA]`, con la hora de verdad.
+- `[battle] ip_sin_control = ["200.1.2.3"]` (nueva, vacía si falta): conexiones donde pueden jugar varios
+  a la vez y matarse cobrando, como pedía el plan para un ciber conocido. La misma cuenta sigue sin poder.
+- Pruebas: `victima_pasiva`, `intercambio_de_muertes` (con reinicio), `personaje_nuevo`, `ausente`,
+  `conexion_sin_control`, y las de `abuso.rs` y `monedas.rs`.

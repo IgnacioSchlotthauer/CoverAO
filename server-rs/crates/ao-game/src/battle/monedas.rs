@@ -20,6 +20,11 @@ pub struct Muerte {
     pub primera_sangre: bool,
     /// La víctima acababa de aparecer.
     pub recien_aparecido: bool,
+    /// La víctima tiene poco tiempo de juego.
+    pub nuevo: bool,
+    /// Se dejó matar, o se turna para morir con el que la mató.
+    pub pasiva: bool,
+    pub intercambio: bool,
 }
 
 /// Resultado: qué suma y por qué.
@@ -32,6 +37,8 @@ pub struct Pago {
     pub racha: i32,
     /// `(concepto, monedas)`. Lo que no paga trae un solo concepto con 0.
     pub partes: Vec<(String, i32)>,
+    /// Por qué la base fue más baja, para el que cobra y el registro.
+    pub notas: Vec<&'static str>,
 }
 
 impl Pago {
@@ -47,7 +54,9 @@ impl Pago {
 
     /// Para el registro: `muerte 12, cortó una racha de 6 12`.
     pub fn detalle(&self) -> String {
-        self.partes.iter().map(|(c, n)| format!("{c} {n}")).collect::<Vec<_>>().join(", ")
+        let partes: Vec<String> = self.partes.iter().map(|(c, n)| format!("{c} {n}")).collect();
+        let notas = if self.notas.is_empty() { String::new() } else { format!(" [{}]", self.notas.join(", ")) };
+        partes.join(", ") + &notas
     }
 }
 
@@ -75,17 +84,31 @@ pub fn por_muerte(t: &TablaMonedas, a: &TablaAbuso, m: &Muerte) -> Pago {
         paga: false,
         racha: m.racha_asesino,
         partes: vec![(motivo.to_string(), 0)],
+        notas: Vec::new(),
     };
     if m.mismo_origen {
         return no_paga(false, "misma cuenta o conexión");
+    }
+    if m.intercambio {
+        return no_paga(true, "intercambio de muertes");
+    }
+    if m.pasiva {
+        return no_paga(true, "víctima pasiva");
     }
     let rinde = rendimiento_pct(a, m.previas);
     if rinde <= 0 {
         return no_paga(true, "misma víctima");
     }
     let mut base = t.base as f64 * equipo_pct(t, m.pe_asesino, m.pe_victima) / 100.0 * rinde as f64 / 100.0;
-    if m.recien_aparecido {
-        base = base * t.recien_aparecido_pct as f64 / 100.0;
+    let mut notas = Vec::new();
+    for (si, pct, nota) in [
+        (m.recien_aparecido, t.recien_aparecido_pct, "recién aparecido"),
+        (m.nuevo, a.nuevo_pct, "personaje nuevo"),
+    ] {
+        if si {
+            base = base * pct as f64 / 100.0;
+            notas.push(nota);
+        }
     }
     let racha = m.racha_asesino + 1;
     let mut partes = vec![(BASE.to_string(), (base.round() as i32).max(1))];
@@ -102,7 +125,7 @@ pub fn por_muerte(t: &TablaMonedas, a: &TablaAbuso, m: &Muerte) -> Pago {
     if m.venganza {
         partes.push(("venganza".to_string(), t.venganza));
     }
-    Pago { cuenta: true, paga: true, racha, partes }
+    Pago { cuenta: true, paga: true, racha, partes, notas }
 }
 
 /// Lo que cobra el que ayudó, con el mismo rendimiento por repetir víctima. 0 = nada.
@@ -198,6 +221,22 @@ mod tests {
         assert_eq!((p.total(), p.racha, p.motivo().as_str()), (0, 4, "misma víctima"));
         for (previas, n) in [(0, 4), (1, 2), (2, 1), (3, 0)] {
             assert_eq!(por_asistencia(&t, &a, previas), n);
+        }
+    }
+
+    #[test]
+    fn nuevos_pasivos_e_intercambio() {
+        let (t, a) = tablas();
+        let p = por_muerte(&t, &a, &Muerte { nuevo: true, primera_sangre: true, ..Default::default() });
+        assert_eq!((p.total(), p.motivo().as_str()), (5 + 15, "primera sangre"), "sólo la base");
+        assert_eq!(p.detalle(), "muerte 5, primera sangre 15 [personaje nuevo]");
+        assert_eq!(total(Muerte { nuevo: true, recien_aparecido: true, ..Default::default() }), 3);
+        for (m, motivo) in [
+            (Muerte { pasiva: true, ..Default::default() }, "víctima pasiva"),
+            (Muerte { intercambio: true, pasiva: true, ..Default::default() }, "intercambio de muertes"),
+        ] {
+            let p = por_muerte(&t, &a, &Muerte { venganza: true, racha_asesino: 4, ..m });
+            assert_eq!((p.total(), p.motivo().as_str(), p.cuenta, p.paga, p.racha), (0, motivo, true, false, 4));
         }
     }
 
