@@ -5882,3 +5882,33 @@ sólo 5 tenían cartel, y ninguno decía para qué nivel era.
   segura controlada por el imperio" (hay portales en ciudades de la República y neutrales).
 - `tools/carteles_entradas.py` (se puede volver a correr). Prueba:
   `mundo::las_entradas_a_dungeons_tienen_cartel_con_nivel`.
+
+## D-480 — Battlemap 0.2: base en 851 y Coliseo en 118 (`Dat/Battle.dat`)
+
+Primer paso de `docs-migracion/PLAN-BATTLEMAP.md`, aprobado el 24/12/2026 con todas las respuestas
+recomendadas. `datos-editados/Dat/Battle.dat` (Windows-1252) lo lee sólo el servidor del battle.
+
+- **Base: 851 Zona de Inicio**, sólo el salón de baldosas rojas (65–80, 60–79). Es un lugar cerrado
+  de 16×20 donde se ve a todos sin caminar; 846 Barrios Bajos es un campo abierto de 84×80 con 249
+  salidas. Los ocho NPCs van contra las paredes y se aparece en el medio.
+- **Coliseo: 118 Mapa de La Gloria**: abierto, simétrico, con estatuas y muros bajos para cubrirse y
+  sin agua ni criaturas. Se usa sin el 119 (su otra mitad) para que con poca gente se encuentren.
+  16 puntos de aparición, todos caminables y conectados entre sí.
+- Capturas para el dueño: `docs-migracion/battlemap/`.
+
+## D-481 — Battlemap 0.3: generador del kit, los hechizos, los precios y las tiendas
+
+`server-rs/tools/battle_datos.py` (usa las reglas de `guia_datos.py`) escribe los bloques generados
+de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tablas.
+
+- **Kit**: lo mejor de tienda hasta el nivel 40. Cambios contra la tabla de 2.2: los bajos llevan la
+  Armadura de Placas de la Guardia (1628, el Rojo no tiene versión para ellos), el Gladiador la Gran
+  Hacha de Guerra (1668), el Ladrón también gorro (991), y Bardo, Druida y Ladrón la Égida del Bosque
+  (1916). El Cazador lleva la Égida y no el Escudo de Plata: el arco es de dos manos y el 1916 es de
+  los escudos para dos manos.
+- **Hechizos**: el libro tiene 35 lugares y hay clases que pueden aprender 66, así que "todos" no
+  entra. Quedan afuera las invocaciones, los portales, materializar, los escalones viejos de la
+  escalera de caza y, sólo donde no entran, las metamorfosis, Resucitar y los de daño más flojos.
+  El Coliseo no deja resucitar ni invocar (D9, D10).
+- **Precios**: 160 piezas fabricadas de nivel 30 a 50, de 300 a 2.800 monedas (la mitad en cabeza y
+  escudo). No entran las armas cazadoras (`MataFamilia`) ni lo que ya se vende en tiendas.

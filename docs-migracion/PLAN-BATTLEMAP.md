@@ -520,12 +520,14 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
 
 **Fase 0 — Preparación (antes de programar)**
 
-- [ ] 0.1 Respuestas del dueño a la sección 9. *Hecho cuando*: las decisiones están anotadas acá.
-- [ ] 0.2 Elegir la base y el mapa del Coliseo mirándolos en el editor (846, 851, 118/119,
+- [x] 0.1 Respuestas del dueño a la sección 9. *Hecho cuando*: las decisiones están anotadas acá.
+  **Decidido el 24/12/2026: todo como se recomienda en la sección 9 (D1 a D14).**
+- [x] 0.2 Elegir la base y el mapa del Coliseo mirándolos en el editor (846, 851, 118/119,
   245/246, uno del inframundo); marcar puntos de aparición. (S) *Hecho cuando*: capturas al dueño
-  y `Battle.dat` con los mapas.
-- [ ] 0.3 Generador del kit por clase/raza/género y de la tabla de precios desde `obj.dat`. (S)
+  y `Battle.dat` con los mapas. → Base 851, Coliseo 118 (D-480); capturas en `battlemap/`.
+- [x] 0.3 Generador del kit por clase/raza/género y de la tabla de precios desde `obj.dat`. (S)
   *Hecho cuando*: la tabla de 2.2 y 4.5 sale del generador y el dueño la revisa.
+  → `server-rs/tools/battle_datos.py` (D-481); con `--md` imprime las tablas para revisar.
 - [ ] 0.4 (si [D7] = sí) Diseñar las piezas de nivel 50 que faltan (cuerpo liviano y gorro). (M)
   *Hecho cuando*: existen, se fabrican en el mundo y entran al escalón 4.
 
