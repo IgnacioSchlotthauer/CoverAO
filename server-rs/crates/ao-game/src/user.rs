@@ -467,6 +467,8 @@ pub struct User {
     pub stats: UserStats,
     pub flags: UserFlags,
     pub faccion: Facciones,
+    /// D-465: méritos y servicio en los ejércitos.
+    pub carrera: ao_data::charfile::CarreraFaccion,
     pub ip: String,
     pub com_usu: ComercioUsuario,
     pub empo_cont: u8,
@@ -538,6 +540,7 @@ impl Default for User {
             stats: UserStats::default(),
             flags: UserFlags::default(),
             faccion: Facciones::default(),
+            carrera: Default::default(),
             ip: String::new(),
             com_usu: ComercioUsuario::default(),
             empo_cont: 0,

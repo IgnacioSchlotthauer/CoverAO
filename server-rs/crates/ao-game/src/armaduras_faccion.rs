@@ -7,6 +7,9 @@
 //! regalo del VB6 al enlistarse y al subir de rango se mantiene; la venta sirve para reponerla
 //! y para tener la de otra raza o la otra de 2ª. Tampoco se pueden vender a un NPC (antes las
 //! de la Milicia sí: con `Valor` > 0 serían oro gratis).
+//!
+//! Con `rangos_faccion_v2` (D-465) la 1ª pide el rango 3 y la 2ª el 6 en los tres ejércitos, y
+//! las armas, cascos y escudos de facción el de su `RangoFaccion=`.
 
 use crate::facciones::{matados_armada, matados_caos, matados_milicia};
 use crate::world::World;
@@ -29,7 +32,7 @@ impl Ejercito {
     }
 
     /// Rango desde el que se recibe (y se puede comprar) la ropa de 2ª Jerarquía.
-    pub fn rango_segunda(self) -> u8 {
+    fn rango_segunda(self) -> u8 {
         match self {
             Ejercito::Milicia => 4,
             _ => 6,
@@ -49,6 +52,17 @@ impl World {
             Some(Ejercito::Milicia)
         } else {
             None
+        }
+    }
+
+    /// Rango que da (y con el que se compra) la ropa de 1.ª o 2.ª jerarquía de `e`. D-465: 3 y 6
+    /// para los tres; antes, con sólo enlistarse y 6 (Milicia 4).
+    pub fn rango_de_jerarquia(&self, e: Ejercito, jerarquia: u8) -> u8 {
+        match (self.opts.rangos_faccion_v2, jerarquia >= 2) {
+            (true, false) => crate::rangos_faccion::RANGO_PRIMERA,
+            (true, true) => crate::rangos_faccion::RANGO_SEGUNDA,
+            (false, false) => 1,
+            (false, true) => e.rango_segunda(),
         }
     }
 
@@ -110,7 +124,8 @@ impl World {
             Ejercito::Caos => f.fuerzas_caos == 1,
         };
         if !miembro {
-            let m = format!("Sólo los miembros de {} pueden comprar esta armadura. Enlistate frente al noble con /ENLISTAR.", e.nombre());
+            let que = if self.obj(oi).is_ok_and(|o| o.rango_faccion > 0) { "este equipo" } else { "esta armadura" };
+            let m = format!("Sólo los miembros de {} pueden comprar {que}. Enlistate frente al noble con /ENLISTAR.", e.nombre());
             self.info(ui, &m);
             return false;
         }
@@ -120,6 +135,24 @@ impl World {
         let elv = self.users[ui as usize].stats.elv;
         let falta_nivel = self.opts.corregir_facciones && nivel > elv;
         let rango = self.users[ui as usize].faccion.rango;
+        if self.opts.rangos_faccion_v2 {
+            // D-465: por rango (el del objeto o el de la jerarquía de la armadura) y nivel.
+            let propio = self.obj(oi).map(|o| o.rango_faccion).unwrap_or(0);
+            let req = if propio > 0 { propio } else { self.rango_de_jerarquia(e, jerarquia) };
+            let m = if rango < req {
+                format!(
+                    "Esto es para {} (rango {req}) o más: sos {} (rango {rango}). Con /INFORMACION frente al noble ves qué te falta para ascender.",
+                    e.titulo(req),
+                    e.titulo(rango)
+                )
+            } else if nivel > elv {
+                format!("Esto es para el nivel {nivel} o más (tenés el {elv}).")
+            } else {
+                return true;
+            };
+            self.info(ui, &m);
+            return false;
+        }
         let req = e.rango_segunda();
         if jerarquia < 2 || rango >= req {
             if falta_nivel {

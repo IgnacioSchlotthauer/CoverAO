@@ -121,6 +121,7 @@ pub fn apagar_opciones(o: &mut GameOptions) {
     o.guardias_matables = false;
     o.invasiones = false;
     o.ayuda_por_bando = false;
+    o.rangos_faccion_v2 = false; // D-465: méritos, ascensos e insignias
     // Economía del mundo.
     o.correo = false;
     o.subastas = false;

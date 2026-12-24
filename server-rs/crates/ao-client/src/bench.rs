@@ -291,11 +291,54 @@ pub fn demo_cuadro(app: &mut App) {
                     501,
                 ))
             }
+            // P-100: `musica MAPA NÚMERO`, como al entrar a un mapa; `remo`: un paso en la barca.
+            "musica" => {
+                let (m, n) = arg.split_once(' ').unwrap_or((arg, "0"));
+                app.son.mapa_nuevo(m.parse().unwrap_or(0));
+                app.son.pedir_musica(n.parse().unwrap_or(0));
+            }
+            "remo" => app.son.wav(50, 0),
+            "bajar" => app.son.dejar_de_navegar(),
+            // D-465: `insignias NIVEL`: un soldado de cada ejército con el aura de los rangos altos.
+            "insignias" => demo_insignias(app, arg.parse().unwrap_or(1)),
             "captura" => {
                 get_screen_data().export_png(arg);
             }
             _ => {}
         }
+    }
+}
+
+/// `insignias`: ver [`demo_cuadro`].
+fn demo_insignias(app: &mut App, nivel: u8) {
+    let (x, y) = (app.mundo.user_x, app.mundo.user_y);
+    // Con el equipo de facción puesto: arma, escudo y casco de cada ejército.
+    for (i, (ejercito, privilegios, nombre, body, (weapon, shield, helmet))) in [
+        (1u8, 6u8, "Legionario", 169, (49, 50, 54)),
+        (2, 4, "Mariscal", 497, (57, 54, 58)),
+        (3, 3, "Avatar", 322, (53, 52, 56)),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let ci = 900 + i as i16;
+        app.paquete(S::CharacterCreate {
+            char_index: ci,
+            body,
+            head: 1,
+            heading: 3,
+            x: (x - 3 + 3 * i as i32) as u8,
+            y: (y + 2) as u8,
+            weapon,
+            shield,
+            helmet,
+            fx: 0,
+            fx_loops: 0,
+            name: nombre.into(),
+            criminal: 0,
+            privileges: privilegios,
+        });
+        app.paquete_extra(ao_protocol::PaqueteExtra::InsigniaFaccion { char_index: ci, ejercito, nivel });
     }
 }
 

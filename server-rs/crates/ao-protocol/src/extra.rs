@@ -48,6 +48,11 @@ pub const ID_BATTLE_BARRA: u8 = 228;
 pub const ID_BATTLE_AVISO: u8 = 227;
 /// Versión del saludo desde la que el cliente nuevo entiende el modo Battlemap (D-483).
 pub const VERSION_BATTLE: u8 = 15;
+/// ID de [`PaqueteExtra::InsigniaFaccion`] (D-465, P-102).
+pub const ID_INSIGNIA_FACCION: u8 = 237;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::InsigniaFaccion`]
+/// (D-465). La 15 es la del Battlemap.
+pub const VERSION_INSIGNIA_FACCION: u8 = 16;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
 pub const MAX_LOTES_CASA: usize = 300;
 /// Subastas terminadas del jugador que entran en un [`PaqueteExtra::CasaSubastas`].
@@ -518,6 +523,11 @@ pub enum PaqueteExtra {
     /// D-486: alguien mató a alguien en el battle. Formato: asesino, víctima (strings),
     /// monedas que ganó el asesino (long), motivo de los extras (string, puede ser vacío).
     BattleAviso { asesino: String, victima: String, monedas: i32, motivo: String },
+    /// D-465: insignia de los rangos altos de facción de un personaje. `ejercito`: 1 Armada, 2
+    /// Milicia, 3 Caos; `nivel`: 0 sin insignia, 1 aura (rango 9), 2 aura y nombre con brillo
+    /// (rango 10). Al verlo aparecer y cuando cambia. Formato: char index (integer), ejército,
+    /// nivel (bytes).
+    InsigniaFaccion { char_index: i16, ejercito: u8, nivel: u8 },
 }
 
 impl PaqueteExtra {
@@ -544,6 +554,7 @@ impl PaqueteExtra {
             PaqueteExtra::ModoBattle => ID_MODO_BATTLE,
             PaqueteExtra::BattleBarra { .. } => ID_BATTLE_BARRA,
             PaqueteExtra::BattleAviso { .. } => ID_BATTLE_AVISO,
+            PaqueteExtra::InsigniaFaccion { .. } => ID_INSIGNIA_FACCION,
         }
     }
 
@@ -565,6 +576,7 @@ impl PaqueteExtra {
             PaqueteExtra::EstadoNpc { .. } => VERSION_ESTADO_NPC,
             PaqueteExtra::Intervalos { .. } => VERSION_INTERVALOS,
             PaqueteExtra::ModoBattle | PaqueteExtra::BattleBarra { .. } | PaqueteExtra::BattleAviso { .. } => VERSION_BATTLE,
+            PaqueteExtra::InsigniaFaccion { .. } => VERSION_INSIGNIA_FACCION,
         }
     }
 
@@ -592,6 +604,7 @@ impl PaqueteExtra {
                 | ID_MODO_BATTLE
                 | ID_BATTLE_BARRA
                 | ID_BATTLE_AVISO
+                | ID_INSIGNIA_FACCION
         )
     }
 
@@ -772,6 +785,11 @@ impl PaqueteExtra {
                 q.write_ascii_string(victima)?;
                 q.write_long(*monedas)?;
                 q.write_ascii_string(motivo)?;
+            }
+            PaqueteExtra::InsigniaFaccion { char_index, ejercito, nivel } => {
+                q.write_integer(*char_index)?;
+                q.write_byte(*ejercito)?;
+                q.write_byte(*nivel)?;
             }
             PaqueteExtra::CasaSubastas { abrir, reglas, lotes, historial } => {
                 q.write_boolean(*abrir)?;
@@ -1022,6 +1040,9 @@ impl PaqueteExtra {
                 monedas: r.long()?,
                 motivo: r.string()?,
             },
+            ID_INSIGNIA_FACCION => {
+                PaqueteExtra::InsigniaFaccion { char_index: r.integer()?, ejercito: r.byte()?, nivel: r.byte()? }
+            }
             ID_CASA_SUBASTAS => {
                 let abrir = r.boolean()?;
                 let n = r.byte()? as usize;
@@ -1737,6 +1758,20 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 20);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 21);
+    }
+
+    #[test]
+    fn insignia_faccion_ida_y_vuelta() {
+        let p = PaqueteExtra::InsigniaFaccion { char_index: 512, ejercito: 3, nivel: 2 };
+        let b = p.bytes();
+        assert_eq!((b[0], b.len()), (ID_INSIGNIA_FACCION, 5));
+        assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+        let mut r = Reader::new(&b);
+        assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+        assert_eq!(r.consumed(), b.len());
+        assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+        assert_eq!(p.version_minima(), VERSION_INSIGNIA_FACCION);
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_INSIGNIA_FACCION) };
     }
 }

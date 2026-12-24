@@ -128,6 +128,9 @@ pub struct ObjData {
     /// D-268: `Jerarquia=` (1 o 2) de las armaduras de facción: qué rango hace falta para
     /// comprarlas con `[compat] armaduras_faccion_venta`. El VB6 no la lee.
     pub jerarquia: u8,
+    /// D-465: `RangoFaccion=` de las armas, cascos y escudos de facción: el rango que los da y
+    /// con el que se pueden comprar. El VB6 no la lee.
+    pub rango_faccion: u8,
     pub anillo_power: i16,
     pub staff_damage_bonus: i16,
     pub defensa_magica_max: i16,
@@ -441,6 +444,11 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     o.min_elv = vb(&g("MinELV"))?;
     o.no_se_cae = vi(&g("NoSeCae"))?;
     o.jerarquia = vb(&g("Jerarquia")).unwrap_or(0);
+    o.rango_faccion = vb(&g("RangoFaccion")).unwrap_or(0);
+    if o.rango_faccion > 0 {
+        // `LoadOBJData` lee `Milicia` sólo en las armaduras (FileIO.bas:737 y 780), no en las armas.
+        o.milicia = vi(&g("Milicia"))?;
+    }
     o.valor = vl(&g("Valor"))?;
     o.crucial = vb(&g("Crucial"))?;
     o.cerrada = vi(&g("abierta"))?;

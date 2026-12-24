@@ -145,6 +145,7 @@ impl World {
             privileges: self.user_type_color(ui),
         };
         self.write(snd_index, &p);
+        self.write_insignia(snd_index, ui);
         Ok(())
     }
 

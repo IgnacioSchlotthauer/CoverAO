@@ -969,6 +969,7 @@ impl World {
         // D-094: la víctima ya no puede ser del propio bando; robar a un enemigo no expulsa.
         if self.es_armada(ladron) && !self.opts.alineacion {
             self.expulsar_faccion_real(ladron, true)?;
+            self.castigar_expulsion(ladron);
         }
         self.subir_skill(ladron, skill::ROBAR)
     }

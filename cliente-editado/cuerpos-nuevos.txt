@@ -54,3 +54,4 @@
 535=27842,27843,27844,27845,0,-28 ; Armadura de Placas Abisales (Bajos)
 536=27868,27869,27870,27871,0,-38 ; Armadura de Escamas Abisales
 537=27894,27895,27896,27897,0,-28 ; Armadura de Escamas Abisales (Bajos)
+169=17056,17062,17069,17075,0,-40 ; Armadura Imperial 2ª, placas (D-466)

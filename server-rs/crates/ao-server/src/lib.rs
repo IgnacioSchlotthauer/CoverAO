@@ -73,6 +73,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         comerciantes_faccion: cfg.compat.comerciantes_faccion,
         pasajes_faccion: cfg.compat.pasajes_faccion,
         armas_dos_manos: cfg.compat.armas_dos_manos,
+        rangos_faccion_v2: cfg.compat.rangos_faccion_v2,
         hogar_por_faccion: cfg.compat.hogar_por_faccion,
         alineacion: cfg.compat.alineacion,
         arenas_duelo: cfg.compat.arenas_duelo,

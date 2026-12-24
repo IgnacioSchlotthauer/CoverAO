@@ -42,6 +42,7 @@ guardias_defensores = false
 guardias_matables = false
 invasiones = false
 ayuda_por_bando = false
+rangos_faccion_v2 = false
 correo = false
 subastas = false
 casa_subastas = false

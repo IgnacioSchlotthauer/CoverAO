@@ -103,6 +103,9 @@ pub struct Personaje {
     /// D-454 (P-89): hasta cuándo (`get_time()`) sigue paralizada (false) o inmovilizada
     /// (true) la criatura, según el último `EstadoNpc`.
     pub paralisis_hasta: Option<(f64, bool)>,
+    /// D-465: insignia de los rangos 9 y 10 de facción: ejército (1 Armada, 2 Milicia, 3 Caos)
+    /// y nivel (1 aura, 2 también brillo en el nombre). Ver [`insignia_aura`].
+    pub insignia: (u8, u8),
 }
 
 /// Un texto a dibujar encima del mundo (nombres, diálogos), en píxeles de la vista.
@@ -596,6 +599,7 @@ impl Mundo {
         p.x = x;
         p.y = y;
         p.muerto = cabeza == CABEZA_FANTASMA;
+        p.insignia = (0, 0);
         if let Some(c) = color_faccion(p.privilegios) {
             p.color_nombre = Some(c);
         }
@@ -1133,6 +1137,13 @@ impl Mundo {
             }
         }
 
+        // D-465: aura de los rangos altos de facción (no delata a un invisible).
+        if !p.invisible && !p.muerto {
+            if let Some((g, c)) = insignia_aura(p.insignia, get_time()) {
+                r.dibujar_grh_aditivo(g, 0, x, y + 32.0, c, true);
+            }
+        }
+
         let color = if !p.invisible && !p.muerto {
             p.alfa = 0.0;
             luz
@@ -1173,9 +1184,12 @@ impl Mundo {
 
         // Nombre.
         if nombres && !p.invisible && !p.nombre.is_empty() {
-            let col = p
+            let mut col = p
                 .color_nombre
                 .unwrap_or(Color::from_rgba(255, 255, 255, 255));
+            if p.insignia.1 >= 2 {
+                col = brillo_nombre(col, get_time());
+            }
             let (n1, n2) = match p.nombre.find('<') {
                 Some(i) => (
                     p.nombre[..i].trim_end().to_string(),
@@ -1456,6 +1470,26 @@ fn rgb_hex(c: u32) -> Color {
         (c & 0xFF) as u8,
         255,
     )
+}
+
+/// D-465: gráfico y color del aura de la insignia de facción, con un latido suave.
+pub fn insignia_aura((ejercito, nivel): (u8, u8), t: f64) -> Option<(i32, Color)> {
+    let (g, c) = match ejercito {
+        _ if nivel == 0 => return None,
+        1 => (20152, rgb_hex(0x3C78FF)),
+        2 => (20152, rgb_hex(0xFF8C14)),
+        3 => (20152, rgb_hex(0xE61E1E)),
+        _ => return None,
+    };
+    let k = 0.72 + 0.16 * (t * 2.2).sin() as f32;
+    Some((g, Color::new(c.r * k, c.g * k, c.b * k, 1.0)))
+}
+
+/// D-465: el nombre de un rango 10 va y viene entre su color y uno más claro.
+fn brillo_nombre(c: Color, t: f64) -> Color {
+    let k = (0.5 + 0.5 * (t * 3.0).sin()) as f32 * 0.6;
+    let m = |v: f32| v + (1.0 - v) * k;
+    Color::new(m(c.r), m(c.g), m(c.b), c.a)
 }
 
 /// `PonerAura`.

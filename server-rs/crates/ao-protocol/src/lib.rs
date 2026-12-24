@@ -113,8 +113,9 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 13: entiende `EstadoNpc` (cuánto le queda paralizada a cada criatura, D-454).
 /// 14: entiende `Intervalos` (cada cuánto puede pegar, lanzar, tirar y tomar pociones, D-457).
 /// 15: entiende el modo Battlemap (`ModoBattle`, `BattleBarra`, `BattleAviso`, D-483): es la
-/// mínima para entrar al servidor de batalla.
-pub const VERSION_CLIENTE_NUEVO: u8 = 15;
+/// mínima para entrar al servidor de batalla. 16: entiende `InsigniaFaccion` (aura y nombre con
+/// brillo de los rangos 9 y 10 de facción, D-465).
+pub const VERSION_CLIENTE_NUEVO: u8 = 16;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

@@ -299,6 +299,7 @@ impl World {
         if m.fuerzas_caos == 1 {
             f.caos_matados = f.caos_matados.checked_add(1).ok_or(VbError::Overflow)?;
         }
+        self.sumar_merito(muerto, atacante);
         Ok(())
     }
 
@@ -703,6 +704,7 @@ impl World {
             && u.faccion.armada_real == 1
         {
             self.expulsar_faccion_real(ui, true)?;
+            self.castigar_expulsion(ui);
         }
         self.refresh_char_status(ui)
     }
@@ -814,6 +816,7 @@ impl World {
             self.desequipar_i16(ui, escudo)?;
         }
         self.quitar_items_faccionarios(ui)?;
+        self.avisar_insignia(ui);
         if self.users[ui as usize].flags.navegando != 0 {
             self.refresh_char_status(ui)?;
         }
@@ -822,6 +825,7 @@ impl World {
 
     /// `ExpulsarFaccionReal` (ModFacciones.bas:388).
     pub fn expulsar_faccion_real(&mut self, ui: i16, expulsado: bool) -> VbResult<()> {
+        self.terminar_carrera(ui);
         {
             let f = &mut self.users[ui as usize].faccion;
             f.armada_real = 0;
@@ -838,6 +842,7 @@ impl World {
 
     /// `ExpulsarFaccionCaos` (ModFacciones.bas:416).
     pub fn expulsar_faccion_caos(&mut self, ui: i16, expulsar: bool) -> VbResult<()> {
+        self.terminar_carrera(ui);
         {
             let f = &mut self.users[ui as usize].faccion;
             f.fuerzas_caos = 0;
@@ -854,6 +859,7 @@ impl World {
 
     /// `ExpulsarFaccionMilicia` (ModFacciones.bas:443).
     pub fn expulsar_faccion_milicia(&mut self, ui: i16, expulsar: bool) -> VbResult<()> {
+        self.terminar_carrera(ui);
         {
             let f = &mut self.users[ui as usize].faccion;
             f.milicia = 0;

@@ -10,3 +10,9 @@
 51=20860,20861,20862,20863 ; Gorro Celestial
 52=27898,27899,27900,27901 ; Yelmo Abisal
 53=27902,27903,27904,27905 ; Gorro Abisal
+54=24667,24668,24669,24670 ; Yelmo del Águila Imperial (P-80)
+55=24671,24672,24673,24674 ; Capirote Estrellado Imperial (P-80)
+56=24816,24817,24818,24819 ; Yelmo del Demonio Abismal (P-80)
+57=24820,24821,24822,24823 ; Sombrero de la Calavera Abismal (P-80)
+58=24969,24970,24971,24972 ; Capelina del Miliciano (P-80)
+59=24973,24974,24975,24976 ; Sombrero de Plumas Miliciano (P-80)

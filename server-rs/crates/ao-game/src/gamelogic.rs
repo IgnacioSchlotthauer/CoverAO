@@ -672,7 +672,7 @@ impl World {
                     } else if fc.milicia == 1 {
                         s.push_str(&format!(
                             " <Milicia Republicana> <{}>",
-                            crate::facciones::titulo_milicia(fc.rango)
+                            self.titulo_de_milicia(fc.rango)
                         ));
                     }
                     if t.guild_index > 0 {

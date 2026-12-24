@@ -1196,6 +1196,7 @@ impl World {
         if self.criminal(att) {
             if self.users[att as usize].faccion.armada_real == 1 {
                 self.expulsar_faccion_real(att, true)?;
+                self.castigar_expulsion(att);
             }
             // `If Not EraCriminal` nunca es cierto aquí.
         } else if era_criminal {

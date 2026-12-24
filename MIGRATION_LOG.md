@@ -5919,6 +5919,68 @@ golpes normal, pero defienden menos". Es la regla de CoverAO V0.9 (`InvUsuario.b
 - Pruebas: `inventario_equipo::armas_de_dos_manos_solo_con_escudo_para_dos_manos`,
   `equipamiento::escudos_para_dos_manos_defienden_mucho_menos`.
 
+## D-465 — Rangos de facción con méritos (P-80, P-42)
+
+Decisión del dueño (24/12/2026): "Aplicar lo recomendado" de `docs-migracion/PROPUESTA-FACCIONES.md`.
+`[compat] rangos_faccion_v2`; en `false` quedan las tablas de muertes del VB6 (`ModFacciones.bas`).
+
+- Los tres ejércitos tienen los mismos 10 rangos (`rangos_faccion::RANGOS`), cada uno con sus títulos.
+  Cada rango pide méritos, nivel y días de servicio: el 10, 330 méritos, nivel 55 y 90 días.
+- Un mérito es una muerte de un enemigo desde que se enlistó. No cuenta la misma víctima dos veces en
+  6 horas, ni alguien de menos de nivel 20 o 10 niveles menor, ni la misma IP o cuenta, ni en arenas.
+  Las muertes de antes de enlistarse sólo sirven para entrar.
+- Recompensas, una sola vez cada una: oro en los rangos 2, 5, 8 y 10 (875.000 en total), la armadura de
+  1.ª en el 3 (nivel 40), la de 2.ª en el 6 (nivel 43), y casco, escudo y armas en el 4, el 7 y el 8.
+  Con el inventario lleno quedan pendientes hasta la próxima visita al noble. Los rangos 9 y 10 llevan
+  un aura del color del ejército, y el 10 el nombre con brillo, `/CONSEJO` y `/PROPONER` (un evento
+  por mes, queda en `PropuestasEventos.log`).
+- El equipo de los rangos 4, 7 y 8 son 24 objetos (8 por ejército: 978, 979, 564, 655, 1249, 1250 y
+  1962–1979) con dibujos propios hechos con PixelLab (`tools/graficos_nuevos/faccion*.py`). Quedan entre
+  lo mejor de la tienda y el Sacro de su nivel, no se caen al morir y se recompran en los Intendentes
+  (622, 624 y 625). `RangoFaccion=` en `obj.dat` dice el rango; con esa clave también se lee `Milicia=` en
+  las armas, que el VB6 sólo lee en las armaduras. Los Intendentes venden además pociones rojas y azules.
+- Al irse se pierde el rango y el equipo de facción; al volver se recupera la mitad de los méritos. Al
+  expulsado no se lo acepta por 15 días, y a la segunda, nunca más.
+- Quien ya tenía rango lo conserva, con los méritos y los días mínimos de ese rango.
+- El charfile guarda la carrera en claves nuevas de `[FACCIONES]` que el VB6 ignora (`Meritos`,
+  `Enlistado`, `RangoMaximo`…).
+- R-011: el VB6 guarda `CaosMatados`, `ArmiMatados` y `MiliMatados` pero no los lee al entrar, así que
+  se perdían en cada conexión. Con la opción activada se leen.
+- `PaqueteExtra::InsigniaFaccion` (237, saludo versión 16) avisa al cliente nuevo del aura y el brillo.
+- Pruebas: `alineacion::{meritos_de_faccion, ascensos_y_recompensas_de_faccion,
+  rangos_de_faccion_al_reconectar, expulsado_del_ejercito_espera_15_dias}`,
+  `faltantes_imperium::{comprar_equipo_de_faccion_por_rango, equipo_de_faccion_por_rango}`.
+
+## D-466 — Capa y botas sueltas en las armaduras de 2.ª jerarquía de la Armada y la Milicia
+
+De costado y de espaldas, los cuerpos 169 (Armada, también los guardias imperiales) y 497 (Milicia)
+mostraban pedazos de la capa y las botas del cuadro de al lado: en la hoja original (`Graficos/8226.bmp`)
+las filas de costado están corridas unos píxeles respecto de sus recortes. `tools/graficos_nuevos/faccion_cuerpos.py`
+rearma los cuadros con cada figura entera. `cuerpos-nuevos.txt` ahora puede reemplazar un cuerpo original
+(`169=…`): el servidor y el cliente viejo siguen igual, sólo cambia el dibujo del cliente nuevo.
+Test: `ao_recursos::nuevos::animaciones_y_cuerpos`.
+
+## C-214 — Música de fondo (P-100)
+
+Pedido del dueño (24/12/2026): una música distinta por ciudad, más rítmica en los dungeons, "nada
+invasivo", "algo muy secundario". Aprobó las 23 pistas ("muy buenos"). El juego original pide un MIDI por
+mapa, pero los archivos no vienen en el repo, así que no sonaba nada.
+
+- `cliente-editado/Musica/*.ogg`: hechas con ElevenLabs (`tools/musica/musica.py`, con el pedido de cada
+  una), a -26 LUFS, unos 12 dB o más por debajo de los efectos, y con una pausa antes de repetirse.
+- `Musica/pistas.txt` (`tools/musica/pistas.py`) dice qué pista le toca a cada número de música y qué
+  mapas tienen pista propia. Los mapas no se tocan. `/FORCEMIDI` usa sólo el número.
+- La música suena desde un hilo propio con su salida de sonido (`musica.rs`): cargar una pista tardaba
+  200 ms y se notaba como un tirón. Cambia con un fundido de 2,5 s y no se corta entre mapas que
+  comparten pista.
+- El workflow copia `cliente-editado/Musica` al cliente que se publica.
+
+## C-215 — Sonido de navegar corto y suave (P-104)
+
+El `50.wav` original es un oleaje de 7,6 s que se relanzaba en cada paso: aturdía y seguía sonando
+después de bajar de la barca. Ahora es un golpe de remo de 0,6 s incorporado en el cliente, cada 1,5 s
+como mínimo, a un volumen parecido al de los pasos, y se corta al bajar.
+
 ## D-480 — Battlemap 0.2: base en 851 y Coliseo en 118 (`Dat/Battle.dat`)
 
 Primer paso de `docs-migracion/PLAN-BATTLEMAP.md`, aprobado el 24/12/2026 con todas las respuestas
@@ -6118,3 +6180,12 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
 - Probado con el cliente de verdad (dos copias en Xvfb contra un mundo y un battle locales): crear la
   cuenta con el Battle elegido, crear los personajes, entrar al Coliseo, matar, cobrar, morir y volver,
   mirar la tienda, salir, cambiar de mundo y entrar al Mundo. Capturas en `docs-migracion/battlemap/`.
+
+## D-490 — Battlemap y los rangos de facción; música de la base y del Coliseo
+
+- Al juntar la rama con D-465: `[compat] rangos_faccion_v2` va apagado en el battle (`battle.toml`, y el
+  servidor lo apaga aunque ahí diga otra cosa). Matar en el Coliseo no da méritos, no hay ascensos ni
+  insignias. Prueba: `sin_rangos_de_faccion`.
+- La versión del saludo queda en 16. El battle pide 15 (`VERSION_BATTLE`).
+- Música (C-214): `tools/musica/pistas.py` lee de `Battle.dat` cuáles son la base y el Coliseo y les pone
+  `fuerte` y `arena`. En el mundo no se llega caminando a ninguno de los dos mapas.

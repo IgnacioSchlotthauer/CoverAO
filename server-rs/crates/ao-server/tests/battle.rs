@@ -1602,3 +1602,27 @@ fn lo_que_se_vende_le_sirve_a_alguien() {
     let npcs = s.w.data.npcs_dat.as_ref().unwrap();
     assert_eq!(npcs.get_value("NPC9008", "Name"), "Guía de Batalla");
 }
+
+/// D-465: en el battle no corren los rangos de facción, ni aunque el personaje tuviera uno: matar
+/// no da méritos y no se ve la insignia de los rangos altos.
+#[test]
+fn sin_rangos_de_faccion() {
+    let mut s = Srv::nuevo();
+    assert!(!s.w.opts.rangos_faccion_v2);
+    let ((ca, ua), (cb, ub)) = (s.pj("Anita", class::GUERRERO), s.pj("Betito", class::GUERRERO));
+    let f = &mut s.w.users[ua as usize].faccion;
+    (f.fuerzas_caos, f.rango) = (1, 9);
+    s.w.users[ub as usize].faccion.armada_real = 1;
+    s.al_coliseo(ca);
+    s.al_coliseo(cb);
+    let l = s.matar_y_volver(ca, cb);
+    assert!(l.dice("Mataste a Betito") && !l.dice("mérito"), "{l:?}");
+    assert_eq!(s.w.users[ua as usize].carrera.meritos, 0);
+    assert_eq!(s.w.insignia_de(ua), (0, 0));
+
+    // Con la opción prendida, la misma muerte sí los daría: es la opción la que lo corta.
+    s.w.opts.rangos_faccion_v2 = true;
+    assert_eq!(s.w.insignia_de(ua), (3, 1));
+    assert!(s.matar(ca, cb).dice("Ganaste un mérito"));
+    assert_eq!(s.w.users[ua as usize].carrera.meritos, 1);
+}

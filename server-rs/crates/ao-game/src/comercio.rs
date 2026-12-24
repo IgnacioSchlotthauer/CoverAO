@@ -796,6 +796,14 @@ impl World {
             );
             return Ok(());
         }
+        // D-465: el equipo de un ejército no se le pasa a alguien de afuera.
+        if self.opts.rangos_faccion_v2 && slot != FLAGORO {
+            let oi = self.user_inv_slot(ui, slot_real(slot))?.obj_index;
+            if self.ejercito_de_obj(oi).is_some() && !self.faccion_puede_usar_item(t_user, oi)? {
+                self.write_console_msg(1, ui, "Sólo podés darle ese equipo a alguien de tu mismo ejército.", font::TALK);
+                return Ok(());
+            }
+        }
         let u = &mut self.users[ui as usize];
         u.com_usu.objeto = slot;
         u.com_usu.cant = amount;

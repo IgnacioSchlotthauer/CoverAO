@@ -102,6 +102,8 @@ jobs:
           mkdir -p cliente-publicar
           cp server-rs/target/release/coverao.exe cliente-publicar/CoverAO.exe
           for d in Graficos Init Interfaces Recursos; do cp -r "Cliente/$d" cliente-publicar/; done
+          # Música de fondo (P-100): las pistas y Musica/pistas.txt.
+          if [ -d cliente-editado/Musica ]; then cp -r cliente-editado/Musica cliente-publicar/; fi
           cd server-rs
           cargo build --release --locked -q -p ao-publicar
           # Íconos nuevos subidos con el editor de datos (cliente-editado/): se copian los .bmp y

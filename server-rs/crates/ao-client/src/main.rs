@@ -33,6 +33,7 @@ mod juego;
 mod mapa_mundo;
 mod mensajes;
 mod mundo;
+mod musica;
 mod navegar;
 mod oficios;
 mod oscuro;

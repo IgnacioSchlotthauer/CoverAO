@@ -685,7 +685,8 @@ fn armaduras_de_faccion_apenas_mejores_que_las_de_tienda() {
     let mut cuantas = 0;
     for i in 1500..=d.objs.num() {
         let o = d.objs.get(i as i32).unwrap();
-        if o.real == 0 && o.caos == 0 && o.milicia == 0 {
+        // Las armas, cascos y escudos por rango (D-465) tienen su prueba.
+        if (o.real == 0 && o.caos == 0 && o.milicia == 0) || o.rango_faccion > 0 {
             continue;
         }
         cuantas += 1;
@@ -715,9 +716,78 @@ fn armaduras_de_faccion_apenas_mejores_que_las_de_tienda() {
     }
 }
 
+/// D-465: cada ejército tiene 4 armas (rango 4, nivel 40), casco y gorro (rango 7, nivel 45) y dos
+/// escudos, uno para dos manos (rango 8, nivel 48). No se caen, los vende sólo su Intendente y al
+/// ascender cada clase que pelea recibe lo que puede usar.
+#[test]
+fn equipo_de_faccion_por_rango() {
+    use ao_data::consts::{class, obj_type as ot};
+    use ao_game::armaduras_faccion::Ejercito;
+    let mut s = Srv::nuevo("");
+    let ejercitos = [Ejercito::Armada, Ejercito::Milicia, Ejercito::Caos];
+    let intendentes: [&[i16]; 3] = [&[621, 622], &[625], &[623, 624]];
+    let mut cuantos = [[0; 5]; 3];
+    for i in 1..=s.w.data.objs.num() {
+        let o = s.w.data.objs.get(i as i32).unwrap();
+        if o.rango_faccion == 0 {
+            continue;
+        }
+        assert_eq!(o.real + o.milicia + o.caos, 1, "{i} {}: es de un solo ejército", o.name);
+        let e = if o.real == 1 { 0 } else if o.milicia == 1 { 1 } else { 2 };
+        // Subtipo 1 = casco o gorro, 2 = escudo.
+        let (nivel, tipo) = match (o.obj_type, o.sub_tipo, o.rango_faccion) {
+            (ot::OT_WEAPON, _, 4) => (40, 0),
+            (ot::OT_ARMADURA, 1, 7) => (45, 1),
+            (ot::OT_ARMADURA, 2, 8) => (48, 2 + o.dos_manos as usize),
+            otro => panic!("{i} {}: {otro:?}", o.name),
+        };
+        assert_eq!((o.min_elv, o.no_se_cae), (nivel, 1), "{i} {}", o.name);
+        assert!(o.valor > 0 && !o.texto.trim().is_empty(), "{i} {}", o.name);
+        for (k, v) in intendentes.iter().enumerate() {
+            let vende = v.iter().any(|&n| {
+                let ni = npc_num(&s, n) as usize;
+                s.w.npcs[ni].invent.object.iter().any(|x| x.obj_index == i)
+            });
+            assert_eq!(vende, k == e, "{i} {} en {v:?}", o.name);
+        }
+        cuantos[e][tipo] += 1;
+    }
+    assert_eq!(cuantos, [[4, 2, 1, 1, 0]; 3], "armas, cascos y gorros, escudos, escudos para dos manos");
+    let (_, a) = s.pj(1, "Soldado", class::GUERRERO);
+    for (clase, arma, dos_manos) in [
+        (class::MAGO, "báculo", None),
+        (class::CLERIGO, "espada", Some(0)),
+        (class::GUERRERO, "espada", Some(0)),
+        (class::ASESINO, "daga", Some(0)),
+        (class::LADRON, "daga", Some(1)),
+        (class::BARDO, "daga", Some(1)),
+        (class::DRUIDA, "báculo", Some(1)),
+        (class::PALADIN, "espada", Some(0)),
+        (class::CAZADOR, "arco", Some(1)),
+    ] {
+        s.w.users[a as usize].clase = clase as i32;
+        for e in ejercitos {
+            let da = |r: u8| s.w.data.objs.get(s.w.objeto_de_rango(a, e, r) as i32).ok();
+            let o = da(4).unwrap_or_else(|| panic!("la clase {clase} no recibe arma"));
+            let tipo = if o.proyectil != 0 {
+                "arco"
+            } else if o.efecto_magico != 0 {
+                "báculo"
+            } else if o.apunala != 0 {
+                "daga"
+            } else {
+                "espada"
+            };
+            assert_eq!(tipo, arma, "clase {clase}: {}", o.name);
+            assert_eq!(da(7).map(|o| o.sub_tipo), Some(1), "clase {clase}");
+            assert_eq!(da(8).map(|o| o.dos_manos), dos_manos, "clase {clase}");
+        }
+    }
+}
+
 #[test]
 fn comprar_armadura_de_faccion_pide_ejercito_y_rango() {
-    let mut s = Srv::nuevo("");
+    let mut s = Srv::nuevo("rangos_faccion_v2 = false");
     let (c1, a) = s.pj(1, "Soldado", class::GUERRERO);
     // Sin ejército no compra (Armadura de Guerrero Imperial de 1ª, slot 5 del 621).
     let v = comprar(&mut s, c1, a, 621, 5);
@@ -769,6 +839,34 @@ fn comprar_armadura_de_faccion_pide_ejercito_y_rango() {
     s.w.tirar_todos_los_items(a).unwrap();
     assert_eq!(cuantos(&s, a, 1570), 1);
     assert_eq!(cuantos(&s, a, 1548), 1);
+}
+
+/// D-465: con los rangos con méritos la 1.ª jerarquía pide el rango 3 y la 2.ª el 6.
+#[test]
+fn comprar_equipo_de_faccion_por_rango() {
+    let mut s = Srv::nuevo("");
+    let (c1, a) = s.pj(1, "Soldado", class::GUERRERO);
+    {
+        let u = &mut s.w.users[a as usize];
+        u.stats.elv = 45;
+        u.faccion.ciudadano = 0;
+        u.faccion.armada_real = 1;
+        u.faccion.rango = 2;
+    }
+    let v = comprar(&mut s, c1, a, 621, 5);
+    assert!(dice(&v, "Esto es para Teniente Real (rango 3) o más: sos Soldado Real (rango 2)"), "{v:?}");
+    s.w.users[a as usize].faccion.rango = 5;
+    let v = comprar(&mut s, c1, a, 621, 5);
+    assert_eq!(cuantos(&s, a, 1548), 1, "{v:?}");
+    let v = comprar(&mut s, c1, a, 622, 5);
+    assert!(dice(&v, "(rango 6) o más"), "{v:?}");
+    s.w.users[a as usize].faccion.rango = 6;
+    s.w.users[a as usize].stats.elv = 42;
+    let v = comprar(&mut s, c1, a, 622, 5);
+    assert!(dice(&v, "Esto es para el nivel 43 o más"), "{v:?}");
+    s.w.users[a as usize].stats.elv = 43;
+    let v = comprar(&mut s, c1, a, 622, 5);
+    assert_eq!(cuantos(&s, a, 1570), 1, "{v:?}");
 }
 
 #[test]

@@ -356,6 +356,10 @@ pub struct Compat {
     /// Con un arma de dos manos sólo se lleva un escudo para dos manos (D-464).
     #[serde(default = "yes")]
     pub armas_dos_manos: bool,
+    /// Los tres ejércitos tienen 10 rangos que se ganan con méritos, nivel y días de servicio
+    /// (D-465).
+    #[serde(default = "yes")]
+    pub rangos_faccion_v2: bool,
     /// Hogar inválido para la facción (o de una ciudad enemiga): la runa lleva a la ciudad de la
     /// facción (renegado Rinkel, Sagrada Orden Nix, Milicia Illiandor, Caos Orac) (D-089).
     #[serde(default = "yes")]
@@ -700,6 +704,7 @@ impl Default for Compat {
             comerciantes_faccion: true,
             pasajes_faccion: true,
             armas_dos_manos: true,
+            rangos_faccion_v2: true,
             hogar_por_faccion: true,
             alineacion: true,
             arenas_duelo: true,

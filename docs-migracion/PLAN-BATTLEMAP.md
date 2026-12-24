@@ -555,7 +555,7 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
   → D-489, C-220 a C-223.
 - [ ] 1.9 MIGRATION_LOG, guía corta para jugadores, prueba con 2–3 personas. *Hecho cuando*: el
   dueño lo probó.
-  → Registro (D-480 a D-489, C-220 a C-223) y guía ([GUIA-BATTLE.md](GUIA-BATTLE.md)) hechos; falta la
+  → Registro (D-480 a D-490, C-220 a C-223) y guía ([GUIA-BATTLE.md](GUIA-BATTLE.md)) hechos; falta la
   prueba con gente.
 
 **Fase 2 — Estadísticas, ranking y moderación**
