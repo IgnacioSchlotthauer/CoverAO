@@ -66,6 +66,9 @@ pub struct Battle {
     /// Versión mínima del saludo del cliente nuevo; el cliente viejo nunca entra.
     #[serde(default = "d_cliente_minimo")]
     pub cliente_minimo: u8,
+    /// Página pública `/ranking` en el puerto del battle (D-493).
+    #[serde(default = "yes")]
+    pub ranking_web: bool,
 }
 
 fn d_max_personajes() -> u8 {
@@ -84,6 +87,7 @@ impl Default for Battle {
             misma_ip_cuenta: true,
             un_personaje_por_ip: true,
             cliente_minimo: d_cliente_minimo(),
+            ranking_web: true,
         }
     }
 }
@@ -868,17 +872,21 @@ impl Config {
     }
 
     /// HTTP del puerto del juego: el de actualizaciones si corre; si no, y el panel está
-    /// prendido, uno sin archivos (todo 404 salvo el panel).
+    /// prendido (o es el battle, con `/ranking`), uno sin archivos (todo 404 salvo eso).
     pub fn http_servidor(&self) -> Option<crate::http::HttpConfig> {
         if let Some(h) = self.http() {
             return Some(h);
         }
-        self.panel()?;
+        let battle = self.battle.activo;
+        if !(battle && self.battle.ranking_web) {
+            self.panel()?;
+        }
         let a = &self.actualizaciones;
         Some(crate::http::HttpConfig {
             dir: self
                 .data_dir
                 .parent()
+                .filter(|_| !battle)
                 .map(|p| p.join("actualizaciones"))
                 .unwrap_or_else(|| PathBuf::from("actualizaciones-inexistente")),
             max_conexiones: a.max_conexiones.max(1),

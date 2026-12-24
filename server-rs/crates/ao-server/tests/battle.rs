@@ -1830,3 +1830,97 @@ fn sin_rangos_de_faccion() {
     assert!(s.matar(ca, cb).dice("Ganaste un mérito"));
     assert_eq!(s.w.users[ua as usize].carrera.meritos, 1);
 }
+
+/// GET crudo: (estado, cabecera, cuerpo).
+async fn pedir(addr: std::net::SocketAddr, ruta: &str) -> (u16, String, String) {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut s = tokio::net::TcpStream::connect(addr).await.unwrap();
+    let p = format!("GET {ruta} HTTP/1.1\r\nHost: x\r\nConnection: close\r\n\r\n");
+    s.write_all(p.as_bytes()).await.unwrap();
+    let mut v = Vec::new();
+    tokio::time::timeout(std::time::Duration::from_secs(10), s.read_to_end(&mut v)).await.unwrap().unwrap();
+    let v = String::from_utf8(v).unwrap();
+    let (cab, cuerpo) = v.split_once("\r\n\r\n").unwrap();
+    (cab.split(' ').nth(1).unwrap().parse().unwrap(), cab.to_string(), cuerpo.to_string())
+}
+
+/// `/ranking` y `/ranking.json` (D-493): lo que se ve, lo que no se puede ver y los topes.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn pagina_publica_del_ranking() {
+    use ao_server::{net, ranking_web};
+    let mut s = Srv::nuevo();
+    let (ca, _) = s.pj("Anita", class::GUERRERO);
+    let (cb, _) = s.pj("Betito", class::MAGO);
+    s.al_coliseo(ca);
+    s.al_coliseo(cb);
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    s.matar(ca, cb);
+    // Un nombre que el juego no deja crear, por si algún día se cuela uno, un montón de gente y
+    // alguien del staff.
+    let base = s.jugador("Anita").clone();
+    let mas = |s: &mut Srv, nombre: &str, muertes: i64, staff: bool| {
+        let mut j = base.clone();
+        j.ficha.nombre = nombre.into();
+        j.ficha.staff = staff;
+        j.registro.total.sumar(Dato::Muertes, muertes);
+        s.w.battle.as_mut().unwrap().jugadores.insert(nombre.to_uppercase(), j);
+    };
+    mas(&mut s, "<script>alert(1)</script>", 500, false);
+    mas(&mut s, "Jefazo", 900, true);
+    for i in 0..80 {
+        mas(&mut s, &format!("Relleno {i}"), 100 + i, false);
+    }
+    let cfg = config("battle.toml", &s.save, &[("mundo", &format!("{:?}", s.mundo))]);
+    let http = cfg.http_servidor().expect("el battle atiende HTTP por el ranking");
+    let sin = config("battle.toml", &s.save, &[("mundo", &format!("{:?}", s.mundo)), ("ranking_web", "false")]);
+    assert!(sin.http_servidor().is_none(), "se puede apagar");
+
+    let save = s.save.clone();
+    let vacio = World::new(ao_data::paths::DataPaths::new(&save, &save), Default::default(), Default::default());
+    let mundo = std::mem::replace(&mut s.w, vacio);
+    let escucha = net::bind("127.0.0.1:0").await.unwrap();
+    let timers = net::Timers { segundo: std::time::Duration::from_millis(50), ..Default::default() };
+    let h = net::start_completo(mundo, escucha, timers, Some(http), None).unwrap();
+    let dir = h.local_addr;
+    tokio::time::sleep(std::time::Duration::from_millis(400)).await;
+
+    let (st, cab, html) = pedir(dir, "/ranking").await;
+    assert_eq!(st, 200, "{cab}");
+    assert!(cab.contains("text/html; charset=utf-8") && cab.contains("default-src 'none'"), "{cab}");
+    assert!(html.contains(">Anita<") && html.contains("Temporada 1") && !html.contains("Jefazo"));
+    let (_, _, html) = pedir(dir, "/ranking?tabla=muertes&periodo=total&clase=%3Cscript%3E").await;
+    assert!(html.contains("&lt;script&gt;alert(1)&lt;/script&gt;") && !html.contains("<script"), "{html}");
+    assert_eq!(html.matches("<th scope=\"row\">").count(), ranking_web::FILAS);
+    assert!(html.len() < 40_000, "{}", html.len());
+
+    let (st, cab, json) = pedir(dir, "/ranking.json?tabla=muertes&periodo=total").await;
+    assert!(st == 200 && cab.contains("application/json"), "{cab}");
+    let j: serde_json::Value = serde_json::from_str(&json).unwrap();
+    let filas = j["filas"].as_array().unwrap();
+    assert_eq!((filas.len(), filas[0]["muertes"].as_i64()), (ranking_web::FILAS, Some(501)));
+    // Sólo esto de cada personaje: nada de cuenta, conexión ni monedas guardadas.
+    let mut claves: Vec<&String> = filas[0].as_object().unwrap().keys().collect();
+    claves.sort();
+    assert_eq!(
+        claves,
+        ["asistencias", "clase", "kd", "muertes", "nombre", "poder_equipo", "puesto", "raza", "recibidas", "valor"]
+    );
+    for t in [&html, &json] {
+        let t = t.to_lowercase();
+        assert!(!t.contains("ctaanita") && !t.contains("10.0.0.") && !t.contains("127.0.0.1"), "{t}");
+    }
+    let (_, _, json) = pedir(dir, "/ranking.json?clase=mago&periodo=dia").await;
+    let j: serde_json::Value = serde_json::from_str(&json).unwrap();
+    assert_eq!((j["clase"].as_str(), j["filas"].as_array().map(Vec::len)), (Some("Mago"), Some(0)));
+
+    // Ningún archivo ni otra página; y el que pide demasiado, a esperar.
+    for ruta in ["/", "/ranking/", "/estado", "/estado.json", "/../battle.toml", "/version.json"] {
+        assert_eq!(pedir(dir, ruta).await.0, 404, "{ruta}");
+    }
+    let mut ultimo = 0;
+    for _ in 0..ranking_web::PEDIDOS {
+        ultimo = pedir(dir, "/ranking").await.0;
+    }
+    assert_eq!(ultimo, 429);
+    h.shutdown().await;
+}

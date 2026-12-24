@@ -6247,3 +6247,23 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
   esos botones.
 - Capturas: `docs-migracion/battlemap/cliente-ranking.png`, `cliente-ranking-clases.png` y
   `cliente-menu.png`, con personajes de prueba.
+
+## D-493 — Battlemap 2.3: página pública `/ranking`
+
+- `ao-server/src/ranking_web.rs`. `http://SERVIDOR:7667/ranking` y `/ranking.json`, con las mismas cinco
+  tablas del juego, 50 filas y los mismos filtros (`?tabla=kd&periodo=semana&clase=mago`). Sin
+  JavaScript: las solapas son enlaces.
+- El juego arma una vez por minuto una foto (`ranking::Foto`) que sólo tiene nombre, clase, raza, poder
+  de equipo y las cifras de los períodos. La página lee de ahí: no tiene de dónde sacar una cuenta, una
+  IP ni las monedas guardadas. Cada tabla se ordena la primera vez que se pide en ese minuto.
+- **Topes**: 50 filas por respuesta, 60 pedidos por minuto por IP (después, 429), además de los topes
+  de conexiones que ya tenía el HTTP. De lo que viene en el pedido se miran tres claves y cada una elige
+  entre valores fijos: nada vuelve en la respuesta. Los nombres se escapan y la política de contenido no
+  deja correr nada.
+- El HTTP del battle no sirve archivos (los parches los sigue dando el mundo) y sin token `/estado`
+  sigue sin existir.
+- `[battle] ranking_web = false` la apaga. Un `/etc/coverao/battle.toml` de la fase 1, sin la clave, la
+  tiene prendida.
+- Pruebas: `pagina_publica_del_ranking` (contenido, nombre con `<script>`, staff, claves del JSON, 404 y
+  429) y tres de `ranking_web.rs`. Capturas en Chrome a 1000 y a 390 de ancho:
+  `docs-migracion/battlemap/web-ranking.png` y `web-ranking-celular.png`.

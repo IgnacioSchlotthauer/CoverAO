@@ -12,6 +12,9 @@
 //!
 //! D-449: con `[admin] token` configurado atiende además `/estado` (página) y `/estado.json`
 //! (ver [`crate::estado`]), sólo con el token correcto (`?token=` o `Authorization: Bearer`).
+//!
+//! D-493: en el battle atiende además `/ranking` y `/ranking.json`, públicos (ver
+//! [`crate::ranking_web`]).
 
 use std::collections::HashMap;
 use std::net::IpAddr;
@@ -50,6 +53,7 @@ pub fn parece_http(primer_byte: u8) -> bool {
 pub struct Http {
     cfg: HttpConfig,
     panel: Option<Arc<crate::estado::Panel>>,
+    ranking: Option<Arc<crate::ranking_web::Pagina>>,
     activas: Mutex<(usize, HashMap<IpAddr, usize>)>,
 }
 
@@ -81,9 +85,19 @@ impl Http {
 
     /// Como [`Http::new`], con el panel de estado (D-449).
     pub fn con_panel(cfg: HttpConfig, panel: Option<Arc<crate::estado::Panel>>) -> Arc<Self> {
+        Self::completo(cfg, panel, None)
+    }
+
+    /// Como [`Http::con_panel`], con la página pública del ranking (D-493).
+    pub fn completo(
+        cfg: HttpConfig,
+        panel: Option<Arc<crate::estado::Panel>>,
+        ranking: Option<Arc<crate::ranking_web::Pagina>>,
+    ) -> Arc<Self> {
         Arc::new(Self {
             cfg,
             panel,
+            ranking,
             activas: Mutex::new((0, HashMap::new())),
         })
     }
@@ -128,7 +142,7 @@ impl Http {
                     return;
                 }
             };
-            let seguir = match self.responder(s, &cab).await {
+            let seguir = match self.responder(s, &cab, ip).await {
                 Ok(seguir) => seguir,
                 Err(e) => {
                     tracing::debug!(%ip, "HTTP: {e}");
@@ -152,7 +166,7 @@ impl Http {
     }
 
     /// Responde un pedido. `Ok(false)`: cerrar la conexión.
-    async fn responder(&self, s: &mut TcpStream, cab: &Pedido) -> std::io::Result<bool> {
+    async fn responder(&self, s: &mut TcpStream, cab: &Pedido, ip: IpAddr) -> std::io::Result<bool> {
         let cerrar = cab.cerrar;
         if cab.metodo != "GET" && cab.metodo != "HEAD" {
             self.con_tiempo(responder_error(s, 405, "Method Not Allowed", true))
@@ -161,6 +175,10 @@ impl Http {
         }
         if let (Some(panel), "/estado" | "/estado.json") = (&self.panel, cab.ruta.as_str()) {
             self.responder_panel(s, cab, panel).await?;
+            return Ok(true);
+        }
+        if let (Some(pagina), "/ranking" | "/ranking.json") = (&self.ranking, cab.ruta.as_str()) {
+            self.responder_ranking(s, cab, pagina, ip).await?;
             return Ok(true);
         }
         let Some(path) = resolver(&self.cfg.dir, &cab.ruta).await else {
@@ -283,6 +301,38 @@ impl Http {
         );
         let cuerpo = if cab.metodo == "HEAD" { Vec::new() } else { cuerpo };
         self.con_tiempo(responder_tipo(s, 200, "OK", tipo, &extra, &cuerpo, cab.cerrar))
+            .await
+    }
+}
+
+impl Http {
+    /// `/ranking` y `/ranking.json` del battle (D-493): sin token, sólo datos públicos.
+    async fn responder_ranking(
+        &self,
+        s: &mut TcpStream,
+        cab: &Pedido,
+        pagina: &crate::ranking_web::Pagina,
+        ip: IpAddr,
+    ) -> std::io::Result<()> {
+        if !pagina.permitir(ip) {
+            let extra = "Retry-After: 60\r\nCache-Control: no-store\r\n";
+            let txt = "Demasiados pedidos. Probá de nuevo en un minuto.\n".as_bytes();
+            let tipo = "text/plain; charset=utf-8";
+            return self
+                .con_tiempo(responder_tipo(s, 429, "Too Many Requests", tipo, extra, txt, cab.cerrar))
+                .await;
+        }
+        // Sólo se miran estas tres claves y cada una elige entre valores fijos: nada de lo que
+        // viene en el pedido vuelve en la respuesta.
+        let pedido = ["tabla", "periodo", "clase"].map(|k| parametro(&cab.query, k).unwrap_or_default()).join(" ");
+        let (tipo, cuerpo) = if cab.ruta == "/ranking.json" {
+            ("application/json; charset=utf-8", pagina.json(&pedido))
+        } else {
+            ("text/html; charset=utf-8", pagina.html(&pedido).into_bytes())
+        };
+        let extra = "Cache-Control: public, max-age=30\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\r\n";
+        let cuerpo = if cab.metodo == "HEAD" { Vec::new() } else { cuerpo };
+        self.con_tiempo(responder_tipo(s, 200, "OK", tipo, extra, &cuerpo, cab.cerrar))
             .await
     }
 }

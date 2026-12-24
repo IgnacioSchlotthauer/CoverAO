@@ -64,65 +64,120 @@ fn sin_acentos(s: &str) -> String {
         .collect()
 }
 
+/// Los números de un período que se muestran en las tablas.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Cifras {
+    muertes: i64,
+    recibidas: i64,
+    asistencias: i64,
+    racha: i64,
+    curado: i64,
+    ganadas: i64,
+}
+
+impl From<&Numeros> for Cifras {
+    fn from(n: &Numeros) -> Self {
+        Self {
+            muertes: n[Dato::Muertes],
+            recibidas: n[Dato::Recibidas],
+            asistencias: n[Dato::Asistencias],
+            racha: n[Dato::RachaMax],
+            curado: n[Dato::Curado],
+            ganadas: n[Dato::Ganadas],
+        }
+    }
+}
+
 /// El número por el que ordena la tabla, o `None` si con esos números no entra.
-fn valor(t: Tabla, n: &Numeros, minimo_kd: i32) -> Option<i64> {
+fn valor(t: Tabla, n: Cifras, minimo_kd: i32) -> Option<i64> {
     let v = match t {
-        Tabla::Muertes => n[Dato::Muertes],
-        Tabla::Kd if n[Dato::Muertes] < minimo_kd as i64 => 0,
-        Tabla::Kd => kd_centesimas(n[Dato::Muertes], n[Dato::Recibidas]) as i64,
-        Tabla::Racha => n[Dato::RachaMax],
-        Tabla::Curacion => n[Dato::Curado],
-        Tabla::Monedas => n[Dato::Ganadas],
+        Tabla::Muertes => n.muertes,
+        Tabla::Kd if n.muertes < minimo_kd as i64 => 0,
+        Tabla::Kd => kd_centesimas(n.muertes, n.recibidas) as i64,
+        Tabla::Racha => n.racha,
+        Tabla::Curacion => n.curado,
+        Tabla::Monedas => n.ganadas,
     };
     (v > 0).then_some(v)
 }
 
-fn fila(j: &Jugador, n: &Numeros, v: i64) -> FilaRanking {
+fn fila(f: &Ficha, n: Cifras, v: i64) -> FilaRanking {
     let i = |v: i64| v.min(i32::MAX as i64) as i32;
     FilaRanking {
         puesto: 0,
-        nombre: j.ficha.nombre.clone(),
-        clase: j.ficha.clase,
-        raza: j.ficha.raza,
-        pe: j.ficha.pe,
+        nombre: f.nombre.clone(),
+        clase: f.clase,
+        raza: f.raza,
+        pe: f.pe,
         valor: i(v),
-        muertes: i(n[Dato::Muertes]),
-        recibidas: i(n[Dato::Recibidas]),
-        asistencias: i(n[Dato::Asistencias]),
+        muertes: i(n.muertes),
+        recibidas: i(n.recibidas),
+        asistencias: i(n.asistencias),
+    }
+}
+
+/// La tabla entera, ordenada: gana el número más alto; si empatan, el que murió menos.
+fn armar<'a>(de: impl Iterator<Item = (&'a Ficha, Cifras)>, t: Tabla, clase: u8, minimo_kd: i32) -> Vec<FilaRanking> {
+    let mut v: Vec<FilaRanking> = de
+        .filter(|(f, _)| clase == 0 || f.clase == clase)
+        .filter_map(|(f, n)| Some(fila(f, n, valor(t, n, minimo_kd)?)))
+        .collect();
+    v.sort_by(|a, b| b.valor.cmp(&a.valor).then(a.recibidas.cmp(&b.recibidas)).then_with(|| a.nombre.cmp(&b.nombre)));
+    for (i, f) in v.iter_mut().enumerate() {
+        f.puesto = (i + 1).min(u16::MAX as usize) as u16;
+    }
+    v
+}
+
+/// Lo que se puede ver desde afuera del juego (D-493): de cada personaje, su ficha pública y las
+/// cifras de los cuatro períodos. Nada de cuentas, conexiones ni monedas guardadas.
+#[derive(Debug, Clone, Default)]
+pub struct Foto {
+    pub temporada: i32,
+    pub minimo_kd: i32,
+    personajes: Vec<(Ficha, [Option<Cifras>; 4])>,
+}
+
+impl Foto {
+    pub fn tabla(&self, t: Tabla, p: Periodo, clase: u8) -> Vec<FilaRanking> {
+        let de = self.personajes.iter().filter_map(|(f, n)| Some((f, n[p as usize]?)));
+        armar(de, t, clase, self.minimo_kd)
+    }
+}
+
+impl Jugador {
+    /// ¿Se lo ve en el ranking?
+    fn en_ranking(&self) -> bool {
+        !self.ficha.staff && !self.ficha.nombre.is_empty()
     }
 }
 
 impl Battle {
-    /// La tabla entera, ordenada: gana el número más alto; si empatan, el que murió menos.
     pub fn tabla(&self, hoy: Fechas, t: Tabla, p: Periodo, clase: u8) -> Vec<FilaRanking> {
-        let mut v: Vec<FilaRanking> = self
-            .jugadores
-            .values()
-            .filter(|j| !j.ficha.staff && !j.ficha.nombre.is_empty() && (clase == 0 || j.ficha.clase == clase))
-            .filter_map(|j| {
-                let n = j.registro.de(p, hoy)?;
-                Some(fila(j, n, valor(t, n, self.datos.minimo_kd)?))
-            })
-            .collect();
-        v.sort_by(|a, b| {
-            b.valor.cmp(&a.valor).then(a.recibidas.cmp(&b.recibidas)).then_with(|| a.nombre.cmp(&b.nombre))
-        });
-        for (i, f) in v.iter_mut().enumerate() {
-            f.puesto = (i + 1).min(u16::MAX as usize) as u16;
+        let de = self.jugadores.values().filter(|j| j.en_ranking());
+        let de = de.filter_map(|j| Some((&j.ficha, j.registro.de(p, hoy)?.into())));
+        armar(de, t, clase, self.datos.minimo_kd)
+    }
+
+    pub fn foto(&self, hoy: Fechas) -> Foto {
+        let de = self.jugadores.values().filter(|j| j.en_ranking());
+        let cifras = |j: &Jugador| Periodo::TODOS.map(|p| j.registro.de(p, hoy).map(Cifras::from));
+        Foto {
+            temporada: hoy.temporada,
+            minimo_kd: self.datos.minimo_kd,
+            personajes: de.map(|j| (j.ficha.clone(), cifras(j))).filter(|(_, n)| n[Periodo::Total as usize] != Some(Cifras::default())).collect(),
         }
-        v
     }
 
     /// Las primeras filas y la de `quien`, que va siempre (con puesto 0 si no entra).
     pub fn ranking(&self, hoy: Fechas, t: Tabla, p: Periodo, clase: u8, quien: &str) -> (Vec<FilaRanking>, Option<FilaRanking>) {
         let mut filas = self.tabla(hoy, t, p, clase);
         let propia = filas.iter().find(|f| f.nombre.eq_ignore_ascii_case(quien)).cloned().or_else(|| {
-            let j = self.jugadores.get(&quien.to_uppercase()).filter(|j| !j.ficha.staff && !j.ficha.nombre.is_empty())?;
-            let nada = Numeros::default();
-            let n = j.registro.de(p, hoy).unwrap_or(&nada);
+            let j = self.jugadores.get(&quien.to_uppercase()).filter(|j| j.en_ranking())?;
+            let n = j.registro.de(p, hoy).map(Cifras::from).unwrap_or_default();
             // El K/D se muestra aunque todavía no llegue al mínimo.
             let v = valor(t, n, 0).unwrap_or(0);
-            Some(fila(j, n, v))
+            Some(fila(&j.ficha, n, v))
         });
         filas.truncate(self.datos.filas_ranking);
         (filas, propia)
@@ -236,9 +291,18 @@ impl World {
     }
 }
 
-/// "Guerrero", "Humano".
-pub(super) fn nombre_de(lista: &[&str], n: u8) -> String {
-    lista.get((n as usize).wrapping_sub(1)).copied().unwrap_or("?").to_string()
+/// Como se lee: en `LISTA_CLASES` están sin acentos.
+pub fn nombre_clase(n: u8) -> &'static str {
+    match LISTA_CLASES.get((n as usize).wrapping_sub(1)).copied().unwrap_or("?") {
+        "Clerigo" => "Clérigo",
+        "Ladron" => "Ladrón",
+        "Paladin" => "Paladín",
+        c => c,
+    }
+}
+
+pub fn nombre_raza(n: u8) -> &'static str {
+    LISTA_RAZAS.get((n as usize).wrapping_sub(1)).copied().unwrap_or("?")
 }
 
 /// Los números de un personaje en unas pocas líneas.
@@ -253,8 +317,8 @@ pub(super) fn resumen(j: &Jugador, hoy: Fechas) -> Vec<String> {
         format!(
             "{}: {} {}, poder de equipo {}.",
             f.nombre,
-            nombre_de(&LISTA_CLASES, f.clase),
-            nombre_de(&LISTA_RAZAS, f.raza),
+            nombre_clase(f.clase),
+            nombre_raza(f.raza),
             centesimas(f.pe as i32)
         ),
         format!(
@@ -278,7 +342,7 @@ pub(super) fn resumen(j: &Jugador, hoy: Fechas) -> Vec<String> {
     let clases = |i: usize| {
         let mut c: Vec<(i32, u8)> = t.clases.iter().map(|(c, x)| (x[i], *c)).filter(|x| x.0 > 0).collect();
         c.sort_unstable_by_key(|x| (-x.0, x.1));
-        c.iter().take(3).map(|(n, c)| format!("{} {n}", nombre_de(&LISTA_CLASES, *c))).collect::<Vec<_>>().join(", ")
+        c.iter().take(3).map(|(n, c)| format!("{} {n}", nombre_clase(*c))).collect::<Vec<_>>().join(", ")
     };
     let (gano, perdio) = (clases(0), clases(1));
     if !gano.is_empty() || !perdio.is_empty() {

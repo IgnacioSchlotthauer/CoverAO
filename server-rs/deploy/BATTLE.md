@@ -30,6 +30,14 @@ que abrir 7667/tcp también ahí.
 Las cuentas son las del mundo: se crean, se recuperan y se les cambia la contraseña en el mundo. El
 battle las lee y no puede escribirlas (el servicio tiene esa carpeta en sólo lectura).
 
+## Ranking en la web
+
+`http://SERVIDOR:7667/ranking` (y `/ranking.json` para hacer otra cosa con los datos). Es pública y sin
+contraseña: muestra sólo nombre de personaje, clase, raza y números, hasta 50 por tabla, y se renueva
+una vez por minuto. Cada IP puede pedirla hasta 60 veces por minuto. Se apaga con
+`ranking_web = false` en `/etc/coverao/battle.toml`; un `battle.toml` de antes, sin esa línea, la tiene
+prendida.
+
 ## Apagarlo
 
     sudo systemctl disable --now coverao-battle

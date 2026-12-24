@@ -42,6 +42,8 @@ pub struct Opciones {
     pub un_personaje_por_ip: bool,
     /// Versión mínima del saludo del cliente nuevo.
     pub cliente_minimo: u8,
+    /// Página pública `/ranking` en el puerto del battle.
+    pub ranking_web: bool,
 }
 
 /// Lo que el battle sabe de un personaje mientras el proceso corre. Se guarda por nombre (en

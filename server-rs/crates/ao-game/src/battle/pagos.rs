@@ -2,14 +2,13 @@
 //! en `monedas.rs`; acá se junta lo que pasó en la pelea y se paga.
 
 use super::monedas::{con_tope_diario, por_asistencia, por_muerte, Muerte};
-use super::ranking::nombre_de;
+use super::ranking::{nombre_clase, nombre_raza};
 use super::stats::{Dato, Fechas, Registro, SEC_TOTAL as SECCION};
 use super::{Dano, Jugador, Victima};
 use crate::consts::MAXORO;
 use crate::send::{console_msg, font, SendTarget};
 use crate::world::World;
 use ao_data::accounts::normalize_name;
-use ao_data::consts::{LISTA_CLASES, LISTA_RAZAS};
 use ao_protocol::PaqueteExtra;
 use std::path::Path;
 use vb6compat::ini::ProfileFile;
@@ -202,7 +201,7 @@ impl World {
         // Registros.
         let ficha = |w: &World, ui: i16, pe: f64| {
             let u = &w.users[ui as usize];
-            format!("{};{};{};{pe:.2}", u.name, nombre_de(&LISTA_CLASES, u.clase as u8), nombre_de(&LISTA_RAZAS, u.raza as u8))
+            format!("{};{};{};{pe:.2}", u.name, nombre_clase(u.clase as u8), nombre_raza(u.raza as u8))
         };
         let linea = format!(
             "{};{};{};{};coliseo;{cobro};{}",

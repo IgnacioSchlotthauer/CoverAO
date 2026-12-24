@@ -25,6 +25,7 @@ max_personajes = 3               # personajes de batalla por cuenta
 misma_ip_cuenta = true           # matar a alguien de tu misma IP o cuenta no da monedas ni cuenta
 un_personaje_por_ip = true       # un solo personaje conectado por IP (por cuenta siempre es uno solo)
 cliente_minimo = 15              # versión del saludo del cliente nuevo; el cliente viejo no entra
+ranking_web = true               # página pública http://SERVIDOR:7667/ranking (sólo nombres, clase, raza y números)
 
 [compat]
 # --- Apagado en el battle (el servidor igual lo apaga aunque acá diga true) ---

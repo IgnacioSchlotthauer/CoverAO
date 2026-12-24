@@ -10,6 +10,7 @@ pub mod config;
 pub mod estado;
 pub mod http;
 pub mod net;
+pub mod ranking_web;
 
 use ao_data::paths::DataPaths;
 use ao_data::world::GameData;

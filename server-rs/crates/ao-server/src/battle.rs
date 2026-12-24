@@ -51,6 +51,7 @@ pub fn preparar(
         max_personajes: b.max_personajes,
         misma_ip_cuenta: b.misma_ip_cuenta,
         un_personaje_por_ip: b.un_personaje_por_ip,
+        ranking_web: b.ranking_web,
         cliente_minimo: b.cliente_minimo,
     };
     Ok(Some((opciones, datos)))

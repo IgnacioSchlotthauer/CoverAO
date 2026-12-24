@@ -103,13 +103,16 @@ pub fn start_completo(
     panel: Option<std::sync::Arc<crate::estado::Panel>>,
 ) -> std::io::Result<ServerHandle> {
     let local_addr = listener.local_addr()?;
-    let http = http.map(|h| crate::http::Http::con_panel(h, panel.clone()));
+    // D-493: en el battle, además, la página pública del ranking.
+    let ranking = (http.is_some() && world.battle.as_ref().is_some_and(|b| b.opciones.ranking_web))
+        .then(|| crate::ranking_web::Pagina::new(&world.data.server_ini.nombre_juego));
+    let http = http.map(|h| crate::http::Http::completo(h, panel.clone(), ranking.clone()));
     let (ev_tx, ev_rx) = mpsc::unbounded_channel();
     let (sd_tx, sd_rx) = oneshot::channel();
     let (st_tx, st_rx) = tokio::sync::watch::channel(false);
     let accept = tokio::spawn(accept_loop(listener, ev_tx, http));
     let join = tokio::spawn(async move {
-        let w = game_loop(world, ev_rx, sd_rx, timers, panel).await;
+        let w = game_loop(world, ev_rx, sd_rx, timers, panel, ranking).await;
         accept.abort();
         let _ = st_tx.send(true);
         w
@@ -258,6 +261,7 @@ async fn game_loop(
     mut shutdown: oneshot::Receiver<()>,
     timers: Timers,
     panel: Option<std::sync::Arc<crate::estado::Panel>>,
+    ranking: Option<std::sync::Arc<crate::ranking_web::Pagina>>,
 ) -> World {
     let mut conns: HashMap<i32, Conn> = HashMap::new();
     let mut game = tokio::time::interval(timers.game);
@@ -329,6 +333,13 @@ async fn game_loop(
             Paso::Fx => world.fx_timer(),
         }
         dispatch(&mut world, &mut conns, med.as_mut());
+        if es_segundo {
+            if let (Some(p), Some(b)) = (&ranking, &world.battle) {
+                if p.toca() {
+                    p.publicar(b.foto(world.battle_fechas()));
+                }
+            }
+        }
         if let (Some(m), Some(t0)) = (med.as_mut(), t0) {
             m.vuelta(t0.elapsed(), es_game);
             if es_segundo {
