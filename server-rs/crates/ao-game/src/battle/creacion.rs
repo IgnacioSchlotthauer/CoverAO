@@ -207,7 +207,9 @@ impl World {
         if let Some(b) = &mut self.battle {
             // Uno borrado con el mismo nombre no deja nada.
             b.jugadores.remove(&name.to_uppercase());
-            b.jugador(name).por_equipar = kit;
+            let j = b.jugador(name);
+            j.por_equipar = kit;
+            j.cargado = true;
         }
         self.save_user(ui, &name.to_uppercase(), account, name);
         self.connect_user(ui, name, account)

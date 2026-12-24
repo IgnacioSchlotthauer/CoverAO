@@ -8,6 +8,16 @@ use ao_data::battle::TipoNpcBattle;
 use ao_data::maps::WorldPos;
 use vb6compat::VbResult;
 
+/// Lo que el jugador lleva puesto, y también lo que tiene en las ranuras de equipo aunque se lo
+/// hayan sacado (desarmado).
+pub(super) fn equipo_elegido(inv: &Inventario) -> Vec<i16> {
+    (1..=inv.object.len() as u8)
+        .map(|s| (s, inv.object[s as usize - 1]))
+        .filter(|(s, o)| o.obj_index > 0 && (o.equipped == 1 || Inventario::es_ranura(*s)))
+        .map(|(_, o)| o.obj_index)
+        .collect()
+}
+
 impl World {
     /// Dónde se aparece en la base.
     pub(crate) fn battle_pos_base(&self) -> Option<WorldPos> {
@@ -16,10 +26,11 @@ impl World {
     }
 
     /// Con el charfile recién cargado y antes de aparecer: en la base, vivo, sin estados
-    /// heredados de la última pelea y con los números y los hechizos de su clase.
-    pub(crate) fn battle_al_cargar(&mut self, ui: i16) -> VbResult<()> {
+    /// heredados de la última pelea y con los números y los hechizos de su clase. El nombre va
+    /// aparte porque el usuario todavía no lo tiene puesto.
+    pub(crate) fn battle_al_cargar(&mut self, ui: i16, nombre: &str) -> VbResult<()> {
         let Some(base) = self.battle_pos_base() else { return Ok(()) };
-        let nombre = self.users[ui as usize].name.clone();
+        self.battle_leer_personaje(nombre);
         let muerto = self.users[ui as usize].flags.muerto == 1;
         {
             let u = &mut self.users[ui as usize];
@@ -35,18 +46,14 @@ impl World {
             self.dar_cuerpo_desnudo(ui);
             let u = &mut self.users[ui as usize];
             u.ch.head = u.orig_char.head;
-            // Se cayó el servidor con él de fantasma: lo que quedó en las ranuras de equipo.
-            let en_ranuras: Vec<i16> = (1..=u.invent.object.len() as u8)
-                .filter(|s| Inventario::es_ranura(*s))
-                .map(|s| u.invent.object[s as usize - 1])
-                .filter(|o| o.obj_index > 0 && o.equipped == 0)
-                .map(|o| o.obj_index)
-                .collect();
-            if let Some(b) = &mut self.battle {
-                let j = b.jugador(&nombre);
-                if j.por_equipar.is_empty() {
-                    j.por_equipar = en_ranuras;
-                }
+        }
+        // Lo que quedó sin poner en las ranuras de equipo: salió de fantasma y se reinició el
+        // servidor, o lo desarmaron justo antes de salir.
+        let elegido = equipo_elegido(&self.users[ui as usize].invent);
+        if let Some(b) = &mut self.battle {
+            let j = b.jugador(nombre);
+            if j.por_equipar.is_empty() {
+                j.por_equipar = elegido;
             }
         }
         self.battle_poner_numeros(ui)?;
@@ -68,6 +75,7 @@ impl World {
             "Estás en la base del Battle. Hablá con el Guía de batalla (doble clic) para entrar al Coliseo.",
             font::GUILD,
         );
+        self.battle_mandar_barra(ui);
         self.write_update_user_stats(ui)
     }
 

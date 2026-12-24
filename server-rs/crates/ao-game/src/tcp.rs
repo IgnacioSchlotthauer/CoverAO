@@ -478,6 +478,7 @@ impl World {
                 self.guardar_quests(ui, &path);
                 // D-350: el familiar en `[FAMILIAR]`.
                 self.guardar_familiar(ui, &path);
+                self.battle_guardar(ui, &path);
                 if !account.is_empty() {
                     if let Err(e) = add_user_in_account(&self.paths, name, account) {
                         tracing::error!("Error en SaveUser ({e})");
@@ -861,7 +862,7 @@ impl World {
         self.apply_charfile(ui, &cf)?;
         // D-439: 25 o 36 casillas y las ranuras de equipo según el cliente; acomoda lo guardado.
         self.inventario_al_entrar(ui);
-        self.battle_al_cargar(ui)?;
+        self.battle_al_cargar(ui, name)?;
         // D-464: un arma de dos manos con un escudo común.
         let sin_escudo = self.revisar_dos_manos_al_entrar(ui)?;
         if !self.validate_chr(ui) {

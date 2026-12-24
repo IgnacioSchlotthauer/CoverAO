@@ -6034,3 +6034,33 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
   además de lo de `battle/permitido.rs` (D-483).
 - Pruebas: `la_base_y_sus_npcs`, `se_matan_sin_perder_nada`, `proteccion_al_aparecer`,
   `volver_a_la_base`, `no_se_sale_del_battle`.
+
+## D-487 — Battlemap 1.6: monedas por muerte, asistencias, rachas y registros
+
+- `battle/monedas.rs` tiene las cuentas puras de 4.2 y 4.4 (base, equipo, misma víctima, extras,
+  tope diario) y `battle/poder.rs` el poder de equipo. `battle/pagos.rs` junta lo que pasó en la
+  pelea: quién le pegó en los últimos 15 segundos, quién curó o le sacó la parálisis al que mató en
+  los últimos 10, y paga. Las monedas son `stats.gld`.
+- La muerte es del que dio el golpe final. Si murió por el veneno, del último que le pegó.
+- Reglas que el plan dejaba abiertas:
+  - La 4.ª muerte de la misma víctima en 30 minutos no paga nada, tampoco los extras. Suma a las
+    muertes pero no a la racha: si no, con un amigo se junta una racha de 19 y se cobra la de 20.
+  - La asistencia tiene el mismo rendimiento por repetir víctima, contado aparte de las muertes.
+  - La primera sangre del día la cobra el primero que mata desde las 6 de la mañana, una sola vez en
+    todo el servidor (`Battle/Estado.dat`).
+  - La venganza se cobra una vez por cada muerte sufrida.
+  - Misma cuenta o IP: 0 monedas, no cuenta para ninguno de los dos y queda en `Battle-Sospechas.log`.
+  - El staff no paga ni cobra.
+- El poder de equipo sale del precio y el nivel mínimo: lo que tiene precio en `[PRECIOS]` vale su
+  escalón y el resto es de tienda (0).
+- **Desarme apagado**: con 100 en Combate sin armas, que en el battle tienen todos, el VB6 desarma en 2
+  de cada 5 golpes, y al desarmado de nivel 20 o más no se le avisa. En el mundo sigue igual.
+- Se guarda en `[BATTLE]` del charfile: muertes, recibidas, asistencias, racha, mejor racha y lo
+  ganado en el día. Lo de los 30 minutos y los 5 de la venganza está en memoria: no se pierde al
+  salir y volver a entrar, sí al reiniciar el proceso.
+- Registros en `logs/`: `Battle-Muertes.csv` (separado con `;`), `Battle-Monedas.log` y
+  `Battle-Sospechas.log`.
+- Pruebas: las cuentas en `monedas.rs` y `poder.rs`; en `ao-server/tests/battle.rs`,
+  `monedas_por_matar`, `asistencias`, `misma_ip`, `tope_del_dia`, `muerte_por_veneno` y
+  `dos_clientes_se_matan_en_el_coliseo` (dos clientes por la red que entran, crean su personaje, se
+  matan uno al otro y cobran).

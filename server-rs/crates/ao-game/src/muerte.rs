@@ -209,6 +209,9 @@ impl World {
 
     /// `ActStats` (Modulo_UsUaRiOs.bas:38).
     pub fn act_stats(&mut self, victim: i16, attacker: i16) {
+        if self.en_battle() {
+            return self.battle_mato(victim, attacker); // D-487
+        }
         let da_exp = self.users[victim as usize].stats.elv as i16 * 2;
         {
             let tope_exp = self.max_exp();

@@ -901,6 +901,25 @@ fn se_matan_sin_perder_nada() {
     let u = &s.w.users[ub as usize];
     assert_eq!((u.flags.muerto, u.pos.map, u.stats.min_hp), (0, base, u.stats.max_hp));
     assert_eq!(s.puesto(ub), puesto);
+
+    // Ni siquiera si el servidor se reinicia mientras es un fantasma.
+    s.al_coliseo(c);
+    s.matar(ca, c);
+    s.salir(c);
+    s.w.battle.as_mut().unwrap().jugadores.clear();
+    let c = s.cliente("10.0.0.2");
+    s.entrar_cuenta(c, "ctabetito", "clave");
+    let l = s.enviar(c, &ClientPacket::LoginExistingChar { user_name: "Betito".into(), cuenta: "ctabetito".into() });
+    let ub = s.ui(c);
+    assert_eq!(s.puesto(ub), puesto, "{l:?}");
+
+    // Un desarme en plena pelea tampoco lo deja sin arma para la próxima.
+    s.al_coliseo(c);
+    let slot = s.w.users[ub as usize].invent.weapon_eqp_slot;
+    s.w.desequipar(ub, slot).unwrap();
+    s.matar(ca, c);
+    s.segundos(6);
+    assert_eq!(s.puesto(ub), puesto);
 }
 
 /// 3 segundos sin que le puedan pegar, que se cortan si ataca.
@@ -1013,4 +1032,445 @@ fn no_se_sale_del_battle() {
     s.w.users[ui as usize].counters.pena = 0;
     s.segundos(1);
     assert_eq!(s.w.users[ui as usize].pos.map, base);
+}
+
+// ------------------------------------------------------------------ 1.6 monedas
+
+impl Srv {
+    fn jugador(&mut self, nombre: &str) -> &mut ao_game::battle::Jugador {
+        self.w.battle.as_mut().unwrap().jugador(nombre)
+    }
+
+    fn oro(&self, ui: i16) -> i32 {
+        self.w.users[ui as usize].stats.gld
+    }
+
+    /// `a` mata a `b`, que espera los segundos de fantasma y vuelve al Coliseo.
+    fn matar_y_volver(&mut self, a: i32, b: i32) -> Leido {
+        let l = self.matar(a, b);
+        self.segundos(6);
+        self.al_coliseo(b);
+        self.ms.fetch_add(20_000, Ordering::SeqCst); // ya no cuenta como recién aparecido
+        l
+    }
+
+    fn registro(&self, archivo: &str) -> Vec<String> {
+        let b = std::fs::read(self.save.join("logs").join(archivo)).unwrap_or_default();
+        vb6compat::encoding::decode_text_file(&b).lines().map(str::to_string).collect()
+    }
+}
+
+/// Matar paga, la misma víctima cada vez menos y desde la 4.ª nada, y queda todo registrado y
+/// guardado con el personaje.
+#[test]
+fn monedas_por_matar() {
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, ub) = s.pj("Betito", class::MAGO);
+    s.al_coliseo(ca);
+    s.al_coliseo(cb);
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+
+    // La primera: 10 y la primera sangre del día (+15).
+    let l = s.matar_y_volver(ca, cb);
+    assert_eq!(s.oro(ua), 25);
+    assert!(l.dice("Mataste a Betito: 25 monedas (primera sangre)."), "{l:?}");
+    assert!(l.dice("Anita se llevó la primera sangre del día"));
+    let aviso = PaqueteExtra::BattleAviso {
+        asesino: "Anita".into(),
+        victima: "Betito".into(),
+        monedas: 25,
+        motivo: "primera sangre".into(),
+    };
+    assert!(l.extra.contains(&aviso), "{:?}", l.extra);
+    let barra = |monedas, racha, muertes| PaqueteExtra::BattleBarra { monedas, racha, muertes, muertes_recibidas: 0 };
+    assert!(l.extra.contains(&barra(25, 1, 1)), "{:?}", l.extra);
+    // Nada de la experiencia por matar del mundo.
+    assert!(!l.dice("experiencia"));
+
+    // La misma víctima: 50 %, 25 % (con la racha de 3, +5) y nada.
+    s.matar_y_volver(ca, cb);
+    assert_eq!(s.oro(ua), 30);
+    let l = s.matar_y_volver(ca, cb);
+    assert_eq!(s.oro(ua), 38);
+    assert!(l.dice("Anita lleva 3 muertes seguidas."));
+    let l = s.matar_y_volver(ca, cb);
+    assert_eq!(s.oro(ua), 38);
+    assert!(l.dice("sin monedas (misma víctima)"), "{l:?}");
+    let j = s.jugador("Anita");
+    assert_eq!((j.muertes, j.racha, j.racha_max, j.monedas_dia), (4, 3, 3, 38), "cuenta, pero no suma racha");
+    assert_eq!(s.jugador("Betito").recibidas, 4);
+
+    // Venganza: 10 + 5 (una racha de 3 no alcanza para cobrar por cortarla).
+    let l = s.matar(cb, ca);
+    assert_eq!(s.oro(ub), 15);
+    assert!(l.dice("(venganza)"), "{l:?}");
+    assert_eq!((s.jugador("Anita").racha, s.jugador("Anita").recibidas), (0, 1));
+
+    // A la media hora la misma víctima vuelve a pagar entero.
+    s.segundos(6);
+    s.al_coliseo(ca);
+    s.ms.fetch_add(31 * 60_000, Ordering::SeqCst);
+    s.matar(ca, cb);
+    assert_eq!(s.oro(ua), 48);
+
+    // Registros.
+    let csv = s.registro("Battle-Muertes.csv");
+    assert_eq!(csv.len(), 7, "{csv:#?}");
+    assert!(csv[0].starts_with("fecha;asesino;clase;raza;pe;victima"));
+    let c: Vec<&str> = csv[1].split(';').collect();
+    assert_eq!((c[1], c[2], c[5], c[6], c[10], c[11]), ("Anita", "Guerrero", "Betito", "Mago", "coliseo", "25"));
+    assert_eq!(c[12], "muerte 10, primera sangre 15");
+    let m = s.registro("Battle-Monedas.log");
+    assert_eq!(m.len(), 5, "la que no paga no se anota: {m:#?}");
+    assert!(m[0].contains("Anita +25 (quedan 25) mató a Betito (muerte 10, primera sangre 15)"), "{}", m[0]);
+
+    // Se guarda con el personaje y vuelve al arrancar el proceso de nuevo.
+    s.salir(ca);
+    let chr = vb6compat::ini::ProfileFile::load(&s.save.join("Charfile/ANITA.chr"));
+    assert_eq!((chr.get("BATTLE", "Muertes"), chr.get("BATTLE", "Racha"), chr.get("STATS", "GLD")), ("5".into(), "1".into(), "48".into()));
+    s.w.battle.as_mut().unwrap().jugadores.clear();
+    let c = s.cliente("10.0.0.1");
+    s.entrar_cuenta(c, "ctaanita", "clave");
+    let l = s.enviar(c, &ClientPacket::LoginExistingChar { user_name: "Anita".into(), cuenta: "ctaanita".into() });
+    let b = PaqueteExtra::BattleBarra { monedas: 48, racha: 1, muertes: 5, muertes_recibidas: 1 };
+    assert!(l.extra.contains(&b), "{:?}", l.extra);
+    assert_eq!(s.jugador("Anita").racha_max, 3);
+}
+
+/// Asistencias: el que hizo buena parte del daño y el que curó o le sacó la parálisis al que mató.
+#[test]
+fn asistencias() {
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, _) = s.pj("Betito", class::MAGO);
+    let (cc, uc) = s.pj("Clerita", class::CLERIGO);
+    let (cd, ud) = s.pj("Danito", class::MAGO);
+    let (ce, ue) = s.pj("Elenita", class::MAGO);
+    for c in [ca, cb, cc, cd, ce] {
+        s.al_coliseo(c);
+    }
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    let ub = s.ui(cb);
+    // Daño hace mucho: no cuenta. Daño reciente: Danito el 60 %, Elenita menos del 20 %.
+    let dano = |quien: &str, cuanto: i32, cuando: u32| ao_game::battle::Dano { quien: quien.into(), cuanto, cuando };
+    let t = s.ms.load(Ordering::SeqCst);
+    let _ = ub;
+    s.jugador("Betito").danos =
+        vec![dano("ELENITA", 5000, t - 60_000), dano("DANITO", 60, t), dano("ELENITA", 10, t), dano("ANITA", 40, t)];
+    // Clerita le cura a Anita con el hechizo de verdad: al costado y herida.
+    s.w.users[ua as usize].stats.min_hp = 50;
+    let sp = (1..=35)
+        .find(|i| {
+            let h = s.w.users[uc as usize].stats.user_hechizos[*i as usize - 1];
+            h > 0 && {
+                let x = s.w.data.spells.get(h as i32).unwrap();
+                x.sube_h_p == 1 && x.revivir == 0
+            }
+        })
+        .expect("el Clérigo tiene con qué curar");
+    let p = s.w.users[ua as usize].pos;
+    s.w.warp_user_char(uc, p.map, p.x + 1, p.y, false).unwrap();
+    s.w.users[uc as usize].flags.target_user = ua;
+    s.enviar(cc, &ClientPacket::LeftClick { x: p.x as u8, y: p.y as u8 });
+    s.enviar(cc, &ClientPacket::CastSpell { spell: sp });
+    let l = s.enviar(cc, &ClientPacket::WorkLeftClick { x: p.x as u8, y: p.y as u8, skill: skill::MAGIA });
+    assert!(s.w.users[ua as usize].stats.min_hp > 50, "no la curó: {l:?}");
+    assert_eq!(s.jugador("ANITA").ayudas.len(), 1);
+
+    let t = s.ms.load(Ordering::SeqCst);
+    for d in &mut s.jugador("Betito").danos {
+        if d.cuando > t - 30_000 {
+            d.cuando = t + 2_000; // el golpe de `matar` cae 2 s después
+        }
+    }
+    s.matar(ca, cb);
+    assert_eq!(s.oro(ud), 4, "Danito hizo más del 20 %");
+    assert_eq!(s.oro(uc), 4, "Clerita curó al que mató");
+    assert_eq!(s.oro(ue), 0, "Elenita hizo poco daño");
+    assert_eq!((s.jugador("Danito").asistencias, s.jugador("Clerita").asistencias, s.jugador("Elenita").asistencias), (1, 1, 0));
+}
+
+/// Misma IP: ni monedas ni estadísticas, y queda anotado. Con la opción apagada, paga.
+#[test]
+fn misma_ip() {
+    for (control, paga) in [("true", false), ("false", true)] {
+        let mut s = Srv::con(&[("un_personaje_por_ip", "false"), ("misma_ip_cuenta", control)]);
+        let mut entrar = |cuenta: &str, nombre: &str| {
+            s.cuenta(cuenta, "clave");
+            let c = s.cliente("10.0.0.9");
+            s.entrar_cuenta(c, cuenta, "clave");
+            assert!(s.crear(c, nombre, cuenta, class::GUERRERO, race::HUMANO, 1).p.contains(&ServerPacket::Logged));
+            c
+        };
+        let (ca, cb) = (entrar("ana", "Anita"), entrar("beto", "Betito"));
+        let ua = s.ui(ca);
+        s.al_coliseo(ca);
+        s.al_coliseo(cb);
+        let l = s.matar(ca, cb);
+        assert_eq!(s.oro(ua) > 0, paga);
+        assert_eq!(s.jugador("Anita").muertes, i32::from(paga));
+        assert_eq!(s.jugador("Betito").recibidas, i32::from(paga));
+        assert_eq!(l.dice("misma cuenta o conexión"), !paga);
+        assert_eq!(s.registro("Battle-Sospechas.log").len(), usize::from(!paga));
+    }
+}
+
+/// Pasadas las 1.500 del día se cobra el 25 %; el día cambia a las 6 de la mañana.
+#[test]
+fn tope_del_dia() {
+    let mut s = Srv::nuevo();
+    let hora = Arc::new(AtomicU32::new(23));
+    let h = hora.clone();
+    // Una hora corrida desde el 24/12: 23 = las 23 h; 29 = las 5 h del 25; 30 = las 6 h.
+    s.w.clock = Box::new(move || {
+        let n = h.load(Ordering::SeqCst);
+        vb6compat::time::VbDateTime { year: 2026, month: 12, day: 24 + n / 24, hour: n % 24, ..Default::default() }
+    });
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let pjs: Vec<i32> = ["Betito", "Carlita", "Danito", "Elenita"].iter().map(|n| s.pj(n, class::MAGO).0).collect();
+    s.al_coliseo(ca);
+    for c in &pjs {
+        s.al_coliseo(*c);
+    }
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    s.matar(ca, pjs[0]);
+    assert_eq!(s.oro(ua), 25);
+    s.jugador("Anita").monedas_dia = 1500;
+    s.jugador("Anita").racha = 5;
+    s.matar(ca, pjs[1]);
+    assert_eq!(s.oro(ua), 28, "el 25 % de 10");
+    hora.store(29, Ordering::SeqCst);
+    s.matar(ca, pjs[2]);
+    assert_eq!(s.oro(ua), 31, "a las 5 sigue siendo el mismo día");
+    hora.store(30, Ordering::SeqCst);
+    s.jugador("Anita").racha = 10;
+    let l = s.matar(ca, pjs[3]);
+    assert_eq!(s.oro(ua), 56, "día nuevo: entero y con primera sangre: {l:?}");
+}
+
+/// El veneno de otro jugador es una muerte suya.
+#[test]
+fn muerte_por_veneno() {
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, ub) = s.pj("Betito", class::MAGO);
+    s.al_coliseo(ca);
+    s.al_coliseo(cb);
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    let t = s.ms.load(Ordering::SeqCst);
+    s.jugador("Betito").danos = vec![ao_game::battle::Dano { quien: "ANITA".into(), cuanto: 40, cuando: t }];
+    s.w.users[ub as usize].stats.min_hp = 1;
+    s.w.users[ub as usize].flags.envenenado = 1;
+    for _ in 0..5000 {
+        if s.w.users[ub as usize].flags.muerto == 0 {
+            s.w.efecto_veneno(ub).unwrap();
+        }
+    }
+    assert_eq!(s.w.users[ub as usize].flags.muerto, 1);
+    assert_eq!(s.oro(ua), 25);
+    let _ = (ca, cb);
+}
+
+// ------------------------------------------------------------------ integración por la red
+
+/// Un cliente nuevo de mentira, con un socket de verdad.
+struct ClienteRed {
+    s: tokio::net::TcpStream,
+    pendiente: Vec<u8>,
+    l: Leido,
+}
+
+impl ClienteRed {
+    /// Se conecta, entra a la cuenta del mundo y crea su personaje de batalla.
+    async fn nuevo(dir: std::net::SocketAddr, cuenta: &str, pj: &str, clase: u8) -> Self {
+        let s = ao_server::net::connect(dir).await.unwrap();
+        let mut c = ClienteRed { s, pendiente: Vec::new(), l: Leido::default() };
+        c.bytes(&ao_protocol::hola_cliente_nuevo()).await;
+        c.hasta("ModoBattle", |l| l.extra.contains(&PaqueteExtra::ModoBattle)).await;
+        c.enviar(ClientPacket::ConnectAccount { user_name: cuenta.into(), user_password: "clave".into() }).await;
+        c.hasta("el panel de la cuenta", |l| l.p.contains(&ServerPacket::ShowAccount)).await;
+        assert!(c.l.personajes().is_empty());
+        c.enviar(ClientPacket::LoginNewChar {
+            user_name: pj.into(),
+            account: cuenta.into(),
+            race: race::HUMANO,
+            gender: 1,
+            class: clase,
+            skills: [0; 27],
+            homeland: 1,
+            fuerza: 18,
+            agilidad: 18,
+            carisma: 18,
+            constitucion: 18,
+            inteligencia: 18,
+            cabeza: 1,
+        })
+        .await;
+        c.hasta("entrar al juego", |l| l.p.contains(&ServerPacket::Logged)).await;
+        c.hasta("la base", |l| l.dice("Estás en la base del Battle")).await;
+        c.enviar(ClientPacket::CombatModeToggle).await;
+        c
+    }
+
+    async fn bytes(&mut self, b: &[u8]) {
+        use tokio::io::AsyncWriteExt;
+        self.s.write_all(b).await.unwrap();
+    }
+
+    async fn enviar(&mut self, p: ClientPacket) {
+        let mut q = ByteQueue::with_capacity(usize::MAX);
+        p.encode(&mut q).unwrap();
+        self.bytes(q.as_slice()).await;
+    }
+
+    async fn comando(&mut self, texto: &str) {
+        let mut q = ByteQueue::with_capacity(usize::MAX);
+        PaqueteExtraCliente::Comando { texto: texto.into() }.encode(&mut q).unwrap();
+        self.bytes(q.as_slice()).await;
+    }
+
+    /// Lee lo que haya en `ms` milisegundos.
+    async fn leer(&mut self, ms: u64) {
+        use tokio::io::AsyncReadExt;
+        let mut buf = [0u8; 16384];
+        let espera = std::time::Duration::from_millis(ms);
+        if let Ok(r) = tokio::time::timeout(espera, self.s.read(&mut buf)).await {
+            let n = r.unwrap();
+            assert!(n > 0, "el servidor cortó: {:?}", self.l);
+            self.pendiente.extend_from_slice(&buf[..n]);
+        }
+        loop {
+            match ao_protocol::decode_server(&self.pendiente) {
+                DecodedServer::Packet(p, n) => {
+                    self.l.p.push(p);
+                    self.pendiente.drain(..n);
+                }
+                DecodedServer::Extra(p, n) => {
+                    self.l.extra.push(p);
+                    self.pendiente.drain(..n);
+                }
+                DecodedServer::Incomplete => return,
+                otro => panic!("{otro:?}"),
+            }
+        }
+    }
+
+    async fn hasta(&mut self, que: &str, f: impl Fn(&Leido) -> bool) {
+        let fin = std::time::Instant::now() + std::time::Duration::from_secs(20);
+        while !f(&self.l) {
+            assert!(std::time::Instant::now() < fin, "esperando {que}: {:?} {:?}", self.l.extra, self.l.textos());
+            self.leer(100).await;
+        }
+    }
+
+    /// Le pega al que tiene adelante hasta que el servidor avisa que lo mató.
+    async fn pelear(&mut self, otro: &mut ClienteRed, mira: u8) {
+        self.enviar(ClientPacket::ChangeHeading { heading: mira }).await;
+        let fin = std::time::Instant::now() + std::time::Duration::from_secs(60);
+        while !self.l.extra.iter().any(|p| matches!(p, PaqueteExtra::BattleAviso { .. })) {
+            assert!(std::time::Instant::now() < fin, "no lo mató: {:?}", self.l.textos());
+            self.enviar(ClientPacket::Attack).await;
+            self.leer(120).await;
+            otro.leer(1).await;
+        }
+    }
+}
+
+/// Dos clientes por la red: entran con sus cuentas del mundo, crean su personaje, van al Coliseo
+/// y se matan uno al otro. El muerto vuelve a la base y el que mata cobra.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn dos_clientes_se_matan_en_el_coliseo() {
+    use ao_server::net;
+    let mut s = Srv::con(&[("un_personaje_por_ip", "false"), ("misma_ip_cuenta", "false"), ("limite_conexiones_ip", "false")]);
+    s.cuenta("ana", "clave");
+    s.cuenta("beto", "clave");
+    {
+        // Dos puntos de aparición pegados, para que no tengan que buscarse, y golpes más seguidos.
+        let b = s.w.battle.as_mut().unwrap();
+        let mut d = (*b.datos).clone();
+        d.puntos = vec![(50, 40), (50, 41)];
+        b.datos = Arc::new(d);
+        s.w.data.server_ini.intervalos.intervalo_user_puede_atacar = 100;
+        s.w.ticks = Box::new({
+            let t0 = std::time::Instant::now();
+            move || t0.elapsed().as_millis() as u32
+        });
+    }
+    let (base, coliseo) = s.mapas();
+    let save = s.save.clone();
+    let vacio = World::new(ao_data::paths::DataPaths::new(&save, &save), Default::default(), Default::default());
+    let mundo = std::mem::replace(&mut s.w, vacio);
+    let escucha = net::bind("127.0.0.1:0").await.unwrap();
+    let h = net::start(mundo, escucha, net::Timers::default()).unwrap();
+    let mut a = ClienteRed::nuevo(h.local_addr, "ana", "Anita", class::GUERRERO).await;
+    let mut b = ClienteRed::nuevo(h.local_addr, "beto", "Betito", class::ASESINO).await;
+    let mapa = |l: &Leido| {
+        l.p.iter().rev().find_map(|p| match p {
+            ServerPacket::ChangeMap { map, .. } => Some(*map),
+            _ => None,
+        })
+    };
+    // El primero cae en cualquiera de los dos puntos y el segundo en el otro.
+    a.comando("BATALLA").await;
+    a.hasta("el Coliseo", |l| l.dice("Entraste al Coliseo")).await;
+    b.comando("BATALLA").await;
+    b.hasta("el Coliseo", |l| l.dice("Entraste al Coliseo")).await;
+    assert_eq!((mapa(&a.l), mapa(&b.l)), (Some(coliseo), Some(coliseo)));
+    let mut y = [0u8; 2];
+    for (i, c) in [&mut a, &mut b].into_iter().enumerate() {
+        c.l = Leido::default();
+        c.enviar(ClientPacket::RequestPositionUpdate).await;
+        c.hasta("la posición", |l| l.p.iter().any(|p| matches!(p, ServerPacket::PosUpdate { .. }))).await;
+        for p in &c.l.p {
+            if let ServerPacket::PosUpdate { y: v, .. } = p {
+                y[i] = *v;
+            }
+        }
+    }
+    assert_eq!(y[0].abs_diff(y[1]), 1, "{y:?}");
+    // 1 = norte, 3 = sur.
+    let (mira_a, mira_b) = if y[0] > y[1] { (1, 3) } else { (3, 1) };
+
+    tokio::time::sleep(std::time::Duration::from_secs(3)).await;
+    a.pelear(&mut b, mira_a).await;
+    let aviso = |ase: &str, vic: &str, monedas: i32, motivo: &str| PaqueteExtra::BattleAviso {
+        asesino: ase.into(),
+        victima: vic.into(),
+        monedas,
+        motivo: motivo.into(),
+    };
+    // 10 de base (la mitad si Betito murió antes de los 15 segundos) y 15 de primera sangre.
+    b.hasta("la muerte", |l| {
+        l.dice("Anita te mató")
+            && [20, 25].iter().any(|n| l.extra.contains(&aviso("Anita", "Betito", *n, "primera sangre")))
+    })
+    .await;
+    a.hasta("la barra", |l| {
+        l.extra.iter().any(|p| matches!(p, PaqueteExtra::BattleBarra { racha: 1, muertes: 1, monedas, .. } if *monedas > 15))
+    })
+    .await;
+    b.l = Leido::default();
+    b.hasta("volver a la base", |l| mapa(l) == Some(base)).await;
+
+    // La revancha: vuelve al Coliseo, al lado de Anita, y la mata.
+    b.l = Leido::default();
+    b.comando("BATALLA").await;
+    b.hasta("el Coliseo", |l| l.dice("Entraste al Coliseo")).await;
+    a.l = Leido::default();
+    b.pelear(&mut a, mira_b).await;
+    // 10 y 5 de venganza (o la mitad de la base si Anita entró hace menos de 15 segundos).
+    let vengado = |l: &Leido| [10, 15].iter().any(|n| l.extra.contains(&aviso("Betito", "Anita", *n, "venganza")));
+    b.hasta("la venganza", vengado).await;
+    a.hasta("la venganza", vengado).await;
+    a.l = Leido::default();
+    a.hasta("volver a la base", |l| mapa(l) == Some(base)).await;
+    // Al apagar se guardan los personajes, con sus monedas.
+    h.shutdown().await;
+    let chr = |n: &str| vb6compat::ini::ProfileFile::load(&save.join("Charfile").join(n));
+    assert!(["10", "15"].contains(&chr("BETITO.chr").get("STATS", "GLD").as_str()));
+    assert!(["20", "25"].contains(&chr("ANITA.chr").get("STATS", "GLD").as_str()));
+    assert_eq!(chr("ANITA.chr").get("BATTLE", "Recibidas"), "1");
+    let csv = std::fs::read(save.join("logs/Battle-Muertes.csv")).unwrap();
+    assert_eq!(vb6compat::encoding::decode_text_file(&csv).lines().count(), 3, "la cabecera y dos muertes");
 }

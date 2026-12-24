@@ -1115,6 +1115,7 @@ impl World {
             let st = &mut self.users[victima as usize].stats;
             st.min_hp = long_to_int(st.min_hp as i32 - dano)?;
         }
+        self.battle_dano(atacante, victima, dano);
         self.subir_skill(victima, skill::TACTICAS)?;
         let f = &self.users[atacante as usize].flags;
         if f.hambre == 0 && f.sed == 0 {
@@ -1587,6 +1588,7 @@ impl World {
                     let st = &mut self.users[vuser as usize].stats;
                     st.min_hp = st.min_hp.checked_sub(d).ok_or(VbError::Overflow)?;
                 }
+                self.battle_dano(ui, vuser, d as i32);
                 let vn = self.users[vuser as usize].name.clone();
                 let un = self.users[ui as usize].name.clone();
                 self.write_console_msg(
@@ -1772,6 +1774,10 @@ impl World {
 
     /// `Desarmar` (Trabajo.bas:1492).
     pub fn desarmar(&mut self, ui: i16, vic: i16) -> VbResult<()> {
+        // D-487: en el battle todos tienen 100 en Combate sin armas, y saldría en 2 de cada 5.
+        if self.en_battle() {
+            return Ok(());
+        }
         let suerte = suerte_desarmar(self.skill_of(ui, skill::ARTES));
         let res = self.rng.random_number(1, suerte);
         if res <= 2 {

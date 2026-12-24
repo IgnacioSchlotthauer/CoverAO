@@ -11,7 +11,10 @@ pub mod base;
 pub mod coliseo;
 pub mod creacion;
 pub mod cuenta;
+pub mod monedas;
+pub mod pagos;
 pub mod permitido;
+pub mod poder;
 
 use crate::world::{GameOptions, World};
 use ao_data::battle::BattleDat;
@@ -56,6 +59,28 @@ pub struct Jugador {
     pub ayudas: Vec<(String, u32)>,
     /// El que le dio el golpe final (`ActStats`), hasta que `UserDie` lo cobra.
     pub mato: Option<String>,
+    /// El último que lo mató y cuándo, para la venganza.
+    pub ultimo_asesino: Option<(String, u32)>,
+    /// Por quiénes cobró hace poco (rendimiento por repetir víctima).
+    pub victimas: Vec<Victima>,
+    /// Lo que sigue se guarda en `[BATTLE]` del charfile. `cargado`: ya se leyó.
+    pub cargado: bool,
+    pub muertes: i32,
+    pub recibidas: i32,
+    pub asistencias: i32,
+    pub racha: i32,
+    pub racha_max: i32,
+    /// Día del battle al que corresponde `monedas_dia`.
+    pub dia: i32,
+    pub monedas_dia: i32,
+}
+
+/// Una muerte o asistencia cobrada.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Victima {
+    pub quien: String,
+    pub cuando: u32,
+    pub asistencia: bool,
 }
 
 /// Un golpe recibido de otro jugador.
@@ -73,6 +98,8 @@ pub struct Battle {
     /// Archivos del mundo (cuentas y charfiles), sólo lectura.
     pub mundo: DataPaths,
     pub jugadores: HashMap<String, Jugador>,
+    /// Día en que ya hubo primera sangre.
+    pub primera_sangre: i32,
 }
 
 /// Opciones del mundo que no van en el battle (PLAN-BATTLEMAP 3.5). `battle.toml` también las
@@ -144,7 +171,9 @@ impl World {
             opciones,
             datos: Arc::new(datos),
             jugadores: HashMap::new(),
+            primera_sangre: 0,
         }));
+        self.battle_leer_primera_sangre();
     }
 
     /// Lo que se sabe del personaje conectado en `ui` (`None` en el mundo).

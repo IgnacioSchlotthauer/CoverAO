@@ -140,18 +140,12 @@ impl World {
             return Ok(());
         }
         let ahora = self.get_tick_count();
-        let inv = &self.users[ui as usize].invent;
-        let puesto: Vec<i16> = inv
-            .slots_activos()
-            .into_iter()
-            .map(|s| inv.object[s as usize - 1])
-            .filter(|o| o.obj_index > 0 && o.equipped == 1)
-            .map(|o| o.obj_index)
-            .collect();
+        let puesto = super::base::equipo_elegido(&self.users[ui as usize].invent);
         let Some(j) = self.battle_jugador(ui) else { return Ok(()) };
         j.por_equipar = puesto;
         j.fantasma = Some(ahora);
         j.protegido = false;
+        self.battle_cobrar(ui);
         let seg = self.battle.as_ref().map_or(0, |b| b.datos.fantasma_seg);
         self.write_console_msg(
             1,
