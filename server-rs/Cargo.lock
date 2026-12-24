@@ -49,6 +49,7 @@ dependencies = [
  "chrono",
  "image",
  "macroquad",
+ "quad-snd",
  "serde",
  "serde_json",
  "toml",

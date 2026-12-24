@@ -11,7 +11,8 @@ fn data_dir() -> PathBuf {
 }
 
 fn mundo() -> World {
-    mundo_con("", "")
+    // Las tablas de muertes del VB6 (los méritos de D-465 se prueban en `alineacion.rs`).
+    mundo_con("", "rangos_faccion_v2 = false")
 }
 
 fn mundo_con(sufijo: &str, compat: &str) -> World {

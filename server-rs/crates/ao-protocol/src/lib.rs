@@ -112,7 +112,9 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 12: entiende `SonidoExt` (sonidos con número de 16 bits, `cliente-editado/WAV`, D-448).
 /// 13: entiende `EstadoNpc` (cuánto le queda paralizada a cada criatura, D-454).
 /// 14: entiende `Intervalos` (cada cuánto puede pegar, lanzar, tirar y tomar pociones, D-457).
-pub const VERSION_CLIENTE_NUEVO: u8 = 14;
+/// 15: modo Battlemap. 16: entiende `InsigniaFaccion` (aura y nombre con brillo de los rangos 9
+/// y 10 de facción, D-465).
+pub const VERSION_CLIENTE_NUEVO: u8 = 16;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

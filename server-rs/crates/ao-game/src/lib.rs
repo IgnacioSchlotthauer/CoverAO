@@ -5,6 +5,7 @@
 pub mod acciones;
 pub mod alineacion;
 pub mod armaduras_faccion;
+pub mod rangos_faccion;
 pub mod ai_npc;
 pub mod areas;
 pub mod arrojadizas;

@@ -131,6 +131,9 @@ impl World {
         match cmd.as_str() {
             "GLOBAL" => self.chat_global(ui, args),
             "FMSG" => self.chat_faccion(ui, args),
+            // D-465: canal y propuestas de los rangos 10 (`rangos_faccion.rs`).
+            "CONSEJO" => self.chat_consejo(ui, args),
+            "PROPONER" => self.proponer_evento(ui, args),
             "MUTEGLOBAL" => self.mute_global(ui, args),
             "ACTIVARGLOBAL" => self.activar_global(ui),
             "TRANSFERIR" => self.transferir_oro(ui, args)?,
@@ -196,7 +199,7 @@ impl World {
     }
 
     /// Chequeos comunes del chat global y de facción. Devuelve el texto limpio.
-    fn puede_chatear(&mut self, ui: i16, texto: &str, intervalo: i32, global: bool) -> Option<String> {
+    pub(crate) fn puede_chatear(&mut self, ui: i16, texto: &str, intervalo: i32, global: bool) -> Option<String> {
         if !self.opts.chat_global {
             self.info(ui, NO_HABILITADO);
             return None;

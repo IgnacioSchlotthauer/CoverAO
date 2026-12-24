@@ -1179,6 +1179,8 @@ impl App {
         self.ping_ms = None;
         self.ping_enviado = None;
         self.son.parar_musica();
+        // Al volver a la pantalla de inicio suena otra vez su música.
+        self.musica_menu = false;
     }
 
     pub fn guardar_config(&mut self) {

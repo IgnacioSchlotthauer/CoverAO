@@ -10430,7 +10430,7 @@ Obj4=1905-1-60
 
 [NPC621]
 Name=Intendente de la Sagrada Orden
-Desc=Vestimos a la Armada de la Sagrada Orden. Las de 1ª Jerarquía son para todo enlistado.
+Desc=Vestimos a la Armada de la Sagrada Orden. La 1ª Jerarquía es para el rango 3 y nivel 40.
 Head=12
 Body=94
 Heading=3
@@ -10441,7 +10441,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=22
+NROITEMS=24
 'Túnica de Clérigo Imperial de 1ª Jerarquía
 Obj1=1544-100
 'Túnica de Clérigo Imperial de 1ª Jerarquía (Bajos)
@@ -10486,11 +10486,13 @@ Obj20=1563-100
 Obj21=1564-100
 'Armadura de Nigromante Imperial de 1ª Jerarquía (Bajos)
 Obj22=1565-100
+Obj23=38-1000
+Obj24=37-1000
 
 
 [NPC622]
 Name=Intendente Mayor de la Sagrada Orden
-Desc=Las armaduras de 2ª Jerarquía son para los soldados de rango 6 o más.
+Desc=Equipo de la Armada por rango: armas desde el 4, 2ª Jerarquía desde el 6, cascos desde el 7 y escudos desde el 8.
 Head=12
 Body=94
 Heading=3
@@ -10501,7 +10503,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=22
+NROITEMS=30
 'Túnica de Clérigo Imperial de 2ª Jerarquía
 Obj1=1566-100
 'Túnica de Clérigo Imperial de 2ª Jerarquía (Bajos)
@@ -10546,11 +10548,27 @@ Obj20=1585-100
 Obj21=1586-100
 'Armadura de Nigromante Imperial de 2ª Jerarquía (Bajos)
 Obj22=1587-100
+'Espada Imperial
+Obj23=979-100
+'Arco de Cazador Imperial
+Obj24=655-100
+'Báculo del Orden (DM +7)
+Obj25=1249-100
+'Daga del Alba Imperial
+Obj26=1962-100
+'Yelmo del Águila Imperial
+Obj27=1963-100
+'Capirote Estrellado Imperial
+Obj28=1964-100
+'Escudo del Águila Imperial
+Obj29=1965-100
+'Rodela Alada Imperial
+Obj30=1966-100
 
 
 [NPC623]
 Name=Intendente del Caos
-Desc=Vestimos a las Fuerzas del Caos. Las de 1ª Jerarquía son para todo enlistado.
+Desc=Vestimos a las Fuerzas del Caos. La 1ª Jerarquía es para el rango 3 y nivel 40.
 Head=12
 Body=94
 Heading=3
@@ -10561,7 +10579,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=22
+NROITEMS=24
 'Túnica de Clérigo del Caos de 1ª Jerarquía
 Obj1=1500-100
 'Túnica de Clérigo del Caos de 1ª Jerarquía (Bajos)
@@ -10606,11 +10624,13 @@ Obj20=1519-100
 Obj21=1520-100
 'Armadura de Nigromante del Caos de 1ª Jerarquía (Bajos)
 Obj22=1521-100
+Obj23=38-1000
+Obj24=37-1000
 
 
 [NPC624]
 Name=Intendente Mayor del Caos
-Desc=Las armaduras de 2ª Jerarquía son para los soldados de rango 6 o más.
+Desc=Equipo del Caos por rango: armas desde el 4, 2ª Jerarquía desde el 6, cascos desde el 7 y escudos desde el 8.
 Head=12
 Body=94
 Heading=3
@@ -10621,7 +10641,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=22
+NROITEMS=30
 'Túnica de Clérigo del Caos de 2ª Jerarquía
 Obj1=1522-100
 'Túnica de Clérigo del Caos de 2ª Jerarquía (Bajos)
@@ -10666,11 +10686,27 @@ Obj20=1541-100
 Obj21=1542-100
 'Armadura de Nigromante del Caos de 2ª Jerarquía (Bajos)
 Obj22=1543-100
+'Espada de Guerrero Abismal
+Obj23=978-100
+'Arco de Cazador Abismal
+Obj24=564-100
+'Báculo de la Destrucción (DM +7)
+Obj25=1250-100
+'Kris Abismal
+Obj26=1967-100
+'Yelmo del Demonio Abismal
+Obj27=1968-100
+'Sombrero de la Calavera Abismal
+Obj28=1969-100
+'Escudo del Demonio Abismal
+Obj29=1970-100
+'Broquel de Alas Abismales
+Obj30=1971-100
 
 
 [NPC625]
 Name=Intendente de la Milicia
-Desc=Vestimos a la Milicia Republicana. Las de 2ª Jerarquía son para el rango 4 o más.
+Desc=Equipo de la Milicia por rango: 1ª Jerarquía desde el 3, armas desde el 4, 2ª Jerarquía desde el 6, cascos desde el 7 y escudos desde el 8.
 Head=12
 Body=94
 Heading=3
@@ -10681,7 +10717,7 @@ TipoItems=3
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=12
+NROITEMS=22
 'Vestimentas de Miliciano de 1ª Jerarquía
 Obj1=1588-100
 'Vestimentas de Miliciano de 1ª Jerarquía (Bajos)
@@ -10706,6 +10742,24 @@ Obj10=1600-100
 Obj11=1601-100
 'Armadura de Asesino Miliciano de 2ª Jerarquía (Bajos)
 Obj12=1602-100
+'Alfanje del Miliciano
+Obj13=1972-100
+'Arco del Montaraz Miliciano
+Obj14=1973-100
+'Cayado de la Milicia (DM +7)
+Obj15=1974-100
+'Puñal del Miliciano
+Obj16=1975-100
+'Capelina del Miliciano
+Obj17=1976-100
+'Sombrero de Plumas Miliciano
+Obj18=1977-100
+'Pavés del Miliciano
+Obj19=1978-100
+'Rodela de Tablas Miliciana
+Obj20=1979-100
+Obj21=38-1000
+Obj22=37-1000
 
 [NPC185]
 ' D-290: guardia de clase (Cazador de la Sagrada Orden)

@@ -529,3 +529,73 @@ Control: `equipamiento::ningun_icono_nuevo_es_recoloreo_de_otro`.
 Los cascos y gorros de los sets (44–53) siguen siendo recoloreos de cascos del cliente: a 16×25
 PixelLab los agrisaba o los deformaba (se probaron 3 métodos). Las armas en la mano cambian dibujo y
 paleta pero no la silueta (miden 2–3 px de ancho).
+
+## Objetos de facción: armas, cascos, gorros y escudos (P-80, P10 de PROPUESTA-FACCIONES)
+
+Ocho piezas por ejército (Armada azul, plata y oro; Caos rojo, negro y hueso; Milicia naranja, cuero y
+acero), cada una con **forma propia**: ninguna es el dibujo de otro ejército en otro color. Las 6 armas
+que ya existían (978, 979, 564, 655, 1249, 1250) cambiaron valores, ícono y dibujo en la mano; las otras 18
+son los objetos 1962–1979. Hoja de muestra: `server-rs/tools/graficos_nuevos/pixellab/faccion/muestra-faccion.png`.
+
+| objeto | nombre | ejército | tipo | rango / nivel | golpe o defensa | ícono | puesto | dibujo de origen |
+|---|---|---|---|---|---|---|---|---|
+| 979 | Espada Imperial | Armada | espada | 4 / 40 | 19–25 | 24643 (19700.bmp) | arma **49** (19728.bmp) | `armada_lote1` 2 |
+| 655 | Arco de Cazador Imperial | Armada | arco | 4 / 40 | 17–24 | 24644 (19701.bmp) | arma **50** (19729.bmp) | `armada_lote1` 14 |
+| 1249 | Báculo del Orden (DM +7) | Armada | báculo | 4 / 40 | 19–23 · DM +7 | 24645 (19702.bmp) | arma **51** (19730.bmp) | `armada_lote1` 19 |
+| 1962 | Daga del Alba Imperial | Armada | daga | 4 / 40 | 12–15 | 24646 (19703.bmp) | arma **52** (19731.bmp) | `mixto_lote2` 0 |
+| 1963 | Yelmo del Águila Imperial | Armada | casco | 7 / 45 | 38–42 | 24647 (19704.bmp) | casco **54** (19724.bmp) | `armada_lote1` 33 |
+| 1964 | Capirote Estrellado Imperial | Armada | gorro | 7 / 45 | 21–24 | 24648 (19705.bmp) | casco **55** (19725.bmp) | `armada_lote1` 41 |
+| 1965 | Escudo del Águila Imperial | Armada | escudo | 8 / 48 | 17–19 | 24649 (19706.bmp) | escudo **50** (19726.bmp) | `armada_lote1` 51 |
+| 1966 | Rodela Alada Imperial | Armada | escudo liviano | 8 / 48 | 10–11 | 24650 (19707.bmp) | escudo **51** (19727.bmp) | `mixto_lote2` 8 |
+| 978 | Espada de Guerrero Abismal | Caos | espada | 4 / 40 | 19–25 | 24651 (19708.bmp) | arma **53** (19736.bmp) | `caos_lote1` 5 |
+| 564 | Arco de Cazador Abismal | Caos | arco | 4 / 40 | 17–24 | 24652 (19709.bmp) | arma **54** (19737.bmp) | `caos_lote1` 11 |
+| 1250 | Báculo de la Destrucción (DM +7) | Caos | báculo | 4 / 40 | 19–23 · DM +7 | 24653 (19710.bmp) | arma **55** (19738.bmp) | `caos_lote1` 16 |
+| 1967 | Kris Abismal | Caos | daga | 4 / 40 | 12–15 | 24654 (19711.bmp) | arma **56** (19739.bmp) | `caos_lote1` 25 |
+| 1968 | Yelmo del Demonio Abismal | Caos | casco | 7 / 45 | 38–42 | 24655 (19712.bmp) | casco **56** (19732.bmp) | `caos_lote1` 33 |
+| 1969 | Sombrero de la Calavera Abismal | Caos | gorro | 7 / 45 | 21–24 | 24656 (19713.bmp) | casco **57** (19733.bmp) | `caos_lote1` 43 |
+| 1970 | Escudo del Demonio Abismal | Caos | escudo | 8 / 48 | 17–19 | 24657 (19714.bmp) | escudo **52** (19734.bmp) | `caos_lote1` 50 |
+| 1971 | Broquel de Alas Abismales | Caos | escudo liviano | 8 / 48 | 10–11 | 24658 (19715.bmp) | escudo **53** (19735.bmp) | `mixto_lote2` 27 |
+| 1972 | Alfanje del Miliciano | Milicia | espada | 4 / 40 | 19–25 | 24659 (19716.bmp) | arma **57** (19744.bmp) | `mixto_lote2` 40 |
+| 1973 | Arco del Montaraz Miliciano | Milicia | arco | 4 / 40 | 17–24 | 24660 (19717.bmp) | arma **58** (19745.bmp) | `milicia_lote1` 9 |
+| 1974 | Cayado de la Milicia (DM +7) | Milicia | báculo | 4 / 40 | 19–23 · DM +7 | 24661 (19718.bmp) | arma **59** (19746.bmp) | `milicia_lote1` 22 |
+| 1975 | Puñal del Miliciano | Milicia | daga | 4 / 40 | 12–15 | 24662 (19719.bmp) | arma **60** (19747.bmp) | `mixto_lote2` 48 |
+| 1976 | Capelina del Miliciano | Milicia | casco | 7 / 45 | 38–42 | 24663 (19720.bmp) | casco **58** (19740.bmp) | `milicia_lote1` 36 |
+| 1977 | Sombrero de Plumas Miliciano | Milicia | gorro | 7 / 45 | 21–24 | 24664 (19721.bmp) | casco **59** (19741.bmp) | `milicia_lote1` 43 |
+| 1978 | Pavés del Miliciano | Milicia | escudo | 8 / 48 | 17–19 | 24665 (19722.bmp) | escudo **54** (19742.bmp) | `mixto_lote2` 37 |
+| 1979 | Rodela de Tablas Miliciana | Milicia | escudo liviano | 8 / 48 | 10–11 | 24666 (19723.bmp) | escudo **55** (19743.bmp) | `milicia_lote1` 59 |
+
+Programas (en `server-rs/tools/graficos_nuevos/`, todos se pueden volver a correr y reemplazan lo suyo):
+
+1. `faccion_pl.py`: los pedidos a PixelLab (sólo hace falta para dibujos nuevos). Salidas, semillas y costo
+   en `pixellab/faccion/`.
+2. `faccion.py`: elige los dibujos, arma los íconos, los cascos, gorros y escudos en 4 direcciones y las
+   armas en la mano, y los registra en `cliente-editado/` (líneas marcadas `(P-80)`). No llama a la API.
+3. `faccion_objetos.py`: escribe `obj.dat` y las listas de los intendentes 622, 624 y 625 de `NPCs.dat`.
+4. `faccion_muestra.py SALIDA.png`: la hoja de muestra, leyendo lo ya registrado.
+
+Números: gráficos 24643–24999 y 16927–17049 (huecos del cliente), archivos 19700–19747.bmp, cascos 54–59,
+escudos 50–55, armas 49–60. Ojo: `iconos_unicos.py` numera desde el último usado entre 24500 y 27793, que
+ahora es el 24999, y del 25000 en adelante hay números del cliente: antes de volver a usarlo hay que
+cambiarle el rango (`GRH_DESDE`).
+
+Cómo se hizo, por si sirve para la próxima:
+
+- **PixelLab v2 rinde mucho más que bitforge v1** para piezas chicas: `/generate-with-style-v2` (íconos, con
+  4 íconos del juego como estilo) y `/generate-image-v2` (vistas puestas, con el ícono elegido como
+  referencia) cuestan 10 generaciones por pedido y devuelven **64 dibujos** de hasta 32×32. Se pide una hoja
+  por ejército describiendo las 8 filas y se elige a mano: no respeta bien el orden de filas y columnas.
+  Trabajan en segundo plano (60–100 s). Total: 110 generaciones de 350 permitidas (quedaban 1396 del mes);
+  10 fueron de un pedido que se cortó y hubo que repetir.
+- **Cascos y gorros puestos**: PixelLab dibuja bien las 4 vistas a 24×24 (a 16×25 con bitforge salían grises,
+  ver D-447). El cliente centra el casco en la cabeza y apoya la última fila en el cuello, así que cualquier
+  tamaño sirve; van en cuadros de 24×32 y los gorros llevan 8–9 filas vacías abajo para quedar en la frente.
+- **Escudos**: de frente y de costado, la cara; hacia el este, el dorso de madera detrás del cuerpo; de
+  espaldas asoman **sólo 5 columnas** al costado (el arreglo de D-458: nunca tapan la espalda). La posición en
+  cada cuadro es la del escudo 23 del cliente (Escudo Mediano).
+- **Armas en la mano**: el dibujo del ícono se gira hasta el eje del arma del cliente en cada cuadro (la mano
+  y el balanceo son los originales: espada 1, daga 8, báculo 23), con guarda, hoja y cabeza propias. Donde el
+  cuerpo la tapa se usa la silueta original con los colores de la hoja. Los arcos son la **excepción**: en el
+  juego son un trazo de 1–2 píxeles, así que conservan la silueta del arco 7 y cada tramo toma los colores del
+  mismo tramo del ícono (puntas, palas y empuñadura).
+- Los íconos del Caos se aclararon 40 %: como venían no se leían en la casilla negra del inventario. A la
+  cuerda del arco de la Milicia, que venía negra, se le puso color de cuerda.

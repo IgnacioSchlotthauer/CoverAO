@@ -15,3 +15,15 @@
 46=27954,27955,27956,27957 ; Báculo Abisal
 47=27980,27981,27982,27983 ; Arco Abisal
 48=28006,28007,28008,28009 ; Daga Abisal
+49=24719,24725,24732,24738 ; Espada Imperial (P-80)
+50=24745,24751,24758,24764 ; Arco de Cazador Imperial (P-80)
+51=24771,24777,24784,24790 ; Báculo del Orden (P-80)
+52=24796,24802,24809,24815 ; Daga del Alba Imperial (P-80)
+53=24872,24878,24885,24891 ; Espada de Guerrero Abismal (P-80)
+54=24898,24904,24911,24917 ; Arco de Cazador Abismal (P-80)
+55=24924,24930,24937,24943 ; Báculo de la Destrucción (P-80)
+56=24949,24955,24962,24968 ; Kris Abismal (P-80)
+57=16953,16959,16966,16972 ; Alfanje del Miliciano (P-80)
+58=16979,16985,16992,16998 ; Arco del Montaraz Miliciano (P-80)
+59=17005,17011,17018,17024 ; Cayado de la Milicia (P-80)
+60=17030,17036,17043,17049 ; Puñal del Miliciano (P-80)

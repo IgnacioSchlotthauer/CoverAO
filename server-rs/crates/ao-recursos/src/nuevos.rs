@@ -455,7 +455,7 @@ pub fn leer_lista_ind_con(texto: &str, lista: &str, ancho: usize, graficos: usiz
 
 /// Agrega registros al final de un `.ind` de cuerpos o cascos (cabecera de 263 bytes, cantidad
 /// `Integer` y registros de `ancho` Integers). Los números tienen que seguir al último sin
-/// huecos.
+/// huecos; uno que ya existe reemplaza ese registro (D-466: cuerpos originales mal recortados).
 pub fn agregar_ind(b: &[u8], ancho: usize, nuevos: &[IndNuevo]) -> Result<Vec<u8>, String> {
     let n = i16_en(b, 263).ok_or("el .ind no tiene cabecera")?.max(0) as usize;
     let fin = 265 + n * ancho * 2;
@@ -465,6 +465,13 @@ pub fn agregar_ind(b: &[u8], ancho: usize, nuevos: &[IndNuevo]) -> Result<Vec<u8
     let mut out = b[..fin].to_vec();
     let mut siguiente = n as i32 + 1;
     for r in nuevos {
+        if (1..=n as i32).contains(&r.num) {
+            let i = 265 + (r.num as usize - 1) * ancho * 2;
+            for (k, x) in r.valores.iter().enumerate() {
+                out[i + k * 2..i + k * 2 + 2].copy_from_slice(&x.to_le_bytes());
+            }
+            continue;
+        }
         if r.num != siguiente {
             return Err(format!(
                 "el número {} ({}) no sigue al último del cliente ({}); tiene que ser {siguiente}",
@@ -636,6 +643,11 @@ mod tests {
         assert_eq!(cs[3].cabeza_y, -38);
         let hueco = leer_lista_ind("4=12,12,12,12,0,-38", LISTA_CUERPOS, 6).unwrap();
         assert!(agregar_ind(&pj, 6, &hueco).is_err(), "sin huecos");
+        // Uno que ya existe reemplaza al original y no cambia los demás (D-466).
+        let c = leer_lista_ind("3=12,12,12,12,0,-38\n2=10,11,10,11,0,-40", LISTA_CUERPOS, 6).unwrap();
+        let cs = crate::indices::leer_cuerpos(&agregar_ind(&pj, 6, &c).unwrap());
+        assert_eq!(cs.len(), 4);
+        assert_eq!((cs[1].caminar, cs[2].caminar, cs[3].caminar), ([257; 4], [10, 11, 10, 11], [12; 4]));
         assert!(leer_lista_ind("3=12,12,12", LISTA_CASCOS, 4).is_err());
     }
 

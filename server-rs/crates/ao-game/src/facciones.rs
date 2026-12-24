@@ -184,7 +184,15 @@ impl World {
         if nivel > self.users[ui as usize].stats.elv {
             return Entrega::FaltaNivel(nivel);
         }
-        self.dar_ropa(ui, oi);
+        if self.opts.rangos_faccion_v2 {
+            // D-465: con el inventario lleno queda pendiente (el VB6 la tira al piso).
+            if !self.meter_item_en_inventario(ui, Obj { obj_index: oi, amount: 1 }) {
+                self.info(ui, "No tenés lugar para tu armadura: hacé espacio y volvé a pedir tu /RECOMPENSA.");
+                return Entrega::Dada;
+            }
+        } else {
+            self.dar_ropa(ui, oi);
+        }
         let j = if segunda { "2ª" } else { "1ª" };
         self.info(ui, &format!("Recibiste tu armadura de {j} Jerarquía."));
         Entrega::Dada
@@ -196,9 +204,14 @@ impl World {
     /// nivel 43; si no, la de 1.ª desde el nivel 40. Las muertes son las de enlistarse (1.ª) y
     /// las de los rangos (2.ª). Sin el nivel no se entrega (no se carga una armadura que no se
     /// puede vestir): se avisa y se entrega en la próxima `/RECOMPENSA`.
-    fn entregar_ropa_pendiente(&mut self, ui: i16, e: Ejercito) {
+    /// D-465: con `rangos_faccion_v2`, la de 1.ª desde el rango 3 y la de 2.ª desde el 6.
+    pub(crate) fn entregar_ropa_pendiente(&mut self, ui: i16, e: Ejercito) {
         let mut aviso = Vec::new();
-        if self.users[ui as usize].faccion.rango >= e.rango_segunda() {
+        let rango = self.users[ui as usize].faccion.rango;
+        if rango < self.rango_de_jerarquia(e, 1) {
+            return;
+        }
+        if rango >= self.rango_de_jerarquia(e, 2) {
             match self.entregar_ropa(ui, e, true) {
                 Entrega::FaltaNivel(n) => aviso.push(format!(
                     "Tu armadura de 2ª Jerarquía te espera: volvé a pedir tu recompensa (/RECOMPENSA) cuando llegues a nivel {n}."
@@ -223,6 +236,10 @@ impl World {
         if !self.opts.corregir_facciones {
             self.dar_ropa(ui, ropa_vb6);
             return true;
+        }
+        if self.opts.rangos_faccion_v2 {
+            // D-465: la de 1.ª es del rango 3.
+            return false;
         }
         match self.entregar_ropa(ui, e, false) {
             Entrega::FaltaNivel(n) => {
@@ -434,6 +451,7 @@ impl World {
             }
         }
         self.enviar_char_status(ui);
+        self.empezar_carrera(ui, Ejercito::Caos);
         let (clase, raza) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
         let ropa = self.ropa_clase(1500, clase, raza);
         if self.ropa_al_enlistarse(ui, Ejercito::Caos, ropa) {
@@ -523,6 +541,7 @@ impl World {
             f.rango = 1;
         }
         self.enviar_char_status(ui);
+        self.empezar_carrera(ui, Ejercito::Milicia);
         let raza = self.users[ui as usize].raza;
         // D-097: 1587 es "Armadura de Nigromante Imperial (Bajos)" (`Real=1`); la de la
         // Milicia para enanos y gnomos es 1589.
@@ -613,6 +632,7 @@ impl World {
             f.rango = 1;
         }
         self.enviar_char_status(ui);
+        self.empezar_carrera(ui, Ejercito::Armada);
         let (clase, raza) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
         let ropa = self.ropa_clase(1544, clase, raza);
         if self.ropa_al_enlistarse(ui, Ejercito::Armada, ropa) {
@@ -786,12 +806,35 @@ impl World {
 
     /// `HandleEnlist` (Protocol.bas:5195).
     pub fn handle_enlist(&mut self, ui: i16) -> VbResult<()> {
-        match self.validar_noble(ui, "Debes acercarte más.")? {
+        let noble = self.validar_noble(ui, "Debes acercarte más.")?;
+        let veto = self.dias_de_veto(ui);
+        if noble.is_some_and(|f| f != 0) && veto > 0 {
+            let dias = if veto == 1 { "1 día".to_string() } else { format!("{veto} días") };
+            self.noble_dice(ui, &format!("Fuiste expulsado por atacar a los tuyos. Volvé en {dias}."));
+            return Ok(());
+        }
+        match noble {
             Some(1) => self.enlistar_armada_real(ui),
             Some(3) => self.enlistar_caos(ui),
             Some(2) => self.enlistar_milicia(ui),
             _ => Ok(()),
         }
+    }
+
+    /// D-465: el ejército del noble de facción `fac`, si `ui` es de los suyos; si no, el noble se
+    /// lo dice (los textos del VB6).
+    fn ejercito_del_noble(&mut self, ui: i16, fac: u8) -> Option<Ejercito> {
+        let (e, no) = match fac {
+            1 => (Ejercito::Armada, "No perteneces a las tropas reales!!!"),
+            2 => (Ejercito::Milicia, "No perteneces a la tropas milicianas!!!"),
+            3 => (Ejercito::Caos, "No perteneces a la legión oscura!!!"),
+            _ => return None,
+        };
+        if self.ejercito_de(ui) == Some(e) {
+            return Some(e);
+        }
+        self.noble_dice(ui, no);
+        None
     }
 
     /// `HandleInformation` (Protocol.bas:5234). Ojo: sólo distingue facción 0
@@ -800,6 +843,14 @@ impl World {
         let Some(fac) = self.validar_noble(ui, "Estás demasiado lejos.")? else {
             return Ok(());
         };
+        if self.opts.rangos_faccion_v2 {
+            if let Some(e) = self.ejercito_del_noble(ui, fac) {
+                let s = self.informacion_rango(ui, e);
+                self.noble_dice(ui, &s);
+                self.info(ui, &s);
+            }
+            return Ok(());
+        }
         let f = &self.users[ui as usize].faccion;
         if fac == 0 {
             if f.armada_real == 0 {
@@ -822,6 +873,14 @@ impl World {
         let Some(fac) = self.validar_noble(ui, "Estás demasiado lejos.")? else {
             return Ok(());
         };
+        if self.opts.rangos_faccion_v2 {
+            if let Some(e) = self.ejercito_del_noble(ui, fac) {
+                let s = self.recompensa_rango(ui, e)?;
+                self.noble_dice(ui, &s);
+                self.info(ui, &s);
+            }
+            return Ok(());
+        }
         let f = self.users[ui as usize].faccion;
         match fac {
             1 => {

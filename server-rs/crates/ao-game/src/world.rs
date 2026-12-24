@@ -128,6 +128,9 @@ pub struct GameOptions {
     /// Con un arma de dos manos (`DosManos=1` en `obj.dat`) sólo se lleva un escudo para dos
     /// manos (D-464), como en CoverAO V0.9.
     pub armas_dos_manos: bool,
+    /// Rangos de facción con méritos, nivel y días de servicio, iguales para los tres ejércitos,
+    /// con recompensas (D-465, `rangos_faccion.rs`). El VB6 compara las muertes de toda la vida.
+    pub rangos_faccion_v2: bool,
     /// Los piratas sólo venden y aceptan pasajes a ciudades de la facción del usuario o
     /// neutrales (D-463).
     pub pasajes_faccion: bool,
@@ -564,6 +567,7 @@ impl Default for GameOptions {
             comerciantes_faccion: false,
             pasajes_faccion: false,
             armas_dos_manos: false,
+            rangos_faccion_v2: false,
             hogar_por_faccion: false,
             contrasena_respeta_mayusculas: false,
             desembarcar_en_costa: false,

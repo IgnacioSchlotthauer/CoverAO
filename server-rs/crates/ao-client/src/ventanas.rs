@@ -1976,7 +1976,7 @@ impl App {
                 self.ui.casilla(
                     x,
                     y,
-                    "Música (si están los archivos en la carpeta Musica)",
+                    "Música de fondo",
                     &mut c.musica,
                 );
                 y += 26.0;

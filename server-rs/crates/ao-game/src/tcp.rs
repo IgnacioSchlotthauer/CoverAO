@@ -128,6 +128,7 @@ pub fn user_to_charfile(u: &User) -> CharFile {
             caos_matados: f.caos_matados,
             rango: f.rango,
         },
+        carrera: u.carrera.clone(),
         atributos: u.stats.user_atributos,
         skills: u.stats.user_skills,
         email: u.email.clone(),
@@ -216,6 +217,13 @@ impl World {
         f.renegados_matados = c.faccion.renegados_matados;
         f.republicanos_matados = c.faccion.republicanos_matados;
         f.rango = c.faccion.rango;
+        // R-011: el VB6 no lee los soldados matados (y los pisa con 0 al guardar). D-465.
+        if self.opts.rangos_faccion_v2 {
+            f.caos_matados = c.faccion.caos_matados;
+            f.armada_matados = c.faccion.armada_matados;
+            f.milicianos_matados = c.faccion.milicianos_matados;
+        }
+        u.carrera = c.carrera.clone();
         u.flags.muerto = c.muerto;
         u.flags.escondido = c.escondido;
         u.flags.hambre = c.hambre;
@@ -851,6 +859,8 @@ impl World {
         self.inventario_al_entrar(ui);
         // D-464: un arma de dos manos con un escudo común.
         let sin_escudo = self.revisar_dos_manos_al_entrar(ui)?;
+        // D-465: los soldados de antes de los rangos con méritos conservan el suyo.
+        let aviso_rangos = self.carrera_al_entrar(ui);
         if !self.validate_chr(ui) {
             self.write_error_msg(ui, "Error en el personaje.");
             self.close_socket(ui, true);
@@ -968,6 +978,9 @@ impl World {
         self.write_update_user_stats(ui)?;
         self.write_update_hunger_and_thirst(ui)?;
         self.send_motd(ui);
+        if let Some(m) = aviso_rangos {
+            self.info(ui, &m);
+        }
         if sin_escudo {
             self.write_console_msg(
                 1,
@@ -1712,6 +1725,7 @@ impl World {
         f.ciudadanos_matados = 0;
         f.renegados_matados = 0;
         f.republicanos_matados = 0;
+        self.users[ui as usize].carrera = Default::default();
     }
 
     /// `ResetUserSlot` (TCP.bas:1468).

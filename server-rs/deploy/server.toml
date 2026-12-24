@@ -45,6 +45,7 @@ sacerdotes_faccion = true        # el sacerdote de una ciudad de facción no res
 comerciantes_faccion = true      # los comerciantes y la veterinaria de una ciudad de facción no atienden a sus enemigos (D-463)
 pasajes_faccion = true           # los piratas sólo llevan a ciudades de tu facción o neutrales; Orac, sólo el Caos (D-463)
 armas_dos_manos = true           # con un arma de dos manos (arcos, ballestas, lanzas, Matadragones) sólo se lleva un escudo para dos manos (D-464)
+rangos_faccion_v2 = true         # 10 rangos por ejército con méritos, nivel y días de servicio, y recompensas (D-465); false = muertes de toda la vida, como el VB6
 hogar_por_faccion = true         # hogar de una ciudad enemiga: la runa lleva a Rinkel (renegado), Nix (Sagrada Orden), Illiandor (Milicia) u Orac (Caos) (D-089)
 alineacion = true                # alineación de Imperium/CoverAO V0.9: nacer ciudadano/republicano según el hogar, contar todas las muertes, perdón por 100.000 de oro, /RETIRAR a renegado, no atacar al propio bando, requisitos de V0.9 para enlistarse (D-094)
 arenas_duelo = true              # /DUELO y /DEATH en salas propias y no en Ullathorpe; se entra desde cualquier zona segura (D-095)

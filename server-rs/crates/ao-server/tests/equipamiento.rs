@@ -595,7 +595,8 @@ fn el_equipo_de_la_progresion_lenta_se_compra_o_se_fabrica() {
     let mut mal = Vec::new();
     let mut n = 0;
     for (i, o) in objetos(&w).filter(|(i, _)| *i >= 1615) {
-        if !matches!(o.obj_type, ot::OT_WEAPON | ot::OT_ARMADURA | ot::OT_FLECHAS) {
+        // Lo de facción (D-465) se gana con el rango.
+        if !matches!(o.obj_type, ot::OT_WEAPON | ot::OT_ARMADURA | ot::OT_FLECHAS) || faccion(o) {
             continue;
         }
         n += 1;

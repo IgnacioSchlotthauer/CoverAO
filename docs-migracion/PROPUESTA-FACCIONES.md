@@ -1,7 +1,6 @@
 # Propuesta: rangos de facción (P-80 / P-42)
 
-Estado: **propuesta para revisar**. No se cambió nada del juego; se aplica sólo cuando el dueño la apruebe
-(con los ajustes que quiera).
+Estado: **aplicada el 24/12/2026** con las opciones recomendadas (★): ver D-465 en `MIGRATION_LOG.md`.
 
 Lo que pidió el dueño:
 

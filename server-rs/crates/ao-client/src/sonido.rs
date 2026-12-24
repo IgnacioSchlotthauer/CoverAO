@@ -9,6 +9,7 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 use macroquad::audio::{self, PlaySoundParams, Sound};
 
+use crate::musica::{self, Motor, Pistas};
 use crate::registro;
 
 /// Se pone en `true` si el hilo de audio se cayó (por ejemplo, una PC sin placa de sonido o sin
@@ -41,6 +42,7 @@ fn cargar_seguro(bytes: &[u8]) -> Option<Sound> {
 }
 
 /// Duración en segundos de un `.wav` PCM (chunks `fmt ` y `data`). `None` si no se entiende.
+#[cfg(test)]
 pub fn duracion_wav(b: &[u8]) -> Option<f64> {
     if b.len() < 12 || &b[0..4] != b"RIFF" || &b[8..12] != b"WAVE" {
         return None;
@@ -66,9 +68,13 @@ pub fn duracion_wav(b: &[u8]) -> Option<f64> {
     None
 }
 
-/// Sonidos continuos: si ya están sonando no se vuelven a disparar (si no, se apilan y aturden).
-/// 50 = `SND_NAVEGANDO`, que el cliente pide en cada paso del barco (`DoPasosFx`).
-const CONTINUOS: &[&str] = &["50"];
+/// 50 = `SND_NAVEGANDO`, que el cliente pide en cada paso del barco (`DoPasosFx`). El `50.wav` de
+/// los recursos es un oleaje de 7,6 s: aturdía y seguía sonando después de bajar de la barca. Acá
+/// es un golpe de remo de medio segundo, bajo y espaciado (P-104).
+const NAVEGANDO: &str = "50";
+/// Segundos entre dos golpes de remo y su volumen respecto del resto de los efectos.
+const REMO_CADA: f64 = 1.5;
+const REMO_VOLUMEN: f32 = 0.8;
 
 /// Sonidos que el cliente trae adentro y usa en lugar del archivo de `Recursos/WAV`.
 ///
@@ -79,6 +85,7 @@ const CONTINUOS: &[&str] = &["50"];
 fn incorporado(nombre: &str) -> Option<&'static [u8]> {
     match nombre {
         "14" => Some(include_bytes!("../assets/sonidos/pescar.wav")),
+        NAVEGANDO => Some(include_bytes!("../assets/sonidos/remo.wav")),
         _ => None,
     }
 }
@@ -95,11 +102,16 @@ pub struct Sonido {
     /// Ruido del barco (`SND_NAVEGANDO`); ver [`crate::config::Sonido::navegacion`].
     pub navegacion: bool,
     cache: HashMap<String, Option<Sound>>,
-    duraciones: HashMap<String, f64>,
     ultimo_inicio: HashMap<String, f64>,
     pendientes: Vec<(String, f32, bool)>,
-    musica_actual: Option<(i32, Sound)>,
-    musica_pedida: Option<i32>,
+    pistas: Pistas,
+    /// La pista que tiene que sonar (`None` = silencio).
+    musica_pedida: Option<String>,
+    /// Su archivo (`None` si no está), buscado una sola vez por pista.
+    musica_archivo: Option<(String, Option<PathBuf>)>,
+    motor: Option<Motor>,
+    /// Mapa recién cargado: el `PlayMidi` que sigue es el suyo (los demás son de `/FORCEMIDI`).
+    musica_mapa: Option<i32>,
     /// Sonidos ambientales en bucle que están sonando (lluvia, fogata) y los que se pidieron
     /// en este cuadro, con su volumen (ver [`Sonido::ambiente`]).
     bucles: HashMap<String, Sound>,
@@ -137,11 +149,13 @@ impl Sonido {
             volumen_musica: cfg.volumen_musica.min(100) as f32 / 100.0,
             navegacion: cfg.navegacion,
             cache: HashMap::new(),
-            duraciones: HashMap::new(),
             ultimo_inicio: HashMap::new(),
             pendientes: Vec::new(),
-            musica_actual: None,
+            pistas: Pistas::cargar(dir),
             musica_pedida: None,
+            musica_archivo: None,
+            motor: None,
+            musica_mapa: None,
             bucles: HashMap::new(),
             bucles_pedidos: Vec::new(),
             roto: false,
@@ -169,7 +183,7 @@ impl Sonido {
 
     /// Pide reproducir `Recursos/WAV/<nombre>.wav`.
     pub fn wav_nombre(&mut self, nombre: &str, distancia: i32) {
-        if !self.efectos || self.roto || (!self.navegacion && nombre == "50") {
+        if !self.efectos || self.roto || (!self.navegacion && nombre == NAVEGANDO) {
             return;
         }
         let vol = if distancia > 14 {
@@ -180,6 +194,7 @@ impl Sonido {
         if vol <= 0.0 {
             return;
         }
+        let vol = if nombre == NAVEGANDO { vol * REMO_VOLUMEN } else { vol };
         if self.pendientes.len() < 16 {
             self.pendientes.push((nombre.to_string(), vol, false));
         }
@@ -192,50 +207,40 @@ impl Sonido {
         self.bucles_pedidos = pedidos;
     }
 
-    /// Pide la música `n` (0 = silencio).
+    /// Se cargó un mapa: la próxima música que mande el servidor es la de ese mapa.
+    pub fn mapa_nuevo(&mut self, mapa: i32) {
+        self.musica_mapa = Some(mapa);
+    }
+
+    /// Pide la música `n` del servidor (0 = silencio, salvo que el mapa tenga pista propia).
     pub fn pedir_musica(&mut self, n: i32) {
-        self.musica_pedida = Some(n);
+        self.musica_pedida = self.pistas.de(n, self.musica_mapa.take());
+    }
+
+    /// Música de la pantalla de inicio.
+    pub fn musica_inicio(&mut self) {
+        self.musica_pedida = Some(self.pistas.de_inicio());
+    }
+
+    /// Corta el remo al bajar de la barca.
+    pub fn dejar_de_navegar(&mut self) {
+        self.pendientes.retain(|(n, ..)| n != NAVEGANDO);
+        if let Some(Some(s)) = self.cache.get(NAVEGANDO) {
+            audio::stop_sound(s);
+        }
     }
 
     pub fn aplicar_config(&mut self, cfg: &crate::config::Sonido) {
         self.efectos = cfg.efectos;
         self.navegacion = cfg.navegacion;
         self.volumen_efectos = cfg.volumen_efectos.min(100) as f32 / 100.0;
-        let cambia = self.musica != cfg.musica;
         self.musica = cfg.musica;
         self.volumen_musica = cfg.volumen_musica.min(100) as f32 / 100.0;
-        if let Some((_, s)) = &self.musica_actual {
-            audio::set_sound_volume(
-                s,
-                if self.musica {
-                    self.volumen_musica
-                } else {
-                    0.0
-                },
-            );
-        }
-        if cambia && self.musica {
-            if let Some((n, _)) = self.musica_actual.take() {
-                self.musica_pedida = Some(n);
-            }
-        }
     }
 
     fn ruta_wav(&self, nombre: &str) -> Option<PathBuf> {
         let p = ao_recursos::buscar(&self.dir, &format!("Recursos/WAV/{nombre}.wav"));
         p.is_file().then_some(p)
-    }
-
-    fn ruta_musica(&self, n: i32) -> Option<PathBuf> {
-        for ext in ["ogg", "wav"] {
-            for carpeta in ["Musica", "Recursos/Musica", "Recursos/MP3"] {
-                let p = ao_recursos::buscar(&self.dir, &format!("{carpeta}/{n}.{ext}"));
-                if p.is_file() {
-                    return Some(p);
-                }
-            }
-        }
-        None
     }
 
     fn cargar(&mut self, nombre: &str, ruta: Option<PathBuf>) -> Option<Sound> {
@@ -248,9 +253,6 @@ impl Sonido {
         };
         let s = match bytes {
             Some(bytes) => {
-                if let Some(d) = duracion_wav(&bytes) {
-                    self.duraciones.insert(nombre.to_string(), d);
-                }
                 let s = cargar_seguro(&bytes);
                 if s.is_none() {
                     registro::error(&format!("no se pudo cargar el sonido {nombre} (archivo dañado o formato no soportado)"));
@@ -271,6 +273,7 @@ impl Sonido {
         if !self.roto && AUDIO_ROTO.load(Ordering::Relaxed) {
             self.roto = true;
             self.parar_musica();
+            self.motor = None;
         }
         if self.roto {
             self.pendientes.clear();
@@ -296,27 +299,24 @@ impl Sonido {
                 self.ultimo_inicio.insert(nombre, ahora);
             }
         }
-        if let Some(n) = self.musica_pedida.take() {
-            if self.musica_actual.as_ref().map(|(m, _)| *m) != Some(n) {
-                if let Some((_, s)) = self.musica_actual.take() {
-                    audio::stop_sound(&s);
-                }
-                if n > 0 && self.musica {
-                    if let Some(ruta) = self.ruta_musica(n) {
-                        let clave = format!("musica-{n}");
-                        if let Some(s) = self.cargar(&clave, Some(ruta)) {
-                            audio::play_sound(
-                                &s,
-                                PlaySoundParams {
-                                    looped: true,
-                                    volume: self.volumen_musica,
-                                },
-                            );
-                            self.musica_actual = Some((n, s));
-                        }
-                    }
-                }
+        self.atender_musica();
+    }
+
+    /// Le dice al hilo de la música qué tiene que sonar (cambia de pista con un fundido; si el
+    /// mapa nuevo tiene la misma, sigue sin cortarse).
+    fn atender_musica(&mut self) {
+        let mut pista = None;
+        if let Some(p) = self.musica_pedida.as_ref().filter(|_| self.musica) {
+            if self.musica_archivo.as_ref().map(|(n, _)| n) != Some(p) {
+                self.musica_archivo = Some((p.clone(), musica::ruta(&self.dir, p)));
             }
+            pista = self.musica_archivo.clone().and_then(|(p, r)| Some((p, r?)));
+        }
+        if pista.is_some() && self.motor.is_none() {
+            self.motor = Some(Motor::nuevo());
+        }
+        if let Some(m) = &mut self.motor {
+            m.sonar(pista, self.volumen_musica);
         }
     }
 
@@ -365,25 +365,19 @@ impl Sonido {
         }
     }
 
-    /// Evita que un efecto se apile consigo mismo: los continuos (el agua del barco) no se
-    /// relanzan mientras suenan y ninguno arranca dos veces en menos de 80 ms.
+    /// Evita que un efecto se apile consigo mismo: ninguno arranca dos veces en menos de 80 ms y
+    /// el remo va espaciado.
     fn puede_sonar(&self, nombre: &str, ahora: f64) -> bool {
         let Some(&t) = self.ultimo_inicio.get(nombre) else {
             return true;
         };
-        let pasado = ahora - t;
-        if CONTINUOS.contains(&nombre) {
-            let dur = self.duraciones.get(nombre).copied().unwrap_or(1.0);
-            return pasado >= dur * 0.95;
-        }
-        pasado >= SEPARACION_MINIMA
+        ahora - t >= if nombre == NAVEGANDO { REMO_CADA } else { SEPARACION_MINIMA }
     }
 
     /// Para la música y los sonidos ambientales (al desconectar).
     pub fn parar_musica(&mut self) {
-        if let Some((_, s)) = self.musica_actual.take() {
-            audio::stop_sound(&s);
-        }
+        self.musica_pedida = None;
+        self.musica_mapa = None;
         self.bucles_pedidos.clear();
         for (_, s) in self.bucles.drain() {
             audio::stop_sound(&s);
@@ -439,6 +433,14 @@ mod tests {
         let d = duracion_wav(b).expect("PCM");
         assert!((1.0..1.3).contains(&d), "{d}");
         assert!(incorporado("13").is_none());
+    }
+
+    /// P-104: el remo es corto (el `50.wav` de los recursos dura 7,6 s y seguía sonando al bajar
+    /// de la barca) y no llega a taparse con el siguiente.
+    #[test]
+    fn sonido_de_navegar_incorporado() {
+        let d = duracion_wav(incorporado("50").expect("50 viene incorporado")).expect("PCM");
+        assert!((0.3..0.8).contains(&d) && d < super::REMO_CADA, "{d}");
     }
 
     #[test]

@@ -150,8 +150,12 @@ impl Graficos {
             for r in regs {
                 let v = &r.valores;
                 if ancho == 6 {
-                    if r.num as usize == cuerpos.len() {
-                        cuerpos.push(Cuerpo { caminar: [v[0], v[1], v[2], v[3]], cabeza_x: v[4], cabeza_y: v[5] });
+                    let c = Cuerpo { caminar: [v[0], v[1], v[2], v[3]], cabeza_x: v[4], cabeza_y: v[5] };
+                    let n = r.num as usize;
+                    if n < cuerpos.len() {
+                        cuerpos[n] = c; // reemplaza el original (D-466)
+                    } else if n == cuerpos.len() {
+                        cuerpos.push(c);
                     }
                 } else if r.num as usize == cascos.len() {
                     cascos.push([v[0], v[1], v[2], v[3]]);

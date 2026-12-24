@@ -44,6 +44,75 @@ pub struct Faccion {
     pub rango: u8,
 }
 
+/// D-465: la carrera en el ejército (claves nuevas de `[FACCIONES]`; el VB6 las ignora).
+/// Sin ejército ni historia es [`Default`] y no se escribe nada.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CarreraFaccion {
+    /// Enemigos derrotados que cuentan, desde que se enlistó (`Meritos`).
+    pub meritos: i32,
+    /// Cuándo se enlistó, en segundos Unix (`Enlistado`); 0 = sin ejército o de antes de D-465.
+    pub enlistado: i64,
+    /// Rango más alto que alcanzó en su vida (`RangoMaximo`).
+    pub rango_max: u8,
+    /// Méritos que tenía al irse (`MeritosPrevios`) y de qué ejército (`EjercitoPrevio`:
+    /// 1 Armada, 2 Milicia, 3 Caos).
+    pub meritos_previos: i32,
+    pub ejercito_previo: u8,
+    /// Veces que lo expulsaron (`Expulsiones`) y hasta cuándo no puede volver a enlistarse, en
+    /// segundos Unix (`VetadoHasta`).
+    pub expulsiones: u8,
+    pub vetado_hasta: i64,
+    /// Última propuesta de evento al staff, en segundos Unix (`UltimaPropuesta`, rango 10).
+    pub ultima_propuesta: i64,
+    /// Víctimas que ya dieron un mérito hace poco: nombre en mayúsculas y segundos Unix
+    /// (`VictimasRecientes=NOMBRE:123,OTRO:456`).
+    pub victimas: Vec<(String, i64)>,
+}
+
+impl CarreraFaccion {
+    fn leer(f: &IniReader) -> Self {
+        let n = |k: &str| f.get_value("FACCIONES", k).trim().parse::<i64>().unwrap_or(0).max(0);
+        let byte = |k: &str| n(k).min(u8::MAX as i64) as u8;
+        let largo = |k: &str| n(k).min(i32::MAX as i64) as i32;
+        CarreraFaccion {
+            meritos: largo("Meritos"),
+            enlistado: n("Enlistado"),
+            rango_max: byte("RangoMaximo"),
+            meritos_previos: largo("MeritosPrevios"),
+            ejercito_previo: byte("EjercitoPrevio"),
+            expulsiones: byte("Expulsiones"),
+            vetado_hasta: n("VetadoHasta"),
+            ultima_propuesta: n("UltimaPropuesta"),
+            victimas: f
+                .get_value("FACCIONES", "VictimasRecientes")
+                .split(',')
+                .filter_map(|v| {
+                    let (nombre, t) = v.trim().rsplit_once(':')?;
+                    Some((nombre.to_string(), t.parse().ok()?))
+                })
+                .collect(),
+        }
+    }
+
+    /// Escribe las claves (o las borra si valen 0).
+    fn guardar(&self, f: &mut ProfileFile) {
+        let mut w = |k: &str, v: i64| {
+            let t = (v != 0).then(|| v.to_string());
+            f.set("FACCIONES", k, t.as_deref());
+        };
+        w("Meritos", self.meritos as i64);
+        w("Enlistado", self.enlistado);
+        w("RangoMaximo", self.rango_max as i64);
+        w("MeritosPrevios", self.meritos_previos as i64);
+        w("EjercitoPrevio", self.ejercito_previo as i64);
+        w("Expulsiones", self.expulsiones as i64);
+        w("VetadoHasta", self.vetado_hasta);
+        w("UltimaPropuesta", self.ultima_propuesta);
+        let v: Vec<String> = self.victimas.iter().map(|(n, t)| format!("{n}:{t}")).collect();
+        f.set("FACCIONES", "VictimasRecientes", (!v.is_empty()).then(|| v.join(",")).as_deref());
+    }
+}
+
 /// `UserObj` del inventario (ObjIndex, Amount, Equipped).
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
 pub struct InvSlot {
@@ -76,6 +145,8 @@ pub struct CharFile {
     // [COUNTERS]
     pub pena: i32,
     pub faccion: Faccion,
+    /// D-465: méritos, fecha de enlistado e historia en los ejércitos.
+    pub carrera: CarreraFaccion,
     /// `UserAtributos(1 To 5) As Byte`.
     pub atributos: [u8; NUMATRIBUTOS as usize],
     /// `UserSkills(1 To 27) As Byte`.
@@ -169,6 +240,7 @@ impl Default for CharFile {
             pertenece_caos: 0,
             pena: 0,
             faccion: Faccion::default(),
+            carrera: CarreraFaccion::default(),
             atributos: [0; NUMATRIBUTOS as usize],
             skills: [0; NUMSKILLS as usize],
             email: None,
@@ -318,6 +390,12 @@ impl CharFile {
         c.faccion.renegados_matados = long_to_int(clng_str(&g("FACCIONES", "ReneMatados"))?)?;
         c.faccion.republicanos_matados = long_to_int(clng_str(&g("FACCIONES", "RepuMatados"))?)?;
         c.faccion.rango = cbyte_str(&g("FACCIONES", "RANGO"))?;
+        // R-011: `LoadUserInit` no lee estas tres (el que carga decide si las usa, D-465).
+        let soldados = |k: &str| g("FACCIONES", k).trim().parse::<i16>().unwrap_or(0).max(0);
+        c.faccion.caos_matados = soldados("CaosMatados");
+        c.faccion.armada_matados = soldados("ArmiMatados");
+        c.faccion.milicianos_matados = soldados("MiliMatados");
+        c.carrera = CarreraFaccion::leer(f);
 
         c.muerto = cbyte_str(&g("FLAGS", "Muerto"))?;
         c.escondido = cbyte_str(&g("FLAGS", "Escondido"))?;
@@ -707,6 +785,7 @@ impl CharFile {
         );
         w("Inventory", "AnilloSlot", vb6_slot(self.anillo_eqp_slot).to_string());
         self.guardar_inventario_nuevo(f);
+        self.carrera.guardar(f);
         let mut w = |s: &str, k: &str, v: String| f.set(s, k, Some(&v));
         for (i, h) in self.hechizos.iter().enumerate() {
             w("HECHIZOS", &format!("H{}", i + 1), h.to_string());

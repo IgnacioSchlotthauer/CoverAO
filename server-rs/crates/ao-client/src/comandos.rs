@@ -37,9 +37,11 @@ pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un
 
 /// Comandos que se mandan tal cual al servidor nuevo (`PaqueteExtraCliente::Comando`, D-175):
 /// el servidor los separa y contesta por consola.
-pub const COMANDOS_EXTRA: [&str; 16] = [
+pub const COMANDOS_EXTRA: [&str; 17] = [
     "GLOBAL",
     "FMSG",
+    // D-465: propuestas de eventos del rango 10 de cada ejército.
+    "PROPONER",
     "RETAR",
     "OFERTAR",
     "SUBASTA",
@@ -717,6 +719,8 @@ impl App {
                     self.v.mensajes_rapidos = Some(self.mensajes_rapidos());
                     self.ui.foco = Some(crate::ui::id("mensaje.0"));
                 }
+                // D-465: con texto, el canal del Consejo del ejército (rango 10); solo, un consejo.
+                "CONSEJO" if hay => self.comando_extra(format!("CONSEJO {a}")),
                 "CONSEJO" => {
                     let i = self.v.consejo.map(|i| i + 1).unwrap_or_else(|| macroquad::rand::gen_range(0, crate::foro::CONSEJOS.len()));
                     self.v.consejo = Some(i % crate::foro::CONSEJOS.len());

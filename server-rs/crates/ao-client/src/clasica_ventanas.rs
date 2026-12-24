@@ -1907,7 +1907,7 @@ impl App {
             self.son.atender();
             (self.son.efectos, self.son.volumen_efectos) = antes;
         }
-        let nota = "La música se busca en la carpeta Musica del juego (archivos .ogg o .wav, con el número del MIDI original). El volumen de la música cambia al aceptar.";
+        let nota = "Cada ciudad y cada tipo de zona tiene su música. Está en la carpeta Musica del juego: en pistas.txt se puede cambiar cuál suena en cada mapa.";
         for (k, l) in self
             .ui
             .envolver(nota, f2.w - 196.0, 11.0)

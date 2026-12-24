@@ -707,7 +707,7 @@ fn no_se_ataca_ni_se_roba_al_propio_bando() {
 
 #[test]
 fn enlistarse_con_los_requisitos_de_v09() {
-    let mut s = Srv::nuevo("");
+    let mut s = Srv::nuevo("rangos_faccion_v2 = false");
     let (c, ui) = s.pj(1, "Recluta");
     // --- Caos: Noble 98 en el Infierno (239). 30 muertes, nivel 40 y ser renegado
     // (V09/ModFacciones.bas:155-175).
@@ -784,10 +784,11 @@ fn enlistarse_con_los_requisitos_de_v09() {
 /// D-410 (regla del dueño): la armadura de facción se consigue después del nivel 40. Las
 /// muertes y los rangos no cambian (el dueño los va a planificar): se entra a la Armada a
 /// nivel 25 con 15 muertes, pero la 1.ª jerarquía llega con /RECOMPENSA al nivel 40 y la 2.ª
-/// en el rango 6 (65 muertes) y nivel 43. Una sola vez cada una.
+/// en el rango 6 (65 muertes) y nivel 43. Una sola vez cada una. Con los rangos de antes de
+/// D-465 (`rangos_faccion_v2 = false`).
 #[test]
 fn armadura_de_faccion_desde_el_nivel_40() {
-    let mut s = Srv::nuevo("");
+    let mut s = Srv::nuevo("rangos_faccion_v2 = false");
     let (c, ui) = s.pj(1, "Legionario");
     let jerek = s.npc(72, 60);
     seleccionar(&mut s, ui, jerek);
@@ -838,7 +839,7 @@ fn armadura_de_faccion_desde_el_nivel_40() {
 
 #[test]
 fn enlistarse_sin_las_opciones_como_el_vb6() {
-    let mut s = Srv::nuevo("alineacion = false\ncorregir_facciones = false");
+    let mut s = Srv::nuevo("alineacion = false\ncorregir_facciones = false\nrangos_faccion_v2 = false");
     // El Caos acepta a un ciudadano y lo deja `Ciudadano = 1` (ModFacciones.bas:13-29).
     let (c, ui) = s.pj(1, "Recluta");
     let demonio = s.npc(98, 239);
@@ -873,6 +874,202 @@ fn enlistarse_sin_las_opciones_como_el_vb6() {
     s.w.users[ui as usize].faccion.renegados_matados = 25;
     s.enviar(c, &ClientPacket::Reward);
     assert_eq!(s.w.users[ui as usize].faccion.rango, 2);
+}
+
+// ------------------------------------------------------------------ D-465 rangos con méritos
+
+/// Adelanta el reloj de los rangos.
+fn pasan(s: &mut Srv, segundos: i64) {
+    s.w.sociales.casa.desfase_s += segundos;
+}
+const DIA: i64 = 86_400;
+
+/// Guerrero de nivel 40 recién enlistado en la Armada, frente al noble de Banderbill.
+fn soldado(s: &mut Srv, k: i32, nombre: &str) -> (i32, i16) {
+    let (c, ui) = s.pj(k, nombre);
+    let jerek = s.npc(72, 60);
+    seleccionar(s, ui, jerek);
+    s.bando(ui, Faccion::Real);
+    let u = &mut s.w.users[ui as usize];
+    u.stats.elv = 40;
+    u.clase = ao_data::consts::class::GUERRERO as i32;
+    u.raza = 1;
+    u.faccion.renegados_matados = 15;
+    s.enviar(c, &ClientPacket::Enlist);
+    assert_eq!(s.w.users[ui as usize].faccion.armada_real, 1);
+    (c, ui)
+}
+
+#[test]
+fn meritos_de_faccion() {
+    let mut s = Srv::nuevo("");
+    let (c, a) = soldado(&mut s, 1, "Legionario");
+    // Las muertes de antes sólo sirven para entrar, y la armadura es del rango 3.
+    assert_eq!(s.w.users[a as usize].carrera.meritos, 0);
+    assert!(!tiene(&s, a, 1548));
+    let (_, v) = s.pj(2, "Victima");
+    s.w.users[v as usize].stats.elv = 30;
+    s.w.users[v as usize].flags.desnudo = 0;
+    s.bando(v, Faccion::Caos);
+    let meritos = |s: &Srv| s.w.users[a as usize].carrera.meritos;
+    s.w.contar_muerte(v, a).unwrap();
+    assert_eq!(meritos(&s), 1);
+    assert!(dice(&s.drain(c), "Ganaste un mérito: 1 de 10 para Soldado Real."));
+    // La misma víctima, recién a las 6 horas.
+    s.w.contar_muerte(v, a).unwrap();
+    assert_eq!(meritos(&s), 1);
+    let m = s.drain(c);
+    assert!(dice(&m, "vuelve a contar en 6 horas"), "{m:?}");
+    pasan(&mut s, 6 * 3600);
+    s.w.contar_muerte(v, a).unwrap();
+    assert_eq!(meritos(&s), 2);
+    pasan(&mut s, 6 * 3600);
+    // Ni la misma IP, ni la misma cuenta, ni menos de nivel 20 (aunque el atacante sea de 25).
+    let ip = s.w.users[v as usize].ip.clone();
+    s.w.users[v as usize].ip = s.w.users[a as usize].ip.clone();
+    s.w.contar_muerte(v, a).unwrap();
+    s.w.users[v as usize].ip = ip;
+    let cuenta = s.w.users[v as usize].account.clone();
+    s.w.users[v as usize].account = s.w.users[a as usize].account.clone();
+    s.w.contar_muerte(v, a).unwrap();
+    s.w.users[v as usize].account = cuenta;
+    s.w.users[v as usize].stats.elv = 19;
+    s.w.users[a as usize].stats.elv = 25;
+    s.w.contar_muerte(v, a).unwrap();
+    assert_eq!(meritos(&s), 2);
+    // Un ciudadano es de su bando; un republicano y un miliciano son enemigos.
+    s.w.users[v as usize].stats.elv = 30;
+    s.bando(v, Faccion::Real);
+    s.w.contar_muerte(v, a).unwrap();
+    assert_eq!(meritos(&s), 2);
+    s.bando(v, Faccion::Milicia);
+    s.w.contar_muerte(v, a).unwrap();
+    assert_eq!(meritos(&s), 3);
+    // Sin ejército no hay méritos.
+    s.bando(a, Faccion::Real);
+    pasan(&mut s, 6 * 3600);
+    s.w.contar_muerte(v, a).unwrap();
+    assert_eq!(meritos(&s), 3);
+}
+
+#[test]
+fn ascensos_y_recompensas_de_faccion() {
+    let mut s = Srv::nuevo("");
+    let (c, a) = soldado(&mut s, 1, "Legionario");
+    let rango = |s: &Srv| s.w.users[a as usize].faccion.rango;
+    let oro = |s: &Srv| s.w.users[a as usize].stats.gld;
+    let oro0 = oro(&s);
+    // Con méritos pero sin días de servicio no asciende.
+    s.w.users[a as usize].carrera.meritos = 25;
+    let m = s.enviar(c, &ClientPacket::Reward);
+    assert!(dice(&m, "Para ascender a Soldado Real te falta: 3 días de servicio."), "{m:?}");
+    assert_eq!(rango(&s), 1);
+    pasan(&mut s, 3 * DIA);
+    s.enviar(c, &ClientPacket::Reward);
+    assert_eq!((rango(&s), oro(&s) - oro0), (2, 25_000));
+    let m = s.enviar(c, &ClientPacket::Information);
+    assert!(dice(&m, "Sos Soldado Real (rango 2 de 10), con 25 méritos y 3 días de servicio."), "{m:?}");
+    assert!(dice(&m, "Para ascender a Teniente Real te falta: 4 días de servicio."), "{m:?}");
+    // Rango 3: la armadura de 1.ª, una sola vez.
+    pasan(&mut s, 4 * DIA);
+    s.enviar(c, &ClientPacket::Reward);
+    s.enviar(c, &ClientPacket::Reward);
+    assert_eq!(rango(&s), 3);
+    let armaduras = s.w.users[a as usize].invent.object.iter().filter(|o| o.obj_index == 1548).count();
+    assert_eq!(armaduras, 1);
+    // Con todo cumplido sube varios rangos de una vez.
+    s.w.users[a as usize].carrera.meritos = 329;
+    s.w.users[a as usize].stats.elv = 60;
+    pasan(&mut s, 90 * DIA);
+    let m = s.enviar(c, &ClientPacket::Reward);
+    assert!(dice(&m, "Te asciendo a Justiciero"), "{m:?}");
+    assert_eq!((rango(&s), oro(&s) - oro0), (9, 375_000));
+    assert!(tiene(&s, a, 1570), "2.ª jerarquía desde el rango 6");
+    assert_eq!(s.w.insignia_de(a), (1, 1));
+    s.w.users[a as usize].carrera.meritos = 330;
+    s.enviar(c, &ClientPacket::Reward);
+    assert_eq!((rango(&s), oro(&s) - oro0), (10, 875_000));
+    assert_eq!(s.w.insignia_de(a), (1, 2));
+    // Consejo y propuestas: una por mes.
+    s.w.handle_comando_extra(a, "CONSEJO Hola").unwrap();
+    assert!(dice(&s.drain(c), "[Consejo] Legionario: Hola"));
+    s.w.handle_comando_extra(a, "PROPONER Un torneo de arqueros").unwrap();
+    s.w.handle_comando_extra(a, "PROPONER Otro").unwrap();
+    let m = s.drain(c);
+    assert!(dice(&m, "le llegó al staff") && dice(&m, "podés proponer otro en 30 días"), "{m:?}");
+
+    // Se retira: pierde rango y equipo, y al volver recupera la mitad de los méritos.
+    s.enviar(c, &ClientPacket::LeaveFaction);
+    let u = &s.w.users[a as usize];
+    assert_eq!((u.faccion.armada_real, u.faccion.rango, u.carrera.meritos), (0, 0, 0));
+    assert!(!tiene(&s, a, 1570) && !tiene(&s, a, 1548));
+    assert_eq!(s.w.insignia_de(a), (0, 0));
+    s.enviar(c, &ClientPacket::Enlist);
+    assert_eq!((rango(&s), s.w.users[a as usize].carrera.meritos), (1, 165));
+    let m = s.enviar(c, &ClientPacket::Information);
+    assert!(dice(&m, "Tu rango más alto fue Guardia Imperial."), "{m:?}");
+    // El oro no se cobra dos veces.
+    pasan(&mut s, 30 * DIA);
+    s.enviar(c, &ClientPacket::Reward);
+    assert_eq!((rango(&s), oro(&s) - oro0), (7, 875_000));
+}
+
+#[test]
+fn rangos_de_faccion_al_reconectar() {
+    let mut s = Srv::nuevo("");
+    let (c, a) = soldado(&mut s, 1, "Legionario");
+    // Un soldado de antes de D-465: rango 6 y sin méritos guardados.
+    s.w.users[a as usize].faccion.rango = 6;
+    s.w.users[a as usize].faccion.caos_matados = 7;
+    s.w.users[a as usize].carrera = Default::default();
+    let entrar = |s: &mut Srv, c: i32, ui: i16, c2: i32| {
+        s.w.closed(c);
+        s.w.close_user(ui);
+        s.w.take_outbox();
+        s.w.accept(c2, "10.9.0.1");
+        s.drain(c2);
+        s.enviar(c2, &ClientPacket::ConnectAccount { user_name: "cta1".into(), user_password: "clave".into() });
+        let m = s.enviar(c2, &ClientPacket::LoginExistingChar { user_name: "Legionario".into(), cuenta: "cta1".into() });
+        (s.w.sock_slots[&c2], m)
+    };
+    let (ui, m) = entrar(&mut s, c, a, 101);
+    assert!(dice(&m, "Conservás tu rango: Elite Real"), "{m:?}");
+    let u = &s.w.users[ui as usize];
+    assert_eq!((u.faccion.rango, u.carrera.meritos, u.carrera.rango_max), (6, 100, 6));
+    assert_eq!(u.faccion.caos_matados, 7, "R-011: los soldados matados ya no se pierden");
+    // Los méritos y las víctimas recientes se guardan; el aviso no se repite.
+    let (_, v) = s.pj(2, "Victima");
+    s.w.users[v as usize].stats.elv = 40;
+    s.w.users[v as usize].flags.desnudo = 0;
+    s.bando(v, Faccion::Caos);
+    s.w.contar_muerte(v, ui).unwrap();
+    let antes = s.w.users[ui as usize].carrera.clone();
+    assert_eq!((antes.meritos, antes.victimas.len()), (101, 1));
+    let (ui, m) = entrar(&mut s, 101, ui, 102);
+    assert!(!dice(&m, "Conservás tu rango"), "{m:?}");
+    assert_eq!(s.w.users[ui as usize].carrera, antes);
+    s.w.contar_muerte(v, ui).unwrap();
+    assert_eq!(s.w.users[ui as usize].carrera.meritos, 101);
+}
+
+#[test]
+fn expulsado_del_ejercito_espera_15_dias() {
+    let mut s = Srv::nuevo("");
+    let (c, a) = soldado(&mut s, 1, "Legionario");
+    let armada = |s: &Srv| s.w.users[a as usize].faccion.armada_real;
+    s.w.volver_criminal(a).unwrap();
+    assert_eq!(armada(&s), 0);
+    assert!(dice(&s.drain(c), "por 15 días"));
+    s.enviar(c, &ClientPacket::Enlist);
+    assert_eq!(armada(&s), 0);
+    pasan(&mut s, 15 * DIA);
+    s.enviar(c, &ClientPacket::Enlist);
+    assert_eq!(armada(&s), 1);
+    // La segunda es para siempre.
+    s.w.volver_criminal(a).unwrap();
+    pasan(&mut s, 400 * DIA);
+    s.enviar(c, &ClientPacket::Enlist);
+    assert_eq!(armada(&s), 0);
 }
 
 // ------------------------------------------------------------------ #9 salas

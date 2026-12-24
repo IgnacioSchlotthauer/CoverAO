@@ -93,7 +93,7 @@ impl App {
         }
     }
 
-    fn paquete_extra(&mut self, p: ao_protocol::PaqueteExtra) {
+    pub(crate) fn paquete_extra(&mut self, p: ao_protocol::PaqueteExtra) {
         match p {
             ao_protocol::PaqueteExtra::PosicionesParty { miembros } => self.mundo.party = miembros,
             ao_protocol::PaqueteExtra::CorreoBandeja { cartas } => {
@@ -178,6 +178,11 @@ impl App {
             ao_protocol::PaqueteExtra::SonidoExt { wave, x, y } => self.sonar_en(wave as i32, x, y),
             ao_protocol::PaqueteExtra::Intervalos { golpe, hechizo, flechas, combo, pociones } => {
                 self.iv.tiempos = crate::app::Tiempos { golpe, hechizo, flechas, combo, pociones };
+            }
+            ao_protocol::PaqueteExtra::InsigniaFaccion { char_index, ejercito, nivel } => {
+                if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
+                    p.insignia = (ejercito, nivel);
+                }
             }
             ao_protocol::PaqueteExtra::EstadoNpc { char_index, paralizado_ms, inmovilizado_ms } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
@@ -357,7 +362,12 @@ impl App {
                     p.dialogo = None;
                 }
             }
-            S::NavigateToggle => self.user.navegando = !self.user.navegando,
+            S::NavigateToggle => {
+                self.user.navegando = !self.user.navegando;
+                if !self.user.navegando {
+                    self.son.dejar_de_navegar();
+                }
+            }
             S::EquitateToggle => {
                 self.user.montando = !self.user.montando;
                 let m = if self.user.montando {
@@ -448,6 +458,7 @@ impl App {
                     self.cartel_mapa = Some((map_name.trim().to_string(), get_time() + 4.0));
                 }
                 self.mundo.nombre_mapa = map_name;
+                self.son.mapa_nuevo(map as i32);
                 self.ultimo_minimapa = None;
             }
             S::PosUpdate { x, y } => {

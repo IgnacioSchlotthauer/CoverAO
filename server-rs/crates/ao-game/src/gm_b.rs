@@ -1038,6 +1038,7 @@ impl World {
         self.gmb_log_gm(&n, &format!("{log}{user_name}"));
         let ok = format!("{user_name} expulsado de las {fuerzas} y prohibida la reenlistada");
         if t > 0 {
+            self.terminar_carrera(t);
             let f = &mut self.users[t as usize].faccion;
             if caos {
                 f.fuerzas_caos = 0;

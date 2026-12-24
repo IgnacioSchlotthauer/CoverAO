@@ -521,9 +521,9 @@ impl App {
     pub fn pantalla_conectar(&mut self) {
         self.fondo("conectar.jpg");
         if !self.musica_menu {
-            // `frmConnect` tocaba 7.mid; acá suena si está en .ogg o .wav.
+            // `frmConnect` tocaba 7.mid; acá, la pista de inicio de `Musica/pistas.txt`.
             self.musica_menu = true;
-            self.son.pedir_musica(7);
+            self.son.musica_inicio();
         }
         // Los avisos se muestran dentro del panel, no en una ventana suelta.
         self.tomar_avisos();
