@@ -54,7 +54,12 @@ impl World {
                 self.users[ui as usize].incoming_data.remove(2);
                 self.users[ui as usize].cliente_nuevo = true;
                 self.users[ui as usize].cliente_nuevo_version = version;
+                self.battle_al_saludar(ui);
                 continue;
+            }
+            // D-483: el battle sólo se juega con el cliente nuevo al día.
+            if !self.battle_cliente_aceptado(ui) {
+                return;
             }
             // D-175: paquetes que sólo manda el cliente nuevo (versión ≥ 3). De cualquier otra
             // conexión el ID es desconocido y se corta más abajo, como en el VB6.
@@ -221,6 +226,9 @@ impl World {
     }
 
     fn dispatch(&mut self, ui: i16, p: ClientPacket) -> VbResult<Flow> {
+        if !self.battle_deja_pasar(ui, &p) {
+            return Ok(Flow::Next);
+        }
         match p {
             ClientPacket::ConnectAccount {
                 user_name,

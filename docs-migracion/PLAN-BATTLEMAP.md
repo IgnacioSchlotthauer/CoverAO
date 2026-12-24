@@ -536,10 +536,10 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
 - [x] 1.1 Segundo proceso: `battle.toml`, `[battle]`, carpeta propia, servicio, puerto, respaldo.
   (S) *Hecho cuando*: el battle arranca en 7667 en el VPS y el mundo no cambió. → D-482. Falta que
   el dueño corra el comando de `server-rs/deploy/BATTLE.md` en el VPS.
-- [ ] 1.2 Entrada con la cuenta del mundo, lista propia de personajes, rechazo del cliente viejo.
-  (M) *Hecho cuando*: con una cuenta del mundo se entra al battle y se ve el panel vacío.
-- [ ] 1.3 Creación al nivel máximo (atributos, vida promedio, skills, hechizos, kit, nombres).
-  (M) *Hecho cuando*: los tests de creación pasan para todas las combinaciones.
+- [x] 1.2 Entrada con la cuenta del mundo, lista propia de personajes, rechazo del cliente viejo.
+  (M) *Hecho cuando*: con una cuenta del mundo se entra al battle y se ve el panel vacío. → D-483.
+- [x] 1.3 Creación al nivel máximo (atributos, vida promedio, skills, hechizos, kit, nombres).
+  (M) *Hecho cuando*: los tests de creación pasan para todas las combinaciones. → D-484.
 - [ ] 1.4 Base (NPCs `SoloBattle`, banquero, sacerdote, boticario con reposición gratis) y
   `/BASE`. (S) *Hecho cuando*: se aparece en la base y se reponen las pociones.
 - [ ] 1.5 Coliseo: entrar por el portal, puntos de aparición, protección de 3 s, muerte sin drop,

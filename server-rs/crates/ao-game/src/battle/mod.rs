@@ -7,12 +7,20 @@
 //!
 //! Las monedas son el oro del personaje (`stats.gld`) del proceso del battle.
 
+pub mod base;
+pub mod creacion;
+pub mod cuenta;
+pub mod permitido;
+
 use crate::world::{GameOptions, World};
 use ao_data::battle::BattleDat;
 use ao_data::paths::DataPaths;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
+
+/// Poción azul: sólo le sirve a quien tiene maná.
+pub const POCION_AZUL: i16 = 37;
 
 /// `[battle]` de `battle.toml`.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -32,7 +40,11 @@ pub struct Opciones {
 /// Lo que el battle sabe de un personaje mientras el proceso corre. Se guarda por nombre (en
 /// mayúsculas) y no por `UserIndex` para que salir y volver a entrar no reinicie nada.
 #[derive(Debug, Clone, Default)]
-pub struct Jugador {}
+pub struct Jugador {
+    /// Objetos que hay que ponerle en cuanto esté vivo y adentro: el kit del recién creado o lo
+    /// que llevaba puesto al morir.
+    pub por_equipar: Vec<i16>,
+}
 
 /// Estado del modo Battlemap.
 pub struct Battle {
@@ -89,6 +101,13 @@ pub fn apagar_opciones(o: &mut GameOptions) {
     o.master_password = false;
     o.beta_packet = false;
     o.nombres_battle = None;
+}
+
+impl Battle {
+    /// Lo que se sabe de `nombre` (se crea si es la primera vez).
+    pub fn jugador(&mut self, nombre: &str) -> &mut Jugador {
+        self.jugadores.entry(nombre.to_uppercase()).or_default()
+    }
 }
 
 impl World {

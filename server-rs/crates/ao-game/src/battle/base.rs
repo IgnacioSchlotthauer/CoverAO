@@ -1,0 +1,130 @@
+//! La base del battle (D-485): siempre se entra ahí, vivo y entero.
+
+use crate::inv::Obj;
+use crate::send::font;
+use crate::user::Inventario;
+use crate::world::World;
+use ao_data::maps::WorldPos;
+use vb6compat::VbResult;
+
+impl World {
+    /// Dónde se aparece en la base.
+    pub(crate) fn battle_pos_base(&self) -> Option<WorldPos> {
+        let d = &self.battle.as_ref()?.datos;
+        Some(WorldPos { map: d.base_mapa, x: d.base_x, y: d.base_y })
+    }
+
+    /// Con el charfile recién cargado y antes de aparecer: en la base, vivo, sin estados
+    /// heredados de la última pelea y con los números y los hechizos de su clase.
+    pub(crate) fn battle_al_cargar(&mut self, ui: i16) -> VbResult<()> {
+        let Some(base) = self.battle_pos_base() else { return Ok(()) };
+        let nombre = self.users[ui as usize].name.clone();
+        let muerto = self.users[ui as usize].flags.muerto == 1;
+        {
+            let u = &mut self.users[ui as usize];
+            // Preso por un GM: sigue donde estaba hasta cumplir la pena.
+            if u.counters.pena <= 0 {
+                u.pos = base;
+            }
+            let f = &mut u.flags;
+            (f.muerto, f.escondido, f.envenenado, f.paralizado, f.inmovilizado) = (0, 0, 0, 0, 0);
+            (f.hambre, f.sed, f.navegando, f.montando) = (0, 0, 0, 0);
+        }
+        if muerto {
+            self.dar_cuerpo_desnudo(ui);
+            let u = &mut self.users[ui as usize];
+            u.ch.head = u.orig_char.head;
+            // Se cayó el servidor con él de fantasma: lo que quedó en las ranuras de equipo.
+            let en_ranuras: Vec<i16> = (1..=u.invent.object.len() as u8)
+                .filter(|s| Inventario::es_ranura(*s))
+                .map(|s| u.invent.object[s as usize - 1])
+                .filter(|o| o.obj_index > 0 && o.equipped == 0)
+                .map(|o| o.obj_index)
+                .collect();
+            if let Some(b) = &mut self.battle {
+                let j = b.jugador(&nombre);
+                if j.por_equipar.is_empty() {
+                    j.por_equipar = en_ranuras;
+                }
+            }
+        }
+        self.battle_poner_numeros(ui)?;
+        self.battle_poner_hechizos(ui);
+        Ok(())
+    }
+
+    /// Ya adentro: se le pone lo que tenía puesto (o el kit), se le reponen las pociones y se le
+    /// cuenta dónde está.
+    pub(crate) fn battle_al_entrar(&mut self, ui: i16) -> VbResult<()> {
+        if !self.en_battle() {
+            return Ok(());
+        }
+        self.battle_equipar_guardado(ui);
+        self.battle_reponer(ui);
+        self.write_console_msg(
+            1,
+            ui,
+            "Estás en la base del Battle. Hablá con el Guía de batalla (doble clic) para entrar al Coliseo.",
+            font::GUILD,
+        );
+        self.write_update_user_stats(ui)
+    }
+
+    /// Se pone lo que quedó anotado en `por_equipar`, con las mismas reglas que un doble clic.
+    pub(crate) fn battle_equipar_guardado(&mut self, ui: i16) {
+        let nombre = self.users[ui as usize].name.clone();
+        let Some(b) = &mut self.battle else { return };
+        for o in std::mem::take(&mut b.jugador(&nombre).por_equipar) {
+            self.battle_equipar(ui, o);
+        }
+    }
+
+    fn battle_equipar(&mut self, ui: i16, obj: i16) {
+        let inv = &self.users[ui as usize].invent;
+        let en = |s: &u8| inv.object[*s as usize - 1];
+        let slots = inv.slots_activos();
+        if slots.iter().any(|s| en(s).obj_index == obj && en(s).equipped == 1) {
+            return;
+        }
+        if let Some(s) = slots.into_iter().find(|s| en(s).obj_index == obj) {
+            self.equipar_con_ranuras(ui, s);
+        }
+    }
+
+    /// Completa gratis pociones y flechas hasta el tope de `[POCIONES]`: azules sólo a quien
+    /// tiene maná y flechas a quien lleva un arma que las usa. Devuelve si faltaba algo.
+    pub(crate) fn battle_reponer(&mut self, ui: i16) -> bool {
+        let Some(b) = &self.battle else { return false };
+        let datos = b.datos.clone();
+        let con_mana = self.users[ui as usize].stats.max_man > 0;
+        let slots = self.users[ui as usize].invent.slots_activos();
+        let mut lista: Vec<(i16, i16)> =
+            datos.pociones.iter().copied().filter(|p| con_mana || p.0 != crate::battle::POCION_AZUL).collect();
+        let usa_flechas = slots.iter().any(|s| {
+            let o = self.users[ui as usize].invent.object[*s as usize - 1].obj_index;
+            o > 0 && self.obj(o).is_ok_and(|d| d.proyectil != 0 && d.municion != 0)
+        });
+        if let Some(f) = datos.flecha.filter(|_| usa_flechas) {
+            lista.push(f);
+        }
+        let mut repuso = false;
+        for (obj, tope) in lista {
+            let tiene: i32 = slots
+                .iter()
+                .map(|s| self.users[ui as usize].invent.object[*s as usize - 1])
+                .filter(|o| o.obj_index == obj)
+                .map(|o| o.amount as i32)
+                .sum();
+            let falta = tope as i32 - tiene;
+            if falta > 0 && self.meter_item_en_inventario(ui, Obj { obj_index: obj, amount: falta as i16 }) {
+                repuso = true;
+            }
+        }
+        if usa_flechas {
+            if let Some((f, _)) = datos.flecha {
+                self.battle_equipar(ui, f);
+            }
+        }
+        repuso
+    }
+}

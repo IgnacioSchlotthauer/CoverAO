@@ -5974,3 +5974,35 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
   instalado. Si el battle no arranca avisa, sin volver atrás el mundo.
 - Pruebas: `ao-server/tests/battle.rs` (arranque, mundo sin cambios, `battle.toml` igual que
   `server.toml` salvo lo apagado, carpeta propia).
+
+## D-483 — Battlemap 1.2: se entra con la cuenta del mundo
+
+- La contraseña se compara con el `.cnt` **del mundo**, que sólo se lee. El battle tiene su propio
+  `Cuentas/` con la lista de personajes de batalla, sin contraseñas: se crea solo la primera vez que
+  alguien entra. La contraseña maestra nunca vale y una cuenta sin contraseña no entra.
+- En el battle no se crean cuentas, no se recuperan ni se cambia la contraseña: se contesta que se
+  hace en el Mundo. Borrar un personaje (D-207) pide la contraseña del mundo.
+- El `.exe` de 2015 y un cliente nuevo con versión menor a 15 reciben "El Battle se juega con el
+  cliente nuevo, actualizado a la última versión." con su primer paquete y se corta (D3).
+- Al que saluda se le manda `ModoBattle` (extra 229) antes que nada.
+- Un solo personaje de batalla conectado por cuenta y, con `un_personaje_por_ip`, por IP.
+- `battle/permitido.rs` es la lista de lo que se puede hacer (3.5). Es una lista de lo **permitido**:
+  una función nueva del mundo no aparece sola en el battle. Lo demás contesta "Eso no está disponible
+  en el Battle."; los comandos de GM siguen con sus permisos de siempre.
+
+## D-484 — Battlemap 1.3: el personaje nace en el nivel máximo
+
+- `battle/creacion.rs`: atributos 18 más el modificador de raza (lo que mande el cliente no cuenta),
+  vida `15 + 49 × promedio` de su clase y raza (la cuenta de D-076), y maná, energía y golpe sumados
+  nivel por nivel con las reglas de `CheckUserLevel`. Dos personajes de la misma clase, raza y género
+  son iguales. Los números se vuelven a poner en cada entrada: si cambia el balance, nadie queda atrás.
+- Skills de pelear en 100. **Distinto del plan**: también Liderazgo, porque sin ella no se puede
+  armar una party (`CARISMA × LIDERAZGO ≥ 100`). Los oficios, Robar y Domar quedan en 0.
+- Hechizos y kit de `Battle.dat`. El kit se pone con las mismas reglas que un doble clic, así que
+  también verifica que cada objeto le sirva a esa clase, raza, género y nivel.
+- Se rechazan las clases de trabajo, el cuarto personaje de la cuenta (`max_personajes`) y los
+  nombres que ya usa otra cuenta en el Mundo. Al revés, el Mundo rechaza los del battle con
+  `[compat] nombres_battle` (la carpeta de guardado del battle, apagada por defecto). Los nombres con
+  permisos de staff en `Server.ini` sólo los puede usar la cuenta que tiene ese personaje en el Mundo.
+- Pruebas en `ao-server/tests/battle.rs`: las 144 combinaciones de clase, raza y género con el kit
+  entero puesto; los números contra los de subir de nivel de a uno; rechazos y nombres.
