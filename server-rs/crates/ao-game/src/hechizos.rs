@@ -546,6 +546,10 @@ impl World {
 
     /// `HechizoInvocacion` (modHechizos.bas:347).
     pub fn hechizo_invocacion(&mut self, ui: i16, b: &mut bool) -> VbResult<()> {
+        if self.en_battle() {
+            self.write_console_msg(1, ui, crate::battle::permitido::MSG_NO_DISPONIBLE, font::INFO);
+            return Ok(());
+        }
         if self.users[ui as usize].nro_mascotas >= MAXMASCOTAS as i16 {
             return Ok(());
         }

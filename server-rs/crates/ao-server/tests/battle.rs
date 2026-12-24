@@ -727,3 +727,290 @@ fn nombres_entre_los_dos_servidores() {
     assert_eq!(s.w.users[ui as usize].stats.elv, 1);
     let _ = std::fs::remove_dir_all(&save);
 }
+
+// ------------------------------------------------------------------ 1.4 base
+
+impl Srv {
+    fn mapas(&self) -> (i16, i16) {
+        let d = &self.w.battle.as_ref().unwrap().datos;
+        (d.base_mapa, d.coliseo_mapa)
+    }
+
+    /// `ui` al lado del NPC de la base número `num` y doble clic.
+    fn hablar(&mut self, conn: i32, num: i16) -> Leido {
+        let ui = self.ui(conn);
+        let p = self.w.npcs.iter().find(|n| n.flags.npc_active && n.numero == num).unwrap().pos;
+        self.w.warp_user_char(ui, p.map, p.x, p.y + 2, false).unwrap();
+        self.leer(conn);
+        self.enviar(conn, &ClientPacket::DoubleClick { x: p.x as u8, y: p.y as u8 })
+    }
+
+    fn hay(&self, ui: i16, obj: i16) -> i32 {
+        self.w.users[ui as usize].invent.object.iter().filter(|o| o.obj_index == obj).map(|o| o.amount as i32).sum()
+    }
+}
+
+/// Se aparece en la base y los NPCs hacen lo suyo: el boticario repone, el banquero abre la
+/// bóveda y el sacerdote cura.
+#[test]
+fn la_base_y_sus_npcs() {
+    let mut s = Srv::nuevo();
+    let (c, ui) = s.pj("Anita", class::CLERIGO);
+    let (base, _) = s.mapas();
+    assert_eq!(s.w.users[ui as usize].pos.map, base);
+    // Boticario (9005): completa lo que falta, y nunca pasa del tope.
+    let slot = (1..=36u8).find(|i| s.w.users[ui as usize].invent.object[*i as usize - 1].obj_index == 38).unwrap();
+    s.w.quitar_user_inv_item(ui, slot, 400).unwrap();
+    assert_eq!(s.hay(ui, 38), 600);
+    assert!(s.hablar(c, 9005).dice("completó las pociones"));
+    for (o, n) in [(38, 1000), (37, 1000), (36, 200), (39, 200), (166, 50), (1082, 0)] {
+        assert_eq!(s.hay(ui, o), n, "objeto {o}");
+    }
+    assert!(s.hablar(c, 9005).dice("Ya tenés todas"));
+    assert_eq!(s.hay(ui, 38), 1000);
+    // Las pociones no se guardan en la bóveda para juntar más del tope.
+    let l = s.hablar(c, 9006);
+    assert!(l.p.contains(&ServerPacket::BankInit), "{l:?}");
+    let l = s.enviar(c, &ClientPacket::BankDeposit { slot, amount: 500 });
+    assert!(l.dice("el boticario te las repone"), "{l:?}");
+    assert_eq!(s.hay(ui, 38), 1000);
+    s.enviar(c, &ClientPacket::BankEnd);
+    // Sacerdote.
+    s.w.users[ui as usize].stats.min_hp = 10;
+    s.hablar(c, 9007);
+    let st = &s.w.users[ui as usize].stats;
+    assert_eq!(st.min_hp, st.max_hp);
+    // Sin hambre ni sed.
+    for _ in 0..50_000 {
+        s.w.hambre_y_sed(ui, &mut false);
+    }
+    let st = &s.w.users[ui as usize].stats;
+    assert_eq!((st.min_ham, st.min_agu), (100, 100));
+    // Partys, sí.
+    s.enviar(c, &ClientPacket::PartyCreate);
+    assert!(s.w.users[ui as usize].party_index > 0);
+    // En la base no se pelea.
+    let (_, ub) = s.pj("Betito", class::GUERRERO);
+    assert!(!s.w.puede_atacar(ub, ui).unwrap());
+}
+
+// ------------------------------------------------------------------ 1.5 coliseo
+
+impl Srv {
+    /// Entra al Coliseo hablando con el guía y deja pasar la protección.
+    fn al_coliseo(&mut self, conn: i32) {
+        let l = self.hablar(conn, 9008);
+        assert!(l.dice("Entraste al Coliseo"), "{l:?}");
+        self.ms.fetch_add(4000, Ordering::SeqCst);
+        let ui = self.ui(conn);
+        self.w.users[ui as usize].flags.modo_combate = true;
+    }
+
+    /// `a` se pone al lado de `b`, que queda con 1 de vida, y le pega hasta matarlo.
+    fn matar(&mut self, a: i32, b: i32) -> Leido {
+        let (ua, ub) = (self.ui(a), self.ui(b));
+        let p = self.w.users[ub as usize].pos;
+        self.w.warp_user_char(ua, p.map, p.x, p.y + 1, false).unwrap();
+        let pa = self.w.users[ua as usize].pos;
+        assert_eq!((pa.x, pa.y), (p.x, p.y + 1), "sin lugar al lado");
+        self.w.users[ub as usize].stats.min_hp = 1;
+        self.enviar(a, &ClientPacket::ChangeHeading { heading: 1 });
+        let mut l = Leido::default();
+        for _ in 0..300 {
+            self.ms.fetch_add(2000, Ordering::SeqCst);
+            self.w.users[ua as usize].stats.min_sta = 900;
+            let mut n = self.enviar(a, &ClientPacket::Attack);
+            l.p.append(&mut n.p);
+            l.extra.append(&mut n.extra);
+            if self.w.users[ub as usize].flags.muerto == 1 {
+                return l;
+            }
+        }
+        panic!("no lo mató: {l:?}");
+    }
+
+    fn puesto(&self, ui: i16) -> Vec<i16> {
+        let mut v: Vec<i16> = self.w.users[ui as usize]
+            .invent
+            .object
+            .iter()
+            .filter(|o| o.equipped == 1)
+            .map(|o| o.obj_index)
+            .collect();
+        v.sort_unstable();
+        v
+    }
+}
+
+/// Dos jugadores se matan en el Coliseo sin perder nada: 5 segundos de fantasma y a la base,
+/// vivo, entero y con el equipo puesto.
+#[test]
+fn se_matan_sin_perder_nada() {
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, ub) = s.pj("Betito", class::CAZADOR);
+    let (base, coliseo) = s.mapas();
+    s.al_coliseo(ca);
+    s.al_coliseo(cb);
+    // Aparecen en puntos distintos y alejados.
+    let (pa, pb) = (s.w.users[ua as usize].pos, s.w.users[ub as usize].pos);
+    assert_eq!((pa.map, pb.map), (coliseo, coliseo));
+    assert!((pa.x - pb.x).abs().max((pa.y - pb.y).abs()) >= 30, "{pa:?} {pb:?}");
+
+    let puesto = s.puesto(ub);
+    assert_eq!(puesto.len(), 5, "arma, armadura, casco, escudo y flechas");
+    let objetos: Vec<(i16, i16)> = {
+        let mut v: Vec<_> =
+            s.w.users[ub as usize].invent.object.iter().filter(|o| o.obj_index > 0).map(|o| (o.obj_index, o.amount)).collect();
+        v.sort_unstable();
+        v
+    };
+    s.w.users[ub as usize].stats.gld = 77;
+    s.w.users[ub as usize].flags.envenenado = 1;
+    s.matar(ca, cb);
+    assert_eq!(s.w.users[ub as usize].flags.muerto, 1);
+    // Nada en el piso alrededor.
+    for (dx, dy) in (-3..=3).flat_map(|x| (-3..=3).map(move |y| (x, y))) {
+        let o = s.w.tile(coliseo, pb.x + dx, pb.y + dy).map(|t| t.obj_info.obj_index).unwrap_or(0);
+        assert!(!objetos.iter().any(|x| x.0 == o), "se cayó {o}");
+    }
+    // Todavía fantasma, sin poder volver antes ni a la base ni al Coliseo.
+    s.segundos(4);
+    assert_eq!((s.w.users[ub as usize].flags.muerto, s.w.users[ub as usize].pos.map), (1, coliseo));
+    assert!(s.comando(cb, "BASE").dice("volvés solo a la base"));
+    s.segundos(2);
+    let u = &s.w.users[ub as usize];
+    assert_eq!((u.flags.muerto, u.pos.map, u.flags.envenenado), (0, base, 0));
+    assert_eq!((u.stats.min_hp, u.stats.min_man, u.stats.gld), (u.stats.max_hp, u.stats.max_man, 77));
+    assert_eq!(s.puesto(ub), puesto);
+    let mut ahora: Vec<_> =
+        s.w.users[ub as usize].invent.object.iter().filter(|o| o.obj_index > 0).map(|o| (o.obj_index, o.amount)).collect();
+    ahora.sort_unstable();
+    assert_eq!(ahora, objetos);
+    // El que mató sigue adentro.
+    assert_eq!(s.w.users[ua as usize].pos.map, coliseo);
+
+    // Y al salir de fantasma y volver a entrar, también queda entero.
+    s.al_coliseo(cb);
+    s.matar(ca, cb);
+    s.salir(cb);
+    let c = s.cliente("10.0.0.2");
+    s.entrar_cuenta(c, "ctabetito", "clave");
+    s.enviar(c, &ClientPacket::LoginExistingChar { user_name: "Betito".into(), cuenta: "ctabetito".into() });
+    let ub = s.ui(c);
+    let u = &s.w.users[ub as usize];
+    assert_eq!((u.flags.muerto, u.pos.map, u.stats.min_hp), (0, base, u.stats.max_hp));
+    assert_eq!(s.puesto(ub), puesto);
+}
+
+/// 3 segundos sin que le puedan pegar, que se cortan si ataca.
+#[test]
+fn proteccion_al_aparecer() {
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::MAGO);
+    let (cb, ub) = s.pj("Betito", class::GUERRERO);
+    s.al_coliseo(ca);
+    s.hablar(cb, 9008);
+    assert!(!s.w.puede_atacar(ua, ub).unwrap(), "recién aparece");
+    assert!(s.leer(ca).dice("está con protección"));
+    s.ms.fetch_add(3000, Ordering::SeqCst);
+    assert!(s.w.puede_atacar(ua, ub).unwrap(), "ya pasaron los 3 segundos");
+    // De nuevo, pero ataca antes.
+    s.segundos(11);
+    s.comando(cb, "BASE");
+    s.hablar(cb, 9008);
+    assert!(!s.w.puede_atacar(ua, ub).unwrap());
+    s.enviar(cb, &ClientPacket::Attack);
+    assert!(s.w.puede_atacar(ua, ub).unwrap(), "atacó: sin protección");
+}
+
+/// `/BASE` pide 10 segundos sin combate; `/BATALLA` y la runa de hogar hacen lo mismo que el guía.
+#[test]
+fn volver_a_la_base() {
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, ub) = s.pj("Betito", class::GUERRERO);
+    let (base, coliseo) = s.mapas();
+    assert!(s.comando(ca, "BASE").dice("Ya estás en la base"));
+    assert!(s.comando(ca, "BATALLA").dice("Entraste al Coliseo"));
+    assert!(s.comando(ca, "BATALLA").dice("Ya estás en el Coliseo"));
+    s.al_coliseo(cb);
+    s.ms.fetch_add(4000, Ordering::SeqCst);
+    s.w.usuario_atacado_por_usuario(ua, ub).unwrap();
+    assert!(s.comando(cb, "BASE").dice("Estás en combate"));
+    s.segundos(9);
+    assert!(s.enviar(cb, &ClientPacket::Hogar).dice("en 1 segundos"));
+    assert_eq!(s.w.users[ub as usize].pos.map, coliseo);
+    s.segundos(1);
+    s.enviar(cb, &ClientPacket::Hogar);
+    assert_eq!(s.w.users[ub as usize].pos.map, base);
+}
+
+/// No hay forma de salir de los mapas del battle ni de sacar, tirar o pasar objetos.
+#[test]
+fn no_se_sale_del_battle() {
+    let mut s = Srv::nuevo();
+    let (c, ui) = s.pj("Anita", class::MAGO);
+    let (_, ub) = s.pj("Betito", class::GUERRERO);
+    let (base, coliseo) = s.mapas();
+    // Ninguna baldosa de los dos mapas lleva a otro lado.
+    for m in [base, coliseo] {
+        for (x, y) in (1..=100).flat_map(|x| (1..=100).map(move |y| (x, y))) {
+            assert_eq!(s.w.tile(m, x, y).unwrap().tile_exit.map, 0, "{m}-{x}-{y}");
+        }
+    }
+    s.al_coliseo(c);
+    let objetos = |s: &Srv| -> i32 { s.w.users[ui as usize].invent.object.iter().map(|o| o.amount as i32).sum() };
+    let antes = objetos(&s);
+    for t in [
+        "VIAJAR 1", "SUM Betito", "RETAR Betito 100", "TORNEO", "PARTICIPAR", "QUEST", "CORREO", "CASA", "SUBASTA",
+        "SUBASTAR 1 1 100", "TRANSFERIR Betito 10", "FAMILIAR", "CASARSE Betito", "HOGAR", "PORTAL", "DESAFIAR Betito",
+        "FMSG hola", "NOEXISTE",
+    ] {
+        let l = s.comando(c, t);
+        assert!(l.dice("no está disponible en el Battle"), "/{t}: {l:?}");
+    }
+    for p in [
+        ClientPacket::Drop { slot: 1, amount: 1 },
+        ClientPacket::PickUp,
+        ClientPacket::Duelo,
+        ClientPacket::Death,
+        ClientPacket::UserCommerceOffer { slot: 1, amount: 1 },
+        ClientPacket::UserCommerceOk,
+        ClientPacket::Gamble { amount: 1 },
+        ClientPacket::Enlist,
+        ClientPacket::GuildOnline,
+        ClientPacket::Work { skill: skill::ROBAR },
+        ClientPacket::Work { skill: skill::DOMAR },
+        ClientPacket::WorkLeftClick { x: 50, y: 50, skill: skill::TALAR },
+        ClientPacket::Beta { arg: 1 },
+    ] {
+        let l = s.enviar(c, &p);
+        assert!(l.dice("no está disponible en el Battle"), "{p:?}: {l:?}");
+    }
+    assert!(s
+        .enviar(c, &ClientPacket::ChangePassword { old_pass: "clave".into(), new_pass: "otra".into() })
+        .dice("se cambia en el Mundo"));
+    // El comercio con otro jugador empieza con CommerceStart y el otro elegido con el clic.
+    let p = s.w.users[ui as usize].pos;
+    s.w.warp_user_char(ub, p.map, p.x + 1, p.y, false).unwrap();
+    s.w.users[ui as usize].flags.target_npc = 0;
+    s.w.users[ui as usize].flags.target_user = ub;
+    assert!(s.enviar(c, &ClientPacket::CommerceStart).dice("no está disponible en el Battle"));
+    assert!(!s.w.users[ui as usize].flags.comerciando && s.w.users[ui as usize].com_usu.dest_usu == 0);
+    assert_eq!(objetos(&s), antes);
+    assert_eq!(s.w.users[ui as usize].pos.map, coliseo);
+    // Y si algo lo sacara igual, al segundo siguiente está en la base.
+    s.w.warp_user_char(ui, 1, 50, 50, false).unwrap();
+    s.segundos(1);
+    assert_eq!(s.w.users[ui as usize].pos.map, base);
+    // Preso, no: cumple la pena donde lo pusieron y después sí.
+    s.w.warp_user_char(ui, 1, 50, 50, false).unwrap();
+    s.w.users[ui as usize].counters.pena = 3;
+    s.segundos(5);
+    assert_eq!(s.w.users[ui as usize].pos.map, 1);
+    assert!(s.comando(c, "BASE").dice("pena"));
+    s.w.users[ui as usize].counters.pena = 0;
+    s.segundos(1);
+    assert_eq!(s.w.users[ui as usize].pos.map, base);
+}

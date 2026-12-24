@@ -540,11 +540,11 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
   (M) *Hecho cuando*: con una cuenta del mundo se entra al battle y se ve el panel vacío. → D-483.
 - [x] 1.3 Creación al nivel máximo (atributos, vida promedio, skills, hechizos, kit, nombres).
   (M) *Hecho cuando*: los tests de creación pasan para todas las combinaciones. → D-484.
-- [ ] 1.4 Base (NPCs `SoloBattle`, banquero, sacerdote, boticario con reposición gratis) y
-  `/BASE`. (S) *Hecho cuando*: se aparece en la base y se reponen las pociones.
-- [ ] 1.5 Coliseo: entrar por el portal, puntos de aparición, protección de 3 s, muerte sin drop,
+- [x] 1.4 Base (NPCs `SoloBattle`, banquero, sacerdote, boticario con reposición gratis) y
+  `/BASE`. (S) *Hecho cuando*: se aparece en la base y se reponen las pociones. → D-485.
+- [x] 1.5 Coliseo: entrar por el portal, puntos de aparición, protección de 3 s, muerte sin drop,
   reaparecer en la base, apagar lo que no va (3.5). (M) *Hecho cuando*: dos jugadores se matan sin
-  perder nada y no hay forma de salir del battle.
+  perder nada y no hay forma de salir del battle. → D-486.
 - [ ] 1.6 Monedas: base, asistencias, rachas, PE, misma víctima, misma IP/cuenta, tope diario,
   registros `Battle-Muertes.csv` y `Battle-Monedas.log`. (M) *Hecho cuando*: los tests de
   `monedas.rs` y la integración pasan.

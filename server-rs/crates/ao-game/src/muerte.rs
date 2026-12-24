@@ -305,7 +305,8 @@ impl World {
     /// saca al derrotado de la sala antes de mirar la baldosa y tira todo en la ciudad).
     fn muere_sin_tirar(&self, ui: i16) -> bool {
         let f = &self.users[ui as usize].flags;
-        (self.opts.arenas_duelo && (f.en_duelo == 1 || f.en_death == 1))
+        self.en_battle()
+            || (self.opts.arenas_duelo && (f.en_duelo == 1 || f.en_death == 1))
             || (self.opts.sin_drop_en_ciudad_propia && self.protegido_en_ciudad(ui))
     }
 
@@ -320,6 +321,7 @@ impl World {
     }
 
     fn user_die_inner(&mut self, ui: i16) -> VbResult<()> {
+        self.battle_al_morir(ui)?; // D-486
         // D-145: al morir se pierde la metamorfosis (vuelve el aspecto guardado y después el
         // cuerpo de muerto como siempre).
         if self.users[ui as usize].flags.metamorfosis == 1 {
@@ -534,7 +536,7 @@ impl World {
             NINGUN_CASCO,
         );
         self.write_update_user_stats(ui)?;
-        if self.users[ui as usize].party_index > 0 {
+        if self.users[ui as usize].party_index > 0 && !self.en_battle() {
             let u = &self.users[ui as usize];
             let p = u.pos;
             let elv = u.stats.elv as i16;

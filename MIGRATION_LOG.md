@@ -6006,3 +6006,31 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
   permisos de staff en `Server.ini` sólo los puede usar la cuenta que tiene ese personaje en el Mundo.
 - Pruebas en `ao-server/tests/battle.rs`: las 144 combinaciones de clase, raza y género con el kit
   entero puesto; los números contra los de subir de nivel de a uno; rechazos y nombres.
+
+## D-485 — Battlemap 1.4: la base
+
+- Se entra siempre en la base, vivo, entero y con el equipo puesto (`battle/base.rs`), aunque se haya
+  salido muerto o desde el Coliseo. Un preso sigue donde lo dejó el GM hasta cumplir la pena.
+- El boticario completa gratis hasta el tope de `[POCIONES]`; las azules sólo a quien tiene maná y las
+  flechas a quien lleva un arma que las usa. **Además del plan**, también se completan solas al entrar y
+  cada vez que se vuelve a la base. No se pueden guardar en la bóveda, para que nadie junte más del tope.
+- `/BASE` (y la runa de hogar) lleva del Coliseo a la base con 10 segundos sin combate, como D-425.
+- Banquero, sacerdote e intendentes son los de siempre. No hay hambre ni sed. Las puertas, pozos,
+  foros y buzones no se usan.
+
+## D-486 — Battlemap 1.5: el Coliseo
+
+- Se entra con doble clic en el Guía de batalla o con `/BATALLA` desde la base. **Distinto del plan**:
+  es un NPC y no un portal, para que nadie entre sin querer. Vida, maná y energía llenas y sin veneno,
+  parálisis, ceguera ni invisibilidad heredados.
+- Se aparece en el punto de `[COLISEO]` con el rival más cercano lo más lejos posible. 3 segundos sin
+  recibir daño ni hechizos, que se cortan al atacar o lanzar un hechizo.
+- Al morir no se cae nada ni hay penalidad de experiencia para la party. 5 segundos de fantasma y se
+  aparece en la base con el mismo equipo puesto. Salir del juego en esos segundos no cambia nada, y
+  salir en pelea deja al personaje los segundos de siempre en el mapa.
+- Los dos mapas no tienen ninguna salida. Una vez por segundo, el que esté vivo en otro mapa (y no sea
+  del staff ni esté preso) va a la base.
+- Quedan fuera las invocaciones, el hurto del Gladiador con guantes y el comercio entre jugadores,
+  además de lo de `battle/permitido.rs` (D-483).
+- Pruebas: `la_base_y_sus_npcs`, `se_matan_sin_perder_nada`, `proteccion_al_aparecer`,
+  `volver_a_la_base`, `no_se_sale_del_battle`.

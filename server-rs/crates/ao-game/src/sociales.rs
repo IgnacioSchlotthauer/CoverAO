@@ -106,7 +106,7 @@ pub(crate) const NO_HABILITADO: &str = "Este comando no está habilitado en el s
 impl World {
     /// Atiende un paquete extra del cliente nuevo.
     pub fn handle_extra_cliente(&mut self, ui: i16, p: PaqueteExtraCliente) -> VbResult<()> {
-        if !self.battle_deja_pasar_extra(ui, &p) {
+        if !self.battle_deja_pasar_extra(ui, &p)? {
             return Ok(());
         }
         match p {

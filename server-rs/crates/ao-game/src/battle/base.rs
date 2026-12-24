@@ -1,9 +1,10 @@
 //! La base del battle (D-485): siempre se entra ahí, vivo y entero.
 
-use crate::inv::Obj;
+use crate::inv::{distancia, Obj};
 use crate::send::font;
 use crate::user::Inventario;
 use crate::world::World;
+use ao_data::battle::TipoNpcBattle;
 use ao_data::maps::WorldPos;
 use vb6compat::VbResult;
 
@@ -68,6 +69,32 @@ impl World {
             font::GUILD,
         );
         self.write_update_user_stats(ui)
+    }
+
+    /// Doble clic en un NPC de la base. `true` si ya se atendió; el intendente, el banquero y
+    /// el sacerdote siguen con lo de siempre.
+    pub(crate) fn battle_accion_npc(&mut self, ui: i16, ni: i16) -> VbResult<bool> {
+        let n = self.npc(ni as i32)?;
+        let (numero, npos) = (n.numero, n.pos);
+        let Some(tipo) = self.battle.as_ref().and_then(|b| b.datos.tipo_npc(numero)) else {
+            return Ok(false);
+        };
+        if tipo == TipoNpcBattle::Intendente {
+            return Ok(false);
+        }
+        let u = &self.users[ui as usize];
+        if u.flags.muerto == 1 {
+            self.write_console_msg(1, ui, "¡¡Estas muerto!!", font::INFO);
+        } else if distancia(npos, u.pos) > 3 {
+            self.write_console_msg(1, ui, "Estás demasiado lejos.", font::INFO);
+        } else if tipo == TipoNpcBattle::Guia {
+            self.battle_entrar_coliseo(ui)?;
+        } else if self.battle_reponer(ui) {
+            self.write_console_msg(1, ui, "El boticario te completó las pociones, sin cargo.", font::GUILD);
+        } else {
+            self.write_console_msg(1, ui, "Ya tenés todas las pociones que podés llevar.", font::INFO);
+        }
+        Ok(true)
     }
 
     /// Se pone lo que quedó anotado en `por_equipar`, con las mismas reglas que un doble clic.

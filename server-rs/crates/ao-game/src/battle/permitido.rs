@@ -6,6 +6,7 @@ use crate::send::font;
 use crate::world::World;
 use ao_data::consts::skill;
 use ao_protocol::{ClientPacket, PaqueteExtraCliente};
+use vb6compat::VbResult;
 
 /// Aviso para todo lo que no va.
 pub const MSG_NO_DISPONIBLE: &str = "Eso no está disponible en el Battle.";
@@ -110,35 +111,68 @@ pub fn comando_permitido(cmd: &str) -> bool {
 
 impl World {
     /// Filtro de `dispatch`: `false` = ya se contestó y no hay que atenderlo.
-    pub(crate) fn battle_deja_pasar(&mut self, ui: i16, p: &ClientPacket) -> bool {
-        if !self.en_battle() || !self.users[ui as usize].flags.user_logged || paquete_permitido(p) {
-            return true;
+    pub(crate) fn battle_deja_pasar(&mut self, ui: i16, p: &ClientPacket) -> VbResult<bool> {
+        if !self.en_battle() || !self.users[ui as usize].flags.user_logged {
+            return Ok(true);
         }
         let m = match p {
+            // La runa de hogar del mundo es acá `/BASE`.
+            ClientPacket::Hogar => {
+                self.battle_comando_base(ui)?;
+                return Ok(false);
+            }
             ClientPacket::ChangePassword { .. } => "La contraseña de la cuenta se cambia en el Mundo.",
+            ClientPacket::BankDeposit { slot, .. } if self.battle_es_consumible(ui, *slot) => {
+                "No hace falta guardarlas: el boticario te las repone gratis."
+            }
+            // Con un NPC es la tienda; con un jugador elegido, el comercio seguro.
+            ClientPacket::CommerceStart if self.users[ui as usize].flags.target_npc <= 0 => MSG_NO_DISPONIBLE,
+            _ if paquete_permitido(p) => {
+                if matches!(p, ClientPacket::Attack | ClientPacket::WorkLeftClick { .. }) {
+                    self.battle_cortar_proteccion(ui);
+                }
+                return Ok(true);
+            }
             _ => MSG_NO_DISPONIBLE,
         };
         self.write_console_msg(1, ui, m, font::INFO);
-        false
+        Ok(false)
+    }
+
+    /// ¿La casilla tiene pociones o flechas de las que repone el boticario?
+    fn battle_es_consumible(&self, ui: i16, slot: u8) -> bool {
+        let Some(b) = &self.battle else { return false };
+        let o = self.users[ui as usize].invent.slot(slot as i32).map_or(0, |o| o.obj_index);
+        o > 0 && b.datos.pociones.iter().chain(&b.datos.flecha).any(|p| p.0 == o)
     }
 
     /// Lo mismo para los paquetes extra del cliente nuevo.
-    pub(crate) fn battle_deja_pasar_extra(&mut self, ui: i16, p: &PaqueteExtraCliente) -> bool {
+    pub(crate) fn battle_deja_pasar_extra(&mut self, ui: i16, p: &PaqueteExtraCliente) -> VbResult<bool> {
         if !self.en_battle() {
-            return true;
+            return Ok(true);
         }
         let ok = match p {
             PaqueteExtraCliente::MoverObjeto { .. } => true,
             PaqueteExtraCliente::Comando { texto } => {
                 let cmd = texto.trim().split(' ').next().unwrap_or("").to_uppercase();
-                comando_permitido(&cmd)
+                match cmd.as_str() {
+                    "BASE" => {
+                        self.battle_comando_base(ui)?;
+                        return Ok(false);
+                    }
+                    "BATALLA" => {
+                        self.battle_entrar_coliseo(ui)?;
+                        return Ok(false);
+                    }
+                    _ => comando_permitido(&cmd),
+                }
             }
             _ => false,
         };
         if !ok {
             self.write_console_msg(1, ui, MSG_NO_DISPONIBLE, font::INFO);
         }
-        ok
+        Ok(ok)
     }
 }
 

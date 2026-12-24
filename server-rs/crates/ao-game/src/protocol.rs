@@ -226,7 +226,7 @@ impl World {
     }
 
     fn dispatch(&mut self, ui: i16, p: ClientPacket) -> VbResult<Flow> {
-        if !self.battle_deja_pasar(ui, &p) {
+        if !self.battle_deja_pasar(ui, &p)? {
             return Ok(Flow::Next);
         }
         match p {

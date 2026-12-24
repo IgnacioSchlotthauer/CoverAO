@@ -8,6 +8,7 @@
 //! Las monedas son el oro del personaje (`stats.gld`) del proceso del battle.
 
 pub mod base;
+pub mod coliseo;
 pub mod creacion;
 pub mod cuenta;
 pub mod permitido;
@@ -44,6 +45,25 @@ pub struct Jugador {
     /// Objetos que hay que ponerle en cuanto esté vivo y adentro: el kit del recién creado o lo
     /// que llevaba puesto al morir.
     pub por_equipar: Vec<i16>,
+    /// Cuándo entró al Coliseo y si todavía no atacó (protección al aparecer).
+    pub aparecio: Option<u32>,
+    pub protegido: bool,
+    /// Cuándo murió, mientras es un fantasma.
+    pub fantasma: Option<u32>,
+    /// Quién le pegó en esta vida, para saber de quién es la muerte y las asistencias.
+    pub danos: Vec<Dano>,
+    /// Quién lo curó o le sacó la parálisis, y cuándo.
+    pub ayudas: Vec<(String, u32)>,
+    /// El que le dio el golpe final (`ActStats`), hasta que `UserDie` lo cobra.
+    pub mato: Option<String>,
+}
+
+/// Un golpe recibido de otro jugador.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Dano {
+    pub quien: String,
+    pub cuanto: i32,
+    pub cuando: u32,
 }
 
 /// Estado del modo Battlemap.
@@ -125,6 +145,12 @@ impl World {
             datos: Arc::new(datos),
             jugadores: HashMap::new(),
         }));
+    }
+
+    /// Lo que se sabe del personaje conectado en `ui` (`None` en el mundo).
+    pub(crate) fn battle_jugador(&mut self, ui: i16) -> Option<&mut Jugador> {
+        let nombre = &self.users[ui as usize].name;
+        self.battle.as_mut().map(|b| b.jugador(nombre))
     }
 
     /// ¿Este proceso es el modo Battlemap?

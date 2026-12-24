@@ -1232,6 +1232,9 @@ impl World {
             self.write_console_msg(1, att, "No podés atacar a un espiritu", font::INFO);
             return Ok(false);
         }
+        if !self.battle_puede_atacar(att, vic) {
+            return Ok(false);
+        }
         match self.trigger_zona_pelea(att, vic) {
             trigger6::PERMITE => return Ok(true),
             trigger6::PROHIBE => return Ok(false),
@@ -1622,7 +1625,7 @@ impl World {
 
     /// `DoHurtar` (Trabajo.bas:1433).
     pub fn do_hurtar(&mut self, ui: i16, vic: i16) -> VbResult<()> {
-        if self.users[ui as usize].clase != class::GLADIADOR as i32 {
+        if self.users[ui as usize].clase != class::GLADIADOR as i32 || self.en_battle() {
             return Ok(());
         }
         if !self.tiene_guantes(ui)? {
