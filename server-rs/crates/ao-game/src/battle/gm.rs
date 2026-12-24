@@ -43,9 +43,23 @@ const AYUDA: [&str; 8] = [
     "Si el nombre tiene espacios, van con +: Ana+María. Todo funciona aunque no esté conectado, menos SACAR.",
 ];
 
-/// Lo último de un registro, línea por línea. La primera puede estar cortada: se descarta.
+/// Lo último de un registro, línea por línea. Si el de esta semana queda corto, lo completa con el
+/// anterior (`.1`, el que logrotate todavía no comprimió).
 fn cola(path: &Path, bytes: u64) -> Vec<String> {
-    let leer = || -> std::io::Result<Vec<u8>> {
+    let (mut b, entero) = cola_de(path, bytes);
+    if entero {
+        let mut viejo = path.as_os_str().to_owned();
+        viejo.push(".1");
+        let nuevo = std::mem::take(&mut b);
+        b = cola_de(Path::new(&viejo), bytes - nuevo.len() as u64).0;
+        b.extend(nuevo);
+    }
+    vb6compat::encoding::decode_text_file(&b).lines().map(str::to_string).collect()
+}
+
+/// Los últimos `bytes` de un archivo, sin la primera línea si quedó cortada, y si entró entero.
+fn cola_de(path: &Path, bytes: u64) -> (Vec<u8>, bool) {
+    let leer = || -> std::io::Result<(Vec<u8>, bool)> {
         let mut f = std::fs::File::open(path)?;
         let largo = f.metadata()?.len();
         f.seek(SeekFrom::Start(largo.saturating_sub(bytes)))?;
@@ -55,10 +69,10 @@ fn cola(path: &Path, bytes: u64) -> Vec<String> {
             let corte = b.iter().position(|c| *c == b'\n').map_or(b.len(), |i| i + 1);
             b.drain(..corte);
         }
-        Ok(b)
+        Ok((b, largo <= bytes))
     };
-    let b = leer().unwrap_or_default();
-    vb6compat::encoding::decode_text_file(&b).lines().map(str::to_string).collect()
+    // Si no está (recién rotado), cuenta como vacío y entero.
+    leer().unwrap_or((Vec::new(), true))
 }
 
 /// ¿La línea nombra a `nick` como palabra entera?
@@ -528,6 +542,12 @@ mod tests {
         std::fs::write(&p, "primera\r\nsegunda\r\ntercera\r\n").unwrap();
         assert_eq!(cola(&p, 1000), ["primera", "segunda", "tercera"]);
         assert_eq!(cola(&p, 20), ["segunda", "tercera"]);
+        // Recién rotado: sigue con el de la semana pasada.
+        let viejo = p.with_extension("1");
+        std::fs::write(&viejo, "vieja\r\ncero\r\n").unwrap();
+        assert_eq!(cola(&p, 1000), ["vieja", "cero", "primera", "segunda", "tercera"]);
+        assert_eq!(cola(&p, 20), ["segunda", "tercera"]);
+        std::fs::remove_file(&viejo).unwrap();
         std::fs::remove_file(&p).unwrap();
         assert!(cola(&p, 1000).is_empty());
     }

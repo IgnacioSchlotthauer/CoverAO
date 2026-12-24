@@ -6334,6 +6334,8 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
   motivo. Avisa a los GMs conectados y queda en `Battle-Denuncias.log`. En el battle reemplaza al
   `/DENUNCIAR` del mundo; el paquete es el mismo (`Denounce`).
 - Con `PANEL` adelante, la respuesta va en `PaqueteExtra::BattleGm` (224, saludo 17) en vez de la consola.
+- `INFO`, `ENTRE` y `DENUNCIAS` miran los últimos 512 KB de cada registro, y si logrotate lo acaba de
+  rotar siguen con el de la semana anterior. Lo más viejo está en los `.gz`.
 - Lo que hace un GM queda en `Battle-GM.log`, en su propio registro y, si son monedas, en
   `Battle-Monedas.log` con el motivo.
 - `BANRANKED`, `EVENTO` y `TEMPORADA CERRAR` van con las fases 3 a 5, que son las que tienen eso.
