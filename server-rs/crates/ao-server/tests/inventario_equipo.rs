@@ -490,9 +490,9 @@ fn armas_de_dos_manos_solo_con_escudo_para_dos_manos() {
     assert_eq!(puesto(&s, ui), (DAGA, HIERRO));
     // Con el inventario lleno el arco se equipa igual y el escudo queda guardado sin equipar.
     let arco = (1..=36).find(|&k| en(&s.w, ui, k).0 == ARCO).unwrap();
+    let r = relleno(&s.w, 0);
     for k in 1..=36u8 {
         if en(&s.w, ui, k).0 == 0 {
-            let r = relleno(&s.w, k as usize);
             poner(&mut s.w, ui, k, r, 1);
         }
     }
