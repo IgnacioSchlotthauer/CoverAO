@@ -6186,6 +6186,9 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
 - Al juntar la rama con D-465: `[compat] rangos_faccion_v2` va apagado en el battle (`battle.toml`, y el
   servidor lo apaga aunque ahí diga otra cosa). Matar en el Coliseo no da méritos, no hay ascensos ni
   insignias. Prueba: `sin_rangos_de_faccion`.
-- La versión del saludo queda en 16. El battle pide 15 (`VERSION_BATTLE`).
+- La versión del saludo queda en 16 y el battle pide 15 (`VERSION_BATTLE`). El cliente publicado con la
+  tanda de C-214/D-465 ya saluda con 16 pero todavía no trae el Battlemap: si alguien le cambiara el
+  puerto a mano, el battle no lo distingue. No tiene el selector y se actualiza solo, así que alcanza con
+  publicar el cliente nuevo antes de activar el servicio.
 - Música (C-214): `tools/musica/pistas.py` lee de `Battle.dat` cuáles son la base y el Coliseo y les pone
   `fuerte` y `arena`. En el mundo no se llega caminando a ninguno de los dos mapas.
