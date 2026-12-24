@@ -105,6 +105,8 @@ pub struct TablaAbuso {
 /// Contenido de `Battle.dat`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BattleDat {
+    /// Lo que contesta `/AYUDA`, en vez de `Help.dat`.
+    pub ayuda: Vec<String>,
     pub base_mapa: i16,
     pub base_nombre: String,
     /// Dónde se aparece en la base.
@@ -361,6 +363,7 @@ impl BattleDat {
                 .iter()
                 .map(|(_, v)| MotdLine { texto: v.clone(), formato: String::new() })
                 .collect(),
+            ayuda: l.sec("AYUDA")?.iter().map(|(_, v)| v.clone()).collect(),
             base_mapa: l.num("MAPAS", "Base")?,
             base_nombre: l.txt("MAPAS", "BaseNombre")?.to_string(),
             base_x: l.num("BASE", "X")?,

@@ -6347,3 +6347,25 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
 - Capturas del cliente real en `docs-migracion/battlemap/`: `cliente-gm-ficha.png`,
   `cliente-gm-denuncias.png`, `cliente-gm-muertes-entre-dos.png`, `cliente-gm-congelar.png` y
   `cliente-gm-aviso-al-jugador.png`.
+
+## D-497 — `/AYUDA` y los datos de `/GUIA` del battle
+
+- `/AYUDA` contesta la sección `[AYUDA]` de `Battle.dat`; `Help.dat` es del mundo y nombra clanes, misiones,
+  subastas y duelos que acá no están.
+- `Init/coverao-guia.json` suma `batalla`: los textos de cómo se juega y cómo se ganan las monedas (con los
+  números de `Battle.dat`, así no quedan viejos), con qué nace cada clase y lo mejor que le venden en cada
+  escalón, con precio e intendente. La arma `battle_datos.py` (`guia`) y la escribe el mismo
+  `guia_datos.py --json` del pipeline: no hay pasos nuevos en el despliegue.
+- Pruebas: `ayuda_del_battle` (que los comandos que nombra se puedan usar) y `guia_generada_de_los_datos`
+  (12 clases, y que cada pieza exista y alguien la venda).
+
+## C-227 — "Guía del Battle" y consejos propios
+
+- Conectado al battle, `/GUIA` y el botón *Guía* abren la del battle (`guia_battle.rs`): "Cómo se juega",
+  "Monedas" y "Equipo de mi clase", una tabla con los cuatro escalones. En verde lo que se tiene y en dorado
+  lo que ya alcanza. Con un `coverao-guia.json` de antes avisa que llega con la próxima actualización.
+- El consejo al entrar y `/CONSEJO` tienen una lista propia: los del mundo hablan de newbies, ciudades y
+  oficios. De paso, `/CONSEJO` escrito en el chat vuelve a verse (también en el mundo): el Enter que lo
+  mandaba lo cerraba.
+- Capturas en `docs-migracion/battlemap/`: `cliente-ayuda.png`, `cliente-guia-como-se-juega.png`,
+  `cliente-guia-monedas.png` y `cliente-guia-equipo.png`.

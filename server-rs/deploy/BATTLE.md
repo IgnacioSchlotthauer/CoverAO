@@ -24,6 +24,9 @@ que abrir 7667/tcp también ahí.
 | Personajes de batalla | `/var/lib/coverao-battle/Charfile`, listas por cuenta en `Cuentas/` |
 | Registro de muertes | `/var/lib/coverao-battle/logs/Battle-Muertes.csv` |
 | Registro de monedas | `/var/lib/coverao-battle/logs/Battle-Monedas.log` |
+| Sospechas de trampa | `/var/lib/coverao-battle/logs/Battle-Sospechas.log` |
+| Denuncias de los jugadores | `/var/lib/coverao-battle/logs/Battle-Denuncias.log` |
+| Lo que hacen los GMs con `/BATTLE` | `/var/lib/coverao-battle/logs/Battle-GM.log` |
 | Mapas, precios, kit, monedas | `datos-editados/Dat/Battle.dat` del repo (llega con el despliegue) |
 | Logs del servicio | `journalctl -u coverao-battle -f` y `/var/log/coverao-battle/` |
 
@@ -37,6 +40,38 @@ contraseña: muestra sólo nombre de personaje, clase, raza y números, hasta 50
 una vez por minuto. Cada IP puede pedirla hasta 60 veces por minuto. Se apaga con
 `ranking_web = false` en `/etc/coverao/battle.toml`; un `battle.toml` de antes, sin esa línea, la tiene
 prendida.
+
+## Varios en la misma conexión
+
+Dos personajes con la misma IP no pueden estar a la vez ni cobrar por matarse. Para un ciber o una casa
+conocida se agrega la IP en `/etc/coverao/battle.toml`, en la sección `[battle]`, y se reinicia:
+
+    ip_sin_control = ["200.1.2.3"]
+
+Sin esa línea (un `battle.toml` de antes), no hay excepciones. La misma cuenta sigue sin poder.
+
+## Comandos de GM
+
+Los GMs del battle son los de `Server.ini`, igual que en el mundo. En el cliente nuevo está todo en
+`/MOD`, solapa **Battle**; a mano:
+
+| Comando | Quién | Qué hace |
+|---|---|---|
+| `/BATTLE INFO nick` | cualquier GM | monedas, números, conexión (desde Semidiós), sospechas y denuncias |
+| `/BATTLE ENTRE nick otro` | cualquier GM | las últimas 20 muertes entre los dos |
+| `/BATTLE DENUNCIAS` | cualquier GM | las últimas denuncias |
+| `/BATTLE SACAR nick` | Semidiós | lo manda a la base |
+| `/BATTLE CONGELAR nick` (y `DESCONGELAR`) | Semidiós | sigue jugando, pero no gana monedas ni aparece en el ranking |
+| `/BATTLE MONEDAS nick ±n motivo` | Dios | le da o le saca monedas; el motivo es obligatorio |
+| `/BATTLE RESETSTATS nick temporada` | Dios | le borra las estadísticas de esa temporada |
+
+Los espacios del nombre se escriben con `+` (`Ana+María`). Menos `SACAR`, todos sirven aunque el personaje
+no esté conectado.
+
+## Temporadas
+
+Para empezar una temporada nueva se sube `Numero` en la sección `[TEMPORADA]` de `Battle.dat`. Las tablas
+de la temporada arrancan de cero; las anteriores quedan guardadas en cada personaje.
 
 ## Apagarlo
 

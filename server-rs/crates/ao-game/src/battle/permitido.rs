@@ -63,7 +63,6 @@ pub fn paquete_permitido(p: &ClientPacket) -> bool {
         | P::Hogar
         | P::Resucitate
         | P::Heal
-        | P::Help
         | P::RequestStats
         | P::CommerceStart
         | P::BankStart
@@ -126,6 +125,13 @@ impl World {
             ClientPacket::RequestCharInfo { target_name } => {
                 self.battle_info(ui, target_name);
                 return Ok(self.es_gm(ui));
+            }
+            // D-497: la ayuda del battle, no la del mundo.
+            ClientPacket::Help => {
+                for l in self.battle.as_ref().map(|b| b.datos.ayuda.clone()).unwrap_or_default() {
+                    self.write_console_msg(1, ui, &l, font::INFO);
+                }
+                return Ok(false);
             }
             // D-496: `/DENUNCIAR nick motivo`.
             ClientPacket::Denounce { text } => {

@@ -311,7 +311,7 @@ impl App {
     }
 
     /// Botón de solapa, con la raya de "elegida".
-    fn rk_solapa(&mut self, c: R, t: &str, elegida: bool) -> bool {
+    pub(crate) fn rk_solapa(&mut self, c: R, t: &str, elegida: bool) -> bool {
         let toco = self.ui.boton_oscuro(c, t, true) && !elegida;
         if elegida {
             self.ui.rect(r(c.x + 3.0, c.y + c.h + 2.0, c.w - 6.0, 2.0), O_TITULO);

@@ -16,9 +16,12 @@ equipo de tienda que podés usar. Pescador, Herrero, Leñador, Minero, Carpinter
 
 - En la base no hay peleas. Doble clic en el **Guía de Batalla** (o `/BATALLA`) te lleva al Coliseo:
   todos contra todos.
+- Si recién empezás, el **Guía de Novatos** (o `/BATALLA NOVATOS`) te lleva a otro Coliseo donde nadie
+  puede llevar más de 1,50 de poder de equipo.
 - Al aparecer tenés 3 segundos en los que no te pueden dañar. Se cortan si atacás.
 - Si morís no perdés nada: a los 5 segundos volvés a la base entero.
-- Para salir de la pelea, `/BASE` después de 10 segundos sin combate.
+- Para salir de la pelea, `/BASE` después de 10 segundos sin combate. Con 3 minutos sin hacer nada volvés
+  solo.
 - Las pociones y las flechas se reponen gratis cada vez que volvés a la base, o hablando con el
   **Boticario**: hasta 1.000 rojas, 1.000 azules, 200 amarillas, 200 verdes, 50 violetas y 1.000 flechas.
 
@@ -35,9 +38,13 @@ equipo de tienda que podés usar. Pescador, Herrero, Leñador, Minero, Carpinter
 
 - Matar seguido a la misma persona rinde cada vez menos: la segunda vez en 30 minutos paga la mitad,
   la tercera un cuarto y desde la cuarta nada.
-- Matar a alguien que recién apareció paga la mitad.
+- Matar a alguien que recién apareció paga la mitad. También si el otro tiene menos de 2 horas de juego.
+- Matar a alguien que está quieto hace un minuto, o que murió sin pelear, no paga. Matarse por turnos
+  entre dos, tampoco: además dejan de cobrar entre ellos por el resto del día.
 - Pasadas las 1.500 monedas en el día, se cobra un cuarto. El día arranca a las 6 de la mañana.
 - Entre personajes de la misma cuenta o de la misma conexión no hay monedas.
+- **Cabeza con precio**: con 10 muertes seguidas se avisa a todos y se te ve una bolsa de monedas arriba.
+  El número es lo que cobra de más el que te mate.
 
 Tus monedas, tu racha y tus números están siempre arriba de la pantalla.
 
@@ -46,6 +53,19 @@ Tus monedas, tu racha y tus números están siempre arriba de la pantalla.
 Los cuatro **Intendentes** de la base venden equipo Sacro por monedas. Sólo te venden lo que tu
 personaje puede usar, y te recompran lo que no quieras por la cuarta parte. El **Banquero** te guarda
 equipo y monedas.
+
+## Ranking
+
+El botón **Ranking** del menú (o `/RANKING`) muestra los mejores por muertes, K/D, racha, curación y
+monedas, del día, la semana, la temporada o desde siempre, y por clase. Abajo está siempre tu puesto. Las
+mismas tablas se ven en la web, en `/ranking` del servidor de batalla. `/INFO nick` muestra los números de
+otro jugador.
+
+## Ayuda y denuncias
+
+- `/GUIA` (o el botón *Guía*): cómo se juega, cómo se ganan las monedas y qué puede comprar tu clase.
+- `/AYUDA`: los comandos.
+- `/DENUNCIAR nick motivo`: avisa a los GMs de alguien que hace trampa, hasta 3 veces por hora.
 
 ## Lo que no hay
 

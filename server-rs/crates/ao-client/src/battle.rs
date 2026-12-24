@@ -24,6 +24,21 @@ pub const NOTICIAS: [&str; 5] = [
     "Al morir no perdés nada, y nada pasa del Battle al Mundo.",
 ];
 
+/// Los consejos al entrar (`foro.rs`), en vez de los del mundo. El primero es el del personaje recién
+/// creado.
+pub const CONSEJOS: [&str; 10] = [
+    "Para atacar tenés que estar en modo combate: apretá C (aparece una espada junto al minimapa) y después Control mirando a tu rival.",
+    "Doble clic en el Guía de Novatos te lleva a un Coliseo donde nadie tiene equipo caro. Es el mejor lugar para empezar.",
+    "Al aparecer en el Coliseo no te pueden dañar por unos segundos. Si atacás, la protección se corta.",
+    "Ayudar también paga: hacer daño, curar al que mata o sacarle la parálisis.",
+    "Matar seguido a la misma persona rinde cada vez menos. Conviene buscar otro rival.",
+    "Una bolsa de monedas sobre un personaje quiere decir que su cabeza tiene precio: el número es lo que cobrás de más por matarlo.",
+    "Con /GUIA ves qué equipo puede comprar tu clase, cuánto sale y quién lo vende.",
+    "El Boticario y la vuelta a la base te reponen gratis las pociones y las flechas: usalas sin miedo.",
+    "Arrastrá pociones y hechizos a la barra de atajos y usalos con las teclas 1 a 0.",
+    "Con /RANKING ves los mejores del día, de la semana y de la temporada, en general o de tu clase.",
+];
+
 /// Clases que no pelean: en el battle no se pueden crear (PLAN-BATTLEMAP 2.1).
 const TRABAJADORAS: [&str; 6] = ["Pescador", "Herrero", "Leñador", "Minero", "Carpintero", "Sastre"];
 

@@ -2204,6 +2204,31 @@ fn denunciar() {
     assert_eq!(ficha.iter().filter(|f| f[0] == "Denuncia").count(), 4);
 }
 
+/// `/AYUDA` habla del battle y no nombra nada que acá no ande.
+#[test]
+fn ayuda_del_battle() {
+    let mut s = Srv::nuevo();
+    let (c, _) = s.pj("Anita", class::GUERRERO);
+    let l = s.enviar(c, &ClientPacket::Help);
+    assert!(l.dice("/BATALLA te lleva al Coliseo") && l.dice("/DENUNCIAR nick motivo"), "{l:?}");
+    let t = l.textos().join("\n");
+    for no in ["/FUNDARCLAN", "/QUEST", "/SUBASTA", "/DUELO", "/ENLISTAR", "/TRANSFERIR", "/HOGAR", "/CASAR"] {
+        assert!(!t.contains(no), "{no}: {t}");
+    }
+    // Cada comando que nombra se puede usar.
+    for (cmd, p) in [
+        ("/CREARPARTY", ClientPacket::PartyCreate),
+        ("/ONLINE", ClientPacket::Online),
+        ("/GM", ClientPacket::GMRequest),
+    ] {
+        assert!(t.contains(cmd), "{cmd}");
+        assert!(!s.enviar(c, &p).dice("no está disponible"), "{cmd}");
+    }
+    for cmd in ["RANKING KD SEMANA MAGO", "GLOBAL hola", "AMIGOS", "BATALLA NOVATOS"] {
+        assert!(!s.comando(c, cmd).dice("no está disponible"), "{cmd}");
+    }
+}
+
 // ------------------------------------------------------------------ 1.7 tienda
 
 /// Se compra un Sacro IV con monedas, se lo pone, sube el poder de equipo y se recompra al 25 %.

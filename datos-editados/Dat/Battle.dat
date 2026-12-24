@@ -18,6 +18,17 @@ L1=Bienvenido al Battle de {JUEGO}: todos al nivel máximo y con el mismo equipo 
 L2=Matá en el Coliseo para ganar monedas y gastalas en los intendentes de la base. Al morir no perdés nada.~0~255~255~0~0
 L3=/BATALLA: entrar al Coliseo. /BATALLA NOVATOS: el de los que recién empiezan. /BASE: volver. /RANKING: los mejores. /AYUDA: todo lo demás.~255~255~255~0~0
 
+[AYUDA]
+' Lo que contesta /AYUDA en el battle, en vez de Help.dat. También va a la guía del cliente.
+L1=* /BATALLA te lleva al Coliseo y /BATALLA NOVATOS al de los que recién empiezan. /BASE te trae de vuelta después de 10 segundos sin combate.
+L2=* Los cuatro intendentes de la base venden equipo Sacro por monedas y te recompran el que no uses. El banquero te guarda equipo y monedas. El Boticario repone pociones y flechas gratis.
+L3=* /GUIA: cómo se ganan las monedas y qué equipo puede comprar tu clase.
+L4=* /RANKING: los mejores. También una tabla sola, como /RANKING KD SEMANA MAGO. /INFO nick: los números de otro jugador.
+L5=* /GLOBAL texto les habla a todos; \nick texto, a uno solo. /AMIGOS, /ADDAMIGO nick y /AMSG texto para tus amigos. /ONLINE: quiénes están conectados.
+L6=* Grupo: /CREARPARTY, /PARTY con el fundador elegido, /ACCEPTPARTY nick, /PMSG texto y /SALIRPARTY.
+L7=* /DENUNCIAR nick motivo le avisa a los Game Masters que alguien hace trampa. /GM es para pedir ayuda.
+L8=* No hay comercio entre jugadores, clanes, misiones, oficios ni mascotas. Nada pasa del Battle al Mundo ni al revés.
+
 [BASE]
 ' Dónde se aparece y los NPCs que se ponen al arrancar (número-x-y; definidos más abajo).
 X=72

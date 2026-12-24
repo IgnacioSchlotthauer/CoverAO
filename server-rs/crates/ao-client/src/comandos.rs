@@ -722,8 +722,10 @@ impl App {
                 // D-465: con texto, el canal del Consejo del ejército (rango 10); solo, un consejo.
                 "CONSEJO" if hay => self.comando_extra(format!("CONSEJO {a}")),
                 "CONSEJO" => {
-                    let i = self.v.consejo.map(|i| i + 1).unwrap_or_else(|| macroquad::rand::gen_range(0, crate::foro::CONSEJOS.len()));
-                    self.v.consejo = Some(i % crate::foro::CONSEJOS.len());
+                    let i = self.v.consejo.map(|i| i + 1).unwrap_or_else(|| macroquad::rand::gen_range(0, self.consejos().len()));
+                    self.v.consejo = Some(i % self.consejos().len());
+                    // Escrito, el mismo Enter lo cerraba antes de verse.
+                    self.ui.enter = false;
                 }
                 // D-175..D-179: comandos del servidor nuevo, en un paquete extra.
                 "GLOBAL" | "FMSG" if !hay => self.aviso("Escriba un mensaje."),

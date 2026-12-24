@@ -27,6 +27,7 @@ mod gm;
 mod gm_battle;
 mod gm_mod;
 mod grilla;
+mod guia_battle;
 mod guia_clase;
 mod hud;
 mod info_objetos;

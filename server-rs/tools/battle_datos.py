@@ -19,6 +19,8 @@ después de agregar o cambiar equipo. Bloques:
 - PRECIOS: monedas de batalla de cada pieza fabricada de nivel 30 o más (4.5):
   Base x 2^((nivel - 30) / 6,2) redondeado a 50; cabeza y escudo, la mitad.
 - TIENDA n: lo que vende cada intendente (hasta 50 objetos, D-441).
+
+También arma la "Guía del Battle" del cliente (`guia`, D-497), que `guia_datos.py --json` suma a la suya.
 """
 import os
 import re
@@ -171,6 +173,104 @@ def aplicar(t):
         assert 0 <= a < z, f'falta el bloque {nombre} en Battle.dat'
         t = t[:a + len(ini)] + nl + ''.join(x + nl for x in lineas) + t[z:]
     return t
+
+
+# ------------------------------------------------------------------ guía del cliente
+RANURAS = ('Cuerpo', 'Cuerpo (bajos)', 'Cabeza', 'Escudo', 'Arma')
+
+
+def _miles(n):
+    return f'{n:,}'.replace(',', '.')
+
+
+def _parte(pct):
+    return {100: 'todo', 50: 'la mitad', 25: 'un cuarto', 0: 'nada'}.get(pct, f'el {pct} %')
+
+
+def paginas(b):
+    """Los textos de la guía, con los números de `Battle.dat` (`b`: sección -> {CLAVE: valor})."""
+    def n(sec, k):
+        return int(b[sec][k.upper()])
+    m = lambda k: n('MONEDAS', k)
+    a = lambda k: n('ABUSO', k)
+    tope = n('NOVATOS', 'PoderMaximo')
+    rachas = [x.split(':') for x in b['MONEDAS']['RACHAS'].split(',')]
+    victima = [int(x) for x in b['ABUSO']['MISMAVICTIMAPCT'].split(',')]
+    lista = lambda v: ', '.join(v[:-1]) + ' y ' + v[-1]
+    pelear = [
+        'En la base no hay peleas. El Guía de Batalla (doble clic) te lleva al Coliseo, todos contra todos; el Guía '
+        f'de Novatos, a uno para los que tienen {tope // 100},{tope % 100:02} o menos de poder de equipo.',
+        f"Al aparecer tenés {n('COLISEO', 'ProteccionSeg')} segundos en los que no te pueden dañar. Se cortan si atacás.",
+        f"Al morir no perdés nada: a los {n('COLISEO', 'FantasmaSeg')} segundos volvés a la base, entero y con las "
+        'pociones y las flechas repuestas.',
+        f"Con {a('AusenteSeg') // 60} minutos sin hacer nada en una pelea volvés solo a la base.",
+        'El poder de equipo es el promedio de lo que llevás puesto: 0 con lo de tienda, 4 con todo Sacro IV.',
+    ]
+    ganar = [
+        ('Matar a alguien', str(m('Base'))),
+        (f"Si tiene mejor equipo, por cada punto de poder de diferencia (hasta +{m('EquipoMasTope')} %)", f"+{m('EquipoMasPct')} %"),
+        (f"Si tiene peor equipo, por cada punto (hasta -{m('EquipoMenosTope')} %)", f"-{m('EquipoMenosPct')} %"),
+        ('Ayudar en una muerte: daño, curar o sacar la parálisis', str(m('Asistencia'))),
+        ('La primera muerte del día en todo el Battle', f"+{m('PrimeraSangre')}"),
+        (f'{lista([r[0] for r in rachas])} muertes seguidas sin morir', lista([f'+{r[1]}' for r in rachas])),
+        (f"Cortar una racha de {m('CortarRachaDesde')} o más: por cada muerte de esa racha (hasta {m('CortarRachaTope')})",
+         f"+{m('CortarRachaPorMuerte')}"),
+        (f"Matar al último que te mató, antes de {m('VenganzaMin')} minutos", f"+{m('Venganza')}"),
+    ]
+    menos = [
+        (f"Matar otra vez a la misma persona en {a('MismaVictimaMin')} minutos",
+         lista([_parte(x) for x in victima[1:]])),
+        (f"Matar a alguien que apareció hace menos de {m('RecienAparecidoSeg')} segundos", _parte(m('RecienAparecidoPct'))),
+        (f"Matar a un personaje con menos de {a('NuevoMin') // 60} horas de juego", _parte(a('NuevoPct'))),
+        (f"Pasadas las {_miles(a('TopeDiario'))} monedas del día (empieza a las {a('HoraReinicio')} de la mañana)",
+         _parte(a('TopeDiarioPct'))),
+        ('Matar a alguien que está quieto o que no peleó', 'nada'),
+        ('Matarse por turnos entre dos, o entre personajes de la misma cuenta o conexión', 'nada'),
+    ]
+    ayuda = [v.lstrip('* ') for k, v in b['AYUDA'].items()]
+    return [
+        {'titulo': 'Cómo se juega', 'secciones': [
+            {'titulo': 'Pelear', 'lineas': [[x] for x in pelear]},
+            {'titulo': 'Comandos y servicios', 'lineas': [[x] for x in ayuda if not x.startswith('/GUIA')]}]},
+        {'titulo': 'Monedas', 'secciones': [
+            {'titulo': 'Cuánto se gana', 'lineas': [list(x) for x in ganar]},
+            {'titulo': 'Cuándo se cobra menos', 'lineas': [list(x) for x in menos]},
+            {'titulo': 'Cabeza con precio', 'lineas': [[
+                f"Con {m('CabezaDesde')} muertes seguidas se avisa a todos y se ve una bolsa sobre el personaje: es lo "
+                'que cobra, además de la muerte, el que lo mate.']]}]},
+    ]
+
+
+def guia_de_clase(c, cortes):
+    """Con qué nace la clase y lo mejor que le venden en cada escalón, si mejora lo del anterior."""
+    kits = {bajo: dict(zip(('Cuerpo', 'Cabeza', 'Escudo', 'Arma'), kit(c, bajo))) for bajo in (False, True)}
+    actual = {s: kits[s == 'Cuerpo (bajos)'][s.split(' ')[0]] for s in RANURAS}
+    d = {'numero': c, 'kit': {s: i for s, i in actual.items() if i}, 'escalones': []}
+    ventas = vendibles()
+    for desde, hasta in zip(cortes, cortes[1:] + [100]):
+        equipo = {}
+        for s in RANURAS:
+            slot = s.split(' ')[0]
+            cand = [i for i in ventas if desde <= G.nivel_min(i) < hasta and G.candidato(i, c, slot, s == 'Cuerpo (bajos)')]
+            if not cand:
+                continue
+            i = max(cand, key=lambda i: (G.puntaje(i, slot, c), -i))
+            if not actual[s] or G.puntaje(i, slot, c)[:3] > G.puntaje(actual[s], slot, c)[:3]:
+                equipo[s] = actual[s] = i
+        d['escalones'].append(equipo)
+    return d
+
+
+def guia():
+    """La parte del battle de `Init/coverao-guia.json` (la escribe `guia_datos.py --json`) y los objetos
+    que nombra."""
+    b = G.ini(RUTA)
+    clases = [guia_de_clase(c, [int(b['ESCALONES'][f'ESCALON{k}']) for k in range(1, 5)]) for c in sorted(COMBATE)]
+    ventas = sorted({i for c in clases for e in c['escalones'] for i in e.values()})
+    vende = {i: b[f'NPC{9000 + n}']['NAME'] for n, v in tiendas().items() for i in v}
+    objetos = sorted(set(ventas) | {i for c in clases for i in c['kit'].values()})
+    return {'paginas': paginas(b), 'clases': clases,
+            'ventas': {str(i): {'monedas': precio(i), 'npc': vende[i]} for i in ventas}}, objetos
 
 
 def md():

@@ -647,6 +647,15 @@ impl App {
 
     // ------------------------------------------------------------------ frmtip
 
+    /// Los del mundo o los del battle.
+    pub fn consejos(&self) -> &'static [&'static str] {
+        if self.battle.activo {
+            &crate::battle::CONSEJOS
+        } else {
+            &CONSEJOS
+        }
+    }
+
     /// Al entrar al juego: elige un consejo (si están activados y todavía no se mostró).
     pub fn dar_consejo(&mut self) {
         if !self.cfg.juego.consejos || self.ya_dio_consejo {
@@ -657,7 +666,7 @@ impl App {
         self.v.consejo = Some(if std::mem::take(&mut self.recien_creado) {
             0
         } else {
-            macroquad::rand::gen_range(0, CONSEJOS.len())
+            macroquad::rand::gen_range(0, self.consejos().len())
         });
     }
 
@@ -669,7 +678,7 @@ impl App {
             self.v.consejo = None;
             return;
         }
-        let texto = CONSEJOS[i % CONSEJOS.len()];
+        let texto = self.consejos()[i % self.consejos().len()];
         for (k, l) in self
             .ui
             .envolver(texto, 287.0, 12.0)
@@ -784,6 +793,7 @@ mod tests {
         // Tienen que entrar en las cinco líneas de `frmtip`.
         assert!(CONSEJOS
             .iter()
+            .chain(&crate::battle::CONSEJOS)
             .all(|c| !c.is_empty() && c.chars().count() <= 170));
     }
 }

@@ -126,6 +126,8 @@ pub struct GuiaDatos {
     pub objetos: HashMap<i32, ObjGuia>,
     pub hechizos: HashMap<i32, HechizoGuia>,
     pub clases: Vec<ClaseGuia>,
+    /// C-227: la del battle. Los archivos de antes no la traen.
+    pub batalla: Option<crate::guia_battle::GuiaBattle>,
 }
 
 impl GuiaDatos {
@@ -350,10 +352,12 @@ pub struct VGuia {
     pub bajos: Option<bool>,
     /// Ya se bajó hasta el nivel del personaje.
     pub centrada: bool,
+    /// Página de la guía del battle.
+    pub pagina: usize,
 }
 
 /// Golpe, defensa y lo demás de un objeto ("Def 34–37 · RM +15").
-fn stats(o: &ObjGuia) -> String {
+pub fn stats(o: &ObjGuia) -> String {
     let mut s = Vec::new();
     if let Some([a, b]) = o.golpe {
         s.push(format!("Golpe {a}–{b}"));
@@ -464,7 +468,7 @@ impl App {
     }
 
     /// Los datos de la guía (en la carpeta de recursos o junto al ejecutable), leídos una vez.
-    fn datos_guia(&mut self) -> Option<Rc<GuiaDatos>> {
+    pub(crate) fn datos_guia(&mut self) -> Option<Rc<GuiaDatos>> {
         if self.v.guia_datos.is_none() {
             let d = GuiaDatos::cargar(&self.r.dir)
                 .or_else(|| GuiaDatos::cargar(&crate::config::carpeta_exe()));
@@ -488,8 +492,14 @@ impl App {
             return;
         };
         let a = r(64.0, 34.0, 672.0, 540.0);
-        let (cerrar, y0) = self.ventana_oscura(a, "Guía de mi clase");
-        let seguir = self.v_guia_cuerpo(a, y0, &mut v);
+        let battle = self.battle.activo;
+        let (cerrar, y0) = self.ventana_oscura(a, if battle { "Guía del Battle" } else { "Guía de mi clase" });
+        let seguir = if battle {
+            self.guia_battle(a, y0, &mut v);
+            true
+        } else {
+            self.v_guia_cuerpo(a, y0, &mut v)
+        };
         self.fin_oscuro();
         if cerrar || self.ui.escape || !seguir {
             self.ui.escape = false;
@@ -500,7 +510,7 @@ impl App {
     }
 
     /// Mensaje centrado en el panel (sin datos, sin clase).
-    fn guia_aviso(&mut self, a: R, texto: &str) {
+    pub(crate) fn guia_aviso(&mut self, a: R, texto: &str) {
         let mut y = a.y + a.h / 2.0 - 30.0;
         for l in self.ui.envolver(texto, a.w - 80.0, 13.0) {
             self.ui.texto_caja(
@@ -1334,6 +1344,20 @@ mod tests {
                 "{}",
                 c.nombre
             );
+        }
+        // C-227: la del battle, con las 12 clases que pelean y todo lo que nombra.
+        let b = g.batalla.as_ref().expect("la guía del battle");
+        assert_eq!((b.clases.len(), b.paginas.len()), (12, 2));
+        assert!(b.paginas.iter().flat_map(|p| &p.secciones).all(|s| !s.titulo.is_empty() && !s.lineas.is_empty()));
+        for c in &b.clases {
+            assert!(crate::battle::clase_de_pelea(c.numero as usize - 1), "{}", c.numero);
+            assert!(c.kit.contains_key("Cuerpo") && c.kit.contains_key("Cuerpo (bajos)") && c.kit.contains_key("Arma"));
+            assert_eq!(c.escalones.len(), 4);
+            assert!(c.kit.values().all(|o| g.objetos.contains_key(o)));
+            for (s, o) in c.escalones.iter().flatten() {
+                let v = b.ventas.get(o).unwrap_or_else(|| panic!("{} {s}: nadie vende {o}", c.numero));
+                assert!(v.monedas > 0 && v.npc.starts_with("Intendente") && g.objetos[o].tramo.starts_with("Sacro"));
+            }
         }
         // Las clases con maná compran hechizos; las otras no.
         assert!(g

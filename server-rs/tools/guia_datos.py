@@ -18,6 +18,7 @@ import math
 import os
 import re
 import struct
+import sys
 import unicodedata
 
 REPO = os.path.abspath(os.path.join(os.path.dirname(__file__), '..', '..'))
@@ -1159,6 +1160,13 @@ def main():
                     help='escribe la guía compacta del cliente (Init/coverao-guia.json)')
     a = ap.parse_args()
     d = guia_json()
+    # D-497: la guía del battle. `battle_datos` usa este mismo módulo, ya cargado.
+    sys.modules.setdefault('guia_datos', sys.modules[__name__])
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    import battle_datos
+    d['batalla'], objetos = battle_datos.guia()
+    for i in objetos:
+        d['objetos'].setdefault(str(i), _obj_json(i))
     texto = json.dumps(d, ensure_ascii=False, sort_keys=False, separators=(',', ':'))
     os.makedirs(os.path.dirname(os.path.abspath(a.json)), exist_ok=True)
     with open(a.json, 'w', encoding='utf-8', newline='\n') as f:
