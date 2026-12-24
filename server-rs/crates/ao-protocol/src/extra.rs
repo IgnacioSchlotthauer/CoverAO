@@ -36,6 +36,10 @@ pub const VERSION_SONIDO_EXT: u8 = 12;
 pub const ID_ESTADO_NPC: u8 = 239;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::EstadoNpc`] (D-454).
 pub const VERSION_ESTADO_NPC: u8 = 13;
+/// ID de [`PaqueteExtra::Intervalos`] (D-457, P-92, P-93).
+pub const ID_INTERVALOS: u8 = 238;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::Intervalos`] (D-457).
+pub const VERSION_INTERVALOS: u8 = 14;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
 pub const MAX_LOTES_CASA: usize = 300;
 /// Subastas terminadas del jugador que entran en un [`PaqueteExtra::CasaSubastas`].
@@ -492,6 +496,10 @@ pub enum PaqueteExtra {
     /// Desde la versión [`VERSION_ESTADO_NPC`] del saludo. Formato: char index (integer),
     /// paralizado, inmovilizado (longs).
     EstadoNpc { char_index: i16, paralizado_ms: u32, inmovilizado_ms: u32 },
+    /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
+    /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
+    /// cambia de clase. Formato: cinco integers.
+    Intervalos { golpe: i16, hechizo: i16, flechas: i16, combo: i16, pociones: i16 },
 }
 
 impl PaqueteExtra {
@@ -514,6 +522,7 @@ impl PaqueteExtra {
             PaqueteExtra::CasaSubastas { .. } => ID_CASA_SUBASTAS,
             PaqueteExtra::SonidoExt { .. } => ID_SONIDO_EXT,
             PaqueteExtra::EstadoNpc { .. } => ID_ESTADO_NPC,
+            PaqueteExtra::Intervalos { .. } => ID_INTERVALOS,
         }
     }
 
@@ -533,6 +542,7 @@ impl PaqueteExtra {
             PaqueteExtra::CasaSubastas { .. } => VERSION_CASA_SUBASTAS,
             PaqueteExtra::SonidoExt { .. } => VERSION_SONIDO_EXT,
             PaqueteExtra::EstadoNpc { .. } => VERSION_ESTADO_NPC,
+            PaqueteExtra::Intervalos { .. } => VERSION_INTERVALOS,
         }
     }
 
@@ -556,6 +566,7 @@ impl PaqueteExtra {
                 | ID_CASA_SUBASTAS
                 | ID_SONIDO_EXT
                 | ID_ESTADO_NPC
+                | ID_INTERVALOS
         )
     }
 
@@ -718,6 +729,11 @@ impl PaqueteExtra {
                 q.write_integer(*char_index)?;
                 q.write_long(*paralizado_ms as i32)?;
                 q.write_long(*inmovilizado_ms as i32)?;
+            }
+            PaqueteExtra::Intervalos { golpe, hechizo, flechas, combo, pociones } => {
+                for v in [golpe, hechizo, flechas, combo, pociones] {
+                    q.write_integer(*v)?;
+                }
             }
             PaqueteExtra::CasaSubastas { abrir, reglas, lotes, historial } => {
                 q.write_boolean(*abrir)?;
@@ -947,6 +963,13 @@ impl PaqueteExtra {
                 char_index: r.integer()?,
                 paralizado_ms: r.long()? as u32,
                 inmovilizado_ms: r.long()? as u32,
+            },
+            ID_INTERVALOS => PaqueteExtra::Intervalos {
+                golpe: r.integer()?,
+                hechizo: r.integer()?,
+                flechas: r.integer()?,
+                combo: r.integer()?,
+                pociones: r.integer()?,
             },
             ID_CASA_SUBASTAS => {
                 let abrir = r.boolean()?;
@@ -1621,5 +1644,19 @@ mod tests {
         // No choca con ningún otro paquete extra del servidor.
         assert!(![ID_POSICIONES_PARTY, ID_CORREO_BANDEJA, ID_CORREO_AVISO, ID_RECETAS_OFICIO, ID_LISTA_AMIGOS, ID_ORO_BANCO, ID_PREGUNTA_SERVIDOR, ID_QUESTS, ID_FAMILIAR, ID_FAMILIAR_TIPOS, ID_VELOCIDAD_STAFF, ID_FAMILIARES_PROPIOS, ID_DISPOSICION_INVENTARIO, ID_CASA_SUBASTAS, ID_SONIDO_EXT].contains(&ID_ESTADO_NPC));
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_ESTADO_NPC) };
+    }
+
+    #[test]
+    fn intervalos_ida_y_vuelta() {
+        let p = PaqueteExtra::Intervalos { golpe: 1366, hechizo: 1268, flechas: 1300, combo: 400, pociones: 250 };
+        let b = p.bytes();
+        assert_eq!((b[0], b.len()), (ID_INTERVALOS, 11));
+        assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+        let mut r = Reader::new(&b);
+        assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+        assert_eq!(r.consumed(), b.len());
+        assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+        assert_eq!(p.version_minima(), VERSION_INTERVALOS);
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_INTERVALOS) };
     }
 }

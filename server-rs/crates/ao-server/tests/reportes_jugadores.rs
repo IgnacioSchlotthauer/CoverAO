@@ -359,14 +359,16 @@ fn puesto_de_combate(s: &mut Srv) -> (Arc<AtomicU32>, i32, i16) {
 fn golpe_y_hechizo_no_se_saltean_el_intervalo() {
     let mut s = Srv::nuevo("");
     let (r, c, ui) = puesto_de_combate(&mut s);
-    // Server.ini: golpe 1500 ms, hechizo 1400 ms, combos 0 (se usan los 400 ms de V0.9).
+    // Server.ini (D-457): golpe 1400 ms, hechizo 1300 ms, combos 0 (los 400 ms de V0.9).
     let iv = s.w.data.server_ini.intervalos.clone();
-    assert_eq!((iv.intervalo_user_puede_atacar, iv.intervalo_user_puede_castear), (1500, 1400));
+    assert_eq!((iv.intervalo_user_puede_atacar, iv.intervalo_user_puede_castear), (1400, 1300));
+    // Es mago: el golpe apenas más lento y el hechizo apenas más rápido.
+    assert_eq!((s.w.ms_golpe(ui), s.w.ms_hechizo(ui)), (1436, 1268));
     assert_eq!((iv.intervalo_magia_golpe, iv.intervalo_golpe_magia), (0, 0));
     let (g, h) = spam_golpe_hechizo(&mut s, &r, c, ui, 15_000);
-    // 15 s: a lo sumo 15000/1500 + 1 golpes y 15000/1400 + 1 hechizos.
+    // 15 s: a lo sumo 15000/1436 + 1 golpes y 15000/1268 + 1 hechizos.
     assert!(g <= 11, "golpes: {g}");
-    assert!(h <= 11, "hechizos: {h}");
+    assert!(h <= 12, "hechizos: {h}");
     // Y no queda trabado: los dos se usan.
     assert!(g >= 5 && h >= 5, "golpes {g}, hechizos {h}");
 }
@@ -394,21 +396,51 @@ fn el_combo_respeta_la_espera_entre_golpe_y_hechizo() {
     r.fetch_add(10, Ordering::SeqCst);
     assert!(hechizo(&mut s), "hechizo con el combo");
     // Hechizo → golpe: el combo ya pasó a los 400 ms, pero el golpe no puede saltearse los
-    // 1500 ms desde el golpe anterior (el VB6 lo dejaba pegar ya).
+    // 1436 ms (mago) desde el golpe anterior (el VB6 lo dejaba pegar ya).
     r.fetch_add(400, Ordering::SeqCst);
     assert!(!golpe(&mut s), "golpe salteando su intervalo");
-    r.fetch_add(700, Ordering::SeqCst); // 1500 desde el golpe
+    r.fetch_add(636, Ordering::SeqCst); // 1436 desde el golpe
     assert!(golpe(&mut s));
-    // Golpe → hechizo enseguida: ya pasaron 1400 desde el hechizo, pero no el combo.
-    r.fetch_add(100, Ordering::SeqCst);
-    assert!(!hechizo(&mut s), "hechizo sin el combo");
+    // Golpe → hechizo enseguida: ya pasaron 1268 desde el hechizo, pero no el combo.
     r.fetch_add(300, Ordering::SeqCst);
+    assert!(!hechizo(&mut s), "hechizo sin el combo");
+    r.fetch_add(100, Ordering::SeqCst);
     assert!(hechizo(&mut s));
-    // Hechizo → hechizo: el golpe es viejo, pero faltan los 1400 desde el hechizo.
+    // Hechizo → hechizo: el golpe es viejo, pero faltan los 1268 desde el hechizo.
     r.fetch_add(1000, Ordering::SeqCst);
     assert!(!hechizo(&mut s), "hechizo salteando su intervalo");
     r.fetch_add(400, Ordering::SeqCst);
     assert!(hechizo(&mut s));
+}
+
+/// D-457 (P-93): los tiempos cambian apenas por clase (±2,5 %) y el cliente nuevo los recibe al
+/// entrar; sin las claves de `Balance.dat` quedan los de `Server.ini` para todos, como el VB6.
+#[test]
+fn cada_clase_tiene_sus_tiempos() {
+    let mut s = Srv::nuevo("");
+    let (_, _, ui) = puesto_de_combate(&mut s);
+    let (g, h, f) = (1400.0_f64, 1300.0_f64, 1300.0_f64);
+    let mut distintos = std::collections::BTreeSet::new();
+    for clase in 1..=ao_data::consts::NUMCLASES as i32 {
+        s.w.users[ui as usize].clase = clase;
+        let t = (s.w.ms_golpe(ui), s.w.ms_hechizo(ui), s.w.ms_flechas(ui));
+        for (v, base) in [(t.0, g), (t.1, h), (t.2, f)] {
+            assert!((v as f64 - base).abs() <= base * 0.03, "clase {clase}: {t:?}");
+        }
+        distintos.insert(t);
+    }
+    assert!(distintos.len() >= 6, "{distintos:?}");
+    // Mago el que más rápido lanza; Guerrero el que más rápido pega.
+    let de = |s: &mut Srv, c: i32| {
+        s.w.users[ui as usize].clase = c;
+        (s.w.ms_golpe(ui), s.w.ms_hechizo(ui))
+    };
+    let (mago, guerrero) = (de(&mut s, 2), de(&mut s, 3));
+    assert!(mago.1 < guerrero.1 && guerrero.0 < mago.0, "{mago:?} {guerrero:?}");
+    for m in s.w.data.balance.mod_clase.iter_mut() {
+        (m.vel_golpe, m.vel_hechizo, m.vel_flechas) = (0.0, 0.0, 0.0);
+    }
+    assert_eq!(de(&mut s, 2), (1400, 1300));
 }
 
 #[test]

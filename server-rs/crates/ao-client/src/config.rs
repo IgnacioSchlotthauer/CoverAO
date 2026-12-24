@@ -25,6 +25,8 @@ pub struct Config {
     pub sonido: Sonido,
     pub teclas: Teclas,
     pub juego: Juego,
+    /// Qué se muestra en la consola y la solapa elegida (P-90, P-91).
+    pub consola: crate::mensajes::Consola,
     /// Macros de las teclas F1 a F11 (los cuadritos de abajo de la pantalla, `Macros.dat`).
     pub macros: Vec<Macro>,
     /// Barra de atajos de las teclas 1 a 0, por personaje (nombre en minúsculas); ver
@@ -93,6 +95,7 @@ impl Default for Config {
             sonido: Default::default(),
             teclas: Default::default(),
             juego: Default::default(),
+            consola: Default::default(),
             macros: vec![Macro::default(); MAX_MACROS],
             atajos: Default::default(),
         }
@@ -305,6 +308,8 @@ pub struct Juego {
     /// C-210 (P-88): lo que dicen los personajes (diálogos, palabras mágicas, números de daño)
     /// entra subiendo y apareciendo de a poco, en vez de aparecer de golpe.
     pub textos_animados: bool,
+    /// D-454 (P-89): cuánto le queda de parálisis a cada criatura, arriba de su cabeza.
+    pub tiempo_paralisis: bool,
     /// Los 10 mensajes predefinidos (`frmMessageTxt`): Alt+Mayús+1 ... Alt+Mayús+0 los dicen.
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mensajes: Vec<String>,
@@ -328,6 +333,7 @@ impl Default for Juego {
             consejos: true,
             nombre_mapa: true,
             textos_animados: true,
+            tiempo_paralisis: true,
             mensajes: Vec::new(),
             web: "https://www.cover-ao.com.ar".into(),
             foro: String::new(),

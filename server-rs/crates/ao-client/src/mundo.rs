@@ -142,12 +142,16 @@ pub struct Mundo {
     /// de [`VELOCIDAD_STAFF_MIN`] a [`VELOCIDAD_STAFF_MAX`]. Vuelve a 1 al entrar y al cortarse.
     pub velocidad_staff: f32,
     alfa_techo: f32,
+    /// C-213: gráficos del mapa que faltan adelantar, con las baldosas donde están.
+    por_adelantar: Vec<(u32, Vec<(u8, u8)>)>,
     pub luces: Vec<(i16, i16, i32, u8)>,
     pub nombres: bool,
     /// C-210 (P-88): lo que dicen los personajes (diálogos, palabras mágicas, números de daño)
     /// entra subiendo y apareciendo de a poco (ver [`anim_texto`]). Lo fija la opción
     /// `juego.textos_animados`.
     pub textos_animados: bool,
+    /// Mostrar cuánto le queda de parálisis a cada criatura (P-89): `juego.tiempo_paralisis`.
+    pub tiempo_paralisis: bool,
     pub lluvia: bool,
     /// `SendNight`: es de noche (el mundo se oscurece de a poco, ver [`Mundo::avanzar_luz`]).
     pub noche: bool,
@@ -341,6 +345,26 @@ pub fn priv_tras_estado(actual: u8, criminal: bool) -> u8 {
     }
 }
 
+/// C-213: los `Graficos/<n>.bmp` que usa el mapa (todos los cuadros de cada capa) y en qué
+/// baldosas.
+fn graficos_del_mapa(g: &ao_recursos::indices::Graficos, bs: &[Baldosa]) -> Vec<(u32, Vec<(u8, u8)>)> {
+    let mut m: std::collections::BTreeMap<u32, Vec<(u8, u8)>> = Default::default();
+    for (i, b) in bs.iter().enumerate() {
+        let pos = ((i % 100) as u8 + 1, (i / 100) as u8 + 1);
+        for a in &b.capa {
+            for c in 0..g.get(a.grh).map_or(0, |x| x.frames.len()) {
+                if let Some(x) = g.cuadro(a.grh, c) {
+                    let v = m.entry(x.archivo).or_default();
+                    if v.last() != Some(&pos) {
+                        v.push(pos);
+                    }
+                }
+            }
+        }
+    }
+    m.into_iter().collect()
+}
+
 impl Mundo {
     pub fn new() -> Mundo {
         Mundo {
@@ -361,6 +385,7 @@ impl Mundo {
             velocidad_staff: 1.0,
             party: Vec::new(),
             alfa_techo: 255.0,
+            por_adelantar: Vec::new(),
             silueta: None,
             capa3_dib: Vec::new(),
             techos_dib: Vec::new(),
@@ -369,6 +394,7 @@ impl Mundo {
             luces: Vec::new(),
             nombres: true,
             textos_animados: true,
+            tiempo_paralisis: true,
             lluvia: false,
             noche: false,
             area: (1, 100, 1, 100),
@@ -433,11 +459,28 @@ impl Mundo {
                     Grupo::nuevo(r, p as usize, 0).map(Box::new);
             }
         }
+        self.por_adelantar = graficos_del_mapa(&r.graficos, &bs);
         self.baldosas = bs;
         self.luces = m.luces.clone();
         self.info = m.info.clone();
         self.mapa = n;
         Ok(())
+    }
+
+    /// C-213: adelanta de a poco (en otro hilo) los gráficos del mapa, primero los más cercanos al
+    /// personaje, para que caminar por una zona nueva o abrir el mapa del lugar no trabe.
+    pub fn adelantar_graficos(&mut self, r: &mut Recursos) {
+        if !r.recibir_adelanto() || self.por_adelantar.is_empty() {
+            return;
+        }
+        self.por_adelantar.retain(|(n, _)| !r.cargado(*n));
+        let (ux, uy) = (self.user_x, self.user_y);
+        let lejos = |v: &[(u8, u8)]| v.iter().map(|&(x, y)| (x as i32 - ux).abs().max((y as i32 - uy).abs())).min();
+        let mejor = (0..self.por_adelantar.len()).min_by_key(|&i| lejos(&self.por_adelantar[i].1));
+        if let Some(i) = mejor {
+            let (n, _) = self.por_adelantar.swap_remove(i);
+            r.adelantar(n);
+        }
     }
 
     /// ¿Hay techo sobre la posición del personaje? (`bTecho`).
@@ -1174,7 +1217,7 @@ impl Mundo {
             let resta = hasta - get_time();
             if resta <= 0.0 {
                 p.paralisis_hasta = None;
-            } else if !p.invisible {
+            } else if !p.invisible && self.tiempo_paralisis {
                 self.textos.push(TextoMundo {
                     texto: format!("{resta:.1}s"),
                     x: x + 16.0,
@@ -1767,5 +1810,34 @@ mod tests_textos_animados {
         for t in ["", "¡!", "Hola", "In Vax Por", "12 de daño", "+"] {
             assert!(!es_numero_dano(t), "{t}");
         }
+    }
+}
+
+#[cfg(test)]
+mod tests_adelantos {
+    use super::*;
+
+    /// C-213: cada archivo una vez, con todas las baldosas donde está, y las animaciones con
+    /// todos sus cuadros.
+    #[test]
+    fn junta_los_graficos_del_mapa() {
+        use ao_recursos::indices::{Graficos, GrhData};
+        let simple = |n: u16, archivo: u32| Some(GrhData { frames: vec![n], archivo, ancho: 32, alto: 32, ..Default::default() });
+        let mut g = Graficos { grh: vec![None; 10], ..Default::default() };
+        g.grh[1] = simple(1, 500);
+        g.grh[2] = simple(2, 501);
+        g.grh[3] = simple(3, 502);
+        g.grh[4] = Some(GrhData { frames: vec![2, 3], ..Default::default() });
+        let mut bs = vec![Baldosa::default(); 10000];
+        let poner = |bs: &mut Vec<Baldosa>, x: i32, y: i32, capa: usize, grh: i32| bs[idx(x, y)].capa[capa].grh = grh;
+        poner(&mut bs, 1, 1, 0, 1);
+        poner(&mut bs, 1, 1, 2, 1);
+        poner(&mut bs, 100, 100, 0, 1);
+        poner(&mut bs, 50, 7, 1, 4);
+        poner(&mut bs, 51, 7, 1, 9); // no existe
+        assert_eq!(
+            graficos_del_mapa(&g, &bs),
+            vec![(500, vec![(1, 1), (100, 100)]), (501, vec![(50, 7)]), (502, vec![(50, 7)])]
+        );
     }
 }

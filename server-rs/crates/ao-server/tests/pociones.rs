@@ -1,4 +1,4 @@
-//! D-361/D-419: una poción cada 300 ms (`IntervaloPociones` de `datos-editados/Server.ini`), sobre
+//! D-361/D-419/D-457: una poción cada 250 ms (`IntervaloPociones` de `datos-editados/Server.ini`), sobre
 //! los datos reales con `datos-editados/` encima.
 
 use std::path::{Path, PathBuf};
@@ -210,17 +210,17 @@ fn cantidad(s: &Srv, ui: i16, slot: u8) -> i16 {
 }
 
 #[test]
-fn server_ini_trae_300_ms_entre_pociones() {
+fn server_ini_trae_250_ms_entre_pociones() {
     let s = Srv::nuevo("");
-    assert_eq!(s.w.data.server_ini.intervalos.intervalo_pociones, 300);
+    assert_eq!(s.w.data.server_ini.intervalos.intervalo_pociones, 250);
     // El resto de los objetos sigue con 125 ms.
     assert_eq!(s.w.data.server_ini.intervalos.intervalo_user_puede_usar, 125);
 }
 
-/// Dos pociones a menos de 300 ms: la segunda se ignora (no se gasta ni cura); a los 300 ms
+/// Dos pociones a menos de 250 ms: la segunda se ignora (no se gasta ni cura); a los 250 ms
 /// anda. Rojas, azules, verdes y amarillas comparten el intervalo.
 #[test]
-fn dos_pociones_en_menos_de_300_ms() {
+fn dos_pociones_en_menos_de_250_ms() {
     for nuevo in [true, false] {
         let mut s = Srv::nuevo("");
         reloj(&mut s, 50_000_000);
@@ -245,8 +245,8 @@ fn dos_pociones_en_menos_de_300_ms() {
         reloj(&mut s, 50_000_170);
         s.enviar(c, &ClientPacket::UseItem { slot: azul });
         assert_eq!(cantidad(&s, u, azul), a0);
-        // A los 300 ms de la primera, sí.
-        reloj(&mut s, 50_000_300);
+        // A los 250 ms de la primera, sí.
+        reloj(&mut s, 50_000_250);
         s.enviar(c, &ClientPacket::UseItem { slot: roja });
         assert_eq!(cantidad(&s, u, roja), r0 - 2);
         reloj(&mut s, 50_001_000);
@@ -259,8 +259,7 @@ fn dos_pociones_en_menos_de_300_ms() {
 
 /// El cliente VB6 con doble clic manda un uso cada 125 ms (`INT_USEITEMDCK`): 10 s tomando
 /// pociones así no lo echan (las adelantadas no cuentan para los 20 usos de
-/// `IntervaloPermiteUsar`) y toma una cada 375 ms (el primer múltiplo de 125 que pasa los
-/// 300 de `IntervaloPociones`).
+/// `IntervaloPermiteUsar`) y toma una cada 250 ms.
 #[test]
 fn el_cliente_vb6_a_125_ms_no_es_expulsado() {
     let mut s = Srv::nuevo("usar_sin_expulsar = false\n");
@@ -273,7 +272,32 @@ fn el_cliente_vb6_a_125_ms_no_es_expulsado() {
         s.enviar(c, &ClientPacket::UseItem { slot: roja });
     }
     assert!(!s.cerradas.contains(&c));
-    assert_eq!(r0 - cantidad(&s, u, roja), 27);
+    assert_eq!(r0 - cantidad(&s, u, roja), 40);
+}
+
+/// D-457: el cliente nuevo las manda cada 250 ms, pero la red las junta o las separa: ninguna
+/// que salió a tiempo se pierde y, aunque se mande de más, el ritmo no pasa de una cada 250 ms.
+#[test]
+fn la_demora_de_la_red_no_come_pociones() {
+    let mut s = Srv::nuevo("usar_sin_expulsar = true\n");
+    let (c, u) = s.nuevo_pj(1, "Laguero", class::GUERRERO);
+    s.w.users[u as usize].cliente_nuevo = true;
+    let roja = s.dar(u, 38, 5000);
+    let r0 = cantidad(&s, u, roja);
+    for i in 0..40u32 {
+        // Demora de 0 a 50 ms, distinta en cada una.
+        reloj(&mut s, 60_000_000 + i * 250 + (i * 37) % 51);
+        s.enviar(c, &ClientPacket::UseItem { slot: roja });
+    }
+    assert_eq!(r0 - cantidad(&s, u, roja), 40);
+    // Mandando una cada 20 ms durante 10 s no se pasa de 40 (+1 de la tolerancia).
+    let r0 = cantidad(&s, u, roja);
+    for i in 0..500u32 {
+        reloj(&mut s, 61_000_000 + i * 20);
+        s.enviar(c, &ClientPacket::UseItem { slot: roja });
+    }
+    let n = r0 - cantidad(&s, u, roja);
+    assert!((38..=41).contains(&n), "{n}");
 }
 
 /// Sin la clave (`IntervaloPociones` ausente o 0) queda como el VB6: una cada 125 ms.

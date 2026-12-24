@@ -30,6 +30,8 @@ pub struct Recursos {
     /// C-206: qué píxeles de cada `Graficos/<n>.bmp` no son transparentes (para saber si un
     /// techo o un árbol tapa el nombre de un personaje, ver [`Self::opaco`]).
     mascaras: Vec<Option<Mascara>>,
+    /// C-213: decodifica en otro hilo los gráficos del mapa antes de que se vean.
+    adelantos: Option<Adelantos>,
     interfaces: HashMap<String, Option<Texture2D>>,
     /// Píxeles de las imágenes de `Interfaces/` (para reescalarlas con calidad).
     pixeles: HashMap<String, Option<std::rc::Rc<ao_recursos::imagen::Rgba>>>,
@@ -41,6 +43,38 @@ pub struct Recursos {
     pub fuente_negrita: Font,
     /// Material de mezcla aditiva (partículas con `AlphaBlend`).
     pub aditivo: Option<Material>,
+}
+
+/// C-213: hilo que lee y decodifica `Graficos/<n>.bmp`; subirlo a la placa de video (rápido)
+/// queda para el hilo del juego.
+struct Adelantos {
+    pedir: std::sync::mpsc::Sender<u32>,
+    listos: std::sync::mpsc::Receiver<(u32, Option<ao_recursos::imagen::Rgba>)>,
+    /// Pedidos sin recibir.
+    en_vuelo: usize,
+}
+
+impl Adelantos {
+    fn nuevo(dir: &Path) -> Option<Adelantos> {
+        let (pedir, pedidos) = std::sync::mpsc::channel::<u32>();
+        let (listo, listos) = std::sync::mpsc::channel();
+        let dir = dir.to_path_buf();
+        std::thread::Builder::new()
+            .name("graficos".into())
+            .spawn(move || {
+                // Termina solo cuando se cierra el cliente (se corta el canal).
+                for n in pedidos {
+                    let img = leer(&dir, &format!("Graficos/{n}.bmp"))
+                        .and_then(|b| ao_recursos::imagen::decodificar_con_negro_transparente(&b))
+                        .ok();
+                    if listo.send((n, img)).is_err() {
+                        break;
+                    }
+                }
+            })
+            .ok()?;
+        Some(Adelantos { pedir, listos, en_vuelo: 0 })
+    }
 }
 
 fn leer(dir: &Path, rel: &str) -> Result<Vec<u8>, String> {
@@ -185,6 +219,7 @@ impl Recursos {
             mascaras: Vec::new(),
             interfaces: HashMap::new(),
             pixeles: HashMap::new(),
+            adelantos: None,
             hq: HashMap::new(),
             fondo_ventanas: None,
             fuente,
@@ -203,19 +238,25 @@ impl Recursos {
         let l = match leer(&self.dir, &format!("Graficos/{n}.bmp"))
             .and_then(|b| ao_recursos::imagen::decodificar_con_negro_transparente(&b))
         {
-            Ok(img) => {
-                let i = n as usize;
-                if self.mascaras.len() <= i {
-                    self.mascaras.resize(i + 1, None);
-                }
-                self.mascaras[i] = Some(Mascara::de_rgba(img.ancho, img.alto, &img.px));
-                Some(self.subir(img.ancho, img.alto, &img.px))
-            }
+            Ok(img) => Some(img),
             Err(e) => {
                 crate::registro::error(&format!("gráfico {n}: {e}"));
                 None
             }
         };
+        self.guardar(n, l)
+    }
+
+    /// Sube un gráfico decodificado (o anota que no existe) y arma su máscara.
+    fn guardar(&mut self, n: u32, img: Option<ao_recursos::imagen::Rgba>) -> Option<Lugar> {
+        let l = img.map(|img| {
+            let i = n as usize;
+            if self.mascaras.len() <= i {
+                self.mascaras.resize(i + 1, None);
+            }
+            self.mascaras[i] = Some(Mascara::de_rgba(img.ancho, img.alto, &img.px));
+            self.subir(img.ancho, img.alto, &img.px)
+        });
         let i = n as usize;
         if self.texturas.len() <= i {
             self.texturas.resize(i + 1, None);
@@ -223,6 +264,41 @@ impl Recursos {
         self.texturas[i] = Some(l.clone());
         self.cargadas += 1;
         l
+    }
+
+    /// ¿Ya se cargó (o se sabe que no existe) `Graficos/<n>.bmp`?
+    pub fn cargado(&self, n: u32) -> bool {
+        matches!(self.texturas.get(n as usize), Some(Some(_)))
+    }
+
+    /// C-213: guarda un gráfico adelantado (como mucho uno por cuadro) y dice si se puede pedir
+    /// otro.
+    pub fn recibir_adelanto(&mut self) -> bool {
+        if self.adelantos.is_none() {
+            self.adelantos = Adelantos::nuevo(&self.dir);
+        }
+        let Some(a) = &mut self.adelantos else { return false };
+        let listo = a.listos.try_recv().ok();
+        if listo.is_some() {
+            a.en_vuelo = a.en_vuelo.saturating_sub(1);
+        }
+        let libre = a.en_vuelo < 2;
+        if let Some((n, Some(img))) = listo {
+            // Los que no se pudieron leer se anotan (y registran) recién si se ven.
+            if !self.cargado(n) {
+                self.guardar(n, Some(img));
+            }
+        }
+        libre
+    }
+
+    /// C-213: pide decodificar `Graficos/<n>.bmp` en el otro hilo.
+    pub fn adelantar(&mut self, n: u32) {
+        if let Some(a) = &mut self.adelantos {
+            if a.pedir.send(n).is_ok() {
+                a.en_vuelo += 1;
+            }
+        }
     }
 
     /// C-206: sube una imagen a una hoja del atlas (con un borde de 1 píxel que repite el de
@@ -395,7 +471,8 @@ impl Recursos {
 
     /// Libera las texturas (al cambiar de mapa, si hay demasiadas cargadas).
     pub fn liberar_texturas_si_hace_falta(&mut self) {
-        if self.cargadas > 1500 {
+        // C-213: eran 1500; como ahora se cargan los de todo el mapa, se llega antes.
+        if self.cargadas > 1000 {
             self.texturas.clear();
             self.hojas.clear();
             self.mascaras.clear();

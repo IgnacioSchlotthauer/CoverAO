@@ -1622,7 +1622,10 @@ impl World {
                     } else {
                         let u = ucase(&arg1);
                         match LISTA_CLASES.iter().position(|c| ucase(c) == u) {
-                            Some(i) => self.users[t as usize].clase = (i + 1) as i32,
+                            Some(i) => {
+                                self.users[t as usize].clase = (i + 1) as i32;
+                                self.enviar_intervalos(t);
+                            }
                             None => self.gma_info(ui, "Clase desconocida. Intente nuevamente."),
                         }
                     }

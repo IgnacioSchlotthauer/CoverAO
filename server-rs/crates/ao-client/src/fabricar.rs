@@ -62,6 +62,9 @@ pub fn corta(mensaje: &str) -> bool {
         || m.starts_with("no tenés suficiente")
         // Alquimia/Sastrería sin la herramienta equipada (D-163/D-164).
         || m.starts_with("para fabricar eso")
+        // D-110: sin el serrucho o sin skill.
+        || m.starts_with("para trabajar la madera")
+        || (m.starts_with("necesitás ") && m.ends_with(" para construir eso."))
 }
 
 impl App {
@@ -175,6 +178,8 @@ mod tests {
     fn mensajes_que_cortan() {
         assert!(corta("No tenes suficientes lingotes de hierro."));
         assert!(corta("No tenes suficientes madera."));
+        assert!(corta("Para trabajar la madera tenés que tener el serrucho equipado."));
+        assert!(corta("Necesitás 40 de carpintería para construir eso."));
         assert!(corta("No tienes suficiente energía."));
         assert!(!corta("Has construido el arma!."));
     }

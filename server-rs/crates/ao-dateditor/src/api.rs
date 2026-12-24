@@ -1124,6 +1124,9 @@ const MODS: &[(&str, &str, &str)] = &[
     ("MODDAÑOPROYECTILES", "Daño con proyectiles", "Multiplica el daño con arcos."),
     ("MODDAÑOWRESTLING", "Daño sin armas", "Multiplica el daño a las piñas (sin arma)."),
     ("MODESCUDO", "Defensa con escudo", "Multiplica la chance de bloquear con escudo."),
+    ("MODVELGOLPE", "Velocidad de golpe", "El tiempo entre golpes se divide por esto: 1.025 = 2,5 % más rápido."),
+    ("MODVELHECHIZO", "Velocidad de hechizos", "El tiempo entre hechizos se divide por esto: 1.025 = 2,5 % más rápido."),
+    ("MODVELFLECHAS", "Velocidad de flechas", "El tiempo entre flechas se divide por esto: 1.025 = 2,5 % más rápido."),
     ("MODVIDA", "Vida por nivel", "Vida promedio que gana al subir de nivel (con constitución 21; cada punto menos resta 0,5)."),
 ];
 

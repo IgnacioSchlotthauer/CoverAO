@@ -1088,6 +1088,7 @@ impl World {
             );
             return Ok(());
         }
+        let usar_antes = self.users[ui as usize].counters.timer_usar;
         if obj.obj_type == ot::OT_WEAPON {
             // D-165: las arrojadizas usan los mismos intervalos y el modo combate que el arco.
             if obj.proyectil == 1 || (self.opts.arrojadizas && crate::arrojadizas::es_arrojadiza(&obj)) {
@@ -1336,8 +1337,10 @@ impl World {
                     );
                     return Ok(());
                 }
-                // D-361: una poción cada `IntervaloPociones` (500 ms); la adelantada se ignora.
+                // D-361: una poción cada `IntervaloPociones`; la adelantada se ignora. Tampoco
+                // gasta el intervalo de usar (125 ms): si no, atrasaba a la que venía a tiempo.
                 if !self.intervalo_permite_pocion(ui) {
+                    self.users[ui as usize].counters.timer_usar = usar_antes;
                     return Ok(());
                 }
                 // D-072: la "Poción de Remover Parálisis" (obj 893) tiene `TipoPocion=5` en
@@ -2172,7 +2175,7 @@ impl World {
             // D-340: con los 35 lugares llenos el VB6 sale del For con j = 36 y
             // `UserHechizos(36)` es error 9 (modHechizos.bas:208-212): echaba al jugador.
             if j > ao_data::consts::MAXUSERHECHIZOS as i32 && self.opts.errores_combate {
-                self.write_console_msg(1, ui, "No tenés espacio para más hechizos.", font::INFO);
+                self.write_console_msg(1, ui, "No tenés espacio para más hechizos. En Conjuros, con clic derecho sobre uno, podés olvidarlo.", font::INFO);
                 return Ok(());
             }
             if self.users[ui as usize].stats.hechizo(j)? != 0 {
@@ -2238,6 +2241,41 @@ impl World {
             font::INFO,
         );
         Ok(true)
+    }
+
+    /// D-460: `/OLVIDARHECHIZO lugar hechizo` (el cliente nuevo pregunta antes): saca el hechizo
+    /// de ese lugar del libro. El libro tiene 35 lugares y cualquier clase mágica puede comprar
+    /// más; el VB6 no tiene forma de sacar uno. `hechizo` (su número) tiene que ser el que está en
+    /// ese lugar, por si la lista cambió mientras se confirmaba. No se puede olvidar uno que no
+    /// enseña ningún pergamino ("Llamado al familiar"): no habría cómo volver a aprenderlo.
+    pub fn olvidar_hechizo(&mut self, ui: i16, args: &str) -> VbResult<()> {
+        let mut n = args.split_whitespace().map(|x| x.parse::<i16>().unwrap_or(0));
+        let (lugar, h) = (n.next().unwrap_or(0), n.next().unwrap_or(0));
+        if !(1..=ao_data::consts::MAXUSERHECHIZOS as i16).contains(&lugar)
+            || h <= 0
+            || self.users[ui as usize].stats.user_hechizos[(lugar - 1) as usize] != h
+        {
+            self.info(ui, "Ese hechizo no está en tu libro.");
+            return Ok(());
+        }
+        let hay_pergamino = (1..=self.data.objs.num()).any(|i| {
+            self.data.objs.get(i as i32).is_ok_and(|o| {
+                o.obj_type == ot::OT_PERGAMINOS && o.hechizo_index == h
+            })
+        });
+        if !hay_pergamino {
+            self.info(ui, "Ese hechizo no se puede olvidar: ningún pergamino lo enseña.");
+            return Ok(());
+        }
+        let u = &mut self.users[ui as usize];
+        u.stats.user_hechizos[(lugar - 1) as usize] = 0;
+        if u.flags.hechizo == lugar {
+            u.flags.hechizo = 0;
+        }
+        self.update_user_hechizos(false, ui, lugar as u8)?;
+        let nombre = self.data.spells.get(h as i32).map(|s| s.nombre.clone()).unwrap_or_default();
+        self.info(ui, &format!("Olvidaste {nombre}. Para volver a usarlo necesitás otro pergamino."));
+        Ok(())
     }
 
     /// `TieneHechizo` (modHechizos.bas). `On Error GoTo errhandler` ⇒ False.

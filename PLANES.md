@@ -23,8 +23,8 @@ son herramientas que el usuario usa sobre los datos que elija.
 | 12 | Editor de datos: comercio (inventarios de NPCs vendedores), drops y respawns | P2 | ✅ |
 | 13 | Editor de datos: GMs y permisos (`Server.ini [Dioses]`/`[SemiDioses]`/`[Consejeros]`) | P2 | ✅ |
 | 14 | Los editores guardan en Windows-1252 y conservan comentarios, orden y claves desconocidas | P1 | ✅ |
-| 15 | Botón "publicar": `git commit` + `git push` desde el editor → el pipeline despliega solo | P2 | ⬜ |
-| 16 | Editor de personajes guardados (`.chr`): nivel, oro, posición, inventario (para soporte) | P3 | ⬜ |
+| 15 | Botón "publicar": `git commit` + `git push` desde el editor → el pipeline despliega solo | P2 | ✅ D-449 (pestaña Publicar del editor de datos) |
+| 16 | Editor de personajes guardados (`.chr`): nivel, oro, posición, inventario (para soporte) | P3 | ✅ D-449 (pestaña Personajes) |
 
 ## B. Servidor: revisión módulo por módulo contra el VB6
 
@@ -46,7 +46,7 @@ son herramientas que el usuario usa sobre los datos que elija.
 | 30 | Cambio de mapa, teleports y nombres de mapa (bug ya corregido, verificar el resto) | P1 | ✅ |
 | 31 | Paquetes con numeración corrida del cliente 2015 (`Hogar`) | P1 | ✅ |
 | 32 | Cada paquete del cliente real tiene respuesta (ninguno deja al cliente esperando o lo desconecta) | P1 | ✅ |
-| 33 | Test de humo diario: cliente falso que hace login, camina, pelea, compra, guarda | P2 | ⬜ |
+| 33 | Test de humo diario: cliente falso que hace login, camina, pelea, compra, guarda | P2 | ✅ en cada despliegue en vez de una vez por día: `punta_a_punta.rs` y `prueba_juego*.rs` corren en el pipeline y, si fallan, no se publica |
 
 ## C. Cliente (el `.exe` de 2015 y alternativas)
 
@@ -67,18 +67,18 @@ son herramientas que el usuario usa sobre los datos que elija.
 | # | Plan | Prio | Estado |
 |---|------|------|--------|
 | 43 | El pipeline también despliega cambios de `Servidor/` (datos): ya lo hacía (reinicia el servidor) | P1 | ✅ |
-| 44 | Backup diario de personajes y cuentas, con copia fuera del VPS | P2 | ⬜ |
-| 45 | Panel de estado: jugadores online, uso de CPU/RAM, último despliegue | P3 | ⬜ |
-| 46 | Comando `/RELOAD*` desde el editor sin reiniciar el servidor | P2 | ⬜ |
+| 44 | Backup diario de personajes y cuentas, con copia fuera del VPS | P2 | 🔄 el diario en el VPS está (`coverao-backup.sh`); la copia afuera, postergada por el dueño |
+| 45 | Panel de estado: jugadores online, uso de CPU/RAM, último despliegue | P3 | ✅ D-449 (`/estado`; falta que el dueño ponga `[admin] token`) |
+| 46 | Comando `/RELOAD*` desde el editor sin reiniciar el servidor | P2 | ⛔ no conviene: lo que se edita llega al VPS por el botón Publicar, que ya reinicia (3 s) y pasa las pruebas antes |
 | 47 | Instalador que no activa `ufw` si hay otro firewall (hecho) y que guarda la regla de nftables | P2 | ✅ |
-| 48 | Límite de SSH por IP en vez de global en `production_filter` (guía) | P3 | ⬜ |
+| 48 | Límite de SSH por IP en vez de global en `production_filter` (guía) | P3 | ✅ `server-rs/deploy/FIREWALL.md` |
 
 ## E. Documentación
 
 | # | Plan | Prio | Estado |
 |---|------|------|--------|
-| 49 | `EDITAR.md` con los editores nuevos, paso a paso para el fin de semana | P1 | 🔄 |
-| 50 | `RESUMEN.md` y `PLAN.md` actualizados con lo que quede hecho y lo que falte | P1 | ⬜ |
+| 49 | `EDITAR.md` con los editores nuevos, paso a paso para el fin de semana | P1 | ✅ (y `EDITOR-MAPAS.md`, `EDITOR-DATOS.md`, `CREAR-ITEMS.md`) |
+| 50 | `RESUMEN.md` y `PLAN.md` actualizados con lo que quede hecho y lo que falte | P1 | ✅ 24/12 |
 
 ## F. Segunda ronda: dejar el juego completo (pedido del 12/12)
 

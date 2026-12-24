@@ -225,6 +225,39 @@ impl App {
         }
     }
 
+    /// C-212: deja lista de a una, cada tanto, las imágenes de las ventanas que se abren jugando
+    /// (tienda, bóveda, estadísticas, cantidad y los paneles): decodificar su `.jpg` y
+    /// reescalarla tarda unos 15 ms y la primera vez se notaba como un tirón. En la práctica se
+    /// hacen en las pantallas de entrada; se rehacen si cambia el tamaño de la ventana.
+    pub fn precargar_imagenes(&mut self) {
+        let imagenes: [(&str, R); 7] = [
+            ("comerciar.jpg", r(VENTANA_COMERCIO.x, VENTANA_COMERCIO.y, 465.0, 509.0)),
+            ("boveda.jpg", r(VENTANA_BOVEDA.x, VENTANA_BOVEDA.y, 465.0, 509.0)),
+            ("estisticas.jpg", crate::clasica_ventanas::VENTANA_ESTADISTICAS),
+            ("Cantidad.jpg", crate::clasica_ventanas::VENTANA_CANTIDAD),
+            ("Inventory.jpg", PANEL),
+            ("hechizos.jpg", PANEL),
+            ("Menu.jpg", PANEL),
+        ];
+        let t = get_time();
+        let (escala, desde) = self.escala_estable;
+        if !self.ui.mejorado || t - desde < 0.5 {
+            return;
+        }
+        if (self.precarga.2 - escala).abs() > 1e-4 {
+            self.precarga = (0, t, escala);
+        }
+        if t < self.precarga.1 {
+            return;
+        }
+        if let Some((nombre, a)) = imagenes.get(self.precarga.0) {
+            let (_, _, w, h) = self.ui.rect_fisico(*a);
+            self.r.interfaz_hq(nombre, w as u32, h as u32, true);
+            self.precarga.0 += 1;
+            self.precarga.1 = t + 0.15;
+        }
+    }
+
     /// Dibuja la imagen `nombre` de `Interfaces/` (o `@nombre`, incrustada) en `a` con la
     /// clásica mejorada: reescalada con Lanczos al tamaño exacto en píxeles y dibujada 1:1.
     /// Devuelve `false` si no corresponde (clásico exacto) o todavía no está hecha.
@@ -309,16 +342,18 @@ impl App {
     // ------------------------------------------------------------------ Consola y chat
 
     fn clasica_consola(&mut self) {
-        let filtro = self.consola_filtro.unwrap_or(Canal::Chat);
-        self.dibujar_consola(CONSOLA, 11.0, 12.5, Some(filtro));
+        let filtro = self.cfg.consola.filtro();
+        self.dibujar_consola(CONSOLA, 11.0, 12.5, filtro);
         if self.escribiendo {
             self.dibujar_chat(CHAT);
         } else {
-            // `lblTxtDefault`, `lblTxtCombat`, `lblTxtGlobal`: la elegida en negrita.
+            // `lblTxtDefault`, `lblTxtCombat`, `lblTxtGlobal`: la elegida en negrita. "Todo"
+            // no está en el cliente viejo (P-90): el chat y el combate a la vez.
             let tabs = [
-                (16.0, "Chat", Canal::Chat),
-                (48.0, "Combate", Canal::Combate),
-                (104.0, "Global", Canal::Global),
+                (16.0, "Todo", None),
+                (52.0, "Chat", Some(Canal::Chat)),
+                (86.0, "Combate", Some(Canal::Combate)),
+                (142.0, "Global", Some(Canal::Global)),
             ];
             for (x, t, c) in tabs {
                 let sel = filtro == c;
@@ -334,8 +369,7 @@ impl App {
                     trazo,
                 );
                 if self.boton_fondo(r(x, 119.0, w + 2.0, 14.0)) {
-                    self.consola_filtro = Some(c);
-                    self.consola_scroll = 0;
+                    self.elegir_solapa_consola(c);
                 }
             }
             if self.ui.click
@@ -728,6 +762,11 @@ impl App {
                 if doble {
                     self.lanzar_hechizo();
                 }
+            } else if n != 0 && f.contiene(self.ui.mouse) && self.ui.click_der {
+                // D-460: el libro tiene 35 lugares y se pueden comprar más.
+                self.ui.click_der = false;
+                self.hech_sel = Some(i);
+                self.olvidar_hechizo_elegido();
             }
         }
         self.ui.recortar(None);
@@ -2529,7 +2568,9 @@ mod tests {
     #[test]
     fn ritmo_del_auto_usar() {
         const { assert!(AUTO_USAR_INTERVALO > 0.125) };
-        const { assert!(crate::app::INTERVALO_POCION >= 0.3) };
+        // Las pociones siguen el ritmo del servidor (250 ms, D-457), no el del auto-usar.
+        let iv = crate::app::Intervalos::default();
+        assert!(iv.t_pocion() > AUTO_USAR_INTERVALO && (iv.t_pocion() - 0.25).abs() < 1e-9);
         assert!(auto_usar_listo(None, 3, 0.0));
         assert!(!auto_usar_listo(Some((3, 1.0, true)), 3, 1.0 + 0.125));
         assert!(auto_usar_listo(

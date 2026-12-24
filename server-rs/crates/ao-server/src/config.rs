@@ -244,6 +244,9 @@ pub struct Compat {
     /// Los yacimientos de los datos de CoverAO (`ObjType=20` con `MineralIndex`) se minan (D-109).
     #[serde(default = "yes")]
     pub yacimientos_por_mineral: bool,
+    /// Clic derecho sobre un pozo (`ObjType=40`) llena el maná o la sed, como en V0.9 (D-461).
+    #[serde(default = "yes")]
+    pub pozos: bool,
     /// Avisos claros al trabajar: herramienta sin equipar o equivocada, y "no conseguiste nada"
     /// en cada intento (cada 3 s como mucho) (D-110).
     #[serde(default = "yes")]
@@ -616,6 +619,7 @@ impl Default for Compat {
             montar_en_tierra: true,
             cana_de_pesca: true,
             yacimientos_por_mineral: true,
+            pozos: true,
             avisos_trabajo: true,
             recetas_validas: true,
             posiciones_party: true,

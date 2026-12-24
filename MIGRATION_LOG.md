@@ -5771,3 +5771,98 @@ El VB6 no recibe nada. Pendiente: una casilla en Opciones para apagarlo.
   Negro, Ballesta Pesada, Flecha Afilada, Flecha de Acero, Flecha de Punta Dentada, Báculo
   Exorcista y Daga Arrojadiza +1 (`rediseno_prompts.py`, `elegidos.json`; 42 generaciones).
   Los arcos ya usaban en la mano la animación de arco (Anim 7 o la del set), no la de espada.
+
+## D-456 — Ícono propio de la Daga Arrojadiza común (P-97)
+
+OBJ671 y OBJ576 (newbies) usaban el ícono original 927 (tres cuchillas en abanico), que no se
+entendía. Pasan al GrhIndex nuevo 32732 (`Graficos/19670.bmp`), hecho con PixelLab
+(`tools/graficos_nuevos/daga_arrojadiza.py`): un cuchillo de hoja ancha sin guarda.
+
+## D-457 — Pociones, hechizos y golpes más rápidos, con tiempos por clase (P-92, P-93)
+
+Pedido del dueño: pociones cada 0,25 s, hechizos y golpes "apenas más rápidos" y tiempos que
+varíen "muy poco" según la clase (el mago, ~1,025).
+
+- `datos-editados/Server.ini`: pociones 300 → 250 ms, hechizos 1400 → 1300, golpes 1500 → 1400 y
+  flechas a 1300.
+- `datos-editados/Dat/Balance.dat`: secciones nuevas `[MODVELGOLPE]`, `[MODVELHECHIZO]` y
+  `[MODVELFLECHAS]`; el tiempo de cada clase es la base dividida por su valor. Mago: golpe 0,975
+  (1436 ms) y hechizo 1,025 (1268 ms). Sin esas claves (los datos originales) queda como el VB6:
+  por eso no hace falta una opción `[compat]`.
+- El cliente nuevo recibe sus tiempos en `PaqueteExtra::Intervalos` (ID 238, saludo 14) al entrar
+  y al cambiarle la clase con `/MOD`; antes los tenía fijos en el código.
+- Pociones: el servidor acepta del cliente nuevo una poción hasta 60 ms antes de tiempo (la demora
+  de la red variaba y se comía tomas), descontándolo de la siguiente: el ritmo no pasa de 1 cada
+  250 ms. Un intento adelantado que se ignora tampoco gasta el intervalo general de usar objetos
+  (125 ms): atrasaba a la que venía a tiempo.
+- Al lanzar más seguido se recupera menos energía entre lanzamientos: `StaRequerido` baja en los
+  hechizos de caza para que cazar siga sin agotar la energía: Bomba mágica 20 → 19, Tormenta de
+  fuego 60 → 55, Misil mágico 15 → 14, Descarga eléctrica 25 → 23, Ráfaga ígnea 35 → 33 y Esfera
+  de relámpagos 28 → 27.
+
+Pruebas: `pociones.rs`, `reportes_jugadores::cada_clase_tiene_sus_tiempos`, `auditoria_hechizos.rs`.
+
+## D-458 — Escudo ancestral: ya no tapa la espalda (P-94)
+
+La Égida del Árbol Ancestral (escudo 49, `Graficos/19616.bmp`) se había dibujado sobre la silueta
+del escudo original 26, que ningún objeto usa y que mirando al norte se dibuja entero sobre la
+espalda. `tools/graficos_nuevos/escudo_ancestral.py` rehace los cuadros sobre la silueta del
+escudo 23: de espaldas sólo asoma al costado, como los demás. Se miraron los otros escudos: ninguno
+más tapa la espalda.
+
+## D-459 — El Vestido de Bruja pasa del nivel 15 al 22
+
+OBJ513 y OBJ514 (sólo mujeres) tienen defensa 20/30 como en el original, lo de una túnica de nivel
+20 a 23, pero D-413 les había puesto nivel 15: una maga no mejoraba la túnica entre el 15 y el 25.
+Se detectó recorriendo la escalera de cuerpo de cada clase; las demás, altas y bajas, no tienen
+huecos de más de 5 niveles que no estén exentos en `equipamiento.rs`.
+
+## D-460 — Olvidar un hechizo
+
+El libro tiene 35 lugares (`MAXUSERHECHIZOS`) y una clase mágica puede comprar más de 80
+pergaminos; el VB6 no tiene forma de sacar uno, así que un libro lleno era definitivo (salvo los
+que reemplazan a otro, D-446). En el cliente nuevo, clic derecho sobre el hechizo en Conjuros (o
+`/OLVIDAR` con uno elegido) pregunta y manda `OLVIDARHECHIZO lugar hechizo`. El servidor comprueba
+que ese hechizo esté en ese lugar y no deja olvidar los que ningún pergamino enseña ("Llamado al
+familiar"). Prueba: `mejora_hechizos::olvidar_un_hechizo_hace_lugar`.
+
+## C-211 — Consola: pestaña "Todo", mensajes agrupados y elegir cuáles ver (P-90, P-91, P-89, P-96)
+
+- Pestañas Todo / Chat / Combate / Global; "Todo" es la de fábrica y se recuerda la última elegida.
+- Un mensaje igual a otro de las últimas 4 líneas (12 s) no agrega renglón: suma un contador
+  ("(x3)").
+- Opciones → Consola: qué tipos de mensaje se ven (`mensajes.rs` los clasifica por su texto). De
+  fábrica se ocultan los golpes del otro que no llegan, las palabras mágicas (ya salen sobre el personaje) y los
+  avisos internos del servidor.
+- Opciones → Jugabilidad: casilla para apagar la cuenta de parálisis sobre las criaturas (D-454).
+- Ventana del cartel: la tabla entera con el texto centrado, sin el dibujo del objeto encima.
+
+## D-461 — Los pozos funcionan (`[compat] pozos`)
+
+Los pozos (`ObjType=40`, mapas 16, 109, 158, 186, 410, 847 y 848) no hacían nada: el VB6 de este
+repo no tiene el tipo. Como `AccionParaPozos` de CoverAO V0.9, clic derecho a 3 baldosas o menos:
+el Pozo Mágico llena el maná y el Pozo de Agua, la sed. Agregado: los avisos cuando no hace falta o
+la clase no usa maná, y que muerto no se puede. Prueba:
+`trabajo_herramientas::los_pozos_llenan_el_mana_y_la_sed`. Cierra la fila 14 de AUDITORIA-3 en lo
+que afecta al juego (los libros y esposas no hacen nada tampoco en V0.9).
+
+También (`avisos_trabajo`, D-110): construir sin el serrucho equipado o sin skill suficiente ahora
+avisa; el VB6 no decía nada (`trabajo_herramientas::construir_sin_serrucho_o_sin_skill_avisa`).
+
+## C-212 — Sin tirón la primera vez que se abre la tienda, la bóveda o las estadísticas
+
+Quedaba de D-418: la primera vez se decodificaba el `.jpg` de la ventana y se reescalaba con Lanczos
+(~15 ms). `App::precargar_imagenes` (`clasica.rs`) las deja listas de a una en las pantallas de
+entrada (las 7 en ~1,5 s) y las rehace si cambia el tamaño de la ventana. Comprobado con el cliente
+de demostración: al abrir la tienda y la bóveda ya no se genera ninguna imagen.
+
+## C-213 — Los gráficos del mapa se cargan de a poco en otro hilo
+
+Cada `Graficos/<n>.bmp` se leía y decodificaba la primera vez que se veía, en el hilo del juego:
+microcortes al caminar por zonas nuevas y ~200 ms al abrir el mapa del lugar. Ahora, al entrar a un
+mapa, un hilo aparte los decodifica (`recursos.rs`, `Adelantos`), primero los más cercanos al
+personaje, y el juego sólo los sube a la placa de video, uno por cuadro como mucho
+(`Mundo::adelantar_graficos`). En el mapa de la demostración los 27 que faltaban quedan listos 0,65 s
+después de entrar y después no se carga ninguno. Las texturas se liberan al cambiar de mapa con más
+de 1000 gráficos cargados (antes 1500), porque ahora se llega antes. Responde también a P-75
+(precargar): sólo el mapa en el que se está, no todos.

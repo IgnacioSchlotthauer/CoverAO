@@ -357,13 +357,12 @@ const PLAN_PVE: &[(u8, u8, i32)] = &[
 /// Lo que dice el plan es real: el hechizo de caza de cada tramo se compra en su vendedor
 /// (Hechizos Generales, NPC 51) con esa clase y nivel, se lanza con el skill de ese nivel,
 /// alcanza para 8 o más lanzamientos con el maná lleno y la energía que pide se recupera
-/// entre lanzamiento y lanzamiento (1,4 s).
+/// entre lanzamiento y lanzamiento (`recupera`).
 #[test]
 fn plan_de_caza_alcanza_ocho_lanzamientos() {
     let w = mundo();
     let perg = pergaminos(&w);
     let vende = ventas(&w);
-    let iv_sta = w.data.server_ini.intervalos.stamina_intervalo_sin_descansar as f64;
     for &(clase, nivel, h) in PLAN_PVE {
         let sp = w.data.spells.get(h).unwrap();
         let mana = mana_max(clase, nivel);
@@ -381,12 +380,7 @@ fn plan_de_caza_alcanza_ocho_lanzamientos() {
             })
         });
         assert!(ok, "clase {clase} nivel {nivel}: no puede comprar {} ({h})", sp.nombre);
-        // Energía: `RecStamina` suma RandomNumber(1, 5 % de la máxima) cada
-        // StaminaIntervaloSinDescansar+1 ticks de 40 ms; en 1,4 s (un lanzamiento) recupera en
-        // promedio eso por lo que pide el hechizo.
-        let sta = energia_max(clase, nivel) as f64;
-        let por_tick = (1.0 + (sta * 0.05).floor().max(1.0)) / 2.0;
-        let recupera = 1400.0 / ((iv_sta + 1.0) * 40.0) * por_tick;
+        let recupera = recupera(&w, clase, nivel);
         assert!(
             sp.sta_requerido as f64 <= recupera + 0.5,
             "clase {clase} nivel {nivel}: {} pide {} de energía y recupera {recupera:.1} por lanzamiento",
@@ -429,12 +423,14 @@ fn vendedores_en_ciudades(w: &World) -> BTreeSet<i16> {
         .collect()
 }
 
-/// Energía que se recupera en promedio entre dos lanzamientos (1,4 s), como en
-/// `plan_de_caza_alcanza_ocho_lanzamientos`.
+/// Energía que se recupera en promedio entre dos lanzamientos de la clase (1,3 s sobre su
+/// `[MODVELHECHIZO]`, D-457): `RecStamina` suma RandomNumber(1, 5 % de la máxima) cada
+/// StaminaIntervaloSinDescansar+1 ticks de 40 ms.
 fn recupera(w: &World, clase: u8, nivel: u8) -> f64 {
     let iv_sta = w.data.server_ini.intervalos.stamina_intervalo_sin_descansar as f64;
     let sta = energia_max(clase, nivel) as f64;
-    1400.0 / ((iv_sta + 1.0) * 40.0) * (1.0 + (sta * 0.05).floor().max(1.0)) / 2.0
+    let ms = w.data.server_ini.intervalos.intervalo_user_puede_castear as f64 / w.data.balance.mod_clase(clase).vel_hechizo;
+    ms / ((iv_sta + 1.0) * 40.0) * (1.0 + (sta * 0.05).floor().max(1.0)) / 2.0
 }
 
 /// Escalera de caza de la clase: (nivel, hechizo, daño promedio, daño por maná) cada vez que

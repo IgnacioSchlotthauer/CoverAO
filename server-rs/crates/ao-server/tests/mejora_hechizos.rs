@@ -311,6 +311,33 @@ fn con_el_libro_lleno_el_escalon_nuevo_ocupa_el_lugar_de_uno_viejo() {
     assert_eq!(s.lugar(m, 93), None);
 }
 
+/// D-460: olvidar un hechizo hace lugar en el libro; hay que decir el lugar y el hechizo que está
+/// ahí, y no se puede con los que ningún pergamino enseña.
+#[test]
+fn olvidar_un_hechizo_hace_lugar() {
+    let mut s = Srv::nuevo("");
+    let (_c, m) = s.pj(1, "Olvidadizo", class::MAGO);
+    let relleno: Vec<i16> = (1..=60).filter(|h| ![RAFAGA_IGNEA, 92, 93].contains(h)).take(35).collect();
+    s.w.users[m as usize].stats.user_hechizos.copy_from_slice(&relleno);
+    s.w.users[m as usize].stats.user_hechizos[4] = RAFAGA_IGNEA;
+    assert!(!s.aprender(m, 93));
+    // Lugar equivocado, vacío o fuera del libro: no saca nada.
+    for mal in ["", "x", "0 1", "36 1", "-3 1", "5 93", "99999999 3"] {
+        s.w.handle_comando_extra(m, &format!("OLVIDARHECHIZO {mal}")).unwrap();
+        assert_eq!(s.sabidos(m), 35, "{mal}");
+    }
+    s.w.handle_comando_extra(m, &format!("OLVIDARHECHIZO 5 {RAFAGA_IGNEA}")).unwrap();
+    assert_eq!((s.sabidos(m), s.lugar(m, RAFAGA_IGNEA)), (34, None));
+    // El nuevo ocupa el hueco.
+    assert!(s.aprender(m, 93));
+    assert_eq!(s.lugar(m, 93), Some(4));
+    // "Llamado al familiar" (59) no lo enseña ningún pergamino: se queda.
+    let familiar = ao_game::familiares::HECHIZO_FAMILIAR;
+    s.w.users[m as usize].stats.user_hechizos[4] = familiar;
+    s.w.handle_comando_extra(m, &format!("OLVIDARHECHIZO 5 {familiar}")).unwrap();
+    assert_eq!(s.lugar(m, familiar), Some(4));
+}
+
 /// Los hechizos sin `Reemplaza` se aprenden como siempre (en el primer lugar libre).
 #[test]
 fn sin_reemplaza_se_aprende_como_siempre() {

@@ -21,3 +21,32 @@ y después el próximo despliegue (cualquier push) crea el timer. Para comprobar
 
 Si además querés que la regla no se pierda nunca, agregala a `/etc/nftables.conf` debajo de la
 línea de Cloudflare v6 (`tcp dport 7666 accept comment "CoverAO"`).
+
+## Que un ataque al SSH no te deje afuera
+
+La regla actual (`tcp dport 22 ct state new limit rate 15/minute burst 30 packets accept`) cuenta
+las conexiones de **todo internet juntas**: cuando los robots prueban contraseñas se gastan el
+cupo y el SSH te da "Connection timed out" a vos también, aunque las webs anden. Se arregla
+contando por IP.
+
+En `/etc/nftables.conf`, dentro de `table inet production_filter`, agregá los dos conjuntos al lado
+de los de Cloudflare:
+
+    set ssh_por_ip { type ipv4_addr; flags dynamic, timeout; timeout 5m; }
+    set ssh_por_ip6 { type ipv6_addr; flags dynamic, timeout; timeout 5m; }
+
+y en `chain input` cambiá la línea del puerto 22 por estas dos:
+
+    tcp dport 22 ct state new add @ssh_por_ip { ip saddr limit rate 15/minute burst 30 packets } accept
+    tcp dport 22 ct state new add @ssh_por_ip6 { ip6 saddr limit rate 15/minute burst 30 packets } accept
+
+Antes de aplicarlo, comprobá que el archivo no tenga errores (no cambia nada):
+
+    nft -c -f /etc/nftables.conf
+
+**Hacelo con la consola web (VNC) del proveedor abierta**, por si algo sale mal, y sin cerrar la
+sesión de SSH que ya tenés. No recargues el archivo entero sin mirar antes qué más hay cargado:
+Kubernetes y Docker agregan sus propias tablas y un `flush ruleset` se las lleva.
+
+Lo que de verdad corta esos ataques es entrar con clave en vez de contraseña
+(`PasswordAuthentication no` en `/etc/ssh/sshd_config`, después de probar que tu clave entra).

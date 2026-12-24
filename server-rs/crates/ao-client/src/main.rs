@@ -30,6 +30,7 @@ mod hud;
 mod info_objetos;
 mod juego;
 mod mapa_mundo;
+mod mensajes;
 mod mundo;
 mod navegar;
 mod oficios;
@@ -254,6 +255,7 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
         app.ui.madera = app.r.incrustada("panel-madera");
     }
     app.preparar_estilo();
+    app.precargar_imagenes();
     app.atender_pantalla();
     teclas_de_ventana(app);
     app.procesar_red();
@@ -278,6 +280,7 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
             // Con una ventana que toma el teclado (al empezar el cuadro) F4, F5 y M tampoco
             // llegan al juego (C-160).
             let tomado = app.v.alguna_modal() || !app.mensajes.is_empty();
+            app.mundo.adelantar_graficos(&mut app.r);
             app.pantalla_juego(ms);
             if !tomado {
                 app.teclas_globales();

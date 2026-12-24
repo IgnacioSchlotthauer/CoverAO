@@ -22,6 +22,12 @@ pub struct ModClase {
     pub dano_proyectiles: f64,
     pub dano_wrestling: f64,
     pub escudo: f64,
+    /// D-457 (no está en el VB6): velocidad de golpe, hechizos y flechas de la clase
+    /// (`MODVELGOLPE`, `MODVELHECHIZO`, `MODVELFLECHAS`). El intervalo de `Server.ini` se
+    /// divide por esto; 0 (sin la clave) = 1, como el VB6.
+    pub vel_golpe: f64,
+    pub vel_hechizo: f64,
+    pub vel_flechas: f64,
 }
 
 /// `ModRaza` (Declares.bas:901): todos `Single`.
@@ -82,6 +88,9 @@ pub fn load_balance_from(p: &ProfileFile, b: &mut Balance) -> VbResult<()> {
         m.dano_proyectiles = d("MODDAÑOPROYECTILES", clase);
         m.dano_wrestling = d("MODDAÑOWRESTLING", clase);
         m.escudo = d("MODESCUDO", clase);
+        m.vel_golpe = d("MODVELGOLPE", clase);
+        m.vel_hechizo = d("MODVELHECHIZO", clase);
+        m.vel_flechas = d("MODVELFLECHAS", clase);
     }
     for (i, raza) in LISTA_RAZAS.iter().enumerate() {
         let m = &mut b.mod_raza[i];

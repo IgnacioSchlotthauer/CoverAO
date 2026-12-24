@@ -198,18 +198,19 @@ Rama: ver MIGRATION_LOG.md (decisión D-001).
   Crate nuevo `ao-client` en `server-rs/` (sin tocar los crates del servidor salvo reutilizar
   `ao-protocol`, `ao-data` y `vb6compat` como dependencias de sólo lectura). Ventana y render 2D
   con `winit` + `wgpu` (o `macroquad`), audio con `rodio`.
-  - [ ] 8.2 Parsers de recursos del cliente: `graficos.ind` (Grh y animaciones), `cabezas.ind`,
+  - [x] 8.2 Parsers de recursos del cliente: `graficos.ind` (Grh y animaciones), `cabezas.ind`,
     `personajes.ind`, `fxs.ind`, armas/escudos/cascos y BMP con color key. Test: conteos y valores
     puntuales contra el código de carga de `Cliente/Codigo` (`CargarGrhData`, `CargarCabezas`, …).
-  - [ ] 8.3 Mapas del cliente (`.csm` de `Recursos/`, capas 1-4 y triggers) reutilizando el
+  - [x] 8.3 Mapas del cliente (`.csm` de `Recursos/`, capas 1-4 y triggers) reutilizando el
     parser de `ao-data` si el formato coincide. Test: mapa 1 contra el servidor.
-  - [ ] 8.4 Motor de tiles (`TileEngine.bas`): cámara de 17×13, capas, personajes y animaciones a
+  - [x] 8.4 Motor de tiles (`TileEngine.bas`): cámara de 17×13, capas, personajes y animaciones a
     la velocidad del original, sin interfaz. Test: captura del mapa 1 comparada a ojo.
-  - [ ] 8.5 Red: conexión, cuenta, crear y elegir personaje, `Protocol.bas` del cliente (handlers
+  - [x] 8.5 Red: conexión, cuenta, crear y elegir personaje, `Protocol.bas` del cliente (handlers
     de los 115 paquetes servidor→cliente) sobre `ao-protocol`. Test contra `ao-server` local.
-  - [ ] 8.6 Interfaz mínima jugable: consola, inventario, hechizos, stats, teclas de
+  - [x] 8.6 Interfaz mínima jugable: consola, inventario, hechizos, stats, teclas de
     `BindKeys.bin`. Después: comercio, banco, clanes, party y formularios de GM.
-  - [ ] 8.7 Sonido y música (`WAV/`, MIDI) y partículas (`Particles.ini`).
+  - [x] 8.7 Sonido y música (`WAV/`, MIDI) y partículas (`Particles.ini`).
   Criterio de terminado de cada ítem: test o captura documentada y `cargo test`/`clippy` en verde.
-  No se empezó a programar: es opcional y conviene validar antes el servidor con el cliente VB6
-  real (ver RESUMEN.md).
+  Hecho: es el cliente que usan los jugadores (`ao-client`, con macroquad), con la interfaz clásica
+  y parches automáticos. Detalle en `docs-migracion/CLIENTE-RUST.md` y las entradas C-xxx de
+  `MIGRATION_LOG.md`.

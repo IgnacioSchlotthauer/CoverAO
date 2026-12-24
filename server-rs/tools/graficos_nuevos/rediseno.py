@@ -251,7 +251,7 @@ BROQUELES = {
     1915: (46, 18, 24621),  # Broquel de Ébano
     1916: (47, 12, 24622),  # Égida del Bosque: escudo de punta
     1917: (48, 24, 24623),  # Égida de Madera Élfica: almendrado
-    1918: (49, 26, 24624),  # Égida del Árbol Ancestral
+    1918: (49, 23, 24624),  # Égida del Árbol Ancestral (D-458: el 26 tapa la espalda)
 }
 
 

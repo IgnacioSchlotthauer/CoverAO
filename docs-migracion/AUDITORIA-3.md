@@ -15,6 +15,10 @@ M (1-2 días), L (más). "V0.9" = `ref2/sf_coverao/x` (servidor CoverAO V0.9), c
 `Hechizos.dat` y mapas son **los mismos** que usa este repo (comparado: `mapa47.csm` idéntico,
 `obj.dat` con la misma numeración).
 
+**Repaso del 24/12/2026:** las 24 filas están hechas salvo la 19 (armas de dos manos: decisión del
+dueño, P-99 de `PEDIDOS.md`) y la 24 (música: P-100). La 14 se cerró en D-461. De la sección 1 sólo
+quedan las casas en venta y lo que `PLANES.md` marca como abierto.
+
 ## 0. Hallazgo de fondo
 
 El código del VB6 de este repo es de una versión de Argentum anterior a sus datos: los `.dat` y

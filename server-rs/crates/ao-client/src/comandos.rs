@@ -753,6 +753,8 @@ impl App {
                 "FAMILIAR" => self.comando_extra(format!("FAMILIAR {}", a.trim())),
                 // C-199: la guía de la clase (sólo del cliente).
                 "GUIA" | "GUÍA" => self.abrir_guia(),
+                // D-460: sacar del libro el hechizo elegido.
+                "OLVIDAR" => self.olvidar_hechizo_elegido(),
                 // D-417: velocidad de caminata del staff (el servidor contesta si no es GM).
                 "VELOCIDAD" => self.comando_extra(format!("VELOCIDAD {}", a.trim()).trim().to_string()),
                 "ADDAMIGO" | "DELAMIGO" | "CASAR" | "ACEPTO" if !hay => self.aviso(format!("Faltan parámetros. Utilice /{} NICKNAME.", cmd.trim_start_matches('/'))),
@@ -811,7 +813,7 @@ impl App {
             });
             return;
         }
-        if self.consola_filtro == Some(Canal::Global) {
+        if self.cfg.consola.filtro() == Some(Canal::Global) {
             // C-041: con la pestaña "Global" elegida, lo que se escribe va al chat global.
             self.comando_extra(format!("GLOBAL {raw}"));
             return;
@@ -947,7 +949,7 @@ impl App {
             "CONSEJO" => self.v.consejo = Some(1),
             "SOLICITUD" => self.v.solicitud_clan = Some(("Legion".into(), "Quiero entrar al clan.".into())),
             "MENSAJE" => self.mensaje("No tenés suficiente maná para lanzar el hechizo."),
-            "CARTEL" => self.v.cartel = Some(("Bienvenidos a Illiandor. Respetá a los demás jugadores.".into(), 0)),
+            "CARTEL" => self.v.cartel = Some(("Sastrería de Illiandor. Acá se venden vestimentas, confeccionadas por los mejores sastres de la región, para todas las clases y razas. Entrá con respeto y con el oro en la mano.".into(), 501)),
             "MENUCHAT" => self.v.menu_chat = true,
             "QUESTS" => {
                 use ao_protocol::extra::{InfoQuest, ObjetivoQuest};

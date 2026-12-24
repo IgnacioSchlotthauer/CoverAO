@@ -147,6 +147,8 @@ pub struct GameOptions {
     /// y respondía siempre "Ahí no hay ningún yacimiento.". Cuenta como yacimiento cualquier
     /// objeto con `MineralIndex`.
     pub yacimientos_por_mineral: bool,
+    /// D-461: clic derecho sobre un pozo (`ObjType=40`) llena el maná o la sed, como en V0.9.
+    pub pozos: bool,
     /// Trabajar se entiende (D-110): usar una herramienta sin tenerla equipada avisa
     /// "Antes de usar la herramienta deberías equipártela." en vez de pedir el objetivo y
     /// después no hacer nada; hacer clic con otra herramienta equipada dice cuál hace falta; y
@@ -556,6 +558,7 @@ impl Default for GameOptions {
             montar_en_tierra: false,
             cana_de_pesca: false,
             yacimientos_por_mineral: false,
+            pozos: false,
             avisos_trabajo: false,
             recetas_validas: false,
             posiciones_party: false,

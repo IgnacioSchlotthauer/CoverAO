@@ -232,7 +232,7 @@ MaxHP=5
 
 MinSkill=38
 ManaRequerido=50
-StaRequerido=20
+StaRequerido=19
 
 Target=3
 Afecta=3
@@ -434,7 +434,7 @@ MaxHP=50
     
 MinSkill=75
 ManaRequerido=250
-StaRequerido=60
+StaRequerido=55
 
 HechizoDeArea=1
 AreaEfecto=3
@@ -2358,7 +2358,7 @@ MaxHP=35
 MinSkill=30
 ' D-360: escalón de nivel 12 de PLAN-HECHIZOS (40 -> 33; energía 20 -> 15 para cazar sin cansarse).
 ManaRequerido=33
-StaRequerido=15
+StaRequerido=14
 
 Target=3
 
@@ -2388,7 +2388,7 @@ MaxHP=55
 MinSkill=50
 ' D-360: escalón de nivel 20 de PLAN-HECHIZOS (maná 200 -> 45, skill 65 -> 50, energía 60 -> 25). Mismo daño por golpe que Corriente eléctrica: no sube el 1 vs 1 del Mago.
 ManaRequerido=45
-StaRequerido=25
+StaRequerido=23
 
 Target=3
 
@@ -2419,7 +2419,7 @@ MinSkill=75
 ' D-432: maná 60 -> 55 (rinde un poco más que el escalón de caza de nivel 27) y ocupa el lugar
 ' de ese escalón de clase y del de nivel 25 de Paladín y Asesino.
 ManaRequerido=55
-StaRequerido=35
+StaRequerido=33
 
 ' D-360: escalón de nivel 30 de PLAN-HECHIZOS: sólo criaturas (Target 3 -> 2), maná 700 -> 60, skill 100 -> 75 y daño 55-55 -> 55-65 (V0.9), energía 150 -> 35.
 Reemplaza=105,110,115,120,133,138,140
@@ -2658,7 +2658,7 @@ MaxHP=54
 
 MinSkill=60
 ManaRequerido=46
-StaRequerido=28
+StaRequerido=27
 ' Al aprenderlo ocupa el lugar del escalón anterior (D-432; el VB6 no lee esta clave).
 Reemplaza=103
 

@@ -273,12 +273,52 @@ pub fn demo_cuadro(app: &mut App) {
             "gmmod" => crate::gm_mod::demo(app, arg),
             // D-445: `subasta SOLAPA` abre la casa de subastas con lotes de mentira.
             "subasta" => crate::subasta::demo(app, arg),
+            // `consola`: mensajes de una pelea con charla en el medio (P-90, P-91); con `todo`
+            // se muestran también los tipos apagados de fábrica.
+            "consola" => demo_consola(app, arg == "todo"),
+            // `solapa todo|chat|combate|global`.
+            "solapa" => app.cfg.consola.solapa = arg.to_string(),
+            // `opciones N`: Opciones en la solapa N (desde 0).
+            "opciones" => {
+                app.abrir_opciones();
+                if let Some(o) = app.v.opciones.as_mut() {
+                    o.pestana = arg.parse().unwrap_or(0);
+                }
+            }
+            "cartel" => {
+                app.v.cartel = Some((
+                    "Sastrería de Illiandor. Acá se venden vestimentas, confeccionadas por los mejores sastres de la región, para todas las clases y razas.".into(),
+                    501,
+                ))
+            }
             "captura" => {
                 get_screen_data().export_png(arg);
             }
             _ => {}
         }
     }
+}
+
+/// `consola`: ver [`demo_cuadro`].
+fn demo_consola(app: &mut App, todo: bool) {
+    use crate::app::Canal;
+    let c = &mut app.cfg.consola;
+    (c.fallos, c.palabras_magicas, c.servidor) = (todo, todo, todo);
+    app.consola.clear();
+    for _ in 0..3 {
+        app.paquete(S::NPCSwing);
+        app.paquete(S::UserHitNPC { damage: 87 });
+        app.paquete(S::UserSwing);
+    }
+    app.consola("[Prysthel]¿Vamos al dungeon?", WHITE, false, false, Canal::Chat);
+    app.paquete(S::UserHitNPC { damage: 112 });
+    app.paquete(S::NPCSwing);
+    for _ in 0..4 {
+        app.consola_fuente("Estás demasiado lejos.", 3, Canal::Chat);
+    }
+    app.consola_fuente("Has ganado 1500 puntos de experiencia.", 2, Canal::Combate);
+    app.consola("[Global] Legolas: vendo escudo", GREEN, false, false, Canal::Global);
+    app.consola_fuente("Servidor> Iniciando WorldSave", 6, Canal::Chat);
 }
 
 /// `pirata`: la tienda con los pasajes de un pirata del puerto y el primero elegido (para ver

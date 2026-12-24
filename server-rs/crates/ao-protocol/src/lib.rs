@@ -111,7 +111,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// la ventana del pirata del puerto, D-438).
 /// 12: entiende `SonidoExt` (sonidos con número de 16 bits, `cliente-editado/WAV`, D-448).
 /// 13: entiende `EstadoNpc` (cuánto le queda paralizada a cada criatura, D-454).
-pub const VERSION_CLIENTE_NUEVO: u8 = 13;
+/// 14: entiende `Intervalos` (cada cuánto puede pegar, lanzar, tirar y tomar pociones, D-457).
+pub const VERSION_CLIENTE_NUEVO: u8 = 14;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

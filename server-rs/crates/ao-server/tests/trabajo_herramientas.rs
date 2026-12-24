@@ -424,3 +424,76 @@ fn recetas_validas() {
     let v = armas(&mut s);
     assert!(v.iter().any(|oi| s.w.obj(*oi).unwrap().sk_herreria == 0));
 }
+
+/// D-461: clic derecho sobre los pozos: el mágico llena el maná y el de agua, la sed.
+#[test]
+fn los_pozos_llenan_el_mana_y_la_sed() {
+    let mut s = Srv::nuevo();
+    let ui = s.ui;
+    // Mapa 109: Pozo de Agua (867) en 66,48 y Pozo Mágico (866) en 73,48.
+    s.w.warp_user_char(ui, 109, 69, 48, false).unwrap();
+    s.drain();
+    let vaciar = |s: &mut Srv| {
+        let st = &mut s.w.users[ui as usize].stats;
+        (st.max_man, st.min_man, st.max_agu, st.min_agu) = (500, 3, 100, 7);
+    };
+    let ver = |s: &Srv| (s.w.users[ui as usize].stats.min_man, s.w.users[ui as usize].stats.min_agu);
+    let clic = |s: &mut Srv, x: u8| s.enviar(&ClientPacket::DoubleClick { x, y: 48 });
+    vaciar(&mut s);
+    let p = clic(&mut s, 66);
+    assert_eq!(ver(&s), (3, 100), "{:?}", mensajes(&p));
+    assert!(p.iter().any(|p| matches!(p, ServerPacket::UpdateHungerAndThirst { .. })));
+    // El mágico queda a 4 baldosas: demasiado lejos.
+    clic(&mut s, 73);
+    assert_eq!(ver(&s).0, 3);
+    s.w.users[ui as usize].pos.x = 72;
+    let p = clic(&mut s, 73);
+    assert_eq!(ver(&s), (500, 100));
+    assert!(p.iter().any(|p| matches!(p, ServerPacket::UpdateMana { min_man: 500 })));
+    // Muerto, sin maná (clase que no lanza hechizos) o con la opción apagada: nada.
+    vaciar(&mut s);
+    s.w.users[ui as usize].flags.muerto = 1;
+    clic(&mut s, 73);
+    assert_eq!(ver(&s), (3, 7));
+    s.w.users[ui as usize].flags.muerto = 0;
+    s.w.opts.pozos = false;
+    clic(&mut s, 73);
+    assert_eq!(ver(&s), (3, 7));
+    s.w.opts.pozos = true;
+    s.w.users[ui as usize].stats.max_man = 0;
+    s.w.users[ui as usize].stats.min_man = 0;
+    clic(&mut s, 73);
+    assert_eq!(ver(&s), (0, 7));
+}
+
+/// D-110: el VB6 no decía nada al construir sin el serrucho equipado o sin skill suficiente.
+#[test]
+fn construir_sin_serrucho_o_sin_skill_avisa() {
+    let mut s = Srv::nuevo();
+    // Algo que sólo pida leña y skill.
+    let (item, madera, pide) = s
+        .w
+        .data
+        .obj_carpintero
+        .iter()
+        .filter_map(|&oi| s.w.obj(oi).ok().map(|o| (oi, o.madera, o.sk_carpinteria)))
+        .find(|&(_, m, sk)| m > 0 && sk > 1)
+        .unwrap();
+    s.dar(ao_game::oficios::items::LENA, madera * 3);
+    s.skill(skill::CARPINTERIA, 100);
+    s.listo();
+    let v = s.enviar(&ClientPacket::CraftCarpenter { item });
+    assert!(dice(&v, "serrucho equipado"), "{:?}", mensajes(&v));
+    s.w.users[s.ui as usize].invent.weapon_eqp_obj_index = ao_game::oficios::items::SERRUCHO_CARPINTERO;
+    s.skill(skill::CARPINTERIA, 1);
+    s.listo();
+    let v = s.enviar(&ClientPacket::CraftCarpenter { item });
+    assert!(dice(&v, &format!("Necesitás {pide} de carpintería")), "{:?}", mensajes(&v));
+    assert_eq!(s.cantidad(item), 0);
+    // Con todo: lo construye y gasta la leña.
+    s.skill(skill::CARPINTERIA, 100);
+    s.listo();
+    let v = s.enviar(&ClientPacket::CraftCarpenter { item });
+    assert_eq!(s.cantidad(item), 1, "{:?}", mensajes(&v));
+    assert_eq!(s.cantidad(ao_game::oficios::items::LENA), i32::from(madera) * 2);
+}

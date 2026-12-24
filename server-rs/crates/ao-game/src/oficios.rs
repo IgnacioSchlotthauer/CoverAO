@@ -362,6 +362,9 @@ impl World {
         let skill_ok = self.skill_de(ui, skill::HERRERIA) as i16 >= self.obj(item)?.sk_herreria;
         let lista = self.puede_construir_herreria(item);
         if !(tiene && skill_ok && lista) {
+            if tiene && !skill_ok {
+                self.aviso_skill_construir(ui, "herrería", self.obj(item)?.sk_herreria);
+            }
             return Ok(());
         }
         if !self.energia_trabajo(ui, self.es_clase(ui, class::HERRERO)) {
@@ -404,6 +407,13 @@ impl World {
         Ok(())
     }
 
+    /// D-110: el VB6 no decía nada si faltaba skill para construir.
+    fn aviso_skill_construir(&mut self, ui: i16, oficio: &str, pide: i16) {
+        if self.opts.avisos_trabajo {
+            self.write_console_msg(1, ui, &format!("Necesitás {pide} de {oficio} para construir eso."), font::INFO);
+        }
+    }
+
     /// `CarpinteroConstruirItem` (Trabajo.bas:428).
     pub fn carpintero_construir_item(&mut self, ui: i16, item: i16) -> VbResult<()> {
         let madera = self.obj(item)?.madera;
@@ -419,6 +429,11 @@ impl World {
         let lista = self.data.obj_carpintero.contains(&item);
         let serrucho = self.herramienta_equipada(ui) == ao_data::objs::herramienta::SERRUCHO;
         if !(tiene && skill_ok && lista && serrucho) {
+            if tiene && !serrucho && self.opts.avisos_trabajo {
+                self.write_console_msg(1, ui, "Para trabajar la madera tenés que tener el serrucho equipado.", font::INFO);
+            } else if tiene && !skill_ok {
+                self.aviso_skill_construir(ui, "carpintería", self.obj(item)?.sk_carpinteria);
+            }
             return Ok(());
         }
         if !self.energia_trabajo(ui, self.es_clase(ui, class::CARPINTERO)) {

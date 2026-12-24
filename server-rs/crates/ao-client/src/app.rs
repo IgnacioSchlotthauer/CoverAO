@@ -1,5 +1,6 @@
 //! Estado completo del cliente: pantallas, datos del personaje, ventanas abiertas.
 
+use crate::mensajes::Tipo;
 use std::collections::VecDeque;
 use std::path::PathBuf;
 
@@ -184,6 +185,11 @@ pub struct Linea {
     pub canal: Canal,
     /// Mensaje del global que también sale en la pestaña Chat (anuncios de torneo, C-145).
     pub tambien_chat: bool,
+    /// Para las casillas de *Opciones → Consola* (P-91).
+    pub tipo: Tipo,
+    /// Cuántas veces seguidas llegó (se muestra "(x5)") y cuándo fue la última.
+    pub veces: u32,
+    pub cuando: f64,
 }
 
 impl Linea {
@@ -191,6 +197,17 @@ impl Linea {
     pub fn se_ve_en(&self, f: Canal) -> bool {
         self.canal == f || (self.tambien_chat && f == Canal::Chat)
     }
+}
+
+/// Índice de la línea igual a `texto` (y del mismo canal) entre las últimas, si es reciente.
+pub fn linea_igual(consola: &[Linea], texto: &str, canal: Canal, ahora: f64) -> Option<usize> {
+    let desde = consola.len().saturating_sub(crate::mensajes::AGRUPAR_LINEAS);
+    (desde..consola.len()).rev().find(|&i| {
+        let l = &consola[i];
+        l.canal == canal
+            && l.texto == texto
+            && ahora - l.cuando <= crate::mensajes::AGRUPAR_SEGUNDOS
+    })
 }
 
 /// Anuncios del global que también van a la pestaña Chat: los del torneo ("Torneo> ...") los
@@ -658,13 +675,32 @@ impl Ventanas {
     }
 }
 
-/// D-361: tiempo mínimo entre dos pociones (`IntervaloPociones=300` en `Server.ini`, D-419).
-pub const INTERVALO_POCION: f64 = 0.3;
+/// Para que un golpe o hechizo que salió a tiempo no llegue antes de hora por la demora de la
+/// red (el servidor descarta en silencio lo adelantado, C-185).
+const MARGEN_RED: f64 = 0.060;
 /// `ObjType` de las pociones.
 pub const OT_POCIONES: u8 = 11;
 
+/// Cada cuánto acepta el servidor cada acción (ms): los manda al entrar
+/// (`PaqueteExtra::Intervalos`, D-457). Los valores de fábrica son los de `Server.ini`.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub struct Tiempos {
+    pub golpe: i16,
+    pub hechizo: i16,
+    pub flechas: i16,
+    pub combo: i16,
+    pub pociones: i16,
+}
+
+impl Default for Tiempos {
+    fn default() -> Self {
+        Tiempos { golpe: 1400, hechizo: 1300, flechas: 1300, combo: 400, pociones: 250 }
+    }
+}
+
 #[derive(Default)]
 pub struct Intervalos {
+    pub tiempos: Tiempos,
     pub atacar: f64,
     pub hechizo: f64,
     pub usar: f64,
@@ -674,6 +710,29 @@ pub struct Intervalos {
     pub flechas: f64,
     pub mover_chequeo: f64,
     pub actualizar: f64,
+}
+
+impl Intervalos {
+    fn seg(ms: i16) -> f64 {
+        ms.max(0) as f64 / 1000.0
+    }
+    pub fn t_golpe(&self) -> f64 {
+        Self::seg(self.tiempos.golpe) + MARGEN_RED
+    }
+    pub fn t_hechizo(&self) -> f64 {
+        Self::seg(self.tiempos.hechizo) + MARGEN_RED
+    }
+    pub fn t_flechas(&self) -> f64 {
+        Self::seg(self.tiempos.flechas) + MARGEN_RED
+    }
+    /// Espera entre golpe y hechizo (en los dos sentidos).
+    pub fn t_combo(&self) -> f64 {
+        Self::seg(self.tiempos.combo) + MARGEN_RED
+    }
+    /// Entre dos pociones: sin margen (el servidor tolera el adelanto de la red, D-457).
+    pub fn t_pocion(&self) -> f64 {
+        Self::seg(self.tiempos.pociones)
+    }
 }
 
 pub struct App {
@@ -731,7 +790,6 @@ pub struct App {
     pub pestana_inv: usize,
     pub consola: Vec<Linea>,
     pub consola_scroll: usize,
-    pub consola_filtro: Option<Canal>,
     pub escribiendo: bool,
     /// El chat se cerró en este cuadro (el mismo Enter no lo tiene que volver a abrir).
     pub chat_cerrado: bool,
@@ -773,6 +831,8 @@ pub struct App {
     /// Última escala de dibujo (píxeles físicos por píxel del lienzo) y desde cuándo: las
     /// imágenes nítidas se rehacen cuando el tamaño de la ventana deja de cambiar.
     pub escala_estable: (f32, f64),
+    /// C-212: próxima imagen a precargar, desde cuándo y para qué escala (`precargar_imagenes`).
+    pub precarga: (usize, f64, f32),
     /// Ya se ajustó el tamaño de la ventana a la escala de la pantalla (DPI alto).
     pub dpi_ajustado: bool,
     /// `Init/coverao-datos.json` (descripción de los objetos); se lee la primera vez que hace
@@ -884,7 +944,6 @@ impl App {
             pestana_inv: 0,
             consola: Vec::new(),
             consola_scroll: 0,
-            consola_filtro: None,
             escribiendo: false,
             chat_cerrado: false,
             texto_chat: String::new(),
@@ -913,6 +972,7 @@ impl App {
             auto_otro: None,
             auto_activo: None,
             escala_estable: (0.0, 0.0),
+            precarga: (0, 0.0, 0.0),
             dpi_ajustado: false,
             datos: None,
             mapa_local_rt: None,
@@ -943,7 +1003,7 @@ impl App {
     }
 
     pub fn enviar(&mut self, p: ClientPacket) {
-        // D-361: el servidor acepta una poción cada 300 ms (`IntervaloPociones`) e ignora las
+        // D-361: el servidor acepta una poción cada 250 ms (`IntervaloPociones`) e ignora las
         // adelantadas; no se mandan (doble clic, U, atajos, macros y auto-usar pasan por acá).
         if let ClientPacket::UseItem { slot } = p {
             if self.es_pocion(slot) {
@@ -951,7 +1011,7 @@ impl App {
                 if t < self.iv.pocion {
                     return;
                 }
-                self.iv.pocion = t + INTERVALO_POCION;
+                self.iv.pocion = t + self.iv.t_pocion();
             }
         }
         if let Some(red) = self.red.as_mut() {
@@ -1006,8 +1066,31 @@ impl App {
         canal: Canal,
     ) {
         let texto: String = texto.into();
+        let tipo = crate::mensajes::tipo(&texto);
+        self.consola_tipo(texto, color, negrita, italica, canal, tipo);
+    }
+
+    /// [`Self::consola`] con el tipo de mensaje ya sabido (las palabras mágicas).
+    pub fn consola_tipo(
+        &mut self,
+        texto: String,
+        color: Color,
+        negrita: bool,
+        italica: bool,
+        canal: Canal,
+        tipo: Tipo,
+    ) {
         let tambien_chat = canal == Canal::Global && global_tambien_en_chat(&texto);
+        let ahora = get_time();
         for l in texto.split(['\r', '\n']).filter(|l| !l.is_empty()) {
+            let mut veces = 1;
+            if self.cfg.consola.agrupar {
+                if let Some(i) = linea_igual(&self.consola, l, canal, ahora) {
+                    // Una igual hace un momento: se junta y pasa abajo de todo.
+                    veces = self.consola.remove(i).veces + 1;
+                    self.consola_scroll = self.consola_scroll.saturating_sub(1);
+                }
+            }
             self.consola.push(Linea {
                 texto: l.to_string(),
                 color,
@@ -1015,6 +1098,9 @@ impl App {
                 italica,
                 canal,
                 tambien_chat,
+                tipo,
+                veces,
+                cuando: ahora,
             });
             if self.consola_scroll > 0 {
                 self.consola_scroll += 1;
@@ -1203,10 +1289,43 @@ mod tests {
             italica: false,
             canal: Canal::Global,
             tambien_chat: true,
+            tipo: Tipo::Otro,
+            veces: 1,
+            cuando: 0.0,
         };
         assert!(
             l.se_ve_en(Canal::Chat) && l.se_ve_en(Canal::Global) && !l.se_ve_en(Canal::Combate)
         );
+    }
+
+    /// P-91: los mensajes iguales y seguidos (aunque se mezclen con otros) se juntan.
+    #[test]
+    fn lineas_iguales_se_juntan() {
+        let l = |t: &str, canal, cuando| Linea {
+            texto: t.into(),
+            color: WHITE,
+            negrita: false,
+            italica: false,
+            canal,
+            tambien_chat: false,
+            tipo: Tipo::Otro,
+            veces: 1,
+            cuando,
+        };
+        let c = vec![
+            l("viejo", Canal::Combate, 9.0),
+            l("falla", Canal::Combate, 10.0),
+            l("pega", Canal::Combate, 10.5),
+            l("hola", Canal::Chat, 11.0),
+            l("otra", Canal::Chat, 11.0),
+        ];
+        assert_eq!(linea_igual(&c, "falla", Canal::Combate, 12.0), Some(1));
+        assert_eq!(linea_igual(&c, "falla", Canal::Chat, 12.0), None);
+        assert_eq!(linea_igual(&c, "falla", Canal::Combate, 40.0), None);
+        // Más de 4 líneas atrás no se busca (no saltan mensajes de lugar).
+        assert_eq!(linea_igual(&c, "viejo", Canal::Combate, 12.0), None);
+        assert_eq!(crate::mensajes::con_cuenta("falla", 3), "falla (x3)");
+        assert_eq!(crate::mensajes::con_cuenta("falla", 1), "falla");
     }
 
     #[test]

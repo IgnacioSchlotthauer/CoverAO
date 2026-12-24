@@ -4,6 +4,27 @@ Todo el código nuevo está en `server-rs/`. `Cliente/` y `Servidor/` no se toca
 Rust lee los mapas, `.dat` e `.ini` originales desde `Servidor/` (ruta configurable) y escribe el
 estado (charfiles, cuentas, clanes, logs) en una carpeta aparte (`save_dir`).
 
+## Estado al 24/12/2026
+
+El servidor corre en producción en el VPS del dueño (systemd, puerto 7666) y cada push a la rama
+que toca código o datos pasa todas las pruebas, se despliega y publica el parche del cliente solo
+([PIPELINE.md](server-rs/deploy/PIPELINE.md)). Se juega con el **cliente nuevo en Rust**
+(`ao-client`, interfaz clásica, se actualiza solo); el `.exe` de VB6 sigue pudiendo entrar.
+
+Sobre la migración fiel se agregó mucho contenido y cambios pedidos por el dueño: van en
+`datos-editados/` y `cliente-editado/` (los originales no se tocan) o detrás de opciones
+`[compat]` de `server.toml`. Las tablas de más abajo describen la migración original.
+
+- **Lista viva de pedidos y decisiones pendientes: [PEDIDOS.md](PEDIDOS.md).** Es lo primero que
+  hay que mirar para seguir.
+- Planes: [PLANES.md](PLANES.md), [PLAN-MUNDO](docs-migracion/PLAN-MUNDO.md),
+  [PLAN-EQUIPAMIENTO](docs-migracion/PLAN-EQUIPAMIENTO.md),
+  [PLAN-HECHIZOS](docs-migracion/PLAN-HECHIZOS.md); esperando al dueño:
+  [PROPUESTA-FACCIONES](docs-migracion/PROPUESTA-FACCIONES.md) y
+  [PLAN-BATTLEMAP](docs-migracion/PLAN-BATTLEMAP.md).
+- Editar el juego sin programar: [EDITAR.md](server-rs/deploy/EDITAR.md).
+- En números: unas 148 000 líneas de Rust y 893 pruebas.
+
 Documentos:
 - [PLAN.md](PLAN.md): tareas por fase con su estado.
 - [MIGRATION_LOG.md](MIGRATION_LOG.md): decisiones D-xxx, rarezas del original replicadas R-xxx y bloqueos B-xxx.
@@ -24,7 +45,7 @@ Documentos:
 | 6 Robustez | Hecho | Validación estricta (un paquete desconocido o mal formado cierra la conexión), buffer de entrada de 10240 como el original, SecurityIp (1 conexión por IP por segundo), guardado periódico y al cerrar, apagado limpio con SIGTERM/Ctrl+C. Fuzzing de paquetes al azar sin pánicos (`tests/fuzz.rs`, 4 semillas × 15 000 iteraciones). **Test de carga: 200 clientes durante 5 minutos, 0 desconexiones, 0 pánicos, CPU media 8 % de un núcleo, 282 MiB de RAM** |
 | 7 Despliegue | Hecho | `Dockerfile` multi-stage, servicio systemd e `install-ubuntu.sh` (usuario sin privilegios, ufw, logrotate, backup diario por cron), instrucciones para Windows, `COSTOS.md` con mediciones reales, `CLIENTE.md` |
 
-En números: 45 000 líneas de Rust, 186 tests, y `cargo build`, `cargo test` y
+Al cerrar la migración (fase 7): 45 000 líneas de Rust, 186 tests, y `cargo build`, `cargo test` y
 `cargo clippy --all-targets -- -D warnings` pasan en cada commit. Clippy también pasa para el
 target `x86_64-pc-windows-msvc`.
 
@@ -62,10 +83,8 @@ target `x86_64-pc-windows-msvc`.
    config, el cron y el logrotate; el servidor corre como `coverao` y el backup genera el
    `.tar.gz`. El contenedor no tiene systemd ni firewall, así que la unidad systemd sólo se
    verificó con `systemd-analyze verify` y la parte de `ufw` no se ejecutó.
-5. **Windows:** compila (`cargo check`/`clippy` para `x86_64-pc-windows-msvc`), pero no se enlazó
-   ni se ejecutó en un Windows real.
-6. **Fase 8 (cliente en Rust):** opcional. Está planificada en `PLAN.md` (8.2-8.7), pero no se
-   empezó a programar.
+5. **Windows:** el servidor compila (`cargo check`/`clippy` para `x86_64-pc-windows-msvc`), pero no
+   se ejecutó en un Windows real. El cliente y los editores sí se usan en Windows.
 
 ## BLOQUEADO
 
@@ -130,13 +149,12 @@ cd server-rs && tools/loadtest.sh 200 300 17666
 
 1. Si hace falta la rama con el nombre pedido:
    `git branch rust-migration origin/claude/sweet-lovelace-ym0n01`.
-2. **Prueba completa con el cliente real en Windows.** El circuito básico ya funciona (ver
-   arriba). Falta recorrer combate, hechizos, comercio, banco, clanes y comandos de GM, y anotar
-   en `MIGRATION_LOG.md` cualquier diferencia.
+2. Seguir con lo pendiente de [PEDIDOS.md](PEDIDOS.md) y las decisiones que esperan al dueño.
 3. **Compatibilidad cruzada de charfiles.** Abrir con el servidor VB6 un personaje guardado por
    Rust, y viceversa.
-4. Instalar en un VPS Ubuntu 24.04 con `install-ubuntu.sh`, revisar el firewall, los backups y el
-   apagado con `systemctl stop`, y repetir el test de carga ahí para confirmar `COSTOS.md`.
+4. Copiar los backups diarios fuera del VPS (postergado por el dueño) y repetir el test de carga en
+   el VPS para confirmar `COSTOS.md`.
 5. Decidir en producción los flags de `[compat]` (contraseña maestra, `Beta`, corrección de
    `NumUsers`, desborde de criminal, login estricto); ver D-007, D-020 y R-022 a R-024.
-6. Opcional: Fase 8, un cliente en Rust que lea los recursos de `Cliente/` (plan en `PLAN.md`).
+6. Agregar a `/etc/nftables.conf` la regla del puerto 7666 y el límite de SSH por IP
+   ([FIREWALL.md](server-rs/deploy/FIREWALL.md)).

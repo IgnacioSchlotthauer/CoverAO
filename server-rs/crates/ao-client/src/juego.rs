@@ -176,6 +176,9 @@ impl App {
             }
             // D-448: sonido con número de 16 bits (`cliente-editado/WAV/<n>.wav`).
             ao_protocol::PaqueteExtra::SonidoExt { wave, x, y } => self.sonar_en(wave as i32, x, y),
+            ao_protocol::PaqueteExtra::Intervalos { golpe, hechizo, flechas, combo, pociones } => {
+                self.iv.tiempos = crate::app::Tiempos { golpe, hechizo, flechas, combo, pociones };
+            }
             ao_protocol::PaqueteExtra::EstadoNpc { char_index, paralizado_ms, inmovilizado_ms } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     let ms = paralizado_ms.max(inmovilizado_ms);
@@ -546,7 +549,13 @@ impl App {
                             .chars()
                             .all(|c| c.is_ascii_digit());
                     if !es_dano && !self.mundo.personajes[&char_index].nombre.is_empty() {
-                        self.consola(format!("[{n}]{chat}"), c, false, false, Canal::Chat);
+                        // `COLOR_PALABRAS_MAGICAS` del servidor: ya se ven arriba de la cabeza.
+                        let tipo = if (red, green, blue) == (128, 128, 0) {
+                            crate::mensajes::Tipo::PalabrasMagicas
+                        } else {
+                            crate::mensajes::Tipo::Otro
+                        };
+                        self.consola_tipo(format!("[{n}]{chat}"), c, false, false, Canal::Chat, tipo);
                     }
                 }
             }

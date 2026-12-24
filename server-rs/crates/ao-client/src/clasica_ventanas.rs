@@ -69,6 +69,11 @@ pub(crate) fn botones_skill(i: usize) -> (R, R, R) {
     (r(desde, y - 2.0, mas.x + mas.w - desde, 14.0), mas, menos)
 }
 
+/// Ventana de estadísticas (`estisticas.jpg`).
+pub const VENTANA_ESTADISTICAS: R = r(183.0, 73.0, 434.0, 454.0);
+/// Ventana de cantidad (`Cantidad.jpg`).
+pub const VENTANA_CANTIDAD: R = r(326.0, 255.0, 148.0, 89.0);
+
 impl App {
     /// Dibuja `f` con los controles de las ventanas clásicas: los de Windows en el clásico
     /// exacto (como eran los formularios sin imagen del VB6) o los medievales en el mejorado.
@@ -103,7 +108,7 @@ impl App {
         let Some((que, mut t)) = self.v.cantidad.take() else {
             return;
         };
-        let a = r(326.0, 255.0, 148.0, 89.0);
+        let a = VENTANA_CANTIDAD;
         self.zonas.push(a);
         self.imagen_interfaz("Cantidad.jpg", a);
         self.ui.foco = Some(ui::id("cantidad"));
@@ -268,7 +273,7 @@ impl App {
     }
 
     pub fn v_estadisticas_clasica(&mut self) {
-        let a = r(183.0, 73.0, 434.0, 454.0);
+        let a = VENTANA_ESTADISTICAS;
         self.zonas.push(a);
         self.imagen_interfaz("estisticas.jpg", a);
         let u = self.user.clone();
@@ -1391,16 +1396,19 @@ impl App {
 
 /// Solapas de Opciones (como `frmOpciones` del cliente de referencia, que ordena en
 /// Jugabilidad / Audio / Video, más la configuración de teclas y la de macros).
-const SOLAPAS: [&str; 6] = [
+const SOLAPAS: [&str; 7] = [
     "Jugabilidad",
     "Audio",
     "Video",
     "Teclas",
     "Macros",
     "Cuenta",
+    "Consola",
 ];
 /// Solapa *Cuenta* (cambio de contraseña).
 pub const SOLAPA_CUENTA: usize = 5;
+/// Solapa *Consola* (qué mensajes se muestran, P-91).
+pub const SOLAPA_CONSOLA: usize = 6;
 /// Cantidad de acciones (sin los macros) en [`crate::ventanas::teclas_editables`].
 fn acciones_sin_macros() -> usize {
     let mut t = crate::config::Teclas::default();
@@ -1451,6 +1459,7 @@ impl App {
             2 => self.op_video(&mut o, c),
             3 => self.op_teclas(&mut o, c),
             4 => self.op_macros(&mut o, c),
+            SOLAPA_CONSOLA => self.op_consola(&mut o, c),
             _ => self.op_cuenta(&mut o, c),
         }
         let yb = a.y + a.h - 36.0;
@@ -1495,6 +1504,43 @@ impl App {
         self.v.opciones = Some(o);
     }
 
+    /// *Consola* (las dos interfaces): qué mensajes se muestran (P-91).
+    pub(crate) fn op_consola(&mut self, o: &mut VOpciones, c: R) {
+        let f = r(c.x, c.y, c.w, 236.0);
+        self.ui.marco(f, "Mensajes que se muestran");
+        let k = &mut o.cfg.consola;
+        let casillas: [(&str, &mut bool); 8] = [
+            ("Lo que pegás y lanzás", &mut k.dados),
+            ("Lo que te pegan y te lanzan", &mut k.recibidos),
+            ("Golpes del rival que fallan o que parás con el escudo", &mut k.fallos),
+            ("Experiencia y oro que ganás", &mut k.ganancias),
+            ("Resultado de cada intento al trabajar (pesca, tala, minería...)", &mut k.trabajo),
+            ("Palabras mágicas de los hechizos (ya salen sobre la cabeza)", &mut k.palabras_magicas),
+            ("Avisos de que no se pudo (muy lejos, sin maná, sin energía...)", &mut k.no_se_pudo),
+            ("Guardado del mundo", &mut k.servidor),
+        ];
+        for (i, (t, v)) in casillas.into_iter().enumerate() {
+            self.ui.casilla(f.x + 12.0, f.y + 24.0 + i as f32 * 25.0, t, v);
+        }
+        let f2 = r(c.x, f.y + f.h + 10.0, c.w, 54.0);
+        self.ui.marco(f2, "Repetidos");
+        self.ui.casilla(
+            f2.x + 12.0,
+            f2.y + 24.0,
+            "Juntar los mensajes iguales en una línea, con la cuenta: (x5)",
+            &mut o.cfg.consola.agrupar,
+        );
+        if self
+            .ui
+            .boton(r(c.x, f2.y + f2.h + 10.0, 130.0, 22.0), "Por defecto")
+        {
+            o.cfg.consola = crate::mensajes::Consola {
+                solapa: o.cfg.consola.solapa.clone(),
+                ..Default::default()
+            };
+        }
+    }
+
     fn op_jugabilidad(&mut self, o: &mut VOpciones, c: R) {
         // Dos columnas iguales arriba (interfaz | general), el servidor en una fila y los
         // botones de información en una grilla de 3 × 2 del mismo ancho.
@@ -1512,11 +1558,12 @@ impl App {
             ("Nombre del mapa al entrar", &mut o.cfg.juego.nombre_mapa),
             // C-210 (P-88).
             ("Textos que entran subiendo", &mut o.cfg.juego.textos_animados),
+            // P-89.
+            ("Tiempo de parálisis de las criaturas", &mut o.cfg.juego.tiempo_paralisis),
             (
                 "Barra de atajos (teclas 1 a 0)",
                 &mut o.cfg.juego.barra_atajos,
             ),
-            ("Mostrar FPS", &mut o.cfg.video.mostrar_fps),
             ("Consejo al entrar al juego", &mut o.cfg.juego.consejos),
         ];
         for (t, v) in casillas_izq {
@@ -1526,7 +1573,8 @@ impl App {
 
         let f2 = r(c.x + col + 10.0, c.y, col, 182.0);
         self.ui.marco(f2, "General");
-        let casillas_der: [(&str, &mut bool); 5] = [
+        let casillas_der: [(&str, &mut bool); 6] = [
+            ("Mostrar FPS", &mut o.cfg.video.mostrar_fps),
             (
                 "Preguntar cantidad al tirar",
                 &mut o.cfg.juego.confirmar_tirar,

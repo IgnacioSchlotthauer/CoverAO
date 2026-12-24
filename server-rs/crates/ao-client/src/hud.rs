@@ -22,17 +22,6 @@ const PANEL_X: f32 = 560.0;
 const INV: R = r(570.0, 90.0, 200.0, 200.0);
 const MINIMAPA: R = r(566.0, 446.0, 100.0, 100.0);
 
-/// Intervalos del cliente (s). Golpe, hechizo y flecha siguen los del servidor (`Server.ini`:
-/// `IntervaloUserPuedeAtacar=1500`, `IntervaloLanzaHechizo=1400`, `IntervaloFlechasCazadores=1400`
-/// y los 400 ms de combo de D-280) más [`MARGEN_RED`]: con los 600/800 ms del cliente viejo
-/// el servidor descartaba en silencio el golpe o el hechizo que llegaba antes (C-185).
-const INT_ATACAR: f64 = 1.500 + MARGEN_RED;
-const INT_FLECHAS: f64 = 1.400 + MARGEN_RED;
-const INT_HECHIZO: f64 = 1.400 + MARGEN_RED;
-/// Espera entre golpe y hechizo (en los dos sentidos), `INTERVALO_COMBO_V09` del servidor.
-const INT_COMBO: f64 = 0.400 + MARGEN_RED;
-/// Para que un paquete que salió a tiempo no llegue antes de hora por la demora de la red.
-const MARGEN_RED: f64 = 0.060;
 const INT_TRABAJO: f64 = 0.700;
 const INT_USAR: f64 = 0.450;
 const INT_USAR_DOBLE: f64 = 0.125;
@@ -202,12 +191,12 @@ impl App {
         }
         if self.user.muerto() {
             self.consola_fuente("¡¡Estás muerto!!", 3, Canal::Chat);
-            self.iv.atacar = t + INT_ATACAR;
+            self.iv.atacar = t + self.iv.t_golpe();
             return;
         }
-        self.iv.atacar = t + INT_ATACAR;
-        self.iv.hechizo = self.iv.hechizo.max(t + INT_COMBO);
-        self.iv.flechas = self.iv.flechas.max(t + INT_ATACAR);
+        self.iv.atacar = t + self.iv.t_golpe();
+        self.iv.hechizo = self.iv.hechizo.max(t + self.iv.t_combo());
+        self.iv.flechas = self.iv.flechas.max(t + self.iv.t_golpe());
         self.enviar(C::Attack);
     }
 
@@ -303,6 +292,22 @@ impl App {
         }
     }
 
+    /// D-460: pregunta y saca del libro el hechizo elegido (clic derecho en Conjuros, `/OLVIDAR`).
+    pub fn olvidar_hechizo_elegido(&mut self) {
+        let Some((s, h, nombre)) = self
+            .hech_sel
+            .and_then(|s| self.hechizos.get(s).map(|(h, n)| (s, *h, n.clone())))
+            .filter(|(_, h, _)| *h != 0)
+        else {
+            self.consola_fuente("Primero elegí el hechizo en Conjuros.", 3, Canal::Chat);
+            return;
+        };
+        self.v.confirmar = Some((
+            format!("¿Olvidar {nombre}? Sale de tu libro de hechizos y para volver a usarlo vas a tener que comprar otro pergamino."),
+            crate::app::AlConfirmar::Extra(format!("OLVIDARHECHIZO {} {h}", s + 1)),
+        ));
+    }
+
     pub fn lanzar_hechizo(&mut self) {
         let Some(s) = self.hechizo_elegido() else {
             return;
@@ -361,17 +366,17 @@ impl App {
                 if t < self.iv.hechizo {
                     return;
                 }
-                self.iv.hechizo = t + INT_HECHIZO;
-                self.iv.atacar = self.iv.atacar.max(t + INT_COMBO);
-                self.iv.flechas = self.iv.flechas.max(t + INT_HECHIZO);
+                self.iv.hechizo = t + self.iv.t_hechizo();
+                self.iv.atacar = self.iv.atacar.max(t + self.iv.t_combo());
+                self.iv.flechas = self.iv.flechas.max(t + self.iv.t_hechizo());
             } else if skill == SKILL_PROYECTILES || skill == SKILL_ARROJADIZAS {
                 if t < self.iv.flechas {
                     return;
                 }
-                self.iv.flechas = t + INT_FLECHAS;
+                self.iv.flechas = t + self.iv.t_flechas();
                 // El servidor pide el intervalo de flechas para golpear y para lanzar.
-                self.iv.atacar = self.iv.atacar.max(t + INT_FLECHAS);
-                self.iv.hechizo = self.iv.hechizo.max(t + INT_FLECHAS);
+                self.iv.atacar = self.iv.atacar.max(t + self.iv.t_flechas());
+                self.iv.hechizo = self.iv.hechizo.max(t + self.iv.t_flechas());
             }
             self.usando_skill = 0;
             self.enviar(C::WorkLeftClick { x, y, skill });
@@ -610,7 +615,7 @@ impl App {
             self.dibujar_marco();
             self.dibujar_mundo(ms);
             self.dibujar_barra_atajos();
-            self.dibujar_consola(CONSOLA, 12.5, 15.0, self.consola_filtro);
+            self.dibujar_consola(CONSOLA, 12.5, 15.0, self.cfg.consola.filtro());
             self.dibujar_chat(CHAT);
             self.dibujar_estado();
             self.dibujar_panel();
@@ -761,6 +766,7 @@ impl App {
         self.mundo.fijar_velocidad_propia(montado);
         // C-210 (P-88): la opción se lee en cada cuadro (cambia al aceptar Opciones).
         self.mundo.textos_animados = self.cfg.juego.textos_animados;
+        self.mundo.tiempo_paralisis = self.cfg.juego.tiempo_paralisis;
         self.mundo.dibujar(&mut self.r, ms);
         if self.user.ciego {
             draw_rectangle(0.0, 0.0, PX_W, PX_H, Color::new(0.0, 0.0, 0.0, 0.92));
@@ -802,21 +808,37 @@ impl App {
         crate::perfil::sumar(crate::perfil::Fase::Textos, t_textos);
         // Cartel.
         if let Some((texto, grh)) = self.v.cartel.clone() {
-            let a = r(vista.x + 112.0, vista.y + 40.0, 320.0, 200.0);
-            self.ui.panel(a);
-            if grh > 0 {
-                let (w, h) = self.r.tamano(grh as i32);
-                let (w, h) = (w.min(300.0), h.min(120.0));
-                self.grh_ui(grh as i32, a.x + (a.w - w) / 2.0, a.y + 10.0, w, h, WHITE);
+            // Como `DibujarCartel`: la tabla de madera entera (`VGrande`, 319×239) y el texto
+            // encima (el viejo empieza a +20, +60; acá va centrado en la tabla, P-96).
+            let (w, h) = if grh > 0 { self.r.tamano(grh as i32) } else { (0.0, 0.0) };
+            let tabla = w >= 160.0 && h >= 100.0;
+            let (w, h) = if tabla { (w.min(PX_W), h.min(PX_H)) } else { (320.0, 200.0) };
+            let a = r(
+                (vista.x + (vista.w - w) / 2.0).round(),
+                (vista.y + 40.0).round(),
+                w,
+                h,
+            );
+            if tabla {
+                self.grh_ui(grh as i32, a.x, a.y, w, h, WHITE);
+            } else {
+                self.ui.panel(a);
             }
-            let lineas = self.ui.envolver(&texto, a.w - 20.0, 13.0);
-            for (i, l) in lineas.iter().enumerate().take(6) {
-                self.ui.texto_centrado(
+            let (tam, alto) = (14.0, 18.0);
+            let lineas = self.ui.envolver_ex(&texto, a.w - 48.0, tam, true);
+            // La parte de abajo del gráfico es el poste.
+            let util = a.h - if tabla { 14.0 } else { 0.0 };
+            let n = lineas.len().min(((util - 24.0) / alto) as usize);
+            let y0 = a.y + (util - n as f32 * alto) / 2.0;
+            for (i, l) in lineas.iter().take(n).enumerate() {
+                let tw = self.ui.ancho_texto_ex(l, tam, true);
+                self.ui.texto_contorno(
                     l,
-                    a.x + a.w / 2.0,
-                    a.y + 136.0 + i as f32 * 15.0,
-                    13.0,
-                    ui::C_TEXTO,
+                    a.x + (a.w - tw) / 2.0,
+                    y0 + i as f32 * alto,
+                    tam,
+                    Color::from_rgba(255, 240, 205, 255),
+                    true,
                 );
             }
             if self.ui.click && a.contiene(self.ui.mouse) {
@@ -908,6 +930,15 @@ impl App {
         crate::perfil::sumar(crate::perfil::Fase::Mundo, t_mundo);
     }
 
+    /// Elige la solapa de la consola y la recuerda para la próxima vez.
+    pub fn elegir_solapa_consola(&mut self, f: Option<Canal>) {
+        self.consola_scroll = 0;
+        if self.cfg.consola.filtro() != f {
+            self.cfg.consola.solapa = crate::mensajes::Consola::nombre_solapa(f).into();
+            self.guardar_config();
+        }
+    }
+
     /// Consola (`RecChat`): `filtro` elige el canal (`None` = todos).
     pub fn dibujar_consola(&mut self, a: R, tam: f32, alto: f32, filtro: Option<Canal>) {
         let clasica = self.cfg.clasica();
@@ -927,7 +958,11 @@ impl App {
                     continue;
                 }
             }
-            let partes = self.ui.envolver_ex(&l.texto, a.w - 14.0, tam, l.negrita);
+            if !self.cfg.consola.muestra(l.tipo) {
+                continue;
+            }
+            let texto = crate::mensajes::con_cuenta(&l.texto, l.veces);
+            let partes = self.ui.envolver_ex(&texto, a.w - 14.0, tam, l.negrita);
             for p in partes.into_iter().rev() {
                 filras_push(&mut filas, p, l.color, l.negrita);
             }
@@ -1157,7 +1192,7 @@ impl App {
         let mut fx = CONSOLA.x + CONSOLA.w - 4.0 * 52.0 - 2.0;
         for (f, t) in filtros {
             let a = r(fx, CONSOLA.y + 2.0, 50.0, 14.0);
-            let sel = self.consola_filtro == f;
+            let sel = self.cfg.consola.filtro() == f;
             self.ui.rect(
                 a,
                 if sel {
@@ -1175,8 +1210,7 @@ impl App {
             );
             if self.ui.click && a.contiene(self.ui.mouse) && !self.ui.click_usado {
                 self.ui.click_usado = true;
-                self.consola_filtro = f;
-                self.consola_scroll = 0;
+                self.elegir_solapa_consola(f);
             }
             fx += 52.0;
         }
@@ -1537,6 +1571,11 @@ impl App {
             }
         }
         self.hech_scroll = scroll;
+        // D-460: clic derecho en la lista = olvidar el elegido (pregunta antes).
+        if self.ui.click_der && a.contiene(self.ui.mouse) && self.hech_sel.is_some() {
+            self.ui.click_der = false;
+            self.olvidar_hechizo_elegido();
+        }
         let y = a.y + a.h + 4.0;
         if self.ui.boton(r(a.x, y, 80.0, 22.0), "Lanzar") {
             self.lanzar_hechizo();

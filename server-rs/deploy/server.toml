@@ -122,6 +122,7 @@ npc_golpe_sin_doble = true       # un NPC no pega dos veces en menos de Interval
 # pasaje_viaje_directo = true    # en la ventana del pirata del puerto, "Viajar ya": paga el pasaje y viaja sin que pase por el inventario (cliente nuevo, D-438)
 # armas_contra_familias = true   # armas y báculos cazadores (MataFamilia=) multiplican el daño contra su familia (Familia= en NPCs.dat: dragones, demonios, no muertos, gigantes); la Mata Dragones deja el "1 a todo lo demás" del VB6 (D-440)
 # tiendas_de_50 = true          # un comerciante con más de 25 objetos en NPCs.dat vende hasta 50 (un solo herrero, sastre y carpintero por ciudad; el .exe viejo ya mostraba 50) (D-441)
+# pozos = true                  # clic derecho sobre un pozo llena el maná o la sed (D-461)
 # nivel_maximo_60 = true        # nivel máximo 60: del 51 al 60 no se gana vida, maná, golpe ni skillpoints; en PvP el de más nivel pega más y recibe menos (D-450)
 # ventaja_nivel_pct = 1         # % por nivel de diferencia por encima del 50 (55 contra 50: 5 %; 60 contra 45: 10 %) (D-450)
 # ventaja_nivel_tope = 10       # tope de esa ventaja en % (D-450)

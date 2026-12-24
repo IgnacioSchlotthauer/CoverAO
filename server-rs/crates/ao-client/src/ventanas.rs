@@ -1836,9 +1836,10 @@ impl App {
         };
         // La solapa Cuenta (5) es la misma que en la clásica (`SOLAPA_CUENTA`), así el botón
         // "Cambiar contraseña" de Información lleva a la misma solapa en las dos interfaces.
-        let pestanas = ["Video", "Sonido", "Teclas", "Juego", "Servidor", "Cuenta"];
+        let pestanas = ["Video", "Sonido", "Teclas", "Juego", "Servidor", "Cuenta", "Consola"];
+        let paso = (a.w - 24.0) / pestanas.len() as f32;
         for (i, t) in pestanas.iter().enumerate() {
-            let b = r(a.x + 12.0 + i as f32 * 86.0, a.y + 30.0, 82.0, 22.0);
+            let b = r(a.x + 12.0 + i as f32 * paso, a.y + 30.0, paso - 4.0, 22.0);
             let sel = o.pestana == i;
             self.ui.rect(
                 b,
@@ -2073,6 +2074,13 @@ impl App {
                 self.ui.casilla(
                     x,
                     y,
+                    "Mostrar cuánto les queda de parálisis a las criaturas",
+                    &mut c.tiempo_paralisis,
+                );
+                y += 26.0;
+                self.ui.casilla(
+                    x,
+                    y,
                     "Preguntar la cantidad al tirar objetos",
                     &mut c.confirmar_tirar,
                 );
@@ -2102,6 +2110,9 @@ impl App {
             }
             crate::clasica_ventanas::SOLAPA_CUENTA => {
                 self.op_cuenta(&mut o, r(x - 8.0, y, a.w - 24.0, 300.0));
+            }
+            crate::clasica_ventanas::SOLAPA_CONSOLA => {
+                self.op_consola(&mut o, r(x - 8.0, y, a.w - 24.0, 332.0));
             }
             _ => {
                 let c = &mut o.cfg.servidor;

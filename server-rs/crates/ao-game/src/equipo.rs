@@ -154,6 +154,7 @@ impl World {
             let p = PaqueteExtra::DisposicionInventario { casillas: max, equipo, flag_oro };
             self.write_extra(ui, &p);
         }
+        self.enviar_intervalos(ui);
     }
 
     /// Manda un paquete extra (sólo a clientes nuevos que lo entienden).

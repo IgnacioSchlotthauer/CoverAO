@@ -520,7 +520,7 @@ Control: `equipamiento::ningun_icono_nuevo_es_recoloreo_de_otro`.
 | 1915 Broquel de Ébano | Escudo de Tortuga (escudo 6) | escudo 6 → **46** | cara = ícono 24621, silueta del escudo 18 |
 | 1916 Égida del Bosque | Escudo de Tortuga (escudo 6) | escudo 6 → **47** | cara = ícono 24622, silueta del escudo 12 |
 | 1917 Égida de Madera Élfica | Escudo de Tortuga (escudo 6) | escudo 6 → **48** | cara = ícono 24623, silueta del escudo 24 |
-| 1918 Égida del Árbol Ancestral | Escudo de Tortuga (escudo 6) | escudo 6 → **49** | cara = ícono 24624, silueta del escudo 26 |
+| 1918 Égida del Árbol Ancestral | Escudo de Tortuga (escudo 6) | escudo 6 → **49** | cara = ícono 24624, silueta del escudo 23 (D-458; la del 26 tapaba la espalda) |
 | escudo 33 (Escudo Glacial) | recoloreo de un escudo del cliente | escudo 33 | cara = ícono 24087, silueta del escudo 29 |
 | escudo 34 (Escudo Silvestre) | recoloreo de un escudo del cliente | escudo 34 | cara = ícono 20653, silueta del escudo 16 |
 | escudo 35 (Escudo Volcánico) | recoloreo de un escudo del cliente | escudo 35 | cara = ícono 24338, silueta del escudo 7 |

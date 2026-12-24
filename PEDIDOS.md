@@ -54,7 +54,7 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 | P-40 | Progresión lenta: armaduras y hechizos nuevos cada 3–5 niveles | — | ✅ |
 | P-41 | Tienda hasta 40, Sacro desde 30 | — | ✅ |
 | P-42 | Rangos de facción por muertes de otras facciones | El dueño lo va a planificar | ⏸️ |
-| P-43 | Hechizos de Paladín 90/91 sin vendedor | Venderlos en Hechizos de Paladín en su nivel. Las clases trabajadoras siguen sin casco ni arma (decidido el 18/12) | 🔄 hecho (D-446), sale con la próxima tanda |
+| P-43 | Hechizos de Paladín 90/91 sin vendedor | Venderlos en Hechizos de Paladín en su nivel. Las clases trabajadoras siguen sin casco ni arma (decidido el 18/12) | ✅ D-446 (desplegado d225c75) |
 | P-44 | Nombres e íconos únicos | Ningún objeto con el mismo nombre ni el mismo ícono que otro (báculos y demás); íconos nuevos recoloreados | ✅  (desplegado 4e5452e) |
 | P-45 | Sin huecos de equipo en ninguna clase | Guerrero sin arma después del 42/43 y todos los casos parecidos: arma, armadura, casco/gorro y escudo cada 3–5 niveles hasta el nivel máximo | ✅  (desplegado 4e5452e) |
 | P-46 | Armas contra dragones y jefes | Matadragones, Cazademonios y otras: mucho más daño contra su familia de criaturas y menos contra el resto; báculos que potencian hechizos contra esa familia; cómo se consiguen | ✅  (desplegado 4e5452e) |
@@ -63,47 +63,51 @@ Estados: ⬜ pendiente · 🔄 en curso · ✅ hecho y desplegado · ⏸️ espe
 
 | # | Pedido | Tareas | Estado |
 |---|---|---|---|
-| P-70 | Hechizos nuevos comprados y usados no aparecen en la lista de hechizos | Reproducir con cada hechizo nuevo; revisar que el servidor los agregue y que el cliente los muestre | 🔄 hecho (D-446), sale con la próxima tanda |
-| P-71 | Los mercaderes de hechizos venden equipo de mago | Solo hechizos en las tiendas de magia; el equipo va al herrero o al sastre | 🔄 hecho (D-446), sale con la próxima tanda |
-| P-72 | Todos los objetos se ven en rojo (como si no fueran para mi clase o raza) | En tiendas, inventario y bóveda; rojo solo si de verdad no lo podés usar | 🔄 hecho (D-446, C-207), sale con la próxima tanda |
-| P-73 | Objetos nuevos que son copias de otros con otro color | Ej.: escudo de tortuga repetido N veces. Dibujos propios para cada objeto nuevo, con su estilo | 🔄 hecho (D-447), sale con la próxima tanda |
+| P-70 | Hechizos nuevos comprados y usados no aparecen en la lista de hechizos | Reproducir con cada hechizo nuevo; revisar que el servidor los agregue y que el cliente los muestre | ✅ D-446 (desplegado d225c75) |
+| P-71 | Los mercaderes de hechizos venden equipo de mago | Solo hechizos en las tiendas de magia; el equipo va al herrero o al sastre | ✅ D-446 (desplegado d225c75) |
+| P-72 | Todos los objetos se ven en rojo (como si no fueran para mi clase o raza) | En tiendas, inventario y bóveda; rojo solo si de verdad no lo podés usar | ✅ D-446, C-207 (desplegado d225c75) |
+| P-73 | Objetos nuevos que son copias de otros con otro color | Ej.: escudo de tortuga repetido N veces. Dibujos propios para cada objeto nuevo, con su estilo | ✅ D-447 (desplegado d225c75) |
 | P-74 | Ver los sets en capturas | Mandadas el 18/12 | ✅ |
-| P-76 | Sonidos sin repetir | Paquete de sonido ampliado para el cliente nuevo (más de 255); sonido propio para cada hechizo y criatura que hoy repite, salvo casos puntuales | 🔄 hecho (D-448), sale con la próxima tanda |
-| P-77 | Administración | Panel de estado del servidor, botón "publicar" en los editores, editor de personajes guardados | 🔄 hecho (D-449), sale con la próxima tanda |
-| P-78 | Niveles 51 a 60 e inframundo 50–60 | Nivel máximo 60. Del 51 al 60 no se suben stats (vida, maná, golpe…); en cambio, contra alguien de menor nivel tenés un extra muy leve de daño y defensa por cada nivel de diferencia. Criaturas del inframundo escalonadas de 50 a 60 | 🔄 hecho (D-450), sale con la próxima tanda |
-| P-79 | Puertos y mercaderes mal configurados | Cartel y pirata de Orac como los demás; revisar en todos los mapas piratas con destinos equivocados y mercaderes con nombres erróneos | 🔄 hecho (D-451), sale con la próxima tanda |
+| P-76 | Sonidos sin repetir | Paquete de sonido ampliado para el cliente nuevo (más de 255); sonido propio para cada hechizo y criatura que hoy repite, salvo casos puntuales | ✅ D-448 (desplegado d225c75) |
+| P-77 | Administración | Panel de estado del servidor, botón "publicar" en los editores, editor de personajes guardados | ✅ D-449 (desplegado d225c75) |
+| P-78 | Niveles 51 a 60 e inframundo 50–60 | Nivel máximo 60. Del 51 al 60 no se suben stats (vida, maná, golpe…); en cambio, contra alguien de menor nivel tenés un extra muy leve de daño y defensa por cada nivel de diferencia. Criaturas del inframundo escalonadas de 50 a 60 | ✅ D-450 (desplegado d225c75) |
+| P-79 | Puertos y mercaderes mal configurados | Cartel y pirata de Orac como los demás; revisar en todos los mapas piratas con destinos equivocados y mercaderes con nombres erróneos | ✅ D-451 (desplegado d225c75) |
 | P-80 | Propuesta de rangos de facción | Tabla de rangos, muertes de la facción enemiga, nivel y recompensas, para que el dueño la ajuste | 🔄 propuesta lista en docs-migracion/PROPUESTA-FACCIONES.md, esperando revisión |
 | P-81 | Plan del modo Battlemap (PvP a nivel máximo) | Personajes aparte creados directo en nivel máximo con equipo de tienda; mapas de PvP donde matar da monedas para comprar equipo Sacro; estadísticas (quién mató más, rachas, ranking) y lo que haga falta. Primero el plan para revisar | 🔄 plan listo en docs-migracion/PLAN-BATTLEMAP.md, esperando revisión |
-| P-82 | Puerta cerrada con alguien parado en ella | No se puede cerrar una puerta si hay alguien en sus baldosas (en el VB6 sí, y el que quedaba adentro salía igual) | 🔄 hecho (D-452), sale con la próxima tanda |
-| P-83 | Tope de atributos en hechizos igual que en pociones | Celeridad, Fuerza y los de Paladín topean en el doble del valor base (como las pociones, máx. 35) | 🔄 hecho (D-453), sale con la próxima tanda |
-| P-84 | Paladín: Prevención del mal con defensa y resistencia | Sin agilidad; defensa +15 y resistencia mágica +10 mientras dura | 🔄 hecho (D-453), sale con la próxima tanda |
-| P-85 | Vendedor de caballos con túnicas y gorros | Eran casillas viejas de la tienda grande anterior en el cliente nuevo | 🔄 hecho (C-208), sale con la próxima tanda |
-| P-86 | Macros de pociones dejan de andar al terminarse la pila | Usar otra casilla con el mismo objeto sin reasignar el macro | 🔄 hecho (C-209), sale con la próxima tanda |
+| P-82 | Puerta cerrada con alguien parado en ella | No se puede cerrar una puerta si hay alguien en sus baldosas (en el VB6 sí, y el que quedaba adentro salía igual) | ✅ D-452 (desplegado d225c75) |
+| P-83 | Tope de atributos en hechizos igual que en pociones | Celeridad, Fuerza y los de Paladín topean en el doble del valor base (como las pociones, máx. 35) | ✅ D-453 (desplegado d225c75) |
+| P-84 | Paladín: Prevención del mal con defensa y resistencia | Sin agilidad; defensa +15 y resistencia mágica +10 mientras dura | ✅ D-453 (desplegado d225c75) |
+| P-85 | Vendedor de caballos con túnicas y gorros | Eran casillas viejas de la tienda grande anterior en el cliente nuevo | ✅ C-208 (desplegado d225c75) |
+| P-86 | Macros de pociones dejan de andar al terminarse la pila | Usar otra casilla con el mismo objeto sin reasignar el macro | ✅ C-209 (desplegado d225c75) |
 | P-87 | ¿Báculo del mago contra dragones? | Hoy no hay: solo la Espada Matadragones. Propuesta: Báculo Matadragones (hechizos x1,5 contra dragones) | ⏸️ |
-| P-88 | Textos de golpes, daño y hechizos con animación | Que aparezcan suave, subiendo desde abajo, en vez de aparecer de golpe (daño, golpes, palabras mágicas, avisos sobre la cabeza) | 🔄 hecho (animación de textos, opción en Opciones), sale con la próxima tanda |
-| P-89 | Tiempo de parálisis sobre las criaturas | Mostrar sobre cada criatura paralizada o inmovilizada cuánto le queda | 🔄 hecho (D-454, contador sobre la criatura), sale con la próxima tanda |
-| P-90 | Chat y combate a la vez | Pestaña "Todo" que junte chat, combate y el resto en una sola vista (y que sea la de fábrica) | ⬜ para la semana que viene (el agente quedó cortado por el límite de uso) |
-| P-91 | Demasiados mensajes en la consola | Revisar los mensajes repetitivos o innecesarios; agruparlos, acortarlos o dejar elegir cuáles ver | ⬜ para la semana que viene (el agente quedó cortado por el límite de uso) |
-| P-92 | Pociones, hechizos y golpes más rápidos | Pociones cada 0,25 s (antes 0,3); hechizos 1,4 → 1,3 s y golpes 1,5 → 1,4 s; el cliente nuevo con los mismos tiempos | ⬜ para la semana que viene, junto con P-93 (el agente quedó cortado por el límite de uso) |
-| P-93 | Tiempos distintos por clase | El dueño: "El mago creo que suele tener 1.025, dependiendo la clase y varían muy poco". Multiplicador leve por clase para golpe y hechizo (mago ~1,025), detrás de una opción `[compat]` | ⬜ para la semana que viene |
-| P-94 | Escudo ancestral visto de espaldas | Mirando hacia arriba (de espaldas) el escudo se dibuja tapando la espalda; tiene que quedar detrás del cuerpo o al costado como los demás escudos | ⬜ para la semana que viene |
+| P-88 | Textos de golpes, daño y hechizos con animación | Que aparezcan suave, subiendo desde abajo, en vez de aparecer de golpe (daño, golpes, palabras mágicas, avisos sobre la cabeza) | ✅ animación de textos, opción en Opciones (desplegado d225c75) |
+| P-89 | Tiempo de parálisis sobre las criaturas | Mostrar sobre cada criatura paralizada o inmovilizada cuánto le queda | ✅ D-454 y casilla en Opciones → Jugabilidad (sale con la tanda del 24/12) |
+| P-90 | Chat y combate a la vez | Pestaña "Todo" que junte chat, combate y el resto en una sola vista (y que sea la de fábrica) | ✅ C-211: pestaña "Todo", la de fábrica (sale con la tanda del 24/12) |
+| P-91 | Demasiados mensajes en la consola | Revisar los mensajes repetitivos o innecesarios; agruparlos, acortarlos o dejar elegir cuáles ver | ✅ C-211: los repetidos se juntan "(x3)", y en Opciones → Consola se elige qué ver (sale con la tanda del 24/12) |
+| P-92 | Pociones, hechizos y golpes más rápidos | Pociones cada 0,25 s (antes 0,3); hechizos 1,4 → 1,3 s y golpes 1,5 → 1,4 s; el cliente nuevo con los mismos tiempos | ✅ D-457 (sale con la tanda del 24/12) |
+| P-93 | Tiempos distintos por clase | El dueño: "El mago creo que suele tener 1.025, dependiendo la clase y varían muy poco". Multiplicador leve por clase para golpe y hechizo (mago ~1,025), detrás de una opción `[compat]` | ✅ D-457: mago golpe 1,436 s y hechizo 1,268 s; se ajusta en `Balance.dat` `[MODVEL*]` (sale con la tanda del 24/12) |
+| P-94 | Escudo ancestral visto de espaldas | Mirando hacia arriba (de espaldas) el escudo se dibuja tapando la espalda; tiene que quedar detrás del cuerpo o al costado como los demás escudos | ✅ D-458 (sale con la tanda del 24/12) |
 | P-95 | Arcos y flechas que se ven como espada; íconos que no se entienden | Algunos arcos con dibujo nuevo (D-447 o los sets temáticos) muestran en el personaje la animación de una espada, y algunas flechas tienen ícono de espada. El Báculo Exorcista, la Ballesta Pesada y la Daga Arrojadiza tienen íconos que no se entienden. Revisar todos los arcos, ballestas, flechas y báculos con dibujo nuevo: ícono acorde y animación de arco o de báculo en la mano | ✅ (D-455) |
-| P-96 | Carteles que se ven como un guantelete | En el mapa el cartel (ej. OBJ33 Sastrería, GrhIndex 530) se dibuja como un guantelete, y al leerlo la ventana muestra el guantelete encima de la tabla de madera. Pasó al convertir los carteles a ObjType 8 (D-451). Revisar qué gráfico usaba el original para cada cartel, que en el mapa se vea el cartel y que la ventana muestre solo la tabla (VGrande) con el texto | ✅ (D-455) |
+| P-96 | Carteles que se ven como un guantelete | En el mapa el cartel (ej. OBJ33 Sastrería, GrhIndex 530) se dibuja como un guantelete, y al leerlo la ventana muestra el guantelete encima de la tabla de madera. Pasó al convertir los carteles a ObjType 8 (D-451). Revisar qué gráfico usaba el original para cada cartel, que en el mapa se vea el cartel y que la ventana muestre solo la tabla (VGrande) con el texto | ✅ carteles visibles en D-455; la ventana, en C-211 (sale con la tanda del 24/12) |
+| P-97 | Ícono propio para la Daga Arrojadiza común | La común y la de newbies usan el ícono original (tres cuchillas en abanico), que no se entiende | ✅ D-456 (sale con la tanda del 24/12) |
+| P-98 | "Revisá pedidos y continuá avanzando" (24/12) | Terminar lo cortado (P-90 a P-94, P-96, opción de P-89), revisar los planes y listas de faltantes por cosas sin hacer y seguir con ellas | 🔄 hecho en esta tanda: olvidar hechizos (D-460), pozos (D-461), avisos al construir, nivel del Vestido de Bruja (D-459), sin tirón al abrir ventanas ni al caminar por zonas nuevas (C-212, C-213), guía de SSH por IP y documentos al día |
+| P-99 | ¿Armas de dos manos sin escudo? | En los datos, arcos, ballestas, lanzas y la Espada Matadragones son "de dos manos", pero el servidor no lo aplica: se puede usar arco con escudo. En CoverAO V0.9 no se podía. Aplicarlo baja la defensa de cazadores y arqueros | ⏸️ |
+| P-100 | ¿Música para el juego? | El juego no tiene música: los archivos originales no vienen en el repositorio ni en el cliente V0.9. Se puede hacer con ElevenLabs (ciudad, campo, dungeon, combate); la música suele pedir un plan pago | ⏸️ |
 | P-75 | ¿Precargar todos los mapas al iniciar? | Respondido: los mapas ya están en la PC del jugador; se cargan del disco al cambiar de mapa | ✅ |
 
 ## Mundo
 
 | # | Pedido | Tareas | Estado |
 |---|---|---|---|
-| P-50 | Inframundo todo de nivel 50–55 | Pasa a 50–60 (ver P-78) | 🔄 hecho (D-450), sale con la próxima tanda |
-| P-51 | Cartel y pirata del puerto de Orac | Igual que los otros puertos (ver P-79) | 🔄 hecho (D-451), sale con la próxima tanda |
+| P-50 | Inframundo todo de nivel 50–55 | Pasa a 50–60 (ver P-78) | ✅ D-450 (desplegado d225c75) |
+| P-51 | Cartel y pirata del puerto de Orac | Igual que los otros puertos (ver P-79) | ✅ D-451 (desplegado d225c75) |
 
 ## Otros
 
 | # | Pedido | Tareas | Estado |
 |---|---|---|---|
 | P-60 | Cliente para Ubuntu y versión web | Lo dejamos para otro día | ⏸️ |
-| P-61 | Administración: backup diario fuera del VPS, panel de estado, botón "publicar" en el editor, editor de personajes | | ⬜ |
+| P-61 | Administración: backup diario fuera del VPS, panel de estado, botón "publicar" en el editor, editor de personajes | ✅ panel, publicar y editor de personajes (P-77); el backup fuera del VPS queda para más adelante (X-06) |
 
 ## Decisiones pendientes del dueño
 

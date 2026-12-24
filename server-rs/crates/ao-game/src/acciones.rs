@@ -121,6 +121,7 @@ impl World {
                 ot::OT_CARTELES if todo => self.accion_para_cartel(map, cx, cy, ui),
                 ot::OT_FOROS if todo => self.accion_para_foro(map, cx, cy, ui),
                 ot::OT_CORREO if todo => self.accion_para_correo(map, cx, cy, ui),
+                ot::OT_POZOS if todo && self.opts.pozos => self.accion_para_pozo(map, cx, cy, ui)?,
                 ot::OT_LENA
                     if todo
                         && oi == crate::trabajo::FOGATA_APAG
@@ -459,6 +460,49 @@ impl World {
         }
         self.play_wave_pc_area(ui, SND_PUERTA, x, y);
         self.users[ui as usize].flags.target_obj = self.obj_en(map, x, y);
+    }
+
+    /// D-461: `AccionParaPozos` de CoverAO V0.9 (Acciones.bas:438): el Pozo Mágico
+    /// (`Subtipo=1`) llena el maná y el Pozo de Agua (`Subtipo=2`), la sed.
+    fn accion_para_pozo(&mut self, map: i16, x: i16, y: i16, ui: i16) -> VbResult<()> {
+        let oi = self.obj_en(map, x, y);
+        let sub = self.obj(oi)?.sub_tipo;
+        let pos = self.users[ui as usize].pos;
+        if self.users[ui as usize].flags.muerto == 1 {
+            self.write_console_msg(1, ui, "¡¡Estás muerto!!", font::INFO);
+            return Ok(());
+        }
+        if distancia(WorldPos { map, x, y }, pos) > 3 {
+            self.write_console_msg(1, ui, "Estás demasiado lejos.", font::INFO);
+            return Ok(());
+        }
+        let st = &mut self.users[ui as usize].stats;
+        let texto = match sub {
+            1 if st.max_man <= 0 => "El agua del pozo tiene magia, pero no sabés usarla.",
+            1 if st.min_man < st.max_man => {
+                st.min_man = st.max_man;
+                "Bebés del pozo mágico y recuperás todo el maná."
+            }
+            1 => "Ya tenés todo el maná.",
+            2 if st.min_agu < st.max_agu => {
+                st.min_agu = st.max_agu;
+                self.users[ui as usize].flags.sed = 0;
+                "Bebés del pozo y se te va la sed."
+            }
+            2 => "No tenés sed.",
+            _ => return Ok(()),
+        };
+        if texto.starts_with("Bebés") {
+            if sub == 1 {
+                let v = self.users[ui as usize].stats.min_man;
+                self.write(ui, &ServerPacket::UpdateMana { min_man: v });
+            } else {
+                self.write_update_hunger_and_thirst(ui)?;
+            }
+            self.play_wave_pc_area(ui, crate::consts::snd::BEBER, pos.x, pos.y);
+        }
+        self.write_console_msg(1, ui, texto, font::INFO);
+        Ok(())
     }
 
     /// `AccionParaCartel` (Acciones.bas:321).

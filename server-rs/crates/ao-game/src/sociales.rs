@@ -162,6 +162,8 @@ impl World {
             "OFRECER" => self.ofrecer_recompensa(ui, args)?,
             // D-350: familiar (`familiares.rs`).
             "FAMILIAR" => self.familiar_comando(ui, args),
+            // D-460: sacar un hechizo del libro (`inv.rs`).
+            "OLVIDARHECHIZO" => self.olvidar_hechizo(ui, args)?,
             // D-417: velocidad de caminata del staff (`navegacion.rs`).
             "VELOCIDAD" => self.comando_velocidad(ui, args),
             _ => self.info(ui, "Comando desconocido."),

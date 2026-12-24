@@ -53,6 +53,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         montar_en_tierra: cfg.compat.montar_en_tierra,
         cana_de_pesca: cfg.compat.cana_de_pesca,
         yacimientos_por_mineral: cfg.compat.yacimientos_por_mineral,
+        pozos: cfg.compat.pozos,
         avisos_trabajo: cfg.compat.avisos_trabajo,
         recetas_validas: cfg.compat.recetas_validas,
         posiciones_party: cfg.compat.posiciones_party,
