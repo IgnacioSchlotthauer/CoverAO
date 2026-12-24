@@ -242,6 +242,11 @@ jobs:
           # Versión nueva del script de despliegue: el del VPS se reemplaza solo (si ya es uno
           # que lo sabe hacer).
           cp server-rs/deploy/coverao-deploy.sh paquete/coverao-deploy
+          # Instalador del Battlemap (D-482): queda en /opt/coverao/data/instalar-battle para que
+          # activarlo sea un solo comando, sin depender del repositorio que haya en el VPS.
+          mkdir -p paquete/data/instalar-battle
+          (cd server-rs/deploy && cp instalar-battle.sh battle.toml coverao-battle.service coverao-backup.sh \
+            coverao-deploy.sh coverao-puerto.sh coverao.logrotate BATTLE.md ../../paquete/data/instalar-battle/)
           if [ -f actualizaciones/manifiesto.json ]; then
             cp -r actualizaciones paquete/actualizaciones
             echo "Con actualizaciones del cliente: $(ls actualizaciones/objetos | wc -l) objetos"

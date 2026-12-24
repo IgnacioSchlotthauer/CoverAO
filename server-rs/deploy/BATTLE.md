@@ -7,9 +7,9 @@ propia carpeta `/var/lib/coverao-battle`. El mundo (`coverao`, puerto 7666) no c
 Viene apagado. Para prenderlo, **una sola vez**, después de que termine el despliegue de GitHub
 que lo incluye, en el VPS:
 
-    cd /home/CoverAO && git pull && sudo server-rs/deploy/instalar-battle.sh
+    sudo bash /opt/coverao/data/instalar-battle/instalar-battle.sh
 
-El comando se puede repetir sin problema. Si algo falta (por ejemplo, el despliegue todavía no
+El instalador llega con cada despliegue. El comando se puede repetir sin problema. Si algo falta (por ejemplo, el despliegue todavía no
 terminó) lo dice y no cambia nada. Al final tiene que decir "Listo: el Battlemap está andando en
 el puerto 7667".
 

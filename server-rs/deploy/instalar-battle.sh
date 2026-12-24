@@ -2,7 +2,7 @@
 # Instala el modo Battlemap (D-482) como segundo servicio en el VPS donde ya corre CoverAO.
 # Se corre UNA sola vez, después de que el pipeline desplegó una versión que lo incluye:
 #
-#   cd /home/CoverAO && git pull && sudo server-rs/deploy/instalar-battle.sh
+#   sudo bash /opt/coverao/data/instalar-battle/instalar-battle.sh
 #
 # Qué hace: comprueba que el binario y los datos instalados traigan el battle; crea
 # /var/lib/coverao-battle y /var/log/coverao-battle; copia battle.toml a /etc/coverao (si no

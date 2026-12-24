@@ -30,6 +30,17 @@ chrono = "0.4"
 [profile.dev]
 debug = "line-tables-only"
 
+# Cada prueba del servidor carga los 851 mapas: con la lectura de datos y la lógica optimizadas la
+# suite completa tarda varias veces menos. Siguen las comprobaciones de desborde de depuración.
+[profile.dev.package.vb6compat]
+opt-level = 2
+[profile.dev.package.encoding_rs]
+opt-level = 3
+[profile.dev.package.ao-data]
+opt-level = 2
+[profile.dev.package.ao-game]
+opt-level = 1
+
 [profile.release]
 opt-level = 3
 debug = 1
