@@ -312,6 +312,9 @@ pub fn efecto(
             if o.proyectil == 1 {
                 partes.push("a distancia".into());
             }
+            if o.dos_manos == 1 {
+                partes.push("a dos manos (sólo con un escudo para dos manos)".into());
+            }
             if o.apunala == 1 {
                 partes.push("apuñala".into());
             }
@@ -339,6 +342,9 @@ pub fn efecto(
                 "Defensa {}",
                 rango(o.min_def as i32, o.max_def as i32)
             ));
+            if o.dos_manos == 1 {
+                partes.push("sirve con armas de dos manos".into());
+            }
         }
         OT_ARMADURA if o.ropaje > 0 => partes.push("Vestimenta, sin defensa".into()),
         OT_GUITA => partes.push("Monedas de oro".into()),

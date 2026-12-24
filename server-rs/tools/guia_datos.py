@@ -517,6 +517,9 @@ def candidato(i, c, slot, bajo):
     if slot == 'Cuerpo':
         if es_bajos(i) != bajo or defensa_media(i) <= 0:
             return False
+    # D-464: los arcos y ballestas son de dos manos: el escudo del arquero, para dos manos.
+    if slot == 'Escudo' and ROL_ARMA.get(c) == 'arco' and g(i, 'DOSMANOS') != 1:
+        return False
     if slot == 'Arma':
         # D-440: las armas cazadoras (`MataFamilia=`) son para una familia de criaturas; contra
         # lo demás pegan menos que las de su nivel, así que no son un escalón.

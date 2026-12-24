@@ -59,6 +59,9 @@ pub struct ObjData {
     pub sub_tipo: u8,
     pub mineral_index: i16,
     pub proyectil: i16,
+    /// `DosManos` (no lo lee el VB6 de este repo; sí CoverAO V0.9, FileIO.bas:852 y 888): arma de
+    /// dos manos o escudo que se puede llevar con una (D-464).
+    pub dos_manos: u8,
     pub municion: i16,
     pub crucial: u8,
     pub newbie: i16,
@@ -321,6 +324,7 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
                 o.casco_anim = vi(&g("Anim"))?;
             } else if o.sub_tipo == 2 {
                 o.shield_anim = vi(&g("Anim"))?;
+                o.dos_manos = vb(&g("DosManos"))?;
             }
             o.real = vi(&g("Real"))?;
             o.caos = vi(&g("Caos"))?;
@@ -347,6 +351,7 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
             o.max_hit = vi(&g("MaxHIT"))?;
             o.min_hit = vi(&g("MinHIT"))?;
             o.proyectil = vi(&g("Proyectil"))?;
+            o.dos_manos = vb(&g("DosManos"))?;
             o.municion = vi(&g("Municiones"))?;
             o.staff_power = vi(&g("StaffPower"))?;
             o.staff_damage_bonus = vi(&g("StaffDamageBonus"))?;

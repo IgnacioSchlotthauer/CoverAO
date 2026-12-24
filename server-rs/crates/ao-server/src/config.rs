@@ -297,6 +297,16 @@ pub struct Compat {
     /// enemigos de su ciudad (D-088).
     #[serde(default = "yes")]
     pub sacerdotes_faccion: bool,
+    /// Los comerciantes y la veterinaria de una ciudad de facción no atienden a sus enemigos
+    /// (D-463).
+    #[serde(default = "yes")]
+    pub comerciantes_faccion: bool,
+    /// Los piratas sólo llevan a ciudades de la facción del usuario o neutrales (D-463).
+    #[serde(default = "yes")]
+    pub pasajes_faccion: bool,
+    /// Con un arma de dos manos sólo se lleva un escudo para dos manos (D-464).
+    #[serde(default = "yes")]
+    pub armas_dos_manos: bool,
     /// Hogar inválido para la facción (o de una ciudad enemiga): la runa lleva a la ciudad de la
     /// facción (renegado Rinkel, Sagrada Orden Nix, Milicia Illiandor, Caos Orac) (D-089).
     #[serde(default = "yes")]
@@ -634,6 +644,9 @@ impl Default for Compat {
             facciones_013: true,
             ignorar_fin_comercio_sin_comercio: true,
             sacerdotes_faccion: true,
+            comerciantes_faccion: true,
+            pasajes_faccion: true,
+            armas_dos_manos: true,
             hogar_por_faccion: true,
             alineacion: true,
             arenas_duelo: true,

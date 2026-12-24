@@ -435,6 +435,13 @@ fn sirve(o: &ObjData, clase: u8, r: Ranura) -> bool {
     }
 }
 
+/// `o` es un escalón de la progresión de la clase en ese lugar: lo puede usar y sirve con su arma.
+/// D-464: el Cazador pelea con arco (dos manos), así que su escudo es para dos manos (puede usar
+/// los demás, pero no con el arco).
+fn escalon(o: &ObjData, clase: u8, r: Ranura) -> bool {
+    sirve(o, clase, r) && !(matches!(r, Ranura::Escudo) && clase == class::CAZADOR && o.dos_manos == 0)
+}
+
 /// Lo que se vende en alguna de las ciudades principales.
 fn vendidos_en_ciudades(com: &Comerciantes) -> BTreeSet<i16> {
     CIUDADES.iter().flat_map(|&(m, _)| vendidos_en(com, Some(m))).collect()
@@ -442,7 +449,7 @@ fn vendidos_en_ciudades(com: &Comerciantes) -> BTreeSet<i16> {
 
 /// Niveles (1..=hasta) en los que la tienda suma algo mejor que lo anterior para esa clase y lugar.
 fn mejoras(w: &World, vend: &BTreeSet<i16>, clase: u8, r: Ranura, hasta: u8) -> Vec<(u8, i16, f64)> {
-    let objs: Vec<(i16, &ObjData)> = vend.iter().filter_map(|&i| w.obj(i).ok().map(|o| (i, o))).filter(|(_, o)| sirve(o, clase, r)).collect();
+    let objs: Vec<(i16, &ObjData)> = vend.iter().filter_map(|&i| w.obj(i).ok().map(|o| (i, o))).filter(|(_, o)| escalon(o, clase, r)).collect();
     let mut mejor = f64::MIN;
     let mut out = Vec::new();
     for nivel in 1..=hasta {
@@ -511,6 +518,31 @@ fn la_tienda_mejora_cada_5_niveles_hasta_40() {
         }
     }
     assert!(mal.is_empty(), "escalera de tienda con huecos de más de 5 niveles:\n{}", mal.join("\n"));
+}
+
+/// D-464 (P-99): todos los arcos y ballestas son de dos manos, y los escudos para dos manos
+/// defienden "mucho menos" que los comunes: desde el nivel 9, el mejor de cada nivel no pasa del
+/// 75 % de la defensa del mejor escudo común.
+#[test]
+fn escudos_para_dos_manos_defienden_mucho_menos() {
+    let w = mundo();
+    let mut dos = Vec::new();
+    let mut una = Vec::new();
+    for i in 1..=w.data.objs.num() {
+        let o = w.obj(i).unwrap();
+        if o.obj_type == ot::OT_WEAPON && o.proyectil == 1 && o.municion == 1 {
+            assert_eq!(o.dos_manos, 1, "{i} {}", o.name);
+        }
+        if o.obj_type == ot::OT_ARMADURA && o.sub_tipo == 2 && o.max_def > 0 && !faccion(o) {
+            let v = (o.min_elv, valor(o, Ranura::Escudo));
+            if o.dos_manos == 1 { dos.push(v) } else { una.push(v) }
+        }
+    }
+    let mejor = |l: &[(u8, f64)], n: u8| l.iter().filter(|x| x.0 <= n).map(|x| x.1).fold(0.0, f64::max);
+    for n in 9..=50 {
+        let (d, u) = (mejor(&dos, n), mejor(&una, n));
+        assert!(d > 0.0 && d <= u * 0.75, "nivel {n}: dos manos {d}, una mano {u}");
+    }
 }
 
 /// D-433: con lo que se compra en las ciudades y lo que se fabrica (el Sacro, desde 30), cada
@@ -618,7 +650,7 @@ fn la_tienda_nunca_supera_al_sacro_del_mismo_nivel() {
     let vend = vendidos_en_ciudades(&com);
     let sacro: BTreeSet<i16> = fabricables(&w).into_iter().filter(|i| !vend.contains(i) && w.obj(*i).map(|o| o.min_elv >= 30).unwrap_or(false)).collect();
     let mejor_de = |set: &BTreeSet<i16>, clase: u8, r: Ranura, nivel: u8| {
-        set.iter().filter_map(|&i| w.obj(i).ok()).filter(|o| sirve(o, clase, r) && o.min_elv <= nivel).map(|o| valor(o, r)).fold(0.0f64, f64::max)
+        set.iter().filter_map(|&i| w.obj(i).ok()).filter(|o| escalon(o, clase, r) && o.min_elv <= nivel).map(|o| valor(o, r)).fold(0.0f64, f64::max)
     };
     let mut mal = Vec::new();
     for clase in COMBATE {
@@ -1246,7 +1278,7 @@ fn ninguna_clase_se_queda_sin_equipo_hasta_el_nivel_maximo() {
                 .filter_map(|&i| w.obj(i).ok().map(|o| (i, o)))
                 .filter(|(_, o)| match r {
                     Ranura::Cuerpo => ropa_para(o, clase, max, bajo),
-                    _ => sirve(o, clase, r),
+                    _ => escalon(o, clase, r),
                 })
                 .collect();
             let mut mejor = f64::MIN;

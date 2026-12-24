@@ -5883,6 +5883,42 @@ sólo 5 tenían cartel, y ninguno decía para qué nivel era.
 - `tools/carteles_entradas.py` (se puede volver a correr). Prueba:
   `mundo::las_entradas_a_dungeons_tienen_cartel_con_nivel`.
 
+## D-463 — Las ciudades de una facción no atienden a sus enemigos, y los piratas no los llevan (P-102, P-103)
+
+Decisión del dueño (24/12/2026): "eso tiene que pasar entre todas las facciones, si estas en nix y sos
+caos, no podes usar los mercaderes de ahi ni curas ni veterinario, pero si sos imperial solo podes
+viajar a ciudades imperiales o neutrales". No existe en el VB6.
+
+- `[compat] comerciantes_faccion`: los comerciantes (doble clic y `/COMERCIAR`) y la veterinaria de una
+  ciudad de facción dicen "No atiendo a los enemigos de <ciudad>." Usa la tabla de los guardias
+  (`enemigo_de_ciudad`, D-088), como ya hacían los sacerdotes. Las ciudades neutrales atienden a todos.
+- `[compat] pasajes_faccion`: no se vende, ni se usa si ya se tenía, un pasaje a una ciudad enemiga
+  (comprar, "Viajar ya" y usar el pasaje: `pasaje_a_ciudad_enemiga`). A Orac sólo viaja el Caos; a
+  Rinkel, Nueva Esperanza y Tiama, cualquiera. Los renegados cuentan como del Caos (`bando`, D-075).
+- El pirata atiende a todos aunque la ciudad sea enemiga: si no, quien llegó no podría salir de una isla.
+  El banquero tampoco cambia (el dueño nombró mercaderes, sacerdotes y veterinario).
+- Pruebas: `ciudades::comerciante_no_atiende_a_enemigos`, `ciudades::piratas_no_llevan_a_ciudades_enemigas`.
+
+## D-464 — Armas de dos manos, sólo con escudos para dos manos (P-99)
+
+Decisión del dueño (24/12/2026): "hay escudos que defienden mucho menos pero son para 2 manos, evaden
+golpes normal, pero defienden menos". Es la regla de CoverAO V0.9 (`InvUsuario.bas:1039` y `1240`,
+`DosManos`), que el VB6 de este repo no tiene. `[compat] armas_dos_manos`:
+
+- Se lee `DosManos` de `obj.dat` en armas y escudos. Con un arma de dos manos no se puede poner un
+  escudo común. Al revés, V0.9 no dejaba equipar el arma; acá el escudo se quita solo y vuelve al
+  inventario (sin lugar, queda sin equipar en su ranura). Los personajes guardados con la combinación
+  vieja pierden el escudo al entrar, con aviso y sin perder el objeto.
+- Los escudos ya estaban en los datos: Escudo de Madera, de Tortuga (y +1), Arcano y los 10 broqueles,
+  rodelas y égidas 1909–1918 (niveles 0 a 48; hasta el 39 en tienda). La evasión y el rechazo con
+  escudo no dependen del escudo (`PoderEvasionEscudo`), así que evaden igual; la defensa es la mitad o
+  dos tercios de la de uno común.
+- `obj.dat`: `DosManos=1` en los arcos y ballestas que no lo tenían (989, 1355, 749, 564 y 655), para
+  que la regla sea la misma con todos.
+- La descripción del objeto lo dice, y la guía de clase recomienda al Cazador escudos para dos manos.
+- Pruebas: `inventario_equipo::armas_de_dos_manos_solo_con_escudo_para_dos_manos`,
+  `equipamiento::escudos_para_dos_manos_defienden_mucho_menos`.
+
 ## D-480 — Battlemap 0.2: base en 851 y Coliseo en 118 (`Dat/Battle.dat`)
 
 Primer paso de `docs-migracion/PLAN-BATTLEMAP.md`, aprobado el 24/12/2026 con todas las respuestas
