@@ -3,6 +3,7 @@
 
 use crate::inv::distancia;
 use crate::send::font;
+use crate::usuarios::{chat_over_head, VB_WHITE};
 use crate::world::World;
 use ao_data::ciudades::{ciudad_de_mapa, normalizar, CiudadMapa, Faccion};
 use ao_data::consts::{npc_type, trigger};
@@ -247,6 +248,45 @@ impl World {
             1,
             ui,
             &format!("El sacerdote no atiende a los enemigos de {ciudad}."),
+            font::INFO,
+        );
+        true
+    }
+
+    /// D-463 (`[compat] comerciantes_faccion`): si el NPC `ni` (comerciante o veterinaria) no
+    /// atiende al usuario por ser enemigo de su ciudad, se lo dice y devuelve `true`. Los
+    /// piratas atienden a todos (si no, un enemigo quedaría encerrado en la isla): los limita
+    /// [`Self::pasaje_a_ciudad_enemiga`].
+    pub fn npc_rechaza_enemigo(&mut self, ui: i16, ni: i16) -> bool {
+        let n = &self.npcs[ni as usize];
+        if !self.opts.comerciantes_faccion || n.npc_type == crate::inv::NPC_TRANSPORTADOR {
+            return false;
+        }
+        let (map, ci) = (n.pos.map, n.ch.char_index);
+        let Some(ciudad) = self.enemigo_de_ciudad(ui, map) else {
+            return false;
+        };
+        let p = chat_over_head(&format!("No atiendo a los enemigos de {ciudad}."), ci, VB_WHITE);
+        self.write(ui, &p);
+        true
+    }
+
+    /// D-463 (`[compat] pasajes_faccion`): si el pasaje lleva a una ciudad enemiga del usuario,
+    /// se lo dice y devuelve `true`.
+    pub fn pasaje_a_ciudad_enemiga(&mut self, ui: i16, hasta_map: i32) -> bool {
+        if !self.opts.pasajes_faccion {
+            return false;
+        }
+        let Some(ciudad) = i16::try_from(hasta_map)
+            .ok()
+            .and_then(|m| self.enemigo_de_ciudad(ui, m))
+        else {
+            return false;
+        };
+        self.write_console_msg(
+            1,
+            ui,
+            &format!("No llevamos a los enemigos de {ciudad}: sólo puedes viajar a ciudades de tu facción o neutrales."),
             font::INFO,
         );
         true

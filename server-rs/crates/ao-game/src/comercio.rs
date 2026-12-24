@@ -276,6 +276,12 @@ impl World {
                 if !self.puede_comprar_faccionaria(ui, objeto.obj_index) {
                     return Ok(());
                 }
+                // D-463: los pasajes a una ciudad enemiga no se venden.
+                let o = self.obj(objeto.obj_index)?;
+                let pasaje = (o.obj_type == ot::OT_PASAJES).then_some(o.hasta_map);
+                if pasaje.is_some_and(|m| self.pasaje_a_ciudad_enemiga(ui, m)) {
+                    return Ok(());
+                }
                 let valor = self.obj(objeto.obj_index)?.valor;
                 let precio = precio_compra(valor, self.descuento_user(ui), cantidad)?;
                 if self.users[ui as usize].stats.gld < precio {
@@ -825,6 +831,9 @@ impl World {
             }
             if distancia(n.pos, self.users[ui as usize].pos) > 3 {
                 self.write_console_msg(1, ui, "Estás demasiado lejos del vendedor.", font::INFO);
+                return Ok(());
+            }
+            if self.npc_rechaza_enemigo(ui, tn) {
                 return Ok(());
             }
             self.iniciar_comercio_npc(ui)?;

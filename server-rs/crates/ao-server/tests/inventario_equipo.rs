@@ -436,6 +436,88 @@ fn equipar_cambiar_y_desequipar_cada_ranura() {
     }
 }
 
+/// D-464 (P-99): "hay escudos que defienden mucho menos pero son para 2 manos". Con un arma de dos
+/// manos el escudo común se quita solo y no se puede volver a poner; el de dos manos, sí. Con un
+/// arma de una mano sirve cualquiera. Al entrar con la combinación vieja, el escudo se quita.
+#[test]
+fn armas_de_dos_manos_solo_con_escudo_para_dos_manos() {
+    const ARCO: i16 = 479; // Arco Compuesto (nivel 6), dos manos
+    const HIERRO: i16 = 128; // Escudo de Hierro
+    const BROQUEL: i16 = 1909; // Broquel de Roble, para dos manos
+    const DAGA: i16 = 15;
+    let mut s = Srv::nuevo("");
+    for (o, dos) in [(ARCO, 1), (BROQUEL, 1), (HIERRO, 0), (DAGA, 0)] {
+        assert_eq!(s.w.data.objs.get(o as i32).unwrap().dos_manos, dos, "{o}");
+    }
+    let (c, ui, _) = s.pj(1, "Arquero");
+    let preparar = |s: &mut Srv, ui: i16| {
+        let u = &mut s.w.users[ui as usize];
+        u.clase = ao_data::consts::class::CAZADOR as i32;
+        u.stats.elv = 20;
+        vaciar(&mut s.w, ui);
+        for (slot, o) in [(1, ARCO), (2, HIERRO), (3, BROQUEL), (4, DAGA)] {
+            poner(&mut s.w, ui, slot, o, 1);
+        }
+    };
+    let puesto = |s: &Srv, ui: i16| {
+        let i = &s.w.users[ui as usize].invent;
+        (i.weapon_eqp_obj_index, i.escudo_eqp_obj_index)
+    };
+    preparar(&mut s, ui);
+    let antes = totales(&s.w, ui);
+    // Escudo común y después el arco: el escudo vuelve al inventario.
+    s.equipar(c, 2);
+    assert_eq!(puesto(&s, ui), (0, HIERRO));
+    let out = s.equipar(c, 1);
+    assert!(out.dice("no se puede llevar con un arma de dos manos"), "{:?}", out.msgs);
+    assert_eq!(puesto(&s, ui), (ARCO, 0));
+    assert_eq!(en(&s.w, ui, rq::ESCUDO).0, 0);
+    assert_eq!(s.w.users[ui as usize].ch.shield_anim, 2, "sin escudo en la mano");
+    assert_eq!(totales(&s.w, ui), antes, "no se pierde nada");
+    // Con el arco puesto, el escudo común no entra (doble clic ni arrastrando) y el broquel sí.
+    let hierro = (1..=36).find(|&k| en(&s.w, ui, k).0 == HIERRO).unwrap();
+    let out = s.equipar(c, hierro);
+    assert!(out.dice("Tu arma es de dos manos"), "{:?}", out.msgs);
+    s.mover(c, hierro, rq::ESCUDO);
+    assert_eq!(puesto(&s, ui), (ARCO, 0));
+    s.equipar(c, 3);
+    assert_eq!(puesto(&s, ui), (ARCO, BROQUEL));
+    // Una daga sirve con los dos.
+    s.equipar(c, 4);
+    assert_eq!(puesto(&s, ui), (DAGA, BROQUEL));
+    let hierro = (1..=36).find(|&k| en(&s.w, ui, k).0 == HIERRO).unwrap();
+    s.equipar(c, hierro);
+    assert_eq!(puesto(&s, ui), (DAGA, HIERRO));
+    // Con el inventario lleno el arco se equipa igual y el escudo queda guardado sin equipar.
+    let arco = (1..=36).find(|&k| en(&s.w, ui, k).0 == ARCO).unwrap();
+    for k in 1..=36u8 {
+        if en(&s.w, ui, k).0 == 0 {
+            let r = relleno(&s.w, k as usize);
+            poner(&mut s.w, ui, k, r, 1);
+        }
+    }
+    let antes = totales(&s.w, ui);
+    s.equipar(c, arco);
+    assert_eq!(puesto(&s, ui), (ARCO, 0));
+    assert_eq!(totales(&s.w, ui), antes, "no se pierde nada");
+    assert!(s.w.data.objs.get(en(&s.w, ui, rq::ARMA).0 as i32).is_ok());
+
+    // Un personaje guardado con arco y escudo común (de antes de la regla).
+    preparar(&mut s, ui);
+    s.w.opts.armas_dos_manos = false;
+    s.equipar(c, 2);
+    s.equipar(c, 1);
+    assert_eq!(puesto(&s, ui), (ARCO, HIERRO), "sin la opción, como el VB6");
+    let antes = totales(&s.w, ui);
+    s.w.opts.armas_dos_manos = true;
+    s.salir(c);
+    let (_, ui, out) = s.reentrar(1, "Arquero", true);
+    assert_eq!(puesto(&s, ui), (ARCO, 0));
+    assert!(out.dice("tu escudo quedó en el inventario"), "{:?}", out.msgs);
+    assert_eq!(totales(&s.w, ui), antes);
+    assert_eq!(en(&s.w, ui, rq::ESCUDO).0, 0);
+}
+
 #[test]
 fn desequipar_con_el_inventario_lleno_no_se_puede() {
     let mut s = Srv::nuevo("");

@@ -747,6 +747,22 @@ impl World {
                             self.refresh_user_char(ui);
                             return Ok(());
                         }
+                        // D-464: con un arma de dos manos, sólo un escudo para dos manos
+                        // (V0.9 InvUsuario.bas:1240).
+                        let arma = self.users[ui as usize].invent.weapon_eqp_obj_index;
+                        if self.opts.armas_dos_manos
+                            && obj.dos_manos == 0
+                            && arma > 0
+                            && self.obj(arma)?.dos_manos == 1
+                        {
+                            self.write_console_msg(
+                                1,
+                                ui,
+                                "Tu arma es de dos manos: sólo puedes usarla con un escudo para dos manos.",
+                                font::INFO,
+                            );
+                            return Ok(());
+                        }
                         if self.users[ui as usize].invent.escudo_eqp_obj_index > 0 {
                             let e = self.users[ui as usize].invent.escudo_eqp_slot;
                             self.desequipar(ui, e)?;
@@ -782,6 +798,9 @@ impl World {
                     if self.users[ui as usize].invent.nudi_eqp_index > 0 {
                         let n = self.users[ui as usize].invent.nudi_eqp_slot;
                         self.desequipar(ui, n)?;
+                    }
+                    if obj.dos_manos == 1 {
+                        self.guardar_escudo_de_una_mano(ui)?;
                     }
                     let pos = {
                         let u = &mut self.users[ui as usize];
@@ -1886,6 +1905,9 @@ impl World {
                 "El pasaje lleva hacia un mapa que ya no esta disponible! Disculpa las molestias.",
                 font::INFO,
             );
+            return Ok(false);
+        }
+        if self.pasaje_a_ciudad_enemiga(ui, obj.hasta_map) {
             return Ok(false);
         }
         // `Obj.CantidadSkill` nunca se carga en LoadOBJData: siempre 0.

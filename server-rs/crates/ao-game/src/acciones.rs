@@ -160,6 +160,9 @@ impl World {
                 self.write_console_msg(1, ui, "Estas demasiado lejos del vendedor.", font::INFO);
                 return Ok(());
             }
+            if self.npc_rechaza_enemigo(ui, ni) {
+                return Ok(());
+            }
             self.iniciar_comercio_npc(ui)?;
         } else if tipo == npc_type::BANQUERO as i32 {
             if self.users[ui as usize].flags.muerto == 1 {
@@ -219,6 +222,9 @@ impl World {
             }
             if self.users[ui as usize].flags.muerto == 1 {
                 self.write_console_msg(1, ui, "¡¡Estas muerto!!", font::INFO);
+                return Ok(());
+            }
+            if self.npc_rechaza_enemigo(ui, ni) {
                 return Ok(());
             }
             // D-350: primero el familiar; las mascotas comunes, si hay.

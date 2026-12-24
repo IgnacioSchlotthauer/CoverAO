@@ -849,6 +849,8 @@ impl World {
         self.apply_charfile(ui, &cf)?;
         // D-439: 25 o 36 casillas y las ranuras de equipo según el cliente; acomoda lo guardado.
         self.inventario_al_entrar(ui);
+        // D-464: un arma de dos manos con un escudo común.
+        let sin_escudo = self.revisar_dos_manos_al_entrar(ui)?;
         if !self.validate_chr(ui) {
             self.write_error_msg(ui, "Error en el personaje.");
             self.close_socket(ui, true);
@@ -966,6 +968,14 @@ impl World {
         self.write_update_user_stats(ui)?;
         self.write_update_hunger_and_thirst(ui)?;
         self.send_motd(ui);
+        if sin_escudo {
+            self.write_console_msg(
+                1,
+                ui,
+                "Tu arma es de dos manos: tu escudo quedó en el inventario. Sólo puedes usarla con un escudo para dos manos (broqueles, rodelas y égidas de madera).",
+                font::INFO,
+            );
+        }
         if self.haciendo_bk {
             self.write(ui, &ServerPacket::PauseToggle);
             self.write_console_msg(

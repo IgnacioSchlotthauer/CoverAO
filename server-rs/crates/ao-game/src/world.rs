@@ -122,6 +122,15 @@ pub struct GameOptions {
     /// Con ciudades por facción, el sacerdote de una ciudad de facción no resucita, cura ni
     /// acepta `/HOGAR` de los usuarios de las facciones enemigas (D-088). El VB6 atiende a todos.
     pub sacerdotes_faccion: bool,
+    /// Los comerciantes y la veterinaria de una ciudad de facción no atienden a sus enemigos
+    /// (los mismos que atacan sus guardias) (D-463). Los piratas y los banqueros, sí.
+    pub comerciantes_faccion: bool,
+    /// Con un arma de dos manos (`DosManos=1` en `obj.dat`) sólo se lleva un escudo para dos
+    /// manos (D-464), como en CoverAO V0.9.
+    pub armas_dos_manos: bool,
+    /// Los piratas sólo venden y aceptan pasajes a ciudades de la facción del usuario o
+    /// neutrales (D-463).
+    pub pasajes_faccion: bool,
     /// La runa lleva a la ciudad por defecto de la facción si el hogar no es válido (fuera de
     /// `Ciudades.Dat` o de una facción enemiga) (D-089): renegado → Rinkel, Sagrada Orden → Nix,
     /// Milicia → Illiandor, Caos → Orac.
@@ -552,6 +561,9 @@ impl Default for GameOptions {
             facciones_013: false,
             ignorar_fin_comercio_sin_comercio: false,
             sacerdotes_faccion: false,
+            comerciantes_faccion: false,
+            pasajes_faccion: false,
+            armas_dos_manos: false,
             hogar_por_faccion: false,
             contrasena_respeta_mayusculas: false,
             desembarcar_en_costa: false,

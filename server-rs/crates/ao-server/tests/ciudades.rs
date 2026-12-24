@@ -95,7 +95,7 @@ impl Srv {
         Srv { w, save }
     }
 
-    /// Mensajes de consola que recibió la conexión `conn`.
+    /// Mensajes de consola y sobre la cabeza que recibió la conexión `conn`.
     fn drain(&mut self, conn: i32) -> Vec<String> {
         let mut out = Vec::new();
         for i in 1..=self.w.last_user {
@@ -106,8 +106,10 @@ impl Srv {
                 NetCmd::Send(k, b) if k == conn => {
                     let mut r = Reader::new(&b);
                     while let Ok(Some(p)) = ServerPacket::decode(&mut r) {
-                        if let ServerPacket::ConsoleMsg { chat, .. } = p {
-                            out.push(chat);
+                        match p {
+                            ServerPacket::ConsoleMsg { chat, .. }
+                            | ServerPacket::ChatOverHead { chat, .. } => out.push(chat),
+                            _ => {}
                         }
                     }
                 }
@@ -1132,6 +1134,133 @@ fn sacerdote_no_atiende_a_enemigos() {
     s.w.users[ui as usize].stats.min_hp = 1;
     let v = s.enviar(c, &ClientPacket::Heal);
     assert!(dice(&v, "curado"), "{v:?}");
+}
+
+// ------------------------------------------------------------------ comerciantes y piratas (D-463)
+
+/// NPC activo del mapa que cumple `f`, y el usuario al lado con el NPC elegido.
+fn junto_a(s: &mut Srv, ui: i16, map: i16, f: impl Fn(&ao_game::npc::Npc) -> bool) -> i16 {
+    let ni = (1..s.w.npcs.len() as i16)
+        .find(|&i| {
+            let n = &s.w.npcs[i as usize];
+            n.flags.npc_active && n.pos.map == map && f(n)
+        })
+        .unwrap_or_else(|| panic!("no está el NPC en {map}"));
+    let p = s.w.npcs[ni as usize].pos;
+    s.llevar(ui, s.libre(map, Some(p)));
+    s.w.users[ui as usize].flags.comerciando = false;
+    s.w.users[ui as usize].flags.target_user = 0;
+    s.w.users[ui as usize].flags.target_npc = ni;
+    ni
+}
+
+/// D-463: los comerciantes y la veterinaria de una ciudad de facción no atienden a sus
+/// enemigos, ni con doble clic ni con /COMERCIAR. En una neutral atienden a todos.
+#[test]
+fn comerciante_no_atiende_a_enemigos() {
+    let vende = |n: &ao_game::npc::Npc| n.comercia == 1 && n.npc_type != 7;
+    let abre = |s: &mut Srv, c, ui: i16, ni: i16, doble: bool| {
+        s.w.users[ui as usize].flags.comerciando = false;
+        let p = s.w.npcs[ni as usize].pos;
+        let v = if doble {
+            s.enviar(c, &ClientPacket::DoubleClick { x: p.x as u8, y: p.y as u8 })
+        } else {
+            s.enviar(c, &ClientPacket::CommerceStart)
+        };
+        let abrio = s.w.users[ui as usize].flags.comerciando;
+        (abrio, v)
+    };
+    // Nix (Sagrada Orden), Illiandor (Milicia), Orac (Caos) y Rinkel (neutral).
+    let casos = [
+        (34, [true, false, false]),
+        (194, [false, true, false]),
+        (180, [false, false, true]),
+        (20, [true, true, true]),
+    ];
+    let mut s = Srv::nuevo("");
+    let (c, ui) = s.pj(1, "Comprador");
+    for (map, atiende) in casos {
+        let bandos = [Faccion::Real, Faccion::Milicia, Faccion::Caos];
+        for (b, quiere) in bandos.into_iter().zip(atiende) {
+            s.bando(ui, b);
+            let ni = junto_a(&mut s, ui, map, vende);
+            for doble in [true, false] {
+                let (abrio, v) = abre(&mut s, c, ui, ni, doble);
+                assert_eq!(abrio, quiere, "{map} {b:?} doble={doble}: {v:?}");
+                if !quiere {
+                    assert!(dice(&v, "No atiendo a los enemigos de"), "{v:?}");
+                }
+            }
+        }
+    }
+    // Sin la opción, como el VB6.
+    let mut s = Srv::nuevo("comerciantes_faccion = false");
+    let (c, ui) = s.pj(1, "Comprador");
+    s.bando(ui, Faccion::Caos);
+    let ni = junto_a(&mut s, ui, 34, vende);
+    assert!(abre(&mut s, c, ui, ni, true).0);
+}
+
+/// D-463: el pirata atiende a todos, pero sólo vende y acepta pasajes a ciudades de la facción
+/// del usuario o neutrales: a Orac, sólo los del Caos.
+#[test]
+fn piratas_no_llevan_a_ciudades_enemigas() {
+    // Desde Nix, a: Banderbill (Sagrada Orden), Illiandor (Milicia), Orac (Caos), Rinkel,
+    // Nueva Esperanza y Tiama (neutrales).
+    let destinos = [
+        (61, [true, false, false]),
+        (179, [false, true, false]),
+        (181, [false, false, true]),
+        (99, [true, true, true]),
+        (111, [true, true, true]),
+        (217, [true, true, true]),
+    ];
+    let mut s = Srv::nuevo("");
+    let (c, ui) = s.pj(1, "Viajero");
+    for (hasta, puede) in destinos {
+        for (b, quiere) in [Faccion::Real, Faccion::Milicia, Faccion::Caos].into_iter().zip(puede) {
+            s.bando(ui, b);
+            let ni = junto_a(&mut s, ui, 34, |n| n.npc_type == 7);
+            let slot = s.w.npcs[ni as usize]
+                .invent
+                .object
+                .iter()
+                .position(|o| {
+                    o.obj_index > 0
+                        && s.w.data.objs.get(o.obj_index as i32).unwrap().hasta_map == hasta
+                })
+                .unwrap_or_else(|| panic!("el pirata de Nix no vende a {hasta}"));
+            let oi = s.w.npcs[ni as usize].invent.object[slot].obj_index;
+            s.w.users[ui as usize].stats.gld = 100_000;
+            s.w.users[ui as usize].stats.elv = 40;
+            let v = s.enviar(c, &ClientPacket::CommerceStart);
+            assert!(s.w.users[ui as usize].flags.comerciando, "{b:?} {v:?}");
+            let v = s.enviar(c, &ClientPacket::CommerceBuy { slot: slot as u8 + 1, amount: 1 });
+            let u = &mut s.w.users[ui as usize];
+            let mio = u.invent.object.iter().position(|o| o.obj_index == oi);
+            assert_eq!(mio.is_some(), quiere, "comprar a {hasta} {b:?}: {v:?}");
+            assert_eq!(u.stats.gld < 100_000, quiere);
+            if !quiere {
+                assert!(dice(&v, "No llevamos a los enemigos de"), "{v:?}");
+            }
+            // Con el pasaje ya en la mano tampoco se viaja a una enemiga.
+            u.flags.comerciando = false;
+            let k = mio.unwrap_or(20);
+            u.invent.object[k].obj_index = oi;
+            u.invent.object[k].amount = 1;
+            let obj = s.w.data.objs.get(oi as i32).unwrap().clone();
+            let v = s.enviar(c, &ClientPacket::UseItem { slot: k as u8 + 1 });
+            assert_eq!(
+                s.w.users[ui as usize].pos.map == obj.hasta_map as i16,
+                quiere,
+                "viajar a {hasta} {b:?}: {v:?}"
+            );
+            let u = &mut s.w.users[ui as usize];
+            u.invent.object[k].obj_index = 0;
+            u.invent.object[k].amount = 0;
+            s.w.users[ui as usize].counters.timer_usar = 0;
+        }
+    }
 }
 
 // ------------------------------------------------------------------ hogar por facción (D-089)

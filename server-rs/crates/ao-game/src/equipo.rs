@@ -246,6 +246,61 @@ impl World {
         Ok(true)
     }
 
+    /// D-464 (`[compat] armas_dos_manos`): se va a usar un arma de dos manos: si el escudo que
+    /// lleva no es para dos manos, se desequipa y vuelve al inventario (sin lugar, queda sin
+    /// equipar en su ranura). V0.9 (InvUsuario.bas:1039) no dejaba equipar el arma.
+    pub(crate) fn guardar_escudo_de_una_mano(&mut self, ui: i16) -> VbResult<()> {
+        let (escudo, slot) = {
+            let i = &self.users[ui as usize].invent;
+            (i.escudo_eqp_obj_index, i.escudo_eqp_slot)
+        };
+        if !self.opts.armas_dos_manos || escudo <= 0 || slot == 0 {
+            return Ok(());
+        }
+        let o = self.obj(escudo)?;
+        if o.dos_manos == 1 {
+            return Ok(());
+        }
+        let nombre = o.name.clone();
+        if !Inventario::es_ranura(slot) || !self.sacar_de_ranura(ui, slot, None)? {
+            self.desequipar(ui, slot)?;
+        }
+        self.write_console_msg(
+            1,
+            ui,
+            &format!("{nombre} no se puede llevar con un arma de dos manos: te lo quitas."),
+            font::INFO,
+        );
+        Ok(())
+    }
+
+    /// D-464: al entrar con un arma de dos manos y un escudo común (personajes anteriores a la
+    /// regla) se quita el escudo, antes de crear el personaje en el mapa. `true` si lo quitó.
+    pub(crate) fn revisar_dos_manos_al_entrar(&mut self, ui: i16) -> VbResult<bool> {
+        let i = &self.users[ui as usize].invent;
+        let (arma, escudo, slot) = (i.weapon_eqp_obj_index, i.escudo_eqp_obj_index, i.escudo_eqp_slot);
+        if !self.opts.armas_dos_manos
+            || arma <= 0
+            || escudo <= 0
+            || slot == 0
+            || self.obj(arma)?.dos_manos == 0
+            || self.obj(escudo)?.dos_manos == 1
+        {
+            return Ok(false);
+        }
+        let inv = &mut self.users[ui as usize].invent;
+        inv.object[slot as usize - 1].equipped = 0;
+        inv.escudo_eqp_obj_index = 0;
+        inv.escudo_eqp_slot = 0;
+        if Inventario::es_ranura(slot) {
+            let libre = (1..=inv.max_slots).find(|&s| inv.object[s as usize - 1].obj_index <= 0);
+            if let Some(d) = libre {
+                crate::mover_objetos::intercambiar_inventario(inv, slot, d);
+            }
+        }
+        Ok(true)
+    }
+
     /// D-439: `EquipItem` con las ranuras de equipo. Sin ellas (o para anillos, municiones,
     /// instrumentos) es `EquiparInvItem` tal cual.
     pub fn equipar_con_ranuras(&mut self, ui: i16, slot: u8) {
