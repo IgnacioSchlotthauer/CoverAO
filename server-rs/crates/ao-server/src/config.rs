@@ -37,6 +37,55 @@ pub struct Config {
     /// Herramientas de administración (D-449): panel de estado.
     #[serde(default)]
     pub admin: Admin,
+    /// Modo Battlemap (D-482). Apagado por defecto: el mundo no cambia en nada.
+    #[serde(default)]
+    pub battle: Battle,
+}
+
+/// `[battle]` (opcional): este proceso es el modo Battlemap y no el mundo (D-482). Ver
+/// `deploy/battle.toml` y `docs-migracion/PLAN-BATTLEMAP.md`.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+pub struct Battle {
+    /// `true` sólo en el segundo proceso (`coverao-battle.service`).
+    #[serde(default)]
+    pub activo: bool,
+    /// Carpeta de guardado del mundo (`save_dir` de `server.toml`): de ahí se lee, sin escribir
+    /// nunca, la contraseña de la cuenta y los nombres de personaje usados.
+    #[serde(default)]
+    pub mundo: Option<PathBuf>,
+    /// Personajes de batalla por cuenta.
+    #[serde(default = "d_max_personajes")]
+    pub max_personajes: u8,
+    /// Matar a alguien de la misma IP o cuenta no paga ni cuenta.
+    #[serde(default = "yes")]
+    pub misma_ip_cuenta: bool,
+    /// Un solo personaje conectado por IP (por cuenta siempre es uno solo).
+    #[serde(default = "yes")]
+    pub un_personaje_por_ip: bool,
+    /// Versión mínima del saludo del cliente nuevo; el cliente viejo nunca entra.
+    #[serde(default = "d_cliente_minimo")]
+    pub cliente_minimo: u8,
+}
+
+fn d_max_personajes() -> u8 {
+    3
+}
+fn d_cliente_minimo() -> u8 {
+    ao_protocol::extra::VERSION_BATTLE
+}
+
+impl Default for Battle {
+    fn default() -> Self {
+        Self {
+            activo: false,
+            mundo: None,
+            max_personajes: d_max_personajes(),
+            misma_ip_cuenta: true,
+            un_personaje_por_ip: true,
+            cliente_minimo: d_cliente_minimo(),
+        }
+    }
 }
 
 /// `[admin]` (opcional). Ver `deploy/EDITAR.md`, "Panel de estado".
@@ -574,6 +623,10 @@ pub struct Compat {
     /// Tope en % de esa ventaja (D-450).
     #[serde(default = "diez")]
     pub ventaja_nivel_tope: i16,
+    /// Carpeta de guardado del modo Battlemap (D-484): el mundo no deja crear un personaje con
+    /// el nombre de uno de batalla de otra cuenta. Sin esta clave, no se mira nada.
+    #[serde(default)]
+    pub nombres_battle: Option<PathBuf>,
 }
 
 fn d_torneo_cada_minutos() -> i32 {
@@ -731,6 +784,7 @@ impl Default for Compat {
             nivel_maximo_60: true,
             ventaja_nivel_pct: 1,
             ventaja_nivel_tope: 10,
+            nombres_battle: None,
         }
     }
 }
@@ -760,6 +814,12 @@ impl Config {
             fix(d);
         }
         if let Some(d) = c.actualizaciones.dir.as_mut() {
+            fix(d);
+        }
+        if let Some(d) = c.battle.mundo.as_mut() {
+            fix(d);
+        }
+        if let Some(d) = c.compat.nombres_battle.as_mut() {
             fix(d);
         }
         Ok(c)

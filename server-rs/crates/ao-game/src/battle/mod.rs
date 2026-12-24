@@ -1,0 +1,115 @@
+//! Modo Battlemap (PvP a nivel máximo con personajes aparte), D-482 en adelante. No existe en
+//! el VB6. Diseño: `docs-migracion/PLAN-BATTLEMAP.md`.
+//!
+//! Corre en un **segundo proceso** del mismo `ao-server` con `[battle] activo = true`: ahí
+//! `World::battle` es `Some` y todo lo de este módulo se enciende. En el mundo es `None` y cada
+//! gancho de los archivos compartidos vuelve sin hacer nada.
+//!
+//! Las monedas son el oro del personaje (`stats.gld`) del proceso del battle.
+
+use crate::world::{GameOptions, World};
+use ao_data::battle::BattleDat;
+use ao_data::paths::DataPaths;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::sync::Arc;
+
+/// `[battle]` de `battle.toml`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Opciones {
+    /// Carpeta de guardado del mundo (cuentas y personajes). Sólo se lee.
+    pub mundo: PathBuf,
+    /// Personajes de batalla por cuenta.
+    pub max_personajes: u8,
+    /// Matar a alguien de la misma IP o cuenta no paga ni cuenta.
+    pub misma_ip_cuenta: bool,
+    /// Un solo personaje conectado por IP.
+    pub un_personaje_por_ip: bool,
+    /// Versión mínima del saludo del cliente nuevo.
+    pub cliente_minimo: u8,
+}
+
+/// Lo que el battle sabe de un personaje mientras el proceso corre. Se guarda por nombre (en
+/// mayúsculas) y no por `UserIndex` para que salir y volver a entrar no reinicie nada.
+#[derive(Debug, Clone, Default)]
+pub struct Jugador {}
+
+/// Estado del modo Battlemap.
+pub struct Battle {
+    pub opciones: Opciones,
+    pub datos: Arc<BattleDat>,
+    /// Archivos del mundo (cuentas y charfiles), sólo lectura.
+    pub mundo: DataPaths,
+    pub jugadores: HashMap<String, Jugador>,
+}
+
+/// Opciones del mundo que no van en el battle (PLAN-BATTLEMAP 3.5). `battle.toml` también las
+/// trae apagadas; esto cubre un archivo editado a mano al que le quede alguna prendida.
+pub fn apagar_opciones(o: &mut GameOptions) {
+    // Facciones, alineación y todo lo que depende de la ciudad.
+    o.alineacion = false;
+    o.ciudades_faccion = false;
+    o.sacerdotes_faccion = false;
+    o.comerciantes_faccion = false;
+    o.pasajes_faccion = false;
+    o.hogar_por_faccion = false;
+    o.hogar_sacerdote = false;
+    o.hogar_muerto_regresa = false;
+    o.newbie_a_su_ciudad = false;
+    o.armaduras_faccion_venta = false;
+    o.guardias_defensores = false;
+    o.guardias_matables = false;
+    o.invasiones = false;
+    o.ayuda_por_bando = false;
+    // Economía del mundo.
+    o.correo = false;
+    o.subastas = false;
+    o.casa_subastas = false;
+    o.transferir_oro = false;
+    o.timbero_apuestas = false;
+    o.buscados = false;
+    o.quests = false;
+    // Otras peleas y compañía.
+    o.arenas_duelo = false;
+    o.retos = false;
+    o.torneos = false;
+    o.casamiento = false;
+    o.familiares = false;
+    // Viajes.
+    o.portal_planar = false;
+    o.hechizo_materializar = false;
+    o.navegacion_automatica = false;
+    o.pasaje_viaje_directo = false;
+    // La contraseña es la del mundo: se recupera allá.
+    o.recuperar_cuenta = false;
+    // Todos tienen el nivel máximo.
+    o.ventaja_nivel_pct = 0;
+    // La cuenta se comprueba siempre en la misma conexión y sin puertas traseras.
+    o.login_estricto = true;
+    o.master_password = false;
+    o.beta_packet = false;
+    o.nombres_battle = None;
+}
+
+impl World {
+    /// Enciende el battle en un mundo recién creado (`build_world`).
+    pub fn battle_iniciar(&mut self, opciones: Opciones, datos: BattleDat) {
+        tracing::info!(
+            "Modo Battlemap: base en el mapa {}, coliseo en el mapa {}, cuentas de {}",
+            datos.base_mapa,
+            datos.coliseo_mapa,
+            opciones.mundo.display()
+        );
+        self.battle = Some(Box::new(Battle {
+            mundo: DataPaths::new(&opciones.mundo, &opciones.mundo),
+            opciones,
+            datos: Arc::new(datos),
+            jugadores: HashMap::new(),
+        }));
+    }
+
+    /// ¿Este proceso es el modo Battlemap?
+    pub fn en_battle(&self) -> bool {
+        self.battle.is_some()
+    }
+}

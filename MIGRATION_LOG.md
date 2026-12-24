@@ -5948,3 +5948,29 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
   El Coliseo no deja resucitar ni invocar (D9, D10).
 - **Precios**: 160 piezas fabricadas de nivel 30 a 50, de 300 a 2.800 monedas (la mitad en cabeza y
   escudo). No entran las armas cazadoras (`MataFamilia`) ni lo que ya se vende en tiendas.
+
+## D-482 — Battlemap 1.1: segundo proceso con `[battle] activo = true`
+
+- El battle es el mismo `ao-server` con otra configuración (`deploy/battle.toml`): puerto 7667,
+  `save_dir` propio y la sección nueva `[battle]` (`activo`, `mundo`, `max_personajes`,
+  `misma_ip_cuenta`, `un_personaje_por_ip`, `cliente_minimo`), apagada por defecto. En el proceso
+  del battle `World::battle` es `Some`; en el mundo es `None` y ningún gancho hace nada.
+- **Distinto del plan** (8.1): `mundo` es la carpeta de guardado del mundo y reemplaza a
+  `cuentas_mundo` y `charfile_mundo`, que siempre iban a ser dos carpetas del mismo lugar. Los NPCs
+  del battle están en `Battle.dat` y no en `NPCs.dat` con `SoloBattle=1`: así el mundo ni siquiera
+  los carga.
+- `ao-data/src/battle.rs` lee `Battle.dat` y prepara lo cargado en memoria: ninguna criatura en
+  ningún mapa, base y Coliseo sin salidas, sin zonas seguras adentro del Coliseo, el `Valor` de cada
+  objeto es su precio en monedas y los NPCs de la base en su lugar. Los archivos no se tocan.
+- `ao_game::battle::apagar_opciones` apaga lo de 3.5 aunque `battle.toml` diga otra cosa
+  (facciones, alineación, correo, subastas, misiones, duelos, torneos, familiares, viajes...).
+  También van apagadas `comerciantes_faccion` y `pasajes_faccion` (D-463): los NPCs de la base
+  atienden a todos.
+- No arranca si `save_dir` es la carpeta del mundo o la de los datos, y crea sus carpetas vacías
+  para que `seed_save_dir` no copie los personajes de `Servidor/`.
+- Despliegue: `coverao-battle.service` (la carpeta del mundo queda en sólo lectura para él),
+  `instalar-battle.sh` (el único comando para el VPS, ver `deploy/BATTLE.md`), puerto 7667 en el
+  vigilante, el respaldo, la rotación de logs y `coverao-deploy.sh`, que lo reinicia si está
+  instalado. Si el battle no arranca avisa, sin volver atrás el mundo.
+- Pruebas: `ao-server/tests/battle.rs` (arranque, mundo sin cambios, `battle.toml` igual que
+  `server.toml` salvo lo apagado, carpeta propia).

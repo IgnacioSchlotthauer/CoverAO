@@ -1,0 +1,136 @@
+# Modo Battlemap (PvP a nivel máximo con personajes aparte, D-482): el mismo ao-server, en un
+# segundo proceso y con su propia carpeta. Lo instala deploy/instalar-battle.sh una sola vez en
+# /etc/coverao/battle.toml; ver deploy/BATTLE.md y docs-migracion/PLAN-BATTLEMAP.md.
+
+# Los mismos datos del juego que el mundo (Dat/Battle.dat trae lo del battle). Sólo lectura.
+data_dir = "/opt/coverao/data"
+# Personajes de batalla, listas de personajes por cuenta y registros. NUNCA la del mundo.
+save_dir = "/var/lib/coverao-battle"
+
+[network]
+bind = "0.0.0.0"
+port = 7667
+
+[log]
+level = "info"
+dir = "/var/log/coverao-battle"
+
+[actualizaciones]
+habilitado = false               # los parches del cliente los sirve el mundo (puerto 7666)
+
+[battle]
+activo = true
+mundo = "/var/lib/coverao"       # save_dir del mundo: de ahí se leen (sin escribir) la contraseña de la cuenta y los nombres usados
+max_personajes = 3               # personajes de batalla por cuenta
+misma_ip_cuenta = true           # matar a alguien de tu misma IP o cuenta no da monedas ni cuenta
+un_personaje_por_ip = true       # un solo personaje conectado por IP (por cuenta siempre es uno solo)
+cliente_minimo = 15              # versión del saludo del cliente nuevo; el cliente viejo no entra
+
+[compat]
+# --- Apagado en el battle (el servidor igual lo apaga aunque acá diga true) ---
+alineacion = false
+ciudades_faccion = false
+sacerdotes_faccion = false
+comerciantes_faccion = false
+pasajes_faccion = false
+hogar_por_faccion = false
+hogar_sacerdote = false
+hogar_muerto_regresa = false
+newbie_a_su_ciudad = false
+armaduras_faccion_venta = false
+guardias_defensores = false
+guardias_matables = false
+invasiones = false
+ayuda_por_bando = false
+correo = false
+subastas = false
+casa_subastas = false
+transferir_oro = false
+timbero_apuestas = false
+buscados = false
+quests = false
+arenas_duelo = false
+retos = false
+torneos = false
+casamiento = false
+familiares = false
+portal_planar = false
+hechizo_materializar = false
+navegacion_automatica = false
+pasaje_viaje_directo = false
+recuperar_cuenta = false
+master_password_enabled = false
+beta_packet_enabled = false
+ventaja_nivel_pct = 0
+login_estricto = true
+
+# --- Igual que en el mundo (deploy/server.toml explica cada una). Lo que falta va por
+# defecto. El test `battle_toml_igual_que_el_mundo` avisa si se separan. ---
+limite_conexiones_ip = true
+cliente_sin_hogar = true
+cuenta_diferida_al_salir = true
+corregir_fuga_numusers = true
+corregir_nombre_mapa = true
+vida_minima_por_nivel = 1
+runa_muerto = true
+pocion_violeta_cura_veneno = true
+constitucion_minima_vida = 16
+validar_atributos_creacion = true
+drop_probabilidad_por_objeto = true
+distribucion_vida_013 = true
+pocion_anti_estupidez = true
+tope_pociones_atributo = true
+tope_hechizos_atributo = true
+oro_npc_sin_usuario_al_piso = true
+facciones_013 = true
+ignorar_fin_comercio_sin_comercio = true
+armas_dos_manos = true
+corregir_facciones = true
+runa_centro_ciudad = true
+skills_montar_navegar = true
+veterinaria_cura = true
+sin_drop_en_ciudad_propia = true
+pasajes_validar_puerto = true
+sacerdotes_no_hostiles = true
+instrumentos_v09 = true
+clases_prohibidas_v09 = true
+susurro_sin_destino = true
+hechizos_v09 = true
+resistencia_magica = true
+herramientas_por_propiedad = true
+alquimia_sastreria = true
+arrojadizas = true
+efecto_magico = true
+montar_navegar_v09 = true
+chat_global = true
+amigos = true
+borrar_personaje = true
+oro_boveda = true
+entrada_sin_expulsar = true
+party_aviso_rechazo = true
+arma_inicial_por_clase = true
+hechizo_defensa = true
+combo_estricto = true
+barco_consistente = true
+control_velocidad = true
+velocidad_staff = true
+runa_cualquier_ciudad = true
+salir_directo_zona_segura = true
+puerta_no_cierra_ocupada = true
+comercio_sube_rapido = true
+desmontar_automatico = true
+combate_sincronizado = true
+errores_combate = true
+usar_sin_expulsar = true
+mod_oro_hasta_maxoro = true
+nudillos_paralizan = true
+posiciones_validas = true
+familiar_sigue_objetivo = true
+invocaciones_con_tiempos = true
+npc_golpe_sin_doble = true
+hechizos_npc_variados = true
+
+# [admin]
+# Panel de estado en http://SERVIDOR:7667/estado?token=... (D-449). El token va SÓLO en
+# /etc/coverao/battle.toml del VPS, nunca en este archivo del repo.
+# token = ""

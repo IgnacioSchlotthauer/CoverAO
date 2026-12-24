@@ -1,0 +1,38 @@
+# Servicio systemd del modo Battlemap de CoverAO (D-482): el mismo ao-server con battle.toml.
+# Lo instala deploy/instalar-battle.sh. No depende del mundo: cada uno se reinicia por su lado.
+[Unit]
+Description=CoverAO Battlemap (Rust)
+After=network-online.target coverao.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=coverao
+Group=coverao
+ExecStart=/opt/coverao/bin/ao-server /etc/coverao/battle.toml
+WorkingDirectory=/var/lib/coverao-battle
+# SIGTERM = apagado limpio: guarda a todos los conectados.
+KillSignal=SIGTERM
+TimeoutStopSec=60
+Restart=on-failure
+RestartSec=5
+Environment=TZ=America/Argentina/Buenos_Aires
+LimitNOFILE=8192
+
+# Endurecimiento: sólo puede escribir lo suyo. La carpeta del mundo (/var/lib/coverao) queda de
+# sólo lectura para este servicio: lee cuentas y nombres y no puede cambiarlos.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/coverao-battle /var/log/coverao-battle
+
+[Install]
+WantedBy=multi-user.target

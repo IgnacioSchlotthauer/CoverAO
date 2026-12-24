@@ -22,6 +22,13 @@ y después el próximo despliegue (cualquier push) crea el timer. Para comprobar
 Si además querés que la regla no se pierda nunca, agregala a `/etc/nftables.conf` debajo de la
 línea de Cloudflare v6 (`tcp dport 7666 accept comment "CoverAO"`).
 
+## El puerto del Battlemap (7667)
+
+El modo Battlemap (`coverao-battle.service`, ver [BATTLE.md](BATTLE.md)) escucha en el puerto
+**7667**. `instalar-battle.sh` lo abre y le dice al vigilante que revise los dos
+(`coverao-puerto 7666 7667`); los despliegues siguientes lo mantienen así mientras el servicio
+esté instalado. Sin el Battlemap instalado, el vigilante sigue mirando sólo el 7666.
+
 ## Que un ataque al SSH no te deje afuera
 
 La regla actual (`tcp dport 22 ct state new limit rate 15/minute burst 30 packets accept`) cuenta

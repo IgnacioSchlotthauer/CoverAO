@@ -40,6 +40,14 @@ pub const VERSION_ESTADO_NPC: u8 = 13;
 pub const ID_INTERVALOS: u8 = 238;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::Intervalos`] (D-457).
 pub const VERSION_INTERVALOS: u8 = 14;
+/// ID de [`PaqueteExtra::ModoBattle`] (D-483).
+pub const ID_MODO_BATTLE: u8 = 229;
+/// ID de [`PaqueteExtra::BattleBarra`] (D-486).
+pub const ID_BATTLE_BARRA: u8 = 228;
+/// ID de [`PaqueteExtra::BattleAviso`] (D-486).
+pub const ID_BATTLE_AVISO: u8 = 227;
+/// Versión del saludo desde la que el cliente nuevo entiende el modo Battlemap (D-483).
+pub const VERSION_BATTLE: u8 = 15;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
 pub const MAX_LOTES_CASA: usize = 300;
 /// Subastas terminadas del jugador que entran en un [`PaqueteExtra::CasaSubastas`].
@@ -500,6 +508,16 @@ pub enum PaqueteExtra {
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
     Intervalos { golpe: i16, hechizo: i16, flechas: i16, combo: i16, pociones: i16 },
+    /// D-483: este servidor es el modo Battlemap y no el mundo. Se manda en cuanto llega el
+    /// saludo (antes de la cuenta) para que el cliente cambie la creación de personajes y diga
+    /// "monedas" en vez de oro. Sin datos.
+    ModoBattle,
+    /// D-486: la barra de batalla del jugador. Al entrar y cada vez que cambia algo. Formato:
+    /// monedas (long), racha (integer), muertes y muertes recibidas (longs).
+    BattleBarra { monedas: i32, racha: i16, muertes: i32, muertes_recibidas: i32 },
+    /// D-486: alguien mató a alguien en el battle. Formato: asesino, víctima (strings),
+    /// monedas que ganó el asesino (long), motivo de los extras (string, puede ser vacío).
+    BattleAviso { asesino: String, victima: String, monedas: i32, motivo: String },
 }
 
 impl PaqueteExtra {
@@ -523,6 +541,9 @@ impl PaqueteExtra {
             PaqueteExtra::SonidoExt { .. } => ID_SONIDO_EXT,
             PaqueteExtra::EstadoNpc { .. } => ID_ESTADO_NPC,
             PaqueteExtra::Intervalos { .. } => ID_INTERVALOS,
+            PaqueteExtra::ModoBattle => ID_MODO_BATTLE,
+            PaqueteExtra::BattleBarra { .. } => ID_BATTLE_BARRA,
+            PaqueteExtra::BattleAviso { .. } => ID_BATTLE_AVISO,
         }
     }
 
@@ -543,6 +564,7 @@ impl PaqueteExtra {
             PaqueteExtra::SonidoExt { .. } => VERSION_SONIDO_EXT,
             PaqueteExtra::EstadoNpc { .. } => VERSION_ESTADO_NPC,
             PaqueteExtra::Intervalos { .. } => VERSION_INTERVALOS,
+            PaqueteExtra::ModoBattle | PaqueteExtra::BattleBarra { .. } | PaqueteExtra::BattleAviso { .. } => VERSION_BATTLE,
         }
     }
 
@@ -567,6 +589,9 @@ impl PaqueteExtra {
                 | ID_SONIDO_EXT
                 | ID_ESTADO_NPC
                 | ID_INTERVALOS
+                | ID_MODO_BATTLE
+                | ID_BATTLE_BARRA
+                | ID_BATTLE_AVISO
         )
     }
 
@@ -734,6 +759,19 @@ impl PaqueteExtra {
                 for v in [golpe, hechizo, flechas, combo, pociones] {
                     q.write_integer(*v)?;
                 }
+            }
+            PaqueteExtra::ModoBattle => {}
+            PaqueteExtra::BattleBarra { monedas, racha, muertes, muertes_recibidas } => {
+                q.write_long(*monedas)?;
+                q.write_integer(*racha)?;
+                q.write_long(*muertes)?;
+                q.write_long(*muertes_recibidas)?;
+            }
+            PaqueteExtra::BattleAviso { asesino, victima, monedas, motivo } => {
+                q.write_ascii_string(asesino)?;
+                q.write_ascii_string(victima)?;
+                q.write_long(*monedas)?;
+                q.write_ascii_string(motivo)?;
             }
             PaqueteExtra::CasaSubastas { abrir, reglas, lotes, historial } => {
                 q.write_boolean(*abrir)?;
@@ -970,6 +1008,19 @@ impl PaqueteExtra {
                 flechas: r.integer()?,
                 combo: r.integer()?,
                 pociones: r.integer()?,
+            },
+            ID_MODO_BATTLE => PaqueteExtra::ModoBattle,
+            ID_BATTLE_BARRA => PaqueteExtra::BattleBarra {
+                monedas: r.long()?,
+                racha: r.integer()?,
+                muertes: r.long()?,
+                muertes_recibidas: r.long()?,
+            },
+            ID_BATTLE_AVISO => PaqueteExtra::BattleAviso {
+                asesino: r.string()?,
+                victima: r.string()?,
+                monedas: r.long()?,
+                motivo: r.string()?,
             },
             ID_CASA_SUBASTAS => {
                 let abrir = r.boolean()?;
@@ -1658,5 +1709,34 @@ mod tests {
         assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
         assert_eq!(p.version_minima(), VERSION_INTERVALOS);
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_INTERVALOS) };
+    }
+
+    #[test]
+    fn battle_ida_y_vuelta() {
+        for p in [
+            PaqueteExtra::ModoBattle,
+            PaqueteExtra::BattleBarra { monedas: 12_345, racha: 7, muertes: 40, muertes_recibidas: 21 },
+            PaqueteExtra::BattleAviso {
+                asesino: "Ana".into(),
+                victima: "Beto".into(),
+                monedas: 24,
+                motivo: "cortó una racha de 6".into(),
+            },
+        ] {
+            let b = p.bytes();
+            assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert_eq!(p.version_minima(), VERSION_BATTLE);
+            if b.len() > 1 {
+                assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            }
+            // El cliente viejo no lo conoce.
+            assert_eq!(crate::ServerPacket::decode(&mut Reader::new(&b)).unwrap(), None);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
+        // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 20);
     }
 }

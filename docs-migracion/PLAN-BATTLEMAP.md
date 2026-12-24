@@ -533,8 +533,9 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
 
 **Fase 1 — Battle jugable: crear, pelear en el Coliseo, ganar monedas y comprar Sacro**
 
-- [ ] 1.1 Segundo proceso: `battle.toml`, `[battle]`, carpeta propia, servicio, puerto, respaldo.
-  (S) *Hecho cuando*: el battle arranca en 7667 en el VPS y el mundo no cambió.
+- [x] 1.1 Segundo proceso: `battle.toml`, `[battle]`, carpeta propia, servicio, puerto, respaldo.
+  (S) *Hecho cuando*: el battle arranca en 7667 en el VPS y el mundo no cambió. → D-482. Falta que
+  el dueño corra el comando de `server-rs/deploy/BATTLE.md` en el VPS.
 - [ ] 1.2 Entrada con la cuenta del mundo, lista propia de personajes, rechazo del cliente viejo.
   (M) *Hecho cuando*: con una cuenta del mundo se entra al battle y se ve el panel vacío.
 - [ ] 1.3 Creación al nivel máximo (atributos, vida promedio, skills, hechizos, kit, nombres).

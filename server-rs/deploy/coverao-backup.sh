@@ -15,6 +15,15 @@ done
 tar -czf "$ARCHIVO.tmp" "${partes[@]}"
 mv "$ARCHIVO.tmp" "$ARCHIVO"
 chmod 0600 "$ARCHIVO"
+# El modo Battlemap (D-482), si está instalado: personajes de batalla y registros de monedas.
+BATTLE=/var/lib/coverao-battle
+if [ -d "$BATTLE" ]; then
+  ARCHIVO="$DESTINO/coverao-battle-$(date +%Y%m%d-%H%M).tar.gz"
+  tar -czf "$ARCHIVO.tmp" -C "$BATTLE" .
+  mv "$ARCHIVO.tmp" "$ARCHIVO"
+  chmod 0600 "$ARCHIVO"
+  find /var/log/coverao-battle -name 'ao-server.log.*' -mtime +30 -delete 2>/dev/null || true
+fi
 find "$DESTINO" -name 'coverao-*.tar.gz' -mtime +"$DIAS" -delete
 # Los logs diarios de ao-server (ao-server.log.AAAA-MM-DD) se borran a los 30 días.
 find /var/log/coverao -name 'ao-server.log.*' -mtime +30 -delete

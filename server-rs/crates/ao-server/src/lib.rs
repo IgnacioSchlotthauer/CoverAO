@@ -5,6 +5,7 @@
 //! comunican con él por canales, así que el orden de procesamiento es secuencial como en el
 //! original.
 
+mod battle;
 pub mod config;
 pub mod estado;
 pub mod http;
@@ -18,9 +19,10 @@ use config::Config;
 /// Construye el mundo (fin de `Main`): carga datos, crea el `World` y spawnea los NPCs.
 pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
     let paths = DataPaths::new(&cfg.data_dir, cfg.save_dir());
+    battle::carpeta_propia(cfg)?;
     paths.seed_save_dir()?;
     let intervals = cfg.intervals.clone();
-    let data = GameData::load(&paths, &|k: &str| intervals.get(k).copied());
+    let mut data = GameData::load(&paths, &|k: &str| intervals.get(k).copied());
     for e in &data.load_errors {
         tracing::warn!("Error de carga: {e}");
     }
@@ -30,7 +32,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         data.ciudades_faccion.len()
     );
     let offset = chrono::Local::now().offset().local_minus_utc() as i64;
-    let opts = GameOptions {
+    let mut opts = GameOptions {
         master_password: cfg.compat.master_password_enabled,
         beta_packet: cfg.compat.beta_packet_enabled,
         login_estricto: cfg.compat.login_estricto,
@@ -153,10 +155,15 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         nivel_maximo_60: cfg.compat.nivel_maximo_60,
         ventaja_nivel_pct: cfg.compat.ventaja_nivel_pct,
         ventaja_nivel_tope: cfg.compat.ventaja_nivel_tope,
+        nombres_battle: cfg.compat.nombres_battle.clone(),
         mapa_duelo: cfg.compat.mapa_duelo,
         mapa_death: cfg.compat.mapa_death,
     };
+    let modo_battle = battle::preparar(cfg, &paths, &mut data, &mut opts)?;
     let mut w = World::new(paths, data, opts);
+    if let Some((opciones, datos)) = modo_battle {
+        w.battle_iniciar(opciones, datos);
+    }
     // `/RELOADSINI` vuelve a aplicar los intervalos de server.toml (D-055).
     w.gmb.ini_overrides = intervals;
     Ok(w)

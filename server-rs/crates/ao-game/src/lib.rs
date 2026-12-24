@@ -11,6 +11,7 @@ pub mod arrojadizas;
 pub mod ayuda;
 pub mod buscados;
 pub mod banco;
+pub mod battle;
 pub mod centinela;
 pub mod ciudades;
 pub mod clan;

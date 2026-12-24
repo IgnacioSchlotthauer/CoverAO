@@ -887,6 +887,8 @@ pub struct App {
     pub ya_dio_consejo: bool,
     /// Último giro pedido al servidor (`ChangeHeading`) y hasta cuándo no repetirlo.
     pub rumbo_pedido: Option<(u8, f64)>,
+    /// Modo Battlemap (C-220): se prende con `ModoBattle` y se apaga al cambiar de conexión.
+    pub battle: crate::battle::Estado,
     /// Cuadros que faltan para pasar a pantalla completa sin bordes (0 = nada pendiente).
     pub sin_bordes_en: u8,
 }
@@ -998,6 +1000,7 @@ impl App {
             cartel_mapa: None,
             ya_dio_consejo: false,
             rumbo_pedido: None,
+            battle: Default::default(),
             sin_bordes_en: 0,
         }
     }

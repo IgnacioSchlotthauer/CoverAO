@@ -20,6 +20,8 @@
 # Pasos: descomprime en una carpeta temporal, copia los datos a /opt/coverao/data, cambia el
 # binario guardando el anterior en ao-server.prev, reinicia el servicio (SIGTERM: guarda a todos)
 # y espera a que vuelva a escuchar. Si no arranca, vuelve al binario anterior y sale con error.
+# Si está instalado el Battlemap (coverao-battle.service, D-482) también lo reinicia, después del
+# mundo; si no está, no hace nada.
 # Nunca toca /etc/coverao/server.toml ni los personajes y cuentas de /var/lib/coverao.
 set -euo pipefail
 
@@ -84,18 +86,40 @@ actualizar_este_script() {
 }
 
 esperar_arranque() {
-  local desde="$1" i
+  local desde="$1" servicio="${2:-coverao}" i
   for ((i = 0; i < ESPERA_SEG; i++)); do
-    if ! systemctl is-active --quiet coverao; then
+    if ! systemctl is-active --quiet "$servicio"; then
       sleep 1
       continue
     fi
-    if journalctl -u coverao --since "$desde" --no-pager -q | grep -q 'Escuchando en'; then
+    if journalctl -u "$servicio" --since "$desde" --no-pager -q | grep -q 'Escuchando en'; then
       return 0
     fi
     sleep 1
   done
   return 1
+}
+
+# D-482: el modo Battlemap corre como segundo servicio sólo si el dueño lo instaló con
+# deploy/instalar-battle.sh. Sin instalar, el despliegue es el de siempre.
+hay_battle() {
+  [ -f /etc/systemd/system/coverao-battle.service ] && [ -f /etc/coverao/battle.toml ]
+}
+
+# Reinicia el battle con el binario nuevo. Un problema del battle avisa pero no hace fallar el
+# despliegue ni vuelve atrás el mundo, que ya está andando.
+reiniciar_battle() {
+  hay_battle || return 0
+  systemctl is-enabled --quiet coverao-battle 2>/dev/null || { echo "    coverao-battle está desactivado: no se reinicia"; return 0; }
+  echo "==> Reiniciando coverao-battle"
+  local desde
+  desde="$(date '+%Y-%m-%d %H:%M:%S')"
+  if systemctl restart coverao-battle && esperar_arranque "$desde" coverao-battle; then
+    journalctl -u coverao-battle --since "$desde" --no-pager -q | tail -n 3
+  else
+    echo "AVISO: el Battlemap no arrancó con la versión nueva (el mundo sí). Log:" >&2
+    journalctl -u coverao-battle --since "$desde" --no-pager -q | tail -n 20 >&2 || true
+  fi
 }
 
 # Vigilante del firewall: el puerto del juego se pierde cuando algo recarga las reglas de
@@ -104,21 +128,25 @@ instalar_vigilante_puerto() {
   command -v nft >/dev/null 2>&1 || return 0
   cat > /opt/coverao/bin/coverao-puerto <<'SCRIPT'
 #!/bin/sh
-PUERTO="${1:-7666}"
+[ $# -gt 0 ] || set -- 7666
 nft list chain inet production_filter input >/dev/null 2>&1 || exit 0
-nft list chain inet production_filter input | grep -q "dport $PUERTO " && exit 0
-nft add rule inet production_filter input tcp dport "$PUERTO" accept comment '"CoverAO"'
-logger -t coverao "puerto $PUERTO reabierto en inet production_filter"
+for PUERTO in "$@"; do
+  nft list chain inet production_filter input | grep -q "dport $PUERTO " && continue
+  nft add rule inet production_filter input tcp dport "$PUERTO" accept comment '"CoverAO"'
+  logger -t coverao "puerto $PUERTO reabierto en inet production_filter"
+done
 SCRIPT
   chmod 0755 /opt/coverao/bin/coverao-puerto
-  cat > /etc/systemd/system/coverao-puerto.service <<'UNIT'
+  local puertos=7666
+  hay_battle && puertos="7666 7667"
+  cat > /etc/systemd/system/coverao-puerto.service <<UNIT
 [Unit]
 Description=Reabrir el puerto de CoverAO en nftables si se perdió
 After=nftables.service
 
 [Service]
 Type=oneshot
-ExecStart=/opt/coverao/bin/coverao-puerto 7666
+ExecStart=/opt/coverao/bin/coverao-puerto $puertos
 UNIT
   cat > /etc/systemd/system/coverao-puerto.timer <<'UNIT'
 [Unit]
@@ -133,7 +161,8 @@ WantedBy=timers.target
 UNIT
   systemctl daemon-reload
   systemctl enable --now coverao-puerto.timer >/dev/null 2>&1 || true
-  /opt/coverao/bin/coverao-puerto 7666 || true
+  # shellcheck disable=SC2086
+  /opt/coverao/bin/coverao-puerto $puertos || true
 }
 instalar_vigilante_puerto || echo "AVISO: no se pudo instalar el vigilante del puerto" >&2
 
@@ -143,6 +172,7 @@ systemctl restart coverao
 if esperar_arranque "$DESDE"; then
   journalctl -u coverao --since "$DESDE" --no-pager -q | tail -n 5
   echo "$(date -Is) $VERSION ok" >> /var/log/coverao/deploys.log
+  reiniciar_battle || true
   actualizar_este_script
   echo "OK: versión $VERSION en marcha"
   exit 0

@@ -186,6 +186,9 @@ impl App {
                         .then(|| (get_time() + ms as f64 / 1000.0, paralizado_ms == 0));
                 }
             }
+            p @ (ao_protocol::PaqueteExtra::ModoBattle
+            | ao_protocol::PaqueteExtra::BattleBarra { .. }
+            | ao_protocol::PaqueteExtra::BattleAviso { .. }) => self.battle.recibir(p, get_time()),
         }
     }
 
