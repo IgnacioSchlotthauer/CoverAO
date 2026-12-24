@@ -146,6 +146,7 @@ impl World {
         };
         self.write(snd_index, &p);
         self.write_insignia(snd_index, ui);
+        self.battle_write_marca(snd_index, ui);
         Ok(())
     }
 

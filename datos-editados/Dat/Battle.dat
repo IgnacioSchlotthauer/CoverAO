@@ -4,24 +4,26 @@
 ' partir de obj.dat; el resto se edita a mano.
 
 [MAPAS]
-' Base sin PvP y arena abierta. El nombre es el que ve el jugador al entrar.
+' Base sin PvP y las dos arenas abiertas. El nombre es el que ve el jugador al entrar.
 Base=851
 BaseNombre=Base de batalla
 Coliseo=118
 ColiseoNombre=Coliseo
+Novatos=290
+NovatosNombre=Coliseo de novatos
 
 [BIENVENIDA]
 ' Lo que se lee al entrar, en vez de Motd.ini. Como ahí: texto~R~G~B~negrita~cursiva.
 L1=Bienvenido al Battle de {JUEGO}: todos al nivel máximo y con el mismo equipo de arranque.~255~255~0~1~0
 L2=Matá en el Coliseo para ganar monedas y gastalas en los intendentes de la base. Al morir no perdés nada.~0~255~255~0~0
-L3=/BATALLA: entrar al Coliseo. /BASE: volver. /GLOBAL: hablarles a todos. /GM: pedir ayuda.~255~255~255~0~0
+L3=/BATALLA: entrar al Coliseo. /BATALLA NOVATOS: el de los que recién empiezan. /BASE: volver. /RANKING: los mejores. /AYUDA: todo lo demás.~255~255~255~0~0
 
 [BASE]
 ' Dónde se aparece y los NPCs que se ponen al arrancar (número-x-y; definidos más abajo).
 X=72
 Y=71
-NumNpcs=9
-Npc1=9008-72-62
+NumNpcs=10
+Npc1=9008-70-62
 Npc2=9001-67-63
 Npc3=9002-67-68
 Npc4=9003-67-73
@@ -30,6 +32,7 @@ Npc6=9005-78-63
 Npc7=9006-78-68
 Npc8=9007-78-73
 Npc9=9009-78-77
+Npc10=9010-75-62
 
 [COLISEO]
 ' Segundos sin recibir daño al aparecer (se corta al atacar) y de fantasma antes de volver a la base.
@@ -54,6 +57,24 @@ P14=85-22
 P15=85-45
 P16=85-68
 
+[NOVATOS]
+' Igual que el Coliseo, para los que tienen poco poder de equipo: hasta PoderMaximo, en centésimas
+' (150 = 1,50). Adentro no deja ponerse nada que lo pase.
+PoderMaximo=150
+NumPuntos=12
+P1=28-31
+P2=36-45
+P3=16-56
+P4=16-72
+P5=28-88
+P6=84-86
+P7=84-64
+P8=76-46
+P9=76-26
+P10=55-63
+P11=44-20
+P12=20-20
+
 [MONEDAS]
 Base=10
 ' El que hizo al menos AsistenciaDanioPct del daño en los últimos segundos, o curó o le sacó la
@@ -70,6 +91,9 @@ Rachas=3:5,5:10,10:20,15:30,20:50
 CortarRachaDesde=5
 CortarRachaPorMuerte=2
 CortarRachaTope=40
+' Desde esta racha la cabeza tiene precio: se avisa a todos y se ve una bolsa sobre el personaje. El
+' que lo mata cobra lo de cortar la racha.
+CabezaDesde=10
 ' Matar al último que te mató.
 Venganza=5
 VenganzaMin=5
@@ -588,7 +612,7 @@ Hostile=0
 
 [NPC9008]
 Name=Guía de Batalla
-Desc=Hacé doble clic y te llevo al Coliseo: todos contra todos. No se cae nada y, si morís, volvés acá. Para salir de la pelea, escribí /BASE.
+Desc=Hacé doble clic y te llevo al Coliseo: todos contra todos, con cualquier equipo. No se cae nada y, si morís, volvés acá. Para salir de la pelea, escribí /BASE.
 NpcType=0
 Body=94
 Head=12
@@ -609,3 +633,15 @@ Movement=1
 Attackable=0
 Hostile=0
 TipoBattle=4
+
+[NPC9010]
+Name=Guía de Novatos
+Desc=¿Recién empezás? Hacé doble clic y te llevo al Coliseo de novatos: es igual que el otro, pero sólo entra el que tiene un poder de equipo de 1,50 o menos.
+NpcType=0
+Body=57
+Head=6
+Heading=3
+Movement=1
+Attackable=0
+Hostile=0
+TipoBattle=5

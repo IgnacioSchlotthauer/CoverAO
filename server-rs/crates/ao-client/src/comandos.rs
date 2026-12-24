@@ -774,7 +774,9 @@ impl App {
                     self.comando_extra(format!("RANKING {a}"));
                 }
                 // C-223: los del battle, sólo conectado al battle.
-                c if self.battle.activo && crate::battle::COMANDOS.contains(&c) => self.comando_extra(c),
+                c if self.battle.activo && crate::battle::COMANDOS.contains(&c) => {
+                    self.comando_extra(format!("{c} {a}").trim().to_string())
+                }
                 c if COMANDOS_EXTRA.contains(&c) => self.comando_extra(format!("{c} {a}").trim().to_string()),
                 "BORRARPJ" => self.aviso("Los personajes se borran desde la pantalla de la cuenta: salí con /SALIR, elegí el personaje y tocá \"Borrar\"."),
                 "RECUPERAR" => self.aviso("La contraseña se recupera desde la pantalla de entrada, con \"¿Olvidaste tu contraseña?\" y tu respuesta secreta."),

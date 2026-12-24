@@ -27,6 +27,7 @@ mapa 118 = arena  # Mapa de La Gloria
 mapa 237 = arena  # Arena
 mapa 238 = arena  # Arena
 mapa 247 = arena  # Arena
+mapa 290 = arena  # Mapa Desconocido
 mapa 745 = arena  # Arena del Caos
 mapa 750 = arena  # Arena
 mapa 751 = arena  # Arena

@@ -167,7 +167,8 @@ impl World {
                         return Ok(false);
                     }
                     "BATALLA" => {
-                        self.battle_entrar_coliseo(ui)?;
+                        let novatos = texto.to_uppercase().contains("NOVATO");
+                        self.battle_entrar_arena(ui, novatos)?;
                         return Ok(false);
                     }
                     "RANKING" => {

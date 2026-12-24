@@ -184,6 +184,11 @@ impl App {
                     p.insignia = (ejercito, nivel);
                 }
             }
+            ao_protocol::PaqueteExtra::BattleMarca { char_index, monedas } => {
+                if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
+                    p.precio = monedas;
+                }
+            }
             ao_protocol::PaqueteExtra::EstadoNpc { char_index, paralizado_ms, inmovilizado_ms } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     let ms = paralizado_ms.max(inmovilizado_ms);

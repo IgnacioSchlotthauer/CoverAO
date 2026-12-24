@@ -6267,3 +6267,30 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
 - Pruebas: `pagina_publica_del_ranking` (contenido, nombre con `<script>`, staff, claves del JSON, 404 y
   429) y tres de `ranking_web.rs`. Capturas en Chrome a 1000 y a 390 de ancho:
   `docs-migracion/battlemap/web-ranking.png` y `web-ranking-celular.png`.
+
+## D-494 — Battlemap 2.6: Coliseo de novatos y cabeza con precio
+
+- **Coliseo de novatos**: mapa 290 (el plan proponía 248 o 290; el 248 es un jardín del staff partido en
+  sectores por teletransportes). 12 puntos de aparición, todos comunicados caminando. Se entra desde la
+  base con el **Guía de Novatos** (NPC 9010), `/BATALLA NOVATOS` o el botón del menú, con 1,50 o menos de
+  poder de equipo (`[NOVATOS] PoderMaximo`, en centésimas). El aviso dice cuánto tiene el personaje.
+- Adentro no deja ponerse nada que pase del tope (`battle_equipo_de_mas`, un gancho en
+  `equipar_inv_item`): si no, se entraba con lo de tienda y se peleaba con un Sacro IV de la mochila.
+- Todo lo demás es igual que en el Coliseo: monedas, rachas, protección, 5 segundos de fantasma, vuelta a
+  la base y punto de aparición lejos de los rivales. En `Battle-Muertes.csv` el modo es `novatos`.
+- `BattleDat` pasa a tener dos `Arena` (mapa, nombre, puntos, tope de poder) en vez de campos sueltos del
+  Coliseo: lo que sigue (rankeadas) suma arenas sin tocar nada más.
+- **Cabeza con precio**: desde 10 muertes seguidas (`[MONEDAS] CabezaDesde`) se avisa a todos cuánto cobra
+  el que lo mate, que es la recompensa por cortar la racha (+2 por muerte, hasta 40). Va con
+  `PaqueteExtra::BattleMarca` (225, saludo 17) a los que lo ven y a los que llegan después; 0 saca la
+  marca. Los clientes anteriores sólo reciben el aviso por consola. Cuenta en `Cabezas`.
+- Pruebas: `coliseo_de_novatos`, `cabeza_con_precio`, `arranca_como_segundo_proceso` (que se llegue
+  caminando de un punto a todos los demás), y la ida y vuelta del paquete. Mapa con los puntos:
+  `docs-migracion/battlemap/mapa-novatos.png`.
+
+## C-225 — Bolsa de monedas sobre la cabeza con precio
+
+- `mundo.rs`: la bolsa de oro (GRH 866) y cuánto paga, sobre la cabeza del personaje marcado. No se ve en
+  invisibles ni muertos. `/BATALLA` escrito a mano ahora pasa lo que sigue (antes se perdía `NOVATOS`).
+- El mapa 290 suena con la música de arena.
+- Capturas: `docs-migracion/battlemap/cliente-novatos.png` y `cliente-cabeza-con-precio.png`.

@@ -86,6 +86,7 @@ impl World {
         let ultimo = j.mato.take().or_else(|| danos.last().map(|d| d.quien.clone()));
         let (racha_victima, aparecio) = (j.racha, j.aparecio);
         let ase = ultimo.map_or(0, |n| self.usuario_conectado(&n));
+        let precio_vic = self.battle_precio(vic);
         if self.es_gm(vic) || (ase > 0 && self.es_gm(ase)) {
             // El staff no participa: ni paga, ni cobra, ni corta rachas.
             return;
@@ -98,6 +99,9 @@ impl World {
                 j.racha = 0;
             }
             self.battle_mandar_barra(vic);
+            if precio_vic > 0 {
+                self.battle_avisar_marca(vic);
+            }
             return;
         }
         let n_ase = self.users[ase as usize].name.clone();
@@ -129,6 +133,7 @@ impl World {
                 (Dato::RachaMax, pago.racha as i64),
                 (Dato::PrimerasSangres, i64::from(m.primera_sangre && pago.paga)),
                 (Dato::RachasCortadas, i64::from(corto && pago.paga)),
+                (Dato::Cabezas, i64::from(precio_vic > 0 && pago.paga)),
             ] {
                 j.registro.sumar(hoy, d, n);
             }
@@ -183,11 +188,25 @@ impl World {
             self.battle_guardar_primera_sangre(dia);
             self.battle_anunciar(&format!("{n_ase} se llevó la primera sangre del día."));
         }
-        if pago.paga && t.rachas.iter().any(|r| r.0 == pago.racha) {
+        let precio = self.battle_precio(ase);
+        if pago.paga && pago.racha == t.cabeza_desde {
+            self.battle_anunciar(&format!(
+                "{n_ase} lleva {} muertes seguidas y su cabeza tiene precio: el que lo mate cobra {precio} monedas más.",
+                pago.racha
+            ));
+        } else if pago.paga && t.rachas.iter().any(|r| r.0 == pago.racha) {
             self.battle_anunciar(&format!("{n_ase} lleva {} muertes seguidas.", pago.racha));
         }
-        if pago.paga && racha_victima >= t.cortar_racha_desde {
+        if pago.paga && precio_vic > 0 {
+            self.battle_anunciar(&format!("{n_ase} cobró la cabeza de {n_vic}, que llevaba {racha_victima} muertes seguidas."));
+        } else if pago.paga && racha_victima >= t.cortar_racha_desde {
             self.battle_anunciar(&format!("{n_ase} le cortó una racha de {racha_victima} a {n_vic}."));
+        }
+        if precio > 0 && pago.paga {
+            self.battle_avisar_marca(ase);
+        }
+        if precio_vic > 0 && pago.cuenta {
+            self.battle_avisar_marca(vic);
         }
         let aviso = PaqueteExtra::BattleAviso { asesino: n_ase.clone(), victima: n_vic.clone(), monedas: cobro, motivo };
         for i in 1..=self.last_user {
@@ -204,11 +223,12 @@ impl World {
             format!("{};{};{};{pe:.2}", u.name, nombre_clase(u.clase as u8), nombre_raza(u.raza as u8))
         };
         let linea = format!(
-            "{};{};{};{};coliseo;{cobro};{}",
+            "{};{};{};{};{};{cobro};{}",
             self.fecha_hora(),
             ficha(self, ase, pe_asesino),
             ficha(self, vic, pe_victima),
             self.users[vic as usize].pos.map,
+            datos.arena(self.users[vic as usize].pos.map).map_or("base", |a| a.modo),
             pago.detalle()
         );
         let mut lineas = vec![linea];

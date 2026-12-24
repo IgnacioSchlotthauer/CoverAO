@@ -306,7 +306,7 @@ fn arranca_como_segundo_proceso() {
     let s = Srv::nuevo();
     let b = s.w.battle.as_ref().expect("battle prendido");
     let d = b.datos.clone();
-    assert_eq!((d.base_mapa, d.coliseo_mapa), (851, 118));
+    assert_eq!((d.base_mapa, d.coliseo.mapa, d.novatos.mapa), (851, 118, 290));
     let vivos: Vec<_> = s.w.npcs.iter().filter(|n| n.flags.npc_active).collect();
     assert_eq!(vivos.len(), d.base_npcs.len(), "sólo los NPCs de la base");
     for (num, x, y) in &d.base_npcs {
@@ -314,7 +314,7 @@ fn arranca_como_segundo_proceso() {
         assert!(i > 0, "falta el NPC {num} en {x}-{y}");
         assert_eq!(s.w.npcs[i as usize].numero, *num);
     }
-    for m in [d.base_mapa, d.coliseo_mapa] {
+    for m in [d.base_mapa, d.coliseo.mapa, d.novatos.mapa] {
         for y in 1..=100 {
             for x in 1..=100 {
                 assert_eq!(s.w.tile(m, x, y).unwrap().tile_exit.map, 0, "salida en {m} {x}-{y}");
@@ -322,11 +322,26 @@ fn arranca_como_segundo_proceso() {
         }
     }
     assert!(!s.w.map_info(d.base_mapa).unwrap().pk);
-    assert!(s.w.map_info(d.coliseo_mapa).unwrap().pk);
-    // Se puede estar parado en todos los puntos de aparición, y no quedan encerrados.
-    for (x, y) in d.puntos.iter().chain([&(d.base_x, d.base_y)]) {
-        let m = if (*x, *y) == (d.base_x, d.base_y) { d.base_mapa } else { d.coliseo_mapa };
-        assert!(s.w.legal_pos(m, *x, *y, false, true).unwrap(), "{m} {x}-{y}");
+    assert!(d.arenas().iter().all(|a| s.w.map_info(a.mapa).unwrap().pk));
+    // Se puede estar parado en todos los puntos de aparición.
+    let puntos = d.arenas().into_iter().flat_map(|a| a.puntos.iter().map(|p| (a.mapa, *p)));
+    for (m, (x, y)) in puntos.chain([(d.base_mapa, (d.base_x, d.base_y))]) {
+        assert!(s.w.legal_pos(m, x, y, false, true).unwrap(), "{m} {x}-{y}");
+    }
+    // Y en cada arena se llega caminando de uno a todos los demás.
+    for a in d.arenas() {
+        let mut visto = std::collections::HashSet::from([a.puntos[0]]);
+        let mut cola = vec![a.puntos[0]];
+        while let Some((x, y)) = cola.pop() {
+            for p in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)] {
+                if !visto.contains(&p) && s.w.legal_pos(a.mapa, p.0, p.1, false, true).unwrap() {
+                    visto.insert(p);
+                    cola.push(p);
+                }
+            }
+        }
+        assert!(a.puntos.iter().all(|p| visto.contains(p)), "hay puntos encerrados en {}", a.nombre);
+        assert!(visto.len() > 1500, "{}: {}", a.nombre, visto.len());
     }
     for c in ["Charfile", "Cuentas"] {
         assert_eq!(std::fs::read_dir(s.save.join(c)).unwrap().count(), 0, "{c} arranca vacía");
@@ -737,7 +752,7 @@ fn nombres_entre_los_dos_servidores() {
 impl Srv {
     fn mapas(&self) -> (i16, i16) {
         let d = &self.w.battle.as_ref().unwrap().datos;
-        (d.base_mapa, d.coliseo_mapa)
+        (d.base_mapa, d.coliseo.mapa)
     }
 
     /// `ui` al lado del NPC de la base número `num` y doble clic.
@@ -1593,7 +1608,7 @@ async fn dos_clientes_se_matan_en_el_coliseo() {
         // Dos puntos de aparición pegados, para que no tengan que buscarse, y golpes más seguidos.
         let b = s.w.battle.as_mut().unwrap();
         let mut d = (*b.datos).clone();
-        d.puntos = vec![(50, 40), (50, 41)];
+        d.coliseo.puntos = vec![(50, 40), (50, 41)];
         b.datos = Arc::new(d);
         s.w.data.server_ini.intervalos.intervalo_user_puede_atacar = 100;
         s.w.ticks = Box::new({
@@ -1677,6 +1692,152 @@ async fn dos_clientes_se_matan_en_el_coliseo() {
     assert_eq!(chr("ANITA.chr").get("BATTLE", "Recibidas"), "1");
     let csv = std::fs::read(save.join("logs/Battle-Muertes.csv")).unwrap();
     assert_eq!(vb6compat::encoding::decode_text_file(&csv).lines().count(), 3, "la cabecera y dos muertes");
+}
+
+// ------------------------------------------------------------------ 2.6 novatos y cabeza con precio
+
+impl Srv {
+    /// Le da a `ui` la pieza de más escalón que le sirva: `sub` 0 = cuerpo, `None` = arma.
+    fn dar_sacro(&mut self, ui: i16, sub: Option<u8>) -> i16 {
+        use ao_data::consts::obj_type as ot;
+        let datos = self.w.battle.as_ref().unwrap().datos.clone();
+        let o = datos
+            .precios
+            .keys()
+            .copied()
+            .filter(|o| {
+                let d = self.w.obj(*o).unwrap();
+                let va = match sub {
+                    Some(t) => d.obj_type == ot::OT_ARMADURA && d.sub_tipo == t && self.w.check_raza_usa_ropa(ui, *o),
+                    None => d.obj_type == ot::OT_WEAPON && d.proyectil == 0 && d.dos_manos == 0,
+                };
+                va && self.w.clase_puede_usar_item(ui, *o)
+            })
+            .max_by_key(|o| self.w.obj(*o).unwrap().min_elv)
+            .expect("hay una pieza que le sirve");
+        assert!(self.w.meter_item_en_inventario(ui, ao_data::maps::ObjSlot { obj_index: o, amount: 1 }));
+        o
+    }
+
+    fn equipar(&mut self, conn: i32, obj: i16) -> Leido {
+        let ui = self.ui(conn);
+        let i = self.w.users[ui as usize].invent.object.iter().position(|o| o.obj_index == obj).unwrap();
+        self.ms.fetch_add(2000, Ordering::SeqCst);
+        self.enviar(conn, &ClientPacket::EquipItem { item_slot: i as u8 + 1 })
+    }
+}
+
+/// El Coliseo de novatos: se entra con 1,50 o menos de poder de equipo, adentro no deja pasarse,
+/// y lo demás (monedas, muerte, volver) es igual que en el otro.
+#[test]
+fn coliseo_de_novatos() {
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, ub) = s.pj("Betito", class::MAGO);
+    let (base, coliseo) = s.mapas();
+    let novatos = s.w.battle.as_ref().unwrap().datos.novatos.mapa;
+    let (cuerpo, arma) = (s.dar_sacro(ua, Some(0)), s.dar_sacro(ua, None));
+    s.equipar(ca, cuerpo);
+    assert_eq!(s.w.battle_poder(ua), 1.0);
+
+    let l = s.comando(ca, "BATALLA NOVATOS");
+    assert!(l.dice("Entraste al Coliseo de novatos: todos contra todos. No hay nadie más"), "{l:?}");
+    assert_eq!(s.w.users[ua as usize].pos.map, novatos);
+    assert!(s.comando(ca, "BATALLA").dice("Ya estás en el Coliseo"));
+    // Adentro no se puede pasar del tope, ni con doble clic ni arrastrando a la ranura.
+    let l = s.equipar(ca, arma);
+    assert!(l.dice("Con eso pasarías de 1,50 de poder de equipo"), "{l:?}");
+    assert_ne!(s.w.users[ua as usize].invent.weapon_eqp_obj_index, arma);
+    assert_eq!(s.w.battle_poder(ua), 1.0);
+
+    // Otro aparece lejos y entra con el guía; se matan y paga como siempre.
+    let l = s.hablar(cb, 9010);
+    assert!(l.dice("Hay otro jugador peleando"), "{l:?}");
+    let (pa, pb) = (s.w.users[ua as usize].pos, s.w.users[ub as usize].pos);
+    assert_eq!(pb.map, novatos);
+    assert!((pa.x - pb.x).abs().max((pa.y - pb.y).abs()) >= 25, "{pa:?} {pb:?}");
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    s.w.users[ua as usize].flags.modo_combate = true;
+    s.matar(ca, cb);
+    // 10 × 0,9 (un punto de equipo a favor) y la primera sangre.
+    assert_eq!(s.oro(ua), 9 + 15);
+    let csv = s.registro("Battle-Muertes.csv");
+    let c: Vec<&str> = csv[1].split(';').collect();
+    assert_eq!((c[9], c[10]), (novatos.to_string().as_str(), "novatos"));
+    s.segundos(6);
+    assert_eq!((s.w.users[ub as usize].pos.map, s.w.users[ub as usize].flags.muerto), (base, 0));
+
+    // En la base se pone lo que quiera, pero así ya no entra: 2,00.
+    s.segundos(11);
+    s.comando(ca, "BASE");
+    s.equipar(ca, arma);
+    assert_eq!(s.w.users[ua as usize].invent.weapon_eqp_obj_index, arma);
+    let pe = s.w.battle_poder(ua);
+    assert!(pe > 1.5, "{pe}");
+    for _ in 0..2 {
+        let l = s.hablar(ca, 9010);
+        assert!(l.dice(&format!("Tenés {} de poder de equipo", ao_protocol::battle::centesimas((pe * 100.0).round() as i32))), "{l:?}");
+        assert_eq!(s.w.users[ua as usize].pos.map, base);
+    }
+    s.al_coliseo(ca);
+    assert_eq!(s.w.users[ua as usize].pos.map, coliseo);
+}
+
+/// Con 10 muertes seguidas la cabeza tiene precio: se avisa, se ve sobre el personaje (también el
+/// que llega después) y el que lo mata lo cobra.
+#[test]
+fn cabeza_con_precio() {
+    let marcas = |l: &Leido| -> Vec<(i16, i16)> {
+        l.extra
+            .iter()
+            .filter_map(|p| match p {
+                PaqueteExtra::BattleMarca { char_index, monedas } => Some((*char_index, *monedas)),
+                _ => None,
+            })
+            .collect()
+    };
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, ub) = s.pj("Betito", class::MAGO);
+    let (cc, uc) = s.pj("Carlito", class::GUERRERO);
+    for c in [ca, cb] {
+        s.al_coliseo(c);
+    }
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    s.jugador("Anita").racha = 8;
+    let l = s.matar_y_volver(ca, cb);
+    assert!(marcas(&l).is_empty(), "con 9 todavía no: {l:?}");
+    let l = s.matar(ca, cb);
+    let yo = s.w.users[ua as usize].ch.char_index;
+    assert_eq!(marcas(&l), [(yo, 20)]);
+    assert!(l.dice("Anita lleva 10 muertes seguidas y su cabeza tiene precio: el que lo mate cobra 20 monedas más"), "{l:?}");
+    s.segundos(6);
+
+    // El que llega después la ve; un cliente de la versión anterior no recibe el paquete.
+    let l = s.hablar(cc, 9008);
+    assert!(marcas(&l).is_empty(), "aparece lejos");
+    let p = s.w.users[ua as usize].pos;
+    for (version, ve) in [(16, false), (17, true)] {
+        s.w.warp_user_char(uc, p.map, 20, 20, false).unwrap();
+        s.leer(cc);
+        s.w.users[uc as usize].cliente_nuevo_version = version;
+        s.w.warp_user_char(uc, p.map, p.x, p.y + 1, false).unwrap();
+        let l = s.leer(cc);
+        assert!(l.p.iter().any(|p| matches!(p, ServerPacket::CharacterCreate { char_index, .. } if *char_index == yo)), "{l:?}");
+        assert_eq!(marcas(&l), if ve { vec![(yo, 20)] } else { vec![] });
+    }
+    // La mata Carlito: 10 + 20, sin marca, y le cuenta la cabeza.
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    s.w.users[uc as usize].flags.modo_combate = true;
+    let antes = s.oro(uc);
+    let l = s.matar(cc, ca);
+    assert_eq!(s.oro(uc) - antes, 30, "{l:?}");
+    assert!(l.dice("cabeza con precio, racha de 10"));
+    assert!(l.dice("Carlito cobró la cabeza de Anita, que llevaba 10 muertes seguidas"));
+    assert_eq!(marcas(&l), [(yo, 0)]);
+    assert_eq!((s.jugador("Carlito").total(Dato::Cabezas), s.jugador("Carlito").total(Dato::RachasCortadas)), (1, 1));
+    assert_eq!(s.w.battle_precio(ua), 0);
+    let _ = ub;
 }
 
 // ------------------------------------------------------------------ 1.7 tienda

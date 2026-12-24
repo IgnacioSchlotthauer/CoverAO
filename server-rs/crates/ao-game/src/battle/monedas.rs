@@ -1,5 +1,6 @@
 //! Cuánto paga cada muerte (PLAN-BATTLEMAP 4.2 y 4.4). Son cuentas puras: no miran el mundo.
 
+use super::marca::por_cortar;
 use ao_data::battle::{TablaAbuso, TablaMonedas};
 
 /// Lo que hay que saber de una muerte para pagarla.
@@ -95,8 +96,8 @@ pub fn por_muerte(t: &TablaMonedas, a: &TablaAbuso, m: &Muerte) -> Pago {
         partes.push((format!("racha de {n}"), *monedas));
     }
     if m.racha_victima >= t.cortar_racha_desde {
-        let n = (m.racha_victima * t.cortar_racha_por_muerte).min(t.cortar_racha_tope);
-        partes.push((format!("cortó una racha de {}", m.racha_victima), n));
+        let que = if m.racha_victima >= t.cabeza_desde { "cabeza con precio, racha" } else { "cortó una racha" };
+        partes.push((format!("{que} de {}", m.racha_victima), por_cortar(t, m.racha_victima)));
     }
     if m.venganza {
         partes.push(("venganza".to_string(), t.venganza));
@@ -174,6 +175,10 @@ mod tests {
         for (racha, extra) in [(4, 0), (5, 10), (6, 12), (20, 40), (50, 40)] {
             assert_eq!(total(Muerte { racha_victima: racha, ..Default::default() }), 10 + extra, "cortar {racha}");
         }
+        let (t, a) = tablas();
+        let corta = |racha| por_muerte(&t, &a, &Muerte { racha_victima: racha, ..Default::default() }).motivo();
+        assert_eq!((corta(9).as_str(), corta(10).as_str()), ("cortó una racha de 9", "cabeza con precio, racha de 10"));
+        assert_eq!([9, 10, 12, 30].map(|r| crate::battle::marca::precio(&t, r)), [0, 20, 24, 40]);
         assert_eq!(total(Muerte { venganza: true, ..Default::default() }), 15);
         assert_eq!(total(Muerte { primera_sangre: true, ..Default::default() }), 25);
         assert_eq!(total(Muerte { recien_aparecido: true, ..Default::default() }), 5);

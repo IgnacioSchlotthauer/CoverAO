@@ -1,19 +1,30 @@
-//! El Coliseo (D-486): entrar y salir, puntos de aparición, protección al aparecer, muerte sin
-//! perder nada y vuelta a la base. También el control de cada segundo que no deja a nadie fuera
-//! de los mapas del battle.
+//! El Coliseo (D-486) y el de novatos (D-494): entrar y salir, puntos de aparición, protección al
+//! aparecer, muerte sin perder nada y vuelta a la base. También el control de cada segundo que no
+//! deja a nadie fuera de los mapas del battle.
 
 use crate::send::font;
 use crate::world::World;
+use ao_data::battle::Arena;
+use ao_protocol::battle::centesimas;
 use ao_protocol::ServerPacket;
 use vb6compat::VbResult;
 
 impl World {
-    /// `/BATALLA` o doble clic en el guía: de la base al Coliseo.
-    pub(crate) fn battle_entrar_coliseo(&mut self, ui: i16) -> VbResult<()> {
+    /// `/BATALLA [NOVATOS]` o doble clic en el guía: de la base al Coliseo o al de novatos.
+    pub(crate) fn battle_entrar_arena(&mut self, ui: i16, novatos: bool) -> VbResult<()> {
         let Some(b) = &self.battle else { return Ok(()) };
         let datos = b.datos.clone();
+        let arena = if novatos { &datos.novatos } else { &datos.coliseo };
+        let poder = (self.battle_poder(ui) * 100.0).round() as i32;
+        let de_mas = arena.poder_maximo.filter(|m| poder > *m && !self.es_gm(ui)).map(|m| {
+            format!(
+                "Tenés {} de poder de equipo y al Coliseo de novatos se entra con {} o menos. Sacate algo o entrá al Coliseo.",
+                centesimas(poder),
+                centesimas(m)
+            )
+        });
         let u = &self.users[ui as usize];
-        let rechazo = if u.pos.map == datos.coliseo_mapa {
+        let rechazo = if datos.arena(u.pos.map).is_some() {
             Some("Ya estás en el Coliseo. Para volver a la base usá /BASE.")
         } else if u.flags.muerto == 1 {
             Some("¡¡Estas muerto!!")
@@ -26,21 +37,21 @@ impl World {
         } else if u.pos.map != datos.base_mapa {
             Some("Al Coliseo se entra desde la base.")
         } else {
-            None
+            de_mas.as_deref()
         };
         if let Some(m) = rechazo {
             self.write_console_msg(1, ui, m, font::INFO);
             return Ok(());
         }
-        let (x, y) = self.battle_punto_de_aparicion(ui);
+        let (x, y) = self.battle_punto_de_aparicion(ui, arena);
         self.battle_entero(ui)?;
-        self.warp_user_char(ui, datos.coliseo_mapa, x, y, true)?;
+        self.warp_user_char(ui, arena.mapa, x, y, true)?;
         let ahora = self.get_tick_count();
         if let Some(j) = self.battle_jugador(ui) {
             j.aparecio = Some(ahora);
             j.protegido = true;
         }
-        let otros = self.battle_rivales(ui).len();
+        let otros = self.battle_rivales(ui, arena.mapa).len();
         let quienes = match otros {
             0 => "No hay nadie más por ahora.".to_string(),
             1 => "Hay otro jugador peleando.".to_string(),
@@ -50,7 +61,8 @@ impl World {
             1,
             ui,
             &format!(
-                "Entraste al Coliseo: todos contra todos. {quienes} Tenés {} segundos de protección, que se cortan si atacás. Para volver, /BASE con 10 segundos sin pelear.",
+                "Entraste al {}: todos contra todos. {quienes} Tenés {} segundos de protección, que se cortan si atacás. Para volver, /BASE con 10 segundos sin pelear.",
+                arena.nombre,
                 datos.proteccion_seg
             ),
             font::GUILD,
@@ -58,10 +70,8 @@ impl World {
         Ok(())
     }
 
-    /// Los jugadores vivos del Coliseo, sin contar a `ui` ni al staff.
-    fn battle_rivales(&self, ui: i16) -> Vec<(i16, i16)> {
-        let Some(b) = &self.battle else { return Vec::new() };
-        let mapa = b.datos.coliseo_mapa;
+    /// Los jugadores vivos de esa arena, sin contar a `ui` ni al staff.
+    fn battle_rivales(&self, ui: i16, mapa: i16) -> Vec<(i16, i16)> {
         (1..=self.last_user)
             .filter(|&i| i != ui && !self.es_gm(i))
             .map(|i| &self.users[i as usize])
@@ -71,14 +81,13 @@ impl World {
     }
 
     /// El punto de aparición más lejos del rival más cercano; sin nadie, uno al azar.
-    fn battle_punto_de_aparicion(&mut self, ui: i16) -> (i16, i16) {
-        let Some(b) = &self.battle else { return (0, 0) };
-        let puntos = b.datos.puntos.clone();
-        let rivales = self.battle_rivales(ui);
+    fn battle_punto_de_aparicion(&mut self, ui: i16, arena: &Arena) -> (i16, i16) {
+        let puntos = &arena.puntos;
+        let rivales = self.battle_rivales(ui, arena.mapa);
         if rivales.is_empty() {
             return puntos[self.rng.random_number(1, puntos.len() as i32) as usize - 1];
         }
-        mas_lejano(&puntos, &rivales)
+        mas_lejano(puntos, &rivales)
     }
 
     /// Vida, maná y energía llenas y sin nada heredado: veneno, parálisis, ceguera, torpeza,
@@ -213,13 +222,14 @@ impl World {
                 continue;
             }
             let (muerto, mapa, gm) = (u.flags.muerto == 1, u.pos.map, self.es_gm(ui));
-            self.battle_contar_tiempo(ui, !muerto && mapa == datos.coliseo_mapa);
+            let en_arena = datos.arena(mapa).is_some();
+            self.battle_contar_tiempo(ui, !muerto && en_arena);
             let volver = if muerto {
                 // Sin hora anotada (no debería pasar) no se lo deja de fantasma para siempre.
                 let murio = self.battle_jugador(ui).and_then(|j| j.fantasma);
                 murio.map_or(true, |t| ahora.wrapping_sub(t) >= espera)
             } else {
-                !gm && mapa != datos.base_mapa && mapa != datos.coliseo_mapa
+                !gm && mapa != datos.base_mapa && !en_arena
             };
             if volver {
                 if let Err(e) = self.battle_volver_a_base(ui) {

@@ -24,8 +24,23 @@ pub enum TipoNpcBattle {
     Boticario,
     /// Lleva al Coliseo.
     Guia,
+    /// Lleva al Coliseo de novatos (D-494).
+    GuiaNovatos,
     /// Muestra el ranking (D-492).
     Cronista,
+}
+
+/// Un mapa de pelea siempre abierto.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Arena {
+    pub mapa: i16,
+    pub nombre: String,
+    /// Cómo figura en `Battle-Muertes.csv`.
+    pub modo: &'static str,
+    /// Puntos de aparición.
+    pub puntos: Vec<(i16, i16)>,
+    /// Poder de equipo máximo para estar ahí, en centésimas.
+    pub poder_maximo: Option<i32>,
 }
 
 /// `[MONEDAS]`: cuánto paga cada muerte (PLAN-BATTLEMAP 4.2).
@@ -45,6 +60,8 @@ pub struct TablaMonedas {
     pub cortar_racha_desde: i32,
     pub cortar_racha_por_muerte: i32,
     pub cortar_racha_tope: i32,
+    /// Muertes seguidas desde las que la cabeza tiene precio.
+    pub cabeza_desde: i32,
     pub venganza: i32,
     pub venganza_min: i32,
     /// Por cada punto de poder de equipo que la víctima tenga de más: `+pct %` con tope.
@@ -79,11 +96,11 @@ pub struct BattleDat {
     pub base_y: i16,
     /// `(número de NPC, x, y)` de la base.
     pub base_npcs: Vec<(i16, i16, i16)>,
-    pub coliseo_mapa: i16,
-    pub coliseo_nombre: String,
+    pub coliseo: Arena,
+    /// El Coliseo de los que recién empiezan (D-494).
+    pub novatos: Arena,
     pub proteccion_seg: i32,
     pub fantasma_seg: i32,
-    pub puntos: Vec<(i16, i16)>,
     pub monedas: TablaMonedas,
     pub abuso: TablaAbuso,
     /// Número de la temporada en curso.
@@ -203,15 +220,27 @@ impl BattleDat {
                 _ => Err(format!("[BASE] Npc{i}: se espera npc-x-y")),
             })
             .collect::<Result<Vec<_>, String>>()?;
-        let puntos = (1..=l.num::<usize>("COLISEO", "NumPuntos")?)
-            .map(|i| match l.xy("COLISEO", &format!("P{i}"))?.as_slice() {
-                [x, y] => Ok((*x, *y)),
-                _ => Err(format!("[COLISEO] P{i}: se espera x-y")),
+        let arena = |clave: &str, modo: &'static str| -> Result<Arena, String> {
+            let s = modo.to_uppercase();
+            let puntos = (1..=l.num::<usize>(&s, "NumPuntos")?)
+                .map(|i| match l.xy(&s, &format!("P{i}"))?.as_slice() {
+                    [x, y] => Ok((*x, *y)),
+                    _ => Err(format!("[{s}] P{i}: se espera x-y")),
+                })
+                .collect::<Result<Vec<_>, String>>()?;
+            if puntos.is_empty() {
+                return Err(format!("[{s}] no tiene puntos de aparición"));
+            }
+            Ok(Arena {
+                mapa: l.num("MAPAS", clave)?,
+                nombre: l.txt("MAPAS", &format!("{clave}Nombre"))?.to_string(),
+                modo,
+                puntos,
+                poder_maximo: None,
             })
-            .collect::<Result<Vec<_>, String>>()?;
-        if puntos.is_empty() {
-            return Err("[COLISEO] no tiene puntos de aparición".into());
-        }
+        };
+        let coliseo = arena("Coliseo", "coliseo")?;
+        let novatos = Arena { poder_maximo: Some(l.num("NOVATOS", "PoderMaximo")?), ..arena("Novatos", "novatos")? };
         let mut rachas = l
             .txt("MONEDAS", "Rachas")?
             .split(',')
@@ -234,6 +263,7 @@ impl BattleDat {
             cortar_racha_desde: m("CortarRachaDesde")?,
             cortar_racha_por_muerte: m("CortarRachaPorMuerte")?,
             cortar_racha_tope: m("CortarRachaTope")?,
+            cabeza_desde: m("CabezaDesde")?,
             venganza: m("Venganza")?,
             venganza_min: m("VenganzaMin")?,
             equipo_mas_pct: m("EquipoMasPct")?,
@@ -291,6 +321,7 @@ impl BattleDat {
                         "2" => TipoNpcBattle::Boticario,
                         "3" => TipoNpcBattle::Guia,
                         "4" => TipoNpcBattle::Cronista,
+                        "5" => TipoNpcBattle::GuiaNovatos,
                         _ => return Err(format!("[{s}] TipoBattle={v} no existe")),
                     };
                     tipos_npc.insert(n, t);
@@ -310,11 +341,10 @@ impl BattleDat {
             base_x: l.num("BASE", "X")?,
             base_y: l.num("BASE", "Y")?,
             base_npcs,
-            coliseo_mapa: l.num("MAPAS", "Coliseo")?,
-            coliseo_nombre: l.txt("MAPAS", "ColiseoNombre")?.to_string(),
+            coliseo,
+            novatos,
             proteccion_seg: l.num("COLISEO", "ProteccionSeg")?,
             fantasma_seg: l.num("COLISEO", "FantasmaSeg")?,
-            puntos,
             monedas,
             abuso,
             temporada: l.num("TEMPORADA", "Numero")?,
@@ -358,6 +388,16 @@ impl BattleDat {
         self.tipos_npc.get(&numero).copied()
     }
 
+    /// Los mapas de pelea que están siempre abiertos.
+    pub fn arenas(&self) -> [&Arena; 2] {
+        [&self.coliseo, &self.novatos]
+    }
+
+    /// La arena que es el mapa `mapa`.
+    pub fn arena(&self, mapa: i16) -> Option<&Arena> {
+        self.arenas().into_iter().find(|a| a.mapa == mapa)
+    }
+
     /// Precio de una pieza en monedas.
     pub fn precio(&self, obj: i16) -> Option<i32> {
         self.precios.get(&obj).copied()
@@ -386,7 +426,11 @@ impl BattleDat {
     /// archivos no se tocan: sólo cambia lo cargado por este proceso.
     pub fn preparar(&self, paths: &DataPaths, data: &mut GameData) -> Result<(), String> {
         let num = data.maps.len();
-        for m in [self.base_mapa, self.coliseo_mapa] {
+        let mapas = [self.base_mapa, self.coliseo.mapa, self.novatos.mapa];
+        if mapas[0] == mapas[1] || mapas[0] == mapas[2] || mapas[1] == mapas[2] {
+            return Err("los tres mapas de [MAPAS] tienen que ser distintos".into());
+        }
+        for m in mapas {
             if m < 1 || m as usize > num || !data.maps[m as usize - 1].exists {
                 return Err(format!("el mapa {m} de Battle.dat no existe"));
             }
@@ -402,7 +446,8 @@ impl BattleDat {
         }
         for (mapa, nombre, pelea) in [
             (self.base_mapa, &self.base_nombre, false),
-            (self.coliseo_mapa, &self.coliseo_nombre, true),
+            (self.coliseo.mapa, &self.coliseo.nombre, true),
+            (self.novatos.mapa, &self.novatos.nombre, true),
         ] {
             let m = &mut data.maps[mapa as usize - 1];
             m.info.name = nombre.clone();
@@ -427,7 +472,8 @@ impl BattleDat {
                 }
             }
         }
-        for (x, y) in self.puntos.iter().chain([&(self.base_x, self.base_y)]) {
+        let puntos = self.arenas().into_iter().flat_map(|a| &a.puntos);
+        for (x, y) in puntos.chain([&(self.base_x, self.base_y)]) {
             if !(1..=100).contains(x) || !(1..=100).contains(y) {
                 return Err(format!("punto de aparición {x}-{y} fuera del mapa"));
             }
@@ -450,8 +496,11 @@ mod tests {
     #[test]
     fn battle_dat_del_repo() {
         let d = BattleDat::parse(&texto()).unwrap();
-        assert_eq!((d.base_mapa, d.coliseo_mapa), (851, 118));
-        assert_eq!(d.puntos.len(), 16);
+        assert_eq!((d.base_mapa, d.coliseo.mapa, d.novatos.mapa), (851, 118, 290));
+        assert_eq!((d.coliseo.puntos.len(), d.novatos.puntos.len()), (16, 12));
+        assert_eq!((d.coliseo.poder_maximo, d.novatos.poder_maximo), (None, Some(150)));
+        assert_eq!(d.arena(290).map(|a| a.modo), Some("novatos"));
+        assert_eq!(d.arena(1), None);
         assert_eq!(d.monedas.rachas, vec![(3, 5), (5, 10), (10, 20), (15, 30), (20, 50)]);
         assert_eq!(d.abuso.misma_victima_pct, vec![100, 50, 25, 0]);
         assert_eq!(d.temporada, 1);
@@ -459,9 +508,10 @@ mod tests {
         assert_eq!(d.flecha, Some((1082, 1000)));
         assert!(d.pociones.contains(&(38, 1000)));
         assert_eq!(d.recompra_pct, 25);
-        assert_eq!(d.base_npcs.len(), 9);
+        assert_eq!(d.base_npcs.len(), 10);
         assert_eq!((d.filas_ranking, d.minimo_kd), (20, 50));
-        for t in [TipoNpcBattle::Intendente, TipoNpcBattle::Boticario, TipoNpcBattle::Guia, TipoNpcBattle::Cronista] {
+        use TipoNpcBattle as T;
+        for t in [T::Intendente, T::Boticario, T::Guia, T::GuiaNovatos, T::Cronista] {
             assert!(d.base_npcs.iter().any(|n| d.tipo_npc(n.0) == Some(t)), "{t:?}");
         }
         for (c, k) in CLASES {

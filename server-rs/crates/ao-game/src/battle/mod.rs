@@ -11,6 +11,7 @@ pub mod base;
 pub mod coliseo;
 pub mod creacion;
 pub mod cuenta;
+pub mod marca;
 pub mod monedas;
 pub mod pagos;
 pub mod permitido;
@@ -172,7 +173,7 @@ impl World {
         tracing::info!(
             "Modo Battlemap: base en el mapa {}, coliseo en el mapa {}, cuentas de {}",
             datos.base_mapa,
-            datos.coliseo_mapa,
+            datos.coliseo.mapa,
             opciones.mundo.display()
         );
         self.battle = Some(Box::new(Battle {

@@ -612,7 +612,7 @@ impl World {
 
     fn equipar_inv_item_inner(&mut self, ui: i16, slot: u8) -> VbResult<()> {
         // D-145: transformado no se cambia el equipo.
-        if self.bloquea_por_metamorfosis(ui) {
+        if self.bloquea_por_metamorfosis(ui) || self.battle_equipo_de_mas(ui, slot) {
             return Ok(());
         }
         let oi = self.users[ui as usize].invent.slot(slot as i32)?.obj_index;

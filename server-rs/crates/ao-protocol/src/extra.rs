@@ -58,6 +58,10 @@ pub const VERSION_INSIGNIA_FACCION: u8 = 16;
 pub const ID_BATTLE_RANKING: u8 = 226;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleRanking`].
 pub const VERSION_BATTLE_RANKING: u8 = 17;
+/// ID de [`PaqueteExtra::BattleMarca`] (D-494).
+pub const ID_BATTLE_MARCA: u8 = 225;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleMarca`].
+pub const VERSION_BATTLE_MARCA: u8 = 17;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -551,6 +555,9 @@ pub enum PaqueteExtra {
         filas: Vec<FilaRanking>,
         propia: Option<FilaRanking>,
     },
+    /// D-494: la cabeza de un personaje tiene precio (`monedas` que cobra el que lo mate; 0 le
+    /// saca la marca). Formato: CharIndex (integer), monedas (integer).
+    BattleMarca { char_index: i16, monedas: i16 },
 }
 
 fn escribir_fila(q: &mut ByteQueue, f: &FilaRanking) -> QResult<()> {
@@ -605,6 +612,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleAviso { .. } => ID_BATTLE_AVISO,
             PaqueteExtra::InsigniaFaccion { .. } => ID_INSIGNIA_FACCION,
             PaqueteExtra::BattleRanking { .. } => ID_BATTLE_RANKING,
+            PaqueteExtra::BattleMarca { .. } => ID_BATTLE_MARCA,
         }
     }
 
@@ -628,6 +636,7 @@ impl PaqueteExtra {
             PaqueteExtra::ModoBattle | PaqueteExtra::BattleBarra { .. } | PaqueteExtra::BattleAviso { .. } => VERSION_BATTLE,
             PaqueteExtra::InsigniaFaccion { .. } => VERSION_INSIGNIA_FACCION,
             PaqueteExtra::BattleRanking { .. } => VERSION_BATTLE_RANKING,
+            PaqueteExtra::BattleMarca { .. } => VERSION_BATTLE_MARCA,
         }
     }
 
@@ -657,6 +666,7 @@ impl PaqueteExtra {
                 | ID_BATTLE_AVISO
                 | ID_INSIGNIA_FACCION
                 | ID_BATTLE_RANKING
+                | ID_BATTLE_MARCA
         )
     }
 
@@ -842,6 +852,10 @@ impl PaqueteExtra {
                 q.write_integer(*char_index)?;
                 q.write_byte(*ejercito)?;
                 q.write_byte(*nivel)?;
+            }
+            PaqueteExtra::BattleMarca { char_index, monedas } => {
+                q.write_integer(*char_index)?;
+                q.write_integer(*monedas)?;
             }
             PaqueteExtra::BattleRanking { tabla, periodo, clase, temporada, minimo, filas, propia } => {
                 q.write_byte(*tabla)?;
@@ -1111,6 +1125,7 @@ impl PaqueteExtra {
             ID_INSIGNIA_FACCION => {
                 PaqueteExtra::InsigniaFaccion { char_index: r.integer()?, ejercito: r.byte()?, nivel: r.byte()? }
             }
+            ID_BATTLE_MARCA => PaqueteExtra::BattleMarca { char_index: r.integer()?, monedas: r.integer()? },
             ID_BATTLE_RANKING => {
                 let (tabla, periodo, clase) = (r.byte()?, r.byte()?, r.byte()?);
                 let (temporada, minimo) = (r.integer()?, r.integer()?);
@@ -1837,7 +1852,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 22);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 23);
     }
 
     #[test]
@@ -1852,6 +1867,18 @@ mod tests {
         assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
         assert_eq!(p.version_minima(), VERSION_INSIGNIA_FACCION);
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_INSIGNIA_FACCION) };
+    }
+
+    #[test]
+    fn marca_ida_y_vuelta() {
+        let p = PaqueteExtra::BattleMarca { char_index: 513, monedas: 24 };
+        let b = p.bytes();
+        assert_eq!((b[0], b.len()), (ID_BATTLE_MARCA, 5));
+        assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+        assert_eq!(PaqueteExtra::decode(&mut Reader::new(&b)).unwrap(), Some(p.clone()));
+        assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+        assert_eq!(p.version_minima(), VERSION_BATTLE_MARCA);
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_MARCA) };
     }
 
     #[test]

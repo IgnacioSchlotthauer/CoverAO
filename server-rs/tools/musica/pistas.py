@@ -43,9 +43,9 @@ def ciudades():
 
 
 def battle():
-    """La base y el Coliseo del Battlemap (en el mundo no se llega a esos mapas)."""
+    """La base y los dos Coliseos del Battlemap (en el mundo no se llega a esos mapas)."""
     t = open(os.path.join(RAIZ, 'datos-editados/Dat/Battle.dat'), encoding='cp1252').read()
-    return {int(re.search(rf'^{k}=(\d+)', t, re.M).group(1)): p for k, p in (('Base', 'fuerte'), ('Coliseo', 'arena'))}
+    return {int(re.search(rf'^{k}=(\d+)', t, re.M).group(1)): p for k, p in (('Base', 'fuerte'), ('Coliseo', 'arena'), ('Novatos', 'arena'))}
 
 
 def pista(num, nombre, zona, terreno, ciudad):

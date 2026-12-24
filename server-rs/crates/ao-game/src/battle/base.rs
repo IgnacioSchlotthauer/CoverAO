@@ -73,7 +73,7 @@ impl World {
         self.write_console_msg(
             1,
             ui,
-            "Estás en la base del Battle. Hablá con el Guía de Batalla (doble clic) para entrar al Coliseo.",
+            "Estás en la base del Battle. Hablá con el Guía de Batalla (doble clic) para entrar al Coliseo o, si recién empezás, con el Guía de Novatos.",
             font::GUILD,
         );
         self.battle_mandar_barra(ui);
@@ -97,7 +97,9 @@ impl World {
         } else if distancia(npos, u.pos) > 3 {
             self.write_console_msg(1, ui, "Estás demasiado lejos.", font::INFO);
         } else if tipo == TipoNpcBattle::Guia {
-            self.battle_entrar_coliseo(ui)?;
+            self.battle_entrar_arena(ui, false)?;
+        } else if tipo == TipoNpcBattle::GuiaNovatos {
+            self.battle_entrar_arena(ui, true)?;
         } else if tipo == TipoNpcBattle::Cronista {
             self.battle_ranking(ui, "");
         } else if self.battle_reponer(ui) {

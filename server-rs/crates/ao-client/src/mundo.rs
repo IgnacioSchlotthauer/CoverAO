@@ -106,6 +106,8 @@ pub struct Personaje {
     /// D-465: insignia de los rangos 9 y 10 de facción: ejército (1 Armada, 2 Milicia, 3 Caos)
     /// y nivel (1 aura, 2 también brillo en el nombre). Ver [`insignia_aura`].
     pub insignia: (u8, u8),
+    /// D-494: lo que cobra el que lo mate ("cabeza con precio" del battle); 0 sin marca.
+    pub precio: i16,
 }
 
 /// Un texto a dibujar encima del mundo (nombres, diálogos), en píxeles de la vista.
@@ -600,6 +602,7 @@ impl Mundo {
         p.y = y;
         p.muerto = cabeza == CABEZA_FANTASMA;
         p.insignia = (0, 0);
+        p.precio = 0;
         if let Some(c) = color_faccion(p.privilegios) {
             p.color_nombre = Some(c);
         }
@@ -1226,6 +1229,26 @@ impl Mundo {
             }
         }
 
+        // C-225: la cabeza con precio del battle: una bolsa de monedas que late y cuánto paga.
+        if p.precio > 0 && !p.invisible && !p.muerto {
+            let late = (get_time() * 3.0).sin() as f32;
+            let lado = 22.0 + late;
+            let arriba = if p.paralisis_hasta.is_some() { 26.0 } else { 10.0 };
+            let t = format!("+{}", p.precio);
+            let (cx, cy) = (x + 16.0 - 12.0, y - hy.abs().max(8.0) - arriba);
+            r.dibujar_grh_escalado(GRH_BOLSA, 0, cx - lado / 2.0, cy - lado / 2.0, lado, lado, WHITE, 0.0);
+            self.textos.push(TextoMundo {
+                texto: t,
+                x: cx + 13.0,
+                y: cy - 7.0,
+                color: Color::from_rgba(255, 215, 80, 255),
+                centrado: false,
+                negrita: true,
+                tam: 13.0,
+                tanda: 0,
+            });
+        }
+
         // D-454: cuánto le queda de parálisis o inmovilización.
         if let Some((hasta, inmo)) = p.paralisis_hasta {
             let resta = hasta - get_time();
@@ -1471,6 +1494,9 @@ fn rgb_hex(c: u32) -> Color {
         255,
     )
 }
+
+/// C-225: el "Gran Saco de Oro" (objeto 607), la marca de la cabeza con precio.
+const GRH_BOLSA: i32 = 866;
 
 /// D-465: gráfico y color del aura de la insignia de facción, con un latido suave.
 pub fn insignia_aura((ejercito, nivel): (u8, u8), t: f64) -> Option<(i32, Color)> {
