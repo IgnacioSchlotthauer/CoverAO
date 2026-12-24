@@ -6213,3 +6213,37 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
 - Sacar el veneno cuenta igual que curar para la asistencia.
 - Pruebas: 4 de `stats.rs`, `estadisticas_por_periodo`, y curación y gasto en `asistencias` y
   `comprar_y_recomprar`.
+
+## D-492 — Battlemap 2.2: ranking en memoria y `/RANKING`
+
+- `ao-game/src/battle/ranking.rs`. Al arrancar se leen los personajes de las cuentas del battle y desde
+  ahí la tabla vive en memoria: cada muerte, curación o cambio de equipo actualiza la ficha del que
+  corresponde. No hay archivo de ranking que se pueda desarmar.
+- Cinco tablas: más muertes (hoy, semana, temporada, total), mejor K/D (semana, temporada; con un
+  mínimo de muertes), racha más larga y más curación (semana, temporada) y más monedas (semana).
+  Muertes y K/D se filtran por clase. Empates: menos veces muerto y después el nombre.
+- Cuántas filas y el mínimo del K/D, en `[RANKING]` de `Battle.dat` (20 y 50). El plan pedía 50 filas en
+  la página y 20 en el juego: la página las arma aparte (D-493).
+- El staff no aparece. Un personaje borrado sale en el momento.
+- `/RANKING [tabla] [período] [clase]`: contesta `PaqueteExtra::BattleRanking` (226, saludo 17), con la
+  fila propia aunque no entre. Se pide con el comando y no con un paquete nuevo, como decía el plan
+  (`BattlePedirRanking`): es lo mismo y no hace falta otro número. A un cliente de la fase 1 le van los
+  cinco primeros por consola.
+- **Cronista** (NPC 9009, tipo de battle 4): doble clic en la base y muestra el ranking.
+- `/INFO nombre` en el battle da las estadísticas del personaje, esté conectado o no: total, temporada,
+  semana, K/D, KDA, racha, a qué clases mató más y cuáles lo mataron más. Nada de cuenta ni conexión.
+- Pruebas: `ranking_en_el_juego`, `ranking_con_un_cliente_de_antes`, `lo_que_se_pide` e ida y vuelta del
+  paquete.
+
+## C-224 — Ventana de Ranking y menú del battle
+
+- `ao-client/src/ranking.rs`: solapa por tabla, los períodos que tiene cada una, lista de clases, las 20
+  filas (con la propia marcada), la fila propia fija abajo y por qué no entrás si no entraste. Se
+  vuelve a pedir sola cada 15 segundos. Se abre con `/RANKING`, con el botón del menú o con el Cronista;
+  `/RANKING kd mago` abre directo esa tabla.
+- El menú clásico tiene su versión para el battle (`menu-battle.jpg`, hecha con el mismo
+  `menu_familiar.py`): Grupo, Estadísticas, Ranking, Guía, Coliseo, Novatos, Base y Opciones. Clanes,
+  Quests, Torneos y Familiar no existen ahí. En la interfaz nueva, los mismos atajos en el lugar de
+  esos botones.
+- Capturas: `docs-migracion/battlemap/cliente-ranking.png`, `cliente-ranking-clases.png` y
+  `cliente-menu.png`, con personajes de prueba.

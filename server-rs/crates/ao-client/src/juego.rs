@@ -194,6 +194,7 @@ impl App {
             p @ (ao_protocol::PaqueteExtra::ModoBattle
             | ao_protocol::PaqueteExtra::BattleBarra { .. }
             | ao_protocol::PaqueteExtra::BattleAviso { .. }) => self.battle.recibir(p, get_time()),
+            p @ ao_protocol::PaqueteExtra::BattleRanking { .. } => self.recibir_ranking(p),
         }
     }
 

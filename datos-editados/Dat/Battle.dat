@@ -20,7 +20,7 @@ L3=/BATALLA: entrar al Coliseo. /BASE: volver. /GLOBAL: hablarles a todos. /GM: 
 ' Dónde se aparece y los NPCs que se ponen al arrancar (número-x-y; definidos más abajo).
 X=72
 Y=71
-NumNpcs=8
+NumNpcs=9
 Npc1=9008-72-62
 Npc2=9001-67-63
 Npc3=9002-67-68
@@ -29,6 +29,7 @@ Npc5=9004-67-77
 Npc6=9005-78-63
 Npc7=9006-78-68
 Npc8=9007-78-73
+Npc9=9009-78-77
 
 [COLISEO]
 ' Segundos sin recibir daño al aparecer (se corta al atacar) y de fantasma antes de volver a la base.
@@ -94,6 +95,11 @@ HoraReinicio=6
 ' Subir el número empieza una temporada nueva: las estadísticas y las tablas de la temporada
 ' arrancan de cero (las anteriores quedan guardadas en cada personaje).
 Numero=1
+
+[RANKING]
+' Cuántos se ven de cada tabla (hasta 50) y las muertes que hacen falta en el período para la de K/D.
+Filas=20
+MinimoKD=50
 
 [ESCALONES]
 ' Nivel mínimo del objeto fabricado desde el que vale cada escalón del poder de equipo.
@@ -592,3 +598,14 @@ Attackable=0
 Hostile=0
 TipoBattle=3
 
+[NPC9009]
+Name=Cronista
+Desc=Anoto cada muerte del Coliseo. Hacé doble clic y te muestro el ranking.
+NpcType=0
+Body=130
+Head=11
+Heading=3
+Movement=1
+Attackable=0
+Hostile=0
+TipoBattle=4

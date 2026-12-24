@@ -24,6 +24,8 @@ pub enum TipoNpcBattle {
     Boticario,
     /// Lleva al Coliseo.
     Guia,
+    /// Muestra el ranking (D-492).
+    Cronista,
 }
 
 /// `[MONEDAS]`: cuánto paga cada muerte (PLAN-BATTLEMAP 4.2).
@@ -86,6 +88,10 @@ pub struct BattleDat {
     pub abuso: TablaAbuso,
     /// Número de la temporada en curso.
     pub temporada: i32,
+    /// Cuántos personajes se ven de cada tabla del ranking.
+    pub filas_ranking: usize,
+    /// Muertes en el período para entrar en la tabla de K/D.
+    pub minimo_kd: i32,
     /// Nivel mínimo del objeto desde el que un fabricado es de escalón 1, 2, 3 y 4.
     pub escalones: [i32; 4],
     /// `(objeto, tope)` que repone el boticario.
@@ -284,6 +290,7 @@ impl BattleDat {
                         "1" => TipoNpcBattle::Intendente,
                         "2" => TipoNpcBattle::Boticario,
                         "3" => TipoNpcBattle::Guia,
+                        "4" => TipoNpcBattle::Cronista,
                         _ => return Err(format!("[{s}] TipoBattle={v} no existe")),
                     };
                     tipos_npc.insert(n, t);
@@ -311,6 +318,8 @@ impl BattleDat {
             monedas,
             abuso,
             temporada: l.num("TEMPORADA", "Numero")?,
+            filas_ranking: l.num("RANKING", "Filas")?,
+            minimo_kd: l.num("RANKING", "MinimoKD")?,
             escalones,
             pociones,
             flecha,
@@ -450,8 +459,9 @@ mod tests {
         assert_eq!(d.flecha, Some((1082, 1000)));
         assert!(d.pociones.contains(&(38, 1000)));
         assert_eq!(d.recompra_pct, 25);
-        assert_eq!(d.base_npcs.len(), 8);
-        for t in [TipoNpcBattle::Intendente, TipoNpcBattle::Boticario, TipoNpcBattle::Guia] {
+        assert_eq!(d.base_npcs.len(), 9);
+        assert_eq!((d.filas_ranking, d.minimo_kd), (20, 50));
+        for t in [TipoNpcBattle::Intendente, TipoNpcBattle::Boticario, TipoNpcBattle::Guia, TipoNpcBattle::Cronista] {
             assert!(d.base_npcs.iter().any(|n| d.tipo_npc(n.0) == Some(t)), "{t:?}");
         }
         for (c, k) in CLASES {

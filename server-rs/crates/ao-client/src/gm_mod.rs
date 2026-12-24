@@ -498,7 +498,7 @@ impl App {
     }
 
     /// Caja de un desplegable cerrado: el valor y la flecha. Devuelve `true` al hacer clic.
-    fn gm_combo(&mut self, caja: R, texto: &str, abierto: bool) -> bool {
+    pub(crate) fn gm_combo(&mut self, caja: R, texto: &str, abierto: bool) -> bool {
         let hover = caja.contiene(self.ui.mouse);
         self.ui.rect(caja, Color::new(0.0, 0.0, 0.0, if hover { 0.70 } else { 0.55 }));
         self.ui.borde(caja, if abierto || hover { O_DORADO } else { O_DORADO_OSC });

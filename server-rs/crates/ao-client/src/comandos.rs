@@ -767,6 +767,12 @@ impl App {
                     self.v.confirmar = Some(("¿Seguro que querés divorciarte? No se puede deshacer.".into(), AlConfirmar::Extra("DIVORCIO".into())));
                 }
                 c if crate::quests::COMANDOS.contains(&c) => self.comando_extra(format!("{c} {a}").trim().to_string()),
+                // C-224: sin nada abre la ventana; con algo ("/RANKING kd mago"), esa tabla.
+                "RANKING" if self.battle.activo && !hay => self.abrir_ranking(),
+                "RANKING" if self.battle.activo => {
+                    self.v.ranking = None;
+                    self.comando_extra(format!("RANKING {a}"));
+                }
                 // C-223: los del battle, sólo conectado al battle.
                 c if self.battle.activo && crate::battle::COMANDOS.contains(&c) => self.comando_extra(c),
                 c if COMANDOS_EXTRA.contains(&c) => self.comando_extra(format!("{c} {a}").trim().to_string()),
@@ -948,6 +954,7 @@ impl App {
             "AMIGOS" => self.abrir_amigos(),
             "FAMILIAR" => self.abrir_familiar(),
             "GUIA" => self.abrir_guia(),
+            "RANKING" => crate::ranking::demo(self, "0"),
             "MAPA" => self.v.mapa = true,
             "MAPALOCAL" => self.v.mapa_local = true,
             "MACRO" => self.abrir_macro(0),
@@ -975,7 +982,7 @@ impl App {
             }
             "NOCHE" => self.mundo.noche = !self.mundo.noche,
             "MONTAR" => self.user.montando = !self.user.montando,
-            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, COMERCIONPC, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO, PETICION, BOVEDA, ESTADISTICAS, PARTY, FORO, CORREO, PANELGM, MOTD, PREGUNTA, CONFIRMAR, CANTIDAD, OPCIONES, SALIR, AMIGOS, FAMILIAR, MAPA, MAPALOCAL, MACRO, MENSAJES, CONSEJO, SOLICITUD, MENSAJE, CARTEL, MENUCHAT, QUESTS, OFICIO, NOCHE o MONTAR."),
+            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, COMERCIONPC, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO, PETICION, BOVEDA, ESTADISTICAS, PARTY, FORO, CORREO, PANELGM, MOTD, PREGUNTA, CONFIRMAR, CANTIDAD, OPCIONES, SALIR, AMIGOS, FAMILIAR, RANKING, MAPA, MAPALOCAL, MACRO, MENSAJES, CONSEJO, SOLICITUD, MENSAJE, CARTEL, MENUCHAT, QUESTS, OFICIO, NOCHE o MONTAR."),
         }
     }
 }

@@ -1388,8 +1388,30 @@ impl App {
                     self.abrir_amigos();
                 }
             }
+            // C-224: en el battle, los lugares de Clanes, Torneo, Misiones y Familiar son para
+            // lo suyo.
+            if self.battle.activo && [1, 3, 4].contains(&i) {
+                a.w = 57.0;
+                let b = r(bx + 61.0, a.y, 57.0, 22.0);
+                let (t2, ayuda, cmd) = match i {
+                    1 => ("Novatos", "Pelear en el Coliseo de novatos (/BATALLA NOVATOS)", "BATALLA NOVATOS"),
+                    3 => ("Coliseo", "Ir a pelear al Coliseo (/BATALLA)", "BATALLA"),
+                    _ => ("Base", "Volver a la base (/BASE)", "BASE"),
+                };
+                self.ui.ayuda_si(b, ayuda);
+                if self.ui.boton(b, t2) {
+                    self.comando_extra(cmd);
+                }
+                if i == 1 {
+                    self.ui.ayuda_si(a, "Los mejores por muertes, K/D, racha, curación y monedas (/RANKING)");
+                    if self.ui.boton(a, "Ranking") {
+                        self.abrir_ranking();
+                    }
+                    continue;
+                }
+            }
             // D-191 / D-195: Clanes y Torneo, Mapa y Misiones comparten la fila.
-            if i == 1 || i == 3 {
+            if !self.battle.activo && (i == 1 || i == 3) {
                 a.w = 57.0;
                 let b = r(bx + 61.0, a.y, 57.0, 22.0);
                 let (t2, ayuda, cmd) = if i == 1 {
@@ -1411,7 +1433,7 @@ impl App {
                 }
             }
             // C-197: Opciones y Familiar comparten la fila.
-            if i == 4 {
+            if !self.battle.activo && i == 4 {
                 a.w = 57.0;
                 let b = r(bx + 61.0, a.y, 57.0, 22.0);
                 self.ui.ayuda_si(
@@ -1426,7 +1448,12 @@ impl App {
             if i == 5 {
                 a.w = 57.0;
                 let b = r(bx + 61.0, a.y, 57.0, 22.0);
-                self.ui.ayuda_si(b, "Guía de mi clase: qué equipo y hechizos comprar en cada nivel, dónde y a qué precio");
+                let ayuda = if self.battle.activo {
+                    "Guía del Battle: cómo se juega y qué equipo puede comprar tu clase"
+                } else {
+                    "Guía de mi clase: qué equipo y hechizos comprar en cada nivel, dónde y a qué precio"
+                };
+                self.ui.ayuda_si(b, ayuda);
                 if self.ui.boton(b, "Guía") {
                     self.abrir_guia();
                 }

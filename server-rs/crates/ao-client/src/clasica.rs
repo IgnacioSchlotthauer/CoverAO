@@ -40,6 +40,11 @@ pub enum BotonMenu {
     Quests,
     Torneos,
     Opciones,
+    /// C-224: los del battle.
+    Ranking,
+    Coliseo,
+    Novatos,
+    Base,
 }
 pub const BOTONES_MENU: [BotonMenu; 8] = [
     BotonMenu::Grupo,
@@ -49,6 +54,17 @@ pub const BOTONES_MENU: [BotonMenu; 8] = [
     BotonMenu::Clanes,
     BotonMenu::Quests,
     BotonMenu::Torneos,
+    BotonMenu::Opciones,
+];
+/// C-224: los de `menu-battle.jpg`, en las mismas filas.
+pub const BOTONES_MENU_BATTLE: [BotonMenu; 8] = [
+    BotonMenu::Grupo,
+    BotonMenu::Estadisticas,
+    BotonMenu::Ranking,
+    BotonMenu::Guia,
+    BotonMenu::Coliseo,
+    BotonMenu::Novatos,
+    BotonMenu::Base,
     BotonMenu::Opciones,
 ];
 /// Arriba de cada botón de la pestaña Menú (28 de alto): las filas de `menu.jpg`, 29 píxeles
@@ -553,6 +569,7 @@ impl App {
         let img = match self.pestana_inv {
             0 => "Inventory.jpg",
             1 => "hechizos.jpg",
+            _ if self.battle.activo => "menu-battle.jpg",
             _ => "Menu.jpg",
         };
         self.imagen_interfaz(img, PANEL);
@@ -879,7 +896,7 @@ impl App {
                 self.ui.borde(b, Color::new(1.0, 0.85, 0.5, 0.7));
             }
             if self.boton_fondo(b) {
-                match BOTONES_MENU[i] {
+                match if self.battle.activo { BOTONES_MENU_BATTLE[i] } else { BOTONES_MENU[i] } {
                     BotonMenu::Grupo => self.v.party = !self.v.party,
                     BotonMenu::Estadisticas => {
                         self.enviar(C::RequestEstadisticas);
@@ -898,6 +915,10 @@ impl App {
                     BotonMenu::Quests => self.comando_extra("QUEST"),
                     BotonMenu::Torneos => self.comando_extra("TORNEO"),
                     BotonMenu::Opciones => self.abrir_opciones(),
+                    BotonMenu::Ranking => self.abrir_ranking(),
+                    BotonMenu::Coliseo => self.comando_extra("BATALLA"),
+                    BotonMenu::Novatos => self.comando_extra("BATALLA NOVATOS"),
+                    BotonMenu::Base => self.comando_extra("BASE"),
                 }
             }
         }

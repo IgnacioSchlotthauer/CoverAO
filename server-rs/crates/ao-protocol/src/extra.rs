@@ -11,6 +11,7 @@
 //! conexión que saludó como cliente nuevo; de cualquier otra, el ID es desconocido y se corta
 //! como hace el VB6 con un `ClientPacketID` que no existe (el último es 247).
 
+use crate::battle::FilaRanking;
 use crate::bytequeue::{ByteQueue, QResult, Reader};
 
 /// ID de [`PaqueteExtra::PosicionesParty`].
@@ -53,6 +54,12 @@ pub const ID_INSIGNIA_FACCION: u8 = 237;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::InsigniaFaccion`]
 /// (D-465). La 15 es la del Battlemap.
 pub const VERSION_INSIGNIA_FACCION: u8 = 16;
+/// ID de [`PaqueteExtra::BattleRanking`] (D-492).
+pub const ID_BATTLE_RANKING: u8 = 226;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleRanking`].
+pub const VERSION_BATTLE_RANKING: u8 = 17;
+/// Filas que entran en un [`PaqueteExtra::BattleRanking`].
+pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
 pub const MAX_LOTES_CASA: usize = 300;
 /// Subastas terminadas del jugador que entran en un [`PaqueteExtra::CasaSubastas`].
@@ -528,6 +535,48 @@ pub enum PaqueteExtra {
     /// (rango 10). Al verlo aparecer y cuando cambia. Formato: char index (integer), ejército,
     /// nivel (bytes).
     InsigniaFaccion { char_index: i16, ejercito: u8, nivel: u8 },
+    /// D-492: una tabla del ranking del battle, que abre (o actualiza) la ventana de Ranking.
+    /// `tabla` y `periodo` son de [`crate::battle`]; `clase` 0 = todas. `minimo`: muertes que
+    /// hacen falta para entrar en la tabla (0 = ninguna). `propia`: la del que la pide, aunque no
+    /// esté entre las primeras ([`FilaRanking::puesto`] 0 si no entra). Formato: tabla, período,
+    /// clase (bytes), temporada, mínimo (integers), cantidad (byte) y las filas; hay propia
+    /// (boolean) y la fila. Fila: puesto (integer), nombre (string), clase, raza (bytes), poder
+    /// de equipo (integer), valor, muertes, recibidas y asistencias (longs).
+    BattleRanking {
+        tabla: u8,
+        periodo: u8,
+        clase: u8,
+        temporada: i16,
+        minimo: i16,
+        filas: Vec<FilaRanking>,
+        propia: Option<FilaRanking>,
+    },
+}
+
+fn escribir_fila(q: &mut ByteQueue, f: &FilaRanking) -> QResult<()> {
+    q.write_integer(f.puesto as i16)?;
+    q.write_ascii_string(&f.nombre)?;
+    q.write_byte(f.clase)?;
+    q.write_byte(f.raza)?;
+    q.write_integer(f.pe as i16)?;
+    for v in [f.valor, f.muertes, f.recibidas, f.asistencias] {
+        q.write_long(v)?;
+    }
+    Ok(())
+}
+
+fn leer_fila(r: &mut Reader<'_>) -> QResult<FilaRanking> {
+    Ok(FilaRanking {
+        puesto: r.integer()? as u16,
+        nombre: r.string()?,
+        clase: r.byte()?,
+        raza: r.byte()?,
+        pe: r.integer()? as u16,
+        valor: r.long()?,
+        muertes: r.long()?,
+        recibidas: r.long()?,
+        asistencias: r.long()?,
+    })
 }
 
 impl PaqueteExtra {
@@ -555,6 +604,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleBarra { .. } => ID_BATTLE_BARRA,
             PaqueteExtra::BattleAviso { .. } => ID_BATTLE_AVISO,
             PaqueteExtra::InsigniaFaccion { .. } => ID_INSIGNIA_FACCION,
+            PaqueteExtra::BattleRanking { .. } => ID_BATTLE_RANKING,
         }
     }
 
@@ -577,6 +627,7 @@ impl PaqueteExtra {
             PaqueteExtra::Intervalos { .. } => VERSION_INTERVALOS,
             PaqueteExtra::ModoBattle | PaqueteExtra::BattleBarra { .. } | PaqueteExtra::BattleAviso { .. } => VERSION_BATTLE,
             PaqueteExtra::InsigniaFaccion { .. } => VERSION_INSIGNIA_FACCION,
+            PaqueteExtra::BattleRanking { .. } => VERSION_BATTLE_RANKING,
         }
     }
 
@@ -605,6 +656,7 @@ impl PaqueteExtra {
                 | ID_BATTLE_BARRA
                 | ID_BATTLE_AVISO
                 | ID_INSIGNIA_FACCION
+                | ID_BATTLE_RANKING
         )
     }
 
@@ -790,6 +842,22 @@ impl PaqueteExtra {
                 q.write_integer(*char_index)?;
                 q.write_byte(*ejercito)?;
                 q.write_byte(*nivel)?;
+            }
+            PaqueteExtra::BattleRanking { tabla, periodo, clase, temporada, minimo, filas, propia } => {
+                q.write_byte(*tabla)?;
+                q.write_byte(*periodo)?;
+                q.write_byte(*clase)?;
+                q.write_integer(*temporada)?;
+                q.write_integer(*minimo)?;
+                let filas = &filas[..filas.len().min(MAX_FILAS_RANKING)];
+                q.write_byte(filas.len() as u8)?;
+                for f in filas {
+                    escribir_fila(q, f)?;
+                }
+                q.write_boolean(propia.is_some())?;
+                if let Some(f) = propia {
+                    escribir_fila(q, f)?;
+                }
             }
             PaqueteExtra::CasaSubastas { abrir, reglas, lotes, historial } => {
                 q.write_boolean(*abrir)?;
@@ -1042,6 +1110,17 @@ impl PaqueteExtra {
             },
             ID_INSIGNIA_FACCION => {
                 PaqueteExtra::InsigniaFaccion { char_index: r.integer()?, ejercito: r.byte()?, nivel: r.byte()? }
+            }
+            ID_BATTLE_RANKING => {
+                let (tabla, periodo, clase) = (r.byte()?, r.byte()?, r.byte()?);
+                let (temporada, minimo) = (r.integer()?, r.integer()?);
+                let n = r.byte()? as usize;
+                let mut filas = Vec::with_capacity(n.min(MAX_FILAS_RANKING));
+                for _ in 0..n {
+                    filas.push(leer_fila(r)?);
+                }
+                let propia = if r.boolean()? { Some(leer_fila(r)?) } else { None };
+                PaqueteExtra::BattleRanking { tabla, periodo, clase, temporada, minimo, filas, propia }
             }
             ID_CASA_SUBASTAS => {
                 let abrir = r.boolean()?;
@@ -1758,7 +1837,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 21);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 22);
     }
 
     #[test]
@@ -1773,5 +1852,46 @@ mod tests {
         assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
         assert_eq!(p.version_minima(), VERSION_INSIGNIA_FACCION);
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_INSIGNIA_FACCION) };
+    }
+
+    #[test]
+    fn ranking_ida_y_vuelta() {
+        let fila = |puesto: u16| FilaRanking {
+            puesto,
+            nombre: "Anita".into(),
+            clase: 3,
+            raza: 1,
+            pe: 125,
+            valor: 233,
+            muertes: 70,
+            recibidas: 30,
+            asistencias: 12,
+        };
+        let de = |filas: Vec<FilaRanking>, propia| PaqueteExtra::BattleRanking {
+            tabla: 1,
+            periodo: 2,
+            clase: 3,
+            temporada: 1,
+            minimo: 50,
+            filas,
+            propia,
+        };
+        for p in [de(vec![], None), de(vec![fila(1), fila(2)], Some(fila(40_000)))] {
+            let b = p.bytes();
+            assert_eq!(b[0], ID_BATTLE_RANKING);
+            assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            assert_eq!(p.version_minima(), VERSION_BATTLE_RANKING);
+        }
+        // Con más filas de las que entran, se recorta y se sigue leyendo bien.
+        let b = de((1..=60).map(fila).collect(), None).bytes();
+        match PaqueteExtra::decode(&mut Reader::new(&b)).unwrap() {
+            Some(PaqueteExtra::BattleRanking { filas, .. }) => assert_eq!(filas.len(), MAX_FILAS_RANKING),
+            otro => panic!("{otro:?}"),
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_RANKING) };
     }
 }

@@ -4,6 +4,7 @@
 use super::Jugador;
 use crate::clan::date_serial;
 use crate::world::World;
+use ao_protocol::battle::Periodo;
 use std::collections::BTreeMap;
 use std::ops::Index;
 use vb6compat::ini::ProfileFile;
@@ -112,19 +113,6 @@ impl Numeros {
         let c: Vec<String> = self.clases.iter().map(|(c, [g, p])| format!("{c}:{g}:{p}")).collect();
         f.set(sec, "Clases", Some(&c.join(",")));
     }
-}
-
-/// Un período de las estadísticas y de las tablas del ranking.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
-pub enum Periodo {
-    Dia,
-    Semana,
-    Temporada,
-    Total,
-}
-
-impl Periodo {
-    pub const TODOS: [Periodo; 4] = [Periodo::Dia, Periodo::Semana, Periodo::Temporada, Periodo::Total];
 }
 
 /// En qué temporada, semana y día se está.
@@ -272,8 +260,9 @@ impl World {
         }
     }
 
-    /// Cada segundo, por jugador: tiempo conectado y peleando.
+    /// Cada segundo, por jugador: tiempo conectado y peleando, y su ficha del ranking al día.
     pub(crate) fn battle_contar_tiempo(&mut self, ui: i16, peleando: bool) {
+        self.battle_actualizar_ficha(ui);
         self.battle_contar(ui, Dato::SegConectado, 1);
         if peleando {
             self.battle_contar(ui, Dato::SegPelea, 1);

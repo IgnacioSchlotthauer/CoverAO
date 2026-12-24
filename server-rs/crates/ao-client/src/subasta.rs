@@ -373,7 +373,7 @@ impl App {
     }
 
     /// Lista con desplazamiento: las filas visibles (índice, caja).
-    fn sb_filas(&mut self, a: R, n: usize, alto: f32, scroll: &mut usize) -> Vec<(usize, R)> {
+    pub(crate) fn sb_filas(&mut self, a: R, n: usize, alto: f32, scroll: &mut usize) -> Vec<(usize, R)> {
         self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.55));
         self.ui.borde(a, O_DORADO_OSC);
         let visibles = ((a.h - 4.0) / alto).floor().max(1.0) as usize;

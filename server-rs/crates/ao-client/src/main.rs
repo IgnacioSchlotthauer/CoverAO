@@ -42,6 +42,7 @@ mod pantallas;
 mod particulas;
 mod perfil;
 mod quests;
+mod ranking;
 mod recursos;
 mod red;
 mod reescalar;

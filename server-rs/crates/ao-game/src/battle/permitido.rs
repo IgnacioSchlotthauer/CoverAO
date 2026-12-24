@@ -93,7 +93,8 @@ pub fn paquete_permitido(p: &ClientPacket) -> bool {
     }
 }
 
-/// Comandos del cliente nuevo que el battle atiende (además de los propios, `BASE` y `BATALLA`).
+/// Comandos del cliente nuevo que el battle atiende (además de los propios: `BASE`, `BATALLA` y
+/// `RANKING`).
 pub fn comando_permitido(cmd: &str) -> bool {
     [
         "GLOBAL",
@@ -120,6 +121,11 @@ impl World {
             ClientPacket::Hogar => {
                 self.battle_comando_base(ui)?;
                 return Ok(false);
+            }
+            // D-492: sus números del battle; a los GMs, además, lo de siempre.
+            ClientPacket::RequestCharInfo { target_name } => {
+                self.battle_info(ui, target_name);
+                return Ok(self.es_gm(ui));
             }
             ClientPacket::ChangePassword { .. } => "La contraseña de la cuenta se cambia en el Mundo.",
             ClientPacket::BankDeposit { slot, .. } if self.battle_es_consumible(ui, *slot) => {
@@ -162,6 +168,10 @@ impl World {
                     }
                     "BATALLA" => {
                         self.battle_entrar_coliseo(ui)?;
+                        return Ok(false);
+                    }
+                    "RANKING" => {
+                        self.battle_ranking(ui, texto.trim().get(cmd.len()..).unwrap_or(""));
                         return Ok(false);
                     }
                     _ => comando_permitido(&cmd),

@@ -15,6 +15,7 @@ pub mod monedas;
 pub mod pagos;
 pub mod permitido;
 pub mod poder;
+pub mod ranking;
 pub mod stats;
 pub mod tienda;
 
@@ -47,6 +48,8 @@ pub struct Opciones {
 /// mayúsculas) y no por `UserIndex` para que salir y volver a entrar no reinicie nada.
 #[derive(Debug, Clone, Default)]
 pub struct Jugador {
+    /// Quién es, para el ranking.
+    pub ficha: ranking::Ficha,
     /// Objetos que hay que ponerle en cuanto esté vivo y adentro: el kit del recién creado o lo
     /// que llevaba puesto al morir.
     pub por_equipar: Vec<i16>,
@@ -178,6 +181,7 @@ impl World {
             primera_sangre: 0,
         }));
         self.battle_leer_primera_sangre();
+        self.battle_cargar_ranking();
     }
 
     /// Lo que se sabe del personaje conectado en `ui` (`None` en el mundo).

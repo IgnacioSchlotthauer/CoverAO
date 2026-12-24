@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Rehace `Menu.jpg` y `estisticas.jpg` para los botones del familiar (C-197) y de la guía (C-199).
 
-    python3 -I menu_familiar.py CARPETA_INTERFACES
+    python3 -I menu_familiar.py CARPETA_INTERFACES [--battle]
 
 CARPETA_INTERFACES es `Cliente/Interfaces` (no se toca). Escribe en `assets/clasica/`:
 
@@ -12,6 +12,9 @@ CARPETA_INTERFACES es `Cliente/Interfaces` (no se toca). Escribe en `assets/clas
   queda entre medio se rellena con `cv2.inpaint`. El nuevo es el recuadro de "Grupo" con el
   interior interpolado fila por fila (sin la letra) y "Familiar" o "Guía de clase" escrito con Almendra SC (la de `rehacer_logo.py`) en el estilo de
   la imagen: letra oscura con halo claro.
+- `menu-battle.jpg`: el mismo menú para el battle (C-224): Grupo, Estadísticas y Opciones son los de
+  siempre y los otros cinco (`BATTLE_NUEVOS`), los atajos del battle. Con `--battle` al final sólo
+  se hace éste.
 - `estisticas.jpg`: sin la caja "Familiar o Mascota / No Disponible" (el panel del familiar
   ahora se abre desde el menú): la caja de Estadísticas se ensancha hasta el borde derecho
   (se borra el marco del medio y se completa el de arriba y el de abajo) y sus textos se
@@ -39,6 +42,9 @@ MENU_Y_NUEVAS = [46 + 29 * i for i in range(8)]
 # Dónde va cada botón viejo; los nuevos (fila, texto) son Familiar y la guía de la clase.
 MENU_DESTINO = [0, 1, 4, 5, 6, 7]
 MENU_NUEVOS = [(2, 'Familiar'), (3, 'Guía de clase')]
+# El menú del battle: qué botón viejo va en cada fila y los nuevos.
+BATTLE_VIEJOS = {0: 0, 1: 1, 5: 7}
+BATTLE_NUEVOS = [(2, 'Ranking'), (3, 'Guía'), (4, 'Coliseo'), (5, 'Novatos'), (6, 'Base')]
 
 # estisticas.jpg (434×453).
 EST_DIVISOR = (263, 279)          # x del marco entre las dos cajas de abajo (con el brillo)
@@ -94,34 +100,34 @@ def texto_halo(img, txt, cx, cy, tam, ss=4):
     return Image.alpha_composite(base, capa).convert('RGB')
 
 
-def menu(interfaces):
+def menu(interfaces, destino, nuevos, salida):
     im = Image.open(os.path.join(interfaces, 'Menu.jpg')).convert('RGB')
     b = bgr(im).astype(np.float32)
     viejos = [b[y - 1:y + MENU_ALTO + 1, MENU_X0:MENU_X1].copy() for y in MENU_Y_VIEJAS]
     # El fondo sin botones: se rellenan los recuadros viejos (los nuevos tapan casi todo).
     cajas = [(MENU_X0 - 2, y - 3, MENU_X1 + 2, y + MENU_ALTO + 3) for y in MENU_Y_VIEJAS]
     fondo = inpaint(b, cajas, 4)
-    for t, i in zip(viejos, MENU_DESTINO):
+    for k, i in destino.items():
         y = MENU_Y_NUEVAS[i]
-        fondo[y - 1:y + MENU_ALTO + 1, MENU_X0:MENU_X1] = t
+        fondo[y - 1:y + MENU_ALTO + 1, MENU_X0:MENU_X1] = viejos[k]
     # Los nuevos: el recuadro de Grupo sin la letra.
     t = viejos[0].copy()
     xa, xb = 6, MENU_X1 - MENU_X0 - 6
     u = np.linspace(0, 1, xb - xa)[None, :, None]
     t[4:MENU_ALTO - 2, xa:xb] = t[4:MENU_ALTO - 2, xa - 3:xa].mean(axis=1)[:, None, :] * (1 - u) \
         + t[4:MENU_ALTO - 2, xb:xb + 3].mean(axis=1)[:, None, :] * u
-    for fila, _ in MENU_NUEVOS:
+    for fila, _ in nuevos:
         y = MENU_Y_NUEVAS[fila]
         fondo[y - 1:y + MENU_ALTO + 1, MENU_X0:MENU_X1] = t
     out = rgb(fondo)
-    for fila, txt in MENU_NUEVOS:
+    for fila, txt in nuevos:
         y = MENU_Y_NUEVAS[fila]
         # La letra más grande que entra en el recuadro (21 como los viejos).
         tam = 21
         while tam > 12 and ImageFont.truetype(FUENTE, tam).getlength(txt) > MENU_X1 - MENU_X0 - 18:
             tam -= 1
         out = texto_halo(out, txt, (MENU_X0 + MENU_X1) / 2 - 1, y + MENU_ALTO / 2 + 0.5, tam)
-    out.save(os.path.join(SALIDA, 'menu.jpg'), quality=94)
+    out.save(os.path.join(SALIDA, salida), quality=94)
 
 
 def parche(f, caja, d):
@@ -180,7 +186,10 @@ def estadisticas(interfaces):
 
 def main():
     interfaces = sys.argv[1]
-    menu(interfaces)
+    menu(interfaces, BATTLE_VIEJOS, BATTLE_NUEVOS, 'menu-battle.jpg')
+    if '--battle' in sys.argv:
+        return
+    menu(interfaces, dict(enumerate(MENU_DESTINO)), MENU_NUEVOS, 'menu.jpg')
     estadisticas(interfaces)
 
 

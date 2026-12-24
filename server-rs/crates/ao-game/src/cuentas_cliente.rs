@@ -153,6 +153,7 @@ impl World {
         if self.opts.amigos || self.opts.casamiento {
             self.vinculos_personaje_borrado(&nombre);
         }
+        self.battle_borrado(&nombre);
         for (dir, ext) in [("Correo", "txt"), ("Amigos", "txt")] {
             let p = self.paths.save(&format!("{dir}/{base}.{ext}"));
             if p.is_file() {

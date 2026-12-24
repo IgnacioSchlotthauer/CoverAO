@@ -6,8 +6,9 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use ao_data::consts::{class, race, skill};
-use ao_game::battle::stats::{Dato, Periodo};
+use ao_game::battle::stats::Dato;
 use ao_game::world::{NetCmd, World};
+use ao_protocol::battle::{FilaRanking, Periodo, Tabla};
 use ao_protocol::{ByteQueue, ClientPacket, DecodedServer, PaqueteExtra, PaqueteExtraCliente, ServerPacket};
 use ao_server::config::Config;
 
@@ -343,7 +344,7 @@ fn el_mundo_no_cambia() {
     assert!(w.battle.is_none() && !w.en_battle());
     // Los NPCs del battle no existen en el mundo.
     let npcs = w.data.npcs_dat.as_ref().unwrap();
-    for n in 9001..=9008 {
+    for n in 9001..=9010 {
         let nombre = npcs.get_value(&format!("NPC{n}"), "Name");
         assert!(["", "0"].contains(&nombre.as_str()), "NPC{n}: {nombre}");
     }
@@ -1350,6 +1351,129 @@ fn estadisticas_por_periodo() {
     let hoy = s.w.battle_fechas();
     let ve = |j: &ao_game::battle::Jugador, d: Dato| Periodo::TODOS.map(|p| j.registro.de(p, hoy).map_or(0, |n| n[d]));
     assert_eq!(ve(s.jugador("Anita"), Dato::Muertes), [0, 0, 2, 2]);
+}
+
+// ------------------------------------------------------------------ 2.2 ranking
+
+/// La única tabla del ranking que llegó: `(tabla, período, clase, mínimo, filas, propia)`.
+type Ranking = (u8, u8, u8, i16, Vec<FilaRanking>, Option<FilaRanking>);
+fn ranking(l: &Leido) -> Ranking {
+    let v: Vec<Ranking> = l
+        .extra
+        .iter()
+        .filter_map(|p| match p {
+            PaqueteExtra::BattleRanking { tabla, periodo, clase, minimo, filas, propia, .. } => {
+                Some((*tabla, *periodo, *clase, *minimo, filas.clone(), propia.clone()))
+            }
+            _ => None,
+        })
+        .collect();
+    assert_eq!(v.len(), 1, "{l:?}");
+    v.into_iter().next().unwrap()
+}
+
+fn puestos(f: &[FilaRanking]) -> Vec<(u16, &str, i32)> {
+    f.iter().map(|f| (f.puesto, f.nombre.as_str(), f.valor)).collect()
+}
+
+/// El ranking cambia con cada muerte, se filtra por clase y por período, muestra la fila propia
+/// aunque no entre, y al reiniciar el proceso se arma con los personajes guardados.
+#[test]
+fn ranking_en_el_juego() {
+    let mut s = Srv::nuevo();
+    let hora = s.reloj(12);
+    let (ca, _) = s.pj("Anita", class::GUERRERO);
+    let (cb, _) = s.pj("Betito", class::MAGO);
+    let (cc, uc) = s.pj("Carlita", class::MAGO);
+    for c in [ca, cb, cc] {
+        s.al_coliseo(c);
+    }
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    let r = ranking(&s.comando(cc, "RANKING"));
+    assert_eq!((r.0, r.1, r.2, r.4.len()), (0, 0, 0, 0), "todavía no mató nadie");
+    let propia = r.5.unwrap();
+    assert_eq!((propia.puesto, propia.nombre.as_str(), propia.clase), (0, "Carlita", class::MAGO));
+
+    s.matar_y_volver(ca, cb);
+    s.matar_y_volver(ca, cc);
+    s.matar_y_volver(cb, cc);
+    let r = ranking(&s.comando(cc, "RANKING MUERTES DIA"));
+    assert_eq!(puestos(&r.4), vec![(1, "Anita", 2), (2, "Betito", 1)]);
+    assert_eq!((r.4[1].recibidas, r.4[1].kd()), (1, 100));
+    assert_eq!(r.5.as_ref().map(|f| (f.puesto, f.recibidas)), Some((0, 2)));
+    let r = ranking(&s.comando(cb, "ranking mago"));
+    assert_eq!((r.2, puestos(&r.4)), (class::MAGO, vec![(1, "Betito", 1)]));
+    assert_eq!(r.5.unwrap().puesto, 1);
+
+    // K/D: con el mínimo de 50 no entra nadie; con 1, sí.
+    let r = ranking(&s.comando(ca, "RANKING KD"));
+    assert_eq!((r.1, r.3, r.4.len()), (Periodo::Semana as u8, 50, 0));
+    assert_eq!(r.5.map(|f| (f.puesto, f.valor)), Some((0, 200)), "la propia se ve igual");
+    let mut d = (*s.w.battle.as_ref().unwrap().datos).clone();
+    d.minimo_kd = 1;
+    s.w.battle.as_mut().unwrap().datos = Arc::new(d);
+    let r = ranking(&s.comando(ca, "RANKING KD TEMPORADA"));
+    assert_eq!(puestos(&r.4), vec![(1, "Anita", 200), (2, "Betito", 100)]);
+    let r = ranking(&s.comando(ca, "RANKING MONEDAS"));
+    assert_eq!(r.4[0].nombre, "Anita");
+
+    // Un GM no aparece, y a él no le va fila propia.
+    s.w.users[uc as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    s.segundos(1);
+    s.jugador("Carlita").registro.total.sumar(Dato::Muertes, 99);
+    let r = ranking(&s.comando(cc, "RANKING TOTAL"));
+    assert_eq!((r.4.len(), r.5), (2, None));
+
+    // El cronista de la base muestra lo mismo.
+    s.salir(cb);
+    s.salir(cc);
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    s.comando(ca, "BASE");
+    let r = ranking(&s.hablar(ca, 9009));
+    assert_eq!(puestos(&r.4), vec![(1, "Anita", 2), (2, "Betito", 1)]);
+    // /INFO, de uno que no está conectado y de uno que no existe.
+    let l = s.enviar(ca, &ClientPacket::RequestCharInfo { target_name: "betito".into() });
+    assert!(l.dice("Betito: Mago Humano, poder de equipo 0,00."), "{l:?}");
+    assert!(l.dice("Temporada 1: 1 muertes, murió 1 veces, 0 asistencias. K/D 1,00"), "{l:?}");
+    assert!(l.dice("A quiénes mató más: Mago 1. Quiénes lo mataron más: Guerrero 1."), "{l:?}");
+    let l = s.enviar(ca, &ClientPacket::RequestCharInfo { target_name: "nadie".into() });
+    assert!(l.dice("No hay ningún personaje de batalla con ese nombre"));
+
+    // Proceso nuevo con la misma carpeta: el ranking está antes de que entre nadie. Al día
+    // siguiente el del día está vacío y el de la semana no.
+    s.salir(ca);
+    let save = s.save.clone();
+    let m = format!("{:?}", s.mundo);
+    let mut w = ao_server::build_world(&config("battle.toml", &save, &[("mundo", &m)])).unwrap();
+    let b = w.battle.as_mut().unwrap();
+    let hoy = s.w.battle_fechas();
+    assert_eq!(puestos(&b.tabla(hoy, Tabla::Muertes, Periodo::Dia, 0))[..2], [(1, "Anita", 2), (2, "Betito", 1)]);
+    hora.store(36, Ordering::SeqCst);
+    let man = s.w.battle_fechas();
+    assert!(b.tabla(man, Tabla::Muertes, Periodo::Dia, 0).is_empty());
+    assert_eq!(b.tabla(man, Tabla::Muertes, Periodo::Semana, 0).len(), 2);
+
+    // Borrar el personaje lo saca del ranking.
+    let c = s.cliente("10.0.0.2");
+    s.entrar_cuenta(c, "ctabetito", "clave");
+    s.comando(c, "BORRARPJ Betito|clave");
+    assert_eq!(puestos(&s.w.battle.as_ref().unwrap().tabla(man, Tabla::Muertes, Periodo::Semana, 0)), vec![(1, "Anita", 2)]);
+}
+
+/// Un cliente de la fase 1 (saludo 15) no tiene la ventana: le va por consola.
+#[test]
+fn ranking_con_un_cliente_de_antes() {
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, _) = s.pj("Betito", class::MAGO);
+    s.al_coliseo(ca);
+    s.al_coliseo(cb);
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    s.matar(ca, cb);
+    s.w.users[ua as usize].cliente_nuevo_version = 15;
+    let l = s.comando(ca, "RANKING");
+    assert!(l.extra.is_empty(), "{l:?}");
+    assert!(l.dice("Más muertes (Hoy): 1. Anita 1."), "{l:?}");
 }
 
 // ------------------------------------------------------------------ integración por la red

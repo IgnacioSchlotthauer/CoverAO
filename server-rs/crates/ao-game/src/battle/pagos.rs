@@ -2,6 +2,7 @@
 //! en `monedas.rs`; acá se junta lo que pasó en la pelea y se paga.
 
 use super::monedas::{con_tope_diario, por_asistencia, por_muerte, Muerte};
+use super::ranking::nombre_de;
 use super::stats::{Dato, Fechas, Registro, SEC_TOTAL as SECCION};
 use super::{Dano, Jugador, Victima};
 use crate::consts::MAXORO;
@@ -201,8 +202,7 @@ impl World {
         // Registros.
         let ficha = |w: &World, ui: i16, pe: f64| {
             let u = &w.users[ui as usize];
-            let de = |l: &[&str], i: i32| l.get((i - 1).max(0) as usize).copied().unwrap_or("?").to_string();
-            format!("{};{};{};{pe:.2}", u.name, de(&LISTA_CLASES, u.clase), de(&LISTA_RAZAS, u.raza))
+            format!("{};{};{};{pe:.2}", u.name, nombre_de(&LISTA_CLASES, u.clase as u8), nombre_de(&LISTA_RAZAS, u.raza as u8))
         };
         let linea = format!(
             "{};{};{};{};coliseo;{cobro};{}",
@@ -327,6 +327,7 @@ impl World {
 
     /// Después de `SaveUser`: escribe `[BATTLE]` y las secciones de cada período.
     pub(crate) fn battle_guardar(&mut self, ui: i16, path: &Path) {
+        self.battle_actualizar_ficha(ui);
         let Some(j) = self.battle_jugador(ui) else { return };
         let mut f = ProfileFile::load(path);
         j.escribir(&mut f);
@@ -344,7 +345,7 @@ impl Jugador {
         self.victimas.iter().filter(|v| v.quien == quien && v.asistencia == asistencia).count()
     }
 
-    fn leer(&mut self, f: &ProfileFile, hoy: Fechas) {
+    pub(super) fn leer(&mut self, f: &ProfileFile, hoy: Fechas) {
         let n = |k: &str| f.get(SECCION, k).trim().parse::<i32>().unwrap_or(0);
         self.cargado = true;
         self.registro = Registro::leer(f, hoy);
@@ -355,7 +356,9 @@ impl Jugador {
 
     fn escribir(&self, f: &mut ProfileFile) {
         self.registro.escribir(f);
-        for (k, v) in [("Racha", self.racha), ("Dia", self.dia), ("MonedasDia", self.monedas_dia)] {
+        for (k, v) in
+            [("Racha", self.racha), ("Dia", self.dia), ("MonedasDia", self.monedas_dia), ("PE", self.ficha.pe as i32)]
+        {
             f.set(SECCION, k, Some(&v.to_string()));
         }
     }

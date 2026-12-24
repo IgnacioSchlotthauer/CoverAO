@@ -4,9 +4,11 @@
 //! * [`client`]: paquetes cliente → servidor (generado).
 //! * [`server`]: paquetes servidor → cliente (generado).
 //! * [`extra`]: paquetes servidor → cliente sólo para el cliente nuevo.
+//! * [`battle`]: las tablas del ranking del modo Battlemap.
 //!
 //! No hay cifrado ni checksum (ver docs-migracion/PROTOCOLO.md y MIGRATION_LOG D-002).
 
+pub mod battle;
 pub mod bytequeue;
 pub mod client;
 pub mod extra;
@@ -114,8 +116,9 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 14: entiende `Intervalos` (cada cuánto puede pegar, lanzar, tirar y tomar pociones, D-457).
 /// 15: entiende el modo Battlemap (`ModoBattle`, `BattleBarra`, `BattleAviso`, D-483): es la
 /// mínima para entrar al servidor de batalla. 16: entiende `InsigniaFaccion` (aura y nombre con
-/// brillo de los rangos 9 y 10 de facción, D-465).
-pub const VERSION_CLIENTE_NUEVO: u8 = 16;
+/// brillo de los rangos 9 y 10 de facción, D-465). 17: entiende `BattleRanking` (la ventana de
+/// Ranking del battle, D-492).
+pub const VERSION_CLIENTE_NUEVO: u8 = 17;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

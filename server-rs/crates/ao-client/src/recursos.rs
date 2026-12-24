@@ -829,7 +829,7 @@ impl Anim {
 
 /// Nombres de las imágenes incrustadas (ver [`Recursos::incrustada`]).
 #[cfg(test)]
-const INCRUSTADAS: [&str; 14] = [
+const INCRUSTADAS: [&str; 15] = [
     "modocombate",
     "nomodocombate",
     "modoseguro",
@@ -843,6 +843,7 @@ const INCRUSTADAS: [&str; 14] = [
     "creapj",
     "panel-madera",
     "menu",
+    "menu-battle",
     "estisticas",
 ];
 
@@ -858,6 +859,8 @@ pub fn reemplazo_incrustado(nombre: &str) -> Option<&'static str> {
         // C-197: la pestaña Menú con el botón Familiar y Estadísticas sin la caja del familiar
         // (`assets/clasica/logo/menu_familiar.py`).
         "menu.jpg" => Some("menu"),
+        // C-224: el menú con los atajos del battle.
+        "menu-battle.jpg" => Some("menu-battle"),
         "estisticas.jpg" => Some("estisticas"),
         _ => None,
     }
@@ -881,6 +884,7 @@ fn bytes_incrustada(nombre: &str) -> &'static [u8] {
         "panel-madera" => include_bytes!("../assets/clasica/panel-madera.jpg"),
         // C-197: ver [`reemplazo_incrustado`].
         "menu" => include_bytes!("../assets/clasica/menu.jpg"),
+        "menu-battle" => include_bytes!("../assets/clasica/menu-battle.jpg"),
         "estisticas" => include_bytes!("../assets/clasica/estisticas.jpg"),
         _ => &[],
     }

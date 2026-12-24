@@ -69,6 +69,7 @@ impl World {
         }
         self.battle_equipar_guardado(ui);
         self.battle_reponer(ui);
+        self.battle_actualizar_ficha(ui);
         self.write_console_msg(
             1,
             ui,
@@ -97,6 +98,8 @@ impl World {
             self.write_console_msg(1, ui, "Estás demasiado lejos.", font::INFO);
         } else if tipo == TipoNpcBattle::Guia {
             self.battle_entrar_coliseo(ui)?;
+        } else if tipo == TipoNpcBattle::Cronista {
+            self.battle_ranking(ui, "");
         } else if self.battle_reponer(ui) {
             self.write_console_msg(1, ui, "El boticario te completó las pociones, sin cargo.", font::GUILD);
         } else {

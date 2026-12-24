@@ -560,6 +560,8 @@ pub struct Ventanas {
     pub tipos_familiar: crate::familiar::TiposFamiliar,
     /// C-199: "Guía de mi clase" y sus datos (`Init/coverao-guia.json`, leídos una vez).
     pub guia: Option<crate::guia_clase::VGuia>,
+    /// C-224: el ranking del battle.
+    pub ranking: Option<crate::ranking::VRanking>,
     pub guia_datos: Option<Option<std::rc::Rc<crate::guia_clase::GuiaDatos>>>,
     /// Oro depositado en el banco (`PaqueteExtra::OroBanco`, D-210).
     pub oro_banco: Option<i32>,
@@ -596,6 +598,7 @@ pub enum Vid {
     GmMod,
     Subasta,
     Guia,
+    Ranking,
 }
 
 impl Ventanas {
@@ -643,6 +646,7 @@ impl Ventanas {
             (self.amigos.is_some(), Vid::Amigos),
             (self.familiar.is_some(), Vid::Familiar),
             (self.guia.is_some(), Vid::Guia),
+            (self.ranking.is_some(), Vid::Ranking),
             (self.panel_gm.is_some(), Vid::PanelGm),
             (self.gm_mod.is_some(), Vid::GmMod),
             (self.subasta.is_some(), Vid::Subasta),
