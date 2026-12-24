@@ -106,7 +106,7 @@ pub fn minerales_para_lingote(lingote: i16) -> i16 {
 
 impl World {
     fn skill_de(&self, ui: i16, sk: u8) -> u8 {
-        self.users[ui as usize].stats.user_skills[sk as usize - 1]
+        self.skill_efectiva(ui, sk)
     }
 
     fn es_clase(&self, ui: i16, c: u8) -> bool {
@@ -171,6 +171,11 @@ impl World {
     /// `DoPermanecerOculto` (Trabajo.bas:36).
     pub fn do_permanecer_oculto(&mut self, ui: i16) {
         let io = self.data.server_ini.intervalos.intervalo_oculto;
+        // D-505: con el Anillo de las Sombras se dura oculto el triple (en Imperium Clásico,
+        // `DoPermanecerOculto`, Trabajo.bas:62, para siempre).
+        if self.anillo_con(ui, ao_data::objs::efecto_magico::CAMINA_OCULTO) && self.rng.random_number(1, 3) != 1 {
+            return;
+        }
         let u = &mut self.users[ui as usize];
         u.counters.tiempo_oculto -= 1;
         if u.counters.tiempo_oculto > 0 {
@@ -708,6 +713,11 @@ impl World {
             u.stats.max_man as i32,
             self.data.balance.porcentaje_recupero_mana as i32,
         )?)? as i32;
+        // D-505: Anillo de la Quinta Esencia (Imperium Clásico `DoMeditar`, Trabajo.bas:2271: 30 %
+        // menos de espera, o sea 40 % más de maná en el mismo tiempo).
+        if self.anillo_con(ui, ao_data::objs::efecto_magico::ACELERA_MANA) {
+            cant += porcentaje(cant, 40)?;
+        }
         if cant <= 0 {
             cant = 1;
         }

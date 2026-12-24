@@ -605,6 +605,9 @@ pub struct Compat {
     /// al fantasma que esté justo debajo.
     #[serde(default = "yes")]
     pub clic_al_blanco: bool,
+    /// D-505: los anillos, orbes y amuletos que en V0.9 no hacían nada tienen efecto.
+    #[serde(default = "yes")]
+    pub efectos_anillos: bool,
     /// Nadie en baldosas bloqueadas ni debajo de una criatura; respawn y warps a la libre más
     /// cercana (D-422).
     #[serde(default = "yes")]
@@ -800,6 +803,7 @@ impl Default for Compat {
             nudillos_guardados: true,
             avisar_hechizo_sin_mana: true,
             clic_al_blanco: true,
+            efectos_anillos: true,
             posiciones_validas: true,
             hechizos_npc_variados: true,
             mod_oro_hasta_maxoro: true,

@@ -272,6 +272,37 @@ fn rango(a: i32, b: i32) -> String {
     }
 }
 
+/// Qué hace el `EfectoMagico` de un anillo, orbe o amuleto (D-251 y D-505).
+fn efecto_magico(o: &ObjData) -> Option<String> {
+    use ao_data::objs::efecto_magico as em;
+    if o.obj_type != ao_data::consts::obj_type::OT_ANILLO {
+        return None;
+    }
+    let n = o.cuanto_aumento;
+    Some(match o.efecto_magico {
+        em::MODIFICA_ATRIBUTO => {
+            format!("+{n} de {} mientras está puesto", ao_data::consts::LISTA_ATRIBUTOS.get((o.que_atributo as usize).wrapping_sub(1))?)
+        }
+        em::MODIFICA_SKILL => {
+            format!("+{n} a la skill {} mientras está puesto (cuenta hasta 100)", ao_data::consts::SKILLS_NAMES.get((o.que_skill as usize).wrapping_sub(1))?)
+        }
+        em::ACELERA_VIDA => "Recuperás la vida más seguido".into(),
+        em::ACELERA_MANA => "Meditando recuperás 40% más de maná".into(),
+        em::AUMENTA_GOLPE => format!("+{n} al golpe contra criaturas"),
+        em::DISMINUYE_GOLPE => format!("Los hechizos te hacen {n}% menos de daño"),
+        em::MAGICAS_NO_ATACAN => "Deshace 35 de cada 100 hechizos que te tiran las criaturas".into(),
+        em::INCINERA => "15 de cada 100 golpes queman: 40 más de daño".into(),
+        em::PARALIZA => "5 de cada 100 golpes paralizan".into(),
+        em::CAMINA_OCULTO => "Durás oculto el triple".into(),
+        em::SACRIFICIO => "Si morís, se rompe y no perdés tus cosas".into(),
+        em::SILENCIO => "No se ven las palabras mágicas de tus hechizos".into(),
+        em::NADIE_DETECTA => "Invisible, no te detectan con hechizos".into(),
+        em::EXPERTO => format!("Tus skills suben {n}% más seguido"),
+        em::ENVENENA => "10 de cada 100 golpes envenenan".into(),
+        _ => return None,
+    })
+}
+
 /// Qué hace el objeto, siguiendo `UseInvItem` y `EquiparInvItem` (InvUsuario.bas:904 y 600).
 pub fn efecto(
     o: &ObjData,
@@ -382,6 +413,9 @@ pub fn efecto(
         },
         OT_INSTRUMENTOS => partes.push("Toca música".into()),
         _ => {}
+    }
+    if let Some(t) = efecto_magico(o) {
+        partes.push(t);
     }
     if o.defensa_magica_max > 0 {
         partes.push(format!(
@@ -896,6 +930,11 @@ mod tests {
             max_def: 5,
             ..Default::default()
         };
+        let anillo = ObjData { obj_type: 18, efecto_magico: 3, que_skill: 6, cuanto_aumento: 40, ..Default::default() };
+        assert_eq!(
+            efecto(&anillo, &nada, &nada),
+            "+40 a la skill Armas de proyectiles mientras está puesto (cuenta hasta 100)"
+        );
         assert_eq!(efecto(&casco, &nada, &nada), "Defensa 2-5");
         let roja = ObjData {
             obj_type: OT_POCIONES,

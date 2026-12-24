@@ -304,7 +304,11 @@ impl World {
     }
 
     /// `Sanar` (General.bas:1184). Cura según `MaxSta`, no `MaxHP` (R-064).
-    pub fn sanar(&mut self, ui: i16, enviar: &mut bool, intervalo: i16) -> VbResult<()> {
+    pub fn sanar(&mut self, ui: i16, enviar: &mut bool, mut intervalo: i16) -> VbResult<()> {
+        // D-505: Anillo de Regeneración (Imperium Clásico `Sanar`, General.bas:1422): 40 % antes.
+        if self.anillo_con(ui, ao_data::objs::efecto_magico::ACELERA_VIDA) {
+            intervalo -= porcentaje(intervalo as i32, 40)? as i16;
+        }
         let u = &self.users[ui as usize];
         if u.stats.min_hp < u.stats.max_hp {
             if u.counters.hp_counter < intervalo {

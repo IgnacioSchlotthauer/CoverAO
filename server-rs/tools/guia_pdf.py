@@ -79,7 +79,7 @@ ORO_CLARO = colors.HexColor('#d9c48c')
 MARRON = colors.HexColor('#3a2810')
 TINTA = colors.HexColor('#24190b')
 ROJO = colors.HexColor('#8b1e14')
-TIER_COLOR = {'Tienda': '#3d6b35', 'Fabricado': '#6b5a2d', 'Sacro I': '#2f5d8a', 'Sacro II': '#4a3f99',
+TIER_COLOR = {'Criaturas': '#7a4a10', 'Tienda': '#3d6b35', 'Fabricado': '#6b5a2d', 'Sacro I': '#2f5d8a', 'Sacro II': '#4a3f99',
               'Sacro III': '#7a2f86', 'Sacro IV': '#9a1f2a', 'Facción': '#8a5a10', 'Misión': '#2f7a7a',
               'Sin fuente': '#b00000'}
 
@@ -288,6 +288,8 @@ def ciudades_txt(ciudades):
 def donde(i, corto=False):
     """Fuentes de un objeto en una celda."""
     fs = D.fuentes(i)
+    if not fs and i in D.TIRAN:
+        return f'<b>Criaturas</b>: {esc(D.tiran_txt(i))}'
     if not fs:
         return f'<font color="#b00000"><b>No se consigue</b> (no se vende, no se fabrica, no lo da una facción ni una misión)</font>'
     partes = []
@@ -668,7 +670,7 @@ def capitulo_clase(c):
         L.append(tabla(filas, [2.0 * cm, 1.6 * cm, 5.0 * cm, 3.4 * cm, 4.4 * cm, 1.6 * cm]))
 
     # Accesorios
-    acc = [i for i in D.accesorios(c) if D.obtenible(i)]
+    acc = [i for i in D.accesorios(c) if D.obtenible(i) or i in D.TIRAN]
     if acc:
         L.append(CondPageBreak(3 * cm))
         L.append(h2('Accesorios (anillo, amuleto, instrumento)', toc=False))
@@ -690,9 +692,13 @@ def efectos_magicos():
 
 
 EFECTOS = efectos_magicos()
-SKILLS = ['Magia', 'Robar', 'Tácticas de combate', 'Combate con armas', 'Meditar', 'Apuñalar', 'Ocultarse',
-          'Supervivencia', 'Talar', 'Comercio', 'Defensa con escudos', 'Pesca', 'Minería', 'Carpintería',
-          'Herrería', 'Liderazgo', 'Domar animales', 'Proyectiles', 'Artes marciales', 'Navegación']
+def nombres_skills():
+    """`SKILLS_NAMES` del servidor (la numeración de `QueSkill`)."""
+    t = open(os.path.join(REPO, 'server-rs', 'crates', 'ao-data', 'src', 'consts.rs'), encoding='utf-8').read()
+    return re.findall(r'"(.*?)"', t.split('pub const SKILLS_NAMES')[1].split('];')[0])
+
+
+SKILLS = nombres_skills()
 ATRIB = {1: 'Fuerza', 2: 'Agilidad', 3: 'Inteligencia', 4: 'Carisma', 5: 'Constitución'}
 
 
@@ -870,7 +876,7 @@ def capitulo_problemas(PR):
     if PR['accesorios_sin_fuente']:
         L.append(h2('Anillos y accesorios que no se consiguen'))
         L.append(Paragraph('Tienen nivel mínimo pero no se venden, no se fabrican ni los da una misión '
-                           '(hoy sólo podrían salir de criaturas o de un GM).', ST['chico']))
+                           'ni los tira ninguna criatura (sólo podrían salir de un GM).', ST['chico']))
         filas = [cabs('Ícono', 'Objeto', 'Efecto', 'Nivel · clases')]
         for i in PR['accesorios_sin_fuente']:
             filas.append([icono(i, 0.55 * cm), P(f'<b>{esc(D.nombre(i))}</b> <font size="6">#{i}</font>'),

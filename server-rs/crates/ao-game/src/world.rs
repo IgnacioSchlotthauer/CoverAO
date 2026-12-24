@@ -486,6 +486,9 @@ pub struct GameOptions {
     /// D-503: apuntando a los pies de un enemigo, el hechizo o la flecha no se van contra uno
     /// mismo ni contra el fantasma que esté parado justo debajo.
     pub clic_al_blanco: bool,
+    /// D-505: hacen efecto los anillos, orbes y amuletos que en V0.9 no hacían nada
+    /// (regeneración, maná, veneno, fuego, parálisis, sombras, inhibición, experto…).
+    pub efectos_anillos: bool,
     /// D-422: nadie queda en una baldosa bloqueada ni debajo de una criatura. El respawn en la
     /// posición original (`PosOrig=1`, invasiones) usa la legal más cercana si hay alguien
     /// parado ahí; un warp (Shift + click del staff, `/TELEP`, portales) a una baldosa
@@ -664,6 +667,7 @@ impl Default for GameOptions {
             nudillos_guardados: false,
             avisar_hechizo_sin_mana: false,
             clic_al_blanco: false,
+            efectos_anillos: false,
             posiciones_validas: false,
             hechizos_npc_variados: false,
             mod_oro_hasta_maxoro: false,

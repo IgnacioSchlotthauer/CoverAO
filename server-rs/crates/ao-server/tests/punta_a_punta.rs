@@ -799,7 +799,7 @@ fn portal_planar_apagado() {
 
 // ------------------------------------------------------------------ D-251 EfectoMagico
 
-const ANILLO_GUERRERO_20: i16 = 734; // EfectoMagico=3, QueSkill=5, CuantoAumento=20
+const ANILLO_GUERRERO_20: i16 = 734; // EfectoMagico=3, QueSkill=2 (D-505), CuantoAumento=20
 const BOTAS_CELERIDAD: i16 = 752; // EfectoMagico=2, QueAtributo=2, CuantoAumento=10
 const BRAZALETE_OGRO: i16 = 707; // EfectoMagico=6, CuantoAumento=30
 const BACULO_HECHICERO: i16 = 1181; // EfectoMagico=14, CuantoAumento=10
@@ -811,11 +811,11 @@ fn anillos_suman_skill_y_atributo() {
     let ui = s.ui;
     s.w.users[ui as usize].stats.elv = 40;
     let d = s.w.obj(ANILLO_GUERRERO_20).unwrap().clone();
-    assert_eq!((d.efecto_magico, d.que_skill, d.cuanto_aumento), (3, 5, 20));
-    let sk = |s: &Srv| s.u().stats.user_skills[(skill::ARROJADIZAS - 1) as usize];
+    assert_eq!((d.efecto_magico, d.que_skill, d.cuanto_aumento), (3, 2, 20));
+    let sk = |s: &Srv| s.u().stats.user_skills[(skill::ARMAS - 1) as usize];
 
     // Skill.
-    s.skill(skill::ARROJADIZAS, 30);
+    s.skill(skill::ARMAS, 30);
     s.dar(&[(ANILLO_GUERRERO_20, 1), (BOTAS_CELERIDAD, 1)]);
     s.equipar(1);
     assert_eq!(s.u().invent.anillo_eqp_obj_index, ANILLO_GUERRERO_20);
@@ -825,12 +825,12 @@ fn anillos_suman_skill_y_atributo() {
     assert_eq!(sk(&s), 30);
 
     // Repartir skills con el anillo puesto: el tope de 100 no cuenta el bonus.
-    s.skill(skill::ARROJADIZAS, 95);
+    s.skill(skill::ARMAS, 95);
     s.equipar(1);
     assert_eq!(sk(&s), 115);
     s.w.users[ui as usize].stats.skill_pts = 10;
     let mut p = [0u8; 27];
-    p[(skill::ARROJADIZAS - 1) as usize] = 10;
+    p[(skill::ARMAS - 1) as usize] = 10;
     s.enviar(&ClientPacket::ModifySkills { points: p });
     assert_eq!(sk(&s), 120);
     assert_eq!(s.u().stats.skill_pts, 5);
@@ -884,11 +884,228 @@ fn efectos_magicos_de_combate() {
 fn efecto_magico_apagado() {
     let mut s = Srv::nuevo("efecto_magico = false\n");
     s.w.users[s.ui as usize].stats.elv = 40;
-    s.skill(skill::ARROJADIZAS, 30);
+    s.skill(skill::ARMAS, 30);
     s.w.users[s.ui as usize].clase = ao_data::consts::class::MAGO as i32;
     s.dar(&[(ANILLO_GUERRERO_20, 1), (BACULO_HECHICERO, 1)]);
     s.equipar(1);
-    assert_eq!(s.u().stats.user_skills[(skill::ARROJADIZAS - 1) as usize], 30);
+    assert_eq!(s.u().stats.user_skills[(skill::ARMAS - 1) as usize], 30);
     s.equipar(2);
     assert_eq!(s.w.dano_magico_arma(s.ui), 0);
+}
+
+// ------------------------------------------------------------------ D-505 efectos de los anillos
+
+/// Cada anillo de skill sube la skill de su nombre (traían la numeración vieja de Argentum).
+#[test]
+fn cada_anillo_de_skill_sube_la_de_su_nombre() {
+    let s = Srv::nuevo("");
+    for (oi, sk) in [
+        (653, skill::MAGIA),
+        (734, skill::ARMAS),
+        (858, skill::ARMAS),
+        (735, skill::OCULTARSE),
+        (737, skill::MUSICA),
+        (738, skill::PROYECTILES),
+        (739, skill::APUNALAR),
+        (974, skill::ROBAR),
+        (975, skill::ARTES),
+    ] {
+        let o = s.w.obj(oi).unwrap();
+        assert_eq!((o.efecto_magico, o.que_skill), (3, sk), "{oi} {}", o.name);
+    }
+}
+
+/// Todo anillo mágico lo tira alguna criatura que está en un mapa y que se puede matar cerca del
+/// nivel que pide.
+#[test]
+fn los_anillos_caen_de_criaturas_de_su_nivel() {
+    let s = Srv::nuevo("");
+    let mut mejor: std::collections::BTreeMap<i16, i32> = Default::default();
+    for ni in 1..=s.w.last_npc {
+        let n = &s.w.npcs[ni as usize];
+        if !n.flags.npc_active || n.hostile != 1 || n.attackable != 1 {
+            continue;
+        }
+        for o in n.invent.object.iter().filter(|o| o.obj_index > 0) {
+            let v = mejor.entry(o.obj_index).or_insert(i32::MAX);
+            *v = (*v).min(n.stats.max_hp);
+        }
+    }
+    for (i, o) in s.w.data.objs.objs.iter().enumerate() {
+        // El carro de minería (12) es de los trabajadores y se consigue aparte.
+        if o.obj_type != ot::OT_ANILLO || matches!(o.efecto_magico, 0 | 12) || o.min_elv == 0 {
+            continue;
+        }
+        let vida = mejor.get(&(i as i16 + 1)).copied().unwrap_or(i32::MAX);
+        let tope = match o.min_elv {
+            0..=14 => 450,
+            15..=20 => 1200,
+            _ => 4000,
+        };
+        assert!(vida <= tope, "{} (nivel {}): la criatura más fácil que lo tira tiene {vida} de vida", o.name, o.min_elv);
+    }
+}
+
+fn poner_anillo(s: &mut Srv, oi: i16) {
+    s.w.users[s.ui as usize].stats.elv = 50;
+    s.dar(&[(oi, 1)]);
+    let v = s.equipar(1);
+    assert_eq!(s.u().invent.anillo_eqp_obj_index, oi, "{:?}", mensajes(&v));
+}
+
+#[test]
+fn anillo_de_regeneracion_y_quinta_esencia() {
+    let tics = |s: &mut Srv| {
+        let ui = s.ui;
+        let u = &mut s.w.users[ui as usize];
+        u.stats.max_hp = 500;
+        u.stats.min_hp = 100;
+        u.counters.hp_counter = 0;
+        let mut e = false;
+        let mut n = 0;
+        while !e {
+            s.w.sanar(ui, &mut e, 100).unwrap();
+            n += 1;
+        }
+        n
+    };
+    let mana = |s: &mut Srv| {
+        let ui = s.ui;
+        let u = &mut s.w.users[ui as usize];
+        u.stats.max_man = 2000;
+        u.stats.min_man = 0;
+        u.flags.meditando = true;
+        for _ in 0..200 {
+            let t = s.w.tactual();
+            s.w.users[ui as usize].counters.intervalo_meditar = t.wrapping_sub(1000);
+            s.w.do_meditar(ui).unwrap();
+            if s.u().stats.min_man > 0 {
+                break;
+            }
+        }
+        s.u().stats.min_man as i32
+    };
+    let mut s = Srv::nuevo("");
+    let (t0, m0) = (tics(&mut s), mana(&mut s));
+    poner_anillo(&mut s, 670);
+    assert_eq!((t0, tics(&mut s)), (101, 61));
+    poner_anillo(&mut s, 706);
+    let m1 = mana(&mut s);
+    assert!(m0 > 0 && m1 == m0 + m0 * 40 / 100, "{m0} {m1}");
+    // Apagado, como V0.9: nada.
+    let mut s = Srv::nuevo("efectos_anillos = false\n");
+    poner_anillo(&mut s, 670);
+    assert_eq!(tics(&mut s), 101);
+}
+
+#[test]
+fn orbes_de_veneno_fuego_y_agua() {
+    let mut s = Srv::nuevo("");
+    let ui = s.ui;
+    let ni = (1..=s.w.last_npc)
+        .find(|&i| {
+            let n = &s.w.npcs[i as usize];
+            n.flags.npc_active && n.hostile == 1 && n.flags.afecta_paralisis == 0
+        })
+        .unwrap();
+    let veces = |s: &mut Srv, f: &dyn Fn(&mut World)| (0..4000).filter(|_| {
+        s.w.npcs[ni as usize].flags.envenenado = 0;
+        s.w.npcs[ni as usize].flags.paralizado = 0;
+        s.w.npcs[ni as usize].flags.golpe_paraliza_hasta = 0;
+        f(&mut s.w);
+        let n = &s.w.npcs[ni as usize].flags;
+        n.envenenado > 0 || n.paralizado > 0
+    }).count();
+    assert_eq!(veces(&mut s, &|w| w.anillo_envenena_npc(ui, ni)), 0, "sin orbe");
+    poner_anillo(&mut s, 57);
+    let n = veces(&mut s, &|w| w.anillo_envenena_npc(ui, ni));
+    assert!((320..=480).contains(&n), "10 %: {n} de 4000");
+    assert!(s.w.npcs[ni as usize].contadores.veneno_restante > 0);
+    poner_anillo(&mut s, 869);
+    let n = veces(&mut s, &|w| w.nudillos_paralizan_npc(ui, ni));
+    assert!((140..=265).contains(&n), "5 %: {n} de 4000");
+    assert_eq!(s.w.fuego_del_anillo(ui), 0);
+    poner_anillo(&mut s, 868);
+    let n = (0..4000).filter(|_| s.w.fuego_del_anillo(ui) == 40).count();
+    assert!((510..=690).contains(&n), "15 %: {n} de 4000");
+}
+
+#[test]
+fn anillo_de_defensa_magica_y_experto() {
+    let mut s = Srv::nuevo("");
+    let ui = s.ui;
+    s.skill(skill::RESISTENCIA, 0);
+    let antes = s.w.reducir_dano_magico(ui, 200).unwrap();
+    poner_anillo(&mut s, 708);
+    s.skill(skill::RESISTENCIA, 0);
+    assert_eq!((antes, s.w.reducir_dano_magico(ui, 200).unwrap()), (200, 180));
+
+    // Experto: 20 % más seguido.
+    let subidas = |s: &mut Srv| {
+        s.w.users[ui as usize].flags.hambre = 0;
+        s.w.users[ui as usize].flags.sed = 0;
+        (0..60_000)
+            .filter(|_| {
+                s.skill(skill::TALAR, 10);
+                s.w.subir_skill(ui, skill::TALAR).unwrap();
+                s.u().stats.user_skills[(skill::TALAR - 1) as usize] > 10
+            })
+            .count()
+    };
+    let sin = subidas(&mut s);
+    poner_anillo(&mut s, 1149);
+    let con = subidas(&mut s);
+    let mas = con as f64 / sin as f64;
+    assert!((1.08..1.35).contains(&mas), "{sin} → {con}");
+}
+
+/// Con el anillo puesto la skill sigue subiendo (el bono no cuenta para el tope del nivel) y el
+/// tope de las pociones de agilidad no lo duplica.
+#[test]
+fn el_bono_no_frena_la_skill_ni_sube_el_tope_de_las_pociones() {
+    let mut s = Srv::nuevo("");
+    let ui = s.ui;
+    s.skill(skill::ARMAS, 95);
+    poner_anillo(&mut s, ANILLO_GUERRERO_20);
+    s.w.users[ui as usize].flags.hambre = 0;
+    s.w.users[ui as usize].flags.sed = 0;
+    for _ in 0..20_000 {
+        s.w.subir_skill(ui, skill::ARMAS).unwrap();
+    }
+    assert_eq!(s.u().stats.user_skills[(skill::ARMAS - 1) as usize], 120, "100 propios + 20 del anillo");
+    assert_eq!(s.w.skill_efectiva(ui, skill::ARMAS), 100, "en la pelea cuenta hasta 100");
+    s.equipar(1);
+
+    let propia = s.u().stats.user_atributos_backup[1];
+    s.w.users[ui as usize].stats.user_atributos_backup[1] = 16;
+    s.w.users[ui as usize].stats.user_atributos[1] = 16;
+    assert!(propia > 0);
+    poner_anillo(&mut s, BOTAS_CELERIDAD);
+    assert_eq!(s.w.tope_atributo(ui, 1, 26), 32, "2 × 16, sin contar el +10");
+    assert_eq!(s.w.tope_atributo(ui, 0, 18), 2 * s.u().stats.user_atributos_backup[0] as i32);
+}
+
+/// Un personaje guardado con el anillo puesto antes de D-505 tenía sumada otra skill: al entrar
+/// se le saca y se le pone la buena; guardado de nuevo ya no se toca.
+#[test]
+fn el_anillo_puesto_se_corrige_al_entrar() {
+    let mut s = Srv::nuevo("");
+    let ui = s.ui;
+    s.skill(skill::ARMAS, 60);
+    s.skill(skill::ARROJADIZAS, 30);
+    poner_anillo(&mut s, ANILLO_GUERRERO_20);
+    let sk = |s: &Srv, k: u8| s.u().stats.user_skills[(k - 1) as usize];
+    assert_eq!((sk(&s, skill::ARMAS), sk(&s, skill::ARROJADIZAS)), (80, 30));
+    // Como lo dejaba la versión de antes: +20 en la 5 (Armas Arrojadizas).
+    s.skill(skill::ARMAS, 60);
+    s.skill(skill::ARROJADIZAS, 50);
+    s.w.users[ui as usize].invent.anillo_bonus = (0, 0, 0);
+    s.w.anillo_al_cargar(ui, None);
+    assert_eq!((sk(&s, skill::ARMAS), sk(&s, skill::ARROJADIZAS)), (80, 30));
+    let b = s.u().invent.anillo_bonus;
+    assert_eq!(b, (3, skill::ARMAS, 20));
+    s.w.anillo_al_cargar(ui, Some(b));
+    assert_eq!((sk(&s, skill::ARMAS), sk(&s, skill::ARROJADIZAS)), (80, 30));
+    s.equipar(1);
+    assert_eq!((sk(&s, skill::ARMAS), sk(&s, skill::ARROJADIZAS)), (60, 30));
 }

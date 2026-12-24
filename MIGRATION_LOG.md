@@ -6413,3 +6413,39 @@ El `* 200` de `GiveEXP` (MODULO_NPCs.bas:774) estaba fijo. `[INIT] Multiplicador
 (sin la clave, 200: nada cambia). Lo usan las criaturas, el muñeco de entrenamiento y los datos del mapa
 del mundo que ve el jugador. Queda en 200 hasta que el dueño decida con las horas medidas en
 MATRIZ-COMBATE.md.
+
+## D-505 — Anillos, orbes y pendientes: efectos, skills y de quién caen
+
+Los 23 accesorios con `EfectoMagico` (`ObjType=18`) tenían tres problemas:
+
+1. **`QueSkill` con la numeración vieja de Argentum.** El Anillo del Guerrero subía Armas Arrojadizas, la
+   Vara Mágica subía Combate con armas, etc. Corregidos los nueve en `obj.dat` según el nombre de cada uno
+   (y el `obj.dat` de InmortalAO). El bono está sumado en las skills guardadas mientras el anillo está puesto,
+   así que `[Equipo] AnilloBonus` guarda qué se sumó: al entrar con datos distintos se saca el viejo y se
+   pone el nuevo (`anillo_al_cargar`). Un personaje de antes, sin esa clave, usa la tabla `SKILL_VIEJA`.
+2. **Diez efectos que no hacían nada** (tampoco en V0.9: están en el `Enum` y nadie los lee). Se programaron
+   con `[compat] efectos_anillos` siguiendo Imperium Clásico, donde existen; se bajaron los que ahí son absolutos:
+
+   | Efecto | Imperium Clásico | Acá |
+   |---|---|---|
+   | 4 Acelera vida | intervalo de sanar −40 % (General.bas:1422) | igual |
+   | 5 Acelera maná | meditar −30 % de espera (Trabajo.bas:2271) | +40 % por vez (lo mismo por minuto) |
+   | 7 Disminuye golpe | no programado | hechizos −10 % (`CuantoAumento`; el nombre decía +30) |
+   | 9 Mágicas no atacan | inmune a los hechizos de criaturas (modHechizos.bas:69) | deshace 35 % |
+   | 10 Incinera | 1 en 35 golpes incinera (SistemaCombate.bas:2862) | 15 % de golpes con +40 |
+   | 11 Paraliza | `GolpeParaliza` (SistemaCombate.bas:2902) | 5 % de golpes, con la espera de D-411 |
+   | 13 Camina oculto | no se deja de estar oculto (Trabajo.bas:62) | dura el triple |
+   | 17 Nadie detecta | no programado | Detectar invisibilidad no lo revela |
+   | 18 Experto | +30 de experiencia de skill por intento | 20 % más de probabilidad de subir |
+   | 19 Envenena | 2 en 40 golpes (SistemaCombate.bas:2822) | 10 %, también a criaturas |
+
+3. **Caían sólo de criaturas de nivel 40 a 60**, aunque piden nivel 10 a 30. Ahora también de criaturas de su
+   nivel, con InmortalAO de guía (1 a 4 %). La prueba `los_anillos_caen_de_criaturas_de_su_nivel` lo cuida.
+
+Además, con la opción prendida: la skill con el bono cuenta hasta 100 para pelear, apuñalar, robar y ocultarse
+(`skill_efectiva`; medido en 3 contra 3 a nivel 50, con todos con su anillo el Cazador pasaba de ganar 69 % a
+78–79 %, y con el tope queda en 67 %); el bono no frena la suba de la skill; y las Botas de Celeridad no suben
+el tope de las pociones (el doble de la agilidad propia, sin contar el +10).
+
+`tools/guia_datos.py` cuenta lo que tiran las criaturas, y la guía del juego y la del PDF dicen qué anillos se
+desbloquean en cada nivel y quién los tira.

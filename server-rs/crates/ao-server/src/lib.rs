@@ -148,6 +148,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         nudillos_guardados: cfg.compat.nudillos_guardados,
         avisar_hechizo_sin_mana: cfg.compat.avisar_hechizo_sin_mana,
         clic_al_blanco: cfg.compat.clic_al_blanco,
+        efectos_anillos: cfg.compat.efectos_anillos,
         posiciones_validas: cfg.compat.posiciones_validas,
         hechizos_npc_variados: cfg.compat.hechizos_npc_variados,
         mod_oro_hasta_maxoro: cfg.compat.mod_oro_hasta_maxoro,

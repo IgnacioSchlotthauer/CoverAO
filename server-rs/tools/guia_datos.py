@@ -310,6 +310,31 @@ for _n in VENDEDORES:
         VENDE.setdefault(_i, []).append(_n)
 
 
+# Lo que tiran las criaturas hostiles que están en algún mapa: objeto -> [(npc, %)], la más fácil
+# (menos vida) primero. Sin tercer campo la probabilidad es 9 (como el servidor).
+TIRAN = {}
+for _n, _kv in NPC.items():
+    if ival(_kv.get('HOSTILE')) != 1 or ival(_kv.get('ATTACKABLE')) != 1 or _n not in NPC_MAPAS:
+        continue
+    for _k in range(1, ival(_kv.get('NROITEMS')) + 1):
+        _v = (_kv.get(f'OBJ{_k}') or '').split('-')
+        if ival(_v[0]) in OBJ:
+            TIRAN.setdefault(ival(_v[0]), []).append((_n, ival(_v[2]) if len(_v) > 2 else 9))
+for _l in TIRAN.values():
+    _l.sort(key=lambda t: (ival(NPC[t[0]].get('MAXHP')), t[0]))
+
+
+def tiran_txt(i, maximo=3):
+    """"Orco (1 %), Jefe Orco (2 %)": las criaturas que tiran el objeto."""
+    vistos, out = set(), []
+    for n, p in TIRAN.get(i, []):
+        nom = nombre_npc(n)
+        if nom not in vistos:
+            vistos.add(nom)
+            out.append(f'{nom} ({p} %)')
+    return ', '.join(out[:maximo]) + (' y otras' if len(out) > maximo else '')
+
+
 def ciudades_de_npc(n):
     return sorted({ciudad_de_mapa(m) for m in NPC_MAPAS.get(n, ())})
 
@@ -437,6 +462,8 @@ def tramo(i):
         return 'Fabricado'
     if fs:
         return 'Misión'
+    if i in TIRAN:
+        return 'Criaturas'
     return 'Sin fuente'
 
 
@@ -909,7 +936,7 @@ def problemas():
                 P['hechizos_sin_venta'].append((c, i, h))
     for i in sorted(OBJ):
         s = ranura(i)
-        if s == 'Accesorio' and not obtenible(i) and nivel_min(i) > 0:
+        if s == 'Accesorio' and not obtenible(i) and i not in TIRAN and nivel_min(i) > 0:
             P['accesorios_sin_fuente'].append(i)
         if s in ('Cuerpo', 'Cabeza', 'Escudo', 'Arma', 'Nudillos', 'Flechas') and not excluido(i) \
                 and not obtenible(i) and nivel_min(i) > 0 and g(i, 'VALOR') > 0:
@@ -1078,6 +1105,9 @@ def _hitos_clase(c, prog, hz_c):
         xs = [nivel_min(i) for i in ropa if es_segunda(i) == seg]
         if xs:
             add(min(xs), f"Armadura de facción de {'2.ª' if seg else '1.ª'} jerarquía (/RECOMPENSA)")
+    for i in accesorios(c):
+        if i in TIRAN and nivel_min(i) > 0:
+            add(nivel_min(i), f'{nombre(i)}: lo tiran {tiran_txt(i)}')
     L100 = next((L for L in range(1, 51) if skill_tope(L) >= 100), None)
     if L100:
         add(L100, 'Skills hasta 100')

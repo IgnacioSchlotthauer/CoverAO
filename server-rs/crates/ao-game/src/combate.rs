@@ -160,7 +160,7 @@ impl World {
     }
 
     fn skill_of(&self, ui: i16, sk: u8) -> u8 {
-        self.users[ui as usize].stats.user_skills[(sk - 1) as usize]
+        self.skill_efectiva(ui, sk)
     }
 
     fn agilidad(&self, ui: i16) -> u8 {
@@ -398,6 +398,7 @@ impl World {
     pub fn user_dano_npc(&mut self, ui: i16, ni: i16) -> VbResult<()> {
         let mut dano = self.calcular_dano(ui, ni)?;
         dano = self.dano_extra_montura_barco(ui, dano)?;
+        dano += self.fuego_del_anillo(ui); // D-505
         dano -= self.npc(ni as i32)?.stats.def as i32;
         if dano < 0 {
             dano = 0;
@@ -828,6 +829,7 @@ impl World {
             } else {
                 self.nudillos_paralizan_npc(ui, ni);
             }
+            self.anillo_envenena_npc(ui, ni);
         } else {
             let p = self.users[ui as usize].pos;
             self.play_wave_pc_area(ui, snd::SWING, p.x, p.y);
@@ -1003,6 +1005,8 @@ impl World {
     pub fn user_dano_user(&mut self, atacante: i16, victima: i16) -> VbResult<()> {
         let mut dano = self.calcular_dano(atacante, 0)?;
         self.user_envenena(atacante, victima)?;
+        self.anillo_envenena_usuario(atacante, victima);
+        dano += self.fuego_del_anillo(atacante);
         let mut defbarco: i16 = 0;
         let mut defmontura: i16 = 0;
         let mut absorbido: i32 = 0;
@@ -1704,6 +1708,10 @@ impl World {
     /// 300 (V0.9 también el Gladiador, que acá no: la regla nombra sólo al Bardo). Con 100 de
     /// skill: nivel 40 9,3 % / 15,5 %, nivel 50 10,6 % / 17,7 %.
     fn golpe_nudillos_paraliza(&mut self, ui: i16) -> bool {
+        // D-505: Orbe Acuática: 5 de cada 100 golpes, con cualquier arma.
+        if self.anillo_con(ui, ao_data::objs::efecto_magico::PARALIZA) && self.rng.random_number(1, 100) <= 5 {
+            return true;
+        }
         if !self.opts.nudillos_paralizan || !self.pega_con_nudillos(ui) {
             return false;
         }
@@ -1739,8 +1747,9 @@ impl World {
             u.flags.golpe_paraliza_hasta = ahora.wrapping_add(tics.max(0) as u32 * 40 + 2000);
         }
         self.write(vic, &ServerPacket::ParalizeOK);
-        self.write_console_msg(1, ui, "¡Tu golpe con nudillos ha paralizado a tu oponente!", font::FIGHT);
-        self.write_console_msg(1, vic, "¡El golpe con nudillos te ha paralizado!", font::INFO);
+        let con = if self.pega_con_nudillos(ui) { "nudillos" } else { "la orbe" };
+        self.write_console_msg(1, ui, &format!("¡Tu golpe con {con} ha paralizado a tu oponente!"), font::FIGHT);
+        self.write_console_msg(1, vic, &format!("¡El golpe con {con} te ha paralizado!"), font::INFO);
         Ok(())
     }
 
@@ -1770,7 +1779,8 @@ impl World {
         n.contadores.paralisis = (ms / ai).clamp(1, i16::MAX as i32) as i16;
         n.flags.golpe_paraliza_hasta = ahora.wrapping_add(ms as u32 + 2000);
         self.avisar_estado_npc(ni);
-        self.write_console_msg(1, ui, "Tu golpe con nudillos ha paralizado a la criatura.", font::INFO);
+        let con = if self.pega_con_nudillos(ui) { "nudillos" } else { "la orbe" };
+        self.write_console_msg(1, ui, &format!("Tu golpe con {con} ha paralizado a la criatura."), font::INFO);
     }
 
     /// `Desarmar` (Trabajo.bas:1492).

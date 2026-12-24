@@ -742,3 +742,33 @@ niveles reales. Queda:
    criaturas (dragones, demonios, gigantes y gólems, no muertos) y menos que un arma de su nivel
    contra el resto; no aparecen en las tablas porque no son un escalón. Ver
    [PLAN-PROGRESION-LENTA.md](PLAN-PROGRESION-LENTA.md).
+
+## Anillos, orbes y pendientes (D-505)
+
+Van en el lugar del anillo, de a uno. No se compran ni se fabrican: los tiran las criaturas.
+
+| Nivel | Objeto | Qué hace | Lo tiran |
+|---|---|---|---|
+| 10 | Anillo de Ocultismo (+20) | +20 a la skill Ocultarse | Señor de las sombras (2 %), Dark Greco (2 %) |
+| 10 | Anillo del Bardo (+30) | +30 a la skill Musica | Lobo Invernal (1 %), Sirena (3 %) |
+| 10 | Anillo del Guerrero (+10) | +10 a la skill Combate con armas | Orco (1 %), Guerrero Pirata (3 %) |
+| 10 | Anillo del Ladrón (+20) | +20 a la skill Robar | Bandido (1 %), Saqueador de minas (3 %) |
+| 12 | Anillo del Combatiente (+20) | +20 a la skill Artes Marciales | Esqueleto Guerrero (1 %), Gladiador (3 %) |
+| 14 | Vara Mágica (+20) | +20 a la skill Magia | Lord Zombie (2 %), Orco brujo (3 %), Hechicero de Agua (2 %) |
+| 15 | Anillo del Guerrero (+20) | +20 a la skill Combate con armas | Ent (1 %), Lord Orco (3 %), Ogro (3 %), Guardian (2 %) |
+| 15 | Anillo del Carisma (+10) | +10 a Carisma | Huargo de Nieve (2 %), Medusa Matriarch (3 %) |
+| 15 | Pendiente del Experto | las skills suben 20 % más seguido | Tortuga Gigante (1 %), Gladiador (3 %), Gran Hechicero Garveloth (2 %) |
+| 16 | Anillo de Regeneración | recupera la vida 40 % más seguido | Ent (1 %), Chamán Ártico (3 %), Gran Hechicero Garveloth (2 %), Golem de hielo (2 %) |
+| 16 | Pendiente del Arquero (+40) | +40 a la skill Armas de proyectiles | Oso Pardo (2 %), Arquero Pirata (2 %) |
+| 18 | Pendiente del Asesino (+30) | +30 a la skill Apuñalar | Asesino (3 %), Dark XoGo (2 %) |
+| 20 | Orbe de la Ponzoña | 10 de cada 100 golpes envenenan | Araña Gigante (1 %), Basilisco (3 %) |
+| 20 | Anillo de la Quinta Esencia | meditando, 40 % más de maná | Protector (3 %), Orco brujo (2 %), Mago protector (2 %), Golem infernal (2 %) |
+| 20 | Anillo de Defensa Mágica (10%) | los hechizos hacen 10 % menos de daño | Protector (3 %), Mago protector (3 %), Profeta Arcano (2 %) |
+| 20 | Botas de Celeridad (+10) | +10 a Agilidad | Duende (1 %), Dark MaRcHaO (2 %) |
+| 25 | Orbe de Inhibición | deshace 35 de cada 100 hechizos de las criaturas | Liche (3 %), Hechicero de Viento (2 %) |
+| 25 | Brazalete del Ogro (+30) | +30 al golpe contra criaturas | Cíclope (2 %), Ogro (3 %), Ogro Guerrero (1 %), Yeti (3 %) |
+| 25 | Amuleto del Silencio | no se ven las palabras mágicas | Aparición (2 %) |
+| 25 | Orbe Acuática | 5 de cada 100 golpes paralizan | Chamán Ártico (2 %), Leviatán (3 %) |
+| 30 | Orbe Ígnea | 15 de cada 100 golpes queman: 40 más de daño | Lord Orco (2 %), Draco (4 %), Hechicero de Fuego (3 %) |
+| 30 | Anillo de las Sombras | dura oculto el triple | Aparición (2 %), Demonio Abisal (2 %) |
+| 30 | Sortija de la Verdad | invisible, no lo detectan con hechizos | Yuan Ti (3 %), Medusa (2 %), Hechicero de Tierra (2 %) |

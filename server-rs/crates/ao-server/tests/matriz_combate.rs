@@ -763,7 +763,20 @@ impl Srv {
         eq.armadura = self.equipar_mejor(conn, ui, SLOT_ARMADURA, &cat.armaduras);
         eq.casco = self.equipar_mejor(conn, ui, SLOT_CASCO, &cat.cascos);
         eq.escudo = self.equipar_mejor(conn, ui, SLOT_ESCUDO, &cat.escudos);
-        eq.anillo = self.equipar_mejor(conn, ui, SLOT_ANILLO, &cat.anillos);
+        // D-505: con `MATRIZ_ANILLOS=1`, cada clase pelea con el anillo que más le sirve.
+        let anillos = if std::env::var("MATRIZ_ANILLOS").is_ok() {
+            let anillo: &[i16] = match clase {
+                class::CAZADOR => &[738],
+                class::ASESINO | class::LADRON => &[739],
+                class::GLADIADOR => &[975],
+                class::GUERRERO | class::PALADIN | class::MERCENARIO => &[734],
+                _ => &[708],
+            };
+            anillo.to_vec()
+        } else {
+            cat.anillos.clone()
+        };
+        eq.anillo = self.equipar_mejor(conn, ui, SLOT_ANILLO, &anillos);
         let rol = rol_de(clase, &eq);
         let u = &mut self.w.users[ui as usize];
         u.stats.min_hp = u.stats.max_hp;

@@ -130,6 +130,7 @@ nudillos_paralizan = true
 nudillos_guardados = true
 avisar_hechizo_sin_mana = true
 clic_al_blanco = true
+efectos_anillos = true
 posiciones_validas = true
 familiar_sigue_objetivo = true
 invocaciones_con_tiempos = true

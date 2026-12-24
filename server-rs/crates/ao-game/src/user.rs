@@ -52,6 +52,8 @@ pub struct Inventario {
     pub montura_slot: u8,
     pub anillo_eqp_obj_index: i16,
     pub anillo_eqp_slot: u8,
+    /// D-505: lo que el anillo puesto sumó: (`EfectoMagico` 2 o 3, atributo o skill, cuánto).
+    pub anillo_bonus: (u8, u8, u8),
     pub barco_obj_index: i16,
     pub barco_slot: u8,
     pub nro_items: i16,
@@ -79,6 +81,7 @@ impl Default for Inventario {
             montura_slot: 0,
             anillo_eqp_obj_index: 0,
             anillo_eqp_slot: 0,
+            anillo_bonus: (0, 0, 0),
             barco_obj_index: 0,
             barco_slot: 0,
             nro_items: 0,

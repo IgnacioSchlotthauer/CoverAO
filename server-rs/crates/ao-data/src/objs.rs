@@ -15,7 +15,7 @@ use vb6compat::{VbError, VbResult};
 
 /// `ObjData` (Declares.bas:758). Tipos según la declaración VB6.
 /// `eMagicType` de V0.9 (`Declares.bas:862`), valores de `EfectoMagico=` (D-251). V0.9 sólo
-/// implementa los marcados; el resto queda sin efecto.
+/// implementa los marcados; los demás andan con `[compat] efectos_anillos` (D-505).
 pub mod efecto_magico {
     /// Usado como `ResistenciaMagica` (sin uso en los datos).
     pub const RESISTENCIA_MAGICA: u8 = 1;

@@ -1390,6 +1390,7 @@ impl World {
                         let r = self
                             .rng
                             .random_number(obj.min_modificador as i32, obj.max_modificador as i32);
+                        let tope = self.tope_atributo(ui, at, self.users[ui as usize].stats.user_atributos[at]);
                         {
                             let st = &mut self.users[ui as usize].stats;
                             st.user_atributos[at] = long_to_byte(st.user_atributos[at] as i32 + r)?;
@@ -1401,9 +1402,9 @@ impl World {
                             let orig = st.user_atributos_backup[at] as i32;
                             if self.opts.tope_pociones_atributo
                                 && orig > 0
-                                && st.user_atributos[at] as i32 > 2 * orig
+                                && st.user_atributos[at] as i32 > tope
                             {
-                                st.user_atributos[at] = (2 * orig).min(255) as u8;
+                                st.user_atributos[at] = tope.min(255) as u8;
                             }
                         }
                         self.quitar_user_inv_item(ui, slot, 1)?;

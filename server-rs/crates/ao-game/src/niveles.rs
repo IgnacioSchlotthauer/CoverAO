@@ -538,6 +538,9 @@ impl World {
         if hambre != 0 || sed != 0 {
             return Ok(());
         }
+        // D-505: lo que suma el anillo no cuenta para el tope (si no, con el anillo puesto la
+        // skill no subía).
+        let valor = if self.opts.efectos_anillos { valor.saturating_sub(self.bonus_skill_anillo(ui, sk)) } else { valor };
         if valor == MAXSKILLPOINTS {
             return Ok(());
         }
@@ -550,6 +553,12 @@ impl World {
         // venta); el tope por nivel (`level_skill`) sigue igual.
         if sk == skill::COMERCIAR && self.opts.comercio_sube_rapido {
             prob = (prob / 5).max(7);
+        }
+        // D-505: Pendiente del Experto: `CuantoAumento` % más de probabilidad (Imperium Clásico
+        // `SubirSkill`, Modulo_UsUaRiOs.bas:1461: más experiencia de skill por intento).
+        if self.anillo_con(ui, ao_data::objs::efecto_magico::EXPERTO) {
+            let mas = self.obj(self.users[ui as usize].invent.anillo_eqp_obj_index)?.cuanto_aumento as i32;
+            prob = (prob * 100 / (100 + mas.max(0))).max(7);
         }
         if self.rng.random_number(1, prob) == 7 {
             let nuevo = {

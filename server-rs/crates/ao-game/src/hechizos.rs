@@ -167,6 +167,12 @@ impl World {
         let npc_name = self.npcs[ni as usize].name.clone();
         if sp.sube_h_p != 1 {
             self.marcar_combate(ui);
+            // D-505: Orbe de Inhibición: deshace 35 de cada 100 hechizos de las criaturas (en
+            // Imperium Clásico, `NpcLanzaSpellSobreUser`, modHechizos.bas:69, todos).
+            if self.anillo_con(ui, ao_data::objs::efecto_magico::MAGICAS_NO_ATACAN) && self.rng.random_number(1, 100) <= 35 {
+                self.write_console_msg(2, ui, &format!("Tu orbe deshace el hechizo de {npc_name}."), font::FIGHT);
+                return Ok(());
+            }
         }
 
         if sp.sube_h_p == 1 {
@@ -502,7 +508,9 @@ impl World {
                             let t = &self.users[tui as usize];
                             (t.flags.invisible, t.flags.admin_invisible, t.ch.char_index)
                         };
-                        if inv == 1 && adm == 0 {
+                        // D-505: a quien lleva la Sortija de la Verdad no se lo detecta.
+                        let sortija = self.anillo_con(tui, ao_data::objs::efecto_magico::NADIE_DETECTA);
+                        if inv == 1 && adm == 0 && !sortija {
                             if sp.fx_grh != 0 {
                                 self.send_data(
                                     SendTarget::ToPCArea,
@@ -669,6 +677,11 @@ impl World {
         if d > 0 {
             let sk = self.users[tu as usize].stats.skill(skill::RESISTENCIA) as i32;
             d -= porcentaje(d, (sk + 1) / 4)?;
+        }
+        // D-505: Anillo de Defensa Mágica: `CuantoAumento` % menos.
+        if d > 0 && self.anillo_con(tu, ao_data::objs::efecto_magico::DISMINUYE_GOLPE) {
+            let menos = self.obj(self.users[tu as usize].invent.anillo_eqp_obj_index)?.cuanto_aumento as i32;
+            d -= porcentaje(d, menos.clamp(0, 100))?;
         }
         Ok(d)
     }
@@ -1877,6 +1890,7 @@ impl World {
                 }
                 self.info_hechizo(ui)?;
                 dano = self.rng.random_number(mn as i32, mx as i32);
+                let tope = self.tope_atributo(tc, idx, self.users[tc as usize].stats.user_atributos[idx]);
                 let t = &mut self.users[tc as usize];
                 t.flags.duracion_efecto = 1200;
                 // Asignación a Byte: overflow (error 6) fuera de 0..255.
@@ -1888,8 +1902,8 @@ impl World {
                 // D-453: el mismo tope que las pociones (D-084): el doble del atributo
                 // original. Sin backup no se topea.
                 let orig = t.stats.user_atributos_backup[idx] as i32;
-                if self.opts.tope_hechizos_atributo && orig > 0 && t.stats.user_atributos[idx] as i32 > 2 * orig {
-                    t.stats.user_atributos[idx] = (2 * orig).min(255) as u8;
+                if self.opts.tope_hechizos_atributo && orig > 0 && t.stats.user_atributos[idx] as i32 > tope {
+                    t.stats.user_atributos[idx] = tope.min(255) as u8;
                 }
                 let v = t.stats.user_atributos[idx];
                 if at == attr::AGILIDAD {

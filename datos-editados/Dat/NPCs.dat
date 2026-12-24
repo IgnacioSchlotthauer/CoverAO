@@ -7368,10 +7368,11 @@ MaxHP=430
 MaxHIT=65
 MinHIT=55
 DEF=35
-NROITEMS=3
+NROITEMS=4
 Obj1=38-2-15
 Obj2=193-2-10
 Obj3=1905-1-5
+Obj4=653-1-2
 PoderAtaque=160
 PoderEvasion=50
 SND2=33
@@ -7400,10 +7401,11 @@ PoderAtaque=90
 PoderEvasion=80
 miedo=2
 LocaleID=170
-NROITEMS=3
+NROITEMS=4
 Obj1=192-5-20
 Obj2=386-1-5
 Obj3=1905-1-2
+Obj4=975-1-1
 
 [NPC509] 'dragon
 Name=Draco
@@ -7429,10 +7431,11 @@ PoderAtaque=350
 PoderEvasion=220
 miedo=8
 LocaleID=171
-NROITEMS=3
+NROITEMS=4
 Obj1=38-5-20
 Obj2=388-1-10
 Obj3=1903-1-12
+Obj4=868-1-4
 
 [NPC510] 'Araña gigante
 Name=Araña Gigante
@@ -7460,9 +7463,10 @@ SND2=34
 LocaleID=172
 
 '<------------------ RESPAWN EN EL MISMO LUGAR ------------------->
-NROITEMS=2
+NROITEMS=3
 Obj1=166-2-20
 Obj2=38-2-15
+Obj3=57-1-1
 [NPC511] 'Dragon legendario
 Name=Dragón Legendario
 Familia=Dragon
@@ -7835,10 +7839,11 @@ PoderAtaque=80
 PoderEvasion=75
 miedo=4
 LocaleID=185
-NROITEMS=3
+NROITEMS=4
 Obj1=38-2-15
 Obj2=192-3-15
 Obj3=27-1-15
+Obj4=858-1-1
 
 [NPC524] 'Orco
 Name=Jefe Orco
@@ -8034,10 +8039,11 @@ miedo=5
 SND1=488
 SND3=36
 LocaleID=192
-NROITEMS=3
+NROITEMS=4
 Obj1=38-3-20
 Obj2=37-2-15
 Obj3=480-30-20
+Obj4=974-1-1
 
 [NPC531] 'Caballero klox
 Name=Asesino
@@ -8063,10 +8069,11 @@ miedo=5
 SND1=58
 SND2=117
 LocaleID=193
-NROITEMS=3
+NROITEMS=4
 Obj1=38-5-20
 Obj2=166-2-15
 Obj3=39-1-5
+Obj4=739-1-3
 
 [NPC532] 'Aguila
 Name=Águila
@@ -8133,8 +8140,9 @@ Def=10
 miedo=3
 Respawn=0
 LocaleID=196
-NROITEMS=1
+NROITEMS=2
 Obj1=37-3-15
+Obj2=735-1-2
 
 [NPC535] 'Hormiga
 Name=Hormiga
@@ -8224,9 +8232,10 @@ MinHIT=100
 PoderAtaque=90
 PoderEvasion=75
 Domable=300
-NROITEMS=2
+NROITEMS=3
 Obj1=415-1-12
 Obj2=27-2-30
+Obj3=738-1-2
 miedo=5
 SND3=121
 LocaleID=200
@@ -8250,9 +8259,10 @@ PoderAtaque=70
 PoderEvasion=10
 Domable=200
 miedo=4
-NROITEMS=2
+NROITEMS=3
 Obj1=404-1-6
 Obj2=27-1-20
+Obj3=1149-1-1
 DEF=10
 LocaleID=201
 
@@ -8273,9 +8283,10 @@ MaxHP=210
 MaxHIT=35
 MinHIT=25
 DEF=0
-NROITEMS=2
+NROITEMS=3
 Obj1=22-2-20
 Obj2=193-1-10
+Obj3=752-1-1
 PoderAtaque=60
 PoderEvasion=80
 miedo=3
@@ -8305,11 +8316,13 @@ miedo=7
 SND2=189
 SND3=122
 LocaleID=203
-NROITEMS=4
+NROITEMS=6
 Obj1=27-3-25
 Obj2=38-3-20
 Obj3=386-1-15
 Obj4=1906-1-12
+Obj5=707-1-3
+Obj6=734-1-3
 
 [NPC542]
 Name=Gran Dragón Negro
@@ -8542,9 +8555,11 @@ LanzaSpells=2
 Sp1=6
 Sp2=7
 LocaleID=211
-NROITEMS=2
+NROITEMS=4
 Obj1=37-3-20
 Obj2=36-1-5
+Obj3=706-1-2
+Obj4=653-1-3
 
 [NPC550] 
 Name=Bruja
@@ -8599,9 +8614,11 @@ Sp1=92
 Sp2=9
 Sp3=15
 LocaleID=213
-NROITEMS=2
+NROITEMS=4
 Obj1=37-5-25
 Obj2=36-1-10
+Obj3=708-1-3
+Obj4=706-1-2
 
 [NPC552]
 Name=Golem de piedra
@@ -8653,9 +8670,10 @@ Sp1=93
 Sp2=9
 Veneno=3
 LocaleID=215
-NROITEMS=2
+NROITEMS=3
 Obj1=166-3-25
 Obj2=37-5-20
+Obj3=1143-1-2
 
 [NPC554] 
 Name=Liche
@@ -8678,11 +8696,12 @@ DEF=30
 PoderAtaque=230
 PoderEvasion=190
 LocaleID=216
-NROITEMS=4
+NROITEMS=5
 Obj1=37-3-20
 Obj2=193-5-15
 Obj3=36-1-5
 Obj4=1905-1-12
+Obj5=651-1-3
 
 [NPC555] 
 Name=Lord Orco
@@ -8704,10 +8723,12 @@ DEF=30
 PoderAtaque=170
 PoderEvasion=100
 LocaleID=217
-NROITEMS=3
+NROITEMS=5
 Obj1=38-5-20
 Obj2=386-2-15
 Obj3=39-1-5
+Obj4=868-1-2
+Obj5=734-1-3
 
 [NPC556] 
 Name=Quark
@@ -9374,9 +9395,10 @@ PoderEvasion=50
 Snd1=35
 Snd2=9
 miedo=4
-NROITEMS=2
+NROITEMS=3
 Obj1=1145-1-12
 Obj2=27-1-25
+Obj3=737-1-1
 LocaleID=242
 
 [NPC581]
@@ -9493,11 +9515,12 @@ SND1=114
 SND2=113
 SND3=486
 LocaleID=246
-NROITEMS=4
+NROITEMS=5
 Obj1=27-5-25
 Obj2=38-5-20
 Obj3=387-1-15
 Obj4=1906-1-12
+Obj5=707-1-2
 
 [NPC585]'
 Name=Yeti
@@ -9546,10 +9569,12 @@ MaxHIT=80
 MinHIT=40
 SND3=28
 DEF=20
-NROITEMS=3
+NROITEMS=5
 Obj1=37-5-20
 Obj2=166-2-15
 Obj3=1905-1-12
+Obj4=755-1-2
+Obj5=1006-1-2
 PoderAtaque=200
 PoderEvasion=70
 miedo=5
@@ -9626,8 +9651,10 @@ PoderAtaque=350
 PoderEvasion=150
 miedo=8
 LocaleID=251
-NROITEMS=1
+NROITEMS=3
 Obj1=38-3-20
+Obj2=708-1-3
+Obj3=706-1-3
 
 [NPC590]
 Name=Rey Dragón
@@ -9721,9 +9748,11 @@ Veneno=4
 PoderAtaque=80
 PoderEvasion=30
 miedo=5
-NROITEMS=2
+NROITEMS=4
 Obj1=58-10-40
 Obj2=22-3-25
+Obj3=734-1-1
+Obj4=670-1-1
 LocaleID=254
 
 [NPC593] ' Gladiador
@@ -9748,11 +9777,12 @@ PoderEvasion=190
 miedo=8
 TiraItem=3
 LocaleID=255
-NROITEMS=4
+NROITEMS=5
 Obj1=38-5-25
 Obj2=37-5-20
 Obj3=39-1-10
 Obj4=975-1-3
+Obj5=1149-1-3
 
 [NPC594] 'Gallo
 Name=Gallina Salvaje
@@ -10028,9 +10058,11 @@ Sp2=9
 miedo=8
 TiraItem=2
 LocaleID=263
-NROITEMS=2
+NROITEMS=4
 Obj1=37-5-20
 Obj2=416-1-10
+Obj3=869-1-2
+Obj4=670-1-3
 
 [NPC604]
 Name=Yuan Ti
@@ -10053,9 +10085,10 @@ DEF=15
 miedo=8
 TiraItem=2
 LocaleID=264
-NROITEMS=2
+NROITEMS=3
 Obj1=166-3-25
 Obj2=37-3-15
+Obj3=1143-1-3
 
 [NPC605]
 Name=Huargo de Nieve
@@ -10077,9 +10110,10 @@ PoderEvasion=100
 DEF=10
 miedo=3
 LocaleID=265
-NROITEMS=2
+NROITEMS=3
 Obj1=1145-1-15
 Obj2=27-2-30
+Obj3=976-1-2
 
 [NPC606]
 Name=Hombre Lagarto

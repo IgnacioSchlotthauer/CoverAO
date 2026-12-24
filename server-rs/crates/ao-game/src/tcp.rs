@@ -175,6 +175,7 @@ pub fn user_to_charfile(u: &User) -> CharFile {
         municion_eqp_slot: u.invent.municion_eqp_slot,
         montura_slot: u.invent.montura_slot,
         anillo_eqp_slot: u.invent.anillo_eqp_slot,
+        anillo_bonus: Some(u.invent.anillo_bonus),
         hechizos: u.stats.user_hechizos,
         nro_mascotas: u.nro_mascotas,
         mascotas_type: u.mascotas_type,
@@ -314,6 +315,7 @@ impl World {
             inv.anillo_eqp_obj_index = inv.slot(inv.anillo_eqp_slot as i32)?.obj_index;
         }
         self.nudillos_al_cargar(ui);
+        self.anillo_al_cargar(ui, c.anillo_bonus);
         let u = &mut self.users[ui as usize];
         u.nro_mascotas = c.nro_mascotas;
         u.mascotas_type = c.mascotas_type;
