@@ -76,6 +76,9 @@ impl World {
             "Estás en la base del Battle. Hablá con el Guía de Batalla (doble clic) para entrar al Coliseo o, si recién empezás, con el Guía de Novatos.",
             font::GUILD,
         );
+        if self.battle_jugador(ui).is_some_and(|j| j.congelado) {
+            self.write_console_msg(1, ui, super::gm::MSG_CONGELADO, font::GUILD);
+        }
         self.battle_mandar_barra(ui);
         self.write_update_user_stats(ui)
     }

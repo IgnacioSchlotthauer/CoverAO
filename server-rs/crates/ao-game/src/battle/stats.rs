@@ -90,6 +90,34 @@ impl Numeros {
         (self[Dato::Muertes] + self[Dato::Asistencias]) as f64 / self[Dato::Recibidas].max(1) as f64
     }
 
+    /// Le saca lo de `otro` (una temporada borrada). El tiempo de juego queda, y el récord, si era
+    /// el de esa temporada, vuelve a 0.
+    fn restar(&mut self, otro: &Self) {
+        for (d, _) in CLAVES {
+            let (x, n) = (&mut self.v[d as usize], otro[d]);
+            match d {
+                Dato::SegPelea | Dato::SegConectado => {}
+                Dato::RachaMax if *x > n => {}
+                Dato::RachaMax => *x = 0,
+                _ => *x = (*x - n).max(0),
+            }
+        }
+        for (c, [gano, perdio]) in &otro.clases {
+            if let Some(x) = self.clases.get_mut(c) {
+                *x = [(x[0] - gano).max(0), (x[1] - perdio).max(0)];
+            }
+        }
+        self.clases.retain(|_, x| *x != [0, 0]);
+    }
+
+    /// Sin nada más que el tiempo de juego.
+    fn vaciar(&mut self) {
+        let antes = std::mem::take(self);
+        for d in [Dato::SegPelea, Dato::SegConectado] {
+            self.v[d as usize] = antes[d];
+        }
+    }
+
     fn leer(f: &ProfileFile, sec: &str) -> Self {
         let mut n = Self::default();
         for (d, k) in CLAVES {
@@ -176,6 +204,23 @@ impl Registro {
         }
     }
 
+    /// Borra lo hecho en la temporada `t` (abuso): también del total y, si es la de ahora, de la
+    /// semana y del día. Las que ya pasaron están sólo en el archivo.
+    pub fn borrar_temporada(&mut self, f: &mut ProfileFile, hoy: Fechas, t: i32) {
+        self.al_dia(hoy);
+        if t == hoy.temporada {
+            self.total.restar(&self.temporada);
+            for x in [&mut self.temporada, &mut self.semana, &mut self.dia] {
+                x.vaciar();
+            }
+        } else {
+            let mut n = Numeros::leer(f, &sec_temporada(t));
+            self.total.restar(&n);
+            n.vaciar();
+            n.escribir(f, &sec_temporada(t));
+        }
+    }
+
     /// Los números del período, si son de `hoy` (`None`: todavía no hizo nada).
     pub fn de(&self, p: Periodo, hoy: Fechas) -> Option<&Numeros> {
         match p {
@@ -256,7 +301,10 @@ impl World {
     pub(crate) fn battle_contar(&mut self, ui: i16, d: Dato, n: i64) {
         let hoy = self.battle_fechas();
         if let Some(j) = self.battle_jugador(ui) {
-            j.registro.sumar(hoy, d, n);
+            // Congelado (D-496): sólo el tiempo.
+            if !j.congelado || matches!(d, Dato::SegConectado | Dato::SegPelea) {
+                j.registro.sumar(hoy, d, n);
+            }
         }
     }
 
@@ -322,6 +370,35 @@ mod tests {
         t2.sumar(Fechas::del_dia(20_808, 2), Dato::Muertes, 1);
         t2.escribir(&mut f);
         assert_eq!((f.get("BATTLE_T1", "Muertes"), f.get("BATTLE_T2", "Muertes")), ("1".into(), "1".into()));
+    }
+
+    #[test]
+    fn borrar_una_temporada() {
+        let (t1, t2) = (Fechas::del_dia(20_808, 1), Fechas::del_dia(20_900, 2));
+        let mut r = Registro::default();
+        for (h, n, racha) in [(t1, 100, 12), (t2, 7, 5)] {
+            r.sumar(h, Dato::Muertes, n);
+            r.sumar(h, Dato::RachaMax, racha);
+            r.sumar(h, Dato::SegConectado, 3600);
+            r.contra(h, 3, true);
+        }
+        let mut f = ProfileFile::parse("");
+        // La primera temporada quedó guardada en el archivo.
+        let mut vieja = Registro::default();
+        vieja.sumar(t1, Dato::Muertes, 100);
+        vieja.sumar(t1, Dato::RachaMax, 12);
+        vieja.contra(t1, 3, true);
+        vieja.escribir(&mut f);
+        r.borrar_temporada(&mut f, t2, 1);
+        assert_eq!((r.total[Dato::Muertes], r.total[Dato::RachaMax], r.total[Dato::SegConectado]), (7, 0, 7200));
+        assert_eq!((f.get("BATTLE_T1", "Muertes"), r.total.clases[&3]), ("0".into(), [1, 0]));
+        assert_eq!(r.de(Periodo::Temporada, t2).unwrap()[Dato::Muertes], 7, "la de ahora no se toca");
+        r.borrar_temporada(&mut f, t2, 2);
+        for p in Periodo::TODOS {
+            let n = r.de(p, t2).unwrap();
+            assert_eq!((n[Dato::Muertes], n.clases.len()), (0, 0), "{p:?}");
+            assert!(n[Dato::SegConectado] >= 3600, "el tiempo queda: no vuelve a ser un personaje nuevo");
+        }
     }
 
     #[test]

@@ -2,7 +2,7 @@
 //! en `monedas.rs`; acá se junta lo que pasó en la pelea y se paga.
 
 use super::abuso::Ahora;
-use super::monedas::{con_tope_diario, por_asistencia, por_muerte, Muerte};
+use super::monedas::{con_tope_diario, por_asistencia, por_muerte, Muerte, CONGELADO};
 use super::ranking::{nombre_clase, nombre_raza};
 use super::stats::{Dato, Registro, SEC_TOTAL as SECCION};
 use super::{Dano, Jugador, Victima};
@@ -136,6 +136,7 @@ impl World {
             nuevo,
             pasiva,
             intercambio,
+            congelado: j.congelado,
         };
         let pago = por_muerte(t, a, &m);
         let ayudas: Vec<String> = j.ayudas.iter().filter(|(_, c)| dentro(*c, t.ayuda_seg)).map(|x| x.0.clone()).collect();
@@ -192,6 +193,9 @@ impl World {
                 continue;
             }
             let Some(j) = self.battle_jugador(ui) else { continue };
+            if j.congelado {
+                continue;
+            }
             let gana = por_asistencia(t, a, j.previas(&k_vic, true, ahora, a));
             j.registro.sumar(hoy, Dato::Asistencias, 1);
             j.victimas.push(Victima { quien: k_vic.clone(), cuando: ahora, asistencia: true, floja: false });
@@ -224,6 +228,7 @@ impl World {
         if precio_vic > 0 && pago.cuenta {
             self.battle_avisar_marca(vic);
         }
+        let motivo = if motivo == CONGELADO { String::new() } else { motivo };
         let aviso = PaqueteExtra::BattleAviso { asesino: n_ase.clone(), victima: n_vic.clone(), monedas: cobro, motivo };
         for i in 1..=self.last_user {
             if self.users[i as usize].flags.user_logged {
@@ -387,16 +392,21 @@ impl Jugador {
         self.registro = Registro::leer(f, ahora.hoy);
         self.leer_memoria(f, ahora);
         self.racha = n("Racha");
+        self.congelado = n("Congelado") == 1;
         self.dia = n("Dia");
         self.monedas_dia = n("MonedasDia");
     }
 
-    fn escribir(&self, f: &mut ProfileFile, ahora: Ahora) {
+    pub(super) fn escribir(&self, f: &mut ProfileFile, ahora: Ahora) {
         self.escribir_memoria(f, ahora);
         self.registro.escribir(f);
-        for (k, v) in
-            [("Racha", self.racha), ("Dia", self.dia), ("MonedasDia", self.monedas_dia), ("PE", self.ficha.pe as i32)]
-        {
+        for (k, v) in [
+            ("Racha", self.racha),
+            ("Dia", self.dia),
+            ("MonedasDia", self.monedas_dia),
+            ("PE", self.ficha.pe as i32),
+            ("Congelado", i32::from(self.congelado)),
+        ] {
             f.set(SECCION, k, Some(&v.to_string()));
         }
     }

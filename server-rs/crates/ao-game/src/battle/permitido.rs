@@ -84,7 +84,6 @@ pub fn paquete_permitido(p: &ClientPacket) -> bool {
         | P::InquiryVote { .. }
         | P::BankExtractGold { .. }
         | P::BankDepositGold { .. }
-        | P::Denounce { .. }
         | P::PartyKick { .. }
         | P::PartySetLeader { .. }
         | P::PartyAcceptMember { .. }
@@ -93,8 +92,8 @@ pub fn paquete_permitido(p: &ClientPacket) -> bool {
     }
 }
 
-/// Comandos del cliente nuevo que el battle atiende (además de los propios: `BASE`, `BATALLA` y
-/// `RANKING`).
+/// Comandos del cliente nuevo que el battle atiende (además de los propios: `BASE`, `BATALLA`,
+/// `RANKING` y `BATTLE`).
 pub fn comando_permitido(cmd: &str) -> bool {
     [
         "GLOBAL",
@@ -127,6 +126,11 @@ impl World {
             ClientPacket::RequestCharInfo { target_name } => {
                 self.battle_info(ui, target_name);
                 return Ok(self.es_gm(ui));
+            }
+            // D-496: `/DENUNCIAR nick motivo`.
+            ClientPacket::Denounce { text } => {
+                self.battle_denunciar(ui, text);
+                return Ok(false);
             }
             ClientPacket::ChangePassword { .. } => "La contraseña de la cuenta se cambia en el Mundo.",
             ClientPacket::BankDeposit { slot, .. } if self.battle_es_consumible(ui, *slot) => {
@@ -174,6 +178,10 @@ impl World {
                     }
                     "RANKING" => {
                         self.battle_ranking(ui, texto.trim().get(cmd.len()..).unwrap_or(""));
+                        return Ok(false);
+                    }
+                    "BATTLE" => {
+                        self.battle_comando_gm(ui, texto.trim().get(cmd.len()..).unwrap_or(""))?;
                         return Ok(false);
                     }
                     _ => comando_permitido(&cmd),

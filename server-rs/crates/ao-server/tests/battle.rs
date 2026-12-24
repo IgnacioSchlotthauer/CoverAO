@@ -1465,7 +1465,7 @@ fn ranking_en_el_juego() {
     // /INFO, de uno que no está conectado y de uno que no existe.
     let l = s.enviar(ca, &ClientPacket::RequestCharInfo { target_name: "betito".into() });
     assert!(l.dice("Betito: Mago Humano, poder de equipo 0,00."), "{l:?}");
-    assert!(l.dice("Temporada 1: 1 muertes, murió 1 veces, 0 asistencias. K/D 1,00"), "{l:?}");
+    assert!(l.dice("Temporada 1: mató 1, murió 1, asistencias 0. K/D 1,00"), "{l:?}");
     assert!(l.dice("A quiénes mató más: Mago 1. Quiénes lo mataron más: Guerrero 1."), "{l:?}");
     let l = s.enviar(ca, &ClientPacket::RequestCharInfo { target_name: "nadie".into() });
     assert!(l.dice("No hay ningún personaje de batalla con ese nombre"));
@@ -2048,6 +2048,160 @@ fn conexion_sin_control() {
     s.al_coliseo(cb);
     s.matar(ca, cb);
     assert!(s.oro(ua) > 0);
+}
+
+// ------------------------------------------------------------------ 2.5 moderación
+
+/// Un pedido del panel de `/MOD`: tema, título y filas.
+fn panel(l: &Leido) -> (u8, String, Vec<Vec<String>>) {
+    l.extra
+        .iter()
+        .find_map(|p| match p {
+            PaqueteExtra::BattleGm { tema, titulo, filas } => Some((*tema, titulo.clone(), filas.clone())),
+            _ => None,
+        })
+        .unwrap_or_else(|| panic!("sin BattleGm: {l:?}"))
+}
+
+/// Un GM investiga y congela a un abusador con `/BATTLE`, y todo queda anotado.
+#[test]
+fn un_gm_congela_a_un_abusador() {
+    use ao_data::consts::player_type as pt;
+    use ao_protocol::battle::tema_gm;
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, _) = s.pj("Betito", class::MAGO);
+    let (cg, ug) = s.pj("Gema", class::GUERRERO);
+    let (base, coliseo) = s.mapas();
+    // Un jugador no puede, ni sabe que existe.
+    for t in ["BATTLE INFO Betito", "BATTLE PANEL MONEDAS Anita 500 porque sí"] {
+        let l = s.comando(ca, t);
+        assert!(l.dice("Eso no está disponible en el Battle.") && l.extra.is_empty(), "{l:?}");
+    }
+    assert_eq!(s.oro(ua), 0);
+
+    s.al_coliseo(ca);
+    s.al_coliseo(cb);
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    s.matar_y_volver(ca, cb);
+    let gano = s.oro(ua);
+    assert_eq!(gano, 25);
+
+    // Un consejero mira, pero no toca ni ve la conexión.
+    s.w.users[ug as usize].flags.privilegios = pt::CONSEJERO;
+    let l = s.comando(cg, "BATTLE INFO anita");
+    assert!(l.dice("Monedas: 25 (ganó 25 y gastó 0 en total)") && l.dice("Última hora: mató a BETITO 1"), "{l:?}");
+    assert!(!l.dice("Conexión"));
+    assert!(s.comando(cg, "BATTLE CONGELAR Anita").dice("Tu rango no alcanza"));
+    assert!(s.comando(cg, "BATTLE MONEDAS Anita 500 regalo").dice("Tu rango no alcanza"));
+    s.w.users[ug as usize].flags.privilegios = pt::DIOS;
+    let (tema, titulo, filas) = panel(&s.comando(cg, "BATTLE PANEL INFO Anita"));
+    assert_eq!((tema, titulo.as_str()), (tema_gm::FICHA, "Anita"));
+    let v = |k: &str| filas.iter().find(|f| f[0] == k).map(|f| f[1].as_str()).unwrap_or("-");
+    assert!(v("Personaje").starts_with("Guerrero Humano, conectado, Coliseo (118-"), "{filas:?}");
+    assert!(v("Hoy").starts_with("mató 1, murió 0"), "{filas:?}");
+    assert_eq!(v("Conexión"), "10.0.0.1");
+    let (tema, _, filas) = panel(&s.comando(cg, "BATTLE PANEL ENTRE betito Anita"));
+    assert_eq!((tema, filas.len()), (tema_gm::MUERTES, 1));
+    assert_eq!(filas[0][1..4], ["Anita", "Betito", "25"]);
+
+    // Congelada: sigue peleando, pero ni monedas, ni estadísticas, ni ranking, ni racha.
+    let l = s.comando(cg, "BATTLE CONGELAR Anita");
+    assert!(l.dice("Se congeló a Anita") && !l.dice("disponible"), "{l:?}");
+    assert!(s.comando(cg, "BATTLE CONGELAR Anita").dice("El personaje Anita ya estaba congelado"));
+    let l = s.matar_y_volver(ca, cb);
+    assert!(l.dice("Mataste a Betito: sin monedas (tu personaje está congelado)"), "{l:?}");
+    assert!(l.extra.iter().any(|p| matches!(p, PaqueteExtra::BattleAviso { motivo, monedas: 0, .. } if motivo.is_empty())), "{l:?}");
+    assert_eq!((s.oro(ua), s.jugador("Anita").total(Dato::Muertes), s.jugador("Anita").racha), (25, 1, 1));
+    let hoy = s.w.battle_fechas();
+    let en_tabla = |s: &Srv| s.w.battle.as_ref().unwrap().tabla(hoy, Tabla::Muertes, Periodo::Total, 0).iter().any(|f| f.nombre == "Anita");
+    assert!(!en_tabla(&s));
+    // Sigue congelada aunque salga y se reinicie el proceso, y se la descongela sin estar.
+    s.salir(ca);
+    s.w.battle.as_mut().unwrap().jugadores.remove("ANITA");
+    let c = s.cliente("10.0.0.1");
+    s.entrar_cuenta(c, "ctaanita", "clave");
+    let l = s.enviar(c, &ClientPacket::LoginExistingChar { user_name: "Anita".into(), cuenta: "ctaanita".into() });
+    assert!(s.jugador("Anita").congelado && l.dice("Un GM congeló tu personaje"), "{l:?}");
+    s.salir(c);
+    assert!(s.comando(cg, "BATTLE DESCONGELAR Anita").dice("Se descongeló a Anita"));
+    assert!(en_tabla(&s));
+    assert_eq!(s.guardado("Anita", "Congelado")[3], "0");
+
+    // Monedas a uno que no está y a uno que sí, siempre con motivo.
+    assert!(s.comando(cg, "BATTLE MONEDAS Anita 500").dice("El motivo es obligatorio"));
+    assert!(s.comando(cg, "BATTLE MONEDAS Anita 100000000 mucho").dice("El motivo es obligatorio"));
+    assert!(s.comando(cg, "BATTLE MONEDAS Anita -20 abuso").dice("Anita tiene ahora 5 monedas"));
+    let f = vb6compat::ini::ProfileFile::load(&s.save.join("Charfile/ANITA.chr"));
+    assert_eq!(f.get("STATS", "GLD"), "5");
+    let ub = s.ui(cb);
+    assert!(s.comando(cg, "BATTLE MONEDAS Betito 1.500 premio del torneo").dice("Betito tiene ahora 1.500 monedas"));
+    assert_eq!(s.oro(ub), 1500);
+    // No se saca más de lo que hay, y se dice lo que se sacó.
+    assert!(s.comando(cg, "BATTLE MONEDAS Anita -900 abuso").dice("Anita tiene ahora 0 monedas"));
+    assert!(s.comando(cg, "BATTLE MONEDAS Anita -900 abuso").dice("No cambió nada: Anita tiene 0 monedas"));
+    let m = s.registro("Battle-Monedas.log");
+    assert!(m.last().unwrap().ends_with("Anita -5 (quedan 0) GM Gema: abuso"), "{m:?}");
+    assert!(m[m.len() - 2].ends_with("Betito +1500 (quedan 1500) GM Gema: premio del torneo"), "{m:?}");
+
+    // Sacarlo de la pelea.
+    assert_eq!(s.w.users[ub as usize].pos.map, coliseo);
+    assert!(s.comando(cg, "BATTLE SACAR Betito").dice("Betito está en la base"));
+    assert_eq!(s.w.users[ub as usize].pos.map, base);
+    assert!(s.comando(cg, "BATTLE SACAR Betito").dice("ya está en la base"));
+    assert!(s.comando(cg, "BATTLE SACAR Anita").dice("no está conectado"));
+
+    // Borrarle la temporada (la única que hay), también de la semana, el día y el total.
+    assert!(s.comando(cg, "BATTLE RESETSTATS Anita 7").dice("La temporada va de 1 a 1"));
+    assert!(s.comando(cg, "BATTLE RESETSTATS Anita 1").dice("Se borraron las estadísticas de Anita en la temporada 1"));
+    assert_eq!(s.guardado("Anita", "Muertes"), ["0", "0", "0", "0"]);
+    assert!(s.jugador("Anita").total(Dato::SegConectado) >= 7200);
+    assert!(!en_tabla(&s));
+
+    // Lo que no existe y la ayuda.
+    assert!(s.comando(cg, "BATTLE INFO Nadie").dice("No hay ningún personaje de batalla que se llame"));
+    assert!(s.comando(cg, "BATTLE").dice("/BATTLE CONGELAR nick"));
+    let g = s.registro("Battle-GM.log");
+    assert_eq!(g.len(), 7, "{g:?}");
+    assert!(g[0].ends_with("Gema congeló a Anita") && g[6].ends_with("Gema le borró las estadísticas de la temporada 1 a Anita"));
+}
+
+/// `/DENUNCIAR nick motivo`: tres por hora, avisa a los GMs, queda anotada y se ve en el panel.
+#[test]
+fn denunciar() {
+    use ao_protocol::battle::tema_gm;
+    let mut s = Srv::nuevo();
+    let (ca, _) = s.pj("Anita", class::GUERRERO);
+    let (cb, _) = s.pj("Sir Galad", class::MAGO);
+    let (cg, ug) = s.pj("Gema", class::GUERRERO);
+    s.w.users[ug as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    let den = |s: &mut Srv, c: i32, t: &str| s.enviar(c, &ClientPacket::Denounce { text: t.into() });
+    assert!(den(&mut s, ca, "Nadie hace trampa").dice("No hay ningún personaje con ese nombre"));
+    assert!(den(&mut s, ca, "sir galad").dice("Falta el motivo"));
+    assert!(den(&mut s, ca, "Anita soy yo").dice("No podés denunciarte"));
+    assert!(s.registro("Battle-Denuncias.log").is_empty());
+    let l = den(&mut s, ca, "sir galad se deja | matar");
+    assert!(l.dice("Tu denuncia contra Sir Galad quedó anotada"), "{l:?}");
+    let r = s.registro("Battle-Denuncias.log");
+    assert!(r.len() == 1 && r[0].ends_with(" | Anita | Sir Galad | se deja / matar"), "{r:?}");
+    // Al GM le llega en el momento.
+    for t in ["dos", "tres"] {
+        s.w.data(ca, &{
+            let mut q = ByteQueue::with_capacity(usize::MAX);
+            ClientPacket::Denounce { text: format!("Sir+Galad motivo {t}") }.encode(&mut q).unwrap();
+            q.as_slice().to_vec()
+        });
+        assert!(s.leer(cg).dice(&format!("Battle> Anita denuncia a Sir Galad: motivo {t}")));
+    }
+    assert!(den(&mut s, ca, "Sir Galad cuatro").dice("Ya hiciste 3 denuncias en la última hora"));
+    assert!(den(&mut s, cb, "Anita denuncia porque sí").dice("quedó anotada"), "el tope es de cada uno");
+    s.ms.fetch_add(3_600_001, Ordering::SeqCst);
+    assert!(den(&mut s, ca, "Sir Galad de nuevo").dice("quedó anotada"));
+    let (tema, _, filas) = panel(&s.comando(cg, "BATTLE PANEL DENUNCIAS"));
+    assert_eq!((tema, filas.len()), (tema_gm::DENUNCIAS, 5));
+    assert_eq!(filas[0][1..], ["Anita", "Sir Galad", "de nuevo"]);
+    let (_, _, ficha) = panel(&s.comando(cg, "BATTLE PANEL INFO Sir+Galad"));
+    assert_eq!(ficha.iter().filter(|f| f[0] == "Denuncia").count(), 4);
 }
 
 // ------------------------------------------------------------------ 1.7 tienda

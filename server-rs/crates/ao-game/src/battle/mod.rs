@@ -12,6 +12,7 @@ pub mod base;
 pub mod coliseo;
 pub mod creacion;
 pub mod cuenta;
+pub mod gm;
 pub mod marca;
 pub mod monedas;
 pub mod pagos;
@@ -85,10 +86,14 @@ pub struct Jugador {
     pub actuo: Option<u32>,
     /// Día y cuántas veces volvió a la base por ausente.
     pub ausente: (i32, i32),
+    /// Cuándo hizo cada denuncia de la última hora.
+    pub denuncias: Vec<u32>,
     /// Lo que sigue se guarda en `[BATTLE]` del charfile. `cargado`: ya se leyó.
     pub cargado: bool,
     /// Muertes seguidas sin morir.
     pub racha: i32,
+    /// Un GM lo congeló: juega, pero no gana monedas ni aparece en el ranking.
+    pub congelado: bool,
     /// Estadísticas (`stats.rs`).
     pub registro: stats::Registro,
     /// Día del battle al que corresponde `monedas_dia`.

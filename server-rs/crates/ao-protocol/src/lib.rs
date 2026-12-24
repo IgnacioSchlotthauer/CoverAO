@@ -117,7 +117,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 15: entiende el modo Battlemap (`ModoBattle`, `BattleBarra`, `BattleAviso`, D-483): es la
 /// mínima para entrar al servidor de batalla. 16: entiende `InsigniaFaccion` (aura y nombre con
 /// brillo de los rangos 9 y 10 de facción, D-465). 17: entiende `BattleRanking` (la ventana de
-/// Ranking del battle, D-492) y `BattleMarca` (la cabeza con precio, D-494).
+/// Ranking del battle, D-492) y `BattleMarca` (la cabeza con precio, D-494)
+/// y `BattleGm` (el panel de GM del battle, D-496).
 pub const VERSION_CLIENTE_NUEVO: u8 = 17;
 
 /// Bytes del saludo del cliente nuevo.

@@ -98,6 +98,8 @@ pub struct TablaAbuso {
     pub nuevo_pct: i32,
     /// Segundos sin hacer nada en un mapa de pelea para volver a la base (0 = nunca).
     pub ausente_seg: i32,
+    /// `/DENUNCIAR` por jugador.
+    pub denuncias_por_hora: i32,
 }
 
 /// Contenido de `Battle.dat`.
@@ -301,6 +303,7 @@ impl BattleDat {
             nuevo_min: l.num("ABUSO", "NuevoMin")?,
             nuevo_pct: l.num("ABUSO", "NuevoPct")?,
             ausente_seg: l.num("ABUSO", "AusenteSeg")?,
+            denuncias_por_hora: l.num("ABUSO", "DenunciasPorHora")?,
         };
         let mut escalones = [0; 4];
         for (i, e) in escalones.iter_mut().enumerate() {

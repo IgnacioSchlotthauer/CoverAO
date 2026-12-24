@@ -148,7 +148,7 @@ impl Foto {
 impl Jugador {
     /// ¿Se lo ve en el ranking?
     fn en_ranking(&self) -> bool {
-        !self.ficha.staff && !self.ficha.nombre.is_empty()
+        !self.ficha.staff && !self.congelado && !self.ficha.nombre.is_empty()
     }
 }
 
@@ -322,7 +322,7 @@ pub(super) fn resumen(j: &Jugador, hoy: Fechas) -> Vec<String> {
             centesimas(f.pe as i32)
         ),
         format!(
-            "Temporada {}: {} muertes, murió {} veces, {} asistencias. K/D {}, con asistencias {}.",
+            "Temporada {}: mató {}, murió {}, asistencias {}. K/D {}, con asistencias {}.",
             hoy.temporada,
             num(t, Dato::Muertes),
             num(t, Dato::Recibidas),
@@ -350,7 +350,7 @@ pub(super) fn resumen(j: &Jugador, hoy: Fechas) -> Vec<String> {
         v.push(format!("A quiénes mató más: {}. Quiénes lo mataron más: {}.", o(gano), o(perdio)));
     }
     v.push(format!(
-        "Hoy: {} muertes, murió {} veces, ganó {} monedas. En total: {} muertes.",
+        "Hoy: mató {}, murió {}, ganó {} monedas. En total mató {}.",
         num(hoy_n, Dato::Muertes),
         num(hoy_n, Dato::Recibidas),
         num(hoy_n, Dato::Ganadas),

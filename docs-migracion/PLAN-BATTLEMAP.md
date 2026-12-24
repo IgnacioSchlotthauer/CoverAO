@@ -566,7 +566,7 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
 - [x] 2.3 Página pública `/ranking` y `/ranking.json`. (S) → D-493.
 - [x] 2.4 Abuso completo: víctima pasiva, intercambio de muertes, personaje nuevo, AFK,
   `Battle-Sospechas.log`. (M) → D-495.
-- [ ] 2.5 `/BATTLE` de GM, pestaña en el panel de `/MOD`, `/DENUNCIAR`. (M)
+- [x] 2.5 `/BATTLE` de GM, pestaña en el panel de `/MOD`, `/DENUNCIAR`. (M) → D-496, C-226.
 - [x] 2.6 Coliseo de novatos (PE ≤ 1,5) y "cabeza con precio". (S) → D-494, C-225.
   *Hecho cuando* (fase): el ranking del día se ve en el juego y en la web, y un GM puede
   investigar y congelar a un abusador con los comandos.

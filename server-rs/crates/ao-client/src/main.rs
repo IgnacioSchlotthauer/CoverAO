@@ -24,6 +24,7 @@ mod fabricar;
 mod familiar;
 mod foro;
 mod gm;
+mod gm_battle;
 mod gm_mod;
 mod grilla;
 mod guia_clase;

@@ -12,8 +12,8 @@ pub const SEG_AVISO: f64 = 6.0;
 /// Avisos de muerte a la vez.
 pub const MAX_AVISOS: usize = 5;
 
-/// Comandos que sólo tiene el battle: volver a la base y entrar a pelear.
-pub const COMANDOS: [&str; 2] = ["BASE", "BATALLA"];
+/// Comandos que sólo tiene el battle: volver a la base, entrar a pelear y los de GM.
+pub const COMANDOS: [&str; 3] = ["BASE", "BATALLA", "BATTLE"];
 
 /// Lo que dice la pantalla de entrada con el battle elegido.
 pub const NOTICIAS: [&str; 5] = [

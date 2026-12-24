@@ -6317,3 +6317,33 @@ de `Battle.dat`; `--revisar` avisa si quedaron viejos y `--md` imprime las tabla
   a la vez y matarse cobrando, como pedía el plan para un ciber conocido. La misma cuenta sigue sin poder.
 - Pruebas: `victima_pasiva`, `intercambio_de_muertes` (con reinicio), `personaje_nuevo`, `ausente`,
   `conexion_sin_control`, y las de `abuso.rs` y `monedas.rs`.
+
+## D-496 — Battlemap 2.5: `/BATTLE` de GM, congelar y denunciar
+
+- `ao-game/src/battle/gm.rs`. `INFO`, `ENTRE a b` (las últimas 20 muertes entre los dos) y `DENUNCIAS`:
+  cualquier GM. `SACAR`, `CONGELAR` y `DESCONGELAR`: desde Semidiós. `MONEDAS nick ±n motivo` y
+  `RESETSTATS nick temporada`: Dios y Administrador. Menos `SACAR`, todos sirven con el personaje
+  desconectado. La IP sólo se ve desde Semidiós, como `/LASTIP`. Los espacios del nombre van con `+`.
+- **Congelado** (`[BATTLE] Congelado` en el charfile): juega, pero sus muertes no pagan, no suman a la
+  racha ni a las estadísticas (salvo el tiempo y las veces que muere) y no aparece en el ranking ni en la
+  página web. El plan sólo decía "no gana puntos": también se lo saca de las tablas, porque si no
+  quedaría arriba con lo que ya farmeó. Se le avisa en el momento y cada vez que entra.
+- **`RESETSTATS`** le resta esa temporada al total; si es la de ahora, borra también la semana, el día y
+  la racha. El tiempo de juego queda, para que no vuelva a contar como personaje nuevo.
+- **`/DENUNCIAR nick motivo`**: 3 por hora (`[ABUSO] DenunciasPorHora`), con un personaje que exista y un
+  motivo. Avisa a los GMs conectados y queda en `Battle-Denuncias.log`. En el battle reemplaza al
+  `/DENUNCIAR` del mundo; el paquete es el mismo (`Denounce`).
+- Con `PANEL` adelante, la respuesta va en `PaqueteExtra::BattleGm` (224, saludo 17) en vez de la consola.
+- Lo que hace un GM queda en `Battle-GM.log`, en su propio registro y, si son monedas, en
+  `Battle-Monedas.log` con el motivo.
+- `BANRANKED`, `EVENTO` y `TEMPORADA CERRAR` van con las fases 3 a 5, que son las que tienen eso.
+- Pruebas: `un_gm_congela_a_un_abusador`, `denunciar`, `borrar_una_temporada` y las de `gm.rs`.
+
+## C-226 — Solapa "Battle" en el panel de `/MOD`
+
+- `gm_battle.rs`. Sólo aparece conectado al battle: ver ficha, denuncias, mandar a la base, congelar,
+  monedas y borrar estadísticas; lo que cambia algo pregunta antes, en castellano. Un clic en una denuncia
+  carga al denunciado y muestra las muertes entre los dos.
+- Capturas del cliente real en `docs-migracion/battlemap/`: `cliente-gm-ficha.png`,
+  `cliente-gm-denuncias.png`, `cliente-gm-muertes-entre-dos.png`, `cliente-gm-congelar.png` y
+  `cliente-gm-aviso-al-jugador.png`.

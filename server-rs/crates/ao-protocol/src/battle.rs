@@ -1,6 +1,18 @@
 //! Las tablas del ranking del modo Battlemap (D-492), para que el servidor y el cliente hablen
 //! de lo mismo: cuáles hay, en qué períodos y si se filtran por clase (PLAN-BATTLEMAP 5.2).
 
+/// Qué trae `PaqueteExtra::BattleGm` (D-496).
+pub mod tema_gm {
+    /// Filas `[qué, valor]` de un personaje.
+    pub const FICHA: u8 = 0;
+    /// Filas `[cuándo, quién denuncia, a quién, motivo]`.
+    pub const DENUNCIAS: u8 = 1;
+    /// Filas `[cuándo, asesino, víctima, monedas, detalle]`.
+    pub const MUERTES: u8 = 2;
+    /// El resultado de un comando, en el título.
+    pub const AVISO: u8 = 3;
+}
+
 /// Un período de las estadísticas.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
 #[repr(u8)]

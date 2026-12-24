@@ -25,6 +25,8 @@ pub struct Muerte {
     /// Se dejó matar, o se turna para morir con el que la mató.
     pub pasiva: bool,
     pub intercambio: bool,
+    /// Un GM congeló al que mató.
+    pub congelado: bool,
 }
 
 /// Resultado: qué suma y por qué.
@@ -61,6 +63,8 @@ impl Pago {
 }
 
 const BASE: &str = "muerte";
+/// Motivo que sólo ve el congelado, no todos.
+pub const CONGELADO: &str = "tu personaje está congelado";
 
 /// Multiplicador por la diferencia de equipo, en %.
 pub fn equipo_pct(t: &TablaMonedas, asesino: f64, victima: f64) -> f64 {
@@ -86,6 +90,9 @@ pub fn por_muerte(t: &TablaMonedas, a: &TablaAbuso, m: &Muerte) -> Pago {
         partes: vec![(motivo.to_string(), 0)],
         notas: Vec::new(),
     };
+    if m.congelado {
+        return no_paga(false, CONGELADO);
+    }
     if m.mismo_origen {
         return no_paga(false, "misma cuenta o conexión");
     }

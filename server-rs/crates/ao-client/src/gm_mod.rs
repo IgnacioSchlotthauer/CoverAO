@@ -20,6 +20,7 @@
 //! - **Objetos**: buscador por nombre o número con el ícono, tipo y nivel, cantidad y `/CI`.
 //! - **Comandos rápidos**: los botones de siempre (`/IRA`, `/SUM`, `/INVISIBLE`,
 //!   `/IGNORADO`, `/SHOW SOS`...), con confirmación en los que no tienen vuelta atrás.
+//! - **Battle**: sólo en el servidor de batalla ([`crate::gm_battle`], C-226).
 //!
 //! Los nombres, tipos, niveles, gráficos y mapas salen de `Init/coverao-datos.json`
 //! ([`crate::datos_juego`]); sin ese archivo se puede igual escribir el número.
@@ -332,12 +333,14 @@ pub fn comando_rapido(b: &Rapido, nick: &str) -> Result<String, String> {
 
 // ------------------------------------------------------------------ Estado de la ventana
 
-pub const SOLAPAS: [&str; 5] = ["Editar personaje", "Teletransportar", "Criaturas", "Objetos", "Comandos rápidos"];
+pub const SOLAPAS: [&str; 6] = ["Editar personaje", "Teletransportar", "Criaturas", "Objetos", "Comandos rápidos", "Battle"];
 const S_EDITAR: usize = 0;
 const S_TELEP: usize = 1;
 const S_NPC: usize = 2;
 const S_OBJ: usize = 3;
 const S_RAPIDOS: usize = 4;
+/// La última, y sólo en el battle.
+pub const S_BATTLE: usize = 5;
 
 /// Qué desplegable está abierto.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -400,6 +403,7 @@ pub struct VGmMod {
     pub respawn: bool,
     pub objs: Busqueda,
     pub cantidad: String,
+    pub battle: crate::gm_battle::VBattle,
     /// Último aviso (texto, es error).
     pub aviso: Option<(String, bool)>,
 }
@@ -481,18 +485,20 @@ impl App {
     /// Manda el comando (o pregunta antes) y lo anota en el panel.
     fn gm_ejecutar(&mut self, cmd: String, confirmar: bool) {
         if confirmar {
-            let t = format!("¿Seguro que querés ejecutar {cmd}?");
+            let t = crate::gm_battle::pregunta(&cmd).unwrap_or_else(|| format!("¿Seguro que querés ejecutar {cmd}?"));
             self.v.confirmar = Some((t, AlConfirmar::Comando(cmd.clone())));
         } else {
             self.comando(&cmd);
         }
+        // El PANEL de los del battle es cosa del cliente: a mano se escribe sin eso.
+        let cmd = cmd.replacen("/BATTLE PANEL ", "/BATTLE ", 1);
         if let Some(v) = self.v.gm_mod.as_mut() {
             v.aviso = Some((format!("{} {cmd}", if confirmar { "Confirmá:" } else { "Enviado:" }), false));
         }
     }
 
     /// Texto claro del panel.
-    fn gm_texto(&self, s: &str, x: f32, y: f32, w: f32, tam: f32, c: Color) {
+    pub(crate) fn gm_texto(&self, s: &str, x: f32, y: f32, w: f32, tam: f32, c: Color) {
         let t = self.ui.acortar(s, w, tam);
         self.ui.texto_caja(&t, r(x, y, w, tam + 4.0), Alin::Izq, tam, c, false, Trazo::Sombra);
     }
@@ -529,9 +535,10 @@ impl App {
         let ancho = a.w - 36.0;
         let mut y = y0;
         // Solapas.
-        let n = SOLAPAS.len() as f32;
+        let solapas = if self.battle.activo { &SOLAPAS[..] } else { &SOLAPAS[..S_BATTLE] };
+        let n = solapas.len() as f32;
         let sw = ((ancho - (n - 1.0) * 6.0) / n).floor();
-        for (i, t) in SOLAPAS.iter().enumerate() {
+        for (i, t) in solapas.iter().enumerate() {
             let c = r(x0 + i as f32 * (sw + 6.0), y, sw, 24.0);
             if self.ui.boton_oscuro(c, t, true) && v.solapa != i {
                 v.solapa = i;
@@ -546,7 +553,7 @@ impl App {
         }
         y += 34.0;
         // Personaje elegido (no hace falta para crear criaturas ni objetos: es donde está el GM).
-        if matches!(v.solapa, S_EDITAR | S_TELEP | S_RAPIDOS) {
+        if matches!(v.solapa, S_EDITAR | S_TELEP | S_RAPIDOS | S_BATTLE) {
             self.etiqueta_oscura("Personaje:", x0, y + 4.0);
             let campo = r(x0 + 78.0, y, 210.0, 22.0);
             self.ui.campo("gmmod.nick", campo, &mut v.nick, OpcCampo { clave: false, max: 30, solo_numeros: false });
@@ -579,6 +586,7 @@ impl App {
             S_TELEP => accion = self.gm_telep(cuerpo, v, datos.as_deref()),
             S_NPC => self.gm_npcs(cuerpo, v, datos.as_deref()),
             S_OBJ => self.gm_objetos(cuerpo, v, datos.as_deref()),
+            S_BATTLE => accion = self.gm_battle(cuerpo, v),
             _ => accion = self.gm_rapidos(cuerpo, v),
         }
         // Pie: el comando que se va a mandar y "Enviar".
@@ -586,20 +594,21 @@ impl App {
         self.ui.rect(caja, Color::new(0.0, 0.0, 0.0, 0.55));
         self.ui.borde(caja, O_DORADO_OSC);
         let cmd = v.comando();
+        let directa = matches!(v.solapa, S_RAPIDOS | S_BATTLE);
         let (texto, col) = match (&cmd, &v.aviso) {
             (_, Some((t, true))) => (t.clone(), Color::new(1.0, 0.55, 0.45, 1.0)),
             (Ok(c), _) => (format!("Comando: {c}"), O_TITULO),
-            (Err(e), _) if v.solapa == S_RAPIDOS => (v.aviso.as_ref().map(|x| x.0.clone()).unwrap_or_else(|| e.clone()), O_APAGADO),
+            (Err(e), _) if directa => (v.aviso.as_ref().map(|x| x.0.clone()).unwrap_or_else(|| e.clone()), O_APAGADO),
             (Err(e), _) => (e.clone(), O_APAGADO),
         };
-        let texto = if v.solapa == S_RAPIDOS && texto.is_empty() { "Cada botón manda el comando en el momento.".to_string() } else { texto };
+        let texto = if directa && texto.is_empty() { "Cada botón manda el comando en el momento.".to_string() } else { texto };
         self.gm_texto(&texto, caja.x + 8.0, caja.y + 7.0, caja.w - 16.0, 12.0, col);
         if let Some((t, false)) = &v.aviso {
-            if v.solapa != S_RAPIDOS {
+            if !directa {
                 self.gm_texto(t, x0, pie + 34.0, ancho, 11.0, O_APAGADO);
             }
         }
-        let ok = cmd.is_ok() && v.solapa != S_RAPIDOS;
+        let ok = cmd.is_ok() && !directa;
         if self.ui.boton_oscuro(r(x0 + ancho - 130.0, pie, 130.0, 30.0), "Enviar", ok) && ok {
             if let Ok(c) = cmd {
                 accion = Some((c, false));
@@ -679,7 +688,7 @@ impl App {
     }
 
     /// Marco de una lista con desplazamiento: devuelve las filas visibles (índice, caja).
-    fn gm_filas(&mut self, a: R, n: usize, alto: f32, scroll: &mut usize) -> Vec<(usize, R)> {
+    pub(crate) fn gm_filas(&mut self, a: R, n: usize, alto: f32, scroll: &mut usize) -> Vec<(usize, R)> {
         self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.55));
         self.ui.borde(a, O_DORADO_OSC);
         let visibles = ((a.h - 4.0) / alto).floor().max(1.0) as usize;
@@ -1060,6 +1069,10 @@ pub fn demo(app: &mut App, arg: &str) {
             v.objs.al_dia(datos.as_deref().map(|d| &d.objetos), |o| o.nombre.as_str());
             v.objs.sel = v.objs.ids.first().copied();
             v.cantidad = "100".into();
+        }
+        S_BATTLE => {
+            app.battle.activo = true;
+            v.battle = crate::gm_battle::demo(texto);
         }
         _ => {}
     }

@@ -62,6 +62,10 @@ pub const VERSION_BATTLE_RANKING: u8 = 17;
 pub const ID_BATTLE_MARCA: u8 = 225;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleMarca`].
 pub const VERSION_BATTLE_MARCA: u8 = 17;
+/// ID de [`PaqueteExtra::BattleGm`] (D-496).
+pub const ID_BATTLE_GM: u8 = 224;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleGm`].
+pub const VERSION_BATTLE_GM: u8 = 17;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -558,6 +562,10 @@ pub enum PaqueteExtra {
     /// D-494: la cabeza de un personaje tiene precio (`monedas` que cobra el que lo mate; 0 le
     /// saca la marca). Formato: CharIndex (integer), monedas (integer).
     BattleMarca { char_index: i16, monedas: i16 },
+    /// D-496: lo que pidió un GM desde el panel de `/MOD` del battle
+    /// ([`crate::battle::tema_gm`]). Formato: tema (byte), título (string), cantidad de filas
+    /// (byte) y por fila la cantidad de columnas (byte) y sus textos (strings).
+    BattleGm { tema: u8, titulo: String, filas: Vec<Vec<String>> },
 }
 
 fn escribir_fila(q: &mut ByteQueue, f: &FilaRanking) -> QResult<()> {
@@ -613,6 +621,7 @@ impl PaqueteExtra {
             PaqueteExtra::InsigniaFaccion { .. } => ID_INSIGNIA_FACCION,
             PaqueteExtra::BattleRanking { .. } => ID_BATTLE_RANKING,
             PaqueteExtra::BattleMarca { .. } => ID_BATTLE_MARCA,
+            PaqueteExtra::BattleGm { .. } => ID_BATTLE_GM,
         }
     }
 
@@ -637,6 +646,7 @@ impl PaqueteExtra {
             PaqueteExtra::InsigniaFaccion { .. } => VERSION_INSIGNIA_FACCION,
             PaqueteExtra::BattleRanking { .. } => VERSION_BATTLE_RANKING,
             PaqueteExtra::BattleMarca { .. } => VERSION_BATTLE_MARCA,
+            PaqueteExtra::BattleGm { .. } => VERSION_BATTLE_GM,
         }
     }
 
@@ -667,6 +677,7 @@ impl PaqueteExtra {
                 | ID_INSIGNIA_FACCION
                 | ID_BATTLE_RANKING
                 | ID_BATTLE_MARCA
+                | ID_BATTLE_GM
         )
     }
 
@@ -852,6 +863,19 @@ impl PaqueteExtra {
                 q.write_integer(*char_index)?;
                 q.write_byte(*ejercito)?;
                 q.write_byte(*nivel)?;
+            }
+            PaqueteExtra::BattleGm { tema, titulo, filas } => {
+                q.write_byte(*tema)?;
+                q.write_ascii_string(titulo)?;
+                let filas = &filas[..filas.len().min(u8::MAX as usize)];
+                q.write_byte(filas.len() as u8)?;
+                for f in filas {
+                    let f = &f[..f.len().min(u8::MAX as usize)];
+                    q.write_byte(f.len() as u8)?;
+                    for t in f {
+                        q.write_ascii_string(t)?;
+                    }
+                }
             }
             PaqueteExtra::BattleMarca { char_index, monedas } => {
                 q.write_integer(*char_index)?;
@@ -1124,6 +1148,16 @@ impl PaqueteExtra {
             },
             ID_INSIGNIA_FACCION => {
                 PaqueteExtra::InsigniaFaccion { char_index: r.integer()?, ejercito: r.byte()?, nivel: r.byte()? }
+            }
+            ID_BATTLE_GM => {
+                let (tema, titulo) = (r.byte()?, r.string()?);
+                let n = r.byte()?;
+                let mut filas = Vec::with_capacity(n as usize);
+                for _ in 0..n {
+                    let c = r.byte()?;
+                    filas.push((0..c).map(|_| r.string()).collect::<Result<Vec<_>, _>>()?);
+                }
+                PaqueteExtra::BattleGm { tema, titulo, filas }
             }
             ID_BATTLE_MARCA => PaqueteExtra::BattleMarca { char_index: r.integer()?, monedas: r.integer()? },
             ID_BATTLE_RANKING => {
@@ -1852,7 +1886,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 23);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 24);
     }
 
     #[test]
@@ -1867,6 +1901,22 @@ mod tests {
         assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
         assert_eq!(p.version_minima(), VERSION_INSIGNIA_FACCION);
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_INSIGNIA_FACCION) };
+    }
+
+    #[test]
+    fn panel_de_gm_ida_y_vuelta() {
+        for filas in [vec![], vec![vec!["Monedas".to_string(), "1.250".into()], vec![], vec!["Ñandú".into()]]] {
+            let p = PaqueteExtra::BattleGm { tema: 1, titulo: "Últimas denuncias".into(), filas };
+            let b = p.bytes();
+            assert_eq!(b[0], ID_BATTLE_GM);
+            assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p.clone()));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+            assert_eq!(p.version_minima(), VERSION_BATTLE_GM);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_GM) };
     }
 
     #[test]
