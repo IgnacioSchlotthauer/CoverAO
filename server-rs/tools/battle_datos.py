@@ -164,11 +164,12 @@ def bloques():
 
 
 def aplicar(t):
+    nl = '\r\n' if '\r\n' in t else '\n'
     for nombre, lineas in bloques().items():
         ini, fin = f"' <generado: {nombre}>", f"' </generado: {nombre}>"
         a, z = t.find(ini), t.find(fin)
         assert 0 <= a < z, f'falta el bloque {nombre} en Battle.dat'
-        t = t[:a + len(ini)] + '\r\n' + ''.join(x + '\r\n' for x in lineas) + t[z:]
+        t = t[:a + len(ini)] + nl + ''.join(x + nl for x in lineas) + t[z:]
     return t
 
 
