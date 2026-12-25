@@ -411,7 +411,7 @@ para que no aparezca por un error.
 ### 6.2 Balance de clases con datos
 
 - Cada muerte se registra con clase, raza, poder de equipo y modo del asesino y la víctima
-  (`logs/Battle-Muertes.csv`). Una herramienta (`server-rs/tools/battle_balance.py`) arma el cuadro
+  (`logs/Battle-Muertes.csv`). El servidor (`ao-server balance`, D-518) arma el cuadro
   **clase contra clase** (porcentaje de victorias en 1v1 rankeado, K/D en el Coliseo, daño y
   curación por minuto) separando por poder de equipo, y el panel de estado del battle lo muestra
   por semana.
@@ -584,8 +584,8 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
 - [x] 4.1 Temporadas: cierre automático, foto, títulos, Elo a mitad de camino. (M)
 - [x] 4.2 Títulos y colores de nombre (ganados y comprados), cambio de nombre. (M)
 - [x] 4.3 Captura la bandera en 848 y Rey de la colina, con horario y `/BATTLE EVENTO`. (L)
-- [ ] 4.4 Reporte de balance (`battle_balance.py` y vista en el panel de estado) y
-  multiplicadores `[BALANCE]`. (M)
+- [x] 4.4 Reporte de balance (`ao-server balance` y vista en el panel de estado) y
+  multiplicadores `[BALANCE]`. (M) → D-518.
 - [ ] 4.5 (opcional) Arena igualada. (S)
   *Hecho cuando*: cierra la primera temporada con sus premios y hay un reporte de clases.
 

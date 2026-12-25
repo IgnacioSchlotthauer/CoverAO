@@ -114,6 +114,9 @@ async fn panel_con_token() {
     assert_eq!(st, 200);
     assert!(cab.contains("text/html") && cab.contains("Content-Security-Policy"));
     assert!(String::from_utf8_lossy(&cuerpo).contains("/estado.json?token="));
+    // El reporte de balance es del battle: acá no está.
+    let (st, _, _) = pedir(addr, &format!("/balance.json?token={TOKEN}"), "").await;
+    assert_eq!((st, j["battle"].as_bool()), (404, Some(false)));
     // Un archivo cualquiera sigue siendo 404 (no hay carpeta de actualizaciones).
     let (st, _, _) = pedir(addr, &format!("/manifiesto.json?token={TOKEN}"), "").await;
     assert_eq!(st, 404);
@@ -129,6 +132,27 @@ async fn panel_con_token() {
     let j: serde_json::Value = serde_json::from_slice(&cuerpo).unwrap();
     assert_eq!(j["avisos"][0]["mensaje"], "algo raro");
     h.shutdown().await;
+}
+
+/// En el battle, `/balance.json` arma el reporte con los registros, sólo con el token (D-518).
+#[tokio::test]
+async fn balance_del_battle() {
+    let mut cfg = config("balance", TOKEN);
+    cfg.battle.activo = true;
+    std::fs::create_dir_all(cfg.battle_logs()).unwrap();
+    std::fs::write(
+        cfg.battle_logs().join("Battle-Muertes.csv"),
+        "01/01/2020 10:00:00;Ana;Mago;Elfo;1.00;Beto;Bardo;Humano;1.20;118;coliseo;10;muerte 10\n",
+    )
+    .unwrap();
+    let panel = Panel::new(cfg.panel().unwrap(), Avisos::new());
+    assert!(panel.estado().battle);
+    for (dias, muertes) in [(0, 1), (7, 0)] {
+        let j: serde_json::Value = serde_json::from_slice(&panel.balance(dias, false).await.unwrap()).unwrap();
+        assert_eq!((j["muertes"].as_i64(), j["clases"].as_array().map(Vec::len)), (Some(muertes), Some(12)));
+    }
+    cfg.battle.activo = false;
+    assert!(Panel::new(cfg.panel().unwrap(), Avisos::new()).balance(0, false).await.is_none());
 }
 
 /// Sin token el servidor no atiende `/estado` (y sin carpeta de actualizaciones, ni HTTP).

@@ -261,6 +261,7 @@ impl World {
     /// D-450: daño de un golpe (cuerpo a cuerpo, a distancia) o hechizo de `atacante` a
     /// `victima` (los dos usuarios) con la ventaja de nivel. Sin la opción, igual.
     pub fn dano_pvp_con_ventaja(&self, atacante: i16, victima: i16, dano: i32) -> i32 {
+        let dano = self.battle_dano_por_clase(atacante, victima, dano);
         if !self.opts.nivel_maximo_60 || atacante == victima {
             return dano;
         }

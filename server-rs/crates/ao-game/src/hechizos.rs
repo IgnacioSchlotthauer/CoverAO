@@ -2024,6 +2024,7 @@ impl World {
             let elv = self.nivel_formulas(ui);
             dano = self.rng.random_number(sp.min_h_p as i32, sp.max_h_p as i32);
             dano = dano_mas_nivel(dano, 3, elv)?;
+            dano = self.battle_cura_por_clase(ui, dano);
             self.info_hechizo(ui)?;
             let antes = self.users[tc as usize].stats.min_hp;
             let hp = {

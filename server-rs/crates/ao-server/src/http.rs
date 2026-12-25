@@ -173,7 +173,7 @@ impl Http {
                 .await?;
             return Ok(false);
         }
-        if let (Some(panel), "/estado" | "/estado.json") = (&self.panel, cab.ruta.as_str()) {
+        if let (Some(panel), "/estado" | "/estado.json" | "/balance.json") = (&self.panel, cab.ruta.as_str()) {
             self.responder_panel(s, cab, panel).await?;
             return Ok(true);
         }
@@ -290,6 +290,13 @@ impl Http {
         }
         let (tipo, cuerpo) = if cab.ruta == "/estado.json" {
             ("application/json; charset=utf-8", panel.json())
+        } else if cab.ruta == "/balance.json" {
+            let dias = parametro(&cab.query, "dias").and_then(|d| d.parse().ok()).unwrap_or(7);
+            let parejo = parametro(&cab.query, "parejo").is_some_and(|p| p == "1");
+            let Some(j) = panel.balance(dias.min(3650), parejo).await else {
+                return self.con_tiempo(responder(s, 404, "Not Found", seguridad, b"404 Not Found\n", cab.cerrar)).await;
+            };
+            ("application/json; charset=utf-8", j)
         } else {
             (
                 "text/html; charset=utf-8",

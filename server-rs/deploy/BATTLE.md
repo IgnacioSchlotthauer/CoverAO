@@ -24,7 +24,7 @@ que abrir 7667/tcp también ahí.
 | Personajes de batalla | `/var/lib/coverao-battle/Charfile`, listas por cuenta en `Cuentas/` |
 | Registro de muertes | `/var/lib/coverao-battle/logs/Battle-Muertes.csv` |
 | Registro de monedas | `/var/lib/coverao-battle/logs/Battle-Monedas.log` |
-| Registro de arenas y batallas por equipos | `/var/lib/coverao-battle/logs/Battle-Partidas.log` |
+| Registro de arenas y batallas por equipos | `/var/lib/coverao-battle/logs/Battle-Partidas.log` y, para el reporte de balance, `Battle-Partidas.csv` |
 | Sospechas de trampa | `/var/lib/coverao-battle/logs/Battle-Sospechas.log` |
 | Denuncias de los jugadores | `/var/lib/coverao-battle/logs/Battle-Denuncias.log` |
 | Lo que hacen los GMs con `/BATTLE` | `/var/lib/coverao-battle/logs/Battle-GM.log` |
@@ -87,6 +87,23 @@ Lo que se guarda, en la carpeta de datos del battle:
 - `logs/Battle-Temporadas.log`: a quién le tocó cada título. `logs/Battle-Nombres.log`: los cambios de nombre.
 
 Los títulos y colores que se venden, y sus precios, están en `[TITULOS]` y `[COLORES]` de `Battle.dat`.
+
+## Qué clase gana de más
+
+El reporte muestra cuánto gana cada clase, contra quién, y cuánto daño y curación hace por minuto. En
+la consola, los últimos 14 días:
+
+```bash
+sudo /opt/coverao/bin/ao-server balance /etc/coverao/battle.toml 14
+```
+
+Con `0` en vez de `14` cuenta todo, y con `parejo` al final deja sólo las peleas entre equipos
+parecidos. También está en el panel, `http://IP:7667/estado?token=...`, si pusiste un `[admin] token`
+en `battle.toml`.
+
+Para ajustar una clase sólo en el Battle están los porcentajes de `[BALANCE]` en
+`datos-editados/Dat/Battle.dat`: daño, defensa y curación. Conviene juntar dos semanas de peleas
+antes de tocarlos y mover de a 5 por semana.
 
 ## Apagarlo
 

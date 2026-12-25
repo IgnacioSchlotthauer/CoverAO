@@ -297,6 +297,23 @@ Semanas=8
 ' Muertes de la temporada que hacen falta para los títulos de "más muertes" y de mejor de su clase.
 MinimoMuertes=50
 
+[BALANCE]
+' Ajustes por clase sólo para el battle, en %: daño que hace, defensa (con 110 recibe un 9 % menos) y
+' vida que cura con hechizos. De 50 a 200. Antes de tocarlos hay que mirar el reporte
+' (`ao-server balance`) con dos semanas de peleas, y no mover más de 5 por semana (D-518).
+Clerigo=100,100,100
+Mago=100,100,100
+Guerrero=100,100,100
+Asesino=100,100,100
+Ladron=100,100,100
+Bardo=100,100,100
+Druida=100,100,100
+Gladiador=100,100,100
+Paladin=100,100,100
+Cazador=100,100,100
+Mercenario=100,100,100
+Nigromante=100,100,100
+
 [TITULOS]
 ' Los que se compran en la base (D-516): Tn=título,monedas. Se ven debajo del nombre. Los de las
 ' temporadas no se venden.

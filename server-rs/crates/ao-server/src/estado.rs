@@ -351,6 +351,8 @@ pub struct PanelConfig {
     pub token: String,
     /// `deploys.log` que escribe `coverao-deploy` (último despliegue).
     pub deploys_log: Option<PathBuf>,
+    /// Sólo en el battle: la carpeta de los registros, para `/balance.json` (D-518).
+    pub battle_logs: Option<PathBuf>,
 }
 
 impl std::fmt::Debug for PanelConfig {
@@ -383,6 +385,8 @@ pub struct Estado {
     #[serde(flatten)]
     pub juego: Instantanea,
     pub avisos: Vec<Aviso>,
+    /// Si es el battle: el panel muestra además el reporte de balance.
+    pub battle: bool,
 }
 
 impl std::fmt::Debug for Panel {
@@ -470,7 +474,16 @@ impl Panel {
             proceso: self.proceso(),
             juego,
             avisos: self.avisos.recientes(),
+            battle: self.cfg.battle_logs.is_some(),
         }
+    }
+
+    /// `/balance.json` del battle: el reporte de los últimos `dias`. En el mundo, `None`. Lee los
+    /// registros en un hilo aparte: con meses de peleas son varios MB.
+    pub async fn balance(&self, dias: u32, parejo: bool) -> Option<Vec<u8>> {
+        let logs = self.cfg.battle_logs.clone()?;
+        let armar = move || serde_json::to_vec(&crate::balance::reporte(&logs, dias, parejo)).ok();
+        tokio::task::spawn_blocking(armar).await.ok()?
     }
 
     pub fn json(&self) -> Vec<u8> {

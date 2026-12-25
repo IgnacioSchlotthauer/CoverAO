@@ -5,7 +5,7 @@
 //! El archivo es Windows-1252 con secciones `[X]`, claves `K=V` y comentarios que empiezan con
 //! `'`. Los bloques de kit, hechizos, precios y tiendas los escribe `tools/battle_datos.py`.
 
-use crate::consts::{class, race, trigger};
+use crate::consts::{class, race, trigger, LISTA_CLASES};
 use crate::maps::{NpcSpawn, ObjSlot};
 use crate::misc::MotdLine;
 use crate::objs::ObjDb;
@@ -273,6 +273,8 @@ pub struct BattleDat {
     /// Muertes de la temporada para los premios que son por muertes.
     pub temporada_minimo: i32,
     pub adornos: TablaAdornos,
+    /// Por clase, en % (D-518): daño que hace, defensa y vida que cura. Sólo los que no están en 100.
+    pub balance: Vec<(u8, [i32; 3])>,
     /// Cuántos personajes se ven de cada tabla del ranking.
     pub filas_ranking: usize,
     /// Muertes en el período para entrar en la tabla de K/D.
@@ -552,7 +554,27 @@ fn leer_adornos(l: &Lector) -> Result<TablaAdornos, String> {
     })
 }
 
+/// `[BALANCE] Mago=100,100,100`: daño, defensa y curación. Las clases van como en `Balance.dat`.
+fn leer_balance(l: &Lector) -> Result<Vec<(u8, [i32; 3])>, String> {
+    let mut b = Vec::new();
+    for (k, v) in l.sec("BALANCE")? {
+        let clase = LISTA_CLASES.iter().position(|c| c.eq_ignore_ascii_case(k)).map(|i| i as u8 + 1);
+        let n: Option<Vec<i32>> = v.split(',').map(|x| x.trim().parse().ok().filter(|n| (50..=200).contains(n))).collect();
+        match (clase, n.as_deref()) {
+            (Some(_), Some([100, 100, 100])) => {}
+            (Some(c), Some(&[dano, defensa, cura])) => b.push((c, [dano, defensa, cura])),
+            _ => return Err(format!("[BALANCE] {k}={v}: se espera Clase=daño,defensa,curación, entre 50 y 200")),
+        }
+    }
+    Ok(b)
+}
+
 impl BattleDat {
+    /// Los % de la clase: daño, defensa y curación.
+    pub fn balance_de(&self, clase: u8) -> [i32; 3] {
+        self.balance.iter().find(|x| x.0 == clase).map_or([100; 3], |x| x.1)
+    }
+
     /// Lee `Dat/Battle.dat` de los datos del servidor.
     pub fn load(paths: &DataPaths) -> Result<Self, String> {
         let p = paths.data("Dat/Battle.dat");
@@ -730,6 +752,7 @@ impl BattleDat {
             temporada_semanas: l.num::<i32>("TEMPORADA", "Semanas")?.max(1),
             temporada_minimo: l.num("TEMPORADA", "MinimoMuertes")?,
             adornos: leer_adornos(&l)?,
+            balance: leer_balance(&l)?,
             filas_ranking: l.num("RANKING", "Filas")?,
             minimo_kd: l.num("RANKING", "MinimoKD")?,
             escalones,
@@ -985,10 +1008,20 @@ mod tests {
                 "Zona1=53-51,45-44",
                 "[COLINA] Zona1: se esperan dos esquinas, x-y,x-y, y la primera es la de arriba a la izquierda",
             ),
+            ("Bardo=100,", "Bardo=5,", "[BALANCE] BARDO=5,100,100: se espera Clase=daño,defensa,curación, entre 50 y 200"),
+            ("Bardo=100,", "Bard=100,", "[BALANCE] BARD=100,100,100: se espera Clase=daño,defensa,curación, entre 50 y 200"),
         ] {
             let roto = t.replacen(bien, mal, 1);
             assert_ne!(roto, t);
             assert_eq!(BattleDat::parse(&roto).unwrap_err(), error);
         }
+    }
+
+    #[test]
+    fn balance_en_cien() {
+        let t = texto();
+        assert!(BattleDat::parse(&t).unwrap().balance.is_empty());
+        let d = BattleDat::parse(&t.replacen("Mago=100,100,100", "Mago=95,100,105", 1)).unwrap();
+        assert_eq!((d.balance_de(class::MAGO), d.balance_de(class::BARDO)), ([95, 100, 105], [100; 3]));
     }
 }

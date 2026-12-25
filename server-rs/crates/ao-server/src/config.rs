@@ -886,6 +886,11 @@ impl Config {
         })
     }
 
+    /// Donde el battle anota las muertes y las partidas.
+    pub fn battle_logs(&self) -> PathBuf {
+        self.save_dir().join("logs")
+    }
+
     /// Configuración del panel de estado, o `None` si está apagado (sin token o token corto).
     pub fn panel(&self) -> Option<crate::estado::PanelConfig> {
         let t = self.admin.token.trim();
@@ -895,6 +900,7 @@ impl Config {
         Some(crate::estado::PanelConfig {
             token: t.to_string(),
             deploys_log: self.log.dir.as_ref().map(|d| d.join("deploys.log")),
+            battle_logs: self.battle.activo.then(|| self.battle_logs()),
         })
     }
 

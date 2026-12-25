@@ -2696,12 +2696,39 @@ fn arena_de_uno() {
     assert!(r[0].contains("1V1 en Arena ") && r[0].contains("ganó Anita") && r[0].contains("Elo 1500 a 1520"), "{r:?}");
     let r = s.registro("Battle-Muertes.csv");
     assert!(r.len() == 4 && r[1].contains(";842;1v1;0;Arena 1 contra 1"), "{r:?}");
+    // La planilla del reporte de balance (D-518): una fila por jugador, con el daño de la partida.
+    let r = s.registro("Battle-Partidas.csv");
+    assert_eq!((r.len(), r[0].starts_with("fecha;partida;modo;cuenta;")), (3, true), "{r:?}");
+    let c: Vec<&str> = r[1].split(';').collect();
+    assert_eq!((c.len(), &c[2..6], c[7], c[8]), (15, &["1V1", "1", "Anita", "Guerrero"][..], "0", "G"), "{r:?}");
+    assert_eq!((c[9], c[10], c[13]), ("2", "1", "0"), "mató dos veces, cayó una y no curó");
+    assert!(c[12].parse::<i64>().unwrap() > 0 && c[14].parse::<i64>().unwrap() > 30, "{r:?}");
+    assert!(r[2].contains(";Betito;Guerrero;") && r[2].split(';').nth(8) == Some("P"), "{r:?}");
+    let rep = ao_server::balance::reporte(&s.save.join("logs"), 0, false);
+    assert_eq!((rep.partidas, rep.muertes, rep.clases[0].uno), (1, 0, [0, 0]), "dos de la misma clase no dicen nada");
+    assert!(rep.clases[0].dano_min > 0);
 
     // Queda guardado con el personaje.
     s.salir(ca);
     assert_eq!(s.guardado("Anita", "Ganadas1v1")[0], "1");
     let f = std::fs::read(s.save.join("Charfile/ANITA.chr")).unwrap();
     assert!(vb6compat::encoding::decode_text_file(&f).contains("Elo1v1=1520"));
+}
+
+/// `[BALANCE]` (D-518): los datos vienen en 100 y no cambian nada; con otro número, cambia el daño que
+/// hace la clase, el que recibe y lo que cura, y sólo entre jugadores.
+#[test]
+fn balance_por_clase() {
+    let mut s = Srv::nuevo();
+    assert!(s.w.battle.as_ref().unwrap().datos.balance.is_empty(), "todas en 100");
+    let (_, ua) = s.pj("Anita", class::MAGO);
+    let (_, ub) = s.pj("Betito", class::GUERRERO);
+    assert_eq!((s.w.dano_pvp_con_ventaja(ua, ub, 200), s.w.battle_cura_por_clase(ua, 200)), (200, 200));
+    s.ajustar(|d| d.balance = vec![(class::MAGO, [90, 100, 80]), (class::GUERRERO, [100, 125, 100])]);
+    assert_eq!(s.w.dano_pvp_con_ventaja(ua, ub, 200), 144, "200 x 90 / 125");
+    assert_eq!(s.w.dano_pvp_con_ventaja(ub, ua, 200), 200);
+    assert_eq!(s.w.dano_pvp_con_ventaja(ua, ua, 200), 200);
+    assert_eq!((s.w.battle_cura_por_clase(ua, 200), s.w.battle_cura_por_clase(ub, 200)), (160, 200));
 }
 
 /// Irse de una arena la da por perdida, sin castigo; el tope de partidas por día con el mismo rival;

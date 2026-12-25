@@ -6651,3 +6651,19 @@ Pruebas: `battle::{eventos_a_su_hora, batalla_por_la_bandera, batalla_por_la_col
   quién es la colina; la zona marcada en el piso, las banderas y la zona en el minimapa, y el estandarte sobre el que
   la lleva. Panel de `/MOD`, solapa Battle: lanzar y suspender.
 - Demostración: órdenes `cola 0 3`, `marcador 3 1`, `objetivo bandera` y `objetivo colina 0`.
+
+## D-518 — Battle: reporte de balance y ajustes por clase (P-124)
+
+- `ao-server/src/balance.rs`: porcentaje ganado en 1 contra 1, 2 contra 2 y equipos, muertes hechas y recibidas en los
+  Coliseos, daño y curación por minuto, y el cruce de cada clase contra cada una. Se ve en `/estado` del battle
+  (`/balance.json`, con el mismo token) o con `ao-server balance battle.toml [días] [parejo]`. No hizo falta el script
+  de Python que decía el plan: el VPS no lo tiene por qué tener.
+- Sale de `Battle-Muertes.csv` y de uno nuevo, `Battle-Partidas.csv`, con una fila por jugador. Las partidas de antes
+  están sólo en `Battle-Partidas.log` y no entran.
+- No se cuentan las partidas anuladas, las muertes que no pagaron (trampas, ausentes) ni, en los porcentajes de 1
+  contra 1, las de dos de la misma clase. `parejo` deja sólo las peleas con hasta 0,5 de diferencia de equipo.
+- `Battle.dat [BALANCE]`: daño, defensa y curación por clase, en %, de 50 a 200. Están todos en 100, así que nada cambió.
+  Valen sólo en el battle, entre jugadores, para golpes, flechas y hechizos de ataque y de curación; no para venenos ni
+  criaturas invocadas. Regla del plan: dos semanas sin tocar y después 5 por semana como mucho, anotado acá.
+
+Pruebas: `balance::tests`, `battle::{balance_por_clase, arena_de_uno}`, `panel_estado::balance_del_battle`.

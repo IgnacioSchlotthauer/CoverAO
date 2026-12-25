@@ -5,6 +5,7 @@
 //! comunican con él por canales, así que el orden de procesamiento es secuencial como en el
 //! original.
 
+pub mod balance;
 mod battle;
 pub mod config;
 pub mod estado;

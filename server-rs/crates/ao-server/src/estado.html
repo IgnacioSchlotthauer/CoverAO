@@ -26,6 +26,11 @@ th { color:var(--gris); font-weight:500; }
 .ERROR { color:var(--mal); font-weight:600; }
 .WARN { color:var(--aviso); font-weight:600; }
 .mal { color:var(--mal); }
+.filtros { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-bottom:10px; }
+.num td + td, .num th + th { text-align:right; white-space:nowrap; }
+.cruce td, .cruce th { text-align:center; min-width:44px; border:2px solid var(--tarjeta); }
+.cruce td:first-child, .cruce th:first-child { text-align:left; }
+select { font:inherit; color:inherit; background:var(--tarjeta); border:1px solid var(--borde); border-radius:6px; padding:3px 6px; }
 .mono { font-family:ui-monospace, monospace; font-size:12px; word-break:break-word; }
 </style>
 </head>
@@ -46,6 +51,18 @@ th { color:var(--gris); font-weight:500; }
     <div class="tarjeta scroll"><h2>Por mapa</h2><table id="mapas"></table></div>
   </div>
   <div class="tarjeta scroll" style="margin-top:10px"><h2>Avisos y errores recientes del log</h2><table id="avisos"></table></div>
+  <div class="tarjeta" id="balance" style="margin-top:10px" hidden>
+    <h2>Balance de clases</h2>
+    <div class="filtros">
+      <label>Período <select id="bdias"><option value="7">7 días</option><option value="14">14 días</option><option value="30">30 días</option><option value="0">Todo</option></select></label>
+      <label>Peleas <select id="bmodo"><option value="arena">1 contra 1</option><option value="coliseo">Coliseo</option></select></label>
+      <label><input type="checkbox" id="bparejo"> Sólo con equipo parejo</label>
+      <span class="gris" id="btotal"></span>
+    </div>
+    <div class="scroll"><table id="bclases" class="num"></table></div>
+    <p class="gris">Qué porcentaje gana la clase de la fila contra la de la columna. Azul, gana más de lo que pierde; rojo, menos. Con menos de 5 peleas no se muestra.</p>
+    <div class="scroll"><table id="bcruce" class="cruce"></table></div>
+  </div>
 </main>
 <script>
 'use strict';
@@ -87,8 +104,35 @@ async function actualizar() {
   $('mapas').replaceChildren(fila(['Mapa', 'Jugadores'], true), ...mapas.map(([m, n]) => fila([m, n])));
   $('avisos').replaceChildren(fila(['Hora', 'Nivel', 'Mensaje'], true),
     ...e.avisos.map(a => fila([a.hora, { t: a.nivel, c: a.nivel }, { t: a.mensaje + '  [' + a.origen + ']', c: 'mono' }])));
+  if (e.battle && !conBalance) { conBalance = true; $('balance').hidden = false; balance(); }
   if (!e.avisos.length) $('avisos').append(fila(['', '', 'Sin avisos desde que arrancó.']));
 }
+const pct = ([g, n]) => n ? `${Math.round(g * 100 / n)} % de ${n}` : '–';
+function celda([g, n], a, b) {
+  const td = document.createElement('td');
+  if (n < 5) { td.textContent = '·'; td.className = 'gris'; } else {
+    const p = Math.round(g * 100 / n);
+    td.textContent = p;
+    if (p !== 50) td.style.background = `color-mix(in srgb, ${p > 50 ? '#2a78d6' : '#e34948'} ${Math.round(8 + Math.abs(p - 50))}%, var(--tarjeta))`;
+  }
+  td.title = `${a} contra ${b}: ganó ${g} de ${n}`;
+  return td;
+}
+async function balance() {
+  const parejo = $('bparejo').checked ? '&parejo=1' : '';
+  const r = await fetch(`/balance.json?dias=${$('bdias').value}${parejo}&token=` + encodeURIComponent(token), { cache: 'no-store', referrerPolicy: 'no-referrer' }).catch(() => null);
+  if (!r || !r.ok) { $('btotal').textContent = 'No se pudo leer el balance.'; return; }
+  const b = await r.json();
+  $('btotal').textContent = `${b.partidas} partidas · ${b.muertes} muertes en el Coliseo`;
+  $('bclases').replaceChildren(fila(['Clase', '1 contra 1', '2 contra 2', 'Equipos', 'Mató / murió', 'Daño por min', 'Cura por min'], true),
+    ...b.clases.map(c => fila([c.clase, pct(c.uno), pct(c.dos), pct(c.equipos), c.coliseo.join(' / '), c.dano_min, c.cura_min])));
+  const n = b.clases.map(c => c.clase);
+  $('bcruce').replaceChildren(fila(['', ...n.map(c => ({ t: c.slice(0, 5) }))], true),
+    ...b[$('bmodo').value].map((f, i) => { const tr = document.createElement('tr'); const th = document.createElement('th'); th.textContent = n[i]; tr.append(th, ...f.map((x, j) => celda(x, n[i], n[j]))); return tr; }));
+}
+let conBalance = false;
+for (const f of ['bdias', 'bmodo', 'bparejo']) $(f).onchange = balance;
+setInterval(() => conBalance && balance(), 60000);
 actualizar();
 setInterval(actualizar, 5000);
 </script>

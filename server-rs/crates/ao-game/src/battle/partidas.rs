@@ -41,6 +41,8 @@ pub struct Miembro {
     pub capturas: i32,
     pub devueltas: i32,
     pub seg_zona: i32,
+    /// Daño y curación que llevaba hechos al empezar, para saber cuánto fue de esta partida (D-518).
+    pub antes: [i64; 2],
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -113,6 +115,14 @@ pub enum Salida {
     Desconexion,
     Ausente,
     Gm,
+}
+
+/// Una fila por jugador y partida: de ahí sale el reporte de balance (`ao-server/src/balance.rs`).
+const CABECERA_PARTIDAS: &str =
+    "fecha;partida;modo;cuenta;personaje;clase;pe;equipo;resultado;muertes;recibidas;asistencias;dano;curado;segundos";
+
+fn dano_y_cura(n: &super::stats::Numeros) -> [i64; 2] {
+    [n[Dato::DanoHecho], n[Dato::Curado]]
 }
 
 pub(super) const COLOR: [&str; 2] = ["azul", "rojo"];
@@ -210,9 +220,10 @@ impl World {
                 let j = self.battle.as_ref().and_then(|b| b.jugadores.get(clave));
                 let temporada = j.and_then(|j| j.registro.de(Periodo::Temporada, hoy));
                 let jugadas = temporada.map_or(0, |t| t[Dato::jugadas(modo)]);
+                let antes = j.map_or([0; 2], |j| dano_y_cura(&j.registro.total));
                 let u = &self.users[ui as usize];
                 let (nombre, clase) = (u.name.clone(), u.clase);
-                miembros.push(Miembro { nombre, clave: clave.clone(), equipo, clase, pe, elo, jugadas, lugar, ..Default::default() });
+                miembros.push(Miembro { nombre, clave: clave.clone(), equipo, clase, pe, elo, jugadas, lugar, antes, ..Default::default() });
             }
         }
         let ahora = self.get_tick_count();
@@ -638,6 +649,8 @@ impl World {
             k_del_lado(&datos.salas, &v, p.media)
         });
         let mut ficha = Vec::new();
+        let mut planilla = Vec::new();
+        let cuando = self.fecha_hora();
         for m in &p.miembros {
             let gano = !m.se_fue && ganador == m.equipo as u8;
             let empato = !m.se_fue && ganador == EMPATE;
@@ -667,6 +680,23 @@ impl World {
                     j.sumar_rival(&x.clave, p.modo, hoy.dia);
                 }
             }
+            let [dano, cura] = dano_y_cura(&j.registro.total);
+            planilla.push(format!(
+                "{cuando};{id};{};{};{};{};{:.2};{};{};{};{};{};{};{};{}",
+                p.modo.clave(),
+                p.cuenta as u8,
+                m.nombre,
+                nombre_clase(m.clase as u8),
+                m.pe,
+                m.equipo,
+                if gano { "G" } else if empato { "E" } else { "P" },
+                m.muertes,
+                m.recibidas,
+                m.asistencias,
+                dano - m.antes[0],
+                cura - m.antes[1],
+                m.presente
+            ));
             let flecha = if con_elo && p.cuenta { format!(", Elo {} a {nuevo}", m.elo) } else { String::new() };
             let fue = if m.se_fue { ", se fue" } else { "" };
             ficha.push(format!("{} ({}, PE {}{flecha}{fue})", m.nombre, nombre_clase(m.clase as u8), centesimas((m.pe * 100.0) as i32)));
@@ -749,6 +779,12 @@ impl World {
         let nota = if !p.cuenta { ", no cuenta" } else if p.media { ", mitad de Elo" } else { "" };
         let l = format!("{} {} en {lugar}: {} contra {}: {a} a {b}, {resultado}, {dura} s{nota}", self.fecha_hora(), p.modo.clave(), lado(0), lado(1));
         self.append_log("Battle-Partidas.log", &[l]);
+        if p.inicio.is_some() {
+            if !self.paths.save("logs/Battle-Partidas.csv").is_file() {
+                planilla.insert(0, CABECERA_PARTIDAS.to_string());
+            }
+            self.append_log("Battle-Partidas.csv", &planilla);
+        }
         Ok(())
     }
 

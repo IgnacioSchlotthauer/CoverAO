@@ -5,7 +5,7 @@
 use anyhow::Context;
 use ao_server::config::Config;
 use ao_server::net;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use tracing_subscriber::EnvFilter;
 
 /// Logs a stdout y, si `[log] dir` está configurado, también a `dir/ao-server.log.AAAA-MM-DD`
@@ -63,8 +63,24 @@ async fn wait_signal() {
     }
 }
 
+/// `ao-server balance battle.toml [días] [parejo]`: el reporte de balance del battle en la consola.
+fn imprimir_balance() -> anyhow::Result<()> {
+    let args: Vec<String> = std::env::args().skip(2).collect();
+    let path = args.first().map_or("/etc/coverao/battle.toml", String::as_str);
+    let cfg = Config::load(Path::new(path)).with_context(|| format!("cargando {path}"))?;
+    let dias = args.iter().skip(1).find_map(|a| a.parse().ok()).unwrap_or(7);
+    let parejo = args.iter().any(|a| a == "parejo");
+    use std::io::Write;
+    // Con `| head` la salida se corta antes: no es un error.
+    let _ = write!(std::io::stdout(), "{}", ao_server::balance::reporte(&cfg.battle_logs(), dias, parejo));
+    Ok(())
+}
+
 #[tokio::main(flavor = "multi_thread", worker_threads = 2)]
 async fn main() -> anyhow::Result<()> {
+    if std::env::args().nth(1).is_some_and(|a| a == "balance") {
+        return imprimir_balance();
+    }
     let path = std::env::args_os()
         .nth(1)
         .map(PathBuf::from)

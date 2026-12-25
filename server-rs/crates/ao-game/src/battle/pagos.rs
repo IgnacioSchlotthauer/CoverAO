@@ -21,6 +21,27 @@ const CABECERA_MUERTES: &str =
     "fecha;asesino;clase;raza;pe;victima;clase;raza;pe;mapa;modo;monedas;detalle";
 
 impl World {
+    // -------------------------------------------------------------- `[BALANCE]` (D-518)
+
+    /// Los % de la clase de `ui`: daño, defensa y curación. En el mundo, 100.
+    fn battle_balance(&self, ui: i16) -> [i32; 3] {
+        let b = self.battle.as_ref().filter(|b| !b.datos.balance.is_empty());
+        b.map_or([100; 3], |b| b.datos.balance_de(self.users[ui as usize].clase as u8))
+    }
+
+    pub(crate) fn battle_dano_por_clase(&self, att: i16, vic: i16, dano: i32) -> i32 {
+        let (hace, defiende) = (self.battle_balance(att)[0], self.battle_balance(vic)[1]);
+        if att == vic || hace == defiende || dano <= 0 {
+            return dano;
+        }
+        (dano as i64 * hace as i64 / defiende as i64) as i32
+    }
+
+    /// Lo que cura un hechizo de `ui`.
+    pub fn battle_cura_por_clase(&self, ui: i16, cura: i32) -> i32 {
+        cura * self.battle_balance(ui)[2] / 100
+    }
+
     // -------------------------------------------------------------- lo que pasa en la pelea
 
     /// `att` le sacó `dano` de vida a `vic` (la vida ya está restada).
