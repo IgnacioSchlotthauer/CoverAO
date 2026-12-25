@@ -21,7 +21,7 @@ pub const NOTICIAS: [&str; 6] = [
     "Se entra con la misma cuenta y contraseña del Mundo.",
     "Creás hasta 3 personajes de batalla, con equipo y hechizos listos.",
     "Ganás monedas por matar en el Coliseo y comprás equipo Sacro en la base.",
-    "Arenas de 1 y de 2 con ranking propio, y batallas de hasta 8 contra 8: botón Partidas.",
+    "Hay arenas de 1 y de 2 con ranking, y batallas de hasta 8 contra 8.",
     "Al morir no perdés nada, y nada pasa del Battle al Mundo.",
 ];
 
