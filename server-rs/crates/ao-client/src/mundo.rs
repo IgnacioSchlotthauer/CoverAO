@@ -112,6 +112,8 @@ pub struct Personaje {
     pub insignia: (u8, u8),
     /// D-520: su aura de los mejores del battle. Ver [`aura_battle`].
     pub aura_battle: u8,
+    /// D-521: su bando del battle, 1 o 2.
+    pub bando: u8,
     /// D-494: lo que cobra el que lo mate ("cabeza con precio" del battle); 0 sin marca.
     pub precio: i16,
 }
@@ -128,6 +130,8 @@ pub struct TextoMundo {
     /// C-206: en qué tanda se dibuja: 0 nombres, 1 clanes, 2 diálogos (ver
     /// [`Mundo::ordenar_textos`]).
     pub tanda: u8,
+    /// Un gráfico chico a la izquierda (el emblema del bando, D-521).
+    pub marca: Option<i32>,
 }
 
 pub struct Mundo {
@@ -614,7 +618,7 @@ impl Mundo {
         p.y = y;
         p.muerto = cabeza == CABEZA_FANTASMA;
         p.insignia = (0, 0);
-        p.aura_battle = 0;
+        (p.aura_battle, p.bando) = (0, 0);
         p.precio = 0;
         if let Some(c) = color_faccion(p.privilegios) {
             p.color_nombre = Some(c);
@@ -1236,6 +1240,7 @@ impl Mundo {
                 negrita: true,
                 tam: 11.0,
                 tanda: 0,
+                marca: crate::bandos::emblema_chico(p.bando),
             });
             let n2 = if p.privilegios == 5 {
                 format!("<{} Staff>", crate::app::NOMBRE_JUEGO)
@@ -1252,6 +1257,7 @@ impl Mundo {
                     negrita: false,
                     tam: 10.0,
                     tanda: 1,
+                    marca: None,
                 });
             }
         }
@@ -1273,6 +1279,7 @@ impl Mundo {
                 negrita: true,
                 tam: 13.0,
                 tanda: 0,
+                marca: None,
             });
         }
 
@@ -1296,6 +1303,7 @@ impl Mundo {
                     negrita: true,
                     tam: 11.0,
                     tanda: 0,
+                    marca: None,
                 });
             }
         }
@@ -1327,6 +1335,7 @@ impl Mundo {
                         negrita: true,
                         tam: 11.0,
                         tanda: 2,
+                        marca: None,
                     });
                 }
             }

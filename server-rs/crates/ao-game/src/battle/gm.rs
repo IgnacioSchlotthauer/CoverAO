@@ -399,6 +399,7 @@ impl World {
         j.adornos.sin_temporada(t);
         if t == hoy.temporada {
             j.racha = 0;
+            j.bando.aporte.vaciar();
         }
         if let Err(e) = f.save(&path) {
             tracing::error!("No se pudo guardar {}: {e}", path.display());

@@ -591,7 +591,7 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
 
 **Fase 5 — Extras (si el battle prende)**
 
-- [ ] 5.1 Guerra de bandos semanal. (L)
+- [x] 5.1 Guerra de bandos semanal (D-521). (L)
 - [x] 5.2 Torneos con inscripción en monedas (D-519; no reutiliza `torneos.rs`: usa las partidas de las arenas). (M)
 - [ ] 5.3 Clanes del battle. (L)
 - [x] 5.4 Auras del top 3 y de la semana (D-520; con gráficos que ya tenía el juego). (M)

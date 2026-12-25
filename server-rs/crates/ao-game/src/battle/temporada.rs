@@ -9,7 +9,7 @@ use super::Battle;
 use crate::send::font;
 use crate::world::World;
 use ao_data::battle::CLASES;
-use ao_protocol::battle::{miles, Periodo, Tabla};
+use ao_protocol::battle::{miles, Periodo, Tabla, BANDOS};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 use vb6compat::ini::ProfileFile;
@@ -189,6 +189,11 @@ impl World {
         let ahora = self.battle_ahora();
         let Some(b) = &mut self.battle else { return Ok(Vec::new()) };
         let ganaron = premios(b, hoy);
+        // Los del bando que ganó más semanas (D-521).
+        let bando = b.bando_de_la_temporada(hoy.temporada);
+        let del_bando = bando.map(|e| format!("Héroe del {} T{}", BANDOS[e], hoy.temporada));
+        let semanas = b.guerra.ganadas(hoy.temporada);
+        let minimo_bando = b.datos.bandos.minimo_temporada;
         let mut foto = b.foto_de(hoy, &[Periodo::Temporada]);
         foto.premios.clone_from(&ganaron);
         (foto.desde, foto.hasta) = (fecha(b.temporada.desde), fecha(hoy.dia));
@@ -213,6 +218,11 @@ impl World {
             for p in ganaron.iter().filter(|p| p.nombre.eq_ignore_ascii_case(&j.ficha.nombre)) {
                 j.adornos.premiar(&p.titulo, p.color.then_some(nueva.numero));
                 j.adornos.premiar_aura(p.puesto, nueva.numero);
+            }
+            let suyo = j.bando.de(hoy.temporada) as usize;
+            let aporto = suyo > 0 && j.bando.aporte.de_la_temporada(hoy.temporada) >= minimo_bando;
+            if let Some(t) = del_bando.as_ref().filter(|_| aporto && Some(suyo - 1) == bando && j.en_ranking()) {
+                j.adornos.premiar(t, None);
             }
             j.escribir(&mut f, ahora);
             f.save(&path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -241,6 +251,17 @@ impl World {
         self.battle_anunciar(&format!("terminó la temporada {} y empezó la {}.", hoy.temporada, nueva.numero));
         if !campeones.is_empty() {
             self.battle_anunciar(&format!("{}.", campeones.join(". ")));
+        }
+        if let Some(e) = bando {
+            self.battle_anunciar(&format!(
+                "{} ganó la guerra de bandos de la temporada, {} a {}: sus héroes ya tienen el título. Se elige bando de nuevo con /BANDO.",
+                super::bandos::el_bando(e),
+                match semanas[e] {
+                    1 => "1 semana".to_string(),
+                    n => format!("{n} semanas"),
+                },
+                semanas[1 - e]
+            ));
         }
         for ui in 1..=self.last_user {
             if !self.users[ui as usize].flags.user_logged {

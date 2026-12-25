@@ -3,6 +3,7 @@
 
 use super::abuso::Ahora;
 use super::adornos::Adornos;
+use super::bandos::Bando;
 use super::monedas::{con_tope_diario, por_asistencia, por_muerte, Muerte, CONGELADO};
 use super::ranking::{nombre_clase, nombre_raza};
 use super::stats::{Dato, Registro, SEC_TOTAL as SECCION};
@@ -208,7 +209,8 @@ impl World {
         porque.extend((!motivo.is_empty()).then_some(motivo.as_str()));
         let porque = if porque.is_empty() { String::new() } else { format!(" ({})", porque.join(", ")) };
         let texto = if pago.paga {
-            format!("Mataste a {n_vic}: {cobro} monedas{porque}.")
+            let suma = self.battle_sumar_al_bando(&k_ase, &[k_vic.as_str()], datos.bandos.muerte);
+            format!("Mataste a {n_vic}: {cobro} monedas{porque}.{}", suma.map_or(String::new(), |s| format!(" Y {s}.")))
         } else {
             format!("Mataste a {n_vic}: sin monedas{porque}.")
         };
@@ -473,6 +475,7 @@ impl Jugador {
         self.registro = Registro::leer(f, ahora.hoy);
         self.adornos = Adornos::leer(f, SECCION);
         self.leer_cobros(f, SECCION);
+        self.bando = Bando::leer(f, SECCION);
         self.leer_memoria(f, ahora);
         self.racha = n("Racha");
         self.congelado = n("Congelado") == 1;
@@ -486,6 +489,7 @@ impl Jugador {
         self.registro.escribir(f);
         self.adornos.escribir(f, SECCION);
         self.escribir_cobros(f, SECCION);
+        self.bando.escribir(f, SECCION);
         for (k, v) in [
             ("Racha", self.racha),
             ("Dia", self.dia),

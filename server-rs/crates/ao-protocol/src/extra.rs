@@ -97,6 +97,10 @@ pub const ID_BATTLE_INSIGNIA: u8 = 216;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleInsignia`] y los
 /// artículos de tipo [`crate::battle::articulo::AURA`].
 pub const VERSION_BATTLE_INSIGNIA: u8 = 21;
+/// ID de [`PaqueteExtra::BattleBandos`] (D-521).
+pub const ID_BATTLE_BANDOS: u8 = 215;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleBandos`].
+pub const VERSION_BATTLE_BANDOS: u8 = 22;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -646,6 +650,33 @@ pub enum PaqueteExtra {
     /// ([`crate::battle::aura`]), su bando (0: ninguno) y su clan. Formato: CharIndex (integer),
     /// aura, bando (bytes) y clan (string).
     BattleInsignia { char_index: i16, aura: u8, bando: u8, clan: String },
+    /// D-521: la guerra de bandos. Los arreglos de a dos son del Alba y del Ocaso.
+    BattleBandos {
+        /// Abrir la ventana: la pidió el jugador.
+        abrir: bool,
+        /// Su bando: 1 o 2; 0, todavía no eligió.
+        propio: u8,
+        /// A cuál puede entrar ahora.
+        puede: [bool; 2],
+        /// Días que faltan para que termine la semana.
+        dias: u8,
+        /// Puntos de la semana, semanas ganadas en la temporada y los que jugaron hace poco.
+        puntos: [i32; 2],
+        semanas: [u8; 2],
+        miembros: [i16; 2],
+        /// Lo que aportó en la semana y hoy, el tope por día y el mínimo para cobrar.
+        aporte: i32,
+        hoy: i32,
+        tope: i32,
+        minimo: i32,
+        /// Lo que sale cambiarse.
+        cambio: i32,
+        /// Cómo terminó la semana pasada; vacío si no se sabe.
+        anterior: String,
+        reglas: Vec<String>,
+        /// Los que más aportaron en la semana.
+        mejores: [Vec<(String, i32)>; 2],
+    },
     /// D-519: el torneo anunciado, en juego o recién terminado. `estado`:
     /// [`crate::battle::estado_torneo`]; `propio`: [`crate::battle::torneo_propio`]; `segundos`: los
     /// que faltan para que empiece; `pozo`: lo que se lleva el campeón. Formato: abrir (boolean),
@@ -730,6 +761,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleObjetivo { .. } => ID_BATTLE_OBJETIVO,
             PaqueteExtra::BattleTorneo { .. } => ID_BATTLE_TORNEO,
             PaqueteExtra::BattleInsignia { .. } => ID_BATTLE_INSIGNIA,
+            PaqueteExtra::BattleBandos { .. } => ID_BATTLE_BANDOS,
         }
     }
 
@@ -760,6 +792,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleEvento { .. } | PaqueteExtra::BattleObjetivo { .. } => VERSION_BATTLE_EVENTOS,
             PaqueteExtra::BattleTorneo { .. } => VERSION_BATTLE_TORNEO,
             PaqueteExtra::BattleInsignia { .. } => VERSION_BATTLE_INSIGNIA,
+            PaqueteExtra::BattleBandos { .. } => VERSION_BATTLE_BANDOS,
         }
     }
 
@@ -799,6 +832,7 @@ impl PaqueteExtra {
                 | ID_BATTLE_OBJETIVO
                 | ID_BATTLE_TORNEO
                 | ID_BATTLE_INSIGNIA
+                | ID_BATTLE_BANDOS
         )
     }
 
@@ -1043,6 +1077,52 @@ impl PaqueteExtra {
                 q.write_integer(*char_index)?;
                 for v in rgb.iter().chain([bandera]) {
                     q.write_byte(*v)?;
+                }
+            }
+            PaqueteExtra::BattleBandos {
+                abrir,
+                propio,
+                puede,
+                dias,
+                puntos,
+                semanas,
+                miembros,
+                aporte,
+                hoy,
+                tope,
+                minimo,
+                cambio,
+                anterior,
+                reglas,
+                mejores,
+            } => {
+                q.write_boolean(*abrir)?;
+                q.write_byte(*propio)?;
+                for v in puede {
+                    q.write_boolean(*v)?;
+                }
+                q.write_byte(*dias)?;
+                for e in 0..2 {
+                    q.write_long(puntos[e])?;
+                    q.write_byte(semanas[e])?;
+                    q.write_integer(miembros[e])?;
+                }
+                for v in [aporte, hoy, tope, minimo, cambio] {
+                    q.write_long(*v)?;
+                }
+                q.write_ascii_string(anterior)?;
+                let n = reglas.len().min(u8::MAX as usize);
+                q.write_byte(n as u8)?;
+                for l in &reglas[..n] {
+                    q.write_ascii_string(l)?;
+                }
+                for l in mejores {
+                    let n = l.len().min(u8::MAX as usize);
+                    q.write_byte(n as u8)?;
+                    for (nombre, puntos) in &l[..n] {
+                        q.write_ascii_string(nombre)?;
+                        q.write_long(*puntos)?;
+                    }
                 }
             }
             PaqueteExtra::BattleInsignia { char_index, aura, bando, clan } => {
@@ -1450,6 +1530,41 @@ impl PaqueteExtra {
                 rgb: [r.byte()?, r.byte()?, r.byte()?],
                 bandera: r.byte()?,
             },
+            ID_BATTLE_BANDOS => {
+                let (abrir, propio, puede) = (r.boolean()?, r.byte()?, [r.boolean()?, r.boolean()?]);
+                let dias = r.byte()?;
+                let (mut puntos, mut semanas, mut miembros) = ([0; 2], [0; 2], [0; 2]);
+                for e in 0..2 {
+                    (puntos[e], semanas[e], miembros[e]) = (r.long()?, r.byte()?, r.integer()?);
+                }
+                let (aporte, hoy, tope) = (r.long()?, r.long()?, r.long()?);
+                let (minimo, cambio, anterior) = (r.long()?, r.long()?, r.string()?);
+                let n = r.byte()?;
+                let reglas = (0..n).map(|_| r.string()).collect::<Result<_, _>>()?;
+                let mut mejores = [Vec::new(), Vec::new()];
+                for l in &mut mejores {
+                    for _ in 0..r.byte()? {
+                        l.push((r.string()?, r.long()?));
+                    }
+                }
+                PaqueteExtra::BattleBandos {
+                    abrir,
+                    propio,
+                    puede,
+                    dias,
+                    puntos,
+                    semanas,
+                    miembros,
+                    aporte,
+                    hoy,
+                    tope,
+                    minimo,
+                    cambio,
+                    anterior,
+                    reglas,
+                    mejores,
+                }
+            }
             ID_BATTLE_INSIGNIA => PaqueteExtra::BattleInsignia {
                 char_index: r.integer()?,
                 aura: r.byte()?,
@@ -2246,7 +2361,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 32);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 33);
     }
 
     #[test]
@@ -2356,6 +2471,55 @@ mod tests {
             assert_eq!(p.version_minima(), VERSION_BATTLE_ADORNOS);
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_ADORNOS) };
+    }
+
+    #[test]
+    fn bandos_ida_y_vuelta() {
+        let lleno = PaqueteExtra::BattleBandos {
+            abrir: true,
+            propio: 2,
+            puede: [true, false],
+            dias: 3,
+            puntos: [320, 70_000],
+            semanas: [3, 2],
+            miembros: [14, 300],
+            aporte: 45,
+            hoy: 12,
+            tope: 60,
+            minimo: 20,
+            cambio: 1000,
+            anterior: "La semana pasada ganó el Alba.".into(),
+            reglas: vec!["Una".into(), "Más".into()],
+            mejores: [vec![("Ana María".into(), 45), ("Beto".into(), 3)], vec![]],
+        };
+        let vacio = PaqueteExtra::BattleBandos {
+            abrir: false,
+            propio: 0,
+            puede: [false; 2],
+            dias: 7,
+            puntos: [0; 2],
+            semanas: [0; 2],
+            miembros: [0; 2],
+            aporte: 0,
+            hoy: 0,
+            tope: 0,
+            minimo: 0,
+            cambio: 0,
+            anterior: String::new(),
+            reglas: vec![],
+            mejores: [vec![], vec![]],
+        };
+        for p in [lleno, vacio] {
+            let b = p.bytes();
+            assert_eq!(b[0], ID_BATTLE_BANDOS);
+            assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+            assert_eq!(PaqueteExtra::decode(&mut Reader::new(&b)).unwrap(), Some(p.clone()));
+            for corte in 1..b.len() {
+                assert!(PaqueteExtra::decode(&mut Reader::new(&b[..corte])).is_err(), "cortado en {corte}");
+            }
+            assert_eq!(p.version_minima(), VERSION_BATTLE_BANDOS);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_BANDOS) };
     }
 
     #[test]

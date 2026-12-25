@@ -445,7 +445,7 @@ impl World {
                 let falta = [0, 1].map(|k: usize| self.battle_no_esta_listo(&claves[k]));
                 if falta == [None, None] {
                     let Some(sala) = self.battle_sala_libre(Modo::Uno) else { continue };
-                    let trato = Trato { media: false, cuenta: false, torneo: t.nombre_de_ronda() };
+                    let trato = Trato { media: false, cuenta: false, torneo: t.nombre_de_ronda(), bandos: false };
                     let id = self.battle_empezar_partida(Modo::Uno, sala, claves.map(|c| vec![c]), trato)?;
                     if let Some(t) = self.battle.as_mut().and_then(|b| b.torneo.as_mut()) {
                         t.cruces[i].partida = Some(id);
@@ -551,7 +551,7 @@ impl World {
     fn battle_fin_de_torneo(&mut self, campeon: Option<usize>) {
         let hoy = self.battle_fechas();
         let Some(b) = &mut self.battle else { return };
-        let casa = b.datos.torneo.casa_pct;
+        let (casa, por_torneo) = (b.datos.torneo.casa_pct, b.datos.bandos.torneo);
         let Some(t) = &mut b.torneo else { return };
         t.fase = Fase::Terminado(campeon);
         let (t, premio) = (t.clone(), t.premio(casa));
@@ -562,6 +562,8 @@ impl World {
                 // Antes que el premio, que guarda el personaje.
                 b.jugador(&clave).inscripcion = 0;
                 self.battle_pagarle(&clave, Cobro { monedas: premio, premio: true, motivo: "ganaste el torneo".into() });
+                let rivales: Vec<&str> = t.anotados.iter().map(|a| a.clave.as_str()).collect();
+                self.battle_sumar_al_bando(&clave, &rivales, por_torneo);
                 self.battle_guardar_de(&clave);
                 let gana = if premio > 0 { format!(" y se lleva {} monedas", miles(premio)) } else { String::new() };
                 format!("¡{} ganó el torneo{gana}!", t.nombre(k))

@@ -171,6 +171,34 @@ pub struct TablaTorneo {
     pub gm_min: i32,
 }
 
+/// `[BANDOS]`: la guerra de bandos (D-521).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TablaBandos {
+    /// Puntos por cada muerte que paga y por ganar cada cosa.
+    pub muerte: i32,
+    pub arenas: i32,
+    pub equipos: i32,
+    pub evento: i32,
+    pub torneo: i32,
+    /// Lo que puede sumar cada uno por día.
+    pub tope_diario: i32,
+    /// Aporte de la semana para cobrar, y cuánto cobra el que ganó o empató.
+    pub minimo: i32,
+    pub premio: i32,
+    pub empate: i32,
+    /// Aporte de la temporada para el título.
+    pub minimo_temporada: i32,
+    /// Lo que sale cambiarse.
+    pub cambio: i32,
+    /// Cuántos más que el otro puede tener uno para seguir recibiendo gente.
+    pub ventaja: i32,
+    /// La batalla de bandos: día (1 = lunes), hora, jugadores en total para que empiece y puntos.
+    pub dia: i32,
+    pub hora: i32,
+    pub jugadores: i32,
+    pub batalla: i32,
+}
+
 /// `[COLAS]`: lo que es igual para todos los modos (D-510).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TablaColas {
@@ -288,6 +316,7 @@ pub struct BattleDat {
     pub torneo: TablaTorneo,
     /// Muertes que hacen falta para el aura de la semana (D-520).
     pub aura_semana: i32,
+    pub bandos: TablaBandos,
     pub proteccion_seg: i32,
     pub fantasma_seg: i32,
     pub monedas: TablaMonedas,
@@ -554,6 +583,32 @@ fn leer_torneo(l: &Lector) -> Result<TablaTorneo, String> {
     })
 }
 
+fn leer_bandos(l: &Lector) -> Result<TablaBandos, String> {
+    let n = |k: &str| l.num::<i32>("BANDOS", k).map(|n| n.max(0));
+    let t = TablaBandos {
+        muerte: n("Muerte")?,
+        arenas: n("Arenas")?,
+        equipos: n("Equipos")?,
+        evento: n("Evento")?,
+        torneo: n("Torneo")?,
+        tope_diario: n("TopeDiario")?,
+        minimo: n("Minimo")?.max(1),
+        premio: n("Premio")?,
+        empate: n("Empate")?,
+        minimo_temporada: n("MinimoTemporada")?.max(1),
+        cambio: n("Cambio")?,
+        ventaja: n("Ventaja")?.max(1),
+        dia: n("Dia")?,
+        hora: n("Hora")?,
+        jugadores: n("Jugadores")?,
+        batalla: n("Batalla")?,
+    };
+    if !(1..=7).contains(&t.dia) || t.hora > 23 || t.jugadores < 2 || t.jugadores % 2 != 0 {
+        return Err("[BANDOS] Dia: de 1 a 7; Hora: de 0 a 23; Jugadores: de a dos".into());
+    }
+    Ok(t)
+}
+
 fn leer_eventos(l: &Lector) -> Result<TablaEventos, String> {
     let n = |k: &str| l.num::<i32>("EVENTOS", k);
     let horas = leer_horas(l, "EVENTOS")?;
@@ -799,6 +854,7 @@ impl BattleDat {
             eventos: leer_eventos(&l)?,
             torneo: leer_torneo(&l)?,
             aura_semana: l.num::<i32>("AURAS", "MinimoSemana")?.max(1),
+            bandos: leer_bandos(&l)?,
             proteccion_seg: l.num("COLISEO", "ProteccionSeg")?,
             fantasma_seg: l.num("COLISEO", "FantasmaSeg")?,
             monedas,
@@ -1027,6 +1083,10 @@ mod tests {
         assert_eq!((&d.zona.zonas, d.zona.punto_seg), (&vec![[(45, 44), (53, 51)]], 5));
         assert_eq!((&d.eventos.horas, &d.eventos.rotacion), (&vec![19, 22], &vec![Modo::Bandera, Modo::Colina]));
         assert_eq!(d.aura_semana, 20);
+        let t = &d.bandos;
+        assert_eq!([t.muerte, t.arenas, t.equipos, t.evento, t.torneo, t.batalla], [1, 3, 5, 8, 15, 100]);
+        assert_eq!([t.tope_diario, t.minimo, t.premio, t.empate, t.minimo_temporada, t.cambio, t.ventaja], [60, 20, 200, 100, 60, 1000, 3]);
+        assert!(t.jugadores <= d.equipos.maximo && !d.eventos.horas.contains(&t.hora) && !d.torneo.horas.contains(&t.hora));
         let t = &d.torneo;
         assert_eq!((&t.horas, t.minimo, t.cupos, t.inscripcion, t.casa_pct), (&vec![20], 4, 16, 100, 10));
         assert_eq!((d.modo_del_mapa(843), d.modo_del_mapa(118)), (Some(Modo::Dos), None));

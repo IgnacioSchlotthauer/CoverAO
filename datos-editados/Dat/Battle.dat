@@ -21,7 +21,7 @@ L3=/BATALLA: entrar al Coliseo. /COLA: arenas y batallas por equipos. /BASE: vol
 [AYUDA]
 ' Lo que contesta /AYUDA en el battle, en vez de Help.dat. También va a la guía del cliente.
 L1=* /BATALLA te lleva al Coliseo y /BATALLA NOVATOS al de los que recién empiezan. /BASE te trae de vuelta después de 10 segundos sin combate.
-L2=* /COLA: arenas de 1 contra 1 y de 2 contra 2, batallas por equipos y, a sus horas, los eventos de la bandera y la colina. Te anotás y seguís con lo tuyo hasta que haya rivales. /ABANDONAR para irte de una partida. /TORNEO: el de 1 contra 1 de todos los días, con premio en monedas.
+L2=* /COLA: arenas de 1 contra 1 y de 2 contra 2, batallas por equipos y, a sus horas, los eventos de la bandera y la colina. Te anotás y seguís con lo tuyo hasta que haya rivales. /ABANDONAR para irte de una partida. /TORNEO: el de 1 contra 1 de todos los días, con premio en monedas. /BANDO: la guerra por semana entre el Alba y el Ocaso.
 L3=* Los cuatro intendentes de la base venden equipo Sacro por monedas y te recompran el que no uses. El banquero te guarda equipo y monedas. El Boticario repone pociones y flechas gratis.
 L4=* /GUIA: cómo se ganan las monedas y qué equipo puede comprar tu clase.
 L5=* /RANKING: los mejores. También una tabla sola, como /RANKING KD SEMANA MAGO. /INFO nick: los números de otro jugador.
@@ -358,6 +358,31 @@ CambioNombre=3000
 ' plata o bronce durante la temporada siguiente; los tres que más mataron en la semana, la de la
 ' semana, hasta el otro lunes. Muertes que hacen falta para la de la semana:
 MinimoSemana=20
+
+[BANDOS]
+' Guerra de bandos (D-521): el Alba contra el Ocaso, por semana. Puntos para el bando por cada muerte
+' que paga, y por ganarle a alguien del otro una arena, una batalla por equipos, un evento o un torneo.
+Muerte=1
+Arenas=3
+Equipos=5
+Evento=8
+Torneo=15
+' Lo que puede sumar cada uno por día.
+TopeDiario=60
+' Al cerrar la semana, los del que gana que aportaron Minimo o más cobran Premio; si empatan, Empate.
+Minimo=20
+Premio=200
+Empate=100
+' Aporte de la temporada para llevarse el título del bando que gana más semanas.
+MinimoTemporada=60
+' Cambiarse, en monedas, y cuántos más puede tener uno que el otro para seguir recibiendo gente.
+Cambio=1000
+Ventaja=3
+' Batalla de bandos: qué día (1 = lunes) y a qué hora, con cuántos en total empieza, y lo que suma.
+Dia=6
+Hora=21
+Jugadores=6
+Batalla=100
 
 [RANKING]
 ' Cuántos se ven de cada tabla (hasta 50) y las muertes que hacen falta en el período para la de K/D.

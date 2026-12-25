@@ -85,6 +85,8 @@ pub mod zona {
 
 /// `BattleEvento::modo` cuando no hay ninguno anunciado.
 pub const SIN_EVENTO: u8 = 255;
+/// `BattleEvento::modo` de la batalla de bandos (D-521): se juega como [`Modo::Equipos`].
+pub const EVENTO_BANDOS: u8 = 100;
 
 /// Cómo va un torneo (`BattleTorneo::estado`, D-519).
 pub mod estado_torneo {
@@ -213,6 +215,9 @@ pub mod articulo {
     pub const PROPIO: u8 = 1;
     pub const PUESTO: u8 = 2;
 }
+
+/// Los dos lados de la guerra de bandos (D-521). En los paquetes, 1 y 2; 0 es ninguno.
+pub const BANDOS: [&str; 2] = ["Alba", "Ocaso"];
 
 /// El aura de los mejores (`PaqueteExtra::BattleInsignia`, D-520).
 pub mod aura {

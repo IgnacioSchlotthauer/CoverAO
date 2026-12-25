@@ -8,6 +8,7 @@ use crate::app::*;
 
 /// `ObjType` de los barcos en `obj.dat` (`OT_BARCOS`).
 const OT_BARCOS: u8 = 31;
+use crate::bandos::LADO_CHICO;
 use crate::mundo::{self, PX_H, PX_W};
 use crate::teclas::nombre_a_tecla;
 use crate::ui::{self, r, OpcCampo, R};
@@ -789,6 +790,7 @@ impl App {
         let t_textos = std::time::Instant::now();
         let textos = std::mem::take(&mut self.mundo.textos);
         self.ui.recortar(Some(vista));
+        let mut marcas = Vec::new();
         for t in &textos {
             if t.x < -60.0 || t.x > PX_W + 60.0 || t.y < -40.0 || t.y > PX_H + 20.0 {
                 continue;
@@ -798,10 +800,17 @@ impl App {
                 let w = self.ui.ancho_texto_ex(&t.texto, t.tam, t.negrita);
                 self.ui
                     .texto_contorno(&t.texto, vx - w / 2.0, vy, t.tam, t.color, t.negrita);
+                if let Some(g) = t.marca {
+                    marcas.push((g, (vx - w / 2.0 - LADO_CHICO - 2.0).round(), (vy - 1.0).round()));
+                }
             } else {
                 self.ui
                     .texto_contorno(&t.texto, vx, vy, t.tam, t.color, t.negrita);
             }
+        }
+        // Después de los textos, para no cortar su tanda de dibujo.
+        for (g, x, y) in marcas {
+            self.r.dibujar_grh_escalado(g, 0, x, y, LADO_CHICO, LADO_CHICO, WHITE, 0.0);
         }
         self.ui.recortar(None);
         self.mundo.textos = textos;

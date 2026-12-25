@@ -228,8 +228,13 @@ impl App {
         self.ui.campo("gmbat.jugadores", a, &mut v.battle.jugadores, OpcCampo { clave: false, max: 2, solo_numeros: true });
         self.ui.ayuda_si(a, "En total, de a dos. Vacío: los que hacen falta siempre.");
         y += 26.0;
-        for (i, (t, modo)) in [("Bandera", "BANDERA"), ("Colina", "COLINA"), ("Suspender", "CANCELAR")].into_iter().enumerate() {
-            if boton(self, i as f32 * 72.0, y, 70.0, t) {
+        for (x, ancho, t, modo) in [
+            (0.0, 52.0, "Bandera", "BANDERA"),
+            (54.0, 46.0, "Colina", "COLINA"),
+            (102.0, 48.0, "Bandos", "BANDOS"),
+            (152.0, 62.0, "Suspender", "CANCELAR"),
+        ] {
+            if boton(self, x, y, ancho, t) {
                 let n = if modo == "CANCELAR" { "" } else { &v.battle.jugadores };
                 accion = Some(comando_evento(modo, n).map(|c| (c, false)));
             }

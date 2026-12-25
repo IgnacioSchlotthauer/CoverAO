@@ -2,8 +2,9 @@
 //! está anotado, quién puede jugar ya y cuándo arranca cada partida. Con quién le toca a cada uno
 //! lo decide `emparejar.rs`.
 
+use super::bandos::armar_bandos;
 use super::emparejar::{armar_equipos, cruzar, Candidato, Grupo};
-use super::partidas::Salida;
+use super::partidas::{Salida, Trato};
 use super::stats::Dato;
 use super::Battle;
 use crate::send::font;
@@ -54,6 +55,15 @@ impl Battle {
         self.minimo(m) / 2
     }
 
+    /// ¿La cola de equipos es, por ahora, la de la batalla de bandos?
+    pub(super) fn cola_de_bandos(&self) -> bool {
+        self.evento.as_ref().is_some_and(|e| e.bandos)
+    }
+
+    fn nombre_de_cola(&self, m: Modo) -> &'static str {
+        if m == Modo::Equipos && self.cola_de_bandos() { "Batalla de bandos" } else { m.nombre() }
+    }
+
     /// ¿El evento anunciado se juega en un mapa de `m`, que es otro modo?
     fn mapa_reservado(&self, m: Modo) -> bool {
         let suyo = |mapa: i16| self.datos.lugares(m).iter().any(|l| l.mapa == mapa);
@@ -82,7 +92,14 @@ impl World {
             return;
         }
         let que = args.trim().to_uppercase();
-        let modo = Modo::TODOS.into_iter().find(|m| m.clave() == que);
+        // La batalla de bandos es la cola de equipos mientras está anunciada.
+        let de_bandos = que == "BANDOS";
+        if de_bandos && !self.battle.as_ref().is_some_and(|b| b.cola_de_bandos()) {
+            let m = "Todavía no se abrió la inscripción de la batalla de bandos. Con /BANDO ves cuándo es.";
+            self.write_console_msg(1, ui, m, font::INFO);
+            return;
+        }
+        let modo = Modo::TODOS.into_iter().find(|m| m.clave() == que).or(de_bandos.then_some(Modo::Equipos));
         match (que.as_str(), modo) {
             ("", _) => return self.battle_mandar_cola(ui, true),
             ("VER", _) => return self.battle_mandar_cola(ui, false),
@@ -111,6 +128,8 @@ impl World {
         let cerrado = (m.es_evento() && b.evento_de(m).is_none()).then(|| b.horario());
         let hace_falta = if m.es_evento() { VERSION_BATTLE_EVENTOS } else { VERSION_BATTLE_PARTIDAS };
         let (ahora, hoy) = (self.get_tick_count(), self.battle_dia());
+        let clave = self.users[ui as usize].name.to_uppercase();
+        let sin_bando = m == Modo::Equipos && b.cola_de_bandos() && b.bando_de(&clave).is_none();
         let en_partida = self.battle_partida_de(ui).is_some();
         let gm = self.es_gm(ui);
         let u = &self.users[ui as usize];
@@ -129,6 +148,8 @@ impl World {
             "falta actualizar el juego: hay que cerrarlo y volver a abrirlo".to_string()
         } else if let Some(horario) = cerrado {
             format!("es un evento, se juega {horario} y la inscripción se abre {} minutos antes", datos.eventos.anotarse_min)
+        } else if sin_bando {
+            "es la batalla de bandos y primero hay que elegir uno con /BANDO".to_string()
         } else if falta > 0 {
             format!("por abandonar una partida hay que esperar {}", duracion(falta.div_ceil(1000)))
         } else if m.con_elo() && j.vetado >= hoy {
@@ -166,6 +187,12 @@ impl World {
             }
         }
         let claves: Vec<String> = quienes.iter().map(|i| self.users[*i as usize].name.to_uppercase()).collect();
+        let de_bandos = m == Modo::Equipos && self.battle.as_ref().is_some_and(|b| b.cola_de_bandos());
+        if let Some(b) = self.battle.as_ref().filter(|_| de_bandos) {
+            if claves.iter().any(|n| b.bando_de(n) != b.bando_de(&claves[0])) {
+                return Err("No podés anotarte: en tu grupo hay gente de los dos bandos.".into());
+            }
+        }
         if self.battle.as_ref().is_some_and(|b| b.colas.anotados.iter().any(|e| e.modo == m && e.quienes == claves)) {
             return Err("Ya estás en esa cola.".into());
         }
@@ -176,7 +203,13 @@ impl World {
         let Some(b) = &mut self.battle else { return Ok(()) };
         b.colas.anotados.push(EnCola { modo: m, quienes: claves, desde });
         let falta = hacen_falta.saturating_sub(b.colas.jugadores(m));
+        let cual = b.nombre_de_cola(m);
+        let lados = b.por_bando(b.colas.anotados.iter().filter(|e| e.modo == m).flat_map(|e| &e.quienes)).map(|l| l.len());
         let cuantos = match falta {
+            _ if de_bandos && lados.iter().any(|l| *l < hacen_falta / 2) => {
+                format!(" Todavía {}.", super::bandos::faltan(hacen_falta / 2, lados))
+            }
+            _ if de_bandos => String::new(),
             0 => String::new(),
             1 => " Falta un jugador.".to_string(),
             n => format!(" Faltan {n} jugadores."),
@@ -192,7 +225,7 @@ impl World {
                 j.actuo = Some(desde);
             }
             let quien = if i == ui { "Estás".to_string() } else { format!("{yo} te anotó: estás") };
-            let t = format!("{quien} en la cola de {}.{cuantos}{nota} Mientras tanto podés pelear en el Coliseo.", m.nombre());
+            let t = format!("{quien} en la cola de {cual}.{cuantos}{nota} Mientras tanto podés pelear en el Coliseo.");
             self.write_console_msg(1, i, &t, font::GUILD);
             if i != ui {
                 self.battle_mandar_cola(i, false);
@@ -212,13 +245,14 @@ impl World {
         let Some(b) = &mut self.battle else { return false };
         let Some(i) = b.colas.anotados.iter().position(|e| e.quienes.contains(&clave)) else { return false };
         let e = b.colas.anotados.remove(i);
+        let cual = b.nombre_de_cola(e.modo);
         for n in &e.quienes {
             let i = self.usuario_conectado(n);
             if i > 0 {
                 let t = if *n == clave {
-                    format!("Saliste de la cola de {}.", e.modo.nombre())
+                    format!("Saliste de la cola de {cual}.")
                 } else {
-                    format!("{nombre} {que}: tu grupo ya no espera la {}.", e.modo.nombre())
+                    format!("{nombre} {que}: tu grupo ya no espera la {cual}.")
                 };
                 self.write_console_msg(1, i, &t, font::INFO);
                 self.battle_mandar_cola(i, false);
@@ -324,6 +358,7 @@ impl World {
             // El evento tiene su hora: al que lo espera quieto no se lo saca.
             let dormido = quieto > 0
                 && !m.es_evento()
+                && !(m == Modo::Equipos && self.battle.as_ref().is_some_and(|b| b.cola_de_bandos()))
                 && self.battle_jugador(ui).and_then(|j| j.actuo).is_some_and(|t| ahora.wrapping_sub(t) >= quieto);
             if dormido {
                 self.write_console_msg(1, ui, "Estuviste un rato sin hacer nada.", font::INFO);
@@ -361,15 +396,27 @@ impl World {
         let t = b.tabla_de(m);
         let anotados = b.colas.jugadores(m);
         let (listos, grupos) = self.battle_listos(m);
-        let hay: usize = listos.iter().map(Vec::len).sum();
+        // En la batalla de bandos cada grupo ya tiene su lado, y cuentan los que tienen con quién.
+        let bandos = b.evento_de(m).is_some_and(|e| e.bandos).then(|| b.por_bando(listos.iter().flatten()));
+        let presentes: usize = listos.iter().map(Vec::len).sum();
+        let hay = bandos.as_ref().map_or(presentes, |l| 2 * l[0].len().min(l[1].len()));
         let alcanzan = hay >= t.minimo as usize;
         if let Some(empieza) = evento {
             // Al que llegó a la hora peleando en el Coliseo se lo espera un poco.
-            if alcanzan && hay < anotados && hora - empieza < TERMINAR_PELEA_SEG {
+            if alcanzan && presentes < anotados && hora - empieza < TERMINAR_PELEA_SEG {
                 return Ok(());
             }
-            if !alcanzan && !self.battle_evento_incompleto(hay) {
-                return Ok(());
+            if !alcanzan {
+                let faltan = match &bandos {
+                    Some(l) => super::bandos::faltan(t.minimo as usize / 2, l.each_ref().map(Vec::len)),
+                    None => match t.minimo as usize - hay {
+                        1 => "falta un jugador".to_string(),
+                        n => format!("faltan {n} jugadores"),
+                    },
+                };
+                if !self.battle_evento_incompleto(&faltan) {
+                    return Ok(());
+                }
             }
         } else if let Some(b) = &mut self.battle {
             if !alcanzan {
@@ -384,9 +431,13 @@ impl World {
         if !alcanzan {
             return Ok(());
         }
-        if let (Some(sala), Some(e)) = (self.battle_sala_libre(m), armar_equipos(&t, &grupos)) {
-            let lados = e.map(|l| l.iter().flat_map(|i| listos[*i].clone()).collect());
-            self.battle_empezar(m, sala, lados, false, true)?;
+        let de_bandos = bandos.is_some();
+        let lados = match bandos {
+            Some(l) => Some(armar_bandos(l, t.maximo as usize)),
+            None => armar_equipos(&t, &grupos).map(|e| e.map(|l| l.iter().flat_map(|i| listos[*i].clone()).collect())),
+        };
+        if let (Some(sala), Some(lados)) = (self.battle_sala_libre(m), lados) {
+            self.battle_empezar_partida(m, sala, lados, Trato { media: false, cuenta: true, torneo: "", bandos: de_bandos })?;
             if evento.is_some() {
                 self.battle_quitar_evento("El evento empezó y quedaste afuera: entran los primeros que se anotan, en equipos iguales.");
             }

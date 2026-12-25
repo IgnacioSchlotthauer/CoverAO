@@ -167,6 +167,7 @@ impl App {
         if nuevo.is_some() && self.battle.marcador.is_none() {
             self.v.cola = None;
             self.v.torneo = None;
+            self.v.bandos = None;
             self.battle.cola = None;
         }
         self.mundo.colores_nombre = nuevo.as_ref().map(Marcador::colores).unwrap_or_default();
@@ -218,25 +219,27 @@ impl App {
         y += 64.0;
         self.pa_torneo(r(x0, y, ancho, 58.0), ahora);
         y += 66.0;
-        // Los modos abiertos, sin cola.
+        // Lo que no tiene cola.
         for (i, (t, ayuda, cmd)) in [
-            ("Coliseo", "Todos contra todos, entrás y salís cuando querés. Cada muerte paga monedas.", "BATALLA"),
-            ("Novatos", "El Coliseo sin equipo caro: el mejor lugar para empezar.", "BATALLA NOVATOS"),
-            ("Títulos", "Lo que ganaste en las temporadas, el color de tu nombre y cambiarte el nombre.", "TITULOS"),
+            ("Coliseo", "Todos contra todos, cuando querés", "BATALLA"),
+            ("Novatos", "El Coliseo sin equipo caro", "BATALLA NOVATOS"),
+            ("Guerra de bandos", "El Alba contra el Ocaso", "BANDO"),
+            ("Ranking", "Los mejores en cada cosa", "RANKING"),
+            ("Títulos", "Tu título, tu color y tu nombre", "TITULOS"),
         ]
         .into_iter()
         .enumerate()
         {
-            let b = r(x0, y + i as f32 * 32.0, 104.0, 26.0);
+            let b = r(x0 + (i % 3) as f32 * (w + 10.0), y + (i / 3) as f32 * 47.0, w, 24.0);
             if self.ui.boton_oscuro(b, t, true) {
                 self.son.wav_nombre("click", 0);
-                if cmd == "TITULOS" {
-                    self.abrir_titulos();
-                } else {
-                    self.comando_extra(cmd);
+                match cmd {
+                    "TITULOS" => self.abrir_titulos(),
+                    "RANKING" => self.abrir_ranking(),
+                    _ => self.comando_extra(cmd),
                 }
             }
-            self.ui.texto_caja(ayuda, r(x0 + 116.0, b.y, ancho - 116.0, 26.0), Alin::Izq, 12.0, O_APAGADO, false, Trazo::Sombra);
+            self.ui.texto_caja(ayuda, r(b.x, b.y + 25.0, w, 15.0), Alin::Centro, 11.0, O_APAGADO, false, Trazo::Sombra);
         }
         self.fin_oscuro();
         if cerrar || self.ui.escape {
@@ -293,8 +296,13 @@ impl App {
         let (titulo, abajo) = match (&e, modo) {
             (Some(e), Some(m)) => {
                 let hay = cola.and_then(|c| c.modos.get(m as usize)).map_or(0, |i| i.en_cola);
-                let t = format!("Evento: {}, {}. Anotados: {hay} de {}.", m.nombre(), e.cuando(ahora), e.minimo);
-                (t, crate::objetivos::describir(m).to_string())
+                let t = format!("Evento: {}, {}. Anotados: {hay} de {}.", e.nombre(), e.cuando(ahora), e.minimo);
+                let que = if e.bandos {
+                    "El Alba contra el Ocaso: cada muerte es un punto. Primero hay que tener bando (/BANDO)."
+                } else {
+                    crate::objetivos::describir(m)
+                };
+                (t, que.to_string())
             }
             (Some(e), None) if !e.horario.is_empty() => (
                 format!("Eventos: todos los días {}", e.horario),
@@ -329,7 +337,7 @@ impl App {
                 return t.map_or(0.0, |t| self.pa_cartelito(vista, y, &[(t, O_TITULO)]));
             };
             let t = match self.battle.eventos.as_ref().filter(|e| e.modo == Some(modo)) {
-                Some(e) => format!("{}: {}", modo.nombre(), e.cuando(ahora)),
+                Some(e) => format!("{}: {}", e.nombre(), e.cuando(ahora)),
                 None => format!("En la cola de {}: {}", modo.nombre(), reloj(c.seg(ahora))),
             };
             return self.pa_cartelito(vista, y, &[(t, O_TITULO)]);

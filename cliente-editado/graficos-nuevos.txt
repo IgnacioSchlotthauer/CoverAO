@@ -3287,3 +3287,7 @@
 17726=19800,0,0,32,32,4075310 ; Manual del Veterano (ícono, PixelLab)
 17727=19801,0,0,32,32,5517901 ; Manual del Maestro Cazador (ícono, PixelLab)
 17728=19802,0,0,32,32,4871569 ; Manual de la Leyenda (ícono, PixelLab)
+17729=19803,0,0,64,64,1989515 ; Emblema del Alba (D-521)
+17731=19805,0,0,11,11,2591431 ; Emblema chico del Alba (D-521)
+17730=19804,0,0,64,64,6306895 ; Emblema del Ocaso (D-521)
+17732=19806,0,0,11,11,14121370 ; Emblema chico del Ocaso (D-521)

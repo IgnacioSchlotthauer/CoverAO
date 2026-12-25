@@ -5,7 +5,7 @@
 use crate::app::App;
 use crate::oscuro::{O_APAGADO, O_TEXTO};
 use crate::partidas::{Marcador, EQUIPOS};
-use ao_protocol::battle::{bandera, zona, EstadoBandera, Modo};
+use ao_protocol::battle::{bandera, zona, EstadoBandera, Modo, EVENTO_BANDOS};
 use ao_protocol::PaqueteExtra;
 use macroquad::prelude::*;
 
@@ -14,6 +14,8 @@ use macroquad::prelude::*;
 pub struct Eventos {
     /// El anunciado, si hay.
     pub modo: Option<Modo>,
+    /// Es la batalla de bandos (D-521).
+    pub bandos: bool,
     segundos: i16,
     pub minimo: u8,
     /// "a las 19 y a las 22".
@@ -24,7 +26,17 @@ pub struct Eventos {
 impl Eventos {
     pub fn nuevos(p: PaqueteExtra, ahora: f64) -> Option<Self> {
         let PaqueteExtra::BattleEvento { modo, segundos, minimo, horario } = p else { return None };
-        Some(Self { modo: Modo::de(modo), segundos, minimo, horario, llego: ahora })
+        let bandos = modo == EVENTO_BANDOS;
+        let modo = if bandos { Some(Modo::Equipos) } else { Modo::de(modo) };
+        Some(Self { modo, bandos, segundos, minimo, horario, llego: ahora })
+    }
+
+    pub fn nombre(&self) -> &'static str {
+        match self.modo {
+            _ if self.bandos => "Batalla de bandos",
+            Some(m) => m.nombre(),
+            None => "Eventos",
+        }
     }
 
     /// Los segundos que faltan para que empiece el anunciado.

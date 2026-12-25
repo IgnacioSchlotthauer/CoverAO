@@ -1,5 +1,5 @@
 //! El cierre de cada semana del battle (D-520): el lunes a la hora de reinicio, los que más mataron se
-//! llevan el aura de la semana.
+//! llevan el aura de la semana. La guerra de bandos se cierra en el mismo momento (`bandos.rs`).
 
 use super::stats::Dato;
 use super::Battle;
@@ -49,6 +49,7 @@ impl World {
         // La primera vez no hay ninguna que cerrar.
         if !primera {
             self.battle_cerrar_semana(anterior);
+            self.battle_cerrar_bandos(anterior);
         }
         // Después de los premios: si el proceso se corta en el medio se cierra otra vez, y da lo mismo.
         self.battle_guardar_estado("SEMANA", &[("Cerrada", anterior)]);

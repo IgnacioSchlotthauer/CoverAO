@@ -208,6 +208,11 @@ impl World {
                         self.battle_comando_torneo(ui, que);
                         return Ok(false);
                     }
+                    // D-521.
+                    "BANDO" | "BANDOS" => {
+                        self.battle_comando_bando(ui, texto.trim().get(cmd.len()..).unwrap_or(""));
+                        return Ok(false);
+                    }
                     // D-520.
                     "AURA" => {
                         self.battle_comando_aura(ui, texto.trim().get(cmd.len()..).unwrap_or(""));

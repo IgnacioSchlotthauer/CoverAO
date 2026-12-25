@@ -13,9 +13,11 @@ pub const SEG_AVISO: f64 = 6.0;
 pub const MAX_AVISOS: usize = 5;
 
 /// Comandos que sólo tiene el battle: volver a la base, entrar a pelear, las colas, los de GM y los de
-/// la temporada, los títulos y el nombre.
-pub const COMANDOS: [&str; 11] =
-    ["BASE", "BATALLA", "BATTLE", "COLA", "ABANDONAR", "TEMPORADA", "TITULOS", "TITULO", "COLOR", "AURA", "CAMBIARNOMBRE"];
+/// la temporada, los títulos, el nombre y el bando.
+pub const COMANDOS: [&str; 13] = [
+    "BASE", "BATALLA", "BATTLE", "COLA", "ABANDONAR", "TEMPORADA", "TITULOS", "TITULO", "COLOR", "AURA", "CAMBIARNOMBRE", "BANDO",
+    "BANDOS",
+];
 
 /// Lo que dice la pantalla de entrada con el battle elegido.
 pub const NOTICIAS: [&str; 6] = [
@@ -29,7 +31,7 @@ pub const NOTICIAS: [&str; 6] = [
 
 /// Los consejos al entrar (`foro.rs`), en vez de los del mundo. El primero es el del personaje recién
 /// creado.
-pub const CONSEJOS: [&str; 15] = [
+pub const CONSEJOS: [&str; 16] = [
     "Para atacar tenés que estar en modo combate: apretá C (aparece una espada junto al minimapa) y después Control mirando a tu rival.",
     "Doble clic en el Guía de Novatos te lleva a un Coliseo donde nadie tiene equipo caro. Es el mejor lugar para empezar.",
     "Al aparecer en el Coliseo no te pueden dañar por unos segundos. Si atacás, la protección se corta.",
@@ -42,6 +44,7 @@ pub const CONSEJOS: [&str; 15] = [
     "Con /COLA te anotás en las arenas de 1 y de 2 contra rivales parejos, o en las batallas por equipos. Mientras esperás podés seguir en el Coliseo.",
     "En una partida, con Tab ves el marcador completo. Tus compañeros tienen el nombre en verde y los rivales en rojo.",
     "Todos los días hay eventos: la batalla por la bandera y la batalla por la colina. En Partidas dice a qué hora, y ahí mismo te anotás.",
+    "Con /BANDO elegís el Alba o el Ocaso por la temporada. Matar y ganarles a los del otro suma para el tuyo, y el que gana la semana cobra.",
     "El que lleva la bandera no puede hacerse invisible ni ocultarse. Si cae, tocá la tuya para devolverla a su base.",
     "Con /RANKING ves los mejores del día, de la semana y de la temporada, en general o de tu clase.",
     "Cada temporada dura ocho semanas y los mejores se llevan un título. Con /TITULOS ves los tuyos, comprás otros y le ponés color a tu nombre.",
@@ -89,6 +92,8 @@ pub struct Estado {
     pub eventos: Option<crate::objetivos::Eventos>,
     /// El torneo anunciado, en juego o el último (D-519).
     pub torneo: Option<crate::torneo::Torneo>,
+    /// La guerra de bandos, cuando se pidió (D-521).
+    pub bandos: Option<crate::bandos::Bandos>,
     pub objetivo: Option<crate::objetivos::Objetivo>,
 }
 

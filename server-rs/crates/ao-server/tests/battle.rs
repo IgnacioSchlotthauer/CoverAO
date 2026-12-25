@@ -4051,3 +4051,202 @@ fn auras_de_los_mejores() {
     let l = s.crear(c, "Nuevita", "ctanueva", class::MAGO, race::HUMANO, 1);
     assert_eq!((ve(&l, cia), ve(&l, ci(&s, 1))), (Some(aura::PLATA), None), "sólo de los que tienen");
 }
+
+/// Lo último que se supo de la guerra de bandos.
+struct VistaBandos {
+    abrir: bool,
+    propio: u8,
+    puede: [bool; 2],
+    dias: u8,
+    puntos: [i32; 2],
+    semanas: [u8; 2],
+    miembros: [i16; 2],
+    aporte: i32,
+    hoy: i32,
+    anterior: String,
+    mejores: [Vec<(String, i32)>; 2],
+}
+
+fn bandos(l: &Leido) -> Option<VistaBandos> {
+    l.extra.iter().rev().find_map(|p| match p.clone() {
+        PaqueteExtra::BattleBandos { abrir, propio, puede, dias, puntos, semanas, miembros, aporte, hoy, anterior, mejores, .. } => {
+            Some(VistaBandos { abrir, propio, puede, dias, puntos, semanas, miembros, aporte, hoy, anterior, mejores })
+        }
+        _ => None,
+    })
+}
+
+fn bando_de(l: &Leido, ci: i16) -> Option<u8> {
+    l.extra.iter().rev().find_map(|p| match p {
+        PaqueteExtra::BattleInsignia { char_index, bando, .. } if *char_index == ci => Some(*bando),
+        _ => None,
+    })
+}
+
+/// La guerra de bandos: elegir, cambiarse, sumar matando a los del otro, cobrar el lunes y el título de
+/// la temporada.
+#[test]
+fn guerra_de_bandos() {
+    let mut s = Srv::nuevo();
+    let hora = s.reloj(12); // lunes al mediodía
+    let desde = s.w.battle_fechas().dia;
+    s.w.battle.as_mut().unwrap().temporada = ao_game::battle::temporada::Temporada { numero: 1, desde };
+    s.segundos(1);
+    let nombres = ["Anita", "Betito", "Carlita", "Dardito", "Elsita"];
+    let pjs = nombres.map(|n| s.pj(n, class::GUERRERO));
+    let cia = s.w.users[pjs[0].1 as usize].ch.char_index;
+    let v = bandos(&s.comando(pjs[0].0, "BANDO")).unwrap();
+    assert_eq!((v.abrir, v.propio, v.puede, v.dias, v.puntos), (true, 0, [true; 2], 7, [0; 2]));
+    assert!(s.comando(pjs[0].0, "BANDO ROJO").dice("/BANDO ALBA o /BANDO OCASO"));
+    let l = s.comando(pjs[0].0, "BANDO ALBA");
+    assert!(l.dice("Sos del Alba."), "{l:?}");
+    let v = bandos(&l).unwrap();
+    assert_eq!((v.abrir, v.propio, v.puede, v.miembros), (false, 1, [false, true], [1, 0]));
+    assert_eq!(bando_de(&l, cia), Some(1), "se ve al lado del nombre");
+    assert_eq!(s.guardado("Anita", "Bando")[3], "1");
+    assert!(s.comando(pjs[0].0, "BANDO alba").dice("Ya sos del Alba"));
+    // El que ya le lleva tres al otro no recibe más.
+    s.comando(pjs[1].0, "BANDO ALBA");
+    s.comando(pjs[2].0, "BANDO ALBA");
+    let l = s.comando(pjs[3].0, "BANDO ALBA");
+    assert!(l.dice("El Alba ya tiene más gente: por ahora sólo se puede entrar al Ocaso."), "{l:?}");
+    assert_eq!(bandos(&l).unwrap().puede, [false, true]);
+    s.comando(pjs[3].0, "BANDO OCASO");
+    // Cambiarse sale, y hay que confirmarlo.
+    s.w.users[pjs[2].1 as usize].stats.gld = 999;
+    assert!(s.comando(pjs[2].0, "BANDO OCASO").dice("sale 1.000 monedas y lo que aportaste se pierde"));
+    assert!(s.comando(pjs[2].0, "BANDO OCASO SI").dice("No te alcanzan las monedas"));
+    s.w.users[pjs[2].1 as usize].stats.gld = 1500;
+    let hoy = s.w.battle_fechas();
+    s.jugador("Carlita").bando.aporte.sumar(hoy, 9, 60);
+    let l = s.comando(pjs[2].0, "BANDO OCASO SI");
+    assert!(l.dice("Sos del Ocaso."), "{l:?}");
+    let v = bandos(&l).unwrap();
+    assert_eq!((s.oro(pjs[2].1), v.propio, v.aporte, v.hoy, v.miembros), (500, 2, 0, 9, [2, 2]));
+
+    // Matar a uno del otro suma; a uno del mismo o a uno sin bando, no.
+    for (c, _) in &pjs {
+        s.al_coliseo(*c);
+    }
+    assert!(s.matar_y_volver(pjs[0].0, pjs[3].0).dice("Y 1 punto para el Alba."));
+    assert!(!s.matar_y_volver(pjs[0].0, pjs[1].0).dice("para el Alba"));
+    assert!(!s.matar_y_volver(pjs[0].0, pjs[4].0).dice("para el Alba"));
+    assert!(!s.matar_y_volver(pjs[4].0, pjs[0].0).dice("para el"));
+    let v = bandos(&s.comando(pjs[0].0, "BANDO VER")).unwrap();
+    assert_eq!((v.puntos, v.aporte, v.mejores), ([1, 0], 1, [vec![("Anita".into(), 1)], vec![]]));
+
+    // El lunes: gana el Alba. Cobra la que aportó 20, y el que está desconectado al volver.
+    for (n, m) in [("Anita", 25), ("Betito", 19), ("Carlita", 30)] {
+        s.jugador(n).bando.aporte.sumar(hoy, m, 100);
+    }
+    let antes = [0, 1, 2].map(|i| s.oro(pjs[i].1));
+    s.leer(pjs[0].0);
+    hora.store(24 * 7 + 6, Ordering::SeqCst);
+    s.segundos(2);
+    let l = s.leer(pjs[0].0);
+    assert!(l.dice("guerra de bandos: el Alba ganó la semana, 45 a 30. Cobra uno, 200 monedas."), "{l:?}");
+    assert!(l.dice("el Alba ganó la semana de la guerra de bandos"), "{l:?}");
+    assert_eq!([0, 1, 2].map(|i| s.oro(pjs[i].1) - antes[i]), [200, 0, 0]);
+    let v = bandos(&s.comando(pjs[0].0, "BANDO VER")).unwrap();
+    assert_eq!((v.puntos, v.semanas, v.dias), ([0; 2], [1, 0], 7));
+    assert_eq!(v.anterior, "La semana pasada ganó el Alba, 45 a 30.");
+    // Empatan: cobran los dos, aunque uno se haya ido.
+    let hoy = s.w.battle_fechas();
+    for n in ["Betito", "Carlita"] {
+        s.jugador(n).bando.aporte.sumar(hoy, 22, 60);
+    }
+    s.salir(pjs[2].0);
+    let antes = s.oro(pjs[1].1);
+    hora.store(24 * 14 + 6, Ordering::SeqCst);
+    s.segundos(2);
+    assert!(s.leer(pjs[0].0).dice("la semana terminó empatada en 22. Cobran 2, 100 monedas cada uno."));
+    assert_eq!(s.oro(pjs[1].1) - antes, 100);
+    assert_eq!(s.registro("Battle-Bandos.log").iter().filter(|l| l.contains(" semana ")).count(), 2);
+    // Sin puntos no se cierra nada.
+    hora.store(24 * 21 + 6, Ordering::SeqCst);
+    s.segundos(2);
+    assert!(!s.leer(pjs[0].0).dice("guerra de bandos"));
+
+    // Al arrancar se lee lo guardado.
+    let antes = s.w.battle.as_ref().unwrap().guerra.clone();
+    s.w.battle.as_mut().unwrap().guerra = Default::default();
+    s.w.battle_leer_guerra();
+    assert_eq!(s.w.battle.as_ref().unwrap().guerra, antes);
+
+    // Termina la temporada: el título es para los del Alba que aportaron lo suficiente.
+    let hoy = s.w.battle_fechas();
+    s.jugador("Anita").bando.aporte.sumar(hoy, 60, 60);
+    s.leer(pjs[0].0);
+    hora.store(24 * 56 + 6, Ordering::SeqCst);
+    s.segundos(3);
+    assert_eq!(s.w.battle_fechas().temporada, 2);
+    let l = s.leer(pjs[0].0);
+    assert!(l.dice("el Alba ganó la guerra de bandos de la temporada, 1 semana a 0"), "{l:?}");
+    let titulos = |s: &mut Srv, n: &str| s.guardado(n, "Titulos")[3].contains("Héroe del Alba T1");
+    assert!(titulos(&mut s, "Anita") && !titulos(&mut s, "Betito"));
+    let v = bandos(&s.comando(pjs[0].0, "BANDO VER")).unwrap();
+    assert_eq!((v.propio, v.puede, v.semanas), (0, [true; 2], [0; 2]), "se elige otra vez");
+}
+
+/// Los sábados a las 21: la cola es sólo para los que tienen bando, cada uno va a su lado y el que gana
+/// suma para la semana.
+#[test]
+fn batalla_de_bandos() {
+    let mut s = Srv::nuevo();
+    s.son_las(5 * 24 + 20, 49);
+    s.ajustar(|d| {
+        d.equipos.meta = 1;
+        d.bandos.jugadores = 4;
+    });
+    let nombres = ["Anita", "Betito", "Carlita", "Dardito", "Elsita", "Fabito"];
+    let pjs = nombres.map(|n| s.pj(n, class::GUERRERO));
+    for (i, (c, _)) in pjs.iter().enumerate().take(5) {
+        s.comando(*c, if [1, 3].contains(&i) { "BANDO OCASO" } else { "BANDO ALBA" });
+    }
+    assert!(s.comando(pjs[0].0, "COLA BANDOS").dice("Todavía no se abrió la inscripción de la batalla de bandos"));
+    s.segundos(61);
+    let l = s.leer(pjs[0].0);
+    assert!(l.dice("¡Evento! Batalla de bandos: el Alba contra el Ocaso, en 10 minutos, desde 2 contra 2. Anotate en Partidas o con /COLA BANDOS."), "{l:?}");
+    assert_eq!(evento(&l).unwrap().0, ao_protocol::battle::EVENTO_BANDOS);
+    let l = s.comando(pjs[5].0, "COLA EQUIPOS");
+    assert!(l.dice("es la batalla de bandos y primero hay que elegir uno con /BANDO"), "{l:?}");
+    for (i, t) in [(0, "falta 1 del Alba y 2 del Ocaso"), (1, "falta 1 del Alba y 1 del Ocaso"), (2, "falta 1 del Ocaso"), (4, "falta 1 del Ocaso")] {
+        let l = s.comando(pjs[i].0, "COLA BANDOS");
+        assert!(l.dice(&format!("Estás en la cola de Batalla de bandos. Todavía {t}. Empieza en 10 minutos.")), "{l:?}");
+    }
+    // Tres contra uno no alcanza: se espera al que falta. Mientras, se mueven.
+    for _ in 0..3 {
+        s.segundos(200);
+        let ahora = s.ms.load(Ordering::SeqCst);
+        nombres.iter().for_each(|n| s.jugador(n).actuo = Some(ahora));
+    }
+    s.segundos(1);
+    let l = s.leer(pjs[0].0);
+    assert!(l.dice("Batalla de bandos: falta 1 del Ocaso. Se espera hasta 5 minutos."), "{l:?}");
+    s.comando(pjs[3].0, "COLA EQUIPOS");
+    s.segundos(1);
+    let p = s.w.battle.as_ref().unwrap().partidas[0].clone();
+    let lado = |e: usize| p.miembros.iter().filter(|m| m.equipo == e).map(|m| m.nombre.as_str()).collect::<Vec<_>>();
+    assert!(p.bandos && s.w.battle.as_ref().unwrap().evento.is_none());
+    assert_eq!((lado(0), lado(1)), (vec!["Anita", "Carlita"], vec!["Betito", "Dardito"]), "la que llegó después queda afuera");
+    let l = s.leer(pjs[1].0);
+    assert!(l.dice("Peleás por el Ocaso, el equipo rojo."), "{l:?}");
+    s.segundos(130);
+    s.matar_en_partida(pjs[0].0, pjs[1].0);
+    s.segundos(1);
+    let l = s.leer(pjs[0].0);
+    assert!(l.dice("batalla de bandos: ganó el Alba, 1 a 0. Suma 100 puntos para la semana."), "{l:?}");
+    assert!(l.dice("8 puntos para el Alba"), "{l:?}");
+    let v = bandos(&s.comando(pjs[0].0, "BANDO VER")).unwrap();
+    assert_eq!((v.puntos, v.aporte, v.dias), ([117, 0], 9, 2), "100, la muerte y 8 de cada uno");
+    // El domingo no hay otra.
+    s.son_las(6 * 24 + 20, 55);
+    s.segundos(2);
+    assert!(s.w.battle.as_ref().unwrap().evento.is_none());
+    // Un GM la lanza cuando quiere.
+    let (cg, ug) = s.pj("Gemita", class::GUERRERO);
+    s.w.users[ug as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    assert!(s.comando(cg, "BANDO ALBA").dice("Los GMs no eligen bando"));
+    assert!(s.comando(cg, "BATTLE EVENTO BANDOS").dice("Lanzaste: Batalla de bandos, con 4 jugadores o más."));
+    assert!(s.comando(cg, "BATTLE EVENTO CANCELAR").dice("Suspendiste: Batalla de bandos."));
+}

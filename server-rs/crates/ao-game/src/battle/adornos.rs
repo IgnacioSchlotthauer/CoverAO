@@ -68,7 +68,7 @@ fn rgb_aura(n: u8) -> [u8; 3] {
 }
 
 /// Igual sin importar mayúsculas ni acentos.
-fn igual(a: &str, b: &str) -> bool {
+pub(super) fn igual(a: &str, b: &str) -> bool {
     let n = |s: &str| sin_acentos(&s.trim().to_uppercase());
     n(a) == n(b)
 }
@@ -257,7 +257,9 @@ impl World {
 
     fn battle_paquete_insignia(&self, ui: i16) -> PaqueteExtra {
         let aura = self.battle_adornos(ui).map_or(aura::NINGUNA, |a| a.aura_puesta(self.battle_fechas()));
-        PaqueteExtra::BattleInsignia { char_index: self.users[ui as usize].ch.char_index, aura, bando: 0, clan: String::new() }
+        let clave = self.users[ui as usize].name.to_uppercase();
+        let bando = self.battle.as_ref().and_then(|b| b.bando_de(&clave)).map_or(0, |e| e as u8 + 1);
+        PaqueteExtra::BattleInsignia { char_index: self.users[ui as usize].ch.char_index, aura, bando, clan: String::new() }
     }
 
     /// A `para`, que acaba de recibir el `CharacterCreate` de `ui`: su color, si tiene.
@@ -411,7 +413,7 @@ impl World {
     }
 
     /// Un gasto que no es de la tienda: monedas, estadística, barra y personaje guardado.
-    fn battle_pagar(&mut self, ui: i16, precio: i32, motivo: &str) {
+    pub(super) fn battle_pagar(&mut self, ui: i16, precio: i32, motivo: &str) {
         self.battle_mover_monedas(ui, -precio, motivo);
         self.battle_contar(ui, Dato::Gastadas, precio as i64);
         self.battle_mandar_barra(ui);

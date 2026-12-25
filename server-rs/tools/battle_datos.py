@@ -188,6 +188,9 @@ def aplicar(t):
 RANURAS = ('Cuerpo', 'Cuerpo (bajos)', 'Cabeza', 'Escudo', 'Arma')
 
 
+DIAS = ['Los lunes', 'Los martes', 'Los miércoles', 'Los jueves', 'Los viernes', 'Los sábados', 'Los domingos']
+
+
 def _miles(n):
     return f'{n:,}'.replace(',', '.')
 
@@ -239,7 +242,7 @@ def paginas(b):
     c, e = (lambda k: n('COLAS', k)), (lambda k: n('EQUIPOS', k))
     r = lambda k: n('ARENAS', k)
     f, k = (lambda x: n('BANDERA', x)), (lambda x: n('COLINA', x))
-    o = lambda x: n('TORNEO', x)
+    o, g = (lambda x: n('TORNEO', x)), (lambda x: n('BANDOS', x))
     duracion = lambda s: 'un minuto' if s == 60 else f'{s} segundos'
     horas = b['EVENTOS']['HORAS'].split(',')
     partidas = [
@@ -281,6 +284,17 @@ def paginas(b):
             f"Si no se juntan {o('Minimo')}, o si te borrás o te desconectás antes de que empiece, se te devuelve.",
             f"Entre pelea y pelea andá donde quieras. Cuando te toca tenés que estar en la base o en el Coliseo, vivo y sin "
             f"pelear: se te espera {duracion(o('EsperaSeg'))} y después pasa el rival."]),
+        ('Guerra de bandos', [
+            'Con /BANDO elegís el Alba o el Ocaso por toda la temporada. La primera vez no sale nada; cambiarse sale '
+            f"{_miles(g('Cambio'))} monedas y se pierde lo que aportaste. Al que ya tiene {g('Ventaja')} más que el otro no se puede entrar.",
+            f"Suman para tu bando: cada muerte que paga de uno del otro, {g('Muerte')}; ganarle a uno del otro una arena, "
+            f"{g('Arenas')}; una batalla por equipos, {g('Equipos')}; un evento, {g('Evento')}; y ganar el torneo, {g('Torneo')}. "
+            f"Hasta {g('TopeDiario')} por día cada uno.",
+            f"{DIAS[g('Dia') - 1]} a las {g('Hora')} hay batalla de bandos: por equipos, todos los del Alba contra los del Ocaso. "
+            f"El que gana suma {g('Batalla')} de una vez.",
+            f"El lunes a las 6 se cierra la semana. En el que ganó, los que aportaron {g('Minimo')} o más cobran "
+            f"{_miles(g('Premio'))} monedas; si empatan, {_miles(g('Empate'))} para los dos.",
+            f"El que gana más semanas en la temporada les da un título a los que aportaron {g('MinimoTemporada')} o más."]),
         ('En todas', [
             f"La primera victoria del día en cada modo da {c('PrimeraVictoria')} monedas más.",
             'Tus compañeros tienen el nombre en verde y los rivales en rojo. Con Tab ves el marcador completo.',

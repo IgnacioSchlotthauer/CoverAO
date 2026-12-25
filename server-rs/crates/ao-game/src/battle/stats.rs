@@ -330,6 +330,11 @@ impl Registro {
         }
     }
 
+    /// El último día en el que jugó.
+    pub fn ultimo_dia(&self) -> i32 {
+        self.fechas.dia
+    }
+
     /// Los números de la semana `semana`, la de ahora o la anterior.
     pub fn de_la_semana(&self, semana: i32) -> Option<&Numeros> {
         match semana {

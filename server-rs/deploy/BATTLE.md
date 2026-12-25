@@ -66,7 +66,7 @@ Los GMs del battle son los de `Server.ini`, igual que en el mundo. En el cliente
 | `/BATTLE BANRANKED nick días` | Semidiós | no puede jugar arenas por esos días; con 0 se lo saca |
 | `/BATTLE MONEDAS nick ±n motivo` | Dios | le da o le saca monedas; el motivo es obligatorio |
 | `/BATTLE RESETSTATS nick temporada` | Dios | le borra las estadísticas de esa temporada, y los títulos que ganó en ella |
-| `/BATTLE EVENTO BANDERA` (o `COLINA`, `EQUIPOS`) `[jugadores] [minutos]` | Semidiós | lanza el evento; `BANDERA 4 1` es de 2 contra 2 y empieza en un minuto |
+| `/BATTLE EVENTO BANDERA` (o `COLINA`, `EQUIPOS`, `BANDOS`) `[jugadores] [minutos]` | Semidiós | lanza el evento; `BANDERA 4 1` es de 2 contra 2 y empieza en un minuto |
 | `/BATTLE EVENTO CANCELAR` | Semidiós | suspende el anunciado |
 | `/BATTLE TORNEO [inscripción] [cupos] [minutos]` | Semidiós | abre un torneo de 1 contra 1; `TORNEO 0 4 1` es gratis, para 4, y empieza en un minuto |
 | `/BATTLE TORNEO CANCELAR` | Semidiós | lo suspende, aunque se esté jugando, y devuelve las inscripciones |
@@ -92,6 +92,13 @@ Cada lunes a las 6 también se cierra la semana: los tres que más mataron lleva
 que hacen falta están en `[AURAS]` de `Battle.dat` y quiénes fueron, en `logs/Battle-Semanas.log`.
 
 Los títulos y colores que se venden, y sus precios, están en `[TITULOS]` y `[COLORES]` de `Battle.dat`.
+
+## Guerra de bandos
+
+Se cierra sola cada lunes a las 6, después de la semana. Los puntos, el premio, el día y la hora de la batalla están en
+`[BANDOS]` de `Battle.dat`. Quién entró a cada uno, cómo terminó cada semana y quiénes cobraron queda en
+`logs/Battle-Bandos.log`. `/BATTLE EVENTO BANDOS 4 0` lanza la batalla en el momento, con cuatro en total: suma los mismos
+100 puntos que la del sábado.
 
 ## Qué clase gana de más
 

@@ -6711,6 +6711,34 @@ Pruebas: `battle::{torneo_entero, torneo_con_faltas, torneo_a_su_hora_y_cobros}`
 
 Pruebas: `battle::auras_de_los_mejores` y `adornos::tests::auras_que_vencen`.
 
+## D-521 — Battle: guerra de bandos (P-125)
+
+- `battle/bandos.rs`, con los números en `[BANDOS]` de `Battle.dat`. `/BANDO ALBA` u `OCASO` vale por la temporada. No se
+  usan las facciones del Mundo, para que nadie quede atado a la de su personaje.
+- Lo que aporta cada uno se guarda en su personaje (`BandoAporte`: por temporada, por semana y por día, cada uno con el
+  número de su período). El total del bando se calcula sumando a los suyos; no se guarda. Aparte, en `[BANDOS]` de
+  `Battle/Estado.dat`, van las semanas ganadas, los puntos de la batalla y cómo terminó la última.
+- Suman las muertes que pagan, así que las reglas contra el abuso (`abuso.rs`) valen también acá. Una partida suma si
+  cuenta y si del otro lado había alguno del otro bando. Los GMs y los congelados no participan.
+- Al bando que le lleva `Ventaja` al otro no se entra. Cuentan los que jugaron o eligieron en los últimos 7 días.
+- La batalla de los sábados es un evento con el modo por equipos y los lados ya armados (`Evento::bandos`,
+  `Partida::bandos`): entran los primeros anotados de cada uno, la misma cantidad. Mientras está anunciada, la cola de
+  equipos es la suya. No suma nada si duró menos que el mínimo que se pide para cobrar.
+- Se cierra con la semana (D-520). Primero se paga y después se anota: si el proceso se corta en el medio, al arrancar
+  se repite y el que ya cobró no cobra de nuevo (`BandoPagada`).
+- Paquete extra 215 (`BattleBandos`) y `BattleEvento::modo` 100 para la batalla; versión 22 del cliente. Registro:
+  `Battle-Bandos.log`.
+
+Pruebas: `battle::guerra_de_bandos`, `battle::batalla_de_bandos` y las de `bandos.rs`.
+
+## C-233 — Cliente: guerra de bandos
+
+- `bandos.rs`: ventana con cómo va la semana, los que más aportaron de cada uno, lo propio y los botones para entrar o
+  cambiarse. Se abre con `/BANDO` o desde "Partidas", que ahora tiene los accesos en dos filas.
+- Emblemas hechos con PixelLab (`tools/graficos_nuevos/bandos.py`): el sol y la luna, GRH 17729 y 17730. Los chicos que
+  van al lado del nombre (17731 y 17732) están dibujados a mano en el mismo archivo.
+- Demostración: orden `bandos [propio]`.
+
 ## C-232 — Cliente: auras del battle
 
 - Se dibujan detrás del personaje con gráficos que el juego ya traía, teñidos: 20146 para las de la temporada y 20133

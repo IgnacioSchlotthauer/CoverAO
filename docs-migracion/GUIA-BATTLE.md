@@ -74,6 +74,20 @@ están los que hacen falta, se los espera 5 minutos y después se suspende. Un G
 - Si no se juntan 4, o si te borrás o te desconectás antes de que empiece, se te devuelve la inscripción.
 - Cuando te toca tenés que estar en la base o en el Coliseo, vivo y sin pelear: se te espera un minuto.
 
+## Guerra de bandos
+
+- Con `/BANDO`, o desde Partidas, elegís el **Alba** o el **Ocaso** por toda la temporada. Al lado de tu nombre se ve el
+  sol o la luna. La primera vez no sale nada; cambiarse sale 1.000 monedas y se pierde lo que aportaste.
+- Al bando que ya tiene tres más que el otro no se puede entrar, hasta que se emparejen.
+- Suman para el tuyo: cada muerte que paga de uno del otro, 1; ganarle a uno del otro una arena, 3; una batalla por
+  equipos, 5; un evento, 8; y ganar un torneo, 15. Hasta 60 por día cada uno.
+- Los sábados a las 21 hay **batalla de bandos**: por equipos, los del Alba contra los del Ocaso, desde 3 contra 3. El
+  que gana suma 100 de una vez. La inscripción se abre 10 minutos antes, en Partidas o con `/COLA BANDOS`.
+- El lunes a las 6 se cierra la semana: en el que ganó, los que aportaron 20 o más cobran 200 monedas, aunque no estén
+  conectados. Si empatan, 100 para los dos.
+- El que gana más semanas en la temporada les da el título "Héroe del Alba" o "Héroe del Ocaso" a los que aportaron 60
+  o más.
+
 ## Monedas
 
 | Qué | Monedas |
