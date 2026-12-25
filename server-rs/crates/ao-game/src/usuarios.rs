@@ -100,7 +100,7 @@ impl World {
         if to_map {
             self.tile_mut(map, x, y)?.user_index = ui;
         }
-        let klan = self.guild_name(self.users[ui as usize].guild_index);
+        let klan = self.etiqueta(ui);
         // `Dim bCr As Byte: bCr = criminal(UserIndex)`: True (-1) en un Byte da error 6
         // (Overflow), así que un renegado nunca llega a crearse (R-023).
         let crim = self.criminal(ui);
@@ -147,6 +147,7 @@ impl World {
         self.write(snd_index, &p);
         self.write_insignia(snd_index, ui);
         self.battle_write_marca(snd_index, ui);
+        self.battle_write_adorno(snd_index, ui);
         Ok(())
     }
 

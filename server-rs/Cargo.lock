@@ -99,6 +99,8 @@ version = "0.1.0"
 dependencies = [
  "ao-data",
  "ao-protocol",
+ "serde",
+ "serde_json",
  "thiserror 1.0.69",
  "tracing",
  "vb6compat",

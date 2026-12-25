@@ -8,6 +8,7 @@
 //! Las monedas son el oro del personaje (`stats.gld`) del proceso del battle.
 
 pub mod abuso;
+pub mod adornos;
 pub mod base;
 pub mod cola;
 pub mod coliseo;
@@ -24,6 +25,7 @@ pub mod permitido;
 pub mod poder;
 pub mod ranking;
 pub mod stats;
+pub mod temporada;
 pub mod tienda;
 
 use crate::world::{GameOptions, World};
@@ -105,6 +107,8 @@ pub struct Jugador {
     pub congelado: bool,
     /// Último día en el que un GM no lo deja jugar arenas.
     pub vetado: i32,
+    /// Títulos y colores del nombre (D-516).
+    pub adornos: adornos::Adornos,
     /// Estadísticas (`stats.rs`).
     pub registro: stats::Registro,
     /// Día del battle al que corresponde `monedas_dia`.
@@ -139,6 +143,9 @@ pub struct Battle {
     pub jugadores: HashMap<String, Jugador>,
     /// Día en que ya hubo primera sangre.
     pub primera_sangre: i32,
+    /// La temporada en curso y las fotos de las que ya terminaron (D-515).
+    pub temporada: temporada::Temporada,
+    pub pasadas: Vec<Arc<ranking::Foto>>,
     /// Colas y partidas de las arenas y de los equipos (D-510).
     pub colas: cola::Colas,
     pub partidas: Vec<partidas::Partida>,
@@ -216,10 +223,13 @@ impl World {
             datos: Arc::new(datos),
             jugadores: HashMap::new(),
             primera_sangre: 0,
+            temporada: Default::default(),
+            pasadas: Vec::new(),
             colas: Default::default(),
             partidas: Vec::new(),
             ultima_partida: 0,
         }));
+        self.battle_leer_temporada();
         self.battle_leer_primera_sangre();
         self.battle_cargar_ranking();
     }

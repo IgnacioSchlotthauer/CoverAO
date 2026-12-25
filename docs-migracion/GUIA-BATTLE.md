@@ -69,6 +69,17 @@ tuyo, en la base o en el Coliseo. Cuando hay rivales vas directo a la partida.
 
 Tus monedas, tu racha y tus números están siempre arriba de la pantalla.
 
+## Temporadas, títulos y nombre
+
+- Cada temporada dura ocho semanas y termina sola un lunes a las 6. Con `/TEMPORADA` ves cuándo.
+- Se llevan un título los tres primeros en muertes (con 50 o más), los tres primeros de cada arena y el
+  mejor de cada clase. Además, un color dorado en el nombre durante la temporada siguiente.
+- Al terminar, las tablas de la temporada arrancan de cero y tu Elo queda a mitad de camino entre el que
+  tenías y 1.500. El personaje, el equipo, las monedas y los números totales no se tocan.
+- Con el **Heraldo** de la base, `/TITULOS` o el botón *Títulos* de *Partidas* elegís qué título y qué color
+  llevás. También se compran: títulos de 500 a 2.000 monedas y colores a 1.500.
+- Ahí mismo te cambiás el nombre por 3.000 monedas. Se van con vos los números, los amigos y los títulos.
+
 ## Equipo
 
 Los cuatro **Intendentes** de la base venden equipo Sacro por monedas. Sólo te venden lo que tu

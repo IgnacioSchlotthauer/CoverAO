@@ -93,6 +93,28 @@ pub mod estado_jugador {
     pub const SE_FUE: u8 = 2;
 }
 
+/// Un título o un color de nombre en la vitrina (D-516).
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct Articulo {
+    /// [`articulo::TITULO`] o [`articulo::COLOR`].
+    pub tipo: u8,
+    pub nombre: String,
+    /// 0: no se vende, se gana.
+    pub precio: i32,
+    /// [`articulo::EN_VENTA`], [`articulo::PROPIO`] o [`articulo::PUESTO`].
+    pub estado: u8,
+    pub rgb: [u8; 3],
+}
+
+/// Los números de [`Articulo`].
+pub mod articulo {
+    pub const TITULO: u8 = 0;
+    pub const COLOR: u8 = 1;
+    pub const EN_VENTA: u8 = 0;
+    pub const PROPIO: u8 = 1;
+    pub const PUESTO: u8 = 2;
+}
+
 /// Qué trae `PaqueteExtra::BattleGm` (D-496).
 pub mod tema_gm {
     /// Filas `[qué, valor]` de un personaje.

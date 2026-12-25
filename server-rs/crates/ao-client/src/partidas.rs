@@ -180,7 +180,7 @@ impl App {
             v.pedido = ahora;
             self.comando_extra("COLA VER");
         }
-        let a = r(90.0, 94.0, 620.0, 392.0);
+        let a = r(90.0, 78.0, 620.0, 424.0);
         let (cerrar, y0) = self.ventana_oscura(a, "Partidas del Battle");
         let (x0, ancho) = (a.x + 18.0, a.w - 36.0);
         let cola = self.battle.cola.clone();
@@ -210,6 +210,7 @@ impl App {
         for (i, (t, ayuda, cmd)) in [
             ("Coliseo", "Todos contra todos, entrás y salís cuando querés. Cada muerte paga monedas.", "BATALLA"),
             ("Novatos", "El Coliseo sin equipo caro: el mejor lugar para empezar.", "BATALLA NOVATOS"),
+            ("Títulos", "Lo que ganaste en las temporadas, el color de tu nombre y cambiarte el nombre.", "TITULOS"),
         ]
         .into_iter()
         .enumerate()
@@ -217,7 +218,11 @@ impl App {
             let b = r(x0, y + i as f32 * 32.0, 104.0, 26.0);
             if self.ui.boton_oscuro(b, t, true) {
                 self.son.wav_nombre("click", 0);
-                self.comando_extra(cmd);
+                if cmd == "TITULOS" {
+                    self.abrir_titulos();
+                } else {
+                    self.comando_extra(cmd);
+                }
             }
             self.ui.texto_caja(ayuda, r(x0 + 116.0, b.y, ancho - 116.0, 26.0), Alin::Izq, 12.0, O_APAGADO, false, Trazo::Sombra);
         }

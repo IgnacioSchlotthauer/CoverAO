@@ -65,15 +65,26 @@ Los GMs del battle son los de `Server.ini`, igual que en el mundo. En el cliente
 | `/BATTLE CONGELAR nick` (y `DESCONGELAR`) | Semidiós | sigue jugando, pero no gana monedas ni aparece en el ranking |
 | `/BATTLE BANRANKED nick días` | Semidiós | no puede jugar arenas por esos días; con 0 se lo saca |
 | `/BATTLE MONEDAS nick ±n motivo` | Dios | le da o le saca monedas; el motivo es obligatorio |
-| `/BATTLE RESETSTATS nick temporada` | Dios | le borra las estadísticas de esa temporada |
+| `/BATTLE RESETSTATS nick temporada` | Dios | le borra las estadísticas de esa temporada, y los títulos que ganó en ella |
+| `/BATTLE TEMPORADA` | cualquier GM | qué temporada es y cuándo termina |
+| `/BATTLE TEMPORADA CERRAR n` | Dios | termina ahora la temporada `n` (tiene que ser la de ahora) y reparte los premios |
 
 Los espacios del nombre se escriben con `+` (`Ana+María`). Menos `SACAR`, todos sirven aunque el personaje
 no esté conectado.
 
 ## Temporadas
 
-Para empezar una temporada nueva se sube `Numero` en la sección `[TEMPORADA]` de `Battle.dat`. Las tablas
-de la temporada arrancan de cero; las anteriores quedan guardadas en cada personaje.
+Terminan solas, el lunes a las 6 (hora del servidor), cuando se cumplen las semanas de `Semanas` en la sección
+`[TEMPORADA]` de `Battle.dat`. No hay que hacer nada: se guarda la foto final, se reparten los títulos y arranca la
+siguiente. La página del ranking muestra también las que terminaron.
+
+Lo que se guarda, en la carpeta de datos del battle:
+
+- `Battle/Estado.dat`: el número de la temporada y el día en que empezó.
+- `Battle/temporadas/T1.json`, `T2.json`...: las tablas finales de cada una.
+- `logs/Battle-Temporadas.log`: a quién le tocó cada título. `logs/Battle-Nombres.log`: los cambios de nombre.
+
+Los títulos y colores que se venden, y sus precios, están en `[TITULOS]` y `[COLORES]` de `Battle.dat`.
 
 ## Apagarlo
 

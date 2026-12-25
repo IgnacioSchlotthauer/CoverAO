@@ -12,8 +12,10 @@ pub const SEG_AVISO: f64 = 6.0;
 /// Avisos de muerte a la vez.
 pub const MAX_AVISOS: usize = 5;
 
-/// Comandos que sólo tiene el battle: volver a la base, entrar a pelear, las colas y los de GM.
-pub const COMANDOS: [&str; 5] = ["BASE", "BATALLA", "BATTLE", "COLA", "ABANDONAR"];
+/// Comandos que sólo tiene el battle: volver a la base, entrar a pelear, las colas, los de GM y los de
+/// la temporada, los títulos y el nombre.
+pub const COMANDOS: [&str; 10] =
+    ["BASE", "BATALLA", "BATTLE", "COLA", "ABANDONAR", "TEMPORADA", "TITULOS", "TITULO", "COLOR", "CAMBIARNOMBRE"];
 
 /// Lo que dice la pantalla de entrada con el battle elegido.
 pub const NOTICIAS: [&str; 6] = [
@@ -27,7 +29,7 @@ pub const NOTICIAS: [&str; 6] = [
 
 /// Los consejos al entrar (`foro.rs`), en vez de los del mundo. El primero es el del personaje recién
 /// creado.
-pub const CONSEJOS: [&str; 12] = [
+pub const CONSEJOS: [&str; 13] = [
     "Para atacar tenés que estar en modo combate: apretá C (aparece una espada junto al minimapa) y después Control mirando a tu rival.",
     "Doble clic en el Guía de Novatos te lleva a un Coliseo donde nadie tiene equipo caro. Es el mejor lugar para empezar.",
     "Al aparecer en el Coliseo no te pueden dañar por unos segundos. Si atacás, la protección se corta.",
@@ -40,6 +42,7 @@ pub const CONSEJOS: [&str; 12] = [
     "Con /COLA te anotás en las arenas de 1 y de 2 contra rivales parejos, o en las batallas por equipos. Mientras esperás podés seguir en el Coliseo.",
     "En una partida, con Tab ves el marcador completo. Tus compañeros tienen el nombre en verde y los rivales en rojo.",
     "Con /RANKING ves los mejores del día, de la semana y de la temporada, en general o de tu clase.",
+    "Cada temporada dura ocho semanas y los mejores se llevan un título. Con /TITULOS ves los tuyos, comprás otros y le ponés color a tu nombre.",
 ];
 
 /// Clases que no pelean: en el battle no se pueden crear (PLAN-BATTLEMAP 2.1).

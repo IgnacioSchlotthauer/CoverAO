@@ -105,6 +105,8 @@ impl World {
             self.battle_entrar_arena(ui, true)?;
         } else if tipo == TipoNpcBattle::MaestroArenas {
             self.battle_comando_cola(ui, "");
+        } else if tipo == TipoNpcBattle::Heraldo {
+            self.battle_comando_titulos(ui, "");
         } else if tipo == TipoNpcBattle::Cronista {
             self.battle_ranking(ui, "");
         } else if self.battle_reponer(ui) {

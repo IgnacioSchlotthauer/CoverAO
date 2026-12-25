@@ -205,6 +205,10 @@ impl App {
         if boton(self, 50.0, y, w - 50.0, "Borrar estadísticas") {
             accion = Some(comando_temporada(&v.nick, &v.battle.temporada).map(|c| (c, true)));
         }
+        y += 28.0;
+        if boton(self, 0.0, y, w, "Ver temporada") {
+            accion = Some(Ok(("/BATTLE PANEL TEMPORADA".into(), false)));
+        }
 
         // Lo que contestó el servidor.
         let caja = r(c.x + w + 18.0, c.y, c.w - w - 18.0, c.h);

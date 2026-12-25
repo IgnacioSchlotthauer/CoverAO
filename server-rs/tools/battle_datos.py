@@ -262,12 +262,26 @@ def paginas(b):
             'Tus compañeros tienen el nombre en verde y los rivales en rojo. Con Tab ves el marcador completo.',
             '/ABANDONAR te saca de la partida, y la perdés.']),
     ]
+    titulos = [int(v.rsplit(',', 1)[1]) for k, v in b['TITULOS'].items() if k[1:].isdigit()]
+    colores = {int(v.rsplit(',', 1)[1]) for k, v in b['COLORES'].items() if k[1:].isdigit()}
+    temporadas = [
+        f"Cada temporada dura {n('TEMPORADA', 'Semanas')} semanas y termina un lunes a las 6. Con /TEMPORADA ves cuándo.",
+        f"Se llevan un título los tres primeros en muertes (con {n('TEMPORADA', 'MinimoMuertes')} o más) y en cada arena, y "
+        'el mejor de cada clase. También, el nombre dorado durante la temporada siguiente.',
+        'Al terminar, las tablas arrancan de cero y tu Elo queda a mitad de camino. El personaje, el equipo y las monedas '
+        'no se tocan.',
+        f"Con /TITULOS o el Heraldo de la base elegís qué llevás. También se compran: títulos de {_miles(min(titulos))} a "
+        f"{_miles(max(titulos))} monedas y colores a {_miles(min(colores))}.",
+        f"Ahí mismo te cambiás el nombre por {_miles(n('COLORES', 'CambioNombre'))} monedas. Se van con vos los números, los "
+        'amigos y los títulos.',
+    ]
     ayuda = [v.lstrip('* ') for k, v in b['AYUDA'].items()]
     return [
         {'titulo': 'Cómo se juega', 'secciones': [
             {'titulo': 'Pelear', 'lineas': [[x] for x in pelear]},
             {'titulo': 'Comandos y servicios', 'lineas': [[x] for x in ayuda if not x.startswith('/GUIA')]}]},
-        {'titulo': 'Partidas', 'secciones': [{'titulo': t, 'lineas': [[x] for x in v]} for t, v in partidas]},
+        {'titulo': 'Partidas', 'secciones': [{'titulo': t, 'lineas': [[x] for x in v]} for t, v in partidas]
+         + [{'titulo': 'Temporadas, títulos y nombre', 'lineas': [[x] for x in temporadas]}]},
         {'titulo': 'Monedas', 'secciones': [
             {'titulo': 'Cuánto se gana', 'lineas': [list(x) for x in ganar]},
             {'titulo': 'Cuándo se cobra menos', 'lineas': [list(x) for x in menos]},

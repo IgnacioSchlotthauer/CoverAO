@@ -336,7 +336,7 @@ async fn game_loop(
         if es_segundo {
             if let (Some(p), Some(b)) = (&ranking, &world.battle) {
                 if p.toca() {
-                    p.publicar(b.foto(world.battle_fechas()));
+                    p.publicar(b.foto(world.battle_fechas()), &b.pasadas);
                 }
             }
         }

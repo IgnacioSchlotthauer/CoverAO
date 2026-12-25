@@ -119,8 +119,9 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// brillo de los rangos 9 y 10 de facción, D-465). 17: entiende `BattleRanking` (la ventana de
 /// Ranking del battle, D-492) y `BattleMarca` (la cabeza con precio, D-494)
 /// y `BattleGm` (el panel de GM del battle, D-496). 18: entiende `BattleCola` y `BattleMarcador`
-/// (colas, arenas y batallas por equipos, D-510).
-pub const VERSION_CLIENTE_NUEVO: u8 = 18;
+/// (colas, arenas y batallas por equipos, D-510). 19: entiende `BattleAdorno` y `BattleVitrina`
+/// (títulos y color del nombre, D-516).
+pub const VERSION_CLIENTE_NUEVO: u8 = 19;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

@@ -11,10 +11,12 @@ use ao_data::consts::{LISTA_CLASES, LISTA_RAZAS};
 use ao_protocol::battle::{centesimas, kd_centesimas, miles, FilaRanking, Modo, Periodo, Tabla};
 use ao_protocol::extra::VERSION_BATTLE_RANKING;
 use ao_protocol::PaqueteExtra;
+use serde::{Deserialize, Serialize};
 use vb6compat::ini::ProfileFile;
 
 /// Quién es, para mostrarlo aunque no esté conectado.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Ficha {
     /// Como lo escribió el jugador. Vacío: todavía no se sabe nada de él.
     pub nombre: String,
@@ -23,6 +25,7 @@ pub struct Ficha {
     /// Último poder de equipo, en centésimas.
     pub pe: u16,
     /// Los GMs no aparecen en el ranking.
+    #[serde(skip)]
     pub staff: bool,
 }
 
@@ -51,7 +54,7 @@ fn numero_de_clase(s: &str) -> Option<u8> {
     clave_clase(n as i32).map(|_| n)
 }
 
-fn sin_acentos(s: &str) -> String {
+pub(super) fn sin_acentos(s: &str) -> String {
     s.chars()
         .map(|c| match c {
             'Á' => 'A',
@@ -65,7 +68,8 @@ fn sin_acentos(s: &str) -> String {
 }
 
 /// Los números de un período que se muestran en las tablas.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 struct Cifras {
     muertes: i64,
     recibidas: i64,
@@ -80,7 +84,7 @@ struct Cifras {
 }
 
 /// Lo que hace falta para entrar en algunas tablas.
-#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Minimos {
     /// Muertes en el período, para la de K/D.
     pub kd: i32,
@@ -169,10 +173,16 @@ fn armar<'a>(de: impl Iterator<Item = (&'a Ficha, Cifras)>, t: Tabla, clase: u8,
 }
 
 /// Lo que se puede ver desde afuera del juego (D-493): de cada personaje, su ficha pública y las
-/// cifras de los cuatro períodos. Nada de cuentas, conexiones ni monedas guardadas.
-#[derive(Debug, Clone, Default)]
+/// cifras de los cuatro períodos. Nada de cuentas, conexiones ni monedas guardadas. Así queda
+/// guardada también una temporada que terminó (D-515), sólo con las de ese período.
+#[derive(Debug, Clone, Default, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Foto {
     pub temporada: i32,
+    /// Primer y último día (sólo en las que terminaron).
+    pub desde: String,
+    pub hasta: String,
+    pub premios: Vec<super::temporada::Premio>,
     pub minimos: Minimos,
     personajes: Vec<(Ficha, [Option<Cifras>; 4])>,
 }
@@ -181,6 +191,21 @@ impl Foto {
     pub fn tabla(&self, t: Tabla, p: Periodo, clase: u8) -> Vec<FilaRanking> {
         let de = self.personajes.iter().filter_map(|(f, n)| Some((f, n[p as usize]?)));
         armar(de, t, clase, self.minimos)
+    }
+
+    /// Borra a un personaje; `false` si no estaba.
+    pub(super) fn sacar(&mut self, nombre: &str) -> bool {
+        let antes = self.personajes.len() + self.premios.len();
+        self.personajes.retain(|(f, _)| !f.nombre.eq_ignore_ascii_case(nombre));
+        self.premios.retain(|p| !p.nombre.eq_ignore_ascii_case(nombre));
+        antes != self.personajes.len() + self.premios.len()
+    }
+
+    /// Un personaje cambió de nombre; `false` si no estaba.
+    pub(super) fn renombrar(&mut self, viejo: &str, nuevo: &str) -> bool {
+        let nombres = self.personajes.iter_mut().map(|(f, _)| &mut f.nombre);
+        let suyos = nombres.chain(self.premios.iter_mut().map(|p| &mut p.nombre)).filter(|n| n.eq_ignore_ascii_case(viejo));
+        suyos.map(|n| *n = nuevo.to_string()).count() > 0
     }
 }
 
@@ -211,12 +236,19 @@ impl Battle {
     }
 
     pub fn foto(&self, hoy: Fechas) -> Foto {
+        self.foto_de(hoy, &Periodo::TODOS)
+    }
+
+    /// Sin los personajes que no hicieron nada en ninguno de esos períodos.
+    pub fn foto_de(&self, hoy: Fechas, periodos: &[Periodo]) -> Foto {
         let de = self.jugadores.values().filter(|j| j.en_ranking());
-        let cifras = |j: &Jugador| Periodo::TODOS.map(|p| j.cifras(p, hoy));
+        let cifras = |j: &Jugador| Periodo::TODOS.map(|p| periodos.contains(&p).then(|| j.cifras(p, hoy)).flatten());
+        let hizo = |n: &[Option<Cifras>; 4]| n.iter().flatten().any(|c| *c != Cifras::default());
         Foto {
             temporada: hoy.temporada,
             minimos: self.minimos(),
-            personajes: de.map(|j| (j.ficha.clone(), cifras(j))).filter(|(_, n)| n[Periodo::Total as usize] != Some(Cifras::default())).collect(),
+            personajes: de.map(|j| (j.ficha.clone(), cifras(j))).filter(|(_, n)| hizo(n)).collect(),
+            ..Default::default()
         }
     }
 

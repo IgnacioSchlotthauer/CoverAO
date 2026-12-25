@@ -31,6 +31,8 @@ pub enum TipoNpcBattle {
     Cronista,
     /// Abre las colas (D-510).
     MaestroArenas,
+    /// Títulos, colores y cambio de nombre (D-516).
+    Heraldo,
 }
 
 /// Un mapa de pelea siempre abierto.
@@ -182,6 +184,24 @@ pub struct TablaAbuso {
     pub denuncias_por_hora: i32,
 }
 
+/// `[TITULOS]` y `[COLORES]`: lo que se compra para el nombre (D-516).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TablaAdornos {
+    /// `(título, monedas)`.
+    pub titulos: Vec<(String, i32)>,
+    pub colores: Vec<ColorNombre>,
+    /// El de los premiados de la temporada anterior.
+    pub campeon: [u8; 3],
+    pub cambio_nombre: i32,
+}
+
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ColorNombre {
+    pub nombre: String,
+    pub rgb: [u8; 3],
+    pub precio: i32,
+}
+
 /// Contenido de `Battle.dat`.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BattleDat {
@@ -204,8 +224,11 @@ pub struct BattleDat {
     pub fantasma_seg: i32,
     pub monedas: TablaMonedas,
     pub abuso: TablaAbuso,
-    /// Número de la temporada en curso.
-    pub temporada: i32,
+    /// Cuánto dura una temporada (D-515).
+    pub temporada_semanas: i32,
+    /// Muertes de la temporada para los premios que son por muertes.
+    pub temporada_minimo: i32,
+    pub adornos: TablaAdornos,
     /// Cuántos personajes se ven de cada tabla del ranking.
     pub filas_ranking: usize,
     /// Muertes en el período para entrar en la tabla de K/D.
@@ -391,6 +414,42 @@ fn leer_equipos(l: &Lector) -> Result<TablaEquipos, String> {
     })
 }
 
+/// "120-200-255".
+fn rgb(t: &str) -> Option<[u8; 3]> {
+    let v: Vec<u8> = t.split('-').map(|p| p.trim().parse().ok()).collect::<Option<_>>()?;
+    v.try_into().ok()
+}
+
+fn leer_adornos(l: &Lector) -> Result<TablaAdornos, String> {
+    let mut titulos = Vec::new();
+    for (k, v) in l.sec("TITULOS")? {
+        let t = v.rsplit_once(',').and_then(|(t, p)| Some((t.trim().to_string(), p.trim().parse().ok()?)));
+        // `<` y `|` separan: el nombre del título y la lista guardada.
+        let t = t.filter(|t: &(String, i32)| !t.0.is_empty() && !t.0.contains(['<', '>', '|']) && t.1 > 0);
+        titulos.push(t.ok_or_else(|| format!("[TITULOS] {k}={v}: se espera título,monedas"))?);
+    }
+    let mut colores = Vec::new();
+    for (k, v) in l.sec("COLORES")?.iter().filter(|x| !["CAMPEON", "CAMBIONOMBRE"].contains(&x.0.as_str())) {
+        let p: Vec<&str> = v.split(',').map(str::trim).collect();
+        let c = match p[..] {
+            [n, c, m] if !n.is_empty() && !n.contains('|') => rgb(c).zip(m.parse().ok()).map(|(rgb, precio)| ColorNombre {
+                nombre: n.to_string(),
+                rgb,
+                precio,
+            }),
+            _ => None,
+        };
+        colores.push(c.ok_or_else(|| format!("[COLORES] {k}={v}: se espera color,rojo-verde-azul,monedas"))?);
+    }
+    let c = l.txt("COLORES", "Campeon")?;
+    Ok(TablaAdornos {
+        titulos,
+        colores,
+        campeon: rgb(c).ok_or_else(|| format!("[COLORES] Campeon={c}: se espera rojo-verde-azul"))?,
+        cambio_nombre: l.num("COLORES", "CambioNombre")?,
+    })
+}
+
 impl BattleDat {
     /// Lee `Dat/Battle.dat` de los datos del servidor.
     pub fn load(paths: &DataPaths) -> Result<Self, String> {
@@ -530,6 +589,7 @@ impl BattleDat {
                         "4" => TipoNpcBattle::Cronista,
                         "5" => TipoNpcBattle::GuiaNovatos,
                         "6" => TipoNpcBattle::MaestroArenas,
+                        "7" => TipoNpcBattle::Heraldo,
                         _ => return Err(format!("[{s}] TipoBattle={v} no existe")),
                     };
                     tipos_npc.insert(n, t);
@@ -559,7 +619,9 @@ impl BattleDat {
             fantasma_seg: l.num("COLISEO", "FantasmaSeg")?,
             monedas,
             abuso,
-            temporada: l.num("TEMPORADA", "Numero")?,
+            temporada_semanas: l.num::<i32>("TEMPORADA", "Semanas")?.max(1),
+            temporada_minimo: l.num("TEMPORADA", "MinimoMuertes")?,
+            adornos: leer_adornos(&l)?,
             filas_ranking: l.num("RANKING", "Filas")?,
             minimo_kd: l.num("RANKING", "MinimoKD")?,
             escalones,
@@ -737,15 +799,17 @@ mod tests {
         assert_eq!(d.arena(1), None);
         assert_eq!(d.monedas.rachas, vec![(3, 5), (5, 10), (10, 20), (15, 30), (20, 50)]);
         assert_eq!(d.abuso.misma_victima_pct, vec![100, 50, 25, 0]);
-        assert_eq!(d.temporada, 1);
+        assert_eq!((d.temporada_semanas, d.temporada_minimo), (8, 50));
+        assert_eq!(d.adornos.titulos[0], ("Verdugo".to_string(), 500));
+        assert_eq!((d.adornos.colores.len(), d.adornos.campeon, d.adornos.cambio_nombre), (5, [255, 205, 60], 3000));
         assert_eq!(d.escalones, [30, 37, 43, 50]);
         assert_eq!(d.flecha, Some((1082, 1000)));
         assert!(d.pociones.contains(&(38, 1000)));
         assert_eq!(d.recompra_pct, 25);
-        assert_eq!(d.base_npcs.len(), 11);
+        assert_eq!(d.base_npcs.len(), 12);
         assert_eq!((d.filas_ranking, d.minimo_kd), (20, 50));
         use TipoNpcBattle as T;
-        for t in [T::Intendente, T::Boticario, T::Guia, T::GuiaNovatos, T::Cronista, T::MaestroArenas] {
+        for t in [T::Intendente, T::Boticario, T::Guia, T::GuiaNovatos, T::Cronista, T::MaestroArenas, T::Heraldo] {
             assert!(d.base_npcs.iter().any(|n| d.tipo_npc(n.0) == Some(t)), "{t:?}");
         }
         let mapas = |m| d.lugares(m).iter().map(|l| l.mapa).collect::<Vec<_>>();

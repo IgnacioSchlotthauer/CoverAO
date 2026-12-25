@@ -6,6 +6,7 @@ use super::partidas::Salida;
 use crate::send::font;
 use crate::world::World;
 use ao_data::consts::skill;
+use ao_protocol::battle::articulo;
 use ao_protocol::{ClientPacket, PaqueteExtraCliente};
 use vb6compat::VbResult;
 
@@ -93,7 +94,7 @@ pub fn paquete_permitido(p: &ClientPacket) -> bool {
 }
 
 /// Comandos del cliente nuevo que el battle atiende (además de los propios: `BASE`, `BATALLA`,
-/// `RANKING`, `COLA`, `ABANDONAR` y `BATTLE`).
+/// `RANKING`, `COLA`, `ABANDONAR`, `TEMPORADA`, los de títulos y nombre, y `BATTLE`).
 pub fn comando_permitido(cmd: &str) -> bool {
     [
         "GLOBAL",
@@ -195,6 +196,24 @@ impl World {
                     }
                     "COLA" => {
                         self.battle_comando_cola(ui, texto.trim().get(cmd.len()..).unwrap_or(""));
+                        return Ok(false);
+                    }
+                    // D-515 y D-516.
+                    "TEMPORADA" => {
+                        self.battle_comando_temporada(ui);
+                        return Ok(false);
+                    }
+                    "TITULOS" => {
+                        self.battle_comando_titulos(ui, texto.trim().get(cmd.len()..).unwrap_or(""));
+                        return Ok(false);
+                    }
+                    "TITULO" | "COLOR" => {
+                        let tipo = if cmd == "TITULO" { articulo::TITULO } else { articulo::COLOR };
+                        self.battle_comando_adorno(ui, tipo, texto.trim().get(cmd.len()..).unwrap_or(""));
+                        return Ok(false);
+                    }
+                    "CAMBIARNOMBRE" => {
+                        self.battle_comando_nombre(ui, texto.trim().get(cmd.len()..).unwrap_or(""));
                         return Ok(false);
                     }
                     "ABANDONAR" => {

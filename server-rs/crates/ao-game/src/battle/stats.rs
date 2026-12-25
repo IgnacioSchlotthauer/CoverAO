@@ -256,6 +256,16 @@ impl Registro {
         }
     }
 
+    /// Empieza la temporada de `hoy`: la semana y el día también arrancan de cero, y el Elo queda a
+    /// mitad de camino del inicial. El total no se toca.
+    pub fn nueva_temporada(&mut self, hoy: Fechas, inicial: i32) {
+        for x in [&mut self.temporada, &mut self.semana, &mut self.dia] {
+            *x = Numeros::default();
+        }
+        self.elo = self.elo.map(|e| if e > 0 { (e + inicial) / 2 } else { 0 });
+        self.fechas = hoy;
+    }
+
     /// Borra lo hecho en la temporada `t` (abuso): también del total y, si es la de ahora, de la
     /// semana y del día. Las que ya pasaron están sólo en el archivo.
     pub fn borrar_temporada(&mut self, f: &mut ProfileFile, hoy: Fechas, t: i32) {
@@ -353,7 +363,7 @@ impl World {
 
     /// Temporada, semana y día de ahora.
     pub fn battle_fechas(&self) -> Fechas {
-        Fechas::del_dia(self.battle_dia(), self.battle.as_ref().map_or(0, |b| b.datos.temporada))
+        Fechas::del_dia(self.battle_dia(), self.battle.as_ref().map_or(0, |b| b.temporada.numero))
     }
 
     /// Suma `n` al dato `d` del personaje conectado en `ui`, en los cuatro períodos.
@@ -408,6 +418,17 @@ mod tests {
         assert_eq!(ve(&r, hoy(20_810), Dato::Muertes), [0, 4, 4, 4]);
         assert_eq!(ve(&r, hoy(20_815), Dato::Muertes), [0, 0, 4, 4]);
         assert_eq!(ve(&r, Fechas::del_dia(20_815, 2), Dato::Muertes), [0, 0, 0, 4]);
+    }
+
+    #[test]
+    fn temporada_nueva() {
+        let mut r = Registro::default();
+        r.sumar(hoy(20_808), Dato::Muertes, 3);
+        r.poner_elo(hoy(20_808), Modo::Uno, 1801);
+        let otra = Fechas::del_dia(20_808, 2);
+        r.nueva_temporada(otra, 1500);
+        assert_eq!(Periodo::TODOS.map(|p| r.de(p, otra).map_or(-1, |n| n[Dato::Muertes])), [0, 0, 0, 3]);
+        assert_eq!((r.elo(otra, Modo::Uno), r.elo(otra, Modo::Dos)), (1650, 0), "el que no jugó sigue sin Elo");
     }
 
     #[test]

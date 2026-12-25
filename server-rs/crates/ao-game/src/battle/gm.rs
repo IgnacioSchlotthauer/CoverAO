@@ -33,7 +33,7 @@ const TOPE_MONEDAS: i32 = 1_000_000;
 pub(super) const MSG_CONGELADO: &str =
     "Un GM congeló tu personaje: podés jugar, pero no ganás monedas ni aparecés en el ranking.";
 
-const AYUDA: [&str; 9] = [
+const AYUDA: [&str; 10] = [
     "/BATTLE INFO nick: monedas, estadísticas, conexión y sospechas.",
     "/BATTLE ENTRE nick otro: las últimas 20 muertes entre los dos.",
     "/BATTLE DENUNCIAS: las últimas denuncias.",
@@ -41,7 +41,8 @@ const AYUDA: [&str; 9] = [
     "/BATTLE CONGELAR nick (o DESCONGELAR): juega, pero no gana monedas ni está en el ranking.",
     "/BATTLE BANRANKED nick días: no puede jugar arenas de 1 ni de 2 (0 días: puede de nuevo).",
     "/BATTLE MONEDAS nick ±n motivo: le da o le saca monedas.",
-    "/BATTLE RESETSTATS nick temporada: le borra las estadísticas de esa temporada.",
+    "/BATTLE RESETSTATS nick temporada: le borra las estadísticas de esa temporada, y sus títulos.",
+    "/BATTLE TEMPORADA: cuándo termina. Con CERRAR y el número de la temporada, termina ahora.",
     "Si el nombre tiene espacios, van con +: Ana+María. Todo funciona aunque no esté conectado, menos SACAR.",
 ];
 
@@ -193,6 +194,9 @@ impl World {
         if sub == "DENUNCIAS" {
             return Ok(self.battle_gm_denuncias());
         }
+        if sub == "TEMPORADA" {
+            return Ok(self.battle_gm_temporada(ui, &resto, tocar));
+        }
         if !["INFO", "ENTRE", "SACAR", "CONGELAR", "DESCONGELAR", "BANRANKED", "MONEDAS", "RESETSTATS"].contains(&sub.as_str()) {
             return Ok(ayuda());
         }
@@ -294,6 +298,28 @@ impl World {
         })
     }
 
+    /// `/BATTLE TEMPORADA [CERRAR n]`. El número es para no cerrar dos por apretar dos veces.
+    fn battle_gm_temporada(&mut self, ui: i16, resto: &[&str], puede: bool) -> Respuesta {
+        let Some(n) = self.battle.as_ref().map(|b| b.temporada.numero) else { return aviso("") };
+        if !resto.first().is_some_and(|x| x.eq_ignore_ascii_case("CERRAR")) {
+            return aviso(self.battle_temporada_texto().join(" "));
+        }
+        if !puede {
+            return aviso("Tu rango no alcanza para ese comando.");
+        }
+        if resto.get(1).and_then(|x| x.parse().ok()) != Some(n) {
+            return aviso(format!("Para terminar ahora la temporada {n}, escribí /BATTLE TEMPORADA CERRAR {n}. No se puede deshacer."));
+        }
+        let gm = self.users[ui as usize].name.clone();
+        match self.battle_cerrar_temporada() {
+            Ok(p) => {
+                self.battle_log_gm(&gm, &format!("cerró la temporada {n}"));
+                aviso(format!("Terminó la temporada {n}, con {} premios. Empezó la {}.", p.len(), n + 1))
+            }
+            Err(e) => aviso(format!("No se pudo cerrar la temporada: {e}")),
+        }
+    }
+
     /// El nombre como está escrito, si es de un personaje de batalla. `YO` es el que pregunta.
     fn battle_nombre(&self, ui: i16, pedido: &str) -> Option<String> {
         let n = pedido.replace('+', " ").trim().to_uppercase();
@@ -360,6 +386,7 @@ impl World {
         let Some(b) = &mut self.battle else { return aviso("") };
         let j = b.jugador(nombre);
         j.registro.borrar_temporada(&mut f, hoy, t);
+        j.adornos.sin_temporada(t);
         if t == hoy.temporada {
             j.racha = 0;
         }
@@ -367,9 +394,11 @@ impl World {
             tracing::error!("No se pudo guardar {}: {e}", path.display());
         }
         self.battle_guardar_de(nombre);
+        self.battle_corregir_fotos(|f| f.temporada == t && f.sacar(nombre));
         if destino > 0 {
             self.battle_mandar_barra(destino);
             self.battle_avisar_marca(destino);
+            self.battle_avisar_adorno(destino);
             self.write_console_msg(1, destino, &format!("Un GM borró tus estadísticas de la temporada {t}."), font::GUILD);
         }
         self.battle_log_gm(gm, &format!("le borró las estadísticas de la temporada {t} a {nombre}"));

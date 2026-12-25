@@ -6596,3 +6596,34 @@ sube él. Los que ya tenían más nivel lo conservan.
 
 Pruebas: `punta_a_punta::{los_manuales_de_caza_se_aprenden_en_orden, el_dano_por_clase_es_solo_contra_criaturas,
 la_tecnica_de_caza_se_guarda}`, `familiares::no_pasa_del_nivel_del_duenio`.
+
+## D-515 — Battle, fase 4: temporadas que se cierran solas (P-124)
+
+- `Battle.dat [TEMPORADA]`: `Semanas=8`, `MinimoMuertes=50`. Reemplaza a `Numero`: el número y el día en que
+  empezó están en `Battle/Estado.dat`. La 1 empieza el día en que arranca este proceso; si no es
+  lunes, esos días van de más.
+- Termina el lunes a las 6, junto con la semana, o con `/BATTLE TEMPORADA CERRAR n` (el número evita cerrar dos por
+  repetir el comando). En orden: foto (`Battle/temporadas/Tn.json`), premios y personajes, y al final el número
+  nuevo. Si el proceso se corta en el medio, al arrancar se repite y da lo mismo.
+- Premios: los tres primeros en muertes y en el Elo de cada arena, y el mejor de cada clase. No se dan monedas.
+- Elo nuevo: a mitad de camino entre el que tenía y el inicial. El total, las monedas y el equipo no cambian.
+- `/TEMPORADA`; la página del ranking acepta `?temporada=n`; `RESETSTATS` de una terminada saca también los títulos.
+
+## D-516 — Battle: títulos, colores y cambio de nombre (P-124)
+
+- El título ocupa el lugar del clan en la etiqueta del nombre: en el battle no hay clanes. El color viaja en el
+  paquete extra 221 (`BattleAdorno`) y la ventana, en el 220 (`BattleVitrina`); versión 19 del cliente. A los
+  anteriores, `/TITULOS` les contesta con texto.
+- El color dorado de campeón vale sólo en la temporada siguiente a la ganada; el título queda para siempre.
+- `/CAMBIARNOMBRE`: 3.000 monedas, en la base y fuera de las colas. Cambia el charfile, la cuenta, las listas de
+  amigos y las fotos de las temporadas. No deja usar un nombre del Mundo de otra cuenta.
+- `NPC9012` Heraldo, en la base.
+
+Pruebas: `battle::{termina_la_temporada, el_cierre_se_puede_repetir, titulos_y_colores, cambiar_el_nombre}`.
+
+## C-229 — Cliente: ventana "Títulos y nombre"
+
+- `/TITULOS`, el Heraldo o el botón de la ventana "Partidas". Muestra cómo queda el nombre con lo que está debajo
+  del puntero. Las compras y el cambio de nombre preguntan antes.
+- El color del battle reemplaza al de siempre, menos en el staff; en una partida mandan los de equipo.
+- Panel de `/MOD`, solapa Battle: "Ver temporada". Demostración: orden `titulos`.

@@ -272,6 +272,7 @@ pub fn demo_cuadro(app: &mut App) {
             // C-228: `cola ESTADO` y `marcador MODO FASE` (números), con datos de mentira.
             "cola" => crate::partidas::demo_cola(app, arg),
             "marcador" => crate::partidas::demo_marcador(app, arg),
+            "titulos" => crate::titulos::demo(app),
             "cerrar" => cerrar_todo(app),
             "skills" => app.user.skill_pts = arg.parse().unwrap_or(10),
             // P-17: `gmmod SOLAPA [texto]` abre el panel de /MOD (ver `gm_mod::demo`).

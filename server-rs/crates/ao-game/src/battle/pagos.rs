@@ -2,6 +2,7 @@
 //! en `monedas.rs`; acá se junta lo que pasó en la pelea y se paga.
 
 use super::abuso::Ahora;
+use super::adornos::Adornos;
 use super::monedas::{con_tope_diario, por_asistencia, por_muerte, Muerte, CONGELADO};
 use super::ranking::{nombre_clase, nombre_raza};
 use super::stats::{Dato, Registro, SEC_TOTAL as SECCION};
@@ -405,15 +406,7 @@ impl World {
         if let Some(b) = &mut self.battle {
             b.primera_sangre = dia;
         }
-        let p = self.paths.save("Battle/Estado.dat");
-        if let Some(d) = p.parent() {
-            let _ = std::fs::create_dir_all(d);
-        }
-        let mut f = ProfileFile::load(&p);
-        f.set("ESTADO", "PrimeraSangre", Some(&dia.to_string()));
-        if let Err(e) = f.save(&p) {
-            tracing::error!("No se pudo guardar {}: {e}", p.display());
-        }
+        self.battle_guardar_estado("ESTADO", &[("PrimeraSangre", dia)]);
     }
 
     /// Lee lo del battle del personaje la primera vez que entra desde que arrancó el proceso.
@@ -456,6 +449,7 @@ impl Jugador {
         let n = |k: &str| f.get(SECCION, k).trim().parse::<i32>().unwrap_or(0);
         self.cargado = true;
         self.registro = Registro::leer(f, ahora.hoy);
+        self.adornos = Adornos::leer(f, SECCION);
         self.leer_memoria(f, ahora);
         self.racha = n("Racha");
         self.congelado = n("Congelado") == 1;
@@ -467,6 +461,7 @@ impl Jugador {
     pub(super) fn escribir(&self, f: &mut ProfileFile, ahora: Ahora) {
         self.escribir_memoria(f, ahora);
         self.registro.escribir(f);
+        self.adornos.escribir(f, SECCION);
         for (k, v) in [
             ("Racha", self.racha),
             ("Dia", self.dia),

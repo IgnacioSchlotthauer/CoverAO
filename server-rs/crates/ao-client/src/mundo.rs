@@ -89,6 +89,10 @@ pub struct Personaje {
     pub criminal: u8,
     pub privilegios: u8,
     pub color_nombre: Option<Color>,
+    /// C-229: color de nombre comprado o ganado en el battle; va en vez del de siempre.
+    pub adorno: Option<Color>,
+    /// La bandera que lleva en el battle: 0 ninguna, 1 azul, 2 roja.
+    pub bandera: u8,
     pub invisible: bool,
     pub muerto: bool,
     pub fx: Option<(usize, Anim)>,
@@ -1190,8 +1194,9 @@ impl Mundo {
 
         // Nombre.
         if nombres && !p.invisible && !p.nombre.is_empty() {
-            let mut col = p
-                .color_nombre
+            let adorno = p.adorno.filter(|_| p.privilegios != 5);
+            let mut col = adorno
+                .or(p.color_nombre)
                 .unwrap_or(Color::from_rgba(255, 255, 255, 255));
             if p.insignia.1 >= 2 {
                 col = brillo_nombre(col, get_time());

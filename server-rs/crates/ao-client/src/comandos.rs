@@ -777,6 +777,7 @@ impl App {
                 }
                 // C-228: sin nada abre la ventana de colas.
                 "COLA" if self.battle.activo && !hay => self.abrir_cola(),
+                "TITULOS" if self.battle.activo && !hay => self.abrir_titulos(),
                 // C-223: los del battle, sólo conectado al battle.
                 c if self.battle.activo && crate::battle::COMANDOS.contains(&c) => {
                     self.comando_extra(format!("{c} {a}").trim().to_string())
@@ -962,6 +963,7 @@ impl App {
             "GUIA" => self.abrir_guia(),
             "RANKING" => crate::ranking::demo(self, "0"),
             "COLA" => crate::partidas::demo_cola(self, "0"),
+            "TITULOS" => crate::titulos::demo(self),
             "MAPA" => self.v.mapa = true,
             "MAPALOCAL" => self.v.mapa_local = true,
             "MACRO" => self.abrir_macro(0),
@@ -989,7 +991,7 @@ impl App {
             }
             "NOCHE" => self.mundo.noche = !self.mundo.noche,
             "MONTAR" => self.user.montando = !self.user.montando,
-            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, COMERCIONPC, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO, PETICION, BOVEDA, ESTADISTICAS, PARTY, FORO, CORREO, PANELGM, MOTD, PREGUNTA, CONFIRMAR, CANTIDAD, OPCIONES, SALIR, AMIGOS, FAMILIAR, RANKING, MAPA, MAPALOCAL, MACRO, MENSAJES, CONSEJO, SOLICITUD, MENSAJE, CARTEL, MENUCHAT, QUESTS, OFICIO, NOCHE o MONTAR."),
+            _ => self.aviso("HERRERO, CARPINTERO, COMERCIO, COMERCIONPC, LIDER, FUNDAR, ENTRENADOR, PAZ, INFO, PETICION, BOVEDA, ESTADISTICAS, PARTY, FORO, CORREO, PANELGM, MOTD, PREGUNTA, CONFIRMAR, CANTIDAD, OPCIONES, SALIR, AMIGOS, FAMILIAR, RANKING, COLA, TITULOS, MAPA, MAPALOCAL, MACRO, MENSAJES, CONSEJO, SOLICITUD, MENSAJE, CARTEL, MENUCHAT, QUESTS, OFICIO, NOCHE o MONTAR."),
         }
     }
 }

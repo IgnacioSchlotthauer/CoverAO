@@ -11,7 +11,7 @@
 //! conexión que saludó como cliente nuevo; de cualquier otra, el ID es desconocido y se corta
 //! como hace el VB6 con un `ClientPacketID` que no existe (el último es 247).
 
-use crate::battle::{FilaMarcador, FilaRanking, InfoCola};
+use crate::battle::{Articulo, FilaMarcador, FilaRanking, InfoCola};
 use crate::bytequeue::{ByteQueue, QResult, Reader};
 
 /// ID de [`PaqueteExtra::PosicionesParty`].
@@ -73,6 +73,13 @@ pub const ID_BATTLE_MARCADOR: u8 = 222;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleCola`] y
 /// [`PaqueteExtra::BattleMarcador`]. Sin ellos no se puede entrar a una cola.
 pub const VERSION_BATTLE_PARTIDAS: u8 = 18;
+/// ID de [`PaqueteExtra::BattleAdorno`] (D-516).
+pub const ID_BATTLE_ADORNO: u8 = 221;
+/// ID de [`PaqueteExtra::BattleVitrina`] (D-516).
+pub const ID_BATTLE_VITRINA: u8 = 220;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleAdorno`] y
+/// [`PaqueteExtra::BattleVitrina`].
+pub const VERSION_BATTLE_ADORNOS: u8 = 19;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -598,6 +605,16 @@ pub enum PaqueteExtra {
         ganador: u8,
         filas: Vec<FilaMarcador>,
     },
+    /// D-516: cómo se ve el nombre de un personaje. `rgb`: el color (todo 0 = el de siempre);
+    /// `bandera`: la que lleva encima (0 ninguna, 1 la azul, 2 la roja). Formato: CharIndex
+    /// (integer), rojo, verde, azul y bandera (bytes).
+    BattleAdorno { char_index: i16, rgb: [u8; 3], bandera: u8 },
+    /// D-516: los títulos y colores de nombre, propios y en venta, y lo que se cuenta de la
+    /// temporada. `abrir`: abre la ventana (si no, sólo la actualiza). Formato: abrir (boolean),
+    /// nombre del personaje (string), precio de cambiarlo (long), cantidad de renglones de la
+    /// temporada (byte) y sus textos (strings), cantidad de artículos (byte) y por cada uno tipo
+    /// (byte), nombre (string), precio (long), estado, rojo, verde y azul (bytes).
+    BattleVitrina { abrir: bool, nombre: String, cambio_nombre: i32, temporada: Vec<String>, articulos: Vec<Articulo> },
 }
 
 fn escribir_fila(q: &mut ByteQueue, f: &FilaRanking) -> QResult<()> {
@@ -656,6 +673,8 @@ impl PaqueteExtra {
             PaqueteExtra::BattleGm { .. } => ID_BATTLE_GM,
             PaqueteExtra::BattleCola { .. } => ID_BATTLE_COLA,
             PaqueteExtra::BattleMarcador { .. } => ID_BATTLE_MARCADOR,
+            PaqueteExtra::BattleAdorno { .. } => ID_BATTLE_ADORNO,
+            PaqueteExtra::BattleVitrina { .. } => ID_BATTLE_VITRINA,
         }
     }
 
@@ -682,6 +701,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleMarca { .. } => VERSION_BATTLE_MARCA,
             PaqueteExtra::BattleGm { .. } => VERSION_BATTLE_GM,
             PaqueteExtra::BattleCola { .. } | PaqueteExtra::BattleMarcador { .. } => VERSION_BATTLE_PARTIDAS,
+            PaqueteExtra::BattleAdorno { .. } | PaqueteExtra::BattleVitrina { .. } => VERSION_BATTLE_ADORNOS,
         }
     }
 
@@ -715,6 +735,8 @@ impl PaqueteExtra {
                 | ID_BATTLE_GM
                 | ID_BATTLE_COLA
                 | ID_BATTLE_MARCADOR
+                | ID_BATTLE_ADORNO
+                | ID_BATTLE_VITRINA
         )
     }
 
@@ -954,6 +976,32 @@ impl PaqueteExtra {
             PaqueteExtra::BattleMarca { char_index, monedas } => {
                 q.write_integer(*char_index)?;
                 q.write_integer(*monedas)?;
+            }
+            PaqueteExtra::BattleAdorno { char_index, rgb, bandera } => {
+                q.write_integer(*char_index)?;
+                for v in rgb.iter().chain([bandera]) {
+                    q.write_byte(*v)?;
+                }
+            }
+            PaqueteExtra::BattleVitrina { abrir, nombre, cambio_nombre, temporada, articulos } => {
+                q.write_boolean(*abrir)?;
+                q.write_ascii_string(nombre)?;
+                q.write_long(*cambio_nombre)?;
+                let temporada = &temporada[..temporada.len().min(u8::MAX as usize)];
+                q.write_byte(temporada.len() as u8)?;
+                for t in temporada {
+                    q.write_ascii_string(t)?;
+                }
+                let articulos = &articulos[..articulos.len().min(u8::MAX as usize)];
+                q.write_byte(articulos.len() as u8)?;
+                for a in articulos {
+                    q.write_byte(a.tipo)?;
+                    q.write_ascii_string(&a.nombre)?;
+                    q.write_long(a.precio)?;
+                    for v in [a.estado].iter().chain(&a.rgb) {
+                        q.write_byte(*v)?;
+                    }
+                }
             }
             PaqueteExtra::BattleRanking { tabla, periodo, clase, temporada, minimo, filas, propia } => {
                 q.write_byte(*tabla)?;
@@ -1269,6 +1317,28 @@ impl PaqueteExtra {
                 PaqueteExtra::BattleMarcador { modo, fase, segundos, puntos, meta, ronda, propio, ganador, filas }
             }
             ID_BATTLE_MARCA => PaqueteExtra::BattleMarca { char_index: r.integer()?, monedas: r.integer()? },
+            ID_BATTLE_ADORNO => PaqueteExtra::BattleAdorno {
+                char_index: r.integer()?,
+                rgb: [r.byte()?, r.byte()?, r.byte()?],
+                bandera: r.byte()?,
+            },
+            ID_BATTLE_VITRINA => {
+                let (abrir, nombre, cambio_nombre) = (r.boolean()?, r.string()?, r.long()?);
+                let n = r.byte()?;
+                let temporada = (0..n).map(|_| r.string()).collect::<Result<Vec<_>, _>>()?;
+                let n = r.byte()?;
+                let mut articulos = Vec::with_capacity(n as usize);
+                for _ in 0..n {
+                    articulos.push(Articulo {
+                        tipo: r.byte()?,
+                        nombre: r.string()?,
+                        precio: r.long()?,
+                        estado: r.byte()?,
+                        rgb: [r.byte()?, r.byte()?, r.byte()?],
+                    });
+                }
+                PaqueteExtra::BattleVitrina { abrir, nombre, cambio_nombre, temporada, articulos }
+            }
             ID_BATTLE_RANKING => {
                 let (tabla, periodo, clase) = (r.byte()?, r.byte()?, r.byte()?);
                 let (temporada, minimo) = (r.integer()?, r.integer()?);
@@ -1995,7 +2065,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 26);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 28);
     }
 
     #[test]
@@ -2074,6 +2144,37 @@ mod tests {
             assert_eq!(p.version_minima(), VERSION_BATTLE_PARTIDAS);
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_PARTIDAS) };
+    }
+
+    #[test]
+    fn adornos_ida_y_vuelta() {
+        let a = |tipo, nombre: &str, precio, estado, rgb| Articulo { tipo, nombre: nombre.into(), precio, estado, rgb };
+        let vitrina = PaqueteExtra::BattleVitrina {
+            abrir: true,
+            nombre: "Ana".into(),
+            cambio_nombre: 3000,
+            temporada: vec!["Temporada 2".into(), String::new()],
+            articulos: vec![a(0, "Campeón 1v1 T1", 0, 2, [0; 3]), a(1, "Coral", 1500, 0, [255, 140, 120])],
+        };
+        let vacia = PaqueteExtra::BattleVitrina {
+            abrir: false,
+            nombre: String::new(),
+            cambio_nombre: 0,
+            temporada: vec![],
+            articulos: vec![],
+        };
+        let adorno = PaqueteExtra::BattleAdorno { char_index: 513, rgb: [255, 205, 60], bandera: 2 };
+        for (p, id) in [(vitrina, ID_BATTLE_VITRINA), (vacia, ID_BATTLE_VITRINA), (adorno, ID_BATTLE_ADORNO)] {
+            let b = p.bytes();
+            assert_eq!(b[0], id);
+            assert!(PaqueteExtra::es_extra(id) && id >= crate::server::SERVER_PACKET_COUNT);
+            assert_eq!(PaqueteExtra::decode(&mut Reader::new(&b)).unwrap(), Some(p.clone()));
+            for corte in 1..b.len() {
+                assert!(PaqueteExtra::decode(&mut Reader::new(&b[..corte])).is_err(), "cortado en {corte}");
+            }
+            assert_eq!(p.version_minima(), VERSION_BATTLE_ADORNOS);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_ADORNOS) };
     }
 
     #[test]

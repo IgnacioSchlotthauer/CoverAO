@@ -8,6 +8,7 @@
 
 use ao_data::consts::LISTA_CLASES;
 use ao_game::battle::ranking::{interpretar, nombre_clase, nombre_raza, Foto};
+use ao_game::battle::temporada::Premio;
 use ao_protocol::battle::{centesimas, FilaRanking, Periodo, Tabla};
 use serde::Serialize;
 use std::collections::HashMap;
@@ -29,7 +30,7 @@ type Clave = (Tabla, Periodo, u8);
 
 /// Una foto con las tablas que ya se pidieron.
 struct Publicada {
-    foto: Foto,
+    foto: Arc<Foto>,
     generado_unix: i64,
     tablas: Mutex<HashMap<Clave, Arc<Vec<FilaRanking>>>>,
 }
@@ -47,10 +48,37 @@ impl Publicada {
     }
 }
 
+impl From<Arc<Foto>> for Publicada {
+    fn from(foto: Arc<Foto>) -> Self {
+        Self { foto, generado_unix: chrono::Utc::now().timestamp(), tablas: Mutex::default() }
+    }
+}
+
+/// Lo que se le pide a la página.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct Pedido {
+    tabla: Tabla,
+    periodo: Periodo,
+    clase: u8,
+    /// Una temporada que ya terminó (0: la de ahora).
+    pasada: i32,
+}
+
+/// Lo que hay para contestar un [`Pedido`].
+struct Datos {
+    foto: Arc<Foto>,
+    generado_unix: i64,
+    filas: Arc<Vec<FilaRanking>>,
+    /// Números de las temporadas que terminaron.
+    pasadas: Vec<i32>,
+}
+
 /// Estado compartido entre el loop de juego (publica) y el HTTP (lee).
 pub struct Pagina {
     juego: String,
     publicada: Mutex<Option<Arc<Publicada>>>,
+    /// Las de las temporadas que terminaron (D-515).
+    pasadas: Mutex<Vec<Arc<Publicada>>>,
     ultima: Mutex<Option<Instant>>,
     ritmo: Mutex<HashMap<IpAddr, (Instant, u32)>>,
 }
@@ -68,6 +96,9 @@ struct Json {
     minimo_muertes: Option<i32>,
     /// Partidas de la temporada que hacen falta para entrar (sólo en las de Elo).
     minimo_partidas: Option<i32>,
+    /// Los títulos que se dieron (sólo en una temporada que terminó).
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    premios: Vec<Premio>,
     filas: Vec<Fila>,
 }
 
@@ -96,6 +127,7 @@ impl Pagina {
         Arc::new(Self {
             juego: juego.to_string(),
             publicada: Mutex::default(),
+            pasadas: Mutex::default(),
             ultima: Mutex::default(),
             ritmo: Mutex::default(),
         })
@@ -111,10 +143,15 @@ impl Pagina {
         toca
     }
 
-    pub fn publicar(&self, foto: Foto) {
-        let p = Publicada { foto, generado_unix: chrono::Utc::now().timestamp(), tablas: Mutex::default() };
+    pub fn publicar(&self, foto: Foto, pasadas: &[Arc<Foto>]) {
         if let Ok(mut g) = self.publicada.lock() {
-            *g = Some(Arc::new(p));
+            *g = Some(Arc::new(Arc::new(foto).into()));
+        }
+        if let Ok(mut g) = self.pasadas.lock() {
+            // Casi nunca cambian: las que siguen igual conservan sus tablas ya armadas.
+            if g.len() != pasadas.len() || g.iter().zip(pasadas).any(|(a, b)| !Arc::ptr_eq(&a.foto, b)) {
+                *g = pasadas.iter().map(|f| Arc::new(f.clone().into())).collect();
+            }
         }
     }
 
@@ -139,17 +176,44 @@ impl Pagina {
         e.1 <= PEDIDOS
     }
 
-    fn datos(&self, pedido: &str) -> (Clave, i32, i32, i64, Arc<Vec<FilaRanking>>) {
-        let k = interpretar(pedido);
-        let p = self.publicada.lock().ok().and_then(|g| g.clone());
+    /// `que`: tabla, período y clase; `temporada`: el número de una que terminó, o vacío. Lo que no se
+    /// entiende o no hay cae en lo de siempre.
+    pub fn pedido(&self, que: &str, temporada: &str) -> Pedido {
+        let (tabla, mut periodo, clase) = interpretar(que);
+        let n = temporada.trim().parse().unwrap_or(0);
+        let hay = self.pasadas.lock().is_ok_and(|g| g.iter().any(|p| p.foto.temporada == n));
+        let pasada = if hay { n } else { 0 };
+        // De las que terminaron queda sólo la temporada; las monedas son de cada semana.
+        let tabla = if hay && !tabla.periodos().contains(&Periodo::Temporada) { Tabla::Muertes } else { tabla };
+        if hay {
+            periodo = Periodo::Temporada;
+        }
+        Pedido { tabla, periodo, clase, pasada }
+    }
+
+    fn datos(&self, q: Pedido) -> Datos {
+        let pasadas = self.pasadas.lock().map(|g| g.clone()).unwrap_or_default();
+        let p = if q.pasada > 0 {
+            pasadas.iter().find(|p| p.foto.temporada == q.pasada).cloned()
+        } else {
+            self.publicada.lock().ok().and_then(|g| g.clone())
+        };
+        let pasadas = pasadas.iter().map(|p| p.foto.temporada).collect();
         match p {
-            Some(p) => (k, p.foto.temporada, p.foto.minimos.de(k.0), p.generado_unix, p.tabla(k)),
-            None => (k, 0, 0, 0, Arc::default()),
+            Some(p) => Datos {
+                foto: p.foto.clone(),
+                generado_unix: p.generado_unix,
+                filas: p.tabla((q.tabla, q.periodo, q.clase)),
+                pasadas,
+            },
+            None => Datos { foto: Arc::default(), generado_unix: 0, filas: Arc::default(), pasadas },
         }
     }
 
-    pub fn json(&self, pedido: &str) -> Vec<u8> {
-        let ((t, p, clase), temporada, minimo, generado_unix, filas) = self.datos(pedido);
+    pub fn json(&self, q: Pedido) -> Vec<u8> {
+        let Pedido { tabla: t, periodo: p, clase, .. } = q;
+        let Datos { foto, generado_unix, filas, .. } = self.datos(q);
+        let (temporada, minimo) = (foto.temporada, foto.minimos.de(t));
         let filas = filas
             .iter()
             .map(|f| Fila {
@@ -180,31 +244,61 @@ impl Pagina {
             clase: (clase != 0).then(|| nombre_clase(clase)),
             minimo_muertes: (t == Tabla::Kd).then_some(minimo),
             minimo_partidas: t.modo_elo().is_some().then_some(minimo),
+            premios: foto.premios.clone(),
             filas,
         };
         serde_json::to_vec(&j).unwrap_or_else(|_| b"{}".to_vec())
     }
 
     /// La página entera, sin JavaScript: las solapas son enlaces.
-    pub fn html(&self, pedido: &str) -> String {
-        let ((t, p, clase), temporada, minimo, generado, filas) = self.datos(pedido);
+    pub fn html(&self, q: Pedido) -> String {
+        let Pedido { tabla: t, periodo: p, clase, pasada } = q;
+        let Datos { foto, generado_unix: generado, filas, pasadas } = self.datos(q);
+        let minimo = foto.minimos.de(t);
         let juego = escapar(&self.juego);
-        let enlace = |t: Tabla, p: Periodo, c: u8, texto: &str, elegida: bool| {
+        let enlace_a = |t: Tabla, p: Periodo, c: u8, temporada: i32, texto: &str, elegida: bool| {
             let mut href = format!("/ranking?tabla={}&amp;periodo={}", t.clave().to_lowercase(), p.clave().to_lowercase());
+            if temporada > 0 {
+                href.push_str(&format!("&amp;temporada={temporada}"));
+            }
             if c != 0 {
                 href.push_str(&format!("&amp;clase={c}"));
             }
             let marca = if elegida { " aria-current=\"page\"" } else { "" };
             format!("<a href=\"{href}\"{marca}>{}</a>", escapar(texto))
         };
+        let enlace = |t: Tabla, p: Periodo, c: u8, texto: &str, elegida: bool| enlace_a(t, p, c, pasada, texto, elegida);
         let tablas: String = Tabla::TODAS
             .into_iter()
+            .filter(|x| pasada == 0 || x.periodos().contains(&Periodo::Temporada))
             .map(|x| {
                 let q = if x.periodos().contains(&p) { p } else { x.periodos()[0] };
                 enlace(x, q, if x.por_clase() { clase } else { 0 }, x.nombre(), x == t)
             })
             .collect();
-        let periodos: String = t.periodos().iter().map(|x| enlace(t, *x, clase, x.nombre(), *x == p)).collect();
+        let periodos: String = if pasada > 0 {
+            String::new()
+        } else {
+            let e: String = t.periodos().iter().map(|x| enlace(t, *x, clase, x.nombre(), *x == p)).collect();
+            format!("<nav aria-label=\"Período\">{e}</nav>")
+        };
+        let temporadas = if pasadas.is_empty() {
+            String::new()
+        } else {
+            let una = |n: i32, texto: &str| {
+                let x = if t.periodos().contains(&Periodo::Temporada) { t } else { Tabla::Muertes };
+                enlace_a(x, Periodo::Temporada, clase, n, texto, n == pasada)
+            };
+            // La de ahora y las últimas.
+            let e: String = pasadas.iter().rev().take(20).map(|n| una(*n, &format!("Temporada {n}"))).collect();
+            format!("<nav class=\"clases\" aria-label=\"Temporada\">{}{e}</nav>", una(0, "Temporada de ahora"))
+        };
+        let premios = if foto.premios.is_empty() {
+            String::new()
+        } else {
+            let uno = |p: &Premio| format!("<li><b>{}</b> {} <span>({})</span></li>", escapar(&p.titulo), escapar(&p.nombre), escapar(&p.con));
+            format!("<section class=\"premios\"><h2>Títulos de la temporada</h2><ul>{}</ul></section>", foto.premios.iter().map(uno).collect::<String>())
+        };
         let clases = if t.por_clase() {
             let mut v: Vec<(u8, &str)> = (1..=LISTA_CLASES.len() as u8)
                 .filter(|c| ao_data::battle::clave_clase(*c as i32).is_some())
@@ -255,15 +349,27 @@ impl Pagina {
             Tabla::Curacion => " Cuenta la vida que se les cura a otros en la pelea.".to_string(),
             _ => String::new(),
         };
+        let temporada = if pasada > 0 {
+            format!("Temporada {pasada}, del {} al {}", escapar(&foto.desde), escapar(&foto.hasta))
+        } else {
+            format!("Temporada {}", foto.temporada)
+        };
+        let pie = if pasada > 0 {
+            "Así terminó la temporada.".to_string()
+        } else {
+            format!("Actualizado: {hora} (hora del servidor). Se renueva cada minuto. El día cambia a las 6 y la semana, el lunes a esa hora.")
+        };
         PAGINA
             .replace("{juego}", &juego)
-            .replace("{temporada}", &temporada.to_string())
+            .replace("{temporada}", &temporada)
+            .replace("{temporadas}", &temporadas)
             .replace("{tablas}", &tablas)
             .replace("{periodos}", &periodos)
             .replace("{clases}", &clases)
-            .replace("{hora}", &hora)
+            .replace("{pie}", &pie)
             .replace("{nota}", &nota)
-            // La última: lo que trae nombres de jugadores no se vuelve a recorrer.
+            // Al final: lo que trae nombres de jugadores (sólo letras y espacios) no se vuelve a recorrer.
+            .replace("{premios}", &premios)
             .replace("{tabla}", &tabla)
     }
 }
@@ -314,16 +420,24 @@ tbody th{color:#fff3d6}
 .p3 td:first-child{color:#e1965a;font-weight:700}
 .vacia{padding:36px 16px;text-align:center;border:1px solid #6b5327;color:#b9ab8d}
 @media(max-width:640px){.o{display:none}th,td{padding:7px 6px}tbody th{white-space:normal}h1{font-size:26px}}
+.premios{margin-top:22px}
+.premios h2{margin:0 0 6px;font-size:20px;color:#f2cc7a;font-weight:600}
+.premios ul{margin:0;padding:0;list-style:none;columns:2 300px}
+.premios li{padding:3px 0;break-inside:avoid}
+.premios b{color:#fff3d6;font-weight:600}
+.premios span{color:#b9ab8d}
 footer{margin-top:16px;color:#b9ab8d;font-size:14px}
 </style></head>
 <body><main>
 <h1>Ranking del Battle</h1>
-<p class="sub">{juego} · Temporada {temporada}</p>
+<p class="sub">{juego} · {temporada}</p>
+{temporadas}
 <nav aria-label="Tabla">{tablas}</nav>
-<nav aria-label="Período">{periodos}</nav>
+{periodos}
 {clases}
 {tabla}
-<footer>Actualizado: {hora} (hora del servidor). Se renueva cada minuto.{nota} El día cambia a las 6 y la semana, el lunes a esa hora.</footer>
+{premios}
+<footer>{pie}{nota}</footer>
 </main></body></html>
 "#;
 
@@ -352,10 +466,10 @@ mod tests {
     #[test]
     fn sin_foto_todavia() {
         let p = Pagina::new("Juego <1>");
-        let h = p.html("kd mago <script>");
+        let h = p.html(p.pedido("kd mago <script>", "7<script>"));
         assert!(h.contains("Juego &lt;1&gt;") && h.contains("Todavía no hay nadie") && !h.contains("<script"));
         assert!(!h.contains('{') || !h.contains("{tabla}"));
-        let j: serde_json::Value = serde_json::from_slice(&p.json("kd mago")).unwrap();
+        let j: serde_json::Value = serde_json::from_slice(&p.json(p.pedido("kd mago", ""))).unwrap();
         assert_eq!((j["tabla"].as_str(), j["clase"].as_str()), (Some("kd"), Some("Mago")));
     }
 }

@@ -136,6 +136,29 @@ impl World {
         true
     }
 
+    /// D-516: un personaje conectado cambió de nombre. Su lista va con él y en las de los demás
+    /// queda el nombre nuevo.
+    pub(crate) fn amigos_renombrar(&mut self, viejo: &str, nuevo: &str) {
+        let (a, b) = (self.ruta_amigos(viejo), self.ruta_amigos(nuevo));
+        if let Some(l) = self.vinculos.listas.remove(&up(viejo)) {
+            self.vinculos.listas.insert(up(nuevo), l);
+        }
+        if a.is_file() {
+            if let Err(e) = std::fs::rename(&a, &b) {
+                tracing::error!("No se pudo pasar la lista de amigos {}: {e}", a.display());
+            }
+        }
+        let archivos = std::fs::read_dir(self.paths.save("Amigos")).into_iter().flatten().flatten();
+        for p in archivos.map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "txt")) {
+            let Some(de) = p.file_stem().map(|n| n.to_string_lossy().to_string()) else { continue };
+            let mut l = self.amigos_de(&de);
+            if let Some(n) = l.iter_mut().find(|n| n.eq_ignore_ascii_case(viejo)) {
+                *n = nuevo.to_string();
+                self.guardar_amigos(&de, &l);
+            }
+        }
+    }
+
     fn cargar_parejas(&mut self) {
         if self.vinculos.parejas_cargadas {
             return;

@@ -3060,3 +3060,280 @@ fn criaturas_y_resucitar() {
     assert!(!s.w.npcs[ni as usize].flags.npc_active);
     assert_eq!((s.w.users[ua as usize].nro_mascotas, s.w.users[ua as usize].mascotas_index[0]), (0, 0));
 }
+
+// ------------------------------------------------------------------ 4.1 temporadas, 4.2 títulos
+
+type Vitrina = (bool, String, i32, Vec<String>, Vec<(String, u8, i32)>);
+
+/// La última vitrina de títulos que llegó: `(abrir, nombre, precio del nombre, temporada, artículos)`.
+fn vitrina(l: &Leido) -> Option<Vitrina> {
+    l.extra.iter().rev().find_map(|p| match p {
+        PaqueteExtra::BattleVitrina { abrir, nombre, cambio_nombre, temporada, articulos } => Some((
+            *abrir,
+            nombre.clone(),
+            *cambio_nombre,
+            temporada.clone(),
+            articulos.iter().map(|a| (a.nombre.clone(), a.estado, a.precio)).collect(),
+        )),
+        _ => None,
+    })
+}
+
+/// El último color de nombre que le llegó de `ci`.
+fn color(l: &Leido, ci: i16) -> Option<[u8; 3]> {
+    l.extra.iter().rev().find_map(|p| match p {
+        PaqueteExtra::BattleAdorno { char_index, rgb, .. } if *char_index == ci => Some(*rgb),
+        _ => None,
+    })
+}
+
+/// La última etiqueta (nombre y título) que le llegó de `ci`.
+fn etiqueta(l: &Leido, ci: i16) -> Option<&str> {
+    l.p.iter().rev().find_map(|p| match p {
+        ServerPacket::UpdateTagAndStatus { char_index, tag, .. } if *char_index == ci => Some(tag.as_str()),
+        ServerPacket::CharacterCreate { char_index, name, .. } if *char_index == ci => Some(name.as_str()),
+        _ => None,
+    })
+}
+
+/// La temporada termina sola el lunes a las 6: foto, títulos para los mejores, estadísticas de cero,
+/// Elo a mitad de camino; el total, las monedas y el personaje no se tocan.
+#[test]
+fn termina_la_temporada() {
+    let mut s = Srv::nuevo();
+    let hora = s.reloj(12); // lunes al mediodía
+    let desde = s.w.battle_fechas().dia;
+    // Con el reloj ya puesto, un proceso nuevo empieza hoy la temporada 1.
+    s.w.battle.as_mut().unwrap().temporada = ao_game::battle::temporada::Temporada { numero: 1, desde };
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, ub) = s.pj("Betito", class::MAGO);
+    let hoy = s.w.battle_fechas();
+    let pone = |s: &mut Srv, n: &str, mato: i64, elo: i32, jugo: i64| {
+        let j = s.jugador(n);
+        j.registro.sumar(hoy, Dato::Muertes, mato);
+        j.registro.sumar(hoy, Dato::jugadas(Modo::Uno), jugo);
+        j.registro.poner_elo(hoy, Modo::Uno, elo);
+    };
+    pone(&mut s, "Anita", 60, 1600, 12);
+    pone(&mut s, "Betito", 49, 1700, 12);
+    s.w.users[ua as usize].stats.gld = 777;
+    let l = s.comando(ca, "TEMPORADA");
+    assert!(l.dice("Temporada 1: empezó el") && l.dice("termina en 8 semanas, el lunes"), "{l:?}");
+
+    // Un domingo, ocho semanas después, todavía no. El lunes a las 5:59 tampoco; a las 6, sí.
+    hora.store(24 * 55 + 12, Ordering::SeqCst);
+    s.segundos(1);
+    hora.store(24 * 56 + 5, Ordering::SeqCst);
+    s.segundos(1);
+    assert_eq!(s.w.battle_fechas().temporada, 1);
+    assert!(s.comando(ca, "TEMPORADA").dice("termina mañana"));
+    hora.store(24 * 56 + 6, Ordering::SeqCst);
+    s.segundos(1);
+    let l = s.leer(ca);
+    assert!(l.dice("terminó la temporada 1 y empezó la 2"), "{l:?}");
+    assert!(l.dice("Gran verdugo T1, Anita (60 muertes). Campeón 1v1 T1, Betito (Elo 1.700)"), "{l:?}");
+    assert!(l.dice("¡Ganaste Gran verdugo T1, Subcampeón 1v1 T1, Mejor Guerrero T1!"), "{l:?}");
+    let hoy = s.w.battle_fechas();
+    assert_eq!(hoy.temporada, 2);
+    // Las etiquetas y el color de campeón se ven en el momento.
+    let (cia, cib) = (s.w.users[ua as usize].ch.char_index, s.w.users[ub as usize].ch.char_index);
+    assert_eq!((etiqueta(&l, cia), color(&l, cia)), (Some("Anita <Gran verdugo T1>"), Some([255, 205, 60])));
+    assert_eq!((etiqueta(&l, cib), color(&l, cib)), (Some("Betito <Campeón 1v1 T1>"), Some([255, 205, 60])));
+    let a = s.jugador("Anita");
+    assert_eq!(Periodo::TODOS.map(|p| a.registro.de(p, hoy).map_or(-1, |n| n[Dato::Muertes])), [0, 0, 0, 60]);
+    assert_eq!((a.registro.elo(hoy, Modo::Uno), s.oro(ua)), (1550, 777));
+    // Betito no llegó a las 50 muertes: ni verdugo ni mejor mago.
+    assert_eq!(s.jugador("Betito").adornos.titulos, ["Campeón 1v1 T1"]);
+    let l = s.comando(cb, "TEMPORADA");
+    assert!(l.dice("La temporada 1 terminó el") && l.dice("Campeón 1v1 T1: Betito"), "{l:?}");
+    assert_eq!(s.registro("Battle-Temporadas.log").len(), 1);
+
+    // Guardado: la que terminó queda en el personaje, la foto y el número nuevo en sus archivos, y un
+    // proceso nuevo sigue en la temporada 2.
+    let f = vb6compat::ini::ProfileFile::load(&s.save.join("Charfile/ANITA.chr"));
+    assert_eq!((f.get("BATTLE_T1", "Muertes"), f.get("BATTLE_T1", "Elo1v1")), ("60".into(), "1600".into()));
+    assert_eq!((f.get("BATTLE_T2", "Muertes"), f.get("BATTLE_T2", "Elo1v1")), ("0".into(), "1550".into()));
+    let (save, m) = (s.save.clone(), format!("{:?}", s.mundo));
+    let w = ao_server::build_world(&config("battle.toml", &save, &[("mundo", &m)])).unwrap();
+    let b = w.battle.as_ref().unwrap();
+    assert_eq!((b.temporada.numero, b.temporada.desde, b.pasadas.len()), (2, hoy.dia, 1));
+    let t = b.pasadas[0].tabla(Tabla::Muertes, Periodo::Temporada, 0);
+    assert_eq!(puestos(&t), vec![(1, "Anita", 60), (2, "Betito", 49)]);
+    assert_eq!(b.jugadores["ANITA"].adornos.titulo, "Gran verdugo T1");
+    assert!(b.pasadas[0].tabla(Tabla::Muertes, Periodo::Total, 0).is_empty(), "sólo la temporada");
+
+    // La página muestra la que terminó.
+    let p = ao_server::ranking_web::Pagina::new("Juego");
+    p.publicar(b.foto(hoy), &b.pasadas);
+    let h = p.html(p.pedido("1v1", "1"));
+    assert!(h.contains("Temporada 1, del ") && h.contains("Campeón 1v1 T1</b> Betito") && h.contains("1.700"), "{h}");
+    assert!(h.contains("temporada=1") && !h.contains("Se renueva"));
+    let h = p.html(p.pedido("1v1", "9"));
+    assert!(h.contains("· Temporada 2") && h.contains("Se renueva"), "la que no hay cae en la de ahora");
+    let j: serde_json::Value = serde_json::from_slice(&p.json(p.pedido("monedas", "1"))).unwrap();
+    assert_eq!((j["tabla"].as_str(), j["temporada"].as_i64(), j["filas"][0]["nombre"].as_str()), (Some("muertes"), Some(1), Some("Anita")));
+
+    // En la temporada 3 los colores de campeón ya no se ven, y los títulos sí.
+    s.w.users[ub as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    assert!(s.comando(cb, "BATTLE TEMPORADA").dice("Temporada 2: empezó"));
+    assert!(s.comando(cb, "BATTLE TEMPORADA CERRAR").dice("escribí /BATTLE TEMPORADA CERRAR 2"));
+    assert!(s.comando(cb, "BATTLE TEMPORADA CERRAR 1").dice("escribí /BATTLE TEMPORADA CERRAR 2"));
+    let l = s.comando(cb, "BATTLE TEMPORADA CERRAR 2");
+    assert!(l.dice("Terminó la temporada 2, con 0 premios. Empezó la 3."), "{l:?}");
+    assert_eq!((etiqueta(&l, cia), color(&l, cia)), (Some("Anita <Gran verdugo T1>"), Some([0; 3])));
+
+    // Si después se le descubre una trampa, pierde lo de esa temporada, también en la foto.
+    let l = s.comando(cb, "BATTLE RESETSTATS Anita 1");
+    assert_eq!(etiqueta(&l, cia), Some("Anita"), "{l:?}");
+    assert!(s.jugador("Anita").adornos.titulos.is_empty());
+    let b = s.w.battle.as_ref().unwrap();
+    assert_eq!(puestos(&b.pasadas[0].tabla(Tabla::Muertes, Periodo::Temporada, 0)), vec![(1, "Betito", 49)]);
+    assert!(b.pasadas[0].premios.iter().all(|p| p.nombre == "Betito"));
+}
+
+/// Si el proceso se corta en medio del cierre (personajes escritos, número no), al arrancar se cierra
+/// otra vez y queda igual que si no se hubiera cortado.
+#[test]
+fn el_cierre_se_puede_repetir() {
+    let mut s = Srv::nuevo();
+    let (c, ui) = s.pj("Anita", class::GUERRERO);
+    let hoy = s.w.battle_fechas();
+    s.jugador("Anita").registro.sumar(hoy, Dato::Muertes, 80);
+    s.jugador("Anita").registro.poner_elo(hoy, Modo::Dos, 1400);
+    s.w.users[ui as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    s.jugador("Anita").ficha.staff = false;
+    let estado = std::fs::read(s.save.join("Battle/Estado.dat")).unwrap();
+    s.w.users[ui as usize].flags.privilegios = 0;
+    s.salir(c);
+    let cerrar = |w: &mut World| {
+        let t = w.battle.as_ref().unwrap().temporada;
+        let fin = t.fin(8);
+        w.clock = Box::new(move || vb6compat::time::VbDateTime::from_unix(fin as i64 * 86_400 + 7 * 3600, 0));
+        w.battle_segundo();
+    };
+    cerrar(&mut s.w);
+    let chr = s.save.join("Charfile/ANITA.chr");
+    let una = std::fs::read(&chr).unwrap();
+    std::fs::write(s.save.join("Battle/Estado.dat"), estado).unwrap();
+    let (save, m) = (s.save.clone(), format!("{:?}", s.mundo));
+    let mut w = ao_server::build_world(&config("battle.toml", &save, &[("mundo", &m)])).unwrap();
+    assert_eq!(w.battle.as_ref().unwrap().temporada.numero, 1);
+    cerrar(&mut w);
+    let b = w.battle.as_ref().unwrap();
+    assert_eq!((b.temporada.numero, b.pasadas.len()), (2, 1));
+    let leer = |b: &[u8]| vb6compat::encoding::decode_text_file(b);
+    assert_eq!(leer(&std::fs::read(&chr).unwrap()), leer(&una));
+    assert_eq!(b.jugadores["ANITA"].adornos.titulos, ["Gran verdugo T1", "Mejor Guerrero T1"]);
+}
+
+/// Títulos y colores que se compran, y ponerse y sacarse los que uno tiene.
+#[test]
+fn titulos_y_colores() {
+    use ao_protocol::battle::articulo::*;
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, _) = s.pj("Betito", class::MAGO);
+    let cia = s.w.users[ua as usize].ch.char_index;
+    let v = vitrina(&s.hablar(ca, 9012)).unwrap();
+    assert_eq!((v.0, v.1.as_str(), v.2), (true, "Anita", 3000));
+    assert!(v.3[0].starts_with("Temporada 1: empezó el"), "{v:?}");
+    assert_eq!((v.4.len(), &v.4[0], &v.4[4]), (9, &("Verdugo".into(), EN_VENTA, 500), &("Celeste".into(), EN_VENTA, 1500)));
+    assert!(s.comando(ca, "TITULOS COMPRAR TITULO Verdugo").dice("sale 500 y tenés 0"));
+    s.w.users[ua as usize].stats.gld = 2300;
+    assert!(s.comando(ca, "TITULOS COMPRAR TITULO Rey").dice("no está a la venta"));
+    assert!(s.comando(ca, "TITULO Verdugo").dice("No tenés ese título"));
+    let l = s.comando(ca, "TITULOS COMPRAR TITULO cazador de cabezas");
+    assert!(l.dice("Compraste el título Cazador de cabezas por 2.000 monedas"), "{l:?}");
+    assert_eq!(vitrina(&l).unwrap().4[0], ("Cazador de cabezas".into(), PUESTO, 2000));
+    assert_eq!((s.oro(ua), s.jugador("Anita").total(Dato::Gastadas)), (300, 2000));
+    assert!(s.comando(ca, "TITULOS COMPRAR TITULO Cazador de cabezas").dice("Ya lo tenés"));
+    s.w.users[ua as usize].stats.gld = 1500;
+    s.comando(ca, "TITULOS COMPRAR COLOR celeste");
+    // El que está al lado lo ve; el que llega después, también; y se guarda.
+    s.comando(ca, "TITULO nada");
+    let l = {
+        let _ = s.leer(cb);
+        s.w.data(ca, &{
+            let mut q = ByteQueue::with_capacity(usize::MAX);
+            PaqueteExtraCliente::Comando { texto: "TITULO cazador de cabezas".into() }.encode(&mut q).unwrap();
+            q.as_slice().to_vec()
+        });
+        s.leer(cb)
+    };
+    assert_eq!((etiqueta(&l, cia), color(&l, cia)), (Some("Anita <Cazador de cabezas>"), Some([120, 200, 255])));
+    let (cc, _) = s.pj("Carlita", class::MAGO);
+    s.segundos(1);
+    let c = s.w.users[s.ui(cc) as usize].pos;
+    s.w.warp_user_char(s.ui(cc), c.map, s.w.users[ua as usize].pos.x + 1, s.w.users[ua as usize].pos.y + 1, false).unwrap();
+    let l = s.leer(cc);
+    assert_eq!((etiqueta(&l, cia), color(&l, cia)), (Some("Anita <Cazador de cabezas>"), Some([120, 200, 255])), "{l:?}");
+    let l = s.comando(ca, "COLOR NADA");
+    assert_eq!((l.dice("Te sacaste el color."), color(&l, cia)), (true, Some([0; 3])));
+    s.salir(ca);
+    assert_eq!(s.guardado("Anita", "Titulo")[3], "Cazador de cabezas");
+    assert_eq!((s.guardado("Anita", "Colores")[3].as_str(), s.guardado("Anita", "Color")[3].as_str()), ("Celeste", ""));
+    assert_eq!(s.registro("Battle-Monedas.log").len(), 2);
+}
+
+/// Cambiar el nombre: se va todo con él (archivo, cuenta, ranking, amigos) y no se puede tomar uno
+/// ajeno, ni en una pelea.
+#[test]
+fn cambiar_el_nombre() {
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, _) = s.pj("Betito", class::MAGO);
+    s.cuenta("otra", "clave");
+    s.pj_del_mundo("Zoe", "otra");
+    let hoy = s.w.battle_fechas();
+    s.jugador("Anita").registro.sumar(hoy, Dato::Muertes, 7);
+    std::fs::create_dir_all(s.save.join("Amigos")).unwrap();
+    std::fs::write(s.save.join("Amigos/ANITA.txt"), "Carlita\r\n").unwrap();
+    std::fs::write(s.save.join("Amigos/CARLITA.txt"), "Beto\r\nAnita\r\n").unwrap();
+    for (n, dice) in [
+        ("", "Sale 3.000 monedas"),
+        ("anita", "Ya te llamás así"),
+        ("Ani7a", "sólo letras"),
+        ("Ñandu", "sólo letras"),
+        ("Un Nombre Larguisimo Mas", "hasta 20"),
+        ("betito", "Ya existe un personaje"),
+        ("Zoe", "personaje del Mundo de otra cuenta"),
+        ("Reina Ana", "No te alcanzan las monedas: sale 3.000 y tenés 0"),
+    ] {
+        let l = s.comando(ca, &format!("CAMBIARNOMBRE {n}"));
+        assert!(l.dice(dice), "{n:?}: {l:?}");
+    }
+    s.w.users[ua as usize].stats.gld = 3100;
+    s.al_coliseo(ca);
+    assert!(s.comando(ca, "CAMBIARNOMBRE Reina Ana").dice("se cambia en la base"));
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    s.comando(ca, "BASE");
+    s.comando(ca, "COLA 1V1");
+    assert!(s.comando(ca, "CAMBIARNOMBRE Reina Ana").dice("sin estar en una cola"));
+    s.comando(ca, "COLA SALIR");
+    let cia = s.w.users[ua as usize].ch.char_index;
+    let l = s.comando(ca, "CAMBIARNOMBRE Reina Ana");
+    assert!(l.dice("ahora te llamás Reina Ana") && l.dice("Anita ahora se llama Reina Ana"), "{l:?}");
+    assert_eq!((etiqueta(&l, cia), vitrina(&l).unwrap().1.as_str(), s.oro(ua)), (Some("Reina Ana"), "Reina Ana", 100));
+    let b = s.w.battle.as_ref().unwrap();
+    assert!(!b.jugadores.contains_key("ANITA"));
+    assert_eq!(puestos(&b.tabla(hoy, Tabla::Muertes, Periodo::Total, 0)), vec![(1, "Reina Ana", 7)]);
+    assert!(!s.save.join("Charfile/ANITA.chr").exists());
+    let leer = |p: &str| std::fs::read_to_string(s.save.join(p)).unwrap_or_default();
+    assert_eq!((leer("Amigos/REINA ANA.txt").trim(), leer("Amigos/CARLITA.txt").trim()), ("Carlita", "Beto\r\nReina Ana"));
+    assert!(s.registro("Battle-Nombres.log")[0].ends_with("Anita ahora se llama Reina Ana (3000 monedas)"));
+    // Sale y entra con el nombre nuevo; el viejo lo puede usar otro.
+    s.salir(ca);
+    assert_eq!(s.guardado("Reina Ana", "Muertes")[3], "7");
+    let c = s.cliente("10.0.0.1");
+    let l = s.entrar_cuenta(c, "ctaanita", "clave");
+    assert_eq!(l.personajes(), ["Reina Ana"]);
+    let l = s.enviar(c, &ClientPacket::LoginExistingChar { user_name: "Reina Ana".into(), cuenta: "ctaanita".into() });
+    assert!(l.p.contains(&ServerPacket::Logged), "{l:?}");
+    s.salir(cb);
+    s.cuenta("nueva", "clave");
+    let c = s.cliente("10.0.0.2");
+    s.entrar_cuenta(c, "nueva", "clave");
+    let l = s.crear(c, "Anita", "nueva", class::MAGO, race::HUMANO, 1);
+    assert!(l.p.contains(&ServerPacket::Logged), "{l:?}");
+    assert_eq!(s.jugador("Anita").total(Dato::Muertes), 0);
+}

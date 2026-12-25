@@ -243,6 +243,7 @@ impl World {
             tracing::error!("Colas del battle: {e}");
         }
         self.battle_partidas_segundo();
+        self.battle_temporada_segundo();
         for ui in 1..=self.last_user {
             let u = &self.users[ui as usize];
             if !u.flags.user_logged || u.counters.pena > 0 {

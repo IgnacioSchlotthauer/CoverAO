@@ -662,11 +662,10 @@ impl World {
     /// `RefreshCharStatus` (Modulo_UsUaRiOs.bas:201). Sin `On Error`.
     pub fn refresh_char_status(&mut self, ui: i16) -> VbResult<()> {
         let mut klan = String::new();
-        if self.users[ui as usize].guild_index > 0 {
-            klan = format!(
-                " <{}>",
-                self.guild_name(self.users[ui as usize].guild_index)
-            );
+        // D-516: en el battle, el título.
+        let etiqueta = self.etiqueta(ui);
+        if self.users[ui as usize].guild_index > 0 || !etiqueta.is_empty() {
+            klan = format!(" <{etiqueta}>");
         }
         let es_criminal = self.criminal(ui);
         let (show, name, ci) = {

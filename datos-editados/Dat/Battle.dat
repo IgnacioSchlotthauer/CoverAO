@@ -34,7 +34,7 @@ L9=* No hay comercio entre jugadores, clanes, misiones, oficios, monturas ni fam
 ' Dónde se aparece y los NPCs que se ponen al arrancar (número-x-y; definidos más abajo).
 X=72
 Y=71
-NumNpcs=11
+NumNpcs=12
 Npc1=9008-69-62
 Npc2=9001-67-63
 Npc3=9002-67-68
@@ -46,6 +46,7 @@ Npc8=9007-78-73
 Npc9=9009-78-77
 Npc10=9010-75-62
 Npc11=9011-72-62
+Npc12=9012-75-77
 
 [COLISEO]
 ' Segundos sin recibir daño al aparecer (se corta al atacar) y de fantasma antes de volver a la base.
@@ -219,9 +220,33 @@ AusenteSeg=180
 DenunciasPorHora=3
 
 [TEMPORADA]
-' Subir el número empieza una temporada nueva: las estadísticas y las tablas de la temporada
-' arrancan de cero (las anteriores quedan guardadas en cada personaje).
-Numero=1
+' Cada temporada dura estas semanas y termina sola un lunes a la hora de reinicio (D-515): se guarda
+' una foto de las tablas en Battle/temporadas/, se dan los títulos y las estadísticas de la temporada
+' arrancan de cero. Los personajes, el equipo y las monedas quedan, y el Elo pasa a la mitad de camino
+' hacia el inicial. Un GM la cierra antes con /BATTLE TEMPORADA CERRAR.
+Semanas=8
+' Muertes de la temporada que hacen falta para los títulos de "más muertes" y de mejor de su clase.
+MinimoMuertes=50
+
+[TITULOS]
+' Los que se compran en la base (D-516): Tn=título,monedas. Se ven debajo del nombre. Los de las
+' temporadas no se venden.
+T1=Verdugo,500
+T2=Implacable,800
+T3=Inquebrantable,1200
+T4=Cazador de cabezas,2000
+
+[COLORES]
+' Color del nombre: Cn=color,rojo-verde-azul,monedas. Campeon es el de los tres primeros de cada tabla
+' con premio, sólo durante la temporada siguiente.
+C1=Celeste,120-200-255,1500
+C2=Esmeralda,90-225-160,1500
+C3=Violeta,190-140-255,1500
+C4=Coral,255-140-120,1500
+C5=Rosa,255-150-215,1500
+Campeon=255-205-60
+' Cambiar el nombre del personaje.
+CambioNombre=3000
 
 [RANKING]
 ' Cuántos se ven de cada tabla (hasta 50) y las muertes que hacen falta en el período para la de K/D.
@@ -789,3 +814,15 @@ Movement=1
 Attackable=0
 Hostile=0
 TipoBattle=6
+
+[NPC9012]
+Name=Heraldo
+Desc=Los títulos de las temporadas se ganan peleando; otros se compran. Hacé doble clic y te muestro los tuyos, los colores para el nombre y cómo cambiártelo.
+NpcType=0
+Body=94
+Head=12
+Heading=3
+Movement=1
+Attackable=0
+Hostile=0
+TipoBattle=7

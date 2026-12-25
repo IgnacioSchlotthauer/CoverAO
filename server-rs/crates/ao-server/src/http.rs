@@ -322,13 +322,14 @@ impl Http {
                 .con_tiempo(responder_tipo(s, 429, "Too Many Requests", tipo, extra, txt, cab.cerrar))
                 .await;
         }
-        // Sólo se miran estas tres claves y cada una elige entre valores fijos: nada de lo que
+        // Sólo se miran estas cuatro claves y cada una elige entre valores fijos: nada de lo que
         // viene en el pedido vuelve en la respuesta.
-        let pedido = ["tabla", "periodo", "clase"].map(|k| parametro(&cab.query, k).unwrap_or_default()).join(" ");
+        let de = |k: &str| parametro(&cab.query, k).unwrap_or_default();
+        let pedido = pagina.pedido(&["tabla", "periodo", "clase"].map(de).join(" "), &de("temporada"));
         let (tipo, cuerpo) = if cab.ruta == "/ranking.json" {
-            ("application/json; charset=utf-8", pagina.json(&pedido))
+            ("application/json; charset=utf-8", pagina.json(pedido))
         } else {
-            ("text/html; charset=utf-8", pagina.html(&pedido).into_bytes())
+            ("text/html; charset=utf-8", pagina.html(pedido).into_bytes())
         };
         let extra = "Cache-Control: public, max-age=30\r\nReferrer-Policy: no-referrer\r\nX-Content-Type-Options: nosniff\r\nX-Frame-Options: DENY\r\nContent-Security-Policy: default-src 'none'; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'\r\n";
         let cuerpo = if cab.metodo == "HEAD" { Vec::new() } else { cuerpo };

@@ -196,12 +196,18 @@ impl App {
                         .then(|| (get_time() + ms as f64 / 1000.0, paralizado_ms == 0));
                 }
             }
+            ao_protocol::PaqueteExtra::BattleAdorno { char_index, rgb, bandera } => {
+                if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
+                    (p.adorno, p.bandera) = (crate::titulos::color_de(rgb), bandera);
+                }
+            }
             p @ (ao_protocol::PaqueteExtra::ModoBattle
             | ao_protocol::PaqueteExtra::BattleBarra { .. }
             | ao_protocol::PaqueteExtra::BattleAviso { .. }) => self.battle.recibir(p, get_time()),
             p @ ao_protocol::PaqueteExtra::BattleRanking { .. } => self.recibir_ranking(p),
             p @ ao_protocol::PaqueteExtra::BattleCola { .. } => self.recibir_cola(p),
             p @ ao_protocol::PaqueteExtra::BattleMarcador { .. } => self.recibir_marcador(p),
+            p @ ao_protocol::PaqueteExtra::BattleVitrina { .. } => self.recibir_vitrina(p),
             ao_protocol::PaqueteExtra::BattleGm { tema, titulo, filas } => {
                 self.recibir_gm_battle(crate::gm_battle::Datos { tema, titulo, filas })
             }
@@ -649,6 +655,7 @@ impl App {
                     p.criminal = criminal;
                     p.privilegios = privileges;
                     p.color_nombre = None;
+                    (p.adorno, p.bandera) = (None, 0);
                     p.invisible = false;
                     p.particulas.clear();
                 }

@@ -46,6 +46,7 @@ mod perfil;
 mod quests;
 mod partidas;
 mod ranking;
+mod titulos;
 mod recursos;
 mod red;
 mod reescalar;
