@@ -410,6 +410,10 @@ pub fn efecto(
             Some(h) => partes.push(format!("Enseña el hechizo {h}")),
             None => partes.push("Enseña un hechizo".into()),
         },
+        OT_LIBROS if o.tecnica_caza > 0 => partes.push(format!(
+            "Enseña a cazar: {} % más de daño contra criaturas",
+            o.tecnica_caza as i32 * 2
+        )),
         OT_MINERALES => partes.push("Se funde en lingotes".into()),
         OT_BARCOS => partes.push("Sirve para navegar".into()),
         OT_MONTURAS => partes.push("Sirve para montar".into()),

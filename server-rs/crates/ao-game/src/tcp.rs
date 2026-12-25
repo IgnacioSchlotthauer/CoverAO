@@ -176,6 +176,7 @@ pub fn user_to_charfile(u: &User) -> CharFile {
         montura_slot: u.invent.montura_slot,
         anillo_eqp_slot: u.invent.anillo_eqp_slot,
         anillo_bonus: Some(u.invent.anillo_bonus),
+        tecnica_caza: u.stats.tecnica_caza,
         hechizos: u.stats.user_hechizos,
         nro_mascotas: u.nro_mascotas,
         mascotas_type: u.mascotas_type,
@@ -345,6 +346,7 @@ impl World {
         s.elv = c.elv;
         s.usuarios_matados = c.usuarios_matados;
         s.npcs_muertos = c.npcs_muertos;
+        s.tecnica_caza = c.tecnica_caza;
         if c.pertenece != 0 {
             u.flags.privilegios |= player_type::ROYAL_COUNCIL;
         }
@@ -1876,6 +1878,7 @@ impl World {
         s.exp = 0.0;
         s.def = 0;
         s.npcs_muertos = 0;
+        s.tecnica_caza = 0;
         s.usuarios_matados = 0;
         s.skill_pts = 0;
         s.gld = 0;

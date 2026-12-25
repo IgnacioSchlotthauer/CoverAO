@@ -601,6 +601,9 @@ pub struct Compat {
     /// va a tener nunca.
     #[serde(default = "yes")]
     pub avisar_hechizo_sin_mana: bool,
+    /// D-511 y D-512: daño por clase sólo contra criaturas y manuales de caza.
+    #[serde(default = "yes")]
+    pub caza_por_clase: bool,
     /// D-503: el hechizo o la flecha van al que está en la baldosa del clic y no a uno mismo ni
     /// al fantasma que esté justo debajo.
     #[serde(default = "yes")]
@@ -802,6 +805,7 @@ impl Default for Compat {
             nudillos_paralizan: true,
             nudillos_guardados: true,
             avisar_hechizo_sin_mana: true,
+            caza_por_clase: true,
             clic_al_blanco: true,
             efectos_anillos: true,
             posiciones_validas: true,

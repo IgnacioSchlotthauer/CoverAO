@@ -129,6 +129,7 @@ mod_oro_hasta_maxoro = true
 nudillos_paralizan = true
 nudillos_guardados = true
 avisar_hechizo_sin_mana = true
+caza_por_clase = true
 clic_al_blanco = true
 efectos_anillos = true
 posiciones_validas = true

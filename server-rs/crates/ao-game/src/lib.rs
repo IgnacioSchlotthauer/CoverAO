@@ -13,6 +13,7 @@ pub mod ayuda;
 pub mod buscados;
 pub mod banco;
 pub mod battle;
+pub mod caza;
 pub mod centinela;
 pub mod ciudades;
 pub mod clan;

@@ -723,24 +723,24 @@ magia (Mago, Nigromante, Druida) rinden acá menos que en manos de una persona.
 
 ## Horas de caza sin parar
 
-Con la curva de `Dat/Niveles.dat` y `MultiplicadorExperiencia=10` (D-506). Antes, con la curva del VB6 y × 200,
-de 1 a 50 eran entre 1,7 y 7,1 horas.
+Con la curva de `Dat/Niveles.dat` (P-118), el daño por clase contra criaturas (`[MODDAÑOCRIATURAS]`, D-511) y, en las
+clases sin magia, los manuales de caza de su nivel (D-512). Antes de D-511 el total a 50 iba de 105 horas (Asesino)
+a 351 (Ladrón).
 
 | Clase | 1 a 20 | 20 a 30 | 30 a 40 | 40 a 50 | Total a 50 | 50 a 60 |
 |---|---|---|---|---|---|---|
-| Mago | 6.1 | 13.7 | 24.8 | 37.3 | **81.8** | 49.6 |
-| Clerigo | 4.4 | 8.8 | 16.0 | 21.8 | **51.0** | 27.9 |
-| Guerrero | 4.7 | 8.9 | 14.2 | 23.2 | **51.0** | 32.9 |
-| Asesino | 3.9 | 7.4 | 9.7 | 15.2 | **36.3** | 19.6 |
-| Ladron | 9.6 | 23.4 | 31.7 | 72.9 | **137.6** | 143.2 |
-| Bardo | 4.1 | 8.9 | 13.3 | 21.3 | **47.6** | 24.6 |
-| Druida | 6.2 | 14.0 | 23.9 | 39.0 | **83.2** | 51.0 |
-| Gladiador | 5.1 | 7.4 | 12.0 | 17.6 | **42.0** | 18.0 |
-| Paladin | 3.5 | 6.8 | 10.3 | 17.1 | **37.7** | 22.1 |
-| Cazador | 3.5 | 7.0 | 10.0 | 16.2 | **36.8** | 21.5 |
-| Mercenario | 5.6 | 12.2 | 19.1 | 35.7 | **72.7** | 43.5 |
-| Nigromante | 6.1 | 13.4 | 24.3 | 36.4 | **80.2** | 44.5 |
+| Mago | 22.5 | 31.0 | 38.7 | 49.0 | **141.1** | 54.1 |
+| Clerigo | 20.3 | 25.0 | 38.5 | 51.8 | **135.6** | 58.3 |
+| Guerrero | 24.7 | 29.8 | 37.2 | 49.7 | **141.4** | 44.0 |
+| Asesino | 25.4 | 28.7 | 34.5 | 49.5 | **138.2** | 47.6 |
+| Ladron | 27.3 | 38.0 | 35.1 | 47.1 | **147.5** | 41.3 |
+| Bardo | 20.7 | 27.8 | 36.5 | 51.1 | **136.0** | 56.1 |
+| Druida | 23.0 | 32.3 | 38.5 | 48.9 | **142.7** | 58.2 |
+| Gladiador | 33.8 | 28.4 | 33.6 | 43.3 | **139.1** | 35.5 |
+| Paladin | 20.5 | 26.7 | 37.4 | 50.1 | **134.8** | 48.7 |
+| Cazador | 19.5 | 27.2 | 37.7 | 48.4 | **132.8** | 42.2 |
+| Mercenario | 25.5 | 33.3 | 38.7 | 51.6 | **149.1** | 43.1 |
+| Nigromante | 23.1 | 31.8 | 42.7 | 48.7 | **146.3** | 56.6 |
 
 Sin contar caminar, comprar ni descansar: en el juego real es bastante más. Las cuentas del oro están en
-[PLAN-PROGRESION-LENTA.md](PLAN-PROGRESION-LENTA.md). El Ladrón tarda el triple que el del medio: gana poca
-experiencia por hora en todos los niveles.
+[PLAN-PROGRESION-LENTA.md](PLAN-PROGRESION-LENTA.md). Las tablas por nivel de más arriba son de antes de D-511.

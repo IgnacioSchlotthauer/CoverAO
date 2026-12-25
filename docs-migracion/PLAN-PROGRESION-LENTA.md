@@ -504,21 +504,26 @@ Subir `MultiplicadorExperiencia` sin tocar el oro deja menos oro por nivel: conv
 
 Caza sin parar (3 s entre criaturas, sin caminar, comprar ni morir): jugando se tarda bastante más.
 
-| Clase | Horas de 1 a 20 | Horas de 1 a 50 | Oro que gana | Equipo de tienda | Hechizos | Pociones | Materiales del Sacro |
+| Clase | Horas de 1 a 20 | Horas de 1 a 50 | Oro que gana | Equipo de tienda | Hechizos o manuales | Pociones | Materiales del Sacro |
 |---|---|---|---|---|---|---|---|
-| Clérigo | 22 | 145 | 134,2 M | 1,0 M | 29,6 M | 11,2 M | 6,6 M |
-| Mago | 29 | 227 | 130,6 M | 0,5 M | 43,4 M | 25,2 M | 25,0 M |
-| Guerrero | 26 | 145 | 130,7 M | 1,1 M | 0,0 M | 0,0 M | 9,2 M |
-| Asesino | 23 | 108 | 137,4 M | 1,0 M | 15,4 M | 3,1 M | 16,7 M |
-| Ladrón | 55 | 385 | 121,2 M | 0,8 M | 0,0 M | 0,8 M | 17,3 M |
-| Bardo | 23 | 134 | 138,6 M | 0,6 M | 26,0 M | 10,2 M | 21,7 M |
-| Druida | 30 | 229 | 120,6 M | 0,5 M | 32,0 M | 26,0 M | 16,9 M |
-| Gladiador | 22 | 119 | 141,0 M | 1,1 M | 0,0 M | 0,1 M | 9,5 M |
-| Paladín | 17 | 108 | 132,4 M | 1,1 M | 17,8 M | 4,0 M | 9,2 M |
-| Cazador | 18 | 107 | 135,3 M | 0,9 M | 0,0 M | 16,6 M | 6,5 M |
-| Mercenario | 36 | 215 | 123,5 M | 1,1 M | 0,0 M | 0,0 M | 9,0 M |
-| Nigromante | 30 | 222 | 146,2 M | 0,8 M | 35,0 M | 26,5 M | 17,1 M |
+| Clérigo | 20 | 136 | 135,8 M | 1,0 M | 29,6 M | 11,6 M | 6,6 M |
+| Mago | 23 | 141 | 127,9 M | 0,5 M | 43,4 M | 14,3 M | 25,0 M |
+| Guerrero | 25 | 141 | 140,1 M | 1,1 M | 31,1 M | 0,2 M | 9,2 M |
+| Asesino | 25 | 138 | 133,7 M | 1,0 M | 15,4 M | 4,3 M | 16,7 M |
+| Ladrón | 27 | 148 | 124,3 M | 0,8 M | 31,1 M | 0,3 M | 17,3 M |
+| Bardo | 21 | 136 | 102,1 M | 0,6 M | 26,0 M | 11,8 M | 21,7 M |
+| Druida | 23 | 143 | 130,4 M | 0,5 M | 32,0 M | 14,1 M | 16,9 M |
+| Gladiador | 34 | 139 | 138,2 M | 1,1 M | 31,1 M | 0,1 M | 9,5 M |
+| Paladín | 21 | 135 | 125,8 M | 1,1 M | 17,8 M | 6,3 M | 9,2 M |
+| Cazador | 20 | 133 | 138,6 M | 0,9 M | 31,1 M | 21,3 M | 6,5 M |
+| Mercenario | 26 | 149 | 144,4 M | 1,1 M | 31,1 M | 0,2 M | 9,0 M |
+| Nigromante | 23 | 146 | 125,4 M | 0,8 M | 35,0 M | 17,5 M | 17,1 M |
 
-Los que no usan hechizos juntan bastante más oro del que gastan en la tienda. No se subieron los precios
-del equipo porque la tienda tiene que costar menos que el Sacro del mismo nivel (regla 3): ese resto
-paga el Sacro, las monturas y lo que piden los artesanos.
+**Todas las clases tardan parecido** (D-511): entre 133 y 149 horas. Antes iban de 105 (Asesino) a 385
+(Ladrón). Se logra con `[MODDAÑOCRIATURAS]` de `Balance.dat`, un multiplicador por clase que vale sólo contra
+criaturas: entre jugadores no cambia nada. Se edita desde el editor de datos (Balance, "Daño contra
+criaturas").
+
+**Manuales de caza** (D-512): a las clases que no usan magia les sobraba casi todo el oro. Ahora tienen diez
+manuales, uno cada 5 niveles, que son para ellas lo que los pergaminos para las mágicas. Los vende el Maestro
+de Caza en las casas de magia de Orac, Suramei, Banderbill y Rinkel.

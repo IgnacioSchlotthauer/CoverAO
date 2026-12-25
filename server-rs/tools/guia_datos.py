@@ -702,6 +702,12 @@ def accesorios(c):
             if ranura(i) == 'Accesorio' and clase_puede(i, c) and not excluido(i)]
 
 
+def manuales(c):
+    """Manuales de caza (D-512) de las clases de combate sin magia, en orden."""
+    return [i for i in sorted(OBJ, key=lambda i: g(i, 'TECNICACAZA'))
+            if g(i, 'TECNICACAZA') > 0 and clase_puede(i, c)]
+
+
 def trofeos(c):
     """Equipo que sólo dan las criaturas (Escudo Legendario, Espada de Aire…) y la clase puede usar (D-507)."""
     rol = ROL_ARMA.get(c)
@@ -1120,6 +1126,11 @@ def _hitos_clase(c, prog, hz_c):
     for i in accesorios(c) + trofeos(c):
         if i in TIRAN and nivel_min(i) > 0:
             add(nivel_min(i), f'{nombre(i)}: lo tiran {tiran_txt(i)}')
+    for i in manuales(c):
+        ciudades = sorted({x for n in VENDE.get(i, ()) for x in ciudades_de_npc(n)})
+        precio = f"{g(i, 'VALOR'):,}".replace(',', '.')
+        add(nivel_min(i), f"{nombre(i)}: +{2 * g(i, 'TECNICACAZA')} % de daño a criaturas en total. "
+                          f"{precio} de oro, lo vende el Maestro de Caza en {', '.join(ciudades)}")
     L100 = next((L for L in range(1, 51) if skill_tope(L) >= 100), None)
     if L100:
         add(L100, 'Skills hasta 100')

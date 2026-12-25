@@ -641,6 +641,10 @@ impl Srv {
         self.vaciar(ui);
         let cat = self.cat.clone();
         let mut eq = Equipo::default();
+        // D-512: los manuales de caza de su nivel (sólo cuentan contra criaturas).
+        if self.w.users[ui as usize].stats.max_man == 0 {
+            self.w.users[ui as usize].stats.tecnica_caza = (nivel / 5).min(10);
+        }
         // Hechizos: los pergaminos de daño que se venden, con `UseItem` (todos no: con el libro
         // lleno, el 36.º da error 9 en `AgregarHechizo` y patea, como en el VB6).
         if self.w.users[ui as usize].stats.max_man > 0 {

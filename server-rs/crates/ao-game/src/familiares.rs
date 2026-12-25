@@ -543,13 +543,14 @@ pub fn golpe_extra(tipo: i16, nivel: u8) -> i32 {
         .sum()
 }
 
-/// Experiencia para pasar del nivel `nivel` al siguiente (0 en el máximo).
+/// Experiencia para pasar del nivel `nivel` al siguiente (0 en el máximo). D-513: era
+/// `20 * n * n`, de cuando se subía mucho más rápido; llegaba al 50 en unas 15 horas de pelea.
 pub fn exp_siguiente(nivel: u8) -> i32 {
     if nivel >= NIVEL_MAX {
         0
     } else {
         let n = nivel.max(1) as i32;
-        20 * n * n
+        100 * n * n
     }
 }
 
@@ -1608,9 +1609,12 @@ impl World {
         }
     }
 
-    /// Suma experiencia y sube de nivel.
+    /// Suma experiencia y sube de nivel. D-513: no pasa del nivel de su dueño; ahí junta la
+    /// experiencia de un nivel y sube con el próximo golpe después de que suba el dueño.
     pub fn familiar_sumar_exp(&mut self, ui: i16, cant: i32) {
         let mut subio = false;
+        let mut lleno = false;
+        let tope = self.users[ui as usize].stats.elv.clamp(1, NIVEL_MAX);
         let nivel_antes = self.users[ui as usize].familiar.nivel;
         {
             let f = &mut self.users[ui as usize].familiar;
@@ -1618,14 +1622,21 @@ impl World {
                 return;
             }
             f.exp = f.exp.saturating_add(cant.max(0));
-            while f.nivel < NIVEL_MAX && f.exp >= exp_siguiente(f.nivel) {
+            while f.nivel < tope && f.exp >= exp_siguiente(f.nivel) {
                 f.exp -= exp_siguiente(f.nivel);
                 f.nivel += 1;
                 subio = true;
             }
             if f.nivel >= NIVEL_MAX {
                 f.exp = 0;
+            } else if f.nivel >= tope && f.exp >= exp_siguiente(f.nivel) {
+                lleno = f.exp - cant.max(0) < exp_siguiente(f.nivel);
+                f.exp = exp_siguiente(f.nivel);
             }
+        }
+        if lleno {
+            let n = self.users[ui as usize].familiar.nombre.clone();
+            self.msg_familiar(ui, &format!("{n} no puede pasar tu nivel: va a subir cuando subas vos."));
         }
         if !subio {
             return;
@@ -2232,7 +2243,7 @@ mod tests {
             assert!(s.max_hp > prev && s.max_hit >= s.min_hit);
             prev = s.max_hp;
         }
-        assert_eq!(exp_siguiente(1), 20);
+        assert_eq!(exp_siguiente(1), 100);
         assert_eq!(exp_siguiente(NIVEL_MAX), 0);
         assert!(nombre_valido("Chispa") && !nombre_valido("") && !nombre_valido("x1") && !nombre_valido(&"a".repeat(21)));
         assert_eq!(tipos_de_clase(class::MAGO)[0], NPC_ELEMENTAL_FUEGO);

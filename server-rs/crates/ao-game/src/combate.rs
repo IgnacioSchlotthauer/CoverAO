@@ -347,6 +347,8 @@ impl World {
                 d = dano_contra_familia(d, mult);
             }
         }
+        // D-511 y D-512: ajuste de la clase y manuales de caza, sólo contra criaturas.
+        d = crate::caza::dano_por_factor(d, self.factor_contra_criatura(ui, ni));
         // D-251: anillo `AumentaGolpe` contra NPC (V0.9 `CalcularDaño`).
         // D-509: y el que suma contra todos.
         Ok(d + self.golpe_magico_vs_npc(ui, ni) + self.suma_del_anillo(ui, ao_data::objs::efecto_magico::GOLPE))

@@ -28,6 +28,10 @@ pub struct ModClase {
     pub vel_golpe: f64,
     pub vel_hechizo: f64,
     pub vel_flechas: f64,
+    /// D-511 (no está en el VB6): multiplica el daño de la clase (golpes, flechas y hechizos)
+    /// sólo contra criaturas (`MODDAÑOCRIATURAS`); 0 (sin la clave) = 1. Entre jugadores no
+    /// cuenta: empareja lo que tarda cada clase en subir de nivel sin tocar el PvP.
+    pub dano_criaturas: f64,
 }
 
 /// `ModRaza` (Declares.bas:901): todos `Single`.
@@ -91,6 +95,7 @@ pub fn load_balance_from(p: &ProfileFile, b: &mut Balance) -> VbResult<()> {
         m.vel_golpe = d("MODVELGOLPE", clase);
         m.vel_hechizo = d("MODVELHECHIZO", clase);
         m.vel_flechas = d("MODVELFLECHAS", clase);
+        m.dano_criaturas = d("MODDAÑOCRIATURAS", clase);
     }
     for (i, raza) in LISTA_RAZAS.iter().enumerate() {
         let m = &mut b.mod_raza[i];

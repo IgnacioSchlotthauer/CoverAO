@@ -147,6 +147,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         nudillos_paralizan: cfg.compat.nudillos_paralizan,
         nudillos_guardados: cfg.compat.nudillos_guardados,
         avisar_hechizo_sin_mana: cfg.compat.avisar_hechizo_sin_mana,
+        caza_por_clase: cfg.compat.caza_por_clase,
         clic_al_blanco: cfg.compat.clic_al_blanco,
         efectos_anillos: cfg.compat.efectos_anillos,
         posiciones_validas: cfg.compat.posiciones_validas,

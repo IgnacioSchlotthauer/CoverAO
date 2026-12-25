@@ -85,10 +85,14 @@ def armar():
     open(p, 'w', encoding='cp1252', newline='').write('\r\n'.join(ls) + '\r\n')
 
 
-if __name__ == '__main__':
-    if sys.argv[1] == 'pedir':
-        pedir([int(x) for x in sys.argv[2:]] or [21])
-    elif sys.argv[1] == 'muestra':
-        muestra(sys.argv[2])
+def principal(args):
+    if args[0] == 'pedir':
+        pedir([int(x) for x in args[1:]] or [21])
+    elif args[0] == 'muestra':
+        muestra(args[1])
     else:
         armar()
+
+
+if __name__ == '__main__':
+    principal(sys.argv[1:])

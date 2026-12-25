@@ -203,6 +203,7 @@ impl Srv {
         let ui = self.w.sock_slots[&c2];
         assert!(self.w.users[ui as usize].flags.user_logged, "no entró {nombre}");
         let u = &mut self.w.users[ui as usize];
+        u.stats.elv = 50; // D-513: el familiar no pasa del nivel del dueño
         u.stats.min_hp = u.stats.max_hp;
         u.stats.min_man = u.stats.max_man;
         self.drain(c2);
@@ -477,7 +478,7 @@ fn sube_de_nivel_hasta_550_de_vida() {
     s.llevar(ui, p);
     let ni = s.invocar(ui);
     let hp1 = s.w.npcs[ni as usize].stats.max_hp;
-    s.w.familiar_sumar_exp(ui, 20);
+    s.w.familiar_sumar_exp(ui, 100);
     assert_eq!(s.w.users[ui as usize].familiar.nivel, 2);
     assert!(s.w.npcs[ni as usize].stats.max_hp > hp1, "el NPC no mejoró");
     assert!(dice(&s.drain(c), "subió al nivel 2"));
@@ -488,6 +489,29 @@ fn sube_de_nivel_hasta_550_de_vida() {
     assert_eq!(s.w.info_familiar(ui).max_hp, VIDA_NIVEL_MAX);
 }
 
+/// D-513: el familiar no pasa del nivel de su dueño; junta un nivel de experiencia y sube con el
+/// primer golpe después de que sube el dueño.
+#[test]
+fn no_pasa_del_nivel_del_duenio() {
+    let mut s = Srv::nuevo(COMPAT);
+    let (c, ui) = s.pj(1, "Alumno", class::MAGO);
+    s.w.users[ui as usize].stats.elv = 3;
+    s.w.familiar_sumar_exp(ui, 1_000_000);
+    let f = |s: &Srv| (s.w.users[ui as usize].familiar.nivel, s.w.users[ui as usize].familiar.exp);
+    assert_eq!(f(&s), (3, ao_game::familiares::exp_siguiente(3)));
+    assert!(dice(&s.drain(c), "no puede pasar tu nivel"));
+    s.w.familiar_sumar_exp(ui, 50);
+    assert_eq!(f(&s).0, 3);
+    assert!(!dice(&s.drain(c), "no puede pasar tu nivel"), "avisa una sola vez");
+    s.w.users[ui as usize].stats.elv = 4;
+    s.w.familiar_sumar_exp(ui, 10);
+    assert_eq!(f(&s), (4, 10));
+    // Uno que ya tenía más nivel que su dueño (de antes) lo conserva.
+    s.w.users[ui as usize].familiar.nivel = 20;
+    s.w.familiar_sumar_exp(ui, 1_000_000);
+    assert_eq!(f(&s).0, 20);
+}
+
 #[test]
 fn se_guarda_en_el_charfile_y_se_retira_al_salir() {
     let mut s = Srv::nuevo(COMPAT);
@@ -496,7 +520,7 @@ fn se_guarda_en_el_charfile_y_se_retira_al_salir() {
     s.llevar(ui, p);
     let ni = s.invocar(ui);
     s.w.familiar_comando(ui, "NOMBRE Chispa");
-    s.w.familiar_sumar_exp(ui, 20 + 80 + 7);
+    s.w.familiar_sumar_exp(ui, 100 + 400 + 7);
     assert_eq!(s.w.users[ui as usize].familiar.nivel, 3);
     s.w.npcs[ni as usize].stats.min_hp = 9;
     s.drain(c);
@@ -687,16 +711,16 @@ fn las_habilidades_se_aprenden_al_subir_de_nivel() {
     s.drain(c);
     // Cada 3 niveles mejora: del 2 al 3, más potencia.
     s.w.users[ui as usize].familiar.nivel = 2;
-    s.w.familiar_sumar_exp(ui, 20 * 2 * 2);
+    s.w.familiar_sumar_exp(ui, 100 * 2 * 2);
     assert_eq!(s.w.users[ui as usize].familiar.nivel, 3);
     let m = s.drain(c);
     assert!(dice(&m, "mejoró: Proyectil mágico: 115% de potencia"), "{m:?}");
     // Del 4 al 5 no hay mejora.
-    s.w.familiar_sumar_exp(ui, 20 * 3 * 3);
+    s.w.familiar_sumar_exp(ui, 100 * 3 * 3);
     assert!(!dice(&s.drain(c), "mejoró"));
     // En el 15 aprende a curar.
     s.w.users[ui as usize].familiar.nivel = 14;
-    s.w.familiar_sumar_exp(ui, 20 * 14 * 14);
+    s.w.familiar_sumar_exp(ui, 100 * 14 * 14);
     assert_eq!(s.w.users[ui as usize].familiar.nivel, 15);
     assert!(dice(&s.drain(c), "aprendió: Curar heridas graves"));
     let i = s.w.info_familiar(ui);
@@ -1067,10 +1091,10 @@ fn cada_familiar_sube_de_nivel_por_su_cuenta() {
     let todos = progresos(&s, ui);
     assert_eq!(todos.len(), tipos_de_clase(class::MAGO).len());
     assert!(todos.iter().all(|x| x.1 == 1 && x.3 > 0 && !x.4), "{todos:?}");
-    // El fuego pelea y sube al 5 (20+80+180+320 = 600).
+    // El fuego pelea y sube al 5 (100+400+900+1600 = 3000).
     let ni = s.invocar(ui);
     assert_eq!(s.w.npcs[ni as usize].numero, NPC_ELEMENTAL_FUEGO);
-    s.w.familiar_dano_hecho(ni, 600 + 11);
+    s.w.familiar_dano_hecho(ni, 3000 + 11);
     assert_eq!((s.w.users[ui as usize].familiar.nivel, s.w.users[ui as usize].familiar.exp), (5, 11));
     let antes = progresos(&s, ui);
     assert!(antes.iter().filter(|x| x.0 != NPC_ELEMENTAL_FUEGO).all(|x| x.1 == 1 && x.2 == 0), "los otros no suben: {antes:?}");
@@ -1090,7 +1114,7 @@ fn cada_familiar_sube_de_nivel_por_su_cuenta() {
     let st1 = ao_game::familiares::stats_nivel(&s.w.base_familiar(NPC_ELY), 1);
     assert_eq!((s.w.npcs[ely as usize].numero, s.w.npcs[ely as usize].stats.max_hp, s.w.npcs[ely as usize].stats.min_hp), (NPC_ELY, st1.max_hp, st1.max_hp));
     // Su experiencia es sólo de ella.
-    s.w.familiar_dano_hecho(ely, 20 + 3);
+    s.w.familiar_dano_hecho(ely, 100 + 3);
     let ahora = progresos(&s, ui);
     let de = |v: &[(i16, u8, i32, i32, bool, String)], t: i16| v.iter().find(|x| x.0 == t).unwrap().clone();
     assert_eq!((de(&ahora, NPC_ELY).1, de(&ahora, NPC_ELY).2), (2, 3));
@@ -1149,15 +1173,15 @@ fn cada_familiar_se_guarda_al_salir_y_entrar() {
     s.llevar(ui, p);
     // Fuego en el 4 con nombre, Ely en el 3 incapacitada, agua en el 2 herida.
     s.w.familiar_comando(ui, "NOMBRE Chispa");
-    s.w.familiar_sumar_exp(ui, 20 + 80 + 180 + 5);
+    s.w.familiar_sumar_exp(ui, 100 + 400 + 900 + 5);
     s.w.familiar_comando(ui, "ELEGIR ely");
-    s.w.familiar_sumar_exp(ui, 20 + 80 + 9);
+    s.w.familiar_sumar_exp(ui, 100 + 400 + 9);
     s.w.users[ui as usize].familiar.muerto = true;
     s.w.users[ui as usize].familiar.min_hp = 0;
     s.avanzar(ao_game::familiares::ESPERA_CAMBIO_MS as u32);
     s.w.familiar_comando(ui, "ELEGIR agua");
     s.w.familiar_comando(ui, "NOMBRE Ola");
-    s.w.familiar_sumar_exp(ui, 20 + 1);
+    s.w.familiar_sumar_exp(ui, 100 + 1);
     s.w.users[ui as usize].familiar.min_hp = 2;
     let antes = progresos(&s, ui);
     assert_eq!(antes.iter().map(|x| x.1).collect::<Vec<_>>().iter().sum::<u8>(), 4 + 3 + 2 + 1 + 1);
@@ -1223,7 +1247,7 @@ fn el_panel_lista_los_familiares_propios() {
     let (c, ui) = s.pj(1, "Listador", class::CLERIGO);
     s.w.users[ui as usize].cliente_nuevo = true;
     s.w.users[ui as usize].cliente_nuevo_version = ao_protocol::VERSION_CLIENTE_NUEVO;
-    s.w.familiar_sumar_exp(ui, 20);
+    s.w.familiar_sumar_exp(ui, 100);
     s.w.familiar_comando(ui, "");
     let e = s.extras(c);
     let Some(PaqueteExtra::FamiliaresPropios { seleccionado, familiares }) = e.iter().find(|x| matches!(x, PaqueteExtra::FamiliaresPropios { .. })) else { panic!("{e:?}") };

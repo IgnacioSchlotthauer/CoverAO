@@ -1132,6 +1132,7 @@ const MODS: &[(&str, &str, &str)] = &[
     ("MODVELGOLPE", "Velocidad de golpe", "El tiempo entre golpes se divide por esto: 1.025 = 2,5 % más rápido."),
     ("MODVELHECHIZO", "Velocidad de hechizos", "El tiempo entre hechizos se divide por esto: 1.025 = 2,5 % más rápido."),
     ("MODVELFLECHAS", "Velocidad de flechas", "El tiempo entre flechas se divide por esto: 1.025 = 2,5 % más rápido."),
+    ("MODDAÑOCRIATURAS", "Daño contra criaturas", "Multiplica el daño de golpes, flechas y hechizos sólo contra criaturas (entre jugadores no cuenta). Sirve para que todas las clases tarden parecido en subir de nivel. Vacío = 1."),
     ("MODVIDA", "Vida por nivel", "Vida promedio que gana al subir de nivel (con constitución 21; cada punto menos resta 0,5)."),
 ];
 

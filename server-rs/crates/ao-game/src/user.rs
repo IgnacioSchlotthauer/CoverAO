@@ -201,6 +201,8 @@ pub struct UserStats {
     pub criminales_matados: i32,
     pub npcs_muertos: i16,
     pub skill_pts: i16,
+    /// D-512: técnica de caza aprendida (0 a 10).
+    pub tecnica_caza: u8,
 }
 
 impl Default for UserStats {
@@ -232,6 +234,7 @@ impl Default for UserStats {
             criminales_matados: 0,
             npcs_muertos: 0,
             skill_pts: 0,
+            tecnica_caza: 0,
         }
     }
 }

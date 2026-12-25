@@ -392,6 +392,11 @@ pub static OBJ: &[Campo] = &[
         0.0,
         5.0,
     ),
+    rango(
+        c("TecnicaCaza", "Manual de caza", O_MAGIA, Byte, "Libros (tipo 12): número de la técnica de caza que enseña, 1 a 10 (D-512). Cada una pide la anterior y suma 2 % de daño contra criaturas."),
+        0.0,
+        10.0,
+    ),
     c("HechizoIndex", "Hechizo que enseña", O_MAGIA, Hechizo, "Pergaminos: número de hechizo que aprendés al usarlo."),
     c("AnilloPower", "Poder de anillo", O_MAGIA, Entero, "Los hechizos que piden anillo (NeedAnillo). Ojo: el servidor sólo lo lee en objetos de tipo 3 (armadura)."),
     c("Refuerzo", "Refuerzo (penetración)", O_COMBATE, Byte, "Armas: se resta de la defensa del otro jugador al pegarle (sólo contra jugadores)."),

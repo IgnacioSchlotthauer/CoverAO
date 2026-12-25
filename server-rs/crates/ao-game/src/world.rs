@@ -483,6 +483,9 @@ pub struct GameOptions {
     /// D-502: un pergamino cuyo hechizo pide más maná del que el personaje va a tener nunca no
     /// se aprende, y al comprarlo primero se avisa.
     pub avisar_hechizo_sin_mana: bool,
+    /// D-511 y D-512: daño por clase sólo contra criaturas (`[MODDAÑOCRIATURAS]`) y manuales de
+    /// caza de las clases sin magia.
+    pub caza_por_clase: bool,
     /// D-503: apuntando a los pies de un enemigo, el hechizo o la flecha no se van contra uno
     /// mismo ni contra el fantasma que esté parado justo debajo.
     pub clic_al_blanco: bool,
@@ -666,6 +669,7 @@ impl Default for GameOptions {
             nudillos_paralizan: false,
             nudillos_guardados: false,
             avisar_hechizo_sin_mana: false,
+            caza_por_clase: false,
             clic_al_blanco: false,
             efectos_anillos: false,
             posiciones_validas: false,

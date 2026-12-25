@@ -494,6 +494,42 @@ ObjVendido6=440-1
 ObjVendido5=436-1
 ObjVendido4=432-1
 
+[NPC31]
+Name=Maestro de Caza
+Desc=Enseño a cazar a guerreros, ladrones, gladiadores, cazadores y mercenarios. Un manual cada cinco niveles, y en orden.
+Head=9
+Body=58
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=12
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=10
+'Manual del Rastreador
+Obj1=2012-100
+'Manual del Batidor
+Obj2=2013-100
+'Manual del Trampero
+Obj3=2014-100
+'Manual del Montero
+Obj4=2015-100
+'Manual del Acechador
+Obj5=2016-100
+'Manual del Perseguidor
+Obj6=2017-100
+'Manual del Exterminador
+Obj7=2018-100
+'Manual del Veterano
+Obj8=2019-100
+'Manual del Maestro Cazador
+Obj9=2020-100
+'Manual de la Leyenda
+Obj10=2021-100
+Domable=0
+
 [NPC34]
 Name=Propiedades Ullathorpe
 Desc=Compramos y vendemos las mejores propiedades de la gloriosa Ullathorpe.
@@ -7529,8 +7565,8 @@ Movement=3
 Alineacion=2
 Hostile=1
 Attackable=1
-GiveEXP=25000
-GiveGLD=65000
+GiveEXP=92000
+GiveGLD=40000
 afectaparalisis=1
 MinHP=28000
 MaxHP=28000

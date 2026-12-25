@@ -120,6 +120,7 @@ usar_sin_expulsar = true         # usar objetos más rápido que el intervalo se
 mod_oro_hasta_maxoro = true      # /MOD ORO acepta hasta 90 millones (MAXORO) en vez de menos de 5 millones (D-416)
 nudillos_paralizan = true        # el golpe con nudillos puede paralizar (jugadores y NPCs); el Bardo con más probabilidad (D-411)
 efectos_anillos = true           # regeneración, maná, veneno, fuego, parálisis, sombras, inhibición y experto de los anillos y orbes (D-505)
+caza_por_clase = true            # daño de cada clase sólo contra criaturas ([MODDAÑOCRIATURAS] de Balance.dat) y manuales de caza (D-511, D-512)
 clic_al_blanco = true            # hechizos y flechas van al que está en la baldosa del clic, no a uno mismo ni al fantasma de abajo (D-503)
 avisar_hechizo_sin_mana = true   # un pergamino que pide más maná del que el personaje va a tener nunca no se aprende, y al comprarlo se avisa (D-502)
 nudillos_guardados = true        # los nudillos puestos siguen puestos al volver a entrar (D-501)

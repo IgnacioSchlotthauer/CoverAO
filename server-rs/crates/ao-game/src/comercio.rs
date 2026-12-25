@@ -293,7 +293,8 @@ impl World {
                 }
                 // D-502: el primer intento de comprar un pergamino inalcanzable sólo avisa.
                 if self.users[ui as usize].flags.aviso_pergamino != objeto.obj_index {
-                    if let Some(m) = self.pergamino_inalcanzable(ui, objeto.obj_index) {
+                    let aviso = self.pergamino_inalcanzable(ui, objeto.obj_index);
+                    if let Some(m) = aviso.or_else(|| self.manual_no_sirve(ui, objeto.obj_index)) {
                         self.users[ui as usize].flags.aviso_pergamino = objeto.obj_index;
                         self.write_console_msg(1, ui, &format!("{m} Si es para otro, compralo de nuevo."), font::INFO);
                         return Ok(());

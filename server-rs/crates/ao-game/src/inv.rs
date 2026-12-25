@@ -1721,6 +1721,13 @@ impl World {
                     );
                 }
             }
+            ot::OT_LIBROS => {
+                if muerto {
+                    self.write_console_msg(1, ui, MUERTO, font::INFO);
+                    return Ok(());
+                }
+                self.usar_manual(ui, slot, oi)?;
+            }
             ot::OT_MINERALES => {
                 if muerto {
                     self.write_console_msg(1, ui, MUERTO, font::INFO);

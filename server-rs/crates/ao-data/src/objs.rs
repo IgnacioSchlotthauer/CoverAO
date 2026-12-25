@@ -159,6 +159,9 @@ pub struct ObjData {
     pub que_skill: u8,
     /// D-251: `QueAtributo`: el atributo (1 Fuerza .. 5 Constitución) de `EfectoMagico=2`.
     pub que_atributo: u8,
+    /// D-512: `TecnicaCaza=n` (1 a 10): manual que enseña la técnica de caza `n` (ver
+    /// `ao-game/src/caza.rs`). 0 = no es un manual. El VB6 no la lee.
+    pub tecnica_caza: u8,
     pub dano_magico: i16,
     pub refuerzo: u8,
     pub log: u8,
@@ -499,6 +502,7 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     o.cuanto_aumento = vi(&g("CuantoAumento")).unwrap_or(0);
     o.que_skill = vb(&g("QueSkill")).unwrap_or(0);
     o.que_atributo = vb(&g("QueAtributo")).unwrap_or(0);
+    o.tecnica_caza = vb(&g("TecnicaCaza")).unwrap_or(0);
     o.sk_carpinteria = vi(&g("SkCarpinteria"))?;
     o.dano_magico = vi(&g("CuantoAumenta"))?;
     if o.sk_carpinteria > 0 {

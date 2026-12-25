@@ -6560,3 +6560,39 @@ batalla_por_equipos, ausentes_vetados_y_clientes_viejos, dormido_en_la_cola, cri
 - El ranking suma Elo de 1 contra 1, de 2 contra 2 y batallas ganadas; la guía, la página "Partidas"; el panel de
   `/MOD`, "Días sin arenas".
 - Para ver las ventanas sin servidor: órdenes de demostración `cola ESTADO` y `marcador MODO FASE`.
+
+## D-511 — Daño por clase sólo contra criaturas (`[compat] caza_por_clase`, P-120)
+
+"La velocidad de nivel tiene que ser en cantidad de experiencia igual en todas las razas y clases" (25/12). La
+experiencia por nivel ya era la misma, pero cazar no costaba lo mismo: de 1 a 50 un Asesino tardaba 105 horas y un
+Ladrón 351 (`clases_contra_criaturas`).
+
+- `Balance.dat [MODDAÑOCRIATURAS]`, por clase (vacío = 1): multiplica golpes, flechas y hechizos contra criaturas.
+  Se aplica antes de la defensa. No cuenta contra jugadores ni contra las mascotas, invocaciones y familiares de otro.
+- Valores: Ladrón 2,4; Mago y Druida 1,7; Nigromante 1,65; Mercenario 1,3; Clérigo 1,2; Bardo 1,1; Guerrero 1;
+  Paladín 0,9; Asesino y Gladiador 0,85; Cazador 0,8. Todas quedan entre 133 y 149 horas.
+- No se tocó `MODDAÑOARMAS` ni los hechizos porque cambiarían las peleas entre jugadores.
+
+## D-512 — Manuales de caza para las clases sin magia (P-121)
+
+A Guerrero, Ladrón, Gladiador, Cazador y Mercenario les sobraban más de 100 millones de oro hasta el 50.
+
+- Diez libros (`OBJ2012` a `2021`, `ObjType=12`, clave nueva `TecnicaCaza=1..10`), uno cada 5 niveles, de 15.000 a
+  9.000.000 de oro (31,1 millones en total). Cada uno pide el anterior y suma 2 % de daño contra criaturas (20 % con
+  todos). Se usan una vez y se gastan; el que no sirve no se gasta, y al comprarlo primero se avisa.
+- Se guarda en `[Caza] Tecnica` del charfile. El VB6 no lee esa sección.
+- `NPC31` Maestro de Caza en los mapas 20, 59, 180 y 184. Íconos 17719 a 17728 (`graficos_nuevos/manuales.py`).
+
+## D-513 — Las mascotas suben al ritmo del dueño (P-122)
+
+Con la curva lenta un familiar llegaba al 50 en unas 15 horas de pelea, cuando su dueño iba por el 15. Ahora pide
+cinco veces más experiencia (`100 * nivel²` por nivel) y no pasa del nivel de su dueño: junta un nivel y sube cuando
+sube él. Los que ya tenían más nivel lo conservan.
+
+## D-514 — Hechicero de Fuego (P-123)
+
+`NPC512` daba 25.000 de experiencia y 65.000 de oro; los otros tres hechiceros, con la misma vida y golpe, 92.000 y
+40.000. Queda igual que ellos.
+
+Pruebas: `punta_a_punta::{los_manuales_de_caza_se_aprenden_en_orden, el_dano_por_clase_es_solo_contra_criaturas,
+la_tecnica_de_caza_se_guarda}`, `familiares::no_pasa_del_nivel_del_duenio`.

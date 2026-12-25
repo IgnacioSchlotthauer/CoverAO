@@ -1294,3 +1294,99 @@ fn el_anillo_no_hace_ladron_a_cualquiera() {
     assert!(paraliza("", class::LADRON) > 20);
     assert!(paraliza("efectos_anillos = false\n", class::GUERRERO) > 20);
 }
+
+// ------------------------------------------------------------------ caza (D-511, D-512)
+
+const MANUAL_1: i16 = 2012;
+const MAESTRO_DE_CAZA: i16 = 31;
+
+/// Los diez manuales: en orden, cada uno para su nivel, sólo las clases de combate sin magia, y
+/// los vende el Maestro de Caza de las cuatro ciudades con tiendas de hechizos por clase.
+#[test]
+fn los_manuales_de_caza_se_aprenden_en_orden() {
+    use ao_data::consts::class;
+    let mut s = Srv::nuevo("");
+    let ui = s.ui;
+    s.w.users[ui as usize].clase = class::GUERRERO as i32;
+    s.w.users[ui as usize].stats.elv = 9;
+    for n in 0..10i16 {
+        let o = s.w.obj(MANUAL_1 + n).unwrap();
+        assert_eq!((o.tecnica_caza as i16, o.min_elv as i16), (n + 1, 5 * (n + 1)), "{}", o.name);
+    }
+    s.dar(&[(MANUAL_1 + 1, 1), (MANUAL_1, 2)]);
+    // Nivel 9: el segundo es de nivel 10.
+    let v = s.usar(1);
+    assert!(mensajes(&v).iter().any(|m| m.contains("nivel 10")), "{:?}", mensajes(&v));
+    s.w.users[ui as usize].stats.elv = 10;
+    // Falta el primero.
+    let v = s.usar(1);
+    assert!(mensajes(&v).iter().any(|m| m.contains("Primero tenés que aprender el Manual del Rastreador")), "{:?}", mensajes(&v));
+    assert_eq!((s.u().stats.tecnica_caza, s.cantidad(MANUAL_1 + 1)), (0, 1));
+    let v = s.usar(2);
+    assert!(mensajes(&v).iter().any(|m| m.contains("2 % más de daño")), "{:?}", mensajes(&v));
+    assert_eq!((s.u().stats.tecnica_caza, s.cantidad(MANUAL_1)), (1, 1));
+    // El que ya sabe no se gasta.
+    let v = s.usar(2);
+    assert!(mensajes(&v).iter().any(|m| m.contains("Ya aprendiste")), "{:?}", mensajes(&v));
+    assert_eq!(s.cantidad(MANUAL_1), 1);
+    s.usar(1);
+    assert_eq!((s.u().stats.tecnica_caza, s.cantidad(MANUAL_1 + 1)), (2, 0));
+    // Las clases que no los usan.
+    for c in 1..=18i32 {
+        s.w.users[ui as usize].clase = c;
+        let puede = [class::GUERRERO, class::LADRON, class::GLADIADOR, class::CAZADOR, class::MERCENARIO].contains(&(c as u8));
+        assert_eq!(s.w.manual_no_sirve(ui, MANUAL_1 + 2).is_none(), puede, "clase {c}");
+    }
+    let mut mapas: Vec<i16> = s.w.npcs[1..=s.w.last_npc as usize]
+        .iter()
+        .filter(|n| n.flags.npc_active && n.numero == MAESTRO_DE_CAZA)
+        .map(|n| {
+            let v: Vec<i16> = n.invent.object.iter().map(|o| o.obj_index).filter(|&o| o > 0).collect();
+            assert_eq!(v, (MANUAL_1..MANUAL_1 + 10).collect::<Vec<_>>());
+            n.pos.map
+        })
+        .collect();
+    mapas.sort();
+    assert_eq!(mapas, [20, 59, 180, 184]);
+}
+
+/// El ajuste de la clase y los manuales valen contra criaturas y no contra jugadores ni contra
+/// las mascotas de otro; se guardan en `[Caza]` del charfile.
+#[test]
+fn el_dano_por_clase_es_solo_contra_criaturas() {
+    use ao_data::consts::class;
+    let mut s = Srv::nuevo("");
+    let ui = s.ui;
+    s.w.users[ui as usize].clase = class::LADRON as i32;
+    s.w.users[ui as usize].stats.elv = 50;
+    s.w.users[ui as usize].stats.min_hit = 100;
+    s.w.users[ui as usize].stats.max_hit = 100;
+    let ni = (1..=s.w.last_npc).find(|&i| s.w.npcs[i as usize].flags.npc_active && s.w.npcs[i as usize].hostile == 1).unwrap();
+    let base = s.w.data.balance.mod_clase(class::LADRON).dano_criaturas;
+    assert!(base > 1.5, "el Ladrón es el que más ajuste necesita: {base}");
+    assert_eq!(s.w.factor_contra_criatura(ui, ni), base);
+    s.w.users[ui as usize].stats.tecnica_caza = 10;
+    assert!((s.w.factor_contra_criatura(ui, ni) - base * 1.2).abs() < 1e-9);
+    assert_eq!(s.w.factor_contra_criatura(ui, 0), 1.0);
+    let prom = |s: &mut Srv, ni: i16| (0..2000).map(|_| s.w.calcular_dano(ui, ni).unwrap() as f64).sum::<f64>() / 2000.0;
+    let (criatura, jugador) = (prom(&mut s, ni), prom(&mut s, 0));
+    assert!((criatura / jugador / (base * 1.2) - 1.0).abs() < 0.05, "{criatura} {jugador}");
+    let duenio = s.w.npcs[ni as usize].maestro_user;
+    s.w.npcs[ni as usize].maestro_user = 2;
+    assert_eq!(s.w.factor_contra_criatura(ui, ni), 1.0);
+    s.w.npcs[ni as usize].maestro_user = duenio;
+    s.w.opts.caza_por_clase = false;
+    assert_eq!(s.w.factor_contra_criatura(ui, ni), 1.0);
+}
+
+#[test]
+fn la_tecnica_de_caza_se_guarda() {
+    use ao_data::charfile::{CharFile, SaveExtra};
+    let mut f = vb6compat::ini::ProfileFile::parse("");
+    let mut c = CharFile { clase: 3, elv: 20, tecnica_caza: 4, ..Default::default() };
+    c.save_to(&mut f, false, &SaveExtra::default());
+    assert_eq!(f.get_opt("Caza", "Tecnica").as_deref(), Some("4"));
+    c.tecnica_caza = 0;
+    c.save_to(&mut f, true, &SaveExtra::default());
+    assert_eq!(f.get_opt("Caza", "Tecnica"), None);
+}

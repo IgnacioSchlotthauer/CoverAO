@@ -211,6 +211,8 @@ pub struct CharFile {
     /// D-505: `[Equipo] AnilloBonus`: lo que el anillo puesto ya sumó a las skills o atributos
     /// guardados (`efecto-cuál-cuánto`). `None` si el archivo no lo tiene.
     pub anillo_bonus: Option<(u8, u8, u8)>,
+    /// D-512: `[Caza] Tecnica`: último manual de caza aprendido (0 a 10). El VB6 no la lee.
+    pub tecnica_caza: u8,
     /// D-439: casillas 26..=43 de `Invent.Object` (`objs_nuevos[i]` es la casilla `26 + i`): las
     /// 26..=36 del inventario 6×6 se guardan como `Obj26..Obj36` de `[Inventory]` y las ranuras
     /// de equipo 37..=43 en `[Equipo]` ([`CLAVES_EQUIPO`]). El VB6 lee sólo `Obj1..Obj25` y no
@@ -292,6 +294,7 @@ impl Default for CharFile {
             montura_slot: 0,
             anillo_eqp_slot: 0,
             anillo_bonus: None,
+            tecnica_caza: 0,
             objs_nuevos: [InvSlot::default(); (INVENTARIO_SLOTS_TOTAL - MAX_INVENTORY_SLOTS) as usize],
             hechizos: [0; MAXUSERHECHIZOS as usize],
             nro_mascotas: 0,
@@ -570,6 +573,7 @@ impl CharFile {
             let n = |i| vi(&read_field(i, &ln, 45)).unwrap_or(0).clamp(0, 255) as u8;
             (n(1), n(2), n(3))
         });
+        self.tecnica_caza = f.get_value_opt("Caza", "Tecnica").and_then(|v| vi(&v).ok()).unwrap_or(0).clamp(0, 255) as u8;
         for o in self.objs_nuevos.iter_mut() {
             if o.obj_index <= 0 || o.amount <= 0 {
                 *o = InvSlot::default();
@@ -604,6 +608,8 @@ impl CharFile {
         }
         let bonus = self.anillo_bonus.filter(|b| b.0 > 0).map(|(e, q, n)| format!("{e}-{q}-{n}"));
         f.set("Equipo", "AnilloBonus", bonus.as_deref());
+        let tecnica = (self.tecnica_caza > 0).then(|| self.tecnica_caza.to_string());
+        f.set("Caza", "Tecnica", tecnica.as_deref());
     }
 
     /// `SaveUser` sobre un archivo en memoria. `exists` = `FileExist(UserFile)`.

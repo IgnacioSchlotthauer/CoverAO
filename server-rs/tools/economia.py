@@ -82,7 +82,7 @@ def curva(por_clase):
 
 
 def costos(c):
-    """{nivel: (equipo, hechizos)} de lo que esa clase compra en la tienda."""
+    """{nivel: (equipo, hechizos o manuales de caza)} de lo que esa clase compra en la tienda."""
     r = defaultdict(lambda: [0, 0])
     for slot, ev in D.progresion(c).items():
         if slot != 'Cuerpo (bajos)' and slot != 'Flechas':
@@ -91,7 +91,15 @@ def costos(c):
     for n, i, _ in D.hechizos_de_clase(c):
         if n and i:
             r[n][1] += D.g(i, 'VALOR') or 0
+    for i in D.manuales(c):
+        r[D.nivel_min(i)][1] += D.g(i, 'VALOR') or 0
     return r
+
+
+def curva_actual():
+    """La de `Dat/Niveles.dat`."""
+    s = D.ini(D.efectivo('Dat/Niveles.dat'))['EXPERIENCIA']
+    return {n: int(s[f'NIVEL{n}']) for n in range(1, 60)}
 
 
 def escribir(cur):
@@ -116,7 +124,7 @@ def main():
     por_clase = defaultdict(dict)
     for (n, c), f in datos.items():
         por_clase[c][n] = f
-    cur = curva(por_clase)
+    cur = curva(por_clase) if '--curva' in sys.argv else curva_actual()
     print('Nivel: experiencia que pide / horas de la clase del medio')
     print(' '.join(f'{n}:{v}/{horas(n):.2f}' for n, v in cur.items()))
     print(f'\n{"Clase":11s} ' + ' '.join(f'{a}-{b:<4d}'.rjust(17) for a, b in TRAMOS) + '   total a 50 | 50-60')

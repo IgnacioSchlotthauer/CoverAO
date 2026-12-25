@@ -1588,6 +1588,8 @@ impl World {
             if let Some(mult) = self.multiplicador_contra_familia(arma, ni) {
                 d = crate::combate::dano_contra_familia(d, mult);
             }
+            // D-511: ajuste de la clase contra criaturas.
+            d = crate::caza::dano_por_factor(d, self.factor_contra_criatura(ui, ni));
             self.info_hechizo(ui)?;
             *b = true;
             let (snd2, npos, def_m) = {
