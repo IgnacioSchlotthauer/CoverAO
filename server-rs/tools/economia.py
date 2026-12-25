@@ -22,16 +22,17 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guia_datos as D  # noqa: E402
 
 MULT_EXP = 10  # [INIT] MultiplicadorExperiencia
-MULT_ORO = 5  # [INIT] MultiplicadorOro
-# horas(nivel) = A * nivel ** P: segundos al principio, unas 2 h 40 el 49 (52 h de 1 a 50).
-A, P = 0.00556, 1.58
+MULT_ORO = 3  # [INIT] MultiplicadorOro
+# horas(nivel) = A * nivel ** P, con los primeros 8 niveles más cortos para arrancar con ganas
+# (P-118): 4 minutos el 1, 1 h 24 el 10, 2 h 34 el 20, 5 h 40 el 49 (unas 150 h de 1 a 50).
+A, P = 0.19, 0.87
 ROJA, AZUL, FLECHA = 20, 25, 70
 CLASES = [c for c in D.CLASES if c not in D.TRABAJADORAS]
 TRAMOS = [(1, 10), (10, 15), (15, 20), (20, 25), (25, 30), (30, 35), (35, 40), (40, 45), (45, 50)]
 
 
 def horas(nivel):
-    return A * nivel ** P
+    return A * nivel ** P * min(1.0, 0.35 + 0.65 * (nivel - 1) / 7)
 
 
 def redondo(x, cifras=3):

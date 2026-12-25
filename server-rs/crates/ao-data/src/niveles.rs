@@ -5,7 +5,7 @@
 //! [INIT]
 //! ExperienciaMuneco=25   ' % de la experiencia del VB6 que dan los muñecos de entrenamiento
 //! [EXPERIENCIA]
-//! Nivel1=1110            ' para pasar del 1 al 2
+//! Nivel1=6270            ' para pasar del 1 al 2
 //! ...
 //! Nivel59=58600000
 //! ```

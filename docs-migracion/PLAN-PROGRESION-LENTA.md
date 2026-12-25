@@ -489,10 +489,12 @@ PvP contra los de menor nivel (+1 % de daño hecho y −1 % de daño recibido po
 Pedido del dueño (25/12): *"la velocidad de level debe ser muy lenta, aún así, se debe subir oro
 rápido, no excesivamente necesario sino con el equilibrio justo"*.
 
-- **Curva**: `Dat/Niveles.dat` dice cuánta experiencia pide cada nivel. Se calculó para que la clase
-  del medio tarde `0,00556 × nivel^1,58` horas de caza en cada uno: segundos en el 1, 13 minutos en
-  el 10, 40 minutos en el 20, 1 h 10 en el 30, casi 2 h en el 40 y 2 h 36 en el 49.
-- **Oro**: `[INIT] MultiplicadorOro=5` (40 en el original). Alcanza para que un mago compre todos sus
+- **Curva**: `Dat/Niveles.dat` dice cuánta experiencia pide cada nivel, la misma para todas las clases y
+  razas. Se calculó con las horas de caza de la clase del medio (P-118, 25/12): arranca corta para
+  enganchar (4 minutos el nivel 1, 50 minutos hasta el 5) y desde ahí cada nivel cuesta: se llega al
+  10 a las 6 h, al 20 a las 25 h, al 30 a las 56 h, al 40 a las 97 h y al 50 a las 150 h. No va más
+  lenta para que nadie pase más de unos 10 días con el mismo equipo (tramos de 3 a 5 niveles).
+- **Oro**: `[INIT] MultiplicadorOro=3` (40 en el original). Alcanza para que un mago compre todos sus
   hechizos, su equipo de tienda y sus pociones con un 40 % de resto para el Sacro.
 - **Para cambiarlo**: la velocidad pareja, con `MultiplicadorExperiencia` de `Server.ini` (10 hoy; 20 es
   el doble de rápido); un nivel suelto, en `Niveles.dat`; el oro, con `MultiplicadorOro`.
@@ -502,20 +504,20 @@ Subir `MultiplicadorExperiencia` sin tocar el oro deja menos oro por nivel: conv
 
 Caza sin parar (3 s entre criaturas, sin caminar, comprar ni morir): jugando se tarda bastante más.
 
-| Clase | Horas de 1 a 50 | Oro que gana | Equipo de tienda | Hechizos | Pociones | Materiales del Sacro |
-|---|---|---|---|---|---|---|
-| Clérigo | 50 | 87,6 M | 1,0 M | 29,6 M | 4,8 M | 6,6 M |
-| Mago | 80 | 87,4 M | 0,5 M | 43,4 M | 10,3 M | 25,0 M |
-| Guerrero | 49 | 86,0 M | 1,1 M | 0,0 M | 0,0 M | 9,2 M |
-| Asesino | 36 | 91,0 M | 1,0 M | 15,4 M | 1,2 M | 16,7 M |
-| Ladrón | 136 | 78,9 M | 0,8 M | 0,0 M | 0,3 M | 17,3 M |
-| Bardo | 46 | 89,8 M | 0,6 M | 26,0 M | 4,3 M | 21,7 M |
-| Druida | 80 | 78,3 M | 0,5 M | 32,0 M | 10,9 M | 16,9 M |
-| Gladiador | 40 | 92,9 M | 1,1 M | 0,0 M | 0,0 M | 9,5 M |
-| Paladín | 37 | 88,1 M | 1,1 M | 17,8 M | 1,5 M | 9,2 M |
-| Cazador | 36 | 90,1 M | 0,9 M | 0,0 M | 6,0 M | 6,5 M |
-| Mercenario | 74 | 79,9 M | 1,1 M | 0,0 M | 0,0 M | 9,0 M |
-| Nigromante | 78 | 96,7 M | 0,8 M | 35,0 M | 10,7 M | 17,1 M |
+| Clase | Horas de 1 a 20 | Horas de 1 a 50 | Oro que gana | Equipo de tienda | Hechizos | Pociones | Materiales del Sacro |
+|---|---|---|---|---|---|---|---|
+| Clérigo | 22 | 145 | 134,2 M | 1,0 M | 29,6 M | 11,2 M | 6,6 M |
+| Mago | 29 | 227 | 130,6 M | 0,5 M | 43,4 M | 25,2 M | 25,0 M |
+| Guerrero | 26 | 145 | 130,7 M | 1,1 M | 0,0 M | 0,0 M | 9,2 M |
+| Asesino | 23 | 108 | 137,4 M | 1,0 M | 15,4 M | 3,1 M | 16,7 M |
+| Ladrón | 55 | 385 | 121,2 M | 0,8 M | 0,0 M | 0,8 M | 17,3 M |
+| Bardo | 23 | 134 | 138,6 M | 0,6 M | 26,0 M | 10,2 M | 21,7 M |
+| Druida | 30 | 229 | 120,6 M | 0,5 M | 32,0 M | 26,0 M | 16,9 M |
+| Gladiador | 22 | 119 | 141,0 M | 1,1 M | 0,0 M | 0,1 M | 9,5 M |
+| Paladín | 17 | 108 | 132,4 M | 1,1 M | 17,8 M | 4,0 M | 9,2 M |
+| Cazador | 18 | 107 | 135,3 M | 0,9 M | 0,0 M | 16,6 M | 6,5 M |
+| Mercenario | 36 | 215 | 123,5 M | 1,1 M | 0,0 M | 0,0 M | 9,0 M |
+| Nigromante | 30 | 222 | 146,2 M | 0,8 M | 35,0 M | 26,5 M | 17,1 M |
 
 Los que no usan hechizos juntan bastante más oro del que gastan en la tienda. No se subieron los precios
 del equipo porque la tienda tiene que costar menos que el Sacro del mismo nivel (regla 3): ese resto

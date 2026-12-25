@@ -6492,3 +6492,15 @@ No defienden más que el mejor que se fabrica (Escudo de Torre +1, 23): son otro
 El `Valor` baja a 60.000–90.000: con 60 millones, venderle uno a un comerciante daba 20 millones de oro. El del
 Dragón tiene ícono propio (GrhIndex 17703, `tools/graficos_nuevos/escudo_dragon.py`); compartía el del Caballero.
 Prueba: `punta_a_punta::los_dragones_tiran_sus_escudos`.
+
+## D-508 — Todos los niveles más lentos
+
+Pedido del dueño (25/12): "del lvl 1 al 20 está muy rápido, la idea es que la gente se enganche y cueste
+progresar", "e incluso el resto de los niveles también está muy rápido", con la misma cantidad de experiencia
+para todas las clases y razas. Eso último ya era así: `Niveles.dat` es una sola tabla y nada en el servidor
+multiplica la experiencia por clase o raza; lo que cambia es cuánto tarda cada una en matar. La curva nueva
+(`tools/economia.py`) deja cortos los primeros cinco niveles (50 minutos de caza) y alarga el resto: al 20 se
+llega con unas 25 h de caza en vez de 4,5 y al 50 con 150 en vez de 52; del 50 al 60 son otras 60. No va más
+lenta porque los escalones de equipo son de 3 a 5 niveles y el dueño no quiere más de 10 días con lo mismo.
+`MultiplicadorOro` baja de 5 a 3: al matar el triple de criaturas por nivel, el oro total hasta el 50 queda en
+120–145 millones (antes 79–97) y sigue alcanzando para el equipo, los hechizos y las pociones de cada tramo.
