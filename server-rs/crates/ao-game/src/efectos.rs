@@ -131,6 +131,10 @@ impl World {
     pub fn efecto_invisibilidad(&mut self, ui: i16) {
         // D-426: la arcana de los magos dura el doble (`invisibilidad_arcana`).
         let intervalo = self.duracion_invisibilidad(ui);
+        // D-509: con el Anillo de Invisibilidad no se termina por tiempo.
+        if self.invisibilidad_sostenida(ui) {
+            return;
+        }
         let u = &mut self.users[ui as usize];
         if u.counters.invisibilidad < intervalo {
             u.counters.invisibilidad += 1;

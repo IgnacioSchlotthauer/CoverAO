@@ -315,7 +315,6 @@ impl World {
             inv.anillo_eqp_obj_index = inv.slot(inv.anillo_eqp_slot as i32)?.obj_index;
         }
         self.nudillos_al_cargar(ui);
-        self.anillo_al_cargar(ui, c.anillo_bonus);
         let u = &mut self.users[ui as usize];
         u.nro_mascotas = c.nro_mascotas;
         u.mascotas_type = c.mascotas_type;
@@ -352,6 +351,8 @@ impl World {
         if c.pertenece_caos != 0 {
             u.flags.privilegios |= player_type::CHAOS_COUNCIL;
         }
+        // D-509: después de cargar skills, atributos y vida (antes se corregía y se pisaba).
+        self.anillo_al_cargar(ui, c.anillo_bonus);
         self.reparar_vida_maxima(ui);
         self.recalcular_vida_por_constitucion(ui);
         self.reparar_elu(ui);
@@ -385,7 +386,7 @@ impl World {
         };
         let prom = crate::niveles::promedio_vida(mod_vida, con as i16, minima);
         let nueva = (15.0 + (elv - 1) as f64 * prom).round();
-        let nueva = nueva.clamp(1.0, crate::consts::STAT_MAXHP as f64) as i16;
+        let nueva = nueva.clamp(1.0, crate::consts::STAT_MAXHP as f64) as i16 + self.vida_del_anillo(ui);
         let u = &mut self.users[ui as usize];
         if nueva > u.stats.max_hp {
             tracing::info!(
@@ -416,8 +417,9 @@ impl World {
         }
         // D-450: del 51 al 60 no se gana vida.
         let elv = (self.nivel_formulas(ui) as i32).max(1);
+        let anillo = self.vida_del_anillo(ui);
         let u = &mut self.users[ui as usize];
-        let piso = (15 + (elv - 1) * min).min(crate::consts::STAT_MAXHP as i32) as i16;
+        let piso = (15 + (elv - 1) * min).min(crate::consts::STAT_MAXHP as i32) as i16 + anillo;
         if u.stats.max_hp < piso {
             tracing::info!(
                 "D-067: {} nivel {} vida máxima {} -> {}",

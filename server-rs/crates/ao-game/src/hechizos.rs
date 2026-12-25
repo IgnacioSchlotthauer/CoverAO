@@ -1570,6 +1570,8 @@ impl World {
                 None
             };
             d = dano_arma_vs_npc(d, bonus)?;
+            // D-509: anillo que suma a los hechizos.
+            d += self.suma_del_anillo(ui, ao_data::objs::efecto_magico::PODER_MAGICO);
             if self.tiene_laud_magico(ui) || self.tiene_flauta_magica(ui) {
                 d = dano_laud(d)?;
             }
@@ -2042,6 +2044,8 @@ impl World {
             if !(sp.staff_affected && clase == class::MAGO as i32) {
                 dano += self.dano_magico_arma(ui);
             }
+            // D-509: anillo que suma a los hechizos.
+            dano += self.suma_del_anillo(ui, ao_data::objs::efecto_magico::PODER_MAGICO);
             if sp.staff_affected && clase == class::MAGO as i32 {
                 let bonus = if arma > 0 {
                     Some(self.obj(arma)?.staff_damage_bonus)

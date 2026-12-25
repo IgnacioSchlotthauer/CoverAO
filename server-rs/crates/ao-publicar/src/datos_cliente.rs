@@ -300,6 +300,12 @@ fn efecto_magico(o: &ObjData) -> Option<String> {
         em::NADIE_DETECTA => "Invisible, no te detectan con hechizos".into(),
         em::EXPERTO => format!("Tus skills suben {n}% más seguido"),
         em::ENVENENA => "10 de cada 100 golpes envenenan".into(),
+        em::SOSTIENE_INVISIBILIDAD => "Invisible con un hechizo o una poción, seguís invisible hasta que lances un hechizo, golpees o trabajes".into(),
+        em::VIDA_MAXIMA => format!("+{n} de vida máxima mientras está puesto"),
+        em::MANA_MAXIMO => format!("+{n} de maná máximo mientras está puesto"),
+        em::DEFENSA => format!("Cada golpe o flecha te hace {n} menos de daño"),
+        em::GOLPE => format!("+{n} a cada golpe o flecha"),
+        em::PODER_MAGICO => format!("+{n} al daño de cada hechizo"),
         _ => return None,
     })
 }

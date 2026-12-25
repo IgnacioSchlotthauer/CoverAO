@@ -31,7 +31,7 @@ pub const HORDA: [(i16, usize); 4] = [(522, 3), (523, 3), (524, 2), (555, 1)];
 /// D-282: radio alrededor del centro del mapa donde aparece la horda.
 pub const HORDA_RADIO: i32 = 10;
 
-/// Guardia esperando para reaparecer en su puesto.
+/// Guardia (o jefe con `ReapareceMin`, D-509) esperando para reaparecer en su puesto.
 #[derive(Debug, Clone)]
 pub struct GuardiaPendiente {
     pub numero: i16,
@@ -102,6 +102,31 @@ impl World {
         true
     }
 
+    /// D-509: un jefe con `ReapareceMin=` vuelve recién a esa cantidad de minutos, aunque tenga
+    /// `ReSpawn=1` (que en el VB6 lo dejaba sin volver hasta reiniciar el servidor).
+    pub(crate) fn jefe_reaparece_luego(&mut self, mi: &crate::npc::Npc) -> bool {
+        if mi.flags.reaparece_min <= 0 {
+            return false;
+        }
+        self.invasiones.guardias.push(GuardiaPendiente {
+            numero: mi.numero,
+            map: mi.pos.map,
+            orig: mi.orig,
+            segundos: mi.flags.reaparece_min as i32 * 60,
+        });
+        true
+    }
+
+    /// D-509: avisa a todos que volvió un jefe con `ReapareceMin`.
+    fn anunciar_jefe(&mut self, numero: i16, map: i16) {
+        let Some(nombre) = self.npcs.iter().find(|n| n.flags.npc_active && n.numero == numero && n.flags.reaparece_min > 0).map(|n| n.name.clone()) else {
+            return;
+        };
+        let lugar = self.map_info(map).map(|m| m.name.trim().to_string()).unwrap_or_default();
+        let donde = if lugar.is_empty() { String::new() } else { format!(" en {lugar}") };
+        self.anunciar_invasion(&format!("¡{nombre} volvió a aparecer{donde}!"));
+    }
+
     /// D-281 y D-282: un segundo de juego.
     pub fn invasiones_segundo(&mut self) {
         if !self.invasiones.guardias.is_empty() {
@@ -117,7 +142,9 @@ impl World {
             });
             for g in listos {
                 if let Err(e) = self.crear_npc(g.numero, g.map, g.orig) {
-                    tracing::error!("No reapareció el guardia {} en {}: {e}", g.numero, g.map);
+                    tracing::error!("No reapareció el NPC {} en {}: {e}", g.numero, g.map);
+                } else {
+                    self.anunciar_jefe(g.numero, g.map);
                 }
             }
         }

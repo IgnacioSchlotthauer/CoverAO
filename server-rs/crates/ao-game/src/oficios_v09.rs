@@ -235,6 +235,7 @@ impl World {
     /// gasta la energía y los materiales, da el objeto y sube la skill. No falla nunca (V0.9
     /// tampoco): la skill decide qué se puede fabricar.
     pub fn construir_oficio_v09(&mut self, ui: i16, item: i16, que: u8) -> VbResult<()> {
+        self.invisibilidad_al_trabajar(ui);
         let (herr, sk, energia, nombre_herr) = if que == oficio::ALQUIMIA {
             (h::OLLA, skill::ALQUIMIA, ENERGIA_ALQUIMIA, "la olla")
         } else {
@@ -312,6 +313,7 @@ impl World {
 
     /// `DoBotanica` (V0.9 Trabajo.bas:1918).
     pub fn do_botanica(&mut self, ui: i16) -> VbResult<()> {
+        self.invisibilidad_al_trabajar(ui);
         let druida = self.users[ui as usize].clase == class::DRUIDA as i32;
         self.quitar_sta(ui, if druida { ESFUERZO_BOTANICA_DRUIDA } else { ESFUERZO_BOTANICA_GENERAL })?;
         let sk = self.users[ui as usize].stats.user_skills[skill::BOTANICA as usize - 1];

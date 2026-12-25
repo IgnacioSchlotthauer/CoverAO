@@ -42,6 +42,19 @@ pub mod efecto_magico {
     pub const NADIE_DETECTA: u8 = 17;
     pub const EXPERTO: u8 = 18;
     pub const ENVENENA: u8 = 19;
+    // Los de acá abajo no existen en V0.9 (D-509).
+    /// La invisibilidad de hechizo o poción no se termina por tiempo.
+    pub const SOSTIENE_INVISIBILIDAD: u8 = 20;
+    /// Suma `CuantoAumento` a la vida máxima mientras está equipado.
+    pub const VIDA_MAXIMA: u8 = 21;
+    /// Suma `CuantoAumento` al maná máximo (a quien tiene maná) mientras está equipado.
+    pub const MANA_MAXIMO: u8 = 22;
+    /// Resta `CuantoAumento` a cada golpe o flecha que se recibe.
+    pub const DEFENSA: u8 = 23;
+    /// Suma `CuantoAumento` a cada golpe o flecha, contra criaturas y usuarios.
+    pub const GOLPE: u8 = 24;
+    /// Suma `CuantoAumento` al daño de cada hechizo, contra criaturas y usuarios.
+    pub const PODER_MAGICO: u8 = 25;
 }
 
 #[derive(Debug, Clone, Default, PartialEq)]

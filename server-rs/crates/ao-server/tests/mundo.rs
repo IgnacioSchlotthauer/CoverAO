@@ -462,7 +462,7 @@ fn nivel_criatura(max_hp: i32, max_hit: i16) -> f64 {
 fn inframundo_50_a_60_por_zona() {
     let w = mundo();
     let ciudades = [770, 793, 815];
-    let jefes = [(614, 833), (547, 828), (597, 826)];
+    let jefes = [(614, 833), (547, 828), (597, 826), (626, 746)];
     let mut por_mapa: BTreeMap<i16, Vec<i32>> = BTreeMap::new();
     for n in w.npcs.iter().skip(1).filter(|n| n.flags.npc_active) {
         let m = n.pos.map;
@@ -512,6 +512,45 @@ fn inframundo_50_a_60_por_zona() {
     }
     let todas: Vec<i32> = por_mapa.keys().map(|&m| mediana(m)).collect();
     assert_eq!((todas.iter().min(), todas.iter().max()), (Some(&50), Some(&60)));
+}
+
+/// D-509 (P-115): el equipo que tira cada criatura es de su nivel (nunca más de 3 niveles por
+/// encima ni de muy por debajo), y el Sacro del final (nivel 50) no lo tira ninguna criatura común.
+#[test]
+fn el_equipo_que_tiran_es_del_nivel_de_la_criatura() {
+    use ao_data::consts::obj_type as ot;
+    let w = mundo();
+    let jefes = [570, 614, 547, 582, 511, 542, 597, 590, 626];
+    let mut con_equipo = std::collections::BTreeSet::new();
+    let mut inframundo = 0;
+    for n in w.npcs.iter().skip(1).filter(|n| n.flags.npc_active && n.hostile == 1 && n.attackable == 1) {
+        let nv = nivel_criatura(n.stats.max_hp, n.stats.max_hit).round() as i32;
+        let jefe = jefes.contains(&n.numero);
+        for o in n.invent.object.iter().filter(|o| o.obj_index > 0) {
+            let d = w.obj(o.obj_index).unwrap();
+            let equipo = [ot::OT_ARMADURA, ot::OT_WEAPON, ot::OT_NUDILLOS].contains(&d.obj_type) && d.min_elv > 0;
+            if !equipo {
+                continue;
+            }
+            con_equipo.insert(n.numero);
+            let pide = d.min_elv as i32;
+            assert!(pide <= nv + 3, "{} (nivel {nv}) tira {} (nivel {pide})", n.name, d.name);
+            // El Escudo de Tortuga, el Arco Compuesto de los piratas y las espadas de los golems
+            // son los de siempre.
+            if ![539, 567, 552, 575, 587].contains(&n.numero) {
+                assert!(pide >= nv.min(50) - 13, "{} (nivel {nv}) tira {} (nivel {pide})", n.name, d.name);
+            }
+            if !jefe {
+                assert!(pide < 47, "{} no es jefe y tira {}", n.name, d.name);
+                assert!(o.prob_tirar <= 9, "{} tira {} demasiado seguido", n.name, d.name);
+            }
+            if n.pos.map == 746 || (761..=833).contains(&n.pos.map) {
+                inframundo += 1;
+                assert!(pide >= 38, "{} en el inframundo tira {}", n.name, d.name);
+            }
+        }
+    }
+    assert!(con_equipo.len() >= 60 && inframundo > 500, "{} {inframundo}", con_equipo.len());
 }
 
 /// D-462 (M-50): cada entrada a un dungeon desde la superficie, una ciudad o el mar tiene cerca un

@@ -940,8 +940,15 @@ fn los_anillos_caen_de_criaturas_de_su_nivel() {
         let tope = match o.min_elv {
             0..=14 => 450,
             15..=20 => 1200,
-            _ => 4000,
+            21..=30 => 4000,
+            // D-509: de nivel 35 en adelante ya son de criaturas fuertes y de jefes.
+            31..=40 => 16_000,
+            41..=54 => 61_000,
+            _ => 350_000,
         };
+        if o.efecto_magico == ao_data::objs::efecto_magico::SOSTIENE_INVISIBILIDAD {
+            continue; // sólo lo tira el Señor de la Oscuridad (su prueba está más abajo)
+        }
         assert!(vida <= tope, "{} (nivel {}): la criatura más fácil que lo tira tiene {vida} de vida", o.name, o.min_elv);
     }
 }
@@ -1129,4 +1136,161 @@ fn el_anillo_puesto_se_corrige_al_entrar() {
     assert_eq!((sk(&s, skill::ARMAS), sk(&s, skill::ARROJADIZAS)), (80, 30));
     s.equipar(1);
     assert_eq!((sk(&s, skill::ARMAS), sk(&s, skill::ARROJADIZAS)), (60, 30));
+}
+
+// ------------------------------------------------------------------ accesorios 35-55 y jefes (D-509)
+
+/// Vida y maná: suman mientras están puestos, no curan al ponerlos y sobreviven a volver a entrar.
+#[test]
+fn colgantes_de_vida_y_mana() {
+    let mut s = Srv::nuevo("");
+    let ui = s.ui as usize;
+    {
+        let u = &mut s.w.users[ui];
+        u.stats.elv = 55;
+        (u.stats.max_hp, u.stats.min_hp) = (600, 600);
+        (u.stats.max_man, u.stats.min_man) = (1500, 1500);
+    }
+    let vida = |s: &Srv| (s.u().stats.min_hp, s.u().stats.max_hp);
+    let mana = |s: &Srv| (s.u().stats.min_man, s.u().stats.max_man);
+    s.dar(&[(2009, 1), (2010, 1)]); // Corazón de Titán y Lágrima del Abismo
+    s.equipar(1);
+    assert_eq!(vida(&s), (600, 630));
+    s.w.users[ui].stats.min_hp = 630;
+    // Cambiarlo por el otro saca uno y pone el otro.
+    let v = s.equipar(2);
+    assert_eq!((vida(&s), mana(&s)), ((600, 600), (1500, 1650)), "{:?}", mensajes(&v));
+    s.equipar(1);
+    assert_eq!((vida(&s), mana(&s)), ((600, 630), (1500, 1500)));
+
+    // Vuelve a entrar con el colgante puesto: ni se suma otra vez ni se pierde.
+    s.w.close_socket(s.ui, true);
+    s.drain();
+    s.w.closed(CONN);
+    s.w.accept(CONN, "10.9.3.2");
+    s.w.data(CONN, &ao_protocol::hola_cliente_nuevo());
+    s.drain();
+    s.enviar(&ClientPacket::ConnectAccount { user_name: "puntacta".into(), user_password: "clave".into() });
+    s.enviar(&ClientPacket::LoginExistingChar { user_name: "Andariego".into(), cuenta: "puntacta".into() });
+    s.ui = s.w.sock_slots[&CONN];
+    assert!(s.u().flags.user_logged);
+    assert_eq!(s.u().invent.anillo_eqp_obj_index, 2009);
+    assert_eq!(s.u().stats.max_hp, 630);
+    let slot = s.u().invent.anillo_eqp_slot;
+    s.equipar(slot);
+    assert_eq!(s.u().stats.max_hp, 600);
+
+    // A quien no tiene maná no le da.
+    let ui = s.ui as usize;
+    (s.w.users[ui].stats.max_man, s.w.users[ui].stats.min_man) = (0, 0);
+    s.dar(&[(2010, 1)]);
+    s.w.users[ui].invent.anillo_eqp_obj_index = 0;
+    s.w.users[ui].invent.anillo_eqp_slot = 0;
+    s.equipar(1);
+    assert_eq!(mana(&s), (0, 0));
+}
+
+/// Defensa, golpe y daño de hechizos: con los mismos dados, la diferencia es la del anillo.
+#[test]
+fn anillos_de_defensa_y_golpe() {
+    let mut s = Srv::nuevo("");
+    let ui = s.ui;
+    let golpe = |s: &mut Srv| {
+        let dados = s.w.rng.clone();
+        let v: Vec<i32> = (0..50).map(|_| s.w.calcular_dano(ui, 0).unwrap()).collect();
+        s.w.rng = dados;
+        v
+    };
+    let (m, x, y) = s.buscar(tierra);
+    s.ir(m, x, y);
+    let ni = s.w.spawn_npc(502, ao_data::maps::WorldPos { map: m, x: x + 1, y }, false, false).unwrap();
+    let recibido = |s: &mut Srv| {
+        let dados = s.w.rng.clone();
+        let v: Vec<i16> = (0..50)
+            .map(|_| {
+                (s.w.npcs[ni as usize].stats.min_hit, s.w.npcs[ni as usize].stats.max_hit) = (90, 110);
+                (s.w.users[ui as usize].stats.max_hp, s.w.users[ui as usize].stats.min_hp) = (500, 500);
+                s.w.npc_dano(ni, ui).unwrap();
+                500 - s.u().stats.min_hp
+            })
+            .collect();
+        s.w.rng = dados;
+        s.drain();
+        v
+    };
+    s.w.users[ui as usize].stats.elv = 55;
+    s.dar(&[(2007, 1), (2006, 1)]); // Sello del Verdugo (+4) y Anillo de Escamas (5)
+    let (g0, r0) = (golpe(&mut s), recibido(&mut s));
+    s.equipar(1);
+    let g1 = golpe(&mut s);
+    s.equipar(2);
+    let r1 = recibido(&mut s);
+    assert!(g0.iter().zip(&g1).all(|(a, b)| b - a == 4), "{g0:?} {g1:?}");
+    assert!(r0.iter().zip(&r1).all(|(a, b)| a - b == 5), "{r0:?} {r1:?}");
+    // El daño de los hechizos y la opción apagada.
+    s.dar(&[(2008, 1)]);
+    s.w.users[ui as usize].invent.anillo_eqp_obj_index = 0;
+    s.w.users[ui as usize].invent.anillo_eqp_slot = 0;
+    s.equipar(1);
+    use ao_data::objs::efecto_magico as em;
+    assert_eq!(s.w.suma_del_anillo(ui, em::PODER_MAGICO), 5);
+    s.w.opts.efectos_anillos = false;
+    assert_eq!(s.w.suma_del_anillo(ui, em::PODER_MAGICO), 0);
+}
+
+/// El Señor de la Oscuridad está en Umbral Negro, es el único que tira el Anillo de Invisibilidad,
+/// y como los otros jefes vuelve a su lugar a los minutos de `ReapareceMin`, avisando a todos.
+#[test]
+fn los_jefes_vuelven_a_los_minutos() {
+    let mut s = Srv::nuevo("");
+    let tiran: Vec<i16> = s.w.npcs.iter().filter(|n| n.flags.npc_active && n.invent.object.iter().any(|o| o.obj_index == 1997)).map(|n| n.numero).collect();
+    assert_eq!(tiran, [626]);
+    let jefes = [(570, 48), (614, 833), (547, 828), (582, 201), (511, 760), (542, 211), (597, 826), (590, 250), (626, 746)];
+    for (n, m) in jefes {
+        let j = s.w.npcs.iter().find(|x| x.flags.npc_active && x.numero == n && x.pos.map == m);
+        assert!(j.is_some_and(|j| j.flags.reaparece_min >= 20), "jefe {n} en {m}");
+    }
+    let vivo = |s: &Srv| (1..=s.w.last_npc).find(|&i| s.w.npcs[i as usize].flags.npc_active && s.w.npcs[i as usize].numero == 626);
+    let ni = vivo(&s).unwrap();
+    let pos = s.w.npcs[ni as usize].pos;
+    let ui = s.ui;
+    s.w.muere_npc(ni, ui);
+    assert!(vivo(&s).is_none(), "volvió enseguida");
+    let min = 30;
+    for _ in 0..min * 60 - 1 {
+        s.w.invasiones_segundo();
+    }
+    assert!(vivo(&s).is_none(), "volvió antes de tiempo");
+    s.drain();
+    s.w.invasiones_segundo();
+    let v = s.drain();
+    let ni = vivo(&s).expect("no volvió");
+    assert_eq!(s.w.npcs[ni as usize].pos, pos);
+    assert!(dice(&v, "¡Señor de la Oscuridad volvió a aparecer en Umbral Negro!"), "{:?}", mensajes(&v));
+}
+
+/// Con un anillo común puesto sólo el ladrón paraliza al golpear (`DoHandInmo`, Trabajo.bas:1463);
+/// con la opción apagada lo hace cualquiera, como el VB6.
+#[test]
+fn el_anillo_no_hace_ladron_a_cualquiera() {
+    use ao_data::consts::class;
+    let paraliza = |compat: &str, clase: u8| {
+        let mut s = Srv::nuevo(compat);
+        let ui = s.ui;
+        s.w.users[ui as usize].stats.elv = 50;
+        s.dar(&[(2001, 1)]); // Anillo de la Furia
+        s.equipar(1);
+        assert_eq!(s.u().invent.anillo_eqp_obj_index, 2001);
+        s.w.users[ui as usize].clase = clase as _;
+        (0..200)
+            .filter(|_| {
+                s.w.users[ui as usize].flags.paralizado = 0;
+                s.w.do_hand_inmo(ui, ui).unwrap();
+                s.u().flags.paralizado == 1
+            })
+            .count()
+    };
+    assert_eq!(paraliza("", class::GUERRERO), 0);
+    assert!(paraliza("", class::LADRON) > 20);
+    assert!(paraliza("efectos_anillos = false\n", class::GUERRERO) > 20);
 }

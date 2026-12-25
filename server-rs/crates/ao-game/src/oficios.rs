@@ -266,6 +266,7 @@ impl World {
 
     /// `DoLingotes` (Trabajo.bas:496).
     fn do_lingotes(&mut self, ui: i16) -> VbResult<()> {
+        self.invisibilidad_al_trabajar(ui);
         let slot = self.users[ui as usize].flags.target_obj_inv_slot;
         if !self.users[ui as usize].invent.valido(slot as i32) {
             return Err(VbError::SubscriptOutOfRange);
@@ -362,6 +363,7 @@ impl World {
 
     /// `HerreroConstruirItem` (Trabajo.bas:360).
     pub fn herrero_construir_item(&mut self, ui: i16, item: i16) -> VbResult<()> {
+        self.invisibilidad_al_trabajar(ui);
         // `PuedeConstruir And PuedeConstruirHerreria`: VB evalúa ambos lados del And.
         let tiene = self.herrero_tiene_materiales(ui, item)?;
         let skill_ok = self.skill_de(ui, skill::HERRERIA) as i16 >= self.obj(item)?.sk_herreria;
@@ -421,6 +423,7 @@ impl World {
 
     /// `CarpinteroConstruirItem` (Trabajo.bas:428).
     pub fn carpintero_construir_item(&mut self, ui: i16, item: i16) -> VbResult<()> {
+        self.invisibilidad_al_trabajar(ui);
         let madera = self.obj(item)?.madera;
         // CarpinteroTieneMateriales (Trabajo.bas:297).
         let tiene = if madera > 0 && !self.tiene_objetos(items::LENA, madera, ui) {
@@ -513,6 +516,7 @@ impl World {
 
     /// `DoPescar` (Trabajo.bas:811). Errores ⇒ `LogError`.
     pub fn do_pescar(&mut self, ui: i16) {
+        self.invisibilidad_al_trabajar(ui);
         if let Err(e) = self.do_pescar_inner(ui) {
             tracing::error!("Error en DoPescar: {}", e);
         }
@@ -563,6 +567,7 @@ impl World {
 
     /// `DoPescarRed` (Trabajo.bas:870). Errores ⇒ `LogError`.
     pub fn do_pescar_red(&mut self, ui: i16) {
+        self.invisibilidad_al_trabajar(ui);
         if let Err(e) = self.do_pescar_red_inner(ui) {
             tracing::error!("Error en DoPescarRed: {}", e);
         }
@@ -601,6 +606,7 @@ impl World {
 
     /// `DoTalar` (Trabajo.bas:1229). Errores ⇒ `LogError`.
     pub fn do_talar(&mut self, ui: i16) {
+        self.invisibilidad_al_trabajar(ui);
         if let Err(e) = self.do_talar_inner(ui) {
             tracing::error!("Error en DoTalar: {}", e);
         }
@@ -651,6 +657,7 @@ impl World {
 
     /// `DoMineria` (Trabajo.bas:1293). Errores ⇒ `LogError`.
     pub fn do_mineria(&mut self, ui: i16) {
+        self.invisibilidad_al_trabajar(ui);
         if let Err(e) = self.do_mineria_inner(ui) {
             tracing::error!("Error en Sub DoMineria: {}", e);
         }
@@ -781,6 +788,7 @@ impl World {
 
     /// `DoDomar` (Trabajo.bas:607).
     pub fn do_domar(&mut self, ui: i16, ni: i16) -> VbResult<()> {
+        self.invisibilidad_al_trabajar(ui);
         if self.npc(ni as i32)?.maestro_user == ui {
             self.write_console_msg(1, ui, "Ya domaste a esa criatura.", font::INFO);
             return Ok(());
@@ -865,6 +873,7 @@ impl World {
             self.write_console_msg(1, ladron, "Debes quitar el seguro para robar", font::FIGHT);
             return Ok(());
         }
+        self.invisibilidad_al_trabajar(ladron);
         if self.trigger_zona_pelea(ladron, victima) != trigger6::AUSENTE {
             return Ok(());
         }

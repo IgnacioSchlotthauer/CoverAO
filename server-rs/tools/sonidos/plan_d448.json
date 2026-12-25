@@ -87,5 +87,7 @@
  ["npc", [[4, "SND2"]], "Vaca (herida)", 8, 0.8, "a cow getting hit: a short pained moo"],
  ["npc", [[584, "SND3"]], "Cíclope (muerte)", 102, 1.8, "Fantasy RPG cyclops dying: a huge giant groaning roar and a heavy body thud"],
  ["npc", [[10, "SND1"]], "Bardo (ataque)", 49, 0.8, "Fantasy RPG bard attacking with music: a sharp quick angry lute strum"],
- ["npc", [[530, "SND1"]], "Bandido (ataque)", 46, 0.8, "Fantasy RPG bandit attacking: a gruff shout and a short sword swing"]
+ ["npc", [[530, "SND1"]], "Bandido (ataque)", 46, 0.8, "Fantasy RPG bandit attacking: a gruff shout and a short sword swing"],
+ ["npc", [[626, "SND1"]], "Señor de la Oscuridad (ataque)", 46, 1.0, "Fantasy RPG dark lord boss attacking: a heavy greatsword swing with a deep demonic growl"],
+ ["npc", [[626, "SND3"]], "Señor de la Oscuridad (muerte)", 142, 2.0, "Fantasy RPG dark lord boss dying: a deep echoing demonic scream fading out as heavy armor collapses"]
 ]

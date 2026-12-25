@@ -90,6 +90,8 @@ pub struct NpcFlags {
     pub attacked_first_by: String,
     pub backup: u8,
     pub respawn_orig_pos: u8,
+    /// D-509: `ReapareceMin=` (no está en el VB6): minutos que tarda en volver un jefe muerto.
+    pub reaparece_min: i16,
     pub envenenado: u8,
     pub paralizado: u8,
     pub inmovilizado: u8,
@@ -339,6 +341,7 @@ impl World {
         n.flags.respawn = if respawn { vb(&g("ReSpawn"))? } else { 1 };
         n.flags.backup = vb(&g("BackUp"))?;
         n.flags.respawn_orig_pos = vb(&g("OrigPos"))?;
+        n.flags.reaparece_min = vi(&g("ReapareceMin"))?;
         n.flags.afecta_paralisis = vb(&g("AfectaParalisis"))?;
         n.flags.snd1 = vi(&g("Snd1"))?;
         n.flags.snd2 = vi(&g("Snd2"))?;
@@ -594,6 +597,7 @@ impl World {
             f.inmovilizado = 0;
             f.respawn = 0;
             f.respawn_orig_pos = 0;
+            f.reaparece_min = 0;
             f.snd1 = 0;
             f.snd2 = 0;
             f.snd3 = 0;

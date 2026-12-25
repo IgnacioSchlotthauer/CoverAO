@@ -10,9 +10,14 @@
 //!   cualquiera (también la arcana) al golpear o disparar con arco o arrojadizas, como el
 //!   `UsuarioAtacaNpc` de V0.9 (SistemaCombate.bas:898). Sin la opción, como el VB6: nada la
 //!   rompe hasta que se acaba el tiempo.
+//! - D-509: con el Anillo de Invisibilidad puesto (`EfectoMagico=20`) no se termina por tiempo,
+//!   pero pasado el tiempo normal la sostiene sólo el anillo: se rompe con cualquier hechizo
+//!   (también la arcana), al golpear y al trabajar, y al quitarse el anillo se vuelve a ser
+//!   visible enseguida.
 
 use crate::send::{font, SendTarget};
 use crate::world::World;
+use ao_data::objs::efecto_magico;
 use ao_protocol::ServerPacket;
 use vb6compat::VbResult;
 
@@ -97,6 +102,26 @@ impl World {
         }
     }
 
+    /// D-509: ¿ya pasó el tiempo normal y la invisibilidad sigue sólo por el anillo?
+    pub fn invisibilidad_sostenida(&self, ui: i16) -> bool {
+        let u = &self.users[ui as usize];
+        u.flags.invisible == 1
+            && u.counters.invisibilidad >= self.duracion_invisibilidad(ui)
+            && self.anillo_con(ui, efecto_magico::SOSTIENE_INVISIBILIDAD)
+    }
+
+    /// D-509: pescar, talar, minar, fundir, fabricar, juntar hierbas, robar o domar con el Anillo
+    /// de Invisibilidad puesto rompe la invisibilidad.
+    pub fn invisibilidad_al_trabajar(&mut self, ui: i16) {
+        let f = &self.users[ui as usize].flags;
+        if f.invisible == 1
+            && f.admin_invisible == 0
+            && self.anillo_con(ui, efecto_magico::SOSTIENE_INVISIBILIDAD)
+        {
+            self.romper_invisibilidad(ui);
+        }
+    }
+
     /// Antes de `LanzarHechizo`: si es invisible con la invisibilidad común (y no un GM con
     /// `/INVISIBLE`), con el maná y la energía para saber después si el hechizo se lanzó.
     pub fn invisibilidad_antes_de_lanzar(&self, ui: i16) -> AntesDeLanzar {
@@ -104,7 +129,7 @@ impl World {
         AntesDeLanzar {
             comun: self.opts.invisibilidad_arcana
                 && u.flags.invisible == 1
-                && !u.flags.invisible_arcana
+                && (!u.flags.invisible_arcana || self.invisibilidad_sostenida(ui))
                 && u.flags.admin_invisible == 0,
             man: u.stats.min_man,
             sta: u.stats.min_sta,
@@ -125,7 +150,7 @@ impl World {
         let es_invisibilidad = self.data.spells.get(uh as i32)?.invisibilidad == 1;
         let u = &self.users[ui as usize];
         let lanzo = u.stats.min_man != antes.man || u.stats.min_sta != antes.sta;
-        if lanzo && !es_invisibilidad && u.flags.invisible == 1 && !u.flags.invisible_arcana {
+        if lanzo && !es_invisibilidad && u.flags.invisible == 1 {
             self.romper_invisibilidad(ui);
         }
         Ok(())
@@ -133,8 +158,9 @@ impl World {
 
     /// Golpear o disparar rompe cualquier invisibilidad de hechizo (V0.9 `UsuarioAtacaNpc`).
     pub fn invisibilidad_al_atacar(&mut self, ui: i16) {
+        let sosten = self.anillo_con(ui, efecto_magico::SOSTIENE_INVISIBILIDAD);
         let f = &self.users[ui as usize].flags;
-        if self.opts.invisibilidad_arcana && f.invisible == 1 && f.admin_invisible == 0 {
+        if (self.opts.invisibilidad_arcana || sosten) && f.invisible == 1 && f.admin_invisible == 0 {
             self.romper_invisibilidad(ui);
         }
     }

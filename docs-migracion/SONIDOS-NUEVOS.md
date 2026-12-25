@@ -234,3 +234,5 @@ Las bebidas (agua, vino…) siguen con el 46.
 | 486 | Cíclope (muerte) — NPC 584 SND3 | 102 | 1,76 | Fantasy RPG cyclops dying: a huge giant groaning roar and a heavy body thud |
 | 487 | Bardo (ataque) — NPC 10 SND1 | 49 | 0,74 | Fantasy RPG bard attacking with music: a sharp quick angry lute strum |
 | 488 | Bandido (ataque) — NPC 530 SND1 | 46 | 0,67 | Fantasy RPG bandit attacking: a gruff shout and a short sword swing |
+| 489 | Señor de la Oscuridad (ataque) — NPC 626 SND1 (D-509) | 46 | 1,0 | Fantasy RPG dark lord boss attacking: a heavy greatsword swing with a deep demonic growl |
+| 490 | Señor de la Oscuridad (muerte) — NPC 626 SND3 (D-509) | 142 | 2,0 | Fantasy RPG dark lord boss dying: a deep echoing demonic scream fading out as heavy armor collapses |

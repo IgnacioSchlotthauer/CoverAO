@@ -113,6 +113,8 @@ pub const RESPALDO: &[(u16, u8)] = &[
     (486, 102), // Cíclope (muerte)
     (487, 49), // Bardo (ataque)
     (488, 46), // Bandido (ataque)
+    (489, 46), // Señor de la Oscuridad (ataque, D-509)
+    (490, 142), // Señor de la Oscuridad (muerte, D-509)
 ];
 
 /// Sonidos de beber cada poción (D-448): antes todas sonaban con `snd::BEBER` (46), que queda

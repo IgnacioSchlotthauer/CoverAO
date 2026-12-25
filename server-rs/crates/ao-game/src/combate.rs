@@ -348,7 +348,8 @@ impl World {
             }
         }
         // D-251: anillo `AumentaGolpe` contra NPC (V0.9 `CalcularDaño`).
-        Ok(d + self.golpe_magico_vs_npc(ui, ni))
+        // D-509: y el que suma contra todos.
+        Ok(d + self.golpe_magico_vs_npc(ui, ni) + self.suma_del_anillo(ui, ao_data::objs::efecto_magico::GOLPE))
     }
 
     /// D-440 (`[compat] armas_contra_familias`): si el objeto `oi` (arma o báculo equipado) es
@@ -496,6 +497,11 @@ impl World {
         if self.opts.hechizo_defensa {
             let d = self.users[ui as usize].flags.def_hechizo;
             dano = dano.saturating_sub(d).max(1);
+        }
+        // D-509: anillo de defensa.
+        let d = self.suma_del_anillo(ui, ao_data::objs::efecto_magico::DEFENSA);
+        if d > 0 {
+            dano = dano.saturating_sub(d as i16).max(1);
         }
         self.write(
             ui,
@@ -1094,6 +1100,11 @@ impl World {
         if self.opts.hechizo_defensa && d != 0 {
             dano = (dano - d).max(1);
         }
+        // D-509: anillo de defensa.
+        let d = self.suma_del_anillo(victima, ao_data::objs::efecto_magico::DEFENSA);
+        if d > 0 {
+            dano = (dano - d).max(1);
+        }
         // D-450: ventaja del de más nivel (por encima del 50) entre usuarios.
         dano = self.dano_pvp_con_ventaja(atacante, victima, dano);
         let dano_i = long_to_int(dano)?;
@@ -1663,6 +1674,14 @@ impl World {
         let o = self.obj(a)?;
         // D-342: el laúd o la flauta en el lugar del anillo no son guantes.
         if o.obj_type == ao_data::consts::obj_type::OT_INSTRUMENTOS {
+            return Ok(false);
+        }
+        // D-509: era la habilidad del ladrón ("special Skill of the Thief"), pero el VB6 toma
+        // por guantes cualquier anillo sin defensa mágica y se la da a todas las clases.
+        if self.opts.efectos_anillos
+            && o.efecto_magico != 0
+            && self.users[ui as usize].clase as u8 != ao_data::consts::class::LADRON
+        {
             return Ok(false);
         }
         Ok(o.defensa_magica_min == 0 && o.defensa_magica_max == 0)

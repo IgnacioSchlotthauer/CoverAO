@@ -57,6 +57,10 @@ impl World {
         match self.obj(oi) {
             Ok(d) if d.efecto_magico == em::MODIFICA_ATRIBUTO => (d.efecto_magico, d.que_atributo, d.cuanto_aumento.clamp(0, 255) as u8),
             Ok(d) if d.efecto_magico == em::MODIFICA_SKILL => (d.efecto_magico, d.que_skill, d.cuanto_aumento.clamp(0, 255) as u8),
+            // D-509: vida y maná máximos.
+            Ok(d) if self.opts.efectos_anillos && matches!(d.efecto_magico, em::VIDA_MAXIMA | em::MANA_MAXIMO) => {
+                (d.efecto_magico, 0, d.cuanto_aumento.clamp(0, 255) as u8)
+            }
             _ => (0, 0, 0),
         }
     }
@@ -74,6 +78,9 @@ impl World {
         self.mover_bonus(ui, bonus, poner);
         if poner {
             self.users[ui as usize].invent.anillo_bonus = bonus;
+        }
+        if matches!(bonus.0, em::VIDA_MAXIMA | em::MANA_MAXIMO) {
+            self.write_update_user_stats(ui)?;
         }
         Ok(())
     }
@@ -99,7 +106,37 @@ impl World {
                 let s = &mut self.users[ui as usize].stats.user_skills[(cual - 1) as usize];
                 *s = mover(*s);
             }
+            // D-509: no llena la barra al ponerlo (si no, sacarlo y ponerlo curaría) y al quitarlo
+            // se pierde lo que sobra.
+            em::VIDA_MAXIMA => {
+                let st = &mut self.users[ui as usize].stats;
+                st.max_hp = if poner { st.max_hp.saturating_add(cant as i16) } else { (st.max_hp - cant as i16).max(1) };
+                st.min_hp = st.min_hp.min(st.max_hp);
+            }
+            em::MANA_MAXIMO if self.users[ui as usize].stats.max_man > 0 => {
+                let st = &mut self.users[ui as usize].stats;
+                st.max_man = if poner { st.max_man.saturating_add(cant as i16) } else { (st.max_man - cant as i16).max(0) };
+                st.min_man = st.min_man.min(st.max_man);
+            }
             _ => {}
+        }
+    }
+
+    /// D-509: vida máxima que está sumando el anillo puesto (0 si no es de esos).
+    pub fn vida_del_anillo(&self, ui: i16) -> i16 {
+        let (efecto, _, cant) = self.users[ui as usize].invent.anillo_bonus;
+        if efecto == em::VIDA_MAXIMA { cant as i16 } else { 0 }
+    }
+
+    /// D-509: `CuantoAumento` del anillo puesto si su efecto es `efecto` (defensa, golpe o daño de
+    /// hechizos); 0 si no.
+    pub fn suma_del_anillo(&self, ui: i16, efecto: u8) -> i32 {
+        if !self.opts.efectos_anillos {
+            return 0;
+        }
+        match self.efecto_anillo(ui) {
+            Some(d) if d.efecto_magico == efecto => (d.cuanto_aumento as i32).max(0),
+            _ => 0,
         }
     }
 

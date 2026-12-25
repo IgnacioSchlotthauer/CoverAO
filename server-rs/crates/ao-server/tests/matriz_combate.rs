@@ -763,8 +763,12 @@ impl Srv {
         eq.armadura = self.equipar_mejor(conn, ui, SLOT_ARMADURA, &cat.armaduras);
         eq.casco = self.equipar_mejor(conn, ui, SLOT_CASCO, &cat.cascos);
         eq.escudo = self.equipar_mejor(conn, ui, SLOT_ESCUDO, &cat.escudos);
-        // D-505: con `MATRIZ_ANILLOS=1`, cada clase pelea con el anillo que más le sirve.
-        let anillos = if std::env::var("MATRIZ_ANILLOS").is_ok() {
+        // D-505: con `MATRIZ_ANILLOS=1`, cada clase pelea con el anillo que más le sirve; con 2,
+        // con los accesorios de nivel 35 a 55 (D-509); con 3, sólo el primer equipo los lleva.
+        let modo_anillos = std::env::var("MATRIZ_ANILLOS").unwrap_or_default();
+        let anillos = if matches!(modo_anillos.as_str(), "2" | "3") {
+            if es_magico(clase) { vec![if nivel >= 50 { 2008 } else { 2002 }] } else { vec![if nivel >= 50 { 2007 } else { 2001 }] }
+        } else if !modo_anillos.is_empty() {
             let anillo: &[i16] = match clase {
                 class::CAZADOR => &[738],
                 class::ASESINO | class::LADRON => &[739],
@@ -2079,6 +2083,10 @@ impl Srv {
         for (lado, eq) in equipos.iter().enumerate() {
             for &(c, r) in eq {
                 let l = self.luchador(c, r, nivel);
+                let slot = self.w.users[l.ui as usize].invent.anillo_eqp_slot;
+                if lado == 1 && slot > 0 && std::env::var("MATRIZ_ANILLOS").is_ok_and(|v| v == "3") {
+                    self.w.desequipar(l.ui, slot).unwrap();
+                }
                 let ap = self.aprender_apoyo(&l);
                 ls.push((lado, l, ap));
             }
@@ -2202,6 +2210,8 @@ fn peleas_en_grupo() {
             }
         }
         println!("## Nivel {nivel}: {n} peleas de 3 contra 3, {:.0} s cada una, {sin} sin ganador", ms as f64 / 1000.0 / n as f64);
+        let primero = r.iter().filter(|x| x.0 == Some(0)).count() as u32;
+        println!("gana el primer equipo: {}", pct(primero, n - sin));
         for t in [clase, raza] {
             let mut v: Vec<_> = t.into_iter().collect();
             v.sort_by_key(|(_, e)| std::cmp::Reverse(e[1] * 1000 / e[0].max(1)));

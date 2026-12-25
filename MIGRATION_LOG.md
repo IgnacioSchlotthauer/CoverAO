@@ -6504,3 +6504,21 @@ llega con unas 25 h de caza en vez de 4,5 y al 50 con 150 en vez de 52; del 50 a
 lenta porque los escalones de equipo son de 3 a 5 niveles y el dueño no quiere más de 10 días con lo mismo.
 `MultiplicadorOro` baja de 5 a 3: al matar el triple de criaturas por nivel, el oro total hasta el 50 queda en
 120–145 millones (antes 79–97) y sigue alcanzando para el equipo, los hechizos y las pociones de cada tramo.
+
+## D-509 — Anillo de Invisibilidad, accesorios de nivel 35 a 55, jefes que vuelven y botín de equipo
+
+Pedido del dueño (25/12, P-114 a P-117). Detalle para jugar: `docs-migracion/ACCESORIOS-Y-BOTIN.md`.
+
+- **Efectos nuevos de anillo** (`EfectoMagico` 20 a 25, dentro de `[compat] efectos_anillos`): sostener la
+  invisibilidad, vida, maná, defensa, golpe y daño de hechizos. Vida y maná no curan al ponérselos y se corrigen al
+  entrar (`anillo_al_cargar` corría antes de leer la vida y su corrección se perdía).
+- **Guantes de hurto**: `DoHandInmo` y `DoHurtar` (Trabajo.bas:1441 y 1463) toman por guantes cualquier anillo sin
+  defensa mágica, y con eso cualquier clase paralizaba el 25 % de los golpes y robaba. No hay guantes en `obj.dat`.
+  Ahora, con un anillo que tiene su propio efecto, sólo le pasa al ladrón, que es de quien era la habilidad.
+- **Jefes** (`ReapareceMin`, clave nueva de `NPCs.dat`): los de `Respawn=1` no volvían hasta reiniciar el servidor.
+  Vuelven a su lugar (`PosOrig=1`) y se avisa a todos.
+- **Señor de la Oscuridad** (626, mapa 746), único que tira el anillo.
+- **Botín**: equipo del nivel de cada criatura. El "Golem protector del Fuego" tiraba el cartel de un
+  templo (objeto 1193); ahora tira pociones y, rara vez, el set Volcánico.
+- **Medusa** (553): 20.000 → 15.000 de experiencia. Daba 3,3 por punto de vida cuando las de su nivel dan 2,3, lo
+  mismo que las del inframundo, y a nivel 50 convenía quedarse con ella.

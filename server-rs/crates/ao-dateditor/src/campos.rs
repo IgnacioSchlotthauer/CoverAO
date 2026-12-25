@@ -250,12 +250,13 @@ pub static NPC: &[Campo] = &[
     c("Veneno", "Envenena", G_COMBATE, SiNo, "1 = sus golpes pueden envenenar."),
     op(c("AfectaParalisis", "Inmune a parálisis", G_COMBATE, Byte, "1 = los hechizos de parálisis no le hacen nada."), &[("0", "Se puede paralizar"), ("1", "Inmune")]),
     rango(c("GiveEXP", "Experiencia que da", G_PREMIO, Decimal, "El juego la MULTIPLICA por MultiplicadorExperiencia de Server.ini (200 si no está): con 10, GiveEXP=20 da 200 de experiencia."), 0.0, MAX_GIVE_EXP),
-    rango(c("GiveGLD", "Oro que da", G_PREMIO, Decimal, "El juego lo MULTIPLICA por MultiplicadorOro de Server.ini (40 si no está): con 5, GiveGLD=10 da 50 monedas."), 0.0, MAX_GIVE_GLD),
+    rango(c("GiveGLD", "Oro que da", G_PREMIO, Decimal, "El juego lo MULTIPLICA por MultiplicadorOro de Server.ini (40 si no está): con 3, GiveGLD=10 da 30 monedas."), 0.0, MAX_GIVE_GLD),
     op(c("Movement", "Movimiento / IA", G_IA, Largo, "Cómo se mueve y a quién ataca."), MOVIMIENTOS),
     c("Attackable", "Se puede atacar", G_IA, SiNo, "0 = nadie le puede pegar (comerciantes, sacerdotes...)."),
     c("Hostile", "Hostil", G_IA, SiNo, "1 = ataca a los jugadores por su cuenta."),
     c("Alineacion", "Alineación", G_IA, Entero, "Con Hostil=1: 0 = bicho \"bueno\", distinto de 0 = malvado (cambia a quién ataca)."),
     op(c("ReSpawn", "Reaparece", G_IA, Byte, "Si vuelve a aparecer después de morir."), &[("0", "Sí, reaparece al morir"), ("1", "No reaparece")]),
+    c("ReapareceMin", "Tarda en volver (minutos)", G_IA, Entero, "Para jefes: minutos que pasan desde que lo matan hasta que vuelve; al volver se avisa a todos los conectados. 0 o vacío = según \"Reaparece\"."),
     c("Domable", "Dificultad para domar", G_IA, Entero, "Skill de domar necesaria. 0 = no se puede domar."),
     c("AguaValida", "Anda por el agua", G_IA, SiNo, "1 = puede moverse sobre agua."),
     c("TierraInValida", "No pisa tierra", G_IA, SiNo, "1 = sólo anda por agua (bichos marinos)."),
@@ -324,6 +325,12 @@ const EFECTOS_MAGICOS: &[(&str, &str)] = &[
     ("17", "Invisible, no lo detectan con hechizos"),
     ("18", "Las skills suben CuantoAumento % más seguido"),
     ("19", "10 de cada 100 golpes envenenan"),
+    ("20", "La invisibilidad no se termina por tiempo; se rompe al lanzar, golpear o trabajar"),
+    ("21", "Suma CuantoAumento a la vida máxima"),
+    ("22", "Suma CuantoAumento al maná máximo"),
+    ("23", "Cada golpe o flecha recibida hace CuantoAumento menos de daño"),
+    ("24", "Suma CuantoAumento a cada golpe o flecha"),
+    ("25", "Suma CuantoAumento al daño de cada hechizo"),
 ];
 
 pub static OBJ: &[Campo] = &[

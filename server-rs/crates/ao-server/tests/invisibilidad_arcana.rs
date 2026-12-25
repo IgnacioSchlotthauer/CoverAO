@@ -448,3 +448,100 @@ fn el_pergamino_es_solo_de_magos_y_se_vende() {
     assert!(sabe(&s, m), "el mago no aprendió la invisibilidad arcana");
     assert!(!sabe(&s, c), "el clérigo aprendió la invisibilidad arcana");
 }
+
+// ------------------------------------------------------------------ Anillo de Invisibilidad (D-509)
+
+const ANILLO: i16 = 1997;
+
+fn poner_anillo(s: &mut Srv, ui: i16) {
+    let u = &mut s.w.users[ui as usize];
+    u.stats.elv = 50;
+    u.invent.object[0] = UserObj { obj_index: ANILLO, amount: 1, equipped: 0, prob_tirar: 0 };
+    s.w.equipar_inv_item(ui, 1);
+    assert_eq!(s.w.users[ui as usize].invent.anillo_eqp_obj_index, ANILLO);
+}
+
+fn pasar(s: &mut Srv, ui: i16, pasos: i32) {
+    for _ in 0..pasos {
+        s.w.efecto_invisibilidad(ui);
+    }
+}
+
+/// Con el anillo puesto la invisibilidad (común o de poción) no se termina por tiempo; al
+/// quitárselo pasado el tiempo normal se vuelve a ser visible enseguida.
+#[test]
+fn el_anillo_sostiene_la_invisibilidad() {
+    let mut s = Srv::nuevo("");
+    let ((cm, m), _) = s.mago_y_aliado();
+    s.ensenar(m, &[INVISIBILIDAD]);
+    poner_anillo(&mut s, m);
+    assert!(!invisible(&s, m), "el anillo solo no hace invisible");
+    s.lanzar_a(cm, m, 1, m);
+    let iv = s.w.data.server_ini.intervalos.intervalo_invisible as i32;
+    pasar(&mut s, m, 20 * iv);
+    assert!(invisible(&s, m), "se terminó con el anillo puesto");
+    s.w.desequipar(m, 1).unwrap();
+    pasar(&mut s, m, 1);
+    assert!(!invisible(&s, m), "sin el anillo y pasado el tiempo tiene que verse");
+
+    // Ponérselo y sacárselo dentro del tiempo normal no cambia lo que dura.
+    s.lanzar_a(cm, m, 1, m);
+    pasar(&mut s, m, iv / 2);
+    s.w.equipar_inv_item(m, 1);
+    s.w.desequipar(m, 1).unwrap();
+    assert_eq!(s.pasos_hasta_visible(m), iv - iv / 2 + 1);
+}
+
+/// La arcana deja lanzar durante su tiempo; cuando ya la sostiene sólo el anillo, lanzar la rompe.
+#[test]
+fn el_anillo_no_deja_lanzar_invisible_para_siempre() {
+    let mut s = Srv::nuevo("");
+    let ((cm, m), (_ca, a)) = s.mago_y_aliado();
+    s.ensenar(m, &[ARCANA, CURAR_GRAVES, INVISIBILIDAD]);
+    poner_anillo(&mut s, m);
+    s.lanzar_a(cm, m, 1, m);
+    s.lanzar_a(cm, m, 2, a);
+    assert!(invisible(&s, m), "dentro del tiempo de la arcana se puede lanzar");
+    let iv = s.w.data.server_ini.intervalos.intervalo_invisible as i32;
+    pasar(&mut s, m, 3 * iv);
+    assert!(invisible(&s, m) && s.w.invisibilidad_sostenida(m));
+    s.lanzar_a(cm, m, 2, a);
+    assert!(!invisible(&s, m), "sostenida por el anillo, lanzar la tiene que romper");
+    // La común se rompe al lanzar aunque no haya pasado el tiempo.
+    s.lanzar_a(cm, m, 3, m);
+    s.lanzar_a(cm, m, 2, a);
+    assert!(!invisible(&s, m));
+}
+
+/// Golpear y trabajar la rompen. Sin el anillo, trabajar no la rompe (como siempre).
+#[test]
+fn con_el_anillo_golpear_y_trabajar_la_rompen() {
+    let mut s = Srv::nuevo("");
+    let ((cm, m), _) = s.mago_y_aliado();
+    s.ensenar(m, &[INVISIBILIDAD]);
+    s.lanzar_a(cm, m, 1, m);
+    s.w.do_talar(m);
+    assert!(invisible(&s, m), "sin el anillo trabajar no la rompe");
+    s.pasos_hasta_visible(m);
+    poner_anillo(&mut s, m);
+    type Trabajo = fn(&mut World, i16);
+    let trabajos: [(&str, Trabajo); 5] = [
+        ("talar", |w, u| w.do_talar(u)),
+        ("pescar", |w, u| w.do_pescar(u)),
+        ("pescar con red", |w, u| w.do_pescar_red(u)),
+        ("minar", |w, u| w.do_mineria(u)),
+        ("juntar hierbas", |w, u| w.do_botanica(u).unwrap()),
+    ];
+    for (nombre, f) in trabajos {
+        s.lanzar_a(cm, m, 1, m);
+        assert!(invisible(&s, m));
+        f(&mut s.w, m);
+        assert!(!invisible(&s, m), "{nombre} no la rompió");
+    }
+    s.lanzar_a(cm, m, 1, m);
+    let p = s.w.users[m as usize].pos;
+    let q = s.libre((p.x, p.y + 1), &[(p.x, p.y)]);
+    let ni = s.w.spawn_npc(502, q, false, false).unwrap();
+    s.w.usuario_ataca_npc(m, ni).unwrap();
+    assert!(!invisible(&s, m), "golpear no la rompió");
+}
