@@ -7,9 +7,9 @@
 //! de [`FILAS`] filas y cada IP, uno de [`PEDIDOS`] pedidos por [`VENTANA`].
 
 use ao_data::consts::LISTA_CLASES;
-use ao_game::battle::ranking::{interpretar, nombre_clase, nombre_raza, Foto};
+use ao_game::battle::ranking::{interpretar, nombre_clase, nombre_raza, ClanEnFoto, Foto};
 use ao_game::battle::temporada::Premio;
-use ao_protocol::battle::{centesimas, FilaRanking, Periodo, Tabla};
+use ao_protocol::battle::{centesimas, miles, FilaRanking, Periodo, Tabla};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::net::IpAddr;
@@ -100,6 +100,8 @@ struct Json {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     premios: Vec<Premio>,
     filas: Vec<Fila>,
+    /// Los clanes de la temporada (D-522).
+    clanes: Vec<ClanEnFoto>,
 }
 
 #[derive(Debug, Serialize)]
@@ -246,6 +248,7 @@ impl Pagina {
             minimo_partidas: t.modo_elo().is_some().then_some(minimo),
             premios: foto.premios.clone(),
             filas,
+            clanes: foto.clanes.clone(),
         };
         serde_json::to_vec(&j).unwrap_or_else(|_| b"{}".to_vec())
     }
@@ -298,6 +301,28 @@ impl Pagina {
         } else {
             let uno = |p: &Premio| format!("<li><b>{}</b> {} <span>({})</span></li>", escapar(&p.titulo), escapar(&p.nombre), escapar(&p.con));
             format!("<section class=\"premios\"><h2>Títulos de la temporada</h2><ul>{}</ul></section>", foto.premios.iter().map(uno).collect::<String>())
+        };
+        // D-522: abajo de todo, los clanes de esa temporada.
+        let clanes = if foto.clanes.is_empty() {
+            String::new()
+        } else {
+            let uno = |(i, c): (usize, &ClanEnFoto)| {
+                format!(
+                    "<tr{}><td class=\"n\">{}</td><th class=\"c\" scope=\"row\">{}</th><td class=\"n o\">{}</td><td class=\"n v\">{}</td><td class=\"n\">{}</td><td class=\"n\">{} y {}</td></tr>\n",
+                    if i < 3 { format!(" class=\"p{}\"", i + 1) } else { String::new() },
+                    i + 1,
+                    escapar(&c.nombre),
+                    c.miembros,
+                    miles(c.temporada),
+                    miles(c.elo),
+                    c.ganados,
+                    c.perdidos,
+                )
+            };
+            format!(
+                "<section class=\"premios\"><h2>Clanes de la temporada</h2><div class=\"caja\"><table><thead><tr><th class=\"n\">#</th><th>Clan</th><th class=\"n o\">Miembros</th><th class=\"n\">Puntos</th><th class=\"n\">Elo</th><th class=\"n\" title=\"Ganados y perdidos contra otros clanes\">Desafíos</th></tr></thead>\n<tbody>\n{}</tbody></table></div></section>",
+                foto.clanes.iter().enumerate().map(uno).collect::<String>()
+            )
         };
         let clases = if t.por_clase() {
             let mut v: Vec<(u8, &str)> = (1..=LISTA_CLASES.len() as u8)
@@ -370,6 +395,7 @@ impl Pagina {
             .replace("{nota}", &nota)
             // Al final: lo que trae nombres de jugadores (sólo letras y espacios) no se vuelve a recorrer.
             .replace("{premios}", &premios)
+            .replace("{clanes}", &clanes)
             .replace("{tabla}", &tabla)
     }
 }
@@ -437,6 +463,7 @@ footer{margin-top:16px;color:#b9ab8d;font-size:14px}
 {clases}
 {tabla}
 {premios}
+{clanes}
 <footer>{pie}{nota}</footer>
 </main></body></html>
 "#;

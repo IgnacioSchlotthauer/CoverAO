@@ -80,6 +80,10 @@ pub struct Partida {
     pub torneo: &'static str,
     /// Es la batalla de la guerra de bandos (D-521): el azul es el Alba y el rojo, el Ocaso.
     pub bandos: bool,
+    /// Es un desafío de clanes (D-522): el número y el nombre del azul y del rojo.
+    pub clanes: Option<[(u32, String); 2]>,
+    /// A cuánto se juega: rondas, muertes, banderas o puntos.
+    pub meta: i32,
     /// Hay algo nuevo para mostrar en el marcador.
     pub cambio: bool,
     /// Dónde está la bandera de cada equipo (D-517), y cuándo se avisó que falta la propia.
@@ -113,13 +117,15 @@ impl Partida {
     }
 }
 
-/// Cómo se juega una partida (los campos de [`Partida`] con el mismo nombre).
-#[derive(Debug, Clone, Copy)]
+/// Cómo se juega una partida (los campos de [`Partida`] con el mismo nombre). Sin `meta`, la del modo.
+#[derive(Debug, Clone, Default)]
 pub struct Trato {
     pub media: bool,
     pub cuenta: bool,
     pub torneo: &'static str,
     pub bandos: bool,
+    pub clanes: Option<[(u32, String); 2]>,
+    pub meta: Option<i32>,
 }
 
 /// Por qué alguien deja una partida.
@@ -225,7 +231,7 @@ impl World {
 
     /// Arranca una partida: los saca de la cola y los lleva a su sala.
     pub(super) fn battle_empezar(&mut self, modo: Modo, sala: usize, lados: [Vec<String>; 2], media: bool, cuenta: bool) -> VbResult<()> {
-        self.battle_empezar_partida(modo, sala, lados, Trato { media, cuenta, torneo: "", bandos: false }).map(|_| ())
+        self.battle_empezar_partida(modo, sala, lados, Trato { media, cuenta, ..Default::default() }).map(|_| ())
     }
 
     /// Lo mismo, y dice cuál es. 0: no se pudo.
@@ -251,6 +257,7 @@ impl World {
         b.ultima_partida += 1;
         let id = b.ultima_partida;
         let datos = b.datos.clone();
+        let del_modo = || if modo.de_equipos() { datos.tabla(modo).meta } else { datos.salas.rondas_para_ganar };
         b.partidas.push(Partida {
             id,
             modo,
@@ -268,6 +275,8 @@ impl World {
             miembros,
             torneo: t.torneo,
             bandos: t.bandos,
+            clanes: t.clanes,
+            meta: t.meta.unwrap_or_else(del_modo),
             cambio: true,
             banderas: Default::default(),
             falta_la_propia: None,
@@ -297,7 +306,9 @@ impl World {
         let mut t = format!("¡Partida! {}, en {lugar}. ", p.modo.nombre());
         if p.modo.de_equipos() {
             let tabla = d.tabla(p.modo);
-            t += &if p.bandos {
+            t += &if let Some(c) = &p.clanes {
+                format!("Desafío de clanes: {}, el equipo {}, contra {}. ", c[m.equipo].1, COLOR[m.equipo], c[1 - m.equipo].1)
+            } else if p.bandos {
                 format!("Peleás por {}, el equipo {}. ", el_bando(m.equipo), COLOR[m.equipo])
             } else {
                 format!("Sos del equipo {}. ", COLOR[m.equipo])
@@ -306,17 +317,20 @@ impl World {
                 Modo::Bandera => format!(
                     "Agarrá la bandera del equipo {} y llevala al lado de la tuya: gana el que junta {}",
                     COLOR[1 - m.equipo],
-                    tabla.meta
+                    p.meta
                 ),
                 Modo::Colina => format!(
                     "Ocupá la zona marcada sin enemigos adentro: es un punto cada {} segundos, y gana el que llega a {}",
                     d.zona.punto_seg,
-                    tabla.meta
+                    p.meta
                 ),
-                _ => format!("Gana el que llega a {} muertes", tabla.meta),
+                _ => format!("Gana el que llega a {} muertes", p.meta),
             };
             let dura = duracion(tabla.duracion_seg.max(1) as u32);
             t += &format!(", o el que tiene más a los {dura}. Al morir reaparecés en tu base.");
+            if p.clanes.is_some() && !p.cuenta {
+                t += " Los dos clanes ya jugaron hoy los desafíos que cuentan: éste no mueve Elo ni paga.";
+            }
             return t;
         }
         let con: Vec<&str> = p.miembros.iter().filter(|x| x.equipo == m.equipo && x.clave != m.clave).map(|x| x.nombre.as_str()).collect();
@@ -499,7 +513,7 @@ impl World {
             self.battle_objetivos_segundo(id)?;
             let Some((p, _)) = self.battle_partida(id) else { return Ok(()) };
             let t = datos.tabla(p.modo);
-            if p.puntos.iter().any(|n| *n >= t.meta) || paso >= t.duracion_seg {
+            if p.puntos.iter().any(|n| *n >= p.meta) || paso >= t.duracion_seg {
                 return self.battle_terminar(id, va_ganando(p.puntos));
             }
         } else if p.ronda_para.is_some() {
@@ -639,7 +653,7 @@ impl World {
         });
         let Some((p, datos)) = self.battle_partida(id) else { return Ok(()) };
         let t = &datos.salas;
-        if p.puntos.iter().any(|n| *n >= t.rondas_para_ganar) || p.ronda >= t.max_rondas {
+        if p.puntos.iter().any(|n| *n >= p.meta) || p.ronda >= t.max_rondas {
             return self.battle_terminar(id, va_ganando(p.puntos));
         }
         for m in p.presentes() {
@@ -761,11 +775,12 @@ impl World {
                     let que = duracion(m.seg_zona as u32);
                     partes.push(format!("{cobro} monedas más por {que} con la colina"));
                 }
-                // Para la guerra de bandos, si le ganó a alguien del otro (D-521).
+                // Para la guerra de bandos, si le ganó a alguien del otro (D-521), y para su clan (D-522).
                 if gano {
                     let rivales: Vec<&str> = p.miembros.iter().filter(|x| x.equipo != m.equipo).map(|x| x.clave.as_str()).collect();
-                    let puntos = if p.bandos { datos.bandos.evento } else { por_partida(&datos.bandos, p.modo) };
-                    partes.extend(self.battle_sumar_al_bando(&m.clave, &rivales, puntos));
+                    let puntos = |especial: bool| if especial { datos.bandos.evento } else { por_partida(&datos.bandos, p.modo) };
+                    partes.extend(self.battle_sumar_al_bando(&m.clave, &rivales, puntos(p.bandos)));
+                    partes.extend(self.battle_sumar_al_clan(&m.clave, &rivales, puntos(p.bandos || p.clanes.is_some())));
                 }
             } else if p.cuenta && estuvo {
                 partes.push("sin monedas, duró muy poco".to_string());
@@ -790,12 +805,14 @@ impl World {
             (g, m) if m.de_equipos() => format!("ganó el {}", COLOR[g as usize]),
             (g, _) => format!("ganó {}", p.lado(g as usize)),
         };
+        let desafio = p.clanes.is_some().then(|| self.battle_desafio_resultado(&p, ganador));
         // Al resto se le cuenta sólo lo que se jugó de verdad.
         if p.cuenta && p.inicio.is_some() {
             let (g, x) = (ganador as usize, 1usize.saturating_sub(ganador as usize));
             // Que dure un minimo, como para cobrar: si no, alcanza con que el otro bando no se presente.
             let suma = if p.bandos && ganador != EMPATE && dura >= datos.tabla(p.modo).minimo_seg { self.battle_batalla_de_bandos(g) } else { 0 };
             let aviso = match (ganador, p.modo) {
+                _ if desafio.is_some() => desafio.unwrap_or_default(),
                 (EMPATE, _) if p.bandos => format!("batalla de bandos: empate, {a} a {b}."),
                 _ if p.bandos => {
                     let suma = if suma > 0 { format!(" Suma {suma} puntos para la semana.") } else { String::new() };
@@ -817,7 +834,7 @@ impl World {
         }
         let n = ficha.iter().zip(&p.miembros);
         let lado = |e: usize| n.clone().filter(|(_, m)| m.equipo == e).map(|(f, _)| f.as_str()).collect::<Vec<_>>().join(" + ");
-        let nota = if !p.torneo.is_empty() { ", torneo" } else if p.bandos { ", bandos" } else if !p.cuenta { ", no cuenta" } else if p.media { ", mitad de Elo" } else { "" };
+        let nota = if !p.torneo.is_empty() { ", torneo" } else if p.bandos { ", bandos" } else if p.clanes.is_some() { ", clanes" } else if !p.cuenta { ", no cuenta" } else if p.media { ", mitad de Elo" } else { "" };
         let l = format!("{} {} en {lugar}: {} contra {}: {a} a {b}, {resultado}, {dura} s{nota}", self.fecha_hora(), p.modo.clave(), lado(0), lado(1));
         self.append_log("Battle-Partidas.log", &[l]);
         if p.inicio.is_some() {
@@ -894,7 +911,7 @@ impl World {
                 fase,
                 segundos: quedan,
                 puntos: p.puntos.map(i),
-                meta: i(if p.modo.de_equipos() { datos.tabla(p.modo).meta } else { datos.salas.rondas_para_ganar }),
+                meta: i(p.meta),
                 ronda: p.ronda.clamp(0, 255) as u8,
                 propio: m.equipo as u8,
                 ganador: p.ganador.unwrap_or(SIN_GANADOR),

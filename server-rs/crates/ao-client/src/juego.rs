@@ -84,7 +84,7 @@ impl App {
             match ev {
                 Evento::Conectado(_) => self.al_abrir_conexion(),
                 Evento::Paquete(p) => self.paquete(*p),
-                Evento::Extra(p) => self.paquete_extra(p),
+                Evento::Extra(p) => self.paquete_extra(*p),
                 Evento::Cerrado(error) => {
                     self.al_cerrar_conexion(error);
                     return;
@@ -196,10 +196,9 @@ impl App {
                         .then(|| (get_time() + ms as f64 / 1000.0, paralizado_ms == 0));
                 }
             }
-            // El clan se usa desde D-522.
-            ao_protocol::PaqueteExtra::BattleInsignia { char_index, aura, bando, .. } => {
+            ao_protocol::PaqueteExtra::BattleInsignia { char_index, aura, bando, clan } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
-                    (p.aura_battle, p.bando) = (aura, bando);
+                    (p.aura_battle, p.bando, p.clan) = (aura, bando, clan);
                 }
             }
             ao_protocol::PaqueteExtra::BattleAdorno { char_index, rgb, bandera } => {
@@ -216,6 +215,7 @@ impl App {
             p @ ao_protocol::PaqueteExtra::BattleEvento { .. } => self.recibir_evento(p),
             p @ ao_protocol::PaqueteExtra::BattleTorneo { .. } => self.recibir_torneo(p),
             p @ ao_protocol::PaqueteExtra::BattleBandos { .. } => self.recibir_bandos(p),
+            p @ ao_protocol::PaqueteExtra::BattleClan { .. } => self.recibir_clanes(p),
             p @ ao_protocol::PaqueteExtra::BattleObjetivo { .. } => self.recibir_objetivo(p),
             p @ ao_protocol::PaqueteExtra::BattleVitrina { .. } => self.recibir_vitrina(p),
             ao_protocol::PaqueteExtra::BattleGm { tema, titulo, filas } => {

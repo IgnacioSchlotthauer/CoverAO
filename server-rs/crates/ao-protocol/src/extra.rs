@@ -11,7 +11,9 @@
 //! conexión que saludó como cliente nuevo; de cualquier otra, el ID es desconocido y se corta
 //! como hace el VB6 con un `ClientPacketID` que no existe (el último es 247).
 
-use crate::battle::{Articulo, CruceTorneo, EstadoBandera, FilaMarcador, FilaRanking, InfoCola};
+use crate::battle::{
+    Articulo, CruceTorneo, DesafioClan, EstadoBandera, FilaClan, FilaMarcador, FilaRanking, InfoCola, MiembroClan,
+};
 use crate::bytequeue::{ByteQueue, QResult, Reader};
 
 /// ID de [`PaqueteExtra::PosicionesParty`].
@@ -101,6 +103,10 @@ pub const VERSION_BATTLE_INSIGNIA: u8 = 21;
 pub const ID_BATTLE_BANDOS: u8 = 215;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleBandos`].
 pub const VERSION_BATTLE_BANDOS: u8 = 22;
+/// ID de [`PaqueteExtra::BattleClan`] (D-522).
+pub const ID_BATTLE_CLAN: u8 = 214;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleClan`].
+pub const VERSION_BATTLE_CLAN: u8 = 23;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -677,6 +683,30 @@ pub enum PaqueteExtra {
         /// Los que más aportaron en la semana.
         mejores: [Vec<(String, i32)>; 2],
     },
+    /// D-522: el clan propio y la tabla de clanes.
+    BattleClan {
+        /// Abrir la ventana: la pidió el jugador.
+        abrir: bool,
+        /// El clan del que lo recibe; vacío si no tiene.
+        propio: String,
+        /// [`crate::battle::rango_clan`].
+        rango: u8,
+        /// Los títulos que ganó el clan.
+        logros: Vec<String>,
+        miembros: Vec<MiembroClan>,
+        /// Los que pidieron entrar. Sólo les llega al líder y a los oficiales.
+        pedidos: Vec<String>,
+        /// Los clanes que lo invitaron, y al que pidió entrar (vacío: a ninguno).
+        invitaciones: Vec<String>,
+        pedido: String,
+        desafio: DesafioClan,
+        tabla: Vec<FilaClan>,
+        /// Lo que sale fundar uno, cuántos entran y de cuántos por lado son los desafíos.
+        precio: i32,
+        maximo: u8,
+        lados: [u8; 2],
+        reglas: Vec<String>,
+    },
     /// D-519: el torneo anunciado, en juego o recién terminado. `estado`:
     /// [`crate::battle::estado_torneo`]; `propio`: [`crate::battle::torneo_propio`]; `segundos`: los
     /// que faltan para que empiece; `pozo`: lo que se lleva el campeón. Formato: abrir (boolean),
@@ -697,6 +727,17 @@ pub enum PaqueteExtra {
         anotados: Vec<String>,
         cruces: Vec<CruceTorneo>,
     },
+}
+
+/// Hasta 255 textos, con la cantidad (byte) adelante.
+fn escribir_textos(q: &mut ByteQueue, v: &[String]) -> QResult<()> {
+    let n = v.len().min(u8::MAX as usize);
+    q.write_byte(n as u8)?;
+    v[..n].iter().try_for_each(|t| q.write_ascii_string(t))
+}
+
+fn leer_textos(r: &mut Reader<'_>) -> QResult<Vec<String>> {
+    (0..r.byte()?).map(|_| r.string()).collect()
 }
 
 fn escribir_fila(q: &mut ByteQueue, f: &FilaRanking) -> QResult<()> {
@@ -762,6 +803,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleTorneo { .. } => ID_BATTLE_TORNEO,
             PaqueteExtra::BattleInsignia { .. } => ID_BATTLE_INSIGNIA,
             PaqueteExtra::BattleBandos { .. } => ID_BATTLE_BANDOS,
+            PaqueteExtra::BattleClan { .. } => ID_BATTLE_CLAN,
         }
     }
 
@@ -793,6 +835,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleTorneo { .. } => VERSION_BATTLE_TORNEO,
             PaqueteExtra::BattleInsignia { .. } => VERSION_BATTLE_INSIGNIA,
             PaqueteExtra::BattleBandos { .. } => VERSION_BATTLE_BANDOS,
+            PaqueteExtra::BattleClan { .. } => VERSION_BATTLE_CLAN,
         }
     }
 
@@ -833,6 +876,7 @@ impl PaqueteExtra {
                 | ID_BATTLE_TORNEO
                 | ID_BATTLE_INSIGNIA
                 | ID_BATTLE_BANDOS
+                | ID_BATTLE_CLAN
         )
     }
 
@@ -1078,6 +1122,64 @@ impl PaqueteExtra {
                 for v in rgb.iter().chain([bandera]) {
                     q.write_byte(*v)?;
                 }
+            }
+            PaqueteExtra::BattleClan {
+                abrir,
+                propio,
+                rango,
+                logros,
+                miembros,
+                pedidos,
+                invitaciones,
+                pedido,
+                desafio,
+                tabla,
+                precio,
+                maximo,
+                lados,
+                reglas,
+            } => {
+                q.write_boolean(*abrir)?;
+                q.write_ascii_string(propio)?;
+                q.write_byte(*rango)?;
+                for l in [logros, pedidos, invitaciones, reglas] {
+                    escribir_textos(q, l)?;
+                }
+                q.write_ascii_string(pedido)?;
+                let n = miembros.len().min(u8::MAX as usize);
+                q.write_byte(n as u8)?;
+                for m in &miembros[..n] {
+                    q.write_ascii_string(&m.nombre)?;
+                    q.write_byte(m.clase)?;
+                    q.write_byte(m.rango)?;
+                    q.write_boolean(m.conectado)?;
+                    q.write_long(m.semana)?;
+                    q.write_long(m.temporada)?;
+                    q.write_integer(m.dias)?;
+                }
+                q.write_byte(desafio.estado)?;
+                q.write_ascii_string(&desafio.rival)?;
+                q.write_byte(desafio.por_lado)?;
+                q.write_integer(desafio.segundos)?;
+                q.write_byte(desafio.anotados[0])?;
+                q.write_byte(desafio.anotados[1])?;
+                q.write_boolean(desafio.anotado)?;
+                let n = tabla.len().min(u8::MAX as usize);
+                q.write_byte(n as u8)?;
+                for f in &tabla[..n] {
+                    q.write_ascii_string(&f.nombre)?;
+                    q.write_byte(f.miembros)?;
+                    q.write_byte(f.conectados)?;
+                    q.write_long(f.semana)?;
+                    q.write_long(f.temporada)?;
+                    q.write_long(f.elo)?;
+                    q.write_integer(f.ganados)?;
+                    q.write_integer(f.perdidos)?;
+                }
+                q.write_long(*precio)?;
+                q.write_byte(*maximo)?;
+                q.write_byte(lados[0])?;
+                q.write_byte(lados[1])?;
             }
             PaqueteExtra::BattleBandos {
                 abrir,
@@ -1563,6 +1665,65 @@ impl PaqueteExtra {
                     anterior,
                     reglas,
                     mejores,
+                }
+            }
+            ID_BATTLE_CLAN => {
+                let abrir = r.boolean()?;
+                let propio = r.string()?;
+                let rango = r.byte()?;
+                let logros = leer_textos(r)?;
+                let pedidos = leer_textos(r)?;
+                let invitaciones = leer_textos(r)?;
+                let reglas = leer_textos(r)?;
+                let pedido = r.string()?;
+                let mut miembros = Vec::new();
+                for _ in 0..r.byte()? {
+                    miembros.push(MiembroClan {
+                        nombre: r.string()?,
+                        clase: r.byte()?,
+                        rango: r.byte()?,
+                        conectado: r.boolean()?,
+                        semana: r.long()?,
+                        temporada: r.long()?,
+                        dias: r.integer()?,
+                    });
+                }
+                let desafio = DesafioClan {
+                    estado: r.byte()?,
+                    rival: r.string()?,
+                    por_lado: r.byte()?,
+                    segundos: r.integer()?,
+                    anotados: [r.byte()?, r.byte()?],
+                    anotado: r.boolean()?,
+                };
+                let mut tabla = Vec::new();
+                for _ in 0..r.byte()? {
+                    tabla.push(FilaClan {
+                        nombre: r.string()?,
+                        miembros: r.byte()?,
+                        conectados: r.byte()?,
+                        semana: r.long()?,
+                        temporada: r.long()?,
+                        elo: r.long()?,
+                        ganados: r.integer()?,
+                        perdidos: r.integer()?,
+                    });
+                }
+                PaqueteExtra::BattleClan {
+                    abrir,
+                    propio,
+                    rango,
+                    logros,
+                    miembros,
+                    pedidos,
+                    invitaciones,
+                    pedido,
+                    desafio,
+                    tabla,
+                    precio: r.long()?,
+                    maximo: r.byte()?,
+                    lados: [r.byte()?, r.byte()?],
+                    reglas,
                 }
             }
             ID_BATTLE_INSIGNIA => PaqueteExtra::BattleInsignia {
@@ -2361,7 +2522,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 33);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 34);
     }
 
     #[test]
@@ -2471,6 +2632,80 @@ mod tests {
             assert_eq!(p.version_minima(), VERSION_BATTLE_ADORNOS);
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_ADORNOS) };
+    }
+
+    #[test]
+    fn clan_ida_y_vuelta() {
+        use crate::battle::{estado_desafio, rango_clan};
+        let m = |nombre: &str, rango, conectado, semana| MiembroClan {
+            nombre: nombre.into(),
+            clase: 2,
+            rango,
+            conectado,
+            semana,
+            temporada: 70_000,
+            dias: 3,
+        };
+        let f = |nombre: &str, elo| FilaClan {
+            nombre: nombre.into(),
+            miembros: 15,
+            conectados: 4,
+            semana: 300,
+            temporada: 80_000,
+            elo,
+            ganados: 12,
+            perdidos: 300,
+        };
+        let lleno = PaqueteExtra::BattleClan {
+            abrir: true,
+            propio: "Los Halcones".into(),
+            rango: rango_clan::LIDER,
+            logros: vec!["Mejor clan T1".into()],
+            miembros: vec![m("Ana María", rango_clan::LIDER, true, 45), m("Beto", rango_clan::MIEMBRO, false, 0)],
+            pedidos: vec!["Carla".into()],
+            invitaciones: vec!["Otro".into(), "Más".into()],
+            pedido: "Aquel".into(),
+            desafio: DesafioClan {
+                estado: estado_desafio::ANOTANDO,
+                rival: "Lobos".into(),
+                por_lado: 3,
+                segundos: 299,
+                anotados: [2, 1],
+                anotado: true,
+            },
+            tabla: vec![f("Los Halcones", 1612), f("Lobos", 1500)],
+            precio: 1500,
+            maximo: 15,
+            lados: [2, 8],
+            reglas: vec!["Una".into()],
+        };
+        let vacio = PaqueteExtra::BattleClan {
+            abrir: false,
+            propio: String::new(),
+            rango: rango_clan::NINGUNO,
+            logros: vec![],
+            miembros: vec![],
+            pedidos: vec![],
+            invitaciones: vec![],
+            pedido: String::new(),
+            desafio: DesafioClan::default(),
+            tabla: vec![],
+            precio: 0,
+            maximo: 0,
+            lados: [0; 2],
+            reglas: vec![],
+        };
+        for p in [lleno, vacio] {
+            let b = p.bytes();
+            assert_eq!(b[0], ID_BATTLE_CLAN);
+            assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+            assert_eq!(PaqueteExtra::decode(&mut Reader::new(&b)).unwrap(), Some(p.clone()));
+            for corte in 1..b.len() {
+                assert!(PaqueteExtra::decode(&mut Reader::new(&b[..corte])).is_err(), "cortado en {corte}");
+            }
+            assert_eq!(p.version_minima(), VERSION_BATTLE_CLAN);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_CLAN) };
     }
 
     #[test]

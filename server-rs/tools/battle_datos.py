@@ -243,6 +243,7 @@ def paginas(b):
     r = lambda k: n('ARENAS', k)
     f, k = (lambda x: n('BANDERA', x)), (lambda x: n('COLINA', x))
     o, g = (lambda x: n('TORNEO', x)), (lambda x: n('BANDOS', x))
+    q = lambda x: n('CLANES', x)
     duracion = lambda s: 'un minuto' if s == 60 else f'{s} segundos'
     horas = b['EVENTOS']['HORAS'].split(',')
     partidas = [
@@ -295,6 +296,17 @@ def paginas(b):
             f"El lunes a las 6 se cierra la semana. En el que ganó, los que aportaron {g('Minimo')} o más cobran "
             f"{_miles(g('Premio'))} monedas; si empatan, {_miles(g('Empate'))} para los dos.",
             f"El que gana más semanas en la temporada les da un título a los que aportaron {g('MinimoTemporada')} o más."]),
+        ('Clanes', [
+            f"Con /CLAN fundás uno por {_miles(q('Precio'))} monedas o pedís entrar al que quieras. Entran {q('Miembros')}, con un "
+            f"líder y hasta {q('Oficiales')} oficiales, que invitan, aceptan y desafían. No tienen nada que ver con los del Mundo.",
+            f"Suman para tu clan: cada muerte que paga de uno de afuera, {g('Muerte')}; ganar una arena, {g('Arenas')}; una batalla "
+            f"por equipos, {g('Equipos')}; un evento o un desafío, {g('Evento')}; y el torneo, {g('Torneo')}. Hasta "
+            f"{g('TopeDiario')} por día cada uno.",
+            f"Desafíos de clan contra clan, de {q('LadoMinimo')} contra {q('LadoMinimo')} a {q('LadoMaximo')} contra "
+            f"{q('LadoMaximo')}: gana el que llega a {q('MuertesPorJugador')} muertes por cada uno que pelea de un lado. Mueven el "
+            f"Elo de los clanes, {['', 'una vez', 'dos veces', 'tres veces'][q('VecesPorDia')]} por día contra el mismo.",
+            f"El que más suma en la temporada les da un título a los que aportaron {q('MinimoTemporada')} o más. Los puntos quedan "
+            'en el clan aunque te vayas.']),
         ('En todas', [
             f"La primera victoria del día en cada modo da {c('PrimeraVictoria')} monedas más.",
             'Tus compañeros tienen el nombre en verde y los rivales en rojo. Con Tab ves el marcador completo.',

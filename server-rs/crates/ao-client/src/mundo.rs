@@ -114,6 +114,8 @@ pub struct Personaje {
     pub aura_battle: u8,
     /// D-521: su bando del battle, 1 o 2.
     pub bando: u8,
+    /// D-522: el nombre de su clan del battle; vacío si no tiene.
+    pub clan: String,
     /// D-494: lo que cobra el que lo mate ("cabeza con precio" del battle); 0 sin marca.
     pub precio: i16,
 }
@@ -619,6 +621,7 @@ impl Mundo {
         p.muerto = cabeza == CABEZA_FANTASMA;
         p.insignia = (0, 0);
         (p.aura_battle, p.bando) = (0, 0);
+        p.clan.clear();
         p.precio = 0;
         if let Some(c) = color_faccion(p.privilegios) {
             p.color_nombre = Some(c);
@@ -1247,12 +1250,26 @@ impl Mundo {
             } else {
                 n2
             };
+            let abajo = if n2.is_empty() { 45.0 } else { 57.0 };
             if !n2.is_empty() {
                 self.textos.push(TextoMundo {
                     texto: n2,
                     x: x + 16.0,
                     y: y + 45.0,
                     color: col,
+                    centrado: true,
+                    negrita: false,
+                    tam: 10.0,
+                    tanda: 1,
+                    marca: None,
+                });
+            }
+            if !p.clan.is_empty() {
+                self.textos.push(TextoMundo {
+                    texto: p.clan.clone(),
+                    x: x + 16.0,
+                    y: y + abajo,
+                    color: crate::clanes::COLOR_NOMBRE,
                     centrado: true,
                     negrita: false,
                     tam: 10.0,

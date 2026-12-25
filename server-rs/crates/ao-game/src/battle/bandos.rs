@@ -13,6 +13,7 @@ use ao_data::battle::TablaBandos;
 use ao_protocol::battle::{miles, Modo, BANDOS};
 use ao_protocol::extra::VERSION_BATTLE_BANDOS;
 use ao_protocol::PaqueteExtra;
+use serde::{Deserialize, Serialize};
 use vb6compat::ini::ProfileFile;
 
 /// Días sin jugar con los que ya no cuenta para ver qué bando es más grande.
@@ -22,7 +23,8 @@ const MEJORES: usize = 8;
 const DIAS: [&str; 7] = ["lunes", "martes", "miércoles", "jueves", "viernes", "sábados", "domingos"];
 
 /// Lo que alguien sumó, por período. Cada número va con el período al que corresponde.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
 pub struct Aporte {
     temporada: (i32, i32),
     semana: (i32, i32),

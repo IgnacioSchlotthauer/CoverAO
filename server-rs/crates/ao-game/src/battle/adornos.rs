@@ -259,7 +259,8 @@ impl World {
         let aura = self.battle_adornos(ui).map_or(aura::NINGUNA, |a| a.aura_puesta(self.battle_fechas()));
         let clave = self.users[ui as usize].name.to_uppercase();
         let bando = self.battle.as_ref().and_then(|b| b.bando_de(&clave)).map_or(0, |e| e as u8 + 1);
-        PaqueteExtra::BattleInsignia { char_index: self.users[ui as usize].ch.char_index, aura, bando, clan: String::new() }
+        let clan = self.battle.as_ref().and_then(|b| b.clan_de(&clave)).map_or(String::new(), |c| c.nombre.clone());
+        PaqueteExtra::BattleInsignia { char_index: self.users[ui as usize].ch.char_index, aura, bando, clan }
     }
 
     /// A `para`, que acaba de recibir el `CharacterCreate` de `ui`: su color, si tiene.
@@ -511,6 +512,7 @@ impl World {
                 j.renombrar(&k_viejo, &k_nuevo);
             }
         }
+        self.battle_clan_renombrar(&viejo, nuevo);
         self.amigos_renombrar(&viejo, nuevo);
         self.battle_corregir_fotos(|f| f.renombrar(&viejo, nuevo));
         self.battle_pagar(ui, precio, &format!("cambió su nombre (antes {viejo})"));
@@ -519,7 +521,7 @@ impl World {
 }
 
 /// Lo que sigue a `palabra` si `s` empieza con ella (sin mirar mayúsculas ni acentos).
-fn quitar_palabra<'a>(s: &'a str, palabra: &str) -> Option<&'a str> {
+pub(super) fn quitar_palabra<'a>(s: &'a str, palabra: &str) -> Option<&'a str> {
     let (p, resto) = s.split_once(' ').unwrap_or((s, ""));
     igual(p, palabra).then(|| resto.trim())
 }

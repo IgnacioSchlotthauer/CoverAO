@@ -83,6 +83,7 @@ impl World {
         self.battle_mandar_barra(ui);
         self.battle_mandar_evento(ui);
         self.battle_mandar_torneo(ui, false);
+        self.battle_clan_al_entrar(ui);
         self.write_update_user_stats(ui)
     }
 

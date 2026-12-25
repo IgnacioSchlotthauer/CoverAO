@@ -33,7 +33,7 @@ const TOPE_MONEDAS: i32 = 1_000_000;
 pub(super) const MSG_CONGELADO: &str =
     "Un GM congeló tu personaje: podés jugar, pero no ganás monedas ni aparecés en el ranking.";
 
-const AYUDA: [&str; 12] = [
+const AYUDA: [&str; 13] = [
     "/BATTLE INFO nick: monedas, estadísticas, conexión y sospechas.",
     "/BATTLE ENTRE nick otro: las últimas 20 muertes entre los dos.",
     "/BATTLE DENUNCIAS: las últimas denuncias.",
@@ -44,6 +44,7 @@ const AYUDA: [&str; 12] = [
     "/BATTLE RESETSTATS nick temporada: le borra las estadísticas de esa temporada, y sus títulos.",
     "/BATTLE EVENTO BANDERA, COLINA o EQUIPOS: lo lanza. Después puede ir con cuántos jugadores y en cuántos minutos. Con CANCELAR, lo suspende.",
     "/BATTLE TORNEO: abre la inscripción de un torneo. Después puede ir cuánto sale, cuántos entran y en cuántos minutos empieza. Con CANCELAR, lo suspende y devuelve las monedas.",
+    "/BATTLE CLAN nombre: quiénes son y cómo va. Con NOMBRE, el clan y otro nombre, se lo cambia; con DISOLVER y el clan, lo termina.",
     "/BATTLE TEMPORADA: cuándo termina. Con CERRAR y el número de la temporada, termina ahora.",
     "Si el nombre tiene espacios, van con +: Ana+María. Todo funciona aunque no esté conectado, menos SACAR.",
 ];
@@ -203,6 +204,10 @@ impl World {
         if sub == "TORNEO" {
             let gm = self.users[ui as usize].name.clone();
             return Ok(aviso(self.battle_gm_torneo(&resto, &gm)?));
+        }
+        if sub == "CLAN" {
+            let gm = self.users[ui as usize].name.clone();
+            return Ok(aviso(self.battle_gm_clan(&resto, tocar, &gm)));
         }
         if sub == "TEMPORADA" {
             return Ok(self.battle_gm_temporada(ui, &resto, tocar));

@@ -123,13 +123,24 @@ impl World {
 
     /// Por qué `ui` no puede anotarse en `m` (`None`: puede). Va detrás de su nombre o de "No podés".
     fn battle_rechazo_cola(&mut self, ui: i16, m: Modo) -> Option<String> {
+        let clave = self.users[ui as usize].name.to_uppercase();
+        if self.battle.as_ref()?.anotado_en_desafio(&clave) {
+            return Some("primero hay que salir del desafío del clan, en /CLAN".into());
+        }
+        self.battle_rechazo(ui, m, false)
+    }
+
+    /// Lo mismo, sin mirar si pelea por su clan. `de_clanes`: es para un desafío (`desafios.rs`), que
+    /// mueve Elo como las arenas y no depende de los eventos.
+    pub(super) fn battle_rechazo(&mut self, ui: i16, m: Modo, de_clanes: bool) -> Option<String> {
         let b = self.battle.as_ref()?;
         let datos = b.datos.clone();
         let cerrado = (m.es_evento() && b.evento_de(m).is_none()).then(|| b.horario());
         let hace_falta = if m.es_evento() { VERSION_BATTLE_EVENTOS } else { VERSION_BATTLE_PARTIDAS };
         let (ahora, hoy) = (self.get_tick_count(), self.battle_dia());
         let clave = self.users[ui as usize].name.to_uppercase();
-        let sin_bando = m == Modo::Equipos && b.cola_de_bandos() && b.bando_de(&clave).is_none();
+        let ranked = m.con_elo() || de_clanes;
+        let sin_bando = !de_clanes && m == Modo::Equipos && b.cola_de_bandos() && b.bando_de(&clave).is_none();
         let en_partida = self.battle_partida_de(ui).is_some();
         let gm = self.es_gm(ui);
         let u = &self.users[ui as usize];
@@ -152,10 +163,10 @@ impl World {
             "es la batalla de bandos y primero hay que elegir uno con /BANDO".to_string()
         } else if falta > 0 {
             format!("por abandonar una partida hay que esperar {}", duracion(falta.div_ceil(1000)))
-        } else if m.con_elo() && j.vetado >= hoy {
+        } else if ranked && j.vetado >= hoy {
             let dias = j.vetado - hoy + 1;
             format!("un GM no deja jugar arenas por {dias} {}", if dias == 1 { "día" } else { "días" })
-        } else if m.con_elo() && j.congelado {
+        } else if ranked && j.congelado {
             "un GM congeló el personaje".to_string()
         } else if preso || saliendo || (mapa != datos.base_mapa && datos.arena(mapa).is_none()) {
             "hay que estar en la base o en el Coliseo".to_string()
@@ -437,7 +448,7 @@ impl World {
             None => armar_equipos(&t, &grupos).map(|e| e.map(|l| l.iter().flat_map(|i| listos[*i].clone()).collect())),
         };
         if let (Some(sala), Some(lados)) = (self.battle_sala_libre(m), lados) {
-            self.battle_empezar_partida(m, sala, lados, Trato { media: false, cuenta: true, torneo: "", bandos: de_bandos })?;
+            self.battle_empezar_partida(m, sala, lados, Trato { cuenta: true, bandos: de_bandos, ..Default::default() })?;
             if evento.is_some() {
                 self.battle_quitar_evento("El evento empezó y quedaste afuera: entran los primeros que se anotan, en equipos iguales.");
             }

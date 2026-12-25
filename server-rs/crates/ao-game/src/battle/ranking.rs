@@ -194,7 +194,22 @@ pub struct Foto {
     pub hasta: String,
     pub premios: Vec<super::temporada::Premio>,
     pub minimos: Minimos,
+    /// Los clanes que hicieron algo en la temporada, del que más sumó al que menos (D-522).
+    pub clanes: Vec<ClanEnFoto>,
     personajes: Vec<(Ficha, [Option<Cifras>; 4])>,
+}
+
+/// Un clan en la página del ranking.
+#[derive(Debug, Clone, Default, PartialEq, Eq, Serialize, Deserialize)]
+#[serde(default)]
+pub struct ClanEnFoto {
+    pub nombre: String,
+    pub miembros: u8,
+    pub semana: i32,
+    pub temporada: i32,
+    pub elo: i32,
+    pub ganados: i16,
+    pub perdidos: i16,
 }
 
 impl Foto {
@@ -254,9 +269,19 @@ impl Battle {
         let de = self.jugadores.values().filter(|j| j.en_ranking());
         let cifras = |j: &Jugador| Periodo::TODOS.map(|p| periodos.contains(&p).then(|| j.cifras(p, hoy)).flatten());
         let hizo = |n: &[Option<Cifras>; 4]| n.iter().flatten().any(|c| *c != Cifras::default());
+        let clanes = self.tabla_de_clanes(hoy, |_| false).into_iter().map(|c| ClanEnFoto {
+            nombre: c.nombre,
+            miembros: c.miembros,
+            semana: c.semana,
+            temporada: c.temporada,
+            elo: c.elo,
+            ganados: c.ganados,
+            perdidos: c.perdidos,
+        });
         Foto {
             temporada: hoy.temporada,
             minimos: self.minimos(),
+            clanes: clanes.filter(|c| c.temporada > 0 || c.ganados + c.perdidos > 0).collect(),
             personajes: de.map(|j| (j.ficha.clone(), cifras(j))).filter(|(_, n)| hizo(n)).collect(),
             ..Default::default()
         }
@@ -328,6 +353,7 @@ impl World {
 
     /// El jugador borró a `nombre`: que no quede en el ranking.
     pub(crate) fn battle_borrado(&mut self, nombre: &str) {
+        self.battle_clan_borrado(nombre);
         if let Some(b) = &mut self.battle {
             b.jugadores.remove(&nombre.to_uppercase());
         }

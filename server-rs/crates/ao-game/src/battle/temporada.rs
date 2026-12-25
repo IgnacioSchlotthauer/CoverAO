@@ -194,6 +194,11 @@ impl World {
         let del_bando = bando.map(|e| format!("Héroe del {} T{}", BANDOS[e], hoy.temporada));
         let semanas = b.guerra.ganadas(hoy.temporada);
         let minimo_bando = b.datos.bandos.minimo_temporada;
+        // Los del clan que más sumó (D-522).
+        let clan = b.clan_de_la_temporada(hoy.temporada);
+        let del_clan = clan.map(|c| (c.id, c.nombre.clone(), c.puntos.de_la_temporada(hoy.temporada)));
+        let suyos = clan.iter().flat_map(|c| &c.miembros).filter(|m| b.se_lleva_el_titulo(&m.nombre, hoy.temporada));
+        let suyos: Vec<String> = suyos.map(|m| m.nombre.to_uppercase()).collect();
         let mut foto = b.foto_de(hoy, &[Periodo::Temporada]);
         foto.premios.clone_from(&ganaron);
         (foto.desde, foto.hasta) = (fecha(b.temporada.desde), fecha(hoy.dia));
@@ -224,6 +229,9 @@ impl World {
             if let Some(t) = del_bando.as_ref().filter(|_| aporto && Some(suyo - 1) == bando && j.en_ranking()) {
                 j.adornos.premiar(t, None);
             }
+            if suyos.contains(clave) {
+                j.adornos.premiar(&super::clanes::titulo_de_temporada(hoy.temporada), None);
+            }
             j.escribir(&mut f, ahora);
             f.save(&path).map_err(|e| format!("{}: {e}", path.display()))?;
         }
@@ -238,6 +246,7 @@ impl World {
                 }
             }
         }
+        self.battle_clanes_temporada(del_clan.as_ref().map(|c| c.0), hoy.temporada);
         self.battle_poner_temporada(nueva, true);
         let resumen: Vec<String> = ganaron.iter().map(|p| format!("{} {} ({})", p.titulo, p.nombre, p.con)).collect();
         let l = format!("{} terminó la temporada {}: {}", self.fecha_hora(), hoy.temporada, resumen.join("; "));
@@ -262,6 +271,9 @@ impl World {
                 },
                 semanas[1 - e]
             ));
+        }
+        if let Some((_, n, puntos)) = del_clan {
+            self.battle_anunciar(&format!("el mejor clan de la temporada fue {n}, con {} puntos: los que aportaron ya tienen el título.", miles(puntos)));
         }
         for ui in 1..=self.last_user {
             if !self.users[ui as usize].flags.user_logged {

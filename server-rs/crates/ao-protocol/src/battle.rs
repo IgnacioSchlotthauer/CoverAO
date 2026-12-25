@@ -216,6 +216,72 @@ pub mod articulo {
     pub const PUESTO: u8 = 2;
 }
 
+/// Rango en un clan del battle (D-522).
+pub mod rango_clan {
+    /// No tiene clan.
+    pub const NINGUNO: u8 = 0;
+    pub const MIEMBRO: u8 = 1;
+    pub const OFICIAL: u8 = 2;
+    pub const LIDER: u8 = 3;
+}
+
+/// Cómo va el desafío del clan propio ([`DesafioClan::estado`]).
+pub mod estado_desafio {
+    pub const NINGUNO: u8 = 0;
+    /// El rival espera que aceptemos.
+    pub const NOS_DESAFIARON: u8 = 1;
+    /// Esperamos que acepte el rival.
+    pub const ESPERAMOS: u8 = 2;
+    /// Aceptado: se anotan los que van a pelear.
+    pub const ANOTANDO: u8 = 3;
+    pub const JUGANDO: u8 = 4;
+}
+
+/// Uno del clan propio.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct MiembroClan {
+    pub nombre: String,
+    pub clase: u8,
+    /// [`rango_clan`].
+    pub rango: u8,
+    pub conectado: bool,
+    /// Lo que sumó en la semana y en la temporada.
+    pub semana: i32,
+    pub temporada: i32,
+    /// Hace cuántos días que no juega.
+    pub dias: i16,
+}
+
+/// Un clan en la tabla de clanes.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FilaClan {
+    pub nombre: String,
+    pub miembros: u8,
+    pub conectados: u8,
+    /// Puntos de la semana y de la temporada.
+    pub semana: i32,
+    pub temporada: i32,
+    /// Elo de clan, y desafíos ganados y perdidos en la temporada.
+    pub elo: i32,
+    pub ganados: i16,
+    pub perdidos: i16,
+}
+
+/// El desafío que tiene el clan propio.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct DesafioClan {
+    /// [`estado_desafio`].
+    pub estado: u8,
+    pub rival: String,
+    pub por_lado: u8,
+    /// Los que quedan para aceptarlo o para anotarse.
+    pub segundos: i16,
+    /// Cuántos se anotaron: propios y del rival.
+    pub anotados: [u8; 2],
+    /// ¿Está anotado el que lo recibe?
+    pub anotado: bool,
+}
+
 /// Los dos lados de la guerra de bandos (D-521). En los paquetes, 1 y 2; 0 es ninguno.
 pub const BANDOS: [&str; 2] = ["Alba", "Ocaso"];
 

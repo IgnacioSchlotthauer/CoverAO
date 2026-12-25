@@ -261,6 +261,10 @@ impl App {
                         self.aviso("Formule su denuncia.");
                     }
                 }
+                // En el battle los clanes se fundan con el nombre y nada más (D-522).
+                "FUNDARCLAN" if self.battle.activo => {
+                    self.comando_extra(if hay { format!("CLAN FUNDAR {a}") } else { "CLAN".into() })
+                }
                 "FUNDARCLAN" => {
                     if self.user.nivel >= 25 {
                         self.v.lista = Some(VLista {

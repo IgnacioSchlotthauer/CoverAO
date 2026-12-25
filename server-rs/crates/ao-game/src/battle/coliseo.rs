@@ -246,6 +246,10 @@ impl World {
         if let Err(e) = self.battle_torneo_segundo() {
             tracing::error!("Torneo del battle: {e}");
         }
+        // Lo mismo los desafíos de clanes, que juegan donde las batallas por equipos.
+        if let Err(e) = self.battle_desafios_segundo() {
+            tracing::error!("Desafíos del battle: {e}");
+        }
         if let Err(e) = self.battle_colas_segundo() {
             tracing::error!("Colas del battle: {e}");
         }

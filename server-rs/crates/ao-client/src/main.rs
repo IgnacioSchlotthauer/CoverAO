@@ -10,6 +10,7 @@ mod app;
 mod arrastre;
 mod atajos;
 mod bandos;
+mod clanes;
 mod battle;
 mod bench;
 mod cantidad_rapida;

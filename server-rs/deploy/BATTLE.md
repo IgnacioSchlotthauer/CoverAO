@@ -70,6 +70,9 @@ Los GMs del battle son los de `Server.ini`, igual que en el mundo. En el cliente
 | `/BATTLE EVENTO CANCELAR` | Semidiós | suspende el anunciado |
 | `/BATTLE TORNEO [inscripción] [cupos] [minutos]` | Semidiós | abre un torneo de 1 contra 1; `TORNEO 0 4 1` es gratis, para 4, y empieza en un minuto |
 | `/BATTLE TORNEO CANCELAR` | Semidiós | lo suspende, aunque se esté jugando, y devuelve las inscripciones |
+| `/BATTLE CLAN Los+Halcones` | cualquier GM | quiénes son, sus puntos y su Elo |
+| `/BATTLE CLAN NOMBRE Los+Halcones Nombre+Nuevo` | Dios | le cambia el nombre |
+| `/BATTLE CLAN DISOLVER Los+Halcones` | Dios | lo termina, y no se puede volver atrás |
 | `/BATTLE TEMPORADA` | cualquier GM | qué temporada es y cuándo termina |
 | `/BATTLE TEMPORADA CERRAR n` | Dios | termina ahora la temporada `n` (tiene que ser la de ahora) y reparte los premios |
 
@@ -99,6 +102,13 @@ Se cierra sola cada lunes a las 6, después de la semana. Los puntos, el premio,
 `[BANDOS]` de `Battle.dat`. Quién entró a cada uno, cómo terminó cada semana y quiénes cobraron queda en
 `logs/Battle-Bandos.log`. `/BATTLE EVENTO BANDOS 4 0` lanza la batalla en el momento, con cuatro en total: suma los mismos
 100 puntos que la del sábado.
+
+## Clanes
+
+Los manejan los jugadores con `/CLAN`. Están todos en `Battle/clanes.json`, que se guarda solo; no conviene tocarlo con el
+servidor prendido. Lo que sale fundar uno, cuántos entran y cómo son los desafíos está en `[CLANES]` de `Battle.dat`. Todo lo
+que pasa (quién entró, quién salió, cada desafío) queda en `logs/Battle-Clanes.log`. Si un líder no juega por 30 días, el mando
+pasa solo al oficial más antiguo.
 
 ## Qué clase gana de más
 

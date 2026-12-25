@@ -199,6 +199,29 @@ pub struct TablaBandos {
     pub batalla: i32,
 }
 
+/// `[CLANES]`: los clanes del battle (D-522).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TablaClanes {
+    /// Lo que sale fundar uno.
+    pub precio: i32,
+    /// Cuántos entran, contando a todos, y cuántos pueden ser oficiales.
+    pub miembros: usize,
+    pub oficiales: usize,
+    /// Aporte de la temporada para el título del mejor clan.
+    pub minimo_temporada: i32,
+    /// Desafíos: de cuántos por lado y a cuántas muertes por cada uno.
+    pub lado_minimo: usize,
+    pub lado_maximo: usize,
+    pub muertes_por_jugador: i32,
+    /// Minutos para aceptarlo, y otra vez para anotarse.
+    pub espera_min: i32,
+    /// Los que cuentan por día entre los mismos dos clanes.
+    pub veces_por_dia: i32,
+    pub k: i32,
+    /// Días sin jugar del líder para que el puesto pase a otro.
+    pub lider_ausente_dias: i32,
+}
+
 /// `[COLAS]`: lo que es igual para todos los modos (D-510).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TablaColas {
@@ -317,6 +340,7 @@ pub struct BattleDat {
     /// Muertes que hacen falta para el aura de la semana (D-520).
     pub aura_semana: i32,
     pub bandos: TablaBandos,
+    pub clanes: TablaClanes,
     pub proteccion_seg: i32,
     pub fantasma_seg: i32,
     pub monedas: TablaMonedas,
@@ -609,6 +633,30 @@ fn leer_bandos(l: &Lector) -> Result<TablaBandos, String> {
     Ok(t)
 }
 
+fn leer_clanes(l: &Lector) -> Result<TablaClanes, String> {
+    let n = |k: &str| l.num::<i32>("CLANES", k).map(|n| n.max(0));
+    let t = TablaClanes {
+        precio: n("Precio")?,
+        miembros: n("Miembros")? as usize,
+        oficiales: n("Oficiales")? as usize,
+        minimo_temporada: n("MinimoTemporada")?.max(1),
+        lado_minimo: n("LadoMinimo")? as usize,
+        lado_maximo: n("LadoMaximo")? as usize,
+        muertes_por_jugador: n("MuertesPorJugador")?.max(1),
+        espera_min: n("EsperaMin")?.max(1),
+        veces_por_dia: n("VecesPorDia")?,
+        k: n("K")?,
+        lider_ausente_dias: n("LiderAusenteDias")?.max(1),
+    };
+    if !(2..=100).contains(&t.miembros) {
+        return Err("[CLANES] Miembros: de 2 a 100".into());
+    }
+    if t.lado_minimo < 1 || t.lado_maximo < t.lado_minimo || t.lado_maximo > t.miembros {
+        return Err("[CLANES] LadoMinimo y LadoMaximo: desde 1, en orden y sin pasar de Miembros".into());
+    }
+    Ok(t)
+}
+
 fn leer_eventos(l: &Lector) -> Result<TablaEventos, String> {
     let n = |k: &str| l.num::<i32>("EVENTOS", k);
     let horas = leer_horas(l, "EVENTOS")?;
@@ -855,6 +903,7 @@ impl BattleDat {
             torneo: leer_torneo(&l)?,
             aura_semana: l.num::<i32>("AURAS", "MinimoSemana")?.max(1),
             bandos: leer_bandos(&l)?,
+            clanes: leer_clanes(&l)?,
             proteccion_seg: l.num("COLISEO", "ProteccionSeg")?,
             fantasma_seg: l.num("COLISEO", "FantasmaSeg")?,
             monedas,

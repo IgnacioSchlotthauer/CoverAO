@@ -570,6 +570,8 @@ pub struct Ventanas {
     pub torneo: Option<crate::torneo::VTorneo>,
     /// La guerra de bandos del battle (D-521).
     pub bandos: Option<crate::bandos::VBandos>,
+    /// Los clanes del battle (D-522).
+    pub clanes: Option<crate::clanes::VClanes>,
     pub guia_datos: Option<Option<std::rc::Rc<crate::guia_clase::GuiaDatos>>>,
     /// Oro depositado en el banco (`PaqueteExtra::OroBanco`, D-210).
     pub oro_banco: Option<i32>,
@@ -611,6 +613,7 @@ pub enum Vid {
     Titulos,
     Torneo,
     Bandos,
+    Clanes,
 }
 
 impl Ventanas {
@@ -663,6 +666,7 @@ impl Ventanas {
             (self.titulos.is_some(), Vid::Titulos),
             (self.torneo.is_some(), Vid::Torneo),
             (self.bandos.is_some(), Vid::Bandos),
+            (self.clanes.is_some(), Vid::Clanes),
             (self.panel_gm.is_some(), Vid::PanelGm),
             (self.gm_mod.is_some(), Vid::GmMod),
             (self.subasta.is_some(), Vid::Subasta),

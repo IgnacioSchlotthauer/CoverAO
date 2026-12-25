@@ -3,7 +3,7 @@
 
 use super::abuso::Ahora;
 use super::adornos::Adornos;
-use super::bandos::Bando;
+use super::bandos::{Aporte, Bando};
 use super::monedas::{con_tope_diario, por_asistencia, por_muerte, Muerte, CONGELADO};
 use super::ranking::{nombre_clase, nombre_raza};
 use super::stats::{Dato, Registro, SEC_TOTAL as SECCION};
@@ -209,8 +209,11 @@ impl World {
         porque.extend((!motivo.is_empty()).then_some(motivo.as_str()));
         let porque = if porque.is_empty() { String::new() } else { format!(" ({})", porque.join(", ")) };
         let texto = if pago.paga {
-            let suma = self.battle_sumar_al_bando(&k_ase, &[k_vic.as_str()], datos.bandos.muerte);
-            format!("Mataste a {n_vic}: {cobro} monedas{porque}.{}", suma.map_or(String::new(), |s| format!(" Y {s}.")))
+            let rival = [k_vic.as_str()];
+            let mut suma: Vec<String> = self.battle_sumar_al_bando(&k_ase, &rival, datos.bandos.muerte).into_iter().collect();
+            suma.extend(self.battle_sumar_al_clan(&k_ase, &rival, datos.bandos.muerte));
+            let suma = if suma.is_empty() { String::new() } else { format!(" Y {}.", suma.join(" y ")) };
+            format!("Mataste a {n_vic}: {cobro} monedas{porque}.{suma}")
         } else {
             format!("Mataste a {n_vic}: sin monedas{porque}.")
         };
@@ -455,6 +458,7 @@ impl World {
         if let Err(e) = f.save(path) {
             tracing::error!("No se pudo guardar el battle de {}: {e}", self.users[ui as usize].name);
         }
+        self.battle_guardar_clanes_si_cambiaron();
     }
 }
 
@@ -476,6 +480,7 @@ impl Jugador {
         self.adornos = Adornos::leer(f, SECCION);
         self.leer_cobros(f, SECCION);
         self.bando = Bando::leer(f, SECCION);
+        self.clan_aporte = Aporte::de(&f.get(SECCION, "ClanAporte"));
         self.leer_memoria(f, ahora);
         self.racha = n("Racha");
         self.congelado = n("Congelado") == 1;
@@ -490,6 +495,7 @@ impl Jugador {
         self.adornos.escribir(f, SECCION);
         self.escribir_cobros(f, SECCION);
         self.bando.escribir(f, SECCION);
+        f.set(SECCION, "ClanAporte", Some(&self.clan_aporte.texto()));
         for (k, v) in [
             ("Racha", self.racha),
             ("Dia", self.dia),

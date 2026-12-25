@@ -11,12 +11,14 @@ pub mod abuso;
 pub mod adornos;
 pub mod bandos;
 pub mod base;
+pub mod clanes;
 pub mod cobros;
 pub mod cola;
 pub mod coliseo;
 pub mod creacion;
 mod criaturas;
 pub mod cuenta;
+pub mod desafios;
 pub mod emparejar;
 pub mod eventos;
 pub mod gm;
@@ -121,6 +123,8 @@ pub struct Jugador {
     pub adornos: adornos::Adornos,
     /// Su bando de la temporada y lo que aportó (D-521).
     pub bando: bandos::Bando,
+    /// Lo que aportó a su clan (D-522).
+    pub clan_aporte: bandos::Aporte,
     /// Estadísticas (`stats.rs`).
     pub registro: stats::Registro,
     /// Día del battle al que corresponde `monedas_dia`.
@@ -173,6 +177,8 @@ pub struct Battle {
     pub semana_cerrada: i32,
     /// Cómo va la guerra de bandos, sin lo que aportó cada uno (D-521).
     pub guerra: bandos::Guerra,
+    /// Los clanes, con sus desafíos (D-522).
+    pub clanes: clanes::Clanes,
 }
 
 /// Opciones del mundo que no van en el battle (PLAN-BATTLEMAP 3.5). `battle.toml` también las
@@ -257,10 +263,12 @@ impl World {
             ultimo_torneo: 0,
             semana_cerrada: 0,
             guerra: Default::default(),
+            clanes: Default::default(),
         }));
         self.battle_leer_temporada();
         self.battle_leer_semana();
         self.battle_leer_guerra();
+        self.battle_leer_clanes();
         self.battle_leer_primera_sangre();
         self.battle_cargar_ranking();
     }

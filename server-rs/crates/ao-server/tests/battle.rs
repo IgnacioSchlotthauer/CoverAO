@@ -1031,7 +1031,12 @@ fn no_se_sale_del_battle() {
         ClientPacket::UserCommerceOk,
         ClientPacket::Gamble { amount: 1 },
         ClientPacket::Enlist,
-        ClientPacket::GuildOnline,
+        // Los clanes del Mundo tampoco: los del battle (D-522) son otros.
+        ClientPacket::GuildRequestMembership { guild: "Lobos".into(), application: "hola".into() },
+        ClientPacket::GuildAcceptNewMember { user_name: "Betito".into() },
+        ClientPacket::GuildKickMember { user_name: "Betito".into() },
+        ClientPacket::GuildDeclareWar { guild: "Lobos".into() },
+        ClientPacket::GuildOpenElections,
         ClientPacket::Work { skill: skill::ROBAR },
         ClientPacket::Work { skill: skill::DOMAR },
         ClientPacket::WorkLeftClick { x: 50, y: 50, skill: skill::TALAR },
@@ -1043,6 +1048,7 @@ fn no_se_sale_del_battle() {
     assert!(s
         .enviar(c, &ClientPacket::ChangePassword { old_pass: "clave".into(), new_pass: "otra".into() })
         .dice("se cambia en el Mundo"));
+    assert!(s.enviar(c, &ClientPacket::GuildFundate { clan_type: 1 }).dice("/CLAN FUNDAR"));
     // El comercio con otro jugador empieza con CommerceStart y el otro elegido con el clic.
     let p = s.w.users[ui as usize].pos;
     s.w.warp_user_char(ub, p.map, p.x + 1, p.y, false).unwrap();
@@ -4249,4 +4255,388 @@ fn batalla_de_bandos() {
     assert!(s.comando(cg, "BANDO ALBA").dice("Los GMs no eligen bando"));
     assert!(s.comando(cg, "BATTLE EVENTO BANDOS").dice("Lanzaste: Batalla de bandos, con 4 jugadores o más."));
     assert!(s.comando(cg, "BATTLE EVENTO CANCELAR").dice("Suspendiste: Batalla de bandos."));
+}
+
+// ------------------------------------------------------------------ 5.3 clanes
+
+/// Lo último que se supo de los clanes.
+#[derive(Debug)]
+struct VistaClan {
+    abrir: bool,
+    propio: String,
+    rango: u8,
+    miembros: Vec<ao_protocol::battle::MiembroClan>,
+    pedidos: Vec<String>,
+    invitaciones: Vec<String>,
+    pedido: String,
+    desafio: ao_protocol::battle::DesafioClan,
+    tabla: Vec<ao_protocol::battle::FilaClan>,
+    logros: Vec<String>,
+}
+
+impl VistaClan {
+    fn quienes(&self) -> Vec<(&str, u8)> {
+        self.miembros.iter().map(|m| (m.nombre.as_str(), m.rango)).collect()
+    }
+}
+
+fn clan(l: &Leido) -> VistaClan {
+    let v = l.extra.iter().rev().find_map(|p| match p.clone() {
+        PaqueteExtra::BattleClan { abrir, propio, rango, miembros, pedidos, invitaciones, pedido, desafio, tabla, logros, .. } => {
+            Some(VistaClan { abrir, propio, rango, miembros, pedidos, invitaciones, pedido, desafio, tabla, logros })
+        }
+        _ => None,
+    });
+    v.unwrap_or_else(|| panic!("no llegó el clan: {l:?}"))
+}
+
+fn clan_a_la_vista(l: &Leido, ci: i16) -> Option<String> {
+    l.extra.iter().rev().find_map(|p| match p {
+        PaqueteExtra::BattleInsignia { char_index, clan, .. } if *char_index == ci => Some(clan.clone()),
+        _ => None,
+    })
+}
+
+/// Fundar un clan, que entre gente invitada o pidiéndolo, los rangos, irse, el chat, los nombres que
+/// cambian, los personajes que se borran, los GMs y lo que queda guardado.
+#[test]
+fn clanes_del_battle() {
+    use ao_protocol::battle::rango_clan::*;
+    let mut s = Srv::nuevo();
+    let nombres = ["Anita", "Betito", "Carlita", "Dardito", "Elsita"];
+    let pjs = nombres.map(|n| s.pj(n, class::GUERRERO));
+    let c = pjs.map(|p| p.0);
+    let ver = |s: &mut Srv, i: usize| clan(&s.comando(c[i], "CLAN VER"));
+    let v = clan(&s.comando(c[0], "CLAN"));
+    assert_eq!((v.abrir, v.propio.as_str(), v.rango, v.tabla.len()), (true, "", NINGUNO, 0));
+
+    // Fundar.
+    s.w.users[pjs[0].1 as usize].stats.gld = 1499;
+    assert!(s.comando(c[0], "CLAN FUNDAR Los Halcones").dice("sale 1.500 y tenés 1.499"));
+    s.w.users[pjs[0].1 as usize].stats.gld = 1600;
+    for malo in ["", "Ab", "Halcones 1", "Los <b>", "Ñandúes"] {
+        assert!(s.comando(c[0], &format!("CLAN FUNDAR {malo}")).dice("El nombre del clan lleva sólo letras"), "{malo}");
+    }
+    let l = s.comando(c[0], "CLAN FUNDAR Los Halcones");
+    assert!(l.dice("Fundaste Los Halcones.") && l.dice("Battle> Anita fundó el clan Los Halcones."), "{l:?}");
+    assert_eq!(s.oro(pjs[0].1), 100);
+    assert_eq!(clan_a_la_vista(&l, s.w.users[pjs[0].1 as usize].ch.char_index).as_deref(), Some("Los Halcones"));
+    let v = clan(&l);
+    assert_eq!((v.abrir, v.propio.as_str(), v.rango, v.quienes()), (false, "Los Halcones", LIDER, vec![("Anita", LIDER)]));
+    assert_eq!((v.tabla[0].nombre.as_str(), v.tabla[0].elo, v.tabla[0].conectados), ("Los Halcones", 1500, 1));
+    s.w.users[pjs[1].1 as usize].stats.gld = 5000;
+    assert!(s.comando(c[1], "CLAN FUNDAR los halcones").dice("Ya hay un clan con ese nombre"));
+    assert_eq!(s.oro(pjs[1].1), 5000);
+
+    // Con invitación, y el que no quiere.
+    assert!(s.comando(c[1], "CLAN INVITAR Carlita").dice("No estás en ningún clan"));
+    assert!(s.comando(c[0], "CLAN INVITAR Betito").dice("Invitaste a Betito."));
+    assert!(s.comando(c[0], "CLAN INVITAR Betito").dice("ya tiene una invitación"));
+    assert!(s.comando(c[0], "CLAN INVITAR Nadie").dice("Nadie no está conectado"));
+    assert_eq!(ver(&mut s, 1).invitaciones, ["Los Halcones"]);
+    let l = s.comando(c[1], "CLAN ENTRAR Los Halcones");
+    assert!(l.dice("Betito entró a Los Halcones."), "{l:?}");
+    let v = clan(&l);
+    assert_eq!((v.rango, v.quienes(), v.invitaciones.len()), (MIEMBRO, vec![("Anita", LIDER), ("Betito", MIEMBRO)], 0));
+    s.comando(c[0], "CLAN INVITAR Carlita");
+    assert!(s.comando(c[2], "CLAN NOENTRAR Los Halcones").dice("Rechazaste la invitación"));
+    assert!(s.comando(c[2], "CLAN NOENTRAR Los Halcones").dice("No tenés ninguna invitación"));
+
+    // Pidiéndolo: lo acepta un oficial aunque el que pidió se haya ido.
+    let l = s.comando(c[2], "CLAN ENTRAR los halcones");
+    assert!(l.dice("Le pediste entrar a Los Halcones."), "{l:?}");
+    assert_eq!(clan(&l).pedido, "Los Halcones");
+    assert!(ver(&mut s, 1).pedidos.is_empty(), "un miembro no ve los pedidos");
+    assert!(s.comando(c[1], "CLAN ACEPTAR Carlita").dice("Eso lo hacen el líder y los oficiales"));
+    assert_eq!(ver(&mut s, 0).pedidos, ["Carlita"]);
+    assert!(s.comando(c[1], "CLAN OFICIAL Betito").dice("Eso lo hace sólo el líder"));
+    assert!(s.comando(c[0], "CLAN OFICIAL Betito").dice("Betito es oficial del clan"));
+    s.salir(c[2]);
+    let l = s.comando(c[1], "CLAN ACEPTAR Carlita");
+    assert!(l.dice("Carlita entró a Los Halcones."), "{l:?}");
+    let v = clan(&l);
+    assert_eq!(v.quienes(), [("Anita", LIDER), ("Betito", OFICIAL), ("Carlita", MIEMBRO)]);
+    assert_eq!(v.miembros.iter().map(|m| m.conectado).collect::<Vec<_>>(), [true, true, false]);
+    // El que pide y al que después invitan entra de una.
+    s.comando(c[3], "CLAN ENTRAR Los Halcones");
+    assert!(s.comando(c[0], "CLAN INVITAR Dardito").dice("Dardito entró a Los Halcones."));
+    s.comando(c[4], "CLAN ENTRAR Los Halcones");
+    assert!(s.comando(c[0], "CLAN RECHAZAR Elsita").dice("Rechazaste a Elsita."));
+
+    // Hablar, y quiénes están.
+    let l = s.enviar(c[1], &ClientPacket::GuildMessage { chat: "hola".into() });
+    assert!(l.p.contains(&ServerPacket::GuildChat { chat: "Betito> hola".into() }), "{l:?}");
+    assert!(s.enviar(c[4], &ClientPacket::GuildMessage { chat: "hola".into() }).dice("No estás en ningún clan"));
+    assert!(s.enviar(c[1], &ClientPacket::GuildOnline).dice("Conectados de tu clan: Anita, Betito, Dardito."));
+
+    // Echar: sólo a los de menos rango.
+    assert!(s.comando(c[1], "CLAN ECHAR Anita").dice("tiene tu mismo rango o más"));
+    assert!(s.comando(c[1], "CLAN ECHAR Dardito").dice("Betito sacó del clan a Dardito."));
+    assert_eq!(ver(&mut s, 3).propio, "");
+
+    // Con otro nombre sigue siendo del clan.
+    s.w.users[pjs[1].1 as usize].stats.gld = 5000;
+    let l = s.comando(c[1], "CAMBIARNOMBRE Bruno");
+    assert!(l.dice("ahora te llamás Bruno"), "{l:?}");
+    assert_eq!(ver(&mut s, 0).quienes(), [("Anita", LIDER), ("Bruno", OFICIAL), ("Carlita", MIEMBRO)]);
+
+    // Ceder el mando, y que el líder se vaya: sigue el oficial.
+    s.comando(c[0], "CLAN LIDER Bruno");
+    assert_eq!(ver(&mut s, 0).quienes(), [("Bruno", LIDER), ("Anita", OFICIAL), ("Carlita", MIEMBRO)]);
+    let l = s.enviar(c[1], &ClientPacket::GuildLeave);
+    assert!(l.dice("Saliste de Los Halcones."), "{l:?}");
+    assert_eq!(clan(&l).propio, "");
+    assert_eq!(ver(&mut s, 0).quienes(), [("Anita", LIDER), ("Carlita", MIEMBRO)]);
+
+    // Queda guardado.
+    let antes = s.w.battle.as_ref().unwrap().clanes.lista.clone();
+    let leido: ao_game::battle::clanes::Clanes = serde_json::from_slice(&std::fs::read(s.save.join("Battle/clanes.json")).unwrap()).unwrap();
+    assert_eq!((leido.lista.len(), &leido.lista), (1, &antes));
+
+    // Un GM lo mira, le cambia el nombre y lo termina.
+    let (cg, ug) = s.pj("Gemita", class::GUERRERO);
+    s.w.users[ug as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    assert!(s.comando(cg, "CLAN FUNDAR Gemas").dice("Los GMs no entran en clanes"));
+    assert!(s.comando(cg, "BATTLE CLAN Los+Halcones").dice("2 miembros: Anita (líder), Carlita."));
+    assert!(s.comando(cg, "BATTLE CLAN Otros").dice("No hay ningún clan que se llame Otros"));
+    assert!(s.comando(cg, "BATTLE CLAN NOMBRE Los+Halcones Los+Buenos").dice("Los Halcones ahora se llama Los Buenos."));
+    s.w.users[ug as usize].flags.privilegios = ao_data::consts::player_type::CONSEJERO;
+    assert!(s.comando(cg, "BATTLE CLAN DISOLVER Los+Buenos").dice("hay que ser Dios"));
+    assert_eq!(ver(&mut s, 0).propio, "Los Buenos");
+    assert!(s.comando(c[0], "CLAN DISOLVER").dice("Si estás seguro: /CLAN DISOLVER SI"));
+    let l = s.comando(c[0], "CLAN DISOLVER SI");
+    assert!(l.dice("Anita terminó el clan Los Buenos."), "{l:?}");
+    assert_eq!((clan(&l).propio.as_str(), clan(&l).tabla.len()), ("", 0));
+
+    // Al que borra su personaje no lo cuentan más, y sin nadie se termina.
+    s.w.users[pjs[4].1 as usize].stats.gld = 1500;
+    s.comando(c[4], "CLAN FUNDAR Sola");
+    assert_eq!(s.w.battle.as_ref().unwrap().clanes.lista.len(), 1);
+    s.salir(c[4]);
+    let k = s.cliente("10.0.0.77");
+    s.entrar_cuenta(k, "ctaElsita", "clave");
+    s.comando(k, "BORRARPJ Elsita|clave");
+    assert!(s.w.battle.as_ref().unwrap().clanes.lista.is_empty(), "{:?}", s.w.battle.as_ref().unwrap().clanes.lista);
+    assert!(s.registro("Battle-Clanes.log").len() >= 10);
+}
+
+/// Los puntos de los clanes: matar a uno de afuera, el tope del día, el que se va, la semana, el líder
+/// que no juega más y el título de la temporada.
+#[test]
+fn puntos_de_los_clanes() {
+    let mut s = Srv::nuevo();
+    let hora = s.reloj(12); // lunes al mediodía
+    let desde = s.w.battle_fechas().dia;
+    s.w.battle.as_mut().unwrap().temporada = ao_game::battle::temporada::Temporada { numero: 1, desde };
+    s.segundos(1);
+    let nombres = ["Anita", "Betito", "Carlita", "Dardito"];
+    let pjs = nombres.map(|n| s.pj(n, class::GUERRERO));
+    let c = pjs.map(|p| p.0);
+    for (i, n) in [(0, "Halcones"), (2, "Lobos")] {
+        s.w.users[pjs[i].1 as usize].stats.gld = 1500;
+        s.comando(c[i], &format!("CLAN FUNDAR {n}"));
+        s.comando(c[i], &format!("CLAN INVITAR {}", nombres[i + 1]));
+        assert!(s.comando(c[i + 1], &format!("CLAN ENTRAR {n}")).dice("entró a"));
+    }
+    for c in c {
+        s.al_coliseo(c);
+    }
+    assert!(s.matar_y_volver(c[0], c[2]).dice("Y 1 punto para tu clan."));
+    assert!(!s.matar_y_volver(c[0], c[1]).dice("para tu clan"), "es del mismo");
+    let puntos = |s: &mut Srv| {
+        let v = clan(&s.comando(c[0], "CLAN VER"));
+        v.tabla.iter().map(|f| (f.nombre.clone(), f.semana, f.temporada)).collect::<Vec<_>>()
+    };
+    assert_eq!(puntos(&mut s), [("Halcones".into(), 1, 1), ("Lobos".into(), 0, 0)]);
+    // Con el tope del día no entra más.
+    let hoy = s.w.battle_fechas();
+    s.jugador("Anita").clan_aporte.sumar(hoy, 100, 60);
+    s.ms.fetch_add(3_700_000, Ordering::SeqCst);
+    assert!(!s.matar_y_volver(c[0], c[2]).dice("para tu clan"));
+    // Lo que sumó queda en el clan aunque se vaya, y en otro arranca de cero pero con el tope gastado.
+    s.salir(c[1]);
+    s.segundos(1);
+    let l = s.comando(c[0], "CLAN SALIR");
+    assert!(l.dice("Saliste de Halcones."), "{l:?}");
+    assert_eq!(puntos(&mut s)[0], ("Halcones".into(), 1, 1));
+    s.comando(c[0], "CLAN ENTRAR Lobos");
+    assert!(s.comando(c[2], "CLAN ACEPTAR Anita").dice("Anita entró a Lobos."));
+    let j = s.jugador("Anita").clan_aporte.clone();
+    let mut otro = j.clone();
+    assert_eq!(otro.sumar(hoy, 5, 60), 0, "{j:?}");
+    assert_eq!(s.guardado("Anita", "ClanAporte")[3].split(',').take(4).collect::<Vec<_>>(), ["0", "0", "0", "0"]);
+
+    // El lunes se cuenta cuál sumó más.
+    s.leer(c[2]);
+    hora.store(24 * 7 + 6, Ordering::SeqCst);
+    s.segundos(2);
+    let l = s.leer(c[2]);
+    assert!(l.dice("el clan de la semana es Halcones, con 1 puntos."), "{l:?}");
+    assert_eq!(puntos(&mut s)[0], ("Halcones".into(), 0, 1));
+
+    // El líder de los Lobos no juega más: al mes sigue otro.
+    let hoy = s.w.battle_fechas();
+    s.w.battle.as_mut().unwrap().clanes.lista[1].puntos.sumar(hoy, 90, 1000);
+    s.jugador("Dardito").clan_aporte.sumar(hoy, 60, 60);
+    s.salir(c[2]);
+    for sem in [2, 3, 4, 5] {
+        hora.store(24 * 7 * sem + 6, Ordering::SeqCst);
+        s.segundos(2);
+        s.al_coliseo(c[3]);
+        s.segundos(2);
+        s.comando(c[3], "BASE");
+    }
+    hora.store(24 * 7 * 6 + 6, Ordering::SeqCst);
+    s.leer(c[3]);
+    s.segundos(2);
+    let v = clan(&s.comando(c[3], "CLAN VER"));
+    assert_eq!(v.rango, ao_protocol::battle::rango_clan::LIDER, "{v:?}");
+
+    // Termina la temporada: gana el que más sumó, y el título es para los que aportaron.
+    s.w.battle.as_mut().unwrap().clanes.lista[1].elo = 1700;
+    s.leer(c[3]);
+    hora.store(24 * 56 + 6, Ordering::SeqCst);
+    s.segundos(3);
+    assert_eq!(s.w.battle_fechas().temporada, 2);
+    let l = s.leer(c[3]);
+    assert!(l.dice("el mejor clan de la temporada fue Lobos, con 90 puntos"), "{l:?}");
+    // La foto de la temporada los guarda como terminaron, y se ven en la página.
+    let pasada = s.w.battle.as_ref().unwrap().pasadas.last().cloned().unwrap();
+    assert_eq!(pasada.clanes.iter().map(|c| (c.nombre.as_str(), c.temporada, c.elo)).collect::<Vec<_>>(), [("Lobos", 90, 1700), ("Halcones", 1, 1500)]);
+    let hoy = s.w.battle_fechas();
+    let b = s.w.battle.as_ref().unwrap();
+    let web = ao_server::ranking_web::Pagina::new("Juego");
+    web.publicar(b.foto(hoy), &b.pasadas);
+    let (ahora, antes) = (web.html(web.pedido("", "")), web.html(web.pedido("", "1")));
+    assert!(!ahora.contains("Clanes de la temporada"), "en la nueva todavía no hizo nada ninguno");
+    assert!(antes.contains("Clanes de la temporada") && antes.contains("scope=\"row\">Lobos</th>"), "{antes}");
+    let j: serde_json::Value = serde_json::from_slice(&web.json(web.pedido("", "1"))).unwrap();
+    assert_eq!((j["clanes"][0]["nombre"].as_str(), j["clanes"][0]["temporada"].as_i64()), (Some("Lobos"), Some(90)));
+    let titulos = |s: &mut Srv, n: &str| s.guardado(n, "Titulos")[3].contains("Mejor clan T1");
+    assert!(titulos(&mut s, "Dardito") && !titulos(&mut s, "Anita"));
+    let v = clan(&s.comando(c[3], "CLAN VER"));
+    assert_eq!((v.logros, v.tabla.iter().map(|f| (f.temporada, f.elo)).collect::<Vec<_>>()), (vec!["Mejor clan T1".into()], vec![(0, 1600), (0, 1500)]));
+}
+
+/// Un desafío de dos contra dos: se propone, se acepta, se anotan, se juega a las muertes que tocan y
+/// mueve el Elo de los clanes, hasta dos por día.
+#[test]
+fn desafio_de_clanes() {
+    use ao_protocol::battle::estado_desafio::*;
+    let mut s = Srv::nuevo();
+    s.ajustar(|d| d.clanes.muertes_por_jugador = 1);
+    s.son_las(10, 0);
+    let (cg, ug) = s.pj("Gemita", class::GUERRERO);
+    s.w.users[ug as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    let nombres = ["Anita", "Betito", "Carlita", "Dardito", "Elsita"];
+    let pjs = nombres.map(|n| s.pj(n, class::GUERRERO));
+    let c = pjs.map(|p| p.0);
+    let (base, _) = s.mapas();
+    for (i, n) in [(0, "Halcones"), (2, "Lobos")] {
+        s.w.users[pjs[i].1 as usize].stats.gld = 1500;
+        s.comando(c[i], &format!("CLAN FUNDAR {n}"));
+        s.comando(c[i], &format!("CLAN INVITAR {}", nombres[i + 1]));
+        s.comando(c[i + 1], &format!("CLAN ENTRAR {n}"));
+    }
+    // Lo que no se puede.
+    for (i, que, dice) in [
+        (4, "2 Lobos", "No estás en ningún clan"),
+        (1, "2 Lobos", "Eso lo hacen el líder y los oficiales"),
+        (0, "Lobos", "Va así: /CLAN DESAFIAR 2"),
+        (0, "9 Lobos", "Los desafíos son de 2 a 8 por lado"),
+        (0, "2 Halcones", "Ése es tu clan"),
+        (0, "2 Gatos", "No hay ningún clan con ese nombre"),
+        (0, "3 Lobos", "Tu clan no tiene 3 miembros"),
+    ] {
+        let l = s.comando(c[i], &format!("CLAN DESAFIAR {que}"));
+        assert!(l.dice(dice), "{que}: {l:?}");
+    }
+    // Proponer y rechazar.
+    let l = s.comando(c[0], "CLAN DESAFIAR 2 Lobos");
+    assert!(l.dice("Anita desafió a Lobos, 2 contra 2."), "{l:?}");
+    let d = clan(&l).desafio;
+    assert_eq!((d.estado, d.rival.as_str(), d.por_lado, d.segundos), (ESPERAMOS, "Lobos", 2, 300));
+    assert_eq!(clan(&s.comando(c[2], "CLAN VER")).desafio.estado, NOS_DESAFIARON);
+    assert!(s.comando(c[0], "CLAN DESAFIO SI").dice("Tiene que aceptarlo el otro clan"));
+    assert!(s.comando(c[1], "CLAN PELEAR").dice("Todavía no aceptaron"));
+    assert!(s.comando(c[2], "CLAN DESAFIO NO").dice("Carlita, de Lobos, no aceptó el desafío."));
+    // Nadie contesta.
+    s.comando(c[0], "CLAN DESAFIAR 2 Lobos");
+    s.leer(c[0]);
+    s.segundos(301);
+    assert!(s.leer(c[0]).dice("Nadie contestó el desafío a tiempo."));
+    // Aceptan, pero falta gente: se vence.
+    s.comando(c[0], "CLAN DESAFIAR 2 Lobos");
+    assert!(s.comando(c[2], "CLAN DESAFIO SI").dice("¡Hay desafío contra Halcones, 2 contra 2!"));
+    assert!(s.comando(c[0], "CLAN PELEAR").dice("Anita pelea por el clan. Falta uno."));
+    assert!(s.comando(c[0], "COLA 1V1").dice("primero hay que salir del desafío del clan"));
+    s.segundos(301);
+    let l = s.leer(c[0]);
+    assert!(l.dice("No se anotaron todos los que hacían falta: no hay desafío."), "{l:?}");
+    // Ahora sí. El que estaba en una cola sale de ella.
+    let armar = |s: &mut Srv| {
+        s.comando(c[0], "CLAN DESAFIAR 2 Lobos");
+        s.comando(c[2], "CLAN DESAFIO SI");
+        for x in &c[..3] {
+            s.comando(*x, "CLAN PELEAR");
+        }
+    };
+    s.comando(c[3], "COLA 1V1");
+    armar(&mut s);
+    let d = clan(&s.comando(c[0], "CLAN VER")).desafio;
+    assert_eq!((d.estado, d.anotados, d.anotado), (ANOTANDO, [2, 1], true));
+    s.comando(c[1], "CLAN NOPELEAR");
+    assert_eq!(clan(&s.comando(c[1], "CLAN VER")).desafio.anotados, [1, 1]);
+    s.comando(c[1], "CLAN PELEAR");
+    let l = s.comando(c[3], "CLAN PELEAR");
+    assert!(l.dice("Saliste de la cola") && l.dice("Dardito pelea por el clan. Ya están todos."), "{l:?}");
+    // Con un evento anunciado en el mismo lugar se espera, sin que se venza.
+    assert!(s.comando(cg, "BATTLE EVENTO BANDERA 10 30").dice("Lanzaste"));
+    s.segundos(400);
+    assert!(s.leer(c[0]).dice("empieza cuando se desocupe el lugar"));
+    s.comando(cg, "BATTLE EVENTO CANCELAR");
+    s.segundos(1);
+    let p = s.w.battle.as_ref().unwrap().partidas[0].clone();
+    assert_eq!((p.modo, p.meta, p.cuenta, p.miembros.len()), (Modo::Equipos, 2, true, 4));
+    let l = s.leer(c[0]);
+    assert!(l.dice("Desafío de clanes: Halcones, el equipo azul, contra Lobos. Gana el que llega a 2 muertes"), "{l:?}");
+    let d = clan(&s.comando(c[0], "CLAN VER")).desafio;
+    assert_eq!((d.estado, d.rival.as_str(), d.anotado), (JUGANDO, "Lobos", true));
+    assert!(s.comando(c[0], "CLAN SALIR").dice("Estás jugando un desafío de tu clan"));
+    assert!(s.comando(c[0], "CLAN DISOLVER SI").dice("El clan está jugando un desafío"));
+    s.segundos(130);
+    s.matar_en_partida(c[0], c[2]);
+    s.matar_en_partida(c[0], c[3]);
+    s.leer(c[0]);
+    s.segundos(1);
+    let l = s.leer(c[0]);
+    assert!(l.dice("desafío de clanes: Halcones le ganó a Lobos, 2 a 0. Elo de los clanes: Halcones 1.516, Lobos 1.484."), "{l:?}");
+    assert!(l.dice("8 puntos para tu clan"), "{l:?}");
+    s.segundos(10);
+    assert!(pjs.iter().all(|p| s.w.users[p.1 as usize].pos.map == base));
+    let v = clan(&s.comando(c[0], "CLAN VER"));
+    assert_eq!((v.desafio.estado, v.tabla[0].semana), (NINGUNO, 8 + 8 + 2));
+    assert_eq!(v.tabla.iter().map(|f| (f.elo, f.ganados, f.perdidos)).collect::<Vec<_>>(), [(1516, 1, 0), (1484, 0, 1)]);
+    // El segundo cuenta; el tercero del día, no. Si se van todos los del otro, se gana igual.
+    for (cual, elo) in [(2, 1531), (3, 1531)] {
+        s.segundos(20 * 60);
+        armar(&mut s);
+        s.comando(c[3], "CLAN PELEAR");
+        s.segundos(1);
+        let p = s.w.battle.as_ref().unwrap().partidas.first().cloned().unwrap_or_else(|| panic!("no arrancó el {cual}"));
+        assert_eq!(p.cuenta, cual == 2);
+        s.segundos(10);
+        s.comando(c[2], "ABANDONAR");
+        s.comando(c[3], "ABANDONAR");
+        s.segundos(12);
+        assert_eq!(s.w.battle.as_ref().unwrap().clanes.lista[0].elo, elo, "{cual}");
+    }
+    let log = s.registro("Battle-Clanes.log");
+    assert_eq!(log.iter().filter(|l| l.contains("desafío de clanes:")).count(), 3);
+    assert_eq!(log.iter().filter(|l| l.contains("Halcones le ganó a Lobos, que abandonó.")).count(), 2, "{log:?}");
+    // Se corta en el medio de la inscripción: queda el lugar libre.
+    s.segundos(20 * 60);
+    armar(&mut s);
+    s.salir(c[1]);
+    assert_eq!(clan(&s.comando(c[0], "CLAN VER")).desafio.anotados, [1, 1]);
 }

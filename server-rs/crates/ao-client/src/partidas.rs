@@ -168,6 +168,7 @@ impl App {
             self.v.cola = None;
             self.v.torneo = None;
             self.v.bandos = None;
+            self.v.clanes = None;
             self.battle.cola = None;
         }
         self.mundo.colores_nombre = nuevo.as_ref().map(Marcador::colores).unwrap_or_default();
@@ -226,6 +227,7 @@ impl App {
             ("Guerra de bandos", "El Alba contra el Ocaso", "BANDO"),
             ("Ranking", "Los mejores en cada cosa", "RANKING"),
             ("Títulos", "Tu título, tu color y tu nombre", "TITULOS"),
+            ("Clanes", "El tuyo, los demás y los desafíos", "CLAN"),
         ]
         .into_iter()
         .enumerate()

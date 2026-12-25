@@ -6711,6 +6711,28 @@ Pruebas: `battle::{torneo_entero, torneo_con_faltas, torneo_a_su_hora_y_cobros}`
 
 Pruebas: `battle::auras_de_los_mejores` y `adornos::tests::auras_que_vencen`.
 
+## D-522 — Battle: clanes (P-125)
+
+- `battle/clanes.rs` y `battle/desafios.rs`, con los números en `[CLANES]` de `Battle.dat`. No usan nada de los clanes del
+  Mundo (elecciones, alineación, propuestas): un líder, oficiales y miembros. Se guardan todos juntos en
+  `Battle/clanes.json`, escrito aparte y renombrado; los puntos sueltos se guardan junto con el personaje que los sumó.
+- `/CLAN` hace todo desde la ventana. `/CMSG`, `/ONLINECLAN` y `/SALIRCLAN` son los paquetes de siempre
+  (`GuildMessage`, `GuildOnline`, `GuildLeave`); los demás de clanes del Mundo siguen cerrados en el battle.
+- Suma lo mismo que para el bando, con los números de `[BANDOS]`, contra cualquiera que no sea del clan. El tope por día es
+  del personaje: cambiarse de clan no lo renueva. Los puntos son del clan: el que se va no se los lleva.
+- Un desafío es una batalla por equipos con los lados ya armados y su propia meta (`Partida::clanes`, `Partida::meta`). Si
+  hay un evento anunciado en ese lugar, espera a que termine. No cuenta para el Elo desde el tercero del día entre los
+  mismos dos clanes.
+- Al cerrar la temporada, el que más sumó les da el título "Mejor clan T1" a los que aportaron el mínimo, y el Elo queda a
+  mitad de camino, como el de las arenas. La foto de la temporada los guarda y se ven en `/ranking`.
+- Si el líder no juega por `LiderAusenteDias`, el mando pasa al oficial más antiguo (se mira cada lunes). Un clan sin nadie
+  se termina.
+- Paquete extra 214 (`BattleClan`) y el nombre en `BattleInsignia`; versión 23 del cliente. Con uno anterior, `/CLAN` pide
+  actualizar. Registro: `Battle-Clanes.log`.
+
+Pruebas: `battle::clanes_del_battle`, `battle::puntos_de_los_clanes`, `battle::desafio_de_clanes` y las de `clanes.rs` y
+`desafios.rs`.
+
 ## D-521 — Battle: guerra de bandos (P-125)
 
 - `battle/bandos.rs`, con los números en `[BANDOS]` de `Battle.dat`. `/BANDO ALBA` u `OCASO` vale por la temporada. No se
@@ -6730,6 +6752,15 @@ Pruebas: `battle::auras_de_los_mejores` y `adornos::tests::auras_que_vencen`.
   `Battle-Bandos.log`.
 
 Pruebas: `battle::guerra_de_bandos`, `battle::batalla_de_bandos` y las de `bandos.rs`.
+
+## C-234 — Cliente: clanes del battle
+
+- `clanes.rs`: ventana con dos solapas. En "Mi clan", la gente, los que piden entrar, qué hacer con cada uno y el desafío;
+  sin clan, las invitaciones y fundar uno. En "Todos los clanes", la tabla, con pedir entrar o desafiar. Se abre con
+  `/CLAN` o desde "Partidas".
+- El nombre del clan va abajo del nombre del personaje, después del título si lleva uno, y no se ve si está invisible.
+- `/FUNDARCLAN` en el battle funda ahí mismo, sin la lista de alineaciones del Mundo.
+- Demostración: orden `clanes [rango] [estado del desafío] [todos]`.
 
 ## C-233 — Cliente: guerra de bandos
 

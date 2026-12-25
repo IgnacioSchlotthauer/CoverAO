@@ -140,6 +140,20 @@ impl World {
                 self.battle_denunciar(ui, text);
                 return Ok(false);
             }
+            // D-522: los clanes del battle, con las teclas y los comandos de siempre.
+            ClientPacket::GuildMessage { chat } => {
+                self.battle_hablar_al_clan(ui, chat);
+                return Ok(false);
+            }
+            ClientPacket::GuildOnline => {
+                self.battle_clan_conectados(ui);
+                return Ok(false);
+            }
+            ClientPacket::GuildLeave => {
+                self.battle_comando_clan(ui, "SALIR");
+                return Ok(false);
+            }
+            ClientPacket::GuildFundate { .. } => "Para fundar un clan del Battle: /CLAN FUNDAR y el nombre.",
             ClientPacket::ChangePassword { .. } => "La contraseña de la cuenta se cambia en el Mundo.",
             ClientPacket::BankDeposit { slot, .. } if self.battle_es_consumible(ui, *slot) => {
                 "No hace falta guardarlas: el boticario te las repone gratis."
@@ -211,6 +225,11 @@ impl World {
                     // D-521.
                     "BANDO" | "BANDOS" => {
                         self.battle_comando_bando(ui, texto.trim().get(cmd.len()..).unwrap_or(""));
+                        return Ok(false);
+                    }
+                    // D-522.
+                    "CLAN" | "CLANES" => {
+                        self.battle_comando_clan(ui, texto.trim().get(cmd.len()..).unwrap_or(""));
                         return Ok(false);
                     }
                     // D-520.

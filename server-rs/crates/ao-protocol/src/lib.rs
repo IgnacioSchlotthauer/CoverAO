@@ -121,8 +121,9 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// y `BattleGm` (el panel de GM del battle, D-496). 18: entiende `BattleCola` y `BattleMarcador`
 /// (colas, arenas y batallas por equipos, D-510). 19: entiende `BattleAdorno` y `BattleVitrina`
 /// (títulos y color del nombre, D-516). 20: entiende `BattleEvento` y `BattleObjetivo` (la bandera
-/// y la colina, D-517).
-pub const VERSION_CLIENTE_NUEVO: u8 = 22;
+/// y la colina, D-517). 21: `BattleTorneo` y `BattleInsignia` (D-519 y D-520). 22: `BattleBandos`
+/// (D-521). 23: `BattleClan` (D-522).
+pub const VERSION_CLIENTE_NUEVO: u8 = 23;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

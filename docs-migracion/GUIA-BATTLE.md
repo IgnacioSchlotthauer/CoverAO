@@ -88,6 +88,20 @@ están los que hacen falta, se los espera 5 minutos y después se suspende. Un G
 - El que gana más semanas en la temporada les da el título "Héroe del Alba" o "Héroe del Ocaso" a los que aportaron 60
   o más.
 
+## Clanes
+
+- Con `/CLAN`, o desde Partidas, fundás uno por 1.500 monedas o pedís entrar al que quieras. El nombre se ve abajo del tuyo.
+  No tienen nada que ver con los clanes del Mundo.
+- Entran 15 personajes: un líder, hasta 3 oficiales y miembros. El líder y los oficiales invitan, aceptan, sacan y desafían.
+- `/CMSG texto` le habla a todo el clan y `/ONLINECLAN` dice quiénes están jugando.
+- Suman para el tuyo: cada muerte que paga de uno de afuera, 1; ganar una arena, 3; una batalla por equipos, 5; un evento o
+  un desafío, 8; y un torneo, 15. Hasta 60 por día cada uno. Si te vas, lo que sumaste queda en el clan.
+- **Desafíos.** De 2 contra 2 a 8 contra 8. Se lanzan desde la solapa *Todos los clanes*. El otro clan tiene 5 minutos para
+  aceptar y después hay 5 más para que se anoten los que van a pelear. Gana el que llega a 6 muertes por cada uno de un
+  lado: en 3 contra 3, a 18. Mueven el Elo de los clanes, hasta dos veces por día contra el mismo.
+- El clan que más suma en la temporada les da el título "Mejor clan" a los que aportaron 60 o más. Al empezar la otra, los
+  puntos arrancan de cero y el Elo queda a mitad de camino.
+
 ## Monedas
 
 | Qué | Monedas |
@@ -135,7 +149,7 @@ equipo y monedas.
 
 El botón **Ranking** del menú (o `/RANKING`) muestra los mejores por muertes, K/D, racha, curación,
 monedas, Elo de las arenas y batallas ganadas, del día, la semana, la temporada o desde siempre, y por clase. Abajo está siempre tu puesto. Las
-mismas tablas se ven en la web, en `/ranking` del servidor de batalla. `/INFO nick` muestra los números de
+mismas tablas se ven en la web, en `/ranking` del servidor de batalla, con los clanes abajo de todo. `/INFO nick` muestra los números de
 otro jugador.
 
 ## Ayuda y denuncias
@@ -146,5 +160,5 @@ otro jugador.
 
 ## Lo que no hay
 
-Comercio entre jugadores, familiares, monturas, clanes, misiones ni oficios. Nada pasa del Battle
+Comercio entre jugadores, familiares, monturas, misiones ni oficios. Nada pasa del Battle
 al Mundo ni al revés.

@@ -21,14 +21,14 @@ L3=/BATALLA: entrar al Coliseo. /COLA: arenas y batallas por equipos. /BASE: vol
 [AYUDA]
 ' Lo que contesta /AYUDA en el battle, en vez de Help.dat. También va a la guía del cliente.
 L1=* /BATALLA te lleva al Coliseo y /BATALLA NOVATOS al de los que recién empiezan. /BASE te trae de vuelta después de 10 segundos sin combate.
-L2=* /COLA: arenas de 1 contra 1 y de 2 contra 2, batallas por equipos y, a sus horas, los eventos de la bandera y la colina. Te anotás y seguís con lo tuyo hasta que haya rivales. /ABANDONAR para irte de una partida. /TORNEO: el de 1 contra 1 de todos los días, con premio en monedas. /BANDO: la guerra por semana entre el Alba y el Ocaso.
+L2=* /COLA: arenas de 1 contra 1 y de 2 contra 2, batallas por equipos y, a sus horas, los eventos de la bandera y la colina. Te anotás y seguís con lo tuyo hasta que haya rivales. /ABANDONAR para irte de una partida. /TORNEO: el de 1 contra 1 de todos los días, con premio en monedas. /BANDO: la guerra por semana entre el Alba y el Ocaso. /CLAN: fundar uno, entrar y desafiar a otros; /CMSG texto le habla al tuyo.
 L3=* Los cuatro intendentes de la base venden equipo Sacro por monedas y te recompran el que no uses. El banquero te guarda equipo y monedas. El Boticario repone pociones y flechas gratis.
 L4=* /GUIA: cómo se ganan las monedas y qué equipo puede comprar tu clase.
 L5=* /RANKING: los mejores. También una tabla sola, como /RANKING KD SEMANA MAGO. /INFO nick: los números de otro jugador.
 L6=* /GLOBAL texto les habla a todos; \nick texto, a uno solo. /AMIGOS, /ADDAMIGO nick y /AMSG texto para tus amigos. /ONLINE: quiénes están conectados.
 L7=* Grupo: /CREARPARTY, /PARTY con el fundador elegido, /ACCEPTPARTY nick, /PMSG texto y /SALIRPARTY.
 L8=* /DENUNCIAR nick motivo le avisa a los Game Masters que alguien hace trampa. /GM es para pedir ayuda.
-L9=* No hay comercio entre jugadores, clanes, misiones, oficios, monturas ni familiares. Resucitar e invocar criaturas, sólo en las batallas por equipos y en los eventos. Nada pasa del Battle al Mundo ni al revés.
+L9=* No hay comercio entre jugadores, misiones, oficios, monturas ni familiares. Resucitar e invocar criaturas, sólo en las batallas por equipos y en los eventos. Nada pasa del Battle al Mundo ni al revés.
 
 [BASE]
 ' Dónde se aparece y los NPCs que se ponen al arrancar (número-x-y; definidos más abajo).
@@ -383,6 +383,27 @@ Dia=6
 Hora=21
 Jugadores=6
 Batalla=100
+
+[CLANES]
+' Clanes del battle (/CLAN), que no tienen nada que ver con los del Mundo. Lo que suma cada uno para el
+' suyo es lo mismo que para su bando ([BANDOS]): Muerte, Arenas, Equipos, Evento, Torneo y TopeDiario.
+' Precio de fundar uno, y cuántos entran como mucho, contando al líder y a los oficiales.
+Precio=1500
+Miembros=15
+Oficiales=3
+' Lo que hay que sumar en la temporada para llevarse el título del mejor clan.
+MinimoTemporada=60
+' Desafíos de clan contra clan: de cuántos por lado, y a cuántas muertes por cada uno de un lado.
+LadoMinimo=2
+LadoMaximo=8
+MuertesPorJugador=6
+' Minutos para aceptarlo y, después, para anotarse. Los que cuentan por día entre los mismos dos clanes.
+EsperaMin=5
+VecesPorDia=2
+' Lo que puede mover el Elo de clan un desafío.
+K=32
+' Días sin jugar del líder con los que el puesto pasa solo al oficial más antiguo.
+LiderAusenteDias=30
 
 [RANKING]
 ' Cuántos se ven de cada tabla (hasta 50) y las muertes que hacen falta en el período para la de K/D.

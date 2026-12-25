@@ -203,6 +203,7 @@ impl World {
         self.reset_facciones(ui);
         let f = &mut self.users[ui as usize].faccion;
         (f.ciudadano, f.republicano, f.renegado) = (0, 0, 0);
+        self.battle_clan_borrado(name);
         // Se lo pone solo al terminar de entrar, con las mismas reglas que si hiciera clic.
         if let Some(b) = &mut self.battle {
             // Uno borrado con el mismo nombre no deja nada.
