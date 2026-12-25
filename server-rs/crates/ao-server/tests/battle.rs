@@ -1015,7 +1015,7 @@ fn no_se_sale_del_battle() {
     let objetos = |s: &Srv| -> i32 { s.w.users[ui as usize].invent.object.iter().map(|o| o.amount as i32).sum() };
     let antes = objetos(&s);
     for t in [
-        "VIAJAR 1", "SUM Betito", "RETAR Betito 100", "TORNEO", "PARTICIPAR", "QUEST", "CORREO", "CASA", "SUBASTA",
+        "VIAJAR 1", "SUM Betito", "RETAR Betito 100", "QUEST", "CORREO", "CASA", "SUBASTA",
         "SUBASTAR 1 1 100", "TRANSFERIR Betito 10", "FAMILIAR", "CASARSE Betito", "HOGAR", "PORTAL", "DESAFIAR Betito",
         "FMSG hola", "NOEXISTE",
     ] {
@@ -3715,4 +3715,339 @@ fn cambiar_el_nombre() {
     let l = s.crear(c, "Anita", "nueva", class::MAGO, race::HUMANO, 1);
     assert!(l.p.contains(&ServerPacket::Logged), "{l:?}");
     assert_eq!(s.jugador("Anita").total(Dato::Muertes), 0);
+}
+
+// ------------------------------------------------------------------ 5.2 torneos, 5.4 auras
+
+/// El último estado del torneo que recibió.
+#[derive(Debug)]
+struct VistaTorneo {
+    abrir: bool,
+    estado: u8,
+    propio: u8,
+    segundos: i16,
+    pozo: i32,
+    anotados: Vec<String>,
+    cruces: Vec<ao_protocol::battle::CruceTorneo>,
+}
+
+fn torneo(l: &Leido) -> Option<VistaTorneo> {
+    l.extra.iter().rev().find_map(|p| match p.clone() {
+        PaqueteExtra::BattleTorneo { abrir, estado, propio, segundos, pozo, anotados, cruces, .. } => {
+            Some(VistaTorneo { abrir, estado, propio, segundos, pozo, anotados, cruces })
+        }
+        _ => None,
+    })
+}
+
+impl Srv {
+    /// Un GM abre un torneo con esa inscripción y se anotan esos, cada uno con 500 monedas.
+    fn torneo_con(&mut self, sale: i32, pjs: &[(i32, i16)]) -> i32 {
+        let (cg, ug) = self.pj("Gemita", class::GUERRERO);
+        self.w.users[ug as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+        let l = self.comando(cg, &format!("BATTLE TORNEO {sale} 16 1"));
+        assert!(l.dice("Abriste un torneo"), "{l:?}");
+        for (c, u) in pjs {
+            self.w.users[*u as usize].stats.gld = 500;
+            let l = self.comando(*c, "TORNEO ANOTARME");
+            assert!(l.dice("Estás en el torneo"), "{l:?}");
+        }
+        cg
+    }
+
+    /// `a` le gana a `b` la pelea que están jugando, dos rondas a cero.
+    fn ganar_la_pelea(&mut self, a: i32, b: i32) {
+        for _ in 0..2 {
+            self.segundos(6);
+            self.matar_en_partida(a, b);
+            self.segundos(1);
+        }
+    }
+}
+
+/// Uno entero de cuatro: inscripción, llave, semifinales a la vez, final, pozo y vuelta a la base.
+#[test]
+fn torneo_entero() {
+    use ao_protocol::battle::{estado_torneo, torneo_propio, SIN_RESULTADO};
+    let mut s = Srv::nuevo();
+    s.son_las(15, 0);
+    let pjs: Vec<(i32, i16)> = ["Anita", "Betito", "Carlita", "Dardito"].map(|n| s.pj(n, class::GUERRERO)).to_vec();
+    let base = s.mapas().0;
+    let l = s.comando(pjs[0].0, "TORNEO ANOTARME");
+    assert!(l.dice("Se juega todos los días a las 20 y la inscripción se abre 10 minutos antes"), "{l:?}");
+    let v = torneo(&s.comando(pjs[0].0, "TORNEO")).unwrap();
+    assert_eq!((v.abrir, v.estado, v.cruces.len()), (true, estado_torneo::NADA, 0));
+    s.torneo_con(100, &pjs);
+    assert_eq!(pjs.iter().map(|p| s.oro(p.1)).collect::<Vec<_>>(), [400; 4]);
+    let v = torneo(&s.comando(pjs[3].0, "TORNEO VER")).unwrap();
+    assert_eq!((v.abrir, v.estado, v.propio, v.pozo), (false, estado_torneo::INSCRIPCION, torneo_propio::ADENTRO, 360));
+    assert_eq!(v.anotados, ["Anita", "Betito", "Carlita", "Dardito"]);
+    assert!((50..=60).contains(&v.segundos), "{}", v.segundos);
+    assert!(s.comando(pjs[0].0, "TORNEO ANOTARME").dice("Ya estás anotado"));
+    // Se puede esperar en una cola: al empezar, sale.
+    s.comando(pjs[0].0, "COLA 2V2");
+    s.leer(pjs[0].0);
+    s.segundos(60);
+    let l = s.leer(pjs[0].0);
+    assert!(l.dice("empezó el torneo, con 4 jugadores y 360 monedas para el campeón"), "{l:?}");
+    assert!(l.dice("Torneo, semifinal: te toca contra ") && l.dice("Saliste de la cola"), "{l:?}");
+    let v = torneo(&l).unwrap();
+    assert_eq!((v.estado, v.cruces.len(), v.cruces[0].gano), (estado_torneo::EN_JUEGO, 2, SIN_RESULTADO));
+    assert!(s.comando(pjs[0].0, "COLA 1V1").dice("primero hay que terminar el torneo"));
+    assert!(s.comando(pjs[0].0, "TORNEO SALIR").dice("El torneo ya empezó"));
+    assert!(s.comando(pjs[0].0, "CAMBIARNOMBRE Otronombre").dice("cuando termine el torneo"));
+    s.segundos(21);
+    assert_eq!(s.w.battle.as_ref().unwrap().partidas.len(), 2, "las dos a la vez");
+    let l = s.leer(pjs[0].0);
+    assert!(l.dice("Torneo, semifinal: el que gana sigue."), "{l:?}");
+    assert!(torneo(&l).unwrap().cruces.iter().all(|c| c.jugando));
+    // Gana el primero de cada cruce.
+    let quien = |s: &Srv, n: &str| *pjs.iter().find(|p| s.w.users[p.1 as usize].name == n).unwrap();
+    let mut finalistas = Vec::new();
+    for c in v.cruces {
+        let [a, b] = [0, 1].map(|i| quien(&s, &c.nombres[i]));
+        finalistas.push((a, b));
+    }
+    for (a, b) in &finalistas {
+        s.w.users[a.1 as usize].stats.gld = 400;
+        s.ganar_la_pelea(a.0, b.0);
+    }
+    let ((a, pa), (b, _)) = (finalistas[0], finalistas[1]);
+    // Sin Elo, sin monedas por la partida y sin contar como arena jugada.
+    let (na, npa) = (s.w.users[a.1 as usize].name.clone(), s.w.users[pa.1 as usize].name.clone());
+    assert_eq!((s.elo(&na, Modo::Uno), s.oro(a.1), s.oro(pa.1)), (0, 400, 400));
+    let v = torneo(&s.comando(pa.0, "TORNEO VER")).unwrap();
+    assert_eq!(v.propio, torneo_propio::ELIMINADO);
+    let l = s.comando(pa.0, "COLA 1V1");
+    assert!(!l.dice("terminar el torneo"), "el eliminado puede hacer otra cosa: {l:?}");
+    s.comando(pa.0, "COLA SALIR");
+    s.segundos(12);
+    s.leer(a.0);
+    s.segundos(22);
+    let l = s.leer(a.0);
+    assert!(l.dice("Torneo, final: el que gana es el campeón."), "{l:?}");
+    s.ganar_la_pelea(b.0, a.0);
+    s.segundos(1);
+    let nb = s.w.users[b.1 as usize].name.clone();
+    assert_eq!(s.oro(b.1), 760);
+    let v = torneo(&s.comando(b.0, "TORNEO VER")).unwrap();
+    assert_eq!((v.estado, v.propio, v.cruces.len()), (estado_torneo::TERMINADO, torneo_propio::CAMPEON, 3));
+    assert_eq!((v.cruces[2].ronda, v.cruces[2].jugando), (2, false));
+    s.segundos(10);
+    for p in &pjs {
+        assert_eq!(s.w.users[p.1 as usize].pos.map, base);
+    }
+    let cuenta = |s: &mut Srv, n: &str| [Dato::JugadosTorneo, Dato::GanadosTorneo].map(|d| s.total(n, d));
+    assert_eq!((cuenta(&mut s, &nb), cuenta(&mut s, &na), cuenta(&mut s, &npa)), ([1, 1], [1, 0], [1, 0]));
+    let r = s.registro("Battle-Torneos.log");
+    assert!(r.len() == 1 && r[0].contains(&format!("4 jugadores, pozo 400, ganó {nb}, premio 360")), "{r:?}");
+    assert!(s.registro("Battle-Partidas.log")[0].contains(", torneo"));
+    // Una inscripción que ya no se devuelve.
+    s.salir(b.0);
+    assert_eq!(s.guardado(&nb, "Inscripcion")[3], "0");
+}
+
+/// El que no aparece pierde, el que se borra o se desconecta antes cobra lo suyo, el que falta
+/// monedas no entra, y si no se juntan o lo suspende un GM se devuelve todo.
+#[test]
+fn torneo_con_faltas() {
+    use ao_protocol::battle::{estado_torneo, NINGUNO};
+    let mut s = Srv::nuevo();
+    s.son_las(15, 0);
+    let pjs: Vec<(i32, i16)> = ["Anita", "Betito", "Carlita", "Dardito"].map(|n| s.pj(n, class::GUERRERO)).to_vec();
+    let [a, b, c, d] = pjs[..] else { unreachable!() };
+    let cg = s.torneo_con(100, &pjs);
+    let l = s.comando(b.0, "TORNEO SALIR");
+    assert!(l.dice("Cobraste 100 monedas: saliste del torneo y te devuelve la inscripción."), "{l:?}");
+    assert_eq!((s.oro(b.1), torneo(&l).unwrap().anotados.len()), (500, 3));
+    s.w.users[b.1 as usize].stats.gld = 99;
+    assert!(s.comando(b.0, "TORNEO ANOTARME").dice("La inscripción sale 100 monedas y tenés 99."));
+    s.segundos(60);
+    let l = s.leer(a.0);
+    assert!(l.dice("se suspendió el torneo: no se juntaron los que hacen falta."), "{l:?}");
+    assert_eq!((s.oro(a.1), s.oro(c.1), s.oro(d.1)), (500, 500, 500));
+    assert_eq!(torneo(&l).unwrap().estado, estado_torneo::NADA);
+    // Comandos del GM.
+    for (mal, porque) in [("x", "Va así"), ("-1", "de 0 a 100.000"), ("5 40", "de 2 a 32"), ("5 4 0", "de 1 a 60")] {
+        let l = s.comando(cg, &format!("BATTLE TORNEO {mal}"));
+        assert!(l.dice(porque), "{mal}: {l:?}");
+    }
+    assert!(s.comando(cg, "BATTLE TORNEO CANCELAR").dice("No hay ningún torneo"));
+    assert!(s.comando(cg, "BATTLE TORNEO 50 3 1").dice("Abriste un torneo: 50 monedas, 3 cupos"));
+    assert!(s.comando(cg, "BATTLE TORNEO").dice("Ya hay un torneo anunciado"));
+    assert!(s.comando(cg, "TORNEO ANOTARME").dice("Los GMs no juegan"));
+    for p in [a, c, d] {
+        s.comando(p.0, "TORNEO ANOTARME");
+    }
+    s.w.users[b.1 as usize].stats.gld = 500;
+    assert!(s.comando(b.0, "TORNEO ANOTARME").dice("El torneo está completo"));
+    s.segundos(10);
+    assert!(s.comando(cg, "BATTLE TORNEO CANCELAR").dice("Suspendiste"));
+    assert_eq!((s.oro(a.1), s.oro(b.1)), (500, 500));
+
+    // Anotado y desconectado antes de empezar: lo tiene al volver.
+    assert!(s.comando(cg, "BATTLE TORNEO 100 16 1").dice("Abriste"));
+    for p in &pjs {
+        s.comando(p.0, "TORNEO ANOTARME");
+    }
+    s.salir(d.0);
+    let g = ["Inscripcion", "PorCobrar"].map(|k| s.guardado("Dardito", k)[3].clone());
+    assert_eq!(g, ["0", ""], "cobró antes de salir");
+    let guardado = std::fs::read(s.save.join("Charfile/DARDITO.chr")).unwrap();
+    assert!(vb6compat::encoding::decode_text_file(&guardado).contains("GLD=500"));
+    let (e, _) = s.pj("Elsita", class::GUERRERO);
+    let ue = s.ui(e);
+    s.w.users[ue as usize].stats.gld = 100;
+    assert!(s.comando(e, "TORNEO ANOTARME").dice("Estás en el torneo"));
+    s.segundos(60);
+    // Dos no están cuando les toca: uno pasa sin jugar y, si faltan los dos, ninguno.
+    let v = torneo(&s.leer(a.0)).unwrap();
+    assert_eq!(v.cruces.len(), 2);
+    let quien = |n: &str| match n {
+        "Anita" => a.0,
+        "Betito" => b.0,
+        "Carlita" => c.0,
+        _ => e,
+    };
+    let [p, q] = [0, 1].map(|i| [0, 1].map(|k| v.cruces[i].nombres[k].clone()));
+    for n in [&p[1], &q[0], &q[1]] {
+        s.salir(quien(n));
+    }
+    let seguro = quien(&p[0]);
+    s.leer(seguro);
+    s.segundos(25);
+    let l = s.leer(seguro);
+    assert!(l.dice(&format!("{} no está conectado: se lo espera ", p[1])), "{l:?}");
+    s.segundos(80);
+    let l = s.leer(seguro);
+    assert!(l.dice(&format!("{} pasa porque {} no se presentó.", p[0], p[1])), "{l:?}");
+    assert!(l.dice("se presentaron."), "{l:?}");
+    assert!(l.dice(&format!("¡{} ganó el torneo y se lleva 360 monedas!", p[0])), "{l:?}");
+    let v = torneo(&l).unwrap();
+    assert_eq!((v.estado, v.cruces[1].gano, v.cruces[2].nombres[1].as_str()), (estado_torneo::TERMINADO, NINGUNO, ""));
+}
+
+/// El del horario se anuncia, avisa y no se repite; el premio de uno que no está lo espera; y si el
+/// servidor se reinicia por la mitad, al volver cobra la inscripción.
+#[test]
+fn torneo_a_su_hora_y_cobros() {
+    let mut s = Srv::nuevo();
+    s.son_las(19, 49);
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    s.w.users[ua as usize].stats.gld = 500;
+    // El evento de las 19 ya pasó.
+    s.w.battle.as_mut().unwrap().ultimo_evento = i64::MAX;
+    s.segundos(61);
+    let l = s.leer(ca);
+    assert!(l.dice("¡Torneo de 1 contra 1 en 10 minutos! La inscripción sale 100 monedas"), "{l:?}");
+    s.comando(ca, "TORNEO ANOTARME");
+    s.segundos(302);
+    assert!(s.leer(ca).dice("el torneo empieza en 5 minutos: un anotado y 90 monedas para el campeón"));
+    // Queda en su archivo que pagó.
+    assert_eq!(s.guardado("Anita", "Inscripcion")[3], "100");
+    let archivo = s.save.join("Charfile/ANITA.chr");
+    let anotada = std::fs::read(&archivo).unwrap();
+    s.segundos(300);
+    let l = s.leer(ca);
+    assert!(l.dice("se suspendió el torneo") && l.dice("Cobraste 100 monedas"), "{l:?}");
+    assert_eq!(s.oro(ua), 500);
+    s.segundos(120);
+    assert!(s.w.battle.as_ref().unwrap().torneo.is_none(), "el de las 20 no se repite");
+    // Lo que se le debe a uno que no está.
+    s.salir(ca);
+    s.jugador("Anita").por_cobrar = vec![ao_game::battle::cobros::Cobro { monedas: 90, premio: true, motivo: "ganaste el torneo".into() }];
+    let vuelve = |s: &mut Srv| {
+        let c = s.cliente("10.0.0.1");
+        s.entrar_cuenta(c, "ctaAnita", "clave");
+        (c, s.enviar(c, &ClientPacket::LoginExistingChar { user_name: "Anita".into(), cuenta: "ctaAnita".into() }))
+    };
+    let (c, l) = vuelve(&mut s);
+    assert!(l.dice("Cobraste 90 monedas: ganaste el torneo."), "{l:?}");
+    let u = s.ui(c);
+    assert_eq!((s.oro(u), s.jugador("Anita").por_cobrar.len()), (590, 0));
+    assert_eq!(s.guardado("Anita", "PorCobrar")[3], "");
+    // Se cortó el proceso con ella anotada: el archivo quedó como estaba y el torneo ya no existe.
+    s.salir(c);
+    std::fs::write(&archivo, anotada).unwrap();
+    s.w.battle.as_mut().unwrap().jugadores.clear();
+    let (c, l) = vuelve(&mut s);
+    assert!(l.dice("Cobraste 100 monedas: el torneo no terminó y te devuelve la inscripción."), "{l:?}");
+    let u = s.ui(c);
+    assert_eq!(s.oro(u), 500);
+    s.salir(c);
+    let (c, l) = vuelve(&mut s);
+    assert!(!l.dice("Cobraste") && s.oro(s.ui(c)) == 500, "una sola vez: {l:?}");
+}
+
+/// El aura de la semana: el lunes a las 6 la llevan los tres que más mataron, hasta el otro lunes; la
+/// de la temporada, los tres primeros durante toda la siguiente. Se cambian y se sacan.
+#[test]
+fn auras_de_los_mejores() {
+    use ao_protocol::battle::{articulo, aura};
+    let mut s = Srv::nuevo();
+    let hora = s.reloj(12); // lunes al mediodía
+    let desde = s.w.battle_fechas().dia;
+    s.w.battle.as_mut().unwrap().temporada = ao_game::battle::temporada::Temporada { numero: 1, desde };
+    let nombres = ["Anita", "Betito", "Carlita", "Dardito", "Elsita"];
+    let pjs = nombres.map(|n| s.pj(n, class::GUERRERO));
+    let ci = |s: &Srv, i: usize| s.w.users[pjs[i].1 as usize].ch.char_index;
+    let ve = |l: &Leido, ci: i16| {
+        l.extra.iter().rev().find_map(|p| match p {
+            PaqueteExtra::BattleInsignia { char_index, aura, .. } if *char_index == ci => Some(*aura),
+            _ => None,
+        })
+    };
+    s.segundos(1); // la primera semana que ve no cierra ninguna
+    let hoy = s.w.battle_fechas();
+    for (n, m) in nombres.iter().zip([60, 25, 90, 19, 21]) {
+        s.jugador(n).registro.sumar(hoy, Dato::Muertes, m);
+    }
+    // Uno que no está también la gana.
+    s.salir(pjs[2].0);
+    s.leer(pjs[0].0);
+    hora.store(24 * 7 + 5, Ordering::SeqCst);
+    s.segundos(1);
+    assert!(!s.leer(pjs[0].0).dice("en la semana"), "todavía no son las 6");
+    hora.store(24 * 7 + 6, Ordering::SeqCst);
+    s.segundos(2);
+    let l = s.leer(pjs[0].0);
+    assert!(l.dice("los que más mataron en la semana: Carlita (90), Anita (60), Betito (25)."), "{l:?}");
+    assert!(l.dice("llevás su aura hasta el lunes"), "{l:?}");
+    let ven = [0, 1, 3, 4].map(|i| ve(&l, ci(&s, i)));
+    assert_eq!(ven, [Some(aura::SEMANA), Some(aura::SEMANA), Some(0), Some(0)]);
+    assert_eq!(s.guardado("Carlita", "AuraSemana")[3], s.w.battle_fechas().semana.to_string());
+    assert_eq!(s.registro("Battle-Semanas.log").len(), 1);
+    // Se saca y se pone.
+    let cia = ci(&s, 0);
+    assert_eq!(ve(&s.comando(pjs[0].0, "AURA NADA"), cia), Some(0));
+    assert!(s.comando(pjs[0].0, "AURA ORO").dice("No tenés esa aura"));
+    let l = s.comando(pjs[0].0, "AURA SEMANA");
+    assert!(l.dice("Llevás el aura de la semana.") && ve(&l, cia) == Some(aura::SEMANA), "{l:?}");
+    let v = vitrina(&l).unwrap().4;
+    assert!(v.contains(&("Aura de la semana".into(), articulo::PUESTO, 0)), "{v:?}");
+    // Un cliente de antes no la conoce.
+    s.w.users[pjs[0].1 as usize].cliente_nuevo_version = 20;
+    let l = s.comando(pjs[0].0, "TITULOS VER");
+    assert!(!vitrina(&l).unwrap().4.iter().any(|a| a.0.starts_with("Aura")) && ve(&l, cia).is_none());
+    s.w.users[pjs[0].1 as usize].cliente_nuevo_version = ao_protocol::VERSION_CLIENTE_NUEVO;
+
+    // A la otra semana nadie llegó: se van.
+    hora.store(24 * 14 + 6, Ordering::SeqCst);
+    s.segundos(2);
+    let l = s.leer(pjs[1].0);
+    assert!(!l.dice("en la semana") && ve(&l, cia) == Some(0), "{l:?}");
+
+    // Termina la temporada, un lunes a la misma hora: oro para la primera, y nada para el cuarto.
+    hora.store(24 * 56 + 6, Ordering::SeqCst);
+    s.segundos(3);
+    assert_eq!(s.w.battle_fechas().temporada, 2);
+    let l = s.leer(pjs[1].0);
+    assert_eq!([0, 1, 3].map(|i| ve(&l, ci(&s, i))), [Some(aura::PLATA), Some(0), Some(0)], "Betito no llegó a 50");
+    assert_eq!(s.jugador("Carlita").adornos.aura_temporada, (2, aura::ORO));
+    // El que llega después la ve.
+    let c = s.cliente("10.0.9.9");
+    s.cuenta("ctanueva", "clave");
+    s.entrar_cuenta(c, "ctanueva", "clave");
+    let l = s.crear(c, "Nuevita", "ctanueva", class::MAGO, race::HUMANO, 1);
+    assert_eq!((ve(&l, cia), ve(&l, ci(&s, 1))), (Some(aura::PLATA), None), "sólo de los que tienen");
 }

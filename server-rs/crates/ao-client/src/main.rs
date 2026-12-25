@@ -48,6 +48,7 @@ mod quests;
 mod partidas;
 mod ranking;
 mod titulos;
+mod torneo;
 mod recursos;
 mod red;
 mod reescalar;

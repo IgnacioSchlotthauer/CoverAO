@@ -150,6 +150,27 @@ pub struct TablaEventos {
     pub gm_min: i32,
 }
 
+/// Lo más que entra en un torneo.
+pub const MAX_CUPOS_TORNEO: i32 = 32;
+
+/// `[TORNEO]` (D-519).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TablaTorneo {
+    /// A qué horas se juega.
+    pub horas: Vec<i32>,
+    pub anotarse_min: i32,
+    /// Minutos antes en los que se vuelve a avisar.
+    pub avisos: Vec<i32>,
+    pub minimo: i32,
+    pub cupos: i32,
+    pub inscripcion: i32,
+    /// Lo que no va al campeón.
+    pub casa_pct: i32,
+    pub entre_rondas_seg: i32,
+    pub espera_seg: i32,
+    pub gm_min: i32,
+}
+
 /// `[COLAS]`: lo que es igual para todos los modos (D-510).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TablaColas {
@@ -264,6 +285,9 @@ pub struct BattleDat {
     pub estandartes: TablaBandera,
     pub zona: TablaColina,
     pub eventos: TablaEventos,
+    pub torneo: TablaTorneo,
+    /// Muertes que hacen falta para el aura de la semana (D-520).
+    pub aura_semana: i32,
     pub proteccion_seg: i32,
     pub fantasma_seg: i32,
     pub monedas: TablaMonedas,
@@ -493,18 +517,46 @@ fn leer_colina(l: &Lector, lugares: usize) -> Result<TablaColina, String> {
     })
 }
 
-fn leer_eventos(l: &Lector) -> Result<TablaEventos, String> {
-    let n = |k: &str| l.num::<i32>("EVENTOS", k);
-    let lista = |k: &str| -> Result<Vec<i32>, String> {
-        let t = l.txt("EVENTOS", k)?;
-        let v = t.split(',').map(str::trim).filter(|x| !x.is_empty()).map(|x| x.parse().ok()).collect::<Option<Vec<i32>>>();
-        v.ok_or_else(|| format!("[EVENTOS] {k}={t}: se esperan números separados por comas"))
-    };
-    let mut horas = lista("Horas")?;
+/// "19,22", que puede estar vacía.
+fn lista_o_nada(l: &Lector, s: &str, k: &str) -> Result<Vec<i32>, String> {
+    let t = l.txt(s, k)?;
+    let v = t.split(',').map(str::trim).filter(|x| !x.is_empty()).map(|x| x.parse().ok()).collect::<Option<Vec<i32>>>();
+    v.ok_or_else(|| format!("[{s}] {k}={t}: se esperan números separados por comas"))
+}
+
+/// A qué horas del día es algo.
+fn leer_horas(l: &Lector, s: &str) -> Result<Vec<i32>, String> {
+    let mut horas = lista_o_nada(l, s, "Horas")?;
     horas.sort_unstable();
     if horas.iter().any(|h| !(0..24).contains(h)) {
-        return Err("[EVENTOS] Horas: de 0 a 23".into());
+        return Err(format!("[{s}] Horas: de 0 a 23"));
     }
+    Ok(horas)
+}
+
+fn leer_torneo(l: &Lector) -> Result<TablaTorneo, String> {
+    let n = |k: &str| l.num::<i32>("TORNEO", k);
+    let (minimo, cupos) = (n("Minimo")?, n("Cupos")?);
+    if minimo < 2 || cupos < minimo || cupos > MAX_CUPOS_TORNEO {
+        return Err(format!("[TORNEO] Minimo y Cupos: de 2 a {MAX_CUPOS_TORNEO} y en orden"));
+    }
+    Ok(TablaTorneo {
+        horas: leer_horas(l, "TORNEO")?,
+        anotarse_min: n("AnotarseMin")?.max(1),
+        avisos: lista_o_nada(l, "TORNEO", "Avisos")?,
+        minimo,
+        cupos,
+        inscripcion: n("Inscripcion")?.max(0),
+        casa_pct: n("CasaPct")?.clamp(0, 100),
+        entre_rondas_seg: n("EntreRondasSeg")?.max(0),
+        espera_seg: n("EsperaSeg")?.max(0),
+        gm_min: n("GmMin")?.max(0),
+    })
+}
+
+fn leer_eventos(l: &Lector) -> Result<TablaEventos, String> {
+    let n = |k: &str| l.num::<i32>("EVENTOS", k);
+    let horas = leer_horas(l, "EVENTOS")?;
     let t = l.txt("EVENTOS", "Rotacion")?;
     let modo = |x: &str| Modo::TODOS.into_iter().find(|m| m.de_equipos() && m.clave() == x.trim().to_uppercase());
     let rotacion = t.split(',').map(modo).collect::<Option<Vec<Modo>>>();
@@ -512,7 +564,7 @@ fn leer_eventos(l: &Lector) -> Result<TablaEventos, String> {
         horas,
         rotacion: rotacion.ok_or_else(|| format!("[EVENTOS] Rotacion={t}: van BANDERA, COLINA o EQUIPOS"))?,
         anotarse_min: n("AnotarseMin")?.max(1),
-        avisos: lista("Avisos")?,
+        avisos: lista_o_nada(l, "EVENTOS", "Avisos")?,
         espera_min: n("EsperaMin")?.max(0),
         gm_min: n("GmMin")?.max(0),
     })
@@ -745,6 +797,8 @@ impl BattleDat {
             bandera,
             colina,
             eventos: leer_eventos(&l)?,
+            torneo: leer_torneo(&l)?,
+            aura_semana: l.num::<i32>("AURAS", "MinimoSemana")?.max(1),
             proteccion_seg: l.num("COLISEO", "ProteccionSeg")?,
             fantasma_seg: l.num("COLISEO", "FantasmaSeg")?,
             monedas,
@@ -972,6 +1026,9 @@ mod tests {
         assert_eq!((&d.estandartes.bases, d.estandartes.objs, d.estandartes.vacio), (&vec![[(12, 14), (89, 78)]], [1491, 1492], 1494));
         assert_eq!((&d.zona.zonas, d.zona.punto_seg), (&vec![[(45, 44), (53, 51)]], 5));
         assert_eq!((&d.eventos.horas, &d.eventos.rotacion), (&vec![19, 22], &vec![Modo::Bandera, Modo::Colina]));
+        assert_eq!(d.aura_semana, 20);
+        let t = &d.torneo;
+        assert_eq!((&t.horas, t.minimo, t.cupos, t.inscripcion, t.casa_pct), (&vec![20], 4, 16, 100, 10));
         assert_eq!((d.modo_del_mapa(843), d.modo_del_mapa(118)), (Some(Modo::Dos), None));
         let l = &d.lugares(Modo::Uno)[1];
         assert_eq!((l.nombre.as_str(), &l.puntos), ("Arena 2", &[vec![(44, 21)], vec![(56, 21)]]));
@@ -1002,6 +1059,8 @@ mod tests {
             ("Azul1=11-12,", "Azul1=", "[EQUIPOS] el mapa 1 necesita 8 puntos por equipo"),
             ("Minimo=10\n", "Minimo=9\n", "[BANDERA] Minimo y Maximo: pares, de 2 en adelante y en orden"),
             ("Horas=19,22", "Horas=19,24", "[EVENTOS] Horas: de 0 a 23"),
+            ("Horas=20\n", "Horas=x\n", "[TORNEO] Horas=x: se esperan números separados por comas"),
+            ("Cupos=16", "Cupos=64", "[TORNEO] Minimo y Cupos: de 2 a 32 y en orden"),
             ("COLINA\n' Cu", "ARENA\n' Cu", "[EVENTOS] Rotacion=BANDERA,ARENA: van BANDERA, COLINA o EQUIPOS"),
             (
                 "Zona1=45-44,53-51",

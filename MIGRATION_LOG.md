@@ -6667,3 +6667,53 @@ Pruebas: `battle::{eventos_a_su_hora, batalla_por_la_bandera, batalla_por_la_col
   criaturas invocadas. Regla del plan: dos semanas sin tocar y después 5 por semana como mucho, anotado acá.
 
 Pruebas: `balance::tests`, `battle::{balance_por_clase, arena_de_uno}`, `panel_estado::balance_del_battle`.
+
+## D-519 — Battle: torneos con inscripción (P-125)
+
+- `ao-game/src/battle/torneo.rs`, con los números en `Battle.dat [TORNEO]`: todos los días a las 20, o con
+  `/BATTLE TORNEO`. Eliminación directa de 1 contra 1; las peleas de una ronda van a la vez en las salas de las arenas
+  (`partidas.rs`) y tienen prioridad sobre las colas. Los del Mundo (`torneos.rs`, con oro) siguen apagados acá.
+- La llave se sortea y se completa hasta la potencia de dos que sigue: sólo en la primera ronda alguien pasa sin rival.
+- 100 monedas por persona; el campeón cobra todo menos el 10 %, que se destruye. No hay Elo, ni premio por partida, ni
+  cuentan como arena jugada. Dos de la misma cuenta o conexión no pueden entrar.
+- Al que no está listo se lo espera un minuto. Si faltan los dos, no pasa ninguno; si empatan, se sortea.
+- **Por cobrar** (`cobros.rs`): lo que alguien gana o se le devuelve sin estar conectado queda en `[BATTLE] PorCobrar`
+  de su personaje y lo cobra al entrar. Lo que pagó queda en `Inscripcion`: si el servidor se reinicia con el torneo
+  por la mitad, al leer el personaje se convierte en una devolución. El que ya perdió no la recupera.
+- Mientras se juega no se puede entrar a una cola ni cambiar de nombre. `/PARTICIPAR` y `/SALIRTORNEO` también andan.
+- Paquete extra 217 (`BattleTorneo`), versión 21 del cliente. Datos `TorneosJugados` y `TorneosGanados`, y la tabla
+  "Torneos ganados" en el ranking y en la web. Registro: `Battle-Torneos.log`.
+
+Pruebas: `battle::{torneo_entero, torneo_con_faltas, torneo_a_su_hora_y_cobros}`, `torneo::tests` y `cobros::tests`.
+
+## C-231 — Cliente: torneos del battle
+
+- Ventana del torneo (`/TORNEO`, el botón "Torneos" del menú o desde "Partidas"): inscripción con los anotados y la
+  llave completa con el resultado de cada pelea. Debajo de la barra, contra quién te toca. Panel de `/MOD`, solapa
+  Battle: abrir y suspender.
+- Demostración: órdenes `torneo 1 5`, `torneo 2 13`, `torneo 3 32`.
+
+## D-520 — Battle: auras de los mejores (P-125)
+
+- Al terminar la temporada, los tres primeros de cada tabla con premio (muertes, Elo de 1 contra 1 y de 2 contra 2)
+  llevan un aura de oro, plata o bronce durante toda la siguiente. El que entra en dos tablas lleva la mejor.
+- `battle/semana.rs`: el lunes a la hora de reinicio se cierra la semana y los tres que más mataron, con
+  `[AURAS] MinimoSemana` muertes o más, llevan el aura de la semana hasta el otro lunes. Cuentan también los que no
+  están conectados. Es lo primero que se hace en ese segundo y `Registro` conserva la semana anterior hasta el
+  cierre, porque los números de la semana se borran apenas alguien suma algo en la nueva.
+- Si el servidor estuvo apagado el lunes, se cierra al arrancar. La primera vez no hay ninguna que cerrar.
+- No se compran. En `/TITULOS` (o con `/AURA oro|plata|bronce|semana|nada`) cada uno elige cuál se ve. Borrarle la
+  temporada a alguien (`/BATTLE RESETSTATS`) también le saca el aura que ganó en ella.
+- Paquete extra 216 (`BattleInsignia`): aura, bando y clan de un personaje. Los dos últimos van vacíos hasta D-521 y
+  D-522; están para no cambiar el formato. Los clientes anteriores a la versión 21 no lo reciben.
+- `[BATTLE] AuraTemporada`, `AuraPuesto`, `AuraSemana` y `Aura` del personaje; `[SEMANA] Cerrada` en `Battle/Estado.dat`.
+  Registro: `Battle-Semanas.log`.
+
+Pruebas: `battle::auras_de_los_mejores` y `adornos::tests::auras_que_vencen`.
+
+## C-232 — Cliente: auras del battle
+
+- Se dibujan detrás del personaje con gráficos que el juego ya traía, teñidos: 20146 para las de la temporada y 20133
+  para la de la semana. No se ven en un invisible ni en un muerto. En la ventana de Títulos aparecen en la lista de la
+  derecha, y la muestra del nombre las enseña al pasar por encima.
+- Demostración: orden `auras`.

@@ -29,21 +29,25 @@ pub struct Evento {
 
 /// Si a `ahora` ya hay que anunciar el próximo del horario: cuál y a qué hora empieza.
 fn del_horario(t: &TablaEventos, ahora: i64) -> Option<(Modo, i64)> {
+    let (dia, k, empieza) = proximo(&t.horas, t.anotarse_min, ahora)?;
+    // Un día antes uno y al otro día el otro, para que el de cada hora no sea siempre el mismo.
+    let n = t.rotacion.len() as i64;
+    Some((t.rotacion[(dia + k as i64).rem_euclid(n) as usize], empieza))
+}
+
+/// La de `horas` que empieza dentro de los próximos `antes_min` minutos: día, cuál es y cuándo.
+pub(super) fn proximo(horas: &[i32], antes_min: i32, ahora: i64) -> Option<(i64, usize, i64)> {
     let hoy = ahora.div_euclid(DIA);
     // El de la medianoche se anuncia el día anterior.
     [hoy, hoy + 1].into_iter().find_map(|dia| {
-        let (k, h) = t.horas.iter().enumerate().find(|(_, h)| {
-            let empieza = dia * DIA + **h as i64 * 3600;
-            (empieza - t.anotarse_min as i64 * 60..empieza).contains(&ahora)
-        })?;
-        // Un día antes uno y al otro día el otro, para que el de cada hora no sea siempre el mismo.
-        let n = t.rotacion.len() as i64;
-        Some((t.rotacion[(dia + k as i64).rem_euclid(n) as usize], dia * DIA + *h as i64 * 3600))
+        let empieza = |h: i32| dia * DIA + h as i64 * 3600;
+        let k = horas.iter().position(|h| (empieza(*h) - antes_min as i64 * 60..empieza(*h)).contains(&ahora))?;
+        Some((dia, k, empieza(horas[k])))
     })
 }
 
 /// "a las 19 y a las 22".
-fn horario(horas: &[i32]) -> String {
+pub(super) fn horario(horas: &[i32]) -> String {
     let v: Vec<String> = horas.iter().map(|h| if *h == 1 { "a la 1".into() } else { format!("a las {h}") }).collect();
     match v.split_last() {
         Some((u, resto)) if !resto.is_empty() => format!("{} y {u}", resto.join(", ")),

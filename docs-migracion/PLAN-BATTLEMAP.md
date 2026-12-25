@@ -592,9 +592,41 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
 **Fase 5 — Extras (si el battle prende)**
 
 - [ ] 5.1 Guerra de bandos semanal. (L)
-- [ ] 5.2 Torneos con inscripción en monedas (reutiliza `torneos.rs`). (M)
+- [x] 5.2 Torneos con inscripción en monedas (D-519; no reutiliza `torneos.rs`: usa las partidas de las arenas). (M)
 - [ ] 5.3 Clanes del battle. (L)
-- [ ] 5.4 Auras/estandartes del top 3 (pide gráficos). (M)
+- [x] 5.4 Auras del top 3 y de la semana (D-520; con gráficos que ya tenía el juego). (M)
+
+#### Reglas de la fase 5 (25/12/2026)
+
+Los números van en `Battle.dat`; acá está el porqué.
+
+**5.2 Torneos.** Todos los días a las 20, entre los dos eventos, o cuando lo lanza un GM. La
+inscripción se abre 10 minutos antes, sale 100 monedas y hay 16 lugares; con menos de 4 anotados se
+suspende y se devuelve. Son peleas de 1 contra 1 al mejor de tres rondas en las salas de las arenas,
+todas las de una ronda a la vez, sin Elo ni premio por pelea. El campeón se lleva el pozo menos el
+10 %, que no va a nadie (saca monedas del juego). Entre peleas cada uno hace lo que quiere, pero no
+puede anotarse en una cola. Al que no está listo se lo espera un minuto y pierde. Si el servidor se
+reinicia con un torneo abierto o en juego, la inscripción de los que seguían adentro se devuelve.
+
+**5.4 Auras.** No se venden: se ganan. Los tres primeros de cada tabla con premio de la temporada
+llevan un aura (oro, plata, bronce) durante la siguiente, y los tres con más muertes de la semana, el
+aura de la semana hasta el lunes siguiente: así se ve alguna desde la primera semana. Se puede
+apagar en Títulos. Como la insignia de facción, no delata a un invisible.
+
+**5.1 Guerra de bandos.** Dos bandos, **Alba** y **Ocaso** (azul y rojo ya son los lados de una
+partida). Se elige una vez por temporada; cambiarse sale 1.000 monedas y se empieza de cero. No se
+puede entrar al que ya tiene 3 más que el otro, contando a los que jugaron en la última semana. Suman
+las muertes pagas a uno del otro bando y las partidas ganadas contra alguien del otro, con un tope
+por persona y por día para que no la gane el que más horas tiene. Los sábados a las 21 hay una
+batalla de bandos (equipos por bando, en Bleytta), que vale mucho. El lunes se cierra la semana: los
+del bando ganador que aportaron un mínimo cobran, aunque no estén conectados. El que ganó más semanas
+en la temporada le da un título a los suyos.
+
+**5.3 Clanes.** Propios del battle, sin nada del sistema del mundo (elecciones, alineación,
+propuestas): un líder, hasta 3 oficiales y 15 miembros. Fundarlo sale 1.500 monedas. Tienen chat,
+puntos (lo mismo que suma para el bando, contra cualquiera que no sea del clan), tabla de clanes y
+desafíos de clan contra clan, de 2 contra 2 a 8 contra 8, con Elo de clan. El mejor de la temporada
+les da un título a los que aportaron.
 
 ---
 

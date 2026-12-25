@@ -566,6 +566,8 @@ pub struct Ventanas {
     pub cola: Option<crate::partidas::VCola>,
     /// C-229: títulos, colores y nombre del battle.
     pub titulos: Option<crate::titulos::VTitulos>,
+    /// La llave del torneo del battle (D-519).
+    pub torneo: Option<crate::torneo::VTorneo>,
     pub guia_datos: Option<Option<std::rc::Rc<crate::guia_clase::GuiaDatos>>>,
     /// Oro depositado en el banco (`PaqueteExtra::OroBanco`, D-210).
     pub oro_banco: Option<i32>,
@@ -605,6 +607,7 @@ pub enum Vid {
     Ranking,
     Cola,
     Titulos,
+    Torneo,
 }
 
 impl Ventanas {
@@ -655,6 +658,7 @@ impl Ventanas {
             (self.ranking.is_some(), Vid::Ranking),
             (self.cola.is_some(), Vid::Cola),
             (self.titulos.is_some(), Vid::Titulos),
+            (self.torneo.is_some(), Vid::Torneo),
             (self.panel_gm.is_some(), Vid::PanelGm),
             (self.gm_mod.is_some(), Vid::GmMod),
             (self.subasta.is_some(), Vid::Subasta),

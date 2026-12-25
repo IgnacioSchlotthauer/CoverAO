@@ -200,15 +200,15 @@ impl App {
         y += 32.0;
         let campo_x = c.x + 64.0;
         self.etiqueta_oscura("Monedas", c.x, y + 3.0);
-        let a = r(campo_x, y, 90.0, 22.0);
+        let a = r(campo_x, y, 60.0, 22.0);
+        let dar = boton(self, 130.0, y, w - 130.0, "Dar o sacar");
         self.ui.campo("gmbat.monedas", a, &mut v.battle.monedas, OpcCampo { clave: false, max: 9, solo_numeros: false });
         self.ui.ayuda_si(a, "Con - adelante, se las saca.");
         y += 26.0;
         self.etiqueta_oscura("Motivo", c.x, y + 3.0);
         let a = r(campo_x, y, w - 64.0, 22.0);
         self.ui.campo("gmbat.motivo", a, &mut v.battle.motivo, OpcCampo { clave: false, max: 80, solo_numeros: false });
-        y += 26.0;
-        if boton(self, 0.0, y, w, "Dar o sacar monedas") {
+        if dar {
             accion = Some(comando_monedas(&v.nick, &v.battle.monedas, &v.battle.motivo).map(|c| (c, true)));
         }
         y += 32.0;
@@ -232,6 +232,12 @@ impl App {
             if boton(self, i as f32 * 72.0, y, 70.0, t) {
                 let n = if modo == "CANCELAR" { "" } else { &v.battle.jugadores };
                 accion = Some(comando_evento(modo, n).map(|c| (c, false)));
+            }
+        }
+        y += 28.0;
+        for (i, (t, que)) in [("Abrir torneo", ""), ("Suspenderlo", " CANCELAR")].into_iter().enumerate() {
+            if boton(self, i as f32 * 108.0, y, 106.0, t) {
+                accion = Some(Ok((format!("/BATTLE PANEL TORNEO{que}"), false)));
             }
         }
 

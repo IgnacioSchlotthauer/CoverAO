@@ -472,6 +472,7 @@ impl Jugador {
         self.cargado = true;
         self.registro = Registro::leer(f, ahora.hoy);
         self.adornos = Adornos::leer(f, SECCION);
+        self.leer_cobros(f, SECCION);
         self.leer_memoria(f, ahora);
         self.racha = n("Racha");
         self.congelado = n("Congelado") == 1;
@@ -484,6 +485,7 @@ impl Jugador {
         self.escribir_memoria(f, ahora);
         self.registro.escribir(f);
         self.adornos.escribir(f, SECCION);
+        self.escribir_cobros(f, SECCION);
         for (k, v) in [
             ("Racha", self.racha),
             ("Dia", self.dia),

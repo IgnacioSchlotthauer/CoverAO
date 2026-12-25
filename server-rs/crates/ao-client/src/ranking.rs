@@ -414,7 +414,7 @@ mod tests {
         };
         assert_eq!(nota(&datos(elo).unwrap()), "Para entrar hacen falta 10 partidas en la temporada: jugaste 4.");
         assert!(datos(PaqueteExtra::ModoBattle).is_none());
-        let rara = PaqueteExtra::BattleRanking { tabla: 9, periodo: 1, clase: 0, temporada: 1, minimo: 0, filas: vec![], propia: None };
+        let rara = PaqueteExtra::BattleRanking { tabla: 10, periodo: 1, clase: 0, temporada: 1, minimo: 0, filas: vec![], propia: None };
         assert!(datos(rara).is_none(), "una tabla de un servidor más nuevo");
     }
 }

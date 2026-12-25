@@ -75,6 +75,8 @@ pub struct Partida {
     pub cuenta: bool,
     pub hubo_sangre: bool,
     pub miembros: Vec<Miembro>,
+    /// "semifinal": es de un torneo (D-519). Vacío si no.
+    pub torneo: &'static str,
     /// Hay algo nuevo para mostrar en el marcador.
     pub cambio: bool,
     /// Dónde está la bandera de cada equipo (D-517), y cuándo se avisó que falta la propia.
@@ -106,6 +108,14 @@ impl Partida {
             _ => v.concat(),
         }
     }
+}
+
+/// Cómo se juega una partida (los campos de [`Partida`] con el mismo nombre).
+#[derive(Debug, Clone, Copy)]
+pub struct Trato {
+    pub media: bool,
+    pub cuenta: bool,
+    pub torneo: &'static str,
 }
 
 /// Por qué alguien deja una partida.
@@ -211,6 +221,11 @@ impl World {
 
     /// Arranca una partida: los saca de la cola y los lleva a su sala.
     pub(super) fn battle_empezar(&mut self, modo: Modo, sala: usize, lados: [Vec<String>; 2], media: bool, cuenta: bool) -> VbResult<()> {
+        self.battle_empezar_partida(modo, sala, lados, Trato { media, cuenta, torneo: "" }).map(|_| ())
+    }
+
+    /// Lo mismo, y dice cuál es. 0: no se pudo.
+    pub(super) fn battle_empezar_partida(&mut self, modo: Modo, sala: usize, lados: [Vec<String>; 2], t: Trato) -> VbResult<u32> {
         let hoy = self.battle_fechas();
         let mut miembros = Vec::new();
         for (equipo, nombres) in lados.iter().enumerate() {
@@ -227,7 +242,7 @@ impl World {
             }
         }
         let ahora = self.get_tick_count();
-        let Some(b) = &mut self.battle else { return Ok(()) };
+        let Some(b) = &mut self.battle else { return Ok(0) };
         b.colas.anotados.retain(|e| !lados.iter().flatten().any(|n| e.quienes.contains(n)));
         b.ultima_partida += 1;
         let id = b.ultima_partida;
@@ -243,17 +258,18 @@ impl World {
             puntos: [0; 2],
             ronda_para: None,
             ganador: None,
-            media,
-            cuenta,
+            media: t.media,
+            cuenta: t.cuenta,
             hubo_sangre: false,
             miembros,
+            torneo: t.torneo,
             cambio: true,
             banderas: Default::default(),
             falta_la_propia: None,
             zona: Zona::Libre,
             zona_seg: [0; 2],
         });
-        let Some((p, _)) = self.battle_partida(id) else { return Ok(()) };
+        let Some((p, _)) = self.battle_partida(id) else { return Ok(0) };
         for m in &p.miembros {
             let ui = self.usuario_conectado(&m.clave);
             // Lo que tuviera abierto en la base.
@@ -267,7 +283,7 @@ impl World {
         }
         self.battle_preparar_ronda(id)?;
         self.battle_mandar_objetivo(id);
-        Ok(())
+        Ok(id)
     }
 
     /// Lo que se le cuenta al que empieza a jugar.
@@ -301,7 +317,10 @@ impl World {
         let rivales = p.miembros.iter().filter(|x| x.equipo != m.equipo);
         let rivales: Vec<String> = rivales.map(|x| format!("{} ({}, Elo {})", x.nombre, nombre_clase(x.clase as u8), miles(x.elo))).collect();
         t += &format!("Contra {}. Gana el primero en {} rondas.", rivales.join(" y "), d.salas.rondas_para_ganar);
-        if !p.cuenta {
+        if !p.torneo.is_empty() {
+            let que = if p.torneo == "final" { "es el campeón" } else { "sigue" };
+            t += &format!(" Torneo, {}: el que gana {que}.", p.torneo);
+        } else if !p.cuenta {
             t += " Hoy ya jugaron entre ustedes las que cuentan: ésta no mueve Elo ni paga.";
         } else if p.media {
             t += " Hay diferencia de Elo: ésta mueve la mitad.";
@@ -675,7 +694,7 @@ impl World {
                     j.registro.poner_elo(hoy, p.modo, nuevo);
                 }
             }
-            if con_elo {
+            if con_elo && p.torneo.is_empty() {
                 for x in p.miembros.iter().filter(|x| x.equipo != m.equipo) {
                     j.sumar_rival(&x.clave, p.modo, hoy.dia);
                 }
@@ -776,7 +795,7 @@ impl World {
         }
         let n = ficha.iter().zip(&p.miembros);
         let lado = |e: usize| n.clone().filter(|(_, m)| m.equipo == e).map(|(f, _)| f.as_str()).collect::<Vec<_>>().join(" + ");
-        let nota = if !p.cuenta { ", no cuenta" } else if p.media { ", mitad de Elo" } else { "" };
+        let nota = if !p.torneo.is_empty() { ", torneo" } else if !p.cuenta { ", no cuenta" } else if p.media { ", mitad de Elo" } else { "" };
         let l = format!("{} {} en {lugar}: {} contra {}: {a} a {b}, {resultado}, {dura} s{nota}", self.fecha_hora(), p.modo.clave(), lado(0), lado(1));
         self.append_log("Battle-Partidas.log", &[l]);
         if p.inicio.is_some() {
@@ -785,11 +804,14 @@ impl World {
             }
             self.append_log("Battle-Partidas.csv", &planilla);
         }
+        if !p.torneo.is_empty() {
+            self.battle_torneo_resultado(&p, ganador)?;
+        }
         Ok(())
     }
 
     /// Todos a la base.
-    fn battle_cerrar_partida(&mut self, id: u32) -> VbResult<()> {
+    pub(super) fn battle_cerrar_partida(&mut self, id: u32) -> VbResult<()> {
         self.battle_guardar_banderas(id)?;
         let Some(b) = &mut self.battle else { return Ok(()) };
         let Some(i) = b.partidas.iter().position(|p| p.id == id) else { return Ok(()) };

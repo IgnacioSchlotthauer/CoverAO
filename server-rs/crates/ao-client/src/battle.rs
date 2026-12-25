@@ -14,8 +14,8 @@ pub const MAX_AVISOS: usize = 5;
 
 /// Comandos que sólo tiene el battle: volver a la base, entrar a pelear, las colas, los de GM y los de
 /// la temporada, los títulos y el nombre.
-pub const COMANDOS: [&str; 10] =
-    ["BASE", "BATALLA", "BATTLE", "COLA", "ABANDONAR", "TEMPORADA", "TITULOS", "TITULO", "COLOR", "CAMBIARNOMBRE"];
+pub const COMANDOS: [&str; 11] =
+    ["BASE", "BATALLA", "BATTLE", "COLA", "ABANDONAR", "TEMPORADA", "TITULOS", "TITULO", "COLOR", "AURA", "CAMBIARNOMBRE"];
 
 /// Lo que dice la pantalla de entrada con el battle elegido.
 pub const NOTICIAS: [&str; 6] = [
@@ -87,6 +87,8 @@ pub struct Estado {
     pub marcador: Option<crate::partidas::Marcador>,
     /// Los eventos y lo que se disputa en el que se juega (`objetivos.rs`).
     pub eventos: Option<crate::objetivos::Eventos>,
+    /// El torneo anunciado, en juego o el último (D-519).
+    pub torneo: Option<crate::torneo::Torneo>,
     pub objetivo: Option<crate::objetivos::Objetivo>,
 }
 

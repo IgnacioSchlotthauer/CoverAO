@@ -46,6 +46,9 @@ pub struct Premio {
     pub con: String,
     /// También se lleva el color de campeón por la temporada siguiente.
     pub color: bool,
+    /// 1, 2 o 3: también el aura de oro, plata o bronce (D-520). 0: no.
+    #[serde(default)]
+    pub puesto: u8,
 }
 
 /// Los títulos de los tres primeros de una tabla.
@@ -64,10 +67,10 @@ pub fn premios(b: &Battle, hoy: Fechas) -> Vec<Premio> {
     for t in [Tabla::Muertes, Tabla::Elo1, Tabla::Elo2] {
         let tabla = b.tabla(hoy, t, Periodo::Temporada, 0);
         let entran = tabla.into_iter().filter(|f| t != Tabla::Muertes || f.valor >= minimo);
-        for (f, titulo) in entran.zip(titulos(t)) {
+        for ((f, titulo), puesto) in entran.zip(titulos(t)).zip(1..) {
             let n = miles(f.valor);
             let con = if t == Tabla::Muertes { format!("{n} muertes") } else { format!("Elo {n}") };
-            v.push(Premio { nombre: f.nombre, titulo: format!("{titulo} T{}", hoy.temporada), con, color: true });
+            v.push(Premio { nombre: f.nombre, titulo: format!("{titulo} T{}", hoy.temporada), con, color: true, puesto });
         }
     }
     for (c, _) in CLASES {
@@ -78,6 +81,7 @@ pub fn premios(b: &Battle, hoy: Fechas) -> Vec<Premio> {
                 titulo: format!("Mejor {} T{}", nombre_clase(c), hoy.temporada),
                 con: format!("{} muertes", miles(f.valor)),
                 color: false,
+                puesto: 0,
             });
         }
     }
@@ -208,6 +212,7 @@ impl World {
             j.registro.nueva_temporada(siguiente, inicial);
             for p in ganaron.iter().filter(|p| p.nombre.eq_ignore_ascii_case(&j.ficha.nombre)) {
                 j.adornos.premiar(&p.titulo, p.color.then_some(nueva.numero));
+                j.adornos.premiar_aura(p.puesto, nueva.numero);
             }
             j.escribir(&mut f, ahora);
             f.save(&path).map_err(|e| format!("{}: {e}", path.display()))?;
@@ -271,7 +276,7 @@ impl World {
             b.datos.abuso.hora_reinicio
         )];
         v.push(format!(
-            "Se llevan un título los tres primeros en muertes (con {} o más) y en el Elo de cada arena, y el mejor de cada clase. Al terminar no se pierde el personaje, ni el equipo, ni las monedas.",
+            "Se llevan un título los tres primeros en muertes (con {} o más) y en el Elo de cada arena, y el mejor de cada clase. Los tres primeros llevan además un aura durante la temporada siguiente. Al terminar no se pierde el personaje, ni el equipo, ni las monedas.",
             b.datos.temporada_minimo
         ));
         if let Some(f) = b.pasadas.last() {

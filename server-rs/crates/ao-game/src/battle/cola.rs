@@ -116,12 +116,15 @@ impl World {
         let u = &self.users[ui as usize];
         let version = u.cliente_nuevo && u.cliente_nuevo_version >= hace_falta;
         let (preso, saliendo, mapa) = (u.counters.pena > 0, u.counters.saliendo, u.pos.map);
+        let en_torneo = self.battle_en_torneo(ui);
         let j = self.battle_jugador(ui)?;
         let falta = j.pena_cola.map_or(0, |t| t.wrapping_sub(ahora) as i32).max(0) as u32;
         let r = if en_partida {
             "ya hay una partida en juego".to_string()
         } else if gm {
             "los GMs no juegan partidas".to_string()
+        } else if en_torneo {
+            "primero hay que terminar el torneo".to_string()
         } else if !version {
             "falta actualizar el juego: hay que cerrarlo y volver a abrirlo".to_string()
         } else if let Some(horario) = cerrado {
@@ -233,6 +236,7 @@ impl World {
             tracing::error!("battle_al_salir: {e}");
         }
         self.battle_salir_de_cola(ui, "se desconectó");
+        self.battle_salir_de_torneo(ui);
     }
 
     /// La ventana de colas.
@@ -417,7 +421,7 @@ impl World {
     }
 
     /// Una sala sin partida, al azar.
-    fn battle_sala_libre(&mut self, m: Modo) -> Option<usize> {
+    pub(super) fn battle_sala_libre(&mut self, m: Modo) -> Option<usize> {
         let b = self.battle.as_ref()?;
         // Los modos de equipos pueden compartir mapa.
         let mapa = |m: Modo, sala: usize| b.datos.lugares(m)[sala].mapa;

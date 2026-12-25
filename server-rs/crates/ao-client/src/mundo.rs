@@ -110,6 +110,8 @@ pub struct Personaje {
     /// D-465: insignia de los rangos 9 y 10 de facción: ejército (1 Armada, 2 Milicia, 3 Caos)
     /// y nivel (1 aura, 2 también brillo en el nombre). Ver [`insignia_aura`].
     pub insignia: (u8, u8),
+    /// D-520: su aura de los mejores del battle. Ver [`aura_battle`].
+    pub aura_battle: u8,
     /// D-494: lo que cobra el que lo mate ("cabeza con precio" del battle); 0 sin marca.
     pub precio: i16,
 }
@@ -612,6 +614,7 @@ impl Mundo {
         p.y = y;
         p.muerto = cabeza == CABEZA_FANTASMA;
         p.insignia = (0, 0);
+        p.aura_battle = 0;
         p.precio = 0;
         if let Some(c) = color_faccion(p.privilegios) {
             p.color_nombre = Some(c);
@@ -1160,7 +1163,7 @@ impl Mundo {
 
         // D-465: aura de los rangos altos de facción (no delata a un invisible).
         if !p.invisible && !p.muerto {
-            if let Some((g, c)) = insignia_aura(p.insignia, get_time()) {
+            for (g, c) in [insignia_aura(p.insignia, get_time()), aura_battle(p.aura_battle, get_time())].into_iter().flatten() {
                 r.dibujar_grh_aditivo(g, 0, x, y + 32.0, c, true);
             }
         }
@@ -1540,6 +1543,20 @@ pub fn insignia_aura((ejercito, nivel): (u8, u8), t: f64) -> Option<(i32, Color)
         _ => return None,
     };
     let k = 0.72 + 0.16 * (t * 2.2).sin() as f32;
+    Some((g, Color::new(c.r * k, c.g * k, c.b * k, 1.0)))
+}
+
+/// D-520: la de los mejores del battle, de oro, plata, bronce o la violeta de la semana.
+pub fn aura_battle(n: u8, t: f64) -> Option<(i32, Color)> {
+    use ao_protocol::battle::aura;
+    let (g, c) = match n {
+        aura::ORO => (20146, rgb_hex(0xFFC22E)),
+        aura::PLATA => (20146, rgb_hex(0xC4D4F0)),
+        aura::BRONCE => (20146, rgb_hex(0xE0803A)),
+        aura::SEMANA => (20133, rgb_hex(0x8A48D8)),
+        _ => return None,
+    };
+    let k = 0.80 + 0.20 * (t * 1.8).sin() as f32;
     Some((g, Color::new(c.r * k, c.g * k, c.b * k, 1.0)))
 }
 

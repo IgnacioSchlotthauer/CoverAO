@@ -3,15 +3,15 @@
 //! nombre. Nada de esto suma números en la pelea.
 
 use super::ranking::sin_acentos;
-use super::stats::Dato;
+use super::stats::{Dato, Fechas};
 use super::Jugador;
 use crate::send::{font, Datos, SendTarget};
 use crate::tcp::ascii_validos;
 use crate::world::World;
 use ao_data::accounts::normalize_name;
 use ao_data::battle::TablaAdornos;
-use ao_protocol::battle::{articulo, miles, Articulo};
-use ao_protocol::extra::VERSION_BATTLE_ADORNOS;
+use ao_protocol::battle::{articulo, aura, miles, Articulo};
+use ao_protocol::extra::{VERSION_BATTLE_ADORNOS, VERSION_BATTLE_INSIGNIA};
 use ao_protocol::PaqueteExtra;
 use vb6compat::ini::ProfileFile;
 
@@ -30,6 +30,41 @@ pub struct Adornos {
     pub color: String,
     /// Temporada en la que puede usar el color de campeón.
     pub campeon: i32,
+    /// En qué temporada puede llevar el aura de la anterior, y cuál es ([`aura`]) (D-520).
+    pub aura_temporada: (i32, u8),
+    /// En qué semana puede llevar la de la semana anterior.
+    pub aura_semana: i32,
+    /// La que eligió llevar, si todavía le vale.
+    pub aura: Aura,
+}
+
+/// Cuál de las dos auras lleva.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub enum Aura {
+    #[default]
+    Ninguna,
+    Temporada,
+    Semana,
+}
+
+/// Cómo se llama en la ventana.
+fn nombre_aura(n: u8) -> &'static str {
+    match n {
+        aura::ORO => "Aura de oro",
+        aura::PLATA => "Aura de plata",
+        aura::BRONCE => "Aura de bronce",
+        _ => "Aura de la semana",
+    }
+}
+
+/// Su color en la ventana.
+fn rgb_aura(n: u8) -> [u8; 3] {
+    match n {
+        aura::ORO => [255, 200, 60],
+        aura::PLATA => [205, 215, 235],
+        aura::BRONCE => [225, 140, 80],
+        _ => [195, 130, 255],
+    }
 }
 
 /// Igual sin importar mayúsculas ni acentos.
@@ -55,12 +90,46 @@ impl Adornos {
         }
     }
 
+    /// El aura por un puesto de la temporada anterior: queda la mejor. Si no llevaba ninguna, se la pone.
+    pub fn premiar_aura(&mut self, puesto: u8, temporada: i32) {
+        if puesto == 0 || (self.aura_temporada.0 == temporada && self.aura_temporada.1 <= puesto) {
+            return;
+        }
+        (self.aura_temporada, self.aura) = ((temporada, puesto), Aura::Temporada);
+    }
+
+    /// La de la semana, para llevar en la semana `semana`.
+    pub fn premiar_semana(&mut self, hoy: Fechas) {
+        self.aura_semana = hoy.semana;
+        if self.aura_puesta(hoy) == aura::NINGUNA {
+            self.aura = Aura::Semana;
+        }
+    }
+
+    /// Las que puede llevar ahora.
+    fn auras(&self, hoy: Fechas) -> Vec<(Aura, u8)> {
+        let t = (self.aura_temporada.0 == hoy.temporada && self.aura_temporada.1 > 0).then_some((Aura::Temporada, self.aura_temporada.1));
+        let s = (self.aura_semana == hoy.semana).then_some((Aura::Semana, aura::SEMANA));
+        t.into_iter().chain(s).collect()
+    }
+
+    /// La que se ve.
+    pub fn aura_puesta(&self, hoy: Fechas) -> u8 {
+        self.auras(hoy).iter().find(|a| a.0 == self.aura).map_or(aura::NINGUNA, |a| a.1)
+    }
+
     /// Le saca lo que ganó en la temporada `t` (abuso).
     pub fn sin_temporada(&mut self, t: i32) {
         let fin = format!(" T{t}");
         self.titulos.retain(|x| !x.ends_with(&fin));
         if self.titulo.ends_with(&fin) {
             self.titulo.clear();
+        }
+        if self.aura_temporada.0 == t + 1 {
+            self.aura_temporada = (0, 0);
+            if self.aura == Aura::Temporada {
+                self.aura = Aura::Ninguna;
+            }
         }
         if self.campeon == t + 1 {
             self.campeon = 0;
@@ -82,12 +151,20 @@ impl Adornos {
         let lista = |k: &str| -> Vec<String> {
             f.get(sec, k).split('|').map(str::trim).filter(|x| !x.is_empty()).map(str::to_string).collect()
         };
+        let n = |k: &str| -> i32 { f.get(sec, k).trim().parse().unwrap_or(0) };
         Self {
             titulos: lista("Titulos"),
             titulo: f.get(sec, "Titulo").trim().to_string(),
             colores: lista("Colores"),
             color: f.get(sec, "Color").trim().to_string(),
             campeon: f.get(sec, "Campeon").trim().parse().unwrap_or(0),
+            aura_temporada: (n("AuraTemporada"), n("AuraPuesto").clamp(0, 3) as u8),
+            aura_semana: n("AuraSemana"),
+            aura: match n("Aura") {
+                1 => Aura::Temporada,
+                2 => Aura::Semana,
+                _ => Aura::Ninguna,
+            },
         }
     }
 
@@ -98,13 +175,18 @@ impl Adornos {
             ("Colores", self.colores.join("|")),
             ("Color", self.color.clone()),
             ("Campeon", self.campeon.to_string()),
+            ("AuraTemporada", self.aura_temporada.0.to_string()),
+            ("AuraPuesto", self.aura_temporada.1.to_string()),
+            ("AuraSemana", self.aura_semana.to_string()),
+            ("Aura", (self.aura as i32).to_string()),
         ] {
             f.set(sec, k, Some(&v));
         }
     }
 
     /// Todo lo que hay para ponerse: primero lo ganado, después lo que se vende.
-    fn vitrina(&self, t: &TablaAdornos, temporada: i32) -> Vec<Articulo> {
+    fn vitrina(&self, t: &TablaAdornos, hoy: Fechas) -> Vec<Articulo> {
+        let temporada = hoy.temporada;
         let estado = |tiene: bool, puesto: bool| match (tiene, puesto) {
             (true, true) => articulo::PUESTO,
             (true, false) => articulo::PROPIO,
@@ -118,6 +200,10 @@ impl Adornos {
         }
         for (n, precio) in t.titulos.iter().filter(|x| !self.titulos.contains(&x.0)) {
             v.push(Articulo { tipo: articulo::TITULO, nombre: n.clone(), precio: *precio, estado: articulo::EN_VENTA, rgb: [0; 3] });
+        }
+        for (cual, n) in self.auras(hoy) {
+            let estado = estado(true, cual == self.aura);
+            v.push(Articulo { tipo: articulo::AURA, nombre: nombre_aura(n).into(), precio: 0, estado, rgb: rgb_aura(n) });
         }
         if self.campeon == temporada {
             let estado = estado(true, self.color == CAMPEON);
@@ -169,6 +255,11 @@ impl World {
         PaqueteExtra::BattleAdorno { char_index: self.users[ui as usize].ch.char_index, rgb, bandera }
     }
 
+    fn battle_paquete_insignia(&self, ui: i16) -> PaqueteExtra {
+        let aura = self.battle_adornos(ui).map_or(aura::NINGUNA, |a| a.aura_puesta(self.battle_fechas()));
+        PaqueteExtra::BattleInsignia { char_index: self.users[ui as usize].ch.char_index, aura, bando: 0, clan: String::new() }
+    }
+
     /// A `para`, que acaba de recibir el `CharacterCreate` de `ui`: su color, si tiene.
     pub(crate) fn battle_write_adorno(&mut self, para: i16, ui: i16) {
         if !self.en_battle() {
@@ -176,6 +267,10 @@ impl World {
         }
         let p = self.battle_paquete_adorno(ui);
         if !matches!(p, PaqueteExtra::BattleAdorno { rgb: [0, 0, 0], bandera: 0, .. }) {
+            self.battle_extra(para, &p);
+        }
+        let p = self.battle_paquete_insignia(ui);
+        if !matches!(&p, PaqueteExtra::BattleInsignia { aura: aura::NINGUNA, bando: 0, clan, .. } if clan.is_empty()) {
             self.battle_extra(para, &p);
         }
     }
@@ -190,6 +285,8 @@ impl World {
         }
         let b = self.battle_paquete_adorno(ui).bytes();
         self.send_datos(SendTarget::ToPCArea, ui, Datos::PorVersion { version: VERSION_BATTLE_ADORNOS, nuevo: &b, viejo: &[] });
+        let b = self.battle_paquete_insignia(ui).bytes();
+        self.send_datos(SendTarget::ToPCArea, ui, Datos::PorVersion { version: VERSION_BATTLE_INSIGNIA, nuevo: &b, viejo: &[] });
     }
 
     /// `/TITULOS [VER | COMPRAR TITULO x | COMPRAR COLOR x]`: sin nada, abre la ventana.
@@ -233,7 +330,10 @@ impl World {
     fn battle_mandar_vitrina(&mut self, ui: i16, abrir: bool) {
         let Some(b) = &self.battle else { return };
         let vacio = Adornos::default();
-        let articulos = self.battle_adornos(ui).unwrap_or(&vacio).vitrina(&b.datos.adornos, b.temporada.numero);
+        let mut articulos = self.battle_adornos(ui).unwrap_or(&vacio).vitrina(&b.datos.adornos, self.battle_fechas());
+        if self.users[ui as usize].cliente_nuevo_version < VERSION_BATTLE_INSIGNIA {
+            articulos.retain(|a| a.tipo != articulo::AURA);
+        }
         let p = PaqueteExtra::BattleVitrina {
             abrir,
             nombre: self.users[ui as usize].name.clone(),
@@ -242,6 +342,27 @@ impl World {
             articulos,
         };
         self.battle_extra(ui, &p);
+    }
+
+    /// `/AURA oro`, `/AURA semana` o `/AURA nada`; también con el nombre entero.
+    pub(crate) fn battle_comando_aura(&mut self, ui: i16, nombre: &str) {
+        let hoy = self.battle_fechas();
+        let nombre = nombre.trim();
+        let Some(j) = self.battle_jugador(ui) else { return };
+        let r = if nombre.is_empty() || igual(nombre, "NADA") {
+            j.adornos.aura = Aura::Ninguna;
+            Ok("Te sacaste el aura.".to_string())
+        } else {
+            let es = |n: u8| nombre_aura(n).rsplit(' ').next().is_some_and(|x| igual(x, nombre)) || igual(nombre_aura(n), nombre);
+            match j.adornos.auras(hoy).into_iter().find(|a| es(a.1)) {
+                Some((cual, n)) => {
+                    j.adornos.aura = cual;
+                    Ok(format!("Llevás el {}.", nombre_aura(n).to_lowercase()))
+                }
+                None => Err("No tenés esa aura. Las ganan los tres primeros de cada temporada y los tres que más matan en la semana.".into()),
+            }
+        };
+        self.battle_contestar_adorno(ui, r);
     }
 
     fn battle_poner_adorno(&mut self, ui: i16, tipo: u8, nombre: &str) -> Result<String, String> {
@@ -298,7 +419,7 @@ impl World {
     }
 
     /// `SaveUser` sin volver a anotarlo en su cuenta.
-    fn battle_guardar_personaje(&mut self, ui: i16) {
+    pub(super) fn battle_guardar_personaje(&mut self, ui: i16) {
         let nombre = self.users[ui as usize].name.clone();
         self.save_user(ui, &nombre.to_uppercase(), "", &nombre);
     }
@@ -342,6 +463,9 @@ impl World {
         }
         if self.battle_pos_base().map_or(true, |p| p.map != self.users[ui as usize].pos.map) || ocupado || en_cola {
             return Err("El nombre se cambia en la base, sin estar en una cola ni comerciando.".into());
+        }
+        if self.battle_anotado_en_torneo(ui) {
+            return Err("El nombre se cambia cuando termine el torneo.".into());
         }
         if self.paths.charfile(nuevo).exists() {
             return Err("Ya existe un personaje con ese nombre.".into());
@@ -428,11 +552,12 @@ mod tests {
         assert_eq!(a.rgb(&t, 1), [0; 3]);
         a.premiar("X T1", Some(2));
         assert_eq!((a.rgb(&t, 2), a.rgb(&t, 3)), ([9; 3], [0; 3]));
-        let v = a.vitrina(&t, 2);
+        let en = |temporada, semana| Fechas { temporada, semana, dia: 0 };
+        let v = a.vitrina(&t, en(2, 9));
         let ve: Vec<_> = v.iter().map(|x| (x.nombre.as_str(), x.estado)).collect();
         use articulo::*;
         assert_eq!(ve, [("X T1", PUESTO), ("Verdugo", EN_VENTA), (CAMPEON, PUESTO), ("Celeste", EN_VENTA)]);
-        assert_eq!(a.vitrina(&t, 3).len(), 3, "ya no se lo puede poner");
+        assert_eq!(a.vitrina(&t, en(3, 9)).len(), 3, "ya no se lo puede poner");
         let mut b = a.clone();
         b.sin_temporada(1);
         assert_eq!(b, Adornos::default(), "le borraron la temporada en la que ganó");
@@ -441,6 +566,31 @@ mod tests {
         assert_eq!(b, a);
         a.poner(COLOR, "Celeste");
         assert_eq!(a.rgb(&t, 3), [1, 2, 3]);
+    }
+
+    #[test]
+    fn auras_que_vencen() {
+        let en = |temporada, semana| Fechas { temporada, semana, dia: 0 };
+        let mut a = Adornos::default();
+        a.premiar_aura(3, 2);
+        a.premiar_aura(1, 2);
+        a.premiar_aura(2, 2);
+        a.premiar_aura(0, 2);
+        assert_eq!((a.aura_puesta(en(2, 50)), a.aura_puesta(en(3, 50))), (aura::ORO, aura::NINGUNA), "la mejor, y una temporada");
+        a.premiar_semana(en(2, 50));
+        assert_eq!(a.aura_puesta(en(2, 50)), aura::ORO, "la de la semana no pisa a la que lleva");
+        assert_eq!(a.auras(en(2, 50)).len(), 2);
+        a.aura = Aura::Semana;
+        assert_eq!((a.aura_puesta(en(2, 50)), a.aura_puesta(en(2, 51))), (aura::SEMANA, aura::NINGUNA));
+        let mut f = ProfileFile::parse("");
+        a.escribir(&mut f, "BATTLE");
+        assert_eq!(Adornos::leer(&f, "BATTLE"), a);
+        // Ya no le vale la que llevaba: con otra nueva, se la pone.
+        a.premiar_semana(en(2, 60));
+        assert_eq!(a.aura_puesta(en(2, 60)), aura::SEMANA);
+        a.aura = Aura::Temporada;
+        a.sin_temporada(1);
+        assert_eq!((a.aura, a.aura_temporada), (Aura::Ninguna, (0, 0)));
     }
 
     #[test]

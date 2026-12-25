@@ -5,7 +5,7 @@
 use crate::app::{AlConfirmar, App, Vid};
 use crate::oscuro::{O_APAGADO, O_DORADO, O_TEXTO, O_TITULO};
 use crate::ui::{r, Alin, OpcCampo, Trazo, R};
-use ao_protocol::battle::{articulo, miles, Articulo};
+use ao_protocol::battle::{articulo, aura as marca, miles, Articulo};
 use ao_protocol::PaqueteExtra;
 use macroquad::prelude::*;
 
@@ -24,7 +24,11 @@ pub struct VTitulos {
 
 /// Qué hace el botón de un artículo: texto, comando y pregunta antes de mandarlo.
 pub fn accion(a: &Articulo) -> (String, String, Option<String>) {
-    let (cmd, que) = if a.tipo == articulo::TITULO { ("TITULO", "el título") } else { ("COLOR", "el color") };
+    let (cmd, que) = match a.tipo {
+        articulo::TITULO => ("TITULO", "el título"),
+        articulo::AURA => ("AURA", "el aura"),
+        _ => ("COLOR", "el color"),
+    };
     match a.estado {
         articulo::PUESTO => ("Sacarme".into(), format!("{cmd} NADA"), None),
         articulo::PROPIO => ("Ponerme".into(), format!("{cmd} {}", a.nombre), None),
@@ -89,15 +93,17 @@ impl App {
         // Cómo queda el nombre: con lo puesto o con lo que está debajo del puntero.
         let puesto = |tipo: u8| v.articulos.iter().find(|x| x.tipo == tipo && x.estado == articulo::PUESTO).cloned();
         let mut muestra = [puesto(articulo::TITULO), puesto(articulo::COLOR)];
-        for (k, titulo) in ["Títulos", "Color del nombre"].into_iter().enumerate() {
+        let mut aura = puesto(articulo::AURA);
+        for (k, titulo) in ["Títulos", "Auras y color del nombre"].into_iter().enumerate() {
             let x = x0 + k as f32 * (w + 14.0);
             self.etiqueta_oscura(titulo, x, y);
             let caja = r(x, y + 18.0, w, abajo - y - 18.0);
-            let suyos: Vec<Articulo> = v.articulos.iter().filter(|x| x.tipo as usize == k).cloned().collect();
+            let suyos: Vec<Articulo> = v.articulos.iter().filter(|x| usize::from(x.tipo != articulo::TITULO) == k).cloned().collect();
             for (i, f) in self.sb_filas(caja, suyos.len(), FILA, &mut v.scroll[k]) {
                 if f.contiene(self.ui.mouse) {
                     self.ui.rect(f, Color::new(1.0, 0.9, 0.6, 0.07));
-                    muestra[k] = Some(suyos[i].clone());
+                    let cual = if suyos[i].tipo == articulo::AURA { &mut aura } else { &mut muestra[k] };
+                    *cual = Some(suyos[i].clone());
                 }
                 self.ti_articulo(f, &suyos[i]);
             }
@@ -107,6 +113,19 @@ impl App {
         let base = r(x0, abajo + 10.0, w, 66.0);
         self.ui.rect(base, Color::new(0.16, 0.2, 0.12, 0.9));
         self.ui.borde(base, O_DORADO);
+        // El aura, detrás.
+        let marca = match aura.as_ref().map(|a| a.nombre.as_str()) {
+            Some("Aura de oro") => marca::ORO,
+            Some("Aura de plata") => marca::PLATA,
+            Some("Aura de bronce") => marca::BRONCE,
+            Some(_) => marca::SEMANA,
+            None => marca::NINGUNA,
+        };
+        if let Some((g, c)) = crate::mundo::aura_battle(marca, get_time()) {
+            self.ui.recortar(Some(base));
+            self.r.dibujar_grh_aditivo(g, 0, base.x + base.w / 2.0 - 16.0, base.y + 65.0, c, true);
+            self.ui.recortar(None);
+        }
         let color = muestra[1].as_ref().and_then(|c| color_de(c.rgb)).unwrap_or(WHITE);
         let nombre = self.user.nombre.clone();
         self.ui.texto_caja(&nombre, r(base.x, base.y + 14.0, base.w, 18.0), Alin::Centro, 14.0, color, true, Trazo::Contorno);
@@ -137,7 +156,7 @@ impl App {
 
     fn ti_articulo(&mut self, f: R, a: &Articulo) {
         let color = match a.estado {
-            _ if a.tipo == articulo::COLOR => color_de(a.rgb).unwrap_or(WHITE),
+            _ if a.tipo != articulo::TITULO => color_de(a.rgb).unwrap_or(WHITE),
             articulo::EN_VENTA => O_APAGADO,
             _ => O_TEXTO,
         };
@@ -190,6 +209,8 @@ pub fn demo(app: &mut App) {
             a(TITULO, "Implacable", 800, EN_VENTA, [0; 3]),
             a(TITULO, "Inquebrantable", 1200, EN_VENTA, [0; 3]),
             a(TITULO, "Cazador de cabezas", 2000, EN_VENTA, [0; 3]),
+            a(AURA, "Aura de oro", 0, PUESTO, [255, 200, 60]),
+            a(AURA, "Aura de la semana", 0, PROPIO, [195, 130, 255]),
             a(COLOR, "Campeón", 0, PUESTO, [255, 205, 60]),
             a(COLOR, "Celeste", 1500, PROPIO, [120, 200, 255]),
             a(COLOR, "Esmeralda", 1500, EN_VENTA, [90, 225, 160]),
@@ -212,6 +233,7 @@ mod tests {
         assert_eq!(p.as_deref(), Some("¿Comprar el título Cazador de cabezas por 2.000 monedas?"));
         assert_eq!(accion(&a(articulo::COLOR, articulo::PROPIO)), ("Ponerme".into(), "COLOR Cazador de cabezas".into(), None));
         assert_eq!(accion(&a(articulo::TITULO, articulo::PUESTO)).1, "TITULO NADA");
+        assert_eq!(accion(&a(articulo::AURA, articulo::PUESTO)).1, "AURA NADA");
         assert_eq!(color_de([0; 3]), None);
     }
 }

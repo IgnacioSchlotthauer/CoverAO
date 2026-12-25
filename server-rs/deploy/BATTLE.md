@@ -68,6 +68,8 @@ Los GMs del battle son los de `Server.ini`, igual que en el mundo. En el cliente
 | `/BATTLE RESETSTATS nick temporada` | Dios | le borra las estadísticas de esa temporada, y los títulos que ganó en ella |
 | `/BATTLE EVENTO BANDERA` (o `COLINA`, `EQUIPOS`) `[jugadores] [minutos]` | Semidiós | lanza el evento; `BANDERA 4 1` es de 2 contra 2 y empieza en un minuto |
 | `/BATTLE EVENTO CANCELAR` | Semidiós | suspende el anunciado |
+| `/BATTLE TORNEO [inscripción] [cupos] [minutos]` | Semidiós | abre un torneo de 1 contra 1; `TORNEO 0 4 1` es gratis, para 4, y empieza en un minuto |
+| `/BATTLE TORNEO CANCELAR` | Semidiós | lo suspende, aunque se esté jugando, y devuelve las inscripciones |
 | `/BATTLE TEMPORADA` | cualquier GM | qué temporada es y cuándo termina |
 | `/BATTLE TEMPORADA CERRAR n` | Dios | termina ahora la temporada `n` (tiene que ser la de ahora) y reparte los premios |
 
@@ -82,9 +84,12 @@ siguiente. La página del ranking muestra también las que terminaron.
 
 Lo que se guarda, en la carpeta de datos del battle:
 
-- `Battle/Estado.dat`: el número de la temporada y el día en que empezó.
+- `Battle/Estado.dat`: el número de la temporada, el día en que empezó y la última semana cerrada.
 - `Battle/temporadas/T1.json`, `T2.json`...: las tablas finales de cada una.
 - `logs/Battle-Temporadas.log`: a quién le tocó cada título. `logs/Battle-Nombres.log`: los cambios de nombre.
+
+Cada lunes a las 6 también se cierra la semana: los tres que más mataron llevan un aura hasta el otro lunes. Las muertes
+que hacen falta están en `[AURAS]` de `Battle.dat` y quiénes fueron, en `logs/Battle-Semanas.log`.
 
 Los títulos y colores que se venden, y sus precios, están en `[TITULOS]` y `[COLORES]` de `Battle.dat`.
 

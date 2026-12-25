@@ -86,6 +86,53 @@ pub mod zona {
 /// `BattleEvento::modo` cuando no hay ninguno anunciado.
 pub const SIN_EVENTO: u8 = 255;
 
+/// Cómo va un torneo (`BattleTorneo::estado`, D-519).
+pub mod estado_torneo {
+    /// Ninguno anunciado.
+    pub const NADA: u8 = 0;
+    pub const INSCRIPCION: u8 = 1;
+    pub const EN_JUEGO: u8 = 2;
+    pub const TERMINADO: u8 = 3;
+}
+
+/// Qué tiene que ver con el torneo el que lo mira (`BattleTorneo::propio`).
+pub mod torneo_propio {
+    pub const AFUERA: u8 = 0;
+    /// Anotado, o todavía en carrera.
+    pub const ADENTRO: u8 = 1;
+    pub const ELIMINADO: u8 = 2;
+    pub const CAMPEON: u8 = 3;
+}
+
+/// `CruceTorneo::gano` mientras no hay resultado, y cuando no pasó ninguno de los dos.
+pub const SIN_RESULTADO: u8 = 255;
+pub const NINGUNO: u8 = 2;
+
+/// Una pelea del torneo.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct CruceTorneo {
+    /// 1 = la primera ronda del torneo.
+    pub ronda: u8,
+    /// Vacío: no hay rival, el otro pasa solo.
+    pub nombres: [String; 2],
+    /// Rondas ganadas de la pelea.
+    pub puntos: [u8; 2],
+    pub jugando: bool,
+    /// 0 o 1, [`NINGUNO`] o [`SIN_RESULTADO`].
+    pub gano: u8,
+}
+
+/// Cómo se llama la ronda en la que quedan `cruces` peleas.
+pub fn nombre_ronda(cruces: usize) -> &'static str {
+    match cruces {
+        1 => "final",
+        2 => "semifinal",
+        3..=4 => "cuartos de final",
+        5..=8 => "octavos de final",
+        _ => "primera ronda",
+    }
+}
+
 /// En qué anda con las colas el que mira la ventana (`BattleCola::estado`).
 pub mod estado_cola {
     pub const LIBRE: u8 = 0;
@@ -146,7 +193,7 @@ pub mod estado_jugador {
 /// Un título o un color de nombre en la vitrina (D-516).
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct Articulo {
-    /// [`articulo::TITULO`] o [`articulo::COLOR`].
+    /// [`articulo::TITULO`], [`articulo::COLOR`] o [`articulo::AURA`].
     pub tipo: u8,
     pub nombre: String,
     /// 0: no se vende, se gana.
@@ -160,9 +207,22 @@ pub struct Articulo {
 pub mod articulo {
     pub const TITULO: u8 = 0;
     pub const COLOR: u8 = 1;
+    /// D-520: sólo para clientes de la versión 21 en adelante.
+    pub const AURA: u8 = 2;
     pub const EN_VENTA: u8 = 0;
     pub const PROPIO: u8 = 1;
     pub const PUESTO: u8 = 2;
+}
+
+/// El aura de los mejores (`PaqueteExtra::BattleInsignia`, D-520).
+pub mod aura {
+    pub const NINGUNA: u8 = 0;
+    /// Los tres primeros de la temporada anterior.
+    pub const ORO: u8 = 1;
+    pub const PLATA: u8 = 2;
+    pub const BRONCE: u8 = 3;
+    /// Uno de los tres que más mataron en la semana anterior.
+    pub const SEMANA: u8 = 4;
 }
 
 /// Qué trae `PaqueteExtra::BattleGm` (D-496).
@@ -221,10 +281,12 @@ pub enum Tabla {
     Equipos,
     /// Batallas por la bandera y por la colina ganadas (D-517).
     Eventos,
+    /// Torneos ganados (D-519).
+    Torneos,
 }
 
 impl Tabla {
-    pub const TODAS: [Tabla; 9] = [
+    pub const TODAS: [Tabla; 10] = [
         Tabla::Muertes,
         Tabla::Kd,
         Tabla::Racha,
@@ -234,6 +296,7 @@ impl Tabla {
         Tabla::Elo2,
         Tabla::Equipos,
         Tabla::Eventos,
+        Tabla::Torneos,
     ];
 
     pub fn de(n: u8) -> Option<Self> {
@@ -242,7 +305,7 @@ impl Tabla {
 
     /// Cómo se escribe en `/RANKING` y en la página web.
     pub fn clave(self) -> &'static str {
-        ["MUERTES", "KD", "RACHA", "CURACION", "MONEDAS", "1V1", "2V2", "EQUIPOS", "EVENTOS"][self as usize]
+        ["MUERTES", "KD", "RACHA", "CURACION", "MONEDAS", "1V1", "2V2", "EQUIPOS", "EVENTOS", "TORNEOS"][self as usize]
     }
 
     pub fn nombre(self) -> &'static str {
@@ -256,12 +319,13 @@ impl Tabla {
             "Arena 2 contra 2",
             "Batallas ganadas",
             "Eventos ganados",
+            "Torneos ganados",
         ][self as usize]
     }
 
     /// Título de la columna que ordena la tabla.
     pub fn columna(self) -> &'static str {
-        ["Mató", "K/D", "Racha", "Curó", "Monedas", "Elo", "Elo", "Ganó", "Ganó"][self as usize]
+        ["Mató", "K/D", "Racha", "Curó", "Monedas", "Elo", "Elo", "Ganó", "Ganó", "Ganó"][self as usize]
     }
 
     /// La arena de la que es el Elo.
@@ -276,7 +340,7 @@ impl Tabla {
     /// Es de partidas y no de muertes: en [`FilaRanking`], `muertes` son las ganadas, `recibidas`
     /// las perdidas y `asistencias` las jugadas.
     pub fn de_partidas(self) -> bool {
-        matches!(self, Tabla::Elo1 | Tabla::Elo2 | Tabla::Equipos | Tabla::Eventos)
+        matches!(self, Tabla::Elo1 | Tabla::Elo2 | Tabla::Equipos | Tabla::Eventos | Tabla::Torneos)
     }
 
     /// Las cuatro columnas de números: la que ordena va primera y no se repite.
@@ -310,6 +374,7 @@ impl Tabla {
             // El Elo es uno solo, el de la temporada.
             Tabla::Elo1 | Tabla::Elo2 => &[Temporada],
             Tabla::Equipos | Tabla::Eventos => &[Temporada, Semana],
+            Tabla::Torneos => &[Temporada, Total],
         }
     }
 
@@ -390,7 +455,7 @@ mod tests {
         for (i, p) in Periodo::TODOS.iter().enumerate() {
             assert_eq!(Periodo::de(i as u8), Some(*p));
         }
-        assert_eq!((Tabla::de(9), Periodo::de(4)), (None, None));
+        assert_eq!((Tabla::de(10), Periodo::de(4)), (None, None));
         for (i, m) in Modo::TODOS.iter().enumerate() {
             assert_eq!(Modo::de(i as u8), Some(*m));
         }

@@ -166,6 +166,7 @@ impl App {
         let nuevo = Marcador::nuevo(p, self.battle.marcador.as_ref(), get_time());
         if nuevo.is_some() && self.battle.marcador.is_none() {
             self.v.cola = None;
+            self.v.torneo = None;
             self.battle.cola = None;
         }
         self.mundo.colores_nombre = nuevo.as_ref().map(Marcador::colores).unwrap_or_default();
@@ -180,8 +181,11 @@ impl App {
         if ahora - v.pedido > REFRESCO {
             v.pedido = ahora;
             self.comando_extra("COLA VER");
+            if self.battle.torneo.as_ref().is_some_and(|t| t.estado == ao_protocol::battle::estado_torneo::INSCRIPCION) {
+                self.comando_extra("TORNEO VER");
+            }
         }
-        let a = r(90.0, 48.0, 620.0, 490.0);
+        let a = r(90.0, 24.0, 620.0, 552.0);
         let (cerrar, y0) = self.ventana_oscura(a, "Partidas del Battle");
         let (x0, ancho) = (a.x + 18.0, a.w - 36.0);
         let cola = self.battle.cola.clone();
@@ -211,7 +215,9 @@ impl App {
         }
         y += 236.0;
         self.pa_evento(r(x0, y, ancho, 58.0), cola.as_ref(), ahora);
-        y += 68.0;
+        y += 64.0;
+        self.pa_torneo(r(x0, y, ancho, 58.0), ahora);
+        y += 66.0;
         // Los modos abiertos, sin cola.
         for (i, (t, ayuda, cmd)) in [
             ("Coliseo", "Todos contra todos, entrás y salís cuando querés. Cada muerte paga monedas.", "BATALLA"),
@@ -317,8 +323,11 @@ impl App {
     /// alto que ocupa.
     pub(crate) fn dibujar_partida(&mut self, vista: R, y: f32, ahora: f64) -> f32 {
         let Some(m) = self.battle.marcador.clone() else {
-            let Some(c) = &self.battle.cola else { return 0.0 };
-            let (estado_cola::ESPERANDO, Some(modo)) = (c.estado, c.modo) else { return 0.0 };
+            let espera = self.battle.cola.as_ref().filter(|c| c.estado == estado_cola::ESPERANDO);
+            let Some((c, modo)) = espera.and_then(|c| Some((c, c.modo?))) else {
+                let t = self.battle.torneo.as_ref().and_then(|t| t.cartel(&self.user.nombre, ahora));
+                return t.map_or(0.0, |t| self.pa_cartelito(vista, y, &[(t, O_TITULO)]));
+            };
             let t = match self.battle.eventos.as_ref().filter(|e| e.modo == Some(modo)) {
                 Some(e) => format!("{}: {}", modo.nombre(), e.cuando(ahora)),
                 None => format!("En la cola de {}: {}", modo.nombre(), reloj(c.seg(ahora))),
@@ -478,6 +487,8 @@ pub fn demo_cola(app: &mut App, arg: &str) {
         segundos: 42,
         modos: vec![info(1, 2, 2, 1542), info(3, 0, 4, 1500), info(6, 1, 8, 0), info(3, 0, 10, 0), info(4, 0, 8, 0)],
     });
+    crate::torneo::demo(app, "1 5");
+    app.v.torneo = None;
     if let Some(v) = app.v.cola.as_mut() {
         v.pedido = f64::MAX;
     }

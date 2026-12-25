@@ -122,7 +122,7 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// (colas, arenas y batallas por equipos, D-510). 19: entiende `BattleAdorno` y `BattleVitrina`
 /// (títulos y color del nombre, D-516). 20: entiende `BattleEvento` y `BattleObjetivo` (la bandera
 /// y la colina, D-517).
-pub const VERSION_CLIENTE_NUEVO: u8 = 20;
+pub const VERSION_CLIENTE_NUEVO: u8 = 21;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

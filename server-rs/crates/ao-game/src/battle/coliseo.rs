@@ -239,7 +239,13 @@ impl World {
         let datos = b.datos.clone();
         let ahora = self.get_tick_count();
         let espera = datos.fantasma_seg.max(0) as u32 * 1000;
+        // Primero de todo: con los números de la semana que terminó.
+        self.battle_semana_segundo();
         self.battle_evento_segundo();
+        // Antes que las colas: las salas son primero para el torneo.
+        if let Err(e) = self.battle_torneo_segundo() {
+            tracing::error!("Torneo del battle: {e}");
+        }
         if let Err(e) = self.battle_colas_segundo() {
             tracing::error!("Colas del battle: {e}");
         }

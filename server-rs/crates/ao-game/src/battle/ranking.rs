@@ -81,6 +81,7 @@ struct Cifras {
     partidas: [[i64; 3]; 3],
     /// Lo mismo de la bandera y la colina juntas.
     eventos: [i64; 3],
+    torneos: [i64; 3],
     /// Sólo en las de la temporada; 0 = no jugó.
     elo: [i64; 2],
 }
@@ -117,6 +118,7 @@ impl From<&Numeros> for Cifras {
             ganadas: n[Dato::Ganadas],
             partidas: [Modo::Uno, Modo::Dos, Modo::Equipos].map(de),
             eventos: [0, 1, 2].map(|i| de(Modo::Bandera)[i] + de(Modo::Colina)[i]),
+            torneos: [n[Dato::JugadosTorneo], n[Dato::GanadosTorneo], n[Dato::JugadosTorneo] - n[Dato::GanadosTorneo]],
             elo: [0; 2],
         }
     }
@@ -127,6 +129,7 @@ impl Cifras {
     fn del_modo(&self, t: Tabla) -> [i64; 3] {
         match t {
             Tabla::Eventos => self.eventos,
+            Tabla::Torneos => self.torneos,
             _ => self.partidas[t.modo_elo().unwrap_or(Modo::Equipos) as usize],
         }
     }
@@ -140,7 +143,7 @@ fn valor(t: Tabla, n: Cifras, minimos: Minimos) -> Option<i64> {
         Tabla::Elo1 | Tabla::Elo2 if n.del_modo(t)[0] < minimos.partidas as i64 => 0,
         Tabla::Elo1 => n.elo[0],
         Tabla::Elo2 => n.elo[1],
-        Tabla::Equipos | Tabla::Eventos => n.del_modo(t)[1],
+        Tabla::Equipos | Tabla::Eventos | Tabla::Torneos => n.del_modo(t)[1],
         Tabla::Kd => kd_centesimas(n.muertes, n.recibidas) as i64,
         Tabla::Racha => n.racha,
         Tabla::Curacion => n.curado,
@@ -218,7 +221,7 @@ impl Foto {
 
 impl Jugador {
     /// ¿Se lo ve en el ranking?
-    fn en_ranking(&self) -> bool {
+    pub(super) fn en_ranking(&self) -> bool {
         !self.ficha.staff && !self.congelado && !self.ficha.nombre.is_empty()
     }
 

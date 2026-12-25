@@ -65,6 +65,15 @@ están los que hacen falta, se los espera 5 minutos y después se suspende. Un G
 - La colina da un punto cada 5 segundos al equipo que está adentro sin enemigos. Los invisibles y los ocultos no cuentan.
 - Las banderas y la zona se ven en el minimapa. Al morir volvés a los 5 segundos en tu base.
 
+## Torneo
+
+- Todos los días a las 20 (hora de Argentina), de 1 contra 1 y por eliminación. La inscripción se abre 10 minutos antes,
+  en la ventana Partidas o con `/TORNEO`.
+- Sale 100 monedas y entran 16. El campeón se lleva lo que pagaron todos, menos el 10 %. No mueve el Elo.
+- Cada pelea es al mejor de tres rondas, en una arena. El que pierde queda afuera.
+- Si no se juntan 4, o si te borrás o te desconectás antes de que empiece, se te devuelve la inscripción.
+- Cuando te toca tenés que estar en la base o en el Coliseo, vivo y sin pelear: se te espera un minuto.
+
 ## Monedas
 
 | Qué | Monedas |
@@ -93,6 +102,9 @@ Tus monedas, tu racha y tus números están siempre arriba de la pantalla.
 - Cada temporada dura ocho semanas y termina sola un lunes a las 6. Con `/TEMPORADA` ves cuándo.
 - Se llevan un título los tres primeros en muertes (con 50 o más), los tres primeros de cada arena y el
   mejor de cada clase. Además, un color dorado en el nombre durante la temporada siguiente.
+- **Auras.** Esos tres primeros llevan también un aura de oro, plata o bronce toda la temporada siguiente. Y cada lunes a
+  las 6, los tres que más mataron en la semana (con 20 o más) se ponen un aura violeta hasta el otro lunes. No se
+  compran. En `/TITULOS` elegís cuál llevar o te la sacás. Si estás invisible u oculto no se ve.
 - Al terminar, las tablas de la temporada arrancan de cero y tu Elo queda a mitad de camino entre el que
   tenías y 1.500. El personaje, el equipo, las monedas y los números totales no se tocan.
 - Con el **Heraldo** de la base, `/TITULOS` o el botón *Títulos* de *Partidas* elegís qué título y qué color

@@ -21,7 +21,7 @@ L3=/BATALLA: entrar al Coliseo. /COLA: arenas y batallas por equipos. /BASE: vol
 [AYUDA]
 ' Lo que contesta /AYUDA en el battle, en vez de Help.dat. También va a la guía del cliente.
 L1=* /BATALLA te lleva al Coliseo y /BATALLA NOVATOS al de los que recién empiezan. /BASE te trae de vuelta después de 10 segundos sin combate.
-L2=* /COLA: arenas de 1 contra 1 y de 2 contra 2, batallas por equipos y, a sus horas, los eventos de la bandera y la colina. Te anotás y seguís con lo tuyo hasta que haya rivales. /ABANDONAR para irte de una partida.
+L2=* /COLA: arenas de 1 contra 1 y de 2 contra 2, batallas por equipos y, a sus horas, los eventos de la bandera y la colina. Te anotás y seguís con lo tuyo hasta que haya rivales. /ABANDONAR para irte de una partida. /TORNEO: el de 1 contra 1 de todos los días, con premio en monedas.
 L3=* Los cuatro intendentes de la base venden equipo Sacro por monedas y te recompran el que no uses. El banquero te guarda equipo y monedas. El Boticario repone pociones y flechas gratis.
 L4=* /GUIA: cómo se ganan las monedas y qué equipo puede comprar tu clase.
 L5=* /RANKING: los mejores. También una tabla sola, como /RANKING KD SEMANA MAGO. /INFO nick: los números de otro jugador.
@@ -173,6 +173,25 @@ Avisos=5,1
 ' Si a la hora no están los que hacen falta, se los espera esto y después se suspende.
 EsperaMin=5
 ' Cuándo empieza el que lanza un GM sin decir en cuántos minutos.
+GmMin=5
+
+[TORNEO]
+' Torneo de 1 contra 1 por eliminación (D-519): todos los días a estas horas, o cuando un GM usa
+' /BATTLE TORNEO. Son peleas al mejor de tres rondas en las salas de las arenas, sin Elo.
+Horas=20
+' Cuánto antes se abre la inscripción, y a cuántos minutos se vuelve a avisar.
+AnotarseMin=10
+Avisos=5,1
+' Con menos anotados que el mínimo se suspende y se devuelve la inscripción.
+Minimo=4
+Cupos=16
+' Monedas para anotarse. El campeón se lleva todas menos el % de la casa, que no va a nadie.
+Inscripcion=100
+CasaPct=10
+' Segundos entre una ronda del torneo y la que sigue, y los que se espera al que no está listo.
+EntreRondasSeg=20
+EsperaSeg=60
+' Minutos de inscripción del que lanza un GM, si no dice otra cosa.
 GmMin=5
 
 [BANDERA]
@@ -333,6 +352,12 @@ C5=Rosa,255-150-215,1500
 Campeon=255-205-60
 ' Cambiar el nombre del personaje.
 CambioNombre=3000
+
+[AURAS]
+' No se venden (D-520). Los tres primeros en muertes y en el Elo de cada arena llevan un aura de oro,
+' plata o bronce durante la temporada siguiente; los tres que más mataron en la semana, la de la
+' semana, hasta el otro lunes. Muertes que hacen falta para la de la semana:
+MinimoSemana=20
 
 [RANKING]
 ' Cuántos se ven de cada tabla (hasta 50) y las muertes que hacen falta en el período para la de K/D.

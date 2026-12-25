@@ -11,7 +11,7 @@
 //! conexión que saludó como cliente nuevo; de cualquier otra, el ID es desconocido y se corta
 //! como hace el VB6 con un `ClientPacketID` que no existe (el último es 247).
 
-use crate::battle::{Articulo, EstadoBandera, FilaMarcador, FilaRanking, InfoCola};
+use crate::battle::{Articulo, CruceTorneo, EstadoBandera, FilaMarcador, FilaRanking, InfoCola};
 use crate::bytequeue::{ByteQueue, QResult, Reader};
 
 /// ID de [`PaqueteExtra::PosicionesParty`].
@@ -87,6 +87,16 @@ pub const ID_BATTLE_OBJETIVO: u8 = 218;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleEvento`] y
 /// [`PaqueteExtra::BattleObjetivo`]. Sin ellos no se puede entrar a los eventos.
 pub const VERSION_BATTLE_EVENTOS: u8 = 20;
+/// ID de [`PaqueteExtra::BattleTorneo`] (D-519).
+pub const ID_BATTLE_TORNEO: u8 = 217;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleTorneo`]. Sin él
+/// no se puede entrar a un torneo.
+pub const VERSION_BATTLE_TORNEO: u8 = 21;
+/// ID de [`PaqueteExtra::BattleInsignia`] (D-520).
+pub const ID_BATTLE_INSIGNIA: u8 = 216;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleInsignia`] y los
+/// artículos de tipo [`crate::battle::articulo::AURA`].
+pub const VERSION_BATTLE_INSIGNIA: u8 = 21;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -632,6 +642,30 @@ pub enum PaqueteExtra {
     /// roja, o ninguna. Formato: x1, y1, x2, y2, dueño (bytes), cantidad (byte) y por cada bandera
     /// estado, x, y (bytes) y quién la lleva (string).
     BattleObjetivo { zona: [u8; 4], dueno: u8, banderas: Vec<EstadoBandera> },
+    /// D-520: lo que se ve de un personaje además del título y el color: el aura
+    /// ([`crate::battle::aura`]), su bando (0: ninguno) y su clan. Formato: CharIndex (integer),
+    /// aura, bando (bytes) y clan (string).
+    BattleInsignia { char_index: i16, aura: u8, bando: u8, clan: String },
+    /// D-519: el torneo anunciado, en juego o recién terminado. `estado`:
+    /// [`crate::battle::estado_torneo`]; `propio`: [`crate::battle::torneo_propio`]; `segundos`: los
+    /// que faltan para que empiece; `pozo`: lo que se lleva el campeón. Formato: abrir (boolean),
+    /// estado, propio (bytes), segundos (integer), inscripción, pozo (longs), mínimo, cupos (bytes),
+    /// horario (string), cantidad de anotados (byte) y sus nombres (strings), cantidad de peleas
+    /// (byte) y por cada una ronda (byte), los dos nombres (strings), sus puntos (2 bytes), jugando
+    /// (boolean) y ganador (byte).
+    BattleTorneo {
+        abrir: bool,
+        estado: u8,
+        propio: u8,
+        segundos: i16,
+        inscripcion: i32,
+        pozo: i32,
+        minimo: u8,
+        cupos: u8,
+        horario: String,
+        anotados: Vec<String>,
+        cruces: Vec<CruceTorneo>,
+    },
 }
 
 fn escribir_fila(q: &mut ByteQueue, f: &FilaRanking) -> QResult<()> {
@@ -694,6 +728,8 @@ impl PaqueteExtra {
             PaqueteExtra::BattleVitrina { .. } => ID_BATTLE_VITRINA,
             PaqueteExtra::BattleEvento { .. } => ID_BATTLE_EVENTO,
             PaqueteExtra::BattleObjetivo { .. } => ID_BATTLE_OBJETIVO,
+            PaqueteExtra::BattleTorneo { .. } => ID_BATTLE_TORNEO,
+            PaqueteExtra::BattleInsignia { .. } => ID_BATTLE_INSIGNIA,
         }
     }
 
@@ -722,6 +758,8 @@ impl PaqueteExtra {
             PaqueteExtra::BattleCola { .. } | PaqueteExtra::BattleMarcador { .. } => VERSION_BATTLE_PARTIDAS,
             PaqueteExtra::BattleAdorno { .. } | PaqueteExtra::BattleVitrina { .. } => VERSION_BATTLE_ADORNOS,
             PaqueteExtra::BattleEvento { .. } | PaqueteExtra::BattleObjetivo { .. } => VERSION_BATTLE_EVENTOS,
+            PaqueteExtra::BattleTorneo { .. } => VERSION_BATTLE_TORNEO,
+            PaqueteExtra::BattleInsignia { .. } => VERSION_BATTLE_INSIGNIA,
         }
     }
 
@@ -759,6 +797,8 @@ impl PaqueteExtra {
                 | ID_BATTLE_VITRINA
                 | ID_BATTLE_EVENTO
                 | ID_BATTLE_OBJETIVO
+                | ID_BATTLE_TORNEO
+                | ID_BATTLE_INSIGNIA
         )
     }
 
@@ -1005,6 +1045,12 @@ impl PaqueteExtra {
                     q.write_byte(*v)?;
                 }
             }
+            PaqueteExtra::BattleInsignia { char_index, aura, bando, clan } => {
+                q.write_integer(*char_index)?;
+                q.write_byte(*aura)?;
+                q.write_byte(*bando)?;
+                q.write_ascii_string(clan)?;
+            }
             PaqueteExtra::BattleEvento { modo, segundos, minimo, horario } => {
                 q.write_byte(*modo)?;
                 q.write_integer(*segundos)?;
@@ -1022,6 +1068,47 @@ impl PaqueteExtra {
                         q.write_byte(v)?;
                     }
                     q.write_ascii_string(&b.quien)?;
+                }
+            }
+            PaqueteExtra::BattleTorneo {
+                abrir,
+                estado,
+                propio,
+                segundos,
+                inscripcion,
+                pozo,
+                minimo,
+                cupos,
+                horario,
+                anotados,
+                cruces,
+            } => {
+                q.write_boolean(*abrir)?;
+                q.write_byte(*estado)?;
+                q.write_byte(*propio)?;
+                q.write_integer(*segundos)?;
+                q.write_long(*inscripcion)?;
+                q.write_long(*pozo)?;
+                q.write_byte(*minimo)?;
+                q.write_byte(*cupos)?;
+                q.write_ascii_string(horario)?;
+                let anotados = &anotados[..anotados.len().min(u8::MAX as usize)];
+                q.write_byte(anotados.len() as u8)?;
+                for n in anotados {
+                    q.write_ascii_string(n)?;
+                }
+                let cruces = &cruces[..cruces.len().min(u8::MAX as usize)];
+                q.write_byte(cruces.len() as u8)?;
+                for c in cruces {
+                    q.write_byte(c.ronda)?;
+                    for n in &c.nombres {
+                        q.write_ascii_string(n)?;
+                    }
+                    for p in c.puntos {
+                        q.write_byte(p)?;
+                    }
+                    q.write_boolean(c.jugando)?;
+                    q.write_byte(c.gano)?;
                 }
             }
             PaqueteExtra::BattleVitrina { abrir, nombre, cambio_nombre, temporada, articulos } => {
@@ -1363,6 +1450,43 @@ impl PaqueteExtra {
                 rgb: [r.byte()?, r.byte()?, r.byte()?],
                 bandera: r.byte()?,
             },
+            ID_BATTLE_INSIGNIA => PaqueteExtra::BattleInsignia {
+                char_index: r.integer()?,
+                aura: r.byte()?,
+                bando: r.byte()?,
+                clan: r.string()?,
+            },
+            ID_BATTLE_TORNEO => {
+                let (abrir, estado, propio, segundos) = (r.boolean()?, r.byte()?, r.byte()?, r.integer()?);
+                let (inscripcion, pozo, minimo, cupos) = (r.long()?, r.long()?, r.byte()?, r.byte()?);
+                let horario = r.string()?;
+                let n = r.byte()?;
+                let anotados = (0..n).map(|_| r.string()).collect::<Result<_, _>>()?;
+                let n = r.byte()?;
+                let mut cruces = Vec::with_capacity(n as usize);
+                for _ in 0..n {
+                    cruces.push(CruceTorneo {
+                        ronda: r.byte()?,
+                        nombres: [r.string()?, r.string()?],
+                        puntos: [r.byte()?, r.byte()?],
+                        jugando: r.boolean()?,
+                        gano: r.byte()?,
+                    });
+                }
+                PaqueteExtra::BattleTorneo {
+                    abrir,
+                    estado,
+                    propio,
+                    segundos,
+                    inscripcion,
+                    pozo,
+                    minimo,
+                    cupos,
+                    horario,
+                    anotados,
+                    cruces,
+                }
+            }
             ID_BATTLE_EVENTO => PaqueteExtra::BattleEvento {
                 modo: r.byte()?,
                 segundos: r.integer()?,
@@ -2122,7 +2246,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 30);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 32);
     }
 
     #[test]
@@ -2232,6 +2356,65 @@ mod tests {
             assert_eq!(p.version_minima(), VERSION_BATTLE_ADORNOS);
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_ADORNOS) };
+    }
+
+    #[test]
+    fn insignia_ida_y_vuelta() {
+        for (aura, bando, clan) in [(0, 0, ""), (4, 2, "Los Ñandúes")] {
+            let p = PaqueteExtra::BattleInsignia { char_index: 513, aura, bando, clan: clan.into() };
+            let b = p.bytes();
+            assert_eq!(b[0], ID_BATTLE_INSIGNIA);
+            assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+            assert_eq!(PaqueteExtra::decode(&mut Reader::new(&b)).unwrap(), Some(p.clone()));
+            for corte in 1..b.len() {
+                assert!(PaqueteExtra::decode(&mut Reader::new(&b[..corte])).is_err(), "cortado en {corte}");
+            }
+            assert_eq!(p.version_minima(), VERSION_BATTLE_INSIGNIA);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_INSIGNIA) };
+    }
+
+    #[test]
+    fn torneo_ida_y_vuelta() {
+        use crate::battle::{estado_torneo, torneo_propio, NINGUNO, SIN_RESULTADO};
+        let c = |ronda, a: &str, b: &str, puntos, jugando, gano| CruceTorneo { ronda, nombres: [a.into(), b.into()], puntos, jugando, gano };
+        let lleno = PaqueteExtra::BattleTorneo {
+            abrir: true,
+            estado: estado_torneo::EN_JUEGO,
+            propio: torneo_propio::ADENTRO,
+            segundos: 12,
+            inscripcion: 100,
+            pozo: 90_000,
+            minimo: 4,
+            cupos: 16,
+            horario: "a las 20".into(),
+            anotados: vec!["Ana".into(), "José".into()],
+            cruces: vec![c(1, "Ana", "José", [2, 1], false, 0), c(1, "Beto", "", [0, 0], false, NINGUNO), c(2, "", "Ana", [1, 0], true, SIN_RESULTADO)],
+        };
+        let vacio = PaqueteExtra::BattleTorneo {
+            abrir: false,
+            estado: estado_torneo::NADA,
+            propio: 0,
+            segundos: 0,
+            inscripcion: 0,
+            pozo: 0,
+            minimo: 0,
+            cupos: 0,
+            horario: String::new(),
+            anotados: vec![],
+            cruces: vec![],
+        };
+        for p in [lleno, vacio] {
+            let b = p.bytes();
+            assert_eq!(b[0], ID_BATTLE_TORNEO);
+            assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+            assert_eq!(PaqueteExtra::decode(&mut Reader::new(&b)).unwrap(), Some(p.clone()));
+            for corte in 1..b.len() {
+                assert!(PaqueteExtra::decode(&mut Reader::new(&b[..corte])).is_err(), "cortado en {corte}");
+            }
+            assert_eq!(p.version_minima(), VERSION_BATTLE_TORNEO);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_TORNEO) };
     }
 
     #[test]

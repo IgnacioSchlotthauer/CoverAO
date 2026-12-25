@@ -10,6 +10,7 @@
 pub mod abuso;
 pub mod adornos;
 pub mod base;
+pub mod cobros;
 pub mod cola;
 pub mod coliseo;
 pub mod creacion;
@@ -28,7 +29,9 @@ pub mod poder;
 pub mod ranking;
 pub mod stats;
 pub mod temporada;
+pub mod semana;
 pub mod tienda;
+pub mod torneo;
 
 use crate::world::{GameOptions, World};
 use ao_data::battle::BattleDat;
@@ -109,6 +112,10 @@ pub struct Jugador {
     pub congelado: bool,
     /// Último día en el que un GM no lo deja jugar arenas.
     pub vetado: i32,
+    /// Monedas que se le deben, porque no estaba conectado, y lo que pagó por el torneo que está
+    /// jugando (D-519).
+    pub por_cobrar: Vec<cobros::Cobro>,
+    pub inscripcion: i32,
     /// Títulos y colores del nombre (D-516).
     pub adornos: adornos::Adornos,
     /// Estadísticas (`stats.rs`).
@@ -155,6 +162,12 @@ pub struct Battle {
     /// El evento anunciado, y cuándo empezaba el último del horario que se anunció (D-517).
     pub evento: Option<eventos::Evento>,
     pub ultimo_evento: i64,
+    /// El torneo anunciado, en juego o el último que se jugó, y cuándo empezaba el último del horario
+    /// que se anunció (D-519).
+    pub torneo: Option<torneo::Torneo>,
+    pub ultimo_torneo: i64,
+    /// La última semana que se cerró (D-520); 0 = todavía ninguna.
+    pub semana_cerrada: i32,
 }
 
 /// Opciones del mundo que no van en el battle (PLAN-BATTLEMAP 3.5). `battle.toml` también las
@@ -235,8 +248,12 @@ impl World {
             ultima_partida: 0,
             evento: None,
             ultimo_evento: 0,
+            torneo: None,
+            ultimo_torneo: 0,
+            semana_cerrada: 0,
         }));
         self.battle_leer_temporada();
+        self.battle_leer_semana();
         self.battle_leer_primera_sangre();
         self.battle_cargar_ranking();
     }

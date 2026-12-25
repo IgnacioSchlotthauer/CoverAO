@@ -196,6 +196,12 @@ impl App {
                         .then(|| (get_time() + ms as f64 / 1000.0, paralizado_ms == 0));
                 }
             }
+            // El bando y el clan se usan desde D-521.
+            ao_protocol::PaqueteExtra::BattleInsignia { char_index, aura, .. } => {
+                if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
+                    p.aura_battle = aura;
+                }
+            }
             ao_protocol::PaqueteExtra::BattleAdorno { char_index, rgb, bandera } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     (p.adorno, p.bandera) = (crate::titulos::color_de(rgb), bandera);
@@ -208,6 +214,7 @@ impl App {
             p @ ao_protocol::PaqueteExtra::BattleCola { .. } => self.recibir_cola(p),
             p @ ao_protocol::PaqueteExtra::BattleMarcador { .. } => self.recibir_marcador(p),
             p @ ao_protocol::PaqueteExtra::BattleEvento { .. } => self.recibir_evento(p),
+            p @ ao_protocol::PaqueteExtra::BattleTorneo { .. } => self.recibir_torneo(p),
             p @ ao_protocol::PaqueteExtra::BattleObjetivo { .. } => self.recibir_objetivo(p),
             p @ ao_protocol::PaqueteExtra::BattleVitrina { .. } => self.recibir_vitrina(p),
             ao_protocol::PaqueteExtra::BattleGm { tema, titulo, filas } => {

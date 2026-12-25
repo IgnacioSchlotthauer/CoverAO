@@ -57,6 +57,9 @@ pub enum Dato {
     Devueltas,
     /// Segundos con la colina ganada, adentro.
     SegColina,
+    /// Torneos jugados y ganados (D-519).
+    JugadosTorneo,
+    GanadosTorneo,
 }
 
 impl Dato {
@@ -71,7 +74,7 @@ impl Dato {
     }
 }
 
-const DATOS: usize = 33;
+const DATOS: usize = 35;
 
 /// La clave de cada dato en el charfile. Los primeros cuatro son los de la fase 1.
 const CLAVES: [(Dato, &str); DATOS] = [
@@ -108,6 +111,8 @@ const CLAVES: [(Dato, &str); DATOS] = [
     (Dato::Capturas, "Capturas"),
     (Dato::Devueltas, "Devueltas"),
     (Dato::SegColina, "SegColina"),
+    (Dato::JugadosTorneo, "TorneosJugados"),
+    (Dato::GanadosTorneo, "TorneosGanados"),
 ];
 
 /// Los números de un personaje en un período.
@@ -227,6 +232,9 @@ pub struct Registro {
     elo: [i32; 2],
     /// A qué temporada, semana y día corresponden.
     fechas: Fechas,
+    /// La semana anterior, cuál y sus números, hasta que se cierra (`semana.rs`). No se guarda: el que
+    /// no volvió a jugar los tiene todavía en `semana`.
+    pasada: (i32, Numeros),
 }
 
 /// Claves del Elo en la sección de la temporada.
@@ -239,7 +247,7 @@ impl Registro {
             self.dia = Numeros::default();
         }
         if self.fechas.semana != hoy.semana {
-            self.semana = Numeros::default();
+            self.pasada = (self.fechas.semana, std::mem::take(&mut self.semana));
         }
         if self.fechas.temporada != hoy.temporada {
             self.temporada = Numeros::default();
@@ -322,6 +330,15 @@ impl Registro {
         }
     }
 
+    /// Los números de la semana `semana`, la de ahora o la anterior.
+    pub fn de_la_semana(&self, semana: i32) -> Option<&Numeros> {
+        match semana {
+            s if s == self.fechas.semana => Some(&self.semana),
+            s if s == self.pasada.0 => Some(&self.pasada.1),
+            _ => None,
+        }
+    }
+
     pub fn leer(f: &ProfileFile, hoy: Fechas) -> Self {
         let n = |s: &str, k: &str| f.get(s, k).trim().parse::<i32>().unwrap_or(0);
         let mut r = Self {
@@ -331,6 +348,7 @@ impl Registro {
             dia: Numeros::leer(f, SEC_DIA),
             elo: CLAVES_ELO.map(|k| n(&sec_temporada(hoy.temporada), k).max(0)),
             fechas: Fechas { temporada: hoy.temporada, semana: n(SEC_SEMANA, "Semana"), dia: n(SEC_DIA, "Dia") },
+            pasada: Default::default(),
         };
         if f.get(SEC_TOTAL, "SegConectado").trim().is_empty() {
             // Personaje de la fase 1, que sólo tenía el total: todo lo que hizo fue en la

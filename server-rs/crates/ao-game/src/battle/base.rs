@@ -79,8 +79,10 @@ impl World {
         if self.battle_jugador(ui).is_some_and(|j| j.congelado) {
             self.write_console_msg(1, ui, super::gm::MSG_CONGELADO, font::GUILD);
         }
+        self.battle_cobrar_lo_que_le_deben(ui);
         self.battle_mandar_barra(ui);
         self.battle_mandar_evento(ui);
+        self.battle_mandar_torneo(ui, false);
         self.write_update_user_stats(ui)
     }
 

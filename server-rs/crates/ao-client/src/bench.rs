@@ -275,6 +275,16 @@ pub fn demo_cuadro(app: &mut App) {
             // C-230: `objetivo colina DUEÑO` u `objetivo bandera`, alrededor del personaje.
             "objetivo" => crate::objetivos::demo(app, arg),
             "titulos" => crate::titulos::demo(app),
+            "torneo" => crate::torneo::demo(app, arg),
+            // D-520: cuatro soldados, cada uno con un aura de los mejores del battle.
+            "auras" => {
+                demo_insignias(app, 0);
+                for (ci, n) in (900..903).chain([app.mundo.user_char]).zip(1..) {
+                    if let Some(p) = app.mundo.personajes.get_mut(&ci) {
+                        p.aura_battle = n;
+                    }
+                }
+            }
             "cerrar" => cerrar_todo(app),
             "skills" => app.user.skill_pts = arg.parse().unwrap_or(10),
             // P-17: `gmmod SOLAPA [texto]` abre el panel de /MOD (ver `gm_mod::demo`).

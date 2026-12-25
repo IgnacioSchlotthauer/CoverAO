@@ -205,7 +205,7 @@ def paginas(b):
     tope = n('NOVATOS', 'PoderMaximo')
     rachas = [x.split(':') for x in b['MONEDAS']['RACHAS'].split(',')]
     victima = [int(x) for x in b['ABUSO']['MISMAVICTIMAPCT'].split(',')]
-    lista = lambda v: ', '.join(v[:-1]) + ' y ' + v[-1]
+    lista = lambda v: ' y '.join([', '.join(v[:-1]), v[-1]]) if len(v) > 1 else v[0]
     pelear = [
         'En la base no hay peleas. El Guía de Batalla (doble clic) te lleva al Coliseo, todos contra todos; el Guía '
         f'de Novatos, a uno para los que tienen {tope // 100},{tope % 100:02} o menos de poder de equipo.',
@@ -239,6 +239,8 @@ def paginas(b):
     c, e = (lambda k: n('COLAS', k)), (lambda k: n('EQUIPOS', k))
     r = lambda k: n('ARENAS', k)
     f, k = (lambda x: n('BANDERA', x)), (lambda x: n('COLINA', x))
+    o = lambda x: n('TORNEO', x)
+    duracion = lambda s: 'un minuto' if s == 60 else f'{s} segundos'
     horas = b['EVENTOS']['HORAS'].split(',')
     partidas = [
         ('Arenas de 1 contra 1 y de 2 contra 2', [
@@ -272,6 +274,13 @@ def paginas(b):
             f"Duran hasta {f('DuracionSeg') // 60} minutos. Bandera: ganar da {f('Ganar')} monedas y perder {f('Perder')}, más "
             f"{f('Capturar')} por cada una que llevás y {f('Devolver')} por recuperar la tuya. Colina: {k('Ganar')} y "
             f"{k('Perder')}, más una cada {k('MonedaSeg')} segundos adentro."]),
+        (f"Torneo: todos los días a las {lista(b['TORNEO']['HORAS'].split(','))}", [
+            f"De 1 contra 1, por eliminación y al mejor de tres rondas. {o('AnotarseMin')} minutos antes se abre la inscripción "
+            f"en Partidas o con /TORNEO: sale {_miles(o('Inscripcion'))} monedas y entran {o('Cupos')}.",
+            f"El campeón se lleva lo que pagaron todos menos el {o('CasaPct')} %. No mueve el Elo.",
+            f"Si no se juntan {o('Minimo')}, o si te borrás o te desconectás antes de que empiece, se te devuelve.",
+            f"Entre pelea y pelea andá donde quieras. Cuando te toca tenés que estar en la base o en el Coliseo, vivo y sin "
+            f"pelear: se te espera {duracion(o('EsperaSeg'))} y después pasa el rival."]),
         ('En todas', [
             f"La primera victoria del día en cada modo da {c('PrimeraVictoria')} monedas más.",
             'Tus compañeros tienen el nombre en verde y los rivales en rojo. Con Tab ves el marcador completo.',
@@ -283,6 +292,8 @@ def paginas(b):
         f"Cada temporada dura {n('TEMPORADA', 'Semanas')} semanas y termina un lunes a las 6. Con /TEMPORADA ves cuándo.",
         f"Se llevan un título los tres primeros en muertes (con {n('TEMPORADA', 'MinimoMuertes')} o más) y en cada arena, y "
         'el mejor de cada clase. También, el nombre dorado durante la temporada siguiente.',
+        'Auras: esos tres primeros llevan además una de oro, plata o bronce toda la temporada siguiente. Los lunes, los '
+        f"tres que más mataron en la semana (con {n('AURAS', 'MinimoSemana')} o más) se ponen la violeta hasta el otro lunes.",
         'Al terminar, las tablas arrancan de cero y tu Elo queda a mitad de camino. El personaje, el equipo y las monedas '
         'no se tocan.',
         f"Con /TITULOS o el Heraldo de la base elegís qué llevás. También se compran: títulos de {_miles(min(titulos))} a "
