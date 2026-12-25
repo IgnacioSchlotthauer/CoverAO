@@ -39,8 +39,8 @@ NPC=151
 Mapa=1
 NivelMax=12
 Matar1=500-15
-Oro=250
-Exp=300
+Oro=1000
+Exp=3000
 Obj1=38-10
 Fin=¡Por fin una noche tranquila! Tomá, te lo ganaste.
 
@@ -51,8 +51,8 @@ NPC=151
 Mapa=1
 NivelMin=4
 Matar1=501-10
-Oro=800
-Exp=1200
+Oro=3000
+Exp=10000
 Fin=Los granjeros te lo van a agradecer. Acá tenés tu paga.
 
 [QUEST3]
@@ -61,8 +61,8 @@ Desc=Se viene el frío y la posada no tiene leña. Traeme 30 leños: con un hacha c
 NPC=151
 Mapa=1
 Traer1=58-30
-Oro=600
-Exp=400
+Oro=1500
+Exp=3000
 Fin=Con esto tenemos para todo el invierno. ¡Gracias!
 
 [QUEST7]
@@ -74,8 +74,8 @@ NivelMin=8
 NivelMax=12
 Requiere=6
 Matar1=534-1
-Oro=2500
-Exp=3000
+Oro=6000
+Exp=40000
 Obj1=365-1
 Fin=¡Increíble! Esta daga era de un viejo amigo; ahora es tuya.
 
@@ -88,8 +88,8 @@ NPC=150
 Mapa=34
 NivelMax=12
 Matar1=504-15
-Oro=250
-Exp=350
+Oro=1000
+Exp=3500
 Obj1=37-10
 Fin=Buen trabajo. El Imperio no olvida a quienes lo sirven.
 
@@ -100,8 +100,8 @@ NPC=150
 Mapa=34
 Hablar=151
 Entregar=151
-Oro=500
-Exp=600
+Oro=2000
+Exp=4000
 Fin=¡Una carta de Aleroy! Gracias por el viaje, tomá esto.
 
 [QUEST6]
@@ -112,8 +112,8 @@ Mapa=34
 NivelMax=12
 Matar1=529-10
 Matar2=594-5
-Oro=600
-Exp=800
+Oro=3000
+Exp=15000
 Obj1=38-15
 Fin=Ya estás listo para cosas más grandes. Markman, en Ullathorpe, busca a alguien valiente.
 
@@ -128,7 +128,7 @@ NivelMin=5
 Repetible=1
 Matar1=529-30
 Oro=1500
-Exp=1500
+Exp=6000
 Fin=Treinta menos. Volvé cuando quieras, siempre hay más.
 
 [QUEST9]
@@ -138,8 +138,8 @@ NPC=152
 Mapa=20
 NivelMin=20
 Matar1=510-5
-Oro=8000
-Exp=10000
+Oro=40000
+Exp=500000
 Fin=Mis guardias pueden descansar en paz. Acá tenés tu recompensa.
 
 ' --------------------------------- Orac: Aleroy -----------------------------------
@@ -151,8 +151,8 @@ NPC=150
 Mapa=181
 NivelMin=8
 Traer1=414-5
-Oro=6000
-Exp=2500
+Oro=8000
+Exp=40000
 Fin=Con esto abrigamos a los chicos de la ciudad. ¡Gracias!
 
 ' ------------------------------ Avanzadas: Johnson (153) ---------------------------
@@ -165,8 +165,8 @@ Mapa=770
 NivelMin=35
 Faccion=1
 Matar1=559-5
-Oro=150000
-Exp=200000
+Oro=600000
+Exp=4000000
 Fin=En nombre del Imperio, gracias. Tu valor será recordado.
 
 [QUEST12]
@@ -177,8 +177,8 @@ Mapa=815
 NivelMin=35
 Faccion=2
 Matar1=559-5
-Oro=150000
-Exp=200000
+Oro=600000
+Exp=4000000
 Fin=¡Viva la República! Tu valor será recordado.
 
 ' ------------- Cueva de ladrones (mapa 257, Sendero del Norte): Malvor (170) -------------
@@ -190,8 +190,8 @@ NPC=170
 Mapa=257
 NivelMin=10
 Matar1=530-10
-Oro=4000
-Exp=6000
+Oro=10000
+Exp=60000
 Obj1=38-20
 Fin=Ja, ahora van a pensarlo dos veces. Tomá tu parte del botín, sabandija.
 
@@ -203,8 +203,8 @@ Mapa=257
 NivelMin=15
 Requiere=13
 Matar1=531-8
-Oro=9000
-Exp=12000
+Oro=40000
+Exp=200000
 Obj1=166-5
 Fin=Limpio y sin testigos, como me gusta. El gremio no olvida a sus amigos.
 
@@ -216,8 +216,8 @@ Mapa=257
 NivelMin=12
 Requiere=13
 Hablar=116
-Oro=5000
-Exp=7000
+Oro=10000
+Exp=60000
 Fin=¿Dijo que sí? Perfecto: el próximo cargamento sale por el mar. Esto es por tu silencio.
 
 ' ---------------------------- D-440: armas cazadoras, Aleroy (150) ----------------------------

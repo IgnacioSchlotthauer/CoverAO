@@ -238,6 +238,7 @@ impl World {
         let drop_por_objeto = self.opts.drop_probabilidad_por_objeto;
         let tiendas_de_50 = self.opts.tiendas_de_50;
         let mult_exp = self.multiplicador_exp();
+        let mult_oro = self.multiplicador_oro();
         let Some(leer) = self.data.npcs_dat.as_ref() else {
             // `LeerNPCs` sin inicializar ⇒ "Object variable not set" (91).
             return Err(VbError::ObjectNotSet);
@@ -282,7 +283,8 @@ impl World {
         n.flags.exp_count = n.give_exp;
         n.veneno = vb(&g("Veneno"))?;
         n.flags.domable = vi(&g("Domable"))?;
-        n.give_gld = vb6compat::num::clng(vb6compat::strings::val(&g("GiveGLD")) * 40.0)?;
+        // `* 40` en el VB6; se cambia en Server.ini (D-506).
+        n.give_gld = vb6compat::num::clng(vb6compat::strings::val(&g("GiveGLD")) * mult_oro)?;
         n.poder_ataque = vl(&g("PoderAtaque"))?;
         n.poder_evasion = vl(&g("PoderEvasion"))?;
         n.inv_respawn = vb(&g("InvReSpawn"))?;

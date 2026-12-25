@@ -337,7 +337,9 @@ fn mision_de_matar_hablar_y_traer() {
     let oro = s.w.users[ui as usize].stats.gld;
     let m = s.cmd(c, "QUEST ENTREGAR 1");
     assert!(m.dice("¡Completaste la misión «Murciélagos en los caminos»!"), "{m:?}");
-    assert_eq!(s.w.users[ui as usize].stats.gld, oro + 250);
+    let premio = s.w.data.quests.quests[0].oro;
+    assert!(premio > 0);
+    assert_eq!(s.w.users[ui as usize].stats.gld as i64, oro as i64 + premio as i64);
     assert!(s.w.tiene_objetos(38, 10, ui), "10 pociones rojas");
     assert_eq!(estado(&quests_de(&m).unwrap().2, 1), Some(estado_quest::HECHA));
     let m = s.cmd(c, "QUEST ACEPTAR 1");

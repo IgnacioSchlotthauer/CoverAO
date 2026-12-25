@@ -200,6 +200,13 @@ def problemas_npcs(npcs):
     return out
 
 
+# D-506: el oro por punto de experiencia es parejo (0,1 a 0,5; el inframundo hasta 2,6). Una
+# criatura muy por encima es un número mal puesto y rompe la economía (el Hombre lobo daba 10 veces de más).
+for _n, _kv in NPC.items():
+    _e, _o = ival(_kv.get('GIVEEXP')), ival(_kv.get('GIVEGLD'))
+    if _n >= 500 and _e >= 1000 and _o > 2.7 * _e:  # menos de 500: NPCs de ciudad y restos sin usar
+        avisos.append(f'NPCs.dat [NPC{_n}] {_kv.get("NAME")}: da {_o} de oro por {_e} de experiencia, mucho más que las demás')
+
 _orig_npcs = ci_find(os.path.join(SRV, 'Dat'), 'NPCs.dat')
 _antes = set(problemas_npcs({int(m.group(1)): kv for s, kv in ini(_orig_npcs).items()
                              for m in [re.fullmatch(r'NPC(\d+)', s)] if m})) if _orig_npcs else set()

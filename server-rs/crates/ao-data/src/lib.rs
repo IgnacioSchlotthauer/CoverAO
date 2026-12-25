@@ -12,6 +12,7 @@ pub mod ciudades;
 pub mod consts;
 pub mod maps;
 pub mod misc;
+pub mod niveles;
 pub mod objs;
 pub mod paths;
 pub mod quests;

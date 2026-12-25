@@ -86,6 +86,8 @@ pub struct GameData {
     pub defensa_guardias: crate::ciudades::DefensaGuardias,
     /// `Dat/Quests.dat` (D-190). Vacío si no existe.
     pub quests: crate::quests::QuestDb,
+    /// `Dat/Niveles.dat` (D-506). `None` = la curva del VB6.
+    pub niveles: Option<crate::niveles::Niveles>,
     /// Errores no fatales (cada uno abortó la rutina indicada).
     pub load_errors: Vec<String>,
 }
@@ -184,6 +186,7 @@ impl GameData {
         d.ciudades_faccion = crate::ciudades::load_ciudades_faccion(paths);
         d.defensa_guardias = crate::ciudades::load_defensa_guardias(paths);
         d.quests = crate::quests::load_quests(paths);
+        d.niveles = crate::niveles::load_niveles(paths);
         let nobjs = d.objs.objs.len() as i16;
         let npcs = d.npcs_dat.as_ref();
         d.quests.revisar(

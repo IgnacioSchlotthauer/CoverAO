@@ -20,6 +20,22 @@ pub fn multiplicador_experiencia(p: &ProfileFile) -> f64 {
     if v > 0.0 { v } else { EXPERIENCIA_VB6 }
 }
 
+/// El `* 40` de `GiveGLD` en `OpenNPC` (MODULO_NPCs.bas:779).
+pub const ORO_VB6: f64 = 40.0;
+
+/// D-506: `[INIT] MultiplicadorOro` (no está en el VB6): por cuánto se multiplica el `GiveGLD`
+/// de las criaturas. Sin la clave (o con un valor que no es positivo), 40.
+pub fn multiplicador_oro(p: &ProfileFile) -> f64 {
+    let v = val(&p.get("INIT", "MultiplicadorOro"));
+    if v > 0.0 { v } else { ORO_VB6 }
+}
+
+/// D-506: oro desde el que va directo al que mató (`NPCTirarOro` compara con 100.001). Se achica
+/// con el multiplicador: la criatura que daba el oro directo lo sigue dando directo.
+pub fn oro_directo(mult: f64) -> f64 {
+    100_001.0 * mult / ORO_VB6
+}
+
 /// Valores de `LoadSini`, con los tipos de las variables globales del VB6.
 #[derive(Debug, Clone, Default, PartialEq)]
 pub struct ServerIni {
@@ -56,6 +72,8 @@ pub struct ServerIni {
     pub nombre_juego: String,
     /// D-504: ver [`multiplicador_experiencia`].
     pub multiplicador_exp: f64,
+    /// D-506: ver [`multiplicador_oro`].
+    pub multiplicador_oro: f64,
 }
 
 /// Intervalos de `[INTERVALOS]` con los tipos originales.
@@ -139,6 +157,7 @@ impl ServerIni {
                 n => n.to_string(),
             },
             multiplicador_exp: multiplicador_experiencia(p),
+            multiplicador_oro: multiplicador_oro(p),
             ..Default::default()
         };
         let i = &mut s.intervalos;
@@ -255,6 +274,8 @@ mod tests {
         assert_eq!(s.nombre_juego, NOMBRE_JUEGO_DEFECTO);
         // D-504: sin `MultiplicadorExperiencia`, el × 200 del VB6.
         assert_eq!(s.multiplicador_exp, 200.0);
+        // D-506: ídem el × 40 del oro.
+        assert_eq!((s.multiplicador_oro, oro_directo(s.multiplicador_oro)), (40.0, 100_001.0));
         assert_eq!(s.intervalos.sana_intervalo_sin_descansar, 1600);
         assert_eq!(s.intervalos.intervalo_sed, 6000);
         assert_eq!(s.intervalos.timer_ai, 380);

@@ -214,6 +214,29 @@ impl World {
         }
     }
 
+    /// D-506: por cuánto se multiplica el `GiveGLD` de las criaturas (40 en el VB6,
+    /// `[INIT] MultiplicadorOro` de Server.ini).
+    pub fn multiplicador_oro(&self) -> f64 {
+        match self.data.server_ini.multiplicador_oro {
+            m if m > 0.0 => m,
+            _ => ao_data::server_ini::ORO_VB6,
+        }
+    }
+
+    /// Experiencia que pide el nivel `elv`: la de `Dat/Niveles.dat` (D-506) o, sin el archivo, la
+    /// del VB6. 0 en el nivel máximo.
+    pub fn elu_nivel(&self, elv: u8) -> i32 {
+        let nivel_max = self.nivel_maximo();
+        if elv >= nivel_max {
+            return 0;
+        }
+        self.data
+            .niveles
+            .as_ref()
+            .and_then(|n| n.elu(elv.max(1)))
+            .unwrap_or_else(|| elu_de_nivel(elv, nivel_max))
+    }
+
     /// Tope de experiencia acumulada: `MAXEXP` del VB6 o `MAXEXP_60` con la opción (D-450).
     pub fn max_exp(&self) -> f64 {
         if self.opts.nivel_maximo_60 {
@@ -252,7 +275,24 @@ impl World {
 
     /// D-450: un personaje que llegó al 50 sin la opción tiene `ELU` 0 (el VB6 lo pone así en el
     /// tope); con `nivel_maximo_60` se le pone el del nivel para que no suba de golpe al 60.
+    ///
+    /// D-506: con `Dat/Niveles.dat`, el que guarda el `ELU` de otra curva pasa al de ésta y
+    /// conserva el porcentaje que llevaba del nivel.
     pub fn reparar_elu(&mut self, ui: i16) {
+        if self.data.niveles.is_some() {
+            let elv = self.users[ui as usize].stats.elv;
+            if elv < 1 || elv >= self.nivel_maximo() {
+                return;
+            }
+            let nuevo = self.elu_nivel(elv);
+            let st = &mut self.users[ui as usize].stats;
+            if st.elu != nuevo {
+                let llevaba = if st.elu > 0 { (st.exp / st.elu as f64).clamp(0.0, 1.0) } else { 0.0 };
+                st.exp = (llevaba * nuevo as f64).floor();
+                st.elu = nuevo;
+            }
+            return;
+        }
         if !self.opts.nivel_maximo_60 {
             return;
         }
@@ -318,6 +358,10 @@ impl World {
                 if reset {
                     st.exp = 0.0;
                 }
+            }
+            if self.data.niveles.is_some() {
+                let elu = self.elu_nivel(self.users[ui as usize].stats.elv);
+                self.users[ui as usize].stats.elu = elu;
             }
             if sin_bonificaciones {
                 let elv = self.users[ui as usize].stats.elv;

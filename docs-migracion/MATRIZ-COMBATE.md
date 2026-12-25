@@ -723,22 +723,24 @@ magia (Mago, Nigromante, Druida) rinden acá menos que en manos de una persona.
 
 ## Horas de caza sin parar
 
+Con la curva de `Dat/Niveles.dat` y `MultiplicadorExperiencia=10` (D-506). Antes, con la curva del VB6 y × 200,
+de 1 a 50 eran entre 1,7 y 7,1 horas.
+
 | Clase | 1 a 20 | 20 a 30 | 30 a 40 | 40 a 50 | Total a 50 | 50 a 60 |
 |---|---|---|---|---|---|---|
-| Mago | 0.0 | 0.1 | 0.5 | 2.9 | **3.6** | 24.6 |
-| Clerigo | 0.0 | 0.0 | 0.3 | 1.7 | **2.1** | 14.3 |
-| Guerrero | 0.0 | 0.0 | 0.3 | 1.8 | **2.1** | 16.3 |
-| Asesino | 0.0 | 0.0 | 0.2 | 1.4 | **1.7** | 13.3 |
-| Ladron | 0.0 | 0.1 | 0.7 | 6.2 | **7.1** | 70.7 |
-| Bardo | 0.0 | 0.0 | 0.3 | 1.6 | **1.9** | 12.2 |
-| Druida | 0.0 | 0.1 | 0.5 | 3.0 | **3.6** | 25.2 |
-| Gladiador | 0.0 | 0.0 | 0.2 | 1.6 | **1.9** | 14.4 |
-| Paladin | 0.0 | 0.0 | 0.2 | 1.4 | **1.7** | 12.2 |
-| Cazador | 0.0 | 0.0 | 0.2 | 1.5 | **1.7** | 13.8 |
-| Mercenario | 0.0 | 0.1 | 0.4 | 2.9 | **3.4** | 21.5 |
-| Nigromante | 0.0 | 0.1 | 0.5 | 2.8 | **3.4** | 21.9 |
+| Mago | 6.1 | 13.7 | 24.8 | 37.3 | **81.8** | 49.6 |
+| Clerigo | 4.4 | 8.8 | 16.0 | 21.8 | **51.0** | 27.9 |
+| Guerrero | 4.7 | 8.9 | 14.2 | 23.2 | **51.0** | 32.9 |
+| Asesino | 3.9 | 7.4 | 9.7 | 15.2 | **36.3** | 19.6 |
+| Ladron | 9.6 | 23.4 | 31.7 | 72.9 | **137.6** | 143.2 |
+| Bardo | 4.1 | 8.9 | 13.3 | 21.3 | **47.6** | 24.6 |
+| Druida | 6.2 | 14.0 | 23.9 | 39.0 | **83.2** | 51.0 |
+| Gladiador | 5.1 | 7.4 | 12.0 | 17.6 | **42.0** | 18.0 |
+| Paladin | 3.5 | 6.8 | 10.3 | 17.1 | **37.7** | 22.1 |
+| Cazador | 3.5 | 7.0 | 10.0 | 16.2 | **36.8** | 21.5 |
+| Mercenario | 5.6 | 12.2 | 19.1 | 35.7 | **72.7** | 43.5 |
+| Nigromante | 6.1 | 13.4 | 24.3 | 36.4 | **80.2** | 44.5 |
 
-Sin contar caminar, comprar ni descansar: en el juego real es bastante más. Aun así, del 1 al 20 son
-minutos, lejos del "progreso lento" que pidió el dueño; se ajusta con D-504. En el 50 la mejor presa
-sigue siendo una criatura de nivel 35–39: las del inframundo dan 0,8–1,3 de experiencia por punto de vida
-contra 2,4–3,3 de la Momia o la Medusa.
+Sin contar caminar, comprar ni descansar: en el juego real es bastante más. Las cuentas del oro están en
+[PLAN-PROGRESION-LENTA.md](PLAN-PROGRESION-LENTA.md). El Ladrón tarda el triple que el del medio: gana poca
+experiencia por hora en todos los niveles.

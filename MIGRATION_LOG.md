@@ -6449,3 +6449,29 @@ el tope de las pociones (el doble de la agilidad propia, sin contar el +10).
 
 `tools/guia_datos.py` cuenta lo que tiran las criaturas, y la guía del juego y la del PDF dicen qué anillos se
 desbloquean en cada nivel y quién los tira.
+
+## D-506 — Progreso lento y oro a la medida
+
+Pedido del dueño (25/12): subir de nivel muy lento, pero que el oro alcance para usar el equipo y los hechizos
+de cada tramo. Con un solo multiplicador no salía: con la curva del VB6 los niveles 1 a 20 son minutos a
+cualquier velocidad, y al ir más lento se matan más criaturas por nivel, así que el oro por nivel crece igual.
+
+- **`Dat/Niveles.dat`** (nuevo, sólo en `datos-editados/`): experiencia que pide cada nivel, del 1 al 59. Sin el
+  archivo, o si le falta un nivel, vale la curva del VB6 (`nuevo_elu`, Modulo_UsUaRiOs.bas:385). Cada nivel dura
+  un poco más que el anterior (de segundos a 2 h 36 de caza en el 49). Un personaje guardado con otra curva pasa
+  a ésta conservando el porcentaje que llevaba (`reparar_elu`, al entrar y al ganar experiencia).
+- **`[INIT] MultiplicadorOro`** en `Server.ini`: el `* 40` de `GiveGLD` (MODULO_NPCs.bas, `OpenNPC`) estaba fijo.
+  Queda en 5. El límite de 100.001 desde el que `NPCTirarOro` da el oro directo baja en la misma proporción: la
+  criatura que lo daba directo lo sigue dando directo.
+- **`MultiplicadorExperiencia`** queda en 10 (D-504). Es la perilla para acelerar o frenar todo parejo.
+- **Muñecos de entrenamiento**: `ExperienciaMuneco=25` (%). Daban 1,58 de experiencia por punto de daño sin
+  riesgo, lo mismo que cazar: con el progreso lento era el atajo.
+- **Hombre lobo (NPC616)**: `GiveGLD` 65000 → 6500. Daba diez veces el oro de las criaturas de su nivel (ya venía
+  así en los datos originales). `revisar_datos.py` avisa si otra criatura queda así.
+- **Inframundo**: 14 criaturas pasan a dar 3,3 de experiencia por punto de vida, como la Medusa; daban 0,8 a 2,6
+  y a un nivel 50 le convenía seguir cazando Medusas.
+- **Misiones**: premios de experiencia y oro acordes a la curva (pagaban menos que las criaturas que pedían).
+
+Horas y cuentas por clase en PLAN-PROGRESION-LENTA.md; `tools/economia.py` las rehace. Pruebas:
+`ciudades::{curva_de_experiencia_propia, oro_de_las_criaturas_con_multiplicador, el_muneco_da_menos_experiencia}`
+y `ao-data::niveles`.

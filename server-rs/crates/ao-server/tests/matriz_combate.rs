@@ -2229,8 +2229,11 @@ fn nivel_criatura(vida: f64, golpe: f64) -> i32 {
 #[derive(Clone, Debug, Default)]
 struct Caza {
     nombre: String,
+    numero: i16,
+    /// `GiveGLD` ya multiplicado: lo que deja en oro.
+    oro: f64,
     nivel: i32,
-    /// La mató sin morir en 60 s.
+    /// La mató sin morir en 60 s (150 s si tiene más de 15.000 de vida).
     gano: bool,
     murio: bool,
     ms: u32,
@@ -2253,13 +2256,14 @@ impl Srv {
         self.poner(l.ui, l.slot_azul, azul, POCIONES);
         let ni = self.w.spawn_npc(c, pb, false, false).unwrap();
         let n = &self.w.npcs[ni as usize];
-        let mut r = Caza { nombre: n.name.clone(), exp: n.give_exp as f64, ..Default::default() };
+        let mut r = Caza { nombre: n.name.clone(), numero: c, oro: n.give_gld as f64, exp: n.give_exp as f64, ..Default::default() };
         let iv = &self.w.data.server_ini.intervalos;
         let (cada_ai, cada_ataca) = (iv.timer_ai.max(40) as u32, iv.npc_ataca.max(40) as u32);
         self.w.rng = VbRng::with_seed(semilla);
         self.reloj.fetch_add(5_000, Ordering::SeqCst);
         let antes = (l.st.pociones_rojas, l.st.pociones_azules);
-        while r.ms < 60_000 {
+        let limite = if n.stats.max_hp > 15_000 { 150_000 } else { 60_000 };
+        while r.ms < limite {
             self.reloj.fetch_add(TICK, Ordering::SeqCst);
             r.ms += TICK;
             self.w.game_timer();
@@ -2352,6 +2356,19 @@ fn clases_contra_criaturas() {
         s.cerrar(l.c1, l.conn);
         (v, elu)
     });
+    // `MATRIZ_CSV=archivo`: todas las peleas, para `tools/economia.py` (D-506).
+    if let Ok(f) = std::env::var("MATRIZ_CSV") {
+        let mut t = String::from("nivel;clase;npc;nivel_npc;gano;ms;exp;oro;rojas;azules\n");
+        for ((nivel, clase), (v, _)) in copia.iter().zip(&r) {
+            for x in v {
+                t += &format!(
+                    "{nivel};{clase};{};{};{};{};{};{};{};{}\n",
+                    x.numero, x.nivel, x.gano as u8, x.ms, x.exp, x.oro, x.rojas, x.azules
+                );
+            }
+        }
+        std::fs::write(f, t).unwrap();
+    }
     for nivel in niveles {
         println!("\n## Nivel {nivel}\n| Clase | Le gana a | Mejor presa | s | Rojas | Azules | Exp/min | Min. para subir | Muere contra |\n|---|---|---|---|---|---|---|---|---|");
         for ((_, c), (v, elu)) in copia.iter().zip(&r).filter(|x| x.0 .0 == nivel) {

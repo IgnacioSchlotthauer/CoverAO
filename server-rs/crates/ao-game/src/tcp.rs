@@ -665,6 +665,7 @@ impl World {
         if mi == 1 {
             mi = 2;
         }
+        let elu = self.elu_nivel(1);
         let u = &mut self.users[ui as usize];
         u.stats.max_sta = cint((20 * mi) as f64)?;
         u.stats.min_sta = cint((20 * mi) as f64)?;
@@ -707,7 +708,7 @@ impl World {
         u.stats.min_hit = 1;
         u.stats.gld = 39700;
         u.stats.exp = 0.0;
-        u.stats.elu = 300;
+        u.stats.elu = elu;
         u.stats.elv = 1;
         let inv = &mut u.invent;
         inv.nro_items = 6;

@@ -472,6 +472,11 @@ pub(crate) fn prueba_carga(id: &str, doc: &Doc) -> Vec<String> {
             let db = ao_data::quests::load_quests_from(&vb6compat::ini::ProfileFile::parse(&texto));
             out.extend(db.problemas.iter().map(|p| format!("Ojo (Quests.dat): {p}")));
         }
+        "niveles" => {
+            if ao_data::niveles::load_niveles_from(&vb6compat::ini::ProfileFile::parse(&texto)).is_none() {
+                out.push("Ojo: falta algún nivel (van Nivel1 a Nivel59, mayores que 0): el juego usaría la curva original.".into());
+            }
+        }
         "server" => {
             if let Err(e) = ao_data::server_ini::ServerIni::from_profile(
                 &vb6compat::ini::ProfileFile::parse(&texto),
@@ -1130,7 +1135,17 @@ const MODS: &[(&str, &str, &str)] = &[
     ("MODVIDA", "Vida por nivel", "Vida promedio que gana al subir de nivel (con constitución 21; cada punto menos resta 0,5)."),
 ];
 
-/// Experiencia para pasar de cada nivel al siguiente (fija en el código: niveles.rs).
+/// Experiencia para pasar de cada nivel al siguiente: la de `Dat/Niveles.dat` (D-506) o, si no
+/// está completa, la del juego original.
+fn tabla_exp_de(st: &Store) -> Vec<(u8, i64)> {
+    st.doc("niveles")
+        .ok()
+        .and_then(|d| ao_data::niveles::load_niveles_from(&vb6compat::ini::ProfileFile::parse(&d.texto())))
+        .map(|n| (1..=ao_data::niveles::NIVELES_CON_EXPERIENCIA).filter_map(|k| Some((k, n.elu(k)? as i64))).collect())
+        .unwrap_or_else(tabla_exp)
+}
+
+/// La curva del juego original (niveles.rs).
 pub fn tabla_exp() -> Vec<(u8, i64)> {
     let mut out = Vec::new();
     let mut elu: f64 = 300.0;
@@ -1236,7 +1251,7 @@ fn balance(st: &Store) -> Result<Value> {
             o
         })
         .collect();
-    let exp: Vec<Value> = tabla_exp()
+    let exp: Vec<Value> = tabla_exp_de(st)
         .into_iter()
         .map(|(n, e)| json!({"nivel": n, "exp": e}))
         .collect();

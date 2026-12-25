@@ -1112,7 +1112,7 @@ async function pintarBalance(panel) {
         h('table', { class: 'tabla' }, tr, filasR)),
       h('div', null, otros)),
     h('div', { class: 'tarjeta' }, h('h3', null, 'Experiencia por nivel'),
-      h('p', { class: 'chico gris' }, 'Esta tabla está fija en el código del servidor (server-rs/crates/ao-game/src/niveles.rs), no en un archivo: se muestra sólo como referencia para balancear la experiencia que dan los bichos (GiveEXP × 200). En nivel 50 no se sube más.'),
+      h('p', { class: 'chico gris' }, 'Cuánto pide cada nivel para pasar al siguiente. Se cambia en "Experiencia por nivel (Niveles.dat)"; lo que da cada bicho es GiveEXP por MultiplicadorExperiencia de Server.ini. Al cambiarla, cada personaje conserva el porcentaje que llevaba de su nivel.'),
       tablaExp));
   sumas();
   marcarProblemas();

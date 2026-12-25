@@ -1580,9 +1580,9 @@ impl World {
                         self.users[t as usize].stats.elv = cbyte(val(&arg1))?;
                         if self.opts.nivel_maximo_60 {
                             // El VB6 no recalcula el ELU; con la opción queda el del nivel nuevo.
-                            let elv = self.users[t as usize].stats.elv;
+                            let elu = self.elu_nivel(self.users[t as usize].stats.elv);
                             let st = &mut self.users[t as usize].stats;
-                            st.elu = crate::niveles::elu_de_nivel(elv, nivel_max);
+                            st.elu = elu;
                             if st.exp > st.elu as f64 && st.elu > 0 {
                                 st.exp = 0.0;
                             }

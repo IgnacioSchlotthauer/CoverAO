@@ -1404,9 +1404,10 @@ impl World {
                     st.max_hp = hp;
                     st.min_hp = hp;
                 }
+                let elu = self.elu_nivel(1);
                 let st = &mut self.users[ui as usize].stats;
                 st.elv = 1;
-                st.elu = 300;
+                st.elu = elu;
                 st.max_sta = 40;
                 st.min_sta = 40;
                 st.max_hit = 2;

@@ -5,8 +5,8 @@ lento, que cueste subir de nivel, y eso genera que de level 12 a 40 solo haya 4 
 por eso pedí que se creen nuevos y se mejore todo"*, y después: *"que las armaduras se tengan que
 cambiar cada 3-5 niveles, al igual que los hechizos"*.
 
-La curva de experiencia **no cambia**. Lo que cambia es que entre nivel y nivel siempre hay algo
-cerca para comprar: un hechizo de caza nuevo cada 3–5 niveles y una pieza de equipo nueva por
+La curva de experiencia es propia desde D-506 (ver "Cuánto se tarda y cuánto oro deja", al final).
+Además, entre nivel y nivel siempre hay algo cerca para comprar: un hechizo de caza nuevo cada 3–5 niveles y una pieza de equipo nueva por
 lugar (cuerpo, cabeza, escudo, arma, flechas) cada 3–5 niveles. Este documento resume las reglas;
 las tablas por clase y nivel están en [PROGRESION-CLASES.md](PROGRESION-CLASES.md), el detalle de
 la tienda y el Sacro en [PLAN-EQUIPAMIENTO.md](PLAN-EQUIPAMIENTO.md) y el de los hechizos en
@@ -462,8 +462,7 @@ Con `[compat] nivel_maximo_60` el tope pasa a 60, pero la escalera de equipo y h
 terminando en el 50 (Sacro IV): del 51 al 60 no se gana vida, maná, energía, golpe ni
 skillpoints, y las fórmulas que crecen con el nivel cuentan 50. El premio es una ventaja leve en
 PvP contra los de menor nivel (+1 % de daño hecho y −1 % de daño recibido por nivel por encima del
-50, tope 10 %). La curva de experiencia sigue con el × 1,25 de los niveles 41–49 (del 50 al 51:
-158.516.289; del 59 al 60: 1.181.038.382). El inframundo pasa a 50–60 por zonas (PLAN-MUNDO M-42).
+50, tope 10 %). La curva de experiencia sale de `Dat/Niveles.dat` (D-506). El inframundo pasa a 50–60 por zonas (PLAN-MUNDO M-42).
 
 ## Set Astral (nivel 50) y nudillos por escalón (D-500)
 
@@ -484,3 +483,40 @@ PvP contra los de menor nivel (+1 % de daño hecho y −1 % de daño recibido po
 | 1994 | **Nudillos de Ónix** | 38 | golpe 7–11 | se compran |
 | 1995 | **Nudillos de Mithril** | 44 | golpe 8–12 | herrería 96 |
 | 1996 | **Nudillos Astrales** | 50 | golpe 9–13 | herrería 100 |
+
+## Cuánto se tarda y cuánto oro deja (D-506)
+
+Pedido del dueño (25/12): *"la velocidad de level debe ser muy lenta, aún así, se debe subir oro
+rápido, no excesivamente necesario sino con el equilibrio justo"*.
+
+- **Curva**: `Dat/Niveles.dat` dice cuánta experiencia pide cada nivel. Se calculó para que la clase
+  del medio tarde `0,00556 × nivel^1,58` horas de caza en cada uno: segundos en el 1, 13 minutos en
+  el 10, 40 minutos en el 20, 1 h 10 en el 30, casi 2 h en el 40 y 2 h 36 en el 49.
+- **Oro**: `[INIT] MultiplicadorOro=5` (40 en el original). Alcanza para que un mago compre todos sus
+  hechizos, su equipo de tienda y sus pociones con un 40 % de resto para el Sacro.
+- **Para cambiarlo**: la velocidad pareja, con `MultiplicadorExperiencia` de `Server.ini` (10 hoy; 20 es
+  el doble de rápido); un nivel suelto, en `Niveles.dat`; el oro, con `MultiplicadorOro`.
+  `server-rs/tools/economia.py` rehace estas cuentas.
+
+Subir `MultiplicadorExperiencia` sin tocar el oro deja menos oro por nivel: conviene mover los dos juntos.
+
+Caza sin parar (3 s entre criaturas, sin caminar, comprar ni morir): jugando se tarda bastante más.
+
+| Clase | Horas de 1 a 50 | Oro que gana | Equipo de tienda | Hechizos | Pociones | Materiales del Sacro |
+|---|---|---|---|---|---|---|
+| Clérigo | 50 | 87,6 M | 1,0 M | 29,6 M | 4,8 M | 6,6 M |
+| Mago | 80 | 87,4 M | 0,5 M | 43,4 M | 10,3 M | 25,0 M |
+| Guerrero | 49 | 86,0 M | 1,1 M | 0,0 M | 0,0 M | 9,2 M |
+| Asesino | 36 | 91,0 M | 1,0 M | 15,4 M | 1,2 M | 16,7 M |
+| Ladrón | 136 | 78,9 M | 0,8 M | 0,0 M | 0,3 M | 17,3 M |
+| Bardo | 46 | 89,8 M | 0,6 M | 26,0 M | 4,3 M | 21,7 M |
+| Druida | 80 | 78,3 M | 0,5 M | 32,0 M | 10,9 M | 16,9 M |
+| Gladiador | 40 | 92,9 M | 1,1 M | 0,0 M | 0,0 M | 9,5 M |
+| Paladín | 37 | 88,1 M | 1,1 M | 17,8 M | 1,5 M | 9,2 M |
+| Cazador | 36 | 90,1 M | 0,9 M | 0,0 M | 6,0 M | 6,5 M |
+| Mercenario | 74 | 79,9 M | 1,1 M | 0,0 M | 0,0 M | 9,0 M |
+| Nigromante | 78 | 96,7 M | 0,8 M | 35,0 M | 10,7 M | 17,1 M |
+
+Los que no usan hechizos juntan bastante más oro del que gastan en la tienda. No se subieron los precios
+del equipo porque la tienda tiene que costar menos que el Sacro del mismo nivel (regla 3): ese resto
+paga el Sacro, las monturas y lo que piden los artesanos.

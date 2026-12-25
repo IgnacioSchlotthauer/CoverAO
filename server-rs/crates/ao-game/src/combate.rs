@@ -766,7 +766,9 @@ impl World {
                 self.write_console_msg(1, ui, "Comienzas a trabajar...", font::INFO);
                 self.users[ui as usize].flags.entrenando = 1;
             }
-            let expa = clng(dano as f64 * 1.58396226415094 * self.multiplicador_exp())?;
+            // D-506: con curva propia, sólo un porcentaje (pegarle al muñeco no tiene riesgo).
+            let pct = self.data.niveles.as_ref().map_or(100, |n| n.muneco_pct);
+            let expa = clng(dano as f64 * 1.58396226415094 * self.multiplicador_exp() * pct as f64 / 100.0)?;
             if expa > 0 {
                 if self.users[ui as usize].party_index > 0 {
                     let p = self.users[ui as usize].pos;

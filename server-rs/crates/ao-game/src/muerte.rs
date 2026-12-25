@@ -147,7 +147,9 @@ impl World {
     /// `NPCTirarOro` (MODULO_NPCs.bas:691).
     fn npc_tirar_oro(&mut self, mi_npc: &Npc, ui: i16) -> VbResult<()> {
         let g = mi_npc.give_gld;
-        if g > 0 && g < 100001 {
+        // 100.001 en el VB6; con menos oro por criatura (D-506) baja en la misma proporción.
+        let directo = ao_data::server_ini::oro_directo(self.multiplicador_oro());
+        if g > 0 && (g as f64) < directo {
             let mut aux = g;
             while aux > MAX_INVENTORY_OBJS as i32 {
                 let o = Obj {
@@ -164,7 +166,7 @@ impl World {
                 };
                 self.tirar_item_al_piso(mi_npc.pos, o, true);
             }
-        } else if g > 100001 {
+        } else if g as f64 > directo {
             if ui <= 0 && self.opts.oro_npc_sin_usuario_al_piso {
                 // D-085: sin usuario (NPC muerto por otro NPC, un hechizo de área, etc.) el VB6
                 // suma el oro a `UserList(0)` (MODULO_NPCs.bas:709-710) ⇒ error 9 y no tira

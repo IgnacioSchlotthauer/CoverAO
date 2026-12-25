@@ -46,6 +46,7 @@ del repo hace que Git suba los archivos de `datos-editados/` siempre con LF.
 
 | Archivo | Qué define |
 |---|---|
+| `datos-editados/Dat/Niveles.dat` | Cuánta experiencia pide cada nivel (la velocidad general y el oro: `MultiplicadorExperiencia` y `MultiplicadorOro` en `Server.ini`) |
 | `Servidor/Dat/NPCs.dat` | Bichos y NPCs: vida, daño, experiencia, oro, drops, comercio (625 NPCs) |
 | `Servidor/Dat/obj.dat` | Objetos: armas, armaduras, pociones, precios, requisitos |
 | `Servidor/Dat/Hechizos.dat` | Hechizos: daño, maná, skill mínima, efectos |

@@ -72,6 +72,16 @@ pub const DEFS: &[Def] = &[
         plantilla: "",
     },
     Def {
+        id: "niveles",
+        rel: "Dat/Niveles.dat",
+        titulo: "Experiencia por nivel (Niveles.dat)",
+        prefijo: None,
+        cantidad: None,
+        tipo: None,
+        recarga: "",
+        plantilla: "' Experiencia que pide cada nivel (D-506).\n[INIT]\nExperienciaMuneco=25\n[EXPERIENCIA]\n",
+    },
+    Def {
         id: "server",
         rel: "Server.ini",
         titulo: "Configuración del servidor (Server.ini)",

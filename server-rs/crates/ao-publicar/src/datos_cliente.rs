@@ -12,7 +12,8 @@
 //!   Es el total que da la criatura: se reparte por golpe según el daño
 //!   (`CalcularDarExp`, SistemaCombate.bas:1367) y lo que queda se da al matarla
 //!   (`MuereNpc`, MODULO_NPCs.bas:129). En party se reparte entre los miembros.
-//! - **Oro**: `GiveGLD × 40` (MODULO_NPCs.bas, `OpenNPC`; FileIO.bas:2015 en el backup). Al
+//! - **Oro**: `GiveGLD × 40` (MODULO_NPCs.bas, `OpenNPC`; FileIO.bas:2015 en el backup), o el
+//!   `[INIT] MultiplicadorOro` de Server.ini (D-506; el límite de abajo baja en proporción). Al
 //!   morir, `NPCTirarOro` (MODULO_NPCs.bas:691) lo tira al piso si está entre 1 y 100000 y se lo
 //!   da directo al que la mató si es mayor que 100001 (con exactamente 100001 no da nada).
 //! - **Drops**: cada objeto `ObjN=obj-cantidad` del NPC (hasta `NROITEMS`) tiene
@@ -439,16 +440,16 @@ fn por(s: &str, k: f64) -> i64 {
     vb6compat::num::clng(val(s) * k).map(i64::from).unwrap_or(0)
 }
 
-fn leer_npc(leer: &IniReader, n: i32, objetos: &BTreeMap<i32, Objeto>, mult_exp: f64) -> Option<Npc> {
+fn leer_npc(leer: &IniReader, n: i32, objetos: &BTreeMap<i32, Objeto>, mult_exp: f64, mult_oro: f64) -> Option<Npc> {
     let sec = format!("NPC{n}");
     if !leer.key_exists(&sec) {
         return None;
     }
     let g = |k: &str| leer.get_value(&sec, k);
     let atacable = val(&g("Attackable")) != 0.0;
-    let oro = por(&g("GiveGLD"), 40.0);
-    // NPCTirarOro (MODULO_NPCs.bas:691): nada si es <= 0 o exactamente 100001.
-    let oro = if oro <= 0 || oro == 100_001 { 0 } else { oro };
+    let oro = por(&g("GiveGLD"), mult_oro);
+    // NPCTirarOro (MODULO_NPCs.bas:691): nada si es <= 0 o exactamente 100001 (con el × 40).
+    let oro = if oro <= 0 || oro as f64 == ao_data::server_ini::oro_directo(mult_oro) { 0 } else { oro };
     let mut drops = Vec::new();
     let nro = val(&g("NROITEMS")).max(0.0) as i32;
     if atacable {
@@ -528,10 +529,10 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
     let npcs_dat =
         IniReader::load(&ruta_npcs).with_context(|| format!("leyendo {}", ruta_npcs.display()))?;
 
-    // D-504: lo que da cada criatura con el multiplicador del servidor.
-    let mult_exp = ao_data::server_ini::multiplicador_experiencia(&vb6compat::ini::ProfileFile::load(
-        &origen.ruta("Server.ini"),
-    ));
+    // D-504, D-506: lo que da cada criatura con los multiplicadores del servidor.
+    let server_ini = vb6compat::ini::ProfileFile::load(&origen.ruta("Server.ini"));
+    let mult_exp = ao_data::server_ini::multiplicador_experiencia(&server_ini);
+    let mult_oro = ao_data::server_ini::multiplicador_oro(&server_ini);
 
     // Mapas: `NumMaps` de Dat/Map.dat; cada `.csm` del lugar que corresponda.
     let map_dat = vb6compat::ini::ProfileFile::load(&origen.ruta("Dat/Map.dat"));
@@ -661,7 +662,7 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
     for m in mapas.values() {
         for e in &m.npcs {
             if let std::collections::btree_map::Entry::Vacant(v) = npcs.entry(e.npc) {
-                if let Some(n) = leer_npc(&npcs_dat, e.npc, &objetos, mult_exp) {
+                if let Some(n) = leer_npc(&npcs_dat, e.npc, &objetos, mult_exp, mult_oro) {
                     v.insert(n);
                 }
             }

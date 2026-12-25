@@ -1026,6 +1026,94 @@ fn oro_de_npc_sin_usuario_cae_al_piso() {
     }
 }
 
+// ------------------------------------------------------------------ progreso lento y oro (D-506)
+
+/// D-506: la experiencia que pide cada nivel sale de `Dat/Niveles.dat`: al crear, al subir y con
+/// `/MOD nivel`; el que venía de otra curva conserva el porcentaje que llevaba.
+#[test]
+fn curva_de_experiencia_propia() {
+    let mut s = Srv::nuevo("");
+    let curva = s.w.data.niveles.clone().expect("falta datos-editados/Dat/Niveles.dat");
+    let (_, ui) = s.pj(1, "Lentisimo");
+    let u = ui as usize;
+    // `pj` lo deja en un nivel más alto sin tocar el ELU: el que puso la creación es el del 1.
+    assert_eq!(s.w.users[u].stats.elu, curva.elu(1).unwrap());
+    s.w.users[u].stats.elv = 1;
+    // Sube con lo justo y pide lo del nivel nuevo.
+    for n in 1..60u8 {
+        let elu = curva.elu(n).unwrap();
+        s.w.users[u].stats.exp = elu as f64 - 1.0;
+        s.w.check_user_level(ui);
+        assert_eq!(s.w.users[u].stats.elv, n, "un punto antes no sube");
+        s.w.users[u].stats.exp = elu as f64;
+        s.w.check_user_level(ui);
+        let st = &s.w.users[u].stats;
+        assert_eq!((st.elv, st.exp, st.elu), (n + 1, 0.0, curva.elu(n + 1).unwrap_or(0)));
+    }
+    // Un 30 guardado con la curva del VB6, al 40 %: sigue siendo 30, al 40 %.
+    let vieja = ao_game::niveles::elu_de_nivel(30, 60);
+    let nueva = curva.elu(30).unwrap();
+    assert_ne!(vieja, nueva);
+    let st = &mut s.w.users[u].stats;
+    (st.elv, st.elu, st.exp) = (30, vieja, vieja as f64 * 0.4);
+    s.w.reparar_elu(ui);
+    s.w.check_user_level(ui);
+    let st = &s.w.users[u].stats;
+    assert_eq!((st.elv, st.elu), (30, nueva));
+    assert!((st.exp / nueva as f64 - 0.4).abs() < 0.001, "{}", st.exp);
+}
+
+/// D-506: oro de las criaturas con `[INIT] MultiplicadorOro`: el que daba el oro directo (más de
+/// 100.001 con el × 40) lo sigue dando directo y el resto al piso.
+#[test]
+fn oro_de_las_criaturas_con_multiplicador() {
+    let mut s = Srv::nuevo("");
+    let mult = s.w.multiplicador_oro();
+    assert!(mult < 40.0, "{mult}");
+    let (_, ui) = s.pj(1, "Cazarrecompensas");
+    let p = s.w.users[ui as usize].pos;
+    // Medusa: 6.500 en NPCs.dat (260.000 con el × 40). Lobo invernal: 150.
+    for (npc, give, directo) in [(553, 6_500, true), (580, 150, false)] {
+        let cerca = ao_data::maps::WorldPos { map: p.map, x: p.x + 2, y: p.y };
+        let ni = s.w.spawn_npc(npc, cerca, false, false).unwrap();
+        let donde = s.w.npcs[ni as usize].pos;
+        let esperado = (give as f64 * mult) as i32;
+        assert_eq!(s.w.npcs[ni as usize].give_gld, esperado, "NPC{npc}");
+        let (antes, piso) = (s.w.users[ui as usize].stats.gld, oro_cerca(&s.w, donde));
+        s.w.muere_npc(ni, ui);
+        let gano = s.w.users[ui as usize].stats.gld - antes;
+        let cayo = oro_cerca(&s.w, donde) - piso;
+        assert_eq!((gano, cayo), if directo { (esperado, 0) } else { (0, esperado) }, "NPC{npc}");
+    }
+}
+
+/// D-506: pegarle al muñeco de entrenamiento da el porcentaje de `ExperienciaMuneco`.
+#[test]
+fn el_muneco_da_menos_experiencia() {
+    let mut s = Srv::nuevo("");
+    let (_, ui) = s.pj(1, "Pegamunecos");
+    let u = ui as usize;
+    let pct = s.w.data.niveles.as_ref().unwrap().muneco_pct;
+    assert!(pct < 100);
+    let mut gana = |pct: i32| {
+        s.w.data.niveles.as_mut().unwrap().muneco_pct = pct;
+        s.w.rng = vb6compat::rnd::VbRng::with_seed(77);
+        let st = &mut s.w.users[u].stats;
+        (st.elv, st.min_hit, st.max_hit) = (40, 100, 100);
+        st.user_skills.fill(100); // Subir un skill da 50 de experiencia aparte.
+        st.elu = s.w.data.niveles.as_ref().unwrap().elu(40).unwrap();
+        s.w.users[u].stats.exp = 0.0;
+        for _ in 0..40 {
+            s.w.usuario_ataca_puesto(ui).unwrap();
+        }
+        s.w.users[u].stats.exp
+    };
+    let (todo, parte) = (gana(100), gana(pct));
+    assert!(todo > 0.0);
+    // Cada golpe redondea.
+    assert!((parte - todo * pct as f64 / 100.0).abs() <= 40.0, "{parte} de {todo}");
+}
+
 // ------------------------------------------------------------------ vida (D-082)
 
 /// D-082: `datos-editados/Dat/Balance.dat` con las distribuciones de AO 0.13 (ao-server
