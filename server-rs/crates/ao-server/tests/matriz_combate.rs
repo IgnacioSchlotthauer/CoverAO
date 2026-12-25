@@ -985,8 +985,9 @@ impl Srv {
             let pos = (l.slot_roja, l.slot_azul);
             let (roja, azul) = (self.cat.roja, self.cat.azul);
             if pociones {
-                self.poner(l.ui, pos.0, roja, POCIONES);
-                self.poner(l.ui, pos.1, azul, POCIONES);
+                let cuantas = env_u32("MATRIZ_POCIONES", POCIONES as u32) as i16;
+                self.poner(l.ui, pos.0, roja, cuantas);
+                self.poner(l.ui, pos.1, azul, cuantas);
             }
             l.ultimo_paso = 0;
             l.ultima_pocion = 0;
@@ -2496,5 +2497,94 @@ fn el_hechizo_va_al_que_se_clickea() {
         let (curar, _, _) = ap.curar.expect("el mago cura");
         tirar(&mut s, &mut yo, curar, 0, 0);
         assert!(vida(&s, yo.ui) > 10, "curarse clickeándose la cabeza");
+    }
+}
+
+// ------------------------------------------------------------------ P-119: pelea en niveles bajos
+
+impl Srv {
+    /// Un luchador de `nivel` con el equipo y los hechizos de `equipado` (menor o igual).
+    fn luchador_atrasado(&mut self, clase: u8, nivel: u8, equipado: u8) -> Luchador {
+        let mut l = self.luchador(clase, race::HUMANO, equipado);
+        while self.w.users[l.ui as usize].stats.elv < nivel {
+            let st = &mut self.w.users[l.ui as usize].stats;
+            st.exp = st.elu as f64;
+            self.w.check_user_level(l.ui);
+        }
+        let u = &mut self.w.users[l.ui as usize];
+        let tope = ao_data::consts::level_skill(nivel) as u8;
+        for s in u.stats.user_skills.iter_mut().filter(|s| **s > 0) {
+            *s = (*s).max(tope);
+        }
+        (u.stats.min_hp, u.stats.min_man, u.stats.min_sta) = (u.stats.max_hp, u.stats.max_man, u.stats.max_sta);
+        l.st.max_hp = u.stats.max_hp as i32;
+        self.drain(&[]);
+        l
+    }
+}
+
+/// Cuánto pesan la diferencia de nivel y el equipo atrasado en un duelo de niveles bajos
+/// (`docs-migracion/PROPUESTA-PVP-BAJO.md`). `MATRIZ_REPS` (2), `MATRIZ_HILOS` (3),
+/// `MATRIZ_POCIONES` (100 rojas y 100 azules cada uno; 0 = sin pociones).
+#[test]
+#[ignore]
+fn niveles_bajos() {
+    let (reps, hilos) = (env_u32("MATRIZ_REPS", 2), env_u32("MATRIZ_HILOS", 3) as usize);
+    // (nivel del de abajo, nivel del de arriba, equipo del de abajo, clases)
+    let mut trabajos: Vec<([u8; 3], u8, u8, u32)> = Vec::new();
+    for base in [5u8, 8, 12, 15, 20] {
+        let casos = [(0u8, 0u8), (1, 0), (2, 0), (3, 0), (5, 0), (10, 0), (0, 3), (0, 6)];
+        for (dif, atraso) in casos.into_iter().filter(|c| c.1 < base) {
+            for (i, &a) in CLASES_COMBATE.iter().enumerate() {
+                for (j, &b) in CLASES_COMBATE.iter().enumerate() {
+                    for r in 0..reps {
+                        let sem = base as u32 * 100_003 + (i * 12 + j) as u32 * 7919 + r * 104_729 + 17;
+                        trabajos.push(([base, base + dif, base - atraso], a, b, sem));
+                    }
+                }
+            }
+        }
+    }
+    let copia = trabajos.clone();
+    let r = en_paralelo(trabajos, hilos, 960, |s, &([n, m, e], a, b, sem)| {
+        let mut x = s.luchador_atrasado(a, n, e);
+        let mut y = s.luchador_atrasado(b, m, m);
+        let pociones = env_u32("MATRIZ_POCIONES", POCIONES as u32) > 0;
+        let r = s.duelo(&mut x, &mut y, sem, pociones, 180_000);
+        s.cerrar(x.c1, x.conn);
+        s.cerrar(y.c1, y.conn);
+        (r.ganador, r.ms, x.st.max_hp)
+    });
+    println!("| de abajo | equipo | de arriba | gana el de arriba | sin ganador | segundos (medio) | vida del de abajo |");
+    println!("|---|---|---|---|---|---|---|");
+    let mut por_caso: BTreeMap<[u8; 3], (u32, u32, u32, u64, i64)> = BTreeMap::new();
+    let mut por_clase: BTreeMap<(u8, &str), (u32, u32)> = BTreeMap::new();
+    for ((caso, a, b, _), (g, ms, hp)) in copia.iter().zip(&r) {
+        let c = por_caso.entry(*caso).or_default();
+        c.0 += 1;
+        c.1 += (*g == Some(1)) as u32;
+        c.2 += g.is_none() as u32;
+        c.3 += *ms as u64;
+        c.4 += *hp as i64;
+        if caso[0] == caso[1] && caso[0] == caso[2] && a != b {
+            for (clase, lado) in [(a, 0), (b, 1)] {
+                let e = por_clase.entry((caso[0], nombre_clase(*clase))).or_default();
+                e.0 += 1;
+                e.1 += (*g == Some(lado)) as u32;
+            }
+        }
+    }
+    for ([n, m, e], (t, arriba, nadie, ms, hp)) in &por_caso {
+        println!(
+            "| {n} | de nivel {e} | {m} | {} | {nadie} de {t} | {:.0} | {} |",
+            pct(*arriba, t - nadie),
+            *ms as f64 / 1000.0 / *t as f64,
+            hp / *t as i64
+        );
+    }
+    for base in [5u8, 8, 12, 15, 20] {
+        let mut v: Vec<_> = por_clase.iter().filter(|x| x.0 .0 == base).collect();
+        v.sort_by_key(|x| std::cmp::Reverse(x.1 .1 * 1000 / x.1 .0));
+        println!("nivel {base}: {}", v.iter().map(|((_, c), (t, g))| format!("{c} {}", pct(*g, *t))).collect::<Vec<_>>().join(" · "));
     }
 }
