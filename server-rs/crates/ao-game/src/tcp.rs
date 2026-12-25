@@ -1686,6 +1686,8 @@ impl World {
         self.sociales_al_salir(ui);
         // D-195: el que se va peleando en un torneo pierde (y sale de la sala antes de guardar).
         self.torneo_abandono(ui);
+        // D-510: el que se desconecta en una partida del battle la pierde, y sale de la cola.
+        self.battle_al_salir(ui);
         // D-350: el familiar se retira solo al salir (antes de guardar su vida).
         self.familiar_al_salir(ui);
         let an = self.users[ui as usize].flags.atacado_por_npc;

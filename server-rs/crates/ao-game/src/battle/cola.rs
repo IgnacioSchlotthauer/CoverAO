@@ -1,0 +1,382 @@
+//! Las colas de las arenas y de las batallas por equipos (PLAN-BATTLEMAP 3.2 y 6.3, D-510): quién
+//! está anotado, quién puede jugar ya y cuándo arranca cada partida. Con quién le toca a cada uno
+//! lo decide `emparejar.rs`.
+
+use super::emparejar::{armar_equipos, cruzar, Candidato, Grupo};
+use super::partidas::Salida;
+use super::stats::Dato;
+use crate::send::font;
+use crate::world::World;
+use ao_data::battle::BattleDat;
+use ao_protocol::battle::{estado_cola, InfoCola, Modo};
+use ao_protocol::extra::VERSION_BATTLE_PARTIDAS;
+use ao_protocol::PaqueteExtra;
+use vb6compat::VbResult;
+
+/// Los que se anotaron juntos en una cola.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct EnCola {
+    pub modo: Modo,
+    /// Nombres en mayúsculas.
+    pub quienes: Vec<String>,
+    pub desde: u32,
+}
+
+#[derive(Debug, Clone, Default)]
+pub struct Colas {
+    /// Del primero que se anotó al último.
+    pub anotados: Vec<EnCola>,
+    /// Desde cuándo alcanzan los anotados para una batalla por equipos.
+    pub alcanzan: Option<u32>,
+}
+
+impl Colas {
+    fn jugadores(&self, m: Modo) -> usize {
+        self.anotados.iter().filter(|e| e.modo == m).map(|e| e.quienes.len()).sum()
+    }
+}
+
+/// Jugadores que hacen falta para que empiece.
+fn minimo(d: &BattleDat, m: Modo) -> usize {
+    match m {
+        Modo::Uno => 2,
+        Modo::Dos => 4,
+        Modo::Equipos => d.equipos.minimo as usize,
+    }
+}
+
+/// Los que pueden anotarse juntos: van del mismo lado.
+fn maximo_grupo(d: &BattleDat, m: Modo) -> usize {
+    minimo(d, m) / 2
+}
+
+/// "3 minutos", "40 segundos".
+pub(super) fn duracion(seg: u32) -> String {
+    match (seg, seg.div_ceil(60)) {
+        (1, _) => "1 segundo".into(),
+        (s, _) if s < 60 => format!("{s} segundos"),
+        (60, _) => "1 minuto".into(),
+        (_, m) => format!("{m} minutos"),
+    }
+}
+
+impl World {
+    /// `/COLA [1V1|2V2|EQUIPOS|SALIR]`. Sin nada abre la ventana, y con `VER` la actualiza.
+    pub(crate) fn battle_comando_cola(&mut self, ui: i16, args: &str) {
+        let u = &self.users[ui as usize];
+        if !u.cliente_nuevo || u.cliente_nuevo_version < VERSION_BATTLE_PARTIDAS {
+            let m = "Para jugar arenas y batallas por equipos cerrá el juego y volvé a abrirlo: se actualiza solo.";
+            self.write_console_msg(1, ui, m, font::INFO);
+            return;
+        }
+        let que = args.trim().to_uppercase();
+        let modo = Modo::TODOS.into_iter().find(|m| m.clave() == que);
+        match (que.as_str(), modo) {
+            ("", _) => return self.battle_mandar_cola(ui, true),
+            ("VER", _) => return self.battle_mandar_cola(ui, false),
+            ("SALIR", _) => {
+                if !self.battle_salir_de_cola(ui, "salió de la cola") {
+                    self.write_console_msg(1, ui, "No estás en ninguna cola.", font::INFO);
+                }
+            }
+            (_, Some(m)) => {
+                if let Err(porque) = self.battle_anotar(ui, m) {
+                    self.write_console_msg(1, ui, &porque, font::INFO);
+                }
+            }
+            _ => self.write_console_msg(1, ui, "Va así: /COLA 1V1, /COLA 2V2, /COLA EQUIPOS o /COLA SALIR.", font::INFO),
+        }
+        self.battle_mandar_cola(ui, false);
+    }
+
+    /// Por qué `ui` no puede anotarse en `m` (`None`: puede). Va detrás de su nombre o de "No podés".
+    fn battle_rechazo_cola(&mut self, ui: i16, m: Modo) -> Option<String> {
+        let datos = self.battle.as_ref()?.datos.clone();
+        let (ahora, hoy) = (self.get_tick_count(), self.battle_dia());
+        let en_partida = self.battle_partida_de(ui).is_some();
+        let gm = self.es_gm(ui);
+        let u = &self.users[ui as usize];
+        let version = u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_BATTLE_PARTIDAS;
+        let (preso, saliendo, mapa) = (u.counters.pena > 0, u.counters.saliendo, u.pos.map);
+        let j = self.battle_jugador(ui)?;
+        let falta = j.pena_cola.map_or(0, |t| t.wrapping_sub(ahora) as i32).max(0) as u32;
+        let r = if en_partida {
+            "ya hay una partida en juego".to_string()
+        } else if gm {
+            "los GMs no juegan partidas".to_string()
+        } else if !version {
+            "falta actualizar el juego: hay que cerrarlo y volver a abrirlo".to_string()
+        } else if falta > 0 {
+            format!("por abandonar una partida hay que esperar {}", duracion(falta.div_ceil(1000)))
+        } else if m.con_elo() && j.vetado >= hoy {
+            let dias = j.vetado - hoy + 1;
+            format!("un GM no deja jugar arenas por {dias} {}", if dias == 1 { "día" } else { "días" })
+        } else if m.con_elo() && j.congelado {
+            "un GM congeló el personaje".to_string()
+        } else if preso || saliendo || (mapa != datos.base_mapa && datos.arena(mapa).is_none()) {
+            "hay que estar en la base o en el Coliseo".to_string()
+        } else {
+            return None;
+        };
+        Some(r)
+    }
+
+    /// Anota a `ui`, y a su grupo si entra entero en un lado.
+    fn battle_anotar(&mut self, ui: i16, m: Modo) -> Result<(), String> {
+        let Some(b) = &self.battle else { return Ok(()) };
+        let datos = b.datos.clone();
+        let mut quienes = vec![ui];
+        let grupo: Vec<String> = self.miembros_party_de(ui).into_iter().map(|x| x.nombre).collect();
+        let mut nota = String::new();
+        if m != Modo::Uno && !grupo.is_empty() {
+            let tope = maximo_grupo(&datos, m);
+            if grupo.len() < tope {
+                quienes.extend(grupo.iter().map(|n| self.usuario_conectado(n)).filter(|i| *i > 0));
+            } else {
+                nota = format!(" Vas sin tu grupo: juntos entran hasta {tope}.");
+            }
+        }
+        for &i in &quienes {
+            if let Some(porque) = self.battle_rechazo_cola(i, m) {
+                let n = &self.users[i as usize].name;
+                return Err(if i == ui { format!("No podés anotarte: {porque}.") } else { format!("{n} no puede anotarse: {porque}.") });
+            }
+        }
+        let claves: Vec<String> = quienes.iter().map(|i| self.users[*i as usize].name.to_uppercase()).collect();
+        if self.battle.as_ref().is_some_and(|b| b.colas.anotados.iter().any(|e| e.modo == m && e.quienes == claves)) {
+            return Err("Ya estás en esa cola.".into());
+        }
+        for &i in &quienes {
+            self.battle_salir_de_cola(i, "se anotó en otra cola");
+        }
+        let desde = self.get_tick_count();
+        let Some(b) = &mut self.battle else { return Ok(()) };
+        b.colas.anotados.push(EnCola { modo: m, quienes: claves, desde });
+        let (hay, hacen_falta) = (b.colas.jugadores(m), minimo(&datos, m));
+        let falta = hacen_falta.saturating_sub(hay);
+        let cuantos = match falta {
+            0 => String::new(),
+            1 => " Falta un jugador.".to_string(),
+            n => format!(" Faltan {n} jugadores."),
+        };
+        let yo = self.users[ui as usize].name.clone();
+        for &i in &quienes {
+            if let Some(j) = self.battle_jugador(i) {
+                j.actuo = Some(desde);
+            }
+            let quien = if i == ui { "Estás".to_string() } else { format!("{yo} te anotó: estás") };
+            let t = format!("{quien} en la cola de {}.{cuantos}{nota} Mientras tanto podés pelear en el Coliseo.", m.nombre());
+            self.write_console_msg(1, i, &t, font::GUILD);
+            if i != ui {
+                self.battle_mandar_cola(i, false);
+            }
+        }
+        Ok(())
+    }
+
+    /// Lo saca de la cola, con los que se habían anotado con él. `false`: no estaba.
+    pub(super) fn battle_salir_de_cola(&mut self, ui: i16, que: &str) -> bool {
+        let nombre = self.users[ui as usize].name.clone();
+        self.battle_sacar_de_cola(&nombre, que)
+    }
+
+    fn battle_sacar_de_cola(&mut self, nombre: &str, que: &str) -> bool {
+        let clave = nombre.to_uppercase();
+        let Some(b) = &mut self.battle else { return false };
+        let Some(i) = b.colas.anotados.iter().position(|e| e.quienes.contains(&clave)) else { return false };
+        let e = b.colas.anotados.remove(i);
+        for n in &e.quienes {
+            let i = self.usuario_conectado(n);
+            if i > 0 {
+                let t = if *n == clave {
+                    format!("Saliste de la cola de {}.", e.modo.nombre())
+                } else {
+                    format!("{nombre} {que}: tu grupo ya no espera la {}.", e.modo.nombre())
+                };
+                self.write_console_msg(1, i, &t, font::INFO);
+                self.battle_mandar_cola(i, false);
+            }
+        }
+        true
+    }
+
+    /// Se desconecta: pierde la partida que esté jugando y sale de la cola.
+    pub(crate) fn battle_al_salir(&mut self, ui: i16) {
+        if !self.en_battle() || !self.users[ui as usize].flags.user_logged {
+            return;
+        }
+        if let Err(e) = self.battle_dejar_partida(ui, Salida::Desconexion) {
+            tracing::error!("battle_al_salir: {e}");
+        }
+        self.battle_salir_de_cola(ui, "se desconectó");
+    }
+
+    /// La ventana de colas.
+    pub(super) fn battle_mandar_cola(&mut self, ui: i16, abrir: bool) {
+        let (ahora, hoy) = (self.get_tick_count(), self.battle_fechas());
+        let clave = self.users[ui as usize].name.to_uppercase();
+        let jugando = self.battle_partida_de(ui);
+        let Some(b) = &self.battle else { return };
+        let j = b.jugadores.get(&clave);
+        let seg = |ms: u32| (ms / 1000).min(i16::MAX as u32) as i16;
+        let espera = b.colas.anotados.iter().find(|e| e.quienes.contains(&clave));
+        let falta = j.and_then(|j| j.pena_cola).map_or(0, |t| t.wrapping_sub(ahora) as i32).max(0) as u32;
+        let (estado, modo, segundos) = if let Some(p) = jugando.and_then(|id| b.partida(id)) {
+            (estado_cola::JUGANDO, p.modo as u8, 0)
+        } else if let Some(e) = espera {
+            (estado_cola::ESPERANDO, e.modo as u8, seg(ahora.wrapping_sub(e.desde)))
+        } else if falta > 0 {
+            (estado_cola::PENADO, 0, seg(falta).max(1))
+        } else {
+            (estado_cola::LIBRE, 0, 0)
+        };
+        let modos = Modo::TODOS
+            .map(|m| {
+                let n = |d: Dato| {
+                    let t = j.and_then(|j| j.registro.de(ao_protocol::battle::Periodo::Temporada, hoy));
+                    t.map_or(0, |t| t[d]).min(i16::MAX as i64) as i16
+                };
+                InfoCola {
+                    en_cola: b.colas.jugadores(m).min(255) as u8,
+                    partidas: b.partidas.iter().filter(|p| p.modo == m).count().min(255) as u8,
+                    minimo: minimo(&b.datos, m) as u8,
+                    elo: if m.con_elo() { self.battle_elo(&clave, m) as i16 } else { 0 },
+                    ganadas: n(Dato::ganadas(m)),
+                    perdidas: n(Dato::perdidas(m)),
+                }
+            })
+            .to_vec();
+        self.battle_extra(ui, &PaqueteExtra::BattleCola { abrir, estado, modo, segundos, modos });
+    }
+
+    /// Elo de la temporada; el que todavía no jugó tiene el inicial.
+    pub(super) fn battle_elo(&self, nombre: &str, m: Modo) -> i32 {
+        let Some(b) = &self.battle else { return 0 };
+        let e = b.jugadores.get(&nombre.to_uppercase()).map_or(0, |j| j.registro.elo(self.battle_fechas(), m));
+        if e > 0 {
+            e
+        } else {
+            b.datos.salas.elo_inicial
+        }
+    }
+
+    /// Partidas de hoy entre los de un grupo y los del otro: las de los que menos se cruzaron.
+    /// `None` si alguno es de la misma cuenta o conexión que uno del otro.
+    fn battle_veces(&self, m: Modo, a: &[String], b: &[String]) -> Option<i32> {
+        let hoy = self.battle_dia();
+        let mut menos = i32::MAX;
+        for x in a {
+            for y in b {
+                if self.battle_mismo_origen(self.usuario_conectado(x), self.usuario_conectado(y)) {
+                    return None;
+                }
+                let j = self.battle.as_ref()?.jugadores.get(x);
+                menos = menos.min(j.map_or(0, |j| j.veces_contra(y, m, hoy)));
+            }
+        }
+        Some(menos)
+    }
+
+    /// Cada segundo: saca a los que ya no pueden jugar y arranca las partidas que se arman.
+    pub(super) fn battle_colas_segundo(&mut self) -> VbResult<()> {
+        let Some(b) = &self.battle else { return Ok(()) };
+        if b.colas.anotados.is_empty() {
+            return Ok(());
+        }
+        let datos = b.datos.clone();
+        let ahora = self.get_tick_count();
+        let quieto = datos.colas.ausente_min.max(0) as u32 * 60_000;
+        for (m, n) in b.colas.anotados.iter().flat_map(|e| e.quienes.iter().map(|n| (e.modo, n.clone()))).collect::<Vec<_>>() {
+            let ui = self.usuario_conectado(&n);
+            if ui <= 0 {
+                self.battle_sacar_de_cola(&n, "se desconectó");
+                continue;
+            }
+            let nombre = self.users[ui as usize].name.clone();
+            let dormido = quieto > 0
+                && self.battle_jugador(ui).and_then(|j| j.actuo).is_some_and(|t| ahora.wrapping_sub(t) >= quieto);
+            if dormido {
+                self.write_console_msg(1, ui, "Estuviste un rato sin hacer nada.", font::INFO);
+                self.battle_sacar_de_cola(&nombre, "está ausente");
+            } else if let Some(porque) = self.battle_rechazo_cola(ui, m) {
+                self.write_console_msg(1, ui, &format!("No podés seguir en la cola: {porque}."), font::INFO);
+                self.battle_sacar_de_cola(&nombre, "ya no puede jugar");
+            }
+        }
+        for m in [Modo::Uno, Modo::Dos] {
+            while let Some(sala) = self.battle_sala_libre(m) {
+                let (listos, grupos) = self.battle_listos(m);
+                let c = cruzar(&datos.salas, m as usize + 1, &grupos, &|a, b| self.battle_veces(m, &listos[a], &listos[b]));
+                let Some(c) = c else { break };
+                let lados = c.lados.map(|l| l.iter().flat_map(|i| listos[*i].clone()).collect());
+                self.battle_empezar(m, sala, lados, c.media, c.cuenta)?;
+            }
+        }
+        // Equipos: con el mínimo alcanza, pero se espera un poco por si llegan más.
+        let (listos, grupos) = self.battle_listos(Modo::Equipos);
+        let hay: usize = listos.iter().map(Vec::len).sum();
+        let t = &datos.equipos;
+        let Some(b) = &mut self.battle else { return Ok(()) };
+        if hay < t.minimo as usize {
+            b.colas.alcanzan = None;
+            return Ok(());
+        }
+        let desde = *b.colas.alcanzan.get_or_insert(ahora);
+        if hay < t.maximo as usize && ahora.wrapping_sub(desde) < t.espera_seg.max(0) as u32 * 1000 {
+            return Ok(());
+        }
+        if let (Some(sala), Some(e)) = (self.battle_sala_libre(Modo::Equipos), armar_equipos(t, &grupos)) {
+            let lados = e.map(|l| l.iter().flat_map(|i| listos[*i].clone()).collect());
+            self.battle_empezar(Modo::Equipos, sala, lados, false, true)?;
+            if let Some(b) = &mut self.battle {
+                b.colas.alcanzan = None;
+            }
+        }
+        Ok(())
+    }
+
+    /// Los anotados en `m` que pueden jugar ya: todos los del grupo vivos y sin pelear.
+    fn battle_listos(&self, m: Modo) -> (Vec<Vec<String>>, Vec<Grupo>) {
+        let ahora = self.get_tick_count();
+        let anotados = self.battle.iter().flat_map(|b| &b.colas.anotados);
+        anotados
+            .filter(|e| e.modo == m)
+            .filter(|e| {
+                e.quienes.iter().all(|n| {
+                    let ui = self.usuario_conectado(n);
+                    ui > 0 && self.users[ui as usize].flags.muerto == 0 && self.espera_combate_runa(ui) == 0
+                })
+            })
+            .map(|e| {
+                let candidato = |n: &String| {
+                    let ui = self.usuario_conectado(n);
+                    Candidato { elo: self.battle_elo(n, m), pe: self.battle_poder(ui), clase: self.users[ui as usize].clase }
+                };
+                let espera = (ahora.wrapping_sub(e.desde) / 1000).min(i32::MAX as u32) as i32;
+                (e.quienes.clone(), Grupo { jugadores: e.quienes.iter().map(candidato).collect(), espera })
+            })
+            .unzip()
+    }
+
+    /// Una sala sin partida, al azar.
+    fn battle_sala_libre(&mut self, m: Modo) -> Option<usize> {
+        let b = self.battle.as_ref()?;
+        let ocupada = |i: &usize| b.partidas.iter().any(|p| p.modo == m && p.sala == *i);
+        let libres: Vec<usize> = (0..b.datos.lugares(m).len()).filter(|i| !ocupada(i)).collect();
+        if libres.is_empty() {
+            return None;
+        }
+        Some(libres[self.rng.random_number(1, libres.len() as i32) as usize - 1])
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn duraciones() {
+        let v: Vec<String> = [1, 40, 60, 61, 900].iter().map(|s| duracion(*s)).collect();
+        assert_eq!(v, ["1 segundo", "40 segundos", "1 minuto", "2 minutos", "15 minutos"]);
+    }
+}

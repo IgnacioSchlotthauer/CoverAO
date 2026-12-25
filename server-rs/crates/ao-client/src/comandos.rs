@@ -775,6 +775,8 @@ impl App {
                     self.v.ranking = None;
                     self.comando_extra(format!("RANKING {a}"));
                 }
+                // C-228: sin nada abre la ventana de colas.
+                "COLA" if self.battle.activo && !hay => self.abrir_cola(),
                 // C-223: los del battle, sólo conectado al battle.
                 c if self.battle.activo && crate::battle::COMANDOS.contains(&c) => {
                     self.comando_extra(format!("{c} {a}").trim().to_string())
@@ -959,6 +961,7 @@ impl App {
             "FAMILIAR" => self.abrir_familiar(),
             "GUIA" => self.abrir_guia(),
             "RANKING" => crate::ranking::demo(self, "0"),
+            "COLA" => crate::partidas::demo_cola(self, "0"),
             "MAPA" => self.v.mapa = true,
             "MAPALOCAL" => self.v.mapa_local = true,
             "MACRO" => self.abrir_macro(0),

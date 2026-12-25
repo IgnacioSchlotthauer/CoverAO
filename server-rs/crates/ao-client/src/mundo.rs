@@ -169,6 +169,8 @@ pub struct Mundo {
     /// Los otros miembros de la party y dónde están (`PosicionesParty`, sólo servidor nuevo):
     /// se dibujan en el minimapa y en el mapa del mundo.
     pub party: Vec<ao_protocol::MiembroParty>,
+    /// C-228: en una partida del battle, el color del nombre de cada uno (en mayúsculas).
+    pub colores_nombre: std::collections::HashMap<String, Color>,
     /// Dónde se dibujó el propio personaje en este cuadro (x, y, cuadro del cuerpo, paso de
     /// arma y escudo), para volver a dibujarlo semitransparente si lo tapa un árbol o un techo.
     silueta: Option<(f32, f32, usize, usize)>,
@@ -391,6 +393,7 @@ impl Mundo {
             party: Vec::new(),
             alfa_techo: 255.0,
             por_adelantar: Vec::new(),
+            colores_nombre: Default::default(),
             silueta: None,
             capa3_dib: Vec::new(),
             techos_dib: Vec::new(),
@@ -1192,6 +1195,11 @@ impl Mundo {
                 .unwrap_or(Color::from_rgba(255, 255, 255, 255));
             if p.insignia.1 >= 2 {
                 col = brillo_nombre(col, get_time());
+            }
+            // C-228: aliados y rivales de una partida del battle.
+            if !self.colores_nombre.is_empty() {
+                let solo = p.nombre.split('<').next().unwrap_or("").trim_end();
+                col = self.colores_nombre.get(&solo.to_uppercase()).copied().unwrap_or(col);
             }
             let (n1, n2) = match p.nombre.find('<') {
                 Some(i) => (

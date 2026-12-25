@@ -8,7 +8,7 @@
 
 use ao_data::consts::LISTA_CLASES;
 use ao_game::battle::ranking::{interpretar, nombre_clase, nombre_raza, Foto};
-use ao_protocol::battle::{centesimas, miles, FilaRanking, Periodo, Tabla};
+use ao_protocol::battle::{centesimas, FilaRanking, Periodo, Tabla};
 use serde::Serialize;
 use std::collections::HashMap;
 use std::net::IpAddr;
@@ -66,6 +66,8 @@ struct Json {
     clase: Option<&'static str>,
     /// Muertes que hacen falta para entrar (sólo en la de K/D).
     minimo_muertes: Option<i32>,
+    /// Partidas de la temporada que hacen falta para entrar (sólo en las de Elo).
+    minimo_partidas: Option<i32>,
     filas: Vec<Fila>,
 }
 
@@ -77,10 +79,16 @@ struct Fila {
     raza: &'static str,
     poder_equipo: f64,
     valor: f64,
-    muertes: i32,
-    recibidas: i32,
-    asistencias: i32,
-    kd: f64,
+    #[serde(flatten)]
+    numeros: Cifras,
+}
+
+/// Lo que acompaña a cada uno, según de qué sea la tabla.
+#[derive(Debug, Serialize)]
+#[serde(untagged)]
+enum Cifras {
+    Muertes { muertes: i32, recibidas: i32, asistencias: i32, kd: f64 },
+    Partidas { ganadas: i32, perdidas: i32, jugadas: i32 },
 }
 
 impl Pagina {
@@ -135,7 +143,7 @@ impl Pagina {
         let k = interpretar(pedido);
         let p = self.publicada.lock().ok().and_then(|g| g.clone());
         match p {
-            Some(p) => (k, p.foto.temporada, p.foto.minimo_kd, p.generado_unix, p.tabla(k)),
+            Some(p) => (k, p.foto.temporada, p.foto.minimos.de(k.0), p.generado_unix, p.tabla(k)),
             None => (k, 0, 0, 0, Arc::default()),
         }
     }
@@ -151,10 +159,16 @@ impl Pagina {
                 raza: nombre_raza(f.raza),
                 poder_equipo: f.pe as f64 / 100.0,
                 valor: if t == Tabla::Kd { f.valor as f64 / 100.0 } else { f.valor as f64 },
-                muertes: f.muertes,
-                recibidas: f.recibidas,
-                asistencias: f.asistencias,
-                kd: f.kd() as f64 / 100.0,
+                numeros: if t.de_partidas() {
+                    Cifras::Partidas { ganadas: f.muertes, perdidas: f.recibidas, jugadas: f.asistencias }
+                } else {
+                    Cifras::Muertes {
+                        muertes: f.muertes,
+                        recibidas: f.recibidas,
+                        asistencias: f.asistencias,
+                        kd: f.kd() as f64 / 100.0,
+                    }
+                },
             })
             .collect();
         let j = Json {
@@ -165,6 +179,7 @@ impl Pagina {
             periodo: p.clave().to_lowercase(),
             clase: (clase != 0).then(|| nombre_clase(clase)),
             minimo_muertes: (t == Tabla::Kd).then_some(minimo),
+            minimo_partidas: t.modo_elo().is_some().then_some(minimo),
             filas,
         };
         serde_json::to_vec(&j).unwrap_or_else(|_| b"{}".to_vec())
@@ -202,31 +217,32 @@ impl Pagina {
         } else {
             String::new()
         };
+        let columnas = t.columnas();
+        // La que ordena va resaltada; las asistencias y las jugadas se esconden en pantallas angostas.
+        let clase_css = |c: &str| match c {
+            c if c == t.columna() => "n v",
+            "Asist." | "Jugó" => "n o",
+            _ => "n",
+        };
         let mut cuerpo = String::new();
         for f in filas.iter() {
             let medalla = if f.puesto <= 3 { format!(" class=\"p{}\"", f.puesto) } else { String::new() };
             cuerpo.push_str(&format!(
-                "<tr{medalla}><td class=\"n\">{}</td><th scope=\"row\">{}</th><td>{}</td><td class=\"o\">{}</td><td class=\"n o\">{}</td><td class=\"n v\">{}</td>{}<td class=\"n\">{}</td><td class=\"n o\">{}</td>{}</tr>\n",
+                "<tr{medalla}><td class=\"n\">{}</td><th scope=\"row\">{}</th><td>{}</td><td class=\"o\">{}</td><td class=\"n o\">{}</td>{}</tr>\n",
                 f.puesto,
                 escapar(&f.nombre),
                 nombre_clase(f.clase),
                 nombre_raza(f.raza),
                 centesimas(f.pe as i32),
-                t.texto_valor(f.valor),
-                if t == Tabla::Muertes { String::new() } else { format!("<td class=\"n\">{}</td>", miles(f.muertes)) },
-                miles(f.recibidas),
-                miles(f.asistencias),
-                if t == Tabla::Kd { String::new() } else { format!("<td class=\"n\">{}</td>", centesimas(f.kd())) },
+                columnas.iter().map(|c| format!("<td class=\"{}\">{}</td>", clase_css(c), t.celda(f, c))).collect::<String>(),
             ));
         }
         let tabla = if filas.is_empty() {
             "<p class=\"vacia\">Todavía no hay nadie en esta tabla.</p>".to_string()
         } else {
             format!(
-                "<div class=\"caja\"><table><thead><tr><th class=\"n\">#</th><th>Personaje</th><th>Clase</th><th class=\"o\">Raza</th><th class=\"n o\" title=\"Poder de equipo: de 0 (de tienda) a 4 (Sacro IV completo)\">Equipo</th><th class=\"n\">{}</th>{}<th class=\"n\">Murió</th><th class=\"n o\">Asist.</th>{}</tr></thead>\n<tbody>\n{cuerpo}</tbody></table></div>",
-                t.columna(),
-                if t == Tabla::Muertes { "" } else { "<th class=\"n\">Mató</th>" },
-                if t == Tabla::Kd { "" } else { "<th class=\"n\">K/D</th>" },
+                "<div class=\"caja\"><table><thead><tr><th class=\"n\">#</th><th>Personaje</th><th>Clase</th><th class=\"o\">Raza</th><th class=\"n o\" title=\"Poder de equipo: de 0 (de tienda) a 4 (Sacro IV completo)\">Equipo</th>{}</tr></thead>\n<tbody>\n{cuerpo}</tbody></table></div>",
+                columnas.iter().map(|c| format!("<th class=\"{}\">{c}</th>", clase_css(c).replace(" v", ""))).collect::<String>(),
             )
         };
         let hora = chrono::DateTime::from_timestamp(generado, 0)
@@ -235,6 +251,7 @@ impl Pagina {
             .unwrap_or_else(|| "recién arranca".into());
         let nota = match t {
             Tabla::Kd => format!(" Para entrar hacen falta {minimo} muertes en el período."),
+            Tabla::Elo1 | Tabla::Elo2 => format!(" Para entrar hacen falta {minimo} partidas en la temporada."),
             Tabla::Curacion => " Cuenta la vida que se les cura a otros en la pelea.".to_string(),
             _ => String::new(),
         };

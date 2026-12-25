@@ -13,7 +13,8 @@ después de agregar o cambiar equipo. Bloques:
 - KIT: equipo inicial de cada clase, altos y bajos: lo mejor de la tienda del mundo hasta el
   nivel 40 en cada lugar (PLAN-BATTLEMAP 2.2).
 - HECHIZOS: los que aprende cada clase al crearse, en el orden del libro. El libro tiene 35
-  lugares y algunas clases pueden aprender más de 60: quedan afuera las invocaciones, los
+  lugares y algunas clases pueden aprender más de 60: quedan afuera las invocaciones (menos la de
+  `DE_EQUIPOS`), los
   viajes, materializar, los escalones viejos de la escalera de caza y, si hace falta, las
   metamorfosis, resucitar y los de daño más flojos.
 - PRECIOS: monedas de batalla de cada pieza fabricada de nivel 30 o más (4.5):
@@ -31,6 +32,9 @@ import guia_datos as G
 RUTA = os.path.join(G.ED, 'Dat', 'Battle.dat')
 COMBATE = [2, 1, 6, 7, 18, 4, 5, 3, 9, 8, 10, 17]
 MAX_HECHIZOS = 35      # MAXUSERHECHIZOS
+# Para las batallas por equipos (D-510): resucitar y una criatura por clase, aunque haya que dejar
+# afuera algún hechizo de daño flojo.
+DE_EQUIPOS = {1: [54, 28], 2: [26], 6: [11, 80], 7: [11, 27], 18: [11, 96]}
 MAX_TIENDA = 50        # MAX_NPC_INVENTORY_SLOTS (D-441)
 PRECIO_BASE, NIVEL_BASE, DUPLICA, REDONDEO = 300, 30, 6.2, 50
 
@@ -74,6 +78,8 @@ def _quita_en_cadena(h, vistos=()):
 def _tipo(h):
     """Orden en el libro: control, movilidad, curas, daño, mejoras, el resto."""
     hz = G.hz
+    if hz(h, 'INVOCA'):
+        return 6
     if hz(h, 'PARALIZA') or hz(h, 'INMOVILIZA') or hz(h, 'REMOVERPARALISIS'):
         return 0
     if hz(h, 'INVISIBILIDAD') or 'invisib' in G.HZ[h].get('NOMBRE', '').lower():
@@ -92,14 +98,16 @@ def _tipo(h):
 def _afuera(h):
     n = G._sin_tildes(G.HZ[h].get('NOMBRE', ''))
     return bool(G.hz(h, 'INVOCA') or 'INVOCAR' in n or 'MATERIALIZAR' in n or 'PORTAL' in n
-                or 'LLAMADO' in n or 'IMPLORAR' in n or 'MOSQUITOS' in n or 'MASCOTA' in n)
+                or 'deshabilitado' in G.HZ[h].get('DESC', '').lower() or 'LLAMADO' in n or 'IMPLORAR' in n or 'MOSQUITOS' in n or 'MASCOTA' in n)
 
 
 def hechizos(c):
     if G.mana(c, 60) <= 0:
         return []
     todos = {h for i, h in G.PERGAMINOS.items()
-             if G.clase_puede(i, c) and G.en_tienda(i) and h in G.HZ and not _afuera(h)}
+             if G.clase_puede(i, c) and G.en_tienda(i) and h in G.HZ
+             and (h in DE_EQUIPOS.get(c, []) or not _afuera(h))}
+    assert set(DE_EQUIPOS.get(c, [])) <= todos, f'clase {c}: un hechizo de equipos que no puede aprender'
     viejos = set()
     for h in todos:
         viejos |= _quita_en_cadena(h)
@@ -107,8 +115,9 @@ def hechizos(c):
     fuerza = lambda h: G.hz(h, 'MAXHP') if G.hz(h, 'SUBEHP') else 0
     orden = sorted(todos, key=lambda h: (_tipo(h), -fuerza(h), h))
     while len(orden) > MAX_HECHIZOS:
-        sobra = ([h for h in orden if 'METAMORFOSIS' in G._sin_tildes(G.HZ[h]['NOMBRE'])]
-                 or [h for h in orden if _tipo(h) == 6] or [h for h in orden if _tipo(h) == 3])
+        libres = [h for h in orden if h not in DE_EQUIPOS.get(c, [])]
+        sobra = ([h for h in libres if 'METAMORFOSIS' in G._sin_tildes(G.HZ[h]['NOMBRE'])]
+                 or [h for h in libres if _tipo(h) == 6] or [h for h in libres if _tipo(h) == 3])
         orden.remove(sobra[-1])
     return orden
 
@@ -227,11 +236,38 @@ def paginas(b):
         ('Matar a alguien que está quieto o que no peleó', 'nada'),
         ('Matarse por turnos entre dos, o entre personajes de la misma cuenta o conexión', 'nada'),
     ]
+    c, e = (lambda k: n('COLAS', k)), (lambda k: n('EQUIPOS', k))
+    r = lambda k: n('ARENAS', k)
+    partidas = [
+        ('Arenas de 1 contra 1 y de 2 contra 2', [
+            'Con el botón Partidas, /COLA o el Maestro de Arenas de la base te anotás y seguís con lo tuyo. Cuando hay '
+            'rivales parejos vas directo a la arena.',
+            f"Gana el que se lleva {r('RondasParaGanar')} rondas. En cada una arrancan enteros, después de "
+            f"{c('CuentaSeg')} segundos de cuenta. Si pasan {r('RondaSeg') // 60} minutos, la ronda es del que tiene más vida.",
+            'Al 2 contra 2 podés ir con tu grupo de dos, o solo y te toca un compañero.',
+            f"El Elo mide qué tan bien jugás las arenas: empieza en {_miles(r('EloInicial'))} cada temporada, sube al ganar y "
+            f"baja al perder. Con {r('MinimoRanking')} partidas entrás en el ranking.",
+            f"Ganar da {r('Ganar')} monedas y perder, {r('Perder')}. Contra el mismo rival cuentan {r('MismoRivalDia')} partidas "
+            'por día.']),
+        ('Batallas por equipos', [
+            f"De {e('Minimo') // 2} contra {e('Minimo') // 2} a {e('Maximo') // 2} contra {e('Maximo') // 2}. Gana el equipo que "
+            f"llega a {e('Meta')} muertes, o el que tiene más a los {e('DuracionSeg') // 60} minutos.",
+            f"Al morir volvés a los {e('FantasmaSeg')} segundos en la base de tu equipo, o antes si un compañero te resucita. "
+            'Es el único lugar del Battle donde se puede resucitar e invocar criaturas.',
+            f"Las muertes pagan como en el Coliseo. Además, ganar da {e('Ganar')} monedas, empatar {e('Empatar')} y perder "
+            f"{e('Perder')}, si estuviste al menos la mitad del tiempo.",
+            f"El que abandona no puede anotarse en ninguna cola por {c('PenaMin')} minutos."]),
+        ('En las dos', [
+            f"La primera victoria del día en cada modo da {c('PrimeraVictoria')} monedas más.",
+            'Tus compañeros tienen el nombre en verde y los rivales en rojo. Con Tab ves el marcador completo.',
+            '/ABANDONAR te saca de la partida, y la perdés.']),
+    ]
     ayuda = [v.lstrip('* ') for k, v in b['AYUDA'].items()]
     return [
         {'titulo': 'Cómo se juega', 'secciones': [
             {'titulo': 'Pelear', 'lineas': [[x] for x in pelear]},
             {'titulo': 'Comandos y servicios', 'lineas': [[x] for x in ayuda if not x.startswith('/GUIA')]}]},
+        {'titulo': 'Partidas', 'secciones': [{'titulo': t, 'lineas': [[x] for x in v]} for t, v in partidas]},
         {'titulo': 'Monedas', 'secciones': [
             {'titulo': 'Cuánto se gana', 'lineas': [list(x) for x in ganar]},
             {'titulo': 'Cuándo se cobra menos', 'lineas': [list(x) for x in menos]},

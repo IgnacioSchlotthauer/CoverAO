@@ -11,6 +11,7 @@ use crate::misc::MotdLine;
 use crate::objs::ObjDb;
 use crate::paths::DataPaths;
 use crate::world::GameData;
+use ao_protocol::battle::Modo;
 use std::collections::BTreeMap;
 use vb6compat::encoding::decode_text_file;
 use vb6compat::ini::IniReader;
@@ -28,6 +29,8 @@ pub enum TipoNpcBattle {
     GuiaNovatos,
     /// Muestra el ranking (D-492).
     Cronista,
+    /// Abre las colas (D-510).
+    MaestroArenas,
 }
 
 /// Un mapa de pelea siempre abierto.
@@ -41,6 +44,83 @@ pub struct Arena {
     pub puntos: Vec<(i16, i16)>,
     /// Poder de equipo máximo para estar ahí, en centésimas.
     pub poder_maximo: Option<i32>,
+}
+
+/// Dónde se juega una partida de un modo con cola (D-510): los puntos de aparición de cada equipo.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Lugar {
+    pub mapa: i16,
+    pub nombre: String,
+    pub puntos: [Vec<(i16, i16)>; 2],
+}
+
+/// `[ARENAS]`: la cola, las rondas y el Elo de las arenas 1 contra 1 y 2 contra 2 (D-510).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TablaArenas {
+    pub elo_inicial: i32,
+    /// Cuánto puede mover una partida, y cuánto en las primeras `partidas_nuevo`.
+    pub k: i32,
+    pub k_nuevo: i32,
+    pub partidas_nuevo: i32,
+    /// Diferencia de Elo que acepta la cola: `rango`, más `rango_paso` cada `rango_cada_seg` de
+    /// espera, hasta `rango_max`. Pasados `cualquiera_seg`, con cualquiera (y mueve la mitad).
+    pub rango: i32,
+    pub rango_paso: i32,
+    pub rango_cada_seg: i32,
+    pub rango_max: i32,
+    pub cualquiera_seg: i32,
+    /// Con más diferencia de poder de equipo que esta (centésimas) hay que esperar `poder_seg`.
+    pub poder_cerca: i32,
+    pub poder_seg: i32,
+    /// Partidas por día contra el mismo rival que cuentan para el Elo y las monedas.
+    pub mismo_rival_dia: i32,
+    pub rondas_para_ganar: i32,
+    /// Contando las que terminan empatadas.
+    pub max_rondas: i32,
+    pub ronda_seg: i32,
+    /// Lo que tiene que durar una partida para pagar.
+    pub minimo_seg: i32,
+    pub ganar: i32,
+    pub perder: i32,
+    /// Partidas para entrar en el ranking.
+    pub minimo_ranking: i32,
+    /// Las salas de 1 contra 1 y de 2 contra 2.
+    pub salas: [Vec<Lugar>; 2],
+}
+
+/// `[EQUIPOS]`: las batallas de 4 contra 4 a 8 contra 8 (D-510).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TablaEquipos {
+    /// Jugadores en total para que empiece y los que entran.
+    pub minimo: i32,
+    pub maximo: i32,
+    /// Con el mínimo ya anotado se espera esto por si llegan más.
+    pub espera_seg: i32,
+    /// Muertes con las que se gana, y cuánto dura como mucho.
+    pub meta: i32,
+    pub duracion_seg: i32,
+    pub fantasma_seg: i32,
+    pub ganar: i32,
+    pub empatar: i32,
+    pub perder: i32,
+    /// % de la partida que hay que estar para cobrar.
+    pub presencia_pct: i32,
+    pub minimo_seg: i32,
+    pub lugares: Vec<Lugar>,
+}
+
+/// `[COLAS]`: lo que es igual para los tres modos (D-510).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TablaColas {
+    /// Cuenta regresiva de cada ronda y cuánto se ve el resultado antes de volver a la base.
+    pub cuenta_seg: i32,
+    pub fin_seg: i32,
+    /// Minutos sin poder anotarse para el que abandona una batalla por equipos.
+    pub pena_min: i32,
+    /// Minutos sin hacer nada en la cola antes de sacarlo.
+    pub ausente_min: i32,
+    /// La primera victoria del día en cada modo.
+    pub primera_victoria: i32,
 }
 
 /// `[MONEDAS]`: cuánto paga cada muerte (PLAN-BATTLEMAP 4.2).
@@ -117,6 +197,9 @@ pub struct BattleDat {
     pub coliseo: Arena,
     /// El Coliseo de los que recién empiezan (D-494).
     pub novatos: Arena,
+    pub colas: TablaColas,
+    pub salas: TablaArenas,
+    pub equipos: TablaEquipos,
     pub proteccion_seg: i32,
     pub fantasma_seg: i32,
     pub monedas: TablaMonedas,
@@ -219,6 +302,95 @@ fn numeros<T: std::str::FromStr>(t: &str) -> Option<Vec<T>> {
     t.split(',').map(|p| p.trim().parse().ok()).collect()
 }
 
+/// "17-22,17-45": puntos de un mapa.
+fn puntos(l: &Lector, s: &str, k: &str) -> Result<Vec<(i16, i16)>, String> {
+    let malo = || format!("[{s}] {k}: se espera x-y,x-y,...");
+    let v: Option<Vec<(i16, i16)>> = l
+        .txt(s, k)?
+        .split(',')
+        .map(|p| {
+            let (x, y) = p.split_once('-')?;
+            Some((x.trim().parse().ok()?, y.trim().parse().ok()?))
+        })
+        .collect();
+    v.filter(|v| !v.is_empty()).ok_or_else(malo)
+}
+
+fn leer_arenas(l: &Lector) -> Result<TablaArenas, String> {
+    let n = |k: &str| l.num::<i32>("ARENAS", k);
+    // Las salas de un mapa son todas iguales: el centro de cada una y a qué distancia, a cada lado,
+    // aparecen los rivales.
+    let lados: i16 = l.num("ARENAS", "Distancia")?;
+    let salas = |modo: &str, alto: &[i16]| -> Result<Vec<Lugar>, String> {
+        let mapa: i16 = l.num("ARENAS", &format!("Mapa{modo}"))?;
+        let nombre = l.txt("ARENAS", &format!("Nombre{modo}"))?;
+        let centros = puntos(l, "ARENAS", &format!("Centros{modo}"))?;
+        let lugar = |(i, (x, y)): (usize, (i16, i16))| Lugar {
+            mapa,
+            nombre: format!("{nombre} {}", i + 1),
+            puntos: [-lados, lados].map(|d| alto.iter().map(|a| (x + d, y + a)).collect()),
+        };
+        Ok(centros.into_iter().enumerate().map(lugar).collect())
+    };
+    Ok(TablaArenas {
+        elo_inicial: n("EloInicial")?,
+        k: n("K")?,
+        k_nuevo: n("KNuevo")?,
+        partidas_nuevo: n("PartidasNuevo")?,
+        rango: n("Rango")?,
+        rango_paso: n("RangoPaso")?,
+        rango_cada_seg: n("RangoCadaSeg")?.max(1),
+        rango_max: n("RangoMax")?,
+        cualquiera_seg: n("CualquieraSeg")?,
+        poder_cerca: n("PoderCerca")?,
+        poder_seg: n("PoderSeg")?,
+        mismo_rival_dia: n("MismoRivalDia")?,
+        rondas_para_ganar: n("RondasParaGanar")?.max(1),
+        max_rondas: n("MaxRondas")?.max(1),
+        ronda_seg: n("RondaSeg")?,
+        minimo_seg: n("MinimoSeg")?,
+        ganar: n("Ganar")?,
+        perder: n("Perder")?,
+        minimo_ranking: n("MinimoRanking")?,
+        salas: [salas("1", &[0])?, salas("2", &[-2, 2])?],
+    })
+}
+
+fn leer_equipos(l: &Lector) -> Result<TablaEquipos, String> {
+    let n = |k: &str| l.num::<i32>("EQUIPOS", k);
+    let (minimo, maximo) = (n("Minimo")?, n("Maximo")?);
+    if minimo < 2 || maximo < minimo || minimo % 2 != 0 || maximo % 2 != 0 {
+        return Err("[EQUIPOS] Minimo y Maximo: pares, de 2 en adelante y en orden".into());
+    }
+    let lugares = (1..=l.num::<usize>("EQUIPOS", "NumMapas")?)
+        .map(|i| {
+            let lugar = Lugar {
+                mapa: l.num("EQUIPOS", &format!("Mapa{i}"))?,
+                nombre: l.txt("EQUIPOS", &format!("Nombre{i}"))?.to_string(),
+                puntos: [puntos(l, "EQUIPOS", &format!("Azul{i}"))?, puntos(l, "EQUIPOS", &format!("Rojo{i}"))?],
+            };
+            if lugar.puntos.iter().any(|p| (p.len() as i32) < maximo / 2) {
+                return Err(format!("[EQUIPOS] el mapa {i} necesita {} puntos por equipo", maximo / 2));
+            }
+            Ok(lugar)
+        })
+        .collect::<Result<Vec<_>, String>>()?;
+    Ok(TablaEquipos {
+        minimo,
+        maximo,
+        espera_seg: n("EsperaSeg")?,
+        meta: n("Meta")?,
+        duracion_seg: n("DuracionSeg")?,
+        fantasma_seg: n("FantasmaSeg")?,
+        ganar: n("Ganar")?,
+        empatar: n("Empatar")?,
+        perder: n("Perder")?,
+        presencia_pct: n("PresenciaPct")?,
+        minimo_seg: n("MinimoSeg")?,
+        lugares,
+    })
+}
+
 impl BattleDat {
     /// Lee `Dat/Battle.dat` de los datos del servidor.
     pub fn load(paths: &DataPaths) -> Result<Self, String> {
@@ -259,6 +431,14 @@ impl BattleDat {
         };
         let coliseo = arena("Coliseo", "coliseo")?;
         let novatos = Arena { poder_maximo: Some(l.num("NOVATOS", "PoderMaximo")?), ..arena("Novatos", "novatos")? };
+        let colas = TablaColas {
+            cuenta_seg: l.num("COLAS", "CuentaSeg")?,
+            fin_seg: l.num("COLAS", "FinSeg")?,
+            pena_min: l.num("COLAS", "PenaMin")?,
+            ausente_min: l.num("COLAS", "AusenteMin")?,
+            primera_victoria: l.num("COLAS", "PrimeraVictoria")?,
+        };
+        let (salas, equipos) = (leer_arenas(&l)?, leer_equipos(&l)?);
         let mut rachas = l
             .txt("MONEDAS", "Rachas")?
             .split(',')
@@ -349,6 +529,7 @@ impl BattleDat {
                         "3" => TipoNpcBattle::Guia,
                         "4" => TipoNpcBattle::Cronista,
                         "5" => TipoNpcBattle::GuiaNovatos,
+                        "6" => TipoNpcBattle::MaestroArenas,
                         _ => return Err(format!("[{s}] TipoBattle={v} no existe")),
                     };
                     tipos_npc.insert(n, t);
@@ -371,6 +552,9 @@ impl BattleDat {
             base_npcs,
             coliseo,
             novatos,
+            colas,
+            salas,
+            equipos,
             proteccion_seg: l.num("COLISEO", "ProteccionSeg")?,
             fantasma_seg: l.num("COLISEO", "FantasmaSeg")?,
             monedas,
@@ -426,6 +610,20 @@ impl BattleDat {
         self.arenas().into_iter().find(|a| a.mapa == mapa)
     }
 
+    /// Dónde se puede jugar cada modo con cola.
+    pub fn lugares(&self, m: Modo) -> &[Lugar] {
+        match m {
+            Modo::Uno => &self.salas.salas[0],
+            Modo::Dos => &self.salas.salas[1],
+            Modo::Equipos => &self.equipos.lugares,
+        }
+    }
+
+    /// El modo que se juega en el mapa, si es de uno con cola.
+    pub fn modo_del_mapa(&self, mapa: i16) -> Option<Modo> {
+        Modo::TODOS.into_iter().find(|m| self.lugares(*m).iter().any(|l| l.mapa == mapa))
+    }
+
     /// Precio de una pieza en monedas.
     pub fn precio(&self, obj: i16) -> Option<i32> {
         self.precios.get(&obj).copied()
@@ -454,11 +652,22 @@ impl BattleDat {
     /// archivos no se tocan: sólo cambia lo cargado por este proceso.
     pub fn preparar(&self, paths: &DataPaths, data: &mut GameData) -> Result<(), String> {
         let num = data.maps.len();
-        let mapas = [self.base_mapa, self.coliseo.mapa, self.novatos.mapa];
-        if mapas[0] == mapas[1] || mapas[0] == mapas[2] || mapas[1] == mapas[2] {
-            return Err("los tres mapas de [MAPAS] tienen que ser distintos".into());
+        // (mapa, nombre, se pelea, se puede resucitar)
+        let mut mapas: Vec<(i16, String, bool, bool)> = vec![(self.base_mapa, self.base_nombre.clone(), false, false)];
+        mapas.extend(self.arenas().map(|a| (a.mapa, a.nombre.clone(), true, false)));
+        for m in Modo::TODOS {
+            let mut del_modo: Vec<&Lugar> = self.lugares(m).iter().collect();
+            del_modo.dedup_by_key(|l| l.mapa);
+            // D10: resucitar en el lugar, sólo en las batallas por equipos.
+            mapas.extend(del_modo.into_iter().map(|l| (l.mapa, m.nombre().to_string(), true, m == Modo::Equipos)));
         }
-        for m in mapas {
+        let mut distintos: Vec<i16> = mapas.iter().map(|m| m.0).collect();
+        distintos.sort_unstable();
+        distintos.dedup();
+        if distintos.len() != mapas.len() {
+            return Err("un mapa de Battle.dat está en dos modos: cada uno va en el suyo".into());
+        }
+        for m in distintos {
             if m < 1 || m as usize > num || !data.maps[m as usize - 1].exists {
                 return Err(format!("el mapa {m} de Battle.dat no existe"));
             }
@@ -472,19 +681,15 @@ impl BattleDat {
         for m in data.maps.iter_mut() {
             m.npc_spawns.clear();
         }
-        for (mapa, nombre, pelea) in [
-            (self.base_mapa, &self.base_nombre, false),
-            (self.coliseo.mapa, &self.coliseo.nombre, true),
-            (self.novatos.mapa, &self.novatos.nombre, true),
-        ] {
+        for (mapa, nombre, pelea, resucitar) in mapas {
             let m = &mut data.maps[mapa as usize - 1];
-            m.info.name = nombre.clone();
+            m.info.name = nombre;
             m.info.pk = pelea;
             m.info.seguro = 0;
             m.info.magia_sin_efecto = 0;
             m.info.invi_sin_efecto = 0;
-            // D10: en el Coliseo no se resucita en el lugar; en la base no hay muertos.
-            m.info.resu_sin_efecto = 1;
+            // D10: en el Coliseo y las arenas no se resucita en el lugar; en la base no hay muertos.
+            m.info.resu_sin_efecto = i32::from(!resucitar) as _;
             m.info.restringir = "No".into();
             m.info.terreno = "BOSQUE".into();
             m.info.zona = "CAMPO".into();
@@ -500,7 +705,8 @@ impl BattleDat {
                 }
             }
         }
-        let puntos = self.arenas().into_iter().flat_map(|a| &a.puntos);
+        let lugares = Modo::TODOS.into_iter().flat_map(|m| self.lugares(m)).flat_map(|l| l.puntos.iter().flatten());
+        let puntos = self.arenas().into_iter().flat_map(|a| &a.puntos).chain(lugares);
         for (x, y) in puntos.chain([&(self.base_x, self.base_y)]) {
             if !(1..=100).contains(x) || !(1..=100).contains(y) {
                 return Err(format!("punto de aparición {x}-{y} fuera del mapa"));
@@ -536,12 +742,19 @@ mod tests {
         assert_eq!(d.flecha, Some((1082, 1000)));
         assert!(d.pociones.contains(&(38, 1000)));
         assert_eq!(d.recompra_pct, 25);
-        assert_eq!(d.base_npcs.len(), 10);
+        assert_eq!(d.base_npcs.len(), 11);
         assert_eq!((d.filas_ranking, d.minimo_kd), (20, 50));
         use TipoNpcBattle as T;
-        for t in [T::Intendente, T::Boticario, T::Guia, T::GuiaNovatos, T::Cronista] {
+        for t in [T::Intendente, T::Boticario, T::Guia, T::GuiaNovatos, T::Cronista, T::MaestroArenas] {
             assert!(d.base_npcs.iter().any(|n| d.tipo_npc(n.0) == Some(t)), "{t:?}");
         }
+        let mapas = |m| d.lugares(m).iter().map(|l| l.mapa).collect::<Vec<_>>();
+        assert_eq!((mapas(Modo::Uno), mapas(Modo::Dos), mapas(Modo::Equipos)), (vec![842; 9], vec![843; 9], vec![848]));
+        assert_eq!((d.modo_del_mapa(843), d.modo_del_mapa(118)), (Some(Modo::Dos), None));
+        let l = &d.lugares(Modo::Uno)[1];
+        assert_eq!((l.nombre.as_str(), &l.puntos), ("Arena 2", &[vec![(44, 21)], vec![(56, 21)]]));
+        assert_eq!(d.lugares(Modo::Dos)[0].puntos, [vec![(15, 19), (15, 23)], vec![(27, 19), (27, 23)]]);
+        assert_eq!((d.salas.rondas_para_ganar, d.equipos.meta, d.colas.pena_min), (2, 50, 15));
         for (c, k) in CLASES {
             assert!(!d.kit(c as i32, race::HUMANO as i32).is_empty(), "{k}");
             assert_ne!(d.kit(c as i32, race::ENANO as i32), d.kit(c as i32, race::ORCO as i32), "{k}");
@@ -560,7 +773,15 @@ mod tests {
     fn errores_claros() {
         assert!(BattleDat::parse("").unwrap_err().contains("falta ["));
         let t = texto();
-        let roto = t.replace("TopeDiario=1500", "TopeDiario=mucho");
-        assert_eq!(BattleDat::parse(&roto).unwrap_err(), "[ABUSO] TopeDiario=mucho: no es un número");
+        for (bien, mal, error) in [
+            ("TopeDiario=1500", "TopeDiario=mucho", "[ABUSO] TopeDiario=mucho: no es un número"),
+            ("Centros1=21-21,", "Centros1=21,", "[ARENAS] Centros1: se espera x-y,x-y,..."),
+            ("Minimo=8\n", "Minimo=7\n", "[EQUIPOS] Minimo y Maximo: pares, de 2 en adelante y en orden"),
+            ("Azul1=11-12,", "Azul1=", "[EQUIPOS] el mapa 1 necesita 8 puntos por equipo"),
+        ] {
+            let roto = t.replacen(bien, mal, 1);
+            assert_ne!(roto, t);
+            assert_eq!(BattleDat::parse(&roto).unwrap_err(), error);
+        }
     }
 }

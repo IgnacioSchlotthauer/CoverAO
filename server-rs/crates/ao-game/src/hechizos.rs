@@ -158,6 +158,9 @@ impl World {
                 return Ok(());
             }
         }
+        if !self.battle_criatura_puede(ni, ui) {
+            return Ok(());
+        }
         let map = self.users[ui as usize].pos.map;
         if self.map_info(map)?.magia_sin_efecto > 0 {
             return Ok(());
@@ -228,6 +231,7 @@ impl World {
                 let st = &mut self.users[ui as usize].stats;
                 st.min_hp = long_to_int(st.min_hp as i32 - dano as i32)?;
             }
+            self.battle_dano_de_criatura(ni, ui, dano as i32);
             self.write_console_msg(
                 1,
                 ui,
@@ -239,7 +243,8 @@ impl World {
                 self.users[ui as usize].stats.min_hp = 0;
                 self.user_die(ui);
                 let amo = self.npcs[ni as usize].maestro_user;
-                if amo > 0 {
+                // En el battle ya se la cobró el dueño (`battle_dano_de_criatura`).
+                if amo > 0 && !self.en_battle() {
                     // Statistics.StoreFrag no portado (D-026).
                     self.contar_muerte(ui, amo)?;
                     self.act_stats(ui, amo);
@@ -554,8 +559,7 @@ impl World {
 
     /// `HechizoInvocacion` (modHechizos.bas:347).
     pub fn hechizo_invocacion(&mut self, ui: i16, b: &mut bool) -> VbResult<()> {
-        if self.en_battle() {
-            self.write_console_msg(1, ui, crate::battle::permitido::MSG_NO_DISPONIBLE, font::INFO);
+        if !self.battle_puede_invocar(ui) {
             return Ok(());
         }
         if self.users[ui as usize].nro_mascotas >= MAXMASCOTAS as i16 {
@@ -1193,7 +1197,12 @@ impl World {
 
         if sp.revivir == 1 {
             if self.users[tu as usize].flags.muerto == 1 {
-                if self.users[tu as usize].flags.seguro_resu {
+                if !self.battle_puede_resucitar(ui, tu) {
+                    *b = false;
+                    return Ok(());
+                }
+                // En el battle sólo puede ser un compañero: el seguro, que viene puesto, no cuenta.
+                if self.users[tu as usize].flags.seguro_resu && !self.en_battle() {
                     self.write_console_msg(
                         1,
                         ui,

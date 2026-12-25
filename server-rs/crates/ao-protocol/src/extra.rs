@@ -11,7 +11,7 @@
 //! conexión que saludó como cliente nuevo; de cualquier otra, el ID es desconocido y se corta
 //! como hace el VB6 con un `ClientPacketID` que no existe (el último es 247).
 
-use crate::battle::FilaRanking;
+use crate::battle::{FilaMarcador, FilaRanking, InfoCola};
 use crate::bytequeue::{ByteQueue, QResult, Reader};
 
 /// ID de [`PaqueteExtra::PosicionesParty`].
@@ -66,6 +66,13 @@ pub const VERSION_BATTLE_MARCA: u8 = 17;
 pub const ID_BATTLE_GM: u8 = 224;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleGm`].
 pub const VERSION_BATTLE_GM: u8 = 17;
+/// ID de [`PaqueteExtra::BattleCola`] (D-510).
+pub const ID_BATTLE_COLA: u8 = 223;
+/// ID de [`PaqueteExtra::BattleMarcador`] (D-510).
+pub const ID_BATTLE_MARCADOR: u8 = 222;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleCola`] y
+/// [`PaqueteExtra::BattleMarcador`]. Sin ellos no se puede entrar a una cola.
+pub const VERSION_BATTLE_PARTIDAS: u8 = 18;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -566,6 +573,31 @@ pub enum PaqueteExtra {
     /// ([`crate::battle::tema_gm`]). Formato: tema (byte), título (string), cantidad de filas
     /// (byte) y por fila la cantidad de columnas (byte) y sus textos (strings).
     BattleGm { tema: u8, titulo: String, filas: Vec<Vec<String>> },
+    /// D-510: las colas del battle y en qué anda el jugador. `abrir`: abre la ventana (si no,
+    /// sólo la actualiza). `estado`: [`crate::battle::estado_cola`]; `modo`: en el que está
+    /// esperando o jugando ([`crate::battle::Modo`]); `segundos`: cuánto hace que espera, o
+    /// cuánto le falta para poder anotarse. Formato: abrir (boolean), estado, modo (bytes),
+    /// segundos (integer), cantidad de modos (byte) y por cada uno en cola, partidas, mínimo
+    /// (bytes), Elo, ganadas y perdidas (integers).
+    BattleCola { abrir: bool, estado: u8, modo: u8, segundos: i16, modos: Vec<InfoCola> },
+    /// D-510: la partida que está jugando. Sin filas: ya no juega ninguna. `fase`:
+    /// [`crate::battle::fase`]; `segundos`: lo que falta de la fase; `puntos`: rondas o muertes de
+    /// cada equipo; `meta`: con cuántos se gana; `propio`: su equipo; `ganador`: equipo,
+    /// [`crate::battle::EMPATE`] o [`crate::battle::SIN_GANADOR`]. Formato: modo, fase (bytes),
+    /// segundos, puntos azul, puntos rojo, meta (integers), ronda, propio, ganador (bytes),
+    /// cantidad (byte) y por fila equipo (byte), nombre (string), clase, estado (bytes),
+    /// muertes, recibidas y asistencias (integers).
+    BattleMarcador {
+        modo: u8,
+        fase: u8,
+        segundos: i16,
+        puntos: [i16; 2],
+        meta: i16,
+        ronda: u8,
+        propio: u8,
+        ganador: u8,
+        filas: Vec<FilaMarcador>,
+    },
 }
 
 fn escribir_fila(q: &mut ByteQueue, f: &FilaRanking) -> QResult<()> {
@@ -622,6 +654,8 @@ impl PaqueteExtra {
             PaqueteExtra::BattleRanking { .. } => ID_BATTLE_RANKING,
             PaqueteExtra::BattleMarca { .. } => ID_BATTLE_MARCA,
             PaqueteExtra::BattleGm { .. } => ID_BATTLE_GM,
+            PaqueteExtra::BattleCola { .. } => ID_BATTLE_COLA,
+            PaqueteExtra::BattleMarcador { .. } => ID_BATTLE_MARCADOR,
         }
     }
 
@@ -647,6 +681,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleRanking { .. } => VERSION_BATTLE_RANKING,
             PaqueteExtra::BattleMarca { .. } => VERSION_BATTLE_MARCA,
             PaqueteExtra::BattleGm { .. } => VERSION_BATTLE_GM,
+            PaqueteExtra::BattleCola { .. } | PaqueteExtra::BattleMarcador { .. } => VERSION_BATTLE_PARTIDAS,
         }
     }
 
@@ -678,6 +713,8 @@ impl PaqueteExtra {
                 | ID_BATTLE_RANKING
                 | ID_BATTLE_MARCA
                 | ID_BATTLE_GM
+                | ID_BATTLE_COLA
+                | ID_BATTLE_MARCADOR
         )
     }
 
@@ -874,6 +911,43 @@ impl PaqueteExtra {
                     q.write_byte(f.len() as u8)?;
                     for t in f {
                         q.write_ascii_string(t)?;
+                    }
+                }
+            }
+            PaqueteExtra::BattleCola { abrir, estado, modo, segundos, modos } => {
+                q.write_boolean(*abrir)?;
+                q.write_byte(*estado)?;
+                q.write_byte(*modo)?;
+                q.write_integer(*segundos)?;
+                let modos = &modos[..modos.len().min(u8::MAX as usize)];
+                q.write_byte(modos.len() as u8)?;
+                for m in modos {
+                    for v in [m.en_cola, m.partidas, m.minimo] {
+                        q.write_byte(v)?;
+                    }
+                    for v in [m.elo, m.ganadas, m.perdidas] {
+                        q.write_integer(v)?;
+                    }
+                }
+            }
+            PaqueteExtra::BattleMarcador { modo, fase, segundos, puntos, meta, ronda, propio, ganador, filas } => {
+                q.write_byte(*modo)?;
+                q.write_byte(*fase)?;
+                for v in [*segundos, puntos[0], puntos[1], *meta] {
+                    q.write_integer(v)?;
+                }
+                for v in [ronda, propio, ganador] {
+                    q.write_byte(*v)?;
+                }
+                let filas = &filas[..filas.len().min(u8::MAX as usize)];
+                q.write_byte(filas.len() as u8)?;
+                for f in filas {
+                    q.write_byte(f.equipo)?;
+                    q.write_ascii_string(&f.nombre)?;
+                    q.write_byte(f.clase)?;
+                    q.write_byte(f.estado)?;
+                    for v in [f.muertes, f.recibidas, f.asistencias] {
+                        q.write_integer(v)?;
                     }
                 }
             }
@@ -1158,6 +1232,41 @@ impl PaqueteExtra {
                     filas.push((0..c).map(|_| r.string()).collect::<Result<Vec<_>, _>>()?);
                 }
                 PaqueteExtra::BattleGm { tema, titulo, filas }
+            }
+            ID_BATTLE_COLA => {
+                let (abrir, estado, modo, segundos) = (r.boolean()?, r.byte()?, r.byte()?, r.integer()?);
+                let n = r.byte()?;
+                let mut modos = Vec::with_capacity(n as usize);
+                for _ in 0..n {
+                    modos.push(InfoCola {
+                        en_cola: r.byte()?,
+                        partidas: r.byte()?,
+                        minimo: r.byte()?,
+                        elo: r.integer()?,
+                        ganadas: r.integer()?,
+                        perdidas: r.integer()?,
+                    });
+                }
+                PaqueteExtra::BattleCola { abrir, estado, modo, segundos, modos }
+            }
+            ID_BATTLE_MARCADOR => {
+                let (modo, fase, segundos) = (r.byte()?, r.byte()?, r.integer()?);
+                let (puntos, meta) = ([r.integer()?, r.integer()?], r.integer()?);
+                let (ronda, propio, ganador) = (r.byte()?, r.byte()?, r.byte()?);
+                let n = r.byte()?;
+                let mut filas = Vec::with_capacity(n as usize);
+                for _ in 0..n {
+                    filas.push(FilaMarcador {
+                        equipo: r.byte()?,
+                        nombre: r.string()?,
+                        clase: r.byte()?,
+                        estado: r.byte()?,
+                        muertes: r.integer()?,
+                        recibidas: r.integer()?,
+                        asistencias: r.integer()?,
+                    });
+                }
+                PaqueteExtra::BattleMarcador { modo, fase, segundos, puntos, meta, ronda, propio, ganador, filas }
             }
             ID_BATTLE_MARCA => PaqueteExtra::BattleMarca { char_index: r.integer()?, monedas: r.integer()? },
             ID_BATTLE_RANKING => {
@@ -1886,7 +1995,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 24);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 26);
     }
 
     #[test]
@@ -1917,6 +2026,54 @@ mod tests {
             assert_eq!(p.version_minima(), VERSION_BATTLE_GM);
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_GM) };
+    }
+
+    #[test]
+    fn cola_y_marcador_ida_y_vuelta() {
+        let m = InfoCola { en_cola: 3, partidas: 1, minimo: 2, elo: 1487, ganadas: 12, perdidas: 9 };
+        let cola = PaqueteExtra::BattleCola { abrir: true, estado: 1, modo: 0, segundos: 75, modos: vec![m, InfoCola::default()] };
+        let fila = |equipo, nombre: &str| FilaMarcador {
+            equipo,
+            nombre: nombre.into(),
+            clase: 3,
+            estado: 1,
+            muertes: 12,
+            recibidas: 7,
+            asistencias: 20,
+        };
+        let marcador = PaqueteExtra::BattleMarcador {
+            modo: 2,
+            fase: 1,
+            segundos: 420,
+            puntos: [31, 28],
+            meta: 50,
+            ronda: 0,
+            propio: 1,
+            ganador: 255,
+            filas: vec![fila(0, "Ana"), fila(1, "Beto Ñandú")],
+        };
+        let vacio = PaqueteExtra::BattleMarcador {
+            modo: 0,
+            fase: 0,
+            segundos: 0,
+            puntos: [0, 0],
+            meta: 0,
+            ronda: 0,
+            propio: 0,
+            ganador: 255,
+            filas: vec![],
+        };
+        for (p, id) in [(cola, ID_BATTLE_COLA), (marcador, ID_BATTLE_MARCADOR), (vacio, ID_BATTLE_MARCADOR)] {
+            let b = p.bytes();
+            assert_eq!(b[0], id);
+            assert!(PaqueteExtra::es_extra(id) && id >= crate::server::SERVER_PACKET_COUNT);
+            assert_eq!(PaqueteExtra::decode(&mut Reader::new(&b)).unwrap(), Some(p.clone()));
+            for corte in 1..b.len() {
+                assert!(PaqueteExtra::decode(&mut Reader::new(&b[..corte])).is_err(), "cortado en {corte}");
+            }
+            assert_eq!(p.version_minima(), VERSION_BATTLE_PARTIDAS);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_PARTIDAS) };
     }
 
     #[test]

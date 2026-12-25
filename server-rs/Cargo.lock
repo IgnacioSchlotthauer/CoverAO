@@ -59,6 +59,7 @@ dependencies = [
 name = "ao-data"
 version = "0.1.0"
 dependencies = [
+ "ao-protocol",
  "thiserror 1.0.69",
  "tracing",
  "vb6compat",

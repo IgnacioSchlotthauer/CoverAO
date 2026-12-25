@@ -406,7 +406,9 @@ impl World {
             u.flags.muerto = 1;
             u.flags.seguro_resu = true;
         }
-        self.write(ui, &ServerPacket::ResuscitationSafeOn);
+        if !self.en_battle() {
+            self.write(ui, &ServerPacket::ResuscitationSafeOn);
+        }
         let an = self.users[ui as usize].flags.atacado_por_npc;
         if an > 0 {
             let n = self.npc_mut_checked(an as i32)?;
@@ -587,7 +589,9 @@ impl World {
             return Ok(());
         }
         let t = self.tactual();
-        if t.wrapping_sub(self.users[ui as usize].counters.intervalo_revive) < 5000 {
+        // D-510: en el battle a los 5 s ya se reaparece solo; resucitar tiene que ser antes.
+        let espera = if self.en_battle() { 1000 } else { 5000 };
+        if t.wrapping_sub(self.users[ui as usize].counters.intervalo_revive) < espera {
             return Ok(());
         }
         self.dar_vida(ui)

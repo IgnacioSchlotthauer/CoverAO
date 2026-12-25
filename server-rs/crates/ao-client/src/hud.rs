@@ -849,7 +849,8 @@ impl App {
         // Nombre del mapa al entrar: aparece arriba al medio y se desvanece.
         if let Some((nombre, hasta)) = self.cartel_mapa.clone() {
             let falta = hasta - get_time();
-            if falta <= 0.0 {
+            // C-228: en una partida del battle ahí va el marcador.
+            if falta <= 0.0 || self.battle.marcador.is_some() {
                 self.cartel_mapa = None;
             } else {
                 let alfa = (falta.min(1.0) as f32).clamp(0.0, 1.0);
@@ -1394,13 +1395,17 @@ impl App {
                 a.w = 57.0;
                 let b = r(bx + 61.0, a.y, 57.0, 22.0);
                 let (t2, ayuda, cmd) = match i {
-                    1 => ("Novatos", "Pelear en el Coliseo de novatos (/BATALLA NOVATOS)", "BATALLA NOVATOS"),
+                    1 => ("Partidas", "Arenas de 1 y de 2, batallas por equipos y el Coliseo de novatos (/COLA)", "COLA"),
                     3 => ("Coliseo", "Ir a pelear al Coliseo (/BATALLA)", "BATALLA"),
                     _ => ("Base", "Volver a la base (/BASE)", "BASE"),
                 };
                 self.ui.ayuda_si(b, ayuda);
                 if self.ui.boton(b, t2) {
-                    self.comando_extra(cmd);
+                    if i == 1 {
+                        self.abrir_cola();
+                    } else {
+                        self.comando_extra(cmd);
+                    }
                 }
                 if i == 1 {
                     self.ui.ayuda_si(a, "Los mejores por muertes, K/D, racha, curación y monedas (/RANKING)");

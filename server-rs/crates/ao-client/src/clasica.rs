@@ -43,7 +43,7 @@ pub enum BotonMenu {
     /// C-224: los del battle.
     Ranking,
     Coliseo,
-    Novatos,
+    Partidas,
     Base,
 }
 pub const BOTONES_MENU: [BotonMenu; 8] = [
@@ -63,7 +63,7 @@ pub const BOTONES_MENU_BATTLE: [BotonMenu; 8] = [
     BotonMenu::Ranking,
     BotonMenu::Guia,
     BotonMenu::Coliseo,
-    BotonMenu::Novatos,
+    BotonMenu::Partidas,
     BotonMenu::Base,
     BotonMenu::Opciones,
 ];
@@ -917,7 +917,7 @@ impl App {
                     BotonMenu::Opciones => self.abrir_opciones(),
                     BotonMenu::Ranking => self.abrir_ranking(),
                     BotonMenu::Coliseo => self.comando_extra("BATALLA"),
-                    BotonMenu::Novatos => self.comando_extra("BATALLA NOVATOS"),
+                    BotonMenu::Partidas => self.abrir_cola(),
                     BotonMenu::Base => self.comando_extra("BASE"),
                 }
             }

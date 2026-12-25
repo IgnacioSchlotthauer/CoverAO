@@ -126,6 +126,9 @@ impl World {
                 u.familiar.invocando.is_some(),
             )
         };
+        if !self.battle_puede_invocar(ui) {
+            return Ok(());
+        }
         if self.users[ui as usize].invocacion.pendiente.is_some() || invocando_familiar {
             self.write_console_msg(1, ui, "Ya estás invocando.", font::INFO);
             return Ok(());

@@ -12,21 +12,22 @@ pub const SEG_AVISO: f64 = 6.0;
 /// Avisos de muerte a la vez.
 pub const MAX_AVISOS: usize = 5;
 
-/// Comandos que sólo tiene el battle: volver a la base, entrar a pelear y los de GM.
-pub const COMANDOS: [&str; 3] = ["BASE", "BATALLA", "BATTLE"];
+/// Comandos que sólo tiene el battle: volver a la base, entrar a pelear, las colas y los de GM.
+pub const COMANDOS: [&str; 5] = ["BASE", "BATALLA", "BATTLE", "COLA", "ABANDONAR"];
 
 /// Lo que dice la pantalla de entrada con el battle elegido.
-pub const NOTICIAS: [&str; 5] = [
+pub const NOTICIAS: [&str; 6] = [
     "Battle: pelea entre jugadores con personajes aparte, al nivel máximo.",
     "Se entra con la misma cuenta y contraseña del Mundo.",
     "Creás hasta 3 personajes de batalla, con equipo y hechizos listos.",
     "Ganás monedas por matar en el Coliseo y comprás equipo Sacro en la base.",
+    "Arenas de 1 y de 2 con ranking propio, y batallas de hasta 8 contra 8: botón Partidas.",
     "Al morir no perdés nada, y nada pasa del Battle al Mundo.",
 ];
 
 /// Los consejos al entrar (`foro.rs`), en vez de los del mundo. El primero es el del personaje recién
 /// creado.
-pub const CONSEJOS: [&str; 10] = [
+pub const CONSEJOS: [&str; 12] = [
     "Para atacar tenés que estar en modo combate: apretá C (aparece una espada junto al minimapa) y después Control mirando a tu rival.",
     "Doble clic en el Guía de Novatos te lleva a un Coliseo donde nadie tiene equipo caro. Es el mejor lugar para empezar.",
     "Al aparecer en el Coliseo no te pueden dañar por unos segundos. Si atacás, la protección se corta.",
@@ -36,6 +37,8 @@ pub const CONSEJOS: [&str; 10] = [
     "Con /GUIA ves qué equipo puede comprar tu clase, cuánto sale y quién lo vende.",
     "El Boticario y la vuelta a la base te reponen gratis las pociones y las flechas: usalas sin miedo.",
     "Arrastrá pociones y hechizos a la barra de atajos y usalos con las teclas 1 a 0.",
+    "Con /COLA te anotás en las arenas de 1 y de 2 contra rivales parejos, o en las batallas por equipos. Mientras esperás podés seguir en el Coliseo.",
+    "En una partida, con Tab ves el marcador completo. Tus compañeros tienen el nombre en verde y los rivales en rojo.",
     "Con /RANKING ves los mejores del día, de la semana y de la temporada, en general o de tu clase.",
 ];
 
@@ -74,6 +77,9 @@ pub struct Estado {
     pub activo: bool,
     pub barra: Barra,
     pub avisos: VecDeque<Aviso>,
+    /// Las colas y la partida en juego (`partidas.rs`).
+    pub cola: Option<crate::partidas::Cola>,
+    pub marcador: Option<crate::partidas::Marcador>,
 }
 
 impl Estado {
@@ -272,7 +278,7 @@ impl App {
             let col = Color::from_rgba(cr, cg, cb, (alfa * 255.0) as u8);
             self.ui.texto_contorno(&t, vista.x + vista.w - w - 8.0, vista.y + 24.0 + i as f32 * 16.0, 12.0, col, true);
         }
-        19.0
+        19.0 + self.dibujar_partida(vista, 19.0, ahora)
     }
 }
 

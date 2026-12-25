@@ -4,6 +4,7 @@
 //! Con `PANEL` adelante (`BATTLE PANEL INFO nick`) la respuesta va al panel de `/MOD` del cliente
 //! (`PaqueteExtra::BattleGm`); sin eso, a la consola.
 
+use super::partidas::Salida;
 use super::ranking::{nombre_clase, nombre_raza};
 use super::stats::{Dato, Numeros};
 use super::Jugador;
@@ -32,12 +33,13 @@ const TOPE_MONEDAS: i32 = 1_000_000;
 pub(super) const MSG_CONGELADO: &str =
     "Un GM congeló tu personaje: podés jugar, pero no ganás monedas ni aparecés en el ranking.";
 
-const AYUDA: [&str; 8] = [
+const AYUDA: [&str; 9] = [
     "/BATTLE INFO nick: monedas, estadísticas, conexión y sospechas.",
     "/BATTLE ENTRE nick otro: las últimas 20 muertes entre los dos.",
     "/BATTLE DENUNCIAS: las últimas denuncias.",
     "/BATTLE SACAR nick: lo manda a la base.",
     "/BATTLE CONGELAR nick (o DESCONGELAR): juega, pero no gana monedas ni está en el ranking.",
+    "/BATTLE BANRANKED nick días: no puede jugar arenas de 1 ni de 2 (0 días: puede de nuevo).",
     "/BATTLE MONEDAS nick ±n motivo: le da o le saca monedas.",
     "/BATTLE RESETSTATS nick temporada: le borra las estadísticas de esa temporada.",
     "Si el nombre tiene espacios, van con +: Ana+María. Todo funciona aunque no esté conectado, menos SACAR.",
@@ -181,7 +183,7 @@ impl World {
         let mover = alcanza(pt::ADMIN | pt::DIOS | pt::SEMI_DIOS);
         let tocar = alcanza(pt::ADMIN | pt::DIOS);
         let puede = match sub.as_str() {
-            "SACAR" | "CONGELAR" | "DESCONGELAR" => mover,
+            "SACAR" | "CONGELAR" | "DESCONGELAR" | "BANRANKED" => mover,
             "MONEDAS" | "RESETSTATS" => tocar,
             _ => true,
         };
@@ -191,7 +193,7 @@ impl World {
         if sub == "DENUNCIAS" {
             return Ok(self.battle_gm_denuncias());
         }
-        if !["INFO", "ENTRE", "SACAR", "CONGELAR", "DESCONGELAR", "MONEDAS", "RESETSTATS"].contains(&sub.as_str()) {
+        if !["INFO", "ENTRE", "SACAR", "CONGELAR", "DESCONGELAR", "BANRANKED", "MONEDAS", "RESETSTATS"].contains(&sub.as_str()) {
             return Ok(ayuda());
         }
         // Sin parámetros después, el nombre puede ir con espacios.
@@ -218,7 +220,9 @@ impl World {
                 if self.battle_pos_base().is_some_and(|b| b.map == self.users[destino as usize].pos.map) {
                     return Ok(aviso(format!("{nombre} ya está en la base.")));
                 }
-                self.battle_volver_a_base(destino)?;
+                if !self.battle_dejar_partida(destino, Salida::Gm)? {
+                    self.battle_volver_a_base(destino)?;
+                }
                 self.write_console_msg(1, destino, "Un GM te mandó a la base.", font::GUILD);
                 self.battle_log_gm(&gm, &format!("mandó a la base a {nombre}"));
                 aviso(format!("{nombre} está en la base."))
@@ -244,6 +248,26 @@ impl World {
                 } else {
                     format!("Se descongeló a {nombre}.")
                 })
+            }
+            "BANRANKED" => {
+                let Some(dias) = resto.get(1).and_then(|d| d.parse::<i32>().ok()).filter(|d| (0..=3650).contains(d)) else {
+                    return Ok(aviso("Va así: /BATTLE BANRANKED nick 7 (los días; 0 para que vuelva a jugar)."));
+                };
+                let hasta = self.battle_dia() + dias - 1;
+                let Some(b) = &mut self.battle else { return Ok(ayuda()) };
+                b.jugador(&nombre).vetado = if dias > 0 { hasta } else { 0 };
+                self.battle_guardar_de(&nombre);
+                let (que, m) = if dias > 0 {
+                    let d = if dias == 1 { "1 día".to_string() } else { format!("{dias} días") };
+                    (format!("sin arenas por {d}"), format!("Un GM no te deja jugar arenas por {d}."))
+                } else {
+                    ("puede jugar arenas de nuevo".to_string(), "Un GM te deja jugar arenas de nuevo.".to_string())
+                };
+                self.battle_log_gm(&gm, &format!("BANRANKED a {nombre}: {que}"));
+                if destino > 0 {
+                    self.write_console_msg(1, destino, &m, font::GUILD);
+                }
+                aviso(format!("{nombre}: {que}."))
             }
             "MONEDAS" => {
                 let n = resto.get(1).and_then(|x| x.replace('.', "").parse::<i32>().ok()).unwrap_or(0);
@@ -285,7 +309,7 @@ impl World {
     }
 
     /// Guarda lo del battle del personaje en su archivo, esté conectado o no.
-    fn battle_guardar_de(&mut self, nombre: &str) {
+    pub(super) fn battle_guardar_de(&mut self, nombre: &str) {
         let (path, ahora) = (self.paths.charfile(nombre), self.battle_ahora());
         let Some(b) = &mut self.battle else { return };
         let mut f = ProfileFile::load(&path);

@@ -844,7 +844,7 @@ impl App {
             "F1 a F11: macros · 1 a 0: barra de atajos · F5: opciones.",
             "Alt+Enter: pantalla completa.",
         ];
-        let lineas = if self.cfg.servidor.battle { crate::battle::NOTICIAS } else { del_mundo };
+        let lineas: &[&str] = if self.cfg.servidor.battle { &crate::battle::NOTICIAS } else { &del_mundo };
         for l in lineas {
             if y > n.y + n.h - 52.0 {
                 break;

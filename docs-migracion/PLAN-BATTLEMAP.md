@@ -573,9 +573,9 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
 
 **Fase 3 — Arenas rankeadas y equipos**
 
-- [ ] 3.1 Cola, emparejamiento por Elo y PE, ventana de colas. (M)
-- [ ] 3.2 Arenas 1v1 y 2v2 al mejor de 3, Elo, `Battle-Ranked.log`. (M)
-- [ ] 3.3 Equipos 4v4–8v8 con marcador (Tab), reaparición por equipo, armado parejo. (L)
+- [x] 3.1 Cola, emparejamiento por Elo y PE, ventana de colas. (M) → D-510, C-228.
+- [x] 3.2 Arenas 1v1 y 2v2 al mejor de 3, Elo, registro (`Battle-Partidas.log`, también los equipos). (M) → D-510.
+- [x] 3.3 Equipos 4v4–8v8 con marcador (Tab), reaparición por equipo, armado parejo; invocar y resucitar. (L) → D-510.
   *Hecho cuando*: se juegan partidas rankeadas y de equipo de punta a punta y el Elo aparece en
   el ranking.
 

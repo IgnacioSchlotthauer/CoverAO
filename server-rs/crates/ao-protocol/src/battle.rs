@@ -1,5 +1,97 @@
-//! Las tablas del ranking del modo Battlemap (D-492), para que el servidor y el cliente hablen
-//! de lo mismo: cuáles hay, en qué períodos y si se filtran por clase (PLAN-BATTLEMAP 5.2).
+//! Las tablas del ranking del modo Battlemap (D-492) y los modos con cola (D-510), para que el
+//! servidor y el cliente hablen de lo mismo: cuáles hay, en qué períodos y si se filtran por clase
+//! (PLAN-BATTLEMAP 3.2 y 5.2).
+
+/// Un modo al que se entra por la cola (D-510).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
+#[repr(u8)]
+pub enum Modo {
+    /// Arena 1 contra 1, con Elo.
+    Uno,
+    /// Arena 2 contra 2, con Elo.
+    Dos,
+    /// De 4 contra 4 a 8 contra 8.
+    Equipos,
+}
+
+impl Modo {
+    pub const TODOS: [Modo; 3] = [Modo::Uno, Modo::Dos, Modo::Equipos];
+
+    pub fn de(n: u8) -> Option<Self> {
+        Self::TODOS.get(n as usize).copied()
+    }
+
+    /// Cómo se escribe en `/COLA` y en los registros.
+    pub fn clave(self) -> &'static str {
+        ["1V1", "2V2", "EQUIPOS"][self as usize]
+    }
+
+    pub fn nombre(self) -> &'static str {
+        ["Arena 1 contra 1", "Arena 2 contra 2", "Batalla por equipos"][self as usize]
+    }
+
+    /// ¿Se juega por Elo, al mejor de tres rondas?
+    pub fn con_elo(self) -> bool {
+        self != Modo::Equipos
+    }
+}
+
+/// En qué anda con las colas el que mira la ventana (`BattleCola::estado`).
+pub mod estado_cola {
+    pub const LIBRE: u8 = 0;
+    pub const ESPERANDO: u8 = 1;
+    pub const JUGANDO: u8 = 2;
+    /// Abandonó una partida: `segundos` hasta que se pueda anotar.
+    pub const PENADO: u8 = 3;
+}
+
+/// Un modo en la ventana de colas.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct InfoCola {
+    /// Jugadores anotados y partidas en juego.
+    pub en_cola: u8,
+    pub partidas: u8,
+    /// Los que hacen falta para que empiece.
+    pub minimo: u8,
+    /// Los números propios de la temporada (0 de Elo: el modo no tiene).
+    pub elo: i16,
+    pub ganadas: i16,
+    pub perdidas: i16,
+}
+
+/// Momento de una partida (`BattleMarcador::fase`).
+pub mod fase {
+    /// Cuenta regresiva: nadie puede moverse ni atacar.
+    pub const CUENTA: u8 = 0;
+    pub const PELEA: u8 = 1;
+    /// Terminó: se ve el resultado y se vuelve a la base.
+    pub const FIN: u8 = 2;
+}
+
+/// Equipo que ganó la partida (`BattleMarcador::ganador`), o uno de estos dos.
+pub const SIN_GANADOR: u8 = 255;
+pub const EMPATE: u8 = 2;
+
+/// Un jugador en el marcador.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct FilaMarcador {
+    /// 0 azul, 1 rojo.
+    pub equipo: u8,
+    pub nombre: String,
+    pub clase: u8,
+    /// [`estado_jugador`].
+    pub estado: u8,
+    pub muertes: i16,
+    pub recibidas: i16,
+    pub asistencias: i16,
+}
+
+/// Cómo está un jugador del marcador.
+pub mod estado_jugador {
+    pub const VIVO: u8 = 0;
+    pub const MUERTO: u8 = 1;
+    pub const SE_FUE: u8 = 2;
+}
 
 /// Qué trae `PaqueteExtra::BattleGm` (D-496).
 pub mod tema_gm {
@@ -50,10 +142,24 @@ pub enum Tabla {
     Racha,
     Curacion,
     Monedas,
+    /// Elo de las arenas (D-510); con un mínimo de partidas para entrar.
+    Elo1,
+    Elo2,
+    /// Batallas por equipos ganadas.
+    Equipos,
 }
 
 impl Tabla {
-    pub const TODAS: [Tabla; 5] = [Tabla::Muertes, Tabla::Kd, Tabla::Racha, Tabla::Curacion, Tabla::Monedas];
+    pub const TODAS: [Tabla; 8] = [
+        Tabla::Muertes,
+        Tabla::Kd,
+        Tabla::Racha,
+        Tabla::Curacion,
+        Tabla::Monedas,
+        Tabla::Elo1,
+        Tabla::Elo2,
+        Tabla::Equipos,
+    ];
 
     pub fn de(n: u8) -> Option<Self> {
         Self::TODAS.get(n as usize).copied()
@@ -61,16 +167,61 @@ impl Tabla {
 
     /// Cómo se escribe en `/RANKING` y en la página web.
     pub fn clave(self) -> &'static str {
-        ["MUERTES", "KD", "RACHA", "CURACION", "MONEDAS"][self as usize]
+        ["MUERTES", "KD", "RACHA", "CURACION", "MONEDAS", "1V1", "2V2", "EQUIPOS"][self as usize]
     }
 
     pub fn nombre(self) -> &'static str {
-        ["Más muertes", "Mejor K/D", "Racha más larga", "Más curación", "Más monedas"][self as usize]
+        [
+            "Más muertes",
+            "Mejor K/D",
+            "Racha más larga",
+            "Más curación",
+            "Más monedas",
+            "Arena 1 contra 1",
+            "Arena 2 contra 2",
+            "Batallas ganadas",
+        ][self as usize]
     }
 
     /// Título de la columna que ordena la tabla.
     pub fn columna(self) -> &'static str {
-        ["Mató", "K/D", "Racha", "Curó", "Monedas"][self as usize]
+        ["Mató", "K/D", "Racha", "Curó", "Monedas", "Elo", "Elo", "Ganó"][self as usize]
+    }
+
+    /// La arena de la que es el Elo.
+    pub fn modo_elo(self) -> Option<Modo> {
+        match self {
+            Tabla::Elo1 => Some(Modo::Uno),
+            Tabla::Elo2 => Some(Modo::Dos),
+            _ => None,
+        }
+    }
+
+    /// Es de partidas y no de muertes: en [`FilaRanking`], `muertes` son las ganadas, `recibidas`
+    /// las perdidas y `asistencias` las jugadas.
+    pub fn de_partidas(self) -> bool {
+        matches!(self, Tabla::Elo1 | Tabla::Elo2 | Tabla::Equipos)
+    }
+
+    /// Las cuatro columnas de números: la que ordena va primera y no se repite.
+    pub fn columnas(self) -> Vec<&'static str> {
+        let otras = if self.de_partidas() { ["Ganó", "Perdió", "Jugó", "% ganó"] } else { ["Mató", "Murió", "Asist.", "K/D"] };
+        let mut v = vec![self.columna()];
+        v.extend(otras.into_iter().filter(|c| *c != self.columna()));
+        v.truncate(4);
+        v
+    }
+
+    /// Lo que va en la columna `col` de [`Tabla::columnas`].
+    pub fn celda(self, f: &FilaRanking, col: &str) -> String {
+        match col {
+            c if c == self.columna() => self.texto_valor(f.valor),
+            "Mató" | "Ganó" => miles(f.muertes),
+            "Murió" | "Perdió" => miles(f.recibidas),
+            "Asist." | "Jugó" => miles(f.asistencias),
+            "% ganó" => format!("{} %", f.muertes as i64 * 100 / f.asistencias.max(1) as i64),
+            _ => centesimas(f.kd()),
+        }
     }
 
     /// Los períodos que tiene, el primero es el que se muestra al abrirla.
@@ -80,12 +231,15 @@ impl Tabla {
             Tabla::Muertes => &[Dia, Semana, Temporada, Total],
             Tabla::Kd | Tabla::Racha | Tabla::Curacion => &[Semana, Temporada],
             Tabla::Monedas => &[Semana],
+            // El Elo es uno solo, el de la temporada.
+            Tabla::Elo1 | Tabla::Elo2 => &[Temporada],
+            Tabla::Equipos => &[Temporada, Semana],
         }
     }
 
     /// ¿Se puede ver sólo una clase?
     pub fn por_clase(self) -> bool {
-        matches!(self, Tabla::Muertes | Tabla::Kd)
+        matches!(self, Tabla::Muertes | Tabla::Kd | Tabla::Elo1 | Tabla::Elo2)
     }
 
     /// El número que ordena, como se muestra (el K/D viaja en centésimas).
@@ -160,11 +314,32 @@ mod tests {
         for (i, p) in Periodo::TODOS.iter().enumerate() {
             assert_eq!(Periodo::de(i as u8), Some(*p));
         }
-        assert_eq!((Tabla::de(5), Periodo::de(4)), (None, None));
+        assert_eq!((Tabla::de(8), Periodo::de(4)), (None, None));
+        for (i, m) in Modo::TODOS.iter().enumerate() {
+            assert_eq!(Modo::de(i as u8), Some(*m));
+        }
+        assert_eq!(Modo::de(3), None);
         assert_eq!(Tabla::Kd.texto_valor(235), "2,35");
         assert_eq!(Tabla::Kd.texto_valor(5), "0,05");
         assert_eq!(Tabla::Curacion.texto_valor(1_234_567), "1.234.567");
         assert_eq!((miles(999), miles(1000), miles(-1000)), ("999".into(), "1.000".into(), "-1.000".into()));
         assert_eq!((kd_centesimas(7, 3), kd_centesimas(7, 0)), (233, 700));
+    }
+
+    #[test]
+    fn columnas_y_celdas() {
+        assert_eq!(Tabla::Muertes.columnas(), ["Mató", "Murió", "Asist.", "K/D"]);
+        assert_eq!(Tabla::Kd.columnas(), ["K/D", "Mató", "Murió", "Asist."]);
+        assert_eq!(Tabla::Racha.columnas(), ["Racha", "Mató", "Murió", "Asist."]);
+        assert_eq!(Tabla::Elo1.columnas(), ["Elo", "Ganó", "Perdió", "Jugó"]);
+        assert_eq!(Tabla::Equipos.columnas(), ["Ganó", "Perdió", "Jugó", "% ganó"]);
+        let ve = |t: Tabla, f: &FilaRanking| t.columnas().iter().map(|c| t.celda(f, c)).collect::<Vec<_>>();
+        let f = FilaRanking { valor: 1234, muertes: 30, recibidas: 12, asistencias: 5, ..Default::default() };
+        assert_eq!(ve(Tabla::Kd, &f), ["12,34", "30", "12", "5"]);
+        assert_eq!(ve(Tabla::Curacion, &f), ["1.234", "30", "12", "5"]);
+        assert_eq!(ve(Tabla::Muertes, &f)[3], "2,50");
+        let f = FilaRanking { valor: 9, muertes: 9, recibidas: 2, asistencias: 12, ..Default::default() };
+        assert_eq!(ve(Tabla::Equipos, &f), ["9", "2", "12", "75 %"]);
+        assert_eq!(ve(Tabla::Elo2, &FilaRanking { valor: 1512, ..f }), ["1.512", "9", "2", "12"]);
     }
 }

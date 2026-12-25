@@ -6522,3 +6522,41 @@ Pedido del dueño (25/12, P-114 a P-117). Detalle para jugar: `docs-migracion/AC
   templo (objeto 1193); ahora tira pociones y, rara vez, el set Volcánico.
 - **Medusa** (553): 20.000 → 15.000 de experiencia. Daba 3,3 por punto de vida cuando las de su nivel dan 2,3, lo
   mismo que las del inframundo, y a nivel 50 convenía quedarse con ella.
+
+## D-510 — Battle, fase 3: colas, arenas con Elo y batallas por equipos
+
+Pedido del dueño (25/12: "Seguí con la fase 3"). PLAN-BATTLEMAP 3.1 a 3.3. Los números están en `Battle.dat`
+(`[COLAS]`, `[ARENAS]`, `[EQUIPOS]`); el código, en `ao-game/src/battle/` (`cola`, `emparejar`, `partidas`,
+`criaturas`).
+
+- **Colas**: `/COLA` (o `VER`, `1V1`, `2V2`, `EQUIPOS`, `SALIR`). Se espera en la base o en el Coliseo. Sale de la
+  cola el que se queda 10 minutos sin hacer nada. El grupo entra junto.
+- **Arenas** (mapa 842, varias salas): al mejor de 3, 3 minutos por ronda, enteros en cada una. La cuenta regresiva
+  es una parálisis, para que el cliente no se adelante. Las muertes de arena no pagan ni entran en la tabla de
+  muertes: se paga la partida.
+- **Elo** por temporada, uno por modo (1500, K 40 las primeras 10 partidas y 24 después). Contra el mismo rival
+  cuentan 3 partidas por día, y si la cola emparejó con cualquiera mueve la mitad.
+- **Equipos** (mapa 848): de 4 a 8 por lado, a 50 muertes o 10 minutos. Las muertes pagan como en el Coliseo.
+  Abandonar o quedarse ausente: 15 minutos sin colas.
+- **Invocar y resucitar** sólo en los equipos. Lo que hace la criatura cuenta para su dueño, los compañeros no le
+  pueden pegar y desaparece con la partida. Resucitar tarda 1 s en vez de 5 (a los 5 ya se reaparece solo), no mira
+  el seguro de resurrección (sólo puede ser un compañero) y no deja con hambre ni sed. Cada clase mágica tiene en el
+  libro una invocación y, las que curan, un hechizo de resucitar (`battle_datos.py`, `DE_EQUIPOS`); para hacerles
+  lugar salen hechizos de daño flojos. Los familiares y las monturas siguen afuera.
+- **GM**: `/BATTLE BANRANKED nick días`. `SACAR` también saca de la partida.
+- Registro: `Battle-Partidas.log`. Protocolo: paquetes extra 222 (marcador) y 223 (colas), sólo para clientes de la
+  versión 18 en adelante; a los anteriores se les pide actualizar.
+
+Pruebas: `battle::{salas_de_las_partidas, arena_de_uno, abandonar_y_repetir_rival, arena_de_dos,
+batalla_por_equipos, ausentes_vetados_y_clientes_viejos, dormido_en_la_cola, criaturas_y_resucitar}` y las de
+`ao-game::battle::{emparejar, cola}`.
+
+## C-228 — Cliente: ventana "Partidas", marcador y colores de equipo
+
+- `/COLA`, el botón **Partidas** (en el menú clásico ocupa el lugar de "Novatos", que ahora está adentro de la
+  ventana junto con Coliseo) o el Maestro de Arenas abren la ventana con los tres modos.
+- En la partida: puntos y tiempo arriba, cuenta regresiva, resultado con la tabla final, y Tab para ver el marcador
+  completo. Los compañeros tienen el nombre en verde y los rivales en rojo.
+- El ranking suma Elo de 1 contra 1, de 2 contra 2 y batallas ganadas; la guía, la página "Partidas"; el panel de
+  `/MOD`, "Días sin arenas".
+- Para ver las ventanas sin servidor: órdenes de demostración `cola ESTADO` y `marcador MODO FASE`.

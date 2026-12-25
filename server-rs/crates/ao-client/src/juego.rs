@@ -200,6 +200,8 @@ impl App {
             | ao_protocol::PaqueteExtra::BattleBarra { .. }
             | ao_protocol::PaqueteExtra::BattleAviso { .. }) => self.battle.recibir(p, get_time()),
             p @ ao_protocol::PaqueteExtra::BattleRanking { .. } => self.recibir_ranking(p),
+            p @ ao_protocol::PaqueteExtra::BattleCola { .. } => self.recibir_cola(p),
+            p @ ao_protocol::PaqueteExtra::BattleMarcador { .. } => self.recibir_marcador(p),
             ao_protocol::PaqueteExtra::BattleGm { tema, titulo, filas } => {
                 self.recibir_gm_battle(crate::gm_battle::Datos { tema, titulo, filas })
             }

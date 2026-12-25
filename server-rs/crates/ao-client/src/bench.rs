@@ -269,6 +269,9 @@ pub fn demo_cuadro(app: &mut App) {
             "guia" => demo_guia(app, arg),
             // C-224: `ranking TABLA` abre el ranking del battle con números de mentira.
             "ranking" => crate::ranking::demo(app, arg),
+            // C-228: `cola ESTADO` y `marcador MODO FASE` (números), con datos de mentira.
+            "cola" => crate::partidas::demo_cola(app, arg),
+            "marcador" => crate::partidas::demo_marcador(app, arg),
             "cerrar" => cerrar_todo(app),
             "skills" => app.user.skill_pts = arg.parse().unwrap_or(10),
             // P-17: `gmmod SOLAPA [texto]` abre el panel de /MOD (ver `gm_mod::demo`).

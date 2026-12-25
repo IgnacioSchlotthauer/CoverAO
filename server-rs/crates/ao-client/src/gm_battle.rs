@@ -27,6 +27,8 @@ pub struct VBattle {
     pub monedas: String,
     pub motivo: String,
     pub temporada: String,
+    /// Días sin arenas (D-510).
+    pub dias: String,
 }
 
 /// Una línea del recuadro: el rótulo de la izquierda, el texto y de qué fila de datos es.
@@ -65,6 +67,13 @@ fn comando_temporada(nick: &str, t: &str) -> Result<String, String> {
     }
 }
 
+fn comando_veto(nick: &str, dias: &str) -> Result<String, String> {
+    match dias.trim().parse::<u16>() {
+        Ok(d) if d <= 3650 => Ok(format!("/BATTLE PANEL BANRANKED {} {d}", nick_cmd(nick))),
+        _ => Err("Escribí cuántos días sin arenas: 7, o 0 para que vuelva a jugar.".into()),
+    }
+}
+
 /// La pregunta antes de un comando de esta solapa que cambia algo.
 pub fn pregunta(cmd: &str) -> Option<String> {
     let mut p = cmd.strip_prefix("/BATTLE PANEL ")?.splitn(4, ' ');
@@ -73,6 +82,10 @@ pub fn pregunta(cmd: &str) -> Option<String> {
     let nick = if nick.eq_ignore_ascii_case("yo") { "tu personaje".to_string() } else { nick };
     Some(match (que, n, motivo) {
         ("CONGELAR", ..) => format!("¿Congelar a {nick}? Va a poder jugar, pero sin ganar monedas ni aparecer en el ranking."),
+        ("BANRANKED", Some("0"), _) => format!("¿Dejar que {nick} vuelva a jugar arenas?"),
+        ("BANRANKED", Some(d), _) => {
+            format!("¿Dejar a {nick} sin arenas por {d} {}? Puede jugar todo lo demás.", if d == "1" { "día" } else { "días" })
+        }
         ("MONEDAS", Some(n), Some(m)) => {
             let cuantas = miles(n.trim_start_matches('-').parse().ok()?);
             if n.starts_with('-') {
@@ -167,6 +180,11 @@ impl App {
         }
         if boton(self, medio + 6.0, y, medio, "Descongelar") {
             accion = Some(Ok((format!("/BATTLE PANEL DESCONGELAR {n}"), false)));
+        }
+        y += 28.0;
+        self.ui.campo("gmbat.dias", r(c.x, y + 1.0, 44.0, 22.0), &mut v.battle.dias, OpcCampo { clave: false, max: 4, solo_numeros: true });
+        if boton(self, 50.0, y, w - 50.0, "Días sin arenas") {
+            accion = Some(comando_veto(&v.nick, &v.battle.dias).map(|c| (c, true)));
         }
         y += 38.0;
         self.etiqueta_oscura("Monedas (con - para sacar)", c.x, y);
@@ -303,6 +321,10 @@ mod tests {
         let p = |c: &str| pregunta(&format!("/BATTLE PANEL {c}")).unwrap_or_default();
         assert_eq!(p("MONEDAS Ana+María -1500 dejarse matar"), "¿Sacarle 1.500 monedas a Ana María? Motivo: dejarse matar.");
         assert_eq!(p("MONEDAS Pepe 20 premio"), "¿Darle 20 monedas a Pepe? Motivo: premio.");
+        assert_eq!(comando_veto("Ana María", "7").unwrap(), "/BATTLE PANEL BANRANKED Ana+María 7");
+        assert!(comando_veto("Pepe", "").is_err());
+        assert_eq!(p("BANRANKED Ana+María 1"), "¿Dejar a Ana María sin arenas por 1 día? Puede jugar todo lo demás.");
+        assert_eq!(p("BANRANKED Pepe 0"), "¿Dejar que Pepe vuelva a jugar arenas?");
         assert_eq!(p("RESETSTATS Pepe"), "¿Borrar las estadísticas de Pepe en la temporada de ahora? No se puede deshacer.");
         assert_eq!(p("RESETSTATS Pepe 2"), "¿Borrar las estadísticas de Pepe en la temporada 2? No se puede deshacer.");
         assert!(p("CONGELAR yo").starts_with("¿Congelar a tu personaje?"));

@@ -8,7 +8,7 @@ use std::sync::{Arc, OnceLock};
 use ao_data::consts::{class, race, skill};
 use ao_game::battle::stats::Dato;
 use ao_game::world::{NetCmd, World};
-use ao_protocol::battle::{FilaRanking, Periodo, Tabla};
+use ao_protocol::battle::{FilaRanking, Modo, Periodo, Tabla};
 use ao_protocol::{ByteQueue, ClientPacket, DecodedServer, PaqueteExtra, PaqueteExtraCliente, ServerPacket};
 use ao_server::config::Config;
 
@@ -361,7 +361,7 @@ fn el_mundo_no_cambia() {
     assert!(w.battle.is_none() && !w.en_battle());
     // Los NPCs del battle no existen en el mundo.
     let npcs = w.data.npcs_dat.as_ref().unwrap();
-    for n in 9001..=9010 {
+    for n in 9001..=9011 {
         let nombre = npcs.get_value(&format!("NPC{n}"), "Name");
         assert!(["", "0"].contains(&nombre.as_str()), "NPC{n}: {nombre}");
     }
@@ -2473,4 +2473,590 @@ async fn pagina_publica_del_ranking() {
     }
     assert_eq!(ultimo, 429);
     h.shutdown().await;
+}
+
+// ------------------------------------------------------------------ 3.1 y 3.2 arenas y equipos
+
+type Marcador = (u8, u8, [i16; 2], u8, u8, u8, Vec<ao_protocol::battle::FilaMarcador>);
+
+/// El último marcador: modo, fase, puntos, ronda, equipo propio, ganador y filas.
+fn marcador(l: &Leido) -> Option<Marcador> {
+    l.extra.iter().rev().find_map(|p| match p {
+        PaqueteExtra::BattleMarcador { modo, fase, puntos, ronda, propio, ganador, filas, .. } => {
+            Some((*modo, *fase, *puntos, *ronda, *propio, *ganador, filas.clone()))
+        }
+        _ => None,
+    })
+}
+
+/// La última ventana de colas: abrir, estado, modo y los tres modos.
+fn cola(l: &Leido) -> (bool, u8, u8, Vec<ao_protocol::battle::InfoCola>) {
+    let c = l.extra.iter().rev().find_map(|p| match p {
+        PaqueteExtra::BattleCola { abrir, estado, modo, modos, .. } => Some((*abrir, *estado, *modo, modos.clone())),
+        _ => None,
+    });
+    c.unwrap_or_else(|| panic!("sin BattleCola: {l:?}"))
+}
+
+impl Srv {
+    /// Cambia los datos del battle (duraciones, topes).
+    fn ajustar(&mut self, f: impl FnOnce(&mut ao_data::battle::BattleDat)) {
+        let b = self.w.battle.as_mut().unwrap();
+        let mut d = (*b.datos).clone();
+        f(&mut d);
+        b.datos = Arc::new(d);
+    }
+
+    fn elo(&mut self, nombre: &str, m: Modo) -> i32 {
+        let hoy = self.w.battle_fechas();
+        self.jugador(nombre).registro.elo(hoy, m)
+    }
+
+    fn total(&mut self, nombre: &str, d: Dato) -> i64 {
+        self.jugador(nombre).registro.total[d]
+    }
+
+    /// Los pone en modo combate, a la vista y con el reloj corrido para que puedan pegar.
+    fn a_pelear(&mut self, conns: &[i32]) {
+        for c in conns {
+            let ui = self.ui(*c);
+            self.w.users[ui as usize].flags.modo_combate = true;
+        }
+    }
+
+    /// `a` mata a `b` dentro de una partida, sin moverlo de su lado.
+    fn matar_en_partida(&mut self, a: i32, b: i32) -> Leido {
+        let (ua, ub) = (self.ui(a), self.ui(b));
+        self.a_pelear(&[a]);
+        let p = self.w.users[ub as usize].pos;
+        self.w.warp_user_char(ua, p.map, p.x, p.y + 1, false).unwrap();
+        self.w.users[ub as usize].stats.min_hp = 1;
+        self.enviar(a, &ClientPacket::ChangeHeading { heading: 1 });
+        let mut l = Leido::default();
+        let nb = self.w.users[ub as usize].name.clone();
+        for _ in 0..200 {
+            self.ms.fetch_add(150, Ordering::SeqCst);
+            self.w.users[ua as usize].stats.min_sta = 900;
+            // Se movió y peleó: no es una víctima pasiva.
+            let t = self.ms.load(Ordering::SeqCst);
+            let j = self.jugador(&nb);
+            (j.se_movio, j.vida.peleo) = (Some(t), true);
+            let mut n = self.enviar(a, &ClientPacket::Attack);
+            l.p.append(&mut n.p);
+            l.extra.append(&mut n.extra);
+            if self.w.users[ub as usize].flags.muerto == 1 {
+                return l;
+            }
+        }
+        panic!("no lo mató: {l:?}");
+    }
+}
+
+/// Las arenas y el mapa de equipos: sin salidas, con la gente parada donde se puede, y en cada sala
+/// se llega caminando de un lado al otro.
+#[test]
+fn salas_de_las_partidas() {
+    let s = Srv::nuevo();
+    let d = s.w.battle.as_ref().unwrap().datos.clone();
+    let mapas: std::collections::BTreeSet<i16> = Modo::TODOS.iter().flat_map(|m| d.lugares(*m)).map(|l| l.mapa).collect();
+    for m in &mapas {
+        let info = s.w.map_info(*m).unwrap();
+        assert!(info.pk, "en {m} se pelea");
+        for (x, y) in (1..=100).flat_map(|x| (1..=100).map(move |y| (x, y))) {
+            let t = s.w.tile(*m, x, y).unwrap();
+            assert_eq!((t.tile_exit.map, t.npc_index), (0, 0), "{m} {x}-{y}");
+        }
+    }
+    assert_eq!((d.lugares(Modo::Uno).len(), d.lugares(Modo::Dos).len(), d.lugares(Modo::Equipos).len()), (9, 9, 1));
+    for m in Modo::TODOS {
+        for l in d.lugares(m) {
+            let (a, b) = (l.puntos[0][0], l.puntos[1][0]);
+            let mut visto = std::collections::HashSet::from([a]);
+            let mut faltan = vec![a];
+            while let Some((x, y)) = faltan.pop() {
+                for p in [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)] {
+                    if !visto.contains(&p) && s.w.legal_pos(l.mapa, p.0, p.1, false, true).unwrap() {
+                        visto.insert(p);
+                        faltan.push(p);
+                    }
+                }
+            }
+            assert!(visto.contains(&b), "{} no comunica los dos lados", l.nombre);
+            for p in l.puntos.iter().flatten() {
+                assert!(visto.contains(p), "{} {p:?}", l.nombre);
+            }
+        }
+    }
+    // En los equipos se puede resucitar a un compañero; en las arenas, no.
+    let resu = |m: Modo| s.w.map_info(d.lugares(m)[0].mapa).unwrap().resu_sin_efecto;
+    assert_eq!((resu(Modo::Uno), resu(Modo::Dos), resu(Modo::Equipos)), (1, 1, 0));
+}
+
+/// Una arena de 1 contra 1 entera: cola, cuenta regresiva, rondas, Elo, monedas y vuelta a la base.
+#[test]
+fn arena_de_uno() {
+    use ao_protocol::battle::{estado_cola, estado_jugador, fase};
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, ub) = s.pj("Betito", class::GUERRERO);
+    let (cc, uc) = s.pj("Carlita", class::GUERRERO);
+    let (base, _) = s.mapas();
+    // El Maestro de Arenas abre la ventana.
+    let l = s.hablar(ca, 9011);
+    let (abrir, estado, _, modos) = cola(&l);
+    assert_eq!((abrir, estado, modos.len()), (true, estado_cola::LIBRE, 3));
+    assert_eq!((modos[0].elo, modos[1].elo, modos[2].minimo), (1500, 1500, 8));
+    let l = s.comando(ca, "COLA 1v1");
+    assert!(l.dice("en la cola de Arena 1 contra 1. Falta un jugador."), "{l:?}");
+    assert_eq!((cola(&l).0, cola(&l).1), (false, estado_cola::ESPERANDO));
+    assert!(s.comando(ca, "COLA 1V1").dice("Ya estás en esa cola"));
+    s.segundos(3);
+    assert_eq!(s.w.users[ua as usize].pos.map, base, "solo no arranca");
+    s.comando(cb, "COLA 1V1");
+    s.segundos(1);
+    // Adentro, cada uno en su lado, quietos y sin poder pegarse.
+    let (pa, pb) = (s.w.users[ua as usize].pos, s.w.users[ub as usize].pos);
+    assert_eq!((pa.map, pb.map), (842, 842));
+    assert_eq!(((pa.x - pb.x).abs() + (pa.y - pb.y).abs()), 12, "{pa:?} {pb:?}");
+    assert_eq!(s.w.users[ua as usize].flags.paralizado, 1);
+    let l = s.leer(ca);
+    assert!(l.dice("¡Partida! Arena 1 contra 1, en Arena ") && l.dice("Contra Betito (Guerrero, Elo 1.500)."), "{l:?}");
+    let m = marcador(&l).unwrap();
+    assert_eq!((m.0, m.1, m.2, m.3, m.6.len()), (0, fase::CUENTA, [0, 0], 1, 2));
+    assert!(!s.w.puede_atacar(ua, ub).unwrap());
+    assert!(s.leer(ca).dice("esperá la cuenta"));
+    assert!(s.comando(ca, "BASE").dice("/ABANDONAR"));
+    assert!(s.comando(ca, "COLA 2V2").dice("ya hay una partida en juego"));
+    s.segundos(5);
+    assert_eq!(s.w.users[ua as usize].flags.paralizado, 0);
+    let l = s.leer(ca);
+    assert!(l.dice("Ronda 1: ¡a pelear!"), "{l:?}");
+    // Uno de afuera no se mete.
+    let p = s.w.users[ub as usize].pos;
+    s.w.warp_user_char(uc, p.map, p.x + 1, p.y, false).unwrap();
+    s.a_pelear(&[ca, cb, cc]);
+    assert!(!s.w.puede_atacar(uc, ub).unwrap() && !s.w.puede_atacar(ub, uc).unwrap());
+    s.segundos(1);
+    assert_eq!(s.w.users[uc as usize].pos.map, base, "el que no juega vuelve a la base");
+
+    // Ronda 1 para Anita; los dos aparecen de nuevo, enteros.
+    let puesto = s.puesto(ub);
+    s.matar_en_partida(ca, cb);
+    assert_eq!(s.w.users[ub as usize].flags.muerto, 1);
+    s.segundos(1);
+    let u = &s.w.users[ub as usize];
+    assert_eq!((u.flags.muerto, u.flags.paralizado, u.stats.min_hp), (0, 1, u.stats.max_hp));
+    assert_eq!(s.puesto(ub), puesto);
+    let l = s.leer(cb);
+    assert!(l.dice("Ronda 1 perdida. Van 0 a 1."), "{l:?}");
+    let m = marcador(&l).unwrap();
+    assert_eq!((m.1, m.3), (fase::CUENTA, 2));
+    // Las filas dicen quién va ganando.
+    assert_eq!(m.2[m.4 as usize], 0);
+    let fila = m.6.iter().find(|f| f.nombre == "Anita").unwrap();
+    assert_eq!((fila.muertes, fila.estado), (1, estado_jugador::VIVO));
+    // Ronda 2 para Betito y 3 para Anita.
+    s.segundos(5);
+    s.matar_en_partida(cb, ca);
+    s.segundos(6);
+    s.segundos(30);
+    s.matar_en_partida(ca, cb);
+    s.leer(ca);
+    s.segundos(1);
+    let l = s.leer(ca);
+    assert!(l.dice("¡Ganaste la partida 2 a 1! 55 monedas, primera victoria del día. Elo 1.520 (+20)."), "{l:?}");
+    assert_eq!(marcador(&l).map(|m| (m.1, m.5 == m.4)), Some((fase::FIN, true)));
+    assert!(l.dice("Anita le ganó a Betito en la Arena 1 contra 1, 2 a 1."), "{l:?}");
+    assert_eq!((s.oro(ua), s.oro(ub)), (55, 5));
+    assert_eq!((s.elo("Anita", Modo::Uno), s.elo("Betito", Modo::Uno)), (1520, 1480));
+    // Las muertes de las arenas no van a las tablas del Coliseo.
+    for (n, g, p) in [("Anita", 1, 0), ("Betito", 0, 1)] {
+        let v = [Dato::Muertes, Dato::Recibidas, Dato::Jugadas1, Dato::Ganadas1, Dato::Perdidas1].map(|d| s.total(n, d));
+        assert_eq!(v, [0, 0, 1, g, p], "{n}");
+    }
+    assert_eq!(s.jugador("Anita").racha, 0);
+    s.segundos(7);
+    assert_eq!(s.w.users[ua as usize].pos.map, 842, "todavía mirando el resultado");
+    s.segundos(1);
+    assert_eq!((s.w.users[ua as usize].pos.map, s.w.users[ub as usize].pos.map), (base, base));
+    assert!(marcador(&s.leer(ca)).is_some_and(|m| m.6.is_empty()), "se borra el marcador");
+    assert!(s.w.battle.as_ref().unwrap().partidas.is_empty());
+    let r = s.registro("Battle-Partidas.log");
+    assert_eq!(r.len(), 1);
+    assert!(r[0].contains("1V1 en Arena ") && r[0].contains("ganó Anita") && r[0].contains("Elo 1500 a 1520"), "{r:?}");
+    let r = s.registro("Battle-Muertes.csv");
+    assert!(r.len() == 4 && r[1].contains(";842;1v1;0;Arena 1 contra 1"), "{r:?}");
+
+    // Queda guardado con el personaje.
+    s.salir(ca);
+    assert_eq!(s.guardado("Anita", "Ganadas1v1")[0], "1");
+    let f = std::fs::read(s.save.join("Charfile/ANITA.chr")).unwrap();
+    assert!(vb6compat::encoding::decode_text_file(&f).contains("Elo1v1=1520"));
+}
+
+/// Irse de una arena la da por perdida, sin castigo; el tope de partidas por día con el mismo rival;
+/// y una ronda sin tiempo es del que tiene más vida.
+#[test]
+fn abandonar_y_repetir_rival() {
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::MAGO);
+    let (cb, ub) = s.pj("Betito", class::MAGO);
+    let (base, _) = s.mapas();
+    let empezar = |s: &mut Srv| {
+        s.comando(ca, "COLA 1V1");
+        s.comando(cb, "COLA 1V1");
+        s.segundos(1);
+        assert_eq!(s.w.users[ua as usize].pos.map, 842);
+    };
+    assert!(s.comando(ca, "ABANDONAR").dice("No estás en ninguna partida"));
+    // En la cuenta: pierde Elo, y sin haber peleado no hay monedas ni aviso para todos.
+    empezar(&mut s);
+    let l = s.comando(ca, "ABANDONAR");
+    assert!(l.dice("cuenta como perdida.") && !l.dice("No podés anotarte"), "{l:?}");
+    assert_eq!((s.w.users[ua as usize].pos.map, s.w.users[ua as usize].flags.paralizado), (base, 0));
+    assert!(marcador(&l).unwrap().6.is_empty());
+    s.leer(cb);
+    s.segundos(1);
+    let l = s.leer(cb);
+    assert!(l.dice("¡Ganaste la partida 0 a 0! sin monedas, duró muy poco. Elo 1.520 (+20)."), "{l:?}");
+    assert!(!l.dice("le ganó a"));
+    assert_eq!((s.elo("Anita", Modo::Uno), s.oro(ub)), (1480, 0));
+    s.segundos(8);
+    // La segunda, por desconexión: queda guardado que la perdió.
+    empezar(&mut s);
+    s.segundos(6);
+    s.salir(ca);
+    s.segundos(9);
+    assert_eq!(s.w.users[ub as usize].pos.map, base);
+    assert_eq!(s.guardado("Anita", "Perdidas1v1")[2], "2");
+    let c = s.cliente("10.0.0.1");
+    s.entrar_cuenta(c, "ctaanita", "clave");
+    s.enviar(c, &ClientPacket::LoginExistingChar { user_name: "Anita".into(), cuenta: "ctaanita".into() });
+    let (ca, ua) = (c, s.ui(c));
+    let empezar = |s: &mut Srv| {
+        s.comando(ca, "COLA 1V1");
+        s.comando(cb, "COLA 1V1");
+        s.segundos(1);
+        assert_eq!(s.w.users[ua as usize].pos.map, 842);
+    };
+    // La tercera, por tiempo: gana cada ronda el que tiene más vida.
+    empezar(&mut s);
+    let antes = s.elo("Anita", Modo::Uno);
+    for _ in 0..2 {
+        s.segundos(6);
+        s.w.users[ub as usize].stats.min_hp -= 5;
+        s.segundos(181);
+    }
+    let l = s.leer(ca);
+    assert!(l.dice("Se terminó el tiempo") && l.dice("¡Ganaste la partida 2 a 0! 55 monedas"), "{l:?}");
+    assert!(s.elo("Anita", Modo::Uno) > antes);
+    s.segundos(9);
+    // La cuarta del día no cuenta.
+    let (ea, eb, oro) = (s.elo("Anita", Modo::Uno), s.elo("Betito", Modo::Uno), s.oro(ua));
+    empezar(&mut s);
+    assert!(s.leer(ca).dice("no mueve Elo ni paga"));
+    s.comando(cb, "ABANDONAR");
+    s.segundos(9);
+    assert_eq!((s.elo("Anita", Modo::Uno), s.elo("Betito", Modo::Uno), s.oro(ua)), (ea, eb, oro));
+    assert_eq!(s.total("Anita", Dato::Jugadas1), 3);
+}
+
+/// 2 contra 2: el grupo entra junto, el fuego amigo no existe y la ronda termina cuando caen los dos.
+#[test]
+fn arena_de_dos() {
+    let mut s = Srv::nuevo();
+    let pjs = ["Anita", "Betito", "Carlita", "Danito"].map(|n| s.pj(n, class::GUERRERO));
+    let c = pjs.map(|p| p.0);
+    let u = pjs.map(|p| p.1);
+    // Betito y Danito van en grupo.
+    s.enviar(c[1], &ClientPacket::PartyCreate);
+    let grupo = s.w.users[u[1] as usize].party_index;
+    assert!(grupo > 0);
+    s.w.users[u[1] as usize].flags.target_user = u[3];
+    s.w.users[u[3] as usize].flags.target_user = u[1];
+    s.enviar(c[3], &ClientPacket::PartyJoin);
+    s.enviar(c[1], &ClientPacket::PartyAcceptMember { user_name: "Danito".into() });
+    assert_eq!(s.w.users[u[3] as usize].party_index, grupo, "Danito no entró al grupo");
+    let l = s.comando(c[1], "COLA 2V2");
+    assert!(l.dice("en la cola de Arena 2 contra 2. Faltan 2 jugadores."), "{l:?}");
+    assert_eq!(s.w.battle.as_ref().unwrap().colas.anotados[0].quienes, ["BETITO", "DANITO"]);
+    // Si uno sale, salen los dos.
+    s.comando(c[3], "COLA SALIR");
+    assert!(s.w.battle.as_ref().unwrap().colas.anotados.is_empty());
+    for k in [c[1], c[0], c[2]] {
+        s.comando(k, "COLA 2V2");
+    }
+    s.segundos(1);
+    let equipo = |s: &Srv, n: &str| s.w.battle.as_ref().unwrap().partidas[0].miembro(n).unwrap().equipo;
+    assert!(u.iter().all(|i| s.w.users[*i as usize].pos.map == 843));
+    assert_eq!(equipo(&s, "BETITO"), equipo(&s, "DANITO"));
+    assert_eq!(equipo(&s, "ANITA"), equipo(&s, "CARLITA"));
+    s.segundos(5);
+    s.a_pelear(&c);
+    s.leer(c[1]);
+    assert!(!s.w.puede_atacar(u[1], u[3]).unwrap());
+    assert!(s.leer(c[1]).dice("Es de tu equipo"));
+    // Cae uno: sigue la ronda, y el caído se queda mirando.
+    s.matar_en_partida(c[0], c[1]);
+    s.segundos(20);
+    assert_eq!((s.w.users[u[1] as usize].flags.muerto, s.w.battle.as_ref().unwrap().partidas[0].ronda), (1, 1));
+    // El que queda se va: la ronda y la partida son de los otros.
+    s.comando(c[3], "ABANDONAR");
+    s.segundos(1);
+    let p = &s.w.battle.as_ref().unwrap().partidas[0];
+    assert_eq!((p.puntos.iter().sum::<i32>(), p.ronda), (1, 2), "Betito sigue solo");
+    s.segundos(5);
+    s.matar_en_partida(c[2], c[1]);
+    s.leer(c[0]);
+    s.segundos(1);
+    let l = s.leer(c[0]);
+    assert!(l.dice("¡Ganaste la partida 2 a 0!") && l.dice("Anita y Carlita les ganaron a Betito y Danito"), "{l:?}");
+    let e: Vec<i32> = ["Anita", "Carlita", "Betito", "Danito"].map(|n| s.elo(n, Modo::Dos)).into();
+    assert_eq!(e, [1520, 1520, 1480, 1480], "el que se fue también pierde");
+    assert_eq!(s.elo("Anita", Modo::Uno), 0, "cada modo tiene el suyo");
+}
+
+/// Batalla por equipos: 4 contra 4, se reaparece en la base propia, cada muerte es un punto y paga
+/// como en el Coliseo, el que abandona no puede anotarse por un rato y gana el que llega a la meta.
+#[test]
+fn batalla_por_equipos() {
+    use ao_protocol::battle::estado_cola;
+    let mut s = Srv::nuevo();
+    s.ajustar(|d| d.equipos.meta = 3);
+    let nombres = ["Anita", "Betito", "Carlita", "Danito", "Elenita", "Fabito", "Gracita", "Hugito"];
+    let pjs: Vec<(i32, i16)> = nombres.iter().map(|n| s.pj(n, class::GUERRERO)).collect();
+    let (base, coliseo) = s.mapas();
+    // Desde el Coliseo también se espera.
+    s.al_coliseo(pjs[0].0);
+    for (c, _) in &pjs {
+        s.comando(*c, "COLA EQUIPOS");
+    }
+    assert_eq!(s.w.users[pjs[0].1 as usize].pos.map, coliseo);
+    s.segundos(29);
+    assert!(s.w.battle.as_ref().unwrap().partidas.is_empty(), "espera por si llegan más");
+    s.segundos(2);
+    let p = s.w.battle.as_ref().unwrap().partidas[0].clone();
+    let lado = |e: usize| -> Vec<usize> {
+        p.miembros.iter().filter(|m| m.equipo == e).map(|m| nombres.iter().position(|n| m.nombre == *n).unwrap()).collect()
+    };
+    let (azul, rojo) = (lado(0), lado(1));
+    assert_eq!((azul.len(), rojo.len()), (4, 4));
+    let (a, b) = (pjs[azul[0]], pjs[rojo[0]]);
+    let salida = s.w.users[b.1 as usize].pos;
+    assert_eq!(salida.map, 848);
+    s.segundos(6);
+    s.leer(a.0);
+    s.matar_en_partida(a.0, b.0);
+    assert!(s.oro(a.1) > 15, "primera sangre de la partida: {}", s.oro(a.1));
+    assert_eq!(s.total(nombres[azul[0]], Dato::Muertes), 1);
+    s.segundos(1);
+    let m = marcador(&s.leer(a.0)).unwrap();
+    assert_eq!((m.0, m.2), (2, [1, 0]));
+    // Vuelve a los 5 segundos, en su base, con protección y todo puesto.
+    s.segundos(5);
+    let u = &s.w.users[b.1 as usize];
+    assert_eq!((u.flags.muerto, u.pos.map), (0, 848));
+    assert!((u.pos.x - salida.x).abs() + (u.pos.y - salida.y).abs() <= 2, "{:?} {salida:?}", u.pos);
+    s.a_pelear(&[a.0]);
+    assert!(!s.w.puede_atacar(a.1, b.1).unwrap());
+    // Uno se va: queda penado y la batalla sigue.
+    let x = pjs[rojo[1]];
+    let l = s.comando(x.0, "ABANDONAR");
+    assert!(l.dice("No podés anotarte en una cola por 15 minutos"), "{l:?}");
+    assert_eq!(s.w.users[x.1 as usize].pos.map, base);
+    let l = s.comando(x.0, "COLA 1V1");
+    assert!(l.dice("por abandonar una partida hay que esperar 15 minutos"), "{l:?}");
+    assert_eq!(cola(&l).1, estado_cola::PENADO);
+    // Los otros dos puntos.
+    s.segundos(60);
+    s.matar_en_partida(a.0, b.0);
+    s.segundos(12);
+    s.matar_en_partida(pjs[azul[1]].0, pjs[rojo[2]].0);
+    s.leer(b.0);
+    s.segundos(1);
+    let l = s.leer(b.0);
+    assert!(l.dice("Perdiste la partida 0 a 3. 15 monedas"), "{l:?}");
+    assert!(l.dice("el equipo azul ganó la batalla en Bleytta, 3 a 0."), "{l:?}");
+    s.segundos(8);
+    assert!(pjs.iter().all(|p| s.w.users[p.1 as usize].pos.map == base));
+    let v = |s: &mut Srv, i: usize| [Dato::JugadasEq, Dato::GanadasEq, Dato::PerdidasEq].map(|d| s.total(nombres[i], d));
+    assert_eq!(v(&mut s, azul[0]), [1, 1, 0]);
+    assert_eq!(v(&mut s, rojo[1]), [1, 0, 1], "el que se fue la pierde");
+    assert_eq!(s.oro(x.1), 0);
+    let hoy = s.w.battle_fechas();
+    let t = s.w.battle.as_ref().unwrap().tabla(hoy, Tabla::Equipos, Periodo::Semana, 0);
+    assert_eq!((t.len(), t[0].valor), (4, 1), "sólo los que ganaron alguna");
+    // Pasada la pena, puede de nuevo.
+    s.segundos(15 * 60);
+    assert!(s.comando(x.0, "COLA 1V1").dice("Estás en la cola"));
+}
+
+/// El que se queda quieto sale de la batalla por equipos; un GM puede sacar a uno y prohibirle las
+/// arenas; y el que no actualizó el cliente no se anota.
+#[test]
+fn ausentes_vetados_y_clientes_viejos() {
+    let mut s = Srv::nuevo();
+    s.ajustar(|d| (d.equipos.minimo, d.equipos.espera_seg) = (2, 1));
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, _) = s.pj("Betito", class::GUERRERO);
+    let (cg, ug) = s.pj("Gemita", class::GUERRERO);
+    let (base, _) = s.mapas();
+    for c in [ca, cb] {
+        s.comando(c, "COLA EQUIPOS");
+    }
+    s.segundos(8);
+    assert_eq!(s.w.users[ua as usize].pos.map, 848);
+    for _ in 0..19 {
+        s.segundos(10);
+        s.enviar(cb, &ClientPacket::Attack);
+    }
+    assert_eq!(s.w.users[ua as usize].pos.map, base);
+    let l = s.leer(ca);
+    assert_eq!(s.w.battle.as_ref().unwrap().partidas.first().map(|p| p.fase), None, "{l:?}");
+    assert_eq!(s.total("Anita", Dato::PerdidasEq), 1);
+    assert_eq!(s.total("Betito", Dato::GanadasEq), 1);
+
+    s.w.users[ug as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    assert!(s.comando(cg, "COLA 1V1").dice("los GMs no juegan partidas"));
+    assert!(s.comando(cg, "BATTLE BANRANKED Betito").dice("Va así"));
+    assert!(s.comando(cg, "BATTLE BANRANKED Betito 7").dice("Betito: sin arenas por 7 días."));
+    assert!(s.comando(cb, "COLA 1V1").dice("un GM no deja jugar arenas por 7 días"));
+    assert!(s.comando(cb, "COLA EQUIPOS").dice("Estás en la cola"), "sólo las arenas");
+    s.comando(cb, "COLA SALIR");
+    assert_eq!(s.guardado("Betito", "VetoArenas")[3].parse::<i32>().unwrap(), s.jugador("Betito").vetado);
+    assert!(s.comando(cg, "BATTLE BANRANKED Betito 0").dice("puede jugar arenas de nuevo"));
+    s.comando(cb, "COLA 1V1");
+    let (cc, uc) = s.pj("Carlita", class::GUERRERO);
+    s.w.users[uc as usize].cliente_nuevo_version = 17;
+    assert!(s.comando(cc, "COLA 1V1").dice("se actualiza solo"));
+    s.w.users[uc as usize].cliente_nuevo_version = 18;
+    s.comando(cc, "COLA 1V1");
+    s.segundos(6);
+    assert_eq!(s.w.users[uc as usize].pos.map, 842);
+    s.comando(cg, "BATTLE SACAR Carlita");
+    assert_eq!(s.w.users[uc as usize].pos.map, base);
+    s.segundos(1);
+    assert!(s.leer(cb).dice("¡Ganaste la partida"));
+}
+
+/// Diez minutos sin hacer nada y sale de la cola.
+#[test]
+fn dormido_en_la_cola() {
+    let mut s = Srv::nuevo();
+    let (ca, _) = s.pj("Anita", class::GUERRERO);
+    s.comando(ca, "COLA 1V1");
+    s.segundos(590);
+    assert_eq!(s.w.battle.as_ref().unwrap().colas.anotados.len(), 1);
+    s.segundos(11);
+    let l = s.leer(ca);
+    assert!(l.dice("Saliste de la cola de Arena 1 contra 1."), "{l:?}");
+    assert!(s.w.battle.as_ref().unwrap().colas.anotados.is_empty());
+}
+
+/// Invocar y resucitar, sólo en las batallas por equipos: la criatura pelea para su dueño, los de su
+/// equipo no le pueden pegar y se va con la partida.
+#[test]
+fn criaturas_y_resucitar() {
+    let mut s = Srv::nuevo();
+    s.w.opts.hechizos_v09 = true;
+    s.ajustar(|d| (d.equipos.minimo, d.equipos.maximo, d.equipos.espera_seg) = (4, 4, 1));
+    let nombres = ["Anita", "Betito", "Carlita", "Danito"];
+    let pjs: Vec<(i32, i16)> = nombres.iter().map(|n| s.pj(n, class::CLERIGO)).collect();
+    let slot = |s: &Srv, ui: i16, h: i16| s.w.users[ui as usize].stats.user_hechizos.iter().position(|x| *x == h).unwrap() as u8 + 1;
+    let tirar = |s: &mut Srv, c: i32, h: i16, x: i16, y: i16| {
+        let ui = s.ui(c);
+        s.ms.fetch_add(3_000, Ordering::SeqCst);
+        let st = &mut s.w.users[ui as usize].stats;
+        (st.min_man, st.min_sta) = (st.max_man, st.max_sta);
+        let sp = slot(s, ui, h);
+        s.enviar(c, &ClientPacket::LeftClick { x: x as u8, y: y as u8 });
+        s.enviar(c, &ClientPacket::CastSpell { spell: sp });
+        s.enviar(c, &ClientPacket::WorkLeftClick { x: x as u8, y: y as u8, skill: skill::MAGIA })
+    };
+    // En el Coliseo no.
+    let (c0, u0) = pjs[0];
+    s.al_coliseo(c0);
+    let p = s.w.users[u0 as usize].pos;
+    let l = tirar(&mut s, c0, 28, p.x + 1, p.y);
+    assert!(l.dice("sólo se puede en las batallas por equipos"), "{l:?}");
+    assert!(s.w.users[u0 as usize].invocacion.pendiente.is_none());
+
+    for (c, _) in &pjs {
+        s.comando(*c, "COLA EQUIPOS");
+    }
+    s.segundos(3);
+    let part = s.w.battle.as_ref().unwrap().partidas[0].clone();
+    let de = |e: usize| -> Vec<(i32, i16)> {
+        part.miembros.iter().filter(|m| m.equipo == e).map(|m| pjs[nombres.iter().position(|n| m.nombre == *n).unwrap()]).collect()
+    };
+    let (azul, rojo) = (de(0), de(1));
+    let ((ca, ua), (cb, ub), (cr, ur)) = (azul[0], azul[1], rojo[0]);
+    s.segundos(6);
+    // Los tres juntos, en el medio.
+    let p = s.w.users[ua as usize].pos;
+    for (u, dx) in [(ub, 1), (ur, 2)] {
+        s.w.warp_user_char(u, p.map, p.x + dx, p.y, false).unwrap();
+    }
+    let l = tirar(&mut s, ca, 28, p.x, p.y + 1);
+    assert!(l.dice("Invocando"), "{l:?}");
+    for _ in 0..40 {
+        s.ms.fetch_add(100, Ordering::SeqCst);
+        s.w.invocaciones_juego();
+    }
+    let ni = s.w.users[ua as usize].mascotas_index[0];
+    assert!(ni > 0, "{:?}", s.leer(ca));
+    assert_eq!((s.w.npcs[ni as usize].numero, s.w.npcs[ni as usize].maestro_user), (94, ua));
+    // El compañero no le puede pegar; el rival sí, y sin volverse criminal.
+    s.a_pelear(&[ca, cb, cr]);
+    assert!(!s.w.puede_atacar_npc(ub, ni).unwrap());
+    assert!(s.leer(cb).dice("Es de tu equipo."));
+    assert!(!s.w.puede_atacar_npc(ua, ni).unwrap(), "la propia");
+    assert!(s.w.puede_atacar_npc(ur, ni).unwrap());
+    // La criatura no le hace nada al compañero; el golpe al rival es del dueño.
+    for (u, pega) in [(ub, false), (ur, true)] {
+        let n = s.w.users[u as usize].name.clone();
+        s.jugador(&n).protegido = false;
+        s.w.npcs[ni as usize].can_attack = 1;
+        s.w.npc_lanza_spell_sobre_user(ni, u, 24).unwrap();
+        assert_eq!(s.w.users[u as usize].flags.paralizado == 1, pega);
+    }
+    let na = s.w.users[ua as usize].name.clone();
+    let nr = s.w.users[ur as usize].name.clone();
+    s.w.users[ur as usize].stats.min_hp = 1;
+    let t = s.ms.load(Ordering::SeqCst);
+    let j = s.jugador(&nr);
+    (j.se_movio, j.vida.peleo) = (Some(t), true);
+    s.w.npc_dano(ni, ur).unwrap();
+    assert_eq!(s.w.users[ur as usize].flags.muerto, 1);
+    assert_eq!(s.total(&na, Dato::Muertes), 1);
+    assert!(s.total(&na, Dato::DanoHecho) >= 1);
+    assert!(s.oro(ua) > 0);
+    // A un rival no se lo resucita; a un compañero sí, y vuelve con todo puesto y sin hambre.
+    let q = s.w.users[ur as usize].pos;
+    assert!(tirar(&mut s, ca, 54, q.x, q.y).dice("Sólo podés resucitar a los de tu equipo."));
+    let equipo = |s: &Srv| s.w.users[ub as usize].invent.armour_eqp_obj_index;
+    let puesta = equipo(&s);
+    assert!(puesta > 0);
+    s.w.users[ub as usize].stats.min_hp = 0;
+    s.w.user_die(ub);
+    assert_eq!((s.w.users[ub as usize].flags.muerto, equipo(&s)), (1, 0));
+    let q = s.w.users[ub as usize].pos;
+    let l = tirar(&mut s, ca, 54, q.x, q.y);
+    for _ in 0..200 {
+        if s.w.users[ub as usize].flags.muerto == 0 {
+            break;
+        }
+        s.ms.fetch_add(20, Ordering::SeqCst);
+        s.w.game_timer_user(ub).unwrap();
+    }
+    assert_eq!(s.w.users[ub as usize].flags.muerto, 0, "{l:?}");
+    assert_eq!(s.w.users[ub as usize].pos, q, "resucitó en el lugar");
+    s.segundos(1);
+    let u = &s.w.users[ub as usize];
+    assert_eq!((u.flags.hambre, u.flags.sed, equipo(&s)), (0, 0, puesta));
+    // Al irse, la criatura desaparece.
+    assert!(s.w.npcs[ni as usize].flags.npc_active);
+    s.comando(ca, "ABANDONAR");
+    assert!(!s.w.npcs[ni as usize].flags.npc_active);
+    assert_eq!((s.w.users[ua as usize].nro_mascotas, s.w.users[ua as usize].mascotas_index[0]), (0, 0));
 }

@@ -16,25 +16,26 @@ NovatosNombre=Coliseo de novatos
 ' Lo que se lee al entrar, en vez de Motd.ini. Como ahí: texto~R~G~B~negrita~cursiva.
 L1=Bienvenido al Battle de {JUEGO}: todos al nivel máximo y con el mismo equipo de arranque.~255~255~0~1~0
 L2=Matá en el Coliseo para ganar monedas y gastalas en los intendentes de la base. Al morir no perdés nada.~0~255~255~0~0
-L3=/BATALLA: entrar al Coliseo. /BATALLA NOVATOS: el de los que recién empiezan. /BASE: volver. /RANKING: los mejores. /AYUDA: todo lo demás.~255~255~255~0~0
+L3=/BATALLA: entrar al Coliseo. /COLA: arenas y batallas por equipos. /BASE: volver. /RANKING: los mejores. /AYUDA: todo lo demás.~255~255~255~0~0
 
 [AYUDA]
 ' Lo que contesta /AYUDA en el battle, en vez de Help.dat. También va a la guía del cliente.
 L1=* /BATALLA te lleva al Coliseo y /BATALLA NOVATOS al de los que recién empiezan. /BASE te trae de vuelta después de 10 segundos sin combate.
-L2=* Los cuatro intendentes de la base venden equipo Sacro por monedas y te recompran el que no uses. El banquero te guarda equipo y monedas. El Boticario repone pociones y flechas gratis.
-L3=* /GUIA: cómo se ganan las monedas y qué equipo puede comprar tu clase.
-L4=* /RANKING: los mejores. También una tabla sola, como /RANKING KD SEMANA MAGO. /INFO nick: los números de otro jugador.
-L5=* /GLOBAL texto les habla a todos; \nick texto, a uno solo. /AMIGOS, /ADDAMIGO nick y /AMSG texto para tus amigos. /ONLINE: quiénes están conectados.
-L6=* Grupo: /CREARPARTY, /PARTY con el fundador elegido, /ACCEPTPARTY nick, /PMSG texto y /SALIRPARTY.
-L7=* /DENUNCIAR nick motivo le avisa a los Game Masters que alguien hace trampa. /GM es para pedir ayuda.
-L8=* No hay comercio entre jugadores, clanes, misiones, oficios ni mascotas. Nada pasa del Battle al Mundo ni al revés.
+L2=* /COLA: arenas de 1 contra 1 y de 2 contra 2, y batallas por equipos de hasta 8. Te anotás y seguís con lo tuyo hasta que haya rivales. /ABANDONAR para irte de una partida.
+L3=* Los cuatro intendentes de la base venden equipo Sacro por monedas y te recompran el que no uses. El banquero te guarda equipo y monedas. El Boticario repone pociones y flechas gratis.
+L4=* /GUIA: cómo se ganan las monedas y qué equipo puede comprar tu clase.
+L5=* /RANKING: los mejores. También una tabla sola, como /RANKING KD SEMANA MAGO. /INFO nick: los números de otro jugador.
+L6=* /GLOBAL texto les habla a todos; \nick texto, a uno solo. /AMIGOS, /ADDAMIGO nick y /AMSG texto para tus amigos. /ONLINE: quiénes están conectados.
+L7=* Grupo: /CREARPARTY, /PARTY con el fundador elegido, /ACCEPTPARTY nick, /PMSG texto y /SALIRPARTY.
+L8=* /DENUNCIAR nick motivo le avisa a los Game Masters que alguien hace trampa. /GM es para pedir ayuda.
+L9=* No hay comercio entre jugadores, clanes, misiones, oficios, monturas ni familiares. Resucitar e invocar criaturas, sólo en las batallas por equipos. Nada pasa del Battle al Mundo ni al revés.
 
 [BASE]
 ' Dónde se aparece y los NPCs que se ponen al arrancar (número-x-y; definidos más abajo).
 X=72
 Y=71
-NumNpcs=10
-Npc1=9008-70-62
+NumNpcs=11
+Npc1=9008-69-62
 Npc2=9001-67-63
 Npc3=9002-67-68
 Npc4=9003-67-73
@@ -44,6 +45,7 @@ Npc7=9006-78-68
 Npc8=9007-78-73
 Npc9=9009-78-77
 Npc10=9010-75-62
+Npc11=9011-72-62
 
 [COLISEO]
 ' Segundos sin recibir daño al aparecer (se corta al atacar) y de fantasma antes de volver a la base.
@@ -85,6 +87,79 @@ P9=76-26
 P10=55-63
 P11=44-20
 P12=20-20
+
+[COLAS]
+' Lo que comparten las arenas y las batallas por equipos (D-510). Se entra con /COLA o con el Maestro
+' de Arenas de la base. Segundos de cuenta regresiva y los que se ve el resultado antes de volver.
+CuentaSeg=5
+FinSeg=8
+' Minutos sin poder anotarse para el que abandona una batalla por equipos.
+PenaMin=15
+' Minutos sin hacer nada, y sale de la cola.
+AusenteMin=10
+' Monedas por la primera victoria del día en cada modo.
+PrimeraVictoria=30
+
+[ARENAS]
+' 1 contra 1 y 2 contra 2, al mejor de tres rondas y con Elo por temporada. K es lo que puede mover una
+' partida; KNuevo, en las primeras PartidasNuevo.
+EloInicial=1500
+K=24
+KNuevo=40
+PartidasNuevo=10
+' La cola busca rivales con una diferencia de Elo de hasta Rango, y la abre RangoPaso cada
+' RangoCadaSeg hasta RangoMax. Pasados CualquieraSeg va con cualquiera, y se mueve la mitad de Elo.
+Rango=100
+RangoPaso=50
+RangoCadaSeg=20
+RangoMax=400
+CualquieraSeg=120
+' Con más diferencia de poder de equipo que PoderCerca (centésimas) hay que esperar PoderSeg.
+PoderCerca=100
+PoderSeg=60
+' Partidas por día contra el mismo rival que mueven Elo y pagan.
+MismoRivalDia=3
+' Si se termina el tiempo gana la ronda el lado al que le queda más proporción de vida; si están
+' iguales no la gana nadie. Después de MaxRondas gana el que lleva más, o es empate.
+RondasParaGanar=2
+MaxRondas=5
+RondaSeg=180
+' Monedas de cada uno, si la partida duró al menos MinimoSeg.
+MinimoSeg=30
+Ganar=25
+Perder=5
+' Partidas de la temporada para entrar en el ranking.
+MinimoRanking=10
+' Las salas son iguales: sus centros (x-y), y a cuántos pasos del centro aparece cada lado.
+Distancia=6
+Mapa1=842
+Nombre1=Arena
+Centros1=21-21,50-21,79-21,21-50,50-50,79-50,21-79,50-79,79-79
+Mapa2=843
+Nombre2=Arena doble
+Centros2=21-21,50-21,79-21,21-50,50-50,79-50,21-79,50-79,79-79
+
+[EQUIPOS]
+' De 4 contra 4 a 8 contra 8: jugadores en total para que empiece y los que entran. Con el mínimo
+' anotado se esperan EsperaSeg por si llegan más.
+Minimo=8
+Maximo=16
+EsperaSeg=30
+' Gana el equipo que llega a Meta muertes, o el que tiene más a los DuracionSeg.
+Meta=50
+DuracionSeg=600
+FantasmaSeg=5
+Ganar=40
+Empatar=25
+Perder=15
+' Para cobrar hay que haber estado PresenciaPct % de la partida, y que haya durado MinimoSeg.
+PresenciaPct=50
+MinimoSeg=60
+NumMapas=1
+Mapa1=848
+Nombre1=Bleytta
+Azul1=11-12,13-12,15-12,17-12,11-15,13-15,15-15,17-15
+Rojo1=84-78,86-78,88-78,90-78,84-81,86-81,88-81,90-81
 
 [MONEDAS]
 Base=10
@@ -203,11 +278,11 @@ MERCENARIO_BAJOS=1628,601,999,905
 [HECHIZOS]
 ' Hechizos con los que nace cada clase, en el orden del libro (hasta 35).
 ' <generado: HECHIZOS>
-MAGO=9,10,24,14,62,99,102,5,3,1,52,34,63,137,25,142,23,57,93,15,58,92,7,56,4,12,13,18,19,20,21,30,31,33,64
-CLERIGO=9,10,24,68,14,62,32,67,71,5,72,73,3,1,34,69,137,145,23,57,93,15,58,4,12,13,18,19,20,21,30,31,33,64,70
-BARDO=9,10,24,81,14,62,5,3,1,34,84,137,146,23,57,93,15,58,92,7,6,4,12,13,18,19,20,21,30,31,33,64,82,83,85
-DRUIDA=9,10,24,65,14,62,75,5,3,1,77,34,76,137,78,144,23,57,93,15,58,92,7,4,12,13,18,19,20,21,22,30,31,33,64
-NIGROMANTE=9,10,24,14,62,5,3,1,52,34,137,25,143,23,57,93,15,58,92,7,6,2,8,4,12,13,18,19,20,21,30,31,33,64,11
+MAGO=9,10,24,14,62,99,102,5,3,1,52,34,63,137,25,142,23,57,93,15,58,92,7,4,12,13,18,19,20,21,30,31,33,64,26
+CLERIGO=9,10,24,14,62,32,67,71,5,72,73,3,1,34,69,137,145,23,57,93,15,58,4,12,13,18,19,20,21,30,31,33,64,28,54
+BARDO=9,10,24,81,14,62,5,3,1,34,84,137,146,23,57,93,15,58,92,4,12,13,18,19,20,21,30,31,33,64,82,83,85,11,80
+DRUIDA=9,10,24,65,14,62,75,5,3,1,77,34,76,137,78,144,23,57,93,15,58,4,12,13,18,19,20,21,22,30,31,33,64,11,27
+NIGROMANTE=9,10,24,14,62,5,3,1,52,34,137,25,143,23,57,93,15,58,92,7,6,2,4,12,13,18,19,20,21,30,31,33,64,11,96
 ASESINO=9,10,24,14,5,3,1,137,23,57,148,93,15,92,7,6,2,8,4,12,13,18,19,20,21,30,31,64,11
 PALADIN=9,10,24,14,88,89,5,3,1,137,23,57,87,147,93,15,92,7,6,2,8,4,12,13,18,19,20,21,30,31,64,90,91,11
 ' </generado: HECHIZOS>
@@ -393,7 +468,8 @@ Recompra=25
 ' </generado: PRECIOS>
 
 ' NPCs de la base, con las claves de NPCs.dat.
-' TipoBattle: 1 intendente (tienda por monedas), 2 boticario, 3 guía de batalla.
+' TipoBattle: 1 intendente (tienda por monedas), 2 boticario, 3 guía de batalla, 4 cronista (ranking),
+' 5 guía de novatos, 6 maestro de arenas (colas).
 [NPC9001]
 Name=Intendente de Armas
 Desc=Lo mejor de la herrería, a cambio de monedas de batalla. Si ya no lo usás, te lo recompro por la cuarta parte.
@@ -701,3 +777,15 @@ Movement=1
 Attackable=0
 Hostile=0
 TipoBattle=5
+
+[NPC9011]
+Name=Maestro de Arenas
+Desc=¿Uno contra uno, dos contra dos o por equipos? Hacé doble clic y te anoto en la cola.
+NpcType=0
+Body=57
+Head=6
+Heading=3
+Movement=1
+Attackable=0
+Hostile=0
+TipoBattle=6

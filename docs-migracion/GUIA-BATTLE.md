@@ -25,6 +25,27 @@ equipo de tienda que podés usar. Pescador, Herrero, Leñador, Minero, Carpinter
 - Las pociones y las flechas se reponen gratis cada vez que volvés a la base, o hablando con el
   **Boticario**: hasta 1.000 rojas, 1.000 azules, 200 amarillas, 200 verdes, 50 violetas y 1.000 flechas.
 
+## Arenas y batallas por equipos
+
+Con el botón **Partidas** del menú, `/COLA` o el **Maestro de Arenas** de la base te anotás y seguís con lo
+tuyo, en la base o en el Coliseo. Cuando hay rivales vas directo a la partida.
+
+| | Arena 1 contra 1 y 2 contra 2 | Batalla por equipos |
+|---|---|---|
+| Jugadores | 2 o 4 | de 4 contra 4 a 8 contra 8 |
+| Gana | el que se lleva 2 rondas | el que llega a 50 muertes, o tiene más a los 10 minutos |
+| Al morir | esperás a que termine la ronda | volvés a los 5 segundos en la base de tu equipo |
+| Ganar / perder | 25 / 5 monedas | 40 / 15 monedas (empatar, 25), más lo de cada muerte |
+| Ranking | Elo por temporada, desde 10 partidas | batallas ganadas |
+
+- La primera victoria del día en cada modo da 30 monedas más.
+- Con un grupo de dos van juntos al 2 contra 2, y con el grupo entero, del mismo lado en los equipos.
+- Las arenas buscan rivales con Elo y equipo parecidos; si no hay, cada vez aceptan más diferencia.
+- Contra el mismo rival cuentan 3 partidas de arena por día.
+- `/ABANDONAR` te saca y la perdés. En los equipos, además, no podés anotarte por 15 minutos.
+- En los equipos se puede resucitar a un compañero e invocar criaturas: es el único lugar del Battle.
+- Con **Tab** ves el marcador. Tus compañeros tienen el nombre en verde y los rivales en rojo.
+
 ## Monedas
 
 | Qué | Monedas |
@@ -56,8 +77,8 @@ equipo y monedas.
 
 ## Ranking
 
-El botón **Ranking** del menú (o `/RANKING`) muestra los mejores por muertes, K/D, racha, curación y
-monedas, del día, la semana, la temporada o desde siempre, y por clase. Abajo está siempre tu puesto. Las
+El botón **Ranking** del menú (o `/RANKING`) muestra los mejores por muertes, K/D, racha, curación,
+monedas, Elo de las arenas y batallas ganadas, del día, la semana, la temporada o desde siempre, y por clase. Abajo está siempre tu puesto. Las
 mismas tablas se ven en la web, en `/ranking` del servidor de batalla. `/INFO nick` muestra los números de
 otro jugador.
 
@@ -69,5 +90,5 @@ otro jugador.
 
 ## Lo que no hay
 
-Comercio entre jugadores, mascotas, familiares, invocaciones, monturas, clanes, misiones ni oficios. Nada
-pasa del Battle al Mundo ni al revés.
+Comercio entre jugadores, familiares, monturas, clanes, misiones ni oficios. Nada pasa del Battle
+al Mundo ni al revés.

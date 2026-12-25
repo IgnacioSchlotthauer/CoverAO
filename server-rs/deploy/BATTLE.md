@@ -24,6 +24,7 @@ que abrir 7667/tcp también ahí.
 | Personajes de batalla | `/var/lib/coverao-battle/Charfile`, listas por cuenta en `Cuentas/` |
 | Registro de muertes | `/var/lib/coverao-battle/logs/Battle-Muertes.csv` |
 | Registro de monedas | `/var/lib/coverao-battle/logs/Battle-Monedas.log` |
+| Registro de arenas y batallas por equipos | `/var/lib/coverao-battle/logs/Battle-Partidas.log` |
 | Sospechas de trampa | `/var/lib/coverao-battle/logs/Battle-Sospechas.log` |
 | Denuncias de los jugadores | `/var/lib/coverao-battle/logs/Battle-Denuncias.log` |
 | Lo que hacen los GMs con `/BATTLE` | `/var/lib/coverao-battle/logs/Battle-GM.log` |
@@ -62,6 +63,7 @@ Los GMs del battle son los de `Server.ini`, igual que en el mundo. En el cliente
 | `/BATTLE DENUNCIAS` | cualquier GM | las últimas denuncias |
 | `/BATTLE SACAR nick` | Semidiós | lo manda a la base |
 | `/BATTLE CONGELAR nick` (y `DESCONGELAR`) | Semidiós | sigue jugando, pero no gana monedas ni aparece en el ranking |
+| `/BATTLE BANRANKED nick días` | Semidiós | no puede jugar arenas por esos días; con 0 se lo saca |
 | `/BATTLE MONEDAS nick ±n motivo` | Dios | le da o le saca monedas; el motivo es obligatorio |
 | `/BATTLE RESETSTATS nick temporada` | Dios | le borra las estadísticas de esa temporada |
 

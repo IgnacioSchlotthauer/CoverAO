@@ -9,13 +9,17 @@
 
 pub mod abuso;
 pub mod base;
+pub mod cola;
 pub mod coliseo;
 pub mod creacion;
+mod criaturas;
 pub mod cuenta;
+pub mod emparejar;
 pub mod gm;
 pub mod marca;
 pub mod monedas;
 pub mod pagos;
+pub mod partidas;
 pub mod permitido;
 pub mod poder;
 pub mod ranking;
@@ -25,6 +29,7 @@ pub mod tienda;
 use crate::world::{GameOptions, World};
 use ao_data::battle::BattleDat;
 use ao_data::paths::DataPaths;
+use ao_protocol::battle::Modo;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -88,12 +93,18 @@ pub struct Jugador {
     pub ausente: (i32, i32),
     /// Cuándo hizo cada denuncia de la última hora.
     pub denuncias: Vec<u32>,
+    /// Hasta cuándo no puede anotarse en una cola, por abandonar (D-510).
+    pub pena_cola: Option<u32>,
+    /// Con quiénes jugó arenas: rival, modo, día y cuántas.
+    pub rivales: Vec<(String, Modo, i32, i32)>,
     /// Lo que sigue se guarda en `[BATTLE]` del charfile. `cargado`: ya se leyó.
     pub cargado: bool,
     /// Muertes seguidas sin morir.
     pub racha: i32,
     /// Un GM lo congeló: juega, pero no gana monedas ni aparece en el ranking.
     pub congelado: bool,
+    /// Último día en el que un GM no lo deja jugar arenas.
+    pub vetado: i32,
     /// Estadísticas (`stats.rs`).
     pub registro: stats::Registro,
     /// Día del battle al que corresponde `monedas_dia`.
@@ -128,6 +139,10 @@ pub struct Battle {
     pub jugadores: HashMap<String, Jugador>,
     /// Día en que ya hubo primera sangre.
     pub primera_sangre: i32,
+    /// Colas y partidas de las arenas y de los equipos (D-510).
+    pub colas: cola::Colas,
+    pub partidas: Vec<partidas::Partida>,
+    pub ultima_partida: u32,
 }
 
 /// Opciones del mundo que no van en el battle (PLAN-BATTLEMAP 3.5). `battle.toml` también las
@@ -201,6 +216,9 @@ impl World {
             datos: Arc::new(datos),
             jugadores: HashMap::new(),
             primera_sangre: 0,
+            colas: Default::default(),
+            partidas: Vec::new(),
+            ultima_partida: 0,
         }));
         self.battle_leer_primera_sangre();
         self.battle_cargar_ranking();

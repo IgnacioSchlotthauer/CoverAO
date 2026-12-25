@@ -2,6 +2,7 @@
 //! contesta con un aviso. Es una lista de lo permitido y no de lo prohibido para que una función
 //! nueva del mundo no aparezca sola en el battle.
 
+use super::partidas::Salida;
 use crate::send::font;
 use crate::world::World;
 use ao_data::consts::skill;
@@ -92,7 +93,7 @@ pub fn paquete_permitido(p: &ClientPacket) -> bool {
 }
 
 /// Comandos del cliente nuevo que el battle atiende (además de los propios: `BASE`, `BATALLA`,
-/// `RANKING` y `BATTLE`).
+/// `RANKING`, `COLA`, `ABANDONAR` y `BATTLE`).
 pub fn comando_permitido(cmd: &str) -> bool {
     [
         "GLOBAL",
@@ -144,6 +145,12 @@ impl World {
             }
             // Con un NPC es la tienda; con un jugador elegido, el comercio seguro.
             ClientPacket::CommerceStart if self.users[ui as usize].flags.target_npc <= 0 => MSG_NO_DISPONIBLE,
+            // D-510: en la cuenta regresiva y cuando terminó la partida. Los objetos también: hay
+            // una poción que saca la parálisis de la cuenta.
+            ClientPacket::Attack | ClientPacket::WorkLeftClick { .. } | ClientPacket::UseItem { .. }
+                if self.battle_partida_quieta(ui) => {
+                return Ok(false);
+            }
             _ if paquete_permitido(p) => {
                 if matches!(p, ClientPacket::Attack | ClientPacket::WorkLeftClick { .. }) {
                     self.battle_cortar_proteccion(ui);
@@ -184,6 +191,16 @@ impl World {
                     }
                     "RANKING" => {
                         self.battle_ranking(ui, texto.trim().get(cmd.len()..).unwrap_or(""));
+                        return Ok(false);
+                    }
+                    "COLA" => {
+                        self.battle_comando_cola(ui, texto.trim().get(cmd.len()..).unwrap_or(""));
+                        return Ok(false);
+                    }
+                    "ABANDONAR" => {
+                        if !self.battle_dejar_partida(ui, Salida::Abandono)? {
+                            self.write_console_msg(1, ui, "No estás en ninguna partida.", font::INFO);
+                        }
                         return Ok(false);
                     }
                     "BATTLE" => {

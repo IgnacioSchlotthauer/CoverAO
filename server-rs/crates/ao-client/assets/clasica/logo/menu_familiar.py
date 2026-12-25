@@ -44,7 +44,7 @@ MENU_DESTINO = [0, 1, 4, 5, 6, 7]
 MENU_NUEVOS = [(2, 'Familiar'), (3, 'Guía de clase')]
 # El menú del battle: qué botón viejo va en cada fila y los nuevos.
 BATTLE_VIEJOS = {0: 0, 1: 1, 5: 7}
-BATTLE_NUEVOS = [(2, 'Ranking'), (3, 'Guía'), (4, 'Coliseo'), (5, 'Novatos'), (6, 'Base')]
+BATTLE_NUEVOS = [(2, 'Ranking'), (3, 'Guía'), (4, 'Coliseo'), (5, 'Partidas'), (6, 'Base')]
 
 # estisticas.jpg (434×453).
 EST_DIVISOR = (263, 279)          # x del marco entre las dos cajas de abajo (con el brillo)

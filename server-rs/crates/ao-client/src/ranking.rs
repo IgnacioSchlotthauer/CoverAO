@@ -7,7 +7,7 @@ use crate::app::{nombre_clase, nombre_raza, App, Vid, CLASES};
 use crate::battle::clase_de_pelea;
 use crate::oscuro::{O_APAGADO, O_DORADO, O_TEXTO, O_TITULO};
 use crate::ui::{self, r, Alin, Trazo, R};
-use ao_protocol::battle::{centesimas, miles, FilaRanking, Periodo, Tabla};
+use ao_protocol::battle::{centesimas, FilaRanking, Periodo, Tabla};
 use ao_protocol::PaqueteExtra;
 use macroquad::prelude::*;
 
@@ -101,22 +101,9 @@ pub fn clases() -> Vec<(u8, String)> {
     v
 }
 
-/// Las columnas de números: el que ordena la tabla va primero y no se repite.
-pub fn columnas(t: Tabla) -> Vec<&'static str> {
-    let mut v = vec![t.columna()];
-    v.extend(["Mató", "Murió", "Asist.", "K/D"].into_iter().filter(|c| *c != t.columna()));
-    v.truncate(4);
-    v
-}
-
-fn celda(t: Tabla, f: &FilaRanking, col: &str) -> String {
-    match col {
-        c if c == t.columna() => t.texto_valor(f.valor),
-        "Mató" => miles(f.muertes),
-        "Murió" => miles(f.recibidas),
-        "Asist." => miles(f.asistencias),
-        _ => centesimas(f.kd()),
-    }
+/// El nombre de la solapa: son ocho.
+fn corto(t: Tabla) -> &'static str {
+    ["Muertes", "K/D", "Racha", "Curación", "Monedas", "1 contra 1", "2 contra 2", "Equipos"][t as usize]
 }
 
 /// Lo que se lee abajo de la fila propia.
@@ -126,6 +113,8 @@ pub fn nota(d: &Datos) -> String {
         return match d.tabla {
             Tabla::Kd => format!("Entran los que tienen {} muertes o más en el período.", d.minimo),
             Tabla::Curacion => "Cuenta la vida que les curás a otros en la pelea.".into(),
+            Tabla::Elo1 | Tabla::Elo2 => format!("Entran los que jugaron {} partidas o más en la temporada.", d.minimo),
+            Tabla::Equipos => "Cuentan las batallas por equipos ganadas.".into(),
             Tabla::Monedas => "Cuentan las monedas ganadas peleando, no las de vender equipo.".into(),
             _ => "Si dos empatan, va primero el que murió menos veces.".into(),
         };
@@ -135,6 +124,9 @@ pub fn nota(d: &Datos) -> String {
     }
     match d.tabla {
         Tabla::Kd => format!("Para entrar hacen falta {} muertes en el período: llevás {}.", d.minimo, f.muertes),
+        Tabla::Elo1 | Tabla::Elo2 => {
+            format!("Para entrar hacen falta {} partidas en la temporada: jugaste {}.", d.minimo, f.asistencias)
+        }
         _ => "Todavía no entraste en esta tabla.".into(),
     }
 }
@@ -219,7 +211,7 @@ impl App {
         let n = Tabla::TODAS.len() as f32;
         let sw = ((ancho - (n - 1.0) * 6.0) / n).floor();
         for (i, t) in Tabla::TODAS.into_iter().enumerate() {
-            if self.rk_solapa(r(x0 + i as f32 * (sw + 6.0), y, sw, 24.0), t.nombre(), v.tabla == t) {
+            if self.rk_solapa(r(x0 + i as f32 * (sw + 6.0), y, sw, 24.0), corto(t), v.tabla == t) {
                 v.elegir_tabla(t);
             }
         }
@@ -241,7 +233,7 @@ impl App {
         y += 34.0;
 
         // Encabezado y filas.
-        let cols = columnas(v.tabla);
+        let cols = v.tabla.columnas();
         let cw = 62.0;
         let x_num = x0 + ancho - 14.0 - cols.len() as f32 * cw;
         let medidas = [(x0 + 34.0, 168.0), (x0 + 206.0, 86.0), (x0 + 294.0, 70.0), (x0 + 338.0, 50.0)];
@@ -270,7 +262,7 @@ impl App {
             }
             for (i, t) in cols.iter().enumerate() {
                 let c2 = if i == 0 { O_TITULO } else { col };
-                app.rk_texto(&celda(v.tabla, f, t), x_num + i as f32 * cw, c.y, cw, c2, Alin::Der);
+                app.rk_texto(&v.tabla.celda(f, t), x_num + i as f32 * cw, c.y, cw, c2, Alin::Der);
             }
         };
         for (i, c) in cajas {
@@ -392,19 +384,11 @@ mod tests {
     }
 
     #[test]
-    fn clases_y_columnas() {
+    fn lista_de_clases() {
         let c = clases();
         assert_eq!(c.len(), 13);
         assert_eq!((c[0].0, c[1].1.as_str()), (0, "Asesino"));
         assert!(c.iter().any(|x| *x == (2, "Mago".into())));
-        assert_eq!(columnas(Tabla::Muertes), ["Mató", "Murió", "Asist.", "K/D"]);
-        assert_eq!(columnas(Tabla::Kd), ["K/D", "Mató", "Murió", "Asist."]);
-        assert_eq!(columnas(Tabla::Racha), ["Racha", "Mató", "Murió", "Asist."]);
-        let f = FilaRanking { valor: 1234, muertes: 30, recibidas: 12, asistencias: 5, ..Default::default() };
-        let ve = |t: Tabla| columnas(t).iter().map(|c| celda(t, &f, c)).collect::<Vec<_>>();
-        assert_eq!(ve(Tabla::Kd), ["12,34", "30", "12", "5"]);
-        assert_eq!(ve(Tabla::Curacion), ["1.234", "30", "12", "5"]);
-        assert_eq!(ve(Tabla::Muertes)[3], "2,50");
     }
 
     #[test]
@@ -418,6 +402,16 @@ mod tests {
         assert_eq!(nota(&p(0, 3, yo(0))), "Todavía no entraste en esta tabla.");
         assert_eq!(nota(&p(0, 0, None)), "El staff no participa del ranking.");
         assert!(nota(&p(1, 0, yo(7))).contains("50 muertes"));
+        let elo = PaqueteExtra::BattleRanking {
+            tabla: Tabla::Elo1 as u8,
+            periodo: 1,
+            clase: 0,
+            temporada: 1,
+            minimo: 10,
+            filas: vec![],
+            propia: Some(FilaRanking { asistencias: 4, ..Default::default() }),
+        };
+        assert_eq!(nota(&datos(elo).unwrap()), "Para entrar hacen falta 10 partidas en la temporada: jugaste 4.");
         assert!(datos(PaqueteExtra::ModoBattle).is_none());
         let rara = PaqueteExtra::BattleRanking { tabla: 9, periodo: 1, clase: 0, temporada: 1, minimo: 0, filas: vec![], propia: None };
         assert!(datos(rara).is_none(), "una tabla de un servidor más nuevo");

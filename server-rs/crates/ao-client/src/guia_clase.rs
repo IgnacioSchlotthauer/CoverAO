@@ -1347,7 +1347,7 @@ mod tests {
         }
         // C-227: la del battle, con las 12 clases que pelean y todo lo que nombra.
         let b = g.batalla.as_ref().expect("la guía del battle");
-        assert_eq!((b.clases.len(), b.paginas.len()), (12, 2));
+        assert_eq!((b.clases.len(), b.paginas.len()), (12, 3));
         assert!(b.paginas.iter().flat_map(|p| &p.secciones).all(|s| !s.titulo.is_empty() && !s.lineas.is_empty()));
         for c in &b.clases {
             assert!(crate::battle::clase_de_pelea(c.numero as usize - 1), "{}", c.numero);

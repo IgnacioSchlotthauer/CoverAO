@@ -516,6 +516,7 @@ impl World {
             let st = &mut self.users[ui as usize].stats;
             st.min_hp = st.min_hp.checked_sub(dano).ok_or(VbError::Overflow)?;
         }
+        self.battle_dano_de_criatura(ni, ui, dano as i32);
         if self.users[ui as usize].flags.meditando {
             let (min_hp, int, med) = {
                 let u = &self.users[ui as usize];
@@ -592,7 +593,7 @@ impl World {
                 return Ok(false);
             }
         }
-        if self.npc(ni as i32)?.can_attack != 1 {
+        if self.npc(ni as i32)?.can_attack != 1 || !self.battle_criatura_puede(ni, ui) {
             return Ok(false);
         }
         self.check_pets(ni, ui, false)?;
@@ -1368,6 +1369,9 @@ impl World {
         if crate::inv::distancia(self.users[att as usize].pos, npos) >= MAXDISTANCIAARCO {
             self.write_console_msg(1, att, "Estás muy lejos para disparar.", font::FIGHT);
             return Ok(false);
+        }
+        if let Some(puede) = self.battle_puede_atacar_criatura(att, ni) {
+            return Ok(puede);
         }
         // D-281: el guardia de una ciudad de facción enemiga se ataca sin seguro ni volverse
         // criminal: es guerra entre facciones (los guardias ya lo atacan a él).

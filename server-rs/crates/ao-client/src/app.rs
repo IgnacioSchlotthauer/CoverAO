@@ -562,6 +562,8 @@ pub struct Ventanas {
     pub guia: Option<crate::guia_clase::VGuia>,
     /// C-224: el ranking del battle.
     pub ranking: Option<crate::ranking::VRanking>,
+    /// C-228: las colas de las arenas y los equipos del battle.
+    pub cola: Option<crate::partidas::VCola>,
     pub guia_datos: Option<Option<std::rc::Rc<crate::guia_clase::GuiaDatos>>>,
     /// Oro depositado en el banco (`PaqueteExtra::OroBanco`, D-210).
     pub oro_banco: Option<i32>,
@@ -599,6 +601,7 @@ pub enum Vid {
     Subasta,
     Guia,
     Ranking,
+    Cola,
 }
 
 impl Ventanas {
@@ -647,6 +650,7 @@ impl Ventanas {
             (self.familiar.is_some(), Vid::Familiar),
             (self.guia.is_some(), Vid::Guia),
             (self.ranking.is_some(), Vid::Ranking),
+            (self.cola.is_some(), Vid::Cola),
             (self.panel_gm.is_some(), Vid::PanelGm),
             (self.gm_mod.is_some(), Vid::GmMod),
             (self.subasta.is_some(), Vid::Subasta),
@@ -1148,6 +1152,7 @@ impl App {
             _ => self.cfg.direccion(),
         };
         self.battle = Default::default();
+        self.mundo.colores_nombre.clear();
         crate::registro::info(&format!("conectando a {dir}"));
         self.red = Some(Red::conectar(&dir));
         self.al_conectar = accion;

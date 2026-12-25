@@ -4,7 +4,7 @@
 use super::Jugador;
 use crate::clan::date_serial;
 use crate::world::World;
-use ao_protocol::battle::Periodo;
+use ao_protocol::battle::{Modo, Periodo};
 use std::collections::BTreeMap;
 use std::ops::Index;
 use vb6compat::ini::ProfileFile;
@@ -35,9 +35,31 @@ pub enum Dato {
     SegPelea,
     /// Segundos conectado.
     SegConectado,
+    /// Partidas de los modos con cola (D-510): jugadas, ganadas y perdidas de cada uno.
+    Jugadas1,
+    Jugadas2,
+    JugadasEq,
+    Ganadas1,
+    Ganadas2,
+    GanadasEq,
+    Perdidas1,
+    Perdidas2,
+    PerdidasEq,
 }
 
-const DATOS: usize = 15;
+impl Dato {
+    pub fn jugadas(m: Modo) -> Self {
+        [Dato::Jugadas1, Dato::Jugadas2, Dato::JugadasEq][m as usize]
+    }
+    pub fn ganadas(m: Modo) -> Self {
+        [Dato::Ganadas1, Dato::Ganadas2, Dato::GanadasEq][m as usize]
+    }
+    pub fn perdidas(m: Modo) -> Self {
+        [Dato::Perdidas1, Dato::Perdidas2, Dato::PerdidasEq][m as usize]
+    }
+}
+
+const DATOS: usize = 24;
 
 /// La clave de cada dato en el charfile. Los primeros cuatro son los de la fase 1.
 const CLAVES: [(Dato, &str); DATOS] = [
@@ -56,6 +78,15 @@ const CLAVES: [(Dato, &str); DATOS] = [
     (Dato::Gastadas, "MonedasGastadas"),
     (Dato::SegPelea, "SegPelea"),
     (Dato::SegConectado, "SegConectado"),
+    (Dato::Jugadas1, "Jugadas1v1"),
+    (Dato::Jugadas2, "Jugadas2v2"),
+    (Dato::JugadasEq, "JugadasEquipos"),
+    (Dato::Ganadas1, "Ganadas1v1"),
+    (Dato::Ganadas2, "Ganadas2v2"),
+    (Dato::GanadasEq, "GanadasEquipos"),
+    (Dato::Perdidas1, "Perdidas1v1"),
+    (Dato::Perdidas2, "Perdidas2v2"),
+    (Dato::PerdidasEq, "PerdidasEquipos"),
 ];
 
 /// Los números de un personaje en un período.
@@ -165,9 +196,14 @@ pub struct Registro {
     temporada: Numeros,
     semana: Numeros,
     dia: Numeros,
+    /// Elo de la temporada en las arenas de 1 y de 2 (D-510); 0 = todavía no jugó.
+    elo: [i32; 2],
     /// A qué temporada, semana y día corresponden.
     fechas: Fechas,
 }
+
+/// Claves del Elo en la sección de la temporada.
+const CLAVES_ELO: [&str; 2] = ["Elo1v1", "Elo2v2"];
 
 impl Registro {
     /// Empieza de cero lo que ya no es de `hoy`.
@@ -180,6 +216,7 @@ impl Registro {
         }
         if self.fechas.temporada != hoy.temporada {
             self.temporada = Numeros::default();
+            self.elo = [0; 2];
         }
         self.fechas = hoy;
     }
@@ -204,6 +241,21 @@ impl Registro {
         }
     }
 
+    /// El Elo de esta temporada en una arena; 0 si todavía no jugó.
+    pub fn elo(&self, hoy: Fechas, m: Modo) -> i32 {
+        match self.elo.get(m as usize) {
+            Some(e) if self.fechas.temporada == hoy.temporada => *e,
+            _ => 0,
+        }
+    }
+
+    pub fn poner_elo(&mut self, hoy: Fechas, m: Modo, elo: i32) {
+        self.al_dia(hoy);
+        if let Some(e) = self.elo.get_mut(m as usize) {
+            *e = elo.max(1);
+        }
+    }
+
     /// Borra lo hecho en la temporada `t` (abuso): también del total y, si es la de ahora, de la
     /// semana y del día. Las que ya pasaron están sólo en el archivo.
     pub fn borrar_temporada(&mut self, f: &mut ProfileFile, hoy: Fechas, t: i32) {
@@ -213,11 +265,13 @@ impl Registro {
             for x in [&mut self.temporada, &mut self.semana, &mut self.dia] {
                 x.vaciar();
             }
+            self.elo = [0; 2];
         } else {
             let mut n = Numeros::leer(f, &sec_temporada(t));
             self.total.restar(&n);
             n.vaciar();
             n.escribir(f, &sec_temporada(t));
+            CLAVES_ELO.iter().for_each(|k| f.set(&sec_temporada(t), k, Some("0")));
         }
     }
 
@@ -238,6 +292,7 @@ impl Registro {
             temporada: Numeros::leer(f, &sec_temporada(hoy.temporada)),
             semana: Numeros::leer(f, SEC_SEMANA),
             dia: Numeros::leer(f, SEC_DIA),
+            elo: CLAVES_ELO.map(|k| n(&sec_temporada(hoy.temporada), k).max(0)),
             fechas: Fechas { temporada: hoy.temporada, semana: n(SEC_SEMANA, "Semana"), dia: n(SEC_DIA, "Dia") },
         };
         if f.get(SEC_TOTAL, "SegConectado").trim().is_empty() {
@@ -258,7 +313,11 @@ impl Registro {
         if self.fechas == Fechas::default() {
             return; // recién creado, sin nada que contar
         }
-        self.temporada.escribir(f, &sec_temporada(self.fechas.temporada));
+        let t = sec_temporada(self.fechas.temporada);
+        self.temporada.escribir(f, &t);
+        for (k, e) in CLAVES_ELO.iter().zip(self.elo) {
+            f.set(&t, k, Some(&e.to_string()));
+        }
         self.semana.escribir(f, SEC_SEMANA);
         f.set(SEC_SEMANA, "Semana", Some(&self.fechas.semana.to_string()));
         self.dia.escribir(f, SEC_DIA);
@@ -360,15 +419,20 @@ mod tests {
         r.contra(hoy(20_808), 3, true);
         r.contra(hoy(20_808), 3, true);
         r.contra(hoy(20_808), 5, false);
+        r.poner_elo(hoy(20_808), Modo::Dos, 1587);
         let mut f = ProfileFile::parse("");
         r.escribir(&mut f);
+        assert_eq!((r.elo(hoy(20_808), Modo::Uno), r.elo(hoy(20_809), Modo::Dos)), (0, 1587));
+        assert_eq!(r.elo(Fechas::del_dia(20_808, 2), Modo::Dos), 0, "el Elo es de la temporada");
         assert_eq!(f.get("BATTLE_T1", "Clases"), "3:2:0,5:0:1");
         assert_eq!(Registro::leer(&f, hoy(20_808)), r);
         // En la temporada 2 la primera queda guardada y la nueva arranca vacía.
         let mut t2 = Registro::leer(&f, Fechas::del_dia(20_808, 2));
         assert_eq!(t2.temporada, Numeros::default());
+        assert_eq!(t2.elo, [0, 0]);
         t2.sumar(Fechas::del_dia(20_808, 2), Dato::Muertes, 1);
         t2.escribir(&mut f);
+        assert_eq!((f.get("BATTLE_T1", "Elo2v2"), f.get("BATTLE_T2", "Elo2v2")), ("1587".into(), "0".into()));
         assert_eq!((f.get("BATTLE_T1", "Muertes"), f.get("BATTLE_T2", "Muertes")), ("1".into(), "1".into()));
     }
 

@@ -73,7 +73,7 @@ impl World {
         self.write_console_msg(
             1,
             ui,
-            "Estás en la base del Battle. Hablá con el Guía de Batalla (doble clic) para entrar al Coliseo o, si recién empezás, con el Guía de Novatos.",
+            "Estás en la base del Battle. Hablá con el Guía de Batalla (doble clic) para entrar al Coliseo o, si recién empezás, con el Guía de Novatos. Para arenas y equipos, con el Maestro de Arenas.",
             font::GUILD,
         );
         if self.battle_jugador(ui).is_some_and(|j| j.congelado) {
@@ -103,6 +103,8 @@ impl World {
             self.battle_entrar_arena(ui, false)?;
         } else if tipo == TipoNpcBattle::GuiaNovatos {
             self.battle_entrar_arena(ui, true)?;
+        } else if tipo == TipoNpcBattle::MaestroArenas {
+            self.battle_comando_cola(ui, "");
         } else if tipo == TipoNpcBattle::Cronista {
             self.battle_ranking(ui, "");
         } else if self.battle_reponer(ui) {

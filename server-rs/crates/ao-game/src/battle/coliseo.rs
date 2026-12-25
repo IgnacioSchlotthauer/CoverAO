@@ -5,7 +5,8 @@
 use crate::send::font;
 use crate::world::World;
 use ao_data::battle::Arena;
-use ao_protocol::battle::centesimas;
+use ao_data::maps::WorldPos;
+use ao_protocol::battle::{centesimas, Modo};
 use ao_protocol::ServerPacket;
 use vb6compat::VbResult;
 
@@ -122,6 +123,10 @@ impl World {
         if !self.en_battle() || att == vic {
             return true;
         }
+        if let Err(porque) = self.battle_partida_deja(att, vic) {
+            self.write_console_msg(1, att, porque, font::FIGHT);
+            return false;
+        }
         self.battle_cortar_proteccion(att);
         if let Some(j) = self.battle_jugador(att) {
             j.vida.peleo = true;
@@ -134,7 +139,7 @@ impl World {
         false
     }
 
-    fn battle_protegido(&mut self, ui: i16) -> bool {
+    pub(super) fn battle_protegido(&mut self, ui: i16) -> bool {
         let ahora = self.get_tick_count();
         let Some(b) = &self.battle else { return false };
         let ms = b.datos.proteccion_seg.max(0) as u32 * 1000;
@@ -161,13 +166,16 @@ impl World {
         j.fantasma = Some(ahora);
         j.protegido = false;
         self.battle_cobrar(ui);
-        let seg = self.battle.as_ref().map_or(0, |b| b.datos.fantasma_seg);
-        self.write_console_msg(
-            1,
-            ui,
-            &format!("En {seg} segundos volvés a la base con todas tus cosas."),
-            font::GUILD,
-        );
+        let id = self.battle_partida_de(ui);
+        let Some(b) = &self.battle else { return Ok(()) };
+        let texto = match id.and_then(|id| b.partida(id)).map(|p| p.modo) {
+            Some(Modo::Equipos) => {
+                format!("En {} segundos reaparecés en la base de tu equipo.", b.datos.equipos.fantasma_seg)
+            }
+            Some(_) => "Caíste: esperá a que termine la ronda.".to_string(),
+            None => format!("En {} segundos volvés a la base con todas tus cosas.", b.datos.fantasma_seg),
+        };
+        self.write_console_msg(1, ui, &texto, font::GUILD);
         Ok(())
     }
 
@@ -176,7 +184,9 @@ impl World {
         let Some(base) = self.battle_pos_base() else { return Ok(()) };
         let u = &self.users[ui as usize];
         let espera = self.espera_combate_runa(ui).div_ceil(1000);
-        let rechazo = if u.flags.muerto == 1 {
+        let rechazo = if self.battle_partida_de(ui).is_some() {
+            Some("Estás en una partida. Para irte y darla por perdida, /ABANDONAR.".to_string())
+        } else if u.flags.muerto == 1 {
             Some("En unos segundos volvés solo a la base.".to_string())
         } else if u.pos.map == base.map {
             Some("Ya estás en la base.".to_string())
@@ -198,12 +208,20 @@ impl World {
 
     /// A la base, vivo y entero, con lo que llevaba puesto y las pociones completas.
     pub(crate) fn battle_volver_a_base(&mut self, ui: i16) -> VbResult<()> {
-        let Some(base) = self.battle_pos_base() else { return Ok(()) };
+        match self.battle_pos_base() {
+            Some(base) => self.battle_aparecer(ui, base),
+            None => Ok(()),
+        }
+    }
+
+    /// En `pos`, vivo y entero, con lo que llevaba puesto y las pociones completas.
+    pub(super) fn battle_aparecer(&mut self, ui: i16, pos: WorldPos) -> VbResult<()> {
         if let Some(j) = self.battle_jugador(ui) {
             j.fantasma = None;
             j.protegido = false;
         }
-        self.warp_user_char(ui, base.map, base.x, base.y, true)?;
+        self.battle_sacar_criaturas(ui);
+        self.warp_user_char(ui, pos.map, pos.x, pos.y, true)?;
         if self.users[ui as usize].flags.muerto == 1 {
             self.users[ui as usize].flags.resucitar_completo = true;
             self.dar_vida(ui)?;
@@ -221,6 +239,10 @@ impl World {
         let datos = b.datos.clone();
         let ahora = self.get_tick_count();
         let espera = datos.fantasma_seg.max(0) as u32 * 1000;
+        if let Err(e) = self.battle_colas_segundo() {
+            tracing::error!("Colas del battle: {e}");
+        }
+        self.battle_partidas_segundo();
         for ui in 1..=self.last_user {
             let u = &self.users[ui as usize];
             if !u.flags.user_logged || u.counters.pena > 0 {
@@ -228,7 +250,11 @@ impl World {
             }
             let (muerto, mapa, gm) = (u.flags.muerto == 1, u.pos.map, self.es_gm(ui));
             let en_arena = datos.arena(mapa).is_some();
-            self.battle_contar_tiempo(ui, !muerto && en_arena);
+            let en_partida = self.battle_partida_de(ui).is_some();
+            self.battle_contar_tiempo(ui, !muerto && (en_arena || en_partida));
+            if en_partida {
+                continue; // de los que juegan se ocupa su partida
+            }
             let volver = if muerto {
                 // Sin hora anotada (no debería pasar) no se lo deja de fantasma para siempre.
                 let murio = self.battle_jugador(ui).and_then(|j| j.fantasma);
