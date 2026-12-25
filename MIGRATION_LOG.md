@@ -6475,3 +6475,20 @@ cualquier velocidad, y al ir más lento se matan más criaturas por nivel, así 
 Horas y cuentas por clase en PLAN-PROGRESION-LENTA.md; `tools/economia.py` las rehace. Pruebas:
 `ciudades::{curva_de_experiencia_propia, oro_de_las_criaturas_con_multiplicador, el_muneco_da_menos_experiencia}`
 y `ao-data::niveles`.
+
+## D-507 — Los tres escudos que nadie daba los tiran los dragones
+
+Escudo Legendario (652), Escudo del Caballero (654) y Escudo CoverAO (736) existen en los datos originales con
+las mismas estadísticas (defensa 20, nivel 45, `Valor=60000000`), pero ningún comerciante, oficio ni criatura los
+da. Ahora caen de los dragones más fuertes, que tiraban casi sólo pociones y lingotes, y son tres escalones:
+
+| Escudo | Nivel | Defensa | Lo tiran |
+|---|---|---|---|
+| Escudo del Caballero | 45 | 21–22 | Gran Dragón Negro 8 %, Gran Dragón Azul 4 % |
+| Escudo del Dragón (ex Escudo CoverAO) | 47 | 22 | Rey Dragón (inframundo) 8 %, Draco 4 % |
+| Escudo Legendario | 50 | 23 | Rey Dragón 10 %, Dragón Legendario 8 % |
+
+No defienden más que el mejor que se fabrica (Escudo de Torre +1, 23): son otro camino, no un escalón nuevo.
+El `Valor` baja a 60.000–90.000: con 60 millones, venderle uno a un comerciante daba 20 millones de oro. El del
+Dragón tiene ícono propio (GrhIndex 17703, `tools/graficos_nuevos/escudo_dragon.py`); compartía el del Caballero.
+Prueba: `punta_a_punta::los_dragones_tiran_sus_escudos`.

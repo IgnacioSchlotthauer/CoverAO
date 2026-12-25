@@ -702,6 +702,18 @@ def accesorios(c):
             if ranura(i) == 'Accesorio' and clase_puede(i, c) and not excluido(i)]
 
 
+def trofeos(c):
+    """Equipo que sólo dan las criaturas (Escudo Legendario, Espada de Aire…) y la clase puede usar (D-507)."""
+    rol = ROL_ARMA.get(c)
+
+    def sirve(i):
+        if ranura(i) == 'Arma' and rol and tipo_arma(i) != rol:
+            return False  # una espada en manos de un mago no es una mejora
+        return any(candidato(i, c, s, False) for s in slots_de(c) if s != 'Cuerpo (bajos)')
+    return [i for i in sorted(TIRAN, key=lambda i: (nivel_min(i), i))
+            if nivel_min(i) > 0 and not obtenible(i) and sirve(i)]
+
+
 # ------------------------------------------------------------------ hechizos
 PERGAMINOS = {i: g(i, 'HECHIZOINDEX') for i in OBJ
               if ival(OBJ[i].get('OBJTYPE')) == 24 and g(i, 'HECHIZOINDEX') > 0}
@@ -927,7 +939,7 @@ def problemas():
             for L in (10, 20, 30, 40, 50):
                 t = mejor(c, L, slot, solo_obtenible=False)
                 r = mejor(c, L, slot)
-                if t and not obtenible(t) and g(t, 'VALOR') > 0 and (
+                if t and not obtenible(t) and t not in TIRAN and g(t, 'VALOR') > 0 and (
                         r is None or puntaje(t, slot, c)[:3] > puntaje(r, slot, c)[:3]):
                     if (c, t) not in [(x[0], x[1]) for x in P['sin_fuente_mejor']]:
                         P['sin_fuente_mejor'].append((c, t, L, r))
@@ -939,7 +951,7 @@ def problemas():
         if s == 'Accesorio' and not obtenible(i) and i not in TIRAN and nivel_min(i) > 0:
             P['accesorios_sin_fuente'].append(i)
         if s in ('Cuerpo', 'Cabeza', 'Escudo', 'Arma', 'Nudillos', 'Flechas') and not excluido(i) \
-                and not obtenible(i) and nivel_min(i) > 0 and g(i, 'VALOR') > 0:
+                and not obtenible(i) and i not in TIRAN and nivel_min(i) > 0 and g(i, 'VALOR') > 0:
             P['creados_sin_fuente'].append(i)
         if ejercito(i) and es_ropa(i) and not VENDE.get(i):
             P['faccion_sin_venta'].append(i)
@@ -1105,7 +1117,7 @@ def _hitos_clase(c, prog, hz_c):
         xs = [nivel_min(i) for i in ropa if es_segunda(i) == seg]
         if xs:
             add(min(xs), f"Armadura de facción de {'2.ª' if seg else '1.ª'} jerarquía (/RECOMPENSA)")
-    for i in accesorios(c):
+    for i in accesorios(c) + trofeos(c):
         if i in TIRAN and nivel_min(i) > 0:
             add(nivel_min(i), f'{nombre(i)}: lo tiran {tiran_txt(i)}')
     L100 = next((L for L in range(1, 51) if skill_tope(L) >= 100), None)

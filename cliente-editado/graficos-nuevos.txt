@@ -3261,3 +3261,4 @@
 17700=19774,0,0,32,32,3940906 ; Nudillos de Ónix (ícono, PixelLab)
 17701=19775,0,0,32,32,8683330 ; Nudillos de Mithril (ícono, PixelLab)
 17702=19776,0,0,32,32,12957882 ; Yelmo Astral (ícono, PixelLab)
+17703=19777,0,0,32,32,3684702 ; Escudo del Dragón (ícono, PixelLab)

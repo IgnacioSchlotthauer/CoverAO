@@ -946,6 +946,27 @@ fn los_anillos_caen_de_criaturas_de_su_nivel() {
     }
 }
 
+/// D-507: los tres escudos de los dragones (nadie los daba) caen de criaturas que están en el
+/// mapa, con ícono distinto cada uno, y no defienden más que el mejor que se fabrica (1002).
+#[test]
+fn los_dragones_tiran_sus_escudos() {
+    let s = Srv::nuevo("");
+    let objs = &s.w.data.objs.objs;
+    let tope = objs[1002 - 1].max_def;
+    let mut iconos = std::collections::BTreeSet::new();
+    for oi in [652i16, 654, 736] {
+        let o = &objs[oi as usize - 1];
+        let tiran = (1..=s.w.last_npc as usize)
+            .filter(|&ni| s.w.npcs[ni].flags.npc_active)
+            .filter(|&ni| s.w.npcs[ni].invent.object.iter().any(|x| x.obj_index == oi && x.prob_tirar > 0))
+            .count();
+        assert!(tiran > 0, "nadie tira {}", o.name);
+        assert!(o.max_def <= tope, "{}: {} > {tope}", o.name, o.max_def);
+        assert!(o.valor < 100_000, "{} se vende por una fortuna: {}", o.name, o.valor);
+        assert!(iconos.insert(o.grh_index), "{} repite ícono", o.name);
+    }
+}
+
 fn poner_anillo(s: &mut Srv, oi: i16) {
     s.w.users[s.ui as usize].stats.elv = 50;
     s.dar(&[(oi, 1)]);

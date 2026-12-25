@@ -669,6 +669,17 @@ def capitulo_clase(c):
                               P(donde(i), 'chico'), P(precio(i), 'celdac')])
         L.append(tabla(filas, [2.0 * cm, 1.6 * cm, 5.0 * cm, 3.4 * cm, 4.4 * cm, 1.6 * cm]))
 
+    # Lo que sólo dan las criaturas (D-507)
+    tro = D.trofeos(c)
+    if tro:
+        L.append(CondPageBreak(3 * cm))
+        L.append(h2('Equipo que sólo tiran las criaturas', toc=False))
+        filas = [cabs('Nivel', 'Ícono', 'Objeto', 'Qué da', 'Quién lo tira')]
+        for i in tro:
+            filas.append([P(str(D.nivel_min(i)), 'celdac'), icono(i, 0.55 * cm), P(f'<b>{esc(D.nombre(i))}</b>'),
+                          P(stats(i), 'chico'), P(donde(i), 'chico')])
+        L.append(tabla(filas, [1.0 * cm, 1.0 * cm, 5.0 * cm, 4.6 * cm, 6.4 * cm]))
+
     # Accesorios
     acc = [i for i in D.accesorios(c) if D.obtenible(i) or i in D.TIRAN]
     if acc:
@@ -834,8 +845,8 @@ def capitulo_problemas(PR):
 
     L.append(h2('Equipo con nivel y precio que no se consigue'))
     if PR['creados_sin_fuente']:
-        L.append(Paragraph('Cuerpo, cabeza, escudo o arma con nivel mínimo y precio, pero sin vendedor, receta, facción '
-                           'ni misión: existen en obj.dat y nadie los puede conseguir.', ST['chico']))
+        L.append(Paragraph('Cuerpo, cabeza, escudo o arma con nivel mínimo y precio, pero sin vendedor, receta, facción, '
+                           'misión ni criatura que lo tire: existen en obj.dat y nadie los puede conseguir.', ST['chico']))
         filas = [cabs('Ícono', 'Objeto', 'Requisitos', 'Precio')]
         for i in PR['creados_sin_fuente']:
             filas.append(obj_row(i, f"${fmt(D.g(i, 'VALOR'))}"))
