@@ -5,16 +5,15 @@
 use crate::send::font;
 use crate::world::World;
 use ao_data::consts::MAXMASCOTAS;
-use ao_protocol::battle::Modo;
 
 pub const MSG_SOLO_EQUIPOS: &str = "En el Battle eso sólo se puede en las batallas por equipos.";
 
 impl World {
-    /// ¿Está peleando una batalla por equipos (no en la cuenta ni en el final)?
+    /// ¿Está peleando en uno de los modos de equipos (no en la cuenta ni en el final)?
     fn battle_en_equipos(&self, ui: i16) -> bool {
         self.battle_partida_de(ui)
             .and_then(|id| self.battle.as_ref()?.partida(id))
-            .is_some_and(|p| p.modo == Modo::Equipos)
+            .is_some_and(|p| p.modo.de_equipos())
             && !self.battle_partida_quieta(ui)
     }
 

@@ -21,14 +21,14 @@ L3=/BATALLA: entrar al Coliseo. /COLA: arenas y batallas por equipos. /BASE: vol
 [AYUDA]
 ' Lo que contesta /AYUDA en el battle, en vez de Help.dat. También va a la guía del cliente.
 L1=* /BATALLA te lleva al Coliseo y /BATALLA NOVATOS al de los que recién empiezan. /BASE te trae de vuelta después de 10 segundos sin combate.
-L2=* /COLA: arenas de 1 contra 1 y de 2 contra 2, y batallas por equipos de hasta 8. Te anotás y seguís con lo tuyo hasta que haya rivales. /ABANDONAR para irte de una partida.
+L2=* /COLA: arenas de 1 contra 1 y de 2 contra 2, batallas por equipos y, a sus horas, los eventos de la bandera y la colina. Te anotás y seguís con lo tuyo hasta que haya rivales. /ABANDONAR para irte de una partida.
 L3=* Los cuatro intendentes de la base venden equipo Sacro por monedas y te recompran el que no uses. El banquero te guarda equipo y monedas. El Boticario repone pociones y flechas gratis.
 L4=* /GUIA: cómo se ganan las monedas y qué equipo puede comprar tu clase.
 L5=* /RANKING: los mejores. También una tabla sola, como /RANKING KD SEMANA MAGO. /INFO nick: los números de otro jugador.
 L6=* /GLOBAL texto les habla a todos; \nick texto, a uno solo. /AMIGOS, /ADDAMIGO nick y /AMSG texto para tus amigos. /ONLINE: quiénes están conectados.
 L7=* Grupo: /CREARPARTY, /PARTY con el fundador elegido, /ACCEPTPARTY nick, /PMSG texto y /SALIRPARTY.
 L8=* /DENUNCIAR nick motivo le avisa a los Game Masters que alguien hace trampa. /GM es para pedir ayuda.
-L9=* No hay comercio entre jugadores, clanes, misiones, oficios, monturas ni familiares. Resucitar e invocar criaturas, sólo en las batallas por equipos. Nada pasa del Battle al Mundo ni al revés.
+L9=* No hay comercio entre jugadores, clanes, misiones, oficios, monturas ni familiares. Resucitar e invocar criaturas, sólo en las batallas por equipos y en los eventos. Nada pasa del Battle al Mundo ni al revés.
 
 [BASE]
 ' Dónde se aparece y los NPCs que se ponen al arrancar (número-x-y; definidos más abajo).
@@ -161,6 +161,75 @@ Mapa1=848
 Nombre1=Bleytta
 Azul1=11-12,13-12,15-12,17-12,11-15,13-15,15-15,17-15
 Rojo1=84-78,86-78,88-78,90-78,84-81,86-81,88-81,90-81
+
+[EVENTOS]
+' Batalla por la bandera y por la colina: se juegan a estas horas (de Argentina) y se van turnando,
+' o cuando un GM usa /BATTLE EVENTO.
+Horas=19,22
+Rotacion=BANDERA,COLINA
+' Cuánto antes se abre la inscripción, y a cuántos minutos se vuelve a avisar.
+AnotarseMin=10
+Avisos=5,1
+' Si a la hora no están los que hacen falta, se los espera esto y después se suspende.
+EsperaMin=5
+' Cuándo empieza el que lanza un GM sin decir en cuántos minutos.
+GmMin=5
+
+[BANDERA]
+' De 5 contra 5 a 10 contra 10. Las mismas claves que [EQUIPOS]; Meta son las banderas.
+Minimo=10
+Maximo=20
+EsperaSeg=0
+Meta=3
+DuracionSeg=900
+FantasmaSeg=5
+Ganar=50
+Empatar=30
+Perder=20
+PresenciaPct=50
+MinimoSeg=60
+NumMapas=1
+Mapa1=848
+Nombre1=Bleytta
+Azul1=11-12,13-12,15-12,17-12,11-16,13-16,15-16,17-16,19-12,19-16
+Rojo1=84-76,86-76,88-76,90-76,84-80,86-80,88-80,90-80,84-82,86-82
+' Dónde está cada estandarte: se agarra, se entrega y se devuelve pasando al lado.
+BaseAzul1=12-14
+BaseRoja1=89-78
+' El objeto de cada uno, y lo que queda cuando se lo llevaron.
+ObjAzul=1491
+ObjRojo=1492
+ObjVacio=1494
+' Monedas del que lleva la bandera del rival a su base y del que recupera la propia.
+Capturar=30
+Devolver=10
+' Tirada en el piso, vuelve sola a su base a los:
+VuelveSeg=30
+
+[COLINA]
+' De 4 contra 4 a 10 contra 10. Meta son los puntos: uno cada PuntoSeg que un equipo tiene la zona
+' sin enemigos adentro.
+Minimo=8
+Maximo=20
+EsperaSeg=0
+Meta=120
+DuracionSeg=900
+FantasmaSeg=5
+Ganar=40
+Empatar=25
+Perder=15
+PresenciaPct=50
+MinimoSeg=60
+NumMapas=1
+Mapa1=245
+Nombre1=La colina del lago
+Azul1=20-40,20-42,20-44,20-46,20-48,22-40,22-42,22-44,22-46,22-48
+Rojo1=78-40,78-42,78-44,78-46,78-48,76-40,76-42,76-44,76-46,76-48
+' La zona: dos esquinas.
+Zona1=45-44,53-51
+PuntoSeg=5
+' Una moneda cada tantos segundos adentro, con la zona propia. Se pagan al final.
+MonedaSeg=10
 
 [MONEDAS]
 Base=10

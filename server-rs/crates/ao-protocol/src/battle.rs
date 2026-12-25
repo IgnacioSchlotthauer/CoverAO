@@ -12,10 +12,16 @@ pub enum Modo {
     Dos,
     /// De 4 contra 4 a 8 contra 8.
     Equipos,
+    /// Evento (D-517): llevar la bandera del otro equipo a la propia.
+    Bandera,
+    /// Evento (D-517): ocupar la zona del medio sin enemigos adentro.
+    Colina,
 }
 
 impl Modo {
-    pub const TODOS: [Modo; 3] = [Modo::Uno, Modo::Dos, Modo::Equipos];
+    pub const TODOS: [Modo; 5] = [Modo::Uno, Modo::Dos, Modo::Equipos, Modo::Bandera, Modo::Colina];
+    /// Los de dos equipos grandes, que reaparecen al morir.
+    pub const DE_EQUIPOS: [Modo; 3] = [Modo::Equipos, Modo::Bandera, Modo::Colina];
 
     pub fn de(n: u8) -> Option<Self> {
         Self::TODOS.get(n as usize).copied()
@@ -23,18 +29,62 @@ impl Modo {
 
     /// Cómo se escribe en `/COLA` y en los registros.
     pub fn clave(self) -> &'static str {
-        ["1V1", "2V2", "EQUIPOS"][self as usize]
+        ["1V1", "2V2", "EQUIPOS", "BANDERA", "COLINA"][self as usize]
     }
 
     pub fn nombre(self) -> &'static str {
-        ["Arena 1 contra 1", "Arena 2 contra 2", "Batalla por equipos"][self as usize]
+        [
+            "Arena 1 contra 1",
+            "Arena 2 contra 2",
+            "Batalla por equipos",
+            "Batalla por la bandera",
+            "Batalla por la colina",
+        ][self as usize]
     }
 
     /// ¿Se juega por Elo, al mejor de tres rondas?
     pub fn con_elo(self) -> bool {
-        self != Modo::Equipos
+        matches!(self, Modo::Uno | Modo::Dos)
+    }
+
+    /// ¿Son dos equipos grandes, en los que el que muere reaparece?
+    pub fn de_equipos(self) -> bool {
+        !self.con_elo()
+    }
+
+    /// ¿Se juega sólo a sus horas, o cuando lo lanza un GM?
+    pub fn es_evento(self) -> bool {
+        matches!(self, Modo::Bandera | Modo::Colina)
     }
 }
+
+/// Dónde está una bandera (`EstadoBandera::estado`, D-517).
+pub mod bandera {
+    pub const EN_SU_BASE: u8 = 0;
+    pub const LLEVADA: u8 = 1;
+    pub const CAIDA: u8 = 2;
+}
+
+/// La bandera de un equipo, para el marcador.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EstadoBandera {
+    /// [`bandera`].
+    pub estado: u8,
+    /// Dónde está; 0 si la lleva alguien.
+    pub x: u8,
+    pub y: u8,
+    /// Quién la lleva.
+    pub quien: String,
+}
+
+/// De quién es la zona de la colina, además de 0 (azul) y 1 (rojo).
+pub mod zona {
+    pub const DISPUTADA: u8 = 2;
+    pub const LIBRE: u8 = 255;
+}
+
+/// `BattleEvento::modo` cuando no hay ninguno anunciado.
+pub const SIN_EVENTO: u8 = 255;
 
 /// En qué anda con las colas el que mira la ventana (`BattleCola::estado`).
 pub mod estado_cola {
@@ -169,10 +219,12 @@ pub enum Tabla {
     Elo2,
     /// Batallas por equipos ganadas.
     Equipos,
+    /// Batallas por la bandera y por la colina ganadas (D-517).
+    Eventos,
 }
 
 impl Tabla {
-    pub const TODAS: [Tabla; 8] = [
+    pub const TODAS: [Tabla; 9] = [
         Tabla::Muertes,
         Tabla::Kd,
         Tabla::Racha,
@@ -181,6 +233,7 @@ impl Tabla {
         Tabla::Elo1,
         Tabla::Elo2,
         Tabla::Equipos,
+        Tabla::Eventos,
     ];
 
     pub fn de(n: u8) -> Option<Self> {
@@ -189,7 +242,7 @@ impl Tabla {
 
     /// Cómo se escribe en `/RANKING` y en la página web.
     pub fn clave(self) -> &'static str {
-        ["MUERTES", "KD", "RACHA", "CURACION", "MONEDAS", "1V1", "2V2", "EQUIPOS"][self as usize]
+        ["MUERTES", "KD", "RACHA", "CURACION", "MONEDAS", "1V1", "2V2", "EQUIPOS", "EVENTOS"][self as usize]
     }
 
     pub fn nombre(self) -> &'static str {
@@ -202,12 +255,13 @@ impl Tabla {
             "Arena 1 contra 1",
             "Arena 2 contra 2",
             "Batallas ganadas",
+            "Eventos ganados",
         ][self as usize]
     }
 
     /// Título de la columna que ordena la tabla.
     pub fn columna(self) -> &'static str {
-        ["Mató", "K/D", "Racha", "Curó", "Monedas", "Elo", "Elo", "Ganó"][self as usize]
+        ["Mató", "K/D", "Racha", "Curó", "Monedas", "Elo", "Elo", "Ganó", "Ganó"][self as usize]
     }
 
     /// La arena de la que es el Elo.
@@ -222,7 +276,7 @@ impl Tabla {
     /// Es de partidas y no de muertes: en [`FilaRanking`], `muertes` son las ganadas, `recibidas`
     /// las perdidas y `asistencias` las jugadas.
     pub fn de_partidas(self) -> bool {
-        matches!(self, Tabla::Elo1 | Tabla::Elo2 | Tabla::Equipos)
+        matches!(self, Tabla::Elo1 | Tabla::Elo2 | Tabla::Equipos | Tabla::Eventos)
     }
 
     /// Las cuatro columnas de números: la que ordena va primera y no se repite.
@@ -255,7 +309,7 @@ impl Tabla {
             Tabla::Monedas => &[Semana],
             // El Elo es uno solo, el de la temporada.
             Tabla::Elo1 | Tabla::Elo2 => &[Temporada],
-            Tabla::Equipos => &[Temporada, Semana],
+            Tabla::Equipos | Tabla::Eventos => &[Temporada, Semana],
         }
     }
 
@@ -336,11 +390,13 @@ mod tests {
         for (i, p) in Periodo::TODOS.iter().enumerate() {
             assert_eq!(Periodo::de(i as u8), Some(*p));
         }
-        assert_eq!((Tabla::de(8), Periodo::de(4)), (None, None));
+        assert_eq!((Tabla::de(9), Periodo::de(4)), (None, None));
         for (i, m) in Modo::TODOS.iter().enumerate() {
             assert_eq!(Modo::de(i as u8), Some(*m));
         }
-        assert_eq!(Modo::de(3), None);
+        assert_eq!(Modo::de(5), None);
+        assert_eq!(Modo::DE_EQUIPOS.map(|m| (m.de_equipos(), m.con_elo())), [(true, false); 3]);
+        assert_eq!(Modo::TODOS.map(Modo::es_evento), [false, false, false, true, true]);
         assert_eq!(Tabla::Kd.texto_valor(235), "2,35");
         assert_eq!(Tabla::Kd.texto_valor(5), "0,05");
         assert_eq!(Tabla::Curacion.texto_valor(1_234_567), "1.234.567");

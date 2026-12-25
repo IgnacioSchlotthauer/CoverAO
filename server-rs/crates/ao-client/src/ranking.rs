@@ -101,9 +101,9 @@ pub fn clases() -> Vec<(u8, String)> {
     v
 }
 
-/// El nombre de la solapa: son ocho.
+/// El nombre de la solapa: son nueve.
 fn corto(t: Tabla) -> &'static str {
-    ["Muertes", "K/D", "Racha", "Curación", "Monedas", "1 contra 1", "2 contra 2", "Equipos"][t as usize]
+    ["Muertes", "K/D", "Racha", "Curación", "Monedas", "1 contra 1", "2 contra 2", "Equipos", "Eventos"][t as usize]
 }
 
 /// Lo que se lee abajo de la fila propia.
@@ -115,6 +115,7 @@ pub fn nota(d: &Datos) -> String {
             Tabla::Curacion => "Cuenta la vida que les curás a otros en la pelea.".into(),
             Tabla::Elo1 | Tabla::Elo2 => format!("Entran los que jugaron {} partidas o más en la temporada.", d.minimo),
             Tabla::Equipos => "Cuentan las batallas por equipos ganadas.".into(),
+            Tabla::Eventos => "Cuentan las batallas por la bandera y por la colina ganadas.".into(),
             Tabla::Monedas => "Cuentan las monedas ganadas peleando, no las de vender equipo.".into(),
             _ => "Si dos empatan, va primero el que murió menos veces.".into(),
         };

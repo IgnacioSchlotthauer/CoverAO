@@ -45,21 +45,33 @@ pub enum Dato {
     Perdidas1,
     Perdidas2,
     PerdidasEq,
+    /// Los eventos (D-517): las mismas tres cuentas de la bandera y de la colina.
+    JugadasBandera,
+    JugadasColina,
+    GanadasBandera,
+    GanadasColina,
+    PerdidasBandera,
+    PerdidasColina,
+    /// Banderas del rival llevadas a la base y propias recuperadas.
+    Capturas,
+    Devueltas,
+    /// Segundos con la colina ganada, adentro.
+    SegColina,
 }
 
 impl Dato {
     pub fn jugadas(m: Modo) -> Self {
-        [Dato::Jugadas1, Dato::Jugadas2, Dato::JugadasEq][m as usize]
+        [Dato::Jugadas1, Dato::Jugadas2, Dato::JugadasEq, Dato::JugadasBandera, Dato::JugadasColina][m as usize]
     }
     pub fn ganadas(m: Modo) -> Self {
-        [Dato::Ganadas1, Dato::Ganadas2, Dato::GanadasEq][m as usize]
+        [Dato::Ganadas1, Dato::Ganadas2, Dato::GanadasEq, Dato::GanadasBandera, Dato::GanadasColina][m as usize]
     }
     pub fn perdidas(m: Modo) -> Self {
-        [Dato::Perdidas1, Dato::Perdidas2, Dato::PerdidasEq][m as usize]
+        [Dato::Perdidas1, Dato::Perdidas2, Dato::PerdidasEq, Dato::PerdidasBandera, Dato::PerdidasColina][m as usize]
     }
 }
 
-const DATOS: usize = 24;
+const DATOS: usize = 33;
 
 /// La clave de cada dato en el charfile. Los primeros cuatro son los de la fase 1.
 const CLAVES: [(Dato, &str); DATOS] = [
@@ -87,14 +99,29 @@ const CLAVES: [(Dato, &str); DATOS] = [
     (Dato::Perdidas1, "Perdidas1v1"),
     (Dato::Perdidas2, "Perdidas2v2"),
     (Dato::PerdidasEq, "PerdidasEquipos"),
+    (Dato::JugadasBandera, "JugadasBandera"),
+    (Dato::JugadasColina, "JugadasColina"),
+    (Dato::GanadasBandera, "GanadasBandera"),
+    (Dato::GanadasColina, "GanadasColina"),
+    (Dato::PerdidasBandera, "PerdidasBandera"),
+    (Dato::PerdidasColina, "PerdidasColina"),
+    (Dato::Capturas, "Capturas"),
+    (Dato::Devueltas, "Devueltas"),
+    (Dato::SegColina, "SegColina"),
 ];
 
 /// Los números de un personaje en un período.
-#[derive(Debug, Clone, Default, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Numeros {
     v: [i64; DATOS],
     /// Por clase rival: cuántas veces le ganó y cuántas perdió.
     pub clases: BTreeMap<u8, [i32; 2]>,
+}
+
+impl Default for Numeros {
+    fn default() -> Self {
+        Self { v: [0; DATOS], clases: BTreeMap::new() }
+    }
 }
 
 impl Index<Dato> for Numeros {

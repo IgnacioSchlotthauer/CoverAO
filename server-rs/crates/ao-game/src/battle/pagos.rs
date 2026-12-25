@@ -307,7 +307,8 @@ impl World {
     fn battle_anotar_muerte(&mut self, ase: i16, vic: i16, cobro: i32, detalle: &str) {
         let Some(b) = &self.battle else { return };
         let mapa = self.users[vic as usize].pos.map;
-        let modo = match (b.datos.arena(mapa), b.datos.modo_del_mapa(mapa)) {
+        let partida = self.battle_partida_de(vic).and_then(|id| b.partida(id));
+        let modo = match (b.datos.arena(mapa), partida.map(|p| p.modo).or(b.datos.modo_del_mapa(mapa))) {
             (Some(a), _) => a.modo.to_string(),
             (_, Some(m)) => m.clave().to_lowercase(),
             _ => "base".to_string(),
@@ -340,7 +341,7 @@ impl World {
     // -------------------------------------------------------------- monedas
 
     /// Suma lo ganado peleando, con el tope diario. Devuelve lo que cobró.
-    fn battle_dar_monedas(&mut self, ui: i16, n: i32, motivo: &str) -> i32 {
+    pub(super) fn battle_dar_monedas(&mut self, ui: i16, n: i32, motivo: &str) -> i32 {
         let Some(b) = &self.battle else { return 0 };
         let datos = b.datos.clone();
         let dia = self.battle_dia();

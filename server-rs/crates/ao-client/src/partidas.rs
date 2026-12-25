@@ -16,7 +16,7 @@ const REFRESCO: f64 = 5.0;
 const SEG_A_PELEAR: f64 = 1.2;
 
 /// Azul y rojo, como los llama el servidor.
-const EQUIPOS: [(&str, Color); 2] =
+pub const EQUIPOS: [(&str, Color); 2] =
     [("Azul", Color::new(0.45, 0.72, 1.0, 1.0)), ("Rojo", Color::new(1.0, 0.45, 0.40, 1.0))];
 /// El color del nombre de un aliado y de un rival sobre su personaje.
 const ALIADO: Color = Color::new(0.45, 1.0, 0.55, 1.0);
@@ -91,7 +91,7 @@ impl Marcador {
 
     /// "Ronda 2" o "Batalla por equipos", para la cuenta regresiva.
     fn titulo(&self) -> String {
-        if self.modo == Modo::Equipos {
+        if self.modo.de_equipos() {
             format!("Sos del equipo {}", EQUIPOS[self.yo()].0.to_lowercase())
         } else {
             format!("Ronda {}", self.ronda)
@@ -131,6 +131,7 @@ fn describir(m: Modo, i: &InfoCola) -> String {
             "Dos equipos y cada muerte es un punto. Hacen falta {} jugadores. Con tu grupo van del mismo lado.",
             i.minimo
         ),
+        _ => crate::objetivos::describir(m).into(),
     }
 }
 
@@ -180,7 +181,7 @@ impl App {
             v.pedido = ahora;
             self.comando_extra("COLA VER");
         }
-        let a = r(90.0, 78.0, 620.0, 424.0);
+        let a = r(90.0, 48.0, 620.0, 490.0);
         let (cerrar, y0) = self.ventana_oscura(a, "Partidas del Battle");
         let (x0, ancho) = (a.x + 18.0, a.w - 36.0);
         let cola = self.battle.cola.clone();
@@ -188,6 +189,9 @@ impl App {
         let (texto, color) = match &cola {
             None => ("Buscando las colas...".to_string(), O_APAGADO),
             Some(c) => match (c.estado, c.modo) {
+                (estado_cola::ESPERANDO, Some(m)) if m.es_evento() => {
+                    (format!("Estás anotado en la {}: a la hora vas directo.", m.nombre()), O_TITULO)
+                }
                 (estado_cola::ESPERANDO, Some(m)) => {
                     (format!("Esperando rivales para {}: {}.", m.nombre(), reloj(c.seg(ahora))), O_TITULO)
                 }
@@ -201,11 +205,13 @@ impl App {
         self.ui.texto_caja(&texto, r(x0, y, ancho, 18.0), Alin::Centro, 13.0, color, false, Trazo::Sombra);
         y += 26.0;
         let w = (ancho - 20.0) / 3.0;
-        for (i, m) in Modo::TODOS.into_iter().enumerate() {
+        for (i, m) in [Modo::Uno, Modo::Dos, Modo::Equipos].into_iter().enumerate() {
             let info = cola.as_ref().and_then(|c| c.modos.get(i).copied());
             self.pa_tarjeta(r(x0 + i as f32 * (w + 10.0), y, w, 226.0), m, info, cola.as_ref());
         }
-        y += 238.0;
+        y += 236.0;
+        self.pa_evento(r(x0, y, ancho, 58.0), cola.as_ref(), ahora);
+        y += 68.0;
         // Los modos abiertos, sin cola.
         for (i, (t, ayuda, cmd)) in [
             ("Coliseo", "Todos contra todos, entrás y salís cuando querés. Cada muerte paga monedas.", "BATALLA"),
@@ -271,6 +277,40 @@ impl App {
         }
     }
 
+    /// El evento anunciado, con su botón, o cuándo son.
+    fn pa_evento(&mut self, a: R, cola: Option<&Cola>, ahora: f64) {
+        let e = self.battle.eventos.clone();
+        let modo = e.as_ref().and_then(|e| e.modo);
+        let en_esta = modo.is_some() && cola.is_some_and(|c| c.estado == estado_cola::ESPERANDO && c.modo == modo);
+        self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.45));
+        self.ui.borde(a, if modo.is_some() { O_TITULO } else { O_DORADO });
+        let (titulo, abajo) = match (&e, modo) {
+            (Some(e), Some(m)) => {
+                let hay = cola.and_then(|c| c.modos.get(m as usize)).map_or(0, |i| i.en_cola);
+                let t = format!("Evento: {}, {}. Anotados: {hay} de {}.", m.nombre(), e.cuando(ahora), e.minimo);
+                (t, crate::objetivos::describir(m).to_string())
+            }
+            (Some(e), None) if !e.horario.is_empty() => (
+                format!("Eventos: todos los días {}", e.horario),
+                "Batallas por la bandera y por la colina. La inscripción se abre acá un rato antes.".to_string(),
+            ),
+            _ => ("Eventos".to_string(), "Batallas por la bandera y por la colina, cuando las lance un GM.".to_string()),
+        };
+        let w = a.w - if modo.is_some() { 150.0 } else { 20.0 };
+        self.ui.texto_caja(&titulo, r(a.x + 10.0, a.y + 5.0, w, 18.0), Alin::Izq, 13.0, O_TITULO, true, Trazo::Sombra);
+        for (i, l) in self.ui.envolver(&abajo, w, 12.0).iter().take(2).enumerate() {
+            let c = r(a.x + 10.0, a.y + 23.0 + i as f32 * 15.0, w, 15.0);
+            self.ui.texto_caja(l, c, Alin::Izq, 12.0, O_TEXTO, false, Trazo::Sombra);
+        }
+        let Some(m) = modo else { return };
+        let puede = cola.is_some_and(|c| [estado_cola::LIBRE, estado_cola::ESPERANDO].contains(&c.estado));
+        let b = r(a.x + a.w - 134.0, a.y + 16.0, 124.0, 26.0);
+        if self.ui.boton_oscuro(b, if en_esta { "Salir de la cola" } else { "Anotarme" }, puede) {
+            self.son.wav_nombre("click", 0);
+            self.comando_extra(if en_esta { "COLA SALIR".to_string() } else { format!("COLA {}", m.clave()) });
+        }
+    }
+
     // ---------------------------------------------------------------- sobre la vista
 
     /// Lo que va debajo de la barra de batalla: el marcador, o la espera en la cola. Devuelve el
@@ -279,27 +319,34 @@ impl App {
         let Some(m) = self.battle.marcador.clone() else {
             let Some(c) = &self.battle.cola else { return 0.0 };
             let (estado_cola::ESPERANDO, Some(modo)) = (c.estado, c.modo) else { return 0.0 };
-            let t = format!("En la cola de {}: {}", modo.nombre(), reloj(c.seg(ahora)));
+            let t = match self.battle.eventos.as_ref().filter(|e| e.modo == Some(modo)) {
+                Some(e) => format!("{}: {}", modo.nombre(), e.cuando(ahora)),
+                None => format!("En la cola de {}: {}", modo.nombre(), reloj(c.seg(ahora))),
+            };
             return self.pa_cartelito(vista, y, &[(t, O_TITULO)]);
         };
         let yo = m.yo();
-        let nombres = if m.modo == Modo::Equipos { [EQUIPOS[yo].0, EQUIPOS[1 - yo].0] } else { ["Vos", "Rival"] };
+        let nombres = if m.modo.de_equipos() { [EQUIPOS[yo].0, EQUIPOS[1 - yo].0] } else { ["Vos", "Rival"] };
         let nombres = if m.modo == Modo::Dos { ["Ustedes", "Rivales"] } else { nombres };
-        let colores = if m.modo == Modo::Equipos { [EQUIPOS[yo].1, EQUIPOS[1 - yo].1] } else { [ALIADO, RIVAL] };
+        let colores = if m.modo.de_equipos() { [EQUIPOS[yo].1, EQUIPOS[1 - yo].1] } else { [ALIADO, RIVAL] };
         let mut partes = vec![
             (format!("{} {}", nombres[0], m.puntos[yo]), colores[0]),
             ("a".to_string(), O_APAGADO),
             (format!("{} {}", m.puntos[1 - yo], nombres[1]), colores[1]),
         ];
         let resto = match (m.fase, m.modo) {
-            (fase::PELEA, Modo::Equipos) => format!("hasta {} · {}", m.meta, reloj(m.quedan(ahora))),
+            (fase::PELEA, x) if x.de_equipos() => format!("hasta {} · {}", m.meta, reloj(m.quedan(ahora))),
             (fase::PELEA, _) => format!("ronda {} · {}", m.ronda, reloj(m.quedan(ahora))),
             _ => String::new(),
         };
         if !resto.is_empty() {
             partes.push((format!("· {resto}"), O_TEXTO));
         }
-        let alto = self.pa_cartelito(vista, y, &partes);
+        let mut alto = self.pa_cartelito(vista, y, &partes);
+        let abajo = self.renglon_objetivo(&m);
+        if m.fase != fase::FIN && !abajo.is_empty() {
+            alto += self.pa_cartelito(vista, y + alto, &abajo);
+        }
 
         let cx = vista.x + vista.w / 2.0;
         let grande = |app: &App, t: &str, dy: f32, tam: f32, c: Color| {
@@ -365,7 +412,7 @@ impl App {
             let e = if k == 0 { yo as usize } else { 1 - yo as usize };
             let x = a.x + 8.0 + k as f32 * (w + 8.0);
             let (t, c) = match (m.modo, k) {
-                (Modo::Equipos, _) => (EQUIPOS[e].0, EQUIPOS[e].1),
+                (x, _) if x.de_equipos() => (EQUIPOS[e].0, EQUIPOS[e].1),
                 (Modo::Dos, 0) => ("Ustedes", ALIADO),
                 (Modo::Dos, _) => ("Rivales", RIVAL),
                 (_, 0) => ("Vos", ALIADO),
@@ -400,25 +447,36 @@ impl App {
         }
         let pie = if m.fase == fase::FIN {
             format!("Volvés a la base en {}", m.quedan(ahora))
-        } else if m.modo == Modo::Equipos {
-            format!("Gana el primero en llegar a {}", m.meta)
         } else {
-            format!("Gana el primero en {} rondas", m.meta)
+            match m.modo {
+                Modo::Bandera => format!("Gana el primero que lleva {} banderas", m.meta),
+                Modo::Equipos => format!("Gana el primero en llegar a {} muertes", m.meta),
+                Modo::Colina => format!("Gana el primero en llegar a {} puntos", m.meta),
+                _ => format!("Gana el primero en {} rondas", m.meta),
+            }
         };
         self.ui.texto_caja(&pie, r(a.x, a.y + a.h - 17.0, a.w, 14.0), Alin::Centro, 11.0, O_APAGADO, false, Trazo::Sombra);
     }
 }
 
-/// `cola [estado]` y `marcador MODO FASE` de la demostración: con datos de mentira.
+/// `cola [estado] [evento]` y `marcador MODO FASE` de la demostración: con datos de mentira.
 pub fn demo_cola(app: &mut App, arg: &str) {
     app.battle.activo = true;
     let info = |en_cola, partidas, minimo, elo| InfoCola { en_cola, partidas, minimo, elo, ganadas: 12, perdidas: 7 };
+    let n: Vec<u8> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+    let evento = n.get(1).copied();
+    app.recibir_evento(PaqueteExtra::BattleEvento {
+        modo: evento.unwrap_or(ao_protocol::battle::SIN_EVENTO),
+        segundos: 492,
+        minimo: 10,
+        horario: "a las 19 y a las 22".into(),
+    });
     app.recibir_cola(PaqueteExtra::BattleCola {
         abrir: true,
-        estado: arg.trim().parse().unwrap_or(0),
-        modo: 0,
+        estado: n.first().copied().unwrap_or(0),
+        modo: evento.unwrap_or(0),
         segundos: 42,
-        modos: vec![info(1, 2, 2, 1542), info(3, 0, 4, 1500), info(6, 1, 8, 0)],
+        modos: vec![info(1, 2, 2, 1542), info(3, 0, 4, 1500), info(6, 1, 8, 0), info(3, 0, 10, 0), info(4, 0, 8, 0)],
     });
     if let Some(v) = app.v.cola.as_mut() {
         v.pedido = f64::MAX;
@@ -428,7 +486,7 @@ pub fn demo_cola(app: &mut App, arg: &str) {
 pub fn demo_marcador(app: &mut App, arg: &str) {
     let n: Vec<u8> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
     let (modo, fase) = (n.first().copied().unwrap_or(0), n.get(1).copied().unwrap_or(1));
-    let por_lado = [1, 2, 8][modo.min(2) as usize];
+    let por_lado = [1, 2, 8, 10, 10][modo.min(4) as usize];
     app.battle.activo = true;
     let filas = (0..por_lado * 2)
         .map(|i| FilaMarcador {
@@ -436,18 +494,18 @@ pub fn demo_marcador(app: &mut App, arg: &str) {
             nombre: if i == 0 { app.user.nombre.clone() } else { format!("Personaje{i}") },
             clase: [3, 2, 1, 9, 10, 17][i % 6],
             estado: [0, 0, 1, 0, 2][i % 5],
-            muertes: 14 - i as i16,
+            muertes: (14 - i as i16).max(0),
             recibidas: 3 + i as i16,
             asistencias: i as i16 % 4,
         })
         .collect();
-    let equipos = modo == 2;
+    let (puntos, meta) = [([1, 0], 2), ([1, 0], 2), ([32, 27], 50), ([2, 1], 3), ([84, 61], 120)][modo.min(4) as usize];
     app.recibir_marcador(PaqueteExtra::BattleMarcador {
         modo,
         fase,
         segundos: [4, 133, 8][fase.min(2) as usize],
-        puntos: if equipos { [32, 27] } else { [1, 0] },
-        meta: if equipos { 50 } else { 2 },
+        puntos,
+        meta,
         ronda: 2,
         propio: 0,
         ganador: if fase == 2 { 0 } else { 255 },
@@ -499,6 +557,7 @@ mod tests {
         };
         let vacio = |modo, filas| PaqueteExtra::BattleMarcador { modo, fase, segundos, puntos, meta, ronda, propio, ganador, filas };
         assert!(Marcador::nuevo(vacio(modo, vec![]), None, 0.0).is_none());
+        assert_eq!(Marcador::nuevo(vacio(3, vec![FilaMarcador::default()]), None, 0.0).unwrap().modo, Modo::Bandera);
         assert!(Marcador::nuevo(vacio(9, vec![FilaMarcador::default()]), None, 0.0).is_none(), "un modo de un servidor más nuevo");
     }
 

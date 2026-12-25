@@ -277,6 +277,7 @@ impl World {
             }
             self.tile_mut(npos.map, npos.x, npos.y)?.user_index = ui;
             self.check_update_needed_user(ui, n_heading as u8)?;
+            self.battle_al_moverse(ui)?;
         } else {
             self.write_pos_update(ui);
         }

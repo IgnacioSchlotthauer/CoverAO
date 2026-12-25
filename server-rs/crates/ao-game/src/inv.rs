@@ -1180,6 +1180,9 @@ impl World {
                     self.write_console_msg(1, ui, "¡¡Ya estas Invisible!!", font::GUILD);
                     return Ok(());
                 }
+                if self.battle_a_la_vista(ui, ui) {
+                    return Ok(());
+                }
                 self.users[ui as usize].flags.invisible = 1;
                 self.users[ui as usize].flags.invisible_arcana = false;
                 self.write_console_msg(1, ui, "Te has echo invisible Pasa de Mapa", font::GUILD);

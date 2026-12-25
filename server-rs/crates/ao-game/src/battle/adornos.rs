@@ -165,7 +165,8 @@ impl World {
     fn battle_paquete_adorno(&self, ui: i16) -> PaqueteExtra {
         let temporada = self.battle.as_ref().map_or(0, |b| b.temporada.numero);
         let rgb = self.battle.as_ref().zip(self.battle_adornos(ui)).map_or([0; 3], |(b, a)| a.rgb(&b.datos.adornos, temporada));
-        PaqueteExtra::BattleAdorno { char_index: self.users[ui as usize].ch.char_index, rgb, bandera: 0 }
+        let bandera = self.battle_lleva_bandera(ui);
+        PaqueteExtra::BattleAdorno { char_index: self.users[ui as usize].ch.char_index, rgb, bandera }
     }
 
     /// A `para`, que acaba de recibir el `CharacterCreate` de `ui`: su color, si tiene.

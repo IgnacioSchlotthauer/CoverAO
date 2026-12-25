@@ -33,7 +33,7 @@ const TOPE_MONEDAS: i32 = 1_000_000;
 pub(super) const MSG_CONGELADO: &str =
     "Un GM congeló tu personaje: podés jugar, pero no ganás monedas ni aparecés en el ranking.";
 
-const AYUDA: [&str; 10] = [
+const AYUDA: [&str; 11] = [
     "/BATTLE INFO nick: monedas, estadísticas, conexión y sospechas.",
     "/BATTLE ENTRE nick otro: las últimas 20 muertes entre los dos.",
     "/BATTLE DENUNCIAS: las últimas denuncias.",
@@ -42,6 +42,7 @@ const AYUDA: [&str; 10] = [
     "/BATTLE BANRANKED nick días: no puede jugar arenas de 1 ni de 2 (0 días: puede de nuevo).",
     "/BATTLE MONEDAS nick ±n motivo: le da o le saca monedas.",
     "/BATTLE RESETSTATS nick temporada: le borra las estadísticas de esa temporada, y sus títulos.",
+    "/BATTLE EVENTO BANDERA, COLINA o EQUIPOS: lo lanza. Después puede ir con cuántos jugadores y en cuántos minutos. Con CANCELAR, lo suspende.",
     "/BATTLE TEMPORADA: cuándo termina. Con CERRAR y el número de la temporada, termina ahora.",
     "Si el nombre tiene espacios, van con +: Ana+María. Todo funciona aunque no esté conectado, menos SACAR.",
 ];
@@ -184,7 +185,7 @@ impl World {
         let mover = alcanza(pt::ADMIN | pt::DIOS | pt::SEMI_DIOS);
         let tocar = alcanza(pt::ADMIN | pt::DIOS);
         let puede = match sub.as_str() {
-            "SACAR" | "CONGELAR" | "DESCONGELAR" | "BANRANKED" => mover,
+            "SACAR" | "CONGELAR" | "DESCONGELAR" | "BANRANKED" | "EVENTO" => mover,
             "MONEDAS" | "RESETSTATS" => tocar,
             _ => true,
         };
@@ -193,6 +194,10 @@ impl World {
         }
         if sub == "DENUNCIAS" {
             return Ok(self.battle_gm_denuncias());
+        }
+        if sub == "EVENTO" {
+            let gm = self.users[ui as usize].name.clone();
+            return Ok(aviso(self.battle_gm_evento(&resto, &gm)));
         }
         if sub == "TEMPORADA" {
             return Ok(self.battle_gm_temporada(ui, &resto, tocar));
@@ -329,7 +334,7 @@ impl World {
     }
 
     /// Lo que hizo un GM, en `Battle-GM.log` y en el registro del GM, como los demás comandos.
-    fn battle_log_gm(&self, gm: &str, que: &str) {
+    pub(super) fn battle_log_gm(&self, gm: &str, que: &str) {
         self.append_log("Battle-GM.log", &[format!("{} {gm} {que}", self.fecha_hora())]);
         self.gma_log_gm(gm, &format!("/BATTLE: {que}"));
     }

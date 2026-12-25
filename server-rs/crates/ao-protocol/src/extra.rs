@@ -11,7 +11,7 @@
 //! conexión que saludó como cliente nuevo; de cualquier otra, el ID es desconocido y se corta
 //! como hace el VB6 con un `ClientPacketID` que no existe (el último es 247).
 
-use crate::battle::{Articulo, FilaMarcador, FilaRanking, InfoCola};
+use crate::battle::{Articulo, EstadoBandera, FilaMarcador, FilaRanking, InfoCola};
 use crate::bytequeue::{ByteQueue, QResult, Reader};
 
 /// ID de [`PaqueteExtra::PosicionesParty`].
@@ -80,6 +80,13 @@ pub const ID_BATTLE_VITRINA: u8 = 220;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleAdorno`] y
 /// [`PaqueteExtra::BattleVitrina`].
 pub const VERSION_BATTLE_ADORNOS: u8 = 19;
+/// ID de [`PaqueteExtra::BattleEvento`] (D-517).
+pub const ID_BATTLE_EVENTO: u8 = 219;
+/// ID de [`PaqueteExtra::BattleObjetivo`] (D-517).
+pub const ID_BATTLE_OBJETIVO: u8 = 218;
+/// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleEvento`] y
+/// [`PaqueteExtra::BattleObjetivo`]. Sin ellos no se puede entrar a los eventos.
+pub const VERSION_BATTLE_EVENTOS: u8 = 20;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -615,6 +622,16 @@ pub enum PaqueteExtra {
     /// temporada (byte) y sus textos (strings), cantidad de artículos (byte) y por cada uno tipo
     /// (byte), nombre (string), precio (long), estado, rojo, verde y azul (bytes).
     BattleVitrina { abrir: bool, nombre: String, cambio_nombre: i32, temporada: Vec<String>, articulos: Vec<Articulo> },
+    /// D-517: el evento que está por empezar. `modo`: cuál ([`crate::battle::SIN_EVENTO`]: ninguno);
+    /// `segundos`: lo que falta (0: espera que se anoten los que hacen falta); `minimo`: con cuántos
+    /// empieza; `horario`: a qué horas se juegan. Formato: modo (byte), segundos (integer), mínimo
+    /// (byte), horario (string).
+    BattleEvento { modo: u8, segundos: i16, minimo: u8, horario: String },
+    /// D-517: lo que se disputa en la partida, para dibujarlo. `zona`: las esquinas de la colina
+    /// (todo 0: no hay); `dueno`: 0 azul, 1 rojo o [`crate::battle::zona`]; `banderas`: la azul y la
+    /// roja, o ninguna. Formato: x1, y1, x2, y2, dueño (bytes), cantidad (byte) y por cada bandera
+    /// estado, x, y (bytes) y quién la lleva (string).
+    BattleObjetivo { zona: [u8; 4], dueno: u8, banderas: Vec<EstadoBandera> },
 }
 
 fn escribir_fila(q: &mut ByteQueue, f: &FilaRanking) -> QResult<()> {
@@ -675,6 +692,8 @@ impl PaqueteExtra {
             PaqueteExtra::BattleMarcador { .. } => ID_BATTLE_MARCADOR,
             PaqueteExtra::BattleAdorno { .. } => ID_BATTLE_ADORNO,
             PaqueteExtra::BattleVitrina { .. } => ID_BATTLE_VITRINA,
+            PaqueteExtra::BattleEvento { .. } => ID_BATTLE_EVENTO,
+            PaqueteExtra::BattleObjetivo { .. } => ID_BATTLE_OBJETIVO,
         }
     }
 
@@ -702,6 +721,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleGm { .. } => VERSION_BATTLE_GM,
             PaqueteExtra::BattleCola { .. } | PaqueteExtra::BattleMarcador { .. } => VERSION_BATTLE_PARTIDAS,
             PaqueteExtra::BattleAdorno { .. } | PaqueteExtra::BattleVitrina { .. } => VERSION_BATTLE_ADORNOS,
+            PaqueteExtra::BattleEvento { .. } | PaqueteExtra::BattleObjetivo { .. } => VERSION_BATTLE_EVENTOS,
         }
     }
 
@@ -737,6 +757,8 @@ impl PaqueteExtra {
                 | ID_BATTLE_MARCADOR
                 | ID_BATTLE_ADORNO
                 | ID_BATTLE_VITRINA
+                | ID_BATTLE_EVENTO
+                | ID_BATTLE_OBJETIVO
         )
     }
 
@@ -981,6 +1003,25 @@ impl PaqueteExtra {
                 q.write_integer(*char_index)?;
                 for v in rgb.iter().chain([bandera]) {
                     q.write_byte(*v)?;
+                }
+            }
+            PaqueteExtra::BattleEvento { modo, segundos, minimo, horario } => {
+                q.write_byte(*modo)?;
+                q.write_integer(*segundos)?;
+                q.write_byte(*minimo)?;
+                q.write_ascii_string(horario)?;
+            }
+            PaqueteExtra::BattleObjetivo { zona, dueno, banderas } => {
+                for v in zona.iter().chain([dueno]) {
+                    q.write_byte(*v)?;
+                }
+                let banderas = &banderas[..banderas.len().min(u8::MAX as usize)];
+                q.write_byte(banderas.len() as u8)?;
+                for b in banderas {
+                    for v in [b.estado, b.x, b.y] {
+                        q.write_byte(v)?;
+                    }
+                    q.write_ascii_string(&b.quien)?;
                 }
             }
             PaqueteExtra::BattleVitrina { abrir, nombre, cambio_nombre, temporada, articulos } => {
@@ -1322,6 +1363,22 @@ impl PaqueteExtra {
                 rgb: [r.byte()?, r.byte()?, r.byte()?],
                 bandera: r.byte()?,
             },
+            ID_BATTLE_EVENTO => PaqueteExtra::BattleEvento {
+                modo: r.byte()?,
+                segundos: r.integer()?,
+                minimo: r.byte()?,
+                horario: r.string()?,
+            },
+            ID_BATTLE_OBJETIVO => {
+                let zona = [r.byte()?, r.byte()?, r.byte()?, r.byte()?];
+                let dueno = r.byte()?;
+                let n = r.byte()?;
+                let mut banderas = Vec::with_capacity(n as usize);
+                for _ in 0..n {
+                    banderas.push(EstadoBandera { estado: r.byte()?, x: r.byte()?, y: r.byte()?, quien: r.string()? });
+                }
+                PaqueteExtra::BattleObjetivo { zona, dueno, banderas }
+            }
             ID_BATTLE_VITRINA => {
                 let (abrir, nombre, cambio_nombre) = (r.boolean()?, r.string()?, r.long()?);
                 let n = r.byte()?;
@@ -2065,7 +2122,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 28);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 30);
     }
 
     #[test]
@@ -2175,6 +2232,33 @@ mod tests {
             assert_eq!(p.version_minima(), VERSION_BATTLE_ADORNOS);
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_ADORNOS) };
+    }
+
+    #[test]
+    fn eventos_ida_y_vuelta() {
+        use crate::battle::{bandera, zona, SIN_EVENTO};
+        let evento = PaqueteExtra::BattleEvento { modo: 3, segundos: 600, minimo: 10, horario: "a las 19 y a las 22".into() };
+        let ninguno = PaqueteExtra::BattleEvento { modo: SIN_EVENTO, segundos: 0, minimo: 0, horario: String::new() };
+        let b = |estado, x, y, quien: &str| EstadoBandera { estado, x, y, quien: quien.into() };
+        let banderas = vec![b(bandera::EN_SU_BASE, 12, 14, ""), b(bandera::LLEVADA, 0, 0, "Ana")];
+        let bandera = PaqueteExtra::BattleObjetivo { zona: [0; 4], dueno: zona::LIBRE, banderas };
+        let colina = PaqueteExtra::BattleObjetivo { zona: [45, 44, 53, 51], dueno: zona::DISPUTADA, banderas: vec![] };
+        for (p, id) in [
+            (evento, ID_BATTLE_EVENTO),
+            (ninguno, ID_BATTLE_EVENTO),
+            (bandera, ID_BATTLE_OBJETIVO),
+            (colina, ID_BATTLE_OBJETIVO),
+        ] {
+            let b = p.bytes();
+            assert_eq!(b[0], id);
+            assert!(PaqueteExtra::es_extra(id) && id >= crate::server::SERVER_PACKET_COUNT);
+            assert_eq!(PaqueteExtra::decode(&mut Reader::new(&b)).unwrap(), Some(p.clone()));
+            for corte in 1..b.len() {
+                assert!(PaqueteExtra::decode(&mut Reader::new(&b[..corte])).is_err(), "cortado en {corte}");
+            }
+            assert_eq!(p.version_minima(), VERSION_BATTLE_EVENTOS);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_EVENTOS) };
     }
 
     #[test]

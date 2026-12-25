@@ -29,6 +29,8 @@ pub struct VBattle {
     pub temporada: String,
     /// Días sin arenas (D-510).
     pub dias: String,
+    /// Jugadores del evento que se lanza (D-517).
+    pub jugadores: String,
 }
 
 /// Una línea del recuadro: el rótulo de la izquierda, el texto y de qué fila de datos es.
@@ -64,6 +66,15 @@ fn comando_temporada(nick: &str, t: &str) -> Result<String, String> {
             Ok(t) if t > 0 => Ok(format!("/BATTLE PANEL RESETSTATS {} {t}", nick_cmd(nick))),
             _ => Err("La temporada es un número.".into()),
         },
+    }
+}
+
+/// El evento empieza a los minutos de siempre (`GmMin` de `Battle.dat`).
+fn comando_evento(modo: &str, jugadores: &str) -> Result<String, String> {
+    match jugadores.trim() {
+        "" => Ok(format!("/BATTLE PANEL EVENTO {modo}")),
+        n if n.parse::<u16>().is_ok_and(|n| n >= 2 && n % 2 == 0) => Ok(format!("/BATTLE PANEL EVENTO {modo} {n}")),
+        _ => Err("Los jugadores van en total y de a dos: 4, 6, 10. Vacío, los de siempre.".into()),
     }
 }
 
@@ -186,19 +197,21 @@ impl App {
         if boton(self, 50.0, y, w - 50.0, "Días sin arenas") {
             accion = Some(comando_veto(&v.nick, &v.battle.dias).map(|c| (c, true)));
         }
-        y += 38.0;
-        self.etiqueta_oscura("Monedas (con - para sacar)", c.x, y);
-        y += 18.0;
-        self.ui.campo("gmbat.monedas", r(c.x, y, 90.0, 22.0), &mut v.battle.monedas, OpcCampo { clave: false, max: 9, solo_numeros: false });
-        y += 28.0;
-        self.etiqueta_oscura("Motivo", c.x, y);
-        y += 18.0;
-        self.ui.campo("gmbat.motivo", r(c.x, y, w, 22.0), &mut v.battle.motivo, OpcCampo { clave: false, max: 80, solo_numeros: false });
-        y += 28.0;
+        y += 32.0;
+        let campo_x = c.x + 64.0;
+        self.etiqueta_oscura("Monedas", c.x, y + 3.0);
+        let a = r(campo_x, y, 90.0, 22.0);
+        self.ui.campo("gmbat.monedas", a, &mut v.battle.monedas, OpcCampo { clave: false, max: 9, solo_numeros: false });
+        self.ui.ayuda_si(a, "Con - adelante, se las saca.");
+        y += 26.0;
+        self.etiqueta_oscura("Motivo", c.x, y + 3.0);
+        let a = r(campo_x, y, w - 64.0, 22.0);
+        self.ui.campo("gmbat.motivo", a, &mut v.battle.motivo, OpcCampo { clave: false, max: 80, solo_numeros: false });
+        y += 26.0;
         if boton(self, 0.0, y, w, "Dar o sacar monedas") {
             accion = Some(comando_monedas(&v.nick, &v.battle.monedas, &v.battle.motivo).map(|c| (c, true)));
         }
-        y += 38.0;
+        y += 32.0;
         self.etiqueta_oscura("Temporada (vacío: la de ahora)", c.x, y);
         y += 18.0;
         self.ui.campo("gmbat.temporada", r(c.x, y + 1.0, 44.0, 22.0), &mut v.battle.temporada, OpcCampo { clave: false, max: 3, solo_numeros: true });
@@ -208,6 +221,18 @@ impl App {
         y += 28.0;
         if boton(self, 0.0, y, w, "Ver temporada") {
             accion = Some(Ok(("/BATTLE PANEL TEMPORADA".into(), false)));
+        }
+        y += 32.0;
+        self.etiqueta_oscura("Lanzar evento, con jugadores:", c.x, y + 3.0);
+        let a = r(c.x + w - 34.0, y, 34.0, 22.0);
+        self.ui.campo("gmbat.jugadores", a, &mut v.battle.jugadores, OpcCampo { clave: false, max: 2, solo_numeros: true });
+        self.ui.ayuda_si(a, "En total, de a dos. Vacío: los que hacen falta siempre.");
+        y += 26.0;
+        for (i, (t, modo)) in [("Bandera", "BANDERA"), ("Colina", "COLINA"), ("Suspender", "CANCELAR")].into_iter().enumerate() {
+            if boton(self, i as f32 * 72.0, y, 70.0, t) {
+                let n = if modo == "CANCELAR" { "" } else { &v.battle.jugadores };
+                accion = Some(comando_evento(modo, n).map(|c| (c, false)));
+            }
         }
 
         // Lo que contestó el servidor.
@@ -318,6 +343,9 @@ mod tests {
         assert_eq!(comando_temporada("Pepe", "").unwrap(), "/BATTLE PANEL RESETSTATS Pepe");
         assert_eq!(comando_temporada("Pepe", " 2 ").unwrap(), "/BATTLE PANEL RESETSTATS Pepe 2");
         assert!(comando_temporada("Pepe", "0").is_err());
+        assert_eq!(comando_evento("COLINA", " ").unwrap(), "/BATTLE PANEL EVENTO COLINA");
+        assert_eq!(comando_evento("BANDERA", "6").unwrap(), "/BATTLE PANEL EVENTO BANDERA 6");
+        assert!(comando_evento("BANDERA", "5").is_err() && comando_evento("BANDERA", "0").is_err());
     }
 
     #[test]

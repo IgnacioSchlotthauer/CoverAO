@@ -16,9 +16,11 @@ pub mod creacion;
 mod criaturas;
 pub mod cuenta;
 pub mod emparejar;
+pub mod eventos;
 pub mod gm;
 pub mod marca;
 pub mod monedas;
+pub mod objetivos;
 pub mod pagos;
 pub mod partidas;
 pub mod permitido;
@@ -150,6 +152,9 @@ pub struct Battle {
     pub colas: cola::Colas,
     pub partidas: Vec<partidas::Partida>,
     pub ultima_partida: u32,
+    /// El evento anunciado, y cuándo empezaba el último del horario que se anunció (D-517).
+    pub evento: Option<eventos::Evento>,
+    pub ultimo_evento: i64,
 }
 
 /// Opciones del mundo que no van en el battle (PLAN-BATTLEMAP 3.5). `battle.toml` también las
@@ -228,6 +233,8 @@ impl World {
             colas: Default::default(),
             partidas: Vec::new(),
             ultima_partida: 0,
+            evento: None,
+            ultimo_evento: 0,
         }));
         self.battle_leer_temporada();
         self.battle_leer_primera_sangre();

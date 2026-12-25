@@ -206,6 +206,9 @@ impl World {
 
     /// `DoOcultarse` (Trabajo.bas:69). Errores ⇒ `LogError`.
     pub fn do_ocultarse(&mut self, ui: i16) {
+        if self.battle_a_la_vista(ui, ui) {
+            return;
+        }
         if let Err(e) = self.do_ocultarse_inner(ui) {
             tracing::error!("Error en Sub DoOcultarse: {}", e);
         }

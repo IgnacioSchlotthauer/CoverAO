@@ -6,7 +6,7 @@
 //! `'`. Los bloques de kit, hechizos, precios y tiendas los escribe `tools/battle_datos.py`.
 
 use crate::consts::{class, race, trigger};
-use crate::maps::NpcSpawn;
+use crate::maps::{NpcSpawn, ObjSlot};
 use crate::misc::MotdLine;
 use crate::objs::ObjDb;
 use crate::paths::DataPaths;
@@ -111,7 +111,46 @@ pub struct TablaEquipos {
     pub lugares: Vec<Lugar>,
 }
 
-/// `[COLAS]`: lo que es igual para los tres modos (D-510).
+/// Lo propio de `[BANDERA]` (D-517), además de su [`TablaEquipos`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TablaBandera {
+    /// Por lugar: dónde está el estandarte azul y dónde el rojo.
+    pub bases: Vec<[(i16, i16); 2]>,
+    /// El objeto de cada estandarte, y el que queda cuando se lo llevaron.
+    pub objs: [i16; 2],
+    pub vacio: i16,
+    /// Monedas por llevar la del rival a la base propia y por recuperar la propia.
+    pub capturar: i32,
+    pub devolver: i32,
+    /// Segundos tirada antes de volver sola a su base.
+    pub vuelve_seg: i32,
+}
+
+/// Lo propio de `[COLINA]` (D-517), además de su [`TablaEquipos`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TablaColina {
+    /// Por lugar: la esquina de arriba a la izquierda y la de abajo a la derecha.
+    pub zonas: Vec<[(i16, i16); 2]>,
+    /// Segundos con la zona para sumar un punto.
+    pub punto_seg: i32,
+    /// Segundos adentro para ganar una moneda.
+    pub moneda_seg: i32,
+}
+
+/// `[EVENTOS]`: cuándo se juegan la bandera y la colina (D-517).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct TablaEventos {
+    /// Horas del día, en orden.
+    pub horas: Vec<i32>,
+    pub rotacion: Vec<Modo>,
+    pub anotarse_min: i32,
+    /// Minutos antes de empezar en los que se avisa de nuevo.
+    pub avisos: Vec<i32>,
+    pub espera_min: i32,
+    pub gm_min: i32,
+}
+
+/// `[COLAS]`: lo que es igual para todos los modos (D-510).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct TablaColas {
     /// Cuenta regresiva de cada ronda y cuánto se ve el resultado antes de volver a la base.
@@ -220,6 +259,11 @@ pub struct BattleDat {
     pub colas: TablaColas,
     pub salas: TablaArenas,
     pub equipos: TablaEquipos,
+    pub bandera: TablaEquipos,
+    pub colina: TablaEquipos,
+    pub estandartes: TablaBandera,
+    pub zona: TablaColina,
+    pub eventos: TablaEventos,
     pub proteccion_seg: i32,
     pub fantasma_seg: i32,
     pub monedas: TablaMonedas,
@@ -379,21 +423,22 @@ fn leer_arenas(l: &Lector) -> Result<TablaArenas, String> {
     })
 }
 
-fn leer_equipos(l: &Lector) -> Result<TablaEquipos, String> {
-    let n = |k: &str| l.num::<i32>("EQUIPOS", k);
+/// `sec`: `EQUIPOS`, `BANDERA` o `COLINA`.
+fn leer_equipos(l: &Lector, sec: &'static str) -> Result<TablaEquipos, String> {
+    let n = |k: &str| l.num::<i32>(sec, k);
     let (minimo, maximo) = (n("Minimo")?, n("Maximo")?);
     if minimo < 2 || maximo < minimo || minimo % 2 != 0 || maximo % 2 != 0 {
-        return Err("[EQUIPOS] Minimo y Maximo: pares, de 2 en adelante y en orden".into());
+        return Err(format!("[{sec}] Minimo y Maximo: pares, de 2 en adelante y en orden"));
     }
-    let lugares = (1..=l.num::<usize>("EQUIPOS", "NumMapas")?)
+    let lugares = (1..=l.num::<usize>(sec, "NumMapas")?)
         .map(|i| {
             let lugar = Lugar {
-                mapa: l.num("EQUIPOS", &format!("Mapa{i}"))?,
-                nombre: l.txt("EQUIPOS", &format!("Nombre{i}"))?.to_string(),
-                puntos: [puntos(l, "EQUIPOS", &format!("Azul{i}"))?, puntos(l, "EQUIPOS", &format!("Rojo{i}"))?],
+                mapa: l.num(sec, &format!("Mapa{i}"))?,
+                nombre: l.txt(sec, &format!("Nombre{i}"))?.to_string(),
+                puntos: [puntos(l, sec, &format!("Azul{i}"))?, puntos(l, sec, &format!("Rojo{i}"))?],
             };
             if lugar.puntos.iter().any(|p| (p.len() as i32) < maximo / 2) {
-                return Err(format!("[EQUIPOS] el mapa {i} necesita {} puntos por equipo", maximo / 2));
+                return Err(format!("[{sec}] el mapa {i} necesita {} puntos por equipo", maximo / 2));
             }
             Ok(lugar)
         })
@@ -411,6 +456,63 @@ fn leer_equipos(l: &Lector) -> Result<TablaEquipos, String> {
         presencia_pct: n("PresenciaPct")?,
         minimo_seg: n("MinimoSeg")?,
         lugares,
+    })
+}
+
+fn leer_estandartes(l: &Lector, lugares: usize) -> Result<TablaBandera, String> {
+    let n = |k: &str| l.num::<i32>("BANDERA", k);
+    let uno = |k: String| -> Result<(i16, i16), String> {
+        puntos(l, "BANDERA", &k)?.first().copied().ok_or_else(|| format!("[BANDERA] {k}: se espera x-y"))
+    };
+    Ok(TablaBandera {
+        bases: (1..=lugares)
+            .map(|i| Ok([uno(format!("BaseAzul{i}"))?, uno(format!("BaseRoja{i}"))?]))
+            .collect::<Result<_, String>>()?,
+        objs: [l.num("BANDERA", "ObjAzul")?, l.num("BANDERA", "ObjRojo")?],
+        vacio: l.num("BANDERA", "ObjVacio")?,
+        capturar: n("Capturar")?,
+        devolver: n("Devolver")?,
+        vuelve_seg: n("VuelveSeg")?,
+    })
+}
+
+fn leer_colina(l: &Lector, lugares: usize) -> Result<TablaColina, String> {
+    let zona = |i: usize| -> Result<[(i16, i16); 2], String> {
+        let v = puntos(l, "COLINA", &format!("Zona{i}"))?;
+        match v[..] {
+            [a, b] if a.0 <= b.0 && a.1 <= b.1 => Ok([a, b]),
+            _ => Err(format!("[COLINA] Zona{i}: se esperan dos esquinas, x-y,x-y, y la primera es la de arriba a la izquierda")),
+        }
+    };
+    Ok(TablaColina {
+        zonas: (1..=lugares).map(zona).collect::<Result<_, String>>()?,
+        punto_seg: l.num::<i32>("COLINA", "PuntoSeg")?.max(1),
+        moneda_seg: l.num::<i32>("COLINA", "MonedaSeg")?.max(1),
+    })
+}
+
+fn leer_eventos(l: &Lector) -> Result<TablaEventos, String> {
+    let n = |k: &str| l.num::<i32>("EVENTOS", k);
+    let lista = |k: &str| -> Result<Vec<i32>, String> {
+        let t = l.txt("EVENTOS", k)?;
+        let v = t.split(',').map(str::trim).filter(|x| !x.is_empty()).map(|x| x.parse().ok()).collect::<Option<Vec<i32>>>();
+        v.ok_or_else(|| format!("[EVENTOS] {k}={t}: se esperan números separados por comas"))
+    };
+    let mut horas = lista("Horas")?;
+    horas.sort_unstable();
+    if horas.iter().any(|h| !(0..24).contains(h)) {
+        return Err("[EVENTOS] Horas: de 0 a 23".into());
+    }
+    let t = l.txt("EVENTOS", "Rotacion")?;
+    let modo = |x: &str| Modo::TODOS.into_iter().find(|m| m.de_equipos() && m.clave() == x.trim().to_uppercase());
+    let rotacion = t.split(',').map(modo).collect::<Option<Vec<Modo>>>();
+    Ok(TablaEventos {
+        horas,
+        rotacion: rotacion.ok_or_else(|| format!("[EVENTOS] Rotacion={t}: van BANDERA, COLINA o EQUIPOS"))?,
+        anotarse_min: n("AnotarseMin")?.max(1),
+        avisos: lista("Avisos")?,
+        espera_min: n("EsperaMin")?.max(0),
+        gm_min: n("GmMin")?.max(0),
     })
 }
 
@@ -497,7 +599,8 @@ impl BattleDat {
             ausente_min: l.num("COLAS", "AusenteMin")?,
             primera_victoria: l.num("COLAS", "PrimeraVictoria")?,
         };
-        let (salas, equipos) = (leer_arenas(&l)?, leer_equipos(&l)?);
+        let (salas, equipos) = (leer_arenas(&l)?, leer_equipos(&l, "EQUIPOS")?);
+        let (bandera, colina) = (leer_equipos(&l, "BANDERA")?, leer_equipos(&l, "COLINA")?);
         let mut rachas = l
             .txt("MONEDAS", "Rachas")?
             .split(',')
@@ -615,6 +718,11 @@ impl BattleDat {
             colas,
             salas,
             equipos,
+            estandartes: leer_estandartes(&l, bandera.lugares.len())?,
+            zona: leer_colina(&l, colina.lugares.len())?,
+            bandera,
+            colina,
+            eventos: leer_eventos(&l)?,
             proteccion_seg: l.num("COLISEO", "ProteccionSeg")?,
             fantasma_seg: l.num("COLISEO", "FantasmaSeg")?,
             monedas,
@@ -677,11 +785,21 @@ impl BattleDat {
         match m {
             Modo::Uno => &self.salas.salas[0],
             Modo::Dos => &self.salas.salas[1],
-            Modo::Equipos => &self.equipos.lugares,
+            Modo::Equipos | Modo::Bandera | Modo::Colina => &self.tabla(m).lugares,
         }
     }
 
-    /// El modo que se juega en el mapa, si es de uno con cola.
+    /// Jugadores, duración y premios de un modo de equipos (los de las arenas están en `salas`).
+    pub fn tabla(&self, m: Modo) -> &TablaEquipos {
+        match m {
+            Modo::Bandera => &self.bandera,
+            Modo::Colina => &self.colina,
+            _ => &self.equipos,
+        }
+    }
+
+    /// El modo que se juega en el mapa, si es de uno con cola. Los de equipos pueden compartirlo: el
+    /// primero.
     pub fn modo_del_mapa(&self, mapa: i16) -> Option<Modo> {
         Modo::TODOS.into_iter().find(|m| self.lugares(*m).iter().any(|l| l.mapa == mapa))
     }
@@ -717,12 +835,17 @@ impl BattleDat {
         // (mapa, nombre, se pelea, se puede resucitar)
         let mut mapas: Vec<(i16, String, bool, bool)> = vec![(self.base_mapa, self.base_nombre.clone(), false, false)];
         mapas.extend(self.arenas().map(|a| (a.mapa, a.nombre.clone(), true, false)));
-        for m in Modo::TODOS {
+        for m in [Modo::Uno, Modo::Dos] {
             let mut del_modo: Vec<&Lugar> = self.lugares(m).iter().collect();
             del_modo.dedup_by_key(|l| l.mapa);
-            // D10: resucitar en el lugar, sólo en las batallas por equipos.
-            mapas.extend(del_modo.into_iter().map(|l| (l.mapa, m.nombre().to_string(), true, m == Modo::Equipos)));
+            mapas.extend(del_modo.into_iter().map(|l| (l.mapa, m.nombre().to_string(), true, false)));
         }
+        // Los de equipos pueden compartir mapa: nunca se juegan dos a la vez en el mismo.
+        // D10: resucitar en el lugar, sólo acá.
+        let mut de_equipos: Vec<&Lugar> = Modo::DE_EQUIPOS.into_iter().flat_map(|m| self.lugares(m)).collect();
+        de_equipos.sort_by_key(|l| l.mapa);
+        de_equipos.dedup_by_key(|l| l.mapa);
+        mapas.extend(de_equipos.into_iter().map(|l| (l.mapa, l.nombre.clone(), true, true)));
         let mut distintos: Vec<i16> = mapas.iter().map(|m| m.0).collect();
         distintos.sort_unstable();
         distintos.dedup();
@@ -768,10 +891,17 @@ impl BattleDat {
             }
         }
         let lugares = Modo::TODOS.into_iter().flat_map(|m| self.lugares(m)).flat_map(|l| l.puntos.iter().flatten());
-        let puntos = self.arenas().into_iter().flat_map(|a| &a.puntos).chain(lugares);
+        let objetivos = self.estandartes.bases.iter().chain(&self.zona.zonas).flatten();
+        let puntos = self.arenas().into_iter().flat_map(|a| &a.puntos).chain(lugares).chain(objetivos);
         for (x, y) in puntos.chain([&(self.base_x, self.base_y)]) {
             if !(1..=100).contains(x) || !(1..=100).contains(y) {
                 return Err(format!("punto de aparición {x}-{y} fuera del mapa"));
+            }
+        }
+        // Cada bandera en su lugar, aunque el mapa traiga otro estandarte.
+        for (l, bases) in self.bandera.lugares.iter().zip(&self.estandartes.bases) {
+            for ((x, y), obj_index) in bases.iter().zip(self.estandartes.objs) {
+                data.maps[l.mapa as usize - 1].tiles.at_mut(*x, *y).obj_info = ObjSlot { obj_index, amount: 1 };
             }
         }
         // Los NPCs de la base salen como los de cualquier mapa (`World::spawn_map_npcs`).
@@ -814,6 +944,11 @@ mod tests {
         }
         let mapas = |m| d.lugares(m).iter().map(|l| l.mapa).collect::<Vec<_>>();
         assert_eq!((mapas(Modo::Uno), mapas(Modo::Dos), mapas(Modo::Equipos)), (vec![842; 9], vec![843; 9], vec![848]));
+        assert_eq!((mapas(Modo::Bandera), mapas(Modo::Colina)), (vec![848], vec![245]));
+        assert_eq!((d.bandera.meta, d.bandera.minimo, d.colina.meta, d.colina.maximo), (3, 10, 120, 20));
+        assert_eq!((&d.estandartes.bases, d.estandartes.objs, d.estandartes.vacio), (&vec![[(12, 14), (89, 78)]], [1491, 1492], 1494));
+        assert_eq!((&d.zona.zonas, d.zona.punto_seg), (&vec![[(45, 44), (53, 51)]], 5));
+        assert_eq!((&d.eventos.horas, &d.eventos.rotacion), (&vec![19, 22], &vec![Modo::Bandera, Modo::Colina]));
         assert_eq!((d.modo_del_mapa(843), d.modo_del_mapa(118)), (Some(Modo::Dos), None));
         let l = &d.lugares(Modo::Uno)[1];
         assert_eq!((l.nombre.as_str(), &l.puntos), ("Arena 2", &[vec![(44, 21)], vec![(56, 21)]]));
@@ -842,6 +977,14 @@ mod tests {
             ("Centros1=21-21,", "Centros1=21,", "[ARENAS] Centros1: se espera x-y,x-y,..."),
             ("Minimo=8\n", "Minimo=7\n", "[EQUIPOS] Minimo y Maximo: pares, de 2 en adelante y en orden"),
             ("Azul1=11-12,", "Azul1=", "[EQUIPOS] el mapa 1 necesita 8 puntos por equipo"),
+            ("Minimo=10\n", "Minimo=9\n", "[BANDERA] Minimo y Maximo: pares, de 2 en adelante y en orden"),
+            ("Horas=19,22", "Horas=19,24", "[EVENTOS] Horas: de 0 a 23"),
+            ("COLINA\n' Cu", "ARENA\n' Cu", "[EVENTOS] Rotacion=BANDERA,ARENA: van BANDERA, COLINA o EQUIPOS"),
+            (
+                "Zona1=45-44,53-51",
+                "Zona1=53-51,45-44",
+                "[COLINA] Zona1: se esperan dos esquinas, x-y,x-y, y la primera es la de arriba a la izquierda",
+            ),
         ] {
             let roto = t.replacen(bien, mal, 1);
             assert_ne!(roto, t);

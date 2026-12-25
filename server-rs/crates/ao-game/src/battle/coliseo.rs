@@ -6,7 +6,7 @@ use crate::send::font;
 use crate::world::World;
 use ao_data::battle::Arena;
 use ao_data::maps::WorldPos;
-use ao_protocol::battle::{centesimas, Modo};
+use ao_protocol::battle::centesimas;
 use ao_protocol::ServerPacket;
 use vb6compat::VbResult;
 
@@ -169,8 +169,8 @@ impl World {
         let id = self.battle_partida_de(ui);
         let Some(b) = &self.battle else { return Ok(()) };
         let texto = match id.and_then(|id| b.partida(id)).map(|p| p.modo) {
-            Some(Modo::Equipos) => {
-                format!("En {} segundos reaparecés en la base de tu equipo.", b.datos.equipos.fantasma_seg)
+            Some(m) if m.de_equipos() => {
+                format!("En {} segundos reaparecés en la base de tu equipo.", b.datos.tabla(m).fantasma_seg)
             }
             Some(_) => "Caíste: esperá a que termine la ronda.".to_string(),
             None => format!("En {} segundos volvés a la base con todas tus cosas.", b.datos.fantasma_seg),
@@ -239,6 +239,7 @@ impl World {
         let datos = b.datos.clone();
         let ahora = self.get_tick_count();
         let espera = datos.fantasma_seg.max(0) as u32 * 1000;
+        self.battle_evento_segundo();
         if let Err(e) = self.battle_colas_segundo() {
             tracing::error!("Colas del battle: {e}");
         }

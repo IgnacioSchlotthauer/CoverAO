@@ -1051,6 +1051,10 @@ impl World {
             if self.user_sobre_gm(ui, tu) {
                 return Ok(());
             }
+            if self.battle_a_la_vista(ui, tu) {
+                *b = false;
+                return Ok(());
+            }
             {
                 // D-426: la arcana de los magos (dura el doble y no se rompe al lanzar).
                 let arcana = self.opts.invisibilidad_arcana && sp.invisibilidad_arcana == 1;

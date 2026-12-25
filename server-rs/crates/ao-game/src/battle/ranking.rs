@@ -79,6 +79,8 @@ struct Cifras {
     ganadas: i64,
     /// Por modo con cola: jugadas, ganadas y perdidas.
     partidas: [[i64; 3]; 3],
+    /// Lo mismo de la bandera y la colina juntas.
+    eventos: [i64; 3],
     /// Sólo en las de la temporada; 0 = no jugó.
     elo: [i64; 2],
 }
@@ -105,6 +107,7 @@ impl Minimos {
 
 impl From<&Numeros> for Cifras {
     fn from(n: &Numeros) -> Self {
+        let de = |m: Modo| [n[Dato::jugadas(m)], n[Dato::ganadas(m)], n[Dato::perdidas(m)]];
         Self {
             muertes: n[Dato::Muertes],
             recibidas: n[Dato::Recibidas],
@@ -112,7 +115,8 @@ impl From<&Numeros> for Cifras {
             racha: n[Dato::RachaMax],
             curado: n[Dato::Curado],
             ganadas: n[Dato::Ganadas],
-            partidas: Modo::TODOS.map(|m| [n[Dato::jugadas(m)], n[Dato::ganadas(m)], n[Dato::perdidas(m)]]),
+            partidas: [Modo::Uno, Modo::Dos, Modo::Equipos].map(de),
+            eventos: [0, 1, 2].map(|i| de(Modo::Bandera)[i] + de(Modo::Colina)[i]),
             elo: [0; 2],
         }
     }
@@ -121,7 +125,10 @@ impl From<&Numeros> for Cifras {
 impl Cifras {
     /// Las partidas del modo de esa tabla.
     fn del_modo(&self, t: Tabla) -> [i64; 3] {
-        self.partidas[t.modo_elo().unwrap_or(Modo::Equipos) as usize]
+        match t {
+            Tabla::Eventos => self.eventos,
+            _ => self.partidas[t.modo_elo().unwrap_or(Modo::Equipos) as usize],
+        }
     }
 }
 
@@ -133,7 +140,7 @@ fn valor(t: Tabla, n: Cifras, minimos: Minimos) -> Option<i64> {
         Tabla::Elo1 | Tabla::Elo2 if n.del_modo(t)[0] < minimos.partidas as i64 => 0,
         Tabla::Elo1 => n.elo[0],
         Tabla::Elo2 => n.elo[1],
-        Tabla::Equipos => n.del_modo(t)[1],
+        Tabla::Equipos | Tabla::Eventos => n.del_modo(t)[1],
         Tabla::Kd => kd_centesimas(n.muertes, n.recibidas) as i64,
         Tabla::Racha => n.racha,
         Tabla::Curacion => n.curado,
@@ -438,6 +445,15 @@ pub(super) fn resumen(j: &Jugador, hoy: Fechas) -> Vec<String> {
             e => format!("Elo {}, ", miles(e)),
         };
         v.push(format!("{}: {elo}ganó {} y perdió {}.", m.nombre(), num(t, Dato::ganadas(m)), num(t, Dato::perdidas(m))));
+    }
+    let zona = t[Dato::SegColina].clamp(0, u32::MAX as i64) as u32;
+    if t[Dato::Capturas] + t[Dato::Devueltas] + zona as i64 > 0 {
+        v.push(format!(
+            "Banderas: capturó {} y recuperó {}. Tuvo la colina {}.",
+            num(t, Dato::Capturas),
+            num(t, Dato::Devueltas),
+            super::cola::duracion(zona)
+        ));
     }
     v.push(format!(
         "Hoy: mató {}, murió {}, ganó {} monedas. En total mató {}.",

@@ -43,8 +43,27 @@ tuyo, en la base o en el Coliseo. Cuando hay rivales vas directo a la partida.
 - Las arenas buscan rivales con Elo y equipo parecidos; si no hay, cada vez aceptan más diferencia.
 - Contra el mismo rival cuentan 3 partidas de arena por día.
 - `/ABANDONAR` te saca y la perdés. En los equipos, además, no podés anotarte por 15 minutos.
-- En los equipos se puede resucitar a un compañero e invocar criaturas: es el único lugar del Battle.
+- En los equipos se puede resucitar a un compañero e invocar criaturas: es el único lugar del Battle, junto con los eventos.
 - Con **Tab** ves el marcador. Tus compañeros tienen el nombre en verde y los rivales en rojo.
+
+## Eventos: la bandera y la colina
+
+Todos los días a las 19 y a las 22 (hora de Argentina), un día empieza la bandera y al otro la colina. Diez minutos
+antes se avisa a todos y se abre la inscripción en **Partidas**, o con `/COLA BANDERA` y `/COLA COLINA`. Si a la hora no
+están los que hacen falta, se los espera 5 minutos y después se suspende. Un GM puede lanzar uno cuando quiera.
+
+| | Batalla por la bandera | Batalla por la colina |
+|---|---|---|
+| Jugadores | de 5 contra 5 a 10 contra 10 | de 4 contra 4 a 10 contra 10 |
+| Gana | el que lleva 3 banderas a su base, o tiene más a los 15 minutos | el que junta 120 puntos, o tiene más a los 15 minutos |
+| Ganar / empatar / perder | 50 / 30 / 20 monedas | 40 / 25 / 15 monedas |
+| Aparte | 30 por cada bandera y 10 por recuperar la propia | 1 cada 10 segundos adentro de la zona propia |
+
+- La bandera se agarra, se entrega y se recupera pasando al lado. Para anotar, la tuya tiene que estar en su lugar.
+- El que la lleva se ve de lejos: no puede hacerse invisible ni ocultarse. Si muere o se va, queda en el piso; uno de su
+  equipo la devuelve al tocarla y, si no, vuelve sola a los 30 segundos.
+- La colina da un punto cada 5 segundos al equipo que está adentro sin enemigos. Los invisibles y los ocultos no cuentan.
+- Las banderas y la zona se ven en el minimapa. Al morir volvés a los 5 segundos en tu base.
 
 ## Monedas
 

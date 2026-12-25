@@ -3,6 +3,7 @@
 
 use super::cola::duracion;
 use super::emparejar::{cambio_elo, k_del_lado};
+use super::objetivos::{Bandera, Zona};
 use super::ranking::nombre_clase;
 use super::stats::Dato;
 use super::{Battle, Jugador};
@@ -36,6 +37,10 @@ pub struct Miembro {
     /// Segundos que estuvo.
     pub presente: i32,
     pub se_fue: bool,
+    /// Eventos (D-517): banderas llevadas y recuperadas, y segundos adentro de la colina propia.
+    pub capturas: i32,
+    pub devueltas: i32,
+    pub seg_zona: i32,
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -57,7 +62,7 @@ pub struct Partida {
     pub desde: u32,
     pub inicio: Option<u32>,
     pub ronda: i32,
-    /// Rondas o muertes de cada equipo.
+    /// Rondas, muertes, banderas o puntos de la colina de cada equipo.
     pub puntos: [i32; 2],
     /// Arenas: el lado que ganó la ronda, en cuanto cae el último del otro.
     pub ronda_para: Option<usize>,
@@ -70,6 +75,12 @@ pub struct Partida {
     pub miembros: Vec<Miembro>,
     /// Hay algo nuevo para mostrar en el marcador.
     pub cambio: bool,
+    /// Dónde está la bandera de cada equipo (D-517), y cuándo se avisó que falta la propia.
+    pub banderas: [Bandera; 2],
+    pub falta_la_propia: Option<u32>,
+    /// De quién es la colina, y cuántos segundos la tuvo cada uno.
+    pub zona: Zona,
+    pub zona_seg: [i32; 2],
 }
 
 impl Partida {
@@ -77,11 +88,11 @@ impl Partida {
         self.miembros.iter().find(|m| m.clave == clave)
     }
 
-    fn miembro_mut(&mut self, clave: &str) -> Option<&mut Miembro> {
+    pub(super) fn miembro_mut(&mut self, clave: &str) -> Option<&mut Miembro> {
         self.miembros.iter_mut().find(|m| m.clave == clave)
     }
 
-    fn presentes(&self) -> impl Iterator<Item = &Miembro> {
+    pub(super) fn presentes(&self) -> impl Iterator<Item = &Miembro> {
         self.miembros.iter().filter(|m| !m.se_fue)
     }
 
@@ -104,7 +115,7 @@ pub enum Salida {
     Gm,
 }
 
-const COLOR: [&str; 2] = ["azul", "rojo"];
+pub(super) const COLOR: [&str; 2] = ["azul", "rojo"];
 
 /// Quién ganó la ronda que se quedó sin tiempo: el lado con más proporción de vida. `vida`: de cada
 /// lado, la que queda y la máxima.
@@ -132,7 +143,7 @@ impl Battle {
         self.partidas.iter().find(|p| p.id == id)
     }
 
-    fn partida_mut(&mut self, id: u32) -> Option<&mut Partida> {
+    pub(super) fn partida_mut(&mut self, id: u32) -> Option<&mut Partida> {
         self.partidas.iter_mut().find(|p| p.id == id)
     }
 
@@ -168,7 +179,7 @@ impl World {
         Some((b.partida(id)?.clone(), b.datos.clone()))
     }
 
-    fn battle_con_partida(&mut self, id: u32, f: impl FnOnce(&mut Partida)) {
+    pub(super) fn battle_con_partida(&mut self, id: u32, f: impl FnOnce(&mut Partida)) {
         if let Some(p) = self.battle.as_mut().and_then(|b| b.partida_mut(id)) {
             f(p);
             p.cambio = true;
@@ -176,7 +187,7 @@ impl World {
     }
 
     /// Un aviso en la consola de los que siguen en la partida.
-    fn battle_avisar_partida(&mut self, id: u32, texto: &str) {
+    pub(super) fn battle_avisar_partida(&mut self, id: u32, texto: &str) {
         let Some((p, _)) = self.battle_partida(id) else { return };
         for m in p.presentes() {
             let ui = self.usuario_conectado(&m.clave);
@@ -226,6 +237,10 @@ impl World {
             hubo_sangre: false,
             miembros,
             cambio: true,
+            banderas: Default::default(),
+            falta_la_propia: None,
+            zona: Zona::Libre,
+            zona_seg: [0; 2],
         });
         let Some((p, _)) = self.battle_partida(id) else { return Ok(()) };
         for m in &p.miembros {
@@ -239,20 +254,33 @@ impl World {
             let texto = self.battle_presentar(&p, m, &datos);
             self.write_console_msg(1, ui, &texto, font::GUILD);
         }
-        self.battle_preparar_ronda(id)
+        self.battle_preparar_ronda(id)?;
+        self.battle_mandar_objetivo(id);
+        Ok(())
     }
 
     /// Lo que se le cuenta al que empieza a jugar.
     fn battle_presentar(&self, p: &Partida, m: &Miembro, d: &BattleDat) -> String {
         let lugar = &d.lugares(p.modo)[p.sala].nombre;
         let mut t = format!("¡Partida! {}, en {lugar}. ", p.modo.nombre());
-        if p.modo == Modo::Equipos {
-            t += &format!(
-                "Sos del equipo {}. Gana el que llega a {} muertes, o el que tiene más a los {}. Al morir reaparecés en tu base.",
-                COLOR[m.equipo],
-                d.equipos.meta,
-                duracion(d.equipos.duracion_seg.max(1) as u32)
-            );
+        if p.modo.de_equipos() {
+            let tabla = d.tabla(p.modo);
+            t += &format!("Sos del equipo {}. ", COLOR[m.equipo]);
+            t += &match p.modo {
+                Modo::Bandera => format!(
+                    "Agarrá la bandera del equipo {} y llevala al lado de la tuya: gana el que junta {}",
+                    COLOR[1 - m.equipo],
+                    tabla.meta
+                ),
+                Modo::Colina => format!(
+                    "Ocupá la zona marcada sin enemigos adentro: es un punto cada {} segundos, y gana el que llega a {}",
+                    d.zona.punto_seg,
+                    tabla.meta
+                ),
+                _ => format!("Gana el que llega a {} muertes", tabla.meta),
+            };
+            let dura = duracion(tabla.duracion_seg.max(1) as u32);
+            t += &format!(", o el que tiene más a los {dura}. Al morir reaparecés en tu base.");
             return t;
         }
         let con: Vec<&str> = p.miembros.iter().filter(|x| x.equipo == m.equipo && x.clave != m.clave).map(|x| x.nombre.as_str()).collect();
@@ -308,7 +336,7 @@ impl World {
             (p.fase, p.desde) = (Fase::Pelea, ahora);
             p.inicio.get_or_insert(ahora);
         });
-        let que = if p.modo == Modo::Equipos { "¡A pelear!".to_string() } else { format!("Ronda {}: ¡a pelear!", p.ronda) };
+        let que = if p.modo.de_equipos() { "¡A pelear!".to_string() } else { format!("Ronda {}: ¡a pelear!", p.ronda) };
         self.battle_avisar_partida(id, &que);
     }
 
@@ -353,11 +381,13 @@ impl World {
         let Some(perdio) = p.miembro(&v).map(|m| m.equipo).filter(|_| p.fase == Fase::Pelea) else { return };
         let queda_alguno = p.presentes().any(|m| m.equipo == perdio && vivo(self, &m.clave));
         self.battle_con_partida(id, |p| {
-            if p.modo == Modo::Equipos {
+            match p.modo {
                 // También si se mató solo: no hay forma de no darle el punto al otro equipo.
-                p.puntos[1 - perdio] += 1;
-            } else if !queda_alguno {
-                p.ronda_para.get_or_insert(1 - perdio);
+                Modo::Equipos => p.puntos[1 - perdio] += 1,
+                Modo::Uno | Modo::Dos if !queda_alguno => {
+                    p.ronda_para.get_or_insert(1 - perdio);
+                }
+                _ => {}
             }
             if let Some(m) = p.miembro_mut(&v) {
                 m.recibidas += 1;
@@ -371,6 +401,10 @@ impl World {
                 }
             }
         });
+        let nombre = self.users[vic as usize].name.clone();
+        if let Err(e) = self.battle_soltar_bandera(id, &v, &nombre) {
+            tracing::error!("battle_soltar_bandera: {e}");
+        }
     }
 
     /// Ya se pagó la primera sangre de la partida.
@@ -421,9 +455,12 @@ impl World {
         if let Some(q) = self.battle.as_mut().and_then(|b| b.partida_mut(id)) {
             q.miembros.iter_mut().filter(|m| !m.se_fue).for_each(|m| m.presente += 1);
         }
-        if p.modo == Modo::Equipos {
+        if p.modo.de_equipos() {
             self.battle_equipos_segundo(&p, &datos)?;
-            if p.puntos.iter().any(|n| *n >= datos.equipos.meta) || paso >= datos.equipos.duracion_seg {
+            self.battle_objetivos_segundo(id)?;
+            let Some((p, _)) = self.battle_partida(id) else { return Ok(()) };
+            let t = datos.tabla(p.modo);
+            if p.puntos.iter().any(|n| *n >= t.meta) || paso >= t.duracion_seg {
                 return self.battle_terminar(id, va_ganando(p.puntos));
             }
         } else if p.ronda_para.is_some() {
@@ -455,7 +492,7 @@ impl World {
         }
     }
 
-    /// Los de una batalla por equipos: el muerto reaparece en su base y el ausente queda afuera.
+    /// Los de los modos de equipos: el muerto reaparece en su base y el ausente queda afuera.
     fn battle_equipos_segundo(&mut self, p: &Partida, datos: &BattleDat) -> VbResult<()> {
         let ahora = self.get_tick_count();
         let quieto = datos.abuso.ausente_seg.max(0) as u32 * 1000;
@@ -468,7 +505,7 @@ impl World {
             let (muerto, resucitando) = (f.muerto == 1, f.resucitando);
             let Some(j) = self.battle_jugador(ui) else { continue };
             if muerto {
-                let cumplio = j.fantasma.map_or(true, |t| ahora.wrapping_sub(t) >= datos.equipos.fantasma_seg.max(0) as u32 * 1000);
+                let cumplio = j.fantasma.map_or(true, |t| ahora.wrapping_sub(t) >= datos.tabla(p.modo).fantasma_seg.max(0) as u32 * 1000);
                 if cumplio && !resucitando {
                     self.battle_aparecer(ui, punto(&datos.lugares(p.modo)[p.sala], m))?;
                     if let Some(j) = self.battle_jugador(ui) {
@@ -511,6 +548,9 @@ impl World {
                 m.se_fue = true;
             }
         });
+        if let Err(e) = self.battle_soltar_bandera(id, clave, &m.nombre) {
+            tracing::error!("battle_soltar_bandera: {e}");
+        }
         let ui = self.usuario_conectado(clave);
         if ui > 0 && por != Salida::Desconexion {
             self.battle_borrar_marcador(ui);
@@ -523,7 +563,7 @@ impl World {
         }
         // En las arenas alcanza con perderla; en los equipos deja a los demás con uno menos.
         let min = datos.colas.pena_min.max(0) as u32;
-        let pena = p.modo == Modo::Equipos && por != Salida::Gm && min > 0;
+        let pena = p.modo.de_equipos() && por != Salida::Gm && min > 0;
         if pena {
             let hasta = self.get_tick_count().wrapping_add(min * 60_000);
             if let Some(b) = &mut self.battle {
@@ -639,14 +679,13 @@ impl World {
                 continue;
             }
             // El premio, si la partida fue en serio.
-            let (premio, minimo) = match p.modo {
-                Modo::Equipos => {
-                    let e = &datos.equipos;
-                    (if gano { e.ganar } else if empato { e.empatar } else { e.perder }, e.minimo_seg)
-                }
-                _ => (if gano { datos.salas.ganar } else { datos.salas.perder }, datos.salas.minimo_seg),
+            let t = datos.tabla(p.modo);
+            let (premio, minimo) = if con_elo {
+                (if gano { datos.salas.ganar } else { datos.salas.perder }, datos.salas.minimo_seg)
+            } else {
+                (if gano { t.ganar } else if empato { t.empatar } else { t.perder }, t.minimo_seg)
             };
-            let estuvo = con_elo || m.presente as i64 * 100 >= dura as i64 * datos.equipos.presencia_pct as i64;
+            let estuvo = con_elo || m.presente as i64 * 100 >= dura as i64 * t.presencia_pct as i64;
             let paga = p.cuenta && dura >= minimo && estuvo;
             let que = if gano { "ganó" } else if empato { "empató" } else { "perdió" };
             let mut partes = Vec::new();
@@ -656,6 +695,13 @@ impl World {
                 let cobro = self.battle_premio(ui, premio + extra, &format!("{que} la {}{nota}", p.modo.nombre()));
                 if cobro > 0 {
                     partes.push(format!("{cobro} monedas{nota}"));
+                }
+                if m.seg_zona > 0 {
+                    self.battle_contar(ui, Dato::SegColina, m.seg_zona as i64);
+                    let por_zona = m.seg_zona / datos.zona.moneda_seg;
+                    let cobro = self.battle_premio(ui, por_zona, "por tener la colina");
+                    let que = duracion(m.seg_zona as u32);
+                    partes.push(format!("{cobro} monedas más por {que} con la colina"));
                 }
             } else if p.cuenta && estuvo {
                 partes.push("sin monedas, duró muy poco".to_string());
@@ -677,7 +723,7 @@ impl World {
         let lugar = datos.lugares(p.modo)[p.sala].nombre.clone();
         let resultado = match (ganador, p.modo) {
             (EMPATE, _) => "empate".to_string(),
-            (g, Modo::Equipos) => format!("ganó el {}", COLOR[g as usize]),
+            (g, m) if m.de_equipos() => format!("ganó el {}", COLOR[g as usize]),
             (g, _) => format!("ganó {}", p.lado(g as usize)),
         };
         // Al resto se le cuenta sólo lo que se jugó de verdad.
@@ -685,8 +731,12 @@ impl World {
             let (g, x) = (ganador as usize, 1usize.saturating_sub(ganador as usize));
             let aviso = match (ganador, p.modo) {
                 (EMPATE, Modo::Equipos) => format!("empataron los dos equipos en {lugar}, {a} a {b}."),
+                (EMPATE, m) if m.de_equipos() => format!("{}: empataron los dos equipos, {a} a {b}.", m.nombre()),
                 (EMPATE, _) => format!("{} y {} empataron en la {}.", p.lado(0), p.lado(1), p.modo.nombre()),
                 (_, Modo::Equipos) => format!("el equipo {} ganó la batalla en {lugar}, {} a {}.", COLOR[g], p.puntos[g], p.puntos[x]),
+                (_, m) if m.de_equipos() => {
+                    format!("{}: ganó el equipo {}, {} a {}.", m.nombre(), COLOR[g], p.puntos[g], p.puntos[x])
+                }
                 _ => {
                     let que = if p.modo == Modo::Uno { "le ganó" } else { "les ganaron" };
                     format!("{} {que} a {} en la {}, {} a {}.", p.lado(g), p.lado(x), p.modo.nombre(), p.puntos[g], p.puntos[x])
@@ -704,6 +754,7 @@ impl World {
 
     /// Todos a la base.
     fn battle_cerrar_partida(&mut self, id: u32) -> VbResult<()> {
+        self.battle_guardar_banderas(id)?;
         let Some(b) = &mut self.battle else { return Ok(()) };
         let Some(i) = b.partidas.iter().position(|p| p.id == id) else { return Ok(()) };
         let p = b.partidas.remove(i);
@@ -729,7 +780,7 @@ impl World {
         let (fase, dura) = match p.fase {
             Fase::Cuenta => (fase::CUENTA, datos.colas.cuenta_seg),
             Fase::Fin => (fase::FIN, datos.colas.fin_seg),
-            Fase::Pelea if p.modo == Modo::Equipos => (fase::PELEA, datos.equipos.duracion_seg),
+            Fase::Pelea if p.modo.de_equipos() => (fase::PELEA, datos.tabla(p.modo).duracion_seg),
             Fase::Pelea => (fase::PELEA, datos.salas.ronda_seg),
         };
         let quedan = (dura - (ahora.wrapping_sub(p.desde) / 1000) as i32).clamp(0, i16::MAX as i32) as i16;
@@ -763,7 +814,7 @@ impl World {
                 fase,
                 segundos: quedan,
                 puntos: p.puntos.map(i),
-                meta: i(if p.modo == Modo::Equipos { datos.equipos.meta } else { datos.salas.rondas_para_ganar }),
+                meta: i(if p.modo.de_equipos() { datos.tabla(p.modo).meta } else { datos.salas.rondas_para_ganar }),
                 ronda: p.ronda.clamp(0, 255) as u8,
                 propio: m.equipo as u8,
                 ganador: p.ganador.unwrap_or(SIN_GANADOR),
@@ -792,6 +843,7 @@ impl World {
             filas: Vec::new(),
         };
         self.battle_extra(ui, &vacio);
+        self.battle_borrar_objetivo(ui);
     }
 }
 

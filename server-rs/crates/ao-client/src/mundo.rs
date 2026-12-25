@@ -175,6 +175,8 @@ pub struct Mundo {
     pub party: Vec<ao_protocol::MiembroParty>,
     /// C-228: en una partida del battle, el color del nombre de cada uno (en mayúsculas).
     pub colores_nombre: std::collections::HashMap<String, Color>,
+    /// La colina del battle: esquinas en baldosas y el color del que la tiene (C-230).
+    pub zona: Option<([i32; 4], Color)>,
     /// Dónde se dibujó el propio personaje en este cuadro (x, y, cuadro del cuerpo, paso de
     /// arma y escudo), para volver a dibujarlo semitransparente si lo tapa un árbol o un techo.
     silueta: Option<(f32, f32, usize, usize)>,
@@ -398,6 +400,7 @@ impl Mundo {
             alfa_techo: 255.0,
             por_adelantar: Vec::new(),
             colores_nombre: Default::default(),
+            zona: None,
             silueta: None,
             capa3_dib: Vec::new(),
             techos_dib: Vec::new(),
@@ -881,6 +884,14 @@ impl Mundo {
             }
         }
 
+        // C-230: la colina del battle, marcada en el piso.
+        if let Some(([x1, y1, x2, y2], c)) = self.zona {
+            let (x, y, w, h) = (px(x1), py(y1), ((x2 - x1 + 1) * 32) as f32, ((y2 - y1 + 1) * 32) as f32);
+            let late = 0.13 + 0.04 * (get_time() * 2.5).sin() as f32;
+            draw_rectangle(x, y, w, h, Color::new(c.r, c.g, c.b, late));
+            draw_rectangle_lines(x, y, w, h, 6.0, Color::new(c.r, c.g, c.b, 0.80));
+        }
+
         // Objetos, capa 3 y personajes, fila por fila. Se anotan los árboles y demás de la
         // capa 3 que se dibujan después del propio personaje (los de más abajo o a su derecha):
         // si alguno lo tapa, al final se lo vuelve a dibujar semitransparente encima (C-142).
@@ -1262,6 +1273,11 @@ impl Mundo {
             });
         }
 
+        // C-230: la bandera que lleva en el battle, atrás del hombro.
+        if let Some(g) = [GRH_BANDERA_AZUL, GRH_BANDERA_ROJA].get((p.bandera as usize).wrapping_sub(1)) {
+            r.dibujar_grh_escalado(*g, 0, x + 6.0, y - 72.0, 48.0, 104.0, WHITE, 0.0);
+        }
+
         // D-454: cuánto le queda de parálisis o inmovilización.
         if let Some((hasta, inmo)) = p.paralisis_hasta {
             let resta = hasta - get_time();
@@ -1510,6 +1526,9 @@ fn rgb_hex(c: u32) -> Color {
 
 /// C-225: el "Gran Saco de Oro" (objeto 607), la marca de la cabeza con precio.
 const GRH_BOLSA: i32 = 866;
+/// Los estandartes de los objetos 1491 y 1492.
+const GRH_BANDERA_AZUL: i32 = 26783;
+const GRH_BANDERA_ROJA: i32 = 29179;
 
 /// D-465: gráfico y color del aura de la insignia de facción, con un latido suave.
 pub fn insignia_aura((ejercito, nivel): (u8, u8), t: f64) -> Option<(i32, Color)> {

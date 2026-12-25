@@ -238,6 +238,8 @@ def paginas(b):
     ]
     c, e = (lambda k: n('COLAS', k)), (lambda k: n('EQUIPOS', k))
     r = lambda k: n('ARENAS', k)
+    f, k = (lambda x: n('BANDERA', x)), (lambda x: n('COLINA', x))
+    horas = b['EVENTOS']['HORAS'].split(',')
     partidas = [
         ('Arenas de 1 contra 1 y de 2 contra 2', [
             'Con el botón Partidas, /COLA o el Maestro de Arenas de la base te anotás y seguís con lo tuyo. Cuando hay '
@@ -253,11 +255,24 @@ def paginas(b):
             f"De {e('Minimo') // 2} contra {e('Minimo') // 2} a {e('Maximo') // 2} contra {e('Maximo') // 2}. Gana el equipo que "
             f"llega a {e('Meta')} muertes, o el que tiene más a los {e('DuracionSeg') // 60} minutos.",
             f"Al morir volvés a los {e('FantasmaSeg')} segundos en la base de tu equipo, o antes si un compañero te resucita. "
-            'Es el único lugar del Battle donde se puede resucitar e invocar criaturas.',
+            'Es el único lugar del Battle, junto con los eventos, donde se puede resucitar e invocar criaturas.',
             f"Las muertes pagan como en el Coliseo. Además, ganar da {e('Ganar')} monedas, empatar {e('Empatar')} y perder "
             f"{e('Perder')}, si estuviste al menos la mitad del tiempo.",
             f"El que abandona no puede anotarse en ninguna cola por {c('PenaMin')} minutos."]),
-        ('En las dos', [
+        (f"Eventos: todos los días a las {lista([str(h) for h in horas])}", [
+            f"Se turnan la batalla por la bandera y la batalla por la colina. {n('EVENTOS', 'AnotarseMin')} minutos antes se "
+            'avisa y se abre la inscripción en Partidas o con /COLA BANDERA y /COLA COLINA.',
+            f"Bandera: de {f('Minimo') // 2} contra {f('Minimo') // 2} a {f('Maximo') // 2} contra {f('Maximo') // 2}. Pasá al "
+            f"lado de la del rival y llevala al lado de la tuya, que tiene que estar en su lugar. Gana el que junta {f('Meta')}.",
+            'El que la lleva no puede hacerse invisible ni ocultarse, y si muere se le cae. Tocá la tuya para devolverla: '
+            f"si no, vuelve sola a los {f('VuelveSeg')} segundos.",
+            f"Colina: de {k('Minimo') // 2} contra {k('Minimo') // 2} a {k('Maximo') // 2} contra {k('Maximo') // 2}. Un punto "
+            f"cada {k('PuntoSeg')} segundos si tu equipo está en la zona marcada sin enemigos adentro. Gana el que llega a "
+            f"{k('Meta')}. Los invisibles y los ocultos no cuentan.",
+            f"Duran hasta {f('DuracionSeg') // 60} minutos. Bandera: ganar da {f('Ganar')} monedas y perder {f('Perder')}, más "
+            f"{f('Capturar')} por cada una que llevás y {f('Devolver')} por recuperar la tuya. Colina: {k('Ganar')} y "
+            f"{k('Perder')}, más una cada {k('MonedaSeg')} segundos adentro."]),
+        ('En todas', [
             f"La primera victoria del día en cada modo da {c('PrimeraVictoria')} monedas más.",
             'Tus compañeros tienen el nombre en verde y los rivales en rojo. Con Tab ves el marcador completo.',
             '/ABANDONAR te saca de la partida, y la perdés.']),

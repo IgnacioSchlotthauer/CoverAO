@@ -583,7 +583,7 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
 
 - [x] 4.1 Temporadas: cierre automático, foto, títulos, Elo a mitad de camino. (M)
 - [x] 4.2 Títulos y colores de nombre (ganados y comprados), cambio de nombre. (M)
-- [ ] 4.3 Captura la bandera en 848 y Rey de la colina, con horario y `/BATTLE EVENTO`. (L)
+- [x] 4.3 Captura la bandera en 848 y Rey de la colina, con horario y `/BATTLE EVENTO`. (L)
 - [ ] 4.4 Reporte de balance (`battle_balance.py` y vista en el panel de estado) y
   multiplicadores `[BALANCE]`. (M)
 - [ ] 4.5 (opcional) Arena igualada. (S)

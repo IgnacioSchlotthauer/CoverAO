@@ -1707,6 +1707,7 @@ impl App {
                 ayuda_party = Some(format!("{} (grupo) — {}, {}", m.nombre, m.x, m.y));
             }
         }
+        self.objetivo_en_minimapa(a.x, a.y);
         self.ui.rect(
             r(a.x + ux - 2.0, a.y + uy - 2.0, 3.0, 3.0),
             Color::from_rgba(255, 40, 40, 255),

@@ -154,7 +154,7 @@ pub fn armar_equipos(t: &TablaEquipos, g: &[Grupo]) -> Option<[Vec<usize>; 2]> {
     None
 }
 
-/// Prueba todas las formas de partir `entran` en dos de `por_lado` (como mucho 2^15).
+/// Prueba todas las formas de partir `entran` en dos de `por_lado` (como mucho 2^19).
 fn repartir(g: &[Grupo], entran: &[usize], por_lado: usize) -> Option<[Vec<usize>; 2]> {
     // Por grupo: cuántos son, poder y papeles.
     let datos: Vec<(usize, f64, [i32; 4])> = entran
@@ -169,16 +169,16 @@ fn repartir(g: &[Grupo], entran: &[usize], por_lado: usize) -> Option<[Vec<usize
     let mut mejor: Option<(f64, u32)> = None;
     // El primero va siempre en el equipo azul: la mitad de las formas son la otra al revés.
     for m in (1u32..1 << entran.len()).step_by(2) {
-        let (mut n, mut pe, mut papeles) = (0, 0.0, [0i32; 4]);
+        // Casi todas se descartan acá, que es barato: con 20 jugadores son medio millón.
+        let azul = |k: usize| m >> k & 1 == 1;
+        if datos.iter().enumerate().filter(|(k, _)| azul(*k)).map(|(_, d)| d.0).sum::<usize>() != por_lado {
+            continue;
+        }
+        let (mut pe, mut papeles) = (0.0, [0i32; 4]);
         for (k, d) in datos.iter().enumerate() {
-            let azul = m >> k & 1 == 1;
-            let s = if azul { 1 } else { -1 };
-            n += if azul { d.0 } else { 0 };
+            let s = if azul(k) { 1 } else { -1 };
             pe += s as f64 * d.1;
             (0..4).for_each(|q| papeles[q] += s * d.2[q]);
-        }
-        if n != por_lado {
-            continue;
         }
         // Que uno tenga un curador de más pesa como un punto de poder de equipo.
         let costo = pe.abs() + papeles[0].abs() as f64 + papeles[1..].iter().map(|x| x.abs() as f64 * 0.5).sum::<f64>();

@@ -38,6 +38,7 @@ mod mundo;
 mod musica;
 mod navegar;
 mod oficios;
+mod objetivos;
 mod oscuro;
 mod pantalla;
 mod pantallas;

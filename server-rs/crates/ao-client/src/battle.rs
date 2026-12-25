@@ -23,13 +23,13 @@ pub const NOTICIAS: [&str; 6] = [
     "Se entra con la misma cuenta y contraseña del Mundo.",
     "Creás hasta 3 personajes de batalla, con equipo y hechizos listos.",
     "Ganás monedas por matar en el Coliseo y comprás equipo Sacro en la base.",
-    "Hay arenas de 1 y de 2 con ranking, y batallas de hasta 8 contra 8.",
+    "Hay arenas de 1 y de 2 con ranking, batallas por equipos y dos eventos por día.",
     "Al morir no perdés nada, y nada pasa del Battle al Mundo.",
 ];
 
 /// Los consejos al entrar (`foro.rs`), en vez de los del mundo. El primero es el del personaje recién
 /// creado.
-pub const CONSEJOS: [&str; 13] = [
+pub const CONSEJOS: [&str; 15] = [
     "Para atacar tenés que estar en modo combate: apretá C (aparece una espada junto al minimapa) y después Control mirando a tu rival.",
     "Doble clic en el Guía de Novatos te lleva a un Coliseo donde nadie tiene equipo caro. Es el mejor lugar para empezar.",
     "Al aparecer en el Coliseo no te pueden dañar por unos segundos. Si atacás, la protección se corta.",
@@ -41,6 +41,8 @@ pub const CONSEJOS: [&str; 13] = [
     "Arrastrá pociones y hechizos a la barra de atajos y usalos con las teclas 1 a 0.",
     "Con /COLA te anotás en las arenas de 1 y de 2 contra rivales parejos, o en las batallas por equipos. Mientras esperás podés seguir en el Coliseo.",
     "En una partida, con Tab ves el marcador completo. Tus compañeros tienen el nombre en verde y los rivales en rojo.",
+    "Todos los días hay eventos: la batalla por la bandera y la batalla por la colina. En Partidas dice a qué hora, y ahí mismo te anotás.",
+    "El que lleva la bandera no puede hacerse invisible ni ocultarse. Si cae, tocá la tuya para devolverla a su base.",
     "Con /RANKING ves los mejores del día, de la semana y de la temporada, en general o de tu clase.",
     "Cada temporada dura ocho semanas y los mejores se llevan un título. Con /TITULOS ves los tuyos, comprás otros y le ponés color a tu nombre.",
 ];
@@ -83,6 +85,9 @@ pub struct Estado {
     /// Las colas y la partida en juego (`partidas.rs`).
     pub cola: Option<crate::partidas::Cola>,
     pub marcador: Option<crate::partidas::Marcador>,
+    /// Los eventos y lo que se disputa en el que se juega (`objetivos.rs`).
+    pub eventos: Option<crate::objetivos::Eventos>,
+    pub objetivo: Option<crate::objetivos::Objetivo>,
 }
 
 impl Estado {

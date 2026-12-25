@@ -5,13 +5,16 @@
 use super::emparejar::{armar_equipos, cruzar, Candidato, Grupo};
 use super::partidas::Salida;
 use super::stats::Dato;
+use super::Battle;
 use crate::send::font;
 use crate::world::World;
-use ao_data::battle::BattleDat;
 use ao_protocol::battle::{estado_cola, InfoCola, Modo};
-use ao_protocol::extra::VERSION_BATTLE_PARTIDAS;
+use ao_protocol::extra::{VERSION_BATTLE_EVENTOS, VERSION_BATTLE_PARTIDAS};
 use ao_protocol::PaqueteExtra;
 use vb6compat::VbResult;
+
+/// Segundos que se espera, a la hora del evento, a los anotados que todavía están peleando.
+const TERMINAR_PELEA_SEG: i64 = 30;
 
 /// Los que se anotaron juntos en una cola.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -36,18 +39,27 @@ impl Colas {
     }
 }
 
-/// Jugadores que hacen falta para que empiece.
-fn minimo(d: &BattleDat, m: Modo) -> usize {
-    match m {
-        Modo::Uno => 2,
-        Modo::Dos => 4,
-        Modo::Equipos => d.equipos.minimo as usize,
+impl Battle {
+    /// Jugadores que hacen falta para que empiece.
+    fn minimo(&self, m: Modo) -> usize {
+        match m {
+            Modo::Uno => 2,
+            Modo::Dos => 4,
+            _ => self.tabla_de(m).minimo as usize,
+        }
     }
-}
 
-/// Los que pueden anotarse juntos: van del mismo lado.
-fn maximo_grupo(d: &BattleDat, m: Modo) -> usize {
-    minimo(d, m) / 2
+    /// Los que pueden anotarse juntos: van del mismo lado.
+    fn maximo_grupo(&self, m: Modo) -> usize {
+        self.minimo(m) / 2
+    }
+
+    /// ¿El evento anunciado se juega en un mapa de `m`, que es otro modo?
+    fn mapa_reservado(&self, m: Modo) -> bool {
+        let suyo = |mapa: i16| self.datos.lugares(m).iter().any(|l| l.mapa == mapa);
+        let evento = self.evento.as_ref().filter(|e| e.modo != m);
+        evento.is_some_and(|e| self.datos.lugares(e.modo).iter().any(|l| suyo(l.mapa)))
+    }
 }
 
 /// "3 minutos", "40 segundos".
@@ -61,7 +73,7 @@ pub(super) fn duracion(seg: u32) -> String {
 }
 
 impl World {
-    /// `/COLA [1V1|2V2|EQUIPOS|SALIR]`. Sin nada abre la ventana, y con `VER` la actualiza.
+    /// `/COLA [1V1|2V2|EQUIPOS|BANDERA|COLINA|SALIR]`. Sin nada abre la ventana, y con `VER` la actualiza.
     pub(crate) fn battle_comando_cola(&mut self, ui: i16, args: &str) {
         let u = &self.users[ui as usize];
         if !u.cliente_nuevo || u.cliente_nuevo_version < VERSION_BATTLE_PARTIDAS {
@@ -84,19 +96,25 @@ impl World {
                     self.write_console_msg(1, ui, &porque, font::INFO);
                 }
             }
-            _ => self.write_console_msg(1, ui, "Va así: /COLA 1V1, /COLA 2V2, /COLA EQUIPOS o /COLA SALIR.", font::INFO),
+            _ => {
+                let m = "Va así: /COLA 1V1, /COLA 2V2, /COLA EQUIPOS o /COLA SALIR. En los eventos, /COLA BANDERA o /COLA COLINA.";
+                self.write_console_msg(1, ui, m, font::INFO);
+            }
         }
         self.battle_mandar_cola(ui, false);
     }
 
     /// Por qué `ui` no puede anotarse en `m` (`None`: puede). Va detrás de su nombre o de "No podés".
     fn battle_rechazo_cola(&mut self, ui: i16, m: Modo) -> Option<String> {
-        let datos = self.battle.as_ref()?.datos.clone();
+        let b = self.battle.as_ref()?;
+        let datos = b.datos.clone();
+        let cerrado = (m.es_evento() && b.evento_de(m).is_none()).then(|| b.horario());
+        let hace_falta = if m.es_evento() { VERSION_BATTLE_EVENTOS } else { VERSION_BATTLE_PARTIDAS };
         let (ahora, hoy) = (self.get_tick_count(), self.battle_dia());
         let en_partida = self.battle_partida_de(ui).is_some();
         let gm = self.es_gm(ui);
         let u = &self.users[ui as usize];
-        let version = u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_BATTLE_PARTIDAS;
+        let version = u.cliente_nuevo && u.cliente_nuevo_version >= hace_falta;
         let (preso, saliendo, mapa) = (u.counters.pena > 0, u.counters.saliendo, u.pos.map);
         let j = self.battle_jugador(ui)?;
         let falta = j.pena_cola.map_or(0, |t| t.wrapping_sub(ahora) as i32).max(0) as u32;
@@ -106,6 +124,8 @@ impl World {
             "los GMs no juegan partidas".to_string()
         } else if !version {
             "falta actualizar el juego: hay que cerrarlo y volver a abrirlo".to_string()
+        } else if let Some(horario) = cerrado {
+            format!("es un evento, se juega {horario} y la inscripción se abre {} minutos antes", datos.eventos.anotarse_min)
         } else if falta > 0 {
             format!("por abandonar una partida hay que esperar {}", duracion(falta.div_ceil(1000)))
         } else if m.con_elo() && j.vetado >= hoy {
@@ -124,12 +144,12 @@ impl World {
     /// Anota a `ui`, y a su grupo si entra entero en un lado.
     fn battle_anotar(&mut self, ui: i16, m: Modo) -> Result<(), String> {
         let Some(b) = &self.battle else { return Ok(()) };
-        let datos = b.datos.clone();
+        let (tope, hacen_falta, reservado) = (b.maximo_grupo(m), b.minimo(m), b.mapa_reservado(m));
+        let evento = b.evento_de(m).map(|e| (e.empieza - self.battle_hora()).max(0) as u32);
         let mut quienes = vec![ui];
         let grupo: Vec<String> = self.miembros_party_de(ui).into_iter().map(|x| x.nombre).collect();
         let mut nota = String::new();
         if m != Modo::Uno && !grupo.is_empty() {
-            let tope = maximo_grupo(&datos, m);
             if grupo.len() < tope {
                 quienes.extend(grupo.iter().map(|n| self.usuario_conectado(n)).filter(|i| *i > 0));
             } else {
@@ -152,13 +172,17 @@ impl World {
         let desde = self.get_tick_count();
         let Some(b) = &mut self.battle else { return Ok(()) };
         b.colas.anotados.push(EnCola { modo: m, quienes: claves, desde });
-        let (hay, hacen_falta) = (b.colas.jugadores(m), minimo(&datos, m));
-        let falta = hacen_falta.saturating_sub(hay);
+        let falta = hacen_falta.saturating_sub(b.colas.jugadores(m));
         let cuantos = match falta {
             0 => String::new(),
             1 => " Falta un jugador.".to_string(),
             n => format!(" Faltan {n} jugadores."),
         };
+        if let Some(seg) = evento.filter(|s| *s > 0) {
+            nota += &format!(" Empieza en {}.", duracion(seg));
+        } else if reservado {
+            nota += " Empieza cuando termine el evento.";
+        }
         let yo = self.users[ui as usize].name.clone();
         for &i in &quienes {
             if let Some(j) = self.battle_jugador(i) {
@@ -239,7 +263,7 @@ impl World {
                 InfoCola {
                     en_cola: b.colas.jugadores(m).min(255) as u8,
                     partidas: b.partidas.iter().filter(|p| p.modo == m).count().min(255) as u8,
-                    minimo: minimo(&b.datos, m) as u8,
+                    minimo: b.minimo(m).min(255) as u8,
                     elo: if m.con_elo() { self.battle_elo(&clave, m) as i16 } else { 0 },
                     ganadas: n(Dato::ganadas(m)),
                     perdidas: n(Dato::perdidas(m)),
@@ -280,7 +304,7 @@ impl World {
     /// Cada segundo: saca a los que ya no pueden jugar y arranca las partidas que se arman.
     pub(super) fn battle_colas_segundo(&mut self) -> VbResult<()> {
         let Some(b) = &self.battle else { return Ok(()) };
-        if b.colas.anotados.is_empty() {
+        if b.colas.anotados.is_empty() && b.evento.is_none() {
             return Ok(());
         }
         let datos = b.datos.clone();
@@ -293,7 +317,9 @@ impl World {
                 continue;
             }
             let nombre = self.users[ui as usize].name.clone();
+            // El evento tiene su hora: al que lo espera quieto no se lo saca.
             let dormido = quieto > 0
+                && !m.es_evento()
                 && self.battle_jugador(ui).and_then(|j| j.actuo).is_some_and(|t| ahora.wrapping_sub(t) >= quieto);
             if dormido {
                 self.write_console_msg(1, ui, "Estuviste un rato sin hacer nada.", font::INFO);
@@ -312,22 +338,54 @@ impl World {
                 self.battle_empezar(m, sala, lados, c.media, c.cuenta)?;
             }
         }
-        // Equipos: con el mínimo alcanza, pero se espera un poco por si llegan más.
-        let (listos, grupos) = self.battle_listos(Modo::Equipos);
+        for m in Modo::DE_EQUIPOS {
+            self.battle_cola_de_equipos(m)?;
+        }
+        Ok(())
+    }
+
+    /// Arranca una batalla por equipos si están los que hacen falta. Con el mínimo alcanza, pero se
+    /// espera un poco por si llegan más; la del evento anunciado, hasta su hora.
+    fn battle_cola_de_equipos(&mut self, m: Modo) -> VbResult<()> {
+        let ahora = self.get_tick_count();
+        let hora = self.battle_hora();
+        let Some(b) = &self.battle else { return Ok(()) };
+        let evento = b.evento_de(m).map(|e| e.empieza);
+        if (evento.is_none() && (m.es_evento() || b.mapa_reservado(m))) || evento.is_some_and(|t| hora < t) {
+            return Ok(());
+        }
+        let t = b.tabla_de(m);
+        let anotados = b.colas.jugadores(m);
+        let (listos, grupos) = self.battle_listos(m);
         let hay: usize = listos.iter().map(Vec::len).sum();
-        let t = &datos.equipos;
-        let Some(b) = &mut self.battle else { return Ok(()) };
-        if hay < t.minimo as usize {
-            b.colas.alcanzan = None;
+        let alcanzan = hay >= t.minimo as usize;
+        if let Some(empieza) = evento {
+            // Al que llegó a la hora peleando en el Coliseo se lo espera un poco.
+            if alcanzan && hay < anotados && hora - empieza < TERMINAR_PELEA_SEG {
+                return Ok(());
+            }
+            if !alcanzan && !self.battle_evento_incompleto(hay) {
+                return Ok(());
+            }
+        } else if let Some(b) = &mut self.battle {
+            if !alcanzan {
+                b.colas.alcanzan = None;
+                return Ok(());
+            }
+            let desde = *b.colas.alcanzan.get_or_insert(ahora);
+            if hay < t.maximo as usize && ahora.wrapping_sub(desde) < t.espera_seg.max(0) as u32 * 1000 {
+                return Ok(());
+            }
+        }
+        if !alcanzan {
             return Ok(());
         }
-        let desde = *b.colas.alcanzan.get_or_insert(ahora);
-        if hay < t.maximo as usize && ahora.wrapping_sub(desde) < t.espera_seg.max(0) as u32 * 1000 {
-            return Ok(());
-        }
-        if let (Some(sala), Some(e)) = (self.battle_sala_libre(Modo::Equipos), armar_equipos(t, &grupos)) {
+        if let (Some(sala), Some(e)) = (self.battle_sala_libre(m), armar_equipos(&t, &grupos)) {
             let lados = e.map(|l| l.iter().flat_map(|i| listos[*i].clone()).collect());
-            self.battle_empezar(Modo::Equipos, sala, lados, false, true)?;
+            self.battle_empezar(m, sala, lados, false, true)?;
+            if evento.is_some() {
+                self.battle_quitar_evento("El evento empezó y quedaste afuera: entran los primeros que se anotan, en equipos iguales.");
+            }
             if let Some(b) = &mut self.battle {
                 b.colas.alcanzan = None;
             }
@@ -361,7 +419,11 @@ impl World {
     /// Una sala sin partida, al azar.
     fn battle_sala_libre(&mut self, m: Modo) -> Option<usize> {
         let b = self.battle.as_ref()?;
-        let ocupada = |i: &usize| b.partidas.iter().any(|p| p.modo == m && p.sala == *i);
+        // Los modos de equipos pueden compartir mapa.
+        let mapa = |m: Modo, sala: usize| b.datos.lugares(m)[sala].mapa;
+        let ocupada = |i: &usize| {
+            b.partidas.iter().any(|p| if p.modo == m { p.sala == *i } else { mapa(p.modo, p.sala) == mapa(m, *i) })
+        };
         let libres: Vec<usize> = (0..b.datos.lugares(m).len()).filter(|i| !ocupada(i)).collect();
         if libres.is_empty() {
             return None;

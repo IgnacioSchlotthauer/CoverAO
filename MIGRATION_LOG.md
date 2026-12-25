@@ -6627,3 +6627,27 @@ Pruebas: `battle::{termina_la_temporada, el_cierre_se_puede_repetir, titulos_y_c
   del puntero. Las compras y el cambio de nombre preguntan antes.
 - El color del battle reemplaza al de siempre, menos en el staff; en una partida mandan los de equipo.
 - Panel de `/MOD`, solapa Battle: "Ver temporada". Demostración: orden `titulos`.
+
+## D-517 — Battle: la bandera y la colina (P-124)
+
+- Dos modos de equipos más, que sólo se juegan como evento: `Battle.dat [EVENTOS]` (19 y 22 h, turnándose por día),
+  `[BANDERA]` en el mapa 848, que comparte con las batallas por equipos, y `[COLINA]` en el 245. La inscripción es la
+  cola de ese modo: se abre 10 minutos antes, y si faltan jugadores se espera 5 y se suspende. Con el evento
+  anunciado, la batalla por equipos espera el mapa. Al que está peleando a la hora se lo espera hasta 30 segundos.
+- La bandera se agarra, se entrega y se devuelve a **una baldosa** de distancia: si hubiera que pisarla, alcanzaría con
+  pararse encima. Se controla en cada paso y cada segundo. Son los objetos 1491 y 1492, que nadie puede levantar, y el
+  1494 (mástil) mientras no está. Quien la lleva no puede quedar invisible ni oculto (hechizo, poción y habilidad).
+- Las muertes no dan puntos en los eventos. Recuperar la propia entra en el tope diario de monedas.
+- El que espera un evento quieto no sale de la cola por inactivo.
+- Paquetes extra 219 (`BattleEvento`) y 218 (`BattleObjetivo`), versión 20 del cliente. Las tablas del ranking suman
+  "Eventos". Al charfile se agregan `Jugadas/Ganadas/Perdidas` de cada uno, `Capturas`, `Devueltas` y `SegColina`.
+- `/BATTLE EVENTO`, para probar con poca gente: `BANDERA 2 0` empieza apenas se anotan dos.
+
+Pruebas: `battle::{eventos_a_su_hora, batalla_por_la_bandera, batalla_por_la_colina, el_evento_tiene_prioridad}`.
+
+## C-230 — Cliente: eventos del battle
+
+- En "Partidas", la franja del evento con cuánto falta y el botón. Debajo del marcador, dónde está cada bandera o de
+  quién es la colina; la zona marcada en el piso, las banderas y la zona en el minimapa, y el estandarte sobre el que
+  la lleva. Panel de `/MOD`, solapa Battle: lanzar y suspender.
+- Demostración: órdenes `cola 0 3`, `marcador 3 1`, `objetivo bandera` y `objetivo colina 0`.

@@ -66,6 +66,8 @@ Los GMs del battle son los de `Server.ini`, igual que en el mundo. En el cliente
 | `/BATTLE BANRANKED nick días` | Semidiós | no puede jugar arenas por esos días; con 0 se lo saca |
 | `/BATTLE MONEDAS nick ±n motivo` | Dios | le da o le saca monedas; el motivo es obligatorio |
 | `/BATTLE RESETSTATS nick temporada` | Dios | le borra las estadísticas de esa temporada, y los títulos que ganó en ella |
+| `/BATTLE EVENTO BANDERA` (o `COLINA`, `EQUIPOS`) `[jugadores] [minutos]` | Semidiós | lanza el evento; `BANDERA 4 1` es de 2 contra 2 y empieza en un minuto |
+| `/BATTLE EVENTO CANCELAR` | Semidiós | suspende el anunciado |
 | `/BATTLE TEMPORADA` | cualquier GM | qué temporada es y cuándo termina |
 | `/BATTLE TEMPORADA CERRAR n` | Dios | termina ahora la temporada `n` (tiene que ser la de ahora) y reparte los premios |
 

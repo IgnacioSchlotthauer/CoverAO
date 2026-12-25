@@ -80,6 +80,7 @@ impl World {
             self.write_console_msg(1, ui, super::gm::MSG_CONGELADO, font::GUILD);
         }
         self.battle_mandar_barra(ui);
+        self.battle_mandar_evento(ui);
         self.write_update_user_stats(ui)
     }
 

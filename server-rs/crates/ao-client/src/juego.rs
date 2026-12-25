@@ -207,6 +207,8 @@ impl App {
             p @ ao_protocol::PaqueteExtra::BattleRanking { .. } => self.recibir_ranking(p),
             p @ ao_protocol::PaqueteExtra::BattleCola { .. } => self.recibir_cola(p),
             p @ ao_protocol::PaqueteExtra::BattleMarcador { .. } => self.recibir_marcador(p),
+            p @ ao_protocol::PaqueteExtra::BattleEvento { .. } => self.recibir_evento(p),
+            p @ ao_protocol::PaqueteExtra::BattleObjetivo { .. } => self.recibir_objetivo(p),
             p @ ao_protocol::PaqueteExtra::BattleVitrina { .. } => self.recibir_vitrina(p),
             ao_protocol::PaqueteExtra::BattleGm { tema, titulo, filas } => {
                 self.recibir_gm_battle(crate::gm_battle::Datos { tema, titulo, filas })
