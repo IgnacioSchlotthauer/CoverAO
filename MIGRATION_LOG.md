@@ -6854,3 +6854,17 @@ los dungeons con criaturas.
 - Los dibujos se arman en el hilo que ya armaba el mapa del mundo y van en una sola textura.
 
 Pruebas: `mapa_dungeons::tests`, `tests_lugares` y `datos_cliente::tests`.
+
+## C-236 — Cliente: Crear personaje y Estadísticas rediseñadas (P-128, P-129)
+
+`personaje.rs`. La distribución es la de siempre; lo que cambia es el dibujo: tablas de madera, marcos dorados y letra legible
+(el panel oscuro de los diálogos) en vez de `creapj.jpg` y `estisticas.jpg`. El modo clásico exacto conserva la ventana de
+Estadísticas del VB6. La ventana aparte "Asignar skills" del modo moderno se quitó: se reparten en Estadísticas.
+
+- **Habilidades recomendadas** (`recomendadas.rs`) según clase y raza, con un rombo dorado y el motivo al pasar el mouse, en
+  las dos ventanas; en la creación también los tres atributos que más rinden. Salen de las fórmulas de `combate.rs` y de los
+  modificadores de `Balance.dat` (Gladiador y Bardo: Artes marciales). "Música" no se recomienda: ninguna fórmula la usa.
+- Botón **Repartir por mí** en la creación: 10 puntos de habilidades (4, 3, 2 y 1) y 40 de atributos.
+- La rueda del mouse mueve los selectores, los atributos y las habilidades; clic derecho resta.
+
+Pruebas: `personaje::tests` y `recomendadas::tests`; probado con el mouse en el cliente.

@@ -264,7 +264,16 @@ pub fn demo_cuadro(app: &mut App) {
             "herrero" => app.paquete(S::ShowBlacksmithForm),
             "carpintero" => app.paquete(S::ShowCarpenterForm),
             "comercio" => app.paquete(S::UserCommerceInit),
-            "est" => app.v.estadisticas = true,
+            // `est [CLASE RAZA]` (desde 1).
+            "est" => {
+                app.v.estadisticas = true;
+                let n: Vec<u8> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+                if let [clase, raza] = n[..] {
+                    (app.user.mini.clase, app.user.mini.raza) = (clase, raza);
+                    app.user.atributos = [18, 21, 21, 8, 18];
+                    app.user.skills = std::array::from_fn(|i| ((i * 37) % 60) as u8);
+                }
+            }
             // P-134: `mapa PESTAÑA [ELEGIDO [DESPLAZAMIENTO [CRIATURA]]]` (números; elegido 0 = ninguno).
             "mapa" => {
                 let n: Vec<i32> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
@@ -278,13 +287,14 @@ pub fn demo_cuadro(app: &mut App) {
                     v.lista_scroll = de(2) as f32;
                 }
             }
-            // P-128: `crearpj CLASE RAZA` (posiciones en las listas): la pantalla de crear personaje.
+            // P-128: `crearpj CLASE RAZA [1 = de batalla]` (posiciones en las listas): la pantalla de crear personaje.
             "crearpj" => {
                 let n: Vec<usize> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
                 app.pantalla = crate::app::Pantalla::CrearPj;
                 app.crear.clase = n.first().copied().unwrap_or(0).min(crate::app::CLASES.len() - 1);
                 app.crear.raza = n.get(1).copied().unwrap_or(0).min(5);
                 app.crear.nombre = "Prysthel".into();
+                app.battle.activo = n.get(2) == Some(&1);
                 app.crear.ajustar_cabeza();
             }
             // `lugar MAPA X Y`: como si el personaje estuviera ahí (para el mapa del mundo).

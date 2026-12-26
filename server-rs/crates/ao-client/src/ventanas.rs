@@ -100,8 +100,10 @@ impl App {
             Vid::Quests => self.v.quests = None,
             Vid::Lider => self.v.lider = None,
             Vid::Lista => self.v.lista = None,
-            Vid::Estadisticas => self.v.estadisticas = false,
-            Vid::Skills => self.v.skills = None,
+            Vid::Estadisticas => {
+                self.v.estadisticas = false;
+                self.v.skills = None;
+            }
             Vid::Party => self.v.party = false,
             Vid::MapaLocal => self.v.mapa_local = false,
             // Con la ficha de una criatura abierta, Escape vuelve a la lista (C-170).
@@ -129,8 +131,7 @@ impl App {
             Vid::Subasta => self.cerrar_subasta(),
         }
         self.ui.foco = None;
-        let cl = self.cfg.clasica();
-        self.v.actualizar_orden(cl);
+        self.v.actualizar_orden();
     }
 
     /// Dibuja una ventana no modal: registra sus rectángulos (para pasarla al frente con un
@@ -224,13 +225,13 @@ impl App {
                 }
             }
             Vid::Estadisticas => {
-                if cl {
+                // C-236: el clásico exacto (sin mejoras) sigue con la imagen del VB6.
+                if cl && !self.ui.mejorado {
                     self.v_estadisticas_clasica()
                 } else {
-                    self.v_estadisticas()
+                    self.v_estadisticas_oscura()
                 }
             }
-            Vid::Skills => self.v_skills(),
             Vid::Party => {
                 if cl {
                     self.con_windows(App::v_party)
@@ -304,7 +305,7 @@ impl App {
     /// de arriba (C-141). Antes cerraba todas de una vez.
     pub fn ventanas(&mut self) {
         let cl = self.cfg.clasica();
-        self.v.actualizar_orden(cl);
+        self.v.actualizar_orden();
         self.zonas_vid_prev = std::mem::take(&mut self.zonas_vid);
         if self.ui.click && !self.v.alguna_modal() {
             if let Some((id, _)) = self
@@ -1485,167 +1486,6 @@ impl App {
     }
 
     // ------------------------------------------------------------------ Estadísticas y skills
-
-    fn v_estadisticas(&mut self) {
-        let a = r(150.0, 40.0, 500.0, 520.0);
-        if self.ventana(a, "Estadísticas") {
-            self.v.estadisticas = false;
-            return;
-        }
-        let u = self.user.clone();
-        let x = a.x + 14.0;
-        let mut y = a.y + 32.0;
-        self.ui.texto_ex(
-            &format!(
-                "{} — {} {} {} — Nivel {}",
-                u.nombre,
-                nombre_raza(u.mini.raza),
-                if u.mini.genero == 2 {
-                    "mujer"
-                } else {
-                    "hombre"
-                },
-                nombre_clase(u.mini.clase),
-                u.nivel
-            ),
-            x,
-            y,
-            14.0,
-            ui::C_TITULO,
-            true,
-        );
-        y += 26.0;
-        self.ui
-            .texto_ex("Atributos", x, y, 13.0, ui::C_TITULO, true);
-        for (i, n) in ATRIBUTOS.iter().enumerate() {
-            self.ui.texto(
-                &format!("{n}: {}", u.atributos[i]),
-                x,
-                y + 18.0 + i as f32 * 16.0,
-                13.0,
-                ui::C_TEXTO,
-            );
-        }
-        let x2 = a.x + 180.0;
-        self.ui
-            .texto_ex("Estadísticas", x2, y, 13.0, ui::C_TITULO, true);
-        let m = &u.mini;
-        let est = [
-            format!("Ciudadanos matados: {}", m.ciudadanos),
-            format!("Renegados matados: {}", m.renegados),
-            format!("Republicanos matados: {}", m.republicanos),
-            format!("Armadas matados: {}", m.armada),
-            format!("Caos matados: {}", m.caos),
-            format!("Milicianos matados: {}", m.milicianos),
-            format!("Usuarios matados: {}", m.usuarios),
-            format!("Criaturas matadas: {}", m.npcs),
-        ];
-        for (i, t) in est.iter().enumerate() {
-            self.ui
-                .texto(t, x2, y + 18.0 + i as f32 * 16.0, 13.0, ui::C_TEXTO);
-        }
-        y += 150.0;
-        self.ui.texto_ex(
-            &format!("Skills (puntos libres: {})", u.skill_pts),
-            x,
-            y,
-            13.0,
-            ui::C_TITULO,
-            true,
-        );
-        y += 18.0;
-        for (i, n) in SKILLS.iter().enumerate() {
-            let (cx, fila) = if i < 14 { (x, i) } else { (x + 240.0, i - 14) };
-            self.ui.texto(
-                &format!("{n}: {}", u.skills[i]),
-                cx,
-                y + fila as f32 * 16.0,
-                12.0,
-                ui::C_TEXTO,
-            );
-        }
-        if self.ui.boton_ex(
-            r(x, a.y + a.h - 40.0, 160.0, 28.0),
-            "Asignar skills",
-            u.skill_pts > 0,
-        ) {
-            self.v.skills = Some([0; NUM_SKILLS]);
-        }
-        if self.ui.boton(
-            r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0),
-            "Cerrar",
-        ) {
-            self.v.estadisticas = false;
-        }
-    }
-
-    fn v_skills(&mut self) {
-        let a = r(180.0, 70.0, 440.0, 460.0);
-        if self.ventana(a, "Asignar skills") {
-            self.v.skills = None;
-            return;
-        }
-        let Some(mut d) = self.v.skills.take() else {
-            return;
-        };
-        let usados: i32 = d.iter().map(|&x| x as i32).sum();
-        let libres = self.user.skill_pts as i32 - usados;
-        self.ui.texto_ex(
-            &format!("Puntos libres: {libres}"),
-            a.x + 14.0,
-            a.y + 30.0,
-            13.0,
-            ui::C_TITULO,
-            true,
-        );
-        for (i, n) in SKILLS.iter().enumerate() {
-            let (cx, fila) = if i < 14 {
-                (a.x + 14.0, i)
-            } else {
-                (a.x + 228.0, i - 14)
-            };
-            let y = a.y + 52.0 + fila as f32 * 26.0;
-            let total = self.user.skills[i] as i32 + d[i] as i32;
-            self.ui.texto(
-                &format!("{n}: {total}"),
-                cx,
-                y + 4.0,
-                12.0,
-                if d[i] > 0 { ui::C_TITULO } else { ui::C_TEXTO },
-            );
-            if self
-                .ui
-                .boton_ex(r(cx + 160.0, y, 20.0, 20.0), "-", d[i] > 0)
-            {
-                d[i] -= 1;
-            }
-            if self
-                .ui
-                .boton_ex(r(cx + 182.0, y, 20.0, 20.0), "+", libres > 0 && total < 100)
-            {
-                d[i] += 1;
-            }
-        }
-        if self.ui.boton_ex(
-            r(a.x + 14.0, a.y + a.h - 40.0, 140.0, 28.0),
-            "Aceptar",
-            usados > 0,
-        ) {
-            self.enviar(C::ModifySkills { points: d });
-            for (s, n) in self.user.skills.iter_mut().zip(d.iter()) {
-                *s = s.saturating_add(*n);
-            }
-            self.user.skill_pts -= usados as i16;
-            return;
-        }
-        if self.ui.boton(
-            r(a.x + a.w - 112.0, a.y + a.h - 40.0, 100.0, 28.0),
-            "Cancelar",
-        ) {
-            return;
-        }
-        self.v.skills = Some(d);
-    }
 
     // ------------------------------------------------------------------ Party
 

@@ -593,7 +593,6 @@ pub enum Vid {
     Lider,
     Lista,
     Estadisticas,
-    Skills,
     Party,
     MapaLocal,
     Mapa,
@@ -637,7 +636,7 @@ impl Ventanas {
 
     /// Ventanas no modales abiertas ahora, en un orden fijo. Con la interfaz clásica los skills
     /// son parte de la ventana de estadísticas (`skills` guarda lo que se está repartiendo).
-    pub fn abiertas(&self, clasica: bool) -> Vec<Vid> {
+    pub fn abiertas(&self) -> Vec<Vid> {
         let todas = [
             (self.comercio.is_some(), Vid::Comercio),
             (self.banco.is_some(), Vid::Banco),
@@ -649,7 +648,6 @@ impl Ventanas {
             (self.lider.is_some(), Vid::Lider),
             (self.lista.is_some(), Vid::Lista),
             (self.estadisticas, Vid::Estadisticas),
-            (self.skills.is_some() && !clasica, Vid::Skills),
             (self.party, Vid::Party),
             (self.mapa_local, Vid::MapaLocal),
             (self.mapa, Vid::Mapa),
@@ -680,8 +678,8 @@ impl Ventanas {
 
     /// Pone al día [`Self::orden`]: las que se abrieron van arriba (en el orden fijo de
     /// [`Self::abiertas`] si se abrieron varias juntas) y las que se cerraron salen.
-    pub fn actualizar_orden(&mut self, clasica: bool) {
-        let abiertas = self.abiertas(clasica);
+    pub fn actualizar_orden(&mut self) {
+        let abiertas = self.abiertas();
         self.orden.retain(|v| abiertas.contains(v));
         for v in abiertas {
             if !self.orden.contains(&v) {

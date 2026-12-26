@@ -1259,267 +1259,34 @@ impl App {
 
     // ------------------------------------------------------------------ Crear personaje
 
-    fn selector(&mut self, a: R, texto: &str) -> i32 {
-        self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.7));
-        self.ui.borde(a, ui::C_BORDE_OSCURO);
-        self.ui.texto_centrado(
-            texto,
-            a.x + a.w / 2.0,
-            a.y + (a.h - 13.0) / 2.0,
-            13.0,
-            ui::C_TEXTO,
-        );
-        let mut d = 0;
-        if self.ui.boton(r(a.x, a.y, 18.0, a.h), "<") {
-            d = -1;
-        }
-        if self.ui.boton(r(a.x + a.w - 18.0, a.y, 18.0, a.h), ">") {
-            d = 1;
-        }
-        d
-    }
-
     pub fn pantalla_crear_pj(&mut self) {
-        // Selectores y campos con el estilo medieval, como las demás pantallas del menú.
-        let antes = (self.ui.windows, self.ui.medieval);
-        self.ui.windows = false;
-        self.ui.medieval = true;
-        self.crear_pj_medieval();
-        (self.ui.windows, self.ui.medieval) = antes;
+        // C-236: el panel oscuro, con los campos en el mismo estilo.
+        let antes = (self.ui.windows, self.ui.medieval, self.ui.oscuro);
+        (self.ui.windows, self.ui.medieval, self.ui.oscuro) = (false, true, true);
+        self.crear_pj_oscuro();
+        (self.ui.windows, self.ui.medieval, self.ui.oscuro) = antes;
     }
 
-    fn crear_pj_medieval(&mut self) {
-        self.fondo("creapj.jpg");
-        let mut c = std::mem::take(&mut self.crear);
-        let mut nombre = std::mem::take(&mut c.nombre);
-        let enter = self.ui.campo(
-            "pj.nombre",
-            r(142.0, 72.0, 386.0, 28.0),
-            &mut nombre,
-            OpcCampo {
-                clave: false,
-                max: 30,
-                solo_numeros: false,
-            },
-        );
-        c.nombre = nombre;
-
-        let battle = self.battle.activo;
-        let d = self.selector(r(58.0, 166.0, 137.0, 21.0), CLASES[c.clase]);
-        c.cambiar_clase(d);
-        while battle && !crate::battle::clase_de_pelea(c.clase) {
-            c.cambiar_clase(if d < 0 { -1 } else { 1 });
-        }
-        let d = self.selector(
-            r(58.0, 210.0, 137.0, 21.0),
-            if c.genero == 0 { "Hombre" } else { "Mujer" },
-        );
-        if d != 0 {
-            c.genero = 1 - c.genero;
-            c.ajustar_cabeza();
-        }
-        let d = self.selector(r(58.0, 254.0, 137.0, 21.0), RAZAS[c.raza]);
-        if d != 0 {
-            c.raza = ((c.raza as i32 + d).rem_euclid(6)) as usize;
-            c.ajustar_cabeza();
-        }
-        // Cabeza.
-        let (h0, h1) = c.rango_cabezas();
-        if self.zona(r(88.0, 296.0, 26.0, 40.0)) {
-            c.cabeza = if c.cabeza <= h0 { h1 } else { c.cabeza - 1 };
-        }
-        if self.zona(r(144.0, 296.0, 26.0, 40.0)) {
-            c.cabeza = if c.cabeza >= h1 { h0 } else { c.cabeza + 1 };
-        }
-        self.ui.rect(r(113.0, 303.0, 25.0, 25.0), BLACK);
-        if let Some(cab) = self.r.cabezas.get(c.cabeza.max(0) as usize) {
-            let g = cab[2] as i32;
-            let (w, h) = self.r.tamano(g);
-            self.grh_ui(g, 125.5 - w / 2.0, 315.5 - h / 2.0 - 4.0, w, h, WHITE);
-        }
-        // Atributos.
-        if battle {
-            // Fijos: 18 en todo, más lo de la raza.
-            c.atributos = [18; 5];
-            c.skills = [0; NUM_SKILLS];
-        }
-        let libres = if battle { 0 } else { c.puntos_atributos() };
-        let datos = self.datos_juego();
-        let mods = mod_raza(datos.as_deref(), c.raza);
-        for i in 0..5 {
-            let y = [380.0, 404.0, 428.0, 452.0, 476.0][i];
-            let m = mods[i];
-            if m != 0 {
-                let col = if m > 0 {
-                    Color::from_rgba(120, 255, 120, 255)
-                } else {
-                    Color::from_rgba(255, 120, 120, 255)
-                };
-                self.ui.texto(&format!("{m:+}"), 140.0, y, 12.0, col);
-            }
-            self.ui
-                .texto_ex(&c.atributos[i].to_string(), 162.0, y, 12.0, WHITE, true);
-            if self.zona(r(181.0, y - 4.0, 13.0, 9.0)) && c.atributos[i] < 18 && libres > 0 {
-                c.atributos[i] += 1;
-            }
-            if self.zona(r(181.0, y + 6.0, 13.0, 9.0)) && c.atributos[i] > 6 && !battle {
-                c.atributos[i] -= 1;
-            }
-        }
-        self.ui.texto_ex(
-            &c.puntos_atributos().to_string(),
-            168.0,
-            500.0,
-            13.0,
-            ui::C_TITULO,
-            true,
-        );
-        // Skills.
-        let libres = if battle { 0 } else { c.puntos_skills() };
-        for i in 0..NUM_SKILLS {
-            let (x, fila) = if i < 14 { (354.0, i) } else { (491.0, i - 14) };
-            let y = [
-                156.0, 180.0, 206.0, 230.0, 256.0, 280.0, 306.0, 330.0, 356.0, 380.0, 406.0, 430.0,
-                456.0, 480.0,
-            ][fila];
-            self.ui
-                .texto_ex(&c.skills[i].to_string(), x, y, 12.0, WHITE, true);
-            if self.zona(r(x + 17.0, y - 4.0, 13.0, 9.0)) && libres > 0 {
-                c.skills[i] += 1;
-            }
-            if self.zona(r(x + 17.0, y + 6.0, 13.0, 9.0)) && c.skills[i] > 0 && !battle {
-                c.skills[i] -= 1;
-            }
-        }
-        self.ui.texto_ex(
-            &c.puntos_skills().to_string(),
-            452.0,
-            484.0,
-            13.0,
-            ui::C_TITULO,
-            true,
-        );
-        // Hogar. El bando ("Sagrada Orden · Ciudadano") va arriba de la vista previa: debajo del
-        // selector no había lugar y pisaba el borde de la caja (C-195).
-        let (_, ciudad, mut bando, (mut cr, mut cg, mut cb)) = HOGARES[c.hogar.min(HOGARES.len() - 1)];
-        if battle {
-            self.creacion_battle();
-            bando = "Personaje de batalla";
-            (cr, cg, cb) = (242, 204, 122);
-        } else {
-            let d = self.selector(r(568.0, 240.0, 188.0, 19.0), ciudad);
-            c.hogar = ((c.hogar as i32 + d).rem_euclid(HOGARES.len() as i32)) as usize;
-        }
-        // "Mascota o familiar" (C-195): los controles del `frmCrearPersonaje` dibujados en el
-        // fondo (`txtNombreMascota`, la lista de clases de mascota y `picFamiliar`) sirven para
-        // elegir la criatura y su nombre, que se mandan al crear (`FamiliarInicial`). Las clases
-        // sin familiar muestran `mascotanodisp.jpg` (`imgNoDisp`).
-        if !battle {
-            self.caja_familiar(&mut c);
-        }
-        // Vista previa.
-        let caja = r(565.0, 284.0, 189.0, 238.0);
-        self.ui.rect(caja, Color::new(0.0, 0.0, 0.0, 0.4));
-        self.ui.texto_caja(
-            bando,
-            r(caja.x, caja.y + 7.0, caja.w, 16.0),
-            ui::Alin::Centro,
-            12.0,
-            Color::from_rgba(cr, cg, cb, 255),
-            true,
-            ui::Trazo::Sombra,
-        );
-        self.ui
-            .separador_oscuro(caja.x + caja.w / 2.0, caja.y + 28.0, caja.w - 30.0);
-        let cuerpo = cuerpo_inicial(c.raza, c.genero);
-        self.dibujar_pj_ui(
-            cuerpo,
-            c.cabeza,
-            0,
-            caja.x + caja.w / 2.0 - 16.0,
-            caja.y + caja.h / 2.0,
-        );
-        self.ui.texto_centrado(
-            &format!("{} {}", RAZAS[c.raza], CLASES[c.clase]),
-            caja.x + caja.w / 2.0,
-            caja.y + caja.h - 38.0,
-            13.0,
-            ui::C_TEXTO,
-        );
-        if let Some(cr) = c.criatura_elegida() {
-            let n = c
-                .nombre_familiar
-                .split_whitespace()
-                .collect::<Vec<_>>()
-                .join(" ");
-            let t = if n.is_empty() {
-                format!("con su {}", cr.nombre.to_lowercase())
-            } else {
-                format!("con {n} ({})", cr.nombre.to_lowercase())
-            };
-            let t = self.ui.acortar(&t, caja.w - 12.0, 11.0);
+    /// Mascota o familiar dentro del panel `p` (C-195, C-236): el nombre arriba, la criatura con
+    /// flechas y su descripción a la izquierda y el retrato a la derecha. Con "En el juego" no manda nada (se elige con /FAMILIAR, como hasta ahora).
+    pub(crate) fn caja_familiar(&mut self, c: &mut CrearPj, p: R) {
+        let criaturas = c.criaturas();
+        if criaturas.is_empty() {
             self.ui.texto_caja(
-                &t,
-                r(caja.x, caja.y + caja.h - 21.0, caja.w, 14.0),
+                "Tu clase no tiene mascota",
+                r(p.x, p.y + 88.0, p.w, 20.0),
                 ui::Alin::Centro,
-                11.0,
-                crate::oscuro::O_TITULO,
+                12.0,
+                crate::oscuro::O_APAGADO,
                 false,
                 ui::Trazo::Sombra,
             );
-        }
-        // Ayuda.
-        self.ui.texto(
-            if battle {
-                "Elegí nombre, clase, raza, género y cabeza: el resto es igual para todos."
-            } else {
-                "Repartí 10 puntos de skills y 40 de atributos (máximo 18 cada uno)."
-            },
-            180.0,
-            556.0,
-            12.0,
-            ui::C_TEXTO,
-        );
-
-        self.crear = c;
-        if self.boton_arte(
-            r(43.0, 544.0, 117.0, 41.0),
-            "volverover.jpg",
-            "volverdown.jpg",
-        ) || (self.ui.escape && self.mensajes.is_empty())
-        {
-            self.pantalla = Pantalla::Cuenta;
-            return;
-        }
-        if self.boton_arte(
-            r(640.0, 544.0, 117.0, 41.0),
-            "crearover.jpg",
-            "creardown.jpg",
-        ) || enter
-        {
-            self.crear_personaje();
-        }
-    }
-
-    /// La caja "Mascota o familiar" de `creapj.jpg` (C-195): el nombre en el campo de arriba,
-    /// la criatura con flechas en el combo, su descripción en la lista y el retrato a la
-    /// derecha. Con "En el juego" no manda nada (se elige con /FAMILIAR, como hasta ahora).
-    fn caja_familiar(&mut self, c: &mut CrearPj) {
-        let criaturas = c.criaturas();
-        if criaturas.is_empty() {
-            self.ui.rect(
-                r(561.0, 60.0, 200.0, 132.0),
-                Color::new(0.02, 0.02, 0.02, 1.0),
-            );
-            if !self.imagen_interfaz("mascotanodisp.jpg", r(562.0, 57.0, 198.0, 137.0)) {
-                self.ui
-                    .texto_centrado("No disponible", 661.0, 110.0, 13.0, ui::C_GRIS);
-            }
             return;
         }
         let elegida = c.criatura_elegida();
-        // Nombre (`txtNombreMascota`): sobre el campo dibujado.
-        let campo = r(621.0, 64.0, 140.0, 21.0);
+        // Nombre (`txtNombreMascota`).
+        self.etiqueta_oscura("Nombre", p.x + 14.0, p.y + 41.0);
+        let campo = r(p.x + 66.0, p.y + 38.0, p.w - 80.0, 22.0);
         if elegida.is_some() {
             let mut n = std::mem::take(&mut c.nombre_familiar);
             self.ui.campo(
@@ -1563,37 +1330,13 @@ impl App {
                 self.ui.foco = None;
             }
         }
-        // La criatura (el combo de "Clase" del fondo).
-        let combo = r(566.0, 123.0, 117.0, 18.0);
-        self.ui.rect(combo, Color::new(0.0, 0.0, 0.0, 0.7));
+        // La criatura.
+        let combo = r(p.x + 14.0, p.y + 65.0, p.w - 28.0, 21.0);
         let nombre = elegida.map(|x| x.nombre).unwrap_or("En el juego");
-        let col = if elegida.is_some() {
-            crate::oscuro::O_TITULO
-        } else {
-            crate::oscuro::O_APAGADO
-        };
-        let t = self.ui.acortar(nombre, combo.w - 30.0, 11.0);
-        self.ui.texto_caja(
-            &t,
-            r(combo.x + 14.0, combo.y, combo.w - 28.0, combo.h),
-            ui::Alin::Centro,
-            11.0,
-            col,
-            elegida.is_some(),
-            ui::Trazo::Sombra,
-        );
-        let mut d = 0;
-        if self.ui.boton(r(combo.x, combo.y, 14.0, combo.h), "<") {
-            d = -1;
-        }
-        if self
-            .ui
-            .boton(r(combo.x + combo.w - 14.0, combo.y, 14.0, combo.h), ">")
-        {
-            d = 1;
-        }
+        let t = self.ui.acortar(nombre, combo.w - 44.0, 13.0);
+        let mut d = self.selector_oscuro(combo, &t);
         // Clic en el retrato: la siguiente.
-        let marco = r(689.0, 103.0, 65.0, 86.0);
+        let marco = r(p.x + 138.0, p.y + 91.0, 65.0, 86.0);
         if self.zona(marco) {
             d = 1;
         }
@@ -1602,7 +1345,7 @@ impl App {
         }
         let elegida = c.criatura_elegida();
         // Descripción (la lista de abajo del combo).
-        let lista = r(566.0, 150.0, 117.0, 38.0);
+        let lista = r(p.x + 14.0, p.y + 93.0, 121.0, 81.0);
         self.ui.rect(lista, Color::new(0.0, 0.0, 0.0, 0.55));
         let (texto, col) = match elegida {
             Some(x) => (x.descripcion.to_string(), ui::M_TEXTO),
@@ -1615,9 +1358,9 @@ impl App {
             ),
         };
         let lineas = self.ui.envolver(&texto, lista.w - 6.0, 10.0);
-        let n = lineas.len().min(3);
+        let n = lineas.len().min(6);
         let y0 = lista.y + ((lista.h - n as f32 * 12.0) / 2.0).max(0.0).floor();
-        for (i, l) in lineas.iter().take(3).enumerate() {
+        for (i, l) in lineas.iter().take(6).enumerate() {
             self.ui.texto_caja(
                 l,
                 r(lista.x + 3.0, y0 + i as f32 * 12.0, lista.w - 6.0, 12.0),
@@ -1665,7 +1408,7 @@ impl App {
         }
     }
 
-    fn crear_personaje(&mut self) {
+    pub(crate) fn crear_personaje(&mut self) {
         let c = self.crear.clone();
         let nombre = c.nombre.trim_end().to_string();
         if nombre != c.nombre {

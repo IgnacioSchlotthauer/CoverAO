@@ -208,22 +208,9 @@ impl App {
         true
     }
 
-    /// C-221: tapa lo que no se elige en la creación (`creapj.jpg` lo tiene dibujado) y cuenta
-    /// cómo nace el personaje.
-    pub(crate) fn creacion_battle(&mut self) {
-        let negro = Color::new(0.03, 0.03, 0.03, 0.88);
-        // Las flechitas de los atributos y "Puntos restantes".
-        for y in [380.0, 404.0, 428.0, 452.0, 476.0] {
-            self.ui.rect(r(181.0, y - 5.0, 15.0, 21.0), negro);
-        }
-        self.ui.rect(r(50.0, 496.0, 150.0, 21.0), Color::new(0.07, 0.07, 0.08, 1.0));
-        self.ui.texto_centrado("Iguales para todos", 125.0, 499.0, 12.0, ui::C_TEXTO);
-
-        // Las skills.
-        let a = r(219.0, 118.0, 320.0, 404.0);
-        self.ui.panel_oscuro(a);
-        let cx = a.x + a.w / 2.0;
-        let mut y = self.ui.titulo_oscuro("Personaje de batalla", cx, a.y + 16.0, a.w - 60.0) + 6.0;
+    /// C-221: en el panel de las habilidades (`a`), cómo nace un personaje de batalla.
+    pub(crate) fn creacion_battle(&mut self, a: R) {
+        let mut y = a.y + 8.0;
         for t in [
             "Nace en el nivel máximo, con la vida y el maná de su clase y raza: dos personajes iguales tienen los mismos números.",
             "Todas las skills de pelea en 100 y todos los hechizos de su clase aprendidos.",
@@ -233,20 +220,13 @@ impl App {
             "No pasa al Mundo: ni el personaje, ni su equipo, ni sus monedas.",
         ] {
             let lineas = self.ui.envolver(t, a.w - 62.0, 13.0);
-            self.ui.texto_ex("•", a.x + 22.0, y, 13.0, ui::M_TITULO, true);
+            self.ui.rombo(a.x + 25.0, y + 8.0, 3.5, crate::oscuro::O_DORADO);
             for l in &lineas {
                 self.ui.texto(l, a.x + 36.0, y, 13.0, ui::M_TEXTO);
                 y += 17.0;
             }
             y += 8.0;
         }
-
-        // Mascota y ciudad de origen.
-        self.ui.rect(r(561.0, 60.0, 200.0, 132.0), Color::new(0.02, 0.02, 0.02, 1.0));
-        for (i, t) in ["Sin mascotas ni familiares", "en el Coliseo"].into_iter().enumerate() {
-            self.ui.texto_centrado(t, 661.0, 110.0 + i as f32 * 17.0, 13.0, ui::C_GRIS);
-        }
-        self.ui.texto_centrado("Base del Battle", 662.0, 243.0, 13.0, ui::C_TEXTO);
     }
 
     /// C-222: la barra de batalla (arriba al medio) y los avisos de muertes (arriba a la
