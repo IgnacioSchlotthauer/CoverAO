@@ -2525,16 +2525,20 @@ impl Srv {
 
 /// Cuánto pesan la diferencia de nivel y el equipo atrasado en un duelo de niveles bajos
 /// (`docs-migracion/PROPUESTA-PVP-BAJO.md`). `MATRIZ_REPS` (2), `MATRIZ_HILOS` (3),
-/// `MATRIZ_POCIONES` (100 rojas y 100 azules cada uno; 0 = sin pociones).
+/// `MATRIZ_POCIONES` (100 rojas y 100 azules cada uno; 0 = sin pociones), `MATRIZ_DIFERENCIAS`
+/// (`10,20`: sólo esas diferencias de nivel).
 #[test]
 #[ignore]
 fn niveles_bajos() {
     let (reps, hilos) = (env_u32("MATRIZ_REPS", 2), env_u32("MATRIZ_HILOS", 3) as usize);
     // (nivel del de abajo, nivel del de arriba, equipo del de abajo, clases)
     let mut trabajos: Vec<([u8; 3], u8, u8, u32)> = Vec::new();
+    let mut casos = vec![(0u8, 0u8), (1, 0), (2, 0), (3, 0), (5, 0), (10, 0), (0, 3), (0, 6)];
+    if let Ok(d) = std::env::var("MATRIZ_DIFERENCIAS") {
+        casos = d.split(',').filter_map(|x| x.trim().parse().ok()).map(|x| (x, 0)).collect();
+    }
     for base in [5u8, 8, 12, 15, 20] {
-        let casos = [(0u8, 0u8), (1, 0), (2, 0), (3, 0), (5, 0), (10, 0), (0, 3), (0, 6)];
-        for (dif, atraso) in casos.into_iter().filter(|c| c.1 < base) {
+        for &(dif, atraso) in casos.iter().filter(|c| c.1 < base) {
             for (i, &a) in CLASES_COMBATE.iter().enumerate() {
                 for (j, &b) in CLASES_COMBATE.iter().enumerate() {
                     for r in 0..reps {
