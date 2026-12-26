@@ -1,6 +1,9 @@
 # Propuesta: pelea en niveles bajos (P-119)
 
-Estado: **esperando decisión del dueño** (25/12/2026). No hay nada programado en el juego.
+Estado: **esperando decisión del dueño** (26/12/2026). No hay nada programado en el juego.
+
+**Leé primero la parte A.** El 26/12 el dueño aclaró que la idea no son los duelos sino la pelea que aparece sola en un
+dungeon. La arena (§0 en adelante) queda como segundo paso, para más adelante.
 
 Lo que pidió el dueño:
 
@@ -9,8 +12,113 @@ Lo que pidió el dueño:
 - *"La velocidad de nivel tiene que ser en cantidad de experiencia igual en todas las razas y clases […] la idea es que
   la gente se enganche y cueste progresar, tener usuarios que tengan un motivo para seguir jugando."*
 
-**Para decidir en 10 minutos:** leé el resumen (§0) y contestá §4. Cada pregunta trae una opción recomendada (★): si no
-decís nada, va esa. Las que cambian todo lo demás son la 1, la 2, la 4 y la 7.
+**Para decidir sobre la arena:** leé el resumen (§0) y contestá §4. Cada pregunta trae una opción recomendada (★): si no
+decís nada, va esa. Las que cambian todo lo demás son la 1, la 2 y la 4.
+
+---
+
+## A. Pelea en dungeons y parálisis desde niveles bajos (P-126)
+
+Lo que pidió el dueño (26/12): *"La idea no es los due[l]os, sino por ejemplo entrar en un dungeon donde es neutral a level
+5, aparece un lvl 25 y lo paraliza y se acabó, como podemos hacer con el paralizar e inmovilizar para que se use desde
+temprano o de que formas?"*
+
+### A.1 Qué pasa hoy en ese encuentro
+
+| | nivel 25 | nivel 5 |
+|---|---|---|
+| Paralizar (nivel 24) e Inmovilizar (22) | los tiene | no |
+| Remover Parálisis (nivel 18) | lo tiene | no |
+| Poción de Remover Parálisis | existe en los datos, pero **nadie la vende ni se puede fabricar** | igual |
+| Duración | 20 segundos, sin importar la diferencia de nivel | |
+| Al terminar | lo puede paralizar otra vez en el acto, sin límite | |
+
+**Guerrero, Cazador, Gladiador, Mercenario y Ladrón no tienen forma de sacarse la parálisis en ningún nivel**, porque no
+tienen maná para el hechizo.
+
+Pero la parálisis no es lo que lo mata. Duelos simulados **sin que nadie paralice**, con 20 pociones de cada una:
+
+| pelea | gana el de más nivel | dura |
+|---|---|---|
+| 5 contra 25 | 100 % | **1 segundo** |
+| 5 contra 15 | 100 % | 3 segundos |
+| 5 contra 10 | 96 % | 14 segundos |
+| 12 contra 22 | 96 % | 9 segundos |
+| 12 contra 17 | 83 % | 13 segundos |
+| 20 contra 25 | 76 % | 10 segundos |
+
+Darle parálisis al nivel 5 no lo salva de un 25: no llega a usarla. Hacen falta las dos cosas: **que lo ataque gente
+contra la que tenga tiempo de reaccionar, y herramientas para hacerlo**.
+
+### A.2 La propuesta
+
+**1. Quién te puede atacar.** Hasta nivel 24, sólo quien te lleve **5 niveles o menos**. Al nivel 5 lo ataca hasta un 10; al
+15, hasta un 20. Si atacás vos primero, o curás a alguien que está peleando, perdés la protección contra esa persona. El
+25 puede entrar al dungeon, pero no tocarte. (Antes yo había propuesto 10 niveles: la tabla muestra que es demasiado.)
+
+**2. Control desde el nivel 5, corto al principio.** Los hechizos cortos se suman a los de siempre, que no cambian de nivel:
+
+| nivel | con maná | sin maná | qué hace |
+|---|---|---|---|
+| 5 | **Enredar** (40 de maná) | **Boleadoras** (se arrojan) | inmoviliza 3 segundos |
+| 10 | **Soltarse** (60 de maná) | poción | saca Enredar, Traba y boleadoras |
+| 15 | **Traba** (120 de maná) | **Boleadoras reforzadas** | inmoviliza 6 segundos |
+| 18 | Remover Parálisis | poción | como hoy |
+| 22 / 24 | Inmovilizar / Paralizar | — | como hoy |
+
+Sirven para escapar, para que no se te escapen y para frenar a una criatura. El inmovilizado puede pegar, lanzar y tomar
+pociones: sólo no camina.
+
+**3. La parálisis dura según la diferencia de nivel.** Entre iguales, 20 segundos como hoy. Por cada nivel que te lleve el
+que la tira, 2 segundos menos, hasta un mínimo de 1,5. De un 50 a un 30 duraría 1,5. Al revés no se acorta: si el de abajo
+le acierta al de arriba, dura entera.
+
+**4. No te pueden encadenar.** Cuando termina, 5 segundos sin que te puedan volver a paralizar ni inmovilizar.
+
+**5. Todos se pueden soltar.** El alquimista vende la Poción de Remover Parálisis a 250 de oro, con 20 segundos de espera
+entre una y otra. Y una regla que ya tenía el CoverAO V0.9 (también ao-libre e Imperium Clásico) y a esta versión le
+falta: a las clases sin maná la parálisis se les corta si el que la tiró muere, y baja a 1,5 segundos si lo pierden de
+vista.
+
+**6. Un motivo para pelear.** Matar a alguien que te puede pelear da la experiencia de **5 minutos de caza** (hoy, matar a
+un nivel 10 da 20 puntos). La misma víctima no vuelve a pagar por 6 horas, ni paga la misma conexión o cuenta.
+
+### A.3 El mismo encuentro, después
+
+- **Aparece un 25:** no te puede atacar. Seguís cazando.
+- **Aparece un 9:** te tira Enredar y te pega. Tomás una poción roja, le tirás el tuyo y te alejás, o le das pelea. Sigue
+  siendo el favorito, pero tenés unos 14 segundos y algo para hacer.
+- **Aparece otro 5:** pelea pareja, y el que gana avanza como si hubiera cazado 5 minutos.
+
+### A.4 Otras formas que evalué
+
+| opción | por qué no la recomiendo |
+|---|---|
+| Sólo dar Paralizar antes | el nivel 5 muere en 1 segundo; y entre iguales, 20 segundos sin poder soltarse es peor que hoy |
+| Que el 25 pelee "como un 10" en dungeons bajos | mantiene el peligro, pero es confuso: tu daño cambia según a quién le pegás. Es la alternativa si no te gusta que el 25 no pueda atacar |
+| Cerrar dungeons por nivel | ya existe para los de newbies; en los demás dejaría afuera a quien va por una misión o a ayudar a un amigo |
+| Bajar la parálisis para todos | cambia la pelea de niveles altos, que hoy funciona |
+
+### A.5 Preguntas
+
+| # | pregunta | opciones |
+|---|---|---|
+| **A1** | ¿Quién puede atacar a los menores de 25? | ★ **Hasta 5 niveles más** · hasta 10 · cualquiera, pero peleando rebajado al nivel de la víctima |
+| **A2** | ¿Control desde el nivel 5? | ★ **Hechizos cortos y boleadoras** (tabla A.2) · bajar Inmovilizar y Paralizar a nivel 10–12 |
+| A3 | ¿Duración según la diferencia de nivel? | ★ **Sí, 2 segundos menos por nivel** · siempre 20 |
+| A4 | ¿Pausa de 5 segundos entre parálisis? | ★ **Para todos los niveles** · sólo hasta 24 |
+| A5 | ¿Vender la poción de remover parálisis? | ★ **Sí, 250 de oro, una cada 20 segundos** · que sólo se fabrique |
+| A6 | ¿Experiencia por matar? | ★ **5 minutos de caza, con límites** · como hoy |
+
+### A.6 Qué lleva
+
+Tamaño M en total, detrás de opciones de `server.toml` para poder apagarlo. Las reglas (1, 3, 4, 5 y 6) tocan
+`combate.rs` (`puede_atacar`), `hechizos.rs`, `efectos.rs`, `inv.rs` y `muerte.rs`, y la pausa tiene que valer también para
+los nudillos y la Orbe Acuática. El punto 2 son tres hechizos y dos armas arrojadizas nuevas con sus gráficos, sonidos y
+lugar en las tiendas. **Es un cambio respecto del original**: en el VB6 no hay límite de nivel ni pausa.
+
+**Lo que no pude medir:** el personaje simulado no camina, así que no sé cuánto ayuda Enredar a escapar. Los 3 y 6 segundos
+son un punto de partida para probar jugando.
 
 ---
 
@@ -25,8 +133,7 @@ decís nada, va esa. Las que cambian todo lo demás son la 1, la 2, la 4 y la 7.
 4. **Pelear también sube de nivel, pero nunca más rápido que cazar**: el que gana cobra la experiencia que habría hecho
    cazando esos minutos, y el que pierde la mitad. Hay un tope por día.
 5. **No se pierde nada** al morir en la arena: ni objetos, ni pociones, ni experiencia.
-6. **Afuera de la arena**, alguien más de 10 niveles arriba tuyo no puede atacarte hasta que seas nivel 25. Hoy un nivel
-   50 puede matar a un nivel 5 y sacarle lo que lleva.
+6. **Afuera de la arena** valen las reglas de la parte A.
 
 ---
 
@@ -142,11 +249,7 @@ y pagarlo invita a armar personajes para perder a propósito.
 
 ### 2.3 Afuera de la arena
 
-Hasta nivel 24 no te puede atacar alguien con **más de 10 niveles** que vos. Si pegás primero, perdés la protección contra
-esa persona por unos minutos. Entre niveles parecidos se sigue peleando como siempre, con la pérdida de siempre.
-
-Es el mismo límite de 10 niveles que ya usa el juego para no contar muertes de facción. **Es un cambio respecto del
-original**: ni el VB6 ni las otras versiones de AO que revisé (apéndice D) lo tienen.
+Reemplazado por la parte A (26/12): el límite pasa de 10 niveles a 5.
 
 ### 2.4 Que haya con quién pelear
 
@@ -186,7 +289,7 @@ mismo rival, no cobra el que no pelea, y abandonar te deja 5 minutos sin poder a
 | **P4** | ¿Qué se gana? | ★ **Experiencia como cazando (el que pierde, la mitad) y medallas** · sólo medallas · también oro |
 | P5 | ¿Tope de experiencia por día? | ★ **60 minutos pagos** · 30 · sin tope |
 | P6 | ¿Se pierde algo al morir? | ★ **Nada** · apuesta de oro opcional entre los dos equipos |
-| **P7** | ¿Protección afuera de la arena? | ★ **Hasta nivel 24, contra quien te lleve más de 10 niveles** · sólo newbies (hasta 12) · como hoy, sin protección |
+| **P7** | ¿Protección afuera de la arena? | se contesta en A1 |
 | P8 | ¿Gladiadores del juego si no hay gente? | ★ **Sí, por la mitad de la paga** · no, sólo jugadores |
 | P9 | ¿Hora de la arena? | ★ **Dos por día, 19 y 22 h** · otros horarios · no |
 | P10 | ¿Torneo de reclutas? | ★ **Uno de cada dos torneos automáticos** · no |
@@ -201,7 +304,7 @@ Tamaños: S chico, M mediano, L grande. Cada fase se puede jugar sola y se prend
 
 | fase | qué trae | tamaño |
 |---|---|---|
-| 0 | protección hasta nivel 24 y torneo de reclutas por nivel (todavía sin igualar) | S |
+| 0 | parte A y torneo de reclutas por nivel (todavía sin igualar) | M |
 | 1 | arena igualada: cola, predio, equipo prestado, rondas, experiencia, botón y `/ARENA` | L |
 | 2 | medallas y su tienda, misiones, hora de la arena, victorias para enlistarse, ajuste de clases | M |
 | 3 | gladiadores del juego, torneo igualado y ranking semanal de reclutas | M |
@@ -212,8 +315,8 @@ Tamaños: S chico, M mediano, L grande. Cada fase se puede jugar sola y se prend
   clase. Hoy sólo funcionan en el proceso del Battle, así que hay que separarlos para usarlos también en el Mundo.
 - **Lo más delicado es el equipo prestado.** Nunca puede guardarse como propio ni pisar lo del jugador, aunque se
   desconecte o se caiga el servidor en plena partida. Lleva pruebas de cada caso antes de prenderse.
-- `combate.rs` (`puede_atacar`): protección por diferencia de nivel. Tiene que valer también para hechizos, mascotas,
-  trampas y robo.
+- `combate.rs` (`puede_atacar`): protección por diferencia de nivel (parte A). Tiene que valer también para hechizos,
+  mascotas, trampas y robo.
 - `torneos.rs`: el nivel máximo ya existe; falta que el torneo automático lo use (`AUTO_NIVEL_MIN = 15`, sin máximo).
 - `facciones.rs`: sumar las victorias al enlistarse. `Quests.dat`: tres misiones y su objetivo nuevo.
 - Mapa 238: revisar que no se pueda salir de los ruedos y sacar los comerciantes que hoy están ahí.
