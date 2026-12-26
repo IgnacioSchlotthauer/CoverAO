@@ -59,11 +59,16 @@ pub fn nivel_tipico(criaturas: &[(f64, u32)]) -> Option<i32> {
         .map(|c| c.0.round() as i32)
 }
 
+/// `eNPCType` de los guardias (de la Sagrada Orden y la Milicia, y del Caos): no cuentan para el nivel.
+const GUARDIAS: [i32; 2] = [2, 8];
+
 /// Criaturas para cazar de un mapa: `(nivel, cantidad)`.
 fn cazables(d: &DatosJuego, m: &MapaInfo) -> Vec<(f64, u32)> {
     m.npcs
         .iter()
-        .filter_map(|e| d.npc(e.npc).filter(|c| c.atacable).map(|c| (nivel_npc(c.vida, c.max_hit), e.cantidad)))
+        .filter_map(|e| Some((d.npc(e.npc)?, e.cantidad)))
+        .filter(|(c, _)| c.atacable && !GUARDIAS.contains(&c.tipo))
+        .map(|(c, cantidad)| (nivel_npc(c.vida, c.max_hit), cantidad))
         .collect()
 }
 

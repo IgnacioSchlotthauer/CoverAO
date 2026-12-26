@@ -6852,6 +6852,8 @@ los dungeons con criaturas.
 - `coverao-datos.json` suma `jefe` a las criaturas y `entradas` a los mapas (puertas desde otros mapas, sin contar los pasos
   por el borde).
 - Los dibujos se arman en el hilo que ya armaba el mapa del mundo y van en una sola textura.
+- El Infierno, el Fuerte Orac y la Fortaleza Kerthon son del Caos y sólo tienen guardias: van en Otros lugares y sin nivel.
+  También las arenas, que son de eventos y no tienen entrada caminando.
 
 Pruebas: `mapa_dungeons::tests`, `tests_lugares` y `datos_cliente::tests`.
 

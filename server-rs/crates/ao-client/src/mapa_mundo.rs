@@ -466,12 +466,19 @@ pub fn en_grilla(mm: &MapaMundo, n: i16) -> bool {
 }
 
 /// ¿Va en la pestaña de dungeons? Los marcados como dungeon por el servidor y, fuera de la
-/// grilla, los que lo dicen en el nombre.
+/// grilla, los que lo dicen en el nombre. No los de una facción (Infierno, Fuerte Orac, Fortaleza
+/// Kerthon): ahí sólo hay guardias. Tampoco las arenas, que son de eventos y no se llega caminando.
 pub fn es_dungeon(m: &MapaInfo, en_grilla: bool) -> bool {
+    if matches!(m.faccion.as_str(), "Real" | "Milicia" | "Caos") {
+        return false;
+    }
+    let n = m.nombre.trim().to_lowercase();
+    if n.starts_with("arena") {
+        return false;
+    }
     if m.zona == "dungeon" {
         return true;
     }
-    let n = m.nombre.to_lowercase();
     !en_grilla && PALABRAS_DUNGEON.iter().any(|p| n.contains(p))
 }
 
@@ -1789,8 +1796,16 @@ mod tests_lugares {
         d.mapas.get_mut(&40).unwrap().entradas = vec![(1, 50, 20), (41, 30, 30)];
         d.mapas
             .insert(50, mapa("Minas Ratas", "campo", vec![(1, 5)]));
-        d.mapas.insert(60, mapa("Arena", "dungeon", vec![]));
+        d.mapas.insert(60, mapa("Cueva vacía", "dungeon", vec![]));
+        d.mapas.insert(61, mapa("Arena", "dungeon", vec![(2, 1)]));
         d.mapas.insert(70, mapa("Segundo Piso", "ciudad", vec![]));
+        // El del Caos sólo tiene guardias (que se pueden atacar): no es un dungeon para subir de nivel.
+        d.npcs.insert(
+            4,
+            NpcInfo { nombre: "Mago del Caos".into(), vida: 3000, max_hit: 200, atacable: true, tipo: 8, ..Default::default() },
+        );
+        d.mapas.insert(80, mapa("Infierno", "dungeon", vec![(4, 5)]));
+        d.mapas.get_mut(&80).unwrap().faccion = "Caos".into();
         let plano = |mapas: Vec<i16>| Plano {
             cols: mapas.len(),
             filas: 1,
@@ -1811,7 +1826,7 @@ mod tests_lugares {
         let g = mapa_dungeons::lugares(&d, &mm, true);
         let nombres: Vec<&str> = g.iter().map(|g| g.nombre.as_str()).collect();
         // Primero el más fácil, al final los que no tienen criaturas.
-        assert_eq!(nombres, ["Minas Ratas", "Dungeon Dragón", "Arena"]);
+        assert_eq!(nombres, ["Minas Ratas", "Dungeon Dragón", "Cueva vacía"]);
         assert_eq!(g[1].pisos.iter().map(|p| p.criaturas).collect::<Vec<_>>(), [2, 2]);
         assert_eq!(g[1].pisos[0].detalle, "Piso 1");
         // La rata del primer piso no baja el nivel típico; el jefe y la puerta de Ullathorpe se ven.
@@ -1822,8 +1837,9 @@ mod tests_lugares {
         let o = mapa_dungeons::lugares(&d, &mm, false);
         assert_eq!(
             o.iter().map(|g| g.nombre.as_str()).collect::<Vec<_>>(),
-            ["Segundo Piso"]
+            ["Arena", "Infierno", "Segundo Piso"]
         );
+        assert_eq!((o[1].nivel, o[1].pisos[0].criaturas), (None, 0));
         assert_eq!(pestana_de(&mm, Some(&d), 1), PESTANA_SUPERFICIE);
         assert_eq!(pestana_de(&mm, Some(&d), 41), PESTANA_DUNGEONS);
         assert_eq!(pestana_de(&mm, Some(&d), 70), PESTANA_OTROS);
