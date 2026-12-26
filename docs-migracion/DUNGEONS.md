@@ -33,5 +33,8 @@ En negrita, lo nuevo. Antes, a pie, no había nada entre la Mazmorra de Orac (35
 - **Mazmorras de Fóltherg**: mezclaba cuervos y murciélagos de nivel 2 y 5 con cíclopes de 27. Queda de 12 a 18.
 - **Veriil, el fondo**: al cruzar una puerta se pasaba de criaturas de 35 a otras de 57. El 144 queda en 39 y el 145 en 44,
   con los dos golems que cuidan el oro.
+- **Pisos que mezclaban criaturas de 15 a 40 niveles de diferencia** (D-533): Caverna del Pirata, de 39 a 46; los tres de Zero, de
+  39 a 48, de 43 a 51 y de 51 a 65; el fondo de Cristal y la Caverna del Dragón, de 60 a 66; Fârzhé 756 y 757, de 40 a 45, y las
+  brujas de Veriil 5.
 
 Todo sale de `server-rs/tools/dungeons_nuevos.py`: planos, criaturas y retoques. Se puede correr de nuevo.
