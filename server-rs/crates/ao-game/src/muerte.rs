@@ -92,23 +92,22 @@ impl World {
                 }
             }
             if mi_npc.flags.exp_count > 0 {
+                let criatura = self.nivel_que_cuenta(&mi_npc);
                 if self.users[ui as usize].party_index > 0 {
                     let p = mi_npc.pos;
-                    self.obtener_exito(ui, mi_npc.flags.exp_count, p.map, p.x, p.y)?;
+                    self.obtener_exito(ui, mi_npc.flags.exp_count, p.map, p.x, p.y, criatura)?;
                 } else {
                     let tope_exp = self.max_exp();
+                    let expa = self.exp_por_desnivel(ui, criatura, mi_npc.flags.exp_count)?;
                     let st = &mut self.users[ui as usize].stats;
-                    st.exp += mi_npc.flags.exp_count as f64;
+                    st.exp += expa as f64;
                     if st.exp > tope_exp {
                         st.exp = tope_exp;
                     }
                     self.write_console_msg(
                         2,
                         ui,
-                        &format!(
-                            "Has ganado {} puntos de experiencia.",
-                            mi_npc.flags.exp_count
-                        ),
+                        &format!("Has ganado {expa} puntos de experiencia."),
                         font::FIGHT,
                     );
                 }
@@ -559,7 +558,7 @@ impl World {
                 .checked_mul(-10)
                 .and_then(|v| v.checked_mul(self.cant_miembros(ui).unwrap_or(0)))
                 .ok_or(vb6compat::VbError::Overflow)?;
-            self.obtener_exito(ui, e as i32, p.map, p.x, p.y)?;
+            self.obtener_exito(ui, e as i32, p.map, p.x, p.y, None)?;
         }
         Ok(())
     }

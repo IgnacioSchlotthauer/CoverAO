@@ -1072,8 +1072,11 @@ fn oro_de_las_criaturas_con_multiplicador() {
     assert!(mult < 40.0, "{mult}");
     let (_, ui) = s.pj(1, "Cazarrecompensas");
     let p = s.w.users[ui as usize].pos;
-    // Medusa: 6.500 en NPCs.dat (260.000 con el × 40). Lobo invernal: 150.
-    for (npc, give, directo) in [(553, 6_500, true), (580, 150, false)] {
+    // Medusa: más de 2.500 en NPCs.dat (100.000 con el × 40). Lobo invernal: 150.
+    let npcs = vb6compat::ini::ProfileFile::load(&s.w.paths.data("Dat/NPCs.dat"));
+    for (npc, directo) in [(553, true), (580, false)] {
+        let give: i32 = npcs.get(&format!("NPC{npc}"), "GiveGLD").trim().parse().unwrap();
+        assert_eq!(give > 2_500, directo, "NPC{npc}: {give}");
         let cerca = ao_data::maps::WorldPos { map: p.map, x: p.x + 2, y: p.y };
         let ni = s.w.spawn_npc(npc, cerca, false, false).unwrap();
         let donde = s.w.npcs[ni as usize].pos;

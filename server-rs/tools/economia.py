@@ -1,18 +1,20 @@
 #!/usr/bin/env python3
-"""Progreso lento y oro (D-506): cuánto se tarda en cada nivel, cuánto oro deja y cuánto cuesta.
+"""Progreso lento y oro (D-506, D-532): cuánto se tarda en cada nivel, cuánto oro deja y cuánto cuesta.
 
-Entrada: el CSV de peleas que escribe la prueba `clases_contra_criaturas`
-(`MATRIZ_CSV=caza.csv cargo test --release -p ao-server --test matriz_combate --
---ignored clases_contra_criaturas`).
+Entrada: los CSV que escriben las pruebas de caza de un rato seguido (`matriz_combate.rs`):
 
-  economia.py caza.csv             tabla de horas, oro y gasto por clase
-  economia.py caza.csv --curva     además escribe datos-editados/Dat/Niveles.dat
+  CAZA_CSV=caza.csv   ... --ignored --exact caza_seguida             cada clase sola
+  GRUPO_CSV=grupo.csv ... --ignored --exact grupos_contra_criaturas  grupos de 2 a 5
+
+  economia.py caza.csv [grupo.csv]    tablas de horas, oro y gasto
+  economia.py caza.csv --curva        además escribe los niveles en datos-editados/Dat/Niveles.dat
 
 La curva sale de las horas que se quiere que dure cada nivel (`horas`) por la experiencia por
-hora de la clase del medio en ese nivel. Todo es caza sin parar (3 s entre criaturas, sin
-caminar, comprar ni morir): jugando de verdad se tarda bastante más.
+hora de la clase del medio. Son horas de caza seguida: descansar, comprar, viajar y cruzarse con
+otros jugadores se suma aparte.
 """
 import csv
+import re
 import statistics
 import sys
 from collections import defaultdict
@@ -21,18 +23,21 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import guia_datos as D  # noqa: E402
 
-MULT_EXP = 10  # [INIT] MultiplicadorExperiencia
-MULT_ORO = 3  # [INIT] MultiplicadorOro
-# horas(nivel) = A * nivel ** P, con los primeros 8 niveles más cortos para arrancar con ganas
-# (P-118): 4 minutos el 1, 1 h 24 el 10, 2 h 34 el 20, 5 h 40 el 49 (unas 150 h de 1 a 50).
-A, P = 0.19, 0.87
-ROJA, AZUL, FLECHA = 20, 25, 70
+INIT = D.ini(D.efectivo('Server.ini'))['INIT']
+MULT_EXP = float(INIT['MULTIPLICADOREXPERIENCIA'])
+MULT_ORO = float(INIT['MULTIPLICADORORO'])
+# Horas de caza que dura cada nivel (P-148), interpoladas: 9 min el 1, 2 h 24 el 10, 5 h el 20,
+# 7 h 30 el 40. La misma tabla está en `pelea_bajos.rs` (`HORAS`).
+HORAS = [(1, 0.15), (3, 0.4), (5, 0.8), (10, 2.4), (15, 3.8), (20, 5.0), (30, 6.5), (40, 7.5), (50, 8.4), (59, 10.0)]
+ROJA, AZUL = 20, 25
 CLASES = [c for c in D.CLASES if c not in D.TRABAJADORAS]
-TRAMOS = [(1, 10), (10, 15), (15, 20), (20, 25), (25, 30), (30, 35), (35, 40), (40, 45), (45, 50)]
 
 
 def horas(nivel):
-    return A * nivel ** P * min(1.0, 0.35 + 0.65 * (nivel - 1) / 7)
+    for (a, x), (b, y) in zip(HORAS, HORAS[1:]):
+        if nivel <= b:
+            return x + (y - x) * (nivel - a) / (b - a)
+    return HORAS[-1][1]
 
 
 def redondo(x, cifras=3):
@@ -42,22 +47,22 @@ def redondo(x, cifras=3):
     return int(round(x / q)) * q
 
 
-def leer(archivo):
-    """{(nivel, clase): (exp/h, oro/h, pociones/h)} de su mejor presa, con multiplicadores 1."""
-    mejor = {}
+def flecha(nivel):
+    """Lo que cuesta la mejor flecha de tienda que puede usar un Cazador de ese nivel."""
+    return [int(D.g(i, 'VALOR')) for n, i in D.progresion(10)['Flechas'] if n <= nivel][-1]
+
+
+def leer(archivo, quien='clase'):
+    """{clase o miembros: {nivel: (exp/h, oro/h, pociones/h) por persona}} con multiplicadores 1."""
+    out = defaultdict(dict)
     for r in csv.DictReader(open(archivo), delimiter=';'):
-        if r['gano'] != '1':
-            continue
-        n, c, npc = int(r['nivel']), int(r['clase']), int(r['npc'])
-        h = (float(r['ms']) + 3000) / 3.6e6
-        exp, oro = D.ival(D.NPC[npc].get('GIVEEXP')), D.ival(D.NPC[npc].get('GIVEGLD'))
+        k, h = int(r[quien]), float(r['ms']) / 3.6e6
         gasto = int(r['rojas']) * ROJA + int(r['azules']) * AZUL
-        if c == 10:
-            gasto += float(r['ms']) / 1300 * FLECHA
-        f = (exp / h, oro / h, gasto / h)
-        if f > mejor.get((n, c), (0, 0, 0)):
-            mejor[n, c] = f
-    return mejor
+        if quien == 'clase' and k == 10:
+            gasto += float(r['ms']) / 1300 * flecha(int(r['nivel']))
+        personas = k if quien == 'miembros' else 1
+        out[k][int(r['nivel'])] = tuple(v / h / personas for v in (float(r['exp']), float(r['oro']), gasto))
+    return out
 
 
 def en_nivel(puntos, nivel):
@@ -102,54 +107,50 @@ def curva_actual():
     return {n: int(s[f'NIVEL{n}']) for n in range(1, 60)}
 
 
+def tiempo(cur, puntos, a, b, i=None):
+    """Horas del nivel `a` al `b`; con `i`, lo que se junta (1 = oro, 2 = pociones) sin multiplicar."""
+    t = 0.0
+    for n in range(a, b):
+        f = en_nivel(puntos, n)
+        t += cur[n] / (f[0] * MULT_EXP) * (1 if i is None else f[i])
+    return t
+
+
 def escribir(cur):
-    lineas = [
-        "'D-506: cuánta experiencia pide cada nivel para pasar al siguiente (del 1 al 59).",
-        "'Más alto = más lento. Sin este archivo se usa la curva del juego original.",
-        "'Al cambiarla no se pierde nada: cada personaje conserva el porcentaje que llevaba de su nivel.",
-        "'La calcula server-rs/tools/economia.py con las horas de caza que se quiere que dure cada nivel.",
-        '[INIT]',
-        "'Qué porcentaje de la experiencia del juego original dan los muñecos de entrenamiento.",
-        'ExperienciaMuneco=25',
-        '',
-        '[EXPERIENCIA]',
-    ] + [f'Nivel{n}={v}' for n, v in cur.items()]
+    """Cambia sólo los `NivelN=` del archivo."""
     p = Path(D.REPO) / 'datos-editados/Dat/Niveles.dat'
-    p.write_bytes(('\n'.join(lineas) + '\n').encode('cp1252'))
+    t = p.read_bytes().decode('cp1252')
+    t, k = re.subn(r'(?m)^Nivel(\d+)=\d+', lambda m: f'Nivel{m[1]}={cur[int(m[1])]}', t)
+    assert k == 59, k
+    p.write_bytes(t.encode('cp1252'))
     print('escrito', p)
 
 
 def main():
-    datos = leer(sys.argv[1])
-    por_clase = defaultdict(dict)
-    for (n, c), f in datos.items():
-        por_clase[c][n] = f
+    archivos = [a for a in sys.argv[1:] if not a.startswith('--')]
+    por_clase = leer(archivos[0])
     cur = curva(por_clase) if '--curva' in sys.argv else curva_actual()
+    medio = {n: tuple(statistics.median(por_clase[c][n][i] for c in CLASES) for i in range(3)) for n in por_clase[CLASES[0]]}
     print('Nivel: experiencia que pide / horas de la clase del medio')
-    print(' '.join(f'{n}:{v}/{horas(n):.2f}' for n, v in cur.items()))
-    print(f'\n{"Clase":11s} ' + ' '.join(f'{a}-{b:<4d}'.rjust(17) for a, b in TRAMOS) + '   total a 50 | 50-60')
-    for c in CLASES:
-        cos, celdas = costos(c), []
-        tot = [0.0, 0.0, 0.0, 0.0]
-        for a, b in TRAMOS + [(50, 60)]:
-            h = oro = poc = 0.0
-            for n in range(a, b):
-                e, o, p = en_nivel(por_clase[c], n)
-                t = cur[n] / (e * MULT_EXP)
-                h, oro, poc = h + t, oro + t * o * MULT_ORO, poc + t * p
-            # Lo que se compra al llegar a cada nivel del tramo.
-            desde = 1 if a == 1 else a + 1
-            gasto = sum(sum(v) for n, v in cos.items() if desde <= n <= b)
-            if a == 50:
-                fin = f'{h:5.0f} h {oro / 1e6:5.0f}M'
-                continue
-            for k, v in enumerate((h, oro, gasto, poc)):
-                tot[k] += v
-            celdas.append(f'{h:4.1f}h {oro / 1e3:6.0f}/{(gasto + poc) / 1e3:<6.0f}'.rjust(17))
-        eq, hz = (sum(v[k] for v in cos.values()) for k in (0, 1))
-        print(f'{D.CLASES[c][:11]:11s} ' + ' '.join(celdas)
-              + f'  {tot[0]:4.0f} h, gana {tot[1] / 1e6:5.1f}M, equipo {eq / 1e6:4.1f}M,'
-              f' hechizos {hz / 1e6:4.1f}M, pociones {tot[3] / 1e6:4.1f}M | {fin}')
+    print(' '.join(f'{n}:{v}/{tiempo(cur, medio, n, n + 1):.2f}' for n, v in cur.items()))
+    tramos = [(1, 10), (10, 20), (20, 30), (30, 40), (40, 50), (1, 50), (50, 60)]
+    print(f'\n{"Horas":14s}' + ''.join(f'{a}-{b}'.rjust(8) for a, b in tramos) + '   oro / equipo / hechizos / pociones (millones, a 50)')
+    for c in [None] + CLASES:
+        pts = por_clase[c] if c else medio
+        fila = f'{D.CLASES[c] if c else "la del medio":14s}' + ''.join(f'{tiempo(cur, pts, a, b):8.1f}' for a, b in tramos)
+        if c:
+            cos = costos(c)
+            eq, hz = (sum(v[k] for v in cos.values()) / 1e6 for k in (0, 1))
+            oro, poc = tiempo(cur, pts, 1, 50, 1) * MULT_ORO / 1e6, tiempo(cur, pts, 1, 50, 2) / 1e6
+            fila += f'   {oro:6.1f} / {eq:4.1f} / {hz:4.1f} / {poc:4.1f}   queda {oro - eq - hz - poc:6.1f}'
+        print(fila)
+    if len(archivos) > 1:
+        grupo = leer(archivos[1], 'miembros')
+        for k, pts in sorted(grupo.items()):
+            # Lo que no se midió (niveles bajos), como la clase del medio.
+            pts = {**{n: v for n, v in medio.items() if n < min(pts)}, **pts}
+            print(f'{f"grupo de {k}":14s}' + ''.join(f'{tiempo(cur, pts, a, b):8.1f}' for a, b in tramos)
+                  + '   por nivel, contra solo: ' + ' '.join(f'{n}:{v[0] / en_nivel(medio, n)[0]:.2f}' for n, v in pts.items() if n in grupo[k]))
     if '--curva' in sys.argv:
         escribir(cur)
 

@@ -1,7 +1,7 @@
 # Plan: chat de voz por cercanía (P-127)
 
-Estado: **hecho** (26/12/2026, D-531 y C-238) con las respuestas recomendadas: fases 1, 2 y 3. La fase 4 (canal de grupo
-o de clan) no se hizo. Cómo prenderlo en el VPS: `server-rs/deploy/VOZ.md`.
+Estado: **hecho** (26/12/2026, D-531 y C-238) con las respuestas recomendadas: fases 1 a 4 (el canal de clan y de
+grupo, D-534 y C-240). Cómo prenderlo en el VPS: `server-rs/deploy/VOZ.md`.
 
 Pedido: *"Se puede planificar un chat de voz por cercania? Que costo tendría? Arruinaría mucho los fps? Que sea
 configurable x tiles para que te escuchen y volumen."*

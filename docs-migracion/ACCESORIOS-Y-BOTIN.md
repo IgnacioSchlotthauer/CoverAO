@@ -16,7 +16,7 @@ del juego. Se consiguen matando criaturas; los de nivel 35 en adelante se caen a
 | 45 | Colgante del Coloso | +20 de vida | Golem de Bronce y de Oro, Guardián |
 | 45 | Pendiente Lunar | +100 de maná | Hechiceros de Agua y de Viento |
 | 48 | Anillo de Escamas | cada golpe te hace 5 menos | Gran Dragón Verde y Azul |
-| 50 | **Anillo de Invisibilidad** | ver abajo | sólo el Señor de la Oscuridad (5 %) |
+| 50 | **Anillo de Invisibilidad** | ver abajo | sólo el Señor de la Oscuridad (3 %) |
 | 50 | Sello del Verdugo | +4 a cada golpe o flecha | Castigador, Dark Greco |
 | 50 | Orbe del Vacío | +5 al daño de cada hechizo | Vampiro Transformado, Garveloth |
 | 55 | Corazón de Titán | +30 de vida | Golems del Fuego, Infernal y de Hielo, Gran Dragón Negro |
@@ -48,7 +48,7 @@ Puesto, el anillo solo no hace nada: **sostiene** la invisibilidad que ya tenés
 
 Jefe nuevo (criatura 626) al fondo de Umbral Negro (mapa 746). 160.000 de vida, golpea 300 a 380,
 lanza Apocalipsis, Paralizar y Lamento de la Banshee. Vuelve a los 30 minutos y se avisa a todos.
-Tira el anillo (5 %), la Daga Infernal, la Armadura de Nigromante y equipo Sacro III.
+Tira el anillo (3 %), la Daga Infernal, la Armadura de Nigromante y equipo Sacro III.
 
 Al Umbral Negro se entra por tres portales, uno por facción: Avanzada Imperial (770), Avanzada
 Republicana (815) y Ruinas Caóticas (793).
@@ -74,10 +74,10 @@ Se pueden comerciar y subastar.
 Lo que puede soltar cualquier criatura de nivel 10 o más, si no tiene más de 15 niveles menos que quien la
 mata (`Dat/DropGlobal.dat`). Al que le toca se le avisa.
 
-| Objeto | Una cada | Hasta el nivel 50 (unas 31.000 criaturas) |
+| Objeto | Una cada | Hasta el nivel 50 (unas 21.600 criaturas) |
 |---|---|---|
-| Una gema de clan, cualquiera de las cuatro | 1.900.000 | le toca a 1 de cada 60 personajes |
-| Pendiente del Sacrificio | 10.000 | unos 3 por personaje |
+| Una gema de clan, cualquiera de las cuatro | 1.300.000 | le toca a 1 de cada 60 personajes |
+| Pendiente del Sacrificio | 10.000 | unos 2 por personaje |
 
 El Pendiente vale 300.000 (antes 5.000.000): los mercaderes pagan la tercera parte y con el valor de antes
 sería la mejor forma de hacer oro.
@@ -93,7 +93,7 @@ Legendario 60; Rey Dragón (250) 90.
 
 - Unas 80 criaturas tiran armas, armaduras, cascos o escudos **de su nivel** (nunca de más de 3
   niveles por encima): 2 % el equipo de tienda, 1 % el Sacro I y II.
-- El inframundo tira equipo de nivel 38 a 46; los jefes, de 43 a 50 (6 a 10 %).
+- El inframundo tira equipo de nivel 38 a 46; los jefes, de 43 a 50 (1 a 5 %).
 - El Sacro IV y los sets Abisal y Astral **no** los tira nadie: siguen siendo de los oficios.
 - Los animales comunes no tiran equipo.
 - La prueba `el_equipo_que_tiran_es_del_nivel_de_la_criatura` controla estas reglas.

@@ -147,8 +147,17 @@ impl World {
         mapa: i16,
         x: i16,
         y: i16,
+        criatura: Option<f64>,
     ) -> VbResult<()> {
         let e = self.exponente_nivel_party();
+        // D-532: pelear acompañado es más fácil, no más rápido.
+        let grupo = match criatura {
+            Some(_) if self.data.niveles.is_some() => {
+                let cerca = self.party(pi)?.members.iter().filter(|m| self.comparte_exp(m.user_index, mapa, x, y)).count();
+                self.data.niveles.as_ref().map_or(1.0, |n| n.factor_grupo(cerca))
+            }
+            _ => 1.0,
+        };
         let p = self.party_mut(pi)?;
         p.exp_total = p
             .exp_total
@@ -161,13 +170,11 @@ impl World {
                 if suma == 0.0 {
                     return Err(VbError::DivisionByZero);
                 }
-                let u = &self.users[ui as usize];
-                let exp_this = exp_ganada as f64 * pot(u.stats.elv, e) / suma as f64;
-                if mapa == u.pos.map
-                    && u.flags.muerto == 0
-                    && distance(u.pos.x as f64, u.pos.y as f64, x as f64, y as f64)
-                        <= PARTY_MAXDISTANCIA
-                {
+                let elv = self.users[ui as usize].stats.elv;
+                let exp_this = exp_ganada as f64 * pot(elv, e) / suma as f64
+                    * grupo
+                    * criatura.map_or(1.0, |c| self.factor_desnivel(c, elv));
+                if self.comparte_exp(ui, mapa, x, y) {
                     let m = &mut self.party_mut(pi)?.members[i];
                     m.experiencia += exp_this;
                     if m.experiencia < 0.0 {
@@ -181,6 +188,16 @@ impl World {
             }
         }
         Ok(())
+    }
+
+    /// Si `ui` cobra su parte de lo que pasa en `mapa`,`x`,`y`: vivo, en el mapa y cerca.
+    fn comparte_exp(&self, ui: i16, mapa: i16, x: i16, y: i16) -> bool {
+        ui > 0 && {
+            let u = &self.users[ui as usize];
+            mapa == u.pos.map
+                && u.flags.muerto == 0
+                && distance(u.pos.x as f64, u.pos.y as f64, x as f64, y as f64) <= PARTY_MAXDISTANCIA
+        }
     }
 
     /// `clsParty.MandarMensajeAConsola` (clsParty.cls:160).
@@ -814,12 +831,21 @@ impl World {
     }
 
     /// `mdParty.ObtenerExito` (mdParty.bas:362). Sin party → error 9/91.
-    pub fn obtener_exito(&mut self, ui: i16, exp: i32, map: i16, x: i16, y: i16) -> VbResult<()> {
+    /// `criatura` (D-532): el nivel de la que se está matando, si cuenta (ver `nivel_que_cuenta`).
+    pub fn obtener_exito(
+        &mut self,
+        ui: i16,
+        exp: i32,
+        map: i16,
+        x: i16,
+        y: i16,
+        criatura: Option<f64>,
+    ) -> VbResult<()> {
         if exp <= 0 && !CASTIGOS {
             return Ok(());
         }
         let pi = self.users[ui as usize].party_index;
-        self.party_obtener_exito(pi, exp, map, x, y)
+        self.party_obtener_exito(pi, exp, map, x, y, criatura)
     }
 
     /// `CantMiembros` (mdParty.bas:367).
@@ -863,6 +889,11 @@ impl World {
     /// `HandlePartyMessage` (Protocol.bas:5511).
     pub fn handle_party_message(&mut self, ui: i16, chat: &str) -> VbResult<()> {
         if !chat.is_empty() {
+            let u = &self.users[ui as usize];
+            if u.party_index == 0 && u.cliente_nuevo {
+                // C-239: el VB6 no contesta nada y parece que se mandó.
+                self.write_console_msg(1, ui, "No estás en ningún grupo: nadie leyó tu mensaje.", font::PARTY);
+            }
             self.broadcast_party(ui, chat)?;
         }
         Ok(())

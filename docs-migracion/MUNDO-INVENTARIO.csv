@@ -115,7 +115,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 114,Arrecifes Nueva Esperanza,campo,CAMPO,BOSQUE,No,1,0,,,"S19,21",24,4,4,2,112 Nueva Esperanza,1,1,1,111 113 699 728,"13x Escorpión (529, nv 4); 11x Águila (532, nv 3)"
 115,Dungeon Marabel,dungeon,DUNGEON,BOSQUE,No,1,0,,,,13,28,34,7,65 Terrenos de Banderbill,1,1,0,116,"5x Beholder (537, nv 28); 4x Ogro (541, nv 28); 3x Ogro Guerrero (574, nv 34); 1x Draco (509, nv 34)"
 116,Dungeon Marabel,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,20,26,27,6,65 Terrenos de Banderbill,1,1,1,115 76,"9x Basilisco (573, nv 25); 6x Fango (571, nv 26); 5x Cíclope (584, nv 27)"
-117,Caverna del Pirata,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,23,30,46,6,112 Nueva Esperanza,0,1,1,127 117,"6x Arquero Pirata (567, nv 42); 4x Guerrero Pirata (568, nv 46); 4x Araña Gigante (510, nv 23); 4x Mago protector (551, nv 28); 4x Liche (554, nv 30); 1x Leviatán (548, nv 40)"
+117,Caverna del Pirata,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,23,42,46,6,112 Nueva Esperanza,0,1,1,127 117,"6x Arquero Pirata (567, nv 42); 4x Guerrero Pirata (568, nv 46); 4x Guardia Lagarto (636, nv 39); 4x Gusano Gigante (638, nv 43); 4x Fantasma (630, nv 42); 1x Leviatán (548, nv 40)"
 118,Mapa de La Gloria,campo,CAMPO,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,119 12,
 119,Mapa de La Gloria,campo,CAMPO,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,118,
 120,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,9",0,0,0,3,20 Rinkel,0,1,0,121 470 469 109,
@@ -143,7 +143,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 142,Dungeon Veriil,dungeon,DUNGEON,BOSQUE,No,1,0,,,,6,30,35,8,179 Illiandor,0,1,0,146 141,"3x Orco brujo (549, nv 28); 2x Liche (554, nv 30); 1x Medusa (553, nv 35)"
 143,Dungeon Veriil,dungeon,DUNGEON,BOSQUE,No,1,0,,,,0,0,0,8,179 Illiandor,0,1,0,143 141 48 144,
 144,Dungeon Veriil,dungeon,DUNGEON,BOSQUE,No,1,0,,,,10,39,48,9,179 Illiandor,0,1,1,143 144 145,"7x Momia (576, nv 39); 2x Medusa (553, nv 35); 1x Golem de bronce (577, nv 48)"
-145,Dungeon Veriil,dungeon,DUNGEON,BOSQUE,No,1,0,,,,9,44,62,10,179 Illiandor,0,1,1,144,"2x Golem de bronce (577, nv 48); 2x Medusa Matriarch (578, nv 44); 1x Medusa (553, nv 35); 1x Bruja (550, nv 32); 1x Golem de piedra (552, nv 57); 1x Golem de oro (575, nv 62); 1x Momia (576, nv 39)"
+145,Dungeon Veriil,dungeon,DUNGEON,BOSQUE,No,1,0,,,,9,44,62,10,179 Illiandor,0,1,1,144,"2x Momia (576, nv 39); 2x Golem de bronce (577, nv 48); 2x Medusa Matriarch (578, nv 44); 1x Medusa (553, nv 35); 1x Golem de piedra (552, nv 57); 1x Golem de oro (575, nv 62)"
 146,Fuerte Veriil,dungeon,DUNGEON,BOSQUE,No,1,0,,,,5,28,35,9,179 Illiandor,0,1,1,142,"2x Lord Orco (555, nv 27); 1x Mago protector (551, nv 28); 1x Medusa (553, nv 35); 1x Bruja (550, nv 32)"
 147,Río Arghâl,mar,CAMPO,BOSQUE,No,1,0,,,"S18,5",0,0,0,3,150 Arghâl,0,1,0,148 386 124 416,
 148,Costas de Arghâl,mar,CAMPO,BOSQUE,No,1,0,,,"S17,5",0,0,0,2,150 Arghâl,0,1,0,150 385 148 149 147 415,
@@ -207,9 +207,9 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 206,Laberinto en el Océano,dungeon,CAMPO,BOSQUE,No,1,0,,,,0,0,0,6,151 Arghâl,0,1,1,206 288,
 207,Dungeon Gaugin,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,12,27,27,3,179 Illiandor,1,1,0,202,"4x Araña Gigante (510, nv 23); 3x Aparición (586, nv 27); 3x Cíclope (584, nv 27); 2x Basilisco (573, nv 25)"
 208,Dungeon Newbie (Nivel 2),dungeon,DUNGEON,BOSQUE,NEWBIE,1,0,Neutral,Newbie Dungeon,,21,4,18,2,1 Ullathorpe,1,1,1,37,"8x Serpiente (565, nv 2); 7x Lobo (501, nv 6); 5x Escorpión (529, nv 4); 1x Señor de las sombras (534, nv 18)"
-209,Dungeon Zero,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,7,44,48,6,112 Nueva Esperanza,0,1,0,209 210 201 211,"3x Medusa Matriarch (578, nv 44); 2x Momia (576, nv 39); 1x Cíclope (584, nv 27); 1x Golem de bronce (577, nv 48)"
-210,Dungeon Zero,dungeon,DUNGEON,BOSQUE,No,1,0,,,,5,45,65,7,112 Nueva Esperanza,0,1,0,209,"2x Aparición (586, nv 27); 1x Demonio Abisal (572, nv 51); 1x Demonio (543, nv 45); 1x Golem infernal (581, nv 65)"
-211,Dungeon Zero,dungeon,DUNGEON,BOSQUE,No,1,0,,,,11,60,70,7,112 Nueva Esperanza,0,1,1,209,"3x Saqueador de minas (561, nv 55); 2x Golem de oro (575, nv 62); 2x Medusa Matriarch (578, nv 44); 2x Golem infernal (581, nv 65); 1x Golem de plata (579, nv 60); 1x Gran Dragón Negro (542, nv 70)"
+209,Dungeon Zero,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,7,44,48,6,112 Nueva Esperanza,0,1,1,209 210 201 211,"3x Medusa Matriarch (578, nv 44); 2x Momia (576, nv 39); 1x Hombre lobo (616, nv 40); 1x Golem de bronce (577, nv 48)"
+210,Dungeon Zero,dungeon,DUNGEON,BOSQUE,No,1,0,,,,5,45,51,7,112 Nueva Esperanza,0,1,1,209,"2x Espectro Encadenado (631, nv 43); 1x Demonio Abisal (572, nv 51); 1x Demonio (543, nv 45); 1x Golem de bronce (577, nv 48)"
+211,Dungeon Zero,dungeon,DUNGEON,BOSQUE,No,1,0,,,,11,60,70,7,112 Nueva Esperanza,0,1,1,209,"3x Saqueador de minas (561, nv 55); 2x Golem de oro (575, nv 62); 2x Demonio Ryghar (596, nv 51); 2x Golem infernal (581, nv 65); 1x Golem de plata (579, nv 60); 1x Gran Dragón Negro (542, nv 70)"
 212,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S3,14",0,0,0,4,99 Rinkel,0,1,0,213 560 236 569,
 213,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S2,14",0,0,0,5,99 Rinkel,0,1,1,214 212 564 748 568,
 214,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S2,13",0,0,0,4,218 Tiama,0,1,0,215 561 560 213,
@@ -230,7 +230,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 229,Ruinas Heladas,campo,CAMPO,NIEVE,No,1,0,,,"S3,6",0,0,0,4,218 Tiama,1,1,0,228 399 404 226,
 230,Dungeon Cristal,dungeon,DUNGEON,NIEVE,Si,1,18,,,,12,23,31,5,218 Tiama,0,1,1,227 231,"5x Chamán Ártico (603, nv 31); 5x Huargo de Nieve (605, nv 22); 2x Protector (589, nv 23)"
 231,Dungeon Cristal,dungeon,DUNGEON,NIEVE,No,1,25,,,,9,39,39,6,218 Tiama,0,1,1,231 232 230,"5x Crako (588, nv 39); 4x Chamán Ártico (603, nv 31)"
-232,Dungeon Cristal,dungeon,DUNGEON,NIEVE,No,1,0,,,,8,60,66,7,218 Tiama,0,1,1,231 250,"3x Protector (589, nv 23); 3x Golem de hielo (587, nv 66); 2x Yeti (585, nv 60)"
+232,Dungeon Cristal,dungeon,DUNGEON,NIEVE,No,1,0,,,,8,60,66,7,218 Tiama,0,1,1,231 250,"5x Yeti (585, nv 60); 3x Golem de hielo (587, nv 66)"
 233,Mina Kirle,dungeon,DUNGEON,NIEVE,No,1,0,,,,4,23,23,3,218 Tiama,1,1,1,225,"4x Protector (589, nv 23)"
 234,Costas Occidentales,campo,CAMPO,BOSQUE,No,1,0,,,"S6,14",21,6,13,2,99 Rinkel,1,1,0,235 557 10 243,"8x Lobo (501, nv 6); 8x Duende (540, nv 13); 5x Gallo Salvaje (506, nv 2)"
 235,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S5,14",0,0,0,3,99 Rinkel,0,1,0,212 558 235 236 234 571,
@@ -248,7 +248,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 247,Arena,arena,CIUDAD,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,247 49 1 151 34,
 248,Jardín Secreto,campo,CAMPO,BOSQUE,No,1,0,,,,30,42,42,-1,,0,0,0,290 248 815 770 410 1 34 59 184 194 62 190 218 180 181 151 748 20 112 49 37 475 139 201 39 238 202 247 203 38 66 47 127 227 76 650 225 22,"19x Arquero Pirata (567, nv 42); 11x Mago protector (551, nv 28)"
 249,Instalaciones Secretas,dungeon,DUNGEON,BOSQUE,No,1,0,,,,12,12,14,4,194 Illiandor,1,1,1,249 268,"5x Zombie (502, nv 14); 5x Esqueleto (503, nv 5); 2x Esqueleto Guerrero (508, nv 12)"
-250,Caverna del Dragón,dungeon,DUNGEON,NIEVE,No,1,0,,,,7,66,71,8,218 Tiama,0,1,1,232,"4x Golem de hielo (587, nv 66); 2x Chamán Ártico (603, nv 31); 1x Rey Dragón (590, nv 71)"
+250,Caverna del Dragón,dungeon,DUNGEON,NIEVE,No,1,0,,,,7,66,71,8,218 Tiama,0,1,1,232,"4x Golem de hielo (587, nv 66); 2x Yeti (585, nv 60); 1x Rey Dragón (590, nv 71)"
 251,Mapa de trivias,arena,CIUDAD,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,151 1 34 251 59,
 252,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S9,0",0,0,0,3,61 Banderbill,0,1,0,718 244 284 314,
 253,Sotano,dungeon,DUNGEON,BOSQUE,No,1,304,,,,0,0,0,-1,,0,0,0,35,
@@ -754,8 +754,8 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 753,Cueva orca,dungeon,DUNGEON,BOSQUE,No,1,0,,,,25,15,28,3,34 Nix,1,1,1,36,"13x Orco (523, nv 15); 6x Orco brujo (549, nv 28); 5x Lord Orco (555, nv 27); 1x Jefe Orco (524, nv 27)"
 754,Dungeon Fârzhé (Subsuelo),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,8,32,34,5,100 Rinkel,0,1,1,755,"3x Basilisco (573, nv 25); 3x Ogro Guerrero (574, nv 34); 2x Bruja (550, nv 32)"
 755,Dungeon Fârzhé (1er Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,18,30,36,4,100 Rinkel,0,1,1,754 756 650,"4x Mago protector (551, nv 28); 4x Yuan Ti (604, nv 30); 3x Aparición (586, nv 27); 3x Bruja (550, nv 32); 2x Medusa (553, nv 35); 2x Hombre Lagarto (606, nv 36)"
-756,Dungeon Fârzhé (Entre Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,9,40,45,4,100 Rinkel,0,1,1,760 755 757 650,"4x Hombre lobo (616, nv 40); 3x Bruja (550, nv 32); 2x Demonio (543, nv 45)"
-757,Dungeon Fârzhé (2do Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,7,40,45,4,100 Rinkel,0,1,1,756 650,"3x Hombre lobo (616, nv 40); 2x Demonio (543, nv 45); 1x Bruja (550, nv 32); 1x Medusa Matriarch (578, nv 44)"
+756,Dungeon Fârzhé (Entre Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,9,44,45,4,100 Rinkel,0,1,1,760 755 757 650,"4x Hombre lobo (616, nv 40); 3x Medusa Matriarch (578, nv 44); 2x Demonio (543, nv 45)"
+757,Dungeon Fârzhé (2do Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,7,44,45,4,100 Rinkel,0,1,1,756 650,"3x Hombre lobo (616, nv 40); 2x Medusa Matriarch (578, nv 44); 2x Demonio (543, nv 45)"
 758,Dungeon Krôwh,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,19,27,34,6,63 Lindos,0,1,1,758 759 612,"6x Orco brujo (549, nv 28); 6x Lord Orco (555, nv 27); 4x Aparición (586, nv 27); 3x Ogro Guerrero (574, nv 34)"
 759,Dungeon Krôwh,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,11,28,35,7,63 Lindos,0,1,0,758 759,"4x Orco brujo (549, nv 28); 3x Aparición (586, nv 27); 2x Cíclope (584, nv 27); 1x Gladiador (593, nv 35); 1x Medusa (553, nv 35)"
 760,Dungeon Fârzhé (2do Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,1,71,71,5,100 Rinkel,0,1,1,756,"1x Dragón Legendario (511, nv 71)"
@@ -857,3 +857,4 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 856,Cavernas del Coloso,dungeon,DUNGEON,BOSQUE,No,1,0,,,,29,38,39,4,185 Suramei,1,1,1,280 857,"10x Bestia de las Cavernas (634, nv 36); 8x Viuda Negra (635, nv 38); 7x Guardia Lagarto (636, nv 39); 4x Hombre Lagarto (606, nv 36)"
 857,Cavernas del Coloso (Nidos),dungeon,DUNGEON,BOSQUE,No,1,0,,,,26,43,44,5,185 Suramei,1,1,1,856 858,"9x Gusano Gigante (638, nv 43); 9x Ogro Cavernario (637, nv 41); 4x Medusa Matriarch (578, nv 44); 4x Guardia Lagarto (636, nv 39)"
 858,Cavernas del Coloso (Abismo),dungeon,DUNGEON,BOSQUE,No,1,0,,,,24,48,62,6,185 Suramei,1,1,1,857,"9x Desgarrador (639, nv 47); 7x Gigante Rompehuesos (640, nv 48); 4x Golem de bronce (577, nv 48); 3x Gusano Gigante (638, nv 43); 1x Coloso de Zafiro (641, nv 62)"
+859,Sede de clan,ciudad,CIUDAD,BOSQUE,No,0,0,,,,0,0,0,0,859 Sede de clan,0,0,1,1,

@@ -1939,6 +1939,9 @@ impl World {
                         ui,
                         &chat_over_head(&format!("< {chat} >"), ci, VB_YELLOW),
                     );
+                } else if !chat.is_empty() && self.users[ui as usize].cliente_nuevo {
+                    // C-239: el VB6 no contesta nada y parece que se mandó.
+                    self.guild_msg(ui, "No pertenecés a ningún clan: nadie leyó tu mensaje.");
                 }
             }
             // Protocol.bas:5589

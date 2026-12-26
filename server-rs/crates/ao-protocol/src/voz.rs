@@ -4,12 +4,20 @@
 //!
 //! No es nada del VB6: el `.exe` viejo no lo usa ni se entera.
 
-/// Cómo se habla: índice de [`Alcances`].
+/// Cómo se habla: los tres primeros, índice de [`Alcances`].
 pub mod modo {
     pub const SUSURRAR: u8 = 0;
     pub const HABLAR: u8 = 1;
     pub const GRITAR: u8 = 2;
     pub const TODOS: [u8; 3] = [SUSURRAR, HABLAR, GRITAR];
+    /// D-534: al clan y al grupo, estén donde estén; no los oye nadie más.
+    pub const CLAN: u8 = 3;
+    pub const GRUPO: u8 = 4;
+
+    /// ¿Es de un canal (y no por cercanía)?
+    pub fn es_canal(m: u8) -> bool {
+        m > GRITAR
+    }
 }
 
 /// Tiles hasta los que se oye cada modo (susurrar, hablar, gritar).
@@ -21,7 +29,9 @@ pub const MAX_VOCES: u8 = 6;
 /// Lo más grande que puede medir el audio de un cuadro.
 pub const MAX_AUDIO: usize = 400;
 /// Lo más grande que puede medir un datagrama.
-pub const MAX_DATAGRAMA: usize = MAX_AUDIO + 16;
+pub const MAX_DATAGRAMA: usize = MAX_AUDIO + MAX_NOMBRE + 16;
+/// Bytes del nombre en [`DelServidor::Canal`].
+pub const MAX_NOMBRE: usize = 40;
 /// Cuadros por segundo de cada persona que habla.
 pub const CUADROS_POR_SEGUNDO: u32 = 25;
 
@@ -30,6 +40,7 @@ const C_VOZ: u8 = 0xC2;
 const C_CHAU: u8 = 0xC3;
 const S_LISTO: u8 = 0xD1;
 const S_VOZ: u8 = 0xD2;
+const S_CANAL: u8 = 0xD3;
 /// En el byte del modo: es el último cuadro de lo que se dijo.
 const FIN: u8 = 0x80;
 
@@ -47,9 +58,10 @@ pub struct Cuadro<'a> {
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum DelCliente<'a> {
     /// "Estoy acá": se repite cada pocos segundos para que el router no cierre el camino de vuelta.
-    /// `escucha`: `false` si tiene apagado escuchar a los demás (no hace falta mandarle nada).
+    /// `escucha`: `false` si tiene apagado escuchar a los de cerca (no hace falta mandarle nada);
+    /// `canales`: lo mismo con su clan y su grupo.
     /// `prueba`: el número del último `Listo` (0 si todavía no llegó ninguno).
-    Hola { token: u64, eco: u32, escucha: bool, prueba: u32 },
+    Hola { token: u64, eco: u32, escucha: bool, canales: bool, prueba: u32 },
     Voz { token: u64, cuadro: Cuadro<'a> },
     Chau { token: u64 },
 }
@@ -62,6 +74,9 @@ pub enum DelServidor<'a> {
     Listo { eco: u32, prueba: u32 },
     /// Alguien habla: quién y a cuántos tiles está (`dx` > 0: a la derecha; `dy` > 0: abajo).
     Voz { char_index: i16, dx: i8, dy: i8, cuadro: Cuadro<'a> },
+    /// Alguien del clan o del grupo habla por su canal. Va el nombre porque puede estar en otro mapa,
+    /// donde el cliente no lo ve.
+    Canal { char_index: i16, nombre: &'a str, cuadro: Cuadro<'a> },
 }
 
 fn poner_cuadro(b: &mut Vec<u8>, c: &Cuadro) {
@@ -72,7 +87,7 @@ fn poner_cuadro(b: &mut Vec<u8>, c: &Cuadro) {
 /// Los tres bytes de [`poner_cuadro`]; el audio va aparte.
 fn leer_cuadro<'a>(b: &[u8], audio: &'a [u8]) -> Option<Cuadro<'a>> {
     let modo = b[2] & !FIN;
-    (modo <= modo::GRITAR && !audio.is_empty() && audio.len() <= MAX_AUDIO).then_some(Cuadro {
+    (modo <= modo::GRUPO && !audio.is_empty() && audio.len() <= MAX_AUDIO).then_some(Cuadro {
         sec: u16::from_le_bytes([b[0], b[1]]),
         modo,
         fin: b[2] & FIN != 0,
@@ -84,11 +99,11 @@ impl<'a> DelCliente<'a> {
     pub fn escribir(&self) -> Vec<u8> {
         let mut b = Vec::with_capacity(16);
         match self {
-            Self::Hola { token, eco, escucha, prueba } => {
+            Self::Hola { token, eco, escucha, canales, prueba } => {
                 b.push(C_HOLA);
                 b.extend_from_slice(&token.to_le_bytes());
                 b.extend_from_slice(&eco.to_le_bytes());
-                b.push(u8::from(*escucha));
+                b.push(u8::from(*escucha) | u8::from(*canales) << 1);
                 b.extend_from_slice(&prueba.to_le_bytes());
             }
             Self::Voz { token, cuadro } => {
@@ -112,7 +127,8 @@ impl<'a> DelCliente<'a> {
             C_HOLA if b.len() == 18 => Some(Self::Hola {
                 token,
                 eco: u32::from_le_bytes(b[9..13].try_into().ok()?),
-                escucha: b[13] != 0,
+                escucha: b[13] & 1 != 0,
+                canales: b[13] & 2 != 0,
                 prueba: u32::from_le_bytes(b[14..18].try_into().ok()?),
             }),
             C_VOZ if b.len() > 12 => {
@@ -141,6 +157,18 @@ impl<'a> DelServidor<'a> {
                 poner_cuadro(&mut b, cuadro);
                 b.extend_from_slice(cuadro.audio);
             }
+            Self::Canal { char_index, nombre, cuadro } => {
+                let mut n = nombre.len().min(MAX_NOMBRE);
+                while !nombre.is_char_boundary(n) {
+                    n -= 1;
+                }
+                b.push(S_CANAL);
+                b.extend_from_slice(&char_index.to_le_bytes());
+                b.push(n as u8);
+                b.extend_from_slice(&nombre.as_bytes()[..n]);
+                poner_cuadro(&mut b, cuadro);
+                b.extend_from_slice(cuadro.audio);
+            }
         }
         b
     }
@@ -157,6 +185,15 @@ impl<'a> DelServidor<'a> {
                 dy: b[4] as i8,
                 cuadro: leer_cuadro(&b[5..8], &b[8..])?,
             }),
+            S_CANAL => {
+                let n = usize::from(*b.get(3)?);
+                let (nombre, c) = (b.get(4..4 + n)?, b.get(4 + n..)?);
+                Some(Self::Canal {
+                    char_index: i16::from_le_bytes([b[1], b[2]]),
+                    nombre: std::str::from_utf8(nombre).ok()?,
+                    cuadro: leer_cuadro(c.get(..3)?, &c[3..])?,
+                })
+            }
             _ => None,
         }
     }
@@ -170,15 +207,21 @@ mod tests {
     fn ida_y_vuelta() {
         let cuadro = Cuadro { sec: 65_535, modo: modo::GRITAR, fin: true, audio: &[1, 2, 3] };
         for p in [
-            DelCliente::Hola { token: u64::MAX - 5, eco: 77, escucha: true, prueba: u32::MAX - 1 },
-            DelCliente::Hola { token: 1, eco: 0, escucha: false, prueba: 0 },
+            DelCliente::Hola { token: u64::MAX - 5, eco: 77, escucha: true, canales: false, prueba: u32::MAX - 1 },
+            DelCliente::Hola { token: 1, eco: 0, escucha: false, canales: true, prueba: 0 },
             DelCliente::Voz { token: 9, cuadro },
             DelCliente::Voz { token: 9, cuadro: Cuadro { fin: false, modo: 0, ..cuadro } },
             DelCliente::Chau { token: 3 },
         ] {
             assert_eq!(DelCliente::leer(&p.escribir()), Some(p));
         }
-        for p in [DelServidor::Listo { eco: 77, prueba: 5 }, DelServidor::Voz { char_index: -3, dx: -12, dy: 7, cuadro }] {
+        let clan = Cuadro { modo: modo::CLAN, ..cuadro };
+        for p in [
+            DelServidor::Listo { eco: 77, prueba: 5 },
+            DelServidor::Voz { char_index: -3, dx: -12, dy: 7, cuadro },
+            DelServidor::Canal { char_index: 9, nombre: "Ñandú", cuadro: clan },
+            DelServidor::Canal { char_index: 9, nombre: "", cuadro: clan },
+        ] {
             assert_eq!(DelServidor::leer(&p.escribir()), Some(p));
         }
     }
@@ -191,7 +234,14 @@ mod tests {
         }
         let largo = Cuadro { sec: 1, modo: 1, fin: false, audio: &[0; MAX_AUDIO + 1] };
         assert!(DelCliente::leer(&DelCliente::Voz { token: 1, cuadro: largo }.escribir()).is_none());
-        let modo = Cuadro { sec: 1, modo: 3, fin: false, audio: &[0; 5] };
+        // Un nombre de más se corta; cortado en cualquier parte, el datagrama no entra.
+        let c = Cuadro { sec: 1, modo: modo::CLAN, fin: false, audio: &[7] };
+        let b = DelServidor::Canal { char_index: 1, nombre: &"ñ".repeat(30), cuadro: c }.escribir();
+        assert!(matches!(DelServidor::leer(&b), Some(DelServidor::Canal { nombre, .. }) if nombre == "ñ".repeat(20)));
+        for n in 0..b.len() {
+            assert!(DelServidor::leer(&b[..n]).is_none(), "{n}");
+        }
+        let modo = Cuadro { sec: 1, modo: 5, fin: false, audio: &[0; 5] };
         assert!(DelCliente::leer(&DelCliente::Voz { token: 1, cuadro: modo }.escribir()).is_none());
     }
 }

@@ -85,11 +85,27 @@ pub fn tics_por_nivel(tics: i16, att: u8, vic: u8) -> i16 {
     (tics as i32 - menos).max(TICS_REDUCIDO.min(tics) as i32) as i16
 }
 
-/// Horas de caza seguida que lleva pasar del nivel `n` al siguiente (PLAN-PROGRESION-LENTA,
-/// `tools/economia.py` `horas`).
+/// Horas de caza seguida que lleva pasar de un nivel al siguiente (D-532, PLAN-PROGRESION-LENTA). La
+/// misma tabla con la que `tools/economia.py` calcula `Niveles.dat`.
+const HORAS: [(f64, f64); 10] = [
+    (1.0, 0.15),
+    (3.0, 0.4),
+    (5.0, 0.8),
+    (10.0, 2.4),
+    (15.0, 3.8),
+    (20.0, 5.0),
+    (30.0, 6.5),
+    (40.0, 7.5),
+    (50.0, 8.4),
+    (59.0, 10.0),
+];
+
 pub fn horas_de_nivel(n: u8) -> f64 {
-    let n = n.max(1) as f64;
-    0.19 * n.powf(0.87) * (0.35 + 0.65 * (n - 1.0) / 7.0).min(1.0)
+    let n = f64::from(n.max(1));
+    HORAS
+        .windows(2)
+        .find(|p| n <= p[1].0)
+        .map_or(HORAS[9].1, |p| p[0].1 + (p[1].1 - p[0].1) * (n - p[0].0) / (p[1].0 - p[0].0))
 }
 
 /// Experiencia de [`MINUTOS_POR_MUERTE`] minutos de caza en un nivel que pide `elu`.
@@ -413,8 +429,10 @@ mod tests {
 
     #[test]
     fn matar_a_un_rival_vale_cinco_minutos_de_caza() {
-        // Los de PROPUESTA-PVP-BAJO: 42.700 en nivel 5 y 356.000 en nivel 20.
-        assert!((exp_por_rival(5, 285_000) - 42_700).abs() < 500);
-        assert!((exp_por_rival(20, 11_000_000) - 356_000).abs() < 1_500);
+        // 465.000 en 48 minutos y 24.500.000 en 5 horas (`Niveles.dat`).
+        assert_eq!(exp_por_rival(5, 465_000), 48_438);
+        assert_eq!(exp_por_rival(20, 24_500_000), 408_333);
+        assert_eq!((horas_de_nivel(0), horas_de_nivel(1), horas_de_nivel(60)), (0.15, 0.15, 10.0));
+        assert!((horas_de_nivel(35) - 7.0).abs() < 1e-9);
     }
 }

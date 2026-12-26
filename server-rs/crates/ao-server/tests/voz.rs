@@ -365,3 +365,64 @@ async fn dos_clientes_se_oyen_por_la_red() {
     drop(handle);
     let _ = std::fs::remove_dir_all(&save);
 }
+
+/// D-534: el motor del cliente con lo que manda el servidor por el canal del clan: suena parejo en los
+/// dos oídos, aunque no se sepa dónde está el que habla, y se sabe quién es.
+#[tokio::test(flavor = "multi_thread", worker_threads = 2)]
+async fn el_canal_del_clan_suena_y_dice_quien_es() {
+    use ao_protocol::voz::{Cuadro, DelCliente, DelServidor};
+    let srv = tokio::net::UdpSocket::bind("127.0.0.1:0").await.unwrap();
+    let s = Simulado::default();
+    let s2 = s.clone();
+    let m = Motor::nuevo(move || Box::new(s2)).unwrap();
+    m.mandar(Orden::Ajustar(ao_voz::Ajustes { escuchar: false, ..Default::default() }));
+    m.mandar(Orden::Conectar { servidor: srv.local_addr().unwrap(), token: 9, alcances: ao_protocol::voz::ALCANCES });
+    let mut b = [0u8; 512];
+    let (n, de) = tokio::time::timeout(Duration::from_secs(5), srv.recv_from(&mut b)).await.unwrap().unwrap();
+    let Some(DelCliente::Hola { token: 9, eco, escucha: false, canales: true, .. }) = DelCliente::leer(&b[..n]) else {
+        panic!("esperaba el saludo")
+    };
+    srv.send_to(&DelServidor::Listo { eco, prueba: 1 }.escribir(), de).await.unwrap();
+    let mut cod = ao_voz::codec::Codificador::nuevo().unwrap();
+    let mut q = [0f32; ao_voz::codec::CUADRO];
+    for i in 0..25u16 {
+        for (k, v) in q.iter_mut().enumerate() {
+            *v = 0.3 * ((i as usize * ao_voz::codec::CUADRO + k) as f32 / 48_000.0 * 300.0 * std::f32::consts::TAU).sin();
+        }
+        let audio = cod.codificar(&q).unwrap();
+        let cuadro = Cuadro { sec: i, modo: modo::CLAN, fin: i == 24, audio: &audio };
+        srv.send_to(&DelServidor::Canal { char_index: 77, nombre: "Lejana", cuadro }.escribir(), de).await.unwrap();
+        tokio::time::sleep(Duration::from_millis(20)).await;
+        if i == 15 {
+            let h = m.estado().hablan;
+            assert!(matches!(&h[..], [h] if h.char_index == 77 && h.modo == modo::CLAN && &*h.nombre == "Lejana"), "{h:?}");
+        }
+    }
+    let sono = s.sono.lock().unwrap().clone();
+    let oido = |k: usize| sono.iter().skip(k).step_by(2).map(|v| v * v).sum::<f32>();
+    assert!(oido(0) > 20.0 && (oido(0) - oido(1)).abs() < 0.01, "{} {}", oido(0), oido(1));
+}
+
+/// El canal es el del clan y el grupo de verdad del personaje.
+#[test]
+fn la_foto_lleva_el_clan_y_el_grupo() {
+    let mut s = Srv::nuevo();
+    let nuevo = ao_protocol::hola_cliente_nuevo();
+    let (_, ua, a) = s.pj(1, "Vocero", &nuevo);
+    let (_, ub, b) = s.pj(2, "Oyente", &nuevo);
+    let (a, b) = (a.unwrap().1, b.unwrap().1);
+    let comparte = |s: &Srv, m| {
+        let f = s.w.voz_foto();
+        let de = |t| f.iter().find(|p| p.token == t).unwrap();
+        de(a).comparte_canal(de(b), m)
+    };
+    assert!(!comparte(&s, modo::CLAN) && !comparte(&s, modo::GRUPO));
+    s.w.users[ua as usize].guild_index = 3;
+    s.w.users[ub as usize].guild_index = 3;
+    assert!(comparte(&s, modo::CLAN) && !comparte(&s, modo::GRUPO) && !comparte(&s, modo::HABLAR));
+    s.w.users[ub as usize].guild_index = 4;
+    s.w.users[ua as usize].party_index = 1;
+    s.w.users[ub as usize].party_index = 1;
+    assert!(!comparte(&s, modo::CLAN) && comparte(&s, modo::GRUPO));
+    assert_eq!(s.w.voz_foto()[0].nombre, "Vocero");
+}

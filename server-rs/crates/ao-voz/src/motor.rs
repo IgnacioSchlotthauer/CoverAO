@@ -6,7 +6,7 @@
 use crate::codec::{Codificador, CUADRO, HZ};
 use crate::dispositivo::{Aparatos, Entrada, Salida};
 use crate::mezcla::{volumen, Mezcla};
-use ao_protocol::voz::{Alcances, Cuadro, DelCliente, DelServidor, MAX_DATAGRAMA};
+use ao_protocol::voz::{modo::es_canal, Alcances, Cuadro, DelCliente, DelServidor, MAX_DATAGRAMA};
 use nnnoiseless::DenoiseState;
 use std::collections::HashMap;
 use std::net::{SocketAddr, UdpSocket};
@@ -17,8 +17,10 @@ use std::time::{Duration, Instant};
 /// Lo que se puede elegir en Opciones.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Ajustes {
-    /// Escuchar a los demás.
+    /// Escuchar a los que están cerca.
     pub escuchar: bool,
+    /// Escuchar los canales del clan y del grupo (D-534).
+    pub canales: bool,
     /// Volumen general de las voces (1 = 100 %).
     pub volumen: f32,
     /// Ganancia propia del micrófono (1 = 100 %).
@@ -33,6 +35,7 @@ impl Default for Ajustes {
     fn default() -> Self {
         Self {
             escuchar: true,
+            canales: true,
             volumen: 1.0,
             ganancia: 1.0,
             quitar_ruido: true,
@@ -59,10 +62,12 @@ pub enum Orden {
 }
 
 /// Alguien que habla ahora.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Habla {
     pub char_index: i16,
     pub modo: u8,
+    /// Sólo por un canal: puede estar en otro mapa, donde el juego no sabe quién es. Si no, vacío.
+    pub nombre: Arc<str>,
 }
 
 #[derive(Debug, Clone, Default)]
@@ -151,6 +156,8 @@ struct Hilo {
     red: Option<Red>,
     mezcla: Mezcla,
     volumenes: HashMap<i16, f32>,
+    /// Cómo se llaman los que hablaron por un canal.
+    nombres: HashMap<i16, Arc<str>>,
     entrada: Option<Box<dyn Entrada>>,
     salida: Option<Box<dyn Salida>>,
     entrada_usada: u64,
@@ -178,6 +185,7 @@ impl Hilo {
             red: None,
             mezcla: Mezcla::default(),
             volumenes: HashMap::new(),
+            nombres: HashMap::new(),
             entrada: None,
             salida: None,
             entrada_usada: 0,
@@ -235,7 +243,7 @@ impl Hilo {
                 if a.parlantes != self.aj.parlantes {
                     self.salida = None;
                 }
-                if a.escuchar != self.aj.escuchar {
+                if (a.escuchar, a.canales) != (self.aj.escuchar, self.aj.canales) {
                     if let Some(r) = self.red.as_mut() {
                         r.hola = 0; // Que el servidor se entere ya.
                     }
@@ -284,6 +292,7 @@ impl Hilo {
         }
         self.mezcla = Mezcla::default();
         self.volumenes.clear();
+        self.nombres.clear();
         self.e.conectado = false;
         self.e.ping_ms = None;
     }
@@ -291,7 +300,14 @@ impl Hilo {
     fn recibir(&mut self, ahora: u64) {
         let Some(r) = self.red.as_mut() else { return };
         if ahora >= r.hola {
-            let _ = r.socket.send(&DelCliente::Hola { token: r.token, eco: ahora as u32, escucha: self.aj.escuchar, prueba: r.prueba }.escribir());
+            let hola = DelCliente::Hola {
+                token: r.token,
+                eco: ahora as u32,
+                escucha: self.aj.escuchar,
+                canales: self.aj.canales,
+                prueba: r.prueba,
+            };
+            let _ = r.socket.send(&hola.escribir());
             // Sin respuesta se insiste cada 2 s; ya conectado, cada 10 mantiene abierto el router.
             r.hola = ahora + if r.listo.is_some() { 10_000 } else { 2_000 };
         }
@@ -321,6 +337,15 @@ impl Hilo {
                     if mio > 0.0 {
                         let (i, d) = volumen(&r.alcances, cuadro.modo, dx, dy);
                         self.mezcla.recibir(ahora, char_index, &cuadro, (i * mio, d * mio));
+                    }
+                }
+                Some(DelServidor::Canal { char_index, nombre, cuadro }) if self.aj.canales => {
+                    if self.nombres.get(&char_index).map_or(true, |n| **n != *nombre) {
+                        self.nombres.insert(char_index, nombre.into());
+                    }
+                    let mio = self.volumenes.get(&char_index).copied().unwrap_or(1.0);
+                    if mio > 0.0 {
+                        self.mezcla.recibir(ahora, char_index, &cuadro, (mio, mio));
                     }
                 }
                 _ => {}
@@ -471,7 +496,11 @@ impl Hilo {
                 .hablantes
                 .iter()
                 .filter(|(c, h)| **c != YO && ahora < h.visto + 300)
-                .map(|(c, h)| Habla { char_index: *c, modo: h.modo }),
+                .map(|(c, h)| Habla {
+                    char_index: *c,
+                    modo: h.modo,
+                    nombre: self.nombres.get(c).filter(|_| es_canal(h.modo)).cloned().unwrap_or_default(),
+                }),
         );
         if let Ok(mut g) = self.estado.lock() {
             g.clone_from(&self.e);

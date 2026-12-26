@@ -7,7 +7,7 @@
 //! contra otro.
 
 use ao_game::voz::Persona;
-use ao_protocol::voz::{Alcances, DelCliente, DelServidor, CUADROS_POR_SEGUNDO, MAX_DATAGRAMA};
+use ao_protocol::voz::{modo::es_canal, Alcances, DelCliente, DelServidor, CUADROS_POR_SEGUNDO, MAX_DATAGRAMA};
 use std::collections::HashMap;
 use std::hash::{BuildHasher, RandomState};
 use std::net::SocketAddr;
@@ -58,6 +58,7 @@ const RAFAGA: f32 = 20.0;
 struct Canal {
     dir: SocketAddr,
     escucha: bool,
+    canales: bool,
     visto: u64,
     /// Cuadros que todavía puede mandar.
     cupo: f32,
@@ -103,7 +104,7 @@ impl Reparto {
             self.canales.retain(|t, c| ahora < c.visto + OLVIDAR && foto.de(*t).is_some());
         }
         match DelCliente::leer(b)? {
-            DelCliente::Hola { token, eco, escucha, prueba } => {
+            DelCliente::Hola { token, eco, escucha, canales, prueba } => {
                 foto.de(token)?;
                 let buena = self.prueba(de);
                 manda(de, &DelServidor::Listo { eco, prueba: buena }.escribir());
@@ -113,13 +114,14 @@ impl Reparto {
                 let c = self.canales.entry(token).or_insert_with(|| Canal {
                     dir: de,
                     escucha,
+                    canales,
                     visto: ahora,
                     cupo: RAFAGA,
                     cupo_t: ahora,
                     avisado: None,
                     oye: Vec::new(),
                 });
-                (c.dir, c.escucha, c.visto) = (de, escucha, ahora);
+                (c.dir, c.escucha, c.canales, c.visto) = (de, escucha, canales, ahora);
                 None
             }
             DelCliente::Chau { token } => {
@@ -141,6 +143,17 @@ impl Reparto {
                 }
                 c.cupo -= 1.0;
                 if yo.mudo {
+                    return None;
+                }
+                if es_canal(cuadro.modo) {
+                    // D-534: por un canal no se entera nadie de afuera, así que tampoco descubre.
+                    for p in foto.personas.iter().filter(|p| p.comparte_canal(yo, cuadro.modo)) {
+                        let Some(o) = self.canales.get_mut(&p.token).filter(|o| o.canales) else { continue };
+                        // Los suyos van antes que los que están cerca.
+                        if o.anotar(token, ahora, -1, self.max_voces) {
+                            manda(o.dir, &DelServidor::Canal { char_index: yo.char_index, nombre: &yo.nombre, cuadro }.escribir());
+                        }
+                    }
                     return None;
                 }
                 let aviso = c.avisado.map_or(true, |t| ahora >= t + 1_000);
@@ -238,6 +251,9 @@ mod tests {
             mudo: false,
             equipo: None,
             callados: vec![],
+            clan: 0,
+            grupo: 0,
+            nombre: format!("P{token}"),
         }
     }
     fn dir(n: u64) -> SocketAddr {
@@ -253,7 +269,7 @@ mod tests {
             let mut prueba = 0;
             for _ in 0..2 {
                 assert!(!r.canales.contains_key(&q.token));
-                let h = DelCliente::Hola { token: q.token, eco: 5, escucha: true, prueba }.escribir();
+                let h = DelCliente::Hola { token: q.token, eco: 5, escucha: true, canales: true, prueba }.escribir();
                 r.recibir(0, dir(q.token), &h, &foto, |a, d| {
                     let Some(DelServidor::Listo { eco: 5, prueba: p }) = DelServidor::leer(d) else { panic!() };
                     assert_eq!(a, dir(q.token));
@@ -312,17 +328,54 @@ mod tests {
     }
 
     #[test]
+    fn los_canales_llegan_a_los_suyos_esten_donde_esten() {
+        let de = |t, clan, grupo| Persona { clan, grupo, ..p(t, 50, 50) };
+        let (mut r, f) = listo(vec![
+            de(1, 7, 3),
+            Persona { mapa: 200, muerto: true, ..de(2, 7, 0) },
+            de(3, 8, 3),
+            de(4, 0, 0),
+            Persona { callados: vec![1], ..de(5, 7, 3) },
+            de(6, 0, 0),
+        ]);
+        let mut decir = |quien: u64, modo| {
+            let c = Cuadro { sec: 1, modo, fin: false, audio: &[7] };
+            let mut v = Vec::new();
+            let aviso = r.recibir(0, dir(quien), &DelCliente::Voz { token: quien, cuadro: c }.escribir(), &f, |a, d| {
+                let Some(DelServidor::Canal { char_index, nombre, cuadro }) = DelServidor::leer(d) else { panic!() };
+                assert_eq!((char_index, nombre, cuadro), (quien as i16 * 10, format!("P{quien}").as_str(), c));
+                let SocketAddr::V4(a) = a else { panic!() };
+                v.push(a.ip().octets()[3]);
+            });
+            // Por un canal no se descubre al oculto.
+            assert_eq!(aviso, None);
+            v.sort();
+            v
+        };
+        assert_eq!(decir(1, modo::CLAN), [2], "ni otro clan ni el que lo calló");
+        assert_eq!(decir(1, modo::GRUPO), [3]);
+        assert_eq!(decir(2, modo::CLAN), [1, 5]);
+        // Sin clan ni grupo no lo oye nadie, tampoco los otros que no tienen.
+        assert!(decir(4, modo::CLAN).is_empty() && decir(4, modo::GRUPO).is_empty());
+        // El que apagó los canales sigue oyendo a los de cerca.
+        let h = DelCliente::Hola { token: 2, eco: 1, escucha: true, canales: false, prueba: r.prueba(dir(2)) };
+        r.recibir(0, dir(2), &h.escribir(), &f, |_, _| {});
+        let c = Cuadro { sec: 1, modo: modo::CLAN, fin: false, audio: &[7] };
+        r.recibir(0, dir(1), &DelCliente::Voz { token: 1, cuadro: c }.escribir(), &f, |_, _| panic!("lo apagó"));
+    }
+
+    #[test]
     fn sin_clave_o_desde_otro_lado_no_pasa_nada() {
         let (mut r, f) = listo(vec![p(1, 50, 50), p(2, 50, 50)]);
         let nada = |_: SocketAddr, _: &[u8]| panic!("no tenía que mandar nada");
         let c = Cuadro { sec: 1, modo: 1, fin: false, audio: &[1] };
-        assert_eq!(r.recibir(0, dir(9), &DelCliente::Hola { token: 99, eco: 1, escucha: true, prueba: 0 }.escribir(), &f, nada), None);
+        assert_eq!(r.recibir(0, dir(9), &DelCliente::Hola { token: 99, eco: 1, escucha: true, canales: true, prueba: 0 }.escribir(), &f, nada), None);
         assert_eq!(r.recibir(0, dir(9), &DelCliente::Voz { token: 1, cuadro: c }.escribir(), &f, nada), None);
         assert_eq!(r.recibir(0, dir(9), &DelCliente::Chau { token: 1 }.escribir(), &f, nada), None);
         assert_eq!(r.recibir(0, dir(9), &[0xC2; 300], &f, nada), None);
         assert_eq!(r.recibir(0, dir(9), &[], &f, nada), None);
         // Con la clave buena pero diciendo estar en otro lado: la voz no se desvía para ahí.
-        let h = DelCliente::Hola { token: 2, eco: 1, escucha: true, prueba: r.prueba(dir(2)) }.escribir();
+        let h = DelCliente::Hola { token: 2, eco: 1, escucha: true, canales: true, prueba: r.prueba(dir(2)) }.escribir();
         r.recibir(0, dir(9), &h, &f, |_, _| {});
         assert_eq!(oyen(&mut r, &f, 0, 1, 1), [(2, 0, 0)], "el de verdad sigue");
         // Se va del juego: su clave deja de servir aunque el cliente siga mandando.
@@ -335,7 +388,7 @@ mod tests {
     #[test]
     fn el_que_apago_escuchar_no_recibe() {
         let (mut r, f) = listo(vec![p(1, 50, 50), p(2, 50, 50)]);
-        let h = DelCliente::Hola { token: 2, eco: 1, escucha: false, prueba: r.prueba(dir(2)) };
+        let h = DelCliente::Hola { token: 2, eco: 1, escucha: false, canales: true, prueba: r.prueba(dir(2)) };
         r.recibir(0, dir(2), &h.escribir(), &f, |_, _| {});
         assert!(oyen(&mut r, &f, 0, 1, 1).is_empty());
         assert_eq!(oyen(&mut r, &f, 0, 2, 1).len(), 1, "pero puede hablar");

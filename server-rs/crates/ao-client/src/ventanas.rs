@@ -2106,6 +2106,8 @@ pub fn teclas_editables(t: &mut crate::config::Teclas) -> Vec<(&'static str, &mu
         ("Salir", &mut t.salir),
         ("Macro de trabajo", &mut t.macro_trabajo),
         ("Hablar por voz", &mut t.voz),
+        ("Voz al clan", &mut t.voz_clan),
+        ("Voz al grupo", &mut t.voz_grupo),
     ];
     v.extend(NOMBRES_MACRO.iter().copied().zip(t.macros.iter_mut()));
     v

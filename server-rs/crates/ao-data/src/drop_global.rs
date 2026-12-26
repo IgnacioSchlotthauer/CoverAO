@@ -7,7 +7,7 @@
 //! NivelMinimo=10      ' las criaturas más débiles no sueltan nada
 //! DiferenciaMaxima=15 ' ni las que tienen más de 15 niveles menos que quien las mata
 //! [DROP1]
-//! UnaCada=1900000     ' una de cada tantas criaturas suelta uno de estos objetos
+//! UnaCada=1300000     ' una de cada tantas criaturas suelta uno de estos objetos
 //! Objetos=406,408     ' todos con la misma chance
 //! ```
 

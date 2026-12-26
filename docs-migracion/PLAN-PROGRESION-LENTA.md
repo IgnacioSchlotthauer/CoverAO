@@ -484,43 +484,61 @@ PvP contra los de menor nivel (+1 % de daño hecho y −1 % de daño recibido po
 | 1995 | **Nudillos de Mithril** | 44 | golpe 8–12 | herrería 96 |
 | 1996 | **Nudillos Astrales** | 50 | golpe 9–13 | herrería 100 |
 
-## Cuánto se tarda y cuánto oro deja (D-506)
+## Cuánto se tarda y cuánto oro deja (D-506, D-532)
 
 Pedido del dueño (25/12): *"la velocidad de level debe ser muy lenta, aún así, se debe subir oro
 rápido, no excesivamente necesario sino con el equilibrio justo"*.
 
-- **Curva**: `Dat/Niveles.dat` dice cuánta experiencia pide cada nivel, la misma para todas las clases y
-  razas. Se calculó con las horas de caza de la clase del medio (P-118, 25/12): arranca corta para
-  enganchar (4 minutos el nivel 1, 50 minutos hasta el 5) y desde ahí cada nivel cuesta: se llega al
-  10 a las 6 h, al 20 a las 25 h, al 30 a las 56 h, al 40 a las 97 h y al 50 a las 150 h. No va más
-  lenta para que nadie pase más de unos 10 días con el mismo equipo (tramos de 3 a 5 niveles).
-- **Oro**: `[INIT] MultiplicadorOro=3` (40 en el original). Alcanza para que un mago compre todos sus
-  hechizos, su equipo de tienda y sus pociones con un 40 % de resto para el Sacro.
-- **Para cambiarlo**: la velocidad pareja, con `MultiplicadorExperiencia` de `Server.ini` (10 hoy; 20 es
-  el doble de rápido); un nivel suelto, en `Niveles.dat`; el oro, con `MultiplicadorOro`.
+- **Curva** (D-532): `Dat/Niveles.dat` dice cuánta experiencia pide cada nivel, la misma para todas las clases y razas. El
+  26/12 el dueño la pidió más lenta: *"todavía está muy por encima de lo que busco"*. Ahora son unas **250 horas de caza
+  seguida hasta el 50** (antes 136). Arranca corta para enganchar (9 minutos el nivel 1) y crece: 2 h 24 el nivel 10,
+  5 h el 20, 6 h 30 el 30, 7 h 30 el 40 y 8 h 24 el 50.
+- **Medido, no estimado**: `caza_seguida` pone a cada clase a cazar un rato largo contra lo que más le rinde, con pociones,
+  esperas y muertes incluidas.
+- **En grupo es más fácil, no más rápido**: un grupo de 2 reparte el 80 % de la experiencia, uno de 3 el 85 %, uno de 4 el
+  92 % y uno de 5 toda (`Grupo2` a `Grupo5` en `Niveles.dat`). Los jefes reparten siempre todo.
+- **Criaturas muy por encima**: hasta 10 niveles más que el que la mata dan todo; de ahí en más, 4 % menos por nivel, hasta el
+  40 %. Es para que nadie suba a un personaje bajo de arrastre.
+- **Oro**: `[INIT] MultiplicadorOro=3` (40 en el original). Con más horas por nivel, las criaturas de nivel alto dan menos
+  oro por experiencia (D-533), así que el oro hasta el 50 queda casi igual que antes.
+- **Para cambiarlo**: la velocidad pareja, con `MultiplicadorExperiencia` de `Server.ini` (10 hoy; 5 es el doble de
+  lento y 20 el doble de rápido); un nivel suelto, en `Niveles.dat`; el oro, con `MultiplicadorOro`.
   `server-rs/tools/economia.py` rehace estas cuentas.
 
 Subir `MultiplicadorExperiencia` sin tocar el oro deja menos oro por nivel: conviene mover los dos juntos.
 
-Caza sin parar (3 s entre criaturas, sin caminar, comprar ni morir): jugando se tarda bastante más.
+Horas de caza seguida (sin contar caminar, comprar, viajar ni charlar: jugando se tarda bastante más):
 
-| Clase | Horas de 1 a 20 | Horas de 1 a 50 | Oro que gana | Equipo de tienda | Hechizos o manuales | Pociones | Materiales del Sacro |
-|---|---|---|---|---|---|---|---|
-| Clérigo | 20 | 136 | 135,8 M | 1,0 M | 29,6 M | 11,6 M | 6,6 M |
-| Mago | 23 | 141 | 127,9 M | 0,5 M | 43,4 M | 14,3 M | 25,0 M |
-| Guerrero | 25 | 141 | 140,1 M | 1,1 M | 31,1 M | 0,2 M | 9,2 M |
-| Asesino | 25 | 138 | 133,7 M | 1,0 M | 15,4 M | 4,3 M | 16,7 M |
-| Ladrón | 27 | 148 | 124,3 M | 0,8 M | 31,1 M | 0,3 M | 17,3 M |
-| Bardo | 21 | 136 | 102,1 M | 0,6 M | 26,0 M | 11,8 M | 21,7 M |
-| Druida | 23 | 143 | 130,4 M | 0,5 M | 32,0 M | 14,1 M | 16,9 M |
-| Gladiador | 34 | 139 | 138,2 M | 1,1 M | 31,1 M | 0,1 M | 9,5 M |
-| Paladín | 21 | 135 | 125,8 M | 1,1 M | 17,8 M | 6,3 M | 9,2 M |
-| Cazador | 20 | 133 | 138,6 M | 0,9 M | 31,1 M | 21,3 M | 6,5 M |
-| Mercenario | 26 | 149 | 144,4 M | 1,1 M | 31,1 M | 0,2 M | 9,0 M |
-| Nigromante | 23 | 146 | 125,4 M | 0,8 M | 35,0 M | 17,5 M | 17,1 M |
+| Clase | 1 a 10 | 10 a 20 | 20 a 30 | 30 a 40 | 40 a 50 | **1 a 50** | Oro que gana | Equipo | Hechizos o manuales | Pociones | Le queda |
+|---|---|---|---|---|---|---|---|---|---|---|---|
+| Clérigo | 8 | 31 | 48 | 67 | 85 | **240** | 125,7 M | 1,0 M | 29,6 M | 23,0 M | 72,1 M |
+| Mago | 7 | 27 | 46 | 94 | 80 | **254** | 122,6 M | 0,5 M | 43,4 M | 30,6 M | 48,1 M |
+| Guerrero | 11 | 36 | 59 | 67 | 70 | **242** | 124,3 M | 1,1 M | 31,1 M | 1,6 M | 90,5 M |
+| Asesino | 9 | 48 | 61 | 67 | 73 | **257** | 127,0 M | 1,0 M | 15,5 M | 21,4 M | 89,1 M |
+| Ladrón | 12 | 46 | 77 | 71 | 56 | **262** | 120,7 M | 0,8 M | 31,1 M | 1,2 M | 87,6 M |
+| Bardo | 9 | 36 | 55 | 70 | 81 | **252** | 130,5 M | 0,6 M | 26,0 M | 22,7 M | 81,2 M |
+| Druida | 8 | 43 | 45 | 82 | 85 | **263** | 122,3 M | 0,5 M | 32,1 M | 31,8 M | 57,9 M |
+| Gladiador | 9 | 42 | 69 | 71 | 54 | **245** | 121,7 M | 1,1 M | 31,1 M | 1,0 M | 88,5 M |
+| Paladín | 8 | 30 | 52 | 67 | 74 | **230** | 123,7 M | 1,1 M | 17,8 M | 20,5 M | 84,3 M |
+| Cazador | 8 | 36 | 79 | 69 | 74 | **267** | 128,2 M | 0,9 M | 31,1 M | 32,9 M | 63,3 M |
+| Mercenario | 12 | 40 | 63 | 71 | 70 | **255** | 126,1 M | 1,1 M | 31,1 M | 1,6 M | 92,3 M |
+| Nigromante | 7 | 28 | 49 | 93 | 80 | **258** | 122,6 M | 0,8 M | 35,0 M | 35,1 M | 51,7 M |
 
-**Todas las clases tardan parecido** (D-511): entre 133 y 149 horas. Antes iban de 105 (Asesino) a 385
-(Ladrón). Se logra con `[MODDAÑOCRIATURAS]` de `Balance.dat`, un multiplicador por clase que vale sólo contra
+"Le queda" es lo que sobra para el Sacro (entre 7 y 25 M de materiales), clanes y subastas.
+
+Un grupo contra una criatura por vez, contra la clase del medio sola:
+
+| | 1 a 10 | 10 a 20 | 20 a 30 | 30 a 40 | 40 a 50 | **1 a 50** |
+|---|---|---|---|---|---|---|
+| solo | 9 | 36 | 57 | 70 | 73 | **244** |
+| grupo de 2 | 12 | 50 | 84 | 87 | 83 | **315** |
+| grupo de 3 | 11 | 40 | 73 | 88 | 86 | **298** |
+| grupo de 4 | 12 | 42 | 85 | 96 | 122 | **357** |
+| grupo de 5 | 14 | 60 | 105 | 99 | 110 | **386** |
+
+Si cada uno pega a la suya, cerca de los otros, un grupo de 5 va igual que solo y los más chicos, un poco menos.
+
+**Todas las clases tardan parecido** (D-511, ajustado en D-532): entre 230 y 267 horas. Se logra con `[MODDAÑOCRIATURAS]` de `Balance.dat`, un multiplicador por clase que vale sólo contra
 criaturas: entre jugadores no cambia nada. Se edita desde el editor de datos (Balance, "Daño contra
 criaturas").
 

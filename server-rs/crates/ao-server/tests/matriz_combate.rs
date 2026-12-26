@@ -2270,9 +2270,30 @@ impl Srv {
     /// Una pelea de `l` contra una criatura `c` recién aparecida: la traba si sabe y puede, y
     /// después su golpe o hechizo de daño, con pociones.
     fn cazar(&mut self, l: &mut Luchador, ap: &Apoyo, c: i16, semilla: u32) -> Caza {
-        let u = &mut self.w.users[l.ui as usize];
+        self.recuperar(l.ui);
+        self.cazar_como_esta(l, ap, c, semilla)
+    }
+
+    fn recuperar(&mut self, ui: i16) {
+        let u = &mut self.w.users[ui as usize];
         (u.stats.min_hp, u.stats.min_man, u.stats.min_sta) = (u.stats.max_hp, u.stats.max_man, u.stats.max_sta);
         (u.stats.min_ham, u.stats.min_agu) = (u.stats.max_ham, u.stats.max_agu);
+    }
+
+    /// Pasa el tiempo sin pelear (se regenera lo que corresponda).
+    fn caminar(&mut self, ms: u32) {
+        for t in (0..ms).step_by(TICK as usize) {
+            self.reloj.fetch_add(TICK, Ordering::SeqCst);
+            self.w.game_timer();
+            if t % 1000 < TICK {
+                self.w.auditoria_timer();
+            }
+        }
+        self.drain(&[]);
+    }
+
+    /// Como [`Self::cazar`], con la vida, el maná y la energía que le hayan quedado.
+    fn cazar_como_esta(&mut self, l: &mut Luchador, ap: &Apoyo, c: i16, semilla: u32) -> Caza {
         let (pa, pb) = self.arena;
         self.w.warp_user_char(l.ui, pa.map, pa.x, pa.y, false).unwrap();
         let (roja, azul) = (self.cat.roja, self.cat.azul);
@@ -2280,11 +2301,11 @@ impl Srv {
         self.poner(l.ui, l.slot_azul, azul, POCIONES);
         let ni = self.w.spawn_npc(c, pb, false, false).unwrap();
         let n = &self.w.npcs[ni as usize];
-        let mut r = Caza { nombre: n.name.clone(), numero: c, oro: n.give_gld as f64, exp: n.give_exp as f64, ..Default::default() };
+        let exp = self.w.exp_por_desnivel(l.ui, self.w.nivel_que_cuenta(n), n.give_exp).unwrap() as f64;
+        let mut r = Caza { nombre: n.name.clone(), numero: c, oro: n.give_gld as f64, exp, ..Default::default() };
         let iv = &self.w.data.server_ini.intervalos;
         let (cada_ai, cada_ataca) = (iv.timer_ai.max(40) as u32, iv.npc_ataca.max(40) as u32);
         self.w.rng = VbRng::with_seed(semilla);
-        self.reloj.fetch_add(5_000, Ordering::SeqCst);
         let antes = (l.st.pociones_rojas, l.st.pociones_azules);
         let limite = if n.stats.max_hp > 15_000 { 150_000 } else { 60_000 };
         while r.ms < limite {
@@ -2350,22 +2371,53 @@ impl Srv {
     /// Un grupo contra el jefe `c`: el primero va al frente y los demás se paran detrás, a distancia si
     /// su arma o su magia lo permite. Curan y sueltan a los suyos; nadie revive.
     fn grupo_contra_jefe(&mut self, grupo: &[(u8, u8)], nivel: u8, c: i16, semilla: u32, tope_ms: u32) -> Jefe {
+        let mut ls = self.armar_grupo(grupo, nivel);
+        let r = self.pelea_del_grupo(&mut ls, c, semilla, tope_ms);
+        self.cerrar_grupo(ls);
+        r
+    }
+
+    fn armar_grupo(&mut self, grupo: &[(u8, u8)], nivel: u8) -> Vec<(Luchador, Apoyo)> {
+        grupo
+            .iter()
+            .map(|&(cl, ra)| {
+                let l = self.luchador(cl, ra, nivel);
+                let ap = self.aprender_apoyo(&l);
+                (l, ap)
+            })
+            .collect()
+    }
+
+    fn cerrar_grupo(&mut self, ls: Vec<(Luchador, Apoyo)>) {
+        for (l, _) in ls {
+            self.cerrar(l.c1, l.conn);
+        }
+        self.drain(&[]);
+    }
+
+    fn pelea_del_grupo(&mut self, ls: &mut [(Luchador, Apoyo)], c: i16, semilla: u32, tope_ms: u32) -> Jefe {
+        for x in ls.iter() {
+            self.recuperar(x.0.ui);
+        }
+        self.reloj.fetch_add(5_000, Ordering::SeqCst);
+        self.pelea_del_grupo_como_esta(ls, c, semilla, tope_ms)
+    }
+
+    fn pelea_del_grupo_como_esta(&mut self, ls: &mut [(Luchador, Apoyo)], c: i16, semilla: u32, tope_ms: u32) -> Jefe {
         let (pa, pb) = self.arena;
-        let mut ls: Vec<(Luchador, Apoyo)> = Vec::new();
-        for (i, &(cl, ra)) in grupo.iter().enumerate() {
-            let mut l = self.luchador(cl, ra, nivel);
-            let ap = self.aprender_apoyo(&l);
+        for (i, (l, _)) in ls.iter_mut().enumerate() {
             let (roja, azul) = (self.cat.roja, self.cat.azul);
             self.poner(l.ui, l.slot_roja, roja, 1000);
             self.poner(l.ui, l.slot_azul, azul, 1000);
             let i = i as i16;
             let (x, y) = if i == 0 { (pb.x - 1, pb.y) } else { (pa.x - i / 3, pa.y - 1 + i % 3) };
             self.w.warp_user_char(l.ui, pa.map, x, y, false).unwrap();
-            let u = &mut self.w.users[l.ui as usize];
-            (u.stats.min_hp, u.stats.min_man, u.stats.min_sta) = (u.stats.max_hp, u.stats.max_man, u.stats.max_sta);
             l.ultima_pocion = 0;
-            ls.push((l, ap));
         }
+        let pociones = |ls: &[(Luchador, Apoyo)]| {
+            ls.iter().fold((0, 0), |t, (l, _)| (t.0 + l.st.pociones_rojas, t.1 + l.st.pociones_azules))
+        };
+        let tomadas = pociones(ls);
         let ni = self.w.spawn_npc(c, pb, false, false).unwrap();
         if let Ok(v) = std::env::var("JEFES_CAMBIOS") {
             cambiar_jefe(&mut self.w.npcs[ni as usize], &v);
@@ -2374,7 +2426,6 @@ impl Srv {
         let iv = &self.w.data.server_ini.intervalos;
         let (cada_ai, cada_ataca) = (iv.timer_ai.max(40) as u32, iv.npc_ataca.max(40) as u32);
         self.w.rng = VbRng::with_seed(semilla);
-        self.reloj.fetch_add(5_000, Ordering::SeqCst);
         self.drain(&[]);
         // Contra un jefe nadie espera a estar por la mitad para curarse.
         let antes = std::mem::replace(&mut self.cuidado, (85, 85));
@@ -2425,7 +2476,7 @@ impl Srv {
             if vivos.is_empty() {
                 break;
             }
-            for (l, ap) in &mut ls {
+            for (l, ap) in ls.iter_mut() {
                 if self.vivo(l.ui) {
                     l.apoyo = self.elegir_apoyo(l, ap, &vivos, &[], &nadie);
                     self.actuar(l, rp, true);
@@ -2452,12 +2503,9 @@ impl Srv {
         // El derrotado no vuelve a la arena en medio de otra pelea (`ReapareceMin`).
         let map = self.arena.0.map;
         self.w.invasiones.guardias.retain(|g| g.map != map);
-        for (l, _) in ls {
-            r.muertos += !self.vivo(l.ui) as u32;
-            r.rojas += l.st.pociones_rojas;
-            r.azules += l.st.pociones_azules;
-            self.cerrar(l.c1, l.conn);
-        }
+        r.muertos = ls.iter().filter(|x| !self.vivo(x.0.ui)).count() as u32;
+        let t = pociones(ls);
+        (r.rojas, r.azules) = (t.0 - tomadas.0, t.1 - tomadas.1);
         self.drain(&[]);
         r
     }
@@ -2535,6 +2583,224 @@ fn jefes_en_grupo() {
     }
 }
 
+/// Criaturas que se pueden cazar (tres o más en el mundo, en tierra), con su nivel y lo que dan.
+fn cazables(w: &World) -> Vec<(i32, i16, f64, f64)> {
+    let mut cuantas: BTreeMap<i16, u32> = BTreeMap::new();
+    for n in &w.npcs[1..=w.last_npc as usize] {
+        if n.flags.npc_active {
+            *cuantas.entry(n.numero).or_default() += 1;
+        }
+    }
+    let ini = w.data.npcs_dat.as_ref().unwrap();
+    let num = |n: i16, k: &str| ini.get_value(&format!("NPC{n}"), k).trim().parse::<f64>().unwrap_or(0.0);
+    cuantas
+        .iter()
+        .filter(|&(&n, &k)| {
+            k >= 3 && num(n, "HOSTILE") == 1.0 && num(n, "ATTACKABLE") == 1.0 && ![2.0, 8.0].contains(&num(n, "NPCTYPE"))
+                && num(n, "GiveEXP") > 0.0 && num(n, "AguaValida") == 0.0
+        })
+        .map(|(&n, _)| (nivel_criatura(num(n, "MaxHP"), num(n, "MaxHIT")), n, num(n, "GiveEXP"), num(n, "MaxHP")))
+        .collect()
+}
+
+/// P-149: como [`caza_seguida`], en grupos de 2 a 5 y con criaturas de hasta 25 niveles más. La experiencia
+/// es la de todo el grupo; se reparte entre los miembros (`GRUPO_CSV=archivo`, para `tools/economia.py`).
+#[test]
+#[ignore]
+fn grupos_contra_criaturas() {
+    let (hilos, dura) = (env_u32("MATRIZ_HILOS", 3) as usize, env_u32("CAZA_MINUTOS", 5) * 60_000);
+    let g = |c: u8| (c, if es_magico(c) { race::ELFO } else { race::HUMANO });
+    let (tan, cle, mago, caza) = (g(class::GUERRERO), g(class::CLERIGO), g(class::MAGO), g(class::CAZADOR));
+    let grupos = [vec![tan, cle], vec![tan, cle, mago], vec![tan, cle, mago, caza], vec![tan, cle, mago, caza, mago]];
+    let niveles = [8u8, 12, 16, 20, 25, 30, 35, 40, 45, 50];
+    let trabajos: Vec<(u8, usize)> = niveles.iter().flat_map(|&n| (0..grupos.len()).map(move |k| (n, k))).collect();
+    let copia = trabajos.clone();
+    let r = en_paralelo(trabajos, hilos, 1010, move |s, &(nivel, k)| {
+        let n = nivel as i32;
+        // Las más débiles no cuentan: se pierde más tiempo en llegar que en matarlas.
+        let v: Vec<_> = cazables(&s.w).into_iter().filter(|c| c.0 + 6 >= n && c.0 <= n + 25).collect();
+        let mut ls = s.armar_grupo(&grupos[k], nivel);
+        let ls_len = ls.len();
+        let otro = |s: &mut Srv, ls: &mut Vec<(Luchador, Apoyo)>| {
+            s.cerrar_grupo(std::mem::take(ls));
+            *ls = s.armar_grupo(&grupos[k], nivel);
+        };
+        // Lo que se reparte de verdad (D-532): menos si está muy por encima, menos por ir juntos.
+        let parte = |w: &World, nv: i32| {
+            let grupo = w.data.niveles.as_ref().map_or(1.0, |n| n.factor_grupo(ls_len));
+            w.factor_desnivel(nv as f64, nivel) * grupo
+        };
+        let mut rinden: Vec<(f64, i32, i16, f64)> = Vec::new();
+        for (i, (nv, c, exp, _)) in v.into_iter().enumerate() {
+            let j = s.pelea_del_grupo(&mut ls, c, 9000 + i as u32, 120_000);
+            if j.gano && j.muertos == 0 {
+                rinden.push((exp * parte(&s.w, nv) / (j.ms + ENTRE_CRIATURAS) as f64, nv, c, exp));
+            }
+            if j.muertos > 0 {
+                otro(s, &mut ls);
+            }
+        }
+        rinden.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let mut mejor = Rato::default();
+        for &(_, nv, c, _) in rinden.iter().take(4) {
+            let (exp, oro) = {
+                let ni = s.w.spawn_npc(c, s.arena.1, false, false).unwrap();
+                let n = &s.w.npcs[ni as usize];
+                let (me, mo) = (s.w.multiplicador_exp(), s.w.multiplicador_oro());
+                let r = (n.give_exp as f64 * parte(&s.w, nv) / me, n.give_gld as f64 / mo);
+                s.w.quitar_npc(ni);
+                r
+            };
+            let mut t = Rato { npc: c, nivel_npc: nv, ..Default::default() };
+            for x in &ls {
+                s.recuperar(x.0.ui);
+            }
+            let mut i = 0;
+            while t.ms < dura {
+                let j = s.pelea_del_grupo_como_esta(&mut ls, c, 9500 + i, 180_000);
+                i += 1;
+                t.ms += j.ms;
+                t.rojas += j.rojas;
+                t.azules += j.azules;
+                if j.gano {
+                    t.exp += exp;
+                    t.oro += oro;
+                }
+                if j.muertos == 0 {
+                    s.caminar(ENTRE_CRIATURAS);
+                    t.ms += ENTRE_CRIATURAS;
+                } else {
+                    // Uno revive al caído si queda alguien en pie; si no, vuelven todos.
+                    t.muertes += j.muertos;
+                    t.ms += if j.muertos as usize == ls.len() { VOLVER } else { 30_000 };
+                    otro(s, &mut ls);
+                }
+            }
+            if t.por_hora() > mejor.por_hora() {
+                mejor = t;
+            }
+        }
+        s.cerrar_grupo(ls);
+        mejor
+    });
+    let mut t = String::from("nivel;miembros;npc;nivel_npc;exp;oro;ms;muertes;rojas;azules\n");
+    for ((nivel, k), x) in copia.iter().zip(&r) {
+        t += &x.csv(*nivel, k + 2);
+    }
+    match std::env::var("GRUPO_CSV") {
+        Ok(f) => std::fs::write(f, t).unwrap(),
+        Err(_) => println!("{t}"),
+    }
+}
+
+/// Cuánto rinde un rato de caza seguida.
+#[derive(Clone, Debug, Default)]
+struct Rato {
+    npc: i16,
+    nivel_npc: i32,
+    exp: f64,
+    oro: f64,
+    ms: u32,
+    muertes: u32,
+    rojas: u32,
+    azules: u32,
+}
+
+/// Lo que se camina de una criatura a la otra (ms).
+const ENTRE_CRIATURAS: u32 = 4_000;
+/// Lo que cuesta morir: resucitar, volver y reponerse (ms).
+const VOLVER: u32 = 240_000;
+
+impl Rato {
+    fn por_hora(&self) -> f64 {
+        self.exp / (self.ms.max(1) as f64 / 3_600_000.0)
+    }
+    /// Experiencia y oro van sin los multiplicadores de Server.ini.
+    fn csv(&self, nivel: u8, quien: impl std::fmt::Display) -> String {
+        format!(
+            "{nivel};{quien};{};{};{:.1};{:.1};{};{};{};{}\n",
+            self.npc, self.nivel_npc, self.exp, self.oro, self.ms, self.muertes, self.rojas, self.azules
+        )
+    }
+}
+
+/// P-148: cuántas horas lleva de verdad cada nivel. Cada clase prueba todas las criaturas hasta 12 niveles
+/// por encima, se queda con las seis que más rinden y caza de cada una `CAZA_MINUTOS` (5) seguidos: la
+/// vida y el maná no se recuperan solos entre una y otra, se camina hasta la siguiente y morir cuesta volver.
+/// `CAZA_CSV=archivo` escribe la mejor de cada clase para `tools/economia.py`.
+#[test]
+#[ignore]
+fn caza_seguida() {
+    let hilos = env_u32("MATRIZ_HILOS", 3) as usize;
+    let (arriba, dura) = (env_u32("MATRIZ_ARRIBA", 12) as i32, env_u32("CAZA_MINUTOS", 5) * 60_000);
+    let niveles = [1u8, 2, 3, 5, 7, 9, 12, 15, 18, 21, 25, 30, 35, 40, 45, 50];
+    let trabajos: Vec<(u8, u8)> = niveles.iter().flat_map(|&n| CLASES_COMBATE.iter().map(move |&c| (n, c))).collect();
+    let copia = trabajos.clone();
+    let r = en_paralelo(trabajos, hilos, 1040, move |s, &(nivel, clase)| {
+        let raza = if es_magico(clase) { race::ELFO } else { race::HUMANO };
+        let mut l = s.luchador(clase, raza, nivel);
+        let mut ap = s.aprender_apoyo(&l);
+        let otro = |s: &mut Srv, l: &mut Luchador, ap: &mut Apoyo| {
+            s.cerrar(l.c1, l.conn);
+            *l = s.luchador(clase, raza, nivel);
+            *ap = s.aprender_apoyo(l);
+        };
+        let mut v: Vec<(f64, i32, i16)> = Vec::new();
+        for (k, (nv, c, ..)) in cazables(&s.w).into_iter().filter(|c| c.0 <= nivel as i32 + arriba && c.0 + 20 >= nivel as i32).enumerate() {
+            let x = s.cazar(&mut l, &ap, c, 4000 + k as u32);
+            if x.gano {
+                // Lo que le va a costar reponerse (una poción cada 250 ms) también es tiempo.
+                let st = &s.w.users[l.ui as usize].stats;
+                let faltan = (st.max_hp - st.min_hp) as f64 / 30.0 + (st.max_man - st.min_man) as f64 / (st.max_man as f64 * 0.04 + 20.0);
+                v.push((x.exp / ((x.ms + ENTRE_CRIATURAS) as f64 + faltan * 250.0), nv, c));
+            }
+            if !s.vivo(l.ui) {
+                otro(s, &mut l, &mut ap);
+            }
+        }
+        v.sort_by(|a, b| b.0.total_cmp(&a.0));
+        let mut mejor = Rato::default();
+        for &(_, nv, c) in v.iter().take(6) {
+            let mut t = Rato { npc: c, nivel_npc: nv, ..Default::default() };
+            s.recuperar(l.ui);
+            let mut k = 0;
+            while t.ms < dura {
+                let x = s.cazar_como_esta(&mut l, &ap, c, 6000 + k);
+                k += 1;
+                t.ms += x.ms;
+                t.rojas += x.rojas;
+                t.azules += x.azules;
+                if x.gano {
+                    t.exp += x.exp / s.w.multiplicador_exp();
+                    t.oro += x.oro / s.w.multiplicador_oro();
+                }
+                if s.vivo(l.ui) {
+                    s.caminar(ENTRE_CRIATURAS);
+                    t.ms += ENTRE_CRIATURAS;
+                } else {
+                    t.muertes += 1;
+                    t.ms += VOLVER;
+                    otro(s, &mut l, &mut ap);
+                    s.recuperar(l.ui);
+                }
+            }
+            if t.por_hora() > mejor.por_hora() {
+                mejor = t;
+            }
+        }
+        s.cerrar(l.c1, l.conn);
+        mejor
+    });
+    let mut t = String::from("nivel;clase;npc;nivel_npc;exp;oro;ms;muertes;rojas;azules\n");
+    for ((nivel, clase), x) in copia.iter().zip(&r) {
+        t += &x.csv(*nivel, clase);
+    }
+    match std::env::var("CAZA_CSV") {
+        Ok(f) => std::fs::write(f, t).unwrap(),
+        Err(_) => println!("{t}"),
+    }
+}
+
 /// Cada clase de combate, sola y con lo que vende la tienda, prueba las criaturas de los mapas
 /// de su nivel hasta 20 niveles menos y se queda con la que más experiencia por minuto le da:
 /// muestra si alguna clase no tiene qué cazar en algún tramo. `MATRIZ_HILOS` (2).
@@ -2543,28 +2809,16 @@ fn jefes_en_grupo() {
 fn clases_contra_criaturas() {
     let hilos = env_u32("MATRIZ_HILOS", 2) as usize;
     let niveles = [2u8, 5, 8, 12, 16, 20, 25, 30, 35, 40, 45, 50];
+    // Cuántos niveles por encima del suyo se anima.
+    let arriba = env_u32("MATRIZ_ARRIBA", 12) as i32;
     let trabajos: Vec<(u8, u8)> = niveles.iter().flat_map(|&n| CLASES_COMBATE.iter().map(move |&c| (n, c))).collect();
     let copia = trabajos.clone();
-    let r = en_paralelo(trabajos, hilos, 960, |s, &(nivel, clase)| {
-        let mut cuantas: BTreeMap<i16, u32> = BTreeMap::new();
-        for n in &s.w.npcs[1..=s.w.last_npc as usize] {
-            if n.flags.npc_active {
-                *cuantas.entry(n.numero).or_default() += 1;
-            }
-        }
-        let criaturas: Vec<(i32, i16)> = {
-            let ini = s.w.data.npcs_dat.as_ref().unwrap();
-            let num = |n: i16, k: &str| ini.get_value(&format!("NPC{n}"), k).trim().parse::<f64>().unwrap_or(0.0);
-            cuantas
-                .iter()
-                .filter(|&(&n, &k)| {
-                    k >= 3 && num(n, "HOSTILE") == 1.0 && num(n, "ATTACKABLE") == 1.0 && ![2.0, 8.0].contains(&num(n, "NPCTYPE"))
-                        && num(n, "GiveEXP") > 0.0 && num(n, "AguaValida") == 0.0
-                })
-                .map(|(&n, _)| (nivel_criatura(num(n, "MaxHP"), num(n, "MaxHIT")), n))
-                .filter(|&(nv, _)| nv <= nivel as i32 + 1 && nv + 20 >= nivel as i32)
-                .collect()
-        };
+    let r = en_paralelo(trabajos, hilos, 960, move |s, &(nivel, clase)| {
+        let criaturas: Vec<(i32, i16)> = cazables(&s.w)
+            .into_iter()
+            .map(|c| (c.0, c.1))
+            .filter(|&(nv, _)| nv <= nivel as i32 + arriba && nv + 20 >= nivel as i32)
+            .collect();
         let raza = if es_magico(clase) { race::ELFO } else { race::HUMANO };
         let mut l = s.luchador(clase, raza, nivel);
         let mut ap = s.aprender_apoyo(&l);

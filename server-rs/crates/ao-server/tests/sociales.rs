@@ -306,7 +306,12 @@ fn chat_global_y_de_faccion() {
 
     // /FMSG: sólo a los del mismo ejército.
     let m = s.cmd(ca, "FMSG hola");
-    assert!(m.dice("No pertenecés a ningún ejército."), "{m:?}");
+    assert!(m.dice("El chat de facción es para los alistados"), "{m:?}");
+    // C-239: sin clan ni grupo se avisa que no lo leyó nadie.
+    let m = s.enviar(ca, &ClientPacket::GuildMessage { chat: "hola".into() });
+    assert!(m.dice("No pertenecés a ningún clan"), "{m:?}");
+    let m = s.enviar(ca, &ClientPacket::PartyMessage { chat: "hola".into() });
+    assert!(m.dice("No estás en ningún grupo"), "{m:?}");
     s.w.users[a as usize].faccion.armada_real = 1;
     s.w.users[b as usize].faccion.fuerzas_caos = 1;
     s.w.users[c as usize].faccion.armada_real = 1;

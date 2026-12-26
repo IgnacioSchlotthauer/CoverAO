@@ -223,6 +223,27 @@ impl World {
         }
     }
 
+    /// D-532: el nivel de la criatura para `DesnivelLibre` y `Grupo2`…`Grupo5` de `Niveles.dat`.
+    /// `None` = no cuentan: con los jefes (hace falta un grupo y tardan en volver).
+    pub fn nivel_que_cuenta(&self, n: &crate::npc::Npc) -> Option<f64> {
+        (n.flags.reaparece_min <= 0)
+            .then(|| ao_data::drop_global::nivel_criatura(n.stats.max_hp, n.stats.max_hit as i32))
+    }
+
+    /// D-532: qué parte de la experiencia de una criatura de nivel `criatura` le toca a alguien
+    /// de nivel `elv`; 1 sin `Niveles.dat`.
+    pub fn factor_desnivel(&self, criatura: f64, elv: u8) -> f64 {
+        self.data.niveles.as_ref().map_or(1.0, |n| n.factor_desnivel(criatura, elv))
+    }
+
+    /// Lo que cobra `ui`, sin grupo, por `exp` de una criatura.
+    pub fn exp_por_desnivel(&self, ui: i16, criatura: Option<f64>, exp: i32) -> VbResult<i32> {
+        match criatura.map(|c| self.factor_desnivel(c, self.users[ui as usize].stats.elv)) {
+            Some(f) if f < 1.0 => clng(exp as f64 * f),
+            _ => Ok(exp),
+        }
+    }
+
     /// Experiencia que pide el nivel `elv`: la de `Dat/Niveles.dat` (D-506) o, sin el archivo, la
     /// del VB6. 0 en el nivel máximo.
     pub fn elu_nivel(&self, elv: u8) -> i32 {

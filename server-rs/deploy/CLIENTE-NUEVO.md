@@ -88,6 +88,8 @@ para construirlo) y el texto del objeto.
 | Hablar | Enter |
 | Hablar al clan | Suprimir |
 | Hablar por voz | V (mantener; con Mayús se grita y con Alt se susurra) |
+| Hablar por voz al clan / al grupo | B / G (mantener) |
+| Cambiar a quién le escribís | Tab, con el chat abierto |
 | Mostrar nombres | N |
 | Actualizar posición | L |
 | Mostrar FPS | F4 |
@@ -137,9 +139,11 @@ clic en el inventario.
   jugador, `;texto` es el susurro global. Los comandos empiezan con `/` y son los de siempre
   (`/SALIR`, `/MEDITAR`, `/COMERCIAR`, `/BOVEDA`, `/RESUCITAR`, `/ONLINE`, `/PARTY`, `/CMSG`,
   `/PMSG`, `/AYUDA`...). Con ↑ y ↓ repetís lo último que escribiste.
-- **Consola**: arriba. Las pestañas *Chat / Combate / Global* (debajo de la consola) eligen qué se
-  ve; los golpes van a *Combate*. La ruedita del mouse la sube y la baja. El ícono al lado del
-  chat elige a quién le hablás (global, gritar, privado, GM).
+- **A quién le escribís**: el selector al lado del chat dice *Normal*, *Gritar*, *Global*, *Clan*, *Grupo* o
+  *Facción*. Se cambia con un clic, o con Tab mientras escribís, y queda elegido. Lo que empieza con
+  `-`, `\`, `;` o `/` va siempre a donde dice ese signo.
+- **Consola**: arriba. En *Todo* se ve junto; *Chat / Combate / Global / Clan / Grupo / Facción* muestran una
+  sola cosa. La ruedita del mouse la sube y la baja.
 - **Mouse en el mapa**: clic izquierdo mira lo que hay (y elige a un NPC o jugador para comerciar,
   entrenar, etc.); doble clic habla/abre (puertas, carteles, NPCs). Con un hechizo o una
   herramienta elegidos, el clic apunta.
@@ -190,9 +194,10 @@ clic en el inventario.
 Sólo con este cliente (el viejo no tiene cómo mandarlos).
 
 - **Chat global**: `/GLOBAL texto` le escribe a todo el servidor; sale en la pestaña *Global* de la
-  consola. Con la pestaña *Global* elegida, lo que escribís sin `/` va directo al global. Hay que
+  consola. También con el selector en *Global*. Hay que
   ser nivel 5 y esperar 10 segundos entre mensajes, y no se repite el mismo mensaje.
-- **Chat de tu ejército**: `/FMSG texto` (Armada Real, Legión Oscura o Milicia).
+- **Chat de tu ejército**: `/FMSG texto` (Armada Real, Legión Oscura o Milicia), o el
+  selector en *Facción*.
 - **Transferir oro**: hacé clic en un banquero y escribí `/TRANSFERIR nombre cantidad`. Pasa oro
   de tu cuenta del banco a la del otro personaje, aunque no esté conectado; el juego te pregunta
   antes de hacerlo y al otro le llega una carta del banco.
@@ -221,7 +226,8 @@ Sólo con este cliente (el viejo no tiene cómo mandarlos).
 ## Chat de voz
 
 Mantené **V** y hablá: te oyen los que están cerca, más fuerte cuanto más cerca. Con Mayús+V te oyen
-de más lejos y con Alt+V sólo los de al lado. En *Opciones → Voz* elegís el micrófono y los volúmenes,
+de más lejos y con Alt+V sólo los de al lado. Con **B** le hablás a tu clan y con **G** a tu grupo, estén
+donde estén: ellos ven tu nombre abajo a la izquierda y los que tenés al lado no te oyen. En *Opciones → Voz* elegís el micrófono y los volúmenes,
 y con *Probar el micrófono* te escuchás a vos mismo. `/VOZ` (o *Voz* en el menú de la pluma, arriba del
 mapa) muestra quiénes hablaron, para bajarle el volumen o silenciar a cada uno. Más detalle:
 [VOZ.md](VOZ.md).

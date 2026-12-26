@@ -6988,3 +6988,63 @@ Crate nuevo `ao-voz` (micrófono, códec, mezcla y red en un hilo propio) y `ao-
   (miniquad no avisa cuando se pierde el foco con una tecla apretada). A los 60 s seguidos se corta sola.
 - Parlante sobre la cabeza del que habla (nunca sobre un invisible), quiénes se oyen abajo a la izquierda, solapa *Voz* en Opciones
   con prueba de micrófono, y `/VOZ` para el volumen de cada uno o silenciarlo. Se guarda en `[voz]` de `coverao.toml`.
+
+## D-532 — Experiencia el doble de lenta, medida en horas; en grupo, más fácil pero no más rápido (P-148, P-149)
+
+No es del VB6 (sin `Dat/Niveles.dat` sigue la curva original). Tablas: `docs-migracion/PLAN-PROGRESION-LENTA.md`.
+
+- **Cómo se mide**: `caza_seguida` y `grupos_contra_criaturas` (`tests/matriz_combate.rs`, ignoradas) cazan un rato largo con las reglas
+  del servidor, contando pociones, esperas y muertes. Lo de D-511 medía una pelea suelta y no veía que la magia se queda sin maná.
+- **Curva**: `economia.py --curva` la calcula de `HORAS` (la misma tabla está en `pelea_bajos.rs`). Del 1 al 50, unas 250 horas de caza
+  seguida (eran 136); del 1 al 20, 45 (eran 20). Los personajes que ya existen conservan nivel y porcentaje.
+- **Por clase**: con la medición nueva Mago y Nigromante tardaban 324 y 314 horas y el Gladiador 214. `[MODDAÑOCRIATURAS]`: Mago 1,7 → 2,1,
+  Nigromante 1,65 → 1,95, Druida 1,7 → 1,88, Gladiador 0,85 → 0,77. Quedan todas entre 230 y 267. Entre jugadores no cambia nada y
+  ningún jefe pasa a poder matarse solo (`jefes_en_grupo`).
+- **Grupo** (`Grupo2` a `Grupo5` en `Niveles.dat`): 80, 85, 92 y 100 % de la experiencia de la criatura. En el nivel que más le conviene, un
+  grupo empata con cazar solo (1,02); en los demás va más lento. Cuentan los que cobran: vivos, en el mapa y cerca. La
+  parte de un ausente se pierde, como en `clsParty.cls:130`.
+- **Desnivel** (`DesnivelLibre=10`, `DesnivelPorNivel=4`, `DesnivelMinimo=40`): cada uno cobra menos por una criatura más de 10 niveles por
+  encima suyo. Es para que un personaje alto no suba de arrastre a uno bajo. Se aplica a cada miembro por separado. Los jefes dan siempre todo.
+
+Pruebas: `el_grupo_y_el_desnivel_achican_la_experiencia` (`tests/party.rs`), `ao_data::niveles`, `pelea_bajos`.
+
+## D-533 — Criaturas, dungeons, jefes y drops nivelados (P-147)
+
+`tools/nivelar_criaturas.py` compara cada criatura con las de su nivel; se puede volver a correr y hoy no encuentra ninguna afuera.
+
+- **Experiencia por vida**: a ±15 % de la de su nivel. **Oro por experiencia**: de 0,25 en los niveles bajos a 0,12 desde el 40, ±28 %. Cambian
+  118 valores de 85 criaturas en `NPCs.dat`. El oro que se junta hasta el 50 queda parecido: hay más horas de caza.
+- **Flechas** más baratas (480, 551, 552, 553, 1082, 1686, 1687, 1688): en el nivel 10 costaban más que el oro que dejaba cazar. De paso el
+  carpintero las vende por menos.
+- **Pisos que mezclaban criaturas de 15 a 40 niveles de diferencia** (`dungeons_nuevos.py --retoques`): Caverna del Pirata (117), Zero (209 a
+  211), fondo de Cristal (232), Caverna del Dragón (250), Fârzhé (756, 757) y Veriil 5 (145).
+- **Jefes**: a cada uno del grupo mínimo le toca 1,2 veces la experiencia y 1,5 veces el oro de cazar ese rato. Daban entre 1,5 y 2,7 veces la experiencia.
+  El equipo que sólo tiran ellos baja a la mitad (de 2–10 % a 1–5 % cada pieza). Gemas, Pendiente del Sacrificio, pociones y
+  materiales, igual.
+- **Gema global**: con esta curva se matan unas 21.600 criaturas del 10 al 50 (eran 31.000). `[DROP1] UnaCada` pasa de 1.900.000 a 1.300.000
+  para que siga siendo una cada 60 personajes. El Pendiente sigue en 1 cada 10.000: ahora son unos 2 por personaje.
+
+## D-534 — Voz para el clan y para el grupo, sin importar la distancia (P-145)
+
+- Modos nuevos `CLAN` (3) y `GRUPO` (4) en `ao-protocol/src/voz.rs` y datagrama `Canal`, que lleva el nombre porque el que oye puede no tener
+  a esa persona en pantalla. El cliente avisa en el saludo UDP que los entiende: al de la versión anterior no le llegan.
+- El servidor decide a quién le llega con la foto que deja el juego (clan, grupo y nombre de cada uno). No los oye el que está
+  al lado, no descubren al oculto y tienen prioridad sobre las voces cercanas en el tope de 6.
+
+Pruebas: `los_canales_llegan_a_los_suyos_esten_donde_esten` (`ao_server::voz`), `el_canal_del_clan_suena_y_dice_quien_es` y
+`la_foto_lleva_el_clan_y_el_grupo` (`tests/voz.rs`). `voz_bot` ahora habla por canal y escribe en los chats.
+
+## C-239 — Cliente: un solo chat con selector de canal (P-146)
+
+- Selector *Normal, Gritar, Global, Clan, Grupo, Facción* al lado del chat, en las dos interfaces. Con el chat abierto, Tab pasa al
+  siguiente y Mayús+Tab al anterior. Queda elegido y se ve con el color del canal. Los signos de siempre (`-`, `\`, `;`, `/`) mandan.
+- Siete solapas: *Todo* más una por canal. Lo de clan, grupo y facción también se ve en *Chat*.
+- Lo que se dice al clan salía dos veces en la consola (el mensaje y el cartel sobre la cabeza): ahora una.
+- El servidor contesta si el mensaje no lo leyó nadie (sin clan, sin grupo o sin ejército), sólo al cliente nuevo: en el VB6 se
+  pierde en silencio.
+
+## C-240 — Cliente: teclas de voz para el clan y el grupo (P-145)
+
+**B** al clan y **G** al grupo, mantenidas; se cambian en Opciones → Teclas. A quien ya usaba esas teclas para otra cosa le quedan sin
+asignar. Abajo a la izquierda dice por dónde se está hablando, avisa si no hay clan o grupo que oiga, y muestra quién habla
+con "(clan)" o "(grupo)". Se apagan en Opciones → Voz.

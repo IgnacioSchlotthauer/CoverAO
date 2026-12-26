@@ -40,7 +40,7 @@ pub struct Config {
 }
 
 /// Versión actual de [`Config`].
-pub const VERSION: u32 = 3;
+pub const VERSION: u32 = 4;
 
 /// Macro de una tecla F (`MacroKeys` / `frmBindKey` del cliente viejo).
 #[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
@@ -251,6 +251,9 @@ pub struct Teclas {
     pub salir: String,
     /// Mantener para hablar por voz (con Shift, gritar; con Alt, susurrar).
     pub voz: String,
+    /// Mantener para hablarle por voz al clan y al grupo, estén donde estén (C-240).
+    pub voz_clan: String,
+    pub voz_grupo: String,
     /// Tecla de cada macro (cuadros de abajo, de izquierda a derecha). Por defecto F1..F11 como
     /// el viejo.
     pub macros: Vec<String>,
@@ -302,6 +305,8 @@ impl Default for Teclas {
             musica: s("M"),
             salir: String::new(),
             voz: s("V"),
+            voz_clan: s("B"),
+            voz_grupo: s("G"),
             macros: (1..=MAX_MACROS).map(|i| format!("F{i}")).collect(),
         }
     }
@@ -436,6 +441,28 @@ impl Config {
             // Alt+Enter pasa a la pantalla completa sin bordes, que se ve igual pero se puede
             // compartir por Discord o Meet sin que se congele (C-146).
             self.video.sin_bordes = true;
+        }
+        if self.version < 4 {
+            // C-239: la solapa Global ahora elige el canal donde se escribe.
+            if self.consola.filtro() == Some(crate::app::Canal::Global) {
+                self.consola.escribir = crate::mensajes::Destino::Global;
+            }
+            // C-240: dos teclas nuevas; si ya se usaban para otra cosa, quedan sin elegir.
+            let t = &mut self.teclas;
+            let otras = [
+                &t.arriba, &t.abajo, &t.izquierda, &t.derecha, &t.atacar, &t.agarrar, &t.tirar, &t.usar, &t.equipar,
+                &t.domar, &t.robar, &t.ocultarse, &t.modo_combate, &t.seguro, &t.seguro_resurreccion, &t.nombres,
+                &t.actualizar_posicion, &t.meditar, &t.macro_trabajo, &t.hablar, &t.hablar_clan, &t.mostrar_fps,
+                &t.opciones, &t.captura, &t.pantalla_completa, &t.musica, &t.salir, &t.voz,
+            ];
+            let usada = |k: &str| otras.iter().copied().chain(&t.macros).any(|o| o.eq_ignore_ascii_case(k));
+            let (c, g) = (usada(&t.voz_clan), usada(&t.voz_grupo));
+            if c {
+                t.voz_clan.clear();
+            }
+            if g {
+                t.voz_grupo.clear();
+            }
         }
         self.version = VERSION;
         self.macros.resize(MAX_MACROS, Macro::default());

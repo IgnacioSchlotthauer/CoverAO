@@ -2234,7 +2234,7 @@ impl App {
             } else {
                 (f.x + col + 10.0, i - por_col)
             };
-            let y = f.y + 18.0 + fila as f32 * 20.0;
+            let y = f.y + 16.0 + fila as f32 * 19.6;
             self.ui.texto_caja(
                 nombre,
                 r(x, y, 140.0, 18.0),

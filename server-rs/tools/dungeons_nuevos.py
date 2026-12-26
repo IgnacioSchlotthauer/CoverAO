@@ -634,7 +634,20 @@ def fuerte():
 RETOQUES = [
     (849, {500: (0, 508), 533: (3, 502), 584: (0, 534)}),
     (144, {552: (0, MOMIA), 561: (0, MOMIA), 579: (0, 577)}),
-    (145, {552: (1, 577), 561: (0, MATRIARCA)}),
+    (145, {552: (1, 577), 561: (0, MATRIARCA), 550: (0, MOMIA)}),
+    # D-533: los que mezclaban criaturas de 25 niveles de diferencia en el mismo piso.
+    #   117, la Caverna del Pirata: piratas de 42 y 46 con arañas de 23. Queda de 39 a 46.
+    (117, {510: (0, 636), 551: (0, 638), 554: (0, 630)}),
+    #   209 a 211, Zero: de 39 a 48, de 43 a 51 y de 51 a 65, con el Gran Dragón Negro.
+    (209, {584: (0, 616)}),
+    (210, {586: (0, 631), 581: (0, 577)}),
+    (211, {MATRIARCA: (0, 596)}),
+    #   232, el fondo de Cristal, y 250, la Caverna del Dragón: 60 y 66 con protectores de 23 y chamanes de 31.
+    (232, {589: (0, 585)}),
+    (250, {603: (0, 585)}),
+    #   756 y 757, Fârzhé: hombres lobo y demonios de 40 a 45 con brujas de 32.
+    (756, {550: (0, MATRIARCA)}),
+    (757, {550: (0, MATRIARCA)}),
 ]
 
 
@@ -659,6 +672,12 @@ def map_dat(salida):
 
 
 def main():
+    if '--retoques' in sys.argv:
+        # Sólo los escalones: no vuelve a armar los dungeons ni toca NPCs.dat.
+        for n, m in (retocar(*r) for r in RETOQUES):
+            csmio.escribir(m, os.path.join(EDITADOS, 'Maps', f'mapa{n}.csm'))
+            print(n, csmio.nombre(m), len(m.npcs), 'criaturas')
+        return
     salida = sys.argv[sys.argv.index('--salida') + 1] if '--salida' in sys.argv else EDITADOS
     for d in ('Maps', 'Dat'):
         os.makedirs(os.path.join(salida, d), exist_ok=True)

@@ -371,14 +371,10 @@ impl App {
             self.dibujar_chat(CHAT);
         } else {
             // `lblTxtDefault`, `lblTxtCombat`, `lblTxtGlobal`: la elegida en negrita. "Todo"
-            // no está en el cliente viejo (P-90): el chat y el combate a la vez.
-            let tabs = [
-                (16.0, "Todo", None),
-                (52.0, "Chat", Some(Canal::Chat)),
-                (86.0, "Combate", Some(Canal::Combate)),
-                (142.0, "Global", Some(Canal::Global)),
-            ];
-            for (x, t, c) in tabs {
+            // no está en el cliente viejo (P-90): el chat y el combate a la vez. Tampoco las de
+            // clan, grupo y facción (C-239).
+            const X: [f32; 7] = [16.0, 52.0, 86.0, 142.0, 188.0, 222.0, 264.0];
+            for (x, (c, t)) in X.into_iter().zip(crate::mensajes::SOLAPAS) {
                 let sel = filtro == c;
                 let w = self.ui.ancho_texto_ex(t, 11.0, sel);
                 let trazo = self.trazo_hud();
@@ -395,6 +391,7 @@ impl App {
                     self.elegir_solapa_consola(c);
                 }
             }
+            self.selector_de_canal(r(438.0, 117.0, 74.0, 15.0), false);
             if self.ui.click
                 && CHAT.contiene(self.ui.mouse)
                 && !self.ui.click_usado

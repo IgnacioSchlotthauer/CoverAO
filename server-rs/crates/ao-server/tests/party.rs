@@ -64,7 +64,7 @@ fn crear_aceptar_repartir_y_disolver() {
     assert_eq!(w.cant_miembros(1).unwrap(), 2);
 
     // Mismo nivel: la experiencia se reparte por mitades (clsParty.cls:130).
-    w.obtener_exito(1, 1000, 1, 50, 50).unwrap();
+    w.obtener_exito(1, 1000, 1, 50, 50, None).unwrap();
     let p = w.parties[pi as usize].as_ref().unwrap();
     assert_eq!(p.exp_total, 1000);
     assert!((p.members[0].experiencia - 500.0).abs() < 1e-3);
@@ -80,6 +80,46 @@ fn crear_aceptar_repartir_y_disolver() {
     w.salir_de_party(1).unwrap();
     assert_eq!(w.users[1].party_index, 0);
     assert!(w.parties[pi as usize].is_none());
+}
+
+/// D-532: con `Niveles.dat` un grupo de 2 reparte algo menos, y una criatura muy por encima da menos
+/// al que no tiene el nivel; los jefes (`None`) dan todo.
+#[test]
+fn el_grupo_y_el_desnivel_achican_la_experiencia() {
+    let mut w = mundo();
+    let mut n = ao_data::niveles::load_niveles(&ao_data::DataPaths::new(
+        PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../datos-editados"),
+        std::env::temp_dir(),
+    ))
+    .expect("datos-editados/Dat/Niveles.dat");
+    (n.desnivel_libre, n.desnivel_por_nivel, n.desnivel_minimo) = (10.0, 0.04, 0.4);
+    n.grupo = [0.8, 0.92, 1.0, 1.0];
+    w.data.niveles = Some(n);
+    user(&mut w, 1, "Lider", 50);
+    user(&mut w, 2, "Seguidor", 51);
+    w.crear_party(1).unwrap();
+    w.users[2].flags.target_user = 1;
+    w.solicitar_ingreso_a_party(2).unwrap();
+    w.handle_party_accept_member(1, "Seguidor").unwrap();
+    let pi = w.users[1].party_index as usize;
+    let da = |w: &mut World, criatura| {
+        let antes = w.parties[pi].as_ref().unwrap().members.map(|m| m.experiencia);
+        w.obtener_exito(1, 1000, 1, 50, 50, criatura).unwrap();
+        let m = w.parties[pi].as_ref().unwrap().members.map(|m| m.experiencia);
+        ((m[0] - antes[0]).round(), (m[1] - antes[1]).round())
+    };
+    assert_eq!(da(&mut w, None), (500.0, 500.0));
+    assert_eq!(da(&mut w, Some(12.0)), (400.0, 400.0));
+    // Nivel 10 contra una de 25: 5 de más, 20 % menos.
+    assert_eq!(da(&mut w, Some(25.0)), (320.0, 320.0));
+    // El otro se fue: el que queda cobra su parte entera (la del ausente se pierde, clsParty.cls:130).
+    w.users[2].pos.map = 2;
+    assert_eq!(da(&mut w, Some(12.0)), (500.0, 0.0));
+    // Solo, sin grupo.
+    assert_eq!(w.exp_por_desnivel(1, Some(20.0), 1000).unwrap(), 1000);
+    assert_eq!(w.exp_por_desnivel(1, Some(25.0), 1000).unwrap(), 800);
+    assert_eq!(w.exp_por_desnivel(1, Some(60.0), 1000).unwrap(), 400);
+    assert_eq!(w.exp_por_desnivel(1, None, 1000).unwrap(), 1000);
 }
 
 /// D-112: el cliente nuevo (saludo versión ≥ 2) recibe dónde están sus compañeros de party,

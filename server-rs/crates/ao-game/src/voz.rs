@@ -6,7 +6,7 @@
 
 use crate::sociales::{ahora_unix, escribir_mutes, leer_mutes};
 use crate::world::World;
-use ao_protocol::voz::Alcances;
+use ao_protocol::voz::{modo, Alcances};
 use ao_protocol::PaqueteExtra;
 use std::collections::HashMap;
 
@@ -38,6 +38,10 @@ pub struct Persona {
     pub equipo: Option<(u32, usize)>,
     /// Claves de los que no quiere oír.
     pub callados: Vec<u64>,
+    /// D-534: para los canales. 0 = no tiene.
+    pub clan: i16,
+    pub grupo: i16,
+    pub nombre: String,
 }
 
 impl Persona {
@@ -47,6 +51,20 @@ impl Persona {
             && self.mapa == quien.mapa
             // Los muertos sólo se oyen entre ellos.
             && (!quien.muerto || self.muerto)
+            && (self.equipo == quien.equipo || self.equipo.is_none() || quien.equipo.is_none())
+            && !self.callados.contains(&quien.token)
+    }
+
+    /// D-534: ¿le llega lo que `quien` dice por el canal `modo` (su clan o su grupo)? Como con el
+    /// chat escrito de esos canales, no importan la distancia ni si alguno está muerto.
+    pub fn comparte_canal(&self, quien: &Persona, modo: u8) -> bool {
+        let igual = match modo {
+            modo::CLAN => self.clan > 0 && self.clan == quien.clan,
+            modo::GRUPO => self.grupo > 0 && self.grupo == quien.grupo,
+            _ => false,
+        };
+        igual
+            && self.token != quien.token
             && (self.equipo == quien.equipo || self.equipo.is_none() || quien.equipo.is_none())
             && !self.callados.contains(&quien.token)
     }
@@ -109,6 +127,9 @@ impl World {
                             .map(|o| o.voz_token)
                             .collect()
                     },
+                    clan: u.guild_index,
+                    grupo: u.party_index,
+                    nombre: u.name.clone(),
                 }
             })
             .collect()

@@ -593,7 +593,9 @@ impl App {
                             .trim_start_matches(['-', '+'])
                             .chars()
                             .all(|c| c.is_ascii_digit());
-                    if !es_dano && !self.mundo.personajes[&char_index].nombre.is_empty() {
+                    // Lo del clan (`< texto >` en amarillo, modGuilds) ya llega a la consola por su canal.
+                    let es_clan = (red, green, blue) == (255, 255, 0) && chat.starts_with("< ") && chat.ends_with(" >");
+                    if !es_dano && !es_clan && !self.mundo.personajes[&char_index].nombre.is_empty() {
                         // `COLOR_PALABRAS_MAGICAS` del servidor: ya se ven arriba de la cabeza.
                         let tipo = if (red, green, blue) == (128, 128, 0) {
                             crate::mensajes::Tipo::PalabrasMagicas
@@ -620,19 +622,15 @@ impl App {
                         self.consola_fuente(chat.clone(), font_index, Canal::Combate);
                     }
                 }
-                let canal = match console {
-                    2 => Canal::Combate,
-                    3 => Canal::Global,
-                    _ => Canal::Chat,
-                };
+                let canal = crate::mensajes::canal(console, font_index, &chat);
                 match texto_con_color(&chat) {
                     Some((t, c, b, i)) => self.consola(t, c, b, i, canal),
                     None => self.consola_fuente(chat, font_index, canal),
                 }
             }
             S::GuildChat { chat } => match texto_con_color(&chat) {
-                Some((t, c, b, i)) => self.consola(t, c, b, i, Canal::Chat),
-                None => self.consola_fuente(chat, 10, Canal::Chat),
+                Some((t, c, b, i)) => self.consola(t, c, b, i, Canal::Clan),
+                None => self.consola_fuente(chat, 10, Canal::Clan),
             },
             S::ShowMessageBox { message } => self.mensaje(message),
             S::UserIndexInServer { .. } => {}

@@ -844,15 +844,18 @@ impl App {
             });
             return;
         }
-        if self.cfg.consola.filtro() == Some(Canal::Global) {
-            // C-041: con la pestaña "Global" elegida, lo que se escribe va al chat global.
-            self.comando_extra(format!("GLOBAL {raw}"));
-            return;
+        // C-239: sin prefijo va al canal elegido en el selector.
+        use crate::mensajes::Destino;
+        let chat = raw.to_string();
+        match self.cfg.consola.escribir {
+            Destino::Normal => self.enviar(C::Talk { chat, talk_mode: 1 }),
+            Destino::Gritar if muerto => self.aviso_muerto(),
+            Destino::Gritar => self.enviar(C::Talk { chat, talk_mode: 2 }),
+            Destino::Global => self.comando_extra(format!("GLOBAL {raw}")),
+            Destino::Faccion => self.comando_extra(format!("FMSG {raw}")),
+            Destino::Clan => self.enviar(C::GuildMessage { chat }),
+            Destino::Grupo => self.enviar(C::PartyMessage { chat }),
         }
-        self.enviar(C::Talk {
-            chat: raw.to_string(),
-            talk_mode: 1,
-        });
     }
 
     pub fn ping(&mut self, manual: bool) {

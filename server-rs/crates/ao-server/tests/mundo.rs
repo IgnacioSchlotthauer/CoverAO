@@ -657,7 +657,7 @@ fn drop_global() {
     let gemas = vec![406, 408, 410, 409];
     assert_eq!(
         w.data.drop_global.as_ref().unwrap().drops,
-        [Drop { una_cada: 1_900_000, objetos: gemas.clone() }, Drop { una_cada: 10_000, objetos: vec![1081] }]
+        [Drop { una_cada: 1_300_000, objetos: gemas.clone() }, Drop { una_cada: 10_000, objetos: vec![1081] }]
     );
     w.users[1].flags.user_logged = true;
     w.users[1].name = "Cazador".into();

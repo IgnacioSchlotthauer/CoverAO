@@ -18,6 +18,8 @@ use std::net::SocketAddr;
 pub struct CfgVoz {
     /// Escuchar a los que están cerca.
     pub escuchar: bool,
+    /// Escuchar al clan y al grupo por sus canales (C-240).
+    pub canales: bool,
     /// Volumen de las voces, 0 a 100 (70 es sin cambios).
     pub volumen: u8,
     /// Volumen del micrófono, 0 a 100 (50 es sin cambios).
@@ -35,6 +37,7 @@ impl Default for CfgVoz {
     fn default() -> Self {
         Self {
             escuchar: true,
+            canales: true,
             volumen: 70,
             microfono: 50,
             quitar_ruido: true,
@@ -49,6 +52,7 @@ impl CfgVoz {
     fn ajustes(&self) -> Ajustes {
         Ajustes {
             escuchar: self.escuchar,
+            canales: self.canales,
             volumen: f32::from(self.volumen.min(100)) / 70.0,
             ganancia: f32::from(self.microfono.min(100)) / 50.0,
             quitar_ruido: self.quitar_ruido,
@@ -113,11 +117,13 @@ pub struct VVoz {
 const MAX_HABLAR: f64 = 60.0;
 const RECIENTES: usize = 30;
 
-/// Color de cada modo: susurrar, hablar, gritar.
+/// Color de cada modo. Los del clan y el grupo, como su chat escrito.
 pub fn color_modo(m: u8) -> Color {
     match m {
         modo::SUSURRAR => Color::from_rgba(150, 200, 235, 255),
         modo::GRITAR => Color::from_rgba(255, 140, 70, 255),
+        modo::CLAN => crate::mensajes::Destino::Clan.color(),
+        modo::GRUPO => crate::mensajes::Destino::Grupo.color(),
         _ => Color::from_rgba(255, 226, 130, 255),
     }
 }
@@ -252,11 +258,19 @@ impl App {
         self.mundo.hablan.extend(self.voz.estado.hablan.iter().map(|h| (h.char_index, h.modo)));
     }
 
-    /// ¿Está apretada la tecla de hablar, y con cuál de los tres modos?
+    /// ¿Está apretada una tecla de hablar, y con cuál de los modos?
     fn modo_de_voz(&self, teclado: bool) -> Option<u8> {
         self.voz.sesion?;
         // Con otra ventana de Windows adelante no: miniquad no se entera de que se soltó la tecla.
-        if !teclado || !self.abajo(&self.cfg.teclas.voz) || !crate::pantalla::ventana_activa() {
+        if !teclado || !crate::pantalla::ventana_activa() {
+            return None;
+        }
+        let t = &self.cfg.teclas;
+        if self.abajo(&t.voz_clan) {
+            return Some(modo::CLAN);
+        } else if self.abajo(&t.voz_grupo) {
+            return Some(modo::GRUPO);
+        } else if !self.abajo(&t.voz) {
             return None;
         }
         Some(if is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift) {
@@ -279,10 +293,16 @@ impl App {
         // Los que hablan y los que ya tienen un volumen puesto: el número de personaje pasa a otro
         // cuando el dueño se va, y no puede heredar el volumen (ni quedar silenciado).
         let hablan: Vec<i16> = self.voz.estado.hablan.iter().map(|h| h.char_index).collect();
+        // Por un canal viene el nombre: puede estar en otro mapa.
+        let canal: HashMap<i16, String> = (self.voz.estado.hablan.iter())
+            .filter(|h| !h.nombre.is_empty())
+            .map(|h| (h.char_index, h.nombre.to_string()))
+            .collect();
         let mut mirar = hablan.clone();
         mirar.extend(self.voz.volumenes.keys().filter(|c| !hablan.contains(c)));
         for ci in mirar {
-            let nombre = self.nombre_pj(ci);
+            let del_canal = canal.get(&ci);
+            let nombre = del_canal.cloned().unwrap_or_else(|| self.nombre_pj(ci));
             let quiere = if nombre.is_empty() { 100 } else { self.cfg.voz.de(&nombre) };
             let v = &mut self.voz;
             if v.volumenes.get(&ci).copied().unwrap_or(100) != quiere {
@@ -296,7 +316,7 @@ impl App {
                 }
             }
             // La lista no dice quién es un invisible.
-            let visible = self.mundo.personajes.get(&ci).is_some_and(|p| !p.invisible);
+            let visible = del_canal.is_some() || self.mundo.personajes.get(&ci).is_some_and(|p| !p.invisible);
             if visible && !nombre.is_empty() && hablan.contains(&ci) {
                 v.recientes.retain(|x| x.nombre != nombre);
                 v.recientes.insert(0, Reciente { nombre, visto: ahora });
@@ -320,8 +340,17 @@ impl App {
         let mut y = vista.y + vista.h - 20.0;
         let x = vista.x + 8.0;
         if let Some(m) = v.tecla.or(v.estado.hablo) {
-            let (t, c) = if v.estado.conectado {
-                let como = ["Susurrando", "Hablando", "Gritando"][m.min(2) as usize];
+            let nadie = match m {
+                modo::CLAN if !self.mundo.personajes.get(&self.mundo.user_char).is_some_and(|p| p.nombre.contains('<')) => {
+                    Some("No tenés clan: nadie te oye")
+                }
+                modo::GRUPO if self.mundo.party.is_empty() => Some("No estás en ningún grupo: nadie te oye"),
+                _ => None,
+            };
+            let (t, c) = if let Some(t) = nadie {
+                (t.to_string(), Color::from_rgba(255, 120, 100, 255))
+            } else if v.estado.conectado {
+                let como = ["Susurrando", "Hablando", "Gritando", "Hablando al clan", "Hablando al grupo"][m.min(4) as usize];
                 (como.to_string(), color_modo(m))
             } else if get_time() < s.desde + 5.0 {
                 ("Conectando la voz...".to_string(), ui::C_GRIS)
@@ -339,6 +368,9 @@ impl App {
         for h in v.estado.hablan.iter().take(6) {
             let p = self.mundo.personajes.get(&h.char_index);
             let nombre = match p {
+                _ if !h.nombre.is_empty() => {
+                    format!("{} ({})", h.nombre, if h.modo == modo::CLAN { "clan" } else { "grupo" })
+                }
                 Some(p) if !p.invisible => self.nombre_pj(h.char_index),
                 _ => String::new(),
             };
@@ -398,7 +430,7 @@ impl App {
         }
         v.desde = v.desde.min(filas.len().saturating_sub(entran));
         if filas.is_empty() {
-            let t = "Todavía no habló nadie cerca tuyo. Cuando alguien hable, acá podés bajarle el volumen o silenciarlo.";
+            let t = "Todavía no habló nadie. Cuando alguien hable, acá podés bajarle el volumen o silenciarlo.";
             for (k, l) in self.ui.envolver(t, w - 20.0, 13.0).iter().enumerate() {
                 self.cm_texto(l, r(x, f.y + 20.0 + k as f32 * 18.0, w, 18.0), ui::C_GRIS, Alin::Centro);
             }
@@ -424,9 +456,10 @@ impl App {
             }
         }
         let k = self.cfg.teclas.voz.clone();
+        let (kc, kg) = (self.cfg.teclas.voz_clan.clone(), self.cfg.teclas.voz_grupo.clone());
         let [s, h, g] = self.voz.sesion.map_or(ao_protocol::voz::ALCANCES, |s| s.alcances);
         self.cm_texto(
-            &format!("{k}: hablar ({h} pasos)    Shift+{k}: gritar ({g})    Alt+{k}: susurrar ({s})"),
+            &format!("{k}: hablar ({h} pasos)   Shift+{k}: gritar ({g})   Alt+{k}: susurrar ({s})   {kc}: clan   {kg}: grupo"),
             r(x, a.y + a.h - 36.0, w, 20.0),
             ui::C_GRIS,
             Alin::Centro,
@@ -496,8 +529,9 @@ impl App {
 
         let f = r(c.x, c.y, c.w, 100.0);
         self.ui.marco(f, "Escuchar");
-        self.ui.casilla(f.x + 12.0, f.y + 18.0, "Escuchar a los que hablan cerca", &mut v.escuchar);
-        fila(self, f.y + 42.0, "Volumen de las voces", &mut v.volumen, v.escuchar);
+        self.ui.casilla(f.x + 12.0, f.y + 18.0, "A los que hablan cerca", &mut v.escuchar);
+        self.ui.casilla(f.x + 12.0 + f.w / 2.0, f.y + 18.0, "A mi clan y a mi grupo", &mut v.canales);
+        fila(self, f.y + 42.0, "Volumen de las voces", &mut v.volumen, v.escuchar || v.canales);
         aparato(self, f.y + 68.0, "Parlantes", &e.parlantes, &mut v.salida);
 
         let f = r(c.x, c.y + 106.0, c.w, 170.0);
@@ -506,7 +540,8 @@ impl App {
         let t = if k.is_empty() {
             "Elegí la tecla para hablar en la solapa Teclas.".to_string()
         } else {
-            format!("Mantené {k} para hablar, Shift+{k} para gritar y Alt+{k} para susurrar.")
+            let (c, g) = (&o.cfg.teclas.voz_clan, &o.cfg.teclas.voz_grupo);
+            format!("Mantené {k}: hablar. Shift+{k}: gritar. Alt+{k}: susurrar. {c}: al clan. {g}: al grupo.")
         };
         self.ui.texto(&t, f.x + 14.0, f.y + 20.0, 12.0, ui::C_TEXTO);
         fila(self, f.y + 42.0, "Volumen del micrófono", &mut v.microfono, true);
@@ -607,7 +642,8 @@ mod tests {
         assert_eq!(d.voz.personas.len(), 2);
         // Un archivo de antes de la voz: escuchar prendido, y la tecla V.
         let d: crate::config::Config = toml::from_str("version = 3\n[teclas]\nusar = \"U\"\n").unwrap();
-        assert!(d.voz.escuchar && d.teclas.voz == "V");
+        assert!(d.voz.escuchar && d.voz.canales && d.teclas.voz == "V");
+        assert_eq!((d.teclas.voz_clan.as_str(), d.teclas.voz_grupo.as_str()), ("B", "G"));
         let a = d.voz.ajustes();
         assert_eq!((a.volumen, a.ganancia), (1.0, 1.0));
     }

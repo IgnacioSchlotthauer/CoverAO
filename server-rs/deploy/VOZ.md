@@ -29,8 +29,12 @@ y `sudo systemctl restart coverao`.
 | V (mantener) | hablar | 8 pasos |
 | Shift + V | gritar | 12 pasos |
 | Alt + V | susurrar | 3 pasos |
+| B (mantener) | hablarle al clan | cualquier mapa |
+| G (mantener) | hablarle al grupo | cualquier mapa |
 
-- La tecla se cambia en Opciones → Teclas. En **Opciones → Voz** se eligen micrófono y parlantes, los
+- Al clan y al grupo sólo los oyen ellos, aunque haya gente al lado, y no descubre al que está oculto. Quien
+  no los quiera oír los apaga en Opciones → Voz → *A mi clan y a mi grupo*.
+- Las teclas se cambian en Opciones → Teclas. En **Opciones → Voz** se eligen micrófono y parlantes, los
   volúmenes, y está "Probar el micrófono" para escucharse a uno mismo.
 - `/VOZ` abre la lista de los que hablaron cerca, para bajarle el volumen o silenciar a cada uno.
 - El que habla lleva un parlante sobre la cabeza.

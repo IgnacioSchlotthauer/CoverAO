@@ -1,12 +1,14 @@
 //! Un jugador de mentira que habla por el chat de voz, para probar el cliente con alguien al lado:
 //!
-//!     cargo run --example voz_bot -- 127.0.0.1:7666 cuenta clave Personaje voz.raw [segundos]
+//!     cargo run --example voz_bot -- 127.0.0.1:7666 cuenta clave Personaje voz.raw [segundos [modo [texto...]]]
 //!
 //! `voz.raw`: 16 bits, mono, 48 kHz, sin cabecera; se repite. Crea la cuenta y el personaje si no
-//! existen. Habla 4 segundos y calla 2, y muestra a quiénes oye.
+//! existen. Habla 4 segundos y calla 2, y muestra a quiénes oye. `modo`: 0 susurrar, 1 hablar (si no se
+//! dice), 2 gritar, 3 al clan, 4 al grupo. Cada `texto` se escribe una vez, uno cada 4 segundos: por
+//! el canal del clan (`c:hola`), del grupo (`g:`) o de la facción (`f:`).
 
 use ao_protocol::voz::modo;
-use ao_protocol::{decode_server, ByteQueue, ClientPacket, DecodedServer, PaqueteExtra, ServerPacket};
+use ao_protocol::{decode_server, ByteQueue, ClientPacket, DecodedServer, PaqueteExtra, PaqueteExtraCliente, ServerPacket};
 use ao_voz::dispositivo::simulado::Simulado;
 use ao_voz::{Motor, Orden};
 use std::io::{Read, Write};
@@ -49,11 +51,14 @@ fn leer(s: &mut TcpStream, b: &mut Vec<u8>, t: Duration, mut f: impl FnMut(Decod
 fn main() {
     let a: Vec<String> = std::env::args().skip(1).collect();
     let [dir, cuenta, clave, nombre, archivo, resto @ ..] = &a[..] else {
-        eprintln!("uso: voz_bot IP:PUERTO CUENTA CLAVE PERSONAJE voz.raw [segundos]");
+        eprintln!("uso: voz_bot IP:PUERTO CUENTA CLAVE PERSONAJE voz.raw [segundos [modo [texto...]]]");
         std::process::exit(2);
     };
     let dir: SocketAddr = dir.parse().expect("dirección IP:PUERTO");
     let segundos: u64 = resto.first().and_then(|s| s.parse().ok()).unwrap_or(60);
+    let modo: u8 = resto.get(1).and_then(|s| s.parse().ok()).unwrap_or(modo::HABLAR);
+    let mut textos = resto.iter().skip(2);
+    let mut sigue = 4.0;
     let pcm = std::fs::read(archivo).expect("archivo de voz");
     let mic: Vec<f32> =
         pcm.chunks_exact(2).map(|c| f32::from(i16::from_le_bytes([c[0], c[1]])) / 32_768.0).collect();
@@ -133,7 +138,18 @@ fn main() {
         let toca = t0.elapsed().as_secs() % 6 < 4;
         if toca != hablo {
             hablo = toca;
-            m.mandar(Orden::Hablar(toca.then_some(modo::HABLAR)));
+            m.mandar(Orden::Hablar(toca.then_some(modo)));
+        }
+        if t0.elapsed().as_secs_f32() > sigue {
+            sigue += 4.0;
+            if let Some((canal, t)) = textos.next().and_then(|t| t.split_once(':')) {
+                let b = match canal {
+                    "c" => bytes(&ClientPacket::GuildMessage { chat: t.into() }),
+                    "g" => bytes(&ClientPacket::PartyMessage { chat: t.into() }),
+                    _ => PaqueteExtraCliente::Comando { texto: format!("FMSG {t}") }.bytes(),
+                };
+                s.write_all(&b).expect("texto");
+            }
         }
         let e = m.estado();
         let v = format!("conectado {} oye {:?} {}", e.conectado, e.hablan, e.error_microfono);

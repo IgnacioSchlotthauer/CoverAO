@@ -952,8 +952,70 @@ impl App {
     pub fn elegir_solapa_consola(&mut self, f: Option<Canal>) {
         self.consola_scroll = 0;
         if self.cfg.consola.filtro() != f {
-            self.cfg.consola.solapa = crate::mensajes::Consola::nombre_solapa(f).into();
+            self.cfg.consola.elegir_solapa(f);
             self.guardar_config();
+        }
+    }
+
+    /// C-239: el canal donde se escribe. Un clic abre la lista (para arriba o para abajo).
+    pub fn selector_de_canal(&mut self, a: R, para_arriba: bool) {
+        use crate::mensajes::Destino;
+        let d = self.cfg.consola.escribir;
+        let mut elegido = None;
+        let fondo = |app: &mut App, b: R, encima: bool| {
+            app.ui.rect(b, if encima { Color::new(0.30, 0.25, 0.14, 0.98) } else { Color::new(0.08, 0.07, 0.05, 0.96) });
+        };
+        let encima = a.contiene(self.ui.mouse);
+        fondo(self, a, encima);
+        self.ui.borde(a, d.color());
+        self.ui.texto_caja(d.nombre(), r(a.x + 5.0, a.y, a.w - 16.0, a.h), ui::Alin::Izq, 11.0, d.color(), true, ui::Trazo::Sombra);
+        // La flechita, dibujada: la letra del juego no la tiene.
+        let (cx, cy) = (a.x + a.w - 8.0, a.y + a.h / 2.0);
+        let s = if para_arriba { -1.0 } else { 1.0 };
+        for (k, w) in [7.0, 5.0, 3.0, 1.0].into_iter().enumerate() {
+            self.ui.rect(r(cx - w / 2.0, cy - 0.5 + (k as f32 - 1.5) * s, w, 1.0), d.color());
+        }
+        if encima && !self.v.menu_destino {
+            self.ui.ayuda = Some(format!("Dónde escribís: {}. {} Tab pasa al siguiente.", d.nombre(), d.ayuda()));
+        }
+        if self.boton_fondo(a) {
+            self.v.menu_destino = !self.v.menu_destino;
+        }
+        if self.v.menu_destino {
+            const ALTO: f32 = 17.0;
+            let alto = ALTO * Destino::TODOS.len() as f32 + 2.0;
+            let l = r(a.x, if para_arriba { a.y - alto - 1.0 } else { a.y + a.h + 1.0 }, a.w.max(74.0), alto);
+            self.zonas.push(l);
+            self.ui.rect(l, Color::new(0.08, 0.07, 0.05, 0.98));
+            for (i, x) in Destino::TODOS.into_iter().enumerate() {
+                let f = r(l.x + 1.0, l.y + 1.0 + i as f32 * ALTO, l.w - 2.0, ALTO);
+                if f.contiene(self.ui.mouse) || x == d {
+                    fondo(self, f, true);
+                }
+                self.ui.texto_caja(x.nombre(), r(f.x + 5.0, f.y, f.w - 6.0, f.h), ui::Alin::Izq, 11.0, x.color(), x == d, ui::Trazo::Sombra);
+                if f.contiene(self.ui.mouse) {
+                    self.ui.ayuda = Some(x.ayuda().into());
+                }
+                if self.boton_fondo(f) {
+                    elegido = Some(x);
+                }
+            }
+            self.ui.borde(l, Color::from_rgba(150, 120, 60, 255));
+            if self.ui.click && !self.ui.click_usado {
+                self.v.menu_destino = false;
+            }
+        }
+        if self.escribiendo && self.ui.tab {
+            self.ui.tab = false;
+            let atras = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
+            elegido = Some(d.otro(atras));
+        }
+        if let Some(x) = elegido {
+            self.v.menu_destino = false;
+            if x != d {
+                self.cfg.consola.escribir = x;
+                self.guardar_config();
+            }
         }
     }
 
@@ -1025,6 +1087,9 @@ impl App {
                 let t = match filtro {
                     Some(Canal::Combate) => "Acá aparecen los golpes, hechizos y daños.",
                     Some(Canal::Global) => "Acá aparece el chat global. Con esta solapa elegida, lo que escribís va al global.",
+                    Some(Canal::Clan) => "Acá aparece el chat de tu clan. Con esta solapa elegida, lo que escribís lo lee tu clan.",
+                    Some(Canal::Grupo) => "Acá aparece el chat de tu grupo. Con esta solapa elegida, lo que escribís lo lee tu grupo.",
+                    Some(Canal::Faccion) => "Acá aparece el chat de tu ejército. Con esta solapa elegida, lo que escribís lo leen los alistados.",
                     _ => "",
                 };
                 self.ui.texto_ex(
@@ -1063,6 +1128,11 @@ impl App {
         if self.escribiendo && self.ui.foco.is_some_and(|f| f != ui::id("chat")) {
             // Se hizo click en otro campo (por ejemplo, una cantidad): el chat suelta el teclado.
             self.escribiendo = false;
+        }
+        // El selector va pegado a la izquierda de donde se escribe.
+        let (sel, a) = (r(a.x, a.y, 66.0, a.h), r(a.x + 67.0, a.y, a.w - 67.0, a.h));
+        if self.escribiendo || !clasica {
+            self.selector_de_canal(sel, !clasica);
         }
         if self.escribiendo {
             let mut t = std::mem::take(&mut self.texto_chat);
@@ -1122,7 +1192,7 @@ impl App {
             self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.5));
             self.ui.borde(a, ui::C_BORDE_OSCURO);
             self.ui.texto(
-                "Apretá Enter para hablar.  -grito  ;susurro global  \\nick privado  /comando",
+                "Apretá Enter para hablar.   \\nick mensaje: privado   /comando",
                 a.x + 6.0,
                 a.y + 5.0,
                 12.0,
@@ -1201,14 +1271,8 @@ impl App {
             x += 84.0;
         }
         // Filtro de consola.
-        let filtros = [
-            (None, "Todo"),
-            (Some(Canal::Chat), "Chat"),
-            (Some(Canal::Combate), "Combate"),
-            (Some(Canal::Global), "Global"),
-        ];
-        let mut fx = CONSOLA.x + CONSOLA.w - 4.0 * 52.0 - 2.0;
-        for (f, t) in filtros {
+        let mut fx = CONSOLA.x + CONSOLA.w - 7.0 * 52.0 - 2.0;
+        for (f, t) in crate::mensajes::SOLAPAS {
             let a = r(fx, CONSOLA.y + 2.0, 50.0, 14.0);
             let sel = self.cfg.consola.filtro() == f;
             self.ui.rect(

@@ -338,7 +338,7 @@ impl World {
             return;
         }
         let Some((nombre_ej, fuente, es_del)) = self.ejercito(ui) else {
-            self.info(ui, "No pertenecés a ningún ejército.");
+            self.info(ui, "El chat de facción es para los alistados en la Armada Real, la Legión Oscura o la Milicia, y vos no estás en ninguna.");
             return;
         };
         let Some(t) = self.puede_chatear(ui, texto, INTERVALO_FMSG_MS, false) else { return };

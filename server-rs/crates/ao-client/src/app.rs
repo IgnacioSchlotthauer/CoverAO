@@ -172,6 +172,10 @@ pub enum Canal {
     Chat,
     Combate,
     Global,
+    /// C-239: además de en su solapa, se ven en Chat.
+    Clan,
+    Grupo,
+    Faccion,
 }
 
 #[derive(Clone, Debug)]
@@ -195,7 +199,8 @@ pub struct Linea {
 impl Linea {
     /// ¿Se ve con la pestaña `f` elegida?
     pub fn se_ve_en(&self, f: Canal) -> bool {
-        self.canal == f || (self.tambien_chat && f == Canal::Chat)
+        self.canal == f
+            || (f == Canal::Chat && (self.tambien_chat || matches!(self.canal, Canal::Clan | Canal::Grupo | Canal::Faccion)))
     }
 }
 
@@ -522,6 +527,8 @@ pub struct Ventanas {
     pub macro_editar: Option<VMacro>,
     /// Menú del ícono al lado de las pestañas del chat (`Shermie`).
     pub menu_chat: bool,
+    /// Lista del selector de canal del chat abierta (C-239).
+    pub menu_destino: bool,
     pub party: bool,
     pub cantidad: Option<(Cantidad, String)>,
     pub peticion: Option<String>,

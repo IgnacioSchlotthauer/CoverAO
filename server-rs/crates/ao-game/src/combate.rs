@@ -782,7 +782,7 @@ impl World {
             if expa > 0 {
                 if self.users[ui as usize].party_index > 0 {
                     let p = self.users[ui as usize].pos;
-                    self.obtener_exito(ui, expa, p.map, p.x, p.y)?;
+                    self.obtener_exito(ui, expa, p.map, p.x, p.y, None)?;
                 } else {
                     let tope_exp = self.max_exp();
                     let st = &mut self.users[ui as usize].stats;
@@ -1528,9 +1528,11 @@ impl World {
             }
         }
         if expa > 0 {
+            let criatura = self.nivel_que_cuenta(&self.npcs[ni as usize]);
             if self.users[ui as usize].party_index > 0 {
-                self.obtener_exito(ui, expa, pos.map, pos.x, pos.y)?;
+                self.obtener_exito(ui, expa, pos.map, pos.x, pos.y, criatura)?;
             } else {
+                let expa = self.exp_por_desnivel(ui, criatura, expa)?;
                 let tope_exp = self.max_exp();
                 let st = &mut self.users[ui as usize].stats;
                 st.exp += expa as f64;
