@@ -55,7 +55,11 @@ impl World {
     /// (empezó, se renovó, pasó de inmovilizar a paralizar o se terminó), se la manda al
     /// área de la criatura.
     pub fn avisar_estado_npc(&mut self, ni: i16) {
-        if !self.opts.timers_paralisis || ni <= 0 || ni as usize >= self.npcs.len() {
+        if ni <= 0 || ni as usize >= self.npcs.len() {
+            return;
+        }
+        self.acortar_paralisis(ni); // D-537
+        if !self.opts.timers_paralisis {
             return;
         }
         let n = &self.npcs[ni as usize];

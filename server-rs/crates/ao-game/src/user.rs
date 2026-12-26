@@ -383,6 +383,8 @@ pub struct UserCounters {
     pub veneno: i16,
     pub paralisis: i16,
     pub ceguera: i16,
+    /// D-536: segundos que le quedan de veneno fuerte (`zonas.rs`).
+    pub veneno_fuerte: i16,
     pub estupidez: i16,
     pub invisibilidad: i16,
     pub tiempo_oculto: i16,

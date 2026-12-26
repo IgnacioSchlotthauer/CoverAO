@@ -492,6 +492,12 @@ pub struct GameOptions {
     /// D-535 (P-155/P-156, pedido del dueño): jefes que llaman criaturas en la pelea, según
     /// `InvocaNpc=` de `NPCs.dat` (`invocadores.rs`). Necesita `jefes_para_grupos`.
     pub jefes_que_invocan: bool,
+    /// D-536 (P-153, pedido del dueño): ataques de los jefes que se marcan en el piso, según
+    /// `ZonaTipo=` de `NPCs.dat` (`zonas.rs`). Necesita `jefes_para_grupos`.
+    pub jefes_ataques_zona: bool,
+    /// D-537 (P-150 a P-152, pedido del dueño): criaturas comunes que guardan distancia, llaman a
+    /// las suyas, escapan, se curan entre ellas o se sueltan de la parálisis (`astutas.rs`).
+    pub criaturas_astutas: bool,
     /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
     /// siguiente personaje que usa el mismo slot (`NudiEqpSlot` no se guardaba ni se limpiaba).
     pub nudillos_guardados: bool,
@@ -686,6 +692,8 @@ impl Default for GameOptions {
             pelea_niveles_bajos: false,
             jefes_para_grupos: false,
             jefes_que_invocan: false,
+            jefes_ataques_zona: false,
+            criaturas_astutas: false,
             nudillos_guardados: false,
             avisar_hechizo_sin_mana: false,
             caza_por_clase: false,
@@ -807,6 +815,10 @@ pub struct World {
     pub vinculos: crate::vinculos::EstadoVinculos,
     /// D-281/D-282: guardias por reaparecer e invasión en curso.
     pub invasiones: crate::invasiones::EstadoInvasiones,
+    /// D-536: zonas marcadas por los jefes, el último número usado y el reloj del veneno.
+    pub zonas: Vec<crate::zonas::Zona>,
+    pub(crate) zona_id: i16,
+    pub(crate) veneno_fuerte_tic: i32,
     /// D-523: (matador, víctima, hora) de las muertes que ya dieron experiencia.
     pub muertes_pagas: Vec<(String, String, i64)>,
     /// D-482: `Some` sólo en el proceso del modo Battlemap (`[battle] activo = true`).
@@ -887,6 +899,9 @@ impl World {
             torneos: Default::default(),
             vinculos: Default::default(),
             invasiones: Default::default(),
+            zonas: Vec::new(),
+            zona_id: 0,
+            veneno_fuerte_tic: 0,
             muertes_pagas: Vec::new(),
             battle: None,
         };

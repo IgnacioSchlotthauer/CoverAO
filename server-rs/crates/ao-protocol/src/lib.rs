@@ -126,8 +126,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// (títulos y color del nombre, D-516). 20: entiende `BattleEvento` y `BattleObjetivo` (la bandera
 /// y la colina, D-517). 21: `BattleTorneo` y `BattleInsignia` (D-519 y D-520). 22: `BattleBandos`
 /// (D-521). 23: `BattleClan` (D-522). 24: `ClanMundo`, `ClanBoveda` y `ClanRegistro` (D-530).
-/// 25: `Voz`, el chat de voz por cercanía (D-531).
-pub const VERSION_CLIENTE_NUEVO: u8 = 25;
+/// 25: `Voz`, el chat de voz por cercanía (D-531). 26: `Zona`, los ataques en el piso (D-536).
+pub const VERSION_CLIENTE_NUEVO: u8 = 26;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

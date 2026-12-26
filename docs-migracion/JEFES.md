@@ -10,9 +10,9 @@ reglas del servidor: personajes de nivel 50 con el mejor equipo de tienda y poci
 | Rata Madre (644) | mapa 52, Minas Dorck | 1.500 | 18–28 | 1 de nivel 9 | 1 min | 5.000 | 1.800 |
 | Bruja de Huesos (646) | mapa 850, Bosque Nÿmphaer | 14.000 | 80–105 | 2 o 3 de nivel 20 | 1 min y medio a 3 | 44.000 | 12.000 |
 | Tejedora (648) | mapa 205, Minas Thôrdore | 26.000 | 130–165 | 2 o 3 de nivel 27 | 2 a 4 min | 89.000 | 24.000 |
-| Centurión Maldito (650) | mapa 752, Mazmorra de Orac | 55.000 | 205–245 | 4 o 5 de nivel 36 | 2 min y medio | 290.000 | 56.000 |
-| Heraldo de la Ceniza (652) | mapa 748, Fuerte Krip-Bhûrz | 110.000 | 260–320 | 5 de nivel 49, o 3 muy justos | 3 min | 520.000 | 110.000 |
-| Gran Dragón Verde (570) | mapa 48 | 50.000 | 300–370 | 5 de nivel 40, o 3 de nivel 50 | 2 a 3 min | 330.000 | 66.000 |
+| Centurión Maldito (650) | mapa 752, Mazmorra de Orac | 55.000 | 205–245 | 5 de nivel 36 | 3 min | 290.000 | 56.000 |
+| Heraldo de la Ceniza (652) | mapa 748, Fuerte Krip-Bhûrz | 110.000 | 260–320 | 5 de nivel 49 | 4 min | 520.000 | 110.000 |
+| Gran Dragón Verde (570) | mapa 48 | 50.000 | 300–370 | 5 de nivel 45 (con 40 se gana una de cada tres veces) | 1 min y medio | 330.000 | 66.000 |
 | Conde Varkhul (633) | mapa 855 | 130.000 | 285–345 | 3 de nivel 45: guerrero, clérigo y mago | 5 a 7 min | 530.000 | 110.000 |
 | Coloso de Zafiro (641) | mapa 858 | 140.000 | 290–360 | 3 de nivel 48: guerrero, clérigo y mago | 6 min | 570.000 | 120.000 |
 | Gran Hechicero Garveloth (614) | mapa 833 | 150.000 | 280–340 | 3: guerrero, clérigo y mago | 6 min | 600.000 | 120.000 |
@@ -20,9 +20,9 @@ reglas del servidor: personajes de nivel 50 con el mejor equipo de tienda y poci
 | Señor de la Oscuridad (626) | mapa 746 | 160.000 | 300–380 | 3: guerrero, clérigo y mago | 6 min y medio | 650.000 | 140.000 |
 | Gran Dragón Azul (582) | mapa 201 | 140.000 | 320–400 | 5: guerrero, clérigo y tres de daño | 4 min | 670.000 | 140.000 |
 | Rey Dragón (597) | mapa 826 | 350.000 | 340–420 | 5: guerrero, clérigo y tres de daño | 9 min | 1.500.000 | 310.000 |
-| Gran Dragón Negro (542) | mapa 211 | 380.000 | 330–420 | 8: guerrero, 2 clérigos y cinco de daño | 9 min | 2.400.000 | 500.000 |
-| Dragón Legendario (511) | mapa 760 | 420.000 | 340–420 | 8: guerrero, 2 clérigos y cinco de daño | 8 min | 2.100.000 | 440.000 |
-| Rey Dragón (590) | mapa 250 | 420.000 | 340–420 | 8, y mueren cuatro o cinco | 11 min | 2.900.000 | 610.000 |
+| Gran Dragón Negro (542) | mapa 211 | 380.000 | 330–420 | 8: guerrero, 2 clérigos y cinco de daño | 11 min | 2.400.000 | 500.000 |
+| Dragón Legendario (511) | mapa 760 | 420.000 | 340–420 | 8: guerrero, 2 clérigos y cinco de daño | 11 min | 2.100.000 | 440.000 |
+| Rey Dragón (590) | mapa 250 | 420.000 | 340–420 | 8: guerrero, 2 clérigos y cinco de daño, y mueren uno o dos | 9 min | 2.900.000 | 610.000 |
 
 Experiencia y oro antes de los multiplicadores de `Server.ini` (10 y 3). Nadie le gana solo a
 ninguno, salvo a la Rata Madre, que está hecha para uno.
@@ -65,3 +65,31 @@ editor de datos). Siete jefes las usan, y no todos igual:
 - Las que llaman se pueden paralizar, no dan experiencia, oro ni objetos, y se van con el jefe. Pegarles cuenta
   como pelear con el jefe para repartir el oro. Si se alejan más de 11 casillas vuelven a su lado.
 - Los jefes nuevos, sus números y dónde están: `server-rs/tools/jefes_nuevos.py`.
+
+## Ataques en el piso (`[compat] jefes_ataques_zona`, D-536)
+
+Todos los jefes marcan el piso y un par de segundos después cae algo ahí. El que sale a tiempo no pierde nada. Se cambia por criatura en
+`NPCs.dat` (claves `Zona…`, también en el editor de datos) o en `server-rs/tools/criaturas_astutas.py`.
+
+| Jefe | Qué cae | Dónde | Cada cuánto | Daño (% de vida) |
+|---|---|---|---|---|
+| Rata Madre | veneno | a los pies del que ataca | 14 s | 6 |
+| Bruja de Huesos | ceguera | a los pies del que ataca | 16 s | 8 |
+| Tejedora | veneno, el charco queda 3 s | a los pies del que ataca | 20 s | 8 |
+| Centurión Maldito | temblor | en franja | 20 s | 10 |
+| Gran Dragón Verde | veneno, 2 s | en franja | 22 s | 6 |
+| Heraldo de la Ceniza | fuego, 4 s | a los pies de cada uno | 14 s | 15 |
+| Conde Varkhul | ceguera | a su alrededor | 15 s | 12 |
+| Coloso de Zafiro | temblor | a su alrededor | 17 s | 15 |
+| Garveloth | ceguera | a los pies de cada uno | 26 s | 8 |
+| Draco | fuego, 3 s | en franja | 12 s | 15 |
+| Gran Dragón Azul | ceguera | en franja | 12 s | 14 |
+| Señor de la Oscuridad | ceguera | a los pies del que ataca | 13 s | 14 |
+| Rey Dragón (los dos) | fuego, 2 s | en franja ancha | 20 s | 12 |
+| Gran Dragón Negro | veneno | a los pies de cada uno | 28 s | 8 |
+| Dragón Legendario | fuego | a los pies de cada uno | 28 s | 10 |
+
+- El fuego vuelve a quemar un tercio de ese daño por cada segundo que se siga parado ahí.
+- Con poca vida (entre 20 y 40 %) se enfurecen y lo hacen más seguido (la Rata Madre no).
+- Paralizado o inmovilizado se recibe la mitad.
+- Los grupos mínimos de la primera tabla siguen alcanzando, con las peleas algo más largas.

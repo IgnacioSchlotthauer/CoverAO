@@ -140,12 +140,18 @@ pub const RESPALDO: &[(u16, u8)] = &[
     (513, 142),  // Centurión Maldito (muerte, D-535)
     (514, 142),  // Heraldo de la Ceniza (muerte, D-535)
     (515, 98),   // Un jefe llama criaturas (D-535)
+    (516, 26),   // Charco de veneno (D-536)
+    (517, 217),  // Destello que ciega (D-536)
+    (518, 27),   // Fuego en el piso (D-536)
+    (519, 64),   // Temblor (D-536)
 ];
 
 /// Boleadoras en el aire (D-523).
 pub const BOLEADORAS: i32 = 494;
 /// Un jefe llama a sus criaturas (D-535).
 pub const INVOCADOR: i32 = 515;
+/// Cae un ataque en zona de veneno, ceguera, fuego o temblor (D-536).
+pub const ZONA: [i32; 4] = [516, 517, 518, 519];
 
 /// Sonidos de beber cada poción (D-448): antes todas sonaban con `snd::BEBER` (46), que queda
 /// para las bebidas y de respaldo.

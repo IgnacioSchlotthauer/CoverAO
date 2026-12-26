@@ -227,6 +227,7 @@ impl World {
         } else {
             n.flags.paralizado = 0;
             n.flags.inmovilizado = 0;
+            self.se_solto(ni); // D-537
         }
     }
 
@@ -372,6 +373,10 @@ impl World {
         }
         // D-524: un jefe va contra el que más daño le hizo.
         if self.es_jefe(ni) && self.jefe_ai(ni)? {
+            return Ok(());
+        }
+        // D-537: escapa, viene porque la llamaron o cura a otra.
+        if self.astuta_ai(ni)? {
             return Ok(());
         }
         let (maestro, tipo, hostile, alin) = {
@@ -593,7 +598,7 @@ impl World {
         ok
     }
 
-    fn visible_vivo(&self, ui: i16) -> bool {
+    pub(crate) fn visible_vivo(&self, ui: i16) -> bool {
         let f = &self.users[ui as usize].flags;
         f.muerto == 0 && f.invisible == 0 && f.oculto == 0
     }
@@ -602,7 +607,7 @@ impl World {
     /// dueño: no se mueve si la baldosa al este del dueño está ocupada (`Rodeado`). Prueba
     /// primero el eje con más distancia, después el otro y por último los perpendiculares,
     /// sin volver a la baldosa de la que vino.
-    fn paso_familiar(&mut self, ni: i16, target: WorldPos) -> VbResult<()> {
+    pub(crate) fn paso_familiar(&mut self, ni: i16, target: WorldPos) -> VbResult<()> {
         use heading::{EAST, NORTH, SOUTH, WEST};
         let (pos, old) = {
             let n = &self.npcs[ni as usize];
@@ -676,8 +681,7 @@ impl World {
                         if self.npcs[ni as usize].flags.lanza_spells != 0 {
                             self.npc_lanza_un_spell(ni, ui)?;
                         }
-                        let up = self.users[ui as usize].pos;
-                        self.moverse_hacia(ni, up)?;
+                        self.perseguir(ni, ui)?;
                         return Ok(());
                     }
                     self.users[ui as usize].flags.admin_perseguible = true;
@@ -799,8 +803,7 @@ impl World {
                     } else {
                         self.golpe_si_adyacente(ni, ui)?;
                     }
-                    let up = self.users[ui as usize].pos;
-                    self.moverse_hacia(ni, up)?;
+                    self.perseguir(ni, ui)?;
                     return Ok(());
                 }
             }

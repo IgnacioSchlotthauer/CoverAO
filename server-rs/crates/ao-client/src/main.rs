@@ -48,6 +48,7 @@ mod oscuro;
 mod pantalla;
 mod pantallas;
 mod particulas;
+mod peligro;
 mod perfil;
 mod personaje;
 mod quests;

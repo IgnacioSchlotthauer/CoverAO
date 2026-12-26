@@ -803,3 +803,334 @@ fn el_golpe_que_mata_no_deja_quieto_al_que_nace_despues() {
         e.jefe = nuevo;
     }
 }
+
+// D-536: ataques de los jefes en el piso (`zonas.rs`).
+
+impl Srv {
+    /// Pasan `ms` de a 40, como en el servidor, sin que nadie piense.
+    fn corre(&mut self, r: &AtomicU32, ms: u32) {
+        for _ in 0..ms.div_ceil(40) {
+            r.fetch_add(40, Ordering::SeqCst);
+            self.w.game_timer();
+        }
+    }
+}
+
+/// El jefe marca su primera zona sobre el jugador.
+fn marca(s: &mut Srv, e: &Escena) -> ao_game::zonas::Zona {
+    turno(s, e, 400);
+    for _ in 0..40 {
+        // La Bruja y el Heraldo llaman primero.
+        matar_llamadas(s, e);
+        turno(s, e, 400);
+        if let Some(z) = s.w.zonas.first() {
+            return z.clone();
+        }
+    }
+    panic!("no marcó nada");
+}
+
+fn sano(s: &mut Srv, ui: i16) -> i32 {
+    let st = &mut s.w.users[ui as usize].stats;
+    st.min_hp = st.max_hp;
+    st.max_hp as i32
+}
+
+fn perdio(s: &Srv, ui: i16) -> i32 {
+    let st = &s.w.users[ui as usize].stats;
+    (st.max_hp - st.min_hp) as i32
+}
+
+#[test]
+fn la_zona_avisa_y_recien_despues_cae() {
+    let mut s = Srv::nuevo("jefes_que_invocan = false");
+    let e = escena(&mut s, class::GUERRERO, TEJEDORA);
+    let z = marca(&mut s, &e);
+    let yo = s.w.users[e.ui as usize].pos;
+    assert!(z.baldosas.contains(&(yo.x as u8, yo.y as u8)) && !z.cayo);
+    assert!(z.baldosas.iter().all(|&(x, y)| s.w.tile(z.map, x as i16, y as i16).unwrap().blocked == 0));
+    // Mientras espera, el jefe no pega ni camina.
+    let max = sano(&mut s, e.ui);
+    let antes = s.w.npcs[e.jefe as usize].pos;
+    for _ in 0..3 {
+        s.w.npcs[e.jefe as usize].can_attack = 1;
+        s.w.npc_ai(e.jefe);
+    }
+    s.corre(&e.r, 1900);
+    assert_eq!((perdio(&s, e.ui), s.w.npcs[e.jefe as usize].pos), (0, antes));
+    s.corre(&e.r, 120);
+    // Puede haber entrado ya el primer segundo de veneno.
+    assert!([max * 8 / 100, max * 8 / 100 + max * 2 / 100].contains(&perdio(&s, e.ui)));
+    assert!(s.w.users[e.ui as usize].flags.envenenado > 0);
+    // El charco queda 3 s y el veneno sigue hasta curarse.
+    s.corre(&e.r, 2_000);
+    let va = perdio(&s, e.ui);
+    assert!(va >= max * 8 / 100 + max * 2 / 100, "{va} de {max}");
+    s.w.users[e.ui as usize].flags.envenenado = 0;
+    s.corre(&e.r, 2_000);
+    s.w.users[e.ui as usize].flags.envenenado = 0;
+    assert!(s.w.zonas.is_empty(), "el charco se fue");
+    sano(&mut s, e.ui);
+    s.corre(&e.r, 3_000);
+    assert_eq!(perdio(&s, e.ui), 0, "curado, no saca más");
+}
+
+#[test]
+fn el_que_sale_a_tiempo_no_pierde_nada() {
+    let mut s = Srv::nuevo("jefes_que_invocan = false");
+    let e = escena(&mut s, class::GUERRERO, TEJEDORA);
+    let z = marca(&mut s, &e);
+    sano(&mut s, e.ui);
+    let yo = s.w.users[e.ui as usize].pos;
+    let afuera = (1..=6)
+        .flat_map(|d| [(yo.x - d, yo.y), (yo.x, yo.y - d), (yo.x, yo.y + d)])
+        .find(|&(x, y)| !z.baldosas.contains(&(x as u8, y as u8)) && s.w.legal_pos(yo.map, x, y, false, true).unwrap())
+        .unwrap();
+    s.llevar(e.ui, WorldPos { map: yo.map, x: afuera.0, y: afuera.1 });
+    s.corre(&e.r, 4_000);
+    assert_eq!(perdio(&s, e.ui), 0);
+    assert_eq!(s.w.users[e.ui as usize].flags.envenenado, 0);
+}
+
+#[test]
+fn al_paralizado_le_hace_la_mitad_y_al_staff_nada() {
+    let mut s = Srv::nuevo("jefes_que_invocan = false");
+    let e = escena(&mut s, class::GUERRERO, CENTURION);
+    marca(&mut s, &e);
+    let max = sano(&mut s, e.ui);
+    let u = &mut s.w.users[e.ui as usize];
+    (u.flags.paralizado, u.counters.paralisis) = (1, 5_000);
+    s.corre(&e.r, 2_000);
+    assert_eq!(perdio(&s, e.ui), max * 5 / 100);
+
+    s.w.users[e.ui as usize].flags.paralizado = 0;
+    s.w.users[e.ui as usize].flags.privilegios = ao_data::consts::player_type::DIOS;
+    s.w.npcs[e.jefe as usize].zona.ultimo = None;
+    marca(&mut s, &e);
+    sano(&mut s, e.ui);
+    s.corre(&e.r, 2_000);
+    assert_eq!(perdio(&s, e.ui), 0);
+}
+
+#[test]
+fn a_dos_que_estan_juntos_les_cae_una_sola_vez() {
+    let mut s = Srv::nuevo("jefes_que_invocan = false");
+    let e = escena(&mut s, class::GUERRERO, 511); // Dragón Legendario: a los pies de cada uno
+    let (_, otro) = s.pj(2, "Otro", class::MAGO, 50);
+    s.bando(otro, Faccion::Real);
+    s.llevar(otro, WorldPos { x: e.p.x, y: e.p.y + 1, ..e.p });
+    // Sin equipo no le aguanta los golpes hasta la primera marca.
+    for u in [e.ui, otro] {
+        s.w.users[u as usize].stats.max_hp = 20_000;
+        sano(&mut s, u);
+    }
+    let z = marca(&mut s, &e);
+    assert_eq!(s.w.zonas.len(), 1);
+    assert!([0, 1].iter().all(|d| z.baldosas.contains(&(e.p.x as u8, (e.p.y + d) as u8))));
+    assert!((10..=18).contains(&z.baldosas.len()), "{}", z.baldosas.len());
+    let max = [e.ui, otro].map(|u| sano(&mut s, u));
+    s.corre(&e.r, 1_960);
+    assert_eq!([e.ui, otro].map(|u| perdio(&s, u)), max.map(|m| m * 10 / 100));
+}
+
+#[test]
+fn la_bruja_ciega_un_rato() {
+    let mut s = Srv::nuevo("jefes_que_invocan = false");
+    let e = escena(&mut s, class::GUERRERO, BRUJA);
+    marca(&mut s, &e);
+    sano(&mut s, e.ui);
+    s.paquetes(e.c);
+    s.corre(&e.r, 2_120);
+    assert!(s.paquetes(e.c).iter().any(|p| matches!(p, ServerPacket::Blind)));
+    s.corre(&e.r, 3_000);
+    assert_eq!(s.w.users[e.ui as usize].flags.ceguera, 1);
+    s.corre(&e.r, 700);
+    assert_eq!(s.w.users[e.ui as usize].flags.ceguera, 0);
+    assert!(s.paquetes(e.c).iter().any(|p| matches!(p, ServerPacket::BlindNoMore)));
+}
+
+#[test]
+fn enfurecido_marca_mas_seguido_y_muerto_se_borra_todo() {
+    let mut s = Srv::nuevo("jefes_que_invocan = false");
+    let e = escena(&mut s, class::GUERRERO, CENTURION);
+    let cuanto_tarda = |s: &mut Srv| {
+        s.w.zonas.clear();
+        (1..100).find(|_| {
+            turno(s, &e, 400);
+            !s.w.zonas.is_empty()
+        })
+    };
+    marca(&mut s, &e);
+    let normal = cuanto_tarda(&mut s).unwrap();
+    vida_al(&mut s, &e, 20);
+    s.w.zonas.clear();
+    let ps = turno(&mut s, &e, 400);
+    assert!(exclama(&ps, "¡Por la legión!"));
+    turno(&mut s, &e, 400);
+    assert_eq!(s.w.zonas.len(), 1, "enseguida tira uno");
+    let furioso = cuanto_tarda(&mut s).unwrap();
+    assert!((49..=51).contains(&normal) && (33..=35).contains(&furioso), "{normal} y {furioso} turnos de 400 ms");
+
+    // Con el cliente nuevo: la marca viaja y al morir el jefe se borra.
+    let u = &mut s.w.users[e.ui as usize];
+    (u.cliente_nuevo, u.cliente_nuevo_version) = (true, ao_protocol::VERSION_CLIENTE_NUEVO);
+    s.w.take_outbox();
+    s.w.zonas.clear();
+    s.w.npcs[e.jefe as usize].zona.ultimo = Some(0);
+    s.w.npcs[e.jefe as usize].can_attack = 1;
+    s.w.npc_ai(e.jefe);
+    let z = s.w.zonas[0].clone();
+    let espero = |aviso_ms, dura_ms, baldosas| ao_protocol::PaqueteExtra::Zona { id: z.id, tipo: 4, aviso_ms, dura_ms, baldosas }.bytes();
+    let mandado = |s: &mut Srv| -> Vec<u8> {
+        s.w.flush_buffer(e.ui);
+        s.w.take_outbox().into_iter().filter_map(|c| match c { NetCmd::Send(k, b) if k == e.c => Some(b), _ => None }).flatten().collect()
+    };
+    let tiene = |todo: &[u8], b: &[u8]| todo.windows(b.len()).any(|w| w == b);
+    assert!(tiene(&mandado(&mut s), &espero(1800, 0, z.baldosas.clone())));
+    s.w.quitar_npc(e.jefe);
+    s.corre(&e.r, 40);
+    assert!(s.w.zonas.is_empty() && tiene(&mandado(&mut s), &espero(0, 0, vec![])));
+}
+
+#[test]
+fn apagadas_las_zonas_no_marca() {
+    let mut s = Srv::nuevo("jefes_ataques_zona = false\njefes_que_invocan = false");
+    let e = escena(&mut s, class::GUERRERO, TEJEDORA);
+    for _ in 0..100 {
+        turno(&mut s, &e, 400);
+    }
+    assert!(s.w.zonas.is_empty());
+}
+
+// D-537: criaturas comunes que pelean distinto (`astutas.rs`).
+
+const LOBO_INVERNAL: i16 = 580;
+const BANDIDO: i16 = 530;
+const LA_BRUJA: i16 = 550;
+const CHAMAN: i16 = 603;
+
+/// Una criatura en `(dx, dy)` del jugador, pensando desde cero.
+fn criatura(s: &mut Srv, e: &Escena, n: i16, dx: i16, dy: i16) -> i16 {
+    let yo = s.w.users[e.ui as usize].pos;
+    let ni = s.w.spawn_npc(n, WorldPos { x: yo.x + dx, y: yo.y + dy, ..yo }, false, false).unwrap();
+    assert!(ni > 0);
+    ni
+}
+
+fn a_que_distancia(s: &Srv, ni: i16, ui: i16) -> i16 {
+    let (a, b) = (s.w.npcs[ni as usize].pos, s.w.users[ui as usize].pos);
+    (a.x - b.x).abs().max((a.y - b.y).abs())
+}
+
+/// Un jugador solo en un mapa abierto (el jefe de la escena se saca).
+fn solo(compat: &str) -> (Srv, Escena) {
+    let mut s = Srv::nuevo(compat);
+    let e = escena(&mut s, class::GUERRERO, JEFE);
+    s.w.quitar_npc(e.jefe);
+    // Que no se metan las del mapa.
+    let map = s.w.users[e.ui as usize].pos.map;
+    for k in 1..=s.w.last_npc {
+        if s.w.npcs[k as usize].flags.npc_active && s.w.npcs[k as usize].pos.map == map {
+            s.w.quitar_npc(k);
+        }
+    }
+    (s, e)
+}
+
+fn piensa(s: &mut Srv, e: &Escena, veces: u32) {
+    for _ in 0..veces {
+        e.r.fetch_add(380, Ordering::SeqCst);
+        sano(s, e.ui);
+        s.w.timer_ai();
+    }
+}
+
+#[test]
+fn el_lobo_llama_a_dos_de_los_suyos() {
+    for (compat, cuantos) in [("", 2), ("criaturas_astutas = false", 0)] {
+        let (mut s, e) = solo(compat);
+        let uno = criatura(&mut s, &e, LOBO_INVERNAL, 1, 0);
+        let otros: Vec<i16> = (0..4).map(|k| criatura(&mut s, &e, LOBO_INVERNAL, 2, k - 2)).collect();
+        let jabali = criatura(&mut s, &e, 557, 0, 2);
+        s.w.npc_atacado(uno, e.ui).unwrap();
+        let avisados = otros.iter().filter(|&&k| s.w.npcs[k as usize].flags.attacked_by == e.ui).count();
+        assert_eq!(avisados, cuantos);
+        assert_eq!(s.w.npcs[jabali as usize].flags.attacked_by, 0);
+        // Los avisados no llaman a otros.
+        for &k in &otros {
+            if s.w.npcs[k as usize].flags.attacked_by == e.ui {
+                s.w.npc_atacado(k, e.ui).unwrap();
+            }
+        }
+        assert_eq!(otros.iter().filter(|&&k| s.w.npcs[k as usize].flags.attacked_by == e.ui).count(), cuantos);
+    }
+}
+
+#[test]
+fn la_bruja_comun_retrocede() {
+    let lejos = |compat: &str| {
+        let (mut s, e) = solo(compat);
+        let b = criatura(&mut s, &e, LA_BRUJA, 1, 0);
+        (0..30).map(|_| { piensa(&mut s, &e, 1); a_que_distancia(&s, b, e.ui) }).max().unwrap()
+    };
+    assert!(lejos("") >= 3);
+    assert_eq!(lejos("criaturas_astutas = false"), 1);
+}
+
+#[test]
+fn el_bandido_escapa_una_sola_vez() {
+    let (mut s, e) = solo("");
+    let b = criatura(&mut s, &e, BANDIDO, 1, 0);
+    s.w.npc_atacado(b, e.ui).unwrap();
+    piensa(&mut s, &e, 3);
+    assert_eq!(a_que_distancia(&s, b, e.ui), 1, "sano, pelea");
+    s.w.npcs[b as usize].stats.min_hp = s.w.npcs[b as usize].stats.max_hp / 6;
+    piensa(&mut s, &e, 3);
+    assert!(a_que_distancia(&s, b, e.ui) >= 2, "escapa");
+    piensa(&mut s, &e, 8);
+    s.w.npc_atacado(b, e.ui).unwrap();
+    piensa(&mut s, &e, 25);
+    assert_eq!(a_que_distancia(&s, b, e.ui), 1, "vuelve y no escapa más");
+}
+
+#[test]
+fn la_bruja_comun_se_suelta_de_la_paralisis() {
+    let cuanto = |compat: &str| {
+        let (mut s, e) = solo(compat);
+        let b = criatura(&mut s, &e, LA_BRUJA, 3, 0);
+        let n = &mut s.w.npcs[b as usize];
+        (n.flags.paralizado, n.contadores.paralisis) = (1, 500);
+        s.w.avisar_estado_npc(b);
+        let (ms, _) = s.w.estado_npc_ms(b);
+        s.paquetes(e.c);
+        let mut tics = 0;
+        while quieto(&s, b) {
+            piensa(&mut s, &e, 1);
+            tics += 1;
+        }
+        assert_eq!(ms, tics * 380, "lo que muestra es lo que dura");
+        (ms, exclama(&s.paquetes(e.c), "AN HOAX VORP"))
+    };
+    let (ms, dijo) = cuanto("");
+    assert!((20_000..=30_400).contains(&ms) && dijo, "{ms}");
+    let (ms, dijo) = cuanto("criaturas_astutas = false");
+    assert!(ms > 180_000 && !dijo);
+}
+
+#[test]
+fn el_chaman_cura_a_la_mas_herida() {
+    let (mut s, e) = solo("");
+    let c = criatura(&mut s, &e, CHAMAN, 5, 0);
+    let (sana, herida) = (criatura(&mut s, &e, LOBO_INVERNAL, 5, 2), criatura(&mut s, &e, LOBO_INVERNAL, 5, -2));
+    let max = s.w.npcs[herida as usize].stats.max_hp;
+    s.w.npcs[herida as usize].stats.min_hp = max / 4;
+    s.w.npcs[sana as usize].stats.min_hp = max * 7 / 10;
+    s.w.npcs[c as usize].can_attack = 1;
+    s.w.npc_ai(c);
+    assert_eq!(s.w.npcs[herida as usize].stats.min_hp, max / 4 + max * 10 / 100);
+    assert_eq!(s.w.npcs[sana as usize].stats.min_hp, max * 7 / 10);
+    // Recién a los ocho segundos cura de nuevo.
+    s.w.npcs[c as usize].can_attack = 1;
+    s.w.npc_ai(c);
+    assert_eq!(s.w.npcs[herida as usize].stats.min_hp, max / 4 + max * 10 / 100);
+}

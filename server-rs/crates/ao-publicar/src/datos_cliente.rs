@@ -540,29 +540,62 @@ fn leer_npc(leer: &IniReader, n: i32, objetos: &BTreeMap<i32, Objeto>, mult_exp:
     })
 }
 
-/// Las claves `Invoca…` de un jefe (`ao_game::invocadores`), contadas para el jugador.
+/// Cómo pelea la criatura según `NPCs.dat` (`invocadores`, `zonas` y `astutas` de `ao_game`), contado
+/// para el jugador.
 fn como_pelea(leer: &IniReader, sec: &str) -> String {
     let v = |k: &str| val(&leer.get_value(sec, k)) as i32;
+    let jefe = v("ReapareceMin") > 0;
+    let mut t: Vec<String> = Vec::new();
     let npc = v("InvocaNpc");
-    if npc <= 0 || v("ReapareceMin") <= 0 {
-        return String::new();
-    }
-    let nombre = texto(&leer.get_value(&format!("NPC{npc}"), "Name"));
-    let cuando = match v("InvocaCada") {
-        0 => "al bajar a 75, 50 y 25 % de vida".to_string(),
-        s => format!("al empezar y {s} segundos después de que mates a la última"),
-    };
-    let mut t = format!("Llama {} criaturas ({nombre}) {cuando}.", v("InvocaCuantos"));
-    for (clave, dice) in [
-        ("InvocaProtege", " Mientras le quede una viva no se le puede hacer daño."),
-        ("InvocaCura", " Las que están vivas le devuelven vida."),
-        ("InvocaLibera", " De vez en cuando les saca la parálisis."),
-    ] {
-        if v(clave) > 0 {
-            t.push_str(dice);
+    if jefe && npc > 0 {
+        let nombre = texto(&leer.get_value(&format!("NPC{npc}"), "Name"));
+        let cuando = match v("InvocaCada") {
+            0 => "al bajar a 75, 50 y 25 % de vida".to_string(),
+            s => format!("al empezar y {s} segundos después de que mates a la última"),
+        };
+        t.push(format!("Llama {} criaturas ({nombre}) {cuando}.", v("InvocaCuantos")));
+        for (clave, dice) in [
+            ("InvocaProtege", "Mientras le quede una viva no se le puede hacer daño."),
+            ("InvocaCura", "Las que están vivas le devuelven vida."),
+            ("InvocaLibera", "De vez en cuando les saca la parálisis."),
+        ] {
+            if v(clave) > 0 {
+                t.push(dice.into());
+            }
         }
     }
-    t
+    if jefe && v("ZonaTipo") > 0 {
+        let que = match v("ZonaTipo") {
+            1 => "veneno",
+            2 => "un destello que ciega",
+            3 => "fuego",
+            _ => "un temblor",
+        };
+        let donde = match v("ZonaForma") {
+            2 => "a su alrededor",
+            3 => "en una franja hacia el que ataca",
+            4 => "a los pies de cada uno",
+            _ => "a los pies del que ataca",
+        };
+        t.push(format!("Cada {} segundos marca el piso {donde} y cae {que}: salí de lo marcado.", v("ZonaCada")));
+        if v("ZonaFuria") > 0 {
+            t.push(format!("Con menos de {} % de vida lo hace más seguido.", v("ZonaFuria")));
+        }
+    }
+    if !jefe {
+        for (clave, dice) in [
+            ("Manada", "Si le pegás llama a otras de su especie.".to_string()),
+            ("GuardaDistancia", "Pelea de lejos y retrocede si te acercás.".to_string()),
+            ("Huye", "Con poca vida escapa un momento.".to_string()),
+            ("SeSuelta", format!("Se suelta sola de la parálisis a los {} segundos, más o menos.", v("SeSuelta"))),
+            ("CuraAliados", "Cura a las que pelean con ella.".to_string()),
+        ] {
+            if v(clave) > 0 {
+                t.push(dice);
+            }
+        }
+    }
+    t.join(" ")
 }
 
 /// `Single` → entero como lo convierte VB6 al sumarlo a un `Byte` (redondeo bancario).
@@ -852,7 +885,10 @@ mod tests {
         // D-535: cómo pelea el que llama criaturas.
         let bruja = &d.npcs[&646].pelea;
         assert!(bruja.starts_with("Llama 3 criaturas (Esqueleto Alzado)") && bruja.contains("no se le puede"), "{bruja}");
-        assert!(d.npcs[&597].pelea.is_empty());
+        // D-536 y D-537: lo que marca en el piso y cómo pelean las comunes.
+        assert!(d.npcs[&597].pelea.starts_with("Cada 20 segundos marca el piso en una franja"), "{}", d.npcs[&597].pelea);
+        assert_eq!(d.npcs[&580].pelea, "Si le pegás llama a otras de su especie.");
+        assert!(d.npcs[&500].pelea.is_empty());
         assert!(d.objetos.values().any(|x| !x.faccion.is_empty()));
     }
 

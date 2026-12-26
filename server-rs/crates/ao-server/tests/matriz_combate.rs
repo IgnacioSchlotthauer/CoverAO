@@ -142,9 +142,11 @@ impl Srv {
         ));
         let _ = std::fs::remove_dir_all(&save);
         let toml = format!(
-            "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\nlimite_conexiones_ip = false\ncliente_sin_hogar = false\ncorregir_overflow_criminal = true\n",
+            "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\nlimite_conexiones_ip = false\ncliente_sin_hogar = false\ncorregir_overflow_criminal = true\n{}\n",
             datos_combinados(),
-            save
+            save,
+            // `MATRIZ_COMPAT="criaturas_astutas = false;..."`: para comparar con y sin una opción.
+            std::env::var("MATRIZ_COMPAT").unwrap_or_default().replace(';', "\n")
         );
         let cfg = Config::from_toml(&toml).unwrap();
         let mut w = ao_server::build_world(&cfg).unwrap();
@@ -557,6 +559,8 @@ struct Luchador {
     ultima_pocion: u32,
     /// Hechizo de apoyo de este tick (casilla, baldosa y maná), en lugar del de daño.
     apoyo: Option<(u8, WorldPos, i16)>,
+    /// Está saliendo de donde va a caer algo (D-536).
+    esquiva: bool,
     st: Medida,
 }
 
@@ -813,6 +817,7 @@ impl Srv {
             ultimo_paso: 0,
             ultima_pocion: 0,
             apoyo: None,
+            esquiva: false,
             st,
         }
     }
@@ -847,6 +852,8 @@ fn rumbo(dx: i16, dy: i16, eje_x: bool) -> u8 {
 const TICK: u32 = 40;
 /// El cliente camina una baldosa cada 200 ms (`IntervaloMover`).
 const PASO_CLIENTE: u32 = 210;
+/// Lo que tarda un jugador en darse cuenta de que le marcaron el piso (ms).
+const REACCION: i32 = 500;
 /// Pociones cada 250 ms (P-92: lo que dejan `IntervaloPociones` y el cliente nuevo; el `.exe`
 /// viejo tomaba una cada 450 ms, `INT_USEITEMU`, Declares.bas:82).
 const POCION_CLIENTE: u32 = 250;
@@ -859,6 +866,41 @@ impl Srv {
     fn donde_clickear(&self, p: WorldPos) -> u8 {
         let abajo = self.w.tile(p.map, p.x, p.y + 1).is_ok_and(|t| t.npc_index > 0 || t.user_index > 0);
         (p.y - abajo as i16) as u8
+    }
+
+    /// ¿Hay algo marcado (hace más de [`REACCION`]) o cayendo en esa baldosa?
+    fn en_zona(&self, map: i16, p: (i16, i16)) -> bool {
+        let ahora = self.w.tactual();
+        self.w.zonas.iter().any(|z| z.map == map && ahora - z.marcada >= REACCION && z.baldosas.contains(&(p.0 as u8, p.1 as u8)))
+    }
+
+    /// D-536: si está parado donde cae un ataque, camina hasta la baldosa libre más cercana.
+    fn esquivar(&mut self, l: &mut Luchador) {
+        let u = &self.w.users[l.ui as usize];
+        let p = u.pos;
+        l.esquiva = u.flags.paralizado == 0 && u.flags.inmovilizado == 0 && self.en_zona(p.map, (p.x, p.y));
+        let t = self.ahora();
+        if !l.esquiva || t.wrapping_sub(l.ultimo_paso) < PASO_CLIENTE {
+            return;
+        }
+        // En anchura: (baldosa, primer paso).
+        let mut cola = std::collections::VecDeque::from([((p.x, p.y), 0u8)]);
+        let mut vistas = vec![(p.x, p.y)];
+        while let Some((q, primero)) = cola.pop_front() {
+            if primero > 0 && !self.en_zona(p.map, q) {
+                self.enviar(l.conn, &ClientPacket::Walk { heading: primero });
+                l.ultimo_paso = t;
+                return;
+            }
+            for (h, dx, dy) in [(heading::NORTH, 0, -1), (heading::EAST, 1, 0), (heading::SOUTH, 0, 1), (heading::WEST, -1, 0)] {
+                let n = (q.0 + dx, q.1 + dy);
+                let libre = self.w.tile(p.map, n.0, n.1).is_ok_and(|t| t.blocked == 0 && t.npc_index == 0 && t.user_index == 0);
+                if libre && !vistas.contains(&n) && vistas.len() < 150 {
+                    vistas.push(n);
+                    cola.push_back((n, if primero > 0 { primero } else { h }));
+                }
+            }
+        }
     }
 
     fn actuar(&mut self, l: &mut Luchador, rp: WorldPos, pociones: bool) {
@@ -898,6 +940,9 @@ impl Srv {
                     }
                 }
             }
+        }
+        if l.esquiva {
+            return;
         }
         let (dx, dy) = distancia(mp, rp);
         let al_lado = dx.abs() + dy.abs() == 1;
@@ -971,6 +1016,10 @@ impl Srv {
                     continue;
                 }
                 let antes = self.w.users[l.ui as usize].pos;
+                let va = if eje_x { (antes.x + dx.signum(), antes.y) } else { (antes.x, antes.y + dy.signum()) };
+                if self.en_zona(antes.map, va) {
+                    continue; // espera a que caiga
+                }
                 self.enviar(l.conn, &ClientPacket::Walk { heading: rumbo(dx, dy, eje_x) });
                 if self.w.users[l.ui as usize].pos != antes {
                     l.ultimo_paso = t;
@@ -2495,6 +2544,7 @@ impl Srv {
                     let yo = self.w.users[l.ui as usize].pos;
                     let ayudantes = self.w.npcs.iter().filter(|a| primero_ellas && a.flags.npc_active && a.maestro_npc == ni);
                     let cerca = ayudantes.map(|a| a.pos).min_by_key(|p| (p.x - yo.x).abs() + (p.y - yo.y).abs());
+                    self.esquivar(l);
                     self.actuar(l, cerca.unwrap_or(rp), true);
                 }
             }
@@ -2573,10 +2623,10 @@ fn jefes_en_grupo() {
         Ok(v) => v.split(',').map(|x| x.trim().parse().unwrap()).collect(),
         Err(_) => vec![570, 582, 542, 511, 590, 626, 614, 547, 597],
     };
-    let hasta = env_u32("JEFES_HASTA", 8) as usize;
+    let (desde, hasta) = (env_u32("JEFES_DESDE", 1) as usize, env_u32("JEFES_HASTA", 8) as usize);
     let mut trabajos: Vec<(i16, usize, u32)> = Vec::new();
     for &j in &jefes {
-        for k in (0..grupos.len()).filter(|&k| grupos[k].1.len() <= hasta) {
+        for k in (0..grupos.len()).filter(|&k| (desde..=hasta).contains(&grupos[k].1.len())) {
             trabajos.extend((0..n).map(|i| (j, k, 7000 + i)));
         }
     }
@@ -2590,7 +2640,7 @@ fn jefes_en_grupo() {
         let nombre = &r[copia.iter().position(|x| x.0 == j).unwrap()].0;
         println!("\n### {nombre} ({j}), grupo de nivel {nivel}\n| Grupo | Gana | Dura (s) | Vida que le queda | Mueren | Rojas | Azules | Vida/s al frente | Vida/s al resto | Golpe mayor | Llamó |\n|---|---|---|---|---|---|---|---|---|---|---|");
         for (k, (nom, gr)) in grupos.iter().enumerate() {
-            if gr.len() > hasta {
+            if !(desde..=hasta).contains(&gr.len()) {
                 continue;
             }
             let v: Vec<&Jefe> = copia.iter().zip(&r).filter(|(t, _)| t.0 == j && t.1 == k).map(|(_, x)| &x.1).collect();

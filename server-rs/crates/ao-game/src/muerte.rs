@@ -747,6 +747,7 @@ impl World {
     pub fn npc_atacado(&mut self, ni: i16, ui: i16) -> VbResult<()> {
         self.marcar_combate(ui);
         self.npc_mut_checked(ni as i32)?.flags.attacked_by = ui;
+        self.avisar_manada(ni, ui); // D-537
         let last = self.users[ui as usize].flags.npc_atacado;
         self.users[ui as usize].flags.npc_atacado = ni;
         let name = self.users[ui as usize].name.clone();

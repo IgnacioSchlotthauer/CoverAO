@@ -7524,6 +7524,15 @@ Obj2=38-2-15
 Obj3=57-1-1
 [NPC511] 'Dragon legendario
 Name=Dragón Legendario
+ZonaTipo=3
+ZonaForma=4
+ZonaRadio=1
+ZonaCada=28
+ZonaAviso=1900
+ZonaDano=10
+ZonaFrase=¡Lluvia de fuego!
+ZonaFuria=25
+FuriaFrase=¡Que no quede nada!
 Familia=Dragon
 NpcType=6
 Body=361
@@ -7565,6 +7574,8 @@ Obj9=410-1-5
 
 [NPC512] 'Hechicero
 Name=Hechicero de Fuego
+GuardaDistancia=5
+SeSuelta=20
 NpcType=6
 Body=433
 Heading=3
@@ -7886,6 +7897,7 @@ Obj4=159-1-3
 
 [NPC523] 'Orco
 Name=Orco
+Manada=1
 Info=Respawn
 Head=0
 Body=43
@@ -8091,6 +8103,8 @@ Obj1=166-1-8
 
 [NPC530] 'Bandido
 Name=Bandido
+Manada=1
+Huye=20
 Head=2
 Body=47
 Heading=3
@@ -8123,6 +8137,7 @@ Obj7=367-1-1
 
 [NPC531] 'Caballero klox
 Name=Asesino
+Huye=20
 Head=201
 Body=48
 Heading=3
@@ -8276,6 +8291,9 @@ Obj1=28-1-10
 
 [NPC537] 'Beholder
 Name=Beholder
+LanzaSpells=2
+Sp1=92
+Sp2=93
 Head=0
 Body=72
 Heading=3
@@ -8354,6 +8372,8 @@ LocaleID=201
 
 [NPC540] 'Duende
 Name=Duende
+Manada=1
+Huye=25
 Head=0
 Body=75
 Heading=3
@@ -8417,6 +8437,15 @@ Obj9=243-1-1
 
 [NPC542]
 Name=Gran Dragón Negro
+ZonaTipo=1
+ZonaForma=4
+ZonaRadio=1
+ZonaCada=28
+ZonaAviso=1900
+ZonaDano=8
+ZonaFrase=¡Beban mi sombra!
+ZonaFuria=25
+FuriaFrase=¡Púdranse!
 Familia=Dragon
 NpcType=6
 Body=362
@@ -8459,6 +8488,9 @@ Obj10=408-1-5
 
 [NPC543] ' Demonio
 Name=Demonio
+LanzaSpells=2
+Sp1=94
+Sp2=93
 Familia=Demonio
 NpcType=0
 Body=365
@@ -8520,6 +8552,7 @@ LocaleID=206
 
 [NPC545] 'Lobo magico (NO DEJA PIEL)
 Name=Lobo
+Manada=1
 Respawn=1
 Head=0
 Body=10
@@ -8576,6 +8609,16 @@ LocaleID=208
 
 [NPC547]
 Name=Draco
+ZonaTipo=3
+ZonaForma=3
+ZonaRadio=1
+ZonaCada=12
+ZonaAviso=1800
+ZonaDano=15
+ZonaDura=3
+ZonaFrase=¡Ardan!
+ZonaFuria=35
+FuriaFrase=¡Ahora sí van a arder!
 Familia=Dragon
 Respawn=1
 Body=362
@@ -8644,6 +8687,12 @@ Obj4=1915-1-3
 
 [NPC549] 'Orco
 Name=Orco brujo
+GuardaDistancia=4
+CuraAliados=8
+LanzaSpells=3
+Sp1=6
+Sp2=7
+Sp3=92
 Head=0
 Body=43
 Heading=3
@@ -8661,9 +8710,6 @@ MinHIT=75
 DEF=25
 PoderAtaque=200
 PoderEvasion=60
-LanzaSpells=2
-Sp1=6
-Sp2=7
 LocaleID=211
 NROITEMS=6
 Obj1=37-3-20
@@ -8675,6 +8721,9 @@ Obj6=1654-1-2
 
 [NPC550] 
 Name=Bruja
+GuardaDistancia=5
+SeSuelta=25
+CuraAliados=8
 Head=271
 Body=125
 Heading=3
@@ -8707,6 +8756,7 @@ Obj6=2002-1-1
 
 [NPC551] 
 Name=Mago protector
+GuardaDistancia=4
 Head=401
 Body=135
 Heading=3
@@ -8768,6 +8818,8 @@ Obj5=2000-1-2
 
 [NPC553] 
 Name=Medusa
+GuardaDistancia=4
+SeSuelta=25
 Body=367
 Heading=3
 Movement=3
@@ -8799,6 +8851,10 @@ Obj6=1999-1-1
 
 [NPC554] 
 Name=Liche
+GuardaDistancia=4
+LanzaSpells=2
+Sp1=92
+Sp2=93
 Familia=NoMuerto
 Head=0
 Body=149
@@ -9144,6 +9200,7 @@ LocaleID=228
 
 [NPC567] 'Pirata
 Name=Arquero Pirata
+GuardaDistancia=5
 Head=301
 Body=110
 Heading=3
@@ -9174,6 +9231,7 @@ LocaleID=229
 
 [NPC568] 'Pirata
 Name=Guerrero Pirata
+Manada=1
 Head=301
 Body=110
 Heading=3
@@ -9232,6 +9290,16 @@ LocaleID=231
 
 [NPC570]
 Name=Gran Dragón Verde
+ZonaTipo=1
+ZonaForma=3
+ZonaRadio=1
+ZonaCada=22
+ZonaAviso=2000
+ZonaDano=6
+ZonaDura=2
+ZonaFrase=¡Respiren hondo!
+ZonaFuria=20
+FuriaFrase=¡Mi aliento los va a pudrir!
 Familia=Dragon
 NpcType=6
 Body=360
@@ -9293,6 +9361,9 @@ Obj1=37-2-15
 
 [NPC572]
 Name=Demonio Abisal
+LanzaSpells=2
+Sp1=94
+Sp2=100
 Familia=Demonio
 NpcType=0
 Body=363
@@ -9476,6 +9547,8 @@ Obj7=2004-1-3
 
 [NPC578] 
 Name=Medusa Matriarch
+GuardaDistancia=4
+SeSuelta=20
 Body=368
 Heading=3
 Movement=3
@@ -9541,6 +9614,7 @@ LocaleID=241
 
 [NPC580] 'Lobo
 Name=Lobo Invernal
+Manada=1
 Head=0
 Body=284
 Heading=3
@@ -9569,6 +9643,9 @@ LocaleID=242
 
 [NPC581]
 Name=Golem infernal
+LanzaSpells=2
+Sp1=25
+Sp2=94
 Familia=Gigante
 Head=0
 Body=374
@@ -9587,8 +9664,6 @@ MinHIT=440
 DEF=64
 PoderAtaque=500
 PoderEvasion=230
-lanzaspells=1
-sp1=25
 miedo=10
 TiraItem=8
 LocaleID=243
@@ -9602,6 +9677,15 @@ Obj6=2009-1-3
 
 [NPC582]
 Name=Gran Dragón Azul
+ZonaTipo=2
+ZonaForma=3
+ZonaRadio=1
+ZonaCada=12
+ZonaAviso=1800
+ZonaDano=14
+ZonaFrase=¡Miren el rayo!
+ZonaFuria=35
+FuriaFrase=¡Soy la tormenta!
 Familia=Dragon
 NpcType=6
 Body=359
@@ -9730,6 +9814,9 @@ Obj6=1266-1-3
 
 [NPC586] 'Aparicion
 Name=Aparición
+GuardaDistancia=3
+LanzaSpells=1
+Sp1=92
 Familia=NoMuerto
 Head=0
 Body=245
@@ -9845,6 +9932,16 @@ Obj6=405-1-2
 
 [NPC590]
 Name=Rey Dragón
+ZonaTipo=3
+ZonaForma=3
+ZonaRadio=2
+ZonaCada=20
+ZonaAviso=1800
+ZonaDano=12
+ZonaDura=2
+ZonaFrase=¡Fuego del rey!
+ZonaFuria=35
+FuriaFrase=¡Arrodíllense!
 Familia=Dragon
 NpcType=6
 Body=357
@@ -9890,6 +9987,7 @@ Obj10=406-1-5
 
 [NPC591] ' Dark Greco
 Name=Dark Greco
+SeSuelta=15
 Head=6
 Body=161
 Heading=3
@@ -10018,6 +10116,9 @@ LocaleID=256
 
 [NPC595] ' Sirena
 Name=Sirena
+LanzaSpells=2
+Sp1=93
+Sp2=92
 Body=277
 Heading=3
 Movement=3
@@ -10047,6 +10148,9 @@ Obj6=1999-1-3
 
 [NPC596]'Aika
 Name=Demonio Ryghar
+LanzaSpells=2
+Sp1=94
+Sp2=100
 Familia=Demonio
 NpcType=0
 Body=365
@@ -10081,6 +10185,16 @@ Obj7=2001-1-1
 
 [NPC597]
 Name=Rey Dragón
+ZonaTipo=3
+ZonaForma=3
+ZonaRadio=2
+ZonaCada=20
+ZonaAviso=1800
+ZonaDano=12
+ZonaDura=2
+ZonaFrase=¡Fuego del rey!
+ZonaFuria=35
+FuriaFrase=¡Arrodíllense!
 Familia=Dragon
 NpcType=6
 Body=357
@@ -10261,6 +10375,13 @@ LocaleID=262
 
 [NPC603]
 Name=Chamán Ártico
+GuardaDistancia=4
+SeSuelta=30
+CuraAliados=10
+LanzaSpells=3
+Sp1=92
+Sp2=93
+Sp3=9
 Head=0
 Body=418
 Heading=3
@@ -10277,9 +10398,6 @@ MinHIT=110
 PoderAtaque=200
 PoderEvasion=150
 DEF=15
-LanzaSpells=2
-Sp1=92
-Sp2=9
 miedo=8
 TiraItem=2
 LocaleID=263
@@ -10293,6 +10411,9 @@ Obj6=1609-1-2
 
 [NPC604]
 Name=Yuan Ti
+Huye=15
+LanzaSpells=1
+Sp1=92
 Head=0
 Body=417
 Heading=3
@@ -10321,6 +10442,7 @@ Obj5=899-1-2
 
 [NPC605]
 Name=Huargo de Nieve
+Manada=1
 Head=0
 Body=414
 Heading=3
@@ -10346,6 +10468,7 @@ Obj3=976-1-2
 
 [NPC606]
 Name=Hombre Lagarto
+Manada=1
 Head=0
 Body=445
 Heading=3
@@ -10375,6 +10498,8 @@ Obj6=2000-1-1
 
 [NPC610] 'Hechicero
 Name=Hechicero de Agua
+GuardaDistancia=5
+SeSuelta=20
 NpcType=6
 Body=442
 Heading=3
@@ -10411,6 +10536,8 @@ Obj8=2005-1-1
 
 [NPC611] 'Hechicero
 Name=Hechicero de Viento
+GuardaDistancia=5
+SeSuelta=20
 NpcType=6
 Body=443
 Heading=3
@@ -10446,6 +10573,11 @@ Obj7=2005-1-1
 
 [NPC612] 'Hechicero
 Name=Hechicero de Tierra
+GuardaDistancia=5
+SeSuelta=20
+LanzaSpells=2
+Sp1=78
+Sp2=94
 NpcType=6
 Body=444
 Heading=3
@@ -10464,8 +10596,6 @@ DEF=0
 PoderAtaque=100
 PoderEvasion=50
 SND3=142
-LanzaSpells=1
-Sp1=78
 miedo=10
 TiraItem=10
 LocaleID=269
@@ -10481,6 +10611,13 @@ Obj8=1710-1-1
 
 [NPC613] 'Profeta Arcano
 Name=Profeta Arcano
+GuardaDistancia=4
+SeSuelta=18
+CuraAliados=8
+LanzaSpells=3
+Sp1=25
+Sp2=94
+Sp3=9
 NpcType=6
 Body=474
 Heading=3
@@ -10499,9 +10636,6 @@ DEF=0
 PoderAtaque=95
 PoderEvasion=50
 SND3=142
-LanzaSpells=2
-Sp1=25
-Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
@@ -10517,6 +10651,15 @@ Obj8=2003-1-1
 
 [NPC614] 'Gran Hechicero Garveloth 
 Name=Gran Hechicero Garveloth 
+ZonaTipo=2
+ZonaForma=4
+ZonaRadio=1
+ZonaCada=26
+ZonaAviso=1800
+ZonaDano=8
+ZonaFrase=¡Luz de los arcanos!
+ZonaFuria=35
+FuriaFrase=¡Ya no me contengo!
 NpcType=6
 Body=480
 Heading=3
@@ -10566,6 +10709,11 @@ Obj12=410-1-1
 
 [NPC615] 'Guardian
 Name=Guardian
+SeSuelta=18
+LanzaSpells=3
+Sp1=25
+Sp2=94
+Sp3=9
 NpcType=6
 Body=477
 Heading=3
@@ -10584,9 +10732,6 @@ DEF=0
 PoderAtaque=105
 PoderEvasion=50
 SND3=479
-LanzaSpells=2
-Sp1=25
-Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
@@ -10604,6 +10749,7 @@ Obj10=2004-1-1
 
 [NPC616] 'Guardian
 Name=Hombre lobo
+Manada=1
 NpcType=6
 Body=450
 Heading=3
@@ -10632,6 +10778,11 @@ Obj6=1998-1-2
 
 [NPC617] 'Guardian
 Name=Castigador
+SeSuelta=15
+LanzaSpells=3
+Sp1=25
+Sp2=94
+Sp3=9
 NpcType=6
 Body=447
 Heading=3
@@ -10650,9 +10801,6 @@ DEF=0
 PoderAtaque=150
 PoderEvasion=75
 SND3=480
-LanzaSpells=2
-Sp1=25
-Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
@@ -10666,6 +10814,11 @@ Obj6=2007-1-2
 
 [NPC618] 'Guardian
 Name=Asolador de la Muerte
+SeSuelta=15
+LanzaSpells=3
+Sp1=25
+Sp2=94
+Sp3=9
 Familia=Demonio
 NpcType=6
 Body=458
@@ -10684,9 +10837,6 @@ DEF=0
 PoderAtaque=120
 PoderEvasion=60
 SND3=481
-LanzaSpells=2
-Sp1=25
-Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
@@ -10700,6 +10850,11 @@ Obj6=1257-1-2
 
 [NPC619] 'Guardian
 Name=Asolador de la Muerte
+SeSuelta=18
+LanzaSpells=3
+Sp1=25
+Sp2=94
+Sp3=9
 Familia=Demonio
 NpcType=6
 Body=458
@@ -10718,9 +10873,6 @@ DEF=0
 PoderAtaque=115
 PoderEvasion=55
 SND3=481
-LanzaSpells=2
-Sp1=25
-Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
@@ -10735,6 +10887,11 @@ Obj7=1691-1-1
 
 [NPC620] 'Guardian
 Name=Vampiro Trasformado
+SeSuelta=15
+LanzaSpells=3
+Sp1=25
+Sp2=94
+Sp3=9
 Familia=NoMuerto
 NpcType=6
 Body=463
@@ -10754,9 +10911,6 @@ DEF=0
 PoderAtaque=115
 PoderEvasion=115
 SND3=482
-LanzaSpells=2
-Sp1=25
-Sp2=9
 miedo=10
 TiraItem=10
 LocaleID=269
@@ -11623,6 +11777,15 @@ Obj19=1680-100
 ' Jefe de Umbral Negro (746). El único que tira el Anillo de Invisibilidad.
 [NPC626]
 Name=Señor de la Oscuridad
+ZonaTipo=2
+ZonaForma=1
+ZonaRadio=2
+ZonaCada=13
+ZonaAviso=1700
+ZonaDano=14
+ZonaFrase=¡Oscuridad eterna!
+ZonaFuria=40
+FuriaFrase=¡Nadie sale vivo de acá!
 Familia=Demonio
 NpcType=0
 Body=308
@@ -11723,6 +11886,7 @@ Obj5=1673-1-1
 
 [NPC629]
 Name=Fuego Fatuo
+GuardaDistancia=3
 Familia=NoMuerto
 NpcType=0
 Body=471
@@ -11754,6 +11918,10 @@ Obj5=1642-1-1
 
 [NPC630]
 Name=Fantasma
+GuardaDistancia=3
+LanzaSpells=2
+Sp1=94
+Sp2=93
 Familia=NoMuerto
 NpcType=0
 Body=435
@@ -11772,8 +11940,6 @@ DEF=0
 PoderAtaque=200
 PoderEvasion=200
 SND3=500
-LanzaSpells=1
-Sp1=94
 miedo=7
 NROITEMS=6
 Obj1=37-5-25
@@ -11785,6 +11951,9 @@ Obj6=993-1-1
 
 [NPC631]
 Name=Espectro Encadenado
+LanzaSpells=2
+Sp1=93
+Sp2=94
 Familia=NoMuerto
 NpcType=0
 Body=436
@@ -11814,6 +11983,12 @@ Obj6=1692-1-1
 
 [NPC632]
 Name=Vampiresa
+GuardaDistancia=3
+SeSuelta=20
+LanzaSpells=3
+Sp1=94
+Sp2=93
+Sp3=9
 Familia=NoMuerto
 NpcType=0
 Body=438
@@ -11832,9 +12007,6 @@ DEF=0
 PoderAtaque=230
 PoderEvasion=190
 SND3=502
-LanzaSpells=2
-Sp1=94
-Sp2=9
 miedo=7
 NROITEMS=7
 Obj1=37-5-25
@@ -11847,6 +12019,15 @@ Obj7=1713-1-1
 
 [NPC633]
 Name=Conde Varkhul
+ZonaTipo=2
+ZonaForma=2
+ZonaRadio=2
+ZonaCada=15
+ZonaAviso=1800
+ZonaDano=12
+ZonaFrase=¡Que caiga la noche!
+ZonaFuria=35
+FuriaFrase=¡Su sangre es mía!
 Familia=NoMuerto
 NpcType=0
 Body=434
@@ -11949,6 +12130,7 @@ Obj4=1915-1-1
 
 [NPC636]
 Name=Guardia Lagarto
+Manada=1
 NpcType=0
 Body=223
 Heading=3
@@ -12091,6 +12273,15 @@ Obj6=2004-1-1
 
 [NPC641]
 Name=Coloso de Zafiro
+ZonaTipo=4
+ZonaForma=2
+ZonaRadio=3
+ZonaCada=17
+ZonaAviso=2000
+ZonaDano=15
+ZonaFrase=¡Tiembla, tierra!
+ZonaFuria=35
+FuriaFrase=¡Los voy a aplastar!
 Familia=Gigante
 NpcType=0
 Body=372
@@ -12177,6 +12368,13 @@ NROITEMS=0
 ' Los arma tools/jefes_nuevos.py: cambiarlos ahí. Los ayudantes no dan nada (invocadores.rs).
 [NPC644]
 Name=Rata Madre
+ZonaTipo=1
+ZonaForma=1
+ZonaRadio=1
+ZonaCada=14
+ZonaAviso=2200
+ZonaDano=6
+ZonaFrase=¡Ssshk!
 NpcType=0
 Body=462
 Heading=3
@@ -12234,6 +12432,15 @@ NROITEMS=0
 
 [NPC646]
 Name=Bruja de Huesos
+ZonaTipo=2
+ZonaForma=1
+ZonaRadio=2
+ZonaCada=16
+ZonaAviso=2000
+ZonaDano=8
+ZonaFrase=¡Que no vean nada!
+ZonaFuria=40
+FuriaFrase=¡Se terminó el juego!
 Familia=NoMuerto
 NpcType=0
 Body=437
@@ -12300,6 +12507,16 @@ NROITEMS=0
 
 [NPC648]
 Name=Tejedora
+ZonaTipo=1
+ZonaForma=1
+ZonaRadio=2
+ZonaCada=20
+ZonaAviso=2000
+ZonaDano=8
+ZonaDura=3
+ZonaFrase=¡Prueben mi veneno!
+ZonaFuria=25
+FuriaFrase=¡De mi tela no sale nadie!
 NpcType=0
 Body=466
 Heading=3
@@ -12360,6 +12577,15 @@ NROITEMS=0
 
 [NPC650]
 Name=Centurión Maldito
+ZonaTipo=4
+ZonaForma=3
+ZonaRadio=1
+ZonaCada=20
+ZonaAviso=1800
+ZonaDano=10
+ZonaFrase=¡Abran paso!
+ZonaFuria=25
+FuriaFrase=¡Por la legión!
 Familia=NoMuerto
 NpcType=0
 Body=275
@@ -12422,6 +12648,16 @@ NROITEMS=0
 
 [NPC652]
 Name=Heraldo de la Ceniza
+ZonaTipo=3
+ZonaForma=4
+ZonaRadio=1
+ZonaCada=14
+ZonaAviso=1800
+ZonaDano=15
+ZonaDura=4
+ZonaFrase=¡Que llueva ceniza!
+ZonaFuria=35
+FuriaFrase=¡Arde todo!
 Familia=Demonio
 NpcType=0
 Body=459

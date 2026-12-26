@@ -7074,3 +7074,41 @@ Pruebas: `tests/jefes.rs` (nueve nuevas) y `editados_encima` de `ao-publicar`. N
 
 En el mapa del mundo, la ficha de un jefe que llama criaturas explica a quién llama, cuándo y si lo protegen o lo curan. En la pestaña
 Dungeons el nombre del jefe se achica antes que cortarse.
+
+## D-536 — Ataques de los jefes que se marcan en el piso (P-153)
+
+Pedido del dueño ("quizás los jefes algun envenenamiento o ceguera zonal"). `[compat] jefes_ataques_zona` (`true` en el despliegue,
+`false` como el VB6), sólo para jefes. Reglas en `ao-game/src/zonas.rs`; claves `Zona…` y `FuriaFrase` en `NPCs.dat`.
+
+- El jefe marca unas baldosas, dice una frase y entre 1,7 y 2,2 segundos después cae el ataque sobre los que siguen ahí. Mientras espera no
+  camina ni pega: sin esa pausa los jefes para tres se volvían imposibles en el simulador.
+- Cuatro ataques: veneno (deja un charco y envenena: 2 % de la vida por segundo durante 8 segundos, lo corta curar veneno), ceguera (3,5
+  segundos), fuego (sigue quemando en el piso) y temblor. Cuatro formas: a los pies del que ataca, alrededor del jefe, en franja y a los
+  pies de cada uno (hasta cinco).
+- El daño es un % de la vida máxima, así pesa igual en un mago que en un guerrero. Al paralizado o inmovilizado le hace la mitad. Al staff, nada.
+- Con poca vida (entre 20 y 40 %, según el jefe) se enfurece y ataca el piso cada 2/3 del tiempo.
+- Las marcas de un mismo ataque son una sola zona: al que está donde se juntan dos le cae una vez.
+- Paquete nuevo 209 `Zona` (cliente 26). El que juega con un cliente anterior recibe el daño y la frase, pero no ve la marca.
+
+Pruebas: siete en `tests/jefes.rs` y `zona_ida_y_vuelta` en `ao-protocol`. En el simulador los personajes esquivan con medio segundo de reacción.
+
+## D-537 — Criaturas comunes que pelean distinto (P-150, P-151, P-152)
+
+`[compat] criaturas_astutas`. Reglas en `ao-game/src/astutas.rs`; claves en `NPCs.dat`, escritas por `tools/criaturas_astutas.py`:
+
+- `GuardaDistancia` (17): las que tiran hechizos o flechas retroceden si se les acercan.
+- `Manada` (10: lobos, bandidos y demás): al recibir un golpe avisan a dos de su especie, y entre varias rodean. Las avisadas no avisan a otras.
+- `Huye` (4): con poca vida escapan dos segundos y medio, una sola vez.
+- `SeSuelta` (16, todas de nivel 30 o más): aguantan paralizadas entre 15 y 30 segundos y se sueltan con las palabras de Remover parálisis. La
+  cuenta que se ve sobre la criatura ya muestra ese tiempo.
+- `CuraAliados` (4): cada 8 segundos curan a la más herida.
+- 21 criaturas ganan hechizos, según su nivel.
+- Horas de caza del 1 al 50: 247 (eran 244); por clase, de 235 a 268. Grupos de 2 a 5: 305, 276, 326 y 292 (eran 315, 298, 357 y 386):
+  la manada viene sola y se camina menos. Siguen sin ser más rápidos que solo.
+
+Pruebas: cinco en `tests/jefes.rs`.
+
+## C-242 — Cliente: la marca en el piso (P-153)
+
+`peligro.rs`: las baldosas se tiñen del color del ataque y se van llenando; llenas del todo es que cae. Después queda el charco o las
+llamas. La ficha de cada criatura en el mapa del mundo cuenta cómo pelea. Sonidos 516 a 519 (ElevenLabs).

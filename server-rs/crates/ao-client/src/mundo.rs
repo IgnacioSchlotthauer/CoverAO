@@ -187,6 +187,8 @@ pub struct Mundo {
     pub colores_nombre: std::collections::HashMap<String, Color>,
     /// La colina del battle: esquinas en baldosas y el color del que la tiene (C-230).
     pub zona: Option<([i32; 4], Color)>,
+    /// Lo que marcaron los jefes en el piso (C-242).
+    pub peligros: Vec<crate::peligro::Peligro>,
     /// Dónde se dibujó el propio personaje en este cuadro (x, y, cuadro del cuerpo, paso de
     /// arma y escudo), para volver a dibujarlo semitransparente si lo tapa un árbol o un techo.
     silueta: Option<(f32, f32, usize, usize)>,
@@ -411,6 +413,7 @@ impl Mundo {
             por_adelantar: Vec::new(),
             colores_nombre: Default::default(),
             zona: None,
+            peligros: Vec::new(),
             silueta: None,
             capa3_dib: Vec::new(),
             techos_dib: Vec::new(),
@@ -903,6 +906,13 @@ impl Mundo {
             let late = 0.13 + 0.04 * (get_time() * 2.5).sin() as f32;
             draw_rectangle(x, y, w, h, Color::new(c.r, c.g, c.b, late));
             draw_rectangle_lines(x, y, w, h, 6.0, Color::new(c.r, c.g, c.b, 0.80));
+        }
+
+        // C-242: donde va a caer el ataque de un jefe.
+        let ahora = get_time();
+        self.peligros.retain(|p| !p.termino(ahora));
+        for p in &self.peligros {
+            p.dibujar(ahora, px, py);
         }
 
         // Objetos, capa 3 y personajes, fila por fila. Se anotan los árboles y demás de la

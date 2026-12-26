@@ -213,6 +213,10 @@ pub struct Npc {
     pub amenaza: Vec<(i16, i64)>,
     /// D-535: las criaturas que llama en la pelea (`invocadores.rs`).
     pub invoca: crate::invocadores::Invocador,
+    /// D-536: el ataque en el piso de los jefes (`zonas.rs`).
+    pub zona: crate::zonas::AtaqueZona,
+    /// D-537: cómo pelea una criatura común (`astutas.rs`).
+    pub astucia: crate::astutas::Astucia,
     /// Cuántas criaturas nacieron en este lugar de la lista: para saber si sigue siendo la misma.
     pub nacio: u32,
 }
@@ -350,6 +354,26 @@ impl World {
         n.flags.backup = vb(&g("BackUp"))?;
         n.flags.respawn_orig_pos = vb(&g("OrigPos"))?;
         n.flags.reaparece_min = vi(&g("ReapareceMin"))?;
+        n.zona = crate::zonas::AtaqueZona {
+            tipo: vb(&g("ZonaTipo"))?,
+            forma: vb(&g("ZonaForma"))?,
+            radio: vi(&g("ZonaRadio"))?.clamp(0, 4),
+            cada: vl(&g("ZonaCada"))?,
+            aviso: vl(&g("ZonaAviso"))?,
+            dano: vl(&g("ZonaDano"))?,
+            dura: vl(&g("ZonaDura"))?,
+            furia: vl(&g("ZonaFuria"))? as i64,
+            frase: g("ZonaFrase"),
+            frase_furia: g("FuriaFrase"),
+            ..Default::default()
+        };
+        n.astucia = crate::astutas::Astucia {
+            manada: vb(&g("Manada"))? != 0,
+            huye: vi(&g("Huye"))?,
+            se_suelta: vi(&g("SeSuelta"))?,
+            cura: vi(&g("CuraAliados"))?,
+            ..Default::default()
+        };
         n.invoca = crate::invocadores::Invocador {
             npc: vi(&g("InvocaNpc"))?,
             cuantos: vi(&g("InvocaCuantos"))?.max(1),

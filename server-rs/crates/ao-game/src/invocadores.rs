@@ -94,7 +94,7 @@ impl World {
         frena
     }
 
-    fn jefe_dice(&mut self, ni: i16, frase: &str) {
+    pub(crate) fn jefe_dice(&mut self, ni: i16, frase: &str) {
         if !frase.is_empty() {
             let ci = self.npcs[ni as usize].ch.char_index;
             self.send_data(SendTarget::ToNPCArea, ni, &chat_over_head(frase, ci, COLOR_FRASE));

@@ -114,10 +114,11 @@ impl World {
     /// Un turno de IA de un jefe. `false`: no hay a quién atacar y sigue la IA de siempre.
     pub(crate) fn jefe_ai(&mut self, ni: i16) -> VbResult<bool> {
         let Some(ui) = self.objetivo_de_jefe(ni) else {
+            self.npcs[ni as usize].zona.ultimo = None; // la próxima pelea empieza de cero
             return Ok(false);
         };
-        if self.invocador_turno(ni)? {
-            return Ok(true); // D-535
+        if self.invocador_turno(ni)? || self.zona_turno(ni, ui)? {
+            return Ok(true); // D-535, D-536
         }
         let up = self.users[ui as usize].pos;
         if self.al_lado(ni, ui) {

@@ -1193,6 +1193,7 @@ impl App {
         self.clan_mundo = Default::default();
         self.mundo.colores_nombre.clear();
         self.mundo.zona = None;
+        self.mundo.peligros.clear();
         crate::registro::info(&format!("conectando a {dir}"));
         self.red = Some(Red::conectar(&dir));
         self.al_conectar = accion;

@@ -196,6 +196,13 @@ impl App {
                         .then(|| (get_time() + ms as f64 / 1000.0, paralizado_ms == 0));
                 }
             }
+            ao_protocol::PaqueteExtra::Zona { id, tipo, aviso_ms, dura_ms, baldosas } => {
+                self.mundo.peligros.retain(|p| p.id != id);
+                if !baldosas.is_empty() {
+                    let p = crate::peligro::Peligro::nuevo(id, tipo, aviso_ms, dura_ms, &baldosas, get_time());
+                    self.mundo.peligros.push(p);
+                }
+            }
             ao_protocol::PaqueteExtra::BattleInsignia { char_index, aura, bando, clan } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     (p.aura_battle, p.bando, p.clan) = (aura, bando, clan);
@@ -481,6 +488,7 @@ impl App {
             S::UpdateGold { gld } => self.user.oro = gld,
             S::UpdateExp { exp } => self.user.exp = exp,
             S::ChangeMap { map, map_name, .. } => {
+                self.mundo.peligros.clear();
                 if let Err(e) = self.mundo.cargar_mapa(&mut self.r, map) {
                     crate::registro::error(&e);
                     self.mensaje(e);

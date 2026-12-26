@@ -12,6 +12,7 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import criaturas_astutas  # noqa: E402
 import csmio  # noqa: E402
 from dungeons_nuevos import AMARILLA, AZUL, EDITADOS, ORO, ROJA, VERDE, VIOLETA, ruta_mapa  # noqa: E402
 
@@ -127,6 +128,7 @@ def main():
         m.npcs.append((x, y, jefe))
         csmio.escribir(m, os.path.join(EDITADOS, 'Maps', f'mapa{n}.csm'))
         print(n, csmio.nombre(m), JEFES[jefe][0], (x, y))
+    criaturas_astutas.aplicar()  # los ataques en el piso (D-536)
 
 
 if __name__ == '__main__':

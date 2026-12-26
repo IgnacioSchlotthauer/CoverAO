@@ -44,6 +44,7 @@ impl World {
         // D-350: invocaciones de familiares en curso.
         self.familiares_juego();
         self.invocaciones_juego();
+        self.zonas_juego();
     }
 
     /// `Auditoria_Timer` (frmMain.frm:340), cada 1000 ms: cada 5 ticks llama a
