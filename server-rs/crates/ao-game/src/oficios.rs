@@ -880,6 +880,10 @@ impl World {
         if self.trigger_zona_pelea(ladron, victima) != trigger6::AUSENTE {
             return Ok(());
         }
+        // D-523: ni a uno protegido por su nivel.
+        if self.protegido_por_nivel(ladron, victima) {
+            return Ok(());
+        }
         // D-094 #6: tampoco se roba al propio bando (INM/SistemaCombate.bas:1340-1350).
         if self.opts.alineacion && self.mismo_bando(ladron, victima) {
             self.write_console_msg(

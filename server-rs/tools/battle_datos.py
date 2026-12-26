@@ -97,6 +97,10 @@ def _tipo(h):
 
 def _afuera(h):
     n = G._sin_tildes(G.HZ[h].get('NOMBRE', ''))
+    control = G.hz(h, 'PARALIZA') or G.hz(h, 'INMOVILIZA')
+    # D-523: los de niveles bajos (Enredar, Traba, Soltarse) y Paralizar, que es sólo para criaturas.
+    if G.hz(h, 'NIVELMAXIMO') or (control and (G.hz(h, 'DURACIONMS') or G.hz(h, 'TARGET') == 2)):
+        return True
     return bool(G.hz(h, 'INVOCA') or 'INVOCAR' in n or 'MATERIALIZAR' in n or 'PORTAL' in n
                 or 'deshabilitado' in G.HZ[h].get('DESC', '').lower() or 'LLAMADO' in n or 'IMPLORAR' in n or 'MOSQUITOS' in n or 'MASCOTA' in n)
 

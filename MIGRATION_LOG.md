@@ -6776,3 +6776,29 @@ Pruebas: `battle::guerra_de_bandos`, `battle::batalla_de_bandos` y las de `bando
   para la de la semana. No se ven en un invisible ni en un muerto. En la ventana de Títulos aparecen en la lista de la
   derecha, y la muestra del nombre las enseña al pasar por encima.
 - Demostración: orden `auras`.
+
+## D-523 — Pelea y parálisis desde niveles bajos (P-126)
+
+Cambio de diseño pedido por el dueño; en el VB6 no hay límite de nivel, pausa ni poción a la venta. Todo detrás de
+`[compat] pelea_niveles_bajos` (`pelea_bajos.rs`); apagado, queda como el original.
+
+- **Quién ataca a quién:** hasta el nivel 24 sólo te ataca quien te lleve 5 niveles o menos (golpe, flecha, hechizo,
+  robo, boleadoras). Si atacás primero, o ayudás a alguien que está peleando, perdés la protección contra esa persona por
+  5 minutos. Las arenas y el battle no usan esta regla.
+- **Paralizar (9) es sólo para criaturas** (`Target=2`) y se puede repetir sin espera, como pidió el dueño. A los usuarios
+  se los inmoviliza. Una parálisis que sale de otro lado (nudillos, criaturas) sigue valiendo contra usuarios.
+- **Duración:** 2 segundos menos por cada nivel que lleva el que la tira, con un mínimo de 1,5. Al revés no se acorta.
+- **Pausa:** al terminar sola, con la poción o con Soltarse, 5 segundos sin que lo vuelvan a paralizar. Remover Parálisis no
+  la da, porque se puede tirar cuantas veces haga falta. A las criaturas no se les aplica.
+- **Clases sin maná (V0.9, `EfectoParalisisUser`):** se corta si el que la tiró muere o se va, y baja a 1,5 segundos si lo
+  pierden de vista.
+- **Hechizos nuevos:** Enredar (153, nivel 5, 3 s), Soltarse (154, nivel 5, sobre uno mismo, hasta el nivel 24) y Traba (155,
+  nivel 15, 6 s). Campos nuevos de `Hechizos.dat`: `DuracionMs` y `NivelMaximo`.
+- **Objetos nuevos:** Boleadoras (2025, nivel 5, 3 s) y Boleadoras Reforzadas (2026, nivel 15, 6 s), tipo 52: se usan en modo
+  combate sin equiparlas, una cada 10 segundos, y se gastan aciertes o no. La Poción de Remover Parálisis (893) se vende
+  para las clases sin maná, hasta el nivel 24, una cada 20 segundos. Campos nuevos de `obj.dat`: `NivelMaximo`, `EsperaMs`
+  e `InmovilizaMs`.
+- **Experiencia por matar** a alguien que te podía pelear: unos 5 minutos de caza de tu nivel. La misma víctima paga una vez
+  cada 6 horas y hasta 3 veces por víctima en ese lapso entre todos; no paga la misma conexión, ni un desnudo.
+
+Pruebas: `pelea_niveles_bajos.rs` (18) y las unitarias de `pelea_bajos.rs`.

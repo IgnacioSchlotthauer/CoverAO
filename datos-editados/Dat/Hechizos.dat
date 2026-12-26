@@ -18,7 +18,7 @@
 '4.....Terreno
 
 [INIT]
-NumeroHechizos=152
+NumeroHechizos=155
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -264,7 +264,8 @@ MinSkill=60
 ManaRequerido=350
 StaRequerido=90
 
-Target=3
+' D-523 (regla del dueño): paralizar es sólo para criaturas; entre jugadores se usa Inmovilizar.
+Target=2
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -3876,3 +3877,67 @@ Reemplaza=141
 Target=2
 
 '&&&&&&&&&&&&&& Fin de la progresión lenta (D-432, 2) &&&&&&&&&&&&&&
+
+'&&&&&&&&&&&&&& Control desde niveles bajos (D-523, P-126) &&&&&&&&&&&&&&
+' DuracionMs: cuánto dura (sin la clave, IntervaloParalizado). NivelMaximo: último nivel que lo puede lanzar.
+
+[HECHIZO153]
+Nombre=Enredar
+Desc=Unas raíces le agarran los pies a la víctima: no puede caminar por 3 segundos, pero sí pelear.
+PalabrasMagicas=RADIX TENEO
+HechizeroMsg=Has enredado a
+TargetMsg=te ha enredado los pies.
+PropioMsg=Te has enredado.
+Tipo=2
+WAV=491
+FXgrh=12
+loops=0
+Inmoviliza=1
+DuracionMs=3000
+
+MinSkill=12
+ManaRequerido=40
+StaRequerido=10
+
+Target=3
+
+[HECHIZO154]
+Nombre=Soltarse
+Desc=Te sacás de encima lo que no te deja caminar. Sólo sobre uno mismo y hasta el nivel 24.
+PalabrasMagicas=LIBER SUM
+HechizeroMsg=Has soltado a
+TargetMsg=te ha soltado.
+PropioMsg=¡Te soltaste!
+Tipo=2
+WAV=492
+RemoverParalisis=1
+AutoLanzar=1
+NivelMaximo=24
+
+MinSkill=12
+ManaRequerido=60
+StaRequerido=10
+
+Target=1
+
+[HECHIZO155]
+Nombre=Traba
+Desc=Un grillete de magia le traba las piernas a la víctima: no puede caminar por 6 segundos, pero sí pelear.
+PalabrasMagicas=CATENA TENEO
+HechizeroMsg=Has trabado a
+TargetMsg=te ha trabado las piernas.
+PropioMsg=Te has trabado.
+Tipo=2
+WAV=493
+FXgrh=12
+loops=0
+Inmoviliza=1
+DuracionMs=6000
+
+MinSkill=37
+ManaRequerido=120
+StaRequerido=25
+
+Target=3
+
+'&&&&&&&&&&&&&& Fin del control desde niveles bajos (D-523) &&&&&&&&&&&&&&

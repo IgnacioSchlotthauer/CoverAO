@@ -148,6 +148,9 @@ impl World {
             if b {
                 alguno = true;
                 tocados.push(u2);
+                if ayuda {
+                    self.anotar_ayuda(ui, u2); // D-523
+                }
             }
             if self.users[ui as usize].flags.muerto != 0 {
                 break;

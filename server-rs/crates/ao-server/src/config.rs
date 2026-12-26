@@ -593,6 +593,10 @@ pub struct Compat {
     /// El golpe con nudillos puede paralizar; el Bardo con más probabilidad (D-411).
     #[serde(default = "yes")]
     pub nudillos_paralizan: bool,
+    /// D-523: límite de nivel para atacar hasta el 24, parálisis según el nivel y con pausa,
+    /// experiencia por matar a un rival y boleadoras.
+    #[serde(default = "yes")]
+    pub pelea_niveles_bajos: bool,
     /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
     /// siguiente personaje que usa el mismo slot.
     #[serde(default = "yes")]
@@ -803,6 +807,7 @@ impl Default for Compat {
             errores_combate: true,
             usar_sin_expulsar: true,
             nudillos_paralizan: true,
+            pelea_niveles_bajos: true,
             nudillos_guardados: true,
             avisar_hechizo_sin_mana: true,
             caza_por_clase: true,

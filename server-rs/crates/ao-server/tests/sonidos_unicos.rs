@@ -50,6 +50,7 @@ fn codigo() -> Vec<(&'static str, i32)> {
         ("crear clan", ao_game::guilds::sonido::CREACIONCLAN as i32),
         ("declarar la guerra", ao_game::guilds::sonido::DECLAREWAR as i32),
         ("beber", snd::BEBER as i32),
+        ("boleadoras", ao_game::sonidos::BOLEADORAS),
         ("muerte de mujer", si::MUERTE_MUJER as i32),
         ("comer manzana", si::MORFAR_MANZANA as i32),
         ("trueno de /LLUVIA", 105),

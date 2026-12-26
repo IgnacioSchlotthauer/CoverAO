@@ -236,3 +236,7 @@ Las bebidas (agua, vino…) siguen con el 46.
 | 488 | Bandido (ataque) — NPC 530 SND1 | 46 | 0,67 | Fantasy RPG bandit attacking: a gruff shout and a short sword swing |
 | 489 | Señor de la Oscuridad (ataque) — NPC 626 SND1 (D-509) | 46 | 1,0 | Fantasy RPG dark lord boss attacking: a heavy greatsword swing with a deep demonic growl |
 | 490 | Señor de la Oscuridad (muerte) — NPC 626 SND3 (D-509) | 142 | 2,0 | Fantasy RPG dark lord boss dying: a deep echoing demonic scream fading out as heavy armor collapses |
+| 491 | Enredar — hechizo 153 (D-523) | 105 | 1,15 | thick roots and vines quickly wrapping and creaking around legs, magical whoosh |
+| 492 | Soltarse — hechizo 154 (D-523) | 108 | 0,59 | chains snapping open with a bright short magical chime of release |
+| 493 | Traba — hechizo 155 (D-523) | 105 | 1,2 | heavy iron shackle clamping shut with a dark magical hum |
+| 494 | Boleadoras — al tirarlas (`BOLEADORAS`) (D-523) | 2 | 0,73 | bolas throwing weapon spinning through the air, whirling rope whoosh then leather wrap thud |

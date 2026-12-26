@@ -2,6 +2,7 @@
 
 use crate::consts::*;
 use crate::npc::tipo_ai;
+use crate::pelea_bajos::Paralizador;
 use crate::send::{font, to_u8, SendTarget};
 use crate::usuarios::{chat_over_head, VB_RED};
 use crate::world::World;
@@ -159,7 +160,7 @@ impl World {
         Ok(*self.data.balance.mod_clase(c as u8))
     }
 
-    fn skill_of(&self, ui: i16, sk: u8) -> u8 {
+    pub(crate) fn skill_of(&self, ui: i16, sk: u8) -> u8 {
         self.skill_efectiva(ui, sk)
     }
 
@@ -1184,6 +1185,7 @@ impl World {
         if self.trigger_zona_pelea(att, vic) == trigger6::PERMITE {
             return Ok(());
         }
+        self.anotar_pelea(att, vic); // D-523
         // D-094: con alineación el ataque ya pasó por `PuedeAtacar` (no es al propio bando):
         // pegarle a un enemigo no expulsa de la Armada (V0.9 no tiene `VolverCriminal`).
         if !self.opts.alineacion && !self.criminal(att) && !self.criminal(vic) {
@@ -1339,7 +1341,8 @@ impl World {
             self.write_console_msg(1, att, "No podes pelear aqui.", font::WARNING);
             return Ok(false);
         }
-        Ok(true)
+        // D-523: a los de menos de 25 no los ataca cualquiera.
+        Ok(!self.protegido_por_nivel(att, vic))
     }
 
     /// `PuedeAtacarNPC` (SistemaCombate.bas:1209).
@@ -1696,7 +1699,7 @@ impl World {
     /// `DoHandInmo` (Trabajo.bas:1463). `If res < TieneObjetos(...)` compara 0 con
     /// 0/-1 y nunca sale.
     pub fn do_hand_inmo(&mut self, ui: i16, vic: i16) -> VbResult<()> {
-        if self.users[vic as usize].flags.paralizado == 1 {
+        if self.users[vic as usize].flags.paralizado == 1 || self.en_pausa_de_paralisis(vic) {
             return Ok(());
         }
         if !self.tiene_guantes(ui)? {
@@ -1705,10 +1708,11 @@ impl World {
         if self.rng.random_number(1, 100) <= 25 {
             let _ = self.tiene_objetos(869, 1, ui);
             let iv = self.data.server_ini.intervalos.intervalo_paralizado;
+            let tics = self.tics_de_paralisis(Paralizador::Usuario(ui), vic, cint(iv as f64 / 2.0)?);
             {
                 let u = &mut self.users[vic as usize];
                 u.flags.paralizado = 1;
-                u.counters.paralisis = cint(iv as f64 / 2.0)?;
+                u.counters.paralisis = tics;
             }
             self.write(vic, &ServerPacket::ParalizeOK);
             self.write_console_msg(1, ui, "Tu golpe ha Paralizo a tu oponente", font::FIGHT);
@@ -1758,6 +1762,7 @@ impl World {
             if v.flags.paralizado == 1
                 || v.flags.muerto == 1
                 || ahora < v.flags.golpe_paraliza_hasta
+                || self.en_pausa_de_paralisis(vic)
                 || v.invent.anillo_eqp_obj_index == SUPERANILLO
             {
                 return Ok(());
@@ -1767,6 +1772,7 @@ impl World {
             return Ok(());
         }
         let tics = cint(self.data.server_ini.intervalos.intervalo_paralizado as f64 / 2.0)?;
+        let tics = self.tics_de_paralisis(Paralizador::Usuario(ui), vic, tics);
         {
             let u = &mut self.users[vic as usize];
             u.flags.paralizado = 1;

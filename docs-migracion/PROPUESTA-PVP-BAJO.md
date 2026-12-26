@@ -1,9 +1,13 @@
 # Propuesta: pelea en niveles bajos (P-119)
 
-Estado: **esperando decisión del dueño** (26/12/2026). No hay nada programado en el juego.
+Estado: la **parte A está aprobada y programada** (26/12/2026, D-523). La arena (§0 en adelante) queda como segundo paso:
+sus preguntas siguen esperando decisión.
 
-**Leé primero la parte A.** El 26/12 el dueño aclaró que la idea no son los duelos sino la pelea que aparece sola en un
-dungeon. La arena (§0 en adelante) queda como segundo paso, para más adelante.
+El dueño la aprobó con estos cambios, que valen sobre lo que dice abajo:
+
+- **Soltarse** se aprende al nivel **5** (no al 10) y sirve hasta el 24.
+- La **poción** es para las clases sin maná y sólo **hasta el nivel 24**.
+- **Paralizar** es sólo para criaturas, y se puede repetir sin espera. Contra usuarios se usa Inmovilizar.
 
 Lo que pidió el dueño:
 

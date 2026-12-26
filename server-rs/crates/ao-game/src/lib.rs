@@ -53,6 +53,7 @@ pub mod oficios;
 pub mod oficios_v09;
 pub mod party;
 pub mod pathfinding;
+pub mod pelea_bajos;
 pub mod posiciones;
 pub mod retos;
 pub mod protocol;

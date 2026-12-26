@@ -38,7 +38,7 @@ Heading=3
 Movement=1
 Comercia=1
 TipoItems=1000
-NROITEMS=25
+NROITEMS=27
 'Martillo de Herrero
 Obj1=389-100
 'Botella Vacía
@@ -89,6 +89,8 @@ Obj23=400-100
 Obj24=15-100
 'Shuriken
 Obj25=720-100
+Obj26=2025-10000
+Obj27=2026-10000
 LocaleID=68
 
 [NPC147]
@@ -262,7 +264,7 @@ Body=34
 Heading=3
 Movement=1
 Comercia=1
-NROITEMS=7
+NROITEMS=8
 TipoItems=11
 'Poción Roja
 Obj1=38-10000
@@ -278,6 +280,7 @@ Obj5=166-10000
 Obj6=885-10000
 'Olla
 Obj7=887-10000
+Obj8=893-10000
 LocaleID=14
 
 '--------------> Bebidas <--------------
@@ -2018,7 +2021,7 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=21
+NROITEMS=24
 'Curar Veneno
 Obj1=200-100
 'Curar Heridas Leves
@@ -2061,6 +2064,9 @@ Obj19=589-100
 Obj20=1109-100
 'Resucitar Familiar o Mascota (Druidas)
 Obj21=1168-100
+Obj22=2022-100
+Obj23=2023-100
+Obj24=2024-100
 Domable=0
 LocaleID=41
 

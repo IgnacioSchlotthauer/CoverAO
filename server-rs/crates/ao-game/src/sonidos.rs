@@ -115,7 +115,14 @@ pub const RESPALDO: &[(u16, u8)] = &[
     (488, 46), // Bandido (ataque)
     (489, 46), // Señor de la Oscuridad (ataque, D-509)
     (490, 142), // Señor de la Oscuridad (muerte, D-509)
+    (491, 105), // Enredar (D-523)
+    (492, 108), // Soltarse (D-523)
+    (493, 105), // Traba (D-523)
+    (494, 2),   // Boleadoras (D-523)
 ];
+
+/// Boleadoras en el aire (D-523).
+pub const BOLEADORAS: i32 = 494;
 
 /// Sonidos de beber cada poción (D-448): antes todas sonaban con `snd::BEBER` (46), que queda
 /// para las bebidas y de respaldo.

@@ -272,6 +272,8 @@ pub struct UserFlags {
     pub velocidad_staff: i16,
     /// D-411: `GetTickCount` desde el que un golpe con nudillos puede volver a paralizarlo.
     pub golpe_paraliza_hasta: u32,
+    /// D-523: protección por nivel, pausa entre parálisis y boleadoras.
+    pub pelea: crate::pelea_bajos::Pelea,
     pub esta_empo: u8,
     pub muerto: u8,
     pub escondido: u8,

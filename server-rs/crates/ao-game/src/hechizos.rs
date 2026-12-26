@@ -5,6 +5,7 @@
 
 use crate::consts::*;
 use crate::inv::porcentaje;
+use crate::pelea_bajos::Paralizador;
 use crate::send::{font, SendTarget};
 use crate::usuarios::chat_over_head;
 use crate::world::World;
@@ -31,6 +32,26 @@ pub mod tipo_hechizo {
     /// `Tipo = 7` de `Hechizos.dat` ("Materializar: Comida/Bebida"). No está en el `Enum`
     /// del VB6 (D-101).
     pub const MATERIALIZA_ITEM: i32 = 7;
+}
+
+/// D-523: ¿es un hechizo de ayuda? (el que ayuda a alguien que pelea se mete en la pelea).
+pub fn es_ayuda(sp: &Hechizo) -> bool {
+    [
+        sp.sube_h_p,
+        sp.sube_mana,
+        sp.sube_sta,
+        sp.sube_agilidad,
+        sp.sube_fuerza,
+        sp.remover_paralisis,
+        sp.remover_estupidez,
+        sp.cura_veneno,
+        sp.invisibilidad,
+        sp.bendicion,
+        sp.revivir,
+        sp.sanacion,
+        sp.sube_tipo,
+    ]
+    .contains(&1)
 }
 
 /// `TargetType` (Declares.bas:226).
@@ -261,7 +282,9 @@ impl World {
             );
         }
 
-        if (sp.paraliza == 1 || sp.inmoviliza == 1) && self.users[ui as usize].flags.paralizado == 0
+        if (sp.paraliza == 1 || sp.inmoviliza == 1)
+            && self.users[ui as usize].flags.paralizado == 0
+            && !self.en_pausa_de_paralisis(ui)
         {
             self.fx_y_particula_pc(ui, &sp);
             if self.users[ui as usize].invent.anillo_eqp_obj_index == SUPERANILLO {
@@ -273,7 +296,9 @@ impl World {
                 );
                 return Ok(());
             }
-            let ip = self.data.server_ini.intervalos.intervalo_paralizado;
+            let amo = self.npcs[ni as usize].maestro_user;
+            let quien = if amo > 0 { Paralizador::Usuario(amo) } else { Paralizador::Npc(ni) };
+            let ip = self.tics_de_paralisis(quien, ui, self.tics_de_hechizo(&sp));
             let u = &mut self.users[ui as usize];
             if sp.inmoviliza == 1 {
                 u.flags.inmovilizado = 1;
@@ -445,6 +470,9 @@ impl World {
             return Ok(false);
         }
         let sp = self.hechizo_de(h)?;
+        if self.pasado_de_nivel(ui, sp.nivel_maximo, &sp.nombre) {
+            return Ok(false);
+        }
         if sp.need_anillo > 0 {
             let anillo = self.users[ui as usize].invent.anillo_eqp_obj_index;
             if anillo > 1 {
@@ -490,6 +518,15 @@ impl World {
             return Ok(false);
         }
         Ok(true)
+    }
+
+    /// Tics que paraliza o inmoviliza un hechizo: `DuracionMs` (D-523) o `IntervaloParalizado`.
+    pub(crate) fn tics_de_hechizo(&self, sp: &ao_data::spells::Hechizo) -> i16 {
+        if sp.duracion_ms > 0 {
+            (sp.duracion_ms / crate::pelea_bajos::TIC_MS).clamp(1, i16::MAX as i32) as i16
+        } else {
+            self.data.server_ini.intervalos.intervalo_paralizado
+        }
     }
 
     /// `HechizoTerrenoEstado` (modHechizos.bas:300).
@@ -814,6 +851,9 @@ impl World {
             self.write_update_user_stats(ui)?;
             let tu = self.users[ui as usize].flags.target_user;
             self.user(tu as i32)?;
+            if es_ayuda(&sp) {
+                self.anotar_ayuda(ui, tu); // D-523
+            }
             self.write_update_user_stats(tu)?;
             self.users[ui as usize].flags.target_user = 0;
         }
@@ -1144,7 +1184,7 @@ impl World {
                 return Ok(());
             }
             if self.users[tu as usize].flags.paralizado == 0 {
-                if !self.puede_atacar(ui, tu)? {
+                if !self.puede_atacar(ui, tu)? || self.pausa_avisada(ui, tu) {
                     return Ok(());
                 }
                 self.usuario_atacado_por_usuario(ui, tu)?;
@@ -1161,9 +1201,11 @@ impl World {
                     self.flush_buffer(tu);
                     return Ok(());
                 }
-                let ip = self.data.server_ini.intervalos.intervalo_paralizado;
+                let ip = self.tics_de_paralisis(Paralizador::Usuario(ui), tu, self.tics_de_hechizo(&sp));
+                // D-523: entre jugadores sólo se inmoviliza; la parálisis es para las criaturas.
+                let inmoviliza = sp.inmoviliza == 1 || self.opts.pelea_niveles_bajos;
                 let t = &mut self.users[tu as usize];
-                if sp.inmoviliza == 1 {
+                if inmoviliza {
                     t.flags.inmovilizado = 1;
                 }
                 t.flags.paralizado = 1;
@@ -1173,6 +1215,9 @@ impl World {
             }
         }
 
+        if sp.remover_paralisis == 1 && sp.auto_lanzar == 1 && self.users[tu as usize].flags.paralizado == 0 {
+            self.write_console_msg(1, ui, "No hay nada de qué soltarse: te podés mover.", font::INFO);
+        }
         if sp.remover_paralisis == 1 && self.users[tu as usize].flags.paralizado == 1 {
             if self.bloquea_ayuda_criminal(ui, tu, MSG_ARMADA, true)? {
                 *b = false;
@@ -1181,6 +1226,9 @@ impl World {
             let t = &mut self.users[tu as usize];
             t.flags.inmovilizado = 0;
             t.flags.paralizado = 0;
+            if sp.nivel_maximo > 0 {
+                self.empezar_pausa(tu); // D-523: Soltarse, como la poción.
+            }
             self.battle_ayuda(ui, tu, 0);
             self.write(tu, &ServerPacket::ParalizeOK);
             self.info_hechizo(ui)?;
@@ -1449,7 +1497,7 @@ impl World {
                 }
                 self.npc_atacado(ni, ui)?;
                 self.info_hechizo(ui)?;
-                let ip = self.data.server_ini.intervalos.intervalo_paralizado;
+                let ip = self.tics_de_hechizo(&sp);
                 let n = &mut self.npcs[ni as usize];
                 n.flags.paralizado = 1;
                 n.flags.inmovilizado = 0;
@@ -1518,7 +1566,7 @@ impl World {
                     return Ok(());
                 }
                 self.npc_atacado(ni, ui)?;
-                let ip = self.data.server_ini.intervalos.intervalo_paralizado;
+                let ip = self.tics_de_hechizo(&sp);
                 {
                     let n = &mut self.npcs[ni as usize];
                     n.flags.inmovilizado = 1;

@@ -109,6 +109,12 @@ pub struct ObjData {
     pub raza_tipo: u8,
     pub raza_enana: u8,
     pub min_elv: u8,
+    /// D-523 `NivelMaximo`: último nivel que lo puede usar (0 = cualquiera). El VB6 no la lee.
+    pub nivel_maximo: u8,
+    /// D-523 `EsperaMs`: milisegundos entre un uso y otro (pociones). El VB6 no la lee.
+    pub espera_ms: i32,
+    /// D-523 `InmovilizaMs`: boleadoras, milisegundos que inmovilizan al acertar. El VB6 no la lee.
+    pub inmoviliza_ms: i32,
     pub cuanto_agrega: i16,
     pub mujer: u8,
     pub hombre: u8,
@@ -458,6 +464,9 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     o.raza_tipo = vb(&g("RazaTipo"))?;
     o.raza_enana = vb(&g("RazaEnana"))?;
     o.min_elv = vb(&g("MinELV"))?;
+    o.nivel_maximo = vb(&g("NivelMaximo")).unwrap_or(0);
+    o.espera_ms = vl(&g("EsperaMs")).unwrap_or(0);
+    o.inmoviliza_ms = vl(&g("InmovilizaMs")).unwrap_or(0);
     o.no_se_cae = vi(&g("NoSeCae"))?;
     o.jerarquia = vb(&g("Jerarquia")).unwrap_or(0);
     o.rango_faccion = vb(&g("RangoFaccion")).unwrap_or(0);

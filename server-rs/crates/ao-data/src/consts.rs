@@ -304,6 +304,8 @@ pub mod obj_type {
     pub const OT_CORREO: i32 = 48;
     pub const OT_REMUEVE: i32 = 49;
     pub const OT_POTS_INVI: i32 = 50;
+    /// D-523: boleadoras (`InmovilizaMs`). No está en el VB6.
+    pub const OT_BOLEADORAS: i32 = 52;
     pub const OT_CUALQUIERA: i32 = 1000;
 }
 

@@ -214,7 +214,8 @@ impl World {
         if self.en_battle() {
             return self.battle_mato(victim, attacker); // D-487
         }
-        let da_exp = self.users[victim as usize].stats.elv as i16 * 2;
+        // D-523: además de la del VB6, unos minutos de caza por un rival de verdad.
+        let da_exp = self.users[victim as usize].stats.elv as i32 * 2 + self.exp_por_matar_rival(victim, attacker);
         {
             let tope_exp = self.max_exp();
             let st = &mut self.users[attacker as usize].stats;

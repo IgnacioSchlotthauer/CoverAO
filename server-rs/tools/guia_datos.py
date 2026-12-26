@@ -744,6 +744,12 @@ def efecto_hechizo(h):
             partes.append(t)
     if hz(h, 'SUBEAGILIDAD') == 1 or hz(h, 'SUBEFUERZA') == 1:
         partes.append('sube atributos')
+    if hz(h, 'DURACIONMS'):
+        partes[-1] += f" {hz(h, 'DURACIONMS') // 1000} s"
+    if hz(h, 'NIVELMAXIMO'):
+        partes[-1] += f" (hasta nivel {hz(h, 'NIVELMAXIMO')})"
+    if hz(h, 'TARGET') == 2 and (hz(h, 'PARALIZA') or hz(h, 'INMOVILIZA')):
+        partes[-1] += ' (sólo criaturas)'
     if hz(h, 'HECHIZODEAREA'):
         partes.append('en área')
     if not partes:
@@ -1131,6 +1137,13 @@ def _hitos_clase(c, prog, hz_c):
         precio = f"{g(i, 'VALOR'):,}".replace(',', '.')
         add(nivel_min(i), f"{nombre(i)}: +{2 * g(i, 'TECNICACAZA')} % de daño a criaturas en total. "
                           f"{precio} de oro, lo vende el Maestro de Caza en {', '.join(ciudades)}")
+    if mana(c, 50) <= 0 and c not in TRABAJADORAS:  # D-523
+        for i in sorted(OBJ):
+            if ival(OBJ[i].get('OBJTYPE')) == 52 and clase_puede(i, c):
+                add(nivel_min(i), f"{nombre(i)}: el que las recibe no camina por {g(i, 'INMOVILIZAMS') // 1000} s "
+                                  f"({nombre_vendedor(80)})")
+        add(5, f"{nombre(893)}: te suelta si no te podés mover, hasta el nivel {g(893, 'NIVELMAXIMO')} "
+               f"({nombre_vendedor(14)})")
     L100 = next((L for L in range(1, 51) if skill_tope(L) >= 100), None)
     if L100:
         add(L100, 'Skills hasta 100')

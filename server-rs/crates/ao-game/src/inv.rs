@@ -1107,7 +1107,23 @@ impl World {
             );
             return Ok(());
         }
+        if self.pasado_de_nivel(ui, obj.nivel_maximo, &obj.name) {
+            return Ok(());
+        }
         let usar_antes = self.users[ui as usize].counters.timer_usar;
+        // D-523: las boleadoras se tiran sin equiparlas.
+        if obj.inmoviliza_ms > 0 && self.opts.pelea_niveles_bajos {
+            if self.users[ui as usize].flags.muerto == 1 {
+                self.write_console_msg(1, ui, MUERTO, font::INFO);
+            } else if !self.users[ui as usize].flags.modo_combate {
+                self.info(ui, "No estás en modo de combate, presiona la tecla \"C\" para pasar al modo combate.");
+            } else if !self.clase_puede_usar_item(ui, so.obj_index) {
+                self.info(ui, "Tu clase no puede usar este objeto.");
+            } else if self.intervalo_permite_usar(ui, false) {
+                self.usar_boleadoras(ui, slot);
+            }
+            return Ok(());
+        }
         if obj.obj_type == ot::OT_WEAPON {
             // D-165: las arrojadizas usan los mismos intervalos y el modo combate que el arco.
             if obj.proyectil == 1 || (self.opts.arrojadizas && crate::arrojadizas::es_arrojadiza(&obj)) {
@@ -1381,6 +1397,11 @@ impl World {
                     f.tipo_pocion = tipo;
                 }
                 let pos = self.users[ui as usize].pos;
+                // D-523: la poción de remover parálisis es de las clases sin maná.
+                if tipo == 7 && self.opts.pelea_niveles_bajos && !self.clase_puede_usar_item(ui, so.obj_index) {
+                    self.info(ui, "Tu clase no puede usar esta poción: usá el hechizo Soltarse o Remover Parálisis.");
+                    return Ok(());
+                }
                 match tipo {
                     1 | 2 => {
                         let at = if obj.tipo_pocion == 1 {
@@ -1477,6 +1498,18 @@ impl World {
                         // parálisis por un `Exit Sub` previo; se ejecuta el código que quedó
                         // inalcanzable.
                         if self.users[ui as usize].flags.paralizado == 1 {
+                            // D-523: una cada `EsperaMs`.
+                            let ahora = self.get_tick_count();
+                            let falta = self.users[ui as usize].flags.pelea.espera_objeto_hasta.saturating_sub(ahora);
+                            if self.opts.pelea_niveles_bajos && obj.espera_ms > 0 {
+                                if falta > 0 {
+                                    self.info(ui, &format!("Podés tomar otra en {} s.", falta.div_ceil(1000)));
+                                    return Ok(());
+                                }
+                                self.users[ui as usize].flags.pelea.espera_objeto_hasta =
+                                    ahora.saturating_add(obj.espera_ms as u32);
+                                self.empezar_pausa(ui);
+                            }
                             self.users[ui as usize].flags.paralizado = 0;
                             if self.opts.combate_sincronizado {
                                 // D-330: también la inmovilización (el VB6 la dejaba).

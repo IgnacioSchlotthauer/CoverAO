@@ -177,12 +177,14 @@ impl World {
 
     /// `EfectoParalisisUser` (General.bas:1071).
     pub fn efecto_paralisis_user(&mut self, ui: i16) {
+        self.paralisis_sin_mana(ui); // D-523
         let u = &mut self.users[ui as usize];
         if u.counters.paralisis > 0 {
             u.counters.paralisis -= 1;
         } else {
             u.flags.paralizado = 0;
             u.flags.inmovilizado = 0;
+            self.empezar_pausa(ui); // D-523
             self.write(ui, &ServerPacket::ParalizeOK);
         }
     }

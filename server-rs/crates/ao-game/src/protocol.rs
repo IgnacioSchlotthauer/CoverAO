@@ -1041,7 +1041,12 @@ impl World {
         }
         self.cancel_exit(ui);
         match sk {
-            skill::ARROJADIZAS if self.opts.arrojadizas => self.lanzar_arrojadiza(ui, x, y)?,
+            skill::ARROJADIZAS if self.opts.arrojadizas => {
+                // D-523: si eligió unas boleadoras, van ésas.
+                if !self.lanzar_boleadoras(ui, x, y)? {
+                    self.lanzar_arrojadiza(ui, x, y)?
+                }
+            }
             skill::PROYECTILES => {
                 if !self.intervalo_permite_atacar(ui, false) {
                     return Ok(());

@@ -477,6 +477,11 @@ pub struct GameOptions {
     /// (`GolpeParalizaUsuario`/`GolpeParalizaNPC`): `skill × 0,2 + nivel × 0,66` sobre 500
     /// (Bardo sobre 300).
     pub nudillos_paralizan: bool,
+    /// D-523 (P-126, regla del dueño): hasta nivel 24 sólo ataca quien lleva 5 niveles o menos;
+    /// la parálisis dura según la diferencia de nivel, tiene 5 s de pausa entre jugadores y se
+    /// corta para las clases sin maná como en V0.9; matar a un rival da experiencia; boleadoras
+    /// (`pelea_bajos.rs`).
+    pub pelea_niveles_bajos: bool,
     /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
     /// siguiente personaje que usa el mismo slot (`NudiEqpSlot` no se guardaba ni se limpiaba).
     pub nudillos_guardados: bool,
@@ -667,6 +672,7 @@ impl Default for GameOptions {
             errores_combate: false,
             usar_sin_expulsar: false,
             nudillos_paralizan: false,
+            pelea_niveles_bajos: false,
             nudillos_guardados: false,
             avisar_hechizo_sin_mana: false,
             caza_por_clase: false,
@@ -786,6 +792,8 @@ pub struct World {
     pub vinculos: crate::vinculos::EstadoVinculos,
     /// D-281/D-282: guardias por reaparecer e invasión en curso.
     pub invasiones: crate::invasiones::EstadoInvasiones,
+    /// D-523: (matador, víctima, hora) de las muertes que ya dieron experiencia.
+    pub muertes_pagas: Vec<(String, String, i64)>,
     /// D-482: `Some` sólo en el proceso del modo Battlemap (`[battle] activo = true`).
     pub battle: Option<Box<crate::battle::Battle>>,
 }
@@ -863,6 +871,7 @@ impl World {
             torneos: Default::default(),
             vinculos: Default::default(),
             invasiones: Default::default(),
+            muertes_pagas: Vec::new(),
             battle: None,
         };
         w.record_usuarios = w.data.server_ini.record_usuarios;

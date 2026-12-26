@@ -169,6 +169,11 @@ pub struct Hechizo {
     /// hechizos (y de los que ellos reemplazan) si el usuario ya los sabe, en vez de gastar
     /// otro lugar del libro; y no se aprende si ya sabe uno que lo reemplaza. El VB6 no la lee.
     pub reemplaza: Vec<i16>,
+    /// D-523 `DuracionMs`: cuánto paraliza o inmoviliza (0 = `IntervaloParalizado`). El VB6 no
+    /// la lee.
+    pub duracion_ms: i32,
+    /// D-523 `NivelMaximo`: último nivel que lo puede lanzar (0 = cualquiera). El VB6 no la lee.
+    pub nivel_maximo: u8,
 }
 
 impl Hechizo {
@@ -326,6 +331,8 @@ fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
     h.resistencia_magica = int("ResistenciaMagica");
     h.auto_lanzar = byte("AutoLanzar");
     h.invisibilidad_arcana = byte("InvisibilidadArcana");
+    h.duracion_ms = val(&leer.get_value(&sec, "DuracionMs")).clamp(0.0, 600_000.0) as i32;
+    h.nivel_maximo = byte("NivelMaximo");
     h.reemplaza = leer
         .get_value(&sec, "Reemplaza")
         .split(',')

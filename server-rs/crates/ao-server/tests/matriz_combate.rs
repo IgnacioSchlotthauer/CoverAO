@@ -1992,6 +1992,8 @@ struct Apoyo {
     curar: Option<(u8, i16, i16)>,
     soltar: Option<(u8, i16)>,
     trabar: Option<(u8, i16)>,
+    /// El que usa contra criaturas: Paralizar es sólo para ellas (D-523).
+    trabar_npc: Option<(u8, i16)>,
 }
 
 impl Srv {
@@ -2011,18 +2013,21 @@ impl Srv {
                 && o.min_elv as i32 <= u.stats.elv as i32
                 && sp.min_skill <= magia
                 && sp.mana_requerido <= u.stats.max_man / 2
-                && matches!(sp.target, 1 | 3))
+                && matches!(sp.target, 1..=3))
             .then_some((p, o.hechizo_index, sp))
         };
         let v: Vec<_> = self.cat.pergaminos.iter().filter_map(|&p| sirve(p)).collect();
         // La que más cura por segundo entre las que puede repetir.
         let cura = v.iter().filter(|x| x.2.sube_h_p == 1).max_by_key(|x| x.2.max_h_p).map(|x| (x.0, x.1));
-        let suelta = v.iter().find(|x| x.2.remover_paralisis == 1).map(|x| (x.0, x.1));
-        let traba = v
-            .iter()
-            .filter(|x| x.2.paraliza == 1 || x.2.inmoviliza == 1)
-            .min_by_key(|x| x.2.mana_requerido)
-            .map(|x| (x.0, x.1));
+        let suelta = v.iter().find(|x| x.2.remover_paralisis == 1 && x.2.auto_lanzar == 0).map(|x| (x.0, x.1));
+        // El que más dura (0 = lo de siempre, 20 s) y, entre iguales, el más barato.
+        let trabar = |sirve_para: [i16; 2]| {
+            v.iter()
+                .filter(|x| (x.2.paraliza == 1 || x.2.inmoviliza == 1) && sirve_para.contains(&(x.2.target as i16)))
+                .min_by_key(|x| (std::cmp::Reverse(if x.2.duracion_ms == 0 { i32::MAX } else { x.2.duracion_ms }), x.2.mana_requerido))
+                .map(|x| (x.0, x.1))
+        };
+        let (traba, traba_npc) = (trabar([1, 3]), trabar([2, 3]));
         let mut casilla = |x: Option<(i16, i16)>| {
             let (p, h) = x?;
             if !self.w.tiene_hechizo(h, ui) {
@@ -2036,6 +2041,7 @@ impl Srv {
             curar: casilla(cura),
             soltar: casilla(suelta).map(|x| (x.0, x.1)),
             trabar: casilla(traba).map(|x| (x.0, x.1)),
+            trabar_npc: casilla(traba_npc).map(|x| (x.0, x.1)),
         }
     }
 
@@ -2303,7 +2309,7 @@ impl Srv {
             let trabada = n.flags.paralizado == 1 || n.flags.inmovilizado == 1;
             let (rp, man) = (n.pos, self.w.users[l.ui as usize].stats.min_man);
             l.apoyo = ap
-                .trabar
+                .trabar_npc
                 .filter(|x| !trabada && n.flags.afecta_paralisis == 0 && x.1 <= man && l.rol == Rol::Mago)
                 .map(|(slot, costo)| (slot, rp, costo));
             self.actuar(l, rp, true);
@@ -2318,6 +2324,153 @@ impl Srv {
         }
         self.drain(&[]);
         r
+    }
+}
+
+/// Cómo le fue a un grupo contra un jefe.
+#[derive(Clone, Debug, Default)]
+struct Jefe {
+    gano: bool,
+    ms: u32,
+    /// Vida que le quedó al jefe, en %.
+    queda: f64,
+    muertos: u32,
+    rojas: u32,
+    azules: u32,
+}
+
+impl Srv {
+    /// Un grupo contra el jefe `c`: el primero va al frente y los demás se paran detrás, a distancia si
+    /// su arma o su magia lo permite. Curan y sueltan a los suyos; nadie revive.
+    fn grupo_contra_jefe(&mut self, grupo: &[(u8, u8)], nivel: u8, c: i16, semilla: u32, tope_ms: u32) -> Jefe {
+        let (pa, pb) = self.arena;
+        let mut ls: Vec<(Luchador, Apoyo)> = Vec::new();
+        for (i, &(cl, ra)) in grupo.iter().enumerate() {
+            let mut l = self.luchador(cl, ra, nivel);
+            let ap = self.aprender_apoyo(&l);
+            let (roja, azul) = (self.cat.roja, self.cat.azul);
+            self.poner(l.ui, l.slot_roja, roja, 1000);
+            self.poner(l.ui, l.slot_azul, azul, 1000);
+            let i = i as i16;
+            let (x, y) = if i == 0 { (pb.x - 1, pb.y) } else { (pa.x - i / 3, pa.y - 1 + i % 3) };
+            self.w.warp_user_char(l.ui, pa.map, x, y, false).unwrap();
+            let u = &mut self.w.users[l.ui as usize];
+            (u.stats.min_hp, u.stats.min_man, u.stats.min_sta) = (u.stats.max_hp, u.stats.max_man, u.stats.max_sta);
+            l.ultima_pocion = 0;
+            ls.push((l, ap));
+        }
+        let ni = self.w.spawn_npc(c, pb, false, false).unwrap();
+        let max = self.w.npcs[ni as usize].stats.max_hp.max(1) as f64;
+        let iv = &self.w.data.server_ini.intervalos;
+        let (cada_ai, cada_ataca) = (iv.timer_ai.max(40) as u32, iv.npc_ataca.max(40) as u32);
+        self.w.rng = VbRng::with_seed(semilla);
+        self.reloj.fetch_add(5_000, Ordering::SeqCst);
+        self.drain(&[]);
+        let conns: Vec<i32> = ls.iter().map(|x| x.0.conn).collect();
+        let mut r = Jefe::default();
+        let nadie = BTreeMap::new();
+        while r.ms < tope_ms {
+            self.reloj.fetch_add(TICK, Ordering::SeqCst);
+            r.ms += TICK;
+            self.w.game_timer();
+            if r.ms % cada_ai < TICK {
+                self.w.timer_ai();
+            }
+            if r.ms % cada_ataca < TICK {
+                self.w.npc_ataca_timer();
+            }
+            if r.ms % 1000 < TICK {
+                self.w.auditoria_timer();
+            }
+            let n = &self.w.npcs[ni as usize];
+            if !n.flags.npc_active || n.numero != c {
+                r.gano = true;
+                break;
+            }
+            let rp = n.pos;
+            let vivos: Vec<i16> = ls.iter().map(|x| x.0.ui).filter(|&u| self.vivo(u)).collect();
+            if vivos.is_empty() {
+                break;
+            }
+            for (l, ap) in &mut ls {
+                if self.vivo(l.ui) {
+                    l.apoyo = self.elegir_apoyo(l, ap, &vivos, &[], &nadie);
+                    self.actuar(l, rp, true);
+                }
+            }
+            let p = self.drain(&conns);
+            for (l, _) in &mut ls {
+                if let Some(pq) = p.get(&l.conn) {
+                    registrar(&mut l.st, pq);
+                }
+            }
+        }
+        let n = &self.w.npcs[ni as usize];
+        if !r.gano {
+            r.queda = n.stats.min_hp as f64 * 100.0 / max;
+        }
+        if n.flags.npc_active {
+            self.w.quitar_npc(ni);
+        }
+        for (l, _) in ls {
+            r.muertos += !self.vivo(l.ui) as u32;
+            r.rojas += l.st.pociones_rojas;
+            r.azules += l.st.pociones_azules;
+            self.cerrar(l.c1, l.conn);
+        }
+        self.drain(&[]);
+        r
+    }
+}
+
+/// Los jefes (`ReapareceMin`) contra grupos armados como los arma la gente: un guerrero al frente, uno
+/// o dos clérigos y el resto de daño. `MATRIZ_PELEAS` (2) por caso, `MATRIZ_HILOS` (2), `MATRIZ_TOPE_S`
+/// (600), `JEFES=614,547` y `JEFES_NIVEL=50`.
+#[test]
+#[ignore]
+fn jefes_en_grupo() {
+    let (n, hilos) = (env_u32("MATRIZ_PELEAS", 2), env_u32("MATRIZ_HILOS", 2) as usize);
+    let (tope, nivel) = (env_u32("MATRIZ_TOPE_S", 600) * 1000, env_u32("JEFES_NIVEL", 50) as u8);
+    let g = |c: u8| (c, if es_magico(c) { race::ELFO } else { race::HUMANO });
+    let tanque = g(class::GUERRERO);
+    let (cle, mago, caza, pal) = (g(class::CLERIGO), g(class::MAGO), g(class::CAZADOR), g(class::PALADIN));
+    let grupos: Vec<(&str, Vec<(u8, u8)>)> = vec![
+        ("solo (Guerrero)", vec![tanque]),
+        ("solo (Mago)", vec![mago]),
+        ("3: tanque, clérigo, mago", vec![tanque, cle, mago]),
+        ("5: tanque, clérigo, 3 de daño", vec![tanque, cle, mago, caza, mago]),
+        ("5: tanque, 2 clérigos, 2 de daño", vec![tanque, cle, cle, mago, caza]),
+        ("5: sin clérigo", vec![tanque, pal, mago, caza, mago]),
+        ("8: tanque, 2 clérigos, 5 de daño", vec![tanque, cle, cle, mago, caza, mago, pal, caza]),
+    ];
+    let jefes: Vec<i16> = match std::env::var("JEFES") {
+        Ok(v) => v.split(',').map(|x| x.trim().parse().unwrap()).collect(),
+        Err(_) => vec![570, 582, 542, 511, 590, 626, 614, 547, 597],
+    };
+    let mut trabajos: Vec<(i16, usize, u32)> = Vec::new();
+    for &j in &jefes {
+        for k in 0..grupos.len() {
+            trabajos.extend((0..n).map(|i| (j, k, 7000 + i)));
+        }
+    }
+    let copia = trabajos.clone();
+    let gs = grupos.clone();
+    let r = en_paralelo(trabajos, hilos, 980, move |s, &(j, k, sem)| {
+        let nombre = s.w.data.npcs_dat.as_ref().unwrap().get_value(&format!("NPC{j}"), "Name");
+        (nombre, s.grupo_contra_jefe(&gs[k].1, nivel, j, sem, tope))
+    });
+    for &j in &jefes {
+        let nombre = &r[copia.iter().position(|x| x.0 == j).unwrap()].0;
+        println!("\n### {nombre} ({j}), grupo de nivel {nivel}\n| Grupo | Gana | Dura (s) | Vida que le queda | Mueren | Rojas | Azules |\n|---|---|---|---|---|---|---|");
+        for (k, (nom, gr)) in grupos.iter().enumerate() {
+            let v: Vec<&Jefe> = copia.iter().zip(&r).filter(|(t, _)| t.0 == j && t.1 == k).map(|(_, x)| &x.1).collect();
+            let m = |f: &dyn Fn(&Jefe) -> f64| v.iter().map(|x| f(x)).sum::<f64>() / v.len() as f64;
+            println!(
+                "| {nom} | {}/{} | {:.0} | {:.0} % | {:.1} de {} | {:.0} | {:.0} |",
+                v.iter().filter(|x| x.gano).count(), v.len(), m(&|x| x.ms as f64 / 1000.0), m(&|x| x.queda), m(&|x| x.muertos as f64),
+                gr.len(), m(&|x| x.rojas as f64), m(&|x| x.azules as f64)
+            );
+        }
     }
 }
 

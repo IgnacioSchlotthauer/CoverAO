@@ -514,15 +514,15 @@ fn hechizo_a_un_muerto_no_gasta_mana() {
 }
 
 #[test]
-fn paralizar_avisa_una_vez_y_se_va_con_el_tiempo() {
+fn inmovilizar_avisa_una_vez_y_se_va_con_el_tiempo() {
     let mut s = Srv::nuevo("");
     let d = duelo(&mut s, class::MAGO, class::GUERRERO);
-    d.lanzar(&mut s, 9, d.p.x + 1, d.p.y);
+    d.lanzar(&mut s, 24, d.p.x + 1, d.p.y);
     let v = s.paquetes(d.cb);
     assert_eq!(s.w.users[d.b as usize].flags.paralizado, 1);
     assert_eq!(cuenta_paralize(&v), 1);
     // Otra vez paralizado: no cambia nada (el cliente alterna su estado con cada ParalizeOK).
-    d.lanzar(&mut s, 9, d.p.x + 1, d.p.y);
+    d.lanzar(&mut s, 24, d.p.x + 1, d.p.y);
     assert_eq!(cuenta_paralize(&s.paquetes(d.cb)), 0);
     // Paralizado no camina; el servidor le confirma la posición.
     let p = s.w.users[d.b as usize].pos;
@@ -542,7 +542,7 @@ fn paralizar_avisa_una_vez_y_se_va_con_el_tiempo() {
 fn remover_paralisis() {
     let mut s = Srv::nuevo("");
     let d = duelo(&mut s, class::MAGO, class::GUERRERO);
-    d.lanzar(&mut s, 9, d.p.x + 1, d.p.y);
+    d.lanzar(&mut s, 24, d.p.x + 1, d.p.y);
     s.paquetes(d.cb);
     // Paralizado se puede lanzar (el VB6 no lo impide): B se la saca solo.
     assert_eq!(s.w.users[d.b as usize].flags.paralizado, 1);

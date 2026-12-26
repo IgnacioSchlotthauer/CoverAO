@@ -363,6 +363,7 @@ impl World {
             // Parálisis hasta el "¡A pelear!": el cliente ya sabe qué hacer con ella.
             let u = &mut self.users[ui as usize];
             u.flags.paralizado = 1;
+            u.flags.pelea = Default::default(); // D-523: no la corta quién lo paralizó antes
             u.counters.paralisis = i16::MAX;
             self.write(ui, &ServerPacket::ParalizeOK);
         }

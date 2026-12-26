@@ -261,6 +261,7 @@ fn tipo_nombre(t: i32) -> &'static str {
         OT_CORREO => "Correo",
         OT_REMUEVE => "Remueve",
         OT_POTS_INVI => "Poción",
+        OT_BOLEADORAS => "Boleadoras",
         _ => "Objeto",
     }
 }
@@ -405,6 +406,10 @@ pub fn efecto(
             _ => {}
         },
         OT_POTS_INVI => partes.push("Te vuelve invisible".into()),
+        OT_BOLEADORAS => partes.push(format!(
+            "Se tiran sin equiparlas: el que las recibe no camina por {} segundos",
+            o.inmoviliza_ms / 1000
+        )),
         OT_LLAVES => partes.push("Abre y cierra puertas con llave".into()),
         OT_PERGAMINOS => match hechizo(o.hechizo_index as i32) {
             Some(h) => partes.push(format!("Enseña el hechizo {h}")),
@@ -417,7 +422,7 @@ pub fn efecto(
         OT_MINERALES => partes.push("Se funde en lingotes".into()),
         OT_BARCOS => partes.push("Sirve para navegar".into()),
         OT_MONTURAS => partes.push("Sirve para montar".into()),
-        OT_RUNA => partes.push("Teletransporta a Nix (desde zona segura)".into()),
+        OT_RUNA => partes.push("Te lleva a tu ciudad de hogar (desde una ciudad, sin haber peleado hace 10 segundos)".into()),
         OT_PASAJES => match mapa(o.hasta_map) {
             Some(m) if !m.is_empty() => partes.push(format!("Viaje a {m}")),
             _ => partes.push(format!("Viaje al mapa {}", o.hasta_map)),

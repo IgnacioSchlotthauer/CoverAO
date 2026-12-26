@@ -616,6 +616,12 @@ fn todos_los_hechizos_de_cada_clase() {
                         // Lo de ayuda al aliado, lo de ataque al enemigo; sobre sí mismo si es
                         // de los que se lanzan a uno mismo (metamorfosis, área).
                         let t = if ofensivo { e } else { b };
+                        // Soltarse (D-523) va sobre uno mismo y sirve hasta cierto nivel.
+                        let t = if sp.auto_lanzar == 1 { a } else { t };
+                        let nivel = s.w.users[a as usize].stats.elv;
+                        if sp.nivel_maximo > 0 {
+                            s.w.users[a as usize].stats.elv = sp.nivel_maximo as _;
+                        }
                         {
                             let u = &mut s.w.users[t as usize];
                             if sp.sube_h_p == 1 {
@@ -657,6 +663,7 @@ fn todos_los_hechizos_de_cada_clase() {
                         let t = if sp.metamorfosis == 1 || sp.auto_lanzar == 1 { a } else { t };
                         let antes = estado_user(&s, t);
                         let v = s.lanzar_a_usuario(c1, a, t);
+                        s.w.users[a as usize].stats.elv = nivel;
                         let despues = estado_user(&s, t);
                         match esperado_user(&sp, &antes, &despues) {
                             Some(Ok(())) => Ok(()),
