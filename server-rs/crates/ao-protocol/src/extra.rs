@@ -113,6 +113,9 @@ pub const ID_CLAN_MUNDO: u8 = 213;
 pub const ID_CLAN_BOVEDA: u8 = 212;
 pub const ID_CLAN_REGISTRO: u8 = 211;
 pub const VERSION_CLAN_MUNDO: u8 = 24;
+/// ID de [`PaqueteExtra::Voz`] (D-531) y la versión del saludo desde la que se entiende.
+pub const ID_VOZ: u8 = 210;
+pub const VERSION_VOZ: u8 = 25;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -719,6 +722,9 @@ pub enum PaqueteExtra {
     ClanBoveda(Vec<crate::clan::EnBoveda>),
     /// D-530: los últimos movimientos del clan, del más nuevo al más viejo.
     ClanRegistro(Vec<crate::clan::Renglon>),
+    /// D-531: el chat de voz ([`crate::voz`]): por qué puerto UDP del mismo servidor va, la clave de
+    /// esta sesión y a cuántos tiles se oye cada modo. `puerto` 0: el servidor no tiene voz.
+    Voz { puerto: u16, token: u64, alcances: crate::voz::Alcances },
     /// D-519: el torneo anunciado, en juego o recién terminado. `estado`:
     /// [`crate::battle::estado_torneo`]; `propio`: [`crate::battle::torneo_propio`]; `segundos`: los
     /// que faltan para que empiece; `pozo`: lo que se lleva el campeón. Formato: abrir (boolean),
@@ -819,6 +825,7 @@ impl PaqueteExtra {
             PaqueteExtra::ClanMundo(_) => ID_CLAN_MUNDO,
             PaqueteExtra::ClanBoveda(_) => ID_CLAN_BOVEDA,
             PaqueteExtra::ClanRegistro(_) => ID_CLAN_REGISTRO,
+            PaqueteExtra::Voz { .. } => ID_VOZ,
         }
     }
 
@@ -852,6 +859,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleBandos { .. } => VERSION_BATTLE_BANDOS,
             PaqueteExtra::BattleClan { .. } => VERSION_BATTLE_CLAN,
             PaqueteExtra::ClanMundo(_) | PaqueteExtra::ClanBoveda(_) | PaqueteExtra::ClanRegistro(_) => VERSION_CLAN_MUNDO,
+            PaqueteExtra::Voz { .. } => VERSION_VOZ,
         }
     }
 
@@ -896,6 +904,7 @@ impl PaqueteExtra {
                 | ID_CLAN_MUNDO
                 | ID_CLAN_BOVEDA
                 | ID_CLAN_REGISTRO
+                | ID_VOZ
         )
     }
 
@@ -1145,6 +1154,14 @@ impl PaqueteExtra {
             PaqueteExtra::ClanMundo(v) => v.escribir(q)?,
             PaqueteExtra::ClanBoveda(c) => crate::clan::escribir_boveda(q, c)?,
             PaqueteExtra::ClanRegistro(l) => crate::clan::escribir_registro(q, l)?,
+            PaqueteExtra::Voz { puerto, token, alcances } => {
+                q.write_integer(*puerto as i16)?;
+                q.write_long(*token as i32)?;
+                q.write_long((*token >> 32) as i32)?;
+                for a in alcances {
+                    q.write_byte(*a)?;
+                }
+            }
             PaqueteExtra::BattleClan {
                 abrir,
                 propio,
@@ -1692,6 +1709,11 @@ impl PaqueteExtra {
             ID_CLAN_MUNDO => PaqueteExtra::ClanMundo(Box::new(crate::clan::Ventana::leer(r)?)),
             ID_CLAN_BOVEDA => PaqueteExtra::ClanBoveda(crate::clan::leer_boveda(r)?),
             ID_CLAN_REGISTRO => PaqueteExtra::ClanRegistro(crate::clan::leer_registro(r)?),
+            ID_VOZ => PaqueteExtra::Voz {
+                puerto: r.integer()? as u16,
+                token: u64::from(r.long()? as u32) | u64::from(r.long()? as u32) << 32,
+                alcances: [r.byte()?, r.byte()?, r.byte()?],
+            },
             ID_BATTLE_CLAN => {
                 let abrir = r.boolean()?;
                 let propio = r.string()?;
@@ -2547,7 +2569,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 37);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 38);
     }
 
     #[test]
@@ -2657,6 +2679,23 @@ mod tests {
             assert_eq!(p.version_minima(), VERSION_BATTLE_ADORNOS);
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_ADORNOS) };
+    }
+
+    #[test]
+    fn voz_ida_y_vuelta() {
+        for p in [
+            PaqueteExtra::Voz { puerto: 57_666, token: 0xFEDC_BA98_8765_4321, alcances: [3, 8, 12] },
+            PaqueteExtra::Voz { puerto: 0, token: 0, alcances: [0; 3] },
+        ] {
+            let b = p.bytes();
+            assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+            assert_eq!(PaqueteExtra::decode(&mut Reader::new(&b)).unwrap(), Some(p.clone()));
+            for corte in 1..b.len() {
+                assert!(PaqueteExtra::decode(&mut Reader::new(&b[..corte])).is_err(), "cortado en {corte}");
+            }
+            assert_eq!(p.version_minima(), VERSION_VOZ);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_VOZ) };
     }
 
     #[test]

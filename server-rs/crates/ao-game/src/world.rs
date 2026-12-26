@@ -795,6 +795,8 @@ pub struct World {
     pub portales: Vec<crate::hechizos_portal::Portal>,
     /// D-175..D-179: chat global, retos y subasta en curso.
     pub sociales: crate::sociales::EstadoMundo,
+    /// D-531: el chat de voz, si está prendido.
+    pub voz: Option<crate::voz::EstadoVoz>,
     /// D-195: el torneo en curso y cuándo se abre el próximo automático.
     pub torneos: crate::torneos::EstadoTorneos,
     /// D-205..D-208: amigos, casamientos e intentos de recuperar cuentas.
@@ -877,6 +879,7 @@ impl World {
             terminando_invocacion: false,
             portales: Vec::new(),
             sociales: Default::default(),
+            voz: None,
             torneos: Default::default(),
             vinculos: Default::default(),
             invasiones: Default::default(),
@@ -1066,6 +1069,7 @@ impl World {
             u.cuenta_autenticada = None;
             u.cliente_nuevo = false;
             u.cliente_nuevo_version = 0;
+            u.voz_token = 0;
             u.familiar_inicial = None;
             u.posiciones_party_enviadas = None;
             self.sock_slots.insert(conn, new_index);

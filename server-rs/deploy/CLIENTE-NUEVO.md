@@ -87,6 +87,7 @@ para construirlo) y el texto del objeto.
 | Ocultarse / Robar / Domar | O / R / D (Z si usás WASD) |
 | Hablar | Enter |
 | Hablar al clan | Suprimir |
+| Hablar por voz | V (mantener; con Mayús se grita y con Alt se susurra) |
 | Mostrar nombres | N |
 | Actualizar posición | L |
 | Mostrar FPS | F4 |
@@ -215,7 +216,15 @@ Sólo con este cliente (el viejo no tiene cómo mandarlos).
   minutos; al terminar el objeto le llega por correo al ganador y el oro al vendedor. Si te
   superan la oferta, tu oro vuelve por correo.
 - **GMs**: `/MUTEGLOBAL nombre minutos` silencia a alguien del global y de `/FMSG` (0 minutos lo
-  vuelve a habilitar) y `/ACTIVARGLOBAL` prende o apaga el global.
+  vuelve a habilitar) y `/ACTIVARGLOBAL` prende o apaga el global. `/MUTEVOZ nombre minutos` hace lo mismo con la voz.
+
+## Chat de voz
+
+Mantené **V** y hablá: te oyen los que están cerca, más fuerte cuanto más cerca. Con Mayús+V te oyen
+de más lejos y con Alt+V sólo los de al lado. En *Opciones → Voz* elegís el micrófono y los volúmenes,
+y con *Probar el micrófono* te escuchás a vos mismo. `/VOZ` (o *Voz* en el menú de la pluma, arriba del
+mapa) muestra quiénes hablaron, para bajarle el volumen o silenciar a cada uno. Más detalle:
+[VOZ.md](VOZ.md).
 
 ## Misiones y torneos
 

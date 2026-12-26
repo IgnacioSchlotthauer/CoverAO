@@ -145,6 +145,13 @@ hechizos_npc_variados = true     # las criaturas tiran sobre todo hechizos de da
 # No hace falta configurar nada: se sirve /opt/coverao/actualizaciones (la llena el pipeline)
 # si existe. Para apagarlo: habilitado = false. Ver deploy/ACTUALIZACIONES.md.
 
+# [voz]
+# Chat de voz por cercanía (D-531), prendido sin poner nada. Va por UDP en el mismo número de puerto
+# del juego: hay que abrirlo una vez en el firewall con instalar-voz.sh (deploy/VOZ.md).
+# activo = false            # sin chat de voz
+# alcances = [3, 8, 12]     # a cuántos pasos se oye susurrar, hablar y gritar
+# max_voces = 6             # cuántas voces oye cada uno a la vez (las más cercanas)
+
 # [admin]
 # Panel de estado en http://SERVIDOR:7666/estado?token=... (D-449, ver deploy/EDITAR.md).
 # ¡NO pongas el token en este archivo del repo! Va SÓLO en /etc/coverao/server.toml del VPS

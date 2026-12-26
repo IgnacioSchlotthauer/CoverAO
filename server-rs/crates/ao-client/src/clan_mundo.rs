@@ -840,7 +840,7 @@ impl App {
 
     // ---------------------------------------------------------------- piezas
 
-    fn cm_fila(&mut self, f: R, elegida: bool) {
+    pub(crate) fn cm_fila(&mut self, f: R, elegida: bool) {
         if elegida {
             self.ui.rect(f, Color::new(1.0, 0.85, 0.45, 0.16));
         } else if f.contiene(self.ui.mouse) {
@@ -848,7 +848,7 @@ impl App {
         }
     }
 
-    fn cm_boton(&mut self, a: R, t: &str, puede: bool) -> bool {
+    pub(crate) fn cm_boton(&mut self, a: R, t: &str, puede: bool) -> bool {
         let si = self.ui.boton_oscuro(a, t, puede);
         if si {
             self.son.wav_nombre("click", 0);
@@ -856,7 +856,7 @@ impl App {
         si
     }
 
-    fn cm_texto(&self, s: &str, a: R, c: Color, al: Alin) {
+    pub(crate) fn cm_texto(&self, s: &str, a: R, c: Color, al: Alin) {
         self.ui.texto_caja(s, a, al, 12.0, c, false, Trazo::Sombra);
     }
 }

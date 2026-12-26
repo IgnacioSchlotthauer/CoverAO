@@ -499,7 +499,7 @@ impl World {
     }
 
     /// Deja de estar oculto al hablar (bloque "I see you...." de `TalkNormal`/`TalkGritar`).
-    fn talk_unhide(&mut self, ui: i16) {
+    pub(crate) fn talk_unhide(&mut self, ui: i16) {
         if self.users[ui as usize].flags.oculto == 0 {
             return;
         }

@@ -17,6 +17,7 @@ pub const C_BORDE_OSCURO: Color = Color::new(0.30, 0.24, 0.14, 1.0);
 pub const C_TEXTO: Color = Color::new(0.92, 0.88, 0.78, 1.0);
 pub const C_TITULO: Color = Color::new(0.98, 0.82, 0.45, 1.0);
 pub const C_GRIS: Color = Color::new(0.6, 0.6, 0.6, 1.0);
+pub const C_ROJO: Color = Color::new(0.90, 0.32, 0.26, 1.0);
 pub const C_SELEC: Color = Color::new(0.55, 0.40, 0.15, 0.55);
 
 #[derive(Clone, Copy, Debug, PartialEq)]

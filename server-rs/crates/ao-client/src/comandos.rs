@@ -37,7 +37,7 @@ pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un
 
 /// Comandos que se mandan tal cual al servidor nuevo (`PaqueteExtraCliente::Comando`, D-175):
 /// el servidor los separa y contesta por consola.
-pub const COMANDOS_EXTRA: [&str; 18] = [
+pub const COMANDOS_EXTRA: [&str; 19] = [
     // D-530: la ventana del clan.
     "CLAN",
     "GLOBAL",
@@ -49,6 +49,8 @@ pub const COMANDOS_EXTRA: [&str; 18] = [
     "SUBASTA",
     "CORREO",
     "MUTEGLOBAL",
+    // D-531: deja a alguien sin chat de voz (GMs).
+    "MUTEVOZ",
     "ACTIVARGLOBAL",
     // D-205 / D-206: amigos y casamiento.
     "ADDAMIGO",
@@ -715,6 +717,10 @@ impl App {
                 }
                 "IGNORADO" => self.enviar(C::Ignored),
                 "PING" => self.ping(true),
+                "VOZ" => {
+                    self.v.voz = Some(Default::default());
+                    self.ui.enter = false;
+                }
                 "DUELO" => self.enviar(C::Duelo),
                 "DEATH" => self.enviar(C::Death),
                 "SALIRDUELO" => self.enviar(C::SinDuelo),

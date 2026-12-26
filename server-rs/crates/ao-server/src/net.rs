@@ -102,7 +102,27 @@ pub fn start_completo(
     http: Option<crate::http::HttpConfig>,
     panel: Option<std::sync::Arc<crate::estado::Panel>>,
 ) -> std::io::Result<ServerHandle> {
+    start_con_voz(world, listener, timers, http, panel, None)
+}
+
+/// Como [`start_completo`], y con el chat de voz (D-531) sobre un socket UDP ya abierto.
+pub fn start_con_voz(
+    mut world: World,
+    listener: TcpListener,
+    timers: Timers,
+    http: Option<crate::http::HttpConfig>,
+    panel: Option<std::sync::Arc<crate::estado::Panel>>,
+    voz: Option<(tokio::net::UdpSocket, crate::config::Voz)>,
+) -> std::io::Result<ServerHandle> {
     let local_addr = listener.local_addr()?;
+    let voz = match voz {
+        Some((s, c)) => {
+            let alcances = c.alcances.map(|a| a.clamp(1, 100));
+            world.encender_voz(s.local_addr()?.port(), alcances);
+            Some(crate::voz::arrancar(s, alcances, c.max_voces))
+        }
+        None => None,
+    };
     // D-493: en el battle, además, la página pública del ranking.
     let ranking = (http.is_some() && world.battle.as_ref().is_some_and(|b| b.opciones.ranking_web))
         .then(|| crate::ranking_web::Pagina::new(&world.data.server_ini.nombre_juego));
@@ -112,8 +132,12 @@ pub fn start_completo(
     let (st_tx, st_rx) = tokio::sync::watch::channel(false);
     let accept = tokio::spawn(accept_loop(listener, ev_tx, http));
     let join = tokio::spawn(async move {
-        let w = game_loop(world, ev_rx, sd_rx, timers, panel, ranking).await;
+        let (enlace, reparto) = voz.unzip();
+        let w = game_loop(world, ev_rx, sd_rx, timers, panel, ranking, enlace).await;
         accept.abort();
+        if let Some(r) = reparto {
+            r.abort();
+        }
         let _ = st_tx.send(true);
         w
     });
@@ -262,6 +286,7 @@ async fn game_loop(
     timers: Timers,
     panel: Option<std::sync::Arc<crate::estado::Panel>>,
     ranking: Option<std::sync::Arc<crate::ranking_web::Pagina>>,
+    mut voz: Option<crate::voz::Enlace>,
 ) -> World {
     let mut conns: HashMap<i32, Conn> = HashMap::new();
     let mut game = tokio::time::interval(timers.game);
@@ -331,6 +356,11 @@ async fn game_loop(
             Paso::KillLog => world.kill_log_timer(),
             Paso::Piquete => world.piquete_timer(),
             Paso::Fx => world.fx_timer(),
+        }
+        if es_game {
+            if let Some(v) = voz.as_mut() {
+                v.vuelta(&mut world);
+            }
         }
         dispatch(&mut world, &mut conns, med.as_mut());
         if es_segundo {

@@ -139,6 +139,13 @@ invocaciones_con_tiempos = true
 npc_golpe_sin_doble = true
 hechizos_npc_variados = true
 
+# [voz]
+# Chat de voz por cercanía (D-531), prendido sin poner nada. Va por UDP en el mismo número de puerto
+# del juego: hay que abrirlo una vez en el firewall con instalar-voz.sh (deploy/VOZ.md).
+# activo = false            # sin chat de voz
+# alcances = [3, 8, 12]     # a cuántos pasos se oye susurrar, hablar y gritar
+# max_voces = 6             # cuántas voces oye cada uno a la vez (las más cercanas)
+
 # [admin]
 # Panel de estado en http://SERVIDOR:7667/estado?token=... (D-449). El token va SÓLO en
 # /etc/coverao/battle.toml del VPS, nunca en este archivo del repo.

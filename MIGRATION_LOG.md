@@ -6952,3 +6952,39 @@ servidor reales: fundar, depositar oro, guardar pociones arrastrando, entrar a l
 
 `clan_mundo.rs`. Solapas Miembros, Oro, Bóveda, Mejoras, Registro, Permisos y Otros clanes; sin clan, Clanes y Fundar un clan (con lo
 que falta marcado). La bóveda usa el arrastre de `arrastre.rs`. Se abre con el Maestre o con `/CLAN`.
+
+## D-531 — Chat de voz por cercanía: servidor (P-127, P-144)
+
+No es del VB6. Diseño: `docs-migracion/PLAN-VOZ.md`, con las respuestas recomendadas. Sección `[voz]` de la configuración, prendida; sólo
+lo ve el cliente nuevo (`VERSION_CLIENTE_NUEVO` 25) y, mientras el firewall no deje pasar el UDP, nadie se conecta y no cambia nada.
+
+- **Por UDP**, en el mismo número de puerto del juego: en TCP un paquete perdido frenaría la voz y el movimiento. Formato en
+  `ao-protocol/src/voz.rs`: cuadros Opus de 40 ms, 25 por segundo. El servidor no abre el audio, sólo lo reenvía.
+- **Separado del juego**: `ao-server/src/voz.rs` corre en su tarea y lee una foto de posiciones que el loop de juego deja en cada
+  vuelta. Si la voz se atora, el juego no.
+- **Clave por sesión**: al entrar, `PaqueteExtra::Voz` (210) da puerto, alcances y una clave de 64 bits del sistema (no del `Rnd`). Sin
+  clave válida no se contesta nada, y no se manda audio a una dirección que no devolvió antes un número que sólo ve quien
+  está ahí: no sirve para rebotar tráfico contra otro.
+- **Reglas** (`ao-game/src/voz.rs`): oyen todos los que están cerca, enemigos incluidos; en las partidas por equipos del Battle, sólo el
+  equipo. Hablar descubre al oculto con la misma función que escribir (`talk_unhide`). Al invisible se lo oye. A los muertos
+  sólo los oyen los muertos. A un GM invisible no se lo oye.
+- **Límites**: 3, 8 y 12 baldosas (susurrar, hablar, gritar), 6 voces a la vez por oyente (las más cercanas), y un cupo de cuadros por
+  clave.
+- `/MUTEVOZ nick minutos` (GMs), guardado en `MutesVoz.dat`. `VOZ CALLAR` y `VOZ ESCUCHAR` son de la ventana del cliente: el
+  silenciado ni siquiera se manda.
+- **Firewall**: abrir el UDP lo decide el dueño con `deploy/instalar-voz.sh`; el vigilante del puerto y los despliegues lo mantienen
+  abierto sólo si existe `/etc/coverao/voz-udp`.
+
+Pruebas: `tests/voz.rs` (dos clientes por la red real con micrófonos simulados, y las reglas), `ao_server::voz`, `ao_protocol::voz`.
+`examples/voz_bot.rs` es un jugador de mentira que habla, para probar el cliente.
+
+## C-238 — Cliente: chat de voz (P-127, P-144)
+
+Crate nuevo `ao-voz` (micrófono, códec, mezcla y red en un hilo propio) y `ao-client/src/voz.rs` (tecla, ícono, ventanas).
+
+- **Audio**: WASAPI compartido en 48 kHz (`wasapi`), Opus (`unsafe-libopus`, sin C) y quitar ruido con RNNoise (`nnnoiseless`). `cpal` no se
+  pudo usar: su `alsa-sys` choca con el de `quad-snd`. El micrófono y los parlantes se abren al usarse y se sueltan a los 15 s.
+- **Mantener V** para hablar, con Mayús gritar y con Alt susurrar; no mientras se escribe ni con otra ventana de Windows adelante
+  (miniquad no avisa cuando se pierde el foco con una tecla apretada). A los 60 s seguidos se corta sola.
+- Parlante sobre la cabeza del que habla (nunca sobre un invisible), quiénes se oyen abajo a la izquierda, solapa *Voz* en Opciones
+  con prueba de micrófono, y `/VOZ` para el volumen de cada uno o silenciarlo. Se guarda en `[voz]` de `coverao.toml`.

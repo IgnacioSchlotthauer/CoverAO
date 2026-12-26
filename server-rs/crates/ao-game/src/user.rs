@@ -505,6 +505,9 @@ pub struct User {
     /// Versión que mandó el cliente nuevo en el saludo (0 si no saludó). Decide qué paquetes
     /// de `ao_protocol::extra` puede recibir.
     pub cliente_nuevo_version: u8,
+    /// D-531: clave del chat de voz de esta sesión (0: no tiene) y los que no quiere oír.
+    pub voz_token: u64,
+    pub voz_callados: Vec<String>,
     /// D-439: el último `EquipItem` pasó lo de la casilla `.0` a la ranura `.1` (en el tick
     /// `.2`): el `UseItem` del doble clic sobre `.0` usa la ranura.
     pub redir_uso: Option<(u8, u8, u32)>,
@@ -570,6 +573,8 @@ impl Default for User {
             cuenta_autenticada: None,
             cliente_nuevo: false,
             cliente_nuevo_version: 0,
+            voz_token: 0,
+            voz_callados: Vec::new(),
             redir_uso: None,
             familiar_inicial: None,
             posiciones_party_enviadas: None,

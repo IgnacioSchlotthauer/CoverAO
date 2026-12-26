@@ -127,6 +127,10 @@ impl App {
             Vid::Bandos => self.v.bandos = None,
             Vid::Clanes => self.v.clanes = None,
             Vid::ClanMundo => self.cerrar_clan_mundo(),
+            Vid::Voz => {
+                self.v.voz = None;
+                self.guardar_config();
+            }
             Vid::PanelGm => self.v.panel_gm = None,
             Vid::GmMod => self.v.gm_mod = None,
             Vid::Subasta => self.cerrar_subasta(),
@@ -276,6 +280,7 @@ impl App {
             Vid::Bandos => self.v_bandos(),
             Vid::Clanes => self.v_clanes(),
             Vid::ClanMundo => self.v_clan_mundo(),
+            Vid::Voz => self.v_voz(),
             Vid::PanelGm => self.con_windows(App::v_panel_gm),
             Vid::GmMod => self.v_gm_mod(),
             Vid::Subasta => self.v_subasta(),
@@ -1691,7 +1696,7 @@ impl App {
         };
         // La solapa Cuenta (5) es la misma que en la clásica (`SOLAPA_CUENTA`), así el botón
         // "Cambiar contraseña" de Información lleva a la misma solapa en las dos interfaces.
-        let pestanas = ["Video", "Sonido", "Teclas", "Juego", "Servidor", "Cuenta", "Consola"];
+        let pestanas = ["Video", "Sonido", "Teclas", "Juego", "Servidor", "Cuenta", "Consola", "Voz"];
         let paso = (a.w - 24.0) / pestanas.len() as f32;
         for (i, t) in pestanas.iter().enumerate() {
             let b = r(a.x + 12.0 + i as f32 * paso, a.y + 30.0, paso - 4.0, 22.0);
@@ -1969,6 +1974,9 @@ impl App {
             crate::clasica_ventanas::SOLAPA_CONSOLA => {
                 self.op_consola(&mut o, r(x - 8.0, y, a.w - 24.0, 332.0));
             }
+            crate::clasica_ventanas::SOLAPA_VOZ => {
+                self.op_voz(&mut o, r(x - 8.0, y, a.w - 24.0, 332.0));
+            }
             _ => {
                 let c = &mut o.cfg.servidor;
                 self.ui
@@ -2097,6 +2105,7 @@ pub fn teclas_editables(t: &mut crate::config::Teclas) -> Vec<(&'static str, &mu
         ("Música", &mut t.musica),
         ("Salir", &mut t.salir),
         ("Macro de trabajo", &mut t.macro_trabajo),
+        ("Hablar por voz", &mut t.voz),
     ];
     v.extend(NOMBRES_MACRO.iter().copied().zip(t.macros.iter_mut()));
     v

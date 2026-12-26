@@ -217,6 +217,11 @@ impl Red {
         }
     }
 
+    /// Dirección del servidor al que se está conectado.
+    pub fn ip_servidor(&self) -> Option<std::net::IpAddr> {
+        Some(self.escritor.as_ref()?.peer_addr().ok()?.ip())
+    }
+
     pub fn cerrar(&mut self) {
         if let Some(s) = self.escritor.take() {
             let _ = s.shutdown(Shutdown::Both);

@@ -413,9 +413,9 @@ impl App {
             // En la mejorada, con los colores y el bisel plateado de los marcos de `Main.jpg`
             // (y un poco más ancho para que "Familiar" no toque el borde).
             let a = if self.ui.mejorado {
-                r(500.0, 134.0, 57.0, 114.0)
+                r(500.0, 134.0, 57.0, 130.0)
             } else {
-                r(508.0, 134.0, 49.0, 114.0)
+                r(508.0, 134.0, 49.0, 130.0)
             };
             self.zonas.push(a);
             if self.ui.mejorado {
@@ -442,6 +442,8 @@ impl App {
                 ("Rápidos", "/MENSAJES"),
                 ("Amigos", "/AMIGOS"),
                 ("Familiar", "/FAMILIAR"),
+                // C-238: volumen de cada uno en el chat de voz.
+                ("Voz", "/VOZ"),
             ];
             for (i, (t, pre)) in items.iter().enumerate() {
                 let f = r(a.x + 1.0, a.y + 1.0 + i as f32 * 16.0, a.w - 2.0, 16.0);
@@ -468,7 +470,7 @@ impl App {
                 }
                 if self.boton_fondo(f) {
                     self.v.menu_chat = false;
-                    if *pre == "/MENSAJES" || *pre == "/AMIGOS" || *pre == "/FAMILIAR" {
+                    if ["/MENSAJES", "/AMIGOS", "/FAMILIAR", "/VOZ"].contains(pre) {
                         // `frmMessageTxt`: los mensajes predefinidos.
                         self.comando(pre);
                         continue;

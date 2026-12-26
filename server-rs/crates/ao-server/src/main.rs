@@ -127,8 +127,23 @@ async fn main() -> anyhow::Result<()> {
         );
     }
     let http = cfg.http_servidor();
+    // D-531: la voz va por UDP en el mismo número de puerto. Sin ella, el juego anda igual.
+    let voz = if cfg.voz.activo {
+        match tokio::net::UdpSocket::bind((cfg.network.bind.as_str(), port)).await {
+            Ok(s) => {
+                tracing::info!("Chat de voz: UDP {port}");
+                Some((s, cfg.voz.clone()))
+            }
+            Err(e) => {
+                tracing::warn!("Sin chat de voz: no se pudo abrir el puerto UDP {port}: {e}");
+                None
+            }
+        }
+    } else {
+        None
+    };
     let mut handle =
-        net::start_completo(world, listener, net::Timers::default(), http, panel)?;
+        net::start_con_voz(world, listener, net::Timers::default(), http, panel, voz)?;
     tracing::info!("Escuchando en {}", handle.local_addr);
     tokio::select! {
         _ = wait_signal() => {}

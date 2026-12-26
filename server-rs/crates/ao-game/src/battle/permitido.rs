@@ -99,6 +99,8 @@ pub fn comando_permitido(cmd: &str) -> bool {
     [
         "GLOBAL",
         "MUTEGLOBAL",
+        "MUTEVOZ",
+        "VOZ",
         "ACTIVARGLOBAL",
         "AMIGOS",
         "ADDAMIGO",

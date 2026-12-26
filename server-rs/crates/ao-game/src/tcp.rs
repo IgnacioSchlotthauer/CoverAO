@@ -897,6 +897,7 @@ impl World {
         self.apply_charfile(ui, &cf)?;
         // D-439: 25 o 36 casillas y las ranuras de equipo según el cliente; acomoda lo guardado.
         self.inventario_al_entrar(ui);
+        self.voz_al_entrar(ui);
         self.battle_al_cargar(ui, name)?;
         // D-464: un arma de dos manos con un escudo común.
         let sin_escudo = self.revisar_dos_manos_al_entrar(ui)?;

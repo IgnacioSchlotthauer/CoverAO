@@ -247,6 +247,9 @@ jobs:
           mkdir -p paquete/data/instalar-battle
           (cd server-rs/deploy && cp instalar-battle.sh battle.toml coverao-battle.service coverao-backup.sh \
             coverao-deploy.sh coverao-puerto.sh coverao.logrotate BATTLE.md ../../paquete/data/instalar-battle/)
+          # El que abre el UDP del chat de voz (D-531), también para correrlo una sola vez.
+          mkdir -p paquete/data/instalar-voz
+          (cd server-rs/deploy && cp instalar-voz.sh coverao-puerto.sh VOZ.md ../../paquete/data/instalar-voz/)
           if [ -f actualizaciones/manifiesto.json ]; then
             cp -r actualizaciones paquete/actualizaciones
             echo "Con actualizaciones del cliente: $(ls actualizaciones/objetos | wc -l) objetos"

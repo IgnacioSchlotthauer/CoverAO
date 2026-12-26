@@ -124,16 +124,22 @@ reiniciar_battle() {
 
 # Vigilante del firewall: el puerto del juego se pierde cuando algo recarga las reglas de
 # nftables (production_filter). Un timer lo vuelve a abrir cada 2 minutos. Ver deploy/FIREWALL.md.
+# El UDP del chat de voz, sólo si el dueño lo abrió con deploy/instalar-voz.sh. El script es el mismo
+# que deploy/coverao-puerto.sh.
 instalar_vigilante_puerto() {
   command -v nft >/dev/null 2>&1 || return 0
   cat > /opt/coverao/bin/coverao-puerto <<'SCRIPT'
 #!/bin/sh
 [ $# -gt 0 ] || set -- 7666
 nft list chain inet production_filter input >/dev/null 2>&1 || exit 0
+abrir() {
+  nft list chain inet production_filter input | grep -q "$1 dport $2 " && return 0
+  nft add rule inet production_filter input "$1" dport "$2" accept comment '"CoverAO"'
+  logger -t coverao "puerto $2/$1 reabierto en inet production_filter"
+}
 for PUERTO in "$@"; do
-  nft list chain inet production_filter input | grep -q "dport $PUERTO " && continue
-  nft add rule inet production_filter input tcp dport "$PUERTO" accept comment '"CoverAO"'
-  logger -t coverao "puerto $PUERTO reabierto en inet production_filter"
+  abrir tcp "$PUERTO"
+  if [ -e /etc/coverao/voz-udp ]; then abrir udp "$PUERTO"; fi
 done
 SCRIPT
   chmod 0755 /opt/coverao/bin/coverao-puerto

@@ -177,6 +177,12 @@ impl Battle {
         self.partidas.iter_mut().find(|p| p.id == id)
     }
 
+    /// En qué partida y de qué lado está jugando (D-531: la voz es sólo para el equipo).
+    pub(crate) fn equipo_de(&self, clave: &str) -> Option<(u32, usize)> {
+        let p = self.partida_de(clave)?;
+        Some((p.id, p.miembro(clave)?.equipo))
+    }
+
     fn partida_de(&self, clave: &str) -> Option<&Partida> {
         self.partidas.iter().find(|p| p.miembro(clave).is_some_and(|m| !m.se_fue))
     }

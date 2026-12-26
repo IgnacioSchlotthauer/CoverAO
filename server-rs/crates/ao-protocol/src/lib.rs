@@ -5,6 +5,7 @@
 //! * [`server`]: paquetes servidor → cliente (generado).
 //! * [`extra`]: paquetes servidor → cliente sólo para el cliente nuevo.
 //! * [`battle`]: las tablas del ranking del modo Battlemap.
+//! * [`voz`]: datagramas UDP del chat de voz.
 //!
 //! No hay cifrado ni checksum (ver docs-migracion/PROTOCOLO.md y MIGRATION_LOG D-002).
 
@@ -14,6 +15,7 @@ pub mod clan;
 pub mod client;
 pub mod extra;
 pub mod server;
+pub mod voz;
 
 pub use bytequeue::{ByteQueue, QResult, QueueError, Reader};
 pub use client::ClientPacket;
@@ -124,7 +126,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// (títulos y color del nombre, D-516). 20: entiende `BattleEvento` y `BattleObjetivo` (la bandera
 /// y la colina, D-517). 21: `BattleTorneo` y `BattleInsignia` (D-519 y D-520). 22: `BattleBandos`
 /// (D-521). 23: `BattleClan` (D-522). 24: `ClanMundo`, `ClanBoveda` y `ClanRegistro` (D-530).
-pub const VERSION_CLIENTE_NUEVO: u8 = 24;
+/// 25: `Voz`, el chat de voz por cercanía (D-531).
+pub const VERSION_CLIENTE_NUEVO: u8 = 25;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

@@ -168,6 +168,14 @@ pub fn rect_sin_bordes(monitor: (i32, i32, i32, i32)) -> (i32, i32, i32, i32) {
     (izq, arriba, (der - izq).max(1), (abajo - arriba).max(1) + 1)
 }
 
+/// ¿La ventana del juego es la que tiene el teclado? (Fuera de Windows no se sabe: sí.)
+pub fn ventana_activa() -> bool {
+    #[cfg(windows)]
+    return win::activa();
+    #[cfg(not(windows))]
+    true
+}
+
 #[cfg(windows)]
 mod win {
     use std::ffi::c_void;
@@ -231,6 +239,7 @@ mod win {
         fn AdjustWindowRectEx(r: *mut Rect, estilo: u32, menu: i32, estilo_ex: u32) -> i32;
         fn IsZoomed(h: Hwnd) -> i32;
         fn ShowWindow(h: Hwnd, cmd: i32) -> i32;
+        fn GetForegroundWindow() -> Hwnd;
     }
 
     #[link(name = "kernel32")]
@@ -255,6 +264,16 @@ mod win {
             }
         }
         1
+    }
+
+    /// ¿La ventana de adelante es de este proceso?
+    pub fn activa() -> bool {
+        let mut pid = 0u32;
+        // SAFETY: las dos llamadas sólo leen; con una ventana nula (ninguna adelante) `pid` queda en 0.
+        unsafe {
+            GetWindowThreadProcessId(GetForegroundWindow(), &mut pid);
+            pid == GetCurrentProcessId()
+        }
     }
 
     /// La ventana principal de miniquad en este proceso.

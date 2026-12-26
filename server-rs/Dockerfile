@@ -3,7 +3,7 @@
 #
 # Se construye desde la RAÍZ del repo (necesita server-rs/ y Servidor/):
 #   docker build -f server-rs/Dockerfile -t coverao-server .
-#   docker run -d --name coverao -p 7666:7666 -v coverao-estado:/var/lib/coverao coverao-server
+#   docker run -d --name coverao -p 7666:7666 -p 7666:7666/udp -v coverao-estado:/var/lib/coverao coverao-server
 #
 # Los datos originales de Servidor/ quedan dentro de la imagen, de sólo lectura, en /opt/coverao/data.
 # Todo lo que el juego escribe (Charfile, Cuentas, guilds, logs, Dat/*.dat que el VB6 reescribe,
@@ -34,6 +34,7 @@ COPY server-rs/deploy/server.toml /etc/coverao/server.toml
 ENV TZ=America/Argentina/Buenos_Aires
 USER coverao
 VOLUME ["/var/lib/coverao"]
-EXPOSE 7666/tcp
+# UDP: chat de voz (deploy/VOZ.md).
+EXPOSE 7666/tcp 7666/udp
 STOPSIGNAL SIGTERM
 ENTRYPOINT ["/usr/local/bin/ao-server", "/etc/coverao/server.toml"]

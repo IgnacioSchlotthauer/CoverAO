@@ -37,9 +37,35 @@ pub struct Config {
     /// Herramientas de administración (D-449): panel de estado.
     #[serde(default)]
     pub admin: Admin,
+    /// Chat de voz por cercanía (D-531).
+    #[serde(default)]
+    pub voz: Voz,
     /// Modo Battlemap (D-482). Apagado por defecto: el mundo no cambia en nada.
     #[serde(default)]
     pub battle: Battle,
+}
+
+/// `[voz]` (opcional): chat de voz por cercanía (D-531), por UDP en el mismo número de puerto del
+/// juego. Mientras el firewall no deje pasar ese puerto UDP, nadie se conecta a la voz y lo demás
+/// anda igual (`deploy/VOZ.md`).
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct Voz {
+    pub activo: bool,
+    /// A cuántos tiles se oye susurrar, hablar y gritar.
+    pub alcances: [u8; 3],
+    /// Cuántas voces oye cada uno a la vez, como mucho (las más cercanas).
+    pub max_voces: u8,
+}
+
+impl Default for Voz {
+    fn default() -> Self {
+        Self {
+            activo: true,
+            alcances: ao_protocol::voz::ALCANCES,
+            max_voces: ao_protocol::voz::MAX_VOCES,
+        }
+    }
 }
 
 /// `[battle]` (opcional): este proceso es el modo Battlemap y no el mundo (D-482). Ver

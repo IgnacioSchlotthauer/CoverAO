@@ -12,6 +12,7 @@ pub mod estado;
 pub mod http;
 pub mod net;
 pub mod ranking_web;
+pub mod voz;
 
 use ao_data::paths::DataPaths;
 use ao_data::world::GameData;

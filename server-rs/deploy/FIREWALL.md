@@ -29,6 +29,12 @@ El modo Battlemap (`coverao-battle.service`, ver [BATTLE.md](BATTLE.md)) escucha
 (`coverao-puerto 7666 7667`); los despliegues siguientes lo mantienen así mientras el servicio
 esté instalado. Sin el Battlemap instalado, el vigilante sigue mirando sólo el 7666.
 
+## El UDP del chat de voz
+
+El chat de voz ([VOZ.md](VOZ.md)) usa el mismo número de puerto, pero en UDP. No se abre solo:
+`instalar-voz.sh` lo abre una vez y deja la marca `/etc/coverao/voz-udp`, y desde ahí el vigilante
+también lo reabre si se pierde.
+
 ## Que un ataque al SSH no te deje afuera
 
 La regla actual (`tcp dport 22 ct state new limit rate 15/minute burst 30 packets accept`) cuenta

@@ -38,11 +38,42 @@ pub const CONSOLA_GLOBAL: u8 = 3;
 pub const ARCHIVO_MUTES: &str = "MutesGlobal.dat";
 
 /// Segundos Unix de ahora (los mutes se miden con el reloj de pared para sobrevivir reinicios).
-fn ahora_unix() -> i64 {
+pub(crate) fn ahora_unix() -> i64 {
     std::time::SystemTime::now()
         .duration_since(std::time::UNIX_EPOCH)
         .map(|d| d.as_secs() as i64)
         .unwrap_or(0)
+}
+
+/// Lee un archivo de silenciados (`NOMBRE=fin en segundos Unix`): sólo los que siguen vigentes.
+pub(crate) fn leer_mutes(p: &std::path::Path) -> HashMap<String, i64> {
+    let ahora = ahora_unix();
+    let Ok(s) = std::fs::read_to_string(p) else { return HashMap::new() };
+    s.lines()
+        .filter_map(|l| l.split_once('='))
+        .filter_map(|(n, h)| Some((n.trim().to_uppercase(), h.trim().parse::<i64>().ok()?)))
+        .filter(|(n, h)| !n.is_empty() && *h > ahora)
+        .collect()
+}
+
+/// Guarda los silenciados vigentes (borra el archivo si no queda ninguno).
+pub(crate) fn escribir_mutes(p: &std::path::Path, mutes: &mut HashMap<String, i64>) {
+    let ahora = ahora_unix();
+    mutes.retain(|_, h| *h > ahora);
+    let r = if mutes.is_empty() {
+        if p.exists() { std::fs::remove_file(p) } else { Ok(()) }
+    } else {
+        let mut v: Vec<_> = mutes.iter().collect();
+        v.sort();
+        let mut s = String::from("[MUTES]\n");
+        for (n, h) in v {
+            s.push_str(&format!("{n}={h}\n"));
+        }
+        p.parent().map(std::fs::create_dir_all).transpose().and_then(|_| std::fs::write(p, s))
+    };
+    if let Err(e) = r {
+        tracing::error!("No se pudieron guardar los silenciados {}: {e}", p.display());
+    }
 }
 
 /// Estado global de estos sistemas.
@@ -141,6 +172,9 @@ impl World {
             "PROPONER" => self.proponer_evento(ui, args),
             "MUTEGLOBAL" => self.mute_global(ui, args),
             "ACTIVARGLOBAL" => self.activar_global(ui),
+            // D-531 (`voz.rs`).
+            "MUTEVOZ" => self.mute_voz(ui, args),
+            "VOZ" => self.comando_voz(ui, args),
             "TRANSFERIR" => self.transferir_oro(ui, args)?,
             "RETAR" => self.retar(ui, args)?,
             // D-445: con la casa de subastas, los comandos de D-179 van a la casa.
@@ -319,21 +353,29 @@ impl World {
         }
     }
 
-    /// D-175: `/MUTEGLOBAL nick [minutos]` (GMs): silencia a alguien del chat global y de
-    /// facción; con 0 minutos lo vuelve a habilitar.
-    pub fn mute_global(&mut self, ui: i16, args: &str) {
+    /// `nick [minutos]` de un comando que silencia: el nick y los minutos (hasta un día; 0 es
+    /// devolverle el chat). `None`: ya se le contestó por qué no.
+    pub(crate) fn pedido_de_mute(&mut self, ui: i16, args: &str, comando: &str) -> Option<(String, i32)> {
         if !self.es_gm_mute(ui) {
             self.info(ui, "Comando desconocido.");
-            return;
+            return None;
         }
         let (nick, min) = match args.rsplit_once(' ') {
             Some((n, m)) if m.trim().parse::<i32>().is_ok() => (n.trim(), m.trim().parse::<i32>().unwrap_or(0)),
             _ => (args.trim(), MUTE_MINUTOS_DEFECTO),
         };
         if nick.is_empty() {
-            self.info(ui, "Utilizá /MUTEGLOBAL NICK MINUTOS (0 minutos lo desilencia).");
-            return;
+            self.info(ui, &format!("Utilizá /{comando} NICK MINUTOS (0 minutos lo desilencia)."));
+            return None;
         }
+        Some((nick.to_string(), min.min(24 * 60)))
+    }
+
+    /// D-175: `/MUTEGLOBAL nick [minutos]` (GMs): silencia a alguien del chat global y de
+    /// facción; con 0 minutos lo vuelve a habilitar.
+    pub fn mute_global(&mut self, ui: i16, args: &str) {
+        let Some((nick, min)) = self.pedido_de_mute(ui, args, "MUTEGLOBAL") else { return };
+        let nick = nick.as_str();
         let clave = nick.to_uppercase();
         let gm = self.users[ui as usize].name.clone();
         let t = self.usuario_conectado(nick);
@@ -345,7 +387,6 @@ impl World {
                 self.info(t, "Los administradores te devolvieron el chat global.");
             }
         } else {
-            let min = min.min(24 * 60);
             let hasta = ahora_unix() + min as i64 * 60;
             self.sociales.mutes.insert(clave, hasta);
             self.info(ui, &format!("{nick} quedó silenciado del chat global por {min} minuto(s)."));
@@ -363,38 +404,12 @@ impl World {
             return;
         }
         self.sociales.mutes_cargados = true;
-        let Ok(s) = std::fs::read_to_string(self.paths.save(ARCHIVO_MUTES)) else { return };
-        let ahora = ahora_unix();
-        for l in s.lines() {
-            if let Some((n, h)) = l.split_once('=') {
-                if let Ok(h) = h.trim().parse::<i64>() {
-                    if h > ahora && !n.trim().is_empty() {
-                        self.sociales.mutes.insert(n.trim().to_uppercase(), h);
-                    }
-                }
-            }
-        }
+        self.sociales.mutes.extend(leer_mutes(&self.paths.save(ARCHIVO_MUTES)));
     }
 
     /// D-233: guarda los mutes vigentes (borra el archivo si no queda ninguno).
     fn guardar_mutes(&mut self) {
-        let ahora = ahora_unix();
-        self.sociales.mutes.retain(|_, h| *h > ahora);
-        let p = self.paths.save(ARCHIVO_MUTES);
-        let r = if self.sociales.mutes.is_empty() {
-            if p.exists() { std::fs::remove_file(&p) } else { Ok(()) }
-        } else {
-            let mut v: Vec<_> = self.sociales.mutes.iter().collect();
-            v.sort();
-            let mut s = String::from("[MUTES]\n");
-            for (n, h) in v {
-                s.push_str(&format!("{n}={h}\n"));
-            }
-            p.parent().map(std::fs::create_dir_all).transpose().and_then(|_| std::fs::write(&p, s))
-        };
-        if let Err(e) = r {
-            tracing::error!("No se pudieron guardar los mutes del chat global {}: {e}", p.display());
-        }
+        escribir_mutes(&self.paths.save(ARCHIVO_MUTES), &mut self.sociales.mutes);
     }
 
     /// D-175: `/ACTIVARGLOBAL` (GMs, IAO Clon `HandleGlobalStatus`): prende o apaga el chat

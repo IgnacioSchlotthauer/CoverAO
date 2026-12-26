@@ -74,6 +74,7 @@ pub mod usercmds;
 pub mod usuarios;
 pub mod viaje_directo;
 pub mod vinculos;
+pub mod voz;
 pub mod world;
 pub mod worldsave;
 

@@ -1399,7 +1399,7 @@ impl App {
 
 /// Solapas de Opciones (como `frmOpciones` del cliente de referencia, que ordena en
 /// Jugabilidad / Audio / Video, más la configuración de teclas y la de macros).
-const SOLAPAS: [&str; 7] = [
+const SOLAPAS: [&str; 8] = [
     "Jugabilidad",
     "Audio",
     "Video",
@@ -1407,11 +1407,14 @@ const SOLAPAS: [&str; 7] = [
     "Macros",
     "Cuenta",
     "Consola",
+    "Voz",
 ];
 /// Solapa *Cuenta* (cambio de contraseña).
 pub const SOLAPA_CUENTA: usize = 5;
 /// Solapa *Consola* (qué mensajes se muestran, P-91).
 pub const SOLAPA_CONSOLA: usize = 6;
+/// Solapa *Voz* (C-238).
+pub const SOLAPA_VOZ: usize = 7;
 /// Cantidad de acciones (sin los macros) en [`crate::ventanas::teclas_editables`].
 fn acciones_sin_macros() -> usize {
     let mut t = crate::config::Teclas::default();
@@ -1463,6 +1466,7 @@ impl App {
             3 => self.op_teclas(&mut o, c),
             4 => self.op_macros(&mut o, c),
             SOLAPA_CONSOLA => self.op_consola(&mut o, c),
+            SOLAPA_VOZ => self.op_voz(&mut o, c),
             _ => self.op_cuenta(&mut o, c),
         }
         let yb = a.y + a.h - 36.0;

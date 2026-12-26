@@ -1,0 +1,18 @@
+[package]
+name = "ao-voz"
+description = "Chat de voz por cercanía del cliente: micrófono, códec Opus, mezcla y red (P-144)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+ao-protocol.workspace = true
+# libopus 1.3.1 pasado a Rust: no hace falta un compilador de C ni cmake para Windows.
+unsafe-libopus = "0.2"
+# RNNoise en Rust: saca el ruido de fondo (teclado, ventilador).
+nnnoiseless = { version = "0.5", default-features = false }
+
+# El cliente se publica sólo para Windows. En Linux no hay micrófono (ver `dispositivo.rs`).
+[target.'cfg(windows)'.dependencies]
+wasapi = "0.28"

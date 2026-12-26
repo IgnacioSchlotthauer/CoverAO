@@ -577,6 +577,8 @@ pub struct Ventanas {
     pub clanes: Option<crate::clanes::VClanes>,
     /// Los clanes del Mundo (D-530).
     pub clan_mundo: Option<crate::clan_mundo::VClanMundo>,
+    /// Chat de voz: volumen de cada uno (C-238).
+    pub voz: Option<crate::voz::VVoz>,
     pub guia_datos: Option<Option<std::rc::Rc<crate::guia_clase::GuiaDatos>>>,
     /// Oro depositado en el banco (`PaqueteExtra::OroBanco`, D-210).
     pub oro_banco: Option<i32>,
@@ -619,6 +621,7 @@ pub enum Vid {
     Bandos,
     Clanes,
     ClanMundo,
+    Voz,
 }
 
 impl Ventanas {
@@ -672,6 +675,7 @@ impl Ventanas {
             (self.bandos.is_some(), Vid::Bandos),
             (self.clanes.is_some(), Vid::Clanes),
             (self.clan_mundo.is_some(), Vid::ClanMundo),
+            (self.voz.is_some(), Vid::Voz),
             (self.panel_gm.is_some(), Vid::PanelGm),
             (self.gm_mod.is_some(), Vid::GmMod),
             (self.subasta.is_some(), Vid::Subasta),
@@ -920,6 +924,8 @@ pub struct App {
     pub battle: crate::battle::Estado,
     /// El clan del Mundo (C-237).
     pub clan_mundo: crate::clan_mundo::ClanMundo,
+    /// Chat de voz (C-238).
+    pub voz: crate::voz::Voz,
     /// Cuadros que faltan para pasar a pantalla completa sin bordes (0 = nada pendiente).
     pub sin_bordes_en: u8,
 }
@@ -1033,6 +1039,7 @@ impl App {
             rumbo_pedido: None,
             battle: Default::default(),
             clan_mundo: Default::default(),
+            voz: Default::default(),
             sin_bordes_en: 0,
         }
     }
@@ -1195,6 +1202,7 @@ impl App {
     /// Vuelve todo el estado del juego a cero (al salir o desconectarse).
     pub fn reiniciar_juego(&mut self) {
         self.logged = false;
+        self.desconectar_voz();
         let nombres = self.mundo.nombres;
         self.mundo = Mundo::new();
         self.mundo.nombres = nombres;

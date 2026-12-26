@@ -169,6 +169,8 @@ pub struct Mundo {
     pub textos_animados: bool,
     /// Mostrar cuánto le queda de parálisis a cada criatura (P-89): `juego.tiempo_paralisis`.
     pub tiempo_paralisis: bool,
+    /// Los que hablan por voz en este momento, y con qué modo (C-238).
+    pub hablan: Vec<(i16, u8)>,
     pub lluvia: bool,
     /// `SendNight`: es de noche (el mundo se oscurece de a poco, ver [`Mundo::avanzar_luz`]).
     pub noche: bool,
@@ -418,6 +420,7 @@ impl Mundo {
             nombres: true,
             textos_animados: true,
             tiempo_paralisis: true,
+            hablan: Vec::new(),
             lluvia: false,
             noche: false,
             area: (1, 100, 1, 100),
@@ -1323,6 +1326,11 @@ impl Mundo {
                     marca: None,
                 });
             }
+        }
+
+        // C-238: habla por voz. A un invisible se lo oye, pero no se marca dónde está.
+        if let Some((_, m)) = self.hablan.iter().find(|h| h.0 == ci).filter(|_| es_user || !p.invisible) {
+            crate::voz::dibujar_parlante(x + 16.0, y - hy.abs().max(8.0) + 16.0, *m, get_time());
         }
 
         let fin_nombre = self.textos.len();

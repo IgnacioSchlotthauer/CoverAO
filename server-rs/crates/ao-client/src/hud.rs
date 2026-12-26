@@ -89,7 +89,7 @@ impl App {
         }
     }
 
-    fn abajo(&self, nombre: &str) -> bool {
+    pub(crate) fn abajo(&self, nombre: &str) -> bool {
         match self.tecla(nombre) {
             Some(KeyCode::LeftControl) => {
                 is_key_down(KeyCode::LeftControl) || is_key_down(KeyCode::RightControl)
@@ -652,8 +652,9 @@ impl App {
         let modal = self.v.alguna_modal() || !self.mensajes.is_empty() || self.conectando;
         let chat_cerrado = std::mem::take(&mut self.chat_cerrado);
         self.atender_zona();
-        if !self.escribiendo && !modal && !teclado_tomado && self.ui.foco.is_none() && !chat_cerrado
-        {
+        let teclado = !self.escribiendo && !modal && !teclado_tomado && self.ui.foco.is_none() && !chat_cerrado;
+        self.atender_voz(teclado);
+        if teclado {
             self.atender_mensajes_rapidos();
             self.teclado_juego();
             // Como `CheckKeys`: no se camina comerciando ni con la bóveda abierta.
@@ -876,6 +877,7 @@ impl App {
                 );
             }
         }
+        self.dibujar_voz(vista);
         // C-222: barra de batalla y avisos de muertes.
         let alto_battle = self.dibujar_battle(vista);
         // Estados sobre la vista.

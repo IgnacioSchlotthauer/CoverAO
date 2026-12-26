@@ -11,6 +11,7 @@ mod arrastre;
 mod atajos;
 mod bandos;
 mod clan_mundo;
+mod voz;
 mod clanes;
 mod battle;
 mod bench;
@@ -314,6 +315,7 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
     app.ui.devolver_entrada(tapada);
     dibujar_conectando(app);
     dibujar_mensajes(app);
+    app.cuidar_prueba_de_voz();
     app.ui.terminar();
     app.dibujar_cursor();
     app.sonidos_ambiente();

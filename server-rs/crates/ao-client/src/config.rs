@@ -27,6 +27,8 @@ pub struct Config {
     pub sonido: Sonido,
     pub teclas: Teclas,
     pub juego: Juego,
+    /// Chat de voz (C-238).
+    pub voz: crate::voz::CfgVoz,
     /// Qué se muestra en la consola y la solapa elegida (P-90, P-91).
     pub consola: crate::mensajes::Consola,
     /// Macros de las teclas F1 a F11 (los cuadritos de abajo de la pantalla, `Macros.dat`).
@@ -101,6 +103,7 @@ impl Default for Config {
             sonido: Default::default(),
             teclas: Default::default(),
             juego: Default::default(),
+            voz: Default::default(),
             consola: Default::default(),
             macros: vec![Macro::default(); MAX_MACROS],
             atajos: Default::default(),
@@ -246,6 +249,8 @@ pub struct Teclas {
     pub pantalla_completa: String,
     pub musica: String,
     pub salir: String,
+    /// Mantener para hablar por voz (con Shift, gritar; con Alt, susurrar).
+    pub voz: String,
     /// Tecla de cada macro (cuadros de abajo, de izquierda a derecha). Por defecto F1..F11 como
     /// el viejo.
     pub macros: Vec<String>,
@@ -296,6 +301,7 @@ impl Default for Teclas {
             pantalla_completa: s("F11"),
             musica: s("M"),
             salir: String::new(),
+            voz: s("V"),
             macros: (1..=MAX_MACROS).map(|i| format!("F{i}")).collect(),
         }
     }
