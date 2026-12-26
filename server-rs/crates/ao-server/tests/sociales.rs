@@ -318,6 +318,22 @@ fn chat_global_y_de_faccion() {
     s.cmd(ca, "FMSG a formar");
     assert!(s.drain(cc).consolas.contains(&(3, "[Armada Real] Uno: a formar".into())));
     assert!(!s.drain(cb).dice("a formar"));
+    // Al grupo: lo leen los dos que están en él y el tercero no.
+    for ui in [a, c] {
+        s.w.users[ui as usize].stats.user_skills[ao_data::consts::skill::LIDERAZGO as usize - 1] = 100;
+        s.w.users[ui as usize].stats.elv = 30;
+    }
+    s.w.users[c as usize].flags.privilegios = ao_data::consts::player_type::USER;
+    s.w.crear_party(a).unwrap();
+    s.w.users[c as usize].flags.target_user = a;
+    s.w.solicitar_ingreso_a_party(c).unwrap();
+    s.w.handle_party_accept_member(a, "Tres").unwrap();
+    assert_eq!(s.w.users[c as usize].party_index, s.w.users[a as usize].party_index);
+    s.drain(cb);
+    let m = s.enviar(ca, &ClientPacket::PartyMessage { chat: "yo voy adelante".into() });
+    assert!(m.dice("[Uno] yo voy adelante"), "{m:?}");
+    assert!(s.drain(cc).dice("[Uno] yo voy adelante"));
+    assert!(!s.drain(cb).dice("yo voy adelante"));
 }
 
 #[test]
