@@ -67,6 +67,12 @@ fn fundar_aceptar_guerra_y_salir() {
         u.invent.nro_items = 1;
     }
 
+    // Sin la Gema Lunar no se funda.
+    w.users[1].invent.object[0].obj_index = 0;
+    guild(&mut w, 1, ClientPacket::GuildFundate { clan_type: 2 });
+    assert_eq!(w.users[1].fundando_guild_alineacion, 0);
+    w.users[1].invent.object[0].obj_index = 406;
+
     // /FUNDARCLAN neutral (eClanType.ct_Neutral = 2) y el formulario.
     guild(&mut w, 1, ClientPacket::GuildFundate { clan_type: 2 });
     assert_eq!(w.users[1].fundando_guild_alineacion, 3);

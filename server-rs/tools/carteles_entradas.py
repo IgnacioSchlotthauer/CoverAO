@@ -51,8 +51,8 @@ CARTELES = [
     ('Templo Kalath', 'Templo Kalath. Por aquí se baja al inframundo. Nivel recomendado: 55 o más.'),
     ('Panteón', 'Panteón. Los que construyeron este mausoleo no querían que nadie saliera. '
                 'Nivel recomendado: 58 o más.'),
-    ('Umbral Negro', 'Umbral Negro. Une las avanzadas del Imperio y de la República: del otro lado espera el '
-                     'enemigo. Nivel recomendado: 54 o más.'),
+    ('Umbral Negro', 'Umbral Negro. Une las avanzadas del Imperio y de la República con las Ruinas Caóticas: del '
+                     'otro lado espera el enemigo. Nivel recomendado: 54 o más.'),
     ('Mazmorras del Castillo Maldito', 'Mazmorras del Castillo Maldito. Nivel recomendado: 59 o más.'),
     ('Isla Shilian', 'Portal a la Isla Shilian, camino a las Ruinas del Destino y al inframundo. '
                      'Nivel recomendado: 50 o más.'),
@@ -96,7 +96,7 @@ ENTRADAS = [
     (268, 249, NUM['Instalaciones Secretas']), (281, 850, NUM['Bosque Nÿmphaer']),
     (494, 747, NUM['Fuerte Central']), (612, 758, NUM['Dungeon Krôwh']), (650, 755, NUM['Dungeon Fârzhé']),
     (650, 789, NUM['Templo Kalath']), (768, 825, NUM['Panteón']), (770, 746, NUM['Umbral Negro']),
-    (815, 746, NUM['Umbral Negro']), (810, 829, NUM['Mazmorras del Castillo Maldito']),
+    (815, 746, NUM['Umbral Negro']), (793, 746, NUM['Umbral Negro']), (810, 829, NUM['Mazmorras del Castillo Maldito']),
     (20, 457, NUM['Isla Shilian']), (59, 457, NUM['Isla Shilian']), (185, 457, NUM['Isla Shilian']),
     (457, 839, NUM['Ruinas del Destino']), (258, 239, NUM['Infierno']), (126, 355, NUM['Isla Olvidada']),
     (201, 209, 860),  # el cartel original de Dungeon Zero, que no estaba puesto en ningún mapa
@@ -137,6 +137,7 @@ ELEGIDAS = {
     (768, 825, 0): (51, 54),
     (770, 746, 0): (56, 54),
     (815, 746, 0): (54, 51),
+    (793, 746, 0): (52, 29),
     (810, 829, 0): (37, 85),
     (20, 457, 0): (66, 52),
     (59, 457, 0): (47, 43),

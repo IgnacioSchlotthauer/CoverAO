@@ -744,7 +744,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 743,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S1,0",0,0,0,9,194 Illiandor,0,1,0,710 77 739 322,
 744,Costas del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S29,5",0,0,0,2,194 Illiandor,1,1,0,393 270 402 422,
 745,Arena del Caos,arena,DUNGEON,BOSQUE,NO,1,0,,,,0,0,0,-1,,0,0,0,,
-746,Umbral Negro,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,47,54,63,1,770 Avanzada Imperial,1,1,1,770 815,"16x Dark XoGo (559, nv 53); 15x Profeta Arcano (613, nv 54); 15x Dark MaRcHaO (558, nv 55); 1x Señor de la Oscuridad (626, nv 63)"
+746,Umbral Negro,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,47,54,63,1,770 Avanzada Imperial,1,1,1,770 815 793,"16x Dark XoGo (559, nv 53); 15x Profeta Arcano (613, nv 54); 15x Dark MaRcHaO (558, nv 55); 1x Señor de la Oscuridad (626, nv 63)"
 747,Fuerte Central,dungeon,DUNGEON,BOSQUE,No,1,0,,,,15,28,34,6,151 Arghâl,0,1,1,494,"6x Lord Orco (555, nv 27); 4x Ogro Guerrero (574, nv 34); 3x Orco brujo (549, nv 28); 2x Draco (509, nv 34)"
 748,Fuerte Krip-Bhûrz,dungeon,DUNGEON,BOSQUE,No,1,0,,,,35,47,51,6,99 Rinkel,0,1,1,213,"16x Brasa Viva (642, nv 47); 14x Demonio (543, nv 45); 5x Demonio Abisal (572, nv 51)"
 749,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,4",0,0,0,1,151 Arghâl,1,1,1,234 360 242 161 383 151,
@@ -791,7 +791,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 790,Sendas Ígneas,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,3",3,55,56,4,770 Avanzada Imperial,1,1,1,782 789 791 798,"1x Profeta Arcano (613, nv 54); 1x Dark MaRcHaO (558, nv 55); 1x Guardian (615, nv 56)"
 791,Puente Rismont,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,3",17,53,54,3,770 Avanzada Imperial,1,1,1,783 790 792 799,"6x Asolador de la Muerte (619, nv 52); 6x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54)"
 792,Desembocadura Tétrica,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,3",13,51,52,2,770 Avanzada Imperial,1,1,1,784 791 800,"4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
-793,Ruinas Caóticas,ciudad,CIUDAD,INFRAMUNDO,,1,0,Caos,Ruinas Caóticas,"I0,4",0,0,0,0,793 Ruinas Caóticas,1,1,1,785 794 838 801,
+793,Ruinas Caóticas,ciudad,CIUDAD,INFRAMUNDO,,1,0,Caos,Ruinas Caóticas,"I0,4",0,0,0,0,793 Ruinas Caóticas,1,1,1,785 794 838 801 746,
 794,Puente Frisgur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,4",11,50,51,1,793 Ruinas Caóticas,1,1,1,786 793 795 802,"3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Demonio Ryghar (596, nv 51); 2x Hechicero de Tierra (612, nv 50)"
 795,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,4",15,51,52,2,793 Ruinas Caóticas,1,1,1,787 794 796 803,"5x Demonio Ryghar (596, nv 51); 5x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
 796,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,4",17,53,54,3,793 Ruinas Caóticas,1,1,1,788 795 797 804,"6x Asolador de la Muerte (619, nv 52); 6x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54)"

@@ -105,7 +105,7 @@ al dungeon del tramo que les corresponde (no se borran tipos de NPC).
 ## 5. Conexiones
 
 - **Dungeons que unen ciudades**: Catacumbas 40–45 (Ullathorpe ↔ Nix, ya existe; pasa a 10–20 en
-  las puntas y 20–30 en el medio); Umbral Negro 746 (Avanzada Imperial ↔ Avanzada Republicana, ya
+  las puntas y 20–30 en el medio); Umbral Negro 746 (Avanzada Imperial ↔ Avanzada Republicana ↔ Ruinas Caóticas, ya
   existe); Orac → Fuerte Orac → Infierno → Fortaleza Kerthon → Ruinas Caóticas (ya existe);
   Sótano de Lindos 256 ↔ Laberinto en el Océano 206 (hoy el Laberinto sólo sale; tarea M-14).
 - **Mar**: los 10 piratas venden pasajes entre Nix, Rinkel, Banderbill, Arghâl, Nueva Esperanza,

@@ -31,6 +31,7 @@ pub const MAXASPIRANTES: i16 = 10;
 pub const MAXANTIFACCION: i16 = 5;
 /// Gema lunar necesaria para fundar (`TieneObjetos(406, ...)`).
 const GEMA_LUNAR: i16 = 406;
+const SIN_GEMA: &str = "Necesitas Una Gema Lunar Para Fundar Clan";
 
 /// `ALINEACION_GUILD`.
 pub mod alineacion {
@@ -586,7 +587,7 @@ impl World {
             return false;
         }
         if !self.tiene_objetos(GEMA_LUNAR, 1, ui) {
-            *ref_error = "Necesitas Una Gema Lunar Para Fundar Clan".to_string();
+            *ref_error = SIN_GEMA.to_string();
             return false;
         }
         let f = &u.faccion;
@@ -1820,6 +1821,10 @@ impl World {
                 } else {
                     self.users[ui as usize].fundando_guild_alineacion = 0;
                     self.guild_msg(ui, &err);
+                    // D-527: en el VB6 no la tiraba nadie; ahora sale de los jefes.
+                    if err == SIN_GEMA && self.opts.jefes_para_grupos {
+                        self.guild_msg(ui, "La sueltan los grandes dragones y, más raro, los demás jefes.");
+                    }
                 }
             }
             // Protocol.bas:6638 (sólo Admin/Dios)

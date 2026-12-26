@@ -50,6 +50,15 @@ Jefe nuevo (criatura 626) al fondo de Umbral Negro (mapa 746). 160.000 de vida, 
 lanza Apocalipsis, Paralizar y Lamento de la Banshee. Vuelve a los 30 minutos y se avisa a todos.
 Tira el anillo (5 %), la Daga Infernal, la Armadura de Nigromante y equipo Sacro III.
 
+Al Umbral Negro se entra por tres portales, uno por facción: Avanzada Imperial (770), Avanzada
+Republicana (815) y Ruinas Caóticas (793).
+
+## La Gema Lunar
+
+Hace falta para fundar un clan (con nivel 25 y 90 de Liderazgo). La tiran los jefes: Rey Dragón (250)
+siempre; Gran Dragón Negro y Rey Dragón (826) 35 %; Dragón Legendario y Gran Dragón Azul 20 %; los
+demás 10 %. Se puede comerciar y subastar.
+
 ## Jefes que vuelven solos
 
 Cuatro jefes no volvían hasta reiniciar el servidor y los otros volvían en el momento. Ahora cada

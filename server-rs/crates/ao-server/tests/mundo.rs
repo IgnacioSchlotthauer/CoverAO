@@ -553,6 +553,96 @@ fn el_equipo_que_tiran_es_del_nivel_de_la_criatura() {
     assert!(con_equipo.len() >= 60 && inframundo > 500, "{} {inframundo}", con_equipo.len());
 }
 
+/// Mapas donde están parados los jefes (`ReapareceMin`), por número de criatura.
+fn jefes_en_mapas(w: &World) -> BTreeMap<i16, i16> {
+    w.npcs
+        .iter()
+        .skip(1)
+        .filter(|n| n.flags.npc_active && n.flags.reaparece_min > 0)
+        .map(|n| (n.numero, n.pos.map))
+        .collect()
+}
+
+/// D-527: ningún jefe queda encerrado detrás de la ciudad de otra facción. El Señor de la Oscuridad
+/// (Umbral Negro), único que tira el Anillo de Invisibilidad, sólo tenía entrada por el centro de las
+/// dos Avanzadas. Tampoco hay mapas de jefes restringidos por nivel o ejército.
+#[test]
+fn cada_faccion_llega_a_todos_los_jefes() {
+    use ao_data::ciudades::Faccion;
+    let w = mundo();
+    let jefes = jefes_en_mapas(&w);
+    assert_eq!(jefes.len(), 11, "{jefes:?}");
+    for (&n, &m) in &jefes {
+        let r = w.map_info(m).unwrap().restringir.trim_matches('\0').trim().to_uppercase();
+        assert!(!["NEWBIE", "ARMADA", "CAOS", "FACCION"].contains(&r.as_str()), "el jefe {n} está en un mapa {r}");
+    }
+    let mut guardias: BTreeMap<i16, usize> = BTreeMap::new();
+    for n in w.npcs.iter().skip(1).filter(|n| n.flags.npc_active && [2, 8].contains(&n.npc_type)) {
+        *guardias.entry(n.pos.map).or_default() += 1;
+    }
+    let mut ady: BTreeMap<i16, BTreeSet<i16>> = BTreeMap::new();
+    for s in salidas(&w) {
+        if let Some(d) = llegada(&w, &s) {
+            ady.entry(s.map).or_default().insert(d.map);
+        }
+    }
+    for f in [Faccion::Real, Faccion::Milicia, Faccion::Caos] {
+        // Cerradas: las ciudades de otra facción con cinco guardias o más. Sin contar pasajes.
+        let cerrado = |m: i16| {
+            w.ciudad_faccion(m).is_some_and(|c| c.faccion != Faccion::Neutral && c.faccion != f)
+                && guardias.get(&m).is_some_and(|&g| g >= 5)
+        };
+        let mut visto: BTreeSet<i16> = w.data.ciudades.iter().map(|c| c.map).filter(|&m| !cerrado(m)).collect();
+        let mut cola: VecDeque<i16> = visto.iter().copied().collect();
+        while let Some(m) = cola.pop_front() {
+            for &d in ady.get(&m).into_iter().flatten() {
+                if !cerrado(d) && visto.insert(d) {
+                    cola.push_back(d);
+                }
+            }
+        }
+        for (n, m) in &jefes {
+            assert!(visto.contains(m), "{f:?} no llega al jefe {n} (mapa {m}) sin cruzar una ciudad enemiga");
+        }
+    }
+}
+
+/// D-527: la Gema Lunar, que hace falta para fundar un clan, no la tiraba ni la vendía nadie; en
+/// InmortalAO, que comparte la numeración, sale de los grandes dragones. Y lo que sólo tiraban los jefes
+/// que piden ocho jugadores sale también, más raro, de uno al que le alcanza con cinco.
+#[test]
+fn lo_que_tiran_los_jefes_se_consigue() {
+    const DE_OCHO: [i16; 3] = [511, 542, 590];
+    let w = mundo();
+    let jefes = jefes_en_mapas(&w);
+    let tira = |numero: i16| -> BTreeMap<i16, u8> {
+        let n = w.npcs.iter().skip(1).find(|n| n.flags.npc_active && n.numero == numero).unwrap();
+        n.invent.object.iter().filter(|o| o.obj_index > 0).map(|o| (o.obj_index, o.prob_tirar)).collect()
+    };
+    for (n, prob) in [(511, 20), (542, 35), (570, 10), (582, 20), (590, 100), (597, 35)] {
+        assert_eq!(tira(n).get(&406), Some(&prob), "Gema Lunar en {n}");
+    }
+    for &n in jefes.keys() {
+        assert!(tira(n).get(&406).is_some_and(|&p| p >= 10), "el jefe {n} no tira la Gema Lunar");
+    }
+    // Lo que tiran las demás criaturas vivas, incluidos los jefes de tres y de cinco.
+    let resto: BTreeSet<i16> = w
+        .npcs
+        .iter()
+        .skip(1)
+        .filter(|n| n.flags.npc_active && !DE_OCHO.contains(&n.numero))
+        .flat_map(|n| n.invent.object.iter().filter(|o| o.obj_index > 0).map(|o| o.obj_index))
+        .collect();
+    for n in DE_OCHO {
+        for o in tira(n).into_keys() {
+            // Las armaduras y los escudos con receta también se fabrican.
+            let d = w.obj(o).unwrap();
+            let se_fabrica = d.sk_herreria > 0 || d.sk_carpinteria > 0 || d.sk_sastreria > 0;
+            assert!(resto.contains(&o) || se_fabrica, "{} sólo sale de {n}, que pide ocho", d.name);
+        }
+    }
+}
+
 /// D-462 (M-50): cada entrada a un dungeon desde la superficie, una ciudad o el mar tiene cerca un
 /// cartel que se puede leer y dice el nivel recomendado.
 #[test]
@@ -563,7 +653,7 @@ fn las_entradas_a_dungeons_tienen_cartel_con_nivel() {
         (1, 40), (34, 45), (22, 33), (28, 849), (36, 753), (38, 50), (63, 256), (68, 257),
         (76, 116), (127, 117), (139, 140), (181, 752), (201, 209), (202, 207), (203, 205),
         (225, 233), (227, 230), (268, 249), (281, 850), (494, 747), (612, 758), (650, 755),
-        (650, 789), (768, 825), (770, 746), (815, 746), (810, 829), (20, 457), (59, 457),
+        (650, 789), (768, 825), (770, 746), (815, 746), (793, 746), (810, 829), (20, 457), (59, 457),
         (185, 457), (457, 839), (258, 239), (126, 355), (1, 37), (20, 37), (34, 37), (59, 37),
         (62, 37), (185, 37), (194, 37), (72, 853), (280, 856), (213, 748),
     ];

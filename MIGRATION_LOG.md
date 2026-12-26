@@ -6870,3 +6870,23 @@ Estadísticas del VB6. La ventana aparte "Asignar skills" del modo moderno se qu
 - La rueda del mouse mueve los selectores, los atributos y las habilidades; clic derecho resta.
 
 Pruebas: `personaje::tests` y `recomendadas::tests`; probado con el mouse en el cliente.
+
+## D-527 — Lo que tiran los jefes tiene que poder conseguirse (P-135)
+
+El dueño avisó que limitar los jefes podía dejar botín inalcanzable. Revisión de los once jefes con los datos reales:
+alcance por facción casilla por casilla (salidas, barca, puertas con llave cerradas) y de dónde sale cada objeto.
+
+- **Ningún mapa de jefe pide nivel, ejército ni grupo**; los grupos de `JEFES.md` son por dificultad, no una traba.
+- **Gema Lunar** (406): `PuedeFundarUnClan` la exige (modGuilds.bas:477) y en los datos de CoverAO no la tira ni la vende
+  nadie, así que no se podía fundar un clan. En InmortalAO, con la misma numeración de objetos y criaturas, sale de los
+  grandes dragones: 511 (20 %), 542 (35 %), 570 (10 %), 582 (20 %) y 590 (100 %). Se copian esas probabilidades y se suma
+  597 (35 %) y los demás jefes (10 %), para que no dependa de juntar ocho personas. Al que le falta, `/FUNDARCLAN` le dice
+  de dónde sale.
+- **Pendiente del Sacrificio y Escudo Legendario** sólo salían de los tres jefes que piden ocho: los tira también, más raro
+  (1 % y 5 %), el Rey Dragón del inframundo (597), que pide cinco.
+- **Umbral Negro** (746): sus dos entradas estaban en el centro de la Avanzada Imperial y de la Republicana. El Caos no
+  tenía cómo llegar sin cruzar una ciudad enemiga, y ahí está el único que tira el Anillo de Invisibilidad.
+  `tools/umbral_caos.py` pone un portal en el fuerte de las Ruinas Caóticas (793) y su campamento adentro, con sacerdote.
+- Las otras seis gemas de colores y las caóticas no se usan en ninguna regla: siguen sin salir de nadie.
+
+Pruebas: `cada_faccion_llega_a_todos_los_jefes` y `lo_que_tiran_los_jefes_se_consigue` de `tests/mundo.rs`.
