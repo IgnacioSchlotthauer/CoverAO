@@ -461,6 +461,10 @@ impl World {
                         .is_some_and(|n| n.contadores.tiempo_existencia != 0);
             }
             let mut cf = user_to_charfile(u);
+            // D-530: el que está en la sede de su clan se guarda donde entró.
+            if self.sede_de(cf.pos.map).is_some() {
+                cf.pos = self.sede_vuelta(ui);
+            }
             // D-283: navegando se guarda el aspecto de a pie, no el barco.
             if let Some(c) = self.aspecto_para_guardar(ui) {
                 cf.body = c.body;
@@ -1107,6 +1111,7 @@ impl World {
                 crate::send::font::GUILD,
             );
         }
+        self.clan_visto(ui)?;
         let ci = self.users[ui as usize].ch.char_index;
         self.send_data(
             SendTarget::ToPCArea,

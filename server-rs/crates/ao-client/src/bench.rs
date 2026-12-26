@@ -317,6 +317,7 @@ pub fn demo_cuadro(app: &mut App) {
             "torneo" => crate::torneo::demo(app, arg),
             "bandos" => crate::bandos::demo(app, arg),
             "clanes" => crate::clanes::demo(app, arg),
+            "clanm" => crate::clan_mundo::demo(app, arg),
             // D-520: cuatro soldados, cada uno con un aura de los mejores del battle.
             "auras" => {
                 demo_insignias(app, 0);

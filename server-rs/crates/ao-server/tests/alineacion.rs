@@ -1122,8 +1122,8 @@ fn salas_de_duelo_y_deathmatch_en_los_datos() {
     // REFERENCIA-IMPERIUM #28: las arenas y mapas que no tenían salida ahora la tienen.
     assert_eq!(s.w.tile(238, 19, 30).unwrap().tile_exit.map, 248);
     assert_eq!(s.w.tile(238, 83, 71).unwrap().tile_exit.map, 248);
-    // (861 y 868 no se cargan: `NumMaps=858` en Map.dat.)
-    assert_eq!(s.w.num_maps(), 858);
+    // (861 y 868 no se cargan: `NumMaps=859` en Map.dat; el 859 es la sede de los clanes.)
+    assert_eq!(s.w.num_maps(), 859);
     // La isla 355 no tiene agua dibujada: los barcos nunca podían llegar por los bordes. Desde
     // D-400 (PLAN-MUNDO M-12) se entra y se sale por un portal con el mar 126 (ver tests/mundo.rs).
     for (x, y) in [(9, 50), (92, 50), (50, 7), (50, 94)] {

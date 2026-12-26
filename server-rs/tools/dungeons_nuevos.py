@@ -652,7 +652,8 @@ def retocar(n, cambios):
 def map_dat(salida):
     """El servidor carga `NumMaps` mapas: 851 en el original."""
     s = open(os.path.join(ORIGINAL, 'Dat/Map.dat'), encoding='cp1252', newline='').read()
-    s, k = re.subn(r'NumMaps=\d+', f'NumMaps={max(CRIPTA + CAVERNAS)}', s)
+    # El 859 es la sede de los clanes (clanes_datos.py).
+    s, k = re.subn(r'NumMaps=\d+', f'NumMaps={max(CRIPTA + CAVERNAS) + 1}', s)
     assert k == 1
     open(os.path.join(salida, 'Dat/Map.dat'), 'w', encoding='cp1252', newline='').write(s)
 

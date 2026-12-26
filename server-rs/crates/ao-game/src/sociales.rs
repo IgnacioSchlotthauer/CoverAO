@@ -66,6 +66,8 @@ pub struct EstadoMundo {
     pub subasta_sin_guardar: i32,
     /// D-445: la casa de subastas (`[compat] casa_subastas`).
     pub casa: crate::casa_subastas::Casa,
+    /// D-530: lo que los clanes tienen además de lo del VB6 (`[compat] clanes_con_roles`).
+    pub clanes: crate::clanes_mundo::ClanesMundo,
     /// D-267: buscados del Cazarecompensas: nombre en mayúsculas → (nombre, oro).
     pub buscados: HashMap<String, (String, i32)>,
     /// `Buscados.dat` ya se leyó del disco.
@@ -146,6 +148,8 @@ impl World {
             "OFERTAR" if self.opts.casa_subastas && self.opts.subastas && self.opts.correo => self.casa_ofertar_chat(ui, args)?,
             "SUBASTA" if self.opts.casa_subastas && self.opts.subastas && self.opts.correo => self.casa_abrir(ui),
             "CASA" => self.comando_casa(ui, args)?,
+            // D-530
+            "CLAN" => self.comando_clan(ui, args)?,
             "SUBASTAR" => self.subastar(ui, args)?,
             "OFERTAR" => self.ofertar(ui, args)?,
             "SUBASTA" => self.info_subasta(ui),
@@ -541,6 +545,11 @@ impl World {
         }
         // D-205: los amigos se enteran de que salió.
         self.vinculos_al_salir(ui);
+        // D-530
+        if let Err(e) = self.clan_visto(ui) {
+            tracing::error!("clan_visto: {e}");
+        }
+        self.sociales.clanes.dejar_de_mirar(ui);
     }
 
     /// Cada segundo (`PasarSegundo`): retos y subasta.

@@ -8,6 +8,7 @@
 //! eso, por ejemplo, el mensaje de guerra o el `GuildDetails` muestran el nombre en
 //! mayúsculas). Las funciones que devuelven `refError` reciben un `&mut String`.
 
+use ao_protocol::clan::{puede, rol};
 use crate::clan::{cstr_date, date_add_days, wv, Clan};
 use crate::protocol::VB_YELLOW;
 use crate::send::{font, SendTarget};
@@ -44,6 +45,8 @@ fn con_puntos(n: i32) -> String {
     if n < 0 { format!("-{t}") } else { t }
 }
 
+/// D-530: con los roles no hay elecciones.
+const SIN_ELECCIONES: &str = "Ya no hay elecciones: el líder le deja el mando a quien quiera, y si falta 30 días lo toma el que sigue.";
 const SIN_GEMA: &str = "Necesitas Una Gema Lunar Para Fundar Clan";
 
 /// `ALINEACION_GUILD`.
@@ -266,6 +269,10 @@ impl World {
             if nuevo_l || nueva_a {
                 self.clan(gi)?.set_guild_news(&news);
             }
+            // D-530: el líder que se quedó con el clan entra como cualquiera.
+            if r && self.opts.clanes_con_roles {
+                self.clan_mut(gi)?.conectar_miembro(ui);
+            }
             Ok(r)
         }
     }
@@ -282,6 +289,9 @@ impl World {
         ui: i16,
         suma_antifaccion: bool,
     ) -> VbResult<(bool, bool, bool)> {
+        if self.opts.clanes_con_roles {
+            return self.clan_validar_permanencia(ui);
+        }
         let mut res = true;
         let mut cambio_alineacion = false;
         let mut cambio_lider = false;
@@ -371,6 +381,24 @@ impl World {
     /// `m_EcharMiembroDeClan` (modGuilds.bas:235). `expulsador = -1` es la expulsión
     /// automática. Devuelve el GuildIndex del que salió (0 si no se pudo).
     pub fn m_echar_miembro_de_clan(&mut self, expulsador: i16, expulsado: &str) -> VbResult<i16> {
+        if !self.opts.clanes_con_roles {
+            return self.m_echar_miembro_inner(expulsador, expulsado);
+        }
+        // D-530: el mando pasa por rol, y queda anotado.
+        let u = self.name_index(expulsado);
+        let gi = if u > 0 { self.users[u as usize].guild_index } else { self.get_guild_index_from_char(expulsado)? };
+        if gi <= 0 || gi > self.cantidad_de_clanes() || !self.clan_antes_de_salir(gi, expulsado, expulsador)? {
+            return Ok(0);
+        }
+        let r = self.m_echar_miembro_inner(expulsador, expulsado)?;
+        if r > 0 {
+            let por = if expulsador > 0 { self.users[expulsador as usize].name.clone() } else { String::new() };
+            self.clan_al_salir(r, expulsado, &por)?;
+        }
+        Ok(r)
+    }
+
+    fn m_echar_miembro_inner(&mut self, expulsador: i16, expulsado: &str) -> VbResult<i16> {
         let ui = self.name_index(expulsado);
         if ui > 0 {
             let gi = self.users[ui as usize].guild_index;
@@ -429,7 +457,7 @@ impl World {
             return Ok(());
         }
         let name = self.users[ui as usize].name.clone();
-        if !self.m_es_guild_leader(&name, gi)? {
+        if !self.clan_manda(ui, &name, gi)? {
             return Ok(());
         }
         self.clan(gi)?.set_url(web);
@@ -459,11 +487,13 @@ impl World {
         if gi <= 0 || gi > self.cantidad_de_clanes() {
             return Ok(());
         }
-        let name = self.users[ui as usize].name.clone();
-        if !self.m_es_guild_leader(&name, gi)? {
+        if !self.clan_puede(ui, gi, puede::NOTICIAS)? {
             return Ok(());
         }
         self.clan(gi)?.set_guild_news(datos);
+        if self.opts.clanes_con_roles {
+            self.clan_cambio(gi)?;
+        }
         Ok(())
     }
 
@@ -535,6 +565,10 @@ impl World {
         } else {
             self.quitar_objetos(GEMA_LUNAR, 1, fundador)?;
         }
+        if self.opts.clanes_con_roles {
+            self.clan_al_entrar(n, &fname, true)?;
+            self.clan_refrescar(fundador)?;
+        }
         Ok(true)
     }
 
@@ -583,7 +617,8 @@ impl World {
         if gi == 0 {
             return Ok(false);
         }
-        if quien == -1 {
+        // D-530: con los roles ya se miró en `clan_antes_de_salir`.
+        if quien == -1 || self.opts.clanes_con_roles {
             return Ok(true);
         }
         let q = self.user(quien as i32)?;
@@ -717,12 +752,14 @@ impl World {
     }
 
     /// `m_EstadoPermiteEntrar` (modGuilds.bas:568). Para la Legión pide `esArmada` (R-054).
-    fn m_estado_permite_entrar(&self, ui: i16, gi: i16) -> VbResult<bool> {
+    pub(crate) fn m_estado_permite_entrar(&self, ui: i16, gi: i16) -> VbResult<bool> {
         let al = self.clan(gi)?.alineacion;
         let u = &self.users[ui as usize];
         let f = &u.faccion;
         Ok(match al {
             alineacion::ARMADA => self.es_armada(ui) && (u.stats.elv < 25 || f.armada_real != 0),
+            // D-530: con los roles, los del Caos entran a sus clanes.
+            alineacion::LEGION if self.opts.clanes_con_roles => self.es_caos(ui),
             alineacion::LEGION => self.es_armada(ui) && (u.stats.elv < 25 || f.fuerzas_caos != 0),
             alineacion::NEUTRO => f.armada_real == 0 && f.fuerzas_caos == 0,
             alineacion::CIUDA => f.ciudadano != 0,
@@ -733,6 +770,10 @@ impl World {
 
     /// `v_AbrirElecciones` (modGuilds.bas:685).
     pub fn v_abrir_elecciones(&mut self, ui: i16, ref_error: &mut String) -> VbResult<bool> {
+        if self.opts.clanes_con_roles {
+            *ref_error = SIN_ELECCIONES.to_string();
+            return Ok(false);
+        }
         let gi = self.users[ui as usize].guild_index;
         if gi == 0 || gi > self.cantidad_de_clanes() {
             *ref_error = "Tu no perteneces a ningún clan".to_string();
@@ -759,6 +800,10 @@ impl World {
         votado: &str,
         ref_error: &mut String,
     ) -> VbResult<bool> {
+        if self.opts.clanes_con_roles {
+            *ref_error = SIN_ELECCIONES.to_string();
+            return Ok(false);
+        }
         let gi = self.users[ui as usize].guild_index;
         if gi == 0 || gi > self.cantidad_de_clanes() {
             *ref_error = "Tu no perteneces a ningún clan".to_string();
@@ -868,7 +913,12 @@ impl World {
     }
 
     /// `PrepareGuildsList` (modGuilds.bas:823).
-    pub fn prepare_guilds_list(&self) -> Vec<String> {
+    pub fn prepare_guilds_list(&mut self) -> Vec<String> {
+        if self.opts.clanes_con_roles {
+            let v: Vec<i16> = (1..=self.cantidad_de_clanes()).filter(|&i| self.clan_activo(i)).collect();
+            let v: Vec<String> = v.into_iter().map(|i| self.guild_name(i)).collect();
+            return if v.is_empty() { vec![String::new()] } else { v };
+        }
         if self.guilds.is_empty() {
             vec![String::new()]
         } else {
@@ -905,6 +955,9 @@ impl World {
 
     /// `SendGuildLeaderInfo` (modGuilds.bas:860).
     pub fn send_guild_leader_info(&mut self, ui: i16) -> VbResult<()> {
+        if self.clan_entiende(ui) {
+            return self.clan_abrir(ui);
+        }
         let gi = self.users[ui as usize].guild_index;
         let guild_list = self.prepare_guilds_list();
         let name = self.users[ui as usize].name.clone();
@@ -991,14 +1044,14 @@ impl World {
     }
 
     /// Validaciones comunes de los `r_*`: miembro de un clan y líder.
-    fn r_check_lider(&self, ui: i16, ref_error: &mut String) -> VbResult<Option<i16>> {
+    fn r_check_lider(&mut self, ui: i16, ref_error: &mut String) -> VbResult<Option<i16>> {
         let gi = self.users[ui as usize].guild_index;
         if gi <= 0 || gi > self.cantidad_de_clanes() {
             *ref_error = "No eres miembro de ningún clan".to_string();
             return Ok(None);
         }
         let name = self.users[ui as usize].name.clone();
-        if !self.m_es_guild_leader(&name, gi)? {
+        if !self.clan_manda(ui, &name, gi)? {
             *ref_error = "No eres el líder de tu clan".to_string();
             return Ok(None);
         }
@@ -1284,12 +1337,19 @@ impl World {
             *ref_error = "No perteneces a ningún clan".to_string();
             return Ok(false);
         }
+        if self.opts.clanes_con_roles && !self.clan_permite(ui, puede::SOLICITUDES)? {
+            *ref_error = "Tu rol en el clan no te deja hacer eso.".to_string();
+            return Ok(false);
+        }
         let nro = self.clan(gi)?.numero_de_aspirante(nombre);
         if nro == 0 {
             *ref_error = format!("{nombre} no es aspirante a tu clan");
             return Ok(false);
         }
         self.clan(gi)?.retirar_aspirante(&self.paths, nombre, nro)?;
+        if self.opts.clanes_con_roles {
+            self.clan_cambio(gi)?;
+        }
         *ref_error = format!(
             "Fue rechazada tu solicitud de ingreso a {}",
             self.clan(gi)?.guild_name
@@ -1298,13 +1358,12 @@ impl World {
     }
 
     /// `a_DetallesAspirante` (modGuilds.bas:1360).
-    pub fn a_detalles_aspirante(&self, ui: i16, nombre: &str) -> VbResult<String> {
+    pub fn a_detalles_aspirante(&mut self, ui: i16, nombre: &str) -> VbResult<String> {
         let gi = self.users[ui as usize].guild_index;
         if gi <= 0 || gi > self.cantidad_de_clanes() {
             return Ok(String::new());
         }
-        let name = self.users[ui as usize].name.clone();
-        if !self.m_es_guild_leader(&name, gi)? {
+        if !self.clan_puede(ui, gi, puede::SOLICITUDES)? {
             return Ok(String::new());
         }
         let nro = self.clan(gi)?.numero_de_aspirante(nombre);
@@ -1322,8 +1381,7 @@ impl World {
             self.write_console_msg(1, ui, "No perteneces a ningún clan", font::INFO);
             return Ok(());
         }
-        let name = self.users[ui as usize].name.clone();
-        if !self.m_es_guild_leader(&name, gi)? {
+        if !self.clan_puede(ui, gi, puede::SOLICITUDES)? {
             self.write_console_msg(1, ui, "No eres el líder de tu clan", font::INFO);
             return Ok(());
         }
@@ -1399,6 +1457,17 @@ impl World {
             *ref_error = "Ese clan no existe! Avise a un administrador.".to_string();
             return Ok(false);
         }
+        if self.opts.clanes_con_roles {
+            let cupo = self.clan_cupo(nuevo)?;
+            if !self.clan_activo(nuevo) {
+                *ref_error = "Ese clan ya no existe.".to_string();
+                return Ok(false);
+            }
+            if self.clan(nuevo)?.lleno(cupo)? {
+                *ref_error = format!("El clan está lleno: tiene {cupo} miembros.");
+                return Ok(false);
+            }
+        }
         if !self.m_estado_permite_entrar(ui, nuevo)? {
             *ref_error = format!(
                 "Tu no puedes entrar a un clan de alineación {}",
@@ -1424,6 +1493,9 @@ impl World {
         }
         self.clan(nuevo)?
             .nuevo_aspirante(&self.paths, &name, solicitud)?;
+        if self.opts.clanes_con_roles {
+            self.clan_cambio(nuevo)?;
+        }
         Ok(true)
     }
 
@@ -1439,10 +1511,16 @@ impl World {
             *ref_error = "No perteneces a ningún clan".to_string();
             return Ok(false);
         }
-        let name = self.users[ui as usize].name.clone();
-        if !self.m_es_guild_leader(&name, gi)? {
+        if !self.clan_puede(ui, gi, puede::SOLICITUDES)? {
             *ref_error = "No eres el líder de tu clan".to_string();
             return Ok(false);
+        }
+        if self.opts.clanes_con_roles {
+            let cupo = self.clan_cupo(gi)?;
+            if self.clan(gi)?.lleno(cupo)? {
+                *ref_error = format!("El clan está lleno: tiene {cupo} miembros. El cupo se agranda en Mejoras.");
+                return Ok(false);
+            }
         }
         let nro = self.clan(gi)?.numero_de_aspirante(aspirante);
         if nro == 0 {
@@ -1476,10 +1554,30 @@ impl World {
             .retirar_aspirante(&self.paths, aspirante, nro)?;
         self.clan(gi)?
             .aceptar_nuevo_miembro(&self.paths, aspirante)?;
+        if self.opts.clanes_con_roles {
+            self.clan_al_entrar(gi, aspirante, false)?;
+        }
         if aui > 0 {
             self.refresh_char_status(aui)?;
         }
         Ok(true)
+    }
+
+    /// `ui`, que se llama `name`, es el líder de `gi`; con los roles (D-530), también el Segundo.
+    fn clan_manda(&mut self, ui: i16, name: &str, gi: i16) -> VbResult<bool> {
+        if self.opts.clanes_con_roles {
+            return Ok(self.clan_rol(ui)? >= rol::SEGUNDO);
+        }
+        self.m_es_guild_leader(name, gi)
+    }
+
+    /// `ui` es el líder de `gi`; con los roles (D-530), cualquiera que tenga el permiso `que`.
+    fn clan_puede(&mut self, ui: i16, gi: i16, que: u8) -> VbResult<bool> {
+        if self.opts.clanes_con_roles {
+            return self.clan_permite(ui, que);
+        }
+        let name = self.users[ui as usize].name.clone();
+        self.m_es_guild_leader(&name, gi)
     }
 
     // ------------------------------------------------------------------ handlers
@@ -1549,6 +1647,10 @@ impl World {
             // Protocol.bas:3388
             ClientPacket::ClanCodexUpdate { desc, codex } => {
                 let gi = self.users[ui as usize].guild_index;
+                if self.opts.clanes_con_roles && self.clan_rol(ui)? < rol::SEGUNDO {
+                    self.guild_msg(ui, "El códex lo cambian el líder y el Segundo al mando.");
+                    return Ok(None);
+                }
                 self.change_codex_and_desc(&desc, &split_sep(&codex), gi)?;
             }
             // Protocol.bas:3534
@@ -1727,6 +1829,9 @@ impl World {
                     if t > 0 {
                         self.m_conectar_miembro_a_clan(t, gi)?;
                         self.refresh_char_status(t)?;
+                        if self.opts.clanes_con_roles {
+                            self.clan_refrescar(t)?;
+                        }
                     }
                     self.send_guild_console(
                         gi,
@@ -1806,7 +1911,12 @@ impl World {
                     self.guild_msg(ui, "Dejas el clan.");
                     self.send_guild_console(gi, format!("{name} deja el clan."));
                 } else {
-                    self.guild_msg(ui, "Tu no puedes salir de ningún clan.");
+                    let m = if self.opts.clanes_con_roles && self.clan_rol(ui)? == rol::LIDER {
+                        "Sos el líder: dejale el mando a otro o disolvé el clan."
+                    } else {
+                        "Tu no puedes salir de ningún clan."
+                    };
+                    self.guild_msg(ui, m);
                 }
             }
             // Protocol.bas:5456 (`Statistics.ParseChat` sólo alimenta estadísticas)

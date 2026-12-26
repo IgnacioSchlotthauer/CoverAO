@@ -107,6 +107,12 @@ pub const VERSION_BATTLE_BANDOS: u8 = 22;
 pub const ID_BATTLE_CLAN: u8 = 214;
 /// Versión del saludo desde la que el cliente nuevo entiende [`PaqueteExtra::BattleClan`].
 pub const VERSION_BATTLE_CLAN: u8 = 23;
+/// IDs de [`PaqueteExtra::ClanMundo`], [`PaqueteExtra::ClanBoveda`] y [`PaqueteExtra::ClanRegistro`]
+/// (D-530), y la versión del saludo desde la que el cliente nuevo los entiende.
+pub const ID_CLAN_MUNDO: u8 = 213;
+pub const ID_CLAN_BOVEDA: u8 = 212;
+pub const ID_CLAN_REGISTRO: u8 = 211;
+pub const VERSION_CLAN_MUNDO: u8 = 24;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -707,6 +713,12 @@ pub enum PaqueteExtra {
         lados: [u8; 2],
         reglas: Vec<String>,
     },
+    /// D-530: la ventana del clan del Mundo.
+    ClanMundo(Box<crate::clan::Ventana>),
+    /// D-530: lo que hay en la bóveda del clan.
+    ClanBoveda(Vec<crate::clan::EnBoveda>),
+    /// D-530: los últimos movimientos del clan, del más nuevo al más viejo.
+    ClanRegistro(Vec<crate::clan::Renglon>),
     /// D-519: el torneo anunciado, en juego o recién terminado. `estado`:
     /// [`crate::battle::estado_torneo`]; `propio`: [`crate::battle::torneo_propio`]; `segundos`: los
     /// que faltan para que empiece; `pozo`: lo que se lleva el campeón. Formato: abrir (boolean),
@@ -804,6 +816,9 @@ impl PaqueteExtra {
             PaqueteExtra::BattleInsignia { .. } => ID_BATTLE_INSIGNIA,
             PaqueteExtra::BattleBandos { .. } => ID_BATTLE_BANDOS,
             PaqueteExtra::BattleClan { .. } => ID_BATTLE_CLAN,
+            PaqueteExtra::ClanMundo(_) => ID_CLAN_MUNDO,
+            PaqueteExtra::ClanBoveda(_) => ID_CLAN_BOVEDA,
+            PaqueteExtra::ClanRegistro(_) => ID_CLAN_REGISTRO,
         }
     }
 
@@ -836,6 +851,7 @@ impl PaqueteExtra {
             PaqueteExtra::BattleInsignia { .. } => VERSION_BATTLE_INSIGNIA,
             PaqueteExtra::BattleBandos { .. } => VERSION_BATTLE_BANDOS,
             PaqueteExtra::BattleClan { .. } => VERSION_BATTLE_CLAN,
+            PaqueteExtra::ClanMundo(_) | PaqueteExtra::ClanBoveda(_) | PaqueteExtra::ClanRegistro(_) => VERSION_CLAN_MUNDO,
         }
     }
 
@@ -877,6 +893,9 @@ impl PaqueteExtra {
                 | ID_BATTLE_INSIGNIA
                 | ID_BATTLE_BANDOS
                 | ID_BATTLE_CLAN
+                | ID_CLAN_MUNDO
+                | ID_CLAN_BOVEDA
+                | ID_CLAN_REGISTRO
         )
     }
 
@@ -1123,6 +1142,9 @@ impl PaqueteExtra {
                     q.write_byte(*v)?;
                 }
             }
+            PaqueteExtra::ClanMundo(v) => v.escribir(q)?,
+            PaqueteExtra::ClanBoveda(c) => crate::clan::escribir_boveda(q, c)?,
+            PaqueteExtra::ClanRegistro(l) => crate::clan::escribir_registro(q, l)?,
             PaqueteExtra::BattleClan {
                 abrir,
                 propio,
@@ -1667,6 +1689,9 @@ impl PaqueteExtra {
                     mejores,
                 }
             }
+            ID_CLAN_MUNDO => PaqueteExtra::ClanMundo(Box::new(crate::clan::Ventana::leer(r)?)),
+            ID_CLAN_BOVEDA => PaqueteExtra::ClanBoveda(crate::clan::leer_boveda(r)?),
+            ID_CLAN_REGISTRO => PaqueteExtra::ClanRegistro(crate::clan::leer_registro(r)?),
             ID_BATTLE_CLAN => {
                 let abrir = r.boolean()?;
                 let propio = r.string()?;
@@ -2522,7 +2547,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 34);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 37);
     }
 
     #[test]
@@ -2706,6 +2731,51 @@ mod tests {
             assert_eq!(p.version_minima(), VERSION_BATTLE_CLAN);
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_CLAN) };
+    }
+
+    #[test]
+    fn clan_del_mundo_ida_y_vuelta() {
+        use crate::clan::*;
+        let v = Ventana {
+            abrir: true,
+            cerca: true,
+            nombre: "Los Halcones".into(),
+            alineacion: "Neutro".into(),
+            rol: rol::OFICIAL,
+            oro: 12_345_678,
+            cupo: 30,
+            lugares: 40,
+            espera: 2,
+            objetos_hoy: 3,
+            oro_hoy: 100_000,
+            permisos: PERMISOS_INICIALES,
+            miembros: vec![Miembro { nombre: "ANA".into(), rol: rol::LIDER, clase: 1, nivel: 50, conectado: true, dias: 0 }],
+            solicitudes: vec!["Beto".into()],
+            noticias: "Reunión a las 22".into(),
+            mejoras: vec![Escalon { que: mejora::BOVEDA, valor: 60, oro: 25_000_000 }],
+            sede: true,
+            en_sede: false,
+            clanes: vec![OtroClan { nombre: "Lobos".into(), alineacion: "Real".into(), miembros: 7, cupo: 20, relacion: 1 }],
+            requisitos: vec![Requisito { texto: "Ser nivel 25".into(), grh: 0, cumple: true }],
+        };
+        assert_eq!(v.mio(), PERMISOS_INICIALES[2]);
+        assert_eq!(Ventana::default().mio(), Permiso::default());
+        let todos = [
+            PaqueteExtra::ClanMundo(Box::new(v)),
+            PaqueteExtra::ClanMundo(Box::default()),
+            PaqueteExtra::ClanBoveda(vec![EnBoveda { lugar: 80, obj: 406, cantidad: 10_000, grh: 70_000, nombre: "Gema Lunar".into() }]),
+            PaqueteExtra::ClanRegistro(vec![Renglon { hace_min: 90, que: movimiento::RETIRO, quien: "ANA".into(), detalle: "Gema Lunar".into(), cantidad: 1 }]),
+        ];
+        for p in todos {
+            let b = p.bytes();
+            assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+            assert_eq!(PaqueteExtra::decode(&mut Reader::new(&b)).unwrap(), Some(p.clone()));
+            for corte in 1..b.len() {
+                assert!(PaqueteExtra::decode(&mut Reader::new(&b[..corte])).is_err(), "cortado en {corte}");
+            }
+            assert_eq!(p.version_minima(), VERSION_CLAN_MUNDO);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_CLAN_MUNDO) };
     }
 
     #[test]

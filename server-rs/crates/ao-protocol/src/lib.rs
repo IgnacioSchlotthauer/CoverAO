@@ -10,6 +10,7 @@
 
 pub mod battle;
 pub mod bytequeue;
+pub mod clan;
 pub mod client;
 pub mod extra;
 pub mod server;
@@ -122,8 +123,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// (colas, arenas y batallas por equipos, D-510). 19: entiende `BattleAdorno` y `BattleVitrina`
 /// (títulos y color del nombre, D-516). 20: entiende `BattleEvento` y `BattleObjetivo` (la bandera
 /// y la colina, D-517). 21: `BattleTorneo` y `BattleInsignia` (D-519 y D-520). 22: `BattleBandos`
-/// (D-521). 23: `BattleClan` (D-522).
-pub const VERSION_CLIENTE_NUEVO: u8 = 23;
+/// (D-521). 23: `BattleClan` (D-522). 24: `ClanMundo`, `ClanBoveda` y `ClanRegistro` (D-530).
+pub const VERSION_CLIENTE_NUEVO: u8 = 24;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {
@@ -368,7 +369,7 @@ mod tests {
     fn servidor_ida_y_vuelta_todos_los_ids() {
         for id in 0..=255u8 {
             let mut buf = vec![id];
-            buf.extend(std::iter::repeat_n(0u8, 64));
+            buf.extend(std::iter::repeat_n(0u8, 96));
             match decode_server(&buf) {
                 DecodedServer::Packet(p, n) => {
                     assert!(id < server::SERVER_PACKET_COUNT, "{id}");

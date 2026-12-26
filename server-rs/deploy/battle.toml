@@ -48,6 +48,7 @@ rangos_faccion_v2 = false
 correo = false
 subastas = false
 casa_subastas = false
+clanes_con_roles = false
 transferir_oro = false
 timbero_apuestas = false
 buscados = false

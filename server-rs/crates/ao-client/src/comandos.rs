@@ -37,7 +37,9 @@ pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un
 
 /// Comandos que se mandan tal cual al servidor nuevo (`PaqueteExtraCliente::Comando`, D-175):
 /// el servidor los separa y contesta por consola.
-pub const COMANDOS_EXTRA: [&str; 17] = [
+pub const COMANDOS_EXTRA: [&str; 18] = [
+    // D-530: la ventana del clan.
+    "CLAN",
     "GLOBAL",
     "FMSG",
     // D-465: propuestas de eventos del rango 10 de cada ejército.
@@ -281,7 +283,7 @@ impl App {
                             tipo: TipoLista::Alineacion,
                         });
                     } else {
-                        self.aviso("Para fundar un clan tenés que ser nivel 25 y tener 100 skills en liderazgo.");
+                        self.aviso("Para fundar un clan tenés que ser nivel 25. El Maestre de Clanes, al lado del banco, te dice qué más hace falta.");
                     }
                 }
                 "FUNDARCLANGM" => self.enviar(C::GuildFundate { clan_type: 3 }),

@@ -100,7 +100,7 @@ impl App {
     pub fn v_cantidad_clasica(&mut self) {
         if matches!(
             self.v.cantidad,
-            Some((Cantidad::Depositar(_) | Cantidad::Retirar(_), _))
+            Some((Cantidad::Depositar(_) | Cantidad::Retirar(_) | Cantidad::MeterClan(_) | Cantidad::SacarClan(_), _))
         ) {
             self.con_windows(App::v_cantidad_boveda);
             return;
@@ -182,6 +182,8 @@ impl App {
         };
         let (titulo, verbo) = match que {
             Cantidad::Retirar(_) => ("Retirar de la bóveda", "retirás"),
+            Cantidad::SacarClan(_) => ("Sacar del clan", "sacás"),
+            Cantidad::MeterClan(_) => ("Guardar en el clan", "guardás"),
             _ => ("Depositar en la bóveda", "depositás"),
         };
         let a = centrado(250.0, 122.0);
@@ -191,7 +193,8 @@ impl App {
         }
         let it = match que {
             Cantidad::Retirar(s) => self.banco.get(s as usize - 1).cloned(),
-            Cantidad::Depositar(s) => self.inv.get(s as usize - 1).cloned(),
+            Cantidad::Depositar(s) | Cantidad::MeterClan(s) => self.inv.get(s as usize - 1).cloned(),
+            Cantidad::SacarClan(s) => self.objeto_clan(s as usize - 1),
             _ => None,
         }
         .unwrap_or_default();

@@ -77,7 +77,7 @@ mata (`Dat/DropGlobal.dat`). Al que le toca se le avisa.
 | Objeto | Una cada | Hasta el nivel 50 (unas 31.000 criaturas) |
 |---|---|---|
 | Una gema de clan, cualquiera de las cuatro | 1.900.000 | le toca a 1 de cada 60 personajes |
-| Pendiente del Sacrificio | 2.000 | unos 16 por personaje |
+| Pendiente del Sacrificio | 10.000 | unos 3 por personaje |
 
 El Pendiente vale 300.000 (antes 5.000.000): los mercaderes pagan la tercera parte y con el valor de antes
 sería la mejor forma de hacer oro.

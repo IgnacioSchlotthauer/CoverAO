@@ -108,6 +108,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         retos: cfg.compat.retos,
         subastas: cfg.compat.subastas,
         casa_subastas: cfg.compat.casa_subastas,
+        clanes_con_roles: cfg.compat.clanes_con_roles,
         sonidos_ext: cfg.compat.sonidos_ext,
         timers_paralisis: cfg.compat.timers_paralisis,
         quests: cfg.compat.quests,

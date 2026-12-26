@@ -32,6 +32,8 @@ pub enum Origen {
     Equipo(usize),
     Boveda(usize),
     Hechizo(usize),
+    /// C-237: la bóveda del clan.
+    Clan(usize),
 }
 
 /// Dónde se puede soltar (índices desde 0).
@@ -42,6 +44,7 @@ pub enum Destino {
     Equipo(usize),
     Boveda(usize),
     Atajo(usize),
+    Clan(usize),
 }
 
 /// Qué hacer al soltar `origen` en `destino`.
@@ -55,6 +58,9 @@ pub enum Accion {
     Depositar(usize),
     Retirar(usize),
     Atajo(usize),
+    MoverClan(usize, usize),
+    MeterClan(usize),
+    SacarClan(usize),
     Nada,
 }
 
@@ -73,6 +79,9 @@ pub fn accion(origen: Origen, destino: Option<Destino>, con_atajo: bool) -> Acci
         (Origen::Boveda(a), Some(Destino::Boveda(b))) if a != b => Accion::MoverBoveda(a, b),
         (Origen::Inventario(a), Some(Destino::Boveda(_))) => Accion::Depositar(a),
         (Origen::Boveda(a), Some(Destino::Inventario(_))) => Accion::Retirar(a),
+        (Origen::Clan(a), Some(Destino::Clan(b))) if a != b => Accion::MoverClan(a, b),
+        (Origen::Inventario(a), Some(Destino::Clan(_))) => Accion::MeterClan(a),
+        (Origen::Clan(a), Some(Destino::Inventario(_))) => Accion::SacarClan(a),
         (_, Some(Destino::Atajo(i))) if con_atajo => Accion::Atajo(i),
         _ => Accion::Nada,
     }
@@ -171,6 +180,7 @@ impl App {
             ),
             Origen::Boveda(i) => (self.banco.get(i).cloned(), None),
             Origen::Equipo(k) => (self.equipo.get(k).cloned(), None),
+            Origen::Clan(i) => (self.objeto_clan(i), None),
             Origen::Hechizo(_) => return,
         };
         let Some(it) = it.filter(|it| !it.vacio()) else {
@@ -222,6 +232,9 @@ impl App {
                 self.pedir_cantidad_boveda(Cantidad::Depositar(a as u8 + 1), todo)
             }
             Accion::Retirar(a) => self.pedir_cantidad_boveda(Cantidad::Retirar(a as u8 + 1), todo),
+            Accion::MeterClan(a) => self.pedir_cantidad_clan(Cantidad::MeterClan(a as u8 + 1), todo),
+            Accion::SacarClan(a) => self.pedir_cantidad_clan(Cantidad::SacarClan(a as u8 + 1), todo),
+            Accion::MoverClan(a, b) => self.comando_extra(format!("CLAN MOVER {} {}", a + 1, b + 1)),
             Accion::Atajo(i) => {
                 if let Some(a) = arr.atajo {
                     self.soltar_en_atajo(i, a);
@@ -282,9 +295,19 @@ impl App {
     /// Depositar o retirar lo arrastrado: uno solo (o con `todo`, la pila) va directo; de una
     /// pila se pregunta cuántos (empieza en la pila entera).
     pub fn pedir_cantidad_boveda(&mut self, que: Cantidad, todo: bool) {
-        if self.v.banco.is_none() {
-            return;
+        if self.v.banco.is_some() {
+            self.pedir_cantidad(que, todo);
         }
+    }
+
+    /// Lo mismo con la bóveda del clan abierta.
+    pub fn pedir_cantidad_clan(&mut self, que: Cantidad, todo: bool) {
+        if self.v.clan_mundo.is_some() {
+            self.pedir_cantidad(que, todo);
+        }
+    }
+
+    fn pedir_cantidad(&mut self, que: Cantidad, todo: bool) {
         let max = self.max_cantidad(&que);
         if max <= 0 {
             return;
@@ -305,7 +328,8 @@ impl App {
                 .unwrap_or(0)
         };
         match que {
-            Cantidad::Tirar(s) | Cantidad::Depositar(s) => de(&self.inv, *s),
+            Cantidad::Tirar(s) | Cantidad::Depositar(s) | Cantidad::MeterClan(s) => de(&self.inv, *s),
+            Cantidad::SacarClan(s) => self.objeto_clan((*s as usize).wrapping_sub(1)).map_or(0, |i| i.cantidad),
             Cantidad::Retirar(s) => de(&self.banco, *s),
             Cantidad::TirarOro => self.user.oro,
         }
@@ -331,6 +355,8 @@ impl App {
                 slot: s,
                 amount: n16,
             }),
+            Cantidad::MeterClan(s) => self.comando_extra(format!("CLAN METER {s} {n16}")),
+            Cantidad::SacarClan(s) => self.comando_extra(format!("CLAN SACAR {s} {n16}")),
         }
     }
 }
@@ -385,6 +411,11 @@ mod tests {
         );
         assert_eq!(accion(O::Equipo(1), Some(D::Equipo(2)), false), A::Nada);
         assert_eq!(accion(O::Equipo(1), Some(D::Boveda(2)), false), A::Nada);
+        // C-237: con la bóveda del clan.
+        assert_eq!(accion(O::Inventario(3), Some(D::Clan(8)), true), A::MeterClan(3));
+        assert_eq!(accion(O::Clan(8), Some(D::Inventario(3)), false), A::SacarClan(8));
+        assert_eq!(accion(O::Clan(8), Some(D::Clan(2)), false), A::MoverClan(8, 2));
+        assert_eq!(accion(O::Clan(8), Some(D::Boveda(2)), false), A::Nada);
     }
 
     #[test]

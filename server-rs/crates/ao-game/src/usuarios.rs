@@ -340,7 +340,7 @@ impl World {
             self.write(
                 ui,
                 &ServerPacket::ChangeMap {
-                    map,
+                    map: self.mapa_para_cliente(map),
                     version: ver,
                     map_name: name,
                 },

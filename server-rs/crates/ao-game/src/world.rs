@@ -324,6 +324,10 @@ pub struct GameOptions {
     /// duración a elección con comisión, vencimiento que devuelve el objeto y todo guardado en
     /// `Subastas/casa.txt`. Sin la opción queda la subasta única de D-179.
     pub casa_subastas: bool,
+    /// D-530 (P-139): clanes con roles y permisos, oro, bóveda, registro, mejoras y sede
+    /// (`clanes_mundo.rs`; números en `Dat/Clanes.dat`), con ventana en el cliente nuevo y un
+    /// Maestre de Clanes (`NpcType=17`). Sin la opción, los clanes del VB6.
+    pub clanes_con_roles: bool,
     /// D-448: sonidos con número de más de 255 (`cliente-editado/WAV/<n>.wav`, `WAV=` de
     /// `Hechizos.dat` y `SND` de `NPCs.dat`): al cliente nuevo (saludo 12 o más) se le mandan
     /// con `PaqueteExtra::SonidoExt`; al VB6 y a clientes nuevos más viejos, el sonido original
@@ -637,6 +641,7 @@ impl Default for GameOptions {
             retos: false,
             subastas: false,
             casa_subastas: false,
+            clanes_con_roles: false,
             sonidos_ext: false,
             timers_paralisis: false,
             quests: false,

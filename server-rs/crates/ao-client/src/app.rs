@@ -281,6 +281,9 @@ pub enum Cantidad {
     /// C-198: depositar o retirar de la bóveda lo arrastrado (casilla desde 1).
     Depositar(u8),
     Retirar(u8),
+    /// C-237: guardar en la bóveda del clan (casilla del inventario) o sacar (lugar), desde 1.
+    MeterClan(u8),
+    SacarClan(u8),
 }
 
 #[derive(Default)]
@@ -572,6 +575,8 @@ pub struct Ventanas {
     pub bandos: Option<crate::bandos::VBandos>,
     /// Los clanes del battle (D-522).
     pub clanes: Option<crate::clanes::VClanes>,
+    /// Los clanes del Mundo (D-530).
+    pub clan_mundo: Option<crate::clan_mundo::VClanMundo>,
     pub guia_datos: Option<Option<std::rc::Rc<crate::guia_clase::GuiaDatos>>>,
     /// Oro depositado en el banco (`PaqueteExtra::OroBanco`, D-210).
     pub oro_banco: Option<i32>,
@@ -613,6 +618,7 @@ pub enum Vid {
     Torneo,
     Bandos,
     Clanes,
+    ClanMundo,
 }
 
 impl Ventanas {
@@ -665,6 +671,7 @@ impl Ventanas {
             (self.torneo.is_some(), Vid::Torneo),
             (self.bandos.is_some(), Vid::Bandos),
             (self.clanes.is_some(), Vid::Clanes),
+            (self.clan_mundo.is_some(), Vid::ClanMundo),
             (self.panel_gm.is_some(), Vid::PanelGm),
             (self.gm_mod.is_some(), Vid::GmMod),
             (self.subasta.is_some(), Vid::Subasta),
@@ -911,6 +918,8 @@ pub struct App {
     pub rumbo_pedido: Option<(u8, f64)>,
     /// Modo Battlemap (C-220): se prende con `ModoBattle` y se apaga al cambiar de conexión.
     pub battle: crate::battle::Estado,
+    /// El clan del Mundo (C-237).
+    pub clan_mundo: crate::clan_mundo::ClanMundo,
     /// Cuadros que faltan para pasar a pantalla completa sin bordes (0 = nada pendiente).
     pub sin_bordes_en: u8,
 }
@@ -1023,6 +1032,7 @@ impl App {
             ya_dio_consejo: false,
             rumbo_pedido: None,
             battle: Default::default(),
+            clan_mundo: Default::default(),
             sin_bordes_en: 0,
         }
     }
@@ -1166,6 +1176,7 @@ impl App {
             _ => self.cfg.direccion(),
         };
         self.battle = Default::default();
+        self.clan_mundo = Default::default();
         self.mundo.colores_nombre.clear();
         self.mundo.zona = None;
         crate::registro::info(&format!("conectando a {dir}"));

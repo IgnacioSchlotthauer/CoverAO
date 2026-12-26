@@ -126,6 +126,7 @@ impl App {
             Vid::Torneo => self.v.torneo = None,
             Vid::Bandos => self.v.bandos = None,
             Vid::Clanes => self.v.clanes = None,
+            Vid::ClanMundo => self.cerrar_clan_mundo(),
             Vid::PanelGm => self.v.panel_gm = None,
             Vid::GmMod => self.v.gm_mod = None,
             Vid::Subasta => self.cerrar_subasta(),
@@ -274,6 +275,7 @@ impl App {
             Vid::Torneo => self.v_torneo(),
             Vid::Bandos => self.v_bandos(),
             Vid::Clanes => self.v_clanes(),
+            Vid::ClanMundo => self.v_clan_mundo(),
             Vid::PanelGm => self.con_windows(App::v_panel_gm),
             Vid::GmMod => self.v_gm_mod(),
             Vid::Subasta => self.v_subasta(),
@@ -1574,7 +1576,7 @@ impl App {
     fn v_cantidad(&mut self) {
         if matches!(
             self.v.cantidad,
-            Some((Cantidad::Depositar(_) | Cantidad::Retirar(_), _))
+            Some((Cantidad::Depositar(_) | Cantidad::Retirar(_) | Cantidad::MeterClan(_) | Cantidad::SacarClan(_), _))
         ) {
             self.v_cantidad_boveda();
             return;

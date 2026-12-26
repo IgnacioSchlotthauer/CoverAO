@@ -657,7 +657,7 @@ fn drop_global() {
     let gemas = vec![406, 408, 410, 409];
     assert_eq!(
         w.data.drop_global.as_ref().unwrap().drops,
-        [Drop { una_cada: 1_900_000, objetos: gemas.clone() }, Drop { una_cada: 2000, objetos: vec![1081] }]
+        [Drop { una_cada: 1_900_000, objetos: gemas.clone() }, Drop { una_cada: 10_000, objetos: vec![1081] }]
     );
     w.users[1].flags.user_logged = true;
     w.users[1].name = "Cazador".into();
@@ -683,7 +683,7 @@ fn drop_global() {
     let fuerte = de(&w, 633);
     let cayo = matar(&mut w, &fuerte, 1, 200_000);
     let pendientes = cayo.get(&1081).copied().unwrap_or(0);
-    assert!((50..=150).contains(&pendientes), "{pendientes} pendientes de unos 100");
+    assert!((3..=50).contains(&pendientes), "{pendientes} pendientes de unos 20");
     assert!(cayo.iter().filter(|c| *c.0 != 1081).map(|c| c.1).sum::<i32>() <= 4, "{cayo:?}");
 
     // Más seguido, para ver que salen las cuatro gemas y qué criaturas no cuentan.

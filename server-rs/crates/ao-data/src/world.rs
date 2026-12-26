@@ -92,6 +92,8 @@ pub struct GameData {
     pub drop_global: Option<crate::drop_global::DropGlobal>,
     /// `Dat/Clanes.dat` (D-528). `None` = los requisitos del VB6.
     pub fundar_clan: Option<crate::clanes::FundarClan>,
+    /// D-530: las reglas de los clanes con roles (`Dat/Clanes.dat`).
+    pub reglas_clan: crate::clanes::ReglasClan,
     /// Errores no fatales (cada uno abortó la rutina indicada).
     pub load_errors: Vec<String>,
 }
@@ -193,6 +195,7 @@ impl GameData {
         d.niveles = crate::niveles::load_niveles(paths);
         d.drop_global = crate::drop_global::load_drop_global(paths);
         d.fundar_clan = crate::clanes::load_fundar_clan(paths);
+        d.reglas_clan = crate::clanes::load_reglas_clan(paths);
         let nobjs = d.objs.objs.len() as i16;
         let npcs = d.npcs_dat.as_ref();
         d.quests.revisar(

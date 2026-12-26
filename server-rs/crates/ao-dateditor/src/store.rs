@@ -89,7 +89,7 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: None,
         recarga: "",
-        plantilla: "' Lo que puede soltar cualquier criatura (D-528).\n[INIT]\nNivelMinimo=10\nDiferenciaMaxima=15\n[DROP1]\nUnaCada=2000\nObjetos=1081\n",
+        plantilla: "' Lo que puede soltar cualquier criatura (D-528).\n[INIT]\nNivelMinimo=10\nDiferenciaMaxima=15\n[DROP1]\nUnaCada=10000\nObjetos=1081\n",
     },
     Def {
         id: "clanes",
@@ -99,7 +99,7 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: None,
         recarga: "",
-        plantilla: "' Qué hace falta para fundar un clan (D-528).\n[FUNDAR]\nNivel=25\nLiderazgo=90\nOro=0\n",
+        plantilla: "' Los clanes (D-528 y D-530).\n[FUNDAR]\nNivel=25\nLiderazgo=90\nOro=0\n[BOVEDA]\nInicial=20\nMejora1=40-10000000\n[CUPO]\nInicial=20\nMejora1=30-10000000\n[MIEMBROS]\nEspera=3\nAusencia=30\n[SEDE]\nMapa=859\nEntrada=51-50\n",
     },
     Def {
         id: "server",

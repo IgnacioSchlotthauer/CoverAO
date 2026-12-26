@@ -6925,3 +6925,30 @@ Cambia lo de D-528 por pedido del dueño: una gema cada 60 personajes que llegan
   valor viejo daba más oro que las criaturas mismas en los niveles bajos.
 
 Pruebas: `drop_global` y `lo_que_tiran_los_jefes_se_consigue` (`tests/mundo.rs`), las de `ao_data::drop_global`.
+
+## D-530 — Clanes del Mundo: roles, oro, bóveda, Maestre y sede (P-139, P-141, P-142, P-143)
+
+El VB6 sólo tiene líder, votación y diplomacia. Diseño y tabla de permisos: `docs-migracion/PLAN-CLANES.md`. Todo detrás de
+`[compat] clanes_con_roles` (sí en el Mundo, no en el Battle); apagado, queda el comportamiento del VB6.
+
+- `ao-game/src/clanes_mundo.rs`. Quién es miembro y quién es líder lo siguen diciendo los archivos del VB6 (`guildsinfo.inf`,
+  `-members.mem`); lo nuevo va aparte en `guilds/bienes-N.json` (fichas, oro, bóveda, permisos, mejoras) y el registro completo en
+  `logs/clanes.log`. Al leer se emparejan: un miembro sin ficha entra como Miembro, sin espera.
+- **Sin duplicar**: depositar guarda primero el personaje y después el clan; sacar, al revés. Un corte en el medio puede perder
+  ese movimiento, nunca duplicarlo. Si el archivo de un clan no se puede leer, no se mueve nada ni se pisa.
+- Los objetos de menos de 1.000 de oro cuentan de a 100 para el tope diario (3 pociones no es un tope razonable).
+- Paquetes nuevos `ClanMundo` (213), `ClanBoveda` (212) y `ClanRegistro` (211), desde `VERSION_CLIENTE_NUEVO` 24. Al `.exe`
+  viejo no le llegan: sigue con las ventanas de siempre, con los permisos del rol aplicados igual.
+- **Maestre de Clanes**: NPC 643, `NpcType` 17, en 13 ciudades; los pone `tools/clanes_datos.py` (se puede volver a correr).
+- **Sede**: `mapa859.csm`, sobre el salón del 828. El servidor hace una copia por clan con números internos desde el 860 y al
+  cliente le dice siempre 859. El personaje se guarda en el punto por donde entró, así que un corte adentro no lo deja en un mapa
+  que ya no existe.
+- `Dat/DropGlobal.dat`: el Pendiente del Sacrificio pasa a 1 cada 10.000 (P-141), unos 3 por personaje hasta el 50.
+
+Pruebas: `tests/clanes_mundo.rs`; `tests/clanes.rs` sigue probando el VB6 con la opción apagada. Probado con el cliente y el
+servidor reales: fundar, depositar oro, guardar pociones arrastrando, entrar a la sede y reconectar.
+
+## C-237 — Cliente: ventana del clan (P-139, P-142)
+
+`clan_mundo.rs`. Solapas Miembros, Oro, Bóveda, Mejoras, Registro, Permisos y Otros clanes; sin clan, Clanes y Fundar un clan (con lo
+que falta marcado). La bóveda usa el arrastre de `arrastre.rs`. Se abre con el Maestre o con `/CLAN`.

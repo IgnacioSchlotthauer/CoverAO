@@ -24,7 +24,7 @@
 ' 16 Subastadores
 
 [INIT]
-NumNPCs=642
+NumNPCs=643
 
 
 '**************************** NPCS COMUNES VENDEDORES ****************************
@@ -12146,3 +12146,17 @@ Obj3=388-2-15
 Obj4=1203-1-1
 Obj5=1797-1-1
 Obj6=2002-1-1
+
+[NPC643]
+Name=Maestre de Clanes
+NpcType=17
+Desc=Llevo los libros de todos los clanes: fundaciones, tesoros, bóvedas y sedes. Hacé doble clic en mí y vemos el tuyo.
+Head=17
+Body=407
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+

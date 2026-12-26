@@ -200,6 +200,8 @@ pub fn apagar_opciones(o: &mut GameOptions) {
     o.invasiones = false;
     o.ayuda_por_bando = false;
     o.rangos_faccion_v2 = false; // D-465: méritos, ascensos e insignias
+    // Los clanes del battle son otros (D-522): acá no hay Maestre, bóveda ni sede (D-530).
+    o.clanes_con_roles = false;
     // Economía del mundo.
     o.correo = false;
     o.subastas = false;

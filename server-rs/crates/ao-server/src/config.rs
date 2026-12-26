@@ -476,6 +476,9 @@ pub struct Compat {
     /// Casa de subastas con muchos lotes y ventana en el cliente nuevo (D-445).
     #[serde(default = "yes")]
     pub casa_subastas: bool,
+    /// Clanes con roles, oro, bóveda, registro, mejoras y sede (D-530).
+    #[serde(default = "yes")]
+    pub clanes_con_roles: bool,
     /// Sonidos propios (número > 255) para el cliente nuevo; el VB6 oye el original (D-448).
     #[serde(default = "yes")]
     pub sonidos_ext: bool,
@@ -773,6 +776,7 @@ impl Default for Compat {
             retos: true,
             subastas: true,
             casa_subastas: true,
+            clanes_con_roles: true,
             sonidos_ext: true,
             timers_paralisis: true,
             quests: true,

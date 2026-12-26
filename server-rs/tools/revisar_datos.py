@@ -347,6 +347,24 @@ p = efectivo('Dat/Clanes.dat')
 for k, v in (ini(p).get('FUNDAR', {}) if p else {}).items():
     if re.fullmatch(r'OBJ\d+', k) and v.strip() and not obj_ok(ival(v.split('-')[0])):
         error(f'Clanes.dat [FUNDAR] {k}={v}: el objeto no existe')
+clanes = ini(p) if p else {}
+for s, tope in (('BOVEDA', 100), ('CUPO', 255)):
+    antes = ival(clanes.get(s, {}).get('INICIAL', '0'))
+    for i in range(1, 10):
+        v = clanes.get(s, {}).get(f'MEJORA{i}', '').strip()
+        if not v:
+            break
+        a, oro = (ival(x) for x in (v.split('-') + ['0'])[:2])
+        if not (antes < a <= tope) or oro <= 0:
+            error(f'Clanes.dat [{s}] Mejora{i}={v}: tiene que ser más que {antes}, hasta {tope}, y costar oro')
+        antes = a
+sede = ival(clanes.get('SEDE', {}).get('MAPA', '0'))
+if sede:
+    ex, ey = (ival(x) for x in (clanes['SEDE'].get('ENTRADA', '').split('-') + ['0', '0'])[:2])
+    if not (1 <= sede <= NUMMAPS) or mapa(sede) is None:
+        error(f'Clanes.dat [SEDE]: el mapa {sede} no existe o no se carga')
+    elif not (1 <= ex <= 100 and 1 <= ey <= 100) or (ex, ey) in set(mapa(sede)['bloq']):
+        error(f'Clanes.dat [SEDE]: no se puede aparecer en {ex}-{ey}')
 p = efectivo('Dat/DropGlobal.dat')
 for s, kv in (ini(p) if p else {}).items():
     if re.fullmatch(r'DROP\d+', s):

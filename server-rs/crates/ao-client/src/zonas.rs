@@ -109,8 +109,12 @@ pub fn aviso(
     };
     match ahora {
         Zona::Segura if antes != Zona::Segura => {
-            let de = if faccion == "Neutral" { "ciudad neutral".to_string() } else { format!("ciudad de {}", nombre_faccion(faccion)) };
-            Some((format!("Entraste a {lugar} ({de}): zona segura, acá no te pueden atacar."), false))
+            let de = match faccion {
+                "" => String::new(),
+                "Neutral" => " (ciudad neutral)".to_string(),
+                f => format!(" (ciudad de {})", nombre_faccion(f)),
+            };
+            Some((format!("Entraste a {lugar}{de}: zona segura, acá no te pueden atacar."), false))
         }
         Zona::Enemiga if antes != Zona::Enemiga && newbie => Some((
             format!(
@@ -135,6 +139,9 @@ pub fn aviso(
     }
 }
 
+/// Cómo se llama el mapa de las sedes de los clanes (`tools/clanes_datos.py`).
+const SEDE: &str = "Sede de clan";
+
 impl App {
     /// Una vez por cambio de mapa (o de bando): avisa en la consola la zona en la que se entró.
     pub fn atender_zona(&mut self) {
@@ -157,7 +164,13 @@ impl App {
             Some(m) => (m.faccion.clone(), m.ciudad.clone(), m.ciudad_segura),
             None => (String::new(), String::new(), false),
         };
-        let ahora = zona(&faccion, segura, bando(privilegios));
+        // C-237: la sede del clan es de los suyos.
+        let en_sede = datos.mapa(mapa as i32).is_some_and(|m| m.nombre == SEDE);
+        let (ahora, ciudad) = if en_sede {
+            (Zona::Segura, "la sede de tu clan".to_string())
+        } else {
+            (zona(&faccion, segura, bando(privilegios)), ciudad)
+        };
         let antes = match self.zona_avisada {
             Some((m, z)) if m == mapa && z == ahora => return,
             Some((_, z)) => z,
@@ -211,6 +224,8 @@ mod tests {
 
     #[test]
     fn avisos_de_zona() {
+        let (t, _) = aviso(Zona::Enemiga, Zona::Segura, "la sede de tu clan", "", false).unwrap();
+        assert_eq!(t, "Entraste a la sede de tu clan: zona segura, acá no te pueden atacar.");
         let (t, peligro) = aviso(Zona::Ninguna, Zona::Segura, "Nix", "Real", false).unwrap();
         assert!(t.contains("Nix") && t.contains("Sagrada Orden") && !peligro);
         let (t, peligro) =

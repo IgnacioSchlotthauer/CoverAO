@@ -970,6 +970,7 @@ impl World {
         let Ok(p) = self.party(self.users[ui as usize].party_index) else {
             return Vec::new();
         };
+        let aca = self.users[ui as usize].pos.map;
         p.members
             .iter()
             .map(|m| m.user_index)
@@ -978,7 +979,8 @@ impl World {
                 let u = &self.users[o as usize];
                 u.flags.user_logged.then(|| ao_protocol::MiembroParty {
                     nombre: u.name.clone(),
-                    mapa: u.pos.map,
+                    // D-530: el de la sede de un clan sólo lo ven los que están adentro.
+                    mapa: if u.pos.map == aca || self.sede_de(u.pos.map).is_none() { self.mapa_para_cliente(u.pos.map) } else { 0 },
                     x: u.pos.x.clamp(0, 255) as u8,
                     y: u.pos.y.clamp(0, 255) as u8,
                 })

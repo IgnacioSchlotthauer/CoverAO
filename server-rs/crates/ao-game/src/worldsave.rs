@@ -282,7 +282,13 @@ impl World {
         self.send_data(SendTarget::ToAll, 0, &ServerPacket::PauseToggle);
         self.limpiar_mundo();
         self.world_save();
-        self.v_rutina_elecciones();
+        if self.opts.clanes_con_roles {
+            if let Err(e) = self.clanes_por_ausencia() {
+                self.log_error(&format!("clanes_por_ausencia: {e}"));
+            }
+        } else {
+            self.v_rutina_elecciones();
+        }
         // `ResetCentinelaInfo`.
         self.reset_centinela_info();
         self.send_data(SendTarget::ToAll, 0, &ServerPacket::PauseToggle);
@@ -440,7 +446,11 @@ impl World {
                             self.write_console_msg(
                                 1,
                                 i,
-                                "Has sido expulsado del clan. ¡El clan ha sumado un punto de antifacción!",
+                                if self.opts.clanes_con_roles {
+                                    "Tu facción no puede estar en ese clan: quedaste afuera."
+                                } else {
+                                    "Has sido expulsado del clan. ¡El clan ha sumado un punto de antifacción!"
+                                },
                                 font::GUILD,
                             );
                         }

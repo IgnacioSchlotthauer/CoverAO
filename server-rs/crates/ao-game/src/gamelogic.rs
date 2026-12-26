@@ -349,6 +349,10 @@ impl World {
                 self.data.objs.get(t.obj_info.obj_index as i32)?.obj_type == obj_type::TELEPORT;
         }
         let exit = t.tile_exit;
+        // D-530: de la sede de un clan se sale por donde se entró.
+        if exit.map > 0 && self.sede_de(map).is_some() {
+            return self.sede_salir(ui);
+        }
         if !(exit.map > 0 && exit.map <= self.num_maps()) {
             return Ok(());
         }

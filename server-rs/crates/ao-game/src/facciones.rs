@@ -311,7 +311,9 @@ impl World {
     fn es_fundador_clan_neutro(&self, ui: i16) -> bool {
         let u = &self.users[ui as usize];
         let gi = u.guild_index;
-        gi > 0 && self.guild_founder(gi) == u.name && self.guild_alignment(gi) == "Neutro"
+        // D-530: con los roles el que no puede dejarlo es el líder.
+        let suyo = if self.opts.clanes_con_roles { self.guild_leader(gi) } else { self.guild_founder(gi) };
+        gi > 0 && suyo == u.name && self.guild_alignment(gi) == "Neutro"
     }
 
     /// `If GuildAlignment(GuildIndex) = "Neutro" Then m_EcharMiembroDeClan(-1, name)`

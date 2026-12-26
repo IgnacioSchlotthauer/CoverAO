@@ -216,6 +216,9 @@ impl App {
             p @ ao_protocol::PaqueteExtra::BattleTorneo { .. } => self.recibir_torneo(p),
             p @ ao_protocol::PaqueteExtra::BattleBandos { .. } => self.recibir_bandos(p),
             p @ ao_protocol::PaqueteExtra::BattleClan { .. } => self.recibir_clanes(p),
+            p @ (ao_protocol::PaqueteExtra::ClanMundo(_)
+            | ao_protocol::PaqueteExtra::ClanBoveda(_)
+            | ao_protocol::PaqueteExtra::ClanRegistro(_)) => self.recibir_clan_mundo(p),
             p @ ao_protocol::PaqueteExtra::BattleObjetivo { .. } => self.recibir_objetivo(p),
             p @ ao_protocol::PaqueteExtra::BattleVitrina { .. } => self.recibir_vitrina(p),
             ao_protocol::PaqueteExtra::BattleGm { tema, titulo, filas } => {

@@ -467,6 +467,8 @@ pub struct User {
     pub invent: Inventario,
     pub pos: WorldPos,
     pub aux_pos: WorldPos,
+    /// D-530: desde dónde entró a la sede de su clan.
+    pub volver_de_sede: WorldPos,
     pub conn_id_valida: bool,
     /// Socket (en Rust: id de conexión de la capa de red); -1 = libre.
     pub conn_id: i32,
@@ -541,6 +543,7 @@ impl Default for User {
             invent: Inventario::default(),
             pos: WorldPos::default(),
             aux_pos: WorldPos::default(),
+            volver_de_sede: WorldPos::default(),
             conn_id_valida: false,
             conn_id: -1,
             banco_invent: BancoInventario::default(),

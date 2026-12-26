@@ -3,7 +3,7 @@
 Pedido del dueño (26/12/2026): *"me gustaría diseñar funciones de clan, bóveda de clan, depósito de oro
 del clan, roles de clan, las funciones que puede realizar cada uno"*.
 
-**Estado: propuesta, sin programar.** Los números van en `Dat/Clanes.dat` para poder tocarlos.
+**Estado: hecho (26/12/2026, D-530 y C-237).** Aprobado por el dueño. Los números están en `Dat/Clanes.dat`.
 Los clanes del Battle (D-522) son otra cosa y no cambian.
 
 ## Cómo es hoy
@@ -54,14 +54,14 @@ Con qué arranca un clan nuevo. El líder puede cambiar las filas marcadas con �
 
 ## Depósito de oro
 
-- Se deposita desde el banquero, en la solapa "Clan": del oro encima o del banco propio.
+- Se deposita con el **Maestre de Clanes** (P-142): primero el oro encima y después el del banco propio.
 - Sacar va al oro encima, con el tope diario de cada rol. El día corta a las 00:00 del servidor.
 - Sirve para las mejoras de abajo; no se pierde al morir nadie.
 
 ## Bóveda
 
-- Se abre con el banquero de cualquier ciudad donde te atiendan, en una solapa al lado de la tuya, con los mismos
-  cuadrados y arrastrando.
+- Se abre con el Maestre de Clanes de cualquier ciudad donde te atiendan o el de la sede, con los mismos cuadrados que la
+  bóveda propia y arrastrando.
 - Empieza con 20 lugares y se agranda con oro del clan:
 
 | Mejora | Lugares o cupo | Oro del clan |
@@ -91,18 +91,29 @@ Con qué arranca un clan nuevo. El líder puede cambiar las filas marcadas con �
 - Si el líder no entra por 30 días, pasa al Segundo; si no hay, al Oficial más antiguo; y si no, al Miembro más antiguo.
 - Los clanes que ya existen: el líder queda como Líder y los demás como Miembros, con el cupo que tengan.
 
+## Maestre de Clanes y sede (P-142, P-143)
+
+- **Maestre de Clanes** (NPC 643): uno por ciudad, al lado del banquero. Doble clic abre la ventana con todo: fundar, pedir
+  ingreso, miembros y roles, oro, bóveda, mejoras, registro, permisos y otros clanes. Lejos de él, `/CLAN` abre la misma
+  ventana sin oro, bóveda ni mejoras.
+- **Sede**: un salón (mapa 859) con un Maestre, un banquero y un subastador. Cada clan tiene el suyo: nadie ve ni se cruza con
+  los de otro clan. Se entra con el botón "Ir a la sede" del Maestre, si no peleaste en los últimos 10 segundos; se sale con el
+  botón o por la puerta de abajo, y se vuelve al lugar de donde se vino. Adentro no se pelea. El clan ve quién entra.
+
 ## Etapas
 
-- [ ] 1. Roles, permisos, ceder el mando y ventana del clan con el estilo del juego. (L)
-- [ ] 2. Oro del clan, con topes y registro. (M)
-- [ ] 3. Bóveda. (L)
-- [ ] 4. Mejoras de bóveda y cupo, y el pase de mando por ausencia. (M)
-- [ ] 5. Pruebas de punta a punta con varios personajes a la vez, cortes del servidor en el medio y el cliente
+- [x] 1. Roles, permisos, ceder el mando y ventana del clan con el estilo del juego. (L)
+- [x] 2. Oro del clan, con topes y registro. (M)
+- [x] 3. Bóveda. (L)
+- [x] 4. Mejoras de bóveda y cupo, y el pase de mando por ausencia. (M)
+- [x] 5. Pruebas de punta a punta con varios personajes a la vez, cortes del servidor en el medio y el cliente
       real. (M)
 
 El `.exe` viejo sigue con lo de siempre; lo nuevo es del cliente nuevo.
 
-## Para decidir
+## Lo que se decidió
+
+El dueño aprobó el diseño completo ("me gustó bastante, procede"), así que quedó lo recomendado en cada punto.
 
 1. Los cinco roles y la tabla de arriba. *Recomendado: así.*
 2. Sacar la votación de líder. *Recomendado: sí; con roles y ausencia no hace falta.*

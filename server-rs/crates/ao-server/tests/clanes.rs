@@ -16,7 +16,7 @@ fn data_dir() -> PathBuf {
 
 fn config(save: &Path) -> Config {
     let toml = format!(
-        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n",
+        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\nclanes_con_roles = false\n",
         data_dir(),
         save
     );
