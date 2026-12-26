@@ -479,7 +479,7 @@ pub(crate) fn prueba_carga(id: &str, doc: &Doc) -> Vec<String> {
         }
         "dropglobal" => {
             if ao_data::drop_global::load_drop_global_from(&vb6compat::ini::ProfileFile::parse(&texto)).is_none() {
-                out.push("Ojo: así ninguna criatura suelta nada de esta lista (falta UnaCada o algún Obj1=número-peso).".into());
+                out.push("Ojo: así ninguna criatura suelta nada de esta lista (hace falta un [DROP1] con UnaCada y Objetos).".into());
             }
         }
         "server" => {

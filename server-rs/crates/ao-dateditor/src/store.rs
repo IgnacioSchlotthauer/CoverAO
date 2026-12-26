@@ -89,7 +89,7 @@ pub const DEFS: &[Def] = &[
         cantidad: None,
         tipo: None,
         recarga: "",
-        plantilla: "' Lo que puede soltar cualquier criatura (D-528).\n[INIT]\nUnaCada=1000\nNivelReferencia=50\nNivelMinimo=10\n",
+        plantilla: "' Lo que puede soltar cualquier criatura (D-528).\n[INIT]\nNivelMinimo=10\nDiferenciaMaxima=15\n[DROP1]\nUnaCada=2000\nObjetos=1081\n",
     },
     Def {
         id: "clanes",

@@ -608,7 +608,7 @@ fn cada_faccion_llega_a_todos_los_jefes() {
 }
 
 /// D-527: la Gema Lunar, que hace falta para fundar un clan, no la tiraba ni la vendía nadie; en
-/// InmortalAO, que comparte la numeración, sale de los grandes dragones. Y lo que sólo tiraban los jefes
+/// InmortalAO, que comparte la numeración, sale de los grandes dragones (hoy cada jefe tiene su gema). Y lo que sólo tiraban los jefes
 /// que piden ocho jugadores sale también, más raro, de uno al que le alcanza con cinco.
 #[test]
 fn lo_que_tiran_los_jefes_se_consigue() {
@@ -619,18 +619,16 @@ fn lo_que_tiran_los_jefes_se_consigue() {
         let n = w.npcs.iter().skip(1).find(|n| n.flags.npc_active && n.numero == numero).unwrap();
         n.invent.object.iter().filter(|o| o.obj_index > 0).map(|o| (o.obj_index, o.prob_tirar)).collect()
     };
-    // D-528: la quinta parte que en InmortalAO.
-    for (n, prob) in [(511, 4), (542, 7), (570, 2), (582, 4), (590, 20), (597, 7)] {
-        assert_eq!(tira(n).get(&406), Some(&prob), "Gema Lunar en {n}");
-    }
+    // D-529: cada jefe tiene una de las cuatro gemas de los clanes, con 1 a 5 %.
+    let gemas: Vec<i16> = w.data.fundar_clan.as_ref().unwrap().objetos.iter().map(|o| o.0).collect();
+    assert_eq!(gemas, [406, 408, 410, 409]);
     for &n in jefes.keys() {
-        assert!(tira(n).get(&406).is_some_and(|&p| p >= 2), "el jefe {n} no tira la Gema Lunar");
+        let t = tira(n);
+        let suyas: Vec<u8> = gemas.iter().filter_map(|g| t.get(g).copied()).collect();
+        assert!(matches!(suyas[..], [1..=5]), "el jefe {n} tira {suyas:?}");
     }
-    // D-528: todo lo que pide fundar un clan sale del drop global.
-    let global: BTreeSet<i16> = w.data.drop_global.as_ref().unwrap().objetos.iter().map(|o| o.0).collect();
-    for &(o, _) in &w.data.fundar_clan.as_ref().unwrap().objetos {
-        assert!(global.contains(&o), "{} no sale de ningún lado", w.obj(o).unwrap().name);
-        assert!(!w.obj(o).unwrap().texto.is_empty());
+    for &g in &gemas {
+        assert!(!w.obj(g).unwrap().texto.is_empty());
     }
     // Lo que tiran las demás criaturas vivas, incluidos los jefes de tres y de cinco.
     let resto: BTreeSet<i16> = w
@@ -650,56 +648,63 @@ fn lo_que_tiran_los_jefes_se_consigue() {
     }
 }
 
-/// D-528: las gemas salen de cualquier criatura que ataque, muy de vez en cuando y más seguido de las
-/// fuertes; los guardias, las mascotas y las de los entrenadores no cuentan.
+/// D-529: el Pendiente del Sacrificio y, con muchísima suerte, una gema salen de cualquier criatura que
+/// ataque; los guardias, las de los entrenadores y las que son mucho más débiles no cuentan.
 #[test]
-fn drop_global_de_gemas() {
+fn drop_global() {
+    use ao_data::drop_global::Drop;
     let mut w = mundo();
-    let gemas: Vec<i16> = w.data.drop_global.as_ref().unwrap().objetos.iter().map(|o| o.0).collect();
-    assert_eq!(gemas, [406, 408, 410, 409]);
+    let gemas = vec![406, 408, 410, 409];
+    assert_eq!(
+        w.data.drop_global.as_ref().unwrap().drops,
+        [Drop { una_cada: 1_900_000, objetos: gemas.clone() }, Drop { una_cada: 2000, objetos: vec![1081] }]
+    );
     w.users[1].flags.user_logged = true;
     w.users[1].name = "Cazador".into();
+    w.users[1].stats.elv = 45;
     let de = |w: &World, numero: i16| w.npcs.iter().skip(1).find(|n| n.flags.npc_active && n.numero == numero).unwrap().clone();
-    let fuerte = de(&w, 633);
-    let nivel = ao_data::drop_global::nivel_criatura(fuerte.stats.max_hp, fuerte.stats.max_hit as i32);
-    let p = w.data.drop_global.as_ref().unwrap().chance(nivel);
-    assert!((0.0005..0.003).contains(&p), "nivel {nivel}: {p}");
-    // Cuenta las gemas del piso y las saca.
-    let juntar = |w: &mut World, map: i16| {
-        let mut total = 0;
-        for x in 1..=100 {
-            for y in 1..=100 {
-                let t = w.tile(map, x, y).unwrap().obj_info;
-                if gemas.contains(&t.obj_index) {
-                    total += t.amount as i32;
-                    w.erase_obj(t.amount, map, x, y).unwrap();
+    // Mata `veces` y cuenta lo que quedó en el piso.
+    let matar = |w: &mut World, npc: &ao_game::npc::Npc, ui: i16, veces: usize| {
+        let mut cayo: BTreeMap<i16, i32> = BTreeMap::new();
+        for _ in 0..veces / 10_000 {
+            for _ in 0..10_000 {
+                w.npc_drop_global(npc, ui);
+            }
+            for (x, y) in (1..=100).flat_map(|x| (1..=100).map(move |y| (x, y))) {
+                let t = w.tile(npc.pos.map, x, y).unwrap().obj_info;
+                if t.obj_index == 1081 || gemas.contains(&t.obj_index) {
+                    *cayo.entry(t.obj_index).or_default() += t.amount as i32;
+                    w.erase_obj(t.amount, npc.pos.map, x, y).unwrap();
                 }
             }
         }
-        total
+        cayo
     };
-    let matar = |w: &mut World, npc: &ao_game::npc::Npc, ui: i16, veces: usize| {
-        let mut total = 0;
-        for _ in 0..veces / 2000 {
-            for _ in 0..2000 {
-                w.npc_drop_global(npc, ui);
-            }
-            total += juntar(w, npc.pos.map);
-        }
-        total
-    };
-    let cayeron = matar(&mut w, &fuerte, 1, 60_000);
-    let esperadas = 60_000.0 * p;
-    assert!((cayeron as f64 - esperadas).abs() < 5.0 * esperadas.sqrt(), "{cayeron} de {esperadas}");
-    let mut debil = fuerte.clone();
-    (debil.stats.max_hp, debil.stats.max_hit) = (30, 5);
-    assert_eq!(matar(&mut w, &debil, 1, 20_000), 0, "las de nivel bajo no sueltan");
-    let mut del_entrenador = fuerte.clone();
-    del_entrenador.maestro_npc = 1;
-    assert_eq!(matar(&mut w, &del_entrenador, 1, 20_000), 0);
+    let fuerte = de(&w, 633);
+    let cayo = matar(&mut w, &fuerte, 1, 200_000);
+    let pendientes = cayo.get(&1081).copied().unwrap_or(0);
+    assert!((50..=150).contains(&pendientes), "{pendientes} pendientes de unos 100");
+    assert!(cayo.iter().filter(|c| *c.0 != 1081).map(|c| c.1).sum::<i32>() <= 4, "{cayo:?}");
+
+    // Más seguido, para ver que salen las cuatro gemas y qué criaturas no cuentan.
+    w.data.drop_global.as_mut().unwrap().drops[0].una_cada = 200;
+    let cayo = matar(&mut w, &fuerte, 1, 20_000);
+    for g in &gemas {
+        assert!(cayo.get(g).is_some_and(|c| (5..=60).contains(c)), "{cayo:?}");
+    }
+    let mut otra = fuerte.clone();
+    otra.maestro_npc = 1;
+    assert!(matar(&mut w, &otra, 1, 20_000).is_empty(), "las de los entrenadores");
     let guardia = de(&w, 6);
-    assert_eq!(matar(&mut w, &guardia, 1, 20_000), 0);
-    assert_eq!(matar(&mut w, &fuerte, 0, 20_000), 0, "sin nadie que la mate");
+    assert!(matar(&mut w, &guardia, 1, 20_000).is_empty(), "los guardias");
+    assert!(matar(&mut w, &fuerte, 0, 20_000).is_empty(), "sin nadie que la mate");
+    (otra.maestro_npc, otra.stats.max_hp, otra.stats.max_hit) = (0, 600, 100); // nivel 20
+    assert!(matar(&mut w, &otra, 1, 20_000).is_empty(), "mucho más débil que quien la mata");
+    w.users[1].stats.elv = 30;
+    assert!(!matar(&mut w, &otra, 1, 20_000).is_empty());
+    (otra.stats.max_hp, otra.stats.max_hit) = (30, 5);
+    w.users[1].stats.elv = 5;
+    assert!(matar(&mut w, &otra, 1, 20_000).is_empty(), "las de nivel bajo");
 }
 
 /// D-462 (M-50): cada entrada a un dungeon desde la superficie, una ciudad o el mar tiene cerca un

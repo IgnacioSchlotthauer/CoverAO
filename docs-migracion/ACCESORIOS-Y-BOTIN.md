@@ -58,11 +58,29 @@ Republicana (815) y Ruinas Caóticas (793).
 Fundar pide una Gema Lunar, una Naranja, una Dorada y una Gris, más 5.000.000 de oro, nivel 25 y 90 de
 Liderazgo (`Dat/Clanes.dat`).
 
-Las cuatro las puede soltar **cualquier criatura** de nivel 10 o más, con la misma chance cada una
-(`Dat/DropGlobal.dat`): una gema cada 1.000 criaturas de nivel 50, cada 4.000 de nivel 25 y cada 25.000
-de nivel 10. Se avisa al que la mató. La Lunar además sale de los jefes: Rey Dragón (250) 20 %; Gran
-Dragón Negro y Rey Dragón (826) 7 %; Dragón Legendario y Gran Dragón Azul 4 %; los demás 2 %.
+Cada jefe suelta una sola, muy raro:
+
+| Gema | De qué jefes (probabilidad por muerte) |
+|---|---|
+| Lunar | Gran Dragón Verde 1 %, Rey Dragón (826) 3 %, Rey Dragón (250) 5 % |
+| Naranja | Conde Varkhul 1 %, Gran Dragón Negro 5 % |
+| Dorada | Coloso de Zafiro y Garveloth 1 %, Dragón Legendario 5 % |
+| Gris | Señor de la Oscuridad y Draco 1 %, Gran Dragón Azul 3 % |
+
 Se pueden comerciar y subastar.
+
+## Drop global
+
+Lo que puede soltar cualquier criatura de nivel 10 o más, si no tiene más de 15 niveles menos que quien la
+mata (`Dat/DropGlobal.dat`). Al que le toca se le avisa.
+
+| Objeto | Una cada | Hasta el nivel 50 (unas 31.000 criaturas) |
+|---|---|---|
+| Una gema de clan, cualquiera de las cuatro | 1.900.000 | le toca a 1 de cada 60 personajes |
+| Pendiente del Sacrificio | 2.000 | unos 16 por personaje |
+
+El Pendiente vale 300.000 (antes 5.000.000): los mercaderes pagan la tercera parte y con el valor de antes
+sería la mejor forma de hacer oro.
 
 ## Jefes que vuelven solos
 

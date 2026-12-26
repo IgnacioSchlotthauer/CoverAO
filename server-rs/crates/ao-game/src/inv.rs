@@ -2175,9 +2175,11 @@ impl World {
         }
     }
 
-    /// D-528: lo que puede soltar cualquier criatura (`Dat/DropGlobal.dat`): hoy, las gemas para
-    /// fundar un clan. Al que la mató se le avisa, porque queda en el piso.
+    /// D-528, D-529: lo que puede soltar cualquier criatura (`Dat/DropGlobal.dat`). Al que la mató se
+    /// le avisa, porque queda en el piso. No usa `Rnd`: con sus 24 bits no hay chances de una en
+    /// millones que sean parejas.
     pub fn npc_drop_global(&mut self, npc: &crate::npc::Npc, ui: i16) {
+        use std::hash::{BuildHasher, Hasher};
         let Some(d) = self.data.drop_global.clone() else {
             return;
         };
@@ -2191,17 +2193,22 @@ impl World {
             return;
         }
         let nivel = ao_data::drop_global::nivel_criatura(npc.stats.max_hp, npc.stats.max_hit as i32);
-        if self.rng.rnd() as f64 >= d.chance(nivel) {
+        if !d.cuenta(nivel, self.users[ui as usize].stats.elv) {
             return;
         }
-        let obj_index = d.elegir(self.rng.rnd() as f64);
-        let Ok(nombre) = self.obj(obj_index).map(|o| o.name.clone()) else {
-            return;
-        };
-        self.tirar_item_al_piso(npc.pos, Obj { amount: 1, obj_index }, true);
-        self.write_console_msg(1, ui, &format!("¡La criatura soltó algo muy raro: {nombre}!"), font::GUILD);
-        let quien = self.users[ui as usize].name.clone();
-        self.log_desarrollo(&format!("{quien} mató {} en el mapa {} y cayó {nombre}", npc.name, npc.pos.map));
+        for g in &d.drops {
+            let azar = std::collections::hash_map::RandomState::new().build_hasher().finish();
+            let Some(obj_index) = g.tirar(azar) else {
+                continue;
+            };
+            let Ok(nombre) = self.obj(obj_index).map(|o| o.name.clone()) else {
+                continue;
+            };
+            self.tirar_item_al_piso(npc.pos, Obj { amount: 1, obj_index }, true);
+            self.write_console_msg(1, ui, &format!("¡Qué suerte! La criatura soltó algo muy raro: {nombre}."), font::GUILD);
+            let quien = self.users[ui as usize].name.clone();
+            self.log_desarrollo(&format!("{quien} mató {} en el mapa {} y cayó {nombre}", npc.name, npc.pos.map));
+        }
     }
 
     /// `TieneObjetos` (Trabajo.bas:240).

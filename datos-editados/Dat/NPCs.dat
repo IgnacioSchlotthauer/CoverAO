@@ -7561,7 +7561,7 @@ Obj5=1903-3-60
 Obj6=652-1-8
 Obj7=495-1-8
 Obj8=2011-1-8
-Obj9=406-1-4
+Obj9=410-1-5
 
 [NPC512] 'Hechicero
 Name=Hechicero de Fuego
@@ -8455,7 +8455,7 @@ Obj6=654-1-8
 Obj7=1217-1-8
 Obj8=1218-1-8
 Obj9=2009-1-5
-Obj10=406-1-7
+Obj10=408-1-5
 
 [NPC543] ' Demonio
 Name=Demonio
@@ -8612,7 +8612,7 @@ Obj5=481-1-8
 Obj6=483-1-8
 Obj7=1716-1-8
 Obj8=2010-1-6
-Obj9=406-1-2
+Obj9=409-1-1
 
 [NPC548]
 Name=Leviatán
@@ -9267,7 +9267,7 @@ Obj4=1903-1-60
 Obj5=1214-1-8
 Obj6=1215-1-8
 Obj7=2006-1-8
-Obj8=406-1-2
+Obj8=406-1-1
 
 [NPC571] 'Fango
 Name=Fango
@@ -9637,7 +9637,7 @@ Obj5=654-1-4
 Obj6=873-1-8
 Obj7=875-1-8
 Obj8=2006-1-8
-Obj9=406-1-4
+Obj9=409-1-3
 
 [NPC583] 'Esqueleto
 Name=Esqueleto Guerrero
@@ -9886,7 +9886,7 @@ Obj6=652-1-10
 Obj7=876-1-10
 Obj8=878-1-10
 Obj9=2011-1-10
-Obj10=406-1-20
+Obj10=406-1-5
 
 [NPC591] ' Dark Greco
 Name=Dark Greco
@@ -10121,7 +10121,7 @@ Obj6=736-1-8
 Obj7=876-1-8
 Obj8=878-1-8
 Obj9=2011-1-8
-Obj10=406-1-7
+Obj10=406-1-3
 Obj11=1081-1-1
 Obj12=652-1-5
 
@@ -10555,7 +10555,7 @@ Obj8=1769-1-8
 Obj9=1770-1-8
 Obj10=2008-1-6
 Obj11=2010-1-4
-Obj12=406-1-2
+Obj12=410-1-1
 
 [NPC615] 'Guardian
 Name=Guardian
@@ -11652,7 +11652,7 @@ Obj5=740-1-8
 Obj6=903-1-8
 Obj7=1017-1-8
 Obj8=1809-1-6
-Obj9=406-1-2
+Obj9=409-1-1
 
 '**************************** DUNGEONS DE NIVEL 36 A 50 (D-526) ****************************
 ' Las arma tools/dungeons_nuevos.py: cambiarlas ahí.
@@ -11877,7 +11877,7 @@ Obj7=1817-1-8
 Obj8=1814-1-5
 Obj9=1815-1-5
 Obj10=2005-1-6
-Obj11=406-1-2
+Obj11=408-1-1
 
 [NPC634]
 Name=Bestia de las Cavernas
@@ -12113,7 +12113,7 @@ Obj7=1820-1-6
 Obj8=1812-1-5
 Obj9=1813-1-5
 Obj10=2004-1-6
-Obj11=406-1-2
+Obj11=410-1-1
 
 [NPC642]
 Name=Brasa Viva

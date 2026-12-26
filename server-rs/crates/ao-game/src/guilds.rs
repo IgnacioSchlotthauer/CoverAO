@@ -1878,9 +1878,9 @@ impl World {
                     if err == SIN_GEMA && self.opts.jefes_para_grupos {
                         self.guild_msg(ui, "La sueltan los grandes dragones y, más raro, los demás jefes.");
                     }
-                    // D-528
-                    if err.contains("Gema") && self.data.drop_global.is_some() {
-                        self.guild_msg(ui, "Las gemas las puede soltar cualquier criatura, muy de vez en cuando: cuanto más fuerte, más chance. La Lunar también sale de los jefes.");
+                    // D-529
+                    if err.contains("Gema") && self.data.fundar_clan.is_some() {
+                        self.guild_msg(ui, "Las gemas las sueltan los jefes, muy raro, y cada uno tiene la suya: pasá el mouse por encima de la gema para ver cuáles.");
                     }
                 }
             }

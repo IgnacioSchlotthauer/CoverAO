@@ -6907,3 +6907,21 @@ Pruebas: `cada_faccion_llega_a_todos_los_jefes` y `lo_que_tiran_los_jefes_se_con
 
 Pruebas: `drop_global_de_gemas` y `lo_que_tiran_los_jefes_se_consigue` (`tests/mundo.rs`), `fundar_pide_cuatro_gemas_y_oro`
 (`tests/clanes.rs`).
+
+## D-529 — La gema global es un golpe de suerte; Pendiente del Sacrificio global (P-140)
+
+Cambia lo de D-528 por pedido del dueño: una gema cada 60 personajes que llegan al 50, y el Pendiente a uno cada 2.000 criaturas.
+
+- `Dat/DropGlobal.dat` pasa a tener un `[DROPn]` por grupo, con su `UnaCada` y sus `Objetos`. La chance ya no depende del nivel de la
+  criatura; en su lugar no cuentan las de más de `DiferenciaMaxima` (15) niveles menos que quien las mata, para que no
+  convenga matar bichos fáciles. Entre el 50 y el 60 se cuenta como 50.
+- Con los tiempos de `clases_contra_criaturas` y `Niveles.dat`, un personaje mata unas 31.000 criaturas de nivel 10 o más hasta el
+  50: 60 × 31.000 ≈ 1.900.000.
+- El sorteo no usa `Rnd`: su LCG tiene 24 bits de estado, así que una chance de una en millones caería siempre en los mismos
+  pocos estados, y con ellos siempre la misma gema.
+- **Jefes**: con la gema global casi inexistente, Naranja, Dorada y Gris no tendrían de dónde salir y nadie podría fundar un clan. Se
+  reparten las cuatro: una por jefe, 1 % los de tres jugadores, 3 % los de cinco y 5 % los de ocho (el Gran Dragón Verde, 1 %).
+- **Pendiente del Sacrificio**: `Valor` de 5.000.000 a 300.000. Los NPC pagan un tercio: con uno cada 2.000 criaturas, el
+  valor viejo daba más oro que las criaturas mismas en los niveles bajos.
+
+Pruebas: `drop_global` y `lo_que_tiran_los_jefes_se_consigue` (`tests/mundo.rs`), las de `ao_data::drop_global`.
