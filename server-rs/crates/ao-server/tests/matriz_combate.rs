@@ -91,6 +91,8 @@ fn datos_combinados() -> &'static Path {
 }
 
 struct Srv {
+    /// Con qué porcentaje de vida toman la roja y se curan entre ellos.
+    cuidado: (i32, i32),
     w: World,
     save: PathBuf,
     reloj: Arc<AtomicU32>,
@@ -157,6 +159,7 @@ impl Srv {
             reloj: r,
             n: 0,
             cat,
+            cuidado: (65, 60),
             arena: (WorldPos::default(), WorldPos::default()),
         };
         s.arena = s.preparar_arena();
@@ -869,7 +872,7 @@ impl Srv {
             }
         }
         if pociones && t.wrapping_sub(l.ultima_pocion) >= POCION_CLIENTE {
-            let slot = if (hp as i32) * 100 < max_hp as i32 * 65 {
+            let slot = if (hp as i32) * 100 < max_hp as i32 * self.cuidado.0 {
                 Some(l.slot_roja)
             } else if l.eq.hechizo.is_some() && man < l.costo_hechizo.max(1) * 2 {
                 Some(l.slot_azul)
@@ -2067,7 +2070,7 @@ impl Srv {
             let herido = aliados
                 .iter()
                 .map(|&a| (a, &w.users[a as usize]))
-                .filter(|(_, u)| u.stats.min_hp as i32 * 100 < u.stats.max_hp as i32 * 60 && cerca(u.pos))
+                .filter(|(_, u)| (u.stats.min_hp as i32) * 100 < u.stats.max_hp as i32 * self.cuidado.1 && cerca(u.pos))
                 .min_by_key(|(_, u)| u.stats.min_hp as i32 * 1000 / u.stats.max_hp.max(1) as i32);
             if let Some((_, u)) = herido.filter(|_| cura >= 20) {
                 return Some((slot, u.pos, costo));
@@ -2337,6 +2340,10 @@ struct Jefe {
     muertos: u32,
     rojas: u32,
     azules: u32,
+    /// Vida que le sacó por segundo al que va al frente y al resto (sumados), y el golpe más grande.
+    dps_tanque: f64,
+    dps_resto: f64,
+    golpe_max: i32,
 }
 
 impl Srv {
@@ -2360,15 +2367,23 @@ impl Srv {
             ls.push((l, ap));
         }
         let ni = self.w.spawn_npc(c, pb, false, false).unwrap();
+        if let Ok(v) = std::env::var("JEFES_CAMBIOS") {
+            cambiar_jefe(&mut self.w.npcs[ni as usize], &v);
+        }
         let max = self.w.npcs[ni as usize].stats.max_hp.max(1) as f64;
         let iv = &self.w.data.server_ini.intervalos;
         let (cada_ai, cada_ataca) = (iv.timer_ai.max(40) as u32, iv.npc_ataca.max(40) as u32);
         self.w.rng = VbRng::with_seed(semilla);
         self.reloj.fetch_add(5_000, Ordering::SeqCst);
         self.drain(&[]);
+        // Contra un jefe nadie espera a estar por la mitad para curarse.
+        let antes = std::mem::replace(&mut self.cuidado, (85, 85));
         let conns: Vec<i32> = ls.iter().map(|x| x.0.conn).collect();
         let mut r = Jefe::default();
         let nadie = BTreeMap::new();
+        let vida = |s: &Srv, u: i16| s.w.users[u as usize].stats.min_hp as i32;
+        let mut vidas: Vec<i32> = ls.iter().map(|x| vida(self, x.0.ui)).collect();
+        let mut perdida = [0i64; 2];
         while r.ms < tope_ms {
             self.reloj.fetch_add(TICK, Ordering::SeqCst);
             r.ms += TICK;
@@ -2381,6 +2396,24 @@ impl Srv {
             }
             if r.ms % 1000 < TICK {
                 self.w.auditoria_timer();
+            }
+            if r.ms % 1000 < TICK && r.ms < 90_000 && std::env::var("JEFES_DEPURAR").is_ok() {
+                let n = &self.w.npcs[ni as usize];
+                let am = n.amenaza.clone();
+                let de = |ui: i16| am.iter().find(|a| a.0 == ui).map_or(0, |a| a.1);
+                let gente: Vec<String> = ls
+                    .iter()
+                    .map(|(l, _)| {
+                        let u = &self.w.users[l.ui as usize];
+                        format!("{} {:?} {}/{} az {} am {}", nombre_clase(u.clase as u8), (u.pos.x, u.pos.y), u.stats.min_hp, u.stats.max_hp, u.stats.min_man, de(l.ui))
+                    })
+                    .collect();
+                println!("{} s: jefe {:?} vida {} | {}", r.ms / 1000, (n.pos.x, n.pos.y), n.stats.min_hp, gente.join(" | "));
+            }
+            for (k, x) in ls.iter().enumerate() {
+                let baja = vidas[k] - vida(self, x.0.ui);
+                perdida[k.min(1)] += baja.max(0) as i64;
+                r.golpe_max = r.golpe_max.max(baja);
             }
             let n = &self.w.npcs[ni as usize];
             if !n.flags.npc_active || n.numero != c {
@@ -2399,12 +2432,15 @@ impl Srv {
                 }
             }
             let p = self.drain(&conns);
-            for (l, _) in &mut ls {
+            for (k, (l, _)) in ls.iter_mut().enumerate() {
                 if let Some(pq) = p.get(&l.conn) {
                     registrar(&mut l.st, pq);
                 }
+                vidas[k] = self.w.users[l.ui as usize].stats.min_hp as i32;
             }
         }
+        let seg = r.ms.max(1) as f64 / 1000.0;
+        (r.dps_tanque, r.dps_resto) = (perdida[0] as f64 / seg, perdida[1] as f64 / seg);
         let n = &self.w.npcs[ni as usize];
         if !r.gano {
             r.queda = n.stats.min_hp as f64 * 100.0 / max;
@@ -2412,6 +2448,10 @@ impl Srv {
         if n.flags.npc_active {
             self.w.quitar_npc(ni);
         }
+        self.cuidado = antes;
+        // El derrotado no vuelve a la arena en medio de otra pelea (`ReapareceMin`).
+        let map = self.arena.0.map;
+        self.w.invasiones.guardias.retain(|g| g.map != map);
         for (l, _) in ls {
             r.muertos += !self.vivo(l.ui) as u32;
             r.rojas += l.st.pociones_rojas;
@@ -2423,9 +2463,29 @@ impl Srv {
     }
 }
 
+/// `JEFES_CAMBIOS="582:MinHIT=350,MaxHIT=430;511:MaxHP=300000"`: prueba valores sin tocar los datos.
+fn cambiar_jefe(n: &mut ao_game::npc::Npc, cambios: &str) {
+    for c in cambios.split(';').filter_map(|c| c.split_once(':')).filter(|c| c.0.trim().parse() == Ok(n.numero)) {
+        for (k, v) in c.1.split(',').filter_map(|x| x.split_once('=')) {
+            let v: i32 = v.trim().parse().unwrap();
+            match k.trim() {
+                "MinHIT" => n.stats.min_hit = v as _,
+                "MaxHIT" => n.stats.max_hit = v as _,
+                "MaxHP" => (n.stats.max_hp, n.stats.min_hp) = (v as _, v as _),
+                "DEF" => n.stats.def = v as _,
+                "PoderAtaque" => n.poder_ataque = v as _,
+                "PoderEvasion" => n.poder_evasion = v as _,
+                "AtacaDoble" => n.flags.ataca_doble = v as _,
+                "AfectaParalisis" => n.flags.afecta_paralisis = v as _,
+                otro => panic!("no conozco {otro}"),
+            }
+        }
+    }
+}
+
 /// Los jefes (`ReapareceMin`) contra grupos armados como los arma la gente: un guerrero al frente, uno
 /// o dos clérigos y el resto de daño. `MATRIZ_PELEAS` (2) por caso, `MATRIZ_HILOS` (2), `MATRIZ_TOPE_S`
-/// (600), `JEFES=614,547` y `JEFES_NIVEL=50`.
+/// (600), `JEFES=614,547`, `JEFES_NIVEL=50` y `JEFES_CAMBIOS` (ver [`cambiar_jefe`]).
 #[test]
 #[ignore]
 fn jefes_en_grupo() {
@@ -2461,14 +2521,15 @@ fn jefes_en_grupo() {
     });
     for &j in &jefes {
         let nombre = &r[copia.iter().position(|x| x.0 == j).unwrap()].0;
-        println!("\n### {nombre} ({j}), grupo de nivel {nivel}\n| Grupo | Gana | Dura (s) | Vida que le queda | Mueren | Rojas | Azules |\n|---|---|---|---|---|---|---|");
+        println!("\n### {nombre} ({j}), grupo de nivel {nivel}\n| Grupo | Gana | Dura (s) | Vida que le queda | Mueren | Rojas | Azules | Vida/s al frente | Vida/s al resto | Golpe mayor |\n|---|---|---|---|---|---|---|---|---|---|");
         for (k, (nom, gr)) in grupos.iter().enumerate() {
             let v: Vec<&Jefe> = copia.iter().zip(&r).filter(|(t, _)| t.0 == j && t.1 == k).map(|(_, x)| &x.1).collect();
             let m = |f: &dyn Fn(&Jefe) -> f64| v.iter().map(|x| f(x)).sum::<f64>() / v.len() as f64;
             println!(
-                "| {nom} | {}/{} | {:.0} | {:.0} % | {:.1} de {} | {:.0} | {:.0} |",
+                "| {nom} | {}/{} | {:.0} | {:.0} % | {:.1} de {} | {:.0} | {:.0} | {:.0} | {:.0} | {} |",
                 v.iter().filter(|x| x.gano).count(), v.len(), m(&|x| x.ms as f64 / 1000.0), m(&|x| x.queda), m(&|x| x.muertos as f64),
-                gr.len(), m(&|x| x.rojas as f64), m(&|x| x.azules as f64)
+                gr.len(), m(&|x| x.rojas as f64), m(&|x| x.azules as f64), m(&|x| x.dps_tanque), m(&|x| x.dps_resto),
+                v.iter().map(|x| x.golpe_max).max().unwrap_or(0)
             );
         }
     }

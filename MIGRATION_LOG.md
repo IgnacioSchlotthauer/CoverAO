@@ -6802,3 +6802,25 @@ Cambio de diseño pedido por el dueño; en el VB6 no hay límite de nivel, pausa
   cada 6 horas y hasta 3 veces por víctima en ese lapso entre todos; no paga la misma conexión, ni un desnudo.
 
 Pruebas: `pelea_niveles_bajos.rs` (18) y las unitarias de `pelea_bajos.rs`.
+
+## D-524 — Los jefes se pelean en grupo (P-131, P-132)
+
+Cambio de diseño pedido por el dueño, detrás de `[compat] jefes_para_grupos` (`jefes.rs`); apagado, como el VB6. Tabla de
+grupos y tiempos en `docs-migracion/JEFES.md`.
+
+- Un jefe es una criatura con `ReapareceMin`. No se paraliza por ningún camino, ve a los invisibles, no lo frenan la Orbe de
+  Inhibición, la Acuática ni la de la Ponzoña, ataca al que más amenaza le hizo y alterna golpes y hechizos. El oro se
+  reparte entre los que pelearon y sus parties.
+- **En el VB6** cada golpe cuerpo a cuerpo deja quieta a la criatura con probabilidad `Artes / 4` % durante
+  `IntervaloParalizado`, sin mirar `AfectaParalisis` (SistemaCombate.bas:717). A las criaturas comunes les sigue pasando.
+- **En el VB6** llevar la Orbe de Inhibición encima (sin equiparla) anula todos los hechizos de las criaturas comunes
+  (AI_NPC.bas:859), así que el 35 % de D-505 con la orbe puesta no se llega a notar contra ellas. Sin cambios.
+- Datos: golpes y puntería de ocho jefes bajados (`MaxHIT` ≤ 430), vida de 511 y 590 a 420.000, y experiencia y oro según
+  el grupo que piden.
+
+Pruebas: `tests/jefes.rs` (10) y `jefes_en_grupo` de `matriz_combate.rs`.
+
+## D-525 — Dibujo de las boleadoras (P-133)
+
+Los íconos 19810 y 19811 se rehicieron (`tools/graficos_nuevos/control_bajos.py`): tres bolas que cuelgan de un nudo con
+sogas trenzadas, de cuero las comunes y con púas de metal las reforzadas.

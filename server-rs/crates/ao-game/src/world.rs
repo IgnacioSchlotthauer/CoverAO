@@ -482,6 +482,9 @@ pub struct GameOptions {
     /// corta para las clases sin maná como en V0.9; matar a un rival da experiencia; boleadoras
     /// (`pelea_bajos.rs`).
     pub pelea_niveles_bajos: bool,
+    /// D-524 (P-131/P-132, regla del dueño): los jefes no se paralizan, ven a los invisibles, no
+    /// los frenan las orbes y atacan al que más daño les hizo (`jefes.rs`).
+    pub jefes_para_grupos: bool,
     /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
     /// siguiente personaje que usa el mismo slot (`NudiEqpSlot` no se guardaba ni se limpiaba).
     pub nudillos_guardados: bool,
@@ -673,6 +676,7 @@ impl Default for GameOptions {
             usar_sin_expulsar: false,
             nudillos_paralizan: false,
             pelea_niveles_bajos: false,
+            jefes_para_grupos: false,
             nudillos_guardados: false,
             avisar_hechizo_sin_mana: false,
             caza_por_clase: false,

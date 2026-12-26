@@ -1442,7 +1442,7 @@ impl World {
         let (Some(t), Some(sp)) = (self.objetivo_hechizo(ni), self.hechizo_familiar_de(h)) else { return false };
         {
             let f = &self.npcs[t as usize].flags;
-            if f.paralizado != 0 || f.inmovilizado != 0 || f.afecta_paralisis != 0 || (sp.paraliza != 1 && sp.inmoviliza != 1) {
+            if f.paralizado != 0 || f.inmovilizado != 0 || self.npc_inmune_a_paralisis(t) || (sp.paraliza != 1 && sp.inmoviliza != 1) {
                 return false;
             }
         }

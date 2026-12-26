@@ -198,6 +198,7 @@ impl World {
     pub fn anillo_envenena_npc(&mut self, ui: i16, ni: i16) {
         if !self.anillo_con(ui, em::ENVENENA)
             || self.npcs[ni as usize].flags.envenenado != 0
+            || self.es_jefe(ni)
             || self.rng.random_number(1, 100) > 10
         {
             return;

@@ -147,6 +147,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         usar_sin_expulsar: cfg.compat.usar_sin_expulsar,
         nudillos_paralizan: cfg.compat.nudillos_paralizan,
         pelea_niveles_bajos: cfg.compat.pelea_niveles_bajos,
+        jefes_para_grupos: cfg.compat.jefes_para_grupos,
         nudillos_guardados: cfg.compat.nudillos_guardados,
         avisar_hechizo_sin_mana: cfg.compat.avisar_hechizo_sin_mana,
         caza_por_clase: cfg.compat.caza_por_clase,

@@ -46,7 +46,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 45,Catacumbas,dungeon,DUNGEON,BOSQUE,No,1,0,,,,10,14,15,1,34 Nix,1,1,1,34 44,"4x Orco (523, nv 15); 3x Esqueleto Guerrero (508, nv 12); 3x Zombie (502, nv 14)"
 46,Bosques de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S8,16",46,2,26,3,34 Nix,1,1,0,38 241 36 80,"30x Gallo Salvaje (506, nv 2); 6x Jabalí Salvaje (557, nv 20); 5x Orco (523, nv 15); 3x Fango (571, nv 26); 2x Escorpión (529, nv 4)"
 47,Isla Beleta,campo,CAMPO,BOSQUE,No,1,0,,,"S19,0",0,0,0,4,112 Nueva Esperanza,0,1,0,728 293 294 150 128,
-48,Dungeon Dragon,dungeon,DUNGEON,BOSQUE,No,1,0,,,,11,36,59,9,179 Illiandor,0,1,0,143,"5x Yuan Ti (604, nv 30); 5x Hombre Lagarto (606, nv 36); 1x Gran Dragón Verde (570, nv 59)"
+48,Dungeon Dragon,dungeon,DUNGEON,BOSQUE,No,1,0,,,,11,36,55,9,179 Illiandor,0,1,0,143,"5x Yuan Ti (604, nv 30); 5x Hombre Lagarto (606, nv 36); 1x Gran Dragón Verde (570, nv 55)"
 49,Intermundia,dungeon,DUNGEON,BOSQUE,No,1,24,,,,0,0,0,-1,,0,0,0,34 184 194 1 180 62 112 20 59 151 218,
 50,Minas Dorck,dungeon,DUNGEON,BOSQUE,No,1,0,,,,9,6,6,4,1 Ullathorpe,1,1,1,38 51,"5x Lobo (501, nv 6); 3x Rata Gigante (536, nv 3); 1x Hormiga (535, nv 1)"
 51,Minas Dorck,dungeon,DUNGEON,BOSQUE,No,1,0,,,,7,8,8,5,1 Ullathorpe,1,1,1,51 52 50,"4x Goblin (505, nv 8); 3x Rata Gigante (536, nv 3)"
@@ -199,7 +199,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 198,Aguas Sagradas,mar,CAMPO,BOSQUE,No,1,0,,,"S22,20",0,0,0,2,112 Nueva Esperanza,0,1,0,197 655 199 701,
 199,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,20",0,0,0,3,112 Nueva Esperanza,0,1,0,198 656 200 702,
 200,Aguas Sagradas,mar,CAMPO,BOSQUE,No,1,0,,,"S24,20",0,0,0,4,112 Nueva Esperanza,0,1,0,198 85 200 199 201 703,
-201,Tundra Zero,mar,CAMPO,BOSQUE,No,1,0,,,"S25,20",4,70,70,5,112 Nueva Esperanza,0,1,1,200 657 677 209 704,"2x Gran Dragón Azul (582, nv 70); 1x Leviatán (548, nv 40); 1x Sirena (595, nv 41)"
+201,Tundra Zero,mar,CAMPO,BOSQUE,No,1,0,,,"S25,20",4,63,63,5,112 Nueva Esperanza,0,1,1,200 657 677 209 704,"2x Gran Dragón Azul (582, nv 63); 1x Leviatán (548, nv 40); 1x Sirena (595, nv 41)"
 202,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S26,3",19,6,26,2,179 Illiandor,1,1,0,274 196 350 207 275,"13x Lobo (501, nv 6); 3x Basilisco (573, nv 25); 2x Esqueleto Guerrero (508, nv 12); 1x Fango (571, nv 26)"
 203,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,3",24,6,24,3,194 Illiandor,1,1,0,196 272 349 205 271,"13x Lobo (501, nv 6); 10x Serpiente (504, nv 3); 1x Oso Pardo (538, nv 24)"
 204,Segundo Piso,dungeon,CIUDAD,BOSQUE,,1,0,,,,0,0,0,1,180 Orac,1,1,0,180,
@@ -209,7 +209,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 208,Dungeon Newbie (Nivel 2),dungeon,DUNGEON,BOSQUE,NEWBIE,1,0,Neutral,Newbie Dungeon,,21,4,18,2,1 Ullathorpe,1,1,1,37,"8x Serpiente (565, nv 2); 7x Lobo (501, nv 6); 5x Escorpión (529, nv 4); 1x Señor de las sombras (534, nv 18)"
 209,Dungeon Zero,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,7,44,48,6,112 Nueva Esperanza,0,1,0,209 210 201 211,"3x Medusa Matriarch (578, nv 44); 2x Momia (576, nv 39); 1x Cíclope (584, nv 27); 1x Golem de bronce (577, nv 48)"
 210,Dungeon Zero,dungeon,DUNGEON,BOSQUE,No,1,0,,,,5,45,65,7,112 Nueva Esperanza,0,1,0,209,"2x Aparición (586, nv 27); 1x Demonio Abisal (572, nv 51); 1x Demonio (543, nv 45); 1x Golem infernal (581, nv 65)"
-211,Dungeon Zero,dungeon,DUNGEON,BOSQUE,No,1,0,,,,11,60,82,7,112 Nueva Esperanza,0,1,1,209,"3x Saqueador de minas (561, nv 55); 2x Golem de oro (575, nv 62); 2x Medusa Matriarch (578, nv 44); 2x Golem infernal (581, nv 65); 1x Golem de plata (579, nv 60); 1x Gran Dragón Negro (542, nv 82)"
+211,Dungeon Zero,dungeon,DUNGEON,BOSQUE,No,1,0,,,,11,60,70,7,112 Nueva Esperanza,0,1,1,209,"3x Saqueador de minas (561, nv 55); 2x Golem de oro (575, nv 62); 2x Medusa Matriarch (578, nv 44); 2x Golem infernal (581, nv 65); 1x Golem de plata (579, nv 60); 1x Gran Dragón Negro (542, nv 70)"
 212,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S3,14",0,0,0,4,99 Rinkel,0,1,0,213 560 236 569,
 213,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S2,14",0,0,0,5,99 Rinkel,0,1,0,214 212 564 748 568,
 214,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S2,13",0,0,0,4,218 Tiama,0,1,0,215 561 560 213,
@@ -248,7 +248,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 247,Arena,arena,CIUDAD,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,247 49 1 151 34,
 248,Jardín Secreto,campo,CAMPO,BOSQUE,No,1,0,,,,30,42,42,-1,,0,0,0,290 248 815 770 410 1 34 59 184 194 62 190 218 180 181 151 748 20 112 49 37 475 139 201 39 238 202 247 203 38 66 47 127 227 76 650 225 22,"19x Arquero Pirata (567, nv 42); 11x Mago protector (551, nv 28)"
 249,Instalaciones Secretas,dungeon,DUNGEON,BOSQUE,No,1,0,,,,12,12,14,4,194 Illiandor,1,1,1,249 268,"5x Zombie (502, nv 14); 5x Esqueleto (503, nv 5); 2x Esqueleto Guerrero (508, nv 12)"
-250,Caverna del Dragón,dungeon,DUNGEON,NIEVE,No,1,0,,,,7,66,94,8,218 Tiama,0,1,1,232,"4x Golem de hielo (587, nv 66); 2x Chamán Ártico (603, nv 31); 1x Rey Dragón (590, nv 94)"
+250,Caverna del Dragón,dungeon,DUNGEON,NIEVE,No,1,0,,,,7,66,71,8,218 Tiama,0,1,1,232,"4x Golem de hielo (587, nv 66); 2x Chamán Ártico (603, nv 31); 1x Rey Dragón (590, nv 71)"
 251,Mapa de trivias,arena,CIUDAD,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,151 1 34 251 59,
 252,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S9,0",0,0,0,3,61 Banderbill,0,1,0,718 244 284 314,
 253,Sotano,dungeon,DUNGEON,BOSQUE,No,1,304,,,,0,0,0,-1,,0,0,0,35,
@@ -744,7 +744,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 743,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S1,0",0,0,0,9,194 Illiandor,0,1,0,710 77 739 322,
 744,Costas del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S29,5",0,0,0,2,194 Illiandor,1,1,0,393 270 402 422,
 745,Arena del Caos,arena,DUNGEON,BOSQUE,NO,1,0,,,,0,0,0,-1,,0,0,0,,
-746,Umbral Negro,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,46,54,55,1,770 Avanzada Imperial,1,1,1,770 815,"16x Dark XoGo (559, nv 53); 15x Profeta Arcano (613, nv 54); 15x Dark MaRcHaO (558, nv 55)"
+746,Umbral Negro,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,47,54,63,1,770 Avanzada Imperial,1,1,1,770 815,"16x Dark XoGo (559, nv 53); 15x Profeta Arcano (613, nv 54); 15x Dark MaRcHaO (558, nv 55); 1x Señor de la Oscuridad (626, nv 63)"
 747,Fuerte Central,dungeon,DUNGEON,BOSQUE,No,1,0,,,,15,28,34,6,151 Arghâl,0,1,1,494,"6x Lord Orco (555, nv 27); 4x Ogro Guerrero (574, nv 34); 3x Orco brujo (549, nv 28); 2x Draco (509, nv 34)"
 748,Fuerte Krip-Bhûrz,dungeon,DUNGEON,BOSQUE,No,1,0,,,,0,0,0,6,99 Rinkel,0,1,0,213,
 749,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,4",0,0,0,1,151 Arghâl,1,1,1,234 360 242 161 383 151,
@@ -758,7 +758,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 757,Dungeon Fârzhé (2do Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,7,40,45,4,100 Rinkel,0,1,1,756 650,"3x Hombre lobo (616, nv 40); 2x Demonio (543, nv 45); 1x Bruja (550, nv 32); 1x Medusa Matriarch (578, nv 44)"
 758,Dungeon Krôwh,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,19,27,34,6,63 Lindos,0,1,1,758 759 612,"6x Orco brujo (549, nv 28); 6x Lord Orco (555, nv 27); 4x Aparición (586, nv 27); 3x Ogro Guerrero (574, nv 34)"
 759,Dungeon Krôwh,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,11,28,35,7,63 Lindos,0,1,0,758 759,"4x Orco brujo (549, nv 28); 3x Aparición (586, nv 27); 2x Cíclope (584, nv 27); 1x Gladiador (593, nv 35); 1x Medusa (553, nv 35)"
-760,Dungeon Fârzhé (2do Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,1,75,75,5,100 Rinkel,0,1,1,756,"1x Dragón Legendario (511, nv 75)"
+760,Dungeon Fârzhé (2do Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,1,71,71,5,100 Rinkel,0,1,1,756,"1x Dragón Legendario (511, nv 71)"
 761,Llanura Silenciosa,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,0",17,51,52,2,770 Avanzada Imperial,1,1,1,762 769,"6x Demonio Ryghar (596, nv 51); 5x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
 762,Arroyo Interior,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,0",23,50,51,1,770 Avanzada Imperial,1,1,1,761 763 770,"7x Demonio Ryghar (596, nv 51); 6x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 5x Hechicero de Tierra (612, nv 50)"
 763,Pasaje Sinuoso,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,0",8,51,52,2,770 Avanzada Imperial,1,1,1,762 764 771,"3x Demonio Ryghar (596, nv 51); 2x Asolador de la Muerte (619, nv 52); 1x Hechicero de Agua (610, nv 50); 1x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
@@ -824,14 +824,14 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 823,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I6,7",30,50,51,1,815 Avanzada Republicana,1,1,1,815 822 824,"10x Demonio Ryghar (596, nv 51); 7x Hechicero de Agua (610, nv 50); 7x Hechicero de Viento (611, nv 50); 6x Hechicero de Tierra (612, nv 50)"
 824,Alberca olvidada,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I7,7",26,51,52,2,815 Avanzada Republicana,1,1,1,816 823,"9x Demonio Ryghar (596, nv 51); 8x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50)"
 825,Panteón Superior,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,23,58,59,6,770 Avanzada Imperial,1,1,1,825 826 768,"8x Dark Greco (591, nv 57); 8x Vampiro Trasformado (620, nv 58); 7x Golem protector del Aire (601, nv 59)"
-826,Panteón Inferior,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,6,59,87,7,770 Avanzada Imperial,1,1,1,825,"2x Vampiro Trasformado (620, nv 58); 2x Golem protector del Aire (601, nv 59); 1x Rey Dragón (597, nv 87); 1x Golem protector del Fuego (600, nv 60)"
+826,Panteón Inferior,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,6,59,69,7,770 Avanzada Imperial,1,1,1,825,"2x Vampiro Trasformado (620, nv 58); 2x Golem protector del Aire (601, nv 59); 1x Rey Dragón (597, nv 69); 1x Golem protector del Fuego (600, nv 60)"
 827,Antesala,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,17,58,59,5,793 Ruinas Caóticas,1,1,1,829 828 818,"6x Dark Greco (591, nv 57); 6x Vampiro Trasformado (620, nv 58); 5x Golem protector del Aire (601, nv 59)"
-828,Salón Principal,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,9,60,63,6,793 Ruinas Caóticas,1,1,1,827,"3x Golem protector del Aire (601, nv 59); 3x Golem protector del Fuego (600, nv 60); 2x Castigador (617, nv 60); 1x Draco (547, nv 63)"
+828,Salón Principal,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,9,60,62,6,793 Ruinas Caóticas,1,1,1,827,"3x Golem protector del Aire (601, nv 59); 3x Golem protector del Fuego (600, nv 60); 2x Castigador (617, nv 60); 1x Draco (547, nv 62)"
 829,Mazmorras,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,22,59,60,4,793 Ruinas Caóticas,1,1,1,827 810,"8x Golem protector del Aire (601, nv 59); 7x Vampiro Trasformado (620, nv 58); 4x Castigador (617, nv 60); 3x Golem protector del Fuego (600, nv 60)"
 830,Atrio Arcano,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,8,56,57,5,100 Rinkel,1,1,1,831 789,"3x Dark MaRcHaO (558, nv 55); 3x Guardian (615, nv 56); 2x Dark Greco (591, nv 57)"
 831,Senda Ilusioria,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,13,57,58,6,100 Rinkel,1,1,1,831 830 832,"5x Guardian (615, nv 56); 4x Vampiro Trasformado (620, nv 58); 3x Dark Greco (591, nv 57); 1x Asolador de la Muerte (618, nv 57)"
 832,Salón Elemental,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,14,58,59,7,100 Rinkel,1,1,1,831 832 833,"5x Dark Greco (591, nv 57); 5x Vampiro Trasformado (620, nv 58); 4x Golem protector del Aire (601, nv 59)"
-833,Santuario de Éter,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,2,61,61,8,100 Rinkel,1,1,0,832,"1x Castigador (617, nv 60); 1x Gran Hechicero Garveloth (614, nv 61)"
+833,Santuario de Éter,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,2,62,62,8,100 Rinkel,1,1,0,832,"1x Castigador (617, nv 60); 1x Gran Hechicero Garveloth (614, nv 62)"
 834,Oceano abierto,mar,CAMPO,INFRAMUNDO,No,1,0,,,,0,0,0,-1,,0,0,1,665 835,
 835,Oceano abierto,mar,CAMPO,INFRAMUNDO,No,1,0,,,,0,0,0,-1,,0,0,1,834 836,
 836,Oceano abierto,mar,CAMPO,INFRAMUNDO,No,1,0,,,,0,0,0,-1,,0,0,1,835 837,

@@ -173,9 +173,10 @@ impl World {
         if self.npc(ni as i32)?.can_attack == 0 {
             return Ok(());
         }
+        let jefe = self.es_jefe(ni); // D-524
         {
             let f = &self.users[ui as usize].flags;
-            if f.invisible == 1 || f.oculto == 1 {
+            if !jefe && (f.invisible == 1 || f.oculto == 1) {
                 return Ok(());
             }
         }
@@ -193,7 +194,7 @@ impl World {
             self.marcar_combate(ui);
             // D-505: Orbe de Inhibición: deshace 35 de cada 100 hechizos de las criaturas (en
             // Imperium Clásico, `NpcLanzaSpellSobreUser`, modHechizos.bas:69, todos).
-            if self.anillo_con(ui, ao_data::objs::efecto_magico::MAGICAS_NO_ATACAN) && self.rng.random_number(1, 100) <= 35 {
+            if !jefe && self.anillo_con(ui, ao_data::objs::efecto_magico::MAGICAS_NO_ATACAN) && self.rng.random_number(1, 100) <= 35 {
                 self.write_console_msg(2, ui, &format!("Tu orbe deshace el hechizo de {npc_name}."), font::FIGHT);
                 return Ok(());
             }
@@ -427,7 +428,7 @@ impl World {
         // `AfectaParalisis` como los hechizos de los jugadores.
         if (sp.paraliza == 1 || sp.inmoviliza == 1)
             && self.npcs[target as usize].flags.npc_active
-            && self.npcs[target as usize].flags.afecta_paralisis == 0
+            && !self.npc_inmune_a_paralisis(target)
         {
             let ip = self.data.server_ini.intervalos.intervalo_paralizado;
             let n = &mut self.npcs[target as usize];
@@ -1490,7 +1491,7 @@ impl World {
             *b = true;
         }
         if sp.paraliza == 1 {
-            if self.npcs[ni as usize].flags.afecta_paralisis == 0 {
+            if !self.npc_inmune_a_paralisis(ni) {
                 if !self.puede_atacar_npc(ui, ni)? {
                     *b = false;
                     return Ok(());
@@ -1560,7 +1561,7 @@ impl World {
             }
         }
         if sp.inmoviliza == 1 {
-            if self.npcs[ni as usize].flags.afecta_paralisis == 0 {
+            if !self.npc_inmune_a_paralisis(ni) {
                 if !self.puede_atacar_npc(ui, ni)? {
                     *b = false;
                     return Ok(());

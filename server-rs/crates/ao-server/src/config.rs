@@ -597,6 +597,10 @@ pub struct Compat {
     /// experiencia por matar a un rival y boleadoras.
     #[serde(default = "yes")]
     pub pelea_niveles_bajos: bool,
+    /// D-524: los jefes no se paralizan, ven a los invisibles, no los frenan las orbes y atacan
+    /// al que más daño les hizo.
+    #[serde(default = "yes")]
+    pub jefes_para_grupos: bool,
     /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
     /// siguiente personaje que usa el mismo slot.
     #[serde(default = "yes")]
@@ -808,6 +812,7 @@ impl Default for Compat {
             usar_sin_expulsar: true,
             nudillos_paralizan: true,
             pelea_niveles_bajos: true,
+            jefes_para_grupos: true,
             nudillos_guardados: true,
             avisar_hechizo_sin_mana: true,
             caza_por_clase: true,

@@ -146,6 +146,10 @@ impl World {
 
     /// `NPCTirarOro` (MODULO_NPCs.bas:691).
     fn npc_tirar_oro(&mut self, mi_npc: &Npc, ui: i16) -> VbResult<()> {
+        // D-524: el de un jefe se reparte.
+        if self.repartir_oro_de_jefe(mi_npc, ui)? {
+            return Ok(());
+        }
         let g = mi_npc.give_gld;
         // 100.001 en el VB6; con menos oro por criatura (D-506) baja en la misma proporción.
         let directo = ao_data::server_ini::oro_directo(self.multiplicador_oro());

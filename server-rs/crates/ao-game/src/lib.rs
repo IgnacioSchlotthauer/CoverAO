@@ -39,6 +39,7 @@ pub mod inv;
 pub mod invisibilidad;
 pub mod invocaciones;
 pub mod invasiones;
+pub mod jefes;
 pub mod logs;
 pub mod mascotas;
 pub mod equipo;

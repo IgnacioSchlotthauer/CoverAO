@@ -357,7 +357,7 @@ impl World {
                 return Ok(true);
             }
             self.npc_atacado(tn, ui)?;
-            self.npcs[tn as usize].flags.afecta_paralisis != 0
+            self.npc_inmune_a_paralisis(tn)
         };
         let ahora = self.get_tick_count();
         self.users[ui as usize].flags.pelea.boleadoras_desde = ahora.saturating_add(ESPERA_BOLEADORAS_MS);

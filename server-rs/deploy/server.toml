@@ -120,6 +120,7 @@ usar_sin_expulsar = true         # usar objetos más rápido que el intervalo se
 mod_oro_hasta_maxoro = true      # /MOD ORO acepta hasta 90 millones (MAXORO) en vez de menos de 5 millones (D-416)
 nudillos_paralizan = true        # el golpe con nudillos puede paralizar (jugadores y NPCs); el Bardo con más probabilidad (D-411)
 pelea_niveles_bajos = true       # hasta nivel 24 sólo te ataca quien te lleva 5 niveles o menos; parálisis entre jugadores según el nivel y con 5 s de pausa; experiencia por matar a un rival; boleadoras (D-523)
+jefes_para_grupos = true         # los jefes no se paralizan, ven a los invisibles, no los frenan las orbes y atacan al que más daño les hizo (D-524)
 efectos_anillos = true           # regeneración, maná, veneno, fuego, parálisis, sombras, inhibición y experto de los anillos y orbes (D-505)
 caza_por_clase = true            # daño de cada clase sólo contra criaturas ([MODDAÑOCRIATURAS] de Balance.dat) y manuales de caza (D-511, D-512)
 clic_al_blanco = true            # hechizos y flechas van al que está en la baldosa del clic, no a uno mismo ni al fantasma de abajo (D-503)

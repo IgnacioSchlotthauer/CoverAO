@@ -209,6 +209,8 @@ pub struct Npc {
     pub defensa: crate::guardias::DefensaGuardia,
     /// D-423: hechizos lanzados desde el último control (paralizar, inmovilizar, debilitar).
     pub hechizos_sin_control: u8,
+    /// D-524: daño que le hizo cada usuario a un jefe (con peso, ver `jefes.rs`).
+    pub amenaza: Vec<(i16, i64)>,
 }
 
 impl World {
@@ -257,6 +259,7 @@ impl World {
         let n = &mut self.npcs[npc_index as usize];
         n.numero = npc_number;
         n.hechizos_sin_control = crate::hechizos_npc::LANZAMIENTOS_ENTRE_CONTROLES;
+        n.amenaza.clear();
         n.name = g("Name");
         n.desc = g("Desc");
         n.movement = vl(&g("Movement"))?;

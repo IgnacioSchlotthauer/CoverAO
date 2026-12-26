@@ -240,6 +240,8 @@ impl World {
             return;
         }
         let tirada = self.rng.random_number(1, 5);
+        // D-524: a un jefe el veneno no le saca un porcentaje de la vida.
+        let por_vida = if self.es_jefe(ni) { 0 } else { self.npcs[ni as usize].stats.max_hp * fuerza / 200 };
         let n = &mut self.npcs[ni as usize];
         if n.contadores.veneno_restante <= 0 {
             n.flags.envenenado = 0;
@@ -252,7 +254,7 @@ impl World {
             return;
         }
         n.contadores.veneno = 0;
-        let dano = tirada * fuerza + n.stats.max_hp * fuerza / 200;
+        let dano = tirada * fuerza + por_vida;
         n.stats.min_hp = (n.stats.min_hp - dano).max(1);
     }
 
@@ -367,6 +369,10 @@ impl World {
         // D-120: los guardias de las ciudades por facción defienden la ciudad.
         if self.guardia_defensor(ni) {
             return self.defensa_guardia_ai(ni);
+        }
+        // D-524: un jefe va contra el que más daño le hizo.
+        if self.es_jefe(ni) && self.jefe_ai(ni)? {
+            return Ok(());
         }
         let (maestro, tipo, hostile, alin) = {
             let n = &self.npcs[ni as usize];
@@ -576,7 +582,7 @@ impl World {
     }
 
     /// `(Abs(dx) <= RANGO_X [And Sgn(dx) = EO], Abs(dy) <= RANGO_Y [And Sgn(dy) = NS])`.
-    fn en_vision(&self, ni: i16, ui: i16, signo: Option<(i16, i16)>) -> bool {
+    pub(crate) fn en_vision(&self, ni: i16, ui: i16, signo: Option<(i16, i16)>) -> bool {
         let np = self.npcs[ni as usize].pos;
         let up = self.users[ui as usize].pos;
         let (dx, dy) = (up.x - np.x, up.y - np.y);
@@ -640,7 +646,7 @@ impl World {
         Ok(())
     }
 
-    fn moverse_hacia(&mut self, ni: i16, target: WorldPos) -> VbResult<()> {
+    pub(crate) fn moverse_hacia(&mut self, ni: i16, target: WorldPos) -> VbResult<()> {
         let h = self.find_direction(ni, target)?;
         self.move_npc_char(ni, h);
         Ok(())
@@ -1013,7 +1019,7 @@ impl World {
     }
 
     /// `FollowPath` (AI_NPC.bas:796).
-    fn follow_path(&mut self, ni: i16) -> VbResult<()> {
+    pub(crate) fn follow_path(&mut self, ni: i16) -> VbResult<()> {
         let (map, cur, step) = {
             let n = &self.npcs[ni as usize];
             let cur = n.pfinfo.cur_pos;
@@ -1069,13 +1075,15 @@ impl World {
 
     /// `NpcLanzaUnSpell` (AI_NPC.bas:857).
     pub fn npc_lanza_un_spell(&mut self, ni: i16, ui: i16) -> VbResult<()> {
+        // D-524: un jefe ve a los invisibles y la Orbe de Inhibición (651) no lo frena.
+        let jefe = self.es_jefe(ni);
         {
             let f = &self.users[ui as usize].flags;
-            if f.invisible == 1 || f.oculto == 1 {
+            if !jefe && (f.invisible == 1 || f.oculto == 1) {
                 return Ok(());
             }
         }
-        if self.tiene_objetos(651, 1, ui) {
+        if !jefe && self.tiene_objetos(651, 1, ui) {
             return Ok(());
         }
         if self.opts.hechizos_npc_variados {

@@ -813,6 +813,7 @@ impl World {
         }
         self.invisibilidad_al_atacar(ui);
         self.npc_atacado(ni, ui)?;
+        self.amenaza_por_golpe(ni, ui); // D-524
         if self.user_impacto_npc(ui, ni)? {
             let (snd2, np) = {
                 let n = &self.npcs[ni as usize];
@@ -825,7 +826,8 @@ impl World {
             }
             self.user_dano_npc(ui, ni)?;
             let res = self.rng.random_number(0, 100);
-            if (res as f64) < self.skill_of(ui, skill::ARTES) as f64 / 4.0 {
+            // D-524: a los jefes no los deja inmóviles (el VB6 ni miraba `AfectaParalisis`).
+            if (res as f64) < self.skill_of(ui, skill::ARTES) as f64 / 4.0 && !self.es_jefe(ni) {
                 let iv = self.data.server_ini.intervalos.intervalo_paralizado;
                 let n = &mut self.npcs[ni as usize];
                 n.flags.paralizado = 1;
@@ -1501,6 +1503,7 @@ impl World {
         if el_dano <= 0 {
             el_dano = 0;
         }
+        self.sumar_amenaza(ni, ui, el_dano); // D-524
         let (max_hp, min_hp, give_exp, pos) = {
             let n = self.npc(ni as i32)?;
             (n.stats.max_hp, n.stats.min_hp, n.give_exp, n.pos)
@@ -1795,7 +1798,7 @@ impl World {
             if !n.flags.npc_active
                 || n.flags.paralizado == 1
                 || n.flags.inmovilizado == 1
-                || n.flags.afecta_paralisis != 0
+                || self.npc_inmune_a_paralisis(ni)
                 || ahora < n.flags.golpe_paraliza_hasta
             {
                 return;
