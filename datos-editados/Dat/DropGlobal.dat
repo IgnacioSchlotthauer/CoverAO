@@ -1,0 +1,13 @@
+'D-528: lo que puede soltar cualquier criatura, con una chance muy baja. No existe en el VB6.
+'Cuenta para las criaturas que atacan, desde NivelMinimo. Una de nivel NivelReferencia suelta algo una vez
+'cada UnaCada; las más débiles, mucho menos (la mitad de nivel es la cuarta parte de chance), porque se
+'matan más rápido. ObjN = número de objeto - peso (a más peso, más seguido toca ese).
+[INIT]
+UnaCada=1000
+NivelReferencia=50
+NivelMinimo=10
+'Gemas para fundar un clan: Lunar, Naranja, Dorada y Gris (las que pedía CoverAO V0.9).
+Obj1=406-1
+Obj2=408-1
+Obj3=410-1
+Obj4=409-1

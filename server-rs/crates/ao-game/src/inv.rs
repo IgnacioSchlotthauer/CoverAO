@@ -2175,6 +2175,35 @@ impl World {
         }
     }
 
+    /// D-528: lo que puede soltar cualquier criatura (`Dat/DropGlobal.dat`): hoy, las gemas para
+    /// fundar un clan. Al que la mató se le avisa, porque queda en el piso.
+    pub fn npc_drop_global(&mut self, npc: &crate::npc::Npc, ui: i16) {
+        let Some(d) = self.data.drop_global.clone() else {
+            return;
+        };
+        if ui <= 0
+            || self.en_battle()
+            || npc.hostile != 1
+            || npc.attackable != 1
+            || npc.maestro_npc > 0
+            || [npc_type::GUARDIA_REAL, npc_type::GUARDIAS_CAOS].contains(&(npc.npc_type as i16))
+        {
+            return;
+        }
+        let nivel = ao_data::drop_global::nivel_criatura(npc.stats.max_hp, npc.stats.max_hit as i32);
+        if self.rng.rnd() as f64 >= d.chance(nivel) {
+            return;
+        }
+        let obj_index = d.elegir(self.rng.rnd() as f64);
+        let Ok(nombre) = self.obj(obj_index).map(|o| o.name.clone()) else {
+            return;
+        };
+        self.tirar_item_al_piso(npc.pos, Obj { amount: 1, obj_index }, true);
+        self.write_console_msg(1, ui, &format!("¡La criatura soltó algo muy raro: {nombre}!"), font::GUILD);
+        let quien = self.users[ui as usize].name.clone();
+        self.log_desarrollo(&format!("{quien} mató {} en el mapa {} y cayó {nombre}", npc.name, npc.pos.map));
+    }
+
     /// `TieneObjetos` (Trabajo.bas:240).
     pub fn tiene_objetos(&self, item: i16, cant: i16, ui: i16) -> bool {
         let inv = &self.users[ui as usize].invent;

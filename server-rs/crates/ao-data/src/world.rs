@@ -88,6 +88,10 @@ pub struct GameData {
     pub quests: crate::quests::QuestDb,
     /// `Dat/Niveles.dat` (D-506). `None` = la curva del VB6.
     pub niveles: Option<crate::niveles::Niveles>,
+    /// `Dat/DropGlobal.dat` (D-528). `None` = no hay, como en el VB6.
+    pub drop_global: Option<crate::drop_global::DropGlobal>,
+    /// `Dat/Clanes.dat` (D-528). `None` = los requisitos del VB6.
+    pub fundar_clan: Option<crate::clanes::FundarClan>,
     /// Errores no fatales (cada uno abortó la rutina indicada).
     pub load_errors: Vec<String>,
 }
@@ -187,6 +191,8 @@ impl GameData {
         d.defensa_guardias = crate::ciudades::load_defensa_guardias(paths);
         d.quests = crate::quests::load_quests(paths);
         d.niveles = crate::niveles::load_niveles(paths);
+        d.drop_global = crate::drop_global::load_drop_global(paths);
+        d.fundar_clan = crate::clanes::load_fundar_clan(paths);
         let nobjs = d.objs.objs.len() as i16;
         let npcs = d.npcs_dat.as_ref();
         d.quests.revisar(

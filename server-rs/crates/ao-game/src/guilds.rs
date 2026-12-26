@@ -31,6 +31,19 @@ pub const MAXASPIRANTES: i16 = 10;
 pub const MAXANTIFACCION: i16 = 5;
 /// Gema lunar necesaria para fundar (`TieneObjetos(406, ...)`).
 const GEMA_LUNAR: i16 = 406;
+/// Número con puntos de miles: `5000000` → "5.000.000".
+fn con_puntos(n: i32) -> String {
+    let d = n.unsigned_abs().to_string();
+    let mut t = String::new();
+    for (i, c) in d.chars().enumerate() {
+        if i > 0 && (d.len() - i) % 3 == 0 {
+            t.push('.');
+        }
+        t.push(c);
+    }
+    if n < 0 { format!("-{t}") } else { t }
+}
+
 const SIN_GEMA: &str = "Necesitas Una Gema Lunar Para Fundar Clan";
 
 /// `ALINEACION_GUILD`.
@@ -510,7 +523,18 @@ impl World {
         for i in 1..n {
             self.clan_mut(i)?.procesar_fundacion_de_otro_clan(n);
         }
-        self.quitar_objetos(GEMA_LUNAR, 1, fundador)?;
+        if let Some(r) = self.data.fundar_clan.clone() {
+            for (obj, cant) in r.objetos {
+                self.quitar_objetos(obj, cant, fundador)?;
+            }
+            if r.oro > 0 {
+                self.users[fundador as usize].stats.gld -= r.oro;
+                let gld = self.users[fundador as usize].stats.gld;
+                self.write(fundador, &ServerPacket::UpdateGold { gld });
+            }
+        } else {
+            self.quitar_objetos(GEMA_LUNAR, 1, fundador)?;
+        }
         Ok(true)
     }
 
@@ -572,6 +596,28 @@ impl World {
         Ok(ucase(&self.clan(gi)?.fundador()) != ucase(nombre))
     }
 
+    /// D-528: lo que le falta a `ui` de los requisitos de `Dat/Clanes.dat`, para leer.
+    fn falta_para_fundar(&self, ui: i16, r: &ao_data::clanes::FundarClan) -> Vec<String> {
+        let st = &self.users[ui as usize].stats;
+        let mut falta = Vec::new();
+        if st.elv < r.nivel {
+            falta.push(format!("ser nivel {}", r.nivel));
+        }
+        if st.user_skills[(skill::LIDERAZGO - 1) as usize] < r.liderazgo as _ {
+            falta.push(format!("{} skills en Liderazgo", r.liderazgo));
+        }
+        for &(obj, cant) in &r.objetos {
+            if !self.tiene_objetos(obj, cant, ui) {
+                let nombre = self.obj(obj).map_or_else(|_| format!("objeto {obj}"), |o| o.name.clone());
+                falta.push(format!("{cant} {nombre}"));
+            }
+        }
+        if st.gld < r.oro {
+            falta.push(format!("{} de oro encima (tenés {})", con_puntos(r.oro), con_puntos(st.gld)));
+        }
+        falta
+    }
+
     /// `PuedeFundarUnClan` (modGuilds.bas:464). Una alineación fuera del enum (p.ej. 0 si
     /// no se usó `/FUNDARCLAN`) no entra en ningún `Case` y se permite (R-057).
     pub fn puede_fundar_un_clan(&self, ui: i16, alin: i32, ref_error: &mut String) -> bool {
@@ -580,13 +626,20 @@ impl World {
             *ref_error = "Ya perteneces a un clan, no puedes fundar otro".to_string();
             return false;
         }
-        if u.stats.elv < 25 || u.stats.user_skills[(skill::LIDERAZGO - 1) as usize] < 90 {
+        // D-528: los requisitos de `Dat/Clanes.dat`, todos los que faltan en un mensaje.
+        if let Some(r) = &self.data.fundar_clan {
+            let falta = self.falta_para_fundar(ui, r);
+            if !falta.is_empty() {
+                *ref_error = format!("Para fundar un clan te falta: {}.", falta.join(", "));
+                return false;
+            }
+        } else if u.stats.elv < 25 || u.stats.user_skills[(skill::LIDERAZGO - 1) as usize] < 90 {
             *ref_error =
                 "Para fundar un clan debes Poseer Una Gema Lunar y 100 Skills En Liderazgo."
                     .to_string();
             return false;
         }
-        if !self.tiene_objetos(GEMA_LUNAR, 1, ui) {
+        if self.data.fundar_clan.is_none() && !self.tiene_objetos(GEMA_LUNAR, 1, ui) {
             *ref_error = SIN_GEMA.to_string();
             return false;
         }
@@ -1824,6 +1877,10 @@ impl World {
                     // D-527: en el VB6 no la tiraba nadie; ahora sale de los jefes.
                     if err == SIN_GEMA && self.opts.jefes_para_grupos {
                         self.guild_msg(ui, "La sueltan los grandes dragones y, más raro, los demás jefes.");
+                    }
+                    // D-528
+                    if err.contains("Gema") && self.data.drop_global.is_some() {
+                        self.guild_msg(ui, "Las gemas las puede soltar cualquier criatura, muy de vez en cuando: cuanto más fuerte, más chance. La Lunar también sale de los jefes.");
                     }
                 }
             }

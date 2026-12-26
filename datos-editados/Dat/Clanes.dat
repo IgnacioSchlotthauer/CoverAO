@@ -1,0 +1,11 @@
+'D-528: qué hace falta para fundar un clan. Sin este archivo: nivel 25, 90 de Liderazgo y una Gema Lunar.
+'ObjN = número de objeto - cantidad. El oro y los objetos se gastan al fundar.
+[FUNDAR]
+Nivel=25
+Liderazgo=90
+Oro=5000000
+'Gema Lunar, Gema Naranja, Gema Dorada y Gema Gris (las que pedía CoverAO V0.9).
+Obj1=406-1
+Obj2=408-1
+Obj3=410-1
+Obj4=409-1

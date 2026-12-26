@@ -343,6 +343,12 @@ for s, kv in (ini(p) if p else {}).items():
     if ci and sin_tildes(ci) not in {sin_tildes(c) for c in CIU}:
         avisos.append(f'CiudadesFaccion.dat [{s}]: la ciudad "{ci}" no está en Ciudades.Dat (sus sacerdotes no dan hogar)')
 
+for rel, sec in (('Dat/DropGlobal.dat', 'INIT'), ('Dat/Clanes.dat', 'FUNDAR')):
+    p = efectivo(rel)
+    for k, v in (ini(p).get(sec, {}) if p else {}).items():
+        if re.fullmatch(r'OBJ\d+', k) and v.strip() and not obj_ok(ival(v.split('-')[0])):
+            error(f'{rel} [{sec}] {k}={v}: el objeto no existe')
+
 # ------------------------------------------------------------------ salida
 vistos = set()
 for a in avisos:

@@ -232,3 +232,71 @@ fn fundar_aceptar_guerra_y_salir() {
     assert!(!data_dir().join("guilds/Los Testers-members.mem").exists());
     let _ = std::fs::remove_dir_all(&save);
 }
+
+/// D-528 (`Dat/Clanes.dat`): para fundar hacen falta las cuatro gemas de CoverAO V0.9 y cinco millones de
+/// oro. Al que no llega se le dice todo lo que le falta y no se le saca nada.
+#[test]
+fn fundar_pide_cuatro_gemas_y_oro() {
+    const GEMAS: [i16; 4] = [406, 408, 410, 409];
+    let save = std::env::temp_dir().join(format!("coverao-clanes-costo-{}", std::process::id()));
+    let _ = std::fs::remove_dir_all(&save);
+    let mut w = ao_server::build_world(&config(&save)).unwrap();
+    let dat = data_dir().join("../datos-editados/Dat/Clanes.dat");
+    let r = ao_data::clanes::load_fundar_clan_from(&ProfileFile::load(&dat));
+    assert_eq!((r.nivel, r.liderazgo, r.oro), (25, 90, 5_000_000));
+    assert_eq!(r.objetos, GEMAS.map(|g| (g, 1)));
+    w.data.fundar_clan = Some(r);
+    preparar_user(&mut w, 1, "Fundador");
+    let puede = |w: &World| {
+        let mut e = String::new();
+        // ALINEACION_NEUTRO = 3
+        (w.puede_fundar_un_clan(1, 3, &mut e), e)
+    };
+
+    let u = &mut w.users[1];
+    u.stats.elv = 24;
+    u.stats.gld = 1_250_000;
+    u.invent.object[0].obj_index = 406;
+    u.invent.object[0].amount = 1;
+    u.invent.nro_items = 1;
+    assert_eq!(
+        puede(&w),
+        (
+            false,
+            "Para fundar un clan te falta: ser nivel 25, 90 skills en Liderazgo, 1 Gema Naranja, 1 Gema Dorada, \
+             1 Gema Gris, 5.000.000 de oro encima (tenés 1.250.000)."
+                .to_string()
+        )
+    );
+
+    let u = &mut w.users[1];
+    u.stats.elv = 25;
+    u.stats.user_skills[16] = 90;
+    u.stats.gld = 5_000_300;
+    for (i, g) in GEMAS.into_iter().enumerate() {
+        u.invent.object[i].obj_index = g;
+        u.invent.object[i].amount = 2;
+    }
+    u.invent.nro_items = 4;
+    assert_eq!(puede(&w), (true, String::new()));
+    let crear = |w: &mut World, nombre: &str| {
+        guild(w, 1, ClientPacket::GuildFundate { clan_type: 2 });
+        guild(
+            w,
+            1,
+            ClientPacket::CreateNewGuild {
+                desc: "desc".into(),
+                guild_name: nombre.into(),
+                site: String::new(),
+                codex: "uno".into(),
+            },
+        );
+    };
+    // Un nombre que ya existe no cuesta nada.
+    crear(&mut w, "ImperiumAO Staff");
+    assert_eq!((w.users[1].guild_index, w.users[1].stats.gld), (0, 5_000_300));
+    assert!(w.users[1].invent.object[..4].iter().all(|o| o.amount == 2));
+    crear(&mut w, "Los Caros");
+    assert_eq!((w.users[1].guild_index, w.users[1].stats.gld), (12, 300));
+    assert!(w.users[1].invent.object[..4].iter().all(|o| o.amount == 1), "una de cada una");
+}

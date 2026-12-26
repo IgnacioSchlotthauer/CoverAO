@@ -53,11 +53,16 @@ Tira el anillo (5 %), la Daga Infernal, la Armadura de Nigromante y equipo Sacro
 Al Umbral Negro se entra por tres portales, uno por facción: Avanzada Imperial (770), Avanzada
 Republicana (815) y Ruinas Caóticas (793).
 
-## La Gema Lunar
+## Las gemas para fundar un clan
 
-Hace falta para fundar un clan (con nivel 25 y 90 de Liderazgo). La tiran los jefes: Rey Dragón (250)
-siempre; Gran Dragón Negro y Rey Dragón (826) 35 %; Dragón Legendario y Gran Dragón Azul 20 %; los
-demás 10 %. Se puede comerciar y subastar.
+Fundar pide una Gema Lunar, una Naranja, una Dorada y una Gris, más 5.000.000 de oro, nivel 25 y 90 de
+Liderazgo (`Dat/Clanes.dat`).
+
+Las cuatro las puede soltar **cualquier criatura** de nivel 10 o más, con la misma chance cada una
+(`Dat/DropGlobal.dat`): una gema cada 1.000 criaturas de nivel 50, cada 4.000 de nivel 25 y cada 25.000
+de nivel 10. Se avisa al que la mató. La Lunar además sale de los jefes: Rey Dragón (250) 20 %; Gran
+Dragón Negro y Rey Dragón (826) 7 %; Dragón Legendario y Gran Dragón Azul 4 %; los demás 2 %.
+Se pueden comerciar y subastar.
 
 ## Jefes que vuelven solos
 

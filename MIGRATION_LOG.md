@@ -6890,3 +6890,20 @@ alcance por facción casilla por casilla (salidas, barca, puertas con llave cerr
 - Las otras seis gemas de colores y las caóticas no se usan en ninguna regla: siguen sin salir de nadie.
 
 Pruebas: `cada_faccion_llega_a_todos_los_jefes` y `lo_que_tiran_los_jefes_se_consigue` de `tests/mundo.rs`.
+
+## D-528 — Gemas en drop global y fundar un clan más caro (P-137, P-138)
+
+- **Fundar**: `Dat/Clanes.dat` (`ao_data::clanes`). Las cuatro gemas de CoverAO V0.9 (Lunar 406, Naranja 408, Dorada 410 y
+  Gris 409; `modGuilds.bas:726-741` de esa versión), 5.000.000 de oro, nivel 25 y 90 de Liderazgo. V0.9, InmortalAO e Imperium
+  Clásico pedían nivel 40; no se cambió. El mensaje dice todo lo que falta. Se cobra recién cuando el clan se crea.
+- **Drop global**: `Dat/DropGlobal.dat` (`ao_data::drop_global`, `World::npc_drop_global`). La idea es la de Imperium Clásico
+  (`GlobalDROPObject`, `Modulo_InventANDobj.bas:114`), que no podía bajar de 1 % por criatura. Acá es una cada
+  1.000 en criaturas de nivel 50 y baja con el cuadrado del nivel (25: una cada 4.000; 10: una cada 25.000), porque las débiles
+  se matan más rápido: con los tiempos de `clases_contra_criaturas` da entre 16 y 33 horas de caza sin parar por gema en
+  cualquier nivel. No cuentan guardias, criaturas de entrenador, mascotas ni el battle. Queda en `logs` quién la sacó.
+- **Jefes**: la Lunar que D-527 copió de InmortalAO baja a la quinta parte (590: 20 %; 542 y 597: 7 %; 511 y 582: 4 %; los demás:
+  2 %), porque acá reaparecen cada 20 a 90 minutos.
+- Sin esos archivos vale lo del VB6. Los dos están en el editor de datos y `revisar_datos.py` mira que los objetos existan.
+
+Pruebas: `drop_global_de_gemas` y `lo_que_tiran_los_jefes_se_consigue` (`tests/mundo.rs`), `fundar_pide_cuatro_gemas_y_oro`
+(`tests/clanes.rs`).

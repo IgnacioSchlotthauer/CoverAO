@@ -477,6 +477,11 @@ pub(crate) fn prueba_carga(id: &str, doc: &Doc) -> Vec<String> {
                 out.push("Ojo: falta algún nivel (van Nivel1 a Nivel59, mayores que 0): el juego usaría la curva original.".into());
             }
         }
+        "dropglobal" => {
+            if ao_data::drop_global::load_drop_global_from(&vb6compat::ini::ProfileFile::parse(&texto)).is_none() {
+                out.push("Ojo: así ninguna criatura suelta nada de esta lista (falta UnaCada o algún Obj1=número-peso).".into());
+            }
+        }
         "server" => {
             if let Err(e) = ao_data::server_ini::ServerIni::from_profile(
                 &vb6compat::ini::ProfileFile::parse(&texto),

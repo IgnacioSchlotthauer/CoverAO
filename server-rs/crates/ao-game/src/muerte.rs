@@ -129,6 +129,7 @@ impl World {
         if mi_npc.maestro_user == 0 {
             self.npc_tirar_oro(&mi_npc, ui)?;
             self.npc_tirar_items(&mi_npc);
+            self.npc_drop_global(&mi_npc, ui);
             let luego = self.jefe_reaparece_luego(&mi_npc) || mi_npc.flags.respawn == 0
                 && self.guardia_muerto_reaparece_luego(
                     faccion_guardia,

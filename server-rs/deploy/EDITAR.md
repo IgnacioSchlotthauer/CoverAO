@@ -47,6 +47,8 @@ del repo hace que Git suba los archivos de `datos-editados/` siempre con LF.
 | Archivo | Qué define |
 |---|---|
 | `datos-editados/Dat/Niveles.dat` | Cuánta experiencia pide cada nivel (la velocidad general y el oro: `MultiplicadorExperiencia` y `MultiplicadorOro` en `Server.ini`) |
+| `datos-editados/Dat/DropGlobal.dat` | Lo que puede soltar cualquier criatura (las gemas) y con qué chance |
+| `datos-editados/Dat/Clanes.dat` | Qué hace falta para fundar un clan: nivel, Liderazgo, oro y objetos |
 | `Servidor/Dat/NPCs.dat` | Bichos y NPCs: vida, daño, experiencia, oro, drops, comercio (625 NPCs) |
 | `Servidor/Dat/obj.dat` | Objetos: armas, armaduras, pociones, precios, requisitos |
 | `Servidor/Dat/Hechizos.dat` | Hechizos: daño, maná, skill mínima, efectos |

@@ -1,0 +1,116 @@
+# Clanes del Mundo: roles, oro y bóveda (P-139)
+
+Pedido del dueño (26/12/2026): *"me gustaría diseñar funciones de clan, bóveda de clan, depósito de oro
+del clan, roles de clan, las funciones que puede realizar cada uno"*.
+
+**Estado: propuesta, sin programar.** Los números van en `Dat/Clanes.dat` para poder tocarlos.
+Los clanes del Battle (D-522) son otra cosa y no cambian.
+
+## Cómo es hoy
+
+- Hay un líder que hace todo (aceptar, echar, noticias, códex, web, guerra, paz y alianza) y miembros que
+  sólo hablan por el chat del clan. No hay roles intermedios.
+- El líder cambia por votación (`/ELECCIONES`, `/VOTO`) y es el único que no puede irse: si deja de jugar, el
+  clan queda trabado.
+- No hay bóveda, ni oro, ni tope de miembros. Ninguna versión de referencia (CoverAO V0.9, InmortalAO, Imperium
+  Clásico) tenía bóveda de clan ni rangos en su código, así que esto es nuevo.
+- Fundar cuesta 4 gemas y 5.000.000 de oro (D-528), con nivel 25 y 90 de Liderazgo.
+
+## Roles
+
+Cinco, de mayor a menor. Nadie puede echar, ascender ni bajar a alguien de su mismo rol o de uno más alto.
+
+| Rol | Cuántos | Para qué |
+|---|---|---|
+| Líder | 1 | Manda. Puede ceder el mando |
+| Segundo al mando | 1 | Reemplaza al líder cuando no está |
+| Oficial | hasta 4 | Recluta y ordena |
+| Miembro | sin tope | El que ya es de confianza |
+| Recluta | sin tope | Recién entrado: aporta pero no saca |
+
+## Qué puede hacer cada uno
+
+Con qué arranca un clan nuevo. El líder puede cambiar las filas marcadas con ✎ para cada rol desde la ventana.
+
+| Función | Líder | Segundo | Oficial | Miembro | Recluta |
+|---|---|---|---|---|---|
+| Chat del clan y ver quién está conectado | sí | sí | sí | sí | sí |
+| Depositar objetos y oro | sí | sí | sí | sí | sí |
+| Ver la bóveda ✎ | sí | sí | sí | sí | no |
+| Sacar objetos por día ✎ | sin tope | 20 | 10 | 3 | 0 |
+| Sacar oro por día ✎ | sin tope | 1.000.000 | 250.000 | 0 | 0 |
+| Ver el registro de movimientos ✎ | sí | sí | sí | no | no |
+| Aceptar o rechazar solicitudes ✎ | sí | sí | sí | no | no |
+| Echar (sólo de rol más bajo) ✎ | sí | sí | sí | no | no |
+| Pasar de Recluta a Miembro ✎ | sí | sí | sí | no | no |
+| Nombrar Oficiales | sí | sí | no | no | no |
+| Nombrar Segundo | sí | no | no | no | no |
+| Editar noticias ✎ | sí | sí | sí | no | no |
+| Editar códex y web | sí | sí | no | no | no |
+| Guerra, paz y alianza | sí | sí | no | no | no |
+| Gastar oro del clan en mejoras | sí | sí | no | no | no |
+| Cambiar permisos | sí | no | no | no | no |
+| Ceder el mando o disolver el clan | sí | no | no | no | no |
+
+## Depósito de oro
+
+- Se deposita desde el banquero, en la solapa "Clan": del oro encima o del banco propio.
+- Sacar va al oro encima, con el tope diario de cada rol. El día corta a las 00:00 del servidor.
+- Sirve para las mejoras de abajo; no se pierde al morir nadie.
+
+## Bóveda
+
+- Se abre con el banquero de cualquier ciudad donde te atiendan, en una solapa al lado de la tuya, con los mismos
+  cuadrados y arrastrando.
+- Empieza con 20 lugares y se agranda con oro del clan:
+
+| Mejora | Lugares o cupo | Oro del clan |
+|---|---|---|
+| Bóveda 2 | 40 lugares | 10.000.000 |
+| Bóveda 3 | 60 lugares | 25.000.000 |
+| Bóveda 4 | 80 lugares | 60.000.000 |
+| Cupo 2 | de 20 a 30 miembros | 10.000.000 |
+| Cupo 3 | 40 miembros | 25.000.000 |
+| Cupo 4 | 50 miembros | 60.000.000 |
+
+- No entran objetos de newbie, de facción ni los que no se caen (las mismas reglas que la subasta).
+
+## Contra robos y trampas
+
+- **Registro**: quién, qué, cuánto y cuándo, los últimos 200 movimientos en la ventana y todos en un archivo del
+  servidor.
+- **Espera de 3 días**: quien entra a un clan, o sube de rol, no saca nada hasta que pasen.
+- **Echar o irse** no devuelve lo aportado. Un clan sólo se disuelve con la bóveda vacía.
+- **Sin duplicar**: cada movimiento guarda el personaje y el clan en el momento. Si el servidor se corta justo en el
+  medio, en el peor caso se pierde ese movimiento; nunca queda el objeto en los dos lados.
+- Dos personas en la misma casilla: gana el primero y al otro se le refresca la ventana.
+
+## Mando
+
+- Se saca la votación. El líder cede el mando cuando quiere.
+- Si el líder no entra por 30 días, pasa al Segundo; si no hay, al Oficial más antiguo; y si no, al Miembro más antiguo.
+- Los clanes que ya existen: el líder queda como Líder y los demás como Miembros, con el cupo que tengan.
+
+## Etapas
+
+- [ ] 1. Roles, permisos, ceder el mando y ventana del clan con el estilo del juego. (L)
+- [ ] 2. Oro del clan, con topes y registro. (M)
+- [ ] 3. Bóveda. (L)
+- [ ] 4. Mejoras de bóveda y cupo, y el pase de mando por ausencia. (M)
+- [ ] 5. Pruebas de punta a punta con varios personajes a la vez, cortes del servidor en el medio y el cliente
+      real. (M)
+
+El `.exe` viejo sigue con lo de siempre; lo nuevo es del cliente nuevo.
+
+## Para decidir
+
+1. Los cinco roles y la tabla de arriba. *Recomendado: así.*
+2. Sacar la votación de líder. *Recomendado: sí; con roles y ausencia no hace falta.*
+3. Tope de miembros. *Recomendado: 20 al fundar, hasta 50 con mejoras; así hay lugar para más de un clan.*
+4. Nivel para fundar: hoy 25; CoverAO V0.9, InmortalAO e Imperium Clásico pedían 40. *Recomendado: 25, porque con las gemas y
+   el oro ya cuesta.*
+
+## Más adelante
+
+Niveles de clan, castillos o territorios, ranking de clanes y guerras con premio. Conviene verlo con la bóveda
+andando.
