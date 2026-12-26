@@ -1,0 +1,33 @@
+'D-528: qué hace falta para fundar un clan. Sin este archivo: nivel 25, 90 de Liderazgo y una Gema Lunar.
+'ObjN = número de objeto - cantidad. El oro y los objetos se gastan al fundar.
+[FUNDAR]
+Nivel=25
+Liderazgo=90
+Oro=5000000
+'Gema Lunar, Gema Naranja, Gema Dorada y Gema Gris (las que pedía CoverAO V0.9).
+Obj1=406-1
+Obj2=408-1
+Obj3=410-1
+Obj4=409-1
+
+'D-530: la bóveda y el cupo de miembros. Inicial = con lo que empieza el clan; MejoraN = nuevo tamaño - oro del
+'clan que cuesta. La bóveda puede tener hasta 100 lugares.
+[BOVEDA]
+Inicial=20
+Mejora1=40-10000000
+Mejora2=60-25000000
+Mejora3=80-60000000
+[CUPO]
+Inicial=20
+Mejora1=30-10000000
+Mejora2=40-25000000
+Mejora3=50-60000000
+'Espera: días sin poder sacar nada al entrar al clan o subir de rol. Ausencia: días sin entrar al juego con los
+'que el líder pierde el mando.
+[MIEMBROS]
+Espera=3
+Ausencia=30
+'El mapa de la sede (cada clan tiene su copia) y dónde se aparece. Con Mapa=0 no hay sedes.
+[SEDE]
+Mapa=859
+Entrada=51-50

@@ -1,0 +1,140 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<title>Estado del servidor</title>
+<style>
+:root { --fondo:#f6f5f1; --tarjeta:#fff; --texto:#1d1d1b; --gris:#6b6a66; --borde:#e2e0da; --ok:#2f7d32; --mal:#b3261e; --aviso:#9a6700; }
+@media (prefers-color-scheme: dark) { :root { --fondo:#171716; --tarjeta:#222220; --texto:#ecebe6; --gris:#a3a29c; --borde:#3a3935; --ok:#7cc47f; --mal:#ff8a80; --aviso:#f2c14e; } }
+* { box-sizing: border-box; }
+body { margin:0; background:var(--fondo); color:var(--texto); font:14px/1.45 system-ui, sans-serif; }
+main { max-width:1100px; margin:0 auto; padding:16px; }
+h1 { font-size:20px; margin:0 0 4px; }
+h2 { font-size:15px; margin:0 0 8px; }
+.gris { color:var(--gris); }
+.grilla { display:grid; grid-template-columns:repeat(auto-fit, minmax(170px, 1fr)); gap:10px; margin:14px 0; }
+.tarjeta { background:var(--tarjeta); border:1px solid var(--borde); border-radius:8px; padding:12px; }
+.dato { font-size:22px; font-weight:600; font-variant-numeric:tabular-nums; }
+.dos { display:grid; grid-template-columns:2fr 1fr; gap:10px; }
+@media (max-width:760px) { .dos { grid-template-columns:1fr; } }
+table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; }
+th, td { text-align:left; padding:4px 6px; border-bottom:1px solid var(--borde); }
+th { color:var(--gris); font-weight:500; }
+.scroll { overflow-x:auto; }
+.ERROR { color:var(--mal); font-weight:600; }
+.WARN { color:var(--aviso); font-weight:600; }
+.mal { color:var(--mal); }
+.filtros { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; margin-bottom:10px; }
+.num td + td, .num th + th { text-align:right; white-space:nowrap; }
+.cruce td, .cruce th { text-align:center; min-width:44px; border:2px solid var(--tarjeta); }
+.cruce td:first-child, .cruce th:first-child { text-align:left; }
+select { font:inherit; color:inherit; background:var(--tarjeta); border:1px solid var(--borde); border-radius:6px; padding:3px 6px; }
+.mono { font-family:ui-monospace, monospace; font-size:12px; word-break:break-word; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Estado del servidor</h1>
+  <div class="gris" id="cab">Cargando…</div>
+  <div class="grilla">
+    <div class="tarjeta"><div class="gris">Jugadores en línea</div><div class="dato" id="online">–</div><div class="gris" id="record"></div></div>
+    <div class="tarjeta"><div class="gris">Encendido hace</div><div class="dato" id="uptime">–</div><div class="gris" id="inicio"></div></div>
+    <div class="tarjeta"><div class="gris">CPU del proceso</div><div class="dato" id="cpu">–</div><div class="gris" id="cpuprom"></div></div>
+    <div class="tarjeta"><div class="gris">Memoria (RSS)</div><div class="dato" id="rss">–</div><div class="gris" id="hilos"></div></div>
+    <div class="tarjeta"><div class="gris">Loop de juego</div><div class="dato" id="loop">–</div><div class="gris" id="loop2"></div></div>
+    <div class="tarjeta"><div class="gris">Tráfico del juego</div><div class="dato" id="red">–</div><div class="gris" id="red2"></div></div>
+  </div>
+  <div class="dos">
+    <div class="tarjeta scroll"><h2>Jugadores</h2><table id="jug"></table></div>
+    <div class="tarjeta scroll"><h2>Por mapa</h2><table id="mapas"></table></div>
+  </div>
+  <div class="tarjeta scroll" style="margin-top:10px"><h2>Avisos y errores recientes del log</h2><table id="avisos"></table></div>
+  <div class="tarjeta" id="balance" style="margin-top:10px" hidden>
+    <h2>Balance de clases</h2>
+    <div class="filtros">
+      <label>Período <select id="bdias"><option value="7">7 días</option><option value="14">14 días</option><option value="30">30 días</option><option value="0">Todo</option></select></label>
+      <label>Peleas <select id="bmodo"><option value="arena">1 contra 1</option><option value="coliseo">Coliseo</option></select></label>
+      <label><input type="checkbox" id="bparejo"> Sólo con equipo parejo</label>
+      <span class="gris" id="btotal"></span>
+    </div>
+    <div class="scroll"><table id="bclases" class="num"></table></div>
+    <p class="gris">Qué porcentaje gana la clase de la fila contra la de la columna. Azul, gana más de lo que pierde; rojo, menos. Con menos de 5 peleas no se muestra.</p>
+    <div class="scroll"><table id="bcruce" class="cruce"></table></div>
+  </div>
+</main>
+<script>
+'use strict';
+const token = new URLSearchParams(location.search).get('token') || '';
+const $ = id => document.getElementById(id);
+const fila = (celdas, th) => { const tr = document.createElement('tr'); for (const c of celdas) { const td = document.createElement(th ? 'th' : 'td'); if (c && typeof c === 'object') { td.textContent = c.t; td.className = c.c || ''; } else td.textContent = c ?? ''; tr.append(td); } return tr; };
+const n1 = x => x == null ? '–' : (Math.round(x * 10) / 10).toLocaleString('es-AR');
+const bytes = b => b >= 1048576 ? n1(b / 1048576) + ' MB' : b >= 1024 ? n1(b / 1024) + ' KB' : Math.round(b) + ' B';
+function dur(s) { const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60); return d ? `${d} d ${h} h` : h ? `${h} h ${m} min` : `${m} min ${s % 60} s`; }
+async function actualizar() {
+  let e;
+  try {
+    const r = await fetch('/estado.json?token=' + encodeURIComponent(token), { cache: 'no-store', referrerPolicy: 'no-referrer' });
+    if (!r.ok) throw new Error(r.status === 401 ? 'token incorrecto' : 'error ' + r.status);
+    e = await r.json();
+  } catch (err) { $('cab').textContent = 'No se pudo leer el estado: ' + err.message; $('cab').className = 'mal'; return; }
+  $('cab').className = 'gris';
+  $('cab').textContent = `Versión ${e.version} · último despliegue: ${e.ultimo_despliegue || 'sin datos'} · actualizado ${new Date().toLocaleTimeString('es-AR')}`;
+  $('online').textContent = e.jugadores.length;
+  $('record').textContent = `récord ${e.record_usuarios} · ${e.npcs_vivos} NPCs`;
+  $('uptime').textContent = dur(e.uptime_seg);
+  $('inicio').textContent = 'desde ' + new Date(e.inicio_unix * 1000).toLocaleString('es-AR');
+  const p = e.proceso;
+  $('cpu').textContent = p.cpu_pct == null ? '–' : n1(p.cpu_pct) + ' %';
+  $('cpuprom').textContent = p.cpu_pct_promedio == null ? 'sólo en Linux' : `promedio ${n1(p.cpu_pct_promedio)} %`;
+  $('rss').textContent = p.rss_mb == null ? '–' : n1(p.rss_mb) + ' MB';
+  $('hilos').textContent = p.hilos == null ? '' : `${p.hilos} hilos`;
+  const l = e.loop_juego;
+  $('loop').textContent = `${n1(l.ms_promedio)} ms`;
+  $('loop').className = 'dato' + (l.ms_max > 40 ? ' mal' : '');
+  $('loop2').textContent = `máx ${n1(l.ms_max)} ms (histórico ${n1(l.ms_max_historico)}) · ${n1(l.ticks_juego_seg)} ticks/s · ocupado ${n1(l.ocupado_pct)} %`;
+  const red = e.red;
+  $('red').textContent = `${bytes(red.bytes_salida_seg)}/s`;
+  $('red2').textContent = `salida ${n1(red.envios_seg)} envíos/s · entrada ${bytes(red.bytes_entrada_seg)}/s en ${n1(red.lecturas_seg)} lecturas/s · ${red.conexiones} conexiones`;
+  $('jug').replaceChildren(fila(['Nombre', 'Nivel', 'Clase', 'Mapa', 'Posición'], true),
+    ...e.jugadores.map(j => fila([j.gm ? { t: j.nombre + ' (GM)' } : j.nombre, j.nivel, j.clase, j.mapa, `${j.x}, ${j.y}`])));
+  if (!e.jugadores.length) $('jug').append(fila(['Nadie conectado']));
+  const mapas = Object.entries(e.por_mapa).sort((a, b) => b[1] - a[1]);
+  $('mapas').replaceChildren(fila(['Mapa', 'Jugadores'], true), ...mapas.map(([m, n]) => fila([m, n])));
+  $('avisos').replaceChildren(fila(['Hora', 'Nivel', 'Mensaje'], true),
+    ...e.avisos.map(a => fila([a.hora, { t: a.nivel, c: a.nivel }, { t: a.mensaje + '  [' + a.origen + ']', c: 'mono' }])));
+  if (e.battle && !conBalance) { conBalance = true; $('balance').hidden = false; balance(); }
+  if (!e.avisos.length) $('avisos').append(fila(['', '', 'Sin avisos desde que arrancó.']));
+}
+const pct = ([g, n]) => n ? `${Math.round(g * 100 / n)} % de ${n}` : '–';
+function celda([g, n], a, b) {
+  const td = document.createElement('td');
+  if (n < 5) { td.textContent = '·'; td.className = 'gris'; } else {
+    const p = Math.round(g * 100 / n);
+    td.textContent = p;
+    if (p !== 50) td.style.background = `color-mix(in srgb, ${p > 50 ? '#2a78d6' : '#e34948'} ${Math.round(8 + Math.abs(p - 50))}%, var(--tarjeta))`;
+  }
+  td.title = `${a} contra ${b}: ganó ${g} de ${n}`;
+  return td;
+}
+async function balance() {
+  const parejo = $('bparejo').checked ? '&parejo=1' : '';
+  const r = await fetch(`/balance.json?dias=${$('bdias').value}${parejo}&token=` + encodeURIComponent(token), { cache: 'no-store', referrerPolicy: 'no-referrer' }).catch(() => null);
+  if (!r || !r.ok) { $('btotal').textContent = 'No se pudo leer el balance.'; return; }
+  const b = await r.json();
+  $('btotal').textContent = `${b.partidas} partidas · ${b.muertes} muertes en el Coliseo`;
+  $('bclases').replaceChildren(fila(['Clase', '1 contra 1', '2 contra 2', 'Equipos', 'Mató / murió', 'Daño por min', 'Cura por min'], true),
+    ...b.clases.map(c => fila([c.clase, pct(c.uno), pct(c.dos), pct(c.equipos), c.coliseo.join(' / '), c.dano_min, c.cura_min])));
+  const n = b.clases.map(c => c.clase);
+  $('bcruce').replaceChildren(fila(['', ...n.map(c => ({ t: c.slice(0, 5) }))], true),
+    ...b[$('bmodo').value].map((f, i) => { const tr = document.createElement('tr'); const th = document.createElement('th'); th.textContent = n[i]; tr.append(th, ...f.map((x, j) => celda(x, n[i], n[j]))); return tr; }));
+}
+let conBalance = false;
+for (const f of ['bdias', 'bmodo', 'bparejo']) $(f).onchange = balance;
+setInterval(() => conBalance && balance(), 60000);
+actualizar();
+setInterval(actualizar, 5000);
+</script>
+</body>
+</html>

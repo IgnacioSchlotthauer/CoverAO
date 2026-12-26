@@ -1,0 +1,137 @@
+# Qué música suena en cada mapa (cliente nuevo). Lo escribe server-rs/tools/musica/pistas.py;
+# se puede editar a mano. Las pistas son los .ogg de esta carpeta, sin la extensión.
+#   inicio = pista de la pantalla de inicio
+#   numero N = pista de los mapas con ese número de música (el del editor de mapas)
+#   mapa N = pista propia de un mapa (le gana al número)
+
+inicio = inicio
+
+numero 0 = dungeon
+numero 2 = campo
+numero 3 = dungeon
+numero 4 = llanura
+numero 5 = ullathorpe
+numero 6 = nueva_esperanza
+numero 7 = llanura
+numero 8 = banderbill
+numero 9 = mar
+numero 12 = inframundo
+numero 13 = profundo
+numero 14 = profundo
+numero 15 = profundo
+numero 16 = rinkel
+numero 62 = fuerte
+
+# arena
+mapa 118 = arena  # Mapa de La Gloria
+mapa 237 = arena  # Arena
+mapa 238 = arena  # Arena
+mapa 247 = arena  # Arena
+mapa 290 = arena  # Mapa Desconocido
+mapa 745 = arena  # Arena del Caos
+mapa 750 = arena  # Arena
+mapa 751 = arena  # Arena
+mapa 840 = arena  # Arena
+mapa 841 = arena  # Arena
+mapa 842 = arena  # Arena
+mapa 843 = arena  # Arena
+mapa 845 = arena  # Arena
+mapa 852 = arena  # Arena
+mapa 853 = arena  # Arena
+mapa 854 = arena  # Arena
+mapa 855 = arena  # Arena
+mapa 856 = arena  # Arena
+mapa 857 = arena  # Arena
+mapa 858 = arena  # Arena
+mapa 859 = arena  # Arena
+mapa 860 = arena  # Arena
+mapa 861 = arena  # Arena
+mapa 862 = arena  # Arena
+mapa 863 = arena  # Arena
+
+# arghal
+mapa 150 = arghal  # Puerto de Arghâl
+mapa 151 = arghal  # Arghâl Central
+mapa 156 = arghal  # Arghâl Oeste
+
+# banderbill
+mapa 58 = banderbill  # Barrios Bajos
+mapa 61 = banderbill  # Puerto de Banderbill
+mapa 65 = banderbill  # Terrenos de Banderbill
+
+# catacumbas
+mapa 28 = catacumbas  # Cementerio de Nix
+mapa 40 = catacumbas  # Catacumbas
+mapa 41 = catacumbas  # Catacumbas
+mapa 42 = catacumbas  # Catacumbas
+mapa 43 = catacumbas  # Catacumbas
+mapa 44 = catacumbas  # Catacumbas
+mapa 45 = catacumbas  # Catacumbas
+mapa 768 = catacumbas  # Cementerio Abandonado
+
+# desierto
+mapa 15 = desierto  # Desierto Rinkel
+mapa 16 = desierto  # Desierto Rinkel
+mapa 17 = desierto  # Desierto Rinkel
+mapa 21 = desierto  # Desierto Rinkel
+mapa 551 = desierto  # Desierto Rinkel
+
+# fuerte
+mapa 36 = fuerte  # Campamento Orco
+mapa 146 = fuerte  # Fuerte Veriil
+mapa 410 = fuerte  # Fuerte Valanyar
+mapa 474 = fuerte  # Fuerte Arandae
+mapa 475 = fuerte  # Fuerte Arandae
+mapa 493 = fuerte  # Fuerte Arandae
+mapa 494 = fuerte  # Fuerte Arandae
+mapa 747 = fuerte  # Fuerte Central
+mapa 748 = fuerte  # Fuerte Krip-Bhûrz
+mapa 770 = fuerte  # Avanzada Imperial
+mapa 793 = fuerte  # Ruinas Caóticas
+mapa 815 = fuerte  # Avanzada republicana
+mapa 851 = fuerte  # Zona de Inicio
+
+# illiandor
+mapa 179 = illiandor  # Puerto de Illiandor
+mapa 194 = illiandor  # Illiandor
+
+# inframundo
+mapa 239 = inframundo  # Infierno
+
+# lindos
+mapa 62 = lindos  # Lindos
+mapa 63 = lindos  # Abadía de Lindos
+mapa 64 = lindos  # Lindos
+
+# nieve
+mapa 219 = nieve  # Alrededores de Tiama
+mapa 220 = nieve  # Alrededores de Tiama
+mapa 221 = nieve  # Alrededores de Tiama
+mapa 222 = nieve  # Tundra Tiama
+mapa 223 = nieve  # Alrededores de Tiama
+mapa 224 = nieve  # Tundra Tiama
+mapa 225 = nieve  # Tundra Tiama
+mapa 226 = nieve  # Bosque Helado
+mapa 227 = nieve  # Tundra Tiama
+mapa 228 = nieve  # Alrededores de Tiama
+mapa 229 = nieve  # Ruinas Heladas
+
+# nix
+mapa 34 = nix  # Nix
+
+# orac
+mapa 180 = orac  # Orac
+mapa 181 = orac  # Puerto de Orac
+mapa 258 = orac  # Fuerte Orac
+
+# profundo
+mapa 838 = profundo  # Fortaleza Kerthon
+
+# suramei
+mapa 183 = suramei  # Puerto de Suramei
+mapa 184 = suramei  # Suramei
+mapa 185 = suramei  # Suramei
+mapa 449 = suramei  # 2do Piso Suramei
+
+# tiama
+mapa 218 = tiama  # Tiama

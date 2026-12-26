@@ -1,0 +1,275 @@
+' Misiones de CoverAO (MIGRATION_LOG D-190..D-193). Lo lee el servidor Rust ([compat] quests);
+' el VB6 no lo usa. Guía para crear misiones: server-rs/deploy/QUESTS.md.
+'
+' [INIT] NumQuests = cuántas misiones carga el juego (QUEST1 .. QUESTn).
+'
+' Cada [QUESTn]:
+'   Nombre=     título que ve el jugador (obligatorio)
+'   Desc=       lo que cuenta el NPC al ofrecerla
+'   NPC=        número de NPC (NPCs.dat) que la da. Los presentadores (NpcType=13) abren la
+'               ventana de misiones con doble clic: 150 Aleroy, 151 Markman, 152 Namatuflê,
+'               153 Johnson, 170 Malvor (Cueva de ladrones, mapa 257)
+'   Mapa=       opcional: sólo la da en esos mapas (1 o 1-20). Sirve cuando el mismo NPC está
+'               en varias ciudades. Vacío = en todos
+'   NivelMin=   nivel mínimo (vacío o 0 = sin mínimo)
+'   NivelMax=   nivel máximo (vacío o 0 = sin máximo). Los newbies son hasta nivel 12
+'   Faccion=    0 cualquiera, 1 Imperio (ciudadanos y Armada Real), 2 República
+'               (republicanos y Milicia), 3 Caos (renegados y Legión Oscura)
+'   Requiere=   número de otra misión que hay que haber cobrado antes (0 = ninguna)
+'   Repetible=  1 = se puede volver a hacer después de cobrarla
+'   Matar1..5=  NPC-cantidad: criaturas a matar (cuenta el que da el último golpe)
+'   Traer1..5=  objeto-cantidad: se cuentan en el inventario al cobrar y se los queda el NPC
+'   Hablar=     número de NPC con el que hay que hablar (doble clic sobre él)
+'   Entregar=   NPC con el que se cobra (vacío = el mismo que la da)
+'   Oro=, Exp=  recompensa en oro y experiencia
+'   Obj1..3=    objeto-cantidad de recompensa
+'   Fin=        lo que dice el NPC al pagar
+'
+' Un jugador puede tener 5 misiones aceptadas a la vez.
+
+[INIT]
+NumQuests=20
+
+' ---------------------------- Ullathorpe: Markman (151) ----------------------------
+
+[QUEST1]
+Nombre=Murciélagos en los caminos
+Desc=Las bandadas de murciélagos no dejan dormir a nadie en Ullathorpe y atacan a los viajeros de los caminos. Matá 15 y te pago bien.
+NPC=151
+Mapa=1
+NivelMax=12
+Matar1=500-15
+Oro=1000
+Exp=3000
+Obj1=38-10
+Fin=¡Por fin una noche tranquila! Tomá, te lo ganaste.
+
+[QUEST2]
+Nombre=La manada de lobos
+Desc=Una manada de lobos baja de los bosques al norte y al este de la ciudad. Los granjeros ya perdieron media docena de gallinas. Cazá 10 lobos.
+NPC=151
+Mapa=1
+NivelMin=4
+Matar1=501-10
+Oro=3000
+Exp=10000
+Fin=Los granjeros te lo van a agradecer. Acá tenés tu paga.
+
+[QUEST3]
+Nombre=Leña para el invierno
+Desc=Se viene el frío y la posada no tiene leña. Traeme 30 leños: con un hacha cualquier árbol sirve.
+NPC=151
+Mapa=1
+Traer1=58-30
+Oro=1500
+Exp=3000
+Fin=Con esto tenemos para todo el invierno. ¡Gracias!
+
+[QUEST7]
+Nombre=El Señor de las Sombras
+Desc=En lo más profundo del dungeon newbie se esconde el Señor de las Sombras. Sólo un aventurero que ya limpió el dungeon puede enfrentarlo: acabá con él.
+NPC=151
+Mapa=1
+NivelMin=8
+NivelMax=12
+Requiere=6
+Matar1=534-1
+Oro=6000
+Exp=40000
+Obj1=365-1
+Fin=¡Increíble! Esta daga era de un viejo amigo; ahora es tuya.
+
+' ------------------------------- Nix: Aleroy (150) --------------------------------
+
+[QUEST4]
+Nombre=Serpientes al sur de Nix
+Desc=Las serpientes de los campos al sur de Nix muerden a los campesinos. Matá 15 y traé tranquilidad a la ciudad.
+NPC=150
+Mapa=34
+NivelMax=12
+Matar1=504-15
+Oro=1000
+Exp=3500
+Obj1=37-10
+Fin=Buen trabajo. El Imperio no olvida a quienes lo sirven.
+
+[QUEST5]
+Nombre=Carta para Ullathorpe
+Desc=Necesito que lleves esta carta a Markman, el gobernador de Ullathorpe. Él mismo te va a pagar.
+NPC=150
+Mapa=34
+Hablar=151
+Entregar=151
+Oro=2000
+Exp=4000
+Fin=¡Una carta de Aleroy! Gracias por el viaje, tomá esto.
+
+[QUEST6]
+Nombre=Limpieza del dungeon newbie
+Desc=El dungeon newbie (la entrada está en la ciudad) se llenó de escorpiones y gallinas salvajes. Matá 10 escorpiones y 5 gallinas salvajes.
+NPC=150
+Mapa=34
+NivelMax=12
+Matar1=529-10
+Matar2=594-5
+Oro=3000
+Exp=15000
+Obj1=38-15
+Fin=Ya estás listo para cosas más grandes. Markman, en Ullathorpe, busca a alguien valiente.
+
+' ----------------------------- Rinkel: Markman y Namatuflê ---------------------------
+
+[QUEST8]
+Nombre=Escorpiones del desierto
+Desc=El desierto al norte de Rinkel está plagado de escorpiones. Cada 30 que mates te pago: volvé cuando quieras.
+NPC=151
+Mapa=20
+NivelMin=5
+Repetible=1
+Matar1=529-30
+Oro=1500
+Exp=6000
+Fin=Treinta menos. Volvé cuando quieras, siempre hay más.
+
+[QUEST9]
+Nombre=Arañas gigantes
+Desc=Las arañas gigantes del desierto de Rinkel se llevaron a dos de mis guardias. Matá 5 y vengalos.
+NPC=152
+Mapa=20
+NivelMin=20
+Matar1=510-5
+Oro=40000
+Exp=500000
+Fin=Mis guardias pueden descansar en paz. Acá tenés tu recompensa.
+
+' --------------------------------- Orac: Aleroy -----------------------------------
+
+[QUEST10]
+Nombre=Pieles para la tundra
+Desc=En Orac el invierno no perdona. Traeme 5 pieles de lobo (los lobos las sueltan a veces) y te pago más de lo que te da cualquier comerciante.
+NPC=150
+Mapa=181
+NivelMin=8
+Traer1=414-5
+Oro=8000
+Exp=40000
+Fin=Con esto abrigamos a los chicos de la ciudad. ¡Gracias!
+
+' ------------------------------ Avanzadas: Johnson (153) ---------------------------
+
+[QUEST11]
+Nombre=Avanzada Imperial: los Dark XoGo
+Desc=Los Dark XoGo rodean la Avanzada Imperial. El Imperio necesita a sus mejores guerreros: matá 5.
+NPC=153
+Mapa=770
+NivelMin=35
+Faccion=1
+Matar1=559-5
+Oro=600000
+Exp=4000000
+Fin=En nombre del Imperio, gracias. Tu valor será recordado.
+
+[QUEST12]
+Nombre=Avanzada Republicana: los Dark XoGo
+Desc=Los Dark XoGo rodean la Avanzada Republicana. La República necesita a sus mejores guerreros: matá 5.
+NPC=153
+Mapa=815
+NivelMin=35
+Faccion=2
+Matar1=559-5
+Oro=600000
+Exp=4000000
+Fin=¡Viva la República! Tu valor será recordado.
+
+' ------------- Cueva de ladrones (mapa 257, Sendero del Norte): Malvor (170) -------------
+
+[QUEST13]
+Nombre=Competencia desleal
+Desc=Los bandidos del Sendero del Norte asaltan a los viajeros sin pedirle permiso al gremio y nos espantan a los clientes. Bajá 10 y que se corra la voz de quién manda en estos caminos.
+NPC=170
+Mapa=257
+NivelMin=10
+Matar1=530-10
+Oro=10000
+Exp=60000
+Obj1=38-20
+Fin=Ja, ahora van a pensarlo dos veces. Tomá tu parte del botín, sabandija.
+
+[QUEST14]
+Nombre=Asesinos a sueldo
+Desc=Alguien les paga a los asesinos del sendero para que nos sigan los pasos. No me importa quién: acabá con 8 de ellos antes de que encuentren esta cueva.
+NPC=170
+Mapa=257
+NivelMin=15
+Requiere=13
+Matar1=531-8
+Oro=40000
+Exp=200000
+Obj1=166-5
+Fin=Limpio y sin testigos, como me gusta. El gremio no olvida a sus amigos.
+
+[QUEST15]
+Nombre=Un recado para el puerto
+Desc=Tenemos mercadería que no puede pasar por las puertas de ninguna ciudad. Andá al Puerto de Rinkel, hablá con el pirata que vende los pasajes y decile que Malvor manda saludos. Después volvé y contame qué te dijo.
+NPC=170
+Mapa=257
+NivelMin=12
+Requiere=13
+Hablar=116
+Oro=10000
+Exp=60000
+Fin=¿Dijo que sí? Perfecto: el próximo cargamento sale por el mar. Esto es por tu silencio.
+
+' ---------------------------- D-440: armas cazadoras, Aleroy (150) ----------------------------
+' Se cambian trofeos (Escama de Dragón 1903, Cuerno de Demonio 1904, Hueso Maldito 1905,
+' Fragmento de Titán 1906) que dejan las criaturas de cada familia (Familia= en NPCs.dat).
+
+[QUEST16]
+Nombre=La espada de los cazadores de dragones
+Desc=Los viejos cazadores de dragones forjaban una espada que muerde la escama como si fuera manteca, pero a cualquier otra cosa le pega flojo. Traeme 6 Escamas de Dragón (se las sacás a los dracos y a los dragones) y te doy una.
+NPC=150
+NivelMin=35
+Repetible=1
+Traer1=1903-6
+Obj1=402-1
+Fin=Cuidala: contra un dragón vale por tres espadas. Contra lo demás, mejor llevá otra.
+
+[QUEST17]
+Nombre=El arco de los cazadores de demonios
+Desc=Un arco tallado para atravesar la piel de los demonios. Traeme 8 Cuernos de Demonio y es tuyo. Sólo un Cazador sabe tensarlo.
+NPC=150
+NivelMin=45
+Repetible=1
+Traer1=1904-8
+Obj1=666-1
+Fin=Que tus flechas no fallen: contra un demonio pegan dos veces y media.
+
+[QUEST18]
+Nombre=La daga del exorcista
+Desc=Los zombis, esqueletos, momias y apariciones dejan huesos que todavía tiemblan. Traeme 20 Huesos Malditos y te doy una daga de plata bendecida que los hace polvo.
+NPC=150
+NivelMin=30
+Repetible=1
+Traer1=1905-20
+Obj1=1902-1
+Fin=Contra los muertos que caminan no hay nada mejor. Contra los vivos, es una daga más.
+
+[QUEST19]
+Nombre=El báculo del exorcista
+Desc=Con 25 Huesos Malditos puedo bendecir un báculo de fresno: los hechizos que salgan de él les hacen la mitad más de daño a los no muertos.
+NPC=150
+NivelMin=35
+Repetible=1
+Traer1=1905-25
+Obj1=1900-1
+Fin=Que la luz te acompañe en las criptas.
+
+[QUEST20]
+Nombre=El hacha rompegigantes
+Desc=Los ogros, cíclopes, yetis y gólems tienen el cuero de piedra. Traeme 10 Fragmentos de Titán y te doy un hacha que los parte al medio.
+NPC=150
+NivelMin=38
+Repetible=1
+Traer1=1906-10
+Obj1=1901-1
+Fin=Contra un gigante pega dos veces y media. Contra lo demás, preferí tu hacha de siempre.

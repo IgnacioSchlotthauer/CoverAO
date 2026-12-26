@@ -1,0 +1,5 @@
+# Contexto = raíz del repo (docker build -f server-rs/Dockerfile .). BuildKit usa este archivo
+# en lugar de un .dockerignore en la raíz, así no se agrega nada fuera de server-rs/.
+.git
+Cliente
+server-rs/target

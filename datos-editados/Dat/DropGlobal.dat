@@ -1,0 +1,19 @@
+'D-528, D-529: lo que puede soltar cualquier criatura, con una chance muy baja. No existe en el VB6.
+'UnaCada: una de cada tantas criaturas suelta uno de los objetos de la lista (todos con la misma chance).
+'Se pueden agregar [DROP3], [DROP4], etc.
+[INIT]
+'Las criaturas de menos nivel que éste no sueltan nada.
+NivelMinimo=10
+'Ni las que tienen más de estos niveles menos que quien las mata, para que no convenga matar bichos fáciles.
+DiferenciaMaxima=15
+
+'Gemas para fundar un clan: Lunar, Naranja, Dorada y Gris. Un personaje mata unas 31.000 criaturas hasta el
+'nivel 50: con 1.900.000 le toca una a uno de cada 60 personajes que llegan. Las demás salen de los jefes.
+[DROP1]
+UnaCada=1900000
+Objetos=406,408,410,409
+
+'Pendiente del Sacrificio.
+[DROP2]
+UnaCada=10000
+Objetos=1081

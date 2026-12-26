@@ -1,0 +1,16 @@
+[package]
+name = "ao-recursos"
+description = "Lectores de los recursos del cliente de CoverAO (mapas .csm, índices .ind, .dat, partículas, imágenes)"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+vb6compat.workspace = true
+encoding_rs.workspace = true
+serde.workspace = true
+image = { version = "0.24", default-features = false, features = ["bmp", "jpeg", "png"] }
+
+[dev-dependencies]
+ao-data.workspace = true

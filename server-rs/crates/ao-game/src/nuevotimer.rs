@@ -1,0 +1,309 @@
+//! modNuevoTimer.bas: intervalos por acción del usuario, medidos con `GetTickCount`.
+
+use crate::send::{font, SendTarget};
+use crate::world::World;
+use ao_protocol::ServerPacket;
+
+/// D-280: intervalo de combo golpe→hechizo y hechizo→golpe de CoverAO V0.9 (`Server.ini`
+/// `IntervaloMagiaGolpe=400`, `IntervaloGolpeMagia=400`). Se usa cuando el `Server.ini` trae 0.
+pub const INTERVALO_COMBO_V09: i32 = 400;
+
+fn intervalo_combo(v: i32) -> i32 {
+    if v > 0 {
+        v
+    } else {
+        INTERVALO_COMBO_V09
+    }
+}
+
+/// Lo que puede adelantarse una poción por la demora variable de la red (D-457).
+const TOLERANCIA_POCION: i32 = 60;
+
+/// Intervalo `base` para una clase con velocidad `vel` (D-457): `base / vel`; sin la clave (0)
+/// queda igual. Se limita a la mitad y al doble por si el dato está mal.
+fn con_velocidad(base: i32, vel: f64) -> i32 {
+    if vel <= 0.0 || base <= 0 {
+        return base;
+    }
+    (base as f64 / vel.clamp(0.5, 2.0)).round() as i32
+}
+
+impl World {
+    fn velocidades(&self, ui: i16) -> (f64, f64, f64) {
+        let clase = self.users[ui as usize].clase;
+        if clase <= 0 || clase as usize > self.data.balance.mod_clase.len() {
+            return (0.0, 0.0, 0.0);
+        }
+        let m = self.data.balance.mod_clase(clase as u8);
+        (m.vel_golpe, m.vel_hechizo, m.vel_flechas)
+    }
+
+    /// `IntervaloUserPuedeAtacar` para la clase de `ui` (D-457).
+    pub fn ms_golpe(&self, ui: i16) -> i32 {
+        con_velocidad(self.data.server_ini.intervalos.intervalo_user_puede_atacar, self.velocidades(ui).0)
+    }
+
+    /// `IntervaloLanzaHechizo` para la clase de `ui` (D-457).
+    pub fn ms_hechizo(&self, ui: i16) -> i32 {
+        con_velocidad(self.data.server_ini.intervalos.intervalo_user_puede_castear, self.velocidades(ui).1)
+    }
+
+    /// `IntervaloFlechasCazadores` para la clase de `ui` (D-457).
+    pub fn ms_flechas(&self, ui: i16) -> i32 {
+        con_velocidad(self.data.server_ini.intervalos.intervalo_flechas_cazadores, self.velocidades(ui).2)
+    }
+
+    /// D-457: le dice al cliente nuevo cada cuánto puede pegar, lanzar, tirar flechas y tomar
+    /// pociones (al entrar y si cambia de clase).
+    pub fn enviar_intervalos(&mut self, ui: i16) {
+        let iv = &self.data.server_ini.intervalos;
+        let combo = if self.opts.combo_estricto {
+            intervalo_combo(iv.intervalo_golpe_magia).max(intervalo_combo(iv.intervalo_magia_golpe))
+        } else {
+            0
+        };
+        let pociones = iv.intervalo_pociones;
+        let ms = |v: i32| v.clamp(0, i16::MAX as i32) as i16;
+        let p = ao_protocol::PaqueteExtra::Intervalos {
+            golpe: ms(self.ms_golpe(ui)),
+            hechizo: ms(self.ms_hechizo(ui)),
+            flechas: ms(self.ms_flechas(ui)),
+            combo: ms(combo),
+            pociones: ms(pociones),
+        };
+        let u = &self.users[ui as usize];
+        if u.cliente_nuevo && u.cliente_nuevo_version >= p.version_minima() {
+            self.write_raw(ui, &p.bytes());
+        }
+    }
+
+    /// D-280 (`combo_estricto`): ¿puede pegar? Hacen falta las dos cosas: el intervalo de golpe
+    /// desde el último golpe y el de combo (`IntervaloMagiaGolpe`) desde el último hechizo. El
+    /// VB6 (y V0.9) dejan pegar con sólo el combo (`IntervaloPermiteMagiaGolpe` pisa el
+    /// intervalo de golpe), así que alternando golpe y hechizo ninguno de los dos esperaba su
+    /// propio intervalo; con `IntervaloMagiaGolpe=0` (el `Server.ini` de CoverAO) era sin
+    /// espera alguna.
+    pub fn intervalo_permite_golpe_combo(&mut self, ui: i16) -> bool {
+        let t = self.tactual();
+        let iv = &self.data.server_ini.intervalos;
+        let (atacar, combo) = (self.ms_golpe(ui), intervalo_combo(iv.intervalo_magia_golpe));
+        let c = &mut self.users[ui as usize].counters;
+        if t.wrapping_sub(c.timer_puede_atacar) >= atacar
+            && t.wrapping_sub(c.timer_lanzar_spell) >= combo
+        {
+            c.timer_puede_atacar = t;
+            c.timer_golpe_usar = t;
+            c.timer_magia_golpe = t;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// D-280 (`combo_estricto`): ¿puede lanzar un hechizo? El intervalo de hechizos desde el
+    /// último hechizo y el de combo (`IntervaloGolpeMagia`) desde el último golpe.
+    pub fn intervalo_permite_hechizo_combo(&mut self, ui: i16) -> bool {
+        let t = self.tactual();
+        let iv = &self.data.server_ini.intervalos;
+        let (castear, combo) = (self.ms_hechizo(ui), intervalo_combo(iv.intervalo_golpe_magia));
+        let c = &mut self.users[ui as usize].counters;
+        if t.wrapping_sub(c.timer_lanzar_spell) >= castear
+            && t.wrapping_sub(c.timer_puede_atacar) >= combo
+        {
+            c.timer_lanzar_spell = t;
+            c.timer_golpe_magia = t;
+            true
+        } else {
+            false
+        }
+    }
+
+    /// `IntervaloPermiteLanzarSpell` (modNuevoTimer.bas:39).
+    pub fn intervalo_permite_lanzar_spell(&mut self, ui: i16, actualizar: bool) -> bool {
+        let t = self.tactual();
+        let iv = self.ms_hechizo(ui);
+        let c = &mut self.users[ui as usize].counters;
+        if t.wrapping_sub(c.timer_lanzar_spell) >= iv {
+            if actualizar {
+                c.timer_lanzar_spell = t;
+            }
+            true
+        } else {
+            false
+        }
+    }
+
+    /// `IntervaloPermiteAtacar` (modNuevoTimer.bas:55).
+    pub fn intervalo_permite_atacar(&mut self, ui: i16, actualizar: bool) -> bool {
+        let t = self.tactual();
+        let iv = self.ms_golpe(ui);
+        let c = &mut self.users[ui as usize].counters;
+        if t.wrapping_sub(c.timer_puede_atacar) >= iv {
+            if actualizar {
+                c.timer_puede_atacar = t;
+                c.timer_golpe_usar = t;
+            }
+            true
+        } else {
+            false
+        }
+    }
+
+    /// `IntervaloPermiteGolpeUsar` (modNuevoTimer.bas:71).
+    pub fn intervalo_permite_golpe_usar(&mut self, ui: i16, actualizar: bool) -> bool {
+        let t = self.tactual();
+        let iv = self.data.server_ini.intervalos.intervalo_golpe_usar;
+        let c = &mut self.users[ui as usize].counters;
+        if t.wrapping_sub(c.timer_golpe_usar) >= iv {
+            if actualizar {
+                c.timer_golpe_usar = t;
+            }
+            true
+        } else {
+            false
+        }
+    }
+
+    /// `IntervaloPermiteMagiaGolpe` (modNuevoTimer.bas:92).
+    pub fn intervalo_permite_magia_golpe(&mut self, ui: i16, actualizar: bool) -> bool {
+        let iv = self.data.server_ini.intervalos.intervalo_magia_golpe;
+        {
+            let c = &self.users[ui as usize].counters;
+            if c.timer_magia_golpe > c.timer_lanzar_spell {
+                return false;
+            }
+        }
+        let t = self.tactual();
+        let c = &mut self.users[ui as usize].counters;
+        if t.wrapping_sub(c.timer_lanzar_spell) >= iv {
+            if actualizar {
+                c.timer_magia_golpe = t;
+                c.timer_puede_atacar = t;
+                c.timer_golpe_usar = t;
+            }
+            true
+        } else {
+            false
+        }
+    }
+
+    /// `IntervaloPermiteGolpeMagia` (modNuevoTimer.bas:113).
+    pub fn intervalo_permite_golpe_magia(&mut self, ui: i16, actualizar: bool) -> bool {
+        let iv = self.data.server_ini.intervalos.intervalo_golpe_magia;
+        {
+            let c = &self.users[ui as usize].counters;
+            if c.timer_golpe_magia > c.timer_puede_atacar {
+                return false;
+            }
+        }
+        let t = self.tactual();
+        let c = &mut self.users[ui as usize].counters;
+        if t.wrapping_sub(c.timer_puede_atacar) >= iv {
+            if actualizar {
+                c.timer_golpe_magia = t;
+                c.timer_lanzar_spell = t;
+            }
+            true
+        } else {
+            false
+        }
+    }
+
+    /// `IntervaloPermiteTrabajar` (modNuevoTimer.bas:148).
+    pub fn intervalo_permite_trabajar(&mut self, ui: i16, actualizar: bool) -> bool {
+        let t = self.tactual();
+        let iv = self
+            .data
+            .server_ini
+            .intervalos
+            .intervalo_user_puede_trabajar;
+        let c = &mut self.users[ui as usize].counters;
+        if t.wrapping_sub(c.timer_puede_trabajar) >= iv {
+            if actualizar {
+                c.timer_puede_trabajar = t;
+            }
+            true
+        } else {
+            false
+        }
+    }
+
+    /// `IntervaloPermiteUsar` (modNuevoTimer.bas:162). Al 20.º intento fallido seguido
+    /// cierra la conexión (y el handler que lo llamó sigue sobre el slot ya reseteado, como en
+    /// el VB6).
+    pub fn intervalo_permite_usar(&mut self, ui: i16, actualizar: bool) -> bool {
+        let t = self.tactual();
+        let iv = self.data.server_ini.intervalos.intervalo_user_puede_usar;
+        let c = &mut self.users[ui as usize].counters;
+        if t.wrapping_sub(c.timer_usar) >= iv {
+            if actualizar {
+                c.timer_usar = t;
+                c.failed_usage_attempts = 0;
+            }
+            true
+        } else {
+            c.failed_usage_attempts = c.failed_usage_attempts.saturating_add(1);
+            // D-341: el cliente nuevo no se echa (auto-usar de pociones, lag que junta usos):
+            // el uso adelantado sólo se ignora.
+            let perdonar = self.opts.usar_sin_expulsar && self.users[ui as usize].cliente_nuevo;
+            let c = &mut self.users[ui as usize].counters;
+            if c.failed_usage_attempts == 20 && !perdonar {
+                let name = self.users[ui as usize].name.clone();
+                self.send_data(
+                    SendTarget::ToAdmins,
+                    0,
+                    &ServerPacket::ConsoleMsg {
+                        chat: format!(
+                            "{name} kicked by the server por posible modificación de intervalos."
+                        ),
+                        console: 1,
+                        font_index: font::FIGHT,
+                    },
+                );
+                self.close_socket(ui, true);
+            }
+            false
+        }
+    }
+
+    /// D-361: `IntervaloPociones` de `Server.ini` (una poción cada 250 ms, D-457). La
+    /// poción adelantada se ignora sin aviso y sin contar para la expulsión de
+    /// `intervalo_permite_usar` (el cliente VB6 deja usar cada 125 ms con doble clic).
+    pub fn intervalo_permite_pocion(&mut self, ui: i16) -> bool {
+        let iv = self.data.server_ini.intervalos.intervalo_pociones;
+        if iv <= 0 {
+            return true;
+        }
+        let t = self.tactual();
+        let nuevo = self.users[ui as usize].cliente_nuevo;
+        let c = &mut self.users[ui as usize].counters;
+        let pasaron = t.wrapping_sub(c.timer_pocion);
+        if c.timer_pocion != 0 && pasaron < iv {
+            // D-457: el cliente nuevo ya las manda espaciadas; si la red junta dos, la que llega
+            // un poco antes se acepta pero la cuenta sigue desde cuando le tocaba (el ritmo
+            // nunca pasa de una cada `iv`).
+            if !nuevo || pasaron < iv - TOLERANCIA_POCION.min(iv / 3) {
+                return false;
+            }
+            c.timer_pocion = c.timer_pocion.wrapping_add(iv);
+            return true;
+        }
+        c.timer_pocion = t;
+        true
+    }
+
+    /// `IntervaloPermiteUsarArcos` (modNuevoTimer.bas:187).
+    pub fn intervalo_permite_usar_arcos(&mut self, ui: i16, actualizar: bool) -> bool {
+        let t = self.tactual();
+        let iv = self.ms_flechas(ui);
+        let c = &mut self.users[ui as usize].counters;
+        if t.wrapping_sub(c.timer_puede_usar_arco) >= iv {
+            if actualizar {
+                c.timer_puede_usar_arco = t;
+            }
+            true
+        } else {
+            false
+        }
+    }
+}

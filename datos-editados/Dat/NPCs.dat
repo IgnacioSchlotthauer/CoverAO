@@ -1,0 +1,12162 @@
+'ImperiumAO DAT: npcs.dat
+'NPCs no hostiles del juego.
+'Reorganización Masiva de HiJacker.
+
+'++++++++++++++> Aclaraciones <++++++++++++++
+'Tipo de NPC
+'NpcType:
+'  0 NPCs Comunes
+'  1 Resucitadores
+'  2 Guardias
+'  3 Entrenadores
+'  4 Banqueros
+'  5 Facciones
+'  6 (nada)
+'  7 Transportadores
+'  8 Carceleros
+'  9 (nada)
+' 10 Paga recompensas
+' 11 Veterinarias
+' 12 Apuestas
+' 13 Presentadores de Quest
+' 14 Objetivos de Quest
+' 15 Centinelas
+' 16 Subastadores
+
+[INIT]
+NumNPCs=643
+
+
+'**************************** NPCS COMUNES VENDEDORES ****************************
+'--------------> Ventas generales <--------------
+[NPC80]
+Name=Vendedor General
+Desc=¡Intercambio cualquier tipo de exóticas mercaderías, aventurero!
+Head=9
+Body=128
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=1000
+NROITEMS=27
+'Martillo de Herrero
+Obj1=389-100
+'Botella Vacía
+Obj2=534-100
+'Piel de Lobo
+Obj3=414-10000
+'Piel de Oso Pardo
+Obj4=415-10000
+'Piel de Lobo Invernal
+Obj5=1145-10000
+'Runa De teletrasportacion
+Obj6=606-100
+'Costurero
+Obj7=886-100
+'Vestimentas de Hombre
+Obj8=31-100
+'Vestimentas de Bajo
+Obj9=486-100
+'Vestimentas de Mujer
+Obj10=1274-100
+'Vestimentas de Baja
+Obj11=527-100
+'Escudo de Hierro
+Obj12=128-100
+'Escudo de Hierro +1
+Obj13=996-100
+'Escudo de Hierro +2
+Obj14=1000-100
+'Escudo Imperial
+Obj15=133-100
+'Escudo Imperial +1
+Obj16=995-100
+'Escudo Real
+Obj17=657-100
+'Escudo De Plata +2
+Obj18=999-100
+'Pantalones Arabicos
+Obj19=182-100
+'Pantalones Arabicos Rojos
+Obj20=302-100
+'Armadura de Cuero Tachonado
+Obj21=1603-100
+'Báculo Óseo
+Obj22=1251-100
+'Báculo Arcano
+Obj23=400-100
+'Daga
+Obj24=15-100
+'Shuriken
+Obj25=720-100
+Obj26=2025-10000
+Obj27=2026-10000
+LocaleID=68
+
+[NPC147]
+Name=Vendedor de Caballos
+Desc=¡Aquí podrás encontrar las mejores monturas que te ayudarán a explorar estas hermosas tierras!
+Head=301
+Body=133
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=44
+NROITEMS=10
+'Montura (Altos)
+Obj1=1342-100
+'Montura (Bajos)
+Obj2=1343-100
+'Huargo (Orcos)
+Obj3=1344-100
+'Montura Reforzada (Altos - Mágicos)
+Obj4=1345-100
+'Montura Reforzada (Altos - Guerreros)
+Obj5=1346-100
+'Montura Reforzada (Bajos - Mágicos)
+Obj6=1347-100
+'Montura Reforzada (Bajos - Guerreros)
+Obj7=1348-100
+'Huargo Reforzado (Orcos)
+Obj8=1349-100
+'Montura de Nigromante
+Obj9=1350-100
+'Montura de Nigromante (Bajos)
+Obj10=1359-100
+LocaleID=133
+
+'--------------> Carpintería <--------------
+
+[NPC44]
+Name=Carpintero
+Desc=¡Hola muchacho! Bienvenido a mi humilde carpintería.
+Head=2
+Body=1
+Heading=3
+Movement=1
+Comercia=1
+NROITEMS=50
+'Jabalina
+Obj1=741-100
+'Báculo Óseo
+Obj2=1251-100
+'Báculo Arcano
+Obj3=400-100
+'Báculo de Aquâlin
+Obj4=1248-100
+'Báculo de Larzüll
+Obj5=1252-100
+'Báculo de Roble (DM +2)
+Obj6=1609-100
+'Báculo Rúnico (DM +3)
+Obj7=1610-100
+'Báculo de Cristal (DM +5)
+Obj8=1611-100
+'Báculo de Ónix (DM +1)
+Obj9=1678-100
+'Báculo de Ámbar (DM +3)
+Obj10=1679-100
+'Báculo de Ébano (DM +4)
+Obj11=1680-100
+'Arco Simple
+Obj12=989-100
+'Arco Simple Reforzado
+Obj13=1001-100
+'Arco Compuesto
+Obj14=479-100
+'Ballesta
+Obj15=749-100
+'Arco de Tejo
+Obj16=1681-100
+'Arco Reforzado
+Obj17=709-100
+'Arco Recurvo
+Obj18=1682-100
+'Arco de Cazador
+Obj19=478-100
+'Ballesta Pesada
+Obj20=1683-100
+'Arco Élfico
+Obj21=899-100
+'Arco de Batalla
+Obj22=1684-100
+'Arco Largo
+Obj23=1612-100
+'Arco Largo de Fresno Negro
+Obj24=1685-100
+'Arco de Guerra
+Obj25=1613-100
+'Flecha
+Obj26=480-500
+'Flecha +1
+Obj27=551-100
+'Flecha Afilada
+Obj28=1686-100
+'Flecha +2
+Obj29=552-100
+'Flecha de Acero
+Obj30=1687-100
+'Flecha +3
+Obj31=553-100
+'Flecha de Punta Dentada
+Obj32=1688-100
+'Flecha Explosiva
+Obj33=1082-100
+'Escudo de Madera
+Obj34=997-100
+'Escudo de Tortuga
+Obj35=404-100
+'Broquel de Roble
+Obj36=1909-100
+'Broquel de Fresno
+Obj37=1910-100
+'Rodela de Mimbre Trenzado
+Obj38=1911-100
+'Broquel Tachonado
+Obj39=1912-100
+'Broquel de Corteza Élfica
+Obj40=1913-100
+'Rodela del Trovador
+Obj41=1914-100
+'Broquel de Ébano
+Obj42=1915-100
+'Égida del Bosque
+Obj43=1916-100
+'Serrucho
+Obj44=198-100
+'Hacha de Leñador
+Obj45=127-100
+'Cuchara de Madera
+Obj46=163-100
+'Silla
+Obj47=162-100
+'Silla Enfrentada
+Obj48=168-100
+'Cama Simple
+Obj49=155-100
+'Cama Simple (de frente)
+Obj50=156-100
+LocaleID=39
+
+'--------------> Minería <--------------
+[NPC48]
+Name=Minero
+Desc=Poseo los mejores metales y herramientas de todas estas tierras.
+Head=2
+Body=100
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=23
+NROITEMS=2
+'Piquete de Minero
+Obj1=187-100
+'Carro de Minería
+Obj2=880-100
+LocaleID=43
+
+'--------------> Alquimia <--------------
+[NPC14]
+Name=Alquimista
+Desc=Todo aventurero necesita una buena dotación de pociones para un largo viaje. Aquí podrás encontrar las mejores.
+Head=0
+Body=34
+Heading=3
+Movement=1
+Comercia=1
+NROITEMS=8
+TipoItems=11
+'Poción Roja
+Obj1=38-10000
+'Poción Azul
+Obj2=37-10000
+'Poción Amarilla
+Obj3=36-10000
+'Poción Verde
+Obj4=39-10000
+'Poción Violeta
+Obj5=166-10000
+'Tijeras
+Obj6=885-10000
+'Olla
+Obj7=887-10000
+Obj8=893-10000
+LocaleID=14
+
+'--------------> Bebidas <--------------
+[NPC15]
+Name=Tabernero
+Desc=¡Bienvenido a mi taberna, viajero!
+Head=17
+Body=388
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=13
+NROITEMS=4
+'Vino
+Obj1=42-100
+'Botella de Agua
+Obj2=43-100
+'Cerveza
+Obj3=160-100
+'Jugo de Frutas
+Obj4=161-100
+LocaleID=15
+
+[NPC43]
+Name=Tabernero
+Desc=¿¡Estais sediento!?
+Head=17
+Body=388
+Heading=3
+Movement=2
+Comercia=1
+TipoItems=13
+NROITEMS=4
+'Vino
+Obj1=42-100
+'Botella de Agua
+Obj2=43-100
+'Cerveza
+Obj3=160-100
+'Jugo de Frutas
+Obj4=161-100
+LocaleID=38
+
+[NPC50]
+Name=Tabernero Mesón Hostigado
+Desc=¡Hola! Bienvenido al "Mesón Hostigado". ¿Qué deseas beber?
+Head=17
+Body=388
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=13
+NROITEMS=4
+'Vino
+Obj1=42-100
+'Botella de Agua
+Obj2=43-100
+'Cerveza
+Obj3=160-100
+'Jugo de Frutas
+Obj4=161-100
+LocaleID=45
+
+'--------------> Comidas <--------------
+[NPC8]'Ulla, Tiama, Orac, Rinkel, N. Esp
+Name=Comidas
+Desc=¡Hola! Sólo aquí conseguirás las mejores provisiones de todas estas tierras.
+Head=4
+Body=3
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=1
+NROITEMS=11
+'Manzana Roja
+Obj1=1-100
+'Porción de Tarta
+Obj2=21-100
+'Frutas del Bosque
+Obj3=22-100
+'Pan de Trigo
+Obj4=23-100
+'Pan de Maíz
+Obj5=24-100
+'Pastel
+Obj6=25-100
+'Pollo
+Obj7=26-100
+'Chuleta
+Obj8=27-100
+'Queso de Cabra
+Obj9=28-100
+'Sandía
+Obj10=29-100
+'Banana
+Obj11=158-100
+LocaleID=8
+
+[NPC42]
+Name=Comidas
+Desc=¡Hola aventurero! Si estais hambriento habeis venido al lugar apropiado. Tengo todo tipo de frutas.
+Head=4
+Body=3
+Heading=3
+Movement=2
+Comercia=1
+TipoItems=1
+NROITEMS=11
+'Manzana Roja
+Obj1=1-100
+'Porción de Tarta
+Obj2=21-100
+'Frutas del Bosque
+Obj3=22-100
+'Pan de Trigo
+Obj4=23-100
+'Pan de Maíz
+Obj5=24-100
+'Pastel
+Obj6=25-100
+'Pollo
+Obj7=26-100
+'Chuleta
+Obj8=27-100
+'Queso de Cabra
+Obj9=28-100
+'Sandía
+Obj10=29-100
+'Banana
+Obj11=158-100
+LocaleID=37
+
+[NPC9]
+Name=Granjero
+Desc=¡Bienvenido a mi huerta! Tengo las mejores frutas de la zona. No podrás encontrarlas de mejor calidad.
+Head=4
+Body=3
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=1
+NROITEMS=4
+'Manzana Roja
+Obj1=1-100
+'Frutas del Bosque
+Obj2=22-100
+'Sandía
+Obj3=29-100
+'Banana
+Obj4=158-100
+LocaleID=9
+
+'--------------> Pescados <--------------
+[NPC41]
+Name=Pescador
+Desc=¡Aquí conseguirás lo mejor que el mar puede ofrecer!
+Head=2
+Body=3
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=1
+NROITEMS=3
+'Caña de Pesca
+Obj1=881-100
+'Red de Pesca
+Obj2=138-100
+'Pargo
+Obj3=139-100
+LocaleID=36
+
+[NPC58]
+Name=Pescador
+Desc=¡Poseo los pescados más frescos que puedas conseguir!
+Head=101
+Body=3
+Heading=3
+Movement=2
+Comercia=1
+TipoItems=1
+NROITEMS=3
+'Caña de Pesca
+Obj1=881-100
+'Red de Pesca
+Obj2=138-100
+'Pargo
+Obj3=139-100
+LocaleID=51
+
+'--------------> Propiedades <--------------
+[NPC62]
+Name=Propiedades Lindos
+Desc=La zona de Lindos cuenta con amplias casas con vista al mar. Si tienes el dinero suficiente, ¡esta es la mejor elección!
+Head=4
+Body=1
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=9
+NROITEMS=6
+Obj1=0-0
+Obj2=0-0
+Obj3=0-0
+Obj4=0-0
+Obj5=0-0
+Obj6=0-0
+InvReSpawn=1
+BackUp=1
+LocaleID=54
+ObjVendido2=424-1
+ObjVendido1=420-1
+ObjVendido3=428-1
+ObjVendido6=440-1
+ObjVendido5=436-1
+ObjVendido4=432-1
+
+[NPC31]
+Name=Maestro de Caza
+Desc=Enseño a cazar a guerreros, ladrones, gladiadores, cazadores y mercenarios. Un manual cada cinco niveles, y en orden.
+Head=9
+Body=58
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=12
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=10
+'Manual del Rastreador
+Obj1=2012-100
+'Manual del Batidor
+Obj2=2013-100
+'Manual del Trampero
+Obj3=2014-100
+'Manual del Montero
+Obj4=2015-100
+'Manual del Acechador
+Obj5=2016-100
+'Manual del Perseguidor
+Obj6=2017-100
+'Manual del Exterminador
+Obj7=2018-100
+'Manual del Veterano
+Obj8=2019-100
+'Manual del Maestro Cazador
+Obj9=2020-100
+'Manual de la Leyenda
+Obj10=2021-100
+Domable=0
+
+[NPC34]
+Name=Propiedades Ullathorpe
+Desc=Compramos y vendemos las mejores propiedades de la gloriosa Ullathorpe.
+Head=4
+Body=1
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=9
+NROITEMS=4
+Obj1=0-0
+Obj2=0-0
+Obj3=0-0
+Obj4=0-0
+InvReSpawn=1
+BackUp=1
+LocaleID=31
+ObjVendido4=73-1
+ObjVendido1=54-1
+ObjVendido3=69-1
+ObjVendido2=65-1
+
+[NPC113]
+Name=Propiedades Arghâl
+Desc=Os puedo ofrecer las amplias propiedades de Arghâl.
+Head=4
+Body=1
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=9
+NROITEMS=8
+Obj1=0-0
+Obj2=0-0
+Obj3=0-0
+Obj4=0-0
+Obj5=0-0
+Obj6=0-0
+Obj7=0-0
+Obj8=0-0
+InvReSpawn=1
+BackUp=1
+LocaleID=100
+ObjVendido7=642-1
+ObjVendido6=638-1
+ObjVendido5=634-1
+ObjVendido8=646-1
+ObjVendido1=618-1
+ObjVendido2=622-1
+ObjVendido3=626-1
+ObjVendido4=630-1
+
+[NPC115]
+Name=Propiedades Rinkel
+Desc=Os doy la bienvenida. Poseemos los mejores condominios de la zona de Rinkel.
+Head=4
+Body=1
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=9
+NROITEMS=8
+Obj1=0-0
+Obj2=0-0
+Obj3=0-0
+Obj4=0-0
+Obj5=0-0
+Obj6=0-0
+Obj7=0-0
+Obj8=0-0
+InvReSpawn=1
+BackUp=1
+LocaleID=102
+ObjVendido6=697-1
+ObjVendido8=705-1
+ObjVendido7=701-1
+ObjVendido5=693-1
+ObjVendido4=689-1
+ObjVendido1=677-1
+ObjVendido2=681-1
+ObjVendido3=685-1
+
+[NPC118]
+Name=Propiedades Orac
+Desc=Aquí vendemos las mejores propiedades de la ciudad de Orac.
+Head=4
+Body=1
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=9
+NROITEMS=5
+Obj1=765-1
+Obj2=769-1
+Obj3=773-1
+Obj4=777-1
+Obj5=781-1
+InvReSpawn=1
+BackUp=1
+LocaleID=105
+
+[NPC119]
+Name=Propiedades Suramei
+Desc=¡Oh próspera ciudad de Suramei! ¡Qué privilegio es tener la posibilidad de vivir aquí! Disfrútalo también: compra una propiedad, no te arrepentirás.
+Head=4
+Body=1
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=9
+NROITEMS=9
+Obj1=0-0
+Obj2=0-0
+Obj3=0-0
+Obj4=0-0
+Obj5=0-0
+Obj6=0-0
+Obj7=0-0
+Obj8=0-0
+Obj9=0-0
+InvReSpawn=1
+BackUp=1
+LocaleID=106
+ObjVendido1=785-1
+ObjVendido3=793-1
+ObjVendido5=801-1
+ObjVendido2=789-1
+ObjVendido9=817-1
+ObjVendido8=813-1
+ObjVendido4=797-1
+ObjVendido6=805-1
+ObjVendido7=809-1
+
+[NPC120]
+Name=Propiedades Illiandor
+Desc=Os doy la bienvenida. Aquí vendemos las residencias mejor ubicadas en el pueblo de Illiandor.
+Head=4
+Body=1
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=9
+NROITEMS=9
+Obj1=0-0
+Obj2=0-0
+Obj3=0-0
+Obj4=0-0
+Obj5=0-0
+Obj6=0-0
+Obj7=0-0
+Obj8=0-0
+Obj9=0-0
+InvReSpawn=1
+BackUp=1
+LocaleID=107
+ObjVendido5=841-1
+ObjVendido1=825-1
+ObjVendido9=857-1
+ObjVendido2=829-1
+ObjVendido8=853-1
+ObjVendido7=849-1
+ObjVendido6=845-1
+ObjVendido4=837-1
+ObjVendido3=833-1
+
+[NPC52]
+Name=Propiedades Banderbill
+Desc=¡Hola, forastero! Vendemos las mejores propiedades de la gloriosa ciudad del Imperio, Banderbill.
+Head=4
+Body=1
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=9
+NROITEMS=14
+Obj1=266-1
+Obj2=270-1
+Obj3=274-1
+Obj4=278-1
+Obj5=282-1
+Obj6=286-1
+Obj7=290-1
+Obj8=294-1
+Obj9=298-1
+Obj10=323-1
+Obj11=327-1
+Obj12=331-1
+Obj13=335-1
+Obj14=339-1
+InvReSpawn=1
+BackUp=1
+LocaleID=47
+
+[NPC35]
+Name=Propiedades Nix
+Desc=Las propiedades de Nix se caracterizan por su amplitud y materiales de primer calidad. ¿Tienes el dinero? No te arrepentirás.
+Head=4
+Body=1
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=9
+NROITEMS=10
+Obj1=0-0
+Obj2=0-0
+Obj3=0-0
+Obj4=0-0
+Obj5=0-0
+Obj6=0-0
+Obj7=0-0
+Obj8=0-0
+Obj9=0-0
+obj10=0-0
+InvReSpawn=1
+BackUp=1
+LocaleID=32
+ObjVendido10=140-1
+ObjVendido2=91-1
+ObjVendido1=87-1
+ObjVendido3=95-1
+ObjVendido4=99-1
+ObjVendido5=103-1
+ObjVendido6=107-1
+ObjVendido7=111-1
+ObjVendido9=119-1
+ObjVendido8=115-1
+
+[NPC168]
+Name=Propiedades Tiama
+Desc=Aprovecha la oportunidad y cómpranos una propiedad aquí, en Tiama.
+Head=4
+Body=1
+Heading=3
+Movement=1
+Comercia=1
+TipoItems=9
+NROITEMS=7
+Obj1=0-0
+Obj2=0-0
+Obj3=0-0
+Obj4=0-0
+Obj5=0-0
+Obj6=0-0
+Obj7=0-0
+InvReSpawn=1
+BackUp=1
+LocaleID=153
+ObjVendido1=911-1
+ObjVendido2=915-1
+ObjVendido6=931-1
+ObjVendido7=935-1
+ObjVendido3=919-1
+ObjVendido5=927-1
+ObjVendido4=923-1
+
+'--------------> Sastrería <--------------
+
+'--------------> General <--------------
+
+[NPC12]
+Name=Sastre
+Desc=Confeccionamos vestimentas para el ciudadano promedio. ¡Nuestros precios son los mejores!
+Head=0
+Body=19
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+NROITEMS=20
+'Vestimentas de Hombre
+Obj1=31-100
+'Vestimentas de Bajo
+Obj2=486-100
+'Vestimentas de Mujer
+Obj3=1274-100
+'Vestimentas de Baja
+Obj4=527-100
+'Túnica de Mago
+Obj5=196-100
+'Túnica Reforzada (Bajas)
+Obj6=526-100
+'Vestimentas de Hombre
+Obj7=32-100
+'Vestimentas de Hombre
+Obj8=35-100
+'Vestimentas de Bajo
+Obj9=240-100
+'Vestimentas de Mujer
+Obj10=1273-100
+'Armadura de Cuero (Mujer)
+Obj11=529-100
+'Armadura de Placas Azul (Mujer)
+Obj12=1328-100
+'Ropaje de Batida (Mujer)
+Obj13=170-100
+'Vestido de Marquesa
+Obj14=571-100
+'Traje de Conde
+Obj15=966-100
+'Vestido de Condesa
+Obj16=468-100
+'Vestimenta Burguesa
+Obj17=964-100
+'Vestimenta de Noble Rojiza
+Obj18=1179-100
+'Vestimenta de Noble Dorada
+Obj19=1228-100
+'Vestido de Gala
+Obj20=648-100
+Domable=0
+LocaleID=12
+
+'--------------> Sastres por Ciudades <--------------
+
+'--------------> Ullathorpe <--------------
+[NPC54]
+Name=Sastre de Ullathorpe
+Desc=Nuestras vestimentas van de lo más simple a lo más intrincado que hay estos días. Ullathorpe siempre ha confiado su apariencia a nuestras manos.
+Head=472
+Body=356
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+NROITEMS=46
+'Vestimentas Tribales (Grises)
+Obj1=1097-100
+'Vestimentas Tribales (Rituales)
+Obj2=1098-100
+'Vestimentas Tribales (Pardas)
+Obj3=1099-100
+'Indumentaria de Tabernero
+Obj4=951-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
+LocaleID=48
+
+'--------------> Nix <--------------
+[NPC39]
+Name=Sastre de Nix
+Desc=Nix no sería la misma sin nuestros atuendos. ¡Tenemos 135 años de experiencia!
+Head=473
+Body=123
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+NROITEMS=46
+'Vestido Azul
+Obj1=382-100
+'Vestido Insinuante
+Obj2=510-100
+'Indumentaria de Minero
+Obj3=490-100
+'Vestido de Novia (Bajas)
+Obj4=971-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
+LocaleID=35
+
+'--------------> Banderbill <--------------
+[NPC21]
+Name=Sastre de Banderbill
+Desc=La realeza de Banderbill confía su apariencia en nuestros hilos y agujas. ¿No lo harás tú?
+Head=171
+Body=395
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+NROITEMS=46
+'Traje de Marqués
+Obj1=950-100
+'Traje de Duque
+Obj2=55-100
+'Vestido de Duquesa
+Obj3=56-100
+'Vestido de Princesa
+Obj4=462-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
+LocaleID=21
+
+'--------------> Arghâl <--------------
+[NPC28]
+Name=Sastre de Arghâl
+Desc=¡Hola, forastero! Confeccionamos las mejores ropas de la zona de Arghâl.
+Head=172
+Body=97
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+NROITEMS=46
+'Vestido de Novia
+Obj1=511-100
+'Vestido de Novia (Drow)
+Obj2=550-100
+'Túnica de Aprendiz
+Obj3=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj4=1761-100
+'Túnica de Monje
+Obj5=381-100
+'Túnica Reforzada (Bajos)
+Obj6=525-100
+'Túnica de Novicio
+Obj7=1615-100
+'Túnica de Novicio (Bajos)
+Obj8=1616-100
+'Túnica Ceremonial
+Obj9=239-100
+'Túnica Ceremonial (Bajos)
+Obj10=1762-100
+'Vestido de Bruja
+Obj11=513-100
+'Vestido de Bruja (Drow)
+Obj12=514-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
+LocaleID=28
+
+'--------------> Rinkel <--------------
+[NPC17]
+Name=Sastre de Rinkel
+Desc=Desde el más simple de los atuendos hasta la más exquisita prenda. Puedes confiar en nuestra experiencia.
+Head=13
+Body=260
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+NROITEMS=44
+'Ropaje Rinkeliano
+Obj1=80-100
+'Vestimenta Legionaria (Mujer)
+Obj2=508-100
+'Túnica de Aprendiz
+Obj3=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj4=1761-100
+'Túnica de Monje
+Obj5=381-100
+'Túnica Reforzada (Bajos)
+Obj6=525-100
+'Túnica de Novicio
+Obj7=1615-100
+'Túnica de Novicio (Bajos)
+Obj8=1616-100
+'Túnica Ceremonial
+Obj9=239-100
+'Túnica Ceremonial (Bajos)
+Obj10=1762-100
+'Túnica del Aventurero (Bajos)
+Obj11=1226-100
+'Túnica de las Penumbras
+Obj12=528-100
+'Túnica Infernal
+Obj13=45-100
+'Túnica Infernal (Bajos)
+Obj14=1763-100
+'Túnica del Peregrino
+Obj15=1637-100
+'Túnica del Peregrino (Bajos)
+Obj16=1638-100
+'Armadura de Cuero Reforzado
+Obj17=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj18=1630-100
+'Túnica Celestial
+Obj19=491-100
+'Túnica Celestial (Bajos)
+Obj20=1363-100
+'Túnica de Seda Lunar
+Obj21=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj22=1640-100
+'Ropaje del Merodeador
+Obj23=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj24=1632-100
+'Túnica de Nigromante
+Obj25=1089-100
+'Túnica Arcana (Bajos)
+Obj26=524-100
+'Túnica del Erudito
+Obj27=1641-100
+'Túnica del Erudito (Bajos)
+Obj28=1642-100
+'Ropaje del Acechador
+Obj29=1633-100
+'Ropaje del Acechador (Bajos)
+Obj30=1634-100
+'Túnica de Clérigo
+Obj31=1231-100
+'Túnica del Sabio
+Obj32=1643-100
+'Túnica del Sabio (Bajos)
+Obj33=1644-100
+'Armadura de Sombras
+Obj34=1635-100
+'Armadura de Sombras (Bajos)
+Obj35=1636-100
+'Túnica de Druida
+Obj36=357-100
+'Túnica de Druida (Bajos)
+Obj37=1210-100
+'Gorro de Aprendiz de Mago
+Obj38=1236-100
+'Gorro del Escriba
+Obj39=1238-100
+'Gorro del Astrólogo
+Obj40=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj41=1239-100
+'Gorro de Hechicería (Adepto)
+Obj42=1240-100
+'Gorro de Hechicería (Experto)
+Obj43=1606-100
+'Gorro de Hechicería (Maestro)
+Obj44=991-100
+LocaleID=17
+
+'--------------> Lindos <--------------
+[NPC29]
+Name=Sastre de Lindos
+Desc=¡Quita ese sucio calzado inmediatamente de mi propiedad! A menos... claro... que traigas algo de dinero contigo...
+Head=107
+Body=401
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+NROITEMS=46
+'Vestido Azul
+Obj1=382-100
+'Vestimenta de Ostentación
+Obj2=515-100
+'Vestimenta Legionaria (Mujer)
+Obj3=508-100
+'Estivalis
+Obj4=467-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
+LocaleID=29
+
+'--------------> Orac <--------------
+'Actualmente no hay sastre en Orac.
+[NPC30]
+Name=Sastre de Orac
+Desc=La maldad también sabe vestirse bien.
+Head=72
+Body=400
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+NROITEMS=44
+'Vestimenta de Campesino (Bajos)
+Obj1=502-100
+'Vestimenta de Campesino
+Obj2=501-100
+'Túnica de Aprendiz
+Obj3=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj4=1761-100
+'Túnica de Monje
+Obj5=381-100
+'Túnica Reforzada (Bajos)
+Obj6=525-100
+'Túnica de Novicio
+Obj7=1615-100
+'Túnica de Novicio (Bajos)
+Obj8=1616-100
+'Túnica Ceremonial
+Obj9=239-100
+'Túnica Ceremonial (Bajos)
+Obj10=1762-100
+'Túnica del Aventurero (Bajos)
+Obj11=1226-100
+'Túnica de las Penumbras
+Obj12=528-100
+'Túnica Infernal
+Obj13=45-100
+'Túnica Infernal (Bajos)
+Obj14=1763-100
+'Túnica del Peregrino
+Obj15=1637-100
+'Túnica del Peregrino (Bajos)
+Obj16=1638-100
+'Armadura de Cuero Reforzado
+Obj17=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj18=1630-100
+'Túnica Celestial
+Obj19=491-100
+'Túnica Celestial (Bajos)
+Obj20=1363-100
+'Túnica de Seda Lunar
+Obj21=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj22=1640-100
+'Ropaje del Merodeador
+Obj23=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj24=1632-100
+'Túnica de Nigromante
+Obj25=1089-100
+'Túnica Arcana (Bajos)
+Obj26=524-100
+'Túnica del Erudito
+Obj27=1641-100
+'Túnica del Erudito (Bajos)
+Obj28=1642-100
+'Ropaje del Acechador
+Obj29=1633-100
+'Ropaje del Acechador (Bajos)
+Obj30=1634-100
+'Túnica de Clérigo
+Obj31=1231-100
+'Túnica del Sabio
+Obj32=1643-100
+'Túnica del Sabio (Bajos)
+Obj33=1644-100
+'Armadura de Sombras
+Obj34=1635-100
+'Armadura de Sombras (Bajos)
+Obj35=1636-100
+'Túnica de Druida
+Obj36=357-100
+'Túnica de Druida (Bajos)
+Obj37=1210-100
+'Gorro de Aprendiz de Mago
+Obj38=1236-100
+'Gorro del Escriba
+Obj39=1238-100
+'Gorro del Astrólogo
+Obj40=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj41=1239-100
+'Gorro de Hechicería (Adepto)
+Obj42=1240-100
+'Gorro de Hechicería (Experto)
+Obj43=1606-100
+'Gorro de Hechicería (Maestro)
+Obj44=991-100
+LocaleID=30
+
+'--------------> Illiandor <--------------
+[NPC102]
+Name=Sastre de Illiandor
+Desc=La más finas sedas hacen de nuestras vestimentas las mejores. Sólo trabajamos en Illiandor.
+Head=471
+Body=331
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+NROITEMS=46
+'Vestido Élfico
+Obj1=488-100
+'Traje de Arlequín
+Obj2=962-100
+'Indumentaria de Tabernero
+Obj3=951-100
+'Traje de Novio
+Obj4=477-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
+LocaleID=90
+
+'--------------> Nueva Esperanza <--------------
+[NPC99]
+Name=Sastre de Nueva Esperanza
+Desc=Haremos que Nueva Esperanza exhiba las mejores ropas del mundo. ¿Acaso serás tú uno de nuestros portadores?
+Head=472
+Body=123
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+NROITEMS=46
+'Vestido Doncella (Bajas)
+Obj1=512-100
+'Vestido de Novia (Drow)
+Obj2=550-100
+'Túnica de Aprendiz
+Obj3=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj4=1761-100
+'Túnica de Monje
+Obj5=381-100
+'Túnica Reforzada (Bajos)
+Obj6=525-100
+'Túnica de Novicio
+Obj7=1615-100
+'Túnica de Novicio (Bajos)
+Obj8=1616-100
+'Túnica Ceremonial
+Obj9=239-100
+'Túnica Ceremonial (Bajos)
+Obj10=1762-100
+'Vestido de Bruja
+Obj11=513-100
+'Vestido de Bruja (Drow)
+Obj12=514-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
+Inflacion=2
+LocaleID=87
+
+'--------------> Suramei <--------------
+[NPC167]
+Name=Sastre de Suramei
+Desc=Aún no logro comprender cómo estamos vendiendo estas vestimentas a estos precios... ¡Aprovecha y compra antes de que lo comprenda!
+Head=402
+Body=356
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+NROITEMS=46
+'Vestimentas de Gala
+Obj1=712-100
+'Sotana (Bajos)
+Obj2=1309-100
+'Vestido Yamilet
+Obj3=503-100
+'Traje Estival
+Obj4=945-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
+LocaleID=152
+
+'--------------> Tiama <--------------
+[NPC27]
+Name=Sastre de Tiama
+Desc=La confección de vestimentas es un arte. Somos los artistas de Tiama. ¿Tienes alguna duda? ¡Pruébate estas vestimentas!
+Head=9
+Body=268
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+NROITEMS=46
+'Vestimentas de Gala (Bajos)
+Obj1=713-100
+'Indumentaria de Minero
+Obj2=490-100
+'Traje de Novio (Bajos)
+Obj3=236-100
+'Vestido de Novia (Bajas)
+Obj4=971-100
+'Túnica de Aprendiz
+Obj5=238-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj6=1761-100
+'Túnica de Monje
+Obj7=381-100
+'Túnica Reforzada (Bajos)
+Obj8=525-100
+'Túnica de Novicio
+Obj9=1615-100
+'Túnica de Novicio (Bajos)
+Obj10=1616-100
+'Túnica Ceremonial
+Obj11=239-100
+'Túnica Ceremonial (Bajos)
+Obj12=1762-100
+'Túnica del Aventurero (Bajos)
+Obj13=1226-100
+'Túnica de las Penumbras
+Obj14=528-100
+'Túnica Infernal
+Obj15=45-100
+'Túnica Infernal (Bajos)
+Obj16=1763-100
+'Túnica del Peregrino
+Obj17=1637-100
+'Túnica del Peregrino (Bajos)
+Obj18=1638-100
+'Armadura de Cuero Reforzado
+Obj19=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj20=1630-100
+'Túnica Celestial
+Obj21=491-100
+'Túnica Celestial (Bajos)
+Obj22=1363-100
+'Túnica de Seda Lunar
+Obj23=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj24=1640-100
+'Ropaje del Merodeador
+Obj25=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj26=1632-100
+'Túnica de Nigromante
+Obj27=1089-100
+'Túnica Arcana (Bajos)
+Obj28=524-100
+'Túnica del Erudito
+Obj29=1641-100
+'Túnica del Erudito (Bajos)
+Obj30=1642-100
+'Ropaje del Acechador
+Obj31=1633-100
+'Ropaje del Acechador (Bajos)
+Obj32=1634-100
+'Túnica de Clérigo
+Obj33=1231-100
+'Túnica del Sabio
+Obj34=1643-100
+'Túnica del Sabio (Bajos)
+Obj35=1644-100
+'Armadura de Sombras
+Obj36=1635-100
+'Armadura de Sombras (Bajos)
+Obj37=1636-100
+'Túnica de Druida
+Obj38=357-100
+'Túnica de Druida (Bajos)
+Obj39=1210-100
+'Gorro de Aprendiz de Mago
+Obj40=1236-100
+'Gorro del Escriba
+Obj41=1238-100
+'Gorro del Astrólogo
+Obj42=1237-100
+'Gorro de Hechicería (Aprendiz)
+Obj43=1239-100
+'Gorro de Hechicería (Adepto)
+Obj44=1240-100
+'Gorro de Hechicería (Experto)
+Obj45=1606-100
+'Gorro de Hechicería (Maestro)
+Obj46=991-100
+LocaleID=27
+
+'--------------> Pergaminos <--------------
+[NPC46]
+Name=Hechizos de Soporte
+Desc=Curaciones, protecciones, invocaciones y otros conjuros de ayuda para cualquier clase.
+Head=3
+Body=50
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=24
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=24
+'Curar Veneno
+Obj1=200-100
+'Curar Heridas Leves
+Obj2=201-100
+'Remover Parálisis
+Obj3=207-100
+'Celeridad
+Obj4=396-100
+'Fuerza
+Obj5=470-100
+'Curar Heridas Graves
+Obj6=203-100
+'Llamado a la Naturaleza
+Obj7=395-100
+'Resucitar
+Obj8=319-100
+'Invisibilidad
+Obj9=318-100
+'Llamado Musical
+Obj10=394-100
+'Paralizar
+Obj11=206-100
+'Grito de Igôr
+Obj12=363-100
+'Inmovilizar
+Obj13=530-100
+'Furia de Uhkrul
+Obj14=364-100
+'Invocar Elemental de Agua
+Obj15=537-100
+'Invocar Elemental de Tierra
+Obj16=538-100
+'Invocar Elemental de Fuego
+Obj17=536-100
+'Detectar Invisibilidad
+Obj18=1153-100
+'Desencantar (Druidas)
+Obj19=589-100
+'Círculo Curativo (Druidas)
+Obj20=1109-100
+'Resucitar Familiar o Mascota (Druidas)
+Obj21=1168-100
+Obj22=2022-100
+Obj23=2023-100
+Obj24=2024-100
+Domable=0
+LocaleID=41
+
+[NPC154]
+Name=Hechizos de Clérigo
+Desc=Plegarias y conjuros reservados a los clérigos.
+Head=2
+Body=307
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=24
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=16
+'Curar Heridas Críticas (Clérigos)
+Obj1=1117-100
+'Poder Divino (Clérigos)
+Obj2=1118-100
+'Resurrección (Clérigos)
+Obj3=757-100
+'Palabra Sagrada (Clérigos)
+Obj4=1113-100
+'Sanar (Clérigos)
+Obj5=566-100
+'Aura Sagrada (Clérigos)
+Obj6=1115-100
+'Pregonar la Palabra de Dios (Clérigos)
+Obj7=1116-100
+'Golpe Certero (Clérigos)
+Obj8=1171-100
+'Descarga Flamígera (Clérigos)
+Obj9=1114-100
+'Implosión
+Obj10=568-100
+'Luz Punitiva (Clérigos)
+Obj11=1734-100
+'Llama Bendita (Clérigos)
+Obj12=1735-100
+'Destello Divino (Clérigos)
+Obj13=1736-100
+'Rayo de Fe (Clérigos)
+Obj14=1737-100
+'Sol Purificador (Clérigos)
+Obj15=1738-100
+'Ira Divina (Clérigos)
+Obj16=1753-100
+Domable=0
+LocaleID=140
+
+[NPC156]
+Name=Hechizos de Paladín
+Desc=Conjuros sagrados reservados a los paladines.
+Head=5
+Body=354
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=24
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=11
+'Fuente de Vida (Paladines)
+Obj1=1104-100
+'Honor del Paladín (Paladines)
+Obj2=1105-100
+'Asistencia Divina (Paladines)
+Obj3=1102-100
+'Castigo Divino (Paladines)
+Obj4=1103-100
+'Luz Justiciera (Paladines)
+Obj5=1746-100
+'Juicio del Cruzado (Paladines)
+Obj6=1747-100
+'Martillo de Luz (Paladines)
+Obj7=1755-100
+'Golpe de Luz (Paladines)
+Obj8=1757-100
+'Espada de los Cielos (Paladines)
+Obj9=1759-100
+'Prevención del Mal (Paladines)
+Obj10=1106-100
+'Arma Mágica (Paladines)
+Obj11=1107-100
+Domable=0
+LocaleID=142
+
+[NPC157]
+Name=Hechizos de Bardo
+Desc=Canciones y conjuros reservados a los bardos.
+Head=4
+Body=22
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=24
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=13
+'Mirada Penetrante (Bardos)
+Obj1=1120-100
+'Sirviente Invisible (Bardos)
+Obj2=1119-100
+'Intimidar al Espíritu (Bardos)
+Obj3=1121-100
+'Inspiración (Bardos)
+Obj4=1124-100
+'Cobijo Seguro de Leomund (Bardos)
+Obj5=1122-100
+'Lamento de las Almas (Bardos)
+Obj6=1123-100
+'Implosión
+Obj7=568-100
+'Nota Hiriente (Bardos)
+Obj8=1739-100
+'Acorde Disonante (Bardos)
+Obj9=1740-100
+'Balada Cortante (Bardos)
+Obj10=1741-100
+'Canto del Trueno (Bardos)
+Obj11=1742-100
+'Réquiem Atronador (Bardos)
+Obj12=1743-100
+'Alarido de la Sirena (Bardos)
+Obj13=1754-100
+Domable=0
+LocaleID=143
+
+[NPC104]
+Name=Hechizos de Druida
+Desc=Conjuros de la naturaleza y metamorfosis reservados a los druidas.
+Head=101
+Body=56
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=24
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=25
+'Metamorfosis: Serpiente (Druidas)
+Obj1=579-100
+'Metamorfosis: Murciélago (Druidas)
+Obj2=578-100
+'Metamorfosis: Lobo (Druidas)
+Obj3=580-100
+'Metamorfosis: Jabalí (Druidas)
+Obj4=591-100
+'Metamorfosis: Tigre (Druidas)
+Obj5=590-100
+'Metamorfosis: Oso Pardo (Druidas)
+Obj6=581-100
+'Metamorfosis: Tortuga (Druidas)
+Obj7=582-100
+'Metamorfosis: Araña (Druidas)
+Obj8=583-100
+'Metamorfosis: Ogro (Druidas)
+Obj9=585-100
+'Metamorfosis: Demonio (Druidas)
+Obj10=584-100
+'Metamorfosis: Árbol (Druidas)
+Obj11=586-100
+'Metamorfosis: Gólem (Druidas)
+Obj12=587-100
+'Animar a la Naturaleza (Druidas)
+Obj13=1108-100
+'Terremoto (Druidas)
+Obj14=1112-100
+'Rayo Solar (Druidas)
+Obj15=1111-100
+'Metamorfosis: Dragón (Druidas)
+Obj16=588-100
+'Semillas de Fuego (Druidas)
+Obj17=677-100
+'Tornado (Druidas)
+Obj18=1150-100
+'Implosión
+Obj19=568-100
+'Espinas Punzantes (Druidas)
+Obj20=1729-100
+'Enjambre de Avispas (Druidas)
+Obj21=1730-100
+'Raíces Asfixiantes (Druidas)
+Obj22=1731-100
+'Furia del Bosque (Druidas)
+Obj23=1732-100
+'Ira de Gaia (Druidas)
+Obj24=1733-100
+'Zarzas Desgarradoras (Druidas)
+Obj25=1752-100
+Domable=0
+LocaleID=92
+
+[NPC47]
+Name=Hechizos de Mago
+Desc=Conjuros arcanos de los magos (algunos también los aprenden los nigromantes).
+Head=6
+Body=140
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=24
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=18
+'Lluvia de Mosquitos (Magos y Nigromantes)
+Obj1=570-100
+'Materializar: Comida (Magos)
+Obj2=758-100
+'Materializar: Bebida (Magos)
+Obj3=871-100
+'Implorar Ayuda (Magos y Nigromantes)
+Obj4=539-100
+'Remover Invisibilidad (Mago)
+Obj5=1282-100
+'Apocalipsis (Magos y Nigromantes)
+Obj6=532-100
+'Incinerar (Magos)
+Obj7=759-100
+'Implosión
+Obj8=568-100
+'Juicio Final (Magos y Nigromantes)
+Obj9=647-100
+'Lamento de la Banshee (Magos)
+Obj10=1151-100
+'Portal Planar (Magos y Nigromantes)
+Obj11=665-100
+'Invisibilidad arcana (Magos)
+Obj12=1614-100
+'Dardo de Escarcha (Magos)
+Obj13=1719-100
+'Esfera de Relámpagos (Magos)
+Obj14=1720-100
+'Llamarada Arcana (Magos)
+Obj15=1721-100
+'Cometa de Hielo (Magos)
+Obj16=1722-100
+'Haz Arcano (Magos)
+Obj17=1723-100
+'Lanza de Hielo (Magos)
+Obj18=1750-100
+Domable=0
+LocaleID=42
+
+[NPC51]
+Name=Hechizos Generales
+Desc=Vendo los hechizos de ataque que cualquier aprendiz puede dominar.
+Head=11
+Body=130
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=24
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=25
+'Proyectil Magico
+Obj1=199-100
+'Saeta Ígnea
+Obj2=197-100
+'Envenenar
+Obj3=202-100
+'Proyectil Eléctrico
+Obj4=204-100
+'Misil Mágico
+Obj5=1169-100
+'Bomba Mágica
+Obj6=205-100
+'Torpeza
+Obj7=397-100
+'Debilidad
+Obj8=471-100
+'Tormenta de Fuego
+Obj9=361-100
+'Estupidez
+Obj10=542-100
+'Desatar la Ira
+Obj11=567-100
+'Ceguera
+Obj12=541-100
+'Descarga Eléctrica
+Obj13=1170-100
+'Corriente Eléctrica
+Obj14=531-100
+'Tormenta Ácida
+Obj15=760-100
+'Veneno Crítico
+Obj16=1152-100
+'Ráfaga Ígnea
+Obj17=1178-100
+'Maldición
+Obj18=761-100
+'Estallido Elemental
+Obj19=1744-100
+'Furia de los Elementos
+Obj20=1745-100
+'Daga Espectral (Asesinos)
+Obj21=1748-100
+'Corte Umbrío (Asesinos)
+Obj22=1749-100
+'Puñal de las Sombras (Asesinos)
+Obj23=1756-100
+'Aguijón Sombrío (Asesinos)
+Obj24=1758-100
+'Hoja del Vacío (Asesinos)
+Obj25=1760-100
+Domable=0
+LocaleID=46
+
+[NPC61]
+Name=Hechizos de Nigromante
+Desc=Conjuros de los muertos y de magia oscura para los nigromantes.
+Head=12
+Body=79
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=24
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=14
+'Invocar Esqueletos (Nigromantes)
+Obj1=1173-100
+'Invocar Zombies (Nigromantes)
+Obj2=1172-100
+'Lluvia de Mosquitos (Magos y Nigromantes)
+Obj3=570-100
+'Implorar Ayuda (Magos y Nigromantes)
+Obj4=539-100
+'Apocalipsis (Magos y Nigromantes)
+Obj5=532-100
+'Implosión
+Obj6=568-100
+'Juicio Final (Magos y Nigromantes)
+Obj7=647-100
+'Portal Planar (Magos y Nigromantes)
+Obj8=665-100
+'Toque Sombrío (Nigromantes)
+Obj9=1724-100
+'Dardo de Hueso (Nigromantes)
+Obj10=1725-100
+'Marchitar (Nigromantes)
+Obj11=1726-100
+'Lanza de Sombras (Nigromantes)
+Obj12=1727-100
+'Tormento del Abismo (Nigromantes)
+Obj13=1728-100
+'Garra de la Muerte (Nigromantes)
+Obj14=1751-100
+Domable=0
+LocaleID=53
+
+'--------------> Herrería <--------------
+
+'--------------> Herreros Generales <--------------
+[NPC7]
+Name=Herrero de Armas
+Desc=Filosas, brillantes... Todo tipo de hojas con excelentes empuñaduras harán de cualquier combatiente un verdadero oponente.
+Head=0
+Body=16
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=25
+'Martillo de Herrero
+Obj1=389-100
+'Daga
+Obj2=15-100
+'Daga +1
+Obj3=165-100
+'Daga +2
+Obj4=365-100
+'Daga de Corsario
+Obj5=994-100
+'Horquilla
+Obj6=9-100
+'Mandoble
+Obj7=19-100
+'Espada Vikinga
+Obj8=123-100
+'Katana
+Obj9=124-100
+'Kodachi
+Obj10=748-100
+'Hacha Bárbara
+Obj11=159-100
+'Lanza +1
+Obj12=742-100
+'Sica
+Obj13=398-100
+'Hacha Orca
+Obj14=1094-100
+'Hacha Arrojadiza
+Obj15=980-100
+'Hacha Arrojadiza +1
+Obj16=1241-100
+'Daga Arrojadiza
+Obj17=671-100
+'Daga Arrojadiza +1
+Obj18=751-100
+'Hacha de Piedra
+Obj19=1246-100
+'Hacha de Piedra +1
+Obj20=1247-100
+'Espada de Plata
+Obj21=403-100
+'Espada Larga
+Obj22=2-100
+'Espada Corta
+Obj23=164-100
+'Nudillos de Hierro
+Obj24=1331-100
+'Nudillos de Plata
+Obj25=1332-100
+Domable=0
+LocaleID=7
+
+[NPC38]
+Name=Herrero de Armaduras
+Desc=¡Bienvenido! Todo lo que puedas desear en armaduras, podrás conseguirlo aquí.
+Head=306
+Body=54
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=49
+'Armadura de Cuero
+Obj1=30-100
+'Armadura de Cuero (Bajos)
+Obj2=1004-100
+'Armadura de Cuero Endurecido
+Obj3=998-100
+'Cota de Mallas
+Obj4=359-100
+'Cota de Mallas (Bajos)
+Obj5=1022-100
+'Cota de Mallas (Mujer)
+Obj6=499-100
+'Armadura de Cazador
+Obj7=360-100
+'Armadura de Cazador (Bajos)
+Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
+'Cota de Mallas +1
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
+'Ropaje Reforzado
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
+'Armadura de Placas Completa
+Obj17=195-100
+'Armadura de Placas Completa (Bajos)
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
+'Coraza Clerical
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
+'Armadura de Placas Azul
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
+'Armadura de Asesino
+Obj27=237-100
+'Armadura de Asesino (Bajos)
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
+'Casco de Campeón
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
+'Almete de Hierro
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
+'Celada
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
+'Celada Bárbara
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
+'Yelmo de Hierro
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
+'Yelmo de Acero
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
+'Yelmo
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
+Domable=0
+LocaleID=34
+
+[NPC103]
+Name=ArmadurasEnanos
+Desc=Si eres un mediano... ¡Has venido al lugar indicado!
+Head=301
+Body=110
+Heading=3
+Movement=1
+Attackable=0
+Arma=1
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=3
+Obj1=243-100
+Obj2=393-100
+Obj3=483-100
+Domable=0
+LocaleID=91
+
+'--------------> Herreros por Ciudades <--------------
+
+'--------------> Ullathorpe <--------------
+
+[NPC16]
+Name=Herrero de Armas de Ullathorpe
+Desc=Bienvenido a mi herrería. Tengo armas, armaduras y otros objetos que pueden ser de tu interés.
+Head=5
+Body=281
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=50
+'Nudillos de Hierro
+Obj1=1331-100
+'Nudillos de Plata
+Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
+'Espada Corta
+Obj7=164-100
+'Daga +3
+Obj8=366-100
+'Daga de Bronce
+Obj9=1669-100
+'Daga +4
+Obj10=367-100
+'Daga Afilada
+Obj11=1670-100
+'Daga +5
+Obj12=746-100
+'Daga de Hierro Templado
+Obj13=1671-100
+'Espada Corta +1
+Obj14=743-100
+'Puñal del Cazador
+Obj15=1672-100
+'Daga de Plata
+Obj16=559-100
+'Daga Dentada
+Obj17=1673-100
+'Daga de Acero
+Obj18=1607-100
+'Estilete de Acero
+Obj19=1674-100
+'Daga Curva
+Obj20=1608-100
+'Espada Larga
+Obj21=2-100
+'Sable
+Obj22=125-100
+'Cimitarra
+Obj23=399-100
+'Alabarda
+Obj24=126-100
+'Maza de Hierro
+Obj25=1663-100
+'Hacha de Dos Filos
+Obj26=129-100
+'Martillo de Piedra
+Obj27=401-100
+'Hacha de Dos Filos +1
+Obj28=1080-100
+'Maza Pesada
+Obj29=1664-100
+'Martillo de Guerra
+Obj30=1144-100
+'Espada Bastarda
+Obj31=1665-100
+'Spatha
+Obj32=569-100
+'Mandoble de Acero
+Obj33=1666-100
+'Hacha de Piedra
+Obj34=1246-100
+'Espada de Plata
+Obj35=403-100
+'Hacha de Batalla
+Obj36=1667-100
+'Espada de Tierra
+Obj37=984-100
+'Hacha de Piedra +1
+Obj38=1247-100
+'Gran Hacha de Guerra
+Obj39=1668-100
+'Espada De Hielo
+Obj40=905-100
+'Lanza
+Obj41=656-100
+'Báculo de Avellano
+Obj42=1675-100
+'Báculo de Fresno
+Obj43=1676-100
+'Báculo de Sauce Blanco
+Obj44=1677-100
+'Escudo de Hierro Remachado
+Obj45=1657-100
+'Rodela de Hierro
+Obj46=1658-100
+'Escudo de Hierro Templado
+Obj47=1659-100
+'Escudo de Infantería
+Obj48=1660-100
+'Escudo Imperial +2
+Obj49=1661-100
+'Escudo Real +1
+Obj50=1662-100
+LocaleID=16
+
+'--------------> Nix <--------------
+
+[NPC122]
+Name=Herrero de Armas de Nix
+Desc=Bienvenido a Nix, pequeña rata... Sé lo que buscas... ¡problemas! En caso de que también busques armamento, déjame ofrecerte algunas cosas.
+Head=306
+Body=254
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=50
+'Nudillos de Hierro
+Obj1=1331-100
+'Nudillos de Plata
+Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
+'Espada Corta
+Obj7=164-100
+'Daga +3
+Obj8=366-100
+'Daga de Bronce
+Obj9=1669-100
+'Daga +4
+Obj10=367-100
+'Daga Afilada
+Obj11=1670-100
+'Daga +5
+Obj12=746-100
+'Daga de Hierro Templado
+Obj13=1671-100
+'Espada Corta +1
+Obj14=743-100
+'Puñal del Cazador
+Obj15=1672-100
+'Daga de Plata
+Obj16=559-100
+'Daga Dentada
+Obj17=1673-100
+'Daga de Acero
+Obj18=1607-100
+'Estilete de Acero
+Obj19=1674-100
+'Daga Curva
+Obj20=1608-100
+'Espada Larga
+Obj21=2-100
+'Sable
+Obj22=125-100
+'Cimitarra
+Obj23=399-100
+'Alabarda
+Obj24=126-100
+'Maza de Hierro
+Obj25=1663-100
+'Hacha de Dos Filos
+Obj26=129-100
+'Martillo de Piedra
+Obj27=401-100
+'Hacha de Dos Filos +1
+Obj28=1080-100
+'Maza Pesada
+Obj29=1664-100
+'Martillo de Guerra
+Obj30=1144-100
+'Espada Bastarda
+Obj31=1665-100
+'Spatha
+Obj32=569-100
+'Mandoble de Acero
+Obj33=1666-100
+'Hacha de Piedra
+Obj34=1246-100
+'Espada de Plata
+Obj35=403-100
+'Hacha de Batalla
+Obj36=1667-100
+'Espada de Tierra
+Obj37=984-100
+'Hacha de Piedra +1
+Obj38=1247-100
+'Gran Hacha de Guerra
+Obj39=1668-100
+'Espada De Hielo
+Obj40=905-100
+'Lanza
+Obj41=656-100
+'Báculo de Avellano
+Obj42=1675-100
+'Báculo de Fresno
+Obj43=1676-100
+'Báculo de Sauce Blanco
+Obj44=1677-100
+'Escudo de Hierro Remachado
+Obj45=1657-100
+'Rodela de Hierro
+Obj46=1658-100
+'Escudo de Hierro Templado
+Obj47=1659-100
+'Escudo de Infantería
+Obj48=1660-100
+'Escudo Imperial +2
+Obj49=1661-100
+'Escudo Real +1
+Obj50=1662-100
+LocaleID=109
+
+[NPC123]
+Name=Herrero de Armaduras de Nix
+Desc=Armaduras de la más alta calidad aquí en Nix, ¿dónde más?
+Head=304
+Body=253
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=49
+'Armadura de Cuero
+Obj1=30-100
+'Armadura de Cuero (Bajos)
+Obj2=1004-100
+'Armadura de Cuero Endurecido
+Obj3=998-100
+'Cota de Mallas
+Obj4=359-100
+'Cota de Mallas (Bajos)
+Obj5=1022-100
+'Cota de Mallas (Mujer)
+Obj6=499-100
+'Armadura de Cazador
+Obj7=360-100
+'Armadura de Cazador (Bajos)
+Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
+'Cota de Mallas +1
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
+'Ropaje Reforzado
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
+'Armadura de Placas Completa
+Obj17=195-100
+'Armadura de Placas Completa (Bajos)
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
+'Coraza Clerical
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
+'Armadura de Placas Azul
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
+'Armadura de Asesino
+Obj27=237-100
+'Armadura de Asesino (Bajos)
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
+'Casco de Campeón
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
+'Almete de Hierro
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
+'Celada
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
+'Celada Bárbara
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
+'Yelmo de Hierro
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
+'Yelmo de Acero
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
+'Yelmo
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
+LocaleID=110
+
+'--------------> Banderbill <--------------
+
+[NPC55]
+Name=Herrero de Armas de Banderbill
+Desc=Todo imperio necesita de héroes. ¡Pero todo héroe necesita de armamento! Recoge aquí tu equipo y parte en una nueva aventura.
+Head=6
+Body=22
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=50
+'Nudillos de Hierro
+Obj1=1331-100
+'Nudillos de Plata
+Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
+'Espada Corta
+Obj7=164-100
+'Daga +3
+Obj8=366-100
+'Daga de Bronce
+Obj9=1669-100
+'Daga +4
+Obj10=367-100
+'Daga Afilada
+Obj11=1670-100
+'Daga +5
+Obj12=746-100
+'Daga de Hierro Templado
+Obj13=1671-100
+'Espada Corta +1
+Obj14=743-100
+'Puñal del Cazador
+Obj15=1672-100
+'Daga de Plata
+Obj16=559-100
+'Daga Dentada
+Obj17=1673-100
+'Daga de Acero
+Obj18=1607-100
+'Estilete de Acero
+Obj19=1674-100
+'Daga Curva
+Obj20=1608-100
+'Espada Larga
+Obj21=2-100
+'Sable
+Obj22=125-100
+'Cimitarra
+Obj23=399-100
+'Alabarda
+Obj24=126-100
+'Maza de Hierro
+Obj25=1663-100
+'Hacha de Dos Filos
+Obj26=129-100
+'Martillo de Piedra
+Obj27=401-100
+'Hacha de Dos Filos +1
+Obj28=1080-100
+'Maza Pesada
+Obj29=1664-100
+'Martillo de Guerra
+Obj30=1144-100
+'Espada Bastarda
+Obj31=1665-100
+'Spatha
+Obj32=569-100
+'Mandoble de Acero
+Obj33=1666-100
+'Hacha de Piedra
+Obj34=1246-100
+'Espada de Plata
+Obj35=403-100
+'Hacha de Batalla
+Obj36=1667-100
+'Espada de Tierra
+Obj37=984-100
+'Hacha de Piedra +1
+Obj38=1247-100
+'Gran Hacha de Guerra
+Obj39=1668-100
+'Espada De Hielo
+Obj40=905-100
+'Lanza
+Obj41=656-100
+'Báculo de Avellano
+Obj42=1675-100
+'Báculo de Fresno
+Obj43=1676-100
+'Báculo de Sauce Blanco
+Obj44=1677-100
+'Escudo de Hierro Remachado
+Obj45=1657-100
+'Rodela de Hierro
+Obj46=1658-100
+'Escudo de Hierro Templado
+Obj47=1659-100
+'Escudo de Infantería
+Obj48=1660-100
+'Escudo Imperial +2
+Obj49=1661-100
+'Escudo Real +1
+Obj50=1662-100
+LocaleID=49
+
+[NPC56]
+Name=Herrero de Armaduras de Banderbill
+Desc=¡Protégete con las más elaboradas escamas de acero que existen!
+Head=12
+Body=94
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=49
+'Armadura de Cuero
+Obj1=30-100
+'Armadura de Cuero (Bajos)
+Obj2=1004-100
+'Armadura de Cuero Endurecido
+Obj3=998-100
+'Cota de Mallas
+Obj4=359-100
+'Cota de Mallas (Bajos)
+Obj5=1022-100
+'Cota de Mallas (Mujer)
+Obj6=499-100
+'Armadura de Cazador
+Obj7=360-100
+'Armadura de Cazador (Bajos)
+Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
+'Cota de Mallas +1
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
+'Ropaje Reforzado
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
+'Armadura de Placas Completa
+Obj17=195-100
+'Armadura de Placas Completa (Bajos)
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
+'Coraza Clerical
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
+'Armadura de Placas Azul
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
+'Armadura de Asesino
+Obj27=237-100
+'Armadura de Asesino (Bajos)
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
+'Casco de Campeón
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
+'Almete de Hierro
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
+'Celada
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
+'Celada Bárbara
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
+'Yelmo de Hierro
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
+'Yelmo de Acero
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
+'Yelmo
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
+LocaleID=50
+
+'--------------> Arghâl <--------------
+
+[NPC125]
+Name=Herrero de Armas de Arghâl
+Desc=Podrás dar una honorable muerte a tu enemigo, utilizando estas poderosas armas.
+Head=7
+Body=93
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=50
+'Nudillos de Hierro
+Obj1=1331-100
+'Nudillos de Plata
+Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
+'Espada Corta
+Obj7=164-100
+'Daga +3
+Obj8=366-100
+'Daga de Bronce
+Obj9=1669-100
+'Daga +4
+Obj10=367-100
+'Daga Afilada
+Obj11=1670-100
+'Daga +5
+Obj12=746-100
+'Daga de Hierro Templado
+Obj13=1671-100
+'Espada Corta +1
+Obj14=743-100
+'Puñal del Cazador
+Obj15=1672-100
+'Daga de Plata
+Obj16=559-100
+'Daga Dentada
+Obj17=1673-100
+'Daga de Acero
+Obj18=1607-100
+'Estilete de Acero
+Obj19=1674-100
+'Daga Curva
+Obj20=1608-100
+'Espada Larga
+Obj21=2-100
+'Sable
+Obj22=125-100
+'Cimitarra
+Obj23=399-100
+'Alabarda
+Obj24=126-100
+'Maza de Hierro
+Obj25=1663-100
+'Hacha de Dos Filos
+Obj26=129-100
+'Martillo de Piedra
+Obj27=401-100
+'Hacha de Dos Filos +1
+Obj28=1080-100
+'Maza Pesada
+Obj29=1664-100
+'Martillo de Guerra
+Obj30=1144-100
+'Espada Bastarda
+Obj31=1665-100
+'Spatha
+Obj32=569-100
+'Mandoble de Acero
+Obj33=1666-100
+'Hacha de Piedra
+Obj34=1246-100
+'Espada de Plata
+Obj35=403-100
+'Hacha de Batalla
+Obj36=1667-100
+'Espada de Tierra
+Obj37=984-100
+'Hacha de Piedra +1
+Obj38=1247-100
+'Gran Hacha de Guerra
+Obj39=1668-100
+'Espada De Hielo
+Obj40=905-100
+'Lanza
+Obj41=656-100
+'Báculo de Avellano
+Obj42=1675-100
+'Báculo de Fresno
+Obj43=1676-100
+'Báculo de Sauce Blanco
+Obj44=1677-100
+'Escudo de Hierro Remachado
+Obj45=1657-100
+'Rodela de Hierro
+Obj46=1658-100
+'Escudo de Hierro Templado
+Obj47=1659-100
+'Escudo de Infantería
+Obj48=1660-100
+'Escudo Imperial +2
+Obj49=1661-100
+'Escudo Real +1
+Obj50=1662-100
+LocaleID=112
+
+[NPC124]
+Name=Herrero de Armaduras de Arghâl
+Desc=He perdido mi refinado martillo de herrero. Sin él, no podré continuar trabajando. ¡Necesito dinero para comprar otro! ¿Estás interesado en mis armaduras?
+Head=14
+Body=22
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=49
+'Armadura de Cuero
+Obj1=30-100
+'Armadura de Cuero (Bajos)
+Obj2=1004-100
+'Armadura de Cuero Endurecido
+Obj3=998-100
+'Cota de Mallas
+Obj4=359-100
+'Cota de Mallas (Bajos)
+Obj5=1022-100
+'Cota de Mallas (Mujer)
+Obj6=499-100
+'Armadura de Cazador
+Obj7=360-100
+'Armadura de Cazador (Bajos)
+Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
+'Cota de Mallas +1
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
+'Ropaje Reforzado
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
+'Armadura de Placas Completa
+Obj17=195-100
+'Armadura de Placas Completa (Bajos)
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
+'Coraza Clerical
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
+'Armadura de Placas Azul
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
+'Armadura de Asesino
+Obj27=237-100
+'Armadura de Asesino (Bajos)
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
+'Casco de Campeón
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
+'Almete de Hierro
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
+'Celada
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
+'Celada Bárbara
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
+'Yelmo de Hierro
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
+'Yelmo de Acero
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
+'Yelmo
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
+LocaleID=111
+
+'--------------> Rinkel <--------------
+
+[NPC20]
+Name=Herrero de Armas de Rinkel
+Desc=Es increíble... cada día que transcurre veo más y más violencia. ¡Qué bueno! ¡El negocio no podría ir mejor!
+Head=304
+Body=254
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=50
+'Nudillos de Hierro
+Obj1=1331-100
+'Nudillos de Plata
+Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
+'Espada Corta
+Obj7=164-100
+'Daga +3
+Obj8=366-100
+'Daga de Bronce
+Obj9=1669-100
+'Daga +4
+Obj10=367-100
+'Daga Afilada
+Obj11=1670-100
+'Daga +5
+Obj12=746-100
+'Daga de Hierro Templado
+Obj13=1671-100
+'Espada Corta +1
+Obj14=743-100
+'Puñal del Cazador
+Obj15=1672-100
+'Daga de Plata
+Obj16=559-100
+'Daga Dentada
+Obj17=1673-100
+'Daga de Acero
+Obj18=1607-100
+'Estilete de Acero
+Obj19=1674-100
+'Daga Curva
+Obj20=1608-100
+'Espada Larga
+Obj21=2-100
+'Sable
+Obj22=125-100
+'Cimitarra
+Obj23=399-100
+'Alabarda
+Obj24=126-100
+'Maza de Hierro
+Obj25=1663-100
+'Hacha de Dos Filos
+Obj26=129-100
+'Martillo de Piedra
+Obj27=401-100
+'Hacha de Dos Filos +1
+Obj28=1080-100
+'Maza Pesada
+Obj29=1664-100
+'Martillo de Guerra
+Obj30=1144-100
+'Espada Bastarda
+Obj31=1665-100
+'Spatha
+Obj32=569-100
+'Mandoble de Acero
+Obj33=1666-100
+'Hacha de Piedra
+Obj34=1246-100
+'Espada de Plata
+Obj35=403-100
+'Hacha de Batalla
+Obj36=1667-100
+'Espada de Tierra
+Obj37=984-100
+'Hacha de Piedra +1
+Obj38=1247-100
+'Gran Hacha de Guerra
+Obj39=1668-100
+'Espada De Hielo
+Obj40=905-100
+'Lanza
+Obj41=656-100
+'Báculo de Avellano
+Obj42=1675-100
+'Báculo de Fresno
+Obj43=1676-100
+'Báculo de Sauce Blanco
+Obj44=1677-100
+'Escudo de Hierro Remachado
+Obj45=1657-100
+'Rodela de Hierro
+Obj46=1658-100
+'Escudo de Hierro Templado
+Obj47=1659-100
+'Escudo de Infantería
+Obj48=1660-100
+'Escudo Imperial +2
+Obj49=1661-100
+'Escudo Real +1
+Obj50=1662-100
+LocaleID=20
+
+[NPC19]
+Name=Herrero de Armaduras de Rinkel
+Desc=Mis armaduras están elaboradas con la precisión de un maestro artesano.
+Head=305
+Body=221
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=49
+'Armadura de Cuero
+Obj1=30-100
+'Armadura de Cuero (Bajos)
+Obj2=1004-100
+'Armadura de Cuero Endurecido
+Obj3=998-100
+'Cota de Mallas
+Obj4=359-100
+'Cota de Mallas (Bajos)
+Obj5=1022-100
+'Cota de Mallas (Mujer)
+Obj6=499-100
+'Armadura de Cazador
+Obj7=360-100
+'Armadura de Cazador (Bajos)
+Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
+'Cota de Mallas +1
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
+'Ropaje Reforzado
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
+'Armadura de Placas Completa
+Obj17=195-100
+'Armadura de Placas Completa (Bajos)
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
+'Coraza Clerical
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
+'Armadura de Placas Azul
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
+'Armadura de Asesino
+Obj27=237-100
+'Armadura de Asesino (Bajos)
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
+'Casco de Campeón
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
+'Almete de Hierro
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
+'Celada
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
+'Celada Bárbara
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
+'Yelmo de Hierro
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
+'Yelmo de Acero
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
+'Yelmo
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
+LocaleID=19
+
+'--------------> Lindos <--------------
+
+[NPC37]
+Name=Herrero de Armas de Lindos
+Desc=Entras con la mirada baja... como si hubieses sido víctima del peor maleficio. Compra uno de mis artículos y vete con la frente en alto.
+Head=10
+Body=93
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=50
+'Nudillos de Hierro
+Obj1=1331-100
+'Nudillos de Plata
+Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
+'Espada Corta
+Obj7=164-100
+'Daga +3
+Obj8=366-100
+'Daga de Bronce
+Obj9=1669-100
+'Daga +4
+Obj10=367-100
+'Daga Afilada
+Obj11=1670-100
+'Daga +5
+Obj12=746-100
+'Daga de Hierro Templado
+Obj13=1671-100
+'Espada Corta +1
+Obj14=743-100
+'Puñal del Cazador
+Obj15=1672-100
+'Daga de Plata
+Obj16=559-100
+'Daga Dentada
+Obj17=1673-100
+'Daga de Acero
+Obj18=1607-100
+'Estilete de Acero
+Obj19=1674-100
+'Daga Curva
+Obj20=1608-100
+'Espada Larga
+Obj21=2-100
+'Sable
+Obj22=125-100
+'Cimitarra
+Obj23=399-100
+'Alabarda
+Obj24=126-100
+'Maza de Hierro
+Obj25=1663-100
+'Hacha de Dos Filos
+Obj26=129-100
+'Martillo de Piedra
+Obj27=401-100
+'Hacha de Dos Filos +1
+Obj28=1080-100
+'Maza Pesada
+Obj29=1664-100
+'Martillo de Guerra
+Obj30=1144-100
+'Espada Bastarda
+Obj31=1665-100
+'Spatha
+Obj32=569-100
+'Mandoble de Acero
+Obj33=1666-100
+'Hacha de Piedra
+Obj34=1246-100
+'Espada de Plata
+Obj35=403-100
+'Hacha de Batalla
+Obj36=1667-100
+'Espada de Tierra
+Obj37=984-100
+'Hacha de Piedra +1
+Obj38=1247-100
+'Gran Hacha de Guerra
+Obj39=1668-100
+'Espada De Hielo
+Obj40=905-100
+'Lanza
+Obj41=656-100
+'Báculo de Avellano
+Obj42=1675-100
+'Báculo de Fresno
+Obj43=1676-100
+'Báculo de Sauce Blanco
+Obj44=1677-100
+'Escudo de Hierro Remachado
+Obj45=1657-100
+'Rodela de Hierro
+Obj46=1658-100
+'Escudo de Hierro Templado
+Obj47=1659-100
+'Escudo de Infantería
+Obj48=1660-100
+'Escudo Imperial +2
+Obj49=1661-100
+'Escudo Real +1
+Obj50=1662-100
+LocaleID=33
+
+'--------------> Orac <--------------
+'Actualmente no hay.
+[NPC18]
+Name=Herrero de Armas de Orac
+Desc=Lleva el destino a tu enemigo utilizando estas armas malditas.
+Head=303
+Body=110
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=50
+'Nudillos de Hierro
+Obj1=1331-100
+'Nudillos de Plata
+Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
+'Espada Corta
+Obj7=164-100
+'Daga +3
+Obj8=366-100
+'Daga de Bronce
+Obj9=1669-100
+'Daga +4
+Obj10=367-100
+'Daga Afilada
+Obj11=1670-100
+'Daga +5
+Obj12=746-100
+'Daga de Hierro Templado
+Obj13=1671-100
+'Espada Corta +1
+Obj14=743-100
+'Puñal del Cazador
+Obj15=1672-100
+'Daga de Plata
+Obj16=559-100
+'Daga Dentada
+Obj17=1673-100
+'Daga de Acero
+Obj18=1607-100
+'Estilete de Acero
+Obj19=1674-100
+'Daga Curva
+Obj20=1608-100
+'Espada Larga
+Obj21=2-100
+'Sable
+Obj22=125-100
+'Cimitarra
+Obj23=399-100
+'Alabarda
+Obj24=126-100
+'Maza de Hierro
+Obj25=1663-100
+'Hacha de Dos Filos
+Obj26=129-100
+'Martillo de Piedra
+Obj27=401-100
+'Hacha de Dos Filos +1
+Obj28=1080-100
+'Maza Pesada
+Obj29=1664-100
+'Martillo de Guerra
+Obj30=1144-100
+'Espada Bastarda
+Obj31=1665-100
+'Spatha
+Obj32=569-100
+'Mandoble de Acero
+Obj33=1666-100
+'Hacha de Piedra
+Obj34=1246-100
+'Espada de Plata
+Obj35=403-100
+'Hacha de Batalla
+Obj36=1667-100
+'Espada de Tierra
+Obj37=984-100
+'Hacha de Piedra +1
+Obj38=1247-100
+'Gran Hacha de Guerra
+Obj39=1668-100
+'Espada De Hielo
+Obj40=905-100
+'Lanza
+Obj41=656-100
+'Báculo de Avellano
+Obj42=1675-100
+'Báculo de Fresno
+Obj43=1676-100
+'Báculo de Sauce Blanco
+Obj44=1677-100
+'Escudo de Hierro Remachado
+Obj45=1657-100
+'Rodela de Hierro
+Obj46=1658-100
+'Escudo de Hierro Templado
+Obj47=1659-100
+'Escudo de Infantería
+Obj48=1660-100
+'Escudo Imperial +2
+Obj49=1661-100
+'Escudo Real +1
+Obj50=1662-100
+Domable=0
+LocaleID=18
+
+'--------------> Illiandor <--------------
+
+[NPC71]
+Name=Herrero de Armas de Illiandor
+Desc=Illiandor te ofrece las mejores armas de estas tierras. No podrás conseguir nada mejor al mismo precio.
+Head=306
+Body=254
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=50
+'Nudillos de Hierro
+Obj1=1331-100
+'Nudillos de Plata
+Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
+'Espada Corta
+Obj7=164-100
+'Daga +3
+Obj8=366-100
+'Daga de Bronce
+Obj9=1669-100
+'Daga +4
+Obj10=367-100
+'Daga Afilada
+Obj11=1670-100
+'Daga +5
+Obj12=746-100
+'Daga de Hierro Templado
+Obj13=1671-100
+'Espada Corta +1
+Obj14=743-100
+'Puñal del Cazador
+Obj15=1672-100
+'Daga de Plata
+Obj16=559-100
+'Daga Dentada
+Obj17=1673-100
+'Daga de Acero
+Obj18=1607-100
+'Estilete de Acero
+Obj19=1674-100
+'Daga Curva
+Obj20=1608-100
+'Espada Larga
+Obj21=2-100
+'Sable
+Obj22=125-100
+'Cimitarra
+Obj23=399-100
+'Alabarda
+Obj24=126-100
+'Maza de Hierro
+Obj25=1663-100
+'Hacha de Dos Filos
+Obj26=129-100
+'Martillo de Piedra
+Obj27=401-100
+'Hacha de Dos Filos +1
+Obj28=1080-100
+'Maza Pesada
+Obj29=1664-100
+'Martillo de Guerra
+Obj30=1144-100
+'Espada Bastarda
+Obj31=1665-100
+'Spatha
+Obj32=569-100
+'Mandoble de Acero
+Obj33=1666-100
+'Hacha de Piedra
+Obj34=1246-100
+'Espada de Plata
+Obj35=403-100
+'Hacha de Batalla
+Obj36=1667-100
+'Espada de Tierra
+Obj37=984-100
+'Hacha de Piedra +1
+Obj38=1247-100
+'Gran Hacha de Guerra
+Obj39=1668-100
+'Espada De Hielo
+Obj40=905-100
+'Lanza
+Obj41=656-100
+'Báculo de Avellano
+Obj42=1675-100
+'Báculo de Fresno
+Obj43=1676-100
+'Báculo de Sauce Blanco
+Obj44=1677-100
+'Escudo de Hierro Remachado
+Obj45=1657-100
+'Rodela de Hierro
+Obj46=1658-100
+'Escudo de Hierro Templado
+Obj47=1659-100
+'Escudo de Infantería
+Obj48=1660-100
+'Escudo Imperial +2
+Obj49=1661-100
+'Escudo Real +1
+Obj50=1662-100
+LocaleID=59
+
+
+[NPC70]
+Name=Herrero de Armaduras de Illiandor
+Desc=Sólo aquellos equipados con lo mejor podrán alcanzar la gloria. Dentro... y fuera. ¡Deja que nosotros nos preocupemos por tu exterior!
+Head=11
+Body=93
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=49
+'Armadura de Cuero
+Obj1=30-100
+'Armadura de Cuero (Bajos)
+Obj2=1004-100
+'Armadura de Cuero Endurecido
+Obj3=998-100
+'Cota de Mallas
+Obj4=359-100
+'Cota de Mallas (Bajos)
+Obj5=1022-100
+'Cota de Mallas (Mujer)
+Obj6=499-100
+'Armadura de Cazador
+Obj7=360-100
+'Armadura de Cazador (Bajos)
+Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
+'Cota de Mallas +1
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
+'Ropaje Reforzado
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
+'Armadura de Placas Completa
+Obj17=195-100
+'Armadura de Placas Completa (Bajos)
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
+'Coraza Clerical
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
+'Armadura de Placas Azul
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
+'Armadura de Asesino
+Obj27=237-100
+'Armadura de Asesino (Bajos)
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
+'Casco de Campeón
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
+'Almete de Hierro
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
+'Celada
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
+'Celada Bárbara
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
+'Yelmo de Hierro
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
+'Yelmo de Acero
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
+'Yelmo
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
+LocaleID=58
+
+'--------------> Nueva Esperanza <--------------
+
+[NPC25]
+Name=Herrero de Armas de Nueva Esperanza
+Desc=Lo último que tu enemigo verá será el haz de luz que reflejará la hoja de una de estas espadas sobre tu rostro.
+Head=15
+Body=281
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=50
+'Nudillos de Hierro
+Obj1=1331-100
+'Nudillos de Plata
+Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
+'Espada Corta
+Obj7=164-100
+'Daga +3
+Obj8=366-100
+'Daga de Bronce
+Obj9=1669-100
+'Daga +4
+Obj10=367-100
+'Daga Afilada
+Obj11=1670-100
+'Daga +5
+Obj12=746-100
+'Daga de Hierro Templado
+Obj13=1671-100
+'Espada Corta +1
+Obj14=743-100
+'Puñal del Cazador
+Obj15=1672-100
+'Daga de Plata
+Obj16=559-100
+'Daga Dentada
+Obj17=1673-100
+'Daga de Acero
+Obj18=1607-100
+'Estilete de Acero
+Obj19=1674-100
+'Daga Curva
+Obj20=1608-100
+'Espada Larga
+Obj21=2-100
+'Sable
+Obj22=125-100
+'Cimitarra
+Obj23=399-100
+'Alabarda
+Obj24=126-100
+'Maza de Hierro
+Obj25=1663-100
+'Hacha de Dos Filos
+Obj26=129-100
+'Martillo de Piedra
+Obj27=401-100
+'Hacha de Dos Filos +1
+Obj28=1080-100
+'Maza Pesada
+Obj29=1664-100
+'Martillo de Guerra
+Obj30=1144-100
+'Espada Bastarda
+Obj31=1665-100
+'Spatha
+Obj32=569-100
+'Mandoble de Acero
+Obj33=1666-100
+'Hacha de Piedra
+Obj34=1246-100
+'Espada de Plata
+Obj35=403-100
+'Hacha de Batalla
+Obj36=1667-100
+'Espada de Tierra
+Obj37=984-100
+'Hacha de Piedra +1
+Obj38=1247-100
+'Gran Hacha de Guerra
+Obj39=1668-100
+'Espada De Hielo
+Obj40=905-100
+'Lanza
+Obj41=656-100
+'Báculo de Avellano
+Obj42=1675-100
+'Báculo de Fresno
+Obj43=1676-100
+'Báculo de Sauce Blanco
+Obj44=1677-100
+'Escudo de Hierro Remachado
+Obj45=1657-100
+'Rodela de Hierro
+Obj46=1658-100
+'Escudo de Hierro Templado
+Obj47=1659-100
+'Escudo de Infantería
+Obj48=1660-100
+'Escudo Imperial +2
+Obj49=1661-100
+'Escudo Real +1
+Obj50=1662-100
+LocaleID=25
+
+[NPC26]
+Name=Herrero de Armaduras de Nueva Esperanza
+Desc=Nada podrá penetrar estas corazas indestructibles.
+Head=11
+Body=22
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=49
+'Armadura de Cuero
+Obj1=30-100
+'Armadura de Cuero (Bajos)
+Obj2=1004-100
+'Armadura de Cuero Endurecido
+Obj3=998-100
+'Cota de Mallas
+Obj4=359-100
+'Cota de Mallas (Bajos)
+Obj5=1022-100
+'Cota de Mallas (Mujer)
+Obj6=499-100
+'Armadura de Cazador
+Obj7=360-100
+'Armadura de Cazador (Bajos)
+Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
+'Cota de Mallas +1
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
+'Ropaje Reforzado
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
+'Armadura de Placas Completa
+Obj17=195-100
+'Armadura de Placas Completa (Bajos)
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
+'Coraza Clerical
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
+'Armadura de Placas Azul
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
+'Armadura de Asesino
+Obj27=237-100
+'Armadura de Asesino (Bajos)
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
+'Casco de Campeón
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
+'Almete de Hierro
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
+'Celada
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
+'Celada Bárbara
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
+'Yelmo de Hierro
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
+'Yelmo de Acero
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
+'Yelmo
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
+LocaleID=26
+
+'--------------> Suramei <--------------
+
+[NPC22]
+Name=Herrero de Armas de Suramei
+Desc=Armamento. Eso te ofrezco yo. Ni más, ni menos. ¡Visítame seguido y puede que te haga una rebaja! *ríe entre dientes*
+Head=8
+Body=22
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=50
+'Nudillos de Hierro
+Obj1=1331-100
+'Nudillos de Plata
+Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
+'Espada Corta
+Obj7=164-100
+'Daga +3
+Obj8=366-100
+'Daga de Bronce
+Obj9=1669-100
+'Daga +4
+Obj10=367-100
+'Daga Afilada
+Obj11=1670-100
+'Daga +5
+Obj12=746-100
+'Daga de Hierro Templado
+Obj13=1671-100
+'Espada Corta +1
+Obj14=743-100
+'Puñal del Cazador
+Obj15=1672-100
+'Daga de Plata
+Obj16=559-100
+'Daga Dentada
+Obj17=1673-100
+'Daga de Acero
+Obj18=1607-100
+'Estilete de Acero
+Obj19=1674-100
+'Daga Curva
+Obj20=1608-100
+'Espada Larga
+Obj21=2-100
+'Sable
+Obj22=125-100
+'Cimitarra
+Obj23=399-100
+'Alabarda
+Obj24=126-100
+'Maza de Hierro
+Obj25=1663-100
+'Hacha de Dos Filos
+Obj26=129-100
+'Martillo de Piedra
+Obj27=401-100
+'Hacha de Dos Filos +1
+Obj28=1080-100
+'Maza Pesada
+Obj29=1664-100
+'Martillo de Guerra
+Obj30=1144-100
+'Espada Bastarda
+Obj31=1665-100
+'Spatha
+Obj32=569-100
+'Mandoble de Acero
+Obj33=1666-100
+'Hacha de Piedra
+Obj34=1246-100
+'Espada de Plata
+Obj35=403-100
+'Hacha de Batalla
+Obj36=1667-100
+'Espada de Tierra
+Obj37=984-100
+'Hacha de Piedra +1
+Obj38=1247-100
+'Gran Hacha de Guerra
+Obj39=1668-100
+'Espada De Hielo
+Obj40=905-100
+'Lanza
+Obj41=656-100
+'Báculo de Avellano
+Obj42=1675-100
+'Báculo de Fresno
+Obj43=1676-100
+'Báculo de Sauce Blanco
+Obj44=1677-100
+'Escudo de Hierro Remachado
+Obj45=1657-100
+'Rodela de Hierro
+Obj46=1658-100
+'Escudo de Hierro Templado
+Obj47=1659-100
+'Escudo de Infantería
+Obj48=1660-100
+'Escudo Imperial +2
+Obj49=1661-100
+'Escudo Real +1
+Obj50=1662-100
+LocaleID=22
+
+[NPC23]
+Name=Herrero de Armaduras de Suramei
+Desc=Nada... ¡Nada! ¡Nada podrá penetrar estas armaduras!
+Head=14
+Body=58
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=49
+'Armadura de Cuero
+Obj1=30-100
+'Armadura de Cuero (Bajos)
+Obj2=1004-100
+'Armadura de Cuero Endurecido
+Obj3=998-100
+'Cota de Mallas
+Obj4=359-100
+'Cota de Mallas (Bajos)
+Obj5=1022-100
+'Cota de Mallas (Mujer)
+Obj6=499-100
+'Armadura de Cazador
+Obj7=360-100
+'Armadura de Cazador (Bajos)
+Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
+'Cota de Mallas +1
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
+'Ropaje Reforzado
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
+'Armadura de Placas Completa
+Obj17=195-100
+'Armadura de Placas Completa (Bajos)
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
+'Coraza Clerical
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
+'Armadura de Placas Azul
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
+'Armadura de Asesino
+Obj27=237-100
+'Armadura de Asesino (Bajos)
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
+'Casco de Campeón
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
+'Almete de Hierro
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
+'Celada
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
+'Celada Bárbara
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
+'Yelmo de Hierro
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
+'Yelmo de Acero
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
+'Yelmo
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
+LocaleID=23
+
+'--------------> Tiama <--------------
+
+[NPC148]
+Name=Herrero de Armas de Tiama
+Desc=Si crees que eres lo suficientemente acaudalado como para comprar uno de mis artículos... ¡compra varios!
+Head=4
+Body=281
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=50
+'Nudillos de Hierro
+Obj1=1331-100
+'Nudillos de Plata
+Obj2=1332-100
+'Nudillos con Púas
+Obj3=1992-100
+'Nudillos de Oro
+Obj4=1333-100
+'Nudillos de Acero
+Obj5=1993-100
+'Nudillos de Ónix
+Obj6=1994-100
+'Espada Corta
+Obj7=164-100
+'Daga +3
+Obj8=366-100
+'Daga de Bronce
+Obj9=1669-100
+'Daga +4
+Obj10=367-100
+'Daga Afilada
+Obj11=1670-100
+'Daga +5
+Obj12=746-100
+'Daga de Hierro Templado
+Obj13=1671-100
+'Espada Corta +1
+Obj14=743-100
+'Puñal del Cazador
+Obj15=1672-100
+'Daga de Plata
+Obj16=559-100
+'Daga Dentada
+Obj17=1673-100
+'Daga de Acero
+Obj18=1607-100
+'Estilete de Acero
+Obj19=1674-100
+'Daga Curva
+Obj20=1608-100
+'Espada Larga
+Obj21=2-100
+'Sable
+Obj22=125-100
+'Cimitarra
+Obj23=399-100
+'Alabarda
+Obj24=126-100
+'Maza de Hierro
+Obj25=1663-100
+'Hacha de Dos Filos
+Obj26=129-100
+'Martillo de Piedra
+Obj27=401-100
+'Hacha de Dos Filos +1
+Obj28=1080-100
+'Maza Pesada
+Obj29=1664-100
+'Martillo de Guerra
+Obj30=1144-100
+'Espada Bastarda
+Obj31=1665-100
+'Spatha
+Obj32=569-100
+'Mandoble de Acero
+Obj33=1666-100
+'Hacha de Piedra
+Obj34=1246-100
+'Espada de Plata
+Obj35=403-100
+'Hacha de Batalla
+Obj36=1667-100
+'Espada de Tierra
+Obj37=984-100
+'Hacha de Piedra +1
+Obj38=1247-100
+'Gran Hacha de Guerra
+Obj39=1668-100
+'Espada De Hielo
+Obj40=905-100
+'Lanza
+Obj41=656-100
+'Báculo de Avellano
+Obj42=1675-100
+'Báculo de Fresno
+Obj43=1676-100
+'Báculo de Sauce Blanco
+Obj44=1677-100
+'Escudo de Hierro Remachado
+Obj45=1657-100
+'Rodela de Hierro
+Obj46=1658-100
+'Escudo de Hierro Templado
+Obj47=1659-100
+'Escudo de Infantería
+Obj48=1660-100
+'Escudo Imperial +2
+Obj49=1661-100
+'Escudo Real +1
+Obj50=1662-100
+LocaleID=134
+
+[NPC149]
+Name=Herrero de Armaduras de Tiama
+Desc=Sólo por hoy, estoy haciendo una rebaja de precios. Espero que la aproveches, ¡pues no creo en las rebajas permanentes! No me gusta engañar a la gente. *Ríe entre dientes*
+Head=6
+Body=93
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=49
+'Armadura de Cuero
+Obj1=30-100
+'Armadura de Cuero (Bajos)
+Obj2=1004-100
+'Armadura de Cuero Endurecido
+Obj3=998-100
+'Cota de Mallas
+Obj4=359-100
+'Cota de Mallas (Bajos)
+Obj5=1022-100
+'Cota de Mallas (Mujer)
+Obj6=499-100
+'Armadura de Cazador
+Obj7=360-100
+'Armadura de Cazador (Bajos)
+Obj8=1005-100
+'Cota de Mallas Reforzada
+Obj9=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj10=1618-100
+'Cota de Mallas +1
+Obj11=1271-100
+'Cota de Escamas
+Obj12=1619-100
+'Cota de Escamas (Bajos)
+Obj13=1620-100
+'Ropaje Reforzado
+Obj14=484-100
+'Coraza de Hierro
+Obj15=1621-100
+'Coraza de Hierro (Bajos)
+Obj16=1622-100
+'Armadura de Placas Completa
+Obj17=195-100
+'Armadura de Placas Completa (Bajos)
+Obj18=243-100
+'Armadura de Placas Pavonada
+Obj19=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj20=1624-100
+'Coraza Clerical
+Obj21=135-100
+'Armadura de Placas Templada
+Obj22=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj23=1626-100
+'Armadura de Placas Azul
+Obj24=489-100
+'Armadura de Placas de la Guardia
+Obj25=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj26=1628-100
+'Armadura de Asesino
+Obj27=237-100
+'Armadura de Asesino (Bajos)
+Obj28=369-100
+'Armadura de Placas Roja
+Obj29=497-100
+'Armadura de Placas Roja (Mujer)
+Obj30=493-100
+'Casco de Campeón
+Obj31=132-100
+'Capacete de Bronce
+Obj32=1645-100
+'Almete de Hierro
+Obj33=131-100
+'Capacete de Hierro
+Obj34=1646-100
+'Celada
+Obj35=405-100
+'Bacinete
+Obj36=1647-100
+'Celada Bárbara
+Obj37=1277-100
+'Celada de Acero
+Obj38=1648-100
+'Yelmo de Hierro
+Obj39=1604-100
+'Yelmo Cerrado
+Obj40=1649-100
+'Yelmo de Acero
+Obj41=1605-100
+'Yelmo de la Guardia
+Obj42=1650-100
+'Yelmo
+Obj43=601-100
+'Gorro de Novicio
+Obj44=1651-100
+'Gorro de Mago Errante
+Obj45=1652-100
+'Capucha del Iniciado
+Obj46=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj47=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj48=1655-100
+'Gorro de Hechicería (Erudito)
+Obj49=1656-100
+LocaleID=135
+
+'**************************** NPCS COMUNES NO VENDEDORES ****************************
+'--------------> Aldeanos <--------------
+[NPC1]
+Name=Aldeano
+Desc=¡Hola forastero! Bienvenido a nuestra humilde aldea, Ullathrope. Este es el único pueblo en esta remota zona. Si viajas a hacia el Sur, encontrarás más poblaciones.
+Head=0
+Body=18
+Heading=3
+Movement=2
+Alineacion=0
+ReSpawn=0
+LocaleID=1
+
+[NPC11]
+Name=Aldeana
+Desc=¡Bienvenido! Ullathrope es un pequeño pueblo, pero la hospitalidad de sus habitantes lo hace sobresalir de entre otros. ¡Que tu estadía sea placentera!
+Head=0
+Body=19
+Heading=3
+Movement=2
+Attackable=0
+Comercia=0
+Hostile=0
+Alineacion=0
+Domable=0
+LocaleID=11
+
+[NPC165]
+Name=Guardia del vaticano
+Desc=Bienvenido, joven peregrino, a las frías tierras de Tiama. Nosotros velaremos por tu seguridad.
+Head=12
+Body=265
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+LocaleID=151
+
+
+'--------------> Criaturas <--------------
+[NPC2]
+Name=Gallo
+Desc=
+Head=0
+Body=5
+Heading=3
+Movement=2
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=8
+GiveGLD=3
+MinHP=15
+MaxHP=15
+MaxHIT=1
+MinHIT=1
+DEF=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=1
+Obj1=26-1-30
+PoderAtaque=5
+PoderEvasion=5
+Domable=30
+LocaleID=2
+
+[NPC3]
+Name=Cerdo
+Desc=
+Head=0
+Body=6
+Heading=3
+Movement=2
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=15
+GiveGLD=7
+MinHP=35
+MaxHP=35
+MaxHIT=2
+MinHIT=1
+DEF=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=1
+Obj1=27-1-30
+PoderAtaque=10
+PoderEvasion=15
+Domable=50
+Snd2=4
+LocaleID=3
+
+[NPC4]
+Name=Vaca
+Desc=
+Head=0
+Body=366
+Heading=3
+Movement=2
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=20
+GiveGLD=8
+MinHP=45
+MaxHP=45
+MaxHIT=3
+MinHIT=1
+ImpactRate=30
+DEF=2
+Alineacion=0
+ReSpawn=0
+NROITEMS=1
+Obj1=27-2-30
+PoderAtaque=25
+PoderEvasion=15
+Domable=70
+Snd2=485
+LocaleID=4
+
+[NPC65]
+Name=Gallo
+Info=INVULNERABLE
+Desc=
+Head=0
+Body=5
+Heading=3
+Movement=2
+Comercia=0
+Hostile=0
+GiveEXP=8
+GiveGLD=0
+MinHP=15
+MaxHP=15
+MaxHIT=1
+MinHIT=1
+DEF=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=5
+PoderEvasion=5
+Domable=0
+LocaleID=55
+
+[NPC66]
+Name=Cerdo
+Info=INVULNERABLE
+Desc=
+Head=0
+Body=6
+Heading=3
+Movement=2
+Comercia=0
+Hostile=0
+GiveEXP=15
+GiveGLD=0
+MinHP=35
+MaxHP=35
+MaxHIT=2
+MinHIT=1
+DEF=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=5
+PoderEvasion=5
+Domable=0
+LocaleID=56
+
+[NPC67]
+Name=Vaca
+Info=INVULNERABLE
+Desc=
+Head=0
+Body=366
+Heading=3
+Movement=2
+Comercia=0
+Hostile=0
+GiveEXP=20
+GiveGLD=0
+MinHP=45
+MaxHP=45
+MaxHIT=3
+MinHIT=1
+DEF=2
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=5
+PoderEvasion=5
+Domable=0
+LocaleID=57
+
+[NPC74]
+Name=Águila
+Head=0
+Body=59
+Heading=3
+Movement=2
+Attackable=1
+Hostile=0
+Alineacion=0
+GiveEXP=75
+GiveGLD=7
+MinHP=40
+MaxHP=40
+MaxHIT=15
+MinHIT=4
+PoderAtaque=25
+PoderEvasion=160
+Domable=87
+AguaValida=1
+LocaleID=62
+
+[NPC75]
+Name=Cuervo
+Head=0
+Body=68
+Heading=3
+Movement=2
+Attackable=1
+Hostile=0
+Alineacion=0
+GiveEXP=55
+GiveGLD=6
+MinHP=30
+MaxHP=30
+MaxHIT=6
+MinHIT=2
+PoderAtaque=15
+PoderEvasion=100
+Domable=50
+AguaValida=1
+LocaleID=63
+
+[NPC76]
+Name=Hormiga
+Head=0
+Body=70
+Heading=3
+Movement=2
+Attackable=1
+Hostile=0
+Alineacion=0
+GiveEXP=5
+GiveGLD=2
+MinHP=5
+MaxHP=5
+MaxHIT=1
+MinHIT=1
+PoderAtaque=5
+PoderEvasion=3
+Domable=5
+Respawn=1
+LocaleID=64
+
+[NPC77]
+Name=Rata
+Head=0
+Body=71
+Heading=3
+Movement=2
+Attackable=1
+Hostile=0
+Alineacion=0
+GiveEXP=50
+GiveGLD=3
+MinHP=15
+MaxHP=15
+MaxHIT=4
+MinHIT=2
+PoderAtaque=10
+PoderEvasion=20
+Domable=15
+Snd1=47
+Snd2=47
+LocaleID=65
+
+[NPC78]
+Name=Oso pardo
+Head=0
+Body=73
+Heading=3
+Movement=2
+Attackable=1
+Hostile=0
+Alineacion=0
+GiveEXP=550
+GiveGLD=129
+MinHP=515
+MaxHP=515
+MaxHIT=100
+MinHIT=65
+PoderAtaque=700
+PoderEvasion=45
+Domable=300
+LocaleID=66
+NROITEMS=2
+Obj1=415-1-10
+Obj2=27-2-30
+
+[NPC79]
+Name=Tortuga gigante
+Head=0
+Body=74
+Heading=3
+Movement=2
+Attackable=1
+Hostile=0
+Alineacion=0
+GiveEXP=350
+GiveGLD=52
+MinHP=315
+MaxHP=315
+MaxHIT=80
+MinHIT=35
+PoderAtaque=300
+PoderEvasion=25
+Domable=200
+LocaleID=67
+NROITEMS=2
+Obj1=404-1-5
+Obj2=27-1-20
+
+[NPC88]
+Name=Ely
+Head=0
+Body=143
+Heading=3
+Movement=2
+Attackable=0
+Comercia=0
+Hostile=0
+Alineacion=0
+Domable=0
+LanzaSpells=1
+Sp1=5
+AguaValida=1
+RangoSpell=4
+LocaleID=76
+
+[NPC89]
+Name=Fuego fatuo
+Head=0
+Body=144
+Heading=3
+Movement=2
+Attackable=1
+Comercia=0
+Hostile=0
+Alineacion=0
+Domable=0
+GiveEXP=1500
+GiveGLD=300
+MinHP=2500
+MaxHP=2500
+MaxHIT=95
+MinHIT=80
+PoderAtaque=700
+PoderEvasion=300
+LanzaSpells=2
+Sp1=24
+Sp2=51
+RangoSpell=4
+LocaleID=77
+
+[NPC91]
+Name=Gran Águila
+Head=0
+Body=59
+Heading=3
+Movement=2
+Attackable=1
+Hostile=0
+Alineacion=0
+GiveEXP=400
+GiveGLD=12
+MinHP=90
+MaxHP=90
+MaxHIT=15
+MinHIT=4
+PoderAtaque=25
+PoderEvasion=160
+Domable=87
+AguaValida=1
+LocaleID=79
+
+[NPC92]
+Name=Elemental de agua
+Body=154
+Heading=3
+Movement=2
+MinHP=360
+MaxHP=360
+MaxHIT=110
+MinHIT=60
+PoderAtaque=180
+PoderEvasion=120
+Attackable=1
+LocaleID=80
+
+[NPC93]
+Name=Elemental de fuego
+Body=153
+Heading=3
+Movement=2
+MinHP=200
+MaxHP=200
+MaxHIT=75
+MinHIT=40
+PoderAtaque=80
+PoderEvasion=50
+attackable=1
+LanzaSpells=1
+Sp1=36
+RangoSpell=4
+LocaleID=81
+
+[NPC94]
+Name=Elemental de tierra
+Body=152
+Heading=3
+Movement=2
+MinHP=200
+MaxHP=200
+MaxHIT=30
+MinHIT=30
+PoderAtaque=70
+PoderEvasion=70
+attackable=1
+LanzaSpells=1
+Sp1=24
+RangoSpell=3
+LocaleID=82
+
+[NPC95]
+Name=Jabalí
+Head=0
+Body=150
+Heading=3
+Movement=2
+Attackable=1
+Hostile=0
+Alineacion=0
+GiveEXP=600
+GiveGLD=129
+MinHP=515
+MaxHP=515
+MaxHIT=100
+MinHIT=65
+PoderAtaque=700
+PoderEvasion=45
+Domable=250
+LocaleID=83
+NROITEMS=1
+Obj1=27-2-35
+
+[NPC96]
+Name=Tigre
+Head=0
+Body=147
+Heading=3
+Movement=2
+Attackable=1
+Hostile=0
+Alineacion=0
+GiveEXP=120
+GiveGLD=301
+MinHP=800
+MaxHP=800
+MaxHIT=70
+MinHIT=30
+PoderAtaque=700
+PoderEvasion=45
+Domable=350
+LocaleID=84
+NROITEMS=1
+Obj1=27-2-30
+
+[NPC97]
+Name=Pato
+Head=0
+Body=88
+Heading=3
+Movement=2
+Attackable=1
+Hostile=0
+Alineacion=0
+GiveEXP=60
+GiveGLD=6
+MinHP=30
+MaxHP=30
+MaxHIT=5
+MinHIT=3
+PoderAtaque=10
+PoderEvasion=10
+Domable=50
+LocaleID=85
+NROITEMS=1
+Obj1=26-1-25
+
+[NPC126] 'FAMILIAR
+Name=Fuego fatuo
+Head=0
+Body=144
+Heading=3
+Movement=2
+Attackable=1
+Comercia=0
+Hostile=0
+Alineacion=0
+Domable=0
+MinHP=7
+MaxHP=7
+MaxHIT=10
+MinHIT=5
+PoderAtaque=15
+PoderEvasion=20
+RangoSpell=3
+LocaleID=113
+
+[NPC127] 'FAMILIAR
+Name=Elemental de agua
+Body=154
+Heading=3
+Movement=2
+MinHP=10
+MaxHP=10
+MaxHIT=20
+MinHIT=7
+PoderAtaque=25
+PoderEvasion=10
+Attackable=1
+RangoSpell=3
+LocaleID=114
+
+[NPC128] 'FAMILIAR
+Name=Elemental de fuego
+Body=153
+Heading=3
+Movement=2
+MinHP=10
+MaxHP=10
+MaxHIT=15
+MinHIT=5
+PoderAtaque=20
+PoderEvasion=20
+attackable=1
+RangoSpell=4
+LocaleID=115
+
+[NPC129] 'FAMILIAR
+Name=Elemental de tierra
+Body=152
+Heading=3
+Movement=2
+MinHP=10
+MaxHP=10
+MaxHIT=15
+MinHIT=5
+PoderAtaque=30
+PoderEvasion=5
+attackable=1
+LanzaSpells=1
+Sp1=24
+RangoSpell=3
+LocaleID=116
+
+[NPC130] 'FAMILIAR
+Name=Tigre
+Head=0
+Body=147
+Heading=3
+Movement=2
+Attackable=1
+Hostile=0
+Alineacion=0
+MinHP=15
+MaxHP=15
+MaxHIT=20
+MinHIT=10
+PoderAtaque=35
+PoderEvasion=20
+LocaleID=117
+
+[NPC131] 'FAMILIAR
+Name=Oso pardo
+Head=0
+Body=73
+Heading=3
+Movement=2
+Attackable=1
+MinHP=20
+MaxHP=20
+MaxHIT=30
+MinHIT=5
+PoderAtaque=30
+PoderEvasion=5
+LocaleID=118
+
+[NPC132] 'FAMILIAR
+Name=Ely
+Head=0
+Body=143
+Heading=3
+Movement=2
+MinHP=15
+MaxHP=15
+MaxHIT=20
+MinHIT=5
+PoderAtaque=15
+PoderEvasion=30
+Attackable=1
+RangoSpell=3
+LocaleID=119
+
+[NPC133] 'FAMILIAR
+Name=Lobo
+Head=0
+Body=10
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+MinHP=20
+MaxHP=20
+MaxHIT=20
+MinHIT=10
+PoderAtaque=25
+PoderEvasion=15
+Snd1=35
+Snd2=9
+LocaleID=120
+
+[NPC145] 'FAMILIAR
+Name=Ent
+Head=0
+Body=273
+Heading=3
+Movement=2
+MinHP=15
+MaxHP=15
+MaxHIT=20
+MinHIT=5
+Attackable=1
+PoderAtaque=15
+PoderEvasion=30
+LocaleID=131
+
+[NPC135] 'Invocado
+Name=Angel
+Head=0
+Body=143
+Heading=3
+Movement=2
+MinHP=200
+MaxHP=200
+MaxHIT=50
+MinHIT=25
+PoderAtaque=200
+PoderEvasion=200
+attackable=1
+LanzaSpells=1
+Sp1=15
+LocaleID=122
+
+[NPC136] 'Invocado
+Name=Árbol
+Head=0
+Body=26
+Heading=3
+Movement=2
+MinHP=1500
+MaxHP=1500
+MaxHIT=420
+MinHIT=250
+PoderAtaque=20
+PoderEvasion=10
+attackable=1
+LocaleID=123
+
+[NPC137] 'Invocado
+Name=Sirviente invisible
+Head=0
+Body=26
+Heading=3
+Movement=2
+MinHP=50
+MaxHP=50
+MaxHIT=120
+MinHIT=50
+PoderAtaque=200
+PoderEvasion=50
+attackable=1
+LocaleID=124
+
+[NPC146] 'Invocado
+Name=Fuego fatuo
+Head=0
+Body=144
+Heading=3
+Movement=2
+Attackable=1
+Comercia=0
+Hostile=0
+Alineacion=0
+Domable=0
+GiveEXP=0
+GiveGLD=1
+MinHP=600
+MaxHP=600
+MaxHIT=75
+MinHIT=75
+PoderAtaque=280
+PoderEvasion=220
+LanzaSpells=0
+Sp1=51
+RangoSpell=4
+LocaleID=132
+
+[NPC155] 'Invocado
+Name=Ent
+Head=0
+Body=273
+Heading=3
+Movement=2
+MinHP=300
+MaxHP=300
+MaxHIT=110
+MinHIT=60
+PoderAtaque=180
+PoderEvasion=50
+Attackable=1
+LocaleID=141
+
+[NPC163] 'Invocado
+Name=Bardo
+Head=0
+Body=17
+Heading=3
+Movement=1
+Attackable=1
+GiveEXP=320
+GiveGLD=0
+MinHP=315
+MaxHP=315
+MaxHIT=80
+MinHIT=35
+PoderAtaque=120
+PoderEvasion=25
+Comercia=0
+Hostile=0
+Alineacion=0
+Domable=0
+LocaleID=149
+
+'--------------> Especialess <--------------
+[NPC45]
+Name=Espiritu
+Desc=¡Huye de aquí mientras puedas!
+Head=500
+Body=8
+Heading=3
+Movement=2
+Attackable=0
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+Domable=0
+LocaleID=40
+
+[NPC10]
+Name=Bardo
+Desc=¡Hola! ¿Os gustaría oir una hermosa melodía?
+Head=0
+Body=17
+Heading=3
+Movement=1
+Attackable=1
+GiveEXP=320
+GiveGLD=0
+MinHP=315
+MaxHP=315
+MaxHIT=80
+MinHIT=35
+PoderAtaque=120
+PoderEvasion=25
+Comercia=0
+Hostile=0
+Alineacion=0
+SND1=487
+SND2=39
+Domable=0
+LocaleID=10
+
+[NPC90]
+Name=Alma de Morgolock
+Familia=NoMuerto
+Head=0
+Body=144
+Heading=3
+Movement=2
+Comercia=0
+Hostile=0
+Alineacion=0
+Domable=0
+GiveEXP=1000
+GiveGLD=10000
+MinHP=29550
+MaxHP=29550
+MaxHIT=100
+MinHIT=100
+PoderAtaque=1500
+PoderEvasion=1500
+LanzaSpells=2
+Sp1=24
+Sp2=51
+AguaValida=1
+LocaleID=78
+NROITEMS=1
+Obj1=1905-1-25
+
+[NPC112]
+Name=Galeón
+Head=0
+Body=86
+Heading=3
+Movement=1
+Alineacion=0
+attackable=0
+AguaValida=1
+LocaleID=99
+
+[NPC169]
+Name=Lobo Invernal
+Head=0
+Body=284
+Heading=3
+Movement=2
+MinHP=20
+MaxHP=20
+MaxHIT=20
+MinHIT=10
+PoderAtaque=25
+PoderEvasion=15
+Snd1=35
+Snd2=9
+attackable=0
+LocaleID=154
+
+'**************************** RESUCITADORES ****************************
+[NPC5]
+Name=Sacerdote
+NpcType=1
+Desc=Hola hijo mío. Soy el sacerdote de este pueblo. Si quieres ser resucitado, sólo pídelo.
+Head=3
+Body=49
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+LocaleID=5
+
+[NPC101]
+Name=Sacerdote Malvado
+NpcType=1
+Desc=¡Bienvenido al infierno! Si quieres que levante de aquí tu apestoso cadáver, pídemelo.
+Head=401
+Body=135
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+LocaleID=89
+
+'**************************** GUARDIAS ****************************
+[NPC6]
+' D-290: guardia de clase (Guerrero de la Sagrada Orden)
+Name=Guerrero de la Sagrada Orden
+NpcType=2
+Desc=Soy guerrero de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
+Head=505
+Body=169
+Arma=4
+Escudo=23
+Casco=5
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=6000
+MaxHP=6000
+MaxHIT=65
+MinHIT=50
+PosOrig=1
+DEF=45
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1600
+PoderEvasion=260
+Domable=0
+miedo=9
+Faccion=1
+LanzaSpells=1
+Sp1=24
+
+[NPC49]
+' D-290: guardia de clase (Paladín de la Sagrada Orden)
+Name=Paladín de la Sagrada Orden
+NpcType=2
+Desc=Soy paladín de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
+Head=12
+Body=169
+Arma=28
+Escudo=23
+Casco=5
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=5500
+MaxHP=5500
+MaxHIT=55
+MinHIT=40
+PosOrig=1
+DEF=45
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1500
+PoderEvasion=260
+Domable=0
+miedo=9
+Faccion=1
+LanzaSpells=2
+Sp1=92
+Sp2=24
+
+[NPC73]
+Name=Guardia Imperial
+NpcType=2
+Desc=Protegeré la ciudad de cualquier amenaza.
+Head=101
+Body=62
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=1000
+MaxHP=1000
+MaxHIT=250
+MinHIT=150
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=400
+PoderEvasion=400
+Domable=0
+miedo=9
+LocaleID=61
+
+[NPC81]
+' D-290: guardia de clase (Clérigo de la Sagrada Orden)
+Name=Clérigo de la Sagrada Orden
+NpcType=2
+Desc=Soy clérigo de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
+Head=4
+Body=164
+Arma=1
+Escudo=23
+Casco=5
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4500
+MaxHP=4500
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=40
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1300
+PoderEvasion=220
+Domable=0
+miedo=9
+Faccion=1
+LanzaSpells=2
+Sp1=125
+Sp2=24
+
+[NPC82]
+' D-290: guardia de clase (Clérigo de la Sagrada Orden)
+Name=Clérigo de la Sagrada Orden
+NpcType=2
+Desc=Soy clérigo de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
+Head=5
+Body=164
+Arma=1
+Escudo=23
+Casco=5
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4500
+MaxHP=4500
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=40
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1300
+PoderEvasion=220
+Domable=0
+miedo=9
+Faccion=1
+LanzaSpells=2
+Sp1=125
+Sp2=24
+
+[NPC83]
+' D-290: guardia de clase (Druida de la Sagrada Orden)
+Name=Druida de la Sagrada Orden
+NpcType=2
+Desc=Soy druida de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
+Head=101
+Body=164
+Arma=6
+Casco=31
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1200
+PoderEvasion=220
+Domable=0
+miedo=9
+Faccion=1
+LanzaSpells=2
+Sp1=128
+Sp2=24
+
+[NPC84]
+' D-290: guardia de clase (Druida de la Sagrada Orden)
+Name=Druida de la Sagrada Orden
+NpcType=2
+Desc=Soy druida de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
+Head=102
+Body=164
+Arma=6
+Casco=31
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1200
+PoderEvasion=220
+Domable=0
+miedo=9
+Faccion=1
+LanzaSpells=2
+Sp1=128
+Sp2=24
+
+[NPC85]
+' D-290: guardia de clase (Druida de la Sagrada Orden)
+Name=Druida de la Sagrada Orden
+NpcType=2
+Desc=Soy druida de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
+Head=103
+Body=164
+Arma=6
+Casco=31
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1200
+PoderEvasion=220
+Domable=0
+miedo=9
+Faccion=1
+LanzaSpells=2
+Sp1=128
+Sp2=24
+
+[NPC86]
+' D-290: guardia de clase (Mago de la Sagrada Orden)
+Name=Mago de la Sagrada Orden
+NpcType=2
+Desc=Soy mago de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
+Head=6
+Body=407
+Arma=23
+Casco=31
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=3500
+MaxHP=3500
+MaxHIT=30
+MinHIT=20
+PosOrig=1
+DEF=25
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1100
+PoderEvasion=200
+Domable=0
+miedo=9
+Faccion=1
+LanzaSpells=2
+Sp1=127
+Sp2=24
+
+[NPC87]
+' D-290: guardia de clase (Mago de la Sagrada Orden)
+Name=Mago de la Sagrada Orden
+NpcType=2
+Desc=Soy mago de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
+Head=22
+Body=407
+Arma=6
+Casco=31
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=3500
+MaxHP=3500
+MaxHIT=30
+MinHIT=20
+PosOrig=1
+DEF=25
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1100
+PoderEvasion=200
+Domable=0
+miedo=9
+Faccion=1
+LanzaSpells=2
+Sp1=127
+Sp2=24
+
+[NPC100]
+Name=Guardia Imperial
+NpcType=2
+Desc=¡Os estoy vigilando detenidamente!
+Head=0
+Body=15
+Heading=3
+Movement=10
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=1000
+MaxHP=1000
+MaxHIT=250
+MinHIT=115
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=400
+PoderEvasion=400
+Domable=0
+miedo=10
+LocaleID=88
+
+[NPC134]
+Name=Torre Imperial
+NpcType=2
+Head=0
+Body=238
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=200000
+MaxHP=200000
+MaxHIT=250
+MinHIT=115
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=400
+PoderEvasion=400
+Domable=0
+miedo=10
+afectaparalisis=1
+veinvis=1
+LanzaSpells=1
+Sp1=37
+RangoSpell=5
+LocaleID=121
+
+'[NPC13] (Uso el de abajo porque este es un chiste [Frixion])
+'Name=Guardia del Caos
+'Desc=¡Que las sombras reinen en estas tierras es nuestro deber!
+'Head=6
+'Body=320
+'Npctype=2
+'Heading=3
+'Movement=3
+'Attackable=1
+'MinHP=1000
+'MaxHP=1000
+'MaxHIT=250
+'MinHIT=115
+'DEF=30
+'Alineacion=0
+'ReSpawn=0
+'NROITEMS=0
+'miedo=9
+'Faccion=3
+'PoderAtaque=400
+'PoderEvasion=400
+'PosOrig=1
+'LocaleID=13
+
+[NPC13]
+' D-290: guardia de clase (Guerrero del Caos)
+Name=Guerrero del Caos
+NpcType=8
+Desc=Soy guerrero del Caos: ¡que las sombras reinen en estas tierras!
+Head=509
+Body=322
+Arma=10
+Escudo=17
+Casco=6
+Heading=3
+Movement=11
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=6000
+MaxHP=6000
+MaxHIT=65
+MinHIT=50
+PosOrig=1
+DEF=45
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1600
+PoderEvasion=260
+Domable=0
+miedo=9
+Faccion=3
+LanzaSpells=1
+Sp1=24
+RangoSpell=4
+
+[NPC110]
+' D-290: guardia de clase (Clérigo del Caos)
+Name=Clérigo del Caos
+NpcType=8
+Desc=Soy clérigo del Caos: ¡que las sombras reinen en estas tierras!
+Head=203
+Body=155
+Arma=1
+Escudo=17
+Casco=6
+Heading=3
+Movement=11
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4500
+MaxHP=4500
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=40
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1300
+PoderEvasion=220
+Domable=0
+miedo=9
+Faccion=3
+LanzaSpells=2
+Sp1=125
+Sp2=24
+RangoSpell=4
+
+[NPC111]
+' D-290: guardia de clase (Mago del Caos)
+Name=Mago del Caos
+NpcType=8
+Desc=Soy mago del Caos: ¡que las sombras reinen en estas tierras!
+Head=202
+Body=165
+Arma=29
+Casco=32
+Heading=3
+Movement=11
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=3500
+MaxHP=3500
+MaxHIT=30
+MinHIT=20
+PosOrig=1
+DEF=25
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1100
+PoderEvasion=200
+Domable=0
+miedo=9
+Faccion=3
+LanzaSpells=2
+Sp1=127
+Sp2=24
+RangoSpell=4
+
+[NPC138]
+' D-290: guardia de clase (Guerrero de la Milicia)
+Name=Guerrero de la Milicia
+NpcType=2
+Desc=Soy guerrero de la Milicia Republicana: esta ciudad está bajo mi custodia, procurá no alterar la paz.
+Head=512
+Body=420
+Arma=1
+Escudo=3
+Casco=12
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=6000
+MaxHP=6000
+MaxHIT=65
+MinHIT=50
+PosOrig=1
+DEF=45
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1600
+PoderEvasion=260
+Domable=0
+miedo=9
+Faccion=2
+LanzaSpells=1
+Sp1=24
+RangoSpell=4
+'Body 450 es el hombre lobo en el cliente; 281 = cota de mallas gris (como en Expansiones)
+'Movement tiene que ser 12
+
+'Guardias de la Milicia por clase (en Expansiones son los NPC 91/95/96/114/117/135/136/137;
+'acá esos números son animales, árboles o NPCs de sistema, así que los mapas usan estos).
+
+[NPC177]
+' D-290: guardia de clase (Mago de la Milicia)
+Name=Mago de la Milicia
+NpcType=2
+Desc=Soy mago de la Milicia Republicana: esta ciudad está bajo mi custodia, procurá no alterar la paz.
+Head=7
+Body=217
+Arma=23
+Casco=14
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=3500
+MaxHP=3500
+MaxHIT=30
+MinHIT=20
+PosOrig=1
+DEF=25
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1100
+PoderEvasion=200
+Domable=0
+miedo=9
+Faccion=2
+LanzaSpells=2
+Sp1=127
+Sp2=24
+RangoSpell=4
+'Expansiones: NPC117/135 "Mago" (Milicia Republicana)
+
+[NPC178]
+' D-290: guardia de clase (Clérigo de la Milicia)
+Name=Clérigo de la Milicia
+NpcType=2
+Desc=Soy clérigo de la Milicia Republicana: esta ciudad está bajo mi custodia, procurá no alterar la paz.
+Head=14
+Body=217
+Arma=1
+Escudo=3
+Casco=12
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4500
+MaxHP=4500
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=40
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1300
+PoderEvasion=220
+Domable=0
+miedo=9
+Faccion=2
+LanzaSpells=2
+Sp1=125
+Sp2=24
+RangoSpell=4
+'Expansiones: NPC95 "Clérigo" (Milicia Republicana)
+
+[NPC179]
+' D-290: guardia de clase (Bardo de la Milicia)
+Name=Bardo de la Milicia
+NpcType=2
+Desc=Soy bardo de la Milicia Republicana: esta ciudad está bajo mi custodia, procurá no alterar la paz.
+Head=111
+Body=217
+Arma=1
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1300
+PoderEvasion=240
+Domable=0
+miedo=9
+Faccion=2
+LanzaSpells=2
+Sp1=92
+Sp2=24
+RangoSpell=4
+'Expansiones: NPC96 "Bardo" (Milicia Republicana)
+
+[NPC181]
+' D-290: guardia de clase (Cazador de la Milicia)
+Name=Cazador de la Milicia
+NpcType=2
+Desc=Soy cazador de la Milicia Republicana: esta ciudad está bajo mi custodia, procurá no alterar la paz.
+Head=110
+Body=420
+Arma=7
+Casco=12
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4500
+MaxHP=4500
+MaxHIT=40
+MinHIT=25
+PosOrig=1
+DEF=35
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1500
+PoderEvasion=280
+Domable=0
+miedo=9
+Faccion=2
+LanzaSpells=2
+Sp1=126
+Sp2=24
+RangoSpell=4
+'Expansiones: NPC91 "Cazador" (Milicia Republicana)
+
+[NPC182]
+' D-290: guardia de clase (Paladín de la Milicia)
+Name=Paladín de la Milicia
+NpcType=2
+Desc=Soy paladín de la Milicia Republicana: esta ciudad está bajo mi custodia, procurá no alterar la paz.
+Head=9
+Body=420
+Arma=4
+Escudo=3
+Casco=12
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=5500
+MaxHP=5500
+MaxHIT=55
+MinHIT=40
+PosOrig=1
+DEF=45
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1500
+PoderEvasion=260
+Domable=0
+miedo=9
+Faccion=2
+LanzaSpells=2
+Sp1=92
+Sp2=24
+RangoSpell=4
+'Expansiones: NPC114 "Paladín" (Milicia Republicana)
+
+[NPC183]
+' D-290: guardia de clase (Asesino de la Milicia)
+Name=Asesino de la Milicia
+NpcType=2
+Desc=Soy asesino de la Milicia Republicana: esta ciudad está bajo mi custodia, procurá no alterar la paz.
+Head=209
+Body=420
+Arma=8
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4500
+MaxHP=4500
+MaxHIT=65
+MinHIT=50
+PosOrig=1
+DEF=35
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1700
+PoderEvasion=300
+Domable=0
+miedo=9
+Faccion=2
+Veneno=1
+LanzaSpells=1
+Sp1=24
+RangoSpell=4
+'Expansiones: NPC136 "Asesino" (Milicia Republicana)
+
+[NPC184]
+' D-290: guardia de clase (Druida de la Milicia)
+Name=Druida de la Milicia
+NpcType=2
+Desc=Soy druida de la Milicia Republicana: esta ciudad está bajo mi custodia, procurá no alterar la paz.
+Head=104
+Body=217
+Arma=6
+Casco=14
+Heading=3
+Movement=12
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1200
+PoderEvasion=220
+Domable=0
+miedo=9
+Faccion=2
+LanzaSpells=2
+Sp1=128
+Sp2=24
+RangoSpell=4
+'Expansiones: NPC137 "Gladiador" (Milicia Republicana)
+
+
+'**************************** ENTRENADORES ****************************
+[NPC60]
+Name=Entrenador
+NpcType=3
+Desc=¡Hola amigo! Soy el maestro de armas de la Milicia de Banderbill. Si deseas que traiga una criatura sólo debes pedírmelo.
+Head=6
+Body=57
+Heading=3
+Movement=1
+NroCriaturas=5
+CI1=566
+CI2=545
+CI3=565
+CI4=564
+CI5=563
+CN1=Murcielago
+CN2=Lobo
+CN3=Serpiente
+CN4=Escorpion
+CN5=Goblin
+Domable=0
+LocaleID=52
+
+'**************************** BANQUEROS ****************************
+[NPC24]
+Name=Banquero
+Desc=Bienvenido a la cadena de finanzas Goliath. Somos la más grande cadena de finanzas en estas tierras. Contamos con bancos en las ciudades más importantes. En nosotros puede confiar.
+Head=0
+Body=37
+Heading=3
+Movement=1
+NpcType=4
+Domable=0
+LocaleID=24
+
+'**************************** FACCIONES ****************************
+[NPC72] ' Ayudante del Rey de Banderbill
+Name=Jerek
+NpcType=5
+Desc=Bienvenido al Palacio Real. Soy Jerek, el ayudante de nuestro rey. Mi deber es enlistar a nuevos soldados para unirse a nuestra lucha, y preservar el Orden y la Seguridad en todo el Imperio.
+Head=306
+Body=409
+Heading=3
+Movement=1
+Attackable=0
+weaponanim=5
+Faccion=1
+LocaleID=60
+
+[NPC98] ' Demonio
+Name=Demonio
+NpcType=5
+Body=402
+Heading=3
+Attackable=0
+Desc=¡Maldita escoria! Mi momento ha llegado al fin. De mi mano vienen las Hordas del Caos... ¿Acaso no comprendes, mortal? ¡El Caos es el comienzo! Seres como tú, susceptibles ante mi llamada, me servirán para cumplir mis designios...
+Movement=1
+Faccion=3
+LocaleID=86
+
+[NPC172] ' Enlistador de la Milicia
+Name=Barinke Fauster
+NpcType=5
+Head=5
+Body=106
+Heading=3
+Attackable=0
+Desc=¡Nuestra patria es joven aún! Necesitamos todos los voluntarios para defender nuestra querida Libertad.
+Movement=1
+Faccion=2
+LocaleID=157
+
+[NPC173] ' Convertidor a Republicanos
+Name=Halinte Ganre
+NpcType=18
+Head=12
+Body=355
+Heading=3
+Attackable=0
+Desc=Mi nombre es Halinte Ganre, y el mismísimo Fausto me ha delegado la responsabilidad de sumar gente a nuestra causa. Si eres un renegado y traes 100000 monedas de oro, hazme doble clic y serás republicano.
+Movement=1
+Faccion=2
+LocaleID=158
+
+[NPC171] ' Convertidor a Ciudadanos
+Name=Demedor Falentus
+NpcType=18
+Head=9
+Body=57
+Heading=3
+Attackable=0
+Desc=Soy Demedor Falentus, el encargado de limpiar la reputación de los renegados que desean la ciudadanía imperial. El perdón cuesta 100000 monedas de oro: si las tienes, hazme doble clic.
+Movement=1
+Faccion=1
+LocaleID=156
+
+[NPC174] ' Enlistador de Piratas
+Name=Enlistador de Piratas
+NpcType=5
+Head=17
+Body=22
+Heading=3
+Attackable=0
+Desc=¡Argh! ¡Botines, cerveza y mujeres! Las aguas se teñirán de rojo en nuestro avance. ¡Las Flotas del Mal reinarán en los mares! ¡El Demonio es nuestro capitán!
+Movement=1
+Faccion=4
+LocaleID=159
+
+[NPC175] ' Enlistador de Corsarios del Imperio
+Name=Enlistador de Corsarios del Imperio
+NpcType=5
+Head=72
+Body=142
+Heading=3
+Attackable=0
+Desc=El mar no debe ser divergente al Honor y la Justicia. Dar fin a los malhechores marinos no es una vocación, es un Deber.
+Movement=1
+Faccion=1
+LocaleID=160
+
+[NPC176] 'Enlistador de Corsarios de la República
+Name=Enlistador de Corsarios de la República
+NpcType=5
+Head=409
+Body=254
+Heading=3
+Attackable=0
+Desc=Toda Patria joven necesita de rutas comerciales para mantenerse viva y creciente. Seremos los encargados de controlar nuestras riquezas. ¡Por la República!
+Movement=1
+Faccion=2
+LocaleID=161
+
+'**************************** TRANSPORTADORES ****************************
+[NPC106]
+Name=Pirata de Banderbill
+Desc=¡Preparen naves! Salimos del puerto de Banderbill en cualquier momento. ¡Compra un pase rápido o zarparemos sin ti!
+NpcType=7
+Head=301
+Body=133
+Heading=4
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=36
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=9
+Obj1=722-100
+Obj2=723-100
+Obj3=724-100
+Obj4=725-100
+Obj5=1063-100
+Obj6=1065-100
+Obj7=1066-100
+Obj8=1067-100
+Obj9=1064-100
+Domable=0
+weaponanim=7
+LocaleID=93
+
+[NPC107]
+Name=Pirata de Nix
+Desc=¡Preparen naves! Salimos del puerto de Nix en cualquier momento. ¡Compra un pase rápido o zarparemos sin ti!
+NpcType=7
+Head=301
+Body=133
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=36
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=9
+Obj1=597-100
+Obj2=598-100
+Obj3=599-100
+Obj4=600-100
+Obj5=1058-100
+Obj6=1060-100
+Obj7=1061-100
+Obj8=1062-100
+Obj9=1059-100
+Domable=0
+weaponanim=7
+LocaleID=94
+
+[NPC108]
+Name=Pirata de Arghâl
+Desc=¡Preparen naves! Salimos del puerto de Arghâl en cualquier momento. ¡Compra un pase rápido o zarparemos sin ti!
+NpcType=7
+Head=301
+Body=133
+Heading=4
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=36
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=9
+Obj1=731-100
+Obj2=732-100
+Obj3=733-100
+Obj4=730-100
+Obj5=1073-100
+Obj6=1075-100
+Obj7=1076-100
+Obj8=1077-100
+Obj9=1074-100
+Domable=0
+weaponanim=7
+LocaleID=95
+
+[NPC109]
+Name=Pirata de Nueva Esperanza
+Desc=¡Preparen naves! Salimos del puerto de Nueva Esperanza en cualquier momento. ¡Compra un pase rápido o zarparemos sin ti!
+NpcType=7
+Head=301
+Body=133
+Heading=2
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=36
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=9
+Obj1=726-100
+Obj2=727-100
+Obj3=728-100
+Obj4=729-100
+Obj5=1068-100
+Obj6=1070-100
+Obj7=1071-100
+Obj8=1072-100
+Obj9=1069-100
+Domable=0
+weaponanim=7
+LocaleID=96
+
+[NPC116]
+Name=Pirata de Rinkel
+Desc=¡Preparen naves! Salimos del puerto de Rinkel en cualquier momento. ¡Compra un pase rápido o zarparemos sin ti!
+NpcType=7
+Head=301
+Body=133
+Heading=1
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=36
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=9
+Obj1=593-100
+Obj2=594-100
+Obj3=595-100
+Obj4=596-100
+Obj5=1053-100
+Obj6=1055-100
+Obj7=1056-100
+Obj8=1057-100
+Obj9=1054-100
+Domable=0
+weaponanim=7
+LocaleID=103
+
+[NPC139]
+Name=Pirata de Tiama
+Desc=¡Preparen naves! Salimos del puerto de Tiama en cualquier momento. ¡Compra un pase rápido o zarparemos sin ti!
+NpcType=7
+Head=301
+Body=133
+Heading=2
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=36
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=9
+Obj1=1008-100
+Obj2=1009-100
+Obj3=1010-100
+Obj4=1011-100
+Obj5=1012-100
+Obj6=1014-100
+Obj7=1015-100
+Obj8=1016-100
+Obj9=1013-100
+Domable=0
+weaponanim=7
+LocaleID=126
+
+[NPC140]
+Name=Pirata de Orac
+Desc=¡Preparen naves! Salimos del puerto de Orac en cualquier momento. ¡Compra un pase rápido o zarparemos sin ti!
+NpcType=7
+Head=301
+Body=133
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=36
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=9
+Obj1=1919-100
+Obj2=1920-100
+Obj3=1921-100
+Obj4=1922-100
+Obj5=1923-100
+Obj6=1924-100
+Obj7=1925-100
+Obj8=1926-100
+Obj9=1927-100
+Domable=0
+weaponanim=7
+
+[NPC141]
+Name=Pirata de Illiandor
+Desc=¡Preparen naves! Salimos del puerto de Illiandor en cualquier momento. ¡Compra un pase rápido o zarparemos sin ti!
+NpcType=7
+Head=301
+Body=133
+Heading=2
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=36
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=9
+Obj1=1026-100
+Obj2=1027-100
+Obj3=1028-100
+Obj4=1029-100
+Obj5=1030-100
+Obj6=1031-100
+Obj7=1033-100
+Obj8=1034-100
+Obj9=1032-100
+Domable=0
+weaponanim=7
+LocaleID=127
+
+[NPC142]
+Name=Pirata de Lindos
+Desc=¡Preparen naves! Salimos del puerto de Lindos en cualquier momento. ¡Compra un pase rápido o zarparemos sin ti!
+NpcType=7
+Head=301
+Body=133
+Heading=2
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=36
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=9
+Obj1=1035-100
+Obj2=1036-100
+Obj3=1037-100
+Obj4=1038-100
+Obj5=1039-100
+Obj6=1040-100
+Obj7=1042-100
+Obj8=1043-100
+Obj9=1041-100
+Domable=0
+weaponanim=7
+LocaleID=128
+
+[NPC143]
+Name=Pirata de Suramei
+Desc=¡Preparen naves! Salimos del puerto de Suramei en cualquier momento. ¡Compra un pase rápido o zarparemos sin ti!
+NpcType=7
+Head=301
+Body=133
+Heading=2
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=36
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=9
+Obj1=1044-100
+Obj2=1045-100
+Obj3=1046-100
+Obj4=1047-100
+Obj5=1048-100
+Obj6=1049-100
+Obj7=1051-100
+Obj8=1052-100
+Obj9=1050-100
+Domable=0
+weaponanim=7
+LocaleID=129
+
+'**************************** CARCELEROS ****************************
+[NPC114]
+Name=Carcelero
+Desc=Aquí cumplirás tu condena. Cuando termine el tiempo volverás a ser libre.
+Head=0
+npctype=0
+Body=172
+Heading=3
+Movement=1
+Alineacion=0
+ReSpawn=0
+attackable=0
+hostile=0
+domable=0
+LocaleID=101
+
+'**************************** PAGA RECOMPENSAS ****************************
+[NPC117]
+Name=Cazarecompensas
+Desc=¿Buscás a alguien? Escribí /BUSCADOS para ver las cabezas con precio o /OFRECER NICK CANTIDAD para poner una recompensa.
+NpcType=10
+Head=0
+Body=172
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+Alineacion=0
+ReSpawn=0
+Domable=0
+LocaleID=104
+
+'**************************** VETERINARIAS ****************************
+[NPC121]
+Name=Veterinaria
+NpcType=11
+Desc=Si tu mascota se encuentra en mal estado, tráela y hazme doble clic: veré lo que puedo hacer por ella.
+Head=72
+Body=101
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+LocaleID=108
+
+'**************************** APUESTAS ****************************
+[NPC144]
+Name=Timbero
+NpcType=12
+Desc=Si deseas apostar, escribe /APOSTAR e ingresa la cantidad con la que jugarás.
+Head=9
+Body=47
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+LocaleID=130
+
+'**************************** QUESTS ****************************
+'--------------> Presentadores de Quests <--------------
+[NPC150] ' Gobernador
+Name=Aleroy
+NpcType=13
+Desc=Saludos, soy Aleroy, gobernador. Si buscas trabajo, hazme doble clic.
+Head=16
+Body=50
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+LocaleID=136
+
+[NPC151] ' Gobernador ulla
+Name=Markman
+NpcType=13
+Desc=¡Bienvenido, viajero! Siempre hay trabajo para quien lo busca: hazme doble clic.
+Head=0
+Body=4
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+LocaleID=137
+
+[NPC152] ' Gobernadora arghal
+Name=Namatuflê
+NpcType=13
+Desc=Saludos, viajero. Si tienes coraje, hazme doble clic: tengo un trabajo para ti.
+Head=175
+Body=214
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+weaponanim=6
+LocaleID=138
+
+[NPC153] ' Gobernador tiama
+Name=Johnson
+NpcType=13
+Desc=La avanzada necesita a sus mejores guerreros. Hazme doble clic si eres uno de ellos.
+Head=207
+Body=256
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+weaponanim=11
+LocaleID=139
+
+[NPC170] ' Líder Ladrones
+Name=Malvor
+NpcType=13
+Desc=¡Oye, sabandija! Soy Malvor: junto a Echor formamos el Gremio de Ladrones. Si buscas trabajo sucio, hazme doble clic.
+Head=301
+Body=100
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+LocaleID=155
+
+'--------------> Objetivos de Quest <--------------
+[NPC160] ' Beholder
+Name=Beholder Divino
+NpcType=14
+Desc=*La criatura te mira sospechosamente*
+Head=0
+Body=72
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+Respawn=1
+LocaleID=146
+
+[NPC161] ' Ent
+Name=Ent Mágico
+NpcType=14
+Desc=*La criatura extiende una rama de las tantas que posee*
+Head=0
+Body=273
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+Respawn=1
+LocaleID=147
+
+[NPC162] ' Bruja
+Name=Bruja Maligna
+NpcType=14
+Desc=Maldita sea, siempre me tienen que encontrar... *baja su cabeza*
+Head=271
+Body=125
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+Respawn=1
+LocaleID=148
+
+
+[NPC158] ' Checkeador de macros
+Name=Centinela
+NpcType=15
+Desc=Soy el Centinela, guardián de los recursos. Hazme clic derecho si estás trabajando y me ves cerca, corres riesgo de perder tu personaje. Mantente atento.
+Head=175
+Body=214
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+WeaponAnim=7
+Respawn=1
+LanzaSpells=1
+Sp1=9
+LocaleID=144
+
+[NPC159] ' Checkeador de macros (agua)
+Name=Centinela
+NpcType=15
+Desc=Soy el Centinela, guardián de los recursos. Hazme clic derecho si estás trabajando y me ves cerca, corres riesgo de perder tu personaje. Mantente atento.
+Head=0
+Body=86
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+AguaValida=1
+Respawn=1
+LanzaSpells=1
+Sp1=9
+LocaleID=145
+
+'**************************** SUBASTADORES ****************************
+[NPC164] ' Subastador
+Name=Subastador
+NpcType=16
+Desc=Elegí un objeto de tu inventario y escribí /SUBASTAR precio. Para ofertar: /OFERTAR monto. Para ver la subasta: /SUBASTA.
+Head=9
+Body=270
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+LocaleID=150
+
+[NPC500] 'Murcielago
+Name=Murciélago
+Head=0
+Body=9
+Heading=3
+Movement=3
+Attackable=1
+Comercia=0
+Hostile=1
+Alineacion=2
+ReSpawn=0
+GiveEXP=20
+GiveGLD=3
+MinHP=15
+MaxHP=15
+MaxHIT=1
+MinHIT=1
+PoderAtaque=15
+PoderEvasion=15
+DEF=0
+NROITEMS=1
+Obj1=38-1-5
+miedo=1
+SND1=206
+SND3=205
+LocaleID=162
+
+[NPC501] 'Lobo
+Name=Lobo
+Head=0
+Body=10
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=115
+GiveGLD=3
+MinHP=75
+MaxHP=75
+MaxHIT=18
+MinHIT=12
+DEF=8
+PoderAtaque=80
+PoderEvasion=50
+Snd1=35
+Snd2=9
+NROITEMS=2
+Obj1=414-1-10
+Obj2=27-1-20
+miedo=2
+LocaleID=163
+
+[NPC502] 'Zombie
+Name=Zombie
+Familia=NoMuerto
+Head=0
+Body=11
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=295
+GiveGLD=45
+MinHP=320
+MaxHP=320
+MaxHIT=30
+MinHIT=25
+DEF=20
+NROITEMS=5
+Obj1=38-1-10
+Obj2=192-3-15
+Obj3=1905-1-5
+Obj4=1615-1-1
+Obj5=1616-1-1
+PoderAtaque=90
+PoderEvasion=26
+SND2=33
+miedo=3
+LocaleID=164
+
+[NPC503] 'Esqueleto
+Name=Esqueleto
+Familia=NoMuerto
+Head=0
+Body=12
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=66
+GiveGLD=10
+MinHP=50
+MaxHP=50
+MaxHIT=9
+MinHIT=3
+DEF=10
+NROITEMS=3
+Obj1=192-2-15
+Obj2=1905-1-2
+Obj3=365-1-2
+PoderAtaque=45
+PoderEvasion=40
+miedo=2
+LocaleID=165
+
+[NPC504] 'Serpiente cobra
+Name=Serpiente
+Head=0
+Body=13
+Heading=3
+Movement=3
+Alineacion=2
+Veneno=1
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=25
+GiveGLD=3
+MinHP=18
+MaxHP=18
+MaxHIT=3
+MinHIT=2
+DEF=0
+NROITEMS=1
+Obj1=166-1-5
+PoderAtaque=30
+PoderEvasion=20
+miedo=1
+SND1=120
+LocaleID=166
+
+[NPC505] 'Goblin
+Name=Goblin
+Head=0
+Body=14
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=160
+GiveGLD=35
+MinHP=110
+MaxHP=110
+MaxHIT=20
+MinHIT=15
+DEF=15
+NROITEMS=5
+Obj1=38-1-15
+Obj2=192-2-10
+Obj3=23-1-15
+Obj4=479-1-2
+Obj5=128-1-1
+PoderAtaque=50
+PoderEvasion=70
+miedo=2
+LocaleID=167
+
+[NPC506] 'Gallo
+Name=Gallo Salvaje
+Desc=
+Head=0
+Body=5
+Heading=3
+Movement=3
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=16
+GiveGLD=2
+MinHP=10
+MaxHP=10
+MaxHIT=2
+MinHIT=1
+DEF=0
+Alineacion=2
+ReSpawn=0
+NROITEMS=1
+Obj1=26-1-30
+PoderAtaque=12
+PoderEvasion=16
+miedo=1
+SND1=118
+SND2=119
+LocaleID=168
+
+[NPC507] 'Zombie
+Name=Lord Zombie
+Familia=NoMuerto
+Head=0
+Body=11
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=460
+GiveGLD=70
+MinHP=430
+MaxHP=430
+MaxHIT=65
+MinHIT=55
+DEF=35
+NROITEMS=7
+Obj1=38-2-15
+Obj2=193-2-10
+Obj3=1905-1-5
+Obj4=653-1-2
+Obj5=124-1-2
+Obj6=239-1-2
+Obj7=1762-1-2
+PoderAtaque=160
+PoderEvasion=50
+SND2=33
+miedo=3
+LocaleID=169
+
+[NPC508] 'Esqueleto
+Name=Esqueleto Guerrero
+Familia=NoMuerto
+Head=0
+Body=12
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=270
+GiveGLD=30
+MinHP=200
+MaxHP=200
+MaxHIT=25
+MinHIT=20
+DEF=19
+PoderAtaque=90
+PoderEvasion=80
+miedo=2
+LocaleID=170
+NROITEMS=7
+Obj1=192-5-20
+Obj2=386-1-5
+Obj3=1905-1-2
+Obj4=975-1-1
+Obj5=123-1-2
+Obj6=1657-1-2
+Obj7=1645-1-2
+
+[NPC509] 'dragon
+Name=Draco
+Familia=Dragon
+Head=0
+NpcType=6
+Body=362
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GolpeExacto=1
+GiveEXP=4000
+GiveGLD=2000
+MinHP=2700
+MaxHP=2700
+MaxHIT=290
+MinHIT=260
+DEF=50
+PoderAtaque=350
+PoderEvasion=220
+miedo=8
+LocaleID=171
+NROITEMS=6
+Obj1=38-5-20
+Obj2=388-1-10
+Obj3=1903-1-12
+Obj4=868-1-4
+Obj5=403-1-3
+Obj6=995-1-3
+
+[NPC510] 'Araña gigante
+Name=Araña Gigante
+Head=0
+Body=42
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=1450
+GiveGLD=380
+MinHP=950
+MaxHP=950
+MaxHIT=115
+MinHIT=70
+DEF=0
+Veneno=3
+PoderAtaque=130
+PoderEvasion=50
+miedo=6
+SND1=29
+SND2=34
+LocaleID=172
+
+'<------------------ RESPAWN EN EL MISMO LUGAR ------------------->
+NROITEMS=3
+Obj1=166-2-20
+Obj2=38-2-15
+Obj3=57-1-1
+[NPC511] 'Dragon legendario
+Name=Dragón Legendario
+Familia=Dragon
+NpcType=6
+Body=361
+Heading=3
+Movement=10
+Alineacion=2
+Hostile=1
+Attackable=1
+ReapareceMin=60
+PosOrig=1
+GiveEXP=3000000
+GiveGLD=650000
+MinHP=420000
+MaxHP=420000
+MaxHIT=420
+MinHIT=340
+DEF=0
+PoderAtaque=260
+PoderEvasion=220
+SND1=30
+SND2=31
+SND3=32
+LanzaSpells=2
+Sp1=36
+Sp2=25
+miedo=10
+TiraItem=10
+LocaleID=173
+NROITEMS=9
+Obj1=388-10-40
+Obj2=39-10-30
+Obj3=36-10-30
+Obj4=1081-1-2
+Obj5=1903-3-60
+Obj6=652-1-8
+Obj7=495-1-8
+Obj8=2011-1-8
+Obj9=410-1-5
+
+[NPC512] 'Hechicero
+Name=Hechicero de Fuego
+NpcType=6
+Body=433
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=92000
+GiveGLD=40000
+afectaparalisis=1
+MinHP=28000
+MaxHP=28000
+MaxHIT=300
+MinHIT=200
+DEF=0
+PoderAtaque=100
+PoderEvasion=50
+SND3=142
+LanzaSpells=2
+Sp1=100
+Sp2=94
+miedo=10
+TiraItem=10
+LocaleID=174
+NROITEMS=7
+Obj1=37-10-30
+Obj2=36-3-20
+Obj3=39-3-20
+Obj4=868-1-3
+Obj5=1611-1-3
+Obj6=1693-1-2
+Obj7=2002-1-3
+
+[NPC513] 'Zombie
+Name=Zombie
+Familia=NoMuerto
+Head=0
+Body=11
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=241
+GiveGLD=30
+MinHP=250
+MaxHP=250
+MaxHIT=12
+MinHIT=4
+DEF=35
+NROITEMS=3
+Obj1=38-1-10
+Obj2=192-3-15
+Obj3=1905-1-2
+PoderAtaque=100
+PoderEvasion=20
+SND2=33
+miedo=3
+LocaleID=175
+
+[NPC514] 'Esqueleto
+Name=Esqueleto
+Familia=NoMuerto
+Head=0
+Body=12
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=51
+GiveGLD=6
+MinHP=40
+MaxHP=40
+MaxHIT=8
+MinHIT=1
+DEF=10
+NROITEMS=2
+Obj1=192-2-15
+Obj2=1905-1-2
+PoderAtaque=50
+PoderEvasion=50
+miedo=2
+LocaleID=176
+
+[NPC515] 'Serpiente cobra
+Name=Serpiente
+Head=0
+Body=13
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=18
+GiveGLD=2
+MinHP=22
+MaxHP=22
+MaxHIT=1
+MinHIT=1
+DEF=0
+NROITEMS=1
+Obj1=166-1-5
+PoderAtaque=10
+PoderEvasion=0
+miedo=1
+SND1=120
+LocaleID=177
+
+[NPC516] 'Goblin
+Name=Goblin
+Info=Goblin sin oro
+Head=0
+Body=14
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=112
+GiveGLD=16
+MinHP=110
+MaxHP=110
+MaxHIT=12
+MinHIT=4
+DEF=15
+NROITEMS=3
+Obj1=38-1-15
+Obj2=192-2-10
+Obj3=23-1-15
+PoderAtaque=50
+PoderEvasion=40
+miedo=2
+LocaleID=178
+
+[NPC517] 'Gallo
+Name=Gallo Salvaje
+Desc=
+Head=0
+Body=5
+Heading=3
+Movement=3
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=17
+GiveGLD=3
+MinHP=15
+MaxHP=15
+MaxHIT=1
+MinHIT=1
+DEF=0
+Alineacion=2
+ReSpawn=0
+PoderAtaque=3
+PoderEvasion=0
+miedo=1
+SND1=118
+SND2=119
+LocaleID=179
+NROITEMS=1
+Obj1=26-1-30
+
+[NPC518] 'Zombie
+Name=Lord Zombie
+Familia=NoMuerto
+Head=0
+Body=11
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=391
+GiveGLD=51
+MinHP=350
+MaxHP=350
+MaxHIT=25
+MinHIT=10
+DEF=35
+NROITEMS=3
+Obj1=38-2-15
+Obj2=193-2-10
+Obj3=1905-1-5
+PoderAtaque=150
+PoderEvasion=35
+SND2=33
+miedo=3
+LocaleID=180
+
+[NPC519] 'Esqueleto
+Name=Esqueleto Guerrero
+Familia=NoMuerto
+Head=0
+Body=12
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=187
+GiveGLD=20
+MinHP=150
+MaxHP=150
+MaxHIT=18
+MinHIT=8
+DEF=19
+PoderAtaque=60
+PoderEvasion=50
+miedo=2
+LocaleID=181
+
+'<------------------ RESPAWN EN EL MISMO LUGAR ------------------->
+
+
+'<------------------ NO RESPAWN ------------------->
+NROITEMS=3
+Obj1=192-5-20
+Obj2=386-1-5
+Obj3=1905-1-2
+
+[NPC520] 'dragon
+Name=Dragon Rojo
+Familia=Dragon
+Respawn=1
+Info=No Respawn
+Head=0
+Body=358
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GolpeExacto=1
+GiveEXP=4000
+GiveGLD=2000
+MinHP=3000
+MaxHP=3000
+MaxHIT=300
+MinHIT=250
+DEF=20
+PoderAtaque=300
+PoderEvasion=250
+miedo=8
+LocaleID=182
+NROITEMS=6
+Obj1=38-5-20
+Obj2=388-1-15
+Obj3=39-1-10
+Obj4=1903-1-12
+Obj5=1667-1-3
+Obj6=1661-1-3
+
+[NPC521] 'Araña gigante
+Name=Araña Gigante
+Respawn=1
+Info=No Respawn
+Head=0
+Body=42
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=2420
+GiveGLD=210
+MinHP=1200
+MaxHP=1200
+MaxHIT=120
+MinHIT=75
+DEF=0
+Veneno=3
+PoderAtaque=200
+PoderEvasion=70
+miedo=6
+SND1=29
+SND2=34
+LocaleID=183
+NROITEMS=2
+Obj1=166-2-20
+Obj2=38-2-15
+
+[NPC522] 'Orco
+Name=Orco
+Info=No Respawn
+ReSpawn=1
+Head=0
+Body=43
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=505
+GiveGLD=59
+MinHP=350
+MaxHP=350
+MaxHIT=30
+MinHIT=5
+DEF=30
+PoderAtaque=100
+PoderEvasion=75
+miedo=4
+LocaleID=184
+NROITEMS=4
+Obj1=38-2-15
+Obj2=192-3-15
+Obj3=27-1-15
+Obj4=159-1-3
+
+[NPC523] 'Orco
+Name=Orco
+Info=Respawn
+Head=0
+Body=43
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=505
+GiveGLD=65
+MinHP=320
+MaxHP=320
+MaxHIT=38
+MinHIT=15
+DEF=30
+PoderAtaque=80
+PoderEvasion=75
+miedo=4
+LocaleID=185
+NROITEMS=6
+Obj1=38-2-15
+Obj2=192-3-15
+Obj3=27-1-15
+Obj4=858-1-1
+Obj5=126-1-2
+Obj6=129-1-2
+
+[NPC524] 'Orco
+Name=Jefe Orco
+Info=Jefe orco del fuerte --- No Respawn
+ReSpawn=1
+Head=0
+Body=43
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=680
+GiveGLD=200
+MinHP=600
+MaxHP=600
+MaxHIT=400
+MinHIT=75
+DEF=30
+PoderAtaque=250
+PoderEvasion=200
+miedo=5
+LocaleID=186
+NROITEMS=5
+Obj1=38-3-20
+Obj2=37-2-15
+Obj3=386-1-10
+Obj4=1094-1-5
+Obj5=1277-1-3
+
+
+[NPC525] 'Aguila
+Name=Águila
+Head=0
+Body=9
+Heading=3
+Movement=3
+Attackable=1
+Comercia=0
+Hostile=1
+Alineacion=2
+ReSpawn=0
+GiveEXP=18
+GiveGLD=5
+MinHP=20
+MaxHP=20
+MaxHIT=3
+MinHIT=2
+PoderAtaque=15
+PoderEvasion=30
+DEF=0
+NROITEMS=1
+Obj1=26-1-15
+miedo=2
+LocaleID=187
+
+
+[NPC526] 'Araña gigante
+Name=Araña Gigante
+Info=Llave dungeon malaheing- No Respawn
+ReSpawn=1
+Head=0
+Body=42
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=4861
+GiveGLD=420
+MinHP=2000
+MaxHP=2000
+MaxHIT=100
+MinHIT=75
+DEF=10
+Veneno=3
+PoderAtaque=200
+PoderEvasion=150
+miedo=6
+SND1=29
+SND2=34
+LocaleID=188
+NROITEMS=2
+Obj1=166-3-20
+Obj2=38-3-15
+
+[NPC527] 'dragon
+Name=Dragon Rojo
+Familia=Dragon
+Info=Llave dungeon malaheing -- No Respawn
+ReSpawn=1
+Head=0
+Body=358
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=6000
+GiveGLD=2500
+MinHP=4500
+MaxHP=4500
+MaxHIT=300
+MinHIT=250
+DEF=20
+PoderAtaque=300
+PoderEvasion=250
+miedo=8
+LocaleID=189
+NROITEMS=6
+Obj1=38-5-20
+Obj2=388-1-15
+Obj3=39-1-10
+Obj4=1903-1-12
+Obj5=1667-1-3
+Obj6=1661-1-3
+
+[NPC528] 'Araña gigante
+Name=Araña Gigante
+Info=Respawn mismo lugar
+ReSpawn=1
+Head=0
+Body=42
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=2150
+GiveGLD=450
+MinHP=1200
+MaxHP=1200
+MaxHIT=100
+MinHIT=75
+DEF=20
+Veneno=3
+PosOrig=1
+PoderAtaque=150
+PoderEvasion=80
+miedo=6
+SND1=29
+SND2=34
+LocaleID=190
+NROITEMS=2
+Obj1=166-2-20
+Obj2=38-2-15
+
+[NPC529] 'Escorpion
+Name=Escorpión
+Head=0
+Body=51
+Heading=3
+Movement=3
+Attackable=1
+Comercia=0
+Hostile=1
+Alineacion=2
+ReSpawn=0
+GiveEXP=40
+GiveGLD=4
+MinHP=32
+MaxHP=32
+MaxHIT=6
+MinHIT=3
+Veneno=2
+PoderAtaque=25
+PoderEvasion=10
+miedo=1
+LocaleID=191
+NROITEMS=1
+Obj1=166-1-8
+
+[NPC530] 'Bandido
+Name=Bandido
+Head=2
+Body=47
+Heading=3
+Movement=3
+Attackable=1
+Comercia=0
+Hostile=1
+Alineacion=2
+ReSpawn=0
+GiveEXP=760
+GiveGLD=270
+MinHP=350
+MaxHP=350
+MaxHIT=60
+MinHIT=36
+PoderAtaque=100
+PoderEvasion=75
+miedo=5
+SND1=488
+SND3=36
+LocaleID=192
+NROITEMS=7
+Obj1=38-3-20
+Obj2=37-2-15
+Obj3=480-30-20
+Obj4=974-1-1
+Obj5=1669-1-2
+Obj6=749-1-2
+Obj7=367-1-1
+
+[NPC531] 'Caballero klox
+Name=Asesino
+Head=201
+Body=48
+Heading=3
+Movement=3
+Attackable=1
+Comercia=0
+Hostile=1
+Alineacion=2
+ReSpawn=0
+GiveEXP=1750
+GiveGLD=560
+MinHP=700
+MaxHP=700
+MaxHIT=130
+MinHIT=40
+PoderAtaque=200
+PoderEvasion=150
+Def=50
+miedo=5
+SND1=58
+SND2=117
+LocaleID=193
+NROITEMS=8
+Obj1=38-5-20
+Obj2=166-2-15
+Obj3=39-1-5
+Obj4=739-1-3
+Obj5=1670-1-2
+Obj6=746-1-2
+Obj7=1629-1-1
+Obj8=1630-1-1
+
+[NPC532] 'Aguila
+Name=Águila
+Head=0
+Body=59
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=18
+GiveGLD=5
+MinHP=20
+MaxHP=20
+MaxHIT=3
+MinHIT=2
+PoderAtaque=15
+PoderEvasion=30
+Domable=87
+miedo=2
+LocaleID=194
+NROITEMS=1
+Obj1=26-1-15
+
+[NPC533] 'Cuervo
+Name=Cuervo
+Head=0
+Body=68
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=53
+GiveGLD=5
+MinHP=30
+MaxHP=30
+MaxHIT=10
+MinHIT=4
+PoderAtaque=25
+PoderEvasion=35
+Domable=50
+miedo=2
+LocaleID=195
+
+[NPC534] 'Señor de las sombras
+Name=Señor de las sombras
+Head=0
+Body=69
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=550
+GiveGLD=25
+MinHP=400
+MaxHP=400
+MaxHIT=75
+MinHIT=60
+PoderAtaque=70
+PoderEvasion=70
+Def=10
+miedo=3
+Respawn=0
+LocaleID=196
+NROITEMS=5
+Obj1=37-3-15
+Obj2=735-1-2
+Obj3=1910-1-2
+Obj4=400-1-2
+Obj5=1238-1-2
+
+[NPC535] 'Hormiga
+Name=Hormiga
+Head=0
+Body=70
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=6
+GiveGLD=2
+MinHP=5
+MaxHP=5
+MaxHIT=1
+MinHIT=1
+PoderAtaque=5
+PoderEvasion=3
+Domable=5
+miedo=1
+ReSpawn=1
+LocaleID=197
+NROITEMS=1
+Obj1=1-1-10
+
+[NPC536] 'Rata
+Name=Rata Gigante
+Head=0
+Body=71
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=21
+GiveGLD=2
+MinHP=15
+MaxHP=15
+MaxHIT=4
+MinHIT=2
+PoderAtaque=10
+PoderEvasion=20
+Domable=15
+miedo=2
+LocaleID=198
+NROITEMS=1
+Obj1=28-1-10
+
+[NPC537] 'Beholder
+Name=Beholder
+Head=0
+Body=72
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=2020
+GiveGLD=415
+MinHP=1100
+MaxHP=1100
+MaxHIT=290
+MinHIT=65
+PoderAtaque=350
+PoderEvasion=300
+miedo=7
+LocaleID=199
+NROITEMS=5
+Obj1=37-3-20
+Obj2=38-3-15
+Obj3=1252-1-2
+Obj4=491-1-2
+Obj5=1363-1-2
+
+[NPC538] 'Oso pardo
+Name=Oso Pardo
+Head=0
+Body=73
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=1350
+GiveGLD=358
+MinHP=920
+MaxHP=920
+MaxHIT=135
+MinHIT=100
+PoderAtaque=90
+PoderEvasion=75
+Domable=300
+NROITEMS=3
+Obj1=415-1-12
+Obj2=27-2-30
+Obj3=738-1-2
+miedo=5
+SND3=121
+LocaleID=200
+
+[NPC539] 'Torguga gigante
+Name=Tortuga Gigante
+Head=0
+Body=74
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=550
+GiveGLD=98
+MinHP=480
+MaxHP=480
+MaxHIT=80
+MinHIT=60
+PoderAtaque=70
+PoderEvasion=10
+Domable=200
+miedo=4
+NROITEMS=3
+Obj1=404-1-6
+Obj2=27-1-20
+Obj3=1149-1-1
+DEF=10
+LocaleID=201
+
+[NPC540] 'Duende
+Name=Duende
+Head=0
+Body=75
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=268
+GiveGLD=40
+MinHP=210
+MaxHP=210
+MaxHIT=35
+MinHIT=25
+DEF=0
+NROITEMS=5
+Obj1=22-2-20
+Obj2=193-1-10
+Obj3=752-1-1
+Obj4=1909-1-2
+Obj5=1651-1-2
+PoderAtaque=60
+PoderEvasion=80
+miedo=3
+LocaleID=202
+
+[NPC541] ' Ogro
+Name=Ogro
+Familia=Gigante
+Head=0
+Body=76
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=2900
+GiveGLD=700
+MinHP=2200
+MaxHP=2200
+MaxHIT=145
+MinHIT=130
+DEF=20
+PoderAtaque=260
+PoderEvasion=110
+miedo=7
+SND2=189
+SND3=122
+LocaleID=203
+NROITEMS=9
+Obj1=27-3-25
+Obj2=38-3-20
+Obj3=386-1-15
+Obj4=1906-1-12
+Obj5=707-1-3
+Obj6=734-1-3
+Obj7=569-1-2
+Obj8=195-1-1
+Obj9=243-1-1
+
+[NPC542]
+Name=Gran Dragón Negro
+Familia=Dragon
+NpcType=6
+Body=362
+Heading=3
+Movement=10
+Alineacion=2
+Hostile=1
+Attackable=1
+ReapareceMin=45
+PosOrig=1
+GiveEXP=3200000
+GiveGLD=700000
+MinHP=380000
+MaxHP=380000
+MaxHIT=420
+MinHIT=330
+DEF=0
+PoderAtaque=280
+PoderEvasion=260
+SND1=30
+SND2=31
+SND3=32
+LanzaSpells=2
+Sp1=36
+Sp2=25
+miedo=10
+TiraItem=10
+LocaleID=204
+NROITEMS=10
+Obj1=388-10-30
+Obj2=39-5-25
+Obj3=36-5-25
+Obj4=1081-1-1
+Obj5=1903-3-60
+Obj6=654-1-8
+Obj7=1217-1-8
+Obj8=1218-1-8
+Obj9=2009-1-5
+Obj10=408-1-5
+
+[NPC543] ' Demonio
+Name=Demonio
+Familia=Demonio
+NpcType=0
+Body=365
+Heading=3
+Movement=10
+Alineacion=2
+Hostile=1
+Attackable=1
+ReSpawn=0
+GiveEXP=40000
+GiveGLD=10000
+MinHP=15000
+MaxHP=15000
+MaxHIT=270
+MinHIT=110
+DEF=20
+PoderAtaque=210
+PoderEvasion=170
+miedo=9
+SND2=52
+LocaleID=205
+NROITEMS=7
+Obj1=39-2-15
+Obj2=36-2-15
+Obj3=388-2-15
+Obj4=1904-1-25
+Obj5=1668-1-2
+Obj6=1650-1-2
+Obj7=2001-1-3
+
+[NPC544] 'Lobo
+Name=Lobo
+Info=Domable
+Head=0
+Body=10
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=118
+GiveGLD=3
+MinHP=75
+MaxHP=75
+MaxHIT=18
+MinHIT=1
+DEF=8
+PoderAtaque=80
+PoderEvasion=25
+Snd1=35
+Snd2=9
+NROITEMS=2
+Obj1=414-1-10
+Obj2=27-1-20
+Domable=162
+miedo=2
+LocaleID=206
+
+[NPC545] 'Lobo magico (NO DEJA PIEL)
+Name=Lobo
+Respawn=1
+Head=0
+Body=10
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=230
+GiveGLD=0
+MinHP=300
+MaxHP=300
+MaxHIT=20
+MinHIT=12
+DEF=30
+NROITEMS=2
+Obj1=414-1-15
+Obj2=27-1-25
+PoderAtaque=200
+PoderEvasion=55
+SND2=9
+miedo=3
+LocaleID=207
+
+[NPC546] ' Zombie magico (NO DEJA ORO)
+Name=Zombie
+Familia=NoMuerto
+Respawn=1
+Head=0
+Body=11
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=230
+GiveGLD=0
+MinHP=350
+MaxHP=350
+MaxHIT=50
+MinHIT=40
+DEF=30
+NROITEMS=3
+Obj1=38-1-10
+Obj2=192-3-15
+Obj3=1905-1-5
+PoderAtaque=200
+PoderEvasion=80
+SND2=33
+miedo=3
+LocaleID=208
+
+[NPC547]
+Name=Draco
+Familia=Dragon
+Respawn=1
+Body=362
+Heading=3
+Movement=3 
+Alineacion=2
+Hostile=1
+Attackable=1
+ReapareceMin=30
+PosOrig=1
+NpcType=6
+GiveEXP=1364000
+GiveGLD=226300
+MinHP=120000
+MaxHP=120000
+MaxHIT=390
+MinHIT=320
+DEF=0
+PoderAtaque=280
+PoderEvasion=195
+SND1=30
+SND2=31
+SND3=32
+LanzaSpells=2
+Sp1=36
+Sp2=25
+LocaleID=209
+NROITEMS=9
+Obj1=388-3-25
+Obj2=39-3-20
+Obj3=1903-1-60
+Obj4=736-1-4
+Obj5=481-1-8
+Obj6=483-1-8
+Obj7=1716-1-8
+Obj8=2010-1-6
+Obj9=409-1-1
+
+[NPC548]
+Name=Leviatán
+Body=99
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=20000
+GiveGLD=5000
+MinHP=7000
+MaxHP=7000
+MaxHIT=250
+MinHIT=80
+DEF=0
+PoderAtaque=220
+PoderEvasion=150
+AguaValida=1
+TierraInvalida=1
+SND2=54
+SND3=53
+LocaleID=210
+NROITEMS=4
+Obj1=546-5-30
+Obj2=37-5-20
+Obj3=869-1-3
+Obj4=1915-1-3
+
+[NPC549] 'Orco
+Name=Orco brujo
+Head=0
+Body=43
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=3000
+GiveGLD=1000
+MinHP=1200
+MaxHP=1200
+MaxHIT=250
+MinHIT=75
+DEF=25
+PoderAtaque=200
+PoderEvasion=60
+LanzaSpells=2
+Sp1=6
+Sp2=7
+LocaleID=211
+NROITEMS=6
+Obj1=37-3-20
+Obj2=36-1-5
+Obj3=706-1-2
+Obj4=653-1-3
+Obj5=1252-1-2
+Obj6=1654-1-2
+
+[NPC550] 
+Name=Bruja
+Head=271
+Body=125
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=10000
+GiveGLD=3500
+MinHP=4200
+MaxHP=4200
+MaxHIT=140
+MinHIT=75
+DEF=20
+PoderAtaque=200
+PoderEvasion=200
+LanzaSpells=3
+Sp1=92
+Sp2=9
+Sp3=15
+LocaleID=212
+NROITEMS=6
+Obj1=37-5-25
+Obj2=166-3-20
+Obj3=36-1-10
+Obj4=1089-1-2
+Obj5=1240-1-2
+Obj6=2002-1-1
+
+[NPC551] 
+Name=Mago protector
+Head=401
+Body=135
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=6000
+GiveGLD=3000
+MinHP=2600
+MaxHP=2600
+MaxHIT=126
+MinHIT=75
+DEF=20
+PoderAtaque=200
+PoderEvasion=150
+LanzaSpells=3
+Sp1=92
+Sp2=9
+Sp3=15
+LocaleID=213
+NROITEMS=7
+Obj1=37-5-25
+Obj2=36-1-10
+Obj3=708-1-3
+Obj4=706-1-2
+Obj5=1678-1-2
+Obj6=1639-1-2
+Obj7=1640-1-2
+
+[NPC552]
+Name=Golem de piedra
+Familia=Gigante
+Head=0
+Body=371
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=80000
+GiveGLD=24000
+MinHP=46500
+MaxHP=46500
+MaxHIT=480
+MinHIT=300
+DEF=40
+PoderAtaque=400
+PoderEvasion=60
+LocaleID=214
+NROITEMS=5
+Obj1=192-30-50
+Obj2=386-3-25
+Obj3=984-1-2
+Obj4=1906-1-60
+Obj5=2000-1-2
+
+[NPC553] 
+Name=Medusa
+Body=367
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=15000
+GiveGLD=6500
+MinHP=6000
+MaxHP=6000
+MaxHIT=140
+MinHIT=95
+DEF=30
+PoderAtaque=200
+PoderEvasion=130
+LanzaSpells=2
+Sp1=93
+Sp2=9
+Veneno=3
+LocaleID=215
+NROITEMS=6
+Obj1=166-3-25
+Obj2=37-5-20
+Obj3=1143-1-2
+Obj4=1679-1-2
+Obj5=1684-1-2
+Obj6=1999-1-1
+
+[NPC554] 
+Name=Liche
+Familia=NoMuerto
+Head=0
+Body=149
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=3500
+GiveGLD=1300
+MinHP=1600
+MaxHP=1600
+MaxHIT=250
+MinHIT=120
+DEF=30
+PoderAtaque=230
+PoderEvasion=190
+LocaleID=216
+NROITEMS=8
+Obj1=37-3-20
+Obj2=193-5-15
+Obj3=36-1-5
+Obj4=1905-1-12
+Obj5=651-1-3
+Obj6=1609-1-2
+Obj7=1089-1-2
+Obj8=1240-1-2
+
+[NPC555] 
+Name=Lord Orco
+Head=0
+Body=148
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=3200
+GiveGLD=1600
+MinHP=1420
+MaxHP=1420
+MaxHIT=200
+MinHIT=200
+DEF=30
+PoderAtaque=170
+PoderEvasion=100
+LocaleID=217
+NROITEMS=9
+Obj1=38-5-20
+Obj2=386-2-15
+Obj3=39-1-5
+Obj4=868-1-2
+Obj5=734-1-3
+Obj6=1094-1-2
+Obj7=1144-1-2
+Obj8=1621-1-1
+Obj9=1622-1-1
+
+[NPC556] 
+Name=Quark
+Head=0
+Body=146
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=65
+GiveGLD=25
+MinHP=30
+MaxHP=30
+MaxHIT=10
+MinHIT=4
+DEF=30
+PoderAtaque=65
+PoderEvasion=25
+miedo=2
+LocaleID=218
+NROITEMS=1
+Obj1=38-1-10
+
+[NPC557] 'Jabalí Salvaje
+Name=Jabalí Salvaje
+Head=0
+Body=150
+Heading=3
+Movement=2
+Attackable=1
+Hostile=1
+Alineacion=0
+GiveEXP=442
+GiveGLD=129
+MinHP=515
+MaxHP=515
+MaxHIT=100
+MinHIT=65
+PoderAtaque=130
+PoderEvasion=70
+miedo=2
+SND1=208
+SND3=207
+LocaleID=219
+NROITEMS=1
+Obj1=27-2-35
+
+[NPC558] ' Dark MaRcHaO
+Name=Dark MaRcHaO
+Head=101
+Body=56
+Heading=3
+Movement=10
+Alineacion=2
+Hostile=1
+Attackable=1
+Respawn=1
+GiveEXP=148000
+GiveGLD=51100
+MinHP=45000
+MaxHP=45000
+MaxHIT=400
+MinHIT=50
+DEF=30
+PoderAtaque=350
+PoderEvasion=300
+miedo=10
+LocaleID=220
+NROITEMS=8
+Obj1=39-5-25
+Obj2=36-5-25
+Obj3=388-3-20
+Obj4=752-1-2
+Obj5=1810-1-1
+Obj6=1811-1-1
+Obj7=1803-1-1
+Obj8=1804-1-1
+
+[NPC559] ' Dark XoGo
+Name=Dark XoGo
+Head=102
+Body=93
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+Respawn=1
+GiveEXP=127000
+GiveGLD=46300
+MinHP=38500
+MaxHP=38500
+MaxHIT=340
+MinHIT=45
+DEF=30
+PoderAtaque=330
+PoderEvasion=280
+miedo=10
+LocaleID=221
+NROITEMS=6
+Obj1=39-5-25
+Obj2=36-5-25
+Obj3=388-3-20
+Obj4=739-1-2
+Obj5=1608-1-1
+Obj6=1690-1-1
+
+[NPC560] ' Dark Barrin
+Name=Dark Barrin
+Head=202
+Body=94
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=0
+Attackable=0
+Respawn=1
+GiveEXP=80000
+GiveGLD=30000
+MinHP=45000
+MaxHP=45000
+MaxHIT=400
+MinHIT=50
+DEF=30
+PoderAtaque=400
+PoderEvasion=350
+miedo=10
+LocaleID=222
+
+[NPC561] ' Ex Dark Alejo
+Name=Saqueador de minas
+Head=401
+Body=136
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+Respawn=1
+GiveEXP=60000
+GiveGLD=25000
+MinHP=45000
+MaxHP=45000
+MaxHIT=400
+MinHIT=50
+DEF=30
+PoderAtaque=350
+PoderEvasion=300
+miedo=1
+LocaleID=223
+NROITEMS=4
+Obj1=194-30-50
+Obj2=388-5-30
+Obj3=974-1-3
+Obj4=1994-1-2
+
+[NPC562] ' Dark Ruthnar
+Name=Dark Ruthnar
+Head=11
+Body=63
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=0
+Attackable=0
+Respawn=1
+GiveEXP=80000
+GiveGLD=30000
+MinHP=45000
+MaxHP=45000
+MaxHIT=400
+MinHIT=50
+DEF=30
+PoderAtaque=350
+PoderEvasion=300
+miedo=10
+LocaleID=224
+
+[NPC563] 'Goblin NO RESPAWN
+ReSpawn=1
+Name=Goblin
+Head=0
+Body=14
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=130
+MinHP=110
+MaxHP=110
+GiveGLD=16
+MaxHIT=12
+MinHIT=5
+DEF=15
+NROITEMS=3
+Obj1=38-1-15
+Obj2=192-2-10
+Obj3=23-1-15
+PoderAtaque=60
+PoderEvasion=45
+miedo=2
+LocaleID=225
+
+[NPC564] 'Escorpion NO RESPAWN
+ReSpawn=1
+Name=Escorpion
+Head=0
+Body=51
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=38
+MinHP=32
+MaxHP=32
+GiveGLD=6
+MaxHIT=3
+MinHIT=1
+Veneno=1
+PoderAtaque=30
+PoderEvasion=10
+miedo=1
+LocaleID=226
+NROITEMS=1
+Obj1=166-1-8
+
+[NPC565] 'Serpiente cobra NO RESPAWN
+ReSpawn=1
+Name=Serpiente
+Head=0
+Body=13
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=20
+MinHP=20
+MaxHP=20
+GiveGLD=4
+MaxHIT=1
+MinHIT=1
+DEF=0
+NROITEMS=1
+Obj1=166-1-5
+PoderAtaque=10
+PoderEvasion=0
+miedo=1
+SND1=120
+LocaleID=227
+
+[NPC566] 'Murcielago NO RESPAWN
+ReSpawn=1
+Name=Murcielago
+Head=0
+Body=9
+Heading=3
+Movement=3
+Attackable=1
+Comercia=0
+Hostile=1
+Alineacion=2
+GiveEXP=15
+GiveGLD=2
+MinHP=10
+MaxHP=10
+MaxHIT=1
+MinHIT=1
+PoderAtaque=15
+PoderEvasion=10
+DEF=0
+NROITEMS=1
+Obj1=38-1-5
+miedo=1
+SND1=206
+SND3=205
+LocaleID=228
+
+[NPC567] 'Pirata
+Name=Arquero Pirata
+Head=301
+Body=110
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=17000
+GiveGLD=2000
+NROITEMS=5
+Obj1=479-1-5
+Obj2=480-100-30
+Obj3=38-5-20
+Obj4=738-1-2
+Obj5=1685-1-1
+MinHP=9000
+MaxHP=9000
+MaxHIT=275
+MinHIT=45
+PoderAtaque=350
+PoderEvasion=280
+LanzaSpells=1
+weaponanim=7 
+Sp1=126
+miedo=7
+DEF=30
+LocaleID=229
+
+[NPC568] 'Pirata
+Name=Guerrero Pirata
+Head=301
+Body=110
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=28000
+GiveGLD=8500
+NROITEMS=9
+Obj1=38-5-20
+Obj2=388-1-10
+Obj3=39-1-10
+Obj4=858-1-3
+Obj5=1674-1-2
+Obj6=1662-1-2
+Obj7=1635-1-1
+Obj8=1636-1-1
+Obj9=2001-1-1
+MinHP=15000
+MaxHP=15000
+MaxHIT=300
+MinHIT=90
+PoderAtaque=350
+PoderEvasion=300
+weaponanim=1
+miedo=7
+DEF=30
+LocaleID=230
+
+[NPC569] 'NPC
+Name=Fuego Fatuo
+Head=0
+Body=144
+Heading=3
+Movement=2
+Attackable=1
+Comercia=0
+Hostile=0
+Alineacion=0
+GiveEXP=35000
+GiveGLD=8938
+MinHP=15000
+MaxHP=15000
+MaxHIT=100
+MinHIT=100
+PoderAtaque=1000
+PoderEvasion=500
+Domable=0
+LanzaSpells=2
+Sp1=24
+Sp2=51
+AguaValida=1
+miedo=10
+LocaleID=231
+
+[NPC570]
+Name=Gran Dragón Verde
+Familia=Dragon
+NpcType=6
+Body=360
+Heading=3
+Movement=10
+Alineacion=2
+Hostile=1
+Attackable=1
+ReapareceMin=30
+PosOrig=1
+GiveEXP=400000
+GiveGLD=80000
+MinHP=50000
+MaxHP=50000
+MaxHIT=370
+MinHIT=300
+DEF=0
+PoderAtaque=250
+PoderEvasion=220
+SND1=30
+SND2=31
+SND3=32
+LanzaSpells=2
+Sp1=9
+Sp2=25
+miedo=10
+LocaleID=232
+NROITEMS=8
+Obj1=388-5-30
+Obj2=39-5-25
+Obj3=36-5-25
+Obj4=1903-1-60
+Obj5=1214-1-8
+Obj6=1215-1-8
+Obj7=2006-1-8
+Obj8=406-1-1
+
+[NPC571] 'Fango
+Name=Fango
+Head=0
+Body=173
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=3800
+GiveGLD=600
+MinHP=1900
+MaxHP=1900
+MaxHIT=110
+MinHIT=80
+PoderAtaque=80
+PoderEvasion=50
+miedo=7
+LocaleID=233
+NROITEMS=1
+Obj1=37-2-15
+
+[NPC572]
+Name=Demonio Abisal
+Familia=Demonio
+NpcType=0
+Body=363
+Heading=3
+Movement=10
+Alineacion=2
+Hostile=1
+Attackable=1
+ReSpawn=0
+GiveEXP=78000
+GiveGLD=20000
+MinHP=40000
+MaxHP=40000
+MaxHIT=250
+MinHIT=200
+DEF=30
+PoderAtaque=230
+PoderEvasion=200
+miedo=9
+Snd3=478
+LocaleID=234
+NROITEMS=7
+Obj1=39-5-25
+Obj2=36-5-25
+Obj3=388-5-20
+Obj4=1006-1-2
+Obj5=1904-1-60
+Obj6=1608-1-3
+Obj7=1690-1-2
+
+[NPC573] 'Basilisco
+Name=Basilisco
+Head=0
+Body=167
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=2600
+GiveGLD=800
+MinHP=1100
+MaxHP=1100
+MaxHIT=150
+MinHIT=20
+PoderAtaque=120
+PoderEvasion=75
+miedo=6
+LocaleID=235
+NROITEMS=3
+Obj1=166-3-25
+Obj2=38-3-15
+Obj3=57-1-3
+
+[NPC574] ' Ogro
+Name=Ogro Guerrero
+Familia=Gigante
+Head=0
+Body=237
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=6400
+GiveGLD=950
+MinHP=2800
+MaxHP=2800
+MaxHIT=285
+MinHIT=130
+DEF=30
+PoderAtaque=280
+PoderEvasion=200
+miedo=8
+SND2=189
+SND3=122
+LocaleID=236
+NROITEMS=9
+Obj1=27-3-25
+Obj2=38-5-20
+Obj3=386-2-15
+Obj4=707-1-1
+Obj5=1906-1-12
+Obj6=1246-1-2
+Obj7=1604-1-2
+Obj8=135-1-1
+Obj9=1998-1-1
+
+[NPC575]
+Name=Golem de oro
+Familia=Gigante
+Head=0
+Body=373
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=150000
+GiveGLD=50000
+MinHP=100000
+MaxHP=100000
+MaxHIT=510
+MinHIT=400
+DEF=60
+PoderAtaque=450
+PoderEvasion=180
+miedo=10
+TiraItem=7
+LocaleID=237
+NROITEMS=5
+Obj1=194-30-50
+Obj2=388-5-25
+Obj3=1259-1-2
+Obj4=1906-3-60
+Obj5=2004-1-3
+
+[NPC576] 
+Name=Momia
+Familia=NoMuerto
+Body=369
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+ReSpawn=0
+GiveEXP=19000
+GiveGLD=6000
+MinHP=8000
+MaxHP=8000
+MaxHIT=200
+MinHIT=50
+DEF=0
+PoderAtaque=140
+PoderEvasion=110
+miedo=7
+TiraItem=3
+LocaleID=238
+NROITEMS=6
+Obj1=37-5-20
+Obj2=194-5-15
+Obj3=388-1-10
+Obj4=1905-1-25
+Obj5=1231-1-2
+Obj6=1610-1-2
+
+[NPC577]
+Name=Golem de bronce
+Familia=Gigante
+Head=0
+Body=373
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=45000
+GiveGLD=15000
+MinHP=30000
+MaxHP=30000
+MaxHIT=210
+MinHIT=120
+DEF=30
+PoderAtaque=250
+PoderEvasion=50
+miedo=7
+TiraItem=4
+LocaleID=239
+NROITEMS=7
+Obj1=193-20-40
+Obj2=386-5-25
+Obj3=1906-1-60
+Obj4=1627-1-3
+Obj5=1628-1-3
+Obj6=1994-1-3
+Obj7=2004-1-3
+
+[NPC578] 
+Name=Medusa Matriarch
+Body=368
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Hostile=1
+GiveEXP=56000
+GiveGLD=14000
+MinHP=21000
+MaxHP=21000
+MaxHIT=160
+MinHIT=110
+DEF=30
+PoderAtaque=200
+PoderEvasion=140
+LanzaSpells=3
+ItemDrop=1081
+Sp1=9
+Sp2=15
+Sp3=94
+miedo=8
+TiraItem=4
+Veneno=4
+LocaleID=240
+NROITEMS=7
+Obj1=166-5-25
+Obj2=39-2-15
+Obj3=37-5-20
+Obj4=976-1-3
+Obj5=1680-1-2
+Obj6=1656-1-2
+Obj7=2002-1-2
+
+[NPC579]
+Name=Golem de plata 
+Familia=Gigante
+Head=0
+Body=375
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=110000
+GiveGLD=20000
+MinHP=72000
+MaxHP=72000
+MaxHIT=490
+MinHIT=400
+DEF=30
+PoderAtaque=400
+PoderEvasion=160
+NROITEMS=5
+Obj1=193-30-50
+Obj2=387-5-25
+Obj3=1906-1-60
+Obj4=1805-1-1
+Obj5=2000-1-2
+miedo=9
+TiraItem=6
+LocaleID=241
+
+[NPC580] 'Lobo
+Name=Lobo Invernal
+Head=0
+Body=284
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=560
+GiveGLD=150
+MinHP=225
+MaxHP=225
+MaxHIT=40
+MinHIT=15
+DEF=12
+PoderAtaque=90
+PoderEvasion=50
+Snd1=35
+Snd2=9
+miedo=4
+NROITEMS=3
+Obj1=1145-1-12
+Obj2=27-1-25
+Obj3=737-1-1
+LocaleID=242
+
+[NPC581]
+Name=Golem infernal
+Familia=Gigante
+Head=0
+Body=374
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=200000
+GiveGLD=60000
+MinHP=150000
+MaxHP=150000
+MaxHIT=530
+MinHIT=440
+DEF=64
+PoderAtaque=500
+PoderEvasion=230
+lanzaspells=1
+sp1=25
+miedo=10
+TiraItem=8
+LocaleID=243
+NROITEMS=6
+Obj1=388-10-30
+Obj2=39-5-25
+Obj3=706-1-2
+Obj4=1906-3-60
+Obj5=1691-1-3
+Obj6=2009-1-3
+
+[NPC582]
+Name=Gran Dragón Azul
+Familia=Dragon
+NpcType=6
+Body=359
+Heading=3
+Movement=10
+Alineacion=2
+Hostile=1
+Attackable=1
+ReapareceMin=45
+PosOrig=1
+Respawn=1
+GiveEXP=900000
+GiveGLD=200000
+MinHP=140000
+MaxHP=140000
+MaxHIT=400
+MinHIT=320
+DEF=0
+PoderAtaque=260
+PoderEvasion=250
+SND1=30
+SND2=31
+SND3=32
+miedo=10
+TiraItem=80
+LocaleID=244
+NROITEMS=9
+Obj1=388-8-30
+Obj2=39-5-25
+Obj3=36-5-25
+Obj4=1903-3-60
+Obj5=654-1-4
+Obj6=873-1-8
+Obj7=875-1-8
+Obj8=2006-1-8
+Obj9=409-1-3
+
+[NPC583] 'Esqueleto
+Name=Esqueleto Guerrero
+Familia=NoMuerto
+Head=0
+Body=171
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=500
+GiveGLD=220
+MinHP=330
+MaxHP=330
+MaxHIT=70
+MinHIT=60
+DEF=19
+PoderAtaque=60
+PoderEvasion=80
+miedo=5
+LocaleID=245
+NROITEMS=4
+Obj1=192-5-20
+Obj2=386-1-8
+Obj3=38-2-15
+Obj4=1905-1-5
+
+[NPC584] 'Ciclope
+Name=Cíclope
+Familia=Gigante
+Head=0
+Body=166
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=3300
+GiveGLD=1300
+MinHP=1900
+MaxHP=1900
+MaxHIT=130
+MinHIT=50
+PoderAtaque=290
+PoderEvasion=60
+miedo=6
+SND1=114
+SND2=113
+SND3=486
+LocaleID=246
+NROITEMS=7
+Obj1=27-5-25
+Obj2=38-5-20
+Obj3=387-1-15
+Obj4=1906-1-12
+Obj5=707-1-2
+Obj6=1665-1-2
+Obj7=1659-1-2
+
+[NPC585]'
+Name=Yeti
+Familia=Gigante
+Body=370
+Heading=3
+Movement=10
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=195000
+GiveGLD=30000
+MinHP=65000
+MaxHP=65000
+MaxHIT=550
+MinHIT=460
+DEF=25
+PoderAtaque=500
+PoderEvasion=180
+miedo=10
+TiraItem=8
+LocaleID=247
+NROITEMS=6
+Obj1=416-3-40
+Obj2=27-10-50
+Obj3=388-3-20
+Obj4=707-1-3
+Obj5=1906-1-60
+Obj6=1266-1-3
+
+[NPC586] 'Aparicion
+Name=Aparición
+Familia=NoMuerto
+Head=0
+Body=245
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=8000
+GiveGLD=2400
+MinHP=3500
+MaxHP=3500
+MaxHIT=80
+MinHIT=40
+SND3=28
+DEF=20
+NROITEMS=9
+Obj1=37-5-20
+Obj2=166-2-15
+Obj3=1905-1-12
+Obj4=755-1-2
+Obj5=1006-1-2
+Obj6=1637-1-2
+Obj7=1638-1-2
+Obj8=1239-1-2
+Obj9=1677-1-2
+PoderAtaque=200
+PoderEvasion=70
+miedo=5
+LocaleID=248
+
+[NPC587]'Ruthnar cambio EXP a 260 k, evasion a 60, ORO a 80000
+Name=Golem de hielo
+Familia=Gigante
+Body=377
+Heading=3
+Movement=10
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=260000
+GiveGLD=80000
+MinHP=175000
+MaxHP=175000
+MaxHIT=540
+MinHIT=450
+DEF=60
+PoderAtaque=500
+PoderEvasion=238
+miedo=10
+TiraItem=10
+LocaleID=249
+NROITEMS=6
+Obj1=388-10-30
+Obj2=416-2-25
+Obj3=670-1-2
+Obj4=905-1-2
+Obj5=1906-3-60
+Obj6=2009-1-2
+
+[NPC588] 'Beholder nieve (update Tiama)
+Name=Crako
+Head=0
+Body=219
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=10500
+GiveGLD=3000
+MinHP=4000
+MaxHP=4000
+MaxHIT=380
+MinHIT=150
+PoderAtaque=350
+PoderEvasion=250
+miedo=8
+TiraItem=2
+LocaleID=250
+NROITEMS=3
+Obj1=38-5-20
+Obj2=37-3-15
+Obj3=657-1-2
+
+[NPC589] 'MINI GOLEM?!?!?! (Update Tiama)
+Name=Protector
+Head=0
+Body=172
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=2500
+GiveGLD=500
+MinHP=1000
+MaxHP=1000
+MaxHIT=120
+MinHIT=80
+PoderAtaque=350
+PoderEvasion=150
+miedo=8
+LocaleID=251
+NROITEMS=6
+Obj1=38-3-20
+Obj2=708-1-3
+Obj3=706-1-3
+Obj4=1664-1-2
+Obj5=1000-1-2
+Obj6=405-1-2
+
+[NPC590]
+Name=Rey Dragón
+Familia=Dragon
+NpcType=6
+Body=357
+Heading=3
+Movement=10
+Alineacion=2
+Hostile=1
+Attackable=1
+ReapareceMin=90
+PosOrig=1
+Respawn=1
+GiveEXP=4000000
+GiveGLD=850000
+MinHP=420000
+MaxHP=420000
+MaxHIT=420
+MinHIT=340
+DEF=50
+PoderAtaque=260
+PoderEvasion=230
+SND1=30
+SND2=31
+SND3=32
+LanzaSpells=4
+Sp1=63
+Sp2=62
+Sp3=66
+Sp4=65
+miedo=11
+TiraItem=100
+LocaleID=252
+NROITEMS=10
+Obj1=26-1
+Obj2=388-15-40
+Obj3=39-10-30
+Obj4=1081-1-2
+Obj5=1903-3-60
+Obj6=652-1-10
+Obj7=876-1-10
+Obj8=878-1-10
+Obj9=2011-1-10
+Obj10=406-1-5
+
+[NPC591] ' Dark Greco
+Name=Dark Greco
+Head=6
+Body=161
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+Respawn=1
+GiveEXP=170000
+GiveGLD=56300
+MinHP=51500
+MaxHP=51500
+MaxHIT=460
+MinHIT=55
+DEF=10
+PoderAtaque=370
+PoderEvasion=635
+miedo=100
+LanzaSpells=4
+Sp1=61
+Sp2=62
+Sp3=34
+Sp4=9
+TiraItem=9
+LocaleID=253
+NROITEMS=7
+Obj1=39-5-25
+Obj2=36-5-25
+Obj3=388-3-20
+Obj4=735-1-2
+Obj5=1808-1-1
+Obj6=1712-1-1
+Obj7=2007-1-1
+
+[NPC592] 'Ent
+Name=Ent
+Head=0
+Body=273
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=1200
+GiveGLD=200
+MinHP=650
+MaxHP=650
+MaxHIT=90
+MinHIT=40
+DEF=30
+Veneno=4
+PoderAtaque=80
+PoderEvasion=30
+miedo=5
+NROITEMS=7
+Obj1=58-10-40
+Obj2=22-3-25
+Obj3=734-1-1
+Obj4=670-1-1
+Obj5=1911-1-2
+Obj6=1676-1-2
+Obj7=1681-1-2
+LocaleID=254
+
+[NPC593] ' Gladiador
+Name=Gladiador
+Head=0
+Body=364
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=7000
+GiveGLD=1500
+MinHP=3000
+MaxHP=3000
+MaxHIT=282
+MinHIT=120
+DEF=10
+PoderAtaque=280
+PoderEvasion=190
+miedo=8
+TiraItem=3
+LocaleID=255
+NROITEMS=9
+Obj1=38-5-25
+Obj2=37-5-20
+Obj3=39-1-10
+Obj4=975-1-3
+Obj5=1149-1-3
+Obj6=1666-1-2
+Obj7=1649-1-2
+Obj8=1993-1-2
+Obj9=1998-1-1
+
+[NPC594] 'Gallo
+Name=Gallina Salvaje
+Desc=
+Head=0
+Body=278
+Heading=3
+Movement=3
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=28
+GiveGLD=5
+MinHP=27
+MaxHP=27
+MaxHIT=2
+MinHIT=1
+DEF=0
+Alineacion=2
+ReSpawn=0
+NROITEMS=1
+Obj1=26-1-30
+PoderAtaque=15
+PoderEvasion=20
+miedo=1
+SND1=118
+SND2=119
+LocaleID=256
+
+[NPC595] ' Sirena
+Name=Sirena
+Body=277
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=23500
+GiveGLD=5000
+MinHP=8000
+MaxHP=8000
+MaxHIT=250
+MinHIT=80
+DEF=25
+PoderAtaque=220
+PoderEvasion=200
+AguaValida=1
+TierraInvalida=1
+TiraItem=5
+LocaleID=257
+NROITEMS=6
+Obj1=545-3-30
+Obj2=37-5-20
+Obj3=737-1-3
+Obj4=1643-1-2
+Obj5=1644-1-2
+Obj6=1999-1-3
+
+[NPC596]'Aika
+Name=Demonio Ryghar
+Familia=Demonio
+NpcType=0
+Body=365
+Heading=3
+Movement=10
+Alineacion=2
+Hostile=1
+Attackable=1
+ReSpawn=0
+GiveEXP=132000
+GiveGLD=42000
+MinHP=40000
+MaxHP=40000
+MaxHIT=250
+MinHIT=150
+DEF=0
+PoderAtaque=230
+PoderEvasion=180
+miedo=9
+Snd3=478
+LocaleID=258
+
+'Npc.Dat balanceado By Ruthnar.
+NROITEMS=7
+Obj1=39-5-25
+Obj2=36-5-25
+Obj3=388-5-20
+Obj4=1904-1-60
+Obj5=398-1-1
+Obj6=1257-1-1
+Obj7=2001-1-1
+
+[NPC597]
+Name=Rey Dragón
+Familia=Dragon
+NpcType=6
+Body=357
+Heading=3
+Movement=10
+Alineacion=2
+Hostile=1
+Attackable=1
+ReapareceMin=60
+PosOrig=1
+Respawn=1
+GiveEXP=2000000
+GiveGLD=440000
+MinHP=350000
+MaxHP=350000
+MaxHIT=420
+MinHIT=340
+DEF=50
+PoderAtaque=260
+PoderEvasion=160
+SND1=30
+SND2=31
+SND3=32
+LanzaSpells=4
+Sp1=63
+Sp2=62
+Sp3=66
+Sp4=65
+miedo=11
+TiraItem=100
+NROITEMS=12
+Obj1=481-1
+Obj2=388-10-40
+Obj3=39-5-30
+Obj4=1095-1-2
+Obj5=1903-3-60
+Obj6=736-1-8
+Obj7=876-1-8
+Obj8=878-1-8
+Obj9=2011-1-8
+Obj10=406-1-3
+Obj11=1081-1-1
+Obj12=652-1-5
+
+'[NPC598] 'Vaca loca
+'Name=Vaca
+'Head=0
+'Body=366
+'Heading=3
+'Movement=3
+'Attackable=1
+'Hostile=1
+'Alineacion=2
+'GiveEXP=28000
+'GiveGLD=8500
+'NROITEMS=0
+'MinHP=20000
+'MaxHP=20000
+'MaxHIT=300
+'MinHIT=90
+'PoderAtaque=350
+'PoderEvasion=200
+'miedo=7
+'DEF=30
+'SND3=8
+'LanzaSpells=2
+'SP1=98
+'Sp2=9
+'AfectaParalisis=1
+'VeInvis=1
+
+'[NPC599] 'Gallo loco
+'Name=Gallo
+'Head=0
+'Body=5
+'Heading=3
+'Movement=3
+'Attackable=1
+'Hostile=1
+'Alineacion=2
+'GiveEXP=20000
+'GiveGLD=2000
+'MinHP=9000
+'MaxHP=9000
+'MaxHIT=275
+'MinHIT=45
+'PoderAtaque=350
+'PoderEvasion=280
+'LanzaSpells=1
+'Sp1=37
+'miedo=7
+'DEF=30
+'VeInvis=1
+'SND3=137s=1
+'SND3=137
+'TiraItem=30
+LocaleID=259
+
+[NPC600]
+Name=Golem protector del Fuego
+Familia=Gigante
+Head=0
+Body=374
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=248000
+GiveGLD=65200
+MinHP=75000
+MaxHP=75000
+MaxHIT=495
+MinHIT=410
+DEF=30
+PoderAtaque=390
+PoderEvasion=155
+NROITEMS=7
+Obj1=39-10-30
+Obj2=388-5-25
+Obj3=1906-1-60
+Obj4=1788-1-1
+Obj5=1789-1-1
+Obj6=1794-1-1
+Obj7=2009-1-1
+LocaleID=260
+
+[NPC601]
+Name=Golem protector del Aire
+Familia=Gigante
+Head=0
+Body=375
+Heading=3
+Movement=3
+Alineacion=2
+Attackable=1
+Comercia=0
+Hostile=1
+GiveEXP=238000
+GiveGLD=62100
+MinHP=72000
+MaxHP=72000
+MaxHIT=440
+MinHIT=360
+DEF=30
+PoderAtaque=385
+PoderEvasion=155
+NROITEMS=5
+Obj1=1192-1
+Obj2=388-5-25
+Obj3=1906-1-60
+Obj4=1267-1-1
+Obj5=2000-1-1
+LocaleID=261
+
+[NPC602] ' Dark PleXus jajaj
+Name=Dark PleXus
+Head=106
+Body=338
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=0
+Attackable=0
+Respawn=1
+GiveEXP=80000
+GiveGLD=30000
+MinHP=45000
+MaxHP=45000
+MaxHIT=400
+MinHIT=50
+DEF=30
+PoderAtaque=400
+PoderEvasion=350
+miedo=10
+LocaleID=262
+
+[NPC603]
+Name=Chamán Ártico
+Head=0
+Body=418
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=6800
+GiveGLD=1500
+MinHP=3500
+MaxHP=3500
+MaxHIT=150
+MinHIT=110
+PoderAtaque=200
+PoderEvasion=150
+DEF=15
+LanzaSpells=2
+Sp1=92
+Sp2=9
+miedo=8
+TiraItem=2
+LocaleID=263
+NROITEMS=6
+Obj1=37-5-20
+Obj2=416-1-10
+Obj3=869-1-2
+Obj4=670-1-3
+Obj5=1914-1-2
+Obj6=1609-1-2
+
+[NPC604]
+Name=Yuan Ti
+Head=0
+Body=417
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=4600
+GiveGLD=1100
+MinHP=2500
+MaxHP=2500
+MaxHIT=160
+MinHIT=130
+PoderAtaque=220
+PoderEvasion=160
+DEF=15
+miedo=8
+TiraItem=2
+LocaleID=264
+NROITEMS=5
+Obj1=166-3-25
+Obj2=37-3-15
+Obj3=1143-1-3
+Obj4=1672-1-2
+Obj5=899-1-2
+
+[NPC605]
+Name=Huargo de Nieve
+Head=0
+Body=414
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=1070
+GiveGLD=200
+MinHP=800
+MaxHP=800
+MaxHIT=120
+MinHIT=110
+PoderAtaque=280
+PoderEvasion=100
+DEF=10
+miedo=3
+LocaleID=265
+NROITEMS=3
+Obj1=1145-1-15
+Obj2=27-2-30
+Obj3=976-1-2
+
+[NPC606]
+Name=Hombre Lagarto
+Head=0
+Body=445
+Heading=3
+Movement=3
+Attackable=1
+Hostile=1
+Alineacion=2
+GiveEXP=8600
+GiveGLD=1900
+MinHP=4000
+MaxHP=4000
+MaxHIT=250
+MinHIT=140
+PoderAtaque=280
+PoderEvasion=190
+DEF=30
+miedo=10
+TiraItem=2
+LocaleID=266
+NROITEMS=6
+Obj1=38-5-20
+Obj2=387-1-10
+Obj3=1612-1-2
+Obj4=1633-1-1
+Obj5=1634-1-1
+Obj6=2000-1-1
+
+[NPC610] 'Hechicero
+Name=Hechicero de Agua
+NpcType=6
+Body=442
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+afectaparalisis=1
+GiveEXP=92000
+GiveGLD=40000
+MinHP=28000
+MaxHP=28000
+MaxHIT=300
+MinHIT=200
+DEF=0
+PoderAtaque=100
+PoderEvasion=50
+SND3=142
+LanzaSpells=2
+Sp1=101
+Sp2=94
+miedo=10
+TiraItem=10
+LocaleID=267
+NROITEMS=8
+Obj1=37-10-30
+Obj2=36-3-20
+Obj3=39-3-20
+Obj4=653-1-2
+Obj5=1611-1-1
+Obj6=1091-1-1
+Obj7=1907-1-1
+Obj8=2005-1-1
+
+[NPC611] 'Hechicero
+Name=Hechicero de Viento
+NpcType=6
+Body=443
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=92000
+GiveGLD=40000
+afectaparalisis=1
+MinHP=28000
+MaxHP=28000
+MaxHIT=300
+MinHIT=200
+DEF=0
+PoderAtaque=100
+PoderEvasion=50
+SND3=142
+LanzaSpells=2
+Sp1=25
+Sp2=9
+miedo=10
+TiraItem=10
+LocaleID=268
+NROITEMS=7
+Obj1=37-10-30
+Obj2=36-3-20
+Obj3=39-3-20
+Obj4=651-1-2
+Obj5=991-1-1
+Obj6=1693-1-1
+Obj7=2005-1-1
+
+[NPC612] 'Hechicero
+Name=Hechicero de Tierra
+NpcType=6
+Body=444
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=92000
+GiveGLD=40000
+afectaparalisis=1
+MinHP=28000
+MaxHP=28000
+MaxHIT=300
+MinHIT=200
+DEF=0
+PoderAtaque=100
+PoderEvasion=50
+SND3=142
+LanzaSpells=1
+Sp1=78
+miedo=10
+TiraItem=10
+LocaleID=269
+NROITEMS=8
+Obj1=37-10-30
+Obj2=36-3-20
+Obj3=39-3-20
+Obj4=1143-1-2
+Obj5=357-1-1
+Obj6=1210-1-1
+Obj7=1709-1-1
+Obj8=1710-1-1
+
+[NPC613] 'Profeta Arcano
+Name=Profeta Arcano
+NpcType=6
+Body=474
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=182000
+GiveGLD=48600
+Afectaparalisis=1
+MinHP=55000
+MaxHP=55000
+MaxHIT=275
+MinHIT=185
+DEF=0
+PoderAtaque=95
+PoderEvasion=50
+SND3=142
+LanzaSpells=2
+Sp1=25
+Sp2=9
+miedo=10
+TiraItem=10
+LocaleID=269
+NROITEMS=8
+Obj1=37-10-30
+Obj2=36-5-25
+Obj3=388-5-25
+Obj4=708-1-2
+Obj5=1809-1-1
+Obj6=1801-1-1
+Obj7=1802-1-1
+Obj8=2003-1-1
+
+[NPC614] 'Gran Hechicero Garveloth 
+Name=Gran Hechicero Garveloth 
+NpcType=6
+Body=480
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+ReapareceMin=20
+PosOrig=1
+GiveEXP=873000
+GiveGLD=205200
+MinHP=150000
+MaxHP=150000
+afectaparalisis=1
+MaxHIT=340
+MinHIT=280
+DEF=0
+PoderAtaque=220
+PoderEvasion=50
+SND3=142
+LanzaSpells=2
+Sp1=25
+Sp2=9
+miedo=10
+TiraItem=10
+LocaleID=270
+NROITEMS=12
+Obj1=37-15-30
+Obj2=36-5-25
+Obj3=388-5-25
+Obj4=670-1-2
+Obj5=1149-1-2
+Obj6=1147-1-2
+Obj7=1774-1-8
+Obj8=1769-1-8
+Obj9=1770-1-8
+Obj10=2008-1-6
+Obj11=2010-1-4
+Obj12=410-1-1
+
+[NPC615] 'Guardian
+Name=Guardian
+NpcType=6
+Body=477
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=211000
+GiveGLD=53600
+afectaparalisis=1
+MinHP=64000
+MaxHP=64000
+MaxHIT=320
+MinHIT=215
+DEF=0
+PoderAtaque=105
+PoderEvasion=50
+SND3=479
+LanzaSpells=2
+Sp1=25
+Sp2=9
+miedo=10
+TiraItem=10
+LocaleID=269
+NROITEMS=10
+Obj1=38-10-30
+Obj2=39-5-25
+Obj3=388-5-25
+Obj4=734-1-2
+Obj5=999-1-1
+Obj6=1799-1-1
+Obj7=1800-1-1
+Obj8=1701-1-1
+Obj9=1702-1-1
+Obj10=2004-1-1
+
+[NPC616] 'Guardian
+Name=Hombre lobo
+NpcType=6
+Body=450
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=20000
+GiveGLD=6500
+MinHP=10000
+MaxHP=10000
+MaxHIT=190
+MinHIT=160
+DEF=0
+PoderAtaque=100
+PoderEvasion=50
+SND1=483
+SND2=484
+NROITEMS=6
+Obj1=414-3-40
+Obj2=27-5-30
+Obj3=39-1-10
+Obj4=1607-1-2
+Obj5=1603-1-1
+Obj6=1998-1-2
+
+[NPC617] 'Guardian
+Name=Castigador
+NpcType=6
+Body=447
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=233000
+GiveGLD=65200
+afectaparalisis=1
+MinHP=70500
+MaxHP=70500
+MaxHIT=525
+MinHIT=525
+DEF=0
+PoderAtaque=150
+PoderEvasion=75
+SND3=480
+LanzaSpells=2
+Sp1=25
+Sp2=9
+miedo=10
+TiraItem=10
+LocaleID=269
+NROITEMS=6
+Obj1=38-10-30
+Obj2=39-5-25
+Obj3=388-5-25
+Obj4=1766-1-2
+Obj5=1771-1-2
+Obj6=2007-1-2
+
+[NPC618] 'Guardian
+Name=Asolador de la Muerte
+Familia=Demonio
+NpcType=6
+Body=458
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=160000
+GiveGLD=56300
+MinHP=48500
+MaxHP=48500
+MaxHIT=485
+MinHIT=325
+DEF=0
+PoderAtaque=120
+PoderEvasion=60
+SND3=481
+LanzaSpells=2
+Sp1=25
+Sp2=9
+miedo=10
+TiraItem=10
+LocaleID=269
+NROITEMS=6
+Obj1=38-10-30
+Obj2=37-10-30
+Obj3=388-5-25
+Obj4=1904-1-60
+Obj5=1805-1-2
+Obj6=1257-1-2
+
+[NPC619] 'Guardian
+Name=Asolador de la Muerte
+Familia=Demonio
+NpcType=6
+Body=458
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=134000
+GiveGLD=44100
+MinHP=40500
+MaxHP=40500
+MaxHIT=280
+MinHIT=275
+DEF=0
+PoderAtaque=115
+PoderEvasion=55
+SND3=481
+LanzaSpells=2
+Sp1=25
+Sp2=9
+miedo=10
+TiraItem=10
+LocaleID=269
+NROITEMS=7
+Obj1=38-10-30
+Obj2=37-10-30
+Obj3=388-5-25
+Obj4=1904-1-25
+Obj5=497-1-1
+Obj6=601-1-1
+Obj7=1691-1-1
+
+[NPC620] 'Guardian
+Name=Vampiro Trasformado
+Familia=NoMuerto
+NpcType=6
+Body=463
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=200000
+GiveGLD=59100
+afectaparalisis=1
+MinHP=60500
+MaxHP=60500
+MaxHIT=455
+MinHIT=335
+DEF=0
+PoderAtaque=115
+PoderEvasion=115
+SND3=482
+LanzaSpells=2
+Sp1=25
+Sp2=9
+miedo=10
+TiraItem=10
+LocaleID=269
+NROITEMS=8
+Obj1=38-10-30
+Obj2=37-10-30
+Obj3=388-10-30
+Obj4=1905-1-60
+Obj5=1697-1-1
+Obj6=1698-1-1
+Obj7=1806-1-1
+Obj8=2008-1-1
+
+'**************************** INTENDENTES DE FACCIÓN (D-268) ****************************
+' Venden las armaduras de facción a los miembros del ejército ([compat] armaduras_faccion_venta).
+' La 1ª Jerarquía con estar enlistado; la 2ª desde el rango 6 (Armada, Caos) o 4 (Milicia).
+
+[NPC621]
+Name=Intendente de la Sagrada Orden
+Desc=Vestimos a la Armada de la Sagrada Orden. La 1ª Jerarquía es para el rango 3 y nivel 40.
+Head=12
+Body=94
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=24
+'Túnica de Clérigo Imperial de 1ª Jerarquía
+Obj1=1544-100
+'Túnica de Clérigo Imperial de 1ª Jerarquía (Bajos)
+Obj2=1545-100
+'Túnica de Mago Imperial de 1ª Jerarquía
+Obj3=1546-100
+'Túnica de Mago Imperial de 1ª Jerarquía (Bajos)
+Obj4=1547-100
+'Armadura de Guerrero Imperial de 1ª Jerarquía
+Obj5=1548-100
+'Armadura de Guerrero Imperial de 1ª Jerarquía (Bajos)
+Obj6=1549-100
+'Armadura de Asesino Imperial de 1ª Jerarquía
+Obj7=1550-100
+'Armadura de Asesino Imperial de 1ª Jerarquía (Bajos)
+Obj8=1551-100
+'Túnica de Bardo Imperial de 1ª Jerarquía
+Obj9=1552-100
+'Túnica de Bardo Imperial de 1ª Jerarquía (Bajos)
+Obj10=1553-100
+'Túnica de Druida Imperial de 1ª Jerarquía
+Obj11=1554-100
+'Túnica de Druida Imperial de 1ª Jerarquía (Bajos)
+Obj12=1555-100
+'Armadura de Gladiador Imperial de 1ª Jerarquía
+Obj13=1556-100
+'Armadura de Gladiador Imperial de 1ª Jerarquía (Bajos)
+Obj14=1557-100
+'Armadura de Paladín Imperial de 1ª Jerarquía
+Obj15=1558-100
+'Armadura de Paladín Imperial de 1ª Jerarquía (Bajos)
+Obj16=1559-100
+'Armadura de Cazador Imperial de 1ª Jerarquía
+Obj17=1560-100
+'Armadura de Cazador Imperial de 1ª Jerarquía (Bajos)
+Obj18=1561-100
+'Armadura de Mercenario Imperial de 1ª Jerarquía
+Obj19=1562-100
+'Armadura de Mercenario Imperial de 1ª Jerarquía (Bajos)
+Obj20=1563-100
+'Armadura de Nigromante Imperial de 1ª Jerarquía
+Obj21=1564-100
+'Armadura de Nigromante Imperial de 1ª Jerarquía (Bajos)
+Obj22=1565-100
+Obj23=38-1000
+Obj24=37-1000
+
+
+[NPC622]
+Name=Intendente Mayor de la Sagrada Orden
+Desc=Equipo de la Armada por rango: armas desde el 4, 2ª Jerarquía desde el 6, cascos desde el 7 y escudos desde el 8.
+Head=12
+Body=94
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=30
+'Túnica de Clérigo Imperial de 2ª Jerarquía
+Obj1=1566-100
+'Túnica de Clérigo Imperial de 2ª Jerarquía (Bajos)
+Obj2=1567-100
+'Túnica de Mago Imperial de 2ª Jerarquía
+Obj3=1568-100
+'Túnica de Mago Imperial de 2ª Jerarquía (Bajos)
+Obj4=1569-100
+'Armadura de Guerrero Imperial de 2ª Jerarquía
+Obj5=1570-100
+'Armadura de Guerrero Imperial de 2ª Jerarquía (Bajos)
+Obj6=1571-100
+'Armadura de Asesino Imperial de 2ª Jerarquía
+Obj7=1572-100
+'Armadura de Asesino Imperial de 2ª Jerarquía (Bajos)
+Obj8=1573-100
+'Túnica de Bardo Imperial de 2ª Jerarquía
+Obj9=1574-100
+'Túnica de Bardo Imperial de 2ª Jerarquía (Bajos)
+Obj10=1575-100
+'Túnica de Druida Imperial de 2ª Jerarquía
+Obj11=1576-100
+'Túnica de Druida Imperial de 2ª Jerarquía (Bajos)
+Obj12=1577-100
+'Armadura de Gladiador Imperial de 2ª Jerarquía
+Obj13=1578-100
+'Armadura de Gladiador Imperial de 2ª Jerarquía (Bajos)
+Obj14=1579-100
+'Armadura de Paladín Imperial de 2ª Jerarquía
+Obj15=1580-100
+'Armadura de Paladín Imperial de 2ª Jerarquía (Bajos)
+Obj16=1581-100
+'Armadura de Cazador Imperial de 2ª Jerarquía
+Obj17=1582-100
+'Armadura de Cazador Imperial de 2ª Jerarquía (Bajos)
+Obj18=1583-100
+'Armadura de Mercenario Imperial de 2ª Jerarquía
+Obj19=1584-100
+'Armadura de Mercenario Imperial de 2ª Jerarquía (Bajos)
+Obj20=1585-100
+'Armadura de Nigromante Imperial de 2ª Jerarquía
+Obj21=1586-100
+'Armadura de Nigromante Imperial de 2ª Jerarquía (Bajos)
+Obj22=1587-100
+'Espada Imperial
+Obj23=979-100
+'Arco de Cazador Imperial
+Obj24=655-100
+'Báculo del Orden (DM +7)
+Obj25=1249-100
+'Daga del Alba Imperial
+Obj26=1962-100
+'Yelmo del Águila Imperial
+Obj27=1963-100
+'Capirote Estrellado Imperial
+Obj28=1964-100
+'Escudo del Águila Imperial
+Obj29=1965-100
+'Rodela Alada Imperial
+Obj30=1966-100
+
+
+[NPC623]
+Name=Intendente del Caos
+Desc=Vestimos a las Fuerzas del Caos. La 1ª Jerarquía es para el rango 3 y nivel 40.
+Head=12
+Body=94
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=24
+'Túnica de Clérigo del Caos de 1ª Jerarquía
+Obj1=1500-100
+'Túnica de Clérigo del Caos de 1ª Jerarquía (Bajos)
+Obj2=1501-100
+'Túnica de Mago del Caos de 1ª Jerarquía
+Obj3=1502-100
+'Túnica de Mago del Caos de 1ª Jerarquía (Bajos)
+Obj4=1503-100
+'Armadura de Guerrero del Caos de 1ª Jerarquía
+Obj5=1504-100
+'Armadura de Guerrero del Caos de 1ª Jerarquía (Bajos)
+Obj6=1505-100
+'Armadura de Asesino del Caos de 1ª Jerarquía
+Obj7=1506-100
+'Armadura de Asesino del Caos de 1ª Jerarquía (Bajos)
+Obj8=1507-100
+'Túnica de Bardo del Caos de 1ª Jerarquía
+Obj9=1508-100
+'Túnica de Bardo del Caos de 1ª Jerarquía (Bajos)
+Obj10=1509-100
+'Túnica de Druida del Caos de 1ª Jerarquía
+Obj11=1510-100
+'Túnica de Druida del Caos de 1ª Jerarquía (Bajos)
+Obj12=1511-100
+'Armadura de Gladiador del Caos de 1ª Jerarquía
+Obj13=1512-100
+'Armadura de Gladiador del Caos de 1ª Jerarquía (Bajos)
+Obj14=1513-100
+'Armadura de Paladín del Caos de 1ª Jerarquía
+Obj15=1514-100
+'Armadura de Paladín del Caos de 1ª Jerarquía (Bajos)
+Obj16=1515-100
+'Armadura de Cazador del Caos de 1ª Jerarquía
+Obj17=1516-100
+'Armadura de Cazador del Caos de 1ª Jerarquía (Bajos)
+Obj18=1517-100
+'Armadura de Mercenario del Caos de 1ª Jerarquía
+Obj19=1518-100
+'Armadura de Mercenario del Caos de 1ª Jerarquía (Bajos)
+Obj20=1519-100
+'Armadura de Nigromante del Caos de 1ª Jerarquía
+Obj21=1520-100
+'Armadura de Nigromante del Caos de 1ª Jerarquía (Bajos)
+Obj22=1521-100
+Obj23=38-1000
+Obj24=37-1000
+
+
+[NPC624]
+Name=Intendente Mayor del Caos
+Desc=Equipo del Caos por rango: armas desde el 4, 2ª Jerarquía desde el 6, cascos desde el 7 y escudos desde el 8.
+Head=12
+Body=94
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=30
+'Túnica de Clérigo del Caos de 2ª Jerarquía
+Obj1=1522-100
+'Túnica de Clérigo del Caos de 2ª Jerarquía (Bajos)
+Obj2=1523-100
+'Túnica de Mago del Caos de 2ª Jerarquía
+Obj3=1524-100
+'Túnica de Mago del Caos de 2ª Jerarquía (Bajos)
+Obj4=1525-100
+'Armadura de Guerrero del Caos de 2ª Jerarquía
+Obj5=1526-100
+'Armadura de Guerrero del Caos de 2ª Jerarquía (Bajos)
+Obj6=1527-100
+'Armadura de Asesino del Caos de 2ª Jerarquía
+Obj7=1528-100
+'Armadura de Asesino del Caos de 2ª Jerarquía (Bajos)
+Obj8=1529-100
+'Túnica de Bardo del Caos de 2ª Jerarquía
+Obj9=1530-100
+'Túnica de Bardo del Caos de 2ª Jerarquía (Bajos)
+Obj10=1531-100
+'Túnica de Druida del Caos de 2ª Jerarquía
+Obj11=1532-100
+'Túnica de Druida del Caos de 2ª Jerarquía (Bajos)
+Obj12=1533-100
+'Armadura de Gladiador del Caos de 2ª Jerarquía
+Obj13=1534-100
+'Armadura de Gladiador del Caos de 2ª Jerarquía (Bajos)
+Obj14=1535-100
+'Armadura de Paladín del Caos de 2ª Jerarquía
+Obj15=1536-100
+'Armadura de Paladín del Caos de 2ª Jerarquía (Bajos)
+Obj16=1537-100
+'Armadura de Cazador del Caos de 2ª Jerarquía
+Obj17=1538-100
+'Armadura de Cazador del Caos de 2ª Jerarquía (Bajos)
+Obj18=1539-100
+'Armadura de Mercenario del Caos de 2ª Jerarquía
+Obj19=1540-100
+'Armadura de Mercenario del Caos de 2ª Jerarquía (Bajos)
+Obj20=1541-100
+'Armadura de Nigromante del Caos de 2ª Jerarquía
+Obj21=1542-100
+'Armadura de Nigromante del Caos de 2ª Jerarquía (Bajos)
+Obj22=1543-100
+'Espada de Guerrero Abismal
+Obj23=978-100
+'Arco de Cazador Abismal
+Obj24=564-100
+'Báculo de la Destrucción (DM +7)
+Obj25=1250-100
+'Kris Abismal
+Obj26=1967-100
+'Yelmo del Demonio Abismal
+Obj27=1968-100
+'Sombrero de la Calavera Abismal
+Obj28=1969-100
+'Escudo del Demonio Abismal
+Obj29=1970-100
+'Broquel de Alas Abismales
+Obj30=1971-100
+
+
+[NPC625]
+Name=Intendente de la Milicia
+Desc=Equipo de la Milicia por rango: 1ª Jerarquía desde el 3, armas desde el 4, 2ª Jerarquía desde el 6, cascos desde el 7 y escudos desde el 8.
+Head=12
+Body=94
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=22
+'Vestimentas de Miliciano de 1ª Jerarquía
+Obj1=1588-100
+'Vestimentas de Miliciano de 1ª Jerarquía (Bajos)
+Obj2=1589-100
+'Armadura de Guerrero Miliciano de 2ª Jerarquía
+Obj3=1590-100
+'Armadura de Guerrero Miliciano de 2ª Jerarquía (Bajos)
+Obj4=1591-100
+'Túnica de Hechicero Miliciano de 2ª Jerarquía
+Obj5=1592-100
+'Túnica de Hechicero Miliciano de 2ª Jerarquía (Bajos)
+Obj6=1593-100
+'Túnica de Hechicero Miliciano de 1ª Jerarquía
+Obj7=1597-100
+'Túnica de Hechicero Miliciano de 1ª Jerarquía (Bajos)
+Obj8=1598-100
+'Armadura de Asesino Miliciano de 1ª Jerarquía
+Obj9=1599-100
+'Armadura de Asesino Miliciano de 1ª Jerarquía (Bajos)
+Obj10=1600-100
+'Armadura de Asesino Miliciano de 2ª Jerarquía
+Obj11=1601-100
+'Armadura de Asesino Miliciano de 2ª Jerarquía (Bajos)
+Obj12=1602-100
+'Alfanje del Miliciano
+Obj13=1972-100
+'Arco del Montaraz Miliciano
+Obj14=1973-100
+'Cayado de la Milicia (DM +7)
+Obj15=1974-100
+'Puñal del Miliciano
+Obj16=1975-100
+'Capelina del Miliciano
+Obj17=1976-100
+'Sombrero de Plumas Miliciano
+Obj18=1977-100
+'Pavés del Miliciano
+Obj19=1978-100
+'Rodela de Tablas Miliciana
+Obj20=1979-100
+Obj21=38-1000
+Obj22=37-1000
+
+[NPC185]
+' D-290: guardia de clase (Cazador de la Sagrada Orden)
+Name=Cazador de la Sagrada Orden
+NpcType=2
+Desc=Soy cazador de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
+Head=105
+Body=169
+Arma=7
+Casco=5
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4500
+MaxHP=4500
+MaxHIT=40
+MinHIT=25
+PosOrig=1
+DEF=35
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1500
+PoderEvasion=280
+Domable=0
+miedo=9
+Faccion=1
+LanzaSpells=2
+Sp1=126
+Sp2=24
+
+[NPC186]
+' D-290: guardia de clase (Asesino de la Sagrada Orden)
+Name=Asesino de la Sagrada Orden
+NpcType=2
+Desc=Soy asesino de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
+Head=203
+Body=169
+Arma=8
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4500
+MaxHP=4500
+MaxHIT=65
+MinHIT=50
+PosOrig=1
+DEF=35
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1700
+PoderEvasion=300
+Domable=0
+miedo=9
+Faccion=1
+Veneno=1
+LanzaSpells=1
+Sp1=24
+
+[NPC187]
+' D-290: guardia de clase (Bardo de la Sagrada Orden)
+Name=Bardo de la Sagrada Orden
+NpcType=2
+Desc=Soy bardo de la Sagrada Orden: protegeré la ciudad de cualquier amenaza.
+Head=108
+Body=164
+Arma=1
+Heading=3
+Movement=5
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1300
+PoderEvasion=240
+Domable=0
+miedo=9
+Faccion=1
+LanzaSpells=2
+Sp1=92
+Sp2=24
+
+[NPC188]
+' D-290: guardia de clase (Paladín del Caos)
+Name=Paladín del Caos
+NpcType=8
+Desc=Soy paladín del Caos: ¡que las sombras reinen en estas tierras!
+Head=15
+Body=322
+Arma=27
+Escudo=17
+Casco=6
+Heading=3
+Movement=11
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=5500
+MaxHP=5500
+MaxHIT=55
+MinHIT=40
+PosOrig=1
+DEF=45
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1500
+PoderEvasion=260
+Domable=0
+miedo=9
+Faccion=3
+LanzaSpells=2
+Sp1=92
+Sp2=24
+RangoSpell=4
+
+[NPC189]
+' D-290: guardia de clase (Cazador del Caos)
+Name=Cazador del Caos
+NpcType=8
+Desc=Soy cazador del Caos: ¡que las sombras reinen en estas tierras!
+Head=207
+Body=322
+Arma=7
+Casco=6
+Heading=3
+Movement=11
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4500
+MaxHP=4500
+MaxHIT=40
+MinHIT=25
+PosOrig=1
+DEF=35
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1500
+PoderEvasion=280
+Domable=0
+miedo=9
+Faccion=3
+LanzaSpells=2
+Sp1=126
+Sp2=24
+RangoSpell=4
+
+[NPC190]
+' D-290: guardia de clase (Asesino del Caos)
+Name=Asesino del Caos
+NpcType=8
+Desc=Soy asesino del Caos: ¡que las sombras reinen en estas tierras!
+Head=205
+Body=322
+Arma=25
+Heading=3
+Movement=11
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4500
+MaxHP=4500
+MaxHIT=65
+MinHIT=50
+PosOrig=1
+DEF=35
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1700
+PoderEvasion=300
+Domable=0
+miedo=9
+Faccion=3
+Veneno=1
+LanzaSpells=1
+Sp1=24
+RangoSpell=4
+
+[NPC191]
+' D-290: guardia de clase (Druida del Caos)
+Name=Druida del Caos
+NpcType=8
+Desc=Soy druida del Caos: ¡que las sombras reinen en estas tierras!
+Head=206
+Body=155
+Arma=6
+Casco=32
+Heading=3
+Movement=11
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1200
+PoderEvasion=220
+Domable=0
+miedo=9
+Faccion=3
+LanzaSpells=2
+Sp1=128
+Sp2=24
+RangoSpell=4
+
+[NPC192]
+' D-290: guardia de clase (Bardo del Caos)
+Name=Bardo del Caos
+NpcType=8
+Desc=Soy bardo del Caos: ¡que las sombras reinen en estas tierras!
+Head=208
+Body=155
+Arma=1
+Heading=3
+Movement=11
+Attackable=1
+Comercia=0
+Hostile=0
+GiveEXP=0
+GiveGLD=0
+MinHP=4000
+MaxHP=4000
+MaxHIT=45
+MinHIT=30
+PosOrig=1
+DEF=30
+Alineacion=0
+ReSpawn=0
+NROITEMS=0
+PoderAtaque=1300
+PoderEvasion=240
+Domable=0
+miedo=9
+Faccion=3
+LanzaSpells=2
+Sp1=92
+Sp2=24
+RangoSpell=4
+
+[NPC193]
+' D-441: sin uso; sus objetos los venden los herreros, sastres y el carpintero de cada ciudad (un solo comerciante de cada oficio).
+' D-433: vendedor de la escalera intermedia (PLAN-PROGRESION-LENTA), en las 11 ciudades.
+Name=Armero del Gremio
+Desc=El Gremio forja una pieza para cada paso del camino: armaduras, cascos y gorros para quien sube de a poco.
+Head=304
+Body=253
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=24
+'Cota de Mallas Reforzada
+Obj1=1617-100
+'Cota de Mallas Reforzada (Bajos)
+Obj2=1618-100
+'Cota de Escamas
+Obj3=1619-100
+'Cota de Escamas (Bajos)
+Obj4=1620-100
+'Coraza de Hierro
+Obj5=1621-100
+'Coraza de Hierro (Bajos)
+Obj6=1622-100
+'Armadura de Placas Pavonada
+Obj7=1623-100
+'Armadura de Placas Pavonada (Bajos)
+Obj8=1624-100
+'Armadura de Placas Templada
+Obj9=1625-100
+'Armadura de Placas Templada (Bajos)
+Obj10=1626-100
+'Armadura de Placas de la Guardia
+Obj11=1627-100
+'Armadura de Placas de la Guardia (Bajos)
+Obj12=1628-100
+'Capacete de Bronce
+Obj13=1645-100
+'Capacete de Hierro
+Obj14=1646-100
+'Bacinete
+Obj15=1647-100
+'Celada de Acero
+Obj16=1648-100
+'Yelmo Cerrado
+Obj17=1649-100
+'Yelmo de la Guardia
+Obj18=1650-100
+'Gorro de Novicio
+Obj19=1651-100
+'Gorro de Mago Errante
+Obj20=1652-100
+'Capucha del Iniciado
+Obj21=1653-100
+'Gorro de Hechicería (Iniciado)
+Obj22=1654-100
+'Gorro de Hechicería (Avanzado)
+Obj23=1655-100
+'Gorro de Hechicería (Erudito)
+Obj24=1656-100
+
+[NPC194]
+' D-441: sin uso; sus objetos los venden los herreros, sastres y el carpintero de cada ciudad (un solo comerciante de cada oficio).
+' D-433: vendedor de la escalera intermedia (PLAN-PROGRESION-LENTA), en las 11 ciudades.
+Name=Sastre del Gremio
+Desc=Túnicas y cueros curtidos del Gremio, cosidos para cada etapa del aventurero, también a la medida de enanos y gnomos.
+Head=472
+Body=356
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=3
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=21
+'Túnica de Novicio
+Obj1=1615-100
+'Túnica de Novicio (Bajos)
+Obj2=1616-100
+'Armadura de Cuero Reforzado
+Obj3=1629-100
+'Armadura de Cuero Reforzado (Bajos)
+Obj4=1630-100
+'Ropaje del Merodeador
+Obj5=1631-100
+'Ropaje del Merodeador (Bajos)
+Obj6=1632-100
+'Ropaje del Acechador
+Obj7=1633-100
+'Ropaje del Acechador (Bajos)
+Obj8=1634-100
+'Armadura de Sombras
+Obj9=1635-100
+'Armadura de Sombras (Bajos)
+Obj10=1636-100
+'Túnica del Peregrino
+Obj11=1637-100
+'Túnica del Peregrino (Bajos)
+Obj12=1638-100
+'Túnica de Seda Lunar
+Obj13=1639-100
+'Túnica de Seda Lunar (Bajos)
+Obj14=1640-100
+'Túnica del Erudito
+Obj15=1641-100
+'Túnica del Erudito (Bajos)
+Obj16=1642-100
+'Túnica del Sabio
+Obj17=1643-100
+'Túnica del Sabio (Bajos)
+Obj18=1644-100
+'Armadura de Cuero Endurecido (Bajos)
+Obj19=1761-100
+'Túnica Ceremonial (Bajos)
+Obj20=1762-100
+'Túnica Infernal (Bajos)
+Obj21=1763-100
+
+[NPC195]
+' D-441: sin uso; sus objetos los venden los herreros, sastres y el carpintero de cada ciudad (un solo comerciante de cada oficio).
+' D-433: vendedor de la escalera intermedia (PLAN-PROGRESION-LENTA), en las 11 ciudades.
+Name=Herrero de Armas del Gremio
+Desc=Espadas, hachas, dagas, báculos y escudos del Gremio: siempre hay algo un poco mejor para el que se lo gana.
+Head=306
+Body=254
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=21
+'Escudo de Hierro Remachado
+Obj1=1657-100
+'Rodela de Hierro
+Obj2=1658-100
+'Escudo de Hierro Templado
+Obj3=1659-100
+'Escudo de Infantería
+Obj4=1660-100
+'Escudo Imperial +2
+Obj5=1661-100
+'Escudo Real +1
+Obj6=1662-100
+'Maza de Hierro
+Obj7=1663-100
+'Maza Pesada
+Obj8=1664-100
+'Espada Bastarda
+Obj9=1665-100
+'Mandoble de Acero
+Obj10=1666-100
+'Hacha de Batalla
+Obj11=1667-100
+'Gran Hacha de Guerra
+Obj12=1668-100
+'Daga de Bronce
+Obj13=1669-100
+'Daga Afilada
+Obj14=1670-100
+'Daga de Hierro Templado
+Obj15=1671-100
+'Puñal del Cazador
+Obj16=1672-100
+'Daga Dentada
+Obj17=1673-100
+'Estilete de Acero
+Obj18=1674-100
+'Báculo de Avellano
+Obj19=1675-100
+'Báculo de Fresno
+Obj20=1676-100
+'Báculo de Sauce Blanco
+Obj21=1677-100
+
+[NPC196]
+' D-441: sin uso; sus objetos los venden los herreros, sastres y el carpintero de cada ciudad (un solo comerciante de cada oficio).
+' D-433: vendedor de la escalera intermedia (PLAN-PROGRESION-LENTA), en las 11 ciudades.
+Name=Arquero del Gremio
+Desc=Arcos, ballestas, flechas y broqueles de madera del Gremio. Un buen arquero cambia de arco cada pocas lunas.
+Head=2
+Body=58
+Heading=3
+Movement=1
+Attackable=0
+Comercia=1
+TipoItems=2
+Hostile=0
+Alineacion=0
+ReSpawn=0
+NROITEMS=19
+'Arco de Tejo
+Obj1=1681-100
+'Arco Recurvo
+Obj2=1682-100
+'Ballesta Pesada
+Obj3=1683-100
+'Arco de Batalla
+Obj4=1684-100
+'Arco Largo de Fresno Negro
+Obj5=1685-100
+'Flecha Afilada
+Obj6=1686-100
+'Flecha de Acero
+Obj7=1687-100
+'Flecha de Punta Dentada
+Obj8=1688-100
+'Broquel de Roble
+Obj9=1909-100
+'Broquel de Fresno
+Obj10=1910-100
+'Rodela de Mimbre Trenzado
+Obj11=1911-100
+'Broquel Tachonado
+Obj12=1912-100
+'Broquel de Corteza Élfica
+Obj13=1913-100
+'Rodela del Trovador
+Obj14=1914-100
+'Broquel de Ébano
+Obj15=1915-100
+'Égida del Bosque
+Obj16=1916-100
+'Báculo de Ónix (DM +1)
+Obj17=1678-100
+'Báculo de Ámbar (DM +3)
+Obj18=1679-100
+'Báculo de Ébano (DM +4)
+Obj19=1680-100
+
+'**************************** SEÑOR DE LA OSCURIDAD (D-509) ****************************
+' Jefe de Umbral Negro (746). El único que tira el Anillo de Invisibilidad.
+[NPC626]
+Name=Señor de la Oscuridad
+Familia=Demonio
+NpcType=0
+Body=308
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+ReapareceMin=30
+PosOrig=1
+GiveEXP=900000
+GiveGLD=210000
+MinHP=160000
+MaxHP=160000
+MaxHIT=380
+MinHIT=300
+DEF=10
+PoderAtaque=250
+PoderEvasion=150
+SND1=489
+SND3=490
+LanzaSpells=3
+Sp1=25
+Sp2=9
+Sp3=63
+miedo=10
+TiraItem=10
+NROITEMS=9
+Obj1=39-10-30
+Obj2=36-10-30
+Obj3=388-10-30
+Obj4=1997-1-5
+Obj5=740-1-8
+Obj6=903-1-8
+Obj7=1017-1-8
+Obj8=1809-1-6
+Obj9=409-1-1
+
+'**************************** DUNGEONS DE NIVEL 36 A 50 (D-526) ****************************
+' Las arma tools/dungeons_nuevos.py: cambiarlas ahí.
+[NPC627]
+Name=Esqueleto Guardián
+Familia=NoMuerto
+NpcType=0
+Body=440
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=12000
+GiveGLD=2880
+MinHP=5000
+MaxHP=5000
+MaxHIT=205
+MinHIT=150
+DEF=20
+PoderAtaque=240
+PoderEvasion=180
+SND3=499
+miedo=7
+NROITEMS=6
+Obj1=38-5-20
+Obj2=387-1-10
+Obj3=1905-1-8
+Obj4=1625-1-1
+Obj5=1626-1-1
+Obj6=1661-1-1
+
+[NPC628]
+Name=Zombi Putrefacto
+Familia=NoMuerto
+NpcType=0
+Body=448
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+Veneno=2
+GiveEXP=17500
+GiveGLD=4200
+MinHP=7300
+MaxHP=7300
+MaxHIT=160
+MinHIT=60
+DEF=0
+PoderAtaque=160
+PoderEvasion=90
+SND2=33
+miedo=7
+NROITEMS=5
+Obj1=166-3-25
+Obj2=38-5-20
+Obj3=1905-1-10
+Obj4=1649-1-1
+Obj5=1673-1-1
+
+[NPC629]
+Name=Fuego Fatuo
+Familia=NoMuerto
+NpcType=0
+Body=471
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=19000
+GiveGLD=4560
+MinHP=6800
+MaxHP=6800
+MaxHIT=200
+MinHIT=80
+DEF=0
+PoderAtaque=200
+PoderEvasion=190
+SND3=509
+LanzaSpells=2
+Sp1=93
+Sp2=94
+miedo=7
+NROITEMS=5
+Obj1=37-5-25
+Obj2=39-1-10
+Obj3=1655-1-2
+Obj4=1641-1-1
+Obj5=1642-1-1
+
+[NPC630]
+Name=Fantasma
+Familia=NoMuerto
+NpcType=0
+Body=435
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=33600
+GiveGLD=8060
+MinHP=12000
+MaxHP=12000
+MaxHIT=209
+MinHIT=90
+DEF=0
+PoderAtaque=200
+PoderEvasion=200
+SND3=500
+LanzaSpells=1
+Sp1=94
+miedo=7
+NROITEMS=6
+Obj1=37-5-25
+Obj2=36-2-15
+Obj3=1905-1-15
+Obj4=1643-1-1
+Obj5=1644-1-1
+Obj6=993-1-1
+
+[NPC631]
+Name=Espectro Encadenado
+Familia=NoMuerto
+NpcType=0
+Body=436
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=32400
+GiveGLD=7780
+MinHP=13500
+MaxHP=13500
+MaxHIT=217
+MinHIT=120
+DEF=0
+PoderAtaque=230
+PoderEvasion=170
+SND3=501
+miedo=7
+NROITEMS=6
+Obj1=38-5-20
+Obj2=388-1-12
+Obj3=1905-1-15
+Obj4=1635-1-1
+Obj5=1636-1-1
+Obj6=1692-1-1
+
+[NPC632]
+Name=Vampiresa
+Familia=NoMuerto
+NpcType=0
+Body=438
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=47600
+GiveGLD=11420
+MinHP=17000
+MaxHP=17000
+MaxHIT=235
+MinHIT=130
+DEF=0
+PoderAtaque=230
+PoderEvasion=190
+SND3=502
+LanzaSpells=2
+Sp1=94
+Sp2=9
+miedo=7
+NROITEMS=7
+Obj1=37-5-25
+Obj2=39-2-15
+Obj3=388-2-15
+Obj4=1905-1-20
+Obj5=1693-1-1
+Obj6=1206-1-1
+Obj7=1713-1-1
+
+[NPC633]
+Name=Conde Varkhul
+Familia=NoMuerto
+NpcType=0
+Body=434
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+ReapareceMin=30
+PosOrig=1
+GiveEXP=700000
+GiveGLD=165000
+MinHP=130000
+MaxHP=130000
+MaxHIT=345
+MinHIT=285
+DEF=10
+PoderAtaque=240
+PoderEvasion=150
+SND1=495
+SND3=496
+LanzaSpells=3
+Sp1=25
+Sp2=9
+Sp3=63
+miedo=10
+NROITEMS=11
+Obj1=39-5-25
+Obj2=36-5-25
+Obj3=388-8-30
+Obj4=1905-3-60
+Obj5=1821-1-6
+Obj6=1819-1-6
+Obj7=1817-1-8
+Obj8=1814-1-5
+Obj9=1815-1-5
+Obj10=2005-1-6
+Obj11=408-1-1
+
+[NPC634]
+Name=Bestia de las Cavernas
+NpcType=0
+Body=411
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=12500
+GiveGLD=3000
+MinHP=5200
+MaxHP=5200
+MaxHIT=195
+MinHIT=130
+DEF=0
+PoderAtaque=230
+PoderEvasion=190
+SND2=503
+miedo=7
+NROITEMS=5
+Obj1=27-3-25
+Obj2=38-5-20
+Obj3=1667-1-1
+Obj4=1633-1-1
+Obj5=1634-1-1
+
+[NPC635]
+Name=Viuda Negra
+NpcType=0
+Body=376
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+Veneno=3
+GiveEXP=15600
+GiveGLD=3740
+MinHP=6500
+MaxHP=6500
+MaxHIT=208
+MinHIT=100
+DEF=0
+PoderAtaque=220
+PoderEvasion=170
+SND1=29
+SND2=34
+miedo=7
+NROITEMS=4
+Obj1=166-5-30
+Obj2=39-1-10
+Obj3=1674-1-1
+Obj4=1915-1-1
+
+[NPC636]
+Name=Guardia Lagarto
+NpcType=0
+Body=223
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=15400
+GiveGLD=3700
+MinHP=6400
+MaxHP=6400
+MaxHIT=246
+MinHIT=150
+DEF=30
+PoderAtaque=270
+PoderEvasion=190
+SND3=504
+miedo=7
+NROITEMS=5
+Obj1=38-5-20
+Obj2=387-1-10
+Obj3=1662-1-1
+Obj4=1244-1-2
+Obj5=1685-1-1
+
+[NPC637]
+Name=Ogro Cavernario
+Familia=Gigante
+NpcType=0
+Body=460
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=20600
+GiveGLD=4940
+MinHP=8600
+MaxHP=8600
+MaxHIT=250
+MinHIT=130
+DEF=20
+PoderAtaque=250
+PoderEvasion=140
+SND2=189
+SND3=122
+miedo=7
+NROITEMS=6
+Obj1=27-3-25
+Obj2=386-3-20
+Obj3=1906-1-12
+Obj4=1668-1-1
+Obj5=1266-1-1
+Obj6=1916-1-1
+
+[NPC638]
+Name=Gusano Gigante
+NpcType=0
+Body=449
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+Veneno=3
+GiveEXP=38400
+GiveGLD=9220
+MinHP=16000
+MaxHP=16000
+MaxHIT=183
+MinHIT=90
+DEF=10
+PoderAtaque=210
+PoderEvasion=70
+SND3=505
+miedo=7
+NROITEMS=5
+Obj1=166-5-25
+Obj2=193-10-25
+Obj3=1697-1-1
+Obj4=1698-1-1
+Obj5=1003-1-1
+
+[NPC639]
+Name=Desgarrador
+NpcType=0
+Body=441
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=48000
+GiveGLD=11520
+MinHP=20000
+MaxHP=20000
+MaxHIT=269
+MinHIT=160
+DEF=20
+PoderAtaque=260
+PoderEvasion=180
+SND1=506
+miedo=7
+NROITEMS=6
+Obj1=38-10-25
+Obj2=388-2-15
+Obj3=1807-1-1
+Obj4=1994-1-2
+Obj5=1139-1-1
+Obj6=1908-1-1
+
+[NPC640]
+Name=Gigante Rompehuesos
+Familia=Gigante
+NpcType=0
+Body=439
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=55200
+GiveGLD=13250
+MinHP=23000
+MaxHP=23000
+MaxHIT=271
+MinHIT=170
+DEF=30
+PoderAtaque=260
+PoderEvasion=120
+SND3=507
+miedo=7
+NROITEMS=6
+Obj1=38-10-25
+Obj2=388-2-15
+Obj3=1906-1-30
+Obj4=1078-1-1
+Obj5=1917-1-1
+Obj6=2004-1-1
+
+[NPC641]
+Name=Coloso de Zafiro
+Familia=Gigante
+NpcType=0
+Body=372
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+ReapareceMin=30
+PosOrig=1
+GiveEXP=800000
+GiveGLD=190000
+MinHP=140000
+MaxHP=140000
+MaxHIT=360
+MinHIT=290
+DEF=40
+PoderAtaque=230
+PoderEvasion=60
+SND1=497
+SND3=498
+LanzaSpells=1
+Sp1=78
+miedo=10
+NROITEMS=11
+Obj1=38-15-30
+Obj2=39-5-25
+Obj3=388-10-30
+Obj4=1906-3-60
+Obj5=1818-1-6
+Obj6=1816-1-8
+Obj7=1820-1-6
+Obj8=1812-1-5
+Obj9=1813-1-5
+Obj10=2004-1-6
+Obj11=410-1-1
+
+[NPC642]
+Name=Brasa Viva
+Familia=Demonio
+NpcType=0
+Body=467
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=50400
+GiveGLD=12100
+MinHP=18000
+MaxHP=18000
+MaxHIT=299
+MinHIT=120
+DEF=0
+PoderAtaque=210
+PoderEvasion=180
+SND3=508
+LanzaSpells=2
+Sp1=94
+Sp2=15
+miedo=7
+NROITEMS=6
+Obj1=37-5-25
+Obj2=36-3-20
+Obj3=388-2-15
+Obj4=1203-1-1
+Obj5=1797-1-1
+Obj6=2002-1-1
+
+[NPC643]
+Name=Maestre de Clanes
+NpcType=17
+Desc=Llevo los libros de todos los clanes: fundaciones, tesoros, bóvedas y sedes. Hacé doble clic en mí y vemos el tuyo.
+Head=17
+Body=407
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+

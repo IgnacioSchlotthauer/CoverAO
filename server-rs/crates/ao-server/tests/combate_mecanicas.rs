@@ -1,0 +1,828 @@
+//! Mecánicas de combate (PLAN-COMBATE 1.4, D-330..): dirección y alcance del golpe, flechas,
+//! hechizos, estados (parálisis, veneno, invisibilidad, ocultarse, meditar), muerte en medio de
+//! una acción, zonas seguras, PK y movimiento durante la pelea. Por el camino real de paquetes
+//! (`World::data`) sobre los datos reales con `datos-editados/` encima.
+
+use std::path::{Path, PathBuf};
+use std::sync::atomic::{AtomicU32, Ordering};
+use std::sync::{Arc, OnceLock};
+
+use ao_data::ciudades::Faccion;
+use ao_data::consts::skill;
+use ao_data::maps::WorldPos;
+use ao_game::world::{NetCmd, World};
+use ao_protocol::{ByteQueue, ClientPacket, Reader, ServerPacket};
+use ao_server::config::Config;
+
+fn raiz() -> PathBuf {
+    PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..")
+}
+
+/// `Servidor/` (sin `Codigo/`) con `datos-editados/` encima, con enlaces simbólicos, como el
+/// despliegue (los nombres se comparan sin distinguir mayúsculas).
+fn datos_combinados() -> &'static Path {
+    static DIR: OnceLock<PathBuf> = OnceLock::new();
+    DIR.get_or_init(|| {
+        let dst =
+            std::env::temp_dir().join(format!("coverao-reportes-datos-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dst);
+        fn enlazar(src: &Path, dst: &Path, reemplazar: bool) {
+            std::fs::create_dir_all(dst).unwrap();
+            for e in std::fs::read_dir(src).unwrap() {
+                let e = e.unwrap();
+                let nombre = e.file_name();
+                let n = nombre.to_string_lossy().to_string();
+                if !reemplazar && n == "Codigo" {
+                    continue;
+                }
+                let p = e.path();
+                if p.is_dir() {
+                    // Carpeta existente con otro uso de mayúsculas.
+                    let destino = std::fs::read_dir(dst)
+                        .unwrap()
+                        .filter_map(|x| x.ok())
+                        .find(|x| x.file_name().to_string_lossy().eq_ignore_ascii_case(&n))
+                        .map(|x| x.path())
+                        .unwrap_or_else(|| dst.join(&nombre));
+                    enlazar(&p, &destino, reemplazar);
+                } else {
+                    if reemplazar {
+                        for x in std::fs::read_dir(dst).unwrap().filter_map(|x| x.ok()) {
+                            if x.file_name().to_string_lossy().eq_ignore_ascii_case(&n) {
+                                std::fs::remove_file(x.path()).unwrap();
+                            }
+                        }
+                    }
+                    std::os::unix::fs::symlink(&p, dst.join(&nombre)).unwrap();
+                }
+            }
+        }
+        enlazar(&raiz().join("Servidor"), &dst, false);
+        enlazar(&raiz().join("datos-editados"), &dst, true);
+        dst
+    })
+}
+
+struct Srv {
+    w: World,
+    save: PathBuf,
+    /// Paquetes recibidos por conexión que todavía no leyó el test.
+    buzon: std::collections::HashMap<i32, Vec<ServerPacket>>,
+}
+
+impl Drop for Srv {
+    fn drop(&mut self) {
+        let _ = std::fs::remove_dir_all(&self.save);
+    }
+}
+
+impl Srv {
+    fn nuevo(compat: &str) -> Srv {
+        use std::sync::atomic::{AtomicU32, Ordering};
+        static N: AtomicU32 = AtomicU32::new(0);
+        let n = N.fetch_add(1, Ordering::SeqCst);
+        let save =
+            std::env::temp_dir().join(format!("coverao-reportes-{}-{n}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&save);
+        let toml = format!(
+            "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\nlimite_conexiones_ip = false\ncliente_sin_hogar = false\ncorregir_overflow_criminal = true\n{compat}\n",
+            datos_combinados(),
+            save
+        );
+        let cfg = Config::from_toml(&toml).unwrap();
+        let w = ao_server::build_world(&cfg).unwrap();
+        assert!(w.data.load_errors.is_empty(), "{:#?}", w.data.load_errors);
+        Srv { w, save, buzon: Default::default() }
+    }
+
+    /// Mensajes de consola que recibió la conexión `conn`.
+    fn drain(&mut self, conn: i32) -> Vec<String> {
+        self.paquetes(conn)
+            .into_iter()
+            .filter_map(|p| match p {
+                ServerPacket::ConsoleMsg { chat, .. } => Some(chat),
+                _ => None,
+            })
+            .collect()
+    }
+
+    /// Todos los paquetes que recibió la conexión `conn` desde la última vez.
+    fn paquetes(&mut self, conn: i32) -> Vec<ServerPacket> {
+        for i in 1..=self.w.last_user {
+            self.w.flush_buffer(i);
+        }
+        for c in self.w.take_outbox() {
+            match c {
+                NetCmd::Send(k, b) => {
+                    let mut r = Reader::new(&b);
+                    while let Ok(Some(p)) = ServerPacket::decode(&mut r) {
+                        self.buzon.entry(k).or_default().push(p);
+                    }
+                }
+                NetCmd::Close(k) => self.w.closed(k),
+            }
+        }
+        self.buzon.remove(&conn).unwrap_or_default()
+    }
+
+    fn enviar(&mut self, conn: i32, p: &ClientPacket) -> Vec<String> {
+        let mut q = ByteQueue::with_capacity(usize::MAX);
+        p.encode(&mut q).unwrap();
+        self.w.data(conn, q.as_slice());
+        self.drain(conn)
+    }
+
+    /// Personaje nuevo de clase `clase` en la conexión `2 * k` (cuenta en `2 * k - 1`), subido
+    /// de nivel con `CheckUserLevel` hasta `nivel` (la vida máxima es la que da el juego).
+    fn pj(&mut self, k: i32, nombre: &str, clase: u8, nivel: u8) -> (i32, i16) {
+        let cuenta = format!("cta{k}");
+        let (c1, c2) = (2 * k - 1, 2 * k);
+        self.w.accept(c1, &format!("10.8.0.{c1}"));
+        self.drain(c1);
+        self.enviar(
+            c1,
+            &ClientPacket::CreateNewAccount {
+                user_name: cuenta.clone(),
+                user_password: "clave".into(),
+                user_email: format!("{cuenta}@example.com"),
+                user_answer: "r".into(),
+                user_question: 1,
+            },
+        );
+        self.w.accept(c2, &format!("10.8.0.{c2}"));
+        self.drain(c2);
+        self.enviar(
+            c2,
+            &ClientPacket::ConnectAccount {
+                user_name: cuenta.clone(),
+                user_password: "clave".into(),
+            },
+        );
+        self.enviar(
+            c2,
+            &ClientPacket::LoginNewChar {
+                user_name: nombre.into(),
+                account: cuenta,
+                race: 1,
+                gender: 1,
+                class: clase,
+                skills: [0u8; 27],
+                homeland: 1,
+                fuerza: 18,
+                agilidad: 18,
+                // D-079: 6..18 y suma <= 70 (reparto de 40 puntos desde 6).
+                carisma: 6,
+                constitucion: 10,
+                inteligencia: 18,
+                cabeza: 1,
+            },
+        );
+        let ui = self.w.sock_slots[&c2];
+        while self.w.users[ui as usize].stats.elv < nivel {
+            let st = &mut self.w.users[ui as usize].stats;
+            st.exp = st.elu as f64;
+            self.w.check_user_level(ui);
+        }
+        let u = &mut self.w.users[ui as usize];
+        u.stats.min_hp = u.stats.max_hp;
+        u.flags.modo_combate = true;
+        self.drain(c2);
+        (c2, ui)
+    }
+
+    fn bando(&mut self, ui: i16, f: Faccion) {
+        let fc = &mut self.w.users[ui as usize].faccion;
+        fc.ciudadano = (f == Faccion::Real) as u8;
+        fc.republicano = (f == Faccion::Milicia) as u8;
+        fc.renegado = (f == Faccion::Caos) as u8;
+        fc.armada_real = 0;
+        fc.milicia = 0;
+        fc.fuerzas_caos = 0;
+    }
+
+    /// Lugar libre de `map` lejos de NPCs y del resto.
+    fn libre(&self, map: i16, cerca: Option<WorldPos>) -> WorldPos {
+        let (cx, cy) = cerca.map(|p| (p.x, p.y)).unwrap_or((50, 50));
+        let mut mejor = None;
+        for y in 10..=90 {
+            for x in 10..=90 {
+                if self.w.legal_pos(map, x, y, false, true).unwrap_or(false) {
+                    let d = (x - cx).abs() + (y - cy).abs();
+                    if mejor.map_or(true, |(md, _)| d < md) {
+                        mejor = Some((d, WorldPos { map, x, y }));
+                    }
+                }
+            }
+        }
+        mejor.expect("sin lugar libre").1
+    }
+
+    fn llevar(&mut self, ui: i16, p: WorldPos) {
+        self.w.warp_user_char(ui, p.map, p.x, p.y, false).unwrap();
+        let out = self.w.take_outbox();
+        let u = &self.w.users[ui as usize];
+        assert_eq!(
+            u.pos,
+            p,
+            "logged {} conn {} closes {:?}",
+            u.flags.user_logged,
+            u.conn_id,
+            out.iter()
+                .filter(|c| matches!(c, NetCmd::Close(_)))
+                .collect::<Vec<_>>()
+        );
+    }
+}
+
+use ao_data::consts::{class, heading};
+use ao_game::inv::Obj;
+
+/// `GetTickCount` controlado por el test.
+fn reloj(s: &mut Srv) -> Arc<AtomicU32> {
+    let r = Arc::new(AtomicU32::new(1_000_000));
+    let c = r.clone();
+    s.w.ticks = Box::new(move || c.load(Ordering::SeqCst));
+    r
+}
+
+fn dice(v: &[String], texto: &str) -> bool {
+    v.iter().any(|m| m.contains(texto))
+}
+
+impl Srv {
+    /// Manda `p` por `conn` y devuelve los paquetes que recibió `mira`.
+    fn enviar_p(&mut self, conn: i32, p: &ClientPacket, mira: i32) -> Vec<ServerPacket> {
+        let mut q = ByteQueue::with_capacity(usize::MAX);
+        p.encode(&mut q).unwrap();
+        self.w.data(conn, q.as_slice());
+        self.paquetes(mira)
+    }
+
+    /// Una vuelta de `GameTimer` (40 ms) para `ui`.
+    fn tick(&mut self, r: &AtomicU32, ui: i16, n: u32) {
+        for _ in 0..n {
+            r.fetch_add(40, Ordering::SeqCst);
+            self.w.game_timer_user(ui).unwrap();
+        }
+    }
+
+    fn dar(&mut self, ui: i16, objs: &[(i16, i16)]) {
+        let u = &mut self.w.users[ui as usize];
+        u.invent.object.iter_mut().for_each(|o| *o = Default::default());
+        u.invent.nro_items = 0;
+        u.invent.weapon_eqp_obj_index = 0;
+        u.invent.weapon_eqp_slot = 0;
+        u.invent.municion_eqp_obj_index = 0;
+        u.invent.municion_eqp_slot = 0;
+        u.invent.armour_eqp_obj_index = 0;
+        u.invent.armour_eqp_slot = 0;
+        u.invent.escudo_eqp_obj_index = 0;
+        u.invent.casco_eqp_obj_index = 0;
+        u.invent.anillo_eqp_obj_index = 0;
+        for &(oi, cant) in objs {
+            assert!(self.w.meter_item_en_inventario(ui, Obj { obj_index: oi, amount: cant }));
+        }
+    }
+
+    /// Plaza de radio 3 de un mapa inseguro (PK) sin triggers ni magia prohibida.
+    fn plaza_pk(&self) -> WorldPos {
+        self.plaza_donde(|mi| {
+            mi.pk && mi.magia_sin_efecto == 0 && !mi.zona.trim().eq_ignore_ascii_case("DUNGEON")
+        }, true)
+    }
+
+    /// Plaza de radio 3 sin triggers en el primer mapa que cumpla `cond`.
+    fn plaza_donde(&self, cond: impl Fn(&ao_data::maps::MapInfo) -> bool, sin_trigger: bool) -> WorldPos {
+        for map in 1..=self.w.data.num_maps {
+            let Ok(mi) = self.w.map_info(map) else { continue };
+            if !cond(mi) {
+                continue;
+            }
+            let r = if sin_trigger { 3 } else { 1 };
+            for y in 15..=85 {
+                for x in 15..=85 {
+                    let ok = (-r..=r).all(|dy| {
+                        (-r..=r).all(|dx| {
+                            self.w.legal_pos(map, x + dx, y + dy, false, true).unwrap_or(false)
+                                && (!sin_trigger || self.w.tile(map, x + dx, y + dy).map(|t| t.trigger == 0).unwrap_or(false))
+                        })
+                    });
+                    if ok {
+                        return WorldPos { map, x, y };
+                    }
+                }
+            }
+        }
+        panic!("sin mapa con plaza libre");
+    }
+}
+
+/// Dos personajes de nivel 30 en una plaza de un mapa PK: A (ciudadano) en `p` mirando al este y
+/// B (renegado) al lado, en `p.x + 1`.
+struct Duelo {
+    r: Arc<AtomicU32>,
+    ca: i32,
+    a: i16,
+    cb: i32,
+    b: i16,
+    p: WorldPos,
+}
+
+fn duelo(s: &mut Srv, clase_a: u8, clase_b: u8) -> Duelo {
+    let r = reloj(s);
+    let (ca, a) = s.pj(1, "Atacante", clase_a, 30);
+    let (cb, b) = s.pj(2, "Victima", clase_b, 30);
+    s.bando(a, Faccion::Real);
+    s.bando(b, Faccion::Caos);
+    let p = s.plaza_pk();
+    s.llevar(a, p);
+    s.llevar(b, WorldPos { x: p.x + 1, ..p });
+    s.enviar(ca, &ClientPacket::ChangeHeading { heading: heading::EAST });
+    s.paquetes(ca);
+    s.paquetes(cb);
+    Duelo { r, ca, a, cb, b, p }
+}
+
+impl Duelo {
+    /// `n` golpes de A (con energía y el intervalo cumplido); vida que perdió B.
+    fn golpes(&self, s: &mut Srv, n: u32) -> i32 {
+        let antes = s.w.users[self.b as usize].stats.min_hp as i32;
+        for _ in 0..n {
+            self.r.fetch_add(2000, Ordering::SeqCst);
+            let u = &mut s.w.users[self.a as usize];
+            u.stats.min_sta = u.stats.max_sta.max(100);
+            let v = &mut s.w.users[self.b as usize];
+            v.stats.min_hp = v.stats.max_hp.max(antes as i16);
+            let hp0 = v.stats.min_hp;
+            s.enviar(self.ca, &ClientPacket::Attack);
+            let hp1 = s.w.users[self.b as usize].stats.min_hp;
+            if hp1 < hp0 {
+                s.paquetes(self.cb);
+                return antes - hp1 as i32;
+            }
+        }
+        s.paquetes(self.cb);
+        0
+    }
+
+    /// Lanza el hechizo `hechizo` (número de Hechizos.dat, en el slot 1) a la baldosa `(x, y)`.
+    fn lanzar(&self, s: &mut Srv, hechizo: i16, x: i16, y: i16) -> Vec<String> {
+        self.lanza(s, self.a, self.ca, hechizo, x, y)
+    }
+
+    /// Como [`Duelo::lanzar`] con el usuario `ui` (conexión `c`).
+    fn lanza(&self, s: &mut Srv, ui: i16, c: i32, hechizo: i16, x: i16, y: i16) -> Vec<String> {
+        self.r.fetch_add(2000, Ordering::SeqCst);
+        let u = &mut s.w.users[ui as usize];
+        u.stats.user_hechizos[0] = hechizo;
+        u.stats.min_man = u.stats.max_man.max(1000);
+        u.stats.max_man = u.stats.max_man.max(1000);
+        u.stats.min_sta = u.stats.max_sta.max(100);
+        u.stats.user_skills[(skill::MAGIA - 1) as usize] = 100;
+        s.enviar(c, &ClientPacket::CastSpell { spell: 1 });
+        s.enviar(c, &ClientPacket::WorkLeftClick { x: x as u8, y: y as u8, skill: skill::MAGIA })
+    }
+}
+
+fn cuenta_paralize(v: &[ServerPacket]) -> usize {
+    v.iter().filter(|p| matches!(p, ServerPacket::ParalizeOK)).count()
+}
+
+// ------------------------------------------------------------------ golpe cuerpo a cuerpo
+
+#[test]
+fn el_golpe_solo_va_hacia_donde_mira() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::GUERRERO);
+    for h in [heading::NORTH, heading::SOUTH, heading::WEST] {
+        s.enviar(d.ca, &ClientPacket::ChangeHeading { heading: h });
+        assert_eq!(d.golpes(&mut s, 25), 0, "golpe mirando a {h}");
+    }
+    s.enviar(d.ca, &ClientPacket::ChangeHeading { heading: heading::EAST });
+    assert!(d.golpes(&mut s, 40) > 0, "mirando al este nunca le pegó");
+}
+
+#[test]
+fn no_se_pega_en_diagonal_ni_a_dos_baldosas() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::GUERRERO);
+    s.llevar(d.b, WorldPos { x: d.p.x + 1, y: d.p.y + 1, ..d.p });
+    for h in [heading::NORTH, heading::EAST, heading::SOUTH, heading::WEST] {
+        s.enviar(d.ca, &ClientPacket::ChangeHeading { heading: h });
+        assert_eq!(d.golpes(&mut s, 20), 0, "diagonal mirando a {h}");
+    }
+    s.llevar(d.b, WorldPos { x: d.p.x + 2, ..d.p });
+    s.enviar(d.ca, &ClientPacket::ChangeHeading { heading: heading::EAST });
+    assert_eq!(d.golpes(&mut s, 20), 0, "a dos baldosas");
+}
+
+#[test]
+fn muertos_no_pegan_ni_reciben_golpes() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::GUERRERO);
+    s.w.user_die(d.b);
+    s.paquetes(d.ca);
+    s.w.users[d.a as usize].stats.min_sta = 100;
+    d.r.fetch_add(2000, Ordering::SeqCst);
+    let m = s.enviar(d.ca, &ClientPacket::Attack);
+    assert!(dice(&m, "No podés atacar a un espiritu"), "{m:?}");
+    s.w.user_die(d.a);
+    let m = s.enviar(d.ca, &ClientPacket::Attack);
+    assert!(dice(&m, "estas muerto"), "{m:?}");
+}
+
+#[test]
+fn en_mapa_seguro_no_se_pelea() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::GUERRERO);
+    // `Pk=1` en el .dat (sólo el mapa 859 lo trae): el de la plaza pasa a ser seguro.
+    s.w.map_info_mut(d.p.map).unwrap().pk = false;
+    s.enviar(d.ca, &ClientPacket::ChangeHeading { heading: heading::EAST });
+    s.w.users[d.a as usize].stats.min_sta = 100;
+    d.r.fetch_add(2000, Ordering::SeqCst);
+    let hp = s.w.users[d.b as usize].stats.min_hp;
+    let m = s.enviar(d.ca, &ClientPacket::Attack);
+    assert!(dice(&m, "zona segura"), "{m:?}");
+    assert_eq!(s.w.users[d.b as usize].stats.min_hp, hp);
+}
+
+#[test]
+fn la_muerte_se_cuenta_una_sola_vez() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::GUERRERO);
+    let mut matado = 0;
+    for _ in 0..200 {
+        d.r.fetch_add(2000, Ordering::SeqCst);
+        s.w.users[d.a as usize].stats.min_sta = 100;
+        if s.w.users[d.b as usize].flags.muerto == 0 {
+            s.w.users[d.b as usize].stats.min_hp = 1;
+        }
+        let m = s.enviar(d.ca, &ClientPacket::Attack);
+        matado += m.iter().filter(|x| x.contains("Has matado a")).count();
+    }
+    assert_eq!(matado, 1);
+    assert_eq!(s.w.users[d.b as usize].flags.muerto, 1);
+    assert_eq!(s.w.users[d.b as usize].stats.min_hp, 0);
+}
+
+#[test]
+fn golpear_saca_de_ocultarse_y_al_golpeado_de_meditar() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::MAGO);
+    s.w.users[d.a as usize].flags.oculto = 1;
+    s.w.users[d.a as usize].counters.tiempo_oculto = 1000;
+    s.w.users[d.b as usize].flags.meditando = true;
+    s.w.users[d.a as usize].stats.min_sta = 100;
+    d.r.fetch_add(2000, Ordering::SeqCst);
+    let m = s.enviar(d.ca, &ClientPacket::Attack);
+    assert_eq!(s.w.users[d.a as usize].flags.oculto, 0);
+    assert!(dice(&m, "Has vuelto a ser visible"), "{m:?}");
+    // Al golpeado (si le pegó) lo saca de meditar; si falló, el VB6 no lo saca.
+    d.golpes(&mut s, 40);
+    s.w.users[d.b as usize].flags.meditando = true;
+    d.golpes(&mut s, 40);
+    assert!(!s.w.users[d.b as usize].flags.meditando);
+}
+
+// ------------------------------------------------------------------ hechizos
+
+#[test]
+fn hechizo_fuera_de_la_pantalla_no_gasta_mana() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::MAGO, class::GUERRERO);
+    // B lejos en X (fuera de RANGO_VISION_X = 8).
+    s.llevar(d.b, WorldPos { x: d.p.x + 3, ..d.p });
+    let mana = s.w.users[d.a as usize].stats.max_man.max(1000);
+    let m = d.lanzar(&mut s, 6, d.p.x + 12, d.p.y);
+    assert_eq!(s.w.users[d.a as usize].stats.min_man, mana, "{m:?}");
+    // Sobre B, en pantalla: gasta.
+    let hp = s.w.users[d.b as usize].stats.min_hp;
+    let m = d.lanzar(&mut s, 6, d.p.x + 3, d.p.y);
+    assert!(s.w.users[d.a as usize].stats.min_man < mana, "{m:?}");
+    assert!(s.w.users[d.b as usize].stats.min_hp < hp, "{m:?}");
+}
+
+#[test]
+fn hechizo_a_un_muerto_no_gasta_mana() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::MAGO, class::GUERRERO);
+    s.w.user_die(d.b);
+    let mana = s.w.users[d.a as usize].stats.max_man.max(1000);
+    let m = d.lanzar(&mut s, 2, d.p.x + 1, d.p.y);
+    assert!(dice(&m, "muerto"), "{m:?}");
+    assert_eq!(s.w.users[d.a as usize].stats.min_man, mana);
+}
+
+#[test]
+fn inmovilizar_avisa_una_vez_y_se_va_con_el_tiempo() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::MAGO, class::GUERRERO);
+    d.lanzar(&mut s, 24, d.p.x + 1, d.p.y);
+    let v = s.paquetes(d.cb);
+    assert_eq!(s.w.users[d.b as usize].flags.paralizado, 1);
+    assert_eq!(cuenta_paralize(&v), 1);
+    // Otra vez paralizado: no cambia nada (el cliente alterna su estado con cada ParalizeOK).
+    d.lanzar(&mut s, 24, d.p.x + 1, d.p.y);
+    assert_eq!(cuenta_paralize(&s.paquetes(d.cb)), 0);
+    // Paralizado no camina; el servidor le confirma la posición.
+    let p = s.w.users[d.b as usize].pos;
+    let v = s.enviar_p(d.cb, &ClientPacket::Walk { heading: heading::EAST }, d.cb);
+    assert_eq!(s.w.users[d.b as usize].pos, p);
+    assert!(v.iter().any(|x| matches!(x, ServerPacket::PosUpdate { .. })), "{v:?}");
+    // Se va al terminar IntervaloParalizado (ticks de GameTimer).
+    let iv = s.w.data.server_ini.intervalos.intervalo_paralizado as u32;
+    s.tick(&d.r, d.b, iv + 1);
+    assert_eq!(s.w.users[d.b as usize].flags.paralizado, 0);
+    assert_eq!(cuenta_paralize(&s.paquetes(d.cb)), 1);
+    s.tick(&d.r, d.b, 10);
+    assert_eq!(cuenta_paralize(&s.paquetes(d.cb)), 0);
+}
+
+#[test]
+fn remover_paralisis() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::MAGO, class::GUERRERO);
+    d.lanzar(&mut s, 24, d.p.x + 1, d.p.y);
+    s.paquetes(d.cb);
+    // Paralizado se puede lanzar (el VB6 no lo impide): B se la saca solo.
+    assert_eq!(s.w.users[d.b as usize].flags.paralizado, 1);
+    d.r.fetch_add(2000, Ordering::SeqCst);
+    {
+        let u = &mut s.w.users[d.b as usize];
+        u.stats.user_hechizos[0] = 10;
+        u.stats.min_man = 1000;
+        u.stats.max_man = 1000;
+        u.stats.min_sta = u.stats.max_sta.max(100);
+        u.stats.user_skills[(skill::MAGIA - 1) as usize] = 100;
+    }
+    s.enviar(d.cb, &ClientPacket::CastSpell { spell: 1 });
+    let v = s.enviar_p(d.cb, &ClientPacket::WorkLeftClick { x: (d.p.x + 1) as u8, y: d.p.y as u8, skill: skill::MAGIA }, d.cb);
+    assert_eq!(s.w.users[d.b as usize].flags.paralizado, 0);
+    assert_eq!(cuenta_paralize(&v), 1);
+}
+
+// ------------------------------------------------------------------ movimiento
+
+#[test]
+fn caminar_a_una_baldosa_ocupada_devuelve_la_posicion() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::GUERRERO);
+    d.r.fetch_add(5000, Ordering::SeqCst);
+    let v = s.enviar_p(d.ca, &ClientPacket::Walk { heading: heading::EAST }, d.ca);
+    assert_eq!(s.w.users[d.a as usize].pos, d.p);
+    assert!(v.iter().any(|x| matches!(x, ServerPacket::PosUpdate { .. })), "{v:?}");
+}
+
+/// D-285 contra el cliente VB6: `engineBaseSpeed = 0.018` y 8 px por tick ⇒ 32 px en 222 ms a pie;
+/// montado `0.022` ⇒ 182 ms. Con jitter de red de ±60 ms no se rechaza ningún paso.
+#[test]
+fn el_control_de_velocidad_no_frena_al_cliente_vb6() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::GUERRERO);
+    s.llevar(d.b, WorldPos { x: d.p.x - 3, y: d.p.y - 3, ..d.p });
+    for (montado, paso) in [(false, 222u32), (true, 182u32)] {
+        s.w.users[d.a as usize].flags.montando = montado as u8;
+        d.r.fetch_add(5000, Ordering::SeqCst);
+        let mut rechazos = 0;
+        let mut t_red = 0i64;
+        for i in 0..120u32 {
+            // Ida y vuelta este/oeste.
+            let h = if (i / 2) % 2 == 0 { heading::EAST } else { heading::WEST };
+            // Jitter: los paquetes llegan con demoras de 0 a 60 ms (sin reordenarse).
+            let jitter = ((i * 37) % 61) as i64;
+            let llegada = (i as i64) * paso as i64 + jitter;
+            let espera = (llegada - t_red).max(0);
+            t_red += espera;
+            d.r.fetch_add(espera as u32, Ordering::SeqCst);
+            let antes = s.w.users[d.a as usize].pos;
+            s.enviar(d.ca, &ClientPacket::Walk { heading: h });
+            if s.w.users[d.a as usize].pos == antes {
+                rechazos += 1;
+            }
+        }
+        assert_eq!(rechazos, 0, "montado={montado}");
+    }
+}
+
+#[test]
+fn caminar_descansando_solo_deja_de_descansar() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::GUERRERO);
+    s.llevar(d.b, WorldPos { x: d.p.x - 3, y: d.p.y - 3, ..d.p });
+    s.w.users[d.a as usize].flags.descansar = true;
+    d.r.fetch_add(5000, Ordering::SeqCst);
+    let v = s.enviar_p(d.ca, &ClientPacket::Walk { heading: heading::EAST }, d.ca);
+    // Los clientes no mueven al personaje descansando: el servidor tampoco.
+    assert_eq!(s.w.users[d.a as usize].pos, d.p);
+    assert!(!s.w.users[d.a as usize].flags.descansar);
+    assert!(v.iter().any(|x| matches!(x, ServerPacket::RestOK)), "{v:?}");
+    s.enviar(d.ca, &ClientPacket::Walk { heading: heading::EAST });
+    assert_eq!(s.w.users[d.a as usize].pos.x, d.p.x + 1);
+}
+
+#[test]
+fn sin_combate_sincronizado_se_camina_descansando_y_paralizado_no_hay_posupdate() {
+    let mut s = Srv::nuevo("combate_sincronizado = false");
+    let d = duelo(&mut s, class::GUERRERO, class::GUERRERO);
+    s.llevar(d.b, WorldPos { x: d.p.x - 3, y: d.p.y - 3, ..d.p });
+    s.w.users[d.a as usize].flags.descansar = true;
+    d.r.fetch_add(5000, Ordering::SeqCst);
+    s.enviar(d.ca, &ClientPacket::Walk { heading: heading::EAST });
+    assert_eq!(s.w.users[d.a as usize].pos.x, d.p.x + 1);
+    s.w.users[d.a as usize].flags.paralizado = 1;
+    let v = s.enviar_p(d.ca, &ClientPacket::Walk { heading: heading::EAST }, d.ca);
+    assert!(!v.iter().any(|x| matches!(x, ServerPacket::PosUpdate { .. })), "{v:?}");
+}
+
+#[test]
+fn sanar_no_manda_paralize_si_no_estaba_paralizado() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::CLERIGO, class::GUERRERO);
+    // B se sanó a sí mismo con Sanar: queda la inmovilización vieja de una poción o una muerte.
+    s.w.users[d.b as usize].flags.inmovilizado = 1;
+    s.w.users[d.b as usize].flags.paralizado = 0;
+    s.w.users[d.b as usize].stats.min_hp = 10;
+    let m = d.lanza(&mut s, d.b, d.cb, 32, d.p.x + 1, d.p.y);
+    assert!(s.w.users[d.b as usize].stats.min_hp > 10, "{m:?}");
+    assert_eq!(cuenta_paralize(&s.paquetes(d.cb)), 0);
+}
+
+#[test]
+fn morir_inmovilizado_saca_la_inmovilizacion() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::MAGO, class::GUERRERO);
+    d.lanzar(&mut s, 24, d.p.x + 1, d.p.y);
+    assert_eq!(s.w.users[d.b as usize].flags.inmovilizado, 1);
+    assert_eq!(cuenta_paralize(&s.paquetes(d.cb)), 1);
+    s.w.user_die(d.b);
+    let f = &s.w.users[d.b as usize].flags;
+    assert_eq!((f.paralizado, f.inmovilizado), (0, 0));
+    assert_eq!(cuenta_paralize(&s.paquetes(d.cb)), 1);
+}
+
+// ------------------------------------------------------------------ flechas
+
+/// Un arco (`Proyectil=1`) y las flechas 480.
+fn arco(s: &Srv) -> i16 {
+    (1..=s.w.data.objs.num())
+        .find(|&i| s.w.obj(i).map(|o| o.proyectil == 1 && o.obj_type == 2).unwrap_or(false))
+        .expect("sin arco")
+}
+
+#[test]
+fn flechas_necesitan_municion_y_se_gastan_aunque_fallen() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::CAZADOR, class::GUERRERO);
+    let a = arco(&s);
+    s.dar(d.a, &[(a, 1)]);
+    s.w.equipar_inv_item(d.a, 1);
+    assert_eq!(s.w.users[d.a as usize].invent.weapon_eqp_obj_index, a);
+    s.paquetes(d.ca);
+    let tiro = |s: &mut Srv, x: i16, y: i16| {
+        d.r.fetch_add(3000, Ordering::SeqCst);
+        s.w.users[d.a as usize].stats.min_sta = 100;
+        let v = &mut s.w.users[d.b as usize].stats;
+        v.min_hp = v.max_hp;
+        s.enviar(d.ca, &ClientPacket::WorkLeftClick { x: x as u8, y: y as u8, skill: skill::PROYECTILES })
+    };
+    let m = tiro(&mut s, d.p.x + 1, d.p.y);
+    assert!(dice(&m, "No tenés municiones."), "{m:?}");
+    // Con el melee no se usa el arco.
+    s.dar(d.a, &[(a, 1), (480, 5)]);
+    s.w.equipar_inv_item(d.a, 1);
+    s.w.equipar_inv_item(d.a, 2);
+    d.r.fetch_add(3000, Ordering::SeqCst);
+    s.w.users[d.a as usize].stats.min_sta = 100;
+    let m = s.enviar(d.ca, &ClientPacket::Attack);
+    assert!(dice(&m, "No podés usar así esta arma."), "{m:?}");
+    // Al lado (el VB6 lo permite), lejos en pantalla y a una baldosa vacía: una flecha cada vez.
+    tiro(&mut s, d.p.x + 1, d.p.y);
+    assert_eq!(s.w.users[d.a as usize].invent.object[1].amount, 4);
+    s.llevar(d.b, WorldPos { x: d.p.x + 2, y: d.p.y + 3, ..d.p });
+    tiro(&mut s, d.p.x + 2, d.p.y + 3);
+    assert_eq!(s.w.users[d.a as usize].invent.object[1].amount, 3);
+    tiro(&mut s, d.p.x - 2, d.p.y);
+    assert_eq!(s.w.users[d.a as usize].invent.object[1].amount, 2);
+    // El intervalo de flechas: dos tiros seguidos, sólo el primero.
+    s.w.users[d.a as usize].stats.min_sta = 100;
+    tiro(&mut s, d.p.x + 2, d.p.y + 3);
+    s.enviar(d.ca, &ClientPacket::WorkLeftClick { x: (d.p.x + 2) as u8, y: (d.p.y + 3) as u8, skill: skill::PROYECTILES });
+    assert_eq!(s.w.users[d.a as usize].invent.object[1].amount, 1);
+    // Se acaban: la última se gasta y queda sin municiones equipadas.
+    tiro(&mut s, d.p.x + 2, d.p.y + 3);
+    assert_eq!(s.w.users[d.a as usize].invent.municion_eqp_obj_index, 0);
+}
+
+// ------------------------------------------------------------------ estados
+
+#[test]
+fn el_veneno_mata_una_sola_vez() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::GUERRERO);
+    {
+        let u = &mut s.w.users[d.b as usize];
+        u.flags.envenenado = 1;
+        u.stats.min_hp = 3;
+    }
+    let iv = s.w.data.server_ini.intervalos.intervalo_veneno as u32;
+    s.tick(&d.r, d.b, (iv + 1) * 6);
+    assert_eq!(s.w.users[d.b as usize].flags.muerto, 1);
+    assert_eq!(s.w.users[d.b as usize].flags.envenenado, 0);
+    assert!(s.w.users[d.b as usize].stats.min_hp <= 0);
+    let v = s.paquetes(d.cb);
+    let muertes = v
+        .iter()
+        .filter(|p| matches!(p, ServerPacket::CharacterChange { body, .. } if *body == 8 || *body == 145))
+        .count();
+    assert!(muertes <= 1, "{muertes}");
+}
+
+#[test]
+fn invisible_y_oculto_atacando_y_al_morir() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::MAGO);
+    // B se hace invisible (Invisibilidad sobre sí mismo).
+    let m = d.lanza(&mut s, d.b, d.cb, 14, d.p.x + 1, d.p.y);
+    let v = s.paquetes(d.cb);
+    assert_eq!(s.w.users[d.b as usize].flags.invisible, 1, "{m:?} {v:?}");
+    // A le puede pegar si sabe dónde está (el VB6 no lo impide: el golpe va a la baldosa).
+    assert!(d.golpes(&mut s, 40) > 0);
+    // Muere: deja de ser invisible.
+    for _ in 0..80 {
+        if s.w.users[d.b as usize].flags.muerto == 1 {
+            break;
+        }
+        d.r.fetch_add(2000, Ordering::SeqCst);
+        s.w.users[d.a as usize].stats.min_sta = 100;
+        s.w.users[d.b as usize].stats.min_hp = 1;
+        s.enviar(d.ca, &ClientPacket::Attack);
+    }
+    assert_eq!(s.w.users[d.b as usize].flags.muerto, 1);
+    assert_eq!(s.w.users[d.b as usize].flags.invisible, 0);
+}
+
+// ------------------------------------------------------------------ guardias
+
+#[test]
+fn guardia_inmovilizado_solo_pega_hacia_donde_mira() {
+    let mut s = Srv::nuevo("");
+    let r = reloj(&mut s);
+    let (c, ui) = s.pj(1, "Intruso", class::GUERRERO, 45);
+    s.bando(ui, Faccion::Caos);
+    // Banderbill (59, Sagrada Orden) sin sus guardias y con uno puesto por el test.
+    for i in 1..=s.w.last_npc {
+        let n = &s.w.npcs[i as usize];
+        if n.flags.npc_active && n.pos.map == 59 && (n.npc_type == 2 || n.npc_type == 8) {
+            s.w.quitar_npc(i);
+        }
+    }
+    let p = (15..=85)
+        .flat_map(|y| (15..=85).map(move |x| WorldPos { map: 59, x, y }))
+        .find(|q| {
+            (-1..=1i16).all(|d| {
+                (-1..=1i16).all(|e| s.w.legal_pos(59, q.x + d, q.y + e, false, true).unwrap_or(false))
+            })
+        })
+        .unwrap();
+    let g = s.w.spawn_npc(6, p, false, false).unwrap();
+    s.llevar(ui, WorldPos { x: p.x + 1, ..p });
+    s.paquetes(c);
+    let ronda = |s: &mut Srv, mira: u8| -> i16 {
+        for _ in 0..12 {
+            {
+                let n = &mut s.w.npcs[g as usize];
+                n.flags.inmovilizado = 1;
+                n.flags.paralizado = 0;
+                n.contadores.paralisis = 10_000;
+                n.flags.lanza_spells = 0;
+                n.ch.heading = mira as i32;
+            }
+            s.w.users[ui as usize].stats.min_hp = s.w.users[ui as usize].stats.max_hp;
+            r.fetch_add(1600, Ordering::SeqCst);
+            s.w.npc_ataca_timer();
+            s.w.timer_ai();
+            if s.w.users[ui as usize].stats.min_hp < s.w.users[ui as usize].stats.max_hp {
+                return 1;
+            }
+        }
+        0
+    };
+    assert_eq!(ronda(&mut s, heading::NORTH), 0, "inmovilizado mirando al norte le pegó al del este");
+    assert_eq!(s.w.users[ui as usize].pos.x, p.x + 1);
+    assert_eq!(ronda(&mut s, heading::EAST), 1, "mirando al intruso nunca le pegó");
+}
+
+#[test]
+fn el_que_se_fue_del_mapa_no_recibe_golpes_ni_hechizos() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::MAGO, class::GUERRERO);
+    let hp = s.w.users[d.b as usize].stats.min_hp;
+    // B sale por un teleport a otro mapa.
+    let otro = s.libre(if d.p.map == 1 { 34 } else { 1 }, None);
+    s.llevar(d.b, otro);
+    assert_eq!(s.w.tile(d.p.map, d.p.x + 1, d.p.y).unwrap().user_index, 0);
+    assert_eq!(d.golpes(&mut s, 5), 0);
+    let m = d.lanzar(&mut s, 6, d.p.x + 1, d.p.y);
+    assert!(dice(&m, "Target invalido") || m.is_empty(), "{m:?}");
+    assert_eq!(s.w.users[d.b as usize].stats.min_hp, hp);
+}

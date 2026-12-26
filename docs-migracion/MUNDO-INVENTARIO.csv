@@ -1,0 +1,859 @@
+mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,grilla,hostiles,nivel_tipico,nivel_max,saltos_a_ciudad,ciudad_cercana,alcanzable,alcanzable_barca,editado,salidas_a,criaturas
+1,Ullathorpe,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Ullathorpe,"S10,14",1,3,3,0,1 Ullathorpe,1,1,1,5 8 11 40 37 2,"1x Serpiente (504, nv 3)"
+2,Sendero del Sur,campo,CAMPO,BOSQUE,No,1,0,,,"S10,15",22,3,6,1,1 Ullathorpe,1,1,0,39 1 14 3,"15x Serpiente (504, nv 3); 5x Murciélago (500, nv 2); 2x Lobo (501, nv 6)"
+3,Sendero del Sur,campo,CAMPO,BOSQUE,No,1,0,,,"S10,16",34,6,17,2,1 Ullathorpe,1,1,1,2 36 25 4,"17x Serpiente (504, nv 3); 12x Lobo (501, nv 6); 3x Goblin (505, nv 8); 2x Bandido (530, nv 17)"
+4,Sendero del Sur,campo,CAMPO,BOSQUE,No,1,0,,,"S10,17",34,5,18,2,34 Nix,1,1,0,3 35 22 32,"22x Esqueleto (503, nv 5); 9x Zombie (502, nv 14); 3x Señor de las sombras (534, nv 18)"
+5,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S10,13",10,3,3,1,1 Ullathorpe,1,1,0,6 74 555 1,"5x Murciélago (500, nv 2); 5x Serpiente (504, nv 3)"
+6,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S10,12",10,8,8,2,1 Ullathorpe,1,1,0,7 73 530 5,"10x Goblin (505, nv 8)"
+7,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S10,11",3,6,6,3,1 Ullathorpe,1,1,0,53 72 513 6,"3x Lobo (501, nv 6)"
+8,Bosques Sagrados,campo,CAMPO,BOSQUE,No,1,0,,,"S9,14",13,6,6,1,1 Ullathorpe,1,1,0,74 9 1 39,"13x Lobo (501, nv 6)"
+9,Bosques Sagrados,campo,CAMPO,BOSQUE,No,1,0,,,"S8,14",24,6,6,2,1 Ullathorpe,1,1,0,10 75 8 38,"15x Lobo (501, nv 6); 9x Serpiente (504, nv 3)"
+10,Bosques Sagrados,campo,CAMPO,BOSQUE,No,1,0,,,"S7,14",21,6,27,3,1 Ullathorpe,1,1,1,234 556 9 242,"13x Lobo (501, nv 6); 6x Esqueleto (503, nv 5); 2x Aparición (586, nv 27)"
+11,Campos Abiertos,campo,CAMPO,BOSQUE,No,1,0,,,"S11,14",20,3,3,1,1 Ullathorpe,1,1,0,1 555 12 14,"10x Murciélago (500, nv 2); 10x Serpiente (504, nv 3)"
+12,Campos Abiertos,campo,CAMPO,BOSQUE,No,1,0,,,"S12,14",30,5,8,2,1 Ullathorpe,1,1,0,11 554 13 18,"10x Esqueleto (503, nv 5); 10x Goblin (505, nv 8); 10x Serpiente (504, nv 3)"
+13,Campos Abiertos,campo,CAMPO,BOSQUE,No,1,0,,,"S13,14",27,14,18,3,1 Ullathorpe,1,1,1,12 553 15 19,"12x Zombie (502, nv 14); 12x Esqueleto (503, nv 5); 3x Lord Zombie (507, nv 18)"
+14,Campos Abiertos,campo,CAMPO,BOSQUE,No,1,0,,,"S11,15",12,6,14,2,1 Ullathorpe,1,1,0,11 2 18 25,"10x Lobo (501, nv 6); 2x Zombie (502, nv 14)"
+15,Desierto Rinkel,campo,CAMPO,DESIERTO,No,1,0,,,"S14,14",28,4,23,2,20 Rinkel,1,1,0,552 13 16 98,"19x Escorpión (529, nv 4); 5x Araña Gigante (510, nv 23); 4x Serpiente (504, nv 3)"
+16,Desierto Rinkel,campo,CAMPO,DESIERTO,No,1,0,,,"S15,14",46,4,23,1,20 Rinkel,1,1,0,15 21 17 20,"28x Escorpión (529, nv 4); 12x Serpiente (504, nv 3); 6x Araña Gigante (510, nv 23)"
+17,Desierto Rinkel,campo,CAMPO,DESIERTO,No,1,0,,,"S16,14",45,4,23,1,62 Lindos,1,1,1,551 16 103 101 62,"30x Escorpión (529, nv 4); 10x Serpiente (504, nv 3); 5x Araña Gigante (510, nv 23)"
+18,Campos Abiertos,campo,CAMPO,BOSQUE,No,1,0,,,"S12,15",24,14,14,3,1 Ullathorpe,1,1,0,14 12 19 26,"12x Zombie (502, nv 14); 12x Lobo (501, nv 6)"
+19,Campos Abiertos,campo,CAMPO,BOSQUE,No,1,0,,,"S13,15",21,6,6,2,20 Rinkel,1,1,0,18 13 98 27,"21x Lobo (501, nv 6)"
+20,Rinkel,ciudad,CIUDAD,DESIERTO,,1,0,Neutral,Rinkel,"S15,15",0,0,0,0,20 Rinkel,1,1,1,16 98 101 457 37 99,
+21,Desierto Rinkel,campo,CAMPO,DESIERTO,No,1,0,,,"S15,13",3,3,3,2,20 Rinkel,1,1,1,534 552 551 16,"3x Serpiente (504, nv 3)"
+22,Campos Abiertos,campo,CAMPO,BOSQUE,No,1,0,,,"S11,17",17,6,6,3,34 Nix,1,1,1,4 25 23 33 29,"9x Lobo (501, nv 6); 5x Serpiente (504, nv 3); 3x Murciélago (500, nv 2)"
+23,Cascadas de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S12,17",29,3,5,4,34 Nix,1,1,0,22 26 24 28,"15x Serpiente (504, nv 3); 10x Murciélago (500, nv 2); 3x Águila (532, nv 3); 1x Cuervo (533, nv 5)"
+24,Bosque Gran Aullido,campo,CAMPO,BOSQUE,No,1,0,,,"S13,17",33,6,12,3,99 Rinkel,1,1,0,23 27 96 94,"31x Lobo (501, nv 6); 2x Esqueleto Guerrero (508, nv 12)"
+25,Campos Abiertos,campo,CAMPO,BOSQUE,No,1,0,,,"S11,16",27,3,14,3,1 Ullathorpe,1,1,0,3 14 26 22,"10x Murciélago (500, nv 2); 9x Serpiente (504, nv 3); 4x Lobo (501, nv 6); 2x Esqueleto (503, nv 5); 2x Zombie (502, nv 14)"
+26,Arroyo de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S12,16",30,3,6,3,99 Rinkel,1,1,1,25 18 27 23,"10x Serpiente (504, nv 3); 10x Murciélago (500, nv 2); 10x Lobo (501, nv 6)"
+27,Arroyo de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S13,16",32,5,6,2,99 Rinkel,1,1,0,19 26 97 24,"15x Serpiente (504, nv 3); 15x Lobo (501, nv 6); 2x Cuervo (533, nv 5)"
+28,Cementerio de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S12,18",24,5,14,3,34 Nix,1,1,1,23 29 94 849 92,"10x Esqueleto (503, nv 5); 9x Gallo Salvaje (506, nv 2); 5x Zombie (502, nv 14)"
+29,Bosques de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S11,18",26,8,8,2,34 Nix,1,1,0,22 28 32 30,"15x Goblin (505, nv 8); 11x Gallo Salvaje (506, nv 2)"
+30,Bosques de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S11,19",24,8,19,3,34 Nix,1,1,0,29 31 92 90,"12x Goblin (505, nv 8); 5x Tortuga Gigante (539, nv 19); 3x Gallo Salvaje (506, nv 2); 2x Lobo (501, nv 6); 2x Duende (540, nv 13)"
+31,Bosques de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S10,19",27,2,6,2,34 Nix,1,1,0,32 87 30 89,"15x Gallo Salvaje (506, nv 2); 10x Serpiente (504, nv 3); 2x Lobo (501, nv 6)"
+32,Bosques de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S10,18",18,2,6,1,34 Nix,1,1,1,34 4 29 32 31,"5x Gallo Salvaje (506, nv 2); 5x Serpiente (504, nv 3); 5x Murciélago (500, nv 2); 3x Lobo (501, nv 6)"
+33,Minas Thyr,dungeon,DUNGEON,BOSQUE,No,1,0,,,,12,8,8,4,34 Nix,1,1,1,22,"6x Goblin (505, nv 8); 4x Hormiga (535, nv 1); 2x Rata Gigante (536, nv 3)"
+34,Nix,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Nix,"S9,18",0,0,0,0,34 Nix,1,1,1,35 78 32 37 45 87,
+35,Colinas de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S9,17",29,2,3,1,34 Nix,1,1,0,36 80 4 34 35,"14x Murciélago (500, nv 2); 13x Serpiente (504, nv 3); 2x Gallo Salvaje (506, nv 2)"
+36,Campamento Orco,campo,CAMPO,BOSQUE,No,1,0,,,"S9,16",15,15,15,2,34 Nix,1,1,1,46 39 3 753 35,"10x Orco (523, nv 15); 5x Lobo (501, nv 6)"
+37,Newbie Dungeon (Nivel 1),dungeon,DUNGEON,BOSQUE,NEWBIE,1,0,Neutral,Newbie Dungeon,,53,3,6,1,1 Ullathorpe,1,1,1,208 34 20 59 1 185 194 62,"19x Murciélago (500, nv 2); 9x Escorpión (529, nv 4); 7x Gallina Salvaje (594, nv 3); 6x Lobo (501, nv 6); 6x Serpiente (504, nv 3); 5x Gallo Salvaje (506, nv 2); 1x Escorpion (564, nv 4)"
+38,Bosque Dorck,campo,CAMPO,BOSQUE,No,1,0,,,"S8,15",53,5,23,3,1 Ullathorpe,1,1,1,9 39 242 50 46,"25x Gallo Salvaje (506, nv 2); 12x Orco (523, nv 15); 7x Jabalí Salvaje (557, nv 20); 5x Araña Gigante (510, nv 23); 2x Duende (540, nv 13); 1x Cuervo (533, nv 5); 1x Rata Gigante (536, nv 3)"
+39,Bosque Dorck,campo,CAMPO,BOSQUE,No,1,0,,,"S9,15",30,3,15,2,1 Ullathorpe,1,1,1,8 2 38 36,"8x Gallo Salvaje (506, nv 2); 7x Orco (523, nv 15); 5x Lobo (501, nv 6); 5x Murciélago (500, nv 2); 5x Serpiente (504, nv 3)"
+40,Catacumbas,dungeon,DUNGEON,BOSQUE,No,1,0,,,,9,14,15,1,1 Ullathorpe,1,1,1,1 41,"3x Orco (523, nv 15); 3x Esqueleto Guerrero (508, nv 12); 3x Zombie (502, nv 14)"
+41,Catacumbas,dungeon,DUNGEON,BOSQUE,No,1,0,,,,5,18,18,2,1 Ullathorpe,1,1,1,40 42,"3x Lord Zombie (507, nv 18); 2x Orco (523, nv 15)"
+42,Catacumbas,dungeon,DUNGEON,BOSQUE,No,1,0,,,,12,23,23,3,1 Ullathorpe,1,1,1,41 43,"11x Araña Gigante (510, nv 23); 1x Orco (523, nv 15)"
+43,Catacumbas,dungeon,DUNGEON,BOSQUE,No,1,0,,,,10,23,23,3,34 Nix,1,1,1,42 44,"10x Araña Gigante (510, nv 23)"
+44,Catacumbas,dungeon,DUNGEON,BOSQUE,No,1,0,,,,5,18,18,2,34 Nix,1,1,1,43 45,"3x Lord Zombie (507, nv 18); 2x Orco (523, nv 15)"
+45,Catacumbas,dungeon,DUNGEON,BOSQUE,No,1,0,,,,10,14,15,1,34 Nix,1,1,1,34 44,"4x Orco (523, nv 15); 3x Esqueleto Guerrero (508, nv 12); 3x Zombie (502, nv 14)"
+46,Bosques de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S8,16",46,2,26,3,34 Nix,1,1,0,38 241 36 80,"30x Gallo Salvaje (506, nv 2); 6x Jabalí Salvaje (557, nv 20); 5x Orco (523, nv 15); 3x Fango (571, nv 26); 2x Escorpión (529, nv 4)"
+47,Isla Beleta,campo,CAMPO,BOSQUE,No,1,0,,,"S19,0",0,0,0,4,112 Nueva Esperanza,0,1,0,728 293 294 150 128,
+48,Dungeon Dragon,dungeon,DUNGEON,BOSQUE,No,1,0,,,,11,36,55,9,179 Illiandor,0,1,0,143,"5x Yuan Ti (604, nv 30); 5x Hombre Lagarto (606, nv 36); 1x Gran Dragón Verde (570, nv 55)"
+49,Intermundia,dungeon,DUNGEON,BOSQUE,No,1,24,,,,0,0,0,-1,,0,0,0,34 184 194 1 180 62 112 20 59 151 218,
+50,Minas Dorck,dungeon,DUNGEON,BOSQUE,No,1,0,,,,9,6,6,4,1 Ullathorpe,1,1,1,38 51,"5x Lobo (501, nv 6); 3x Rata Gigante (536, nv 3); 1x Hormiga (535, nv 1)"
+51,Minas Dorck,dungeon,DUNGEON,BOSQUE,No,1,0,,,,7,8,8,5,1 Ullathorpe,1,1,1,51 52 50,"4x Goblin (505, nv 8); 3x Rata Gigante (536, nv 3)"
+52,Minas Dorck,dungeon,DUNGEON,BOSQUE,No,1,0,,,,15,6,8,6,1 Ullathorpe,1,1,1,51,"5x Murciélago (500, nv 2); 4x Goblin (505, nv 8); 4x Lobo (501, nv 6); 1x Rata Gigante (536, nv 3); 1x Hormiga (535, nv 1)"
+53,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S10,10",16,6,6,4,1 Ullathorpe,1,1,0,54 71 491 7,"10x Lobo (501, nv 6); 3x Serpiente (504, nv 3); 3x Gallo Salvaje (506, nv 2)"
+54,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S10,9",28,6,22,4,58 Banderbill,1,1,0,55 70 477 53,"12x Lobo (501, nv 6); 6x Bandido (530, nv 17); 3x Goblin (505, nv 8); 3x Serpiente (504, nv 3); 3x Asesino (531, nv 22); 1x Gallo Salvaje (506, nv 2)"
+55,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S10,8",17,6,23,3,58 Banderbill,1,1,0,56 69 450 54,"12x Lobo (501, nv 6); 2x Araña Gigante (510, nv 23); 2x Goblin (505, nv 8); 1x Bandido (530, nv 17)"
+56,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S10,7",24,6,8,2,58 Banderbill,1,1,0,57 68 436 55,"12x Lobo (501, nv 6); 5x Goblin (505, nv 8); 3x Murciélago (500, nv 2); 2x Serpiente (504, nv 3); 2x Gallo Salvaje (506, nv 2)"
+57,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S10,6",25,8,22,1,58 Banderbill,1,1,0,58 67 409 56,"8x Asesino (531, nv 22); 6x Goblin (505, nv 8); 6x Lobo (501, nv 6); 5x Gallo Salvaje (506, nv 2)"
+58,Barrios Bajos,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Banderbill,"S10,5",4,3,3,0,58 Banderbill,1,1,1,59 65 158 57,"4x Serpiente (504, nv 3)"
+59,Banderbill Central,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Banderbill,"S10,4",0,0,0,0,59 Banderbill,1,1,1,60 254 457 37 58,
+60,Distrito Real,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Banderbill,"S10,3",0,0,0,0,60 Banderbill,1,1,1,61 255 364 59 60,
+61,Puerto de Banderbill,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Banderbill,"S10,2",0,0,0,0,61 Banderbill,1,1,1,137 333 334 60,
+62,Lindos,ciudad,CIUDAD,BOSQUE,No,1,0,Milicia,Lindos,"S19,14",4,3,3,0,62 Lindos,1,1,1,104 106 64 17 37 63,"4x Águila (532, nv 3)"
+63,Abadía de Lindos,ciudad,CAMPO,BOSQUE,No,1,0,Milicia,Lindos,"S19,15",0,0,0,0,63 Lindos,1,1,1,105 62 572 256 152,
+64,Lindos,ciudad,CAMPO,BOSQUE,No,1,0,Milicia,Lindos,"S20,14",0,0,0,0,64 Lindos,1,1,1,62 548 163 64 572,
+65,Terrenos de Banderbill,ciudad,CIUDAD,BOSQUE,No,1,0,,,"S9,5",8,3,5,0,65 Terrenos de Banderbill,1,1,1,66 394 58 67,"4x Murciélago (500, nv 2); 2x Serpiente (504, nv 3); 2x Cuervo (533, nv 5)"
+66,Cárcel del Imperio,campo,CIUDAD,BOSQUE,No,1,0,,,"S9,4",0,0,0,1,65 Terrenos de Banderbill,1,1,0,364 382 66 65,
+67,Bosque Desconocido,campo,CIUDAD,BOSQUE,No,1,0,,,"S9,6",11,13,24,1,65 Terrenos de Banderbill,1,1,0,65 408 57 68,"5x Lobo (501, nv 6); 5x Duende (540, nv 13); 1x Oso Pardo (538, nv 24)"
+68,Sendero del Norte,campo,CIUDAD,BOSQUE,No,1,0,,,"S9,7",12,13,13,2,65 Terrenos de Banderbill,1,1,1,67 437 56 257 69,"6x Duende (540, nv 13); 5x Lobo (501, nv 6); 1x Rata Gigante (536, nv 3)"
+69,Bosque Desconocido,campo,CIUDAD,BOSQUE,No,1,0,,,"S9,8",14,15,23,3,65 Terrenos de Banderbill,1,1,0,68 55 448 70,"5x Gallo Salvaje (506, nv 2); 5x Orco (523, nv 15); 4x Araña Gigante (510, nv 23)"
+70,Bosque Desconocido,campo,CAMPO,BOSQUE,No,1,0,,,"S9,9",60,8,23,4,65 Terrenos de Banderbill,1,1,0,69 76 54 71,"45x Goblin (505, nv 8); 12x Serpiente (504, nv 3); 3x Araña Gigante (510, nv 23)"
+71,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S9,10",22,19,24,5,1 Ullathorpe,1,1,0,70 490 53 72,"7x Tortuga Gigante (539, nv 19); 3x Lobo (501, nv 6); 3x Rata Gigante (536, nv 3); 3x Goblin (505, nv 8); 3x Oso Pardo (538, nv 24); 3x Araña Gigante (510, nv 23)"
+72,Bosque Desconocido,campo,CAMPO,BOSQUE,No,1,0,,,"S9,11",23,19,20,4,1 Ullathorpe,1,1,1,71 514 7 73 853,"9x Jabalí Salvaje (557, nv 20); 6x Tortuga Gigante (539, nv 19); 6x Duende (540, nv 13); 2x Rata Gigante (536, nv 3)"
+73,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S9,12",19,15,19,3,1 Ullathorpe,1,1,0,72 529 6 74,"7x Tortuga Gigante (539, nv 19); 4x Orco (523, nv 15); 4x Murciélago (500, nv 2); 3x Lobo (501, nv 6); 1x Cuervo (533, nv 5)"
+74,Bosque Desconocido,campo,CAMPO,BOSQUE,No,1,0,,,"S9,13",24,13,13,2,1 Ullathorpe,1,1,1,73 75 5 8,"12x Duende (540, nv 13); 11x Lobo (501, nv 6); 1x Rata Gigante (536, nv 3)"
+75,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S8,13",19,19,24,3,1 Ullathorpe,1,1,1,529 74 556 9,"14x Tortuga Gigante (539, nv 19); 4x Oso Pardo (538, nv 24); 1x Cuervo (533, nv 5)"
+76,Tundra Marabel,campo,CAMPO,BOSQUE,No,1,0,,,"S8,9",4,26,26,5,65 Terrenos de Banderbill,1,1,0,448 478 70 116 490,"2x Basilisco (573, nv 25); 2x Fango (571, nv 26)"
+77,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,0",0,0,0,8,194 Illiandor,0,1,0,709 303 743 323,
+78,Costas de Nix,mar,CAMPO,BOSQUE,No,1,0,,,"S8,18",0,0,0,1,34 Nix,1,1,0,80 626 34 79,
+79,Costas de Nix,mar,CAMPO,BOSQUE,No,1,0,,,"S8,19",0,0,0,2,34 Nix,1,1,1,78 647 87 670,
+80,Costas de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S8,17",15,2,2,2,34 Nix,1,1,1,240 46 35 78,"15x Gallo Salvaje (506, nv 2)"
+81,Estrecho de Essuran,mar,CAMPO,BOSQUE,No,1,0,,,"S24,15",0,0,0,2,183 Suramei,0,1,0,166 575 576 82,
+82,Estrecho de Essuran,mar,CAMPO,BOSQUE,No,1,0,,,"S24,16",0,0,0,3,183 Suramei,0,1,0,81 593 594 83,
+83,Estrecho de Essuran,mar,CAMPO,BOSQUE,No,1,0,,,"S24,17",0,0,0,4,183 Suramei,0,1,0,82 613 614 84,
+84,Estrecho de Essuran,mar,CAMPO,BOSQUE,No,1,0,,,"S24,18",0,0,0,5,183 Suramei,0,1,0,83 634 635 85,
+85,Estrecho de Essuran,mar,CAMPO,BOSQUE,No,1,0,,,"S24,19",0,0,0,5,112 Nueva Esperanza,0,1,0,84 656 657 200,
+86,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S6,0",0,0,0,6,61 Banderbill,0,1,0,715 742 162 317,
+87,Costas de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S9,19",5,2,2,1,34 Nix,1,1,0,34 31 79 88,"5x Gallo Salvaje (506, nv 2)"
+88,Costas de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S9,20",13,2,3,2,34 Nix,1,1,0,87 89 670 690,"5x Gallo Salvaje (506, nv 2); 4x Serpiente (504, nv 3); 4x Murciélago (500, nv 2)"
+89,Costas de Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S10,20",15,3,3,3,34 Nix,1,1,0,88 31 90 691,"10x Serpiente (504, nv 3); 5x Gallo Salvaje (506, nv 2)"
+90,Costas de Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S11,20",8,8,13,4,34 Nix,1,1,0,89 30 91 692,"6x Goblin (505, nv 8); 2x Duende (540, nv 13)"
+91,Costas de Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S12,20",7,8,19,5,34 Nix,1,1,0,92 90 671 693,"5x Goblin (505, nv 8); 2x Tortuga Gigante (539, nv 19)"
+92,Costas de Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S12,19",10,8,8,4,34 Nix,1,1,0,28 93 30 91,"5x Esqueleto (503, nv 5); 5x Goblin (505, nv 8)"
+93,Costas de Otoren,mar,CAMPO,BOSQUE,No,1,0,,,"S13,19",10,2,5,5,34 Nix,1,1,0,94 92 648 671,"6x Gallo Salvaje (506, nv 2); 4x Esqueleto (503, nv 5)"
+94,Costas de Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S13,18",11,2,5,4,34 Nix,1,1,0,24 95 28 93,"6x Murciélago (500, nv 2); 5x Esqueleto (503, nv 5)"
+95,Costas de Otoren,mar,CAMPO,BOSQUE,No,1,0,,,"S14,18",10,6,6,3,99 Rinkel,1,1,0,94 96 627 92 648,"7x Lobo (501, nv 6); 3x Esqueleto (503, nv 5)"
+96,Costas de Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S14,17",11,6,6,2,99 Rinkel,1,1,0,97 24 606 95,"11x Lobo (501, nv 6)"
+97,Costas de Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S14,16",13,3,6,1,99 Rinkel,1,1,0,98 27 99 96,"8x Serpiente (504, nv 3); 5x Lobo (501, nv 6)"
+98,Río Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S14,15",0,0,0,1,20 Rinkel,1,1,0,15 19 20 97,
+99,Puerto de Rinkel,ciudad,CIUDAD,DESIERTO,,1,0,Neutral,Rinkel,"S15,16",0,0,0,0,99 Rinkel,1,1,1,20 97 100 606,
+100,Puerto de Rinkel,ciudad,CIUDAD,DESIERTO,,1,0,Neutral,Rinkel,"S16,16",0,0,0,0,100 Rinkel,1,1,0,101 99 588 607,
+101,Rinkel,ciudad,CIUDAD,DESIERTO,,1,0,Neutral,Rinkel,"S16,15",0,0,0,0,101 Rinkel,1,1,1,17 20 102 100,
+102,Río Otoren,mar,CAMPO,BOSQUE,No,1,0,,,"S17,15",0,0,0,1,101 Rinkel,1,1,0,103 101 105 588,
+103,Río Otoren,mar,CAMPO,BOSQUE,No,1,0,,,"S17,14",0,0,0,2,62 Lindos,1,1,0,550 104 17 102,
+104,Costas de Lindos,mar,CAMPO,BOSQUE,No,1,0,,,"S18,14",0,0,0,1,62 Lindos,0,1,0,103 549 62 105,
+105,Costas de Lindos,mar,CAMPO,BOSQUE,No,1,0,,,"S18,15",0,0,0,1,63 Lindos,0,1,0,104 102 63 589,
+106,Costas de Lindos,mar,CAMPO,BOSQUE,No,1,0,,,"S19,13",0,0,0,1,62 Lindos,0,1,0,107 549 548 62,
+107,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,12",0,0,0,2,62 Lindos,0,1,0,108 537 538 106,
+108,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,11",0,0,0,3,62 Lindos,0,1,0,109 506 505 107,
+109,Isla Morgolock,mar,CAMPO,BOSQUE,No,1,0,,,"S19,10",0,0,0,2,180 Orac,0,1,0,120 498 110 108,
+110,Costas de Orac,campo,CAMPO,BOSQUE,No,1,0,,,"S20,10",0,0,0,1,180 Orac,1,1,0,109 469 180 505,
+111,Puerto Nueva Esperanza,campo,CAMPO,BOSQUE,No,1,0,,,"S19,20",0,0,0,1,112 Nueva Esperanza,1,1,1,155 676 112 114,
+112,Nueva Esperanza,ciudad,CIUDAD,BOSQUE,No,1,0,Neutral,Nueva Esperanza,"S20,20",0,0,0,0,112 Nueva Esperanza,1,1,1,111 653 197 113,
+113,Arrecifes Nueva Esperanza,campo,CAMPO,BOSQUE,No,1,0,,,"S20,21",10,15,18,1,112 Nueva Esperanza,1,1,1,112 114 700 729,"6x Orco (523, nv 15); 4x Lord Zombie (507, nv 18)"
+114,Arrecifes Nueva Esperanza,campo,CAMPO,BOSQUE,No,1,0,,,"S19,21",24,4,4,2,112 Nueva Esperanza,1,1,1,111 113 699 728,"13x Escorpión (529, nv 4); 11x Águila (532, nv 3)"
+115,Dungeon Marabel,dungeon,DUNGEON,BOSQUE,No,1,0,,,,13,28,34,7,65 Terrenos de Banderbill,1,1,0,116,"5x Beholder (537, nv 28); 4x Ogro (541, nv 28); 3x Ogro Guerrero (574, nv 34); 1x Draco (509, nv 34)"
+116,Dungeon Marabel,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,20,26,27,6,65 Terrenos de Banderbill,1,1,1,115 76,"9x Basilisco (573, nv 25); 6x Fango (571, nv 26); 5x Cíclope (584, nv 27)"
+117,Caverna del Pirata,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,23,30,46,6,112 Nueva Esperanza,0,1,1,127 117,"6x Arquero Pirata (567, nv 42); 4x Guerrero Pirata (568, nv 46); 4x Araña Gigante (510, nv 23); 4x Mago protector (551, nv 28); 4x Liche (554, nv 30); 1x Leviatán (548, nv 40)"
+118,Mapa de La Gloria,campo,CAMPO,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,119 12,
+119,Mapa de La Gloria,campo,CAMPO,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,118,
+120,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,9",0,0,0,3,20 Rinkel,0,1,0,121 470 469 109,
+121,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,8",0,0,0,2,20 Rinkel,0,1,0,122 457 458 120,
+122,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,7",0,0,0,3,20 Rinkel,0,1,0,123 429 428 121,
+123,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,6",0,0,0,4,20 Rinkel,0,1,0,124 416 417 122,
+124,Los Cuatro Vientos,mar,CAMPO,BOSQUE,No,1,0,,,"S19,5",0,0,0,4,150 Arghâl,0,1,0,125 147 138 123,
+125,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,4",0,0,0,5,150 Arghâl,0,1,0,126 386 387 124,
+126,Islas Perdidas,mar,CAMPO,BOSQUE,No,1,0,,,"S19,3",15,19,42,6,112 Nueva Esperanza,0,1,1,127 356 125 355,"5x Tortuga Gigante (539, nv 19); 4x Arquero Pirata (567, nv 42); 3x Bandido (530, nv 17); 3x Leviatán (548, nv 40)"
+127,Islas Perdidas,campo,CAMPO,BOSQUE,No,1,0,,,"S19,2",17,19,46,5,112 Nueva Esperanza,0,1,1,128 341 342 117 126,"9x Tortuga Gigante (539, nv 19); 5x Arquero Pirata (567, nv 42); 3x Guerrero Pirata (568, nv 46)"
+128,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,1",6,42,42,4,112 Nueva Esperanza,0,1,0,129 47 313 127,"6x Arquero Pirata (567, nv 42)"
+129,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,1",0,0,0,5,112 Nueva Esperanza,0,1,0,130 293 128 341,
+130,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,1",0,0,0,5,150 Arghâl,0,1,0,131 292 129 340,
+131,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,1",0,0,0,5,150 Arghâl,0,1,0,132 291 130 339,
+132,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,1",0,0,0,4,150 Arghâl,0,1,0,133 289 131 338,
+133,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,1",0,0,0,4,151 Arghâl,0,1,0,134 288 132 337,
+134,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S13,1",0,0,0,4,61 Banderbill,0,1,0,135 287 133 336,
+135,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S12,1",0,0,0,3,61 Banderbill,0,1,0,136 286 134 335,
+136,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S11,1",0,0,0,2,61 Banderbill,0,1,0,137 285 135 334,
+137,Costas de Banderbill,mar,CAMPO,BOSQUE,No,1,0,,,"S10,1",0,0,0,1,61 Banderbill,0,1,0,284 136 314 61,
+138,Aguas Abandonadas,mar,CAMPO,BOSQUE,No,1,0,,,"S20,5",0,0,0,5,150 Arghâl,0,1,0,124 387 139 417,
+139,Isla Rakj,mar,CAMPO,BOSQUE,No,1,0,,,"S21,5",3,41,42,5,179 Illiandor,0,1,0,138 388 175 140 418,"1x Leviatán (548, nv 40); 1x Arquero Pirata (567, nv 42); 1x Sirena (595, nv 41)"
+140,Dungeon Veriil,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,12,30,32,6,179 Illiandor,0,1,1,141 139,"8x Liche (554, nv 30); 3x Bruja (550, nv 32); 1x Beholder (537, nv 28)"
+141,Dungeon Veriil,dungeon,DUNGEON,BOSQUE,No,1,0,,,,3,28,28,7,179 Illiandor,0,1,1,142 143 141 140,"3x Orco brujo (549, nv 28)"
+142,Dungeon Veriil,dungeon,DUNGEON,BOSQUE,No,1,0,,,,6,30,35,8,179 Illiandor,0,1,0,146 141,"3x Orco brujo (549, nv 28); 2x Liche (554, nv 30); 1x Medusa (553, nv 35)"
+143,Dungeon Veriil,dungeon,DUNGEON,BOSQUE,No,1,0,,,,0,0,0,8,179 Illiandor,0,1,0,143 141 48 144,
+144,Dungeon Veriil,dungeon,DUNGEON,BOSQUE,No,1,0,,,,10,39,48,9,179 Illiandor,0,1,1,143 144 145,"7x Momia (576, nv 39); 2x Medusa (553, nv 35); 1x Golem de bronce (577, nv 48)"
+145,Dungeon Veriil,dungeon,DUNGEON,BOSQUE,No,1,0,,,,9,44,62,10,179 Illiandor,0,1,1,144,"2x Golem de bronce (577, nv 48); 2x Medusa Matriarch (578, nv 44); 1x Medusa (553, nv 35); 1x Bruja (550, nv 32); 1x Golem de piedra (552, nv 57); 1x Golem de oro (575, nv 62); 1x Momia (576, nv 39)"
+146,Fuerte Veriil,dungeon,DUNGEON,BOSQUE,No,1,0,,,,5,28,35,9,179 Illiandor,0,1,1,142,"2x Lord Orco (555, nv 27); 1x Mago protector (551, nv 28); 1x Medusa (553, nv 35); 1x Bruja (550, nv 32)"
+147,Río Arghâl,mar,CAMPO,BOSQUE,No,1,0,,,"S18,5",0,0,0,3,150 Arghâl,0,1,0,148 386 124 416,
+148,Costas de Arghâl,mar,CAMPO,BOSQUE,No,1,0,,,"S17,5",0,0,0,2,150 Arghâl,0,1,0,150 385 148 149 147 415,
+149,Costas de Arghâl,mar,CAMPO,BOSQUE,No,1,0,,,"S16,5",0,0,0,1,150 Arghâl,0,1,0,150 384 148 414,
+150,Puerto de Arghâl,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Arghâl,"S15,5",1,5,5,0,150 Arghâl,1,1,1,383 149 151 413,"1x Cuervo (533, nv 5)"
+151,Arghâl Central,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Arghâl,"S14,5",0,0,0,0,151 Arghâl,1,1,1,749 150 156 412,
+152,Costas de Lindos,mar,CAMPO,BOSQUE,No,1,0,,,"S19,16",0,0,0,1,63 Lindos,0,1,0,63 589 590 153,
+153,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,17",0,0,0,2,63 Lindos,0,1,0,234 152 242 609 610 154,
+154,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,18",0,0,0,3,63 Lindos,0,1,0,234 153 242 630 631 155,
+155,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,19",0,0,0,2,112 Nueva Esperanza,0,1,0,234 154 242 652 653 111,
+156,Arghâl Oeste,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Arghâl,"S13,5",0,0,0,0,156 Arghâl,1,1,1,161 157 151 411,
+157,Bosques de Banderbill,campo,CAMPO,BOSQUE,No,1,0,,,"S12,5",4,6,12,1,156 Arghâl,1,1,1,160 158 156 410,"2x Serpiente (504, nv 3); 1x Lobo (501, nv 6); 1x Esqueleto Guerrero (508, nv 12)"
+158,Bosques de Banderbill,campo,CAMPO,BOSQUE,No,1,0,,,"S11,5",30,6,6,1,58 Banderbill,1,1,1,159 157 58 409,"30x Lobo (501, nv 6)"
+159,Bosques de Banderbill,campo,CAMPO,BOSQUE,No,1,0,,,"S11,4",15,6,27,2,58 Banderbill,1,1,0,363 160 158,"8x Lobo (501, nv 6); 6x Araña Gigante (510, nv 23); 1x Aparición (586, nv 27)"
+160,Lago de Banderbill,campo,CAMPO,BOSQUE,No,1,0,,,"S12,4",13,6,26,2,156 Arghâl,1,1,0,362 159 161 157,"9x Lobo (501, nv 6); 2x Basilisco (573, nv 25); 2x Fango (571, nv 26)"
+161,Bosques de Banderbill,campo,CAMPO,BOSQUE,No,1,0,,,"S13,4",16,6,27,1,156 Arghâl,1,1,0,160 361 749 156,"7x Lobo (501, nv 6); 4x Serpiente (504, nv 3); 3x Fango (571, nv 26); 2x Aparición (586, nv 27)"
+162,Océano Abierto,mar,CAMPO,NIEVE,No,1,0,,,"S7,0",0,0,0,5,61 Banderbill,0,1,0,234 716 242 86 244 316,
+163,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S21,14",0,0,0,1,64 Lindos,0,1,0,64 547 164 573,
+164,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S22,14",0,0,0,2,64 Lindos,0,1,0,163 546 165 574,
+165,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S23,14",0,0,0,2,183 Suramei,0,1,0,164 545 166 575,
+166,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S24,14",0,0,0,1,183 Suramei,0,1,0,167 165 183 81,
+167,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S24,13",0,0,0,2,183 Suramei,0,1,0,168 545 544 166,
+168,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S24,12",0,0,0,3,183 Suramei,0,1,0,169 541 283 167,
+169,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S24,11",0,0,0,3,181 Orac,0,1,0,170 502 282 168,
+170,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S24,10",0,0,0,2,181 Orac,0,1,0,171 182 499 169,
+171,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S24,9",0,0,0,3,181 Orac,0,1,0,172 466 465 170,
+172,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S24,8",0,0,0,4,181 Orac,0,1,1,173 461 462 171,
+173,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S24,7",0,0,0,4,179 Illiandor,0,1,0,174 425 424 172,
+174,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S24,6",0,0,0,3,179 Illiandor,0,1,0,177 420 421 173,
+175,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S22,5",0,0,0,4,179 Illiandor,0,1,0,139 389 176 419,
+176,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S23,5",0,0,0,3,179 Illiandor,0,1,0,175 390 177 420,
+177,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S24,5",0,0,0,2,179 Illiandor,0,1,0,176 391 178 174,
+178,Río del este,mar,CAMPO,BOSQUE,No,1,0,,,"S25,5",0,0,0,1,179 Illiandor,1,1,0,177 392 179 421,
+179,Puerto de Illiandor,ciudad,CIUDAD,BOSQUE,No,1,0,Milicia,Illiandor,"S26,5",0,0,0,0,179 Illiandor,1,1,1,178 275 194 276,
+180,Orac,ciudad,CIUDAD,BOSQUE,No,1,0,Caos,Orac,"S21,10",0,0,0,0,180 Orac,1,1,1,110 468 181 204 258 504,
+181,Puerto de Orac,ciudad,CIUDAD,BOSQUE,No,1,0,Caos,Orac,"S22,10",0,0,0,0,181 Orac,1,1,1,180 467 182 503 752,
+182,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,10",0,0,0,1,181 Orac,0,1,0,466 181 170 502,
+183,Puerto de Suramei,ciudad,CIUDAD,BOSQUE,0,1,0,Milicia,Suramei,"S25,14",14,3,3,0,183 Suramei,1,1,1,544 166 184 576,"8x Serpiente (504, nv 3); 6x Murciélago (500, nv 2)"
+184,Suramei,ciudad,CIUDAD,BOSQUE,0,1,0,Milicia,Suramei,"S26,14",0,0,0,0,184 Suramei,1,1,1,183 185 259,
+185,Suramei,ciudad,CIUDAD,BOSQUE,0,1,0,Milicia,Suramei,"S26,13",0,0,0,0,185 Suramei,1,1,1,186 544 261 449 457 37 184,
+186,Lago de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S26,12",28,6,20,1,185 Suramei,1,1,0,281 187 283 185,"15x Lobo (501, nv 6); 9x Serpiente (504, nv 3); 4x Ent (592, nv 20)"
+187,Sendero del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S27,12",20,6,35,2,185 Suramei,1,1,0,188 186 263 261,"13x Lobo (501, nv 6); 5x Serpiente (504, nv 3); 2x Gladiador (593, nv 35)"
+188,Sendero del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S27,11",20,6,8,3,185 Suramei,1,1,1,189 281 264 187,"13x Lobo (501, nv 6); 7x Goblin (505, nv 8)"
+189,Bosque Muerto,campo,CAMPO,BOSQUE,No,1,0,,,"S27,10",19,6,26,4,185 Suramei,1,1,0,190 280 265 188,"12x Lobo (501, nv 6); 5x Araña Gigante (510, nv 23); 2x Fango (571, nv 26)"
+190,Fuerte Republicano,campo,CAMPO,BOSQUE,No,1,0,,,"S27,9",0,0,0,4,194 Illiandor,1,1,0,191 279 266 189,
+191,Sendero del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S27,8",25,6,8,3,194 Illiandor,1,1,0,192 278 267 190,"13x Lobo (501, nv 6); 12x Goblin (505, nv 8)"
+192,Sendero del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S27,7",13,6,6,2,194 Illiandor,1,1,0,193 277 268 191,"13x Lobo (501, nv 6)"
+193,Sendero del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S27,6",16,6,24,1,194 Illiandor,1,1,0,194 276 269 192,"13x Lobo (501, nv 6); 3x Oso Pardo (538, nv 24)"
+194,Illiandor,ciudad,CIUDAD,BOSQUE,No,1,0,Milicia,Illiandor,"S27,5",0,0,0,0,194 Illiandor,1,1,1,195 179 270 37 193,
+195,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S27,4",13,6,6,1,194 Illiandor,1,1,0,196 275 271 194,"13x Lobo (501, nv 6)"
+196,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S27,3",13,6,6,2,194 Illiandor,1,1,0,202 273 203 195,"13x Lobo (501, nv 6)"
+197,Aguas Sagradas,mar,CAMPO,BOSQUE,No,1,0,,,"S21,20",0,0,0,1,112 Nueva Esperanza,0,1,0,112 654 198 700,
+198,Aguas Sagradas,mar,CAMPO,BOSQUE,No,1,0,,,"S22,20",0,0,0,2,112 Nueva Esperanza,0,1,0,197 655 199 701,
+199,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,20",0,0,0,3,112 Nueva Esperanza,0,1,0,198 656 200 702,
+200,Aguas Sagradas,mar,CAMPO,BOSQUE,No,1,0,,,"S24,20",0,0,0,4,112 Nueva Esperanza,0,1,0,198 85 200 199 201 703,
+201,Tundra Zero,mar,CAMPO,BOSQUE,No,1,0,,,"S25,20",4,63,63,5,112 Nueva Esperanza,0,1,1,200 657 677 209 704,"2x Gran Dragón Azul (582, nv 63); 1x Leviatán (548, nv 40); 1x Sirena (595, nv 41)"
+202,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S26,3",19,6,26,2,179 Illiandor,1,1,0,274 196 350 207 275,"13x Lobo (501, nv 6); 3x Basilisco (573, nv 25); 2x Esqueleto Guerrero (508, nv 12); 1x Fango (571, nv 26)"
+203,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,3",24,6,24,3,194 Illiandor,1,1,0,196 272 349 205 271,"13x Lobo (501, nv 6); 10x Serpiente (504, nv 3); 1x Oso Pardo (538, nv 24)"
+204,Segundo Piso,dungeon,CIUDAD,BOSQUE,,1,0,,,,0,0,0,1,180 Orac,1,1,0,180,
+205,Minas Thôrdore,dungeon,DUNGEON,BOSQUE,No,1,0,,,,10,23,27,4,194 Illiandor,1,1,1,203,"9x Araña Gigante (510, nv 23); 1x Cíclope (584, nv 27)"
+206,Laberinto en el Océano,dungeon,CAMPO,BOSQUE,No,1,0,,,,0,0,0,6,151 Arghâl,0,1,1,206 288,
+207,Dungeon Gaugin,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,12,27,27,3,179 Illiandor,1,1,0,202,"4x Araña Gigante (510, nv 23); 3x Aparición (586, nv 27); 3x Cíclope (584, nv 27); 2x Basilisco (573, nv 25)"
+208,Dungeon Newbie (Nivel 2),dungeon,DUNGEON,BOSQUE,NEWBIE,1,0,Neutral,Newbie Dungeon,,21,4,18,2,1 Ullathorpe,1,1,1,37,"8x Serpiente (565, nv 2); 7x Lobo (501, nv 6); 5x Escorpión (529, nv 4); 1x Señor de las sombras (534, nv 18)"
+209,Dungeon Zero,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,7,44,48,6,112 Nueva Esperanza,0,1,0,209 210 201 211,"3x Medusa Matriarch (578, nv 44); 2x Momia (576, nv 39); 1x Cíclope (584, nv 27); 1x Golem de bronce (577, nv 48)"
+210,Dungeon Zero,dungeon,DUNGEON,BOSQUE,No,1,0,,,,5,45,65,7,112 Nueva Esperanza,0,1,0,209,"2x Aparición (586, nv 27); 1x Demonio Abisal (572, nv 51); 1x Demonio (543, nv 45); 1x Golem infernal (581, nv 65)"
+211,Dungeon Zero,dungeon,DUNGEON,BOSQUE,No,1,0,,,,11,60,70,7,112 Nueva Esperanza,0,1,1,209,"3x Saqueador de minas (561, nv 55); 2x Golem de oro (575, nv 62); 2x Medusa Matriarch (578, nv 44); 2x Golem infernal (581, nv 65); 1x Golem de plata (579, nv 60); 1x Gran Dragón Negro (542, nv 70)"
+212,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S3,14",0,0,0,4,99 Rinkel,0,1,0,213 560 236 569,
+213,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S2,14",0,0,0,5,99 Rinkel,0,1,1,214 212 564 748 568,
+214,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S2,13",0,0,0,4,218 Tiama,0,1,0,215 561 560 213,
+215,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S2,12",0,0,0,3,218 Tiama,0,1,0,216 523 524 214,
+216,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S2,11",0,0,0,2,218 Tiama,0,1,0,217 520 519 215,
+217,Costas de Tiama,mar,CAMPO,NIEVE,No,1,0,,,"S2,10",0,0,0,1,218 Tiama,1,1,1,218 484 485 216,
+218,Tiama,ciudad,CIUDAD,NIEVE,No,1,70,Neutral,Tiama,"S2,9",0,0,0,0,218 Tiama,1,1,1,222 219 220 217,
+219,Alrededores de Tiama,campo,CAMPO,NIEVE,No,1,11,,,"S1,9",4,14,14,1,218 Tiama,1,1,1,221 482 218 484,"4x Lobo Invernal (580, nv 14)"
+220,Alrededores de Tiama,campo,CAMPO,NIEVE,No,1,0,,,"S3,9",0,0,0,1,218 Tiama,1,1,1,223 218 481 485,
+221,Alrededores de Tiama,campo,CAMPO,NIEVE,No,1,0,,,"S1,8",2,14,14,2,218 Tiama,1,1,1,224 222 443 219,"2x Lobo Invernal (580, nv 14)"
+222,Tundra Tiama,campo,CAMPO,NIEVE,No,1,0,,,"S2,8",10,14,22,1,218 Tiama,1,1,1,221 225 223 218,"7x Lobo Invernal (580, nv 14); 3x Huargo de Nieve (605, nv 22)"
+223,Alrededores de Tiama,campo,CAMPO,NIEVE,No,1,0,,,"S3,8",2,14,14,2,218 Tiama,1,1,1,226 222 444 220,"2x Lobo Invernal (580, nv 14)"
+224,Tundra Tiama,campo,CAMPO,NIEVE,No,1,0,,,"S1,7",7,14,22,3,218 Tiama,1,1,1,227 225 442 221,"4x Lobo Invernal (580, nv 14); 3x Huargo de Nieve (605, nv 22)"
+225,Tundra Tiama,campo,CAMPO,NIEVE,No,1,0,,,"S2,7",7,14,22,2,218 Tiama,1,1,1,224 228 226 233 222,"4x Lobo Invernal (580, nv 14); 3x Huargo de Nieve (605, nv 22)"
+226,Bosque Helado,campo,CAMPO,NIEVE,No,1,0,,,"S3,7",12,14,14,3,218 Tiama,1,1,1,229 225 441 223,"12x Lobo Invernal (580, nv 14)"
+227,Tundra Tiama,campo,CAMPO,NIEVE,No,1,0,,,"S1,6",12,22,22,4,218 Tiama,1,1,0,401 228 403 230 224,"8x Huargo de Nieve (605, nv 22); 4x Lobo Invernal (580, nv 14)"
+228,Alrededores de Tiama,campo,CAMPO,NIEVE,No,1,0,,,"S2,6",3,14,14,3,218 Tiama,1,1,0,227 400 229 225,"3x Lobo Invernal (580, nv 14)"
+229,Ruinas Heladas,campo,CAMPO,NIEVE,No,1,0,,,"S3,6",0,0,0,4,218 Tiama,1,1,0,228 399 404 226,
+230,Dungeon Cristal,dungeon,DUNGEON,NIEVE,Si,1,18,,,,12,23,31,5,218 Tiama,0,1,1,227 231,"5x Chamán Ártico (603, nv 31); 5x Huargo de Nieve (605, nv 22); 2x Protector (589, nv 23)"
+231,Dungeon Cristal,dungeon,DUNGEON,NIEVE,No,1,25,,,,9,39,39,6,218 Tiama,0,1,1,231 232 230,"5x Crako (588, nv 39); 4x Chamán Ártico (603, nv 31)"
+232,Dungeon Cristal,dungeon,DUNGEON,NIEVE,No,1,0,,,,8,60,66,7,218 Tiama,0,1,1,231 250,"3x Protector (589, nv 23); 3x Golem de hielo (587, nv 66); 2x Yeti (585, nv 60)"
+233,Mina Kirle,dungeon,DUNGEON,NIEVE,No,1,0,,,,4,23,23,3,218 Tiama,1,1,1,225,"4x Protector (589, nv 23)"
+234,Costas Occidentales,campo,CAMPO,BOSQUE,No,1,0,,,"S6,14",21,6,13,2,99 Rinkel,1,1,0,235 557 10 243,"8x Lobo (501, nv 6); 8x Duende (540, nv 13); 5x Gallo Salvaje (506, nv 2)"
+235,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S5,14",0,0,0,3,99 Rinkel,0,1,0,212 558 235 236 234 571,
+236,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S4,14",0,0,0,4,99 Rinkel,0,1,0,212 559 235 570,
+237,Arena,arena,DUNGEON,BOSQUE,No,1,2,,,,14,35,44,-1,,0,0,0,,"5x Medusa (553, nv 35); 3x Bruja (550, nv 32); 3x Medusa Matriarch (578, nv 44); 2x Orco brujo (549, nv 28); 1x Mago protector (551, nv 28)"
+238,Arena,arena,DUNGEON,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,1,248,
+239,Infierno,ciudad,DUNGEON,BOSQUE,No,1,0,Caos,Infierno,,0,0,0,0,239 Infierno,1,1,1,838 180,
+240,Costas de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S7,17",12,2,15,3,34 Nix,1,1,0,241 80 605 626,"7x Gallo Salvaje (506, nv 2); 3x Serpiente (504, nv 3); 2x Orco (523, nv 15)"
+241,Costas de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S7,16",11,4,4,3,63 Lindos,1,1,0,242 587 46 240,"6x Escorpión (529, nv 4); 5x Gallo Salvaje (506, nv 2)"
+242,Costas de Dorck,campo,CAMPO,BOSQUE,No,1,0,,,"S7,15",11,2,13,2,63 Lindos,1,1,1,10 243 38 241,"6x Gallo Salvaje (506, nv 2); 3x Goblin (505, nv 8); 2x Duende (540, nv 13)"
+243,Costas Occidentales,mar,CAMPO,BOSQUE,No,1,0,,,"S6,15",7,5,6,3,63 Lindos,1,1,0,234 242 571 587,"4x Esqueleto (503, nv 5); 3x Lobo (501, nv 6)"
+244,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S8,0",0,0,0,4,61 Banderbill,0,1,0,717 162 252 315,
+245,Mapa Desconocido,campo,CIUDAD,BOSQUE,,1,0,,,,0,0,0,-1,,0,0,0,,
+246,Mapa Desconocido,campo,CAMPO,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,,
+247,Arena,arena,CIUDAD,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,247 49 1 151 34,
+248,Jardín Secreto,campo,CAMPO,BOSQUE,No,1,0,,,,30,42,42,-1,,0,0,0,290 248 815 770 410 1 34 59 184 194 62 190 218 180 181 151 748 20 112 49 37 475 139 201 39 238 202 247 203 38 66 47 127 227 76 650 225 22,"19x Arquero Pirata (567, nv 42); 11x Mago protector (551, nv 28)"
+249,Instalaciones Secretas,dungeon,DUNGEON,BOSQUE,No,1,0,,,,12,12,14,4,194 Illiandor,1,1,1,249 268,"5x Zombie (502, nv 14); 5x Esqueleto (503, nv 5); 2x Esqueleto Guerrero (508, nv 12)"
+250,Caverna del Dragón,dungeon,DUNGEON,NIEVE,No,1,0,,,,7,66,71,8,218 Tiama,0,1,1,232,"4x Golem de hielo (587, nv 66); 2x Chamán Ártico (603, nv 31); 1x Rey Dragón (590, nv 71)"
+251,Mapa de trivias,arena,CIUDAD,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,151 1 34 251 59,
+252,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S9,0",0,0,0,3,61 Banderbill,0,1,0,718 244 284 314,
+253,Sotano,dungeon,DUNGEON,BOSQUE,No,1,304,,,,0,0,0,-1,,0,0,0,35,
+254,Banderbill central,campo,CIUDAD,BOSQUE,No,1,0,,,,0,0,0,1,59 Banderbill,1,1,0,59,
+255,Distrito Real,campo,CIUDAD,BOSQUE,No,1,0,,,,0,0,0,1,60 Banderbill,1,1,0,60,
+256,Sotano,dungeon,DUNGEON,BOSQUE,No,1,0,,,,8,14,18,1,63 Lindos,1,1,1,63,"3x Esqueleto (503, nv 5); 3x Zombie (502, nv 14); 2x Lord Zombie (507, nv 18)"
+257,Cueva de ladrones,dungeon,DUNGEON,BOSQUE,18-1,1,0,,,,10,17,17,3,65 Terrenos de Banderbill,1,1,1,68,"5x Duende (540, nv 13); 5x Bandido (530, nv 17)"
+258,Fuerte Orac,ciudad,DUNGEON,BOSQUE,No,1,0,Caos,Orac,,0,0,0,0,258 Orac,1,1,1,239 180,
+259,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S27,14",17,14,18,1,184 Suramei,1,1,0,261 184 260 578,"14x Zombie (502, nv 14); 3x Lord Zombie (507, nv 18)"
+260,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S28,14",18,14,18,2,184 Suramei,1,1,0,262 259 565 579,"6x Lord Zombie (507, nv 18); 5x Zombie (502, nv 14); 4x Esqueleto Guerrero (508, nv 12); 3x Esqueleto (503, nv 5)"
+261,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S27,13",28,5,12,1,185 Suramei,1,1,1,187 185 262 259,"17x Esqueleto (503, nv 5); 8x Serpiente (504, nv 3); 3x Esqueleto Guerrero (508, nv 12)"
+262,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S28,13",23,12,14,2,185 Suramei,1,1,0,263 261 543 260,"13x Esqueleto Guerrero (508, nv 12); 10x Zombie (502, nv 14)"
+263,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S28,12",37,3,18,3,185 Suramei,1,1,1,264 187 542 262,"15x Hormiga (535, nv 1); 10x Rata Gigante (536, nv 3); 7x Serpiente (504, nv 3); 5x Señor de las sombras (534, nv 18)"
+264,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S28,11",11,8,24,4,185 Suramei,1,1,0,265 188 501 263,"5x Lobo (501, nv 6); 4x Goblin (505, nv 8); 2x Oso Pardo (538, nv 24)"
+265,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S28,10",23,4,18,5,185 Suramei,1,1,0,266 189 500 264,"10x Gallo Salvaje (506, nv 2); 10x Escorpión (529, nv 4); 3x Señor de las sombras (534, nv 18)"
+266,Bosques de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,9",13,4,24,4,218 Tiama,1,1,0,267 190 464 265,"5x Hormiga (535, nv 1); 5x Escorpión (529, nv 4); 3x Oso Pardo (538, nv 24)"
+267,Bosques de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,8",18,3,3,4,194 Illiandor,1,1,0,268 191 463 266,"5x Serpiente (504, nv 3); 5x Rata Gigante (536, nv 3); 4x Hormiga (535, nv 1); 4x Murciélago (500, nv 2)"
+268,Bosques de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,7",13,17,22,3,194 Illiandor,1,1,1,269 192 423 267 249,"7x Bandido (530, nv 17); 6x Asesino (531, nv 22)"
+269,Bosques de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,6",13,6,24,2,194 Illiandor,1,1,0,270 193 422 268,"10x Lobo (501, nv 6); 3x Oso Pardo (538, nv 24)"
+270,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,5",0,0,0,1,194 Illiandor,1,1,0,271 194 744 269,
+271,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,4",30,2,2,2,194 Illiandor,1,1,0,203 195 393 270,"15x Hormiga (535, nv 1); 15x Gallo Salvaje (506, nv 2)"
+272,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,2",5,18,18,4,194 Illiandor,1,1,1,305 273 348 203,"3x Señor de las sombras (534, nv 18); 2x Esqueleto Guerrero (508, nv 12)"
+273,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S27,2",17,2,23,3,194 Illiandor,1,1,0,306 274 272 196,"10x Murciélago (500, nv 2); 5x Lobo (501, nv 6); 2x Araña Gigante (510, nv 23)"
+274,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S26,2",22,3,26,3,179 Illiandor,1,1,0,307 347 273 202,"15x Serpiente (504, nv 3); 4x Basilisco (573, nv 25); 3x Fango (571, nv 26)"
+275,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S26,4",25,3,5,1,179 Illiandor,1,1,0,202 392 195 179,"15x Águila (532, nv 3); 10x Cuervo (533, nv 5)"
+276,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,6",25,5,5,1,179 Illiandor,1,1,0,179 421 193 277,"15x Cuervo (533, nv 5); 10x Águila (532, nv 3)"
+277,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,7",23,6,20,2,179 Illiandor,1,1,0,276 424 192 278,"9x Águila (532, nv 3); 6x Tortuga Gigante (539, nv 19); 5x Lobo (501, nv 6); 3x Ent (592, nv 20)"
+278,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,8",14,20,24,3,179 Illiandor,1,1,0,277 462 191 279,"6x Ent (592, nv 20); 5x Tortuga Gigante (539, nv 19); 3x Oso Pardo (538, nv 24)"
+279,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,9",31,19,20,4,179 Illiandor,1,1,0,278 465 190 280,"8x Ent (592, nv 20); 8x Tortuga Gigante (539, nv 19); 8x Serpiente (504, nv 3); 7x Escorpión (529, nv 4)"
+280,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,10",26,20,20,3,185 Suramei,1,1,1,279 499 189 281 856,"10x Jabalí Salvaje (557, nv 20); 5x Cuervo (533, nv 5); 5x Águila (532, nv 3); 4x Ent (592, nv 20); 2x Tortuga Gigante (539, nv 19)"
+281,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S26,11",7,23,23,2,185 Suramei,1,1,1,280 282 188 850 186,"4x Araña Gigante (510, nv 23); 3x Ent (592, nv 20)"
+282,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S25,11",11,5,20,3,183 Suramei,1,1,0,499 169 281 283,"5x Cuervo (533, nv 5); 5x Águila (532, nv 3); 1x Ent (592, nv 20)"
+283,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S25,12",7,20,20,2,183 Suramei,1,1,0,282 168 186 544,"5x Ent (592, nv 20); 2x Lobo (501, nv 6)"
+284,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S10,0",0,0,0,2,61 Banderbill,0,1,0,719 252 284 137,
+285,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S11,0",0,0,0,3,61 Banderbill,0,1,0,720 284 286 136,
+286,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S12,0",0,0,0,4,61 Banderbill,0,1,0,721 285 287 135,
+287,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S13,0",0,0,0,5,61 Banderbill,0,1,0,722 286 288 134,
+288,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,0",0,0,0,5,151 Arghâl,0,1,1,723 287 289 133 206,
+289,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,0",0,0,0,5,150 Arghâl,0,1,0,724 288 291 132,
+290,Mapa Desconocido,campo,CAMPO,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,248,
+291,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,0",0,0,0,6,150 Arghâl,0,1,0,725 289 292 131,
+292,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,0",0,0,0,6,112 Nueva Esperanza,0,1,0,726 291 293 130,
+293,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,0",0,0,0,5,112 Nueva Esperanza,0,1,0,727 292 47 129,
+294,Océano abierto,mar,CAMPO,BOSQUE,No,1,48,,,"S20,0",0,0,0,3,112 Nueva Esperanza,0,1,0,729 47 295 128 313,
+295,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,0",0,0,0,4,112 Nueva Esperanza,0,1,0,730 294 296 312,
+296,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,0",0,0,0,5,112 Nueva Esperanza,0,1,0,731 295 297 311,
+297,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,0",0,0,0,6,112 Nueva Esperanza,1,1,0,732 296 298 310,
+298,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S24,0",0,0,0,6,150 Arghâl,1,1,0,733 297 299 309,
+299,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S25,0",0,0,0,6,179 Illiandor,1,1,0,734 298 300 308,
+300,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S26,0",0,0,0,5,179 Illiandor,1,1,0,735 299 301 307,
+301,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S27,0",0,0,0,5,194 Illiandor,1,1,0,736 300 302 306,
+302,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S28,0",0,0,0,6,194 Illiandor,0,1,0,737 301 303 305,
+303,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S29,0",0,0,0,7,194 Illiandor,0,1,0,738 302 77 304,
+304,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S29,1",0,0,0,6,194 Illiandor,0,1,0,303 305 323 348,
+305,Costas de Illiandor,mar,CAMPO,BOSQUE,No,1,0,,,"S28,1",0,0,0,5,194 Illiandor,1,1,0,302 306 304 272,
+306,Costas de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S27,1",0,0,0,4,194 Illiandor,1,1,0,301 307 305 273,
+307,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S26,1",0,0,0,4,179 Illiandor,1,1,0,300 308 306 274,
+308,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S25,1",0,0,0,5,179 Illiandor,1,1,0,299 309 307 347,
+309,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S24,1",0,0,0,5,150 Arghâl,1,1,0,298 310 308 346,
+310,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,1",0,0,0,6,150 Arghâl,1,1,0,297 311 309 345,
+311,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,1",0,0,0,6,112 Nueva Esperanza,0,1,0,296 312 310 344,
+312,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,1",0,0,0,5,112 Nueva Esperanza,0,1,0,295 313 311 343,
+313,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,1",0,0,0,4,112 Nueva Esperanza,0,1,0,294 128 312 342,
+314,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S9,1",0,0,0,2,61 Banderbill,0,1,0,252 315 137 333,
+315,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S8,1",0,0,0,3,61 Banderbill,0,1,0,244 316 314 332,
+316,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S7,1",0,0,0,4,61 Banderbill,0,1,0,162 317 315 331,
+317,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S6,1",0,0,0,5,61 Banderbill,0,1,0,86 318 316 330,
+318,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S5,1",0,0,0,5,61 Banderbill,0,1,0,742 319 317 329,
+319,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,1",0,0,0,6,61 Banderbill,0,1,0,741 320 318 328,
+320,Archipiélago Helado,mar,CAMPO,NIEVE,No,1,0,,,"S3,1",3,14,22,7,61 Banderbill,0,1,0,740 321 319 327,"2x Lobo Invernal (580, nv 14); 1x Huargo de Nieve (605, nv 22)"
+321,Archipiélago Helado,mar,CAMPO,NIEVE,No,1,0,,,"S2,1",3,14,22,8,61 Banderbill,0,1,0,739 322 320 326,"2x Lobo Invernal (580, nv 14); 1x Huargo de Nieve (605, nv 22)"
+322,Archipiélago Helado,mar,CAMPO,NIEVE,No,1,0,,,"S1,1",3,22,22,8,194 Illiandor,0,1,0,743 323 321 325,"3x Huargo de Nieve (605, nv 22)"
+323,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,1",0,0,0,7,194 Illiandor,0,1,0,77 304 322 324,
+324,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,2",0,0,0,6,194 Illiandor,0,1,0,323 348 325 373,
+325,Archipiélago Helado,mar,CAMPO,NIEVE,No,1,0,,,"S1,2",5,14,22,7,194 Illiandor,0,1,0,322 324 326 372,"4x Lobo Invernal (580, nv 14); 1x Huargo de Nieve (605, nv 22)"
+326,Archipiélago Helado,campo,CAMPO,NIEVE,No,1,0,,,"S2,2",2,22,22,7,61 Banderbill,0,1,0,321 325 327 371,"2x Huargo de Nieve (605, nv 22)"
+327,Archipiélago Helado,mar,CAMPO,NIEVE,No,1,0,,,"S3,2",3,14,14,6,61 Banderbill,0,1,0,320 326 328 370,"3x Lobo Invernal (580, nv 14)"
+328,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,2",0,0,0,5,61 Banderbill,0,1,0,319 327 329 369,
+329,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S5,2",0,0,0,5,364 Banderbill,0,1,0,319 327 330 369,
+330,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S6,2",0,0,0,4,61 Banderbill,0,1,0,318 328 331 368,
+331,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S7,2",0,0,0,3,61 Banderbill,0,1,0,316 330 332 366,
+332,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S8,2",0,0,0,2,61 Banderbill,1,1,0,315 331 333 365,
+333,Costas de Banderbill,mar,CAMPO,BOSQUE,No,1,0,,,"S9,2",0,0,0,1,61 Banderbill,1,1,0,314 137 332 61 364,
+334,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S11,2",0,0,0,1,61 Banderbill,1,1,0,137 136 61 335 363,
+335,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S12,2",0,0,0,2,61 Banderbill,0,1,0,135 334 336 362,
+336,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S13,2",0,0,0,3,61 Banderbill,0,1,0,134 335 337 361,
+337,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,2",0,0,0,3,151 Arghâl,0,1,0,133 336 338 360,
+338,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,2",0,0,0,3,150 Arghâl,0,1,0,132 337 339 359,
+339,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,2",0,0,0,4,150 Arghâl,0,1,0,131 338 340 358,
+340,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,2",0,0,0,4,150 Arghâl,0,1,0,130 339 341 357,
+341,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,2",0,0,0,5,150 Arghâl,0,1,0,129 340 127 356,
+342,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,2",0,0,0,5,112 Nueva Esperanza,0,1,1,313 127 343,
+343,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,2",0,0,0,6,112 Nueva Esperanza,0,1,0,312 342 344 354,
+344,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,2",0,0,0,6,150 Arghâl,0,1,0,311 343 345 353,
+345,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,2",0,0,0,5,150 Arghâl,0,1,0,310 344 346 352,
+346,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S24,2",0,0,0,4,150 Arghâl,1,1,0,309 345 347 351,
+347,Costas de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S25,2",0,0,0,4,179 Illiandor,1,1,0,308 346 274 350,
+348,Costas del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S29,2",0,0,0,5,194 Illiandor,1,1,0,304 272 324 349,
+349,Costas del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S29,3",0,0,0,4,194 Illiandor,1,1,0,348 203 373 393,
+350,Costas de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S25,3",0,0,0,3,179 Illiandor,1,1,0,347 351 202 392,
+351,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S24,3",0,0,0,4,179 Illiandor,0,1,0,346 352 350 391,
+352,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,3",0,0,0,5,179 Illiandor,0,1,0,345 353 351 390,
+353,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,3",0,0,0,6,179 Illiandor,0,1,0,344 354 352 389,
+354,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,3",0,0,0,7,112 Nueva Esperanza,0,1,1,343 353 388,
+355,Isla Olvidada,campo,,,,1,0,,,"S20,3",13,40,50,7,112 Nueva Esperanza,0,1,1,126,"12x Hombre lobo (616, nv 40); 1x Hechicero de Fuego (512, nv 50)"
+356,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,3",0,0,0,5,150 Arghâl,0,1,0,341 357 126 386,
+357,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,3",0,0,0,4,150 Arghâl,0,1,0,340 358 356 385,
+358,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,3",0,0,0,3,150 Arghâl,0,1,0,340 358 346 385,
+359,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,3",0,0,0,2,150 Arghâl,0,1,0,338 360 358 383,
+360,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,3",0,0,0,2,151 Arghâl,0,1,0,337 361 359 749,
+361,Costas de Banderbill,campo,CAMPO,BOSQUE,No,1,0,,,"S13,3",15,3,6,2,156 Arghâl,1,1,0,336 362 360 161,"9x Serpiente (504, nv 3); 4x Águila (532, nv 3); 2x Lobo (501, nv 6)"
+362,Costas de Banderbill,campo,CAMPO,BOSQUE,No,1,0,,,"S12,3",13,2,6,3,61 Banderbill,1,1,0,335 363 361 160,"8x Murciélago (500, nv 2); 3x Gallo Salvaje (506, nv 2); 2x Lobo (501, nv 6)"
+363,Costas de Banderbill,campo,CAMPO,BOSQUE,No,1,0,,,"S11,3",15,3,6,2,61 Banderbill,1,1,0,334 362 159,"9x Serpiente (504, nv 3); 6x Lobo (501, nv 6)"
+364,Banderbill,ciudad,CIUDAD,BOSQUE,No,1,0,Real,Banderbill,"S9,3",0,0,0,0,364 Banderbill,1,1,0,333 60 365 844 66,
+365,Costas de Banderbill,campo,CAMPO,BOSQUE,No,1,162,,,"S8,3",10,3,3,1,364 Banderbill,1,1,0,332 366 364 382,"10x Águila (532, nv 3)"
+366,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S7,3",0,0,0,2,364 Banderbill,0,1,0,331 367 365 381,
+367,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,3",0,0,0,3,364 Banderbill,0,1,0,330 368 366 380,
+368,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S5,3",0,0,0,4,364 Banderbill,0,1,0,329 369 367 379,
+369,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,3",0,0,0,5,364 Banderbill,0,1,0,328 370 368 378,
+370,Archipiélago Helado,mar,CAMPO,NIEVE,No,1,0,,,"S3,3",0,0,0,6,364 Banderbill,0,1,0,327 371 369 377,
+371,Archipiélago Helado,mar,CAMPO,NIEVE,No,1,0,,,"S2,3",1,22,22,6,218 Tiama,0,1,0,326 372 370 376,"1x Huargo de Nieve (605, nv 22)"
+372,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S1,3",0,0,0,6,194 Illiandor,0,1,0,325 373 371 375,
+373,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,3",0,0,0,5,194 Illiandor,0,1,0,324 349 372 374,
+374,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,4",0,0,0,4,194 Illiandor,0,1,0,373 393 375 402,
+375,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S1,4",0,0,0,5,194 Illiandor,0,1,0,372 374 376 401,
+376,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S2,4",0,0,0,5,218 Tiama,0,1,0,371 375 377 400,
+377,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S3,4",0,0,0,6,218 Tiama,0,1,0,370 376 378 399,
+378,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,4",0,0,0,6,65 Terrenos de Banderbill,0,1,0,369 377 379 398,
+379,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S5,4",0,0,0,5,65 Terrenos de Banderbill,0,1,0,368 378 380 397,
+380,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,4",0,0,0,4,65 Terrenos de Banderbill,0,1,0,367 379 381 396,
+381,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S7,4",0,0,0,3,65 Terrenos de Banderbill,0,1,0,366 380 382 395,
+382,Costas de Banderbill,campo,CAMPO,BOSQUE,No,1,0,,,"S8,4",12,3,5,2,65 Terrenos de Banderbill,1,1,0,365 381 66 394,"5x Murciélago (500, nv 2); 4x Serpiente (504, nv 3); 3x Cuervo (533, nv 5)"
+383,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,4",0,0,0,1,150 Arghâl,1,1,0,359 749 384 150,
+384,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,4",0,0,0,2,150 Arghâl,0,1,0,358 383 385 149,
+385,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,4",0,0,0,3,150 Arghâl,0,1,0,357 384 386 148,
+386,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,4",0,0,0,4,150 Arghâl,0,1,0,356 385 125 147,
+387,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,4",0,0,0,6,150 Arghâl,0,1,1,125 388 138,
+388,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,4",0,0,0,6,179 Illiandor,0,1,0,354 387 389 139,
+389,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,4",0,0,0,5,179 Illiandor,0,1,0,353 388 390 175,
+390,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,4",0,0,0,4,179 Illiandor,0,1,0,352 389 391 176,
+391,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S24,4",0,0,0,3,179 Illiandor,1,1,0,351 390 392 177,
+392,Costas de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S25,4",0,0,0,2,179 Illiandor,1,1,0,350 391 275 178,
+393,Costas del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S29,4",0,0,0,3,194 Illiandor,1,1,0,349 271 374 744,
+394,Costas Occidentales,campo,CAMPO,BOSQUE,No,1,0,,,"S8,5",13,3,6,1,65 Terrenos de Banderbill,1,1,0,382 395 65 408,"6x Murciélago (500, nv 2); 5x Serpiente (504, nv 3); 2x Lobo (501, nv 6)"
+395,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S7,5",0,0,0,2,65 Terrenos de Banderbill,1,1,0,381 396 394 407,
+396,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,5",0,0,0,3,65 Terrenos de Banderbill,1,1,0,380 397 395 406,
+397,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S5,5",0,0,0,4,65 Terrenos de Banderbill,0,1,0,379 398 396 405,
+398,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,5",0,0,0,5,65 Terrenos de Banderbill,1,1,0,378 399 397 404,
+399,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S3,5",0,0,0,5,218 Tiama,1,1,0,377 400 398 229,
+400,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S2,5",0,0,0,4,218 Tiama,1,1,0,376 401 399 227 228 229,
+401,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S1,5",0,0,0,4,194 Illiandor,1,1,0,375 402 400 227 228,
+402,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,5",0,0,0,3,194 Illiandor,1,1,0,374 744 401 403,
+403,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,6",0,0,0,4,194 Illiandor,1,1,0,402 422 227 442,
+404,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,6",0,0,0,5,218 Tiama,1,1,0,398 229 405 441,
+405,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S5,6",0,0,0,5,65 Terrenos de Banderbill,0,1,0,397 404 406 440,
+406,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,6",0,0,0,4,65 Terrenos de Banderbill,1,1,0,396 405 407 439,
+407,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S7,6",0,0,0,3,65 Terrenos de Banderbill,1,1,0,395 406 408 438,
+408,Costas Occidentales,campo,CAMPO,BOSQUE,No,1,0,,,"S8,6",9,6,13,2,65 Terrenos de Banderbill,1,1,0,394 407 67 437,"4x Lobo (501, nv 6); 3x Murciélago (500, nv 2); 2x Duende (540, nv 13)"
+409,Costas de Banderbill,campo,CAMPO,BOSQUE,No,1,0,,,"S11,6",9,2,8,2,58 Banderbill,1,1,0,158 57 410 436,"6x Gallo Salvaje (506, nv 2); 3x Goblin (505, nv 8)"
+410,Fuerte Valanyar,campo,CAMPO,BOSQUE,No,1,0,,,"S12,6",15,14,15,2,156 Arghâl,1,1,1,157 409 411 435,"6x Orco (523, nv 15); 5x Orco (522, nv 14); 4x Esqueleto Guerrero (508, nv 12)"
+411,Océano abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S13,6",0,0,0,1,156 Arghâl,1,1,0,156 410 412 434,
+412,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,6",0,0,0,1,151 Arghâl,1,1,0,151 411 413 433,
+413,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,6",0,0,0,1,150 Arghâl,1,1,0,150 412 414 432,
+414,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,6",0,0,0,2,150 Arghâl,0,1,0,149 413 415 431,
+415,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,6",0,0,0,3,150 Arghâl,0,1,0,148 414 416 430,
+416,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,6",0,0,0,3,20 Rinkel,0,1,0,147 415 123 429,
+417,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,6",0,0,0,5,20 Rinkel,0,1,0,138 123 418 428,
+418,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,6",0,0,0,4,180 Orac,0,1,0,139 417 419 427,
+419,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,6",0,0,0,4,181 Orac,0,1,0,175 418 420 426,
+420,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,6",0,0,0,4,179 Illiandor,0,1,0,176 419 174 425,
+421,Costas del Oeste,campo,CAMPO,BOSQUE,No,1,0,,,"S25,6",0,0,0,2,179 Illiandor,1,1,0,178 174 276 424,
+422,Costas del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S29,6",0,0,0,3,194 Illiandor,1,1,0,744 269 403 423,
+423,Costas del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S29,7",0,0,0,4,194 Illiandor,1,1,0,422 268 442 463,
+424,Costas del Oeste,campo,CAMPO,BOSQUE,No,1,0,,,"S25,7",0,0,0,3,179 Illiandor,1,1,0,421 173 277 462,
+425,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,7",0,0,0,4,181 Orac,0,1,0,420 426 173 461,
+426,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,7",0,0,0,3,181 Orac,0,1,0,419 427 425 460,
+427,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,7",0,0,0,3,180 Orac,0,1,0,418 428 426 459,
+428,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,7",0,0,0,4,20 Rinkel,0,1,0,417 122 427 458,
+429,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,7",0,0,0,2,20 Rinkel,0,1,0,416 430 122 457,
+430,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,7",0,0,0,3,20 Rinkel,0,1,0,415 431 429 456,
+431,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,7",0,0,0,3,150 Arghâl,0,1,0,414 432 430 455,
+432,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,7",0,0,0,2,150 Arghâl,0,1,0,413 433 431 454,
+433,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,7",0,0,0,2,151 Arghâl,0,1,0,412 434 432 453,
+434,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S13,7",0,0,0,2,156 Arghâl,1,1,0,411 435 433 452,
+435,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S12,7",0,0,0,3,156 Arghâl,1,1,0,410 436 434 451,
+436,Costas Orientales,campo,CAMPO,BOSQUE,No,1,0,,,"S11,7",9,8,17,3,58 Banderbill,1,1,0,409 56 435 450,"4x Lobo (501, nv 6); 3x Goblin (505, nv 8); 2x Bandido (530, nv 17)"
+437,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S8,7",9,3,13,3,65 Terrenos de Banderbill,1,1,0,103 408 438 68 101 448 105,"4x Serpiente (504, nv 3); 3x Duende (540, nv 13); 2x Águila (532, nv 3)"
+438,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S7,7",0,0,0,4,65 Terrenos de Banderbill,0,1,0,407 439 437 447,
+439,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,7",0,0,0,5,65 Terrenos de Banderbill,0,1,0,406 440 438 446,
+440,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S5,7",0,0,0,5,218 Tiama,0,1,0,405 441 439 445,
+441,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,7",0,0,0,4,218 Tiama,1,1,0,404 226 440 444,
+442,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,7",0,0,0,4,218 Tiama,1,1,0,403 423 224 443,
+443,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,8",0,0,0,3,218 Tiama,0,1,0,442 463 221 482,
+444,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,8",0,0,0,3,218 Tiama,1,1,0,441 223 445 481,
+445,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S5,8",0,0,0,4,218 Tiama,0,1,0,440 444 446 480,
+446,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,8",0,0,0,5,218 Tiama,0,1,0,439 445 447 479,
+447,Costas Occidentales,campo,CAMPO,BOSQUE,No,1,0,,,"S7,8",11,3,5,5,65 Terrenos de Banderbill,1,1,0,438 446 448 478,"6x Águila (532, nv 3); 5x Cuervo (533, nv 5)"
+448,Costas Occidentales,campo,CAMPO,BOSQUE,No,1,0,,,"S8,8",7,2,3,4,65 Terrenos de Banderbill,1,1,0,437 447 69 76,"5x Gallo Salvaje (506, nv 2); 2x Serpiente (504, nv 3)"
+449,2do Piso Suramei,ciudad,CIUDAD,BOSQUE,0,1,0,Milicia,Suramei,,0,0,0,0,449 Suramei,1,1,0,185,
+450,Costas Orientales,campo,CAMPO,BOSQUE,No,1,0,,,"S11,8",11,6,8,4,58 Banderbill,1,1,0,436 55 451 477,"6x Lobo (501, nv 6); 5x Goblin (505, nv 8)"
+451,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S12,8",0,0,0,4,156 Arghâl,0,1,0,435 450 452 476,
+452,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S13,8",0,0,0,3,156 Arghâl,0,1,0,434 451 453 475,
+453,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,8",0,0,0,3,151 Arghâl,0,1,0,433 452 454 474,
+454,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,8",0,0,0,3,150 Arghâl,0,1,0,432 453 454 473,
+455,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,8",0,0,0,3,20 Rinkel,0,1,0,431 454 456 472,
+456,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,8",0,0,0,2,20 Rinkel,0,1,0,430 455 457 471,
+457,Isla Shilian,campo,CAMPO,BOSQUE,No,1,0,,,"S18,8",0,0,0,1,20 Rinkel,1,1,1,429 456 121 839 470 20,
+458,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,8",0,0,0,3,20 Rinkel,0,1,0,428 121 459 469,
+459,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,8",0,0,0,2,180 Orac,0,1,0,427 458 460 468,
+460,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,8",0,0,0,2,181 Orac,0,1,0,426 559 461 467,
+461,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,8",0,0,0,3,181 Orac,0,1,0,425 460 172 466,
+462,Costas del Oeste,campo,CAMPO,BOSQUE,No,1,0,,,"S25,8",0,0,0,4,179 Illiandor,1,1,0,424 172 278 465,
+463,Costas del Este,mar,CAMPO,BOSQUE,No,1,0,,,"S29,8",0,0,0,4,218 Tiama,0,1,0,423 267 443 464,
+464,Costas del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S29,9",0,0,0,3,218 Tiama,1,1,0,463 266 482 500,
+465,Costas del Oeste,campo,CAMPO,BOSQUE,No,1,0,,,"S25,9",0,0,0,4,181 Orac,1,1,0,462 171 279 499,
+466,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,9",0,0,0,2,181 Orac,0,1,0,461 467 171 182,
+467,Costas de Orac,mar,CAMPO,BOSQUE,No,1,0,,,"S22,9",0,0,0,1,181 Orac,1,1,0,460 468 466 181,
+468,Costas de Orac,mar,CAMPO,BOSQUE,No,1,0,,,"S21,9",0,0,0,1,180 Orac,1,1,0,459 469 467 180,
+469,Costas de Orac,mar,CAMPO,BOSQUE,No,1,0,,,"S20,9",0,0,0,2,180 Orac,1,1,1,121 458 120 468 109 110,
+470,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,9",0,0,0,2,20 Rinkel,0,1,0,457 471 120 498,
+471,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,9",0,0,0,3,20 Rinkel,0,1,0,456 472 470 497,
+472,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,9",0,0,0,4,20 Rinkel,0,1,0,455 473 471 496,
+473,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,9",0,0,0,4,150 Arghâl,0,1,0,454 474 472 495,
+474,Fuerte Arandae,campo,CAMPO,BOSQUE,No,1,0,,,"S14,9",0,0,0,4,151 Arghâl,0,1,0,453 475 473 494,
+475,Fuerte Arandae,campo,CAMPO,BOSQUE,No,1,0,,,"S13,9",0,0,0,4,156 Arghâl,0,1,0,452 476 474 493,
+476,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S12,9",0,0,0,5,156 Arghâl,0,1,0,451 477 475 492,
+477,Costas Orientales,campo,CAMPO,BOSQUE,No,1,0,,,"S11,9",10,3,17,5,58 Banderbill,1,1,0,450 54 476 491,"6x Serpiente (504, nv 3); 3x Lobo (501, nv 6); 1x Bandido (530, nv 17)"
+478,Costas Occidentales,campo,CAMPO,BOSQUE,No,1,0,,,"S7,9",13,3,5,5,218 Tiama,1,1,0,447 479 76 489,"6x Serpiente (504, nv 3); 4x Cuervo (533, nv 5); 3x Águila (532, nv 3)"
+479,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,9",0,0,0,4,218 Tiama,0,1,0,446 480 478 488,
+480,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S5,9",0,0,0,3,218 Tiama,0,1,0,445 481 479 487,
+481,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,9",0,0,0,2,218 Tiama,1,1,0,444 220 480 486,
+482,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,9",0,0,0,2,218 Tiama,1,1,0,443 464 219 483,
+483,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,10",0,0,0,3,218 Tiama,0,1,0,482 500 484 521,
+484,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S1,10",0,0,0,2,218 Tiama,1,1,0,219 483 217 520,
+485,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S3,10",0,0,0,2,218 Tiama,1,1,0,220 217 486 519,
+486,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,10",0,0,0,3,218 Tiama,1,1,0,481 485 487 518,
+487,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S5,10",0,0,0,4,218 Tiama,0,1,0,480 486 488 517,
+488,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,10",0,0,0,5,218 Tiama,0,1,0,479 487 489 516,
+489,Costas Occidentales,mar,CAMPO,BOSQUE,No,1,0,,,"S7,10",14,5,13,6,218 Tiama,1,1,0,478 488 490 515,"5x Duende (540, nv 13); 5x Águila (532, nv 3); 4x Cuervo (533, nv 5)"
+490,Costas Occidentales,campo,CAMPO,BOSQUE,No,1,0,,,"S8,10",11,6,8,6,1 Ullathorpe,1,1,0,76 489 71 514,"6x Lobo (501, nv 6); 5x Goblin (505, nv 8)"
+491,Costas Orientales,campo,CAMPO,BOSQUE,No,1,0,,,"S11,10",9,3,6,5,1 Ullathorpe,1,1,0,477 53 492 513,"3x Gallo Salvaje (506, nv 2); 3x Serpiente (504, nv 3); 3x Lobo (501, nv 6)"
+492,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S12,10",0,0,0,6,1 Ullathorpe,0,1,0,476 491 493 512,
+493,Fuerte Arandae,campo,CAMPO,BOSQUE,No,1,0,,,"S13,10",0,0,0,5,156 Arghâl,0,1,0,475 492 494 511,
+494,Fuerte Arandae,campo,CAMPO,BOSQUE,No,1,0,,,"S14,10",0,0,0,5,151 Arghâl,0,1,1,474 493 495 747 510,
+495,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,10",0,0,0,5,20 Rinkel,0,1,0,473 494 496 509,
+496,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,10",0,0,0,5,20 Rinkel,0,1,0,472 495 497 508,
+497,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,10",0,0,0,4,20 Rinkel,0,1,0,471 496 498 507,
+498,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,10",0,0,0,3,20 Rinkel,0,1,0,470 497 109 506,
+499,Costas de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S25,10",0,0,0,3,181 Orac,1,1,0,465 170 280 282,
+500,Costas del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S29,10",0,0,0,4,218 Tiama,1,1,0,464 265 521 501,
+501,Costas de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S29,11",0,0,0,5,185 Suramei,1,1,0,500 264 521 542,
+502,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,11",0,0,0,2,181 Orac,0,1,0,182 503 169 541,
+503,Costas de Orac,mar,CAMPO,BOSQUE,No,1,0,,,"S22,11",0,0,0,1,181 Orac,1,1,0,181 504 502 540,
+504,Costas de Orac,campo,CAMPO,BOSQUE,No,1,0,,,"S21,11",0,0,0,1,180 Orac,1,1,0,180 505 503 539,
+505,Costas de Orac,mar,CAMPO,BOSQUE,No,1,0,,,"S20,11",0,0,0,2,180 Orac,1,1,0,110 108 504 538,
+506,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,11",0,0,0,4,20 Rinkel,0,1,0,498 507 505 537,
+507,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,11",0,0,0,5,20 Rinkel,0,1,0,497 508 506 536,
+508,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,11",0,0,0,4,62 Lindos,0,1,0,496 509 507 535,
+509,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,11",0,0,0,4,20 Rinkel,0,1,0,495 510 508 534,
+510,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,11",0,0,0,5,20 Rinkel,0,1,0,494 511 509 533,
+511,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S13,11",0,0,0,6,1 Ullathorpe,0,1,0,493 512 510 532,
+512,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S12,11",0,0,0,5,1 Ullathorpe,0,1,0,492 513 511 531,
+513,Costas Orientales,campo,CAMPO,BOSQUE,No,1,0,,,"S11,11",3,6,6,4,1 Ullathorpe,1,1,0,491 7 512 530,"3x Lobo (501, nv 6)"
+514,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S8,11",0,0,0,5,1 Ullathorpe,1,1,1,103 490 515 72 101 529,
+515,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S7,11",0,0,0,6,1 Ullathorpe,0,1,0,489 516 514 528,
+516,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,11",0,0,0,5,99 Rinkel,0,1,0,488 517 515 527,
+517,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S5,11",0,0,0,5,218 Tiama,0,1,0,487 518 516 526,
+518,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S4,11",0,0,0,4,218 Tiama,0,1,0,486 519 517 525,
+519,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S3,11",0,0,0,3,218 Tiama,0,1,0,485 216 518 524,
+520,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S1,11",0,0,0,3,218 Tiama,0,1,0,484 521 216 523,
+521,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,11",0,0,0,4,218 Tiama,0,1,0,483 501 520 522,
+522,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,12",0,0,0,5,185 Suramei,0,1,0,521 542 523 562,
+523,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S1,12",0,0,0,4,218 Tiama,0,1,0,520 522 215 561,
+524,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S3,12",0,0,0,4,218 Tiama,0,1,0,519 215 525 560,
+525,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S4,12",0,0,0,4,181 Orac,0,1,0,518 524 526 559,
+526,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S5,12",0,0,0,5,99 Rinkel,0,1,0,517 525 527 558,
+527,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,12",0,0,0,4,99 Rinkel,0,1,0,516 526 528 557,
+528,Costas Occidentales,campo,CAMPO,BOSQUE,No,1,0,,,"S7,12",11,3,19,5,1 Ullathorpe,1,1,0,515 527 529 556,"5x Murciélago (500, nv 2); 3x Cuervo (533, nv 5); 2x Águila (532, nv 3); 1x Tortuga Gigante (539, nv 19)"
+529,Costas Occidentales,campo,CAMPO,BOSQUE,No,1,0,,,"S8,12",10,2,5,4,1 Ullathorpe,1,1,0,514 528 73 75,"7x Murciélago (500, nv 2); 3x Cuervo (533, nv 5)"
+530,Costas Orientales,campo,CAMPO,BOSQUE,No,1,0,,,"S11,12",3,8,8,3,1 Ullathorpe,1,1,0,513 6 531 555,"3x Goblin (505, nv 8)"
+531,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S12,12",0,0,0,4,1 Ullathorpe,1,1,0,512 530 532 554,
+532,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S13,12",0,0,0,5,1 Ullathorpe,0,1,0,511 531 533 553,
+533,Océano abierto,mar,CAMPO,DESIERTO,No,1,0,,,"S14,12",0,0,0,4,20 Rinkel,1,1,0,510 532 534 552,
+534,Océano abierto,mar,CAMPO,DESIERTO,No,1,0,,,"S15,12",0,0,0,3,20 Rinkel,1,1,0,509 533 535 21,
+535,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,12",0,0,0,3,62 Lindos,1,1,0,508 534 536 551,
+536,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,12",0,0,0,4,62 Lindos,0,1,0,508 534 536 551,
+537,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,12",0,0,0,3,62 Lindos,0,1,0,506 536 107 549,
+538,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,12",0,0,0,2,64 Lindos,0,1,0,505 107 539 548,
+539,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,12",0,0,0,2,180 Orac,0,1,0,504 538 540 547,
+540,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,12",0,0,0,2,181 Orac,0,1,0,503 539 541 546,
+541,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,12",0,0,0,3,181 Orac,0,1,0,502 540 168 545,
+542,Costas de Suramei,mar,CAMPO,BOSQUE,No,1,0,,,"S29,12",0,0,0,4,185 Suramei,1,1,0,501 263 522 543,
+543,Costas de Suramei,mar,CAMPO,BOSQUE,No,1,0,,,"S29,13",0,0,0,3,185 Suramei,1,1,0,542 262 562 565,
+544,Costas de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S25,13",0,0,0,1,183 Suramei,1,1,0,283 167 185 183,
+545,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,13",0,0,0,3,183 Suramei,0,1,0,541 546 167 165,
+546,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,13",0,0,0,3,64 Lindos,0,1,0,540 547 545 164,
+547,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,13",0,0,0,2,64 Lindos,0,1,0,539 548 546 163,
+548,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,13",0,0,0,1,64 Lindos,0,1,0,538 106 547 64,
+549,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,13",0,0,0,2,62 Lindos,0,1,0,537 550 106 104,
+550,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,13",0,0,0,3,62 Lindos,1,1,0,536 551 549 103,
+551,Desierto Rinkel,campo,CAMPO,DESIERTO,No,1,0,,,"S16,13",25,4,4,2,62 Lindos,1,1,0,535 21 550 17,"15x Escorpión (529, nv 4); 10x Serpiente (504, nv 3)"
+552,Costas Orientales,campo,CAMPO,BOSQUE,No,1,0,,,"S14,13",0,0,0,3,20 Rinkel,1,1,0,533 553 21 15,
+553,Costas Orientales,campo,CAMPO,BOSQUE,No,1,0,,,"S13,13",10,5,14,4,1 Ullathorpe,1,1,0,532 554 552 13,"5x Esqueleto (503, nv 5); 3x Zombie (502, nv 14); 2x Serpiente (504, nv 3)"
+554,Costas Orientales,campo,CAMPO,BOSQUE,No,1,0,,,"S12,13",11,3,8,3,1 Ullathorpe,1,1,0,531 555 553 12,"6x Serpiente (504, nv 3); 5x Goblin (505, nv 8)"
+555,Costas Orientales,campo,CAMPO,BOSQUE,No,1,0,,,"S11,13",13,3,3,2,1 Ullathorpe,1,1,0,530 5 554 11,"7x Serpiente (504, nv 3); 6x Murciélago (500, nv 2)"
+556,Costas Sagradas,campo,CAMPO,BOSQUE,No,1,0,,,"S7,13",9,2,19,4,1 Ullathorpe,1,1,0,528 557 75 10,"6x Gallo Salvaje (506, nv 2); 3x Tortuga Gigante (539, nv 19)"
+557,Costas Occidentales,campo,CAMPO,BOSQUE,No,1,0,,,"S6,13",9,6,6,3,99 Rinkel,1,1,0,527 558 556 234,"6x Lobo (501, nv 6); 3x Esqueleto (503, nv 5)"
+558,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S5,13",0,0,0,4,99 Rinkel,0,1,0,526 559 557 235,
+559,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,13",0,0,0,3,181 Orac,0,1,0,525 560 558 236,
+560,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S3,13",0,0,0,4,181 Orac,0,1,0,524 214 559 212,
+561,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S1,13",0,0,0,5,185 Suramei,0,1,0,523 562 214 564,
+562,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,13",0,0,0,4,185 Suramei,0,1,0,522 543 561 563,
+563,Costas de Suramei,mar,CAMPO,NIEVE,No,1,0,,,"S0,14",0,0,0,4,184 Suramei,0,1,0,562 565 564 566,
+564,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S1,14",0,0,0,5,184 Suramei,0,1,0,561 563 213 567,
+565,Alrededores de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S29,14",0,0,0,3,184 Suramei,1,1,0,543 260 563 580,
+566,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,15",0,0,0,5,184 Suramei,0,1,0,563 580 567 581,
+567,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S1,15",0,0,0,6,184 Suramei,0,1,0,564 566 568 582,
+568,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S2,15",0,0,0,6,99 Rinkel,0,1,0,213 567 569 583,
+569,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S3,15",0,0,0,5,99 Rinkel,0,1,0,212 568 570 584,
+570,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,15",0,0,0,5,63 Lindos,0,1,0,236 569 571 585,
+571,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S5,15",0,0,0,4,63 Lindos,0,1,0,235 570 243 586,
+572,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,15",0,0,0,1,63 Lindos,0,1,0,64 573 63 590 242,
+573,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,15",0,0,0,2,63 Lindos,0,1,0,163 572 574 591,
+574,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,15",0,0,0,3,63 Lindos,0,1,0,234 164 242 573 575 592,
+575,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,15",0,0,0,3,183 Suramei,0,1,0,234 165 242 574 81 593,
+576,Costas de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S25,15",0,0,0,1,183 Suramei,1,1,0,183 81 577 594,
+577,Costas de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S26,15",0,0,0,2,183 Suramei,1,1,0,576 578 595,
+578,Costas de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S27,15",0,0,0,2,184 Suramei,1,1,0,259 577 579 596,
+579,Costas de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S28,15",0,0,0,3,184 Suramei,1,1,0,260 578 580 597,
+580,Alrededores de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S29,15",0,0,0,4,184 Suramei,0,1,0,565 579 566 598,
+581,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S0,16",0,0,0,6,184 Suramei,0,1,1,566 242 598 582 599,
+582,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S1,16",0,0,0,7,184 Suramei,0,1,0,234 567 242 581 583 600,
+583,Pasadizo Marítimo Oculto,mar,CAMPO,BOSQUE,No,1,0,,,"S2,16",0,0,0,7,99 Rinkel,0,1,0,234 568 242 582 584 601,
+584,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S3,16",0,0,0,6,99 Rinkel,0,1,0,234 569 242 583 585 602,
+585,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S4,16",0,0,0,6,63 Lindos,0,1,0,234 570 242 584 586 603,
+586,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S5,16",0,0,0,5,63 Lindos,0,1,0,234 571 242 585 587 604,
+587,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,16",0,0,0,4,63 Lindos,0,1,0,234 243 242 586 241 605,
+588,Océano Abierto,mar,CAMPO,NIEVE,No,1,0,,,"S17,16",0,0,0,1,100 Rinkel,0,1,0,234 102 242 100 589 608,
+589,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,16",0,0,0,2,63 Lindos,0,1,0,234 105 242 588 152 609,
+590,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,16",0,0,0,2,63 Lindos,0,1,0,234 572 242 152 591 610,
+591,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,16",0,0,0,3,63 Lindos,0,1,0,234 573 242 590 592 611,
+592,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,16",0,0,0,4,63 Lindos,0,1,0,574 591 593 612,
+593,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,16",0,0,0,4,183 Suramei,0,1,0,575 592 82 613,
+594,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S25,16",0,0,0,2,183 Suramei,0,1,0,234 576 242 82 595 614,
+595,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S26,16",0,0,0,3,183 Suramei,0,1,0,234 577 242 594 596 615,
+596,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S27,16",0,0,0,3,184 Suramei,0,1,0,234 578 242 595 597 616,
+597,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S28,16",0,0,0,4,184 Suramei,0,1,1,234 579 242 596 598 617,
+598,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S29,16",0,0,0,5,184 Suramei,0,1,1,580 242 597 581 618,
+599,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S0,17",0,0,0,7,184 Suramei,0,1,0,234 581 242 618 600 619,
+600,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S1,17",0,0,0,8,184 Suramei,0,1,0,234 582 242 599 601 620,
+601,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S2,17",0,0,0,8,34 Nix,0,1,0,234 583 242 600 602 621,
+602,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S3,17",0,0,0,7,34 Nix,0,1,0,234 585 242 602 604 623,
+603,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S4,17",0,0,0,6,34 Nix,0,1,0,234 585 242 602 604 623,
+604,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S5,17",0,0,0,5,34 Nix,0,1,0,234 586 242 603 605 624,
+605,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,17",0,0,0,4,34 Nix,0,1,0,234 587 242 604 240 625,
+606,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,17",0,0,0,1,99 Rinkel,0,1,0,234 99 242 96 607 627,
+607,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,17",0,0,0,1,100 Rinkel,0,1,0,234 100 242 606 608 628,
+608,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,17",0,0,0,2,100 Rinkel,0,1,0,234 588 242 607 609 629,
+609,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,17",0,0,0,3,63 Lindos,0,1,0,234 589 242 608 153 630,
+610,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,17",0,0,0,3,63 Lindos,0,1,0,234 590 242 153 611 631,
+611,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,17",0,0,0,4,63 Lindos,0,1,0,234 591 610 612 632,
+612,Archipiélago Krôwh,campo,CAMPO,BOSQUE,Si,1,0,,,"S22,17",14,19,42,5,63 Lindos,0,1,1,592 611 613 758 633,"6x Arquero Pirata (567, nv 42); 5x Águila (532, nv 3); 3x Tortuga Gigante (539, nv 19)"
+613,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,17",0,0,0,5,183 Suramei,0,1,0,593 612 83 634,
+614,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S25,17",0,0,0,3,183 Suramei,0,1,0,234 594 242 83 615 635,
+615,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S26,17",0,0,0,4,183 Suramei,0,1,0,234 595 242 614 616 636,
+616,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S27,17",0,0,0,4,184 Suramei,0,1,0,234 596 242 615 617 637,
+617,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S28,17",0,0,0,5,184 Suramei,0,1,0,234 597 242 616 618 638,
+618,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S29,17",0,0,0,6,184 Suramei,0,1,1,598 242 617 599 639,
+619,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S0,18",0,0,0,8,184 Suramei,0,1,0,234 599 242 639 620 640,
+620,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S1,18",0,0,0,8,34 Nix,0,1,0,234 600 242 619 621 641,
+621,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S2,18",0,0,0,7,34 Nix,0,1,0,234 601 242 620 622 642,
+622,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S3,18",0,0,0,6,34 Nix,0,1,0,234 602 242 621 623 643,
+623,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S4,18",0,0,0,5,34 Nix,0,1,0,234 603 242 622 624 644,
+624,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S5,18",0,0,0,4,34 Nix,0,1,0,234 604 242 623 625 645,
+625,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,18",0,0,0,3,34 Nix,0,1,0,234 605 242 624 626 646,
+626,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S7,18",0,0,0,2,34 Nix,0,1,0,234 240 242 625 78 647,
+627,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,18",0,0,0,2,99 Rinkel,0,1,0,606 95 628 649,
+628,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,18",0,0,0,2,100 Rinkel,0,1,0,234 607 242 627 629 650,
+629,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,18",0,0,0,3,100 Rinkel,0,1,0,242 608 628 630 651,
+630,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,18",0,0,0,4,63 Lindos,0,1,0,234 609 242 629 154 652,
+631,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,18",0,0,0,2,112 Nueva Esperanza,0,1,0,234 610 242 154 632 653,
+632,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,18",0,0,0,3,112 Nueva Esperanza,0,1,0,234 611 242 631 633 654,
+633,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,18",0,0,0,4,112 Nueva Esperanza,0,1,1,612 242 632 634 655,
+634,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,18",0,0,0,5,112 Nueva Esperanza,0,1,0,234 613 242 633 84 656,
+635,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S25,18",0,0,0,4,183 Suramei,0,1,0,234 614 242 84 636 657,
+636,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S26,18",0,0,0,5,183 Suramei,0,1,0,234 615 242 635 637 658,
+637,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S27,18",0,0,0,5,184 Suramei,0,1,0,234 616 242 636 638 659,
+638,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S28,18",0,0,0,6,184 Suramei,0,1,0,234 617 242 637 639 660,
+639,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S29,18",0,0,0,7,184 Suramei,0,1,0,234 618 242 638 619 661,
+640,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S0,19",0,0,0,9,184 Suramei,0,1,0,234 619 242 661 641 662,
+641,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S1,19",0,0,0,9,34 Nix,0,1,0,234 620 242 640 642 663,
+642,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S2,19",0,0,0,8,34 Nix,0,1,0,234 621 242 641 643 664,
+643,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S3,19",0,0,0,7,34 Nix,0,1,0,234 622 242 642 644 665,
+644,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S4,19",0,0,0,6,34 Nix,0,1,0,234 623 242 643 645 666,
+645,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S5,19",0,0,0,5,34 Nix,0,1,0,234 624 242 644 646 667,
+646,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,19",0,0,0,4,34 Nix,0,1,0,234 625 242 645 647 668,
+647,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S7,19",0,0,0,3,34 Nix,0,1,0,234 626 242 646 79 669,
+648,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,19",0,0,0,4,99 Rinkel,0,1,0,234 95 242 93 649 672,
+649,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,19",0,0,0,3,99 Rinkel,0,1,0,627 648 650 673,
+650,Latifundio Abandonado,campo,CAMPO,BOSQUE,Si,1,0,,,"S16,19",25,42,46,3,100 Rinkel,0,1,1,628 649 651 789 757 756 755 674,"10x Arquero Pirata (567, nv 42); 5x Águila (532, nv 3); 5x Tortuga Gigante (539, nv 19); 5x Guerrero Pirata (568, nv 46)"
+651,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,19",0,0,0,4,100 Rinkel,0,1,0,629 650 652 675,
+652,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,19",0,0,0,3,112 Nueva Esperanza,0,1,0,234 630 242 651 155 676,
+653,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,19",0,0,0,1,112 Nueva Esperanza,1,1,0,631 155 654 112,
+654,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,19",0,0,0,2,112 Nueva Esperanza,0,1,0,234 632 242 653 655 197,
+655,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,19",0,0,0,3,112 Nueva Esperanza,0,1,0,234 633 242 654 656 198,
+656,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,19",0,0,0,4,112 Nueva Esperanza,0,1,0,234 634 242 655 85 199,
+657,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S25,19",0,0,0,5,183 Suramei,0,1,0,234 635 242 85 658 201,
+658,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S26,19",0,0,0,6,183 Suramei,0,1,0,234 636 242 657 659 677,
+659,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S27,19",0,0,0,6,184 Suramei,0,1,0,234 637 242 658 660 678,
+660,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S28,19",0,0,0,7,184 Suramei,0,1,0,234 638 242 659 661 679,
+661,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S29,19",0,0,0,8,184 Suramei,0,1,0,234 639 242 660 640 680,
+662,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S0,20",0,0,0,10,34 Nix,0,1,0,234 640 242 680 663 681,
+663,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S1,20",0,0,0,9,34 Nix,0,1,0,234 641 242 662 664 682,
+664,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S2,20",0,0,0,8,34 Nix,0,1,0,234 642 242 663 665 683,
+665,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S3,20",0,0,0,8,34 Nix,0,1,0,234 643 242 664 666 684,
+666,Océano Abierto,mar,CAMPO,BOSQUE,,1,0,,,"S4,20",0,0,0,7,34 Nix,0,1,0,664 665 667 685,
+667,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S5,20",0,0,0,6,34 Nix,0,1,0,234 645 242 666 668 686,
+668,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S6,20",0,0,0,5,34 Nix,0,1,0,234 646 242 667 669 687,
+669,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S7,20",0,0,0,4,34 Nix,0,1,0,234 647 242 668 670 688,
+670,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S8,20",0,0,0,3,34 Nix,0,1,0,234 79 242 669 88 689,
+671,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S13,20",0,0,0,6,34 Nix,0,1,0,103 93 91 672 101 694 105,
+672,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,20",0,0,0,5,99 Rinkel,0,1,0,103 648 671 673 101 695 105,
+673,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,20",0,0,0,4,99 Rinkel,0,1,0,649 672 674 696,
+674,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,20",0,0,0,4,100 Rinkel,0,1,0,650 673 675 697,
+675,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,20",0,0,0,3,112 Nueva Esperanza,0,1,0,651 103 674 676 101 698 105,
+676,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,20",0,0,0,2,112 Nueva Esperanza,0,1,0,103 652 675 111 101 699 105,
+677,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S26,20",0,0,0,6,112 Nueva Esperanza,0,1,0,198 658 200 201 678 705,
+678,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S27,20",0,0,0,7,112 Nueva Esperanza,0,1,0,198 659 200 677 679 706,
+679,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S28,20",0,0,0,8,112 Nueva Esperanza,0,1,0,198 660 200 678 680 707,
+680,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S29,20",0,0,0,9,112 Nueva Esperanza,0,1,0,198 661 200 679 662 708,
+681,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S0,21",0,0,0,10,194 Illiandor,0,1,0,78 662 708 682 709 87,
+682,Isla Terpsicore,campo,CIUDAD,BOSQUE,No,1,0,,,"S1,21",0,0,0,10,34 Nix,0,1,0,78 663 681 683 710 87,
+683,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S2,21",0,0,0,9,34 Nix,0,1,0,78 664 682 684 711 87,
+684,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S3,21",0,0,0,9,34 Nix,0,1,0,78 665 683 685 712 87,
+685,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S4,21",0,0,0,8,34 Nix,0,1,0,78 666 684 686 713 87,
+686,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S5,21",0,0,0,7,34 Nix,0,1,0,78 667 685 687 714 87,
+687,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S6,21",0,0,0,6,34 Nix,0,1,0,78 668 686 688 715 87,
+688,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S7,21",0,0,0,5,34 Nix,0,1,0,78 669 687 689 716 87,
+689,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S8,21",0,0,0,4,34 Nix,0,1,0,78 670 688 690 717 87,
+690,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S9,21",0,0,0,3,34 Nix,0,1,0,78 88 689 691 718 87,
+691,Costas de Otoren,mar,CAMPO,BOSQUE,No,1,0,,,"S10,21",0,0,0,4,34 Nix,1,1,0,78 89 690 692 719 87,
+692,Costas de Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S11,21",0,0,0,5,34 Nix,1,1,1,90 78 691 693 720 87,
+693,Costas de Otoren,campo,CAMPO,BOSQUE,No,1,0,,,"S12,21",0,0,0,6,34 Nix,1,1,1,91 78 692 694 721 87,
+694,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S13,21",0,0,0,7,34 Nix,0,1,0,78 671 693 695 722 87,
+695,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S14,21",0,0,0,6,99 Rinkel,0,1,0,78 672 694 696 723 87,
+696,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S15,21",0,0,0,5,99 Rinkel,0,1,0,78 673 695 697 724 87,
+697,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S16,21",0,0,0,5,100 Rinkel,0,1,0,78 674 696 698 725 87,
+698,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S17,21",0,0,0,4,112 Nueva Esperanza,0,1,0,78 675 697 699 726 87,
+699,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,21",0,0,0,3,112 Nueva Esperanza,0,1,0,676 698 114 727,
+700,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,21",0,0,0,2,112 Nueva Esperanza,0,1,0,197 113 701 730,
+701,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,21",0,0,0,3,112 Nueva Esperanza,0,1,0,103 198 700 702 101 731 105,
+702,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,21",0,0,0,4,112 Nueva Esperanza,0,1,0,103 199 701 703 101 732 105,
+703,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S24,21",0,0,0,5,112 Nueva Esperanza,0,1,0,103 200 702 704 101 733 105,
+704,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S25,21",0,0,0,6,112 Nueva Esperanza,0,1,0,103 201 703 705 101 734 105,
+705,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S26,21",0,0,0,7,112 Nueva Esperanza,0,1,0,103 677 704 706 101 735 105,
+706,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S27,21",0,0,0,7,194 Illiandor,0,1,0,103 678 705 707 101 736 105,
+707,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S28,21",0,0,0,8,194 Illiandor,0,1,0,103 679 706 708 101 737 105,
+708,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S29,21",0,0,0,9,194 Illiandor,0,1,0,103 680 707 681 101 738 105,
+709,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S0,22",0,0,0,9,194 Illiandor,0,1,0,78 681 738 710 77 87,
+710,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S1,22",0,0,0,10,194 Illiandor,0,1,0,78 682 709 711 743 87,
+711,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S2,22",0,0,0,10,34 Nix,0,1,0,78 683 710 712 739 87,
+712,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S3,22",0,0,0,9,34 Nix,0,1,0,78 684 711 713 740 87,
+713,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S4,22",0,0,0,8,34 Nix,0,1,0,78 685 712 714 741 87,
+714,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S5,22",0,0,0,7,61 Banderbill,0,1,0,78 686 713 715 742 87,
+715,Océano Abierto,mar,CIUDAD,BOSQUE,No,1,0,,,"S6,22",0,0,0,7,34 Nix,0,1,0,78 686 713 715 742 87,
+716,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S7,22",0,0,0,6,34 Nix,0,1,0,103 688 715 717 101 102 105,
+717,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S8,22",0,0,0,5,34 Nix,0,1,0,103 689 716 718 101 244 105,
+718,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S9,22",0,0,0,4,34 Nix,0,1,0,103 690 717 719 101 252 105,
+719,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S10,22",0,0,0,3,61 Banderbill,0,1,0,103 691 718 720 101 284 105,
+720,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S11,22",0,0,0,4,61 Banderbill,0,1,0,103 692 719 721 101 285 105,
+721,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S12,22",0,0,0,5,61 Banderbill,0,1,0,103 693 720 722 101 286 105,
+722,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S13,22",0,0,0,6,61 Banderbill,0,1,0,103 694 721 723 101 287 105,
+723,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,22",0,0,0,6,151 Arghâl,0,1,0,103 695 722 724 101 288 105,
+724,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S15,22",0,0,0,6,99 Rinkel,0,1,0,103 696 723 725 101 289 105,
+725,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S16,22",0,0,0,6,100 Rinkel,0,1,0,103 696 723 725 101 289 105,
+726,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S17,22",0,0,0,5,112 Nueva Esperanza,0,1,0,103 698 725 727 101 292 105,
+727,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S18,22",0,0,0,4,112 Nueva Esperanza,0,1,0,103 699 726 728 101 293 105,
+728,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S19,22",0,0,0,3,112 Nueva Esperanza,0,1,0,114 727 729 47,
+729,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S20,22",0,0,0,2,112 Nueva Esperanza,0,1,0,113 728 730 294,
+730,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S21,22",0,0,0,3,112 Nueva Esperanza,0,1,0,103 700 729 731 101 294 105,
+731,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S22,22",0,0,0,4,112 Nueva Esperanza,0,1,0,103 701 730 732 101 295 105,
+732,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,22",0,0,0,5,112 Nueva Esperanza,0,1,0,103 702 731 733 101 296 105,
+733,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S24,22",0,0,0,6,112 Nueva Esperanza,0,1,0,103 703 732 734 101 297 105,
+734,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S25,22",0,0,0,7,112 Nueva Esperanza,0,1,0,103 704 733 735 101 298 105,
+735,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S26,22",0,0,0,6,179 Illiandor,0,1,0,103 705 734 736 101 299 105,
+736,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S27,22",0,0,0,6,194 Illiandor,0,1,0,103 706 735 737 101 300 105,
+737,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S28,22",0,0,0,7,194 Illiandor,0,1,0,103 707 736 738 101 302 105,
+738,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S29,22",0,0,0,8,194 Illiandor,0,1,0,103 708 737 709 101 303 105,
+739,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S2,0",0,0,0,9,61 Banderbill,0,1,0,711 743 740 321,
+740,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S3,0",0,0,0,8,61 Banderbill,0,1,0,712 739 741 320,
+741,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S4,0",0,0,0,7,61 Banderbill,0,1,0,713 740 742 319,
+742,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S5,0",0,0,0,6,61 Banderbill,0,1,0,714 741 86 318,
+743,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S1,0",0,0,0,9,194 Illiandor,0,1,0,710 77 739 322,
+744,Costas del Este,campo,CAMPO,BOSQUE,No,1,0,,,"S29,5",0,0,0,2,194 Illiandor,1,1,0,393 270 402 422,
+745,Arena del Caos,arena,DUNGEON,BOSQUE,NO,1,0,,,,0,0,0,-1,,0,0,0,,
+746,Umbral Negro,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,47,54,63,1,770 Avanzada Imperial,1,1,1,770 815 793,"16x Dark XoGo (559, nv 53); 15x Profeta Arcano (613, nv 54); 15x Dark MaRcHaO (558, nv 55); 1x Señor de la Oscuridad (626, nv 63)"
+747,Fuerte Central,dungeon,DUNGEON,BOSQUE,No,1,0,,,,15,28,34,6,151 Arghâl,0,1,1,494,"6x Lord Orco (555, nv 27); 4x Ogro Guerrero (574, nv 34); 3x Orco brujo (549, nv 28); 2x Draco (509, nv 34)"
+748,Fuerte Krip-Bhûrz,dungeon,DUNGEON,BOSQUE,No,1,0,,,,35,47,51,6,99 Rinkel,0,1,1,213,"16x Brasa Viva (642, nv 47); 14x Demonio (543, nv 45); 5x Demonio Abisal (572, nv 51)"
+749,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,4",0,0,0,1,151 Arghâl,1,1,1,234 360 242 161 383 151,
+750,Arena,arena,DUNGEON,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,34,
+751,Arena,arena,DUNGEON,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,,
+752,Mazmorra,dungeon,DUNGEON,BOSQUE,No,1,2100,,,,18,35,38,1,181 Orac,1,1,1,181,"6x Ogro Guerrero (574, nv 34); 4x Medusa (553, nv 35); 4x Gladiador (593, nv 35); 2x Dragon Rojo (527, nv 38); 1x Dragon Rojo (520, nv 35); 1x Ogro (541, nv 28)"
+753,Cueva orca,dungeon,DUNGEON,BOSQUE,No,1,0,,,,25,15,28,3,34 Nix,1,1,1,36,"13x Orco (523, nv 15); 6x Orco brujo (549, nv 28); 5x Lord Orco (555, nv 27); 1x Jefe Orco (524, nv 27)"
+754,Dungeon Fârzhé (Subsuelo),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,8,32,34,5,100 Rinkel,0,1,1,755,"3x Basilisco (573, nv 25); 3x Ogro Guerrero (574, nv 34); 2x Bruja (550, nv 32)"
+755,Dungeon Fârzhé (1er Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,18,30,36,4,100 Rinkel,0,1,1,754 756 650,"4x Mago protector (551, nv 28); 4x Yuan Ti (604, nv 30); 3x Aparición (586, nv 27); 3x Bruja (550, nv 32); 2x Medusa (553, nv 35); 2x Hombre Lagarto (606, nv 36)"
+756,Dungeon Fârzhé (Entre Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,9,40,45,4,100 Rinkel,0,1,1,760 755 757 650,"4x Hombre lobo (616, nv 40); 3x Bruja (550, nv 32); 2x Demonio (543, nv 45)"
+757,Dungeon Fârzhé (2do Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,7,40,45,4,100 Rinkel,0,1,1,756 650,"3x Hombre lobo (616, nv 40); 2x Demonio (543, nv 45); 1x Bruja (550, nv 32); 1x Medusa Matriarch (578, nv 44)"
+758,Dungeon Krôwh,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,19,27,34,6,63 Lindos,0,1,1,758 759 612,"6x Orco brujo (549, nv 28); 6x Lord Orco (555, nv 27); 4x Aparición (586, nv 27); 3x Ogro Guerrero (574, nv 34)"
+759,Dungeon Krôwh,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,11,28,35,7,63 Lindos,0,1,0,758 759,"4x Orco brujo (549, nv 28); 3x Aparición (586, nv 27); 2x Cíclope (584, nv 27); 1x Gladiador (593, nv 35); 1x Medusa (553, nv 35)"
+760,Dungeon Fârzhé (2do Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,1,71,71,5,100 Rinkel,0,1,1,756,"1x Dragón Legendario (511, nv 71)"
+761,Llanura Silenciosa,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,0",17,51,52,2,770 Avanzada Imperial,1,1,1,762 769,"6x Demonio Ryghar (596, nv 51); 5x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+762,Arroyo Interior,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,0",23,50,51,1,770 Avanzada Imperial,1,1,1,761 763 770,"7x Demonio Ryghar (596, nv 51); 6x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 5x Hechicero de Tierra (612, nv 50)"
+763,Pasaje Sinuoso,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,0",8,51,52,2,770 Avanzada Imperial,1,1,1,762 764 771,"3x Demonio Ryghar (596, nv 51); 2x Asolador de la Muerte (619, nv 52); 1x Hechicero de Agua (610, nv 50); 1x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
+764,Cumbre del vendaval,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,0",22,53,54,3,770 Avanzada Imperial,1,1,1,763 765 772,"8x Asolador de la Muerte (619, nv 52); 7x Dark XoGo (559, nv 53); 7x Profeta Arcano (613, nv 54)"
+765,Manantial Lúgubre,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,0",12,55,56,4,770 Avanzada Imperial,1,1,1,764 766 773,"4x Profeta Arcano (613, nv 54); 4x Dark MaRcHaO (558, nv 55); 4x Guardian (615, nv 56)"
+766,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,0",15,56,57,5,770 Avanzada Imperial,1,1,1,765 767 774,"5x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56); 5x Dark Greco (591, nv 57)"
+767,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,0",22,57,58,6,770 Avanzada Imperial,1,1,1,766 768 775,"8x Guardian (615, nv 56); 7x Dark Greco (591, nv 57); 7x Vampiro Trasformado (620, nv 58)"
+768,Cementerio Abandonado,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,0",14,56,57,5,770 Avanzada Imperial,1,1,1,767 825 776,"5x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56); 4x Dark Greco (591, nv 57)"
+769,Arroyo Interior,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,1",12,50,51,1,770 Avanzada Imperial,1,1,1,761 770 777,"4x Demonio Ryghar (596, nv 51); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+770,Avanzada Imperial,ciudad,CIUDAD,INFRAMUNDO,,1,0,Real,Avanzada Imperial,"I1,1",0,0,0,0,770 Avanzada Imperial,1,1,1,762 769 771 839 746 778,
+771,Lagunas Solitarias,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,1",14,50,51,1,770 Avanzada Imperial,1,1,1,763 770 772 779,"4x Hechicero de Agua (610, nv 50); 4x Demonio Ryghar (596, nv 51); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50)"
+772,Montes del Silencio,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,1",20,51,52,2,770 Avanzada Imperial,1,1,1,764 771 773 780,"7x Demonio Ryghar (596, nv 51); 6x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+773,Montes del Silencio,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,1",18,53,54,3,770 Avanzada Imperial,1,1,1,765 772 774 781,"6x Asolador de la Muerte (619, nv 52); 6x Dark XoGo (559, nv 53); 6x Profeta Arcano (613, nv 54)"
+774,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,1",19,55,56,4,770 Avanzada Imperial,1,1,1,766 773 775 782,"7x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 6x Guardian (615, nv 56)"
+775,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,1",13,56,57,5,770 Avanzada Imperial,1,1,1,767 774 776 783,"5x Dark MaRcHaO (558, nv 55); 4x Guardian (615, nv 56); 4x Dark Greco (591, nv 57)"
+776,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,1",18,55,56,4,770 Avanzada Imperial,1,1,1,768 775 784,"6x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 6x Guardian (615, nv 56)"
+777,Laguna Oculta,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,2",23,51,52,2,770 Avanzada Imperial,1,1,1,769 778 785,"8x Demonio Ryghar (596, nv 51); 7x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+778,Valle del Sur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,2",21,50,51,1,770 Avanzada Imperial,1,1,1,770 777 779 786,"7x Demonio Ryghar (596, nv 51); 5x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 4x Hechicero de Tierra (612, nv 50)"
+779,Valle del Sur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,2",26,51,52,2,770 Avanzada Imperial,1,1,1,771 778 780 787,"9x Demonio Ryghar (596, nv 51); 8x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50)"
+780,Cuenca Sigilosa,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,2",22,53,54,3,770 Avanzada Imperial,1,1,1,772 779 781 788,"8x Asolador de la Muerte (619, nv 52); 7x Dark XoGo (559, nv 53); 7x Profeta Arcano (613, nv 54)"
+781,Estanque Secreto,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,2",16,55,56,4,770 Avanzada Imperial,1,1,1,773 780 782 789,"6x Profeta Arcano (613, nv 54); 5x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56)"
+782,Montes del Silencio,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,2",20,56,57,5,770 Avanzada Imperial,1,1,1,774 781 783 790,"7x Dark MaRcHaO (558, nv 55); 7x Guardian (615, nv 56); 6x Dark Greco (591, nv 57)"
+783,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,2",22,55,56,4,770 Avanzada Imperial,1,1,1,775 782 784 791,"8x Profeta Arcano (613, nv 54); 7x Dark MaRcHaO (558, nv 55); 7x Guardian (615, nv 56)"
+784,Ciénaga de Eishnër,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,2",13,53,54,3,770 Avanzada Imperial,1,1,1,776 783 792,"5x Asolador de la Muerte (619, nv 52); 4x Dark XoGo (559, nv 53); 4x Profeta Arcano (613, nv 54)"
+785,Orillas del Río Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,3",22,50,51,1,793 Ruinas Caóticas,1,1,1,777 786 793,"7x Demonio Ryghar (596, nv 51); 5x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 5x Hechicero de Tierra (612, nv 50)"
+786,Puente Frisgur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,3",13,51,52,2,770 Avanzada Imperial,1,1,1,778 785 787 794,"4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
+787,Orillas del Río Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,3",30,53,54,3,770 Avanzada Imperial,1,1,1,779 786 788 795,"10x Asolador de la Muerte (619, nv 52); 10x Dark XoGo (559, nv 53); 10x Profeta Arcano (613, nv 54)"
+788,Sendas Ígneas,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,3",3,55,56,4,770 Avanzada Imperial,1,1,1,780 787 789 796,"1x Profeta Arcano (613, nv 54); 1x Dark MaRcHaO (558, nv 55); 1x Guardian (615, nv 56)"
+789,Templo Kalath,dungeon,CAMPO,INFRAMUNDO,,1,0,,,"I4,3",4,55,56,4,100 Rinkel,1,1,1,781 788 790 830 797,"2x Profeta Arcano (613, nv 54); 1x Dark MaRcHaO (558, nv 55); 1x Guardian (615, nv 56)"
+790,Sendas Ígneas,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,3",3,55,56,4,770 Avanzada Imperial,1,1,1,782 789 791 798,"1x Profeta Arcano (613, nv 54); 1x Dark MaRcHaO (558, nv 55); 1x Guardian (615, nv 56)"
+791,Puente Rismont,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,3",17,53,54,3,770 Avanzada Imperial,1,1,1,783 790 792 799,"6x Asolador de la Muerte (619, nv 52); 6x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54)"
+792,Desembocadura Tétrica,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,3",13,51,52,2,770 Avanzada Imperial,1,1,1,784 791 800,"4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
+793,Ruinas Caóticas,ciudad,CIUDAD,INFRAMUNDO,,1,0,Caos,Ruinas Caóticas,"I0,4",0,0,0,0,793 Ruinas Caóticas,1,1,1,785 794 838 801 746,
+794,Puente Frisgur,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,4",11,50,51,1,793 Ruinas Caóticas,1,1,1,786 793 795 802,"3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Demonio Ryghar (596, nv 51); 2x Hechicero de Tierra (612, nv 50)"
+795,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,4",15,51,52,2,793 Ruinas Caóticas,1,1,1,787 794 796 803,"5x Demonio Ryghar (596, nv 51); 5x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
+796,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,4",17,53,54,3,793 Ruinas Caóticas,1,1,1,788 795 797 804,"6x Asolador de la Muerte (619, nv 52); 6x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54)"
+797,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,4",18,55,56,4,793 Ruinas Caóticas,1,1,1,789 796 798 805,"6x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 6x Guardian (615, nv 56)"
+798,Rio Daglor,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I5,4",16,53,54,3,815 Avanzada Republicana,1,1,1,790 797 799 806,"6x Asolador de la Muerte (619, nv 52); 5x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54)"
+799,Puente Rismont,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I6,4",22,51,52,2,815 Avanzada Republicana,1,1,1,791 798 800 807,"7x Demonio Ryghar (596, nv 51); 7x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+800,Desembocadura Tétrica,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I7,4",13,53,54,3,770 Avanzada Imperial,1,1,1,792 799 808,"5x Asolador de la Muerte (619, nv 52); 4x Dark XoGo (559, nv 53); 4x Profeta Arcano (613, nv 54)"
+801,Bosque de la desolación,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I0,5",22,50,51,1,793 Ruinas Caóticas,1,1,1,793 802 809,"7x Demonio Ryghar (596, nv 51); 5x Hechicero de Agua (610, nv 50); 5x Hechicero de Viento (611, nv 50); 5x Hechicero de Tierra (612, nv 50)"
+802,Riveras meridionales,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I1,5",12,51,52,2,793 Ruinas Caóticas,1,1,1,794 801 803 810,"4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 1x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
+803,Riveras meridionales,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I2,5",14,53,54,3,793 Ruinas Caóticas,1,1,1,795 802 804 811,"5x Asolador de la Muerte (619, nv 52); 5x Dark XoGo (559, nv 53); 4x Profeta Arcano (613, nv 54)"
+804,Bosque mortecino,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I3,5",18,55,56,4,793 Ruinas Caóticas,1,1,1,796 803 805 812,"6x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 6x Guardian (615, nv 56)"
+805,Bosque mortecino,inframundo,CAMPO,INFRAMUNDO,,1,0,,,"I4,5",16,53,54,3,815 Avanzada Republicana,1,1,1,797 804 806 813,"6x Asolador de la Muerte (619, nv 52); 5x Dark XoGo (559, nv 53); 5x Profeta Arcano (613, nv 54)"
+806,Cordillera del Norte,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I5,5",16,51,52,2,815 Avanzada Republicana,1,1,1,798 805 807 814,"5x Demonio Ryghar (596, nv 51); 5x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+807,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I6,5",11,50,51,1,815 Avanzada Republicana,1,1,1,799 806 808 815,"3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Demonio Ryghar (596, nv 51); 2x Hechicero de Tierra (612, nv 50)"
+808,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I7,5",23,51,52,2,815 Avanzada Republicana,1,1,1,800 807 816,"8x Demonio Ryghar (596, nv 51); 7x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+809,Bosque de la desolación,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I0,6",35,51,52,2,793 Ruinas Caóticas,1,1,1,801 810 817,"12x Demonio Ryghar (596, nv 51); 11x Asolador de la Muerte (619, nv 52); 4x Hechicero de Agua (610, nv 50); 4x Hechicero de Viento (611, nv 50); 4x Hechicero de Tierra (612, nv 50)"
+810,Jardín Místico,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I1,6",11,53,54,3,793 Ruinas Caóticas,1,1,1,802 809 811 829 818,"4x Asolador de la Muerte (619, nv 52); 4x Dark XoGo (559, nv 53); 3x Profeta Arcano (613, nv 54)"
+811,Albariza sórdida,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I2,6",15,55,56,4,793 Ruinas Caóticas,1,1,1,803 810 812 819,"5x Profeta Arcano (613, nv 54); 5x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56)"
+812,Lago lóbrego,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I3,6",24,53,54,3,815 Avanzada Republicana,1,1,1,804 811 813 820,"8x Asolador de la Muerte (619, nv 52); 8x Dark XoGo (559, nv 53); 8x Profeta Arcano (613, nv 54)"
+813,Lago lóbrego,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I4,6",20,51,52,2,815 Avanzada Republicana,1,1,1,805 812 814 821,"7x Demonio Ryghar (596, nv 51); 6x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 2x Hechicero de Tierra (612, nv 50)"
+814,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I5,6",14,50,51,1,815 Avanzada Republicana,1,1,1,806 813 815 822,"4x Hechicero de Agua (610, nv 50); 4x Demonio Ryghar (596, nv 51); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50)"
+815,Avanzada republicana,ciudad,CIUDAD,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I6,6",0,0,0,0,815 Avanzada Republicana,1,1,1,807 814 816 839 746 823,
+816,Monte del Este,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I7,6",14,50,51,1,815 Avanzada Republicana,1,1,1,808 815 824,"4x Hechicero de Agua (610, nv 50); 4x Demonio Ryghar (596, nv 51); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50)"
+817,Bosque de la desolación,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I0,7",26,53,54,3,793 Ruinas Caóticas,1,1,1,809 818,"9x Asolador de la Muerte (619, nv 52); 9x Dark XoGo (559, nv 53); 8x Profeta Arcano (613, nv 54)"
+818,Castillo Maldito,dungeon,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I1,7",6,57,58,4,793 Ruinas Caóticas,1,1,1,810 817 819 827,"2x Guardian (615, nv 56); 2x Dark Greco (591, nv 57); 2x Vampiro Trasformado (620, nv 58)"
+819,Albuferas Tétricas,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I2,7",13,56,57,5,770 Avanzada Imperial,1,1,1,811 818 820,"5x Dark MaRcHaO (558, nv 55); 4x Guardian (615, nv 56); 4x Dark Greco (591, nv 57)"
+820,Lago lóbrego,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I3,7",17,55,56,4,770 Avanzada Imperial,1,1,1,812 819 821,"6x Profeta Arcano (613, nv 54); 6x Dark MaRcHaO (558, nv 55); 5x Guardian (615, nv 56)"
+821,Lago lóbrego,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I4,7",30,53,54,3,770 Avanzada Imperial,1,1,1,813 820 822,"10x Asolador de la Muerte (619, nv 52); 10x Dark XoGo (559, nv 53); 10x Profeta Arcano (613, nv 54)"
+822,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I5,7",13,51,52,2,770 Avanzada Imperial,1,1,1,814 821 823,"4x Demonio Ryghar (596, nv 51); 4x Asolador de la Muerte (619, nv 52); 2x Hechicero de Agua (610, nv 50); 2x Hechicero de Viento (611, nv 50); 1x Hechicero de Tierra (612, nv 50)"
+823,Torrente Sombrío,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I6,7",30,50,51,1,815 Avanzada Republicana,1,1,1,815 822 824,"10x Demonio Ryghar (596, nv 51); 7x Hechicero de Agua (610, nv 50); 7x Hechicero de Viento (611, nv 50); 6x Hechicero de Tierra (612, nv 50)"
+824,Alberca olvidada,inframundo,CAMPO,INFRAMUNDO,,1,0,Milicia,Avanzada Republicana,"I7,7",26,51,52,2,815 Avanzada Republicana,1,1,1,816 823,"9x Demonio Ryghar (596, nv 51); 8x Asolador de la Muerte (619, nv 52); 3x Hechicero de Agua (610, nv 50); 3x Hechicero de Viento (611, nv 50); 3x Hechicero de Tierra (612, nv 50)"
+825,Panteón Superior,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,23,58,59,6,770 Avanzada Imperial,1,1,1,825 826 768,"8x Dark Greco (591, nv 57); 8x Vampiro Trasformado (620, nv 58); 7x Golem protector del Aire (601, nv 59)"
+826,Panteón Inferior,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,6,59,69,7,770 Avanzada Imperial,1,1,1,825,"2x Vampiro Trasformado (620, nv 58); 2x Golem protector del Aire (601, nv 59); 1x Rey Dragón (597, nv 69); 1x Golem protector del Fuego (600, nv 60)"
+827,Antesala,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,17,58,59,5,793 Ruinas Caóticas,1,1,1,829 828 818,"6x Dark Greco (591, nv 57); 6x Vampiro Trasformado (620, nv 58); 5x Golem protector del Aire (601, nv 59)"
+828,Salón Principal,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,9,60,62,6,793 Ruinas Caóticas,1,1,1,827,"3x Golem protector del Aire (601, nv 59); 3x Golem protector del Fuego (600, nv 60); 2x Castigador (617, nv 60); 1x Draco (547, nv 62)"
+829,Mazmorras,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,22,59,60,4,793 Ruinas Caóticas,1,1,1,827 810,"8x Golem protector del Aire (601, nv 59); 7x Vampiro Trasformado (620, nv 58); 4x Castigador (617, nv 60); 3x Golem protector del Fuego (600, nv 60)"
+830,Atrio Arcano,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,8,56,57,5,100 Rinkel,1,1,1,831 789,"3x Dark MaRcHaO (558, nv 55); 3x Guardian (615, nv 56); 2x Dark Greco (591, nv 57)"
+831,Senda Ilusioria,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,13,57,58,6,100 Rinkel,1,1,1,831 830 832,"5x Guardian (615, nv 56); 4x Vampiro Trasformado (620, nv 58); 3x Dark Greco (591, nv 57); 1x Asolador de la Muerte (618, nv 57)"
+832,Salón Elemental,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,14,58,59,7,100 Rinkel,1,1,1,831 832 833,"5x Dark Greco (591, nv 57); 5x Vampiro Trasformado (620, nv 58); 4x Golem protector del Aire (601, nv 59)"
+833,Santuario de Éter,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,2,62,62,8,100 Rinkel,1,1,0,832,"1x Castigador (617, nv 60); 1x Gran Hechicero Garveloth (614, nv 62)"
+834,Oceano abierto,mar,CAMPO,INFRAMUNDO,No,1,0,,,,0,0,0,-1,,0,0,1,665 835,
+835,Oceano abierto,mar,CAMPO,INFRAMUNDO,No,1,0,,,,0,0,0,-1,,0,0,1,834 836,
+836,Oceano abierto,mar,CAMPO,INFRAMUNDO,No,1,0,,,,0,0,0,-1,,0,0,1,835 837,
+837,Oceano abierto,mar,CAMPO,INFRAMUNDO,No,1,0,,,,0,0,0,-1,,0,0,1,836 666,
+838,Fortaleza Kerthon,ciudad,DUNGEON,INFRAMUNDO,No,1,0,Caos,Fortaleza Kerthon,,0,0,0,0,838 Fortaleza Kerthon,1,1,1,239 793,
+839,Ruinas del Destino,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,0,0,0,1,770 Avanzada Imperial,1,1,1,792 770 457 793 815 822 59 185 20,
+840,Arena,arena,DUNGEON,BOSQUE,,1,0,,,,0,0,0,-1,,0,0,1,,
+841,Arena,arena,DUNGEON,BOSQUE,,1,0,,,,0,0,0,-1,,0,0,1,,
+842,Arena,arena,DUNGEON,BOSQUE,,1,0,,,,0,0,0,-1,,0,0,0,,
+843,Arena,arena,DUNGEON,BOSQUE,,1,0,,,,0,0,0,-1,,0,0,0,,
+844,Banderbill (2do piso),ciudad,CIUDAD,BOSQUE,,1,0,Real,Banderbill,,0,0,0,0,844 Banderbill,1,1,0,364,
+845,Arena,arena,CIUDAD,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,247 49 1 151 34,
+846,Barrios Bajos,ciudad,CIUDAD,BOSQUE,No,1,0,,,,4,3,3,0,846 Barrios Bajos,0,0,0,59 65 158 57,"4x Serpiente (504, nv 3)"
+847,Isla Escondida,campo,CIUDAD,BOSQUE,,1,0,,,,0,0,0,-1,,0,0,1,,
+848,Captura Bleytta,arena,CIUDAD,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,,
+849,MAZMORRAS DE FÓLTHERG,dungeon,DUNGEON,BOSQUE,SI,1,0,,,,48,12,27,4,34 Nix,1,1,1,28,"14x Esqueleto Guerrero (508, nv 12); 13x Zombie (502, nv 14); 8x Esqueleto (503, nv 5); 5x Señor de las sombras (534, nv 18); 4x Lord Zombie (507, nv 18); 3x Cuervo (533, nv 5); 1x Aparición (586, nv 27)"
+850,Bosque Nÿmphaer,dungeon,DUNGEON,BOSQUE,SI,1,0,,,,54,20,27,3,185 Suramei,1,1,1,281,"13x Jabalí Salvaje (557, nv 20); 11x Araña Gigante (510, nv 23); 8x Duende (540, nv 13); 6x Bandido (530, nv 17); 5x Ent (592, nv 20); 4x Aparición (586, nv 27); 3x Asesino (531, nv 22); 2x Basilisco (573, nv 25); 2x Cíclope (584, nv 27)"
+851,Zona de Inicio,campo,CAMPO,DESIERTO,,1,0,,,,0,0,0,-1,,0,0,1,1,
+852,Arena,arena,DUNGEON,BOSQUE,,1,0,,,,0,0,0,-1,,0,0,0,,
+853,Cripta de los Olvidados,dungeon,DUNGEON,BOSQUE,No,1,0,,,,29,37,39,5,1 Ullathorpe,1,1,1,72 854,"11x Esqueleto Guardián (627, nv 36); 9x Zombi Putrefacto (628, nv 37); 6x Fuego Fatuo (629, nv 38); 3x Momia (576, nv 39)"
+854,Cripta de los Olvidados (Osario),dungeon,DUNGEON,BOSQUE,No,1,0,,,,27,43,45,6,1 Ullathorpe,1,1,1,853 855,"10x Fantasma (630, nv 42); 9x Espectro Encadenado (631, nv 43); 5x Vampiresa (632, nv 45); 3x Momia (576, nv 39)"
+855,Cripta de los Olvidados (Trono),dungeon,DUNGEON,BOSQUE,No,1,0,,,,23,45,61,7,1 Ullathorpe,1,1,1,854,"9x Vampiresa (632, nv 45); 6x Espectro Encadenado (631, nv 43); 4x Fantasma (630, nv 42); 3x Golem de bronce (577, nv 48); 1x Conde Varkhul (633, nv 61)"
+856,Cavernas del Coloso,dungeon,DUNGEON,BOSQUE,No,1,0,,,,29,38,39,4,185 Suramei,1,1,1,280 857,"10x Bestia de las Cavernas (634, nv 36); 8x Viuda Negra (635, nv 38); 7x Guardia Lagarto (636, nv 39); 4x Hombre Lagarto (606, nv 36)"
+857,Cavernas del Coloso (Nidos),dungeon,DUNGEON,BOSQUE,No,1,0,,,,26,43,44,5,185 Suramei,1,1,1,856 858,"9x Gusano Gigante (638, nv 43); 9x Ogro Cavernario (637, nv 41); 4x Medusa Matriarch (578, nv 44); 4x Guardia Lagarto (636, nv 39)"
+858,Cavernas del Coloso (Abismo),dungeon,DUNGEON,BOSQUE,No,1,0,,,,24,48,62,6,185 Suramei,1,1,1,857,"9x Desgarrador (639, nv 47); 7x Gigante Rompehuesos (640, nv 48); 4x Golem de bronce (577, nv 48); 3x Gusano Gigante (638, nv 43); 1x Coloso de Zafiro (641, nv 62)"

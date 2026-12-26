@@ -1,0 +1,46 @@
+[workspace]
+resolver = "2"
+members = ["crates/*"]
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "AGPL-1.0-or-later"
+rust-version = "1.80"
+
+[workspace.dependencies]
+vb6compat = { path = "crates/vb6compat" }
+ao-data = { path = "crates/ao-data" }
+ao-protocol = { path = "crates/ao-protocol" }
+ao-game = { path = "crates/ao-game" }
+ao-recursos = { path = "crates/ao-recursos" }
+encoding_rs = "0.8"
+byteorder = "1"
+thiserror = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter", "fmt"] }
+tracing-appender = "0.2"
+serde = { version = "1", features = ["derive"] }
+toml = "0.8"
+tokio = { version = "1", features = ["full"] }
+anyhow = "1"
+chrono = "0.4"
+
+# Sin datos de depuración completos: `target/debug` pasa de ~17 GB a ~5 (quedan los números de línea).
+[profile.dev]
+debug = "line-tables-only"
+
+# Cada prueba del servidor carga los 851 mapas: con la lectura de datos y la lógica optimizadas la
+# suite completa tarda varias veces menos. Siguen las comprobaciones de desborde de depuración.
+[profile.dev.package.vb6compat]
+opt-level = 2
+[profile.dev.package.encoding_rs]
+opt-level = 3
+[profile.dev.package.ao-data]
+opt-level = 2
+[profile.dev.package.ao-game]
+opt-level = 1
+
+[profile.release]
+opt-level = 3
+debug = 1

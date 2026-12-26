@@ -1,0 +1,155 @@
+' Armas y herramientas que fabrica el herrero (pestaña "Armas")
+' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
+[INIT]
+NumArmas=50
+
+[Arma1] ' Daga
+Index=15
+
+[Arma2] ' Hacha de Leñador
+Index=127
+
+[Arma3] ' Piquete de Minero
+Index=187
+
+[Arma4] ' Serrucho
+Index=198
+
+[Arma5] ' Martillo de Herrero
+Index=389
+
+[Arma6] ' Tijeras
+Index=885
+
+[Arma7] ' Olla
+Index=887
+
+[Arma8] ' Espada Matadragones
+Index=402
+
+[Arma9] ' Daga +4
+Index=367
+
+[Arma10] ' Báculo del Deseo (DM +10)
+Index=710
+
+[Arma11] ' Daga +5
+Index=746
+
+[Arma12] ' Báculo de Hechicero (DM +10)
+Index=1181
+
+[Arma13] ' Espada Corta +1
+Index=743
+
+[Arma14] ' Hacha de Plata
+Index=1243
+
+[Arma15] ' Daga de Plata
+Index=559
+
+[Arma16] ' Hacha de Plata Ligera
+Index=1245
+
+[Arma17] ' Martillo de Guerra +1
+Index=1148
+
+[Arma18] ' Espada de Lazurt
+Index=744
+
+[Arma19] ' Sica de Fuego
+Index=904
+
+[Arma20] ' Sica de Lazurt
+Index=906
+
+[Arma21] ' Hacha Saramiana
+Index=1244
+
+[Arma22] ' Daga Ígnea
+Index=1261
+
+[Arma23] ' Espada de Lazurt +1
+Index=747
+
+[Arma24] ' Espada Saramiana
+Index=1257
+
+[Arma25] ' Harbinger Kin
+Index=668
+
+[Arma26] ' Daga Infernal
+Index=740
+
+[Arma27] ' Báculo de Larzüll
+Index=1252
+
+[Arma28] ' Nudillos de Oro
+Index=1333
+
+' D-433: Sacro intermedio de la progresión lenta (PLAN-PROGRESION-LENTA).
+[Arma29] ' Daga Ígnea +1
+Index=1689
+
+[Arma30] ' Daga de Mithril
+Index=1690
+
+[Arma31] ' Maza Sagrada
+Index=1691
+
+[Arma32] ' Martillo del Juicio
+Index=1692
+
+[Arma33] ' Báculo de Runas Mayores (DM +11)
+Index=1693
+
+[Arma34] ' Báculo del Archimago (DM +12)
+Index=1694
+
+[Arma35] ' Espada Glacial
+Index=1766
+
+[Arma36] ' Báculo Glacial (DM +11)
+Index=1774
+
+[Arma37] ' Espada Silvestre
+Index=1785
+
+[Arma38] ' Báculo Silvestre (DM +6)
+Index=1786
+
+[Arma39] ' Báculo Volcánico (DM +10)
+Index=1797
+
+[Arma40] ' Espada Celestial
+Index=1808
+
+[Arma41] ' Báculo Celestial (DM +11)
+Index=1809
+
+[Arma42] ' Daga Celestial
+Index=1811
+
+[Arma43] ' Espada Abisal
+Index=1818
+
+[Arma44] ' Báculo Abisal (DM +12)
+Index=1819
+
+[Arma45] ' Daga Abisal
+Index=1821
+
+[Arma46] ' Espada Astral
+Index=1988
+
+[Arma47] ' Báculo Astral (DM +13)
+Index=1989
+
+[Arma48] ' Daga Astral
+Index=1991
+
+[Arma49] ' Nudillos de Mithril
+Index=1995
+
+[Arma50] ' Nudillos Astrales
+Index=1996

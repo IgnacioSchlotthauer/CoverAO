@@ -1,0 +1,11 @@
+[package]
+name = "vb6compat"
+description = "Semántica de Visual Basic 6 necesaria para portar fielmente el servidor de CoverAO"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+encoding_rs.workspace = true
+thiserror.workspace = true

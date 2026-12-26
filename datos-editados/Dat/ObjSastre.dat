@@ -1,0 +1,179 @@
+' Ropa que cose el sastre (skill Sastrería, con el Costurero equipado y pieles)
+' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
+[INIT]
+NumObjs=58
+
+[Obj1] ' Vestimentas de Hombre
+Index=31
+
+[Obj2] ' Vestimentas de Hombre
+Index=32
+
+[Obj3] ' Vestimentas de Hombre
+Index=35
+
+[Obj4] ' Vestimentas de Bajo
+Index=240
+
+[Obj5] ' Vestimentas de Bajo
+Index=486
+
+[Obj6] ' Vestimentas Tribales
+Index=1097
+
+[Obj7] ' Vestimentas Tribales
+Index=1098
+
+[Obj8] ' Vestimentas Tribales
+Index=1099
+
+[Obj9] ' Vestimentas de Mujer
+Index=1272
+
+[Obj10] ' Vestimentas de Mujer
+Index=1273
+
+[Obj11] ' Vestimentas de Mujer
+Index=1274
+
+[Obj12] ' Vestimentas de Baja
+Index=527
+
+[Obj13] ' Túnica del Velo Arcano (RM +5)
+Index=1091
+
+[Obj14] ' Gorro Ancestral
+Index=1202
+
+[Obj15] ' Gorro Ígneo
+Index=1203
+
+[Obj16] ' Pantalones Arabicos
+Index=182
+
+[Obj17] ' Pantalones Arabicos Rojos
+Index=302
+
+[Obj18] ' Túnica Dorada
+Index=519
+
+[Obj19] ' Túnica Dorada (Bajos)
+Index=518
+
+[Obj20] ' Túnica de Absorción Mágica (RM +15)
+Index=1090
+
+[Obj21] ' Túnica de Absorción Mágica (RM +15) (Bajos)
+Index=1092
+
+[Obj22] ' Gorro Arcano
+Index=1206
+
+' D-433: Sacro intermedio de la progresión lenta (PLAN-PROGRESION-LENTA).
+[Obj23] ' Túnica de Hechicero
+Index=1703
+
+[Obj24] ' Túnica de Hechicero (Bajos)
+Index=1704
+
+[Obj25] ' Túnica del Archimago
+Index=1705
+
+[Obj26] ' Túnica del Archimago (Bajos)
+Index=1706
+
+[Obj27] ' Manto del Bosque
+Index=1707
+
+[Obj28] ' Manto del Bosque (Bajos)
+Index=1708
+
+[Obj29] ' Manto del Bosque Ancestral
+Index=1709
+
+[Obj30] ' Manto del Bosque Ancestral (Bajos)
+Index=1710
+
+[Obj31] ' Gorro Rúnico
+Index=1714
+
+[Obj32] ' Armadura de Escamas Glaciales
+Index=1764
+
+[Obj33] ' Armadura de Escamas Glaciales (Bajos)
+Index=1765
+
+[Obj34] ' Túnica Glacial
+Index=1769
+
+[Obj35] ' Túnica Glacial (Bajos)
+Index=1770
+
+[Obj36] ' Gorro Glacial
+Index=1772
+
+[Obj37] ' Túnica Silvestre
+Index=1778
+
+[Obj38] ' Túnica Silvestre (Bajos)
+Index=1779
+
+[Obj39] ' Armadura de Cuero Silvestre
+Index=1780
+
+[Obj40] ' Armadura de Cuero Silvestre (Bajos)
+Index=1781
+
+[Obj41] ' Gorro Silvestre
+Index=1783
+
+[Obj42] ' Túnica Volcánica
+Index=1790
+
+[Obj43] ' Túnica Volcánica (Bajos)
+Index=1791
+
+[Obj44] ' Armadura de Cuero Volcánico
+Index=1792
+
+[Obj45] ' Armadura de Cuero Volcánico (Bajos)
+Index=1793
+
+[Obj46] ' Gorro Volcánico
+Index=1795
+
+[Obj47] ' Túnica del Velo Arcano (RM +5) (Bajos)
+Index=1907
+
+[Obj48] ' Túnica Celestial Sagrada
+Index=1801
+
+[Obj49] ' Túnica Celestial Sagrada (Bajos)
+Index=1802
+
+[Obj50] ' Armadura de Cuero Celestial
+Index=1803
+
+[Obj51] ' Armadura de Cuero Celestial (Bajos)
+Index=1804
+
+[Obj52] ' Gorro Celestial
+Index=1806
+
+[Obj53] ' Armadura de Escamas Abisales
+Index=1814
+
+[Obj54] ' Armadura de Escamas Abisales (Bajos)
+Index=1815
+
+[Obj55] ' Gorro Abisal
+Index=1817
+
+[Obj56] ' Cota Astral (RM +10)
+Index=1980
+
+[Obj57] ' Cota Astral (RM +10) (Bajos)
+Index=1981
+
+[Obj58] ' Gorro Astral
+Index=1984
