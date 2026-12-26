@@ -34,6 +34,7 @@ mod guia_clase;
 mod hud;
 mod info_objetos;
 mod juego;
+mod mapa_dungeons;
 mod mapa_mundo;
 mod mensajes;
 mod mundo;

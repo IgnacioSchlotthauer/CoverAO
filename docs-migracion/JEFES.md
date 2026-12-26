@@ -8,6 +8,8 @@ reglas del servidor: personajes de nivel 50 con el mejor equipo de tienda y poci
 | Jefe | Dónde | Vida | Golpe | Grupo mínimo | Cuánto tarda | Experiencia | Oro |
 |---|---|---|---|---|---|---|---|
 | Gran Dragón Verde (570) | mapa 48 | 50.000 | 300–370 | 5 de nivel 40, o 3 de nivel 50 | 2 a 3 min | 400.000 | 80.000 |
+| Conde Varkhul (633) | mapa 855 | 130.000 | 285–345 | 3 de nivel 45: guerrero, clérigo y mago | 5 a 7 min | 700.000 | 165.000 |
+| Coloso de Zafiro (641) | mapa 858 | 140.000 | 290–360 | 3 de nivel 48: guerrero, clérigo y mago | 6 min | 800.000 | 190.000 |
 | Gran Hechicero Garveloth (614) | mapa 833 | 150.000 | 280–340 | 3: guerrero, clérigo y mago | 6 min | 873.000 | 205.200 |
 | Draco (547) | mapa 828 | 120.000 | 320–390 | 3: guerrero, clérigo y mago | 6 min | 1.364.000 | 226.300 |
 | Señor de la Oscuridad (626) | mapa 746 | 160.000 | 300–380 | 3: guerrero, clérigo y mago | 6 min y medio | 900.000 | 210.000 |

@@ -119,6 +119,21 @@ pub const RESPALDO: &[(u16, u8)] = &[
     (492, 108), // Soltarse (D-523)
     (493, 105), // Traba (D-523)
     (494, 2),   // Boleadoras (D-523)
+    (495, 46),   // Conde Varkhul (ataque, D-526)
+    (496, 142),  // Conde Varkhul (muerte, D-526)
+    (497, 46),   // Coloso de Zafiro (ataque, D-526)
+    (498, 142),  // Coloso de Zafiro (muerte, D-526)
+    (499, 142),  // Esqueleto Guardián (muerte, D-526)
+    (500, 142),  // Fantasma (muerte, D-526)
+    (501, 142),  // Espectro Encadenado (muerte, D-526)
+    (502, 142),  // Vampiresa (muerte, D-526)
+    (503, 9),    // Bestia de las Cavernas (herida, D-526)
+    (504, 142),  // Guardia Lagarto (muerte, D-526)
+    (505, 142),  // Gusano Gigante (muerte, D-526)
+    (506, 46),   // Desgarrador (ataque, D-526)
+    (507, 142),  // Gigante Rompehuesos (muerte, D-526)
+    (508, 142),  // Brasa Viva (muerte, D-526)
+    (509, 142),  // Fuego Fatuo (muerte, D-526)
 ];
 
 /// Boleadoras en el aire (D-523).

@@ -140,6 +140,9 @@ pub struct Npc {
     /// `Body` y `Head`: para dibujar la criatura en el cliente (cuerpo y cabeza mirando al sur).
     pub cuerpo: i32,
     pub cabeza: i32,
+    /// Con `ReapareceMin`: se pelea en grupo (D-524).
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub jefe: bool,
     pub drops: Vec<Drop>,
 }
 
@@ -168,6 +171,35 @@ pub struct Mapa {
     /// resto de los mapas de ciudad. Sin facción, `false`.
     pub ciudad_segura: bool,
     pub npcs: Vec<NpcEnMapa>,
+    /// Puertas que traen a este mapa desde otros: `(mapa, x, y)`, una por puerta. No cuentan los
+    /// pasos por el borde entre mapas vecinos.
+    #[serde(skip_serializing_if = "Vec::is_empty")]
+    pub entradas: Vec<(i32, i32, i32)>,
+}
+
+/// Puertas de un mapa: junta las casillas de salida pegadas que llevan al mismo lugar y devuelve
+/// `(destino, x, y)` del medio de cada una, sin los pasos por el borde.
+fn puertas(salidas: &[(i32, i32, i32)]) -> Vec<(i32, i32, i32)> {
+    let mut grupos: Vec<Vec<(i32, i32, i32)>> = Vec::new();
+    for &(d, x, y) in salidas {
+        if !(12..=89).contains(&x) || !(10..=91).contains(&y) {
+            continue;
+        }
+        let toca = |g: &Vec<(i32, i32, i32)>| g.iter().any(|&(e, a, b)| e == d && (a - x).abs().max((b - y).abs()) <= 2);
+        let (mut juntos, otros): (Vec<_>, Vec<_>) = grupos.into_iter().partition(toca);
+        juntos.push(vec![(d, x, y)]);
+        grupos = otros;
+        grupos.push(juntos.concat());
+    }
+    let mut r: Vec<_> = grupos
+        .iter()
+        .map(|g| {
+            let n = g.len() as i32;
+            (g[0].0, g.iter().map(|c| c.1).sum::<i32>() / n, g.iter().map(|c| c.2).sum::<i32>() / n)
+        })
+        .collect();
+    r.sort();
+    r
 }
 
 /// Modificadores de una raza (`Balance.dat [MODRAZA]`).
@@ -499,6 +531,7 @@ fn leer_npc(leer: &IniReader, n: i32, objetos: &BTreeMap<i32, Objeto>, mult_exp:
         poder_evasion: val(&g("PoderEvasion")) as i32,
         cuerpo: val(&g("Body")) as i32,
         cabeza: val(&g("Head")) as i32,
+        jefe: val(&g("ReapareceMin")) > 0.0,
         drops,
     })
 }
@@ -555,6 +588,7 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
     let faccion_ciudades =
         ao_data::ciudades::load_ciudades_faccion_from(&origen.ruta("Dat/CiudadesFaccion.dat"));
     let mut mapas = BTreeMap::new();
+    let mut entradas: BTreeMap<i32, Vec<(i32, i32, i32)>> = BTreeMap::new();
     for m in 1..=num_maps {
         let rel = format!("Maps/Mapa{m}.csm");
         let paths = DataPaths::new(origen.base(&rel), origen.servidor.clone());
@@ -566,6 +600,16 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
         let mut cuenta: BTreeMap<i32, u32> = BTreeMap::new();
         for s in &lm.npc_spawns {
             *cuenta.entry(s.npc_number as i32).or_default() += 1;
+        }
+        let salidas: Vec<(i32, i32, i32)> = (1..=100)
+            .flat_map(|y| (1..=100).map(move |x| (x, y)))
+            .filter_map(|(x, y)| {
+                let d = lm.tiles.at(x, y).tile_exit.map as i32;
+                (d > 0 && d != m).then_some((d, x as i32, y as i32))
+            })
+            .collect();
+        for (d, x, y) in puertas(&salidas) {
+            entradas.entry(d).or_default().push((m, x, y));
         }
         let zona_segura = (1..=100)
             .any(|y| (1..=100).any(|x| lm.tiles.at(x, y).trigger == trigger::ZONASEGURA as i32));
@@ -601,8 +645,14 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
                     .into_iter()
                     .map(|(npc, cantidad)| NpcEnMapa { npc, cantidad })
                     .collect(),
+                entradas: Vec::new(),
             },
         );
+    }
+    for (n, e) in entradas {
+        if let Some(m) = mapas.get_mut(&n) {
+            m.entradas = e;
+        }
     }
     let nombre_mapa = |n: i32| mapas.get(&n).map(|m: &Mapa| m.nombre.clone());
     let nombre_hechizo = |n: i32| {
@@ -767,6 +817,9 @@ mod tests {
         assert_eq!((o(1611).dano_magico, o(1611).nivel), (5, 40));
         assert_eq!((o(1147).min_hit, o(1147).max_hit, o(1147).dano_magico), (17, 22, 20));
         assert!(d.objetos.values().any(|x| x.resistencia_magica > 0));
+        // D-524, D-526: los jefes se marcan, y la Cripta se entra por el Bosque Desconocido.
+        assert!(d.npcs[&597].jefe && d.npcs[&633].jefe && !d.npcs[&500].jefe);
+        assert_eq!(d.mapas[&853].entradas[0].0, 72);
         assert!(d.objetos.values().any(|x| !x.faccion.is_empty()));
     }
 
@@ -812,7 +865,11 @@ mod tests {
         assert_eq!(m1.nombre, "Ullathorpe");
         assert_eq!(m1.zona, "ciudad");
         assert!(m1.pk);
-        // Map.dat tiene NumMaps=851: el mapa 859 (Pk=1) no lo carga el servidor.
+        // P-134: por dónde se entra a cada lugar.
+        assert!(d.mapas[&40].entradas.iter().any(|e| e.0 == 1), "{:?}", d.mapas[&40].entradas);
+        // Los mapas vecinos se pasan por el borde: no son puertas.
+        assert!(d.mapas[&30].entradas.is_empty(), "{:?}", d.mapas[&30].entradas);
+        // Map.dat (el original) tiene NumMaps=851: el mapa 859 (Pk=1) no lo carga el servidor.
         assert!(!d.mapas.contains_key(&859));
         // Balance.dat [MODRAZA] (Servidor/Dat/Balance.dat:1-31).
         let m: Vec<(&str, [i32; 5])> = d

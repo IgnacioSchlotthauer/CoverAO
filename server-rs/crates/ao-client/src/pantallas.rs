@@ -292,7 +292,7 @@ impl CrearPj {
         Some("Nombre del familiar inválido: sólo letras (sin acentos ni ñ) y espacios, hasta 20, y distinto del personaje.")
     }
 
-    fn ajustar_cabeza(&mut self) {
+    pub fn ajustar_cabeza(&mut self) {
         let (a, b) = self.rango_cabezas();
         if self.cabeza < a || self.cabeza > b {
             self.cabeza = a;

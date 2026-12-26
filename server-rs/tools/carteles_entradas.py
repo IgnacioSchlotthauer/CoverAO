@@ -25,7 +25,7 @@ CARTELES = [
                    'en lo más hondo anidan arañas gigantes. Nivel recomendado: 14 a 25.'),
     ('Minas Thyr', 'Minas Thyr. Hierro y goblins, en partes iguales. Nivel recomendado: 6 a 10.'),
     ('Mazmorras de Fóltherg', 'Mazmorras de Fóltherg. Bajo este cementerio no todos los muertos descansan. '
-                              'Nivel recomendado: 8 a 20.'),
+                              'Nivel recomendado: 12 a 20.'),
     ('Cueva orca', 'Cueva orca. Los orcos guardan la entrada; su jefe espera al fondo. '
                    'Nivel recomendado: 15 a 28.'),
     ('Minas Dorck', 'Minas Dorck. Tres niveles de túneles tomados por lobos y goblins. '
@@ -65,6 +65,15 @@ CARTELES = [
     ('Newbie Dungeon', 'Portal al Newbie Dungeon. Entren sin temor, jóvenes: criaturas débiles para dar los '
                        'primeros pasos. Nivel recomendado: 1 a 8.'),
 ]
+# Los de los dungeons nuevos (D-526) van con su número: los que siguen a la lista de arriba están ocupados.
+NUEVOS = {
+    2027: ('Cripta de los Olvidados', 'Cripta de los Olvidados. Tres pisos bajo las tumbas: arriba caminan los huesos; abajo '
+                                      'espera sentado el Conde Varkhul. Nivel recomendado: 36 a 45; el Conde, en grupo.'),
+    2028: ('Cavernas del Coloso', 'Cavernas del Coloso. Cuando tiembla el suelo no es la tierra: es él, que camina. '
+                                  'Nivel recomendado: 37 a 50; el Coloso, en grupo.'),
+    2029: ('Fuerte Krip-Bhûrz', 'Fuerte Krip-Bhûrz. Lo levantaron las Hordas y lo perdieron los suyos: ahora lo habitan '
+                                'demonios. Nivel recomendado: 45 a 50.'),
+}
 NUM = {n: PRIMERO + i for i, (n, _) in enumerate(CARTELES)}
 NEWBIE = NUM['Newbie Dungeon']  # el original (225) es enorme y habla del imperio en todas las ciudades
 
@@ -74,7 +83,7 @@ NIVELES = {
     1135: 'Nivel recomendado: 25 a 30.',  # Gaugin
     1133: 'Nivel recomendado: 22 a 28.',  # Mina de Oro (Minas Thôrdore)
     1134: 'Nivel recomendado: 23 a 40; en lo más hondo, 60 o más.',  # Cristal
-    547: 'Nivel recomendado: 28 a 35; en lo más hondo, 55 o más.',  # Veriil
+    547: 'Nivel recomendado: 28 a 35; en lo más hondo, 40 o más.',  # Veriil
     860: 'Nivel recomendado: 45 o más, en grupo.',  # Zero
 }
 
@@ -92,7 +101,7 @@ ENTRADAS = [
     (457, 839, NUM['Ruinas del Destino']), (258, 239, NUM['Infierno']), (126, 355, NUM['Isla Olvidada']),
     (201, 209, 860),  # el cartel original de Dungeon Zero, que no estaba puesto en ningún mapa
     (1, 37, NEWBIE), (20, 37, NEWBIE), (34, 37, NEWBIE), (59, 37, NEWBIE), (62, 37, NEWBIE),
-    (185, 37, NEWBIE), (194, 37, NEWBIE),
+    (185, 37, NEWBIE), (194, 37, NEWBIE), (72, 853, 2027), (280, 856, 2028), (213, 748, 2029),
 ]
 # Casillas elegidas mirando el mapa dibujado (que no las tape un árbol): (mapa, destino, boca).
 ELEGIDAS = {
@@ -142,6 +151,9 @@ ELEGIDAS = {
     (62, 37, 0): (49, 73),
     (185, 37, 0): (56, 74),
     (194, 37, 0): (51, 55),
+    (72, 853, 0): (77, 30),
+    (280, 856, 0): (25, 62),
+    (213, 748, 0): (51, 57),
 }
 
 
@@ -237,8 +249,7 @@ def agregar_objetos():
     b = open(OBJ, 'rb').read()
     t = b.decode('utf-16')
     nl = '\r\n'
-    for i, (nombre, texto) in enumerate(CARTELES):
-        num = PRIMERO + i
+    for num, (nombre, texto) in [(PRIMERO + i, c) for i, c in enumerate(CARTELES)] + sorted(NUEVOS.items()):
         if f'[OBJ{num}]' in t:
             t = re.sub(rf'(\[OBJ{num}\](?:(?!\[OBJ).)*?\nTexto=)[^\r\n]*', lambda m: m.group(1) + texto, t,
                        count=1, flags=re.S)
@@ -248,9 +259,9 @@ def agregar_objetos():
             f'Texto={texto}', 'Agarrable=1']) + nl
     for num, nivel in NIVELES.items():
         t = re.sub(rf'(\[OBJ{num}\](?:(?!\[OBJ).)*?\nTexto=)([^\r\n]*)',
-                   lambda m: m.group(0) if 'Nivel recomendado' in m.group(2) else m.group(1) + m.group(2).rstrip() + ' ' + nivel,
+                   lambda m: m.group(1) + m.group(2).split('Nivel recomendado')[0].rstrip() + ' ' + nivel,
                    t, count=1, flags=re.S)
-    ult = PRIMERO + len(CARTELES) - 1
+    ult = max(NUEVOS)
     t = re.sub(r'(?im)^(NumOBJs=)(\d+)', lambda m: m.group(1) + str(max(int(m.group(2)), ult)), t, count=1)
     open(OBJ, 'wb').write(b'\xff\xfe' + t.encode('utf-16-le'))
 

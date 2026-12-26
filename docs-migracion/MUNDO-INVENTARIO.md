@@ -32,7 +32,7 @@ Lo más importante (detalle y tareas en PLAN-MUNDO.md §1 y §7):
 - 5 NPCs en el agua o la pared y 3 esquinas sin llegada: arreglados en D-381.
 
 <!-- inventario:inicio -->
-Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-editados/ (`NumMaps=851`). Tipos: mar 476, campo 201, dungeon 66, inframundo 59, ciudad 36, arena 13. Alcanzables a pie desde alguna ciudad de hogar: 380; con barca y pasajes: 823.
+Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-editados/ (`NumMaps=858`). Tipos: mar 476, campo 201, dungeon 72, inframundo 59, ciudad 36, arena 14. Alcanzables a pie desde alguna ciudad de hogar: 386; con barca y pasajes: 829.
 
 
 ### Ciudades
@@ -88,7 +88,7 @@ Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-edita
 | 43 | Catacumbas | — | — |  | 10 | 23/23 | 34 Nix (3) | pie | 42 44 | 10x Araña Gigante (510, nv 23) |
 | 44 | Catacumbas | — | — |  | 5 | 18/18 | 34 Nix (2) | pie | 43 45 | 3x Lord Zombie (507, nv 18); 2x Orco (523, nv 15) |
 | 45 | Catacumbas | — | — |  | 10 | 14/15 | 34 Nix (1) | pie | 34 44 | 4x Orco (523, nv 15); 3x Esqueleto Guerrero (508, nv 12); 3x Zombie (502, nv 14) |
-| 48 | Dungeon Dragon | — | — |  | 11 | 36/59 | 179 Illiandor (9) | barca | 143 | 5x Yuan Ti (604, nv 30); 5x Hombre Lagarto (606, nv 36); 1x Gran Dragón Verde (570, nv 59) |
+| 48 | Dungeon Dragon | — | — |  | 11 | 36/55 | 179 Illiandor (9) | barca | 143 | 5x Yuan Ti (604, nv 30); 5x Hombre Lagarto (606, nv 36); 1x Gran Dragón Verde (570, nv 55) |
 | 49 | Intermundia | — | — |  | 0 | — |  (-1) | **no** | 34 184 194 1 180 62 112 20 … |  |
 | 50 | Minas Dorck | — | — |  | 9 | 6/6 | 1 Ullathorpe (4) | pie | 38 51 | 5x Lobo (501, nv 6); 3x Rata Gigante (536, nv 3); 1x Hormiga (535, nv 1) |
 | 51 | Minas Dorck | — | — |  | 7 | 8/8 | 1 Ullathorpe (5) | pie | 51 52 50 | 4x Goblin (505, nv 8); 3x Rata Gigante (536, nv 3) |
@@ -100,8 +100,8 @@ Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-edita
 | 141 | Dungeon Veriil | — | — |  | 3 | 28/28 | 179 Illiandor (7) | barca | 142 143 141 140 | 3x Orco brujo (549, nv 28) |
 | 142 | Dungeon Veriil | — | — |  | 6 | 30/35 | 179 Illiandor (8) | barca | 146 141 | 3x Orco brujo (549, nv 28); 2x Liche (554, nv 30); 1x Medusa (553, nv 35) |
 | 143 | Dungeon Veriil | — | — |  | 0 | — | 179 Illiandor (8) | barca | 143 141 48 144 |  |
-| 144 | Dungeon Veriil | — | — |  | 10 | 57/60 | 179 Illiandor (9) | barca | 143 144 145 | 5x Golem de piedra (552, nv 57); 2x Medusa (553, nv 35); 2x Saqueador de minas (561, nv 55); 1x Golem de plata (579, nv 60) |
-| 145 | Dungeon Veriil | — | — |  | 9 | 55/62 | 179 Illiandor (10) | barca | 144 | 3x Golem de piedra (552, nv 57); 2x Saqueador de minas (561, nv 55); 1x Medusa (553, nv 35); 1x Bruja (550, nv 32); 1x Golem de oro (575, nv 62) … |
+| 144 | Dungeon Veriil | — | — |  | 10 | 39/48 | 179 Illiandor (9) | barca | 143 144 145 | 7x Momia (576, nv 39); 2x Medusa (553, nv 35); 1x Golem de bronce (577, nv 48) |
+| 145 | Dungeon Veriil | — | — |  | 9 | 44/62 | 179 Illiandor (10) | barca | 144 | 2x Golem de bronce (577, nv 48); 2x Medusa Matriarch (578, nv 44); 1x Medusa (553, nv 35); 1x Bruja (550, nv 32); 1x Golem de piedra (552, nv 57) … |
 | 146 | Fuerte Veriil | — | — |  | 5 | 28/35 | 179 Illiandor (9) | barca | 142 | 2x Lord Orco (555, nv 27); 1x Mago protector (551, nv 28); 1x Medusa (553, nv 35); 1x Bruja (550, nv 32) |
 | 204 | Segundo Piso | — | — |  | 0 | — | 180 Orac (1) | pie | 180 |  |
 | 205 | Minas Thôrdore | — | — |  | 10 | 23/27 | 194 Illiandor (4) | pie | 203 | 9x Araña Gigante (510, nv 23); 1x Cíclope (584, nv 27) |
@@ -110,20 +110,20 @@ Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-edita
 | 208 | Dungeon Newbie (Nivel 2) | — | Neutral | NEWBIE | 21 | 4/18 | 1 Ullathorpe (2) | pie | 37 | 8x Serpiente (565, nv 2); 7x Lobo (501, nv 6); 5x Escorpión (529, nv 4); 1x Señor de las sombras (534, nv 18) |
 | 209 | Dungeon Zero | — | — |  | 7 | 44/48 | 112 Nueva Esperanza (6) | barca | 209 210 201 211 | 3x Medusa Matriarch (578, nv 44); 2x Momia (576, nv 39); 1x Cíclope (584, nv 27); 1x Golem de bronce (577, nv 48) |
 | 210 | Dungeon Zero | — | — |  | 5 | 45/65 | 112 Nueva Esperanza (7) | barca | 209 | 2x Aparición (586, nv 27); 1x Demonio Abisal (572, nv 51); 1x Demonio (543, nv 45); 1x Golem infernal (581, nv 65) |
-| 211 | Dungeon Zero | — | — |  | 11 | 60/82 | 112 Nueva Esperanza (7) | barca | 209 | 3x Saqueador de minas (561, nv 55); 2x Golem de oro (575, nv 62); 2x Medusa Matriarch (578, nv 44); 2x Golem infernal (581, nv 65); 1x Golem de plata (579, nv 60) … |
+| 211 | Dungeon Zero | — | — |  | 11 | 60/70 | 112 Nueva Esperanza (7) | barca | 209 | 3x Saqueador de minas (561, nv 55); 2x Golem de oro (575, nv 62); 2x Medusa Matriarch (578, nv 44); 2x Golem infernal (581, nv 65); 1x Golem de plata (579, nv 60) … |
 | 230 | Dungeon Cristal | — | — |  | 12 | 23/31 | 218 Tiama (5) | barca | 227 231 | 5x Chamán Ártico (603, nv 31); 5x Huargo de Nieve (605, nv 22); 2x Protector (589, nv 23) |
 | 231 | Dungeon Cristal | — | — |  | 9 | 39/39 | 218 Tiama (6) | barca | 231 232 230 | 5x Crako (588, nv 39); 4x Chamán Ártico (603, nv 31) |
 | 232 | Dungeon Cristal | — | — |  | 8 | 60/66 | 218 Tiama (7) | barca | 231 250 | 3x Protector (589, nv 23); 3x Golem de hielo (587, nv 66); 2x Yeti (585, nv 60) |
 | 233 | Mina Kirle | — | — |  | 4 | 23/23 | 218 Tiama (3) | pie | 225 | 4x Protector (589, nv 23) |
 | 249 | Instalaciones Secretas | — | — |  | 12 | 12/14 | 194 Illiandor (4) | pie | 249 268 | 5x Zombie (502, nv 14); 5x Esqueleto (503, nv 5); 2x Esqueleto Guerrero (508, nv 12) |
-| 250 | Caverna del Dragón | — | — |  | 7 | 66/94 | 218 Tiama (8) | barca | 232 | 4x Golem de hielo (587, nv 66); 2x Chamán Ártico (603, nv 31); 1x Rey Dragón (590, nv 94) |
+| 250 | Caverna del Dragón | — | — |  | 7 | 66/71 | 218 Tiama (8) | barca | 232 | 4x Golem de hielo (587, nv 66); 2x Chamán Ártico (603, nv 31); 1x Rey Dragón (590, nv 71) |
 | 253 | Sotano | — | — |  | 0 | — |  (-1) | **no** | 35 |  |
 | 256 | Sotano | — | — |  | 8 | 14/18 | 63 Lindos (1) | pie | 63 | 3x Esqueleto (503, nv 5); 3x Zombie (502, nv 14); 2x Lord Zombie (507, nv 18) |
 | 257 | Cueva de ladrones | — | — |  | 10 | 17/17 | 65 Terrenos de Banderbill (3) | pie | 68 | 5x Duende (540, nv 13); 5x Bandido (530, nv 17) |
-| 746 | Umbral Negro | — | — |  | 46 | 54/55 | 770 Avanzada Imperial (1) | pie | 770 815 | 16x Dark XoGo (559, nv 53); 15x Profeta Arcano (613, nv 54); 15x Dark MaRcHaO (558, nv 55) |
+| 746 | Umbral Negro | — | — |  | 47 | 54/63 | 770 Avanzada Imperial (1) | pie | 770 815 | 16x Dark XoGo (559, nv 53); 15x Profeta Arcano (613, nv 54); 15x Dark MaRcHaO (558, nv 55); 1x Señor de la Oscuridad (626, nv 63) |
 | 747 | Fuerte Central | — | — |  | 15 | 28/34 | 151 Arghâl (6) | barca | 494 | 6x Lord Orco (555, nv 27); 4x Ogro Guerrero (574, nv 34); 3x Orco brujo (549, nv 28); 2x Draco (509, nv 34) |
-| 748 | Fuerte Krip-Bhûrz | — | — |  | 0 | — | 99 Rinkel (6) | barca | 213 |  |
-| 752 | Mazmorra | — | — |  | 18 | 34/35 | 181 Orac (1) | pie | 181 | 6x Ogro Guerrero (574, nv 34); 4x Medusa (553, nv 35); 4x Gladiador (593, nv 35); 4x Ogro (541, nv 28) |
+| 748 | Fuerte Krip-Bhûrz | — | — |  | 35 | 47/51 | 99 Rinkel (6) | barca | 213 | 16x Brasa Viva (642, nv 47); 14x Demonio (543, nv 45); 5x Demonio Abisal (572, nv 51) |
+| 752 | Mazmorra | — | — |  | 18 | 35/38 | 181 Orac (1) | pie | 181 | 6x Ogro Guerrero (574, nv 34); 4x Medusa (553, nv 35); 4x Gladiador (593, nv 35); 2x Dragon Rojo (527, nv 38); 1x Dragon Rojo (520, nv 35) … |
 | 753 | Cueva orca | — | — |  | 25 | 15/28 | 34 Nix (3) | pie | 36 | 13x Orco (523, nv 15); 6x Orco brujo (549, nv 28); 5x Lord Orco (555, nv 27); 1x Jefe Orco (524, nv 27) |
 | 754 | Dungeon Fârzhé (Subsuelo) | — | — |  | 8 | 32/34 | 100 Rinkel (5) | barca | 755 | 3x Basilisco (573, nv 25); 3x Ogro Guerrero (574, nv 34); 2x Bruja (550, nv 32) |
 | 755 | Dungeon Fârzhé (1er Piso) | — | — |  | 18 | 30/36 | 100 Rinkel (4) | barca | 754 756 650 | 4x Mago protector (551, nv 28); 4x Yuan Ti (604, nv 30); 3x Aparición (586, nv 27); 3x Bruja (550, nv 32); 2x Medusa (553, nv 35) … |
@@ -131,21 +131,27 @@ Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-edita
 | 757 | Dungeon Fârzhé (2do Piso) | — | — |  | 7 | 40/45 | 100 Rinkel (4) | barca | 756 650 | 3x Hombre lobo (616, nv 40); 2x Demonio (543, nv 45); 1x Bruja (550, nv 32); 1x Medusa Matriarch (578, nv 44) |
 | 758 | Dungeon Krôwh | — | — |  | 19 | 27/34 | 63 Lindos (6) | barca | 758 759 612 | 6x Orco brujo (549, nv 28); 6x Lord Orco (555, nv 27); 4x Aparición (586, nv 27); 3x Ogro Guerrero (574, nv 34) |
 | 759 | Dungeon Krôwh | — | — |  | 11 | 28/35 | 63 Lindos (7) | barca | 758 759 | 4x Orco brujo (549, nv 28); 3x Aparición (586, nv 27); 2x Cíclope (584, nv 27); 1x Gladiador (593, nv 35); 1x Medusa (553, nv 35) |
-| 760 | Dungeon Fârzhé (2do Piso) | — | — |  | 1 | 75/75 | 100 Rinkel (5) | barca | 756 | 1x Dragón Legendario (511, nv 75) |
+| 760 | Dungeon Fârzhé (2do Piso) | — | — |  | 1 | 71/71 | 100 Rinkel (5) | barca | 756 | 1x Dragón Legendario (511, nv 71) |
 | 789 | Templo Kalath | I4,3 | — |  | 4 | 55/56 | 100 Rinkel (4) | pie | 781 788 790 830 797 | 2x Profeta Arcano (613, nv 54); 1x Dark MaRcHaO (558, nv 55); 1x Guardian (615, nv 56) |
 | 818 | Castillo Maldito | I1,7 | Milicia |  | 6 | 57/58 | 793 Ruinas Caóticas (4) | pie | 810 817 819 827 | 2x Guardian (615, nv 56); 2x Dark Greco (591, nv 57); 2x Vampiro Trasformado (620, nv 58) |
 | 825 | Panteón Superior | — | — |  | 23 | 58/59 | 770 Avanzada Imperial (6) | pie | 825 826 768 | 8x Dark Greco (591, nv 57); 8x Vampiro Trasformado (620, nv 58); 7x Golem protector del Aire (601, nv 59) |
-| 826 | Panteón Inferior | — | — |  | 6 | 59/60 | 770 Avanzada Imperial (7) | pie | 825 | 2x Vampiro Trasformado (620, nv 58); 2x Golem protector del Aire (601, nv 59); 1x Castigador (617, nv 60); 1x Golem protector del Fuego (600, nv 60) |
+| 826 | Panteón Inferior | — | — |  | 6 | 59/69 | 770 Avanzada Imperial (7) | pie | 825 | 2x Vampiro Trasformado (620, nv 58); 2x Golem protector del Aire (601, nv 59); 1x Rey Dragón (597, nv 69); 1x Golem protector del Fuego (600, nv 60) |
 | 827 | Antesala | — | — |  | 17 | 58/59 | 793 Ruinas Caóticas (5) | pie | 829 828 818 | 6x Dark Greco (591, nv 57); 6x Vampiro Trasformado (620, nv 58); 5x Golem protector del Aire (601, nv 59) |
-| 828 | Salón Principal | — | — |  | 9 | 60/63 | 793 Ruinas Caóticas (6) | pie | 827 | 3x Golem protector del Aire (601, nv 59); 3x Golem protector del Fuego (600, nv 60); 2x Castigador (617, nv 60); 1x Draco (547, nv 63) |
+| 828 | Salón Principal | — | — |  | 9 | 60/62 | 793 Ruinas Caóticas (6) | pie | 827 | 3x Golem protector del Aire (601, nv 59); 3x Golem protector del Fuego (600, nv 60); 2x Castigador (617, nv 60); 1x Draco (547, nv 62) |
 | 829 | Mazmorras | — | — |  | 22 | 59/60 | 793 Ruinas Caóticas (4) | pie | 827 810 | 8x Golem protector del Aire (601, nv 59); 7x Vampiro Trasformado (620, nv 58); 4x Castigador (617, nv 60); 3x Golem protector del Fuego (600, nv 60) |
 | 830 | Atrio Arcano | — | — |  | 8 | 56/57 | 100 Rinkel (5) | pie | 831 789 | 3x Dark MaRcHaO (558, nv 55); 3x Guardian (615, nv 56); 2x Dark Greco (591, nv 57) |
-| 831 | Senda Ilusioria | — | — |  | 13 | 57/58 | 100 Rinkel (6) | pie | 831 830 832 | 5x Guardian (615, nv 56); 4x Dark Greco (591, nv 57); 4x Vampiro Trasformado (620, nv 58) |
+| 831 | Senda Ilusioria | — | — |  | 13 | 57/58 | 100 Rinkel (6) | pie | 831 830 832 | 5x Guardian (615, nv 56); 4x Vampiro Trasformado (620, nv 58); 3x Dark Greco (591, nv 57); 1x Asolador de la Muerte (618, nv 57) |
 | 832 | Salón Elemental | — | — |  | 14 | 58/59 | 100 Rinkel (7) | pie | 831 832 833 | 5x Dark Greco (591, nv 57); 5x Vampiro Trasformado (620, nv 58); 4x Golem protector del Aire (601, nv 59) |
-| 833 | Santuario de Éter | — | — |  | 2 | 61/61 | 100 Rinkel (8) | pie | 832 | 1x Castigador (617, nv 60); 1x Gran Hechicero Garveloth (614, nv 61) |
+| 833 | Santuario de Éter | — | — |  | 2 | 62/62 | 100 Rinkel (8) | pie | 832 | 1x Castigador (617, nv 60); 1x Gran Hechicero Garveloth (614, nv 62) |
 | 839 | Ruinas del Destino | — | — |  | 0 | — | 770 Avanzada Imperial (1) | pie | 792 770 457 793 815 822 59 185 … |  |
-| 849 | MAZMORRAS DE FÓLTHERG | — | — |  | 48 | 5/27 | 34 Nix (4) | pie | 28 | 10x Cuervo (533, nv 5); 9x Murciélago (500, nv 2); 8x Esqueleto (503, nv 5); 6x Zombie (502, nv 14); 5x Esqueleto Guerrero (508, nv 12) … |
+| 849 | MAZMORRAS DE FÓLTHERG | — | — |  | 48 | 12/27 | 34 Nix (4) | pie | 28 | 14x Esqueleto Guerrero (508, nv 12); 13x Zombie (502, nv 14); 8x Esqueleto (503, nv 5); 5x Señor de las sombras (534, nv 18); 4x Lord Zombie (507, nv 18) … |
 | 850 | Bosque Nÿmphaer | — | — |  | 54 | 20/27 | 185 Suramei (3) | pie | 281 | 13x Jabalí Salvaje (557, nv 20); 11x Araña Gigante (510, nv 23); 8x Duende (540, nv 13); 6x Bandido (530, nv 17); 5x Ent (592, nv 20) … |
+| 853 | Cripta de los Olvidados | — | — |  | 29 | 37/39 | 1 Ullathorpe (5) | pie | 72 854 | 11x Esqueleto Guardián (627, nv 36); 9x Zombi Putrefacto (628, nv 37); 6x Fuego Fatuo (629, nv 38); 3x Momia (576, nv 39) |
+| 854 | Cripta de los Olvidados (Osario) | — | — |  | 27 | 43/45 | 1 Ullathorpe (6) | pie | 853 855 | 10x Fantasma (630, nv 42); 9x Espectro Encadenado (631, nv 43); 5x Vampiresa (632, nv 45); 3x Momia (576, nv 39) |
+| 855 | Cripta de los Olvidados (Trono) | — | — |  | 23 | 45/61 | 1 Ullathorpe (7) | pie | 854 | 9x Vampiresa (632, nv 45); 6x Espectro Encadenado (631, nv 43); 4x Fantasma (630, nv 42); 3x Golem de bronce (577, nv 48); 1x Conde Varkhul (633, nv 61) |
+| 856 | Cavernas del Coloso | — | — |  | 29 | 38/39 | 185 Suramei (4) | pie | 280 857 | 10x Bestia de las Cavernas (634, nv 36); 8x Viuda Negra (635, nv 38); 7x Guardia Lagarto (636, nv 39); 4x Hombre Lagarto (606, nv 36) |
+| 857 | Cavernas del Coloso (Nidos) | — | — |  | 26 | 43/44 | 185 Suramei (5) | pie | 856 858 | 9x Gusano Gigante (638, nv 43); 9x Ogro Cavernario (637, nv 41); 4x Medusa Matriarch (578, nv 44); 4x Guardia Lagarto (636, nv 39) |
+| 858 | Cavernas del Coloso (Abismo) | — | — |  | 24 | 48/62 | 185 Suramei (6) | pie | 857 | 9x Desgarrador (639, nv 47); 7x Gigante Rompehuesos (640, nv 48); 4x Golem de bronce (577, nv 48); 3x Gusano Gigante (638, nv 43); 1x Coloso de Zafiro (641, nv 62) |
 
 ### Campos (superficie)
 
@@ -198,7 +204,7 @@ Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-edita
 | 69 | Bosque Desconocido | S9,8 | — |  | 14 | 15/23 | 65 Terrenos de Banderbill (3) | pie | 68 55 448 70 | 5x Gallo Salvaje (506, nv 2); 5x Orco (523, nv 15); 4x Araña Gigante (510, nv 23) |
 | 70 | Bosque Desconocido | S9,9 | — |  | 60 | 8/23 | 65 Terrenos de Banderbill (4) | pie | 69 76 54 71 | 45x Goblin (505, nv 8); 12x Serpiente (504, nv 3); 3x Araña Gigante (510, nv 23) |
 | 71 | Sendero del Norte | S9,10 | — |  | 22 | 19/24 | 1 Ullathorpe (5) | pie | 70 490 53 72 | 7x Tortuga Gigante (539, nv 19); 3x Lobo (501, nv 6); 3x Rata Gigante (536, nv 3); 3x Goblin (505, nv 8); 3x Oso Pardo (538, nv 24) … |
-| 72 | Bosque Desconocido | S9,11 | — |  | 23 | 19/20 | 1 Ullathorpe (4) | pie | 71 514 7 73 | 9x Jabalí Salvaje (557, nv 20); 6x Tortuga Gigante (539, nv 19); 6x Duende (540, nv 13); 2x Rata Gigante (536, nv 3) |
+| 72 | Bosque Desconocido | S9,11 | — |  | 23 | 19/20 | 1 Ullathorpe (4) | pie | 71 514 7 73 853 | 9x Jabalí Salvaje (557, nv 20); 6x Tortuga Gigante (539, nv 19); 6x Duende (540, nv 13); 2x Rata Gigante (536, nv 3) |
 | 73 | Sendero del Norte | S9,12 | — |  | 19 | 15/19 | 1 Ullathorpe (3) | pie | 72 529 6 74 | 7x Tortuga Gigante (539, nv 19); 4x Orco (523, nv 15); 4x Murciélago (500, nv 2); 3x Lobo (501, nv 6); 1x Cuervo (533, nv 5) |
 | 74 | Bosque Desconocido | S9,13 | — |  | 24 | 13/13 | 1 Ullathorpe (2) | pie | 73 75 5 8 | 12x Duende (540, nv 13); 11x Lobo (501, nv 6); 1x Rata Gigante (536, nv 3) |
 | 75 | Sendero del Norte | S8,13 | — |  | 19 | 19/24 | 1 Ullathorpe (3) | pie | 529 74 556 9 | 14x Tortuga Gigante (539, nv 19); 4x Oso Pardo (538, nv 24); 1x Cuervo (533, nv 5) |
@@ -279,7 +285,7 @@ Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-edita
 | 277 | Sendero del este | S26,7 | — |  | 23 | 6/20 | 179 Illiandor (2) | pie | 276 424 192 278 | 9x Águila (532, nv 3); 6x Tortuga Gigante (539, nv 19); 5x Lobo (501, nv 6); 3x Ent (592, nv 20) |
 | 278 | Sendero del este | S26,8 | — |  | 14 | 20/24 | 179 Illiandor (3) | pie | 277 462 191 279 | 6x Ent (592, nv 20); 5x Tortuga Gigante (539, nv 19); 3x Oso Pardo (538, nv 24) |
 | 279 | Sendero del este | S26,9 | — |  | 31 | 19/20 | 179 Illiandor (4) | pie | 278 465 190 280 | 8x Ent (592, nv 20); 8x Tortuga Gigante (539, nv 19); 8x Serpiente (504, nv 3); 7x Escorpión (529, nv 4) |
-| 280 | Sendero del este | S26,10 | — |  | 27 | 20/20 | 185 Suramei (3) | pie | 279 499 189 281 | 10x Jabalí Salvaje (557, nv 20); 5x Cuervo (533, nv 5); 5x Ent (592, nv 20); 5x Águila (532, nv 3); 2x Tortuga Gigante (539, nv 19) |
+| 280 | Sendero del este | S26,10 | — |  | 26 | 20/20 | 185 Suramei (3) | pie | 279 499 189 281 856 | 10x Jabalí Salvaje (557, nv 20); 5x Cuervo (533, nv 5); 5x Águila (532, nv 3); 4x Ent (592, nv 20); 2x Tortuga Gigante (539, nv 19) |
 | 281 | Bosque de Suramei | S26,11 | — |  | 7 | 23/23 | 185 Suramei (2) | pie | 280 282 188 850 186 | 4x Araña Gigante (510, nv 23); 3x Ent (592, nv 20) |
 | 282 | Bosque de Suramei | S25,11 | — |  | 11 | 5/20 | 183 Suramei (3) | pie | 499 169 281 283 | 5x Cuervo (533, nv 5); 5x Águila (532, nv 3); 1x Ent (592, nv 20) |
 | 283 | Bosque de Suramei | S25,12 | — |  | 7 | 20/20 | 183 Suramei (2) | pie | 282 168 186 544 | 5x Ent (592, nv 20); 2x Lobo (501, nv 6) |
@@ -434,10 +440,11 @@ Generado por `server-rs/tools/inventario_mundo.py` sobre Servidor/ + datos-edita
 | 843 | Arena | — | — |  | 0 | — |  (-1) | **no** |  |  |
 | 845 | Arena | — | — |  | 0 | — |  (-1) | **no** | 247 49 1 151 34 |  |
 | 848 | Captura Bleytta | — | — |  | 0 | — |  (-1) | **no** |  |  |
+| 852 | Arena | — | — |  | 0 | — |  (-1) | **no** |  |  |
 
 ### Mar (476 mapas)
 
-Sólo se navegan. Con criaturas o NPCs: 93 Costas de Otoren (10 hostiles, nivel 2), 95 Costas de Otoren (10 hostiles, nivel 6), 126 Islas Perdidas (15 hostiles, nivel 19), 128 Océano Abierto (6 hostiles, nivel 42), 139 Isla Rakj (3 hostiles, nivel 41), 201 Tundra Zero (4 hostiles, nivel 70), 217 Costas de Tiama (0 hostiles, nivel 0), 243 Costas Occidentales (7 hostiles, nivel 5), 320 Archipiélago Helado (3 hostiles, nivel 14), 321 Archipiélago Helado (3 hostiles, nivel 14), 322 Archipiélago Helado (3 hostiles, nivel 22), 325 Archipiélago Helado (5 hostiles, nivel 14), 327 Archipiélago Helado (3 hostiles, nivel 14), 371 Archipiélago Helado (1 hostiles, nivel 22), 437 Océano Abierto (9 hostiles, nivel 3), 489 Costas Occidentales (14 hostiles, nivel 5), 704 Océano Abierto (0 hostiles, nivel 0).
+Sólo se navegan. Con criaturas o NPCs: 93 Costas de Otoren (10 hostiles, nivel 2), 95 Costas de Otoren (10 hostiles, nivel 6), 126 Islas Perdidas (15 hostiles, nivel 19), 128 Océano Abierto (6 hostiles, nivel 42), 139 Isla Rakj (3 hostiles, nivel 41), 201 Tundra Zero (4 hostiles, nivel 63), 217 Costas de Tiama (0 hostiles, nivel 0), 243 Costas Occidentales (7 hostiles, nivel 5), 320 Archipiélago Helado (3 hostiles, nivel 14), 321 Archipiélago Helado (3 hostiles, nivel 14), 322 Archipiélago Helado (3 hostiles, nivel 22), 325 Archipiélago Helado (5 hostiles, nivel 14), 327 Archipiélago Helado (3 hostiles, nivel 14), 371 Archipiélago Helado (1 hostiles, nivel 22), 437 Océano Abierto (9 hostiles, nivel 3), 489 Costas Occidentales (14 hostiles, nivel 5), 704 Océano Abierto (0 hostiles, nivel 0).
 
 
 ### Diagnóstico automático
@@ -476,6 +483,7 @@ Sólo se navegan. Con criaturas o NPCs: 93 Costas de Otoren (10 hostiles, nivel 
 - 847 Isla Escondida (campo; entra desde ningún mapa)
 - 848 Captura Bleytta (arena; entra desde ningún mapa)
 - 851 Zona de Inicio (campo; entra desde ningún mapa)
+- 852 Arena (arena; entra desde ningún mapa)
 
 **Sólo con barca o pasaje** (no se llega caminando):
 
@@ -569,7 +577,7 @@ Sólo se navegan. Con criaturas o NPCs: 93 Costas de Otoren (10 hostiles, nivel 
 
 - Arena: 247, 845
 - Dungeon Fârzhé (2do Piso): 757, 760
-- Arena: 840, 841, 842, 843
+- Arena: 840, 841, 842, 843, 852
 
 **Copias sin entrada de mapas de ciudad** (mismo nombre, sin ninguna salida que lleve):
 

@@ -82,6 +82,8 @@ pub struct NpcInfo {
     /// `Body` y `Head` de `NPCs.dat`, para dibujarla (0 en un archivo viejo).
     pub cuerpo: i32,
     pub cabeza: i32,
+    /// Se pelea en grupo (D-524).
+    pub jefe: bool,
     pub drops: Vec<DropInfo>,
 }
 
@@ -111,6 +113,8 @@ pub struct MapaInfo {
     /// Zona segura para los de su facción (o para todos si es neutral).
     pub ciudad_segura: bool,
     pub npcs: Vec<NpcEnMapa>,
+    /// Puertas por las que se llega desde otros mapas: `(mapa, x, y)`.
+    pub entradas: Vec<(i32, i32, i32)>,
 }
 
 /// Modificadores de una raza (`Balance.dat [MODRAZA]`).

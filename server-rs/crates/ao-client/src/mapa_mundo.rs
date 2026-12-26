@@ -146,16 +146,6 @@ pub fn pintar_baldosas(m: &ao_recursos::csm::Mapa, minimapa: &[u32]) -> Vec<[u8;
     baldosas
 }
 
-/// Lado del contorno entre los mapas de un conjunto (en baldosas).
-const SEP: usize = 4;
-
-/// Plano de un dungeon o lugar entero (C-173): sus pisos pegados en una grilla.
-pub struct Conjunto {
-    pub tex: macroquad::texture::Texture2D,
-    /// `(mapa, columna, fila)` de cada piso.
-    pub pos: Vec<(i16, usize, usize)>,
-}
-
 /// Un mapa y sus salidas `(x, y, mapa destino)`.
 pub type SalidasDe = (i16, Vec<(i16, i16, i16)>);
 
@@ -224,74 +214,6 @@ pub fn ubicar(mapas: &[SalidasDe]) -> Vec<(i16, usize, usize)> {
     out
 }
 
-/// Plano del grupo de mapas `grupo` (100×100 baldosas por mapa, con un contorno oscuro entre
-/// ellos); `None` si no se puede leer ninguno.
-fn conjunto_de(dir: &Path, minimapa: &[u32], grupo: &[i16]) -> Option<Conjunto> {
-    let mut leidos: Vec<(i16, ao_recursos::csm::Mapa)> = Vec::new();
-    for &n in grupo {
-        if let Some(m) = std::fs::read(ruta_mapa(dir, n))
-            .ok()
-            .and_then(|b| ao_recursos::csm::Mapa::leer(&b).ok())
-        {
-            leidos.push((n, m));
-        }
-    }
-    if leidos.is_empty() {
-        return None;
-    }
-    let salidas: Vec<SalidasDe> = leidos
-        .iter()
-        .map(|(n, m)| (*n, m.salidas.iter().map(|s| (s.0, s.1, s.2)).collect()))
-        .collect();
-    let pos = ubicar(&salidas);
-    let cols = pos.iter().map(|p| p.1).max().unwrap_or(0) + 1;
-    let filas = pos.iter().map(|p| p.2).max().unwrap_or(0) + 1;
-    let paso = 100 + SEP;
-    let (w, h) = (cols * paso - SEP, filas * paso - SEP);
-    // Fondo oscuro: los huecos de la grilla y el contorno entre pisos.
-    let mut px: Vec<u8> = [18u8, 14, 10, 255].repeat(w * h);
-    for &(n, c, f) in &pos {
-        let Some((_, m)) = leidos.iter().find(|(k, _)| *k == n) else {
-            continue;
-        };
-        let b = pintar_baldosas(m, minimapa);
-        for (i, col) in b.iter().enumerate() {
-            let (x, y) = (c * paso + i % 100, f * paso + i / 100);
-            px[(y * w + x) * 4..(y * w + x) * 4 + 4].copy_from_slice(col);
-        }
-    }
-    let tex = crate::recursos::textura_rgba(w as u16, h as u16, &px);
-    tex.set_filter(macroquad::texture::FilterMode::Nearest);
-    Some(Conjunto { tex, pos })
-}
-
-/// Mapas fuera de la grilla del mundo con el mismo nombre base que `n` (los pisos de su
-/// dungeon), incluido `n`.
-fn hermanos(d: Option<&DatosJuego>, mm: &MapaMundo, n: i16) -> Vec<i16> {
-    let Some(d) = d else { return vec![n] };
-    let Some(base) = d
-        .mapa(n as i32)
-        .map(|m| nombre_base(&m.nombre).0.to_lowercase())
-        .filter(|b| !b.is_empty())
-    else {
-        return vec![n];
-    };
-    let mut v: Vec<i16> = d
-        .mapas
-        .iter()
-        .filter(|(k, m)| {
-            nombre_base(&m.nombre).0.to_lowercase() == base
-                && i16::try_from(**k).is_ok_and(|k| !en_grilla(mm, k))
-        })
-        .map(|(k, _)| *k as i16)
-        .collect();
-    v.sort();
-    if !v.contains(&n) {
-        v = vec![n];
-    }
-    v
-}
-
 /// Clave del archivo guardado: cambia si cambia la grilla, los colores o algún mapa.
 fn clave(dir: &Path, ini: &str, minimapa: &[u32], grilla: &Grilla) -> u64 {
     let mut h = DefaultHasher::new();
@@ -313,7 +235,7 @@ fn clave(dir: &Path, ini: &str, minimapa: &[u32], grilla: &Grilla) -> u64 {
     h.finish()
 }
 
-fn ruta_mapa(dir: &Path, n: i16) -> PathBuf {
+pub fn ruta_mapa(dir: &Path, n: i16) -> PathBuf {
     ao_recursos::buscar(dir, &format!("Recursos/mapa{n}.csm"))
 }
 
@@ -385,7 +307,7 @@ pub struct Vista {
     pub mm: MapaMundo,
     pub tex: [macroquad::texture::Texture2D; 2],
     /// `Init/coverao-datos.json` (criaturas, oro, experiencia, drops); `None` si no está.
-    pub datos: Option<crate::datos_juego::DatosJuego>,
+    pub datos: Option<DatosJuego>,
     /// Mapa elegido con un click (se muestra su panel).
     pub elegido: Option<i16>,
     /// Criatura abierta en el panel: se ve su ficha (imagen, datos y drops) en vez de la lista.
@@ -396,12 +318,13 @@ pub struct Vista {
     pub scroll: f32,
     /// Desplazamiento de la lista de dungeons / otros lugares, en píxeles.
     pub lista_scroll: f32,
-    /// Planos de los mapas de dungeons y otros lugares ya dibujados (C-172).
-    /// Planos de los dungeons y otros lugares, por el primer mapa de cada grupo.
-    pub planos: std::collections::HashMap<i16, Option<Conjunto>>,
+    /// Los dungeons y otros lugares dibujados con sus pisos unidos (P-134).
+    pub atlas: Option<Atlas>,
+    /// Al dibujar la lámina, dejar a la vista el lugar elegido o donde está el jugador.
+    pub centrar: bool,
 }
 
-type Armado = Result<(MapaMundo, Option<crate::datos_juego::DatosJuego>), String>;
+type Armado = Result<(MapaMundo, Option<DatosJuego>, Option<Laminas>), String>;
 
 /// Estado del mapa del mundo en el cliente.
 #[derive(Default)]
@@ -418,8 +341,11 @@ impl Estado {
     pub fn armar(dir: PathBuf, minimapa: Vec<u32>, cache: Option<PathBuf>) -> Estado {
         let (tx, rx) = std::sync::mpsc::channel();
         std::thread::spawn(move || {
-            let r = obtener(&dir, &minimapa, cache.as_deref())
-                .map(|mm| (mm, crate::datos_juego::DatosJuego::cargar(&dir)));
+            let r = obtener(&dir, &minimapa, cache.as_deref()).map(|mm| {
+                let d = DatosJuego::cargar(&dir);
+                let l = d.as_ref().map(|d| mapa_dungeons::armar(&dir, &minimapa, d, &mm));
+                (mm, d, l)
+            });
             let _ = tx.send(r);
         });
         Estado::Armando(rx)
@@ -434,7 +360,7 @@ impl Estado {
             Err(_) => Err("No se pudo armar el mapa del mundo.".to_string()),
         };
         *self = match r {
-            Ok((mm, datos)) => {
+            Ok((mm, datos, laminas)) => {
                 let tex = |p: &Plano| {
                     let t = crate::recursos::textura_rgba(
                         p.ancho().max(1) as u16,
@@ -454,7 +380,8 @@ impl Estado {
                     scroll_ficha: 0.0,
                     scroll: 0.0,
                     lista_scroll: 0.0,
-                    planos: Default::default(),
+                    atlas: laminas.map(Atlas::subir),
+                    centrar: true,
                 }))
             }
             Err(e) => Estado::Error(e),
@@ -466,16 +393,17 @@ impl Estado {
 
 use crate::app::App;
 use crate::datos_juego::{miles, porcentaje, DatosJuego, MapaInfo, NpcInfo};
+use crate::mapa_dungeons::{self, nivel_de_mapa, texto_nivel, Atlas, Laminas};
 use crate::ui::{r, C_BORDE, C_BORDE_OSCURO, C_GRIS, C_TEXTO, C_TITULO, R};
 use macroquad::prelude::{get_time, Color, BLACK, WHITE};
 
-const AMARILLO: Color = Color::new(1.0, 0.86, 0.1, 1.0);
-const CELESTE: Color = Color::new(0.45, 0.85, 1.0, 1.0);
-const PIEDRA: Color = Color::new(0.20, 0.17, 0.13, 0.98);
-const PERGAMINO: Color = Color::new(0.10, 0.08, 0.06, 0.97);
-const ROJIZO: Color = Color::new(0.93, 0.50, 0.40, 1.0);
-const VERDE: Color = Color::new(0.50, 0.85, 0.45, 1.0);
-const ANCHO_PANEL: f32 = 300.0;
+pub const AMARILLO: Color = Color::new(1.0, 0.86, 0.1, 1.0);
+pub const CELESTE: Color = Color::new(0.45, 0.85, 1.0, 1.0);
+pub const PIEDRA: Color = Color::new(0.20, 0.17, 0.13, 0.98);
+pub const PERGAMINO: Color = Color::new(0.10, 0.08, 0.06, 0.97);
+pub const ROJIZO: Color = Color::new(0.93, 0.50, 0.40, 1.0);
+pub const VERDE: Color = Color::new(0.50, 0.85, 0.45, 1.0);
+pub const ANCHO_PANEL: f32 = 300.0;
 
 /// Fila de la lista del panel.
 enum Fila<'a> {
@@ -533,7 +461,7 @@ const PALABRAS_DUNGEON: [&str; 13] = [
     "ruinas",
 ];
 
-fn en_grilla(mm: &MapaMundo, n: i16) -> bool {
+pub fn en_grilla(mm: &MapaMundo, n: i16) -> bool {
     mm.superficie.casilla_de(n).is_some() || mm.inframundo.casilla_de(n).is_some()
 }
 
@@ -565,51 +493,6 @@ pub fn pestana_de(mm: &MapaMundo, datos: Option<&DatosJuego>, n: i16) -> u8 {
     }
 }
 
-/// Nivel aproximado para cazar donde hay estas criaturas (vida, cantidad): se estima con la
-/// vida de la criatura que queda en el 75 % (contando cuántas hay de cada una), para que unas
-/// pocas criaturas débiles no hagan parecer fácil un lugar peligroso. `None` si no hay.
-pub fn nivel_aprox(criaturas: &[(i64, u32)]) -> Option<&'static str> {
-    let mut v: Vec<(i64, u32)> = criaturas.iter().copied().filter(|c| c.1 > 0).collect();
-    let total: u32 = v.iter().map(|c| c.1).sum();
-    if total == 0 {
-        return None;
-    }
-    v.sort();
-    let mut acum = 0;
-    let mut mediana = 0;
-    for (vida, k) in v {
-        acum += k;
-        if acum * 4 >= total * 3 {
-            mediana = vida;
-            break;
-        }
-    }
-    Some(match mediana {
-        ..=60 => "1-12",
-        61..=400 => "12-20",
-        401..=1500 => "20-30",
-        1501..=5000 => "30-38",
-        5001..=30000 => "38-44",
-        _ => "44+",
-    })
-}
-
-/// Criaturas para cazar de un mapa: (vida, cantidad).
-fn cazables(d: &DatosJuego, m: &MapaInfo) -> Vec<(i64, u32)> {
-    m.npcs
-        .iter()
-        .filter_map(|e| {
-            d.npc(e.npc)
-                .filter(|c| c.atacable)
-                .map(|c| (c.vida, e.cantidad))
-        })
-        .collect()
-}
-
-pub fn nivel_de_mapa(d: &DatosJuego, m: &MapaInfo) -> Option<&'static str> {
-    nivel_aprox(&cazables(d, m))
-}
-
 /// "Dungeon Fârzhé (1er Piso)" → ("Dungeon Fârzhé", "1er Piso").
 pub fn nombre_base(s: &str) -> (String, String) {
     let s = s.trim();
@@ -620,106 +503,6 @@ pub fn nombre_base(s: &str) -> (String, String) {
         );
     }
     (s.to_string(), String::new())
-}
-
-/// Un mapa de la lista de lugares.
-#[derive(Debug, Clone, PartialEq)]
-pub struct Lugar {
-    pub mapa: i16,
-    pub detalle: String,
-    pub criaturas: u32,
-    /// Las criaturas que más experiencia dan, primero.
-    pub nombres: Vec<String>,
-}
-
-/// Lugares con el mismo nombre (los pisos de un dungeon).
-#[derive(Debug, Clone, PartialEq)]
-pub struct Grupo {
-    pub nombre: String,
-    pub nivel: Option<&'static str>,
-    pub criaturas: u32,
-    pub mapas: Vec<Lugar>,
-}
-
-/// Arma la lista de la pestaña Dungeons (`dungeons`) u Otros lugares (los mapas que no están
-/// en la grilla del mundo ni son dungeons). Primero los que tienen criaturas, del más fácil
-/// al más difícil; después los que no tienen.
-pub fn agrupar(d: &DatosJuego, mm: &MapaMundo, dungeons: bool) -> Vec<Grupo> {
-    let mut numeros: Vec<i32> = d.mapas.keys().copied().collect();
-    numeros.sort();
-    let mut grupos: Vec<Grupo> = Vec::new();
-    for n in numeros {
-        let Ok(n16) = i16::try_from(n) else { continue };
-        let m = &d.mapas[&n];
-        let grilla = en_grilla(mm, n16);
-        let incluir = if dungeons {
-            es_dungeon(m, grilla)
-        } else {
-            !grilla && !es_dungeon(m, false) && !m.nombre.trim().is_empty()
-        };
-        if !incluir {
-            continue;
-        }
-        let (base, detalle) = nombre_base(&m.nombre);
-        let base = if base.is_empty() {
-            format!("Mapa {n}")
-        } else {
-            base
-        };
-        let mut cs: Vec<&NpcInfo> = m
-            .npcs
-            .iter()
-            .filter_map(|e| d.npc(e.npc))
-            .filter(|c| c.atacable)
-            .collect();
-        cs.sort_by_key(|c| std::cmp::Reverse(c.exp));
-        let mut nombres: Vec<String> = Vec::new();
-        for c in cs {
-            if !nombres.contains(&c.nombre) {
-                nombres.push(c.nombre.clone());
-            }
-        }
-        let lugar = Lugar {
-            mapa: n16,
-            detalle,
-            criaturas: cazables(d, m).iter().map(|c| c.1).sum(),
-            nombres,
-        };
-        match grupos
-            .iter_mut()
-            .find(|g| g.nombre.to_lowercase() == base.to_lowercase())
-        {
-            Some(g) => g.mapas.push(lugar),
-            None => grupos.push(Grupo {
-                nombre: base,
-                nivel: None,
-                criaturas: 0,
-                mapas: vec![lugar],
-            }),
-        }
-    }
-    for g in &mut grupos {
-        let todas: Vec<(i64, u32)> = g
-            .mapas
-            .iter()
-            .flat_map(|l| cazables(d, &d.mapas[&(l.mapa as i32)]))
-            .collect();
-        g.nivel = nivel_aprox(&todas);
-        g.criaturas = g.mapas.iter().map(|l| l.criaturas).sum();
-    }
-    let orden = |g: &Grupo| match g.nivel {
-        None => 99,
-        Some(t) => ["1-12", "12-20", "20-30", "30-38", "38-44", "44+"]
-            .iter()
-            .position(|x| *x == t)
-            .unwrap_or(98),
-    };
-    grupos.sort_by(|a, b| {
-        orden(a)
-            .cmp(&orden(b))
-            .then(a.nombre.to_lowercase().cmp(&b.nombre.to_lowercase()))
-    });
-    grupos
 }
 
 /// Color de la marca de una ciudad según su facción (el mismo que el nombre de sus
@@ -767,7 +550,7 @@ pub fn cortar_pie(ui: &crate::ui::Ui, s: &str, ancho: f32) -> String {
 }
 
 /// Recorta `s` con "…" para que entre en `ancho`.
-fn cortar(ui: &crate::ui::Ui, s: &str, ancho: f32, tam: f32) -> String {
+pub fn cortar(ui: &crate::ui::Ui, s: &str, ancho: f32, tam: f32) -> String {
     if ui.ancho_texto(s, tam) <= ancho {
         return s.to_string();
     }
@@ -847,6 +630,7 @@ impl App {
                 v.npc_abierto = None;
                 v.scroll = 0.0;
                 v.lista_scroll = 0.0;
+                v.centrar = true;
             }
             if *id == pestana_de(&v.mm, v.datos.as_ref(), aca) {
                 self.ui.ayuda_si(b, "Estás en un mapa de esta pestaña");
@@ -882,7 +666,7 @@ impl App {
         let caja = r(caja.x, caja.y + 32.0, caja.w, caja.h - 32.0);
         match capa {
             PESTANA_DUNGEONS | PESTANA_OTROS => {
-                self.vista_lugares(v, caja, capa == PESTANA_DUNGEONS, pie)
+                self.vista_laminas(v, caja, capa == PESTANA_DUNGEONS, pie)
             }
             _ => self.vista_plano(v, caja, capa as usize, pie),
         }
@@ -957,7 +741,36 @@ impl App {
             });
         }
 
-        // Nombres de las ciudades (una vez por nombre, en el centro de sus mapas).
+        // P-134: las bocas de los dungeons, con su nombre y nivel al pasar el mouse.
+        let mut boca: Option<(f32, String, i16)> = None;
+        let mut bocas: Vec<R> = Vec::new();
+        if let Some(a) = v.atlas.as_ref() {
+            let mut marcas: Vec<(f32, f32, &mapa_dungeons::Lamina, i16)> = Vec::new();
+            for l in a.dungeons.iter().filter(|l| l.nivel.is_some()) {
+                for e in &l.entradas {
+                    let Some((cx, cy)) = i16::try_from(e.0).ok().and_then(|m| plano.casilla_de(m)) else { continue };
+                    let c = celda(cx, cy);
+                    let (px, py) = (c.x + e.1 as f32 / 100.0 * lado, c.y + e.2 as f32 / 100.0 * lado);
+                    // Dos puertas del mismo dungeon casi pegadas: una sola marca.
+                    if !marcas.iter().any(|m| m.2.nombre == l.nombre && (m.0 - px).abs().max((m.1 - py).abs()) < 8.0) {
+                        marcas.push((px, py, l, l.pisos[0].mapa));
+                    }
+                }
+            }
+            for (px, py, l, n) in &marcas {
+                let d = (self.ui.mouse.x - px).abs().max((self.ui.mouse.y - py).abs());
+                if d <= 6.0 && dest.contiene(self.ui.mouse) && boca.as_ref().map_or(true, |b| d < b.0) {
+                    let nivel = l.nivel.map(|t| format!(" · {}", texto_nivel(t).to_lowercase())).unwrap_or_default();
+                    boca = Some((d, format!("Entrada a {}{nivel}", l.nombre), *n));
+                }
+            }
+            for (px, py, _, n) in &marcas {
+                bocas.push(r(px - 5.0, py - 5.0, 11.0, 10.0));
+                mapa_dungeons::marca_entrada(&self.ui, *px, *py, boca.as_ref().is_some_and(|b| b.2 == *n));
+            }
+        }
+
+        // Nombres de las ciudades (una vez por nombre, en el centro de sus mapas), sin tapar las bocas.
         if let Some(d) = v.datos.as_ref() {
             let mut puestos: Vec<R> = Vec::new();
             if let Some(c) = etiqueta {
@@ -967,16 +780,20 @@ impl App {
                 let tw = self.ui.ancho_texto_ex(&nombre, 11.0, true) + 10.0;
                 let x =
                     (dest.x + cx * lado - tw / 2.0).clamp(dest.x + 2.0, dest.x + dest.w - tw - 2.0);
-                let y = (dest.y + cy * lado - 7.0).clamp(dest.y + 2.0, dest.y + dest.h - 16.0);
-                let caja_t = r(x - 3.0, y - 1.0, tw + 6.0, 15.0);
-                if puestos.iter().any(|p| {
-                    p.x < caja_t.x + caja_t.w
-                        && caja_t.x < p.x + p.w
-                        && p.y < caja_t.y + caja_t.h
-                        && caja_t.y < p.y + p.h
-                }) {
+                let y0 = dest.y + cy * lado - 7.0;
+                let caja_en = |dy: f32| r(x - 3.0, (y0 + dy).clamp(dest.y + 2.0, dest.y + dest.h - 16.0) - 1.0, tw + 6.0, 15.0);
+                let pisa = |a: &R, l: &[R]| {
+                    l.iter().any(|p| p.x < a.x + a.w && a.x < p.x + p.w && p.y < a.y + a.h && a.y < p.y + p.h)
+                };
+                let libres: Vec<R> = [0.0, -9.0, 9.0, -16.0, 16.0, -24.0, 24.0]
+                    .into_iter()
+                    .map(caja_en)
+                    .filter(|a| !pisa(a, &puestos))
+                    .collect();
+                let Some(caja_t) = libres.iter().find(|a| !pisa(a, &bocas)).or(libres.first()).copied() else {
                     continue;
-                }
+                };
+                let y = caja_t.y + 1.0;
                 puestos.push(caja_t);
                 self.ui.rect(caja_t, Color::new(0.0, 0.0, 0.0, 0.6));
                 self.ui
@@ -1058,7 +875,19 @@ impl App {
 
         // Mouse encima: nombre del mapa; click: panel.
         let mut globo = None;
-        if dest.contiene(self.ui.mouse) {
+        if let Some((_, t, n)) = &boca {
+            globo = Some(t.clone());
+            *pie = format!("{t} — click para verlo");
+            if self.ui.click && !self.ui.click_usado {
+                self.ui.click_usado = true;
+                self.son.wav_nombre("click", 0);
+                v.elegido = Some(*n);
+                v.npc_abierto = None;
+                v.scroll = 0.0;
+                v.centrar = true;
+                self.v.mapa_capa = PESTANA_DUNGEONS;
+            }
+        } else if dest.contiene(self.ui.mouse) {
             let cx = ((self.ui.mouse.x - dest.x) / lado) as usize;
             let cy = ((self.ui.mouse.y - dest.y) / lado) as usize;
             let i = cy * plano.cols + cx;
@@ -1084,7 +913,7 @@ impl App {
                                 .datos
                                 .as_ref()
                                 .and_then(|d| nivel_de_mapa(d, m))
-                                .map(|t| format!(" · nivel aprox. {t}"))
+                                .map(|t| format!(" · nivel {t}"))
                                 .unwrap_or_default();
                             if k > 0 {
                                 format!(" · {k} criaturas{nivel}")
@@ -1149,7 +978,7 @@ impl App {
     }
 
     /// Panel del mapa elegido. Devuelve `true` si hay que cerrarlo.
-    fn panel_mapa(&mut self, v: &mut Vista, a: R, n: i16, nombre: &str, es_aca: bool) -> bool {
+    pub fn panel_mapa(&mut self, v: &mut Vista, a: R, n: i16, nombre: &str, es_aca: bool) -> bool {
         // Marco de piedra con el interior oscuro.
         self.ui.rect(a, PIEDRA);
         self.ui.borde(a, C_BORDE);
@@ -1256,61 +1085,56 @@ impl App {
         self.ui.rect(r(x, y, ancho, 1.0), C_BORDE_OSCURO);
         y += 5.0;
 
-        // C-172/C-173: los dungeons y otros lugares no están en el plano del mundo: su plano
-        // va acá, con todos los pisos del dungeon pegados y el elegido resaltado.
-        if !en_grilla(&v.mm, n) {
-            let grupo = hermanos(v.datos.as_ref(), &v.mm, n);
-            let clave = grupo[0];
-            if let std::collections::hash_map::Entry::Vacant(e) = v.planos.entry(clave) {
-                e.insert(conjunto_de(&self.r.dir, &self.r.graficos.minimapa, &grupo));
+        // P-134: por dónde se entra y qué jefes hay, si es un piso de un dungeon u otro lugar.
+        if let Some(l) = v.atlas.as_ref().and_then(|a| a.lugar_de(n)) {
+            let mut renglones: Vec<(String, Color)> = Vec::new();
+            if let Some(k) = info.zip(datos).and_then(|(m, d)| nivel_de_mapa(d, m)) {
+                let t = match l.nivel {
+                    Some(t) if t.0 != t.1 => format!("Nivel {k} (todo el lugar: {} a {})", t.0, t.1),
+                    _ => format!("Nivel {k}"),
+                };
+                renglones.push((t, AMARILLO));
             }
-            let mut ir_a: Option<i16> = None;
-            if let Some(Some(cj)) = v.planos.get(&clave) {
-                let (tw, th) = (cj.tex.width(), cj.tex.height());
-                let k = (ancho / tw).min(dentro.h * 0.48 / th).min(2.5);
-                let (iw, ih) = (tw * k, th * k);
-                let img = r(x + (ancho - iw) / 2.0, y + 2.0, iw, ih);
-                self.ui.rect(
-                    r(img.x - 2.0, img.y - 2.0, img.w + 4.0, img.h + 4.0),
-                    C_BORDE_OSCURO,
-                );
-                self.ui.imagen(&cj.tex, img, WHITE);
-                let paso = (100 + SEP) as f32 * k;
-                for &(m, c, f) in &cj.pos {
-                    let celda = r(
-                        img.x + c as f32 * paso,
-                        img.y + f as f32 * paso,
-                        100.0 * k,
-                        100.0 * k,
-                    );
-                    if cj.pos.len() > 1 {
-                        if m == n {
-                            self.ui.borde(celda, AMARILLO);
-                        } else if celda.contiene(self.ui.mouse) {
-                            self.ui.borde(celda, C_BORDE);
-                            if self.ui.click && !self.ui.click_usado {
-                                self.ui.click_usado = true;
-                                ir_a = Some(m);
-                            }
-                        }
-                    }
-                    if m == n && es_aca {
-                        let (px, py) = (self.mundo.user_x as f32, self.mundo.user_y as f32);
-                        let (mx, my) = (celda.x + (px - 0.5) * k, celda.y + (py - 0.5) * k);
-                        self.ui.rect(r(mx - 2.0, my - 2.0, 5.0, 5.0), AMARILLO);
-                    }
-                }
-                y += ih + 6.0;
-                if cj.pos.len() > 1 {
-                    let t = format!("{} pisos · clic en uno para verlo", cj.pos.len());
-                    self.ui.texto(&t, x, y, 11.0, C_GRIS);
-                    y += 14.0;
+            let mut por: Vec<String> = Vec::new();
+            for &(m, ex, ey) in &l.entradas {
+                let nombre = datos.and_then(|d| d.mapa(m)).map_or("", |i| i.nombre.trim());
+                let t = format!("{nombre} (mapa {m}) en {ex}, {ey}");
+                if !por.contains(&t) {
+                    por.push(t);
                 }
             }
-            if let Some(m) = ir_a {
-                v.elegido = Some(m);
-                v.scroll = 0.0;
+            if !por.is_empty() {
+                let mas = if por.len() > 3 { format!(" y {} más", por.len() - 3) } else { String::new() };
+                por.truncate(3);
+                renglones.push((format!("Se entra por {}{mas}", por.join("; ")), C_TEXTO));
             }
+            if !l.jefes.is_empty() {
+                let t = if l.jefes.len() > 1 { "Jefes" } else { "Jefe" };
+                renglones.push((format!("{t}: {}. Conviene ir en grupo.", l.jefes.join(", ")), ROJIZO));
+            }
+            for (t, c) in renglones {
+                for linea in self.ui.envolver(&t, ancho, 12.0) {
+                    self.ui.texto(&linea, x, y, 12.0, c);
+                    y += 15.0;
+                }
+            }
+            if let (Some(a), Some(p)) = (v.atlas.as_ref(), l.pisos.iter().find(|p| p.mapa == n)) {
+                let lado = 176.0f32.min(ancho);
+                let c = r(x + (ancho - lado) / 2.0, y + 4.0, lado, lado);
+                self.ui.rect(c, Color::new(0.0, 0.0, 0.0, 0.28));
+                a.dibujar_piso(&self.ui, p, c);
+                self.ui.borde(r(c.x - 1.0, c.y - 1.0, c.w + 2.0, c.h + 2.0), C_BORDE_OSCURO);
+                if es_aca {
+                    let k = lado / 100.0;
+                    let (px, py) = (c.x + self.mundo.user_x as f32 * k, c.y + self.mundo.user_y as f32 * k);
+                    self.ui.rect(r(px - 3.0, py - 3.0, 7.0, 7.0), BLACK);
+                    self.ui.rect(r(px - 2.0, py - 2.0, 5.0, 5.0), Color::new(1.0, 0.0, 0.0, 1.0));
+                }
+                y += lado + 7.0;
+            }
+            y += 3.0;
+            self.ui.rect(r(x, y, ancho, 1.0), C_BORDE_OSCURO);
+            y += 5.0;
         }
 
         // Lista de criaturas (con los drops de la abierta).
@@ -1702,217 +1526,6 @@ impl App {
     }
 }
 
-impl App {
-    /// Pestañas Dungeons y Otros lugares: la lista de lugares (agrupados por nombre) a la
-    /// izquierda y el panel del mapa elegido a la derecha.
-    fn vista_lugares(&mut self, v: &mut Vista, caja: R, dungeons: bool, pie: &mut String) {
-        let aca = self.mundo.mapa;
-        let Some(d) = v.datos.as_ref() else {
-            self.ui.texto_centrado(
-                "Falta Init/coverao-datos.json: llega con la próxima actualización del cliente.",
-                caja.x + caja.w / 2.0,
-                caja.y + caja.h / 2.0,
-                13.0,
-                C_TEXTO,
-            );
-            return;
-        };
-        let grupos = agrupar(d, &v.mm, dungeons);
-        let izq = r(caja.x, caja.y, caja.w - ANCHO_PANEL - 6.0, caja.h);
-        self.ui.rect(izq, PIEDRA);
-        self.ui.borde(izq, C_BORDE);
-        let lista = r(izq.x + 4.0, izq.y + 4.0, izq.w - 8.0, izq.h - 8.0);
-        self.ui.rect(lista, PERGAMINO);
-        // Filas: (es título, grupo, lugar).
-        let mut filas: Vec<(usize, Option<usize>)> = Vec::new();
-        let mut separador = None;
-        for (gi, g) in grupos.iter().enumerate() {
-            if separador.is_none() && g.nivel.is_none() {
-                separador = Some(filas.len());
-            }
-            filas.push((gi, None));
-            for li in 0..g.mapas.len() {
-                filas.push((gi, Some(li)));
-            }
-        }
-        let alto_fila = |f: &(usize, Option<usize>)| if f.1.is_none() { 26.0 } else { 18.0 };
-        let extra_sep = if separador.is_some() { 24.0 } else { 0.0 };
-        let total: f32 = filas.iter().map(alto_fila).sum::<f32>() + extra_sep;
-        let max = (total - lista.h + 6.0).max(0.0);
-        if lista.contiene(self.ui.mouse) && self.ui.rueda != 0.0 {
-            v.lista_scroll -= self.ui.rueda.signum() * 36.0;
-        }
-        v.lista_scroll = v.lista_scroll.clamp(0.0, max);
-        self.ui.recortar(Some(lista));
-        let x = lista.x + 8.0;
-        let ancho = lista.w - 22.0;
-        let mut y = lista.y + 3.0 - v.lista_scroll;
-        let mut elegir = None;
-        for (k, f) in filas.iter().enumerate() {
-            if separador == Some(k) {
-                self.ui.texto_ex(
-                    if dungeons {
-                        "Sin criaturas para cazar (arenas, fuertes y otros)"
-                    } else {
-                        "Sin criaturas para cazar"
-                    },
-                    x,
-                    y + 6.0,
-                    12.0,
-                    C_GRIS,
-                    true,
-                );
-                y += 24.0;
-            }
-            let al = alto_fila(f);
-            let g = &grupos[f.0];
-            let visible = y + al > lista.y && y < lista.y + lista.h;
-            if visible {
-                match f.1 {
-                    None => {
-                        self.ui.rect(
-                            r(lista.x + 2.0, y + 2.0, lista.w - 10.0, al - 3.0),
-                            Color::new(0.35, 0.26, 0.12, 0.35),
-                        );
-                        self.ui.texto_ex(
-                            &cortar(&self.ui, &g.nombre, ancho * 0.55, 14.0),
-                            x,
-                            y + 6.0,
-                            14.0,
-                            C_TITULO,
-                            true,
-                        );
-                        let mut info = Vec::new();
-                        if let Some(n) = g.nivel {
-                            info.push(format!("Nivel aprox. {n}"));
-                        }
-                        if g.criaturas > 0 {
-                            info.push(format!("{} criaturas", g.criaturas));
-                        }
-                        if g.mapas.len() > 1 {
-                            info.push(format!("{} mapas", g.mapas.len()));
-                        }
-                        let t = info.join(" · ");
-                        let tw = self.ui.ancho_texto(&t, 12.0);
-                        self.ui.texto(&t, x + ancho - tw, y + 7.0, 12.0, AMARILLO);
-                        // Click en el título: el primer mapa del grupo.
-                        let fila = r(lista.x + 2.0, y + 2.0, lista.w - 10.0, al - 3.0);
-                        if fila.contiene(self.ui.mouse) && lista.contiene(self.ui.mouse) {
-                            self.ui.borde(fila, C_BORDE);
-                            if self.ui.click && !self.ui.click_usado {
-                                self.ui.click_usado = true;
-                                elegir = g.mapas.first().map(|l| l.mapa);
-                            }
-                        }
-                    }
-                    Some(li) => {
-                        let l = &g.mapas[li];
-                        let fila = r(lista.x + 2.0, y, lista.w - 10.0, al);
-                        let encima = fila.contiene(self.ui.mouse) && lista.contiene(self.ui.mouse);
-                        if v.elegido == Some(l.mapa) {
-                            self.ui.rect(fila, Color::new(0.45, 0.70, 0.95, 0.25));
-                            self.ui.borde(fila, CELESTE);
-                        } else if encima {
-                            self.ui.rect(fila, Color::new(1.0, 1.0, 1.0, 0.08));
-                        }
-                        let mut t = format!("Mapa {}", l.mapa);
-                        if !l.detalle.is_empty() {
-                            t.push_str(&format!(" — {}", l.detalle));
-                        }
-                        let col = if l.mapa == aca { AMARILLO } else { C_TEXTO };
-                        self.ui
-                            .texto_ex(&t, x + 12.0, y + 2.0, 12.0, col, l.mapa == aca);
-                        let tw = self.ui.ancho_texto_ex(&t, 12.0, l.mapa == aca) + 12.0;
-                        let mut resto = if l.mapa == aca {
-                            "  « Estás acá »".to_string()
-                        } else {
-                            String::new()
-                        };
-                        if l.criaturas > 0 {
-                            resto.push_str(&format!(
-                                "  {} criaturas: {}",
-                                l.criaturas,
-                                l.nombres.join(", ")
-                            ));
-                        } else if resto.is_empty() {
-                            resto.push_str("  sin criaturas");
-                        }
-                        let rc = cortar(&self.ui, &resto, ancho - tw - 4.0, 11.0);
-                        self.ui.texto(
-                            &rc,
-                            x + tw,
-                            y + 3.0,
-                            11.0,
-                            if l.mapa == aca { AMARILLO } else { C_GRIS },
-                        );
-                        if encima {
-                            *pie = format!(
-                                "Mapa {}: {} — click para ver sus criaturas y drops",
-                                l.mapa, g.nombre
-                            );
-                            if self.ui.click && !self.ui.click_usado {
-                                self.ui.click_usado = true;
-                                elegir = Some(l.mapa);
-                            }
-                        }
-                    }
-                }
-            }
-            y += al;
-        }
-        self.ui.recortar(None);
-        if grupos.is_empty() {
-            self.ui.texto_centrado(
-                "No hay lugares para mostrar.",
-                lista.x + lista.w / 2.0,
-                lista.y + 40.0,
-                13.0,
-                C_GRIS,
-            );
-        }
-        if max > 0.0 {
-            let barra = r(lista.x + lista.w - 6.0, lista.y + 2.0, 4.0, lista.h - 4.0);
-            self.ui.rect(barra, Color::new(0.0, 0.0, 0.0, 0.5));
-            let hh = (barra.h * barra.h / total).max(16.0);
-            let by = barra.y + (barra.h - hh) * (v.lista_scroll / max);
-            self.ui.rect(r(barra.x, by, 4.0, hh), C_BORDE);
-        }
-        if let Some(n) = elegir {
-            self.son.wav_nombre("click", 0);
-            if v.elegido != Some(n) {
-                v.elegido = Some(n);
-                v.npc_abierto = None;
-                v.scroll = 0.0;
-            }
-        }
-        let a = r(caja.x + caja.w - ANCHO_PANEL, caja.y, ANCHO_PANEL, caja.h);
-        match v.elegido {
-            Some(n) => {
-                if self.panel_mapa(v, a, n, "", n == aca) {
-                    v.elegido = None;
-                    v.npc_abierto = None;
-                }
-            }
-            None => {
-                self.ui.rect(a, PIEDRA);
-                self.ui.borde(a, C_BORDE);
-                let dentro = r(a.x + 6.0, a.y + 6.0, a.w - 12.0, a.h - 12.0);
-                self.ui.rect(dentro, PERGAMINO);
-                let t = if dungeons {
-                    "Elegí un dungeon de la lista para ver sus criaturas, cuánta experiencia y oro dan y qué objetos sueltan. El nivel es aproximado: se calcula con la vida de las criaturas."
-                } else {
-                    "Lugares que no están en el mapa del mundo (pisos de ciudades, zonas especiales, mapas de eventos). Elegí uno para ver qué hay."
-                };
-                let mut ty = dentro.y + 12.0;
-                for l in self.ui.envolver(t, dentro.w - 20.0, 12.0) {
-                    self.ui.texto(&l, dentro.x + 10.0, ty, 12.0, C_TEXTO);
-                    ty += 16.0;
-                }
-            }
-        }
-    }
-}
-
 // ---------------------------------------------------------------------- Archivo guardado
 
 const MAGIA: &[u8; 8] = b"COVERMM2";
@@ -2111,17 +1724,6 @@ mod tests_lugares {
     use crate::datos_juego::NpcEnMapa;
 
     #[test]
-    fn niveles() {
-        assert_eq!(nivel_aprox(&[]), None);
-        assert_eq!(nivel_aprox(&[(100, 0)]), None);
-        assert_eq!(nivel_aprox(&[(20, 10), (30, 5)]), Some("1-12"));
-        assert_eq!(nivel_aprox(&[(950, 3)]), Some("20-30"));
-        // Pocas criaturas débiles no lo hacen fácil.
-        assert_eq!(nivel_aprox(&[(40, 1), (9550, 1)]), Some("38-44"));
-        assert_eq!(nivel_aprox(&[(200_000, 1)]), Some("44+"));
-    }
-
-    #[test]
     fn nombres_base() {
         assert_eq!(
             nombre_base("Dungeon Fârzhé (1er Piso)"),
@@ -2149,9 +1751,11 @@ mod tests_lugares {
             2,
             NpcInfo {
                 nombre: "Dragón".into(),
-                vida: 50000,
+                vida: 10000,
+                max_hit: 400,
                 exp: 9000,
                 atacable: true,
+                jefe: true,
                 ..Default::default()
             },
         );
@@ -2181,6 +1785,8 @@ mod tests_lugares {
         );
         d.mapas
             .insert(41, mapa("Dungeon Dragón (Piso 2)", "dungeon", vec![(2, 2)]));
+        // Las escaleras entre pisos no son entradas del dungeon.
+        d.mapas.get_mut(&40).unwrap().entradas = vec![(1, 50, 20), (41, 30, 30)];
         d.mapas
             .insert(50, mapa("Minas Ratas", "campo", vec![(1, 5)]));
         d.mapas.insert(60, mapa("Arena", "dungeon", vec![]));
@@ -2202,16 +1808,18 @@ mod tests_lugares {
     #[test]
     fn dungeons_y_otros() {
         let (d, mm) = datos();
-        let g = agrupar(&d, &mm, true);
+        let g = mapa_dungeons::lugares(&d, &mm, true);
         let nombres: Vec<&str> = g.iter().map(|g| g.nombre.as_str()).collect();
         // Primero el más fácil, al final los que no tienen criaturas.
         assert_eq!(nombres, ["Minas Ratas", "Dungeon Dragón", "Arena"]);
-        assert_eq!(g[1].mapas.len(), 2);
-        assert_eq!(g[1].criaturas, 4);
-        assert_eq!(g[1].mapas[0].nombres, ["Dragón", "Rata"]);
-        assert_eq!(g[1].nivel, Some("44+"));
-        assert_eq!(g[2].nivel, None);
-        let o = agrupar(&d, &mm, false);
+        assert_eq!(g[1].pisos.iter().map(|p| p.criaturas).collect::<Vec<_>>(), [2, 2]);
+        assert_eq!(g[1].pisos[0].detalle, "Piso 1");
+        // La rata del primer piso no baja el nivel típico; el jefe y la puerta de Ullathorpe se ven.
+        assert_eq!(g[1].nivel, Some((45, 45)));
+        assert_eq!(g[1].jefes, ["Dragón"]);
+        assert_eq!(g[1].entradas, [(1, 50, 20)]);
+        assert_eq!((g[2].nivel, g[2].tipico), (None, None));
+        let o = mapa_dungeons::lugares(&d, &mm, false);
         assert_eq!(
             o.iter().map(|g| g.nombre.as_str()).collect::<Vec<_>>(),
             ["Segundo Piso"]

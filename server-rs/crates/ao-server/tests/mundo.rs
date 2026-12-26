@@ -520,7 +520,7 @@ fn inframundo_50_a_60_por_zona() {
 fn el_equipo_que_tiran_es_del_nivel_de_la_criatura() {
     use ao_data::consts::obj_type as ot;
     let w = mundo();
-    let jefes = [570, 614, 547, 582, 511, 542, 597, 590, 626];
+    let jefes = [570, 614, 547, 582, 511, 542, 597, 590, 626, 633, 641];
     let mut con_equipo = std::collections::BTreeSet::new();
     let mut inframundo = 0;
     for n in w.npcs.iter().skip(1).filter(|n| n.flags.npc_active && n.hostile == 1 && n.attackable == 1) {
@@ -565,7 +565,7 @@ fn las_entradas_a_dungeons_tienen_cartel_con_nivel() {
         (225, 233), (227, 230), (268, 249), (281, 850), (494, 747), (612, 758), (650, 755),
         (650, 789), (768, 825), (770, 746), (815, 746), (810, 829), (20, 457), (59, 457),
         (185, 457), (457, 839), (258, 239), (126, 355), (1, 37), (20, 37), (34, 37), (59, 37),
-        (62, 37), (185, 37), (194, 37),
+        (62, 37), (185, 37), (194, 37), (72, 853), (280, 856), (213, 748),
     ];
     let todas = salidas(&w);
     for (map, dungeon) in entradas {
@@ -591,6 +591,75 @@ fn las_entradas_a_dungeons_tienen_cartel_con_nivel() {
                 })
             });
             assert!(hay, "sin cartel en {map} ({}, {}) -> {dungeon}", s.x, s.y);
+        }
+    }
+}
+
+/// D-526: a pie no había ningún dungeon entre el 35 (Mazmorra de Orac) y el inframundo (50). La Cripta
+/// de los Olvidados y las Cavernas del Coloso cubren ese tramo, cada piso más difícil que el anterior
+/// y con un jefe al fondo; el Fuerte Krip-Bhûrz, que estaba vacío, va de 45 a 50.
+#[test]
+fn dungeons_de_nivel_36_a_50() {
+    let w = mundo();
+    let nivel = |ni: i16| nivel_criatura(w.npcs[ni as usize].stats.max_hp, w.npcs[ni as usize].stats.max_hit);
+    // (mapa, nivel típico mínimo y máximo, jefe)
+    let pisos = [
+        (853, 35.0, 38.5, 0), (854, 41.0, 44.0, 0), (855, 42.0, 46.5, 633),
+        (856, 35.0, 39.5, 0), (857, 40.5, 44.0, 0), (858, 45.5, 49.0, 641),
+        (748, 44.0, 49.0, 0), (849, 11.0, 15.0, 0), (144, 35.0, 42.0, 0),
+    ];
+    let todas = salidas(&w);
+    for (map, menos, mas, jefe) in pisos {
+        let bichos: Vec<i16> = (1..w.npcs.len() as i16)
+            .filter(|&ni| {
+                let n = &w.npcs[ni as usize];
+                n.flags.npc_active && n.pos.map == map && n.hostile == 1
+            })
+            .collect();
+        assert!(bichos.len() >= 10, "el {map} tiene {} criaturas", bichos.len());
+        let mut niveles: Vec<f64> = bichos
+            .iter()
+            .filter(|&&ni| w.npcs[ni as usize].flags.reaparece_min == 0)
+            .map(|&ni| nivel(ni))
+            .collect();
+        niveles.sort_by(f64::total_cmp);
+        let tipico = niveles[niveles.len() / 2];
+        assert!((menos..=mas).contains(&tipico), "el {map} es de nivel {tipico:.1}");
+        assert!(*niveles.last().unwrap() <= 51.5, "en el {map} hay uno de nivel {:.1}", niveles.last().unwrap());
+        let jefes: Vec<i16> = bichos
+            .iter()
+            .map(|&ni| &w.npcs[ni as usize])
+            .filter(|n| n.flags.reaparece_min > 0)
+            .map(|n| n.numero)
+            .collect();
+        assert_eq!(jefes, if jefe == 0 { vec![] } else { vec![jefe] }, "jefes del {map}");
+        // Todas se alcanzan caminando desde alguna de las llegadas del mapa (las puertas se abren).
+        let mut visto = BTreeSet::new();
+        let mut cola: Vec<(i16, i16)> = todas.iter().filter(|s| s.dest.map == map).map(|s| (s.dest.x, s.dest.y)).collect();
+        assert!(!cola.is_empty(), "nada lleva al {map}");
+        while let Some((x, y)) = cola.pop() {
+            if !(2..100).contains(&x) || !(2..100).contains(&y) || !visto.insert((x, y)) {
+                continue;
+            }
+            for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+                let t = w.tile(map, x + dx, y + dy).unwrap();
+                let puerta = map == 748 && (49..=52).contains(&(x + dx)) && [53, 62, 83].contains(&(y + dy));
+                if t.blocked == 0 || puerta {
+                    cola.push((x + dx, y + dy));
+                }
+            }
+        }
+        for &ni in &bichos {
+            let p = w.npcs[ni as usize].pos;
+            assert!(visto.contains(&(p.x, p.y)), "en el {map}, la criatura de ({}, {}) no se alcanza", p.x, p.y);
+        }
+    }
+    // De la superficie al jefe y de vuelta, piso por piso.
+    for camino in [[72, 853, 854, 855], [280, 856, 857, 858]] {
+        for p in camino.windows(2) {
+            for (a, b) in [(p[0], p[1]), (p[1], p[0])] {
+                assert!(todas.iter().any(|s| s.map == a && s.dest.map == b), "no se pasa del {a} al {b}");
+            }
         }
     }
 }

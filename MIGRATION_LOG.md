@@ -6824,3 +6824,33 @@ Pruebas: `tests/jefes.rs` (10) y `jefes_en_grupo` de `matriz_combate.rs`.
 
 Los íconos 19810 y 19811 se rehicieron (`tools/graficos_nuevos/control_bajos.py`): tres bolas que cuelgan de un nudo con
 sogas trenzadas, de cuero las comunes y con púas de metal las reforzadas.
+
+## D-526 — Dungeons de nivel 36 a 50 (P-130)
+
+Tabla de dungeons por nivel en `docs-migracion/DUNGEONS.md`. A pie no había nada entre 35 y 50.
+
+- **Seis mapas nuevos, 853 a 858**, que en el original eran copias vacías de "Arena" que el servidor no cargaba
+  (`NumMaps=851`). `datos-editados/Dat/Map.dat` sube `NumMaps` a 858. El 852 queda vacío y sin entradas: el cliente original
+  tiene otro mapa con ese número y el publicador no le mandaría el nuevo. El `.exe` viejo ve "Arena" en esos mapas.
+- Los arma `tools/dungeons_nuevos.py` con las baldosas de los dungeons originales (las paredes y pisos son bloques de 4 por 4
+  y el bloque sale de mirar los vecinos). También pone las entradas (72 y 280), puebla el 748 y corrige 144, 145 y 849.
+- 16 criaturas nuevas (627 a 642) con experiencia y oro en la proporción de las de su nivel (D-506), y dos jefes con las
+  reglas de D-524.
+- Carteles 2027 a 2029 (`tools/carteles_entradas.py`).
+- Sonidos 495 a 509 (ElevenLabs) para las criaturas nuevas; el zombi, la araña y el ogro usan los de su familia.
+
+Pruebas: `dungeons_de_nivel_36_a_50` y `las_entradas_a_dungeons_tienen_cartel_con_nivel` de `tests/mundo.rs`.
+
+## C-235 — Cliente: los dungeons dibujados en el mapa del mundo (P-134)
+
+`mapa_dungeons.rs`. Las pestañas Dungeons y Otros lugares eran una lista; ahora son una lámina: cada lugar dibujado con sus
+pisos unidos, ordenados por nivel, con las escaleras, las salidas, dónde está el jugador y su grupo. El panel del piso elegido
+lo muestra en grande y dice por dónde se entra, el nivel y los jefes. En la Superficie y el Inframundo se marcan las bocas de
+los dungeons con criaturas.
+
+- El nivel es el de `inventario_mundo.py` (vida × golpe), el mismo de los carteles; antes se estimaba sólo con la vida.
+- `coverao-datos.json` suma `jefe` a las criaturas y `entradas` a los mapas (puertas desde otros mapas, sin contar los pasos
+  por el borde).
+- Los dibujos se arman en el hilo que ya armaba el mapa del mundo y van en una sola textura.
+
+Pruebas: `mapa_dungeons::tests`, `tests_lugares` y `datos_cliente::tests`.

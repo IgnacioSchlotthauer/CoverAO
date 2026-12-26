@@ -240,3 +240,18 @@ Las bebidas (agua, vino…) siguen con el 46.
 | 492 | Soltarse — hechizo 154 (D-523) | 108 | 0,59 | chains snapping open with a bright short magical chime of release |
 | 493 | Traba — hechizo 155 (D-523) | 105 | 1,2 | heavy iron shackle clamping shut with a dark magical hum |
 | 494 | Boleadoras — al tirarlas (`BOLEADORAS`) (D-523) | 2 | 0,73 | bolas throwing weapon spinning through the air, whirling rope whoosh then leather wrap thud |
+| 495 | Conde Varkhul (ataque) — NPC 633 SND1 (D-526) | 46 | 0,88 | Fantasy RPG vampire count boss attacking: a sharp aristocratic snarl and a slashing claw swipe |
+| 496 | Conde Varkhul (muerte) — NPC 633 SND3 (D-526) | 142 | 2,0 | Fantasy RPG vampire lord boss dying: a long furious hissing scream echoing in a crypt, crumbling to ash |
+| 497 | Coloso de Zafiro (ataque) — NPC 641 SND1 (D-526) | 46 | 1,0 | Fantasy RPG crystal golem boss attacking: a massive stone fist slam with ringing crystal |
+| 498 | Coloso de Zafiro (muerte) — NPC 641 SND3 (D-526) | 142 | 1,24 | Fantasy RPG crystal golem boss dying: huge sapphire crystals cracking and collapsing into rubble |
+| 499 | Esqueleto Guardián (muerte) — NPC 627 SND3 (D-526) | 142 | 0,35 | Fantasy RPG skeleton dying: dry bones rattling and clattering on a stone floor |
+| 500 | Fantasma (muerte) — NPC 630 SND3 (D-526) | 142 | 1,36 | Fantasy RPG ghost vanishing: a soft airy wail fading away |
+| 501 | Espectro Encadenado (muerte) — NPC 631 SND3 (D-526) | 142 | 1,43 | Fantasy RPG chained specter dying: heavy chains dropping and a hollow moan |
+| 502 | Vampiresa (muerte) — NPC 632 SND3 (D-526) | 142 | 1,03 | Fantasy RPG female vampire dying: a short shrill hiss and a gasp |
+| 503 | Bestia de las Cavernas (herida) — NPC 634 SND2 (D-526) | 9 | 0,69 | Fantasy RPG cave beast getting hurt: a short deep guttural growl |
+| 504 | Guardia Lagarto (muerte) — NPC 636 SND3 (D-526) | 142 | 1,06 | Fantasy RPG lizardman warrior dying: a raspy reptilian croak and a body falling |
+| 505 | Gusano Gigante (muerte) — NPC 638 SND3 (D-526) | 142 | 1,48 | Fantasy RPG giant worm dying: a wet slimy screech and squelch |
+| 506 | Desgarrador (ataque) — NPC 639 SND1 (D-526) | 46 | 0,8 | Fantasy RPG clawed monster attacking: a fast double claw slash with a snarl |
+| 507 | Gigante Rompehuesos (muerte) — NPC 640 SND3 (D-526) | 142 | 1,76 | Fantasy RPG giant dying: a deep bellowing groan and a heavy ground thud |
+| 508 | Brasa Viva (muerte) — NPC 642 SND3 (D-526) | 142 | 0,99 | Fantasy RPG fire elemental dying: embers hissing and a flame being snuffed out |
+| 509 | Fuego Fatuo (muerte) — NPC 629 SND3 (D-526) | 142 | 1,0 | Fantasy RPG will-o-the-wisp dying: a small ghostly flame popping with an airy whisper |

@@ -265,6 +265,35 @@ pub fn demo_cuadro(app: &mut App) {
             "carpintero" => app.paquete(S::ShowCarpenterForm),
             "comercio" => app.paquete(S::UserCommerceInit),
             "est" => app.v.estadisticas = true,
+            // P-134: `mapa PESTAÑA [ELEGIDO [DESPLAZAMIENTO [CRIATURA]]]` (números; elegido 0 = ninguno).
+            "mapa" => {
+                let n: Vec<i32> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+                let de = |i: usize| n.get(i).copied().unwrap_or(0);
+                app.v.mapa = true;
+                app.v.mapa_capa = de(0) as u8;
+                if let crate::mapa_mundo::Estado::Listo(v) = &mut app.mapa_mundo {
+                    v.elegido = i16::try_from(de(1)).ok().filter(|m| *m > 0);
+                    v.npc_abierto = Some(de(3)).filter(|c| *c > 0);
+                    v.centrar = n.len() < 3;
+                    v.lista_scroll = de(2) as f32;
+                }
+            }
+            // P-128: `crearpj CLASE RAZA` (posiciones en las listas): la pantalla de crear personaje.
+            "crearpj" => {
+                let n: Vec<usize> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+                app.pantalla = crate::app::Pantalla::CrearPj;
+                app.crear.clase = n.first().copied().unwrap_or(0).min(crate::app::CLASES.len() - 1);
+                app.crear.raza = n.get(1).copied().unwrap_or(0).min(5);
+                app.crear.nombre = "Prysthel".into();
+                app.crear.ajustar_cabeza();
+            }
+            // `lugar MAPA X Y`: como si el personaje estuviera ahí (para el mapa del mundo).
+            "lugar" => {
+                let n: Vec<i16> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+                if let [m, x, y] = n[..] {
+                    (app.mundo.mapa, app.mundo.user_x, app.mundo.user_y) = (m, x as i32, y as i32);
+                }
+            }
             // C-199: `guia CLASE RAZA NIVEL` (números) abre la guía de esa clase.
             "guia" => demo_guia(app, arg),
             // C-224: `ranking TABLA` abre el ranking del battle con números de mentira.
