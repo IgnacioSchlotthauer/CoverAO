@@ -49,7 +49,15 @@ impl World {
 
     /// Anota el daño que `ui` le hizo a un jefe.
     pub fn sumar_amenaza(&mut self, ni: i16, ui: i16, dano: i32) {
-        if dano <= 0 || !self.es_jefe(ni) {
+        if dano <= 0 {
+            return;
+        }
+        if !self.es_jefe(ni) {
+            // D-535: pegarle a una que llamó el jefe es pelear con el jefe.
+            let jefe = self.npcs[ni as usize].maestro_npc;
+            if jefe > 0 && self.es_jefe(jefe) {
+                self.anotar_amenaza(jefe, ui, dano as i64);
+            }
             return;
         }
         let peso = if self.al_lado(ni, ui) { AMENAZA_CUERPO_A_CUERPO } else { 1 };
@@ -108,6 +116,9 @@ impl World {
         let Some(ui) = self.objetivo_de_jefe(ni) else {
             return Ok(false);
         };
+        if self.invocador_turno(ni)? {
+            return Ok(true); // D-535
+        }
         let up = self.users[ui as usize].pos;
         if self.al_lado(ni, ui) {
             self.jefe_pega(ni, ui)?;
@@ -115,6 +126,11 @@ impl World {
         }
         if self.npcs[ni as usize].flags.lanza_spells > 0 {
             self.npc_lanza_un_spell(ni, ui)?;
+        }
+        // D-535: el que pelea de lejos no se arrima.
+        let (p, lejos) = (self.npcs[ni as usize].pos, self.npcs[ni as usize].invoca.distancia);
+        if self.opts.jefes_que_invocan && (up.x - p.x).abs().max((up.y - p.y).abs()) <= lejos {
+            return Ok(true);
         }
         if self.users[ui as usize].flags.muerto == 0 && !self.jefe_avanza(ni, ui, up)? {
             // Le cierran el paso: le pega al que tiene al lado.

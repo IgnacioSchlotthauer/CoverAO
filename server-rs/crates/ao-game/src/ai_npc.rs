@@ -236,7 +236,7 @@ impl World {
     /// (la muerte por veneno no tiene a quién darle la experiencia).
     pub fn efecto_veneno_npc(&mut self, ni: i16) {
         let fuerza = self.npcs[ni as usize].flags.envenenado as i32;
-        if fuerza == 0 {
+        if fuerza == 0 || self.jefe_protegido(ni) {
             return;
         }
         let tirada = self.rng.random_number(1, 5);

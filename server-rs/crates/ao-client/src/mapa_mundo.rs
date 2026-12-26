@@ -1394,8 +1394,11 @@ impl App {
         } else {
             self.ui.envolver(nota, ancho, 11.0)
         };
+        let pelea = if c.pelea.is_empty() { Vec::new() } else { self.ui.envolver(&c.pelea, ancho, 12.0) };
+        let alto_pelea = if pelea.is_empty() { 0.0 } else { pelea.len() as f32 * 15.0 + 8.0 };
         let total = alto_tabla
             + 12.0
+            + alto_pelea
             + 22.0
             + (filas_drops.max(1) as f32) * LADO
             + 8.0
@@ -1456,6 +1459,10 @@ impl App {
         }
         self.ui.borde(tabla, C_BORDE_OSCURO);
         cy += alto_tabla + 12.0;
+        for (k, l) in pelea.iter().enumerate() {
+            self.ui.texto(l, x, cy - 4.0 + k as f32 * 15.0, 12.0, ROJIZO);
+        }
+        cy += alto_pelea;
 
         // Drops.
         self.ui.texto_ex(

@@ -480,8 +480,19 @@ impl App {
                 ty += 13.0;
             }
             if let Some(j) = l.jefes.first() {
-                let t = if l.jefes.len() > 1 { format!("Jefes: {}", l.jefes.join(", ")) } else { format!("Jefe: {j}") };
-                self.ui.texto(&cortar(&self.ui, &t, s.w.max(100.0), 11.0), x, ty, 11.0, ROJIZO);
+                let (t, solo) = if l.jefes.len() > 1 {
+                    (format!("Jefes: {}", l.jefes.join(", ")), l.jefes.join(", "))
+                } else {
+                    (format!("Jefe: {j}"), j.clone())
+                };
+                // Si no entra, el nombre solo y con letra más chica antes que cortarlo.
+                let w = s.w.max(100.0);
+                let entra = |t: &str, px: f32| self.ui.ancho_texto(t, px) <= w;
+                let (t, px) = match [(&t, 11.0), (&solo, 11.0), (&solo, 10.0)].into_iter().find(|(t, px)| entra(t, *px)) {
+                    Some((t, px)) => (t.clone(), px),
+                    None => (cortar(&self.ui, &solo, w, 10.0), 10.0),
+                };
+                self.ui.texto(&t, x, ty, px, ROJIZO);
             }
             let y = y + alto_titulo(l);
             let k = s.lado / 100.0;

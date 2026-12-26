@@ -630,6 +630,9 @@ pub struct Compat {
     /// al que más daño les hizo.
     #[serde(default = "yes")]
     pub jefes_para_grupos: bool,
+    /// D-535: los jefes con `InvocaNpc=` en `NPCs.dat` llaman criaturas en la pelea.
+    #[serde(default = "yes")]
+    pub jefes_que_invocan: bool,
     /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
     /// siguiente personaje que usa el mismo slot.
     #[serde(default = "yes")]
@@ -843,6 +846,7 @@ impl Default for Compat {
             nudillos_paralizan: true,
             pelea_niveles_bajos: true,
             jefes_para_grupos: true,
+            jefes_que_invocan: true,
             nudillos_guardados: true,
             avisar_hechizo_sin_mana: true,
             caza_por_clase: true,

@@ -84,6 +84,8 @@ pub struct NpcInfo {
     pub cabeza: i32,
     /// Se pelea en grupo (D-524).
     pub jefe: bool,
+    /// Lo que hace con las criaturas que llama en la pelea (D-535).
+    pub pelea: String,
     pub drops: Vec<DropInfo>,
 }
 

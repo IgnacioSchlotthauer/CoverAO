@@ -255,3 +255,9 @@ Las bebidas (agua, vino…) siguen con el 46.
 | 507 | Gigante Rompehuesos (muerte) — NPC 640 SND3 (D-526) | 142 | 1,76 | Fantasy RPG giant dying: a deep bellowing groan and a heavy ground thud |
 | 508 | Brasa Viva (muerte) — NPC 642 SND3 (D-526) | 142 | 0,99 | Fantasy RPG fire elemental dying: embers hissing and a flame being snuffed out |
 | 509 | Fuego Fatuo (muerte) — NPC 629 SND3 (D-526) | 142 | 1,0 | Fantasy RPG will-o-the-wisp dying: a small ghostly flame popping with an airy whisper |
+| 510 | Rata Madre (muerte) — NPC 644 SND3 (D-535) | 142 | 1,2 | Fantasy RPG giant rat boss dying: a loud shrill rat squeal dropping into a wheeze |
+| 511 | Bruja de Huesos (muerte) — NPC 646 SND3 (D-535) | 142 | 1,39 | Fantasy RPG old witch boss dying: a cackling scream fading into rattling bones |
+| 512 | Tejedora (muerte) — NPC 648 SND3 (D-535) | 142 | 1,36 | Fantasy RPG giant spider queen dying: a chittering screech and legs curling up with crunchy clicks |
+| 513 | Centurión Maldito (muerte) — NPC 650 SND3 (D-535) | 142 | 0,96 | Fantasy RPG undead roman centurion boss dying: a hollow groan and heavy armor and shield clattering on stone |
+| 514 | Heraldo de la Ceniza (muerte) — NPC 652 SND3 (D-535) | 142 | 2,0 | Fantasy RPG hooded ash specter boss dying: a deep whispering wail collapsing into a gust of embers |
+| 515 | Un jefe llama criaturas — `INVOCADOR` (D-535) | 98 | 1,36 | Fantasy RPG dark summoning: a short low horn-like magical swell and creatures emerging from the ground |

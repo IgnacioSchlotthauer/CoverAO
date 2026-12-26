@@ -7048,3 +7048,29 @@ Pruebas: `los_canales_llegan_a_los_suyos_esten_donde_esten` (`ao_server::voz`), 
 **B** al clan y **G** al grupo, mantenidas; se cambian en Opciones → Teclas. A quien ya usaba esas teclas para otra cosa le quedan sin
 asignar. Abajo a la izquierda dice por dónde se está hablando, avisa si no hay clan o grupo que oiga, y muestra quién habla
 con "(clan)" o "(grupo)". Se apagan en Opciones → Voz.
+
+## D-535 — Jefes que llaman criaturas, y cinco jefes nuevos (P-155, P-156)
+
+Pedido del dueño. `[compat] jefes_que_invocan` (`true` en el despliegue, `false` como el VB6), sólo para jefes (D-524). El VB6 tenía
+un caso escrito a mano: al rey pretoriano no se lo podía atacar mientras quedara su ejército (`PuedeAtacarNPC`).
+
+- Reglas en `ao-game/src/invocadores.rs`, por criatura en `NPCs.dat`: `InvocaNpc`, `InvocaCuantos`, `InvocaCada`, `InvocaProtege`,
+  `InvocaCura`, `InvocaLibera`, `InvocaFrase`, `LiberaFrase`, `SolaFrase` y `GuardaDistancia`.
+- Las llamadas usan `MaestroNpc`, como las de los entrenadores: no dan nada y no sueltan el botín global.
+- NPCs 644 a 655 (`tools/jefes_nuevos.py`): Rata Madre, Bruja de Huesos, Tejedora, Centurión Maldito y Heraldo de la Ceniza, con
+  cuerpos que el juego traía sin usar. El Conde Varkhul y Garveloth ganan la mecánica. Se corrieron cinco criaturas para dejarles sala.
+  A los cinco llegan las tres facciones sin cruzar una ciudad enemiga (la Bruja no fue a las Catacumbas por eso).
+- **Corrección:** la parálisis de las Artes Marciales se tiraba después del golpe que mata (SistemaCombate.bas:717) y le caía a la
+  criatura que naciera en ese lugar de la lista. A un jefe, que es inmune, lo dejaba quieto unos 3 minutos. Con `jefes_para_grupos` ya no.
+- Sonidos propios 510 a 515 (ElevenLabs): la muerte de los cinco nuevos y el llamado (`sonidos::INVOCADOR`).
+- `tests/battle.rs` corre con el reloj al mediodía: con la hora real, entre 21:50 y 22 la colina reserva el mapa de las batallas por
+  equipos y tres pruebas fallaban. El juego estaba bien.
+- El simulador (`matriz_combate`) mata primero a las que protegen o curan y clickea la cabeza si hay alguien en la casilla de abajo,
+  como pide `LookatTile`.
+
+Pruebas: `tests/jefes.rs` (nueve nuevas) y `editados_encima` de `ao-publicar`. Números de cada pelea en `docs-migracion/JEFES.md`.
+
+## C-241 — Cliente: la ficha del jefe dice cómo pelea (P-156)
+
+En el mapa del mundo, la ficha de un jefe que llama criaturas explica a quién llama, cuándo y si lo protegen o lo curan. En la pestaña
+Dungeons el nombre del jefe se achica antes que cortarse.

@@ -381,6 +381,10 @@ impl World {
         if self.npc(ni as i32)?.can_attack == 0 {
             return Ok(());
         }
+        self.npc(target as i32)?;
+        if self.mascota_contra_protegido(ni, target) {
+            return Ok(()); // D-535
+        }
         self.npcs[ni as usize].can_attack = 0;
         let sp = self.hechizo_de(spell)?;
         if sp.sube_h_p == 2 {

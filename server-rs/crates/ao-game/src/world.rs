@@ -489,6 +489,9 @@ pub struct GameOptions {
     /// D-524 (P-131/P-132, regla del dueño): los jefes no se paralizan, ven a los invisibles, no
     /// los frenan las orbes y atacan al que más daño les hizo (`jefes.rs`).
     pub jefes_para_grupos: bool,
+    /// D-535 (P-155/P-156, pedido del dueño): jefes que llaman criaturas en la pelea, según
+    /// `InvocaNpc=` de `NPCs.dat` (`invocadores.rs`). Necesita `jefes_para_grupos`.
+    pub jefes_que_invocan: bool,
     /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
     /// siguiente personaje que usa el mismo slot (`NudiEqpSlot` no se guardaba ni se limpiaba).
     pub nudillos_guardados: bool,
@@ -682,6 +685,7 @@ impl Default for GameOptions {
             nudillos_paralizan: false,
             pelea_niveles_bajos: false,
             jefes_para_grupos: false,
+            jefes_que_invocan: false,
             nudillos_guardados: false,
             avisar_hechizo_sin_mana: false,
             caza_por_clase: false,

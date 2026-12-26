@@ -122,7 +122,11 @@ impl Srv {
         let ms = Arc::new(AtomicU32::new(1_000_000));
         let t = ms.clone();
         w.ticks = Box::new(move || t.load(Ordering::SeqCst));
-        Srv { w, save, mundo, ms, cerradas: Vec::new(), conn: 0 }
+        let mut s = Srv { w, save, mundo, ms, cerradas: Vec::new(), conn: 0 };
+        // Al mediodía: con la hora de verdad, de 21:50 a 22 la colina reserva el mapa de las batallas
+        // por equipos y las que lo usan no arrancan.
+        s.reloj(12);
+        s
     }
 
     /// Una cuenta del mundo, como la crea el mundo.

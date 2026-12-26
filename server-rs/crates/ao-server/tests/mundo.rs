@@ -514,6 +514,38 @@ fn inframundo_50_a_60_por_zona() {
     assert_eq!((todas.iter().min(), todas.iter().max()), (Some(&50), Some(&60)));
 }
 
+/// D-535: los jefes nuevos, el nivel del grupo para el que están y el mapa. No tiran gemas.
+const JEFES_NUEVOS: [(i16, i32, i16); 5] = [(644, 9, 52), (646, 20, 850), (648, 27, 205), (650, 36, 752), (652, 49, 748)];
+
+/// D-535: están en su mapa, se llega caminando desde afuera y nadie quedó encerrado al correrlo.
+#[test]
+fn a_los_jefes_nuevos_se_llega_caminando() {
+    let w = mundo();
+    let todas = salidas(&w);
+    for (jefe, _, map) in JEFES_NUEVOS {
+        let bichos: Vec<&ao_game::npc::Npc> =
+            w.npcs.iter().skip(1).filter(|n| n.flags.npc_active && n.pos.map == map && n.hostile == 1).collect();
+        assert_eq!(bichos.iter().filter(|n| n.numero == jefe).count(), 1, "el jefe {jefe} en el {map}");
+        let mut visto = BTreeSet::new();
+        let mut cola: Vec<(i16, i16)> = todas.iter().filter(|s| s.dest.map == map).map(|s| (s.dest.x, s.dest.y)).collect();
+        while let Some((x, y)) = cola.pop() {
+            if !(2..100).contains(&x) || !(2..100).contains(&y) || !visto.insert((x, y)) {
+                continue;
+            }
+            for (dx, dy) in [(0, 1), (1, 0), (0, -1), (-1, 0)] {
+                let t = w.tile(map, x + dx, y + dy).unwrap();
+                let puerta = map == 748 && (49..=52).contains(&(x + dx)) && [53, 62, 83].contains(&(y + dy));
+                if t.blocked == 0 || puerta {
+                    cola.push((x + dx, y + dy));
+                }
+            }
+        }
+        for n in bichos {
+            assert!(visto.contains(&(n.pos.x, n.pos.y)), "en el {map}, {} de ({}, {}) no se alcanza", n.name, n.pos.x, n.pos.y);
+        }
+    }
+}
+
 /// D-509 (P-115): el equipo que tira cada criatura es de su nivel (nunca más de 3 niveles por
 /// encima ni de muy por debajo), y el Sacro del final (nivel 50) no lo tira ninguna criatura común.
 #[test]
@@ -524,8 +556,10 @@ fn el_equipo_que_tiran_es_del_nivel_de_la_criatura() {
     let mut con_equipo = std::collections::BTreeSet::new();
     let mut inframundo = 0;
     for n in w.npcs.iter().skip(1).filter(|n| n.flags.npc_active && n.hostile == 1 && n.attackable == 1) {
-        let nv = nivel_criatura(n.stats.max_hp, n.stats.max_hit).round() as i32;
-        let jefe = jefes.contains(&n.numero);
+        // Un jefe tiene mucha más vida que las de su nivel: el de los nuevos es el del grupo.
+        let nuevo = JEFES_NUEVOS.iter().find(|j| j.0 == n.numero);
+        let nv = nuevo.map_or_else(|| nivel_criatura(n.stats.max_hp, n.stats.max_hit).round() as i32, |j| j.1 + 1);
+        let jefe = nuevo.is_some() || jefes.contains(&n.numero);
         for o in n.invent.object.iter().filter(|o| o.obj_index > 0) {
             let d = w.obj(o.obj_index).unwrap();
             let equipo = [ot::OT_ARMADURA, ot::OT_WEAPON, ot::OT_NUDILLOS].contains(&d.obj_type) && d.min_elv > 0;
@@ -571,7 +605,7 @@ fn cada_faccion_llega_a_todos_los_jefes() {
     use ao_data::ciudades::Faccion;
     let w = mundo();
     let jefes = jefes_en_mapas(&w);
-    assert_eq!(jefes.len(), 11, "{jefes:?}");
+    assert_eq!(jefes.len(), 16, "{jefes:?}");
     for (&n, &m) in &jefes {
         let r = w.map_info(m).unwrap().restringir.trim_matches('\0').trim().to_uppercase();
         assert!(!["NEWBIE", "ARMADA", "CAOS", "FACCION"].contains(&r.as_str()), "el jefe {n} está en un mapa {r}");
@@ -619,13 +653,14 @@ fn lo_que_tiran_los_jefes_se_consigue() {
         let n = w.npcs.iter().skip(1).find(|n| n.flags.npc_active && n.numero == numero).unwrap();
         n.invent.object.iter().filter(|o| o.obj_index > 0).map(|o| (o.obj_index, o.prob_tirar)).collect()
     };
-    // D-529: cada jefe tiene una de las cuatro gemas de los clanes, con 1 a 5 %.
+    // D-529: cada uno de los jefes grandes tiene una de las cuatro gemas de los clanes, con 1 a 5 %.
     let gemas: Vec<i16> = w.data.fundar_clan.as_ref().unwrap().objetos.iter().map(|o| o.0).collect();
     assert_eq!(gemas, [406, 408, 410, 409]);
     for &n in jefes.keys() {
         let t = tira(n);
         let suyas: Vec<u8> = gemas.iter().filter_map(|g| t.get(g).copied()).collect();
-        assert!(matches!(suyas[..], [1..=5]), "el jefe {n} tira {suyas:?}");
+        let nuevo = JEFES_NUEVOS.iter().any(|j| j.0 == n);
+        assert!(if nuevo { suyas.is_empty() } else { matches!(suyas[..], [1..=5]) }, "el jefe {n} tira {suyas:?}");
     }
     for &g in &gemas {
         assert!(!w.obj(g).unwrap().texto.is_empty());
@@ -760,7 +795,7 @@ fn dungeons_de_nivel_36_a_50() {
     let pisos = [
         (853, 35.0, 38.5, 0), (854, 41.0, 44.0, 0), (855, 42.0, 46.5, 633),
         (856, 35.0, 39.5, 0), (857, 40.5, 44.0, 0), (858, 45.5, 49.0, 641),
-        (748, 44.0, 49.0, 0), (849, 11.0, 15.0, 0), (144, 35.0, 42.0, 0),
+        (748, 44.0, 49.0, 652), (849, 11.0, 15.0, 0), (144, 35.0, 42.0, 0),
     ];
     let todas = salidas(&w);
     for (map, menos, mas, jefe) in pisos {

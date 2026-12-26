@@ -211,6 +211,10 @@ pub struct Npc {
     pub hechizos_sin_control: u8,
     /// D-524: daño que le hizo cada usuario a un jefe (con peso, ver `jefes.rs`).
     pub amenaza: Vec<(i16, i64)>,
+    /// D-535: las criaturas que llama en la pelea (`invocadores.rs`).
+    pub invoca: crate::invocadores::Invocador,
+    /// Cuántas criaturas nacieron en este lugar de la lista: para saber si sigue siendo la misma.
+    pub nacio: u32,
 }
 
 impl World {
@@ -260,6 +264,7 @@ impl World {
         n.numero = npc_number;
         n.hechizos_sin_control = crate::hechizos_npc::LANZAMIENTOS_ENTRE_CONTROLES;
         n.amenaza.clear();
+        n.nacio = n.nacio.wrapping_add(1);
         n.name = g("Name");
         n.desc = g("Desc");
         n.movement = vl(&g("Movement"))?;
@@ -345,6 +350,19 @@ impl World {
         n.flags.backup = vb(&g("BackUp"))?;
         n.flags.respawn_orig_pos = vb(&g("OrigPos"))?;
         n.flags.reaparece_min = vi(&g("ReapareceMin"))?;
+        n.invoca = crate::invocadores::Invocador {
+            npc: vi(&g("InvocaNpc"))?,
+            cuantos: vi(&g("InvocaCuantos"))?.max(1),
+            cada: vl(&g("InvocaCada"))?,
+            libera: vl(&g("InvocaLibera"))?,
+            cura: vl(&g("InvocaCura"))?,
+            protege: vb(&g("InvocaProtege"))? != 0,
+            distancia: vi(&g("GuardaDistancia"))?,
+            frase_llama: g("InvocaFrase"),
+            frase_libera: g("LiberaFrase"),
+            frase_sola: g("SolaFrase"),
+            ..Default::default()
+        };
         n.flags.afecta_paralisis = vb(&g("AfectaParalisis"))?;
         n.flags.snd1 = vi(&g("Snd1"))?;
         n.flags.snd2 = vi(&g("Snd2"))?;
@@ -563,6 +581,7 @@ impl World {
 
     fn quitar_npc_inner(&mut self, npc_index: i16) -> VbResult<()> {
         self.npc(npc_index as i32)?;
+        self.quitar_invocadas(npc_index); // D-535
         self.npcs[npc_index as usize].flags.npc_active = false;
         let pos = self.npcs[npc_index as usize].pos;
         if self.in_map_bounds(pos.map, pos.x, pos.y) {

@@ -134,10 +134,18 @@ pub const RESPALDO: &[(u16, u8)] = &[
     (507, 142),  // Gigante Rompehuesos (muerte, D-526)
     (508, 142),  // Brasa Viva (muerte, D-526)
     (509, 142),  // Fuego Fatuo (muerte, D-526)
+    (510, 142),  // Rata Madre (muerte, D-535)
+    (511, 142),  // Bruja de Huesos (muerte, D-535)
+    (512, 142),  // Tejedora (muerte, D-535)
+    (513, 142),  // Centurión Maldito (muerte, D-535)
+    (514, 142),  // Heraldo de la Ceniza (muerte, D-535)
+    (515, 98),   // Un jefe llama criaturas (D-535)
 ];
 
 /// Boleadoras en el aire (D-523).
 pub const BOLEADORAS: i32 = 494;
+/// Un jefe llama a sus criaturas (D-535).
+pub const INVOCADOR: i32 = 515;
 
 /// Sonidos de beber cada poción (D-448): antes todas sonaban con `snd::BEBER` (46), que queda
 /// para las bebidas y de respaldo.

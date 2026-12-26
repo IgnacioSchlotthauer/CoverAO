@@ -694,7 +694,7 @@ impl World {
         Ok(())
     }
 
-    fn npc_wave(&mut self, ni: i16, wave: i32) {
+    pub(crate) fn npc_wave(&mut self, ni: i16, wave: i32) {
         let p = self.npcs[ni as usize].pos;
         self.play_wave(SendTarget::ToNPCArea, ni, wave, p.x, p.y);
     }
@@ -718,6 +718,9 @@ impl World {
                 font::FIGHT,
             );
             self.npcs[atacante as usize].target_npc = 0;
+            return Ok(());
+        }
+        if self.mascota_contra_protegido(atacante, victima) {
             return Ok(());
         }
         if self.npcs[atacante as usize].can_attack != 1 {
@@ -824,8 +827,15 @@ impl World {
             } else {
                 self.play_wave_pc_area(ui, snd::IMPACTO2, np.x, np.y);
             }
+            let nacio = self.npcs[ni as usize].nacio;
             self.user_dano_npc(ui, ni)?;
             let res = self.rng.random_number(0, 100);
+            // D-535: con el golpe que mata, el VB6 dejaba inmóvil a la que naciera después en ese lugar
+            // de la lista, aunque fuera un jefe.
+            let n = &self.npcs[ni as usize];
+            if self.opts.jefes_para_grupos && (!n.flags.npc_active || n.nacio != nacio) {
+                return Ok(());
+            }
             // D-524: a los jefes no los deja inmóviles (el VB6 ni miraba `AfectaParalisis`).
             if (res as f64) < self.skill_of(ui, skill::ARTES) as f64 / 4.0 && !self.es_jefe(ni) {
                 let iv = self.data.server_ini.intervalos.intervalo_paralizado;
@@ -1371,6 +1381,10 @@ impl World {
         };
         if attackable == 0 {
             self.write_console_msg(1, att, "No puedes atacar esta criatura.", font::INFO);
+            return Ok(false);
+        }
+        // D-535: primero hay que matar a las que llamó.
+        if self.avisar_jefe_protegido(ni, att) {
             return Ok(false);
         }
         if crate::inv::distancia(self.users[att as usize].pos, npos) >= MAXDISTANCIAARCO {

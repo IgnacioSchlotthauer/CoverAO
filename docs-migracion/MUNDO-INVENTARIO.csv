@@ -50,7 +50,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 49,Intermundia,dungeon,DUNGEON,BOSQUE,No,1,24,,,,0,0,0,-1,,0,0,0,34 184 194 1 180 62 112 20 59 151 218,
 50,Minas Dorck,dungeon,DUNGEON,BOSQUE,No,1,0,,,,9,6,6,4,1 Ullathorpe,1,1,1,38 51,"5x Lobo (501, nv 6); 3x Rata Gigante (536, nv 3); 1x Hormiga (535, nv 1)"
 51,Minas Dorck,dungeon,DUNGEON,BOSQUE,No,1,0,,,,7,8,8,5,1 Ullathorpe,1,1,1,51 52 50,"4x Goblin (505, nv 8); 3x Rata Gigante (536, nv 3)"
-52,Minas Dorck,dungeon,DUNGEON,BOSQUE,No,1,0,,,,15,6,8,6,1 Ullathorpe,1,1,1,51,"5x Murciélago (500, nv 2); 4x Goblin (505, nv 8); 4x Lobo (501, nv 6); 1x Rata Gigante (536, nv 3); 1x Hormiga (535, nv 1)"
+52,Minas Dorck,dungeon,DUNGEON,BOSQUE,No,1,0,,,,16,6,19,6,1 Ullathorpe,1,1,1,51,"5x Murciélago (500, nv 2); 4x Goblin (505, nv 8); 4x Lobo (501, nv 6); 1x Rata Gigante (536, nv 3); 1x Hormiga (535, nv 1); 1x Rata Madre (644, nv 19)"
 53,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S10,10",16,6,6,4,1 Ullathorpe,1,1,0,54 71 491 7,"10x Lobo (501, nv 6); 3x Serpiente (504, nv 3); 3x Gallo Salvaje (506, nv 2)"
 54,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S10,9",28,6,22,4,58 Banderbill,1,1,0,55 70 477 53,"12x Lobo (501, nv 6); 6x Bandido (530, nv 17); 3x Goblin (505, nv 8); 3x Serpiente (504, nv 3); 3x Asesino (531, nv 22); 1x Gallo Salvaje (506, nv 2)"
 55,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S10,8",17,6,23,3,58 Banderbill,1,1,0,56 69 450 54,"12x Lobo (501, nv 6); 2x Araña Gigante (510, nv 23); 2x Goblin (505, nv 8); 1x Bandido (530, nv 17)"
@@ -203,7 +203,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 202,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S26,3",19,6,26,2,179 Illiandor,1,1,0,274 196 350 207 275,"13x Lobo (501, nv 6); 3x Basilisco (573, nv 25); 2x Esqueleto Guerrero (508, nv 12); 1x Fango (571, nv 26)"
 203,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,3",24,6,24,3,194 Illiandor,1,1,0,196 272 349 205 271,"13x Lobo (501, nv 6); 10x Serpiente (504, nv 3); 1x Oso Pardo (538, nv 24)"
 204,Segundo Piso,dungeon,CIUDAD,BOSQUE,,1,0,,,,0,0,0,1,180 Orac,1,1,0,180,
-205,Minas Thôrdore,dungeon,DUNGEON,BOSQUE,No,1,0,,,,10,23,27,4,194 Illiandor,1,1,1,203,"9x Araña Gigante (510, nv 23); 1x Cíclope (584, nv 27)"
+205,Minas Thôrdore,dungeon,DUNGEON,BOSQUE,No,1,0,,,,11,23,45,4,194 Illiandor,1,1,1,203,"9x Araña Gigante (510, nv 23); 1x Cíclope (584, nv 27); 1x Tejedora (648, nv 45)"
 206,Laberinto en el Océano,dungeon,CAMPO,BOSQUE,No,1,0,,,,0,0,0,6,151 Arghâl,0,1,1,206 288,
 207,Dungeon Gaugin,dungeon,DUNGEON,BOSQUE,Si,1,0,,,,12,27,27,3,179 Illiandor,1,1,0,202,"4x Araña Gigante (510, nv 23); 3x Aparición (586, nv 27); 3x Cíclope (584, nv 27); 2x Basilisco (573, nv 25)"
 208,Dungeon Newbie (Nivel 2),dungeon,DUNGEON,BOSQUE,NEWBIE,1,0,Neutral,Newbie Dungeon,,21,4,18,2,1 Ullathorpe,1,1,1,37,"8x Serpiente (565, nv 2); 7x Lobo (501, nv 6); 5x Escorpión (529, nv 4); 1x Señor de las sombras (534, nv 18)"
@@ -746,11 +746,11 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 745,Arena del Caos,arena,DUNGEON,BOSQUE,NO,1,0,,,,0,0,0,-1,,0,0,0,,
 746,Umbral Negro,dungeon,DUNGEON,INFRAMUNDO,,1,0,,,,47,54,63,1,770 Avanzada Imperial,1,1,1,770 815 793,"16x Dark XoGo (559, nv 53); 15x Profeta Arcano (613, nv 54); 15x Dark MaRcHaO (558, nv 55); 1x Señor de la Oscuridad (626, nv 63)"
 747,Fuerte Central,dungeon,DUNGEON,BOSQUE,No,1,0,,,,15,28,34,6,151 Arghâl,0,1,1,494,"6x Lord Orco (555, nv 27); 4x Ogro Guerrero (574, nv 34); 3x Orco brujo (549, nv 28); 2x Draco (509, nv 34)"
-748,Fuerte Krip-Bhûrz,dungeon,DUNGEON,BOSQUE,No,1,0,,,,35,47,51,6,99 Rinkel,0,1,1,213,"16x Brasa Viva (642, nv 47); 14x Demonio (543, nv 45); 5x Demonio Abisal (572, nv 51)"
+748,Fuerte Krip-Bhûrz,dungeon,DUNGEON,BOSQUE,No,1,0,,,,36,47,60,6,99 Rinkel,0,1,1,213,"16x Brasa Viva (642, nv 47); 14x Demonio (543, nv 45); 5x Demonio Abisal (572, nv 51); 1x Heraldo de la Ceniza (652, nv 60)"
 749,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,4",0,0,0,1,151 Arghâl,1,1,1,234 360 242 161 383 151,
 750,Arena,arena,DUNGEON,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,34,
 751,Arena,arena,DUNGEON,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,,
-752,Mazmorra,dungeon,DUNGEON,BOSQUE,No,1,2100,,,,18,35,38,1,181 Orac,1,1,1,181,"6x Ogro Guerrero (574, nv 34); 4x Medusa (553, nv 35); 4x Gladiador (593, nv 35); 2x Dragon Rojo (527, nv 38); 1x Dragon Rojo (520, nv 35); 1x Ogro (541, nv 28)"
+752,Mazmorra,dungeon,DUNGEON,BOSQUE,No,1,2100,,,,19,35,53,1,181 Orac,1,1,1,181,"6x Ogro Guerrero (574, nv 34); 4x Medusa (553, nv 35); 4x Gladiador (593, nv 35); 2x Dragon Rojo (527, nv 38); 1x Dragon Rojo (520, nv 35); 1x Ogro (541, nv 28); 1x Centurión Maldito (650, nv 53)"
 753,Cueva orca,dungeon,DUNGEON,BOSQUE,No,1,0,,,,25,15,28,3,34 Nix,1,1,1,36,"13x Orco (523, nv 15); 6x Orco brujo (549, nv 28); 5x Lord Orco (555, nv 27); 1x Jefe Orco (524, nv 27)"
 754,Dungeon Fârzhé (Subsuelo),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,8,32,34,5,100 Rinkel,0,1,1,755,"3x Basilisco (573, nv 25); 3x Ogro Guerrero (574, nv 34); 2x Bruja (550, nv 32)"
 755,Dungeon Fârzhé (1er Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,18,30,36,4,100 Rinkel,0,1,1,754 756 650,"4x Mago protector (551, nv 28); 4x Yuan Ti (604, nv 30); 3x Aparición (586, nv 27); 3x Bruja (550, nv 32); 2x Medusa (553, nv 35); 2x Hombre Lagarto (606, nv 36)"
@@ -848,7 +848,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 847,Isla Escondida,campo,CIUDAD,BOSQUE,,1,0,,,,0,0,0,-1,,0,0,1,,
 848,Captura Bleytta,arena,CIUDAD,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,,
 849,MAZMORRAS DE FÓLTHERG,dungeon,DUNGEON,BOSQUE,SI,1,0,,,,48,12,27,4,34 Nix,1,1,1,28,"14x Esqueleto Guerrero (508, nv 12); 13x Zombie (502, nv 14); 8x Esqueleto (503, nv 5); 5x Señor de las sombras (534, nv 18); 4x Lord Zombie (507, nv 18); 3x Cuervo (533, nv 5); 1x Aparición (586, nv 27)"
-850,Bosque Nÿmphaer,dungeon,DUNGEON,BOSQUE,SI,1,0,,,,54,20,27,3,185 Suramei,1,1,1,281,"13x Jabalí Salvaje (557, nv 20); 11x Araña Gigante (510, nv 23); 8x Duende (540, nv 13); 6x Bandido (530, nv 17); 5x Ent (592, nv 20); 4x Aparición (586, nv 27); 3x Asesino (531, nv 22); 2x Basilisco (573, nv 25); 2x Cíclope (584, nv 27)"
+850,Bosque Nÿmphaer,dungeon,DUNGEON,BOSQUE,SI,1,0,,,,55,20,39,3,185 Suramei,1,1,1,281,"13x Jabalí Salvaje (557, nv 20); 11x Araña Gigante (510, nv 23); 8x Duende (540, nv 13); 6x Bandido (530, nv 17); 5x Ent (592, nv 20); 4x Aparición (586, nv 27); 3x Asesino (531, nv 22); 2x Basilisco (573, nv 25); 2x Cíclope (584, nv 27); 1x Bruja de Huesos (646, nv 39)"
 851,Zona de Inicio,campo,CAMPO,DESIERTO,,1,0,,,,0,0,0,-1,,0,0,1,1,
 852,Arena,arena,DUNGEON,BOSQUE,,1,0,,,,0,0,0,-1,,0,0,0,,
 853,Cripta de los Olvidados,dungeon,DUNGEON,BOSQUE,No,1,0,,,,29,37,39,5,1 Ullathorpe,1,1,1,72 854,"11x Esqueleto Guardián (627, nv 36); 9x Zombi Putrefacto (628, nv 37); 6x Fuego Fatuo (629, nv 38); 3x Momia (576, nv 39)"

@@ -578,3 +578,228 @@ fn el_oro_de_un_jefe_se_reparte() {
     let (total, gano) = oro("jefes_para_grupos = false");
     assert_eq!(gano, [total, 0, 0, 0]);
 }
+
+// D-535: jefes que llaman criaturas (`invocadores.rs`).
+
+/// Bruja de Huesos: 3 esqueletos que la protegen; los suelta cada 12 s y llama a los 25 s de quedar sola.
+const BRUJA: i16 = 646;
+/// Tejedora: 4 crías que la curan, 3 ‰ de su vida por segundo cada una.
+const TEJEDORA: i16 = 648;
+/// Centurión Maldito: 2 legionarios al bajar a 75, 50 y 25 % de vida.
+const CENTURION: i16 = 650;
+
+fn llamadas(s: &Srv, e: &Escena) -> Vec<i16> {
+    (1..=s.w.last_npc)
+        .filter(|&k| s.w.npcs[k as usize].flags.npc_active && s.w.npcs[k as usize].maestro_npc == e.jefe)
+        .collect()
+}
+
+/// Pasan `ms` y le toca un turno al jefe; el jugador queda sano y en su lugar.
+fn turno(s: &mut Srv, e: &Escena, ms: u32) -> Vec<ServerPacket> {
+    e.r.fetch_add(ms, Ordering::SeqCst);
+    s.w.npcs[e.jefe as usize].can_attack = 1;
+    s.w.npc_ai(e.jefe);
+    let st = &mut s.w.users[e.ui as usize].stats;
+    st.min_hp = st.max_hp;
+    s.paquetes(e.c)
+}
+
+fn vida_al(s: &mut Srv, e: &Escena, porciento: i32) -> i32 {
+    let st = &mut s.w.npcs[e.jefe as usize].stats;
+    st.min_hp = st.max_hp / 100 * porciento;
+    st.min_hp
+}
+
+fn matar_llamadas(s: &mut Srv, e: &Escena) {
+    for k in llamadas(s, e) {
+        s.w.muere_npc(k, e.ui);
+    }
+    assert!(llamadas(s, e).is_empty() && s.w.npcs[e.jefe as usize].mascotas == 0);
+}
+
+fn exclama(ps: &[ServerPacket], texto: &str) -> bool {
+    ps.iter().any(|p| matches!(p, ServerPacket::ChatOverHead { chat, .. } if chat.contains(texto)))
+}
+
+#[test]
+fn mientras_le_queden_criaturas_a_la_bruja_no_le_entra_nada() {
+    let mut s = Srv::nuevo("jefes_que_invocan = true");
+    let e = escena(&mut s, class::GUERRERO, BRUJA);
+    s.w.users[e.ui as usize].stats.user_skills = [100; 27];
+    let ps = turno(&mut s, &e, 400);
+    assert!(exclama(&ps, "huesos"));
+    let ellas = llamadas(&s, &e);
+    assert_eq!((ellas.len(), s.w.npcs[e.jefe as usize].mascotas), (3, 3));
+
+    let antes = s.w.npcs[e.jefe as usize].stats.min_hp;
+    let golpes = |s: &mut Srv| {
+        for _ in 0..20 {
+            s.w.users[e.ui as usize].stats.min_sta = s.w.users[e.ui as usize].stats.max_sta;
+            e.r.fetch_add(3000, Ordering::SeqCst);
+            s.w.usuario_ataca_npc(e.ui, e.jefe).unwrap();
+        }
+        s.drain(e.c)
+    };
+    assert!(dice(&golpes(&mut s), "no le entra nada"));
+    assert_eq!(s.w.npcs[e.jefe as usize].stats.min_hp, antes);
+    assert!(!s.w.puede_atacar_npc(e.ui, e.jefe).unwrap(), "tampoco con hechizos ni flechas");
+    assert!(s.w.puede_atacar_npc(e.ui, ellas[0]).unwrap());
+
+    // Matarlas no da nada; al quedar sola lo dice y se le puede pegar.
+    let (exp, oro) = (s.w.users[e.ui as usize].stats.exp, s.w.users[e.ui as usize].stats.gld);
+    matar_llamadas(&mut s, &e);
+    let u = &s.w.users[e.ui as usize].stats;
+    assert_eq!((u.exp, u.gld), (exp, oro));
+    let ps = turno(&mut s, &e, 400);
+    assert!(exclama(&ps, "¡No!"));
+    golpes(&mut s);
+    assert!(s.w.npcs[e.jefe as usize].stats.min_hp < antes);
+}
+
+#[test]
+fn vuelve_a_llamar_cuando_paso_un_rato_sola_y_al_final_a_una_mas() {
+    let mut s = Srv::nuevo("jefes_que_invocan = true");
+    let e = escena(&mut s, class::GUERRERO, BRUJA);
+    turno(&mut s, &e, 400);
+    matar_llamadas(&mut s, &e);
+    turno(&mut s, &e, 400);
+    turno(&mut s, &e, 24_000);
+    assert_eq!(llamadas(&s, &e).len(), 0);
+    turno(&mut s, &e, 1_500);
+    assert_eq!(llamadas(&s, &e).len(), 3);
+    matar_llamadas(&mut s, &e);
+    vida_al(&mut s, &e, 20);
+    turno(&mut s, &e, 400);
+    turno(&mut s, &e, 25_500);
+    assert_eq!(llamadas(&s, &e).len(), 4);
+}
+
+#[test]
+fn les_saca_la_paralisis_de_vez_en_cuando() {
+    let mut s = Srv::nuevo("jefes_que_invocan = true");
+    let e = escena(&mut s, class::GUERRERO, BRUJA);
+    turno(&mut s, &e, 400);
+    let ellas = llamadas(&s, &e);
+    for &k in &ellas {
+        let n = &mut s.w.npcs[k as usize];
+        (n.flags.paralizado, n.contadores.paralisis) = (1, 500);
+    }
+    turno(&mut s, &e, 11_000);
+    assert!(ellas.iter().all(|&k| quieto(&s, k)), "todavía no");
+    let ps = turno(&mut s, &e, 1_500);
+    assert!(exclama(&ps, "inútiles"));
+    assert!(!ellas.iter().any(|&k| quieto(&s, k)));
+}
+
+#[test]
+fn las_crias_curan_a_la_tejedora_y_a_ella_se_le_puede_pegar() {
+    let mut s = Srv::nuevo("jefes_que_invocan = true");
+    let e = escena(&mut s, class::GUERRERO, TEJEDORA);
+    turno(&mut s, &e, 400);
+    assert_eq!(llamadas(&s, &e).len(), 4);
+    assert!(s.w.puede_atacar_npc(e.ui, e.jefe).unwrap());
+    let (antes, max) = (vida_al(&mut s, &e, 50), s.w.npcs[e.jefe as usize].stats.max_hp);
+    turno(&mut s, &e, 2_100);
+    assert_eq!(s.w.npcs[e.jefe as usize].stats.min_hp, antes + max * 3 * 2 * 4 / 1000);
+    matar_llamadas(&mut s, &e);
+    let antes = s.w.npcs[e.jefe as usize].stats.min_hp;
+    turno(&mut s, &e, 2_100);
+    assert_eq!(s.w.npcs[e.jefe as usize].stats.min_hp, antes);
+}
+
+#[test]
+fn el_centurion_llama_al_perder_vida() {
+    let mut s = Srv::nuevo("jefes_que_invocan = true");
+    let e = escena(&mut s, class::GUERRERO, CENTURION);
+    for (porciento, cuantas) in [(100, 0), (76, 0), (75, 2), (60, 0), (50, 2), (40, 0), (25, 3), (10, 0)] {
+        vida_al(&mut s, &e, porciento);
+        turno(&mut s, &e, 60_000);
+        assert_eq!(llamadas(&s, &e).len(), cuantas, "con {porciento} %");
+        matar_llamadas(&mut s, &e);
+        turno(&mut s, &e, 400);
+    }
+}
+
+#[test]
+fn las_que_llamo_se_van_con_el_jefe_y_vuelven_si_se_alejan() {
+    let mut s = Srv::nuevo("jefes_que_invocan = true");
+    let e = escena(&mut s, class::GUERRERO, BRUJA);
+    turno(&mut s, &e, 400);
+    let k = llamadas(&s, &e)[0] as usize;
+    s.w.npcs[k].stats.min_hp = 7;
+    // Como si se la hubieran llevado: el jefe la mira desde lejos.
+    s.w.npcs[k].pos.x += 30;
+    let lejos = s.w.npcs[k].pos;
+    s.w.tile_mut(lejos.map, lejos.x, lejos.y).unwrap().npc_index = k as i16;
+    s.w.tile_mut(lejos.map, lejos.x - 30, lejos.y).unwrap().npc_index = 0;
+    turno(&mut s, &e, 400);
+    let ellas = llamadas(&s, &e);
+    let jefe = s.w.npcs[e.jefe as usize].pos;
+    assert_eq!((ellas.len(), s.w.npcs[e.jefe as usize].mascotas), (3, 3));
+    assert!(ellas.iter().all(|&k| (s.w.npcs[k as usize].pos.x - jefe.x).abs() <= 11));
+    assert!(ellas.iter().any(|&k| s.w.npcs[k as usize].stats.min_hp == 7), "con la vida que tenía");
+
+    s.w.muere_npc(e.jefe, e.ui);
+    assert!(!ellas.iter().any(|&k| s.w.npcs[k as usize].flags.npc_active));
+}
+
+#[test]
+fn apagado_no_llama_a_nadie() {
+    let mut s = Srv::nuevo("jefes_que_invocan = false");
+    let e = escena(&mut s, class::GUERRERO, BRUJA);
+    for _ in 0..5 {
+        turno(&mut s, &e, 60_000);
+    }
+    assert!(llamadas(&s, &e).is_empty());
+    assert!(s.w.puede_atacar_npc(e.ui, e.jefe).unwrap());
+}
+
+#[test]
+fn las_que_llaman_los_jefes_no_dan_nada() {
+    let mut s = Srv::nuevo("");
+    let p = s.plaza_pk();
+    let mut vistos = 0;
+    for n in 500..=700 {
+        let ni = s.w.open_npc(n, false).unwrap();
+        if ni <= 0 {
+            continue;
+        }
+        let i = s.w.npcs[ni as usize].invoca.clone();
+        s.w.npcs[ni as usize].flags.npc_active = false;
+        if i.npc == 0 {
+            continue;
+        }
+        vistos += 1;
+        assert!(i.cuantos > 0 && i.cada >= 0, "{n}");
+        let k = s.w.spawn_npc(i.npc, p, false, false).unwrap();
+        let a = &s.w.npcs[k as usize];
+        assert!(k > 0 && a.hostile != 0 && a.flags.reaparece_min == 0, "{n}");
+        assert_eq!((a.give_exp, a.give_gld, a.invent.nro_items), (0, 0, 0), "{n}");
+        s.w.quitar_npc(k);
+    }
+    assert_eq!(vistos, 7);
+}
+
+/// El VB6 tiraba la parálisis de las Artes después del golpe que mata, y le caía a la que naciera en
+/// ese lugar de la lista (SistemaCombate.bas:717). A un jefe lo dejaba quieto toda la pelea.
+#[test]
+fn el_golpe_que_mata_no_deja_quieto_al_que_nace_despues() {
+    let mut s = Srv::nuevo("");
+    let mut e = escena(&mut s, class::GUERRERO, JEFE);
+    s.w.users[e.ui as usize].stats.user_skills = [100; 27];
+    for _ in 0..40 {
+        for _ in 0..200 {
+            s.w.npcs[e.jefe as usize].stats.min_hp = 1;
+            s.w.users[e.ui as usize].stats.min_sta = s.w.users[e.ui as usize].stats.max_sta;
+            e.r.fetch_add(3000, Ordering::SeqCst);
+            s.w.usuario_ataca_npc(e.ui, e.jefe).unwrap();
+            if !s.w.npcs[e.jefe as usize].flags.npc_active {
+                break;
+            }
+        }
+        let nuevo = s.w.spawn_npc(JEFE, WorldPos { x: e.p.x + 1, ..e.p }, false, false).unwrap();
+        assert_eq!(nuevo, e.jefe, "nace en el mismo lugar de la lista");
+        assert!(!quieto(&s, nuevo));
+        e.jefe = nuevo;
+    }
+}

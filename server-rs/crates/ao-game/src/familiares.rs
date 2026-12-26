@@ -1411,6 +1411,9 @@ impl World {
     /// El familiar le hace `dano` a la criatura `v`: si no peleaba con nadie, se le vuelve en
     /// contra; la experiencia es del familiar y, si muere, del dueño (como `MuereNpc`).
     fn familiar_dana(&mut self, ui: i16, ni: i16, v: i16, dano: i32) {
+        if self.mascota_contra_protegido(ni, v) {
+            return; // D-535
+        }
         {
             let n = &mut self.npcs[v as usize];
             n.stats.min_hp -= dano;

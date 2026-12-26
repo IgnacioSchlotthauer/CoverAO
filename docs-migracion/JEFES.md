@@ -7,6 +7,11 @@ reglas del servidor: personajes de nivel 50 con el mejor equipo de tienda y poci
 
 | Jefe | Dónde | Vida | Golpe | Grupo mínimo | Cuánto tarda | Experiencia | Oro |
 |---|---|---|---|---|---|---|---|
+| Rata Madre (644) | mapa 52, Minas Dorck | 1.500 | 18–28 | 1 de nivel 9 | 1 min | 5.000 | 1.800 |
+| Bruja de Huesos (646) | mapa 850, Bosque Nÿmphaer | 14.000 | 80–105 | 2 o 3 de nivel 20 | 1 min y medio a 3 | 44.000 | 12.000 |
+| Tejedora (648) | mapa 205, Minas Thôrdore | 26.000 | 130–165 | 2 o 3 de nivel 27 | 2 a 4 min | 89.000 | 24.000 |
+| Centurión Maldito (650) | mapa 752, Mazmorra de Orac | 55.000 | 205–245 | 4 o 5 de nivel 36 | 2 min y medio | 290.000 | 56.000 |
+| Heraldo de la Ceniza (652) | mapa 748, Fuerte Krip-Bhûrz | 110.000 | 260–320 | 5 de nivel 49, o 3 muy justos | 3 min | 520.000 | 110.000 |
 | Gran Dragón Verde (570) | mapa 48 | 50.000 | 300–370 | 5 de nivel 40, o 3 de nivel 50 | 2 a 3 min | 330.000 | 66.000 |
 | Conde Varkhul (633) | mapa 855 | 130.000 | 285–345 | 3 de nivel 45: guerrero, clérigo y mago | 5 a 7 min | 530.000 | 110.000 |
 | Coloso de Zafiro (641) | mapa 858 | 140.000 | 290–360 | 3 de nivel 48: guerrero, clérigo y mago | 6 min | 570.000 | 120.000 |
@@ -19,7 +24,8 @@ reglas del servidor: personajes de nivel 50 con el mejor equipo de tienda y poci
 | Dragón Legendario (511) | mapa 760 | 420.000 | 340–420 | 8: guerrero, 2 clérigos y cinco de daño | 8 min | 2.100.000 | 440.000 |
 | Rey Dragón (590) | mapa 250 | 420.000 | 340–420 | 8, y mueren cuatro o cinco | 11 min | 2.900.000 | 610.000 |
 
-Experiencia y oro antes de los multiplicadores de `Server.ini` (10 y 3). Nadie le gana solo a ninguno.
+Experiencia y oro antes de los multiplicadores de `Server.ini` (10 y 3). Nadie le gana solo a
+ninguno, salvo a la Rata Madre, que está hecha para uno.
 
 A cada uno del grupo mínimo le toca la experiencia de 1,2 veces lo que cazaría en ese rato y el oro de 1,5 veces
 (D-533, `server-rs/tools/nivelar_criaturas.py`). El equipo que sólo tiran ellos cae entre 1 % y 5 % cada pieza, la mitad que
@@ -38,3 +44,24 @@ antes; las gemas y el Pendiente del Sacrificio siguen igual.
   aunque hayan muerto. Antes iba entero al del último golpe.
 - Los golpes de los dragones bajaron: iban de 500 hasta 6.100 y un guerrero de nivel 50 tiene unos 490 de vida. Ahora
   ninguno mata de un golpe.
+
+## Jefes que llaman criaturas (`[compat] jefes_que_invocan`, D-535)
+
+La idea es del dueño: una bruja que llama esqueletos y a la que no se le puede pegar hasta matarlos. Las reglas
+están en `ao-game/src/invocadores.rs` y se cambian por criatura en `NPCs.dat` (claves `Invoca…`, también en el
+editor de datos). Siete jefes las usan, y no todos igual:
+
+| Jefe | A quién llama | Cuándo | Qué hay que hacer |
+|---|---|---|---|
+| Rata Madre | 3 Crías de Rata | al empezar y 20 s después de matar a la última | nada especial: enseña que los jefes llaman ayuda |
+| Bruja de Huesos | 3 Esqueletos Alzados | ídem, 25 s | mientras quede uno no le entra nada; cada 12 s los suelta si están paralizados; pelea de lejos |
+| Tejedora | 4 Crías de Tejedora | ídem, 20 s | cada una le devuelve 0,3 % de la vida por segundo: matarlas primero |
+| Centurión Maldito | 2 Legionarios Caídos | al bajar a 75, 50 y 25 % de vida | repartirse; los suelta cada 10 s |
+| Heraldo de la Ceniza | 4 Llamas Oscuras | al empezar y 30 s después de la última | como la bruja; las llamas tiran hechizos y las suelta cada 15 s |
+| Conde Varkhul | 2 Siervas del Conde | al bajar a 75, 50 y 25 % | lo curan 0,2 % por segundo cada una |
+| Garveloth | 3 Fuegos Arcanos | al empezar y 40 s después de la última | lo protegen; pelea de lejos |
+
+- Con 30 % de vida o menos llaman a una más.
+- Las que llaman se pueden paralizar, no dan experiencia, oro ni objetos, y se van con el jefe. Pegarles cuenta
+  como pelear con el jefe para repartir el oro. Si se alejan más de 11 casillas vuelven a su lado.
+- Los jefes nuevos, sus números y dónde están: `server-rs/tools/jefes_nuevos.py`.

@@ -143,6 +143,9 @@ pub struct Npc {
     /// Con `ReapareceMin`: se pelea en grupo (D-524).
     #[serde(skip_serializing_if = "std::ops::Not::not")]
     pub jefe: bool,
+    /// Lo que hace con las criaturas que llama en la pelea (D-535); vacío si no llama a ninguna.
+    #[serde(skip_serializing_if = "String::is_empty")]
+    pub pelea: String,
     pub drops: Vec<Drop>,
 }
 
@@ -532,8 +535,34 @@ fn leer_npc(leer: &IniReader, n: i32, objetos: &BTreeMap<i32, Objeto>, mult_exp:
         cuerpo: val(&g("Body")) as i32,
         cabeza: val(&g("Head")) as i32,
         jefe: val(&g("ReapareceMin")) > 0.0,
+        pelea: como_pelea(leer, &sec),
         drops,
     })
+}
+
+/// Las claves `Invoca…` de un jefe (`ao_game::invocadores`), contadas para el jugador.
+fn como_pelea(leer: &IniReader, sec: &str) -> String {
+    let v = |k: &str| val(&leer.get_value(sec, k)) as i32;
+    let npc = v("InvocaNpc");
+    if npc <= 0 || v("ReapareceMin") <= 0 {
+        return String::new();
+    }
+    let nombre = texto(&leer.get_value(&format!("NPC{npc}"), "Name"));
+    let cuando = match v("InvocaCada") {
+        0 => "al bajar a 75, 50 y 25 % de vida".to_string(),
+        s => format!("al empezar y {s} segundos después de que mates a la última"),
+    };
+    let mut t = format!("Llama {} criaturas ({nombre}) {cuando}.", v("InvocaCuantos"));
+    for (clave, dice) in [
+        ("InvocaProtege", " Mientras le quede una viva no se le puede hacer daño."),
+        ("InvocaCura", " Las que están vivas le devuelven vida."),
+        ("InvocaLibera", " De vez en cuando les saca la parálisis."),
+    ] {
+        if v(clave) > 0 {
+            t.push_str(dice);
+        }
+    }
+    t
 }
 
 /// `Single` → entero como lo convierte VB6 al sumarlo a un `Byte` (redondeo bancario).
@@ -820,6 +849,10 @@ mod tests {
         // D-524, D-526: los jefes se marcan, y la Cripta se entra por el Bosque Desconocido.
         assert!(d.npcs[&597].jefe && d.npcs[&633].jefe && !d.npcs[&500].jefe);
         assert_eq!(d.mapas[&853].entradas[0].0, 72);
+        // D-535: cómo pelea el que llama criaturas.
+        let bruja = &d.npcs[&646].pelea;
+        assert!(bruja.starts_with("Llama 3 criaturas (Esqueleto Alzado)") && bruja.contains("no se le puede"), "{bruja}");
+        assert!(d.npcs[&597].pelea.is_empty());
         assert!(d.objetos.values().any(|x| !x.faccion.is_empty()));
     }
 

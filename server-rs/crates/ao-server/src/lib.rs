@@ -150,6 +150,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         nudillos_paralizan: cfg.compat.nudillos_paralizan,
         pelea_niveles_bajos: cfg.compat.pelea_niveles_bajos,
         jefes_para_grupos: cfg.compat.jefes_para_grupos,
+        jefes_que_invocan: cfg.compat.jefes_que_invocan,
         nudillos_guardados: cfg.compat.nudillos_guardados,
         avisar_hechizo_sin_mana: cfg.compat.avisar_hechizo_sin_mana,
         caza_por_clase: cfg.compat.caza_por_clase,
