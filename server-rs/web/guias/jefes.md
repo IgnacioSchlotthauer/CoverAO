@@ -27,7 +27,7 @@ Un jefe no es una criatura con más vida: llama ayuda, marca el piso y castiga a
 | [[Coloso de Zafiro]] | [[Cavernas del Coloso (Abismo)|Cavernas del Coloso]] | 3 de nivel 48 |
 | [[Heraldo de la Ceniza]] | [[Fuerte Krip-Bhûrz]] | 5 de nivel 49 |
 
-Después vienen los dragones y el inframundo: algunos piden hasta 8 personas, o sea dos grupos. Todos están en [Criaturas](../criaturas/index.html#jefes).
+Después vienen los dragones y el inframundo: algunos piden hasta 8 personas, o sea dos grupos. Todos están en [Criaturas](../criaturas/index.html?que=jefe).
 
 ## Qué sueltan
 

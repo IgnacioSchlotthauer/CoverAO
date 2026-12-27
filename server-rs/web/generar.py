@@ -28,10 +28,11 @@ sys.path[:0] = [AQUI, os.path.join(SRV, 'tools')]
 import csmio  # noqa: E402
 import guia_datos as D  # noqa: E402
 import md  # noqa: E402
+import revisar_al_dia  # noqa: E402
 from graficos import Graficos  # noqa: E402
 from md import esc  # noqa: E402
 from PIL import Image  # noqa: E402
-from sitio import NOMBRE, Sitio, casilla, ficha, miles, sin_porcentajes, slug, tabla  # noqa: E402
+from sitio import NOMBRE, Sitio, casilla, ficha, filtros, miles, sin_porcentajes, slug, tabla  # noqa: E402
 
 FACCIONES = {'Real': ('Imperio', 'imperio'), 'Milicia': ('República', 'republica'), 'Caos': ('Caos', 'caos'),
              'Neutral': ('Neutral', 'neutral')}
@@ -90,6 +91,7 @@ class Wiki:
         self.cliente = cliente
         self.g = Graficos(cliente)
         self.reusar = reusar
+        self.partes_clase = {}
         self.datos = json.load(open(os.path.join(cliente, 'Init', 'coverao-datos.json'), encoding='utf-8'))
         self.guia = D.guia_json()
         self.inv = json.load(open(os.path.join(REPO, 'docs-migracion', 'MUNDO-INVENTARIO.json'), encoding='utf-8'))
@@ -194,8 +196,9 @@ class Wiki:
 
         def v(s, k):
             return D.g(e[s], k) if e.get(s) else 0
-        im = self.g.figura(v('Cuerpo', 'NUMROPAJE'), CABEZA.get(c, 4 + c), v('Cabeza', 'ANIM'),
-                           v('Nudillos' if D.usa_nudillos(c) else 'Arma', 'ANIM'), v('Escudo', 'ANIM'))
+        self.partes_clase[c] = dict(cuerpo=v('Cuerpo', 'NUMROPAJE'), cabeza=CABEZA.get(c, 4 + c), casco=v('Cabeza', 'ANIM'),
+                                    arma=v('Nudillos' if D.usa_nudillos(c) else 'Arma', 'ANIM'), escudo=v('Escudo', 'ANIM'))
+        im = self.g.figura(**self.partes_clase[c])
         return self._guardar(im, f'img/clases/{md.ancla(D.CLASES[c])}.png', optimize=True), e['Cuerpo']
 
     # ------------------------------------------------------------------ pedacitos
@@ -319,26 +322,41 @@ class Wiki:
                       'wiki', (('Wiki', 'wiki/index.html'), ('Objetos', 'wiki/objetos/index.html')))
         self.s.indexar(D.nombre(i), cat[1], self.url_obj[i], self.icono_obj(i))
 
+    def da(self, i):
+        """Qué estadísticas mejora un objeto, para el filtro."""
+        o = self.datos['objetos'][str(i)]
+        e = (o['efecto'] or '').lower()
+        return [k for k, v in (('golpe', self.dano(i)[0]), ('dm', D.dano_magico(i)), ('defensa', self.defensa(i)[0]), ('rm', D.g(i, 'RESISTENCIAMAGICA')),
+                               ('vida', re.search(r'\bvida\b', e)), ('mana', 'maná' in e), ('atributos', re.search('fuerza|agilidad|inteligencia', e)),
+                               ('invisible', 'invisib' in e)) if v]
+
+    def de_donde(self, i):
+        fs = D.fuentes(i)
+        tiran = [n for n, _ in D.TIRAN.get(i, []) if n in self.npcs]
+        return [k for k, v in (('tienda', any(f['tipo'] == 'tienda' for f in fs)), ('fabricado', i in D.CRAFT), ('ejercito', D.ejercito(i)),
+                               ('mision', D.QUEST_DA.get(i)), ('jefes', any(self.npcs[n].get('jefe') for n in tiran)),
+                               ('criaturas', i in GLOBALES or any(not self.npcs[n].get('jefe') for n in tiran)),
+                               ('inicio', '(Newbies)' in D.nombre(i) or self.datos['objetos'][str(i)]['newbie'])) if v]
+
     def indice_objetos(self):
         filas = []
         for i in sorted(self.objetos, key=lambda i: (D.nivel_min(i), D.nombre(i))):
             cat = self.categoria(i)
-            fs = D.fuentes(i)
-            de = ('Tienda' if any(f['tipo'] == 'tienda' for f in fs) else 'Fabricado' if i in D.CRAFT else
-                  'Ejército' if D.ejercito(i) else 'Misión' if fs else 'Criaturas' if i in D.TIRAN else '')
-            cl = ' '.join(str(c) for c in D.clases_permitidas(i))
-            filas.append({'datos': f' data-tipo="{cat[0]}" data-clases=" {cl} "',
-                          'celdas': [(self.a_obj(i), D.nombre(i)), (cat[1], cat[1]),
-                                     self.dano(i), self.defensa(i), (str(D.nivel_min(i) or ''), D.nivel_min(i)), (de, de)]})
-        ops = ''.join(f'<option value="{k}">{t}</option>' for k, t, _ in CATEGORIAS)
-        cls = ''.join(f'<option value="{c}">{D.CLASES[c]}</option>' for c in D.ORDEN)
+            de = self.de_donde(i)
+            ropa = D.es_ropa(i)
+            dm, rm = D.dano_magico(i), D.g(i, 'RESISTENCIAMAGICA')
+            filas.append({'datos': {'tipo': cat[0], 'clase': ' '.join(str(c) for c in D.clases_permitidas(i)), 'nivel': D.nivel_min(i),
+                                    'raza': ('baja' if D.es_bajos(i) else 'alta') if ropa else 'alta baja', 'da': ' '.join(self.da(i)), 'de': ' '.join(de)},
+                          'celdas': [(self.a_obj(i), D.nombre(i)), (cat[1], cat[1]), self.dano(i), self.defensa(i),
+                                     (f'+{dm} daño' if dm else f'+{rm} resistencia' if rm else '', dm or rm or -1),
+                                     (str(D.nivel_min(i) or ''), D.nivel_min(i)), (', '.join(DE_DONDE[k] for k in de), ' '.join(de))]})
         cuerpo = (f'<h1>Objetos</h1><p>Los {len(filas)} objetos que se consiguen hoy: qué hacen, quién los vende, quién los suelta y cómo se fabrican.</p>'
-                  '<form class="filtros" data-filtros>'
-                  f'<label>Tipo <select name="tipo"><option value="">Todos</option>{ops}</select></label>'
-                  f'<label>Clase <select name="clase"><option value="">Todas</option>{cls}</select></label>'
-                  '<label>Nombre <input name="texto" type="search"></label><output></output></form>'
-                  + tabla(['Objeto', 'Tipo', 'Golpe', 'Defensa', 'Nivel', 'De dónde sale'], filas, 'grande', True))
-        self.s.pagina('wiki/objetos/index.html', 'Objetos', cuerpo, 'Todos los objetos de LegionAO.', 'wiki', (('Wiki', 'wiki/index.html'),))
+                  + filtros(('tipo', 'Tipo', [(k, t) for k, t, _ in CATEGORIAS]), ('clase', 'Clase', OP_CLASES), ('raza', 'Raza', OP_RAZAS), 'nivel',
+                            ('da', 'Mejora', [('golpe', 'Golpe'), ('dm', 'Daño mágico'), ('defensa', 'Defensa'), ('rm', 'Resistencia mágica'), ('vida', 'Vida'),
+                                              ('mana', 'Maná'), ('atributos', 'Fuerza o agilidad'), ('invisible', 'Invisibilidad')]),
+                            ('de', 'De dónde sale', list(DE_DONDE.items())), donde='objeto')
+                  + tabla(['Objeto', 'Tipo', 'Golpe', 'Defensa', 'Mágico', 'Nivel', 'De dónde sale'], filas, 'grande', True))
+        self.s.pagina('wiki/objetos/index.html', 'Objetos', cuerpo, 'Todos los objetos de LegionAO, por clase, raza, nivel y estadística.', 'wiki', (('Wiki', 'wiki/index.html'),))
 
     # ------------------------------------------------------------------ criaturas
     def pagina_npc(self, n):
@@ -381,20 +399,32 @@ class Wiki:
         return next((c['cantidad'] for c in self.datos['mapas'][str(m)]['npcs'] if c['npc'] == n), 0)
 
     def indice_npcs(self):
-        def filas(ns):
-            return [[(self.a_npc(n, True), self.npcs[n]['nombre']), (str(self.nivel_npc(n)), self.nivel_npc(n)),
-                     (miles(self.npcs[n]['vida']), self.npcs[n]['vida']),
-                     (f"{self.npcs[n]['min_hit']}–{self.npcs[n]['max_hit']}", self.npcs[n]['max_hit']),
-                     (miles(self.npcs[n]['exp']), self.npcs[n]['exp']), (miles(self.npcs[n]['oro']), self.npcs[n]['oro'])] for n in ns]
-        orden = sorted(self.npcs, key=lambda n: (self.nivel_npc(n), self.npcs[n]['vida']))
-        jefes = [n for n in orden if self.npcs[n].get('jefe')]
-        cab = ['Criatura', 'Nivel', 'Vida', 'Golpe', 'Experiencia', 'Oro']
-        cuerpo = ('<h1>Criaturas</h1><p>El nivel es una estimación de con cuánto conviene ir solo. '
-                  'Tocá el título de una columna para ordenar.</p>'
-                  f'<h2 id="jefes">Jefes</h2><p>Casi todos piden ir en grupo: mirá <a href="@/wiki/guias/jefes.html">cómo se pelean</a>.</p>'
-                  + tabla(cab, filas(jefes), 'grande', True) + '<h2 id="comunes">Todas las demás</h2>'
-                  + tabla(cab, filas([n for n in orden if n not in jefes]), 'grande', True))
-        self.s.pagina('wiki/criaturas/index.html', 'Criaturas', cuerpo, 'Criaturas y jefes de LegionAO.', 'wiki', (('Wiki', 'wiki/index.html'),))
+        filas, lugares = [], {}
+        for n in sorted(self.npcs, key=lambda n: (self.nivel_npc(n), self.npcs[n]['vida'])):
+            k = self.npcs[n]
+            ms = [m for m in D.NPC_MAPAS.get(n, ()) if m in self.mapas]
+            for m in ms:
+                if self.mapas[m]['tipo'] in ('dungeon', 'inframundo'):
+                    lugares.setdefault(self.mapas[m]['tipo'], {}).setdefault(re.sub(r' *\(.*|[ -]+(Nivel|Piso) .*', '', self.nombre_mapa(m)), set()).add(m)
+            suelta = {self.categoria(d['obj'])[0] for d in k['drops'] if d['obj'] in self.objetos}
+            suelta |= {'gemas' for d in k['drops'] if d['obj'] in GEMAS}
+            hz = {D.ival(D.NPC[n].get(f'SP{j}')) for j in range(1, D.ival(D.NPC[n].get('LANZASPELLS')) + 1)}
+            filas.append({'datos': {'que': 'jefe' if k.get('jefe') else 'comun', 'nivel': self.nivel_npc(n), 'suelta': ' '.join(sorted(suelta)),
+                                    'ataca': ' '.join(sorted({e for h in hz if h in D.HZ for e in efectos(h)} & set(ATACA)) or ['golpe']),
+                                    'lugar': ' '.join(sorted({self.mapas[m]['tipo'] for m in ms} | {f'm{m}' for m in ms}))},
+                          'celdas': [(self.a_npc(n, True) + (' <span class="sello">Jefe</span>' if k.get('jefe') else ''), k['nombre']), (str(self.nivel_npc(n)), self.nivel_npc(n)),
+                                     (miles(k['vida']), k['vida']), (f"{k['min_hit']}–{k['max_hit']}", k['max_hit']),
+                                     (miles(k['exp']), k['exp']), (miles(k['oro']), k['oro'])]})
+        op = [(t, t2) for t, t2 in (('dungeon', 'Cualquier dungeon'), ('campo', 'Al aire libre'), ('inframundo', 'Inframundo'))]
+        op += [(TIPOS[tp][1] + 's' if tp == 'dungeon' else 'Partes del inframundo', [('|'.join(f'm{m}' for m in sorted(ms)), nom) for nom, ms in sorted(ls.items())])
+               for tp, ls in sorted(lugares.items())]
+        cuerpo = ('<h1>Criaturas</h1><p>El nivel es una estimación de con cuánto conviene ir solo. A los jefes casi siempre se va en grupo: '
+                  'mirá <a href="@/wiki/guias/jefes.html">cómo se pelean</a>. Tocá el título de una columna para ordenar.</p>'
+                  + filtros(('que', 'Qué', [('jefe', 'Jefes'), ('comun', 'Criaturas comunes')]), 'nivel', ('lugar', 'Dónde', op),
+                            ('suelta', 'Suelta', [('gemas', 'Gemas')] + [(k, t) for k, t, _ in CATEGORIAS if any(k in f['datos']['suelta'].split() for f in filas)]),
+                            ('ataca', 'Ataca con', list(ATACA.items())), donde='criatura')
+                  + tabla(['Criatura', 'Nivel', 'Vida', 'Golpe', 'Experiencia', 'Oro'], filas, 'grande', True))
+        self.s.pagina('wiki/criaturas/index.html', 'Criaturas', cuerpo, 'Criaturas y jefes de LegionAO, por nivel, lugar y lo que sueltan.', 'wiki', (('Wiki', 'wiki/index.html'),))
 
     # ------------------------------------------------------------------ hechizos
     def clases_hechizo(self):
@@ -410,7 +440,7 @@ class Wiki:
         filas = []
         for h in sorted(self.url_hz, key=lambda h: (min((L for _, L in por.get(h, [])), default=99), D.hz(h, 'MANAREQUERIDO'))):
             d = D.HZ[h]
-            nom, ef = d.get('NOMBRE', '').strip(), D.efecto_hechizo(h)
+            nom, ef = d.get('NOMBRE', '').strip(), texto_efecto(h)
             perg = self.pergamino.get(h)
             ic = self.icono_obj(perg) if perg else ''
             cl = por.get(h, [])
@@ -427,15 +457,13 @@ class Wiki:
             self.s.pagina(self.url_hz[h], nom, cuerpo, f'{nom}: {ef}.', 'wiki', (('Wiki', 'wiki/index.html'), ('Hechizos', 'wiki/hechizos/index.html')))
             self.s.indexar(nom, 'Hechizo', self.url_hz[h], ic)
             precio = D.g(perg, 'VALOR') if perg and D.en_tienda(perg) else 0
-            filas.append({'datos': f' data-clases=" {" ".join(str(c) for c, _ in cl)} "',
+            filas.append({'datos': {'clase': ' '.join(str(c) for c, _ in cl), 'nivel': nivel, 'hace': ' '.join(efectos(h))},
                           'celdas': [(f'<a class="cosa" href="@/{self.url_hz[h]}">{casilla(ic, "", True)}<span>{esc(nom)}</span></a>', nom),
                                      (esc(ef), ef), (miles(D.hz(h, 'MANAREQUERIDO')), D.hz(h, 'MANAREQUERIDO')),
                                      (str(nivel or ''), nivel), (miles(precio) if precio else '', precio)]})
-        cls = ''.join(f'<option value="{c}">{D.CLASES[c]}</option>' for c in D.ORDEN if D.mana(c, 50) > 0)
         cuerpo = ('<h1>Hechizos</h1><p>Se aprenden usando el pergamino. El nivel es el primero en que alguna clase lo puede tirar.</p>'
-                  '<form class="filtros" data-filtros>'
-                  f'<label>Clase <select name="clase"><option value="">Todas</option>{cls}</select></label>'
-                  '<label>Nombre <input name="texto" type="search"></label><output></output></form>'
+                  + filtros(('clase', 'Clase', [(c, D.CLASES[c]) for c in D.ORDEN if D.mana(c, 50) > 0]), 'nivel',
+                            ('hace', 'Qué hace', list(HACE.items())), donde='hechizo')
                   + tabla(['Hechizo', 'Efecto', 'Maná', 'Nivel', 'Precio'], filas, 'grande', True))
         self.s.pagina('wiki/hechizos/index.html', 'Hechizos', cuerpo, 'Todos los hechizos de LegionAO.', 'wiki', (('Wiki', 'wiki/index.html'),))
 
@@ -544,14 +572,16 @@ class Wiki:
                 f'<li>{self.a_mapa(ms[0], c)}' + (' <small>' + ' · '.join(self.a_mapa(x) for x in ms[1:]) + '</small>' if len(ms) > 1 else '') + '</li>'
                 for c, ms in sorted((c, sorted(ms, key=lambda x: (self.nombre_mapa(x) != c, x))) for c, ms in ciud.get(f, {}).items())) + '</ul></div>'
 
-        def lista(tp):
-            fs = []
-            for m, i in self.mapas.items():
-                if i['tipo'] == tp and i['hostiles']:
-                    fs.append([(self.a_mapa(m), self.nombre_mapa(m)), (str(i['nivel_tipico']), i['nivel_tipico']),
-                               (str(i['hostiles']), i['hostiles']), 'a pie' if i['alcanzable'] else 'en barca'])
-            fs.sort(key=lambda f: (f[1][1], f[0][1]))
-            return tabla(['Lugar', 'Nivel', 'Criaturas', 'Se llega'], fs, '', True)
+        filas_m, comer = [], {'sacerdote': 'Sacerdote', 'banquero': 'Banco', 'comerciante': 'Comerciantes', 'veterinaria': 'Veterinaria'}
+        for m, i in sorted(self.mapas.items(), key=lambda x: (x[1]['nivel_tipico'] or 0, self.nombre_mapa(x[0]))):
+            if i['tipo'] == 'ciudad' or not i['hostiles']:
+                continue
+            serv = {k.split(':')[0] for k in i['servicios']} & set(comer)
+            jefe = any(self.npcs[n].get('jefe') for n in self.npcs if m in D.NPC_MAPAS.get(n, ()))
+            filas_m.append({'datos': {'tipo': i['tipo'], 'nivel': i['nivel_tipico'], 'llega': 'pie' if i['alcanzable'] else 'barca', 'hay': ' '.join(sorted(serv) + (['jefe'] if jefe else []))},
+                            'celdas': [(self.a_mapa(m) + (' <span class="sello">Jefe</span>' if jefe else ''), self.nombre_mapa(m)), (TIPOS[i['tipo']][1], i['tipo']),
+                                       (str(i['nivel_tipico']), i['nivel_tipico']), (str(i['hostiles']), i['hostiles']),
+                                       ('a pie' if i['alcanzable'] else 'en barca',) * 2]})
         celdas = ''
         cols, filas = self.inv['grilla']['cols'], self.inv['grilla']['filas']
         for m, i in self.mapas.items():
@@ -563,9 +593,10 @@ class Wiki:
         cuerpo = ('<h1>Mapas</h1><p>Tocá un lugar para ver qué hay. En el juego, el botón Mapa muestra dónde estás parado.</p>'
                   f'<div class="mundo" style="--cols:{cols};--filas:{filas}"><img src="@/img/mundo.webp" alt="Mapa del mundo">{celdas}</div>'
                   f'<h2 id="ciudades">Ciudades</h2><div class="facciones">{bl}</div>'
-                  '<h2 id="dungeons">Dungeons</h2><p>El nivel es el de la mayoría de sus criaturas.</p>' + lista('dungeon')
-                  + '<h2 id="inframundo">Inframundo</h2><p>Para los niveles más altos y en grupo.</p>' + lista('inframundo')
-                  + '<h2 id="campos">Campos y caminos</h2>' + lista('campo'))
+                  '<h2 id="cazar">Dónde ir a cazar</h2><p>El nivel es el de la mayoría de sus criaturas.</p>'
+                  + filtros(('tipo', 'Lugar', [('dungeon', 'Dungeons'), ('campo', 'Campos y caminos'), ('inframundo', 'Inframundo')]), 'nivel',
+                            ('llega', 'Se llega', [('pie', 'A pie'), ('barca', 'En barca')]), ('hay', 'Hay', [('jefe', 'Jefe')] + list(comer.items())), donde='lugar')
+                  + tabla(['Lugar', 'Tipo', 'Nivel', 'Criaturas', 'Se llega'], filas_m, 'grande', True))
         self.s.pagina('wiki/mapas/index.html', 'Mapas', cuerpo, 'El mundo de LegionAO: ciudades, dungeons y campos.', 'wiki', (('Wiki', 'wiki/index.html'),))
 
     def dibujar_mapas(self):
@@ -720,6 +751,44 @@ GEMAS = {i for i in D.OBJ if D.nombre(i).lower().startswith('gema ')}
 GLOBALES = {int(x) for kv in D.ini(D.efectivo('Dat/DropGlobal.dat')).values() for x in re.findall(r'\d+', kv.get('OBJETOS', ''))}
 SERVICIOS = {1: 'sacerdote', 4: 'banquero', 7: 'viajes en barco', 11: 'veterinaria', 12: 'timbero', 13: 'misiones', 16: 'subastas', 17: 'clanes'}
 TIPOS = {'ciudad': ('ciudades', 'Ciudad'), 'dungeon': ('dungeons', 'Dungeon'), 'campo': ('campos', 'Campo'), 'inframundo': ('inframundo', 'Inframundo')}
+OP_CLASES = [(c, D.CLASES[c]) for c in D.ORDEN]
+OP_RAZAS = [('alta', 'Humano, Elfo, Drow u Orco'), ('baja', 'Enano o Gnomo')]
+DE_DONDE = {'tienda': 'Tienda', 'fabricado': 'Fabricado', 'criaturas': 'Criaturas', 'jefes': 'Jefes', 'mision': 'Misión', 'ejercito': 'Ejército', 'inicio': 'De nacimiento'}
+HACE = {'dano': 'Daño', 'cura': 'Curación', 'frena': 'Paraliza o inmoviliza', 'suelta': 'Quita la parálisis', 'veneno': 'Veneno', 'ciega': 'Ciega o atonta',
+        'invoca': 'Invoca', 'invisible': 'Invisibilidad', 'revive': 'Revive', 'mejora': 'Suma fuerza, agilidad o defensa', 'debilita': 'Debilita',
+        'forma': 'Cambia de forma', 'area': 'Pega en área', 'otro': 'Otros'}
+ATACA = {'golpe': 'Sólo golpes', 'dano': 'Hechizos de daño', 'frena': 'Parálisis', 'veneno': 'Veneno', 'ciega': 'Ceguera', 'invoca': 'Invocaciones'}
+
+
+def efectos(h):
+    """En qué grupos de `HACE` cae un hechizo."""
+    v = lambda *ks: any(D.hz(h, k) for k in ks)  # noqa: E731
+    out = [k for k, si in (('dano', D.hz(h, 'SUBEHP') == 2), ('cura', D.hz(h, 'SUBEHP') == 1 or v('CURAVENENO')), ('frena', v('PARALIZA', 'INMOVILIZA')),
+                           ('suelta', v('REMOVERPARALISIS')), ('veneno', v('ENVENENA', 'CURAVENENO')), ('ciega', v('CEGUERA', 'ESTUPIDEZ')), ('invoca', v('INVOCA')),
+                           ('invisible', v('INVISIBILIDAD')), ('revive', v('REVIVIR')),
+                           ('mejora', 1 in (D.hz(h, 'SUBEAG'), D.hz(h, 'SUBEFU')) or v('SUBETIPO') and D.hz(h, 'MINDEF') > 0), ('debilita', 2 in (D.hz(h, 'SUBEAG'), D.hz(h, 'SUBEFU')) or D.hz(h, 'MINDEF') < 0),
+                           ('forma', v('METAMORFOSIS', 'MIMETIZA')), ('area', v('HECHIZODEAREA'))) if si]
+    return out or ['otro']
+
+
+def texto_efecto(h):
+    """El efecto en palabras; completa lo que `D.efecto_hechizo` resume como "utilidad"."""
+    out = [t for t in D.efecto_hechizo(h).split(', ') if t != 'utilidad']
+    for k, t in (('SUBEFU', 'fuerza'), ('SUBEAG', 'agilidad')):
+        if D.hz(h, k):
+            a, b = D.hz(h, 'MIN' + k[4:]), D.hz(h, 'MAX' + k[4:])
+            out.append(f"{'+' if D.hz(h, k) == 1 else '−'}{a if a == b else f'{a}–{b}'} de {t}")
+    if D.hz(h, 'MINDEF'):
+        out.append(f"{'+' if D.hz(h, 'MINDEF') > 0 else '−'}{abs(D.hz(h, 'MINDEF'))} de defensa")
+    if D.hz(h, 'RESISTENCIAMAGICA'):
+        out.append(f"+{D.hz(h, 'RESISTENCIAMAGICA')} de resistencia mágica")
+    for k, t in (('ENVENENA', 'envenena'), ('DESENCANTAR', 'saca los efectos mágicos'), ('TELEPORTMAP', 'abre un portal'), ('INDICEDEITEM', 'hace aparecer comida o bebida'),
+                 ('REMUEVEINVISIBILIDADPARCIAL', 'muestra a los invisibles'), ('RESUCITAFAMILIAR', 'revive a la mascota')):
+        if D.hz(h, k):
+            out.append(t)
+    return ', '.join(out) or 'utilidad'
+
+
 ORDEN_GUIAS = ['controles.md', 'comandos.md', 'facciones.md', 'trabajo.md', 'jefes.md', 'clanes.md']
 
 
@@ -755,6 +824,9 @@ def main():
     ap.add_argument('--reusar', action='store_true', help='para probar cambios de texto o estilo: no vuelve a dibujar los mapas si ya están')
     a = ap.parse_args()
     t0 = time.time()
+    viejo = revisar_al_dia.textos()
+    if viejo:
+        raise SystemExit('Las guías dicen algo que ya no es así:\n' + '\n'.join(viejo))
     if os.path.isdir(a.salida) and not a.reusar:
         if os.listdir(a.salida) and not os.path.exists(os.path.join(a.salida, 'sitio.js')):
             raise SystemExit(f'{a.salida} no está vacía y no es una web generada: no la piso.')
@@ -771,6 +843,7 @@ def main():
     os.makedirs(os.path.join(a.salida, 'letras'), exist_ok=True)
     for f in ('AlmendraSC-Regular.ttf', 'OFL-AlmendraSC.txt'):
         shutil.copy(os.path.join(letra, f), os.path.join(a.salida, 'letras'))
+    Image.open(os.path.join(os.path.dirname(letra), 'panel-madera.jpg')).save(os.path.join(a.salida, 'img', 'madera.webp'), quality=82)
     w = Wiki(s, a.cliente, a.reusar)
     w.dibujar_mapas()
     print(f'mapas {time.time() - t0:.0f} s')
@@ -789,7 +862,7 @@ def main():
     w.guias()
     w.portada_wiki()
     import portada
-    portada.armar(w)
+    portada.armar(w, LEMA)
     s.escribir()
     with open(os.path.join(a.salida, 'buscar.json'), 'w', encoding='utf-8') as f:
         json.dump(sorted(s.buscar), f, ensure_ascii=False, separators=(',', ':'))

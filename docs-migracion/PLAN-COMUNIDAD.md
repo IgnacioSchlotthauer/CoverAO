@@ -44,7 +44,8 @@ porque es una sección de ella.
 
 ## 2. Web
 
-Una página con los colores y marcos del juego.
+Una página con los colores y marcos del juego. **Desde el 27/12 la portada es un recorrido:** un personaje camina por mapas reales
+(Ullathorpe, el Newbie Dungeon, el salón de Draco, Rinkel y el puerto) y en cada parada aparece una sección.
 
 - Arriba: logo, una frase, captura grande y **Descargar para Windows**.
 - Clases y razas, facciones, dungeons y jefes, Battlemap. Con capturas del juego, no con dibujos de otros.
@@ -75,6 +76,8 @@ los mapas.
 | Guías | Primeros pasos, facciones, clanes, comandos, Battlemap | Se escriben a mano, en Markdown |
 
 - Buscador que anda en el celular y enlaces entre todo: del objeto al jefe que lo tira y de ahí al mapa.
+- Filtros por clase, raza, nivel, tipo, lugar y de dónde sale cada cosa. El filtro queda en el enlace y se puede compartir.
+- **Siempre al día:** es una regla del repositorio (`CLAUDE.md`) y el pipeline no despliega si una guía o las novedades quedaron viejas.
 - **Orden:** objetos, criaturas y clases primero; después hechizos, mapas y dungeons; al final profesiones y guías.
 - **Los secretos se deciden antes de publicar.** Todo lo que está en el repositorio ya es público, pero ponerlo en la wiki lo
   muestra fácil: porcentajes de gemas, botín de los jefes, trampas de los dungeons.

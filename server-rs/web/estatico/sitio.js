@@ -72,21 +72,56 @@
   }
 
   // ---------------------------------------------------------------- filtros
+  // Cada campo del formulario se compara con el `data-` de la fila que tiene su nombre (ver `filtros` en sitio.py).
+  const CLASE = (() => { try { return String((JSON.parse(localStorage.getItem('legion-avatar')) || {}).clase || ''); } catch { return ''; } })();
   for (const f of document.querySelectorAll('form[data-filtros]')) {
-    const filas = [...f.parentElement.querySelector('table[data-ordenar]').tBodies[0].rows].map(tr => [tr, plano(tr.cells[0].textContent)]);
+    const sigue = f.nextElementSibling, tabla = sigue.querySelector('table'), e = f.elements;
+    const filas = [...tabla.tBodies[0].rows].map(tr => [tr, plano(tr.cells[0].textContent)]);
+    const campos = [...e].filter(c => c.name), listas = campos.filter(c => c.tagName === 'SELECT');
+    const salida = f.querySelector('output'), limpiar = f.querySelector('[type=reset]'), mio = f.querySelector('[data-mio]');
     const url = new URLSearchParams(location.search);
-    for (const c of f.elements) if (c.name && url.has(c.name)) c.value = url.get(c.name);
+    for (const c of campos) if (url.has(c.name)) { c.value = url.get(c.name); if (c.tagName === 'SELECT' && c.selectedIndex < 0) c.value = ''; }
     const filtrar = () => {
-      const tipo = f.elements.tipo?.value, clase = f.elements.clase.value, texto = plano(f.elements.texto.value.trim());
+      const texto = plano(e.texto.value.trim()), desde = +e.desde?.value || 0, hasta = +e.hasta?.value || 1e9;
+      const usados = listas.filter(c => c.value).map(c => [c.name, c.value.split('|')]);
       let n = 0;
       for (const [tr, nombre] of filas) {
-        const ve = (!tipo || tr.dataset.tipo === tipo) && (!clase || tr.dataset.clases.includes(` ${clase} `)) && nombre.includes(texto);
+        const nivel = +tr.dataset.nivel || 0;
+        const ve = nombre.includes(texto) && nivel >= desde && nivel <= hasta
+          && usados.every(([k, v]) => { const hay = tr.dataset[k].split(' '); return v.some(x => hay.includes(x)); });
         tr.hidden = !ve; n += ve;
       }
-      f.querySelector('output').textContent = n === filas.length ? '' : n ? `${n} de ${filas.length}` : 'Nada con esos filtros.';
+      const algo = campos.some(c => c.value);
+      salida.textContent = !algo ? '' : n ? `${n} de ${filas.length}` : 'No hay nada con esos filtros. Probá sacando alguno.';
+      limpiar.hidden = !algo; sigue.hidden = !n;
+      if (mio) mio.hidden = ![...e.clase.options].some(o => o.value === CLASE) || !CLASE || e.clase.value === CLASE;
+      const q2 = new URLSearchParams(); for (const c of campos) if (c.value) q2.set(c.name, c.value);
+      history.replaceState(null, '', (q2.size ? '?' + q2 : location.pathname) + location.hash);
     };
+    if (mio && CLASE) {
+      const o = [...e.clase.options].find(x => x.value === CLASE);
+      if (o) { mio.textContent = `Lo de mi ${o.textContent}`; mio.addEventListener('click', () => { e.clase.value = CLASE; filtrar(); }); }
+    }
     f.addEventListener('input', filtrar);
-    f.addEventListener('submit', e => e.preventDefault());
+    f.addEventListener('reset', () => setTimeout(filtrar));
+    f.addEventListener('submit', ev => ev.preventDefault());
     filtrar();
   }
+
+  // ---------------------------------------------------------------- el personaje de la portada entra caminando
+  const tierra = document.querySelector('.tierra');
+  if (tierra) fetch(RAIZ + 'img/mundo/clases.json').then(r => r.json()).then(h => {
+    let yo = {}; try { yo = JSON.parse(localStorage.getItem('legion-avatar')) || {}; } catch { /* sin permiso */ }
+    const c = h[yo.clase] || h[3], el = document.createElement('i'), ESTE = 1, SUR = 2;
+    Object.assign(el.style, { width: c.w + 'px', height: c.h + 'px', backgroundImage: `url(${RAIZ + c.i})` });
+    const ver = (d, j) => { el.style.backgroundPosition = `${-(j % c.n[d]) * c.w}px ${-d * c.h}px`; };
+    const fin = Math.max(24, document.querySelector('main').getBoundingClientRect().left + 40), t0 = performance.now();
+    const paso = t => {
+      const x = Math.min(fin, fin - 230 + (t - t0) * .15);
+      el.style.transform = `translateX(${Math.round(x)}px)`;
+      if (x < fin) { ver(ESTE, Math.floor(x / 9 + 99)); requestAnimationFrame(paso); } else ver(SUR, 0);
+    };
+    tierra.append(el);
+    paso(matchMedia('(prefers-reduced-motion: reduce)').matches ? 1e9 : t0);
+  }).catch(() => {});
 })();

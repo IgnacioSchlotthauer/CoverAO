@@ -7508,3 +7508,25 @@ Pedidos P-191 y P-192. `server-rs/web/` arma todo con Python a partir del client
 - `.github/workflows/web.yml` la publica en GitHub Pages después de cada despliegue y deja el cliente en una dirección fija (Release
   `cliente`). Cambiar sólo la web no reinicia el servidor. Falta que el dueño active Pages una vez;
   hasta entonces sólo se arma y no se publica nada, tampoco la descarga.
+
+## D-559 — La web es un recorrido y la wiki se filtra
+
+Pedidos P-201, P-202 y P-205.
+
+- La portada mueve un personaje por cinco mapas reales del juego a medida que se baja por la página (`web/mundo.py` arma los mapas,
+  `web/estatico/mundo.js` los dibuja). Se elige clase, nombre y bando, y se le puede pegar a las criaturas. El camino se calcula
+  esquivando los tiles bloqueados: si un mapa cambia y lo corta, la web no se arma.
+- Todo el sitio usa la madera, los marcos y los botones de la interfaz clásica.
+- Las tablas de objetos, criaturas, hechizos y mapas se filtran por clase, raza, nivel, tipo, lugar, botín y efecto.
+- En los hechizos la wiki completa el efecto cuando `efecto_hechizo` dice "utilidad" (suma o resta de atributos, defensa, portales).
+
+## D-560 — Cláusula obligatoria: todo al día
+
+Pedido P-206: cada cambio del juego se hace también en la wiki y en todos los lugares donde se cuenta.
+
+- La regla está en `CLAUDE.md`, en la raíz del repositorio.
+- `tools/revisar_al_dia.py` compara lo escrito a mano con el juego: precios, portales al Newbie Dungeon, quién da las primeras misiones,
+  oro inicial, comandos y teclas. Con `--rango` exige que un cambio del juego traiga su línea en `web/novedades.md`, salvo que el commit
+  diga `[sin novedades]`.
+- Corre antes de cada despliegue, contando desde el último que salió bien, y al armar la web. Si algo quedó viejo, no se publica.
+- No entiende todo lo que dice una guía: los párrafos sin números, comandos ni nombres enlazados se revisan a mano.

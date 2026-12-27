@@ -5,6 +5,7 @@ import re
 from md import ancla, esc
 
 NOMBRE = 'LegionAO'
+REPO_DATOS = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 REPO = 'https://github.com/IgnacioSchlotthauer/CoverAO'
 
 
@@ -30,7 +31,7 @@ class Sitio:
             cuerpo = ('<nav class="migas" aria-label="Dónde estás">'
                       + ' › '.join(f'<a href="@/{r}">{esc(t)}</a>' for t, r in migas) + '</nav>' + cuerpo)
         menu = ''
-        for t, r, s in (('Jugar', 'index.html#descargar', 'jugar'), ('Guías', 'wiki/guias/index.html', 'guias'),
+        for t, r, s in (('Jugar', 'index.html#jugar', 'jugar'), ('Guías', 'wiki/guias/index.html', 'guias'),
                         ('Wiki', 'wiki/index.html', 'wiki'), ('Novedades', 'novedades.html', 'novedades')):
             act = ' aria-current="page"' if s == seccion else ''
             menu += f'<a href="@/{r}"{act}>{t}</a>'
@@ -47,7 +48,7 @@ class Sitio:
 <meta property="og:title" content="{esc(titulo_t)}">
 <meta property="og:description" content="{esc(descripcion or titulo_t)}">
 {f'<meta property="og:image" content="{esc(self.base)}img/capturas/ciudad.webp">' if self.base else ''}
-<meta name="theme-color" content="#0d1213">
+<meta name="theme-color" content="#17110c">
 <link rel="icon" href="@/img/icono.png">
 <link rel="stylesheet" href="@/estilo.css">
 <script src="@/sitio.js" data-raiz="{raiz or './'}" defer></script>
@@ -64,6 +65,7 @@ class Sitio:
 <div id="resultados" role="listbox" aria-label="Resultados" hidden></div>
 </form>
 </header>
+{'' if clase == 'portada' else '<div class="tierra" aria-hidden="true"></div>'}
 <main id="contenido">
 {cuerpo}
 </main>
@@ -113,7 +115,7 @@ def tabla(cabecera, filas, clase='', filtro=False):
     for f in filas:
         datos = ''
         if isinstance(f, dict):
-            datos, f = f['datos'], f['celdas']
+            datos, f = ''.join(f' data-{k}="{esc(v)}"' for k, v in f['datos'].items()), f['celdas']
         out.append(f'<tr{datos}>')
         for k, c in enumerate(f):
             t, o = c if isinstance(c, tuple) else (c, None)
@@ -124,6 +126,32 @@ def tabla(cabecera, filas, clase='', filtro=False):
         out.append('</tr>')
     out.append('</tbody></table></div>')
     return ''.join(out)
+
+
+def filtros(*campos, donde='nombre'):
+    """Los controles de una tabla que se filtra (`sitio.js`). Cada campo filtra por el `data-` de la fila con su nombre:
+
+    - `(nombre, etiqueta, [(valor, texto), …])`: una lista; la fila puede tener varios valores separados por espacios.
+      Un texto con lista adentro, `(grupo, [(valor, texto), …])`, arma un grupo.
+    - `'nivel'`: dos números, desde y hasta.
+
+    Siempre hay un cuadro para escribir y un botón para limpiar. Lo elegido queda en la dirección, para compartirla.
+    """
+    def opcion(v, t):
+        if isinstance(t, list):
+            return f'<optgroup label="{esc(v)}">' + ''.join(opcion(*o) for o in t) + '</optgroup>'
+        return f'<option value="{esc(v)}">{esc(t)}</option>'
+    out = ''
+    for c in campos:
+        if c == 'nivel':
+            out += ('<fieldset class="rango"><legend>Nivel</legend><input name="desde" type="number" min="1" max="70" inputmode="numeric" aria-label="Desde el nivel" placeholder="1">'
+                    '<span>a</span><input name="hasta" type="number" min="1" max="70" inputmode="numeric" aria-label="Hasta el nivel" placeholder="60"></fieldset>')
+        else:
+            out += f'<label>{esc(c[1])} <select name="{c[0]}"><option value="">Todo</option>{"".join(opcion(*o) for o in c[2])}</select></label>'
+    mio = any(c[0] == 'clase' for c in campos if c != 'nivel')
+    return ('<form class="filtros" data-filtros>' + out + f'<label class="escribir">Buscar {esc(donde)} <input name="texto" type="search" autocomplete="off"></label>'
+            + ('<button type="button" class="boton chico" data-mio hidden></button>' if mio else '')
+            + '<button type="reset" class="boton chico" hidden>Limpiar</button><output aria-live="polite"></output></form>')
 
 
 def ficha(pares):

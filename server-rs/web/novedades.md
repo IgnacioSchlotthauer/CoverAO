@@ -8,7 +8,8 @@ Lo último que cambió en el juego.
 - Tienda Legión: aspectos para tu ropa y tu propia cara dibujada con una foto.
 - En una ciudad que no sea enemiga se fabrica con los materiales de la bóveda.
 - Establos en las ciudades para los vendedores de caballos.
-- Nueva web y wiki, con una guía para empezar.
+- Nueva web: tu personaje camina por el mundo y te muestra cada sección.
+- La wiki se filtra por clase, raza, nivel, tipo, lugar y botín, con una guía para empezar.
 
 ## 26 de diciembre de 2026
 

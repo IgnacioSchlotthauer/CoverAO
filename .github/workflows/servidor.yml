@@ -171,11 +171,16 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-24.04
     timeout-minutes: 45
+    permissions:
+      contents: read
+      actions: read
     env:
       CARGO_TERM_COLOR: always
     steps:
       - uses: actions/checkout@v4
         with:
+          # Con historia, para saber qué cambió desde el último despliegue (los archivos viejos no se bajan).
+          fetch-depth: 300
           # Cliente/ (500 MB) no hace falta para el servidor.
           sparse-checkout: |
             server-rs
@@ -200,6 +205,20 @@ jobs:
         # Frena el despliegue si datos-editados/ agrega errores (codificación, NPCs u objetos que
         # no existen, salidas rotas...). Lo que ya venía mal en Servidor/ sólo se avisa.
         run: python3 server-rs/tools/revisar_datos.py
+
+      - name: Wiki, guías y novedades al día
+        # La cláusula de CLAUDE.md: un cambio del juego no sale si la guía o las novedades quedaron viejas.
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          ANTES="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/servidor.yml/runs?status=success&branch=$GITHUB_REF_NAME&per_page=1" --jq '.workflow_runs[0].head_sha // ""')"
+          if [ -n "$ANTES" ] && git merge-base --is-ancestor "$ANTES" HEAD 2>/dev/null; then
+            python3 server-rs/tools/revisar_al_dia.py --rango "$ANTES..HEAD"
+          else
+            echo "::notice::No se encontró el último despliegue: se revisan sólo las guías."
+            python3 server-rs/tools/revisar_al_dia.py
+          fi
 
       - name: Probar el servicio de fotos
         # Con el mismo Python que usa el VPS (deploy/instalar-fotos.sh).
