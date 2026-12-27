@@ -106,12 +106,10 @@ impl World {
         Ok(true)
     }
 
-    /// Primer barco del inventario que el usuario sabe usar (`DoNavega`: Navegación / ModNave
-    /// ≥ `MinSkill`, nivel y newbie como `UseInvItem`): el equipado primero.
+    /// Primer barco del inventario que el usuario sabe usar (`DoNavega`: Navegación, nivel y newbie como `UseInvItem`): el equipado primero.
     pub fn barco_para_navegar(&self, ui: i16) -> Option<u8> {
         let u = &self.users[ui as usize];
-        let mod_nave = crate::trabajo::mod_navegacion(u.clase) as f64;
-        let nav = u.stats.user_skills[(ao_data::consts::skill::NAVEGACION - 1) as usize] as f64;
+        let nav = u.stats.user_skills[(ao_data::consts::skill::NAVEGACION - 1) as usize] as i32;
         let preferido = u.invent.barco_slot;
         let slots = std::iter::once(preferido)
             .chain(u.invent.slots_activos())
@@ -127,7 +125,7 @@ impl World {
             }
             if (d.min_elv != 0 && d.min_elv > u.stats.elv)
                 || (d.newbie == 1 && !self.es_newbie(ui))
-                || nav / mod_nave < d.min_skill as f64
+                || nav < self.navegacion_que_pide(u.clase, d)
             {
                 continue;
             }
@@ -240,16 +238,15 @@ impl World {
                         .iter()
                         .filter(|o| o.amount > 0)
                         .filter_map(|o| self.obj(o.obj_index).ok().filter(|d| d.obj_type == ot::OT_BARCOS))
-                        .map(|d| d.min_skill)
+                        .map(|d| self.navegacion_que_pide(self.users[ui as usize].clase, d))
                         .min();
                     let t = self.tactual();
                     let ultimo = self.users[ui as usize].counters.aviso_barco;
-                    if let Some(min) = min {
+                    if let Some(hace_falta) = min {
                         if ultimo == 0 || t.wrapping_sub(ultimo) >= 5000 {
                             self.users[ui as usize].counters.aviso_barco = if t == 0 { 1 } else { t };
                             let u = &self.users[ui as usize];
                             let nav = u.stats.user_skills[(ao_data::consts::skill::NAVEGACION - 1) as usize];
-                            let hace_falta = (min as f64 * crate::trabajo::mod_navegacion(u.clase) as f64).ceil() as i32;
                             let msg = format!(
                                 "No tenés suficientes conocimientos para usar tu barco: necesitás {hace_falta} puntos en Navegación (tenés {nav})."
                             );

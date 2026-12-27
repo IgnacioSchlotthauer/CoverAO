@@ -2162,11 +2162,11 @@ impl World {
         r.unwrap_or_default()
     }
 
-    /// `NPC_TIRAR_ITEMS` (Modulo_InventANDobj.bas:62) sobre una copia del NPC.
-    pub fn npc_tirar_items(&mut self, npc: &crate::npc::Npc) {
+    /// `NPC_TIRAR_ITEMS` (Modulo_InventANDobj.bas:62) sobre una copia del NPC que mató `ui`.
+    pub fn npc_tirar_items(&mut self, npc: &crate::npc::Npc, ui: i16) {
         if npc.invent.nro_items > 0 {
             for o in npc.invent.object.iter() {
-                if o.obj_index > 0 && self.rng.random_number(1, 100) <= o.prob_tirar as i32 {
+                if o.obj_index > 0 && self.cae_objeto(o.prob_tirar as i32, ui) {
                     let mi_obj = Obj {
                         amount: o.amount,
                         obj_index: o.obj_index,
@@ -2174,6 +2174,15 @@ impl World {
                     self.tirar_item_al_piso(npc.pos, mi_obj, true);
                 }
             }
+        }
+    }
+
+    /// El sorteo de un objeto que cae `prob` de cada 100 veces. Con el Colgante del Buscador (D-551), un
+    /// tanto más seguido.
+    pub fn cae_objeto(&mut self, prob: i32, ui: i16) -> bool {
+        match self.colgante_botin(ui) {
+            0 => self.rng.random_number(1, 100) <= prob,
+            mas => self.rng.random_number(1, 10_000) <= prob * (100 + mas),
         }
     }
 
@@ -2198,9 +2207,12 @@ impl World {
         if !d.cuenta(nivel, self.users[ui as usize].stats.elv) {
             return;
         }
+        let mas = self.colgante_botin(ui) as u64;
         for g in &d.drops {
-            let azar = std::collections::hash_map::RandomState::new().build_hasher().finish();
-            let Some(obj_index) = g.tirar(azar) else {
+            let azar = || std::collections::hash_map::RandomState::new().build_hasher().finish();
+            // D-551: con el colgante, `mas` % de las veces se sortea de nuevo.
+            let otra = azar() % 100 < mas;
+            let Some(obj_index) = g.tirar(azar()).or_else(|| otra.then(|| g.tirar(azar())).flatten()) else {
                 continue;
             };
             let Ok(nombre) = self.obj(obj_index).map(|o| o.name.clone()) else {

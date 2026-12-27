@@ -10,7 +10,6 @@ use ao_data::maps::WorldPos;
 use ao_data::objs::ObjData;
 use ao_protocol::server::CarpItem;
 use ao_protocol::ServerPacket;
-use vb6compat::num::clng;
 use vb6compat::VbResult;
 
 /// `FOGATA_APAG` (Declares.bas:292).
@@ -92,11 +91,11 @@ impl World {
         Ok(())
     }
 
-    /// `DoNavega` (Trabajo.bas:117). `ModNave As Long = ModNavegacion(...)` ⇒ CLng (1, 1, 2).
+    /// `DoNavega` (Trabajo.bas:117). Lo que pide el barco: [`World::navegacion_que_pide`].
     pub fn do_navega(&mut self, ui: i16, barco: &ObjData, slot: i16) -> VbResult<()> {
-        let mod_nave = clng(mod_navegacion(self.users[ui as usize].clase) as f64)?;
+        let pide = self.navegacion_que_pide(self.users[ui as usize].clase, barco);
         let nav = self.users[ui as usize].stats.user_skills[(skill::NAVEGACION - 1) as usize];
-        if (nav as f64 / mod_nave as f64) < barco.min_skill as f64 {
+        if (nav as i32) < pide {
             self.write_console_msg(
                 1,
                 ui,
@@ -107,8 +106,7 @@ impl World {
                 1,
                 ui,
                 &format!(
-                    "Para usar este barco necesitas {} puntos en navegacion.",
-                    barco.min_skill as i32 * mod_nave
+                    "Para usar este barco necesitas {pide} puntos en navegacion."
                 ),
                 font::INFO,
             );
@@ -413,6 +411,7 @@ impl World {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use vb6compat::num::clng;
 
     /// Trabajo.bas:119: `ModNave As Long` redondea ModNavegacion con CLng (2.3 → 2, 1.2 → 1).
     #[test]

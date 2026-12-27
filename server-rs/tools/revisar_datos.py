@@ -372,6 +372,26 @@ for s, kv in (ini(p) if p else {}).items():
             if not obj_ok(ival(o)):
                 error(f'DropGlobal.dat [{s}]: el objeto "{o.strip()}" no existe')
 
+# D-552: lo que pide de skill cada cosa se tiene que poder tener en el nivel que pide (`LevelSkill`).
+def nivel_para(puntos):
+    return next((i + 1 for i in range(40) if [3, 5, 7, 10, 13, 15, 17, 20, 23, 25, 27, 30, 33, 35, 37, 40, 43, 45, 47, 50, 53, 55, 57, 60, 63,
+                 65, 67, 70, 73, 75, 77, 80, 83, 85, 87, 90, 93, 95, 97, 100][i] >= puntos), 0)
+
+
+hechizos_ini = ini(efectivo('Dat/Hechizos.dat'))
+for s, kv in ini(efectivo('Dat/obj.dat')).items():
+    if not re.fullmatch(r'OBJ\d+', s):
+        continue
+    tipo, pide, nivel = ival(kv.get('OBJTYPE', '0')), ival(kv.get('MINSKILL', '0')), ival(kv.get('MINELV', '0'))
+    if tipo == 24:
+        pide = ival(hechizos_ini.get(f"HECHIZO{ival(kv.get('HECHIZOINDEX', '0'))}", {}).get('MINSKILL', '0'))
+    if pide > 100:
+        error(f'obj.dat [{s}] {kv.get("NAME")}: pide {pide} de skill y el máximo es 100')
+    elif pide and nivel and nivel_para(pide) > nivel:
+        error(f'obj.dat [{s}] {kv.get("NAME")}: es de nivel {nivel} pero su skill ({pide}) recién se puede tener en el {nivel_para(pide)}')
+    elif tipo == 44 and nivel_para(pide) != max(nivel, 1):
+        error(f'obj.dat [{s}] {kv.get("NAME")}: MinELV={nivel} y su Equitación ({pide}) se alcanza en el {nivel_para(pide)}')
+
 # ------------------------------------------------------------------ salida
 vistos = set()
 for a in avisos:

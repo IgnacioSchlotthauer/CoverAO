@@ -1660,6 +1660,7 @@ impl World {
             if d < 0 {
                 d = 0;
             }
+            self.colgante_al_danar(ui, ni, d.min(self.npcs[ni as usize].stats.min_hp)); // D-551
             {
                 let n = &mut self.npcs[ni as usize];
                 n.stats.min_hp = n.stats.min_hp.checked_sub(d).ok_or(VbError::Overflow)?;

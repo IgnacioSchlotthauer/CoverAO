@@ -26,6 +26,7 @@ pub mod tipo {
     pub const LUGAR: u8 = 9;
     pub const BOVEDA: u8 = 10;
     pub const ATAJOS: u8 = 11;
+    pub const COLGANTE: u8 = 12;
 }
 
 /// Clases de arma (`ao_data::tienda::TipoArma`).

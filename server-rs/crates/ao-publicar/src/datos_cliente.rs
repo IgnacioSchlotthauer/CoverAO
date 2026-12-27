@@ -347,6 +347,14 @@ fn efecto_magico(o: &ObjData) -> Option<String> {
 }
 
 /// Qué hace el objeto, siguiendo `UseInvItem` y `EquiparInvItem` (InvUsuario.bas:904 y 600).
+/// "pide 40 de Navegación, desde el nivel 16" (D-552): el nivel sale del tope de skills (`LevelSkill`).
+fn pide_skill(puntos: i32, skill: &str) -> String {
+    match (1..=50u8).find(|&n| ao_data::consts::level_skill(n) as i32 >= puntos) {
+        Some(n) if n > 1 => format!("pide {puntos} de {skill}, desde el nivel {n}"),
+        _ => format!("pide {puntos} de {skill}"),
+    }
+}
+
 pub fn efecto(
     o: &ObjData,
     hechizo: &dyn Fn(i32) -> Option<String>,
@@ -454,9 +462,14 @@ pub fn efecto(
             "Enseña a cazar: {} % más de daño contra criaturas",
             o.tecnica_caza as i32 * 2
         )),
+        OT_MINERALES if o.min_skill > 0 => partes.push(format!("Se funde en lingotes: pide {} de Minería", o.min_skill)),
         OT_MINERALES => partes.push("Se funde en lingotes".into()),
-        OT_BARCOS => partes.push("Sirve para navegar".into()),
-        OT_MONTURAS => partes.push("Sirve para montar".into()),
+        OT_BARCOS => partes.push(format!(
+            "Sirve para navegar: {}; pescadores y mercenarios, {}",
+            pide_skill(o.min_skill as i32, "Navegación"),
+            o.min_skill as i32 * 3 / 4
+        )),
+        OT_MONTURAS => partes.push(format!("Sirve para montar: {}", pide_skill(o.min_skill as i32, "Equitación"))),
         OT_RUNA => partes.push("Te lleva a tu ciudad de hogar (desde una ciudad, sin haber peleado hace 10 segundos)".into()),
         OT_PASAJES => match mapa(o.hasta_map) {
             Some(m) if !m.is_empty() => partes.push(format!("Viaje a {m}")),
@@ -721,8 +734,9 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
         hechizos
             .get(n)
             .ok()
-            .map(|h| texto(&h.nombre))
-            .filter(|s| !s.is_empty())
+            .map(|h| (texto(&h.nombre), h.min_skill as i32))
+            .filter(|(s, _)| !s.is_empty())
+            .map(|(s, min)| if min > 0 { format!("{s} ({})", pide_skill(min, "Magia")) } else { s })
     };
 
     let mut objetos = BTreeMap::new();

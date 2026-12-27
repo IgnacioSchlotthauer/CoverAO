@@ -639,6 +639,15 @@ pub struct Compat {
     /// D-428: Comercio sube 5 veces más seguido.
     #[serde(default = "yes")]
     pub comercio_sube_rapido: bool,
+    /// D-552: los puntos libres respetan el tope del nivel, salvo en los oficios.
+    #[serde(default = "yes")]
+    pub skills_tope_nivel: bool,
+    /// D-552: los puntos de pelea y magia de cada nivel llevan un tercio de lo que dura.
+    #[serde(default = "yes")]
+    pub skills_al_ritmo_del_nivel: bool,
+    /// D-552: los barcos piden una Navegación que se puede tener.
+    #[serde(default = "yes")]
+    pub navegacion_alcanzable: bool,
     /// D-426: invisibilidad arcana de los magos (automática, dura el doble, no se rompe al
     /// lanzar); la común se rompe al lanzar y cualquiera al atacar.
     #[serde(default = "yes")]
@@ -898,6 +907,9 @@ impl Default for Compat {
             salir_directo_zona_segura: true,
             puerta_no_cierra_ocupada: true,
             comercio_sube_rapido: true,
+            skills_tope_nivel: true,
+            skills_al_ritmo_del_nivel: true,
+            navegacion_alcanzable: true,
             invisibilidad_arcana: true,
             mover_objetos: true,
             inventario_6x6: true,

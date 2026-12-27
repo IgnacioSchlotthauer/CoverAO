@@ -127,7 +127,7 @@ impl World {
         }
         if mi_npc.maestro_user == 0 {
             self.npc_tirar_oro(&mi_npc, ui)?;
-            self.npc_tirar_items(&mi_npc);
+            self.npc_tirar_items(&mi_npc, ui);
             self.npc_drop_global(&mi_npc, ui);
             let luego = self.jefe_reaparece_luego(&mi_npc) || mi_npc.flags.respawn == 0
                 && self.guardia_muerto_reaparece_luego(
@@ -150,10 +150,11 @@ impl World {
         if self.repartir_oro_de_jefe(mi_npc, ui)? {
             return Ok(());
         }
-        let g = mi_npc.give_gld;
+        let base = mi_npc.give_gld;
         // 100.001 en el VB6; con menos oro por criatura (D-506) baja en la misma proporción.
         let directo = ao_data::server_ini::oro_directo(self.multiplicador_oro());
-        if g > 0 && (g as f64) < directo {
+        let g = self.colgante_oro(ui, base); // D-551
+        if base > 0 && (base as f64) < directo {
             let mut aux = g;
             while aux > MAX_INVENTORY_OBJS as i32 {
                 let o = Obj {
@@ -170,7 +171,7 @@ impl World {
                 };
                 self.tirar_item_al_piso(mi_npc.pos, o, true);
             }
-        } else if g as f64 > directo {
+        } else if base as f64 > directo {
             if ui <= 0 && self.opts.oro_npc_sin_usuario_al_piso {
                 // D-085: sin usuario (NPC muerto por otro NPC, un hechizo de área, etc.) el VB6
                 // suma el oro a `UserList(0)` (MODULO_NPCs.bas:709-710) ⇒ error 9 y no tira

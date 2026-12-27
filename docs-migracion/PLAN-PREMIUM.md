@@ -13,7 +13,8 @@ para discutir, no salen de ninguna medición.
 ## 1. La idea en corto
 
 - **Créditos**: se compran con plata y son de la cuenta, no del personaje. 100 créditos ≈ 1 dólar **[M1]**.
-- **Se vende apariencia y comodidad, nunca poder [M2]**: nada de armas, armaduras, experiencia, oro, gemas ni pociones.
+- **Se vende apariencia, comodidad y colgantes con una mejora chica [M2]**: nada de armas, armaduras, experiencia, gemas ni
+  pociones. Los colgantes los pidió el dueño el 27/12 (sección 2.4) y sólo cuentan contra criaturas.
 - **Todo se ve antes de comprar**, puesto en tu personaje.
 - **Primero funciona sin plata**: los créditos los da el staff, se prueba con amigos, y recién después se conecta el cobro.
 
@@ -74,7 +75,22 @@ Cambian cómo te ves. **Las estadísticas siguen siendo las de lo que tenés equ
 | Pestaña de bóveda (40 lugares) | 400 | Hasta 2 **[M3]** |
 | Conjuntos de atajos guardados | 150 | Cambiar todos los macros de una vez |
 
-### 2.4 Clan
+### 2.4 Colgantes [M2]
+
+Se lleva uno por vez, junto con el anillo del juego. No ocupa lugar en el inventario, no se cae al morir y sirve para todos los
+personajes de la cuenta.
+
+| Colgante | Créditos | Qué hace |
+|---|---|---|
+| Del Vampiro | 1.200 | Devuelve en vida el 3 % del daño que hacés |
+| De la Luna Azul | 1.200 | Devuelve en maná el 5 % del daño que hacés |
+| De Midas | 1.000 | 5 % más de oro de las criaturas |
+| Del Buscador | 1.000 | Los objetos caen un 5 % más seguido |
+
+Límites para que nadie gane una pelea por pagar: sólo cuentan contra criaturas, los de vida y maná no andan contra jefes, y ninguno
+funciona en el Battlemap. Con los hechizos de cazar, el de maná devuelve cerca del 14 % de lo que cuestan; con los de pelea, del 1 al 3 %.
+
+### 2.5 Clan
 
 | Producto | Créditos | Notas |
 |---|---|---|
@@ -82,7 +98,7 @@ Cambian cómo te ves. **Las estadísticas siguen siendo las de lo que tenés equ
 | Decoración de la sede | 500 | Muebles, estandartes y piso |
 | Cambio de nombre del clan | 800 | Lo pide el líder |
 
-### 2.5 Suscripción "Legionario" [M4]
+### 2.6 Suscripción "Legionario" [M4]
 
 500 créditos por 30 días. No se renueva sola.
 
@@ -91,13 +107,13 @@ Cambian cómo te ves. **Las estadísticas siguen siendo las de lo que tenés equ
 - Una pestaña de bóveda y dos publicaciones más en la subasta mientras dura.
 - Insignia en la lista de amigos y en el foro.
 
-### 2.6 Pase de temporada [M5]
+### 2.7 Pase de temporada [M5]
 
 Una temporada de 8 semanas, igual que la del Battle, con misiones semanales. Tiene un camino gratis para todos (títulos,
 algunos créditos y un aspecto) y uno pago de 800 créditos con más aspectos. Es lo que más sirve para que la gente vuelva cada
 semana, y también lo que más trabajo lleva. Va al final.
 
-### 2.7 Lo que no se vende
+### 2.8 Lo que no se vende
 
 - Equipo con estadísticas, hechizos, gemas, materiales, oro y puntos de habilidad.
 - Experiencia, oro o botín multiplicado **[M6]**.
@@ -344,7 +360,7 @@ Contestá solo las que quieras distinto. Con "como recomendás" arranco la fase 
 | # | Pregunta | Recomiendo |
 |---|---|---|
 | M1 | ¿Cuánto vale un crédito y qué packs hay? | **100 créditos ≈ US$ 1**, con los 4 packs de 3.2 |
-| M2 | ¿Se vende algo que dé ventaja? | **No**, solo apariencia y comodidad |
+| M2 | ¿Se vende algo que dé ventaja? | **Decidido el 27/12: sí, colgantes** con una mejora chica, sólo contra criaturas |
 | M3 | ¿Bóveda extra por créditos? | **Sí, hasta 2 pestañas.** Es lo más cerca de una ventaja que tiene la lista |
 | M4 | ¿Suscripción mensual? | **Sí, en la fase 4** y sin renovación automática |
 | M5 | ¿Pase de temporada? | **Sí, al final** |

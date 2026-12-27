@@ -106,6 +106,7 @@ fn modificar_skills() {
     user(&mut w, 1, "Aprendiz");
     w.users[1].stats.skill_pts = 10;
     w.users[1].stats.user_skills[0] = 98;
+    w.users[1].stats.elv = 40; // D-552: antes del 40 el tope al repartir es el del nivel
     let mut points = [0u8; 27];
     points[0] = 5;
     points[1] = 3;

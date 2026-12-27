@@ -3568,3 +3568,7 @@
 15555=19830,120,156,40,52,6446935 ; Daga del Cuervo (en la mano) O4 (D-550)
 15556=19830,160,156,40,52,5723469 ; Daga del Cuervo (en la mano) O5 (D-550)
 15557=anim,1,15552,15553,15554,15555,15556 ; Daga del Cuervo (en la mano) caminar O (D-550)
+15558=19850,0,0,32,32,5391966 ; Colgante del Vampiro (ícono) (D-551)
+15559=19850,32,0,32,32,6651257 ; Colgante de la Luna Azul (ícono) (D-551)
+15560=19850,64,0,32,32,1804205 ; Colgante de Midas (ícono) (D-551)
+15561=19850,96,0,32,32,2381626 ; Colgante del Buscador (ícono) (D-551)

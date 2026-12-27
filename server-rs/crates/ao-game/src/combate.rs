@@ -411,6 +411,7 @@ impl World {
         let ci = self.users[ui as usize].ch.char_index;
         self.write_dano_over_head(ui, dano, ci);
         self.calcular_dar_exp(ui, ni, dano)?;
+        self.colgante_al_danar(ui, ni, dano.min(self.npcs[ni as usize].stats.min_hp)); // D-551
         {
             let n = &mut self.npcs[ni as usize];
             n.stats.min_hp = n.stats.min_hp.checked_sub(dano).ok_or(VbError::Overflow)?;
@@ -1652,6 +1653,7 @@ impl World {
                 self.flush_buffer(vuser);
             } else {
                 let d2 = dano.checked_mul(2).ok_or(VbError::Overflow)?;
+                self.colgante_al_danar(ui, vnpc, (d2 as i32).min(self.npc(vnpc as i32)?.stats.min_hp)); // D-551
                 {
                     let n = self.npc_mut_checked(vnpc as i32)?;
                     n.stats.min_hp -= d2 as i32;

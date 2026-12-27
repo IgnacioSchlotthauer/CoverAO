@@ -7345,3 +7345,41 @@ más rápido. Todavía no hay plata: los créditos los regala el staff.
   interfaces, pestañas en la bóveda, páginas de personajes en la cuenta, y la opción "Aspectos de los
   demás" para no verlos. El saludo pasa a la versión 29.
 - `[premium] activo = false` apaga todo sin borrar lo comprado.
+
+## D-551 / C-249 — Colgantes de la Tienda Legión
+
+Pedido del dueño (P-185). No existe en el VB6. Cambia lo dicho en D-550: la tienda vende además cuatro colgantes con una mejora chica.
+
+- Vida 3 % y maná 5 % del daño hecho, 5 % más de oro y 5 % más seguido los objetos. `Efecto` y `Cuanto` en `Dat/Tienda.dat`.
+- Uno por vez, de la cuenta, sin ocupar casilla ni caerse. Se pone y se saca en "Mis cosas"; va aparte del anillo.
+- Sólo contra criaturas. Vida y maná no cuentan contra jefes ni contra mascotas ajenas, y ninguno en el Battlemap. En un jefe el
+  oro extra es sobre la parte de cada uno.
+- Lo que no llega a un punto se guarda para el golpe siguiente (`EstadoPremium::resto`): si no, con golpes de menos de 34 el de vida
+  no haría nada.
+- "5 % más seguido" es sobre la probabilidad de cada objeto (uno de 1 en 100 pasa a 1,05 en 100), no 5 puntos más.
+- Íconos propios, GrhIndex 15558 a 15561 (`tools/graficos_nuevos/colgantes.py`, 10 generaciones de PixelLab).
+
+## D-552 / C-250 — Los skills acompañan al nivel
+
+Pedidos P-186 y P-187. Lo que se encontró:
+
+- El tope por nivel (`LevelSkill`, General.bas:221) sólo se respetaba al subir por uso. Repartiendo puntos libres se llegaba a 100 en
+  cualquier nivel (`HandleModifySkills`, Protocol.bas:2977, también en el VB6).
+- Por uso, los 2 o 3 puntos que agrega cada nivel salían en dos o tres minutos de pelea: 1 en 25 a 1 en 50 por golpe.
+- `ModNavegacion` del VB6 pide el doble del `MinSkill` a casi todas las clases: 80 para la Barca (nivel 32) y 110 y 130 para la
+  Galera y el Galeón, que no existen porque el máximo es 100.
+- Ninguna montura decía desde qué nivel sirve.
+
+Lo que cambia (`ao-game/src/skills_nivel.rs`; cada opción apagada deja lo del VB6):
+
+- `[compat] skills_tope_nivel`: los puntos libres llegan hasta el tope del nivel. Lo que sobra vuelve y el que ya lo pasaba no pierde
+  nada. Los oficios (Pesca a Sastrería) quedan sin tope al repartir, para que un trabajador no tenga que cazar hasta el 40. Los 10
+  puntos de la creación se siguen repartiendo como en el VB6.
+- `[compat] skills_al_ritmo_del_nivel`: armas, artes marciales, proyectiles, arrojadizas, apuñalar, tácticas, magia y meditar consiguen
+  los puntos del nivel actual en el primer tercio de lo que dura. Los atrasados suben tan rápido como antes.
+- `[compat] navegacion_alcanzable`: los barcos piden 40, 55 y 65 (niveles 16, 22 y 26). Pescadores y mercenarios, un cuarto menos.
+- Monturas con `MinELV`: 10 las comunes, 20 las reforzadas y el Unicornio, 28 la de Nigromante. El Huargo Reforzado pasa de 60 a 50 de
+  Equitación, como las otras reforzadas: los orcos la conseguían cuatro niveles más tarde.
+- La ayuda de barcos, monturas, minerales y pergaminos dice qué skill piden y desde qué nivel se alcanza. Las dos ventanas de
+  estadísticas muestran el tope.
+- `tools/revisar_datos.py` da error si algo pide una skill que no se puede tener en su nivel.

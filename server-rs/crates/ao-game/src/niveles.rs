@@ -620,6 +620,7 @@ impl World {
         if sk == skill::COMERCIAR && self.opts.comercio_sube_rapido {
             prob = (prob / 5).max(7);
         }
+        prob = self.prob_al_ritmo_del_nivel(sk, valor, lvl, prob); // D-552
         // D-505: Pendiente del Experto: `CuantoAumento` % más de probabilidad (Imperium Clásico
         // `SubirSkill`, Modulo_UsUaRiOs.bas:1461: más experiencia de skill por intento).
         if self.anillo_con(ui, ao_data::objs::efecto_magico::EXPERTO) {

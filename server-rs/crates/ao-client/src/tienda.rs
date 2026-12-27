@@ -83,14 +83,16 @@ enum Solapa {
     #[default]
     Destacados,
     Aspectos,
+    Colgantes,
     Cara,
     Comodidad,
     Mias,
 }
 
-const SOLAPAS: [(Solapa, &str); 5] = [
+const SOLAPAS: [(Solapa, &str); 6] = [
     (Solapa::Destacados, "Destacados"),
     (Solapa::Aspectos, "Aspectos"),
+    (Solapa::Colgantes, "Colgantes"),
     (Solapa::Cara, "Tu cara"),
     (Solapa::Comodidad, "Comodidad"),
     (Solapa::Mias, "Mis cosas"),
@@ -100,6 +102,7 @@ fn va_en(p: &Producto, s: Solapa) -> bool {
     match s {
         Solapa::Destacados => p.estado != estado::YA_LO_TIENE && (p.destacado || p.antes > 0 || p.dias >= 0),
         Solapa::Aspectos => es_aspecto(p.tipo),
+        Solapa::Colgantes => p.tipo == tipo::COLGANTE,
         Solapa::Cara => matches!(p.tipo, tipo::CABEZA | tipo::GENERO | tipo::NOMBRE),
         Solapa::Comodidad => matches!(p.tipo, tipo::LUGAR | tipo::BOVEDA | tipo::ATAJOS),
         Solapa::Mias => false,
@@ -124,6 +127,7 @@ fn clase_de(p: &Producto) -> String {
         tipo::CASCO => "Aspecto de casco".into(),
         tipo::CONJUNTO => format!("Conjunto de {} aspectos", p.incluye.len()),
         tipo::CABEZA | tipo::GENERO | tipo::NOMBRE => "Para este personaje".into(),
+        tipo::COLGANTE => "Colgante: se lleva uno por vez".into(),
         _ => "Para toda la cuenta".into(),
     }
 }
@@ -164,7 +168,7 @@ fn pregunta(p: &Producto, dato: &str, saldo: i64) -> String {
     let despues = match p.tipo {
         tipo::NOMBRE => "Tu personaje sale un momento del juego y volvés a entrar con el nombre nuevo. No se puede devolver.",
         tipo::CABEZA | tipo::GENERO => "Se aplica ahora y no se puede devolver.",
-        t if es_aspecto(t) => "Si no te lo ponés, lo podés devolver durante 24 horas.",
+        t if es_aspecto(t) || t == tipo::COLGANTE => "Si no te lo ponés, lo podés devolver durante 24 horas.",
         _ => "Es para toda la cuenta y no se puede devolver.",
     };
     format!("{que} por {} créditos.\nTenés {} y te quedan {}.\n{despues}", miles(p.precio as i64), miles(saldo), miles(queda))
@@ -324,7 +328,7 @@ impl App {
             self.tl_lista(izq, &mut v);
             self.tl_elegido(der, &mut v);
         }
-        let t = "Los aspectos se compran sueltos o por conjunto, y los usan todos los personajes de tu cuenta.";
+        let t = "Los aspectos se compran sueltos o por conjunto. Lo que comprás es para todos los personajes de tu cuenta.";
         self.tl_texto(t, r(c.x, c.y + c.h - 16.0, c.w, 16.0), O_APAGADO, Alin::Centro, 11.0);
         if v.pregunta.is_some() {
             (self.ui.mouse, self.ui.click, self.ui.rueda, self.ui.escape, self.ui.enter) = antes;
@@ -360,12 +364,12 @@ impl App {
             n => format!("{} son de regalo y se gastan primero. Los usan todos tus personajes.", miles(n as i64)),
         };
         self.tl_texto(&t, r(c.x + 240.0, c.y + 1.0, c.w - 240.0, 22.0), O_APAGADO, Alin::Der, 12.0);
-        let mut x = c.x;
-        for (s, t) in solapas(&v.d) {
-            if self.rk_solapa(r(x, c.y + 26.0, 112.0, 24.0), t, v.solapa == s) {
+        let solapas = solapas(&v.d);
+        let paso = ((c.w + 4.0) / solapas.len() as f32).min(116.0);
+        for (i, (s, t)) in solapas.into_iter().enumerate() {
+            if self.rk_solapa(r(c.x + i as f32 * paso, c.y + 26.0, paso - 4.0, 24.0), t, v.solapa == s) {
                 v.ir_a(s);
             }
-            x += 116.0;
         }
     }
 
@@ -587,8 +591,12 @@ impl App {
         if let Some(t) = hoy {
             self.tl_parrafo(&t, r(a.x, y + 3.0, a.w, 30.0), O_APAGADO, Alin::Izq, 11.0);
         }
-        if es_aspecto(p.tipo) {
-            let t = "Tu equipo pega y defiende igual que siempre: sólo cambia cómo se ve.";
+        let aclara = match p.tipo {
+            t if es_aspecto(t) => Some("Tu equipo pega y defiende igual que siempre: sólo cambia cómo se ve."),
+            tipo::COLGANTE => Some("Sólo cuenta contra criaturas, nunca contra otros jugadores. No ocupa lugar en el inventario ni se cae al morir, y va junto con tu anillo."),
+            _ => None,
+        };
+        if let Some(t) = aclara {
             self.tl_parrafo(t, r(a.x, y + 3.0, a.w, 30.0), O_APAGADO, Alin::Izq, 11.0);
         }
 
@@ -675,7 +683,7 @@ impl App {
     // ---------------------------------------------------------------- mis cosas
 
     fn tl_mis_aspectos(&mut self, a: R, v: &mut VTienda) {
-        self.etiqueta_oscura("Tus aspectos", a.x, a.y);
+        self.etiqueta_oscura("Lo que podés ponerte", a.x, a.y);
         let caja = r(a.x, a.y + 18.0, a.w, a.h - 18.0 - 78.0);
         let mios = v.d.mios.clone();
         for (i, f) in self.sb_filas(caja, mios.len(), FILA, &mut v.scroll) {
@@ -689,7 +697,7 @@ impl App {
             self.tl_poner(r(f.x + f.w - 92.0, f.y + 10.0, 88.0, 24.0), m);
         }
         if mios.is_empty() {
-            let t = "Todavía no compraste ningún aspecto. Cuando tengas uno, te lo ponés y te lo sacás desde acá.";
+            let t = "Todavía no compraste aspectos ni colgantes. Cuando tengas uno, te lo ponés y te lo sacás desde acá.";
             self.tl_parrafo(t, r(caja.x + 14.0, caja.y + 14.0, caja.w - 28.0, 60.0), O_APAGADO, Alin::Izq, 12.0);
         }
         let b = self.beneficios;
@@ -761,6 +769,7 @@ pub fn demo(app: &mut App, arg: &str) {
         Producto { tipo_arma: 5, ..pieza(8, tipo::ARMA, "Daga del Cuervo", 12815, as_(0, 67, 0, 0)) },
         pieza(9, tipo::CASCO, "Capucha del Cuervo", 12817, as_(0, 0, 0, 63)),
         Producto { antes: 900, incluye: vec![3, 7, 9], icono: 12812, aspecto: as_(544, 66, 0, 63), ..p(10, tipo::CONJUNTO, "Conjunto del Cuervo Sabio", "El manto, el báculo y la capucha.", 750) },
+        Producto { icono: 15558, ..p(26, tipo::COLGANTE, "Colgante del Vampiro", "Te devuelve en vida el 3 % del daño que les hacés a las criaturas. No funciona contra los jefes.", 1200) },
         p(20, tipo::CABEZA, "Cambio de cabeza", "Elegís otra cabeza de tu raza y tu género. Es para este personaje.", 100),
         p(21, tipo::GENERO, "Cambio de género", "Este personaje cambia de género y elegís su cabeza nueva. Si alguna prenda no le sirve, vuelve al inventario.", 300),
         Producto { icono: 12819, ..p(22, tipo::NOMBRE, "Cambio de nombre", "Este personaje pasa a llamarse como quieras. Se puede una vez cada 30 días y el nombre viejo te queda reservado 90 días.", 500) },
@@ -802,8 +811,8 @@ mod tests {
         let t = Tienda { productos: vec![prod(1, tipo::ARMA), prod(2, tipo::NOMBRE), prod(3, tipo::BOVEDA)], ..Default::default() };
         assert_eq!(solapas(&t).iter().map(|s| s.1).collect::<Vec<_>>(), ["Aspectos", "Tu cara", "Comodidad", "Mis cosas"]);
         // Todos los tipos entran en una y sólo una, sin contar destacados.
-        for n in tipo::ARMADURA..=tipo::ATAJOS {
-            let en = [Solapa::Aspectos, Solapa::Cara, Solapa::Comodidad].into_iter().filter(|&s| va_en(&prod(1, n), s)).count();
+        for n in tipo::ARMADURA..=tipo::COLGANTE {
+            let en = [Solapa::Aspectos, Solapa::Colgantes, Solapa::Cara, Solapa::Comodidad].into_iter().filter(|&s| va_en(&prod(1, n), s)).count();
             assert_eq!(en, 1, "tipo {n}");
         }
         assert!(va_en(&Producto { antes: 700, ..prod(1, tipo::ARMA) }, Solapa::Destacados));

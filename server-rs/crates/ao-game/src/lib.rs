@@ -68,6 +68,7 @@ pub mod protocol;
 pub mod premium;
 pub mod quests;
 pub mod send;
+pub mod skills_nivel;
 pub mod sociales;
 pub mod sonidos;
 pub mod subastas;

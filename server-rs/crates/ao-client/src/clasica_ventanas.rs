@@ -6,6 +6,7 @@
 //! sistema): se dibujan así ([`crate::ui::Ui::windows`]) con los controles en las posiciones del
 //! `.frm` (`Cliente/Codigo/Forms/*.frm`, twips / 15 = píxeles).
 
+use ao_protocol::skills::tope_al_repartir;
 use ao_protocol::ClientPacket as C;
 use macroquad::prelude::*;
 
@@ -371,19 +372,23 @@ impl App {
                 sub(a, menos.x, menos.y, menos.w, menos.h),
             );
             let en_fila = fila.contiene(self.ui.mouse);
-            let puede_mas = libres > 0 && total < 100;
+            // D-552: el tope del nivel, menos en los oficios (el servidor devuelve lo que sobra).
+            let tope = tope_al_repartir(i as u8 + 1, u.nivel) as i32;
+            let puede_mas = libres > 0 && total < tope;
             let puede_menos = *di > 0;
             self.boton_skill(mas, "+", puede_mas);
             if en_fila && puede_menos {
                 self.boton_skill(menos, "−", true);
             }
             if en_fila {
-                let ayuda = if puede_menos {
-                    "+ / −: sumar o restar 1 (Shift: 10; mantener: repite). Ruedita o clic derecho también."
+                let ayuda = if total >= tope && tope < 100 {
+                    format!("En tu nivel llega hasta {tope}. Sube solo al usarlo.")
+                } else if puede_menos {
+                    "+ / −: sumar o restar 1 (Shift: 10; mantener: repite). Ruedita o clic derecho también.".to_string()
                 } else {
-                    "+: sumar 1 (Shift: 10; mantener apretado: repite). También la ruedita."
+                    format!("+: sumar 1 (Shift: 10; mantener apretado: repite). También la ruedita. En tu nivel llega hasta {tope}.")
                 };
-                self.ui.ayuda_si(fila, ayuda);
+                self.ui.ayuda_si(fila, &ayuda);
             }
             let mut delta = 0;
             if mas.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
@@ -412,7 +417,7 @@ impl App {
                 }
             }
             if delta > 0 && puede_mas {
-                let n = delta.min(libres).min(100 - total);
+                let n = delta.min(libres).min(tope - total);
                 *di += n as u8;
                 libres -= n;
                 self.son.wav_nombre("click", 0);

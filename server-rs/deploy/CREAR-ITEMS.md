@@ -206,7 +206,7 @@ subido se ve sin imagen. Con un ícono existente se ve bien.
 ## 7. La Tienda Legión (créditos)
 
 Lo que se vende por créditos está en `datos-editados/Dat/Tienda.dat`, un archivo de texto que se edita a mano (guardarlo en
-ANSI / Windows-1252, como los otros `.dat`). Sólo apariencia y comodidad: nada de ahí cambia el daño ni la defensa.
+ANSI / Windows-1252, como los otros `.dat`). Es apariencia, comodidad y los colgantes: nada de ahí cuenta en una pelea entre jugadores.
 
 ```ini
 [PRODUCTO11]
@@ -219,9 +219,10 @@ TipoArma=Espada
 Descripcion=Lo que lee el jugador.
 ```
 
-- `Tipo`: `Armadura`, `Arma`, `Escudo`, `Casco`, `Conjunto`, `Cabeza`, `Genero`, `Nombre`, `Lugar`, `Boveda` o `Atajos`.
+- `Tipo`: `Armadura`, `Arma`, `Escudo`, `Casco`, `Conjunto`, `Cabeza`, `Genero`, `Nombre`, `Lugar`, `Boveda`, `Atajos` o `Colgante`.
 - Según el tipo: `Cuerpo` y `CuerpoBajo` (enanos y gnomos), `Arma` y `TipoArma` (`Espada`, `Hacha`, `Maza`, `Lanza`, `Daga`, `Baculo`,
   `Arco`), `Escudo`, `Casco`, o `Incluye=1,2,3` en un conjunto.
+- `Colgante` lleva `Efecto` (`Vida`, `Mana`, `Oro` o `Botin`) y `Cuanto` (el porcentaje, de 1 a 100). Se lleva uno por vez.
 - `Destacado=1` lo muestra en la primera pestaña. `Desde` y `Hasta` (`AAAA-MM-DD`) lo venden sólo entre esas fechas.
   `PrecioOferta` y `OfertaHasta`, más barato por un tiempo.
 - Si agregás uno con un número más alto, subí `NumProductos`.
@@ -235,7 +236,7 @@ compras, y `/DEVOLVER número` deshace una compra. También están en el panel d
 ## Pendiente / limitaciones
 
 - **Anillos especiales y la Espada Matadragones**: igual, por número fijo.
-- **Montura**: el servidor no lee la skill mínima de equitación (cualquiera la monta).
+- **Skill y nivel**: si una montura, un barco o un pergamino pide una skill que no se puede tener en su nivel, `revisar_datos.py` da error.
 - **Animaciones nuevas** (cuerpo, arma, casco o escudo que se ve en el personaje): el editor sólo
   sube íconos de un cuadro. Cuerpos y cascos se pueden agregar a mano o con un script en
   `cliente-editado/` (formato en `ao-recursos/src/nuevos.rs`, ejemplo en

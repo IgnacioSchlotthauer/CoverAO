@@ -1,5 +1,5 @@
-//! D-550: la tienda por créditos. Vende apariencia y comodidad, nunca poder: lo que se ve cambia,
-//! las estadísticas siguen siendo las del equipo de verdad.
+//! D-550: la tienda por créditos. Vende apariencia y comodidad, y colgantes con una mejora chica que sólo
+//! cuenta contra criaturas (D-551). Las estadísticas siguen siendo las del equipo de verdad.
 //!
 //! Los créditos y las compras son de la cuenta y viven en `creditos.db` ([`ao_creditos::Libro`]); qué
 //! se vende y a cuánto, en `Dat/Tienda.dat` ([`ao_data::tienda`]). Lo que cada personaje tiene puesto
@@ -20,7 +20,7 @@ use crate::world::World;
 use ao_creditos::{Bolsillo, Compra, Comprado, Libro, Pedido};
 use ao_data::accounts::normalize_name;
 use ao_data::consts::{player_type, race, MAX_BANCOINVENTORY_SLOTS};
-use ao_data::tienda::{Producto, Tipo, TipoArma};
+use ao_data::tienda::{Efecto, Producto, Tipo, TipoArma};
 use ao_protocol::extra::VERSION_TIENDA;
 use ao_protocol::tienda as pt;
 use ao_protocol::PaqueteExtra;
@@ -71,6 +71,8 @@ pub struct EstadoPremium {
     /// Aspectos de la cuenta, y los que lleva este personaje.
     pub tiene: BTreeSet<i16>,
     pub puestos: Vec<i16>,
+    /// Centésimas de punto del colgante que todavía no llegaron a uno.
+    resto: i32,
     /// Lo último que se mandó al área.
     enviado: pt::Aspecto,
 }
@@ -245,7 +247,7 @@ impl World {
             .iter()
             .filter(|c| !c.devuelta)
             .flat_map(|c| self.data.tienda.piezas(c.producto as i16))
-            .filter(|&p| self.data.tienda.producto(p).is_some_and(|p| p.tipo.es_aspecto()))
+            .filter(|&p| self.data.tienda.producto(p).is_some_and(|p| p.tipo.se_pone()))
             .collect()
     }
 
@@ -274,6 +276,64 @@ impl World {
             }
         }
         a
+    }
+
+    // ------------------------------------------------------------------ colgantes (D-551)
+
+    /// El % del colgante de `efecto` que lleva puesto `ui` (0: no lleva, o no actúa acá).
+    fn colgante(&self, ui: i16, efecto: Efecto) -> i32 {
+        if ui <= 0 || self.premium.libro.is_none() || self.en_battle() {
+            return 0;
+        }
+        let puestos = &self.users[ui as usize].premium.puestos;
+        puestos.iter().filter_map(|&p| self.data.tienda.producto(p)).find(|p| p.efecto == efecto).map_or(0, |p| p.cuanto)
+    }
+
+    /// El `por` % de `n`. Lo que no llega a un punto se guarda para la próxima.
+    fn parte_del_colgante(&mut self, ui: i16, n: i32, por: i32) -> i32 {
+        let resto = &mut self.users[ui as usize].premium.resto;
+        let t = n.max(0) as i64 * por as i64 + *resto as i64;
+        *resto = (t % 100) as i32;
+        (t / 100) as i32
+    }
+
+    /// `ui` le sacó `dano` puntos de vida a la criatura `ni`. Contra los jefes no hace nada, ni contra
+    /// las mascotas de otro.
+    pub(crate) fn colgante_al_danar(&mut self, ui: i16, ni: i16, dano: i32) {
+        let n = &self.npcs[ni as usize];
+        if dano <= 0 || n.maestro_user != 0 || n.flags.reaparece_min != 0 {
+            return;
+        }
+        let (vida, mana) = (self.colgante(ui, Efecto::Vida), self.colgante(ui, Efecto::Mana));
+        if vida > 0 {
+            let mas = self.parte_del_colgante(ui, dano, vida);
+            let st = &mut self.users[ui as usize].stats;
+            if mas > 0 && st.min_hp > 0 && st.min_hp < st.max_hp {
+                st.min_hp = st.min_hp.saturating_add(mas as _).min(st.max_hp);
+                self.write_update_hp(ui);
+            }
+        } else if mana > 0 {
+            let mas = self.parte_del_colgante(ui, dano, mana);
+            let st = &mut self.users[ui as usize].stats;
+            if mas > 0 && st.min_hp > 0 && st.min_man < st.max_man {
+                st.min_man = st.min_man.saturating_add(mas as _).min(st.max_man);
+                let v = st.min_man;
+                self.write(ui, &ao_protocol::ServerPacket::UpdateMana { min_man: v });
+            }
+        }
+    }
+
+    /// El oro que le toca a `ui` de una criatura que daba `oro`.
+    pub(crate) fn colgante_oro(&mut self, ui: i16, oro: i32) -> i32 {
+        match self.colgante(ui, Efecto::Oro) {
+            0 => oro,
+            por => oro.saturating_add(self.parte_del_colgante(ui, oro, por)),
+        }
+    }
+
+    /// Cuánto más seguido caen los objetos de lo que mata `ui`, en %.
+    pub(crate) fn colgante_botin(&self, ui: i16) -> i32 {
+        self.colgante(ui, Efecto::Botin)
     }
 
     fn paquete_aspecto(&self, ui: i16, aspecto: pt::Aspecto) -> Vec<u8> {
@@ -438,7 +498,7 @@ impl World {
         let t = &self.data.tienda;
         let mut precio = p.precio_hoy(dia);
         let mut antes = if p.en_oferta(dia) { p.precio } else { 0 };
-        let piezas = if p.tipo.es_aspecto() || p.tipo == Tipo::Conjunto { t.piezas(p.id) } else { Vec::new() };
+        let piezas = if p.tipo.se_pone() || p.tipo == Tipo::Conjunto { t.piezas(p.id) } else { Vec::new() };
         let faltan: Vec<&Producto> = piezas.iter().filter(|x| !e.tiene.contains(x)).filter_map(|&x| t.producto(x)).collect();
         if p.tipo == Tipo::Conjunto && faltan.len() < piezas.len() {
             // El que ya tiene piezas no las paga dos veces.
@@ -760,7 +820,7 @@ impl World {
 
     fn tienda_poner(&mut self, ui: i16, id: i16, poner: bool) -> Result<String, String> {
         if !self.users[ui as usize].premium.tiene.contains(&id) {
-            return Err("Ese aspecto no es de tu cuenta.".into());
+            return Err("Eso no es de tu cuenta.".into());
         }
         let Some(p) = self.data.tienda.producto(id).cloned() else { return Err(NO_ANDA.into()) };
         let mut puestos = self.users[ui as usize].premium.puestos.clone();
@@ -786,7 +846,7 @@ impl World {
         let (cuenta, ahora) = (self.cuenta_de_usuario(ui), self.premium_ahora());
         let c = self.con_libro(|l| l.compra(id)).ok_or(NO_ANDA)?.filter(|c| c.cuenta == cuenta).ok_or("Esa compra no es de tu cuenta.")?;
         if horas_para_devolver(&c, ahora) == 0 {
-            return Err("Sólo se devuelven los aspectos que no usaste, durante las 24 horas siguientes a la compra.".into());
+            return Err("Sólo se devuelven los aspectos y los colgantes que no usaste, durante las 24 horas siguientes a la compra.".into());
         }
         let nombre = self.users[ui as usize].name.clone();
         self.con_libro(|l| l.devolver(id, &nombre, ahora)).ok_or(NO_ANDA)?.ok_or("Esa compra ya estaba devuelta.")?;
@@ -973,7 +1033,7 @@ impl World {
 
 /// Horas que quedan para devolver la compra (0: no se puede).
 fn horas_para_devolver(c: &Compra, ahora: i64) -> u8 {
-    let aspecto = Tipo::TODOS.iter().any(|t| t.1 == c.tipo && (t.0.es_aspecto() || t.0 == Tipo::Conjunto));
+    let aspecto = Tipo::TODOS.iter().any(|t| t.1 == c.tipo && (t.0.se_pone() || t.0 == Tipo::Conjunto));
     if !aspecto || c.usada || c.devuelta {
         return 0;
     }
@@ -1017,7 +1077,7 @@ mod tests {
     #[test]
     fn los_numeros_son_los_del_protocolo() {
         use pt::tipo::*;
-        let n = [ARMADURA, ARMA, ESCUDO, CASCO, CONJUNTO, CABEZA, GENERO, NOMBRE, LUGAR, BOVEDA, ATAJOS];
+        let n = [ARMADURA, ARMA, ESCUDO, CASCO, CONJUNTO, CABEZA, GENERO, NOMBRE, LUGAR, BOVEDA, ATAJOS, COLGANTE];
         assert_eq!(Tipo::TODOS.map(|t| t.0 as u8), n);
         assert_eq!(TipoArma::TODOS.map(|t| t.0 as u8), [1, 2, 3, 4, 5, 6, 7]);
         assert_eq!(CAMBIOS, [Tipo::Cabeza, Tipo::Genero, Tipo::Nombre].map(|t| t.texto()));

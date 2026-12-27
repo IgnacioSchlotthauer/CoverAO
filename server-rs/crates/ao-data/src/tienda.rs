@@ -8,7 +8,7 @@
 //! [PRODUCTO1]
 //! Nombre=Armadura del Alba
 //! Tipo=Armadura          ; Armadura, Arma, Escudo, Casco, Conjunto, Cabeza, Genero, Nombre, Lugar,
-//!                        ; Boveda o Atajos
+//!                        ; Boveda, Atajos o Colgante
 //! Precio=500
 //! Descripcion=...
 //! Icono=32740            ; GrhIndex del dibujo en la lista
@@ -20,6 +20,8 @@
 //! Escudo=40
 //! Casco=60
 //! Incluye=1,2,3          ; conjunto: los productos que trae
+//! Efecto=Vida            ; colgante: Vida o Mana (del daño que se hace), Oro o Botin (al matar)...
+//! Cuanto=3               ; ...y cuánto, en %
 //! Desde=2027-01-15       ; sólo se vende entre esas fechas
 //! Hasta=2027-02-15
 //! PrecioOferta=400       ; más barato hasta OfertaHasta
@@ -50,10 +52,11 @@ pub enum Tipo {
     Lugar = 9,
     Boveda = 10,
     Atajos = 11,
+    Colgante = 12,
 }
 
 impl Tipo {
-    pub const TODOS: [(Tipo, &'static str); 11] = [
+    pub const TODOS: [(Tipo, &'static str); 12] = [
         (Tipo::Armadura, "Armadura"),
         (Tipo::Arma, "Arma"),
         (Tipo::Escudo, "Escudo"),
@@ -65,6 +68,7 @@ impl Tipo {
         (Tipo::Lugar, "Lugar"),
         (Tipo::Boveda, "Boveda"),
         (Tipo::Atajos, "Atajos"),
+        (Tipo::Colgante, "Colgante"),
     ];
 
     /// Cómo se escribe en `Tienda.dat` y en el libro de créditos.
@@ -77,10 +81,34 @@ impl Tipo {
         matches!(self, Tipo::Armadura | Tipo::Arma | Tipo::Escudo | Tipo::Casco)
     }
 
+    /// Queda en la cuenta y cada personaje se lo pone o se lo saca.
+    pub fn se_pone(self) -> bool {
+        self.es_aspecto() || self == Tipo::Colgante
+    }
+
     /// Se aplica al comprarlo y se puede volver a comprar cuantas veces se quiera.
     pub fn es_cambio(self) -> bool {
         matches!(self, Tipo::Cabeza | Tipo::Genero | Tipo::Nombre)
     }
+}
+
+/// Lo que hace un colgante (D-551). Ninguno actúa contra otros jugadores.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[repr(u8)]
+pub enum Efecto {
+    #[default]
+    Ninguno = 0,
+    /// Devuelve en vida (o en maná) una parte del daño hecho a las criaturas.
+    Vida = 1,
+    Mana = 2,
+    /// Más oro, y más chance de cada objeto, de las criaturas que mata.
+    Oro = 3,
+    Botin = 4,
+}
+
+impl Efecto {
+    pub const TODOS: [(Efecto, &'static str); 4] =
+        [(Efecto::Vida, "Vida"), (Efecto::Mana, "Mana"), (Efecto::Oro, "Oro"), (Efecto::Botin, "Botin")];
 }
 
 /// Clase de arma, para que un aspecto no haga pasar un arco por espada. Los números son los de
@@ -159,6 +187,9 @@ pub struct Producto {
     pub escudo: i16,
     pub casco: i16,
     pub incluye: Vec<i16>,
+    pub efecto: Efecto,
+    /// En %.
+    pub cuanto: i32,
     /// Días desde 1970 (el último cuenta entero).
     pub desde: Option<i64>,
     pub hasta: Option<i64>,
@@ -266,6 +297,11 @@ pub fn load_tienda_from(f: &ProfileFile) -> Tienda {
             escudo: corto("Escudo"),
             casco: corto("Casco"),
             incluye: texto("Incluye").split(',').map(|x| val(x) as i16).filter(|&x| x > 0).collect(),
+            efecto: Efecto::TODOS
+                .iter()
+                .find(|x| x.1.eq_ignore_ascii_case(&texto("Efecto")))
+                .map_or(Efecto::Ninguno, |x| x.0),
+            cuanto: num("Cuanto", 100),
             desde,
             hasta,
             precio_oferta: num("PrecioOferta", 1_000_000),
@@ -278,6 +314,7 @@ pub fn load_tienda_from(f: &ProfileFile) -> Tienda {
             Tipo::Escudo if p.escudo == 0 => Some("falta Escudo"),
             Tipo::Casco if p.casco == 0 => Some("falta Casco"),
             Tipo::Conjunto if p.incluye.is_empty() => Some("falta Incluye"),
+            Tipo::Colgante if p.efecto == Efecto::Ninguno || p.cuanto == 0 => Some("faltan Efecto y Cuanto"),
             _ => None,
         };
         match falta {

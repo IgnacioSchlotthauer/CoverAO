@@ -240,10 +240,10 @@ def main():
     print({x: y for x, y in res.items() if x != 'grhs'}, pos['g'], 'gráficos')
 
 
-def reescribir(nombre, nuevas):
+def reescribir(nombre, nuevas, marca=MARCA):
     p = os.path.join(ED, nombre)
     antes = open(p, 'rb').read(); fin = '\r\n' if b'\r\n' in antes else '\n'
-    v = [l for l in antes.decode('cp1252').splitlines() if not l.rstrip().endswith(MARCA)]
+    v = [l for l in antes.decode('cp1252').splitlines() if not l.rstrip().endswith(marca)]
     usados = {l.split('=')[0].strip() for l in v if l[:1].isdigit()}
     assert not [l for l in nuevas if l.split('=')[0] in usados], nombre
     open(p, 'wb').write((fin.join(v + nuevas) + fin).encode('cp1252'))

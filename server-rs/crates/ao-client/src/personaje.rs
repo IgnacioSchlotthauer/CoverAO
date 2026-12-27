@@ -441,7 +441,10 @@ impl App {
         }
 
         // Skills.
-        self.recuadro(E_SKILLS, "Habilidades");
+        match ao_protocol::skills::tope_por_nivel(u.nivel) {
+            100.. => self.recuadro(E_SKILLS, "Habilidades"),
+            t => self.recuadro(E_SKILLS, &format!("Habilidades (hasta {t} en tu nivel)")),
+        }
         let mut libres = u.skill_pts as i32 - d.iter().map(|&x| x as i32).sum::<i32>();
         if !self.ui.boton_abajo {
             self.skill_rep = None;
@@ -449,9 +452,13 @@ impl App {
         for (i, puesto) in d.iter_mut().enumerate() {
             let total = u.skills[i] as i32 + *puesto as i32;
             let de = rec.iter().find(|x| x.skill == i);
-            let (mas, menos) = (libres > 0 && total < 100, *puesto > 0);
+            let tope = ao_protocol::skills::tope_al_repartir(i as u8 + 1, u.nivel) as i32; // D-552
+            let (mas, menos) = (libres > 0 && total < tope, *puesto > 0);
             let k = self.renglon_skill(i, fila_est(i), total, menos, de, mas, menos);
-            let k = k.min(libres).min(100 - total).max(-(*puesto as i32));
+            let k = k.min(libres).min((tope - total).max(0)).max(-(*puesto as i32));
+            if total >= tope && tope < 100 {
+                self.ui.ayuda_si(fila_est(i).0, &format!("{}: en tu nivel llega hasta {tope}. También sube sola al usarla.", SKILLS[i]));
+            }
             if k != 0 {
                 *puesto = (*puesto as i32 + k) as u8;
                 libres -= k;

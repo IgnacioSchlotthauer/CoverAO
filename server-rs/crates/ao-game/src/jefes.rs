@@ -194,13 +194,14 @@ impl World {
     }
 
     /// Reparte el oro de un jefe en partes iguales. `false`: no es un jefe o no hay a quién pagarle.
-    pub(crate) fn repartir_oro_de_jefe(&mut self, jefe: &Npc, ui: i16) -> VbResult<bool> {
+    pub fn repartir_oro_de_jefe(&mut self, jefe: &Npc, ui: i16) -> VbResult<bool> {
         if !self.opts.jefes_para_grupos || ui <= 0 || jefe.give_gld <= 0 || jefe.flags.reaparece_min == 0 {
             return Ok(false);
         }
         let cobran = self.cobran_del_jefe(jefe, ui);
         let parte = jefe.give_gld / cobran.len() as i32;
         for &u in &cobran {
+            let parte = self.colgante_oro(u, parte); // D-551
             let st = &mut self.users[u as usize].stats;
             st.gld = st.gld.saturating_add(parte);
             let entre = if cobran.len() > 1 { format!(", tu parte entre {}", cobran.len()) } else { String::new() };

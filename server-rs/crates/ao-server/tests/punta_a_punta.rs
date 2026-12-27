@@ -647,6 +647,7 @@ fn asignar_skills_libres() {
     let mut s = Srv::nuevo("");
     let ui = s.ui;
     s.w.users[ui as usize].stats.skill_pts = 10;
+    s.w.users[ui as usize].stats.elv = 40;
     s.skill(skill::MAGIA, 98);
     let mut p = [0u8; 27];
     p[(skill::PESCA - 1) as usize] = 5;
@@ -662,6 +663,42 @@ fn asignar_skills_libres() {
     p[(skill::TALAR - 1) as usize] = 4;
     s.enviar(&ClientPacket::ModifySkills { points: p });
     assert_eq!(s.w.users[ui as usize].stats.user_skills[(skill::TALAR - 1) as usize], 0);
+}
+
+/// D-552: los puntos libres respetan el tope del nivel, menos en los oficios; lo que sobra vuelve y el
+/// que ya lo pasaba no pierde nada. Con la opción apagada, hasta 100 como el VB6.
+#[test]
+fn asignar_skills_hasta_el_tope_del_nivel() {
+    let i = |k: u8| (k - 1) as usize;
+    for (opcion, armas, vuelven) in [("", 20, 25), ("skills_tope_nivel = false\n", 45, 0)] {
+        let mut s = Srv::nuevo(opcion);
+        let ui = s.ui as usize;
+        s.w.users[ui].stats.elv = 8;
+        s.w.users[ui].stats.skill_pts = 100;
+        s.skill(skill::ARMAS, 15);
+        s.skill(skill::TACTICAS, 60);
+        let mut p = [0u8; 27];
+        (p[i(skill::ARMAS)], p[i(skill::MINERIA)]) = (30, 40);
+        let v = s.enviar(&ClientPacket::ModifySkills { points: p });
+        let st = &s.u().stats;
+        assert_eq!([skill::ARMAS, skill::MINERIA, skill::TACTICAS].map(|k| st.user_skills[i(k)]), [armas, 40, 60]);
+        assert_eq!(st.skill_pts, 30 + vuelven);
+        assert_eq!(dice(&v, "Volvieron 25 puntos"), vuelven > 0, "{:?}", mensajes(&v));
+    }
+}
+
+/// D-552: con el VB6 un mago necesitaba 80, 110 y 130 de Navegación; ahora todos los barcos se alcanzan.
+#[test]
+fn los_barcos_se_pueden_usar() {
+    let pide = |opcion: &str, clase: u8| {
+        let s = Srv::nuevo(opcion);
+        [474, 475, 476].map(|o| s.w.navegacion_que_pide(clase as i32, s.w.data.objs.get(o).unwrap()))
+    };
+    use ao_data::consts::class;
+    assert_eq!(pide("", class::MAGO), [40, 55, 65]);
+    assert_eq!(pide("", class::MERCENARIO), [30, 41, 48]);
+    assert_eq!(pide("navegacion_alcanzable = false\n", class::MAGO), [80, 110, 130]);
+    assert_eq!(pide("navegacion_alcanzable = false\n", class::PESCADOR), [40, 55, 65]);
 }
 
 /// Fiel al VB6 (`montar_navegar_v09 = false`): la montura no pide skill, se sigue montado en el

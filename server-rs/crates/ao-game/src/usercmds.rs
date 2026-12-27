@@ -227,6 +227,9 @@ impl World {
             self.close_socket(ui, true);
             return Ok(());
         }
+        let nivel = self.users[ui as usize].stats.elv;
+        let por_nivel = self.opts.skills_tope_nivel;
+        let mut devueltos: i16 = 0;
         let bonus: Vec<u8> = (1..=NUMSKILLS).map(|sk| self.bonus_skill_anillo(ui, sk)).collect();
         let st = &mut self.users[ui as usize].stats;
         for (i, &p) in points.iter().enumerate() {
@@ -234,16 +237,30 @@ impl World {
                 .skill_pts
                 .checked_sub(p as i16)
                 .ok_or(VbError::Overflow)?;
+            let tenia = st.user_skills[i] as i16;
             st.user_skills[i] = st.user_skills[i].checked_add(p).ok_or(VbError::Overflow)?;
             // D-251: el bonus del anillo no cuenta para el tope (no se devuelve como puntos).
-            let tope = 100 + bonus[i] as i16;
+            // D-552: el tope es el del nivel; el que ya lo pasaba se queda como está.
+            let mut tope = 100 + bonus[i] as i16;
+            if por_nivel {
+                let del_nivel = ao_protocol::skills::tope_al_repartir(i as u8 + 1, nivel) as i16 + bonus[i] as i16;
+                tope = del_nivel.max(tenia).min(tope);
+            }
             if st.user_skills[i] as i16 > tope {
                 st.skill_pts = st
                     .skill_pts
                     .checked_add(st.user_skills[i] as i16 - tope)
                     .ok_or(VbError::Overflow)?;
+                if p > 0 {
+                    devueltos += st.user_skills[i] as i16 - tope;
+                }
                 st.user_skills[i] = tope.min(255) as u8;
             }
+        }
+        if por_nivel && devueltos > 0 {
+            let msg = format!("Volvieron {devueltos} puntos: en tu nivel cada skill llega hasta {}, salvo los de oficios.", ao_protocol::skills::tope_por_nivel(nivel));
+            self.write_console_msg(1, ui, &msg, font::INFO);
+            self.handle_request_estadisticas(ui);
         }
         Ok(())
     }

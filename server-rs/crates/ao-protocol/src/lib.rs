@@ -15,6 +15,7 @@ pub mod clan;
 pub mod client;
 pub mod extra;
 pub mod sellado;
+pub mod skills;
 pub mod tienda;
 pub mod server;
 pub mod voz;

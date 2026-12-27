@@ -453,6 +453,10 @@ pub struct GameOptions {
     pub puerta_no_cierra_ocupada: bool,
     /// D-428: el skill Comercio sube 5 veces más seguido al comprar o vender.
     pub comercio_sube_rapido: bool,
+    /// D-552: ver [`crate::skills_nivel`].
+    pub skills_tope_nivel: bool,
+    pub skills_al_ritmo_del_nivel: bool,
+    pub navegacion_alcanzable: bool,
     /// D-426: invisibilidad arcana de los magos (`InvisibilidadArcana`): se lanza sola sobre uno
     /// mismo al elegirla (`AutoLanzar`), dura el doble y no se rompe al lanzar hechizos. La
     /// invisibilidad común se rompe al lanzar un hechizo y cualquiera al golpear o disparar
@@ -706,6 +710,9 @@ impl Default for GameOptions {
             salir_directo_zona_segura: false,
             puerta_no_cierra_ocupada: false,
             comercio_sube_rapido: false,
+            skills_tope_nivel: false,
+            skills_al_ritmo_del_nivel: false,
+            navegacion_alcanzable: false,
             invisibilidad_arcana: false,
             mover_objetos: false,
             inventario_6x6: false,

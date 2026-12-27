@@ -66,7 +66,7 @@ fn datos_combinados() -> &'static Path {
 
 #[allow(dead_code)]
 /// Números de cada producto de la prueba.
-const CATALOGO: &str = "[INIT]\nNumProductos=12
+const CATALOGO: &str = "[INIT]\nNumProductos=16
 [PRODUCTO1]\nNombre=Placas\nTipo=Armadura\nPrecio=500\nCuerpo=560\nCuerpoBajo=561
 [PRODUCTO2]\nNombre=Filo\nTipo=Arma\nPrecio=200\nArma=60\nTipoArma=Espada
 [PRODUCTO3]\nNombre=Egida\nTipo=Escudo\nPrecio=200\nEscudo=40
@@ -78,7 +78,11 @@ const CATALOGO: &str = "[INIT]\nNumProductos=12
 [PRODUCTO9]\nNombre=Lugar\nTipo=Lugar\nPrecio=300
 [PRODUCTO10]\nNombre=Pestania\nTipo=Boveda\nPrecio=400
 [PRODUCTO11]\nNombre=Atajos\nTipo=Atajos\nPrecio=150
-[PRODUCTO12]\nNombre=Bastón\nTipo=Arma\nPrecio=200\nArma=61\nTipoArma=Baculo\n";
+[PRODUCTO12]\nNombre=Bastón\nTipo=Arma\nPrecio=200\nArma=61\nTipoArma=Baculo
+[PRODUCTO13]\nNombre=Vampiro\nTipo=Colgante\nPrecio=100\nEfecto=Vida\nCuanto=3
+[PRODUCTO14]\nNombre=Luna\nTipo=Colgante\nPrecio=100\nEfecto=Mana\nCuanto=5
+[PRODUCTO15]\nNombre=Midas\nTipo=Colgante\nPrecio=100\nEfecto=Oro\nCuanto=5
+[PRODUCTO16]\nNombre=Buscador\nTipo=Colgante\nPrecio=100\nEfecto=Botin\nCuanto=5\n";
 
 const DIA: i64 = 86_400;
 
@@ -367,7 +371,7 @@ fn se_cobra_una_sola_vez_y_cambia_el_dibujo_pero_no_las_estadisticas() {
     s.vestir(a);
     let m = s.cmd(a, "TIENDA");
     let t = m.tienda();
-    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 12 && t.mios.is_empty());
+    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 16 && t.mios.is_empty());
     assert!(t.productos.iter().all(|p| p.estado == estado::SE_PUEDE));
     assert!(s.comprar(a, 1, 500, "").dice("No te alcanzan los créditos"));
     s.regalar("CTA1", 2000);
@@ -674,6 +678,73 @@ fn un_lugar_mas_para_personajes_y_los_atajos() {
     }
     assert!(s.comprar(a, 9, 300, "").dice("todos los lugares"));
     assert_eq!(s.saldo("CTA1"), 5000 - 5 * 300 - 150);
+}
+
+/// D-551: los colgantes suman lo que dicen, de a uno, y sólo contra criaturas comunes.
+#[test]
+fn colgantes() {
+    let mut s = Srv::nuevo();
+    let a = s.pj(1, "Ana", true);
+    s.regalar("CTA1", 400);
+    for p in 13..=16 {
+        s.comprar(a, p, 100, "");
+    }
+    let ui = s.ui(a);
+    let pos = s.u(a).pos;
+    // Una criatura cualquiera que se pueda atacar, con mucha vida y sin que sea de nadie.
+    let ni = s.w.spawn_npc(553, pos, false, false).unwrap();
+    let n = &mut s.w.npcs[ni as usize];
+    (n.stats.min_hp, n.stats.max_hp, n.maestro_user, n.flags.reaparece_min) = (30_000_000, 30_000_000, 0, 0);
+    // Golpes de puño: lo que baja la criatura contra lo que vuelve en vida y en maná.
+    let pegar = |s: &mut Srv| {
+        let vida = s.w.npcs[ni as usize].stats.min_hp;
+        let (mut hp, mut mana) = (0, 0);
+        for _ in 0..400 {
+            let st = &mut s.u(a).stats;
+            (st.max_hp, st.max_man, st.min_hp, st.min_man, st.user_atributos[0]) = (30_000, 30_000, 100, 100, 35);
+            s.w.user_dano_npc(ui, ni).unwrap();
+            let st = &s.u(a).stats;
+            (hp, mana) = (hp + st.min_hp as i32 - 100, mana + st.min_man as i32 - 100);
+        }
+        s.drain(a);
+        (vida - s.w.npcs[ni as usize].stats.min_hp, hp, mana)
+    };
+    let (_, hp, mana) = pegar(&mut s);
+    assert_eq!((hp, mana), (0, 0), "sin colgante no vuelve nada");
+    s.cmd(a, "TIENDA USAR 13");
+    let (dano, hp, mana) = pegar(&mut s);
+    assert!(dano > 400 && (hp - dano * 3 / 100).abs() <= 1 && mana == 0, "{dano} {hp} {mana}");
+    // Ponerse otro saca el anterior.
+    s.cmd(a, "TIENDA USAR 14");
+    let (dano, hp, mana) = pegar(&mut s);
+    assert!(hp == 0 && (mana - dano * 5 / 100).abs() <= 1, "{dano} {hp} {mana}");
+    // Contra un jefe o la mascota de alguien, nada.
+    s.w.npcs[ni as usize].flags.reaparece_min = 60;
+    assert_eq!(pegar(&mut s).2, 0);
+    s.w.npcs[ni as usize].flags.reaparece_min = 0;
+    s.w.npcs[ni as usize].maestro_user = ui;
+    assert_eq!(pegar(&mut s).2, 0);
+    s.w.npcs[ni as usize].maestro_user = 0;
+
+    // Oro: 5 % más, contando lo que no llega a una moneda.
+    let oro = |s: &mut Srv, da: i32| -> i32 {
+        let mut n = s.w.npcs[ni as usize].clone();
+        (n.give_gld, n.flags.reaparece_min, n.name) = (da, 60, "Jefe".into());
+        let antes = s.u(a).stats.gld;
+        assert!((0..10).all(|_| s.w.repartir_oro_de_jefe(&n, ui).unwrap()));
+        s.u(a).stats.gld - antes
+    };
+    assert_eq!(oro(&mut s, 110), 1100);
+    s.cmd(a, "TIENDA USAR 15");
+    let con = oro(&mut s, 110);
+    assert!((1154..=1155).contains(&con), "{con}");
+
+    // Botín: lo que cae 20 de cada 100 veces pasa a caer 21.
+    let caen = |s: &mut Srv| (0..60_000).filter(|_| s.w.cae_objeto(20, ui)).count();
+    let sin = caen(&mut s);
+    s.cmd(a, "TIENDA USAR 16");
+    let con = caen(&mut s);
+    assert!((11_700..12_300).contains(&sin) && (12_300..12_900).contains(&con), "{sin} {con}");
 }
 
 #[test]
