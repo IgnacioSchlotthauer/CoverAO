@@ -1551,7 +1551,7 @@ impl App {
     fn op_jugabilidad(&mut self, o: &mut VOpciones, c: R) {
         // Dos columnas iguales arriba (interfaz | general), el servidor en una fila y los
         // botones de información en una grilla de 3 × 2 del mismo ancho.
-        let paso = 22.0;
+        let paso = 20.0;
         let col = (c.w - 10.0) / 2.0;
         let f = r(c.x, c.y, col, 182.0);
         self.ui.marco(f, "Interfaz");
@@ -1560,8 +1560,10 @@ impl App {
         self.ui
             .casilla(f.x + 12.0, y, "Interfaz clásica", &mut clasica);
         o.cfg.juego.interfaz = if clasica { "clasica" } else { "nueva" }.to_string();
-        let casillas_izq: [(&str, &mut bool); 6] = [
+        let casillas_izq: [(&str, &mut bool); 7] = [
             ("Nombres de los personajes", &mut o.cfg.juego.nombres),
+            // C-243 (P-160): sin marcar, sólo con el mouse encima.
+            ("Nombres de criaturas siempre", &mut o.cfg.juego.nombres_criaturas),
             ("Nombre del mapa al entrar", &mut o.cfg.juego.nombre_mapa),
             // C-210 (P-88).
             ("Textos que entran subiendo", &mut o.cfg.juego.textos_animados),

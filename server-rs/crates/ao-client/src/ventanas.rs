@@ -1920,6 +1920,13 @@ impl App {
                 self.ui.casilla(
                     x,
                     y,
+                    "Nombres de criaturas siempre (si no, con el mouse encima)",
+                    &mut c.nombres_criaturas,
+                );
+                y += 26.0;
+                self.ui.casilla(
+                    x,
+                    y,
                     "Mostrar el nombre del mapa al entrar",
                     &mut c.nombre_mapa,
                 );

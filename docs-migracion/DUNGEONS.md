@@ -11,8 +11,8 @@ Qué dungeon le toca a cada nivel, por dónde se entra y qué jefe tiene. "Nivel
 | 28 a 35 | Mazmorra de Orac (752), Marabel 2 (115) | Veriil (140–142, 146), Fuerte Central (747), Fârzhé (754, 755) | Centurión Maldito (752) |
 | 36 a 40 | **Cripta de los Olvidados 1 (853)**, **Cavernas del Coloso 1 (856)** | Dungeon Dragon (48), Cristal 2 (231), Veriil 4 (144) | Gran Dragón Verde (48) |
 | 40 a 45 | **Cripta 2 y 3 (854, 855)**, **Cavernas 2 (857)** | Caverna del Pirata (117), Fârzhé (756, 757), Veriil 5 (145), Zero (209, 210) | **Conde Varkhul (855)** |
-| 45 a 50 | **Cavernas 3 (858)** | **Fuerte Krip-Bhûrz (748)** | **Coloso de Zafiro (858)**, Heraldo de la Ceniza (748) |
-| 50 a 60 | Umbral Negro (746) y el inframundo (761–833) | Cristal 3 (232), Zero 3 (211), Caverna del Dragón (250), torre de Fârzhé (760) | ver `JEFES.md` |
+| 45 a 50 | **Cavernas 3 (858)** | **Fuerte Krip-Bhûrz (748)**, Cristal 3 (232) | **Coloso de Zafiro (858)**, Heraldo de la Ceniza (748) |
+| 50 a 60 | Umbral Negro (746) y el inframundo (761–833) | Zero 3 (211), Caverna del Dragón (250), torre de Fârzhé (760) | ver `JEFES.md` |
 
 En negrita, lo nuevo. Antes, a pie, no había nada entre la Mazmorra de Orac (35) y el inframundo (50).
 
@@ -33,8 +33,11 @@ En negrita, lo nuevo. Antes, a pie, no había nada entre la Mazmorra de Orac (35
 - **Mazmorras de Fóltherg**: mezclaba cuervos y murciélagos de nivel 2 y 5 con cíclopes de 27. Queda de 12 a 18.
 - **Veriil, el fondo**: al cruzar una puerta se pasaba de criaturas de 35 a otras de 57. El 144 queda en 39 y el 145 en 44,
   con los dos golems que cuidan el oro.
+- **Cristal, el fondo** (D-538): del 231, de nivel 39, se pasaba a yetis de 60 y golems de 66. El 232 tiene ahora 9 Yetis
+  Jóvenes (47) y 6 Golems de Escarcha (50); los grandes están un piso más abajo, en la Caverna del Dragón. Lo arma
+  `tools/cristal_fondo.py`.
 - **Pisos que mezclaban criaturas de 15 a 40 niveles de diferencia** (D-533): Caverna del Pirata, de 39 a 46; los tres de Zero, de
-  39 a 48, de 43 a 51 y de 51 a 65; el fondo de Cristal y la Caverna del Dragón, de 60 a 66; Fârzhé 756 y 757, de 40 a 45, y las
+  39 a 48, de 43 a 51 y de 51 a 65; la Caverna del Dragón, de 60 a 66; Fârzhé 756 y 757, de 40 a 45, y las
   brujas de Veriil 5.
 
 Rata Madre, Bruja de Huesos, Tejedora, Centurión y Heraldo son del 26/12 y llaman criaturas en la pelea: ver `JEFES.md`

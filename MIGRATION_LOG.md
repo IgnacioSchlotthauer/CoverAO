@@ -7112,3 +7112,23 @@ Pruebas: cinco en `tests/jefes.rs`.
 
 `peligro.rs`: las baldosas se tiñen del color del ataque y se van llenando; llenas del todo es que cae. Después queda el charco o las
 llamas. La ficha de cada criatura en el mapa del mundo cuenta cómo pelea. Sonidos 516 a 519 (ElevenLabs).
+
+## D-538 — El fondo del Dungeon Cristal (P-154)
+
+Del segundo piso (231, nivel 39) se pasaba a yetis de 60 y golems de 66. El tercero (232) tiene ahora dos criaturas propias, Yeti Joven (656,
+nivel 47) y Golem de Escarcha (657, nivel 50), 15 en total. Usan los cuerpos del Yeti y del Golem de hielo, que quedan un piso más abajo, en
+la Caverna del Dragón. Las arma `tools/cristal_fondo.py`; la experiencia y el oro, `tools/nivelar_criaturas.py`.
+
+## C-243 — Cliente: los nombres no se amontonan (P-160, P-154)
+
+Pedido del dueño ("se superponen en algunas cosas que deberían ocultarse"). En el cliente viejo el nombre se dibujaba junto con cada
+personaje y el de la fila de abajo lo tapaba; acá iban todos encima del mundo. Reglas en `nombres.rs`:
+
+- Se apaga el nombre tapado por el cuerpo de un personaje parado más abajo, el que cae sobre un diálogo o un tiempo de parálisis, y el que se
+  pisa con otro más importante: propio, bajo el mouse, jugadores, criaturas; entre iguales, el que ya se veía y después el más cercano.
+- El propio y el que está bajo el mouse se ven siempre.
+- Un vendedor o un jugador quieto baja hasta dos renglones antes de apagarse, así dos comerciantes juntos muestran los dos nombres.
+- Aparecen y se apagan en 160 ms. Los tiempos de parálisis y los precios del battle no se apagan.
+- Opción nueva "Nombres de criaturas siempre" (marcada): sin marcar, sólo se ven con el mouse encima.
+
+En el mapa de dungeons la salida es blanca (era verde, como los compañeros de grupo) y cada dungeon reserva el ancho del nombre de su jefe.

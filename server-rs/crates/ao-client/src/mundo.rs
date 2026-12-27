@@ -116,6 +116,12 @@ pub struct Personaje {
     pub bando: u8,
     /// D-522: el nombre de su clan del battle; vacío si no tiene.
     pub clan: String,
+    /// C-243: opacidad del nombre y del clan, que se apagan si se pisan con otro.
+    pub nombre_alfa: (f32, f32),
+    /// C-243: cuánto más abajo va el nombre para no pisar al de al lado.
+    pub nombre_baja: f32,
+    /// C-243: caminó desde que apareció. Los vendedores no caminan.
+    pub camino: bool,
     /// D-494: lo que cobra el que lo mate ("cabeza con precio" del battle); 0 sin marca.
     pub precio: i16,
 }
@@ -134,6 +140,8 @@ pub struct TextoMundo {
     pub tanda: u8,
     /// Un gráfico chico a la izquierda (el emblema del bando, D-521).
     pub marca: Option<i32>,
+    /// C-243: ancho en píxeles, lo mide [`Mundo::terminar_textos`].
+    pub ancho: f32,
 }
 
 pub struct Mundo {
@@ -197,6 +205,11 @@ pub struct Mundo {
     capa3_dib: Vec<Tapa>,
     techos_dib: Vec<Tapa>,
     textos_pj: Vec<TextosPj>,
+    /// C-243: los cuerpos dibujados en el cuadro, en orden.
+    cuerpos_dib: Vec<Tapa>,
+    /// C-243: nombres de criaturas y vendedores siempre a la vista; si no, sólo con el mouse
+    /// encima (`juego.nombres_criaturas`).
+    pub nombres_criaturas: bool,
     /// Cuántos gráficos de la capa 3 había dibujados al dibujar el propio personaje.
     orden_propio: usize,
 }
@@ -229,6 +242,14 @@ struct TextosPj {
     hy: f32,
     nombre: (usize, usize),
     dialogo: (usize, usize),
+    /// C-243 (P-160): los primeros de `nombre` que son el nombre y el clan o título (los demás,
+    /// el tiempo de parálisis y el precio, no se apagan).
+    lineas: usize,
+    ci: i16,
+    /// Lo que dice es un número de daño.
+    numero: bool,
+    /// Cuerpos dibujados hasta él inclusive: los que siguen lo pueden tapar.
+    cuerpo: usize,
 }
 
 /// C-206 (P-19): opacidad del nombre (y clan) de un personaje según lo que lo tapa, como en el
@@ -418,6 +439,8 @@ impl Mundo {
             capa3_dib: Vec::new(),
             techos_dib: Vec::new(),
             textos_pj: Vec::new(),
+            cuerpos_dib: Vec::new(),
+            nombres_criaturas: true,
             orden_propio: 0,
             luces: Vec::new(),
             nombres: true,
@@ -862,6 +885,7 @@ impl Mundo {
         self.capa3_dib.clear();
         self.techos_dib.clear();
         self.textos_pj.clear();
+        self.cuerpos_dib.clear();
         self.avanzar_camara(ms);
         let tile_x = self.user_x - self.add_x;
         let tile_y = self.user_y - self.add_y;
@@ -1001,7 +1025,6 @@ impl Mundo {
         }
 
         self.ocultar_textos_tapados(r);
-        self.ordenar_textos();
         crate::perfil::sumar(crate::perfil::Fase::Techos, t_fase);
         let t_fase = std::time::Instant::now();
         // El propio personaje tapado por un árbol o un techo: se lo vuelve a dibujar encima,
@@ -1042,7 +1065,6 @@ impl Mundo {
         let Mundo { textos, capa3_dib, techos_dib, textos_pj, alfa_techo, .. } = self;
         let techos: &[Tapa] = if *alfa_techo > 0.5 { techos_dib } else { &[] };
         let contar = |lista: &[Tapa], pts: &[(f32, f32); 3]| pts.iter().filter(|&&pt| lista.iter().any(|t| t.cubre(r, pt))).count();
-        let mut hubo = false;
         for p in textos_pj.iter().filter(|p| !p.propio) {
             if p.nombre.1 > p.nombre.0 {
                 let pts = puntos_texto(p.x + 16.0, p.y + 38.0);
@@ -1050,7 +1072,6 @@ impl Mundo {
                 let techo = !tras3 && texto_tapado(contar(techos, &pts));
                 let a = alfa_nombre(false, tras3, techo, *alfa_techo);
                 if a < 1.0 {
-                    hubo = true;
                     textos[p.nombre.0..p.nombre.1].iter_mut().for_each(|t| t.color.a *= a);
                 }
             }
@@ -1058,14 +1079,80 @@ impl Mundo {
                 let pts = puntos_texto(p.x + 16.0, p.y + p.hy - 8.0);
                 let a = alfa_dialogo(false, texto_tapado(contar(techos, &pts)), *alfa_techo);
                 if a < 1.0 {
-                    hubo = true;
                     textos[p.dialogo.0..p.dialogo.1].iter_mut().for_each(|t| t.color.a *= a);
                 }
             }
         }
-        if hubo {
-            textos.retain(|t| t.color.a > 0.02);
+    }
+
+    /// C-243 (P-160): mide los textos, apaga los nombres que se pisan o que quedan sobre otro
+    /// personaje (ver [`crate::nombres`]) y los deja en el orden en que se dibujan. `mouse` va en
+    /// píxeles de la vista; `None` si está afuera o sobre una ventana.
+    pub fn terminar_textos(&mut self, r: &Recursos, mouse: Option<(f32, f32)>, ms: f32, medir: impl Fn(&str, f32, bool) -> f32) {
+        use crate::nombres::{apagar, elegir, Caja, Etiqueta, Quien, ALTO_LINEA};
+        for t in self.textos.iter_mut() {
+            t.ancho = medir(&t.texto, t.tam, t.negrita);
         }
+        let caja = |t: &TextoMundo| -> Caja { (if t.centrado { t.x - t.ancho / 2.0 } else { t.x }, t.y, t.ancho, ALTO_LINEA) };
+        let se_ve = |t: &&TextoMundo| t.color.a > 0.02;
+        let Mundo { textos, textos_pj, cuerpos_dib, personajes, user_x, user_y, nombres_criaturas, .. } = self;
+        let mut fijos: Vec<Caja> = Vec::new();
+        let mut etiquetas: Vec<Etiqueta> = Vec::new();
+        let mut de: Vec<usize> = Vec::new();
+        for (k, t) in textos_pj.iter().enumerate() {
+            fijos.extend(textos[t.nombre.0 + t.lineas..t.nombre.1].iter().filter(se_ve).map(caja));
+            if !t.numero {
+                fijos.extend(textos[t.dialogo.0..t.dialogo.1].iter().filter(se_ve).map(caja));
+            }
+            let Some(p) = personajes.get(&t.ci).filter(|_| t.lineas > 0 && textos[t.nombre.0].color.a > 0.02) else {
+                continue;
+            };
+            let en_mouse = mouse.is_some_and(|(mx, my)| {
+                let arriba = t.hy.min(-8.0);
+                mx >= t.x && mx < t.x + 32.0 && my >= t.y + arriba && my < t.y + 32.0
+            });
+            let quien = if t.propio {
+                Quien::Propio
+            } else if en_mouse {
+                Quien::Mouse
+            } else if es_codigo_npc(p.privilegios) {
+                Quien::Criatura
+            } else {
+                Quien::Jugador
+            };
+            let pts = puntos_texto(t.x + 16.0, t.y + 38.0);
+            let cuerpos = &cuerpos_dib[t.cuerpo.min(cuerpos_dib.len())..];
+            let clan = textos[t.nombre.0 + 1..t.nombre.0 + t.lineas].iter().map(caja).reduce(|a, b| {
+                let (x, y) = (a.0.min(b.0), a.1.min(b.1));
+                (x, y, (a.0 + a.2).max(b.0 + b.2) - x, (a.1 + a.3).max(b.1 + b.3) - y)
+            });
+            etiquetas.push(Etiqueta {
+                quien,
+                visto: p.nombre_alfa.0 > 0.5,
+                dist: (p.x - *user_x).abs().max((p.y - *user_y).abs()),
+                tapado: (quien == Quien::Criatura && !*nombres_criaturas)
+                    || (quien > Quien::Mouse
+                        && texto_tapado(pts.iter().filter(|&&pt| cuerpos.iter().any(|c| c.cubre(r, pt))).count())),
+                quieto: !p.moviendo && (quien == Quien::Jugador || !p.camino),
+                nombre: caja(&textos[t.nombre.0]),
+                clan,
+            });
+            de.push(k);
+        }
+        for (l, &k) in elegir(&etiquetas, &fijos).into_iter().zip(&de) {
+            let t = &textos_pj[k];
+            let Some(p) = personajes.get_mut(&t.ci) else { continue };
+            p.nombre_alfa.0 = apagar(p.nombre_alfa.0, l.nombre, ms);
+            p.nombre_alfa.1 = apagar(p.nombre_alfa.1, l.clan, ms);
+            if l.nombre {
+                p.nombre_baja = l.baja;
+            }
+            textos[t.nombre.0..t.nombre.0 + t.lineas].iter_mut().for_each(|x| x.y += p.nombre_baja);
+            textos[t.nombre.0].color.a *= p.nombre_alfa.0;
+            textos[t.nombre.0 + 1..t.nombre.0 + t.lineas].iter_mut().for_each(|x| x.color.a *= p.nombre_alfa.1);
+        }
+        textos.retain(|t| t.color.a > 0.02);
+        self.ordenar_textos();
     }
 
     /// C-206: los textos del mundo quedan en tres tandas, primero los nombres (en negrita),
@@ -1157,6 +1244,7 @@ impl Mundo {
             .unwrap_or_default();
         let g_cuerpo = cuerpo.caminar[d] as i32;
         if movio {
+            p.camino = true;
             let n = r.cuadros(g_cuerpo).max(1) as f32;
             p.cuadro_caminar += ms * VELOCIDAD_BASE * 0.5 * velocidad;
             if p.cuadro_caminar > n {
@@ -1220,6 +1308,12 @@ impl Mundo {
             self.silueta = Some((x, y, cuadro, paso));
             self.orden_propio = orden;
         }
+        if g_cuerpo != 0 && !p.invisible {
+            if let Some(rect) = r.rect_grh(g_cuerpo, x, y, true) {
+                let n = r.cuadros(g_cuerpo).max(1);
+                self.cuerpos_dib.push(Tapa { rect, grh: g_cuerpo, cuadro: cuadro % n, x, y });
+            }
+        }
         let hy = r
             .cuerpos
             .get(p.cuerpo.max(0) as usize)
@@ -1257,6 +1351,7 @@ impl Mundo {
                 tam: 11.0,
                 tanda: 0,
                 marca: crate::bandos::emblema_chico(p.bando),
+                ancho: 0.0,
             });
             let n2 = if p.privilegios == 5 {
                 format!("<{} Staff>", crate::app::NOMBRE_JUEGO)
@@ -1275,6 +1370,7 @@ impl Mundo {
                     tam: 10.0,
                     tanda: 1,
                     marca: None,
+                    ancho: 0.0,
                 });
             }
             if !p.clan.is_empty() {
@@ -1288,9 +1384,12 @@ impl Mundo {
                     tam: 10.0,
                     tanda: 1,
                     marca: None,
+                    ancho: 0.0,
                 });
             }
         }
+
+        let lineas = self.textos.len() - inicio_textos;
 
         // C-225: la cabeza con precio del battle: una bolsa de monedas que late y cuánto paga.
         if p.precio > 0 && !p.invisible && !p.muerto {
@@ -1310,6 +1409,7 @@ impl Mundo {
                 tam: 13.0,
                 tanda: 0,
                 marca: None,
+                ancho: 0.0,
             });
         }
 
@@ -1334,6 +1434,7 @@ impl Mundo {
                     tam: 11.0,
                     tanda: 0,
                     marca: None,
+                    ancho: 0.0,
                 });
             }
         }
@@ -1371,6 +1472,7 @@ impl Mundo {
                         tam: 11.0,
                         tanda: 2,
                         marca: None,
+                        ancho: 0.0,
                     });
                 }
             }
@@ -1385,6 +1487,10 @@ impl Mundo {
                 hy,
                 nombre: (inicio_textos, fin_nombre),
                 dialogo: (fin_nombre, self.textos.len()),
+                lineas,
+                ci,
+                numero: p.dialogo.as_ref().is_some_and(|d| d.numero),
+                cuerpo: self.cuerpos_dib.len(),
             });
         }
 

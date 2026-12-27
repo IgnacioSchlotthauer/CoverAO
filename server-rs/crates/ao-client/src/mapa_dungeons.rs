@@ -9,7 +9,7 @@ use crate::app::App;
 use crate::datos_juego::{DatosJuego, MapaInfo};
 use crate::mapa_mundo::{
     cortar, en_grilla, es_dungeon, nombre_base, pintar_baldosas, ruta_mapa, ubicar, MapaMundo, SalidasDe, Vista,
-    AMARILLO, ANCHO_PANEL, CELESTE, PERGAMINO, PIEDRA, ROJIZO, VERDE,
+    AMARILLO, ANCHO_PANEL, CELESTE, PERGAMINO, PIEDRA, ROJIZO,
 };
 use crate::ui::{r, C_BORDE, C_BORDE_OSCURO, C_GRIS, C_TEXTO, C_TITULO, R};
 use macroquad::prelude::{draw_line, get_time, Color, BLACK, WHITE};
@@ -284,6 +284,9 @@ pub struct Atlas {
     pub tex: macroquad::texture::Texture2D,
 }
 
+/// C-243 (P-154): las salidas eran verdes, casi iguales a los compañeros de grupo.
+const COLOR_SALIDA: Color = WHITE;
+
 /// Punto de una escalera, puerta o salida.
 fn punto(ui: &crate::ui::Ui, x: f32, y: f32, c: Color) {
     ui.rect(r(x - 2.0, y - 2.0, 5.0, 5.0), BLACK);
@@ -304,7 +307,7 @@ impl Atlas {
             punto(ui, c.x + e.0 as f32 * k, c.y + e.1 as f32 * k, AMARILLO);
         }
         for e in &p.afuera {
-            punto(ui, c.x + e.0 as f32 * k, c.y + e.1 as f32 * k, VERDE);
+            punto(ui, c.x + e.0 as f32 * k, c.y + e.1 as f32 * k, COLOR_SALIDA);
         }
     }
 
@@ -433,7 +436,11 @@ impl App {
         let hoja = r(izq.x + 4.0, izq.y + 4.0, izq.w - 8.0, izq.h - 8.0);
         self.ui.rect(hoja, PERGAMINO);
         let zona = r(hoja.x + 8.0, hoja.y + 6.0, hoja.w - 22.0, hoja.h - 8.0);
-        let anchos: Vec<f32> = ls.iter().map(|l| self.ui.ancho_texto_ex(&l.nombre, 12.0, true) + 2.0).collect();
+        // C-243: también tiene que entrar el nombre del jefe con la letra más chica.
+        let anchos: Vec<f32> = ls
+            .iter()
+            .map(|l| self.ui.ancho_texto_ex(&l.nombre, 12.0, true).max(self.ui.ancho_texto(&l.jefes.join(", "), 10.0)) + 2.0)
+            .collect();
         let (titulos, sitios, alto) = acomodar(ls, &anchos, zona.w, dungeons);
         let max = (alto - zona.h).max(0.0);
         if hoja.contiene(self.ui.mouse) && self.ui.rueda != 0.0 {
@@ -631,7 +638,7 @@ impl App {
             y += 16.0;
         }
         y += 10.0;
-        for (c, t) in [(AMARILLO, "Escalera o puerta a otro piso"), (VERDE, "Salida"), (crate::hud::COLOR_PARTY, "Compañero de grupo")] {
+        for (c, t) in [(AMARILLO, "Escalera o puerta a otro piso"), (COLOR_SALIDA, "Salida"), (crate::hud::COLOR_PARTY, "Compañero de grupo")] {
             self.ui.rect(r(x, y + 3.0, 9.0, 9.0), BLACK);
             self.ui.rect(r(x + 2.0, y + 5.0, 5.0, 5.0), c);
             self.ui.texto(t, x + 16.0, y, 12.0, C_TEXTO);

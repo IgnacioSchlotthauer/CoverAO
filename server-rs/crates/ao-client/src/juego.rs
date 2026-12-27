@@ -676,7 +676,7 @@ impl App {
                     p.privilegios = privileges;
                     p.color_nombre = None;
                     (p.adorno, p.bandera) = (None, 0);
-                    p.invisible = false;
+                    (p.invisible, p.camino) = (false, false);
                     p.particulas.clear();
                 }
                 self.mundo.crear_personaje(

@@ -41,6 +41,7 @@ mod mapa_mundo;
 mod mensajes;
 mod mundo;
 mod musica;
+mod nombres;
 mod navegar;
 mod oficios;
 mod objetivos;

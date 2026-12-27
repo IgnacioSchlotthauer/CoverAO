@@ -230,7 +230,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 229,Ruinas Heladas,campo,CAMPO,NIEVE,No,1,0,,,"S3,6",0,0,0,4,218 Tiama,1,1,0,228 399 404 226,
 230,Dungeon Cristal,dungeon,DUNGEON,NIEVE,Si,1,18,,,,12,23,31,5,218 Tiama,0,1,1,227 231,"5x Chamán Ártico (603, nv 31); 5x Huargo de Nieve (605, nv 22); 2x Protector (589, nv 23)"
 231,Dungeon Cristal,dungeon,DUNGEON,NIEVE,No,1,25,,,,9,39,39,6,218 Tiama,0,1,1,231 232 230,"5x Crako (588, nv 39); 4x Chamán Ártico (603, nv 31)"
-232,Dungeon Cristal,dungeon,DUNGEON,NIEVE,No,1,0,,,,8,60,66,7,218 Tiama,0,1,1,231 250,"5x Yeti (585, nv 60); 3x Golem de hielo (587, nv 66)"
+232,Dungeon Cristal,dungeon,DUNGEON,NIEVE,No,1,0,,,,15,47,50,7,218 Tiama,0,1,1,231 250,"9x Yeti Joven (656, nv 47); 6x Golem de Escarcha (657, nv 50)"
 233,Mina Kirle,dungeon,DUNGEON,NIEVE,No,1,0,,,,4,23,23,3,218 Tiama,1,1,1,225,"4x Protector (589, nv 23)"
 234,Costas Occidentales,campo,CAMPO,BOSQUE,No,1,0,,,"S6,14",21,6,13,2,99 Rinkel,1,1,0,235 557 10 243,"8x Lobo (501, nv 6); 8x Duende (540, nv 13); 5x Gallo Salvaje (506, nv 2)"
 235,Estrecho Glaciar Virgen,mar,CAMPO,NIEVE,No,1,0,,,"S5,14",0,0,0,3,99 Rinkel,0,1,0,212 558 235 236 234 571,

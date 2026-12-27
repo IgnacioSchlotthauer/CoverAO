@@ -769,7 +769,11 @@ impl App {
         // C-210 (P-88): la opción se lee en cada cuadro (cambia al aceptar Opciones).
         self.mundo.textos_animados = self.cfg.juego.textos_animados;
         self.mundo.tiempo_paralisis = self.cfg.juego.tiempo_paralisis;
+        self.mundo.nombres_criaturas = self.cfg.juego.nombres_criaturas;
         self.mundo.dibujar(&mut self.r, ms);
+        let m = (self.ui.mouse.x - vista.x, self.ui.mouse.y - vista.y);
+        let en_vista = m.0 >= 0.0 && m.1 >= 0.0 && m.0 < PX_W && m.1 < PX_H;
+        self.mundo.terminar_textos(&self.r, en_vista.then_some(m), ms, |s, tam, neg| self.ui.ancho_texto_ex(s, tam, neg));
         if self.user.ciego {
             draw_rectangle(0.0, 0.0, PX_W, PX_H, Color::new(0.0, 0.0, 0.0, 0.92));
         }
@@ -798,7 +802,7 @@ impl App {
             }
             let (vx, vy) = (vista.x + t.x, vista.y + t.y);
             if t.centrado {
-                let w = self.ui.ancho_texto_ex(&t.texto, t.tam, t.negrita);
+                let w = t.ancho;
                 self.ui
                     .texto_contorno(&t.texto, vx - w / 2.0, vy, t.tam, t.color, t.negrita);
                 if let Some(g) = t.marca {

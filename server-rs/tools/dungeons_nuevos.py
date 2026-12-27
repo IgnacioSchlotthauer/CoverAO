@@ -642,8 +642,7 @@ RETOQUES = [
     (209, {584: (0, 616)}),
     (210, {586: (0, 631), 581: (0, 577)}),
     (211, {MATRIARCA: (0, 596)}),
-    #   232, el fondo de Cristal, y 250, la Caverna del Dragón: 60 y 66 con protectores de 23 y chamanes de 31.
-    (232, {589: (0, 585)}),
+    #   250, la Caverna del Dragón: 60 y 66 con chamanes de 31. (El 232, el fondo de Cristal, lo arma `cristal_fondo.py`.)
     (250, {603: (0, 585)}),
     #   756 y 757, Fârzhé: hombres lobo y demonios de 40 a 45 con brujas de 32.
     (756, {550: (0, MATRIARCA)}),

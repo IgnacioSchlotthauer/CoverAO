@@ -24,7 +24,7 @@
 ' 16 Subastadores
 
 [INIT]
-NumNPCs=655
+NumNPCs=657
 
 
 '**************************** NPCS COMUNES VENDEDORES ****************************
@@ -12771,3 +12771,59 @@ Sp1=93
 miedo=5
 NROITEMS=0
 
+'**************************** FONDO DEL DUNGEON CRISTAL (D-538) ****************************
+' Las arma tools/cristal_fondo.py: cambiarlas ahí.
+[NPC656]
+Name=Yeti Joven
+Familia=Gigante
+NpcType=0
+Body=370
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=53600
+GiveGLD=8230
+MinHP=21000
+MaxHP=21000
+MaxHIT=275
+MinHIT=175
+DEF=25
+PoderAtaque=265
+PoderEvasion=130
+miedo=7
+NROITEMS=6
+Obj1=416-2-30
+Obj2=1906-1-30
+Obj3=27-5-40
+Obj4=388-2-15
+Obj5=38-10-25
+Obj6=1266-1-1
+
+[NPC657]
+Name=Golem de Escarcha
+Familia=Gigante
+NpcType=0
+Body=377
+Heading=3
+Movement=3
+Alineacion=2
+Hostile=1
+Attackable=1
+GiveEXP=101000
+GiveGLD=15500
+MinHP=36000
+MaxHP=36000
+MaxHIT=235
+MinHIT=170
+DEF=45
+PoderAtaque=260
+PoderEvasion=110
+miedo=7
+NROITEMS=5
+Obj1=388-3-25
+Obj2=1906-1-40
+Obj3=416-1-20
+Obj4=670-1-1
+Obj5=905-1-1

@@ -320,6 +320,8 @@ pub struct Juego {
     pub carpeta_recursos: String,
     /// Mostrar los nombres sobre los personajes.
     pub nombres: bool,
+    /// C-243 (P-160): los de criaturas y vendedores, siempre; si no, sólo con el mouse encima.
+    pub nombres_criaturas: bool,
     /// Pedir confirmación antes de tirar objetos.
     pub confirmar_tirar: bool,
     /// Líneas de la consola que se guardan.
@@ -355,6 +357,7 @@ impl Default for Juego {
         Juego {
             carpeta_recursos: String::new(),
             nombres: true,
+            nombres_criaturas: true,
             confirmar_tirar: false,
             lineas_consola: 300,
             actualizar_al_iniciar: true,
