@@ -50,6 +50,8 @@ from reportlab.platypus import (BaseDocTemplate, CondPageBreak, Frame, Image, Ke
 from reportlab.platypus.tableofcontents import TableOfContents  # noqa: E402
 
 REPO = D.REPO
+JUEGO = re.search(r'(?mi)^NombreJuego=(.+?)\s*$', open(os.path.join(REPO, 'datos-editados', 'Server.ini'),
+                  encoding='cp1252').read()).group(1)
 SALIDA = os.path.join(REPO, 'docs-migracion', 'GUIA-PROGRESION.pdf')
 
 # ------------------------------------------------------------------ fuentes y colores
@@ -353,7 +355,7 @@ class Doc(BaseDocTemplate):
     def __init__(self, path):
         super().__init__(path, pagesize=A4, leftMargin=1.5 * cm, rightMargin=1.5 * cm, topMargin=1.7 * cm,
                          bottomMargin=1.6 * cm, title='Guía de progresión por clase',
-                         author='CoverAO', subject='Equipo, hechizos y familiares de cada clase, nivel a nivel')
+                         author=JUEGO, subject='Equipo, hechizos y familiares de cada clase, nivel a nivel')
         fr = Frame(self.leftMargin, self.bottomMargin, self.width, self.height, id='f')
         self.addPageTemplates([PageTemplate('portada', [fr], onPage=self.fondo_portada),
                                PageTemplate('normal', [fr], onPage=self.fondo, onPageEnd=self.cabecera)])
@@ -424,8 +426,8 @@ def h2(t, toc=True):
 def portada():
     w, h = A4
     out = [Spacer(1, 5 * cm),
-           Paragraph('CoverAO', ParagraphStyle('p0', fontName=F_TIT, fontSize=22, leading=26,
-                                               alignment=TA_CENTER, textColor=ORO)),
+           Paragraph(JUEGO, ParagraphStyle('p0', fontName=F_TIT, fontSize=22, leading=26,
+                                           alignment=TA_CENTER, textColor=ORO)),
            Spacer(1, 0.4 * cm),
            Paragraph('Guía de progresión<br/>por clase', ParagraphStyle('p1', fontName=F_TIT, fontSize=40,
                                                                       leading=46, alignment=TA_CENTER,

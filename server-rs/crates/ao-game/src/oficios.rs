@@ -321,7 +321,7 @@ impl World {
             (d.ling_o, items::LINGOTE_ORO, "oro"),
         ];
         for (cant, lingote, nombre) in req {
-            if cant > 0 && !self.tiene_objetos(lingote, cant, ui) {
+            if cant > 0 && !self.tiene_materiales(lingote, cant, ui) {
                 self.write_console_msg(
                     1,
                     ui,
@@ -386,13 +386,13 @@ impl World {
         let d = self.obj(item)?;
         let (lh, lp, lo, tipo) = (d.ling_h, d.ling_p, d.ling_o, d.obj_type);
         if lh > 0 {
-            self.quitar_objetos(items::LINGOTE_HIERRO, lh, ui)?;
+            self.gastar_materiales(items::LINGOTE_HIERRO, lh, ui)?;
         }
         if lp > 0 {
-            self.quitar_objetos(items::LINGOTE_PLATA, lp, ui)?;
+            self.gastar_materiales(items::LINGOTE_PLATA, lp, ui)?;
         }
         if lo > 0 {
-            self.quitar_objetos(items::LINGOTE_ORO, lo, ui)?;
+            self.gastar_materiales(items::LINGOTE_ORO, lo, ui)?;
         }
         let msg = match tipo {
             ot::OT_WEAPON => Some("Has construido el arma!."),
@@ -432,7 +432,7 @@ impl World {
         self.invisibilidad_al_trabajar(ui);
         let madera = self.obj(item)?.madera;
         // CarpinteroTieneMateriales (Trabajo.bas:297).
-        let tiene = if madera > 0 && !self.tiene_objetos(items::LENA, madera, ui) {
+        let tiene = if madera > 0 && !self.tiene_materiales(items::LENA, madera, ui) {
             self.write_console_msg(1, ui, "No tenes suficientes madera.", font::INFO);
             false
         } else {
@@ -454,7 +454,7 @@ impl World {
             return Ok(());
         }
         if madera > 0 {
-            self.quitar_objetos(items::LENA, madera, ui)?;
+            self.gastar_materiales(items::LENA, madera, ui)?;
         }
         self.write_console_msg(1, ui, "Has construido el objeto!.", font::INFO);
         self.meter_o_tirar(
@@ -1342,6 +1342,7 @@ impl World {
                             font::INFO,
                         );
                     }
+                    self.enviar_materiales_boveda(ui);
                     self.write(ui, &ServerPacket::ShowBlacksmithForm);
                 } else {
                     self.write_console_msg(1, ui, "Ahí no hay ningún yunque.", font::INFO);

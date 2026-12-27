@@ -119,6 +119,9 @@ pub const VERSION_VOZ: u8 = 25;
 /// ID de [`PaqueteExtra::Zona`] (D-536) y la versión del saludo desde la que se entiende.
 pub const ID_ZONA: u8 = 209;
 pub const VERSION_ZONA: u8 = 26;
+/// ID de [`PaqueteExtra::MaterialesBoveda`] y versión del saludo desde la que se entiende (D-542).
+pub const ID_MATERIALES_BOVEDA: u8 = 208;
+pub const VERSION_MATERIALES_BOVEDA: u8 = 27;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -580,6 +583,8 @@ pub enum PaqueteExtra {
     /// Un jefe marcó el piso (D-536): `tipo` 1 veneno, 2 ceguera, 3 fuego, 4 temblor; cae dentro de `aviso_ms`
     /// y queda `dura_ms`. Sin baldosas: la zona `id` se borra.
     Zona { id: i16, tipo: u8, aviso_ms: i16, dura_ms: i16, baldosas: Vec<(u8, u8)> },
+    /// Lo que suma la bóveda para fabricar (objeto, cantidad), D-542. Vacío: acá no cuenta.
+    MaterialesBoveda { objetos: Vec<(i16, i32)> },
     /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
@@ -833,6 +838,7 @@ impl PaqueteExtra {
             PaqueteExtra::ClanRegistro(_) => ID_CLAN_REGISTRO,
             PaqueteExtra::Voz { .. } => ID_VOZ,
             PaqueteExtra::Zona { .. } => ID_ZONA,
+            PaqueteExtra::MaterialesBoveda { .. } => ID_MATERIALES_BOVEDA,
         }
     }
 
@@ -868,6 +874,7 @@ impl PaqueteExtra {
             PaqueteExtra::ClanMundo(_) | PaqueteExtra::ClanBoveda(_) | PaqueteExtra::ClanRegistro(_) => VERSION_CLAN_MUNDO,
             PaqueteExtra::Voz { .. } => VERSION_VOZ,
             PaqueteExtra::Zona { .. } => VERSION_ZONA,
+            PaqueteExtra::MaterialesBoveda { .. } => VERSION_MATERIALES_BOVEDA,
         }
     }
 
@@ -914,6 +921,7 @@ impl PaqueteExtra {
                 | ID_CLAN_REGISTRO
                 | ID_VOZ
                 | ID_ZONA
+                | ID_MATERIALES_BOVEDA
         )
     }
 
@@ -1076,6 +1084,14 @@ impl PaqueteExtra {
                 q.write_integer(*char_index)?;
                 q.write_long(*paralizado_ms as i32)?;
                 q.write_long(*inmovilizado_ms as i32)?;
+            }
+            PaqueteExtra::MaterialesBoveda { objetos } => {
+                let n = objetos.len().min(u8::MAX as usize);
+                q.write_byte(n as u8)?;
+                for &(obj, cantidad) in &objetos[..n] {
+                    q.write_integer(obj)?;
+                    q.write_long(cantidad)?;
+                }
             }
             PaqueteExtra::Zona { id, tipo, aviso_ms, dura_ms, baldosas } => {
                 q.write_integer(*id)?;
@@ -1726,6 +1742,13 @@ impl PaqueteExtra {
                     reglas,
                     mejores,
                 }
+            }
+            ID_MATERIALES_BOVEDA => {
+                let mut objetos = Vec::new();
+                for _ in 0..r.byte()? {
+                    objetos.push((r.integer()?, r.long()?));
+                }
+                PaqueteExtra::MaterialesBoveda { objetos }
             }
             ID_ZONA => {
                 let (id, tipo, aviso_ms, dura_ms) = (r.integer()?, r.byte()?, r.integer()?, r.integer()?);
@@ -2598,7 +2621,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 39);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 40);
     }
 
     #[test]
@@ -2725,6 +2748,21 @@ mod tests {
             assert_eq!(p.version_minima(), VERSION_VOZ);
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_VOZ) };
+    }
+
+    #[test]
+    fn materiales_boveda_ida_y_vuelta() {
+        for objetos in [vec![], vec![(386, 125), (58, 400_000)]] {
+            let p = PaqueteExtra::MaterialesBoveda { objetos };
+            let b = p.bytes();
+            assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+            assert_eq!(PaqueteExtra::decode(&mut Reader::new(&b)).unwrap(), Some(p.clone()));
+            for corte in 1..b.len() {
+                assert!(PaqueteExtra::decode(&mut Reader::new(&b[..corte])).is_err(), "cortado en {corte}");
+            }
+            assert_eq!(p.version_minima(), VERSION_MATERIALES_BOVEDA);
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_MATERIALES_BOVEDA) };
     }
 
     #[test]

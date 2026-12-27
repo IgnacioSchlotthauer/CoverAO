@@ -47,6 +47,7 @@ pub mod zonas;
 pub mod jefes;
 pub mod logs;
 pub mod mascotas;
+pub mod materiales;
 pub mod equipo;
 pub mod estado_npc;
 pub mod mover_objetos;

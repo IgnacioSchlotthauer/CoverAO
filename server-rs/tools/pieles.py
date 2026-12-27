@@ -105,12 +105,15 @@ def misiones():
     return t.replace(a, 'Traeme 30 leños: con un hacha sirve cualquier árbol de afuera de la ciudad.')
 
 
-def con_osos(n, cuantos):
-    rel = f'datos-editados/Maps/mapa{n}.csm'
-    tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), f'pieles-{os.getpid()}.csm')
-    open(tmp, 'wb').write(base(rel))
-    m = csmio.leer(tmp)
-    os.remove(tmp)
+def con_mas(n, npc, cuantos, m=None, lejos=0):
+    """El mapa `n` (o `m`, si ya se tocó) con `cuantos` más de `npc`, repartidos, a más de `lejos` pasos de
+    las salidas."""
+    if m is None:
+        rel = f'datos-editados/Maps/mapa{n}.csm'
+        tmp = os.path.join(os.environ.get('TMPDIR', '/tmp'), f'pieles-{os.getpid()}.csm')
+        open(tmp, 'wb').write(base(rel))
+        m = csmio.leer(tmp)
+        os.remove(tmp)
     xmax, xmin, ymax, ymin = m.tam
     ancho = xmax - xmin + 1
     c2 = {(x, y) for x, y, _ in m.capa2}
@@ -125,21 +128,26 @@ def con_osos(n, cuantos):
         libre.add((x, y))
         cola += [(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)]
     lugares = sorted(p for p in libre if 14 <= p[0] <= 87 and 12 <= p[1] <= 89
-                     and all((p[0] + i, p[1] + j) in libre for i in (-1, 0, 1) for j in (-1, 0, 1)))
+                     and all((p[0] + i, p[1] + j) in libre for i in (-1, 0, 1) for j in (-1, 0, 1))
+                     and all(abs(p[0] - s[0]) + abs(p[1] - s[1]) > lejos for s in m.salidas if lejos))
     rng = random.Random(n)
     puestas = [r[:2] for r in m.npcs]
     for _ in range(cuantos):
         cand = [rng.choice(lugares) for _ in range(15)]
         p = max(cand, key=lambda c: min([abs(c[0] - q[0]) + abs(c[1] - q[1]) for q in puestas] or [99]))
         puestas.append(p)
-        m.npcs.append((p[0], p[1], NPC_OSO))
+        m.npcs.append((p[0], p[1], npc))
     return m
+
+
+def guardar_mapa(n, m):
+    csmio.escribir(m, os.path.join(ED, 'Maps', f'mapa{n}.csm'))
 
 
 def main():
     t_npc, (t_obj, cambios), t_q = npcs(), objetos(), misiones()
     print(len(cambios), 'cantidades de pieles; por ejemplo', cambios[-9:])
-    mapas = {n: con_osos(n, k) for n, k in OSOS.items()}
+    mapas = {n: con_mas(n, NPC_OSO, k) for n, k in OSOS.items()}
     for n, m in mapas.items():
         print(n, csmio.nombre(m), sum(1 for r in m.npcs if r[2] == NPC_OSO), 'osos', [r[:2] for r in m.npcs if r[2] == NPC_OSO])
     if '--aplicar' not in sys.argv:
@@ -148,7 +156,7 @@ def main():
     open(os.path.join(ED, 'Dat/obj.dat'), 'wb').write(b'\xff\xfe' + t_obj.lstrip('\ufeff').encode('utf-16-le'))
     open(os.path.join(ED, 'Dat/Quests.dat'), 'wb').write(t_q.encode('cp1252'))
     for n, m in mapas.items():
-        csmio.escribir(m, os.path.join(ED, 'Maps', f'mapa{n}.csm'))
+        guardar_mapa(n, m)
 
 
 if __name__ == '__main__':

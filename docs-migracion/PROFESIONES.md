@@ -20,6 +20,8 @@ Los números están en `datos-editados/Dat/Trabajo.dat` y se cambian desde el ed
   (`PersonajesPorConexion`). Dos personas de la misma casa cuentan como una: si molesta, se sube a 2.
 - **Aviso.** Cada 15 minutos, por el chat global, dónde trabajan los que llevan 5.000 o más de materia prima encima (unos 25 minutos de trabajo); desde
   10.000, también quién es. Un lingote cuenta por los minerales que lleva; la bóveda no cuenta. `/TRABAJADORES` muestra lo mismo cuando uno quiera.
+- **Fabricar con la bóveda (D-542).** En una ciudad que no sea enemiga, las ventanas de fabricar cuentan también los materiales de la bóveda: gastan
+  primero lo de encima y completan con lo guardado. Afuera cuenta sólo lo que se lleva.
 - **Zonas seguras.** No se pesca (con caña ni con red), tala ni juntan raíces en las ciudades.
 
 ## Pieles y equipo contra jefes (D-541, `server-rs/tools/pieles.py`)

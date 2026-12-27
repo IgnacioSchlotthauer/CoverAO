@@ -109,7 +109,7 @@ pub fn preparar_mensaje_foro(titulo: &str, texto: &str) -> Result<(String, Strin
 }
 
 /// Consejos de `frmtip`.
-pub const CONSEJOS: [&str; 23] = [
+pub const CONSEJOS: [&str; 24] = [
     // Los dos primeros son los que ve un personaje recién creado (`dar_consejo`).
     "Para atacar tenés que estar en modo combate: apretá C (abajo, junto al minimapa, aparece una espada) y después Control mirando a la criatura.",
     "Si sos nuevo, andá al Newbie Dungeon: Nix, Rinkel, Illiandor y otras ciudades tienen una casa con la entrada. Sólo entran newbies y tiene sacerdote.",
@@ -126,6 +126,7 @@ pub const CONSEJOS: [&str; 23] = [
     "Con /MEDITAR (F6) recuperás maná. Comer y beber te devuelve la energía.",
     "Para trabajar equipá la herramienta, apretá U y hacé clic en el árbol, el yacimiento o el agua. F8 repite solo.",
     "El que trabaja con F8 descansa al quedarse sin energía y sigue solo. Llevá comida y bebida: las usa cuando las necesita.",
+    "En una ciudad que no sea enemiga podés fabricar con los materiales de tu bóveda, sin sacarlos.",
     "Con /TRABAJADORES ves en qué mapas hay gente trabajando con una carga grande encima.",
     "Alt+Mayús+1 a Alt+Mayús+0 dicen tus mensajes predefinidos (escribí /MENSAJES para cambiarlos).",
     "Con /CREARPARTY formás un grupo: la experiencia se reparte entre los que están cerca y tus compañeros se ven en verde en el minimapa.",

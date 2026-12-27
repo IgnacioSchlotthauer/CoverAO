@@ -147,6 +147,7 @@ impl World {
             return 0;
         }
         let n = recetas.len();
+        self.enviar_materiales_boveda(ui);
         let bytes = PaqueteExtra::RecetasOficio { oficio: que, recetas }.bytes();
         self.write_raw(ui, &bytes);
         n
@@ -255,7 +256,7 @@ impl World {
             return Ok(());
         }
         for &(obj, cant) in &mats {
-            if !self.tiene_objetos(obj, cant, ui) {
+            if !self.tiene_materiales(obj, cant, ui) {
                 self.write_console_msg(1, ui, "No tenés suficientes materiales.", font::INFO);
                 return Ok(());
             }
@@ -268,7 +269,7 @@ impl World {
         let sta = self.users[ui as usize].stats.min_sta;
         self.write(ui, &ao_protocol::ServerPacket::UpdateSta { min_sta: sta });
         for &(obj, cant) in &mats {
-            self.quitar_objetos(obj, cant, ui)?;
+            self.gastar_materiales(obj, cant, ui)?;
         }
         self.write_console_msg(1, ui, "¡Has construido el objeto!", font::INFO);
         let o = Obj { amount: 1, obj_index: item };

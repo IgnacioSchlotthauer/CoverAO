@@ -821,6 +821,8 @@ pub struct App {
     /// D-439: casilla con la que se tira u ofrece oro (26 como el VB6, o la que diga el servidor).
     pub flag_oro: u8,
     pub banco: Vec<Item>,
+    /// D-542: lo que suma la bóveda para fabricar acá (objeto → cantidad); vacío fuera de una ciudad.
+    pub boveda_materiales: std::collections::HashMap<i16, i64>,
     pub hechizos: Vec<(i16, String)>,
     pub inv_sel: Option<usize>,
     /// D-439: la ranura de equipo elegida (0..7), para el doble clic.
@@ -982,6 +984,7 @@ impl App {
             con_equipo: false,
             flag_oro: FLAGORO,
             banco: vec![Item::default(); MAX_BANCO],
+            boveda_materiales: Default::default(),
             hechizos: vec![(0, String::new()); MAX_HECHIZOS],
             inv_sel: None,
             ranura_sel: None,

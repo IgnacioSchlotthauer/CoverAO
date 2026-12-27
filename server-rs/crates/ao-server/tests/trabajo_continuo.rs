@@ -1,6 +1,6 @@
 //! Trabajo continuo (`[compat] trabajo_continuo`, D-540, pedidos P-167 a P-170): la energía dura y se
 //! descansa solo, un personaje trabajando por jugador, las cargas grandes y `/TRABAJADORES`, y nada de
-//! pesca, tala ni raíces en las ciudades.
+//! pesca, tala ni raíces en las ciudades. Y fabricar con lo de la bóveda (D-542, P-174).
 
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
@@ -9,6 +9,7 @@ use std::sync::{Arc, OnceLock};
 
 use ao_data::consts::{class, skill};
 use ao_game::world::{NetCmd, World};
+use ao_protocol::extra::PaqueteExtra;
 use ao_protocol::{decode_server, ByteQueue, ClientPacket, DecodedServer, PaqueteExtraCliente, ServerPacket};
 use ao_server::config::Config;
 
@@ -77,6 +78,8 @@ struct Srv {
     pendiente: HashMap<i32, Vec<u8>>,
     /// El último `mandar` trajo un `WorkRequestTarget`: el cliente contesta con el clic.
     pide_objetivo: bool,
+    /// Lo último que dijo el servidor que suma la bóveda.
+    boveda: Option<Vec<(i16, i32)>>,
 }
 
 impl Drop for Srv {
@@ -105,7 +108,7 @@ impl Srv {
         let reloj = Arc::new(AtomicU32::new(1_000_000));
         let r = reloj.clone();
         w.ticks = Box::new(move || r.load(Ordering::SeqCst));
-        Srv { w, save, reloj, pendiente: HashMap::new(), pide_objetivo: false }
+        Srv { w, save, reloj, pendiente: HashMap::new(), pide_objetivo: false, boveda: None }
     }
 
     /// Lo que dice la consola de cada conexión después de mandar `b`.
@@ -135,7 +138,12 @@ impl Srv {
                     }
                     n
                 }
-                DecodedServer::Extra(_, n) => n,
+                DecodedServer::Extra(p, n) => {
+                    if let PaqueteExtra::MaterialesBoveda { objetos } = p {
+                        self.boveda = Some(objetos);
+                    }
+                    n
+                }
                 otro => panic!("bytes que el cliente no entiende: {otro:?}"),
             };
         }
@@ -246,6 +254,44 @@ impl Srv {
     /// Le pone algo en la última casilla libre.
     fn dar(&mut self, ui: i16, obj: i16, cantidad: i16) {
         assert!(self.w.meter_item_en_inventario(ui, ao_game::inv::Obj { amount: cantidad, obj_index: obj }));
+    }
+
+    fn en_boveda(&self, ui: i16, obj: i16) -> i32 {
+        self.w.users[ui as usize].banco_invent.object.iter().filter(|o| o.obj_index == obj).map(|o| o.amount as i32).sum()
+    }
+
+    /// Pone algo en una casilla vacía de la bóveda.
+    fn guardar(&mut self, ui: i16, obj: i16, cantidad: i16) {
+        let b = &mut self.w.users[ui as usize].banco_invent;
+        let o = b.object.iter_mut().find(|o| o.obj_index == 0).unwrap();
+        (o.obj_index, o.amount) = (obj, cantidad);
+        b.nro_items += 1;
+    }
+
+    /// Un herrero parado en `mapa`.
+    fn herrero_en(&mut self, conn: i32, nombre: &str, mapa: i16) -> (i32, i16) {
+        let cuenta = format!("cta{}", nombre.to_lowercase());
+        self.crear_cuenta(conn + 500, &cuenta);
+        let (c, ui) = self.pj(conn, &format!("10.8.2.{conn}"), &cuenta, nombre);
+        self.w.users[ui as usize].clase = class::HERRERO as i32;
+        let (x, y) = (30..70)
+            .flat_map(|x| (30..70).map(move |y| (x, y)))
+            .find(|&(x, y)| self.w.legal_pos(mapa, x, y, false, true).unwrap())
+            .unwrap();
+        self.w.warp_user_char(ui, mapa, x, y, false).unwrap();
+        self.mandar(c, &[]);
+        self.boveda = None;
+        (c, ui)
+    }
+
+    /// Un arma de herrero que lleva hierro y plata: (objeto, hierro, plata).
+    fn arma_de_hierro_y_plata(&self) -> (i16, i16, i16) {
+        let a = self.w.data.armas_herrero.iter().find(|&&a| {
+            let d = self.w.obj(a).unwrap();
+            d.ling_h > 10 && d.ling_p > 0 && d.ling_o == 0 && (1..=100).contains(&d.sk_herreria)
+        });
+        let d = self.w.obj(*a.unwrap()).unwrap();
+        (*a.unwrap(), d.ling_h, d.ling_p)
     }
 
     /// Un minero trabajando con `cantidad` de `obj` encima.
@@ -536,4 +582,82 @@ fn ni_pesca_ni_tala_ni_raices_en_las_ciudades() {
     assert_eq!(s.sta(ui), 997);
     assert!(s.cmd(c, "TRABAJADORES").iter().any(|m| m.contains("no está habilitado")));
     assert!(s.w.users[ui as usize].stats.user_skills[skill::PESCA as usize - 1] > 0);
+}
+
+const LINGOTE_HIERRO: i16 = 386;
+const LINGOTE_PLATA: i16 = 387;
+
+#[test]
+fn en_la_ciudad_fabrica_tambien_con_lo_de_la_boveda() {
+    let mut s = Srv::nuevo("");
+    let (c, ui) = s.herrero_en(1, "Herrera", ULLATHORPE);
+    let (arma, hierro, plata) = s.arma_de_hierro_y_plata();
+    s.dar(ui, LINGOTE_HIERRO, hierro - 4);
+    // El hierro está repartido en dos casillas de la bóveda; de plata hay justo para una.
+    s.guardar(ui, LINGOTE_HIERRO, 3);
+    s.guardar(ui, LINGOTE_HIERRO, 500);
+    s.guardar(ui, LINGOTE_PLATA, plata);
+    s.w.abrir_oficio_v09(ui, ao_protocol::extra::oficio::SASTRERIA);
+    s.mandar(c, &[]);
+    assert_eq!(s.boveda.take(), Some(vec![(LINGOTE_HIERRO, 503), (LINGOTE_PLATA, plata as i32)]));
+
+    let m = s.mandar(c, &bytes(&ClientPacket::CraftBlacksmith { item: arma }));
+    assert!(m.iter().any(|m| m == "Has construido el arma!."), "{m:?}");
+    assert_eq!(s.cantidad(ui, arma), 1);
+    // Primero lo de encima y lo que faltaba, de la bóveda.
+    assert_eq!((s.cantidad(ui, LINGOTE_HIERRO), s.en_boveda(ui, LINGOTE_HIERRO)), (0, 499));
+    assert_eq!(s.en_boveda(ui, LINGOTE_PLATA), 0);
+    assert_eq!(s.w.users[ui as usize].banco_invent.nro_items, 1);
+    assert_eq!(s.boveda.take(), Some(vec![(LINGOTE_HIERRO, 499)]));
+
+    // Sin plata en ningún lado no construye ni gasta el hierro.
+    let m = s.mandar(c, &bytes(&ClientPacket::CraftBlacksmith { item: arma }));
+    assert!(m.iter().any(|m| m == "No tenes suficientes lingotes de plata."), "{m:?}");
+    assert_eq!((s.cantidad(ui, arma), s.en_boveda(ui, LINGOTE_HIERRO)), (1, 499));
+
+    // Con todo encima, la bóveda no se toca.
+    s.dar(ui, LINGOTE_HIERRO, hierro);
+    s.dar(ui, LINGOTE_PLATA, plata);
+    s.mandar(c, &bytes(&ClientPacket::CraftBlacksmith { item: arma }));
+    assert_eq!((s.cantidad(ui, arma), s.en_boveda(ui, LINGOTE_HIERRO)), (2, 499));
+}
+
+#[test]
+fn la_boveda_no_cuenta_afuera_ni_en_una_ciudad_enemiga() {
+    let mut s = Srv::nuevo("");
+    let (c, ui) = s.herrero_en(1, "Herrero", MINA);
+    let (arma, hierro, plata) = s.arma_de_hierro_y_plata();
+    s.guardar(ui, LINGOTE_HIERRO, hierro);
+    s.guardar(ui, LINGOTE_PLATA, plata);
+    let mut ciudades: Vec<i16> = s.w.data.ciudades_faccion.iter().filter(|x| x.1.segura).map(|x| *x.0).collect();
+    ciudades.sort();
+    let enemiga = ciudades.into_iter().find(|&m| s.w.enemigo_de_ciudad(ui, m).is_some()).expect("no tiene ciudades enemigas");
+    for mapa in [MINA, enemiga] {
+        s.w.users[ui as usize].pos.map = mapa;
+        let m = s.mandar(c, &bytes(&ClientPacket::CraftBlacksmith { item: arma }));
+        assert!(m.iter().any(|m| m == "No tenes suficientes lingotes de hierro."), "mapa {mapa}: {m:?}");
+        assert_eq!((s.cantidad(ui, arma), s.en_boveda(ui, LINGOTE_HIERRO)), (0, hierro as i32));
+        s.w.abrir_oficio_v09(ui, ao_protocol::extra::oficio::SASTRERIA);
+        s.mandar(c, &[]);
+        assert_eq!(s.boveda.take(), Some(vec![]), "mapa {mapa}");
+    }
+    s.w.users[ui as usize].pos.map = MINA;
+}
+
+/// Con la opción apagada o con un cliente que no muestra la bóveda, cuenta sólo lo de encima.
+#[test]
+fn sin_la_opcion_o_con_un_cliente_viejo_la_boveda_no_se_toca() {
+    for (compat, version) in [("fabricar_con_boveda = false", None), ("", Some(26))] {
+        let mut s = Srv::nuevo(compat);
+        let (c, ui) = s.herrero_en(1, "Herrero", ULLATHORPE);
+        if let Some(v) = version {
+            s.w.users[ui as usize].cliente_nuevo_version = v;
+        }
+        let (arma, hierro, plata) = s.arma_de_hierro_y_plata();
+        s.guardar(ui, LINGOTE_HIERRO, hierro);
+        s.guardar(ui, LINGOTE_PLATA, plata);
+        let m = s.mandar(c, &bytes(&ClientPacket::CraftBlacksmith { item: arma }));
+        assert!(m.iter().any(|m| m == "No tenes suficientes lingotes de hierro."), "{m:?}");
+        assert_eq!((s.cantidad(ui, arma), s.en_boveda(ui, LINGOTE_HIERRO)), (0, hierro as i32));
+    }
 }

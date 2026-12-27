@@ -502,6 +502,9 @@ pub struct GameOptions {
     /// un personaje trabajando por jugador; se corre la voz de las cargas grandes (`/TRABAJADORES`); ni
     /// pesca ni tala ni raíces en las ciudades (`trabajo_continuo.rs`).
     pub trabajo_continuo: bool,
+    /// D-542 (P-174, pedido del dueño): en una ciudad propia o neutral, fabricar también usa los
+    /// materiales de la bóveda (`materiales.rs`).
+    pub fabricar_con_boveda: bool,
     /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
     /// siguiente personaje que usa el mismo slot (`NudiEqpSlot` no se guardaba ni se limpiaba).
     pub nudillos_guardados: bool,
@@ -699,6 +702,7 @@ impl Default for GameOptions {
             jefes_ataques_zona: false,
             criaturas_astutas: false,
             trabajo_continuo: false,
+            fabricar_con_boveda: false,
             nudillos_guardados: false,
             avisar_hechizo_sin_mana: false,
             caza_por_clase: false,

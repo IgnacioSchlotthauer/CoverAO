@@ -7202,3 +7202,26 @@ proporción. 36 osos pardos más en los mapas 71, 72, 75, 268 y 278 a 281. Espad
 `macrotrabajo_Timer` usa la casilla elegida del inventario. Desde D-439 la herramienta equipada está en la ranura del arma, así que F8 se apagaba solo (nada
 elegido) o usaba lo que hubiera quedado en la casilla. `equipo::casilla_de_trabajo`: lo elegido si se puede usar (un mineral, por ejemplo); si no, la
 ranura del arma. Dos consejos nuevos sobre el trabajo.
+
+## D-542 — Fabricar en la ciudad usa también los materiales de la bóveda (P-174)
+
+`[compat] fabricar_con_boveda` (encendida; apagada, `TieneObjetos`/`QuitarObjetos` como el VB6), `crates/ao-game/src/materiales.rs`. Herrería, carpintería,
+alquimia y sastrería cuentan el inventario más la bóveda y gastan primero lo de encima.
+
+- **Dónde**: en una ciudad con zona segura (`CiudadesFaccion.dat`) que no sea enemiga del personaje. Afuera no cuenta: un druida haría pociones con lo de la bóveda en
+  medio de un dungeon, y se perdería el riesgo de llevar los materiales encima.
+- **Paquete** `MaterialesBoveda` (208, versión 27 del saludo): lo que suma la bóveda, al abrir la ventana y cada vez que se gasta de ahí; vacío si no cuenta. A
+  un cliente que no lo entiende no se le toca la bóveda.
+- **Cliente** (`taller.rs`): la cantidad va en blanco si alcanza con lo de encima, en amarillo si se completa con la bóveda y en rojo si falta.
+
+Pruebas: `ao-server/tests/trabajo_continuo.rs` (las tres últimas).
+
+## D-543 — Más para cazar de nivel 17 a 22 cerca de Ullathorpe y Nix (P-177)
+
+`server-rs/tools/mas_caza.py --aplicar` (parte de los mapas del commit `405dd61`): 5 Lord Zombie más en cada piso del medio de las Catacumbas (41 y 44), que unen
+Ullathorpe con Nix; 5 Bandidos y 3 Asesinos más en la Cueva de ladrones (257); 6 Jabalíes Salvajes más en los Bosques de Nix (46). Todas a más de 12 pasos
+de las salidas.
+
+## C-246 — Cliente: los botones del inventario de la interfaz nueva tapaban el equipo
+
+En la interfaz nueva (`hud.rs`), *Usar*, *Equipar* y *Tirar* se dibujaban encima de la fila de ranuras de equipo (D-439). Ahora van debajo. La clásica estaba bien.

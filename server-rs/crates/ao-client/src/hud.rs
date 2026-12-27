@@ -1656,7 +1656,8 @@ impl App {
         if equipar {
             self.equipar_item();
         }
-        let y = a.y + a.h + 4.0;
+        // Debajo de la fila de ranuras, si está.
+        let y = a.y + a.h + if self.con_equipo { 32.0 } else { 4.0 };
         if self.ui.boton(r(a.x, y, 64.0, 22.0), "Usar") {
             self.usar_item(false);
         }

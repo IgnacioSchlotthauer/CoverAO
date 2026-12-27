@@ -161,7 +161,7 @@ impl World {
     }
 
     /// `QuitarBancoInvItem` (modBanco.bas:172).
-    fn quitar_banco_inv_item(&mut self, ui: i16, slot: u8, cantidad: i16) -> VbResult<()> {
+    pub(crate) fn quitar_banco_inv_item(&mut self, ui: i16, slot: u8, cantidad: i16) -> VbResult<()> {
         let bi = banco_idx(slot as i32)?;
         let bi_inv = &mut self.users[ui as usize].banco_invent;
         let o = &mut bi_inv.object[bi];

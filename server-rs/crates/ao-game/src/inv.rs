@@ -1357,6 +1357,7 @@ impl World {
                                 font::INFO,
                             );
                         }
+                        self.enviar_materiales_boveda(ui);
                         self.write(ui, &ServerPacket::ShowCarpenterForm);
                     }
                     _ => {}

@@ -3,10 +3,9 @@
 //! derecha los materiales del elegido, cada uno con la cantidad que hace falta **en blanco** si
 //! alcanza con lo que hay y **en rojo** si no.
 //!
-//! Lo que hay se cuenta con [`disponibles`] sobre el inventario del personaje. Pendiente (pedido
-//! del dueño "a futuro"): sumar lo de la bóveda. [`alcanza`] ya recibe el conteo de afuera, así
-//! que alcanza con pasarle uno que incluya el banco (el cliente sólo conoce la bóveda mientras
-//! está abierta: `App::banco`; haría falta que el servidor la mande al abrir el taller).
+//! Lo que hay se cuenta con [`disponibles`] sobre el inventario del personaje. En una ciudad se
+//! suma lo de la bóveda (D-542: `App::boveda_materiales`, que manda el servidor al abrir el taller):
+//! la cantidad va **en amarillo** si alcanza sólo con lo de la bóveda.
 
 use std::collections::HashMap;
 
@@ -109,11 +108,43 @@ pub fn disponibles(items: &[Item]) -> HashMap<i16, i64> {
 }
 
 /// Para cada material, si alcanza con lo `disponible` para fabricar `veces` unidades (un
-/// conteo de [`disponibles`]: hoy el inventario; a futuro, inventario más bóveda).
+/// conteo de [`disponibles`]).
 pub fn alcanza(materiales: &[Material], veces: u32, disponible: &HashMap<i16, i64>) -> Vec<bool> {
     materiales
         .iter()
         .map(|m| disponible.get(&m.obj).copied().unwrap_or(0) >= m.cantidad * veces.max(1) as i64)
+        .collect()
+}
+
+/// De dónde sale un material.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Origen {
+    /// Alcanza con lo del inventario.
+    Encima,
+    /// Hay que completar con la bóveda.
+    Boveda,
+    Falta,
+}
+
+/// Para cada material, de dónde sale lo que hace falta para fabricar `veces` unidades.
+pub fn origenes(
+    materiales: &[Material],
+    veces: u32,
+    encima: &HashMap<i16, i64>,
+    boveda: &HashMap<i16, i64>,
+) -> Vec<Origen> {
+    let mut todo = encima.clone();
+    for (&obj, &n) in boveda {
+        *todo.entry(obj).or_insert(0) += n;
+    }
+    alcanza(materiales, veces, encima)
+        .into_iter()
+        .zip(alcanza(materiales, veces, &todo))
+        .map(|x| match x {
+            (true, _) => Origen::Encima,
+            (false, true) => Origen::Boveda,
+            (false, false) => Origen::Falta,
+        })
         .collect()
 }
 
@@ -140,8 +171,7 @@ pub struct Paneles {
 }
 
 impl App {
-    /// Lo que el personaje tiene para fabricar: el inventario. PENDIENTE (C-170): sumar la
-    /// bóveda cuando el cliente la conozca sin tenerla abierta.
+    /// Lo que el personaje lleva encima para fabricar.
     pub fn materiales_disponibles(&self) -> HashMap<i16, i64> {
         disponibles(&self.inv)
     }
@@ -318,7 +348,7 @@ impl App {
         }
         // Materiales.
         let disp = self.materiales_disponibles();
-        let ok = alcanza(&c.materiales, veces, &disp);
+        let origen = origenes(&c.materiales, veces, &disp, &self.boveda_materiales);
         let gy = celda.y + grilla::LADO + 10.0;
         let cuesta = if veces == 1 {
             "Cuesta (por unidad):".to_string()
@@ -338,7 +368,11 @@ impl App {
         for &(i, cel) in &gm.celdas {
             let m = &c.materiales[i];
             let grh = self.grh_objeto(m.obj);
-            let col = if ok[i] { grilla::BLANCO } else { grilla::ROJO };
+            let col = match origen[i] {
+                Origen::Encima => grilla::BLANCO,
+                Origen::Boveda => grilla::AMARILLO,
+                Origen::Falta => grilla::ROJO,
+            };
             self.casillero(
                 cel,
                 grh,
@@ -357,10 +391,14 @@ impl App {
                 .unwrap_or_else(|| m.nombre.clone());
             let hay = disp.get(&m.obj).copied().unwrap_or(0);
             let total = m.cantidad * veces as i64;
-            let falta = if ok[i] {
-                String::new()
-            } else {
-                format!(" (te faltan {})", total - hay)
+            let en_boveda = self.boveda_materiales.get(&m.obj).copied().unwrap_or(0);
+            let falta = match origen[i] {
+                Origen::Encima => String::new(),
+                Origen::Boveda => format!(".\nDe la bóveda salen {} (tenés {en_boveda})", total - hay),
+                Origen::Falta if en_boveda > 0 => {
+                    format!(".\nEn la bóveda tenés {en_boveda}: te faltan {}", total - hay - en_boveda)
+                }
+                Origen::Falta => format!(" (te faltan {})", total - hay),
             };
             let para = if veces == 1 {
                 String::new()
@@ -382,27 +420,31 @@ impl App {
         }
         // Referencia de los colores.
         let ly = gy + 12.0 + FILAS_MAT as f32 * grilla::LADO + 8.0;
-        let (blanco, rojo) = if self.ui.windows {
+        let (blanco, amarillo, rojo) = if self.ui.windows {
             (
                 Color::from_rgba(0, 0, 0, 255),
+                Color::from_rgba(150, 105, 0, 255),
                 Color::from_rgba(200, 0, 0, 255),
             )
         } else {
-            (grilla::BLANCO, grilla::ROJO)
+            (grilla::BLANCO, grilla::AMARILLO, grilla::ROJO)
         };
-        let lx = der.x
-            + 14.0
-            + self
-                .ui
-                .ancho_texto_ex("Blanco:", 10.0, true)
-                .max(self.ui.ancho_texto_ex("Rojo:", 10.0, true));
-        self.ui
-            .texto_ex("Blanco:", der.x + 10.0, ly, 10.0, blanco, true);
-        self.ui
-            .texto("lo tenés en el inventario.", lx, ly, 10.0, texto);
-        self.ui
-            .texto_ex("Rojo:", der.x + 10.0, ly + 13.0, 10.0, rojo, true);
-        self.ui.texto("no te alcanza.", lx, ly + 13.0, 10.0, texto);
+        let mut filas = vec![("Blanco:", blanco, "lo tenés en el inventario.")];
+        if self.boveda_materiales.is_empty() {
+            filas.push(("Rojo:", rojo, "no te alcanza."));
+        } else {
+            filas.push(("Amarillo:", amarillo, "sale de tu bóveda."));
+            filas.push(("Rojo:", rojo, "no te alcanza."));
+        }
+        let ancho = filas
+            .iter()
+            .map(|f| self.ui.ancho_texto_ex(f.0, 10.0, true))
+            .fold(0.0, f32::max);
+        for (i, (nombre, color, que)) in filas.into_iter().enumerate() {
+            let y = ly + 13.0 * i as f32;
+            self.ui.texto_ex(nombre, der.x + 10.0, y, 10.0, color, true);
+            self.ui.texto(que, der.x + 14.0 + ancho, y, 10.0, texto);
+        }
         doble
     }
 }
@@ -660,14 +702,15 @@ mod tests {
             alcanza(&espada.materiales, 2, &disp),
             vec![false, false, false]
         );
-        // A futuro: con lo de la bóveda sumado al conteo.
-        let mut con_boveda = disp.clone();
-        for (k, v) in disponibles(&[item(LINGOTE_PLATA, 1), item(LINGOTE_ORO, 1)]) {
-            *con_boveda.entry(k).or_insert(0) += v;
-        }
+        // Con la bóveda: el hierro sale de encima, la plata se completa y el oro sigue faltando.
+        let boveda = disponibles(&[item(LINGOTE_HIERRO, 50), item(LINGOTE_PLATA, 1)]);
         assert_eq!(
-            alcanza(&espada.materiales, 1, &con_boveda),
-            vec![true, true, true]
+            origenes(&espada.materiales, 1, &disp, &boveda),
+            vec![Origen::Encima, Origen::Boveda, Origen::Falta]
+        );
+        assert_eq!(
+            origenes(&espada.materiales, 1, &disp, &HashMap::new()),
+            vec![Origen::Encima, Origen::Falta, Origen::Falta]
         );
     }
 }

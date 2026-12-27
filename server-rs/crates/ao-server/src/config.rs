@@ -642,6 +642,9 @@ pub struct Compat {
     /// D-540: energía, descanso y límites del trabajo, y `/TRABAJADORES` (`Dat/Trabajo.dat`).
     #[serde(default = "yes")]
     pub trabajo_continuo: bool,
+    /// D-542: fabricar en la ciudad también usa los materiales de la bóveda.
+    #[serde(default = "yes")]
+    pub fabricar_con_boveda: bool,
     /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
     /// siguiente personaje que usa el mismo slot.
     #[serde(default = "yes")]
@@ -859,6 +862,7 @@ impl Default for Compat {
             jefes_ataques_zona: true,
             criaturas_astutas: true,
             trabajo_continuo: true,
+            fabricar_con_boveda: true,
             nudillos_guardados: true,
             avisar_hechizo_sin_mana: true,
             caza_por_clase: true,

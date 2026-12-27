@@ -196,6 +196,9 @@ impl App {
                         .then(|| (get_time() + ms as f64 / 1000.0, paralizado_ms == 0));
                 }
             }
+            ao_protocol::PaqueteExtra::MaterialesBoveda { objetos } => {
+                self.boveda_materiales = objetos.into_iter().map(|(o, n)| (o, n as i64)).collect();
+            }
             ao_protocol::PaqueteExtra::Zona { id, tipo, aviso_ms, dura_ms, baldosas } => {
                 self.mundo.peligros.retain(|p| p.id != id);
                 if !baldosas.is_empty() {
@@ -489,6 +492,7 @@ impl App {
             S::UpdateExp { exp } => self.user.exp = exp,
             S::ChangeMap { map, map_name, .. } => {
                 self.mundo.peligros.clear();
+                self.boveda_materiales.clear();
                 if let Err(e) = self.mundo.cargar_mapa(&mut self.r, map) {
                     crate::registro::error(&e);
                     self.mensaje(e);
