@@ -4,9 +4,9 @@
     python3 tools/profesiones.py caza.csv      # caza.csv: lo escribe `caza_seguida` (ver economia.py)
 
 Horas de un trabajador del oficio con la skill en 100, con las reglas de `oficios.rs`: un intento cada
-0,9 s (el macro de trabajo del cliente), un lingote por intento al fundir y las pieles cazando con un
-personaje de nivel alto. Las pieles también las vende el Vendedor General: se toma lo que salga más corto,
-cazarlas o juntar el oro a nivel 45 para comprarlas sin skill de Comercio. Para comparar, cuánto oro junta cazando en ese tiempo un personaje de nivel 45.
+0,9 s (el macro de trabajo del cliente), los descansos de `Dat/Trabajo.dat` con el personaje solo (D-540), un
+lingote por intento al fundir y las pieles cazando con un personaje de nivel alto (D-541: no se venden). Para
+comparar, cuánto oro junta cazando en ese tiempo un personaje de nivel 45.
 Caminar hasta la mina y vender se suma aparte.
 """
 import statistics
@@ -19,11 +19,12 @@ import guia_datos as D  # noqa: E402
 
 INTENTO = 0.9
 SUERTE = int(-0.00125 * 100 * 100 - 0.3 * 100 + 49)       # `suerte_trabajo(100)`
-MINERAL = min(1, 5 / SUERTE) * 3.5 / INTENTO              # por segundo: el Minero saca de 1 a 6
-LENA = min(1, 6 / SUERTE) * 2.5 / INTENTO                 # el Leñador, de 1 a 4
+TRABAJA = 20 / 25                                         # 20 minutos de energía y 5 de descanso
+MINERAL = min(1, 5 / SUERTE) * 3.5 / INTENTO * TRABAJA    # por segundo: el Minero saca de 1 a 6
+LENA = min(1, 6 / SUERTE) * 2.5 / INTENTO * TRABAJA       # el Leñador, de 1 a 4
 # Segundos entre una presa y la siguiente (encontrarla y matarla), según cuántas hay por mapa: 31 lobos en el
-# mejor, 12 lobos invernales, 8 huargos y 4 osos pardos (son 23 en todo el mundo).
-PRESAS = {501: 6, 616: 25, 538: 15, 580: 8, 605: 10}
+# mejor, 12 lobos invernales, 8 huargos y 9 osos pardos. El Hombre Lobo suelta de a tres.
+PRESAS = {501: 6, 616: 25 / 3, 538: 10, 580: 8, 605: 10}
 S = {}                                                    # segundos por unidad
 for clave, cruda in (('LINGH', 14), ('LINGP', 20), ('LINGO', 35)):
     S[clave] = cruda / MINERAL + INTENTO
@@ -53,9 +54,6 @@ def main():
     pts = E.leer(sys.argv[1])
     oro = {n: statistics.median(E.en_nivel(pts[c], n)[1] for c in E.CLASES) * E.MULT_ORO for n in (30, 37, 45, 50)}
     print('Segundos por piel cazada: ' + ', '.join(f'{k} {v:.0f}' for k, v in CAZADAS.items()))
-    for k, piel in PIELES.items():
-        if any(f['tipo'] == 'tienda' for f in D.fuentes(piel)):
-            S[k] = min(S[k], D.g(piel, 'VALOR') / oro[45] * 3600)
     print('Segundos por unidad: ' + ', '.join(f'{k} {v:.1f}' for k, v in S.items()))
     print('Por hora: ' + ', '.join(f'{k} {3600 / v:.0f}' for k, v in S.items()))
     print('Oro por hora cazando: ' + ', '.join(f'nivel {n} {v:,.0f}' for n, v in oro.items()))

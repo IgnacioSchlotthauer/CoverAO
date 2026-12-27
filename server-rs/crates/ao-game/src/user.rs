@@ -419,6 +419,12 @@ pub struct UserCounters {
     pub paso_ultimo: i32,
     /// `tactual()` del último "no sabés usar tu barco" al caminar hacia el agua (D-290).
     pub aviso_barco: i32,
+    /// D-540 (`trabajo_continuo.rs`): `get_tick_count()` del último intento de trabajo, si se quedó sin energía y
+    /// descansa para seguir, las milésimas de energía pendientes y si ya se avisó que no lleva comida.
+    pub trabajo: Option<u32>,
+    pub trabajo_descansa: bool,
+    pub trabajo_resto: i32,
+    pub trabajo_sin_comida: bool,
 }
 
 /// `tFacciones` (Declares.bas:1134).

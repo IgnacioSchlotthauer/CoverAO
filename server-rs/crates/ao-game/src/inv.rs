@@ -1230,7 +1230,8 @@ impl World {
                     self.write_console_msg(1, ui, MUERTO, font::INFO);
                     return Ok(());
                 }
-                if self.users[ui as usize].stats.min_sta <= 0 {
+                // D-540: el que descansa para seguir trabajando no se corta.
+                if self.users[ui as usize].stats.min_sta <= 0 && !self.users[ui as usize].counters.trabajo_descansa {
                     let msg = if self.users[ui as usize].genero == gender::HOMBRE as i32 {
                         "Estas muy cansado"
                     } else {

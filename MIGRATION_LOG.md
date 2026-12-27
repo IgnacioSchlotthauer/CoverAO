@@ -7168,3 +7168,37 @@ yunque y largo de los nombres).
 Los nombres detrás de una construcción o un árbol se ocultan (C-206). El mostrador contaba como construcción y apagaba el nombre del vendedor:
 ahora sólo tapan los gráficos de 60 píxeles de alto o más (`ALTO_TAPA_NOMBRES` en `mundo.rs`). Los textos que nombraban al "Maestre de Clanes"
 dicen "puesto de Clanes".
+
+## D-540 — Trabajo continuo: energía, descanso, un personaje por jugador y aviso de cargas (P-167 a P-170)
+
+`[compat] trabajo_continuo` (encendida; apagada queda como el VB6), `crates/ao-game/src/trabajo_continuo.rs`, números en `Dat/Trabajo.dat`
+(`ao-data/src/trabajo.rs`, también en el editor de datos). Reglas completas en `docs-migracion/PROFESIONES.md`.
+
+- **Energía.** El VB6 cobra de 1 a 5 por intento (`Esfuerzo*`) y `RecStamina` devuelve hasta un 5% de la barra cada 11 pasos del timer, también
+  trabajando: no se acaba nunca. Ahora `RecStamina` no corre si el último intento fue hace menos de 10 s y no hay combate, y cada intento cuesta la
+  parte de la barra que corresponde (20 minutos en el oficio propio, 8 en otro). En cero, el personaje descansa 5 minutos sin sacar nada y
+  sigue; el macro del cliente no se corta. La lluvia sigue sacando energía a la intemperie, pero el descanso no se frena por ella.
+- **Hambre y sed**: usa la primera comida o bebida que pueda usar del inventario. Se guarda el mineral elegido para fundir, que
+  `UseInvItem` pisaba.
+- **Uno por jugador**: se mira la cuenta y la IP de los que intentaron trabajar en el último minuto (extraer y fundir; fabricar no). El VB6 tiene
+  `AllowMultiLogins`, que no deja ni entrar con dos: no se tocó, porque dos personas de una casa pueden jugar juntas.
+- **Aviso**: consola global cada 15 minutos si hay alguna carga de 5.000; `/TRABAJADORES` por `PaqueteExtraCliente::Comando`.
+- **Consola**: al minar, `LookatTile` escribía el nombre de la veta a cada golpe; ahora sólo al elegirla. Con la barra en cero por el descanso, usar la
+  herramienta no corta con "Estas muy cansado".
+- **Zonas seguras**: `DoPescar` y `DoTalar` miraban sólo `MapInfo.Pk` (en CoverAO todas las ciudades son `Pk`) y `DoPescarRed` nada. Ahora también cuentan
+  las ciudades de `CiudadesFaccion.dat` y las baldosas de zona segura, para la pesca, la tala y las raíces.
+
+Pruebas: `ao-server/tests/trabajo_continuo.rs`.
+
+## D-541 — Las pieles se cazan y las armas contra jefes cuestan más (P-171, P-172)
+
+`server-rs/tools/pieles.py --aplicar` (parte de los archivos del commit `4391e41`). El General (NPC 80) deja de vender las pieles 414, 415 y 1145; las
+prendas piden la doceava parte; sube la probabilidad de que las suelten Lobo, Oso Pardo, Lobo Invernal y Huargo, y baja su `Valor` en la misma
+proporción. 36 osos pardos más en los mapas 71, 72, 75, 268 y 278 a 281. Espada Matadragones (402) 525 / 375 / 120 lingotes y Arco Cazademonios (666)
+7.500 de leña. La misión "Leña para el invierno" dice que el árbol tiene que ser de afuera de la ciudad.
+
+## C-245 — Cliente: el macro de trabajo (F8) usa la herramienta equipada (P-167)
+
+`macrotrabajo_Timer` usa la casilla elegida del inventario. Desde D-439 la herramienta equipada está en la ranura del arma, así que F8 se apagaba solo (nada
+elegido) o usaba lo que hubiera quedado en la casilla. `equipo::casilla_de_trabajo`: lo elegido si se puede usar (un mineral, por ejemplo); si no, la
+ranura del arma. Dos consejos nuevos sobre el trabajo.

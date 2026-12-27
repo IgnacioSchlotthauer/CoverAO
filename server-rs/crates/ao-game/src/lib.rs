@@ -41,6 +41,7 @@ pub mod invisibilidad;
 pub mod invocaciones;
 pub mod invasiones;
 pub mod astutas;
+pub mod trabajo_continuo;
 pub mod invocadores;
 pub mod zonas;
 pub mod jefes;

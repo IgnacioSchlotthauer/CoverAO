@@ -38,59 +38,53 @@ Heading=3
 Movement=1
 Comercia=1
 TipoItems=1000
-NROITEMS=27
+NROITEMS=24
 'Martillo de Herrero
 Obj1=389-100
 'Botella Vacía
 Obj2=534-100
-'Piel de Lobo
-Obj3=414-10000
-'Piel de Oso Pardo
-Obj4=415-10000
-'Piel de Lobo Invernal
-Obj5=1145-10000
 'Runa De teletrasportacion
-Obj6=606-100
+Obj3=606-100
 'Costurero
-Obj7=886-100
+Obj4=886-100
 'Vestimentas de Hombre
-Obj8=31-100
+Obj5=31-100
 'Vestimentas de Bajo
-Obj9=486-100
+Obj6=486-100
 'Vestimentas de Mujer
-Obj10=1274-100
+Obj7=1274-100
 'Vestimentas de Baja
-Obj11=527-100
+Obj8=527-100
 'Escudo de Hierro
-Obj12=128-100
+Obj9=128-100
 'Escudo de Hierro +1
-Obj13=996-100
+Obj10=996-100
 'Escudo de Hierro +2
-Obj14=1000-100
+Obj11=1000-100
 'Escudo Imperial
-Obj15=133-100
+Obj12=133-100
 'Escudo Imperial +1
-Obj16=995-100
+Obj13=995-100
 'Escudo Real
-Obj17=657-100
+Obj14=657-100
 'Escudo De Plata +2
-Obj18=999-100
+Obj15=999-100
 'Pantalones Arabicos
-Obj19=182-100
+Obj16=182-100
 'Pantalones Arabicos Rojos
-Obj20=302-100
+Obj17=302-100
 'Armadura de Cuero Tachonado
-Obj21=1603-100
+Obj18=1603-100
 'Báculo Óseo
-Obj22=1251-100
+Obj19=1251-100
 'Báculo Arcano
-Obj23=400-100
+Obj20=400-100
 'Daga
-Obj24=15-100
+Obj21=15-100
 'Shuriken
-Obj25=720-100
-Obj26=2025-10000
-Obj27=2026-10000
+Obj22=720-100
+Obj23=2025-10000
+Obj24=2026-10000
 LocaleID=68
 
 [NPC147]
@@ -7273,7 +7267,7 @@ PoderEvasion=50
 Snd1=35
 Snd2=9
 NROITEMS=2
-Obj1=414-1-10
+Obj1=414-1-30
 Obj2=27-1-20
 miedo=2
 LocaleID=163
@@ -8357,7 +8351,7 @@ PoderAtaque=90
 PoderEvasion=75
 Domable=300
 NROITEMS=3
-Obj1=415-1-12
+Obj1=415-1-40
 Obj2=27-2-30
 Obj3=738-1-2
 miedo=5
@@ -9656,7 +9650,7 @@ Snd1=35
 Snd2=9
 miedo=4
 NROITEMS=3
-Obj1=1145-1-12
+Obj1=1145-1-30
 Obj2=27-1-25
 Obj3=737-1-1
 LocaleID=242
@@ -10482,7 +10476,7 @@ DEF=10
 miedo=3
 LocaleID=265
 NROITEMS=3
-Obj1=1145-1-15
+Obj1=1145-1-45
 Obj2=27-2-30
 Obj3=976-1-2
 

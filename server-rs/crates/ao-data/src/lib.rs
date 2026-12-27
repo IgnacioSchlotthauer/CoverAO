@@ -10,6 +10,7 @@ pub mod battle;
 pub mod charfile;
 pub mod ciudades;
 pub mod clanes;
+pub mod trabajo;
 pub mod consts;
 pub mod maps;
 pub mod misc;

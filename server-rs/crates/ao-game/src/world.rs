@@ -498,6 +498,10 @@ pub struct GameOptions {
     /// D-537 (P-150 a P-152, pedido del dueño): criaturas comunes que guardan distancia, llaman a
     /// las suyas, escapan, se curan entre ellas o se sueltan de la parálisis (`astutas.rs`).
     pub criaturas_astutas: bool,
+    /// D-540 (P-167 a P-170, pedido del dueño): trabajar gasta la energía de verdad y se descansa solo;
+    /// un personaje trabajando por jugador; se corre la voz de las cargas grandes (`/TRABAJADORES`); ni
+    /// pesca ni tala ni raíces en las ciudades (`trabajo_continuo.rs`).
+    pub trabajo_continuo: bool,
     /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
     /// siguiente personaje que usa el mismo slot (`NudiEqpSlot` no se guardaba ni se limpiaba).
     pub nudillos_guardados: bool,
@@ -694,6 +698,7 @@ impl Default for GameOptions {
             jefes_que_invocan: false,
             jefes_ataques_zona: false,
             criaturas_astutas: false,
+            trabajo_continuo: false,
             nudillos_guardados: false,
             avisar_hechizo_sin_mana: false,
             caza_por_clase: false,

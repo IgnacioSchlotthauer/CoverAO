@@ -353,7 +353,9 @@ fn talar_arboles() {
     let mut s = Srv::nuevo("");
     let (m, x, y) = s.buscar(|w, m, x, y| {
         let oi = w.tile(m, x, y).unwrap().obj_info.obj_index;
-        oi > 0 && w.obj(oi).unwrap().obj_type == ot::OT_ARBOLES && tierra(w, m, x, y + 1)
+        // D-540: en las ciudades no se tala.
+        let ciudad = w.ciudad_faccion(m).is_some_and(|c| c.segura);
+        oi > 0 && !ciudad && w.obj(oi).unwrap().obj_type == ot::OT_ARBOLES && tierra(w, m, x, y + 1)
     });
     s.ir(m, x, y + 1);
     s.skill(skill::TALAR, 100);

@@ -238,13 +238,15 @@ impl Srv {
     /// del árbol).
     fn arbol(&self) -> (i16, i16, i16, i16, i16) {
         for m in 1..=self.w.num_maps() {
-            if !self.w.map_info(m).unwrap().pk {
+            // D-540: en las ciudades no se tala ni se juntan raíces.
+            if !self.w.map_info(m).unwrap().pk || self.w.ciudad_faccion(m).is_some_and(|c| c.segura) {
                 continue;
             }
             for y in 10..90 {
                 for x in 10..90 {
                     let oi = self.w.tile(m, x, y).unwrap().obj_info.obj_index;
                     if oi > 0
+                        && self.w.tile(m, x, y + 1).unwrap().trigger == 0
                         && self.w.obj(oi).unwrap().obj_type == ao_data::consts::obj_type::OT_ARBOLES
                         && self.w.legal_pos(m, x, y + 1, false, true).unwrap_or(false)
                     {
@@ -508,12 +510,12 @@ fn sastreria_con_el_costurero() {
     let tunica = lista.iter().find(|r| r.index == 519).unwrap();
     let mats: Vec<(i16, i16)> = tunica.materiales.iter().map(|m| (m.obj, m.cantidad)).collect();
     // Las pieles por su nombre (V0.9 lee las dos de oso cruzadas).
-    // Sacro IV (D-371): 1500 de lobo, 800 de oso pardo y 600 de oso polar.
-    assert_eq!(mats, vec![(414, 1500), (415, 800), (1145, 600)]);
+    // Sacro IV (D-371) con la doceava parte de las pieles (D-541): 125 de lobo, 65 de oso y 50 de lobo invernal.
+    assert_eq!(mats, vec![(414, 125), (415, 65), (1145, 50)]);
     s.listo();
     s.enviar(&ClientPacket::CraftCarpenter { item: 519 });
     assert_eq!(s.cantidad(519), 1);
-    assert_eq!((s.cantidad(414), s.cantidad(415), s.cantidad(1145)), (500, 200, 0));
+    assert_eq!((s.cantidad(414), s.cantidad(415), s.cantidad(1145)), (1875, 935, 550));
     assert_eq!(s.w.users[ui as usize].stats.min_sta, 1000 - 50);
     // El carpintero sigue igual: la Flecha (480) por la misma vía necesita el serrucho.
     s.listo();

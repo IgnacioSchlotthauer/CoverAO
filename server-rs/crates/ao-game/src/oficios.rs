@@ -159,7 +159,7 @@ impl World {
         }
     }
 
-    fn write_update_sta(&mut self, ui: i16) {
+    pub(crate) fn write_update_sta(&mut self, ui: i16) {
         let v = self.users[ui as usize].stats.min_sta;
         self.write(ui, &ServerPacket::UpdateSta { min_sta: v });
     }
@@ -288,6 +288,9 @@ impl World {
                 font::INFO,
             );
             return Ok(());
+        }
+        if !self.trabaja_uno_solo(ui) {
+            return Ok(()); // D-540
         }
         {
             let o = &mut self.users[ui as usize].invent.object[s];
@@ -526,7 +529,7 @@ impl World {
     }
 
     fn do_pescar_inner(&mut self, ui: i16) -> VbResult<()> {
-        if !self.map_pk(ui)? {
+        if self.zona_segura_trabajo(ui)? {
             self.write_console_msg(
                 1,
                 ui,
@@ -536,14 +539,9 @@ impl World {
             return Ok(());
         }
         let pescador = self.es_clase(ui, class::PESCADOR);
-        self.quitar_sta(
-            ui,
-            if pescador {
-                ESFUERZO_PESCAR_PESCADOR
-            } else {
-                ESFUERZO_PESCAR_GENERAL
-            },
-        )?;
+        if !self.intento_de_trabajo(ui, pescador, if pescador { ESFUERZO_PESCAR_PESCADOR } else { ESFUERZO_PESCAR_GENERAL })? {
+            return Ok(());
+        }
         let suerte = suerte_trabajo(self.skill_de(ui, skill::PESCA));
         let res = self.rng.random_number(1, suerte as i32);
         if res <= 6 {
@@ -577,15 +575,15 @@ impl World {
     }
 
     fn do_pescar_red_inner(&mut self, ui: i16) -> VbResult<()> {
+        // D-540: el VB6 sólo lo mira con la caña.
+        if self.opts.trabajo_continuo && self.zona_segura_trabajo(ui)? {
+            self.write_console_msg(1, ui, "No esta permitido Pescar en zonas seguras.", font::INFO);
+            return Ok(());
+        }
         let pescador = self.es_clase(ui, class::PESCADOR);
-        self.quitar_sta(
-            ui,
-            if pescador {
-                ESFUERZO_PESCAR_PESCADOR
-            } else {
-                ESFUERZO_PESCAR_GENERAL
-            },
-        )?;
+        if !self.intento_de_trabajo(ui, pescador, if pescador { ESFUERZO_PESCAR_PESCADOR } else { ESFUERZO_PESCAR_GENERAL })? {
+            return Ok(());
+        }
         let suerte = suerte_trabajo(self.skill_de(ui, skill::PESCA));
         if suerte > 0 {
             let res = self.rng.random_number(1, suerte as i32);
@@ -616,7 +614,7 @@ impl World {
     }
 
     fn do_talar_inner(&mut self, ui: i16) -> VbResult<()> {
-        if !self.map_pk(ui)? {
+        if self.zona_segura_trabajo(ui)? {
             self.write_console_msg(
                 1,
                 ui,
@@ -626,14 +624,9 @@ impl World {
             return Ok(());
         }
         let lenador = self.es_clase(ui, class::LENADOR);
-        self.quitar_sta(
-            ui,
-            if lenador {
-                ESFUERZO_TALAR_LENADOR
-            } else {
-                ESFUERZO_TALAR_GENERAL
-            },
-        )?;
+        if !self.intento_de_trabajo(ui, lenador, if lenador { ESFUERZO_TALAR_LENADOR } else { ESFUERZO_TALAR_GENERAL })? {
+            return Ok(());
+        }
         let suerte = suerte_trabajo(self.skill_de(ui, skill::TALAR));
         let res = self.rng.random_number(1, suerte as i32);
         if res <= 6 {
@@ -668,14 +661,9 @@ impl World {
 
     fn do_mineria_inner(&mut self, ui: i16) -> VbResult<()> {
         let minero = self.es_clase(ui, class::MINERO);
-        self.quitar_sta(
-            ui,
-            if minero {
-                ESFUERZO_EXCAVAR_MINERO
-            } else {
-                ESFUERZO_EXCAVAR_GENERAL
-            },
-        )?;
+        if !self.intento_de_trabajo(ui, minero, if minero { ESFUERZO_EXCAVAR_MINERO } else { ESFUERZO_EXCAVAR_GENERAL })? {
+            return Ok(());
+        }
         let suerte = suerte_trabajo(self.skill_de(ui, skill::MINERIA));
         let res = self.rng.random_number(1, suerte as i32);
         if res <= 5 {
@@ -1254,8 +1242,13 @@ impl World {
                     self.aviso_herramienta(ui, "Para minar tenés que tener equipado el piquete de minero.");
                     return Ok(());
                 }
-                self.look_at_tile(ui, pos.map, x, y)?;
                 let oi = self.tile(pos.map, x, y)?.obj_info.obj_index;
+                // D-540: el nombre de la veta sale una vez, no a cada golpe.
+                let f = &self.users[ui as usize].flags;
+                let la_misma = oi > 0 && (f.target_obj, f.target_obj_map, f.target_obj_x, f.target_obj_y) == (oi, pos.map, x, y);
+                if !(self.opts.trabajo_continuo && la_misma) {
+                    self.look_at_tile(ui, pos.map, x, y)?;
+                }
                 if oi > 0 {
                     if dist > 2 {
                         self.write_console_msg(1, ui, "Estás demasiado lejos.", font::INFO);

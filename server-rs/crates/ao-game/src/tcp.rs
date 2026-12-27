@@ -1836,6 +1836,10 @@ impl World {
         c.sta_counter = 0;
         c.veneno = 0;
         c.trabajando = 0;
+        c.trabajo = None;
+        c.trabajo_descansa = false;
+        c.trabajo_resto = 0;
+        c.trabajo_sin_comida = false;
         c.ocultando = 0;
         c.b_puede_meditar = false;
         c.lava = 0;

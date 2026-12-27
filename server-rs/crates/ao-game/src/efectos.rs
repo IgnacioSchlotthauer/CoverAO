@@ -192,6 +192,9 @@ impl World {
     /// `RecStamina` (General.bas:1084). El chequeo de triggers usa `And` y nunca
     /// es verdadero (R-064).
     pub fn rec_stamina(&mut self, ui: i16, enviar: &mut bool, intervalo: i16) -> VbResult<()> {
+        if self.energia_en_el_trabajo(ui) {
+            return Ok(()); // D-540
+        }
         let u = &self.users[ui as usize];
         if u.stats.min_sta < u.stats.max_sta && u.flags.entrenando != 1 {
             if u.counters.sta_counter < intervalo {

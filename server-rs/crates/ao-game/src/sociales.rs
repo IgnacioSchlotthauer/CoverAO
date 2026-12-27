@@ -103,6 +103,8 @@ pub struct EstadoMundo {
     pub buscados: HashMap<String, (String, i32)>,
     /// `Buscados.dat` ya se leyó del disco.
     pub buscados_cargados: bool,
+    /// D-540: segundos desde el último aviso de cargas grandes (`trabajo_continuo.rs`).
+    pub trabajo_aviso: i32,
 }
 
 /// Estado de un usuario (se limpia al entrar).
@@ -204,6 +206,8 @@ impl World {
             // D-267: buscados del Cazarecompensas (`buscados.rs`).
             "BUSCADOS" => self.listar_buscados(ui),
             "OFRECER" => self.ofrecer_recompensa(ui, args)?,
+            // D-540 (`trabajo_continuo.rs`).
+            "TRABAJADORES" => self.listar_trabajadores(ui),
             // D-350: familiar (`familiares.rs`).
             "FAMILIAR" => self.familiar_comando(ui, args),
             // D-460: sacar un hechizo del libro (`inv.rs`).

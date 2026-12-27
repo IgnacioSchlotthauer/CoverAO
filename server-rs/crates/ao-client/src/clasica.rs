@@ -1627,10 +1627,16 @@ impl App {
             return;
         }
         self.macro_trabajo = Some(get_time() + INT_MACRO_TRABAJO);
-        if self.inv_sel.is_none() || self.user.muerto() {
+        let casilla = crate::equipo::casilla_de_trabajo(
+            &self.inv,
+            if self.con_equipo { self.equipo.as_slice() } else { &[] },
+            self.inv_sel,
+            self.ranura_sel,
+        );
+        let Some(casilla) = casilla.filter(|_| !self.user.muerto()) else {
             self.desactivar_macro_trabajo();
             return;
-        }
+        };
         if SKILLS_MACRO.contains(&self.usando_skill)
             && !(self.usando_skill == 22 && self.v.herrero.is_some())
         {
@@ -1640,9 +1646,7 @@ impl App {
             self.usando_skill = 0;
         }
         if self.v.carpintero.is_none() && self.v.oficio.is_none() {
-            if let Some(s) = self.inv_sel {
-                self.enviar(C::UseItem { slot: s as u8 + 1 });
-            }
+            self.enviar(C::UseItem { slot: casilla });
         }
     }
 

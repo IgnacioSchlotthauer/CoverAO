@@ -845,14 +845,14 @@ mod tests {
             editados: Some(editados),
         })
         .unwrap();
-        // datos-editados [NPC501] Lobo: Obj1=414-1-10, Obj2=27-1-20.
+        // datos-editados [NPC501] Lobo: Obj1=414-1-30, Obj2=27-1-20.
         let lobo = &d.npcs[&501];
         let v: Vec<(i32, i32, f64)> = lobo
             .drops
             .iter()
             .map(|x| (x.obj, x.cantidad, x.probabilidad))
             .collect();
-        assert_eq!(v, vec![(414, 1, 0.10), (27, 1, 0.20)]);
+        assert_eq!(v, vec![(414, 1, 0.30), (27, 1, 0.20)]);
     }
 
     /// D-413: lo que el cliente muestra de quién puede usar un objeto (datos editados).

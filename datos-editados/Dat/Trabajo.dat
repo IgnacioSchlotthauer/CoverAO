@@ -1,0 +1,25 @@
+'D-540: el trabajo de mineros, leñadores, pescadores y el que junta raíces. No existe en el VB6.
+'Se apaga entero con trabajo_continuo = false en server.toml.
+
+'La energía no vuelve mientras se trabaja. Cuando se acaba, el personaje descansa y sigue solo.
+[ENERGIA]
+'Minutos que dura la barra llena en el oficio propio (Minero, Leñador, Pescador o Druida con las raíces).
+MinutosOficio=20
+'Lo mismo para las otras clases.
+MinutosOtros=8
+'Minutos que tarda en volver la barra si el personaje queda solo.
+MinutosDescanso=5
+
+'Cada tantos Minutos se avisa a todos dónde trabajan los que llevan mucha materia prima encima. Un lingote
+'cuenta por los minerales que lleva. La bóveda no cuenta. /TRABAJADORES muestra lo mismo.
+[AVISO]
+Minutos=15
+'Desde esta carga se dice el lugar.
+Carga=5000
+'Y desde ésta también quién es.
+CargaConNombre=10000
+
+[LIMITE]
+'Personajes que pueden trabajar a la vez desde una misma conexión a internet (0: sin límite). De una misma
+'cuenta trabaja siempre uno solo.
+PersonajesPorConexion=1

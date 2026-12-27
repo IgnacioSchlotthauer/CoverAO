@@ -944,11 +944,11 @@ fn vida_sin_la_opcion_como_el_vb6() {
 // ------------------------------------------------------------------ drops (D-080, D-085)
 
 /// D-080: `ObjN=idx-cant-prob` en `datos-editados/Dat/NPCs.dat`. El lobo (NPC501) tiene
-/// `Obj1=414-1-10` (Piel de Lobo, 10 %) y `Obj2=27-1-20` (Chuleta, 20 %); sin la opción, 9 %
+/// `Obj1=414-1-30` (Piel de Lobo, 30 % desde D-541) y `Obj2=27-1-20` (Chuleta, 20 %); sin la opción, 9 %
 /// para los dos como el VB6 (`ProbTirar = 9`, MODULO_NPCs.bas:803).
 #[test]
 fn drops_con_probabilidad_por_objeto() {
-    for (compat, p1, p2) in [("", 10, 20), ("drop_probabilidad_por_objeto = false", 9, 9)] {
+    for (compat, p1, p2) in [("", 30, 20), ("drop_probabilidad_por_objeto = false", 9, 9)] {
         let mut s = Srv::nuevo(compat);
         let ni = s.w.open_npc(501, true).unwrap();
         let n = &s.w.npcs[ni as usize];

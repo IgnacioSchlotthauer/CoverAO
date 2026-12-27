@@ -303,7 +303,7 @@ impl World {
             self.write_console_msg(1, ui, "Estás demasiado lejos.", font::INFO);
             return Ok(());
         }
-        if !self.map_info(pos.map)?.pk {
+        if self.zona_segura_trabajo(ui)? {
             self.write_console_msg(1, ui, "No puedes juntar raíces en zona segura.", font::INFO);
             return Ok(());
         }
@@ -315,7 +315,9 @@ impl World {
     pub fn do_botanica(&mut self, ui: i16) -> VbResult<()> {
         self.invisibilidad_al_trabajar(ui);
         let druida = self.users[ui as usize].clase == class::DRUIDA as i32;
-        self.quitar_sta(ui, if druida { ESFUERZO_BOTANICA_DRUIDA } else { ESFUERZO_BOTANICA_GENERAL })?;
+        if !self.intento_de_trabajo(ui, druida, if druida { ESFUERZO_BOTANICA_DRUIDA } else { ESFUERZO_BOTANICA_GENERAL })? {
+            return Ok(());
+        }
         let sk = self.users[ui as usize].stats.user_skills[skill::BOTANICA as usize - 1];
         let suerte = suerte_trabajo(sk);
         let res = self.rng.random_number(1, suerte as i32);

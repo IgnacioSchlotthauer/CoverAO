@@ -71,6 +71,27 @@ pub fn slot_de_indice(i: usize) -> u8 {
     i as u8 + 1
 }
 
+/// Casilla del servidor que usa el macro de trabajo (C-245). En el VB6 es la elegida del inventario; con
+/// las ranuras de equipo la herramienta equipada está en la del arma, así que vale esa cuando no hay
+/// nada elegido, la elegida quedó vacía al equipar o tiene otra arma (sin equipar no sirve).
+pub fn casilla_de_trabajo(inv: &[Item], equipo: &[Item], inv_sel: Option<usize>, ranura_sel: Option<usize>) -> Option<u8> {
+    const OT_ARMA: u8 = 2;
+    let elegida = inv_sel.and_then(|s| inv.get(s).map(|i| (s, i)));
+    match elegida {
+        Some((s, i)) if !i.vacio() && (i.tipo != OT_ARMA || equipo.is_empty()) => return Some(slot_de_indice(s)),
+        // Sin ranuras, como en el VB6.
+        Some((s, _)) if equipo.is_empty() => return Some(slot_de_indice(s)),
+        _ => {}
+    }
+    let llena = |k: &usize| equipo.get(*k).is_some_and(|i| !i.vacio());
+    if elegida.is_none() {
+        if let Some(k) = ranura_sel.filter(llena) {
+            return Some(PRIMERA_RANURA + k as u8);
+        }
+    }
+    Some(0).filter(llena).map(|k| PRIMERA_RANURA + k as u8)
+}
+
 impl App {
     /// La casilla `slot` (1.. como el servidor): inventario o ranura de equipo.
     pub fn casilla_mut(&mut self, slot: u8) -> Option<&mut Item> {
@@ -294,6 +315,31 @@ mod tests {
         assert!(v.iter().all(|c| c.w == c.h && c.w >= 24.0));
         assert!(v[0].x >= a.x && v[6].x + v[6].w <= a.x + a.w);
         assert!(v.windows(2).all(|p| p[1].x > p[0].x + p[0].w));
+    }
+
+    #[test]
+    fn el_macro_de_trabajo_encuentra_la_herramienta() {
+        let item = |obj, tipo| Item { obj, tipo, cantidad: 1, ..Item::default() };
+        let (piquete, espada, mineral) = (item(187, 2), item(2, 2), item(192, 23));
+        let mut inv = vec![Item::default(); 36];
+        let mut equipo = vec![Item::default(); NUM_RANURAS];
+        (inv[3], inv[4]) = (espada, mineral);
+        equipo[0] = piquete.clone();
+        let c = |inv: &[Item], eq: &[Item], s, r| casilla_de_trabajo(inv, eq, s, r);
+        // La herramienta equipada: con nada elegido, la casilla vacía de donde salió, el arma vieja o la ranura.
+        for (s, r) in [(None, None), (Some(0), None), (Some(3), None), (None, Some(0)), (None, Some(4))] {
+            assert_eq!(c(&inv, &equipo, s, r), Some(PRIMERA_RANURA), "{s:?} {r:?}");
+        }
+        // Un mineral elegido se funde.
+        assert_eq!(c(&inv, &equipo, Some(4), None), Some(5));
+        // Sin nada que usar se apaga.
+        equipo[0] = Item::default();
+        assert_eq!(c(&inv, &equipo, None, None), None);
+        assert_eq!(c(&inv, &equipo, Some(0), None), None);
+        // Sin ranuras (servidor viejo), la elegida.
+        inv[6] = piquete;
+        assert_eq!(c(&inv, &[], Some(6), None), Some(7));
+        assert_eq!(c(&inv, &[], None, None), None);
     }
 
     #[test]

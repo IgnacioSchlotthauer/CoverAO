@@ -102,6 +102,16 @@ pub const DEFS: &[Def] = &[
         plantilla: "' Los clanes (D-528 y D-530).\n[FUNDAR]\nNivel=25\nLiderazgo=90\nOro=0\n[BOVEDA]\nInicial=20\nMejora1=40-10000000\n[CUPO]\nInicial=20\nMejora1=30-10000000\n[MIEMBROS]\nEspera=3\nAusencia=30\n[SEDE]\nMapa=859\nEntrada=51-50\n",
     },
     Def {
+        id: "trabajo",
+        rel: "Dat/Trabajo.dat",
+        titulo: "Trabajo: energía, avisos y límites (Trabajo.dat)",
+        prefijo: None,
+        cantidad: None,
+        tipo: None,
+        recarga: "",
+        plantilla: "' El trabajo (D-540).\n[ENERGIA]\nMinutosOficio=20\nMinutosOtros=8\nMinutosDescanso=5\n[AVISO]\nMinutos=15\nCarga=5000\nCargaConNombre=10000\n[LIMITE]\nPersonajesPorConexion=1\n",
+    },
+    Def {
         id: "server",
         rel: "Server.ini",
         titulo: "Configuración del servidor (Server.ini)",

@@ -69,11 +69,11 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 68,Sendero del Norte,campo,CIUDAD,BOSQUE,No,1,0,,,"S9,7",12,13,13,2,65 Terrenos de Banderbill,1,1,1,67 437 56 257 69,"6x Duende (540, nv 13); 5x Lobo (501, nv 6); 1x Rata Gigante (536, nv 3)"
 69,Bosque Desconocido,campo,CIUDAD,BOSQUE,No,1,0,,,"S9,8",14,15,23,3,65 Terrenos de Banderbill,1,1,0,68 55 448 70,"5x Gallo Salvaje (506, nv 2); 5x Orco (523, nv 15); 4x Araña Gigante (510, nv 23)"
 70,Bosque Desconocido,campo,CAMPO,BOSQUE,No,1,0,,,"S9,9",60,8,23,4,65 Terrenos de Banderbill,1,1,0,69 76 54 71,"45x Goblin (505, nv 8); 12x Serpiente (504, nv 3); 3x Araña Gigante (510, nv 23)"
-71,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S9,10",22,19,24,5,1 Ullathorpe,1,1,0,70 490 53 72,"7x Tortuga Gigante (539, nv 19); 3x Lobo (501, nv 6); 3x Rata Gigante (536, nv 3); 3x Goblin (505, nv 8); 3x Oso Pardo (538, nv 24); 3x Araña Gigante (510, nv 23)"
-72,Bosque Desconocido,campo,CAMPO,BOSQUE,No,1,0,,,"S9,11",23,19,20,4,1 Ullathorpe,1,1,1,71 514 7 73 853,"9x Jabalí Salvaje (557, nv 20); 6x Tortuga Gigante (539, nv 19); 6x Duende (540, nv 13); 2x Rata Gigante (536, nv 3)"
+71,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S9,10",26,19,24,5,1 Ullathorpe,1,1,1,70 490 53 72,"7x Oso Pardo (538, nv 24); 7x Tortuga Gigante (539, nv 19); 3x Lobo (501, nv 6); 3x Rata Gigante (536, nv 3); 3x Goblin (505, nv 8); 3x Araña Gigante (510, nv 23)"
+72,Bosque Desconocido,campo,CAMPO,BOSQUE,No,1,0,,,"S9,11",28,20,24,4,1 Ullathorpe,1,1,1,71 514 7 73 853,"9x Jabalí Salvaje (557, nv 20); 6x Tortuga Gigante (539, nv 19); 6x Duende (540, nv 13); 5x Oso Pardo (538, nv 24); 2x Rata Gigante (536, nv 3)"
 73,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S9,12",19,15,19,3,1 Ullathorpe,1,1,0,72 529 6 74,"7x Tortuga Gigante (539, nv 19); 4x Orco (523, nv 15); 4x Murciélago (500, nv 2); 3x Lobo (501, nv 6); 1x Cuervo (533, nv 5)"
 74,Bosque Desconocido,campo,CAMPO,BOSQUE,No,1,0,,,"S9,13",24,13,13,2,1 Ullathorpe,1,1,1,73 75 5 8,"12x Duende (540, nv 13); 11x Lobo (501, nv 6); 1x Rata Gigante (536, nv 3)"
-75,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S8,13",19,19,24,3,1 Ullathorpe,1,1,1,529 74 556 9,"14x Tortuga Gigante (539, nv 19); 4x Oso Pardo (538, nv 24); 1x Cuervo (533, nv 5)"
+75,Sendero del Norte,campo,CAMPO,BOSQUE,No,1,0,,,"S8,13",24,19,24,3,1 Ullathorpe,1,1,1,529 74 556 9,"14x Tortuga Gigante (539, nv 19); 9x Oso Pardo (538, nv 24); 1x Cuervo (533, nv 5)"
 76,Tundra Marabel,campo,CAMPO,BOSQUE,No,1,0,,,"S8,9",4,26,26,5,65 Terrenos de Banderbill,1,1,0,448 478 70 116 490,"2x Basilisco (573, nv 25); 2x Fango (571, nv 26)"
 77,Océano abierto,mar,CAMPO,NIEVE,No,1,0,,,"S0,0",0,0,0,8,194 Illiandor,0,1,0,709 303 743 323,
 78,Costas de Nix,mar,CAMPO,BOSQUE,No,1,0,,,"S8,18",0,0,0,1,34 Nix,1,1,0,80 626 34 79,
@@ -266,7 +266,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 265,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S28,10",23,4,18,5,185 Suramei,1,1,0,266 189 500 264,"10x Gallo Salvaje (506, nv 2); 10x Escorpión (529, nv 4); 3x Señor de las sombras (534, nv 18)"
 266,Bosques de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,9",13,4,24,4,218 Tiama,1,1,0,267 190 464 265,"5x Hormiga (535, nv 1); 5x Escorpión (529, nv 4); 3x Oso Pardo (538, nv 24)"
 267,Bosques de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,8",18,3,3,4,194 Illiandor,1,1,0,268 191 463 266,"5x Serpiente (504, nv 3); 5x Rata Gigante (536, nv 3); 4x Hormiga (535, nv 1); 4x Murciélago (500, nv 2)"
-268,Bosques de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,7",13,17,22,3,194 Illiandor,1,1,1,269 192 423 267 249,"7x Bandido (530, nv 17); 6x Asesino (531, nv 22)"
+268,Bosques de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,7",18,22,24,3,194 Illiandor,1,1,1,269 192 423 267 249,"7x Bandido (530, nv 17); 6x Asesino (531, nv 22); 5x Oso Pardo (538, nv 24)"
 269,Bosques de Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,6",13,6,24,2,194 Illiandor,1,1,0,270 193 422 268,"10x Lobo (501, nv 6); 3x Oso Pardo (538, nv 24)"
 270,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,5",0,0,0,1,194 Illiandor,1,1,0,271 194 744 269,
 271,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,4",30,2,2,2,194 Illiandor,1,1,0,203 195 393 270,"15x Hormiga (535, nv 1); 15x Gallo Salvaje (506, nv 2)"
@@ -276,10 +276,10 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 275,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S26,4",25,3,5,1,179 Illiandor,1,1,0,202 392 195 179,"15x Águila (532, nv 3); 10x Cuervo (533, nv 5)"
 276,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,6",25,5,5,1,179 Illiandor,1,1,0,179 421 193 277,"15x Cuervo (533, nv 5); 10x Águila (532, nv 3)"
 277,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,7",23,6,20,2,179 Illiandor,1,1,0,276 424 192 278,"9x Águila (532, nv 3); 6x Tortuga Gigante (539, nv 19); 5x Lobo (501, nv 6); 3x Ent (592, nv 20)"
-278,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,8",14,20,24,3,179 Illiandor,1,1,0,277 462 191 279,"6x Ent (592, nv 20); 5x Tortuga Gigante (539, nv 19); 3x Oso Pardo (538, nv 24)"
-279,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,9",31,19,20,4,179 Illiandor,1,1,0,278 465 190 280,"8x Ent (592, nv 20); 8x Tortuga Gigante (539, nv 19); 8x Serpiente (504, nv 3); 7x Escorpión (529, nv 4)"
-280,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,10",26,20,20,3,185 Suramei,1,1,1,279 499 189 281 856,"10x Jabalí Salvaje (557, nv 20); 5x Cuervo (533, nv 5); 5x Águila (532, nv 3); 4x Ent (592, nv 20); 2x Tortuga Gigante (539, nv 19)"
-281,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S26,11",7,23,23,2,185 Suramei,1,1,1,280 282 188 850 186,"4x Araña Gigante (510, nv 23); 3x Ent (592, nv 20)"
+278,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,8",18,20,24,3,179 Illiandor,1,1,1,277 462 191 279,"7x Oso Pardo (538, nv 24); 6x Ent (592, nv 20); 5x Tortuga Gigante (539, nv 19)"
+279,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,9",36,19,24,4,179 Illiandor,1,1,1,278 465 190 280,"8x Ent (592, nv 20); 8x Tortuga Gigante (539, nv 19); 8x Serpiente (504, nv 3); 7x Escorpión (529, nv 4); 5x Oso Pardo (538, nv 24)"
+280,Sendero del este,campo,CAMPO,BOSQUE,No,1,0,,,"S26,10",30,20,24,3,185 Suramei,1,1,1,279 499 189 281 856,"10x Jabalí Salvaje (557, nv 20); 5x Cuervo (533, nv 5); 5x Águila (532, nv 3); 4x Ent (592, nv 20); 4x Oso Pardo (538, nv 24); 2x Tortuga Gigante (539, nv 19)"
+281,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S26,11",11,23,24,2,185 Suramei,1,1,1,280 282 188 850 186,"4x Araña Gigante (510, nv 23); 4x Oso Pardo (538, nv 24); 3x Ent (592, nv 20)"
 282,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S25,11",11,5,20,3,183 Suramei,1,1,0,499 169 281 283,"5x Cuervo (533, nv 5); 5x Águila (532, nv 3); 1x Ent (592, nv 20)"
 283,Bosque de Suramei,campo,CAMPO,BOSQUE,No,1,0,,,"S25,12",7,20,20,2,183 Suramei,1,1,0,282 168 186 544,"5x Ent (592, nv 20); 2x Lobo (501, nv 6)"
 284,Océano abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S10,0",0,0,0,2,61 Banderbill,0,1,0,719 252 284 137,

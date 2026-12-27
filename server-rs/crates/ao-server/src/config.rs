@@ -639,6 +639,9 @@ pub struct Compat {
     /// D-537: criaturas que guardan distancia, llaman a las suyas, escapan, curan o se sueltan.
     #[serde(default = "yes")]
     pub criaturas_astutas: bool,
+    /// D-540: energía, descanso y límites del trabajo, y `/TRABAJADORES` (`Dat/Trabajo.dat`).
+    #[serde(default = "yes")]
+    pub trabajo_continuo: bool,
     /// D-501: los nudillos equipados siguen puestos al volver a entrar y no los hereda el
     /// siguiente personaje que usa el mismo slot.
     #[serde(default = "yes")]
@@ -855,6 +858,7 @@ impl Default for Compat {
             jefes_que_invocan: true,
             jefes_ataques_zona: true,
             criaturas_astutas: true,
+            trabajo_continuo: true,
             nudillos_guardados: true,
             avisar_hechizo_sin_mana: true,
             caza_por_clase: true,

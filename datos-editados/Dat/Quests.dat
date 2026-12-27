@@ -57,7 +57,7 @@ Fin=Los granjeros te lo van a agradecer. Acá tenés tu paga.
 
 [QUEST3]
 Nombre=Leña para el invierno
-Desc=Se viene el frío y la posada no tiene leña. Traeme 30 leños: con un hacha cualquier árbol sirve.
+Desc=Se viene el frío y la posada no tiene leña. Traeme 30 leños: con un hacha sirve cualquier árbol de afuera de la ciudad.
 NPC=151
 Mapa=1
 Traer1=58-30
