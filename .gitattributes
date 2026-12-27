@@ -7,3 +7,6 @@ datos-editados/**/[Oo][Bb][Jj].[Dd][Aa][Tt] -text
 # cliente-editado/: íconos nuevos subidos con el editor de datos (los agrega el parche del cliente).
 cliente-editado/**/*.bmp binary
 cliente-editado/**/*.txt text eol=lf
+# Ícono del cliente: crudo; el compilador de Windows no tiene que tocarle los saltos de línea.
+*.rgba binary
+*.ico binary

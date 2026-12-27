@@ -7590,3 +7590,15 @@ Pedido P-208: una guía "que te obligue a verlo o puedas omitirlo", de a pasos c
 Con la cláusula de D-560 todo cambio del juego toca `web/novedades.md`, y eso arrancaba a la vez el despliegue y la web. La segunda usaba
 el cliente del despliegue anterior y fallaba si las novedades enlazaban algo nuevo (pasó con el objeto 2038). Ahora `web.yml` se fija si
 ese mismo commit despliega el servidor y, si es así, deja que la arme esa corrida al final.
+
+## C-259 — LegionAO es el nombre definitivo
+
+Pedido P-209 (27/12).
+
+- El programa pasa de `CoverAO.exe` a `LegionAO.exe` en la descarga nueva, con ícono propio y sus datos en Windows (`build.rs`,
+  `assets/clasica/logo/icono.py`). A quien ya lo tenía el parche le reemplaza su `CoverAO.exe`: el actualizador escribe sobre el programa en
+  uso, se llame como se llame, y nunca borra archivos (prueba `el_programa_cambia_de_nombre`).
+- "Sitio web" abría `cover-ao.com.ar`, que es la página de otro servidor. Se saca también de las configuraciones ya guardadas. La
+  dirección propia va en `app::SITIO`; mientras esté vacía, el enlace no aparece en la entrada y "Página web" queda apagado en Opciones.
+- No cambian los nombres internos: repositorio, servicio `coverao` del VPS, `coverao.toml`, `coverao.log` y los paquetes. Cambiarlos no se
+  ve jugando y podría cortar los despliegues o hacer perder la configuración de cada jugador.

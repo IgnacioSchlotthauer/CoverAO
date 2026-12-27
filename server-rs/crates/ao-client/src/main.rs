@@ -101,11 +101,15 @@ fn conf() -> Conf {
         // Nítido en pantallas con escala (125 %, 150 %...): se dibuja a la resolución real.
         high_dpi: true,
         sample_count: 1,
+        icon: Some(miniquad::conf::Icon {
+            small: *include_bytes!("../assets/icono-16.rgba"),
+            medium: *include_bytes!("../assets/icono-32.rgba"),
+            big: *include_bytes!("../assets/icono-64.rgba"),
+        }),
         platform: miniquad::conf::Platform {
             swap_interval: Some(if cfg.video.vsync { 1 } else { 0 }),
             ..Default::default()
         },
-        ..Default::default()
     }
 }
 
@@ -177,7 +181,7 @@ async fn main() {
     let Some(dir) = recursos::buscar_carpeta(&cfg.juego.carpeta_recursos) else {
         let m = format!(
             "No se encontraron los archivos del juego (carpetas Graficos, Init, Recursos).\n\
-             Poné coverao.exe en la carpeta del cliente, o indicá la carpeta en\n{}\n\
+             Poné LegionAO.exe en la carpeta del cliente, o indicá la carpeta en\n{}\n\
              con la opción carpeta_recursos de la sección [juego].",
             ruta_cfg.display()
         );

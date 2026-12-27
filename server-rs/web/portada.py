@@ -127,7 +127,7 @@ def armar(w, lema):
 <p><a href="@/novedades.html">Qué cambió en el juego</a></p></section>
 
 <section id="jugar" class="marco" data-parada="jugar" data-lado="izq"><h2>Salir a jugar</h2>
-<ol><li><strong>Bajalo.</strong> Descomprimí el ZIP en una carpeta y abrí CoverAO.exe. Si Windows avisa que no lo conoce: Más información, Ejecutar de todas formas.</li>
+<ol><li><strong>Bajalo.</strong> Descomprimí el ZIP en una carpeta y abrí LegionAO.exe. Si Windows avisa que no lo conoce: Más información, Ejecutar de todas formas.</li>
 <li><strong>Creá tu cuenta</strong> adentro del juego, con el botón Nueva cuenta.</li>
 <li><strong>Elegí</strong> clase, raza y la ciudad donde vas a vivir.</li></ol>
 <div class="botones">{boton}{disc}</div><p><small>{nota}</small></p>

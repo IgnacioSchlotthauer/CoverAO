@@ -1,4 +1,4 @@
-# CoverAO — cliente nuevo: guía para jugadores
+# LegionAO — cliente nuevo: guía para jugadores
 
 El cliente nuevo reemplaza al `Cover AO.exe` de siempre. Usa los mismos gráficos, mapas y sonidos,
 pero funciona en Windows actuales sin instalar nada raro (no necesita DirectX 8 ni los `.ocx`),
@@ -6,9 +6,9 @@ se puede agrandar la ventana o jugar en pantalla completa, y se actualiza solo.
 
 ## Instalar
 
-1. Bajá el ZIP del juego y descomprimilo en una carpeta tuya (por ejemplo `Documentos\CoverAO`).
+1. Bajá el ZIP del juego y descomprimilo en una carpeta tuya (por ejemplo `Documentos\LegionAO`).
    No hace falta instalar nada más.
-2. Abrí `CoverAO.exe` (o `coverao.exe`).
+2. Abrí `LegionAO.exe` (`CoverAO.exe` si lo bajaste antes del 27/12/2026: es el mismo).
 3. La primera vez se crea el archivo `coverao.toml` con tus opciones, al lado del `.exe`.
 
 Si Windows muestra "Windows protegió su PC", tocá **Más información → Ejecutar de todas formas**
@@ -336,7 +336,7 @@ Con la interfaz clásica es una ventana con solapas (como el Argentum Online de 
   tirar, recordar la cuenta, buscar actualizaciones, *Las flechas caminan* y *WASD también
   camina*); abajo la dirección y el puerto del servidor y los botones **Mapa del juego**,
   *Ayuda*, *Página web*, *Cambiar contraseña*, *Mensajes predefinidos* y *Ver un consejo*. Al
-  pasar el mouse por "Los cambios se guardan en coverao.toml" se ven las carpetas del juego.
+  pasar el mouse por "Los cambios se guardan al aceptar" se ven las carpetas del juego.
 - **Cuenta**: cambiar la contraseña (actual, nueva y repetirla). Sólo con un personaje en juego.
   ⚠ Por ahora el servidor guarda la contraseña nueva **en mayúsculas**: después de cambiarla
   entrá escribiéndola en mayúsculas (el juego te lo recuerda).

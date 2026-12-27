@@ -161,7 +161,7 @@ jobs:
         run: |
           set -euo pipefail
           zip -qr LegionAO.zip LegionAO
-          NOTA="Cliente de LegionAO para Windows: descomprimir y abrir CoverAO.exe. Después se actualiza solo. (corrida $CORRIDA)"
+          NOTA="Cliente de LegionAO para Windows: descomprimir y abrir LegionAO.exe. Después se actualiza solo. (corrida $CORRIDA)"
           gh release view cliente >/dev/null 2>&1 \
             || gh release create cliente --target "$GITHUB_SHA" --title "LegionAO para Windows" --notes "Subiendo..."
           gh release upload cliente LegionAO.zip --clobber

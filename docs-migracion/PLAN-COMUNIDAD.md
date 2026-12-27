@@ -86,7 +86,7 @@ los mapas.
 
 | # | Pregunta | Recomendado |
 |---|---|---|
-| W1 | ¿El nombre es LegionAO definitivo? | Decidirlo antes del dominio y del Discord: después cuesta cambiarlo |
+| W1 | ¿El nombre es LegionAO definitivo? | **Decidido el 27/12: sí** |
 | W2 | ¿Dónde vive la web? | GitHub Pages |
 | W3 | ¿La wiki muestra el porcentaje de cada botín? | Sí el de las criaturas comunes. En jefes y gemas, sólo quién lo tira |
 | W4 | ¿Quién escribe en la wiki? | Los datos, solos. Las guías, vos y los ayudantes que elijas |

@@ -382,7 +382,7 @@ pub struct Juego {
     #[serde(skip_serializing_if = "Vec::is_empty")]
     pub mensajes: Vec<String>,
     /// Enlaces de la pantalla de conexión (los botones del `frmLauncher`): vacío = no se
-    /// muestra.
+    /// muestra (`web`: la del juego, ver [`Config::sitio`]).
     pub web: String,
     pub foro: String,
     pub manual: String,
@@ -405,7 +405,7 @@ impl Default for Juego {
             tiempo_paralisis: true,
             ver_aspectos: true,
             mensajes: Vec::new(),
-            web: "https://www.cover-ao.com.ar".into(),
+            web: String::new(),
             foro: String::new(),
             manual: String::new(),
         }
@@ -460,6 +460,14 @@ impl Config {
     /// ¿Interfaz del cliente viejo?
     pub fn clasica(&self) -> bool {
         !self.juego.interfaz.trim().eq_ignore_ascii_case("nueva")
+    }
+
+    /// La página del juego: la que haya puesto el jugador o la de siempre. Vacía = no hay.
+    pub fn sitio(&self) -> &str {
+        match self.juego.web.trim() {
+            "" => crate::app::SITIO,
+            w => w,
+        }
     }
 
     /// Pasa un archivo viejo a la versión actual: las teclas por defecto de antes eran WASD;
@@ -518,6 +526,10 @@ impl Config {
             if g {
                 t.voz_grupo.clear();
             }
+        }
+        // P-209: la que venía de fábrica es la página de otro servidor, el CoverAO original.
+        if self.juego.web.contains("cover-ao.com.ar") {
+            self.juego.web.clear();
         }
         self.version = VERSION;
         self.macros.resize(MAX_MACROS, Macro::default());

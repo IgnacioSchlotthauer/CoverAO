@@ -19,6 +19,8 @@ use crate::ui::Ui;
 /// las imágenes (`assets/clasica/{conectar,cuenta,creapj}.jpg`) se regeneran con
 /// `assets/clasica/logo/rehacer_logo.py`.
 pub const NOMBRE_JUEGO: &str = "LegionAO";
+/// La página del juego. Vacía mientras no esté en línea: los botones "Sitio web" no se muestran.
+pub const SITIO: &str = "";
 
 /// Casillas del inventario del VB6 (y de un servidor que no manda `DisposicionInventario`).
 pub const MAX_INVENTARIO: usize = 25;

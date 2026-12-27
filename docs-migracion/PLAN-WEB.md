@@ -187,7 +187,7 @@ Contestá sólo las que quieras distinto.
 
 | # | Pregunta | Recomiendo |
 |---|---|---|
-| N1 | ¿Qué dominio? | El de LegionAO, si el nombre es definitivo. Es lo único que frena la fase 1 |
+| N1 | ¿Qué dominio? | El nombre ya es definitivo (27/12). Falta que compres el dominio; sin él la fase 1 se puede programar y probar, pero no abrir |
 | N2 | ¿Quién confirma? | **El vendedor y después el staff**, los dos, como pediste |
 | N3 | ¿Cuánto cuesta vender? | **30 créditos un objeto y 150 un personaje**, sólo si se vende |
 | N4 | ¿Quién aprueba del staff? | Vos y una persona más. Decime quién |

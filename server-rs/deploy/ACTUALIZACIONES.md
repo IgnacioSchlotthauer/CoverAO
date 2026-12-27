@@ -2,7 +2,7 @@
 
 Los jugadores bajan el cliente **una sola vez** (un ZIP). Después, cada vez que abren el juego,
 el cliente le pregunta al servidor si hay algo nuevo y se baja solo lo que cambió: gráficos,
-mapas, índices y hasta el propio `CoverAO.exe`. Nadie vuelve a bajar un ZIP.
+mapas, índices y hasta el propio programa. Nadie vuelve a bajar un ZIP.
 
 ## Cómo funciona (en una línea por pieza)
 
@@ -102,13 +102,16 @@ Cada ejecución del pipeline con clave guarda el cliente completo como **artifac
 
 1. Pestaña **Actions** → la última ejecución verde de "Servidor CoverAO".
 2. Abajo, en **Artifacts**, bajá **CoverAO-cliente** (GitHub lo entrega como ZIP).
-3. Ese ZIP es el instalador: tiene `CoverAO.exe`, las carpetas `Graficos`, `Init`, `Interfaces`,
+3. Ese ZIP es el instalador: tiene `LegionAO.exe`, las carpetas `Graficos`, `Init`, `Interfaces`,
    `Recursos` y `version-cliente.json`. Subilo a donde lo bajen los jugadores (Drive, Mega, la
    web). GitHub borra los artifacts a los 30 días, así que guardá una copia.
 
 No hace falta volver a armar el ZIP con cada cambio: un jugador con un ZIP viejo baja al abrir
 el juego todo lo que cambió desde entonces. Conviene renovarlo de vez en cuando para que la
 primera descarga sea más corta.
+
+El programa se llamaba `CoverAO.exe` hasta el 27/12/2026. A quien lo tiene con ese nombre el parche le reemplaza ese mismo
+archivo, así que sus accesos directos siguen andando.
 
 ## Qué pasa si algo falla
 
@@ -134,6 +137,6 @@ primera descarga sea más corta.
   cliente del juego empieza así (el primer paquete de una conexión siempre es de login, IDs 0 a
   3, o el saludo del cliente nuevo, 250).
 - Probar todo en una sola PC: publicar con
-  `ao-publicar armar --origen <carpeta del cliente> --salida <carpeta> --ejecutable CoverAO.exe --clave <archivo con la privada>`,
+  `ao-publicar armar --origen <carpeta del cliente> --salida <carpeta> --ejecutable LegionAO.exe --clave <archivo con la privada>`,
   apuntar `[actualizaciones] dir` del `server.toml` a esa carpeta, y correr el cliente (o
   `cargo run -p ao-update --example cliente_prueba -- 127.0.0.1:7666 <pública>`).

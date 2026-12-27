@@ -1479,7 +1479,7 @@ impl App {
         let yb = a.y + a.h - 36.0;
         let nota = r(a.x + 12.0, yb, 330.0, 26.0);
         self.ui.texto_caja(
-            "Los cambios se guardan en coverao.toml al aceptar.",
+            "Los cambios se guardan al aceptar.",
             nota,
             ui::Alin::Izq,
             11.0,
@@ -1689,11 +1689,16 @@ impl App {
         let ayudas = [
             "El mapa del mundo (también con clic en el minimapa)",
             "Los comandos del juego (/AYUDA)",
-            &format!("Abre la página de {NOMBRE_JUEGO} en el navegador"),
+            &if self.cfg.sitio().is_empty() {
+                format!("La página de {NOMBRE_JUEGO} todavía no está en línea")
+            } else {
+                format!("Abre la página de {NOMBRE_JUEGO} en el navegador")
+            },
             "Solapa Cuenta",
             "Los 10 mensajes que se dicen con Alt+Mayús+1 a 0",
             "Un consejo al azar",
         ];
+        let hay_sitio = crate::pantalla::url_valida(self.cfg.sitio());
         for (k, t) in botones.iter().enumerate() {
             let b = r(
                 f4.x + 12.0 + (k % 3) as f32 * (bw + 10.0),
@@ -1702,7 +1707,7 @@ impl App {
                 26.0,
             );
             self.ui.ayuda_si(b, ayudas[k]);
-            if self.ui.boton_ex(b, t, jugando || k == 2 || k == 3) {
+            if self.ui.boton_ex(b, t, if k == 2 { hay_sitio } else { jugando || k == 3 }) {
                 match k {
                     0 => {
                         self.v.mapa = true;
@@ -1715,7 +1720,7 @@ impl App {
                     }
                     2 => {
                         // El botón "Sitio" del `frmLauncher`.
-                        let url = self.cfg.juego.web.clone();
+                        let url = self.cfg.sitio().to_string();
                         match crate::pantalla::abrir_url(&url) {
                             Ok(()) => self.aviso(format!("Abriendo {url} en el navegador.")),
                             Err(_) => self.aviso(format!("Página web: {url}")),

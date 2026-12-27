@@ -104,6 +104,10 @@ fn falso(archivos: HashMap<String, Vec<u8>>, corte: usize, cortes: usize) -> Fal
 }
 
 fn publicar(sk: &SigningKey, version: u64, archivos: &[(&str, &[u8])]) -> HashMap<String, Vec<u8>> {
+    publicar_con_exe(sk, version, archivos, None)
+}
+
+fn publicar_con_exe(sk: &SigningKey, version: u64, archivos: &[(&str, &[u8])], exe: Option<&str>) -> HashMap<String, Vec<u8>> {
     let mut m = HashMap::new();
     let mut lista = Vec::new();
     for (ruta, datos) in archivos {
@@ -121,7 +125,7 @@ fn publicar(sk: &SigningKey, version: u64, archivos: &[(&str, &[u8])]) -> HashMa
         version,
         version_texto: format!("v{version}"),
         fecha: "2026-12-11T00:00:00Z".into(),
-        ejecutable: None,
+        ejecutable: exe.map(String::from),
         archivos: lista,
     };
     m.insert(
@@ -167,6 +171,28 @@ fn reanuda_descargas_cortadas() {
         "rangos: {rangos:?}"
     );
     assert!(!dir.join(ao_update::DIR_PARCHE).exists());
+    let _ = std::fs::remove_dir_all(&dir);
+}
+
+/// P-209: el programa pasó de llamarse `CoverAO.exe` a `LegionAO.exe`. Quien ya lo tenía recibe el nuevo sobre el
+/// que usa (los accesos directos siguen andando) y no le aparece otro al lado.
+#[test]
+fn el_programa_cambia_de_nombre() {
+    let sk = SigningKey::from_bytes(&[4u8; 32]);
+    let f = falso(publicar_con_exe(&sk, 9, &[("LegionAO.exe", b"nuevo"), ("Init/x.ind", b"dato")], Some("LegionAO.exe")), 0, 0);
+    let dir = tmp("nombre");
+    let viejo = dir.join("CoverAO.exe");
+    std::fs::write(&viejo, b"viejo").unwrap();
+    let mut opc = Opciones::para_carpeta(f.addr.clone(), &dir, sk.verifying_key().to_bytes());
+    opc.exe_actual = Some(viejo.clone());
+    let r = ao_update::actualizar(&opc, &mut |_| {});
+    assert!(matches!(r, Resultado::Actualizado { version: 9, .. }), "{r:?}");
+    assert_eq!(std::fs::read(&viejo).unwrap(), b"nuevo");
+    assert_eq!(std::fs::read(dir.join("Init/x.ind")).unwrap(), b"dato");
+    assert!(!dir.join("LegionAO.exe").exists());
+    // La próxima vez no hay nada que bajar.
+    let r = ao_update::actualizar(&opc, &mut |_| {});
+    assert!(!matches!(r, Resultado::Actualizado { .. }), "{r:?}");
     let _ = std::fs::remove_dir_all(&dir);
 }
 

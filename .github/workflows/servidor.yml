@@ -100,9 +100,10 @@ jobs:
           CLIENTE_CLAVE_FIRMA: ${{ secrets.CLIENTE_CLAVE_FIRMA }}
         run: |
           set -euo pipefail
-          # Carpeta del cliente tal como la tiene el jugador: el .exe + los recursos.
+          # Carpeta del cliente tal como la tiene el jugador: el .exe + los recursos. Quien lo bajó cuando se
+          # llamaba CoverAO.exe lo sigue teniendo con ese nombre: el parche pisa el programa en uso.
           mkdir -p cliente-publicar
-          cp server-rs/target/release/coverao.exe cliente-publicar/CoverAO.exe
+          cp server-rs/target/release/coverao.exe cliente-publicar/LegionAO.exe
           for d in Graficos Init Interfaces Recursos; do cp -r "Cliente/$d" cliente-publicar/; done
           # Música de fondo (P-100): las pistas y Musica/pistas.txt.
           if [ -d cliente-editado/Musica ]; then cp -r cliente-editado/Musica cliente-publicar/; fi
@@ -137,7 +138,7 @@ jobs:
           PYTHONHASHSEED=0 PYTHONUTF8=1 "$PY" tools/guia_datos.py --json ../cliente-publicar/Init/coverao-guia.json \
             || echo "::warning::No se pudo generar Init/coverao-guia.json del cliente."
           target/release/ao-publicar armar --origen ../cliente-publicar --salida ../actualizaciones \
-            --ejecutable CoverAO.exe --texto "$(date -u +%Y-%m-%d) ${GITHUB_SHA::7}" \
+            --ejecutable LegionAO.exe --texto "$(date -u +%Y-%m-%d) ${GITHUB_SHA::7}" \
             --version-en ../cliente-publicar
           target/release/ao-publicar verificar --salida ../actualizaciones --publica "$COVERAO_CLAVE_PUBLICA"
 

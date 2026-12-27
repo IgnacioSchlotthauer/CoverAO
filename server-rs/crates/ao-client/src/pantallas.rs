@@ -859,7 +859,7 @@ impl App {
         // Enlaces (los botones "Sitio", "Foro" y "Manual" del `frmLauncher`): los que estén
         // configurados en `[juego]`.
         let enlaces = [
-            ("Sitio web", self.cfg.juego.web.clone()),
+            ("Sitio web", self.cfg.sitio().to_string()),
             ("Foro", self.cfg.juego.foro.clone()),
             ("Manual", self.cfg.juego.manual.clone()),
         ];

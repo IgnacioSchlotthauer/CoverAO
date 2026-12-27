@@ -4,6 +4,7 @@ Lo último que cambió en el juego.
 
 ## 27 de diciembre de 2026
 
+- El juego se llama LegionAO. El programa trae ese nombre y su ícono; si ya lo tenías instalado, seguí usando el mismo.
 - Tutorial para empezar: siete pasos cortos con premio y una huella dorada en el piso que te lleva hasta cada lugar. Se puede omitir, y vuelve con `/TUTORIAL`.
 - Después del tutorial, tareas que aparecen solas al llegar a los niveles 3, 5, 8 y 13.
 - [[Túnica de Aprendiz (Bajos)]] en los sastres, para magos enanos y gnomos.

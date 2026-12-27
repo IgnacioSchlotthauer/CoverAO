@@ -1,6 +1,6 @@
 [package]
 name = "ao-client"
-description = "Cliente nuevo de CoverAO (Rust + macroquad)"
+description = "Cliente de LegionAO (Rust + macroquad)"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
@@ -25,6 +25,10 @@ image = { version = "0.24", default-features = false, features = ["jpeg", "png",
 # La música suena desde su propio hilo (la misma versión que usa macroquad).
 quad-snd = "0.2.8"
 macroquad = { version = "0.4", default-features = false, features = ["audio"] }
+
+[build-dependencies]
+# El ícono y el nombre del .exe en Windows (C-259).
+winresource = { version = "0.1", default-features = false }
 
 [dev-dependencies]
 # D-446: las pruebas de "¿lo puedo usar?" arman `coverao-datos.json` con los datos reales.
