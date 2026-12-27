@@ -8,7 +8,7 @@
 //! [PRODUCTO1]
 //! Nombre=Armadura del Alba
 //! Tipo=Armadura          ; Armadura, Arma, Escudo, Casco, Conjunto, Cabeza, Genero, Nombre, Lugar,
-//!                        ; Boveda, Atajos o Colgante
+//!                        ; Boveda, Atajos, Colgante o Foto (la cara propia, D-553)
 //! Precio=500
 //! Descripcion=...
 //! Icono=32740            ; GrhIndex del dibujo en la lista
@@ -53,10 +53,12 @@ pub enum Tipo {
     Boveda = 10,
     Atajos = 11,
     Colgante = 12,
+    /// D-553: la cara propia, hecha con una foto. La pone el staff.
+    Foto = 13,
 }
 
 impl Tipo {
-    pub const TODOS: [(Tipo, &'static str); 12] = [
+    pub const TODOS: [(Tipo, &'static str); 13] = [
         (Tipo::Armadura, "Armadura"),
         (Tipo::Arma, "Arma"),
         (Tipo::Escudo, "Escudo"),
@@ -69,6 +71,7 @@ impl Tipo {
         (Tipo::Boveda, "Boveda"),
         (Tipo::Atajos, "Atajos"),
         (Tipo::Colgante, "Colgante"),
+        (Tipo::Foto, "Foto"),
     ];
 
     /// Cómo se escribe en `Tienda.dat` y en el libro de créditos.

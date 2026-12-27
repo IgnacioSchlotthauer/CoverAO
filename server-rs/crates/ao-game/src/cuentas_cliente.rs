@@ -148,6 +148,7 @@ impl World {
             self.vinculos_personaje_borrado(&nombre);
         }
         self.battle_borrado(&nombre);
+        self.cara_borrada(&destino);
         for (dir, ext) in [("Correo", "txt"), ("Amigos", "txt")] {
             let p = self.paths.save(&format!("{dir}/{base}.{ext}"));
             if p.is_file() {
@@ -180,6 +181,7 @@ impl World {
         self.write_beneficios(ui, &cuenta);
         for (i, pj) in nueva.iter().enumerate() {
             self.write_add_pj(ui, pj, (i + 1) as u8);
+            self.write_cara_lista(ui, pj, (i + 1) as u8);
         }
         self.write_show_message_box(ui, &format!("El personaje {nombre} fue borrado."));
     }

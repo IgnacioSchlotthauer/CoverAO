@@ -337,7 +337,7 @@ impl App {
     }
 
     /// Personaje de frente (cuerpo, cabeza y casco) con la baldosa en (`tx`, `ty`).
-    pub fn dibujar_pj_ui(&mut self, cuerpo: i16, cabeza: i16, casco: i16, tx: f32, ty: f32) {
+    pub fn dibujar_pj_ui(&mut self, cuerpo: i16, cabeza: i16, casco: i16, cara: i32, tx: f32, ty: f32) {
         let (g_cuerpo, hx, hy) = match self.r.cuerpos.get(cuerpo.max(0) as usize) {
             Some(c) => (c.caminar[2] as i32, c.cabeza_x as f32, c.cabeza_y as f32),
             None => (0, 0.0, 0.0),
@@ -353,6 +353,12 @@ impl App {
         // Un personaje que salió navegando se guarda con el cuerpo del barco: sin cabeza ni
         // casco encima (`DrawPJ` de V0.9).
         if crate::mundo::es_cuerpo_barco(cuerpo) {
+            return;
+        }
+        // D-553: la cara propia, sin el casco que la tapa. El que salió muerto no la muestra.
+        let propia = self.r.caras.dibujo(cara, ao_protocol::cara::CABEZA).filter(|_| cabeza > 0 && cabeza != crate::mundo::CABEZA_FANTASMA).cloned();
+        if let Some(t) = propia {
+            self.dibujar_textura_cara(&t, Some(2), r(tx + hx + 8.0, ty + hy + 16.0, 16.0, 16.0));
             return;
         }
         if let Some(c) = self.r.cabezas.get(cabeza.max(0) as usize) {
@@ -1134,7 +1140,7 @@ impl App {
                     n.pop();
                 }
                 self.ui.texto_centrado(&n, cx + 48.0, cy + 6.0, 12.0, col);
-                self.dibujar_pj_ui(pj.cuerpo, pj.cabeza, pj.casco as i16, cx + 32.0, cy + 60.0);
+                self.dibujar_pj_ui(pj.cuerpo, pj.cabeza, pj.casco as i16, pj.cara, cx + 32.0, cy + 60.0);
             }
             if caja.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
                 self.ui.click_usado = true;

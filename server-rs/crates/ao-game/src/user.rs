@@ -541,6 +541,8 @@ pub struct User {
     pub familiar: crate::familiares::Familiar,
     /// D-550: aspectos de la tienda (`[ASPECTOS]` del charfile).
     pub premium: crate::premium::EstadoPremium,
+    /// D-553: la cara propia.
+    pub cara: crate::caras::EstadoCara,
     /// D-430: invocación en curso, esperas y criaturas invocadas (no se guarda).
     pub invocacion: crate::invocaciones::EstadoInvocaciones,
 }
@@ -602,6 +604,7 @@ impl Default for User {
             quests: Default::default(),
             familiar: Default::default(),
             premium: Default::default(),
+            cara: Default::default(),
             invocacion: Default::default(),
         }
     }

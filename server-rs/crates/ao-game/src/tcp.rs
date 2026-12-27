@@ -2077,6 +2077,7 @@ impl World {
         for i in 1..=num_pjs {
             let pj = leer.get_value("PJS", &format!("PJ{i}"));
             self.write_add_pj(ui, &pj, i);
+            self.write_cara_lista(ui, &pj, i);
         }
         self.flush_buffer(ui);
         Ok(())

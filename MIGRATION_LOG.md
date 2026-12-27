@@ -7383,3 +7383,21 @@ Lo que cambia (`ao-game/src/skills_nivel.rs`; cada opción apagada deja lo del V
 - La ayuda de barcos, monturas, minerales y pergaminos dice qué skill piden y desde qué nivel se alcanza. Las dos ventanas de
   estadísticas muestran el tope.
 - `tools/revisar_datos.py` da error si algo pide una skill que no se puede tener en su nivel.
+
+## D-553 / C-251 — La cara propia
+
+Pedido P-184, fase 2 de `PLAN-PREMIUM.md`. No existe en el VB6.
+
+- Se compra en la Tienda Legión (`Tipo=Foto`) y queda esperando al staff. `tools/foto_personaje.py` hace con la foto las cuatro cabezas
+  de 16×16 y un retrato de 96×96, y los guarda en un `.cara` (`ao-protocol/src/cara.rs`: hasta 255 colores por dibujo).
+- `/CARA nombre` abre una ventana que muestra el archivo y lo sube en pedazos de 1000 bytes (2000 en hexadecimal). El servidor lee de a
+  8192 y su cola es de 10240: con paquetes de más de 2048 la lectura siguiente podía no entrar y se perdía entera. El servidor lo vuelve a leer entero antes de guardarlo: lo que no es una cara no entra.
+- El servidor nunca ve la foto. Guarda `Caras/<número>.cara` y, en el charfile, `[CARA] Id` y `Puesta`. El VB6 ignora esa sección.
+- `Char` no cambia: al cliente nuevo (versión 30) se le avisa con `CaraDe` y pide cada dibujo una sola vez, hasta 10 por segundo. El
+  `.exe` viejo ve la cabeza de siempre. Cada cara nueva lleva un número nuevo, así nadie se queda viendo la anterior.
+- No se muestra muerto ni navegando. Con "Aspectos de los demás" apagado se ve la cabeza del juego.
+- El casco la taparía: al recibirla queda sin dibujar (`[CARA] SinCasco`, viaja como aspecto de casco) y en la tienda se vuelve a mostrar.
+  Sigue equipado y defiende igual.
+- El retrato se ve en Estadísticas y seis segundos al hacer clic en alguien.
+- Comprar un cambio de cabeza o de género muestra la elegida y guarda la propia: se vuelve a poner desde la tienda.
+- `/SACARCARA nombre motivo` borra el dibujo y le avisa el motivo. Borrar el personaje también lo borra.

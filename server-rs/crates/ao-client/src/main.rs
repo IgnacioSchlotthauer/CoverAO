@@ -16,6 +16,7 @@ mod clanes;
 mod battle;
 mod bench;
 mod cantidad_rapida;
+mod caras;
 mod clasica;
 mod clasica_ventanas;
 mod comandos;

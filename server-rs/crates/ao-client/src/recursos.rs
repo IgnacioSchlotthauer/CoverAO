@@ -43,6 +43,8 @@ pub struct Recursos {
     pub fuente_negrita: Font,
     /// Material de mezcla aditiva (partículas con `AlphaBlend`).
     pub aditivo: Option<Material>,
+    /// C-251: las caras hechas con una foto.
+    pub caras: crate::caras::Caras,
 }
 
 /// C-213: hilo que lee y decodifica `Graficos/<n>.bmp`; subirlo a la placa de video (rápido)
@@ -225,6 +227,7 @@ impl Recursos {
             fuente,
             fuente_negrita,
             aditivo,
+            caras: Default::default(),
         })
     }
 
@@ -471,6 +474,7 @@ impl Recursos {
 
     /// Libera las texturas (al cambiar de mapa, si hay demasiadas cargadas).
     pub fn liberar_texturas_si_hace_falta(&mut self) {
+        self.caras.liberar_si_hace_falta();
         // C-213: eran 1500; como ahora se cargan los de todo el mapa, se llega antes.
         if self.cargadas > 1000 {
             self.texturas.clear();
@@ -527,6 +531,14 @@ impl Recursos {
                 ..Default::default()
             },
         );
+    }
+
+    /// C-251: la cabeza de una cara propia mirando a `lado` (0 a 3), donde iría un `Grh` de cabeza.
+    pub fn dibujar_cabeza_propia(&self, id: i32, lado: usize, x: f32, y: f32, escala: f32, color: Color) {
+        let Some(t) = self.caras.dibujo(id, ao_protocol::cara::CABEZA) else { return };
+        let l = ao_protocol::cara::LADO_CABEZA as f32;
+        let p = DrawTextureParams { source: Some(Rect::new(lado as f32 * l, 0.0, l, l)), dest_size: Some(vec2(l * escala, l * escala)), ..Default::default() };
+        draw_texture_ex(t, x, y, color, p);
     }
 
     /// Como [`Self::dibujar_grh`] pero con mezcla aditiva (`alpha_blend = True` de

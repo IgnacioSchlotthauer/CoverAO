@@ -37,7 +37,7 @@ pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un
 
 /// Comandos que se mandan tal cual al servidor nuevo (`PaqueteExtraCliente::Comando`, D-175):
 /// el servidor los separa y contesta por consola.
-pub const COMANDOS_EXTRA: [&str; 24] = [
+pub const COMANDOS_EXTRA: [&str; 25] = [
     // D-530: la ventana del clan.
     "CLAN",
     "GLOBAL",
@@ -69,6 +69,8 @@ pub const COMANDOS_EXTRA: [&str; 24] = [
     "CREDITOS",
     "DARCREDITOS",
     "DEVOLVER",
+    // D-553: el staff le saca la cara propia a alguien (`/CARA` abre su ventana).
+    "SACARCARA",
 ];
 
 /// Pregunta antes de `/TRANSFERIR`.
@@ -383,6 +385,9 @@ impl App {
                 },
                 // P-17: `/MOD` solo abre el panel de GM (si el servidor dice que es GM).
                 "MOD" if !hay => self.pedir_gm_mod(),
+                // C-251: `/CARA` solo muestra las que faltan hacer; con un nombre, la ventana para ponérsela.
+                "CARA" if !hay => self.comando_extra("CARA PENDIENTES"),
+                "CARA" => self.abrir_cara(a.trim()),
                 "MOD" => {
                     if hay && n >= 3 {
                         let op = match todos[1].to_uppercase().as_str() {

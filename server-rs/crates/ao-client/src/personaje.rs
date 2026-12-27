@@ -355,7 +355,7 @@ impl App {
         let piso = r(p.x + 24.0, p.y + 46.0, p.w - 48.0, 138.0);
         self.recuadro(piso, "");
         let cuerpo = cuerpo_inicial(c.raza, c.genero);
-        self.dibujar_pj_ui(cuerpo, c.cabeza, 0, p.x + p.w / 2.0 - 16.0, piso.y + piso.h / 2.0 + 4.0);
+        self.dibujar_pj_ui(cuerpo, c.cabeza, 0, 0, p.x + p.w / 2.0 - 16.0, piso.y + piso.h / 2.0 + 4.0);
         let t = format!("{} {}", RAZAS[c.raza], CLASES[c.clase]);
         self.letra(&t, r(p.x, p.y + 192.0, p.w, 18.0), Alin::Centro, 14.0, O_TEXTO, true);
         if let Some(cr) = c.criatura_elegida().filter(|_| !battle) {
@@ -392,6 +392,7 @@ impl App {
 
     /// `frmEstadisticas`: atributos, características, reputación, skills para repartir y totales.
     pub fn v_estadisticas_oscura(&mut self) {
+        self.retrato_al_costado(V_EST);
         let (cerrar, _) = self.ventana_oscura(V_EST, "Estadísticas");
         let u = self.user.clone();
         let mut d = self.v.skills.take().unwrap_or([0; NUM_SKILLS]);

@@ -131,6 +131,12 @@ pub const ID_TIENDA: u8 = 206;
 pub const ID_ASPECTO: u8 = 205;
 pub const ID_BENEFICIOS: u8 = 204;
 pub const VERSION_TIENDA: u8 = 29;
+/// IDs de [`PaqueteExtra::CaraDe`], [`PaqueteExtra::CaraDibujo`] y [`PaqueteExtra::CaraMia`] (D-553), y la
+/// versión del cliente nuevo desde la que se mandan.
+pub const ID_CARA_DE: u8 = 203;
+pub const ID_CARA_DIBUJO: u8 = 202;
+pub const ID_CARA_MIA: u8 = 201;
+pub const VERSION_CARA: u8 = 30;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -607,6 +613,17 @@ pub enum PaqueteExtra {
     /// Lo que la cuenta tiene de más: personajes, lugares de bóveda y conjuntos de atajos en total. En
     /// la pantalla de personajes y al comprar. Formato: tres bytes.
     Beneficios { personajes: u8, boveda: u8, atajos: u8 },
+    /// D-553: el personaje `char_index` lleva la cara propia `id` en lugar de su cabeza (0: ninguna). En
+    /// la lista de personajes, antes de entrar, `char_index` es el lugar en la lista en negativo.
+    /// Formato: char_index (integer) e id (long).
+    CaraDe { char_index: i16, id: i32 },
+    /// D-553: el dibujo de una parte de la cara `id` ([`crate::cara::Dibujo::de_bytes`]; vacío: no hay).
+    /// Formato: id (long), parte (byte), largo (integer) y bytes.
+    CaraDibujo { id: i32, parte: u8, datos: Vec<u8> },
+    /// D-553: la cara propia de este personaje (0: no tiene) y si la lleva puesta y oculta el
+    /// casco para que se vea.
+    /// Formato: id (long), puesta y sin_casco (bytes).
+    CaraMia { id: i32, puesta: bool, sin_casco: bool },
     /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
@@ -865,6 +882,9 @@ impl PaqueteExtra {
             PaqueteExtra::Tienda(_) => ID_TIENDA,
             PaqueteExtra::Aspecto { .. } => ID_ASPECTO,
             PaqueteExtra::Beneficios { .. } => ID_BENEFICIOS,
+            PaqueteExtra::CaraDe { .. } => ID_CARA_DE,
+            PaqueteExtra::CaraDibujo { .. } => ID_CARA_DIBUJO,
+            PaqueteExtra::CaraMia { .. } => ID_CARA_MIA,
         }
     }
 
@@ -903,6 +923,7 @@ impl PaqueteExtra {
             PaqueteExtra::MaterialesBoveda { .. } => VERSION_MATERIALES_BOVEDA,
             PaqueteExtra::ClaveServidor { .. } => VERSION_CLAVE_SERVIDOR,
             PaqueteExtra::Tienda(_) | PaqueteExtra::Aspecto { .. } | PaqueteExtra::Beneficios { .. } => VERSION_TIENDA,
+            PaqueteExtra::CaraDe { .. } | PaqueteExtra::CaraDibujo { .. } | PaqueteExtra::CaraMia { .. } => VERSION_CARA,
         }
     }
 
@@ -954,6 +975,9 @@ impl PaqueteExtra {
                 | ID_TIENDA
                 | ID_ASPECTO
                 | ID_BENEFICIOS
+                | ID_CARA_DE
+                | ID_CARA_DIBUJO
+                | ID_CARA_MIA
         )
     }
 
@@ -1235,6 +1259,21 @@ impl PaqueteExtra {
                 for v in [personajes, boveda, atajos] {
                     q.write_byte(*v)?;
                 }
+            }
+            PaqueteExtra::CaraDe { char_index, id } => {
+                q.write_integer(*char_index)?;
+                q.write_long(*id)?;
+            }
+            PaqueteExtra::CaraDibujo { id, parte, datos } => {
+                q.write_long(*id)?;
+                q.write_byte(*parte)?;
+                q.write_integer(datos.len() as i16)?;
+                q.write_block(datos)?;
+            }
+            PaqueteExtra::CaraMia { id, puesta, sin_casco } => {
+                q.write_long(*id)?;
+                q.write_byte(*puesta as u8)?;
+                q.write_byte(*sin_casco as u8)?;
             }
             PaqueteExtra::ClanBoveda(c) => crate::clan::escribir_boveda(q, c)?,
             PaqueteExtra::ClanRegistro(l) => crate::clan::escribir_registro(q, l)?,
@@ -1816,6 +1855,12 @@ impl PaqueteExtra {
             ID_TIENDA => PaqueteExtra::Tienda(Box::new(crate::tienda::Tienda::leer(r)?)),
             ID_ASPECTO => PaqueteExtra::Aspecto { char_index: r.integer()?, aspecto: crate::tienda::Aspecto::leer(r)? },
             ID_BENEFICIOS => PaqueteExtra::Beneficios { personajes: r.byte()?, boveda: r.byte()?, atajos: r.byte()? },
+            ID_CARA_DE => PaqueteExtra::CaraDe { char_index: r.integer()?, id: r.long()? },
+            ID_CARA_DIBUJO => {
+                let (id, parte, n) = (r.long()?, r.byte()?, r.integer()?);
+                PaqueteExtra::CaraDibujo { id, parte, datos: r.block(n.max(0) as usize)? }
+            }
+            ID_CARA_MIA => PaqueteExtra::CaraMia { id: r.long()?, puesta: r.byte()? != 0, sin_casco: r.byte()? != 0 },
             ID_CLAN_BOVEDA => PaqueteExtra::ClanBoveda(crate::clan::leer_boveda(r)?),
             ID_CLAN_REGISTRO => PaqueteExtra::ClanRegistro(crate::clan::leer_registro(r)?),
             ID_VOZ => PaqueteExtra::Voz {
@@ -2714,7 +2759,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 44);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 47);
     }
 
     #[test]
@@ -2748,10 +2793,14 @@ mod tests {
             PaqueteExtra::Tienda(Box::default()),
             PaqueteExtra::Aspecto { char_index: 512, aspecto: Aspecto { cuerpo: 1, arma: 2, escudo: 3, casco: 4 } },
             PaqueteExtra::Beneficios { personajes: 11, boveda: 80, atajos: 3 },
+            PaqueteExtra::CaraDe { char_index: -2, id: 70_000 },
+            PaqueteExtra::CaraDibujo { id: 3, parte: 1, datos: crate::cara::de_prueba(true).retrato.unwrap().bytes() },
+            PaqueteExtra::CaraMia { id: 3, puesta: true, sin_casco: false },
         ] {
             let b = p.bytes();
             assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
-            assert_eq!(p.version_minima(), VERSION_TIENDA);
+            let cara = matches!(p, PaqueteExtra::CaraDe { .. } | PaqueteExtra::CaraDibujo { .. } | PaqueteExtra::CaraMia { .. });
+            assert_eq!(p.version_minima(), if cara { VERSION_CARA } else { VERSION_TIENDA });
             let mut r = Reader::new(&b);
             assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
             assert_eq!(r.consumed(), b.len());

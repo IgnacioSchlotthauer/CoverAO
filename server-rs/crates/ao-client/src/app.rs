@@ -156,6 +156,8 @@ pub struct Pj {
     pub nombre: String,
     pub cabeza: i16,
     pub cuerpo: i16,
+    /// La cara propia (D-553).
+    pub cara: i32,
     pub casco: u8,
     #[allow(dead_code)]
     pub arma: u8,
@@ -256,6 +258,8 @@ pub struct Usuario {
     pub atributos: [u8; 5],
     pub skills: [u8; NUM_SKILLS],
     pub skill_pts: i16,
+    /// D-553: la cara propia.
+    pub cara: crate::caras::MiCara,
     pub mini: MiniStats,
     pub fuerza: u8,
     pub agilidad: u8,
@@ -556,6 +560,8 @@ pub struct Ventanas {
     pub subasta: Option<crate::subasta::VSubasta>,
     /// C-248: la tienda por créditos ([`crate::tienda`]).
     pub tienda: Option<crate::tienda::VTienda>,
+    /// C-251: el staff le pone la cara a alguien ([`crate::caras`]).
+    pub cara: Option<crate::caras::VCara>,
     pub motd: Option<VMotd>,
     pub pregunta: Option<VPregunta>,
     /// Confirmación (Sí / No) con su texto.
@@ -625,6 +631,7 @@ pub enum Vid {
     GmMod,
     Subasta,
     Tienda,
+    Cara,
     Guia,
     Ranking,
     Cola,
@@ -692,6 +699,7 @@ impl Ventanas {
             (self.gm_mod.is_some(), Vid::GmMod),
             (self.subasta.is_some(), Vid::Subasta),
             (self.tienda.is_some(), Vid::Tienda),
+            (self.cara.is_some(), Vid::Cara),
         ];
         todas
             .into_iter()
@@ -811,6 +819,8 @@ pub struct App {
     pub pj_pagina: usize,
     /// Lo que la cuenta compró de más en la tienda (D-550).
     pub beneficios: crate::tienda::Beneficios,
+    /// C-251: el retrato del que se tocó.
+    pub ficha_cara: Option<crate::caras::Ficha>,
     /// La compra que se mandó y todavía no contestó el servidor.
     pub compra_pendiente: Option<crate::tienda::CompraPendiente>,
     pub nueva_cuenta: [String; 5],
@@ -988,6 +998,7 @@ impl App {
             pj_sel: None,
             pj_pagina: 0,
             beneficios: Default::default(),
+            ficha_cara: None,
             compra_pendiente: None,
             nueva_cuenta: Default::default(),
             recuperar: Default::default(),

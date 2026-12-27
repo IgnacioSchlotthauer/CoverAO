@@ -126,6 +126,8 @@ pub struct Personaje {
     pub precio: i16,
     /// D-550: lo que se ve en lugar de su equipo.
     pub aspecto: Aspecto,
+    /// D-553: la cara propia, en lugar de su cabeza (0: ninguna).
+    pub cara: i32,
 }
 
 /// Un texto a dibujar encima del mundo (nombres, diálogos), en píxeles de la vista.
@@ -662,6 +664,7 @@ impl Mundo {
         p.clan.clear();
         p.precio = 0;
         p.aspecto = Aspecto::default();
+        p.cara = 0;
         if let Some(c) = color_faccion(p.privilegios) {
             p.color_nombre = Some(c);
         }
@@ -1539,6 +1542,8 @@ pub struct Vista {
     pub arma: i16,
     pub escudo: i16,
     pub casco: i16,
+    /// La cara propia ([`crate::caras`]).
+    pub cara: i32,
 }
 
 impl Vista {
@@ -1557,12 +1562,13 @@ impl Personaje {
     /// Cómo se dibuja: con el equipo de verdad o, si `aspectos`, con lo que tiene puesto de la tienda
     /// (D-550).
     pub fn vista(&self, aspectos: bool) -> Vista {
-        let v = Vista { cuerpo: self.cuerpo, cabeza: self.cabeza, arma: self.arma, escudo: self.escudo, casco: self.casco };
-        if aspectos { v.con(&self.aspecto) } else { v }
+        let v = Vista { cuerpo: self.cuerpo, cabeza: self.cabeza, arma: self.arma, escudo: self.escudo, casco: self.casco, cara: 0 };
+        if aspectos { Vista { cara: self.cara, ..v.con(&self.aspecto) } } else { v }
     }
 }
 
-/// Un gráfico de un personaje: el `Grh` (0: no va), su cuadro y dónde va respecto de la baldosa.
+/// Un gráfico de un personaje: el `Grh` (0: no va), su cuadro y dónde va respecto de la baldosa. En
+/// negativo es una cara propia y el cuadro es para dónde mira.
 pub type Parte = (i32, usize, f32, f32);
 
 /// Los gráficos de un personaje mirando a `rumbo`, en el orden en que se dibujan (la parte de
@@ -1580,11 +1586,13 @@ pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) ->
     let con_equipo = v.cuerpo != 84;
     let sube = escudo_sube(r, v.cuerpo) as f32;
     let al_este = rumbo == ESTE;
+    let con_cara = v.cara > 0 && v.cabeza > 0 && v.cabeza != CABEZA_FANTASMA && r.caras.dibujo(v.cara, ao_protocol::cara::CABEZA).is_some();
+    let cabeza = if con_cara { (-v.cara, d, hx, hy) } else { (de(&r.cabezas, v.cabeza), 0, hx, hy) };
     let si = |va: bool, p: Parte| if va { p } else { NADA };
     [
         si(con_equipo && al_este, (escudo, paso % n_esc, 0.0, -sube)),
         (g_cuerpo, cuadro % r.cuadros(g_cuerpo).max(1), 0.0, 0.0),
-        (de(&r.cabezas, v.cabeza), 0, hx, hy),
+        cabeza,
         si(con_equipo && es_montura(v.cuerpo), (arma, paso % n_arma, hx, hy + 36.0)),
         si(con_equipo && !al_este, (escudo, paso % n_esc, 0.0, 3.0 - sube)),
         si(con_equipo, (de(&r.cascos, v.casco), 0, hx, hy)),
@@ -1594,7 +1602,9 @@ pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) ->
 /// Dibuja [`partes`] con la baldosa en (x, y).
 fn dibujar_partes(r: &mut Recursos, partes: &[Parte; 6], x: f32, y: f32, color: Color) {
     for &(g, cuadro, dx, dy) in partes {
-        if g != 0 {
+        if g < 0 {
+            r.dibujar_cabeza_propia(-g, cuadro, (x + dx).round() + 8.0, (y + dy).round() + 16.0, 1.0, color);
+        } else if g > 0 {
             r.dibujar_grh(g, cuadro, x + dx, y + dy, color, true);
         }
     }

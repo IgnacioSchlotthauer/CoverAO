@@ -332,11 +332,12 @@ Cada fase se publica y se prueba antes de la siguiente. S, M y L es el tamaño d
 
 ### Fase 2 — Personaje con tu foto
 - [x] 2.0 Prueba de foto a cabeza y retrato.
-- [ ] 2.1 Probar las seis razas, anteojos, gorras y fotos reales con permiso. (S)
-- [ ] 2.2 Cabezas propias: guardarlas, mandarlas y verlas. (M)
-- [ ] 2.3 Retrato en estadísticas y al hacer clic en otro. (S)
+- [ ] 2.1 Probar las seis razas, anteojos, gorras y fotos reales con permiso. (S) Las seis razas, hechas con cuadros famosos: el drow y el
+  orco quedan con la piel de su raza. Faltan los anteojos y una foto real.
+- [x] 2.2 Cabezas propias: guardarlas, mandarlas y verlas. (M) D-553.
+- [x] 2.3 Retrato en estadísticas y al hacer clic en otro. (S)
 - [ ] 2.4 Página con enlace de un solo uso, subida, elección y borrado de la foto. (L)
-- [ ] 2.5 Denuncias y comando para sacarla. (S)
+- [x] 2.5 Comando para ponerla (`/CARA nombre`) y para sacarla (`/SACARCARA nombre motivo`). (S) Las denuncias van por los canales de siempre.
 
 ### Fase 3 — Cobrar
 - [ ] 3.1 Packs y Mercado Pago en modo de prueba. (M)

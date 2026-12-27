@@ -135,6 +135,7 @@ impl App {
             Vid::GmMod => self.v.gm_mod = None,
             Vid::Subasta => self.cerrar_subasta(),
             Vid::Tienda => self.cerrar_tienda(),
+            Vid::Cara => self.v.cara = None,
         }
         self.ui.foco = None;
         self.v.actualizar_orden();
@@ -286,6 +287,7 @@ impl App {
             Vid::GmMod => self.v_gm_mod(),
             Vid::Subasta => self.v_subasta(),
             Vid::Tienda => self.v_tienda(),
+            Vid::Cara => self.v_cara(),
         }
         if tapada {
             let usado = self.ui.click_usado;

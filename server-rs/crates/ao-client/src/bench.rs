@@ -303,7 +303,7 @@ pub fn demo_cuadro(app: &mut App) {
             "cuenta" => {
                 let n = arg.parse().unwrap_or(3);
                 app.pjs = (1..=n)
-                    .map(|i| crate::app::Pj { nombre: format!("Prysthel {i}"), cabeza: i, cuerpo: 1, casco: 2, arma: 2, escudo: 2, nivel: 20, mapa: 34, clase: 1, color: 1 })
+                    .map(|i| crate::app::Pj { nombre: format!("Prysthel {i}"), cabeza: i, cara: 0, cuerpo: 1, casco: 2, arma: 2, escudo: 2, nivel: 20, mapa: 34, clase: 1, color: 1 })
                     .collect();
                 app.pantalla = Pantalla::Cuenta;
             }
@@ -345,6 +345,8 @@ pub fn demo_cuadro(app: &mut App) {
             "subasta" => crate::subasta::demo(app, arg),
             // C-248: `premium SOLAPA [PRODUCTO [comprar]]`, la tienda por créditos.
             "premium" => crate::tienda::demo(app, arg),
+            // D-553: `cara [ventana|vacia|retrato]`.
+            "cara" => crate::caras::demo(app, arg),
             // `beneficios PERSONAJES BOVEDA ATAJOS`.
             "beneficios" => {
                 let n: Vec<u8> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();

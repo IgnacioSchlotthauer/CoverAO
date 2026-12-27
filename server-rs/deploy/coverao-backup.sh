@@ -11,7 +11,7 @@ cd "$ORIGEN"
 partes=()
 # Dat/creditos-copia.db la hace el servidor cada 6 horas (creditos.db no se puede copiar en uso).
 for p in Charfile Cuentas guilds Dat Server.ini clave-servidor.key Correo Amigos \
-  Casamientos.txt Subastas Buscados.dat MutesGlobal.dat MutesVoz.dat Borrados; do
+  Casamientos.txt Subastas Buscados.dat MutesGlobal.dat MutesVoz.dat Borrados Caras; do
   [ -e "$p" ] && partes+=("$p")
 done
 tar -czf "$ARCHIVO.tmp" "${partes[@]}"

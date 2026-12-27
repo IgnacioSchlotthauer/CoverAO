@@ -27,6 +27,8 @@ pub mod tipo {
     pub const BOVEDA: u8 = 10;
     pub const ATAJOS: u8 = 11;
     pub const COLGANTE: u8 = 12;
+    /// D-553: la cara propia, hecha con una foto.
+    pub const FOTO: u8 = 13;
 }
 
 /// Clases de arma (`ao_data::tienda::TipoArma`).

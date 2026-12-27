@@ -11,6 +11,7 @@
 
 pub mod battle;
 pub mod bytequeue;
+pub mod cara;
 pub mod clan;
 pub mod client;
 pub mod extra;
@@ -132,7 +133,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 25: `Voz`, el chat de voz por cercanía (D-531). 26: `Zona`, los ataques en el piso (D-536).
 /// 27: `MaterialesBoveda`, fabricar con lo de la bóveda (D-542). 28: `ClaveServidor` y `Sellado`,
 /// las contraseñas van cifradas (D-549). 29: `Tienda`, `Aspecto` y `Beneficios`, la tienda por créditos (D-550).
-pub const VERSION_CLIENTE_NUEVO: u8 = 29;
+/// 30: `CaraDe`, `CaraDibujo` y `CaraMia`, la cara propia hecha con una foto (D-553).
+pub const VERSION_CLIENTE_NUEVO: u8 = 30;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

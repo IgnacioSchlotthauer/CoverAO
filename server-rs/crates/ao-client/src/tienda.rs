@@ -103,7 +103,7 @@ fn va_en(p: &Producto, s: Solapa) -> bool {
         Solapa::Destacados => p.estado != estado::YA_LO_TIENE && (p.destacado || p.antes > 0 || p.dias >= 0),
         Solapa::Aspectos => es_aspecto(p.tipo),
         Solapa::Colgantes => p.tipo == tipo::COLGANTE,
-        Solapa::Cara => matches!(p.tipo, tipo::CABEZA | tipo::GENERO | tipo::NOMBRE),
+        Solapa::Cara => matches!(p.tipo, tipo::CABEZA | tipo::GENERO | tipo::NOMBRE | tipo::FOTO),
         Solapa::Comodidad => matches!(p.tipo, tipo::LUGAR | tipo::BOVEDA | tipo::ATAJOS),
         Solapa::Mias => false,
     }
@@ -126,7 +126,7 @@ fn clase_de(p: &Producto) -> String {
         tipo::ESCUDO => "Aspecto de escudo".into(),
         tipo::CASCO => "Aspecto de casco".into(),
         tipo::CONJUNTO => format!("Conjunto de {} aspectos", p.incluye.len()),
-        tipo::CABEZA | tipo::GENERO | tipo::NOMBRE => "Para este personaje".into(),
+        tipo::CABEZA | tipo::GENERO | tipo::NOMBRE | tipo::FOTO => "Para este personaje".into(),
         tipo::COLGANTE => "Colgante: se lleva uno por vez".into(),
         _ => "Para toda la cuenta".into(),
     }
@@ -168,6 +168,7 @@ fn pregunta(p: &Producto, dato: &str, saldo: i64) -> String {
     let despues = match p.tipo {
         tipo::NOMBRE => "Tu personaje sale un momento del juego y volvés a entrar con el nombre nuevo. No se puede devolver.",
         tipo::CABEZA | tipo::GENERO => "Se aplica ahora y no se puede devolver.",
+        tipo::FOTO => "Después le pasás una foto tuya de frente a alguien del staff. Mientras no esté hecha, la podés devolver durante 24 horas.",
         t if es_aspecto(t) || t == tipo::COLGANTE => "Si no te lo ponés, lo podés devolver durante 24 horas.",
         _ => "Es para toda la cuenta y no se puede devolver.",
     };
@@ -179,7 +180,7 @@ fn maniqui(v: Vista, muerto: bool, raza: u8, genero: u8) -> Vista {
     let cabeza = if v.cabeza == 0 || v.cabeza == CABEZA_FANTASMA { *cabezas(raza as i32, genero as i32).start() } else { v.cabeza };
     if muerto || v.cuerpo <= 0 || mundo::es_cuerpo_barco(v.cuerpo) || mundo::es_cuerpo_montura(v.cuerpo) {
         let cuerpo = crate::pantallas::cuerpo_inicial((raza as usize).saturating_sub(1), (genero as usize).saturating_sub(1));
-        return Vista { cuerpo, cabeza, arma: 2, escudo: 2, casco: 2 };
+        return Vista { cuerpo, cabeza, arma: 2, escudo: 2, casco: 2, cara: v.cara };
     }
     Vista { cabeza, ..v }
 }
@@ -328,7 +329,10 @@ impl App {
             self.tl_lista(izq, &mut v);
             self.tl_elegido(der, &mut v);
         }
-        let t = "Los aspectos se compran sueltos o por conjunto. Lo que comprás es para todos los personajes de tu cuenta.";
+        let t = match v.solapa {
+            Solapa::Cara => "Lo de esta sección es sólo para el personaje con el que estás jugando.",
+            _ => "Los aspectos se compran sueltos o por conjunto. Lo que comprás es para todos los personajes de tu cuenta.",
+        };
         self.tl_texto(t, r(c.x, c.y + c.h - 16.0, c.w, 16.0), O_APAGADO, Alin::Centro, 11.0);
         if v.pregunta.is_some() {
             (self.ui.mouse, self.ui.click, self.ui.rueda, self.ui.escape, self.ui.enter) = antes;
@@ -384,6 +388,10 @@ impl App {
         match p.tipo {
             _ if p.icono > 0 => self.grh_ui(p.icono, c.x + (c.w - 32.0) / 2.0, c.y + (c.h - 32.0) / 2.0, 32.0, 32.0, WHITE),
             tipo::CABEZA => self.tl_cara(c, base.cabeza),
+            tipo::FOTO => {
+                let id = self.cara_de_ejemplo();
+                self.tl_retrato(r(c.x + 1.0, c.y + 1.0, c.w - 2.0, c.h - 2.0), id);
+            }
             tipo::GENERO => self.tl_cara(c, *cabezas(self.user.mini.raza as i32, 3 - genero as i32).start()),
             t if es_aspecto(t) => {
                 let sin = Vista { arma: 2, escudo: 2, casco: 2, ..base };
@@ -391,6 +399,13 @@ impl App {
                 self.dibujar_personaje_ui(&sin.con(&p.aspecto), SUR, false, r(c.x, c.y, c.w, (c.h - 3.0) * 1.2), 0.7, c);
             }
             _ => {}
+        }
+    }
+
+    /// El retrato de una cara propia, si ya llegó.
+    fn tl_retrato(&mut self, c: R, id: i32) {
+        if let Some(t) = self.r.caras.dibujo(id, ao_protocol::cara::RETRATO).cloned() {
+            self.dibujar_textura_cara(&t, None, c);
         }
     }
 
@@ -459,6 +474,8 @@ impl App {
     fn tl_maniqui(&self) -> Vista {
         let m = &self.user.mini;
         let v = self.mundo.personajes.get(&self.mundo.user_char).map(|p| p.vista(false)).unwrap_or_default();
+        // La cara propia también cuando no se está viendo (muerto, en barca).
+        let v = Vista { cara: if self.user.cara.puesta { self.user.cara.id } else { 0 }, ..v };
         maniqui(v, self.user.muerto(), m.raza.clamp(1, 6), m.genero.clamp(1, 2))
     }
 
@@ -468,6 +485,11 @@ impl App {
         let (tx, ty) = (caja.x + caja.w / 2.0 - 16.0 * s, caja.y + caja.h * 5.0 / 6.0 - 32.0 * s);
         self.ui.recortar(Some(recorte));
         for (g, n, dx, dy) in mundo::partes(&self.r, v, rumbo, cuadro, cuadro) {
+            if g < 0 {
+                let (px, py) = (self.ui.x(tx + (dx + 8.0) * s), self.ui.y(ty + (dy + 16.0) * s));
+                self.r.dibujar_cabeza_propia(-g, n, px, py, self.ui.escala * s, WHITE);
+                continue;
+            }
             let Some(anim) = self.r.graficos.get(g).filter(|_| g != 0) else { continue };
             let (tw, th) = (anim.tile_ancho(), anim.tile_alto());
             let Some((w, h)) = self.r.graficos.cuadro(g, n).map(|f| (f.ancho as f32, f.alto as f32)) else { continue };
@@ -544,13 +566,36 @@ impl App {
                 let g = if p.tipo == tipo::GENERO { 3 - genero } else { genero };
                 let actual = v.cabeza == base.cabeza;
                 // Sin casco, que tapa lo que se está eligiendo.
-                self.tl_probador(r(a.x, y, a.w, 122.0), v, &Vista { cabeza: v.cabeza, casco: 2, ..base });
+                self.tl_probador(r(a.x, y, a.w, 122.0), v, &Vista { cabeza: v.cabeza, casco: 2, cara: 0, ..base });
                 self.tl_caras(r(a.x, y + 128.0, a.w, 124.0), v, g);
                 y += 260.0;
                 if actual && p.tipo == tipo::CABEZA {
                     falta = Some("Ya tenés esa cabeza: elegí otra.");
                 }
                 dato = v.cabeza.to_string();
+            }
+            tipo::FOTO => {
+                let mia = self.user.cara;
+                let id = if mia.id > 0 { mia.id } else { self.cara_de_ejemplo() };
+                self.r.caras.hace_falta(id, ao_protocol::cara::RETRATO);
+                let caja = r(a.x, y, a.w, 132.0);
+                self.tl_probador(r(caja.x + 126.0, y, caja.w - 126.0, caja.h), v, &Vista { cara: id, casco: 2, ..base });
+                let marco = r(caja.x, y, 120.0, caja.h);
+                self.ui.rect_degradado(marco, Color::new(0.16, 0.14, 0.11, 0.95), Color::new(0.03, 0.03, 0.02, 0.95));
+                self.ui.borde(marco, O_DORADO_OSC);
+                self.tl_retrato(r(marco.x + 12.0, y + 8.0, 96.0, 96.0), id);
+                self.tl_texto(if mia.id > 0 { "Tu cara" } else { "Un ejemplo" }, r(marco.x, y + 108.0, marco.w, 16.0), O_APAGADO, Alin::Centro, 12.0);
+                y += 140.0;
+                if mia.id > 0 {
+                    if self.cm_boton(r(a.x, y, 130.0, 24.0), if mia.puesta { "Sacármela" } else { "Ponérmela" }, true) {
+                        self.comando_extra(format!("CARA USAR {}", if mia.puesta { "NO" } else { "SI" }));
+                    }
+                    // El casco la tapa: se puede no dibujar.
+                    if mia.puesta && self.cm_boton(r(a.x + 138.0, y, 130.0, 24.0), if mia.sin_casco { "Mostrar casco" } else { "Ocultar casco" }, true) {
+                        self.comando_extra(format!("CARA CASCO {}", if mia.sin_casco { "SI" } else { "NO" }));
+                    }
+                    y += 32.0;
+                }
             }
             tipo::NOMBRE => {
                 self.tl_probador(r(a.x, y, a.w, 150.0), v, &base);
@@ -585,6 +630,7 @@ impl App {
         let hoy = match p.tipo {
             tipo::LUGAR if b.personajes > 0 => Some(format!("Hoy tu cuenta puede tener {} personajes.", b.personajes)),
             tipo::BOVEDA => Some(format!("Hoy tu bóveda tiene {} lugares.", b.boveda)),
+            tipo::FOTO if self.user.cara.id > 0 => Some("Si la comprás de nuevo, la que tenés queda hasta que esté la otra.".into()),
             tipo::ATAJOS if b.atajos < 2 => Some("Hoy tenés un solo conjunto de atajos.".into()),
             _ => None,
         };
@@ -773,6 +819,7 @@ pub fn demo(app: &mut App, arg: &str) {
         p(20, tipo::CABEZA, "Cambio de cabeza", "Elegís otra cabeza de tu raza y tu género. Es para este personaje.", 100),
         p(21, tipo::GENERO, "Cambio de género", "Este personaje cambia de género y elegís su cabeza nueva. Si alguna prenda no le sirve, vuelve al inventario.", 300),
         Producto { icono: 12819, ..p(22, tipo::NOMBRE, "Cambio de nombre", "Este personaje pasa a llamarse como quieras. Se puede una vez cada 30 días y el nombre viejo te queda reservado 90 días.", 500) },
+        p(30, tipo::FOTO, "Personaje con tu foto", "Alguien del staff dibuja la cabeza de este personaje y su retrato a partir de una foto tuya. La foto no se guarda.", 600),
         Producto { icono: 12821, ..p(24, tipo::BOVEDA, "Pestaña de bóveda", "40 lugares más en la bóveda de todos los personajes de tu cuenta. Se pueden comprar dos.", 400) },
     ];
     let c = |id, nombre: &str, precio, devuelta, horas| Compra { id, fecha: "27/12 18:40".into(), nombre: nombre.into(), personaje: "Rustico".into(), precio, devuelta, horas };
@@ -811,7 +858,7 @@ mod tests {
         let t = Tienda { productos: vec![prod(1, tipo::ARMA), prod(2, tipo::NOMBRE), prod(3, tipo::BOVEDA)], ..Default::default() };
         assert_eq!(solapas(&t).iter().map(|s| s.1).collect::<Vec<_>>(), ["Aspectos", "Tu cara", "Comodidad", "Mis cosas"]);
         // Todos los tipos entran en una y sólo una, sin contar destacados.
-        for n in tipo::ARMADURA..=tipo::COLGANTE {
+        for n in tipo::ARMADURA..=tipo::FOTO {
             let en = [Solapa::Aspectos, Solapa::Colgantes, Solapa::Cara, Solapa::Comodidad].into_iter().filter(|&s| va_en(&prod(1, n), s)).count();
             assert_eq!(en, 1, "tipo {n}");
         }
@@ -858,7 +905,7 @@ mod tests {
 
     #[test]
     fn el_probador_muestra_al_personaje_a_pie() {
-        let v = Vista { cuerpo: 169, cabeza: 5, arma: 49, escudo: 50, casco: 54 };
+        let v = Vista { cuerpo: 169, cabeza: 5, arma: 49, escudo: 50, casco: 54, cara: 0 };
         assert_eq!(maniqui(v, false, 1, 1), v);
         // Muerto, en barca o montado: sin equipo y con una cabeza de su raza.
         let m = maniqui(Vista { cuerpo: 8, cabeza: CABEZA_FANTASMA, ..v }, true, 2, 2);

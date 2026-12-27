@@ -2,13 +2,16 @@
 """Prueba de "armar el personaje con una foto" (P-178): de una foto a una cabeza del juego y un retrato.
 
     foto_personaje.py FOTO SALIDA [--raza humano|elfo|drow|enano|gnomo|orco] [--sin-retrato]
+    foto_personaje.py --armar SALIDA     (sólo vuelve a escribir `personaje.cara` con los PNG de SALIDA)
 
 1. PixelLab mira la foto y dice lo que se VE (color y largo de pelo, barba, anteojos, tono de piel). No se
    le pide nombre, edad ni origen.
 2. Redibuja con eso una cabeza del juego en sus cuatro direcciones, ampliada 4 veces, y se vuelve a 16×16.
 3. Aparte, hace un retrato de 96×96 con la foto.
 
-En SALIDA quedan `cabeza.png` (64×16: norte, este, sur, oeste), `retrato.png`, `rasgos.json` y `muestra.png`.
+En SALIDA quedan `cabeza.png` (64×16: norte, este, sur, oeste), `retrato.png`, `rasgos.json`, `muestra.png` y
+`personaje.cara` (D-553), que es lo que el staff carga en el juego con `/CARA nombre`. Los PNG se pueden
+retocar a mano y volver a armar con `--armar`.
 La foto se achica y se manda sin los datos del archivo (lugar, fecha, teléfono); no se guarda. Cuesta 11
 generaciones (1 es del retrato). La clave la pone el proxy de la sesión.
 """
@@ -141,7 +144,40 @@ def retrato(foto):
     return imagen(d['image'])
 
 
+def dibujo(im):
+    """Un dibujo de un `.cara` (`ao-protocol/src/cara.rs`): cuántos colores, los colores y un byte por píxel."""
+    a = np.array(im.convert('RGBA'))
+    visible = a[..., 3] > 127
+    if len(np.unique(a[visible][:, :3], axis=0)) > 255:
+        p = im.convert('RGB').quantize(255, dither=Image.Dither.NONE).convert('RGB')
+        a[..., :3] = np.array(p)
+    colores, cual = np.unique(a[visible][:, :3], axis=0, return_inverse=True)
+    px = np.zeros(visible.shape, np.uint8)
+    px[visible] = cual.reshape(-1) + 1
+    return bytes([len(colores)]) + colores.astype(np.uint8).tobytes() + px.tobytes()
+
+
+def armar(salida):
+    cabeza = Image.open(os.path.join(salida, 'cabeza.png'))
+    if cabeza.size != (LADO * 4, LADO):
+        sys.exit('cabeza.png tiene que medir 64×16.')
+    b = b'CARA1' + dibujo(cabeza)
+    r = os.path.join(salida, 'retrato.png')
+    if os.path.exists(r):
+        retrato = Image.open(r)
+        if retrato.size != (96, 96):
+            sys.exit('retrato.png tiene que medir 96×96.')
+        b += dibujo(retrato)
+    else:
+        b += b'\0'
+    p = os.path.join(salida, 'personaje.cara')
+    open(p, 'wb').write(b)
+    return p
+
+
 def main():
+    if sys.argv[1:2] == ['--armar'] and len(sys.argv) == 3:
+        return print(armar(sys.argv[2]))
     a = argparse.ArgumentParser()
     a.add_argument('foto')
     a.add_argument('salida')
@@ -172,6 +208,7 @@ def main():
         c = c.resize((96, 96), 0)
         muestra.paste(c, (400 + k % 2 * 105, 10 + k // 2 * 110), c)
     muestra.save(os.path.join(a.salida, 'muestra.png'))
+    armar(a.salida)
     print(json.dumps(r, ensure_ascii=False))
 
 

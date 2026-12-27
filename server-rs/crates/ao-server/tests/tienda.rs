@@ -66,7 +66,7 @@ fn datos_combinados() -> &'static Path {
 
 #[allow(dead_code)]
 /// Números de cada producto de la prueba.
-const CATALOGO: &str = "[INIT]\nNumProductos=16
+const CATALOGO: &str = "[INIT]\nNumProductos=17
 [PRODUCTO1]\nNombre=Placas\nTipo=Armadura\nPrecio=500\nCuerpo=560\nCuerpoBajo=561
 [PRODUCTO2]\nNombre=Filo\nTipo=Arma\nPrecio=200\nArma=60\nTipoArma=Espada
 [PRODUCTO3]\nNombre=Egida\nTipo=Escudo\nPrecio=200\nEscudo=40
@@ -82,7 +82,8 @@ const CATALOGO: &str = "[INIT]\nNumProductos=16
 [PRODUCTO13]\nNombre=Vampiro\nTipo=Colgante\nPrecio=100\nEfecto=Vida\nCuanto=3
 [PRODUCTO14]\nNombre=Luna\nTipo=Colgante\nPrecio=100\nEfecto=Mana\nCuanto=5
 [PRODUCTO15]\nNombre=Midas\nTipo=Colgante\nPrecio=100\nEfecto=Oro\nCuanto=5
-[PRODUCTO16]\nNombre=Buscador\nTipo=Colgante\nPrecio=100\nEfecto=Botin\nCuanto=5\n";
+[PRODUCTO16]\nNombre=Buscador\nTipo=Colgante\nPrecio=100\nEfecto=Botin\nCuanto=5
+[PRODUCTO17]\nNombre=Foto\nTipo=Foto\nPrecio=600\n";
 
 const DIA: i64 = 86_400;
 
@@ -132,6 +133,20 @@ impl Salida {
                 _ => None,
             })
             .collect()
+    }
+
+    /// Las caras que se avisaron de ese personaje.
+    fn caras(&self, de: i16) -> Vec<i32> {
+        self.extras.iter().filter_map(|p| if let PaqueteExtra::CaraDe { char_index, id } = p { (*char_index == de).then_some(*id) } else { None }).collect()
+    }
+
+    /// Los dibujos que llegaron: (id, parte, bytes).
+    fn dibujos(&self) -> Vec<(i32, u8, usize)> {
+        self.extras.iter().filter_map(|p| if let PaqueteExtra::CaraDibujo { id, parte, datos } = p { Some((*id, *parte, datos.len())) } else { None }).collect()
+    }
+
+    fn cara_mia(&self) -> Option<(i32, bool)> {
+        self.extras.iter().rev().find_map(|p| if let PaqueteExtra::CaraMia { id, puesta, .. } = p { Some((*id, *puesta)) } else { None })
     }
 
     fn beneficios(&self) -> Option<(u8, u8, u8)> {
@@ -371,7 +386,7 @@ fn se_cobra_una_sola_vez_y_cambia_el_dibujo_pero_no_las_estadisticas() {
     s.vestir(a);
     let m = s.cmd(a, "TIENDA");
     let t = m.tienda();
-    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 16 && t.mios.is_empty());
+    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 17 && t.mios.is_empty());
     assert!(t.productos.iter().all(|p| p.estado == estado::SE_PUEDE));
     assert!(s.comprar(a, 1, 500, "").dice("No te alcanzan los créditos"));
     s.regalar("CTA1", 2000);
@@ -497,7 +512,7 @@ fn cambiar_de_cabeza_y_de_genero() {
     let ui = s.ui(a);
     s.w.user_die(ui);
     assert!(s.comprar(a, 7, 300, &m2.to_string()).dice("muerto"));
-    s.w.revivir_usuario(ui);
+    s.w.dar_vida(ui).unwrap();
     s.pasar_ms(6000);
     s.w.do_resucitar(ui).unwrap();
     s.drain(a);
@@ -781,4 +796,191 @@ fn apagada_no_queda_nada() {
     let m = s.cmd(a, "TIENDA");
     assert!(m.dice("no está habilitado") && m.extras.iter().all(|p| !matches!(p, PaqueteExtra::Tienda(_))));
     assert_eq!(s.w.users[s.ui(a) as usize].banco_invent.max_slots, 40);
+}
+
+impl Srv {
+    fn gm(&mut self, k: i32, nombre: &str) -> i32 {
+        let c = self.pj(k, nombre, true);
+        self.u(c).flags.privilegios = player_type::ADMIN;
+        c
+    }
+
+    /// Todo seguido y leído de a 8192 bytes, como llega de un cliente de verdad.
+    fn poner_cara_de_golpe(&mut self, gm: i32, nombre: &str, c: &ao_protocol::cara::Cara) -> Salida {
+        let b: Vec<u8> = c.comandos(nombre).into_iter().flat_map(|texto| PaqueteExtraCliente::Comando { texto }.bytes()).collect();
+        for x in b.chunks(8192) {
+            self.w.data(gm, x);
+        }
+        self.drain(gm)
+    }
+
+    /// Lo que hace la ventana de `/CARA nombre`.
+    fn poner_cara(&mut self, gm: i32, nombre: &str, c: &ao_protocol::cara::Cara) -> Salida {
+        let cmds = c.comandos(nombre);
+        let (ultimo, partes) = cmds.split_last().unwrap();
+        for p in partes {
+            let s = self.cmd(gm, p);
+            assert!(s.msgs.is_empty(), "{s:?}");
+        }
+        self.cmd(gm, ultimo)
+    }
+
+    fn archivos_de_caras(&self) -> usize {
+        let d = std::fs::read_dir(self.save.join("Caras"));
+        d.into_iter().flatten().flatten().filter(|e| e.path().extension().is_some_and(|x| x == "cara")).count()
+    }
+}
+
+/// D-553: se compra, la pone el staff y la ven todos menos el `.exe` viejo.
+#[test]
+fn la_cara_propia_la_pone_el_staff_y_la_ven_todos() {
+    let mut s = Srv::nuevo();
+    let gm = s.gm(1, "Jefe");
+    let (ana, beto, viejo) = (s.pj(2, "Ana", true), s.pj(3, "Beto", true), s.pj(4, "Viejo", false));
+    s.regalar("CTA2", 1300);
+    let ci = s.u(ana).ch.char_index;
+    s.drain(ana);
+
+    // Comprarla no cambia nada todavía: espera al staff, que se entera.
+    let o = s.comprar(ana, 17, 600, "");
+    assert!(o.dice("Pasale a alguien del staff una foto") && o.caras(ci).is_empty(), "{o:?}");
+    let p = o.tienda().producto(17).unwrap();
+    assert!(p.estado == estado::NO && p.motivo.contains("Ya la compraste"));
+    assert!(s.comprar(ana, 17, 600, "").dice("Ya la compraste") && s.saldo("CTA2") == 700);
+    assert!(s.drain(gm).dice("Ana (cuenta CTA2) compró su cara propia"));
+    assert!(s.cmd(gm, "CARA PENDIENTES").dice("Ana (cuenta CTA2), compra"));
+
+    let c = ao_protocol::cara::de_prueba(true);
+    let o = s.poner_cara(gm, "ana", &c);
+    assert!(o.dice("Listo: ana ya tiene su cara (compra"), "{o:?}");
+    let de_ana = s.drain(ana);
+    assert_eq!((de_ana.cara_mia(), de_ana.caras(ci)), (Some((1, true)), vec![1]));
+    assert!(de_ana.dice("¡Tu cara ya está!"));
+    assert_eq!(s.drain(beto).caras(ci), [1]);
+    assert!(s.drain(viejo).extras.is_empty());
+    // Ya está hecha: no se devuelve, y se puede comprar otra.
+    let t = s.cmd(ana, "TIENDA");
+    assert!(t.tienda().compras[0].horas == 0 && t.tienda().producto(17).unwrap().estado == estado::SE_PUEDE);
+    assert!(s.cmd(gm, "CARA PENDIENTES").dice("No hay caras para hacer"));
+
+    // El dibujo se pide; lo que no existe viene vacío, y no más de diez por segundo.
+    assert_eq!(s.cmd(beto, "CARA PEDIR 1 0").dibujos(), [(1, 0, c.cabeza.bytes().len())]);
+    assert_eq!(s.cmd(beto, "CARA PEDIR 1 1").dibujos(), [(1, 1, c.retrato.as_ref().unwrap().bytes().len())]);
+    assert_eq!(s.cmd(beto, "CARA PEDIR 99 0").dibujos(), [(99, 0, 0)]);
+    assert!(s.cmd(beto, "CARA PEDIR 1 7").extras.is_empty());
+    let mas = (0..20).filter(|_| !s.cmd(beto, "CARA PEDIR 1 0").dibujos().is_empty()).count();
+    assert_eq!(mas, 7);
+    s.segundos(1);
+    assert_eq!(s.cmd(beto, "CARA PEDIR 1 0").dibujos().len(), 1);
+
+    // El casco la taparía: viene oculto (sigue equipado) y se puede mostrar.
+    s.vestir(ana);
+    let casco = |s: &Salida| s.aspectos(ci).last().map(|a| a.casco);
+    assert_eq!(casco(&s.drain(beto)), Some(2));
+    assert!(s.u(ana).ch.casco_anim > 2 && s.u(ana).invent.casco_eqp_obj_index > 0);
+    assert!(s.cmd(ana, "CARA CASCO SI").dice("se ve tu casco"));
+    assert_eq!(casco(&s.drain(beto)), Some(0));
+    assert!(s.cmd(ana, "CARA CASCO NO").dice("te sigue defendiendo"));
+    s.cmd(ana, "CARA USAR NO");
+    assert_eq!(casco(&s.drain(beto)), Some(0), "con la cabeza del juego el casco se ve");
+    s.cmd(ana, "CARA USAR SI");
+    s.drain(beto);
+
+    // Muerto no se ve; al volver, sí.
+    let ui = s.ui(ana);
+    s.w.user_die(ui);
+    assert_eq!(s.drain(beto).caras(ci), [0]);
+    s.w.dar_vida(ui).unwrap();
+    assert_eq!(s.drain(beto).caras(ci), [1]);
+
+    // Se la saca y se la pone.
+    s.drain(ana);
+    let o = s.cmd(ana, "CARA USAR NO");
+    assert_eq!((o.cara_mia(), o.caras(ci)), (Some((1, false)), vec![0]));
+    assert_eq!(s.cmd(ana, "CARA USAR SI").cara_mia(), Some((1, true)));
+    // Al elegir una cabeza del juego se ve la elegida, y la propia queda guardada.
+    let o = s.comprar(ana, 6, 100, "9");
+    assert!(o.dice("así te ven todos") && o.cara_mia() == Some((1, false)) && s.u(ana).ch.head == 9, "{o:?}");
+    s.cmd(ana, "CARA USAR SI");
+
+    // Sigue al salir y entrar, también con el servidor reiniciado; el que llega la ve, y está en la lista.
+    s.salir(ana);
+    s.reiniciar();
+    let o = s.cuenta(20, 2, true);
+    assert_eq!((o.caras(-1), o.dibujos()), (vec![1], vec![(1, 0, c.cabeza.bytes().len())]), "{o:?}");
+    let o = s.entrar(20, 2, "Ana");
+    let ci = s.u(20).ch.char_index;
+    assert_eq!((o.cara_mia(), o.caras(ci)), (Some((1, true)), vec![1]));
+    s.cuenta(22, 3, true);
+    assert_eq!(s.entrar(22, 3, "Beto").caras(ci), [1]);
+}
+
+/// D-553: cambiarla, sacarla, borrar el personaje y lo que no se acepta.
+#[test]
+fn la_cara_propia_se_cambia_se_saca_y_no_acepta_cualquier_cosa() {
+    use ao_protocol::cara::de_prueba;
+    let mut s = Srv::nuevo();
+    let (gm, ana) = (s.gm(1, "Jefe"), s.pj(2, "Ana Paz", true));
+    let ci = s.u(ana).ch.char_index;
+    s.drain(ana);
+
+    // Sólo el staff.
+    let cmds = de_prueba(true).comandos("Ana Paz");
+    for x in cmds.iter().map(String::as_str).chain(["CARA PENDIENTES", "SACARCARA Ana Paz porque sí"]) {
+        assert!(s.cmd(ana, x).dice("Comando desconocido"), "{x}");
+    }
+    assert!(s.cmd(ana, "CARA USAR SI").dice("Todavía no tenés una cara propia"));
+    assert_eq!(s.archivos_de_caras(), 0);
+    // Sin compra se puede regalar; un archivo cortado o cualquier cosa, no.
+    assert!(s.cmd(gm, "CARA PONER Ana Paz").dice("no es una cara"));
+    s.cmd(gm, "CARA SUBIR 0 2 4341524131");
+    assert!(s.cmd(gm, "CARA PONER Ana Paz").dice("no es una cara"));
+    s.cmd(gm, &cmds[0]);
+    s.cmd(gm, &cmds[2]); // Falta la del medio.
+    assert!(s.cmd(gm, "CARA PONER Ana Paz").dice("no es una cara"));
+    assert!(s.poner_cara(gm, "Nadie", &de_prueba(false)).dice("No encontré ese personaje"));
+    assert!(s.poner_cara(gm, "Ana Paz", &de_prueba(false)).dice("sin compra: queda de regalo"));
+    assert_eq!(s.cmd(ana, "CARA PEDIR 1 1").dibujos(), [(1, 1, 0)], "no tiene retrato");
+
+    // Otra: número nuevo y el dibujo anterior se borra. Desconectado también.
+    assert!(s.poner_cara_de_golpe(gm, "Ana Paz", &de_prueba(true)).dice("Listo"));
+    assert_eq!((s.drain(ana).caras(ci), s.archivos_de_caras()), (vec![2], 1));
+    s.salir(ana);
+    assert!(s.poner_cara(gm, "ana paz", &de_prueba(true)).dice("Listo"));
+    assert_eq!(s.archivos_de_caras(), 1);
+    s.cuenta(30, 2, true);
+    assert_eq!(s.entrar(30, 2, "Ana Paz").cara_mia(), Some((3, true)));
+
+    // Sacarla pide un motivo, que le llega al jugador.
+    assert!(s.cmd(gm, "SACARCARA Ana Paz").dice("Va así: /SACARCARA nombre motivo"));
+    assert!(s.cmd(gm, "SACARCARA Ana Paz no es su foto").dice("volvió a la cabeza del juego"));
+    let o = s.drain(30);
+    assert!(o.cara_mia() == Some((0, false)) && o.dice("Te sacaron la cara propia: no es su foto."), "{o:?}");
+    assert_eq!(s.archivos_de_caras(), 0);
+    assert!(s.cmd(gm, "SACARCARA Ana Paz otra vez").dice("no tiene una cara propia"));
+    let log = std::fs::read(s.save.join("logs/Creditos.log")).unwrap();
+    let log = String::from_utf8_lossy(&log); // En Windows-1252: sin los acentos.
+    assert!(log.contains("la cara 3 a Ana Paz: no es su foto"), "{log}");
+
+    // Al borrar el personaje se borra su dibujo.
+    s.poner_cara(gm, "Ana Paz", &de_prueba(true));
+    assert_eq!(s.archivos_de_caras(), 1);
+    s.salir(30);
+    s.cuenta(32, 2, true);
+    s.cmd(32, "BORRARPJ Ana Paz|clave");
+    assert_eq!(s.archivos_de_caras(), 0);
+}
+
+/// Mientras el staff no la hizo, la compra se puede devolver.
+#[test]
+fn la_cara_sin_hacer_se_devuelve() {
+    let mut s = Srv::nuevo();
+    let ana = s.pj(2, "Ana", true);
+    s.regalar("CTA2", 600);
+    let o = s.comprar(ana, 17, 600, "");
+    let id = o.tienda().compras[0].id;
+    assert!(o.tienda().compras[0].horas == 24 && s.saldo("CTA2") == 0);
+    assert!(s.cmd(ana, &format!("TIENDA DEVOLVER {id}")).dice("Devolviste Foto"));
+    assert_eq!(s.saldo("CTA2"), 600);
+    assert_eq!(s.cmd(ana, "TIENDA").tienda().producto(17).unwrap().estado, estado::SE_PUEDE);
 }

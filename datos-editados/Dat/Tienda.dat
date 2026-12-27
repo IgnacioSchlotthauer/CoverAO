@@ -3,7 +3,7 @@
 ; El numero de [PRODUCTOn] queda en cada compra: no se reutiliza ni se cambia. Para dejar de vender algo
 ; se pone Hasta=AAAA-MM-DD con una fecha pasada.
 [INIT]
-NumProductos=29
+NumProductos=30
 
 ; El conjunto del Cuervo (dibujos propios: tools/graficos_nuevos/cuervo.py). Del 11 al 19 quedan libres para
 ; los próximos aspectos.
@@ -173,3 +173,11 @@ Icono=15561
 Efecto=Botin
 Cuanto=5
 Descripcion=Los objetos de las criaturas que matás caen 5 % más seguido: lo que caía 20 de cada 100 veces, ahora cae 21.
+
+; La cara propia (D-553): la hace el staff con tools/foto_personaje.py y la pone con /CARA nombre.
+[PRODUCTO30]
+Nombre=Personaje con tu foto
+Tipo=Foto
+Precio=600
+Destacado=1
+Descripcion=Alguien del staff dibuja la cabeza de este personaje y su retrato a partir de una foto tuya, que se manda a PixelLab para dibujarla y después se borra.

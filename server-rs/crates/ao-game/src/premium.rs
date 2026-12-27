@@ -49,7 +49,7 @@ const LARGO_NOMBRE: usize = 20;
 /// Lo que se aplica al comprarlo (`Tipo::es_cambio`), como queda en el libro.
 const CAMBIOS: [&str; 3] = ["Cabeza", "Genero", "Nombre"];
 
-const NO_ANDA: &str = "La tienda no está disponible en este momento.";
+pub(crate) const NO_ANDA: &str = "La tienda no está disponible en este momento.";
 
 /// Estado en memoria del mundo.
 #[derive(Default)]
@@ -59,6 +59,8 @@ pub struct Premium {
     copia_en: u32,
     /// Los que tienen la tienda abierta (y su nombre, por si el lugar pasó a otro).
     mirando: Vec<(i16, String)>,
+    /// Los dibujos de las caras (`caras.rs`), cabeza y retrato, como viajan.
+    pub(crate) caras: std::collections::HashMap<i32, [Vec<u8>; 2]>,
     /// Desfase del reloj, para las pruebas.
     pub desfase_s: i64,
 }
@@ -119,7 +121,7 @@ impl World {
     }
 
     /// Usa el libro. Un error queda en el log y devuelve `None`.
-    fn con_libro<T>(&mut self, f: impl FnOnce(&mut Libro) -> ao_creditos::Res<T>) -> Option<T> {
+    pub(crate) fn con_libro<T>(&mut self, f: impl FnOnce(&mut Libro) -> ao_creditos::Res<T>) -> Option<T> {
         let l = self.premium.libro.as_mut()?;
         match f(l) {
             Ok(v) => Some(v),
@@ -192,6 +194,7 @@ impl World {
         let u = &mut self.users[ui as usize];
         u.premium = EstadoPremium::default();
         u.banco_invent.max_slots = MAX_BANCOINVENTORY_SLOTS;
+        u.cara = Default::default();
         let nombre = u.name.clone();
         if self.premium.libro.is_none() {
             return;
@@ -209,6 +212,7 @@ impl World {
         self.write_beneficios(ui, &cuenta);
         let puesto = self.aspecto_de(ui);
         self.users[ui as usize].premium.enviado = puesto;
+        self.cara_al_entrar(ui, &f);
     }
 
     /// Al terminar de entrar: aplica un cambio de cabeza o de género que se cobró y quedó sin hacer.
@@ -222,7 +226,7 @@ impl World {
         Ok(())
     }
 
-    /// Después de `SaveUser`: `[ASPECTOS]` en el charfile.
+    /// Después de `SaveUser`: `[ASPECTOS]` y `[CARA]` en el charfile.
     pub(crate) fn guardar_premium(&self, ui: i16, path: &std::path::Path) {
         let e = &self.users[ui as usize].premium;
         if !e.cargado {
@@ -230,7 +234,7 @@ impl World {
         }
         let mut f = ProfileFile::load(path);
         let v = e.puestos.iter().map(|p| p.to_string()).collect::<Vec<_>>().join(",");
-        if f.get(SEC, "Puestos") == v {
+        if !self.guardar_cara(ui, &mut f) && f.get(SEC, "Puestos") == v {
             return;
         }
         f.set(SEC, "Puestos", (!v.is_empty()).then_some(v.as_str()));
@@ -274,6 +278,10 @@ impl World {
                 Tipo::Casco if se_ve(u.invent.casco_eqp_obj_index, &|o| o.casco_anim == u.ch.casco_anim) => a.casco = p.casco,
                 _ => {}
             }
+        }
+        // D-553: el casco taparía la cara propia. 2 es sin casco.
+        if u.ch.casco_anim > 2 && self.cara_sin_casco(ui) {
+            a.casco = 2;
         }
         a
     }
@@ -343,7 +351,7 @@ impl World {
     /// Si `ui` se ve distinto que la última vez, avisa al área. Después de cada `ChangeUserChar`.
     pub(crate) fn aspecto_revisar(&mut self, ui: i16) {
         let u = &self.users[ui as usize];
-        if u.premium.puestos.is_empty() && u.premium.enviado == pt::Aspecto::default() || u.ch.char_index == 0 {
+        if u.premium.puestos.is_empty() && !u.cara.mia.sin_casco && u.premium.enviado == pt::Aspecto::default() || u.ch.char_index == 0 {
             return;
         }
         let a = self.aspecto_de(ui);
@@ -357,7 +365,8 @@ impl World {
 
     /// A `para`, que acaba de recibir el `CharacterCreate` de `ui`: su aspecto, si lleva alguno.
     pub(crate) fn write_aspecto(&mut self, para: i16, ui: i16) {
-        if self.users[ui as usize].premium.puestos.is_empty() || !self.entiende_tienda(para) {
+        let u = &self.users[ui as usize];
+        if u.premium.puestos.is_empty() && !u.cara.mia.sin_casco || !self.entiende_tienda(para) {
             return;
         }
         let a = self.aspecto_de(ui);
@@ -381,6 +390,7 @@ impl World {
         for ui in 1..=self.last_user {
             if self.users[ui as usize].flags.user_logged {
                 self.aspecto_revisar(ui);
+                self.cara_segundo(ui);
             }
         }
     }
@@ -485,7 +495,7 @@ impl World {
         self.write_raw(ui, &PaqueteExtra::Tienda(Box::new(t)).bytes());
     }
 
-    fn premium_fecha(&self, t: i64) -> String {
+    pub(crate) fn premium_fecha(&self, t: i64) -> String {
         let t = t + self.opts.utc_offset_secs;
         let (_, m, d) = crate::clan::civil_de_dias(t.div_euclid(DIA_S));
         let s = t.rem_euclid(DIA_S);
@@ -517,6 +527,9 @@ impl World {
                 Tipo::Atajos if tengo(Tipo::Atajos) > 0 => (pt::estado::YA_LO_TIENE, "Ya es de tu cuenta.".into()),
                 Tipo::Boveda if tengo(Tipo::Boveda) >= MAX_PESTANIAS => (pt::estado::YA_LO_TIENE, "Ya tenés todas las pestañas.".into()),
                 Tipo::Lugar if tengo(Tipo::Lugar) >= MAX_LUGARES => (pt::estado::YA_LO_TIENE, "Ya tenés todos los lugares.".into()),
+                Tipo::Foto if vigentes(compras, Tipo::Foto).any(|c| !c.usada) => {
+                    (pt::estado::NO, "Ya la compraste: pasale la foto a alguien del staff para que te la haga.".into())
+                }
                 Tipo::Lugar if self.opts.max_personajes_cuenta == 0 => (pt::estado::NO, "Acá no hay límite de personajes.".into()),
                 _ => (pt::estado::SE_PUEDE, String::new()),
             }
@@ -604,11 +617,17 @@ impl World {
         let m = match p.tipo {
             Tipo::Cabeza | Tipo::Genero => {
                 self.premium_cabeza(ui, compra, &dato)?;
+                // La que eligió recién se tiene que ver.
+                self.cara_usar(ui, false);
                 "Listo: así te ven todos desde ahora."
             }
             Tipo::Nombre => {
                 self.premium_cambiar_nombre(ui, compra);
                 return Ok(Ok(String::new()));
+            }
+            Tipo::Foto => {
+                self.cara_comprada(&cuenta, &nombre);
+                "Pasale a alguien del staff una foto tuya de frente. Cuando esté lista te avisamos y te ven así todos."
             }
             Tipo::Boveda => {
                 self.users[ui as usize].banco_invent.max_slots += MAX_BANCOINVENTORY_SLOTS;
@@ -701,7 +720,7 @@ impl World {
         Ok(())
     }
 
-    fn guardar_ahora(&mut self, ui: i16) {
+    pub(crate) fn guardar_ahora(&mut self, ui: i16) {
         let n = self.users[ui as usize].name.to_uppercase();
         self.save_user(ui, &n, "", "");
     }
@@ -846,7 +865,7 @@ impl World {
         let (cuenta, ahora) = (self.cuenta_de_usuario(ui), self.premium_ahora());
         let c = self.con_libro(|l| l.compra(id)).ok_or(NO_ANDA)?.filter(|c| c.cuenta == cuenta).ok_or("Esa compra no es de tu cuenta.")?;
         if horas_para_devolver(&c, ahora) == 0 {
-            return Err("Sólo se devuelven los aspectos y los colgantes que no usaste, durante las 24 horas siguientes a la compra.".into());
+            return Err("Sólo se devuelve lo que no usaste (aspectos, colgantes y la cara que todavía no te hicieron), durante las 24 horas siguientes a la compra.".into());
         }
         let nombre = self.users[ui as usize].name.clone();
         self.con_libro(|l| l.devolver(id, &nombre, ahora)).ok_or(NO_ANDA)?.ok_or("Esa compra ya estaba devuelta.")?;
@@ -857,12 +876,12 @@ impl World {
 
     // ------------------------------------------------------------------ staff
 
-    fn premium_log(&self, m: &str) {
+    pub(crate) fn premium_log(&self, m: &str) {
         self.append_log("Creditos.log", &[format!("{} {m}", self.fecha_hora())]);
     }
 
     /// Sólo el rango más alto. A los demás se les contesta como si no existiera.
-    fn premium_staff(&mut self, ui: i16) -> bool {
+    pub(crate) fn premium_staff(&mut self, ui: i16) -> bool {
         if self.users[ui as usize].flags.privilegios & (player_type::ADMIN | player_type::DIOS) == 0 {
             self.info(ui, "Comando desconocido.");
             return false;
@@ -875,7 +894,7 @@ impl World {
     }
 
     /// La cuenta de un personaje, esté conectado o no.
-    fn cuenta_de_personaje(&self, nombre: &str) -> Option<String> {
+    pub(crate) fn cuenta_de_personaje(&self, nombre: &str) -> Option<String> {
         let ui = self.usuario_conectado(nombre);
         if ui > 0 {
             return Some(self.cuenta_de_usuario(ui));
@@ -997,6 +1016,7 @@ impl World {
         let conectado = (1..=self.last_user).any(|i| self.users[i as usize].flags.user_logged && self.cuenta_de_usuario(i) == c.cuenta);
         match c.tipo.as_str() {
             "Nombre" if c.usada => Some("El nombre ya se cambió. Si hace falta, dale los créditos con /DARCREDITOS.".into()),
+            "Foto" if c.usada => Some("Esa cara ya está hecha. Si hace falta, sacásela con /SACARCARA y dale los créditos con /DARCREDITOS.".into()),
             "Lugar" => {
                 let tiene = ao_data::accounts::num_pjs(&self.paths, &c.cuenta);
                 (tiene >= self.tope_personajes(&c.cuenta)).then(|| "Ese lugar está ocupado: primero tiene que borrar un personaje.".into())
@@ -1033,8 +1053,8 @@ impl World {
 
 /// Horas que quedan para devolver la compra (0: no se puede).
 fn horas_para_devolver(c: &Compra, ahora: i64) -> u8 {
-    let aspecto = Tipo::TODOS.iter().any(|t| t.1 == c.tipo && (t.0.se_pone() || t.0 == Tipo::Conjunto));
-    if !aspecto || c.usada || c.devuelta {
+    let sirve = Tipo::TODOS.iter().any(|t| t.1 == c.tipo && (t.0.se_pone() || matches!(t.0, Tipo::Conjunto | Tipo::Foto)));
+    if !sirve || c.usada || c.devuelta {
         return 0;
     }
     ((c.cuando + DEVOLUCION_S - ahora).clamp(0, DEVOLUCION_S) as u64).div_ceil(3600) as u8
@@ -1077,7 +1097,7 @@ mod tests {
     #[test]
     fn los_numeros_son_los_del_protocolo() {
         use pt::tipo::*;
-        let n = [ARMADURA, ARMA, ESCUDO, CASCO, CONJUNTO, CABEZA, GENERO, NOMBRE, LUGAR, BOVEDA, ATAJOS, COLGANTE];
+        let n = [ARMADURA, ARMA, ESCUDO, CASCO, CONJUNTO, CABEZA, GENERO, NOMBRE, LUGAR, BOVEDA, ATAJOS, COLGANTE, FOTO];
         assert_eq!(Tipo::TODOS.map(|t| t.0 as u8), n);
         assert_eq!(TipoArma::TODOS.map(|t| t.0 as u8), [1, 2, 3, 4, 5, 6, 7]);
         assert_eq!(CAMBIOS, [Tipo::Cabeza, Tipo::Genero, Tipo::Nombre].map(|t| t.texto()));

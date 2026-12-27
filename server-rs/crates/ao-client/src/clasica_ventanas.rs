@@ -278,6 +278,7 @@ impl App {
 
     pub fn v_estadisticas_clasica(&mut self) {
         let a = VENTANA_ESTADISTICAS;
+        self.retrato_al_costado(a);
         self.zonas.push(a);
         self.imagen_interfaz("estisticas.jpg", a);
         let u = self.user.clone();

@@ -384,6 +384,7 @@ impl App {
             return;
         }
         self.enviar(C::LeftClick { x, y });
+        self.ver_retrato_en(tx, ty);
         if doble {
             self.enviar(C::DoubleClick { x, y });
         }
@@ -773,6 +774,7 @@ impl App {
         self.mundo.textos_animados = self.cfg.juego.textos_animados;
         self.mundo.tiempo_paralisis = self.cfg.juego.tiempo_paralisis;
         self.mundo.ver_aspectos = self.cfg.juego.ver_aspectos;
+        self.caras_cuadro();
         self.mundo.nombres_criaturas = self.cfg.juego.nombres_criaturas;
         self.mundo.dibujar(&mut self.r, ms);
         let m = (self.ui.mouse.x - vista.x, self.ui.mouse.y - vista.y);
@@ -824,6 +826,7 @@ impl App {
         self.ui.recortar(None);
         self.mundo.textos = textos;
         crate::perfil::sumar(crate::perfil::Fase::Textos, t_textos);
+        self.dibujar_ficha_cara(vista);
         // Cartel.
         if let Some((texto, grh)) = self.v.cartel.clone() {
             // Como `DibujarCartel`: la tabla de madera entera (`VGrande`, 319×239) y el texto

@@ -219,7 +219,8 @@ TipoArma=Espada
 Descripcion=Lo que lee el jugador.
 ```
 
-- `Tipo`: `Armadura`, `Arma`, `Escudo`, `Casco`, `Conjunto`, `Cabeza`, `Genero`, `Nombre`, `Lugar`, `Boveda`, `Atajos` o `Colgante`.
+- `Tipo`: `Armadura`, `Arma`, `Escudo`, `Casco`, `Conjunto`, `Cabeza`, `Genero`, `Nombre`, `Lugar`, `Boveda`, `Atajos`,
+  `Colgante` o `Foto`.
 - Según el tipo: `Cuerpo` y `CuerpoBajo` (enanos y gnomos), `Arma` y `TipoArma` (`Espada`, `Hacha`, `Maza`, `Lanza`, `Daga`, `Baculo`,
   `Arco`), `Escudo`, `Casco`, o `Incluye=1,2,3` en un conjunto.
 - `Colgante` lleva `Efecto` (`Vida`, `Mana`, `Oro` o `Botin`) y `Cuanto` (el porcentaje, de 1 a 100). Se lleva uno por vez.
@@ -232,6 +233,22 @@ Descripcion=Lo que lee el jugador.
 
 Créditos, con un personaje del staff: `/DARCREDITOS nombre cantidad motivo` los regala, `/CREDITOS nombre` muestra saldo, movimientos y
 compras, y `/DEVOLVER número` deshace una compra. También están en el panel de `/MOD`.
+
+### Personaje con tu foto
+
+El jugador lo compra y espera; la cara la hace el staff:
+
+1. `/CARA` muestra quién la compró y todavía no la tiene. Si nadie del staff estaba conectado al comprar, también sale ahí.
+2. El jugador le pasa a alguien del staff **una foto suya**, de frente y con buena luz. No aceptes fotos de menores ni de otra
+   persona. Al terminar, borrá la foto.
+3. En una computadora con la clave de PixelLab: `python3 server-rs/tools/foto_personaje.py foto.jpg salida --raza elfo`. La foto
+   se manda a PixelLab para dibujarla (la tienda lo avisa) y gasta unas 11 generaciones. En `salida` quedan las imágenes y `personaje.cara`. Los PNG se pueden retocar y volver a armar con `--armar salida`.
+4. En el juego, `/CARA nombre` abre una ventana: se suelta ahí el `.cara` (o se guarda antes como `Caras/nombre.cara` al lado del juego),
+   se mira cómo quedó y se toca "Ponérsela". Sirve también con el jugador desconectado.
+5. `/SACARCARA nombre motivo` la saca. El motivo le llega al jugador y queda en `logs/Creditos.log`.
+
+Sin compra también se puede poner: queda de regalo. El jugador se la saca y se la pone en la tienda, en "Tu cara". El casco no se dibuja
+mientras lleva su cara (defiende igual); ahí mismo elige si quiere que se vea.
 
 ## Pendiente / limitaciones
 

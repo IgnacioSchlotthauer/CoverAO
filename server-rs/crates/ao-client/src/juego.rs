@@ -195,6 +195,22 @@ impl App {
                     p.aspecto = aspecto;
                 }
             }
+            // D-553: las caras propias.
+            ao_protocol::PaqueteExtra::CaraDe { char_index, id } => {
+                if char_index < 0 {
+                    if let Some(p) = self.pjs.get_mut((-(char_index + 1)) as usize) {
+                        p.cara = id;
+                    }
+                } else if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
+                    p.cara = id;
+                    self.r.caras.hace_falta(id, ao_protocol::cara::CABEZA);
+                }
+            }
+            ao_protocol::PaqueteExtra::CaraDibujo { id, parte, datos } => self.r.caras.recibir(id, parte, &datos),
+            ao_protocol::PaqueteExtra::CaraMia { id, puesta, sin_casco } => {
+                self.user.cara = crate::caras::MiCara { id, puesta, sin_casco };
+                self.r.caras.hace_falta(id, ao_protocol::cara::CABEZA);
+            }
             ao_protocol::PaqueteExtra::BattleMarca { char_index, monedas } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.precio = monedas;
@@ -1253,6 +1269,7 @@ impl App {
                     self.pjs[i] = Pj {
                         nombre: name_user,
                         cabeza: head,
+                        cara: 0,
                         cuerpo: body,
                         casco,
                         arma: weapon,
