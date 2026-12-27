@@ -22,7 +22,7 @@ CIUDADES = (1, 20, 34, 60, 64, 112, 151, 180, 184, 194, 218, 770, 815)
 # Donde lo que elige `lugar` queda encimado con otro personaje o en el paso.
 A_MANO = {64: (39, 20), 112: (13, 67), 151: (83, 70), 770: (71, 54)}
 NPC = f'''[NPC{MAESTRE}]
-Name=Maestre de Clanes
+Name=Clanes
 NpcType=17
 Desc=Llevo los libros de todos los clanes: fundaciones, tesoros, bóvedas y sedes. Hacé doble clic en mí y vemos el tuyo.
 Head=17

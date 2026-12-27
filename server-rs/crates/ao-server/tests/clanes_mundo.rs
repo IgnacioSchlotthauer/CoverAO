@@ -437,7 +437,7 @@ fn oro_con_topes_por_dia_y_mejoras() {
     s.w.users[ana.1 as usize].stats.gld = 30_000_000;
     s.w.users[ana.1 as usize].stats.banco = 5_000_000;
     s.lejos(ana.1);
-    assert!(s.cmd(ana.0, "CLAN DEPOSITAR 1000").dice("al lado de un Maestre"));
+    assert!(s.cmd(ana.0, "CLAN DEPOSITAR 1000").dice("al lado del puesto de Clanes"));
     s.al_maestre(ana.1);
     s.al_maestre(beto.1);
     // Lo que no alcanza encima sale del banco.
@@ -571,7 +571,7 @@ fn boveda_sin_perder_ni_duplicar() {
     assert_eq!(s.w.bienes(gi).unwrap().boveda, [(barato, 10_000)]);
     // Muerto o de lejos, tampoco.
     s.lejos(ana.1);
-    assert!(s.cmd(ana.0, "CLAN SACAR 1 1").dice("al lado de un Maestre"));
+    assert!(s.cmd(ana.0, "CLAN SACAR 1 1").dice("al lado del puesto de Clanes"));
 }
 
 #[test]
@@ -635,7 +635,7 @@ fn sede_del_clan() {
     let mapas = s.w.num_maps();
     assert_eq!((mapas, s.w.data.reglas_clan.sede_mapa), (859, 859));
     s.lejos(ana.1);
-    assert!(s.cmd(ana.0, "CLAN SEDE").dice("al lado de un Maestre"));
+    assert!(s.cmd(ana.0, "CLAN SEDE").dice("al lado del puesto de Clanes"));
     for u in [ana.1, beto.1, caro.1] {
         s.al_maestre(u);
     }

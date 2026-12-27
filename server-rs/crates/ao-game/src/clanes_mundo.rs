@@ -370,7 +370,7 @@ impl World {
         match self.maestre_cerca(ui) {
             Some(ni) => !self.npc_rechaza_enemigo(ui, ni),
             None => {
-                self.info(ui, "Para eso tenés que estar al lado de un Maestre de Clanes.");
+                self.info(ui, "Para eso tenés que estar al lado del puesto de Clanes: hay uno con el banquero de cada ciudad.");
                 false
             }
         }
@@ -389,7 +389,7 @@ impl World {
         if self.users[ui as usize].flags.muerto == 1 {
             self.info(ui, "¡¡Estás muerto!!");
         } else if distancia(self.npcs[ni as usize].pos, self.users[ui as usize].pos) > DISTANCIA {
-            self.info(ui, "Estás demasiado lejos del Maestre de Clanes.");
+            self.info(ui, "Estás demasiado lejos del puesto de Clanes.");
         } else if !self.npc_rechaza_enemigo(ui, ni) {
             self.clan_abrir(ui)?;
         }

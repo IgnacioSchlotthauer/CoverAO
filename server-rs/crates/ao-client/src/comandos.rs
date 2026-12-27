@@ -285,7 +285,7 @@ impl App {
                             tipo: TipoLista::Alineacion,
                         });
                     } else {
-                        self.aviso("Para fundar un clan tenés que ser nivel 25. El Maestre de Clanes, al lado del banco, te dice qué más hace falta.");
+                        self.aviso("Para fundar un clan tenés que ser nivel 25. El puesto de Clanes, al lado del banco, te dice qué más hace falta.");
                     }
                 }
                 "FUNDARCLANGM" => self.enviar(C::GuildFundate { clan_type: 3 }),

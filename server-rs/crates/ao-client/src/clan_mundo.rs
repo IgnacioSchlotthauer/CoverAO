@@ -225,7 +225,7 @@ impl App {
                 let (t, que) = if d.en_sede { ("Salir de la sede", "CLAN SALIRSEDE") } else { ("Ir a la sede", "CLAN SEDE") };
                 let se_puede = d.en_sede || d.cerca;
                 if !se_puede {
-                    self.ui.ayuda_si(b, "Se entra desde cualquier Maestre de Clanes: hay uno cerca del banquero de cada ciudad.");
+                    self.ui.ayuda_si(b, "Se entra desde cualquier puesto de Clanes: hay uno cerca del banquero de cada ciudad.");
                 }
                 if self.cm_boton(b, t, se_puede) {
                     self.comando_extra(que);
@@ -463,7 +463,7 @@ impl App {
         if d.cerca {
             return false;
         }
-        self.cm_texto("Para guardar o sacar cosas, acercate a un Maestre de Clanes.", r(c.x, y, c.w, 16.0), O_TITULO, Alin::Centro);
+        self.cm_texto("Para guardar o sacar cosas, acercate a un puesto de Clanes.", r(c.x, y, c.w, 16.0), O_TITULO, Alin::Centro);
         self.cm_texto("Hay uno cerca del banquero de cada ciudad y otro en la sede del clan.", r(c.x, y + 18.0, c.w, 16.0), O_APAGADO, Alin::Centro);
         true
     }

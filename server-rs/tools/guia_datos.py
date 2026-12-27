@@ -1136,7 +1136,7 @@ def _hitos_clase(c, prog, hz_c):
         ciudades = sorted({x for n in VENDE.get(i, ()) for x in ciudades_de_npc(n)})
         precio = f"{g(i, 'VALOR'):,}".replace(',', '.')
         add(nivel_min(i), f"{nombre(i)}: +{2 * g(i, 'TECNICACAZA')} % de daño a criaturas en total. "
-                          f"{precio} de oro, lo vende el Maestro de Caza en {', '.join(ciudades)}")
+                          f"{precio} de oro, se compra en Manuales de {', '.join(ciudades)}")
     if mana(c, 50) <= 0 and c not in TRABAJADORAS:  # D-523
         for i in sorted(OBJ):
             if ival(OBJ[i].get('OBJTYPE')) == 52 and clase_puede(i, c):

@@ -420,7 +420,7 @@ fn el_pergamino_es_solo_de_magos_y_se_vende() {
     // Lo vende el NPC de Hechizos de Mago, y ese NPC está en algún mapa.
     let ini = s.w.data.npcs_dat.as_ref().unwrap();
     let sec = format!("NPC{NPC_HECHIZOS_MAGO}");
-    assert_eq!(ini.get_value(&sec, "Name"), "Hechizos de Mago");
+    assert_eq!(ini.get_value(&sec, "Name"), "Magia Mago"); // D-539
     let n: usize = ini.get_value(&sec, "NROITEMS").trim().parse().unwrap();
     assert!(n <= ao_data::consts::MAX_INVENTORY_SLOTS as usize);
     let vende = (1..=n).any(|i| {

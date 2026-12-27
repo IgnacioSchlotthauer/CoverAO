@@ -140,7 +140,8 @@ fn cada_puerto_tiene_un_pirata_y_un_cartel_que_se_lee() {
             continue;
         }
         let n = v[0];
-        if n.name != format!("Pirata de {c}") {
+        // D-539: nombres cortos; el puerto lo dice el cartel.
+        if n.name != "Pirata" {
             mal.push(format!("{c} ({map}): el pirata se llama \"{}\"", n.name));
         }
         let buscado = format!("Puerto de {c}.");

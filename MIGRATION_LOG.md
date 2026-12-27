@@ -7132,3 +7132,39 @@ personaje y el de la fila de abajo lo tapaba; acá iban todos encima del mundo. 
 - Opción nueva "Nombres de criaturas siempre" (marcada): sin marcar, sólo se ven con el mouse encima.
 
 En el mapa de dungeons la salida es blanca (era verde, como los compañeros de grupo) y cada dungeon reserva el ancho del nombre de su jefe.
+
+## D-539 — Las ciudades ordenadas (P-162 a P-166)
+
+Pedido del dueño: nombres cortos para los comerciantes, ciudades más prácticas, locales con decoración de su oficio, los vendedores de magia
+vestidos con lo mejor de su clase y un establo por ciudad. Todo lo arma `tools/ciudades_orden.py` (`--aplicar`, `--revisar`), en 19 mapas.
+
+- **Locales**: cada oficio tiene mostrador, muebles propios contra la pared y su cartel. Los clientes compran del otro lado del mostrador (el
+  servidor pide hasta 3 pasos). Las casas que quedaron libres se amueblaron como viviendas.
+- **Magia por clase** (Orac, Suramei, Banderbill, Rinkel): los siete puestos en una sola casa grande, cada uno con algo suyo detrás (cristal,
+  altar, escudos, laúd, plantas, blanco de tiro).
+- **Nombres** (71 NPC): "Magia Paladín", "Armas", "Sastre", "Pociones", "Clanes"... Se repiten entre ciudades: el código los busca por número o
+  tipo, no por nombre. El que vende manuales de caza se llama "Manuales".
+- **Ropa** (7 NPC): el Sacro IV de cada clase, con `Casco`, `Escudo` y `Arma` en `NPCs.dat`.
+- **Establos**: uno por ciudad (11), con caballeriza, corral, caballos, heno y bebedero. El de Lindos estaba suelto en la playa de la abadía (63) y
+  pasó a la ciudad (62). Las avanzadas 770 y 815 no venden caballos, como antes.
+- **Error viejo**: varios comerciantes estaban detrás de una puerta con llave y no se llegaba a pie: la magia de Orac, la magia de soporte de
+  Arghâl y el banco y los clanes de Lindos. La herramienta abre las puertas que separan a un comerciante de la calle; las casas particulares
+  ("Casa Nº") siguen cerradas. La puerta 856 apunta a dos objetos que ya no son puertas: se usa otra con el mismo dibujo.
+- **Repetidos que se sacaron**: banqueros de los mapas 60, 64, 770 y 815, y subastadores de 59 y 60, donde había dos.
+- **Lindos** son dos mapas: el carpintero, el minero, el banco y los clanes están del lado del puerto (64).
+- **Objetos nuevos**: carteles 2030 a 2036 y fragua 2037 (se funde en ella, como en la 385). Las escaleras 663 y 664 se veían como el cartel de un
+  mesón: ahora tienen dibujo de escalera.
+- **Mapas al cliente** (`ao-publicar/src/mapas_cliente.rs`): un mapa editado se le mandaba al jugador sólo si el original era idéntico en cliente y servidor
+  o si conservaba todos los gráficos del cliente. Rinkel no cumplía ninguna. Ahora también va si se parece más a la versión del cliente que a la
+  del servidor, o sea, si se editó encima de ella. Siguen sin ir 41, 457, 785, 794 y 802, hechos con los gráficos del servidor.
+- La herramienta arma los mapas desde los del commit `022f649`: **si después se edita una de estas ciudades con el editor de mapas, volver a
+  correr `--aplicar` pisa esa edición**. `--revisar` no escribe nada.
+
+Pruebas: `se_llega_a_todos_los_comerciantes` en `tests/tiendas_por_ciudad.rs` (camina cada ciudad con las reglas del servidor; también fragua,
+yunque y largo de los nombres).
+
+## C-244 — Cliente: los muebles bajos no tapan los nombres (P-162)
+
+Los nombres detrás de una construcción o un árbol se ocultan (C-206). El mostrador contaba como construcción y apagaba el nombre del vendedor:
+ahora sólo tapan los gráficos de 60 píxeles de alto o más (`ALTO_TAPA_NOMBRES` en `mundo.rs`). Los textos que nombraban al "Maestre de Clanes"
+dicen "puesto de Clanes".

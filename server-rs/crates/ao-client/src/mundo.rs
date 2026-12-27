@@ -284,6 +284,10 @@ pub fn texto_tapado(puntos_tapados: usize) -> bool {
     puntos_tapados >= 2
 }
 
+/// C-244 (P-162): alto en píxeles desde el que un gráfico de la capa 3 es una construcción o un árbol y
+/// tapa los nombres. Los muebles bajos (el mostrador de los vendedores, una mesa) no los tapan.
+const ALTO_TAPA_NOMBRES: f32 = 60.0;
+
 /// Puntos de un texto centrado en `cx` a la altura `y` que se miran para saber si está tapado.
 fn puntos_texto(cx: f32, y: f32) -> [(f32, f32); 3] {
     [(cx - 18.0, y), (cx, y), (cx + 18.0, y)]
@@ -1068,7 +1072,8 @@ impl Mundo {
         for p in textos_pj.iter().filter(|p| !p.propio) {
             if p.nombre.1 > p.nombre.0 {
                 let pts = puntos_texto(p.x + 16.0, p.y + 38.0);
-                let tras3 = texto_tapado(contar(&capa3_dib[p.orden.min(capa3_dib.len())..], &pts));
+                let tapan = capa3_dib[p.orden.min(capa3_dib.len())..].iter().filter(|t| t.rect.3 >= ALTO_TAPA_NOMBRES);
+                let tras3 = texto_tapado(pts.iter().filter(|&&pt| tapan.clone().any(|t| t.cubre(r, pt))).count());
                 let techo = !tras3 && texto_tapado(contar(techos, &pts));
                 let a = alfa_nombre(false, tras3, techo, *alfa_techo);
                 if a < 1.0 {

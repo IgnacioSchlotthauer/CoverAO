@@ -436,7 +436,8 @@ fn los_mercaderes_de_hechizos_solo_venden_pergaminos() {
 }
 
 /// P-71: los báculos que vendía el mercader de hechizos de los nigromantes (1251, 400, 1248,
-/// 1252, 1609–1611) se compran en todas las ciudades principales, en el carpintero.
+/// 1252, 1609–1611) se compran en todas las ciudades principales, en el carpintero
+/// (el de Lindos está del lado del puerto, mapa 64).
 #[test]
 fn los_baculos_que_vendia_el_de_hechizos_se_compran_en_cada_ciudad() {
     const CIUDADES: [i16; 11] = [1, 34, 59, 151, 20, 194, 112, 184, 218, 62, 180];
@@ -448,7 +449,7 @@ fn los_baculos_que_vendia_el_de_hechizos_se_compran_en_cada_ciudad() {
         for b in BACULOS {
             let vende = (1..=w.last_npc).any(|i| {
                 let n = &w.npcs[i as usize];
-                n.flags.npc_active && n.comercia == 1 && n.pos.map == map && n.invent.object.iter().any(|o| o.obj_index == b && o.amount > 0)
+                n.flags.npc_active && n.comercia == 1 && (n.pos.map == map || (map, n.pos.map) == (62, 64)) && n.invent.object.iter().any(|o| o.obj_index == b && o.amount > 0)
             });
             if !vende {
                 mal.push(format!("mapa {map}: nadie vende {} ({b})", w.obj(b).unwrap().name));

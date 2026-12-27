@@ -1,0 +1,210 @@
+{
+"alquimia": [
+17408,
+2
+],
+"altar": [
+17421,
+3
+],
+"altar_oscuro": [
+17422,
+2
+],
+"armadura": [
+17401,
+1
+],
+"armero": [
+17400,
+2
+],
+"atril": [
+17419,
+1
+],
+"atril_remate": [
+17416,
+1
+],
+"banco_madera": [
+17409,
+2
+],
+"bebedero": [
+17413,
+2
+],
+"blanco": [
+17425,
+2
+],
+"boveda": [
+17396,
+3
+],
+"caja_fuerte": [
+17397,
+1
+],
+"cajones": [
+17415,
+2
+],
+"cartel_armas": [
+17439,
+1
+],
+"cartel_clanes": [
+17436,
+1
+],
+"cartel_establo": [
+17434,
+1
+],
+"cartel_general": [
+17437,
+1
+],
+"cartel_intendencia": [
+17440,
+1
+],
+"cartel_subastas": [
+17435,
+1
+],
+"cartel_taberna": [
+17438,
+1
+],
+"casilla": [
+17429,
+3
+],
+"cerca_a": [
+17441,
+1
+],
+"cerca_b": [
+17442,
+1
+],
+"cerca_v": [
+17443,
+1
+],
+"comida": [
+17414,
+2
+],
+"cristal": [
+17420,
+1
+],
+"escalera_baja": [
+17432,
+1
+],
+"escalera_sube": [
+17431,
+1
+],
+"escudos": [
+17402,
+2
+],
+"establo": [
+17428,
+7
+],
+"forja": [
+17399,
+3
+],
+"heno": [
+17412,
+2
+],
+"laud": [
+17424,
+1
+],
+"maniqui_azul": [
+17404,
+1
+],
+"maniqui_rojo": [
+17403,
+1
+],
+"mercancias": [
+17426,
+3
+],
+"mesa": [
+17430,
+1
+],
+"mesa_guerra": [
+17417,
+3
+],
+"mineral": [
+17433,
+2
+],
+"monedas": [
+17398,
+2
+],
+"montura": [
+17411,
+2
+],
+"mostrador_centro": [
+17393,
+1
+],
+"mostrador_corto": [
+17395,
+2
+],
+"mostrador_der": [
+17394,
+1
+],
+"mostrador_izq": [
+17392,
+1
+],
+"orbe": [
+17418,
+1
+],
+"pescado": [
+17427,
+2
+],
+"plantas": [
+17423,
+2
+],
+"pociones": [
+17407,
+2
+],
+"tablones": [
+17410,
+2
+],
+"telar": [
+17406,
+2
+],
+"telas": [
+17405,
+2
+]
+}

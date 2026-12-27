@@ -128,7 +128,7 @@ fn oficio(n: &ao_game::npc::Npc) -> Option<String> {
     let nm = n.name.to_lowercase();
     let o = if nm.contains("armadura") || nm.contains("armero") {
         "herrero de armaduras"
-    } else if nm.contains("herrero") {
+    } else if nm.contains("herrero") || nm == "armas" {
         "herrero de armas"
     } else if nm.starts_with("sastre") {
         "sastre"
@@ -140,8 +140,10 @@ fn oficio(n: &ao_game::npc::Npc) -> Option<String> {
     Some(o.into())
 }
 
+/// Los NPC de una ciudad. Lindos son dos mapas: el carpintero, el minero, el banco y los clanes están
+/// del lado del puerto (D-539).
 fn activos(w: &World, map: i16) -> impl Iterator<Item = &ao_game::npc::Npc> {
-    w.npcs[1..=w.last_npc as usize].iter().filter(move |n| n.flags.npc_active && n.pos.map == map)
+    w.npcs[1..=w.last_npc as usize].iter().filter(move |n| n.flags.npc_active && (n.pos.map == map || (map, n.pos.map) == (62, 64)))
 }
 
 #[test]
@@ -169,6 +171,76 @@ fn un_comerciante_de_cada_oficio_por_ciudad() {
         for o in ["herrero de armas", "herrero de armaduras", "sastre", "carpintero"] {
             if !activos(w, map).any(|n| oficio(n).as_deref() == Some(o)) {
                 mal.push(format!("{ciudad}: sin {o}"));
+            }
+        }
+    }
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// D-539: a todos los que atienden en una ciudad se llega a pie, sin llaves, hasta donde se les puede
+/// comprar (3 pasos y bajo el mismo techo); en cada ciudad hay fragua y yunque, y los nombres son cortos.
+/// Antes los magos de Orac, el banco de Lindos y otros estaban detrás de una puerta con llave.
+#[test]
+fn se_llega_a_todos_los_comerciantes() {
+    use ao_data::consts::obj_type::{OT_FRAGUA, OT_PUERTAS, OT_YUNQUE};
+    // Las ciudades y sus barrios (`tools/ciudades_orden.py`).
+    const MAPAS: [i16; 19] = [1, 34, 59, 60, 61, 151, 156, 184, 194, 62, 63, 64, 180, 20, 99, 112, 218, 770, 815];
+    let w = &mundo_por_defecto();
+    let mut llegadas: BTreeMap<i16, Vec<(i16, i16)>> = BTreeMap::new();
+    for map in 1..=w.num_maps() {
+        for y in 1..=100 {
+            for x in 1..=100 {
+                let e = w.tile(map, x, y).unwrap().tile_exit;
+                if e.map != map && MAPAS.contains(&e.map) {
+                    llegadas.entry(e.map).or_default().push((e.x, e.y));
+                }
+            }
+        }
+    }
+    let mut mal = Vec::new();
+    for map in MAPAS {
+        let tipo = |x: i16, y: i16| match w.tile(map, x, y).unwrap().obj_info.obj_index {
+            o if (1..=100).contains(&x) && o > 0 => w.obj(o).ok(),
+            _ => None,
+        };
+        let abre = |x: i16, y: i16| [x, x + 1].iter().any(|&x| x <= 100 && tipo(x, y).is_some_and(|o| o.obj_type == OT_PUERTAS && o.llave == 0));
+        let libre = |x: i16, y: i16| {
+            (1..=100).contains(&x)
+                && (1..=100).contains(&y)
+                && !w.hay_agua(map, x, y)
+                && (w.tile(map, x, y).unwrap().blocked == 0 || abre(x, y))
+        };
+        let mut visto = vec![false; 101 * 101];
+        let mut cola = llegadas.remove(&map).unwrap_or_default();
+        cola.extend(w.data.ciudades.iter().filter(|c| c.map == map).map(|c| (c.x, c.y)));
+        cola.retain(|&(x, y)| libre(x, y));
+        while let Some((x, y)) = cola.pop() {
+            if !std::mem::replace(&mut visto[y as usize * 101 + x as usize], true) {
+                cola.extend([(x + 1, y), (x - 1, y), (x, y + 1), (x, y - 1)].into_iter().filter(|&(x, y)| libre(x, y)));
+            }
+        }
+        let techo = |x: i16, y: i16| Some(w.tile(map, x, y).unwrap().trigger).filter(|&t| t >= 20);
+        for n in w.npcs[1..=w.last_npc as usize].iter().filter(|n| n.flags.npc_active && n.pos.map == map && oficio(n).is_some()) {
+            let p = n.pos;
+            let cerca = (p.y - 3..=p.y + 3).flat_map(|y| (p.x - 3..=p.x + 3).map(move |x| (x, y))).any(|(x, y)| {
+                (1..=3).contains(&((x - p.x).abs() + (y - p.y).abs()))
+                    && (1..=100).contains(&x)
+                    && (1..=100).contains(&y)
+                    && visto[y as usize * 101 + x as usize]
+                    && techo(x, y) == techo(p.x, p.y)
+            });
+            if !cerca {
+                mal.push(format!("mapa {map}: no se llega a {} en {},{}", n.name, p.x, p.y));
+            }
+            if n.comercia == 1 && n.name.chars().count() > 16 {
+                mal.push(format!("mapa {map}: nombre largo \"{}\"", n.name));
+            }
+        }
+        if CIUDADES.iter().any(|c| c.0 == map) {
+            for t in [OT_FRAGUA, OT_YUNQUE] {
+                if !(1..=100).any(|y| (1..=100).any(|x| tipo(x, y).is_some_and(|o| o.obj_type == t))) {
+                    mal.push(format!("mapa {map}: falta el objeto de tipo {t} del herrero"));
+                }
             }
         }
     }

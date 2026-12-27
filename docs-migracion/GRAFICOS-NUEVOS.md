@@ -599,3 +599,10 @@ Cómo se hizo, por si sirve para la próxima:
   mismo tramo del ícono (puntas, palas y empuñadura).
 - Los íconos del Caos se aclararon 40 %: como venían no se leían en la casilla negra del inventario. A la
   cuerda del arco de la Milicia, que venía negra, se le puso color de cuerda.
+
+## Muebles de los locales y establos (D-539, P-165 y P-166)
+
+`tools/graficos_nuevos/muebles.py` los pide a PixelLab, los recorta y arma la hoja `Graficos/19812.bmp` (512×568, 52 piezas); los números van
+del 17392 al 17443 en `graficos-nuevos.txt` y quedan en `tools/graficos_nuevos/muebles.json` (nombre → gráfico y baldosas que ocupa). Hay
+mostradores, bóveda, caja fuerte, fragua, armero, armaduras, telares, pociones, libros, caballeriza, caballos, heno, cercas, carteles y las dos
+escaleras. `tools/ciudades_orden.py` los pone en los mapas. Quedan libres del 17444 al 17450.

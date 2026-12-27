@@ -6,7 +6,9 @@
 //! - el cliente no tiene ese mapa (mapa nuevo), o
 //! - el original del cliente y el del servidor eran iguales, o
 //! - los gráficos del editado (capas 1 a 4, luces y partículas) son los del cliente: el mapa se
-//!   editó encima de la versión del cliente o se le copiaron sus gráficos.
+//!   editó encima de la versión del cliente o se le copiaron sus gráficos, o
+//! - el editado se parece más al del cliente que al del servidor, o esos dos se veían igual (D-539): se
+//!   editó encima de la versión del cliente y los gráficos que cambian son la edición.
 //!
 //! Si no, el cliente se queda con el suyo y se avisa (los cambios de NPCs, salidas y triggers de
 //! servidor igual valen, porque los maneja el servidor).
@@ -39,6 +41,16 @@ fn graficos(m: &Mapa) -> Graficos {
     (m.l1.clone(), capas, luces, part)
 }
 
+/// En cuántas cosas se ven distintos dos mapas: baldosas del piso, gráficos, luces y partículas.
+fn distancia(a: &Graficos, b: &Graficos) -> usize {
+    fn sueltos<T: Ord>(a: &[T], b: &[T]) -> usize {
+        a.iter().filter(|x| b.binary_search(x).is_err()).count() + b.iter().filter(|x| a.binary_search(x).is_err()).count()
+    }
+    let piso = a.0.iter().zip(&b.0).filter(|(x, y)| x != y).count() + a.0.len().abs_diff(b.0.len());
+    let capas: usize = a.1.iter().zip(&b.1).map(|(x, y)| sueltos(x, y)).sum();
+    piso + capas + sueltos(&a.2, &b.2) + sueltos(&a.3, &b.3)
+}
+
 /// Decide si `editado` va al cliente, sabiendo los originales del servidor y del cliente.
 pub fn decidir(servidor: Option<&[u8]>, cliente: Option<&[u8]>, editado: &[u8]) -> Decision {
     let Some(cliente) = cliente else {
@@ -54,8 +66,12 @@ pub fn decidir(servidor: Option<&[u8]>, cliente: Option<&[u8]>, editado: &[u8]) 
             return Decision::NoMandar(format!("el del cliente no se puede leer: {}", e.0))
         }
     };
-    if graficos(&ed) == graficos(&cl) {
+    let (ed, cl) = (graficos(&ed), graficos(&cl));
+    let sv = servidor.and_then(|s| Mapa::leer(s).ok()).map(|m| graficos(&m));
+    if ed == cl {
         Decision::Mandar("tiene los gráficos del cliente")
+    } else if sv.is_some_and(|sv| sv == cl || distancia(&ed, &cl) < distancia(&ed, &sv)) {
+        Decision::Mandar("se editó encima de la versión del cliente")
     } else {
         Decision::NoMandar(
             "el cliente tiene otros gráficos para este mapa; se queda con el suyo \
@@ -158,6 +174,16 @@ mod tests {
             decidir(Some(&a), Some(&b), &mapa(1, true)),
             Decision::NoMandar(_)
         ));
+        // D-539: con muebles agregados sobre la versión del cliente también va; sobre la del servidor, no.
+        let con_mueble = |piso| {
+            let mut m = Mapa::leer(&mapa(piso, true)).unwrap();
+            m.capas[1].push((40, 40, 17392));
+            m.escribir(false)
+        };
+        assert!(matches!(decidir(Some(&a), Some(&b), &con_mueble(2)), Decision::Mandar(_)));
+        assert!(matches!(decidir(Some(&a), Some(&b), &con_mueble(1)), Decision::NoMandar(_)));
+        // Los originales se veían igual aunque no fueran idénticos: cualquier edición va.
+        assert!(matches!(decidir(Some(&a), Some(&mapa(1, true)), &con_mueble(1)), Decision::Mandar(_)));
     }
 
     #[test]
