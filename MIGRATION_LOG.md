@@ -7485,3 +7485,26 @@ rehace mirando el cliente abierto de Argentum Online (`frmCustomKeys.frm`, "Acci
 - "Mensaje directo" es la acción `eWhisper` del cliente abierto: abre el chat con el nombre del jugador que clickeaste.
 - Girar la ruedita no se configura: sigue siendo para los atajos y las listas.
 - Lo que ya estaba guardado se respeta ("mirar" y "accionar" son los nombres viejos de lanzar e interactuar).
+
+## C-256 — "Primeros pasos": la guía de nivel 1 adentro del juego
+
+Pedido P-199. El texto es un solo archivo, `ao-client/assets/guia/primeros-pasos.md`: el cliente lo lleva adentro y la wiki lo
+muestra en `wiki/guias/primeros-pasos.html`. Se corrige una vez y cambia en los dos lados.
+
+- Es una solapa de la Guía (menú, "Guía de clase", o `/GUIA`): "Mi clase" y "Primeros pasos". Hasta el nivel 4 se abre en la segunda.
+- Un personaje recién creado la ve sola al entrar. Reemplaza al consejo de cómo atacar (C-071), que ahora es el primer tema. El que
+  apagó los consejos no la ve abrirse.
+- Dice lo de los datos de hoy: con qué se nace, qué comprar y a quién, dónde está cada portal al Newbie Dungeon, qué cazar por nivel,
+  las misiones de Aleroy y Markman, y qué pasa al morir. Si eso cambia en los datos, hay que tocar el texto.
+
+## D-558 — Web y wiki generadas con los datos del juego
+
+Pedidos P-191 y P-192. `server-rs/web/` arma todo con Python a partir del cliente ya armado y de los datos: ver `LEEME.md` ahí.
+
+- 1.518 páginas: 868 objetos, 120 criaturas, 137 hechizos, 18 clases, razas, 357 mapas dibujados como en el juego, oficios, siete guías,
+  novedades y reglas, con buscador. Un enlace roto hace fallar la corrida.
+- El dibujo de cada mapa y personaje sale de los `Grh` del cliente (`graficos.py`), con el mismo orden de capas que el juego.
+- La chance de soltar algo sólo se muestra en criaturas comunes (W3 de `PLAN-COMUNIDAD.md`).
+- `.github/workflows/web.yml` la publica en GitHub Pages después de cada despliegue y deja el cliente en una dirección fija (Release
+  `cliente`). Cambiar sólo la web no reinicia el servidor. Falta que el dueño active Pages una vez;
+  hasta entonces sólo se arma y no se publica nada, tampoco la descarga.

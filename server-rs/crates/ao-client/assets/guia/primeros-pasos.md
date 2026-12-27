@@ -1,0 +1,80 @@
+# Primeros pasos
+
+Del nivel 1 al 12 sin perderte: cómo moverte, cómo pegar, qué comprar y dónde subir.
+
+## Moverte y pegar
+
+- Caminás con las **flechas**. En Opciones (`F5`), solapa Controles, podés sumar W A S D.
+- Para atacar apretá `C`: entrás en **modo combate**. Después mirá a la criatura y pegale con `Control`.
+- Si tu clase usa magia: elegí el hechizo en Conjuros, tocá Lanzar y hacé clic en la criatura.
+- Con el **clic izquierdo** mirás qué es cada cosa. Con el **clic derecho** le hablás a un comerciante, al banquero o al sacerdote.
+- Las pociones se usan desde el inventario o, más rápido, desde un macro: clic derecho en un cuadro de abajo (`F1` a `F11`).
+
+> Si apretás Control y no pasa nada, te falta el modo combate: apretá C.
+
+## Lo que traés
+
+Empezás con ropa, un arma de tu clase, 100 pociones rojas (curan vida), 100 azules (dan maná), una runa, una barca y 39.700 de oro.
+
+- La **runa** te lleva a tu ciudad de hogar. Se usa desde una ciudad y sin haber peleado en los últimos 10 segundos. Muerto la podés usar en cualquier lado: te deja con el sacerdote.
+- La **barca** es para más adelante: pide nivel 16 y Navegación.
+
+## Qué comprar primero
+
+Con el oro del principio alcanza para lo básico. Los comerciantes están en tu ciudad.
+
+| Qué | A quién | Cuánto sale |
+|---|---|---|
+| [[Armadura de Cuero]], o [[Túnica de Aprendiz]] si sos mago o nigromante | Armaduras o Sastre | 3.000 o 1.500 |
+| [[Escudo de Madera]], si tu clase lo usa | Carpintero | 500 |
+| [[Espada Larga]], [[Espada Corta]] o [[Arco Simple Reforzado]] | Armas | 350 a 2.000 |
+| Tus primeros hechizos | Magia General | mirá tu clase |
+
+El resto guardalo para pociones. **Guía de clase**, en el menú, te dice qué conviene comprar en cada nivel y dónde.
+
+## Dónde subir
+
+El [[Newbie Dungeon (Nivel 1)|Newbie Dungeon]] es para los que tienen hasta nivel 12. Adentro hay sacerdote, comida y bebida.
+
+| Tu ciudad | Portal: mapa, X, Y |
+|---|---|
+| Nix | 34, 55, 78 |
+| Ullathorpe | 1, 36, 65 |
+| Rinkel | 20, 69, 50 |
+| Banderbill | 59, 50, 41 |
+| Lindos | 62, 51, 73 |
+| Suramei | 185, 55, 72 |
+| Illiandor | 194, 50, 53 |
+
+Tu posición se ve igual, abajo a la derecha, arriba del minimapa.
+
+- **Nivel 1 a 4:** murciélagos, gallinas, serpientes y escorpiones del primer piso.
+- **Nivel 4 a 8:** lobos, y el segundo piso, donde está el [[Señor de las Sombras]].
+- **Nivel 8 a 12:** los campos alrededor de tu ciudad, las [[Minas Dorck]] y las [[Minas Thyr]].
+
+Cazando seguido, al nivel 5 se llega en una hora y al 12 en unas ocho. En grupo es más fácil y más seguro.
+
+## Misiones para empezar
+
+Se piden con doble clic y se ven con `/QUEST`. Las del principio pagan oro, experiencia y pociones por cazar lo que ibas a cazar igual.
+
+- En Nix, **Aleroy** (17, 52): Serpientes al sur de Nix, Limpieza del dungeon newbie y Carta para Ullathorpe.
+- En Ullathorpe, **Markman** (53, 28): Murciélagos en los caminos, Leña para el invierno y, desde el nivel 4, La manada de lobos.
+
+## Cuando subís de nivel
+
+- Repartí las **habilidades** en Menú, Estadísticas. Las que te convienen aparecen marcadas.
+- Fijate en la Guía de clase si ya podés usar algo nuevo.
+- Los objetos que no podés usar se ven en rojo.
+
+## Si morís
+
+- Se cae lo que llevás encima, salvo lo de newbie. Guardá lo que no uses en la **bóveda** del banquero.
+- Buscá un sacerdote y hacele clic derecho: te revive. También podés usar la runa, aunque estés muerto.
+- Tus cosas quedan en el piso donde caíste: si vas rápido, las recuperás.
+
+## Del nivel 12 en adelante
+
+- Desde el 13 ya no entrás al Newbie Dungeon. Seguí por las [[Catacumbas]], la [[Cueva orca]] o las [[Instalaciones Secretas]].
+- Fuera de las ciudades de tu facción otro jugador te puede atacar. Desde el 13 también se te cae el oro.
+- Buscá clan y grupo: los jefes y los dungeons grandes no se hacen solo.

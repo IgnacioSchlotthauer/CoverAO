@@ -352,8 +352,11 @@ pub struct VGuia {
     pub bajos: Option<bool>,
     /// Ya se bajó hasta el nivel del personaje.
     pub centrada: bool,
-    /// Página de la guía del battle.
+    /// Página de la guía del battle o sección de "Primeros pasos".
     pub pagina: usize,
+    /// C-256: está en la solapa "Primeros pasos".
+    pub pasos: bool,
+    pub partido: crate::primeros_pasos::Partido,
 }
 
 /// Golpe, defensa y lo demás de un objeto ("Def 34–37 · RM +15").
@@ -464,7 +467,8 @@ impl App {
         if self.user.mini.clase == 0 {
             self.enviar(ao_protocol::ClientPacket::RequestEstadisticas);
         }
-        self.v.guia = Some(VGuia::default());
+        let pasos = !self.battle.activo && self.user.nivel < crate::primeros_pasos::NIVEL_NOVATO;
+        self.v.guia = Some(VGuia { pasos, ..Default::default() });
     }
 
     /// Los datos de la guía (en la carpeta de recursos o junto al ejecutable), leídos una vez.
@@ -493,12 +497,24 @@ impl App {
         };
         let a = r(64.0, 34.0, 672.0, 540.0);
         let battle = self.battle.activo;
-        let (cerrar, y0) = self.ventana_oscura(a, if battle { "Guía del Battle" } else { "Guía de mi clase" });
+        let (cerrar, y0) = self.ventana_oscura(a, if battle { "Guía del Battle" } else { "Guía" });
         let seguir = if battle {
             self.guia_battle(a, y0, &mut v);
             true
         } else {
-            self.v_guia_cuerpo(a, y0, &mut v)
+            for (i, t) in ["Mi clase", "Primeros pasos"].into_iter().enumerate() {
+                let c = r(a.x + 22.0 + i as f32 * 146.0, y0, 140.0, 22.0);
+                if self.rk_solapa(c, t, v.pasos == (i == 1)) {
+                    v.pasos = i == 1;
+                    (v.scroll, v.centrada) = (0, false);
+                }
+            }
+            if v.pasos {
+                self.primeros_pasos(a, y0 + 34.0, &mut v);
+                true
+            } else {
+                self.v_guia_cuerpo(a, y0 + 32.0, &mut v)
+            }
         };
         self.fin_oscuro();
         if cerrar || self.ui.escape || !seguir {

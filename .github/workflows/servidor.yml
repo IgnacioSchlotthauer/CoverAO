@@ -10,6 +10,8 @@ on:
     branches: [master, claude/sweet-lovelace-ym0n01]
     paths:
       - "server-rs/**"
+      # La web tiene su propio workflow (web.yml): cambiarla no reinicia el servidor.
+      - "!server-rs/web/**"
       - "Servidor/**"
       - "datos-editados/**"
       - "cliente-editado/**"
@@ -290,3 +292,15 @@ jobs:
           ssh -i ~/.ssh/deploy -p "${VPS_PORT:-22}" \
             -o StrictHostKeyChecking=yes -o BatchMode=yes -o ConnectTimeout=20 \
             "${VPS_USER:-root}@$VPS_HOST" < coverao.tar.gz
+
+  # La web y la wiki salen de los mismos datos: se rehacen con cada despliegue. Si falla, el
+  # servidor y el cliente ya quedaron desplegados.
+  web:
+    needs: [cliente-windows, probar-y-desplegar]
+    if: ${{ needs.probar-y-desplegar.result == 'success' }}
+    permissions:
+      contents: write
+      actions: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/web.yml

@@ -1,0 +1,151 @@
+# Arma la web y la wiki de LegionAO con los datos del juego y las publica en GitHub Pages; además
+# deja el cliente para Windows en una dirección fija (Release "cliente"), que es la que usa el
+# botón Descargar. Ver server-rs/web/LEEME.md.
+#
+# Lo llama servidor.yml después de cada despliegue (con el cliente recién armado), y corre solo
+# cuando cambia nada más que la web (con el cliente del último despliegue que salió bien).
+name: Web de LegionAO
+
+on:
+  workflow_call:
+  push:
+    branches: [master, claude/sweet-lovelace-ym0n01]
+    paths:
+      - "server-rs/web/**"
+      - ".github/workflows/web.yml"
+
+concurrency:
+  group: legionao-web
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DESCARGA: https://github.com/${{ github.repository }}/releases/download/cliente/LegionAO.zip
+
+jobs:
+  armar:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      pages: read
+    outputs:
+      corrida: ${{ steps.cliente.outputs.corrida }}
+      pages: ${{ steps.pages.outputs.activado }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            server-rs
+            Servidor/Dat
+            Servidor/Maps
+            Servidor/Server.ini
+            datos-editados
+            cliente-editado
+            docs-migracion
+          sparse-checkout-cone-mode: false
+
+      - name: Buscar el cliente
+        # El de esta corrida, o el del último despliegue que lo haya dejado.
+        id: cliente
+        run: |
+          set -euo pipefail
+          bytes() { gh api "repos/$GITHUB_REPOSITORY/actions/runs/$1/artifacts?per_page=100" --jq '[.artifacts[]|select(.name=="CoverAO-cliente" and (.expired|not))|.size_in_bytes][0]//0'; }
+          for id in "$GITHUB_RUN_ID" $(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/servidor.yml/runs?status=success&branch=$GITHUB_REF_NAME&per_page=15" --jq '.workflow_runs[].id'); do
+            B="$(bytes "$id")"
+            if [ "$B" -gt 0 ]; then
+              echo "corrida=$id" >> "$GITHUB_OUTPUT"
+              echo "peso=$((B / 1000000)) MB" >> "$GITHUB_OUTPUT"
+              echo "Cliente de la corrida $id"; exit 0
+            fi
+          done
+          echo "::error::Ninguna corrida reciente dejó el cliente (CoverAO-cliente)."; exit 1
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: CoverAO-cliente
+          path: cliente
+          run-id: ${{ steps.cliente.outputs.corrida }}
+          github-token: ${{ github.token }}
+
+      - name: Armar la web
+        run: |
+          set -euo pipefail
+          sudo apt-get install -y -qq python3-pil python3-numpy >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil python3-numpy >/dev/null; }
+          /usr/bin/python3 server-rs/web/generar.py --cliente cliente --salida web \
+            --descarga "{\"url\": \"$DESCARGA\", \"peso\": \"${{ steps.cliente.outputs.peso }}\"}" \
+            --base "https://${GITHUB_REPOSITORY_OWNER,,}.github.io/${GITHUB_REPOSITORY#*/}/"
+
+      - name: ¿Está activado GitHub Pages?
+        id: pages
+        run: |
+          if gh api "repos/$GITHUB_REPOSITORY/pages" --jq .html_url 2>/dev/null; then
+            echo "activado=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::La web está armada pero falta activar GitHub Pages: Settings, Pages, Source: GitHub Actions."
+          fi
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web
+
+  # Hasta que Pages esté activado no se publica nada: ni la web ni la descarga.
+  descarga:
+    needs: armar
+    if: needs.armar.outputs.pages == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+      CORRIDA: ${{ needs.armar.outputs.corrida }}
+    steps:
+      - name: ¿Ya está subido?
+        id: ya
+        run: |
+          if gh release view cliente --json body --jq .body 2>/dev/null | grep -q "corrida $CORRIDA"; then
+            echo "si=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/download-artifact@v4
+        if: steps.ya.outputs.si != 'true'
+        with:
+          name: CoverAO-cliente
+          path: LegionAO
+          run-id: ${{ env.CORRIDA }}
+          github-token: ${{ github.token }}
+
+      - name: Dejar el ZIP en la dirección fija
+        if: steps.ya.outputs.si != 'true'
+        run: |
+          set -euo pipefail
+          zip -qr LegionAO.zip LegionAO
+          NOTA="Cliente de LegionAO para Windows: descomprimir y abrir CoverAO.exe. Después se actualiza solo. (corrida $CORRIDA)"
+          gh release view cliente >/dev/null 2>&1 \
+            || gh release create cliente --target "$GITHUB_SHA" --title "LegionAO para Windows" --notes "Subiendo..."
+          gh release upload cliente LegionAO.zip --clobber
+          gh release edit cliente --notes "$NOTA"
+
+  publicar:
+    needs: [armar, descarga]
+    if: needs.armar.outputs.pages == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    # No es "github-pages": ese ambiente sólo deja publicar desde la rama principal.
+    environment:
+      name: web
+      url: ${{ steps.pagina.outputs.page_url }}
+    steps:
+      - id: pagina
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,54 @@
+# Comandos
+
+Se escriben en el chat. Los más usados también están en el menú del juego.
+
+## Tu personaje
+
+| Comando | Qué hace |
+|---|---|
+| `/MEDITAR` | Recupera maná |
+| `/DESCANSAR` | Recupera energía más rápido, al lado de una fogata |
+| `/EST` | Muestra tus estadísticas |
+| `/HOGAR` | Frente a un sacerdote, esa ciudad pasa a ser tu hogar |
+| `/RESUCITAR` y `/CURAR` | Frente a un sacerdote |
+| `/QUEST` | Tus misiones |
+| `/SALIR` | Salir del juego |
+
+## Hablar
+
+| Comando | Quién lo lee |
+|---|---|
+| `/GLOBAL texto` | Todos, desde el nivel 5 |
+| `/CMSG texto` | Tu clan |
+| `/PMSG texto` | Tu grupo |
+| `/FMSG texto` | Tu ejército |
+| `\nombre texto` | Sólo esa persona |
+
+## Con otros
+
+| Comando | Qué hace |
+|---|---|
+| `/CREARPARTY` | Arma un grupo |
+| `/PARTY` | Le pide entrar al fundador que tengas elegido |
+| `/ACCEPTPARTY nombre` | Acepta a alguien en el grupo |
+| `/COMERCIAR` | Con un jugador o comerciante elegido |
+| `/ADDAMIGO nombre` | Lo suma a tus amigos |
+| `/RETAR nombre oro` | Un duelo por plata |
+| `/ONLINE` | Quiénes están conectados |
+
+## Banco y subastas
+
+| Comando | Qué hace |
+|---|---|
+| `/BOVEDA` | Abre tu bóveda, frente al banquero |
+| `/DEPOSITAR cantidad` y `/RETIRAR cantidad` | Oro, frente al banquero |
+| `/TRANSFERIR nombre cantidad` | Manda oro a otra persona |
+| `/SUBASTA` | Lo que se está subastando |
+
+## Ayuda
+
+| Comando | Qué hace |
+|---|---|
+| `/AYUDA` | La lista de comandos en el juego |
+| `/GM` | Pide ayuda a un Game Master |
+| `/DENUNCIAR nombre motivo` | Avisa de alguien que rompe las reglas |

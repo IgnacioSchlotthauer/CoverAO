@@ -667,12 +667,14 @@ impl App {
             return;
         }
         self.ya_dio_consejo = true;
-        // Un personaje recién creado ve primero cómo atacar (C-071).
-        self.v.consejo = Some(if std::mem::take(&mut self.recien_creado) {
-            0
-        } else {
-            macroquad::rand::gen_range(0, self.consejos().len())
-        });
+        // C-256: un personaje recién creado ve la guía de primeros pasos (antes, C-071, sólo el
+        // consejo de cómo atacar).
+        let nuevo = std::mem::take(&mut self.recien_creado);
+        if nuevo && !self.battle.activo {
+            self.abrir_primeros_pasos();
+            return;
+        }
+        self.v.consejo = Some(if nuevo { 0 } else { macroquad::rand::gen_range(0, self.consejos().len()) });
     }
 
     /// `frmtip` (312×131): el consejo, *Aceptar* y "Mostrar próxima vez".

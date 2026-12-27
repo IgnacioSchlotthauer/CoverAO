@@ -35,6 +35,7 @@ mod gm_mod;
 mod grilla;
 mod guia_battle;
 mod guia_clase;
+mod primeros_pasos;
 mod hud;
 mod info_objetos;
 mod juego;

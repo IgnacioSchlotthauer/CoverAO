@@ -1,7 +1,8 @@
 # Plan: Discord, web y wiki de LegionAO
 
 Pedidos P-191, P-192 y P-193 (27/12): "Habría que ir viendo de hacer la wiki, la web y el discord, planificandolos de a poco."
-Todavía no hay nada hecho. Cada paso sirve por sí solo.
+El 27/12 el dueño eligió empezar por la web y la wiki: **están hechas** (`server-rs/web/LEEME.md`) y falta activar GitHub Pages. El
+Discord queda para después.
 
 ## El orden
 
@@ -55,7 +56,7 @@ Una página con los colores y marcos del juego.
 Al VPS sólo va lo que necesita la base del juego (paso 5).
 
 **En el juego:** el botón "Sitio web" de la entrada hoy apunta a `www.cover-ao.com.ar`, que es la dirección del CoverAO original.
-Pasa a la tuya, y se suma un botón de Discord.
+Pasa a la tuya apenas la web esté en línea, y se suma un botón de Discord.
 
 ## 3. Wiki
 

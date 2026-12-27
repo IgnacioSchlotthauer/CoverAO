@@ -1,0 +1,34 @@
+# Jefes y grupos
+
+Un jefe no es una criatura con más vida: llama ayuda, marca el piso y castiga al que pelea solo.
+
+## Armar un grupo
+
+- Hasta 5 personas. `/CREARPARTY` lo arma y los demás entran con `/PARTY`.
+- La experiencia se reparte entre los que están cerca. El oro de un jefe, entre todos los que pelearon.
+- Lo que siempre sirve: **un guerrero** adelante, **un clérigo** que cure y los que hacen daño atrás.
+
+## Lo que hay que saber
+
+- Si el piso se **marca**, movete: ahí cae fuego, veneno, un temblor o ceguera.
+- Si el jefe **llama criaturas**, casi siempre hay que matarlas primero. Mientras quede una, algunos no reciben daño y otros se curan.
+- Las **mejoras de anillos y amuletos** rinden menos contra los jefes.
+- Llevá pociones para rato: hay peleas de diez minutos.
+
+## Por dónde empezar
+
+| Jefe | Dónde | Con quién |
+|---|---|---|
+| [[Rata Madre]] | [[Minas Dorck]] | Solo, desde el nivel 9 |
+| [[Bruja de Huesos]] | [[Bosque Nÿmphaer]] | 2 o 3 de nivel 20 |
+| [[Tejedora]] | [[Minas Thôrdore]] | 2 o 3 de nivel 27 |
+| [[Centurión Maldito]] | [[Mazmorra]] de Orac | 5 de nivel 36 |
+| [[Conde Varkhul]] | [[Cripta de los Olvidados (Trono)|Cripta de los Olvidados]] | 3 de nivel 45 |
+| [[Coloso de Zafiro]] | [[Cavernas del Coloso (Abismo)|Cavernas del Coloso]] | 3 de nivel 48 |
+| [[Heraldo de la Ceniza]] | [[Fuerte Krip-Bhûrz]] | 5 de nivel 49 |
+
+Después vienen los dragones y el inframundo: algunos piden hasta 8 personas, o sea dos grupos. Todos están en [Criaturas](../criaturas/index.html#jefes).
+
+## Qué sueltan
+
+Las mejores gemas, amuletos y armas contra jefes salen de acá. La ficha de cada jefe dice qué suelta; cuánto cuesta que lo suelte, lo descubrís vos.
