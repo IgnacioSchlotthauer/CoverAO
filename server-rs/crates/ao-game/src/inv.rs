@@ -1457,6 +1457,7 @@ impl World {
                         }
                         self.quitar_user_inv_item(ui, slot, 1)?;
                         self.play_wave(SendTarget::ToPCArea, ui, crate::sonidos::pocion::VIDA, pos.x, pos.y);
+                        self.tutorial_hizo(ui, crate::tutorial::Hizo::Pocion);
                     }
                     4 => {
                         {

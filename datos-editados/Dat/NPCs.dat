@@ -856,7 +856,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=46
+NROITEMS=47
 'Vestimentas Tribales (Grises)
 Obj1=1097-100
 'Vestimentas Tribales (Rituales)
@@ -867,88 +867,90 @@ Obj3=1099-100
 Obj4=951-100
 'Túnica de Aprendiz
 Obj5=238-100
+'Túnica de Aprendiz (Bajos)
+Obj6=2038-100
 'Armadura de Cuero Endurecido (Bajos)
-Obj6=1761-100
+Obj7=1761-100
 'Túnica de Monje
-Obj7=381-100
+Obj8=381-100
 'Túnica Reforzada (Bajos)
-Obj8=525-100
+Obj9=525-100
 'Túnica de Novicio
-Obj9=1615-100
+Obj10=1615-100
 'Túnica de Novicio (Bajos)
-Obj10=1616-100
+Obj11=1616-100
 'Túnica Ceremonial
-Obj11=239-100
+Obj12=239-100
 'Túnica Ceremonial (Bajos)
-Obj12=1762-100
+Obj13=1762-100
 'Túnica del Aventurero (Bajos)
-Obj13=1226-100
+Obj14=1226-100
 'Túnica de las Penumbras
-Obj14=528-100
+Obj15=528-100
 'Túnica Infernal
-Obj15=45-100
+Obj16=45-100
 'Túnica Infernal (Bajos)
-Obj16=1763-100
+Obj17=1763-100
 'Túnica del Peregrino
-Obj17=1637-100
+Obj18=1637-100
 'Túnica del Peregrino (Bajos)
-Obj18=1638-100
+Obj19=1638-100
 'Armadura de Cuero Reforzado
-Obj19=1629-100
+Obj20=1629-100
 'Armadura de Cuero Reforzado (Bajos)
-Obj20=1630-100
+Obj21=1630-100
 'Túnica Celestial
-Obj21=491-100
+Obj22=491-100
 'Túnica Celestial (Bajos)
-Obj22=1363-100
+Obj23=1363-100
 'Túnica de Seda Lunar
-Obj23=1639-100
+Obj24=1639-100
 'Túnica de Seda Lunar (Bajos)
-Obj24=1640-100
+Obj25=1640-100
 'Ropaje del Merodeador
-Obj25=1631-100
+Obj26=1631-100
 'Ropaje del Merodeador (Bajos)
-Obj26=1632-100
+Obj27=1632-100
 'Túnica de Nigromante
-Obj27=1089-100
+Obj28=1089-100
 'Túnica Arcana (Bajos)
-Obj28=524-100
+Obj29=524-100
 'Túnica del Erudito
-Obj29=1641-100
+Obj30=1641-100
 'Túnica del Erudito (Bajos)
-Obj30=1642-100
+Obj31=1642-100
 'Ropaje del Acechador
-Obj31=1633-100
+Obj32=1633-100
 'Ropaje del Acechador (Bajos)
-Obj32=1634-100
+Obj33=1634-100
 'Túnica de Clérigo
-Obj33=1231-100
+Obj34=1231-100
 'Túnica del Sabio
-Obj34=1643-100
+Obj35=1643-100
 'Túnica del Sabio (Bajos)
-Obj35=1644-100
+Obj36=1644-100
 'Armadura de Sombras
-Obj36=1635-100
+Obj37=1635-100
 'Armadura de Sombras (Bajos)
-Obj37=1636-100
+Obj38=1636-100
 'Túnica de Druida
-Obj38=357-100
+Obj39=357-100
 'Túnica de Druida (Bajos)
-Obj39=1210-100
+Obj40=1210-100
 'Gorro de Aprendiz de Mago
-Obj40=1236-100
+Obj41=1236-100
 'Gorro del Escriba
-Obj41=1238-100
+Obj42=1238-100
 'Gorro del Astrólogo
-Obj42=1237-100
+Obj43=1237-100
 'Gorro de Hechicería (Aprendiz)
-Obj43=1239-100
+Obj44=1239-100
 'Gorro de Hechicería (Adepto)
-Obj44=1240-100
+Obj45=1240-100
 'Gorro de Hechicería (Experto)
-Obj45=1606-100
+Obj46=1606-100
 'Gorro de Hechicería (Maestro)
-Obj46=991-100
+Obj47=991-100
 LocaleID=48
 
 '--------------> Nix <--------------
@@ -962,7 +964,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=46
+NROITEMS=47
 'Vestido Azul
 Obj1=382-100
 'Vestido Insinuante
@@ -973,88 +975,90 @@ Obj3=490-100
 Obj4=971-100
 'Túnica de Aprendiz
 Obj5=238-100
+'Túnica de Aprendiz (Bajos)
+Obj6=2038-100
 'Armadura de Cuero Endurecido (Bajos)
-Obj6=1761-100
+Obj7=1761-100
 'Túnica de Monje
-Obj7=381-100
+Obj8=381-100
 'Túnica Reforzada (Bajos)
-Obj8=525-100
+Obj9=525-100
 'Túnica de Novicio
-Obj9=1615-100
+Obj10=1615-100
 'Túnica de Novicio (Bajos)
-Obj10=1616-100
+Obj11=1616-100
 'Túnica Ceremonial
-Obj11=239-100
+Obj12=239-100
 'Túnica Ceremonial (Bajos)
-Obj12=1762-100
+Obj13=1762-100
 'Túnica del Aventurero (Bajos)
-Obj13=1226-100
+Obj14=1226-100
 'Túnica de las Penumbras
-Obj14=528-100
+Obj15=528-100
 'Túnica Infernal
-Obj15=45-100
+Obj16=45-100
 'Túnica Infernal (Bajos)
-Obj16=1763-100
+Obj17=1763-100
 'Túnica del Peregrino
-Obj17=1637-100
+Obj18=1637-100
 'Túnica del Peregrino (Bajos)
-Obj18=1638-100
+Obj19=1638-100
 'Armadura de Cuero Reforzado
-Obj19=1629-100
+Obj20=1629-100
 'Armadura de Cuero Reforzado (Bajos)
-Obj20=1630-100
+Obj21=1630-100
 'Túnica Celestial
-Obj21=491-100
+Obj22=491-100
 'Túnica Celestial (Bajos)
-Obj22=1363-100
+Obj23=1363-100
 'Túnica de Seda Lunar
-Obj23=1639-100
+Obj24=1639-100
 'Túnica de Seda Lunar (Bajos)
-Obj24=1640-100
+Obj25=1640-100
 'Ropaje del Merodeador
-Obj25=1631-100
+Obj26=1631-100
 'Ropaje del Merodeador (Bajos)
-Obj26=1632-100
+Obj27=1632-100
 'Túnica de Nigromante
-Obj27=1089-100
+Obj28=1089-100
 'Túnica Arcana (Bajos)
-Obj28=524-100
+Obj29=524-100
 'Túnica del Erudito
-Obj29=1641-100
+Obj30=1641-100
 'Túnica del Erudito (Bajos)
-Obj30=1642-100
+Obj31=1642-100
 'Ropaje del Acechador
-Obj31=1633-100
+Obj32=1633-100
 'Ropaje del Acechador (Bajos)
-Obj32=1634-100
+Obj33=1634-100
 'Túnica de Clérigo
-Obj33=1231-100
+Obj34=1231-100
 'Túnica del Sabio
-Obj34=1643-100
+Obj35=1643-100
 'Túnica del Sabio (Bajos)
-Obj35=1644-100
+Obj36=1644-100
 'Armadura de Sombras
-Obj36=1635-100
+Obj37=1635-100
 'Armadura de Sombras (Bajos)
-Obj37=1636-100
+Obj38=1636-100
 'Túnica de Druida
-Obj38=357-100
+Obj39=357-100
 'Túnica de Druida (Bajos)
-Obj39=1210-100
+Obj40=1210-100
 'Gorro de Aprendiz de Mago
-Obj40=1236-100
+Obj41=1236-100
 'Gorro del Escriba
-Obj41=1238-100
+Obj42=1238-100
 'Gorro del Astrólogo
-Obj42=1237-100
+Obj43=1237-100
 'Gorro de Hechicería (Aprendiz)
-Obj43=1239-100
+Obj44=1239-100
 'Gorro de Hechicería (Adepto)
-Obj44=1240-100
+Obj45=1240-100
 'Gorro de Hechicería (Experto)
-Obj45=1606-100
+Obj46=1606-100
 'Gorro de Hechicería (Maestro)
-Obj46=991-100
+Obj47=991-100
 LocaleID=35
 
 '--------------> Banderbill <--------------
@@ -1067,7 +1071,7 @@ Heading=3
 Movement=1
 Attackable=0
 Comercia=1
-NROITEMS=46
+NROITEMS=47
 'Traje de Marqués
 Obj1=950-100
 'Traje de Duque
@@ -1078,88 +1082,90 @@ Obj3=56-100
 Obj4=462-100
 'Túnica de Aprendiz
 Obj5=238-100
+'Túnica de Aprendiz (Bajos)
+Obj6=2038-100
 'Armadura de Cuero Endurecido (Bajos)
-Obj6=1761-100
+Obj7=1761-100
 'Túnica de Monje
-Obj7=381-100
+Obj8=381-100
 'Túnica Reforzada (Bajos)
-Obj8=525-100
+Obj9=525-100
 'Túnica de Novicio
-Obj9=1615-100
+Obj10=1615-100
 'Túnica de Novicio (Bajos)
-Obj10=1616-100
+Obj11=1616-100
 'Túnica Ceremonial
-Obj11=239-100
+Obj12=239-100
 'Túnica Ceremonial (Bajos)
-Obj12=1762-100
+Obj13=1762-100
 'Túnica del Aventurero (Bajos)
-Obj13=1226-100
+Obj14=1226-100
 'Túnica de las Penumbras
-Obj14=528-100
+Obj15=528-100
 'Túnica Infernal
-Obj15=45-100
+Obj16=45-100
 'Túnica Infernal (Bajos)
-Obj16=1763-100
+Obj17=1763-100
 'Túnica del Peregrino
-Obj17=1637-100
+Obj18=1637-100
 'Túnica del Peregrino (Bajos)
-Obj18=1638-100
+Obj19=1638-100
 'Armadura de Cuero Reforzado
-Obj19=1629-100
+Obj20=1629-100
 'Armadura de Cuero Reforzado (Bajos)
-Obj20=1630-100
+Obj21=1630-100
 'Túnica Celestial
-Obj21=491-100
+Obj22=491-100
 'Túnica Celestial (Bajos)
-Obj22=1363-100
+Obj23=1363-100
 'Túnica de Seda Lunar
-Obj23=1639-100
+Obj24=1639-100
 'Túnica de Seda Lunar (Bajos)
-Obj24=1640-100
+Obj25=1640-100
 'Ropaje del Merodeador
-Obj25=1631-100
+Obj26=1631-100
 'Ropaje del Merodeador (Bajos)
-Obj26=1632-100
+Obj27=1632-100
 'Túnica de Nigromante
-Obj27=1089-100
+Obj28=1089-100
 'Túnica Arcana (Bajos)
-Obj28=524-100
+Obj29=524-100
 'Túnica del Erudito
-Obj29=1641-100
+Obj30=1641-100
 'Túnica del Erudito (Bajos)
-Obj30=1642-100
+Obj31=1642-100
 'Ropaje del Acechador
-Obj31=1633-100
+Obj32=1633-100
 'Ropaje del Acechador (Bajos)
-Obj32=1634-100
+Obj33=1634-100
 'Túnica de Clérigo
-Obj33=1231-100
+Obj34=1231-100
 'Túnica del Sabio
-Obj34=1643-100
+Obj35=1643-100
 'Túnica del Sabio (Bajos)
-Obj35=1644-100
+Obj36=1644-100
 'Armadura de Sombras
-Obj36=1635-100
+Obj37=1635-100
 'Armadura de Sombras (Bajos)
-Obj37=1636-100
+Obj38=1636-100
 'Túnica de Druida
-Obj38=357-100
+Obj39=357-100
 'Túnica de Druida (Bajos)
-Obj39=1210-100
+Obj40=1210-100
 'Gorro de Aprendiz de Mago
-Obj40=1236-100
+Obj41=1236-100
 'Gorro del Escriba
-Obj41=1238-100
+Obj42=1238-100
 'Gorro del Astrólogo
-Obj42=1237-100
+Obj43=1237-100
 'Gorro de Hechicería (Aprendiz)
-Obj43=1239-100
+Obj44=1239-100
 'Gorro de Hechicería (Adepto)
-Obj44=1240-100
+Obj45=1240-100
 'Gorro de Hechicería (Experto)
-Obj45=1606-100
+Obj46=1606-100
 'Gorro de Hechicería (Maestro)
-Obj46=991-100
+Obj47=991-100
 LocaleID=21
 
 '--------------> Arghâl <--------------
@@ -1173,99 +1179,101 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=46
+NROITEMS=47
 'Vestido de Novia
 Obj1=511-100
 'Vestido de Novia (Drow)
 Obj2=550-100
 'Túnica de Aprendiz
 Obj3=238-100
+'Túnica de Aprendiz (Bajos)
+Obj4=2038-100
 'Armadura de Cuero Endurecido (Bajos)
-Obj4=1761-100
+Obj5=1761-100
 'Túnica de Monje
-Obj5=381-100
+Obj6=381-100
 'Túnica Reforzada (Bajos)
-Obj6=525-100
+Obj7=525-100
 'Túnica de Novicio
-Obj7=1615-100
+Obj8=1615-100
 'Túnica de Novicio (Bajos)
-Obj8=1616-100
+Obj9=1616-100
 'Túnica Ceremonial
-Obj9=239-100
+Obj10=239-100
 'Túnica Ceremonial (Bajos)
-Obj10=1762-100
+Obj11=1762-100
 'Vestido de Bruja
-Obj11=513-100
+Obj12=513-100
 'Vestido de Bruja (Drow)
-Obj12=514-100
+Obj13=514-100
 'Túnica del Aventurero (Bajos)
-Obj13=1226-100
+Obj14=1226-100
 'Túnica de las Penumbras
-Obj14=528-100
+Obj15=528-100
 'Túnica Infernal
-Obj15=45-100
+Obj16=45-100
 'Túnica Infernal (Bajos)
-Obj16=1763-100
+Obj17=1763-100
 'Túnica del Peregrino
-Obj17=1637-100
+Obj18=1637-100
 'Túnica del Peregrino (Bajos)
-Obj18=1638-100
+Obj19=1638-100
 'Armadura de Cuero Reforzado
-Obj19=1629-100
+Obj20=1629-100
 'Armadura de Cuero Reforzado (Bajos)
-Obj20=1630-100
+Obj21=1630-100
 'Túnica Celestial
-Obj21=491-100
+Obj22=491-100
 'Túnica Celestial (Bajos)
-Obj22=1363-100
+Obj23=1363-100
 'Túnica de Seda Lunar
-Obj23=1639-100
+Obj24=1639-100
 'Túnica de Seda Lunar (Bajos)
-Obj24=1640-100
+Obj25=1640-100
 'Ropaje del Merodeador
-Obj25=1631-100
+Obj26=1631-100
 'Ropaje del Merodeador (Bajos)
-Obj26=1632-100
+Obj27=1632-100
 'Túnica de Nigromante
-Obj27=1089-100
+Obj28=1089-100
 'Túnica Arcana (Bajos)
-Obj28=524-100
+Obj29=524-100
 'Túnica del Erudito
-Obj29=1641-100
+Obj30=1641-100
 'Túnica del Erudito (Bajos)
-Obj30=1642-100
+Obj31=1642-100
 'Ropaje del Acechador
-Obj31=1633-100
+Obj32=1633-100
 'Ropaje del Acechador (Bajos)
-Obj32=1634-100
+Obj33=1634-100
 'Túnica de Clérigo
-Obj33=1231-100
+Obj34=1231-100
 'Túnica del Sabio
-Obj34=1643-100
+Obj35=1643-100
 'Túnica del Sabio (Bajos)
-Obj35=1644-100
+Obj36=1644-100
 'Armadura de Sombras
-Obj36=1635-100
+Obj37=1635-100
 'Armadura de Sombras (Bajos)
-Obj37=1636-100
+Obj38=1636-100
 'Túnica de Druida
-Obj38=357-100
+Obj39=357-100
 'Túnica de Druida (Bajos)
-Obj39=1210-100
+Obj40=1210-100
 'Gorro de Aprendiz de Mago
-Obj40=1236-100
+Obj41=1236-100
 'Gorro del Escriba
-Obj41=1238-100
+Obj42=1238-100
 'Gorro del Astrólogo
-Obj42=1237-100
+Obj43=1237-100
 'Gorro de Hechicería (Aprendiz)
-Obj43=1239-100
+Obj44=1239-100
 'Gorro de Hechicería (Adepto)
-Obj44=1240-100
+Obj45=1240-100
 'Gorro de Hechicería (Experto)
-Obj45=1606-100
+Obj46=1606-100
 'Gorro de Hechicería (Maestro)
-Obj46=991-100
+Obj47=991-100
 LocaleID=28
 
 '--------------> Rinkel <--------------
@@ -1279,95 +1287,97 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=44
+NROITEMS=45
 'Ropaje Rinkeliano
 Obj1=80-100
 'Vestimenta Legionaria (Mujer)
 Obj2=508-100
 'Túnica de Aprendiz
 Obj3=238-100
+'Túnica de Aprendiz (Bajos)
+Obj4=2038-100
 'Armadura de Cuero Endurecido (Bajos)
-Obj4=1761-100
+Obj5=1761-100
 'Túnica de Monje
-Obj5=381-100
+Obj6=381-100
 'Túnica Reforzada (Bajos)
-Obj6=525-100
+Obj7=525-100
 'Túnica de Novicio
-Obj7=1615-100
+Obj8=1615-100
 'Túnica de Novicio (Bajos)
-Obj8=1616-100
+Obj9=1616-100
 'Túnica Ceremonial
-Obj9=239-100
+Obj10=239-100
 'Túnica Ceremonial (Bajos)
-Obj10=1762-100
+Obj11=1762-100
 'Túnica del Aventurero (Bajos)
-Obj11=1226-100
+Obj12=1226-100
 'Túnica de las Penumbras
-Obj12=528-100
+Obj13=528-100
 'Túnica Infernal
-Obj13=45-100
+Obj14=45-100
 'Túnica Infernal (Bajos)
-Obj14=1763-100
+Obj15=1763-100
 'Túnica del Peregrino
-Obj15=1637-100
+Obj16=1637-100
 'Túnica del Peregrino (Bajos)
-Obj16=1638-100
+Obj17=1638-100
 'Armadura de Cuero Reforzado
-Obj17=1629-100
+Obj18=1629-100
 'Armadura de Cuero Reforzado (Bajos)
-Obj18=1630-100
+Obj19=1630-100
 'Túnica Celestial
-Obj19=491-100
+Obj20=491-100
 'Túnica Celestial (Bajos)
-Obj20=1363-100
+Obj21=1363-100
 'Túnica de Seda Lunar
-Obj21=1639-100
+Obj22=1639-100
 'Túnica de Seda Lunar (Bajos)
-Obj22=1640-100
+Obj23=1640-100
 'Ropaje del Merodeador
-Obj23=1631-100
+Obj24=1631-100
 'Ropaje del Merodeador (Bajos)
-Obj24=1632-100
+Obj25=1632-100
 'Túnica de Nigromante
-Obj25=1089-100
+Obj26=1089-100
 'Túnica Arcana (Bajos)
-Obj26=524-100
+Obj27=524-100
 'Túnica del Erudito
-Obj27=1641-100
+Obj28=1641-100
 'Túnica del Erudito (Bajos)
-Obj28=1642-100
+Obj29=1642-100
 'Ropaje del Acechador
-Obj29=1633-100
+Obj30=1633-100
 'Ropaje del Acechador (Bajos)
-Obj30=1634-100
+Obj31=1634-100
 'Túnica de Clérigo
-Obj31=1231-100
+Obj32=1231-100
 'Túnica del Sabio
-Obj32=1643-100
+Obj33=1643-100
 'Túnica del Sabio (Bajos)
-Obj33=1644-100
+Obj34=1644-100
 'Armadura de Sombras
-Obj34=1635-100
+Obj35=1635-100
 'Armadura de Sombras (Bajos)
-Obj35=1636-100
+Obj36=1636-100
 'Túnica de Druida
-Obj36=357-100
+Obj37=357-100
 'Túnica de Druida (Bajos)
-Obj37=1210-100
+Obj38=1210-100
 'Gorro de Aprendiz de Mago
-Obj38=1236-100
+Obj39=1236-100
 'Gorro del Escriba
-Obj39=1238-100
+Obj40=1238-100
 'Gorro del Astrólogo
-Obj40=1237-100
+Obj41=1237-100
 'Gorro de Hechicería (Aprendiz)
-Obj41=1239-100
+Obj42=1239-100
 'Gorro de Hechicería (Adepto)
-Obj42=1240-100
+Obj43=1240-100
 'Gorro de Hechicería (Experto)
-Obj43=1606-100
+Obj44=1606-100
 'Gorro de Hechicería (Maestro)
-Obj44=991-100
+Obj45=991-100
 LocaleID=17
 
 '--------------> Lindos <--------------
@@ -1381,7 +1391,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=46
+NROITEMS=47
 'Vestido Azul
 Obj1=382-100
 'Vestimenta de Ostentación
@@ -1392,88 +1402,90 @@ Obj3=508-100
 Obj4=467-100
 'Túnica de Aprendiz
 Obj5=238-100
+'Túnica de Aprendiz (Bajos)
+Obj6=2038-100
 'Armadura de Cuero Endurecido (Bajos)
-Obj6=1761-100
+Obj7=1761-100
 'Túnica de Monje
-Obj7=381-100
+Obj8=381-100
 'Túnica Reforzada (Bajos)
-Obj8=525-100
+Obj9=525-100
 'Túnica de Novicio
-Obj9=1615-100
+Obj10=1615-100
 'Túnica de Novicio (Bajos)
-Obj10=1616-100
+Obj11=1616-100
 'Túnica Ceremonial
-Obj11=239-100
+Obj12=239-100
 'Túnica Ceremonial (Bajos)
-Obj12=1762-100
+Obj13=1762-100
 'Túnica del Aventurero (Bajos)
-Obj13=1226-100
+Obj14=1226-100
 'Túnica de las Penumbras
-Obj14=528-100
+Obj15=528-100
 'Túnica Infernal
-Obj15=45-100
+Obj16=45-100
 'Túnica Infernal (Bajos)
-Obj16=1763-100
+Obj17=1763-100
 'Túnica del Peregrino
-Obj17=1637-100
+Obj18=1637-100
 'Túnica del Peregrino (Bajos)
-Obj18=1638-100
+Obj19=1638-100
 'Armadura de Cuero Reforzado
-Obj19=1629-100
+Obj20=1629-100
 'Armadura de Cuero Reforzado (Bajos)
-Obj20=1630-100
+Obj21=1630-100
 'Túnica Celestial
-Obj21=491-100
+Obj22=491-100
 'Túnica Celestial (Bajos)
-Obj22=1363-100
+Obj23=1363-100
 'Túnica de Seda Lunar
-Obj23=1639-100
+Obj24=1639-100
 'Túnica de Seda Lunar (Bajos)
-Obj24=1640-100
+Obj25=1640-100
 'Ropaje del Merodeador
-Obj25=1631-100
+Obj26=1631-100
 'Ropaje del Merodeador (Bajos)
-Obj26=1632-100
+Obj27=1632-100
 'Túnica de Nigromante
-Obj27=1089-100
+Obj28=1089-100
 'Túnica Arcana (Bajos)
-Obj28=524-100
+Obj29=524-100
 'Túnica del Erudito
-Obj29=1641-100
+Obj30=1641-100
 'Túnica del Erudito (Bajos)
-Obj30=1642-100
+Obj31=1642-100
 'Ropaje del Acechador
-Obj31=1633-100
+Obj32=1633-100
 'Ropaje del Acechador (Bajos)
-Obj32=1634-100
+Obj33=1634-100
 'Túnica de Clérigo
-Obj33=1231-100
+Obj34=1231-100
 'Túnica del Sabio
-Obj34=1643-100
+Obj35=1643-100
 'Túnica del Sabio (Bajos)
-Obj35=1644-100
+Obj36=1644-100
 'Armadura de Sombras
-Obj36=1635-100
+Obj37=1635-100
 'Armadura de Sombras (Bajos)
-Obj37=1636-100
+Obj38=1636-100
 'Túnica de Druida
-Obj38=357-100
+Obj39=357-100
 'Túnica de Druida (Bajos)
-Obj39=1210-100
+Obj40=1210-100
 'Gorro de Aprendiz de Mago
-Obj40=1236-100
+Obj41=1236-100
 'Gorro del Escriba
-Obj41=1238-100
+Obj42=1238-100
 'Gorro del Astrólogo
-Obj42=1237-100
+Obj43=1237-100
 'Gorro de Hechicería (Aprendiz)
-Obj43=1239-100
+Obj44=1239-100
 'Gorro de Hechicería (Adepto)
-Obj44=1240-100
+Obj45=1240-100
 'Gorro de Hechicería (Experto)
-Obj45=1606-100
+Obj46=1606-100
 'Gorro de Hechicería (Maestro)
-Obj46=991-100
+Obj47=991-100
 LocaleID=29
 
 '--------------> Orac <--------------
@@ -1488,95 +1500,97 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=44
+NROITEMS=45
 'Vestimenta de Campesino (Bajos)
 Obj1=502-100
 'Vestimenta de Campesino
 Obj2=501-100
 'Túnica de Aprendiz
 Obj3=238-100
+'Túnica de Aprendiz (Bajos)
+Obj4=2038-100
 'Armadura de Cuero Endurecido (Bajos)
-Obj4=1761-100
+Obj5=1761-100
 'Túnica de Monje
-Obj5=381-100
+Obj6=381-100
 'Túnica Reforzada (Bajos)
-Obj6=525-100
+Obj7=525-100
 'Túnica de Novicio
-Obj7=1615-100
+Obj8=1615-100
 'Túnica de Novicio (Bajos)
-Obj8=1616-100
+Obj9=1616-100
 'Túnica Ceremonial
-Obj9=239-100
+Obj10=239-100
 'Túnica Ceremonial (Bajos)
-Obj10=1762-100
+Obj11=1762-100
 'Túnica del Aventurero (Bajos)
-Obj11=1226-100
+Obj12=1226-100
 'Túnica de las Penumbras
-Obj12=528-100
+Obj13=528-100
 'Túnica Infernal
-Obj13=45-100
+Obj14=45-100
 'Túnica Infernal (Bajos)
-Obj14=1763-100
+Obj15=1763-100
 'Túnica del Peregrino
-Obj15=1637-100
+Obj16=1637-100
 'Túnica del Peregrino (Bajos)
-Obj16=1638-100
+Obj17=1638-100
 'Armadura de Cuero Reforzado
-Obj17=1629-100
+Obj18=1629-100
 'Armadura de Cuero Reforzado (Bajos)
-Obj18=1630-100
+Obj19=1630-100
 'Túnica Celestial
-Obj19=491-100
+Obj20=491-100
 'Túnica Celestial (Bajos)
-Obj20=1363-100
+Obj21=1363-100
 'Túnica de Seda Lunar
-Obj21=1639-100
+Obj22=1639-100
 'Túnica de Seda Lunar (Bajos)
-Obj22=1640-100
+Obj23=1640-100
 'Ropaje del Merodeador
-Obj23=1631-100
+Obj24=1631-100
 'Ropaje del Merodeador (Bajos)
-Obj24=1632-100
+Obj25=1632-100
 'Túnica de Nigromante
-Obj25=1089-100
+Obj26=1089-100
 'Túnica Arcana (Bajos)
-Obj26=524-100
+Obj27=524-100
 'Túnica del Erudito
-Obj27=1641-100
+Obj28=1641-100
 'Túnica del Erudito (Bajos)
-Obj28=1642-100
+Obj29=1642-100
 'Ropaje del Acechador
-Obj29=1633-100
+Obj30=1633-100
 'Ropaje del Acechador (Bajos)
-Obj30=1634-100
+Obj31=1634-100
 'Túnica de Clérigo
-Obj31=1231-100
+Obj32=1231-100
 'Túnica del Sabio
-Obj32=1643-100
+Obj33=1643-100
 'Túnica del Sabio (Bajos)
-Obj33=1644-100
+Obj34=1644-100
 'Armadura de Sombras
-Obj34=1635-100
+Obj35=1635-100
 'Armadura de Sombras (Bajos)
-Obj35=1636-100
+Obj36=1636-100
 'Túnica de Druida
-Obj36=357-100
+Obj37=357-100
 'Túnica de Druida (Bajos)
-Obj37=1210-100
+Obj38=1210-100
 'Gorro de Aprendiz de Mago
-Obj38=1236-100
+Obj39=1236-100
 'Gorro del Escriba
-Obj39=1238-100
+Obj40=1238-100
 'Gorro del Astrólogo
-Obj40=1237-100
+Obj41=1237-100
 'Gorro de Hechicería (Aprendiz)
-Obj41=1239-100
+Obj42=1239-100
 'Gorro de Hechicería (Adepto)
-Obj42=1240-100
+Obj43=1240-100
 'Gorro de Hechicería (Experto)
-Obj43=1606-100
+Obj44=1606-100
 'Gorro de Hechicería (Maestro)
-Obj44=991-100
+Obj45=991-100
 LocaleID=30
 
 '--------------> Illiandor <--------------
@@ -1590,7 +1604,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=46
+NROITEMS=47
 'Vestido Élfico
 Obj1=488-100
 'Traje de Arlequín
@@ -1601,88 +1615,90 @@ Obj3=951-100
 Obj4=477-100
 'Túnica de Aprendiz
 Obj5=238-100
+'Túnica de Aprendiz (Bajos)
+Obj6=2038-100
 'Armadura de Cuero Endurecido (Bajos)
-Obj6=1761-100
+Obj7=1761-100
 'Túnica de Monje
-Obj7=381-100
+Obj8=381-100
 'Túnica Reforzada (Bajos)
-Obj8=525-100
+Obj9=525-100
 'Túnica de Novicio
-Obj9=1615-100
+Obj10=1615-100
 'Túnica de Novicio (Bajos)
-Obj10=1616-100
+Obj11=1616-100
 'Túnica Ceremonial
-Obj11=239-100
+Obj12=239-100
 'Túnica Ceremonial (Bajos)
-Obj12=1762-100
+Obj13=1762-100
 'Túnica del Aventurero (Bajos)
-Obj13=1226-100
+Obj14=1226-100
 'Túnica de las Penumbras
-Obj14=528-100
+Obj15=528-100
 'Túnica Infernal
-Obj15=45-100
+Obj16=45-100
 'Túnica Infernal (Bajos)
-Obj16=1763-100
+Obj17=1763-100
 'Túnica del Peregrino
-Obj17=1637-100
+Obj18=1637-100
 'Túnica del Peregrino (Bajos)
-Obj18=1638-100
+Obj19=1638-100
 'Armadura de Cuero Reforzado
-Obj19=1629-100
+Obj20=1629-100
 'Armadura de Cuero Reforzado (Bajos)
-Obj20=1630-100
+Obj21=1630-100
 'Túnica Celestial
-Obj21=491-100
+Obj22=491-100
 'Túnica Celestial (Bajos)
-Obj22=1363-100
+Obj23=1363-100
 'Túnica de Seda Lunar
-Obj23=1639-100
+Obj24=1639-100
 'Túnica de Seda Lunar (Bajos)
-Obj24=1640-100
+Obj25=1640-100
 'Ropaje del Merodeador
-Obj25=1631-100
+Obj26=1631-100
 'Ropaje del Merodeador (Bajos)
-Obj26=1632-100
+Obj27=1632-100
 'Túnica de Nigromante
-Obj27=1089-100
+Obj28=1089-100
 'Túnica Arcana (Bajos)
-Obj28=524-100
+Obj29=524-100
 'Túnica del Erudito
-Obj29=1641-100
+Obj30=1641-100
 'Túnica del Erudito (Bajos)
-Obj30=1642-100
+Obj31=1642-100
 'Ropaje del Acechador
-Obj31=1633-100
+Obj32=1633-100
 'Ropaje del Acechador (Bajos)
-Obj32=1634-100
+Obj33=1634-100
 'Túnica de Clérigo
-Obj33=1231-100
+Obj34=1231-100
 'Túnica del Sabio
-Obj34=1643-100
+Obj35=1643-100
 'Túnica del Sabio (Bajos)
-Obj35=1644-100
+Obj36=1644-100
 'Armadura de Sombras
-Obj36=1635-100
+Obj37=1635-100
 'Armadura de Sombras (Bajos)
-Obj37=1636-100
+Obj38=1636-100
 'Túnica de Druida
-Obj38=357-100
+Obj39=357-100
 'Túnica de Druida (Bajos)
-Obj39=1210-100
+Obj40=1210-100
 'Gorro de Aprendiz de Mago
-Obj40=1236-100
+Obj41=1236-100
 'Gorro del Escriba
-Obj41=1238-100
+Obj42=1238-100
 'Gorro del Astrólogo
-Obj42=1237-100
+Obj43=1237-100
 'Gorro de Hechicería (Aprendiz)
-Obj43=1239-100
+Obj44=1239-100
 'Gorro de Hechicería (Adepto)
-Obj44=1240-100
+Obj45=1240-100
 'Gorro de Hechicería (Experto)
-Obj45=1606-100
+Obj46=1606-100
 'Gorro de Hechicería (Maestro)
-Obj46=991-100
+Obj47=991-100
 LocaleID=90
 
 '--------------> Nueva Esperanza <--------------
@@ -1696,99 +1712,101 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=46
+NROITEMS=47
 'Vestido Doncella (Bajas)
 Obj1=512-100
 'Vestido de Novia (Drow)
 Obj2=550-100
 'Túnica de Aprendiz
 Obj3=238-100
+'Túnica de Aprendiz (Bajos)
+Obj4=2038-100
 'Armadura de Cuero Endurecido (Bajos)
-Obj4=1761-100
+Obj5=1761-100
 'Túnica de Monje
-Obj5=381-100
+Obj6=381-100
 'Túnica Reforzada (Bajos)
-Obj6=525-100
+Obj7=525-100
 'Túnica de Novicio
-Obj7=1615-100
+Obj8=1615-100
 'Túnica de Novicio (Bajos)
-Obj8=1616-100
+Obj9=1616-100
 'Túnica Ceremonial
-Obj9=239-100
+Obj10=239-100
 'Túnica Ceremonial (Bajos)
-Obj10=1762-100
+Obj11=1762-100
 'Vestido de Bruja
-Obj11=513-100
+Obj12=513-100
 'Vestido de Bruja (Drow)
-Obj12=514-100
+Obj13=514-100
 'Túnica del Aventurero (Bajos)
-Obj13=1226-100
+Obj14=1226-100
 'Túnica de las Penumbras
-Obj14=528-100
+Obj15=528-100
 'Túnica Infernal
-Obj15=45-100
+Obj16=45-100
 'Túnica Infernal (Bajos)
-Obj16=1763-100
+Obj17=1763-100
 'Túnica del Peregrino
-Obj17=1637-100
+Obj18=1637-100
 'Túnica del Peregrino (Bajos)
-Obj18=1638-100
+Obj19=1638-100
 'Armadura de Cuero Reforzado
-Obj19=1629-100
+Obj20=1629-100
 'Armadura de Cuero Reforzado (Bajos)
-Obj20=1630-100
+Obj21=1630-100
 'Túnica Celestial
-Obj21=491-100
+Obj22=491-100
 'Túnica Celestial (Bajos)
-Obj22=1363-100
+Obj23=1363-100
 'Túnica de Seda Lunar
-Obj23=1639-100
+Obj24=1639-100
 'Túnica de Seda Lunar (Bajos)
-Obj24=1640-100
+Obj25=1640-100
 'Ropaje del Merodeador
-Obj25=1631-100
+Obj26=1631-100
 'Ropaje del Merodeador (Bajos)
-Obj26=1632-100
+Obj27=1632-100
 'Túnica de Nigromante
-Obj27=1089-100
+Obj28=1089-100
 'Túnica Arcana (Bajos)
-Obj28=524-100
+Obj29=524-100
 'Túnica del Erudito
-Obj29=1641-100
+Obj30=1641-100
 'Túnica del Erudito (Bajos)
-Obj30=1642-100
+Obj31=1642-100
 'Ropaje del Acechador
-Obj31=1633-100
+Obj32=1633-100
 'Ropaje del Acechador (Bajos)
-Obj32=1634-100
+Obj33=1634-100
 'Túnica de Clérigo
-Obj33=1231-100
+Obj34=1231-100
 'Túnica del Sabio
-Obj34=1643-100
+Obj35=1643-100
 'Túnica del Sabio (Bajos)
-Obj35=1644-100
+Obj36=1644-100
 'Armadura de Sombras
-Obj36=1635-100
+Obj37=1635-100
 'Armadura de Sombras (Bajos)
-Obj37=1636-100
+Obj38=1636-100
 'Túnica de Druida
-Obj38=357-100
+Obj39=357-100
 'Túnica de Druida (Bajos)
-Obj39=1210-100
+Obj40=1210-100
 'Gorro de Aprendiz de Mago
-Obj40=1236-100
+Obj41=1236-100
 'Gorro del Escriba
-Obj41=1238-100
+Obj42=1238-100
 'Gorro del Astrólogo
-Obj42=1237-100
+Obj43=1237-100
 'Gorro de Hechicería (Aprendiz)
-Obj43=1239-100
+Obj44=1239-100
 'Gorro de Hechicería (Adepto)
-Obj44=1240-100
+Obj45=1240-100
 'Gorro de Hechicería (Experto)
-Obj45=1606-100
+Obj46=1606-100
 'Gorro de Hechicería (Maestro)
-Obj46=991-100
+Obj47=991-100
 Inflacion=2
 LocaleID=87
 
@@ -1803,7 +1821,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=46
+NROITEMS=47
 'Vestimentas de Gala
 Obj1=712-100
 'Sotana (Bajos)
@@ -1814,88 +1832,90 @@ Obj3=503-100
 Obj4=945-100
 'Túnica de Aprendiz
 Obj5=238-100
+'Túnica de Aprendiz (Bajos)
+Obj6=2038-100
 'Armadura de Cuero Endurecido (Bajos)
-Obj6=1761-100
+Obj7=1761-100
 'Túnica de Monje
-Obj7=381-100
+Obj8=381-100
 'Túnica Reforzada (Bajos)
-Obj8=525-100
+Obj9=525-100
 'Túnica de Novicio
-Obj9=1615-100
+Obj10=1615-100
 'Túnica de Novicio (Bajos)
-Obj10=1616-100
+Obj11=1616-100
 'Túnica Ceremonial
-Obj11=239-100
+Obj12=239-100
 'Túnica Ceremonial (Bajos)
-Obj12=1762-100
+Obj13=1762-100
 'Túnica del Aventurero (Bajos)
-Obj13=1226-100
+Obj14=1226-100
 'Túnica de las Penumbras
-Obj14=528-100
+Obj15=528-100
 'Túnica Infernal
-Obj15=45-100
+Obj16=45-100
 'Túnica Infernal (Bajos)
-Obj16=1763-100
+Obj17=1763-100
 'Túnica del Peregrino
-Obj17=1637-100
+Obj18=1637-100
 'Túnica del Peregrino (Bajos)
-Obj18=1638-100
+Obj19=1638-100
 'Armadura de Cuero Reforzado
-Obj19=1629-100
+Obj20=1629-100
 'Armadura de Cuero Reforzado (Bajos)
-Obj20=1630-100
+Obj21=1630-100
 'Túnica Celestial
-Obj21=491-100
+Obj22=491-100
 'Túnica Celestial (Bajos)
-Obj22=1363-100
+Obj23=1363-100
 'Túnica de Seda Lunar
-Obj23=1639-100
+Obj24=1639-100
 'Túnica de Seda Lunar (Bajos)
-Obj24=1640-100
+Obj25=1640-100
 'Ropaje del Merodeador
-Obj25=1631-100
+Obj26=1631-100
 'Ropaje del Merodeador (Bajos)
-Obj26=1632-100
+Obj27=1632-100
 'Túnica de Nigromante
-Obj27=1089-100
+Obj28=1089-100
 'Túnica Arcana (Bajos)
-Obj28=524-100
+Obj29=524-100
 'Túnica del Erudito
-Obj29=1641-100
+Obj30=1641-100
 'Túnica del Erudito (Bajos)
-Obj30=1642-100
+Obj31=1642-100
 'Ropaje del Acechador
-Obj31=1633-100
+Obj32=1633-100
 'Ropaje del Acechador (Bajos)
-Obj32=1634-100
+Obj33=1634-100
 'Túnica de Clérigo
-Obj33=1231-100
+Obj34=1231-100
 'Túnica del Sabio
-Obj34=1643-100
+Obj35=1643-100
 'Túnica del Sabio (Bajos)
-Obj35=1644-100
+Obj36=1644-100
 'Armadura de Sombras
-Obj36=1635-100
+Obj37=1635-100
 'Armadura de Sombras (Bajos)
-Obj37=1636-100
+Obj38=1636-100
 'Túnica de Druida
-Obj38=357-100
+Obj39=357-100
 'Túnica de Druida (Bajos)
-Obj39=1210-100
+Obj40=1210-100
 'Gorro de Aprendiz de Mago
-Obj40=1236-100
+Obj41=1236-100
 'Gorro del Escriba
-Obj41=1238-100
+Obj42=1238-100
 'Gorro del Astrólogo
-Obj42=1237-100
+Obj43=1237-100
 'Gorro de Hechicería (Aprendiz)
-Obj43=1239-100
+Obj44=1239-100
 'Gorro de Hechicería (Adepto)
-Obj44=1240-100
+Obj45=1240-100
 'Gorro de Hechicería (Experto)
-Obj45=1606-100
+Obj46=1606-100
 'Gorro de Hechicería (Maestro)
-Obj46=991-100
+Obj47=991-100
 LocaleID=152
 
 '--------------> Tiama <--------------
@@ -1909,7 +1929,7 @@ Movement=1
 Attackable=0
 Comercia=1
 TipoItems=3
-NROITEMS=46
+NROITEMS=47
 'Vestimentas de Gala (Bajos)
 Obj1=713-100
 'Indumentaria de Minero
@@ -1920,88 +1940,90 @@ Obj3=236-100
 Obj4=971-100
 'Túnica de Aprendiz
 Obj5=238-100
+'Túnica de Aprendiz (Bajos)
+Obj6=2038-100
 'Armadura de Cuero Endurecido (Bajos)
-Obj6=1761-100
+Obj7=1761-100
 'Túnica de Monje
-Obj7=381-100
+Obj8=381-100
 'Túnica Reforzada (Bajos)
-Obj8=525-100
+Obj9=525-100
 'Túnica de Novicio
-Obj9=1615-100
+Obj10=1615-100
 'Túnica de Novicio (Bajos)
-Obj10=1616-100
+Obj11=1616-100
 'Túnica Ceremonial
-Obj11=239-100
+Obj12=239-100
 'Túnica Ceremonial (Bajos)
-Obj12=1762-100
+Obj13=1762-100
 'Túnica del Aventurero (Bajos)
-Obj13=1226-100
+Obj14=1226-100
 'Túnica de las Penumbras
-Obj14=528-100
+Obj15=528-100
 'Túnica Infernal
-Obj15=45-100
+Obj16=45-100
 'Túnica Infernal (Bajos)
-Obj16=1763-100
+Obj17=1763-100
 'Túnica del Peregrino
-Obj17=1637-100
+Obj18=1637-100
 'Túnica del Peregrino (Bajos)
-Obj18=1638-100
+Obj19=1638-100
 'Armadura de Cuero Reforzado
-Obj19=1629-100
+Obj20=1629-100
 'Armadura de Cuero Reforzado (Bajos)
-Obj20=1630-100
+Obj21=1630-100
 'Túnica Celestial
-Obj21=491-100
+Obj22=491-100
 'Túnica Celestial (Bajos)
-Obj22=1363-100
+Obj23=1363-100
 'Túnica de Seda Lunar
-Obj23=1639-100
+Obj24=1639-100
 'Túnica de Seda Lunar (Bajos)
-Obj24=1640-100
+Obj25=1640-100
 'Ropaje del Merodeador
-Obj25=1631-100
+Obj26=1631-100
 'Ropaje del Merodeador (Bajos)
-Obj26=1632-100
+Obj27=1632-100
 'Túnica de Nigromante
-Obj27=1089-100
+Obj28=1089-100
 'Túnica Arcana (Bajos)
-Obj28=524-100
+Obj29=524-100
 'Túnica del Erudito
-Obj29=1641-100
+Obj30=1641-100
 'Túnica del Erudito (Bajos)
-Obj30=1642-100
+Obj31=1642-100
 'Ropaje del Acechador
-Obj31=1633-100
+Obj32=1633-100
 'Ropaje del Acechador (Bajos)
-Obj32=1634-100
+Obj33=1634-100
 'Túnica de Clérigo
-Obj33=1231-100
+Obj34=1231-100
 'Túnica del Sabio
-Obj34=1643-100
+Obj35=1643-100
 'Túnica del Sabio (Bajos)
-Obj35=1644-100
+Obj36=1644-100
 'Armadura de Sombras
-Obj36=1635-100
+Obj37=1635-100
 'Armadura de Sombras (Bajos)
-Obj37=1636-100
+Obj38=1636-100
 'Túnica de Druida
-Obj38=357-100
+Obj39=357-100
 'Túnica de Druida (Bajos)
-Obj39=1210-100
+Obj40=1210-100
 'Gorro de Aprendiz de Mago
-Obj40=1236-100
+Obj41=1236-100
 'Gorro del Escriba
-Obj41=1238-100
+Obj42=1238-100
 'Gorro del Astrólogo
-Obj42=1237-100
+Obj43=1237-100
 'Gorro de Hechicería (Aprendiz)
-Obj43=1239-100
+Obj44=1239-100
 'Gorro de Hechicería (Adepto)
-Obj44=1240-100
+Obj45=1240-100
 'Gorro de Hechicería (Experto)
-Obj45=1606-100
+Obj46=1606-100
 'Gorro de Hechicería (Maestro)
-Obj46=991-100
+Obj47=991-100
 LocaleID=27
 
 '--------------> Pergaminos <--------------

@@ -122,6 +122,7 @@ impl World {
             }
             // D-192: cuenta para las misiones aceptadas.
             self.quest_al_matar(ui, mi_npc.numero);
+            self.tutorial_hizo(ui, crate::tutorial::Hizo::Mato(mi_npc.numero));
             // EraCriminal = esRene(...) y nada lo cambia en el medio: sin RefreshCharStatus.
             self.check_user_level(ui);
         }

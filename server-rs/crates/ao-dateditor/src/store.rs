@@ -221,6 +221,16 @@ pub const DEFS: &[Def] = &[
         recarga: "",
         plantilla: "' Misiones (D-190). Guía: server-rs/deploy/QUESTS.md.\n[INIT]\nNumQuests=0\n",
     },
+    Def {
+        id: "tutorial",
+        rel: "Dat/Tutorial.dat",
+        titulo: "Tutorial guiado y tareas por nivel (Tutorial.dat)",
+        prefijo: Some("PASO"),
+        cantidad: Some("NumPasos"),
+        tipo: None,
+        recarga: "",
+        plantilla: "' El tutorial guiado (D-562).\n[INIT]\nNumPasos=0\nBasicos=0\n",
+    },
 ];
 
 pub fn def(id: &str) -> Result<&'static Def> {

@@ -374,7 +374,7 @@ fn textos_de_ayuda_y_bienvenida() {
         "FUNDARCLAN", "CMSG", "ONLINECLAN", "SALIRCLAN", "ENLISTAR", "RECOMPENSA", "INFORMACION", "DUELO", "DEATH",
         "SALIRDUELO", "SALIRDEATH", "APOSTAR", "GLOBAL", "FMSG", "AMIGOS", "ADDAMIGO", "AMSG", "QUEST", "PARTICIPAR",
         "RETAR", "CORREO", "TRANSFERIR", "SUBASTA", "SUBASTAR", "OFERTAR", "CASAR", "GM", "DENUNCIAR",
-        "TRABAJADORES",
+        "TRABAJADORES", "TUTORIAL",
     ];
     let mut n = 0;
     for (i, _) in ayuda.match_indices('/') {

@@ -588,12 +588,13 @@ impl App {
         self.zonas_prev = std::mem::take(&mut self.zonas);
         let tapado = self.zonas_prev.iter().any(|z| z.contiene(self.ui.mouse))
             || self.v.alguna_modal()
-            || !self.mensajes.is_empty();
+            || !self.mensajes.is_empty()
+            || self.tutorial.abierto();
         // Si al empezar el cuadro había una ventana que toma el teclado o un campo con el
         // cursor, las teclas de este cuadro son de ella aunque la ventana se cierre ahora: antes
         // el Enter que aceptaba "Cantidad a dejar" abría además el chat (y Escape, etc.).
         let teclado_tomado =
-            self.v.alguna_modal() || !self.mensajes.is_empty() || self.ui.foco.is_some();
+            self.v.alguna_modal() || !self.mensajes.is_empty() || self.ui.foco.is_some() || self.tutorial.abierto();
         let guardado = (
             self.ui.click,
             self.ui.click_der,
@@ -626,6 +627,7 @@ impl App {
             self.dibujar_panel();
             self.dibujar_minimapa();
         }
+        self.panel_tutorial();
         crate::perfil::sumar(crate::perfil::Fase::Interfaz, t_interfaz);
         if tapado {
             (
@@ -653,7 +655,7 @@ impl App {
         } else {
             CHAT
         };
-        let modal = self.v.alguna_modal() || !self.mensajes.is_empty() || self.conectando;
+        let modal = self.v.alguna_modal() || !self.mensajes.is_empty() || self.conectando || self.tutorial.abierto();
         let chat_cerrado = std::mem::take(&mut self.chat_cerrado);
         self.atender_zona();
         let teclado = !self.escribiendo && !modal && !teclado_tomado && self.ui.foco.is_none() && !chat_cerrado;
@@ -769,6 +771,7 @@ impl App {
         self.caras_cuadro();
         self.foto_cuadro();
         self.mundo.nombres_criaturas = self.cfg.juego.nombres_criaturas;
+        self.tutorial_camino();
         self.mundo.dibujar(&mut self.r, ms);
         let m = (self.ui.mouse.x - vista.x, self.ui.mouse.y - vista.y);
         let en_vista = m.0 >= 0.0 && m.1 >= 0.0 && m.0 < PX_W && m.1 < PX_H;
@@ -882,6 +885,7 @@ impl App {
             }
         }
         self.dibujar_voz(vista);
+        self.tutorial_en_vista(vista);
         // C-222: barra de batalla y avisos de muertes.
         let alto_battle = self.dibujar_battle(vista);
         // Estados sobre la vista.
@@ -1643,6 +1647,7 @@ impl App {
                     self.ui.ayuda = Some(ayuda);
                 }
             }
+            self.tutorial_en_casilla(c, &it);
             if c.contiene(self.ui.mouse) && !self.ui.click_usado {
                 if self.ui.click {
                     self.ui.click_usado = true;
@@ -1799,6 +1804,7 @@ impl App {
             }
         }
         self.objetivo_en_minimapa(a.x, a.y);
+        self.tutorial_en_minimapa(a.x, a.y);
         self.ui.rect(
             r(a.x + ux - 2.0, a.y + uy - 2.0, 3.0, 3.0),
             Color::from_rgba(255, 40, 40, 255),

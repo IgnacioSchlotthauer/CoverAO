@@ -20,6 +20,7 @@ pub mod niveles;
 pub mod objs;
 pub mod paths;
 pub mod quests;
+pub mod tutorial;
 pub mod server_ini;
 pub mod spells;
 pub mod tienda;

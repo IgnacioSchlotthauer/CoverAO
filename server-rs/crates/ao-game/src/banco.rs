@@ -192,6 +192,9 @@ impl World {
                 cantidad = o.amount;
             }
             self.user_deja_obj(ui, item, cantidad)?;
+            if self.users[ui as usize].invent.slot(item)?.amount < o.amount {
+                self.tutorial_hizo(ui, crate::tutorial::Hizo::Boveda);
+            }
             self.update_user_inv(true, ui, 0)?;
             self.update_ban_user_inv(true, ui, 0)?;
         }
@@ -418,6 +421,7 @@ impl World {
             s.banco = s.banco.checked_add(amount).ok_or(VbError::Overflow)?;
             s.gld -= amount;
             let msg = format!("Tenés {} monedas de oro en tu cuenta.", s.banco);
+            self.tutorial_hizo(ui, crate::tutorial::Hizo::Boveda);
             self.banquero_dice(ui, &msg);
             let gld = self.users[ui as usize].stats.gld;
             self.write(ui, &ServerPacket::UpdateGold { gld });

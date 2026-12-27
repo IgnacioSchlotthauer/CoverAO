@@ -356,6 +356,8 @@ pub struct VGuia {
     pub pagina: usize,
     /// C-256: está en la solapa "Primeros pasos".
     pub pasos: bool,
+    /// Se apretó algo que la cierra.
+    pub cerrar: bool,
     pub partido: crate::primeros_pasos::Partido,
 }
 
@@ -511,7 +513,7 @@ impl App {
             }
             if v.pasos {
                 self.primeros_pasos(a, y0 + 34.0, &mut v);
-                true
+                !v.cerrar
             } else {
                 self.v_guia_cuerpo(a, y0 + 32.0, &mut v)
             }

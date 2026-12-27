@@ -120,6 +120,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         sonidos_ext: cfg.compat.sonidos_ext,
         timers_paralisis: cfg.compat.timers_paralisis,
         quests: cfg.compat.quests,
+        tutorial: cfg.compat.tutorial,
         familiares: cfg.compat.familiares,
         torneos: cfg.compat.torneos,
         torneo_cada_minutos: cfg.compat.torneo_cada_minutos,

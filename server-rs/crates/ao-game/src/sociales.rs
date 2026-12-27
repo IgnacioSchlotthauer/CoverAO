@@ -205,6 +205,7 @@ impl World {
             "CORREO" => self.correo_resumen(ui),
             // D-191 / D-195: misiones y torneos (`quests.rs`, `torneos.rs`).
             "QUEST" | "QUESTS" => self.comando_quest(ui, args)?,
+            "TUTORIAL" => self.comando_tutorial(ui, args)?,
             "TORNEO" => self.comando_torneo(ui, args)?,
             "PARTICIPAR" => self.participar_torneo(ui)?,
             "SALIRTORNEO" => self.salir_torneo(ui)?,

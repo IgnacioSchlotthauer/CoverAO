@@ -201,6 +201,10 @@ pub struct Mundo {
     pub colores_nombre: std::collections::HashMap<String, Color>,
     /// La colina del battle: esquinas en baldosas y el color del que la tiene (C-230).
     pub zona: Option<([i32; 4], Color)>,
+    /// C-258: la huella del tutorial, hasta el lugar del paso.
+    pub huella: Option<crate::tutorial::Huella>,
+    /// Las baldosas de este mapa que llevan a otro.
+    pub salidas: Vec<(i32, i32)>,
     /// Lo que marcaron los jefes en el piso (C-242).
     pub peligros: Vec<crate::peligro::Peligro>,
     /// Dónde se dibujó el propio personaje en este cuadro (x, y, cuadro del cuerpo, paso de
@@ -444,6 +448,8 @@ impl Mundo {
             por_adelantar: Vec::new(),
             colores_nombre: Default::default(),
             zona: None,
+            huella: None,
+            salidas: Vec::new(),
             peligros: Vec::new(),
             silueta: None,
             capa3_dib: Vec::new(),
@@ -526,6 +532,7 @@ impl Mundo {
         self.baldosas = bs;
         self.luces = m.luces.clone();
         self.info = m.info.clone();
+        self.salidas = m.salidas.iter().map(|s| (s.0 as i32, s.1 as i32)).collect();
         self.mapa = n;
         Ok(())
     }
@@ -945,6 +952,10 @@ impl Mundo {
             draw_rectangle_lines(x, y, w, h, 6.0, Color::new(c.r, c.g, c.b, 0.80));
         }
 
+        if let Some(h) = &self.huella {
+            h.dibujar((self.user_x, self.user_y), px, py, None);
+        }
+
         // C-242: donde va a caer el ataque de un jefe.
         let ahora = get_time();
         self.peligros.retain(|p| !p.termino(ahora));
@@ -1063,6 +1074,12 @@ impl Mundo {
                     }
                 }
             }
+        }
+
+        if let Some(h) = &self.huella {
+            let techos: &[Tapa] = if self.alfa_techo > 64.0 { &self.techos_dib } else { &[] };
+            let tapado = |pt: (f32, f32)| self.capa3_dib.iter().chain(techos).any(|t| t.cubre(r, pt));
+            h.dibujar((self.user_x, self.user_y), px, py, Some(&tapado));
         }
 
         if self.lluvia && !self.bajo_techo() {

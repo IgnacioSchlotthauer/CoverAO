@@ -564,6 +564,9 @@ pub struct Compat {
     /// Misiones de `Dat/Quests.dat` con los gobernadores y la ventana del cliente nuevo (D-190).
     #[serde(default = "yes")]
     pub quests: bool,
+    /// Tutorial guiado de `Dat/Tutorial.dat` para los personajes nuevos (D-562).
+    #[serde(default = "yes")]
+    pub tutorial: bool,
     /// Familiar por clase como en Expansiones (D-350).
     #[serde(default = "yes")]
     pub familiares: bool,
@@ -889,6 +892,7 @@ impl Default for Compat {
             sonidos_ext: true,
             timers_paralisis: true,
             quests: true,
+            tutorial: true,
             familiares: true,
             torneos: true,
             torneo_cada_minutos: d_torneo_cada_minutos(),

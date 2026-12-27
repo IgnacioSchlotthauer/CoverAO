@@ -827,6 +827,8 @@ pub struct App {
     pub sello: crate::sello::Sello,
     /// C-257: el código por mail de la cuenta.
     pub codigo: crate::codigo::Codigo,
+    /// C-258: el paso del tutorial.
+    pub tutorial: crate::tutorial::Tutorial,
 
     // Login
     pub cuenta: String,
@@ -1017,6 +1019,7 @@ impl App {
             conectando: false,
             sello: Default::default(),
             codigo: Default::default(),
+            tutorial: Default::default(),
             cuenta,
             clave: String::new(),
             recordar,
@@ -1255,6 +1258,8 @@ impl App {
         self.mundo.colores_nombre.clear();
         self.mundo.zona = None;
         self.mundo.peligros.clear();
+        self.tutorial = Default::default();
+        self.mundo.huella = None;
         crate::registro::info(&format!("conectando a {dir}"));
         self.sello_nuevo(&dir);
         self.red = Some(Red::conectar(&dir));

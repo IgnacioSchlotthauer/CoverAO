@@ -184,8 +184,8 @@ fn vendidos_en(com: &Comerciantes, mapa: Option<i16>) -> BTreeSet<i16> {
 #[test]
 fn ninguna_ropa_sin_nivel_supera_el_tope_del_nivel_1() {
     let w = mundo();
-    // El equipo de nivel 1: Armadura de Cuero (y Mujer, Bajos) y Túnica de Aprendiz.
-    const EQUIPO_NIVEL_1: [i16; 4] = [30, 529, 1004, 238];
+    // El equipo de nivel 1: Armadura de Cuero (y Mujer, Bajos) y Túnica de Aprendiz (y Bajos, D-562).
+    const EQUIPO_NIVEL_1: [i16; 5] = [30, 529, 1004, 238, 2038];
     let mut mal = Vec::new();
     for (i, o) in objetos(&w) {
         if o.obj_type != ot::OT_ARMADURA || faccion(o) || o.min_elv > 1 {

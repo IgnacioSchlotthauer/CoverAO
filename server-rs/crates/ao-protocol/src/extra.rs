@@ -143,6 +143,53 @@ pub const VERSION_CARA: u8 = 30;
 /// ID de [`PaqueteExtra::CodigoCuenta`] (D-561) y la versión del cliente nuevo desde la que se manda.
 pub const ID_CODIGO_CUENTA: u8 = 199;
 pub const VERSION_CODIGO_CUENTA: u8 = 32;
+/// ID de [`PaqueteExtra::Tutorial`] (D-562) y la versión del cliente nuevo desde la que se manda.
+pub const ID_TUTORIAL: u8 = 198;
+pub const VERSION_TUTORIAL: u8 = 33;
+
+/// Qué muestra el cliente del tutorial ([`GuiaTutorial::fase`]).
+pub mod fase_tutorial {
+    /// Nada (terminó, lo omitió o la próxima tarea es para más adelante).
+    pub const NADA: u8 = 0;
+    /// La ventana que pregunta si lo quiere hacer.
+    pub const BIENVENIDA: u8 = 1;
+    /// Un paso.
+    pub const PASO: u8 = 2;
+    /// La ventana del final.
+    pub const LISTO: u8 = 3;
+}
+
+/// El paso del tutorial guiado en el que está el personaje (D-562).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct GuiaTutorial {
+    /// [`fase_tutorial`].
+    pub fase: u8,
+    /// Paso `numero` de `total`; `total` = 0: es una tarea suelta y no del tutorial.
+    pub numero: u8,
+    pub total: u8,
+    pub titulo: String,
+    /// `{mover}`, `{combate}`, `{atacar}`, `{usar}` y `{hablar}` los cambia el cliente por las teclas del jugador.
+    pub texto: String,
+    /// "1.500 de experiencia y 500 de oro"; vacío = no paga (ya lo cobró).
+    pub premio: String,
+    /// Qué ganó recién. Se manda una sola vez.
+    pub aviso: String,
+    /// Van `hecho` de `meta`; `meta` = 0: no se cuenta nada.
+    pub hecho: i16,
+    pub meta: i16,
+    /// Objeto para remarcar en el inventario y en el comercio.
+    pub obj: i16,
+    /// Adónde ir dentro del mapa en el que está; `mapa` = 0: a ningún lado.
+    pub mapa: i16,
+    pub x: u8,
+    pub y: u8,
+    /// La marca es un personaje o criatura (si no, una salida).
+    pub criatura: bool,
+    /// El mapa donde termina el camino.
+    pub destino: i16,
+    /// Baldosas de `mapa` tapadas por una puerta que se abre.
+    pub puertas: Vec<(u8, u8)>,
+}
 
 /// Qué ventana del código por mail tiene que mostrar el cliente ([`PaqueteExtra::CodigoCuenta`]).
 pub mod paso_codigo {
@@ -655,6 +702,10 @@ pub enum PaqueteExtra {
     /// confirmado, si el código está prendido, si el servidor puede mandar mails, y un aviso.
     /// Formato: cinco bytes y dos strings.
     CodigoCuenta { paso: u8, para: u8, correo: String, confirmado: bool, activo: bool, disponible: bool, aviso: String },
+    /// D-562: el tutorial guiado. Formato: fase, numero, total (bytes), título, texto, premio y aviso (strings),
+    /// hecho, meta, obj y mapa (integers), x, y, criatura (bytes), destino (integer), cantidad de puertas (byte) y
+    /// por cada una x, y (bytes).
+    Tutorial(Box<GuiaTutorial>),
     /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
@@ -918,6 +969,7 @@ impl PaqueteExtra {
             PaqueteExtra::CaraMia { .. } => ID_CARA_MIA,
             PaqueteExtra::CaraFoto { .. } => ID_CARA_FOTO,
             PaqueteExtra::CodigoCuenta { .. } => ID_CODIGO_CUENTA,
+            PaqueteExtra::Tutorial(_) => ID_TUTORIAL,
         }
     }
 
@@ -959,6 +1011,7 @@ impl PaqueteExtra {
             PaqueteExtra::CaraDe { .. } | PaqueteExtra::CaraDibujo { .. } | PaqueteExtra::CaraMia { .. } => VERSION_CARA,
             PaqueteExtra::CaraFoto { .. } => VERSION_FOTO,
             PaqueteExtra::CodigoCuenta { .. } => VERSION_CODIGO_CUENTA,
+            PaqueteExtra::Tutorial(_) => VERSION_TUTORIAL,
         }
     }
 
@@ -1015,6 +1068,7 @@ impl PaqueteExtra {
                 | ID_CARA_MIA
                 | ID_CARA_FOTO
                 | ID_CODIGO_CUENTA
+                | ID_TUTORIAL
         )
     }
 
@@ -1316,6 +1370,22 @@ impl PaqueteExtra {
                 q.write_block(&[*paso, *para, *confirmado as u8, *activo as u8, *disponible as u8])?;
                 q.write_ascii_string(correo)?;
                 q.write_ascii_string(aviso)?;
+            }
+            PaqueteExtra::Tutorial(g) => {
+                q.write_block(&[g.fase, g.numero, g.total])?;
+                for s in [&g.titulo, &g.texto, &g.premio, &g.aviso] {
+                    q.write_ascii_string(s)?;
+                }
+                for v in [g.hecho, g.meta, g.obj, g.mapa] {
+                    q.write_integer(v)?;
+                }
+                q.write_block(&[g.x, g.y, g.criatura as u8])?;
+                q.write_integer(g.destino)?;
+                let puertas = &g.puertas[..g.puertas.len().min(255)];
+                q.write_byte(puertas.len() as u8)?;
+                for (x, y) in puertas {
+                    q.write_block(&[*x, *y])?;
+                }
             }
             PaqueteExtra::CaraFoto { servicio, estado, quedan, dibujos, aviso } => {
                 q.write_block(&[*servicio as u8, *estado, *quedan, *dibujos])?;
@@ -1911,6 +1981,20 @@ impl PaqueteExtra {
                 let (paso, para) = (r.byte()?, r.byte()?);
                 let (confirmado, activo, disponible) = (r.byte()? != 0, r.byte()? != 0, r.byte()? != 0);
                 PaqueteExtra::CodigoCuenta { paso, para, correo: r.string()?, confirmado, activo, disponible, aviso: r.string()? }
+            }
+            ID_TUTORIAL => {
+                let mut g = GuiaTutorial { fase: r.byte()?, numero: r.byte()?, total: r.byte()?, ..Default::default() };
+                for s in [&mut g.titulo, &mut g.texto, &mut g.premio, &mut g.aviso] {
+                    *s = r.string()?;
+                }
+                for v in [&mut g.hecho, &mut g.meta, &mut g.obj, &mut g.mapa] {
+                    *v = r.integer()?;
+                }
+                (g.x, g.y, g.criatura, g.destino) = (r.byte()?, r.byte()?, r.byte()? != 0, r.integer()?);
+                for _ in 0..r.byte()? {
+                    g.puertas.push((r.byte()?, r.byte()?));
+                }
+                PaqueteExtra::Tutorial(Box::new(g))
             }
             ID_CARA_FOTO => PaqueteExtra::CaraFoto {
                 servicio: r.byte()? != 0,
@@ -2817,7 +2901,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 49);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 50);
     }
 
     #[test]
@@ -2882,6 +2966,37 @@ mod tests {
         assert_eq!(r.consumed(), b.len());
         assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_CODIGO_CUENTA) };
+    }
+
+    #[test]
+    fn tutorial_ida_y_vuelta() {
+        let g = GuiaTutorial {
+            fase: fase_tutorial::PASO,
+            numero: 4,
+            total: 7,
+            titulo: "Entrá".into(),
+            texto: "Seguí la huella".into(),
+            premio: "2.000 de experiencia".into(),
+            aviso: "¡Bien!".into(),
+            hecho: 1,
+            meta: 5,
+            obj: 38,
+            mapa: 34,
+            x: 55,
+            y: 78,
+            criatura: true,
+            destino: 37,
+            puertas: vec![(1, 2), (100, 99)],
+        };
+        let p = PaqueteExtra::Tutorial(Box::new(g));
+        let b = p.bytes();
+        assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+        assert_eq!((b[0], p.version_minima()), (ID_TUTORIAL, VERSION_TUTORIAL));
+        let mut r = Reader::new(&b);
+        assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
+        assert_eq!(r.consumed(), b.len());
+        assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_TUTORIAL) };
     }
 
     #[test]

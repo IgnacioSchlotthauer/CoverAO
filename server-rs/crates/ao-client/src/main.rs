@@ -61,6 +61,7 @@ mod partidas;
 mod ranking;
 mod titulos;
 mod torneo;
+mod tutorial;
 mod recomendadas;
 mod recursos;
 mod red;
@@ -289,7 +290,7 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
     // Con un aviso o "Conectando..." encima, la pantalla de abajo no recibe la entrada.
     let tapada = app
         .ui
-        .tomar_entrada(!app.mensajes.is_empty() || app.conectando || app.sello.preguntando() || app.codigo.abierto());
+        .tomar_entrada(!app.mensajes.is_empty() || app.conectando || app.sello.preguntando() || app.codigo.abierto() || app.tutorial.abierto());
     match app.pantalla {
         Pantalla::Conectar => app.pantalla_conectar(),
         Pantalla::CrearCuenta => app.pantalla_crear_cuenta(),
@@ -305,7 +306,7 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
         Pantalla::Juego => {
             // Con una ventana que toma el teclado (al empezar el cuadro) F4, F5 y M tampoco
             // llegan al juego (C-160).
-            let tomado = app.v.alguna_modal() || !app.mensajes.is_empty();
+            let tomado = app.v.alguna_modal() || !app.mensajes.is_empty() || app.tutorial.abierto();
             app.mundo.adelantar_graficos(&mut app.r);
             app.pantalla_juego(ms);
             if !tomado {
@@ -325,6 +326,7 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
     app.ui.devolver_entrada(tapada);
     dibujar_conectando(app);
     if app.mensajes.is_empty() {
+        app.dialogo_tutorial();
         app.dialogo_codigo();
         app.dialogo_sello();
     }

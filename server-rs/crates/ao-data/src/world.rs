@@ -86,6 +86,8 @@ pub struct GameData {
     pub defensa_guardias: crate::ciudades::DefensaGuardias,
     /// `Dat/Quests.dat` (D-190). Vacío si no existe.
     pub quests: crate::quests::QuestDb,
+    /// D-562: el tutorial guiado.
+    pub tutorial: crate::tutorial::Tutorial,
     /// `Dat/Niveles.dat` (D-506). `None` = la curva del VB6.
     pub niveles: Option<crate::niveles::Niveles>,
     /// `Dat/DropGlobal.dat` (D-528). `None` = no hay, como en el VB6.
@@ -195,6 +197,7 @@ impl GameData {
         d.ciudades_faccion = crate::ciudades::load_ciudades_faccion(paths);
         d.defensa_guardias = crate::ciudades::load_defensa_guardias(paths);
         d.quests = crate::quests::load_quests(paths);
+        d.tutorial = crate::tutorial::load_tutorial(paths);
         d.niveles = crate::niveles::load_niveles(paths);
         d.drop_global = crate::drop_global::load_drop_global(paths);
         d.fundar_clan = crate::clanes::load_fundar_clan(paths);
@@ -212,6 +215,14 @@ impl GameData {
         );
         for p in &d.quests.problemas {
             d.load_errors.push(err("LoadQuests", p.clone()));
+        }
+        d.tutorial.revisar(
+            |n| npcs.map_or(true, |r| r.key_exists(&format!("NPC{n}"))),
+            |o| o <= nobjs && !d.objs.objs[(o - 1) as usize].name.is_empty(),
+            d.num_maps,
+        );
+        for p in &d.tutorial.problemas {
+            d.load_errors.push(err("LoadTutorial", p.clone()));
         }
         d
     }

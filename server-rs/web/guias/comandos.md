@@ -12,6 +12,7 @@ Se escriben en el chat. Los más usados también están en el menú del juego.
 | `/HOGAR` | Frente a un sacerdote, esa ciudad pasa a ser tu hogar |
 | `/RESUCITAR` y `/CURAR` | Frente a un sacerdote |
 | `/QUEST` | Tus misiones |
+| `/TUTORIAL` | Empieza de nuevo el tutorial, hasta el nivel 12 |
 | `/SALIR` | Salir del juego |
 
 ## Hablar

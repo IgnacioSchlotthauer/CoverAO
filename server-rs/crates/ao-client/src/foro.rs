@@ -667,11 +667,11 @@ impl App {
             return;
         }
         self.ya_dio_consejo = true;
-        // C-256: un personaje recién creado ve la guía de primeros pasos (antes, C-071, sólo el
-        // consejo de cómo atacar).
+        // C-258: un personaje recién creado tiene el tutorial, que lo manda el servidor (antes, C-256, la guía
+        // de primeros pasos).
         let nuevo = std::mem::take(&mut self.recien_creado);
         if nuevo && !self.battle.activo {
-            self.abrir_primeros_pasos();
+            self.tutorial.esperar();
             return;
         }
         self.v.consejo = Some(if nuevo { 0 } else { macroquad::rand::gen_range(0, self.consejos().len()) });

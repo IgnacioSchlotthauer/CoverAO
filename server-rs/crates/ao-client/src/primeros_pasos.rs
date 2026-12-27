@@ -304,6 +304,15 @@ impl App {
                 self.ui.borde(c, O_TITULO);
             }
         }
+        // C-258: el tutorial guiado, de nuevo o desde donde iba.
+        if self.user.nivel <= 12 && !self.battle.activo {
+            let b = r(x0, y0 + alto - 24.0, LISTA, 24.0);
+            if self.ui.boton_oscuro(b, "Hacer el tutorial", true) {
+                self.comando_extra("TUTORIAL");
+                v.cerrar = true;
+            }
+            self.ui.ayuda_si(b, "Te lleva paso a paso, con una huella en el piso. Cada paso tiene su premio la primera vez.");
+        }
         let c = r(x0 + LISTA + 12.0, y0, ancho - LISTA - 12.0, alto);
         let clave = (v.pagina, self.ui.escala.to_bits());
         let rs = match &v.partido {

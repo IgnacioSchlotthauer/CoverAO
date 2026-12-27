@@ -392,6 +392,23 @@ for s, kv in ini(efectivo('Dat/obj.dat')).items():
     elif tipo == 44 and nivel_para(pide) != max(nivel, 1):
         error(f'obj.dat [{s}] {kv.get("NAME")}: MinELV={nivel} y su Equitación ({pide}) se alcanza en el {nivel_para(pide)}')
 
+# ------------------------------------------------------------------ tutorial (D-562)
+tut = ini(efectivo('Dat/Tutorial.dat')) if efectivo('Dat/Tutorial.dat') else {}
+for i in range(1, ival(tut.get('INIT', {}).get('NUMPASOS')) + 1):
+    kv = tut.get(f'PASO{i}')
+    if not kv:
+        error(f'Tutorial.dat: falta [PASO{i}]')
+        continue
+    for k in ('TIPO', 'TITULO', 'TEXTO'):
+        if not kv.get(k):
+            error(f'Tutorial.dat [PASO{i}]: falta {k.capitalize()}')
+    for o in [kv[k] for k in ('OBJ1', 'OBJ2', 'OBJ3') if kv.get(k)]:
+        if not obj_ok(ival(o.split('-')[0])):
+            error(f'Tutorial.dat [PASO{i}]: no existe el objeto {o}')
+    for m in filter(None, kv.get('MAPAS', '').split('-')):
+        if not 1 <= ival(m) <= NUMMAPS:
+            error(f'Tutorial.dat [PASO{i}]: no existe el mapa {m}')
+
 # ------------------------------------------------------------------ salida
 vistos = set()
 for a in avisos:

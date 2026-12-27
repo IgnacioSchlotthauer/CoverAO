@@ -516,6 +516,7 @@ impl World {
                 }
                 // D-190: misiones en `[QUESTS]`.
                 self.guardar_quests(ui, &path);
+                self.guardar_tutorial(ui, &path);
                 // D-350: el familiar en `[FAMILIAR]`.
                 self.guardar_familiar(ui, &path);
                 self.guardar_premium(ui, &path);
@@ -691,6 +692,7 @@ impl World {
             self.close_socket(ui, true);
             return Ok(());
         }
+        self.tutorial_nuevo(ui);
         self.users[ui as usize].ch.heading = heading::SOUTH;
         self.dar_cuerpo_y_cabeza(ui)?;
         {
@@ -1109,6 +1111,7 @@ impl World {
         self.sociales_al_entrar(ui);
         // D-190: misiones del charfile.
         self.quests_al_entrar(ui);
+        self.tutorial_al_entrar(ui);
         // D-350: el familiar del charfile (y el hechizo para llamarlo).
         self.familiar_al_entrar(ui);
         self.map_info_mut(pos.map)?.num_users += 1;

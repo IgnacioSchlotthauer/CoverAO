@@ -81,6 +81,7 @@ pub mod timers;
 pub mod torneos;
 pub mod trabajo;
 pub mod user;
+pub mod tutorial;
 pub mod usercmds;
 pub mod usuarios;
 pub mod viaje_directo;

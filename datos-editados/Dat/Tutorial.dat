@@ -1,0 +1,124 @@
+' El tutorial guiado (MIGRATION_LOG D-562). Lo lee el servidor Rust ([compat] tutorial); el VB6 no lo usa.
+'
+' Le aparece a cada personaje nuevo, de a un paso por vez, con una huella en el piso que lleva hasta el lugar.
+' Los primeros [INIT] Basicos son el tutorial. Los demas son tareas que aparecen solas al llegar a su nivel.
+'
+' Cada [PASOn]:
+'   Tipo=        que hay que hacer:
+'                  COMPRAR      una armadura mejor que la que trae (elige el juego: la mejor que puede usar y pagar)
+'                  EQUIPAR      ponersela
+'                  MISION       aceptar una mision (se saltea si no hay quien de una cerca)
+'                  NEWBIE       entrar al Newbie Dungeon
+'                  MATAR        matar Cantidad criaturas (las de Npcs= o, vacio, cualquiera que ataque)
+'                  POCION       tomar una pocion roja
+'                  HABILIDADES  llegar al nivel Cantidad y repartir los puntos
+'                  BOVEDA       guardar oro o un objeto en la boveda
+'                  MAPA         llegar a alguno de los mapas de Mapas=
+'   Titulo=      lo que se lee en grande (corto)
+'   Texto=       que hacer, en una o dos oraciones
+'   TextoCerca=  opcional: lo reemplaza al llegar al lado del personaje buscado (o al nivel, en HABILIDADES)
+'   TextoMagia=  opcional: lo reemplaza para las clases que nacen con mana
+'   TextoArco=   opcional: lo reemplaza para el que tiene un arco en la mano
+'   Nivel=       desde que nivel aparece (vacio = enseguida)
+'   Oro=, Exp=, Obj1..3=objeto-cantidad   el premio
+'
+' En los textos: {objeto}, {precio} y {npc} los completa el servidor; {mover}, {combate}, {atacar}, {usar} y {hablar} son las teclas y el clic de
+' cada jugador. Despues de tocarlo: python3 tools/revisar_datos.py
+
+[INIT]
+NumPasos=11
+Basicos=7
+Bienvenida=Te acompaño en siete pasos cortos: comprar tu primera armadura, encontrar el Newbie Dungeon y cazar tus primeras criaturas. Cada paso tiene su premio.
+Listo=Ya sabés lo básico. Seguí cazando: cuando haya algo nuevo para tu nivel te lo marco acá.
+SinCamino=Desde acá no hay un camino a pie: volvé a tu ciudad con la runa.
+Muerto=Moriste, pero tiene arreglo. Seguí la huella hasta el sacerdote y hacele {hablar}: te revive. Si queda lejos, la runa te lleva a tu ciudad.
+
+[PASO1]
+Tipo=COMPRAR
+Titulo=Comprá tu primera armadura
+Texto=Caminá con {mover} y seguí la huella dorada hasta el vendedor.
+TextoCerca=Hacele {hablar} al vendedor, elegí {objeto} y tocá Comprar. Sale {precio} de oro.
+Oro=500
+Exp=1500
+
+[PASO2]
+Tipo=EQUIPAR
+Titulo=Ponete la armadura
+Texto=Hacele doble clic a {objeto} en tu inventario. Así se equipa todo: armas, escudos y cascos.
+Exp=1500
+
+[PASO3]
+Tipo=MISION
+Titulo=Pedí tu primera misión
+Texto=Seguí la huella hasta {npc}, que reparte las misiones de la ciudad.
+TextoCerca=Hacele doble clic a {npc} y aceptá una. Te paga por cazar lo que ibas a cazar igual.
+Exp=1500
+
+[PASO4]
+Tipo=NEWBIE
+Titulo=Entrá al Newbie Dungeon
+Texto=Seguí la huella hasta el portal. Es para los que recién empiezan y adentro hay sacerdote, comida y bebida.
+Exp=2000
+
+[PASO5]
+Tipo=MATAR
+Titulo=Cazá tus primeras criaturas
+Texto=Apretá {combate} para entrar en modo combate, mirá a la criatura y pegale con {atacar}. Los lobos todavía no: pegan muy fuerte.
+TextoArco=Apretá {combate} para entrar en modo combate. Tocá tu arco una vez, apretá {usar} y hacé clic en la criatura. Los lobos todavía no: pegan muy fuerte.
+TextoMagia=Apretá {combate} para entrar en modo combate. En Conjuros elegí tu hechizo, tocá Lanzar y hacé clic en la criatura. Los lobos todavía no: pegan muy fuerte.
+Cantidad=5
+Oro=300
+Exp=3000
+
+[PASO6]
+Tipo=POCION
+Titulo=Curate con una poción
+Texto=Hacele doble clic a las pociones rojas. Más rápido: clic derecho en un cuadro de abajo (F1 a F11) y las tomás con esa tecla.
+Exp=1500
+Obj1=38-20
+
+[PASO7]
+Tipo=HABILIDADES
+Titulo=Subí al nivel 2
+Texto=Seguí cazando. Si te bajan el hambre o la sed, comé y tomá algo.
+TextoCerca=Ganaste puntos de habilidad. Abrí Menú, Estadísticas, y repartilos: los que te convienen están marcados.
+Cantidad=2
+Oro=1000
+Exp=5000
+
+[PASO8]
+Tipo=BOVEDA
+Nivel=3
+Titulo=Guardá lo que no uses
+Texto=Al morir se cae lo que llevás encima. Seguí la huella hasta el banquero.
+TextoCerca=Hacele {hablar} al banquero y depositá oro o algún objeto. Lo sacás desde cualquier ciudad.
+Oro=500
+Exp=8000
+
+[PASO9]
+Tipo=MATAR
+Nivel=5
+Titulo=Cazá 8 lobos
+Texto=Ya podés con los lobos, que dan más experiencia. En el Newbie Dungeon hay, y el segundo piso está lleno.
+Cantidad=8
+Npcs=501
+Oro=1500
+Exp=30000
+
+[PASO10]
+Tipo=MAPA
+Nivel=8
+Titulo=Conocé las minas
+Texto=El Newbie Dungeon ya te queda chico. Seguí la huella hasta las minas: hay más criaturas y mejor botín.
+Mapas=50-33-51-52
+Oro=2500
+Exp=100000
+
+[PASO11]
+Tipo=MAPA
+Nivel=13
+Titulo=Tu próximo dungeon
+Texto=Desde acá ya no entrás al Newbie Dungeon. Seguí la huella, y si podés andá en grupo: es más seguro.
+Mapas=249-40-753
+Oro=5000
+Exp=300000

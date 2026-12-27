@@ -90,6 +90,7 @@ subastas = true                  # el Subastador atiende /SUBASTAR y /OFERTAR; o
 # sonidos_ext = true             # sonidos propios de hechizos, criaturas y pociones (número > 255) para el cliente nuevo; el VB6 oye el original (D-448)
 # timers_paralisis = true        # el cliente nuevo muestra sobre cada criatura paralizada o inmovilizada cuánto le queda (D-454)
 quests = true                    # misiones de Dat/Quests.dat con los gobernadores y la ventana del cliente nuevo; avance en el charfile (D-190)
+tutorial = true                  # tutorial guiado de Dat/Tutorial.dat para los personajes nuevos, con el cliente nuevo (D-562)
 familiares = true                # familiar de mago, druida y cazador como Expansiones: "Llamado al familiar" (3 s; 5 s con invocaciones_con_tiempos), niveles, panel, Veterinaria (D-350)
 torneos = true                   # torneos 1 contra 1 por eliminación en la sala de duelos: /TORNEO (GM), /PARTICIPAR, premio y anuncios (D-195)
 torneo_cada_minutos = 240        # cada cuántos minutos se abre solo un torneo; 0 = sólo los de los GMs (D-196)

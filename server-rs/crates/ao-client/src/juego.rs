@@ -198,6 +198,7 @@ impl App {
             ao_protocol::PaqueteExtra::CodigoCuenta { paso, para, correo, confirmado, activo, disponible, aviso } => {
                 self.recibir_codigo(paso, para, crate::codigo::Estado { correo, confirmado, activo, disponible }, aviso);
             }
+            ao_protocol::PaqueteExtra::Tutorial(g) => self.recibir_tutorial(*g),
             // D-553: las caras propias.
             ao_protocol::PaqueteExtra::CaraDe { char_index, id } => {
                 if char_index < 0 {
@@ -337,6 +338,8 @@ impl App {
     fn al_cerrar_conexion(&mut self, error: Option<String>) {
         self.red = None;
         self.codigo.sin_conexion();
+        self.tutorial = Default::default();
+        self.mundo.huella = None;
         self.mundo.velocidad_staff = 1.0;
         self.conectando = false;
         let pedido = std::mem::replace(&mut self.al_conectar, AlConectar::Nada);

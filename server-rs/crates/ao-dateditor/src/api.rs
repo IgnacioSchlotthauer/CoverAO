@@ -472,6 +472,11 @@ pub(crate) fn prueba_carga(id: &str, doc: &Doc) -> Vec<String> {
             let db = ao_data::quests::load_quests_from(&vb6compat::ini::ProfileFile::parse(&texto));
             out.extend(db.problemas.iter().map(|p| format!("Ojo (Quests.dat): {p}")));
         }
+        "tutorial" => {
+            // D-562: lo mismo que lee el servidor al arrancar.
+            let t = ao_data::tutorial::load_tutorial_from(&vb6compat::ini::ProfileFile::parse(&texto));
+            out.extend(t.problemas.iter().map(|p| format!("Ojo (Tutorial.dat): {p}")));
+        }
         "niveles" => {
             if ao_data::niveles::load_niveles_from(&vb6compat::ini::ProfileFile::parse(&texto)).is_none() {
                 out.push("Ojo: falta algún nivel (van Nivel1 a Nivel59, mayores que 0): el juego usaría la curva original.".into());

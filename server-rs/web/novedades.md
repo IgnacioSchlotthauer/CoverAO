@@ -4,6 +4,9 @@ Lo último que cambió en el juego.
 
 ## 27 de diciembre de 2026
 
+- Tutorial para empezar: siete pasos cortos con premio y una huella dorada en el piso que te lleva hasta cada lugar. Se puede omitir, y vuelve con `/TUTORIAL`.
+- Después del tutorial, tareas que aparecen solas al llegar a los niveles 3, 5, 8 y 13.
+- [[Túnica de Aprendiz (Bajos)]] en los sastres, para magos enanos y gnomos.
 - [Código por mail](wiki/guias/cuenta.html) para que nadie entre a tu cuenta desde otra computadora. Se maneja en Opciones, solapa Cuenta.
 - Los botones del mouse se eligen en Opciones, solapa Controles: lanzar, interactuar, atacar, mensaje directo, usar o un macro.
 - Tienda Legión: aspectos para tu ropa y tu propia cara dibujada con una foto.

@@ -20,7 +20,7 @@ use crate::world::World;
 use crate::consts::MAX_INVENTORY_OBJS;
 use ao_data::quests::{faccion_quest, Quest};
 use ao_protocol::extra::{estado_quest, InfoQuest, ObjetivoQuest};
-use ao_protocol::{PaqueteExtra, ServerPacket};
+use ao_protocol::PaqueteExtra;
 use vb6compat::ini::ProfileFile;
 use vb6compat::VbResult;
 
@@ -156,7 +156,7 @@ impl World {
     }
 
     /// Por qué no puede aceptar la misión (o `None`).
-    fn rechazo_quest(&self, ui: i16, q: &Quest) -> Option<String> {
+    pub(crate) fn rechazo_quest(&self, ui: i16, q: &Quest) -> Option<String> {
         let u = &self.users[ui as usize];
         if u.quests.activa(q.numero).is_some() {
             return Some("Ya la aceptaste.".into());
@@ -523,31 +523,7 @@ impl World {
     }
 
     fn pagar_quest(&mut self, ui: i16, q: &Quest) -> VbResult<()> {
-        if q.oro > 0 {
-            let u = &mut self.users[ui as usize];
-            let total = u.stats.gld as i64 + q.oro as i64;
-            if total > crate::consts::MAXORO as i64 {
-                u.stats.banco = u.stats.banco.saturating_add(q.oro);
-                self.info(ui, "El oro de la recompensa no te entraba encima: fue a tu banco.");
-            } else {
-                u.stats.gld = total as i32;
-            }
-            let gld = self.users[ui as usize].stats.gld;
-            self.write(ui, &ServerPacket::UpdateGold { gld });
-        }
-        for &(o, c) in &q.premio_objs {
-            if self.obj(o).is_ok() {
-                self.meter_item_en_inventario(ui, crate::inv::Obj { obj_index: o, amount: c });
-            }
-        }
-        if q.exp > 0 {
-            let tope_exp = self.max_exp();
-            let st = &mut self.users[ui as usize].stats;
-            st.exp = (st.exp + q.exp as f64).min(tope_exp);
-            self.write_update_exp(ui)?;
-            self.check_user_level(ui);
-        }
-        Ok(())
+        self.pagar_premio(ui, q.oro, q.exp, &q.premio_objs)
     }
 
     /// `MuereNpc`: cuenta la criatura para las misiones aceptadas.

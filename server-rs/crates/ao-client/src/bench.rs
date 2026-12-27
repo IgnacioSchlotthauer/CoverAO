@@ -324,6 +324,7 @@ pub fn demo_cuadro(app: &mut App) {
             // C-230: `objetivo colina DUEÑO` u `objetivo bandera`, alrededor del personaje.
             "objetivo" => crate::objetivos::demo(app, arg),
             "titulos" => crate::titulos::demo(app),
+            "tutorial" => crate::tutorial::demo(app, arg),
             "torneo" => crate::torneo::demo(app, arg),
             "bandos" => crate::bandos::demo(app, arg),
             "clanes" => crate::clanes::demo(app, arg),

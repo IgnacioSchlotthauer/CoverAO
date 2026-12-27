@@ -359,6 +359,8 @@ pub struct GameOptions {
     /// ventana del cliente nuevo y el avance guardado en el charfile (`[QUESTS]`). El VB6 no
     /// tiene misiones.
     pub quests: bool,
+    /// D-562: tutorial guiado para los personajes nuevos.
+    pub tutorial: bool,
     /// D-350..D-355: familiar por clase como en Expansiones (mago, druida y cazador): hechizo
     /// "Llamado al familiar" con 3 s de casteo, sube de nivel con su EXP (hasta 550 de vida en
     /// el 50), panel del cliente nuevo, canal MASCOTA, la Veterinaria lo cura y lo revive y se
@@ -690,6 +692,7 @@ impl Default for GameOptions {
             sonidos_ext: false,
             timers_paralisis: false,
             quests: false,
+            tutorial: false,
             familiares: false,
             torneos: false,
             torneo_cada_minutos: 0,

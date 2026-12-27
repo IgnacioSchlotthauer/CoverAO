@@ -544,6 +544,9 @@ impl App {
                     }
                     etiqueta = Some(c);
                 }
+                if self.tutorial.destino() == Some(p.mapa) {
+                    self.tutorial_en_celda(c);
+                }
                 for m in self.mundo.party.iter().filter(|m| m.mapa == p.mapa) {
                     let (px, py) = (c.x + m.x as f32 * k, c.y + m.y as f32 * k);
                     self.ui.rect(r(px - 3.0, py - 3.0, 7.0, 7.0), BLACK);

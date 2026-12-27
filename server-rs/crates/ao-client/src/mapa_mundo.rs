@@ -864,6 +864,22 @@ impl App {
                 None => fuera.push(format!("{} (mapa {})", m.nombre, m.mapa)),
             }
         }
+        // C-258: adónde lleva el tutorial (el cartel, abajo, encima de los íconos).
+        let mut paso = None;
+        if let Some(n) = self.tutorial.destino() {
+            match plano.casilla_de(n) {
+                Some((cx, cy)) => paso = Some(celda(cx, cy)),
+                None => {
+                    let nombre = v.datos.as_ref().and_then(|d| d.mapa(n as i32)).map_or_else(|| format!("mapa {n}"), |m| m.nombre.trim().to_string());
+                    let t = cortar(&self.ui, &format!("Tu próximo paso: {nombre}. Seguí la huella dorada."), dest.w - 12.0, 12.0);
+                    let tw = self.ui.ancho_texto_ex(&t, 12.0, true);
+                    let c = r(dest.x + (dest.w - tw) / 2.0 - 6.0, dest.y + 4.0, tw + 12.0, 18.0);
+                    self.ui.rect(c, Color::new(0.0, 0.0, 0.0, 0.7));
+                    self.ui.borde(c, crate::tutorial::DORADO);
+                    self.ui.texto_contorno(&t, c.x + 6.0, c.y + 2.0, 12.0, crate::tutorial::DORADO, true);
+                }
+            }
+        }
         if !fuera.is_empty() {
             let t = format!("Grupo en otro lado: {}", fuera.join(", "));
             let t = cortar(&self.ui, &t, dest.w - 12.0, 11.0);
@@ -942,6 +958,9 @@ impl App {
                     }
                 }
             }
+        }
+        if let Some(c) = paso {
+            self.tutorial_en_celda(c);
         }
         if let Some(c) = etiqueta {
             let t = "Estás acá";

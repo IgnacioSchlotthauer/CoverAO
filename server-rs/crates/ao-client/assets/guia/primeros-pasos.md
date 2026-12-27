@@ -2,6 +2,8 @@
 
 Del nivel 1 al 12 sin perderte: cómo moverte, cómo pegar, qué comprar y dónde subir.
 
+> Lo más fácil es el **tutorial**: empieza solo al crear el personaje y te marca con una huella dorada adónde ir. Si lo omitiste, escribí `/TUTORIAL`.
+
 ## Moverte y pegar
 
 - Caminás con las **flechas**. En Opciones (`F5`), solapa Controles, podés sumar W A S D.

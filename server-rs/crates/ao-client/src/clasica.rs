@@ -660,6 +660,7 @@ impl App {
                     );
                 }
             }
+            self.tutorial_en_casilla(c, &it);
             if c.contiene(self.ui.mouse) {
                 sobre = Some(i);
                 if !self.ui.click_usado {
@@ -2059,6 +2060,7 @@ impl App {
                     self.ui.borde(c, WHITE);
                 }
             }
+            self.tutorial_en_casilla(c, it);
             if c.contiene(self.ui.mouse) {
                 encima = Some(i);
                 if self.ui.click && !self.ui.click_usado {

@@ -7555,3 +7555,32 @@ Pedido P-204: "que sea obligatorio, pero tiene la opción de desactivarse". Ni e
 - Escribir el código al entrar, confirmar el mail después de entrar y cambiarlo desde Opciones, con la ventana oscura del juego
   (`codigo.rs`). Opciones, Cuenta tiene un recuadro nuevo para prenderlo, apagarlo y cambiar el mail.
 - La marca de la computadora queda en `equipos-conocidos.txt`, al lado de `coverao.toml`, o sólo en memoria sin la tilde de recordar.
+
+## D-562 — Tutorial guiado y tareas por nivel
+
+Pedido P-208: una guía "que te obligue a verlo o puedas omitirlo", de a pasos cortos, que marque adónde ir. Ni el VB6 ni V0.9 lo tienen.
+
+- `Dat/Tutorial.dat` (sólo en `datos-editados/`) trae los pasos: textos, premio y qué hay que hacer. Los primeros siete son el tutorial
+  (comprar armadura, ponérsela, pedir una misión, entrar al Newbie Dungeon, cazar cinco criaturas, tomar una poción, subir al nivel 2);
+  los otros cuatro son tareas que aparecen solas en los niveles 3, 5, 8 y 13.
+- El servidor (`tutorial.rs`) sabe en qué paso está cada personaje y busca el camino a pie, cruzando mapas, sin agua y contando como
+  abiertas las puertas sin llave. Al cliente le manda sólo el tramo del mapa en el que está.
+- La armadura del primer paso es la mejor que ese personaje puede usar sin gastar más de un tercio de su oro. Para cazar no se le marcan
+  las criaturas que lo matarían en dos golpes (los lobos del primer piso le sacan 18 a un nivel 1 con 17 de vida).
+- Lo que ya hizo por su cuenta se saltea solo. Cada premio se cobra una vez, aunque el tutorial se repita con `/TUTORIAL` (hasta el
+  nivel 12). Los premios son chicos: suman menos que un nivel de caza en cada tramo.
+- Los personajes que ya existían no lo ven, salvo que escriban `/TUTORIAL`. Se guarda en `[TUTORIAL]` del charfile; el VB6 lo ignora.
+- Un mago enano o gnomo no tenía ropa de nivel 1 para comprar: objeto 2038, Túnica de Aprendiz (Bajos), copia de la 238 con el cuerpo de
+  bajos, en los once sastres que venden la otra.
+- Protocolo: `PaqueteExtra::Tutorial` (198), versión 33 del cliente nuevo. El `.exe` viejo no recibe nada.
+- `[compat] tutorial = false` lo apaga. En el Battlemap no está.
+
+## C-258 — El tutorial en pantalla
+
+- Al crear un personaje sale una bienvenida que hay que contestar: "Empezar" o "Ya sé jugar". Reemplaza a la guía de "Primeros pasos"
+  que se abría sola (C-256), que sigue en la Guía de clase con un botón para hacer el tutorial.
+- Una huella dorada en el piso lleva hasta el lugar (`tutorial.rs`). El cliente busca el camino en cada paso con los mismos bloqueos que
+  usa para caminar, y se ve más tenue a través de los árboles y los techos. Hay una flecha sobre el lugar, o en el borde si queda lejos.
+- El camino y el lugar se ven también en el minimapa, y el mapa de destino se marca en el mapa del mundo y en el de dungeons.
+- El panel del paso se achica, y se corre de lado si tapa el lugar. Los textos dicen las teclas y el clic que tiene configurados cada uno.
+- El objeto del paso late en el inventario y en el comercio. "Omitir todo" pide confirmación.

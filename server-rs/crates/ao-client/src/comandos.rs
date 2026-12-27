@@ -37,7 +37,7 @@ pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un
 
 /// Comandos que se mandan tal cual al servidor nuevo (`PaqueteExtraCliente::Comando`, D-175):
 /// el servidor los separa y contesta por consola.
-pub const COMANDOS_EXTRA: [&str; 26] = [
+pub const COMANDOS_EXTRA: [&str; 27] = [
     // D-530: la ventana del clan.
     "CLAN",
     "GLOBAL",
@@ -73,6 +73,8 @@ pub const COMANDOS_EXTRA: [&str; 26] = [
     "SACARCARA",
     // D-561: el staff saca el código por mail de una cuenta (perdió el mail).
     "SINCODIGO",
+    // D-562: el tutorial guiado.
+    "TUTORIAL",
 ];
 
 /// Pregunta antes de `/TRANSFERIR`.
@@ -1005,6 +1007,7 @@ impl App {
             "CARTEL" => self.v.cartel = Some(("Sastrería de Illiandor. Acá se venden vestimentas, confeccionadas por los mejores sastres de la región, para todas las clases y razas. Entrá con respeto y con el oro en la mano.".into(), 501)),
             "MENUCHAT" => self.v.menu_chat = true,
             "CODIGO" => self.probar_codigo("2"),
+            "TUTORIAL" => crate::tutorial::demo(self, ""),
             "CODIGO3" => self.probar_codigo("3"),
             "CODIGO4" => self.probar_codigo("4"),
             "CODIGO5" => self.probar_codigo("5"),
