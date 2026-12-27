@@ -44,7 +44,7 @@ La chance de soltar algo se muestra sólo en criaturas comunes: en los jefes y l
 
 ## Cómo se publica
 
-`.github/workflows/web.yml`, después de cada despliegue del servidor o cuando cambia esta carpeta:
+`.github/workflows/web.yml`, después de cada despliegue del servidor o cuando cambia sólo esta carpeta:
 
 1. Toma el cliente del último despliegue (`CoverAO-cliente`).
 2. Lo deja como ZIP en la Release `cliente`: `releases/download/cliente/LegionAO.zip`, siempre la misma dirección.

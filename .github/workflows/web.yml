@@ -8,6 +8,10 @@ name: Web de LegionAO
 
 on:
   workflow_call:
+    inputs:
+      desde_servidor:
+        type: boolean
+        default: true
   push:
     branches: [master, claude/sweet-lovelace-ym0n01]
     paths:
@@ -25,7 +29,36 @@ env:
   DESCARGA: https://github.com/${{ github.repository }}/releases/download/cliente/LegionAO.zip
 
 jobs:
+  # Un cambio del juego también toca las novedades, y ahí arrancan los dos workflows. En ese caso la web
+  # la arma servidor.yml al final, con el cliente nuevo: con el anterior faltarían las cosas nuevas.
+  decidir:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      actions: read
+    outputs:
+      seguir: ${{ steps.ver.outputs.seguir }}
+    steps:
+      - id: ver
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DESDE_SERVIDOR: ${{ inputs.desde_servidor }}
+        run: |
+          set -euo pipefail
+          N=0
+          if [ "$DESDE_SERVIDOR" != "true" ]; then
+            sleep 20   # las dos corridas se crean a la vez
+            N="$(gh api "repos/$GITHUB_REPOSITORY/actions/workflows/servidor.yml/runs?head_sha=$GITHUB_SHA&per_page=1" --jq .total_count)"
+          fi
+          if [ "$N" -gt 0 ]; then
+            echo "Este cambio también despliega el servidor: la web se arma al final de esa corrida."
+          else
+            echo "seguir=true" >> "$GITHUB_OUTPUT"
+          fi
+
   armar:
+    needs: decidir
+    if: needs.decidir.outputs.seguir == 'true'
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

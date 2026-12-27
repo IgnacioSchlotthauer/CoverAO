@@ -7584,3 +7584,9 @@ Pedido P-208: una guía "que te obligue a verlo o puedas omitirlo", de a pasos c
 - El camino y el lugar se ven también en el minimapa, y el mapa de destino se marca en el mapa del mundo y en el de dungeons.
 - El panel del paso se achica, y se corre de lado si tapa el lugar. Los textos dicen las teclas y el clic que tiene configurados cada uno.
 - El objeto del paso late en el inventario y en el comercio. "Omitir todo" pide confirmación.
+
+## D-563 — La web no se arma dos veces con el cliente viejo
+
+Con la cláusula de D-560 todo cambio del juego toca `web/novedades.md`, y eso arrancaba a la vez el despliegue y la web. La segunda usaba
+el cliente del despliegue anterior y fallaba si las novedades enlazaban algo nuevo (pasó con el objeto 2038). Ahora `web.yml` se fija si
+ese mismo commit despliega el servidor y, si es así, deja que la arme esa corrida al final.
