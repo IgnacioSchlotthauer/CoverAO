@@ -7,6 +7,7 @@
 
 use crate::particulas::Grupo;
 use crate::recursos::{Anim, Recursos, VELOCIDAD_BASE};
+use ao_protocol::tienda::Aspecto;
 use ao_recursos::csm::Mapa;
 use macroquad::prelude::*;
 use std::collections::HashMap;
@@ -100,7 +101,6 @@ pub struct Personaje {
     pub dialogo: Option<Dialogo>,
     /// Gráficos extra (auras de armas y escudos especiales: `PonerAura`).
     pub aura: [(i32, Color); 3],
-    pub escudo_off_y: i32,
     pub alfa: f32,
     pub alfa_subiendo: bool,
     pub pie: bool,
@@ -124,6 +124,8 @@ pub struct Personaje {
     pub camino: bool,
     /// D-494: lo que cobra el que lo mate ("cabeza con precio" del battle); 0 sin marca.
     pub precio: i16,
+    /// D-550: lo que se ve en lugar de su equipo.
+    pub aspecto: Aspecto,
 }
 
 /// Un texto a dibujar encima del mundo (nombres, diálogos), en píxeles de la vista.
@@ -177,6 +179,8 @@ pub struct Mundo {
     pub textos_animados: bool,
     /// Mostrar cuánto le queda de parálisis a cada criatura (P-89): `juego.tiempo_paralisis`.
     pub tiempo_paralisis: bool,
+    /// Mostrar lo que los demás compraron en la tienda (C-248): `juego.ver_aspectos`.
+    pub ver_aspectos: bool,
     /// Los que hablan por voz en este momento, y con qué modo (C-238).
     pub hablan: Vec<(i16, u8)>,
     pub lluvia: bool,
@@ -450,6 +454,7 @@ impl Mundo {
             nombres: true,
             textos_animados: true,
             tiempo_paralisis: true,
+            ver_aspectos: true,
             hablan: Vec::new(),
             lluvia: false,
             noche: false,
@@ -656,6 +661,7 @@ impl Mundo {
         (p.aura_battle, p.bando) = (0, 0);
         p.clan.clear();
         p.precio = 0;
+        p.aspecto = Aspecto::default();
         if let Some(c) = color_faccion(p.privilegios) {
             p.color_nombre = Some(c);
         }
@@ -1050,7 +1056,7 @@ impl Mundo {
                 if let Some(p) = self.personajes.get(&self.user_char) {
                     if !p.invisible && !p.muerto {
                         let c = Color::new(luz.r, luz.g, luz.b, ALFA_SILUETA);
-                        dibujar_partes(r, p, sx, sy, cuadro, paso, c);
+                        dibujar_partes(r, &partes(r, &p.vista(true), p.rumbo, cuadro, paso), sx, sy, c);
                     }
                 }
             }
@@ -1206,7 +1212,7 @@ impl Mundo {
         let orden = self.capa3_dib.len();
         let inicio_textos = self.textos.len();
         let velocidad_propia = self.velocidad_propia;
-        let textos_animados = self.textos_animados;
+        let (textos_animados, ver_aspectos) = (self.textos_animados, self.ver_aspectos);
         let Some(p) = self.personajes.get_mut(&ci) else {
             return;
         };
@@ -1242,12 +1248,8 @@ impl Mundo {
             p.rumbo = SUR;
         }
         let d = (p.rumbo - 1) as usize;
-        let cuerpo = r
-            .cuerpos
-            .get(p.cuerpo.max(0) as usize)
-            .cloned()
-            .unwrap_or_default();
-        let g_cuerpo = cuerpo.caminar[d] as i32;
+        let vista = p.vista(es_user || ver_aspectos);
+        let g_cuerpo = r.cuerpos.get(vista.cuerpo.max(0) as usize).map_or(0, |c| c.caminar[d] as i32);
         if movio {
             p.camino = true;
             let n = r.cuadros(g_cuerpo).max(1) as f32;
@@ -1308,7 +1310,7 @@ impl Mundo {
         };
 
         let paso = if movio { cuadro } else { 0 };
-        dibujar_partes(r, p, x, y, cuadro, paso, color);
+        dibujar_partes(r, &partes(r, &vista, p.rumbo, cuadro, paso), x, y, color);
         if es_user {
             self.silueta = Some((x, y, cuadro, paso));
             self.orden_propio = orden;
@@ -1321,7 +1323,7 @@ impl Mundo {
         }
         let hy = r
             .cuerpos
-            .get(p.cuerpo.max(0) as usize)
+            .get(vista.cuerpo.max(0) as usize)
             .map(|c| c.cabeza_y as f32)
             .unwrap_or(0.0);
 
@@ -1529,93 +1531,71 @@ impl Mundo {
     }
 }
 
-/// Cuerpo, cabeza, arma, escudo y casco de un personaje en (x, y) (la parte de `Char_Render`
-/// que dibuja los gráficos).
-#[allow(clippy::too_many_arguments)]
-fn dibujar_partes(
-    r: &mut Recursos,
-    p: &Personaje,
-    x: f32,
-    y: f32,
-    cuadro: usize,
-    paso: usize,
-    color: Color,
-) {
-    let d = (p.rumbo.clamp(1, 4) - 1) as usize;
-    let cuerpo = r
-        .cuerpos
-        .get(p.cuerpo.max(0) as usize)
-        .cloned()
-        .unwrap_or_default();
-    let g_cuerpo = cuerpo.caminar[d] as i32;
-    let escudo = r
-        .escudos
-        .get(p.escudo.max(0) as usize)
-        .copied()
-        .unwrap_or([0; 4]);
-    let arma = r
-        .armas
-        .get(p.arma.max(0) as usize)
-        .copied()
-        .unwrap_or([0; 4]);
-    let cabeza = r
-        .cabezas
-        .get(p.cabeza.max(0) as usize)
-        .copied()
-        .unwrap_or([0; 4]);
-    let casco = r
-        .cascos
-        .get(p.casco.max(0) as usize)
-        .copied()
-        .unwrap_or([0; 4]);
-    let (n_esc, n_arma) = (
-        r.cuadros(escudo[d] as i32).max(1),
-        r.cuadros(arma[d] as i32).max(1),
-    );
-    let n_cuerpo = r.cuadros(g_cuerpo).max(1);
-    let anim = |g: i16| paso % if g == escudo[d] { n_esc } else { n_arma };
-    let (hx, hy) = (cuerpo.cabeza_x as f32, cuerpo.cabeza_y as f32);
-    let es_84 = p.cuerpo == 84;
+/// Lo que se ve de un personaje: índices de cuerpo, cabeza, arma, escudo y casco.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct Vista {
+    pub cuerpo: i16,
+    pub cabeza: i16,
+    pub arma: i16,
+    pub escudo: i16,
+    pub casco: i16,
+}
 
-    if p.rumbo == ESTE && escudo[d] != 0 && !es_84 {
-        r.dibujar_grh(
-            escudo[d] as i32,
-            anim(escudo[d]),
-            x,
-            y - p.escudo_off_y as f32,
-            color,
-            true,
-        );
-    }
-    if g_cuerpo != 0 {
-        r.dibujar_grh(g_cuerpo, cuadro % n_cuerpo, x, y, color, true);
-    }
-    if cabeza[d] != 0 {
-        r.dibujar_grh(cabeza[d] as i32, 0, x + hx, y + hy, color, true);
-    }
-    if !es_84 {
-        if arma[d] != 0 && es_montura(p.cuerpo) {
-            r.dibujar_grh(
-                arma[d] as i32,
-                anim(arma[d]),
-                x + hx,
-                y + hy + 36.0,
-                color,
-                true,
-            );
+impl Vista {
+    /// C-248: con un aspecto de la tienda encima (0: queda lo que había).
+    pub fn con(mut self, a: &Aspecto) -> Self {
+        for (de, x) in [(&mut self.cuerpo, a.cuerpo), (&mut self.arma, a.arma), (&mut self.escudo, a.escudo), (&mut self.casco, a.casco)] {
+            if x != 0 {
+                *de = x;
+            }
         }
-        if p.rumbo != ESTE && escudo[d] != 0 {
-            r.dibujar_grh(
-                escudo[d] as i32,
-                anim(escudo[d]),
-                x,
-                y - p.escudo_off_y as f32 + 3.0,
-                color,
-                true,
-            );
-        }
-        if casco[d] != 0 {
-            r.dibujar_grh(casco[d] as i32, 0, x + hx, y + hy, color, true);
+        self
+    }
+}
+
+impl Personaje {
+    /// Cómo se dibuja: con el equipo de verdad o, si `aspectos`, con lo que tiene puesto de la tienda
+    /// (D-550).
+    pub fn vista(&self, aspectos: bool) -> Vista {
+        let v = Vista { cuerpo: self.cuerpo, cabeza: self.cabeza, arma: self.arma, escudo: self.escudo, casco: self.casco };
+        if aspectos { v.con(&self.aspecto) } else { v }
+    }
+}
+
+/// Un gráfico de un personaje: el `Grh` (0: no va), su cuadro y dónde va respecto de la baldosa.
+pub type Parte = (i32, usize, f32, f32);
+
+/// Los gráficos de un personaje mirando a `rumbo`, en el orden en que se dibujan (la parte de
+/// `Char_Render`): el escudo si mira al este, cuerpo, cabeza, arma, escudo si no mira al este y casco.
+/// `cuadro` es el del cuerpo; `paso`, el del arma y el escudo.
+pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) -> [Parte; 6] {
+    const NADA: Parte = (0, 0, 0.0, 0.0);
+    let d = (rumbo.clamp(1, 4) - 1) as usize;
+    let de = |lista: &[[i16; 4]], i: i16| lista.get(i.max(0) as usize).map_or(0, |g| g[d] as i32);
+    let cuerpo = r.cuerpos.get(v.cuerpo.max(0) as usize).cloned().unwrap_or_default();
+    let g_cuerpo = cuerpo.caminar[d] as i32;
+    let (escudo, arma) = (de(&r.escudos, v.escudo), de(&r.armas, v.arma));
+    let (n_esc, n_arma) = (r.cuadros(escudo).max(1), r.cuadros(arma).max(1));
+    let (hx, hy) = (cuerpo.cabeza_x as f32, cuerpo.cabeza_y as f32);
+    let con_equipo = v.cuerpo != 84;
+    let sube = escudo_sube(r, v.cuerpo) as f32;
+    let al_este = rumbo == ESTE;
+    let si = |va: bool, p: Parte| if va { p } else { NADA };
+    [
+        si(con_equipo && al_este, (escudo, paso % n_esc, 0.0, -sube)),
+        (g_cuerpo, cuadro % r.cuadros(g_cuerpo).max(1), 0.0, 0.0),
+        (de(&r.cabezas, v.cabeza), 0, hx, hy),
+        si(con_equipo && es_montura(v.cuerpo), (arma, paso % n_arma, hx, hy + 36.0)),
+        si(con_equipo && !al_este, (escudo, paso % n_esc, 0.0, 3.0 - sube)),
+        si(con_equipo, (de(&r.cascos, v.casco), 0, hx, hy)),
+    ]
+}
+
+/// Dibuja [`partes`] con la baldosa en (x, y).
+fn dibujar_partes(r: &mut Recursos, partes: &[Parte; 6], x: f32, y: f32, color: Color) {
+    for &(g, cuadro, dx, dy) in partes {
+        if g != 0 {
+            r.dibujar_grh(g, cuadro, x + dx, y + dy, color, true);
         }
     }
 }
@@ -1746,7 +1726,11 @@ pub fn poner_aura(r: &Recursos, p: &mut Personaje) {
         32 => (20147, rgb_hex(0x0000FF)),
         _ => (0, WHITE),
     };
-    p.escudo_off_y = match p.cuerpo {
+}
+
+/// Cuánto más arriba va el escudo según el cuerpo (la otra parte de `PonerAura`).
+fn escudo_sube(r: &Recursos, cuerpo: i16) -> i32 {
+    let n = match cuerpo {
         291 => 30,
         415 | 384 | 382 => 16,
         416 => 32,
@@ -1754,14 +1738,8 @@ pub fn poner_aura(r: &Recursos, p: &mut Personaje) {
         381 | 383 => 24,
         _ => 0,
     };
-    let off_cabeza = r
-        .cuerpos
-        .get(p.cuerpo.max(0) as usize)
-        .map(|c| c.cabeza_y)
-        .unwrap_or(0);
-    if off_cabeza == -28 {
-        p.escudo_off_y -= 5;
-    }
+    let bajo = r.cuerpos.get(cuerpo.max(0) as usize).is_some_and(|c| c.cabeza_y == -28);
+    if bajo { n - 5 } else { n }
 }
 
 /// Parte un diálogo en líneas de hasta 18 caracteres (`clsDialogs.CreateDialog`).

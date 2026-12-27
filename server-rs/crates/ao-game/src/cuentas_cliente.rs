@@ -177,6 +177,7 @@ impl World {
         );
         // La lista de personajes de nuevo, como al entrar a la cuenta.
         self.write(ui, &ao_protocol::ServerPacket::ShowAccount);
+        self.write_beneficios(ui, &cuenta);
         for (i, pj) in nueva.iter().enumerate() {
             self.write_add_pj(ui, pj, (i + 1) as u8);
         }

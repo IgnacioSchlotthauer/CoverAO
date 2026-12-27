@@ -59,6 +59,10 @@ CARTEL = {k: v[0] for k, v in CARTELES.items()} | {
 MAGIA = {47: 2, 154: 1, 156: 9, 157: 6, 61: 18, 104: 7}  # NPC -> clase
 GENERAL, SOPORTE, CAZA = 51, 46, 31
 BANCO, CLANES, ALMACEN, CABALLOS, SUBASTAS = 24, 643, 80, 147, 164
+# El vendedor de la Tienda Legión (D-550): un puesto al aire libre cerca de donde deja la runa.
+TIENDA = 658
+PUESTO_TIENDA = {1: (52, 43), 34: (41, 86), 59: (45, 45), 62: (66, 44), 151: (56, 74), 184: (57, 44), 194: (56, 81),
+                 180: (33, 71), 20: (52, 61)}
 CARPINTERO, MINERO = 44, 48
 
 
@@ -322,6 +326,16 @@ class Ciudad:
         self.mueble(k, x - (MUEBLES[k][1] - 1) // 2, y - 1)
         self.npc(num, x, y)
         self.mostrador(x - 1, x + 1, y + 1)
+
+    def puesto_tienda(self, x, y):
+        """El puesto de la Tienda Legión: 4 x 2 baldosas desde `(x, y)`, que tienen que estar libres."""
+        z = {(a, b) for a in range(x, x + 4) for b in (y, y + 1)}
+        mal = z & ({(r[0], r[1]) for k in (self.m.bloqueos, self.m.objetos, self.m.npcs, self.m.salidas, self.m.capa3) for r in k})
+        assert not mal, (self.n, 'ocupado', sorted(mal))
+        self.mueble('maniqui_azul', x, y)
+        self.npc(TIENDA, x + 2, y)
+        self.mueble('cofre', x, y + 1)
+        self.mostrador(x + 1, x + 3, y + 1)
 
     def casa(self, x, y):
         """Una cabaña sin comercio (7 x 4), amueblada como vivienda."""
@@ -891,6 +905,8 @@ CIUDADES = {1: ullathorpe, 34: nix, 59: banderbill, 60: distrito_real, 61: bande
 def armar(n):
     c = Ciudad(n)
     CIUDADES[n](c)
+    if n in PUESTO_TIENDA:
+        c.puesto_tienda(*PUESTO_TIENDA[n])
     abrir_puertas(c)
     return c
 
@@ -909,10 +925,29 @@ def poner(sec, clave, valor, despues='Name'):
     return re.sub(rf'(?mi)^({despues}=.*)$', lambda m: f'{m.group(1)}\n{clave}={valor}', sec, count=1)
 
 
+NPC_TIENDA = f'''[NPC{TIENDA}]
+Name=Tienda Legión
+NpcType=19
+Desc=Aspectos, cambios de nombre y de cara, y más lugar para guardar. Hacé doble clic en mí.
+Head=17
+Body=544
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+'''
+
+
 def escribir_npcs():
     p = RAIZ / 'datos-editados/Dat/NPCs.dat'
     t = p.read_bytes().decode('cp1252')
     n = 0
+    t, k = re.subn(rf'(?ms)^\[NPC{TIENDA}\]\n.*?(?=^\n|\Z)', lambda _: NPC_TIENDA, t)
+    if not k:
+        t = t.rstrip('\n') + "\n\n'**************************** TIENDA LEGIÓN (D-550) ****************************\n" + NPC_TIENDA
+        t = re.sub(r'(?m)^NumNPCs=\d+', f'NumNPCs={TIENDA}', t, count=1)
 
     def uno(m):
         nonlocal n

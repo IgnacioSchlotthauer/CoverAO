@@ -8,15 +8,8 @@ use macroquad::prelude::*;
 use crate::app::*;
 use crate::ui::{self, r, OpcCampo, R};
 
-/// Rangos de cabezas (hombre, mujer) por raza (`DameOpciones`).
-const CABEZAS: [((i16, i16), (i16, i16)); 6] = [
-    ((1, 30), (70, 80)),
-    ((101, 121), (170, 189)),
-    ((202, 212), (270, 278)),
-    ((401, 409), (470, 481)),
-    ((301, 315), (370, 373)),
-    ((501, 514), (570, 573)),
-];
+/// Personajes que entran en la pantalla de la cuenta.
+const POR_PAGINA: usize = 10;
 
 /// Modificadores de raza de fábrica (fuerza, agilidad, inteligencia, carisma, constitución), los
 /// de `Servidor/Dat/Balance.dat [MODRAZA]`, en el orden de [`RAZAS`]. Se usan sólo si
@@ -213,12 +206,8 @@ impl Default for CrearPj {
 
 impl CrearPj {
     pub fn rango_cabezas(&self) -> (i16, i16) {
-        let r = CABEZAS[self.raza.min(5)];
-        if self.genero == 0 {
-            r.0
-        } else {
-            r.1
-        }
+        let r = ao_protocol::tienda::cabezas(self.raza as i32 + 1, self.genero as i32 + 1);
+        (*r.start(), *r.end())
     }
     pub fn puntos_atributos(&self) -> i32 {
         PUNTOS_ATRIBUTOS as i32 - self.atributos.iter().map(|&a| a as i32 - 6).sum::<i32>()
@@ -1108,10 +1097,26 @@ impl App {
         self.ui
             .texto_ex(&cuenta, 156.0, 163.0, 16.0, ui::C_TITULO, true);
         let mut conectar = false;
-        for i in 0..10 {
+        let cant = self.pjs.iter().filter(|p| !p.nombre.is_empty()).count();
+        // C-248: con lugares comprados en la tienda pueden ser más de los que entran.
+        let tope = self.beneficios.personajes as usize;
+        let paginas = tope.max(self.pjs.len()).div_ceil(POR_PAGINA).max(1);
+        self.pj_pagina = self.pj_pagina.min(paginas - 1);
+        if paginas > 1 {
+            let t = format!("{} de {paginas}", self.pj_pagina + 1);
+            self.ui.texto_centrado(&t, 590.0, 208.0, 12.0, ui::C_TEXTO);
+            let d = [(540.0, "<", paginas - 1), (620.0, ">", 1)];
+            for (x, t, salto) in d {
+                if self.ui.boton_oscuro(r(x, 206.0, 20.0, 18.0), t, true) {
+                    self.pj_pagina = (self.pj_pagina + salto) % paginas;
+                }
+            }
+        }
+        for k in 0..POR_PAGINA {
+            let i = self.pj_pagina * POR_PAGINA + k;
             let (cx, cy) = (
-                150.0 + (i % 5) as f32 * 100.0,
-                if i < 5 { 234.0 } else { 354.0 },
+                150.0 + (k % 5) as f32 * 100.0,
+                if k < 5 { 234.0 } else { 354.0 },
             );
             let caja = r(cx, cy, 97.0, 117.0);
             let pj = self.pjs.get(i).filter(|p| !p.nombre.is_empty()).cloned();
@@ -1171,9 +1176,8 @@ impl App {
             "acccreover.jpg",
             "acccredown.jpg",
         ) {
-            let cant = self.pjs.iter().filter(|p| !p.nombre.is_empty()).count();
-            if cant >= 10 {
-                self.mensaje("Ya tenés 10 personajes en esta cuenta.");
+            if tope > 0 && cant >= tope {
+                self.mensaje(format!("Ya tenés {tope} personajes en esta cuenta."));
             } else {
                 self.crear = CrearPj::default();
                 self.crear.ajustar_cabeza();

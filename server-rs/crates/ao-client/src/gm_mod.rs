@@ -168,6 +168,7 @@ pub const OPCIONES: &[OpcionMod] = &[
     OpcionMod { clave: "CIU", nombre: "Ciudadanos matados", ayuda: "Contador de ciudadanos que mató (facción).", valor: Valor::Numero(0, 65_000), desconectado: false },
     OpcionMod { clave: "CRI", nombre: "Criminales matados", ayuda: "Contador de criminales que mató (facción).", valor: Valor::Numero(0, 65_000), desconectado: false },
     OpcionMod { clave: "VELOCIDAD", nombre: "Velocidad de caminata (staff)", ayuda: "Multiplicador de la velocidad de caminata de un miembro del staff (1 = normal).", valor: Valor::Lista(&VELOCIDADES), desconectado: false },
+    OpcionMod { clave: "CREDITOS", nombre: "Créditos de la tienda (suma)", ayuda: "Regala créditos a la cuenta de ese personaje; con un número negativo saca de los regalados. Queda anotado quién los dio.", valor: Valor::Numero(-100_000, 100_000), desconectado: true },
 ];
 
 /// Texto del desplegable para elegirse a uno mismo.
@@ -198,6 +199,10 @@ pub fn comando_mod(nick: &str, op: &OpcionMod, valor: &str, eleccion: usize) -> 
             let Some(v) = numero(valor) else { return Err("Escribí un número.".into()) };
             if !(min..=max).contains(&v) {
                 return Err(format!("El valor tiene que estar entre {} y {}.", miles(min), miles(max)));
+            }
+            if op.clave == "CREDITOS" {
+                // No es de `/MOD`: el nombre va con sus espacios.
+                return Ok(format!("/DARCREDITOS {} {v} desde el panel de staff", n.replace('+', " ")));
             }
             Ok(format!("/MOD {n} {} {v}", op.clave))
         }
@@ -1156,6 +1161,8 @@ mod tests {
         assert!(comando_mod("Pepe", &op("ORO"), "90000001", 0).is_err());
         assert_eq!(comando_mod("", &op("LEVEL"), "40", 0).unwrap(), "/MOD YO LEVEL 40");
         assert_eq!(comando_mod("Ana María", &op("EXP"), "500", 0).unwrap(), "/MOD Ana+María EXP 500");
+        assert_eq!(comando_mod("Ana Paz", &op("CREDITOS"), "500", 0).unwrap(), "/DARCREDITOS Ana Paz 500 desde el panel de staff");
+        assert_eq!(comando_mod("", &op("CREDITOS"), "-20", 0).unwrap(), "/DARCREDITOS YO -20 desde el panel de staff");
         assert_eq!(comando_mod("Pepe", &op("CLASE"), "", 0).unwrap(), "/MOD Pepe CLASE Clerigo");
         assert_eq!(comando_mod("Pepe", &op("CLASE"), "", 12).unwrap(), "/MOD Pepe CLASE Leñador");
         assert!(comando_mod("Pepe", &op("CLASE"), "", 99).is_err());
@@ -1172,7 +1179,7 @@ mod tests {
         // Todas las claves las entiende el `/MOD` del chat (comandos.rs).
         for o in OPCIONES {
             assert!(
-                ["ORO", "EXP", "BODY", "HEAD", "CIU", "CRI", "LEVEL", "CLASE", "SKILLS", "SKILLSLIBRES", "SEX", "RAZA", "VELOCIDAD"].contains(&o.clave),
+                ["ORO", "EXP", "BODY", "HEAD", "CIU", "CRI", "LEVEL", "CLASE", "SKILLS", "SKILLSLIBRES", "SEX", "RAZA", "VELOCIDAD", "CREDITOS"].contains(&o.clave),
                 "{}",
                 o.clave
             );

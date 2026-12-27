@@ -14,6 +14,7 @@ ao-data = { path = "crates/ao-data" }
 ao-protocol = { path = "crates/ao-protocol" }
 ao-game = { path = "crates/ao-game" }
 ao-recursos = { path = "crates/ao-recursos" }
+ao-creditos = { path = "crates/ao-creditos" }
 encoding_rs = "0.8"
 byteorder = "1"
 thiserror = "1"
@@ -46,6 +47,10 @@ opt-level = 1
 opt-level = 3
 [profile.dev.package.blake2]
 opt-level = 3
+
+# D-550: SQLite, para que las pruebas de la tienda no tarden.
+[profile.dev.package.libsqlite3-sys]
+opt-level = 2
 
 [profile.release]
 opt-level = 3

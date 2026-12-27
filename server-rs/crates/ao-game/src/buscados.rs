@@ -48,6 +48,15 @@ impl World {
         }
     }
 
+    /// D-550: cambiar de nombre no borra la recompensa.
+    pub(crate) fn buscados_renombrar(&mut self, viejo: &str, nuevo: &str) {
+        self.cargar_buscados();
+        if let Some((_, oro)) = self.sociales.buscados.remove(&viejo.to_uppercase()) {
+            self.sociales.buscados.insert(nuevo.to_uppercase(), (nuevo.to_string(), oro));
+            self.guardar_buscados();
+        }
+    }
+
     fn guardar_buscados(&mut self) {
         let p = self.paths.save(ARCHIVO);
         let mut v: Vec<_> = self.sociales.buscados.values().cloned().collect();

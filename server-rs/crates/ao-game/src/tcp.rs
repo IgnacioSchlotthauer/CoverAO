@@ -193,6 +193,9 @@ pub fn user_to_charfile(u: &User) -> CharFile {
             amount: s.amount,
         };
     }
+    for (d, s) in c.banco_nuevos.iter_mut().zip(&u.banco_invent.object[c.banco_objs.len()..]) {
+        *d = ObjSlot { obj_index: s.obj_index, amount: s.amount };
+    }
     // D-439: las 43 casillas físicas (las 26..=43 van a `objs_nuevos`).
     for (i, s) in u.invent.object.iter().enumerate() {
         if let Some(d) = c.obj_mut(i as u8 + 1) {
@@ -269,6 +272,10 @@ impl World {
         u.invent.nro_items = c.nro_items;
         u.banco_invent.nro_items = c.banco_nro_items;
         for (d, s) in u.banco_invent.object.iter_mut().zip(c.banco_objs.iter()) {
+            d.obj_index = s.obj_index;
+            d.amount = s.amount;
+        }
+        for (d, s) in u.banco_invent.object[c.banco_objs.len()..].iter_mut().zip(&c.banco_nuevos) {
             d.obj_index = s.obj_index;
             d.amount = s.amount;
         }
@@ -502,6 +509,7 @@ impl World {
                 self.guardar_quests(ui, &path);
                 // D-350: el familiar en `[FAMILIAR]`.
                 self.guardar_familiar(ui, &path);
+                self.guardar_premium(ui, &path);
                 self.battle_guardar(ui, &path);
                 if !account.is_empty() {
                     if let Err(e) = add_user_in_account(&self.paths, name, account) {
@@ -592,13 +600,14 @@ impl World {
         if self.en_battle() {
             return self.battle_crear(ui, name, account, user_raza, user_sexo, user_clase, cabeza);
         }
-        // D-484 (`[compat] nombres_battle`): el nombre es de un personaje de batalla ajeno.
-        if self.nombre_de_battle_ajeno(name, account) {
-            self.write_error_msg(ui, "Ese nombre lo usa un personaje del Battle de otra cuenta.");
+        // D-484 (`[compat] nombres_battle`): el nombre es de un personaje de batalla ajeno. D-550: o
+        // lo dejó otro hace poco.
+        if let Some(m) = self.nombre_no_disponible(name, account) {
+            self.write_error_msg(ui, &m);
             return Ok(());
         }
         // D-545: el tope de personajes por cuenta, que en el VB6 sólo mira el cliente.
-        let tope = self.opts.max_personajes_cuenta;
+        let tope = self.tope_personajes(account);
         if tope > 0 && num_pjs(&self.paths, account) >= tope {
             self.write_error_msg(ui, &format!("Ya tenés {tope} personajes en esta cuenta."));
             return Ok(());
@@ -993,6 +1002,7 @@ impl World {
         self.equipar_barco_al_conectar(ui)?;
         // D-283: en tierra entra a pie aunque se haya guardado navegando.
         self.navegacion_al_conectar(ui)?;
+        self.premium_al_entrar(ui);
         self.write(ui, &ServerPacket::UserIndexInServer { user_index: ui });
         let pos = self.users[ui as usize].pos;
         let (ver, mname) = {
@@ -1158,6 +1168,7 @@ impl World {
         self.write(ui, &ServerPacket::Fuerza { user_atributos: fu });
         self.write(ui, &ServerPacket::Agilidad { user_atributos: ag });
         self.battle_al_entrar(ui)?;
+        self.premium_terminar_cambios(ui)?;
         let now = self.now();
         tracing::info!(target: "connect",
             "{} ha entrado al juego. UserIndex:{} {} {}", name, ui, now.time_str(), now.date_str());
@@ -2060,8 +2071,9 @@ impl World {
     pub(crate) fn mostrar_cuenta(&mut self, ui: i16, name: String) -> VbResult<()> {
         let leer = IniReader::load(&self.paths.account(&name)).map_err(|_| VbError::FileNotFound)?;
         let num_pjs = cbyte_str(&leer.get_value("PJS", "NumPjs"))?;
-        self.users[ui as usize].cuenta_autenticada = Some(name);
         self.write(ui, &ServerPacket::ShowAccount);
+        self.write_beneficios(ui, &name);
+        self.users[ui as usize].cuenta_autenticada = Some(name);
         for i in 1..=num_pjs {
             let pj = leer.get_value("PJS", &format!("PJ{i}"));
             self.write_add_pj(ui, &pj, i);

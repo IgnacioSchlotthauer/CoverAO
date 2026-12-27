@@ -43,6 +43,8 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         limite_intentos_entrada: cfg.compat.limite_intentos_entrada,
         cuentas_de_ejemplo: cfg.compat.cuentas_de_ejemplo,
         max_personajes_cuenta: cfg.compat.max_personajes_cuenta,
+        premium: cfg.premium.activo,
+        premium_tope_diario: cfg.premium.tope_diario_staff,
         corregir_fuga_numusers: cfg.compat.corregir_fuga_numusers,
         corregir_overflow_criminal: cfg.compat.corregir_overflow_criminal,
         utc_offset_secs: offset,
@@ -185,6 +187,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
     if let Some((opciones, datos)) = modo_battle {
         w.battle_iniciar(opciones, datos);
     }
+    w.premium_abrir();
     // `/RELOADSINI` vuelve a aplicar los intervalos de server.toml (D-055).
     w.gmb.ini_overrides = intervals;
     if cfg.compat.entrada_cifrada {

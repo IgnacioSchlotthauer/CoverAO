@@ -24,7 +24,7 @@
 ' 16 Subastadores
 
 [INIT]
-NumNPCs=657
+NumNPCs=658
 
 
 '**************************** NPCS COMUNES VENDEDORES ****************************
@@ -12841,3 +12841,17 @@ Obj2=1906-1-40
 Obj3=416-1-20
 Obj4=670-1-1
 Obj5=905-1-1
+
+'**************************** TIENDA LEGIÓN (D-550) ****************************
+[NPC658]
+Name=Tienda Legión
+NpcType=19
+Desc=Aspectos, cambios de nombre y de cara, y más lugar para guardar. Hacé doble clic en mí.
+Head=17
+Body=544
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0

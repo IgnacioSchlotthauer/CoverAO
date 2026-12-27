@@ -130,6 +130,16 @@ impl World {
         std::fs::read_to_string(self.ruta_correo(nombre)).map(|s| bandeja_de_texto(&s)).unwrap_or_default()
     }
 
+    /// D-550: la bandeja sigue al personaje que cambió de nombre.
+    pub(crate) fn correo_renombrar(&self, viejo: &str, nuevo: &str) {
+        let (a, b) = (self.ruta_correo(viejo), self.ruta_correo(nuevo));
+        if a.is_file() {
+            if let Err(e) = std::fs::rename(&a, &b) {
+                tracing::error!("No se pudo pasar el correo {}: {e}", a.display());
+            }
+        }
+    }
+
     /// Guarda la bandeja (escribe un temporal y lo renombra).
     pub fn correo_guardar(&self, nombre: &str, cartas: &[CartaGuardada]) -> bool {
         let p = self.ruta_correo(nombre);

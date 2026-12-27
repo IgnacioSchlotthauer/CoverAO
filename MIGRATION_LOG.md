@@ -7314,3 +7314,34 @@ Un sobre copiado no sirve en otra conexión. Adentro del sobre sólo se aceptan 
   de mandar nada, y si un servidor que cifraba deja de hacerlo no manda la contraseña.
 - El `.exe` viejo sigue entrando como siempre, sin cifrar. El resto del juego no se cifra.
 - `[compat] entrada_cifrada = false` la apaga; los clientes que ya conocían la clave no entran.
+
+## D-550 / C-248 — Tienda Legión: créditos, aspectos y comodidades
+
+Fase 1 de `docs-migracion/PLAN-PREMIUM.md`. No existe en el VB6. No se vende nada que pegue, defienda o suba
+más rápido. Todavía no hay plata: los créditos los regala el staff.
+
+- **Libro de créditos** (`crates/ao-creditos`, SQLite en `save_dir/creditos.db`): cada movimiento queda
+  anotado con quién, cuándo y por qué, y el saldo es la suma. Hay dos bolsillos, comprados y de regalo;
+  se gastan primero los de regalo. Cada 6 horas se copia a `Dat/creditos-copia.db`, que ya entra en el backup.
+- **Compra segura**: el cliente manda el número de pedido y el precio que vio. El mismo pedido dos veces
+  no cobra dos veces, y si el precio cambió no se cobra. Lo que se cobró y no se llegó a entregar (un corte)
+  se termina al volver a entrar.
+- **Catálogo** en `datos-editados/Dat/Tienda.dat` (`ao-data/src/tienda.rs`); ver `deploy/CREAR-ITEMS.md`, sección 7.
+- **Aspectos** (armadura, arma, escudo, casco): son de la cuenta y cada personaje elige cuáles usa. Sólo
+  cambian el dibujo que ven los demás; el servidor calcula todo con el objeto equipado. El de arma se ve
+  sólo con un arma del mismo tipo, y ninguno se ve muerto, en barca, montado, transformado o con esa ranura
+  vacía. El color del nombre sigue diciendo la facción, así que no engañan.
+  El `.exe` viejo ve el equipo real. Se puede devolver dentro de las 24 horas si no se usó.
+- **Comodidades**: cambio de cabeza, de género y de nombre (uno cada 30 días, el viejo queda reservado 90),
+  hasta 5 lugares de personaje, hasta 2 pestañas de bóveda de 40 y conjuntos de atajos.
+- **Staff**: `/CREDITOS nombre`, `/DARCREDITOS nombre cantidad motivo` (negativo saca de los de regalo) y
+  `/DEVOLVER compra`; también en el panel de `/MOD`. Queda en `logs/` y se avisa al resto del staff al
+  pasar `tope_diario_staff` (5000).
+- **Vendedor** "Tienda Legión" (NPC 658, `NpcType` 19) al aire libre en las nueve ciudades principales
+  (`tools/ciudades_orden.py`, `PUESTO_TIENDA`). Atiende a todas las facciones: no vende nada del juego.
+- **Primer conjunto**, el del Cuervo: dibujado desde cero (`tools/graficos_nuevos/cuervo.py`). Costó 77
+  generaciones de PixelLab. Ver `docs-migracion/GRAFICOS-NUEVOS.md`.
+- Cliente (C-248): ventana de la tienda con probador, "Mis cosas", botón Tienda en el menú de las dos
+  interfaces, pestañas en la bóveda, páginas de personajes en la cuenta, y la opción "Aspectos de los
+  demás" para no verlos. El saludo pasa a la versión 29.
+- `[premium] activo = false` apaga todo sin borrar lo comprado.

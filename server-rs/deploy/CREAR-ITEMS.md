@@ -203,6 +203,35 @@ estaba publicado, `/RELOADOBJ` lo recarga sin reiniciar.
 El cliente viejo (el `.exe` de VB6) no recibe los íconos nuevos: ahí un objeto con un ícono
 subido se ve sin imagen. Con un ícono existente se ve bien.
 
+## 7. La Tienda Legión (créditos)
+
+Lo que se vende por créditos está en `datos-editados/Dat/Tienda.dat`, un archivo de texto que se edita a mano (guardarlo en
+ANSI / Windows-1252, como los otros `.dat`). Sólo apariencia y comodidad: nada de ahí cambia el daño ni la defensa.
+
+```ini
+[PRODUCTO11]
+Nombre=Espada del Alba
+Tipo=Arma
+Precio=200
+Icono=12813
+Arma=65
+TipoArma=Espada
+Descripcion=Lo que lee el jugador.
+```
+
+- `Tipo`: `Armadura`, `Arma`, `Escudo`, `Casco`, `Conjunto`, `Cabeza`, `Genero`, `Nombre`, `Lugar`, `Boveda` o `Atajos`.
+- Según el tipo: `Cuerpo` y `CuerpoBajo` (enanos y gnomos), `Arma` y `TipoArma` (`Espada`, `Hacha`, `Maza`, `Lanza`, `Daga`, `Baculo`,
+  `Arco`), `Escudo`, `Casco`, o `Incluye=1,2,3` en un conjunto.
+- `Destacado=1` lo muestra en la primera pestaña. `Desde` y `Hasta` (`AAAA-MM-DD`) lo venden sólo entre esas fechas.
+  `PrecioOferta` y `OfertaHasta`, más barato por un tiempo.
+- Si agregás uno con un número más alto, subí `NumProductos`.
+- **El número de `[PRODUCTOn]` no se cambia ni se reutiliza**: queda anotado en cada compra. Para dejar de vender algo se le pone
+  `Hasta` con una fecha pasada; los que lo compraron lo siguen usando.
+- Vendé sólo dibujos hechos por ustedes. Los del cliente original no son nuestros.
+
+Créditos, con un personaje del staff: `/DARCREDITOS nombre cantidad motivo` los regala, `/CREDITOS nombre` muestra saldo, movimientos y
+compras, y `/DEVOLVER número` deshace una compra. También están en el panel de `/MOD`.
+
 ## Pendiente / limitaciones
 
 - **Anillos especiales y la Espada Matadragones**: igual, por número fijo.

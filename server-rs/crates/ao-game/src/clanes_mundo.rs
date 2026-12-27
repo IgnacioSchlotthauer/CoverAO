@@ -253,6 +253,29 @@ impl World {
         }
     }
 
+    /// D-550: un personaje cambió de nombre estando desconectado.
+    pub(crate) fn clan_renombrar(&mut self, viejo: &str, nuevo: &str) {
+        for gi in 1..=self.cantidad_de_clanes() {
+            // La ficha antes que la lista: `bienes` saca a los que no están en ella.
+            let con_ficha = self.opts.clanes_con_roles && self.bienes(gi).is_ok_and(|b| b.fichas.contains_key(&ucase(viejo)));
+            let Ok(c) = self.clan(gi) else { continue };
+            c.renombrar(viejo, nuevo);
+            if !con_ficha {
+                continue;
+            }
+            if let Some(b) = self.sociales.clanes.bienes.get_mut(&gi) {
+                if let Some(mut f) = b.fichas.remove(&ucase(viejo)) {
+                    f.nombre = nuevo.to_string();
+                    b.fichas.insert(ucase(nuevo), f);
+                }
+                for a in b.registro.iter_mut().filter(|a| a.quien.eq_ignore_ascii_case(viejo)) {
+                    a.quien = nuevo.to_string();
+                }
+            }
+            self.guardar_bienes(gi);
+        }
+    }
+
     fn guardar_personaje(&mut self, ui: i16) {
         let nombre = self.users[ui as usize].name.clone();
         self.save_user(ui, &nombre, "", "");

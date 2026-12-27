@@ -104,6 +104,20 @@ impl World {
         }
     }
 
+    /// D-550: un personaje cambió de nombre.
+    pub(crate) fn subasta_renombrar(&mut self, viejo: &str, nuevo: &str) {
+        self.cargar_subasta();
+        let Some(s) = &mut self.sociales.subasta else { return };
+        let mut hay = false;
+        for n in [&mut s.vendedor, &mut s.ofertante].into_iter().filter(|n| n.eq_ignore_ascii_case(viejo)) {
+            *n = nuevo.to_string();
+            hay = true;
+        }
+        if hay {
+            self.guardar_subasta();
+        }
+    }
+
     fn cargar_subasta(&mut self) {
         if self.sociales.subasta_cargada {
             return;

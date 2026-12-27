@@ -100,7 +100,8 @@ const NEGRO: Color = Color::new(0.0, 0.0, 0.0, 0.9);
 impl App {
     /// Qué hay bajo el mouse en la vista del mundo.
     fn sobre_mouse(&self) -> Sobre {
-        if self.pantalla != crate::app::Pantalla::Juego {
+        // Con una ventana abierta el clic no llega al mundo.
+        if self.pantalla != crate::app::Pantalla::Juego || self.v.alguna_modal() {
             return Sobre::Nada;
         }
         let v = self.vista();

@@ -7,7 +7,7 @@
 use crate::areas::AreaInfo;
 use ao_data::consts::{
     ranura_equipo, FLAGORO_NUEVO, INVENTARIO_SLOTS_TOTAL, MAXMASCOTAS, MAXUSERHECHIZOS,
-    MAX_BANCOINVENTORY_SLOTS, MAX_INVENTORY_SLOTS, NUMATRIBUTOS, NUMSKILLS,
+    BOVEDA_SLOTS_TOTAL, MAX_BANCOINVENTORY_SLOTS, MAX_INVENTORY_SLOTS, NUMATRIBUTOS, NUMSKILLS,
 };
 use ao_data::maps::WorldPos;
 use ao_protocol::ByteQueue;
@@ -143,15 +143,19 @@ impl Inventario {
 /// `BancoInventario` (Declares.bas:916).
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct BancoInventario {
-    pub object: [UserObj; MAX_BANCOINVENTORY_SLOTS as usize],
+    /// D-550: las 40 de siempre y las dos pestañas que se compran.
+    pub object: [UserObj; BOVEDA_SLOTS_TOTAL as usize],
     pub nro_items: i16,
+    /// Cuántas puede usar ahora: 40, 80 o 120 (el `.exe` viejo, siempre 40).
+    pub max_slots: u8,
 }
 
 impl Default for BancoInventario {
     fn default() -> Self {
         Self {
-            object: [UserObj::default(); MAX_BANCOINVENTORY_SLOTS as usize],
+            object: [UserObj::default(); BOVEDA_SLOTS_TOTAL as usize],
             nro_items: 0,
+            max_slots: MAX_BANCOINVENTORY_SLOTS,
         }
     }
 }
@@ -535,6 +539,8 @@ pub struct User {
     pub quests: crate::quests::EstadoQuests,
     /// D-350: familiar de la clase (`[FAMILIAR]` del charfile).
     pub familiar: crate::familiares::Familiar,
+    /// D-550: aspectos de la tienda (`[ASPECTOS]` del charfile).
+    pub premium: crate::premium::EstadoPremium,
     /// D-430: invocación en curso, esperas y criaturas invocadas (no se guarda).
     pub invocacion: crate::invocaciones::EstadoInvocaciones,
 }
@@ -595,6 +601,7 @@ impl Default for User {
             social: Default::default(),
             quests: Default::default(),
             familiar: Default::default(),
+            premium: Default::default(),
             invocacion: Default::default(),
         }
     }

@@ -11,7 +11,7 @@
 //! ofrecidas o elegidas cambiarían de lugar); con la bóveda abierta sí. La bóveda sólo se
 //! acomoda con la bóveda abierta (frente al banquero).
 
-use ao_data::consts::{npc_type, INVENTARIO_SLOTS_TOTAL, MAX_BANCOINVENTORY_SLOTS};
+use ao_data::consts::{npc_type, INVENTARIO_SLOTS_TOTAL};
 use ao_protocol::extra::lugar_objeto;
 use ao_protocol::PaqueteExtraCliente;
 use vb6compat::VbResult;
@@ -100,7 +100,8 @@ impl World {
                 self.write_change_inventory_slot(ui, hasta);
             }
             lugar_objeto::BOVEDA => {
-                if !(1..=MAX_BANCOINVENTORY_SLOTS).contains(&desde) || !(1..=MAX_BANCOINVENTORY_SLOTS).contains(&hasta) {
+                let lugares = 1..=self.users[ui as usize].banco_invent.max_slots;
+                if !lugares.contains(&desde) || !lugares.contains(&hasta) {
                     return Ok(());
                 }
                 if !self.boveda_abierta(ui) {

@@ -541,6 +541,9 @@ impl App {
         if self.apretada(&t.opciones) && self.v.opciones.is_none() {
             self.abrir_opciones();
         }
+        if self.apretada(&t.otros_atajos) {
+            self.pasar_de_conjunto();
+        }
         if self.apretada(&t.musica) {
             self.cfg.sonido.musica = !self.cfg.sonido.musica;
             self.son.aplicar_config(&self.cfg.sonido);
@@ -769,6 +772,7 @@ impl App {
         // C-210 (P-88): la opción se lee en cada cuadro (cambia al aceptar Opciones).
         self.mundo.textos_animados = self.cfg.juego.textos_animados;
         self.mundo.tiempo_paralisis = self.cfg.juego.tiempo_paralisis;
+        self.mundo.ver_aspectos = self.cfg.juego.ver_aspectos;
         self.mundo.nombres_criaturas = self.cfg.juego.nombres_criaturas;
         self.mundo.dibujar(&mut self.r, ms);
         let m = (self.ui.mouse.x - vista.x, self.ui.mouse.y - vista.y);
@@ -1456,8 +1460,19 @@ impl App {
             "Opciones",
             "Salir",
         ];
-        for (i, t) in botones.iter().enumerate() {
+        for (i, &t) in botones.iter().enumerate() {
+            let mut t = t;
             let mut a = r(bx, 446.0 + i as f32 * 25.0, 118.0, 22.0);
+            // C-248: la Tienda Legión, al lado de las estadísticas (en el battle no hay).
+            if i == 0 && !self.battle.activo {
+                (a.w, t) = (57.0, "Stats");
+                self.ui.ayuda_si(a, "Estadísticas y habilidades");
+                let b = r(bx + 61.0, a.y, 57.0, 22.0);
+                self.ui.ayuda_si(b, "Tienda Legión: aspectos y comodidades por créditos (/TIENDA)");
+                if self.ui.boton(b, "Tienda") {
+                    self.comando_extra("TIENDA");
+                }
+            }
             // D-205: Party y Amigos comparten la fila.
             if i == 2 {
                 a.w = 57.0;

@@ -40,6 +40,9 @@ pub struct Config {
     /// Chat de voz por cercanía (D-531).
     #[serde(default)]
     pub voz: Voz,
+    /// La tienda por créditos (D-550).
+    #[serde(default)]
+    pub premium: Premium,
     /// Modo Battlemap (D-482). Apagado por defecto: el mundo no cambia en nada.
     #[serde(default)]
     pub battle: Battle,
@@ -65,6 +68,23 @@ impl Default for Voz {
             alcances: ao_protocol::voz::ALCANCES,
             max_voces: ao_protocol::voz::MAX_VOCES,
         }
+    }
+}
+
+/// `[premium]` (opcional): la Tienda Legión (D-550), que vende apariencia y comodidad por créditos.
+/// Qué vende y a cuánto está en `Dat/Tienda.dat`.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct Premium {
+    /// `false`: la tienda no existe y todos se ven con su equipo. Lo comprado no se pierde.
+    pub activo: bool,
+    /// Créditos que un GM puede dar por día antes de que se le avise al resto del staff (0: nunca).
+    pub tope_diario_staff: i64,
+}
+
+impl Default for Premium {
+    fn default() -> Self {
+        Self { activo: true, tope_diario_staff: 5000 }
     }
 }
 

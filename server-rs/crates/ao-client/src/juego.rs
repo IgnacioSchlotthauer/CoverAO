@@ -185,6 +185,16 @@ impl App {
                     p.insignia = (ejercito, nivel);
                 }
             }
+            // D-550: la tienda.
+            ao_protocol::PaqueteExtra::Tienda(t) => self.recibir_tienda(*t),
+            ao_protocol::PaqueteExtra::Beneficios { personajes, boveda, atajos } => {
+                self.recibir_beneficios(crate::tienda::Beneficios { personajes, boveda, atajos });
+            }
+            ao_protocol::PaqueteExtra::Aspecto { char_index, aspecto } => {
+                if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
+                    p.aspecto = aspecto;
+                }
+            }
             ao_protocol::PaqueteExtra::BattleMarca { char_index, monedas } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.precio = monedas;
@@ -1236,7 +1246,7 @@ impl App {
                 color,
             } => {
                 let i = (index as usize).wrapping_sub(1);
-                if i < 10 {
+                if i < u8::MAX as usize {
                     if self.pjs.len() <= i {
                         self.pjs.resize(i + 1, Pj::default());
                     }
@@ -1259,7 +1269,7 @@ impl App {
             }
             S::ShowAccount => {
                 self.pjs.clear();
-                self.pj_sel = None;
+                (self.pj_sel, self.pj_pagina) = (None, 0);
                 // D-207: después de borrar un personaje llega la lista de nuevo.
                 self.borrar_pj = None;
                 if self.pantalla != Pantalla::CrearPj {

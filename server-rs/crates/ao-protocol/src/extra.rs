@@ -125,6 +125,12 @@ pub const VERSION_MATERIALES_BOVEDA: u8 = 27;
 /// ID de [`PaqueteExtra::ClaveServidor`] y versión del saludo desde la que se entiende (D-549).
 pub const ID_CLAVE_SERVIDOR: u8 = 207;
 pub const VERSION_CLAVE_SERVIDOR: u8 = 28;
+/// IDs de [`PaqueteExtra::Tienda`], [`PaqueteExtra::Aspecto`] y [`PaqueteExtra::Beneficios`] (D-550), y la
+/// versión del saludo desde la que se entienden.
+pub const ID_TIENDA: u8 = 206;
+pub const ID_ASPECTO: u8 = 205;
+pub const ID_BENEFICIOS: u8 = 204;
+pub const VERSION_TIENDA: u8 = 29;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -593,6 +599,14 @@ pub enum PaqueteExtra {
     /// D-549: la clave pública del servidor y un reto nuevo por conexión, para que el cliente mande
     /// las contraseñas cifradas ([`crate::sellado`]). Apenas llega el saludo. Formato: 32 y 16 bytes.
     ClaveServidor { publica: crate::sellado::Clave, reto: crate::sellado::Reto },
+    /// La tienda por créditos (D-550): saldo, lo que se vende, lo que ya es de la cuenta y sus compras.
+    Tienda(Box<crate::tienda::Tienda>),
+    /// Cómo se ve `char_index` en lugar de su equipo real (0: lo real). Sólo si hay algo que cambiar o
+    /// si dejó de haberlo. Formato: cinco integers.
+    Aspecto { char_index: i16, aspecto: crate::tienda::Aspecto },
+    /// Lo que la cuenta tiene de más: personajes, lugares de bóveda y conjuntos de atajos en total. En
+    /// la pantalla de personajes y al comprar. Formato: tres bytes.
+    Beneficios { personajes: u8, boveda: u8, atajos: u8 },
     /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
@@ -848,6 +862,9 @@ impl PaqueteExtra {
             PaqueteExtra::Zona { .. } => ID_ZONA,
             PaqueteExtra::MaterialesBoveda { .. } => ID_MATERIALES_BOVEDA,
             PaqueteExtra::ClaveServidor { .. } => ID_CLAVE_SERVIDOR,
+            PaqueteExtra::Tienda(_) => ID_TIENDA,
+            PaqueteExtra::Aspecto { .. } => ID_ASPECTO,
+            PaqueteExtra::Beneficios { .. } => ID_BENEFICIOS,
         }
     }
 
@@ -885,6 +902,7 @@ impl PaqueteExtra {
             PaqueteExtra::Zona { .. } => VERSION_ZONA,
             PaqueteExtra::MaterialesBoveda { .. } => VERSION_MATERIALES_BOVEDA,
             PaqueteExtra::ClaveServidor { .. } => VERSION_CLAVE_SERVIDOR,
+            PaqueteExtra::Tienda(_) | PaqueteExtra::Aspecto { .. } | PaqueteExtra::Beneficios { .. } => VERSION_TIENDA,
         }
     }
 
@@ -933,6 +951,9 @@ impl PaqueteExtra {
                 | ID_ZONA
                 | ID_MATERIALES_BOVEDA
                 | ID_CLAVE_SERVIDOR
+                | ID_TIENDA
+                | ID_ASPECTO
+                | ID_BENEFICIOS
         )
     }
 
@@ -1205,6 +1226,16 @@ impl PaqueteExtra {
                 }
             }
             PaqueteExtra::ClanMundo(v) => v.escribir(q)?,
+            PaqueteExtra::Tienda(t) => t.escribir(q)?,
+            PaqueteExtra::Aspecto { char_index, aspecto } => {
+                q.write_integer(*char_index)?;
+                aspecto.escribir(q)?;
+            }
+            PaqueteExtra::Beneficios { personajes, boveda, atajos } => {
+                for v in [personajes, boveda, atajos] {
+                    q.write_byte(*v)?;
+                }
+            }
             PaqueteExtra::ClanBoveda(c) => crate::clan::escribir_boveda(q, c)?,
             PaqueteExtra::ClanRegistro(l) => crate::clan::escribir_registro(q, l)?,
             PaqueteExtra::Voz { puerto, token, alcances } => {
@@ -1782,6 +1813,9 @@ impl PaqueteExtra {
                 PaqueteExtra::Zona { id, tipo, aviso_ms, dura_ms, baldosas }
             }
             ID_CLAN_MUNDO => PaqueteExtra::ClanMundo(Box::new(crate::clan::Ventana::leer(r)?)),
+            ID_TIENDA => PaqueteExtra::Tienda(Box::new(crate::tienda::Tienda::leer(r)?)),
+            ID_ASPECTO => PaqueteExtra::Aspecto { char_index: r.integer()?, aspecto: crate::tienda::Aspecto::leer(r)? },
+            ID_BENEFICIOS => PaqueteExtra::Beneficios { personajes: r.byte()?, boveda: r.byte()?, atajos: r.byte()? },
             ID_CLAN_BOVEDA => PaqueteExtra::ClanBoveda(crate::clan::leer_boveda(r)?),
             ID_CLAN_REGISTRO => PaqueteExtra::ClanRegistro(crate::clan::leer_registro(r)?),
             ID_VOZ => PaqueteExtra::Voz {
@@ -2680,7 +2714,52 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 41);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 44);
+    }
+
+    #[test]
+    fn tienda_ida_y_vuelta() {
+        use crate::tienda::{Aspecto, Compra, Mio, Producto, Tienda};
+        let t = Tienda {
+            abrir: true,
+            comprados: 700,
+            regalo: 50,
+            productos: vec![Producto {
+                id: 3,
+                tipo: crate::tienda::tipo::CONJUNTO,
+                nombre: "Conjunto del Alba".into(),
+                descripcion: "Las cuatro piezas".into(),
+                precio: 720,
+                antes: 900,
+                icono: 32_740,
+                destacado: true,
+                dias: 12,
+                aspecto: Aspecto { cuerpo: 560, arma: 70, escudo: 40, casco: 60 },
+                tipo_arma: 1,
+                incluye: vec![1, 2],
+                estado: crate::tienda::estado::NO,
+                motivo: "Te faltan créditos".into(),
+            }],
+            mios: vec![Mio { producto: 1, puesto: true }],
+            compras: vec![Compra { id: 9, fecha: "27/12 10:00".into(), nombre: "Placas".into(), personaje: "Ana".into(), precio: 500, devuelta: false, horas: 23 }],
+        };
+        for p in [
+            PaqueteExtra::Tienda(Box::new(t.clone())),
+            PaqueteExtra::Tienda(Box::default()),
+            PaqueteExtra::Aspecto { char_index: 512, aspecto: Aspecto { cuerpo: 1, arma: 2, escudo: 3, casco: 4 } },
+            PaqueteExtra::Beneficios { personajes: 11, boveda: 80, atajos: 3 },
+        ] {
+            let b = p.bytes();
+            assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+            assert_eq!(p.version_minima(), VERSION_TIENDA);
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+        }
+        assert_eq!((t.saldo(), t.producto(3).map(|p| p.precio), t.producto(4)), (750, Some(720), None));
+        assert_eq!(crate::tienda::cabezas(4, 2), 470..=481);
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_TIENDA) };
     }
 
     #[test]

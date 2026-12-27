@@ -251,6 +251,22 @@ impl World {
         self.sociales.casa = c;
     }
 
+    /// D-550: un personaje cambió de nombre.
+    pub(crate) fn casa_renombrar(&mut self, viejo: &str, nuevo: &str) {
+        self.casa_cargar();
+        let c = &mut self.sociales.casa;
+        let lotes = c.lotes.iter_mut().flat_map(|l| [&mut l.vendedor, &mut l.ofertante].into_iter().chain(l.postores.iter_mut()));
+        let terminadas = c.historial.iter_mut().flat_map(|t| [&mut t.vendedor, &mut t.comprador]);
+        let mut hay = false;
+        for n in lotes.chain(terminadas).filter(|n| n.eq_ignore_ascii_case(viejo)) {
+            *n = nuevo.to_string();
+            hay = true;
+        }
+        if hay {
+            self.casa_guardar();
+        }
+    }
+
     fn casa_guardar(&mut self) {
         let p = self.paths.save(ARCHIVO);
         let texto = self.sociales.casa.a_texto();

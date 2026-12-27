@@ -21,3 +21,4 @@
 55=16931,16935,16942,16946 ; Rodela de Tablas Miliciana (P-80)
 56=18281,18282,18283,18284 ; Rodela Astral
 57=17580,17581,17582,17583 ; Escudo Astral
+58=12446,12450,12456,12460 ; Escudo del Cuervo (D-550)

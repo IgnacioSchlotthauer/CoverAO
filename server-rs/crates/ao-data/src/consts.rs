@@ -33,6 +33,9 @@ pub const MAX_INVENTORY_SLOTS: u8 = 25;
 /// (`[compat] tiendas_de_50`). El cliente VB6 ya las tenía (`MAX_NPC_INVENTORY_SLOTS = 50`,
 /// Cliente/Codigo/Modules/Declares.bas:164); el servidor VB6 se quedaba en 25.
 pub const MAX_NPC_INVENTORY_SLOTS: u8 = 50;
+/// D-550: casillas físicas de la bóveda: las 40 de siempre y dos pestañas más de 40, que se compran
+/// en la tienda. El `.exe` viejo ve sólo las primeras 40.
+pub const BOVEDA_SLOTS_TOTAL: u8 = 120;
 /// D-439: casillas del inventario con el cliente nuevo (6×6). El `.exe` viejo sigue con 25.
 pub const MAX_INVENTORY_SLOTS_NUEVO: u8 = 36;
 /// D-439: casillas físicas de `Invent.Object`: las 36 del inventario y las 7 ranuras de

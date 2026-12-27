@@ -22,6 +22,7 @@ pub mod paths;
 pub mod quests;
 pub mod server_ini;
 pub mod spells;
+pub mod tienda;
 pub mod world;
 
 pub mod conv;

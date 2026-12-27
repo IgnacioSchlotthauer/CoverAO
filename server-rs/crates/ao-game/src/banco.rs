@@ -5,15 +5,16 @@ use crate::inv::distancia;
 use crate::send::font;
 use crate::usuarios::{chat_over_head, VB_WHITE};
 use crate::world::World;
-use ao_data::consts::{npc_type, MAX_BANCOINVENTORY_SLOTS};
+use ao_data::consts::{npc_type, BOVEDA_SLOTS_TOTAL};
 use ao_data::objs::ObjData;
 use ao_protocol::ServerPacket;
 use vb6compat::num::long_to_byte;
 use vb6compat::{VbError, VbResult};
 
-/// Chequeo de rango de `BancoInvent.Object(1 To MAX_BANCOINVENTORY_SLOTS)`.
+/// Chequeo de rango de `BancoInvent.Object(1 To MAX_BANCOINVENTORY_SLOTS)` (D-550: con las pestañas
+/// compradas; lo que cada uno puede usar es `max_slots`).
 fn banco_idx(slot: i32) -> VbResult<usize> {
-    if (1..=MAX_BANCOINVENTORY_SLOTS as i32).contains(&slot) {
+    if (1..=BOVEDA_SLOTS_TOTAL as i32).contains(&slot) {
         Ok(slot as usize - 1)
     } else {
         Err(VbError::SubscriptOutOfRange)
@@ -75,7 +76,7 @@ impl World {
     /// objeto que recibe es el mismo que ya está (o uno nulo cuando `ObjIndex = 0`).
     pub fn update_ban_user_inv(&mut self, update_all: bool, ui: i16, slot: u8) -> VbResult<()> {
         let slots: Vec<u8> = if update_all {
-            (1..=MAX_BANCOINVENTORY_SLOTS).collect()
+            (1..=self.users[ui as usize].banco_invent.max_slots).collect()
         } else {
             vec![slot]
         };
@@ -102,6 +103,9 @@ impl World {
             return Ok(());
         }
         self.write_update_user_stats(ui)?;
+        if i > self.users[ui as usize].banco_invent.max_slots as i32 {
+            return Ok(());
+        }
         let b = self.users[ui as usize].banco_invent.object[banco_idx(i)?];
         if b.amount > 0 {
             if cantidad > b.amount {
@@ -202,6 +206,7 @@ impl World {
         }
         let obji = self.users[ui as usize].invent.slot(inv_slot)?.obj_index;
         let banco = &self.users[ui as usize].banco_invent;
+        let max = banco.max_slots as usize;
         let mut slot = 1usize;
         loop {
             let o = banco.object[slot - 1];
@@ -210,15 +215,15 @@ impl World {
                 break;
             }
             slot += 1;
-            if slot > MAX_BANCOINVENTORY_SLOTS as usize {
+            if slot > max {
                 break;
             }
         }
-        if slot > MAX_BANCOINVENTORY_SLOTS as usize {
+        if slot > max {
             slot = 1;
             while banco.object[slot - 1].obj_index != 0 {
                 slot += 1;
-                if slot > MAX_BANCOINVENTORY_SLOTS as usize {
+                if slot > max {
                     self.write_console_msg(
                         1,
                         ui,

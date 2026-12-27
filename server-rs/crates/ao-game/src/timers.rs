@@ -90,6 +90,7 @@ impl World {
         self.battle_segundo(); // D-486
         self.trabajo_segundo(); // D-540
         self.claves_segundo(); // D-547
+        self.premium_segundo(); // D-550
     }
 
     /// `ConectarCuenta(i, Account, "ISNOTHING123456789")` tras `/SALIR` (General.bas:1215): el VB6
@@ -104,6 +105,30 @@ impl World {
         if let Err(e) = self.mostrar_cuenta(i, name) {
             tracing::error!("Error en PasarSegundo. Err: {} - {} - UserIndex: {}", e, e.number(), i);
         }
+    }
+
+    /// Saca al personaje del juego sin cortar la conexión.
+    pub(crate) fn cerrar_para_panel(&mut self, i: i16) {
+        self.write(i, &ServerPacket::Disconnect);
+        self.flush_buffer(i);
+        // CloseUser (no CloseSocket): NumUsers no se decrementa en el VB6 (R-022).
+        self.close_user(i);
+        if self.opts.corregir_fuga_numusers && self.num_users > 0 {
+            self.num_users -= 1;
+        }
+    }
+
+    /// Después de [`World::cerrar_para_panel`]: la lista de personajes de su cuenta.
+    pub(crate) fn volver_al_panel(&mut self, i: i16) {
+        let account = self.users[i as usize].account.clone();
+        if self.opts.cuenta_diferida_al_salir {
+            // D-065: el panel de cuenta va en el próximo segundo, no pegado al `Disconnect` (el
+            // Hunter AO.exe se cae si llegan juntos).
+            let conn = self.users[i as usize].conn_id;
+            self.cuentas_diferidas.push((i, conn, account));
+            return;
+        }
+        self.reconectar_cuenta(i, &account);
     }
 
     fn pasar_segundo_user(&mut self, i: i16) {
@@ -125,22 +150,8 @@ impl World {
             );
             if salir <= 0 {
                 self.write_console_msg(1, i, "Gracias por jugar Argentum Online", font::INFO);
-                self.write(i, &ServerPacket::Disconnect);
-                self.flush_buffer(i);
-                // CloseUser (no CloseSocket): NumUsers no se decrementa en el VB6 (R-022).
-                self.close_user(i);
-                if self.opts.corregir_fuga_numusers && self.num_users > 0 {
-                    self.num_users -= 1;
-                }
-                let account = self.users[i as usize].account.clone();
-                if self.opts.cuenta_diferida_al_salir {
-                    // D-065: el panel de cuenta va en el próximo segundo, no pegado al
-                    // `Disconnect` (el Hunter AO.exe se cae si llegan juntos).
-                    let conn = self.users[i as usize].conn_id;
-                    self.cuentas_diferidas.push((i, conn, account));
-                    return;
-                }
-                self.reconectar_cuenta(i, &account);
+                self.cerrar_para_panel(i);
+                self.volver_al_panel(i);
             }
         } else if u.flags.esta_empo == 1 {
             let c = {

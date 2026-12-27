@@ -13,7 +13,7 @@
 //! al banear, etc.) lo escriben otros módulos con `WriteVar` directo y se conserva tal cual.
 
 use crate::consts::{
-    ranura_equipo, INVENTARIO_SLOTS_TOTAL, MAXMASCOTAS, MAXUSERHECHIZOS, MAX_BANCOINVENTORY_SLOTS,
+    ranura_equipo, BOVEDA_SLOTS_TOTAL, INVENTARIO_SLOTS_TOTAL, MAXMASCOTAS, MAXUSERHECHIZOS, MAX_BANCOINVENTORY_SLOTS,
     MAX_INVENTORY_SLOTS, MAX_INVENTORY_SLOTS_NUEVO, NUMATRIBUTOS, NUMSKILLS,
 };
 use crate::conv::vi;
@@ -219,6 +219,9 @@ pub struct CharFile {
     /// conoce `[Equipo]`: las ignora. Los `*EqpSlot` de arriba pueden valer más de 25; en
     /// `[Inventory]` se escriben en 0 (el VB6 daría error 9) y el valor real va a `[Equipo]`.
     pub objs_nuevos: [InvSlot; (INVENTARIO_SLOTS_TOTAL - MAX_INVENTORY_SLOTS) as usize],
+    /// D-550: casillas 41..=120 de la bóveda (las pestañas compradas), en `[BovedaExtra]` como
+    /// `Obj41..Obj120`. El VB6 no la conoce.
+    pub banco_nuevos: [ObjSlot; (BOVEDA_SLOTS_TOTAL - MAX_BANCOINVENTORY_SLOTS) as usize],
     // [HECHIZOS]
     pub hechizos: [i16; MAXUSERHECHIZOS as usize],
     // [MASCOTAS]
@@ -296,6 +299,7 @@ impl Default for CharFile {
             anillo_bonus: None,
             tecnica_caza: 0,
             objs_nuevos: [InvSlot::default(); (INVENTARIO_SLOTS_TOTAL - MAX_INVENTORY_SLOTS) as usize],
+            banco_nuevos: [ObjSlot::default(); (BOVEDA_SLOTS_TOTAL - MAX_BANCOINVENTORY_SLOTS) as usize],
             hechizos: [0; MAXUSERHECHIZOS as usize],
             nro_mascotas: 0,
             mascotas_type: [0; MAXMASCOTAS as usize],
@@ -574,6 +578,12 @@ impl CharFile {
             (n(1), n(2), n(3))
         });
         self.tecnica_caza = f.get_value_opt("Caza", "Tecnica").and_then(|v| vi(&v).ok()).unwrap_or(0).clamp(0, 255) as u8;
+        for (i, o) in self.banco_nuevos.iter_mut().enumerate() {
+            let ln = f.get_value_opt("BovedaExtra", &format!("Obj{}", MAX_BANCOINVENTORY_SLOTS as usize + 1 + i)).unwrap_or_default();
+            let n = |c| vi(&read_field(c, &ln, 45)).unwrap_or(0);
+            let (obj_index, amount) = (n(1), n(2));
+            *o = if obj_index > 0 && amount > 0 { ObjSlot { obj_index, amount } } else { ObjSlot::default() };
+        }
         for o in self.objs_nuevos.iter_mut() {
             if o.obj_index <= 0 || o.amount <= 0 {
                 *o = InvSlot::default();
@@ -608,6 +618,10 @@ impl CharFile {
         }
         let bonus = self.anillo_bonus.filter(|b| b.0 > 0).map(|(e, q, n)| format!("{e}-{q}-{n}"));
         f.set("Equipo", "AnilloBonus", bonus.as_deref());
+        for (i, o) in self.banco_nuevos.iter().enumerate() {
+            let v = (o.obj_index > 0).then(|| format!("{}-{}", o.obj_index, o.amount));
+            f.set("BovedaExtra", &format!("Obj{}", MAX_BANCOINVENTORY_SLOTS as usize + 1 + i), v.as_deref());
+        }
         let tecnica = (self.tecnica_caza > 0).then(|| self.tecnica_caza.to_string());
         f.set("Caza", "Tecnica", tecnica.as_deref());
     }

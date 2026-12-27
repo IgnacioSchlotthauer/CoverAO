@@ -40,13 +40,15 @@ pub enum BotonMenu {
     Quests,
     Torneos,
     Opciones,
+    /// C-248: la tienda por créditos.
+    Tienda,
     /// C-224: los del battle.
     Ranking,
     Coliseo,
     Partidas,
     Base,
 }
-pub const BOTONES_MENU: [BotonMenu; 8] = [
+pub const BOTONES_MENU: [BotonMenu; 9] = [
     BotonMenu::Grupo,
     BotonMenu::Estadisticas,
     BotonMenu::Familiar,
@@ -54,9 +56,10 @@ pub const BOTONES_MENU: [BotonMenu; 8] = [
     BotonMenu::Clanes,
     BotonMenu::Quests,
     BotonMenu::Torneos,
+    BotonMenu::Tienda,
     BotonMenu::Opciones,
 ];
-/// C-224: los de `menu-battle.jpg`, en las mismas filas.
+/// C-224: los de `menu-battle.jpg`.
 pub const BOTONES_MENU_BATTLE: [BotonMenu; 8] = [
     BotonMenu::Grupo,
     BotonMenu::Estadisticas,
@@ -67,9 +70,16 @@ pub const BOTONES_MENU_BATTLE: [BotonMenu; 8] = [
     BotonMenu::Base,
     BotonMenu::Opciones,
 ];
-/// Arriba de cada botón de la pestaña Menú (28 de alto): las filas de `menu.jpg`, 29 píxeles
-/// de paso desde y = 46 del panel (`MENU_Y_NUEVAS` de `menu_familiar.py`).
-pub const FILAS_MENU: [f32; 8] = [126.0, 155.0, 184.0, 213.0, 242.0, 271.0, 300.0, 329.0];
+/// Dónde están los botones de la pestaña Menú en `menu.jpg` y `menu-battle.jpg`: el paso de una fila
+/// a la otra y el alto (`FILAS` y `FILAS_BATTLE` de `menu_familiar.py`).
+const FILAS_MENU: (f32, f32) = (26.0, 25.0);
+const FILAS_MENU_BATTLE: (f32, f32) = (29.0, 28.0);
+
+/// Los botones de la pestaña Menú y dónde va cada uno.
+pub fn botones_menu(battle: bool) -> Vec<(BotonMenu, R)> {
+    let (botones, (paso, alto)) = if battle { (&BOTONES_MENU_BATTLE[..], FILAS_MENU_BATTLE) } else { (&BOTONES_MENU[..], FILAS_MENU) };
+    botones.iter().enumerate().map(|(i, &b)| (b, r(618.0, 126.0 + i as f32 * paso, 125.0, alto))).collect()
+}
 /// Izquierda de cada `picMacro` (y = 562, 32×32).
 /// Auto-usar: tiempo mínimo entre dos `UseItem` (el servidor exige 125 ms; 500 ms entre
 /// pociones, `INTERVALO_POCION`, D-361).
@@ -886,8 +896,7 @@ impl App {
     fn clasica_menu(&mut self) {
         // Los botones están dibujados en `Menu.jpg` (C-197: la incrustada, con "Familiar"
         // agregado y, C-199, "Guía de clase"; `assets/clasica/logo/menu_familiar.py`).
-        for (i, y) in FILAS_MENU.into_iter().enumerate() {
-            let b = r(618.0, y, 125.0, 28.0);
+        for (que, b) in botones_menu(self.battle.activo) {
             if b.contiene(self.ui.mouse) {
                 // Los botones son parte del dibujo: sin esto no se notaba cuál se iba a apretar.
                 let alfa = if self.ui.boton_abajo { 0.18 } else { 0.10 };
@@ -895,7 +904,7 @@ impl App {
                 self.ui.borde(b, Color::new(1.0, 0.85, 0.5, 0.7));
             }
             if self.boton_fondo(b) {
-                match if self.battle.activo { BOTONES_MENU_BATTLE[i] } else { BOTONES_MENU[i] } {
+                match que {
                     BotonMenu::Grupo => self.v.party = !self.v.party,
                     BotonMenu::Estadisticas => {
                         self.enviar(C::RequestEstadisticas);
@@ -914,6 +923,7 @@ impl App {
                     BotonMenu::Quests => self.comando_extra("QUEST"),
                     BotonMenu::Torneos => self.comando_extra("TORNEO"),
                     BotonMenu::Opciones => self.abrir_opciones(),
+                    BotonMenu::Tienda => self.comando_extra("TIENDA"),
                     BotonMenu::Ranking => self.abrir_ranking(),
                     BotonMenu::Coliseo => self.comando_extra("BATALLA"),
                     BotonMenu::Partidas => self.abrir_cola(),
@@ -2076,7 +2086,7 @@ impl App {
             v.sel_inv = None;
         }
         let (click_n, encima_n, cols_n) = self.grilla_tienda(g_npc, n_npc, v.sel_npc);
-        let (click_i, encima_i, cols_i) = self.grilla_objetos(g_inv, false, v.sel_inv);
+        let (click_i, encima_i, cols_i) = self.grilla_objetos(g_inv, None, v.sel_inv);
         let mut doble = (false, false);
         if let Some((i, d)) = click_n {
             v.sel_npc = Some(i);
@@ -2217,23 +2227,22 @@ impl App {
 
     /// Grilla de casillas de objetos como el inventario (C-198), todas a la vista dentro de
     /// `area`: el ícono, la cantidad arriba a la izquierda, "+" si está equipado y el marco del
-    /// gráfico 2 en la elegida. Se puede arrastrar desde y soltar en cada casilla (`banco`: las
-    /// de la bóveda). Devuelve (clic con doble clic, casilla bajo el mouse, columnas).
+    /// gráfico 2 en la elegida. Se puede arrastrar desde y soltar en cada casilla (`banco`: esas de
+    /// la bóveda; si no, el inventario). Devuelve (clic con doble clic, casilla bajo el mouse, columnas).
     fn grilla_objetos(
         &mut self,
         area: R,
-        banco: bool,
+        banco: Option<std::ops::Range<usize>>,
         sel: Option<usize>,
     ) -> (Option<(usize, bool)>, Option<usize>, usize) {
         use crate::arrastre::{Destino, Origen};
-        let items = if banco {
-            self.banco.clone()
-        } else {
-            self.inv.clone()
+        let (items, rango, banco) = match banco {
+            Some(r) => (self.banco.clone(), r, true),
+            None => (self.inv.clone(), 0..self.inv.len(), false),
         };
-        let (celdas, cols) = crate::arrastre::celdas_grilla(area, items.len(), 33.0);
+        let (celdas, cols) = crate::arrastre::celdas_grilla(area, rango.len(), 33.0);
         let (mut click, mut encima) = (None, None);
-        for (i, c) in celdas.iter().copied().enumerate() {
+        for (i, c) in rango.zip(celdas) {
             if self.ui.mejorado {
                 self.ui.rect(c, LISTA_FONDO);
                 self.ui.bisel(c, false);
@@ -2328,7 +2337,7 @@ impl App {
             return;
         };
         self.imagen_interfaz("boveda.jpg", r(a.x, a.y, 465.0, 509.0));
-        let (g_banco, g_inv) = (
+        let (mut g_banco, g_inv) = (
             r(a.x + 52.0, a.y + 172.0, 166.0, 264.0),
             r(a.x + 248.0, a.y + 172.0, 166.0, 264.0),
         );
@@ -2338,8 +2347,24 @@ impl App {
         if v.sel_inv.is_some_and(|i| i >= self.inv.len()) {
             v.sel_inv = None;
         }
-        let (click_b, encima_b, cols_b) = self.grilla_objetos(g_banco, true, v.sel_banco);
-        let (click_i, encima_i, cols_i) = self.grilla_objetos(g_inv, false, v.sel_inv);
+        // C-248: las pestañas compradas en la tienda, si tiene. Arrastrar algo hasta una la abre.
+        let pestanias = self.beneficios.pestanias();
+        v.pestania = v.pestania.min(pestanias - 1);
+        if pestanias > 1 {
+            let w = g_banco.w / pestanias as f32;
+            for i in 0..pestanias {
+                let b = r(g_banco.x + i as f32 * w, g_banco.y - 1.0, w - 2.0, 18.0);
+                let trae = self.arrastre.as_ref().is_some_and(|x| x.movido(self.ui.mouse)) && b.contiene(self.ui.mouse);
+                if (self.ui.pestana(b, &format!("Bóveda {}", i + 1), v.pestania == i) || trae) && v.pestania != i {
+                    (v.pestania, v.sel_banco) = (i, None);
+                }
+            }
+            (g_banco.y, g_banco.h) = (g_banco.y + 20.0, g_banco.h - 20.0);
+        }
+        let desde = v.pestania * MAX_BANCO;
+        let hasta = (desde + MAX_BANCO).min(self.banco.len());
+        let (click_b, encima_b, cols_b) = self.grilla_objetos(g_banco, Some(desde..hasta), v.sel_banco);
+        let (click_i, encima_i, cols_i) = self.grilla_objetos(g_inv, None, v.sel_inv);
         let mut doble = (false, false);
         if let Some((i, d)) = click_b {
             v.sel_banco = Some(i);
@@ -2357,12 +2382,13 @@ impl App {
         if self.flechas_para(Vid::Banco, "ban.cant") {
             let (dx, dy) = self.flecha();
             if dx != 0 || dy != 0 {
-                let (sel, total, cols) = if v.sel_inv.is_some() {
-                    (&mut v.sel_inv, self.inv.len(), cols_i)
+                let (sel, desde, total, cols) = if v.sel_inv.is_some() {
+                    (&mut v.sel_inv, 0, self.inv.len(), cols_i)
                 } else {
-                    (&mut v.sel_banco, self.banco.len(), cols_b)
+                    (&mut v.sel_banco, desde, hasta - desde, cols_b)
                 };
-                *sel = crate::navegar::mover_sel(*sel, dx + dy * cols as i32, total);
+                let i = sel.map(|i| i.saturating_sub(desde));
+                *sel = crate::navegar::mover_sel(i, dx + dy * cols as i32, total).map(|i| i + desde);
                 v.teclado = true;
             }
         }

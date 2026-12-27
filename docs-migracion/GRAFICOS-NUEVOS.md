@@ -606,3 +606,29 @@ Cómo se hizo, por si sirve para la próxima:
 del 17392 al 17443 en `graficos-nuevos.txt` y quedan en `tools/graficos_nuevos/muebles.json` (nombre → gráfico y baldosas que ocupa). Hay
 mostradores, bóveda, caja fuerte, fragua, armero, armaduras, telares, pociones, libros, caballeriza, caballos, heno, cercas, carteles y las dos
 escaleras. `tools/ciudades_orden.py` los pone en los mapas. Quedan libres del 17444 al 17450.
+
+## Conjunto del Cuervo, para la Tienda Legión (D-550)
+
+`tools/graficos_nuevos/cuervo.py` arma todo con lo que devolvió PixelLab (guardado en `pixellab/cuervo/`) y deja los números en
+`cuervo.json`. Los pedidos están en `cuervo_pl.py`, listos para repetir con otros textos.
+
+| Pieza | Número |
+|---|---|
+| Armadura (altos / bajos) | cuerpos 542 / 543 |
+| Manto (altos / bajos) | cuerpos 544 / 545 |
+| Yelmo / Capucha | cascos 62 / 63 |
+| Escudo | escudo 58 |
+| Espada / Báculo / Daga | armas 65 / 66 / 67 |
+| Íconos de las piezas y de los servicios | gráficos 12810 a 12823 |
+
+Gráficos 12810 a 12916, 12422 a 12499 y 15524 a 15650 (reservados), archivos 19820 a 19830 (hasta 19849 reservados).
+
+- **Todo dibujado desde cero**, porque se vende: del juego se toman las medidas (dónde va el cuello, la mano y el escudo en cada paso),
+  no los dibujos. Por eso no hay arco: los que hicimos antes conservan la silueta del original.
+- **Un cuerpo entero con su caminata**: `/generate-with-style-v2` da 16 personajes para elegir (10), `/create-character-v3` con el
+  elegido de referencia da las 4 direcciones (1) y `/characters/animations` con `walking-6-frames` en `skeleton-v3` la caminata (12).
+  Se piden calvos: la cabeza se recorta, porque el cliente la dibuja aparte.
+- **Bajos**: el mismo cuerpo con 8 filas menos. No hace falta pedir otro.
+- **Costo de un conjunto con dos cuerpos: 77 generaciones** (de 2000 por mes en el plan actual) y unos diez minutos de pedidos. Con un
+  cuerpo solo, unas 54. Si hace falta otra hoja de cascos o de escudos, 10 más.
+- Las direcciones de las imágenes de los personajes dan 403 desde acá: se bajan con `GET /v2/characters/{id}/zip`.

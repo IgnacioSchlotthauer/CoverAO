@@ -37,7 +37,7 @@ pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un
 
 /// Comandos que se mandan tal cual al servidor nuevo (`PaqueteExtraCliente::Comando`, D-175):
 /// el servidor los separa y contesta por consola.
-pub const COMANDOS_EXTRA: [&str; 20] = [
+pub const COMANDOS_EXTRA: [&str; 24] = [
     // D-530: la ventana del clan.
     "CLAN",
     "GLOBAL",
@@ -64,6 +64,11 @@ pub const COMANDOS_EXTRA: [&str; 20] = [
     "OFRECER",
     // D-540: dónde trabajan los que llevan una carga grande.
     "TRABAJADORES",
+    // D-550: la tienda; los otros tres son del staff.
+    "TIENDA",
+    "CREDITOS",
+    "DARCREDITOS",
+    "DEVOLVER",
 ];
 
 /// Pregunta antes de `/TRANSFERIR`.

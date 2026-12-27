@@ -66,6 +66,7 @@ mod sello;
 mod sonda;
 mod sonido;
 mod subasta;
+mod tienda;
 mod taller;
 mod teclas;
 mod ui;

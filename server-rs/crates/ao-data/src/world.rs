@@ -94,6 +94,7 @@ pub struct GameData {
     pub fundar_clan: Option<crate::clanes::FundarClan>,
     /// D-530: las reglas de los clanes con roles (`Dat/Clanes.dat`).
     pub reglas_clan: crate::clanes::ReglasClan,
+    pub tienda: crate::tienda::Tienda,
     /// D-540: `Dat/Trabajo.dat`.
     pub trabajo: crate::trabajo::ReglasTrabajo,
     /// Errores no fatales (cada uno abortó la rutina indicada).
@@ -199,6 +200,10 @@ impl GameData {
         d.fundar_clan = crate::clanes::load_fundar_clan(paths);
         d.reglas_clan = crate::clanes::load_reglas_clan(paths);
         d.trabajo = crate::trabajo::load_trabajo(paths);
+        d.tienda = crate::tienda::load_tienda(paths);
+        for p in &d.tienda.problemas {
+            d.load_errors.push(err("LoadTienda", p.clone()));
+        }
         let nobjs = d.objs.objs.len() as i16;
         let npcs = d.npcs_dat.as_ref();
         d.quests.revisar(

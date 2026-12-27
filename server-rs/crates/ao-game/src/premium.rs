@@ -1,0 +1,1025 @@
+//! D-550: la tienda por créditos. Vende apariencia y comodidad, nunca poder: lo que se ve cambia,
+//! las estadísticas siguen siendo las del equipo de verdad.
+//!
+//! Los créditos y las compras son de la cuenta y viven en `creditos.db` ([`ao_creditos::Libro`]); qué
+//! se vende y a cuánto, en `Dat/Tienda.dat` ([`ao_data::tienda`]). Lo que cada personaje tiene puesto
+//! va en su charfile (`[ASPECTOS]`).
+//!
+//! Un aspecto no toca `Char`: al que lo entiende se le manda aparte
+//! ([`PaqueteExtra::Aspecto`]) cómo se ve el personaje, y el `.exe` viejo ve el equipo real. Así
+//! ninguna otra parte del juego se entera.
+//!
+//! Los cambios (cabeza, género, nombre) se cobran primero y se marcan como aplicados después: si el
+//! servidor se cae en el medio, se terminan al volver a entrar o al arrancar.
+
+use crate::inv::cuerpo_desnudo;
+use crate::send::{console_msg, font, Datos, SendTarget};
+use crate::sociales::ahora_unix;
+use crate::tcp::ascii_validos;
+use crate::world::World;
+use ao_creditos::{Bolsillo, Compra, Comprado, Libro, Pedido};
+use ao_data::accounts::normalize_name;
+use ao_data::consts::{player_type, race, MAX_BANCOINVENTORY_SLOTS};
+use ao_data::tienda::{Producto, Tipo, TipoArma};
+use ao_protocol::extra::VERSION_TIENDA;
+use ao_protocol::tienda as pt;
+use ao_protocol::PaqueteExtra;
+use std::collections::BTreeSet;
+use vb6compat::ini::ProfileFile;
+use vb6compat::VbResult;
+
+/// `NpcType` del vendedor de la Tienda Legión (libre en los datos de CoverAO).
+pub const NPC_TIENDA: i32 = 19;
+const DISTANCIA: i32 = 5;
+const SEC: &str = "ASPECTOS";
+const DIA_S: i64 = 86_400;
+/// Hasta cuándo se devuelve un aspecto sin usar.
+const DEVOLUCION_S: i64 = DIA_S;
+/// Cada cuánto se puede cambiar de nombre, y cuánto queda guardado el viejo para quien lo dejó.
+const ENTRE_NOMBRES_S: i64 = 30 * DIA_S;
+const NOMBRE_RESERVADO_S: i64 = 90 * DIA_S;
+/// Lugares para personajes y pestañas de bóveda que se pueden comprar.
+const MAX_LUGARES: usize = 5;
+const MAX_PESTANIAS: usize = pt::PESTANIAS_BOVEDA as usize - 1;
+/// Cada cuánto se copia el libro para el backup, en segundos.
+const COPIA_S: u32 = 6 * 3600;
+/// Compras que muestra la ventana.
+const MAX_COMPRAS: usize = 40;
+const LARGO_NOMBRE: usize = 20;
+/// Lo que se aplica al comprarlo (`Tipo::es_cambio`), como queda en el libro.
+const CAMBIOS: [&str; 3] = ["Cabeza", "Genero", "Nombre"];
+
+const NO_ANDA: &str = "La tienda no está disponible en este momento.";
+
+/// Estado en memoria del mundo.
+#[derive(Default)]
+pub struct Premium {
+    pub libro: Option<Libro>,
+    /// Segundos hasta la próxima copia.
+    copia_en: u32,
+    /// Los que tienen la tienda abierta (y su nombre, por si el lugar pasó a otro).
+    mirando: Vec<(i16, String)>,
+    /// Desfase del reloj, para las pruebas.
+    pub desfase_s: i64,
+}
+
+/// Lo de cada personaje conectado.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct EstadoPremium {
+    /// El charfile ya se leyó: hay que guardar `puestos`.
+    cargado: bool,
+    /// Aspectos de la cuenta, y los que lleva este personaje.
+    pub tiene: BTreeSet<i16>,
+    pub puestos: Vec<i16>,
+    /// Lo último que se mandó al área.
+    enviado: pt::Aspecto,
+}
+
+/// Lo que la cuenta tiene de más.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+struct Extras {
+    lugares: usize,
+    pestanias: usize,
+    atajos: bool,
+}
+
+fn vigentes(compras: &[Compra], tipo: Tipo) -> impl Iterator<Item = &Compra> {
+    compras.iter().filter(move |c| !c.devuelta && c.tipo == tipo.texto())
+}
+
+/// `nombre cantidad motivo`: el nombre puede tener espacios, así que manda el primer número.
+fn partir_dar(args: &str) -> Option<(String, i64, String)> {
+    let p: Vec<&str> = args.split_whitespace().collect();
+    let i = p.iter().position(|x| x.parse::<i64>().is_ok())?;
+    let (nombre, motivo) = (p[..i].join(" "), p[i + 1..].join(" "));
+    (!nombre.is_empty() && !motivo.is_empty()).then(|| (nombre, p[i].parse().unwrap_or(0), motivo))
+}
+
+impl World {
+    // ------------------------------------------------------------------ el libro
+
+    /// Al arrancar: abre el libro y termina los cambios de nombre que quedaron a medias.
+    pub fn premium_abrir(&mut self) {
+        if !self.opts.premium || self.en_battle() {
+            return;
+        }
+        let p = self.paths.save("creditos.db");
+        match Libro::abrir(&p) {
+            Ok(l) => self.premium.libro = Some(l),
+            Err(e) => {
+                tracing::error!("No se pudo abrir {}: {e}. La tienda queda apagada.", p.display());
+                return;
+            }
+        }
+        for c in self.con_libro(|l| l.pendientes(&["Nombre"])).unwrap_or_default() {
+            self.premium_terminar_nombre(&c);
+        }
+    }
+
+    /// Usa el libro. Un error queda en el log y devuelve `None`.
+    fn con_libro<T>(&mut self, f: impl FnOnce(&mut Libro) -> ao_creditos::Res<T>) -> Option<T> {
+        let l = self.premium.libro.as_mut()?;
+        match f(l) {
+            Ok(v) => Some(v),
+            Err(e) => {
+                tracing::error!("Libro de créditos: {e}");
+                None
+            }
+        }
+    }
+
+    fn premium_ahora(&self) -> i64 {
+        ahora_unix() + self.premium.desfase_s
+    }
+
+    /// El día en la hora del servidor.
+    fn premium_dia(&self) -> i64 {
+        (self.premium_ahora() + self.opts.utc_offset_secs).div_euclid(DIA_S)
+    }
+
+    fn cuenta_de_usuario(&self, ui: i16) -> String {
+        normalize_name(&self.users[ui as usize].account)
+    }
+
+    fn entiende_tienda(&self, ui: i16) -> bool {
+        let u = &self.users[ui as usize];
+        u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_TIENDA
+    }
+
+    fn compras_de(&mut self, cuenta: &str) -> Vec<Compra> {
+        self.con_libro(|l| l.compras(cuenta)).unwrap_or_default()
+    }
+
+    fn extras_de(&mut self, cuenta: &str) -> Extras {
+        let c = self.compras_de(cuenta);
+        Extras {
+            lugares: vigentes(&c, Tipo::Lugar).count().min(MAX_LUGARES),
+            pestanias: vigentes(&c, Tipo::Boveda).count().min(MAX_PESTANIAS),
+            atajos: vigentes(&c, Tipo::Atajos).count() > 0,
+        }
+    }
+
+    /// D-545 y D-550: los personajes que entran en la cuenta (0: sin tope).
+    pub(crate) fn tope_personajes(&mut self, cuenta: &str) -> usize {
+        match self.opts.max_personajes_cuenta {
+            0 => 0,
+            n => n + self.extras_de(&normalize_name(cuenta)).lugares,
+        }
+    }
+
+    /// Le dice al cliente lo que su cuenta tiene de más: en la pantalla de personajes, al entrar y al
+    /// comprar.
+    pub(crate) fn write_beneficios(&mut self, ui: i16, cuenta: &str) {
+        if self.premium.libro.is_none() || !self.entiende_tienda(ui) {
+            return;
+        }
+        let e = self.extras_de(cuenta);
+        let p = PaqueteExtra::Beneficios {
+            personajes: self.tope_personajes(cuenta).min(u8::MAX as usize) as u8,
+            boveda: pt::LUGARES_PESTANIA * (1 + e.pestanias as u8),
+            atajos: if e.atajos { pt::CONJUNTOS_ATAJOS } else { 1 },
+        };
+        self.write_raw(ui, &p.bytes());
+    }
+
+    // ------------------------------------------------------------------ entrar y guardar
+
+    /// Con el charfile leído y antes de aparecer en el mapa: lo que tiene la cuenta y lo que este
+    /// personaje lleva puesto.
+    pub(crate) fn premium_al_entrar(&mut self, ui: i16) {
+        let u = &mut self.users[ui as usize];
+        u.premium = EstadoPremium::default();
+        u.banco_invent.max_slots = MAX_BANCOINVENTORY_SLOTS;
+        let nombre = u.name.clone();
+        if self.premium.libro.is_none() {
+            return;
+        }
+        let cuenta = self.cuenta_de_usuario(ui);
+        let compras = self.compras_de(&cuenta);
+        let tiene = self.aspectos_de(&compras);
+        let f = ProfileFile::load(&self.paths.charfile(&nombre));
+        let puestos = f.get(SEC, "Puestos").split(',').filter_map(|x| x.trim().parse().ok()).filter(|p| tiene.contains(p)).collect();
+        self.users[ui as usize].premium = EstadoPremium { cargado: true, tiene, puestos, ..Default::default() };
+        if self.entiende_tienda(ui) {
+            let p = vigentes(&compras, Tipo::Boveda).count().min(MAX_PESTANIAS) as u8;
+            self.users[ui as usize].banco_invent.max_slots = MAX_BANCOINVENTORY_SLOTS * (1 + p);
+        }
+        self.write_beneficios(ui, &cuenta);
+        let puesto = self.aspecto_de(ui);
+        self.users[ui as usize].premium.enviado = puesto;
+    }
+
+    /// Al terminar de entrar: aplica un cambio de cabeza o de género que se cobró y quedó sin hacer.
+    pub(crate) fn premium_terminar_cambios(&mut self, ui: i16) -> VbResult<()> {
+        let (cuenta, nombre) = (self.cuenta_de_usuario(ui), self.users[ui as usize].name.clone());
+        for c in self.con_libro(|l| l.pendientes(&CAMBIOS[..2])).unwrap_or_default() {
+            if c.cuenta == cuenta && c.personaje.eq_ignore_ascii_case(&nombre) {
+                self.premium_cabeza(ui, c.id, &c.datos)?;
+            }
+        }
+        Ok(())
+    }
+
+    /// Después de `SaveUser`: `[ASPECTOS]` en el charfile.
+    pub(crate) fn guardar_premium(&self, ui: i16, path: &std::path::Path) {
+        let e = &self.users[ui as usize].premium;
+        if !e.cargado {
+            return;
+        }
+        let mut f = ProfileFile::load(path);
+        let v = e.puestos.iter().map(|p| p.to_string()).collect::<Vec<_>>().join(",");
+        if f.get(SEC, "Puestos") == v {
+            return;
+        }
+        f.set(SEC, "Puestos", (!v.is_empty()).then_some(v.as_str()));
+        if let Err(err) = f.save(path) {
+            tracing::error!("No se pudieron guardar los aspectos de {}: {err}", self.users[ui as usize].name);
+        }
+    }
+
+    // ------------------------------------------------------------------ aspectos
+
+    /// Los aspectos que dan esas compras.
+    fn aspectos_de(&self, compras: &[Compra]) -> BTreeSet<i16> {
+        compras
+            .iter()
+            .filter(|c| !c.devuelta)
+            .flat_map(|c| self.data.tienda.piezas(c.producto as i16))
+            .filter(|&p| self.data.tienda.producto(p).is_some_and(|p| p.tipo.es_aspecto()))
+            .collect()
+    }
+
+    fn es_raza_baja(&self, ui: i16) -> bool {
+        let r = self.users[ui as usize].raza;
+        r == race::ENANO as i32 || r == race::GNOMO as i32
+    }
+
+    /// Cómo se ve `ui` en lugar de su equipo. Cada pieza sólo vale mientras se está viendo la real: ni
+    /// muerto, ni en barca, ni montado, ni transformado, ni con esa ranura vacía.
+    pub(crate) fn aspecto_de(&self, ui: i16) -> pt::Aspecto {
+        let u = &self.users[ui as usize];
+        let mut a = pt::Aspecto::default();
+        for p in u.premium.puestos.iter().filter_map(|&p| self.data.tienda.producto(p)) {
+            let se_ve = |oi: i16, f: &dyn Fn(&ao_data::objs::ObjData) -> bool| oi > 0 && self.obj(oi).is_ok_and(f);
+            match p.tipo {
+                Tipo::Armadura if se_ve(u.invent.armour_eqp_obj_index, &|o| o.ropaje == u.ch.body) => {
+                    a.cuerpo = p.cuerpo[self.es_raza_baja(ui) as usize];
+                }
+                Tipo::Arma if se_ve(u.invent.weapon_eqp_obj_index, &|o| o.weapon_anim == u.ch.weapon_anim && TipoArma::de(o) == p.tipo_arma) => {
+                    a.arma = p.arma;
+                }
+                Tipo::Escudo if se_ve(u.invent.escudo_eqp_obj_index, &|o| o.shield_anim == u.ch.shield_anim) => a.escudo = p.escudo,
+                Tipo::Casco if se_ve(u.invent.casco_eqp_obj_index, &|o| o.casco_anim == u.ch.casco_anim) => a.casco = p.casco,
+                _ => {}
+            }
+        }
+        a
+    }
+
+    fn paquete_aspecto(&self, ui: i16, aspecto: pt::Aspecto) -> Vec<u8> {
+        PaqueteExtra::Aspecto { char_index: self.users[ui as usize].ch.char_index, aspecto }.bytes()
+    }
+
+    /// Si `ui` se ve distinto que la última vez, avisa al área. Después de cada `ChangeUserChar`.
+    pub(crate) fn aspecto_revisar(&mut self, ui: i16) {
+        let u = &self.users[ui as usize];
+        if u.premium.puestos.is_empty() && u.premium.enviado == pt::Aspecto::default() || u.ch.char_index == 0 {
+            return;
+        }
+        let a = self.aspecto_de(ui);
+        if a == self.users[ui as usize].premium.enviado {
+            return;
+        }
+        self.users[ui as usize].premium.enviado = a;
+        let b = self.paquete_aspecto(ui, a);
+        self.send_datos(SendTarget::ToPCArea, ui, Datos::PorVersion { version: VERSION_TIENDA, nuevo: &b, viejo: &[] });
+    }
+
+    /// A `para`, que acaba de recibir el `CharacterCreate` de `ui`: su aspecto, si lleva alguno.
+    pub(crate) fn write_aspecto(&mut self, para: i16, ui: i16) {
+        if self.users[ui as usize].premium.puestos.is_empty() || !self.entiende_tienda(para) {
+            return;
+        }
+        let a = self.aspecto_de(ui);
+        if a != pt::Aspecto::default() {
+            let b = self.paquete_aspecto(ui, a);
+            self.write_raw(para, &b);
+        }
+    }
+
+    /// Una vez por segundo: lo que cambió de aspecto sin pasar por `ChangeUserChar`.
+    pub(crate) fn premium_segundo(&mut self) {
+        if self.premium.libro.is_some() {
+            if self.premium.copia_en == 0 {
+                self.premium.copia_en = COPIA_S;
+                // En `Dat/`, que el backup diario ya se lleva.
+                let p = self.paths.save("Dat/creditos-copia.db");
+                self.con_libro(|l| l.copiar(&p));
+            }
+            self.premium.copia_en -= 1;
+        }
+        for ui in 1..=self.last_user {
+            if self.users[ui as usize].flags.user_logged {
+                self.aspecto_revisar(ui);
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ la ventana
+
+    /// ¿Se puede usar la tienda? Si no, dice por qué.
+    fn tienda_atiende(&mut self, ui: i16) -> bool {
+        let m = if !self.opts.premium || self.en_battle() {
+            crate::sociales::NO_HABILITADO
+        } else if !self.entiende_tienda(ui) {
+            "La tienda se usa con el cliente nuevo."
+        } else if self.premium.libro.is_none() {
+            NO_ANDA
+        } else {
+            return true;
+        };
+        self.info(ui, m);
+        false
+    }
+
+    /// Clic en el vendedor.
+    pub fn tienda_hablar_vendedor(&mut self, ui: i16, ni: i16) {
+        if crate::inv::distancia(self.npcs[ni as usize].pos, self.users[ui as usize].pos) > DISTANCIA {
+            self.info(ui, "Estás demasiado lejos del vendedor.");
+        } else if self.tienda_atiende(ui) {
+            self.tienda_mandar(ui, true);
+        }
+    }
+
+    /// `/TIENDA ...` (`ao_protocol::tienda`).
+    pub fn comando_tienda(&mut self, ui: i16, args: &str) -> VbResult<()> {
+        if !self.tienda_atiende(ui) {
+            return Ok(());
+        }
+        let (que, resto) = args.split_once(' ').unwrap_or((args, ""));
+        let resto = resto.trim();
+        let r = match que.to_uppercase().as_str() {
+            "" | "ABRIR" => {
+                self.tienda_mandar(ui, true);
+                return Ok(());
+            }
+            "COMPRAR" => self.tienda_comprar(ui, resto)?,
+            "USAR" => self.tienda_poner(ui, resto.parse().unwrap_or(0), true),
+            "SACAR" => self.tienda_poner(ui, resto.parse().unwrap_or(0), false),
+            "DEVOLVER" => self.tienda_devolver(ui, resto.parse().unwrap_or(0)),
+            _ => Err("Comando desconocido.".into()),
+        };
+        match r {
+            Ok(m) if !m.is_empty() => self.write_console_msg(1, ui, &m, font::GUILD),
+            Ok(_) => {}
+            Err(m) if !m.is_empty() => self.write_show_message_box(ui, &m),
+            Err(_) => {}
+        }
+        // Un cambio de nombre lo dejó en la pantalla de personajes.
+        if self.users[ui as usize].flags.user_logged {
+            self.tienda_mandar(ui, false);
+        }
+        Ok(())
+    }
+
+    fn tienda_mandar(&mut self, ui: i16, abrir: bool) {
+        let nombre = self.users[ui as usize].name.clone();
+        self.premium.mirando.retain(|m| m.0 != ui);
+        self.premium.mirando.push((ui, nombre));
+        let cuenta = self.cuenta_de_usuario(ui);
+        let (Some(saldo), Some(compras)) = (self.con_libro(|l| l.saldo(&cuenta)), self.con_libro(|l| l.compras(&cuenta))) else {
+            self.info(ui, NO_ANDA);
+            return;
+        };
+        let (dia, ahora) = (self.premium_dia(), self.premium_ahora());
+        let e = &self.users[ui as usize].premium;
+        let productos = self
+            .data
+            .tienda
+            .productos
+            .iter()
+            .filter(|p| p.se_vende(dia) || e.tiene.contains(&p.id))
+            .map(|p| self.oferta(ui, p, &compras, dia))
+            .collect();
+        let acotar = |n: i64| n.clamp(i32::MIN as i64, i32::MAX as i64) as i32;
+        let t = pt::Tienda {
+            abrir,
+            comprados: acotar(saldo.comprados),
+            regalo: acotar(saldo.regalo),
+            productos,
+            mios: e.tiene.iter().map(|&producto| pt::Mio { producto, puesto: e.puestos.contains(&producto) }).collect(),
+            compras: compras
+                .iter()
+                .take(MAX_COMPRAS)
+                .map(|c| pt::Compra {
+                    id: c.id as i32,
+                    fecha: self.premium_fecha(c.cuando),
+                    nombre: c.nombre.clone(),
+                    personaje: c.personaje.clone(),
+                    precio: acotar(c.precio),
+                    devuelta: c.devuelta,
+                    horas: horas_para_devolver(c, ahora),
+                })
+                .collect(),
+        };
+        self.write_raw(ui, &PaqueteExtra::Tienda(Box::new(t)).bytes());
+    }
+
+    fn premium_fecha(&self, t: i64) -> String {
+        let t = t + self.opts.utc_offset_secs;
+        let (_, m, d) = crate::clan::civil_de_dias(t.div_euclid(DIA_S));
+        let s = t.rem_euclid(DIA_S);
+        format!("{d:02}/{m:02} {:02}:{:02}", s / 3600, s / 60 % 60)
+    }
+
+    /// Un producto como lo ve `ui`: cuánto le sale y si lo puede comprar.
+    fn oferta(&self, ui: i16, p: &Producto, compras: &[Compra], dia: i64) -> pt::Producto {
+        let e = &self.users[ui as usize].premium;
+        let t = &self.data.tienda;
+        let mut precio = p.precio_hoy(dia);
+        let mut antes = if p.en_oferta(dia) { p.precio } else { 0 };
+        let piezas = if p.tipo.es_aspecto() || p.tipo == Tipo::Conjunto { t.piezas(p.id) } else { Vec::new() };
+        let faltan: Vec<&Producto> = piezas.iter().filter(|x| !e.tiene.contains(x)).filter_map(|&x| t.producto(x)).collect();
+        if p.tipo == Tipo::Conjunto && faltan.len() < piezas.len() {
+            // El que ya tiene piezas no las paga dos veces.
+            let sueltas: i32 = faltan.iter().map(|x| x.precio_hoy(dia)).sum();
+            if sueltas < precio {
+                (precio, antes) = (sueltas, 0);
+            }
+        }
+        let tengo = |tipo| vigentes(compras, tipo).count();
+        let (estado, motivo) = if !p.se_vende(dia) {
+            (pt::estado::YA_LO_TIENE, "Ya no se vende: es de los que lo tienen.".to_string())
+        } else if !piezas.is_empty() && faltan.is_empty() {
+            (pt::estado::YA_LO_TIENE, "Ya es de tu cuenta.".into())
+        } else {
+            match p.tipo {
+                Tipo::Atajos if tengo(Tipo::Atajos) > 0 => (pt::estado::YA_LO_TIENE, "Ya es de tu cuenta.".into()),
+                Tipo::Boveda if tengo(Tipo::Boveda) >= MAX_PESTANIAS => (pt::estado::YA_LO_TIENE, "Ya tenés todas las pestañas.".into()),
+                Tipo::Lugar if tengo(Tipo::Lugar) >= MAX_LUGARES => (pt::estado::YA_LO_TIENE, "Ya tenés todos los lugares.".into()),
+                Tipo::Lugar if self.opts.max_personajes_cuenta == 0 => (pt::estado::NO, "Acá no hay límite de personajes.".into()),
+                _ => (pt::estado::SE_PUEDE, String::new()),
+            }
+        };
+        let mut aspecto = pt::Aspecto::default();
+        let mut tipo_arma = 0;
+        for x in piezas.iter().filter_map(|&x| t.producto(x)) {
+            match x.tipo {
+                Tipo::Armadura => aspecto.cuerpo = x.cuerpo[self.es_raza_baja(ui) as usize],
+                Tipo::Arma if aspecto.arma == 0 => (aspecto.arma, tipo_arma) = (x.arma, x.tipo_arma as u8),
+                Tipo::Escudo => aspecto.escudo = x.escudo,
+                Tipo::Casco => aspecto.casco = x.casco,
+                _ => {}
+            }
+        }
+        pt::Producto {
+            id: p.id,
+            tipo: p.tipo as u8,
+            nombre: p.nombre.clone(),
+            descripcion: p.descripcion.clone(),
+            precio,
+            antes,
+            icono: p.icono,
+            destacado: p.destacado,
+            dias: p.hasta.map_or(-1, |h| (h - dia).clamp(0, i16::MAX as i64) as i16),
+            aspecto,
+            tipo_arma,
+            incluye: p.incluye.clone(),
+            estado,
+            motivo,
+        }
+    }
+
+    // ------------------------------------------------------------------ comprar
+
+    /// `COMPRAR producto pedido precio [dato]`. `Err`: por qué no.
+    fn tienda_comprar(&mut self, ui: i16, args: &str) -> VbResult<Result<String, String>> {
+        let mut a = args.splitn(4, ' ');
+        let id: i16 = a.next().and_then(|x| x.parse().ok()).unwrap_or(0);
+        let pedido = a.next().unwrap_or("").to_string();
+        let visto: i32 = a.next().and_then(|x| x.parse().ok()).unwrap_or(-1);
+        let dato = a.next().unwrap_or("").trim().to_string();
+        if !(8..=40).contains(&pedido.len()) || !pedido.bytes().all(|b| b.is_ascii_alphanumeric()) {
+            return Ok(Err("No se entendió la compra. Volvé a intentarlo.".into()));
+        }
+        let cuenta = self.cuenta_de_usuario(ui);
+        let (dia, ahora) = (self.premium_dia(), self.premium_ahora());
+        let Some(compras) = self.con_libro(|l| l.compras(&cuenta)) else { return Ok(Err(NO_ANDA.into())) };
+        let Some(p) = self.data.tienda.producto(id).filter(|p| p.se_vende(dia)).cloned() else {
+            return Ok(Err("Eso ya no está a la venta.".into()));
+        };
+        let o = self.oferta(ui, &p, &compras, dia);
+        if o.estado != pt::estado::SE_PUEDE {
+            return Ok(Err(o.motivo));
+        }
+        if o.precio != visto {
+            return Ok(Err(format!("El precio cambió: ahora sale {} créditos. Fijate y volvé a intentarlo.", o.precio)));
+        }
+        if let Err(m) = self.premium_revisar_dato(ui, p.tipo, &dato) {
+            return Ok(Err(m));
+        }
+        let nombre = self.users[ui as usize].name.clone();
+        let hecho = self.con_libro(|l| {
+            l.comprar(
+                &Pedido {
+                    cuenta: &cuenta,
+                    personaje: &nombre,
+                    producto: id as i64,
+                    nombre: &p.nombre,
+                    tipo: p.tipo.texto(),
+                    precio: o.precio as i64,
+                    pedido: &pedido,
+                    datos: &dato,
+                },
+                ahora,
+            )
+        });
+        let compra = match hecho {
+            None => return Ok(Err("No se pudo hacer la compra y no se cobró nada. Probá más tarde.".into())),
+            Some(Comprado::SinSaldo) => return Ok(Err("No te alcanzan los créditos.".into())),
+            Some(Comprado::Repetida(_)) => return Ok(Ok("Esa compra ya estaba hecha: no se cobró de nuevo.".into())),
+            Some(Comprado::Hecha(id)) => id,
+        };
+        self.premium_log(&format!("{cuenta} ({nombre}) compró {} por {} créditos, compra {compra} {dato}", p.nombre, o.precio));
+        let m = match p.tipo {
+            Tipo::Cabeza | Tipo::Genero => {
+                self.premium_cabeza(ui, compra, &dato)?;
+                "Listo: así te ven todos desde ahora."
+            }
+            Tipo::Nombre => {
+                self.premium_cambiar_nombre(ui, compra);
+                return Ok(Ok(String::new()));
+            }
+            Tipo::Boveda => {
+                self.users[ui as usize].banco_invent.max_slots += MAX_BANCOINVENTORY_SLOTS;
+                self.write_beneficios(ui, &cuenta);
+                "Listo: tu bóveda tiene una pestaña más, y la tienen todos los personajes de tu cuenta."
+            }
+            Tipo::Lugar | Tipo::Atajos => {
+                self.write_beneficios(ui, &cuenta);
+                if p.tipo == Tipo::Lugar { "Listo: tenés lugar para un personaje más." } else { "Listo: podés guardar tres conjuntos de atajos." }
+            }
+            _ => {
+                self.premium_recargar(&cuenta);
+                "Listo: ya es de tu cuenta. Ponételo desde Mis cosas."
+            }
+        };
+        Ok(Ok(format!("{} ({} créditos). {m}", p.nombre, o.precio)))
+    }
+
+    /// Vuelve a leer lo que tienen los personajes conectados de la cuenta (dos a la vez, si se puede).
+    fn premium_recargar(&mut self, cuenta: &str) {
+        let compras = self.compras_de(cuenta);
+        let tiene = self.aspectos_de(&compras);
+        for ui in 1..=self.last_user {
+            if self.users[ui as usize].flags.user_logged && self.users[ui as usize].premium.cargado && self.cuenta_de_usuario(ui) == cuenta {
+                let e = &mut self.users[ui as usize].premium;
+                e.puestos.retain(|p| tiene.contains(p));
+                e.tiene = tiene.clone();
+                self.aspecto_revisar(ui);
+            }
+        }
+    }
+
+    /// Lo que hay que elegir antes de pagar, y si se puede ahora.
+    fn premium_revisar_dato(&mut self, ui: i16, tipo: Tipo, dato: &str) -> Result<(), String> {
+        if !tipo.es_cambio() {
+            return Ok(());
+        }
+        let u = &self.users[ui as usize];
+        let f = &u.flags;
+        if f.muerto == 1 {
+            return Err("¡¡Estás muerto!!".into());
+        }
+        if f.navegando == 1 || f.montando == 1 || f.metamorfosis == 1 {
+            return Err("Hacelo a pie y sin estar transformado.".into());
+        }
+        let (raza, genero) = (u.raza, u.genero);
+        match tipo {
+            Tipo::Nombre => self.premium_revisar_nombre(ui, dato),
+            _ => {
+                let g = if tipo == Tipo::Genero { 3 - genero } else { genero };
+                let c: i16 = dato.parse().unwrap_or(0);
+                if !pt::cabezas(raza, g).contains(&c) {
+                    Err("Elegí una cabeza de la lista.".into())
+                } else if tipo == Tipo::Cabeza && c == u.orig_char.head {
+                    Err("Ya tenés esa cabeza.".into())
+                } else {
+                    Ok(())
+                }
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ cabeza y género
+
+    /// Aplica una cabeza comprada, con el género al que pertenece. Se puede repetir.
+    fn premium_cabeza(&mut self, ui: i16, compra: i64, dato: &str) -> VbResult<()> {
+        let cabeza: i16 = dato.parse().unwrap_or(0);
+        let u = &mut self.users[ui as usize];
+        let Some(genero) = [1, 2].into_iter().find(|&g| pt::cabezas(u.raza, g).contains(&cabeza)) else { return Ok(()) };
+        u.orig_char.head = cabeza;
+        if u.flags.muerto == 0 {
+            u.ch.head = cabeza;
+        }
+        u.genero = genero;
+        // Se saca lo que ya no puede usar.
+        let inv = &self.users[ui as usize].invent;
+        for s in [inv.armour_eqp_slot, inv.casco_eqp_slot, inv.escudo_eqp_slot, inv.weapon_eqp_slot] {
+            let oi = if s > 0 { self.users[ui as usize].invent.object[s as usize - 1].obj_index } else { 0 };
+            if oi > 0 && !self.sexo_puede_usar_item(ui, oi) {
+                self.desequipar(ui, s)?;
+            }
+        }
+        let u = &mut self.users[ui as usize];
+        if u.flags.desnudo == 1 && u.flags.muerto == 0 && u.flags.navegando == 0 && u.flags.montando == 0 {
+            u.ch.body = cuerpo_desnudo(u.genero, u.raza);
+        }
+        self.refresh_user_char(ui);
+        self.guardar_ahora(ui);
+        self.con_libro(|l| l.marcar_usada(compra));
+        Ok(())
+    }
+
+    fn guardar_ahora(&mut self, ui: i16) {
+        let n = self.users[ui as usize].name.to_uppercase();
+        self.save_user(ui, &n, "", "");
+    }
+
+    // ------------------------------------------------------------------ nombre
+
+    fn premium_revisar_nombre(&mut self, ui: i16, nuevo: &str) -> Result<(), String> {
+        let u = &self.users[ui as usize];
+        let (viejo, cuenta) = (u.name.clone(), self.cuenta_de_usuario(ui));
+        let ocupado = u.flags.comerciando || u.counters.saliendo || u.counters.pena > 0 || u.flags.en_duelo == 1 || u.flags.en_death == 1;
+        if self.es_gm(ui) {
+            return Err("Los permisos del staff van por nombre: un GM no puede cambiárselo.".into());
+        }
+        if nuevo.is_empty() || nuevo.len() > LARGO_NOMBRE || !ascii_validos(nuevo) || !nuevo.is_ascii() || nuevo.contains("  ") {
+            return Err(format!("El nombre lleva sólo letras sin acentos y espacios, hasta {LARGO_NOMBRE}."));
+        }
+        if nuevo.eq_ignore_ascii_case(&viejo) {
+            return Err("Ya te llamás así.".into());
+        }
+        if ocupado || self.espera_combate_runa(ui) > 0 || !self.en_zona_segura_salir(ui) {
+            return Err("El nombre se cambia en una zona segura, sin pelear ni comerciar.".into());
+        }
+        if self.nombre_del_staff(nuevo) {
+            return Err("Ese nombre está reservado.".into());
+        }
+        if let Some(m) = self.nombre_no_disponible(nuevo, &cuenta) {
+            return Err(m);
+        }
+        let ahora = self.premium_ahora();
+        let falta = self.con_libro(|l| l.ultimo_cambio(&viejo)).ok_or(NO_ANDA)?.map_or(0, |t| t + ENTRE_NOMBRES_S - ahora);
+        if falta > 0 {
+            return Err(format!("Ya cambiaste el nombre hace poco. Podés de nuevo en {} días.", (falta + DIA_S - 1) / DIA_S));
+        }
+        Ok(())
+    }
+
+    /// Por qué la cuenta no puede ponerle `nombre` a un personaje (crear uno o cambiárselo).
+    pub(crate) fn nombre_no_disponible(&mut self, nombre: &str, cuenta: &str) -> Option<String> {
+        if self.paths.charfile(nombre).exists() {
+            return Some("Ya existe un personaje con ese nombre.".into());
+        }
+        if self.nombre_de_battle_ajeno(nombre, cuenta) {
+            return Some("Ese nombre lo usa un personaje del Battle de otra cuenta.".into());
+        }
+        let desde = self.premium_ahora() - NOMBRE_RESERVADO_S;
+        let de = self.con_libro(|l| l.dejado_por(nombre, desde)).flatten()?;
+        (de != normalize_name(cuenta)).then(|| "Ese nombre lo dejó otro jugador hace poco y sigue reservado.".into())
+    }
+
+    /// Cobrado el cambio de nombre: el personaje sale del juego (así se guarda y nadie más lo tiene en
+    /// memoria), se cambia en todos lados y el jugador queda en su lista de personajes.
+    fn premium_cambiar_nombre(&mut self, ui: i16, compra: i64) {
+        let Some(Some(c)) = self.con_libro(|l| l.compra(compra)) else { return };
+        self.cerrar_para_panel(ui);
+        let ok = self.premium_terminar_nombre(&c);
+        let m = if ok {
+            format!("Listo: ahora te llamás {}. Entrá de nuevo con tu personaje.", c.datos)
+        } else {
+            "No se pudo cambiar el nombre. Tus créditos volvieron a tu cuenta.".into()
+        };
+        self.write_show_message_box(ui, &m);
+        self.volver_al_panel(ui);
+    }
+
+    /// Hace el cambio de nombre de una compra con el personaje desconectado. Se puede repetir: lo que
+    /// ya estaba hecho queda igual. Si no se puede, devuelve los créditos.
+    fn premium_terminar_nombre(&mut self, c: &Compra) -> bool {
+        let ahora = self.premium_ahora();
+        let (viejo, nuevo) = (c.personaje.as_str(), c.datos.as_str());
+        if viejo.eq_ignore_ascii_case(nuevo) {
+            // Se cortó justo antes de marcarla: ya estaba todo hecho.
+            self.con_libro(|l| l.marcar_usada(c.id));
+            return true;
+        }
+        let (de, a) = (self.paths.charfile(viejo), self.paths.charfile(nuevo));
+        let hecho = match (de.is_file(), a.is_file()) {
+            (true, false) => std::fs::rename(&de, &a),
+            (false, true) => Ok(()),
+            _ => Err(std::io::Error::other("no está el personaje o el nombre ya está usado")),
+        };
+        if let Err(e) = hecho {
+            tracing::error!("Cambio de nombre de {viejo} a {nuevo} (compra {}): {e}", c.id);
+            self.con_libro(|l| l.devolver(c.id, "sistema", ahora));
+            self.premium_log(&format!("{} no pudo cambiar {viejo} por {nuevo}: se devolvió la compra {}", c.cuenta, c.id));
+            return false;
+        }
+        self.renombrar_en_cuenta(&c.cuenta, viejo, nuevo);
+        self.amigos_renombrar(viejo, nuevo);
+        self.parejas_renombrar(viejo, nuevo);
+        self.correo_renombrar(viejo, nuevo);
+        self.casa_renombrar(viejo, nuevo);
+        self.subasta_renombrar(viejo, nuevo);
+        self.buscados_renombrar(viejo, nuevo);
+        self.mutes_renombrar(viejo, nuevo);
+        self.clan_renombrar(viejo, nuevo);
+        self.con_libro(|l| l.renombrar(&c.cuenta, viejo, nuevo, ahora));
+        self.con_libro(|l| l.marcar_usada(c.id));
+        self.premium_log(&format!("{}: {viejo} ahora se llama {nuevo}", c.cuenta));
+        true
+    }
+
+    fn renombrar_en_cuenta(&self, cuenta: &str, viejo: &str, nuevo: &str) {
+        let p = self.paths.account(cuenta);
+        let mut f = ProfileFile::load(&p);
+        let n: i32 = f.get("PJS", "NumPjs").trim().parse().unwrap_or(0);
+        let suyo = (1..=n).map(|i| format!("PJ{i}")).find(|k| f.get("PJS", k).trim().eq_ignore_ascii_case(viejo));
+        if let Some(k) = suyo {
+            f.set("PJS", &k, Some(nuevo));
+            if let Err(e) = crate::claves::guardar_cuenta(&p, &f) {
+                tracing::error!("No se pudo guardar la cuenta {}: {e}", p.display());
+            }
+        }
+    }
+
+    // ------------------------------------------------------------------ mis cosas
+
+    fn tienda_poner(&mut self, ui: i16, id: i16, poner: bool) -> Result<String, String> {
+        if !self.users[ui as usize].premium.tiene.contains(&id) {
+            return Err("Ese aspecto no es de tu cuenta.".into());
+        }
+        let Some(p) = self.data.tienda.producto(id).cloned() else { return Err(NO_ANDA.into()) };
+        let mut puestos = self.users[ui as usize].premium.puestos.clone();
+        // Uno por lugar; en la mano, uno por clase de arma.
+        puestos.retain(|&x| {
+            x != id && self.data.tienda.producto(x).is_some_and(|o| !poner || o.tipo != p.tipo || o.tipo_arma != p.tipo_arma)
+        });
+        if poner {
+            puestos.push(id);
+            let cuenta = self.cuenta_de_usuario(ui);
+            for c in self.compras_de(&cuenta).iter().filter(|c| !c.devuelta && !c.usada) {
+                if self.data.tienda.piezas(c.producto as i16).contains(&id) {
+                    self.con_libro(|l| l.marcar_usada(c.id));
+                }
+            }
+        }
+        self.users[ui as usize].premium.puestos = puestos;
+        self.aspecto_revisar(ui);
+        Ok(String::new())
+    }
+
+    fn tienda_devolver(&mut self, ui: i16, id: i64) -> Result<String, String> {
+        let (cuenta, ahora) = (self.cuenta_de_usuario(ui), self.premium_ahora());
+        let c = self.con_libro(|l| l.compra(id)).ok_or(NO_ANDA)?.filter(|c| c.cuenta == cuenta).ok_or("Esa compra no es de tu cuenta.")?;
+        if horas_para_devolver(&c, ahora) == 0 {
+            return Err("Sólo se devuelven los aspectos que no usaste, durante las 24 horas siguientes a la compra.".into());
+        }
+        let nombre = self.users[ui as usize].name.clone();
+        self.con_libro(|l| l.devolver(id, &nombre, ahora)).ok_or(NO_ANDA)?.ok_or("Esa compra ya estaba devuelta.")?;
+        self.premium_log(&format!("{cuenta} ({nombre}) devolvió {}, compra {id}", c.nombre));
+        self.premium_recargar(&cuenta);
+        Ok(format!("Devolviste {}: volvieron {} créditos.", c.nombre, c.precio))
+    }
+
+    // ------------------------------------------------------------------ staff
+
+    fn premium_log(&self, m: &str) {
+        self.append_log("Creditos.log", &[format!("{} {m}", self.fecha_hora())]);
+    }
+
+    /// Sólo el rango más alto. A los demás se les contesta como si no existiera.
+    fn premium_staff(&mut self, ui: i16) -> bool {
+        if self.users[ui as usize].flags.privilegios & (player_type::ADMIN | player_type::DIOS) == 0 {
+            self.info(ui, "Comando desconocido.");
+            return false;
+        }
+        if self.premium.libro.is_none() {
+            self.info(ui, NO_ANDA);
+            return false;
+        }
+        true
+    }
+
+    /// La cuenta de un personaje, esté conectado o no.
+    fn cuenta_de_personaje(&self, nombre: &str) -> Option<String> {
+        let ui = self.usuario_conectado(nombre);
+        if ui > 0 {
+            return Some(self.cuenta_de_usuario(ui));
+        }
+        let archivos = std::fs::read_dir(self.paths.save("Cuentas")).into_iter().flatten().flatten();
+        archivos.map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x.eq_ignore_ascii_case("cnt"))).find_map(|p| {
+            let f = ProfileFile::load(&p);
+            let n: i32 = f.get("PJS", "NumPjs").trim().parse().unwrap_or(0);
+            (1..=n)
+                .any(|i| f.get("PJS", &format!("PJ{i}")).trim().eq_ignore_ascii_case(nombre.trim()))
+                .then(|| normalize_name(&p.file_stem().unwrap_or_default().to_string_lossy()))
+        })
+    }
+
+    /// `/CREDITOS nombre`: saldo, últimos movimientos, compras y nombres anteriores.
+    pub fn staff_creditos(&mut self, ui: i16, nombre: &str) {
+        if !self.premium_staff(ui) {
+            return;
+        }
+        let Some(cuenta) = self.cuenta_de_personaje(nombre) else {
+            self.info(ui, "Va así: /CREDITOS nombre. No encontré ese personaje en ninguna cuenta.");
+            return;
+        };
+        let (Some(s), Some(m), Some(c), Some(h)) = (
+            self.con_libro(|l| l.saldo(&cuenta)),
+            self.con_libro(|l| l.movimientos(&cuenta, 8)),
+            self.con_libro(|l| l.compras(&cuenta)),
+            self.con_libro(|l| l.historial(nombre)),
+        ) else {
+            return self.info(ui, NO_ANDA);
+        };
+        self.info(ui, &format!("Cuenta {cuenta}: {} créditos ({} comprados y {} de regalo).", s.total(), s.comprados, s.regalo));
+        for x in m {
+            let f = self.premium_fecha(x.cuando);
+            self.info(ui, &format!("  {f} {:+} {} ({}, {})", x.monto.total(), x.detalle, x.tipo, x.quien));
+        }
+        for x in c.iter().filter(|x| !x.devuelta).take(8) {
+            self.info(ui, &format!("  Compra {}: {} por {} ({})", x.id, x.nombre, x.precio, x.personaje));
+        }
+        for x in h {
+            let f = self.premium_fecha(x.cuando);
+            self.info(ui, &format!("  {f} {} pasó a llamarse {}", x.viejo, x.nuevo));
+        }
+    }
+
+    /// `/DARCREDITOS nombre cantidad motivo`: van al bolsillo de regalo. Con una cantidad negativa se
+    /// sacan (hasta dejarlo en cero).
+    pub fn staff_dar_creditos(&mut self, ui: i16, args: &str) {
+        if !self.premium_staff(ui) {
+            return;
+        }
+        let Some((nombre, cantidad, motivo)) = partir_dar(args) else {
+            return self.info(ui, "Va así: /DARCREDITOS nombre cantidad motivo.");
+        };
+        let nombre = if nombre.eq_ignore_ascii_case("yo") { self.users[ui as usize].name.clone() } else { nombre };
+        let Some(cuenta) = self.cuenta_de_personaje(&nombre) else {
+            return self.info(ui, "No encontré ese personaje en ninguna cuenta.");
+        };
+        if cantidad == 0 || cantidad.abs() > 100_000 {
+            return self.info(ui, "La cantidad va de 1 a 100000.");
+        }
+        let (quien, ahora) = (self.users[ui as usize].name.clone(), self.premium_ahora());
+        let Some(antes) = self.con_libro(|l| l.saldo(&cuenta)) else { return self.info(ui, NO_ANDA) };
+        let cantidad = cantidad.max(-antes.regalo.max(0));
+        let motivo = crate::sociales::limpiar_texto(&motivo, 120);
+        let Some(s) = self.con_libro(|l| l.acreditar(&cuenta, Bolsillo::Regalo, cantidad, "staff", &motivo, &quien, None, ahora)) else {
+            return self.info(ui, NO_ANDA);
+        };
+        let linea = format!("{quien} le dio {cantidad} créditos a {nombre} (cuenta {cuenta}): {motivo}. Queda en {}", s.total());
+        self.premium_log(&linea);
+        self.log_gm(&quien, &linea);
+        self.info(ui, &format!("Listo: {nombre} tiene {} créditos.", s.total()));
+        let t = self.usuario_conectado(&nombre);
+        if t > 0 && cantidad > 0 {
+            self.write_console_msg(1, t, &format!("Recibiste {cantidad} créditos: {motivo}. Los gastás en la Tienda Legión (/TIENDA)."), font::GUILD);
+        }
+        if t > 0 && self.premium.mirando.iter().any(|m| m.0 == t && m.1 == self.users[t as usize].name) {
+            self.tienda_mandar(t, false);
+        }
+        let hoy = self.premium_dia() * DIA_S - self.opts.utc_offset_secs;
+        let dados = self.con_libro(|l| l.dados_por(&quien, hoy)).unwrap_or(0);
+        if self.opts.premium_tope_diario > 0 && dados > self.opts.premium_tope_diario && cantidad > 0 {
+            let m = format!("[Créditos] {quien} ya dio {dados} créditos hoy (el tope para avisar es {}).", self.opts.premium_tope_diario);
+            tracing::warn!("{m}");
+            self.send_data(SendTarget::ToAdmins, 0, &console_msg(1, &m, font::GM));
+        }
+    }
+
+    /// `/DEVOLVER compra`: devuelve cualquier compra que se pueda deshacer.
+    pub fn staff_devolver(&mut self, ui: i16, args: &str) {
+        if !self.premium_staff(ui) {
+            return;
+        }
+        let Some(c) = args.trim().parse().ok().and_then(|id| self.con_libro(|l| l.compra(id)).flatten()) else {
+            return self.info(ui, "Va así: /DEVOLVER número de compra. Los números salen en /CREDITOS nombre.");
+        };
+        if let Some(m) = self.no_se_devuelve(&c) {
+            return self.info(ui, &m);
+        }
+        let (quien, ahora) = (self.users[ui as usize].name.clone(), self.premium_ahora());
+        match self.con_libro(|l| l.devolver(c.id, &quien, ahora)) {
+            Some(Some(_)) => {
+                let linea = format!("{quien} devolvió la compra {} de {}: {} ({} créditos)", c.id, c.cuenta, c.nombre, c.precio);
+                self.premium_log(&linea);
+                self.log_gm(&quien, &linea);
+                self.premium_recargar(&c.cuenta);
+                self.info(ui, &format!("Listo: volvieron {} créditos a la cuenta {}.", c.precio, c.cuenta));
+            }
+            Some(None) => self.info(ui, "Esa compra ya estaba devuelta."),
+            None => self.info(ui, NO_ANDA),
+        }
+    }
+
+    /// Lo que no se puede deshacer sin perder algo del jugador.
+    fn no_se_devuelve(&mut self, c: &Compra) -> Option<String> {
+        if c.devuelta {
+            return Some("Esa compra ya estaba devuelta.".into());
+        }
+        let conectado = (1..=self.last_user).any(|i| self.users[i as usize].flags.user_logged && self.cuenta_de_usuario(i) == c.cuenta);
+        match c.tipo.as_str() {
+            "Nombre" if c.usada => Some("El nombre ya se cambió. Si hace falta, dale los créditos con /DARCREDITOS.".into()),
+            "Lugar" => {
+                let tiene = ao_data::accounts::num_pjs(&self.paths, &c.cuenta);
+                (tiene >= self.tope_personajes(&c.cuenta)).then(|| "Ese lugar está ocupado: primero tiene que borrar un personaje.".into())
+            }
+            "Boveda" if conectado => Some("Tiene que estar desconectado.".into()),
+            "Boveda" => {
+                let ultima = MAX_BANCOINVENTORY_SLOTS as usize * self.extras_de(&c.cuenta).pestanias;
+                let f = ProfileFile::load(&self.paths.account(&c.cuenta));
+                let n: i32 = f.get("PJS", "NumPjs").trim().parse().unwrap_or(0);
+                (1..=n)
+                    .map(|i| f.get("PJS", &format!("PJ{i}")).trim().to_string())
+                    .find(|pj| {
+                        let ch = ProfileFile::load(&self.paths.charfile(pj));
+                        (1..=MAX_BANCOINVENTORY_SLOTS as usize).any(|s| !ch.get("BovedaExtra", &format!("Obj{}", ultima + s)).trim().is_empty())
+                    })
+                    .map(|pj| format!("{pj} tiene cosas en esa pestaña: primero tiene que sacarlas."))
+            }
+            _ => None,
+        }
+    }
+
+    /// ¿`nombre` está en las listas del staff de `Server.ini`?
+    fn nombre_del_staff(&self, nombre: &str) -> bool {
+        use ao_data::server_ini::{es_gm, GmList};
+        let ini = self.paths.state_read("Server.ini");
+        [GmList::Admin, GmList::Dios, GmList::SemiDios, GmList::Consejero, GmList::RolesMaster].into_iter().any(|l| es_gm(&ini, l, nombre))
+    }
+
+    /// Los cambios cobrados que esperan aplicarse (para las pruebas).
+    pub fn premium_pendientes(&mut self) -> usize {
+        self.con_libro(|l| l.pendientes(&CAMBIOS)).map_or(0, |v| v.len())
+    }
+}
+
+/// Horas que quedan para devolver la compra (0: no se puede).
+fn horas_para_devolver(c: &Compra, ahora: i64) -> u8 {
+    let aspecto = Tipo::TODOS.iter().any(|t| t.1 == c.tipo && (t.0.es_aspecto() || t.0 == Tipo::Conjunto));
+    if !aspecto || c.usada || c.devuelta {
+        return 0;
+    }
+    ((c.cuando + DEVOLUCION_S - ahora).clamp(0, DEVOLUCION_S) as u64).div_ceil(3600) as u8
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn dar_creditos_con_espacios_en_el_nombre() {
+        assert_eq!(partir_dar("Ana Paz 500 prueba con amigos"), Some(("Ana Paz".into(), 500, "prueba con amigos".into())));
+        assert_eq!(partir_dar("Ana -20 me pasé"), Some(("Ana".into(), -20, "me pasé".into())));
+        assert_eq!((partir_dar("Ana 500"), partir_dar("500 motivo"), partir_dar("Ana"), partir_dar("")), (None, None, None, None));
+    }
+
+    #[test]
+    fn plazo_para_devolver() {
+        let c = |tipo: Tipo, usada, devuelta| Compra {
+            id: 1,
+            cuando: 1000,
+            cuenta: "A".into(),
+            personaje: "P".into(),
+            producto: 1,
+            nombre: "X".into(),
+            tipo: tipo.texto().into(),
+            precio: 500,
+            pagado: ao_creditos::Saldo { comprados: 0, regalo: 500 },
+            datos: String::new(),
+            usada,
+            devuelta,
+        };
+        let a = c(Tipo::Armadura, false, false);
+        assert_eq!((horas_para_devolver(&a, 1000), horas_para_devolver(&a, 1000 + DIA_S - 1), horas_para_devolver(&a, 1000 + DIA_S)), (24, 1, 0));
+        assert_eq!(horas_para_devolver(&c(Tipo::Armadura, true, false), 1000), 0);
+        assert_eq!(horas_para_devolver(&c(Tipo::Conjunto, false, true), 1000), 0);
+        assert_eq!(horas_para_devolver(&c(Tipo::Boveda, false, false), 1000), 0);
+    }
+
+    #[test]
+    fn los_numeros_son_los_del_protocolo() {
+        use pt::tipo::*;
+        let n = [ARMADURA, ARMA, ESCUDO, CASCO, CONJUNTO, CABEZA, GENERO, NOMBRE, LUGAR, BOVEDA, ATAJOS];
+        assert_eq!(Tipo::TODOS.map(|t| t.0 as u8), n);
+        assert_eq!(TipoArma::TODOS.map(|t| t.0 as u8), [1, 2, 3, 4, 5, 6, 7]);
+        assert_eq!(CAMBIOS, [Tipo::Cabeza, Tipo::Genero, Tipo::Nombre].map(|t| t.texto()));
+    }
+}

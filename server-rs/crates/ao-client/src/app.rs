@@ -312,6 +312,8 @@ pub struct VBanco {
     pub scroll_inv: usize,
     /// Lo elegido se eligió con las flechas: Enter retira o deposita (C-198).
     pub teclado: bool,
+    /// La pestaña de la bóveda que se ve, desde 0 (C-248).
+    pub pestania: usize,
 }
 
 #[derive(Default)]
@@ -552,6 +554,8 @@ pub struct Ventanas {
     pub gm_mod_pedido: bool,
     /// D-445: la casa de subastas ([`crate::subasta`]).
     pub subasta: Option<crate::subasta::VSubasta>,
+    /// C-248: la tienda por créditos ([`crate::tienda`]).
+    pub tienda: Option<crate::tienda::VTienda>,
     pub motd: Option<VMotd>,
     pub pregunta: Option<VPregunta>,
     /// Confirmación (Sí / No) con su texto.
@@ -620,6 +624,7 @@ pub enum Vid {
     PanelGm,
     GmMod,
     Subasta,
+    Tienda,
     Guia,
     Ranking,
     Cola,
@@ -686,6 +691,7 @@ impl Ventanas {
             (self.panel_gm.is_some(), Vid::PanelGm),
             (self.gm_mod.is_some(), Vid::GmMod),
             (self.subasta.is_some(), Vid::Subasta),
+            (self.tienda.is_some(), Vid::Tienda),
         ];
         todas
             .into_iter()
@@ -801,6 +807,12 @@ pub struct App {
     pub recordar: bool,
     pub pjs: Vec<Pj>,
     pub pj_sel: Option<usize>,
+    /// Página de la lista de personajes: entran diez y la cuenta puede tener más (C-248).
+    pub pj_pagina: usize,
+    /// Lo que la cuenta compró de más en la tienda (D-550).
+    pub beneficios: crate::tienda::Beneficios,
+    /// La compra que se mandó y todavía no contestó el servidor.
+    pub compra_pendiente: Option<crate::tienda::CompraPendiente>,
     pub nueva_cuenta: [String; 5],
     pub pregunta: usize,
     /// Recuperar la contraseña (D-208): cuenta, respuesta, nueva y repetida.
@@ -974,6 +986,9 @@ impl App {
             recordar,
             pjs: Vec::new(),
             pj_sel: None,
+            pj_pagina: 0,
+            beneficios: Default::default(),
+            compra_pendiente: None,
             nueva_cuenta: Default::default(),
             recuperar: Default::default(),
             borrar_pj: None,
@@ -1217,6 +1232,9 @@ impl App {
     /// Vuelve todo el estado del juego a cero (al salir o desconectarse).
     pub fn reiniciar_juego(&mut self) {
         self.logged = false;
+        if let Some(c) = self.compra_pendiente.as_mut() {
+            c.se_corto();
+        }
         self.desconectar_voz();
         let nombres = self.mundo.nombres;
         self.mundo = Mundo::new();
@@ -1226,7 +1244,7 @@ impl App {
         self.equipo = vec![Item::default(); NUM_RANURAS];
         self.con_equipo = false;
         self.flag_oro = FLAGORO;
-        self.banco = vec![Item::default(); MAX_BANCO];
+        self.banco = vec![Item::default(); self.beneficios.boveda as usize];
         self.hechizos = vec![(0, String::new()); MAX_HECHIZOS];
         self.inv_sel = None;
         self.hech_sel = None;

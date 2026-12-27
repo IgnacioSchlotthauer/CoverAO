@@ -238,6 +238,36 @@ impl Clan {
             .collect())
     }
 
+    /// D-550: un miembro o aspirante cambió de nombre. Dice si era miembro.
+    pub(crate) fn renombrar(&self, viejo: &str, nuevo: &str) -> bool {
+        use vb6compat::ini::ProfileFile;
+        let es = |s: &str| s.trim().eq_ignore_ascii_case(viejo);
+        let cambiar = |p: &Path, claves: &mut dyn Iterator<Item = (String, String)>| -> bool {
+            let mut f = ProfileFile::load(p);
+            let suyas: Vec<_> = claves.filter(|(s, k)| es(&f.get(s, k))).collect();
+            for (s, k) in &suyas {
+                f.set(s, k, Some(nuevo));
+            }
+            if !suyas.is_empty() {
+                if let Err(e) = f.save(p) {
+                    tracing::error!("No se pudo escribir {}: {e}", p.display());
+                }
+            }
+            !suyas.is_empty()
+        };
+        let q = self.cantidad_de_miembros().unwrap_or(0);
+        let miembro = cambiar(&self.members_file, &mut (1..=q).map(|i| ("Members".to_string(), format!("Member{i}"))));
+        cambiar(&self.info_file, &mut ["Leader", "Founder"].into_iter().map(|k| (self.sec(), k.to_string())));
+        cambiar(&self.solicitudes_file, &mut (1..=MAXASPIRANTES).map(|i| (format!("SOLICITUD{i}"), "Nombre".to_string())));
+        // La votación guarda cada voto con el nombre del que votó como clave.
+        if self.ya_voto(viejo) {
+            let voto = get_var(&self.votaciones_file, "VOTOS", viejo);
+            wv(&self.votaciones_file, "VOTOS", viejo, None);
+            wv(&self.votaciones_file, "VOTOS", nuevo, Some(&voto));
+        }
+        miembro
+    }
+
     /// `ConectarMiembro`.
     pub fn conectar_miembro(&mut self, ui: i16) {
         self.online_members.push(ui);
@@ -817,6 +847,18 @@ fn days_from_civil(y: i64, m: i64, d: i64) -> i64 {
     let doy = (153 * mp + 2) / 5 + d - 1;
     let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
     era * 146_097 + doe - 719_468
+}
+
+/// `(año, mes, día)` de los días desde 1970 (la inversa, `civil_from_days`).
+pub(crate) fn civil_de_dias(z: i64) -> (i64, i64, i64) {
+    let z = z + 719_468;
+    let era = z.div_euclid(146_097);
+    let doe = z.rem_euclid(146_097);
+    let yoe = (doe - doe / 1460 + doe / 36_524 - doe / 146_096) / 365;
+    let doy = doe - (365 * yoe + yoe / 4 - yoe / 100);
+    let mp = (5 * doy + 2) / 153;
+    let m = if mp < 10 { mp + 3 } else { mp - 9 };
+    (yoe + era * 400 + i64::from(m <= 2), m, doy - (153 * mp + 2) / 5 + 1)
 }
 
 /// Segundos desde 1970 de una fecha (para comparar como `Date`).

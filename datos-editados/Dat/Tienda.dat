@@ -1,0 +1,137 @@
+; Lo que se vende por creditos en la Tienda Legion (D-550). Como se escribe cada producto esta en
+; server-rs/crates/ao-data/src/tienda.rs y en server-rs/deploy/CREAR-ITEMS.md.
+; El numero de [PRODUCTOn] queda en cada compra: no se reutiliza ni se cambia. Para dejar de vender algo
+; se pone Hasta=AAAA-MM-DD con una fecha pasada.
+[INIT]
+NumProductos=26
+
+; El conjunto del Cuervo (dibujos propios: tools/graficos_nuevos/cuervo.py). Del 11 al 19 quedan libres para
+; los próximos aspectos.
+[PRODUCTO1]
+Nombre=Conjunto del Cuervo
+Tipo=Conjunto
+Precio=900
+Icono=12810
+Incluye=2,4,5,6
+Destacado=1
+Descripcion=La armadura, la espada, el escudo y el yelmo del Cuervo.
+
+[PRODUCTO2]
+Nombre=Armadura del Cuervo
+Tipo=Armadura
+Precio=500
+Icono=12811
+Cuerpo=542
+CuerpoBajo=543
+Destacado=1
+Descripcion=Acero negro con filos de plata y plumas de cuervo.
+
+[PRODUCTO3]
+Nombre=Manto del Cuervo
+Tipo=Armadura
+Precio=500
+Icono=12812
+Cuerpo=544
+CuerpoBajo=545
+Destacado=1
+Descripcion=Tela oscura con ribetes de plata y una capa de plumas.
+
+[PRODUCTO4]
+Nombre=Espada del Cuervo
+Tipo=Arma
+Precio=200
+Icono=12813
+Arma=65
+TipoArma=Espada
+Descripcion=La guarda son dos alas abiertas.
+
+[PRODUCTO5]
+Nombre=Escudo del Cuervo
+Tipo=Escudo
+Precio=200
+Icono=12818
+Escudo=58
+Descripcion=Un cuervo de plata sobre acero negro.
+
+[PRODUCTO6]
+Nombre=Yelmo del Cuervo
+Tipo=Casco
+Precio=200
+Icono=12816
+Casco=62
+Descripcion=Visera con forma de pico y un penacho de plumas.
+
+[PRODUCTO7]
+Nombre=Báculo del Cuervo
+Tipo=Arma
+Precio=200
+Icono=12814
+Arma=66
+TipoArma=Baculo
+Descripcion=Madera negra con un cuervo de plata que sostiene un cristal.
+
+[PRODUCTO8]
+Nombre=Daga del Cuervo
+Tipo=Arma
+Precio=200
+Icono=12815
+Arma=67
+TipoArma=Daga
+Descripcion=La hoja tiene forma de pluma.
+
+[PRODUCTO9]
+Nombre=Capucha del Cuervo
+Tipo=Casco
+Precio=200
+Icono=12817
+Casco=63
+Descripcion=Una capucha negra con ribete de plata.
+
+[PRODUCTO10]
+Nombre=Conjunto del Cuervo Sabio
+Tipo=Conjunto
+Precio=750
+Icono=12812
+Incluye=3,7,9
+Destacado=1
+Descripcion=El manto, el báculo y la capucha del Cuervo.
+
+[PRODUCTO20]
+Nombre=Cambio de cabeza
+Tipo=Cabeza
+Precio=100
+Descripcion=Elegís otra cabeza de tu raza y tu género. Es para este personaje.
+
+[PRODUCTO21]
+Nombre=Cambio de género
+Tipo=Genero
+Precio=300
+Descripcion=Este personaje cambia de género y elegís su cabeza nueva. Si alguna prenda no le sirve, vuelve al inventario.
+
+[PRODUCTO22]
+Nombre=Cambio de nombre
+Tipo=Nombre
+Precio=500
+Icono=12819
+Descripcion=Este personaje pasa a llamarse como quieras. Se puede una vez cada 30 días y el nombre viejo te queda reservado 90 días.
+
+[PRODUCTO23]
+Nombre=Lugar para un personaje
+Tipo=Lugar
+Precio=300
+Icono=12820
+Descripcion=Tu cuenta puede tener un personaje más. Se pueden comprar hasta cinco.
+
+[PRODUCTO24]
+Nombre=Pestaña de bóveda
+Tipo=Boveda
+Precio=400
+Icono=12821
+Descripcion=40 lugares más en la bóveda de todos los personajes de tu cuenta. Se pueden comprar dos.
+
+[PRODUCTO25]
+Nombre=Conjuntos de atajos
+Tipo=Atajos
+Precio=150
+Icono=12822
+Descripcion=Guardás tres configuraciones de atajos y cambiás de una a otra, por ejemplo una para pelear y otra para trabajar.

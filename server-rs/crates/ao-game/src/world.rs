@@ -53,6 +53,10 @@ pub struct GameOptions {
     /// D-545: personajes que entran en una cuenta. El VB6 sólo lo controla en el cliente. 0 = sin
     /// tope (VB6).
     pub max_personajes_cuenta: usize,
+    /// D-550: la tienda por créditos (`premium.rs`). `false` = no existe.
+    pub premium: bool,
+    /// Créditos que un GM puede dar por día antes de avisarle al resto del staff (0: nunca avisa).
+    pub premium_tope_diario: i64,
     /// Corrige la fuga de `NumUsers` al volver al panel de cuenta (R-022). Por defecto
     /// `false` (como el VB6).
     pub corregir_fuga_numusers: bool,
@@ -598,6 +602,8 @@ impl Default for GameOptions {
             limite_intentos_entrada: false,
             cuentas_de_ejemplo: true,
             max_personajes_cuenta: 0,
+            premium: false,
+            premium_tope_diario: 0,
             corregir_fuga_numusers: false,
             corregir_overflow_criminal: false,
             utc_offset_secs: 0,
@@ -763,6 +769,8 @@ pub struct World {
     pub clave_servidor: Option<ao_protocol::sellado::Clave>,
     /// D-547, D-548: contraseñas con hash y límite de intentos.
     pub claves: crate::claves::Claves,
+    /// D-550: la tienda por créditos.
+    pub premium: crate::premium::Premium,
     /// `UserList(1 To MaxUsers)`; el índice 0 no se usa.
     pub users: Vec<User>,
     /// `Npclist(1 To MAXNPCS)`; el índice 0 no se usa.
@@ -865,6 +873,7 @@ impl World {
             cuentas_diferidas: Vec::new(),
             clave_servidor: None,
             claves: Default::default(),
+            premium: Default::default(),
             users: (0..=max_users as usize).map(|_| User::default()).collect(),
             npcs: (0..=MAXNPCS as usize).map(|_| Npc::default()).collect(),
             char_list: vec![0; MAXCHARS as usize + 1],

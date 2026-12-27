@@ -1,0 +1,344 @@
+//! `Dat/Tienda.dat` (D-550): lo que se vende por créditos. No existe en el VB6. Sin el archivo la
+//! tienda queda vacía.
+//!
+//! ```ini
+//! [INIT]
+//! NumProductos=2
+//!
+//! [PRODUCTO1]
+//! Nombre=Armadura del Alba
+//! Tipo=Armadura          ; Armadura, Arma, Escudo, Casco, Conjunto, Cabeza, Genero, Nombre, Lugar,
+//!                        ; Boveda o Atajos
+//! Precio=500
+//! Descripcion=...
+//! Icono=32740            ; GrhIndex del dibujo en la lista
+//! Destacado=1
+//! Cuerpo=560             ; aspecto de armadura: el cuerpo de las razas altas...
+//! CuerpoBajo=561         ; ...y el de enanos y gnomos
+//! Arma=70                ; aspecto de arma: la animación en la mano...
+//! TipoArma=Espada        ; ...y a qué armas se aplica (Espada, Hacha, Maza, Lanza, Daga, Baculo, Arco)
+//! Escudo=40
+//! Casco=60
+//! Incluye=1,2,3          ; conjunto: los productos que trae
+//! Desde=2027-01-15       ; sólo se vende entre esas fechas
+//! Hasta=2027-02-15
+//! PrecioOferta=400       ; más barato hasta OfertaHasta
+//! OfertaHasta=2027-01-31
+//! ```
+//!
+//! El número de `[PRODUCTOn]` es el que queda en cada compra: no se reutiliza ni se cambia. Para
+//! dejar de vender algo se pone `Hasta` con una fecha pasada: los que lo tienen lo siguen usando.
+
+use crate::objs::ObjData;
+use crate::DataPaths;
+use vb6compat::ini::ProfileFile;
+use vb6compat::strings::val;
+
+/// Qué se vende. Los números son los de `ao_protocol::tienda::tipo`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[repr(u8)]
+pub enum Tipo {
+    #[default]
+    Armadura = 1,
+    Arma = 2,
+    Escudo = 3,
+    Casco = 4,
+    Conjunto = 5,
+    Cabeza = 6,
+    Genero = 7,
+    Nombre = 8,
+    Lugar = 9,
+    Boveda = 10,
+    Atajos = 11,
+}
+
+impl Tipo {
+    pub const TODOS: [(Tipo, &'static str); 11] = [
+        (Tipo::Armadura, "Armadura"),
+        (Tipo::Arma, "Arma"),
+        (Tipo::Escudo, "Escudo"),
+        (Tipo::Casco, "Casco"),
+        (Tipo::Conjunto, "Conjunto"),
+        (Tipo::Cabeza, "Cabeza"),
+        (Tipo::Genero, "Genero"),
+        (Tipo::Nombre, "Nombre"),
+        (Tipo::Lugar, "Lugar"),
+        (Tipo::Boveda, "Boveda"),
+        (Tipo::Atajos, "Atajos"),
+    ];
+
+    /// Cómo se escribe en `Tienda.dat` y en el libro de créditos.
+    pub fn texto(self) -> &'static str {
+        Self::TODOS.iter().find(|t| t.0 == self).map_or("", |t| t.1)
+    }
+
+    /// Una pieza que se ve puesta (no un conjunto).
+    pub fn es_aspecto(self) -> bool {
+        matches!(self, Tipo::Armadura | Tipo::Arma | Tipo::Escudo | Tipo::Casco)
+    }
+
+    /// Se aplica al comprarlo y se puede volver a comprar cuantas veces se quiera.
+    pub fn es_cambio(self) -> bool {
+        matches!(self, Tipo::Cabeza | Tipo::Genero | Tipo::Nombre)
+    }
+}
+
+/// Clase de arma, para que un aspecto no haga pasar un arco por espada. Los números son los de
+/// `ao_protocol::tienda::arma`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[repr(u8)]
+pub enum TipoArma {
+    #[default]
+    Ninguna = 0,
+    Espada = 1,
+    Hacha = 2,
+    Maza = 3,
+    Lanza = 4,
+    Daga = 5,
+    Baculo = 6,
+    Arco = 7,
+}
+
+impl TipoArma {
+    pub const TODOS: [(TipoArma, &'static str); 7] = [
+        (TipoArma::Espada, "Espada"),
+        (TipoArma::Hacha, "Hacha"),
+        (TipoArma::Maza, "Maza"),
+        (TipoArma::Lanza, "Lanza"),
+        (TipoArma::Daga, "Daga"),
+        (TipoArma::Baculo, "Baculo"),
+        (TipoArma::Arco, "Arco"),
+    ];
+
+    /// La clase del arma `o`, por cómo se llama. Lo que no es un arma de pelea (herramientas, armas
+    /// arrojadizas, nudillos) o no se ve en la mano es [`TipoArma::Ninguna`].
+    pub fn de(o: &ObjData) -> TipoArma {
+        use crate::consts::obj_type;
+        if o.obj_type != obj_type::OT_WEAPON || o.weapon_anim <= 0 || o.weapon_anim == 2 || o.herramienta != 0 {
+            return TipoArma::Ninguna;
+        }
+        let n = o.name.to_lowercase();
+        let empieza = |v: &[&str]| v.iter().any(|p| n.starts_with(p));
+        if n.contains("arrojadiz") || empieza(&["shuriken", "jabalina", "arpón", "hacha de leñador", "martillo de herrero"]) {
+            TipoArma::Ninguna
+        } else if empieza(&["arco", "ballesta"]) {
+            TipoArma::Arco
+        } else if empieza(&["báculo", "cayado", "vara"]) {
+            TipoArma::Baculo
+        } else if empieza(&["daga", "puñal", "kris", "estilete"]) {
+            TipoArma::Daga
+        } else if empieza(&["hacha", "gran hacha", "alabarda"]) {
+            TipoArma::Hacha
+        } else if empieza(&["maza", "martillo"]) {
+            TipoArma::Maza
+        } else if empieza(&["lanza", "horquilla"]) {
+            TipoArma::Lanza
+        } else if empieza(&[
+            "espada", "cimitarra", "alfanje", "katana", "kodachi", "sable", "sica", "spatha", "mandoble", "harbinger",
+        ]) {
+            TipoArma::Espada
+        } else {
+            TipoArma::Ninguna
+        }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Producto {
+    pub id: i16,
+    pub nombre: String,
+    pub tipo: Tipo,
+    pub precio: i32,
+    pub descripcion: String,
+    pub icono: i32,
+    pub destacado: bool,
+    /// Cuerpo de las razas altas y de las bajas.
+    pub cuerpo: [i16; 2],
+    pub arma: i16,
+    pub tipo_arma: TipoArma,
+    pub escudo: i16,
+    pub casco: i16,
+    pub incluye: Vec<i16>,
+    /// Días desde 1970 (el último cuenta entero).
+    pub desde: Option<i64>,
+    pub hasta: Option<i64>,
+    pub precio_oferta: i32,
+    pub oferta_hasta: Option<i64>,
+}
+
+impl Producto {
+    pub fn se_vende(&self, dia: i64) -> bool {
+        self.desde.map_or(true, |d| dia >= d) && self.hasta.map_or(true, |h| dia <= h)
+    }
+
+    pub fn en_oferta(&self, dia: i64) -> bool {
+        self.precio_oferta > 0 && self.precio_oferta < self.precio && self.oferta_hasta.is_some_and(|h| dia <= h)
+    }
+
+    pub fn precio_hoy(&self, dia: i64) -> i32 {
+        if self.en_oferta(dia) { self.precio_oferta } else { self.precio }
+    }
+}
+
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct Tienda {
+    pub productos: Vec<Producto>,
+    pub problemas: Vec<String>,
+}
+
+impl Tienda {
+    pub fn producto(&self, id: i16) -> Option<&Producto> {
+        self.productos.iter().find(|p| p.id == id)
+    }
+
+    /// Las piezas que da comprar `id`: las del conjunto, o él mismo.
+    pub fn piezas(&self, id: i16) -> Vec<i16> {
+        match self.producto(id) {
+            Some(p) if p.tipo == Tipo::Conjunto => p.incluye.clone(),
+            Some(p) => vec![p.id],
+            None => Vec::new(),
+        }
+    }
+}
+
+/// Días desde 1970 de `AAAA-MM-DD`.
+pub fn dia_de(s: &str) -> Option<i64> {
+    let mut p = s.trim().splitn(3, '-').map(|x| x.trim().parse::<i64>());
+    let (y, m, d) = (p.next()?.ok()?, p.next()?.ok()?, p.next()?.ok()?);
+    if !(1970..=9999).contains(&y) || !(1..=12).contains(&m) || !(1..=31).contains(&d) {
+        return None;
+    }
+    // Howard Hinnant, days_from_civil.
+    let y = if m <= 2 { y - 1 } else { y };
+    let era = y.div_euclid(400);
+    let yoe = y - era * 400;
+    let doy = (153 * (if m > 2 { m - 3 } else { m + 9 }) + 2) / 5 + d - 1;
+    Some(era * 146_097 + yoe * 365 + yoe / 4 - yoe / 100 + doy - 719_468)
+}
+
+pub fn load_tienda(paths: &DataPaths) -> Tienda {
+    let p = paths.data("Dat/Tienda.dat");
+    if p.exists() { load_tienda_from(&ProfileFile::load(&p)) } else { Tienda::default() }
+}
+
+/// Como [`load_tienda`], de un archivo ya abierto. Lo que está mal escrito queda en `problemas` y
+/// ese producto no se vende.
+pub fn load_tienda_from(f: &ProfileFile) -> Tienda {
+    let mut t = Tienda::default();
+    let n = val(&f.get("INIT", "NumProductos")).clamp(0.0, 200.0) as i16;
+    for id in 1..=n {
+        let sec = format!("PRODUCTO{id}");
+        let texto = |k: &str| f.get(&sec, k).split(';').next().unwrap_or("").trim().to_string();
+        let num = |k: &str, tope: i32| val(&texto(k)).clamp(0.0, tope as f64) as i32;
+        let corto = |k: &str| num(k, i16::MAX as i32) as i16;
+        let nombre = texto("Nombre");
+        if nombre.is_empty() {
+            continue; // Un número dado de baja.
+        }
+        let mut mal = |m: &str| t.problemas.push(format!("[{sec}] {nombre}: {m}"));
+        let Some(tipo) = Tipo::TODOS.iter().find(|x| x.1.eq_ignore_ascii_case(&texto("Tipo"))).map(|x| x.0) else {
+            mal("no se entiende Tipo");
+            continue;
+        };
+        let mut fecha = |k: &str| {
+            let v = texto(k);
+            let d = dia_de(&v);
+            if d.is_none() && !v.is_empty() {
+                mal(&format!("{k} va como AAAA-MM-DD"));
+            }
+            d
+        };
+        let (desde, hasta, oferta_hasta) = (fecha("Desde"), fecha("Hasta"), fecha("OfertaHasta"));
+        let p = Producto {
+            id,
+            nombre: nombre.clone(),
+            tipo,
+            precio: num("Precio", 1_000_000),
+            descripcion: texto("Descripcion"),
+            icono: num("Icono", i32::MAX),
+            destacado: num("Destacado", 1) == 1,
+            cuerpo: [corto("Cuerpo"), corto("CuerpoBajo")],
+            arma: corto("Arma"),
+            tipo_arma: TipoArma::TODOS
+                .iter()
+                .find(|x| x.1.eq_ignore_ascii_case(&texto("TipoArma")))
+                .map_or(TipoArma::Ninguna, |x| x.0),
+            escudo: corto("Escudo"),
+            casco: corto("Casco"),
+            incluye: texto("Incluye").split(',').map(|x| val(x) as i16).filter(|&x| x > 0).collect(),
+            desde,
+            hasta,
+            precio_oferta: num("PrecioOferta", 1_000_000),
+            oferta_hasta,
+        };
+        let falta = match tipo {
+            _ if p.precio <= 0 => Some("falta Precio"),
+            Tipo::Armadura if p.cuerpo.contains(&0) => Some("faltan Cuerpo y CuerpoBajo"),
+            Tipo::Arma if p.arma == 0 || p.tipo_arma == TipoArma::Ninguna => Some("faltan Arma y TipoArma"),
+            Tipo::Escudo if p.escudo == 0 => Some("falta Escudo"),
+            Tipo::Casco if p.casco == 0 => Some("falta Casco"),
+            Tipo::Conjunto if p.incluye.is_empty() => Some("falta Incluye"),
+            _ => None,
+        };
+        match falta {
+            Some(m) => mal(m),
+            None => t.productos.push(p),
+        }
+    }
+    let aspectos: Vec<i16> = t.productos.iter().filter(|p| p.tipo.es_aspecto()).map(|p| p.id).collect();
+    let rotos: Vec<(i16, String)> = t
+        .productos
+        .iter()
+        .filter(|p| p.incluye.iter().any(|i| !aspectos.contains(i)))
+        .map(|p| (p.id, format!("[PRODUCTO{}] {}: Incluye algo que no es un aspecto", p.id, p.nombre)))
+        .collect();
+    t.productos.retain(|p| rotos.iter().all(|r| r.0 != p.id));
+    t.problemas.extend(rotos.into_iter().map(|r| r.1));
+    t
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn leer(s: &str) -> Tienda {
+        load_tienda_from(&ProfileFile::parse(&s.replace('\n', "\r\n")))
+    }
+
+    #[test]
+    fn fechas() {
+        assert_eq!(dia_de("1970-01-01"), Some(0));
+        assert_eq!(dia_de("2000-03-01"), Some(11_017));
+        assert_eq!(dia_de("2026-12-27"), Some(20_814));
+        assert_eq!((dia_de(""), dia_de("27/12/2026"), dia_de("2026-13-01")), (None, None, None));
+    }
+
+    #[test]
+    fn productos_ofertas_y_fechas() {
+        let t = leer(
+            "[INIT]\nNumProductos=5\n[PRODUCTO1]\nNombre=Placas\nTipo=armadura\nPrecio=500\nCuerpo=560\nCuerpoBajo=561\n\
+             PrecioOferta=400\nOfertaHasta=2027-01-10\n[PRODUCTO2]\nNombre=Arco\nTipo=Arma\nPrecio=200\nArma=70\nTipoArma=Arco\n\
+             [PRODUCTO4]\nNombre=Todo\nTipo=Conjunto\nPrecio=600\nIncluye=1, 2\nDesde=2027-01-01\nHasta=2027-01-31\n\
+             [PRODUCTO5]\nNombre=Bóveda\nTipo=Boveda\nPrecio=400 ; por pestaña\n",
+        );
+        assert!(t.problemas.is_empty(), "{:?}", t.problemas);
+        assert_eq!(t.productos.iter().map(|p| p.id).collect::<Vec<_>>(), [1, 2, 4, 5]);
+        let (p, hoy) = (t.producto(1).unwrap(), |s| dia_de(s).unwrap());
+        assert_eq!((p.precio_hoy(hoy("2027-01-10")), p.precio_hoy(hoy("2027-01-11"))), (400, 500));
+        let c = t.producto(4).unwrap();
+        assert!(!c.se_vende(hoy("2026-12-31")) && c.se_vende(hoy("2027-01-31")) && !c.se_vende(hoy("2027-02-01")));
+        assert_eq!((t.piezas(4), t.piezas(2), t.piezas(3)), (vec![1, 2], vec![2], vec![]));
+        assert_eq!(t.producto(5).unwrap().precio, 400);
+    }
+
+    #[test]
+    fn lo_mal_escrito_no_se_vende() {
+        let t = leer(
+            "[INIT]\nNumProductos=5\n[PRODUCTO1]\nNombre=A\nTipo=nada\nPrecio=1\n[PRODUCTO2]\nNombre=B\nTipo=Arma\nPrecio=1\nArma=7\n\
+             [PRODUCTO3]\nNombre=C\nTipo=Boveda\n[PRODUCTO4]\nNombre=D\nTipo=Conjunto\nPrecio=9\nIncluye=2\n\
+             [PRODUCTO5]\nNombre=E\nTipo=Lugar\nPrecio=9\nHasta=mañana\n",
+        );
+        assert_eq!(t.productos.iter().map(|p| p.id).collect::<Vec<_>>(), [5]);
+        assert_eq!(t.problemas.len(), 5, "{:?}", t.problemas);
+    }
+}

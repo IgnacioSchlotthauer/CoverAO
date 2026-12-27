@@ -187,6 +187,15 @@ impl World {
         }
     }
 
+    /// D-550: un personaje casado cambió de nombre.
+    pub(crate) fn parejas_renombrar(&mut self, viejo: &str, nuevo: &str) {
+        self.cargar_parejas();
+        let Some(otro) = self.vinculos.parejas.remove(&up(viejo)) else { return };
+        self.vinculos.parejas.insert(up(&otro), nuevo.to_string());
+        self.vinculos.parejas.insert(up(nuevo), otro);
+        self.guardar_parejas();
+    }
+
     /// El nombre con sus mayúsculas, tal como lo tiene guardado su pareja.
     fn nombre_guardado(&self, mayus: &str) -> String {
         self.vinculos

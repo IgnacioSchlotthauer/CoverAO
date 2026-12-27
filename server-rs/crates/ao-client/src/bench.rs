@@ -297,6 +297,16 @@ pub fn demo_cuadro(app: &mut App) {
                 app.battle.activo = n.get(2) == Some(&1);
                 app.crear.ajustar_cabeza();
             }
+            // `solapader N`: el panel de la derecha (0 inventario, 1 conjuros, 2 menú).
+            "solapader" => app.pestana_inv = arg.parse().unwrap_or(0),
+            // `cuenta N`: la pantalla de la cuenta con N personajes.
+            "cuenta" => {
+                let n = arg.parse().unwrap_or(3);
+                app.pjs = (1..=n)
+                    .map(|i| crate::app::Pj { nombre: format!("Prysthel {i}"), cabeza: i, cuerpo: 1, casco: 2, arma: 2, escudo: 2, nivel: 20, mapa: 34, clase: 1, color: 1 })
+                    .collect();
+                app.pantalla = Pantalla::Cuenta;
+            }
             // `lugar MAPA X Y`: como si el personaje estuviera ahí (para el mapa del mundo).
             "lugar" => {
                 let n: Vec<i16> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
@@ -333,6 +343,15 @@ pub fn demo_cuadro(app: &mut App) {
             "gmmod" => crate::gm_mod::demo(app, arg),
             // D-445: `subasta SOLAPA` abre la casa de subastas con lotes de mentira.
             "subasta" => crate::subasta::demo(app, arg),
+            // C-248: `premium SOLAPA [PRODUCTO [comprar]]`, la tienda por créditos.
+            "premium" => crate::tienda::demo(app, arg),
+            // `beneficios PERSONAJES BOVEDA ATAJOS`.
+            "beneficios" => {
+                let n: Vec<u8> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
+                if let [personajes, boveda, atajos] = n[..] {
+                    app.recibir_beneficios(crate::tienda::Beneficios { personajes, boveda, atajos });
+                }
+            }
             // `consola`: mensajes de una pelea con charla en el medio (P-90, P-91); con `todo`
             // se muestran también los tipos apagados de fábrica.
             "consola" => demo_consola(app, arg == "todo"),

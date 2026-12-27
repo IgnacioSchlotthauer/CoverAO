@@ -306,13 +306,13 @@ Cada fase se publica y se prueba antes de la siguiente. S, M y L es el tamaño d
 - [x] 0.5 Tope de personajes en el servidor (D-545). (S)
 
 ### Fase 1 — Créditos y tienda, sin plata
-- [ ] 1.1 Libro de créditos y comandos del staff. (M)
-- [ ] 1.2 `Tienda.dat`, compra segura e historial. (M)
-- [ ] 1.3 Tienda, probador y vestidor en el cliente. (L)
-- [ ] 1.4 Aspectos de armadura, arma, escudo y casco, y la opción de no verlos. (L)
-- [ ] 1.5 Cambio de cabeza, de género y de nombre; lugar extra y pestaña de bóveda. (M)
-- [ ] 1.6 Primer conjunto dibujado y costo medido. (M)
-- [ ] 1.7 Prueba con amigos y créditos de regalo.
+- [x] 1.1 Libro de créditos y comandos del staff. (M)
+- [x] 1.2 `Tienda.dat`, compra segura e historial. (M)
+- [x] 1.3 Tienda, probador y vestidor en el cliente. (L)
+- [x] 1.4 Aspectos de armadura, arma, escudo y casco, y la opción de no verlos. (L)
+- [x] 1.5 Cambio de cabeza, de género y de nombre; lugar extra y pestaña de bóveda. (M)
+- [x] 1.6 Primer conjunto dibujado (el del Cuervo) y costo medido: 77 generaciones de PixelLab. (M)
+- [ ] 1.7 Prueba con amigos y créditos de regalo (`/DARCREDITOS nombre cantidad motivo`). Falta que la hagan ustedes.
 
 ### Fase 2 — Personaje con tu foto
 - [x] 2.0 Prueba de foto a cabeza y retrato.

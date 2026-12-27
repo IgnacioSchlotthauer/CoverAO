@@ -10,6 +10,7 @@ rust-version.workspace = true
 vb6compat.workspace = true
 ao-data.workspace = true
 ao-protocol.workspace = true
+ao-creditos.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
 serde.workspace = true

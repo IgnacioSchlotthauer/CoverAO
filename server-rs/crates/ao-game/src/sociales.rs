@@ -175,6 +175,11 @@ impl World {
             "PROPONER" => self.proponer_evento(ui, args),
             "MUTEGLOBAL" => self.mute_global(ui, args),
             "ACTIVARGLOBAL" => self.activar_global(ui),
+            // D-550 (`premium.rs`).
+            "TIENDA" => self.comando_tienda(ui, args)?,
+            "CREDITOS" => self.staff_creditos(ui, args),
+            "DARCREDITOS" => self.staff_dar_creditos(ui, args),
+            "DEVOLVER" => self.staff_devolver(ui, args),
             // D-531 (`voz.rs`).
             "MUTEVOZ" => self.mute_voz(ui, args),
             "VOZ" => self.comando_voz(ui, args),
@@ -410,6 +415,23 @@ impl World {
         }
         self.sociales.mutes_cargados = true;
         self.sociales.mutes.extend(leer_mutes(&self.paths.save(ARCHIVO_MUTES)));
+    }
+
+    /// D-550: cambiar de nombre no saca el silencio, ni el del chat ni el de la voz.
+    pub(crate) fn mutes_renombrar(&mut self, viejo: &str, nuevo: &str) {
+        let (v, n) = (viejo.to_uppercase(), nuevo.to_uppercase());
+        self.cargar_mutes();
+        if let Some(h) = self.sociales.mutes.remove(&v) {
+            self.sociales.mutes.insert(n.clone(), h);
+            self.guardar_mutes();
+        }
+        let p = self.paths.save(crate::voz::ARCHIVO_MUTES_VOZ);
+        if let Some(e) = &mut self.voz {
+            if let Some(h) = e.mutes.remove(&v) {
+                e.mutes.insert(n, h);
+                escribir_mutes(&p, &mut e.mutes);
+            }
+        }
     }
 
     /// D-233: guarda los mutes vigentes (borra el archivo si no queda ninguno).

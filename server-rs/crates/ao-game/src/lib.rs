@@ -65,6 +65,7 @@ pub mod pelea_bajos;
 pub mod posiciones;
 pub mod retos;
 pub mod protocol;
+pub mod premium;
 pub mod quests;
 pub mod send;
 pub mod sociales;
