@@ -299,19 +299,23 @@ impl App {
                 self.enviar_con_clave(p);
             }
             AlConectar::CrearCuenta {
+                nombre,
+                clave,
                 mail,
                 pregunta,
                 respuesta,
             } => {
                 let p = ClientPacket::CreateNewAccount {
-                    user_name: self.cuenta.clone(),
-                    user_password: self.clave.clone(),
+                    user_name: nombre.clone(),
+                    user_password: clave.clone(),
                     user_email: mail,
                     user_answer: respuesta,
                     user_question: pregunta,
                 };
                 self.enviar_con_clave(p);
                 self.al_conectar = AlConectar::CrearCuenta {
+                    nombre,
+                    clave,
                     mail: String::new(),
                     pregunta: 0,
                     respuesta: String::new(),
@@ -328,27 +332,25 @@ impl App {
         self.red = None;
         self.mundo.velocidad_staff = 1.0;
         self.conectando = false;
-        let estaba_creando = matches!(self.al_conectar, AlConectar::CrearCuenta { .. });
-        let estaba_recuperando = matches!(self.al_conectar, AlConectar::Recuperar(_));
-        self.al_conectar = AlConectar::Nada;
+        let pedido = std::mem::replace(&mut self.al_conectar, AlConectar::Nada);
+        let contesto = self.contesto.take();
         if let Some(e) = &error {
             crate::registro::info(&format!("conexión cerrada: {e}"));
         }
-        if estaba_recuperando {
-            // D-208: el servidor contesta (pregunta, error o "restablecida") y cierra.
-            self.al_terminar_recuperar(error);
-            return;
-        }
-        if estaba_creando {
-            // El servidor cierra después de crear la cuenta (con mensaje) o sin decir nada si
-            // el nombre ya existe.
-            if self.mensajes.is_empty() {
-                self.mensaje(error.unwrap_or_else(|| {
-                    "No se pudo crear la cuenta. Puede que el nombre ya esté en uso.".into()
-                }));
+        match pedido {
+            AlConectar::Recuperar(_) => {
+                // D-208: el servidor contesta (pregunta, error o "restablecida") y cierra.
+                if let Some(m) = contesto {
+                    self.mensaje(m);
+                }
+                self.al_terminar_recuperar(error);
+                return;
             }
-            self.pantalla = Pantalla::Conectar;
-            return;
+            AlConectar::CrearCuenta { nombre, clave, .. } => {
+                self.al_terminar_crear(nombre, clave, contesto, error);
+                return;
+            }
+            _ => {}
         }
         if self.logged || self.pantalla == Pantalla::Juego {
             let volver = self.reentrar_cuenta;
@@ -680,7 +682,7 @@ impl App {
                 Some((t, c, b, i)) => self.consola(t, c, b, i, Canal::Clan),
                 None => self.consola_fuente(chat, 10, Canal::Clan),
             },
-            S::ShowMessageBox { message } => self.mensaje(message),
+            S::ShowMessageBox { message } => self.mensaje_del_servidor(message),
             S::UserIndexInServer { .. } => {}
             S::UserCharIndexInServer { char_index } => {
                 self.mundo.user_char = char_index;
@@ -1006,7 +1008,7 @@ impl App {
             S::BlacksmithArmors { items } => self.v.armaduras_herrero = items,
             S::CarpenterObjects { items } => self.v.objetos_carp = items,
             S::RestOK => self.user.descansando = !self.user.descansando,
-            S::ErrorMsg { message } => self.mensaje(message),
+            S::ErrorMsg { message } => self.mensaje_del_servidor(message),
             S::Blind => self.user.ciego = true,
             S::Dumb => self.user.estupido = true,
             S::ShowSignal {

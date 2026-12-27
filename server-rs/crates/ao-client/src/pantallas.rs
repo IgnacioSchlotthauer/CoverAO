@@ -6,6 +6,7 @@ use ao_protocol::ClientPacket;
 use macroquad::prelude::*;
 
 use crate::app::*;
+use crate::cuenta::clave_nueva_facil;
 use crate::ui::{self, r, OpcCampo, R};
 
 /// Personajes que entran en la pantalla de la cuenta.
@@ -1086,9 +1087,13 @@ impl App {
             self.mensaje("Respuesta secreta muy corta: tiene que tener al menos 11 letras.");
             return;
         }
-        self.cuenta = nombre;
-        self.clave = clave;
+        if let Some(e) = clave_nueva_facil(&nombre, &clave) {
+            self.mensaje(e);
+            return;
+        }
         self.conectar(AlConectar::CrearCuenta {
+            nombre,
+            clave,
             mail,
             pregunta: self.pregunta as u8,
             respuesta: resp,

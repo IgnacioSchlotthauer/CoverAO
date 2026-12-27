@@ -50,6 +50,15 @@ pub fn ascii_validos(cad: &str) -> bool {
 pub(crate) const MSG_CUENTA_DE_EJEMPLO: &str =
     "Esta cuenta es de los datos de ejemplo del juego y su contraseña es pública. Creá una cuenta nueva.";
 
+pub(crate) const MSG_CUENTA_YA_EXISTE: &str = "Ya existe una cuenta con ese nombre. Elegí otro.";
+pub(crate) const MSG_CLAVE_FACIL: &str =
+    "La contraseña tiene que tener al menos 5 caracteres y no puede ser igual al nombre de la cuenta.";
+
+/// D-555: ¿la contraseña de una cuenta nueva es de las que se adivinan? `cuenta` ya normalizada.
+fn clave_facil(cuenta: &str, clave: &str) -> bool {
+    clave.trim().chars().count() < 5 || normalize_name(clave) == cuenta
+}
+
 /// Base de cada atributo en el formulario de creación (frmCrearPersonaje.frm:2075).
 pub const ATRIBUTO_CREACION_MIN: u8 = 6;
 /// Tope de cada atributo en el formulario de creación (frmCrearPersonaje.frm:1777).
@@ -2020,6 +2029,23 @@ impl World {
             self.fail_login(ui, "Escribí una contraseña para la cuenta.");
             return;
         }
+        // D-555: el VB6 corta sin decir nada si el nombre está ocupado o no sirve. El jugador creía que
+        // la cuenta era suya, y si la contraseña coincidía entraba a la de otro.
+        let cuenta = normalize_name(name);
+        let ip = self.users[ui as usize].ip.clone();
+        if !valid_name(&cuenta) {
+            self.fail_login(ui, "Ese nombre de cuenta no se puede usar. Elegí otro.");
+            return;
+        }
+        if self.paths.account(&cuenta).exists() {
+            self.anotar_cuenta(&format!("quiso crear la cuenta {cuenta}, que ya existe, desde {ip}"));
+            self.fail_login(ui, MSG_CUENTA_YA_EXISTE);
+            return;
+        }
+        if clave_facil(&cuenta, pass) {
+            self.fail_login(ui, MSG_CLAVE_FACIL);
+            return;
+        }
         let (pass, respuesta) = match (self.clave_para_guardar(pass), self.respuesta_para_guardar(respuesta)) {
             (Ok(p), Ok(r)) => (p, r),
             (Err(e), _) | (_, Err(e)) => {
@@ -2029,8 +2055,9 @@ impl World {
             }
         };
         match ao_data::accounts::create_account(&self.paths, name, &pass, mail, &respuesta, pregunta) {
-            Ok(false) => self.close_socket(ui, true),
+            Ok(false) => self.fail_login(ui, MSG_CUENTA_YA_EXISTE),
             Ok(true) => {
+                self.anotar_cuenta(&format!("creó la cuenta {cuenta} desde {ip}"));
                 self.write_show_message_box(ui, "La cuenta ha sido creada con exito.");
                 self.flush_buffer(ui);
                 self.close_socket(ui, true);
@@ -2038,9 +2065,14 @@ impl World {
             Err(e) => {
                 // Un error de E/S en `Open ... For Append` sube al handler ⇒ CloseSocket.
                 tracing::error!("CrearCuenta: {e}");
-                self.close_socket(ui, true);
+                self.fail_login(ui, "No se pudo crear la cuenta. Probá más tarde.");
             }
         }
+    }
+
+    /// Quién creó cada cuenta y cuándo (`logs/Cuentas.log`, D-555). Nunca la contraseña.
+    fn anotar_cuenta(&self, que: &str) {
+        self.append_log("Cuentas.log", &[format!("{} {que}", self.fecha_hora())]);
     }
 
     /// `ConectarCuenta` (Cuentas.bas:74). Devuelve `Err` si la conversión de `NumPjs` falla

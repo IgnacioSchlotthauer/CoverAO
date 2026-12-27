@@ -166,7 +166,7 @@ impl Srv {
 }
 
 /// Crea la cuenta `cuenta` (clave `clave`) con `mail`.
-fn crear(s: &mut Srv, conn: i32, cuenta: &str, clave: &str, mail: &str) {
+fn crear(s: &mut Srv, conn: i32, cuenta: &str, clave: &str, mail: &str) -> Salida {
     s.w.accept(conn, &format!("10.8.0.{conn}"));
     s.drain(conn);
     s.enviar(
@@ -178,7 +178,7 @@ fn crear(s: &mut Srv, conn: i32, cuenta: &str, clave: &str, mail: &str) {
             user_answer: "r".into(),
             user_question: 1,
         },
-    );
+    )
 }
 
 fn entrar(s: &mut Srv, conn: i32, cuenta: &str, clave: &str) -> Salida {
@@ -233,8 +233,8 @@ fn sin_la_contrasena_no_se_entra_con_el_personaje_de_otro() {
     let m = s.enviar(10, &existente("Tesoro", "victima"));
     assert!(!jugando(&s, 10), "{m:?}");
     // Con una cuenta propia abierta y nombrando la ajena.
-    crear(&mut s, 11, "ladron", "x1", "l@example.com");
-    entrar(&mut s, 12, "ladron", "x1");
+    crear(&mut s, 11, "ladron", "ladrona", "l@example.com");
+    entrar(&mut s, 12, "ladron", "ladrona");
     let m = s.enviar(12, &existente("Tesoro", "victima"));
     assert!(!jugando(&s, 12), "{m:?}");
     // Un personaje nuevo dentro de la cuenta ajena, tampoco.
@@ -268,7 +268,7 @@ fn los_nombres_raros_no_abren_la_cuenta() {
     let m = entrar(&mut s, 40, "rota", "");
     assert!(!m.cuenta, "{m:?}");
     // Ni se crean cuentas fuera de su carpeta.
-    crear(&mut s, 41, "../Charfile/X", "a", "m");
+    crear(&mut s, 41, "../Charfile/X", "abcdef", "m");
     assert!(!s.save.join("Charfile/X.cnt").exists());
 }
 
@@ -305,17 +305,17 @@ fn las_cuentas_de_ejemplo_no_entran_con_su_contrasena_publica() {
 #[test]
 fn el_servidor_no_deja_pasar_de_diez_personajes() {
     let mut s = Srv::nuevo("");
-    crear(&mut s, 1, "muchos", "x", "m@example.com");
+    crear(&mut s, 1, "muchos", "todos", "m@example.com");
     let cnt = s.save.join("Cuentas/MUCHOS.cnt");
     let lleno: String = (1..=10).map(|i| format!("PJ{i}=Relleno{i}\r\n")).collect();
-    std::fs::write(&cnt, format!("[MUCHOS]\r\nPassword=x\r\n[PJS]\r\nNumPjs=10\r\n{lleno}")).unwrap();
-    entrar(&mut s, 2, "muchos", "x");
+    std::fs::write(&cnt, format!("[MUCHOS]\r\nPassword=todos\r\n[PJS]\r\nNumPjs=10\r\n{lleno}")).unwrap();
+    entrar(&mut s, 2, "muchos", "todos");
     let m = s.enviar(2, &nuevo_pj("Once", "muchos"));
     assert!(m.dice("Ya tenés 10 personajes"), "{m:?}");
     assert!(!jugando(&s, 2) && !s.save.join("Charfile/ONCE.chr").exists());
     // Con un lugar libre, sí.
     let nueve: String = (1..=9).map(|i| format!("PJ{i}=Relleno{i}\r\n")).collect();
-    std::fs::write(&cnt, format!("[MUCHOS]\r\nPassword=x\r\n[PJS]\r\nNumPjs=9\r\n{nueve}")).unwrap();
+    std::fs::write(&cnt, format!("[MUCHOS]\r\nPassword=todos\r\n[PJS]\r\nNumPjs=9\r\n{nueve}")).unwrap();
     s.enviar(2, &nuevo_pj("Once", "muchos"));
     assert!(jugando(&s, 2));
 }
@@ -325,8 +325,8 @@ fn los_saltos_de_linea_no_escriben_otra_cosa_en_la_cuenta() {
     let mut s = Srv::nuevo("");
     victima(&mut s);
     let truco = "l@example.com\r\n[PJS]\r\nNumPjs=1\r\nPJ1=Tesoro";
-    crear(&mut s, 30, "ladron", "x1", truco);
-    let m = entrar(&mut s, 31, "ladron", "x1");
+    crear(&mut s, 30, "ladron", "ladrona", truco);
+    let m = entrar(&mut s, 31, "ladron", "ladrona");
     assert!(m.pjs.is_empty(), "{m:?}");
     s.enviar(31, &existente("Tesoro", "ladron"));
     assert!(!jugando(&s, 31));
@@ -562,4 +562,43 @@ fn la_contrasena_del_cliente_nuevo_viaja_cifrada() {
     // Y la clave sigue siendo la misma al reiniciar.
     let publica = ao_protocol::sellado::publica(&s.w.clave_servidor.unwrap());
     assert_eq!(ao_server::clave_servidor::cargar(&s.save).map(|k| ao_protocol::sellado::publica(&k)), Some(publica));
+}
+
+/// D-555: crear una cuenta con el nombre de otra que ya existe no puede terminar adentro de la otra.
+#[test]
+fn crear_una_cuenta_que_ya_existe_lo_dice() {
+    let mut s = Srv::nuevo("");
+    victima(&mut s);
+    let antes = std::fs::read(s.save.join("Cuentas/VICTIMA.cnt")).unwrap();
+    // La misma contraseña que la dueña, como le pasó a un jugador: el nombre está ocupado igual.
+    for (c, nombre) in [(20, "victima"), (21, " Victima "), (22, "VICTIMA")] {
+        let m = crear(&mut s, c, nombre, "secreta", "otro@example.com");
+        assert!(m.dice("Ya existe una cuenta con ese nombre. Elegí otro."), "{nombre:?}: {m:?}");
+        assert!(!m.cuenta && m.pjs.is_empty(), "{nombre:?}: {m:?}");
+        assert!(!s.w.sock_slots.contains_key(&c), "{nombre:?}: sigue conectado");
+    }
+    assert_eq!(std::fs::read(s.save.join("Cuentas/VICTIMA.cnt")).unwrap(), antes);
+    // Una nueva nace vacía.
+    assert!(crear(&mut s, 23, "nueva", "otra clave", "n@example.com").dice("La cuenta ha sido creada con exito."));
+    let m = entrar(&mut s, 24, "nueva", "otra clave");
+    assert!(m.cuenta && m.pjs.is_empty(), "{m:?}");
+    // Queda anotado quién creó cada una, y quién quiso crear una que ya estaba.
+    let log = std::fs::read(s.save.join("logs/Cuentas.log")).unwrap();
+    let log: String = log.iter().map(|&b| b as char).collect();
+    assert!(log.contains("creó la cuenta VICTIMA desde 10.8.0.1"), "{log}");
+    assert!(log.contains("quiso crear la cuenta VICTIMA, que ya existe, desde 10.8.0.20"), "{log}");
+    assert!(log.contains("creó la cuenta NUEVA desde 10.8.0.23"), "{log}");
+    assert!(!log.contains("clave") && !log.contains("example.com"), "{log}");
+}
+
+/// D-555: con la contraseña igual al nombre, o de tres letras, entra cualquiera que pruebe.
+#[test]
+fn las_contrasenas_faciles_no_sirven_para_una_cuenta_nueva() {
+    let mut s = Srv::nuevo("");
+    for (i, (nombre, clave)) in [("pepito", "pepito"), ("pepito", "PEPITO"), ("pepito", "asd"), ("pepito", "1234")].iter().enumerate() {
+        let m = crear(&mut s, 30 + i as i32, nombre, clave, "p@example.com");
+        assert!(m.dice("La contraseña tiene que tener al menos 5 caracteres y no puede ser igual al nombre de la cuenta."), "{clave}: {m:?}");
+        assert!(!s.save.join("Cuentas/PEPITO.cnt").exists(), "{clave}");
+    }
+    assert!(crear(&mut s, 40, "pepito", "12 de octubre", "p@example.com").dice("creada con exito"));
 }

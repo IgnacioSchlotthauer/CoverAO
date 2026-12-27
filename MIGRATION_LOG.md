@@ -7401,3 +7401,20 @@ Pedido P-184, fase 2 de `PLAN-PREMIUM.md`. No existe en el VB6.
 - El retrato se ve en Estadísticas y seis segundos al hacer clic en alguien.
 - Comprar un cambio de cabeza o de género muestra la elegida y guarda la propia: se vuelve a poner desde la tienda.
 - `/SACARCARA nombre motivo` borra el dibujo y le avisa el motivo. Borrar el personaje también lo borra.
+
+## D-555 / C-253 — Crear una cuenta con el nombre de otra
+
+Pedido P-190: un jugador creó una cuenta nueva y adentro ya había un personaje.
+
+- Una cuenta nueva siempre nace con `NumPjs=0`: había entrado a una que ya existía. `CrearCuenta` (Cuentas.bas:39) corta la conexión
+  sin decir nada si el nombre está ocupado, y el cliente nuevo dejaba ese nombre y esa contraseña escritos en la pantalla de entrada.
+  Si la contraseña coincidía, "Conectar" abría la cuenta de otro. Con las de ejemplo de `Servidor/Cuentas/` pasaba seguido (dos usan el
+  nombre como contraseña) hasta D-546.
+- El servidor contesta "Ya existe una cuenta con ese nombre. Elegí otro." antes de cortar. También avisa si el nombre no sirve o si no
+  se pudo guardar.
+- Una contraseña nueva lleva 5 caracteres o más y no puede ser igual al nombre de la cuenta. Las cuentas que ya existen no cambian.
+- `logs/Cuentas.log` anota quién creó cada cuenta, cuándo y desde qué IP, y quién quiso crear una que ya estaba. Nunca la contraseña.
+- En el cliente, el nombre y la contraseña pasan a la pantalla de entrada recién cuando el servidor dice que la creó. Si no, el jugador
+  sigue en el formulario con el motivo.
+- La respuesta del servidor se atiende al cerrarse la conexión. Antes, si llegaba un cuadro antes que el cierre, una cuenta bien creada
+  mostraba "No se pudo crear la cuenta", y recuperar la contraseña, "El servidor no contestó".

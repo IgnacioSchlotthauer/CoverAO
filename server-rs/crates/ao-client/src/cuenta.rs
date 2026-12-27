@@ -109,6 +109,12 @@ pub fn comando_recuperar(
     Ok(format!("RECUPERAR {cuenta}|{}|{nueva}", resp.trim()))
 }
 
+/// D-555: el servidor no acepta estas contraseñas para una cuenta nueva.
+pub fn clave_nueva_facil(cuenta: &str, clave: &str) -> Option<&'static str> {
+    (clave.trim().chars().count() < 5 || clave.trim().eq_ignore_ascii_case(cuenta.trim()))
+        .then_some("La contraseña tiene que tener al menos 5 caracteres y no puede ser igual al nombre de la cuenta.")
+}
+
 impl App {
     /// Vuelve a la pantalla de entrada desde la cuenta o el juego, sin dejar la contraseña
     /// escrita (el cliente nunca la guarda; "Recordar" guarda sólo el nombre de la cuenta).
@@ -357,6 +363,34 @@ impl App {
         }
     }
 
+    /// `ErrorMsg` o `ShowMessageBox`.
+    pub(crate) fn mensaje_del_servidor(&mut self, m: String) {
+        if matches!(self.al_conectar, AlConectar::CrearCuenta { .. } | AlConectar::Recuperar(_)) {
+            self.contesto = Some(m);
+        } else {
+            self.mensaje(m);
+        }
+    }
+
+    /// C-253: se cerró la conexión que creaba la cuenta. Sólo si el servidor dijo que la creó se va a la
+    /// pantalla de entrada con los datos puestos. Si no, el jugador sigue en el formulario con el
+    /// motivo: antes quedaba para entrar con un nombre que podía ser de otro.
+    pub(crate) fn al_terminar_crear(&mut self, nombre: String, clave: String, contesto: Option<String>, error: Option<String>) {
+        self.aviso_login = None;
+        if let Some(m) = contesto.as_ref().filter(|m| m.contains("creada con exito")) {
+            self.volver_al_login();
+            (self.cuenta, self.clave) = (nombre, clave);
+            self.nueva_cuenta = Default::default();
+            self.mensaje(m.clone());
+        } else {
+            self.pantalla = Pantalla::CrearCuenta;
+            // Un servidor de antes de D-555 corta sin contestar si el nombre está ocupado.
+            self.mensaje(contesto.or(error).unwrap_or_else(|| {
+                "No se pudo crear la cuenta: ese nombre ya puede estar en uso. Probá con otro.".into()
+            }));
+        }
+    }
+
     /// Mensaje del servidor mientras se espera la respuesta a `ChangePassword`.
     pub fn al_mensaje_contrasena(&mut self, chat: &str) {
         let Some(nueva) = self.clave_pedida.clone() else {
@@ -399,6 +433,14 @@ mod tests {
         assert!(validar_cambio_clave(&c("vieja", " nueva", " nueva")).is_some());
         assert!(validar_cambio_clave(&c("vieja", "año€", "año€")).is_some());
         assert_eq!(validar_cambio_clave(&c("vieja", "año", "año")), None);
+    }
+
+    #[test]
+    fn contrasenas_faciles() {
+        for (cuenta, clave) in [("asd", "asd"), ("paladin", " Paladin "), ("pepe", "1234"), ("pepe", "     ")] {
+            assert!(clave_nueva_facil(cuenta, clave).is_some(), "{cuenta} {clave}");
+        }
+        assert_eq!(clave_nueva_facil("pepe", "clave"), None);
     }
 
     #[test]

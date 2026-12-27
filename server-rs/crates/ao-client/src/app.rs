@@ -121,7 +121,11 @@ pub enum Pantalla {
 pub enum AlConectar {
     Nada,
     EntrarCuenta,
+    /// Lleva el nombre y la contraseña de la cuenta nueva: pasan a la pantalla de entrada recién cuando
+    /// el servidor dice que la creó (C-253).
     CrearCuenta {
+        nombre: String,
+        clave: String,
         mail: String,
         pregunta: u8,
         respuesta: String,
@@ -802,6 +806,10 @@ pub struct App {
     pub son: Sonido,
     pub red: Option<Red>,
     pub al_conectar: AlConectar,
+    /// C-253: lo que contestó el servidor al crear una cuenta o recuperar la contraseña. Se atiende al
+    /// cerrarse la conexión: antes la pantalla podía mostrarlo un cuadro antes y al cerrar parecía que
+    /// no había contestado.
+    pub contesto: Option<String>,
     pub pantalla: Pantalla,
     pub mundo: Mundo,
     pub mensajes: VecDeque<String>,
@@ -986,6 +994,7 @@ impl App {
             son,
             red: None,
             al_conectar: AlConectar::Nada,
+            contesto: None,
             pantalla: Pantalla::Conectar,
             mundo,
             mensajes: VecDeque::new(),
@@ -1230,6 +1239,7 @@ impl App {
         self.sello_nuevo(&dir);
         self.red = Some(Red::conectar(&dir));
         self.al_conectar = accion;
+        self.contesto = None;
         self.conectando = true;
     }
 
