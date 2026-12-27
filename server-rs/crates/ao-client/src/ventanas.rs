@@ -1702,7 +1702,7 @@ impl App {
         };
         // La solapa Cuenta (5) es la misma que en la clásica (`SOLAPA_CUENTA`), así el botón
         // "Cambiar contraseña" de Información lleva a la misma solapa en las dos interfaces.
-        let pestanas = ["Video", "Sonido", "Teclas", "Juego", "Servidor", "Cuenta", "Consola", "Voz", "Mouse"];
+        let pestanas = ["Video", "Sonido", "Controles", "Juego", "Servidor", "Cuenta", "Consola", "Voz"];
         let paso = (a.w - 24.0) / pestanas.len() as f32;
         for (i, t) in pestanas.iter().enumerate() {
             let b = r(a.x + 12.0 + i as f32 * paso, a.y + 30.0, paso - 4.0, 22.0);
@@ -1855,6 +1855,9 @@ impl App {
                 );
             }
             2 => {
+                let area = r(x - 8.0, y - 8.0, a.w - 24.0, 332.0);
+                self.op_raton(&mut o, area);
+                y += Self::ALTO_RATON;
                 let campos = teclas_editables(&mut o.cfg.teclas);
                 let mut nombres: Vec<(&'static str, String)> =
                     campos.iter().map(|(n, v)| (*n, (**v).clone())).collect();
@@ -1888,6 +1891,7 @@ impl App {
                     "Volver a las de fábrica",
                 ) {
                     o.cfg.teclas = Default::default();
+                    o.cfg.raton = Default::default();
                     o.esperando_tecla = None;
                 }
                 if let Some(i) = o.esperando_tecla {
@@ -1904,6 +1908,7 @@ impl App {
                         o.esperando_tecla = None;
                     }
                 }
+                self.op_raton_lista(&mut o, area);
             }
             3 => {
                 let c = &mut o.cfg.juego;
@@ -1988,9 +1993,6 @@ impl App {
             }
             crate::clasica_ventanas::SOLAPA_CONSOLA => {
                 self.op_consola(&mut o, r(x - 8.0, y, a.w - 24.0, 332.0));
-            }
-            crate::clasica_ventanas::SOLAPA_MOUSE => {
-                self.op_raton(&mut o, r(x - 8.0, y, a.w - 24.0, 332.0));
             }
             crate::clasica_ventanas::SOLAPA_VOZ => {
                 self.op_voz(&mut o, r(x - 8.0, y, a.w - 24.0, 332.0));

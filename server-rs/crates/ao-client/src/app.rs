@@ -403,9 +403,11 @@ pub struct VFundar {
 pub struct VOpciones {
     pub cfg: Config,
     pub esperando_tecla: Option<usize>,
-    /// Solapa *Mouse*: la lista de acciones desplegada y dónde está.
+    /// Solapa *Controles*: el botón del mouse con la lista abierta, dónde está la lista y si el
+    /// clic de este cuadro es para ella.
     pub raton_abierto: Option<usize>,
     pub raton_scroll: usize,
+    pub raton_clic: bool,
     pub pestana: usize,
     /// Solapa *Cuenta*: contraseña actual, nueva y repetida.
     pub claves: [String; 3],

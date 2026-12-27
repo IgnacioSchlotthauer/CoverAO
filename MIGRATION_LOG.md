@@ -7473,3 +7473,15 @@ volver a hacer, y con la mascota, los aspectos o la cara de otro. Se limpian al 
 con el de un servidor recién arrancado.
 
 Los personajes creados antes pueden tener misiones de más en `[QUESTS] Hechas`: no hay forma de distinguirlas de las propias.
+
+## C-255 — Controles del mouse como el cliente abierto de Argentum
+
+Pedido P-200: *"El tema de controles del mouse quedó raro"*. C-254 ponía cinco listas de más de 30 opciones en una solapa aparte. Se
+rehace mirando el cliente abierto de Argentum Online (`frmCustomKeys.frm`, "Acción Click 1/2/3", y `ModGameplayUI.bas`, `OnClick`):
+
+- Una sola solapa, "Controles": arriba los tres botones del mouse, abajo las teclas. "Controles por defecto" vuelve los dos.
+- Cada botón elige entre pocas acciones: lanzar o inspeccionar, interactuar, atacar, mensaje directo, usar el objeto elegido, nada, o
+  uno de tus macros. Sólo se listan los macros que ya están armados, con lo que hacen.
+- "Mensaje directo" es la acción `eWhisper` del cliente abierto: abre el chat con el nombre del jugador que clickeaste.
+- Girar la ruedita no se configura: sigue siendo para los atajos y las listas.
+- Lo que ya estaba guardado se respeta ("mirar" y "accionar" son los nombres viejos de lanzar e interactuar).

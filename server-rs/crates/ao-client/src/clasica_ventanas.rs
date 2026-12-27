@@ -1405,27 +1405,22 @@ impl App {
 
 /// Solapas de Opciones (como `frmOpciones` del cliente de referencia, que ordena en
 /// Jugabilidad / Audio / Video, más la configuración de teclas y la de macros).
-const SOLAPAS: [&str; 9] = [
+const SOLAPAS: [&str; 8] = [
     "Jugabilidad",
     "Audio",
     "Video",
-    "Teclas",
+    "Controles",
     "Macros",
     "Cuenta",
     "Consola",
     "Voz",
-    "Mouse",
 ];
-/// En qué orden se ven: *Mouse* al lado de *Teclas*.
-const ORDEN_SOLAPAS: [usize; SOLAPAS.len()] = [0, 1, 2, 3, SOLAPA_MOUSE, 4, 5, 6, 7];
 /// Solapa *Cuenta* (cambio de contraseña).
 pub const SOLAPA_CUENTA: usize = 5;
 /// Solapa *Consola* (qué mensajes se muestran, P-91).
 pub const SOLAPA_CONSOLA: usize = 6;
 /// Solapa *Voz* (C-238).
 pub const SOLAPA_VOZ: usize = 7;
-/// Solapa *Mouse* (C-254).
-pub const SOLAPA_MOUSE: usize = 8;
 /// Cantidad de acciones (sin los macros) en [`crate::ventanas::teclas_editables`].
 fn acciones_sin_macros() -> usize {
     let mut t = crate::config::Teclas::default();
@@ -1456,10 +1451,9 @@ impl App {
         }
         o.pestana = o.pestana.min(SOLAPAS.len() - 1);
         let ancho_solapa = (a.w - 20.0) / SOLAPAS.len() as f32;
-        for (k, i) in ORDEN_SOLAPAS.into_iter().enumerate() {
-            let t = SOLAPAS[i];
+        for (i, t) in SOLAPAS.into_iter().enumerate() {
             let b = r(
-                a.x + 10.0 + k as f32 * ancho_solapa,
+                a.x + 10.0 + i as f32 * ancho_solapa,
                 a.y + 8.0,
                 ancho_solapa - 4.0,
                 24.0,
@@ -1480,7 +1474,6 @@ impl App {
             4 => self.op_macros(&mut o, c),
             SOLAPA_CONSOLA => self.op_consola(&mut o, c),
             SOLAPA_VOZ => self.op_voz(&mut o, c),
-            SOLAPA_MOUSE => self.op_raton(&mut o, c),
             _ => self.op_cuenta(&mut o, c),
         }
         let yb = a.y + a.h - 36.0;
@@ -2160,11 +2153,12 @@ impl App {
         } else {
             ui::C_TEXTO
         };
+        let tam = if self.ui.ancho_texto_ex(&t, 12.0, true) > b.w - 6.0 { 10.0 } else { 12.0 };
         self.ui.texto_caja(
             &t,
             b,
             ui::Alin::Centro,
-            12.0,
+            tam,
             col,
             !valor.is_empty() && !esperando,
             ui::Trazo::Plano,
@@ -2240,40 +2234,40 @@ impl App {
     }
 
     fn op_teclas(&mut self, o: &mut VOpciones, c: R) {
+        self.op_raton(o, c);
         let (lista, rep) = Self::teclas_y_repetidas(o);
         let n = acciones_sin_macros();
-        let por_col = n.div_ceil(2);
-        let col = (c.w - 10.0) / 2.0;
-        let f = r(c.x, c.y, c.w, c.h - 38.0);
-        self.ui.marco(f, "Acciones");
+        const COLUMNAS: usize = 3;
+        let por_col = n.div_ceil(COLUMNAS);
+        let y0 = c.y + Self::ALTO_RATON + 8.0;
+        let f = r(c.x, y0, c.w, c.h - 38.0 - Self::ALTO_RATON - 8.0);
+        self.ui.marco(f, "Teclas");
+        let col = (f.w - 14.0) / COLUMNAS as f32;
         for (i, (nombre, valor)) in lista.iter().enumerate().take(n) {
-            let (x, fila) = if i < por_col {
-                (f.x + 12.0, i)
-            } else {
-                (f.x + col + 10.0, i - por_col)
-            };
-            let y = f.y + 16.0 + fila as f32 * 19.6;
+            let x = f.x + 12.0 + (i / por_col) as f32 * col;
+            let y = f.y + 17.0 + (i % por_col) as f32 * 20.6;
             self.ui.texto_caja(
                 nombre,
-                r(x, y, 140.0, 18.0),
+                r(x, y, 106.0, 18.0),
                 ui::Alin::Izq,
-                12.0,
+                11.0,
                 ui::C_TEXTO,
                 false,
                 ui::Trazo::Plano,
             );
-            self.caja_tecla(o, r(x + col - 150.0, y, 126.0, 18.0), i, valor, rep[i]);
+            self.caja_tecla(o, r(x + 106.0, y, col - 116.0, 18.0), i, valor, rep[i]);
         }
         let yb = c.y + c.h - 28.0;
-        if self.ui.boton(r(c.x, yb, 170.0, 26.0), "Teclas por defecto") {
+        if self.ui.boton(r(c.x, yb, 170.0, 26.0), "Controles por defecto") {
             let (wasd, macros) = (o.cfg.teclas.wasd, o.cfg.teclas.macros.clone());
             o.cfg.teclas = Default::default();
             o.cfg.teclas.wasd = wasd;
             o.cfg.teclas.macros = macros;
+            o.cfg.raton = Default::default();
             o.esperando_tecla = None;
         }
         self.ui.texto_caja(
-            "Las teclas de los macros están en Macros; los botones del mouse, en Mouse.",
+            "Los macros que armes en la solapa Macros también se pueden poner en el mouse.",
             r(c.x + 182.0, yb, c.w - 182.0, 26.0),
             ui::Alin::Izq,
             11.0,
@@ -2282,6 +2276,7 @@ impl App {
             ui::Trazo::Plano,
         );
         self.capturar_tecla(o);
+        self.op_raton_lista(o, c);
     }
 
     fn op_macros(&mut self, o: &mut VOpciones, c: R) {
