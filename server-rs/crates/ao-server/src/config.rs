@@ -266,6 +266,17 @@ pub struct Compat {
     /// alcanza con saber el nombre de la cuenta para entrar con sus personajes.
     #[serde(default = "yes")]
     pub login_estricto: bool,
+    /// Le ofrece al cliente nuevo mandar las contraseñas cifradas (D-549). La clave del servidor
+    /// queda en `save_dir/clave-servidor.key`.
+    #[serde(default = "yes")]
+    pub entrada_cifrada: bool,
+    /// Guarda las contraseñas y las respuestas secretas con hash y convierte las que están como
+    /// texto (D-547). `false` = VB6; las que ya tengan hash se siguen reconociendo.
+    #[serde(default = "yes")]
+    pub claves_con_hash: bool,
+    /// Espera creciente después de varias contraseñas mal, y aviso al dueño (D-548).
+    #[serde(default = "yes")]
+    pub limite_intentos_entrada: bool,
     /// Deja entrar a las cuentas de ejemplo de `Servidor/Cuentas/` con la contraseña que tienen en
     /// el repositorio público (D-546). Sin la clave, no: una de ellas tiene un personaje Dios.
     #[serde(default)]
@@ -760,6 +771,9 @@ impl Default for Compat {
             master_password_enabled: false,
             beta_packet_enabled: false,
             login_estricto: true,
+            entrada_cifrada: true,
+            claves_con_hash: true,
+            limite_intentos_entrada: true,
             cuentas_de_ejemplo: false,
             max_personajes_cuenta: diez_personajes(),
             corregir_fuga_numusers: true,

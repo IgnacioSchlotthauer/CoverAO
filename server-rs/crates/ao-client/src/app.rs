@@ -792,6 +792,8 @@ pub struct App {
     pub mundo: Mundo,
     pub mensajes: VecDeque<String>,
     pub conectando: bool,
+    /// Entrada cifrada (C-247).
+    pub sello: crate::sello::Sello,
 
     // Login
     pub cuenta: String,
@@ -966,6 +968,7 @@ impl App {
             mundo,
             mensajes: VecDeque::new(),
             conectando: false,
+            sello: Default::default(),
             cuenta,
             clave: String::new(),
             recordar,
@@ -1198,6 +1201,7 @@ impl App {
         self.mundo.zona = None;
         self.mundo.peligros.clear();
         crate::registro::info(&format!("conectando a {dir}"));
+        self.sello_nuevo(&dir);
         self.red = Some(Red::conectar(&dir));
         self.al_conectar = accion;
         self.conectando = true;

@@ -1,4 +1,4 @@
-//! Cuentas seguras (D-544): nadie entra con el personaje de otro sin la contraseña de su cuenta,
+//! Cuentas seguras (D-544 a D-548): nadie entra con el personaje de otro sin la contraseña de su cuenta,
 //! y lo que un cliente manda no puede escribir en el archivo de una cuenta otra cosa que su dato.
 
 use std::path::{Path, PathBuf};
@@ -58,7 +58,7 @@ fn datos_combinados() -> &'static Path {
 struct Srv {
     w: World,
     save: PathBuf,
-    _reloj: Arc<AtomicU32>,
+    reloj: Arc<AtomicU32>,
     /// Bytes recibidos por cada conexión que todavía no se miraron.
     pend: std::collections::HashMap<i32, Vec<u8>>,
 }
@@ -102,7 +102,7 @@ impl Srv {
         let reloj = Arc::new(AtomicU32::new(1_000_000));
         let r = reloj.clone();
         w.ticks = Box::new(move || r.load(Ordering::SeqCst));
-        Srv { w, save, _reloj: reloj, pend: Default::default() }
+        Srv { w, save, reloj, pend: Default::default() }
     }
 
     fn drain(&mut self, conn: i32) -> Salida {
@@ -330,4 +330,236 @@ fn los_saltos_de_linea_no_escriben_otra_cosa_en_la_cuenta() {
     assert!(m.pjs.is_empty(), "{m:?}");
     s.enviar(31, &existente("Tesoro", "ladron"));
     assert!(!jugando(&s, 31));
+}
+
+/// `Password` guardada de una cuenta.
+fn guardada(s: &Srv, cuenta: &str) -> String {
+    let c = cuenta.to_uppercase();
+    vb6compat::ini::get_var(&s.save.join(format!("Cuentas/{c}.cnt")), &c, "Password")
+}
+
+/// Deja pasar `seg` segundos de reloj.
+fn esperar(s: &Srv, seg: u32) {
+    s.reloj.fetch_add(seg * 1000, Ordering::SeqCst);
+}
+
+/// Una cuenta como la escribía el VB6.
+fn cuenta_vieja(s: &Srv, cuenta: &str, clave: &str) -> PathBuf {
+    let p = s.save.join(format!("Cuentas/{cuenta}.cnt"));
+    std::fs::write(&p, format!("[{cuenta}]\r\nPassword={clave}\r\nMail=a@example.com\r\nBan=0\r\nPregunta=1\r\nRespuesta=Mi Perro\r\n[PJS]\r\nNumPjs=1\r\nPJ1=Alguien\r\n")).unwrap();
+    p
+}
+
+#[test]
+fn las_contrasenas_se_guardan_con_hash() {
+    let mut s = Srv::nuevo("");
+    crear(&mut s, 1, "nueva", "Secreta1", "n@example.com");
+    let texto = std::fs::read_to_string(s.save.join("Cuentas/NUEVA.cnt")).unwrap();
+    assert!(!texto.contains("Secreta1") && !texto.contains("Respuesta=r\r"), "{texto}");
+    assert!(ao_data::claves::es_hash(&guardada(&s, "nueva")));
+    assert!(entrar(&mut s, 2, "nueva", "Secreta1").cuenta);
+    assert!(entrar(&mut s, 3, "nueva", "secreta1").dice("Contraseña incorrecta."));
+    // Con el hash en la mano no se entra.
+    let h = guardada(&s, "nueva");
+    assert!(entrar(&mut s, 4, "nueva", &h).dice("Contraseña incorrecta."));
+    // Sin contraseña no se crea.
+    crear(&mut s, 5, "vacia", "", "n@example.com");
+    assert!(!s.save.join("Cuentas/VACIA.cnt").exists());
+}
+
+#[test]
+fn las_cuentas_viejas_se_convierten() {
+    let mut s = Srv::nuevo("recuperar_cuenta = true");
+    let p = cuenta_vieja(&s, "VIEJA", "clave1");
+    // Con una contraseña equivocada no se toca.
+    assert!(entrar(&mut s, 1, "vieja", "otra").dice("Contraseña incorrecta."));
+    assert_eq!(guardada(&s, "vieja"), "clave1");
+    // Al entrar, sí, y se sigue entrando con la misma. Lo demás queda igual.
+    for c in [2, 3] {
+        assert!(entrar(&mut s, c, "vieja", "clave1").cuenta);
+    }
+    let t = std::fs::read_to_string(&p).unwrap();
+    assert!(!t.contains("clave1") && !t.contains("Mi Perro") && t.contains("Mail=a@example.com") && t.contains("PJ1=Alguien"), "{t}");
+    // Y se recupera con la misma respuesta.
+    s.w.accept(4, "10.8.0.4");
+    s.w.data(4, &ao_protocol::hola_cliente_nuevo());
+    s.w.data(4, &PaqueteExtraCliente::Comando { texto: "RECUPERAR vieja|mi perro|clave2".into() }.bytes());
+    assert!(s.drain(4).dice("fue restablecida con éxito"));
+    assert!(entrar(&mut s, 5, "vieja", "clave2").cuenta);
+    // Las de los que no vuelven se convierten solas, pero recién a los 10 minutos.
+    cuenta_vieja(&s, "DORMIDA", "clave3");
+    let n = std::fs::read_dir(s.save.join("Cuentas")).unwrap().count() as u32;
+    for _ in 0..599 {
+        s.w.claves_segundo();
+    }
+    assert_eq!(guardada(&s, "dormida"), "clave3");
+    for _ in 0..=n {
+        s.w.claves_segundo();
+    }
+    assert!(ao_data::claves::verificar(&guardada(&s, "dormida"), "clave3") && ao_data::claves::es_hash(&guardada(&s, "dormida")));
+    assert!(entrar(&mut s, 6, "dormida", "clave3").cuenta);
+    // Con la opción apagada quedan como en el VB6, y las que ya tienen hash se siguen abriendo.
+    s.w.opts.claves_con_hash = false;
+    cuenta_vieja(&s, "TEXTO", "clave4");
+    assert!(entrar(&mut s, 7, "texto", "clave4").cuenta && entrar(&mut s, 8, "vieja", "clave2").cuenta);
+    assert_eq!(guardada(&s, "texto"), "clave4");
+}
+
+/// Prueba una contraseña con el cliente nuevo desde `ip`.
+fn probar(s: &mut Srv, conn: i32, ip: &str, cuenta: &str, clave: &str) -> Salida {
+    s.w.accept(conn, ip);
+    s.drain(conn);
+    s.w.data(conn, &ao_protocol::hola_cliente_nuevo());
+    s.enviar(conn, &ClientPacket::ConnectAccount { user_name: cuenta.into(), user_password: clave.into() })
+}
+
+#[test]
+fn despues_de_varios_intentos_hay_que_esperar() {
+    let mut s = Srv::nuevo("");
+    crear(&mut s, 1, "ana", "buena", "a@example.com");
+    crear(&mut s, 2, "beto", "buena", "b@example.com");
+    let duena = "10.8.1.1";
+    assert!(probar(&mut s, 3, duena, "ana", "buena").cuenta);
+    for i in 0..5 {
+        assert!(probar(&mut s, 10 + i, "66.0.0.1", "ana", "mala").dice("Contraseña incorrecta."));
+    }
+    // Bloqueado: ni la buena entra, y no cuenta como otro fallo.
+    let m = probar(&mut s, 20, "66.0.0.1", "ana", "buena");
+    assert!(m.dice("Esperá 15 segundos") && !m.cuenta, "{m:?}");
+    // A la dueña no la frena, y se entera.
+    let m = probar(&mut s, 21, duena, "ana", "buena");
+    assert!(m.cuenta && m.dice("hubo 5 intentos"), "{m:?}");
+    // El aviso sale una vez.
+    let m = probar(&mut s, 22, duena, "ana", "buena");
+    assert!(m.cuenta && m.msgs.is_empty(), "{m:?}");
+    // Pasada la espera puede probar otra vez; si falla, la próxima es más larga.
+    esperar(&s, 16);
+    assert!(probar(&mut s, 23, "66.0.0.1", "ana", "mala").dice("Contraseña incorrecta."));
+    assert!(probar(&mut s, 24, "66.0.0.1", "ana", "mala").dice("Esperá 30 segundos"));
+    esperar(&s, 3600);
+    assert!(probar(&mut s, 25, "66.0.0.1", "ana", "mala").dice("Contraseña incorrecta."));
+    // Una IP que prueba con muchas cuentas también espera.
+    for i in 0..10 {
+        let quien = if i % 2 == 0 { "ana" } else { "beto" };
+        let m = probar(&mut s, 30 + i, "66.0.0.2", quien, "mala");
+        assert!(m.dice("Contraseña incorrecta.") || m.dice("Esperá"), "{m:?}");
+    }
+    let m = probar(&mut s, 41, "66.0.0.2", "beto", "buena");
+    assert!(m.dice("Demasiados intentos"), "{m:?}");
+}
+
+#[test]
+fn muchas_ip_contra_una_cuenta_no_dejan_afuera_a_la_duena() {
+    let mut s = Srv::nuevo("");
+    crear(&mut s, 1, "ana", "buena", "a@example.com");
+    assert!(probar(&mut s, 2, "10.8.1.1", "ana", "buena").cuenta);
+    for i in 0..30 {
+        assert!(probar(&mut s, 10 + i, &format!("66.1.0.{i}"), "ana", "mala").dice("Contraseña incorrecta."));
+    }
+    // Una IP nueva ya no puede ni probar; la de la dueña sí.
+    assert!(probar(&mut s, 50, "66.1.1.1", "ana", "mala").dice("Demasiados intentos"));
+    assert!(probar(&mut s, 51, "10.8.1.1", "ana", "buena").dice("hubo 30 intentos"));
+    // Los errores de la dueña no le avisan a ella misma.
+    for i in 0..4 {
+        probar(&mut s, 60 + i, "10.8.1.1", "ana", "uy");
+    }
+    let m = probar(&mut s, 70, "10.8.1.1", "ana", "buena");
+    assert!(m.cuenta && m.msgs.is_empty(), "{m:?}");
+}
+
+/// Con el hilo, la conexión espera y lo que mandó pegado se atiende después.
+#[test]
+fn en_el_hilo_lo_que_sigue_espera_el_resultado() {
+    let mut s = Srv::nuevo("");
+    victima(&mut s);
+    s.w.claves_en_hilo();
+    let terminar = |s: &mut Srv, conn: i32| {
+        let mut m = Salida::default();
+        for _ in 0..400 {
+            s.w.claves_juego();
+            let x = s.drain(conn);
+            m.msgs.extend(x.msgs);
+            m.pjs.extend(x.pjs);
+            m.cuenta |= x.cuenta;
+            if m.cuenta || !m.msgs.is_empty() {
+                break;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+        }
+        m
+    };
+    let pegado = |clave: &str| {
+        let mut q = ByteQueue::with_capacity(usize::MAX);
+        ClientPacket::ConnectAccount { user_name: "victima".into(), user_password: clave.into() }.encode(&mut q).unwrap();
+        existente("Tesoro", "victima").encode(&mut q).unwrap();
+        q.as_slice().to_vec()
+    };
+    // Contraseña mala: el pedido de entrar con el personaje, que venía atrás, no se atiende.
+    s.w.accept(10, "10.8.0.10");
+    s.w.data(10, &pegado("mala"));
+    assert!(!jugando(&s, 10) && !s.drain(10).cuenta);
+    assert!(terminar(&mut s, 10).dice("Contraseña incorrecta."));
+    assert!(!jugando(&s, 10));
+    // Buena: entra.
+    s.w.accept(11, "10.8.0.11");
+    s.w.data(11, &pegado("secreta"));
+    assert!(!jugando(&s, 11));
+    assert!(terminar(&mut s, 11).cuenta && jugando(&s, 11));
+    s.salir(11);
+    // Se va antes del resultado y otro ocupa su lugar: no hereda la cuenta.
+    s.w.accept(12, "10.8.0.12");
+    s.w.data(12, &pegado("secreta"));
+    s.w.closed(12);
+    s.w.accept(13, "10.8.0.13");
+    std::thread::sleep(std::time::Duration::from_millis(300));
+    s.w.claves_juego();
+    assert!(!s.drain(13).cuenta && !jugando(&s, 13));
+}
+
+/// D-549: con el cliente nuevo la contraseña viaja en un sobre que sólo abre este servidor.
+#[test]
+fn la_contrasena_del_cliente_nuevo_viaja_cifrada() {
+    use ao_protocol::sellado::{sellar, Clave, Reto};
+    let mut s = Srv::nuevo("recuperar_cuenta = true");
+    victima(&mut s);
+    // Saluda y recibe la clave y el reto; con la versión anterior, no.
+    fn saludar(s: &mut Srv, conn: i32, version: u8) -> Option<(Clave, Reto)> {
+        s.w.accept(conn, &format!("10.9.0.{conn}"));
+        s.drain(conn);
+        s.w.data(conn, &[ao_protocol::ID_HOLA_CLIENTE_NUEVO, version]);
+        s.drain(conn).extras.iter().find_map(|p| match p {
+            PaqueteExtra::ClaveServidor { publica, reto } => Some((*publica, *reto)),
+            _ => None,
+        })
+    }
+    fn mandar(s: &mut Srv, conn: i32, k: &(Clave, Reto), carta: &[u8]) -> Salida {
+        let sobre = sellar(&k.0, &k.1, carta).unwrap();
+        s.w.data(conn, &PaqueteExtraCliente::Sellado { sobre }.bytes());
+        s.drain(conn)
+    }
+    let entrar = |clave: &str| ao_protocol::encode_client(&[ClientPacket::ConnectAccount { user_name: "victima".into(), user_password: clave.into() }]).unwrap();
+    assert!(saludar(&mut s, 10, 27).is_none());
+    let k = saludar(&mut s, 11, 28).unwrap();
+    let otro = saludar(&mut s, 12, 28).unwrap();
+    assert!(k.0 == otro.0 && k.1 != otro.1);
+    assert!(mandar(&mut s, 11, &k, &entrar("mala")).dice("Contraseña incorrecta."));
+    let k = saludar(&mut s, 13, 28).unwrap();
+    assert!(mandar(&mut s, 13, &k, &entrar("secreta")).cuenta);
+    // El sobre de otra conexión no vale: se corta.
+    assert!(!mandar(&mut s, 12, &k, &entrar("secreta")).cuenta);
+    assert!(!s.w.users.iter().any(|u| u.conn_id == 12));
+    // Adentro sólo va lo que lleva una contraseña: ni entrar con un personaje ni otro sobre.
+    let k = saludar(&mut s, 14, 28).unwrap();
+    mandar(&mut s, 14, &k, &ao_protocol::encode_client(&[existente("Tesoro", "victima")]).unwrap());
+    assert!(!jugando(&s, 14) && !s.w.users.iter().any(|u| u.conn_id == 14));
+    let k = saludar(&mut s, 15, 28).unwrap();
+    let anidado = PaqueteExtraCliente::Sellado { sobre: sellar(&k.0, &k.1, &entrar("secreta")).unwrap() }.bytes();
+    assert!(!mandar(&mut s, 15, &k, &anidado).cuenta);
+    // Recuperar también.
+    let k = saludar(&mut s, 16, 28).unwrap();
+    let c = PaqueteExtraCliente::Comando { texto: "RECUPERAR victima|r|nueva99".into() }.bytes();
+    assert!(mandar(&mut s, 16, &k, &c).dice("fue restablecida con éxito"));
+    // Y la clave sigue siendo la misma al reiniciar.
+    let publica = ao_protocol::sellado::publica(&s.w.clave_servidor.unwrap());
+    assert_eq!(ao_server::clave_servidor::cargar(&s.save).map(|k| ao_protocol::sellado::publica(&k)), Some(publica));
 }

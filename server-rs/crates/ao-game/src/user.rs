@@ -505,6 +505,10 @@ pub struct User {
     /// Cuenta autenticada con contraseña en esta conexión (sólo para `login_estricto`,
     /// MIGRATION_LOG D-020). El VB6 no tiene este campo.
     pub cuenta_autenticada: Option<String>,
+    /// D-547: su contraseña se está comprobando en el hilo de `claves`; lo que mande espera.
+    pub esperando_clave: bool,
+    /// D-549: el reto que se le mandó con la clave del servidor.
+    pub reto: Option<ao_protocol::sellado::Reto>,
     /// La conexión se presentó como el cliente nuevo (`ao-client`) con el saludo
     /// `ao_protocol::ID_HOLA_CLIENTE_NUEVO`: usa la numeración del fuente aunque
     /// `cliente_sin_hogar` esté activo y recibe `CharParticleCreate` en el formato que lee.
@@ -579,6 +583,8 @@ impl Default for User {
             outgoing_data: ByteQueue::new(),
             incoming_data: ByteQueue::new(),
             cuenta_autenticada: None,
+            esperando_clave: false,
+            reto: None,
             cliente_nuevo: false,
             cliente_nuevo_version: 0,
             voz_token: 0,

@@ -115,6 +115,7 @@ pub fn start_con_voz(
     voz: Option<(tokio::net::UdpSocket, crate::config::Voz)>,
 ) -> std::io::Result<ServerHandle> {
     let local_addr = listener.local_addr()?;
+    world.claves_en_hilo();
     let voz = match voz {
         Some((s, c)) => {
             let alcances = c.alcances.map(|a| a.clamp(1, 100));

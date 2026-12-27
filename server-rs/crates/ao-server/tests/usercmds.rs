@@ -175,12 +175,16 @@ fn penas_y_contraseña() {
     assert!(textos(&mut w, 1)[0].starts_with("La contraseña actual proporcionada no es"));
     cmd(&mut w, 1, cambio("vieja", "nueva"));
     assert_eq!(textos(&mut w, 1), ["La contraseña fue cambiada con éxito"]);
-    assert!(std::fs::read_to_string(&cnt)
-        .unwrap()
-        .contains("Password=nueva"));
+    // D-547: queda con hash.
+    let guardada = || vb6compat::ini::get_var(&cnt, "CUENTA", "Password");
+    assert!(ao_data::claves::es_hash(&guardada()) && ao_data::claves::verificar(&guardada(), "nueva"));
+    // Con hash, la actual se compara tal cual.
+    cmd(&mut w, 1, cambio("NUEVA", "otra"));
+    assert!(textos(&mut w, 1)[0].starts_with("La contraseña actual proporcionada no es"));
     // VB6 (D-091 apagado): se guarda en mayúsculas (Protocol.bas:6028).
     w.opts.contrasena_respeta_mayusculas = false;
-    cmd(&mut w, 1, cambio("NUEVA", "otra"));
+    w.opts.claves_con_hash = false;
+    cmd(&mut w, 1, cambio("nueva", "otra"));
     assert_eq!(textos(&mut w, 1), ["La contraseña fue cambiada con éxito"]);
     assert!(std::fs::read_to_string(&cnt)
         .unwrap()

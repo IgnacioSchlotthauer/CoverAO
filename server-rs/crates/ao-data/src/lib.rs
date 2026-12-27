@@ -8,6 +8,7 @@ pub mod accounts;
 pub mod balance;
 pub mod battle;
 pub mod charfile;
+pub mod claves;
 pub mod ciudades;
 pub mod clanes;
 pub mod trabajo;

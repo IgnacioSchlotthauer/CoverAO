@@ -220,7 +220,7 @@ impl App {
                 "PENAS" => requiere!("/penas NICKNAME", C::Punishments { name: a }),
                 "CONTRASEÑA" | "CONTRASENA" => {
                     if n >= 2 {
-                        self.enviar(C::ChangePassword { old_pass: todos[0].clone(), new_pass: todos[1].clone() });
+                        self.enviar_con_clave(C::ChangePassword { old_pass: todos[0].clone(), new_pass: todos[1].clone() });
                     } else {
                         self.aviso("Utilice /contraseña CLAVEVIEJA CLAVENUEVA.");
                     }

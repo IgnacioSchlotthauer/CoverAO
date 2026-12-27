@@ -18,6 +18,7 @@
 
 use crate::world::World;
 use ao_data::accounts::normalize_name;
+use ao_data::claves::{verificar, verificar_respuesta};
 use vb6compat::ini::{get_var, ProfileFile};
 
 /// Las preguntas secretas, en el orden de la pantalla de crear cuenta (índice desde 0, como
@@ -41,12 +42,6 @@ pub fn clave_valida(c: &str) -> bool {
         && c.chars().count() <= 30
         && c.trim() == c
         && !c.chars().any(|ch| ch.is_control() || (ch as u32) > 0xFF)
-}
-
-/// ¿La respuesta coincide con la guardada? Sin distinguir mayúsculas ni espacios de los costados.
-pub fn respuesta_coincide(guardada: &str, dada: &str) -> bool {
-    let g = guardada.trim();
-    !g.is_empty() && vb6compat::strings::ucase(g) == vb6compat::strings::ucase(dada.trim())
 }
 
 impl World {
@@ -87,8 +82,7 @@ impl World {
         };
         let nombre = nombre.trim();
         let path_cnt = self.paths.account(&cuenta);
-        let password = self.clave_de_cuenta(&cuenta);
-        if password.is_empty() || clave != password {
+        if !verificar(&self.clave_de_cuenta(&cuenta), clave) {
             let conn = self.users[ui as usize].conn_id;
             let fallos = {
                 let n = self.vinculos.fallos_borrar.entry(conn).or_insert(0);
@@ -266,7 +260,7 @@ impl World {
             return;
         }
         let (dada, nueva) = (partes[1], partes[2]);
-        if !respuesta_coincide(&respuesta, dada) {
+        if !verificar_respuesta(&respuesta, dada) {
             self.fallo_recuperar(ip);
             self.fallo_recuperar(k_cuenta);
             self.append_log(
@@ -283,8 +277,11 @@ impl World {
             return;
         }
         let mut f = f;
-        f.set(&cuenta, "Password", Some(nueva));
-        if let Err(e) = f.save(&path) {
+        let guardado = self.clave_para_guardar(nueva).map_err(std::io::Error::other).and_then(|c| {
+            f.set(&cuenta, "Password", Some(&c));
+            crate::claves::guardar_cuenta(&path, &f)
+        });
+        if let Err(e) = guardado {
             tracing::error!("No se pudo guardar la cuenta {}: {e}", path.display());
             self.rechazo_cuenta(ui, "No se pudo cambiar la contraseña. Probá más tarde.");
             cerrar(self, ui);
@@ -313,8 +310,8 @@ mod tests {
         assert!(!clave_valida(" nueva"));
         assert!(!clave_valida(""));
         assert!(!clave_valida(&"x".repeat(31)));
-        assert!(respuesta_coincide("Buenos Aires", "  buenos aires "));
-        assert!(!respuesta_coincide("Buenos Aires", "Rosario"));
-        assert!(!respuesta_coincide("", ""));
+        assert!(verificar_respuesta("Buenos Aires", "  buenos aires "));
+        assert!(!verificar_respuesta("Buenos Aires", "Rosario"));
+        assert!(!verificar_respuesta("", ""));
     }
 }

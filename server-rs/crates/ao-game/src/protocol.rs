@@ -35,7 +35,7 @@ impl World {
     pub fn handle_incoming_data(&mut self, ui: i16) {
         loop {
             let conn = self.users[ui as usize].conn_id;
-            if conn == -1 {
+            if conn == -1 || self.users[ui as usize].esperando_clave {
                 return;
             }
             let Ok(packet_id) = self.users[ui as usize].incoming_data.peek_byte() else {
@@ -54,6 +54,7 @@ impl World {
                 self.users[ui as usize].incoming_data.remove(2);
                 self.users[ui as usize].cliente_nuevo = true;
                 self.users[ui as usize].cliente_nuevo_version = version;
+                self.ofrecer_clave(ui);
                 self.battle_al_saludar(ui);
                 continue;
             }
@@ -197,6 +198,7 @@ impl World {
                 // C-195: el familiar elegido al crear el personaje, antes de `LoginNewChar`.
                 ao_protocol::PaqueteExtraCliente::FamiliarInicial { .. }
                     if u.cliente_nuevo_version >= ao_protocol::PaqueteExtraCliente::VERSION_FAMILIAR_INICIAL => {}
+                ao_protocol::PaqueteExtraCliente::Sellado { .. } => {}
                 _ => return None,
             }
         }
@@ -204,6 +206,10 @@ impl World {
         let u = &mut self.users[ui as usize];
         u.incoming_data.remove(n);
         u.counters.idle_count = 0;
+        // D-549: lo que lleva una contraseña viene en un sobre cifrado.
+        if let ao_protocol::PaqueteExtraCliente::Sellado { sobre } = &p {
+            return self.abrir_sobre(ui, sobre).then_some(true);
+        }
         if !logueado {
             match p {
                 ao_protocol::PaqueteExtraCliente::Comando { texto } => self.comando_de_cuenta(ui, &texto),
@@ -223,6 +229,61 @@ impl World {
             );
         }
         Some(true)
+    }
+
+    /// D-549: a un cliente nuevo que la entiende, la clave pública del servidor y un reto.
+    fn ofrecer_clave(&mut self, ui: i16) {
+        let Some(k) = self.clave_servidor else { return };
+        let u = &self.users[ui as usize];
+        if u.cliente_nuevo_version < ao_protocol::extra::VERSION_CLAVE_SERVIDOR || u.reto.is_some() {
+            return;
+        }
+        match ao_protocol::sellado::azar() {
+            Ok(reto) => {
+                self.users[ui as usize].reto = Some(reto);
+                let p = ao_protocol::PaqueteExtra::ClaveServidor { publica: ao_protocol::sellado::publica(&k), reto };
+                self.write_raw(ui, &p.bytes());
+                self.flush_buffer(ui);
+            }
+            Err(e) => tracing::error!("Sin números al azar para la entrada cifrada: {e}"),
+        }
+    }
+
+    /// Abre un sobre y atiende lo que trae: sólo lo que lleva una contraseña. `false`: hay que cortar.
+    fn abrir_sobre(&mut self, ui: i16, sobre: &[u8]) -> bool {
+        let u = &self.users[ui as usize];
+        let (Some(k), Some(reto)) = (self.clave_servidor, u.reto) else { return false };
+        let logueado = u.flags.user_logged;
+        let Some(carta) = ao_protocol::sellado::abrir(&k, &reto, sobre) else {
+            tracing::warn!("Sobre cifrado que no abre - UserIndex: {ui} IP: {}", u.ip);
+            return false;
+        };
+        if carta.first().is_some_and(|&id| ao_protocol::PaqueteExtraCliente::es_extra(id)) {
+            let mut r = ao_protocol::Reader::new(&carta);
+            return match ao_protocol::PaqueteExtraCliente::decode(&mut r) {
+                Ok(Some(ao_protocol::PaqueteExtraCliente::Comando { texto }))
+                    if !logueado && crate::cuentas_cliente::es_comando_de_cuenta(&texto) =>
+                {
+                    self.comando_de_cuenta(ui, &texto);
+                    true
+                }
+                _ => false,
+            };
+        }
+        let ao_protocol::Decoded::Packet(p, _) = ao_protocol::decode_client(&carta) else { return false };
+        let vale = match &p {
+            ClientPacket::ConnectAccount { .. } | ClientPacket::CreateNewAccount { .. } => !logueado,
+            ClientPacket::ChangePassword { .. } => logueado,
+            _ => false,
+        };
+        if !vale {
+            return false;
+        }
+        if let Err(e) = self.dispatch(ui, p) {
+            tracing::error!("Error: {} [{e}] - UserIndex: {ui} - producido al manejar un sobre", e.number());
+            return false;
+        }
+        true
     }
 
     fn dispatch(&mut self, ui: i16, p: ClientPacket) -> VbResult<Flow> {

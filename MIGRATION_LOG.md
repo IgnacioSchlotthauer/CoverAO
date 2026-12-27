@@ -7267,3 +7267,50 @@ servidor como staff. Con `[compat] cuentas_de_ejemplo = false` (lo que vale sin 
 que viene en los datos no entra con la contraseña de los datos, ni en el mundo ni en el battle, y no se
 puede recuperar con la respuesta secreta. Con otra contraseña es una cuenta como cualquiera. `true` =
 VB6. Los archivos de `Servidor/` no se tocan.
+
+## D-547 — Las contraseñas y las respuestas secretas se guardan con hash
+
+El VB6 las guarda como texto en el `.cnt`: el que consigue una copia de `Cuentas/` (un backup, por
+ejemplo) entra con cualquiera. Con `[compat] claves_con_hash = true` (lo que vale sin la clave):
+
+- Se guardan con Argon2id (19 MiB, 2 pasadas; `ao_data::claves`), al crear la cuenta, cambiar la
+  contraseña y recuperarla. La respuesta secreta sigue sin distinguir mayúsculas.
+- Las cuentas viejas se convierten cuando el dueño entra. Las demás, de a una por segundo desde los 10
+  minutos de arrancar: si una versión nueva sale mal y el despliegue vuelve a la anterior, que no
+  entiende el hash, todavía están como texto. El jugador no nota nada.
+- Comprobar un hash tarda unos 16 ms, así que lo hace un hilo aparte (`ao-game/src/claves.rs`). La
+  conexión espera el resultado y lo que haya mandado mientras tanto se atiende después. El cambio de
+  contraseña, borrar un personaje y recuperar la cuenta, que son raros, se comprueban en el lugar.
+- El battle lee la cuenta del mundo y no la escribe.
+
+Diferencias con el VB6: el servidor VB6 no puede leer una cuenta con hash, y al cambiar la contraseña
+la actual se compara tal cual (el VB6 no distinguía mayúsculas). `false` deja todo como el VB6; las
+que ya tengan hash se siguen reconociendo. Crear una cuenta sin contraseña ya no se puede.
+
+## D-548 — Límite de intentos al entrar y aviso al dueño
+
+En el VB6 se podían probar contraseñas sin parar. Con `[compat] limite_intentos_entrada = true` (lo que
+vale sin la clave), después de 5 fallos en una cuenta desde una IP, 10 fallos de una IP con cualquier
+cuenta o 30 de una cuenta desde cualquier IP hay que esperar 15 segundos; cada fallo más duplica la
+espera, hasta 15 minutos. Se olvida a la hora sin fallos. El límite por cuenta no alcanza a la IP desde
+la que el dueño entró la última vez: si no, cualquiera podría dejarlo afuera equivocándose a propósito.
+Cambiar la contraseña cuenta igual.
+
+Al dueño, cuando entra con el cliente nuevo, se le avisa si hubo 3 o más fallos desde otra IP. El
+contador y la última IP van en la sección `[SEGURIDAD]` del `.cnt`, que el VB6 ignora. Los fallos quedan
+en `logs/EntradasFallidas.log`.
+
+## D-549 / C-247 — El cliente nuevo manda las contraseñas cifradas
+
+El VB6 manda la contraseña tal cual por la red. Desde la versión 28 del saludo, el servidor le manda al
+cliente nuevo su clave pública y un reto (`PaqueteExtra::ClaveServidor`, 207), y el cliente pone lo que
+lleva una contraseña (entrar, crear la cuenta, recuperarla, cambiarla, borrar un personaje) en un sobre
+(`PaqueteExtraCliente::Sellado`, 251): X25519, HKDF-SHA256 y ChaCha20-Poly1305 (`ao_protocol::sellado`).
+Un sobre copiado no sirve en otra conexión. Adentro del sobre sólo se aceptan esos pedidos.
+
+- La clave del servidor se crea la primera vez en `save_dir/clave-servidor.key`. El battle tiene la suya.
+  Si se pierde, los jugadores ven un aviso al entrar: conviene que esté en el backup.
+- El cliente recuerda la clave de cada servidor en `servidores-conocidos.txt`. Si cambia pregunta antes
+  de mandar nada, y si un servidor que cifraba deja de hacerlo no manda la contraseña.
+- El `.exe` viejo sigue entrando como siempre, sin cifrar. El resto del juego no se cifra.
+- `[compat] entrada_cifrada = false` la apaga; los clientes que ya conocían la clave no entran.

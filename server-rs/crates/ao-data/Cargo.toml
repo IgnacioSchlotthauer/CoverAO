@@ -11,3 +11,5 @@ vb6compat.workspace = true
 ao-protocol.workspace = true
 thiserror.workspace = true
 tracing.workspace = true
+argon2 = "0.5"
+getrandom = "0.2"

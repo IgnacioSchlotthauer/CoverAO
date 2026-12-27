@@ -2004,8 +2004,20 @@ impl World {
             self.fail_login(ui, crate::battle::cuenta::MSG_CREAR_EN_EL_MUNDO);
             return;
         }
-        match ao_data::accounts::create_account(&self.paths, name, pass, mail, respuesta, pregunta)
-        {
+        // D-544: sin contraseña no se podría entrar nunca.
+        if pass.trim().is_empty() {
+            self.fail_login(ui, "Escribí una contraseña para la cuenta.");
+            return;
+        }
+        let (pass, respuesta) = match (self.clave_para_guardar(pass), self.respuesta_para_guardar(respuesta)) {
+            (Ok(p), Ok(r)) => (p, r),
+            (Err(e), _) | (_, Err(e)) => {
+                tracing::error!("CrearCuenta: {e}");
+                self.fail_login(ui, "No se pudo crear la cuenta. Probá más tarde.");
+                return;
+            }
+        };
+        match ao_data::accounts::create_account(&self.paths, name, &pass, mail, &respuesta, pregunta) {
             Ok(false) => self.close_socket(ui, true),
             Ok(true) => {
                 self.write_show_message_box(ui, "La cuenta ha sido creada con exito.");
@@ -2032,17 +2044,8 @@ impl World {
             self.fail_login(ui, "La cuenta no existe.");
             return Ok(());
         }
-        // D-544: una cuenta sin contraseña (archivo roto) no se abre con la vacía.
         let guardada = IniReader::load(&path).map_err(|_| VbError::FileNotFound)?.get_value(&name, "Password");
-        if guardada.is_empty() || pass != guardada {
-            self.fail_login(ui, "Contraseña incorrecta.");
-            return Ok(());
-        }
-        if self.clave_de_ejemplo(&name, pass) {
-            self.fail_login(ui, MSG_CUENTA_DE_EJEMPLO);
-            return Ok(());
-        }
-        self.mostrar_cuenta(ui, name)
+        self.comprobar_entrada(ui, name, guardada, pass)
     }
 
     /// D-546: ¿`pass` es la contraseña que la cuenta tiene en los datos de ejemplo (pública)?

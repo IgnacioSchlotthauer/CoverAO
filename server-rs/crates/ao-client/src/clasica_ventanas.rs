@@ -1812,7 +1812,7 @@ impl App {
             }
             let [actual, nueva, _] = std::mem::take(&mut o.claves);
             self.clave_pedida = Some(nueva.clone());
-            self.enviar(C::ChangePassword {
+            self.enviar_con_clave(C::ChangePassword {
                 old_pass: actual,
                 new_pass: nueva,
             });

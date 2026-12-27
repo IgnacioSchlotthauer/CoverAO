@@ -7,6 +7,7 @@
 
 pub mod balance;
 mod battle;
+pub mod clave_servidor;
 pub mod config;
 pub mod estado;
 pub mod http;
@@ -38,6 +39,8 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
     let mut opts = GameOptions {
         beta_packet: cfg.compat.beta_packet_enabled,
         login_estricto: cfg.compat.login_estricto,
+        claves_con_hash: cfg.compat.claves_con_hash,
+        limite_intentos_entrada: cfg.compat.limite_intentos_entrada,
         cuentas_de_ejemplo: cfg.compat.cuentas_de_ejemplo,
         max_personajes_cuenta: cfg.compat.max_personajes_cuenta,
         corregir_fuga_numusers: cfg.compat.corregir_fuga_numusers,
@@ -184,5 +187,8 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
     }
     // `/RELOADSINI` vuelve a aplicar los intervalos de server.toml (D-055).
     w.gmb.ini_overrides = intervals;
+    if cfg.compat.entrada_cifrada {
+        w.clave_servidor = clave_servidor::cargar(cfg.save_dir());
+    }
     Ok(w)
 }

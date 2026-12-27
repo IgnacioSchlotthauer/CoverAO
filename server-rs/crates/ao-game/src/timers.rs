@@ -20,6 +20,7 @@ impl World {
     /// `GameTimer_Timer` (frmMain.frm:532). Un error corta el recorrido del tick
     /// entero (`On Error GoTo hayerror` sale de la Sub), como en el original (R-064).
     pub fn game_timer(&mut self) {
+        self.claves_juego(); // D-547
         for ui in 1..=self.max_users {
             let u = &self.users[ui as usize];
             if u.conn_id == -1 {
@@ -88,6 +89,7 @@ impl World {
         self.posiciones_segundo(); // D-422
         self.battle_segundo(); // D-486
         self.trabajo_segundo(); // D-540
+        self.claves_segundo(); // D-547
     }
 
     /// `ConectarCuenta(i, Account, "ISNOTHING123456789")` tras `/SALIR` (General.bas:1215): el VB6

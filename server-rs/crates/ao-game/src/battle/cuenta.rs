@@ -7,7 +7,7 @@ use ao_data::paths::DataPaths;
 use ao_data::server_ini::{es_gm, GmList};
 use ao_protocol::PaqueteExtra;
 use vb6compat::ini::ProfileFile;
-use vb6compat::{VbError, VbResult};
+use vb6compat::VbResult;
 
 /// Lo que se le contesta al `.exe` de 2015 y a un cliente nuevo sin actualizar (D3).
 pub const MSG_CLIENTE_VIEJO: &str = "El Battle se juega con el cliente nuevo, actualizado a la última versión.";
@@ -63,22 +63,19 @@ impl World {
             self.fail_login(ui, "La cuenta no existe. Las cuentas se crean en el Mundo.");
             return Ok(());
         }
-        let password = self.clave_de_cuenta(&name);
-        if password.is_empty() || pass != password {
-            self.fail_login(ui, "Contraseña incorrecta.");
-            return Ok(());
-        }
-        if self.clave_de_ejemplo(&name, pass) {
-            self.fail_login(ui, crate::tcp::MSG_CUENTA_DE_EJEMPLO);
-            return Ok(());
-        }
-        if !self.paths.account(&name).is_file() {
-            create_account(&self.paths, &name, "", "", "", 0).map_err(|_| VbError::FileNotFound)?;
-        }
-        self.mostrar_cuenta(ui, name)
+        let guardada = self.clave_de_cuenta(&name);
+        self.comprobar_entrada(ui, name, guardada, pass)
     }
 
-    /// La contraseña de la cuenta: en el battle, la del mundo.
+    /// La primera vez que entra una cuenta del mundo, le crea la lista de personajes de batalla.
+    pub(crate) fn battle_preparar_cuenta(&self, name: &str) -> std::io::Result<()> {
+        if !self.paths.account(name).is_file() {
+            create_account(&self.paths, name, "", "", "", 0)?;
+        }
+        Ok(())
+    }
+
+    /// La contraseña guardada de la cuenta (con hash o no): en el battle, la del mundo.
     pub(crate) fn clave_de_cuenta(&self, cuenta: &str) -> String {
         let path = match &self.battle {
             Some(b) => b.mundo.account(cuenta),

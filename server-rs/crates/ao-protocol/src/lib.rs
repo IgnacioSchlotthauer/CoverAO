@@ -14,6 +14,7 @@ pub mod bytequeue;
 pub mod clan;
 pub mod client;
 pub mod extra;
+pub mod sellado;
 pub mod server;
 pub mod voz;
 
@@ -127,8 +128,9 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// y la colina, D-517). 21: `BattleTorneo` y `BattleInsignia` (D-519 y D-520). 22: `BattleBandos`
 /// (D-521). 23: `BattleClan` (D-522). 24: `ClanMundo`, `ClanBoveda` y `ClanRegistro` (D-530).
 /// 25: `Voz`, el chat de voz por cercanía (D-531). 26: `Zona`, los ataques en el piso (D-536).
-/// 27: `MaterialesBoveda`, fabricar con lo de la bóveda (D-542).
-pub const VERSION_CLIENTE_NUEVO: u8 = 27;
+/// 27: `MaterialesBoveda`, fabricar con lo de la bóveda (D-542). 28: `ClaveServidor` y `Sellado`,
+/// las contraseñas van cifradas (D-549).
+pub const VERSION_CLIENTE_NUEVO: u8 = 28;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

@@ -17,6 +17,7 @@ pub mod caza;
 pub mod centinela;
 pub mod ciudades;
 pub mod clan;
+pub mod claves;
 pub mod clanes_mundo;
 pub mod combate;
 pub mod correo;

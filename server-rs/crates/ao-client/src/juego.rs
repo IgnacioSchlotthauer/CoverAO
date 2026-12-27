@@ -95,6 +95,7 @@ impl App {
 
     pub(crate) fn paquete_extra(&mut self, p: ao_protocol::PaqueteExtra) {
         match p {
+            ao_protocol::PaqueteExtra::ClaveServidor { publica, reto } => self.sello_recibido(publica, reto),
             ao_protocol::PaqueteExtra::PosicionesParty { miembros } => self.mundo.party = miembros,
             ao_protocol::PaqueteExtra::CorreoBandeja { cartas } => {
                 if let Some(v) = self.v.correo.as_mut() {
@@ -252,6 +253,15 @@ impl App {
     }
 
     fn al_abrir_conexion(&mut self) {
+        if matches!(self.al_conectar, AlConectar::Nada) {
+            self.conectando = false;
+        } else {
+            self.sello_esperar(); // C-247
+        }
+    }
+
+    /// Manda lo que se había pedido al conectar, ya con la clave del servidor resuelta.
+    pub(crate) fn mandar_al_conectar(&mut self) {
         self.conectando = false;
         match std::mem::replace(&mut self.al_conectar, AlConectar::Nada) {
             AlConectar::Nada => {}
@@ -260,7 +270,7 @@ impl App {
                     user_name: self.cuenta.clone(),
                     user_password: self.clave.clone(),
                 };
-                self.enviar(p);
+                self.enviar_con_clave(p);
             }
             AlConectar::CrearCuenta {
                 mail,
@@ -274,7 +284,7 @@ impl App {
                     user_answer: respuesta,
                     user_question: pregunta,
                 };
-                self.enviar(p);
+                self.enviar_con_clave(p);
                 self.al_conectar = AlConectar::CrearCuenta {
                     mail: String::new(),
                     pregunta: 0,
@@ -282,7 +292,7 @@ impl App {
                 };
             }
             AlConectar::Recuperar(texto) => {
-                self.comando_extra(texto);
+                self.comando_con_clave(texto);
                 self.al_conectar = AlConectar::Recuperar(String::new());
             }
         }

@@ -122,6 +122,9 @@ pub const VERSION_ZONA: u8 = 26;
 /// ID de [`PaqueteExtra::MaterialesBoveda`] y versión del saludo desde la que se entiende (D-542).
 pub const ID_MATERIALES_BOVEDA: u8 = 208;
 pub const VERSION_MATERIALES_BOVEDA: u8 = 27;
+/// ID de [`PaqueteExtra::ClaveServidor`] y versión del saludo desde la que se entiende (D-549).
+pub const ID_CLAVE_SERVIDOR: u8 = 207;
+pub const VERSION_CLAVE_SERVIDOR: u8 = 28;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -334,6 +337,8 @@ pub const ID_CLI_FAMILIAR_INICIAL: u8 = 249;
 pub const ID_CLI_MOVER_OBJETO: u8 = 248;
 /// ID de [`PaqueteExtraCliente::ViajarDirecto`] (cliente → servidor, D-438).
 pub const ID_CLI_VIAJAR_DIRECTO: u8 = 255;
+/// ID de [`PaqueteExtraCliente::Sellado`] (cliente → servidor, D-549).
+pub const ID_CLI_SELLADO: u8 = 251;
 
 /// Dónde se mueve un objeto en [`PaqueteExtraCliente::MoverObjeto`].
 pub mod lugar_objeto {
@@ -585,6 +590,9 @@ pub enum PaqueteExtra {
     Zona { id: i16, tipo: u8, aviso_ms: i16, dura_ms: i16, baldosas: Vec<(u8, u8)> },
     /// Lo que suma la bóveda para fabricar (objeto, cantidad), D-542. Vacío: acá no cuenta.
     MaterialesBoveda { objetos: Vec<(i16, i32)> },
+    /// D-549: la clave pública del servidor y un reto nuevo por conexión, para que el cliente mande
+    /// las contraseñas cifradas ([`crate::sellado`]). Apenas llega el saludo. Formato: 32 y 16 bytes.
+    ClaveServidor { publica: crate::sellado::Clave, reto: crate::sellado::Reto },
     /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
@@ -839,6 +847,7 @@ impl PaqueteExtra {
             PaqueteExtra::Voz { .. } => ID_VOZ,
             PaqueteExtra::Zona { .. } => ID_ZONA,
             PaqueteExtra::MaterialesBoveda { .. } => ID_MATERIALES_BOVEDA,
+            PaqueteExtra::ClaveServidor { .. } => ID_CLAVE_SERVIDOR,
         }
     }
 
@@ -875,6 +884,7 @@ impl PaqueteExtra {
             PaqueteExtra::Voz { .. } => VERSION_VOZ,
             PaqueteExtra::Zona { .. } => VERSION_ZONA,
             PaqueteExtra::MaterialesBoveda { .. } => VERSION_MATERIALES_BOVEDA,
+            PaqueteExtra::ClaveServidor { .. } => VERSION_CLAVE_SERVIDOR,
         }
     }
 
@@ -922,6 +932,7 @@ impl PaqueteExtra {
                 | ID_VOZ
                 | ID_ZONA
                 | ID_MATERIALES_BOVEDA
+                | ID_CLAVE_SERVIDOR
         )
     }
 
@@ -1084,6 +1095,11 @@ impl PaqueteExtra {
                 q.write_integer(*char_index)?;
                 q.write_long(*paralizado_ms as i32)?;
                 q.write_long(*inmovilizado_ms as i32)?;
+            }
+            PaqueteExtra::ClaveServidor { publica, reto } => {
+                for &b in publica.iter().chain(reto) {
+                    q.write_byte(b)?;
+                }
             }
             PaqueteExtra::MaterialesBoveda { objetos } => {
                 let n = objetos.len().min(u8::MAX as usize);
@@ -1743,6 +1759,13 @@ impl PaqueteExtra {
                     mejores,
                 }
             }
+            ID_CLAVE_SERVIDOR => {
+                let (mut publica, mut reto) = ([0u8; 32], [0u8; 16]);
+                for b in publica.iter_mut().chain(&mut reto) {
+                    *b = r.byte()?;
+                }
+                PaqueteExtra::ClaveServidor { publica, reto }
+            }
             ID_MATERIALES_BOVEDA => {
                 let mut objetos = Vec::new();
                 for _ in 0..r.byte()? {
@@ -1997,6 +2020,9 @@ pub enum PaqueteExtraCliente {
     /// inventario. Desde la versión [`PaqueteExtraCliente::VERSION_VIAJAR_DIRECTO`] del saludo.
     /// Formato: slot (byte).
     ViajarDirecto { slot: u8 },
+    /// D-549: otro paquete adentro de un sobre cifrado ([`crate::sellado`]), para los que llevan una
+    /// contraseña. Vale sin personaje en juego. Formato: largo (integer) y bytes.
+    Sellado { sobre: Vec<u8> },
 }
 
 impl PaqueteExtraCliente {
@@ -2008,6 +2034,7 @@ impl PaqueteExtraCliente {
             PaqueteExtraCliente::FamiliarInicial { .. } => ID_CLI_FAMILIAR_INICIAL,
             PaqueteExtraCliente::MoverObjeto { .. } => ID_CLI_MOVER_OBJETO,
             PaqueteExtraCliente::ViajarDirecto { .. } => ID_CLI_VIAJAR_DIRECTO,
+            PaqueteExtraCliente::Sellado { .. } => ID_CLI_SELLADO,
         }
     }
 
@@ -2027,7 +2054,7 @@ impl PaqueteExtraCliente {
     pub fn es_extra(id: u8) -> bool {
         matches!(
             id,
-            ID_CLI_COMANDO | ID_CLI_CORREO_ENVIAR | ID_CLI_CORREO_ACCION | ID_CLI_FAMILIAR_INICIAL | ID_CLI_MOVER_OBJETO | ID_CLI_VIAJAR_DIRECTO
+            ID_CLI_COMANDO | ID_CLI_CORREO_ENVIAR | ID_CLI_CORREO_ACCION | ID_CLI_FAMILIAR_INICIAL | ID_CLI_MOVER_OBJETO | ID_CLI_VIAJAR_DIRECTO | ID_CLI_SELLADO
         )
     }
 
@@ -2056,6 +2083,11 @@ impl PaqueteExtraCliente {
                 q.write_byte(*hasta)?;
             }
             PaqueteExtraCliente::ViajarDirecto { slot } => q.write_byte(*slot)?,
+            PaqueteExtraCliente::Sellado { sobre } => {
+                let n = sobre.len().min(crate::sellado::MAX_SOBRE);
+                q.write_integer(n as i16)?;
+                q.write_block(&sobre[..n])?;
+            }
         }
         Ok(())
     }
@@ -2085,6 +2117,13 @@ impl PaqueteExtraCliente {
             ID_CLI_FAMILIAR_INICIAL => PaqueteExtraCliente::FamiliarInicial { tipo: r.integer()?, nombre: r.string()? },
             ID_CLI_MOVER_OBJETO => PaqueteExtraCliente::MoverObjeto { lugar: r.byte()?, desde: r.byte()?, hasta: r.byte()? },
             ID_CLI_VIAJAR_DIRECTO => PaqueteExtraCliente::ViajarDirecto { slot: r.byte()? },
+            ID_CLI_SELLADO => {
+                let n = r.integer()?;
+                if !(0..=crate::sellado::MAX_SOBRE as i16).contains(&n) {
+                    return Ok(None);
+                }
+                PaqueteExtraCliente::Sellado { sobre: (0..n).map(|_| r.byte()).collect::<QResult<_>>()? }
+            }
             _ => return Ok(None),
         }))
     }
@@ -2595,6 +2634,26 @@ mod tests {
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_INTERVALOS) };
     }
 
+    /// D-549.
+    #[test]
+    fn entrada_cifrada_ida_y_vuelta() {
+        let p = PaqueteExtra::ClaveServidor { publica: std::array::from_fn(|i| i as u8), reto: [9; 16] };
+        let b = p.bytes();
+        assert_eq!((b.len(), b[0], p.version_minima()), (49, ID_CLAVE_SERVIDOR, VERSION_CLAVE_SERVIDOR));
+        assert!(b[0] >= crate::server::SERVER_PACKET_COUNT);
+        assert_eq!(PaqueteExtra::decode(&mut Reader::new(&b)).unwrap(), Some(p));
+        assert!(PaqueteExtra::decode(&mut Reader::new(&b[..48])).is_err());
+        let c = PaqueteExtraCliente::Sellado { sobre: vec![1, 2, 3] };
+        let b = c.bytes();
+        assert_eq!(b, [ID_CLI_SELLADO, 3, 0, 1, 2, 3]);
+        assert!(PaqueteExtraCliente::es_extra(b[0]) && b[0] != crate::ID_HOLA_CLIENTE_NUEVO);
+        assert_eq!(PaqueteExtraCliente::decode(&mut Reader::new(&b)).unwrap(), Some(c));
+        assert!(PaqueteExtraCliente::decode(&mut Reader::new(&b[..5])).is_err());
+        // Un largo imposible no espera datos para siempre.
+        assert_eq!(PaqueteExtraCliente::decode(&mut Reader::new(&[ID_CLI_SELLADO, 255, 255])).unwrap(), None);
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_CLAVE_SERVIDOR) };
+    }
+
     #[test]
     fn battle_ida_y_vuelta() {
         for p in [
@@ -2621,7 +2680,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 40);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 41);
     }
 
     #[test]

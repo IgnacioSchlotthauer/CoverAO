@@ -9,7 +9,7 @@ mkdir -p "$DESTINO"
 ARCHIVO="$DESTINO/coverao-$(date +%Y%m%d-%H%M).tar.gz"
 cd "$ORIGEN"
 partes=()
-for p in Charfile Cuentas guilds Dat Server.ini; do
+for p in Charfile Cuentas guilds Dat Server.ini clave-servidor.key; do
   [ -e "$p" ] && partes+=("$p")
 done
 tar -czf "$ARCHIVO.tmp" "${partes[@]}"

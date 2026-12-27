@@ -62,6 +62,7 @@ mod recursos;
 mod red;
 mod reescalar;
 mod registro;
+mod sello;
 mod sonda;
 mod sonido;
 mod subasta;
@@ -277,11 +278,12 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
     app.atender_pantalla();
     teclas_de_ventana(app);
     app.procesar_red();
+    app.sello_revisar();
 
     // Con un aviso o "Conectando..." encima, la pantalla de abajo no recibe la entrada.
     let tapada = app
         .ui
-        .tomar_entrada(!app.mensajes.is_empty() || app.conectando);
+        .tomar_entrada(!app.mensajes.is_empty() || app.conectando || app.sello.preguntando());
     match app.pantalla {
         Pantalla::Conectar => app.pantalla_conectar(),
         Pantalla::CrearCuenta => app.pantalla_crear_cuenta(),
@@ -316,6 +318,9 @@ pub(crate) fn cuadro(app: &mut App, ms: f32) {
     }
     app.ui.devolver_entrada(tapada);
     dibujar_conectando(app);
+    if app.mensajes.is_empty() {
+        app.dialogo_sello();
+    }
     dibujar_mensajes(app);
     app.cuidar_prueba_de_voz();
     app.ui.terminar();

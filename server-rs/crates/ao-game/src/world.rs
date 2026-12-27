@@ -41,6 +41,12 @@ pub struct GameOptions {
     /// Exige que `LoginExistingChar`/`LoginNewChar` usen la cuenta autenticada con
     /// contraseña en la misma conexión (D-020). Por defecto `false` (como el VB6).
     pub login_estricto: bool,
+    /// D-547: guarda las contraseñas y las respuestas secretas con hash (Argon2id) y convierte las
+    /// que están como texto. Por defecto `false` (como el VB6).
+    pub claves_con_hash: bool,
+    /// D-548: espera creciente después de varias contraseñas mal, y aviso al dueño de la cuenta.
+    /// Por defecto `false` (como el VB6).
+    pub limite_intentos_entrada: bool,
     /// D-546: deja entrar a las cuentas de ejemplo de `Servidor/Cuentas/` con su contraseña, que es
     /// pública (una de ellas tiene un personaje Dios). Por defecto `true` (como el VB6).
     pub cuentas_de_ejemplo: bool,
@@ -588,6 +594,8 @@ impl Default for GameOptions {
         Self {
             beta_packet: true,
             login_estricto: false,
+            claves_con_hash: false,
+            limite_intentos_entrada: false,
             cuentas_de_ejemplo: true,
             max_personajes_cuenta: 0,
             corregir_fuga_numusers: false,
@@ -750,6 +758,11 @@ pub struct World {
     pub opts: GameOptions,
     /// Paneles de cuenta pendientes tras `/SALIR` (slot, conexión, cuenta), D-065.
     pub cuentas_diferidas: Vec<(i16, i32, String)>,
+    /// D-549: la clave secreta X25519 del servidor para la entrada cifrada del cliente nuevo.
+    /// `None`: no la ofrece.
+    pub clave_servidor: Option<ao_protocol::sellado::Clave>,
+    /// D-547, D-548: contraseñas con hash y límite de intentos.
+    pub claves: crate::claves::Claves,
     /// `UserList(1 To MaxUsers)`; el índice 0 no se usa.
     pub users: Vec<User>,
     /// `Npclist(1 To MAXNPCS)`; el índice 0 no se usa.
@@ -850,6 +863,8 @@ impl World {
             data,
             opts,
             cuentas_diferidas: Vec::new(),
+            clave_servidor: None,
+            claves: Default::default(),
             users: (0..=max_users as usize).map(|_| User::default()).collect(),
             npcs: (0..=MAXNPCS as usize).map(|_| Npc::default()).collect(),
             char_list: vec![0; MAXCHARS as usize + 1],
@@ -1100,6 +1115,8 @@ impl World {
             u.conn_id = conn;
             u.conn_id_valida = true;
             u.cuenta_autenticada = None;
+            u.esperando_clave = false;
+            u.reto = None;
             u.cliente_nuevo = false;
             u.cliente_nuevo_version = 0;
             u.voz_token = 0;

@@ -9,7 +9,7 @@ use crate::usuarios::{chat_over_head, VB_WHITE};
 use crate::world::World;
 use ao_data::consts::{attr, class, npc_type, player_type, NUMSKILLS};
 use ao_protocol::{ClientPacket, ServerPacket};
-use vb6compat::ini::{get_var, write_var};
+use vb6compat::ini::{get_var, write_var, ProfileFile};
 use vb6compat::num::cint;
 use vb6compat::strings::{lcase, str_int, ucase, val};
 use vb6compat::{VbError, VbResult};
@@ -856,7 +856,6 @@ impl World {
     /// `HandleChangePassword` (Protocol.bas:6003): compara y guarda en mayúsculas en el
     /// `.cnt` de la cuenta.
     fn handle_change_password(&mut self, ui: i16, old_pass: &str, new_pass: &str) {
-        let old_pass = ucase(old_pass);
         // D-091: con la opción se guarda como se escribió (el login la compara exacta).
         let new_pass = if self.opts.contrasena_respeta_mayusculas {
             new_pass.to_string()
@@ -872,10 +871,27 @@ impl World {
             );
             return;
         }
+        // D-544: sin caracteres de control (saltos de línea).
+        if new_pass.chars().any(char::is_control) {
+            self.write_console_msg(1, ui, "La contraseña nueva tiene caracteres que no se pueden usar.", font::INFO);
+            return;
+        }
         let name = ucase(&self.users[ui as usize].account);
+        // D-548: los mismos intentos que al entrar.
+        if self.espera_para_entrar(ui, &name).is_some() {
+            self.write_console_msg(1, ui, "Demasiados intentos fallidos. Esperá unos minutos y probá de nuevo.", font::INFO);
+            return;
+        }
         let path = self.paths.account(&name);
-        let old2 = ucase(&get_var(&path, &name, "Password"));
-        if old2 != old_pass {
+        let guardada = get_var(&path, &name, "Password");
+        // D-547: con hash se compara tal cual; el texto del VB6, sin distinguir mayúsculas.
+        let coincide = if ao_data::claves::es_hash(&guardada) {
+            ao_data::claves::verificar(&guardada, old_pass)
+        } else {
+            ucase(&guardada) == ucase(old_pass)
+        };
+        if !coincide {
+            self.fallo_al_entrar(ui, &name);
             self.write_console_msg(
                 1,
                 ui,
@@ -883,7 +899,16 @@ impl World {
                 font::INFO,
             );
         } else {
-            ini_write(&path, &name, "Password", &new_pass);
+            let mut f = ProfileFile::load(&path);
+            let r = self.clave_para_guardar(&new_pass).map_err(std::io::Error::other).and_then(|c| {
+                f.set(&name, "Password", Some(&c));
+                crate::claves::guardar_cuenta(&path, &f)
+            });
+            if let Err(e) = r {
+                tracing::error!("No se pudo guardar la cuenta {}: {e}", path.display());
+                self.write_console_msg(1, ui, "No se pudo cambiar la contraseña. Probá más tarde.", font::INFO);
+                return;
+            }
             self.write_console_msg(1, ui, "La contraseña fue cambiada con éxito", font::INFO);
         }
     }

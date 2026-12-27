@@ -424,7 +424,9 @@ fn se_entra_con_la_cuenta_del_mundo() {
 
     let c = s.cliente("10.0.0.1");
     // El aviso de que es el battle llega con el saludo, antes de la cuenta.
-    assert_eq!(s.leer(c).extra, vec![PaqueteExtra::ModoBattle]);
+    // Antes, la clave para mandar la contraseña cifrada (D-549).
+    let extra = s.leer(c).extra;
+    assert!(matches!(extra[..], [PaqueteExtra::ClaveServidor { .. }, PaqueteExtra::ModoBattle]), "{extra:?}");
     let l = s.entrar_cuenta(c, "ana", "Clave1");
     assert!(l.p.contains(&ServerPacket::ShowAccount), "{l:?}");
     assert_eq!(l.personajes(), Vec::<&str>::new(), "los del mundo no se ven");
@@ -729,7 +731,7 @@ fn nombres_entre_los_dos_servidores() {
         },
     );
     let c = s.cliente("10.0.0.3");
-    assert!(s.entrar_cuenta(c, "ana", "clave").extra.is_empty(), "el mundo no manda ModoBattle");
+    assert!(!s.entrar_cuenta(c, "ana", "clave").extra.contains(&PaqueteExtra::ModoBattle), "el mundo no manda ModoBattle");
     let nuevo = |nombre: &str| ClientPacket::LoginNewChar {
         user_name: nombre.into(),
         account: "ana".into(),

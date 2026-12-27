@@ -146,6 +146,7 @@ impl World {
         }
         match p {
             PaqueteExtraCliente::Comando { texto } => self.handle_comando_extra(ui, &texto),
+            PaqueteExtraCliente::Sellado { .. } => Ok(()), // Se abre antes (D-549).
             PaqueteExtraCliente::CorreoEnviar { destino, mensaje, slot, cantidad, oro } => {
                 self.correo_enviar(ui, &destino, &mensaje, slot, cantidad, oro)
             }

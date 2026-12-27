@@ -207,7 +207,7 @@ impl App {
         if borrar {
             match comando_borrar(&pj.nombre, &campos[0], &campos[1]) {
                 Ok(c) if self.red.as_ref().is_some_and(|r| r.conectado) => {
-                    self.comando_extra(c);
+                    self.comando_con_clave(c);
                     campos[1].clear();
                 }
                 Ok(_) => self
