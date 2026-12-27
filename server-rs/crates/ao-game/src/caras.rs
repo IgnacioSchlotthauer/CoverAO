@@ -77,6 +77,12 @@ impl World {
         self.premium.caras[&id].get(parte as usize).cloned().unwrap_or_default()
     }
 
+    /// La cabeza de la cara propia que tiene puesta un personaje guardado (vacío: ninguna).
+    pub(crate) fn cara_guardada(&mut self, f: &ProfileFile) -> Vec<u8> {
+        let c = de_charfile(f);
+        if c.puesta { self.dibujo_cara(c.id, cara::CABEZA) } else { Vec::new() }
+    }
+
     // ------------------------------------------------------------------ entrar, guardar y verse
 
     pub(crate) fn cara_al_entrar(&mut self, ui: i16, f: &ProfileFile) {

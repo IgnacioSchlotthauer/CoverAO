@@ -3,7 +3,8 @@
 Pedidos P-203 y P-207 (27/12). La portada, la wiki y los filtros ya están hechos (D-558, D-559). Este plan es lo que falta: entrar con tu
 cuenta desde el navegador y comprarle o venderle a otro jugador con Mercado Pago.
 
-**Todavía no hay nada programado de esto.** Las decisiones del final son tuyas; cada una trae una recomendación.
+**La cuenta en la web está hecha y probada, pero apagada: falta el dominio** (D-564; los pasos para prenderla están en
+`server-rs/deploy/WEB.md`). El mercado todavía no se programó. Las decisiones del final son tuyas; cada una trae una recomendación.
 
 ---
 
@@ -41,7 +42,7 @@ contraseña robada alcanzaría para vender un personaje.
 | **Personajes** | Verlos dibujados, con clase, nivel, equipo, clan y dónde quedaron |
 | **Créditos** | Saldo de los dos bolsillos, compras y movimientos. Cargar créditos, cuando se abra (fase 3 de `PLAN-PREMIUM.md`) |
 | **Seguridad** | Cambiar la contraseña y el mail, prender o apagar el código, ver las computadoras conocidas y olvidarlas |
-| **Actividad** | Cuándo y desde dónde se entró. Si no fuiste vos, un botón cierra todo y pide contraseña nueva |
+| **Actividad** | Cuándo y desde dónde se entró, en el juego y en la web. Si no fuiste vos, en Seguridad hay un botón que cierra todo |
 | **Mercado** | Tus ventas, tus compras y lo que está esperando algo de vos |
 
 Reglas:
@@ -149,8 +150,7 @@ nivel mínimo. Lo bueno: si no existe un mercado propio, esa venta igual ocurre 
 ## 7. Cómo se programa
 
 - **`ao-web`**, un programa nuevo y separado del juego, detrás del túnel. Si se cae o lo atacan, el juego sigue.
-- **No toca los personajes ni las cuentas.** Le deja pedidos al servidor del juego, como ya hacen el correo y las fotos, y el servidor
-  decide. Así hay un solo dueño de los datos y nada se duplica.
+- **No toca los personajes ni las cuentas.** Le hace pedidos al servidor del juego por un socket local, y el servidor decide. Así hay un solo dueño de los datos y nada se duplica.
 - **`mercado.db`**, al lado del libro de créditos: publicaciones, reservas y movimientos que no se editan ni se borran.
 - Lo guardado está **en un solo lugar a la vez**: en la bóveda, en custodia o entregado. Si el servidor se apaga en el medio, al volver
   termina el paso o lo deshace. Es la prueba más importante de todas.
@@ -162,10 +162,12 @@ nivel mínimo. Lo bueno: si no existe un mercado propio, esa venta igual ocurre 
 Cada una se publica y se prueba antes de la siguiente. S, M y L es el tamaño del trabajo.
 
 ### Fase 1 — Entrar a tu cuenta
-- [ ] 1.1 `ao-web`, túnel e instalador. (M) *Necesita el dominio*
-- [ ] 1.2 Entrar con contraseña y código, sesiones y límites. (M)
-- [ ] 1.3 Personajes, créditos y actividad, para mirar. (M)
-- [ ] 1.4 Cambiar contraseña, mail y código; computadoras conocidas. (M)
+- [x] 1.1 `ao-web`, túnel e instalador (`deploy/instalar-web.sh`). (M)
+- [x] 1.2 Entrar con contraseña y código, sesiones y límites. (M)
+- [x] 1.3 Personajes, créditos y actividad, para mirar. (M)
+- [x] 1.4 Cambiar contraseña, mail y código; computadoras conocidas. (M)
+- [ ] 1.5 Ponerla en línea: comprar el dominio y correr el instalador. *Lo hacés vos*
+- [ ] 1.6 Con la dirección definitiva: el enlace "Mi cuenta" en la web y en el juego, y la guía. (S)
 
 ### Fase 2 — Mercado de objetos, sin plata
 - [ ] 2.1 Custodia, publicar, reservar y entregar, con pruebas de corte en cada paso. (L)
@@ -187,7 +189,7 @@ Contestá sólo las que quieras distinto.
 
 | # | Pregunta | Recomiendo |
 |---|---|---|
-| N1 | ¿Qué dominio? | El nombre ya es definitivo (27/12). Falta que compres el dominio; sin él la fase 1 se puede programar y probar, pero no abrir |
+| N1 | ¿Qué dominio? | El nombre ya es definitivo (27/12). Falta que compres el dominio; sin él la cuenta en la web, que ya está lista, no se puede abrir |
 | N2 | ¿Quién confirma? | **El vendedor y después el staff**, los dos, como pediste |
 | N3 | ¿Cuánto cuesta vender? | **30 créditos un objeto y 150 un personaje**, sólo si se vende |
 | N4 | ¿Quién aprueba del staff? | Vos y una persona más. Decime quién |

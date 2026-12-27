@@ -53,15 +53,18 @@ pub enum Para {
     /// Cambiar el mail por este otro: primero le llega al de siempre.
     Cambiar(String),
     Apagar,
+    /// Cambiar la contraseña desde la web: lo que se va a guardar.
+    Clave(String),
 }
 
 impl Para {
-    fn numero(&self) -> u8 {
+    pub(crate) fn numero(&self) -> u8 {
         match self {
             Para::Entrar => 0,
             Para::Confirmar(_) => 1,
             Para::Cambiar(_) => 2,
             Para::Apagar => 3,
+            Para::Clave(_) => 4,
         }
     }
 }
@@ -71,6 +74,13 @@ pub struct Vigente {
     codigo: String,
     desde: i32,
     quedan: u8,
+}
+
+impl Vigente {
+    /// Recién mandado: pedirlo de nuevo no manda otro mail.
+    pub(crate) fn es_reciente(&self, ahora: i32) -> bool {
+        ahora.wrapping_sub(self.desde) < REENVIAR_MS
+    }
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -92,13 +102,13 @@ pub struct Codigos {
 }
 
 /// Lo que dice el `.cnt`.
-struct MailCuenta {
-    mail: String,
-    confirmado: bool,
-    activo: bool,
+pub(crate) struct MailCuenta {
+    pub mail: String,
+    pub confirmado: bool,
+    pub activo: bool,
 }
 
-enum Prueba {
+pub(crate) enum Prueba {
     Bien,
     Mal(u8),
     Vencido,
@@ -128,7 +138,7 @@ pub fn tapado(m: &str) -> String {
 
 /// La marca que inventa cada cliente para que se lo reconozca: 32 dígitos hexadecimales. Así nadie puede
 /// mandar la de un `.exe` viejo, que se recuerda por su IP.
-fn marca_valida(m: &str) -> bool {
+pub(crate) fn marca_valida(m: &str) -> bool {
     m.len() == 32 && m.bytes().all(|b| b.is_ascii_hexdigit())
 }
 
@@ -138,12 +148,12 @@ fn separar(dada: &str) -> Option<(&str, &str)> {
     (!clave.is_empty() && codigo.len() == 6 && codigo.bytes().all(|b| b.is_ascii_digit())).then_some((clave, codigo))
 }
 
-fn ahora_s() -> u64 {
+pub(crate) fn ahora_s() -> u64 {
     SystemTime::now().duration_since(UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 /// Las computadoras de `Equipos=`: huella de la marca y hasta cuándo valen.
-fn equipos(f: &ProfileFile) -> Vec<(String, u64)> {
+pub(crate) fn equipos(f: &ProfileFile) -> Vec<(String, u64)> {
     let ahora = ahora_s();
     f.get(SEC, "Equipos")
         .split(',')
@@ -168,14 +178,14 @@ pub(crate) fn olvidar_equipos(f: &mut ProfileFile) {
 
 impl World {
     /// ¿Está el servicio que manda los mails?
-    fn hay_correo(&self) -> bool {
+    pub(crate) fn hay_correo(&self) -> bool {
         self.opts.codigo_por_mail && !self.en_battle() && {
             let p = self.paths.save("Correos/servicio");
             std::fs::metadata(p).and_then(|m| m.modified()).is_ok_and(|t| t > SystemTime::now() || t.elapsed().is_ok_and(|e| e < LATIDO))
         }
     }
 
-    fn mail_de(&self, cuenta: &str) -> MailCuenta {
+    pub(crate) fn mail_de(&self, cuenta: &str) -> MailCuenta {
         let f = ProfileFile::load(&self.paths.account(cuenta));
         let mail = f.get(cuenta, "Mail").trim().to_string();
         MailCuenta {
@@ -190,16 +200,20 @@ impl World {
         u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_CODIGO_CUENTA
     }
 
-    fn clave_entrar(&self, ui: i16, cuenta: &str) -> String {
-        format!("{cuenta} {}", self.users[ui as usize].ip)
+    fn ip_de(&self, ui: i16) -> String {
+        self.users[ui as usize].ip.clone()
     }
 
-    fn anotar_codigo(&self, ui: i16, cuenta: &str, que: &str) {
-        self.append_log("Cuentas.log", &[format!("{} cuenta {cuenta}: {que}, desde {}", self.fecha_hora(), self.users[ui as usize].ip)]);
+    fn clave_entrar(ip: &str, cuenta: &str) -> String {
+        format!("{cuenta} {ip}")
+    }
+
+    pub(crate) fn anotar_codigo(&self, ip: &str, cuenta: &str, que: &str) {
+        self.append_log("Cuentas.log", &[format!("{} cuenta {cuenta}: {que}, desde {ip}", self.fecha_hora())]);
     }
 
     /// Cambia el `.cnt`. Avisa en el log si no se pudo.
-    fn guardar_seguridad(&self, cuenta: &str, cambiar: impl FnOnce(&mut ProfileFile)) -> bool {
+    pub(crate) fn guardar_seguridad(&self, cuenta: &str, cambiar: impl FnOnce(&mut ProfileFile)) -> bool {
         let path = self.paths.account(cuenta);
         let mut f = ProfileFile::load(&path);
         cambiar(&mut f);
@@ -219,7 +233,7 @@ impl World {
     }
 
     /// Deja un mail para el servicio. `Err`: qué decirle al jugador.
-    fn dejar_mail(&mut self, ui: i16, cuenta: &str, mail: &str, asunto: &str, texto: &str) -> Result<(), String> {
+    pub(crate) fn dejar_mail(&mut self, ip: &str, cuenta: &str, mail: &str, asunto: &str, texto: &str) -> Result<(), String> {
         const MUCHOS: &str = "Ya se mandaron varios códigos. Probá de nuevo en una hora.";
         if !mail_valido(mail) {
             return Err("Ese mail no es válido.".into());
@@ -228,13 +242,12 @@ impl World {
             let ahora = self.tactual();
             self.codigos.envios.retain(|_, (t, _)| (0..HORA_MS).contains(&ahora.wrapping_sub(*t)));
         }
-        let ip = self.users[ui as usize].ip.clone();
         let entra = self.cupo(format!("C {cuenta}"), POR_CUENTA)
             && self.cupo(format!("I {ip}"), POR_IP)
             && self.cupo(format!("M {}", mail.to_lowercase()), POR_MAIL)
             && self.cupo("T".into(), EN_TOTAL);
         if !entra {
-            self.anotar_codigo(ui, cuenta, "demasiados códigos pedidos");
+            self.anotar_codigo(ip, cuenta, "demasiados códigos pedidos");
             return Err(MUCHOS.into());
         }
         self.codigos.numero = self.codigos.numero.wrapping_add(1);
@@ -251,13 +264,12 @@ impl World {
     }
 
     /// Un código nuevo para `para`, mandado a `mail`.
-    fn mandar_codigo(&mut self, ui: i16, cuenta: &str, para: &Para, mail: &str) -> Result<Vigente, String> {
+    pub(crate) fn mandar_codigo(&mut self, ip: &str, cuenta: &str, para: &Para, mail: &str) -> Result<Vigente, String> {
         let azar = ao_protocol::sellado::azar::<8>().map_err(|e| {
             tracing::error!("Sin números al azar para el código: {e}");
             "No se pudo mandar el código. Probá en un rato.".to_string()
         })?;
         let codigo = format!("{:06}", u64::from_le_bytes(azar) % 1_000_000);
-        let ip = &self.users[ui as usize].ip;
         let (que, si_no) = match para {
             Para::Entrar => (
                 format!("entrar a tu cuenta {cuenta} desde una computadora nueva (IP {ip})"),
@@ -272,26 +284,30 @@ impl World {
                 format!("apagar el código por mail de tu cuenta {cuenta} (IP {ip})"),
                 "Si no fuiste vos, no le pases el código a nadie y cambiá tu contraseña en Opciones, Cuenta.",
             ),
+            Para::Clave(_) => (
+                format!("cambiar la contraseña de tu cuenta {cuenta} (IP {ip})"),
+                "Si no fuiste vos, alguien sabe tu contraseña: no le pases el código a nadie y cambiala en Opciones, Cuenta.",
+            ),
         };
         let texto = format!("Tu código es {codigo}\n\nSirve para {que}. Vale 10 minutos.\n\n{si_no}\n\nEl staff nunca te va a pedir este código.\n");
-        self.dejar_mail(ui, cuenta, mail, &format!("{codigo} es tu código de LegionAO"), &texto)?;
+        self.dejar_mail(ip, cuenta, mail, &format!("{codigo} es tu código de LegionAO"), &texto)?;
         Ok(Vigente { codigo, desde: self.tactual(), quedan: INTENTOS })
     }
 
     /// Manda (o vuelve a mandar) el de entrar. Uno recién mandado sigue sirviendo.
-    fn mandar_para_entrar(&mut self, ui: i16, cuenta: &str, mail: &str) -> Result<(), String> {
-        let k = self.clave_entrar(ui, cuenta);
+    pub(crate) fn mandar_para_entrar(&mut self, ip: &str, cuenta: &str, mail: &str) -> Result<(), String> {
+        let k = Self::clave_entrar(ip, cuenta);
         let ahora = self.tactual();
         self.codigos.entrar.retain(|_, v| (0..VALE_MS).contains(&ahora.wrapping_sub(v.desde)));
         if self.codigos.entrar.get(&k).is_some_and(|v| ahora.wrapping_sub(v.desde) < REENVIAR_MS) {
             return Ok(());
         }
-        let v = self.mandar_codigo(ui, cuenta, &Para::Entrar, mail)?;
+        let v = self.mandar_codigo(ip, cuenta, &Para::Entrar, mail)?;
         self.codigos.entrar.insert(k, v);
         Ok(())
     }
 
-    fn probar(v: Option<&mut Vigente>, dado: &str, ahora: i32) -> Prueba {
+    pub(crate) fn probar(v: Option<&mut Vigente>, dado: &str, ahora: i32) -> Prueba {
         let Some(v) = v.filter(|v| v.quedan > 0 && (0..VALE_MS).contains(&ahora.wrapping_sub(v.desde))) else {
             return Prueba::Vencido;
         };
@@ -308,7 +324,7 @@ impl World {
     pub(crate) fn separar_codigo<'a>(&mut self, ui: i16, cuenta: &str, dada: &'a str) -> &'a str {
         self.users[ui as usize].codigo = None;
         self.users[ui as usize].codigo_dado = None;
-        if self.entiende_codigo(ui) || !self.codigos.entrar.contains_key(&self.clave_entrar(ui, cuenta)) {
+        if self.entiende_codigo(ui) || !self.codigos.entrar.contains_key(&Self::clave_entrar(&self.users[ui as usize].ip, cuenta)) {
             return dada;
         }
         let Some((clave, codigo)) = separar(dada) else { return dada };
@@ -332,30 +348,31 @@ impl World {
             self.flush_buffer(ui);
             return true;
         }
-        let marca = format!("IP {}", self.users[ui as usize].ip);
+        let ip = self.ip_de(ui);
+        let marca = format!("IP {ip}");
         if self.equipo_conocido(cuenta, &marca) {
             return false;
         }
         if let Some(d) = dado {
-            let (k, ahora) = (self.clave_entrar(ui, cuenta), self.tactual());
+            let (k, ahora) = (Self::clave_entrar(&ip, cuenta), self.tactual());
             match Self::probar(self.codigos.entrar.get_mut(&k), &d, ahora) {
                 Prueba::Bien => {
                     self.codigos.entrar.remove(&k);
-                    self.recordar_equipo(cuenta, &marca, DIAS_RECORDADO * 24 * HORA_S);
+                    self.recordar_equipo(cuenta, &marca, true);
                     return false;
                 }
                 Prueba::Mal(n) if n > 0 => {
-                    self.fallo_al_entrar(ui, cuenta);
+                    self.fallo_al_entrar(&ip, cuenta);
                     self.fail_login(ui, "El código no es ese. Revisá el último mail que te llegó y volvé a probar.");
                     return true;
                 }
                 _ => {
                     self.codigos.entrar.remove(&k);
-                    self.fallo_al_entrar(ui, cuenta);
+                    self.fallo_al_entrar(&ip, cuenta);
                 }
             }
         }
-        let m = match self.mandar_para_entrar(ui, cuenta, &c.mail) {
+        let m = match self.mandar_para_entrar(&ip, cuenta, &c.mail) {
             Ok(()) => format!(
                 "Te mandamos un código a {}. Volvé a entrar escribiendo tu contraseña, un espacio y el código. Por ejemplo: miclave 123456",
                 tapado(&c.mail)
@@ -366,12 +383,14 @@ impl World {
         true
     }
 
-    fn equipo_conocido(&self, cuenta: &str, marca: &str) -> bool {
+    pub(crate) fn equipo_conocido(&self, cuenta: &str, marca: &str) -> bool {
         let h = ao_protocol::sellado::huella(marca.as_bytes());
         equipos(&ProfileFile::load(&self.paths.account(cuenta))).iter().any(|(x, _)| *x == h)
     }
 
-    fn recordar_equipo(&self, cuenta: &str, marca: &str, segundos: u64) {
+    /// `recordar`: por [`DIAS_RECORDADO`]; si no, por el día.
+    pub(crate) fn recordar_equipo(&self, cuenta: &str, marca: &str, recordar: bool) {
+        let segundos = if recordar { DIAS_RECORDADO * 24 } else { 12 } * HORA_S;
         let h = ao_protocol::sellado::huella(marca.as_bytes());
         self.guardar_seguridad(cuenta, |f| {
             let mut v = equipos(f);
@@ -467,14 +486,14 @@ impl World {
             Para::Confirmar(m) => m.clone(),
             _ => self.mail_de(cuenta).mail,
         };
-        let ahora = self.tactual();
+        let (ahora, ip) = (self.tactual(), self.ip_de(ui));
         let anterior = self.users[ui as usize].codigo.take().filter(|p| p.para == para).and_then(|p| p.vigente);
         let r = if para == Para::Entrar {
-            self.mandar_para_entrar(ui, cuenta, &mail).map(|()| None)
-        } else if let Some(v) = anterior.clone().filter(|v| ahora.wrapping_sub(v.desde) < REENVIAR_MS) {
+            self.mandar_para_entrar(&ip, cuenta, &mail).map(|()| None)
+        } else if let Some(v) = anterior.clone().filter(|v| v.es_reciente(ahora)) {
             Ok(Some(v))
         } else {
-            self.mandar_codigo(ui, cuenta, &para, &mail).map(Some)
+            self.mandar_codigo(&ip, cuenta, &para, &mail).map(Some)
         };
         let (vigente, aviso) = match r {
             Ok(v) => (v, String::new()),
@@ -488,39 +507,52 @@ impl World {
     fn codigo_escrito(&mut self, ui: i16, cuenta: &str, p: Pedido, args: &str) -> VbResult<()> {
         let mut partes = args.split_whitespace();
         let (dado, marca, recordar) = (partes.next().unwrap_or(""), partes.next().unwrap_or(""), partes.next() == Some("1"));
-        let (k, ahora) = (self.clave_entrar(ui, cuenta), self.tactual());
+        let ip = self.ip_de(ui);
         let entrando = p.para == Para::Entrar;
-        let v = if entrando {
-            self.codigos.entrar.get_mut(&k)
+        let prueba = if entrando {
+            self.probar_para_entrar(&ip, cuenta, dado)
         } else {
-            self.users[ui as usize].codigo.as_mut().and_then(|p| p.vigente.as_mut())
+            let ahora = self.tactual();
+            Self::probar(self.users[ui as usize].codigo.as_mut().and_then(|p| p.vigente.as_mut()), dado, ahora)
         };
-        match Self::probar(v, dado, ahora) {
+        match prueba {
             Prueba::Bien => {
-                if entrando {
-                    self.codigos.entrar.remove(&k);
-                }
                 // Al confirmar el mail también: si no, se lo pediría de nuevo la próxima vez que entre.
                 if marca_valida(marca) && matches!(p.para, Para::Entrar | Para::Confirmar(_)) {
-                    self.recordar_equipo(cuenta, marca, if recordar { DIAS_RECORDADO * 24 } else { 12 } * HORA_S);
+                    self.recordar_equipo(cuenta, marca, recordar);
                 }
                 return self.codigo_bien(ui, cuenta, p.para);
             }
-            Prueba::Mal(n) => {
-                self.anotar_codigo(ui, cuenta, "código equivocado");
-                if entrando {
-                    self.fallo_al_entrar(ui, cuenta);
-                }
-                let m = match n {
-                    0 => "El código no es ese y ya no sirve. Pedí otro.".to_string(),
-                    1 => "El código no es ese. Te queda un intento.".to_string(),
-                    _ => format!("El código no es ese. Te quedan {n} intentos."),
-                };
+            mal => {
+                let m = self.codigo_mal(&ip, cuenta, entrando, mal);
                 self.write_codigo(ui, paso_codigo::ESCRIBIR, cuenta, &m);
             }
-            Prueba::Vencido => self.write_codigo(ui, paso_codigo::ESCRIBIR, cuenta, "Ese código ya no sirve. Pedí otro."),
         }
         Ok(())
+    }
+
+    /// El de entrar, que se gasta al usarlo.
+    pub(crate) fn probar_para_entrar(&mut self, ip: &str, cuenta: &str, dado: &str) -> Prueba {
+        let (k, ahora) = (Self::clave_entrar(ip, cuenta), self.tactual());
+        let p = Self::probar(self.codigos.entrar.get_mut(&k), dado, ahora);
+        if matches!(p, Prueba::Bien) {
+            self.codigos.entrar.remove(&k);
+        }
+        p
+    }
+
+    /// Anota el código equivocado y dice qué contestarle.
+    pub(crate) fn codigo_mal(&mut self, ip: &str, cuenta: &str, entrando: bool, p: Prueba) -> String {
+        let Prueba::Mal(n) = p else { return "Ese código ya no sirve. Pedí otro.".into() };
+        self.anotar_codigo(ip, cuenta, "código equivocado");
+        if entrando {
+            self.fallo_al_entrar(ip, cuenta);
+        }
+        match n {
+            0 => "El código no es ese y ya no sirve. Pedí otro.".to_string(),
+            1 => "El código no es ese. Te queda un intento.".to_string(),
+            _ => format!("El código no es ese. Te quedan {n} intentos."),
+        }
     }
 
     fn codigo_bien(&mut self, ui: i16, cuenta: &str, para: Para) -> VbResult<()> {
@@ -529,6 +561,22 @@ impl World {
         match para {
             Para::Entrar => return self.completar_entrada(ui, cuenta.into()),
             Para::Cambiar(nuevo) => self.codigo_enviar(ui, cuenta, Para::Confirmar(nuevo)),
+            otro => {
+                let ip = self.ip_de(ui);
+                match self.aplicar_codigo(&ip, cuenta, otro) {
+                    Ok(m) => self.write_codigo(ui, paso_codigo::ESTADO, cuenta, m),
+                    Err(m) => self.write_show_message_box(ui, m),
+                }
+            }
+        }
+        Ok(())
+    }
+
+    /// Hace lo que esperaba el código. Entrar y cambiar el mail siguen por su lado.
+    pub(crate) fn aplicar_codigo(&mut self, ip: &str, cuenta: &str, para: Para) -> Result<&'static str, &'static str> {
+        const NO_SE_PUDO: &str = "No se pudo guardar. Probá en un rato.";
+        match para {
+            Para::Entrar | Para::Cambiar(_) => Err(NO_SE_PUDO),
             Para::Confirmar(mail) => {
                 let antes = self.mail_de(cuenta).mail;
                 let otro = !antes.eq_ignore_ascii_case(&mail);
@@ -538,24 +586,37 @@ impl World {
                     f.set(SEC, "Codigo", Some("1"));
                 });
                 if !ok {
-                    self.write_show_message_box(ui, "No se pudo guardar. Probá en un rato.");
-                    return Ok(());
+                    return Err(NO_SE_PUDO);
                 }
-                self.anotar_codigo(ui, cuenta, if otro { "mail cambiado y confirmado" } else { "mail confirmado" });
+                self.anotar_codigo(ip, cuenta, if otro { "mail cambiado y confirmado" } else { "mail confirmado" });
                 if otro && mail_valido(&antes) {
-                    let ip = self.users[ui as usize].ip.clone();
                     let t = format!("El mail de tu cuenta {cuenta} de LegionAO ahora es {} (IP {ip}).\n\nSi no fuiste vos, escribile al staff.\n", tapado(&mail));
-                    let _ = self.dejar_mail(ui, cuenta, &antes, "Cambió el mail de tu cuenta de LegionAO", &t);
+                    let _ = self.dejar_mail(ip, cuenta, &antes, "Cambió el mail de tu cuenta de LegionAO", &t);
                 }
-                self.write_codigo(ui, paso_codigo::ESTADO, cuenta, "Listo: tu cuenta está protegida con el código por mail.");
+                Ok("Listo: tu cuenta está protegida con el código por mail.")
             }
             Para::Apagar => {
-                self.guardar_seguridad(cuenta, |f| f.set(SEC, "Codigo", Some("0")));
-                self.anotar_codigo(ui, cuenta, "código por mail apagado");
-                self.write_codigo(ui, paso_codigo::ESTADO, cuenta, "El código por mail quedó apagado.");
+                if !self.guardar_seguridad(cuenta, |f| f.set(SEC, "Codigo", Some("0"))) {
+                    return Err(NO_SE_PUDO);
+                }
+                self.anotar_codigo(ip, cuenta, "código por mail apagado");
+                Ok("El código por mail quedó apagado.")
+            }
+            Para::Clave(nueva) => {
+                let ok = self.guardar_seguridad(cuenta, |f| {
+                    f.set(cuenta, "Password", Some(&nueva));
+                    olvidar_equipos(f);
+                });
+                if !ok {
+                    return Err(NO_SE_PUDO);
+                }
+                self.anotar_codigo(ip, cuenta, "contraseña cambiada desde la web");
+                let t = format!("Se cambió la contraseña de tu cuenta {cuenta} de LegionAO desde la web (IP {ip}).\n\nSi no fuiste vos, escribile al staff.\n");
+                let mail = self.mail_de(cuenta).mail;
+                let _ = self.dejar_mail(ip, cuenta, &mail, "Cambió la contraseña de tu cuenta de LegionAO", &t);
+                Ok("Listo: cambiaste la contraseña. Vale también para el juego.")
             }
         }
-        Ok(())
     }
 
     /// Sin nada, cómo está; `ACTUAL`, confirmar el que tiene; si no, el mail nuevo.
@@ -592,7 +653,7 @@ impl World {
             return self.codigo_enviar(ui, cuenta, Para::Apagar);
         }
         self.guardar_seguridad(cuenta, |f| f.set(SEC, "Codigo", Some(if prender { "1" } else { "0" })));
-        self.anotar_codigo(ui, cuenta, if prender { "código por mail prendido" } else { "no quiere el código por mail" });
+        self.anotar_codigo(&self.ip_de(ui), cuenta, if prender { "código por mail prendido" } else { "no quiere el código por mail" });
         let m = if prender { "El código por mail quedó prendido." } else { "Listo. Si cambiás de idea, está en Opciones, Cuenta." };
         self.write_codigo(ui, paso_codigo::ESTADO, cuenta, m);
     }
@@ -609,7 +670,7 @@ impl World {
         self.guardar_seguridad(&cuenta, |f| f.set(SEC, "MailOk", Some("")));
         let quien = self.users[ui as usize].name.clone();
         self.log_gm(&quien, &format!("Sacó el código por mail de la cuenta {cuenta}"));
-        self.anotar_codigo(ui, &cuenta, &format!("{quien} (staff) sacó el código por mail"));
+        self.anotar_codigo(&self.ip_de(ui), &cuenta, &format!("{quien} (staff) sacó el código por mail"));
         self.info(ui, &format!("La cuenta {cuenta} ya no pide código. Cuando entre, se le ofrece confirmar otro mail."));
     }
 }

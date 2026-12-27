@@ -301,6 +301,9 @@ pub struct Compat {
     /// andando el servicio de `deploy/instalar-correo.sh`; cada jugador lo puede apagar en su cuenta.
     #[serde(default = "yes")]
     pub codigo_por_mail: bool,
+    /// Atiende a la página de la cuenta (D-564). Sólo si se instaló con `deploy/instalar-web.sh`.
+    #[serde(default = "yes")]
+    pub cuenta_web: bool,
     /// Deja entrar a las cuentas de ejemplo de `Servidor/Cuentas/` con la contraseña que tienen en
     /// el repositorio público (D-546). Sin la clave, no: una de ellas tiene un personaje Dios.
     #[serde(default)]
@@ -814,6 +817,7 @@ impl Default for Compat {
             claves_con_hash: true,
             limite_intentos_entrada: true,
             codigo_por_mail: true,
+            cuenta_web: true,
             cuentas_de_ejemplo: false,
             max_personajes_cuenta: diez_personajes(),
             corregir_fuga_numusers: true,

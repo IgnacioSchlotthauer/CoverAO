@@ -31,7 +31,7 @@ impl Default for Timers {
     }
 }
 
-enum Event {
+pub(crate) enum Event {
     Accept {
         conn: i32,
         ip: String,
@@ -41,9 +41,12 @@ enum Event {
     Data(i32, Vec<u8>),
     Closed(i32),
     ReadError(i32),
+    /// D-564: un pedido de la página de la cuenta y por dónde contestarle.
+    #[cfg_attr(not(unix), allow(dead_code))]
+    Web(ao_game::cuenta_web::PedidoWeb, oneshot::Sender<serde_json::Value>),
 }
 
-enum Out {
+pub(crate) enum Out {
     Data(Vec<u8>),
     Close,
 }
@@ -131,11 +134,17 @@ pub fn start_con_voz(
     let (ev_tx, ev_rx) = mpsc::unbounded_channel();
     let (sd_tx, sd_rx) = oneshot::channel();
     let (st_tx, st_rx) = tokio::sync::watch::channel(false);
+    #[cfg(unix)]
+    let web = (world.battle.is_none() && world.opts.cuenta_web).then(|| tokio::spawn(crate::web::escuchar(world.paths.save("Web"), ev_tx.clone())));
     let accept = tokio::spawn(accept_loop(listener, ev_tx, http));
     let join = tokio::spawn(async move {
         let (enlace, reparto) = voz.unzip();
         let w = game_loop(world, ev_rx, sd_rx, timers, panel, ranking, enlace).await;
         accept.abort();
+        #[cfg(unix)]
+        if let Some(t) = web {
+            t.abort();
+        }
         if let Some(r) = reparto {
             r.abort();
         }
@@ -290,6 +299,8 @@ async fn game_loop(
     mut voz: Option<crate::voz::Enlace>,
 ) -> World {
     let mut conns: HashMap<i32, Conn> = HashMap::new();
+    let mut web: HashMap<u64, oneshot::Sender<serde_json::Value>> = HashMap::new();
+    let mut web_n = 0u64;
     let mut game = tokio::time::interval(timers.game);
     game.set_missed_tick_behavior(MissedTickBehavior::Skip);
     let mut segundo = tokio::time::interval(timers.segundo);
@@ -348,6 +359,11 @@ async fn game_loop(
                     conns.remove(&conn);
                 }
                 Event::ReadError(conn) => world.read_error(conn),
+                Event::Web(p, r) => {
+                    web_n += 1;
+                    web.insert(web_n, r);
+                    world.web_pedido(web_n, p);
+                }
             },
             Paso::Game => world.game_timer(),
             Paso::Segundo => world.auditoria_timer(),
@@ -364,6 +380,11 @@ async fn game_loop(
             }
         }
         dispatch(&mut world, &mut conns, med.as_mut());
+        for (id, r) in world.web_respuestas() {
+            if let Some(tx) = web.remove(&id) {
+                let _ = tx.send(r); // Si ya se fue, no importa.
+            }
+        }
         if es_segundo {
             if let (Some(p), Some(b)) = (&ranking, &world.battle) {
                 if p.toca() {

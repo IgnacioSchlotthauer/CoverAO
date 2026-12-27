@@ -21,7 +21,8 @@
 # binario guardando el anterior en ao-server.prev, reinicia el servicio (SIGTERM: guarda a todos)
 # y espera a que vuelva a escuchar. Si no arranca, vuelve al binario anterior y sale con error.
 # Si está instalado el Battlemap (coverao-battle.service, D-482) también lo reinicia, después del
-# mundo; si no está, no hace nada. Lo mismo los servicios de las caras con foto (D-554) y de los mails (D-561).
+# mundo; si no está, no hace nada. Lo mismo los servicios de las caras con foto (D-554), de los mails (D-561) y de la
+# página de la cuenta (D-564).
 # Nunca toca /etc/coverao/server.toml ni los personajes y cuentas de /var/lib/coverao.
 set -euo pipefail
 
@@ -147,6 +148,19 @@ actualizar_correo() {
   systemctl try-restart coverao-correo && echo "$nueva" > "$marca"
 }
 
+# La página de la cuenta (D-564), si el dueño la puso en línea con deploy/instalar-web.sh.
+actualizar_web() {
+  local unidad=/etc/systemd/system/coverao-web.service de="$DATA/instalar-web" bin=/opt/coverao/bin/ao-web marca=/opt/coverao/web.sha nueva
+  [ -f "$unidad" ] && [ -f "$de/ao-web" ] || return 0
+  nueva="$(cat "$de/ao-web" "$de/coverao-web.service" "$de/coverao-tunel.service" | sha256sum | cut -d' ' -f1)"
+  [ "$nueva" != "$(cat "$marca" 2>/dev/null)" ] || return 0
+  echo "==> Actualizando coverao-web"
+  install -m 0755 "$de/ao-web" "$bin.nuevo" && mv -f "$bin.nuevo" "$bin"
+  install -m 0644 "$de/coverao-web.service" "$de/coverao-tunel.service" /etc/systemd/system/
+  systemctl daemon-reload
+  systemctl try-restart coverao-web && echo "$nueva" > "$marca"
+}
+
 # Vigilante del firewall: el puerto del juego se pierde cuando algo recarga las reglas de
 # nftables (production_filter). Un timer lo vuelve a abrir cada 2 minutos. Ver deploy/FIREWALL.md.
 # El UDP del chat de voz, sólo si el dueño lo abrió con deploy/instalar-voz.sh. El script es el mismo
@@ -206,6 +220,7 @@ if esperar_arranque "$DESDE"; then
   reiniciar_battle || true
   actualizar_fotos || echo "AVISO: no se pudo actualizar coverao-fotos" >&2
   actualizar_correo || echo "AVISO: no se pudo actualizar coverao-correo" >&2
+  actualizar_web || echo "AVISO: no se pudo actualizar coverao-web" >&2
   actualizar_este_script
   echo "OK: versión $VERSION en marcha"
   exit 0

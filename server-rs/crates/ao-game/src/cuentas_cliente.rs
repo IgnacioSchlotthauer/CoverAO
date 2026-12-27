@@ -299,6 +299,7 @@ impl World {
             return;
         }
         self.vinculos.intentos_recuperar.remove(&k_cuenta);
+        self.web_cerrar_sesiones(&cuenta);
         self.append_log(
             "RecuperarCuenta.log",
             &[format!("{} cuenta {cuenta}: contraseña restablecida desde {}", self.fecha_hora(), self.users[ui as usize].ip)],

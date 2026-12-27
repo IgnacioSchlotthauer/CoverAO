@@ -20,6 +20,7 @@ pub mod clan;
 pub mod claves;
 pub mod clanes_mundo;
 pub mod codigos;
+pub mod cuenta_web;
 pub mod combate;
 pub mod correo;
 pub mod cuentas_cliente;

@@ -49,6 +49,8 @@ pub struct GameOptions {
     pub limite_intentos_entrada: bool,
     /// D-561: código por mail al entrar desde una computadora nueva.
     pub codigo_por_mail: bool,
+    /// D-564: atender a la página de la cuenta.
+    pub cuenta_web: bool,
     /// D-546: deja entrar a las cuentas de ejemplo de `Servidor/Cuentas/` con su contraseña, que es
     /// pública (una de ellas tiene un personaje Dios). Por defecto `true` (como el VB6).
     pub cuentas_de_ejemplo: bool,
@@ -612,6 +614,7 @@ impl Default for GameOptions {
             claves_con_hash: false,
             limite_intentos_entrada: false,
             codigo_por_mail: false,
+            cuenta_web: false,
             cuentas_de_ejemplo: true,
             max_personajes_cuenta: 0,
             premium: false,
@@ -788,6 +791,8 @@ pub struct World {
     pub claves: crate::claves::Claves,
     /// D-561: los códigos por mail.
     pub codigos: crate::codigos::Codigos,
+    /// D-564: la cuenta en la web.
+    pub web: crate::cuenta_web::CuentaWeb,
     /// D-550: la tienda por créditos.
     pub premium: crate::premium::Premium,
     /// `UserList(1 To MaxUsers)`; el índice 0 no se usa.
@@ -893,6 +898,7 @@ impl World {
             clave_servidor: None,
             claves: Default::default(),
             codigos: Default::default(),
+            web: Default::default(),
             premium: Default::default(),
             users: (0..=max_users as usize).map(|_| User::default()).collect(),
             npcs: (0..=MAXNPCS as usize).map(|_| Npc::default()).collect(),

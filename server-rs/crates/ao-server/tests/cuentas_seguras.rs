@@ -8,6 +8,7 @@ use std::sync::{Arc, OnceLock};
 use ao_game::world::{NetCmd, World};
 use ao_protocol::{decode_server, ByteQueue, ClientPacket, DecodedServer, PaqueteExtra, PaqueteExtraCliente, ServerPacket};
 use ao_server::config::Config;
+use serde_json::{json, Value};
 
 fn raiz() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..")
@@ -811,4 +812,274 @@ fn el_exe_viejo_escribe_el_codigo_con_la_contrasena() {
     s.w.data(16, &ao_protocol::hola_cliente_nuevo());
     assert!(comando(&mut s, 16, "RECUPERAR ana|r|nueva99").dice("restablecida"));
     assert!(!desde(&mut s, 17, "nueva99").cuenta);
+}
+
+// ---------------------------------------------------------------------- la cuenta en la web (D-564)
+
+/// Un navegador: guarda las cookies como hace `ao-web`.
+#[derive(Default)]
+struct Navegador {
+    ip: String,
+    sesion: String,
+    equipo: String,
+}
+
+impl Navegador {
+    fn nuevo(ip: &str) -> Self {
+        Navegador { ip: ip.into(), ..Default::default() }
+    }
+
+    fn pide(&mut self, s: &mut Srv, accion: &str, datos: Value) -> Value {
+        let p = json!({"ip": self.ip, "accion": accion, "sesion": self.sesion, "equipo": self.equipo, "datos": datos});
+        s.w.web_pedido(77, serde_json::from_value(p).unwrap());
+        // Con el hilo de las contraseñas la respuesta llega después.
+        for _ in 0..400 {
+            if let Some((id, r)) = s.w.web_respuestas().pop() {
+                assert_eq!(id, 77);
+                for (k, v) in [("sesion", &mut self.sesion), ("equipo", &mut self.equipo)] {
+                    if let Some(x) = r[k].as_str() {
+                        *v = x.into();
+                    }
+                }
+                return r;
+            }
+            std::thread::sleep(std::time::Duration::from_millis(5));
+            s.w.claves_juego();
+        }
+        panic!("{accion}: sin respuesta");
+    }
+
+    fn entra(&mut self, s: &mut Srv, cuenta: &str, clave: &str) -> Value {
+        self.pide(s, "entrar", json!({"cuenta": cuenta, "clave": clave}))
+    }
+}
+
+fn dice(r: &Value, t: &str) -> bool {
+    r["error"].as_str().is_some_and(|e| e.contains(t))
+}
+
+#[test]
+fn en_la_web_se_entra_como_en_el_juego() {
+    let mut s = con_correo();
+    ana(&mut s);
+    s.w.claves_en_hilo();
+    let mut n = Navegador::nuevo("10.1.1.9");
+    // Sin sesión, nada; y no dice si la cuenta existe.
+    assert_eq!(n.pide(&mut s, "resumen", json!({}))["afuera"], true);
+    let (a, b) = (n.entra(&mut s, "ana", "mala"), n.entra(&mut s, "nadie", "mala"));
+    assert!(a == b && dice(&a, "no son correctas"), "{a} {b}");
+    for cuenta in ["../ana", "", "ana\nx"] {
+        assert!(dice(&n.entra(&mut s, cuenta, "secreta"), "no son correctas"), "{cuenta:?}");
+    }
+    assert!(n.sesion.is_empty());
+    // Navegador nuevo: hace falta el código. Mientras tanto no se ve ni se toca nada.
+    let r = n.entra(&mut s, "Ana", "secreta");
+    assert_eq!(r["codigo"], json!({"para": 0, "correo": "a***@e***.com"}));
+    let r = n.pide(&mut s, "resumen", json!({}));
+    assert!(r["personajes"].is_null() && r["codigo"]["para"] == 0, "{r}");
+    for x in ["clave", "mail", "codigomail", "olvidar", "cerrar_todo", "cancelar"] {
+        assert_eq!(n.pide(&mut s, x, json!({}))["afuera"], true, "{x}");
+    }
+    let m = mails(&s);
+    assert_eq!(m.len(), 1);
+    assert!(dice(&n.pide(&mut s, "codigo", json!({"codigo": otro_codigo(&m[0].1)})), "Te quedan 4 intentos"));
+    let antes = n.sesion.clone();
+    let r = n.pide(&mut s, "codigo", json!({"codigo": m[0].1, "recordar": true}));
+    assert!(r["adentro"] == true && n.sesion != antes && n.equipo.len() == 32, "{r}");
+    // El número de antes ya no sirve.
+    let mut viejo = Navegador { ip: n.ip.clone(), sesion: antes, equipo: String::new() };
+    assert_eq!(viejo.pide(&mut s, "resumen", json!({}))["afuera"], true);
+    let r = n.pide(&mut s, "resumen", json!({}));
+    assert_eq!((r["cuenta"].as_str(), r["correo"]["confirmado"].as_bool(), r["sesiones"].as_i64()), (Some("ANA"), Some(true), Some(1)));
+    assert_eq!(r["actividad"][0]["web"], true);
+    assert_eq!((&r["actividad"][0]["esta"], r["actividad"][0]["ip"].as_str()), (&json!(true), Some("10.1.x.x")));
+    assert_eq!(r["actividad"][1]["web"], false);
+    // Salir la cierra. Con el navegador recordado ya no pide el código.
+    n.pide(&mut s, "salir", json!({}));
+    assert_eq!(n.pide(&mut s, "resumen", json!({}))["afuera"], true);
+    assert_eq!(n.entra(&mut s, "ana", "secreta")["adentro"], true);
+    // Vence a la media hora sin uso, no antes.
+    for _ in 0..3 {
+        esperar(&s, 29 * 60);
+        assert_eq!(n.pide(&mut s, "resumen", json!({}))["ok"], true);
+    }
+    esperar(&s, 31 * 60);
+    assert_eq!(n.pide(&mut s, "resumen", json!({}))["afuera"], true);
+    // Y a las 12 horas aunque se use.
+    n.entra(&mut s, "ana", "secreta");
+    let mut k = 0;
+    while n.pide(&mut s, "resumen", json!({}))["ok"] == true {
+        esperar(&s, 20 * 60);
+        k += 1;
+        assert!(k < 40);
+    }
+    assert_eq!(k, 36);
+}
+
+#[test]
+fn en_la_web_los_intentos_cuentan_junto_con_los_del_juego() {
+    let mut s = Srv::nuevo("");
+    crear(&mut s, 1, "ana", "secreta", "ana@example.com");
+    for i in 0..3 {
+        probar(&mut s, 10 + i, "10.1.1.9", "ana", "mala");
+    }
+    let mut n = Navegador::nuevo("10.1.1.9");
+    for _ in 0..2 {
+        assert!(dice(&n.entra(&mut s, "ana", "mala"), "no son correctas"));
+    }
+    assert!(dice(&n.entra(&mut s, "ana", "secreta"), "Demasiados intentos"));
+    assert!(probar(&mut s, 20, "10.1.1.9", "ana", "secreta").dice("Demasiados intentos"));
+    // Una dirección que prueba nombres de cuentas también espera.
+    let mut n = Navegador::nuevo("10.1.1.10");
+    for i in 0..10 {
+        assert!(dice(&n.entra(&mut s, &format!("nadie{i}"), "x"), "no son correctas"), "{i}");
+    }
+    assert!(dice(&n.entra(&mut s, "ana", "secreta"), "Demasiados intentos"));
+    // Desde otra, la dueña entra; sin mail confirmado no hay código, pero tampoco cambios.
+    let mut n = Navegador::nuevo("10.1.1.11");
+    assert_eq!(n.entra(&mut s, "ana", "secreta")["adentro"], true);
+    let r = n.pide(&mut s, "clave", json!({"actual": "secreta", "nueva": "otra99"}));
+    assert!(dice(&r, "Primero confirmá tu mail"), "{r}");
+}
+
+#[test]
+fn en_la_web_los_cambios_piden_el_codigo_siempre() {
+    let mut s = con_correo();
+    ana(&mut s);
+    // La tiene prestada: el código para entrar está apagado.
+    s.w.opts.contrasena_respeta_mayusculas = true;
+    let cnt = s.save.join("Cuentas/ANA.cnt");
+    let mut f = vb6compat::ini::ProfileFile::load(&cnt);
+    f.set("SEGURIDAD", "Codigo", Some("0"));
+    f.save(&cnt).unwrap();
+    let (mut n, mut otro) = (Navegador::nuevo("10.1.1.9"), Navegador::nuevo("10.1.1.10"));
+    assert_eq!(n.entra(&mut s, "ana", "secreta")["adentro"], true);
+    assert_eq!(otro.entra(&mut s, "ana", "secreta")["adentro"], true);
+    let guardada = |s: &Srv| guardada(s, "ANA");
+    let antes = guardada(&s);
+    // La contraseña: la actual, una que sirva y el código.
+    for (actual, nueva, m) in [("mala", "nueva99", "actual no es correcta"), ("secreta", "abc", "entre 5 y 30"), ("secreta", "ANA", "entre 5 y 30")] {
+        assert!(dice(&n.pide(&mut s, "clave", json!({"actual": actual, "nueva": nueva})), m), "{m}");
+    }
+    assert!(mails(&s).is_empty());
+    let r = n.pide(&mut s, "clave", json!({"actual": "secreta", "nueva": "nueva99"}));
+    assert_eq!(r["codigo"], json!({"para": 4, "correo": "a***@e***.com"}));
+    assert_eq!(guardada(&s), antes);
+    // El de una sesión no lo puede usar la otra, y al cancelar no sirve más.
+    let c = mails(&s)[0].1.clone();
+    assert!(dice(&otro.pide(&mut s, "codigo", json!({"codigo": c})), "No hay nada"));
+    n.pide(&mut s, "cancelar", json!({}));
+    assert!(dice(&n.pide(&mut s, "codigo", json!({"codigo": c})), "No hay nada"));
+    n.pide(&mut s, "clave", json!({"actual": "secreta", "nueva": "nueva99"}));
+    let c = mails(&s)[0].1.clone();
+    let r = n.pide(&mut s, "codigo", json!({"codigo": c}));
+    assert!(r["mensaje"].as_str().unwrap().contains("cambiaste la contraseña"), "{r}");
+    // Aviso al mail, la otra sesión afuera y la contraseña nueva vale en el juego.
+    assert_eq!(mails(&s), [("ana@example.com".to_string(), String::new())]);
+    assert_eq!(otro.pide(&mut s, "resumen", json!({}))["afuera"], true);
+    assert_eq!(n.pide(&mut s, "resumen", json!({}))["ok"], true);
+    assert!(probar(&mut s, 30, "10.1.1.9", "ana", "secreta").dice("Contraseña incorrecta."));
+    assert!(probar(&mut s, 31, "10.1.1.9", "ana", "nueva99").cuenta);
+    // El mail: primero dice que sí el de siempre, después el nuevo.
+    esperar(&s, 1200);
+    assert!(dice(&n.pide(&mut s, "mail", json!({"mail": "a@b"})), "no es válido"));
+    assert!(dice(&n.pide(&mut s, "mail", json!({"mail": "ANA@example.com"})), "Ese ya es"));
+    assert_eq!(n.pide(&mut s, "mail", json!({"mail": "nueva@example.org"}))["codigo"]["para"], 2);
+    let m = mails(&s);
+    assert_eq!(m[0].0, "ana@example.com");
+    let r = n.pide(&mut s, "codigo", json!({"codigo": m[0].1}));
+    assert_eq!(r["codigo"], json!({"para": 1, "correo": "nueva@example.org"}));
+    let m = mails(&s);
+    assert_eq!(m[0].0, "nueva@example.org");
+    assert_eq!(n.pide(&mut s, "codigo", json!({"codigo": m[0].1}))["ok"], true);
+    let r = n.pide(&mut s, "resumen", json!({}));
+    assert_eq!((&r["correo"]["mail"], &r["correo"]["activo"], &r["codigo"]), (&json!("n***@e***.org"), &json!(true), &Value::Null));
+    // Apagarlo también lo pide; prenderlo no.
+    esperar(&s, 1700);
+    mails(&s);
+    n.pide(&mut s, "resumen", json!({}));
+    esperar(&s, 1700);
+    assert_eq!(n.pide(&mut s, "codigomail", json!({"activo": false}))["codigo"]["para"], 3);
+    let c = mails(&s).pop().unwrap().1;
+    assert_eq!(n.pide(&mut s, "codigo", json!({"codigo": c}))["ok"], true);
+    assert_eq!(n.pide(&mut s, "resumen", json!({}))["correo"]["activo"], false);
+    assert_eq!(n.pide(&mut s, "codigomail", json!({"activo": true}))["ok"], true);
+    // Sin el servicio de mails no se cambia nada.
+    std::fs::remove_file(s.save.join("Correos/servicio")).unwrap();
+    for (a, d) in [("clave", json!({"actual": "nueva99", "nueva": "otra99"})), ("mail", json!({"mail": "x@example.com"})), ("codigomail", json!({"activo": false}))] {
+        assert!(dice(&n.pide(&mut s, a, d), "no se pueden mandar mails"), "{a}");
+    }
+}
+
+#[test]
+fn la_web_muestra_los_personajes_y_cierra_todo() {
+    let mut s = con_correo();
+    ana(&mut s);
+    probar(&mut s, 3, "10.1.1.9", "ana", "secreta");
+    comando(&mut s, 3, "CODIGO ENVIAR");
+    let c = mails(&s)[0].1.clone();
+    comando(&mut s, 3, &format!("CODIGO {c} {MARCA} 1"));
+    s.enviar(3, &nuevo_pj("Tesoro", "ana"));
+    assert!(jugando(&s, 3));
+    let mut n = Navegador { equipo: MARCA.into(), ..Navegador::nuevo("10.1.1.9") };
+    assert_eq!(n.entra(&mut s, "ana", "secreta")["adentro"], true, "la marca recordada vale en los dos lados");
+    let r = n.pide(&mut s, "resumen", json!({}));
+    let p = &r["personajes"][0];
+    assert_eq!((p["nombre"].as_str(), p["nivel"].as_i64(), p["conectado"].as_bool()), (Some("Tesoro"), Some(1), Some(true)));
+    assert_eq!(p["raza"], "Humano");
+    assert!(p["dibujo"]["cuerpo"].as_i64().unwrap() > 0 && !p["lugar"].as_str().unwrap().is_empty(), "{p}");
+    assert!(p["equipo"].as_array().unwrap().iter().any(|e| e["que"] == "Armadura"), "{p}");
+    assert_eq!(r["equipos"].as_array().unwrap().len(), 1);
+    // Nada que no sea para mostrar: ni la contraseña ni el mail entero ni la dirección entera.
+    let t = r.to_string();
+    for x in ["secreta", "$argon2", "ana@example", "10.1.1.9", MARCA] {
+        assert!(!t.contains(x), "{x}: {t}");
+    }
+    // "No fui yo".
+    assert_eq!(n.pide(&mut s, "cerrar_todo", json!({}))["ok"], true);
+    s.drain(3);
+    assert!(!s.w.sock_slots.contains_key(&3));
+    let r = n.pide(&mut s, "resumen", json!({}));
+    assert!(r["equipos"].as_array().unwrap().is_empty());
+    assert_eq!(Navegador { equipo: MARCA.into(), ..Navegador::nuevo("10.1.1.9") }.entra(&mut s, "ana", "secreta")["codigo"]["para"], 0);
+}
+
+/// El socket de verdad, con el servidor andando: aparece al crear la carpeta, sin reiniciar.
+#[tokio::test]
+async fn el_socket_de_la_web() {
+    use tokio::io::{AsyncReadExt, AsyncWriteExt};
+    let mut s = Srv::nuevo("");
+    crear(&mut s, 1, "ana", "secreta", "ana@example.com");
+    let save = s.save.clone();
+    std::fs::create_dir_all(save.join("Web")).unwrap();
+    std::fs::write(save.join("Web/juego.sock"), "uno viejo").unwrap();
+    let cfg = Config::from_toml(&format!("data_dir = {:?}\nsave_dir = {save:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n", datos_combinados())).unwrap();
+    let w = ao_server::build_world(&cfg).unwrap();
+    let l = tokio::net::TcpListener::bind("127.0.0.1:0").await.unwrap();
+    let h = ao_server::net::start(w, l, Default::default()).unwrap();
+    let sock = save.join("Web/juego.sock");
+    let pedir = |t: String| {
+        let sock = sock.clone();
+        async move {
+            for _ in 0..100 {
+                if let Ok(mut c) = tokio::net::UnixStream::connect(&sock).await {
+                    c.write_all(t.as_bytes()).await.unwrap();
+                    let mut r = String::new();
+                    c.read_to_string(&mut r).await.unwrap();
+                    return serde_json::from_str::<Value>(&r).unwrap();
+                }
+                tokio::time::sleep(std::time::Duration::from_millis(50)).await;
+            }
+            panic!("no abrió el socket");
+        }
+    };
+    let entrar = |clave: &str| format!("{}\n", json!({"ip": "10.1.1.9", "accion": "entrar", "datos": {"cuenta": "ana", "clave": clave}}));
+    let (a, b, c) = tokio::join!(pedir(entrar("secreta")), pedir(entrar("mala")), pedir("cualquier cosa\n".into()));
+    assert!(a["adentro"] == true && a["sesion"].as_str().unwrap().len() == 64, "{a}");
+    assert!(dice(&b, "no son correctas") && dice(&c, "No se entiende"));
+    let r = pedir(format!("{}\n", json!({"ip": "10.1.1.9", "accion": "resumen", "sesion": a["sesion"]}))).await;
+    assert_eq!(r["cuenta"], "ANA");
+    use std::os::unix::fs::PermissionsExt;
+    assert_eq!(std::fs::metadata(&sock).unwrap().permissions().mode() & 0o777, 0o660);
+    h.shutdown().await;
 }

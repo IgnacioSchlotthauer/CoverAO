@@ -261,6 +261,12 @@ impl World {
             .collect()
     }
 
+    /// Los aspectos que compró una cuenta.
+    pub(crate) fn aspectos_de_cuenta(&mut self, cuenta: &str) -> BTreeSet<i16> {
+        let c = self.compras_de(cuenta);
+        self.aspectos_de(&c)
+    }
+
     fn es_raza_baja(&self, ui: i16) -> bool {
         let r = self.users[ui as usize].raza;
         r == race::ENANO as i32 || r == race::GNOMO as i32

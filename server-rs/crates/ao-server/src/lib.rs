@@ -14,6 +14,8 @@ pub mod http;
 pub mod net;
 pub mod ranking_web;
 pub mod voz;
+#[cfg(unix)]
+pub mod web;
 
 use ao_data::paths::DataPaths;
 use ao_data::world::GameData;
@@ -42,6 +44,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         claves_con_hash: cfg.compat.claves_con_hash,
         limite_intentos_entrada: cfg.compat.limite_intentos_entrada,
         codigo_por_mail: cfg.compat.codigo_por_mail,
+        cuenta_web: cfg.compat.cuenta_web,
         cuentas_de_ejemplo: cfg.compat.cuentas_de_ejemplo,
         max_personajes_cuenta: cfg.compat.max_personajes_cuenta,
         premium: cfg.premium.activo,

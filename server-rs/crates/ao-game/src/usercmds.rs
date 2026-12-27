@@ -895,7 +895,8 @@ impl World {
         }
         let name = ucase(&self.users[ui as usize].account);
         // D-548: los mismos intentos que al entrar.
-        if self.espera_para_entrar(ui, &name).is_some() {
+        let ip = self.users[ui as usize].ip.clone();
+        if self.espera_para_entrar(&ip, &name).is_some() {
             self.write_console_msg(1, ui, "Demasiados intentos fallidos. Esperá unos minutos y probá de nuevo.", font::INFO);
             return;
         }
@@ -908,7 +909,7 @@ impl World {
             ucase(&guardada) == ucase(old_pass)
         };
         if !coincide {
-            self.fallo_al_entrar(ui, &name);
+            self.fallo_al_entrar(&ip, &name);
             self.write_console_msg(
                 1,
                 ui,
@@ -927,6 +928,7 @@ impl World {
                 self.write_console_msg(1, ui, "No se pudo cambiar la contraseña. Probá más tarde.", font::INFO);
                 return;
             }
+            self.web_cerrar_sesiones(&name);
             self.write_console_msg(1, ui, "La contraseña fue cambiada con éxito", font::INFO);
         }
     }

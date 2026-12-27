@@ -232,7 +232,7 @@ jobs:
 
       - name: Compilar
         working-directory: server-rs
-        run: cargo build --release --locked --bin ao-server
+        run: cargo build --release --locked --bin ao-server --bin ao-web
 
       - name: Tests
         working-directory: server-rs
@@ -289,6 +289,10 @@ jobs:
           mkdir -p paquete/data/instalar-correo/correo
           (cd server-rs/deploy && cp instalar-correo.sh coverao-correo.service CORREO.md ../../paquete/data/instalar-correo/)
           cp server-rs/correo/servicio.py paquete/data/instalar-correo/correo/
+          # La página de la cuenta (D-564): deploy/instalar-web.sh, también a mano una vez.
+          mkdir -p paquete/data/instalar-web
+          (cd server-rs/deploy && cp instalar-web.sh coverao-web.service coverao-tunel.service WEB.md ../../paquete/data/instalar-web/)
+          cp server-rs/target/release/ao-web paquete/data/instalar-web/
           if [ -f actualizaciones/manifiesto.json ]; then
             cp -r actualizaciones paquete/actualizaciones
             echo "Con actualizaciones del cliente: $(ls actualizaciones/objetos | wc -l) objetos"

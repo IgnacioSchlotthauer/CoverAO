@@ -23,6 +23,7 @@ entrada_cifrada = true           # el cliente nuevo manda las contraseñas cifra
 claves_con_hash = true           # guarda las contraseñas de forma que no se puedan leer y convierte las viejas (D-547); false = VB6, como texto
 limite_intentos_entrada = true   # espera cada vez más larga después de 5 contraseñas mal, y aviso al dueño de la cuenta (D-548)
 codigo_por_mail = true           # código por mail al entrar desde una computadora nueva (D-561); sólo pide si se instaló deploy/instalar-correo.sh, y cada jugador lo puede apagar
+cuenta_web = true                # atiende a la página de la cuenta (D-564); sólo anda si se instaló deploy/instalar-web.sh
 cuentas_de_ejemplo = false       # true: deja entrar a las cuentas de Servidor/Cuentas con su contraseña, que está publicada en el repositorio (D-546)
 max_personajes_cuenta = 10       # personajes por cuenta (D-545); 0 = sin tope, como el VB6 (sólo lo miraba el cliente)
 beta_packet_enabled = false      # paquete Beta: nivel 50 instantáneo

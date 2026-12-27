@@ -7602,3 +7602,25 @@ Pedido P-209 (27/12).
   dirección propia va en `app::SITIO`; mientras esté vacía, el enlace no aparece en la entrada y "Página web" queda apagado en Opciones.
 - No cambian los nombres internos: repositorio, servicio `coverao` del VPS, `coverao.toml`, `coverao.log` y los paquetes. Cambiarlos no se
   ve jugando y podría cortar los despliegues o hacer perder la configuración de cada jugador.
+
+## D-564 — La cuenta en la web
+
+Pedido P-203 (27/12), fase 1 de `docs-migracion/PLAN-WEB.md`. Nada de esto existe en el VB6. Queda apagada hasta que el dueño compre el
+dominio y corra `deploy/instalar-web.sh`.
+
+- **Decide el juego.** `ao-game/src/cuenta_web.rs` tiene las sesiones, los intentos y los códigos, con las mismas reglas que para entrar al
+  juego (D-547, D-548, D-561). `claves.rs` y `codigos.rs` pasaron de trabajar con la conexión a trabajar con la dirección IP, para
+  que sirvan en los dos lados.
+- **`ao-web`** (crate nuevo) es lo único que mira a internet: muestra la página, pasa los pedidos y dibuja los personajes con los gráficos
+  publicados para los jugadores. Corre con un usuario que no puede leer cuentas, personajes ni créditos. Le habla al juego por
+  `save_dir/Web/juego.sock` (`ao-server/src/web.rs`); el socket se abre cuando aparece la carpeta, sin reiniciar.
+- **Sesión:** un número al azar de 32 bytes en una cookie que la página no puede leer. El juego guarda sólo su huella, en memoria: vence a
+  los 30 minutos sin uso, a las 12 horas y al reiniciar. Hasta cinco por cuenta.
+- **Contraseña y mail piden siempre el código**, aunque la cuenta lo tenga apagado porque la prestan. Sin mail confirmado o sin el
+  servicio de mails, esos cambios no se pueden hacer desde la web. Cambiar la contraseña, también desde el juego, cierra las sesiones.
+- "Cerrar en todos lados" saca al que esté jugando como si se le cortara internet: en zona insegura el personaje queda los segundos de
+  siempre, así no sirve para escaparse de una pelea.
+- `[SEGURIDAD] Entradas=` del `.cnt` guarda las últimas 15 entradas (juego y web). A la página la dirección sale tapada (`203.0.x.x`).
+- Se llega por un túnel de Cloudflare: no se abre ningún puerto y la dirección de cada uno la dice `CF-Connecting-IP`, que sólo se cree si
+  la conexión viene de la propia máquina.
+- `[compat] cuenta_web = false` lo apaga. En el Battlemap no está.

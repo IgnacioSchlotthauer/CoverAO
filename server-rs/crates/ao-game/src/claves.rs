@@ -40,11 +40,14 @@ const SEC: &str = "SEGURIDAD";
 enum Trabajo {
     Verificar { conn: i32, ui: i16, cuenta: String, guardada: String, dada: String },
     Convertir { cuenta: String, clave: String, respuesta: String },
+    /// De la web (`cuenta_web.rs`): además arma el hash de `nueva`, si hay.
+    Web { pedido: u64, guardada: String, dada: String, nueva: Option<String> },
 }
 
 enum Resultado {
     Verificada { conn: i32, ui: i16, cuenta: String, dada: String, ok: bool },
     Convertida { cuenta: String, vieja: [String; 2], nueva: Result<[String; 2], String> },
+    Web { pedido: u64, ok: bool, nueva: Option<Result<String, String>> },
 }
 
 fn hacer(t: Trabajo) -> Resultado {
@@ -57,6 +60,10 @@ fn hacer(t: Trabajo) -> Resultado {
             let una = |s: &str, f: fn(&str) -> Result<String, String>| if es_hash(s) { Ok(s.to_string()) } else { f(s) };
             let nueva = una(&clave, generar).and_then(|c| Ok([c, una(&respuesta, generar_respuesta)?]));
             Resultado::Convertida { cuenta, vieja: [clave, respuesta], nueva }
+        }
+        Trabajo::Web { pedido, guardada, dada, nueva } => {
+            let ok = verificar(&guardada, &dada);
+            Resultado::Web { pedido, ok, nueva: nueva.filter(|_| ok).map(|n| generar(&n)) }
         }
     }
 }
@@ -136,11 +143,9 @@ impl World {
     /// Final de `ConectarCuenta`, con la cuenta (ya normalizada) encontrada: comprueba la
     /// contraseña, ahora o en el hilo, y sigue en [`Self::terminar_entrada`].
     pub(crate) fn comprobar_entrada(&mut self, ui: i16, cuenta: String, guardada: String, dada: &str) -> VbResult<()> {
-        if let Some(ms) = self.espera_para_entrar(ui, &cuenta) {
-            self.fail_login(
-                ui,
-                &format!("Demasiados intentos fallidos. Esperá {} y probá de nuevo.", en_palabras(ms)),
-            );
+        let ip = self.users[ui as usize].ip.clone();
+        if let Some(m) = self.espera_para_entrar(&ip, &cuenta) {
+            self.fail_login(ui, &m);
             return Ok(());
         }
         if es_hash(&guardada) && self.claves.hilo.is_some() {
@@ -155,6 +160,17 @@ impl World {
         }
         let ok = verificar(&guardada, dada);
         self.terminar_entrada(ui, cuenta, dada, ok)
+    }
+
+    /// Comprueba una contraseña para la web y sigue en [`Self::web_clave_lista`]. `false`: no hay lugar.
+    pub(crate) fn clave_para_la_web(&mut self, pedido: u64, guardada: String, dada: String, nueva: Option<String>) -> bool {
+        let t = Trabajo::Web { pedido, guardada, dada, nueva };
+        if self.claves.hilo.is_some() {
+            return self.claves.en_cola < MAX_COLA && self.encolar(t);
+        }
+        let r = hacer(t);
+        self.resultado_de_clave(r);
+        true
     }
 
     fn encolar(&mut self, t: Trabajo) -> bool {
@@ -201,12 +217,14 @@ impl World {
                 Ok(n) => self.guardar_convertida(&cuenta, &vieja, &n),
                 Err(e) => tracing::error!("No se pudo convertir la cuenta {cuenta}: {e}"),
             },
+            Resultado::Web { pedido, ok, nueva } => self.web_clave_lista(pedido, ok, nueva),
         }
     }
 
     fn terminar_entrada(&mut self, ui: i16, cuenta: String, dada: &str, ok: bool) -> VbResult<()> {
         if !ok {
-            self.fallo_al_entrar(ui, &cuenta);
+            let ip = self.users[ui as usize].ip.clone();
+            self.fallo_al_entrar(&ip, &cuenta);
             self.fail_login(ui, "Contraseña incorrecta.");
             return Ok(());
         }
@@ -222,7 +240,10 @@ impl World {
 
     /// Contraseña bien y, si hacía falta, también el código: entra.
     pub(crate) fn completar_entrada(&mut self, ui: i16, cuenta: String) -> VbResult<()> {
-        let aviso = self.entrada_correcta(ui, &cuenta);
+        let ip = self.users[ui as usize].ip.clone();
+        // El `.exe` viejo muestra los carteles por encima del panel: a ese sólo le queda el log.
+        let aviso = self.entrada_correcta(&ip, &cuenta).filter(|_| self.users[ui as usize].cliente_nuevo);
+        self.anotar_entrada(&cuenta, &ip, 'J');
         if self.en_battle() {
             self.battle_preparar_cuenta(&cuenta).map_err(|_| VbError::FileNotFound)?;
         } else {
@@ -239,16 +260,15 @@ impl World {
 
     // ------------------------------------------------------------------ límite de intentos (D-548)
 
-    /// Cuánto falta para que esta conexión pueda probar otra vez con `cuenta`. `None`: ya puede.
+    /// Si desde `ip` hay que esperar para probar otra vez con `cuenta`, qué decirle. `None`: ya puede.
     ///
     /// Se cuentan tres cosas: la cuenta desde esta IP, esta IP con cualquier cuenta, y la cuenta
     /// desde cualquier IP. La última no frena a la IP desde la que el dueño entró la última vez: si
     /// no, cualquiera podría dejarlo afuera equivocándose a propósito.
-    pub(crate) fn espera_para_entrar(&mut self, ui: i16, cuenta: &str) -> Option<i32> {
+    pub(crate) fn espera_para_entrar(&mut self, ip: &str, cuenta: &str) -> Option<String> {
         if !self.opts.limite_intentos_entrada {
             return None;
         }
-        let ip = self.users[ui as usize].ip.clone();
         let mut ms = self
             .espera_de(&format!("C {cuenta} {ip}"), LIBRES_CUENTA_IP)
             .max(self.espera_de(&format!("I {ip}"), LIBRES_IP));
@@ -257,7 +277,14 @@ impl World {
         if total > 0 && self.ultima_ip(cuenta) != ip {
             ms = ms.max(total);
         }
-        (ms > 0).then_some(ms)
+        (ms > 0).then(|| format!("Demasiados intentos fallidos. Esperá {} y probá de nuevo.", en_palabras(ms)))
+    }
+
+    /// Probó con una cuenta que no existe: sólo hay a quién frenar.
+    pub(crate) fn web_fallo_sin_cuenta(&mut self, ip: &str) {
+        let ahora = self.tactual();
+        let e = self.claves.fallos.entry(format!("I {ip}")).or_insert((0, ahora));
+        *e = (e.0.saturating_add(1), ahora);
     }
 
     fn espera_de(&mut self, k: &str, libres: u32) -> i32 {
@@ -271,8 +298,7 @@ impl World {
         (espera_ms(n, libres) - pasaron).max(0)
     }
 
-    pub(crate) fn fallo_al_entrar(&mut self, ui: i16, cuenta: &str) {
-        let ip = self.users[ui as usize].ip.clone();
+    pub(crate) fn fallo_al_entrar(&mut self, ip: &str, cuenta: &str) {
         if self.opts.limite_intentos_entrada {
             let ahora = self.tactual();
             if self.claves.fallos.len() > 20_000 {
@@ -310,11 +336,10 @@ impl World {
     }
 
     /// Entró bien: se olvidan sus fallos y se arma el aviso si otro anduvo probando.
-    fn entrada_correcta(&mut self, ui: i16, cuenta: &str) -> Option<String> {
+    pub(crate) fn entrada_correcta(&mut self, ip: &str, cuenta: &str) -> Option<String> {
         if !self.opts.limite_intentos_entrada {
             return None;
         }
-        let ip = self.users[ui as usize].ip.clone();
         self.claves.fallos.remove(&format!("C {cuenta} {ip}"));
         self.claves.fallos.remove(&format!("T {cuenta}"));
         if self.en_battle() {
@@ -327,13 +352,12 @@ impl World {
             return None;
         }
         let ultimo = f.get(SEC, "UltimoFallo");
-        f.set(SEC, "UltimaIP", Some(&ip));
+        f.set(SEC, "UltimaIP", Some(ip));
         f.set(SEC, "Fallos", Some("0"));
         if let Err(e) = guardar_cuenta(&path, &f) {
             tracing::error!("No se pudo guardar la cuenta {}: {e}", path.display());
         }
-        // El `.exe` viejo muestra los carteles por encima del panel: a ese sólo le queda el log.
-        (n >= FALLOS_PARA_AVISAR && self.users[ui as usize].cliente_nuevo).then(|| {
+        (n >= FALLOS_PARA_AVISAR).then(|| {
             format!(
                 "Desde la última vez que entraste hubo {n} intentos fallidos de entrar a tu cuenta desde otra conexión (el último, {ultimo}). Si no fuiste vos, cambiá la contraseña en Opciones, Cuenta."
             )
