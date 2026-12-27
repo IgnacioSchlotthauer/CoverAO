@@ -8,7 +8,7 @@ use crate::send::{font, to_u8, SendTarget};
 use crate::user::{BancoInventario, Inventario, User, UserObj};
 use crate::usuarios::VB_WHITE;
 use crate::world::World;
-use ao_data::accounts::{add_user_in_account, is_pj_of_account, normalize_name, num_pjs, valid_name};
+use ao_data::accounts::{add_user_in_account, example_account, is_pj_of_account, normalize_name, num_pjs, valid_name};
 use ao_data::charfile::{CharFile, Faccion, InvSlot, SaveExtra};
 use ao_data::consts::{class, gender, obj_type, player_type, race, MAXMASCOTAS};
 use ao_data::maps::{ObjSlot, WorldPos};
@@ -45,6 +45,10 @@ pub fn ascii_validos(cad: &str) -> bool {
         .iter()
         .all(|&c| (97..=122).contains(&c) || c == 255 || c == 32)
 }
+
+/// D-546: al entrar o recuperar una cuenta de `Servidor/Cuentas/`.
+pub(crate) const MSG_CUENTA_DE_EJEMPLO: &str =
+    "Esta cuenta es de los datos de ejemplo del juego y su contraseña es pública. Creá una cuenta nueva.";
 
 /// Base de cada atributo en el formulario de creación (frmCrearPersonaje.frm:2075).
 pub const ATRIBUTO_CREACION_MIN: u8 = 6;
@@ -2034,7 +2038,17 @@ impl World {
             self.fail_login(ui, "Contraseña incorrecta.");
             return Ok(());
         }
+        if self.clave_de_ejemplo(&name, pass) {
+            self.fail_login(ui, MSG_CUENTA_DE_EJEMPLO);
+            return Ok(());
+        }
         self.mostrar_cuenta(ui, name)
+    }
+
+    /// D-546: ¿`pass` es la contraseña que la cuenta tiene en los datos de ejemplo (pública)?
+    pub(crate) fn clave_de_ejemplo(&self, name: &str, pass: &str) -> bool {
+        !self.opts.cuentas_de_ejemplo
+            && example_account(&self.paths, name).is_some_and(|f| f.get(name, "Password") == pass)
     }
 
     /// La segunda mitad de `ConectarCuenta`: con la contraseña ya comprobada (o al volver al panel

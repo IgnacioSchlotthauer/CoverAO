@@ -244,6 +244,12 @@ impl World {
             cerrar(self, ui);
             return;
         }
+        // D-546: la respuesta secreta de las cuentas de ejemplo también es pública.
+        if !self.opts.cuentas_de_ejemplo && ao_data::accounts::example_account(&self.paths, &cuenta).is_some() {
+            self.rechazo_cuenta(ui, crate::tcp::MSG_CUENTA_DE_EJEMPLO);
+            cerrar(self, ui);
+            return;
+        }
         let f = ProfileFile::load(&path);
         let respuesta = f.get(&cuenta, "Respuesta");
         let pregunta = f.get(&cuenta, "Pregunta").trim().parse::<usize>().ok().and_then(|i| PREGUNTAS.get(i).copied());

@@ -41,6 +41,9 @@ pub struct GameOptions {
     /// Exige que `LoginExistingChar`/`LoginNewChar` usen la cuenta autenticada con
     /// contraseña en la misma conexión (D-020). Por defecto `false` (como el VB6).
     pub login_estricto: bool,
+    /// D-546: deja entrar a las cuentas de ejemplo de `Servidor/Cuentas/` con su contraseña, que es
+    /// pública (una de ellas tiene un personaje Dios). Por defecto `true` (como el VB6).
+    pub cuentas_de_ejemplo: bool,
     /// D-545: personajes que entran en una cuenta. El VB6 sólo lo controla en el cliente. 0 = sin
     /// tope (VB6).
     pub max_personajes_cuenta: usize,
@@ -585,6 +588,7 @@ impl Default for GameOptions {
         Self {
             beta_packet: true,
             login_estricto: false,
+            cuentas_de_ejemplo: true,
             max_personajes_cuenta: 0,
             corregir_fuga_numusers: false,
             corregir_overflow_criminal: false,

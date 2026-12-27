@@ -7257,3 +7257,13 @@ Pruebas: `ao-server/tests/cuentas_seguras.rs`.
 El tope de 10 personajes sólo lo miraba el cliente (y el `.cnt` nace con `PJ1..PJ10`). Ahora
 `ConnectNewUser` lo rechaza también en el servidor. `[compat] max_personajes_cuenta` (10 sin la clave;
 0 = VB6). Las cuentas que ya tengan más los conservan. El battle sigue con su propio tope.
+
+## D-546 — Las cuentas de ejemplo del repositorio no entran con su contraseña pública
+
+`Servidor/Cuentas/` y `Servidor/Charfile/` son datos originales, van en el paquete del despliegue y
+`seed_save_dir` los copia a `save_dir` la primera vez. Sus contraseñas y respuestas secretas están en
+el repositorio público, y `Eter` (cuenta `ETER`) es Dios en `Server.ini`: cualquiera podía entrar al
+servidor como staff. Con `[compat] cuentas_de_ejemplo = false` (lo que vale sin la clave) una cuenta
+que viene en los datos no entra con la contraseña de los datos, ni en el mundo ni en el battle, y no se
+puede recuperar con la respuesta secreta. Con otra contraseña es una cuenta como cualquiera. `true` =
+VB6. Los archivos de `Servidor/` no se tocan.

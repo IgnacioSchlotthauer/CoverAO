@@ -266,6 +266,10 @@ pub struct Compat {
     /// alcanza con saber el nombre de la cuenta para entrar con sus personajes.
     #[serde(default = "yes")]
     pub login_estricto: bool,
+    /// Deja entrar a las cuentas de ejemplo de `Servidor/Cuentas/` con la contraseña que tienen en
+    /// el repositorio público (D-546). Sin la clave, no: una de ellas tiene un personaje Dios.
+    #[serde(default)]
+    pub cuentas_de_ejemplo: bool,
     /// Personajes que entran en una cuenta (D-545). El VB6 sólo lo controla en el cliente;
     /// 0 = sin tope.
     #[serde(default = "diez_personajes")]
@@ -756,6 +760,7 @@ impl Default for Compat {
             master_password_enabled: false,
             beta_packet_enabled: false,
             login_estricto: true,
+            cuentas_de_ejemplo: false,
             max_personajes_cuenta: diez_personajes(),
             corregir_fuga_numusers: true,
             corregir_overflow_criminal: true,
@@ -1042,7 +1047,7 @@ mod tests {
             assert!(x.facciones_013 && x.ignorar_fin_comercio_sin_comercio);
             assert!(x.sacerdotes_faccion && x.hogar_por_faccion);
             // D-544: sin contraseña no se entra, aunque el server.toml no diga nada.
-            assert!(x.login_estricto && !x.beta_packet_enabled);
+            assert!(x.login_estricto && !x.beta_packet_enabled && !x.cuentas_de_ejemplo);
         }
     }
 

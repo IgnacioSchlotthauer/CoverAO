@@ -68,6 +68,10 @@ impl World {
             self.fail_login(ui, "Contraseña incorrecta.");
             return Ok(());
         }
+        if self.clave_de_ejemplo(&name, pass) {
+            self.fail_login(ui, crate::tcp::MSG_CUENTA_DE_EJEMPLO);
+            return Ok(());
+        }
         if !self.paths.account(&name).is_file() {
             create_account(&self.paths, &name, "", "", "", 0).map_err(|_| VbError::FileNotFound)?;
         }

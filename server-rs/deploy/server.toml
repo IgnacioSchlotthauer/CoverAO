@@ -19,6 +19,7 @@ dir = "/var/log/coverao"   # ao-server.log.AAAA-MM-DD, uno por día (además de 
 # Internet, entrar con el personaje de cualquiera o subir a nivel 50 al instante (MIGRATION_LOG
 # D-007, D-060, D-544): están cerradas. La contraseña maestra directamente no existe más.
 login_estricto = true            # para entrar con un personaje hay que haber puesto la contraseña de su cuenta (D-544); false = VB6: alcanza con saber el nombre
+cuentas_de_ejemplo = false       # true: deja entrar a las cuentas de Servidor/Cuentas con su contraseña, que está publicada en el repositorio (D-546)
 max_personajes_cuenta = 10       # personajes por cuenta (D-545); 0 = sin tope, como el VB6 (sólo lo miraba el cliente)
 beta_packet_enabled = false      # paquete Beta: nivel 50 instantáneo
 limite_conexiones_ip = true      # SecurityIp: 1 conexión nueva por IP por segundo

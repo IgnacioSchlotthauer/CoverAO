@@ -23,6 +23,7 @@ level = "info"
 # Puertas traseras del original, cerradas (MIGRATION_LOG D-007, D-544).
 beta_packet_enabled = false      # true: paquete Beta, nivel 50 instantáneo
 login_estricto = true            # false: como el VB6, se entra con un personaje sabiendo sólo el nombre de la cuenta
+cuentas_de_ejemplo = false       # true: deja entrar a las cuentas de Servidor/Cuentas con su contraseña, que está publicada en el repositorio (D-546)
 max_personajes_cuenta = 10       # personajes por cuenta (D-545); 0 = sin tope, como el VB6 (sólo lo miraba el cliente)
 corregir_fuga_numusers = false   # true: corrige NumUsers al volver al panel tras /salir
 corregir_overflow_criminal = true  # false: como el VB6, los renegados son expulsados por error 6 (R-023)

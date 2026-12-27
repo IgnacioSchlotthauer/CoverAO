@@ -118,6 +118,17 @@ pub fn add_user_in_account(paths: &DataPaths, name: &str, account: &str) -> VbRe
     f.save(&path).map_err(|_| VbError::FileNotFound)
 }
 
+/// La cuenta `name` (ya normalizado) tal como viene en los datos originales, o `None`. Las de
+/// `Servidor/Cuentas/` se copian a `save_dir` la primera vez y su contraseña está en el repositorio
+/// público (D-546). `None` también si el servidor escribe sobre los mismos datos: ahí son todas.
+pub fn example_account(paths: &DataPaths, name: &str) -> Option<ProfileFile> {
+    if !valid_name(name) || paths.data_is_save() {
+        return None;
+    }
+    let p = paths.data_account(name);
+    p.is_file().then(|| ProfileFile::load(&p))
+}
+
 /// Personajes que tiene la cuenta (`NumPjs`).
 pub fn num_pjs(paths: &DataPaths, account: &str) -> usize {
     ProfileFile::load(&paths.account(&normalize_name(account))).get("PJS", "NumPjs").trim().parse().unwrap_or(0)

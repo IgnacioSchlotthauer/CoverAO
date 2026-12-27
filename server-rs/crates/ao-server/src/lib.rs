@@ -38,6 +38,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
     let mut opts = GameOptions {
         beta_packet: cfg.compat.beta_packet_enabled,
         login_estricto: cfg.compat.login_estricto,
+        cuentas_de_ejemplo: cfg.compat.cuentas_de_ejemplo,
         max_personajes_cuenta: cfg.compat.max_personajes_cuenta,
         corregir_fuga_numusers: cfg.compat.corregir_fuga_numusers,
         corregir_overflow_criminal: cfg.compat.corregir_overflow_criminal,

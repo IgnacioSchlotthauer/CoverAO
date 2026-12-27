@@ -70,6 +70,16 @@ impl DataPaths {
         self.save(&format!("Cuentas/{name}.cnt"))
     }
 
+    /// ¿El servidor escribe sobre la misma carpeta de datos?
+    pub fn data_is_save(&self) -> bool {
+        same_dir(&self.data, &self.save)
+    }
+
+    /// La cuenta tal como viene en los datos originales (`data`, no `save`).
+    pub fn data_account(&self, name: &str) -> PathBuf {
+        resolve_ci(&self.data, &format!("Cuentas/{name}.cnt"))
+    }
+
     /// Si `save` es distinta de `data` y todavía no tiene los directorios de estado, los
     /// siembra copiando `Charfile/`, `Cuentas/` y `guilds/` desde `data`.
     pub fn seed_save_dir(&self) -> std::io::Result<()> {

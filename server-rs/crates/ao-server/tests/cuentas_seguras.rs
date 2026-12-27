@@ -6,7 +6,7 @@ use std::sync::atomic::{AtomicU32, Ordering};
 use std::sync::{Arc, OnceLock};
 
 use ao_game::world::{NetCmd, World};
-use ao_protocol::{decode_server, ByteQueue, ClientPacket, DecodedServer, PaqueteExtra, ServerPacket};
+use ao_protocol::{decode_server, ByteQueue, ClientPacket, DecodedServer, PaqueteExtra, PaqueteExtraCliente, ServerPacket};
 use ao_server::config::Config;
 
 fn raiz() -> PathBuf {
@@ -270,6 +270,36 @@ fn los_nombres_raros_no_abren_la_cuenta() {
     // Ni se crean cuentas fuera de su carpeta.
     crear(&mut s, 41, "../Charfile/X", "a", "m");
     assert!(!s.save.join("Charfile/X.cnt").exists());
+}
+
+/// D-546: `Servidor/Cuentas/` se copia al arrancar por primera vez, y `Eter` es Dios en `Server.ini`.
+#[test]
+fn las_cuentas_de_ejemplo_no_entran_con_su_contrasena_publica() {
+    // `seed_save_dir` copia archivos; los de esta prueba son enlaces, así que se copia a mano.
+    let sembrar = |s: &Srv| {
+        std::fs::copy(raiz().join("Servidor/Cuentas/ETER.cnt"), s.save.join("Cuentas/ETER.cnt")).unwrap();
+    };
+    let publica = |s: &Srv, clave: &str| vb6compat::ini::get_var(&s.w.paths.data_account("ETER"), "ETER", clave);
+    let mut s = Srv::nuevo("");
+    sembrar(&s);
+    let (clave, respuesta) = (publica(&s, "Password"), publica(&s, "Respuesta"));
+    assert!(!clave.is_empty());
+    let m = entrar(&mut s, 1, "eter", &clave);
+    assert!(m.dice("su contraseña es pública") && !m.cuenta, "{m:?}");
+    // Tampoco recuperándola con la respuesta secreta, que también es pública.
+    s.w.accept(2, "10.8.0.2");
+    s.w.data(2, &ao_protocol::hola_cliente_nuevo());
+    s.w.data(2, &PaqueteExtraCliente::Comando { texto: format!("RECUPERAR eter|{respuesta}|nueva") }.bytes());
+    assert!(s.drain(2).dice("su contraseña es pública"));
+    assert!(entrar(&mut s, 3, "eter", "nueva").dice("Contraseña incorrecta."));
+    // Si el dueño le puso otra contraseña, es una cuenta como cualquiera.
+    let cnt = s.save.join("Cuentas/ETER.cnt");
+    vb6compat::ini::write_var(&cnt, "ETER", "Password", Some("sólo mía")).unwrap();
+    assert!(entrar(&mut s, 4, "eter", "sólo mía").cuenta);
+    // Con la opción, como el VB6 (para probar en casa).
+    let mut s = Srv::nuevo("cuentas_de_ejemplo = true");
+    sembrar(&s);
+    assert!(entrar(&mut s, 1, "eter", &clave).cuenta);
 }
 
 #[test]
