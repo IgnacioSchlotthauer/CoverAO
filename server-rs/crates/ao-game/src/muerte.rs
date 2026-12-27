@@ -661,6 +661,8 @@ impl World {
             let u = &mut self.users[ui as usize];
             u.ch.head = u.orig_char.head;
         }
+        self.vestir_ranuras(ui)?;
+        self.aspecto_del_equipo(ui)?;
         self.refresh_user_char(ui);
         self.write_update_user_stats(ui)
     }

@@ -54,6 +54,8 @@ pub struct Ui {
     pub mouse: Vec2,
     pub click: bool,
     pub click_der: bool,
+    /// Clic de la ruedita.
+    pub click_medio: bool,
     pub soltado: bool,
     pub doble_click: bool,
     pub rueda: f32,
@@ -233,6 +235,7 @@ pub const W_SELEC: Color = Color::new(0.0, 0.0, 128.0 / 255.0, 1.0);
 pub struct Entrada {
     click: bool,
     click_der: bool,
+    click_medio: bool,
     doble_click: bool,
     rueda: f32,
     tab: bool,
@@ -270,6 +273,7 @@ impl Ui {
             mouse: Vec2::ZERO,
             click: false,
             click_der: false,
+            click_medio: false,
             soltado: false,
             doble_click: false,
             rueda: 0.0,
@@ -437,6 +441,7 @@ impl Ui {
         self.mouse = vec2((mx - self.ox) / self.escala, (my - self.oy) / self.escala);
         self.click = is_mouse_button_pressed(MouseButton::Left);
         self.click_der = is_mouse_button_pressed(MouseButton::Right);
+        self.click_medio = is_mouse_button_pressed(MouseButton::Middle);
         self.soltado = is_mouse_button_released(MouseButton::Left);
         self.boton_abajo = is_mouse_button_down(MouseButton::Left);
         self.doble_click = false;
@@ -554,6 +559,7 @@ impl Ui {
         let e = Entrada {
             click: std::mem::take(&mut self.click),
             click_der: std::mem::take(&mut self.click_der),
+            click_medio: std::mem::take(&mut self.click_medio),
             doble_click: std::mem::take(&mut self.doble_click),
             rueda: std::mem::take(&mut self.rueda),
             tab: std::mem::take(&mut self.tab),
@@ -568,6 +574,7 @@ impl Ui {
         if let Some(e) = e {
             self.click = e.click;
             self.click_der = e.click_der;
+            self.click_medio = e.click_medio;
             self.doble_click = e.doble_click;
             self.rueda = e.rueda;
             self.tab = e.tab;

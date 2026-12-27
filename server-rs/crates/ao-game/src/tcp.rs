@@ -606,6 +606,18 @@ impl World {
             self.write_error_msg(ui, "Ya existe el personaje.");
             return Ok(());
         }
+        // D-557: lo que no es del VB6 se lee del charfile al entrar, pero un personaje nuevo se guarda
+        // antes de eso, y `ResetUserSlot` no lo limpia: se llevaba las misiones hechas, la mascota,
+        // los aspectos y la cara del último que usó el lugar.
+        {
+            let u = &mut self.users[ui as usize];
+            u.quests = Default::default();
+            u.familiar = Default::default();
+            u.premium = Default::default();
+            u.cara = Default::default();
+            u.foto = Default::default();
+            u.social = Default::default();
+        }
         if self.en_battle() {
             return self.battle_crear(ui, name, account, user_raza, user_sexo, user_clase, cabeza);
         }
@@ -1011,6 +1023,7 @@ impl World {
         self.equipar_barco_al_conectar(ui)?;
         // D-283: en tierra entra a pie aunque se haya guardado navegando.
         self.navegacion_al_conectar(ui)?;
+        self.aspecto_del_equipo(ui)?;
         self.premium_al_entrar(ui);
         self.write(ui, &ServerPacket::UserIndexInServer { user_index: ui });
         let pos = self.users[ui as usize].pos;
@@ -1049,6 +1062,10 @@ impl World {
         self.write_update_user_stats(ui)?;
         self.write_update_hunger_and_thirst(ui)?;
         self.send_motd(ui);
+        if !self.en_battle() {
+            // En el battle lo hace `battle_al_entrar`.
+            self.vestir_ranuras(ui)?;
+        }
         if let Some(m) = aviso_rangos {
             self.info(ui, &m);
         }

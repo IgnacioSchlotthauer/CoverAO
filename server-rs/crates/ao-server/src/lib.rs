@@ -144,6 +144,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         runa_cualquier_ciudad: cfg.compat.runa_cualquier_ciudad,
         salir_directo_zona_segura: cfg.compat.salir_directo_zona_segura,
         puerta_no_cierra_ocupada: cfg.compat.puerta_no_cierra_ocupada,
+        vestir_con_equipo: cfg.compat.vestir_con_equipo,
         comercio_sube_rapido: cfg.compat.comercio_sube_rapido,
         skills_tope_nivel: cfg.compat.skills_tope_nivel,
         skills_al_ritmo_del_nivel: cfg.compat.skills_al_ritmo_del_nivel,

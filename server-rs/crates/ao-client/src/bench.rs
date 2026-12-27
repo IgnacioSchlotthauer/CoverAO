@@ -347,6 +347,7 @@ pub fn demo_cuadro(app: &mut App) {
             "premium" => crate::tienda::demo(app, arg),
             // D-553: `cara [ventana|vacia|retrato]`.
             "cara" => crate::caras::demo(app, arg),
+            "foto" => crate::foto::demo(app, arg),
             // `beneficios PERSONAJES BOVEDA ATAJOS`.
             "beneficios" => {
                 let n: Vec<u8> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();

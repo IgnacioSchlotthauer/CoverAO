@@ -281,7 +281,7 @@ impl World {
                 // D-264: V0.9 vuelve a mostrar escudo, arma y casco al bajar.
                 let (e, w, c) = {
                     let i = &self.users[ui as usize].invent;
-                    (i.escudo_eqp_obj_index, i.weapon_eqp_obj_index, i.casco_eqp_obj_index)
+                    (i.escudo_eqp_obj_index, i.weapon_eqp_obj_index.max(i.nudi_eqp_index), i.casco_eqp_obj_index)
                 };
                 if e > 0 {
                     self.users[ui as usize].ch.shield_anim = self.obj(e)?.shield_anim;

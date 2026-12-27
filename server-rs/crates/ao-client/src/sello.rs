@@ -211,6 +211,12 @@ impl App {
         self.enviar_sobre(&PaqueteExtraCliente::Comando { texto }.bytes());
     }
 
+    /// `carta` en un sobre que sólo abre este servidor. `None`: no se puede (sin clave no se manda nada).
+    pub fn sellar(&self, carta: &[u8]) -> Option<Vec<u8>> {
+        let (publica, reto) = self.sello.ofrecido?;
+        sellar(&publica, &reto, carta).map_err(|e| crate::registro::error(&format!("no se pudo cifrar: {e}"))).ok()
+    }
+
     fn enviar_sobre(&mut self, carta: &[u8]) {
         let Some((publica, reto)) = self.sello.ofrecido else {
             return;

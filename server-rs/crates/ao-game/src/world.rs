@@ -451,6 +451,9 @@ pub struct GameOptions {
     pub salir_directo_zona_segura: bool,
     /// D-452: no se puede cerrar una puerta con alguien parado en ella.
     pub puerta_no_cierra_ocupada: bool,
+    /// D-556: el cuerpo y el arma que se ven son los del equipo puesto (al crear, al entrar y al
+    /// resucitar), y lo que está en las ranuras de equipo se lleva puesto.
+    pub vestir_con_equipo: bool,
     /// D-428: el skill Comercio sube 5 veces más seguido al comprar o vender.
     pub comercio_sube_rapido: bool,
     /// D-552: ver [`crate::skills_nivel`].
@@ -709,6 +712,7 @@ impl Default for GameOptions {
             runa_cualquier_ciudad: false,
             salir_directo_zona_segura: false,
             puerta_no_cierra_ocupada: false,
+            vestir_con_equipo: false,
             comercio_sube_rapido: false,
             skills_tope_nivel: false,
             skills_al_ritmo_del_nivel: false,

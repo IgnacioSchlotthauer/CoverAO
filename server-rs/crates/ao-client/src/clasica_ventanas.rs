@@ -1405,7 +1405,7 @@ impl App {
 
 /// Solapas de Opciones (como `frmOpciones` del cliente de referencia, que ordena en
 /// Jugabilidad / Audio / Video, más la configuración de teclas y la de macros).
-const SOLAPAS: [&str; 8] = [
+const SOLAPAS: [&str; 9] = [
     "Jugabilidad",
     "Audio",
     "Video",
@@ -1414,13 +1414,18 @@ const SOLAPAS: [&str; 8] = [
     "Cuenta",
     "Consola",
     "Voz",
+    "Mouse",
 ];
+/// En qué orden se ven: *Mouse* al lado de *Teclas*.
+const ORDEN_SOLAPAS: [usize; SOLAPAS.len()] = [0, 1, 2, 3, SOLAPA_MOUSE, 4, 5, 6, 7];
 /// Solapa *Cuenta* (cambio de contraseña).
 pub const SOLAPA_CUENTA: usize = 5;
 /// Solapa *Consola* (qué mensajes se muestran, P-91).
 pub const SOLAPA_CONSOLA: usize = 6;
 /// Solapa *Voz* (C-238).
 pub const SOLAPA_VOZ: usize = 7;
+/// Solapa *Mouse* (C-254).
+pub const SOLAPA_MOUSE: usize = 8;
 /// Cantidad de acciones (sin los macros) en [`crate::ventanas::teclas_editables`].
 fn acciones_sin_macros() -> usize {
     let mut t = crate::config::Teclas::default();
@@ -1451,9 +1456,10 @@ impl App {
         }
         o.pestana = o.pestana.min(SOLAPAS.len() - 1);
         let ancho_solapa = (a.w - 20.0) / SOLAPAS.len() as f32;
-        for (i, t) in SOLAPAS.iter().enumerate() {
+        for (k, i) in ORDEN_SOLAPAS.into_iter().enumerate() {
+            let t = SOLAPAS[i];
             let b = r(
-                a.x + 10.0 + i as f32 * ancho_solapa,
+                a.x + 10.0 + k as f32 * ancho_solapa,
                 a.y + 8.0,
                 ancho_solapa - 4.0,
                 24.0,
@@ -1461,6 +1467,7 @@ impl App {
             if self.ui.pestana(b, t, o.pestana == i) {
                 o.pestana = i;
                 o.esperando_tecla = None;
+                o.raton_abierto = None;
                 self.son.wav_nombre("click", 0);
             }
         }
@@ -1473,6 +1480,7 @@ impl App {
             4 => self.op_macros(&mut o, c),
             SOLAPA_CONSOLA => self.op_consola(&mut o, c),
             SOLAPA_VOZ => self.op_voz(&mut o, c),
+            SOLAPA_MOUSE => self.op_raton(&mut o, c),
             _ => self.op_cuenta(&mut o, c),
         }
         let yb = a.y + a.h - 36.0;
@@ -2265,7 +2273,7 @@ impl App {
             o.esperando_tecla = None;
         }
         self.ui.texto_caja(
-            "Las teclas de los macros están en la solapa Macros.",
+            "Las teclas de los macros están en Macros; los botones del mouse, en Mouse.",
             r(c.x + 182.0, yb, c.w - 182.0, 26.0),
             ui::Alin::Izq,
             11.0,

@@ -21,7 +21,7 @@ toml.workspace = true
 chrono.workspace = true
 # Reescalado de calidad (Lanczos) de las imágenes de la interfaz; la misma versión que usa
 # ao-recursos para decodificarlas.
-image = { version = "0.24", default-features = false }
+image = { version = "0.24", default-features = false, features = ["jpeg", "png", "webp"] }
 # La música suena desde su propio hilo (la misma versión que usa macroquad).
 quad-snd = "0.2.8"
 macroquad = { version = "0.4", default-features = false, features = ["audio"] }

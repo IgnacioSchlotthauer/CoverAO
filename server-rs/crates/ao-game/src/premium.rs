@@ -61,6 +61,8 @@ pub struct Premium {
     mirando: Vec<(i16, String)>,
     /// Los dibujos de las caras (`caras.rs`), cabeza y retrato, como viajan.
     pub(crate) caras: std::collections::HashMap<i32, [Vec<u8>; 2]>,
+    /// Las fotos que se mandaron por compra: el día y cuántas (`fotos.rs`).
+    pub(crate) fotos_hoy: std::collections::HashMap<i64, (i64, u8)>,
     /// Desfase del reloj, para las pruebas.
     pub desfase_s: i64,
 }
@@ -115,6 +117,10 @@ impl World {
                 return;
             }
         }
+        if let Err(e) = std::fs::create_dir_all(self.paths.save("Fotos")) {
+            tracing::error!("No se pudo crear la carpeta Fotos: {e}");
+        }
+        self.fotos_limpiar();
         for c in self.con_libro(|l| l.pendientes(&["Nombre"])).unwrap_or_default() {
             self.premium_terminar_nombre(&c);
         }
@@ -137,11 +143,11 @@ impl World {
     }
 
     /// El día en la hora del servidor.
-    fn premium_dia(&self) -> i64 {
+    pub(crate) fn premium_dia(&self) -> i64 {
         (self.premium_ahora() + self.opts.utc_offset_secs).div_euclid(DIA_S)
     }
 
-    fn cuenta_de_usuario(&self, ui: i16) -> String {
+    pub(crate) fn cuenta_de_usuario(&self, ui: i16) -> String {
         normalize_name(&self.users[ui as usize].account)
     }
 
@@ -386,6 +392,9 @@ impl World {
                 self.con_libro(|l| l.copiar(&p));
             }
             self.premium.copia_en -= 1;
+            if self.premium.copia_en % 3600 == 0 {
+                self.fotos_limpiar();
+            }
         }
         for ui in 1..=self.last_user {
             if self.users[ui as usize].flags.user_logged {
@@ -452,6 +461,13 @@ impl World {
         Ok(())
     }
 
+    /// Si tiene la tienda abierta, se la manda de nuevo.
+    pub(crate) fn tienda_refrescar(&mut self, ui: i16) {
+        if self.premium.mirando.iter().any(|m| m.0 == ui && m.1 == self.users[ui as usize].name) {
+            self.tienda_mandar(ui, false);
+        }
+    }
+
     fn tienda_mandar(&mut self, ui: i16, abrir: bool) {
         let nombre = self.users[ui as usize].name.clone();
         self.premium.mirando.retain(|m| m.0 != ui);
@@ -488,7 +504,7 @@ impl World {
                     personaje: c.personaje.clone(),
                     precio: acotar(c.precio),
                     devuelta: c.devuelta,
-                    horas: horas_para_devolver(c, ahora),
+                    horas: if self.foto_empezada(c.id) { 0 } else { horas_para_devolver(c, ahora) },
                 })
                 .collect(),
         };
@@ -527,8 +543,9 @@ impl World {
                 Tipo::Atajos if tengo(Tipo::Atajos) > 0 => (pt::estado::YA_LO_TIENE, "Ya es de tu cuenta.".into()),
                 Tipo::Boveda if tengo(Tipo::Boveda) >= MAX_PESTANIAS => (pt::estado::YA_LO_TIENE, "Ya tenés todas las pestañas.".into()),
                 Tipo::Lugar if tengo(Tipo::Lugar) >= MAX_LUGARES => (pt::estado::YA_LO_TIENE, "Ya tenés todos los lugares.".into()),
-                Tipo::Foto if vigentes(compras, Tipo::Foto).any(|c| !c.usada) => {
-                    (pt::estado::NO, "Ya la compraste: pasale la foto a alguien del staff para que te la haga.".into())
+                Tipo::Foto if self.foto_sin_hacer(compras, &self.users[ui as usize].name).is_some() => {
+                    let m = if self.hay_servicio_de_fotos() { "Ya la compraste: mandá tu foto." } else { "Ya la compraste: pasale la foto a alguien del staff para que te la haga." };
+                    (pt::estado::NO, m.into())
                 }
                 Tipo::Lugar if self.opts.max_personajes_cuenta == 0 => (pt::estado::NO, "Acá no hay límite de personajes.".into()),
                 _ => (pt::estado::SE_PUEDE, String::new()),
@@ -626,8 +643,13 @@ impl World {
                 return Ok(Ok(String::new()));
             }
             Tipo::Foto => {
-                self.cara_comprada(&cuenta, &nombre);
-                "Pasale a alguien del staff una foto tuya de frente. Cuando esté lista te avisamos y te ven así todos."
+                self.write_foto(ui, "");
+                if self.hay_servicio_de_fotos() {
+                    "Listo: ya podés mandar tu foto desde la Tienda Legión, en Tu cara."
+                } else {
+                    self.cara_comprada(&cuenta, &nombre);
+                    "Pasale a alguien del staff una foto tuya de frente. Cuando esté lista te avisamos y te ven así todos."
+                }
             }
             Tipo::Boveda => {
                 self.users[ui as usize].banco_invent.max_slots += MAX_BANCOINVENTORY_SLOTS;
@@ -864,12 +886,14 @@ impl World {
     fn tienda_devolver(&mut self, ui: i16, id: i64) -> Result<String, String> {
         let (cuenta, ahora) = (self.cuenta_de_usuario(ui), self.premium_ahora());
         let c = self.con_libro(|l| l.compra(id)).ok_or(NO_ANDA)?.filter(|c| c.cuenta == cuenta).ok_or("Esa compra no es de tu cuenta.")?;
-        if horas_para_devolver(&c, ahora) == 0 {
-            return Err("Sólo se devuelve lo que no usaste (aspectos, colgantes y la cara que todavía no te hicieron), durante las 24 horas siguientes a la compra.".into());
+        if horas_para_devolver(&c, ahora) == 0 || self.foto_empezada(c.id) {
+            return Err("Sólo se devuelve lo que no usaste (aspectos, colgantes y la cara que todavía no se empezó a dibujar), durante las 24 horas siguientes a la compra.".into());
         }
         let nombre = self.users[ui as usize].name.clone();
         self.con_libro(|l| l.devolver(id, &nombre, ahora)).ok_or(NO_ANDA)?.ok_or("Esa compra ya estaba devuelta.")?;
         self.premium_log(&format!("{cuenta} ({nombre}) devolvió {}, compra {id}", c.nombre));
+        self.foto_terminada(id);
+        self.write_foto(ui, "");
         self.premium_recargar(&cuenta);
         Ok(format!("Devolviste {}: volvieron {} créditos.", c.nombre, c.precio))
     }
@@ -971,8 +995,8 @@ impl World {
         if t > 0 && cantidad > 0 {
             self.write_console_msg(1, t, &format!("Recibiste {cantidad} créditos: {motivo}. Los gastás en la Tienda Legión (/TIENDA)."), font::GUILD);
         }
-        if t > 0 && self.premium.mirando.iter().any(|m| m.0 == t && m.1 == self.users[t as usize].name) {
-            self.tienda_mandar(t, false);
+        if t > 0 {
+            self.tienda_refrescar(t);
         }
         let hoy = self.premium_dia() * DIA_S - self.opts.utc_offset_secs;
         let dados = self.con_libro(|l| l.dados_por(&quien, hoy)).unwrap_or(0);
@@ -1000,6 +1024,7 @@ impl World {
                 let linea = format!("{quien} devolvió la compra {} de {}: {} ({} créditos)", c.id, c.cuenta, c.nombre, c.precio);
                 self.premium_log(&linea);
                 self.log_gm(&quien, &linea);
+                self.foto_terminada(c.id);
                 self.premium_recargar(&c.cuenta);
                 self.info(ui, &format!("Listo: volvieron {} créditos a la cuenta {}.", c.precio, c.cuenta));
             }

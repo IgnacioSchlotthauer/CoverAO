@@ -301,6 +301,60 @@ impl World {
         Ok(true)
     }
 
+    /// D-556: al entrar o resucitar, a pie y vivo, el cuerpo, el arma, el escudo y el casco son los de lo que
+    /// lleva puesto. El VB6 usa los del charfile, que al crear el personaje salen de una tabla por
+    /// raza y género (el orco nacía desnudo) y sin arma en la mano.
+    pub(crate) fn aspecto_del_equipo(&mut self, ui: i16) -> VbResult<()> {
+        let f = &self.users[ui as usize].flags;
+        if !self.opts.vestir_con_equipo || f.muerto != 0 || f.navegando != 0 || f.montando != 0 {
+            return Ok(());
+        }
+        let c = self.aspecto_a_pie(ui)?;
+        let u = &mut self.users[ui as usize];
+        u.ch = c;
+        (u.orig_char.body, u.orig_char.weapon_anim) = (c.body, c.weapon_anim);
+        (u.orig_char.shield_anim, u.orig_char.casco_anim) = (c.shield_anim, c.casco_anim);
+        Ok(())
+    }
+
+    /// D-556: lo que está en las ranuras de arma, armadura, casco y escudo se lleva puesto. Al
+    /// morir se desequipa todo y lo que no se cae (de principiante, de facción) quedaba en su
+    /// ranura sin equipar: se resucitaba desnudo con todo a la vista. Lo que ya no puede usar
+    /// vuelve al inventario, si hay lugar. Se puede repetir.
+    pub(crate) fn vestir_ranuras(&mut self, ui: i16) -> VbResult<()> {
+        let u = &self.users[ui as usize];
+        if !self.opts.vestir_con_equipo || !u.invent.con_equipo || u.flags.muerto != 0 || u.flags.meta_char.is_some() {
+            return Ok(());
+        }
+        let sin_poner = |w: &World, r: u8| {
+            let o = w.users[ui as usize].invent.object[r as usize - 1];
+            o.obj_index > 0 && o.equipped == 0
+        };
+        // El arma antes que el escudo: una de dos manos decide cuál se puede llevar.
+        let orden = [ranura_equipo::ARMADURA, ranura_equipo::CASCO, ranura_equipo::ARMA, ranura_equipo::ESCUDO];
+        if !orden.iter().any(|&r| sin_poner(self, r)) {
+            return Ok(());
+        }
+        // Navegando no se cambia la ropa: se pone igual, para cuando baje, y se sigue viendo el barco.
+        let (barco, ch) = (std::mem::take(&mut self.users[ui as usize].flags.navegando), self.users[ui as usize].ch);
+        for r in orden {
+            if sin_poner(self, r) {
+                self.equipar_inv_item(ui, r);
+                let o = self.users[ui as usize].invent.object[r as usize - 1];
+                if o.equipped == 0 && self.casilla_para(ui, o.obj_index, o.amount).is_some() {
+                    self.sacar_de_ranura(ui, r, None)?;
+                }
+            }
+        }
+        let u = &mut self.users[ui as usize];
+        u.flags.navegando = barco;
+        if barco == 1 || u.flags.montando == 1 {
+            u.ch = ch;
+            self.refresh_user_char(ui);
+        }
+        self.write_update_user_stats(ui)
+    }
+
     /// D-439: `EquipItem` con las ranuras de equipo. Sin ellas (o para anillos, municiones,
     /// instrumentos) es `EquiparInvItem` tal cual.
     pub fn equipar_con_ranuras(&mut self, ui: i16, slot: u8) {

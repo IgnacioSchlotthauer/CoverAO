@@ -73,6 +73,7 @@ pub mod sociales;
 pub mod sonidos;
 pub mod subastas;
 pub mod caras;
+pub mod fotos;
 pub mod casa_subastas;
 pub mod tcp;
 pub mod timers;

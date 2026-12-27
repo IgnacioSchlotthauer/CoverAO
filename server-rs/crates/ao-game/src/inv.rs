@@ -35,7 +35,8 @@ pub fn cuerpo_desnudo(g: i32, r: i32) -> i16 {
         match r {
             x if x == race::HUMANO as i32 => 39,
             x if x == race::DROW as i32 => 40,
-            x if x == race::ELFO as i32 => 259,
+            // El VB6 dice 259, que en este cliente es una armadura; V0.9 usa el de la humana (D-556).
+            x if x == race::ELFO as i32 => 39,
             x if x == race::GNOMO as i32 => 60,
             x if x == race::ENANO as i32 => 60,
             x if x == race::ORCO as i32 => 249,

@@ -109,13 +109,14 @@ pub fn preparar_mensaje_foro(titulo: &str, texto: &str) -> Result<(String, Strin
 }
 
 /// Consejos de `frmtip`.
-pub const CONSEJOS: [&str; 24] = [
+pub const CONSEJOS: [&str; 25] = [
     // Los dos primeros son los que ve un personaje recién creado (`dar_consejo`).
     "Para atacar tenés que estar en modo combate: apretá C (abajo, junto al minimapa, aparece una espada) y después Control mirando a la criatura.",
-    "Si sos nuevo, andá al Newbie Dungeon: Nix, Rinkel, Illiandor y otras ciudades tienen una casa con la entrada. Sólo entran newbies y tiene sacerdote.",
+    "Si sos nuevo, andá al Newbie Dungeon. En Nix el portal está a la derecha del centro, en la posición 55, 78. Se entra hasta el nivel 12 y adentro hay sacerdote.",
     "Con V mantenida hablás por voz: te oyen los que están cerca, enemigos incluidos. El micrófono se elige en Opciones, solapa Voz, y ahí podés probarlo.",
     "Con F1 a F11 tenés macros: hacé clic derecho en un cuadro de abajo para asignarle un comando, un hechizo o un objeto.",
     "Arrastrá objetos y hechizos a la barra de atajos y usalos con las teclas 1 a 0.",
+    "En Opciones (F5), solapa Mouse, elegís qué hace cada botón: por ejemplo, pegar con el derecho y tomar pociones con el clic de la ruedita.",
     "Tu libro tiene lugar para 35 hechizos. Para hacer espacio, clic derecho sobre uno en Conjuros y lo olvidás.",
     "Clic derecho sobre un pozo, de cerca: el de agua quita la sed y el mágico llena el maná.",
     "El seguro (tecla * del teclado numérico) evita que ataques por error a un ciudadano de tu bando.",

@@ -30,6 +30,8 @@ pub struct Config {
     pub video: Video,
     pub sonido: Sonido,
     pub teclas: Teclas,
+    /// Qué hace cada botón del mouse sobre el mapa (C-254).
+    pub raton: crate::raton::Raton,
     pub juego: Juego,
     /// Chat de voz (C-238).
     pub voz: crate::voz::CfgVoz,
@@ -128,6 +130,7 @@ impl Default for Config {
             video: Default::default(),
             sonido: Default::default(),
             teclas: Default::default(),
+            raton: Default::default(),
             juego: Default::default(),
             voz: Default::default(),
             consola: Default::default(),
@@ -527,6 +530,7 @@ impl Config {
             }
         }
         self.teclas.normalizar_macros();
+        self.raton.normalizar();
     }
 
     /// Lee `ruta`. Devuelve la configuración y, si hubo un problema, el aviso para el registro.

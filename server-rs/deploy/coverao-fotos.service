@@ -1,0 +1,32 @@
+# D-554: dibuja con PixelLab las caras de los jugadores que mandaron su foto. Lo instala
+# deploy/instalar-fotos.sh; ver deploy/FOTOS.md.
+[Unit]
+Description=Caras con foto de CoverAO
+After=network-online.target coverao.service
+Wants=network-online.target
+
+[Service]
+User=coverao
+Group=coverao
+# La clave la lee systemd como root y se la pasa sólo a este servicio.
+LoadCredential=pixellab:/etc/coverao/pixellab.clave
+ExecStart=/usr/bin/python3 /opt/coverao/data/instalar-fotos/fotos/servicio.py /var/lib/coverao/Fotos
+Environment=PYTHONDONTWRITEBYTECODE=1
+Restart=always
+RestartSec=10
+# Las imágenes que abre vienen de afuera: que no pueda tocar nada más.
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/coverao/Fotos
+MemoryMax=600M
+CPUQuota=50%
+Nice=10
+
+[Install]
+WantedBy=multi-user.target

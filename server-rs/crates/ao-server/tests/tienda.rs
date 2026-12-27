@@ -149,6 +149,15 @@ impl Salida {
         self.extras.iter().rev().find_map(|p| if let PaqueteExtra::CaraMia { id, puesta, .. } = p { Some((*id, *puesta)) } else { None })
     }
 
+    /// Cómo va la foto: servicio, estado, cuántas quedan, dibujos y aviso.
+    fn foto(&self) -> (bool, u8, u8, u8, &str) {
+        let f = self.extras.iter().rev().find_map(|p| match p {
+            PaqueteExtra::CaraFoto { servicio, estado, quedan, dibujos, aviso } => Some((*servicio, *estado, *quedan, *dibujos, aviso.as_str())),
+            _ => None,
+        });
+        f.unwrap_or_else(|| panic!("no llegó la foto: {self:?}"))
+    }
+
     fn beneficios(&self) -> Option<(u8, u8, u8)> {
         self.extras.iter().rev().find_map(|p| match p {
             PaqueteExtra::Beneficios { personajes, boveda, atajos } => Some((*personajes, *boveda, *atajos)),
@@ -983,4 +992,260 @@ fn la_cara_sin_hacer_se_devuelve() {
     assert!(s.cmd(ana, &format!("TIENDA DEVOLVER {id}")).dice("Devolviste Foto"));
     assert_eq!(s.saldo("CTA2"), 600);
     assert_eq!(s.cmd(ana, "TIENDA").tienda().producto(17).unwrap().estado, estado::SE_PUEDE);
+}
+
+impl Srv {
+    /// El servicio que dibuja las fotos (`fotos/servicio.py`) avisa que está, o hace mucho que no.
+    fn servicio_de_fotos(&self, anda: bool) {
+        let f = std::fs::File::create(self.save.join("Fotos/servicio")).unwrap();
+        let hace = std::time::Duration::from_secs(if anda { 0 } else { 600 });
+        f.set_modified(std::time::SystemTime::now() - hace).unwrap();
+    }
+
+    /// Lo que hay en `Fotos/`, sin contar el aviso del servicio.
+    fn fotos(&self) -> Vec<String> {
+        let mut v: Vec<String> = std::fs::read_dir(self.save.join("Fotos")).unwrap().map(|e| e.unwrap().file_name().to_string_lossy().into()).collect();
+        v.retain(|n| n != "servicio");
+        v.sort();
+        v
+    }
+
+    /// Lo que deja el servicio cuando termina una.
+    fn dibujar(&self, foto: &str, ext: &str, b: &[u8]) {
+        let p = self.save.join("Fotos");
+        std::fs::write(p.join(format!("{foto}.{ext}")), b).unwrap();
+        std::fs::remove_file(p.join(format!("{foto}.foto"))).unwrap();
+    }
+
+    fn sobre(&mut self, conn: i32, foto: &[u8]) -> Vec<u8> {
+        use ao_protocol::sellado::{publica, sellar};
+        let reto = self.u(conn).reto.unwrap();
+        sellar(&publica(&self.w.clave_servidor.unwrap()), &reto, foto).unwrap()
+    }
+
+    /// Lo que hace la ventana de la foto al apretar "Dibujar mi cara".
+    fn mandar_foto(&mut self, conn: i32) -> Salida {
+        let sobre = self.sobre(conn, &[77; ao_protocol::foto::LARGO]);
+        ao_protocol::cara::en_pedazos("FOTO SUBIR", &sobre).iter().map(|x| self.cmd(conn, x)).last().unwrap()
+    }
+}
+
+/// D-554: el jugador manda su foto, elige uno de los dibujos y se lo pone, sin el staff.
+#[test]
+fn la_cara_con_la_foto_del_jugador() {
+    use ao_protocol::foto::estado::{COMPRADA, DIBUJANDO, NADA};
+    let mut s = Srv::nuevo();
+    let (gm, ana, beto) = (s.gm(1, "Jefe"), s.pj(2, "Ana", true), s.pj(3, "Beto", true));
+    s.regalar("CTA2", 1200);
+    let ci = s.u(ana).ch.char_index;
+
+    // Sin comprar, o sin el servicio, no se guarda nada.
+    s.servicio_de_fotos(true);
+    assert_eq!(s.cmd(ana, "FOTO ESTADO").foto(), (true, NADA, 0, 0, ""));
+    assert!(s.cmd(ana, "FOTO SUBIR 0 99 00").foto().4.contains("Primero hay que comprar") && s.fotos().is_empty());
+    assert!(s.comprar(ana, 17, 600, "").dice("ya podés mandar tu foto"));
+    assert!(s.cmd(ana, "TIENDA").tienda().producto(17).unwrap().motivo.contains("mandá tu foto"));
+    s.servicio_de_fotos(false);
+    let o = s.cmd(ana, "FOTO SUBIR 0 99 00");
+    assert!(!o.foto().0 && o.foto().4.contains("Ahora no se pueden dibujar"), "{o:?}");
+    s.servicio_de_fotos(true);
+
+    // Un sobre roto, o que no trae una foto, tampoco.
+    let mut roto = s.sobre(ana, &[1; ao_protocol::foto::LARGO]);
+    roto[500] ^= 1;
+    for x in [roto, s.sobre(ana, b"hola")] {
+        let o = ao_protocol::cara::en_pedazos("FOTO SUBIR", &x).iter().map(|c| s.cmd(ana, c)).last().unwrap();
+        assert!(o.foto().4.contains("llegó mal") && s.fotos().is_empty(), "{o:?}");
+    }
+    // Los pedazos salteados o de más se ignoran.
+    for x in ["FOTO SUBIR 5 99 00", "FOTO SUBIR 0 500 00", "FOTO SUBIR 0 99 zz", "FOTO"] {
+        assert!(s.cmd(ana, x).extras.is_empty(), "{x}");
+    }
+
+    // La primera no sirve: se le dice por qué y no pierde el intento.
+    assert_eq!(s.mandar_foto(ana).foto(), (true, DIBUJANDO, 2, 0, ""));
+    assert_eq!(s.fotos(), ["1-1.foto"]);
+    let b = std::fs::read(s.save.join("Fotos/1-1.foto")).unwrap();
+    assert_eq!((&b[..5], b[5] as i32, b.len()), (&b"FOTO1"[..], s.u(ana).raza, 6 + ao_protocol::foto::LARGO));
+    assert!(s.cmd(ana, "FOTO SUBIR 0 99 00").foto().4.contains("Todavía se está dibujando"));
+    s.dibujar("1-1", "error", "En la foto no se ve ninguna cara.".as_bytes());
+    s.segundos(1);
+    let o = s.drain(ana);
+    assert_eq!(o.foto(), (true, COMPRADA, 2, 0, "En la foto no se ve ninguna cara."));
+    assert!(o.dice("no se ve ninguna cara") && s.fotos().is_empty());
+
+    // La segunda sí. Ya no se devuelve, y todavía no cambió nada en el juego.
+    s.mandar_foto(ana);
+    let compra = s.cmd(ana, "TIENDA").tienda().compras[0].clone();
+    assert_eq!(compra.horas, 0);
+    assert!(s.cmd(ana, &format!("TIENDA DEVOLVER {}", compra.id)).dice("Sólo se devuelve"));
+    let c = ao_protocol::cara::de_prueba(true);
+    s.dibujar("1-1", "cara", &c.bytes());
+    s.segundos(1);
+    let o = s.drain(ana);
+    assert_eq!(o.foto(), (true, COMPRADA, 1, 1, ""));
+    assert!(o.dice("¡Tu cara está dibujada!") && o.caras(ci).is_empty());
+    assert_eq!(o.dibujos().iter().map(|d| (d.0, d.1)).collect::<Vec<_>>(), [(-1, 0), (-1, 1)]);
+    // Prueba con otra, y no hay una tercera.
+    assert_eq!(s.mandar_foto(ana).foto(), (true, DIBUJANDO, 1, 1, ""));
+    s.dibujar("1-2", "cara", &ao_protocol::cara::de_prueba(false).bytes());
+    s.segundos(1);
+    assert_eq!(s.drain(ana).foto(), (true, COMPRADA, 0, 2, ""));
+    assert!(s.cmd(ana, "FOTO SUBIR 0 99 00").foto().4.contains("Ya usaste tus dos fotos"));
+
+    assert!(s.cmd(ana, "FOTO ELEGIR 3").foto().4.contains("Ese dibujo no está"));
+    s.drain(gm);
+    let o = s.cmd(ana, "FOTO ELEGIR 1");
+    assert_eq!((o.cara_mia(), o.caras(ci), o.foto()), (Some((1, true)), vec![1], (true, NADA, 0, 0, "")));
+    assert!(s.fotos().is_empty() && s.archivos_de_caras() == 1);
+    assert_eq!(s.drain(beto).caras(ci), [1]);
+    assert_eq!(s.cmd(beto, "CARA PEDIR 1 1").dibujos()[0].2, c.retrato.as_ref().unwrap().bytes().len());
+    assert!(s.drain(gm).dice("Ana se puso una cara hecha con su foto") && s.cmd(gm, "CARA PENDIENTES").dice("No hay caras"));
+    // Se puede comprar otra.
+    assert_eq!(s.cmd(ana, "TIENDA").tienda().producto(17).unwrap().estado, estado::SE_PUEDE);
+    assert!(s.cmd(ana, "FOTO ELEGIR 1").foto().4.contains("ya está puesta"));
+}
+
+/// D-554: lo que pasa cuando el jugador se va, el servicio se cae o el staff la hace antes.
+#[test]
+fn la_foto_que_queda_a_medias() {
+    use ao_protocol::foto::estado::{COMPRADA, DIBUJANDO, NADA};
+    let mut s = Srv::nuevo();
+    let (gm, ana) = (s.gm(1, "Jefe"), s.pj(2, "Ana", true));
+    s.regalar("CTA2", 1200);
+    s.servicio_de_fotos(true);
+    s.comprar(ana, 17, 600, "");
+    // Se va mientras se dibuja, y al volver sigue esperando.
+    s.mandar_foto(ana);
+    s.salir(ana);
+    s.segundos(3);
+    let ana = 20;
+    s.cuenta(ana, 2, true);
+    s.entrar(ana, 2, "Ana");
+    assert_eq!(s.cmd(ana, "FOTO ESTADO").foto(), (true, DIBUJANDO, 2, 0, ""));
+    // Falla sin que esté: se entera al entrar.
+    s.salir(ana);
+    s.dibujar("1-1", "error", "No salió.".as_bytes());
+    let ana = 21;
+    s.cuenta(ana, 2, true);
+    let o = s.entrar(ana, 2, "Ana");
+    assert_eq!(o.foto(), (true, COMPRADA, 2, 0, "No salió."));
+    assert!(s.fotos().is_empty());
+
+    // El servicio se cayó con la foto: a los quince minutos se borra y puede probar de nuevo.
+    s.mandar_foto(ana);
+    let f = std::fs::File::options().write(true).open(s.save.join("Fotos/1-1.foto")).unwrap();
+    s.segundos(1);
+    assert_eq!(s.fotos(), ["1-1.foto"]);
+    f.set_modified(std::time::SystemTime::now() - std::time::Duration::from_secs(16 * 60)).unwrap();
+    s.segundos(1);
+    let o = s.drain(ana);
+    assert!(o.dice("No perdiste el intento") && o.foto().2 == 2 && s.fotos().is_empty(), "{o:?}");
+
+    // El staff se la hace a mano: la foto no queda dando vueltas.
+    s.mandar_foto(ana);
+    s.drain(ana);
+    assert!(s.poner_cara(gm, "Ana", &ao_protocol::cara::de_prueba(true)).dice("ya tiene su cara (compra 1)"));
+    assert!(s.fotos().is_empty());
+    s.segundos(1);
+    let o = s.drain(ana);
+    assert!(o.foto().1 == NADA && !o.dice("No se pudo dibujar"), "{o:?}");
+
+    // Devolverla sin haber mandado nada.
+    s.comprar(ana, 17, 600, "");
+    let id = s.cmd(ana, "TIENDA").tienda().compras[0].id;
+    let o = s.cmd(ana, &format!("TIENDA DEVOLVER {id}"));
+    assert_eq!((o.foto().1, s.saldo("CTA2")), (NADA, 600), "{o:?}");
+}
+
+/// D-557: lo que se guarda de un personaje recién creado, por sección y clave (sin lo que sale al
+/// azar ni la hora).
+fn charfile_nuevo(s: &Srv, nombre: &str) -> std::collections::BTreeMap<String, String> {
+    let b = std::fs::read(s.save.join(format!("Charfile/{}.chr", nombre.to_uppercase()))).unwrap();
+    let azar = ["MINHP", "MAXHP", "MINSTA", "MAXSTA", "LASTIP1", "UPTIME", "CREADO"];
+    let (mut sec, mut m) = (String::new(), std::collections::BTreeMap::new());
+    for l in String::from_utf8_lossy(&b).lines().map(str::trim) {
+        if let Some(n) = l.strip_prefix('[') {
+            sec = n.trim_end_matches(']').to_uppercase();
+        } else if let Some((k, v)) = l.split_once('=') {
+            if !azar.contains(&k.to_uppercase().as_str()) {
+                m.insert(format!("{sec}/{}", k.to_uppercase()), v.to_string());
+            }
+        }
+    }
+    m
+}
+
+/// D-557: un personaje nuevo no hereda nada del último que usó su lugar en el servidor. Antes se
+/// llevaba la cara de la foto, los aspectos y las misiones hechas.
+#[test]
+fn un_personaje_nuevo_no_hereda_nada_del_que_estuvo_antes_en_su_lugar() {
+    // Uno en un servidor recién arrancado.
+    let mut limpio = Srv::nuevo();
+    let c = limpio.pj(1, "Nuevito", true);
+    limpio.salir(c);
+    let esperado = charfile_nuevo(&limpio, "Nuevito");
+
+    let mut s = Srv::nuevo();
+    let c = s.pj(1, "Usado", true);
+    let ui = s.ui(c);
+    s.vestir(c);
+    // Los aspectos son de la cuenta, que es la misma: el nuevo los tiene, pero no los lleva puestos.
+    s.regalar("CTA1", 1000);
+    s.comprar(c, 1, 500, "");
+    s.cmd(c, "TIENDA USAR 1");
+    assert_eq!(s.u(c).premium.puestos, [1]);
+    std::fs::create_dir_all(s.save.join("Caras")).unwrap();
+    std::fs::write(s.save.join("Caras/3.cara"), [1u8; 40]).unwrap();
+    {
+        let u = &mut s.w.users[ui as usize];
+        u.quests.activas = vec![Default::default()];
+        u.quests.hechas = vec![1, 2, 5];
+        u.quests.cargadas = true;
+        u.cara.mia = ao_game::caras::CaraPropia { id: 3, puesta: true, sin_casco: true };
+        u.familiar.tipo = 89;
+        u.familiar.nombre = "Firulais".into();
+        u.familiar.nombre_elegido = true;
+        u.familiar.tipo_elegido = true;
+        u.familiar.nivel = 20;
+        u.familiar.exp = 999;
+        u.carrera.meritos = 40;
+        u.carrera.rango_max = 6;
+        u.carrera.expulsiones = 2;
+        u.carrera.vetado_hasta = i64::MAX;
+        u.faccion.republicano = 1;
+        u.faccion.republicanos_matados = 9;
+        u.desc = Some("El de antes".into());
+        u.stats.banco = 77_777;
+        u.stats.skill_pts = 50;
+        u.stats.user_skills = [90; 27];
+        u.stats.user_hechizos = [7; ao_data::consts::MAXUSERHECHIZOS as usize];
+        u.stats.usuarios_matados = 30;
+        u.stats.npcs_muertos = 300;
+        u.stats.max_man = 2000;
+        u.stats.min_man = 2000;
+        u.banco_invent.object[0] = Default::default();
+        u.banco_invent.object[0].obj_index = 38;
+        u.banco_invent.object[0].amount = 500;
+        u.banco_invent.nro_items = 1;
+        u.flags.navegando = 1;
+        u.flags.envenenado = 1;
+        u.flags.paralizado = 1;
+        u.counters.pena = 30;
+    }
+    s.salir(c);
+    let c = 2;
+    s.cuenta(c, 1, true);
+    s.crear(c, 1, "Nuevito");
+    assert!(s.jugando(c));
+    assert_eq!(s.ui(c), ui, "tiene que ser el mismo lugar");
+    s.salir(c);
+    let sale = charfile_nuevo(&s, "Nuevito");
+    let claves: std::collections::BTreeSet<_> = esperado.keys().chain(sale.keys()).collect();
+    let distinto: Vec<String> = claves
+        .into_iter()
+        .filter(|k| esperado.get(*k) != sale.get(*k))
+        .map(|k| format!("{k}: {:?} en vez de {:?}", sale.get(k), esperado.get(k)))
+        .collect();
+    assert!(distinto.is_empty(), "{distinto:#?}");
 }

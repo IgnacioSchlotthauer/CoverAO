@@ -88,6 +88,7 @@ impl World {
         let v = self.cara_visible(ui);
         self.users[ui as usize].cara.enviada = v;
         self.write_cara_mia(ui);
+        self.write_foto(ui, "");
     }
 
     /// Lo que va en `[CARA]` del charfile. `true` si cambió.
@@ -157,6 +158,7 @@ impl World {
 
     pub(crate) fn cara_segundo(&mut self, ui: i16) {
         self.users[ui as usize].cara.pedidas = 0;
+        self.foto_segundo(ui);
         self.cara_revisar(ui);
     }
 
@@ -194,7 +196,7 @@ impl World {
             }
             "SUBIR" if self.premium_staff(ui) => {
                 let e = &mut self.users[ui as usize].cara;
-                match cara::pedazo(resto) {
+                match cara::pedazo(resto, cara::MAX_PEDAZOS) {
                     Some((i, n, b)) if i == 0 || i == e.pedazos && n > i => {
                         if i == 0 {
                             e.subida.clear();
@@ -238,7 +240,7 @@ impl World {
     }
 
     /// Cambia la cara de un personaje, esté conectado o no, y borra el dibujo anterior.
-    fn cambiar_cara(&mut self, nombre: &str, nueva: CaraPropia) {
+    pub(crate) fn cambiar_cara(&mut self, nombre: &str, nueva: CaraPropia) {
         let t = self.usuario_conectado(nombre);
         let vieja = if t > 0 {
             let v = std::mem::replace(&mut self.users[t as usize].cara.mia, nueva);
@@ -268,7 +270,7 @@ impl World {
     }
 
     /// Guarda un dibujo con un número que nunca se usó.
-    fn guardar_dibujo(&self, c: &Cara) -> std::io::Result<i32> {
+    pub(crate) fn guardar_dibujo(&self, c: &Cara) -> std::io::Result<i32> {
         let ultimo = self.paths.save("Caras/ultima.txt");
         std::fs::create_dir_all(self.paths.save("Caras"))?;
         let mut id = std::fs::read_to_string(&ultimo).ok().and_then(|t| t.trim().parse().ok()).unwrap_or(0) + 1;
@@ -309,6 +311,7 @@ impl World {
         let detalle = match compra {
             Some(n) => {
                 self.con_libro(|l| l.marcar_usada(n));
+                self.foto_terminada(n);
                 format!("compra {n}")
             }
             None => "sin compra: queda de regalo".into(),
@@ -319,6 +322,7 @@ impl World {
         self.info(ui, &format!("Listo: {nombre} ya tiene su cara ({detalle})."));
         let t = self.usuario_conectado(&nombre);
         if t > 0 {
+            self.write_foto(t, "");
             self.write_console_msg(1, t, "¡Tu cara ya está! Así te ven todos. Te la sacás y te la ponés desde la Tienda Legión, en Tu cara.", font::GUILD);
         }
     }

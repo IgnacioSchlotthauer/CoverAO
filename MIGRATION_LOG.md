@@ -7402,6 +7402,20 @@ Pedido P-184, fase 2 de `PLAN-PREMIUM.md`. No existe en el VB6.
 - Comprar un cambio de cabeza o de género muestra la elegida y guarda la propia: se vuelve a poner desde la tienda.
 - `/SACARCARA nombre motivo` borra el dibujo y le avisa el motivo. Borrar el personaje también lo borra.
 
+## D-554 / C-252 — Mandar la foto desde el juego
+
+Pedido P-189, sigue a D-553. No existe en el VB6.
+
+- La ventana "Tu cara con tu foto" (tienda, "Tu cara", o `/FOTO`) abre un JPG, PNG o WebP con el diálogo del sistema o arrastrándolo.
+  Corrige el giro del teléfono, deja encuadrar la cara en el óvalo y pide aceptar que es propia y que es mayor de 18.
+- Viaja sólo el recorte de 256×256, sin los datos del archivo, en 99 pedazos de hasta 1000 bytes. Cada uno va en un sobre cifrado
+  (D-549) con el comando `FOTO SUBIR`. Los clientes de antes de la versión 31 no la ven.
+- El servidor no sabe de PixelLab: deja la foto en `save_dir/Fotos/` y otro programa (`server-rs/fotos/servicio.py`) la dibuja, escribe
+  el `.cara` o el motivo y borra la foto. Mientras ese programa no da señales (90 segundos), se puede comprar y la cara la hace el staff.
+- Una compra trae dos dibujos. Una foto rechazada (sin cara, con más de una, de un chico) o un corte no gastan intento. Hasta 8 fotos por
+  día y 15 minutos de espera. Lo que quedó sin dibujar se borra a la hora.
+- Se devuelve dentro de las 24 horas sólo si todavía no se mandó ninguna foto.
+
 ## D-555 / C-253 — Crear una cuenta con el nombre de otra
 
 Pedido P-190: un jugador creó una cuenta nueva y adentro ya había un personaje.
@@ -7418,3 +7432,44 @@ Pedido P-190: un jugador creó una cuenta nueva y adentro ya había un personaje
   sigue en el formulario con el motivo.
 - La respuesta del servidor se atiende al cerrarse la conexión. Antes, si llegaba un cuadro antes que el cierre, una cuenta bien creada
   mostraba "No se pudo crear la cuenta", y recuperar la contraseña, "El servidor no contestó".
+
+## D-556 — Vestido según lo que muestran las ranuras
+
+Pedido P-194: un personaje entraba desnudo con la ropa en las ranuras especiales. Dos causas:
+
+- `ConnectNewUser` (TCP.bas) da el cuerpo por raza y al orco hombre le toca el 248, que es el desnudo. A todos los deja sin el arma en la
+  mano, aunque la tengan equipada.
+- Al morir se desequipa todo. Lo que no se cae (newbie, facción, arenas) quedaba en su ranura sin equipar: al revivir se veía puesto
+  y el personaje estaba desnudo y sin defensa, también después de volver a entrar.
+
+`[compat] vestir_con_equipo` (prendida; sólo con `ranuras_equipo`):
+
+- Al entrar y al revivir, lo que está en las ranuras de arma, armadura, casco y escudo se equipa. Lo que ya no se puede usar pasa al
+  inventario.
+- El dibujo sale de lo equipado, no del charfile. En barca o montado queda como estaba.
+- Los nudillos se ven también al bajar de la barca o de la montura.
+- El cuerpo desnudo de la elfa era el 259, que en este cliente es una armadura: pasa a 39, el de CoverAO V0.9.
+
+## C-254 — Botones del mouse
+
+Pedido P-195. En el cliente del repositorio lo que hace cada botón está fijo (`MainViewPic_Click`). CoverAO V0.9 lo dejaba elegir para el
+izquierdo y el derecho (`frmCustumKeys`, `AccionMouseUno` y `AccionMouseDos`).
+
+- Opciones, solapa Mouse: botón izquierdo, derecho, clic de la ruedita y ruedita para arriba y para abajo. Cada uno hace una de las
+  acciones de la V0.9 (mirar y lanzar, accionar, atacar, usar el objeto elegido) o preparar el hechizo elegido, equipar, agarrar,
+  ocultarse, meditar, pasar al hechizo de arriba o de abajo, cualquiera de los 11 macros o de los 10 atajos.
+- De fábrica queda como siempre. "Pegar con el derecho" lo cambia de una.
+- Un macro con auto-usar se repite mientras se mantiene el botón, si se apretó sobre el mapa.
+- Siempre queda un botón que mira y lanza: si se le saca al único que lo hacía, pasa al otro. En la V0.9 también se turnaban.
+- La ruedita deja 0,2 segundos entre dos acciones y un segundo entre dos comandos. Cambiar de hechizo no espera.
+- Los botones laterales no llegan: miniquad 0.4 no los informa en Windows.
+- El aviso de que falta el modo combate salía dos veces en la pestaña Todo: ahora va sólo a Combate, que Todo también muestra.
+
+## D-557 — Un personaje nuevo no hereda nada del que estuvo antes
+
+`ResetUserSlot` limpia lo del VB6. Lo agregado (misiones, mascota, aspectos y cara) se lee del charfile al entrar, pero un personaje nuevo
+se guarda antes de eso: quedaba escrito con lo del último que usó ese lugar en el servidor. Nacía con misiones ya cobradas, que no podía
+volver a hacer, y con la mascota, los aspectos o la cara de otro. Se limpian al empezar a crearlo. La prueba compara el charfile entero
+con el de un servidor recién arrancado.
+
+Los personajes creados antes pueden tener misiones de más en `[QUESTS] Hechas`: no hay forma de distinguirlas de las propias.

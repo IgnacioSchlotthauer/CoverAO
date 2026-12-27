@@ -136,6 +136,7 @@ impl App {
             Vid::Subasta => self.cerrar_subasta(),
             Vid::Tienda => self.cerrar_tienda(),
             Vid::Cara => self.v.cara = None,
+            Vid::Foto => self.v.foto = None,
         }
         self.ui.foco = None;
         self.v.actualizar_orden();
@@ -288,6 +289,7 @@ impl App {
             Vid::Subasta => self.v_subasta(),
             Vid::Tienda => self.v_tienda(),
             Vid::Cara => self.v_cara(),
+            Vid::Foto => self.v_foto(),
         }
         if tapada {
             let usado = self.ui.click_usado;
@@ -1700,7 +1702,7 @@ impl App {
         };
         // La solapa Cuenta (5) es la misma que en la clásica (`SOLAPA_CUENTA`), así el botón
         // "Cambiar contraseña" de Información lleva a la misma solapa en las dos interfaces.
-        let pestanas = ["Video", "Sonido", "Teclas", "Juego", "Servidor", "Cuenta", "Consola", "Voz"];
+        let pestanas = ["Video", "Sonido", "Teclas", "Juego", "Servidor", "Cuenta", "Consola", "Voz", "Mouse"];
         let paso = (a.w - 24.0) / pestanas.len() as f32;
         for (i, t) in pestanas.iter().enumerate() {
             let b = r(a.x + 12.0 + i as f32 * paso, a.y + 30.0, paso - 4.0, 22.0);
@@ -1986,6 +1988,9 @@ impl App {
             }
             crate::clasica_ventanas::SOLAPA_CONSOLA => {
                 self.op_consola(&mut o, r(x - 8.0, y, a.w - 24.0, 332.0));
+            }
+            crate::clasica_ventanas::SOLAPA_MOUSE => {
+                self.op_raton(&mut o, r(x - 8.0, y, a.w - 24.0, 332.0));
             }
             crate::clasica_ventanas::SOLAPA_VOZ => {
                 self.op_voz(&mut o, r(x - 8.0, y, a.w - 24.0, 332.0));

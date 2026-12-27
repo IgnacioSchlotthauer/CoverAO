@@ -168,6 +168,23 @@ pub fn rect_sin_bordes(monitor: (i32, i32, i32, i32)) -> (i32, i32, i32, i32) {
     (izq, arriba, (der - izq).max(1), (abajo - arriba).max(1) + 1)
 }
 
+/// Pregunta por un archivo con la ventana del sistema (`None`: canceló). Espera la respuesta: va en otro hilo.
+pub fn elegir_archivo(titulo: &str, que: &str, extensiones: &[&str]) -> Result<Option<std::path::PathBuf>, String> {
+    let filtro = extensiones.iter().map(|e| format!("*.{e}")).collect::<Vec<_>>();
+    #[cfg(windows)]
+    return win::elegir_archivo(titulo, que, &filtro.join(";"));
+    #[cfg(not(windows))]
+    {
+        // La del escritorio que haya.
+        let con_z = [format!("--title={titulo}"), format!("--file-filter={que} | {}", filtro.join(" "))];
+        let zenity = std::process::Command::new("zenity").arg("--file-selection").args(con_z).output();
+        let kdialog = || std::process::Command::new("kdialog").args(["--title", titulo, "--getopenfilename", ".", &filtro.join(" ")]).output();
+        let o = zenity.or_else(|_| kdialog()).map_err(|_| "Acá no se puede abrir la ventana para elegir: arrastrá la foto hasta el juego.".to_string())?;
+        let p = String::from_utf8_lossy(&o.stdout).trim_end_matches('\n').to_string();
+        Ok((o.status.success() && !p.is_empty()).then(|| p.into()))
+    }
+}
+
 /// ¿La ventana del juego es la que tiene el teclado? (Fuera de Windows no se sabe: sí.)
 pub fn ventana_activa() -> bool {
     #[cfg(windows)]
@@ -274,6 +291,99 @@ mod win {
             GetWindowThreadProcessId(GetForegroundWindow(), &mut pid);
             pid == GetCurrentProcessId()
         }
+    }
+
+    /// `OPENFILENAMEW` de `commdlg.h`.
+    #[repr(C)]
+    struct OpenFileName {
+        largo: u32,
+        duena: Hwnd,
+        instancia: *mut c_void,
+        filtro: *const u16,
+        filtro_propio: *mut u16,
+        max_filtro_propio: u32,
+        indice_filtro: u32,
+        archivo: *mut u16,
+        max_archivo: u32,
+        nombre: *mut u16,
+        max_nombre: u32,
+        carpeta: *const u16,
+        titulo: *const u16,
+        flags: u32,
+        pos_nombre: u16,
+        pos_extension: u16,
+        extension: *const u16,
+        dato: isize,
+        gancho: *mut c_void,
+        plantilla: *const u16,
+        reservado: *mut c_void,
+        reservado2: u32,
+        flags_ex: u32,
+    }
+
+    #[link(name = "comdlg32")]
+    extern "system" {
+        fn GetOpenFileNameW(o: *mut OpenFileName) -> i32;
+        fn CommDlgExtendedError() -> u32;
+    }
+
+    #[link(name = "ole32")]
+    extern "system" {
+        fn CoInitializeEx(reservado: *mut c_void, modo: u32) -> i32;
+        fn CoUninitialize();
+    }
+
+    pub fn elegir_archivo(titulo: &str, que: &str, filtro: &str) -> Result<Option<std::path::PathBuf>, String> {
+        use std::os::windows::ffi::OsStringExt;
+        const COINIT_APARTMENTTHREADED: u32 = 2;
+        // EXPLORER, FILEMUSTEXIST, PATHMUSTEXIST, NOCHANGEDIR (los recursos se leen por ruta relativa) y HIDEREADONLY.
+        const FLAGS: u32 = 0x0008_0000 | 0x1000 | 0x0800 | 0x0008 | 0x0004;
+        let ancho = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
+        let filtro = [ancho(&format!("{que} ({filtro})")), ancho(filtro), vec![0]].concat();
+        let titulo = ancho(titulo);
+        let mut archivo = vec![0u16; 4096];
+        let mut o = OpenFileName {
+            largo: std::mem::size_of::<OpenFileName>() as u32,
+            duena: ventana().unwrap_or(std::ptr::null_mut()),
+            instancia: std::ptr::null_mut(),
+            filtro: filtro.as_ptr(),
+            filtro_propio: std::ptr::null_mut(),
+            max_filtro_propio: 0,
+            indice_filtro: 1,
+            archivo: archivo.as_mut_ptr(),
+            max_archivo: archivo.len() as u32,
+            nombre: std::ptr::null_mut(),
+            max_nombre: 0,
+            carpeta: std::ptr::null(),
+            titulo: titulo.as_ptr(),
+            flags: FLAGS,
+            pos_nombre: 0,
+            pos_extension: 0,
+            extension: std::ptr::null(),
+            dato: 0,
+            gancho: std::ptr::null_mut(),
+            plantilla: std::ptr::null(),
+            reservado: std::ptr::null_mut(),
+            reservado2: 0,
+            flags_ex: 0,
+        };
+        // SAFETY: `o` tiene la forma de `OPENFILENAMEW` y todo lo que apunta (con su cero al final) vive hasta que
+        // la llamada vuelve; `archivo` es lo único que escribe, hasta `max_archivo`.
+        let (bien, error) = unsafe {
+            let com = CoInitializeEx(std::ptr::null_mut(), COINIT_APARTMENTTHREADED);
+            let bien = GetOpenFileNameW(&mut o) != 0;
+            let error = CommDlgExtendedError();
+            if com >= 0 {
+                CoUninitialize();
+            }
+            (bien, error)
+        };
+        if !bien {
+            // Sin error: canceló.
+            return if error == 0 { Ok(None) } else { Err("No se pudo abrir la ventana para elegir: arrastrá la foto hasta el juego.".into()) };
+        }
+        let n = archivo.iter().position(|c| *c == 0).unwrap_or(0);
+        Ok(Some(std::ffi::OsString::from_wide(&archivo[..n]).into()))
     }
 
     /// La ventana principal de miniquad en este proceso.

@@ -199,6 +199,12 @@ jobs:
         # no existen, salidas rotas...). Lo que ya venía mal en Servidor/ sólo se avisa.
         run: python3 server-rs/tools/revisar_datos.py
 
+      - name: Probar el servicio de fotos
+        # Con el mismo Python que usa el VPS (deploy/instalar-fotos.sh).
+        run: |
+          sudo apt-get install -y -qq python3-numpy python3-pil >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq python3-numpy python3-pil >/dev/null; }
+          cd server-rs/fotos && /usr/bin/python3 prueba.py
+
       - name: Compilar
         working-directory: server-rs
         run: cargo build --release --locked --bin ao-server
@@ -250,6 +256,10 @@ jobs:
           # El que abre el UDP del chat de voz (D-531), también para correrlo una sola vez.
           mkdir -p paquete/data/instalar-voz
           (cd server-rs/deploy && cp instalar-voz.sh coverao-puerto.sh VOZ.md ../../paquete/data/instalar-voz/)
+          # El servicio que dibuja las caras con la foto del jugador (D-554) y su instalador.
+          mkdir -p paquete/data/instalar-fotos/fotos
+          (cd server-rs/deploy && cp instalar-fotos.sh coverao-fotos.service FOTOS.md ../../paquete/data/instalar-fotos/)
+          (cd server-rs/fotos && cp servicio.py dibujar.py bases.png ../../paquete/data/instalar-fotos/fotos/)
           if [ -f actualizaciones/manifiesto.json ]; then
             cp -r actualizaciones paquete/actualizaciones
             echo "Con actualizaciones del cliente: $(ls actualizaciones/objetos | wc -l) objetos"

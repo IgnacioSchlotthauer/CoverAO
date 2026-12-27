@@ -636,6 +636,9 @@ pub struct Compat {
     /// D-452: no se puede cerrar una puerta con alguien parado en ella.
     #[serde(default = "yes")]
     pub puerta_no_cierra_ocupada: bool,
+    /// D-556: el aspecto sale del equipo puesto; lo de las ranuras se lleva puesto.
+    #[serde(default = "yes")]
+    pub vestir_con_equipo: bool,
     /// D-428: Comercio sube 5 veces más seguido.
     #[serde(default = "yes")]
     pub comercio_sube_rapido: bool,
@@ -906,6 +909,7 @@ impl Default for Compat {
             runa_cualquier_ciudad: true,
             salir_directo_zona_segura: true,
             puerta_no_cierra_ocupada: true,
+            vestir_con_equipo: true,
             comercio_sube_rapido: true,
             skills_tope_nivel: true,
             skills_al_ritmo_del_nivel: true,

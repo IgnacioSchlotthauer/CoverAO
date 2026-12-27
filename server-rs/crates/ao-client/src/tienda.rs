@@ -168,7 +168,7 @@ fn pregunta(p: &Producto, dato: &str, saldo: i64) -> String {
     let despues = match p.tipo {
         tipo::NOMBRE => "Tu personaje sale un momento del juego y volvés a entrar con el nombre nuevo. No se puede devolver.",
         tipo::CABEZA | tipo::GENERO => "Se aplica ahora y no se puede devolver.",
-        tipo::FOTO => "Después le pasás una foto tuya de frente a alguien del staff. Mientras no esté hecha, la podés devolver durante 24 horas.",
+        tipo::FOTO => "Incluye dos dibujos, para que elijas. Mientras no mandes ninguna foto, la podés devolver durante 24 horas.",
         t if es_aspecto(t) || t == tipo::COLGANTE => "Si no te lo ponés, lo podés devolver durante 24 horas.",
         _ => "Es para toda la cuenta y no se puede devolver.",
     };
@@ -293,6 +293,7 @@ impl App {
         }
         if abrir {
             self.v.al_frente(Vid::Tienda);
+            self.foto_con_la_tienda();
         }
     }
 
@@ -300,6 +301,23 @@ impl App {
     pub fn recibir_beneficios(&mut self, b: Beneficios) {
         self.beneficios = b;
         self.banco.resize(b.boveda.max(MAX_BANCO as u8) as usize, Item::default());
+    }
+
+    /// Lo que cuesta la cara con una foto, si la tienda está abierta.
+    pub fn tienda_precio_foto(&self) -> Option<i32> {
+        self.v.tienda.as_ref()?.d.productos.iter().find(|p| p.tipo == tipo::FOTO).map(|p| p.precio)
+    }
+
+    /// La pregunta para comprarla, desde la ventana de la foto. Si no se puede, el producto dice por qué.
+    pub fn tienda_preguntar_foto(&mut self) {
+        let Some(v) = self.v.tienda.as_mut() else { return };
+        let Some((id, precio, e)) = v.d.productos.iter().find(|p| p.tipo == tipo::FOTO).map(|p| (p.id, p.precio, p.estado)) else { return };
+        v.ir_a(Solapa::Cara);
+        v.sel = Some(id);
+        if e == estado::SE_PUEDE && v.d.saldo() >= precio as i64 && !self.compra_pendiente.as_ref().is_some_and(|c| c.en_camino) {
+            v.pregunta = Some(Pregunta::Comprar { producto: id, dato: String::new() });
+        }
+        self.v.al_frente(Vid::Tienda);
     }
 
     pub fn cerrar_tienda(&mut self) {
@@ -346,12 +364,12 @@ impl App {
         }
     }
 
-    fn tl_texto(&self, s: &str, a: R, c: Color, al: Alin, tam: f32) {
+    pub(crate) fn tl_texto(&self, s: &str, a: R, c: Color, al: Alin, tam: f32) {
         self.ui.texto_caja(s, a, al, tam, c, false, Trazo::Sombra);
     }
 
     /// Un texto en varios renglones. Devuelve la `y` donde termina.
-    fn tl_parrafo(&self, s: &str, a: R, c: Color, al: Alin, tam: f32) -> f32 {
+    pub(crate) fn tl_parrafo(&self, s: &str, a: R, c: Color, al: Alin, tam: f32) -> f32 {
         let mut y = a.y;
         for l in self.ui.envolver(s, a.w, tam) {
             self.tl_texto(&l, r(a.x, y, a.w, tam + 4.0), c, al, tam);
@@ -403,7 +421,7 @@ impl App {
     }
 
     /// El retrato de una cara propia, si ya llegó.
-    fn tl_retrato(&mut self, c: R, id: i32) {
+    pub(crate) fn tl_retrato(&mut self, c: R, id: i32) {
         if let Some(t) = self.r.caras.dibujo(id, ao_protocol::cara::RETRATO).cloned() {
             self.dibujar_textura_cara(&t, None, c);
         }
@@ -471,7 +489,7 @@ impl App {
 
     // ---------------------------------------------------------------- el probador
 
-    fn tl_maniqui(&self) -> Vista {
+    pub(crate) fn tl_maniqui(&self) -> Vista {
         let m = &self.user.mini;
         let v = self.mundo.personajes.get(&self.mundo.user_char).map(|p| p.vista(false)).unwrap_or_default();
         // La cara propia también cuando no se está viendo (muerto, en barca).
@@ -586,6 +604,12 @@ impl App {
                 self.tl_retrato(r(marco.x + 12.0, y + 8.0, 96.0, 96.0), id);
                 self.tl_texto(if mia.id > 0 { "Tu cara" } else { "Un ejemplo" }, r(marco.x, y + 108.0, marco.w, 16.0), O_APAGADO, Alin::Centro, 12.0);
                 y += 140.0;
+                // Acá se carga la foto, también antes de comprar: se elige y se ve cómo entra.
+                let t = self.foto_boton_de_tienda();
+                if self.cm_boton(r(a.x, y, a.w, 32.0), t, true) {
+                    self.abrir_foto();
+                }
+                y += 40.0;
                 if mia.id > 0 {
                     if self.cm_boton(r(a.x, y, 130.0, 24.0), if mia.puesta { "Sacármela" } else { "Ponérmela" }, true) {
                         self.comando_extra(format!("CARA USAR {}", if mia.puesta { "NO" } else { "SI" }));
@@ -819,7 +843,7 @@ pub fn demo(app: &mut App, arg: &str) {
         p(20, tipo::CABEZA, "Cambio de cabeza", "Elegís otra cabeza de tu raza y tu género. Es para este personaje.", 100),
         p(21, tipo::GENERO, "Cambio de género", "Este personaje cambia de género y elegís su cabeza nueva. Si alguna prenda no le sirve, vuelve al inventario.", 300),
         Producto { icono: 12819, ..p(22, tipo::NOMBRE, "Cambio de nombre", "Este personaje pasa a llamarse como quieras. Se puede una vez cada 30 días y el nombre viejo te queda reservado 90 días.", 500) },
-        p(30, tipo::FOTO, "Personaje con tu foto", "Alguien del staff dibuja la cabeza de este personaje y su retrato a partir de una foto tuya. La foto no se guarda.", 600),
+        p(30, tipo::FOTO, "Personaje con tu foto", "Dibujamos la cabeza de este personaje y su retrato con una foto tuya. Elegí la foto, mirá cómo queda y ponétela.", 600),
         Producto { icono: 12821, ..p(24, tipo::BOVEDA, "Pestaña de bóveda", "40 lugares más en la bóveda de todos los personajes de tu cuenta. Se pueden comprar dos.", 400) },
     ];
     let c = |id, nombre: &str, precio, devuelta, horas| Compra { id, fecha: "27/12 18:40".into(), nombre: nombre.into(), personaje: "Rustico".into(), precio, devuelta, horas };

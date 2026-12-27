@@ -114,6 +114,7 @@ velocidad_staff = true           # /VELOCIDAD x y /MOD nick VELOCIDAD x (0.5 a 4
 runa_cualquier_ciudad = true     # la runa funciona en cualquier ciudad (de cualquier facción) si no peleaste en los últimos 10 s (D-425)
 salir_directo_zona_segura = true # /SALIR (o Escape) sin esperar en una ciudad segura para tu facción o zona segura; afuera, 10 s (D-437)
 puerta_no_cierra_ocupada = true # no se puede cerrar una puerta con alguien parado en ella; en el VB6 sí, y el que quedaba adentro salía igual (D-452)
+vestir_con_equipo = true         # al crear, entrar y resucitar se ve la ropa y el arma que se llevan puestas; en el VB6 el orco nacía desnudo y con el equipo en las ranuras se revivía desnudo (D-556)
 comercio_sube_rapido = true      # el skill Comercio sube 5 veces más seguido al comprar o vender (VB6: 1 en 25-50 por operación; D-428)
 skills_tope_nivel = true         # al repartir puntos libres cada skill llega hasta el tope del nivel, salvo los de oficios (VB6: hasta 100; D-552)
 skills_al_ritmo_del_nivel = true # los puntos de armas, magia, táctica y meditación de cada nivel llevan un tercio del nivel en vez de dos minutos (D-552)

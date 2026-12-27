@@ -12,6 +12,7 @@
 //! * `CARA USAR SI|NO`: ponerse o sacarse la propia.
 //! * `CARA SUBIR <i> <n> <hexadecimal>` y `CARA PONER <nombre>`: el staff la manda en pedazos y la pone.
 //! * `CARA PENDIENTES`: las que se compraron y faltan hacer (staff). `SACARCARA <nombre> <motivo>`.
+//! * Los de la foto del jugador están en [`crate::foto`].
 
 /// Lado de cada una de las cuatro cabezas y del retrato.
 pub const LADO_CABEZA: usize = 16;
@@ -111,21 +112,26 @@ impl Cara {
 
     /// Los comandos con que el staff la manda y se la pone a `nombre`.
     pub fn comandos(&self, nombre: &str) -> Vec<String> {
-        let b = self.bytes();
-        let n = b.len().div_ceil(PEDAZO);
-        let hexa = |p: &[u8]| p.iter().map(|x| format!("{x:02x}")).collect::<String>();
-        let mut v: Vec<String> = b.chunks(PEDAZO).enumerate().map(|(i, p)| format!("CARA SUBIR {i} {n} {}", hexa(p))).collect();
+        let mut v = en_pedazos("CARA SUBIR", &self.bytes());
         v.push(format!("CARA PONER {nombre}"));
         v
     }
 }
 
-/// Un pedazo de `CARA SUBIR` (lo que sigue a `SUBIR`): cuál es, cuántos son y los bytes.
-pub fn pedazo(args: &str) -> Option<(usize, usize, Vec<u8>)> {
+/// `<comando> <i> <n> <hexadecimal>`, los que hagan falta para mandar `b`.
+pub fn en_pedazos(comando: &str, b: &[u8]) -> Vec<String> {
+    let n = b.len().div_ceil(PEDAZO);
+    let hexa = |p: &[u8]| p.iter().map(|x| format!("{x:02x}")).collect::<String>();
+    b.chunks(PEDAZO).enumerate().map(|(i, p)| format!("{comando} {i} {n} {}", hexa(p))).collect()
+}
+
+/// Un pedazo de los de [`en_pedazos`] (lo que sigue al comando), si son hasta `max`: cuál es, cuántos son
+/// y los bytes.
+pub fn pedazo(args: &str, max: usize) -> Option<(usize, usize, Vec<u8>)> {
     let mut a = args.split(' ');
     let (i, n): (usize, usize) = (a.next()?.parse().ok()?, a.next()?.parse().ok()?);
     let h = a.next()?.as_bytes();
-    if a.next().is_some() || i >= n || n > MAX_PEDAZOS || h.is_empty() || h.len() > 2 * PEDAZO || h.len() % 2 != 0 {
+    if a.next().is_some() || i >= n || n > max || h.is_empty() || h.len() > 2 * PEDAZO || h.len() % 2 != 0 {
         return None;
     }
     let digito = |c: u8| (c as char).to_digit(16).map(|d| d as u8);
@@ -156,7 +162,7 @@ mod tests {
             let cmds = c.comandos("Ana Paz");
             let (nombre, partes) = cmds.split_last().unwrap();
             assert_eq!(nombre, "CARA PONER Ana Paz");
-            let juntos: Vec<u8> = partes.iter().flat_map(|p| pedazo(p.strip_prefix("CARA SUBIR ").unwrap()).unwrap().2).collect();
+            let juntos: Vec<u8> = partes.iter().flat_map(|p| pedazo(p.strip_prefix("CARA SUBIR ").unwrap(), MAX_PEDAZOS).unwrap().2).collect();
             assert_eq!(juntos, c.bytes());
         }
         let d = de_prueba(true).cabeza;
@@ -188,8 +194,8 @@ mod tests {
         (0..c.cabeza.px.len()).filter(|i| i % 64 / 16 == 2).for_each(|i| c.cabeza.px[i] = 0);
         assert_eq!(Cara::de_bytes(&c.bytes()), Err("A la cabeza le falta una de las cuatro direcciones."));
         for x in ["", "0 1", "1 1 00", "0 13 00", "0 1 0", "0 1 zz", "0 1 00 00", "a b c"] {
-            assert_eq!(pedazo(x), None, "{x}");
+            assert_eq!(pedazo(x, MAX_PEDAZOS), None, "{x}");
         }
-        assert_eq!(pedazo("0 2 0aFF"), Some((0, 2, vec![10, 255])));
+        assert_eq!(pedazo("0 2 0aFF", 2), Some((0, 2, vec![10, 255])));
     }
 }

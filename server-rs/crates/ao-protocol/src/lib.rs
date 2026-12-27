@@ -12,6 +12,7 @@
 pub mod battle;
 pub mod bytequeue;
 pub mod cara;
+pub mod foto;
 pub mod clan;
 pub mod client;
 pub mod extra;
@@ -134,7 +135,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 27: `MaterialesBoveda`, fabricar con lo de la bóveda (D-542). 28: `ClaveServidor` y `Sellado`,
 /// las contraseñas van cifradas (D-549). 29: `Tienda`, `Aspecto` y `Beneficios`, la tienda por créditos (D-550).
 /// 30: `CaraDe`, `CaraDibujo` y `CaraMia`, la cara propia hecha con una foto (D-553).
-pub const VERSION_CLIENTE_NUEVO: u8 = 30;
+/// 31: `CaraFoto`, el jugador manda su foto (D-554).
+pub const VERSION_CLIENTE_NUEVO: u8 = 31;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

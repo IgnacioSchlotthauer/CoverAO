@@ -155,6 +155,12 @@ impl Srv {
 
     /// Crea la cuenta `k` y un personaje, y entra con el cliente nuevo.
     fn pj(&mut self, k: i32, nombre: &str) -> (i32, i16, Salida) {
+        let r = self.pj_de(k, nombre, 1, 1, 3);
+        self.w.users[r.1 as usize].stats.elv = 50;
+        r
+    }
+
+    fn pj_de(&mut self, k: i32, nombre: &str, race: u8, gender: u8, class: u8) -> (i32, i16, Salida) {
         let cuenta = format!("cta{k}");
         let (c1, c2) = (2 * k - 1, 2 * k);
         self.w.accept(c1, &format!("10.12.0.{c1}"));
@@ -178,9 +184,9 @@ impl Srv {
             &ClientPacket::LoginNewChar {
                 user_name: nombre.into(),
                 account: cuenta,
-                race: 1,
-                gender: 1,
-                class: 3,
+                race,
+                gender,
+                class,
                 skills: [0u8; 27],
                 homeland: 1,
                 fuerza: 18,
@@ -192,7 +198,6 @@ impl Srv {
             },
         );
         let ui = self.w.sock_slots[&c2];
-        self.w.users[ui as usize].stats.elv = 50;
         (c2, ui, out)
     }
 
@@ -251,6 +256,11 @@ impl Srv {
             }
         }
         panic!("no hay un objeto del tipo {tipo} {sub:?} que se pueda equipar");
+    }
+
+    fn equipable_de_tipo(&self, tipo: i32) -> i16 {
+        let n = self.w.data.objs.objs.len() as i32;
+        (1..=n).find(|&i| self.w.data.objs.get(i).is_ok_and(|o| o.obj_type == tipo)).unwrap() as i16
     }
 
     fn charfile(&self, nombre: &str) -> String {
@@ -668,4 +678,103 @@ fn el_exe_viejo_con_equipo_en_ranuras_y_objetos_en_la_26_a_36() {
     // Con el cliente nuevo, todo vuelve a verse.
     let (_, ui, _) = s.reentrar(1, "Mixto", true);
     assert_eq!(totales(&s.w, ui), antes);
+}
+
+// ------------------------------------------------------------------ D-556: se ve lo que se lleva puesto
+
+/// El cuerpo, el arma, el casco y el escudo que se ven son los de lo equipado, y nada quedó en una
+/// ranura de equipo sin poner.
+fn vestido(w: &World, ui: i16, que: &str) {
+    let u = &w.users[ui as usize];
+    let i = &u.invent;
+    let obj = |oi: i16| w.data.objs.get(oi as i32).unwrap();
+    for r in [rq::ARMA, rq::ARMADURA, rq::CASCO, rq::ESCUDO] {
+        let o = i.object[r as usize - 1];
+        assert!(o.obj_index == 0 || o.equipped == 1, "{que}: la ranura {r} tiene {} sin poner", obj(o.obj_index).name);
+    }
+    assert!(i.armour_eqp_obj_index > 0, "{que}: no tiene ropa");
+    assert_eq!((u.ch.body, u.flags.desnudo), (obj(i.armour_eqp_obj_index).ropaje, 0), "{que}: está desnudo");
+    let arma = i.weapon_eqp_obj_index.max(i.nudi_eqp_index);
+    assert!(arma > 0, "{que}: no tiene arma");
+    assert_eq!(u.ch.weapon_anim, obj(arma).weapon_anim, "{que}: no se le ve el arma");
+}
+
+#[test]
+fn todas_las_razas_empiezan_vestidas_y_siguen_vestidas_al_resucitar_y_al_volver() {
+    let mut s = Srv::nuevo("");
+    let mut k = 0;
+    for raza in 1..=6u8 {
+        for genero in 1..=2u8 {
+            k += 1;
+            // 8 = gladiador (nudillos).
+            let clase = [1, 2, 3, 8][k as usize % 4];
+            let nombre = format!("Vestido{}", (b'a' + k as u8) as char);
+            let que = format!("raza {raza}, género {genero}, clase {clase}");
+            let (c, ui, out) = s.pj_de(k, &nombre, raza, genero, clase);
+            assert!(s.w.users[ui as usize].flags.user_logged, "{que}: {:?}", out.msgs);
+            vestido(&s.w, ui, &format!("{que}, recién creado"));
+            // Lo de principiante no se cae: al resucitar lo lleva puesto.
+            s.w.user_die(ui);
+            assert_eq!(s.w.users[ui as usize].flags.muerto, 1);
+            s.w.dar_vida(ui).unwrap();
+            vestido(&s.w, ui, &format!("{que}, resucitado"));
+            // Uno que ya había quedado desnudo con la ropa en la ranura, antes del arreglo.
+            {
+                let u = &mut s.w.users[ui as usize];
+                u.invent.object[rq::ARMADURA as usize - 1].equipped = 0;
+                (u.invent.armour_eqp_obj_index, u.invent.armour_eqp_slot) = (0, 0);
+                u.ch.body = ao_game::inv::cuerpo_desnudo(u.genero, u.raza);
+                u.flags.desnudo = 1;
+            }
+            s.salir(c);
+            let (c, ui, _) = s.reentrar(k, &nombre, true);
+            vestido(&s.w, ui, &format!("{que}, al volver a entrar"));
+            s.salir(c);
+        }
+    }
+}
+
+#[test]
+fn lo_que_ya_no_puede_usar_vuelve_al_inventario() {
+    let mut s = Srv::nuevo("");
+    let (c, ui, _) = s.pj_de(1, "Crecido", 1, 1, 3);
+    let ropa = s.w.users[ui as usize].invent.armour_eqp_obj_index;
+    s.w.user_die(ui);
+    // Un cambio de raza mientras estaba muerto: la ropa ya no le sirve.
+    s.w.users[ui as usize].raza = ao_data::consts::race::ENANO as i32;
+    s.w.dar_vida(ui).unwrap();
+    s.drain(c);
+    let u = &s.w.users[ui as usize];
+    assert_eq!(u.invent.object[rq::ARMADURA as usize - 1].obj_index, 0);
+    assert!((1..=u.invent.max_slots).any(|x| u.invent.object[x as usize - 1].obj_index == ropa));
+    assert_eq!(u.ch.body, ao_game::inv::cuerpo_desnudo(u.genero, u.raza));
+}
+
+#[test]
+fn resucitar_navegando_deja_puesta_la_ropa_para_cuando_baje() {
+    let mut s = Srv::nuevo("");
+    let (_, ui, _) = s.pj_de(1, "Marinero", 1, 1, 3);
+    let barca = s.equipable_de_tipo(ot::OT_BARCOS);
+    let ropa = s.w.users[ui as usize].invent.armour_eqp_obj_index;
+    {
+        let u = &mut s.w.users[ui as usize];
+        u.invent.object[rq::BARCA as usize - 1].obj_index = barca;
+        u.invent.object[rq::BARCA as usize - 1].amount = 1;
+        (u.invent.barco_obj_index, u.invent.barco_slot) = (barca, rq::BARCA);
+        u.flags.navegando = 1;
+    }
+    s.w.user_die(ui);
+    s.w.dar_vida(ui).unwrap();
+    let u = &s.w.users[ui as usize];
+    assert_eq!((u.flags.navegando, u.invent.armour_eqp_obj_index, u.flags.desnudo), (1, ropa, 0));
+    assert_ne!(u.ch.body, s.w.data.objs.get(ropa as i32).unwrap().ropaje, "se ve el barco");
+    assert_eq!(s.w.aspecto_a_pie(ui).unwrap().body, s.w.data.objs.get(ropa as i32).unwrap().ropaje);
+}
+
+/// Sin la opción, como el VB6: el orco nace desnudo.
+#[test]
+fn sin_la_opcion_el_orco_nace_desnudo_como_en_el_vb6() {
+    let mut s = Srv::nuevo("vestir_con_equipo = false");
+    let (_, ui, _) = s.pj_de(1, "Orquito", 6, 1, 3);
+    assert_eq!(s.w.users[ui as usize].ch.body, 248);
 }

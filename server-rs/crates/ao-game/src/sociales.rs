@@ -182,6 +182,7 @@ impl World {
             "DEVOLVER" => self.staff_devolver(ui, args),
             // D-553 (`caras.rs`).
             "CARA" => self.comando_cara(ui, args),
+            "FOTO" => self.comando_foto(ui, args),
             "SACARCARA" => self.staff_sacar_cara(ui, args),
             // D-531 (`voz.rs`).
             "MUTEVOZ" => self.mute_voz(ui, args),

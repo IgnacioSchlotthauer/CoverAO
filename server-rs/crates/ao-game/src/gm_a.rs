@@ -1864,6 +1864,9 @@ impl World {
                 c.shield_anim,
                 c.casco_anim,
             );
+            if let Err(e) = self.vestir_ranuras(t) {
+                tracing::error!("al resucitar: {e}");
+            }
             self.gma_info(t, &format!("{n} te ha resucitado."));
         } else {
             self.gma_info(t, &format!("{n} te ha curado."));

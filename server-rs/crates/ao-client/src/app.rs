@@ -403,6 +403,9 @@ pub struct VFundar {
 pub struct VOpciones {
     pub cfg: Config,
     pub esperando_tecla: Option<usize>,
+    /// Solapa *Mouse*: la lista de acciones desplegada y dónde está.
+    pub raton_abierto: Option<usize>,
+    pub raton_scroll: usize,
     pub pestana: usize,
     /// Solapa *Cuenta*: contraseña actual, nueva y repetida.
     pub claves: [String; 3],
@@ -566,6 +569,8 @@ pub struct Ventanas {
     pub tienda: Option<crate::tienda::VTienda>,
     /// C-251: el staff le pone la cara a alguien ([`crate::caras`]).
     pub cara: Option<crate::caras::VCara>,
+    /// C-252: la cara hecha con la foto del jugador ([`crate::foto`]).
+    pub foto: Option<crate::foto::VFoto>,
     pub motd: Option<VMotd>,
     pub pregunta: Option<VPregunta>,
     /// Confirmación (Sí / No) con su texto.
@@ -636,6 +641,7 @@ pub enum Vid {
     Subasta,
     Tienda,
     Cara,
+    Foto,
     Guia,
     Ranking,
     Cola,
@@ -704,6 +710,7 @@ impl Ventanas {
             (self.subasta.is_some(), Vid::Subasta),
             (self.tienda.is_some(), Vid::Tienda),
             (self.cara.is_some(), Vid::Cara),
+            (self.foto.is_some(), Vid::Foto),
         ];
         todas
             .into_iter()
@@ -829,6 +836,9 @@ pub struct App {
     pub beneficios: crate::tienda::Beneficios,
     /// C-251: el retrato del que se tocó.
     pub ficha_cara: Option<crate::caras::Ficha>,
+    /// C-252: cómo va la cara con su foto, y qué hacer cuando llegue la tienda.
+    pub foto: crate::foto::MiFoto,
+    pub foto_al_abrir: Option<crate::foto::AlAbrirTienda>,
     /// La compra que se mandó y todavía no contestó el servidor.
     pub compra_pendiente: Option<crate::tienda::CompraPendiente>,
     pub nueva_cuenta: [String; 5],
@@ -860,6 +870,8 @@ pub struct App {
     /// D-439: la ranura de equipo elegida (0..7), para el doble clic.
     pub ranura_sel: Option<usize>,
     pub hech_sel: Option<usize>,
+    /// Botones del mouse sobre el mapa (C-254).
+    pub raton: crate::raton::Estado,
     pub hech_scroll: usize,
     pub pestana_inv: usize,
     pub consola: Vec<Linea>,
@@ -1008,6 +1020,8 @@ impl App {
             pj_pagina: 0,
             beneficios: Default::default(),
             ficha_cara: None,
+            foto: Default::default(),
+            foto_al_abrir: None,
             compra_pendiente: None,
             nueva_cuenta: Default::default(),
             recuperar: Default::default(),
@@ -1027,6 +1041,7 @@ impl App {
             inv_sel: None,
             ranura_sel: None,
             hech_sel: None,
+            raton: Default::default(),
             hech_scroll: 0,
             pestana_inv: 0,
             consola: Vec::new(),

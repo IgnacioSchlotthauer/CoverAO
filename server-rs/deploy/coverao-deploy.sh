@@ -21,7 +21,7 @@
 # binario guardando el anterior en ao-server.prev, reinicia el servicio (SIGTERM: guarda a todos)
 # y espera a que vuelva a escuchar. Si no arranca, vuelve al binario anterior y sale con error.
 # Si está instalado el Battlemap (coverao-battle.service, D-482) también lo reinicia, después del
-# mundo; si no está, no hace nada.
+# mundo; si no está, no hace nada. Lo mismo el servicio de las caras con foto (coverao-fotos.service, D-554).
 # Nunca toca /etc/coverao/server.toml ni los personajes y cuentas de /var/lib/coverao.
 set -euo pipefail
 
@@ -122,6 +122,19 @@ reiniciar_battle() {
   fi
 }
 
+# D-554: el servicio que dibuja las caras con foto, sólo si el dueño lo instaló con
+# deploy/instalar-fotos.sh. Se reinicia únicamente si cambió, para no cortar un dibujo.
+actualizar_fotos() {
+  local unidad=/etc/systemd/system/coverao-fotos.service de="$DATA/instalar-fotos" marca=/opt/coverao/fotos.sha nueva
+  [ -f "$unidad" ] && [ -f "$de/fotos/servicio.py" ] || return 0
+  nueva="$(cat "$de/coverao-fotos.service" "$de"/fotos/* | sha256sum | cut -d' ' -f1)"
+  [ "$nueva" != "$(cat "$marca" 2>/dev/null)" ] || return 0
+  echo "==> Actualizando coverao-fotos"
+  install -m 0644 "$de/coverao-fotos.service" "$unidad"
+  systemctl daemon-reload
+  systemctl try-restart coverao-fotos && echo "$nueva" > "$marca"
+}
+
 # Vigilante del firewall: el puerto del juego se pierde cuando algo recarga las reglas de
 # nftables (production_filter). Un timer lo vuelve a abrir cada 2 minutos. Ver deploy/FIREWALL.md.
 # El UDP del chat de voz, sólo si el dueño lo abrió con deploy/instalar-voz.sh. El script es el mismo
@@ -179,6 +192,7 @@ if esperar_arranque "$DESDE"; then
   journalctl -u coverao --since "$DESDE" --no-pager -q | tail -n 5
   echo "$(date -Is) $VERSION ok" >> /var/log/coverao/deploys.log
   reiniciar_battle || true
+  actualizar_fotos || echo "AVISO: no se pudo actualizar coverao-fotos" >&2
   actualizar_este_script
   echo "OK: versión $VERSION en marcha"
   exit 0

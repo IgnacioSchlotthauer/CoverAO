@@ -136,6 +136,9 @@ pub const VERSION_TIENDA: u8 = 29;
 pub const ID_CARA_DE: u8 = 203;
 pub const ID_CARA_DIBUJO: u8 = 202;
 pub const ID_CARA_MIA: u8 = 201;
+/// ID de [`PaqueteExtra::CaraFoto`] (D-554) y la versión del cliente nuevo desde la que se manda.
+pub const ID_CARA_FOTO: u8 = 200;
+pub const VERSION_FOTO: u8 = 31;
 pub const VERSION_CARA: u8 = 30;
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
@@ -624,6 +627,11 @@ pub enum PaqueteExtra {
     /// casco para que se vea.
     /// Formato: id (long), puesta y sin_casco (bytes).
     CaraMia { id: i32, puesta: bool, sin_casco: bool },
+    /// D-554: cómo va la cara que este personaje hace con su foto ([`crate::foto`]): si está el servicio que las
+    /// dibuja, el estado ([`crate::foto::estado`]), cuántas fotos le quedan, cuántos dibujos hay para elegir (vienen
+    /// antes, como [`Self::CaraDibujo`] con id -1 y -2) y un aviso para mostrarle.
+    /// Formato: cuatro bytes y el aviso (string).
+    CaraFoto { servicio: bool, estado: u8, quedan: u8, dibujos: u8, aviso: String },
     /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
@@ -885,6 +893,7 @@ impl PaqueteExtra {
             PaqueteExtra::CaraDe { .. } => ID_CARA_DE,
             PaqueteExtra::CaraDibujo { .. } => ID_CARA_DIBUJO,
             PaqueteExtra::CaraMia { .. } => ID_CARA_MIA,
+            PaqueteExtra::CaraFoto { .. } => ID_CARA_FOTO,
         }
     }
 
@@ -924,6 +933,7 @@ impl PaqueteExtra {
             PaqueteExtra::ClaveServidor { .. } => VERSION_CLAVE_SERVIDOR,
             PaqueteExtra::Tienda(_) | PaqueteExtra::Aspecto { .. } | PaqueteExtra::Beneficios { .. } => VERSION_TIENDA,
             PaqueteExtra::CaraDe { .. } | PaqueteExtra::CaraDibujo { .. } | PaqueteExtra::CaraMia { .. } => VERSION_CARA,
+            PaqueteExtra::CaraFoto { .. } => VERSION_FOTO,
         }
     }
 
@@ -978,6 +988,7 @@ impl PaqueteExtra {
                 | ID_CARA_DE
                 | ID_CARA_DIBUJO
                 | ID_CARA_MIA
+                | ID_CARA_FOTO
         )
     }
 
@@ -1274,6 +1285,10 @@ impl PaqueteExtra {
                 q.write_long(*id)?;
                 q.write_byte(*puesta as u8)?;
                 q.write_byte(*sin_casco as u8)?;
+            }
+            PaqueteExtra::CaraFoto { servicio, estado, quedan, dibujos, aviso } => {
+                q.write_block(&[*servicio as u8, *estado, *quedan, *dibujos])?;
+                q.write_ascii_string(aviso)?;
             }
             PaqueteExtra::ClanBoveda(c) => crate::clan::escribir_boveda(q, c)?,
             PaqueteExtra::ClanRegistro(l) => crate::clan::escribir_registro(q, l)?,
@@ -1861,6 +1876,13 @@ impl PaqueteExtra {
                 PaqueteExtra::CaraDibujo { id, parte, datos: r.block(n.max(0) as usize)? }
             }
             ID_CARA_MIA => PaqueteExtra::CaraMia { id: r.long()?, puesta: r.byte()? != 0, sin_casco: r.byte()? != 0 },
+            ID_CARA_FOTO => PaqueteExtra::CaraFoto {
+                servicio: r.byte()? != 0,
+                estado: r.byte()?,
+                quedan: r.byte()?,
+                dibujos: r.byte()?,
+                aviso: r.string()?,
+            },
             ID_CLAN_BOVEDA => PaqueteExtra::ClanBoveda(crate::clan::leer_boveda(r)?),
             ID_CLAN_REGISTRO => PaqueteExtra::ClanRegistro(crate::clan::leer_registro(r)?),
             ID_VOZ => PaqueteExtra::Voz {
@@ -2759,7 +2781,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 47);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 48);
     }
 
     #[test]
@@ -2796,11 +2818,13 @@ mod tests {
             PaqueteExtra::CaraDe { char_index: -2, id: 70_000 },
             PaqueteExtra::CaraDibujo { id: 3, parte: 1, datos: crate::cara::de_prueba(true).retrato.unwrap().bytes() },
             PaqueteExtra::CaraMia { id: 3, puesta: true, sin_casco: false },
+            PaqueteExtra::CaraFoto { servicio: true, estado: 2, quedan: 1, dibujos: 1, aviso: "Año".into() },
         ] {
             let b = p.bytes();
             assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
             let cara = matches!(p, PaqueteExtra::CaraDe { .. } | PaqueteExtra::CaraDibujo { .. } | PaqueteExtra::CaraMia { .. });
-            assert_eq!(p.version_minima(), if cara { VERSION_CARA } else { VERSION_TIENDA });
+            let foto = matches!(p, PaqueteExtra::CaraFoto { .. });
+            assert_eq!(p.version_minima(), if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
             let mut r = Reader::new(&b);
             assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
             assert_eq!(r.consumed(), b.len());

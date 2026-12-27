@@ -23,6 +23,12 @@ pub const CHAT: R = r(16.0, 115.0, 497.0, 19.0);
 pub const INV: R = r(602.0, 145.0, 160.0, 160.0);
 /// `hlst`.
 pub const HECHIZOS: R = r(596.0, 136.0, 165.0, 171.0);
+/// Alto de cada renglón de esa lista.
+const ALTO_HECHIZO: f32 = 13.0;
+/// Cuántos hechizos entran en la lista.
+pub fn hechizos_a_la_vista() -> usize {
+    (HECHIZOS.h / ALTO_HECHIZO) as usize
+}
 /// `Minimap`.
 pub const MINIMAPA: R = r(678.0, 489.0, 100.0, 100.0);
 /// `InvEqu`: el panel con las tres pestañas. En el `.exe` de los jugadores está en (572, 80), no
@@ -753,8 +759,8 @@ impl App {
     fn clasica_hechizos(&mut self) {
         let a = HECHIZOS;
         self.ui.rect(a, BLACK);
-        let alto = 13.0;
-        let visibles = (a.h / alto) as usize;
+        let alto = ALTO_HECHIZO;
+        let visibles = hechizos_a_la_vista();
         let max_scroll = MAX_HECHIZOS.saturating_sub(visibles);
         if a.contiene(self.ui.mouse) && self.ui.rueda != 0.0 {
             if self.ui.rueda > 0.0 {
@@ -1209,7 +1215,10 @@ impl App {
                     self.ui.borde(a, rgb(120, 255, 120));
                 }
             }
-            let tecla = self.nombre_tecla_macro(i);
+            let mut tecla = self.nombre_tecla_macro(i);
+            if let Some(b) = self.raton_de_macro(i) {
+                tecla = format!("{tecla}, {b}");
+            }
             let ayuda = if m.accion == 0 {
                 format!(
                     "Macro {} ({tecla}): sin asignar. Clic para asignar una acción.",
@@ -1341,7 +1350,7 @@ impl App {
                     _ => is_key_down(k),
                 }
         });
-        sobre || tecla
+        sobre || tecla || self.macro_en_raton(i)
     }
 
     /// Auto-usar: mientras se mantiene la tecla de un macro con la casilla *Auto-usar* (o el

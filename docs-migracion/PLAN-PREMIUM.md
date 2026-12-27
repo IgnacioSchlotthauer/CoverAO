@@ -167,10 +167,9 @@ por afuera, pero **es comprar oro con plata**. Recomiendo no hacerlo al principi
 - **Vestidor** en "Mis cosas": activás o sacás cada aspecto y guardás conjuntos.
 - Confirmación con el saldo de antes y el de después. Un aspecto que no usaste se devuelve en 24 horas.
 
-### 4.2 En la web: cargar créditos y subir la foto
+### 4.2 En la web: cargar créditos
 
-Hace falta una página chica con HTTPS **[M9]**. El juego habla sin cifrar, y por ahí no pueden viajar una foto ni nada de un
-pago.
+Hace falta una página chica con HTTPS **[M9]**. Por el juego no puede viajar nada de un pago. (La foto sí: va cifrada desde D-554.)
 
 1. En el juego tocás **Cargar créditos** y se abre el navegador con un enlace de un solo uso, que dura 10 minutos.
 2. La página ya sabe qué cuenta es. No vuelve a pedir la contraseña.
@@ -210,8 +209,8 @@ mismas generaciones se usan para los gráficos del juego.
 
 ### 5.2 Cómo quedaría en el juego
 
-1. Comprás y se abre la página. Subís la foto, la recortás y aceptás las condiciones.
-2. Se controla que haya una sola cara. Se generan las versiones y elegís.
+1. Comprás y en la misma ventana elegís la foto, la encuadrás y aceptás las condiciones.
+2. Se controla que haya una sola cara. Ves el dibujo, y si no te convence usás el segundo.
 3. El servidor guarda la cabeza (menos de 1,5 KB) y le da un número propio.
 4. Cuando otro jugador te ve por primera vez, su juego la pide y la guarda. **No hace falta publicar un parche.**
 5. El `.exe` viejo no conoce esas cabezas: te ve con la que tenías antes.
@@ -221,7 +220,7 @@ mismas generaciones se usan para los gráficos del juego.
 - **La foto no se guarda.** Se borran sus datos ocultos (lugar, fecha, teléfono), se manda a PixelLab, se genera y se elimina.
   Las condiciones avisan que la procesa PixelLab, que dice que puede guardar imágenes en algunos de sus servicios.
 - Solo mayores de 18 años y solo fotos propias o con permiso. Se acepta con una casilla.
-- La página filtra antes de generar y el retrato se puede denunciar desde el juego. El staff lo saca con un comando.
+- El servicio filtra antes de generar y el retrato se puede denunciar desde el juego. El staff lo saca con un comando.
 - Si no sale nada usable, se devuelven los créditos.
 
 ### 5.4 ¿PixelLab lo permite?
@@ -336,7 +335,9 @@ Cada fase se publica y se prueba antes de la siguiente. S, M y L es el tamaño d
   orco quedan con la piel de su raza. Faltan los anteojos y una foto real.
 - [x] 2.2 Cabezas propias: guardarlas, mandarlas y verlas. (M) D-553.
 - [x] 2.3 Retrato en estadísticas y al hacer clic en otro. (S)
-- [ ] 2.4 Página con enlace de un solo uso, subida, elección y borrado de la foto. (L)
+- [x] 2.4 Elegir la foto, encuadrarla, mandarla, ver el dibujo y ponérselo. (L) Se hizo adentro del juego y no en una página: la foto
+  viaja cifrada como las contraseñas. D-554, `deploy/FOTOS.md`.
+- [ ] 2.6 Escribirle a PixelLab (5.4) antes de abrirlo a todos los jugadores. (S, lo hace el dueño)
 - [x] 2.5 Comando para ponerla (`/CARA nombre`) y para sacarla (`/SACARCARA nombre motivo`). (S) Las denuncias van por los canales de siempre.
 
 ### Fase 3 — Cobrar

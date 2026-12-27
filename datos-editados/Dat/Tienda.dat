@@ -174,10 +174,11 @@ Efecto=Botin
 Cuanto=5
 Descripcion=Los objetos de las criaturas que matás caen 5 % más seguido: lo que caía 20 de cada 100 veces, ahora cae 21.
 
-; La cara propia (D-553): la hace el staff con tools/foto_personaje.py y la pone con /CARA nombre.
+; La cara propia (D-553, D-554): el jugador manda su foto desde la tienda y la dibuja coverao-fotos (deploy/FOTOS.md).
+; Sin ese servicio la hace el staff con tools/foto_personaje.py y la pone con /CARA nombre.
 [PRODUCTO30]
 Nombre=Personaje con tu foto
 Tipo=Foto
 Precio=600
 Destacado=1
-Descripcion=Alguien del staff dibuja la cabeza de este personaje y su retrato a partir de una foto tuya, que se manda a PixelLab para dibujarla y después se borra.
+Descripcion=La cabeza de este personaje y su retrato, dibujados con una foto tuya. La foto se manda a PixelLab para dibujarla y después se borra.

@@ -236,7 +236,10 @@ compras, y `/DEVOLVER número` deshace una compra. También están en el panel d
 
 ### Personaje con tu foto
 
-El jugador lo compra y espera; la cara la hace el staff:
+El jugador lo compra, elige su foto en la misma ventana (o con `/FOTO`), la encuadra y la manda. El servicio de `FOTOS.md` la
+dibuja en uno o dos minutos. Tiene dos dibujos y elige con cuál se queda.
+
+Si ese servicio no está prendido, la ventana lo avisa y la cara la hace el staff:
 
 1. `/CARA` muestra quién la compró y todavía no la tiene. Si nadie del staff estaba conectado al comprar, también sale ahí.
 2. El jugador le pasa a alguien del staff **una foto suya**, de frente y con buena luz. No aceptes fotos de menores ni de otra

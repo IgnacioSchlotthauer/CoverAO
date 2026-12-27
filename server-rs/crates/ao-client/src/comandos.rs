@@ -388,6 +388,8 @@ impl App {
                 // C-251: `/CARA` solo muestra las que faltan hacer; con un nombre, la ventana para ponérsela.
                 "CARA" if !hay => self.comando_extra("CARA PENDIENTES"),
                 "CARA" => self.abrir_cara(a.trim()),
+                // C-252: la cara propia, con una foto.
+                "FOTO" => self.pedir_foto(),
                 "MOD" => {
                     if hay && n >= 3 {
                         let op = match todos[1].to_uppercase().as_str() {

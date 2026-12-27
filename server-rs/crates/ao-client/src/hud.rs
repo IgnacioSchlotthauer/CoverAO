@@ -185,7 +185,7 @@ impl App {
         None
     }
 
-    fn atacar(&mut self) {
+    pub(crate) fn atacar(&mut self) {
         let t = get_time();
         if t < self.iv.atacar {
             return;
@@ -335,7 +335,7 @@ impl App {
         }
     }
 
-    fn click_mundo(&mut self, izquierdo: bool, doble: bool) {
+    pub(crate) fn click_mundo(&mut self, izquierdo: bool, doble: bool) {
         let vista = self.vista();
         let px = self.ui.mouse.x - vista.x;
         let py = self.ui.mouse.y - vista.y;
@@ -516,7 +516,7 @@ impl App {
         }
     }
 
-    fn trabajo(&mut self, skill: u8) {
+    pub(crate) fn trabajo(&mut self, skill: u8) {
         if self.user.muerto() {
             self.consola_fuente("¡¡Estás muerto!!", 3, Canal::Chat);
             return;
@@ -684,16 +684,8 @@ impl App {
                 }
             }
         }
-        if !modal && vista.contiene(self.ui.mouse) && !self.ui.click_usado {
-            if self.ui.click {
-                self.ui.click_usado = true;
-                self.ui.foco = None;
-                let doble = self.ui.doble_click;
-                self.click_mundo(true, doble);
-            } else if self.ui.click_der {
-                self.click_mundo(false, false);
-            }
-        }
+        let libre = !modal && vista.contiene(self.ui.mouse) && !self.ui.click_usado;
+        self.raton_mundo(libre);
         if self.ui.click && !self.ui.click_usado {
             // Click en ningún lado: suelta el foco de los campos.
             if !chat.contiene(self.ui.mouse) {
@@ -775,6 +767,7 @@ impl App {
         self.mundo.tiempo_paralisis = self.cfg.juego.tiempo_paralisis;
         self.mundo.ver_aspectos = self.cfg.juego.ver_aspectos;
         self.caras_cuadro();
+        self.foto_cuadro();
         self.mundo.nombres_criaturas = self.cfg.juego.nombres_criaturas;
         self.mundo.dibujar(&mut self.r, ms);
         let m = (self.ui.mouse.x - vista.x, self.ui.mouse.y - vista.y);

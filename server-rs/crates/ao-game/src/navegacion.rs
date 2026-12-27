@@ -73,8 +73,9 @@ impl World {
         } else {
             crate::inv::cuerpo_desnudo(u.genero, u.raza)
         };
-        c.weapon_anim = if inv.weapon_eqp_obj_index > 0 {
-            self.obj(inv.weapon_eqp_obj_index)?.weapon_anim
+        let arma = if inv.weapon_eqp_obj_index > 0 { inv.weapon_eqp_obj_index } else { inv.nudi_eqp_index };
+        c.weapon_anim = if arma > 0 {
+            self.obj(arma)?.weapon_anim
         } else {
             NINGUN_ARMA
         };

@@ -217,6 +217,13 @@ impl App {
         ID_EJEMPLO
     }
 
+    /// La de ejemplo con otro número (para las pruebas de pantalla).
+    pub fn cara_de_ejemplo_como(&mut self, id: i32) {
+        if let Ok(c) = Cara::de_bytes(EJEMPLO) {
+            self.r.caras.poner(id, &c);
+        }
+    }
+
     // ------------------------------------------------------------------ staff
 
     /// `/CARA nombre`: busca `Caras/<nombre>.cara` al lado del juego o espera que suelten el archivo.

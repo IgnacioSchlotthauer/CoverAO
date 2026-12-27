@@ -206,7 +206,10 @@ impl App {
                     self.r.caras.hace_falta(id, ao_protocol::cara::CABEZA);
                 }
             }
-            ao_protocol::PaqueteExtra::CaraDibujo { id, parte, datos } => self.r.caras.recibir(id, parte, &datos),
+            ao_protocol::PaqueteExtra::CaraDibujo { id, parte, datos } => self.r.caras.recibir(Self::id_de_dibujo(id), parte, &datos),
+            ao_protocol::PaqueteExtra::CaraFoto { servicio, estado, quedan, dibujos, aviso } => {
+                self.recibir_foto(crate::foto::MiFoto { servicio, estado, quedan, dibujos }, aviso);
+            }
             ao_protocol::PaqueteExtra::CaraMia { id, puesta, sin_casco } => {
                 self.user.cara = crate::caras::MiCara { id, puesta, sin_casco };
                 self.r.caras.hace_falta(id, ao_protocol::cara::CABEZA);
@@ -663,16 +666,15 @@ impl App {
             } => {
                 self.al_mensaje_servidor(&chat);
                 // Sin el modo combate el golpe no sale y el aviso se perdía entre los diálogos
-                // de las criaturas: también va a la pestaña Combate y queda sobre la vista.
-                if chat.starts_with("No estás en modo de combate")
-                    || chat.starts_with("Debes estar en modo de combate")
-                {
+                // de las criaturas: va a la pestaña Combate (y a Todo) y queda sobre la vista.
+                let sin_modo = chat.starts_with("No estás en modo de combate")
+                    || chat.starts_with("Debes estar en modo de combate");
+                let canal = if sin_modo {
                     self.aviso_combate = get_time() + 8.0;
-                    if console != 2 {
-                        self.consola_fuente(chat.clone(), font_index, Canal::Combate);
-                    }
-                }
-                let canal = crate::mensajes::canal(console, font_index, &chat);
+                    Canal::Combate
+                } else {
+                    crate::mensajes::canal(console, font_index, &chat)
+                };
                 match texto_con_color(&chat) {
                     Some((t, c, b, i)) => self.consola(t, c, b, i, canal),
                     None => self.consola_fuente(chat, font_index, canal),
