@@ -1,0 +1,31 @@
+# D-561: manda los mails del juego (el código para entrar a la cuenta). Lo instala deploy/instalar-correo.sh;
+# ver deploy/CORREO.md.
+[Unit]
+Description=Mails de CoverAO
+After=network-online.target coverao.service
+Wants=network-online.target
+
+[Service]
+User=coverao
+Group=coverao
+# La clave la lee systemd como root y se la pasa sólo a este servicio.
+LoadCredential=correo:/etc/coverao/correo.conf
+ExecStart=/usr/bin/python3 /opt/coverao/data/instalar-correo/correo/servicio.py /var/lib/coverao/Correos
+Environment=PYTHONDONTWRITEBYTECODE=1
+Restart=always
+RestartSec=10
+UMask=0077
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectKernelTunables=true
+ProtectControlGroups=true
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+ReadWritePaths=/var/lib/coverao/Correos
+MemoryMax=150M
+Nice=5
+
+[Install]
+WantedBy=multi-user.target

@@ -1742,6 +1742,7 @@ impl App {
     /// Solapa *Cuenta*: cambiar la contraseña (`frmNewPassword` del cliente viejo: actual,
     /// nueva y repetir; manda `ChangePassword`, Protocol.bas:6003).
     pub(crate) fn op_cuenta(&mut self, o: &mut VOpciones, c: R) {
+        self.op_codigo(r(c.x, c.y + 186.0, c.w, 110.0));
         let f = r(c.x, c.y, c.w, 176.0);
         self.ui.marco(f, "Cambiar contraseña");
         let etiquetas = ["Contraseña actual", "Contraseña nueva", "Repetir la nueva"];

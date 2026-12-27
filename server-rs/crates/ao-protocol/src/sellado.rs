@@ -70,6 +70,12 @@ pub fn abrir(secreta: &Clave, reto: &Reto, sobre: &[u8]) -> Option<Vec<u8>> {
 }
 
 /// En hexadecimal, para guardarla.
+/// Huella corta (SHA-256, 128 bits) de algo que no hace falta guardar entero.
+pub fn huella(b: &[u8]) -> String {
+    use sha2::Digest;
+    a_hex(&Sha256::digest(b)[..16])
+}
+
 pub fn a_hex(b: &[u8]) -> String {
     b.iter().map(|x| format!("{x:02x}")).collect()
 }

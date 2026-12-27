@@ -511,6 +511,9 @@ pub struct User {
     pub cuenta_autenticada: Option<String>,
     /// D-547: su contraseña se está comprobando en el hilo de `claves`; lo que mande espera.
     pub esperando_clave: bool,
+    /// D-561: el código por mail que se le está pidiendo, y el que escribió junto con la contraseña.
+    pub codigo: Option<crate::codigos::Pedido>,
+    pub codigo_dado: Option<String>,
     /// D-549: el reto que se le mandó con la clave del servidor.
     pub reto: Option<ao_protocol::sellado::Reto>,
     /// La conexión se presentó como el cliente nuevo (`ao-client`) con el saludo
@@ -594,6 +597,8 @@ impl Default for User {
             incoming_data: ByteQueue::new(),
             cuenta_autenticada: None,
             esperando_clave: false,
+            codigo: None,
+            codigo_dado: None,
             reto: None,
             cliente_nuevo: false,
             cliente_nuevo_version: 0,

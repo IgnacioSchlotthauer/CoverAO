@@ -19,6 +19,7 @@ pub mod ciudades;
 pub mod clan;
 pub mod claves;
 pub mod clanes_mundo;
+pub mod codigos;
 pub mod combate;
 pub mod correo;
 pub mod cuentas_cliente;

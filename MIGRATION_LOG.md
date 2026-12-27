@@ -7530,3 +7530,28 @@ Pedido P-206: cada cambio del juego se hace también en la wiki y en todos los l
   diga `[sin novedades]`.
 - Corre antes de cada despliegue, contando desde el último que salió bien, y al armar la web. Si algo quedó viejo, no se publica.
 - No entiende todo lo que dice una guía: los párrafos sin números, comandos ni nombres enlazados se revisan a mano.
+
+## D-561 — Código por mail al entrar a la cuenta
+
+Pedido P-204: "que sea obligatorio, pero tiene la opción de desactivarse". Ni el VB6 ni V0.9 lo tienen.
+
+- Con la contraseña bien, desde una computadora que la cuenta no conoce hay que escribir un código de seis números que llega por mail
+  (`codigos.rs`). Viene prendido para todas las cuentas; cada una lo apaga en Opciones, Cuenta (C-257).
+- Sólo se pide si el jugador **confirmó** su mail. Los de las cuentas viejas nunca se comprobaron: uno mal escrito dejaría la cuenta
+  cerrada. Hasta que lo confirme, el cliente se lo ofrece en cada entrada, salvo que diga que no lo quiere.
+- Los mails los manda un servicio aparte (`server-rs/correo/`, `deploy/instalar-correo.sh`, `deploy/CORREO.md`): el servidor deja un
+  archivo en `Correos/` y sigue. Si el servicio no está o la casilla falla, no se le pide el código a nadie.
+- La computadora se reconoce por un número al azar que guarda el cliente; en el `.cnt` queda su huella (`[SEGURIDAD] Equipos`), hasta 8,
+  por 60 días. Cambiar la contraseña las borra.
+- Apagarlo o cambiar el mail pide un código al mail de siempre. Quien tiene la cuenta prestada no puede quedársela.
+- Límites: 10 minutos y 5 intentos por código, que no se renuevan al reconectar; 6 mails por hora por cuenta y por dirección, 12 por IP
+  y 200 en total. En los registros no van ni el código ni el mail.
+- `.exe` viejo: se entra con la contraseña, un espacio y el código, y se lo recuerda por su IP.
+- `/SINCODIGO cuenta` (staff) lo saca a quien perdió el mail. `[compat] codigo_por_mail = false` lo apaga para todos.
+- Protocolo: `PaqueteExtra::CodigoCuenta` (199), versión 32 del cliente nuevo. En el Battlemap no se pide.
+
+## C-257 — Ventanas del código por mail
+
+- Escribir el código al entrar, confirmar el mail después de entrar y cambiarlo desde Opciones, con la ventana oscura del juego
+  (`codigo.rs`). Opciones, Cuenta tiene un recuadro nuevo para prenderlo, apagarlo y cambiar el mail.
+- La marca de la computadora queda en `equipos-conocidos.txt`, al lado de `coverao.toml`, o sólo en memoria sin la tilde de recordar.

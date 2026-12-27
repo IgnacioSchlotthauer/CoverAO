@@ -41,6 +41,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         login_estricto: cfg.compat.login_estricto,
         claves_con_hash: cfg.compat.claves_con_hash,
         limite_intentos_entrada: cfg.compat.limite_intentos_entrada,
+        codigo_por_mail: cfg.compat.codigo_por_mail,
         cuentas_de_ejemplo: cfg.compat.cuentas_de_ejemplo,
         max_personajes_cuenta: cfg.compat.max_personajes_cuenta,
         premium: cfg.premium.activo,

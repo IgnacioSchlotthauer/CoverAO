@@ -33,7 +33,7 @@ pub const BLOQUEO_RECUPERAR_MS: i32 = 15 * 60 * 1000;
 /// Comandos que se aceptan antes de entrar al juego.
 pub fn es_comando_de_cuenta(texto: &str) -> bool {
     let c = texto.trim().split(' ').next().unwrap_or("").to_uppercase();
-    c == "BORRARPJ" || c == "RECUPERAR"
+    c == "BORRARPJ" || c == "RECUPERAR" || crate::codigos::es_comando(&c)
 }
 
 /// Contraseña que se puede guardar en el `.cnt` (como la valida el cliente).
@@ -55,6 +55,13 @@ impl World {
         match cmd.as_str() {
             "BORRARPJ" => self.borrar_personaje(ui, args),
             "RECUPERAR" => self.recuperar_cuenta(ui, args),
+            c if crate::codigos::es_comando(c) => {
+                if let Err(e) = self.comando_codigo(ui, c, args) {
+                    tracing::error!("Error al entrar a la cuenta: {e} UserIndex: {ui}");
+                    self.close_socket(ui, true);
+                    return;
+                }
+            }
             _ => {}
         }
         self.flush_buffer(ui);
@@ -282,6 +289,7 @@ impl World {
         let mut f = f;
         let guardado = self.clave_para_guardar(nueva).map_err(std::io::Error::other).and_then(|c| {
             f.set(&cuenta, "Password", Some(&c));
+            crate::codigos::olvidar_equipos(&mut f);
             crate::claves::guardar_cuenta(&path, &f)
         });
         if let Err(e) = guardado {

@@ -136,7 +136,7 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// las contraseñas van cifradas (D-549). 29: `Tienda`, `Aspecto` y `Beneficios`, la tienda por créditos (D-550).
 /// 30: `CaraDe`, `CaraDibujo` y `CaraMia`, la cara propia hecha con una foto (D-553).
 /// 31: `CaraFoto`, el jugador manda su foto (D-554).
-pub const VERSION_CLIENTE_NUEVO: u8 = 31;
+pub const VERSION_CLIENTE_NUEVO: u8 = 32;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

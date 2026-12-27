@@ -36,6 +36,10 @@ pub struct Sello {
 }
 
 impl Sello {
+    pub fn direccion(&self) -> &str {
+        &self.direccion
+    }
+
     pub fn preguntando(&self) -> bool {
         self.cambio.is_some()
     }

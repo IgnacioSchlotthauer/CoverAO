@@ -214,17 +214,26 @@ impl World {
             self.fail_login(ui, MSG_CUENTA_DE_EJEMPLO);
             return Ok(());
         }
+        if self.pide_codigo(ui, &cuenta) {
+            return Ok(()); // D-561: sigue cuando escriba el código que le llega por mail.
+        }
+        self.completar_entrada(ui, cuenta)
+    }
+
+    /// Contraseña bien y, si hacía falta, también el código: entra.
+    pub(crate) fn completar_entrada(&mut self, ui: i16, cuenta: String) -> VbResult<()> {
         let aviso = self.entrada_correcta(ui, &cuenta);
         if self.en_battle() {
             self.battle_preparar_cuenta(&cuenta).map_err(|_| VbError::FileNotFound)?;
         } else {
             self.convertir_cuenta(&cuenta);
         }
-        self.mostrar_cuenta(ui, cuenta)?;
+        self.mostrar_cuenta(ui, cuenta.clone())?;
         if let Some(m) = aviso {
             self.write_show_message_box(ui, &m);
             self.flush_buffer(ui);
         }
+        self.ofrecer_confirmar(ui, &cuenta);
         Ok(())
     }
 
@@ -326,7 +335,7 @@ impl World {
         // El `.exe` viejo muestra los carteles por encima del panel: a ese sólo le queda el log.
         (n >= FALLOS_PARA_AVISAR && self.users[ui as usize].cliente_nuevo).then(|| {
             format!(
-                "Desde la última vez que entraste hubo {n} intentos de entrar a tu cuenta con una contraseña equivocada, desde otra conexión (el último, {ultimo}). Si no fuiste vos, cambiá la contraseña en Opciones, Cuenta."
+                "Desde la última vez que entraste hubo {n} intentos fallidos de entrar a tu cuenta desde otra conexión (el último, {ultimo}). Si no fuiste vos, cambiá la contraseña en Opciones, Cuenta."
             )
         })
     }

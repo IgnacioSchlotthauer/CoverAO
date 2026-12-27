@@ -262,7 +262,8 @@ impl World {
             let mut r = ao_protocol::Reader::new(&carta);
             return match ao_protocol::PaqueteExtraCliente::decode(&mut r) {
                 Ok(Some(ao_protocol::PaqueteExtraCliente::Comando { texto }))
-                    if !logueado && crate::cuentas_cliente::es_comando_de_cuenta(&texto) =>
+                    if crate::cuentas_cliente::es_comando_de_cuenta(&texto)
+                        && (!logueado || crate::codigos::es_comando(texto.split(' ').next().unwrap_or(""))) =>
                 {
                     self.comando_de_cuenta(ui, &texto);
                     true

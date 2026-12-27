@@ -37,7 +37,7 @@ pub const TEXTO_RETIRAR: &str = "¿Seguro que querés retirarte? Si estás en un
 
 /// Comandos que se mandan tal cual al servidor nuevo (`PaqueteExtraCliente::Comando`, D-175):
 /// el servidor los separa y contesta por consola.
-pub const COMANDOS_EXTRA: [&str; 25] = [
+pub const COMANDOS_EXTRA: [&str; 26] = [
     // D-530: la ventana del clan.
     "CLAN",
     "GLOBAL",
@@ -71,6 +71,8 @@ pub const COMANDOS_EXTRA: [&str; 25] = [
     "DEVOLVER",
     // D-553: el staff le saca la cara propia a alguien (`/CARA` abre su ventana).
     "SACARCARA",
+    // D-561: el staff saca el código por mail de una cuenta (perdió el mail).
+    "SINCODIGO",
 ];
 
 /// Pregunta antes de `/TRANSFERIR`.
@@ -1002,6 +1004,11 @@ impl App {
             "MENSAJE" => self.mensaje("No tenés suficiente maná para lanzar el hechizo."),
             "CARTEL" => self.v.cartel = Some(("Sastrería de Illiandor. Acá se venden vestimentas, confeccionadas por los mejores sastres de la región, para todas las clases y razas. Entrá con respeto y con el oro en la mano.".into(), 501)),
             "MENUCHAT" => self.v.menu_chat = true,
+            "CODIGO" => self.probar_codigo("2"),
+            "CODIGO3" => self.probar_codigo("3"),
+            "CODIGO4" => self.probar_codigo("4"),
+            "CODIGO5" => self.probar_codigo("5"),
+            "CODIGO6" => self.probar_codigo("6"),
             "QUESTS" => {
                 use ao_protocol::extra::{InfoQuest, ObjetivoQuest};
                 let obj = |t: &str, h, n| ObjetivoQuest { texto: t.into(), hecho: h, total: n };

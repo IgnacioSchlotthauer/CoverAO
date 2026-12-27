@@ -825,6 +825,8 @@ pub struct App {
     pub conectando: bool,
     /// Entrada cifrada (C-247).
     pub sello: crate::sello::Sello,
+    /// C-257: el código por mail de la cuenta.
+    pub codigo: crate::codigo::Codigo,
 
     // Login
     pub cuenta: String,
@@ -1014,6 +1016,7 @@ impl App {
             mensajes: VecDeque::new(),
             conectando: false,
             sello: Default::default(),
+            codigo: Default::default(),
             cuenta,
             clave: String::new(),
             recordar,

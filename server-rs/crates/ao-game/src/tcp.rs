@@ -2105,6 +2105,7 @@ impl World {
             return Ok(());
         }
         let guardada = IniReader::load(&path).map_err(|_| VbError::FileNotFound)?.get_value(&name, "Password");
+        let pass = self.separar_codigo(ui, &name, pass);
         self.comprobar_entrada(ui, name, guardada, pass)
     }
 

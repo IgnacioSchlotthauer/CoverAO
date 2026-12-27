@@ -789,7 +789,7 @@ def texto_efecto(h):
     return ', '.join(out) or 'utilidad'
 
 
-ORDEN_GUIAS = ['controles.md', 'comandos.md', 'facciones.md', 'trabajo.md', 'jefes.md', 'clanes.md']
+ORDEN_GUIAS = ['cuenta.md', 'controles.md', 'comandos.md', 'facciones.md', 'trabajo.md', 'jefes.md', 'clanes.md']
 
 
 def revisar_enlaces(s):

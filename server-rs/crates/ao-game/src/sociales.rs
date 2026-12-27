@@ -184,6 +184,9 @@ impl World {
             "CARA" => self.comando_cara(ui, args),
             "FOTO" => self.comando_foto(ui, args),
             "SACARCARA" => self.staff_sacar_cara(ui, args),
+            // D-561 (`codigos.rs`).
+            "SINCODIGO" => self.staff_sin_codigo(ui, args),
+            c if crate::codigos::es_comando(c) => self.comando_codigo(ui, c, args)?,
             // D-531 (`voz.rs`).
             "MUTEVOZ" => self.mute_voz(ui, args),
             "VOZ" => self.comando_voz(ui, args),

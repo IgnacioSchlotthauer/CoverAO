@@ -4,6 +4,7 @@ Lo último que cambió en el juego.
 
 ## 27 de diciembre de 2026
 
+- [Código por mail](wiki/guias/cuenta.html) para que nadie entre a tu cuenta desde otra computadora. Se maneja en Opciones, solapa Cuenta.
 - Los botones del mouse se eligen en Opciones, solapa Controles: lanzar, interactuar, atacar, mensaje directo, usar o un macro.
 - Tienda Legión: aspectos para tu ropa y tu propia cara dibujada con una foto.
 - En una ciudad que no sea enemiga se fabrica con los materiales de la bóveda.

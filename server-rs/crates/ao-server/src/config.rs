@@ -297,6 +297,10 @@ pub struct Compat {
     /// Espera creciente después de varias contraseñas mal, y aviso al dueño (D-548).
     #[serde(default = "yes")]
     pub limite_intentos_entrada: bool,
+    /// Pide un código que llega por mail al entrar desde una computadora nueva (D-561). Sólo si está
+    /// andando el servicio de `deploy/instalar-correo.sh`; cada jugador lo puede apagar en su cuenta.
+    #[serde(default = "yes")]
+    pub codigo_por_mail: bool,
     /// Deja entrar a las cuentas de ejemplo de `Servidor/Cuentas/` con la contraseña que tienen en
     /// el repositorio público (D-546). Sin la clave, no: una de ellas tiene un personaje Dios.
     #[serde(default)]
@@ -806,6 +810,7 @@ impl Default for Compat {
             entrada_cifrada: true,
             claves_con_hash: true,
             limite_intentos_entrada: true,
+            codigo_por_mail: true,
             cuentas_de_ejemplo: false,
             max_personajes_cuenta: diez_personajes(),
             corregir_fuga_numusers: true,

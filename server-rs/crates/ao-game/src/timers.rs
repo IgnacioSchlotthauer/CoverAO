@@ -34,6 +34,8 @@ impl World {
             } else {
                 let limite = self.data.server_ini.intervalos.intervalo_para_conexion;
                 let u = &mut self.users[ui as usize];
+                // D-561: tiempo para mirar el mail.
+                let limite = if u.codigo.is_some() { limite.max(crate::codigos::ESPERA_TICKS) } else { limite };
                 u.counters.idle_count += 1;
                 if u.counters.idle_count > limite {
                     u.counters.idle_count = 0;

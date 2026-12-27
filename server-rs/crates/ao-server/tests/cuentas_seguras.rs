@@ -602,3 +602,213 @@ fn las_contrasenas_faciles_no_sirven_para_una_cuenta_nueva() {
     }
     assert!(crear(&mut s, 40, "pepito", "12 de octubre", "p@example.com").dice("creada con exito"));
 }
+
+// ---------------------------------------------------------------------- código por mail (D-561)
+
+/// Un servidor con el servicio de mails "andando".
+fn con_correo() -> Srv {
+    let s = Srv::nuevo("limite_intentos_entrada = false");
+    std::fs::create_dir_all(s.save.join("Correos")).unwrap();
+    std::fs::write(s.save.join("Correos/servicio"), "1").unwrap();
+    s
+}
+
+/// Los mails que dejó el servidor, en orden: a quién, y el código (vacío si no lleva). Los saca de la carpeta.
+fn mails(s: &Srv) -> Vec<(String, String)> {
+    let mut v: Vec<PathBuf> = std::fs::read_dir(s.save.join("Correos")).unwrap().map(|e| e.unwrap().path()).filter(|p| p.extension().is_some_and(|x| x == "mail")).collect();
+    v.sort_by_key(|p| p.file_stem().unwrap().to_str().unwrap().rsplit_once('-').unwrap().1.parse::<u32>().unwrap());
+    v.iter()
+        .map(|p| {
+            let t = std::fs::read_to_string(p).unwrap();
+            std::fs::remove_file(p).unwrap();
+            let codigo = t.lines().find_map(|l| l.strip_prefix("Tu código es ")).unwrap_or("").to_string();
+            (t.lines().next().unwrap().to_string(), codigo)
+        })
+        .collect()
+}
+
+fn comando(s: &mut Srv, conn: i32, texto: &str) -> Salida {
+    s.w.data(conn, &PaqueteExtraCliente::Comando { texto: texto.into() }.bytes());
+    s.drain(conn)
+}
+
+/// (paso, para, correo, confirmado, activo, aviso) del último `CodigoCuenta`.
+fn paso(o: &Salida) -> Option<(u8, u8, String, bool, bool, String)> {
+    o.extras.iter().rev().find_map(|p| match p {
+        PaqueteExtra::CodigoCuenta { paso, para, correo, confirmado, activo, aviso, .. } => Some((*paso, *para, correo.clone(), *confirmado, *activo, aviso.clone())),
+        _ => None,
+    })
+}
+
+fn otro_codigo(c: &str) -> String {
+    format!("{:06}", (c.parse::<u32>().unwrap() + 1) % 1_000_000)
+}
+
+/// La cuenta `ana` con su mail confirmado.
+fn ana(s: &mut Srv) {
+    crear(s, 1, "ana", "secreta", "ana@example.com");
+    let o = probar(s, 2, "10.1.1.1", "ana", "secreta");
+    assert!(o.cuenta, "entra sin código porque todavía no lo confirmó");
+    assert_eq!(paso(&o).unwrap(), (3, 0, "a***@e***.com".into(), false, true, String::new()));
+    let o = comando(s, 2, "MAILCUENTA ACTUAL");
+    assert_eq!(paso(&o).unwrap().0, 2);
+    let m = mails(s);
+    assert_eq!(m[0].0, "ana@example.com");
+    let o = comando(s, 2, &format!("CODIGO {}", m[0].1));
+    let p = paso(&o).unwrap();
+    assert!(p.0 == 4 && p.3 && p.4, "{p:?}");
+    s.w.closed(2);
+    s.drain(2);
+}
+
+const MARCA: &str = "0123456789abcdef0123456789abcdef";
+
+#[test]
+fn desde_otra_computadora_hace_falta_el_codigo() {
+    let mut s = con_correo();
+    ana(&mut s);
+    let o = probar(&mut s, 3, "10.1.1.9", "ana", "secreta");
+    assert!(!o.cuenta && paso(&o).unwrap().0 == 1);
+    // Sin el código no se hace nada: ni entrar con un personaje ni tocar el mail.
+    for c in ["MAILCUENTA otro@example.com", "CODIGOMAIL NO", "EQUIPO", "EQUIPO IP 10.1.1.1"] {
+        assert!(!comando(&mut s, 3, c).cuenta, "{c}");
+    }
+    let m = mails(&s);
+    assert_eq!(m.len(), 1, "un solo mail aunque se pida seguido: {m:?}");
+    assert_eq!(paso(&comando(&mut s, 3, &format!("CODIGO {} {MARCA} 1", otro_codigo(&m[0].1)))).unwrap().5, "El código no es ese. Te quedan 4 intentos.");
+    let o = comando(&mut s, 3, &format!("CODIGO {} {MARCA} 1", m[0].1));
+    assert!(o.cuenta && paso(&o).unwrap().0 == 0);
+    s.w.closed(3);
+    // La próxima, esa computadora ya no lo necesita; otra sí, aunque sea de la misma casa.
+    let o = probar(&mut s, 4, "10.1.1.9", "ana", "secreta");
+    assert!(!o.cuenta);
+    assert!(comando(&mut s, 4, &format!("EQUIPO {MARCA}")).cuenta);
+    probar(&mut s, 5, "10.1.1.9", "ana", "secreta");
+    assert_eq!(paso(&comando(&mut s, 5, &format!("EQUIPO {}", MARCA.replace('0', "1")))).unwrap().0, 2);
+    // El código ya usado no sirve de nuevo.
+    assert!(!comando(&mut s, 5, &format!("CODIGO {}", m[0].1)).cuenta || mails(&s)[0].1 == m[0].1);
+    // La que se usó para confirmar el mail también queda recordada.
+    crear(&mut s, 7, "beto", "secreta", "beto@example.com");
+    probar(&mut s, 8, "10.1.1.1", "beto", "secreta");
+    comando(&mut s, 8, "MAILCUENTA ACTUAL");
+    let c = mails(&s).pop().unwrap().1;
+    comando(&mut s, 8, &format!("CODIGO {c} {MARCA} 1"));
+    s.w.closed(8);
+    probar(&mut s, 9, "10.1.1.9", "beto", "secreta");
+    assert!(comando(&mut s, 9, &format!("EQUIPO {MARCA}")).cuenta);
+    // Con la contraseña mal ni se habla del código.
+    let o = probar(&mut s, 6, "10.1.1.9", "ana", "mala");
+    assert!(o.dice("Contraseña incorrecta.") && paso(&o).is_none());
+}
+
+#[test]
+fn el_codigo_se_gasta_y_se_vence() {
+    let mut s = con_correo();
+    ana(&mut s);
+    probar(&mut s, 3, "10.1.1.9", "ana", "secreta");
+    comando(&mut s, 3, "CODIGO ENVIAR");
+    let c = mails(&s)[0].1.clone();
+    for _ in 0..5 {
+        assert!(!comando(&mut s, 3, &format!("CODIGO {}", otro_codigo(&c))).cuenta);
+    }
+    assert!(paso(&comando(&mut s, 3, &format!("CODIGO {c}"))).unwrap().5.contains("ya no sirve"));
+    // Cortar y volver a entrar no da intentos nuevos.
+    s.w.closed(3);
+    probar(&mut s, 4, "10.1.1.9", "ana", "secreta");
+    comando(&mut s, 4, "CODIGO ENVIAR");
+    assert!(mails(&s).is_empty());
+    assert!(!comando(&mut s, 4, &format!("CODIGO {c}")).cuenta);
+    esperar(&s, 60);
+    comando(&mut s, 4, "CODIGO ENVIAR");
+    let c = mails(&s)[0].1.clone();
+    esperar(&s, 601);
+    assert!(!comando(&mut s, 4, &format!("CODIGO {c}")).cuenta);
+    // Hasta 6 mails por hora por cuenta (uno se usó para confirmar).
+    let mut n = 0;
+    for _ in 0..8 {
+        esperar(&s, 50);
+        n += usize::from(!comando(&mut s, 4, "CODIGO ENVIAR").extras.is_empty()) * mails(&s).len();
+    }
+    assert_eq!(n, 3);
+    assert!(paso(&comando(&mut s, 4, "CODIGO ENVIAR")).unwrap().5.contains("Ya se mandaron varios"));
+}
+
+#[test]
+fn apagarlo_o_cambiar_el_mail_pide_el_codigo_al_de_siempre() {
+    let mut s = con_correo();
+    ana(&mut s);
+    probar(&mut s, 3, "10.1.1.9", "ana", "secreta");
+    comando(&mut s, 3, "CODIGO ENVIAR");
+    let c = mails(&s)[0].1.clone();
+    assert!(comando(&mut s, 3, &format!("CODIGO {c}")).cuenta);
+    // Cambiar: primero al viejo, después al nuevo, y al viejo se le avisa.
+    assert!(paso(&comando(&mut s, 3, "MAILCUENTA mal@escrito")).unwrap().5.contains("no es válido"));
+    assert_eq!(paso(&comando(&mut s, 3, "MAILCUENTA nueva@example.org")).unwrap().1, 2);
+    let m = mails(&s);
+    assert_eq!((m.len(), m[0].0.as_str()), (1, "ana@example.com"));
+    let p = paso(&comando(&mut s, 3, &format!("CODIGO {}", m[0].1))).unwrap();
+    assert_eq!((p.0, p.1, p.2.as_str()), (2, 1, "nueva@example.org"));
+    let m = mails(&s);
+    assert_eq!(m[0].0, "nueva@example.org");
+    let p = paso(&comando(&mut s, 3, &format!("CODIGO {}", m[0].1))).unwrap();
+    assert_eq!((p.0, p.2.as_str(), p.3), (4, "n***@e***.org", true));
+    assert_eq!(mails(&s), [("ana@example.com".to_string(), String::new())]);
+    // Apagar: también con código. Después se entra sin él y no se vuelve a ofrecer.
+    esperar(&s, 3601);
+    assert_eq!(paso(&comando(&mut s, 3, "CODIGOMAIL NO")).unwrap().1, 3);
+    comando(&mut s, 3, "CODIGO CANCELAR");
+    assert!(paso(&comando(&mut s, 3, "MAILCUENTA")).unwrap().4);
+    comando(&mut s, 3, "CODIGOMAIL NO");
+    let c = mails(&s).last().unwrap().1.clone();
+    assert!(!paso(&comando(&mut s, 3, &format!("CODIGO {c}"))).unwrap().4);
+    s.w.closed(3);
+    let o = probar(&mut s, 4, "10.1.1.10", "ana", "secreta");
+    assert!(o.cuenta && paso(&o).is_none());
+    // Prenderlo de nuevo no pide nada.
+    assert!(paso(&comando(&mut s, 4, "CODIGOMAIL SI")).unwrap().4);
+}
+
+#[test]
+fn sin_servicio_o_sin_mail_confirmado_nadie_queda_afuera() {
+    let mut s = con_correo();
+    ana(&mut s);
+    // La que dice que no quiere, no vuelve a ver la pregunta.
+    crear(&mut s, 5, "beto", "secreta", "no es un mail");
+    let o = probar(&mut s, 6, "10.1.1.2", "beto", "secreta");
+    assert!(o.cuenta && paso(&o).unwrap().0 == 3);
+    assert!(paso(&comando(&mut s, 6, "MAILCUENTA ACTUAL")).unwrap().5.contains("no es válido"));
+    comando(&mut s, 6, "CODIGOMAIL NO");
+    s.w.closed(6);
+    assert!(paso(&probar(&mut s, 7, "10.1.1.2", "beto", "secreta")).is_none());
+    assert!(mails(&s).is_empty());
+    std::fs::remove_file(s.save.join("Correos/servicio")).unwrap();
+    let o = probar(&mut s, 8, "10.1.1.77", "ana", "secreta");
+    assert!(o.cuenta && paso(&o).is_none());
+}
+
+#[test]
+fn el_exe_viejo_escribe_el_codigo_con_la_contrasena() {
+    let mut s = con_correo();
+    ana(&mut s);
+    let o = entrar(&mut s, 10, "ana", "secreta");
+    assert!(!o.cuenta && o.dice("tu contraseña, un espacio y el código"));
+    s.w.closed(10);
+    let c = mails(&s)[0].1.clone();
+    let desde = |s: &mut Srv, conn: i32, clave: &str| {
+        s.w.accept(conn, "10.8.0.10");
+        s.drain(conn);
+        s.enviar(conn, &ClientPacket::ConnectAccount { user_name: "ana".into(), user_password: clave.into() })
+    };
+    assert!(desde(&mut s, 11, &format!("secreta {}", otro_codigo(&c))).dice("El código no es ese"));
+    assert!(desde(&mut s, 12, &format!("mala {c}")).dice("Contraseña incorrecta."));
+    assert!(desde(&mut s, 13, &format!("secreta {c}")).cuenta);
+    s.w.closed(13);
+    // Desde esa conexión ya no lo pide; desde otra, sí. Y al cambiar la contraseña se olvida.
+    assert!(desde(&mut s, 14, "secreta").cuenta);
+    assert!(!entrar(&mut s, 15, "ana", "secreta").cuenta);
+    s.w.opts.recuperar_cuenta = true;
+    s.w.accept(16, "10.1.1.1");
+    s.w.data(16, &ao_protocol::hola_cliente_nuevo());
+    assert!(comando(&mut s, 16, "RECUPERAR ana|r|nueva99").dice("restablecida"));
+    assert!(!desde(&mut s, 17, "nueva99").cuenta);
+}

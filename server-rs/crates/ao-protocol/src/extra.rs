@@ -140,6 +140,24 @@ pub const ID_CARA_MIA: u8 = 201;
 pub const ID_CARA_FOTO: u8 = 200;
 pub const VERSION_FOTO: u8 = 31;
 pub const VERSION_CARA: u8 = 30;
+/// ID de [`PaqueteExtra::CodigoCuenta`] (D-561) y la versión del cliente nuevo desde la que se manda.
+pub const ID_CODIGO_CUENTA: u8 = 199;
+pub const VERSION_CODIGO_CUENTA: u8 = 32;
+
+/// Qué ventana del código por mail tiene que mostrar el cliente ([`PaqueteExtra::CodigoCuenta`]).
+pub mod paso_codigo {
+    /// Ninguna: el código estaba bien.
+    pub const CERRAR: u8 = 0;
+    /// Está entrando y hace falta el código, salvo que la cuenta conozca esta computadora: el cliente contesta
+    /// `EQUIPO marca` si tiene una, o `CODIGO ENVIAR`.
+    pub const EQUIPO: u8 = 1;
+    /// Se mandó un código a `correo`: hay que escribirlo.
+    pub const ESCRIBIR: u8 = 2;
+    /// Ya entró, pero la cuenta no tiene un mail confirmado: ofrecerle que lo haga.
+    pub const CONFIRMAR: u8 = 3;
+    /// Cómo está, para Opciones.
+    pub const ESTADO: u8 = 4;
+}
 /// Filas que entran en un [`PaqueteExtra::BattleRanking`].
 pub const MAX_FILAS_RANKING: usize = 50;
 /// Lotes que entran en un [`PaqueteExtra::CasaSubastas`] (también el máximo de la casa).
@@ -632,6 +650,11 @@ pub enum PaqueteExtra {
     /// antes, como [`Self::CaraDibujo`] con id -1 y -2) y un aviso para mostrarle.
     /// Formato: cuatro bytes y el aviso (string).
     CaraFoto { servicio: bool, estado: u8, quedan: u8, dibujos: u8, aviso: String },
+    /// D-561: el código por mail de la cuenta: qué mostrar ([`paso_codigo`]), para qué es el código (0 entrar, 1
+    /// confirmar el mail, 2 cambiarlo, 3 apagarlo), el mail (tapado salvo el que se acaba de escribir), si está
+    /// confirmado, si el código está prendido, si el servidor puede mandar mails, y un aviso.
+    /// Formato: cinco bytes y dos strings.
+    CodigoCuenta { paso: u8, para: u8, correo: String, confirmado: bool, activo: bool, disponible: bool, aviso: String },
     /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
@@ -894,6 +917,7 @@ impl PaqueteExtra {
             PaqueteExtra::CaraDibujo { .. } => ID_CARA_DIBUJO,
             PaqueteExtra::CaraMia { .. } => ID_CARA_MIA,
             PaqueteExtra::CaraFoto { .. } => ID_CARA_FOTO,
+            PaqueteExtra::CodigoCuenta { .. } => ID_CODIGO_CUENTA,
         }
     }
 
@@ -934,6 +958,7 @@ impl PaqueteExtra {
             PaqueteExtra::Tienda(_) | PaqueteExtra::Aspecto { .. } | PaqueteExtra::Beneficios { .. } => VERSION_TIENDA,
             PaqueteExtra::CaraDe { .. } | PaqueteExtra::CaraDibujo { .. } | PaqueteExtra::CaraMia { .. } => VERSION_CARA,
             PaqueteExtra::CaraFoto { .. } => VERSION_FOTO,
+            PaqueteExtra::CodigoCuenta { .. } => VERSION_CODIGO_CUENTA,
         }
     }
 
@@ -989,6 +1014,7 @@ impl PaqueteExtra {
                 | ID_CARA_DIBUJO
                 | ID_CARA_MIA
                 | ID_CARA_FOTO
+                | ID_CODIGO_CUENTA
         )
     }
 
@@ -1285,6 +1311,11 @@ impl PaqueteExtra {
                 q.write_long(*id)?;
                 q.write_byte(*puesta as u8)?;
                 q.write_byte(*sin_casco as u8)?;
+            }
+            PaqueteExtra::CodigoCuenta { paso, para, correo, confirmado, activo, disponible, aviso } => {
+                q.write_block(&[*paso, *para, *confirmado as u8, *activo as u8, *disponible as u8])?;
+                q.write_ascii_string(correo)?;
+                q.write_ascii_string(aviso)?;
             }
             PaqueteExtra::CaraFoto { servicio, estado, quedan, dibujos, aviso } => {
                 q.write_block(&[*servicio as u8, *estado, *quedan, *dibujos])?;
@@ -1876,6 +1907,11 @@ impl PaqueteExtra {
                 PaqueteExtra::CaraDibujo { id, parte, datos: r.block(n.max(0) as usize)? }
             }
             ID_CARA_MIA => PaqueteExtra::CaraMia { id: r.long()?, puesta: r.byte()? != 0, sin_casco: r.byte()? != 0 },
+            ID_CODIGO_CUENTA => {
+                let (paso, para) = (r.byte()?, r.byte()?);
+                let (confirmado, activo, disponible) = (r.byte()? != 0, r.byte()? != 0, r.byte()? != 0);
+                PaqueteExtra::CodigoCuenta { paso, para, correo: r.string()?, confirmado, activo, disponible, aviso: r.string()? }
+            }
             ID_CARA_FOTO => PaqueteExtra::CaraFoto {
                 servicio: r.byte()? != 0,
                 estado: r.byte()?,
@@ -2781,7 +2817,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 48);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 49);
     }
 
     #[test]
@@ -2833,6 +2869,19 @@ mod tests {
         assert_eq!((t.saldo(), t.producto(3).map(|p| p.precio), t.producto(4)), (750, Some(720), None));
         assert_eq!(crate::tienda::cabezas(4, 2), 470..=481);
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_TIENDA) };
+    }
+
+    #[test]
+    fn codigo_cuenta_ida_y_vuelta() {
+        let p = PaqueteExtra::CodigoCuenta { paso: 2, para: 1, correo: "a***@e***.com".into(), confirmado: false, activo: true, disponible: true, aviso: "Año".into() };
+        let b = p.bytes();
+        assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+        assert_eq!((b[0], p.version_minima()), (ID_CODIGO_CUENTA, VERSION_CODIGO_CUENTA));
+        let mut r = Reader::new(&b);
+        assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
+        assert_eq!(r.consumed(), b.len());
+        assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_CODIGO_CUENTA) };
     }
 
     #[test]

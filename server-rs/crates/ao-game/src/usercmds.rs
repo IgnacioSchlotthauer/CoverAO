@@ -919,6 +919,7 @@ impl World {
             let mut f = ProfileFile::load(&path);
             let r = self.clave_para_guardar(&new_pass).map_err(std::io::Error::other).and_then(|c| {
                 f.set(&name, "Password", Some(&c));
+                crate::codigos::olvidar_equipos(&mut f);
                 crate::claves::guardar_cuenta(&path, &f)
             });
             if let Err(e) = r {
