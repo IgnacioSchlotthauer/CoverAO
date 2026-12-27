@@ -54,9 +54,9 @@ target `x86_64-pc-windows-msvc`.
 - Las rarezas y bugs del VB6 que afectan al juego se **replican** y están documentados en
   `MIGRATION_LOG.md` (R-001 … R-103). Ejemplos: desbordes de `Integer`/`Byte` que cortan un
   handler, el anti-"telefrag" que desconecta sin aviso, el `/HOGAR` que manda al usuario 1.
-- Las dos puertas traseras del original (contraseña maestra `ISNOTHING123456789` y el paquete
-  `Beta`, que da nivel 50 al instante) se replican, pero se pueden apagar en `server.toml`. En la
-  configuración de producción de `deploy/` están **apagadas** (D-060).
+- Las puertas traseras del original están **cerradas** (D-060, D-544): la contraseña maestra no
+  existe más, para entrar con un personaje hay que poner la contraseña de su cuenta, y el paquete
+  `Beta` (nivel 50 al instante) está apagado salvo que se prenda en `server.toml`.
 - Los errores de runtime de VB6 (desborde, índice fuera de rango, tipo) se modelan como
   `VbResult` y terminan donde terminaría el `On Error` del original (D-005).
 

@@ -245,20 +245,31 @@ impl Default for Log {
     }
 }
 
+fn diez_personajes() -> usize {
+    10
+}
+
 /// Flags de compatibilidad. Por defecto se comporta **igual que el original**.
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 pub struct Compat {
-    /// Acepta la contraseña maestra `ISNOTHING123456789` en cualquier cuenta (Cuentas.bas:90).
-    #[serde(default = "yes")]
+    /// Sin efecto desde D-544: la contraseña maestra del original (abría cualquier cuenta) se sacó
+    /// del código. Se sigue aceptando para que arranquen los `server.toml` que ya la tienen.
+    #[serde(default)]
     pub master_password_enabled: bool,
-    /// Atiende el paquete `Beta` (nivel 50 instantáneo, Protocol.bas `HandleBeta`).
-    #[serde(default = "yes")]
+    /// Atiende el paquete `Beta` (nivel 50 instantáneo, Protocol.bas `HandleBeta`). Sin la clave,
+    /// apagado (D-544); `true` = VB6.
+    #[serde(default)]
     pub beta_packet_enabled: bool,
     /// Exige que el login de personajes use la cuenta autenticada con contraseña en la misma
-    /// conexión (MIGRATION_LOG D-020). El original no lo exige.
-    #[serde(default)]
+    /// conexión (MIGRATION_LOG D-020). Sin la clave, prendido (D-544): el original no lo exige y
+    /// alcanza con saber el nombre de la cuenta para entrar con sus personajes.
+    #[serde(default = "yes")]
     pub login_estricto: bool,
+    /// Personajes que entran en una cuenta (D-545). El VB6 sólo lo controla en el cliente;
+    /// 0 = sin tope.
+    #[serde(default = "diez_personajes")]
+    pub max_personajes_cuenta: usize,
     /// Corrige la fuga de `NumUsers` al volver al panel de cuenta tras `/salir` (R-022). Prendida
     /// por defecto desde D-222: con la fuga, tras `MaxUsers` salidas el servidor rechaza todo login.
     #[serde(default = "yes")]
@@ -742,9 +753,10 @@ fn yes() -> bool {
 impl Default for Compat {
     fn default() -> Self {
         Self {
-            master_password_enabled: true,
-            beta_packet_enabled: true,
-            login_estricto: false,
+            master_password_enabled: false,
+            beta_packet_enabled: false,
+            login_estricto: true,
+            max_personajes_cuenta: diez_personajes(),
             corregir_fuga_numusers: true,
             corregir_overflow_criminal: true,
             limite_conexiones_ip: true,
@@ -1006,7 +1018,7 @@ mod tests {
         assert_eq!(c.save_dir(), Path::new("run-data"));
         assert_eq!(c.network.bind, "0.0.0.0");
         assert_eq!(c.network.port, None);
-        assert!(c.compat.master_password_enabled);
+        assert!(!c.compat.beta_packet_enabled && c.compat.login_estricto);
         assert_eq!(c.log.level, "info");
         assert!(c.compat.hogar_sacerdote && c.compat.ciudades_faccion);
         assert_eq!(c.compat.constitucion_minima_vida, 16);
@@ -1029,6 +1041,8 @@ mod tests {
             assert!(x.tope_pociones_atributo && x.oro_npc_sin_usuario_al_piso);
             assert!(x.facciones_013 && x.ignorar_fin_comercio_sin_comercio);
             assert!(x.sacerdotes_faccion && x.hogar_por_faccion);
+            // D-544: sin contraseña no se entra, aunque el server.toml no diga nada.
+            assert!(x.login_estricto && !x.beta_packet_enabled);
         }
     }
 
@@ -1041,7 +1055,6 @@ mod tests {
         assert_eq!(c.network.port, Some(8000));
         assert_eq!(c.intervals.get("IntervaloNpcAI"), Some(&400));
         assert!(!c.compat.beta_packet_enabled);
-        assert!(c.compat.master_password_enabled);
         assert_eq!(c.save_dir(), Path::new("/srv/ao"));
         assert!(Config::from_toml("data_dir=\"x\"\nfoo=1\n").is_err());
     }

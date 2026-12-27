@@ -36,9 +36,9 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
     );
     let offset = chrono::Local::now().offset().local_minus_utc() as i64;
     let mut opts = GameOptions {
-        master_password: cfg.compat.master_password_enabled,
         beta_packet: cfg.compat.beta_packet_enabled,
         login_estricto: cfg.compat.login_estricto,
+        max_personajes_cuenta: cfg.compat.max_personajes_cuenta,
         corregir_fuga_numusers: cfg.compat.corregir_fuga_numusers,
         corregir_overflow_criminal: cfg.compat.corregir_overflow_criminal,
         utc_offset_secs: offset,

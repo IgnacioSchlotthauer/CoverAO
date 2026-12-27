@@ -2,12 +2,11 @@
 //! servidores (D-484). De los archivos del mundo sólo se lee.
 
 use crate::world::World;
-use ao_data::accounts::{create_account, is_pj_of_account, normalize_name, MASTER_PASSWORD};
+use ao_data::accounts::{create_account, is_pj_of_account, normalize_name, valid_name};
 use ao_data::paths::DataPaths;
 use ao_data::server_ini::{es_gm, GmList};
-use ao_protocol::{PaqueteExtra, ServerPacket};
-use vb6compat::ini::{IniReader, ProfileFile};
-use vb6compat::strings::cbyte_str;
+use ao_protocol::PaqueteExtra;
+use vb6compat::ini::ProfileFile;
 use vb6compat::{VbError, VbResult};
 
 /// Lo que se le contesta al `.exe` de 2015 y a un cliente nuevo sin actualizar (D3).
@@ -16,18 +15,13 @@ pub const MSG_CLIENTE_VIEJO: &str = "El Battle se juega con el cliente nuevo, ac
 pub const MSG_CREAR_EN_EL_MUNDO: &str =
     "Las cuentas se crean y se recuperan en el Mundo. Elegí Mundo en la pantalla de entrada, creá la cuenta y volvé al Battle con ella.";
 
-/// Un nombre de cuenta que no se sale de la carpeta `Cuentas/`.
-fn cuenta_valida(name: &str) -> bool {
-    !name.is_empty() && !name.contains(['/', '\\', ':', '\0']) && !name.starts_with('.')
-}
-
 /// ¿El personaje `nombre` existe en `paths` y es de otra cuenta que `cuenta`?
 fn es_de_otra_cuenta(paths: &DataPaths, nombre: &str, cuenta: &str) -> bool {
     if !paths.charfile(nombre).is_file() {
         return false;
     }
     let cuenta = normalize_name(cuenta);
-    !(cuenta_valida(&cuenta)
+    !(valid_name(&cuenta)
         && paths.account(&cuenta).is_file()
         && is_pj_of_account(paths, nombre, &cuenta).unwrap_or(false))
 }
@@ -65,31 +59,19 @@ impl World {
     pub(crate) fn battle_conectar_cuenta(&mut self, ui: i16, name: &str, pass: &str) -> VbResult<()> {
         let name = normalize_name(name);
         let Some(b) = &self.battle else { return Ok(()) };
-        if !cuenta_valida(&name) || !b.mundo.account(&name).is_file() {
+        if !valid_name(&name) || !b.mundo.account(&name).is_file() {
             self.fail_login(ui, "La cuenta no existe. Las cuentas se crean en el Mundo.");
             return Ok(());
         }
         let password = self.clave_de_cuenta(&name);
-        // `reconectar_cuenta` (volver al panel con /SALIR) usa la maestra desde adentro; a los
-        // clientes nunca se les acepta (`apagar_opciones`).
-        let interna = self.opts.master_password && pass == MASTER_PASSWORD;
-        if (password.is_empty() || pass != password) && !interna {
+        if password.is_empty() || pass != password {
             self.fail_login(ui, "Contraseña incorrecta.");
             return Ok(());
         }
         if !self.paths.account(&name).is_file() {
             create_account(&self.paths, &name, "", "", "", 0).map_err(|_| VbError::FileNotFound)?;
         }
-        let leer = IniReader::load(&self.paths.account(&name)).map_err(|_| VbError::FileNotFound)?;
-        let num_pjs = cbyte_str(&leer.get_value("PJS", "NumPjs"))?;
-        self.users[ui as usize].cuenta_autenticada = Some(name);
-        self.write(ui, &ServerPacket::ShowAccount);
-        for i in 1..=num_pjs {
-            let pj = leer.get_value("PJS", &format!("PJ{i}"));
-            self.write_add_pj(ui, &pj, i);
-        }
-        self.flush_buffer(ui);
-        Ok(())
+        self.mostrar_cuenta(ui, name)
     }
 
     /// La contraseña de la cuenta: en el battle, la del mundo.

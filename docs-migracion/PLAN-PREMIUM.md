@@ -301,9 +301,9 @@ Cada fase se publica y se prueba antes de la siguiente. S, M y L es el tamaño d
 ### Fase 0 — Cuentas seguras
 - [ ] 0.1 Contraseñas con hash y conversión al entrar. (M)
 - [ ] 0.2 Límite de intentos y aviso al dueño de la cuenta. (S)
-- [ ] 0.3 Sacar la contraseña maestra del código. (S)
+- [x] 0.3 Sacar la contraseña maestra del código, y cerrar otras tres formas de entrar sin la contraseña (D-544). (S)
 - [ ] 0.4 Entrada cifrada en el cliente nuevo. (M)
-- [ ] 0.5 Tope de personajes en el servidor. (S)
+- [x] 0.5 Tope de personajes en el servidor (D-545). (S)
 
 ### Fase 1 — Créditos y tienda, sin plata
 - [ ] 1.1 Libro de créditos y comandos del staff. (M)

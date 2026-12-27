@@ -176,7 +176,12 @@ impl ProfileFile {
 
     /// `WritePrivateProfileString(section, key, value)`. `value = None` equivale a pasar
     /// `vbNullString` desde VB6, que **borra la clave**.
+    ///
+    /// D-544: la sección, la clave y el valor se cortan en el primer salto de línea (o `NUL`), que
+    /// es hasta donde los lee `GetVar`. El VB6 escribía el resto tal cual, y un texto de un jugador
+    /// con saltos de línea agregaba claves y secciones al archivo.
     pub fn set(&mut self, section: &str, key: &str, value: Option<&str>) {
+        let (section, key, value) = (una_linea(section), una_linea(key), value.map(una_linea));
         match self.section_range(section) {
             Some((s, e)) => {
                 let pos = (s + 1..e).find(
@@ -262,6 +267,11 @@ impl ProfileFile {
         }
         std::fs::write(path, encode_cp1252(&self.to_text()))
     }
+}
+
+/// `s` hasta el primer salto de línea o `NUL`: lo único que entra en una línea de un `.ini`.
+pub fn una_linea(s: &str) -> &str {
+    s.split(['\r', '\n', '\0']).next().unwrap_or("")
 }
 
 /// `GetVar(file, main, var)` (FileIO.bas:1131): lee el archivo en cada llamada, como el VB6.
@@ -657,5 +667,14 @@ mod tests {
             v,
             IniReader::parse("[A]\r\nK=1\r\nK=2\r\nK=3\r\n").get_value("A", "K")
         );
+    }
+
+    /// D-544: un texto con saltos de línea no agrega claves ni secciones.
+    #[test]
+    fn set_escribe_una_sola_linea() {
+        let mut p = ProfileFile::parse("[A]\r\nX=1\r\n");
+        p.set("A", "X", Some("hola\r\n[B]\r\nY=2"));
+        p.set("A", "Z\nW=3", Some("z"));
+        assert_eq!(p.to_text(), "[A]\r\nX=hola\r\nZ=z\r\n");
     }
 }

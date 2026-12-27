@@ -446,7 +446,7 @@ fn se_entra_con_la_cuenta_del_mundo() {
     for (cuenta, clave, dice) in [
         ("ana", "clave1", "Contraseña incorrecta."),
         ("ana", "", "Contraseña incorrecta."),
-        ("ana", ao_data::accounts::MASTER_PASSWORD, "Contraseña incorrecta."),
+        ("ana", "ISNOTHING123456789", "Contraseña incorrecta."),
         ("nadie", "x", "La cuenta no existe."),
         ("../Cuentas/ANA", "Clave1", "La cuenta no existe."),
         ("", "", "La cuenta no existe."),

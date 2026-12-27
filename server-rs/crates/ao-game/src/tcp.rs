@@ -8,7 +8,7 @@ use crate::send::{font, to_u8, SendTarget};
 use crate::user::{BancoInventario, Inventario, User, UserObj};
 use crate::usuarios::VB_WHITE;
 use crate::world::World;
-use ao_data::accounts::{add_user_in_account, is_pj_of_account, normalize_name, MASTER_PASSWORD};
+use ao_data::accounts::{add_user_in_account, is_pj_of_account, normalize_name, num_pjs, valid_name};
 use ao_data::charfile::{CharFile, Faccion, InvSlot, SaveExtra};
 use ao_data::consts::{class, gender, obj_type, player_type, race, MAXMASCOTAS};
 use ao_data::maps::{ObjSlot, WorldPos};
@@ -591,6 +591,12 @@ impl World {
         // D-484 (`[compat] nombres_battle`): el nombre es de un personaje de batalla ajeno.
         if self.nombre_de_battle_ajeno(name, account) {
             self.write_error_msg(ui, "Ese nombre lo usa un personaje del Battle de otra cuenta.");
+            return Ok(());
+        }
+        // D-545: el tope de personajes por cuenta, que en el VB6 sólo mira el cliente.
+        let tope = self.opts.max_personajes_cuenta;
+        if tope > 0 && num_pjs(&self.paths, account) >= tope {
+            self.write_error_msg(ui, &format!("Ya tenés {tope} personajes en esta cuenta."));
             return Ok(());
         }
         // ModRaza(UserRaza): índice fuera de 1..6 ⇒ error 9.
@@ -2018,19 +2024,26 @@ impl World {
         }
         let name = normalize_name(name);
         let path = self.paths.account(&name);
-        if !path.exists() {
+        if !valid_name(&name) || !path.exists() {
             self.fail_login(ui, "La cuenta no existe.");
             return Ok(());
         }
-        let leer = IniReader::load(&path).map_err(|_| VbError::FileNotFound)?;
-        let password = leer.get_value(&name, "Password");
-        let master = self.opts.master_password && pass == MASTER_PASSWORD;
-        if pass != password && !master {
+        // D-544: una cuenta sin contraseña (archivo roto) no se abre con la vacía.
+        let guardada = IniReader::load(&path).map_err(|_| VbError::FileNotFound)?.get_value(&name, "Password");
+        if guardada.is_empty() || pass != guardada {
             self.fail_login(ui, "Contraseña incorrecta.");
             return Ok(());
         }
+        self.mostrar_cuenta(ui, name)
+    }
+
+    /// La segunda mitad de `ConectarCuenta`: con la contraseña ya comprobada (o al volver al panel
+    /// con `/SALIR`), la cuenta queda autenticada en la conexión y se manda su lista de personajes.
+    /// `name` ya normalizado.
+    pub(crate) fn mostrar_cuenta(&mut self, ui: i16, name: String) -> VbResult<()> {
+        let leer = IniReader::load(&self.paths.account(&name)).map_err(|_| VbError::FileNotFound)?;
         let num_pjs = cbyte_str(&leer.get_value("PJS", "NumPjs"))?;
-        self.users[ui as usize].cuenta_autenticada = Some(name.clone());
+        self.users[ui as usize].cuenta_autenticada = Some(name);
         self.write(ui, &ServerPacket::ShowAccount);
         for i in 1..=num_pjs {
             let pj = leer.get_value("PJS", &format!("PJ{i}"));

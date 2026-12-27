@@ -15,10 +15,11 @@ level = "info"
 dir = "/var/log/coverao"   # ao-server.log.AAAA-MM-DD, uno por día (además de stdout/journal)
 
 [compat]
-# Todo igual que el original EXCEPTO dos puertas traseras que están en el código fuente público
-# del VB6 y que en un servidor expuesto a Internet permiten tomar cualquier cuenta o subir a
-# nivel 50 al instante (MIGRATION_LOG D-007, D-060). Poné `true` para el comportamiento original.
-master_password_enabled = false  # contraseña maestra ISNOTHING123456789 en cualquier cuenta
+# Dos puertas traseras del código fuente público del VB6 permiten, en un servidor expuesto a
+# Internet, entrar con el personaje de cualquiera o subir a nivel 50 al instante (MIGRATION_LOG
+# D-007, D-060, D-544): están cerradas. La contraseña maestra directamente no existe más.
+login_estricto = true            # para entrar con un personaje hay que haber puesto la contraseña de su cuenta (D-544); false = VB6: alcanza con saber el nombre
+max_personajes_cuenta = 10       # personajes por cuenta (D-545); 0 = sin tope, como el VB6 (sólo lo miraba el cliente)
 beta_packet_enabled = false      # paquete Beta: nivel 50 instantáneo
 limite_conexiones_ip = true      # SecurityIp: 1 conexión nueva por IP por segundo
 cliente_sin_hogar = true         # el Hunter AO.exe distribuido no tiene /HOGAR: IDs >= 74 corridos (D-064)

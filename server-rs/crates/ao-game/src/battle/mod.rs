@@ -227,7 +227,6 @@ pub fn apagar_opciones(o: &mut GameOptions) {
     o.ventaja_nivel_pct = 0;
     // La cuenta se comprueba siempre en la misma conexión y sin puertas traseras.
     o.login_estricto = true;
-    o.master_password = false;
     o.beta_packet = false;
     o.nombres_battle = None;
 }

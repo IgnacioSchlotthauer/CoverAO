@@ -13,7 +13,7 @@
 
 use crate::send::font;
 use crate::world::World;
-use ao_data::accounts::MASTER_PASSWORD;
+use ao_data::accounts::normalize_name;
 use ao_protocol::ServerPacket;
 
 impl World {
@@ -90,20 +90,18 @@ impl World {
         self.trabajo_segundo(); // D-540
     }
 
-    /// `ConectarCuenta(i, Account, "ISNOTHING123456789")` tras `/SALIR`: se usa la contraseña
-    /// maestra aunque esté desactivada para los clientes.
+    /// `ConectarCuenta(i, Account, "ISNOTHING123456789")` tras `/SALIR` (General.bas:1215): el VB6
+    /// vuelve al panel de cuenta con su contraseña maestra. Acá la maestra no existe (D-544): el
+    /// personaje ya entró con esa cuenta, así que se muestra el panel directamente.
     fn reconectar_cuenta(&mut self, i: i16, account: &str) {
-        let saved = self.opts.master_password;
-        self.opts.master_password = true;
-        if let Err(e) = self.conectar_cuenta(i, account, MASTER_PASSWORD) {
-            tracing::error!(
-                "Error en PasarSegundo. Err: {} - {} - UserIndex: {}",
-                e,
-                e.number(),
-                i
-            );
+        let name = normalize_name(account);
+        if !self.paths.account(&name).is_file() {
+            self.fail_login(i, "La cuenta no existe.");
+            return;
         }
-        self.opts.master_password = saved;
+        if let Err(e) = self.mostrar_cuenta(i, name) {
+            tracing::error!("Error en PasarSegundo. Err: {} - {} - UserIndex: {}", e, e.number(), i);
+        }
     }
 
     fn pasar_segundo_user(&mut self, i: i16) {

@@ -309,6 +309,9 @@ fn comandos_de_gm_sueltos() {
 fn beta_sube_a_50_y_resetea() {
     // Protocol.bas:16908-16970
     let (mut w, _) = mundo();
+    // D-544: apagado si la configuración no lo pide.
+    assert!(!w.opts.beta_packet);
+    w.opts.beta_packet = true;
     user(&mut w, 1, "Probador");
     let u = &mut w.users[1];
     u.stats.elv = 1;

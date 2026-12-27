@@ -63,7 +63,6 @@ hechizo_materializar = false
 navegacion_automatica = false
 pasaje_viaje_directo = false
 recuperar_cuenta = false
-master_password_enabled = false
 beta_packet_enabled = false
 ventaja_nivel_pct = 0
 login_estricto = true

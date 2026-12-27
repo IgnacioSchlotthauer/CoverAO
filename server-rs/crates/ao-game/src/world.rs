@@ -36,13 +36,14 @@ pub enum NetCmd {
 /// Opciones que no existen en el VB6 (desvíos documentados en MIGRATION_LOG).
 #[derive(Debug, Clone)]
 pub struct GameOptions {
-    /// Acepta la contraseña maestra `ISNOTHING123456789` (D-007). Por defecto `true`.
-    pub master_password: bool,
     /// Atiende el paquete `Beta` (D-007). Por defecto `true`.
     pub beta_packet: bool,
     /// Exige que `LoginExistingChar`/`LoginNewChar` usen la cuenta autenticada con
     /// contraseña en la misma conexión (D-020). Por defecto `false` (como el VB6).
     pub login_estricto: bool,
+    /// D-545: personajes que entran en una cuenta. El VB6 sólo lo controla en el cliente. 0 = sin
+    /// tope (VB6).
+    pub max_personajes_cuenta: usize,
     /// Corrige la fuga de `NumUsers` al volver al panel de cuenta (R-022). Por defecto
     /// `false` (como el VB6).
     pub corregir_fuga_numusers: bool,
@@ -582,9 +583,9 @@ pub struct GameOptions {
 impl Default for GameOptions {
     fn default() -> Self {
         Self {
-            master_password: true,
             beta_packet: true,
             login_estricto: false,
+            max_personajes_cuenta: 0,
             corregir_fuga_numusers: false,
             corregir_overflow_criminal: false,
             utc_offset_secs: 0,

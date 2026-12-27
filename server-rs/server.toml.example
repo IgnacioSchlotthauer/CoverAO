@@ -20,10 +20,10 @@ level = "info"
 # dir = "logs-rs"    # logs rotados por día además de stdout
 
 [compat]
-# Comportamientos del original que conviene desactivar en producción (MIGRATION_LOG D-007).
-master_password_enabled = true   # contraseña maestra ISNOTHING123456789
-beta_packet_enabled = true       # paquete Beta: nivel 50 instantáneo
-login_estricto = false           # true: exigir contraseña de cuenta en la misma conexión
+# Puertas traseras del original, cerradas (MIGRATION_LOG D-007, D-544).
+beta_packet_enabled = false      # true: paquete Beta, nivel 50 instantáneo
+login_estricto = true            # false: como el VB6, se entra con un personaje sabiendo sólo el nombre de la cuenta
+max_personajes_cuenta = 10       # personajes por cuenta (D-545); 0 = sin tope, como el VB6 (sólo lo miraba el cliente)
 corregir_fuga_numusers = false   # true: corrige NumUsers al volver al panel tras /salir
 corregir_overflow_criminal = true  # false: como el VB6, los renegados son expulsados por error 6 (R-023)
 limite_conexiones_ip = true     # SecurityIp: 1 conexión nueva por IP por segundo (D-038)

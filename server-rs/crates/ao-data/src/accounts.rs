@@ -5,16 +5,22 @@ use crate::paths::DataPaths;
 use std::io::Write;
 use std::path::Path;
 use vb6compat::encoding::encode_cp1252;
-use vb6compat::ini::{IniReader, ProfileFile};
+use vb6compat::ini::{una_linea, IniReader, ProfileFile};
 use vb6compat::strings::{cbyte_str, ltrim, rtrim, str_int, trim, ucase};
 use vb6compat::{VbError, VbResult};
-
-/// Contraseña maestra de `ConectarCuenta` (Cuentas.bas:90). Ver MIGRATION_LOG D-007.
-pub const MASTER_PASSWORD: &str = "ISNOTHING123456789";
 
 /// `UCase$(LTrim(RTrim(name)))`, normalización de `CrearCuenta`/`ConectarCuenta`.
 pub fn normalize_name(name: &str) -> String {
     ucase(&ltrim(&rtrim(name)))
+}
+
+/// ¿`name` (ya normalizado) sirve como nombre de cuenta? Es el nombre de un archivo de `Cuentas/`
+/// y el de su sección: ni carpetas ni saltos de línea (D-544).
+pub fn valid_name(name: &str) -> bool {
+    !name.is_empty()
+        && !name.starts_with('.')
+        && !name.contains(['/', '\\', ':'])
+        && !name.chars().any(char::is_control)
 }
 
 /// Contenido de un `.cnt` tal como lo usa `ConectarCuenta`.
@@ -44,14 +50,18 @@ impl Account {
         })
     }
 
-    /// `Pass <> Password And Not Pass = MASTER` invertido: `true` si puede entrar.
-    pub fn password_ok(&self, pass: &str, master_enabled: bool) -> bool {
-        pass == self.password || (master_enabled && pass == MASTER_PASSWORD)
+    /// `Pass <> Password` (Cuentas.bas:90) invertido: `true` si puede entrar. La contraseña maestra
+    /// del original, que abría cualquier cuenta, no existe en este servidor, y una cuenta guardada
+    /// sin contraseña no se abre con la vacía (D-544).
+    pub fn password_ok(&self, pass: &str) -> bool {
+        !self.password.is_empty() && pass == self.password
     }
 }
 
 /// `CrearCuenta` (Cuentas.bas:46): escribe el archivo con `Print #` (CRLF, ANSI).
-/// Devuelve `Ok(false)` si ya existía (el VB6 cierra el socket sin avisar).
+/// Devuelve `Ok(false)` si ya existía (el VB6 cierra el socket sin avisar) o si el nombre no sirve
+/// ([`valid_name`]). Cada dato entra en su línea y nada más (D-544): el VB6 escribía los saltos de
+/// línea, y con ellos se podía agregar a la cuenta propia el personaje de otro.
 pub fn create_account(
     paths: &DataPaths,
     name: &str,
@@ -61,8 +71,9 @@ pub fn create_account(
     pregunta: u8,
 ) -> std::io::Result<bool> {
     let name = normalize_name(name);
+    let (pass, mail, respuesta) = (una_linea(pass), una_linea(mail), una_linea(respuesta));
     let path = paths.account(&name);
-    if path.exists() {
+    if !valid_name(&name) || path.exists() {
         return Ok(false);
     }
     if let Some(d) = path.parent() {
@@ -107,6 +118,11 @@ pub fn add_user_in_account(paths: &DataPaths, name: &str, account: &str) -> VbRe
     f.save(&path).map_err(|_| VbError::FileNotFound)
 }
 
+/// Personajes que tiene la cuenta (`NumPjs`).
+pub fn num_pjs(paths: &DataPaths, account: &str) -> usize {
+    ProfileFile::load(&paths.account(&normalize_name(account))).get("PJS", "NumPjs").trim().parse().unwrap_or(0)
+}
+
 /// `IsPJOfAccount` (Cuentas.bas:20).
 pub fn is_pj_of_account(paths: &DataPaths, name: &str, account: &str) -> VbResult<bool> {
     let f = ProfileFile::load(&paths.account(account));
@@ -129,10 +145,10 @@ mod tests {
         assert_eq!(a.password, "asd");
         assert_eq!(a.num_pjs, 4);
         assert_eq!(a.pjs, vec!["Eter", "Valquidia", "Neotrix", "Rexina"]);
-        assert!(a.password_ok("asd", false));
-        assert!(!a.password_ok("ASD", false));
-        assert!(a.password_ok(MASTER_PASSWORD, true));
-        assert!(!a.password_ok(MASTER_PASSWORD, false));
+        assert!(a.password_ok("asd"));
+        assert!(!a.password_ok("ASD"));
+        // D-544: la contraseña maestra del VB6 no abre nada.
+        assert!(!a.password_ok("ISNOTHING123456789"));
 
         let dir = std::env::temp_dir().join(format!("ao-cnt-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);

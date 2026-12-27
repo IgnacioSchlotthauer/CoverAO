@@ -7225,3 +7225,35 @@ de las salidas.
 ## C-246 — Cliente: los botones del inventario de la interfaz nueva tapaban el equipo
 
 En la interfaz nueva (`hud.rs`), *Usar*, *Equipar* y *Tirar* se dibujaban encima de la fila de ranuras de equipo (D-439). Ahora van debajo. La clásica estaba bien.
+
+## D-544 — Cuentas: se cerraron cuatro formas de entrar con el personaje de otro
+
+Parte de la fase 0 de `docs-migracion/PLAN-PREMIUM.md` (P-181).
+
+- **Sin contraseña (R-024, D-020).** El VB6 no comprueba nada en `LoginExistingChar`/`LoginNewChar`:
+  alcanza con mandar el nombre de la cuenta. La opción que lo exige (`[compat] login_estricto`) existía
+  pero estaba apagada por defecto y no figuraba en `deploy/server.toml`. Ahora, sin la clave, está
+  **prendida**. El `Hunter AO.exe` y el cliente nuevo abren la cuenta y entran por la misma conexión
+  (`frmPanelAccount.frm`, `frmCrearPersonaje.frm`), así que no les cambia nada. `false` = VB6.
+- **Contraseña maestra (D-007, D-022).** `ISNOTHING123456789` se sacó del código. El panel de cuenta
+  después de `/SALIR` (General.bas:1215), que la usaba por dentro, ahora se muestra directamente
+  (`mostrar_cuenta`). `master_password_enabled` se sigue leyendo para que arranquen los `server.toml`
+  que la tienen, pero no hace nada.
+- **Contraseña vacía.** Una cuenta cuyo `Password` se lee vacío (archivo roto) se abría mandando la
+  contraseña vacía. Ya no se abre. Los nombres con carpetas o caracteres de control se rechazan
+  (`ao_data::accounts::valid_name`).
+- **Saltos de línea.** El mail, la respuesta o la contraseña con saltos de línea agregaban líneas al
+  `.cnt`: con `[PJS] PJ1=<personaje de otro>` la cuenta propia quedaba dueña de ese personaje. Cada
+  dato entra en una línea. La misma defensa está en `vb6compat::ini::ProfileFile::set`, o sea en todo
+  lo que el servidor guarda como `.ini` (personajes, clanes, cuentas): corta en el primer salto de
+  línea, que es hasta donde lo lee `GetVar`.
+
+El paquete `Beta` (nivel 50 al instante, D-007) también pasa a estar apagado si falta la clave.
+
+Pruebas: `ao-server/tests/cuentas_seguras.rs`.
+
+## D-545 — Tope de personajes por cuenta en el servidor
+
+El tope de 10 personajes sólo lo miraba el cliente (y el `.cnt` nace con `PJ1..PJ10`). Ahora
+`ConnectNewUser` lo rechaza también en el servidor. `[compat] max_personajes_cuenta` (10 sin la clave;
+0 = VB6). Las cuentas que ya tengan más los conservan. El battle sigue con su propio tope.
