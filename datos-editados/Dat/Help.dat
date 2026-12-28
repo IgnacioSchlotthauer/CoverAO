@@ -4,7 +4,7 @@ NumLines=12
 [Help]
 Line1=* Comandos básicos: /ONLINE (quiénes están conectados), /EST (tus estadísticas), /MEDITAR, /DESCANSAR, /HORA y /SALIR.
 Line2=* Si estás muerto, buscá un sacerdote en una ciudad: hacé clic sobre él y escribí /RESUCITAR (/CURAR te cura las heridas). La runa te lleva a tu ciudad de hogar; con /HOGAR frente a un sacerdote elegís esa ciudad.
-Line3=* Comercio y banco: /COMERCIAR con un comerciante o con otro jugador seleccionado; frente al banquero /BOVEDA, /DEPOSITAR cantidad, /RETIRAR cantidad y /BALANCE.
+Line3=* Comercio y banco: /COMERCIAR con un comerciante o con otro jugador seleccionado; frente al banquero /BOVEDA, /DEPOSITAR cantidad, /RETIRAR cantidad y /BALANCE. A su lado, el Proveedor compra de una vez tu lista de cosas (doble clic en él).
 Line4=* Grupo: /INVITAR nombre, o clic en alguien de un grupo y /PARTY para pedirle entrar. /PMSG texto le habla al grupo y /SALIRPARTY te saca. Con el cliente viejo: /CREARPARTY y /ACCEPTPARTY nombre.
 Line5=* Clanes: /FUNDARCLAN, /CMSG texto, /ONLINECLAN y /SALIRCLAN. Facciones: /ENLISTAR, /RECOMPENSA e /INFORMACION frente al líder de un ejército.
 Line6=* Arenas: /DUELO y /DEATH desde una zona segura, /SALIRDUELO y /SALIRDEATH para volver. /APOSTAR cantidad frente al timbero.

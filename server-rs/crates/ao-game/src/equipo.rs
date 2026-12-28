@@ -50,7 +50,7 @@ pub fn ranura_de_tipo(obj_type: i32, sub_tipo: u8) -> Option<u8> {
 }
 
 /// ¿Es una de las 4 ranuras de equipo propiamente dicho (lo que se equipa con `Equipped`)?
-fn ranura_equipable(r: u8) -> bool {
+pub(crate) fn ranura_equipable(r: u8) -> bool {
     matches!(
         r,
         ranura_equipo::ARMA | ranura_equipo::ARMADURA | ranura_equipo::CASCO | ranura_equipo::ESCUDO
@@ -189,7 +189,7 @@ impl World {
     }
 
     /// Primera casilla del inventario donde puede ir `oi` (la misma pila si entra, o una vacía).
-    fn casilla_para(&self, ui: i16, oi: i16, cant: i16) -> Option<u8> {
+    pub(crate) fn casilla_para(&self, ui: i16, oi: i16, cant: i16) -> Option<u8> {
         let inv = &self.users[ui as usize].invent;
         let max = inv.max_slots;
         let sirve = |s: &u8| {

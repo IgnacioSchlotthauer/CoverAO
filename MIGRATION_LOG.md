@@ -7937,3 +7937,24 @@ letra es más chica: entran ocho. En Opciones, solapa Consola, se elige chica, m
 Pedido P-236. Una sola ventana: los del grupo con sus barras, dónde está cada uno, y un campo para invitar; los jugadores a la vista salen como
 botones. La invitación aparece arriba de la vista con "Entrar" y "No". A la izquierda quedan las barras de los compañeros, que se apagan desde la misma
 ventana. `/GRUPO` la abre y `/INVITAR nombre` invita.
+
+## D-585 — El Proveedor y las listas de compras
+
+Pedido P-249. NPC 659 (`NpcType=20`) al lado del banquero de cada ciudad; lo ubica `tools/proveedor_datos.py`.
+
+- La lista (objeto y cuántos se quieren tener) es del personaje y va en `[COMPRAS]` de su charfile. Una de 12 objetos para todos; con el producto 25
+  de la tienda, tres de 30.
+- "Comprar todo" trae lo que falta hasta esa cantidad, contando lo que lleva encima y puesto. Sale del inventario de los comerciantes de esa ciudad: su
+  precio, el descuento por Comercio, su stock y la regla de las armaduras de facción. No vende pergaminos, pasajes ni llaves.
+- Se paga con el oro que lleva y, si no alcanza, con el del banco. Cada objeto se compra entero o no se compra.
+- Lo que se viste queda puesto si esa ranura estaba vacía.
+- No atiende a los enemigos de la ciudad, como los demás comerciantes, ni en el Battle.
+
+El producto 25 daba conjuntos de atajos (C-248). Conserva el número y el `Tipo=Atajos`, así lo comprado sigue valiendo. Paquete `Compras` (195,
+versión 36) y comandos `COMPRAS LISTA n objeto-cantidad…` y `COMPRAS COMPRAR n`.
+
+## C-273 — La lista de compras
+
+Pedido P-249. A la izquierda lo que se vende en la ciudad, con buscador; un clic lo suma a la lista. A la derecha la lista con cuántos, lo que cuesta
+lo que falta y "Comprar todo". "Agregar lo que llevo encima" la arma con el equipo puesto. Salen los conjuntos de atajos de C-248: la columna de
+números al lado de la barra, la tecla y su lugar en `coverao.toml`. Quedan los atajos y macros que estaban en uso.

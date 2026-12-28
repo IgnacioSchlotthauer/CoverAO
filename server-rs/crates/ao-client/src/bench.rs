@@ -349,6 +349,7 @@ pub fn demo_cuadro(app: &mut App) {
             "gmmod" => crate::gm_mod::demo(app, arg),
             // D-445: `subasta SOLAPA` abre la casa de subastas con lotes de mentira.
             "subasta" => crate::subasta::demo(app, arg),
+            "compras" => crate::compras::demo(app, arg),
             // C-248: `premium SOLAPA [PRODUCTO [comprar]]`, la tienda por créditos.
             "premium" => crate::tienda::demo(app, arg),
             // D-553: `cara [ventana|vacia|retrato]`.

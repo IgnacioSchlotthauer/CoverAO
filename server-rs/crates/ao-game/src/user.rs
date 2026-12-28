@@ -540,6 +540,8 @@ pub struct User {
     pub posiciones_party_enviadas: Option<Vec<ao_protocol::MiembroParty>>,
     /// Invitaciones al grupo (D-584).
     pub grupo: crate::grupo::GrupoUsuario,
+    /// D-585: las listas de compras del Proveedor.
+    pub compras: Vec<crate::compras::Lista>,
     /// D-175..D-179: estado del chat global, del correo abierto y de los retos.
     pub social: crate::sociales::EstadoSocial,
     /// D-190: misiones aceptadas y cobradas (`[QUESTS]` del charfile).
@@ -615,6 +617,7 @@ impl Default for User {
             familiar_inicial: None,
             posiciones_party_enviadas: None,
             grupo: Default::default(),
+            compras: Default::default(),
             social: Default::default(),
             quests: Default::default(),
             tutorial: None,

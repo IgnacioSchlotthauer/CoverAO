@@ -130,11 +130,11 @@ Icono=12821
 Descripcion=40 lugares más en la bóveda de todos los personajes de tu cuenta. Se pueden comprar dos.
 
 [PRODUCTO25]
-Nombre=Conjuntos de atajos
+Nombre=Más listas de compras
 Tipo=Atajos
 Precio=150
 Icono=12822
-Descripcion=Guardás tres configuraciones de atajos y cambiás de una a otra, por ejemplo una para pelear y otra para trabajar.
+Descripcion=El Proveedor, al lado del banquero, te guarda tres listas de 30 objetos en vez de una de 12. Por ejemplo una para pelear y otra para trabajar.
 
 ; Colgantes (D-551): uno por vez, sólo contra criaturas. Efecto: Vida o Mana (parte del daño que se hace;
 ; no cuenta contra jefes), Oro (más oro) o Botin (cada objeto cae un tanto más seguido). Cuanto va en %.

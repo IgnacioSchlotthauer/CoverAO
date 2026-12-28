@@ -22,9 +22,6 @@ pub struct Config {
     /// Si falta en el archivo vale 0 (no el `VERSION` de `Default`), para que se migre.
     #[serde(default)]
     pub version: u32,
-    /// C-248: el conjunto de atajos en uso (desde 1); los otros están en [`Config::conjuntos`].
-    #[serde(default = "primero", skip_serializing_if = "es_primero")]
-    pub conjunto: u8,
     pub servidor: Servidor,
     pub cuenta: Cuenta,
     pub video: Video,
@@ -43,29 +40,11 @@ pub struct Config {
     /// [`crate::atajos`].
     #[serde(skip_serializing_if = "BTreeMap::is_empty")]
     pub atajos: Atajos,
-    /// C-248: los conjuntos de atajos que no están en uso, por número.
-    #[serde(skip_serializing_if = "BTreeMap::is_empty")]
-    pub conjuntos: BTreeMap<String, Conjunto>,
 }
 
 /// La barra de atajos de cada personaje.
 pub type Atajos = BTreeMap<String, Vec<crate::atajos::Atajo>>;
 
-/// Un conjunto de atajos guardado: los macros y la barra de cada personaje.
-#[derive(Debug, Clone, Default, Serialize, Deserialize, PartialEq)]
-#[serde(default)]
-pub struct Conjunto {
-    pub macros: Vec<Macro>,
-    pub atajos: Atajos,
-}
-
-fn primero() -> u8 {
-    1
-}
-
-fn es_primero(n: &u8) -> bool {
-    *n == 1
-}
 
 /// Versión actual de [`Config`].
 pub const VERSION: u32 = 4;
@@ -136,8 +115,6 @@ impl Default for Config {
             consola: Default::default(),
             macros: vec![Macro::default(); MAX_MACROS],
             atajos: Default::default(),
-            conjunto: 1,
-            conjuntos: Default::default(),
         }
     }
 }
@@ -285,8 +262,6 @@ pub struct Teclas {
     /// Mantener para hablarle por voz al clan y al grupo, estén donde estén (C-240).
     pub voz_clan: String,
     pub voz_grupo: String,
-    /// Pasar al conjunto de atajos siguiente (C-248).
-    pub otros_atajos: String,
     /// Tecla de cada macro (cuadros de abajo, de izquierda a derecha). Por defecto F1..F11 como
     /// el viejo.
     pub macros: Vec<String>,
@@ -340,7 +315,6 @@ impl Default for Teclas {
             voz: s("V"),
             voz_clan: s("B"),
             voz_grupo: s("G"),
-            otros_atajos: String::new(),
             macros: (1..=MAX_MACROS).map(|i| format!("F{i}")).collect(),
         }
     }
@@ -424,21 +398,6 @@ pub fn carpeta_exe() -> PathBuf {
 }
 
 impl Config {
-    /// C-248: pasa al conjunto de atajos `n` y guarda el que estaba. Uno que nunca se usó empieza como
-    /// una copia del que estaba.
-    pub fn usar_conjunto(&mut self, n: u8) {
-        if n == self.conjunto || n == 0 {
-            return;
-        }
-        let actual = Conjunto { macros: self.macros.clone(), atajos: self.atajos.clone() };
-        if let Some(c) = self.conjuntos.remove(&n.to_string()) {
-            (self.macros, self.atajos) = (c.macros, c.atajos);
-            self.macros.resize(MAX_MACROS, Macro::default());
-        }
-        self.conjuntos.insert(self.conjunto.to_string(), actual);
-        self.conjunto = n;
-    }
-
     /// ¿El macro `i` se auto-usa al mantener su tecla? Por defecto sólo los dos últimos (10 y
     /// 11), como venían.
     pub fn auto_usar(&self, i: usize) -> bool {

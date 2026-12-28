@@ -22,6 +22,7 @@ mod clasica;
 mod clasica_ventanas;
 mod codigo;
 mod comandos;
+mod compras;
 mod config;
 mod cuenta;
 mod cursores;

@@ -371,48 +371,6 @@ impl App {
         }
     }
 
-    /// C-248: pasa al conjunto de atajos `n` (desde 1), si la cuenta los tiene (D-550).
-    fn elegir_conjunto(&mut self, n: u8) {
-        if n == self.cfg.conjunto || !(1..=self.beneficios.atajos).contains(&n) {
-            return;
-        }
-        self.cfg.usar_conjunto(n);
-        self.guardar_config();
-        self.consola(format!("Atajos: conjunto {n}."), rgb(0, 200, 200), false, false, Canal::Chat);
-    }
-
-    /// La tecla "Otros atajos": al conjunto siguiente.
-    pub fn pasar_de_conjunto(&mut self) {
-        if self.beneficios.atajos > 1 {
-            self.elegir_conjunto(self.cfg.conjunto % self.beneficios.atajos + 1);
-        } else {
-            self.consola_fuente("Los conjuntos de atajos se compran en la tienda.", 3, Canal::Chat);
-        }
-    }
-
-    /// Los números de los conjuntos, a la izquierda de la barra.
-    fn dibujar_conjuntos(&mut self) {
-        let n = self.beneficios.atajos;
-        if n < 2 {
-            return;
-        }
-        let (primero, ultimo) = (self.cuadro_atajo(0), self.cuadro_atajo(NUM_ATAJOS - 1));
-        let paso = (ultimo.y + ultimo.h - primero.y) / n as f32;
-        for i in 1..=n {
-            let c = r(primero.x - 19.0, primero.y + (i - 1) as f32 * paso, 16.0, paso - 2.0);
-            let (en_uso, sobre) = (self.cfg.conjunto == i, c.contiene(self.ui.mouse));
-            self.ui.rect(c, Color::new(0.0, 0.0, 0.0, if en_uso { 0.75 } else { 0.40 }));
-            self.ui.borde(c, if en_uso { rgb(240, 200, 90) } else { Color::new(0.75, 0.68, 0.5, if sobre { 0.9 } else { 0.4 }) });
-            let col = if en_uso { rgb(240, 200, 90) } else { Color::new(0.9, 0.85, 0.75, 0.8) };
-            self.ui.texto_caja(&i.to_string(), c, ui::Alin::Centro, 11.0, col, true, ui::Trazo::Contorno);
-            self.ui.ayuda_si(c, &format!("Conjunto de atajos {i}: cambia esta barra y los macros. También con la tecla \"Otros atajos\" de Opciones."));
-            if sobre && self.ui.click && !self.ui.click_usado {
-                self.ui.click_usado = true;
-                self.elegir_conjunto(i);
-            }
-        }
-    }
-
     /// Rectángulo del cuadro `i` de la barra.
     pub fn cuadro_atajo(&self, i: usize) -> R {
         cuadro_en(self.vista(), i)
@@ -423,7 +381,6 @@ impl App {
         if !self.cfg.juego.barra_atajos || self.user.nombre.is_empty() {
             return;
         }
-        self.dibujar_conjuntos();
         let atajos = self.atajos();
         let arrastrando = self
             .arrastre

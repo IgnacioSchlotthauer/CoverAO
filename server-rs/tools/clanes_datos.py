@@ -84,10 +84,10 @@ def alcanza(m):
     return mejor
 
 
-def lugar(m):
-    """Una casilla libre cerca del banquero, con lugar para pasar alrededor y bajo el mismo techo."""
-    if any(k == MAESTRE for _, _, k in m.npcs):
-        m.npcs = [n for n in m.npcs if n[2] != MAESTRE]
+def lugar(m, npc=MAESTRE):
+    """Una casilla libre cerca del banquero para `npc`, con lugar para pasar alrededor y bajo el mismo techo."""
+    if any(k == npc for _, _, k in m.npcs):
+        m.npcs = [n for n in m.npcs if n[2] != npc]
     malas = set(m.bloqueos) | {(x, y) for x, y, _ in m.npcs} | {o[:2] for o in m.objetos} | {s[:2] for s in m.salidas}
     trig = {(x, y): t for x, y, t in m.triggers}
     bx, by = next((x, y) for x, y, k in m.npcs if k == BANQUERO)

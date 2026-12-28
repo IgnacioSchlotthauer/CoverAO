@@ -44,8 +44,9 @@ pub mod arma {
 /// Lugares de una pestaña de bóveda, y pestañas que puede haber (la de siempre y dos compradas).
 pub const LUGARES_PESTANIA: u8 = 40;
 pub const PESTANIAS_BOVEDA: u8 = 3;
-/// Conjuntos de atajos con el producto comprado.
-pub const CONJUNTOS_ATAJOS: u8 = 3;
+/// Listas de compras del Proveedor (D-585) con el producto comprado. Hasta D-585 el mismo producto daba
+/// conjuntos de atajos, y por eso el tipo se llama `Atajos`.
+pub const LISTAS_COMPRAS: u8 = 3;
 
 /// Lo que se ve en lugar del equipo real (0: lo real).
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]

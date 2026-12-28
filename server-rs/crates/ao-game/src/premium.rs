@@ -169,6 +169,12 @@ impl World {
         }
     }
 
+    /// D-585: ¿la cuenta compró las listas de compras?
+    pub(crate) fn tiene_listas_de_compras(&mut self, ui: i16) -> bool {
+        let cuenta = self.cuenta_de_usuario(ui);
+        self.extras_de(&cuenta).atajos
+    }
+
     /// Las casillas de bóveda de cada personaje de la cuenta.
     pub(crate) fn casillas_de_boveda(&mut self, cuenta: &str) -> usize {
         MAX_BANCOINVENTORY_SLOTS as usize * (1 + self.extras_de(cuenta).pestanias)
@@ -192,7 +198,7 @@ impl World {
         let p = PaqueteExtra::Beneficios {
             personajes: self.tope_personajes(cuenta).min(u8::MAX as usize) as u8,
             boveda: pt::LUGARES_PESTANIA * (1 + e.pestanias as u8),
-            atajos: if e.atajos { pt::CONJUNTOS_ATAJOS } else { 1 },
+            atajos: if e.atajos { pt::LISTAS_COMPRAS } else { 1 },
         };
         self.write_raw(ui, &p.bytes());
     }
@@ -675,7 +681,7 @@ impl World {
             }
             Tipo::Lugar | Tipo::Atajos => {
                 self.write_beneficios(ui, &cuenta);
-                if p.tipo == Tipo::Lugar { "Listo: tenés lugar para un personaje más." } else { "Listo: podés guardar tres conjuntos de atajos." }
+                if p.tipo == Tipo::Lugar { "Listo: tenés lugar para un personaje más." } else { "Listo: tenés tres listas de compras más grandes en el Proveedor." }
             }
             _ => {
                 self.premium_recargar(&cuenta);

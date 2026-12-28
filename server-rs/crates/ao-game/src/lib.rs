@@ -25,6 +25,7 @@ pub mod combate;
 pub mod correo;
 pub mod cuentas_cliente;
 pub mod comercio;
+pub mod compras;
 pub mod consts;
 pub mod efectos;
 pub mod facciones;

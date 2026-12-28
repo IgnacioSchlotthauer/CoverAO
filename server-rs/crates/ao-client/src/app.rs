@@ -572,6 +572,8 @@ pub struct Ventanas {
     pub gm_mod_pedido: bool,
     /// D-445: la casa de subastas ([`crate::subasta`]).
     pub subasta: Option<crate::subasta::VSubasta>,
+    /// C-273: la lista de compras del Proveedor.
+    pub compras: Option<crate::compras::VCompras>,
     /// C-248: la tienda por créditos ([`crate::tienda`]).
     pub tienda: Option<crate::tienda::VTienda>,
     /// C-251: el staff le pone la cara a alguien ([`crate::caras`]).
@@ -646,6 +648,7 @@ pub enum Vid {
     PanelGm,
     GmMod,
     Subasta,
+    Compras,
     Tienda,
     Cara,
     Foto,
@@ -715,6 +718,7 @@ impl Ventanas {
             (self.panel_gm.is_some(), Vid::PanelGm),
             (self.gm_mod.is_some(), Vid::GmMod),
             (self.subasta.is_some(), Vid::Subasta),
+            (self.compras.is_some(), Vid::Compras),
             (self.tienda.is_some(), Vid::Tienda),
             (self.cara.is_some(), Vid::Cara),
             (self.foto.is_some(), Vid::Foto),

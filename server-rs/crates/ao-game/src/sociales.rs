@@ -170,6 +170,7 @@ impl World {
         match cmd.as_str() {
             "GLOBAL" => self.chat_global(ui, args),
             "GRUPO" => self.comando_grupo(ui, args)?, // D-584
+            "COMPRAS" => self.comando_compras(ui, args)?, // D-585
             "FMSG" => self.chat_faccion(ui, args),
             // D-465: canal y propuestas de los rangos 10 (`rangos_faccion.rs`).
             "CONSEJO" => self.chat_consejo(ui, args),

@@ -152,6 +152,9 @@ pub const VERSION_BATTLE_ARENA: u8 = 34;
 /// ID de [`PaqueteExtra::Grupo`] (D-584) y la versión del cliente nuevo desde la que se manda.
 pub const ID_GRUPO: u8 = 196;
 pub const VERSION_GRUPO: u8 = 35;
+/// ID de [`PaqueteExtra::Compras`] (D-585) y la versión del cliente nuevo desde la que se manda.
+pub const ID_COMPRAS: u8 = 195;
+pub const VERSION_COMPRAS: u8 = 36;
 
 /// Qué muestra el cliente del tutorial ([`GuiaTutorial::fase`]).
 pub mod fase_tutorial {
@@ -605,7 +608,7 @@ pub struct InfoQuest {
 }
 
 /// Un paquete extra del servidor.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum PaqueteExtra {
     /// Los otros miembros de la party del jugador con su posición (para el minimapa y el mapa
     /// del mundo). Lista vacía: ya no está en una party. Formato: cantidad (byte) y por cada
@@ -717,7 +720,7 @@ pub enum PaqueteExtra {
     /// Cómo se ve `char_index` en lugar de su equipo real (0: lo real). Sólo si hay algo que cambiar o
     /// si dejó de haberlo. Formato: cinco integers.
     Aspecto { char_index: i16, aspecto: crate::tienda::Aspecto },
-    /// Lo que la cuenta tiene de más: personajes, lugares de bóveda y conjuntos de atajos en total. En
+    /// Lo que la cuenta tiene de más: personajes, lugares de bóveda y listas de compras en total. En
     /// la pantalla de personajes y al comprar. Formato: tres bytes.
     Beneficios { personajes: u8, boveda: u8, atajos: u8 },
     /// D-553: el personaje `char_index` lleva la cara propia `id` en lugar de su cabeza (0: ninguna). En
@@ -753,6 +756,11 @@ pub enum PaqueteExtra {
     /// maná, banderas (1 líder, 2 muerto, 4 cobra) (bytes), mapa (integer), x, y (bytes); cantidad de avisos (byte) y
     /// por cada uno nombre (string), si pide (boolean), clase, nivel, cuántos y segundos (bytes).
     Grupo { miembros: Vec<MiembroGrupo>, avisos: Vec<AvisoGrupo> },
+    /// D-585: el Proveedor de una ciudad: lo que se vende ahí (objeto y precio de uno) y las listas de compras del
+    /// personaje (objeto y cuántos quiere tener). Formato: si abre la ventana (boolean), objetos por lista (byte), oro en
+    /// el banco (long), cantidad de productos (integer) y por cada uno objeto (integer) y precio (single); cantidad de
+    /// listas (byte) y por cada una cantidad (byte) y objeto y cuántos (integers).
+    Compras { abrir: bool, max_objetos: u8, banco: i32, productos: Vec<(i16, f32)>, listas: Vec<Vec<(i16, i16)>> },
     /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
@@ -1019,6 +1027,7 @@ impl PaqueteExtra {
             PaqueteExtra::Tutorial(_) => ID_TUTORIAL,
             PaqueteExtra::BattleArena { .. } => ID_BATTLE_ARENA,
             PaqueteExtra::Grupo { .. } => ID_GRUPO,
+            PaqueteExtra::Compras { .. } => ID_COMPRAS,
         }
     }
 
@@ -1063,6 +1072,7 @@ impl PaqueteExtra {
             PaqueteExtra::Tutorial(_) => VERSION_TUTORIAL,
             PaqueteExtra::BattleArena { .. } => VERSION_BATTLE_ARENA,
             PaqueteExtra::Grupo { .. } => VERSION_GRUPO,
+            PaqueteExtra::Compras { .. } => VERSION_COMPRAS,
         }
     }
 
@@ -1122,6 +1132,7 @@ impl PaqueteExtra {
                 | ID_TUTORIAL
                 | ID_BATTLE_ARENA
                 | ID_GRUPO
+                | ID_COMPRAS
         )
     }
 
@@ -1425,6 +1436,24 @@ impl PaqueteExtra {
                 q.write_ascii_string(aviso)?;
             }
             PaqueteExtra::BattleArena { otros } => q.write_integer(*otros)?,
+            PaqueteExtra::Compras { abrir, max_objetos, banco, productos, listas } => {
+                q.write_boolean(*abrir)?;
+                q.write_byte(*max_objetos)?;
+                q.write_long(*banco)?;
+                q.write_integer(productos.len() as i16)?;
+                for (o, p) in productos {
+                    q.write_integer(*o)?;
+                    q.write_single(*p)?;
+                }
+                q.write_byte(listas.len() as u8)?;
+                for l in listas {
+                    q.write_byte(l.len() as u8)?;
+                    for (o, c) in l {
+                        q.write_integer(*o)?;
+                        q.write_integer(*c)?;
+                    }
+                }
+            }
             PaqueteExtra::Grupo { miembros, avisos } => {
                 q.write_byte(miembros.len() as u8)?;
                 for m in miembros {
@@ -2052,6 +2081,22 @@ impl PaqueteExtra {
                 PaqueteExtra::CodigoCuenta { paso, para, correo: r.string()?, confirmado, activo, disponible, aviso: r.string()? }
             }
             ID_BATTLE_ARENA => PaqueteExtra::BattleArena { otros: r.integer()? },
+            ID_COMPRAS => {
+                let (abrir, max_objetos, banco) = (r.boolean()?, r.byte()?, r.long()?);
+                let mut productos = Vec::new();
+                for _ in 0..r.integer()? {
+                    productos.push((r.integer()?, r.single()?));
+                }
+                let mut listas = Vec::new();
+                for _ in 0..r.byte()? {
+                    let mut l = Vec::new();
+                    for _ in 0..r.byte()? {
+                        l.push((r.integer()?, r.integer()?));
+                    }
+                    listas.push(l);
+                }
+                PaqueteExtra::Compras { abrir, max_objetos, banco, productos, listas }
+            }
             ID_GRUPO => {
                 let mut miembros = Vec::new();
                 for _ in 0..r.byte()? {
@@ -2986,7 +3031,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 52);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 53);
     }
 
     #[test]
@@ -3076,6 +3121,19 @@ mod tests {
             assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
             assert_eq!(r.consumed(), b.len());
         }
+        let p = PaqueteExtra::Compras {
+            abrir: true,
+            max_objetos: 12,
+            banco: 1_234_567,
+            productos: vec![(38, 12.5), (39, 900.0)],
+            listas: vec![vec![(38, 200), (39, 10_000)], vec![]],
+        };
+        let b = p.bytes();
+        assert_eq!((b[0], p.version_minima()), (ID_COMPRAS, VERSION_COMPRAS));
+        let mut r = Reader::new(&b);
+        assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
+        assert_eq!(r.consumed(), b.len());
+        assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
     }
 
     #[test]

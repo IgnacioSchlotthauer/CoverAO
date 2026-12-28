@@ -1249,3 +1249,135 @@ fn un_personaje_nuevo_no_hereda_nada_del_que_estuvo_antes_en_su_lugar() {
         .collect();
     assert!(distinto.is_empty(), "{distinto:#?}");
 }
+
+// ------------------------------------------------------------------ el Proveedor (D-585)
+
+/// (tope, banco, productos, listas) del último paquete del Proveedor.
+type Compras = (u8, i32, Vec<(i16, f32)>, Vec<Vec<(i16, i16)>>);
+
+fn compras(s: &Salida) -> Option<Compras> {
+    s.extras.iter().rev().find_map(|p| match p {
+        PaqueteExtra::Compras { max_objetos, banco, productos, listas, .. } => Some((*max_objetos, *banco, productos.clone(), listas.clone())),
+        _ => None,
+    })
+}
+
+/// Lo para al lado del Proveedor de `mapa`; devuelve dónde está el NPC.
+fn al_proveedor(s: &mut Srv, conn: i32, mapa: i16) -> (u8, u8) {
+    let p = s.w.npcs.iter().find(|n| n.flags.npc_active && n.npc_type == 20 && n.pos.map == mapa).expect("no hay Proveedor").pos;
+    let ui = s.ui(conn);
+    let v = (0..=6).map(|k| (p.x + k % 3 - 1, p.y + k / 3)).find(|&(x, y)| (x, y) != (p.x, p.y) && s.w.legal_pos(mapa, x, y, false, true).unwrap()).unwrap();
+    s.w.warp_user_char(ui, mapa, v.0, v.1, false).unwrap();
+    s.drain(conn);
+    (p.x as u8, p.y as u8)
+}
+
+#[test]
+fn hay_un_proveedor_en_cada_ciudad_y_vende_lo_de_ahi() {
+    let mut s = Srv::nuevo();
+    let a = s.pj(1, "Ana", true);
+    // Lindos es de la República: a una imperial no la atiende.
+    let (x, y) = al_proveedor(&mut s, a, 64);
+    assert!(compras(&s.enviar(a, &ClientPacket::DoubleClick { x, y })).is_none());
+    s.u(a).faccion.ciudadano = 0;
+    for m in [1, 20, 34, 60, 64, 112, 151, 180, 184, 194, 218, 770, 815] {
+        let (x, y) = al_proveedor(&mut s, a, m);
+        let o = s.enviar(a, &ClientPacket::DoubleClick { x, y });
+        let c = compras(&o).unwrap_or_else(|| panic!("mapa {m}: {:?}", o.msgs));
+        assert!(c.2.len() >= 20, "mapa {m}: {}", c.2.len());
+        assert!(c.2.iter().all(|p| ![24, 36, 9].contains(&s.w.data.objs.get(p.0 as i32).unwrap().obj_type)), "mapa {m}");
+        assert_eq!((c.0, c.3.len()), (12, 1));
+    }
+    // El .exe viejo se entera de que no es para él.
+    let v = s.pj(2, "Vieja", false);
+    let (x, y) = al_proveedor(&mut s, v, 1);
+    assert!(s.enviar(v, &ClientPacket::DoubleClick { x, y }).dice("con el cliente nuevo"));
+}
+
+#[test]
+fn el_proveedor_compra_lo_que_falta_de_la_lista() {
+    let mut s = Srv::nuevo();
+    let a = s.pj(1, "Ana", true);
+    let (x, y) = al_proveedor(&mut s, a, 1);
+    let c = compras(&s.enviar(a, &ClientPacket::DoubleClick { x, y })).unwrap();
+    let de_tipo = |s: &Srv, t: i32| c.2.iter().copied().find(|p| s.w.data.objs.get(p.0 as i32).unwrap().obj_type == t).unwrap();
+    let pocion = de_tipo(&s, 11);
+    let u = s.u(a);
+    u.invent.object.iter_mut().for_each(|o| *o = UserObj::default());
+    u.invent.object[0] = UserObj { obj_index: pocion.0, amount: 30, ..Default::default() };
+    (u.stats.gld, u.stats.banco) = (100, 5_000_000);
+
+    // Se guarda en el servidor, sin repetidos ni objetos que no existen, y vuelve al entrar.
+    s.cmd(a, &format!("COMPRAS LISTA 1 {}-200 {0}-5 9999-1 1575-1", pocion.0));
+    let tengo = |s: &mut Srv, o: i16| s.u(a).invent.object.iter().filter(|x| x.obj_index == o).map(|x| x.amount as i32).sum::<i32>();
+    let o = s.cmd(a, "COMPRAS COMPRAR 1");
+    assert_eq!(tengo(&mut s, pocion.0), 200, "{o:?}");
+    assert!(o.dice("Compraste lo que te faltaba"), "{:?}", o.msgs);
+    // Primero el oro de encima y después el del banco: ni uno más ni uno menos.
+    let gasto = (pocion.1 as f64 * 170.0 + 0.5).floor() as i32;
+    let st = &s.u(a).stats;
+    assert_eq!((st.gld, st.banco), ((100 - gasto).max(0), 5_000_000 - (gasto - 100).max(0)));
+    // De nuevo no compra nada.
+    let antes = s.u(a).stats.banco;
+    assert!(!s.cmd(a, "COMPRAS COMPRAR 1").dice("Compraste"));
+    assert_eq!((tengo(&mut s, pocion.0), s.u(a).stats.banco), (200, antes));
+
+    // Sin oro, sin lugar o lejos: ni cobra ni da.
+    s.cmd(a, &format!("COMPRAS LISTA 1 {}-400", pocion.0));
+    (s.u(a).stats.gld, s.u(a).stats.banco) = (1, 1);
+    assert!(s.cmd(a, "COMPRAS COMPRAR 1").dice("No te alcanzó el oro"));
+    assert_eq!((tengo(&mut s, pocion.0), s.u(a).stats.gld, s.u(a).stats.banco), (200, 1, 1));
+    s.u(a).stats.gld = 1_000_000;
+    let max = s.u(a).invent.max_slots as usize;
+    s.u(a).invent.object[..max].iter_mut().for_each(|o| *o = UserObj { obj_index: 389, amount: 1, ..Default::default() });
+    assert!(s.cmd(a, "COMPRAS COMPRAR 1").dice("No te entró"));
+    assert_eq!(s.u(a).stats.gld, 1_000_000);
+    let ui = s.ui(a);
+    s.w.warp_user_char(ui, 1, 50, 50, false).unwrap();
+    assert!(s.cmd(a, "COMPRAS COMPRAR 1").dice("Acercate al Proveedor"));
+    s.u(a).flags.muerto = 1;
+    assert!(s.cmd(a, "COMPRAS COMPRAR 1").dice("muerto"));
+}
+
+#[test]
+fn lo_que_se_viste_queda_puesto_y_las_listas_se_guardan() {
+    let mut s = Srv::nuevo();
+    let a = s.pj(1, "Ana", true);
+    let (x, y) = al_proveedor(&mut s, a, 1);
+    let c = compras(&s.enviar(a, &ClientPacket::DoubleClick { x, y })).unwrap();
+    let ui = s.ui(a);
+    let arma = c
+        .2
+        .iter()
+        .map(|p| p.0)
+        .find(|&o| {
+            let d = s.w.data.objs.get(o as i32).unwrap();
+            d.obj_type == 2 && d.min_elv <= 1 && d.proyectil == 0 && s.w.clase_puede_usar_item(ui, o)
+        })
+        .expect("un arma para nivel 1");
+    s.u(a).invent.object.iter_mut().for_each(|o| *o = UserObj::default());
+    s.u(a).stats.gld = 1_000_000;
+    s.cmd(a, &format!("COMPRAS LISTA 1 {arma}-1"));
+    let o = s.cmd(a, "COMPRAS COMPRAR 1");
+    let u = s.u(a);
+    assert!(u.invent.object.iter().any(|x| x.obj_index == arma && x.equipped == 1), "{arma}: {:?}", o.msgs);
+    // Puesta también cuenta: no compra otra.
+    assert!(s.cmd(a, "COMPRAS COMPRAR 1").dice("No te falta nada"));
+
+    // Con una sola lista no se tocan la 2 ni la 3; con el producto, sí, y entran más objetos.
+    let muchos: Vec<String> = c.2.iter().take(20).map(|p| format!("{}-2", p.0)).collect();
+    s.cmd(a, &format!("COMPRAS LISTA 2 {}", muchos.join(" ")));
+    assert!(s.u(a).compras.get(1).is_none_or(|l| l.is_empty()));
+    s.cmd(a, &format!("COMPRAS LISTA 1 {}", muchos.join(" ")));
+    assert_eq!(s.u(a).compras[0].len(), 12);
+    s.regalar("CTA1", 150);
+    assert_eq!(s.comprar(a, 11, 150, "").beneficios().map(|b| b.2), Some(3));
+    s.cmd(a, &format!("COMPRAS LISTA 2 {}", muchos.join(" ")));
+    let c = compras(&s.enviar(a, &ClientPacket::DoubleClick { x, y })).unwrap();
+    assert_eq!((c.0, c.3.iter().map(Vec::len).collect::<Vec<_>>()), (30, vec![12, 20, 0]));
+
+    // Sale y vuelve a entrar: siguen ahí.
+    s.salir(a);
+    let f = ProfileFile::load(&s.save.join("Charfile/ANA.chr"));
+    assert_eq!(f.get("COMPRAS", "Lista2").split(',').count(), 20);
+}

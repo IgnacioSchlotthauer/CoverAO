@@ -72,6 +72,7 @@ Se piden con doble clic y se ven con `/QUEST`. Las del principio pagan oro, expe
 ## Si morís
 
 - Se cae lo que llevás encima, salvo lo de newbie. Guardá lo que no uses en la **bóveda** del banquero.
+- Para volver a equiparte, hablá con el **Proveedor**, al lado del banquero: compra de una vez todo lo que pusiste en tu lista.
 - Buscá un sacerdote y hacele clic derecho: te revive. También podés usar la runa, aunque estés muerto.
 - Tus cosas quedan en el piso donde caíste: si vas rápido, las recuperás.
 

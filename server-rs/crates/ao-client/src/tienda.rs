@@ -655,7 +655,7 @@ impl App {
             tipo::LUGAR if b.personajes > 0 => Some(format!("Hoy tu cuenta puede tener {} personajes.", b.personajes)),
             tipo::BOVEDA => Some(format!("Hoy tu bóveda tiene {} lugares.", b.boveda)),
             tipo::FOTO if self.user.cara.id > 0 => Some("Si la comprás de nuevo, la que tenés queda hasta que esté la otra.".into()),
-            tipo::ATAJOS if b.atajos < 2 => Some("Hoy tenés un solo conjunto de atajos.".into()),
+            tipo::ATAJOS if b.atajos < 2 => Some("Hoy el Proveedor te guarda una lista de 12 objetos.".into()),
             _ => None,
         };
         if let Some(t) = hoy {
@@ -773,8 +773,8 @@ impl App {
         let b = self.beneficios;
         self.etiqueta_oscura("Lo que tiene tu cuenta", a.x, caja.y + caja.h + 8.0);
         let personajes = if b.personajes == 0 { "sin límite".to_string() } else { format!("hasta {}", b.personajes) };
-        let atajos = if b.atajos > 1 { format!("{} conjuntos", b.atajos) } else { "un conjunto".into() };
-        for (i, (t, x)) in [("Personajes", personajes), ("Bóveda", format!("{} lugares", b.boveda)), ("Atajos", atajos)].iter().enumerate() {
+        let atajos = if b.atajos > 1 { format!("{} de 30 objetos", b.atajos) } else { "una de 12 objetos".into() };
+        for (i, (t, x)) in [("Personajes", personajes), ("Bóveda", format!("{} lugares", b.boveda)), ("Listas de compras", atajos)].iter().enumerate() {
             let f = r(a.x, caja.y + caja.h + 26.0 + i as f32 * 16.0, a.w, 16.0);
             self.tl_texto(t, f, O_APAGADO, Alin::Izq, 12.0);
             self.tl_texto(x, f, O_TEXTO, Alin::Der, 12.0);

@@ -73,7 +73,7 @@ Cambian cómo te ves. **Las estadísticas siguen siendo las de lo que tenés equ
 | Cambio de nombre | 500 | Una vez cada 30 días; el nombre viejo queda reservado 90 días y el staff ve el historial |
 | Lugar para otro personaje | 300 | Hoy son 10 por cuenta; hasta 5 más |
 | Pestaña de bóveda (40 lugares) | 400 | Hasta 2 **[M3]** |
-| Conjuntos de atajos guardados | 150 | Cambiar todos los macros de una vez |
+| Más listas de compras | 150 | Tres listas de 30 objetos en el Proveedor, en vez de una de 12 (D-585; antes, conjuntos de atajos) |
 
 ### 2.4 Colgantes [M2]
 

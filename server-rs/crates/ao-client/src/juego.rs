@@ -98,6 +98,9 @@ impl App {
             ao_protocol::PaqueteExtra::ClaveServidor { publica, reto } => self.sello_recibido(publica, reto),
             ao_protocol::PaqueteExtra::PosicionesParty { miembros } => self.mundo.party = miembros,
             ao_protocol::PaqueteExtra::Grupo { miembros, avisos } => self.grupo.recibir(miembros, avisos),
+            ao_protocol::PaqueteExtra::Compras { abrir, max_objetos, banco, productos, listas } => {
+                self.recibir_compras(abrir, max_objetos, banco, productos, listas)
+            }
             ao_protocol::PaqueteExtra::CorreoBandeja { cartas } => {
                 if let Some(v) = self.v.correo.as_mut() {
                     v.sel = v.sel.filter(|&i| i < cartas.len());

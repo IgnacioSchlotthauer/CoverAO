@@ -222,6 +222,8 @@ impl World {
                 return Ok(());
             }
             self.casa_abrir(ui);
+        } else if tipo == crate::compras::NPC_PROVEEDOR {
+            self.proveedor_hablar(ui);
         } else if tipo == crate::premium::NPC_TIENDA {
             self.tienda_hablar_vendedor(ui, ni);
         } else if tipo == crate::clanes_mundo::NPC_MAESTRE_CLANES && self.opts.clanes_con_roles {

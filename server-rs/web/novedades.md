@@ -4,6 +4,8 @@ Lo último que cambió en el juego.
 
 ## 28 de diciembre de 2026
 
+- Hay un **Proveedor** al lado del banquero de cada ciudad. Le dejás tu lista con lo que comprás cada vez que te morís y, con un clic, te trae todo lo que te falta de los comerciantes de esa ciudad, al mismo precio. Si no te alcanza el oro que llevás, usa el del banco.
+- Los conjuntos de teclas rápidas no están más. Quien los compró en la tienda ahora tiene tres listas de compras de 30 objetos.
 - El grupo es otro. Invitás desde Menú → Grupo o con `/INVITAR nombre`, esté donde esté, y el otro acepta con un botón. Ya no hace falta carisma, liderazgo ni pararse al lado.
 - En grupo, la experiencia te llega con cada golpe y se reparte sólo entre los que están cerca. Antes la cobrabas al salir, y el que estaba lejos igual restaba.
 - Ves la vida y el maná de tus compañeros a la izquierda de la pantalla. Si el líder se va, el grupo sigue con otro.

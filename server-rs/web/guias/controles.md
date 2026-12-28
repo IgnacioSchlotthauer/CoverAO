@@ -33,7 +33,7 @@ Cada botón puede hacer una de estas cosas. De fábrica, el izquierdo lanza o in
 | Acción | Qué hace |
 |---|---|
 | Lanzar o inspeccionar | Tira el hechizo que preparaste o te dice qué hay ahí |
-| Interactuar | Habla con comerciantes, sacerdotes y banqueros, y abre puertas |
+| Interactuar | Habla con comerciantes, sacerdotes, banqueros y el Proveedor, y abre puertas |
 | Atacar | Pega, sin usar el teclado |
 | Mensaje directo | Empieza un mensaje privado al jugador que tocaste |
 | Usar objeto elegido | Como la tecla U |

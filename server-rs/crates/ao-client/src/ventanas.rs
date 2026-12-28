@@ -135,6 +135,7 @@ impl App {
             Vid::PanelGm => self.v.panel_gm = None,
             Vid::GmMod => self.v.gm_mod = None,
             Vid::Subasta => self.cerrar_subasta(),
+            Vid::Compras => self.cerrar_compras(),
             Vid::Tienda => self.cerrar_tienda(),
             Vid::Cara => self.v.cara = None,
             Vid::Foto => self.v.foto = None,
@@ -282,6 +283,7 @@ impl App {
             Vid::PanelGm => self.con_windows(App::v_panel_gm),
             Vid::GmMod => self.v_gm_mod(),
             Vid::Subasta => self.v_subasta(),
+            Vid::Compras => self.v_compras(),
             Vid::Tienda => self.v_tienda(),
             Vid::Cara => self.v_cara(),
             Vid::Foto => self.v_foto(),
@@ -2043,7 +2045,6 @@ pub fn teclas_editables(t: &mut crate::config::Teclas) -> Vec<(&'static str, &mu
         ("Hablar por voz", &mut t.voz),
         ("Voz al clan", &mut t.voz_clan),
         ("Voz al grupo", &mut t.voz_grupo),
-        ("Otros atajos", &mut t.otros_atajos),
     ];
     v.extend(NOMBRES_MACRO.iter().copied().zip(t.macros.iter_mut()));
     v

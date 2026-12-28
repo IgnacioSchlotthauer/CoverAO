@@ -24,7 +24,7 @@
 ' 16 Subastadores
 
 [INIT]
-NumNPCs=658
+NumNPCs=659
 
 
 '**************************** NPCS COMUNES VENDEDORES ****************************
@@ -12901,3 +12901,19 @@ Attackable=0
 Comercia=0
 Hostile=0
 NROITEMS=0
+
+'**************************** PROVEEDOR (D-585) ****************************
+
+[NPC659]
+Name=Proveedor
+NpcType=20
+Desc=Dejame tu lista y te consigo todo lo que venden en esta ciudad, sin que la recorras. Hacé doble clic en mí.
+Head=9
+Body=128
+Heading=3
+Movement=1
+Attackable=0
+Comercia=0
+Hostile=0
+NROITEMS=0
+

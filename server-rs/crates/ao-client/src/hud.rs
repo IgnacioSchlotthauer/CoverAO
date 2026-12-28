@@ -616,9 +616,6 @@ impl App {
         if self.apretada(&t.opciones) && self.v.opciones.is_none() {
             self.abrir_opciones();
         }
-        if self.apretada(&t.otros_atajos) {
-            self.pasar_de_conjunto();
-        }
         if self.apretada(&t.musica) {
             self.cfg.sonido.musica = !self.cfg.sonido.musica;
             self.son.aplicar_config(&self.cfg.sonido);
