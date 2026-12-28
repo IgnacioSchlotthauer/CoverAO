@@ -79,4 +79,4 @@ Se piden con doble clic y se ven con `/QUEST`. Las del principio pagan oro, expe
 
 - Desde el 13 ya no entrás al Newbie Dungeon. Seguí por las [[Catacumbas]], la [[Cueva orca]] o las [[Instalaciones Secretas]].
 - Fuera de las ciudades de tu facción otro jugador te puede atacar. Desde el 13 también se te cae el oro.
-- Buscá clan y grupo: los jefes y los dungeons grandes no se hacen solo.
+- Buscá clan y grupo (se invita desde **Menú → Grupo**): los jefes y los dungeons grandes no se hacen solo.

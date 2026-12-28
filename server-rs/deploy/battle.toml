@@ -131,6 +131,7 @@ nudillos_paralizan = true
 golpe_critico = true
 apunalada_suave = true
 paralisis_criaturas_segundos = 60
+grupo_simple = true
 nudillos_guardados = true
 avisar_hechizo_sin_mana = true
 caza_por_clase = true

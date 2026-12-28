@@ -442,6 +442,9 @@ pub struct Compat {
     /// El cliente nuevo ve a los miembros de su party en el minimapa y el mapa (D-112).
     #[serde(default = "yes")]
     pub posiciones_party: bool,
+    /// D-584: el grupo simple: se invita con un botón y la experiencia llega en el momento.
+    #[serde(default = "yes")]
+    pub grupo_simple: bool,
     /// Guardias y comerciantes de las ciudades con el nombre del color de su facción (D-093).
     #[serde(default = "yes")]
     pub colores_npc: bool,
@@ -907,6 +910,7 @@ impl Default for Compat {
             avisos_trabajo: true,
             recetas_validas: true,
             posiciones_party: true,
+            grupo_simple: true,
             colores_npc: true,
             validar_atributos_creacion: true,
             drop_probabilidad_por_objeto: true,

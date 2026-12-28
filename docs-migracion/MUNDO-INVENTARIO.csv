@@ -46,7 +46,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 45,Catacumbas,dungeon,DUNGEON,BOSQUE,No,1,0,,,,10,14,15,1,34 Nix,1,1,1,34 44,"4x Orco (523, nv 15); 3x Esqueleto Guerrero (508, nv 12); 3x Zombie (502, nv 14)"
 46,Bosques de Nix,campo,CAMPO,BOSQUE,No,1,0,,,"S8,16",52,2,26,3,34 Nix,1,1,1,38 241 36 80,"30x Gallo Salvaje (506, nv 2); 12x Jabalí Salvaje (557, nv 20); 5x Orco (523, nv 15); 3x Fango (571, nv 26); 2x Escorpión (529, nv 4)"
 47,Isla Beleta,campo,CAMPO,BOSQUE,No,1,0,,,"S19,0",0,0,0,4,112 Nueva Esperanza,0,1,0,728 293 294 150 128,
-48,Dungeon Dragon,dungeon,DUNGEON,BOSQUE,No,1,0,,,,11,36,55,9,179 Illiandor,0,1,0,143,"5x Yuan Ti (604, nv 30); 5x Hombre Lagarto (606, nv 36); 1x Gran Dragón Verde (570, nv 55)"
+48,Dungeon Dragon,dungeon,DUNGEON,BOSQUE,No,1,0,,,,11,36,59,9,179 Illiandor,0,1,0,143,"5x Yuan Ti (604, nv 30); 5x Hombre Lagarto (606, nv 36); 1x Gran Dragón Verde (570, nv 59)"
 49,Intermundia,dungeon,DUNGEON,BOSQUE,No,1,24,,,,0,0,0,-1,,0,0,0,34 184 194 1 180 62 112 20 59 151 218,
 50,Minas Dorck,dungeon,DUNGEON,BOSQUE,No,1,0,,,,9,6,6,4,1 Ullathorpe,1,1,1,38 51,"5x Lobo (501, nv 6); 3x Rata Gigante (536, nv 3); 1x Hormiga (535, nv 1)"
 51,Minas Dorck,dungeon,DUNGEON,BOSQUE,No,1,0,,,,7,8,8,5,1 Ullathorpe,1,1,1,51 52 50,"4x Goblin (505, nv 8); 3x Rata Gigante (536, nv 3)"
@@ -199,7 +199,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 198,Aguas Sagradas,mar,CAMPO,BOSQUE,No,1,0,,,"S22,20",0,0,0,2,112 Nueva Esperanza,0,1,0,197 655 199 701,
 199,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S23,20",0,0,0,3,112 Nueva Esperanza,0,1,0,198 656 200 702,
 200,Aguas Sagradas,mar,CAMPO,BOSQUE,No,1,0,,,"S24,20",0,0,0,4,112 Nueva Esperanza,0,1,0,198 85 200 199 201 703,
-201,Tundra Zero,mar,CAMPO,BOSQUE,No,1,0,,,"S25,20",4,63,63,5,112 Nueva Esperanza,0,1,1,200 657 677 209 704,"2x Gran Dragón Azul (582, nv 63); 1x Leviatán (548, nv 40); 1x Sirena (595, nv 41)"
+201,Tundra Zero,mar,CAMPO,BOSQUE,No,1,0,,,"S25,20",4,65,65,5,112 Nueva Esperanza,0,1,1,200 657 677 209 704,"2x Gran Dragón Azul (582, nv 65); 1x Leviatán (548, nv 40); 1x Sirena (595, nv 41)"
 202,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S26,3",19,6,26,2,179 Illiandor,1,1,0,274 196 350 207 275,"13x Lobo (501, nv 6); 3x Basilisco (573, nv 25); 2x Esqueleto Guerrero (508, nv 12); 1x Fango (571, nv 26)"
 203,Bosques Illiandor,campo,CAMPO,BOSQUE,No,1,0,,,"S28,3",24,6,24,3,194 Illiandor,1,1,0,196 272 349 205 271,"13x Lobo (501, nv 6); 10x Serpiente (504, nv 3); 1x Oso Pardo (538, nv 24)"
 204,Segundo Piso,dungeon,CIUDAD,BOSQUE,,1,0,,,,0,0,0,1,180 Orac,1,1,0,180,
@@ -750,7 +750,7 @@ mapa,nombre,tipo,zona,terreno,restringir,pk,casillas_seguras,faccion,ciudad,gril
 749,Océano Abierto,mar,CAMPO,BOSQUE,No,1,0,,,"S14,4",0,0,0,1,151 Arghâl,1,1,1,234 360 242 161 383 151,
 750,Arena,arena,DUNGEON,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,34,
 751,Arena,arena,DUNGEON,BOSQUE,No,1,0,,,,0,0,0,-1,,0,0,0,,
-752,Mazmorra,dungeon,DUNGEON,BOSQUE,No,1,2100,,,,19,35,53,1,181 Orac,1,1,1,181,"6x Ogro Guerrero (574, nv 34); 4x Medusa (553, nv 35); 4x Gladiador (593, nv 35); 2x Dragon Rojo (527, nv 38); 1x Dragon Rojo (520, nv 35); 1x Ogro (541, nv 28); 1x Centurión Maldito (650, nv 53)"
+752,Mazmorra,dungeon,DUNGEON,BOSQUE,No,1,2100,,,,19,35,53,1,181 Orac,1,1,1,181,"6x Ogro Guerrero (574, nv 34); 4x Medusa (553, nv 35); 4x Gladiador (593, nv 35); 2x Dragon Rojo (527, nv 45); 1x Dragon Rojo (520, nv 42); 1x Ogro (541, nv 28); 1x Centurión Maldito (650, nv 53)"
 753,Cueva orca,dungeon,DUNGEON,BOSQUE,No,1,0,,,,25,15,28,3,34 Nix,1,1,1,36,"13x Orco (523, nv 15); 6x Orco brujo (549, nv 28); 5x Lord Orco (555, nv 27); 1x Jefe Orco (524, nv 27)"
 754,Dungeon Fârzhé (Subsuelo),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,8,32,34,5,100 Rinkel,0,1,1,755,"3x Basilisco (573, nv 25); 3x Ogro Guerrero (574, nv 34); 2x Bruja (550, nv 32)"
 755,Dungeon Fârzhé (1er Piso),dungeon,DUNGEON,BOSQUE,Si,1,0,,,,18,30,36,4,100 Rinkel,0,1,1,754 756 650,"4x Mago protector (551, nv 28); 4x Yuan Ti (604, nv 30); 3x Aparición (586, nv 27); 3x Bruja (550, nv 32); 2x Medusa (553, nv 35); 2x Hombre Lagarto (606, nv 36)"

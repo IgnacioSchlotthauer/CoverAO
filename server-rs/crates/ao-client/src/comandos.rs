@@ -303,6 +303,10 @@ impl App {
                 }
                 "FUNDARCLANGM" => self.enviar(C::GuildFundate { clan_type: 3 }),
                 "ECHARPARTY" => requiere!("/echarparty NICKNAME", C::PartyKick { user_name: a }),
+                // C-272 (D-584).
+                "GRUPO" if !hay => self.v.party = true,
+                "GRUPO" => self.comando_extra(format!("GRUPO {a}")),
+                "INVITAR" => self.comando_extra(format!("GRUPO INVITAR {a}")),
                 "PARTYLIDER" => requiere!("/partylider NICKNAME", C::PartySetLeader { user_name: a }),
                 "ACCEPTPARTY" => requiere!("/acceptparty NICKNAME", C::PartyAcceptMember { user_name: a }),
                 "GMSG" => mensaje!(C::GMMessage { message: a }),

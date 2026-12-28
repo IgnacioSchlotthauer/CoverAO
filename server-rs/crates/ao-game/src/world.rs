@@ -216,6 +216,9 @@ pub struct GameOptions {
     /// en el minimapa y en el mapa del mundo. El cliente viejo nunca lo recibe. El VB6 no
     /// manda posiciones de party.
     pub posiciones_party: bool,
+    /// D-584 (`grupo.rs`): invitar con un botón, sin requisitos de carisma y liderazgo ni estar al lado, y la
+    /// experiencia en el momento. `false`: la party del VB6.
+    pub grupo_simple: bool,
     /// Los NPC de las ciudades por facción (guardias y comerciantes, no las criaturas hostiles)
     /// llevan el color de su facción en el nombre (D-093): se manda en `privileges` de
     /// `CharacterCreate`, como el de los usuarios. El VB6 manda 0 (nombre blanco).
@@ -693,6 +696,7 @@ impl Default for GameOptions {
             avisos_trabajo: false,
             recetas_validas: false,
             posiciones_party: false,
+            grupo_simple: false,
             colores_npc: false,
             alineacion: false,
             arenas_duelo: false,
@@ -1200,6 +1204,7 @@ impl World {
             u.voz_token = 0;
             u.familiar_inicial = None;
             u.posiciones_party_enviadas = None;
+            u.grupo = Default::default();
             self.sock_slots.insert(conn, new_index);
             true
         } else {

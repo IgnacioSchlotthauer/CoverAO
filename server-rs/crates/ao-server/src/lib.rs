@@ -82,6 +82,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         avisos_trabajo: cfg.compat.avisos_trabajo,
         recetas_validas: cfg.compat.recetas_validas,
         posiciones_party: cfg.compat.posiciones_party,
+        grupo_simple: cfg.compat.grupo_simple,
         colores_npc: cfg.compat.colores_npc,
         validar_atributos_creacion: cfg.compat.validar_atributos_creacion,
         drop_probabilidad_por_objeto: cfg.compat.drop_probabilidad_por_objeto,

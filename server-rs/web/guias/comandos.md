@@ -29,9 +29,9 @@ Se escriben en el chat. Los más usados también están en el menú del juego.
 
 | Comando | Qué hace |
 |---|---|
-| `/CREARPARTY` | Arma un grupo |
-| `/PARTY` | Le pide entrar al fundador que tengas elegido |
-| `/ACCEPTPARTY nombre` | Acepta a alguien en el grupo |
+| `/GRUPO` | Abre la ventana del grupo |
+| `/INVITAR nombre` | Lo invita a tu grupo, esté donde esté |
+| `/PARTY` | Le pide entrar al grupo del jugador que tocaste |
 | `/COMERCIAR` | Con un jugador o comerciante elegido |
 | `/ADDAMIGO nombre` | Lo suma a tus amigos |
 | `/RETAR nombre oro` | Un duelo por plata |

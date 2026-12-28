@@ -32,6 +32,7 @@ pub mod familiares;
 pub mod gamelogic;
 pub mod gm_a;
 pub mod gm_b;
+pub mod grupo;
 pub mod guardias;
 pub mod guilds;
 pub mod hechizos;

@@ -83,6 +83,7 @@ impl World {
             i += 1;
         }
         self.enviar_posiciones_party();
+        self.grupo_segundo(); // D-584
         self.sociales_segundo();
         self.torneos_segundo();
         self.portales_segundo(); // D-250

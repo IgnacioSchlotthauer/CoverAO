@@ -97,6 +97,7 @@ impl App {
         match p {
             ao_protocol::PaqueteExtra::ClaveServidor { publica, reto } => self.sello_recibido(publica, reto),
             ao_protocol::PaqueteExtra::PosicionesParty { miembros } => self.mundo.party = miembros,
+            ao_protocol::PaqueteExtra::Grupo { miembros, avisos } => self.grupo.recibir(miembros, avisos),
             ao_protocol::PaqueteExtra::CorreoBandeja { cartas } => {
                 if let Some(v) = self.v.correo.as_mut() {
                     v.sel = v.sel.filter(|&i| i < cartas.len());
@@ -430,6 +431,7 @@ impl App {
         match p {
             S::Logged => {
                 self.logged = true;
+                self.grupo = Default::default();
                 // D-417: el servidor vuelve a x1 al entrar.
                 self.mundo.velocidad_staff = 1.0;
                 self.pantalla = Pantalla::Juego;

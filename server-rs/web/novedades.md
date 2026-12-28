@@ -4,6 +4,9 @@ Lo último que cambió en el juego.
 
 ## 28 de diciembre de 2026
 
+- El grupo es otro. Invitás desde Menú → Grupo o con `/INVITAR nombre`, esté donde esté, y el otro acepta con un botón. Ya no hace falta carisma, liderazgo ni pararse al lado.
+- En grupo, la experiencia te llega con cada golpe y se reparte sólo entre los que están cerca. Antes la cobrabas al salir, y el que estaba lejos igual restaba.
+- Ves la vida y el maná de tus compañeros a la izquierda de la pantalla. Si el líder se va, el grupo sigue con otro.
 - Battle: los atributos se reparten como quieras. El rombo marca los recomendados para tu clase, y "Repartir por mí" los pone solo. En la base los cambiás gratis desde Estadísticas.
 - Battle: se pega, se lanza y se flecha más rápido.
 - El Guerrero y el Mercenario tienen su golpe especial: con un arma de mano, a veces pegan un golpe crítico que hace la mitad más de daño.

@@ -704,6 +704,7 @@ impl App {
         }
         self.panel_tutorial();
         self.panel_arena();
+        self.panel_grupo();
         crate::perfil::sumar(crate::perfil::Fase::Interfaz, t_interfaz);
         if tapado {
             (

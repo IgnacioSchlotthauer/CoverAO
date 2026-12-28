@@ -4,8 +4,8 @@ Un jefe no es una criatura con más vida: llama ayuda, marca el piso y castiga a
 
 ## Armar un grupo
 
-- Hasta 5 personas. `/CREARPARTY` lo arma y los demás entran con `/PARTY`.
-- La experiencia se reparte entre los que están cerca. El oro de un jefe, entre todos los que pelearon.
+- Hasta 5 personas. En **Menú → Grupo** escribís el nombre o tocás a alguien que esté cerca, y le llega la invitación. No hace falta estar al lado.
+- La experiencia se reparte en cada golpe entre los que están cerca. El que está lejos no saca, pero tampoco les resta. El oro de un jefe, entre todos los que pelearon.
 - Lo que siempre sirve: **un guerrero** adelante, **un clérigo** que cure y los que hacen daño atrás.
 
 ## Lo que hay que saber

@@ -98,6 +98,7 @@ pub fn paquete_permitido(p: &ClientPacket) -> bool {
 pub fn comando_permitido(cmd: &str) -> bool {
     [
         "GLOBAL",
+        "GRUPO",
         "MUTEGLOBAL",
         "MUTEVOZ",
         "VOZ",

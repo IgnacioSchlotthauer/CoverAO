@@ -130,7 +130,7 @@ pub const CONSEJOS: [&str; 25] = [
     "En una ciudad que no sea enemiga podés fabricar con los materiales de tu bóveda, sin sacarlos.",
     "Con /TRABAJADORES ves en qué mapas hay gente trabajando con una carga grande encima.",
     "Alt+Mayús+1 a Alt+Mayús+0 dicen tus mensajes predefinidos (escribí /MENSAJES para cambiarlos).",
-    "Con /CREARPARTY formás un grupo: la experiencia se reparte entre los que están cerca y tus compañeros se ven en verde en el minimapa.",
+    "En Menú → Grupo invitás a quien quieras, esté donde esté. La experiencia se reparte entre los que están cerca.",
     "El mapa del mundo (botón del menú) muestra dónde estás, las ciudades de cada facción y las criaturas de cada zona.",
     "Los objetos que no podés usar por tu clase o raza se ven en rojo en el inventario.",
     "Escribí \\nombre y el mensaje para hablarle en privado a alguien que tengas a la vista.",

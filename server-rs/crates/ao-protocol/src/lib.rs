@@ -25,7 +25,7 @@ pub mod voz;
 
 pub use bytequeue::{ByteQueue, QResult, QueueError, Reader};
 pub use client::ClientPacket;
-pub use extra::{Carta, MiembroParty, PaqueteExtra, PaqueteExtraCliente};
+pub use extra::{AvisoGrupo, Carta, MiembroGrupo, MiembroParty, PaqueteExtra, PaqueteExtraCliente, VERSION_GRUPO};
 pub use server::ServerPacket;
 
 /// Resultado de intentar decodificar el próximo paquete de `incomingData`.
@@ -138,8 +138,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 30: `CaraDe`, `CaraDibujo` y `CaraMia`, la cara propia hecha con una foto (D-553).
 /// 31: `CaraFoto`, el jugador manda su foto (D-554).
 /// 32: `CodigoCuenta`, el código por mail (D-561). 33: `Tutorial`, el tutorial guiado (D-562).
-/// 34: `BattleArena`, cuántos hay en el Coliseo (D-567).
-pub const VERSION_CLIENTE_NUEVO: u8 = 34;
+/// 34: `BattleArena`, cuántos hay en el Coliseo (D-567). 35: `Grupo`, el estado de cada uno y las invitaciones (D-584).
+pub const VERSION_CLIENTE_NUEVO: u8 = 35;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

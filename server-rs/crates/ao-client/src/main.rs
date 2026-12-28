@@ -34,6 +34,7 @@ mod gm;
 mod gm_battle;
 mod gm_mod;
 mod grilla;
+mod grupo;
 mod guia_battle;
 mod guia_clase;
 mod primeros_pasos;

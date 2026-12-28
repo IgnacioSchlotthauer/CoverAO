@@ -10,7 +10,12 @@ fn data_dir() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../../Servidor")
 }
 
+/// Con la party del VB6.
 fn mundo() -> World {
+    mundo_con("grupo_simple = false\n")
+}
+
+fn mundo_con(compat: &str) -> World {
     // Una carpeta por mundo: los tests corren en paralelo y se borraban la carpeta entre sí.
     use std::sync::atomic::{AtomicU32, Ordering};
     static N: AtomicU32 = AtomicU32::new(0);
@@ -18,7 +23,7 @@ fn mundo() -> World {
     let save = std::env::temp_dir().join(format!("coverao-party-{}-{n}", std::process::id()));
     let _ = std::fs::remove_dir_all(&save);
     let toml = format!(
-        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n",
+        "data_dir = {:?}\nsave_dir = {:?}\n[network]\nbind = \"127.0.0.1\"\nport = 0\n[compat]\n{compat}",
         data_dir(),
         save
     );
@@ -203,4 +208,128 @@ fn posiciones_party_solo_al_cliente_nuevo() {
     salida(&mut w, 1);
     w.enviar_posiciones_party();
     assert!(salida(&mut w, 1).is_empty());
+}
+
+// ------------------------------------------------------------------ D-584: el grupo simple
+
+type EstadoGrupo = (Vec<ao_protocol::MiembroGrupo>, Vec<ao_protocol::AvisoGrupo>);
+
+/// Lo que se le mandó a `ui` como texto, y el último estado del grupo.
+fn recibido(w: &mut World, ui: i16) -> (String, Option<EstadoGrupo>) {
+    let b = std::mem::take(&mut w.users[ui as usize].outgoing_data).as_slice().to_vec();
+    let (mut r, mut texto, mut grupo) = (ao_protocol::Reader::new(&b), String::new(), None);
+    while r.consumed() < b.len() {
+        if ao_protocol::PaqueteExtra::es_extra(b[r.consumed()]) {
+            if let Ok(Some(ao_protocol::PaqueteExtra::Grupo { miembros, avisos })) = ao_protocol::PaqueteExtra::decode(&mut r) {
+                grupo = Some((miembros, avisos));
+            }
+        } else if let Ok(Some(ao_protocol::ServerPacket::ConsoleMsg { chat, .. })) = ao_protocol::ServerPacket::decode(&mut r) {
+            texto += &(chat + "\n");
+        }
+    }
+    (texto, grupo)
+}
+
+fn nuevo(w: &mut World, ui: i16, name: &str, x: i16) {
+    user(w, ui, name, x);
+    let u = &mut w.users[ui as usize];
+    // Sin nada de lo que pedía el VB6.
+    u.stats.user_atributos[3] = 1;
+    u.stats.user_skills[16] = 0;
+    (u.cliente_nuevo, u.cliente_nuevo_version) = (true, ao_protocol::VERSION_CLIENTE_NUEVO);
+}
+
+#[test]
+fn se_invita_con_un_boton_y_la_experiencia_llega_en_el_momento() {
+    let mut w = mundo_con("");
+    nuevo(&mut w, 1, "Ana", 50);
+    nuevo(&mut w, 2, "Beto", 52);
+    nuevo(&mut w, 3, "Carla", 90);
+
+    // De lejos y sin liderazgo.
+    w.handle_comando_extra(1, "GRUPO INVITAR carla").unwrap();
+    w.pasar_segundo();
+    let (_, g) = recibido(&mut w, 3);
+    let (miembros, avisos) = g.unwrap();
+    assert!(miembros.is_empty());
+    assert_eq!((avisos.len(), avisos[0].nombre.as_str(), avisos[0].pide, avisos[0].cuantos), (1, "Ana", false, 1));
+    assert_eq!(w.users[1].party_index, 0, "el grupo no se arma hasta que acepta");
+    w.handle_comando_extra(3, "GRUPO SI Ana").unwrap();
+    let pi = w.users[1].party_index;
+    assert!(pi > 0 && w.users[3].party_index == pi);
+
+    // Beto pide entrar haciéndole clic a cualquiera del grupo; contesta la líder.
+    w.users[2].flags.target_user = 3;
+    w.solicitar_ingreso_a_party(2).unwrap();
+    w.pasar_segundo();
+    let (_, g) = recibido(&mut w, 1);
+    assert!(g.unwrap().1[0].pide);
+    w.handle_comando_extra(1, "GRUPO SI Beto").unwrap();
+    assert_eq!(w.cant_miembros(1).unwrap(), 3);
+
+    // Carla está lejos: Ana y Beto se reparten todo, y lo cobran sin salir del grupo.
+    let antes = [w.users[1].stats.exp, w.users[2].stats.exp, w.users[3].stats.exp];
+    w.obtener_exito(1, 1000, 1, 50, 50, None).unwrap();
+    let gano = |w: &World| [1, 2, 3].map(|i| w.users[i].stats.exp - antes[i - 1]);
+    assert_eq!(gano(&w), [500.0, 500.0, 0.0]);
+    // De a un punto entre dos: no se pierde el medio.
+    w.obtener_exito(1, 1, 1, 50, 50, None).unwrap();
+    w.obtener_exito(1, 1, 1, 50, 50, None).unwrap();
+    assert_eq!(gano(&w), [501.0, 501.0, 0.0]);
+
+    w.users[2].stats.max_hp = 200;
+    w.users[2].stats.min_hp = 50;
+    w.pasar_segundo();
+    let (_, g) = recibido(&mut w, 1);
+    let m = g.unwrap().0;
+    assert_eq!(m.iter().map(|m| m.nombre.as_str()).collect::<Vec<_>>(), ["Ana", "Carla", "Beto"]);
+    assert_eq!((m[0].lider, m[0].cobra, m[1].cobra, m[2].cobra, m[2].vida), (true, true, false, true, 25));
+
+    // Se va la líder: queda la que sigue. Cuando queda uno, se termina.
+    w.handle_comando_extra(1, "GRUPO SALIR").unwrap();
+    assert_eq!((w.users[1].party_index, w.cant_miembros(3).unwrap()), (0, 2));
+    assert!(recibido(&mut w, 3).0.contains("Carla es el nuevo líder"));
+    w.handle_comando_extra(3, "GRUPO ECHAR Beto").unwrap();
+    assert_eq!((w.users[2].party_index, w.users[3].party_index), (0, 0));
+    assert!(w.parties[pi as usize].is_none());
+}
+
+#[test]
+fn no_entra_cualquiera_ni_vale_una_invitacion_vieja() {
+    let mut w = mundo_con("");
+    for (i, n) in ["Ana", "Beto", "Carla", "Dani", "Eva", "Fede"].into_iter().enumerate() {
+        nuevo(&mut w, i as i16 + 1, n, 50 + i as i16);
+    }
+    // Una invitación que nadie mandó.
+    w.handle_comando_extra(2, "GRUPO SI Ana").unwrap();
+    assert_eq!(w.users[2].party_index, 0);
+    // Que no quiera, y que no se insista enseguida.
+    w.handle_comando_extra(1, "GRUPO INVITAR Beto").unwrap();
+    w.handle_comando_extra(1, "GRUPO INVITAR Beto").unwrap();
+    assert!(recibido(&mut w, 1).0.contains("Ya invitaste a Beto"));
+    w.handle_comando_extra(2, "GRUPO NO Ana").unwrap();
+    assert!(recibido(&mut w, 1).0.contains("Beto no quiso entrar"));
+    w.handle_comando_extra(2, "GRUPO SI Ana").unwrap();
+    assert_eq!(w.users[2].party_index, 0);
+
+    for i in 2..=5 {
+        w.handle_comando_extra(1, &format!("GRUPO INVITAR {}", w.users[i].name.clone())).unwrap();
+        w.handle_comando_extra(i as i16, "GRUPO SI").unwrap();
+    }
+    assert_eq!(w.cant_miembros(1).unwrap(), 5);
+    recibido(&mut w, 1);
+    w.handle_comando_extra(1, "GRUPO INVITAR Fede").unwrap();
+    assert!(recibido(&mut w, 1).0.contains("está lleno"));
+    recibido(&mut w, 2);
+    w.handle_comando_extra(2, "GRUPO INVITAR Fede").unwrap();
+    assert!(recibido(&mut w, 2).0.contains("Sólo el líder"));
+
+    // De una facción enemiga no.
+    w.handle_comando_extra(5, "GRUPO SALIR").unwrap();
+    w.users[6].faccion.ciudadano = 0;
+    w.users[6].faccion.fuerzas_caos = 1;
+    recibido(&mut w, 1);
+    w.handle_comando_extra(1, "GRUPO INVITAR Fede").unwrap();
+    let t = recibido(&mut w, 1).0;
+    assert!(!t.contains("Invitaste") && !t.is_empty(), "{t}");
 }

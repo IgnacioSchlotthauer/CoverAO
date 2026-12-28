@@ -122,6 +122,95 @@ impl World {
             .ok_or(VbError::ObjectNotSet)
     }
 
+    /// D-584: con el grupo simple la experiencia no espera a que uno salga.
+    fn exp_por_golpe(&self) -> bool {
+        PARTY_EXPERIENCIAPORGOLPE || self.opts.grupo_simple
+    }
+
+    /// Los usuarios de la party `pi`, el líder primero.
+    pub(crate) fn miembros_de(&self, pi: i16) -> Vec<i16> {
+        self.party(pi).map_or(Vec::new(), |p| p.members.iter().map(|m| m.user_index).filter(|&o| o > 0).collect())
+    }
+
+    pub(crate) fn es_lider(&self, ui: i16) -> bool {
+        self.party(self.users[ui as usize].party_index).is_ok_and(|p| p.es_party_leader(ui))
+    }
+
+    /// D-584: suma a `nuevo` al grupo de `lider`, y lo arma si no había. Las condiciones ya se miraron.
+    pub(crate) fn grupo_sumar(&mut self, lider: i16, nuevo: i16) -> VbResult<()> {
+        let mut pi = self.users[lider as usize].party_index;
+        if pi <= 0 {
+            pi = self.next_party();
+            if pi < 0 {
+                self.info_grupo(lider, "Por el momento no se pueden armar más grupos.");
+                return Ok(());
+            }
+            self.parties[pi as usize] = Some(Party::default());
+            self.party_nuevo_miembro(pi, lider)?;
+            self.party_mut(pi)?.fundador = lider;
+            self.users[lider as usize].party_index = pi;
+            self.users[lider as usize].party_solicitud = 0;
+        }
+        self.party_nuevo_miembro(pi, nuevo)?;
+        self.users[nuevo as usize].party_index = pi;
+        self.users[nuevo as usize].party_solicitud = 0;
+        let t = format!("{} entró al grupo.", self.users[nuevo as usize].name);
+        for o in self.miembros_de(pi) {
+            self.info_grupo(o, &t);
+        }
+        Ok(())
+    }
+
+    /// D-584: `sale` deja el grupo. Si era el líder queda el que sigue, y con uno solo el grupo se termina.
+    fn grupo_sacar(&mut self, sale: i16, echado: bool) -> VbResult<()> {
+        let pi = self.users[sale as usize].party_index;
+        let Some(i) = self.party(pi)?.members.iter().position(|m| m.user_index == sale) else {
+            self.users[sale as usize].party_index = 0;
+            return Ok(());
+        };
+        let nombre = self.users[sale as usize].name.clone();
+        let gano = fix(self.party(pi)?.members[i].experiencia);
+        self.users[sale as usize].party_index = 0;
+        let mut t = if echado { "Te sacaron del grupo.".to_string() } else { "Saliste del grupo.".to_string() };
+        if gano > 0.0 {
+            t += &format!(" En total ganaste {gano} puntos de experiencia.");
+        }
+        self.info_grupo(sale, &t);
+        let p = self.party_mut(pi)?;
+        p.members[i..].rotate_left(1);
+        p.members[PARTY_MAXMEMBERS - 1] = PartyMember::default();
+        p.cant_miembros -= 1;
+        let quedan = self.miembros_de(pi);
+        for &o in &quedan {
+            self.info_grupo(o, &format!("{nombre} salió del grupo."));
+        }
+        if quedan.len() < 2 {
+            for o in quedan {
+                self.users[o as usize].party_index = 0;
+                self.info_grupo(o, "El grupo se terminó.");
+            }
+            self.parties[pi as usize] = None;
+            return Ok(());
+        }
+        self.party_mut(pi)?.fundador = quedan[0];
+        self.recalcular_suma(pi, &quedan)?;
+        if i == 0 {
+            let t = format!("{} es el nuevo líder del grupo.", self.users[quedan[0] as usize].name);
+            for &o in &quedan {
+                self.info_grupo(o, &t);
+            }
+        }
+        Ok(())
+    }
+
+    /// D-584: la suma de niveles de `quienes`. El VB6 la va corriendo y no siempre cierra (R-062).
+    fn recalcular_suma(&mut self, pi: i16, quienes: &[i16]) -> VbResult<()> {
+        let e = self.exponente_nivel_party();
+        let s: f64 = quienes.iter().map(|&o| pot(self.users[o as usize].stats.elv, e)).sum();
+        self.party_mut(pi)?.suma_niveles_elevados = s as f32;
+        Ok(())
+    }
+
     fn exponente_nivel_party(&self) -> f32 {
         self.data.balance.exponente_nivel_party
     }
@@ -158,6 +247,14 @@ impl World {
             }
             _ => 1.0,
         };
+        if self.opts.grupo_simple {
+            // En el VB6 la parte del que está lejos se pierde: con cuatro amigos en otra ciudad se cobraba un quinto.
+            let cobran: Vec<i16> = self.miembros_de(pi).into_iter().filter(|&o| self.comparte_exp(o, mapa, x, y)).collect();
+            if cobran.is_empty() {
+                return Ok(());
+            }
+            self.recalcular_suma(pi, &cobran)?;
+        }
         let p = self.party_mut(pi)?;
         p.exp_total = p
             .exp_total
@@ -176,11 +273,20 @@ impl World {
                     * criatura.map_or(1.0, |c| self.factor_desnivel(c, elv));
                 if self.comparte_exp(ui, mapa, x, y) {
                     let m = &mut self.party_mut(pi)?.members[i];
+                    let antes = fix(m.experiencia);
                     m.experiencia += exp_this;
                     if m.experiencia < 0.0 {
                         m.experiencia = 0.0;
                     }
-                    if PARTY_EXPERIENCIAPORGOLPE {
+                    // Lo que no llega a un punto se junta para el golpe que sigue.
+                    let gano = fix(m.experiencia) - antes;
+                    if self.opts.grupo_simple {
+                        if gano > 0.0 {
+                            self.write_console_msg(2, ui, &format!("Has ganado {gano} puntos de experiencia."), font::FIGHT);
+                            self.party_sumar_exp(ui, gano);
+                            self.write_update_user_stats(ui)?;
+                        }
+                    } else if PARTY_EXPERIENCIAPORGOLPE {
                         self.party_sumar_exp(ui, exp_this);
                         self.write_update_user_stats(ui)?;
                     }
@@ -191,7 +297,7 @@ impl World {
     }
 
     /// Si `ui` cobra su parte de lo que pasa en `mapa`,`x`,`y`: vivo, en el mapa y cerca.
-    fn comparte_exp(&self, ui: i16, mapa: i16, x: i16, y: i16) -> bool {
+    pub(crate) fn comparte_exp(&self, ui: i16, mapa: i16, x: i16, y: i16) -> bool {
         ui > 0 && {
             let u = &self.users[ui as usize];
             mapa == u.pos.map
@@ -286,7 +392,7 @@ impl World {
                         ),
                         font::PARTY,
                     );
-                    if !PARTY_EXPERIENCIAPORGOLPE {
+                    if !self.exp_por_golpe() {
                         self.party_sumar_exp(mi, m.experiencia);
                         self.write_update_user_stats(mi)?;
                     }
@@ -307,7 +413,7 @@ impl World {
         } else {
             let m = self.party(pi)?.members[i - 1];
             let mi = m.user_index;
-            if !PARTY_EXPERIENCIAPORGOLPE {
+            if !self.exp_por_golpe() {
                 self.party_sumar_exp(mi, m.experiencia);
                 self.write_update_user_stats(mi)?;
             }
@@ -379,13 +485,17 @@ impl World {
     /// Chequeo de bandos de `clsParty.PuedeEntrar` (clsParty.cls:361): el motivo si `ui` no
     /// puede entrar a la party `pi` por su facción.
     fn razon_bando_party(&self, pi: i16, ui: i16) -> VbResult<Option<String>> {
-        let p = self.party(pi)?;
+        let otros = self.party(pi)?.members.map(|m| m.user_index);
+        Ok(self.razon_bando_entre(&otros, ui))
+    }
+
+    /// Lo mismo contra una lista de usuarios (D-584: el grupo todavía puede no existir).
+    pub(crate) fn razon_bando_entre(&self, otros: &[i16], ui: i16) -> Option<String> {
         let f = self.users[ui as usize].faccion;
         let es_imperio = f.armada_real == 1 || f.ciudadano == 1;
         let es_neutral = f.fuerzas_caos == 1 || f.renegado != 0;
         let es_republi = f.republicano == 1 || f.milicia == 1;
-        for m in p.members {
-            let o = m.user_index;
+        for &o in otros {
             if o > 0 {
                 let g = self.users[o as usize].faccion;
                 let (armada, caos, mili) = (g.armada_real == 1, g.fuerzas_caos == 1, g.milicia == 1);
@@ -401,19 +511,19 @@ impl World {
                     razon = Some("Los miembros republicanos no entran a una party con bandos diferentes.");
                 }
                 if let Some(r) = razon {
-                    return Ok(Some(r.to_string()));
+                    return Some(r.to_string());
                 }
             }
         }
-        Ok(None)
+        None
     }
 
     /// `clsParty.PuedeEntrar` (clsParty.cls:361).
     fn party_puede_entrar(&self, pi: i16, ui: i16, razon: &mut String) -> VbResult<bool> {
         let p = self.party(pi)?;
         let lider = p.members[0].user_index;
-        let mut rv = distancia(self.user(lider as i32)?.pos, self.users[ui as usize].pos)
-            <= MAXDISTANCIAINGRESOPARTY;
+        let mut rv = self.opts.grupo_simple
+            || distancia(self.user(lider as i32)?.pos, self.users[ui as usize].pos) <= MAXDISTANCIAINGRESOPARTY;
         if rv {
             rv = p.members[PARTY_MAXMEMBERS - 1].user_index == 0;
             if rv {
@@ -432,7 +542,7 @@ impl World {
 
     /// `clsParty.FlushExperiencia` (clsParty.cls:409).
     fn party_flush_experiencia(&mut self, pi: i16) -> VbResult<()> {
-        if PARTY_EXPERIENCIAPORGOLPE {
+        if self.exp_por_golpe() {
             return Ok(());
         }
         for i in 0..PARTY_MAXMEMBERS {
@@ -467,6 +577,9 @@ impl World {
 
     /// `PuedeCrearParty` (mdParty.bas:101).
     pub fn puede_crear_party(&mut self, ui: i16) -> bool {
+        if self.opts.grupo_simple {
+            return true;
+        }
         let u = &self.users[ui as usize];
         let car = u.stats.user_atributos[(attr::CARISMA - 1) as usize] as i32;
         let lid = u.stats.user_skills[(skill::LIDERAZGO - 1) as usize] as i32;
@@ -497,11 +610,11 @@ impl World {
             self.write_console_msg(1, ui, " Ya perteneces a una party.", font::PARTY);
             return Ok(());
         }
-        if u.flags.muerto != 0 {
+        if u.flags.muerto != 0 && !self.opts.grupo_simple {
             self.write_console_msg(1, ui, "Estás muerto!", font::PARTY);
             return Ok(());
         }
-        if u.stats.user_skills[(skill::LIDERAZGO - 1) as usize] < 5 {
+        if u.stats.user_skills[(skill::LIDERAZGO - 1) as usize] < 5 && !self.opts.grupo_simple {
             self.write_console_msg(
                 1,
                 ui,
@@ -526,9 +639,14 @@ impl World {
             self.parties[t as usize] = None;
             return Ok(());
         }
-        self.write_console_msg(1, ui, "¡Has formado una party!", font::PARTY);
         self.users[ui as usize].party_index = t;
         self.users[ui as usize].party_solicitud = 0;
+        if self.opts.grupo_simple {
+            self.party_mut(t)?.fundador = ui;
+            self.info_grupo(ui, "Armaste un grupo. Los demás entran haciéndote clic y escribiendo /PARTY.");
+            return Ok(());
+        }
+        self.write_console_msg(1, ui, "¡Has formado una party!", font::PARTY);
         if !self.party_hacer_leader(t, ui)? {
             self.write_console_msg(1, ui, "No puedes hacerte líder.", font::PARTY);
         } else {
@@ -544,6 +662,10 @@ impl World {
 
     /// `SolicitarIngresoAParty` (mdParty.bas:158).
     pub fn solicitar_ingreso_a_party(&mut self, ui: i16) -> VbResult<()> {
+        if self.opts.grupo_simple {
+            let t = self.users[ui as usize].flags.target_user;
+            return self.grupo_pedir(ui, t);
+        }
         if self.users[ui as usize].party_index > 0 {
             self.write_console_msg(
                 1,
@@ -621,6 +743,9 @@ impl World {
     /// `SalirDeParty` (mdParty.bas:198).
     pub fn salir_de_party(&mut self, ui: i16) -> VbResult<()> {
         let pi = self.users[ui as usize].party_index;
+        if pi > 0 && self.opts.grupo_simple {
+            return self.grupo_sacar(ui, false);
+        }
         if pi > 0 {
             if self.party_sale_miembro(pi, ui)? {
                 self.parties[pi as usize] = None;
@@ -637,6 +762,9 @@ impl World {
     pub fn expulsar_de_party(&mut self, leader: i16, old: i16) -> VbResult<()> {
         let pi = self.users[leader as usize].party_index;
         if pi == self.user(old as i32)?.party_index {
+            if self.opts.grupo_simple {
+                return self.grupo_sacar(old, old != leader);
+            }
             if self.party_sale_miembro(pi, old)? {
                 self.parties[pi as usize] = None;
             } else {
@@ -671,6 +799,9 @@ impl World {
     /// `AprobarIngresoAParty` (mdParty.bas:264).
     pub fn aprobar_ingreso_a_party(&mut self, leader: i16, nm: i16) -> VbResult<()> {
         let pi = self.users[leader as usize].party_index;
+        if self.grupo_pidio(leader, nm) {
+            return self.grupo_contestar_a(leader, nm, true);
+        }
         let n = &self.users[nm as usize];
         if n.party_solicitud != pi {
             let nombre = n.name.to_lowercase();

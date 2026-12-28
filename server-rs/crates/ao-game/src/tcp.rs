@@ -1793,6 +1793,7 @@ impl World {
         if self.users[ui as usize].party_index > 0 {
             self.salir_de_party(ui)?;
         }
+        self.grupo_al_salir(ui); // D-584
         // Statistics.UserDisconnected: estadísticas de frmEstadisticas, no portadas.
         // D-095: quien se desconecta dentro de la sala de duelos o de deathmatch se guarda en
         // la posición desde la que entró (la sala no tiene salida).

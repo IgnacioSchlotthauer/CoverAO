@@ -376,6 +376,8 @@ pub struct Juego {
     pub textos_animados: bool,
     /// D-454 (P-89): cuánto le queda de parálisis a cada criatura, arriba de su cabeza.
     pub tiempo_paralisis: bool,
+    /// C-272: las barras de vida y maná de los del grupo, sobre la vista.
+    pub vida_grupo: bool,
     /// C-248: ver a los demás con lo que compraron en la tienda; si no, con su equipo de verdad.
     pub ver_aspectos: bool,
     /// Los 10 mensajes predefinidos (`frmMessageTxt`): Alt+Mayús+1 ... Alt+Mayús+0 los dicen.
@@ -403,6 +405,7 @@ impl Default for Juego {
             nombre_mapa: true,
             textos_animados: true,
             tiempo_paralisis: true,
+            vida_grupo: true,
             ver_aspectos: true,
             mensajes: Vec::new(),
             web: String::new(),

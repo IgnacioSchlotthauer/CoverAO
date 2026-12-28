@@ -137,7 +137,7 @@ pub fn para_que_atributo(i: usize, clase: usize) -> &'static str {
         // Las que ganan maná al subir de nivel.
         a::INTELIGENCIA if matches!(clase, 0 | 1 | 3 | 5 | 6 | 8 | 17) => "Más maná para los hechizos.",
         a::INTELIGENCIA => "Da maná, y tu clase no usa.",
-        a::CARISMA => "Para armar grupos y domar criaturas. No cambia la pelea.",
+        a::CARISMA => "Para domar criaturas. No cambia la pelea.",
         _ => "Más vida, a partir de 17 con tu raza sumada.",
     }
 }

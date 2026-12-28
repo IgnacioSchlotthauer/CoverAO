@@ -149,6 +149,9 @@ pub const VERSION_TUTORIAL: u8 = 33;
 /// ID de [`PaqueteExtra::BattleArena`] (D-567) y la versión del cliente nuevo desde la que se manda.
 pub const ID_BATTLE_ARENA: u8 = 197;
 pub const VERSION_BATTLE_ARENA: u8 = 34;
+/// ID de [`PaqueteExtra::Grupo`] (D-584) y la versión del cliente nuevo desde la que se manda.
+pub const ID_GRUPO: u8 = 196;
+pub const VERSION_GRUPO: u8 = 35;
 
 /// Qué muestra el cliente del tutorial ([`GuiaTutorial::fase`]).
 pub mod fase_tutorial {
@@ -509,6 +512,39 @@ pub struct MiembroParty {
     pub y: u8,
 }
 
+/// Uno del grupo (D-584).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct MiembroGrupo {
+    pub nombre: String,
+    pub clase: u8,
+    pub nivel: u8,
+    /// De 0 a 100. El maná es 255 en las clases que no usan.
+    pub vida: u8,
+    pub mana: u8,
+    pub lider: bool,
+    pub muerto: bool,
+    /// Está vivo y cerca: cobra su parte de lo que mate quien recibe el paquete.
+    pub cobra: bool,
+    /// 0: no se sabe (la sede de un clan).
+    pub mapa: i16,
+    pub x: u8,
+    pub y: u8,
+}
+
+/// Alguien que invita a su grupo o que pide entrar (D-584).
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AvisoGrupo {
+    pub nombre: String,
+    /// Pide entrar al grupo del que recibe el paquete; si no, lo invita al suyo.
+    pub pide: bool,
+    pub clase: u8,
+    pub nivel: u8,
+    /// Cuántos son en el grupo que invita.
+    pub cuantos: u8,
+    /// Segundos que quedan para contestar, de a diez.
+    pub quedan: u8,
+}
+
 /// Máximo de amigos y de pedidos de amistad que se mandan.
 pub const MAX_AMIGOS_PAQUETE: usize = 32;
 
@@ -712,6 +748,11 @@ pub enum PaqueteExtra {
     /// D-567: cuántos rivales vivos hay en el Coliseo o en el de novatos, sin contarlo a él; -1 si no está en
     /// ninguno. Cada vez que cambia. Formato: un integer.
     BattleArena { otros: i16 },
+    /// D-584: los del grupo (con él, el líder primero; vacío si no está en ninguno) y quiénes esperan que conteste.
+    /// Cada segundo si cambió algo. Formato: cantidad (byte) y por cada uno nombre (string), clase, nivel, vida,
+    /// maná, banderas (1 líder, 2 muerto, 4 cobra) (bytes), mapa (integer), x, y (bytes); cantidad de avisos (byte) y
+    /// por cada uno nombre (string), si pide (boolean), clase, nivel, cuántos y segundos (bytes).
+    Grupo { miembros: Vec<MiembroGrupo>, avisos: Vec<AvisoGrupo> },
     /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
@@ -977,6 +1018,7 @@ impl PaqueteExtra {
             PaqueteExtra::CodigoCuenta { .. } => ID_CODIGO_CUENTA,
             PaqueteExtra::Tutorial(_) => ID_TUTORIAL,
             PaqueteExtra::BattleArena { .. } => ID_BATTLE_ARENA,
+            PaqueteExtra::Grupo { .. } => ID_GRUPO,
         }
     }
 
@@ -1020,6 +1062,7 @@ impl PaqueteExtra {
             PaqueteExtra::CodigoCuenta { .. } => VERSION_CODIGO_CUENTA,
             PaqueteExtra::Tutorial(_) => VERSION_TUTORIAL,
             PaqueteExtra::BattleArena { .. } => VERSION_BATTLE_ARENA,
+            PaqueteExtra::Grupo { .. } => VERSION_GRUPO,
         }
     }
 
@@ -1078,6 +1121,7 @@ impl PaqueteExtra {
                 | ID_CODIGO_CUENTA
                 | ID_TUTORIAL
                 | ID_BATTLE_ARENA
+                | ID_GRUPO
         )
     }
 
@@ -1381,6 +1425,21 @@ impl PaqueteExtra {
                 q.write_ascii_string(aviso)?;
             }
             PaqueteExtra::BattleArena { otros } => q.write_integer(*otros)?,
+            PaqueteExtra::Grupo { miembros, avisos } => {
+                q.write_byte(miembros.len() as u8)?;
+                for m in miembros {
+                    q.write_ascii_string(&m.nombre)?;
+                    q.write_block(&[m.clase, m.nivel, m.vida, m.mana, m.lider as u8 | (m.muerto as u8) << 1 | (m.cobra as u8) << 2])?;
+                    q.write_integer(m.mapa)?;
+                    q.write_block(&[m.x, m.y])?;
+                }
+                q.write_byte(avisos.len() as u8)?;
+                for a in avisos {
+                    q.write_ascii_string(&a.nombre)?;
+                    q.write_boolean(a.pide)?;
+                    q.write_block(&[a.clase, a.nivel, a.cuantos, a.quedan])?;
+                }
+            }
             PaqueteExtra::Tutorial(g) => {
                 q.write_block(&[g.fase, g.numero, g.total])?;
                 for s in [&g.titulo, &g.texto, &g.premio, &g.aviso] {
@@ -1993,6 +2052,21 @@ impl PaqueteExtra {
                 PaqueteExtra::CodigoCuenta { paso, para, correo: r.string()?, confirmado, activo, disponible, aviso: r.string()? }
             }
             ID_BATTLE_ARENA => PaqueteExtra::BattleArena { otros: r.integer()? },
+            ID_GRUPO => {
+                let mut miembros = Vec::new();
+                for _ in 0..r.byte()? {
+                    let nombre = r.string()?;
+                    let (clase, nivel, vida, mana, b) = (r.byte()?, r.byte()?, r.byte()?, r.byte()?, r.byte()?);
+                    let (lider, muerto, cobra) = (b & 1 != 0, b & 2 != 0, b & 4 != 0);
+                    miembros.push(MiembroGrupo { nombre, clase, nivel, vida, mana, lider, muerto, cobra, mapa: r.integer()?, x: r.byte()?, y: r.byte()? });
+                }
+                let mut avisos = Vec::new();
+                for _ in 0..r.byte()? {
+                    let (nombre, pide) = (r.string()?, r.boolean()?);
+                    avisos.push(AvisoGrupo { nombre, pide, clase: r.byte()?, nivel: r.byte()?, cuantos: r.byte()?, quedan: r.byte()? });
+                }
+                PaqueteExtra::Grupo { miembros, avisos }
+            }
             ID_TUTORIAL => {
                 let mut g = GuiaTutorial { fase: r.byte()?, numero: r.byte()?, total: r.byte()?, ..Default::default() };
                 for s in [&mut g.titulo, &mut g.texto, &mut g.premio, &mut g.aviso] {
@@ -2912,7 +2986,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 51);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 52);
     }
 
     #[test]
@@ -2992,6 +3066,16 @@ mod tests {
             assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_ARENA) };
+        let uno = MiembroGrupo { nombre: "Ana María".into(), clase: 1, nivel: 50, vida: 80, mana: 255, lider: true, muerto: false, cobra: true, mapa: 34, x: 50, y: 200 };
+        let dos = MiembroGrupo { nombre: "Juan".into(), muerto: true, lider: false, ..uno.clone() };
+        let aviso = AvisoGrupo { nombre: "Pepe".into(), pide: true, clase: 2, nivel: 9, cuantos: 3, quedan: 60 };
+        for p in [PaqueteExtra::Grupo { miembros: vec![uno, dos], avisos: vec![aviso] }, PaqueteExtra::Grupo { miembros: vec![], avisos: vec![] }] {
+            let b = p.bytes();
+            assert_eq!((b[0], p.version_minima()), (ID_GRUPO, VERSION_GRUPO));
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
+            assert_eq!(r.consumed(), b.len());
+        }
     }
 
     #[test]

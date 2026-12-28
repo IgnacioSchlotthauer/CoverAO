@@ -554,7 +554,6 @@ pub struct Ventanas {
     pub cantidad: Option<(Cantidad, String)>,
     pub peticion: Option<String>,
     pub cartel: Option<(String, i16)>,
-    pub party_texto: String,
     pub solicitud_clan: Option<(String, String)>,
     pub confirmar_salir: bool,
     // Datos que llegan antes de abrir la ventana.
@@ -844,6 +843,8 @@ pub struct App {
     pub codigo: crate::codigo::Codigo,
     /// C-258: el paso del tutorial.
     pub tutorial: crate::tutorial::Tutorial,
+    /// C-272: los del grupo y las invitaciones.
+    pub grupo: crate::grupo::Grupo,
 
     // Login
     pub cuenta: String,
@@ -1035,6 +1036,7 @@ impl App {
             sello: Default::default(),
             codigo: Default::default(),
             tutorial: Default::default(),
+            grupo: Default::default(),
             cuenta,
             clave: String::new(),
             recordar,

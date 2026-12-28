@@ -7902,6 +7902,21 @@ El golpe de una daga es la mitad del de una espada: lo compensa la puñalada, qu
 Pedido P-238. Las cuatro descripciones de `Tienda.dat` dicen cuándo actúa y dan un ejemplo. El del Buscador: al matar una criatura, 5 % más de
 probabilidad de que suelte objetos (`cae_objeto`: lo que caía 20 de cada 100 veces cae 21).
 
+## D-584 — El grupo, sin requisitos
+
+Pedido P-236. En el VB6 el líder necesita `carisma × liderazgo ≥ 100`, el que quiere entrar tiene que pararse al lado y pedirlo, y el líder escribir
+su nombre. Con `[compat] grupo_simple` (`grupo.rs`):
+
+- `/GRUPO INVITAR nombre` desde cualquier lado; el otro contesta con un botón y el grupo se arma ahí. Vence al minuto. `/PARTY` sobre cualquiera
+  del grupo le pide entrar al líder, que contesta igual.
+- La experiencia llega con cada golpe, y no al salir. Lo que no alcanza a un punto se junta para el golpe siguiente.
+- Se reparte sólo entre los que están cerca. En el VB6 la parte del que está lejos se pierde: con cuatro amigos en otra ciudad se cobraba un quinto.
+- Si el líder sale queda el que sigue. Cuando queda uno, el grupo se termina.
+- Paquete `Grupo` (196, versión 35): vida, maná, nivel, lugar y quién espera respuesta. Una vez por segundo y sólo si cambió algo.
+
+Siguen el máximo de cinco, las reglas de facciones y el factor por pelear acompañado (D-532). El .exe viejo usa los comandos de siempre. En `false`, la
+party del VB6.
+
 ## C-269 — Ayuda en el libro de hechizos
 
 Pedido P-230. Al dejar el mouse sobre un hechizo sale su ficha (D-579), que viaja en `Init/coverao-datos.json`.
@@ -7916,3 +7931,9 @@ dibujar el suyo. Mientras esa ventana está abierta vuelve el del sistema.
 Pedidos P-242 y P-243. El daño que se le hace a otro jugador sí llegaba a "Todo", pero entraban siete renglones y cada golpe sin puñalada sumaba
 "¡No has logrado apuñalar a tu enemigo!", que lo corría de la vista. Ese aviso pasa al grupo de los golpes que no llegan, apagado de fábrica, y la
 letra es más chica: entran ocho. En Opciones, solapa Consola, se elige chica, mediana (la de antes) o grande.
+
+## C-272 — La ventana del grupo
+
+Pedido P-236. Una sola ventana: los del grupo con sus barras, dónde está cada uno, y un campo para invitar; los jugadores a la vista salen como
+botones. La invitación aparece arriba de la vista con "Entrar" y "No". A la izquierda quedan las barras de los compañeros, que se apagan desde la misma
+ventana. `/GRUPO` la abre y `/INVITAR nombre` invita.

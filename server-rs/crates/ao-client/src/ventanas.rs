@@ -241,13 +241,7 @@ impl App {
                     self.v_estadisticas_oscura()
                 }
             }
-            Vid::Party => {
-                if cl {
-                    self.con_windows(App::v_party)
-                } else {
-                    self.v_party()
-                }
-            }
+            Vid::Party => self.v_grupo(),
             Vid::MapaLocal => self.v_mapa_local(),
             Vid::Mapa => {
                 if cl {
@@ -1502,86 +1496,6 @@ impl App {
     // ------------------------------------------------------------------ Estadísticas y skills
 
     // ------------------------------------------------------------------ Party
-
-    pub fn v_party(&mut self) {
-        let a = r(250.0, 150.0, 300.0, 300.0);
-        if self.ventana(a, "Party") {
-            self.v.party = false;
-            return;
-        }
-        let x = a.x + 12.0;
-        let w = (a.w - 30.0) / 2.0;
-        if self.ui.boton(r(x, a.y + 32.0, w, 26.0), "Crear party") {
-            self.comando("/CREARPARTY");
-        }
-        if self
-            .ui
-            .boton(r(x + w + 6.0, a.y + 32.0, w, 26.0), "Pedir entrar")
-        {
-            self.comando("/PARTY");
-        }
-        if self.ui.boton(r(x, a.y + 62.0, w, 26.0), "Integrantes") {
-            self.enviar(C::PartyOnline);
-        }
-        if self
-            .ui
-            .boton(r(x + w + 6.0, a.y + 62.0, w, 26.0), "Salir de la party")
-        {
-            self.enviar(C::PartyLeave);
-        }
-        self.ui
-            .texto("Nombre de un personaje:", x, a.y + 100.0, 13.0, ui::C_TEXTO);
-        let mut t = std::mem::take(&mut self.v.party_texto);
-        self.ui.campo(
-            "party.nick",
-            r(x, a.y + 118.0, a.w - 24.0, 24.0),
-            &mut t,
-            OpcCampo {
-                clave: false,
-                max: 30,
-                solo_numeros: false,
-            },
-        );
-        let hay = !t.trim().is_empty();
-        let w3 = (a.w - 36.0) / 3.0;
-        if self
-            .ui
-            .boton_ex(r(x, a.y + 148.0, w3, 26.0), "Aceptar", hay)
-        {
-            self.enviar(C::PartyAcceptMember {
-                user_name: t.trim().to_string(),
-            });
-        }
-        if self
-            .ui
-            .boton_ex(r(x + w3 + 6.0, a.y + 148.0, w3, 26.0), "Echar", hay)
-        {
-            self.enviar(C::PartyKick {
-                user_name: t.trim().to_string(),
-            });
-        }
-        if self.ui.boton_ex(
-            r(x + 2.0 * (w3 + 6.0), a.y + 148.0, w3, 26.0),
-            "Hacer líder",
-            hay,
-        ) {
-            self.enviar(C::PartySetLeader {
-                user_name: t.trim().to_string(),
-            });
-        }
-        self.v.party_texto = t;
-        let ayuda = self.ui.envolver("Para hablar con la party escribí /PMSG y el mensaje. La experiencia se reparte entre los integrantes cercanos.", a.w - 24.0, 12.0);
-        for (i, l) in ayuda.iter().enumerate() {
-            self.ui
-                .texto(l, x, a.y + 190.0 + i as f32 * 15.0, 12.0, ui::C_GRIS);
-        }
-        if self.ui.boton(
-            r(a.x + a.w - 112.0, a.y + a.h - 38.0, 100.0, 28.0),
-            "Cerrar",
-        ) {
-            self.v.party = false;
-        }
-    }
 
     // ------------------------------------------------------------------ Diálogos
 
