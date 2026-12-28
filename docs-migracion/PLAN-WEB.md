@@ -196,7 +196,7 @@ Contestá sólo las que quieras distinto.
 | N1 | ¿Qué dominio? | El nombre ya es definitivo (27/12). Falta que compres el dominio; sin él la cuenta en la web, que ya está lista, no se puede abrir |
 | N2 | ¿Quién confirma? | **El vendedor y después el staff**, los dos, como pediste |
 | N3 | ¿Cuánto cuesta vender? | **30 créditos un objeto y 150 un personaje**, sólo si se vende |
-| N4 | ¿Quién aprueba del staff? | Vos y una persona más. Decime quién |
+| N4 | ¿Quién aprueba del staff? | **Contestada (28/12): por ahora, sólo vos.** Tus propias ventas no las podés aprobar: para eso hace falta una segunda persona |
 | N5 | ¿Se vende oro? | **No al principio** |
 | N6 | ¿Desde qué nivel se vende un personaje? | **25** |
 | N7 | ¿El personaje en venta se puede seguir usando? | **No**, queda congelado |

@@ -387,8 +387,11 @@ fn feria_con(mas: &str) -> Feria {
     s.cuenta(10, "beto", &["Betito", "Betota"]);
     s.cuenta(20, "dora", &["Dorita"]);
     // Los rangos salen de `Server.ini`: acá, una copia con la gente de esta prueba.
-    let ini = std::fs::read_to_string(datos_combinados().join("Server.ini")).unwrap_or_else(|_| String::from_utf8_lossy(&std::fs::read(datos_combinados().join("Server.ini")).unwrap()).into_owned());
-    std::fs::write(s.save.join("Server.ini"), format!("{ini}\r\n[Mercado]\r\nAprueba1=Dorita\r\nAprueba2=Zulma\r\n")).unwrap();
+    let ini = s.save.join("Server.ini");
+    std::fs::copy(datos_combinados().join("Server.ini"), &ini).unwrap();
+    for (k, pj) in [("Aprueba2", "Dorita"), ("Aprueba3", "Zulma")] {
+        vb6compat::ini::write_var(&ini, "Mercado", k, Some(pj)).unwrap();
+    }
     let obj = vendible(&s.w, 0);
     s.llenar("Anita", &[(obj, COSAS)]);
     s.llenar("Betito", &[]);
