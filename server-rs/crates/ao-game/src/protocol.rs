@@ -1072,10 +1072,17 @@ impl World {
         let spell = self.users[ui as usize].stats.user_hechizos[(slot - 1) as usize];
         if spell > 0 && spell < self.data.spells.num() + 1 {
             if let Ok(h) = self.data.spells.get(spell as i32) {
-                let msg = format!(
-                    "%%%%%%%%%%%% INFO DEL HECHIZO %%%%%%%%%%%%\r\nNombre:{}\r\nDescripción:{}\r\nSkill requerido: {} de magia.\r\nMana necesario: {}\r\nStamina necesaria: {}\r\n%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%%",
-                    h.nombre, h.desc, h.min_skill, h.mana_requerido, h.sta_requerido
-                );
+                // D-579: además de lo que decía el VB6, qué hace a tu nivel, cuánto dura y a quién se le lanza.
+                use ao_data::ficha_hechizo as ficha;
+                let i = &self.data.server_ini.intervalos;
+                let d = ficha::Duraciones::de(i.intervalo_paralizado, i.intervalo_invisible, i.timer_ai, self.opts.paralisis_criaturas_ms);
+                let npc = |n: i32| self.data.npcs_dat.as_ref().map(|r| r.get_value(&format!("NPC{n}"), "Name")).filter(|s| !s.is_empty());
+                let obj = |n: i32| self.data.objs.get(n).ok().map(|o| o.name.clone());
+                let mut msg = format!("{}\r\n{}\r\n", h.nombre, h.desc);
+                for l in ficha::efectos(h, &d, self.users[ui as usize].stats.elv, &npc, &obj) {
+                    msg += &format!("{l}.\r\n");
+                }
+                msg += &format!("Se lanza sobre {}.\r\n{}.", ficha::objetivo(h), ficha::costo(h));
                 self.write_console_msg(1, ui, &msg, crate::send::font::INFO);
             }
         }

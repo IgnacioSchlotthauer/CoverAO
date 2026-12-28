@@ -288,6 +288,19 @@ impl App {
         Some(s)
     }
 
+    /// C-269: la ficha del hechizo de la casilla `i` del libro al pasar el mouse por `a`.
+    pub fn ayuda_hechizo(&mut self, a: R, i: usize) {
+        if !a.contiene(self.ui.mouse) {
+            return;
+        }
+        let datos = self.datos_juego();
+        let Some((n, nombre)) = self.hechizos.get(i).filter(|h| h.0 > 0) else { return };
+        if let Some(f) = datos.as_ref().and_then(|d| d.hechizos.get(&(*n as i32))) {
+            let t = format!("{nombre}\n{f}");
+            self.ui.ayuda_si(a, &t);
+        }
+    }
+
     pub fn info_hechizo(&mut self) {
         if let Some(s) = self.hechizo_elegido() {
             self.enviar(C::SpellInfo {
@@ -682,7 +695,8 @@ impl App {
             self.dibujar_marco();
             self.dibujar_mundo(ms);
             self.dibujar_barra_atajos();
-            self.dibujar_consola(CONSOLA, 12.5, 15.0, self.cfg.consola.filtro());
+            let (tam, alto) = self.cfg.consola.letra();
+            self.dibujar_consola(CONSOLA, tam * 1.135, alto * 1.2, self.cfg.consola.filtro());
             self.dibujar_chat(CHAT);
             self.dibujar_estado();
             self.dibujar_panel();

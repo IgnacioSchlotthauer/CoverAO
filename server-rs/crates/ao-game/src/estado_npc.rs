@@ -32,6 +32,31 @@ pub fn restante_ms(contador: i16, tic_ms: i32) -> u32 {
 }
 
 impl World {
+    /// D-578: tics de IA para que a una criatura le duren `ms`, sin pasar `paralisis_criaturas_ms`.
+    pub(crate) fn tics_en_criatura(&self, ms: i32) -> i16 {
+        let tic = self.data.server_ini.intervalos.timer_ai.max(1);
+        (ms.min(self.opts.paralisis_criaturas_ms) / tic - 1).clamp(1, i16::MAX as i32) as i16
+    }
+
+    /// Tics que un hechizo deja paralizada o inmovilizada a una criatura. En el VB6 son los mismos que a un
+    /// usuario, pero los de una criatura son de IA: 500 son 20 s para uno y 190 para la otra (D-578).
+    pub(crate) fn tics_de_hechizo_npc(&self, sp: &ao_data::spells::Hechizo) -> i16 {
+        if self.opts.paralisis_criaturas_ms <= 0 {
+            return self.tics_de_hechizo(sp);
+        }
+        let i = &self.data.server_ini.intervalos;
+        self.tics_en_criatura(match (sp.duracion_npc_ms, sp.duracion_ms) {
+            (0, 0) => i.intervalo_paralizado as i32 * i.timer_ai,
+            (0, ms) | (ms, _) => ms,
+        })
+    }
+
+    /// D-578: la criatura ya está paralizada o inmovilizada y otra parálisis no se suma.
+    pub(crate) fn npc_ya_quieta(&self, ni: i16) -> bool {
+        let f = &self.npcs[ni as usize].flags;
+        self.opts.paralisis_criaturas_ms > 0 && (f.paralizado != 0 || f.inmovilizado != 0)
+    }
+
     /// `(paralizado_ms, inmovilizado_ms)` que le quedan a la criatura `ni`. Si tiene las dos
     /// marcas cuenta como paralizada.
     pub fn estado_npc_ms(&self, ni: i16) -> (u32, u32) {

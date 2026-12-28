@@ -531,6 +531,9 @@ pub struct GameOptions {
     /// D-575: la puñalada a un jugador suma entre un 70 y un 90 % del golpe, y no el 140 % (Asesino)
     /// o 150 % del VB6.
     pub apunalada_suave: bool,
+    /// D-578: lo máximo que una criatura queda paralizada o inmovilizada, en milisegundos, y sin superponer
+    /// una cosa con la otra. 0 = como el VB6 (190 s, y una pisa a la otra).
+    pub paralisis_criaturas_ms: i32,
     /// D-523 (P-126, regla del dueño): hasta nivel 24 sólo ataca quien lleva 5 niveles o menos;
     /// la parálisis dura según la diferencia de nivel, tiene 5 s de pausa entre jugadores y se
     /// corta para las clases sin maná como en V0.9; matar a un rival da experiencia; boleadoras
@@ -770,6 +773,7 @@ impl Default for GameOptions {
             nudillos_paralizan: false,
             golpe_critico: false,
             apunalada_suave: false,
+            paralisis_criaturas_ms: 0,
             pelea_niveles_bajos: false,
             jefes_para_grupos: false,
             jefes_que_invocan: false,

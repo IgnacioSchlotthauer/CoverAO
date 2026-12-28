@@ -145,7 +145,7 @@ Precio=1200
 Icono=15558
 Efecto=Vida
 Cuanto=3
-Descripcion=Te devuelve en vida el 3 % del daño que les hacés a las criaturas. No funciona contra los jefes.
+Descripcion=Cuando le pegás a una criatura, recuperás vida: el 3 % del daño que le hiciste. Si le sacás 200, te curás 6. No funciona contra los jefes.
 
 [PRODUCTO27]
 Nombre=Colgante de la Luna Azul
@@ -154,7 +154,7 @@ Precio=1200
 Icono=15559
 Efecto=Mana
 Cuanto=5
-Descripcion=Te devuelve en maná el 5 % del daño que les hacés a las criaturas. No funciona contra los jefes, y sólo sirve a las clases con maná.
+Descripcion=Cuando le pegás a una criatura, recuperás maná: el 5 % del daño que le hiciste. Si le sacás 200, recuperás 10. No funciona contra los jefes y sólo les sirve a las clases con maná.
 
 [PRODUCTO28]
 Nombre=Colgante de Midas
@@ -163,7 +163,7 @@ Precio=1000
 Icono=15560
 Efecto=Oro
 Cuanto=5
-Descripcion=Las criaturas que matás dan 5 % más de oro. Con los jefes suma sólo a tu parte.
+Descripcion=Cuando matás una criatura, te da 5 % más de oro. Si daba 1.000 monedas, te da 1.050. Con los jefes suma sólo a tu parte.
 
 [PRODUCTO29]
 Nombre=Colgante del Buscador
@@ -172,7 +172,7 @@ Precio=1000
 Icono=15561
 Efecto=Botin
 Cuanto=5
-Descripcion=Los objetos de las criaturas que matás caen 5 % más seguido: lo que caía 20 de cada 100 veces, ahora cae 21.
+Descripcion=Cuando matás una criatura, tenés 5 % más de probabilidad de que suelte objetos. Por ejemplo, algo que caía 20 de cada 100 veces cae 21.
 
 ; La cara propia (D-553, D-554): el jugador manda su foto desde la tienda y la dibuja coverao-fotos (deploy/FOTOS.md).
 ; Sin ese servicio la hace el staff con tools/foto_personaje.py y la pone con /CARA nombre.

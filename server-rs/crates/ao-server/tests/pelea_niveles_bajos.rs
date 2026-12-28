@@ -575,11 +575,59 @@ fn a_las_criaturas_se_las_vuelve_a_paralizar_cuando_se_quiera() {
     for _ in 0..3 {
         let m = d.lanzar(&mut s, PARALIZAR, p.x, p.y);
         assert_eq!(s.w.npcs[n as usize].flags.paralizado, 1, "{m:?}");
-        assert_eq!(s.w.npcs[n as usize].contadores.paralisis, 500);
+        assert_eq!(s.w.npcs[n as usize].contadores.paralisis, tics_criatura(&s, 60));
     }
-    // Traba: 6 s, también a las criaturas.
-    d.lanzar(&mut s, TRABA, p.x, p.y);
-    assert_eq!((s.w.npcs[n as usize].flags.inmovilizado, s.w.npcs[n as usize].contadores.paralisis), (1, 150));
+    // D-578: inmovilizar no se suma a la parálisis, ni gasta maná.
+    let mana = s.w.users[d.a as usize].stats.min_man;
+    for h in [INMOVILIZAR, TRABA] {
+        let m = d.lanzar(&mut s, h, p.x, p.y);
+        assert!(dice(&m, "Ya está paralizada"), "{m:?}");
+    }
+    let f = &s.w.npcs[n as usize];
+    assert_eq!((f.flags.inmovilizado, f.contadores.paralisis), (0, tics_criatura(&s, 60)));
+    assert!(s.w.users[d.a as usize].stats.min_man >= mana, "no gasta maná");
+    // Cuando se le pasa, cada hechizo dura lo suyo; y al revés tampoco se suma.
+    for (h, seg) in [(TRABA, 40), (ENREDAR, 20), (INMOVILIZAR, 60)] {
+        s.w.npcs[n as usize].flags.paralizado = 0;
+        s.w.npcs[n as usize].flags.inmovilizado = 0;
+        s.w.npcs[n as usize].contadores.paralisis = 0;
+        let m = d.lanzar(&mut s, h, p.x, p.y);
+        let f = &s.w.npcs[n as usize];
+        assert_eq!((f.flags.inmovilizado, f.contadores.paralisis), (1, tics_criatura(&s, seg)), "{h} {m:?}");
+        let m = d.lanzar(&mut s, PARALIZAR, p.x, p.y);
+        assert!(dice(&m, "Ya está inmovilizada"), "{m:?}");
+        assert_eq!(s.w.npcs[n as usize].flags.paralizado, 0);
+    }
+}
+
+/// Tics de IA para que a una criatura le duren `seg` segundos (D-578).
+fn tics_criatura(s: &Srv, seg: i32) -> i16 {
+    (seg * 1000 / s.w.data.server_ini.intervalos.timer_ai - 1) as i16
+}
+
+#[test]
+fn la_paralisis_de_una_criatura_no_pasa_de_un_minuto() {
+    let mut s = Srv::nuevo("");
+    let d = duelo_nivel(&mut s, class::MAGO, 30, class::MAGO, 30);
+    let n = s.w.spawn_npc(NPC_LOBO, WorldPos { y: d.p.y + 1, ..d.p }, false, false).unwrap();
+    s.w.npcs[n as usize].flags.afecta_paralisis = 0;
+    let p = s.w.npcs[n as usize].pos;
+    d.lanzar(&mut s, PARALIZAR, p.x, p.y);
+    let tic = s.w.data.server_ini.intervalos.timer_ai;
+    let mut ms = 0;
+    while s.w.npcs[n as usize].flags.paralizado != 0 && ms < 200_000 {
+        s.w.efecto_paralisis_npc(n);
+        ms += tic;
+    }
+    assert!((55_000..=60_000).contains(&ms), "{ms} ms");
+    // Con la opción en 0, lo del VB6: 500 tics de IA, unos 190 s.
+    let mut s = Srv::nuevo("paralisis_criaturas_segundos = 0");
+    let d = duelo_nivel(&mut s, class::MAGO, 30, class::MAGO, 30);
+    let n = s.w.spawn_npc(NPC_LOBO, WorldPos { y: d.p.y + 1, ..d.p }, false, false).unwrap();
+    s.w.npcs[n as usize].flags.afecta_paralisis = 0;
+    let p = s.w.npcs[n as usize].pos;
+    d.lanzar(&mut s, PARALIZAR, p.x, p.y);
+    assert_eq!(s.w.npcs[n as usize].contadores.paralisis, 500);
 }
 
 const NPC_LOBO: i16 = 545;
@@ -697,7 +745,8 @@ fn las_boleadoras_enredan_a_usuarios_y_criaturas() {
     s.w.npcs[n as usize].flags.afecta_paralisis = 0;
     let p = s.w.npcs[n as usize].pos;
     tirar(&mut s, &d, p.x, p.y);
-    assert_eq!((s.w.npcs[n as usize].flags.inmovilizado, s.w.npcs[n as usize].contadores.paralisis), (1, 75));
+    assert_eq!((s.w.npcs[n as usize].flags.inmovilizado, s.w.npcs[n as usize].contadores.paralisis), (1, tics_criatura(&s, 20)));
+
 }
 
 #[test]

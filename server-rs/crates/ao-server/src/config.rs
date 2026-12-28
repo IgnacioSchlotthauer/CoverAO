@@ -748,6 +748,9 @@ pub struct Compat {
     /// La puñalada a un jugador suma entre un 70 y un 90 % del golpe (D-575).
     #[serde(default = "yes")]
     pub apunalada_suave: bool,
+    /// D-578: segundos que una criatura queda paralizada o inmovilizada como máximo (0 = como el original).
+    #[serde(default = "sesenta")]
+    pub paralisis_criaturas_segundos: i32,
     /// D-523: límite de nivel para atacar hasta el 24, parálisis según el nivel y con pausa,
     /// experiencia por matar a un rival y boleadoras.
     #[serde(default = "yes")]
@@ -861,6 +864,9 @@ fn diez() -> i16 {
     10
 }
 
+fn sesenta() -> i32 {
+    60
+}
 fn yes() -> bool {
     true
 }
@@ -997,6 +1003,7 @@ impl Default for Compat {
             nudillos_paralizan: true,
             golpe_critico: true,
             apunalada_suave: true,
+            paralisis_criaturas_segundos: sesenta(),
             pelea_niveles_bajos: true,
             jefes_para_grupos: true,
             jefes_que_invocan: true,

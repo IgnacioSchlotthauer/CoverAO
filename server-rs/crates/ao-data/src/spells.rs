@@ -172,6 +172,8 @@ pub struct Hechizo {
     /// D-523 `DuracionMs`: cuánto paraliza o inmoviliza (0 = `IntervaloParalizado`). El VB6 no
     /// la lee.
     pub duracion_ms: i32,
+    /// D-578 `DuracionNpcMs`: lo mismo, cuando le cae a una criatura (0 = `DuracionMs`). El VB6 no lo lee.
+    pub duracion_npc_ms: i32,
     /// D-523 `NivelMaximo`: último nivel que lo puede lanzar (0 = cualquiera). El VB6 no la lee.
     pub nivel_maximo: u8,
 }
@@ -332,6 +334,7 @@ fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
     h.auto_lanzar = byte("AutoLanzar");
     h.invisibilidad_arcana = byte("InvisibilidadArcana");
     h.duracion_ms = val(&leer.get_value(&sec, "DuracionMs")).clamp(0.0, 600_000.0) as i32;
+    h.duracion_npc_ms = val(&leer.get_value(&sec, "DuracionNpcMs")).clamp(0.0, 600_000.0) as i32;
     h.nivel_maximo = byte("NivelMaximo");
     h.reemplaza = leer
         .get_value(&sec, "Reemplaza")

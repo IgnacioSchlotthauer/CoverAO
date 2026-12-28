@@ -115,6 +115,8 @@ pub struct ObjData {
     pub espera_ms: i32,
     /// D-523 `InmovilizaMs`: boleadoras, milisegundos que inmovilizan al acertar. El VB6 no la lee.
     pub inmoviliza_ms: i32,
+    /// D-578 `InmovilizaNpcMs`: lo mismo, contra criaturas (0 = `InmovilizaMs`). El VB6 no la lee.
+    pub inmoviliza_npc_ms: i32,
     pub cuanto_agrega: i16,
     pub mujer: u8,
     pub hombre: u8,
@@ -467,6 +469,7 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     o.nivel_maximo = vb(&g("NivelMaximo")).unwrap_or(0);
     o.espera_ms = vl(&g("EsperaMs")).unwrap_or(0);
     o.inmoviliza_ms = vl(&g("InmovilizaMs")).unwrap_or(0);
+    o.inmoviliza_npc_ms = vl(&g("InmovilizaNpcMs")).unwrap_or(0);
     o.no_se_cae = vi(&g("NoSeCae"))?;
     o.jerarquia = vb(&g("Jerarquia")).unwrap_or(0);
     o.rango_faccion = vb(&g("RangoFaccion")).unwrap_or(0);

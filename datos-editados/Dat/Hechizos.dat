@@ -28,7 +28,7 @@ NumeroHechizos=155
 
 [HECHIZO1]
 Nombre=Curar veneno
-Desc=Cura el envenenamiento
+Desc=Limpia la sangre de la víctima de una picadura o de una hoja envenenada.
 PalabrasMagicas=Nihil Ved
 HechizeroMsg=Has curado a
 TargetMsg=te ha curado del envenenamiento.
@@ -51,7 +51,7 @@ Target=1
 
 [HECHIZO2]
 Nombre=Proyectil magico
-Desc=Causa 2 a 7 puntos de daño a la víctima.
+Desc=Un golpe de magia pura: el primer ataque de todo aprendiz.
 PalabrasMagicas=                                         Fi'Ge'Lain
 HechizeroMsg=Has lanzado Proyectil magico sobre
 TargetMsg=lanzo Proyectil magico sobre vos.
@@ -75,7 +75,7 @@ Target=3
 
 [HECHIZO3]
 Nombre=Curar heridas leves
-Desc=Curar heridas leves, restaura entre 1 y 5 puntos de salud.
+Desc=Cierra raspones y cortes chicos.
 PalabrasMagicas=                                           Corp Sanc
 
 HechizeroMsg=Has sanado a
@@ -103,7 +103,7 @@ Target=3
 
 [HECHIZO4]
 Nombre=Envenenar
-Desc=Envenenamiento, provoca la muerte si no se contraresta con un antídoto.
+Desc=Mete veneno en la sangre del enemigo. Se corta con un antídoto o con Curar veneno.
 PalabrasMagicas=                                        SERP XON IN
 
 HechizeroMsg=Has envenenado a
@@ -129,7 +129,7 @@ Target=3
 
 [HECHIZO5]
 Nombre=Curar heridas graves
-Desc=Curar heridas graves, restaura entre 15 y 25 puntos de salud.
+Desc=Cierra heridas profundas.
 PalabrasMagicas=                                    EN CORP SANCTIS
 
 HechizeroMsg=Has curado a
@@ -160,7 +160,7 @@ Target=3
 [HECHIZO6]
 Nombre=Saeta ígnea
 ' D-262: nombre de V0.9 (el VB6 lo llamaba "Hame Hame Jhaa")
-Desc=Causa 7 a 14 puntos de daño a la victima.
+Desc=Una flecha de fuego que quema al que toca.
 PalabrasMagicas=Fogûs Saex
 HechizeroMsg=Has lanzado saeta ígnea sobre 
 TargetMsg=lanzó Saeta ígnea sobre vos.
@@ -188,7 +188,7 @@ Target=3
 
 [HECHIZO7]
 Nombre=Proyectil eléctrico
-Desc=Causa 14 a 22 puntos de daño a la victima.
+Desc=Una chispa que salta de la mano y sacude al enemigo.
 PalabrasMagicas=                                            SUN VAP
 HechizeroMsg=Has lanzado Proyectil eléctrico sobre
 TargetMsg=lanzó Proyectil eléctrico sobre vos.
@@ -216,7 +216,7 @@ Target=3
 [HECHIZO8]
 Nombre=Bomba mágica
 ' D-263: el Desc prometía 10 a 30 (los valores del 97); V0.9 también hace 5.
-Desc=Causa 5 puntos de daño a todos los que estén en un área de dos tiles.
+Desc=Una explosión chica que sacude a todos los que estén cerca del lugar elegido.
 PalabrasMagicas=                                         VAX IN TAR
 HechizeroMsg=Has lanzado Bomba mágica sobre
 TargetMsg=lanzó Bomba mágica sobre vos.
@@ -247,7 +247,7 @@ AreaEfecto=2
 
 [HECHIZO9]
 Nombre=Paralizar
-Desc=Impide que la víctima realize todo movimiento.
+Desc=Deja dura a una criatura.
 PalabrasMagicas=                                         HOAX VORP
 
 HechizeroMsg=Has paralizado a
@@ -259,6 +259,7 @@ WAV=203
 FXgrh=8
 loops=0
 Paraliza=1
+DuracionNpcMs=60000
 
 MinSkill=60
 ManaRequerido=350
@@ -275,7 +276,7 @@ Target=2
 
 [HECHIZO10]
 Nombre=Remover paralisis
-Desc=Remueve la paralisis.
+Desc=Suelta a quien esté paralizado o inmovilizado.
 PalabrasMagicas=                                      AN HOAX VORP
 
 HechizeroMsg=Le has removido la paralisis a
@@ -301,7 +302,7 @@ Target=3
 
 [HECHIZO11]
 Nombre=Resucitar
-Desc=Resucitar un usuario muerto.
+Desc=Trae de vuelta a un jugador muerto.
 PalabrasMagicas=                                        AHIL KNÄ XÄR
 
 HechizeroMsg=Has resucitado a
@@ -328,7 +329,7 @@ Target=1
 
 [HECHIZO12]
 Nombre=Grito de Igôr
-Desc=Aumenta criticamente la fuerza.
+Desc=Un grito de guerra que llena de fuerza al que lo escucha.
 PalabrasMagicas=ÔL HÀX
 
 HechizeroMsg=Le has lanzado Grito de Igôr a
@@ -358,7 +359,7 @@ Target=1
 
 [HECHIZO13]
 Nombre=Furia de Uhkrul
-Desc=Furia de Uhkrul, aumenta la fuerza y la agilidad del objetivo criticamente.
+Desc=La furia de un dios antiguo: más fuerza y más agilidad a la vez.
 PalabrasMagicas=ÛX'ÔL'HIC
 
 HechizeroMsg=Le has lanzado Furia de Uhkrul a
@@ -392,7 +393,7 @@ Target=1
 
 [HECHIZO14]
 Nombre=Invisibilidad
-Desc=Vuelve invisible al objetivo, efecto no permanente.
+Desc=Nadie te ve mientras dura.
 HechizeroMsg=Has lanzado Invisibilidad sobre
 TargetMsg=lanzo Invisibilidad sobre vos.
 Tipo=2
@@ -419,7 +420,7 @@ PalabrasMagicas=Invisibilidad
 
 [HECHIZO15]
 Nombre=Tormenta de fuego
-Desc=Causa 15 a 50 puntos de daño en un área de tres tiles.
+Desc=Una lluvia de fuego cae alrededor del lugar elegido.
 PalabrasMagicas=                                          RAX IN ZAR
 HechizeroMsg=Has lanzado Tormenta de fuego sobre
 TargetMsg=lanzo Tormenta de fuego sobre vos.
@@ -451,7 +452,7 @@ Target=3
 
 [HECHIZO16]
 Nombre=Llamado musical
-Desc=Implora el espiritu musical, un bardo acudirá en tu ayuda.
+Desc=Llama a un espíritu musical para que pelee a tu lado.
 PalabrasMagicas=Impendere et worg
 HechizeroMsg=Has invocado un bardo.
 
@@ -475,7 +476,7 @@ Target=4
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 [HECHIZO17]
 Nombre=Llamado a la naturaleza
-Desc=Trae tres lobos que ayudarán a tu causa.
+Desc=Trae a los lobos del bosque para que peleen a tu lado.
 PalabrasMagicas=Lüpus Aident
 HechizeroMsg=Has invocado tres lobos.
 
@@ -499,7 +500,7 @@ Target=4
 
 [HECHIZO18]
 Nombre=Celeridad
-Desc=Aumenta la agilidad del usuario que recibe el spell
+Desc=Vuelve más ágil al que lo recibe: acierta más y esquiva más.
 PalabrasMagicas=                                          YUP A'INC
 HechizeroMsg=Has lanzado Celeridad sobre 
 TargetMsg=ha lanzado Celeridad sobre ti.
@@ -525,7 +526,7 @@ Target=1
 
 [HECHIZO19]
 Nombre=Torpeza
-Desc=Reduce la agilidad del usuario que recibe el spell
+Desc=Vuelve más torpe al enemigo: acierta menos y esquiva menos.
 PalabrasMagicas=ASYNC YUP A'INC
 HechizeroMsg=Has lanzado Torpeza sobre 
 TargetMsg=ha lanzado Torpeza sobre ti.
@@ -551,7 +552,7 @@ Target=1
 
 [HECHIZO20]
 Nombre=Fuerza
-Desc=Aumenta la fuerza del objetivo
+Desc=Vuelve más fuerte al que lo recibe: pega más.
 PalabrasMagicas=                                            Ar A'kron
 HechizeroMsg=Has lanzado Fuerza sobre 
 TargetMsg=ha lanzado Fuerza sobre ti.
@@ -577,7 +578,7 @@ Target=1
 
 [HECHIZO21]
 Nombre=Debilidad
-Desc=Reduce la fuerza del usuario que recibe el spell
+Desc=Le saca fuerza al enemigo: pega menos.
 PalabrasMagicas=Xoom Varp
 HechizeroMsg=Has lanzado Debilidad sobre 
 TargetMsg=ha lanzado Debilidad sobre ti.
@@ -603,7 +604,7 @@ Target=1
 
 [HECHIZO22]
 Nombre=Desencantar
-Desc=Desencantar remueve todo efecto mágico del usuario que lo conjure.
+Desc=Quita los efectos mágicos de quien lo recibe.
 PalabrasMagicas=Disincanto
 HechizeroMsg=Has lanzado Desencantar sobre
 TargetMsg=lanzo Desencantar sobre vos.
@@ -627,7 +628,7 @@ Target=1
 
 [HECHIZO23]
 Nombre=Corriente eléctrica
-Desc=Causa 20 a 70 puntos de daño en un área de cuatro tiles.
+Desc=Un rayo que se reparte entre todos los que estén cerca del lugar elegido.
 PalabrasMagicas=                                         T'HY KOOOL
 HechizeroMsg=Has lanzado Corriente eléctrica sobre
 TargetMsg=lanzo Corriente eléctrica sobre vos.
@@ -660,7 +661,7 @@ Target=3
 
 [HECHIZO24]
 Nombre=Inmovilizar
-Desc=Impide que la víctima se movilize.
+Desc=Le clava los pies al piso a la víctima.
 PalabrasMagicas=                                       Är Prop s'uo
 
 HechizeroMsg=Has inmovilizado a
@@ -672,6 +673,7 @@ WAV=471
 FXgrh=12
 loops=0
 Inmoviliza=1
+DuracionNpcMs=60000
 
 MinSkill=55
 ManaRequerido=250
@@ -687,7 +689,7 @@ Target=3
 [HECHIZO25]
 Nombre=Apocalipsis
 ' D-360: la Desc decía 50-90.
-Desc=Causa 80 a 85 puntos de daño.
+Desc=El fin del mundo sobre un solo enemigo. El hechizo de pelea más conocido.
 PalabrasMagicas=Rahma Nañarak O'al
 HechizeroMsg=Has lanzado Apocalipsis sobre
 TargetMsg=lanzo Apocalipsis sobre vos.
@@ -714,7 +716,7 @@ Afecta=3
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 [HECHIZO26]
 Nombre=Invocar elemental de fuego
-Desc=Invocar elemental de fuego
+Desc=Trae a un elemental hecho de fuego para que pelee a tu lado.
 PalabrasMagicas=                                             Yur'rax
 HechizeroMsg=Has invocado un elemental de fuego.
 Tipo=4
@@ -735,7 +737,7 @@ Target=4
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 [HECHIZO27]
 Nombre=Invocar elemental de agua
-Desc=Invocar elemental de ague
+Desc=Trae a un elemental hecho de agua para que pelee a tu lado.
 PalabrasMagicas=                                          Mantra'rax
 HechizeroMsg=Has invocado un elemental de agua.
 Tipo=4
@@ -757,7 +759,7 @@ Target=4
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 [HECHIZO28]
 Nombre=Invocar elemental de tierra
-Desc=Invocar elemental de tierra
+Desc=Trae a un elemental hecho de tierra para que pelee a tu lado.
 PalabrasMagicas=                                          Mantra'rax
 HechizeroMsg=Has invocado un elemental de tierra.
 Tipo=4
@@ -778,7 +780,7 @@ Target=4
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 [HECHIZO29]
 Nombre=Implorar ayuda
-Desc=Implorar ayuda
+Desc=Pide ayuda a los dioses, y alguien responde.
 PalabrasMagicas=                                      Ar'Cos Mantra'rax
 HechizeroMsg=¡Has implorado ayuda a los dioses!
 Tipo=4
@@ -799,7 +801,7 @@ Target=4
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 [HECHIZO30]
 Nombre=Ceguera
-Desc=Este embrujo le quitará el sentido de la vista a vuestro oponente por unos segundos.
+Desc=Le tapa la vista al enemigo.
 HechizeroMsg=Has lanzado ceguera sobre
 TargetMsg=lanzó ceguera sobre vos.
 PropioMsg=Has lanzado ceguera sobre ti.
@@ -827,7 +829,7 @@ Target=1
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 [HECHIZO31]
 Nombre=Estupidez
-Desc=Confunde las acciones del objetivo por unos instantes.
+Desc=Marea al enemigo.
 HechizeroMsg=Has lanzado Estupidez sobre
 TargetMsg=lanzó Estupidez sobre vos.
 PropioMsg=Has lanzado Estupidez sobre ti.
@@ -853,7 +855,7 @@ Target=1
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 [HECHIZO32]
 Nombre=Sanar
-Desc=Restaura entre 60 y 100 de daño al usuario y remueve todos los efectos negativos que éste pueda tener.
+Desc=La curación más completa: cierra heridas y saca los males.
 PalabrasMagicas=                                          Nihil Vitae
 HechizeroMsg=Has lanzado Sanar sobre
 TargetMsg=lanzó Sanar sobre vos.
@@ -882,7 +884,7 @@ Target=1
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 [HECHIZO33]
 Nombre=Desatar la ira
-Desc=Desatar la ira reduce la fuerza y la agilidad del usuario críticamente.
+Desc=Le saca fuerza y agilidad al enemigo a la vez.
 PalabrasMagicas=Hic Dei
 
 HechizeroMsg=Has desatado la ira de
@@ -915,7 +917,7 @@ Target=1
 [HECHIZO34]
 Nombre=Implosión
 ' D-360: la Desc decía 120-150.
-Desc=Causa 90 puntos de daño a la victima.
+Desc=Aplasta al enemigo desde adentro. Siempre pega lo mismo.
 PalabrasMagicas=                                       Nihil Mortem
 HechizeroMsg=Has lanzado Implosión sobre
 TargetMsg=lanzo Implosión sobre vos.
@@ -944,7 +946,7 @@ Target=3
 
 [HECHIZO35]
 Nombre=Lluvia de Mosquitos
-Desc=Los insectos paralizarán y dejaran ciega a la victima.
+Desc=Una nube de mosquitos que no deja ver ni moverse.
 PalabrasMagicas=Hut Inefectus
 HechizeroMsg=Has lanzado lluvia de mosquitos sobre
 TargetMsg=lanzó Lluvia de mosquitos sobre vos.
@@ -955,6 +957,7 @@ Particle=51
 loops=9
 
 Paraliza=1
+DuracionNpcMs=60000
 Ceguera=1
 
 MinSkill=100
@@ -1002,7 +1005,7 @@ Target=3
 
 [HECHIZO38]
 Nombre=Metamorfosis: Gólem
-Desc=Transforma al usuario en un Gólem, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de un Gólem.
 HechizeroMsg=Has transformado en gólem a
 TargetMsg=te transformó en gólem.
 PropioMsg=Te has transformado en gólem.
@@ -1023,7 +1026,7 @@ autolanzar=1
 
 [HECHIZO39]
 Nombre=Metamorfosis: Dragón
-Desc=Transforma al usuario en un Dragón, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de un Dragón.
 HechizeroMsg=Has transformado en dragón a
 TargetMsg=te transformó en dragón.
 PropioMsg=Te has transformado en dragón.
@@ -1045,7 +1048,7 @@ autolanzar=1
 
 [HECHIZO40]
 Nombre=Metamorfosis: Lobo
-Desc=Transforma al usuario en un Lobo, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de un Lobo.
 HechizeroMsg=Has transformado en lobo a
 TargetMsg=te transformó en lobo.
 PropioMsg=Te has transformado en lobo.
@@ -1066,7 +1069,7 @@ autolanzar=1
 
 [HECHIZO41]
 Nombre=Metamorfosis: Ogro
-Desc=Transforma al usuario en un Ogro, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de un Ogro.
 HechizeroMsg=Has transformado en ogro a
 TargetMsg=te transformó en ogro.
 PropioMsg=Te has transformado en ogro.
@@ -1088,7 +1091,7 @@ autolanzar=1
 
 [HECHIZO42]
 Nombre=Metamorfosis: Jabalí
-Desc=Transforma al usuario en un Jabalí, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de un Jabalí.
 HechizeroMsg=Has transformado en jabalí a
 TargetMsg=te transformó en jabalí.
 PropioMsg=Te has transformado en jabalí.
@@ -1109,7 +1112,7 @@ autolanzar=1
 
 [HECHIZO43]
 Nombre=Metamorfosis: Árbol
-Desc=Transforma al usuario en un Árbol, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de un Árbol.
 HechizeroMsg=Has transformado en árbol a
 TargetMsg=te transformó en árbol.
 PropioMsg=Te has transformado en árbol.
@@ -1130,7 +1133,7 @@ autolanzar=1
 
 [HECHIZO44]
 Nombre=Metamorfosis: Oso Pardo
-Desc=Transforma al usuario en un Oso Pardo, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de un Oso Pardo.
 HechizeroMsg=Has transformado en oso pardo a
 TargetMsg=te transformó en oso pardo.
 PropioMsg=Te has transformado en oso pardo.
@@ -1151,7 +1154,7 @@ autolanzar=1
 
 [HECHIZO45]
 Nombre=Metamorfosis: Tortuga
-Desc=Transforma al usuario en una Tortuga, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de una Tortuga.
 HechizeroMsg=Has transformado en tortuga a
 TargetMsg=te transformó en tortuga.
 PropioMsg=Te has transformado en tortuga.
@@ -1172,7 +1175,7 @@ autolanzar=1
 
 [HECHIZO46]
 Nombre=Metamorfosis: Araña
-Desc=Transforma al usuario en una Araña, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de una Araña.
 HechizeroMsg=Has transformado en araña a
 TargetMsg=te transformó en araña.
 PropioMsg=Te has transformado en araña.
@@ -1193,7 +1196,7 @@ autolanzar=1
 
 [HECHIZO47]
 Nombre=Metamorfosis: Demonio
-Desc=Transforma al usuario en un Demonio, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de un Demonio.
 HechizeroMsg=Has transformado en demonio a
 TargetMsg=te transformó en demonio.
 PropioMsg=Te has transformado en demonio.
@@ -1214,7 +1217,7 @@ autolanzar=1
 
 [HECHIZO48]
 Nombre=Metamorfosis: Serpiente
-Desc=Transforma al usuario en una Serpiente, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de una Serpiente.
 HechizeroMsg=Has transformado en serpiente a
 TargetMsg=te transformó en serpiente.
 PropioMsg=Te has transformado en serpiente.
@@ -1235,7 +1238,7 @@ autolanzar=1
 
 [HECHIZO49]
 Nombre=Metamorfosis: Murciélago
-Desc=Transforma al usuario en un Murciélago, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de un Murciélago.
 HechizeroMsg=Has transformado en murcielégo a
 TargetMsg=te transformó en murciélago.
 PropioMsg=Te has transformado en murciélago.
@@ -1256,7 +1259,7 @@ autolanzar=1
 
 [HECHIZO50]
 Nombre=Metamorfosis: Tigre
-Desc=Transforma al usuario en un Tigre, efecto no permanente. Las criaturas no te atacarán si aparentas ser más poderoso que ellas, y obtendrás un bonificador en tu ataque y defensa.
+Desc=Tomás la forma de un Tigre.
 HechizeroMsg=Has transformado en tigre a
 TargetMsg=te transformó en tigre.
 PropioMsg=Te has transformado en tigre.
@@ -1304,7 +1307,7 @@ Target=3
 [HECHIZO52]
 Nombre=Juicio final
 ' D-360: la Desc decía 150-180.
-Desc=Causa 90 a 95 puntos de daño a la victima.
+Desc=La sentencia de los dioses sobre un solo enemigo.
 PalabrasMagicas=                                         Finis Mortem
 HechizeroMsg=Has lanzado Juicio final sobre
 TargetMsg=lanzo Juicio final sobre vos.
@@ -1356,7 +1359,7 @@ TeleportY=50
 
 [HECHIZO54]
 Nombre=Resurrección
-Desc=Revive completamente a un usuario.
+Desc=Trae de vuelta a un jugador muerto como si nada hubiera pasado.
 PalabrasMagicas=                                        HÎC KNÄ XÄR
 
 HechizeroMsg=Has revivido a
@@ -1386,7 +1389,7 @@ Target=1
 
 [HECHIZO55]
 Nombre=Materializar: Comida
-Desc=Los hechizos de materialización convierten magia en materia. Este hechizo puede crear comida a partir de su lanzamiento.
+Desc=Convierte magia en comida.
 PalabrasMagicas=Sunt Alifens
 HechizeroMsg=Has creado algo de comida.
 
@@ -1410,7 +1413,7 @@ Target=4
 
 [HECHIZO56]
 Nombre=Incinerar
-Desc=Una llamarada incinerará al objetivo, causando un daño considerable rápidamente.
+Desc=Una llamarada envuelve al enemigo.
 PalabrasMagicas=                                         Incinera Corps
 
 HechizeroMsg=Has incinerado a
@@ -1440,7 +1443,7 @@ Target=1
 
 [HECHIZO57]
 Nombre=Tormenta ácida
-Desc=Causa 20 a 70 puntos de daño y envenena en un área de tres tiles.
+Desc=Una lluvia de ácido que lastima y envenena a los que estén cerca del lugar elegido.
 PalabrasMagicas=                                         VAX IN XORP
 HechizeroMsg=Has lanzado Tormenta ácida sobre
 TargetMsg=lanzo Tormenta ácida sobre vos.
@@ -1473,7 +1476,7 @@ Target=3
 
 [HECHIZO58]
 Nombre=Maldición
-Desc=Impide que la víctima ataque.
+Desc=Una maldición que lastima al que la recibe.
 PalabrasMagicas=Malefectus Sunt
 HechizeroMsg=Has maldecido a
 TargetMsg=te ha maldecido.
@@ -1521,7 +1524,7 @@ Target=4
 
 [HECHIZO60]
 Nombre=Materializar: Bebida
-Desc=Los hechizos de materialización convierten magia en materia. Este hechizo puede crear bebida a partir de su lanzamiento.
+Desc=Convierte magia en bebida.
 PalabrasMagicas=Sunt Aquum
 HechizeroMsg=Has creado algo de bebida.
 
@@ -1562,7 +1565,7 @@ Target=4
 
 [HECHIZO62]
 Nombre=Detectar invisibilidad
-Desc=Detecta la invisibilidad en una area de 8 tiles
+Desc=Descubre a los que se esconden con magia.
 HechizeroMsg=Has Detectado la Invisibilidad a
 TargetMsg=
 PropioMsg=
@@ -1587,7 +1590,7 @@ PalabrasMagicas=Fant Visiblî
 [HECHIZO63]
 Nombre=Lamento de la Banshee
 ' D-360: la Desc decía 90-145.
-Desc=Causa 75 a 90 puntos de daño en un área de ocho tiles.
+Desc=El llanto de un espíritu, que lastima a todos los que lo escuchan.
 PalabrasMagicas=                                         VÂR NI MÈS
 HechizeroMsg=Has lanzado Lamento de la Banshee sobre
 TargetMsg=lanzo Lamento de la Banshee sobre vos.
@@ -1619,7 +1622,7 @@ Target=3
 
 [HECHIZO64]
 Nombre=Veneno crítico
-Desc=Envenenamiento crítico, provoca la muerte rápidamente si no se contraresta con un antídoto.
+Desc=Un veneno mucho más fuerte. Se corta con un antídoto o con Curar veneno.
 PalabrasMagicas=Nihil Xôn In
 
 HechizeroMsg=Has envenenado críticamente a
@@ -1647,7 +1650,7 @@ Target=3
 
 [HECHIZO65]
 Nombre=Tornado
-Desc=Paraliza en un área de dos tiles.
+Desc=Un remolino que atrapa a los que estén cerca del lugar elegido.
 PalabrasMagicas=Ênt Naturâ Veé
 HechizeroMsg=Has paralizado a
 TargetMsg=te ha paralizado.
@@ -1658,6 +1661,7 @@ WAV=455
 FXgrh=44
 loops=1
 Paraliza=1
+DuracionNpcMs=60000
 
 MinSkill=100
 ManaRequerido=1400
@@ -1702,7 +1706,7 @@ Target=1
 
 [HECHIZO67]
 Nombre=Curar heridas críticas
-Desc=Curar heridas críticas, restaura entre 30 y 60 puntos de salud.
+Desc=Cierra las heridas más graves.
 PalabrasMagicas=                                       CORP CURATIO
 
 HechizeroMsg=Has curado a
@@ -1749,7 +1753,7 @@ StaRequerido=80
 
 [HECHIZO69] 'Lvl 32 en adelante
 Nombre=Descarga flamígera
-Desc=Castiga al enemigo con el fuego divino, causando entre 50 y 90 puntos de daño.
+Desc=Castiga al enemigo con fuego divino.
 PalabrasMagicas=                                          Jâf Rashida
 
 HechizeroMsg=Has lanzado Descarga Flamígera sobre
@@ -1802,7 +1806,7 @@ Target=1
 
 [HECHIZO71] 'Lvl 28 en adelante
 Nombre=Pregonar la palabra de Dios
-Desc=Cura en un diámetro de 5 tiles entre 40 y 55 puntos de vida.
+Desc=Cura a los que estén cerca.
 PalabrasMagicas=                                     Sanctis Espiritum
 
 HechizeroMsg=La palabra de Dios cura y fortalece
@@ -1831,7 +1835,7 @@ AreaEfecto=5
 
 [HECHIZO72] 'Lvl 42 en adelante
 Nombre=Golpe certero
-Desc=El receptor no fallará el próximo golpe
+Desc=Una bendición antes del golpe: más fuerza, más agilidad y un poco de vida.
 PalabrasMagicas=                                   Ar'Sen Benerim
 HechizeroMsg=Has lanzado Golpe certero sobre
 Targetmsg=te ha lanzado Golpe certero
@@ -1862,7 +1866,7 @@ Target=1
 
 [HECHIZO73] 'Lvl 35 en adelante
 Nombre=Poder divino
-Desc=El poder del receptor aumenta considerablemente
+Desc=El poder de los dioses en tus manos: más fuerza, más agilidad y un poco de vida.
 PalabrasMagicas=                                    Ar'Sen Benerim
 HechizeroMsg=Has lanzado Poder Divino sobre
 Targetmsg=te ha lanzado Poder Divino
@@ -1900,7 +1904,7 @@ Target=1
 
 [HECHIZO74] 'Lvl 28 en adelante
 Nombre=Animar a la naturaleza
-Desc=Le da vida momentáneamente a un árbol.
+Desc=Le da vida a un árbol para que pelee a tu lado.
 PalabrasMagicas=In amari söpra T'ai
 HechizeroMsg=La naturaleza te protege
 
@@ -1916,7 +1920,7 @@ Target=4
 
 [HECHIZO75] 'Lvl 9 en adelante
 Nombre=Círculo curativo
-Desc=Curar entre 25 y 35 puntos de salud en un diámetro de 3 tiles.
+Desc=Un círculo de luz que cura a los que estén adentro.
 PalabrasMagicas=                                       AMAÎRI SANCTIS
 
 HechizeroMsg=Has lanzado círculo curativo sobre
@@ -1943,7 +1947,7 @@ Afecta=1
 
 [HECHIZO76] 'Lvl 30 en adelante
 Nombre=Semillas de fuego
-Desc=Bellotas y bayas se convierten en bolas de fuego, causando 70 a 90 puntos de daño.
+Desc=Bellotas y bayas que se vuelven bolas de fuego.
 PalabrasMagicas=                                         Samarin Tar
 HechizeroMsg=Has lanzado Semillas de fuego sobre
 TargetMsg=lanzo Semillas de fuego sobre vos.
@@ -1969,7 +1973,7 @@ Target=3
 
 [HECHIZO77] 'Lvl 35/36 en adelante
 Nombre=Rayo solar
-Desc=Haz de luz que ciega e inflige 50 a 100 puntos de daño.
+Desc=Un haz de luz que quema y ciega.
 PalabrasMagicas=                                       Pelor In bodem
 HechizeroMsg=Has lanzado Rayo solar sobre
 TargetMsg=lanzo Rayo solar sobre vos.
@@ -1994,7 +1998,7 @@ Target=3
 
 [HECHIZO78] 'Lvl 33 en adelante
 Nombre=Terremoto
-Desc=Causa entre 50 y 75 puntos de daño en un radio de 3 tiles.
+Desc=Hace temblar el piso alrededor del lugar elegido.
 PalabrasMagicas=                                  Nature Obad-Hai Eventî
 
 HechizeroMsg=Has lanzado un terremoto
@@ -2019,7 +2023,7 @@ Target=4 'Efecto área
 
 [HECHIZO79]
 Nombre=Resucitar familiar o mascota
-Desc=Resucita el familiar o mascota del objetivo.
+Desc=Trae de vuelta a la mascota o al familiar.
 PalabrasMagicas=Nature Xâr
 
 TargetMsg=ha resucitado tu familiar.
@@ -2043,7 +2047,7 @@ Target=1
 
 [HECHIZO80] 'Lvl 34 en adelante
 Nombre=Sirviente invisible
-Desc=Hechizo De Bardo
+Desc=Llama a un sirviente para que pelee a tu lado.
 'Desc=Crea una fuerza invisible que obedece tus órdenes
 PalabrasMagicas=Sama gerëi
 HechizeroMsg=Has invocado un sirviente invisible
@@ -2060,7 +2064,7 @@ Target=4
 
 [HECHIZO81] 'Lvl 18 en adelante
 Nombre=Mirada penetrante
-Desc=Hechizo de Bardo
+Desc=Una mirada que deja duro al que la recibe.
 'Desc=La criatura queda paralizada
 PalabrasMagicas=Teliönem Enneryl
 
@@ -2079,7 +2083,7 @@ Target=3
 
 [HECHIZO82] 'lvl 32 en adelante
 Nombre=Intimidar al espíritu
-Desc=Reduce la fuerza y el daño del arma del receptor
+Desc=Asusta al enemigo: pega y se defiende peor.
 PalabrasMagicas=Mortem
 HechizeroMsg=Has intimidado a
 TargetMsg=te ha intimidado
@@ -2104,7 +2108,7 @@ Target=1
 
 [HECHIZO83] 'Lvl 30 en adelante
 Nombre=Cobijo seguro de Leomundo
-Desc=Hechizo De Bardo
+Desc=Un refugio de magia que te cubre de los golpes.
 'Desc=Nuestra vestimenta gana +40 en defensa
 PalabrasMagicas=Leomund secure cobijim
 HechizeroMsg=Te sientes protegido
@@ -2130,7 +2134,7 @@ Target=1
 
 [HECHIZO84] 'Lvl 45 en adelante [EDIT deberia ser catidad / 100, en ese lvl debe tener como 2000 muertes]
 Nombre=Lamento de las almas
-Desc=Causa 50 a 90 puntos de daño a la víctima.
+Desc=Las voces de los muertos se llevan la vida del enemigo.
 'Desc=Causa un daño similar a la cantidad de usuarios que el receptor haya matado
 PalabrasMagicas=                                    Espirictum Nifis
 HechizeroMsg=Has lanzado Lamento de las almas sobre
@@ -2155,7 +2159,7 @@ Target=3
 
 [HECHIZO85] 'lvl 25 en adelante
 Nombre=Inspiracion
-Desc=Hechizo de bardo
+Desc=Una canción que da fuerza y agilidad.
 'Desc=Cura malos estados y aumenta la agilidad
 PalabrasMagicas=                                                    Inspiratum
 HechizeroMsg=Has inspirado a
@@ -2192,7 +2196,7 @@ Target=1
 
 [HECHIZO86] 'Nivel 30 en adelante
 Nombre=Asistencia divina
-Desc=Invoca 2 angeles
+Desc=Llama a los ángeles para que peleen a tu lado.
 PalabrasMagicas=In Enterinum Zôrx
 HechizeroMsg=Has recibido la ayuda de los dioses
 Tipo=4
@@ -2212,7 +2216,7 @@ Target=4
 [HECHIZO87]
 Nombre=Castigo Divino
 ' D-360: la Desc decía 75-100.
-Desc=Causa 50 a 70 puntos de daño a la victima.
+Desc=Un golpe de luz sobre el enemigo.
 PalabrasMagicas=                                         Abra Ainum
 HechizeroMsg=Has lanzado Castigo Divino sobre
 TargetMsg=lanzo Castigo Divino vos.
@@ -2235,7 +2239,7 @@ Target=3
 
 [HECHIZO88] 'Nivel 25 en adelante
 Nombre=Fuente de vida
-Desc=La fuente de vida recupera entre 70 y 90 puntos de vida.
+Desc=Agua sagrada que devuelve la vida.
 PalabrasMagicas=                                   Abra Ainum
 HechizeroMsg=Has lanzado Fuente de Vida sobre
 TargetMsg=lanzo Fuente de vida sobre vos.
@@ -2258,7 +2262,7 @@ Target=3
 
 [HECHIZO89] 'Lvl 42 en adelante. Hechizo powa
 Nombre=Honor del Paladín
-Desc=El Honor del Paladín cura malos estados, aumenta vida y atributos
+Desc=El honor del Paladín: cura y da fuerza y agilidad.
 PalabrasMagicas=                                     Ar'Cos Sanctis Hic
 PropioMsg=Te sientes más fuerte
 
@@ -2288,7 +2292,7 @@ Target=1
 
 [HECHIZO90] 'Lvl 20 en adelante
 Nombre=Prevención del mal
-Desc=Aumenta la defensa y la resistencia mágica por un tiempo.
+Desc=Una protección contra los golpes y contra la magia.
 ' D-446 (P-43): habilitado. Era invisibilidad + agilidad (deshabilitado, 9999 de maná);
 ' ahora defensa +15 a un usuario (uno mismo o un aliado), como el Cobijo del Bardo pero menor.
 ' D-453 (P-84): sin la agilidad (con el tope de las pociones casi no sumaba); resistencia mágica +10.
@@ -2313,7 +2317,7 @@ StaRequerido=60
 
 [HECHIZO91] 'Lvl 35 en adelante
 Nombre=Arma mágica
-Desc=Bendice tu arma por un tiempo: tu fuerza aumenta y tus golpes pegan más.
+Desc=Bendice tu arma: tus golpes pegan más.
 ' D-446 (P-43): habilitado. Era "crea un arma" (CreaTipo, no implementado; 9999 de maná);
 ' ahora fuerza +15 a un usuario (uno mismo o un aliado): más daño con el arma.
 PalabrasMagicas=Sarapiens Herinoenous
@@ -2342,7 +2346,7 @@ StaRequerido=80
 
 [HECHIZO92]
 Nombre=Misil mágico
-Desc=Causa 25 a 35 puntos de daño a la victima.
+Desc=Un proyectil de magia que siempre encuentra el camino.
 PalabrasMagicas=                                          INX TO RÂ
 HechizeroMsg=Has lanzado misil mágico sobre
 TargetMsg=lanzo misil mágico sobre vos.
@@ -2371,7 +2375,7 @@ Target=3
 
 [HECHIZO93]
 Nombre=Descarga eléctrica
-Desc=Causa 35 a 55 puntos de daño a la victima.
+Desc=Una descarga que sacude al enemigo de pies a cabeza.
 PalabrasMagicas=                                         T'HY KOOOL
 HechizeroMsg=Has lanzado Descarga eléctrica sobre
 TargetMsg=lanzo Descarga eléctrica vos.
@@ -2401,7 +2405,7 @@ Target=3
 
 [HECHIZO94]
 Nombre=Ráfaga ígnea
-Desc=Hechizo de caza: causa 55 a 65 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una ráfaga de fuego contra una criatura.
 PalabrasMagicas=                                          IGNÎS XAR
 HechizeroMsg=Has lanzado Ráfaga ígnea sobre
 TargetMsg=lanzo Ráfaga ígnea vos.
@@ -2434,7 +2438,7 @@ Target=2
 
 [HECHIZO95]
 Nombre=Invocar esqueletos
-Desc=Traerá tres esqueletos de los escombros.
+Desc=Levanta esqueletos del suelo para que peleen a tu lado.
 PalabrasMagicas=MoÎ côrps
 HechizeroMsg=Has invocado tres esqueletos.
 
@@ -2451,7 +2455,7 @@ Target=4
 
 [HECHIZO96]
 Nombre=Invocar zombies
-Desc=Invoca la ayuda del los muertos, tres zombies acudirán en tu ayuda.
+Desc=Levanta zombies del suelo para que peleen a tu lado.
 PalabrasMagicas=MoÎ cámus
 HechizeroMsg=Has invocado tres zombies.
 
@@ -2519,7 +2523,7 @@ Target=3
 
 [HECHIZO99]
 Nombre=Remover Invisibilidad
-Desc=Remueva la invisibilidad en una area de 8 tiles
+Desc=Les quita la invisibilidad a los que estén cerca.
 HechizeroMsg=Has Removido la Invisibilidad a
 TargetMsg=
 PropioMsg=
@@ -2594,7 +2598,7 @@ Nombre=Invisibilidad arcana
 ' D-426: la invisibilidad de los magos. Con [compat] invisibilidad_arcana se lanza sola sobre
 ' uno mismo (AutoLanzar), dura el doble que la común (IntervaloInvisible x 2) y no se rompe al
 ' lanzar hechizos. Pergamino 1614, sólo magos, en Hechizos de Mago.
-Desc=Te vuelve invisible el doble de tiempo que la común y podés lanzar hechizos sin dejar de serlo. Se lanza sola sobre vos (sólo magos).
+Desc=Un manto que sólo conocen los magos. Se lanza solo sobre vos.
 PalabrasMagicas=Arcanum Invisibilis
 HechizeroMsg=Has lanzado Invisibilidad arcana sobre
 TargetMsg=lanzo Invisibilidad arcana sobre vos.
@@ -2618,7 +2622,7 @@ Target=1
 [HECHIZO103]
 ' D-432: escalón de caza de nivel 16 (del Mago; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Dardo de escarcha
-Desc=Hechizo de caza: un dardo de hielo que se clava en la criatura. Causa 33 a 43 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Un dardo de hielo que se clava en la criatura.
 PalabrasMagicas=GLACIES TELUM
 HechizeroMsg=Has lanzado Dardo de escarcha sobre
 TargetMsg=lanzo Dardo de escarcha sobre vos.
@@ -2642,7 +2646,7 @@ Target=2
 [HECHIZO104]
 ' D-432: escalón de caza de nivel 24 (del Mago; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Esfera de relámpagos
-Desc=Hechizo de caza: una esfera crepitante que estalla sobre la criatura. Causa 42 a 54 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una esfera crepitante que estalla sobre la criatura.
 PalabrasMagicas=FULGUR ORBIS
 HechizeroMsg=Has lanzado Esfera de relámpagos sobre
 TargetMsg=lanzo Esfera de relámpagos sobre vos.
@@ -2668,7 +2672,7 @@ Target=2
 [HECHIZO105]
 ' D-432: escalón de caza de nivel 27 (del Mago; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Llamarada arcana
-Desc=Hechizo de caza: una llamarada de fuego arcano. Causa 46 a 60 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una llamarada de fuego arcano.
 PalabrasMagicas=ARCANA FLAMMA
 HechizeroMsg=Has lanzado Llamarada arcana sobre
 TargetMsg=lanzo Llamarada arcana sobre vos.
@@ -2694,7 +2698,7 @@ Target=2
 [HECHIZO106]
 ' D-432: escalón de caza de nivel 34 (del Mago; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Cometa de hielo
-Desc=Hechizo de caza: un cometa de hielo que cae sobre la criatura. Causa 57 a 73 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Un cometa de hielo que cae sobre la criatura.
 PalabrasMagicas=COMETES GELU
 HechizeroMsg=Has lanzado Cometa de hielo sobre
 TargetMsg=lanzo Cometa de hielo sobre vos.
@@ -2720,7 +2724,7 @@ Target=2
 [HECHIZO107]
 ' D-432: escalón de caza de nivel 38 (del Mago; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Haz arcano
-Desc=Hechizo de caza: un haz de energía arcana pura. Causa 61 a 79 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Un haz de energía arcana pura.
 PalabrasMagicas=RADIUS ARCANUS
 HechizeroMsg=Has lanzado Haz arcano sobre
 TargetMsg=lanzo Haz arcano sobre vos.
@@ -2746,7 +2750,7 @@ Target=2
 [HECHIZO108]
 ' D-432: escalón de caza de nivel 16 (del Nigromante; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Toque sombrío
-Desc=Hechizo de caza: sombras heladas que muerden la carne de la criatura. Causa 33 a 43 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Sombras heladas que muerden la carne de la criatura.
 PalabrasMagicas=UMBRA TANGO
 HechizeroMsg=Has lanzado Toque sombrío sobre
 TargetMsg=lanzo Toque sombrío sobre vos.
@@ -2770,7 +2774,7 @@ Target=2
 [HECHIZO109]
 ' D-432: escalón de caza de nivel 24 (del Nigromante; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Dardo de hueso
-Desc=Hechizo de caza: una astilla de hueso maldito. Causa 42 a 54 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una astilla de hueso maldito.
 PalabrasMagicas=OSSA TELUM
 HechizeroMsg=Has lanzado Dardo de hueso sobre
 TargetMsg=lanzo Dardo de hueso sobre vos.
@@ -2796,7 +2800,7 @@ Target=2
 [HECHIZO110]
 ' D-432: escalón de caza de nivel 27 (del Nigromante; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Marchitar
-Desc=Hechizo de caza: una plaga que pudre a la criatura en vida. Causa 46 a 60 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una plaga que pudre a la criatura en vida.
 PalabrasMagicas=MARCESCE
 HechizeroMsg=Has lanzado Marchitar sobre
 TargetMsg=lanzo Marchitar sobre vos.
@@ -2822,7 +2826,7 @@ Target=2
 [HECHIZO111]
 ' D-432: escalón de caza de nivel 34 (del Nigromante; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Lanza de sombras
-Desc=Hechizo de caza: una lanza de oscuridad sólida. Causa 57 a 73 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una lanza de oscuridad sólida.
 PalabrasMagicas=HASTA UMBRAE
 HechizeroMsg=Has lanzado Lanza de sombras sobre
 TargetMsg=lanzo Lanza de sombras sobre vos.
@@ -2848,7 +2852,7 @@ Target=2
 [HECHIZO112]
 ' D-432: escalón de caza de nivel 38 (del Nigromante; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Tormento del abismo
-Desc=Hechizo de caza: las almas del abismo, que desgarran a la criatura. Causa 61 a 79 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Las almas del abismo, que desgarran a la criatura.
 PalabrasMagicas=ABYSSUS CRUCIAT
 HechizeroMsg=Has lanzado Tormento del abismo sobre
 TargetMsg=lanzo Tormento del abismo sobre vos.
@@ -2874,7 +2878,7 @@ Target=2
 [HECHIZO113]
 ' D-432: escalón de caza de nivel 16 (del Druida; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Espinas punzantes
-Desc=Hechizo de caza: una ráfaga de espinas que brotan de la tierra. Causa 33 a 43 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una ráfaga de espinas que brotan de la tierra.
 PalabrasMagicas=SPINAE ACUTAE
 HechizeroMsg=Has lanzado Espinas punzantes sobre
 TargetMsg=lanzo Espinas punzantes sobre vos.
@@ -2898,7 +2902,7 @@ Target=2
 [HECHIZO114]
 ' D-432: escalón de caza de nivel 24 (del Druida; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Enjambre de avispas
-Desc=Hechizo de caza: un enjambre de avispas furiosas. Causa 42 a 54 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Un enjambre de avispas furiosas.
 PalabrasMagicas=VESPAE AGMEN
 HechizeroMsg=Has lanzado Enjambre de avispas sobre
 TargetMsg=lanzo Enjambre de avispas sobre vos.
@@ -2924,7 +2928,7 @@ Target=2
 [HECHIZO115]
 ' D-432: escalón de caza de nivel 27 (del Druida; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Raíces asfixiantes
-Desc=Hechizo de caza: raíces que aprietan a la criatura hasta quebrarla. Causa 46 a 60 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Raíces que aprietan a la criatura hasta quebrarla.
 PalabrasMagicas=RADICES STRANGULANT
 HechizeroMsg=Has lanzado Raíces asfixiantes sobre
 TargetMsg=lanzo Raíces asfixiantes sobre vos.
@@ -2950,7 +2954,7 @@ Target=2
 [HECHIZO116]
 ' D-432: escalón de caza de nivel 34 (del Druida; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Furia del bosque
-Desc=Hechizo de caza: la furia de los árboles antiguos. Causa 57 a 73 puntos de daño a una criatura. No afecta a usuarios.
+Desc=La furia de los árboles antiguos.
 PalabrasMagicas=SILVAE FUROR
 HechizeroMsg=Has lanzado Furia del bosque sobre
 TargetMsg=lanzo Furia del bosque sobre vos.
@@ -2976,7 +2980,7 @@ Target=2
 [HECHIZO117]
 ' D-432: escalón de caza de nivel 38 (del Druida; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Ira de Gaia
-Desc=Hechizo de caza: la ira de la tierra misma. Causa 61 a 79 puntos de daño a una criatura. No afecta a usuarios.
+Desc=La ira de la tierra misma.
 PalabrasMagicas=GAIA IRASCITUR
 HechizeroMsg=Has lanzado Ira de Gaia sobre
 TargetMsg=lanzo Ira de Gaia sobre vos.
@@ -3002,7 +3006,7 @@ Target=2
 [HECHIZO118]
 ' D-432: escalón de caza de nivel 16 (del Clérigo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Luz punitiva
-Desc=Hechizo de caza: una luz que castiga a las criaturas impías. Causa 33 a 43 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una luz que castiga a las criaturas impías.
 PalabrasMagicas=LUX PUNIENS
 HechizeroMsg=Has lanzado Luz punitiva sobre
 TargetMsg=lanzo Luz punitiva sobre vos.
@@ -3026,7 +3030,7 @@ Target=2
 [HECHIZO119]
 ' D-432: escalón de caza de nivel 24 (del Clérigo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Llama bendita
-Desc=Hechizo de caza: una llama bendecida por los dioses. Causa 42 a 54 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una llama bendecida por los dioses.
 PalabrasMagicas=FLAMMA BENEDICTA
 HechizeroMsg=Has lanzado Llama bendita sobre
 TargetMsg=lanzo Llama bendita sobre vos.
@@ -3052,7 +3056,7 @@ Target=2
 [HECHIZO120]
 ' D-432: escalón de caza de nivel 27 (del Clérigo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Destello divino
-Desc=Hechizo de caza: un destello divino que quema a la criatura. Causa 46 a 60 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Un destello divino que quema a la criatura.
 PalabrasMagicas=FULGOR DIVINUS
 HechizeroMsg=Has lanzado Destello divino sobre
 TargetMsg=lanzo Destello divino sobre vos.
@@ -3275,7 +3279,7 @@ Target=3
 [HECHIZO129]
 ' D-432: escalón de caza de nivel 34 (del Clérigo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Rayo de fe
-Desc=Hechizo de caza: un rayo de fe que atraviesa a la criatura. Causa 57 a 73 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Un rayo de fe que atraviesa a la criatura.
 PalabrasMagicas=RADIUS FIDEI
 HechizeroMsg=Has lanzado Rayo de fe sobre
 TargetMsg=lanzo Rayo de fe sobre vos.
@@ -3301,7 +3305,7 @@ Target=2
 [HECHIZO130]
 ' D-432: escalón de caza de nivel 38 (del Clérigo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Sol purificador
-Desc=Hechizo de caza: el fuego de un sol que purifica. Causa 61 a 79 puntos de daño a una criatura. No afecta a usuarios.
+Desc=El fuego de un sol que purifica.
 PalabrasMagicas=SOL PURIFICANS
 HechizeroMsg=Has lanzado Sol purificador sobre
 TargetMsg=lanzo Sol purificador sobre vos.
@@ -3327,7 +3331,7 @@ Target=2
 [HECHIZO131]
 ' D-432: escalón de caza de nivel 16 (del Bardo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Nota hiriente
-Desc=Hechizo de caza: una nota aguda que lastima a la criatura. Causa 33 a 43 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una nota aguda que lastima a la criatura.
 PalabrasMagicas=NOTA VULNERANS
 HechizeroMsg=Has lanzado Nota hiriente sobre
 TargetMsg=lanzo Nota hiriente sobre vos.
@@ -3351,7 +3355,7 @@ Target=2
 [HECHIZO132]
 ' D-432: escalón de caza de nivel 24 (del Bardo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Acorde disonante
-Desc=Hechizo de caza: un acorde disonante que la retuerce de dolor. Causa 42 a 54 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Un acorde disonante que la retuerce de dolor.
 PalabrasMagicas=DISSONANTIA
 HechizeroMsg=Has lanzado Acorde disonante sobre
 TargetMsg=lanzo Acorde disonante sobre vos.
@@ -3377,7 +3381,7 @@ Target=2
 [HECHIZO133]
 ' D-432: escalón de caza de nivel 27 (del Bardo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Balada cortante
-Desc=Hechizo de caza: una balada cuyas notas cortan como cuchillas. Causa 46 a 60 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una balada cuyas notas cortan como cuchillas.
 PalabrasMagicas=CARMEN SECANS
 HechizeroMsg=Has lanzado Balada cortante sobre
 TargetMsg=lanzo Balada cortante sobre vos.
@@ -3403,7 +3407,7 @@ Target=2
 [HECHIZO134]
 ' D-432: escalón de caza de nivel 34 (del Bardo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Canto del trueno
-Desc=Hechizo de caza: un canto que retumba como un trueno. Causa 57 a 73 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Un canto que retumba como un trueno.
 PalabrasMagicas=CANTUS TONITRUI
 HechizeroMsg=Has lanzado Canto del trueno sobre
 TargetMsg=lanzo Canto del trueno sobre vos.
@@ -3429,7 +3433,7 @@ Target=2
 [HECHIZO135]
 ' D-432: escalón de caza de nivel 38 (del Bardo; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Réquiem atronador
-Desc=Hechizo de caza: un réquiem que estremece hasta los huesos. Causa 61 a 79 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Un réquiem que estremece hasta los huesos.
 PalabrasMagicas=REQUIEM TONANS
 HechizeroMsg=Has lanzado Réquiem atronador sobre
 TargetMsg=lanzo Réquiem atronador sobre vos.
@@ -3455,7 +3459,7 @@ Target=2
 [HECHIZO136]
 ' D-432: escalón de caza de nivel 43 (general; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Estallido elemental
-Desc=Hechizo de caza: fuego, hielo y rayo a la vez. Causa 66 a 84 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Fuego, hielo y rayo a la vez.
 PalabrasMagicas=ELEMENTA ERUMPUNT
 HechizeroMsg=Has lanzado Estallido elemental sobre
 TargetMsg=lanzo Estallido elemental sobre vos.
@@ -3481,7 +3485,7 @@ Target=2
 [HECHIZO137]
 ' D-432: escalón de caza de nivel 47 (general; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Furia de los elementos
-Desc=Hechizo de caza: la furia de todos los elementos. Causa 70 a 90 puntos de daño a una criatura. No afecta a usuarios.
+Desc=La furia de todos los elementos.
 PalabrasMagicas=FUROR ELEMENTORUM
 HechizeroMsg=Has lanzado Furia de los elementos sobre
 TargetMsg=lanzo Furia de los elementos sobre vos.
@@ -3507,7 +3511,7 @@ Target=2
 [HECHIZO138]
 ' D-432: escalón de caza de nivel 25 (del Paladín; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Luz justiciera
-Desc=Hechizo de caza: la luz de la justicia. Causa 40 a 52 puntos de daño a una criatura. No afecta a usuarios.
+Desc=La luz de la justicia.
 PalabrasMagicas=LUX IUSTA
 HechizeroMsg=Has lanzado Luz justiciera sobre
 TargetMsg=lanzo Luz justiciera sobre vos.
@@ -3533,7 +3537,7 @@ Target=2
 [HECHIZO139]
 ' D-432: escalón de caza de nivel 35 (del Paladín; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Juicio del cruzado
-Desc=Hechizo de caza: el juicio sagrado del cruzado. Causa 55 a 69 puntos de daño a una criatura. No afecta a usuarios.
+Desc=El juicio sagrado del cruzado.
 PalabrasMagicas=IUDICIUM CRUCIS
 HechizeroMsg=Has lanzado Juicio del cruzado sobre
 TargetMsg=lanzo Juicio del cruzado sobre vos.
@@ -3559,7 +3563,7 @@ Target=2
 [HECHIZO140]
 ' D-432: escalón de caza de nivel 25 (del Asesino; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Daga espectral
-Desc=Hechizo de caza: una daga espectral que aparece en su espalda. Causa 40 a 52 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una daga espectral que aparece en su espalda.
 PalabrasMagicas=PUGIO SPECTRALIS
 HechizeroMsg=Has lanzado Daga espectral sobre
 TargetMsg=lanzo Daga espectral sobre vos.
@@ -3585,7 +3589,7 @@ Target=2
 [HECHIZO141]
 ' D-432: escalón de caza de nivel 35 (del Asesino; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Corte umbrío
-Desc=Hechizo de caza: un corte de sombra que no deja rastro. Causa 55 a 69 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Un corte de sombra que no deja rastro.
 PalabrasMagicas=SECTIO UMBRAE
 HechizeroMsg=Has lanzado Corte umbrío sobre
 TargetMsg=lanzo Corte umbrío sobre vos.
@@ -3611,7 +3615,7 @@ Target=2
 [HECHIZO142]
 ' D-432: hechizo de pelea de nivel 25 (del Mago; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
 Nombre=Lanza de hielo
-Desc=Hechizo de pelea: una lanza de hielo que atraviesa al enemigo. Causa 62 a 78 puntos de daño.
+Desc=Una lanza de hielo que atraviesa al enemigo.
 PalabrasMagicas=HASTA GLACIEI
 HechizeroMsg=Has lanzado Lanza de hielo sobre
 TargetMsg=lanzo Lanza de hielo sobre vos.
@@ -3635,7 +3639,7 @@ Target=3
 [HECHIZO143]
 ' D-432: hechizo de pelea de nivel 25 (del Nigromante; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
 Nombre=Garra de la muerte
-Desc=Hechizo de pelea: la garra de la muerte, que arranca la vida del enemigo. Causa 60 a 76 puntos de daño.
+Desc=La garra de la muerte, que arranca la vida del enemigo.
 PalabrasMagicas=UNGUIS MORTIS
 HechizeroMsg=Has lanzado Garra de la muerte sobre
 TargetMsg=lanzo Garra de la muerte sobre vos.
@@ -3659,7 +3663,7 @@ Target=3
 [HECHIZO144]
 ' D-432: hechizo de pelea de nivel 25 (del Druida; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
 Nombre=Zarzas desgarradoras
-Desc=Hechizo de pelea: zarzas que brotan bajo el enemigo y lo desgarran. Causa 58 a 74 puntos de daño.
+Desc=Zarzas que brotan bajo el enemigo y lo desgarran.
 PalabrasMagicas=SENTES LACERANT
 HechizeroMsg=Has lanzado Zarzas desgarradoras sobre
 TargetMsg=lanzo Zarzas desgarradoras sobre vos.
@@ -3683,7 +3687,7 @@ Target=3
 [HECHIZO145]
 ' D-432: hechizo de pelea de nivel 25 (del Clérigo; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
 Nombre=Ira divina
-Desc=Hechizo de pelea: la ira de los dioses sobre el enemigo. Causa 56 a 72 puntos de daño.
+Desc=La ira de los dioses sobre el enemigo.
 PalabrasMagicas=IRA DIVINA
 HechizeroMsg=Has lanzado Ira divina sobre
 TargetMsg=lanzo Ira divina sobre vos.
@@ -3707,7 +3711,7 @@ Target=3
 [HECHIZO146]
 ' D-432: hechizo de pelea de nivel 25 (del Bardo; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
 Nombre=Alarido de la sirena
-Desc=Hechizo de pelea: el alarido de una sirena que revienta los oídos del enemigo. Causa 56 a 72 puntos de daño.
+Desc=El alarido de una sirena que revienta los oídos del enemigo.
 PalabrasMagicas=ULULATUS SIRENIS
 HechizeroMsg=Has lanzado Alarido de la sirena sobre
 TargetMsg=lanzo Alarido de la sirena sobre vos.
@@ -3731,7 +3735,7 @@ Target=3
 [HECHIZO147]
 ' D-432: hechizo de pelea de nivel 26 (del Paladín; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
 Nombre=Martillo de luz
-Desc=Hechizo de pelea: un martillo de luz que cae sobre el enemigo. Causa 52 a 68 puntos de daño.
+Desc=Un martillo de luz que cae sobre el enemigo.
 PalabrasMagicas=MALLEUS LUCIS
 HechizeroMsg=Has lanzado Martillo de luz sobre
 TargetMsg=lanzo Martillo de luz sobre vos.
@@ -3755,7 +3759,7 @@ Target=3
 [HECHIZO148]
 ' D-432: hechizo de pelea de nivel 34 (del Asesino; PLAN-PROGRESION-LENTA). Mucho daño por lanzamiento pero vacía el maná en 2 o 3: en 5 lanzamientos no supera a Descarga eléctrica.
 Nombre=Puñal de las sombras
-Desc=Hechizo de pelea: un puñal de sombra que se hunde en el enemigo. Causa 54 a 70 puntos de daño.
+Desc=Un puñal de sombra que se hunde en el enemigo.
 PalabrasMagicas=PUGIO UMBRARUM
 HechizeroMsg=Has lanzado Puñal de las sombras sobre
 TargetMsg=lanzo Puñal de las sombras sobre vos.
@@ -3779,7 +3783,7 @@ Target=3
 [HECHIZO149]
 ' D-432: escalón de caza de nivel 16 (del Paladín; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Golpe de luz
-Desc=Hechizo de caza: un golpe de luz sagrada. Causa 28 a 36 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Un golpe de luz sagrada.
 PalabrasMagicas=LUX ICTUS
 HechizeroMsg=Has lanzado Golpe de luz sobre
 TargetMsg=lanzo Golpe de luz sobre vos.
@@ -3803,7 +3807,7 @@ Target=2
 [HECHIZO150]
 ' D-432: escalón de caza de nivel 16 (del Asesino; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Aguijón sombrío
-Desc=Hechizo de caza: un aguijón de sombra que se clava en la criatura. Causa 28 a 36 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Un aguijón de sombra que se clava en la criatura.
 PalabrasMagicas=ACULEUS UMBRAE
 HechizeroMsg=Has lanzado Aguijón sombrío sobre
 TargetMsg=lanzo Aguijón sombrío sobre vos.
@@ -3827,7 +3831,7 @@ Target=2
 [HECHIZO151]
 ' D-432: escalón de caza de nivel 40 (del Paladín; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Espada de los cielos
-Desc=Hechizo de caza: una espada de luz que baja de los cielos. Causa 59 a 75 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una espada de luz que baja de los cielos.
 PalabrasMagicas=GLADIUS CAELI
 HechizeroMsg=Has lanzado Espada de los cielos sobre
 TargetMsg=lanzo Espada de los cielos sobre vos.
@@ -3853,7 +3857,7 @@ Target=2
 [HECHIZO152]
 ' D-432: escalón de caza de nivel 40 (del Asesino; PLAN-PROGRESION-LENTA). Sólo criaturas: no cambia el 1 vs 1.
 Nombre=Hoja del vacío
-Desc=Hechizo de caza: una hoja hecha de vacío que corta la carne y el alma. Causa 59 a 75 puntos de daño a una criatura. No afecta a usuarios.
+Desc=Una hoja hecha de vacío que corta la carne y el alma.
 PalabrasMagicas=LAMINA VACUI
 HechizeroMsg=Has lanzado Hoja del vacío sobre
 TargetMsg=lanzo Hoja del vacío sobre vos.
@@ -3883,7 +3887,7 @@ Target=2
 
 [HECHIZO153]
 Nombre=Enredar
-Desc=Unas raíces le agarran los pies a la víctima: no puede caminar por 3 segundos, pero sí pelear.
+Desc=Unas raíces le agarran los pies a la víctima.
 PalabrasMagicas=RADIX TENEO
 HechizeroMsg=Has enredado a
 TargetMsg=te ha enredado los pies.
@@ -3893,6 +3897,7 @@ WAV=491
 FXgrh=12
 loops=0
 Inmoviliza=1
+DuracionNpcMs=20000
 DuracionMs=3000
 
 MinSkill=12
@@ -3903,7 +3908,7 @@ Target=3
 
 [HECHIZO154]
 Nombre=Soltarse
-Desc=Te sacás de encima lo que no te deja caminar. Sólo sobre uno mismo y hasta el nivel 24.
+Desc=Te sacás de encima lo que no te deja caminar.
 PalabrasMagicas=LIBER SUM
 HechizeroMsg=Has soltado a
 TargetMsg=te ha soltado.
@@ -3922,7 +3927,7 @@ Target=1
 
 [HECHIZO155]
 Nombre=Traba
-Desc=Un grillete de magia le traba las piernas a la víctima: no puede caminar por 6 segundos, pero sí pelear.
+Desc=Un grillete de magia le traba las piernas a la víctima.
 PalabrasMagicas=CATENA TENEO
 HechizeroMsg=Has trabado a
 TargetMsg=te ha trabado las piernas.
@@ -3932,6 +3937,7 @@ WAV=493
 FXgrh=12
 loops=0
 Inmoviliza=1
+DuracionNpcMs=40000
 DuracionMs=6000
 
 MinSkill=37

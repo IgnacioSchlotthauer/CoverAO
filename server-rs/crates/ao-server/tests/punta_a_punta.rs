@@ -982,7 +982,8 @@ fn los_anillos_caen_de_criaturas_de_su_nivel() {
             21..=30 => 4000,
             // D-509: de nivel 35 en adelante ya son de criaturas fuertes y de jefes.
             31..=40 => 16_000,
-            41..=54 => 61_000,
+            // D-581: el Dragón Verde, que entre cinco se mata en dos minutos.
+            41..=54 => 90_000,
             _ => 350_000,
         };
         if o.efecto_magico == ao_data::objs::efecto_magico::SOSTIENE_INVISIBILIDAD {

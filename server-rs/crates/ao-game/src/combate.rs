@@ -855,8 +855,8 @@ impl World {
                 return Ok(());
             }
             // D-524: a los jefes no los deja inmóviles (el VB6 ni miraba `AfectaParalisis`).
-            if (res as f64) < self.skill_of(ui, skill::ARTES) as f64 / 4.0 && !self.es_jefe(ni) {
-                let iv = self.data.server_ini.intervalos.intervalo_paralizado;
+            if (res as f64) < self.skill_of(ui, skill::ARTES) as f64 / 4.0 && !self.es_jefe(ni) && !self.npc_ya_quieta(ni) {
+                let iv = self.tics_de_hechizo_npc(&Default::default());
                 let n = &mut self.npcs[ni as usize];
                 n.flags.paralizado = 1;
                 n.flags.inmovilizado = 0;

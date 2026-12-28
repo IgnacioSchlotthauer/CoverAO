@@ -433,8 +433,9 @@ impl World {
         if (sp.paraliza == 1 || sp.inmoviliza == 1)
             && self.npcs[target as usize].flags.npc_active
             && !self.npc_inmune_a_paralisis(target)
+            && !self.npc_ya_quieta(target)
         {
-            let ip = self.data.server_ini.intervalos.intervalo_paralizado;
+            let ip = self.tics_de_hechizo_npc(&sp);
             let n = &mut self.npcs[target as usize];
             if sp.paraliza == 1 {
                 n.flags.paralizado = 1;
@@ -1500,9 +1501,15 @@ impl World {
                     *b = false;
                     return Ok(());
                 }
+                // D-578: el mismo hechizo renueva el tiempo; el otro no se suma.
+                if self.npc_ya_quieta(ni) && self.npcs[ni as usize].flags.inmovilizado != 0 {
+                    self.write_console_msg(1, ui, "Ya está inmovilizada: esperá a que se le pase.", font::INFO);
+                    *b = false;
+                    return Ok(());
+                }
                 self.npc_atacado(ni, ui)?;
                 self.info_hechizo(ui)?;
-                let ip = self.tics_de_hechizo(&sp);
+                let ip = self.tics_de_hechizo_npc(&sp);
                 let n = &mut self.npcs[ni as usize];
                 n.flags.paralizado = 1;
                 n.flags.inmovilizado = 0;
@@ -1570,8 +1577,13 @@ impl World {
                     *b = false;
                     return Ok(());
                 }
+                if self.npc_ya_quieta(ni) && self.npcs[ni as usize].flags.paralizado != 0 {
+                    self.write_console_msg(1, ui, "Ya está paralizada: inmovilizar no se suma.", font::INFO);
+                    *b = false;
+                    return Ok(());
+                }
                 self.npc_atacado(ni, ui)?;
-                let ip = self.tics_de_hechizo(&sp);
+                let ip = self.tics_de_hechizo_npc(&sp);
                 {
                     let n = &mut self.npcs[ni as usize];
                     n.flags.inmovilizado = 1;

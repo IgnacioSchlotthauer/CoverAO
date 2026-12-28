@@ -364,7 +364,7 @@ async fn cliente_falso_crea_camina_y_habla() {
     a.clear();
     a.send(ClientPacket::SpellInfo { spell_slot: 1 }).await;
     a.wait_for("info del hechizo", |p| {
-        matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat.contains("Nombre:Proyectil magico"))
+        matches!(p, ServerPacket::ConsoleMsg { chat, .. } if chat.contains("Proyectil magico") && chat.contains("de maná"))
     })
     .await;
     a.send(ClientPacket::CastSpell { spell: 1 }).await;

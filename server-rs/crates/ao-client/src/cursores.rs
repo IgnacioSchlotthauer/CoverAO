@@ -132,7 +132,7 @@ impl App {
 
     /// Esconde o muestra el cursor del sistema según la opción.
     fn aplicar_cursor_sistema(&mut self) {
-        let propio = self.cfg.video.cursor_propio;
+        let propio = self.cfg.video.cursor_propio && !crate::pantalla::eligiendo_archivo();
         if self.cursor_oculto != propio {
             show_mouse(!propio);
             self.cursor_oculto = propio;
@@ -142,7 +142,7 @@ impl App {
     /// Dibuja el cursor encima de todo (al final del cuadro).
     pub fn dibujar_cursor(&mut self) {
         self.aplicar_cursor_sistema();
-        if !self.cfg.video.cursor_propio {
+        if !self.cursor_oculto {
             return;
         }
         let arrastrando = self

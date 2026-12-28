@@ -300,25 +300,25 @@ const FUEGO: &[Mejora] = &[
 
 const AGUA: &[Mejora] = &[
     m(1, Aprende(hab("control", "Paralizar", "Paraliza a la criatura con la que peleás.", Efecto::Paraliza, hechizo::PARALIZAR, 20000))),
-    m(3, Duracion("control", 70)),
+    m(3, Duracion("control", 65)),
     m(6, Cada("control", 18000)),
-    m(9, Duracion("control", 80)),
+    m(9, Duracion("control", 70)),
     m(12, Cada("control", 16000)),
     m(15, Aprende(hab("ataque", "Proyectil eléctrico", "Lanza Proyectil eléctrico a la criatura con la que pelea.", Efecto::Dano, hechizo::PROYECTIL_ELECTRICO, 8000))),
     m(18, Potencia("ataque", 115)),
     m(21, Cada("ataque", 7000)),
-    m(24, Duracion("control", 90)),
+    m(24, Duracion("control", 80)),
     m(27, Cada("ataque", 6000)),
     m(30, Aprende(hab("paralisis", "Remover parálisis", "Te quita la parálisis.", Efecto::QuitaParalisis, hechizo::REMOVER_PARALISIS, 8000))),
     m(33, Cada("paralisis", 6000)),
     m(36, Hechizo("ataque", hechizo::DESCARGA_ELECTRICA, "Descarga eléctrica")),
     m(39, Hechizo("control", hechizo::TORNADO, "Tornado")),
     m(39, Cada("control", 14000)),
-    m(42, Duracion("control", 100)),
+    m(42, Duracion("control", 90)),
     m(45, Potencia("ataque", 115)),
     m(48, Cada("ataque", 5000)),
     m(50, Cada("control", 12000)),
-    m(50, Duracion("control", 110)),
+    m(50, Duracion("control", 100)),
 ];
 
 const TIERRA: &[Mejora] = &[
@@ -1450,7 +1450,7 @@ impl World {
             }
         }
         self.fx_hechizo_npc(t, &sp);
-        let ip = self.data.server_ini.intervalos.intervalo_paralizado;
+        let ip = self.tics_de_hechizo_npc(&Default::default());
         let n = &mut self.npcs[t as usize];
         let verbo = if sp.paraliza == 1 {
             n.flags.paralizado = 1;

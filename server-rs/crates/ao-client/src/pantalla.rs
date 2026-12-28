@@ -168,8 +168,23 @@ pub fn rect_sin_bordes(monitor: (i32, i32, i32, i32)) -> (i32, i32, i32, i32) {
     (izq, arriba, (der - izq).max(1), (abajo - arriba).max(1) + 1)
 }
 
+static ELIGIENDO: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+
+/// ¿Está abierta la ventana del sistema para elegir un archivo? El puntero propio se esconde: Windows
+/// comparte si se ve o no entre el juego y esa ventana, y quedaba sin puntero (C-270).
+pub fn eligiendo_archivo() -> bool {
+    ELIGIENDO.load(std::sync::atomic::Ordering::Relaxed)
+}
+
 /// Pregunta por un archivo con la ventana del sistema (`None`: canceló). Espera la respuesta: va en otro hilo.
 pub fn elegir_archivo(titulo: &str, que: &str, extensiones: &[&str]) -> Result<Option<std::path::PathBuf>, String> {
+    ELIGIENDO.store(true, std::sync::atomic::Ordering::Relaxed);
+    let r = preguntar_archivo(titulo, que, extensiones);
+    ELIGIENDO.store(false, std::sync::atomic::Ordering::Relaxed);
+    r
+}
+
+fn preguntar_archivo(titulo: &str, que: &str, extensiones: &[&str]) -> Result<Option<std::path::PathBuf>, String> {
     let filtro = extensiones.iter().map(|e| format!("*.{e}")).collect::<Vec<_>>();
     #[cfg(windows)]
     return win::elegir_archivo(titulo, que, &filtro.join(";"));

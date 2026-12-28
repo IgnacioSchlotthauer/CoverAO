@@ -18,7 +18,8 @@ pub enum Tipo {
     Dado,
     /// Lo que le pegan y le lanzan.
     Recibido,
-    /// Golpes del otro que no llegaron: la criatura falló, lo paró el escudo.
+    /// Golpes del otro que no llegaron (la criatura falló, lo paró el escudo) y los propios que no apuñalaron:
+    /// sale uno por golpe y corría de la consola el daño que se hizo (P-242).
     Fallos,
     /// Experiencia, oro y botín.
     Ganancias,
@@ -51,6 +52,8 @@ pub struct Consola {
     pub palabras_magicas: bool,
     pub no_se_pudo: bool,
     pub servidor: bool,
+    /// Tamaño de la letra: 0 chica, 1 mediana, 2 grande (C-271).
+    pub letra: u8,
 }
 
 impl Default for Consola {
@@ -67,9 +70,13 @@ impl Default for Consola {
             palabras_magicas: false,
             no_se_pudo: true,
             servidor: false,
+            letra: 0,
         }
     }
 }
+
+/// Los tamaños de letra de la consola que se pueden elegir.
+pub const LETRAS: [&str; 3] = ["Chica", "Mediana", "Grande"];
 
 impl Consola {
     pub fn muestra(&self, t: Tipo) -> bool {
@@ -84,6 +91,11 @@ impl Consola {
             Tipo::NoSePudo => self.no_se_pudo,
             Tipo::Servidor => self.servidor,
         }
+    }
+
+    /// (letra, alto del renglón). La mediana es la del cliente viejo.
+    pub fn letra(&self) -> (f32, f32) {
+        [(9.75, 11.0), (11.0, 12.5), (12.5, 14.0)][self.letra.min(2) as usize]
     }
 
     /// La solapa como filtro de canal (`None` = todos).
@@ -249,10 +261,10 @@ pub fn tipo(texto: &str) -> Tipo {
     if empieza(&["servidor> iniciando worldsave", "servidor> worldsave", "worldsave en"]) {
         return Tipo::Servidor;
     }
-    if empieza(&["la criatura fallo", "has rechazado el ataque"]) || t.contains(" te ataco y fallo") {
+    if empieza(&["la criatura fallo", "has rechazado el ataque", "no has logrado apuñalar"]) || t.contains(" te ataco y fallo") {
         return Tipo::Fallos;
     }
-    if empieza(&["le has pegado", "le has causado", "has fallado el golpe", "el usuario rechazo", "has apuñalado", "no has logrado apuñalar", "tu golpe"]) {
+    if empieza(&["le has pegado", "le has causado", "has fallado el golpe", "el usuario rechazo", "has apuñalado", "tu golpe"]) {
         return Tipo::Dado;
     }
     if empieza(&["la criatura te ha pegado", "la criatura te ha quitado"]) || tiene(&[" te ha pegado ", " te ha quitado ", " te ha apuñalado"]) {

@@ -175,6 +175,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         nudillos_paralizan: cfg.compat.nudillos_paralizan,
         golpe_critico: cfg.compat.golpe_critico,
         apunalada_suave: cfg.compat.apunalada_suave,
+        paralisis_criaturas_ms: cfg.compat.paralisis_criaturas_segundos.clamp(0, 600) * 1000,
         pelea_niveles_bajos: cfg.compat.pelea_niveles_bajos,
         jefes_para_grupos: cfg.compat.jefes_para_grupos,
         jefes_que_invocan: cfg.compat.jefes_que_invocan,

@@ -507,22 +507,24 @@ rápido, no excesivamente necesario sino con el equilibrio justo"*.
 
 Subir `MultiplicadorExperiencia` sin tocar el oro deja menos oro por nivel: conviene mover los dos juntos.
 
+Medido el 28/12 con lo de D-580 a D-582 (menos esquiva, más daño del Asesino).
+
 Horas de caza seguida (sin contar caminar, comprar, viajar ni charlar: jugando se tarda bastante más):
 
 | Clase | 1 a 10 | 10 a 20 | 20 a 30 | 30 a 40 | 40 a 50 | **1 a 50** | Oro que gana | Equipo | Hechizos o manuales | Pociones | Le queda |
 |---|---|---|---|---|---|---|---|---|---|---|---|
-| Clérigo | 8 | 31 | 48 | 67 | 85 | **240** | 125,7 M | 1,0 M | 29,6 M | 23,0 M | 72,1 M |
-| Mago | 7 | 27 | 46 | 94 | 80 | **254** | 122,6 M | 0,5 M | 43,4 M | 30,6 M | 48,1 M |
-| Guerrero | 11 | 36 | 59 | 67 | 70 | **242** | 124,3 M | 1,1 M | 31,1 M | 1,6 M | 90,5 M |
-| Asesino | 9 | 48 | 61 | 67 | 73 | **257** | 127,0 M | 1,0 M | 15,5 M | 21,4 M | 89,1 M |
-| Ladrón | 12 | 46 | 77 | 71 | 56 | **262** | 120,7 M | 0,8 M | 31,1 M | 1,2 M | 87,6 M |
-| Bardo | 9 | 36 | 55 | 70 | 81 | **252** | 130,5 M | 0,6 M | 26,0 M | 22,7 M | 81,2 M |
-| Druida | 8 | 43 | 45 | 82 | 85 | **263** | 122,3 M | 0,5 M | 32,1 M | 31,8 M | 57,9 M |
-| Gladiador | 9 | 42 | 69 | 71 | 54 | **245** | 121,7 M | 1,1 M | 31,1 M | 1,0 M | 88,5 M |
-| Paladín | 8 | 30 | 52 | 67 | 74 | **230** | 123,7 M | 1,1 M | 17,8 M | 20,5 M | 84,3 M |
-| Cazador | 8 | 36 | 79 | 69 | 74 | **267** | 128,2 M | 0,9 M | 31,1 M | 32,9 M | 63,3 M |
-| Mercenario | 12 | 40 | 63 | 71 | 70 | **255** | 126,1 M | 1,1 M | 31,1 M | 1,6 M | 92,3 M |
-| Nigromante | 7 | 28 | 49 | 93 | 80 | **258** | 122,6 M | 0,8 M | 35,0 M | 35,1 M | 51,7 M |
+| Clérigo | 7 | 31 | 51 | 70 | 85 | **243** | 129,2 M | 1,0 M | 29,6 M | 22,9 M | 75,7 M |
+| Mago | 7 | 22 | 47 | 93 | 79 | **248** | 123,1 M | 0,5 M | 43,4 M | 30,6 M | 48,6 M |
+| Guerrero | 8 | 35 | 59 | 66 | 57 | **224** | 124,6 M | 1,1 M | 31,1 M | 1,2 M | 91,2 M |
+| Asesino | 8 | 35 | 58 | 65 | 69 | **235** | 128,6 M | 1,0 M | 15,5 M | 20,9 M | 91,2 M |
+| Ladrón | 9 | 46 | 77 | 73 | 57 | **261** | 117,0 M | 0,8 M | 31,1 M | 1,4 M | 83,8 M |
+| Bardo | 8 | 32 | 54 | 69 | 81 | **244** | 130,7 M | 0,6 M | 26,0 M | 22,2 M | 81,8 M |
+| Druida | 8 | 46 | 46 | 82 | 84 | **267** | 123,4 M | 0,5 M | 32,1 M | 32,4 M | 58,4 M |
+| Gladiador | 8 | 40 | 67 | 73 | 54 | **243** | 121,3 M | 1,1 M | 31,1 M | 1,7 M | 87,4 M |
+| Paladín | 7 | 29 | 52 | 67 | 79 | **234** | 126,1 M | 1,1 M | 17,8 M | 21,4 M | 85,9 M |
+| Cazador | 7 | 36 | 67 | 69 | 73 | **253** | 126,4 M | 0,9 M | 31,1 M | 31,7 M | 62,8 M |
+| Mercenario | 9 | 39 | 65 | 70 | 55 | **237** | 119,7 M | 1,1 M | 31,1 M | 1,4 M | 86,1 M |
+| Nigromante | 7 | 39 | 49 | 93 | 80 | **268** | 125,9 M | 0,8 M | 35,0 M | 34,7 M | 55,4 M |
 
 "Le queda" es lo que sobra para el Sacro (entre 7 y 25 M de materiales), clanes y subastas.
 

@@ -25,6 +25,15 @@ Lo último que cambió en el juego.
 - Enanos y gnomos consiguen en cada nivel ropa que defiende lo mismo que la de los altos. Diez prendas tienen ahora su versión para ellos, entre otras la [[Armadura de Placas Roja (Bajos)]] y la [[Túnica de Clérigo (Bajos)]].
 - La [[Armadura Bruñida]], que era sólo para enanos y gnomos, la pueden hacer los herreros también para los altos.
 - Todos los gorros de mago que vendía el armero los vende ahora el mercader general, al lado de los báculos.
+- Paralizar e inmovilizar a una criatura dura 60 segundos como máximo, y uno no se suma al otro. Antes llegaba a 190.
+- Los hechizos explican qué hacen: daño, cuánto duran, a quién se le lanzan y qué cuestan. Se lee dejando el mouse sobre el hechizo, con Info o en el pergamino.
+- Se falla menos contra las criaturas: 52 esquivaban más de lo que corresponde a su nivel, entre ellas el [[Saqueador de minas]].
+- Los dragones tienen más vida, y dan más experiencia y oro.
+- El Asesino les pega un poco más a las criaturas.
+- Los colgantes de la tienda explican con un ejemplo qué hace cada uno.
+- La letra de la consola es más chica y entran más renglones. En Opciones, solapa Consola, se elige el tamaño.
+- El daño que le hacés a otro jugador ya no se pierde entre los avisos de que no apuñalaste.
+- Al elegir la foto para tu personaje se vuelve a ver el puntero.
 - Si alguien cambia la contraseña de tu cuenta, desde el juego o con la respuesta secreta, te avisamos al [mail confirmado](wiki/guias/cuenta.html).
 
 ## 27 de diciembre de 2026

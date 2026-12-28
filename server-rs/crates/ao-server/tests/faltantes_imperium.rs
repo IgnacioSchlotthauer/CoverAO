@@ -544,8 +544,9 @@ fn hechizos_sin_pergamino_estan_justificados() {
             assert!(!h.nombre.is_empty(), "el NPC {} tira el hechizo vacío {sp}", n.numero);
         }
     }
-    // El 8 (pergamino 205) ya no promete el daño del 97.
-    assert!(d.spells.get(8).unwrap().desc.contains("5 puntos"));
+    // El 8 (pergamino 205) no promete el daño del 97: los números salen de los datos (D-579).
+    let h = d.spells.get(8).unwrap();
+    assert!((h.min_h_p, h.max_h_p) == (5, 5) && !h.desc.contains(|c: char| c.is_ascii_digit()), "{}", h.desc);
     assert_eq!(d.spells.get(100).unwrap().desc, "Hechizo de NPC.");
     assert_eq!(d.spells.get(101).unwrap().desc, "Hechizo de NPC.");
 }

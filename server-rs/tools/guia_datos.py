@@ -733,6 +733,10 @@ def hz(h, k):
     return ival(HZ.get(h, {}).get(k))
 
 
+# Lo que dura en un jugador un hechizo sin `DuracionMs`: `IntervaloParalizado` (500) por 40 ms.
+PARALISIS_MS = 20_000
+
+
 def efecto_hechizo(h):
     d = HZ.get(h, {})
     partes = []
@@ -748,8 +752,13 @@ def efecto_hechizo(h):
             partes.append(t)
     if hz(h, 'SUBEAGILIDAD') == 1 or hz(h, 'SUBEFUERZA') == 1:
         partes.append('sube atributos')
-    if hz(h, 'DURACIONMS'):
-        partes[-1] += f" {hz(h, 'DURACIONMS') // 1000} s"
+    ms, npc_ms = hz(h, 'DURACIONMS'), hz(h, 'DURACIONNPCMS')
+    if npc_ms and hz(h, 'TARGET') == 2:  # D-578: a las criaturas les dura otra cosa
+        partes[-1] += f" {npc_ms // 1000} s"
+    elif npc_ms:
+        partes[-1] += f" {(ms or PARALISIS_MS) // 1000} s a un jugador y {npc_ms // 1000} s a una criatura"
+    elif ms:
+        partes[-1] += f" {ms // 1000} s"
     if hz(h, 'NIVELMAXIMO'):
         partes[-1] += f" (hasta nivel {hz(h, 'NIVELMAXIMO')})"
     if hz(h, 'TARGET') == 2 and (hz(h, 'PARALIZA') or hz(h, 'INMOVILIZA')):

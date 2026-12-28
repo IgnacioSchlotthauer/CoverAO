@@ -326,7 +326,10 @@ impl World {
             return Ok(false);
         }
         let so = *self.users[ui as usize].invent.slot(slot as i32)?;
-        let ms = if so.amount > 0 { self.obj(so.obj_index).map(|o| o.inmoviliza_ms).unwrap_or(0) } else { 0 };
+        let (ms, npc_ms) = match self.obj(so.obj_index) {
+            Ok(o) if so.amount > 0 => (o.inmoviliza_ms, o.inmoviliza_npc_ms),
+            _ => (0, 0),
+        };
         if ms <= 0 {
             return Ok(false);
         }
@@ -372,6 +375,10 @@ impl World {
             if !self.puede_atacar_npc(ui, tn)? {
                 return Ok(true);
             }
+            if self.npc_ya_quieta(tn) {
+                self.write_console_msg(1, ui, "Ya no se puede mover.", font::INFO);
+                return Ok(true);
+            }
             self.npc_atacado(tn, ui)?;
             self.npc_inmune_a_paralisis(tn)
         };
@@ -400,6 +407,10 @@ impl World {
             self.write_console_msg(1, ui, &format!("¡Enredaste a {v} con las boleadoras!"), font::FIGHT);
             self.write_console_msg(1, tu, &format!("¡{a} te enredó las piernas con unas boleadoras!"), font::FIGHT);
         } else {
+            let tics = match self.opts.paralisis_criaturas_ms {
+                0 => tics,
+                _ => self.tics_en_criatura(if npc_ms > 0 { npc_ms } else { ms }), // D-578
+            };
             let n = &mut self.npcs[tn as usize];
             // No acorta una parálisis más larga que ya tuviera.
             if n.flags.paralizado == 0 {

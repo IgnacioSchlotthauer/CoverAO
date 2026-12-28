@@ -138,6 +138,8 @@ pub struct DatosJuego {
     pub mapas: HashMap<i32, MapaInfo>,
     /// Vacío en un archivo viejo (sin la clave) o sin `Balance.dat`.
     pub razas: Vec<RazaInfo>,
+    /// D-579: la ficha de cada hechizo (vacío en un archivo viejo).
+    pub hechizos: HashMap<i32, String>,
 }
 
 impl DatosJuego {

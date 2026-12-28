@@ -7859,3 +7859,60 @@ botones de las demás (`mercader.rs`). Con la clásica exacta quedan las imágen
 
 Pedido P-235. Se ven gorro o casco, escudo, túnica o armadura y arma, y después barca, montura y runa. Las casillas del servidor (37 a 43)
 no cambian: `ranuras_en_fila` sólo las acomoda en otro lugar.
+
+## D-578 — Las criaturas quedan quietas un minuto como máximo
+
+Pedidos P-228 y P-229. No se acumulaba: volver a lanzar renueva el tiempo. Duraba 190 s porque el VB6 usa los mismos 500 tics
+(`IntervaloParalizado`) para los usuarios, que los descuentan cada 40 ms (20 s), y para las criaturas, que los descuentan con la IA, cada
+380 ms. Por lo mismo Enredar duraba 28 s, Traba 57 s y las boleadoras 28 s, y decían 3, 6 y 3.
+
+- `[compat] paralisis_criaturas_segundos = 60`: el máximo por cualquier camino (hechizos, Artes Marciales, mascotas, boleadoras). Con 0
+  queda lo del VB6.
+- Cada hechizo puede tener lo suyo con `DuracionNpcMs` en `Hechizos.dat`, y cada boleadora con `InmovilizaNpcMs` en `obj.dat`: Paralizar,
+  Inmovilizar, Tornado y Lluvia de Mosquitos 60 s, Traba y las boleadoras reforzadas 40 s, Enredar y las comunes 20 s.
+- Paralizar e Inmovilizar no se suman: si la criatura ya está quieta por el otro, avisa y no gasta maná. El mismo hechizo renueva el tiempo.
+
+## D-579 — Los hechizos dicen lo que hacen
+
+Pedido P-230. `ao-data/src/ficha_hechizo.rs` arma la explicación con los datos: daño o cura (al nivel del que mira si se la pide al servidor),
+cuánto dura en un jugador y en una criatura, a quién se le lanza, radio, criaturas que llama, maná, energía y skill. La usan el botón Info, la
+descripción de los pergaminos y la ayuda del libro de hechizos, así que no se desactualiza si cambian los números. Los `Desc` de
+`Hechizos.dat` quedan sin números, sólo con la descripción.
+
+## D-580 — Cuánto esquivan las criaturas
+
+Pedido P-233: "Por ejemplo fallo 5 de 10 golpes". Es cierto, y es dato original: el Saqueador de minas tiene `PoderEvasion=300` y a nivel 50, con
+100 de skill y 35 de agilidad, el Guerrero le acierta 50 de cada 100 y el Asesino 37. A niveles bajos era peor: 28 de cada 100 contra un Goblin.
+`tools/evasion_criaturas.py` baja a las que esquivan más de lo que corresponde a su nivel hasta que un Asesino o un Clérigo de ese nivel
+acierten 60 de cada 100 (el Guerrero, unas 70). Son 52, y las demás no se tocan.
+
+## D-581 — Más vida para los dragones
+
+Pedido P-231. Dragón Rojo de 3.000 y 4.500 a 9.000 y 14.000; Gran Dragón Verde de 50.000 a 90.000; Azul de 140.000 a 200.000; Legendario de
+420.000 a 440.000; Rey Dragón de 420.000 a 460.000. La experiencia y el oro suben con lo que se tarda (`nivelar_criaturas.py`). Medido con
+`jefes_en_grupo`: más vida que ésa a los dos últimos y el grupo de ocho de nivel 50 con equipo de tienda pierde.
+
+## D-582 — El Asesino les pega más a las criaturas
+
+Pedido P-232. `[MODDAÑOCRIATURAS]` Asesino de 0,85 a 0,90. Con 0,95 subía de nivel en 207 horas contra 240 de la clase del medio; con 0,90 son 235.
+El golpe de una daga es la mitad del de una espada: lo compensa la puñalada, que a las criaturas les saca el doble más.
+
+## D-583 — Los colgantes explican qué hacen
+
+Pedido P-238. Las cuatro descripciones de `Tienda.dat` dicen cuándo actúa y dan un ejemplo. El del Buscador: al matar una criatura, 5 % más de
+probabilidad de que suelte objetos (`cae_objeto`: lo que caía 20 de cada 100 veces cae 21).
+
+## C-269 — Ayuda en el libro de hechizos
+
+Pedido P-230. Al dejar el mouse sobre un hechizo sale su ficha (D-579), que viaja en `Init/coverao-datos.json`.
+
+## C-270 — El puntero mientras se elige un archivo
+
+Pedido P-239. Windows comparte entre el juego y la ventana de elegir archivo si el puntero se ve o no, y el juego lo tenía escondido para
+dibujar el suyo. Mientras esa ventana está abierta vuelve el del sistema.
+
+## C-271 — Letra de la consola y golpes que se perdían
+
+Pedidos P-242 y P-243. El daño que se le hace a otro jugador sí llegaba a "Todo", pero entraban siete renglones y cada golpe sin puñalada sumaba
+"¡No has logrado apuñalar a tu enemigo!", que lo corría de la vista. Ese aviso pasa al grupo de los golpes que no llegan, apagado de fábrica, y la
+letra es más chica: entran ocho. En Opciones, solapa Consola, se elige chica, mediana (la de antes) o grande.

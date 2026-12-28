@@ -134,6 +134,7 @@ usar_sin_expulsar = true         # usar objetos más rápido que el intervalo se
 mod_oro_hasta_maxoro = true      # /MOD ORO acepta hasta 90 millones (MAXORO) en vez de menos de 5 millones (D-416)
 nudillos_paralizan = true        # el golpe con nudillos puede paralizar (jugadores y NPCs); el Bardo con más probabilidad (D-411)
 golpe_critico = true             # el Guerrero y el Mercenario a veces pegan un golpe crítico, la mitad más de daño (D-572)
+paralisis_criaturas_segundos = 60 # lo máximo que una criatura queda paralizada o inmovilizada, sin superponer una cosa con la otra; 0 = como el original, 190 (D-578)
 apunalada_suave = true           # la puñalada a un jugador suma entre un 70 y un 90 % del golpe; en el original, 140 o 150 % (D-575)
 pelea_niveles_bajos = true       # hasta nivel 24 sólo te ataca quien te lleva 5 niveles o menos; parálisis entre jugadores según el nivel y con 5 s de pausa; experiencia por matar a un rival; boleadoras (D-523)
 jefes_para_grupos = true         # los jefes no se paralizan, ven a los invisibles, no los frenan las orbes y atacan al que más daño les hizo (D-524)

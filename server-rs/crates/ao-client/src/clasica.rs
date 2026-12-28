@@ -377,7 +377,8 @@ impl App {
 
     fn clasica_consola(&mut self) {
         let filtro = self.cfg.consola.filtro();
-        self.dibujar_consola(CONSOLA, 11.0, 12.5, filtro);
+        let (tam, alto) = self.cfg.consola.letra();
+        self.dibujar_consola(CONSOLA, tam, alto, filtro);
         if self.escribiendo {
             self.dibujar_chat(CHAT);
         } else {
@@ -788,6 +789,7 @@ impl App {
                 BLANCO
             };
             self.ui.texto(&t, f.x + 2.0, f.y, 11.0, col);
+            self.ayuda_hechizo(f, i);
             if f.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
                 self.ui.click_usado = true;
                 let doble = self.ui.doble_click && self.hech_sel == Some(i);

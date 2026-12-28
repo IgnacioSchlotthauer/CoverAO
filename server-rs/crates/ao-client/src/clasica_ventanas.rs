@@ -1526,7 +1526,7 @@ impl App {
         let casillas: [(&str, &mut bool); 8] = [
             ("Lo que pegás y lanzás", &mut k.dados),
             ("Lo que te pegan y te lanzan", &mut k.recibidos),
-            ("Golpes del rival que fallan o que parás con el escudo", &mut k.fallos),
+            ("Golpes que no llegan: el rival falla, los parás o no apuñalaste", &mut k.fallos),
             ("Experiencia y oro que ganás", &mut k.ganancias),
             ("Resultado de cada intento al trabajar (pesca, tala, minería...)", &mut k.trabajo),
             ("Palabras mágicas de los hechizos (ya salen sobre la cabeza)", &mut k.palabras_magicas),
@@ -1544,9 +1544,18 @@ impl App {
             "Juntar los mensajes iguales en una línea, con la cuenta: (x5)",
             &mut o.cfg.consola.agrupar,
         );
+        // C-271: el tamaño de la letra.
+        let y = f2.y + f2.h + 10.0;
+        self.ui.texto("Letra", c.x + 150.0, y + 5.0, 12.0, ui::M_TEXTO);
+        for (i, t) in crate::mensajes::LETRAS.into_iter().enumerate() {
+            let b = r(c.x + 188.0 + i as f32 * 66.0, y, 62.0, 22.0);
+            if self.ui.pestana(b, t, o.cfg.consola.letra as usize == i) {
+                o.cfg.consola.letra = i as u8;
+            }
+        }
         if self
             .ui
-            .boton(r(c.x, f2.y + f2.h + 10.0, 130.0, 22.0), "Por defecto")
+            .boton(r(c.x, y, 130.0, 22.0), "Por defecto")
         {
             o.cfg.consola = crate::mensajes::Consola {
                 solapa: o.cfg.consola.solapa.clone(),

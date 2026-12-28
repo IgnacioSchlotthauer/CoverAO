@@ -223,6 +223,8 @@ pub struct Datos {
     pub mapas: BTreeMap<i32, Mapa>,
     /// Vacío si no hay `Balance.dat` o no se pudo leer (el cliente usa los de fábrica).
     pub razas: Vec<Raza>,
+    /// D-579: la ficha de cada hechizo, una línea por renglón.
+    pub hechizos: BTreeMap<i32, String>,
 }
 
 /// Datos del servidor con los editados encima.
@@ -450,8 +452,9 @@ pub fn efecto(
         },
         OT_POTS_INVI => partes.push("Te vuelve invisible".into()),
         OT_BOLEADORAS => partes.push(format!(
-            "Se tiran sin equiparlas: el que las recibe no camina por {} segundos",
-            o.inmoviliza_ms / 1000
+            "Se tiran sin equiparlas: no deja caminar a un jugador por {} segundos y a una criatura por {}",
+            o.inmoviliza_ms / 1000,
+            o.inmoviliza_npc_ms.max(o.inmoviliza_ms) / 1000
         )),
         OT_LLAVES => partes.push("Abre y cierra puertas con llave".into()),
         OT_PERGAMINOS => match hechizo(o.hechizo_index as i32) {
@@ -730,6 +733,26 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
         }
     }
     let nombre_mapa = |n: i32| mapas.get(&n).map(|m: &Mapa| m.nombre.clone());
+    // D-579: lo que muestra la ayuda del libro de hechizos.
+    let fichas: BTreeMap<i32, String> = {
+        use ao_data::ficha_hechizo as ficha;
+        let iv = |k: &str, d: i32| server_ini.get("INTERVALOS", k).trim().parse().unwrap_or(d);
+        // 60 s: `[compat] paralisis_criaturas_segundos` de fábrica (D-578).
+        let d = ficha::Duraciones::de(iv("IntervaloParalizado", 500) as i16, iv("IntervaloInvisible", 500) as i16, iv("IntervaloNpcAI", 380), 60_000);
+        let npc = |n: i32| Some(npcs_dat.get_value(&format!("NPC{n}"), "Name")).filter(|s| !s.is_empty());
+        let obj = |n: i32| objs.get(n).ok().map(|o| texto(&o.name));
+        (1..=hechizos.num() as i32)
+            .filter_map(|n| Some((n, hechizos.get(n).ok()?)))
+            .filter(|(_, h)| !h.nombre.trim().is_empty() && !h.desc.contains("Hechizo de NPC"))
+            .map(|(n, h)| {
+                let mut l = vec![texto(&h.desc)];
+                l.extend(ficha::efectos(h, &d, 0, &npc, &obj).into_iter().map(|e| format!("{e}.")));
+                l.push(format!("Se lanza sobre {}.", ficha::objetivo(h)));
+                l.push(format!("{}.", ficha::costo(h)));
+                (n, l.into_iter().filter(|s| !s.is_empty()).collect::<Vec<_>>().join("\n"))
+            })
+            .collect()
+    };
     let nombre_hechizo = |n: i32| {
         hechizos
             .get(n)
@@ -771,7 +794,10 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
                     .filter(|&&c| c > 0)
                     .map(|&c| clase_nombre(c).to_string())
                     .collect(),
-                descripcion: texto(&o.texto),
+                descripcion: match fichas.get(&(o.hechizo_index as i32)) {
+                    Some(f) if o.obj_type == OT_PERGAMINOS => f.clone(), // D-579
+                    _ => texto(&o.texto),
+                },
                 efecto: efecto(o, &nombre_hechizo, &nombre_mapa),
                 newbie: o.newbie != 0,
                 razas: razas_ropa(o),
@@ -819,6 +845,7 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
         npcs,
         mapas,
         razas: razas(&origen.ruta("Dat/Balance.dat")),
+        hechizos: fichas,
     })
 }
 

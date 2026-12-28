@@ -16,6 +16,7 @@ pub mod consts;
 pub mod maps;
 pub mod misc;
 pub mod drop_global;
+pub mod ficha_hechizo;
 pub mod niveles;
 pub mod objs;
 pub mod paths;

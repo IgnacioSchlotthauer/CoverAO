@@ -12,17 +12,17 @@ reglas del servidor: personajes de nivel 50 con el mejor equipo de tienda y poci
 | Tejedora (648) | mapa 205, Minas Thôrdore | 26.000 | 130–165 | 2 o 3 de nivel 27 | 2 a 4 min | 89.000 | 24.000 |
 | Centurión Maldito (650) | mapa 752, Mazmorra de Orac | 55.000 | 205–245 | 5 de nivel 36 | 3 min | 290.000 | 56.000 |
 | Heraldo de la Ceniza (652) | mapa 748, Fuerte Krip-Bhûrz | 110.000 | 260–320 | 5 de nivel 49 | 4 min | 520.000 | 110.000 |
-| Gran Dragón Verde (570) | mapa 48 | 50.000 | 300–370 | 5 de nivel 45 (con 40 se gana una de cada tres veces) | 1 min y medio | 330.000 | 66.000 |
+| Gran Dragón Verde (570) | mapa 48 | 90.000 | 300–370 | 5 de nivel 45 | 2 min | 590.000 | 120.000 |
 | Conde Varkhul (633) | mapa 855 | 130.000 | 285–345 | 3 de nivel 45: guerrero, clérigo y mago | 5 a 7 min | 530.000 | 110.000 |
 | Coloso de Zafiro (641) | mapa 858 | 140.000 | 290–360 | 3 de nivel 48: guerrero, clérigo y mago | 6 min | 570.000 | 120.000 |
 | Gran Hechicero Garveloth (614) | mapa 833 | 150.000 | 280–340 | 3: guerrero, clérigo y mago | 6 min | 600.000 | 120.000 |
 | Draco (547) | mapa 828 | 120.000 | 320–390 | 3: guerrero, clérigo y mago | 6 min | 600.000 | 120.000 |
 | Señor de la Oscuridad (626) | mapa 746 | 160.000 | 300–380 | 3: guerrero, clérigo y mago | 6 min y medio | 650.000 | 140.000 |
-| Gran Dragón Azul (582) | mapa 201 | 140.000 | 320–400 | 5: guerrero, clérigo y tres de daño | 4 min | 670.000 | 140.000 |
+| Gran Dragón Azul (582) | mapa 201 | 200.000 | 320–400 | 5: guerrero, clérigo y tres de daño | 5 min | 950.000 | 200.000 |
 | Rey Dragón (597) | mapa 826 | 350.000 | 340–420 | 5: guerrero, clérigo y tres de daño | 9 min | 1.500.000 | 310.000 |
 | Gran Dragón Negro (542) | mapa 211 | 380.000 | 330–420 | 8: guerrero, 2 clérigos y cinco de daño | 11 min | 2.400.000 | 500.000 |
-| Dragón Legendario (511) | mapa 760 | 420.000 | 340–420 | 8: guerrero, 2 clérigos y cinco de daño | 11 min | 2.100.000 | 440.000 |
-| Rey Dragón (590) | mapa 250 | 420.000 | 340–420 | 8: guerrero, 2 clérigos y cinco de daño, y mueren uno o dos | 9 min | 2.900.000 | 610.000 |
+| Dragón Legendario (511) | mapa 760 | 440.000 | 340–420 | 8: guerrero, 2 clérigos y cinco de daño, y mueren uno o dos | 10 min | 2.200.000 | 470.000 |
+| Rey Dragón (590) | mapa 250 | 460.000 | 340–420 | 8: guerrero, 2 clérigos y cinco de daño, y mueren uno o dos | 10 min | 3.200.000 | 660.000 |
 
 Experiencia y oro antes de los multiplicadores de `Server.ini` (10 y 3). Nadie le gana solo a
 ninguno, salvo a la Rata Madre, que está hecha para uno.
