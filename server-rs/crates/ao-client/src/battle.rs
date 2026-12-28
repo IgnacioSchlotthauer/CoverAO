@@ -2,7 +2,7 @@
 //! `PaqueteExtra::ModoBattle` en cuanto llega el saludo; sin ese aviso nada de esto se ve.
 
 use crate::app::{App, CLASES};
-use crate::ui::{self, r, R};
+use crate::ui::{self, r, Alin, Trazo, R};
 use ao_protocol::PaqueteExtra;
 use macroquad::prelude::*;
 use std::collections::VecDeque;
@@ -33,7 +33,7 @@ pub const NOTICIAS: [&str; 6] = [
 /// creado.
 pub const CONSEJOS: [&str; 17] = [
     "Para atacar tenés que estar en modo combate: apretá C (aparece una espada junto al minimapa) y después Control mirando a tu rival.",
-    "Doble clic en el Guía de Novatos te lleva a un Coliseo donde nadie tiene equipo caro. Es el mejor lugar para empezar.",
+    "Doble clic en el Guía de Novatos te lleva a un Coliseo donde nadie tiene equipo caro. Es el mejor lugar para empezar, y arriba tenés el botón para volver a la base.",
     "Al aparecer en el Coliseo no te pueden dañar por unos segundos. Si atacás, la protección se corta.",
     "Ayudar también paga: hacer daño, curar al que mata o sacarle la parálisis.",
     "Matar seguido a la misma persona rinde cada vez menos. Conviene buscar otro rival.",
@@ -86,6 +86,10 @@ pub struct Estado {
     pub activo: bool,
     pub barra: Barra,
     pub avisos: VecDeque<Aviso>,
+    /// En el Coliseo o en el de novatos: cuántos rivales hay (C-260).
+    pub arena: Option<i16>,
+    /// Hasta dónde llegan los carteles de arriba al medio.
+    pub alto: f32,
     /// Las colas y la partida en juego (`partidas.rs`).
     pub cola: Option<crate::partidas::Cola>,
     pub marcador: Option<crate::partidas::Marcador>,
@@ -109,6 +113,7 @@ impl Estado {
             PaqueteExtra::BattleBarra { monedas, racha, muertes, muertes_recibidas } => {
                 self.barra = Barra { monedas, racha, muertes, muertes_recibidas };
             }
+            PaqueteExtra::BattleArena { otros } => self.arena = Some(otros).filter(|&n| n >= 0),
             PaqueteExtra::BattleAviso { asesino, victima, monedas, motivo } => {
                 self.avisos.push_back(Aviso { asesino, victima, monedas, motivo, hasta: ahora + SEG_AVISO });
                 while self.avisos.len() > MAX_AVISOS {
@@ -116,6 +121,15 @@ impl Estado {
                 }
             }
             _ => {}
+        }
+    }
+
+    /// Lo que ocupa el panel del Coliseo.
+    pub fn alto_panel(&self) -> f32 {
+        match self.arena {
+            None => 0.0,
+            Some(0) => 78.0,
+            Some(_) => 24.0,
         }
     }
 
@@ -276,7 +290,43 @@ impl App {
             let col = Color::from_rgba(cr, cg, cb, (alfa * 255.0) as u8);
             self.ui.texto_contorno(&t, vista.x + vista.w - w - 8.0, vista.y + 24.0 + i as f32 * 16.0, 12.0, col, true);
         }
-        19.0 + self.dibujar_partida(vista, 19.0, ahora)
+        self.battle.alto = 19.0 + self.dibujar_partida(vista, 19.0, ahora);
+        self.battle.alto
+    }
+
+    /// C-260: en el Coliseo, cómo volver. Si no hay con quién pelear lo dice y ofrece buscar una partida. Va con lo de
+    /// abajo de las ventanas.
+    pub fn panel_arena(&mut self) {
+        let Some(otros) = self.battle.arena.filter(|_| self.battle.activo && !self.user.muerto()) else { return };
+        const BOTON: f32 = 112.0;
+        let vista = self.vista();
+        let solo = otros == 0;
+        let ancho = if solo { 292.0 } else { BOTON + 92.0 };
+        let a = r((vista.x + (vista.w - ancho) / 2.0).round(), vista.y + self.battle.alto + 5.0, ancho, self.battle.alto_panel());
+        self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.60));
+        self.ui.borde(a, Color::new(0.75, 0.60, 0.32, 0.80));
+        let base = if solo {
+            let linea = |app: &App, t: &str, y: f32, tam: f32, c: Color, negrita: bool| app.ui.texto_caja(t, r(a.x, a.y + y, a.w, 15.0), Alin::Centro, tam, c, negrita, Trazo::Sombra);
+            linea(self, "No hay nadie más acá por ahora", 5.0, 13.0, Color::from_rgba(255, 215, 80, 255), true);
+            linea(self, "Acá se pelea contra otros jugadores. Podés esperar", 21.0, 11.0, ui::M_TEXTO, false);
+            linea(self, "a que entre alguien, buscar una partida o volver.", 34.0, 11.0, ui::M_TEXTO, false);
+            let x = a.x + (a.w - BOTON * 2.0 - 8.0) / 2.0;
+            if self.ui.boton_oscuro(r(x, a.y + 53.0, BOTON, 19.0), "Buscar partida", true) {
+                self.abrir_cola();
+            }
+            r(x + BOTON + 8.0, a.y + 53.0, BOTON, 19.0)
+        } else {
+            let t = if otros == 1 { "1 rival".to_string() } else { format!("{otros} rivales") };
+            self.ui.texto_caja(&t, r(a.x, a.y, a.w - BOTON - 4.0, a.h), Alin::Centro, 12.0, ui::M_TEXTO, true, Trazo::Sombra);
+            r(a.x + a.w - BOTON - 3.0, a.y + 3.0, BOTON, 18.0)
+        };
+        if self.ui.boton_oscuro(base, "Volver a la base", true) {
+            self.comando_extra("BASE");
+        }
+        // Un clic en el panel no camina ni ataca en el mundo.
+        if a.contiene(self.ui.mouse) && (self.ui.click || self.ui.click_der) {
+            self.ui.click_usado = true;
+        }
     }
 }
 
@@ -290,6 +340,10 @@ mod tests {
         assert!(!e.activo);
         e.recibir(PaqueteExtra::ModoBattle, 0.0);
         e.recibir(PaqueteExtra::BattleBarra { monedas: 90, racha: 3, muertes: 5, muertes_recibidas: 2 }, 0.0);
+        for (otros, arena, alto) in [(0, Some(0), 78.0), (2, Some(2), 24.0), (-1, None, 0.0)] {
+            e.recibir(PaqueteExtra::BattleArena { otros }, 0.0);
+            assert_eq!((e.arena, e.alto_panel()), (arena, alto));
+        }
         assert!(e.activo);
         assert_eq!(e.barra, Barra { monedas: 90, racha: 3, muertes: 5, muertes_recibidas: 2 });
         for i in 0..7 {

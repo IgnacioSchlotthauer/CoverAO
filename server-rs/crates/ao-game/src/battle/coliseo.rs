@@ -7,7 +7,7 @@ use crate::world::World;
 use ao_data::battle::Arena;
 use ao_data::maps::WorldPos;
 use ao_protocol::battle::centesimas;
-use ao_protocol::ServerPacket;
+use ao_protocol::{PaqueteExtra, ServerPacket};
 use vb6compat::VbResult;
 
 impl World {
@@ -69,7 +69,19 @@ impl World {
             ),
             font::GUILD,
         );
+        self.battle_mandar_arena(ui);
         Ok(())
+    }
+
+    /// D-567: le dice cuántos más hay en la arena, si cambió desde la última vez.
+    fn battle_mandar_arena(&mut self, ui: i16) {
+        let mapa = self.users[ui as usize].pos.map;
+        let en_arena = self.battle.as_ref().is_some_and(|b| b.datos.arena(mapa).is_some()) && self.battle_partida_de(ui).is_none();
+        let otros = if en_arena { self.battle_rivales(ui, mapa).len() as i16 } else { -1 };
+        let Some(j) = self.battle_jugador(ui) else { return };
+        if std::mem::replace(&mut j.otros, otros) != otros {
+            self.battle_extra(ui, &PaqueteExtra::BattleArena { otros });
+        }
     }
 
     /// Los jugadores vivos de esa arena, sin contar a `ui` ni al staff.
@@ -229,6 +241,7 @@ impl World {
         self.battle_entero(ui)?;
         self.battle_equipar_guardado(ui);
         self.battle_reponer(ui);
+        self.battle_mandar_arena(ui);
         self.write_update_user_stats(ui)
     }
 
@@ -257,7 +270,12 @@ impl World {
         self.battle_temporada_segundo();
         for ui in 1..=self.last_user {
             let u = &self.users[ui as usize];
-            if !u.flags.user_logged || u.counters.pena > 0 {
+            if !u.flags.user_logged {
+                continue;
+            }
+            self.battle_mandar_arena(ui);
+            let u = &self.users[ui as usize];
+            if u.counters.pena > 0 {
                 continue;
             }
             let (muerto, mapa, gm) = (u.flags.muerto == 1, u.pos.map, self.es_gm(ui));

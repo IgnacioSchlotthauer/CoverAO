@@ -950,7 +950,7 @@ TipoBattle=4
 
 [NPC9010]
 Name=Guía de Novatos
-Desc=¿Recién empezás? Hacé doble clic y te llevo al Coliseo de novatos: es igual que el otro, pero sólo entra el que tiene un poder de equipo de 1,50 o menos.
+Desc=¿Recién empezás? Hacé doble clic y te llevo al Coliseo de novatos: es igual que el otro, pero sólo entra el que tiene un poder de equipo de 1,50 o menos. Para volver, tocá el botón de arriba o escribí /BASE.
 NpcType=0
 Body=57
 Head=6

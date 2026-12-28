@@ -2,6 +2,10 @@
 
 Lo último que cambió en el juego.
 
+## 28 de diciembre de 2026
+
+- Battle: en el Coliseo y en el de novatos hay un botón para volver a la base. Si no hay nadie, te avisa y te ofrece buscar una partida.
+
 ## 27 de diciembre de 2026
 
 - El juego se llama LegionAO. El programa trae ese nombre y su ícono; si ya lo tenías instalado, seguí usando el mismo.

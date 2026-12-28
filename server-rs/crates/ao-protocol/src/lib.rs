@@ -137,7 +137,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// 30: `CaraDe`, `CaraDibujo` y `CaraMia`, la cara propia hecha con una foto (D-553).
 /// 31: `CaraFoto`, el jugador manda su foto (D-554).
 /// 32: `CodigoCuenta`, el código por mail (D-561). 33: `Tutorial`, el tutorial guiado (D-562).
-pub const VERSION_CLIENTE_NUEVO: u8 = 33;
+/// 34: `BattleArena`, cuántos hay en el Coliseo (D-567).
+pub const VERSION_CLIENTE_NUEVO: u8 = 34;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

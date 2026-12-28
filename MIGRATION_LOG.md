@@ -7656,3 +7656,20 @@ cuenta (D-564) esté en línea.
 
 Pruebas: `ao-server/tests/mercado.rs` (con el servidor cortado en cada paso, jugando y sin jugar), `ao-web/tests/pagina.rs` y un
 recorrido completo en el navegador con el servidor de verdad.
+
+## D-567 — Nadie queda encerrado en el Coliseo
+
+Pedido P-211 (28/12): el que hablaba con el Guía de Novatos quedaba "en un mapa que no se podía hacer nada".
+
+- **Qué pasaba.** El Coliseo de novatos (mapa 290) es un mapa de pelea entre jugadores, sin criaturas ni comerciantes. Entrando solo no hay
+  nada que hacer, y cómo volver (`/BASE`) se decía al final de un renglón de la consola. Moverse y `/BASE` andaban.
+- `PaqueteExtra::BattleArena` (ID 197, versión 34 del saludo): cuántos rivales vivos hay en la arena, sin contar al staff; -1 si no está
+  en una. Se manda al entrar, al volver y cuando cambia (se mira una vez por segundo).
+
+Prueba: `cuantos_hay_en_la_arena` en `ao-server/tests/battle.rs`.
+
+## C-260 — El panel del Coliseo
+
+Con `BattleArena`, arriba al medio: cuántos rivales hay y "Volver a la base". Si no hay nadie lo dice, y suma "Buscar partida", que abre la
+ventana de Partidas. En las arenas y las batallas por equipos no aparece: ahí está el marcador. El nombre del mapa baja para no
+quedar debajo.

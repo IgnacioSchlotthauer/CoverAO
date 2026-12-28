@@ -1816,6 +1816,38 @@ fn coliseo_de_novatos() {
     assert_eq!(s.w.users[ua as usize].pos.map, coliseo);
 }
 
+/// D-567: el que entra solo se entera de que no hay nadie y de cuándo llega alguien, y siempre puede volver.
+#[test]
+fn cuantos_hay_en_la_arena() {
+    let otros = |l: &Leido| -> Vec<i16> {
+        l.extra.iter().filter_map(|p| if let PaqueteExtra::BattleArena { otros } = p { Some(*otros) } else { None }).collect()
+    };
+    let mut s = Srv::nuevo();
+    let (ca, ua) = s.pj("Anita", class::GUERRERO);
+    let (cb, ub) = s.pj("Betito", class::MAGO);
+    let (base, _) = s.mapas();
+    let l = s.hablar(ca, 9010);
+    assert!(l.dice("No hay nadie más"), "{l:?}");
+    assert_eq!(otros(&l), [0]);
+    // Se dice una sola vez, mientras no cambie.
+    s.segundos(3);
+    assert!(otros(&s.leer(ca)).is_empty());
+    assert_eq!(otros(&s.hablar(cb, 9010)), [1]);
+    s.segundos(1);
+    assert_eq!(otros(&s.leer(ca)), [1]);
+    // Muerto no cuenta, y el que vuelve a la base deja de estar en la arena.
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    s.w.users[ua as usize].flags.modo_combate = true;
+    s.matar(ca, cb);
+    s.segundos(1);
+    assert_eq!(otros(&s.leer(ca)).last(), Some(&0));
+    s.segundos(6);
+    assert_eq!((s.w.users[ub as usize].pos.map, otros(&s.leer(cb)).last()), (base, Some(&-1)));
+    s.ms.fetch_add(20_000, Ordering::SeqCst);
+    assert_eq!(otros(&s.comando(ca, "BASE")), [-1]);
+    assert_eq!(s.w.users[ua as usize].pos.map, base);
+}
+
 /// Con 10 muertes seguidas la cabeza tiene precio: se avisa, se ve sobre el personaje (también el
 /// que llega después) y el que lo mata lo cobra.
 #[test]

@@ -80,6 +80,8 @@ pub struct Jugador {
     pub protegido: bool,
     /// Cuándo murió, mientras es un fantasma.
     pub fantasma: Option<u32>,
+    /// Lo último que se le dijo de cuántos hay en la arena (D-567).
+    pub otros: i16,
     /// Quién le pegó en esta vida, para saber de quién es la muerte y las asistencias.
     pub danos: Vec<Dano>,
     /// El último que lo lastimó (en mayúsculas): curarlo él mismo no cuenta como curación.

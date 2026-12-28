@@ -568,6 +568,7 @@ Cada fase deja algo jugable. Tamaño: S (un día o menos), M (2–4 días), L (u
   `Battle-Sospechas.log`. (M) → D-495.
 - [x] 2.5 `/BATTLE` de GM, pestaña en el panel de `/MOD`, `/DENUNCIAR`. (M) → D-496, C-226.
 - [x] 2.6 Coliseo de novatos (PE ≤ 1,5) y "cabeza con precio". (S) → D-494, C-225.
+  Con el Coliseo vacío se avisa, y siempre está a la vista cómo volver a la base (D-567, C-260).
   *Hecho cuando* (fase): el ranking del día se ve en el juego y en la web, y un GM puede
   investigar y congelar a un abusador con los comandos.
 

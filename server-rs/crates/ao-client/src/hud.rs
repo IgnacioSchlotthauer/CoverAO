@@ -628,6 +628,7 @@ impl App {
             self.dibujar_minimapa();
         }
         self.panel_tutorial();
+        self.panel_arena();
         crate::perfil::sumar(crate::perfil::Fase::Interfaz, t_interfaz);
         if tapado {
             (
@@ -877,7 +878,7 @@ impl App {
                 self.ui.texto_contorno(
                     &nombre,
                     x,
-                    vista.y + 28.0,
+                    vista.y + 28.0 + self.battle.alto_panel(),
                     tam,
                     Color::new(1.0, 0.86, 0.45, alfa),
                     true,

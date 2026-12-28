@@ -146,6 +146,9 @@ pub const VERSION_CODIGO_CUENTA: u8 = 32;
 /// ID de [`PaqueteExtra::Tutorial`] (D-562) y la versión del cliente nuevo desde la que se manda.
 pub const ID_TUTORIAL: u8 = 198;
 pub const VERSION_TUTORIAL: u8 = 33;
+/// ID de [`PaqueteExtra::BattleArena`] (D-567) y la versión del cliente nuevo desde la que se manda.
+pub const ID_BATTLE_ARENA: u8 = 197;
+pub const VERSION_BATTLE_ARENA: u8 = 34;
 
 /// Qué muestra el cliente del tutorial ([`GuiaTutorial::fase`]).
 pub mod fase_tutorial {
@@ -706,6 +709,9 @@ pub enum PaqueteExtra {
     /// hecho, meta, obj y mapa (integers), x, y, criatura (bytes), destino (integer), cantidad de puertas (byte) y
     /// por cada una x, y (bytes).
     Tutorial(Box<GuiaTutorial>),
+    /// D-567: cuántos rivales vivos hay en el Coliseo o en el de novatos, sin contarlo a él; -1 si no está en
+    /// ninguno. Cada vez que cambia. Formato: un integer.
+    BattleArena { otros: i16 },
     /// D-457: cada cuántos ms puede el personaje pegar, lanzar hechizos, tirar flechas, alternar
     /// golpe y hechizo (`combo`) y tomar pociones, según `Server.ini` y su clase. Al entrar y si
     /// cambia de clase. Formato: cinco integers.
@@ -970,6 +976,7 @@ impl PaqueteExtra {
             PaqueteExtra::CaraFoto { .. } => ID_CARA_FOTO,
             PaqueteExtra::CodigoCuenta { .. } => ID_CODIGO_CUENTA,
             PaqueteExtra::Tutorial(_) => ID_TUTORIAL,
+            PaqueteExtra::BattleArena { .. } => ID_BATTLE_ARENA,
         }
     }
 
@@ -1012,6 +1019,7 @@ impl PaqueteExtra {
             PaqueteExtra::CaraFoto { .. } => VERSION_FOTO,
             PaqueteExtra::CodigoCuenta { .. } => VERSION_CODIGO_CUENTA,
             PaqueteExtra::Tutorial(_) => VERSION_TUTORIAL,
+            PaqueteExtra::BattleArena { .. } => VERSION_BATTLE_ARENA,
         }
     }
 
@@ -1069,6 +1077,7 @@ impl PaqueteExtra {
                 | ID_CARA_FOTO
                 | ID_CODIGO_CUENTA
                 | ID_TUTORIAL
+                | ID_BATTLE_ARENA
         )
     }
 
@@ -1371,6 +1380,7 @@ impl PaqueteExtra {
                 q.write_ascii_string(correo)?;
                 q.write_ascii_string(aviso)?;
             }
+            PaqueteExtra::BattleArena { otros } => q.write_integer(*otros)?,
             PaqueteExtra::Tutorial(g) => {
                 q.write_block(&[g.fase, g.numero, g.total])?;
                 for s in [&g.titulo, &g.texto, &g.premio, &g.aviso] {
@@ -1982,6 +1992,7 @@ impl PaqueteExtra {
                 let (confirmado, activo, disponible) = (r.byte()? != 0, r.byte()? != 0, r.byte()? != 0);
                 PaqueteExtra::CodigoCuenta { paso, para, correo: r.string()?, confirmado, activo, disponible, aviso: r.string()? }
             }
+            ID_BATTLE_ARENA => PaqueteExtra::BattleArena { otros: r.integer()? },
             ID_TUTORIAL => {
                 let mut g = GuiaTutorial { fase: r.byte()?, numero: r.byte()?, total: r.byte()?, ..Default::default() };
                 for s in [&mut g.titulo, &mut g.texto, &mut g.premio, &mut g.aviso] {
@@ -2901,7 +2912,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 50);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 51);
     }
 
     #[test]
@@ -2966,6 +2977,21 @@ mod tests {
         assert_eq!(r.consumed(), b.len());
         assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_CODIGO_CUENTA) };
+    }
+
+    #[test]
+    fn battle_arena_ida_y_vuelta() {
+        for otros in [-1, 0, 7] {
+            let p = PaqueteExtra::BattleArena { otros };
+            let b = p.bytes();
+            assert!(PaqueteExtra::es_extra(b[0]) && b[0] >= crate::server::SERVER_PACKET_COUNT);
+            assert_eq!((b[0], p.version_minima()), (ID_BATTLE_ARENA, VERSION_BATTLE_ARENA));
+            let mut r = Reader::new(&b);
+            assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
+            assert_eq!(r.consumed(), b.len());
+            assert!(PaqueteExtra::decode(&mut Reader::new(&b[..b.len() - 1])).is_err());
+        }
+        const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE_ARENA) };
     }
 
     #[test]

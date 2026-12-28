@@ -67,6 +67,9 @@ impl World {
         if !self.en_battle() {
             return Ok(());
         }
+        if let Some(j) = self.battle_jugador(ui) {
+            j.otros = -1;
+        }
         self.battle_equipar_guardado(ui);
         self.battle_reponer(ui);
         self.battle_actualizar_ficha(ui);
