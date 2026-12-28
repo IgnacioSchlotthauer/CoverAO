@@ -1,7 +1,7 @@
 ' Armaduras, cascos y escudos que fabrica el herrero (pestaña "Armaduras")
 ' Generado desde obj.dat (D-160): cada Index existe, tiene skill de fabricación y materiales.
 [INIT]
-NumArmaduras=88
+NumArmaduras=90
 
 [Armadura1] ' Armadura de Placas Completa +1
 Index=390
@@ -267,3 +267,9 @@ Index=1985
 
 [Armadura88] ' Escudo Astral
 Index=1986
+
+[Armadura89] ' Cotas de Bandas Ocre (Bajos)
+Index=2048
+
+[Armadura90] ' Armadura Bruñida
+Index=2049

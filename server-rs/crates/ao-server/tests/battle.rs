@@ -2293,7 +2293,7 @@ fn comprar_y_recomprar() {
             _ => None,
         })
         .collect();
-    assert_eq!(ofertas.len(), 43);
+    assert_eq!(ofertas.len(), 45);
     for (_, o, precio) in &ofertas {
         assert_eq!(Some(*precio as i32), datos.precio(*o), "el cliente ve el precio en monedas de {o}");
     }

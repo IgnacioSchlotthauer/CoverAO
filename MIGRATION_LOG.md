@@ -7695,3 +7695,23 @@ mercado (D-565) y sigue en prueba. `ao-game/src/mercado_personajes.rs`.
 
 Pruebas: `ao-server/tests/mercado.rs` (con el servidor cortado en cada paso), `ao-creditos`, `ao-web/tests/pagina.rs` y un recorrido
 completo en el navegador con el servidor de verdad.
+
+## D-568 — Altos y bajos defienden igual en cada nivel
+
+Pedido P-212 (28/12): "la armadura base de tienda de guerrero lvl 50 tiene 1 mas de defensa la de altos que la de bajos, a que se debe?
+Chequea todos".
+
+- **Por qué pasaba.** Nueve prendas de tienda (1271, 484, 182, 135, 302, 489, 1603, 1231 y 497) no tenían versión para bajos porque el cliente
+  original no trae su cuerpo corto. El enano se quedaba con la del escalón anterior: a nivel 40, la de Placas de la Guardia (36/41, nivel
+  38) contra la Roja de los altos (37/42). La diferencia iba de 1 a 3 puntos según el nivel. En la herrería pasaba con la Cotas de Bandas
+  Ocre (485) y, al revés, con la Armadura Bruñida (500), que sólo era para bajos. Las que ya tenían las dos versiones estaban iguales.
+- **Qué se hizo.** Objetos 2039–2049, con los mismos números que la otra versión. Los de tienda los vende el mismo comerciante, al lado
+  del otro; 2048 y 2049 se fabrican. A nadie se le bajó la defensa.
+- **El dibujo** (cuerpos 546–556) es el de la otra versión con 10 filas menos, o repetidas en la Bruñida: es la diferencia de altura
+  entre las dos razas. `tools/graficos_nuevos/otra_altura.py`, sin PixelLab. El ícono es el mismo.
+- El armero tenía 49 de sus 50 lugares ocupados: los seis gorros de mago (1651–1656) pasaron al mercader general, que vende los báculos.
+- La Armadura de Cuero Endurecido (Bajos) no se cae al morir, como la de los altos.
+- En el Battlemap los bajos empiezan con la Placas Roja (Bajos).
+
+Prueba: `altos_y_bajos_defienden_igual_en_cada_nivel` (18 clases, niveles 1 a 50, tienda y oficios). `las_versiones_para_bajos_igualan_a_las_altas`
+aceptaba un punto de diferencia; ahora pide que sean iguales.

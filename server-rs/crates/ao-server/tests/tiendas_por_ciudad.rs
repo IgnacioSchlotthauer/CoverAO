@@ -258,7 +258,8 @@ fn los_del_gremio_no_estan_en_ningun_mapa() {
     assert!(v.is_empty(), "{v:?}");
 }
 
-/// Todo lo que vendían los del Gremio se compra en cada ciudad, al mismo comerciante del oficio.
+/// Todo lo que vendían los del Gremio se compra en cada ciudad, al mismo comerciante del oficio. Los gorros de
+/// mago del Armero, al mercader general (D-568), que vende los báculos.
 #[test]
 fn lo_del_gremio_se_compra_en_cada_ciudad_en_su_oficio() {
     let w = &mundo_por_defecto();
@@ -283,8 +284,9 @@ fn lo_del_gremio_se_compra_en_cada_ciudad_en_su_oficio() {
                 continue;
             };
             for &oi in &objs {
-                if !v.invent.object.iter().any(|o| o.obj_index == oi && o.amount > 0) {
-                    mal.push(format!("{ciudad}: {} (NPC {}) no vende {oi}", v.name, v.numero));
+                let v = if (1651..=1656).contains(&oi) { activos(w, map).find(|n| n.numero == 80) } else { Some(v) };
+                if !v.is_some_and(|v| v.invent.object.iter().any(|o| o.obj_index == oi && o.amount > 0)) {
+                    mal.push(format!("{ciudad}: nadie vende {oi} donde tiene que estar"));
                 }
             }
         }

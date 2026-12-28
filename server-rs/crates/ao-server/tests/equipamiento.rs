@@ -6,7 +6,8 @@
 //! - Cada clase tiene una armadura (o túnica) que se compra en cada ciudad principal en cada
 //!   tramo de niveles, para altos y (desde nivel 10) para bajos.
 //! - Desde nivel 30 lo fabricado supera a lo de tienda y a nivel 50 lo mejor es fabricado.
-//! - Las versiones para bajos tienen la misma defensa (±1), nivel y clases que las altas.
+//! - Las versiones para bajos tienen la misma defensa, nivel y clases que las altas, y en cada nivel lo
+//!   mejor que consiguen unos y otros defiende igual (D-568).
 //! - D-413/D-433: de 1 a 40 cada clase encuentra en las tiendas algo mejor para cada lugar
 //!   (cuerpo, cabeza, escudo, arma; flechas hasta 24) al menos cada 5 niveles (D-413 pedía 6; la
 //!   progresión lenta, D-433, pide cambiar de equipo cada 3 a 5); lo de tienda nunca supera al
@@ -307,8 +308,7 @@ fn las_versiones_para_bajos_igualan_a_las_altas() {
         }
         for a in por_nombre.get(alto.trim()).into_iter().flatten() {
             pares += 1;
-            let igual = (o.min_def - a.min_def).abs() <= 1
-                && (o.max_def - a.max_def).abs() <= 1
+            let igual = (o.min_def, o.max_def, o.resistencia_magica, o.no_se_cae) == (a.min_def, a.max_def, a.resistencia_magica, a.no_se_cae)
                 && o.min_elv == a.min_elv
                 && o.clase_prohibida_v09 == a.clase_prohibida_v09
                 && o.raza_enana == 1;
@@ -321,6 +321,33 @@ fn las_versiones_para_bajos_igualan_a_las_altas() {
         }
     }
     assert!(pares >= 20, "sólo {pares} pares alto/bajo");
+    assert!(mal.is_empty(), "{}", mal.join("\n"));
+}
+
+/// D-568 (P-212): a nivel 40 los altos compraban la Armadura de Placas Roja (37/42) y los bajos, que no la
+/// tenían, se quedaban con la de nivel 38 (36/41). Pasaba lo mismo en otros ocho escalones de la tienda y
+/// en dos de la herrería.
+#[test]
+fn altos_y_bajos_defienden_igual_en_cada_nivel() {
+    let w = mundo();
+    let com = comerciantes(&w);
+    let tienda = vendidos_en_ciudades(&com);
+    let todo: BTreeSet<i16> = tienda.union(&fabricables(&w)).copied().collect();
+    let mut mal = Vec::new();
+    for (de_donde, cuales) in [("tienda", &tienda), ("tienda y oficios", &todo)] {
+        for clase in 1..=18u8 {
+            for nivel in 1..=50u8 {
+                let lo_mejor = |bajo| {
+                    let puede = cuales.iter().filter_map(|&i| w.obj(i).ok()).filter(|o| ropa_para(o, clase, nivel, bajo));
+                    puede.max_by_key(|o| (def(o), o.min_def, o.resistencia_magica)).map(|o| (o.min_def, o.max_def, o.resistencia_magica))
+                };
+                let (alto, bajo) = (lo_mejor(false), lo_mejor(true));
+                if alto != bajo {
+                    mal.push(format!("{de_donde}, clase {clase} nivel {nivel}: altos {alto:?}, bajos {bajo:?}"));
+                }
+            }
+        }
+    }
     assert!(mal.is_empty(), "{}", mal.join("\n"));
 }
 

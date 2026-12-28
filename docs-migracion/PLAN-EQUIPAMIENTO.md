@@ -156,10 +156,11 @@ en Expansiones). Las armas de daño mágico (DM) suman al daño de los hechizos 
 5. **Facciones**: ver arriba, bajo la tabla de tramos.
 6. **Razas bajas**: toda armadura alta con versión "(Bajos)" tiene la misma defensa, nivel y clases
    (test). La Túnica Reforzada (Bajos/Bajas) baja a la altura de la de Monje (def. 10–16, nivel 6
-   desde D-413) para que los magos gnomos y enanos tengan túnica antes del 15. Huecos (no hay cuerpo corto en
-   el cliente, van al apéndice C): túnica para bajos antes del 6, Cota de Mallas +1, Placas Azul y
-   Roja (los bajos pesados se quedan en la Placas Completa hasta el Sacro I), RM +5, Cuero
-   Endurecido RM +10 y Placas Completa +1 (la Armadura Bruñida (Bajos) hace de +1).
+   desde D-413) para que los magos gnomos y enanos tengan túnica antes del 15. **Ya no quedan
+   huecos** (D-568): las que faltaban porque el cliente no traía el cuerpo corto (Cota de Mallas +1,
+   Ropaje Reforzado, Coraza Clerical, Placas Azul y Roja, Pantalones Arábicos, Cuero Tachonado,
+   Túnica de Clérigo, Cotas de Bandas Ocre) lo tienen, y en cada nivel lo mejor que consigue un
+   bajo defiende igual que lo mejor que consigue un alto, en las 18 clases (test).
 7. **Precios** de tienda en escalera: Cuero 3.000, Cuero Endurecido 5.000, Cota 12.000, Cazador
    18.000, Cota +1 22.500, Túnica de Druida 30.000, Coraza 32.000, Yelmo 35.000, Placas Completa
    40.000, Azul 50.000, Asesino 55.000, Roja 60.000 (alto, bajos y mujer igual). D-413 suma los

@@ -5,6 +5,9 @@ Lo último que cambió en el juego.
 ## 28 de diciembre de 2026
 
 - Battle: en el Coliseo y en el de novatos hay un botón para volver a la base. Si no hay nadie, te avisa y te ofrece buscar una partida.
+- Enanos y gnomos consiguen en cada nivel ropa que defiende lo mismo que la de los altos. Diez prendas tienen ahora su versión para ellos, entre otras la [[Armadura de Placas Roja (Bajos)]] y la [[Túnica de Clérigo (Bajos)]].
+- La [[Armadura Bruñida]], que era sólo para enanos y gnomos, la pueden hacer los herreros también para los altos.
+- Todos los gorros de mago que vendía el armero los vende ahora el mercader general, al lado de los báculos.
 
 ## 27 de diciembre de 2026
 
