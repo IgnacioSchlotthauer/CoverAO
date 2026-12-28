@@ -6,6 +6,8 @@ const SOLAPAS = ['personajes', 'mercado', 'creditos', 'seguridad', 'actividad'];
 let datos = null;
 /** Lo que se estaba por hacer cuando pidieron el código, para seguir después. */
 let pendiente = null;
+/** Algo cambió desde el mercado: las otras solapas se piden de nuevo al abrirlas. */
+let viejo = false;
 
 /** Un elemento con sus atributos y lo que lleva adentro. El texto va siempre como texto. */
 function el(tipo, at = {}, ...dentro) {
@@ -55,7 +57,7 @@ function ver(vista) {
 }
 
 function afuera(m) {
-  datos = mercado = boveda = pendiente = null;
+  datos = mercado = boveda = mirando = mios = pendiente = null;
   SOLAPAS.forEach((s) => $(s).replaceChildren());
   $('f-codigo').reset();
   ver('v-entrar');
@@ -71,7 +73,12 @@ async function hacer(accion, d) {
   if (r.codigo) { pendiente = delMercado ? [accion, d] : null; codigo(r.codigo); avisar(r.error); return true; }
   if (!r.ok && r.cambio) { await cargarMercado('', r.error); return false; }
   if (!r.ok) { avisar(r.error); return false; }
-  if (delMercado) { boveda = null; if (accion === 'mercado_publicar' || accion === 'mercado_reservar') parte = 'mias'; return cargarMercado(r.mensaje); }
+  if (delMercado) {
+    boveda = mirando = mios = null;
+    viejo = true;
+    if (accion.startsWith('mercado_publicar') || accion === 'mercado_reservar') parte = 'mias';
+    return cargarMercado(r.mensaje);
+  }
   if (accion === 'codigo' && pendiente) {
     const p = pendiente;
     pendiente = datos.codigo = null;
@@ -80,6 +87,7 @@ async function hacer(accion, d) {
   }
   if (accion !== 'resumen') return cargar(r.mensaje);
   datos = r;
+  viejo = false;
   mostrar();
   return true;
 }
@@ -166,6 +174,7 @@ function solapa(cual, foco) {
     if (s === cual && foco) t.focus();
   }
   if (cual === 'mercado' && !mercado) cargarMercado();
+  if (cual !== 'mercado' && viejo) { viejo = false; cargar(); }
 }
 SOLAPAS.forEach((s, i) => {
   $('t-' + s).addEventListener('click', () => { avisar(); history.replaceState(null, '', '#' + s); solapa(s); });
@@ -183,24 +192,26 @@ addEventListener('hashchange', () => { if (datos) solapa(location.hash.slice(1))
 const FACCION = { 2: 'imperio', 3: 'caos', 4: 'republica', 5: 'staff', 6: 'imperio' };
 const fila = (t, ...v) => el('div', {}, el('dt', {}, t), el('dd', {}, ...v));
 
+/** El retrato y el nombre, con lo que se le agregue. */
+const tarjeta = (p, ...dentro) => el('li', { class: 'pj' },
+  el('div', { class: 'retrato' }, p.imagen && el('span', {}, el('img', { src: p.imagen, alt: '' }))),
+  el('div', { class: 'datos' }, el('h2', { class: FACCION[p.faccion] || 'neutral' }, p.nombre), el('p', {}, `${p.clase}, ${p.raza.toLowerCase()}, nivel ${p.nivel}`), dentro[0]),
+  ...dentro.slice(1));
+const vidaYmana = (p) => fila('Vida', miles(p.vida), p.mana > 0 && ` · Maná ${miles(p.mana)}`);
+const oros = (p) => fila('Oro', `${miles(p.oro)} encima · ${miles(p.banco)} en el banco`);
+const puestas = (p) => p.equipo.length > 0 && fila('Equipo', p.equipo.map((e) => e.nombre).join(', '));
+
 function personajes() {
   const v = datos.personajes.map((p) => {
     const avance = el('div', { class: 'barrita', role: 'img', 'aria-label': `Experiencia: ${p.avance} % del nivel`, title: `${p.avance} % del nivel` }, el('i'));
     avance.firstChild.style.setProperty('--va', p.avance);
-    const estado = p.conectado ? el('span', { class: 'jugando' }, 'Jugando ahora') : p.muerto ? 'Está muerto' : null;
-    return el('li', { class: 'pj' },
-      el('div', { class: 'retrato' }, p.imagen && el('span', {}, el('img', { src: p.imagen, alt: '' }))),
-      el('div', { class: 'datos' },
-        el('h2', { class: FACCION[p.faccion] || 'neutral' }, p.nombre),
-        el('p', {}, `${p.clase}, ${p.raza.toLowerCase()}, nivel ${p.nivel}`),
-        avance),
+    const estado = p.en_venta ? el('span', { class: 'vendiendo' }, 'En venta: no se puede jugar') : p.conectado ? el('span', { class: 'jugando' }, 'Jugando ahora') : p.muerto ? 'Está muerto' : null;
+    return tarjeta(p, avance,
       el('dl', { class: 'ficha' },
         estado && fila('Estado', estado),
         p.lugar && fila('Lugar', p.lugar),
         p.clan && fila('Clan', p.clan),
-        fila('Vida', miles(p.vida), p.mana > 0 && ` · Maná ${miles(p.mana)}`),
-        fila('Oro', `${miles(p.oro)} encima · ${miles(p.banco)} en el banco`),
-        p.equipo.length > 0 && fila('Equipo', p.equipo.map((e) => e.nombre).join(', '))));
+        vidaYmana(p), oros(p), puestas(p)));
   });
   const n = datos.personajes.length;
   const cuantos = datos.lugares ? `Usás ${n} de tus ${datos.lugares} lugares.` : '';

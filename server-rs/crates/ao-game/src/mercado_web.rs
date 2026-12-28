@@ -27,7 +27,7 @@ const DEL_STAFF: [&str; 3] = ["la aprueba", "la rechaza: ", "pide: "];
 
 /// Las que mueven algo. La primera vez en cada sesión piden un código por mail, aunque la cuenta lo tenga
 /// apagado porque la prestan.
-const CON_CODIGO: [&str; 6] = ["mercado_publicar", "mercado_reservar", "mercado_pagar", "mercado_cobre", "mercado_recibir", "mercado_resolver"];
+const CON_CODIGO: [&str; 7] = ["mercado_publicar", "mercado_publicar_personaje", "mercado_reservar", "mercado_pagar", "mercado_cobre", "mercado_recibir", "mercado_resolver"];
 
 pub(crate) fn miles(n: i64) -> String {
     let t = n.abs().to_string();
@@ -62,8 +62,10 @@ impl World {
             "mercado" => return self.web_mercado_todo(cuenta),
             "mercado_boveda" => return self.web_mercado_boveda(cuenta, p.texto("personaje")),
             "mercado_comprobante" => return self.web_mercado_comprobante(cuenta, id),
-            "mercado_publicar" | "mercado_reservar" if !p.si("acepto") => Err("Para usar el mercado tenés que ser mayor de 18 y aceptar las reglas.".into()),
-            "mercado_publicar" => {
+            "mercado_mios" => return self.web_mercado_mios(cuenta),
+            "mercado_personaje" => return self.web_mercado_personaje(cuenta, id, p.texto("personaje")),
+            "mercado_publicar" | "mercado_publicar_personaje" | "mercado_reservar" if !p.si("acepto") => Err("Para usar el mercado tenés que ser mayor de 18 y aceptar las reglas.".into()),
+            que @ ("mercado_publicar" | "mercado_publicar_personaje") => {
                 let nueva = Publicacion {
                     personaje: p.texto("personaje").into(),
                     lugar: usize::try_from(p.numero("lugar")).unwrap_or(0),
@@ -74,7 +76,13 @@ impl World {
                     titular: p.texto("titular").into(),
                     pedido: p.texto("pedido").chars().take(40).collect(),
                 };
-                if nueva.pedido.is_empty() { Err("Recargá la página y probá de nuevo.".into()) } else { self.mercado_publicar(cuenta, &nueva) }
+                if nueva.pedido.is_empty() {
+                    Err("Recargá la página y probá de nuevo.".into())
+                } else if que == "mercado_publicar" {
+                    self.mercado_publicar(cuenta, &nueva)
+                } else {
+                    self.mercado_publicar_personaje(cuenta, &nueva)
+                }
             }
             "mercado_retirar" => self.mercado_retirar(cuenta, id),
             "mercado_reservar" => self.mercado_reservar(cuenta, id, p.texto("personaje")),
@@ -114,7 +122,7 @@ impl World {
         let en_venta = self.con_libro(|l| l.ventas_en(&[Estado::Venta], MAX_EN_VENTA)).unwrap_or_default();
         let mias = self.con_libro(|l| l.ventas_de(cuenta, MAX_MIAS)).unwrap_or_default();
         let revisar = if staff { self.con_libro(|l| l.ventas_en(&[Estado::Reclamo, Estado::Confirmada], MAX_REVISAR)).unwrap_or_default() } else { Vec::new() };
-        let objetos: BTreeSet<i64> = en_venta.iter().chain(&mias).chain(&revisar).map(|v| v.objeto).collect();
+        let objetos: BTreeSet<i64> = en_venta.iter().chain(&mias).chain(&revisar).map(|v| v.objeto).filter(|&o| o > 0).collect();
         let mut vendieron = BTreeMap::new();
         for v in &en_venta {
             if !vendieron.contains_key(&v.cuenta) {
@@ -126,15 +134,23 @@ impl World {
         let revisar: Vec<Value> = revisar.iter().map(|v| self.web_para_revisar(v, cuenta)).collect();
         let no_puede = self.mercado_no_puede(cuenta).or_else(|| self.web_puede_confirmar(cuenta).err().map(String::from));
         let saldo = self.con_libro(|l| l.saldo(cuenta)).unwrap_or_default().total();
+        let sin_lugar = self.mercado_sin_lugar(cuenta, true);
+        // Con los que están en venta no se vende ni se recibe nada.
+        let libres: Vec<String> = self.personajes_de_cuenta(cuenta).into_iter().filter(|p| self.mercado_congelado(p).is_none()).collect();
         json!({
             "ok": true,
             "prueba": self.opts.mercado_prueba,
             "no_puede": no_puede,
             "comision": self.opts.mercado_comision,
+            "se_venden_personajes": self.opts.mercado_personajes,
+            "comision_personaje": self.opts.mercado_comision_personaje,
+            "nivel_personaje": self.opts.mercado_nivel_personaje,
+            "reventa_dias": self.opts.mercado_reventa_dias,
             "saldo": saldo,
             "tope": self.opts.mercado_por_cuenta,
             "precio": [PRECIO.start(), PRECIO.end()],
-            "personajes": self.personajes_de_cuenta(cuenta),
+            "personajes": libres,
+            "sin_lugar": sin_lugar,
             "venta": en_venta,
             "mias": mias,
             "staff": staff,
@@ -143,8 +159,22 @@ impl World {
         })
     }
 
-    fn web_en_venta(&self, v: &Venta, cuenta: &str, vendio: i64) -> Value {
+    /// Cómo se ve el personaje de una venta sin terminar. Congelado no cambia: alcanza con leerlo una vez.
+    fn web_vidriera(&mut self, v: &Venta) -> Value {
+        if !v.es_personaje() || !v.estado.abierta() {
+            return Value::Null;
+        }
+        if let Some(f) = self.mercado.vidriera.get(&v.id) {
+            return f.clone();
+        }
+        let f = json!(self.web_en_vidriera(&v.personaje));
+        self.mercado.vidriera.insert(v.id, f.clone());
+        f
+    }
+
+    fn web_en_venta(&mut self, v: &Venta, cuenta: &str, vendio: i64) -> Value {
         json!({
+            "personaje": self.web_vidriera(v),
             "id": v.id,
             "objeto": v.objeto,
             "cantidad": v.cantidad,
@@ -189,6 +219,8 @@ impl World {
         let mut r = json!({
             "id": v.id,
             "objeto": v.objeto,
+            "es_personaje": v.es_personaje(),
+            "personaje": self.web_vidriera(v),
             "cantidad": v.cantidad,
             "nombre": v.nombre,
             "precio": v.precio,
@@ -220,6 +252,8 @@ impl World {
         json!({
             "id": v.id,
             "objeto": v.objeto,
+            "es_personaje": v.es_personaje(),
+            "personaje": self.web_vidriera(v),
             "cantidad": v.cantidad,
             "nombre": v.nombre,
             "precio": v.precio,

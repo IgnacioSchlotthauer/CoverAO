@@ -1480,23 +1480,38 @@ impl World {
             return Ok(false);
         }
         let name = self.users[ui as usize].name.clone();
-        let viejo = get_var(&self.paths.charfile(&name), "GUILD", "ASPIRANTEA");
-        if !viejo.is_empty() {
-            let viejo_gi = cint_str(&viejo)?;
-            if viejo_gi != 0 {
-                let nro = self.clan(viejo_gi)?.numero_de_aspirante(&name);
-                if nro > 0 {
-                    self.clan(viejo_gi)?
-                        .retirar_aspirante(&self.paths, &name, nro)?;
-                }
-            }
-        }
+        self.retirar_solicitud(&name)?;
         self.clan(nuevo)?
             .nuevo_aspirante(&self.paths, &name, solicitud)?;
         if self.opts.clanes_con_roles {
             self.clan_cambio(nuevo)?;
         }
         Ok(true)
+    }
+
+    /// Retira la solicitud que `name` tenga en otro clan. Devuelve cuál.
+    fn retirar_solicitud(&mut self, name: &str) -> VbResult<Option<i16>> {
+        let viejo = get_var(&self.paths.charfile(name), "GUILD", "ASPIRANTEA");
+        let gi = if viejo.is_empty() { 0 } else { cint_str(&viejo)? };
+        if gi == 0 {
+            return Ok(None);
+        }
+        let nro = self.clan(gi)?.numero_de_aspirante(name);
+        if nro == 0 {
+            return Ok(None);
+        }
+        self.clan(gi)?.retirar_aspirante(&self.paths, name, nro)?;
+        Ok(Some(gi))
+    }
+
+    /// D-566: el personaje se pone en venta.
+    pub(crate) fn clan_retirar_solicitud(&mut self, name: &str) -> VbResult<()> {
+        if let Some(gi) = self.retirar_solicitud(name)? {
+            if self.opts.clanes_con_roles {
+                self.clan_cambio(gi)?;
+            }
+        }
+        Ok(())
     }
 
     /// `a_AceptarAspirante` (modGuilds.bas:1514).

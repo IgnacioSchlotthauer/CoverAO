@@ -71,6 +71,21 @@ impl World {
         self.write_error_msg(ui, m);
     }
 
+    /// Saca un personaje de la lista de la cuenta y corre los que siguen. Si no estaba, no cambia nada.
+    pub(crate) fn sacar_de_la_cuenta(&self, cuenta: &str, nombre: &str) -> std::io::Result<()> {
+        let path = self.paths.account(cuenta);
+        let mut f = ProfileFile::load(&path);
+        let num: usize = f.get("PJS", "NumPjs").trim().parse().unwrap_or(0);
+        let mut lista: Vec<String> = (1..=num).map(|i| f.get("PJS", &format!("PJ{i}"))).collect();
+        let Some(pos) = lista.iter().position(|p| p.trim().eq_ignore_ascii_case(nombre.trim())) else { return Ok(()) };
+        lista.remove(pos);
+        for i in 1..=num.max(10) {
+            f.set("PJS", &format!("PJ{i}"), Some(lista.get(i - 1).map_or("", String::as_str)));
+        }
+        f.set("PJS", "NumPjs", Some(&lista.len().to_string()));
+        f.save(&path)
+    }
+
     // ------------------------------------------------------------------ borrar personaje
 
     /// `BORRARPJ nombre|contraseña` (D-207).
@@ -127,7 +142,7 @@ impl World {
                 return;
             }
         }
-        if self.mercado_tiene_abiertas(&nombre) {
+        if self.mercado_congelado(&nombre).is_some() || self.mercado_tiene_abiertas(&nombre) {
             self.rechazo_cuenta(ui, "El personaje tiene ventas o compras sin terminar en el mercado: primero hay que cerrarlas desde la web.");
             return;
         }
@@ -156,7 +171,7 @@ impl World {
         }
         // Amigos y casamiento (antes de mover su lista de amigos a Borrados/).
         if self.opts.amigos || self.opts.casamiento {
-            self.vinculos_personaje_borrado(&nombre);
+            self.vinculos_olvidar(&nombre, "ya no existe");
         }
         self.battle_borrado(&nombre);
         self.cara_borrada(&destino);
@@ -168,15 +183,9 @@ impl World {
             }
         }
         // La cuenta: se corre la lista.
-        let mut f = ProfileFile::load(&path_cnt);
-        let mut nueva = lista.clone();
+        let mut nueva = lista;
         nueva.remove(pos);
-        for i in 1..=num.max(10) {
-            let v = nueva.get(i - 1).map(String::as_str).unwrap_or("");
-            f.set("PJS", &format!("PJ{i}"), Some(v));
-        }
-        f.set("PJS", "NumPjs", Some(&nueva.len().to_string()));
-        if let Err(e) = f.save(&path_cnt) {
+        if let Err(e) = self.sacar_de_la_cuenta(&cuenta, &nombre) {
             tracing::error!("No se pudo guardar la cuenta {}: {e}", path_cnt.display());
         }
         self.append_log(

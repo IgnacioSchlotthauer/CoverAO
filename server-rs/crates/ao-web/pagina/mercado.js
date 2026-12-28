@@ -3,7 +3,14 @@
 let mercado = null;
 let parte = 'comprar';
 let boveda = null;
+/** Lo que se está mirando: objetos o personajes. */
+let cosas = 'objetos';
+/** El personaje abierto, con todo lo que tiene. */
+let mirando = null;
+/** Los de la cuenta, para vender. */
+let mios = null;
 const filtros = { texto: '', tipo: '', clase: '', nivel: '', orden: 'nuevo' };
+const gente = { texto: '', clase: '', raza: '', desde: '', hasta: '', orden: 'nuevo' };
 const CLASES = ['Mago', 'Clerigo', 'Guerrero', 'Asesino', 'Bardo', 'Druida', 'Paladin', 'Cazador', 'Nigromante', 'Mercenario', 'Gladiador'];
 const ACENTOS = { Clerigo: 'Clérigo', Paladin: 'Paladín', Ladron: 'Ladrón' };
 const llano = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -29,9 +36,9 @@ function mostrarMercado() {
   if (!partes.some((p) => p[0] === parte)) parte = 'comprar';
   const dentro = { comprar, vender, mias, revisar }[parte]();
   $('mercado').replaceChildren(...[
-    m.prueba && el('p', { class: 'aviso' }, 'El mercado está en prueba: todavía no transfieras plata de verdad. Los objetos sí se mueven.'),
+    m.prueba && el('p', { class: 'aviso' }, 'El mercado está en prueba: todavía no transfieras plata de verdad. Los objetos y los personajes sí cambian de mano.'),
     el('div', { class: 'partes', role: 'group', 'aria-label': 'Mercado' }, partes.map(([id, t, n]) =>
-      el('button', { type: 'button', 'aria-pressed': String(id === parte), al: () => { avisar(); parte = id; boveda = null; mostrarMercado(); } }, t, n > 0 && el('b', {}, String(n))))),
+      el('button', { type: 'button', 'aria-pressed': String(id === parte), al: () => { avisar(); parte = id; boveda = mirando = null; mostrarMercado(); } }, t, n > 0 && el('b', {}, String(n))))),
     m.no_puede && parte !== 'revisar' && el('p', { class: 'nota' }, m.no_puede),
     ...dentro].filter(Boolean));
 }
@@ -46,6 +53,8 @@ const icono = (n) => {
   const o = mercado.objetos[n] || (boveda && boveda.objetos[n]);
   return el('span', { class: 'icono' }, o && el('img', { src: `/icono/${o.grh}.png`, alt: '', loading: 'lazy' }));
 };
+/** El ícono del objeto, o el retrato mientras la venta no terminó. */
+const dibujito = (v) => (!v.es_personaje ? icono(v.objeto) : v.personaje && el('span', { class: 'icono retratito' }, v.personaje.imagen && el('img', { src: v.personaje.imagen, alt: '' })));
 /** Qué hace, desde qué nivel y quién no lo usa. */
 function detalle(o) {
   if (!o) return null;
@@ -58,6 +67,9 @@ function detalle(o) {
 }
 const elegir = (t, nombre, opciones, valor) => el('label', {}, t + ' ', el('select', { name: nombre }, opciones.map(([v, x]) => el('option', { value: v, selected: v === valor }, x))));
 const personajesMios = (t) => elegir(t, 'personaje', mercado.personajes.map((p) => [p, p]));
+/** Para pasar de los objetos a los personajes. */
+const cual = () => (mercado.se_venden_personajes || mercado.venta.some((v) => v.personaje)) && el('div', { class: 'partes', role: 'group', 'aria-label': 'Qué' }, [['objetos', 'Objetos'], ['personajes', 'Personajes']].map(([id, t]) =>
+  el('button', { type: 'button', 'aria-pressed': String(id === cosas), al: () => { avisar(); cosas = id; boveda = mirando = null; mostrarMercado(); } }, t)));
 const boton = (t, al, fuego) => el('button', { class: fuego ? 'boton fuego' : 'boton', type: 'button', al: () => { avisar(); al(); } }, t);
 
 function reglas() {
@@ -69,39 +81,117 @@ function reglas() {
     'Quien vende tiene 24 horas para decir si le llegó. Después el staff mira el comprobante y recién ahí se entrega.',
     'Pagá sólo al alias que figura en la venta. Si te piden pagar por otro lado, es una estafa: avisale al staff.',
     'Un comprobante falso, o negar un pago que llegó, cuenta como reclamo perdido. Con tres, la cuenta no usa más el mercado.',
+    mercado.se_venden_personajes && `Poner en venta un personaje cuesta ${mercado.comision_personaje} créditos, que también vuelven si no se vende. Tiene que ser de nivel ${mercado.nivel_personaje} o más y no estar en un clan.`,
+    mercado.se_venden_personajes && 'Mientras está en venta nadie puede jugar con él: lo que se ve es lo que se recibe. Pasa con su equipo, su bóveda, su oro, sus hechizos y su mascota.',
+    mercado.se_venden_personajes && `No pasan los créditos, los aspectos ni la cara hecha con una foto. Se borran sus amigos, sus cartas y su casamiento. Quien lo compra no lo puede revender por ${mercado.reventa_dias} días.`,
     'Hay que ser mayor de 18 años.',
-  ].map((t) => el('li', {}, t))));
+  ].filter(Boolean).map((t) => el('li', {}, t))));
 }
 const acepto = () => el('label', { class: 'tilde' }, el('input', { type: 'checkbox', name: 'acepto', required: true }), el('span', {}, 'Soy mayor de 18 años y acepto las reglas.'));
 
 // ------------------------------------------------------------------ comprar
 
-function comprar() {
-  const lista = el('ul', { class: 'ofertas' });
+/** Muestra lo que pasa el filtro cada vez que cambia. */
+function buscador(guardado, campos, todas, sirve, orden, dibujar, nada) {
+  const lista = el('ul', { class: cosas === 'personajes' ? 'gente' : 'ofertas' });
   const cuantos = el('p', { class: 'nota', role: 'status' });
-  const tipos = [...new Set(mercado.venta.map((v) => mercado.objetos[v.objeto]?.tipo_nombre).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
-  const buscar = el('form', { class: 'filtros', role: 'search' },
+  const f = el('form', { class: 'filtros', role: 'search' }, campos);
+  const ver = () => {
+    const v = todas.filter(sirve(llano(guardado.texto.trim())));
+    if (orden[guardado.orden]) v.sort(orden[guardado.orden]);
+    cuantos.textContent = !todas.length ? nada[0] : v.length ? `${nada[1]}: ${v.length}.` : 'No hay nada así. Probá con otra búsqueda.';
+    lista.replaceChildren(...v.map(dibujar));
+  };
+  f.addEventListener('submit', (e) => e.preventDefault());
+  f.addEventListener('input', (e) => { guardado[e.target.name] = e.target.value; ver(); });
+  ver();
+  return [cual(), todas.length > 0 && f, cuantos, lista, reglas()];
+}
+const ORDENES = [['nuevo', 'Lo más nuevo'], ['barato', 'Precio: de menor a mayor'], ['caro', 'Precio: de mayor a menor']];
+const PRECIO = { barato: (a, b) => a.precio - b.precio, caro: (a, b) => b.precio - a.precio };
+
+function comprar() {
+  if (mirando) return ficha();
+  return cosas === 'personajes' ? comprarPersonajes() : comprarObjetos();
+}
+
+function comprarObjetos() {
+  const todas = mercado.venta.filter((v) => !v.personaje);
+  const tipos = [...new Set(todas.map((v) => mercado.objetos[v.objeto]?.tipo_nombre).filter(Boolean))].sort((a, b) => a.localeCompare(b, 'es'));
+  return buscador(filtros, [
     el('label', {}, 'Buscar ', el('input', { type: 'search', name: 'texto', maxlength: 40, value: filtros.texto })),
     elegir('Tipo', 'tipo', [['', 'Todos'], ...tipos.map((t) => [t, t])], filtros.tipo),
     elegir('Lo usa', 'clase', [['', 'Cualquiera'], ...CLASES.map((c) => [c, ACENTOS[c] || c])], filtros.clase),
     el('label', {}, 'Hasta nivel ', el('input', { type: 'number', name: 'nivel', min: 1, max: 60, value: filtros.nivel })),
-    elegir('Orden', 'orden', [['nuevo', 'Lo más nuevo'], ['barato', 'Precio: de menor a mayor'], ['caro', 'Precio: de mayor a menor'], ['nombre', 'Nombre']], filtros.orden));
-  const ver = () => {
-    const t = llano(filtros.texto.trim());
-    const v = mercado.venta.filter((x) => {
-      const o = mercado.objetos[x.objeto] || {};
-      return (!t || llano(x.nombre).includes(t)) && (!filtros.tipo || o.tipo_nombre === filtros.tipo)
-        && (!filtros.clase || !(o.clases_prohibidas || []).includes(filtros.clase)) && (!filtros.nivel || (o.nivel || 0) <= Number(filtros.nivel));
-    });
-    const por = { barato: (a, b) => a.precio - b.precio, caro: (a, b) => b.precio - a.precio, nombre: (a, b) => a.nombre.localeCompare(b.nombre, 'es') }[filtros.orden];
-    if (por) v.sort(por);
-    cuantos.textContent = !mercado.venta.length ? 'Todavía no hay nada en venta.' : v.length === 1 ? 'Hay una cosa.' : v.length ? `Hay ${v.length} cosas.` : 'No hay nada así. Probá con otra búsqueda.';
-    lista.replaceChildren(...v.map(enVenta));
+    elegir('Orden', 'orden', [...ORDENES, ['nombre', 'Nombre']], filtros.orden),
+  ], todas, (t) => (x) => {
+    const o = mercado.objetos[x.objeto] || {};
+    return (!t || llano(x.nombre).includes(t)) && (!filtros.tipo || o.tipo_nombre === filtros.tipo)
+      && (!filtros.clase || !(o.clases_prohibidas || []).includes(filtros.clase)) && (!filtros.nivel || (o.nivel || 0) <= Number(filtros.nivel));
+  }, { ...PRECIO, nombre: (a, b) => a.nombre.localeCompare(b.nombre, 'es') }, enVenta, ['Todavía no hay objetos en venta.', 'Objetos en venta']);
+}
+
+function comprarPersonajes() {
+  const todas = mercado.venta.filter((v) => v.personaje);
+  const de = (k) => [...new Set(todas.map((v) => v.personaje[k]))].sort((a, b) => a.localeCompare(b, 'es')).map((x) => [x, x]);
+  const nivel = (t, n) => el('label', {}, t + ' ', el('input', { type: 'number', name: n, min: 1, max: 60, value: gente[n] }));
+  return buscador(gente, [
+    el('label', {}, 'Buscar ', el('input', { type: 'search', name: 'texto', maxlength: 40, value: gente.texto })),
+    elegir('Clase', 'clase', [['', 'Todas'], ...de('clase')], gente.clase),
+    elegir('Raza', 'raza', [['', 'Todas'], ...de('raza')], gente.raza),
+    nivel('Desde nivel', 'desde'), nivel('Hasta nivel', 'hasta'),
+    elegir('Orden', 'orden', [...ORDENES, ['nivel', 'Nivel: de mayor a menor']], gente.orden),
+  ], todas, (t) => ({ personaje: p }) => (!t || llano([p.nombre, ...p.equipo.map((e) => e.nombre)].join(' ')).includes(t)) && (!gente.clase || p.clase === gente.clase) && (!gente.raza || p.raza === gente.raza)
+    && (!gente.desde || p.nivel >= Number(gente.desde)) && (!gente.hasta || p.nivel <= Number(gente.hasta)),
+  { ...PRECIO, nivel: (a, b) => b.personaje.nivel - a.personaje.nivel },
+  (v) => tarjeta(v.personaje, el('strong', { class: 'precio' }, pesos(v.precio)),
+    el('dl', { class: 'ficha' }, vidaYmana(v.personaje), oros(v.personaje), puestas(v.personaje), fila('Vende', vendedor(v))),
+    el('div', { class: 'botones' }, boton('Ver todo lo que tiene', () => mirar({ venta: v.id }, v)))),
+  ['Todavía no hay personajes en venta.', 'Personajes en venta']);
+}
+
+const vendedor = (v) => (v.mia ? 'Es tuyo' : v.vendio > 0 ? `Alguien con ${v.vendio === 1 ? 'una venta' : `${v.vendio} ventas`}` : 'Alguien que vende por primera vez');
+
+// ------------------------------------------------------------------ un personaje entero
+
+/** Lo abre. `v`: su venta, si se está comprando. */
+async function mirar(d, v) {
+  const r = await pedir('mercado_personaje', d);
+  if (!r) return;
+  if (r.afuera) return afuera(r.error);
+  if (!r.ok) return cargarMercado('', r.error);
+  mirando = { ...r, v };
+  mostrarMercado();
+  $('mercado').querySelector('.volver').focus();
+  $('mercado').scrollIntoView({ block: 'start' });
+}
+
+function ficha() {
+  const { ficha: p, objetos, v } = mirando;
+  const cosa = (c) => {
+    const o = objetos[c.objeto];
+    return el('li', {}, el('span', { class: 'icono' }, o && el('img', { src: `/icono/${o.grh}.png`, alt: '', loading: 'lazy' })), el('span', {}, c.cantidad > 1 && `${miles(c.cantidad)} x `, c.nombre, c.puesto && el('small', {}, 'Puesto')));
   };
-  buscar.addEventListener('submit', (e) => e.preventDefault());
-  buscar.addEventListener('input', (e) => { filtros[e.target.name] = e.target.value; ver(); });
-  ver();
-  return [mercado.venta.length > 0 && buscar, cuantos, lista, reglas()];
+  const grupo = (t, x, vacio) => [el('h2', {}, t), x.length ? el('ul', { class: 'cosas' }, x.map(cosa)) : el('p', {}, vacio)];
+  const pares = (x) => el('dl', { class: 'pares' }, x.map(([k, n]) => el('div', {}, el('dt', {}, k), el('dd', {}, String(n)))));
+  const volver = () => { mirando = null; mostrarMercado(); };
+  const m = p.mascota;
+  return [
+    el('button', { class: 'boton chico volver', type: 'button', al: () => { avisar(); volver(); } }, 'Volver'),
+    el('ul', { class: 'gente una' }, tarjeta(p, v ? el('strong', { class: 'precio' }, pesos(v.precio)) : parte === 'vender' && el('p', { class: 'nota' }, 'Así lo ve quien lo quiera comprar.'),
+      el('dl', { class: 'ficha' }, p.muerto && fila('Estado', 'Está muerto'), vidaYmana(p), oros(p),
+        m && fila('Mascota', `${m.nombre || m.criatura}, ${m.criatura.toLowerCase()} de nivel ${m.nivel}`),
+        fila('Mató', `${miles(p.mato)} personajes y ${miles(p.criaturas)} criaturas`),
+        p.penas > 0 && fila('Penas', p.penas === 1 ? 'Una' : String(p.penas)), v && fila('Vende', vendedor(v))))),
+    v && !v.mia && !mercado.no_puede && (mercado.sin_lugar ? el('p', { class: 'aviso' }, mercado.sin_lugar) : formulario([
+      el('p', {}, `Vas a tener 2 horas para pagarle ${pesos(v.precio)} a quien lo vende y subir el comprobante. Al reservar te mostramos su alias.`), acepto(),
+    ], 'Reservar', (f) => hacer('mercado_reservar', { venta: v.id, acepto: f.acepto.checked }))),
+    ...grupo('Encima', p.inventario, 'No lleva nada.'),
+    ...grupo('En la bóveda', p.boveda, 'Está vacía.'),
+    el('h2', {}, 'Hechizos'), el('p', {}, p.hechizos.length ? p.hechizos.join(', ') + '.' : 'Ninguno.'),
+    el('h2', {}, 'Atributos'), pares(p.atributos),
+    el('h2', {}, 'Habilidades'), pares(p.habilidades), p.puntos > 0 && el('p', { class: 'nota' }, `Tiene ${p.puntos} puntos sin repartir.`),
+    reglas()];
 }
 
 function enVenta(v) {
@@ -126,9 +216,10 @@ function enVenta(v) {
 // ------------------------------------------------------------------ vender
 
 function vender() {
+  if (mirando) return ficha();
   if (mercado.no_puede) return [reglas()];
-  if (!mercado.personajes.length) return [el('p', {}, 'Todavía no tenés personajes.')];
-  const abiertas = mercado.mias.filter((v) => v.vendo && v.abierta).length;
+  if (cosas === 'personajes') return venderPersonajes();
+  if (!mercado.personajes.length) return [cual(), el('p', {}, 'No tenés ningún personaje libre.')];
   const quien = elegir('De la bóveda de', 'personaje', mercado.personajes.map((p) => [p, p]), boveda?.personaje);
   const lugar = el('div', {});
   const traer = async (p) => {
@@ -154,35 +245,79 @@ function vender() {
   quien.querySelector('select').addEventListener('change', (e) => { avisar(); traer(e.target.value); });
   if (boveda) pintar(); else setTimeout(() => traer(mercado.personajes[0]));
   return [
-    el('p', {}, `Elegí algo de la bóveda. Usás ${abiertas} de tus ${mercado.tope} publicaciones.`),
+    cual(), el('p', {}, `Elegí algo de la bóveda. ${usadas()}`),
     el('form', {}, quien), lugar, reglas()];
 }
 
-function publicar(c) {
+const usadas = () => `Usás ${mercado.mias.filter((v) => v.vendo && v.abierta).length} de tus ${mercado.tope} publicaciones.`;
+const nuevoPedido = () => [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
+/** El precio y a dónde se paga. */
+function cobro(t) {
   const antes = mercado.mias.find((v) => v.vendo && v.alias) || {};
-  const pedido = [...crypto.getRandomValues(new Uint8Array(12))].map((b) => b.toString(16).padStart(2, '0')).join('');
+  return [
+    campo(t, { type: 'number', name: 'precio', min: mercado.precio[0], max: mercado.precio[1], required: true }),
+    campo('Tu alias de Mercado Pago', { name: 'alias', maxlength: 20, value: antes.alias, autocapitalize: 'none', spellcheck: 'false', autocomplete: 'off', required: true }),
+    campo('Nombre y apellido del titular', { name: 'titular', maxlength: 60, value: antes.titular, autocomplete: 'name', required: true }),
+    el('p', { class: 'nota' }, 'El alias y el nombre los ve solamente quien reserva, y el staff.'),
+    acepto()];
+}
+const sinCreditos = (n) => el('p', {}, `Publicar cuesta ${n} créditos y tenés ${miles(mercado.saldo)}.`);
+
+function venderPersonajes() {
+  const lugar = el('ul', { class: 'gente' });
+  const uno = (p) => {
+    const pie = el('div', { class: 'pie' });
+    const cerrado = () => pie.replaceChildren(el('div', { class: 'botones' }, !p.no && boton('Vender', abrir), boton('Ver cómo se muestra', () => mirar({ personaje: p.nombre }))));
+    const abrir = () => {
+      const pedido = nuevoPedido();
+      const f = formulario([
+        el('p', {}, `Mientras esté en venta no vas a poder jugar con ${p.nombre}. Se va con todo lo que tiene encima y en la bóveda, su oro y su mascota.`),
+        ...cobro('Precio, en pesos'),
+      ], `Poner en venta por ${mercado.comision_personaje} créditos`, (x) => hacer('mercado_publicar_personaje', {
+        personaje: p.nombre, precio: Number(x.precio.value), alias: x.alias.value, titular: x.titular.value, acepto: x.acepto.checked, pedido,
+      }));
+      f.append(el('div', { class: 'botones' }, f.lastChild, boton('Ahora no', () => { cerrado(); pie.querySelector('button').focus(); })));
+      if (mercado.saldo < mercado.comision_personaje) return pie.replaceChildren(sinCreditos(mercado.comision_personaje));
+      pie.replaceChildren(f);
+      f.precio.focus();
+    };
+    cerrado();
+    return tarjeta(p, p.no && el('p', { class: 'nota' }, p.no), el('dl', { class: 'ficha' }, vidaYmana(p), oros(p), puestas(p)), pie);
+  };
+  const pintar = () => lugar.replaceChildren(...mios.map(uno));
+  if (mios) pintar();
+  else setTimeout(async () => {
+    const r = await pedir('mercado_mios');
+    if (!r) return;
+    if (r.afuera) return afuera(r.error);
+    if (!r.ok) return avisar(r.error);
+    mios = r.mios;
+    if (mios.length) pintar(); else lugar.replaceWith(el('p', {}, 'Todavía no tenés personajes.'));
+  });
+  return [cual(), el('p', {}, `Elegí a quién vender. ${usadas()}`), lugar, reglas()];
+}
+
+function publicar(c) {
+  const pedido = nuevoPedido();
   const puede = mercado.saldo >= mercado.comision;
   return [
     el('div', { class: 'elegida' }, icono(c.objeto), el('div', {}, el('h2', {}, c.nombre), detalle(boveda.objetos[c.objeto]))),
     puede ? formulario([
       c.cantidad > 1 && campo(`Cuántos vendés (tenés ${miles(c.cantidad)})`, { type: 'number', name: 'cantidad', min: 1, max: c.cantidad, value: 1, required: true }),
-      campo(c.cantidad > 1 ? 'Precio por todo, en pesos' : 'Precio, en pesos', { type: 'number', name: 'precio', min: mercado.precio[0], max: mercado.precio[1], required: true }),
-      campo('Tu alias de Mercado Pago', { name: 'alias', maxlength: 20, value: antes.alias, autocapitalize: 'none', spellcheck: 'false', autocomplete: 'off', required: true }),
-      campo('Nombre y apellido del titular', { name: 'titular', maxlength: 60, value: antes.titular, autocomplete: 'name', required: true }),
-      el('p', { class: 'nota' }, 'El alias y el nombre los ve solamente quien reserva, y el staff.'),
-      acepto(),
+      ...cobro(c.cantidad > 1 ? 'Precio por todo, en pesos' : 'Precio, en pesos'),
     ].filter(Boolean), `Publicar por ${mercado.comision} créditos`, (f) => {
       hacer('mercado_publicar', {
         personaje: boveda.personaje, lugar: c.lugar, objeto: c.objeto, cantidad: f.cantidad ? Number(f.cantidad.value) : 1, precio: Number(f.precio.value),
         alias: f.alias.value, titular: f.titular.value, acepto: f.acepto.checked, pedido,
       });
-    }) : el('p', {}, `Publicar cuesta ${mercado.comision} créditos y tenés ${miles(mercado.saldo)}.`),
+    }) : sinCreditos(mercado.comision),
   ];
 }
 
 // ------------------------------------------------------------------ las mías
 
 function mias() {
+  if (mirando) return ficha();
   if (!mercado.mias.length) return [el('p', {}, 'Todavía no vendiste ni compraste nada.'), reglas()];
   // Primero lo que espera que hagas algo.
   const abiertas = mercado.mias.filter((v) => v.abierta).sort((a, b) => espera(b) - espera(a));
@@ -195,35 +330,36 @@ const historia = (v) => el('details', {}, el('summary', {}, 'Todo lo que pasó')
 function trato(v) {
   const id = { venta: v.id };
   const quedan = v.falta ? ` Quedan ${v.falta}.` : '';
-  const recibir = () => formulario([personajesMios('Que lo reciba')], 'Recibir', (f) => hacer('mercado_recibir', { ...id, personaje: f.personaje.value }));
+  const pj = v.es_personaje;
+  const recibir = () => pj ? el('div', { class: 'botones' }, boton('Ya hice lugar', () => hacer('mercado_recibir', id))) : formulario([personajesMios('Que lo reciba')], 'Recibir', (f) => hacer('mercado_recibir', { ...id, personaje: f.personaje.value }));
   const pago = `${pesos(v.precio)} de ${v.pagador}, operación ${v.operacion}`;
   const decir = () => formulario([el('label', {}, 'Contale al staff ', el('textarea', { name: 'texto', maxlength: 300, rows: 2, required: true }))], 'Mandar', (f) => hacer('mercado_decir', { ...id, texto: f.texto.value }));
   const otroComprobante = () => el('details', {}, el('summary', {}, 'Subir otro comprobante'), pagar(v));
-  const [estado, texto, ...cosas] = (v.vendo ? {
+  const [estado, texto, ...mas] = (v.vendo ? {
     publicando: () => ['Publicando', 'Se está guardando.'],
-    venta: () => ['En venta', `Nadie lo reservó todavía.${quedan}`, el('div', { class: 'botones' }, boton('Retirar de la venta', () => hacer('mercado_retirar', id)))],
-    reservada: () => ['Reservado', `Esperando que ${v.recibe} pague.${quedan}`],
+    venta: () => ['En venta', `${pj ? 'Está congelado hasta que se venda o lo retires. ' : ''}Nadie lo reservó todavía.${quedan}`, el('div', { class: 'botones' }, boton('Retirar de la venta', () => hacer('mercado_retirar', id)))],
+    reservada: () => ['Reservado', `Esperando que ${pj ? 'quien lo reservó' : v.recibe} pague.${quedan}`],
     pagada: () => ['Te pagaron', `Dicen que te transfirieron ${pago}. Entrá a tu cuenta de Mercado Pago y fijate si llegó: no te guíes por capturas.${quedan}`,
       el('div', { class: 'botones' }, boton('Sí, me llegó', () => hacer('mercado_cobre', { ...id, si: true }), true), boton('No me llegó', () => hacer('mercado_cobre', { ...id, si: false })))],
     confirmada: () => ['Lo revisa el staff', 'Dijiste que te llegó la plata. Cuando el staff lo apruebe, se entrega.', decir()],
     reclamo: () => ['En reclamo', `Lo está viendo el staff. Dicen que te transfirieron ${pago}.`, el('div', { class: 'botones' }, boton('Ya me llegó', () => hacer('mercado_cobre', { ...id, si: true }))), decir()],
     aprobada: () => ['Aprobado', 'Se está entregando.'],
-    vendida: () => ['Vendido', `Lo recibió ${v.recibe}.`],
-    devolviendo: () => ['Vuelve a tu bóveda', `No entra en la bóveda de ${v.recibe}. Hacé lugar y llega solo, o elegí otro personaje.`, recibir()],
-    retirada: () => ['No se vendió', `Volvió a la bóveda de ${v.recibe}, y los créditos también.`],
+    vendida: () => ['Vendido', pj ? 'Ya está en la cuenta de quien lo compró.' : `Lo recibió ${v.recibe}.`],
+    devolviendo: () => pj ? ['Vuelve a tu cuenta', 'Se está descongelando.'] : ['Vuelve a tu bóveda', `No entra en la bóveda de ${v.recibe}. Hacé lugar y llega solo, o elegí otro personaje.`, recibir()],
+    retirada: () => ['No se vendió', pj ? 'Podés volver a jugar con él, y los créditos volvieron.' : `Volvió a la bóveda de ${v.recibe}, y los créditos también.`],
   } : {
     reservada: () => ['Falta que pagues', `Es tuyo hasta que se venza la reserva.${quedan}`, comoPagar(v), pagar(v), el('div', { class: 'botones' }, boton('Cancelar la reserva', () => hacer('mercado_cancelar', id)))],
     pagada: () => ['Esperando al vendedor', `Tiene que decir si le llegó la plata. Si no contesta, lo decide el staff.${quedan}`, otroComprobante()],
     confirmada: () => ['Lo revisa el staff', 'El vendedor dijo que le llegó. Cuando el staff lo apruebe, se entrega.', otroComprobante(), decir()],
-    reclamo: () => ['En reclamo', 'Lo está viendo el staff. El objeto sigue guardado.', otroComprobante(), decir()],
-    aprobada: () => ['Aprobado', `No entra en la bóveda de ${v.recibe}. Hacé lugar y llega solo, o elegí otro personaje.`, recibir()],
-    vendida: () => ['Comprado', `Está en la bóveda de ${v.recibe}.`],
+    reclamo: () => ['En reclamo', `Lo está viendo el staff. ${pj ? 'El personaje sigue congelado.' : 'El objeto sigue guardado.'}`, otroComprobante(), decir()],
+    aprobada: () => ['Aprobado', pj ? mercado.sin_lugar || 'Se está pasando a tu cuenta.' : `No entra en la bóveda de ${v.recibe}. Hacé lugar y llega solo, o elegí otro personaje.`, recibir()],
+    vendida: () => ['Comprado', pj ? 'Ya está en tu cuenta. Entrá al juego y elegilo.' : `Está en la bóveda de ${v.recibe}.`],
   })[v.estado]();
   return el('li', { class: espera(v) ? 'trato falta' : 'trato' },
-    el('div', { class: 'elegida' }, icono(v.objeto), el('div', {}, el('h3', {}, cosa(v)), el('p', { class: 'nota' }, `${v.vendo ? `Lo vende ${v.vende}` : `Se lo comprás a ${v.vende}`} · ${pesos(v.precio)} · venta ${v.id}`)), el('span', { class: 'estado' }, estado)),
+    el('div', { class: 'elegida' }, dibujito(v), el('div', {}, el('h3', {}, cosa(v)), el('p', { class: 'nota' }, `${pj ? (v.vendo ? 'Lo vendés' : 'Lo comprás') : v.vendo ? `Lo vende ${v.vende}` : `Se lo comprás a ${v.vende}`} · ${pesos(v.precio)} · venta ${v.id}`)), el('span', { class: 'estado' }, estado)),
     el('p', {}, texto),
     v.nota && el('p', { class: 'aviso' }, 'El staff te pide: ', v.nota),
-    ...cosas, historia(v));
+    ...mas, pj && v.abierta && el('div', { class: 'botones' }, boton('Ver el personaje', () => mirar(id))), historia(v));
 }
 
 function comoPagar(v) {
@@ -262,6 +398,7 @@ async function achicar(archivo) {
 // ------------------------------------------------------------------ el staff
 
 function revisar() {
+  if (mirando) return ficha();
   if (!mercado.revisar.length) return [el('p', {}, 'No hay nada para revisar.')];
   return [el('ul', { class: 'tratos' }, mercado.revisar.map(paraRevisar))];
 }
@@ -269,7 +406,7 @@ function revisar() {
 function paraRevisar(v) {
   const id = { venta: v.id };
   const reclamo = v.estado === 'reclamo';
-  const quien = (t, x) => fila(t, `${x.personaje}, cuenta ${x.cuenta}`, el('small', {}, `Vendió ${x.vendio}, compró ${x.compro}, ${x.sin_pagar} reservas sin pagar, ${x.reclamos} reclamos perdidos`));
+  const quien = (t, x) => fila(t, v.es_personaje ? `Cuenta ${x.cuenta}` : `${x.personaje}, cuenta ${x.cuenta}`, el('small', {}, `Vendió ${x.vendio}, compró ${x.compro}, ${x.sin_pagar} reservas sin pagar, ${x.reclamos} reclamos perdidos`));
   const foto = el('div', {}, boton('Ver el comprobante', async () => {
     const r = await pedir('mercado_comprobante', id);
     if (!r) return;
@@ -281,10 +418,10 @@ function paraRevisar(v) {
   const nota = (t) => campo(t, { name: 'nota', maxlength: 200, autocomplete: 'off', required: true });
   const falta = (t) => el('label', { class: 'tilde' }, el('input', { type: 'checkbox', name: 'falta' }), el('span', {}, t));
   return el('li', { class: 'trato falta' },
-    el('div', { class: 'elegida' }, icono(v.objeto), el('div', {}, el('h3', {}, cosa(v)), el('p', { class: 'nota' }, `${pesos(v.precio)} · venta ${v.id} · ${v.fecha}`)), el('span', { class: 'estado' }, reclamo ? 'Reclamo' : 'El vendedor cobró')),
+    el('div', { class: 'elegida' }, dibujito(v), el('div', {}, el('h3', {}, cosa(v)), el('p', { class: 'nota' }, `${pesos(v.precio)} · venta ${v.id} · ${v.fecha}`)), el('span', { class: 'estado' }, reclamo ? 'Reclamo' : 'El vendedor cobró')),
     el('dl', { class: 'ficha' }, quien('Vende', v.vendedor), quien('Compra', v.comprador),
       fila('Alias', v.alias, el('small', {}, `Titular: ${v.titular}`)), fila('Pagó', v.pagador, el('small', {}, `Operación ${v.operacion}`)), v.nota && fila('Le pediste', v.nota)),
-    foto, historia(v),
+    foto, v.es_personaje && el('div', { class: 'botones' }, boton('Ver el personaje', () => mirar(id))), historia(v),
     v.participo ? el('p', { class: 'nota' }, 'Participás de esta venta: la tiene que resolver otra persona del staff.') : el('div', { class: 'resolver' },
       formulario(reclamo ? [falta('El vendedor negó un pago que sí llegó')] : [], 'Aprobar y entregar', resolver('aprobar')),
       formulario([nota('Motivo del rechazo'), falta('El comprobante es falso')], 'Rechazar', resolver('rechazar')),

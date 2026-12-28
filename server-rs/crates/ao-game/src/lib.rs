@@ -52,6 +52,7 @@ pub mod logs;
 pub mod mascotas;
 pub mod materiales;
 pub mod mercado;
+pub mod mercado_personajes;
 pub mod mercado_web;
 pub mod equipo;
 pub mod estado_npc;

@@ -82,11 +82,14 @@ Se pueden pagar con créditos de regalo. Con un tope de 10 publicaciones por cue
 
 ### 4.3 Vender un personaje
 
+*Hecho, en prueba (D-566).*
+
 - **Queda congelado mientras está en venta**: lo que el comprador vio es lo que recibe. Si nadie lo reservó, el vendedor lo descongela.
-- **Va con él:** nivel, habilidades, hechizos, inventario, bóveda, oro, mascota y casa.
+- **Va con él:** nivel, habilidades, hechizos, inventario, bóveda, oro y mascota.
 - **Se queda en la cuenta del vendedor:** los créditos y los aspectos comprados, que son de la cuenta.
 - **Se borra:** su lista de amigos, los mensajes, el casamiento y **la cara hecha con una foto**. Es la cara de una persona y no se vende.
-- No se puede vender si es líder de un clan, si está preso o baneado, si es del staff o si la cuenta compradora no tiene lugar.
+- No se puede vender si está en un clan, si está preso o baneado, si es del staff, si tiene una subasta, cartas con cosas o compras sin
+  terminar, o si guardó algo en las pestañas compradas de la bóveda, que son de la cuenta. Tampoco si la cuenta compradora no tiene lugar.
 - Nivel mínimo: 25. Una vez vendido, no se puede revender por 30 días.
 
 ### 4.4 Lo que no se vende
@@ -181,7 +184,7 @@ Cómo se usa: `server-rs/deploy/WEB.md`. Se prueba cuando estén el correo (P-20
 
 ### Fase 3 — Con plata y personajes
 - [ ] 3.1 Términos, edad y borrado de comprobantes. (S) *Después de la consulta de la sección 6*
-- [ ] 3.2 Venta de personajes. (L)
+- [x] 3.2 Venta de personajes. (L) → D-566
 - [ ] 3.3 Reclamos, marcas y freno por cambio de contraseña. (M)
 - [ ] 3.4 Una venta real entre dos cuentas tuyas. Recién ahí se abre.
 

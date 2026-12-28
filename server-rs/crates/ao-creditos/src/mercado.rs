@@ -6,7 +6,9 @@
 //! - **`operaciones`**: los números de operación usados. Cada uno sirve para una sola venta.
 //! - **`faltas`**: reservas sin pagar y reclamos perdidos.
 //!
-//! Acá no se mueve ningún objeto: eso es de `ao-game/src/mercado.rs`. Un cambio de estado dice de qué
+//! Se vende un objeto o, desde D-566, un personaje entero ([`Venta::es_personaje`]).
+//!
+//! Acá no se mueve nada: eso es de `ao-game/src/mercado.rs`. Un cambio de estado dice de qué
 //! estados puede venir; si la venta ya no estaba en uno de esos, no pasa nada y devuelve `false`.
 
 use crate::{anotar, mayus, saldo, Libro, Renglon, Res, Saldo};
@@ -67,11 +69,14 @@ impl Estado {
     }
 }
 
+/// Lo que va en `objeto` cuando lo que se vende es el personaje (D-566). No hay ningún objeto con ese número.
+pub const PERSONAJE: i64 = 0;
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct Venta {
     pub id: i64,
     pub creada: i64,
-    /// El vendedor y el personaje de cuya bóveda salió.
+    /// El vendedor, y el personaje de cuya bóveda salió o el que se vende.
     pub cuenta: String,
     pub personaje: String,
     pub objeto: i64,
@@ -98,6 +103,13 @@ pub struct Venta {
     pub comprobantes: i64,
     /// Lo último que escribió el staff o el vendedor sobre un problema.
     pub nota: String,
+}
+
+impl Venta {
+    /// Se vende el personaje entero y no un objeto suyo.
+    pub fn es_personaje(&self) -> bool {
+        self.objeto == PERSONAJE
+    }
 }
 
 /// Lo que se publica.
@@ -391,9 +403,14 @@ impl Libro {
         Ok(true)
     }
 
-    /// El objeto ya está guardado: aparece en el mercado hasta `vence`.
+    fn de_personaje(&self, id: i64) -> Res<bool> {
+        Ok(self.venta(id)?.is_some_and(|v| v.es_personaje()))
+    }
+
+    /// Lo que se vende ya está guardado: aparece en el mercado hasta `vence`.
     pub fn venta_lista(&mut self, id: i64, vence: i64, ahora: i64) -> Res<bool> {
-        self.venta_pasar(&Cambio { id, de: &[Publicando], a: Venta, vence, mas: "", con: &[], quien: "servidor", que: "el objeto quedó guardado", ahora })
+        let que = if self.de_personaje(id)? { "el personaje quedó congelado" } else { "el objeto quedó guardado" };
+        self.venta_pasar(&Cambio { id, de: &[Publicando], a: Venta, vence, mas: "", con: &[], quien: "servidor", que, ahora })
     }
 
     /// El objeto no salió de la bóveda.
@@ -528,10 +545,11 @@ impl Libro {
         Ok(self.db.execute(&sql, params![personaje, id])? > 0)
     }
 
-    /// El objeto llegó a la bóveda.
+    /// Llegó a la bóveda, o a la cuenta si es un personaje.
     pub fn venta_entregada(&mut self, id: i64, ahora: i64) -> Res<bool> {
-        if self.venta(id)?.is_some_and(|v| v.estado == Devolviendo) {
-            return self.venta_sin_vender(id, Devolviendo, Retirada, "volvió a la bóveda", ahora);
+        if let Some(v) = self.venta(id)?.filter(|v| v.estado == Devolviendo) {
+            let que = if v.es_personaje() { "ya se puede jugar con él de nuevo" } else { "volvió a la bóveda" };
+            return self.venta_sin_vender(id, Devolviendo, Retirada, que, ahora);
         }
         self.venta_pasar(&Cambio { id, de: &[Aprobada], a: Vendida, vence: 0, mas: "", con: &[], quien: "servidor", que: "entregada", ahora })
     }
@@ -565,6 +583,26 @@ impl Libro {
     pub fn reservas_de(&self, cuenta: &str) -> Res<i64> {
         let sql = format!("SELECT COUNT(*) FROM ventas WHERE comprador=?1 AND estado IN ({})", lista(&[Reservada, Pagada, Confirmada, Reclamo]));
         self.db.query_row(&sql, [mayus(cuenta)], |r| r.get(0))
+    }
+
+    /// Personajes que la cuenta está comprando y todavía no le llegaron.
+    pub fn personajes_por_llegar(&self, cuenta: &str) -> Res<i64> {
+        let sql = format!(
+            "SELECT COUNT(*) FROM ventas WHERE comprador=?1 AND objeto={PERSONAJE} AND estado IN ({})",
+            lista(&[Reservada, Pagada, Confirmada, Reclamo, Aprobada])
+        );
+        self.db.query_row(&sql, [mayus(cuenta)], |r| r.get(0))
+    }
+
+    /// Cuándo cambió de dueño por última vez.
+    pub fn personaje_vendido(&self, personaje: &str) -> Res<Option<i64>> {
+        let sql = format!("SELECT MAX(cambio) FROM ventas WHERE objeto={PERSONAJE} AND estado='vendida' AND personaje=?1 COLLATE NOCASE");
+        self.db.query_row(&sql, [personaje], |r| r.get(0))
+    }
+
+    /// La venta que se hizo con ese número de pedido.
+    pub fn venta_del_pedido(&self, cuenta: &str, pedido: &str) -> Res<Option<i64>> {
+        self.db.query_row("SELECT id FROM ventas WHERE cuenta=?1 AND pedido=?2", [&mayus(cuenta), pedido], |r| r.get(0)).optional()
     }
 
     /// Las que se pasaron de su plazo.
@@ -657,6 +695,32 @@ mod tests {
 
     fn estado(l: &Libro, id: i64) -> Estado {
         l.venta(id).unwrap().unwrap().estado
+    }
+
+    /// D-566: un personaje pasa por los mismos estados que un objeto.
+    #[test]
+    fn un_personaje() {
+        let mut l = con(0, 300);
+        let p = Publicar { objeto: PERSONAJE, nombre: "Anita (Mago, nivel 40)", comision: 150, ..espada("p") };
+        let Publicada::Hecha(id) = l.venta_crear(&p, 10).unwrap() else { panic!() };
+        let objeto = publicada(&mut l, "o");
+        assert_eq!([id, objeto].map(|v| l.venta(v).unwrap().unwrap().es_personaje()), [true, false]);
+        assert_eq!((l.venta_del_pedido("ANA", "p").unwrap(), l.venta_del_pedido("beto", "p").unwrap()), (Some(id), None));
+        assert!(l.venta_lista(id, 1000, 11).unwrap());
+        assert_eq!(l.saldo("ana").unwrap().total(), 120);
+        // Cuenta para el lugar de quien compra desde que lo reserva hasta que le llega.
+        let por_llegar = |l: &Libro| l.personajes_por_llegar("beto").unwrap();
+        assert_eq!(por_llegar(&l), 0);
+        assert!(l.venta_reservar(id, "beto", "", 50, 13).unwrap());
+        assert_eq!(por_llegar(&l), 1);
+        assert_eq!(l.venta_pagar(id, "Beto Paz", "123", 99, 15).unwrap(), Pagado::Hecho(1));
+        assert!(l.venta_confirmar(id, "ANA", 16).unwrap() && l.venta_aprobar(id, "DIOS", false, 17).unwrap());
+        assert_eq!((por_llegar(&l), l.personaje_vendido("ANITA").unwrap()), (1, None));
+        assert!(l.venta_entregada(id, 18).unwrap());
+        // Desde cuándo no se puede revender. Haber vendido un objeto con él no cuenta.
+        assert_eq!((por_llegar(&l), l.personaje_vendido("anita").unwrap(), l.personaje_vendido("Otra").unwrap()), (0, Some(18), None));
+        let pasos: Vec<String> = l.venta_pasos(id).unwrap().into_iter().map(|p| p.que).collect();
+        assert!(pasos[1].contains("congelado") && !pasos.iter().any(|q| q.contains("objeto")), "{pasos:?}");
     }
 
     #[test]

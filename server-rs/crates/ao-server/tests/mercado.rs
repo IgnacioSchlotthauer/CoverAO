@@ -1,5 +1,5 @@
 //! D-565: el mercado entre jugadores, por la página de la cuenta. Lo que más importa: un objeto está siempre
-//! en un solo lugar, se apague cuando se apague el servidor.
+//! en un solo lugar, se apague cuando se apague el servidor. Y un personaje vendido (D-566), en una sola cuenta.
 
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU32, Ordering};
@@ -964,5 +964,359 @@ fn apagarlo_devuelve_todo() {
         f.aprueba(en_marcha);
         assert_eq!(f.s.guardados("Betito", f.obj), 7);
         f.cuadra(apagar);
+    }
+}
+
+// ------------------------------------------------------------------ personajes (D-566)
+
+const CARA: i32 = 7;
+
+impl Srv {
+    fn tocar(&self, pj: &str, cosas: &[(&str, &str, &str)]) {
+        let p = self.save.join(format!("Charfile/{}.chr", pj.to_uppercase()));
+        let mut f = ProfileFile::load(&p);
+        for (s, k, v) in cosas {
+            f.set(s, k, Some(v));
+        }
+        f.save(&p).unwrap();
+    }
+
+    fn lista(&self, cuenta: &str) -> Vec<String> {
+        let f = ProfileFile::load(&self.save.join(format!("Cuentas/{cuenta}.cnt")));
+        let n: usize = f.get("PJS", "NumPjs").parse().unwrap();
+        (1..=n).map(|i| f.get("PJS", &format!("PJ{i}"))).collect()
+    }
+
+    /// Quiere entrar al juego. `Err`: lo que le contestaron.
+    fn intenta(&mut self, conn: i32, cuenta: &str, pj: &str) -> Result<(), String> {
+        let f = self.save.join(format!("Cuentas/{}.cnt", cuenta.to_uppercase()));
+        vb6compat::ini::write_var(&f, "SEGURIDAD", "Codigo", Some("0")).unwrap();
+        self.dichos.remove(&conn);
+        self.w.accept(conn, &format!("10.6.0.{conn}"));
+        self.enviar(conn, &ClientPacket::ConnectAccount { user_name: cuenta.into(), user_password: "secreta".into() });
+        self.enviar(conn, &ClientPacket::LoginExistingChar { user_name: pj.into(), cuenta: cuenta.into() });
+        vb6compat::ini::write_var(&f, "SEGURIDAD", "Codigo", Some("1")).unwrap();
+        if self.w.usuario_conectado(pj) > 0 {
+            self.sale(conn);
+            return Ok(());
+        }
+        Err(self.dichos.remove(&conn).unwrap_or_default())
+    }
+
+    fn congelado(&self, pj: &str) -> String {
+        self.chr(pj).get("MERCADO", "Congelado")
+    }
+
+    fn acredita(&mut self, cuenta: &str, n: i64) {
+        self.w.premium.libro.as_mut().unwrap().acreditar(cuenta, Bolsillo::Regalo, n, "prueba", "", "", None, 1).unwrap();
+    }
+}
+
+fn publicar_a(pj: &str, pedido: &str) -> Value {
+    json!({"personaje": pj, "precio": 90000, "alias": "ana.paz.mp", "titular": "Ana Paz", "pedido": pedido, "acepto": true})
+}
+
+/// La feria, con Anita lista para vender: nivel 30 y todo lo que puede tener de su dueña.
+fn feria_de_personajes(mas: &str) -> Feria {
+    let mut f = feria_con(mas);
+    f.s.acredita("ANA", 200);
+    let cara = f.s.save.join(format!("Caras/{CARA}.cara"));
+    std::fs::create_dir_all(cara.parent().unwrap()).unwrap();
+    std::fs::write(&cara, b"dibujo").unwrap();
+    f.s.tocar(
+        "Anita",
+        &[
+            ("STATS", "ELV", "30"),
+            ("STATS", "GLD", "1234"),
+            ("CONTACTO", "Email", "ana@example.com"),
+            ("INIT", "LastIP1", "10.6.0.2 - 01-01-2026:10:00:00"),
+            ("INIT", "LastIP2", "10.6.0.3 - 01-01-2026:10:00:00"),
+            ("CARA", "Id", &CARA.to_string()),
+            ("CARA", "Puesta", "1"),
+            ("ASPECTOS", "Puestos", "3,4"),
+            ("FAMILIAR", "Nombre", "Copito"),
+        ],
+    );
+    for (n, t) in [("Amigos/ANITA.txt", "Betito\r\n"), ("Amigos/BETITO.txt", "Anita\r\nDorita\r\n"), ("Casamientos.txt", "Anita\tDorita\r\n")] {
+        let p = f.s.save.join(n);
+        std::fs::create_dir_all(p.parent().unwrap()).unwrap();
+        std::fs::write(p, t).unwrap();
+    }
+    // Los casamientos se leen al arrancar.
+    f.s.se_cae();
+    f.ana = Navegador::listo(&mut f.s, "10.1.1.1", "ana");
+    f.beto = Navegador::listo(&mut f.s, "10.1.1.2", "beto");
+    f.dora = Navegador::listo(&mut f.s, "10.1.1.3", "dora");
+    f.s.w.correo_sistema("Anita", "Betito", "un secreto de Ana", None, 0);
+    f
+}
+
+impl Feria {
+    fn vende(&mut self, pj: &str, pedido: &str) -> i64 {
+        self.ana.bien(&mut self.s, "mercado_publicar_personaje", publicar_a(pj, pedido));
+        self.ana.todo(&mut self.s)["mias"][0]["id"].as_i64().unwrap()
+    }
+
+    /// Reservado, pagado y cobrado: sólo falta el staff.
+    fn cobrado(&mut self, pj: &str, pedido: &str) -> i64 {
+        let id = self.vende(pj, pedido);
+        self.beto.bien(&mut self.s, "mercado_reservar", json!({"venta": id, "acepto": true}));
+        self.beto.bien(&mut self.s, "mercado_pagar", pago(id, &format!("OP{pedido}00000")));
+        self.ana.bien(&mut self.s, "mercado_cobre", json!({"venta": id, "si": true}));
+        id
+    }
+
+    /// Anita está en una sola cuenta, y congelada si y sólo si su venta no terminó.
+    fn anita_cuadra(&self, id: i64, donde: &str) {
+        let (a, b) = (self.s.lista("ANA"), self.s.lista("BETO"));
+        let en = |l: &[String]| l.iter().filter(|p| *p == "Anita").count();
+        let vendida = self.s.estado(id) == Estado::Vendida;
+        assert_eq!((en(&a), en(&b)), if vendida { (0, 1) } else { (1, 0) }, "{donde}: ANA {a:?}, BETO {b:?}");
+        let c = if self.s.estado(id).abierta() { id.to_string() } else { String::new() };
+        assert_eq!(self.s.congelado("Anita"), c, "{donde}");
+        // Lo suyo va siempre con ella.
+        assert_eq!((self.s.guardados("Anita", self.obj), self.s.chr("Anita").get("STATS", "GLD")), (COSAS as i32, "1234".into()), "{donde}");
+    }
+
+    /// No queda nada de Ana.
+    fn anita_limpia(&self, donde: &str) {
+        let c = self.s.chr("Anita");
+        for (s, k) in [("CONTACTO", "Email"), ("INIT", "LastIP1"), ("INIT", "LastIP2"), ("CARA", "Id"), ("ASPECTOS", "Puestos")] {
+            assert_eq!(c.get(s, k), "", "{donde}: [{s}] {k}");
+        }
+        assert_eq!(c.get("FAMILIAR", "Nombre"), "Copito", "{donde}");
+        let hay = |n: &str| std::fs::read_to_string(self.s.save.join(n)).unwrap_or_default();
+        assert!(!self.s.save.join(format!("Caras/{CARA}.cara")).exists(), "{donde}");
+        assert!(!hay("Correo/ANITA.txt").contains("secreto") && hay("Amigos/ANITA.txt").is_empty(), "{donde}");
+        assert_eq!((hay("Amigos/BETITO.txt").trim(), hay("Casamientos.txt").trim()), ("Dorita", ""), "{donde}");
+    }
+}
+
+#[test]
+fn un_personaje_de_punta_a_punta() {
+    let mut f = feria_de_personajes("");
+    let saldo = f.s.saldo("ANA");
+    let id = f.vende("anita", "p1");
+    f.anita_cuadra(id, "en venta");
+    assert_eq!(f.s.saldo("ANA"), saldo - 150);
+    assert_eq!(f.ana.bien(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "p1"))["mensaje"], "Ya estaba publicado.");
+    assert_eq!(f.s.saldo("ANA"), saldo - 150);
+    // Se ve lo que se compra, sin la cara de la dueña, su cuenta ni su alias.
+    let t = f.beto.todo(&mut f.s);
+    let v = &t["venta"][0];
+    let p = &v["personaje"];
+    assert!(v["nombre"].as_str().unwrap().starts_with("Anita (") && v["nombre"].as_str().unwrap().ends_with(", nivel 30)"), "{v}");
+    assert!(p["nivel"] == 30 && p["oro"] == 1234 && p["dibujo"]["cara"] == "" && p["dibujo"]["cuerpo"].as_i64().unwrap() > 0, "{v}");
+    let texto = t.to_string();
+    assert!(!texto.contains("ana.paz.mp") && !texto.contains("Ana Paz") && !texto.contains("\"ANA\"") && t["objetos"] == json!([]), "{texto}");
+    let r = f.beto.bien(&mut f.s, "mercado_personaje", json!({"venta": id}));
+    let ficha = &r["ficha"];
+    assert!(ficha["boveda"][0]["cantidad"] == COSAS && ficha["mascota"].is_null() == (f.s.chr("Anita").get("FAMILIAR", "Tipo") == "0"), "{r}");
+    assert!(ficha["inventario"].as_array().unwrap().iter().any(|x| x["puesto"] == true) && ficha["atributos"][0][0] == "Fuerza", "{r}");
+    assert!(!r.to_string().contains("example.com") && !r.to_string().contains("10.6.0"), "{r}");
+    // Nadie juega con ella, ni la borra, ni la usa para otra cosa del mercado.
+    let e = f.s.intenta(40, "ana", "Anita").unwrap_err();
+    assert!(e.contains("está en venta"), "{e}");
+    let t = f.ana.todo(&mut f.s);
+    assert!(t["personajes"] == json!([]) && f.ana.pide(&mut f.s, "resumen", json!({}))["personajes"][0]["en_venta"] == true, "{t}");
+    f.ana.mal(&mut f.s, "mercado_publicar", publicar(f.obj, 1, "p2"), "Anita está en venta");
+    f.ana.mal(&mut f.s, "mercado_reservar", json!({"venta": id, "acepto": true}), "Es una venta tuya");
+    // Reservada, la ficha la ven los dos y el staff.
+    f.beto.bien(&mut f.s, "mercado_reservar", json!({"venta": id, "acepto": true}));
+    assert_eq!(f.beto.mia(&mut f.s, id)["es_personaje"], true);
+    f.ana.mal(&mut f.s, "mercado_retirar", json!({"venta": id}), "Ya está reservado");
+    for n in [&mut f.ana, &mut f.beto, &mut f.dora] {
+        n.bien(&mut f.s, "mercado_personaje", json!({"venta": id}));
+    }
+    f.s.cuenta(50, "caro", &["Carito"]);
+    let mut caro = Navegador::listo(&mut f.s, "10.1.1.9", "caro");
+    caro.mal(&mut f.s, "mercado_personaje", json!({"venta": id}), "ya no está");
+    caro.mal(&mut f.s, "mercado_personaje", json!({"personaje": "Anita"}), "ya no está");
+    f.beto.bien(&mut f.s, "mercado_pagar", pago(id, "1234567"));
+    f.ana.bien(&mut f.s, "mercado_cobre", json!({"venta": id, "si": true}));
+    f.anita_cuadra(id, "antes de aprobar");
+    assert!(f.s.chr("Anita").get("CONTACTO", "Email").contains("ana@"), "hasta que se vende no se borra nada");
+    f.s.mails();
+    assert_eq!(f.aprueba(id)["mensaje"], "Aprobada y entregada.");
+    f.anita_cuadra(id, "vendida");
+    f.anita_limpia("vendida");
+    assert_eq!((f.s.lista("ANA"), f.s.lista("BETO"), f.s.saldo("ANA")), (vec![], vec!["Betito".into(), "Betota".into(), "Anita".to_string()], saldo - 150));
+    let m = f.s.mails();
+    assert!(m.iter().any(|m| m.starts_with("ana@") && m.contains("Se vendió Anita")) && m.iter().any(|m| m.starts_with("beto@") && m.contains("ya está en tu cuenta")), "{m:?}");
+    // Lo que le avisan a Ana no le llega a Anita, que ya no es de ella.
+    let cartas = f.s.w.correo_leer("Anita");
+    assert!(!cartas.iter().any(|c| c.texto.contains("Se vendió")), "{cartas:?}");
+    assert!(f.s.intenta(41, "ana", "Anita").unwrap_err().contains("no es de su cuenta"));
+    f.s.intenta(42, "beto", "Anita").unwrap();
+    f.anita_cuadra(id, "después de jugar");
+    // No se revende por 30 días.
+    f.s.acredita("BETO", 500);
+    f.beto.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "b1"), "Cambió de dueño hace poco. Se puede volver a vender en 30 días");
+    f.s.pasan(30 * DIA + 60);
+    f.beto.bien(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "b1"));
+}
+
+#[test]
+fn si_se_apaga_con_un_personaje() {
+    // Al ponerlo en venta.
+    for corte in CORTES {
+        let que = format!("publicar, {corte:?}");
+        let mut f = feria_de_personajes("");
+        let saldo = f.s.saldo("ANA");
+        f.s.w.mercado.corte = Some(corte);
+        f.ana.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "x1"), "corte de prueba");
+        f.s.se_cae();
+        let salio = corte == Corte::Guardado;
+        assert_eq!((f.s.estado(1), f.s.saldo("ANA")), if salio { (Estado::Venta, saldo - 150) } else { (Estado::Anulada, saldo) }, "{que}");
+        f.anita_cuadra(1, &que);
+        assert_eq!(f.s.intenta(40, "ana", "Anita").is_err(), salio, "{que}");
+    }
+    // Al retirarlo.
+    for corte in CORTES {
+        let que = format!("retirar, {corte:?}");
+        let mut f = feria_de_personajes("");
+        let saldo = f.s.saldo("ANA");
+        let id = f.vende("Anita", "x2");
+        f.s.w.mercado.corte = Some(corte);
+        f.ana.mal(&mut f.s, "mercado_retirar", json!({"venta": id}), "corte de prueba");
+        f.s.se_cae();
+        assert_eq!((f.s.estado(id), f.s.saldo("ANA")), (Estado::Retirada, saldo), "{que}");
+        f.anita_cuadra(id, &que);
+        // Volvió con todo lo suyo.
+        assert_eq!(f.s.chr("Anita").get("CARA", "Id"), CARA.to_string(), "{que}");
+        f.s.intenta(40, "ana", "Anita").unwrap();
+    }
+}
+
+#[test]
+fn si_se_apaga_al_cambiar_de_dueno() {
+    for corte in [Corte::Anotado, Corte::EnLasDos, Corte::SinGuardar, Corte::Guardado] {
+        let que = format!("entregar, {corte:?}");
+        let mut f = feria_de_personajes("");
+        let id = f.cobrado("Anita", "x3");
+        f.s.w.mercado.corte = Some(corte);
+        assert!(f.aprueba(id)["mensaje"].as_str().unwrap().contains("Todavía no se entregó"), "{que}");
+        // Si quedó en el medio no entra ninguno de los dos.
+        if corte != Corte::Guardado {
+            assert!(f.s.intenta(40, "ana", "Anita").is_err() && f.s.intenta(41, "beto", "Anita").is_err(), "{que}");
+        }
+        f.s.se_cae();
+        assert_eq!(f.s.estado(id), Estado::Vendida, "{que}");
+        for vuelta in ["", ", otra vez"] {
+            f.anita_cuadra(id, &format!("{que}{vuelta}"));
+            f.anita_limpia(&format!("{que}{vuelta}"));
+            f.s.w.mercado_revisar();
+            f.s.se_cae();
+        }
+        f.s.intenta(42, "beto", "Anita").unwrap();
+        assert!(f.s.intenta(43, "ana", "Anita").is_err(), "{que}");
+    }
+}
+
+#[test]
+fn que_personaje_se_puede_vender() {
+    let mut f = feria_de_personajes("");
+    let obj = f.obj;
+    let chr = f.s.save.join("Charfile/ANITA.chr");
+    let bueno = std::fs::read(&chr).unwrap();
+    for (sec, k, v, t) in [
+        ("STATS", "ELV", "24".to_string(), "desde el nivel 25"),
+        ("FLAGS", "Ban", "1".into(), "baneado"),
+        ("COUNTERS", "Pena", "5".into(), "preso"),
+        ("GUILD", "GUILDINDEX", "1".into(), "clan"),
+        ("BovedaExtra", "Obj41", format!("{obj}-1"), "pestañas compradas"),
+    ] {
+        f.s.tocar("Anita", &[(sec, k, &v)]);
+        f.ana.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "q"), t);
+        let r = f.ana.bien(&mut f.s, "mercado_mios", json!({}));
+        assert!(r["mios"][0]["no"].as_str().unwrap().contains(t), "{r}");
+        std::fs::write(&chr, &bueno).unwrap();
+    }
+    assert!(f.ana.bien(&mut f.s, "mercado_mios", json!({}))["mios"][0]["no"].is_null());
+    f.dora.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Dorita", "q"), "Es del staff");
+    f.beto.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "q"), "no es de tu cuenta");
+    // Jugando no.
+    f.s.juega(40, "ana", "Anita");
+    f.ana.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "q"), "Está jugando");
+    f.s.sale(40);
+    // Con algo sin terminar tampoco: una venta, una carta con algo adentro, una subasta.
+    let id = f.publica(1, "o1");
+    f.ana.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "q"), "ventas o compras del mercado");
+    f.ana.bien(&mut f.s, "mercado_retirar", json!({"venta": id}));
+    f.s.w.correo_sistema("Anita", "Banco", "tu premio", None, 500);
+    f.ana.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "q"), "sin retirar en sus cartas");
+    f.s.w.correo_guardar("Anita", &[]);
+    let lote = ao_game::casa_subastas::LoteCasa { id: 1, vendedor: "Betito".into(), ofertante: "ANITA".into(), obj, cant: 1, oferta: 10, ..Default::default() };
+    f.s.w.sociales.casa.cargada = true;
+    f.s.w.sociales.casa.lotes.push(lote);
+    f.ana.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "q"), "subasta");
+    f.s.w.sociales.casa.lotes.clear();
+    // Los créditos, el precio y las reglas, como con un objeto.
+    for (k, v, t) in [("precio", json!(99), "El precio va"), ("alias", json!("x"), "alias"), ("acepto", json!(false), "mayor de 18"), ("pedido", json!(""), "Recargá")] {
+        let mut p = publicar_a("Anita", "q");
+        p[k] = v;
+        f.ana.mal(&mut f.s, "mercado_publicar_personaje", p, t);
+    }
+    f.s.w.opts.mercado_comision_personaje = 5000;
+    f.ana.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "q"), "hacen falta 5000 créditos");
+    f.s.w.opts.mercado_personajes = false;
+    f.ana.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "q"), "no se venden personajes");
+    assert_eq!(f.s.congelado("Anita"), "");
+}
+
+#[test]
+fn la_cuenta_que_compra_sin_lugar() {
+    let mut f = feria_de_personajes("");
+    f.s.w.opts.max_personajes_cuenta = 2;
+    let id = f.vende("Anita", "l1");
+    f.beto.mal(&mut f.s, "mercado_reservar", json!({"venta": id, "acepto": true}), "no entra otro personaje: tiene 2, y el tope es 2");
+    assert!(f.beto.todo(&mut f.s)["sin_lugar"].is_string());
+    // Reservó con lugar y lo ocupó después: espera, congelada.
+    f.s.w.opts.max_personajes_cuenta = 3;
+    f.beto.bien(&mut f.s, "mercado_reservar", json!({"venta": id, "acepto": true}));
+    assert!(f.beto.todo(&mut f.s)["sin_lugar"].as_str().unwrap().contains("1 por llegar"));
+    f.beto.bien(&mut f.s, "mercado_pagar", pago(id, "1234567"));
+    f.ana.bien(&mut f.s, "mercado_cobre", json!({"venta": id, "si": true}));
+    f.s.w.opts.max_personajes_cuenta = 2;
+    assert!(f.aprueba(id)["mensaje"].as_str().unwrap().contains("Todavía no se entregó"));
+    f.s.pasan(3 * DIA);
+    assert_eq!(f.s.estado(id), Estado::Aprobada);
+    f.anita_cuadra(id, "sin lugar");
+    assert!(f.s.chr("Anita").get("CONTACTO", "Email").contains("ana@"));
+    f.beto.mal(&mut f.s, "mercado_recibir", json!({"venta": id}), "no entra otro personaje");
+    f.s.w.opts.max_personajes_cuenta = 3;
+    f.beto.bien(&mut f.s, "mercado_recibir", json!({"venta": id}));
+    f.anita_cuadra(id, "con lugar");
+    f.anita_limpia("con lugar");
+}
+
+#[test]
+fn lo_que_no_se_le_hace_a_uno_congelado() {
+    let mut f = feria_de_personajes("");
+    let id = f.vende("Anita", "c1");
+    // Los avisos de Ana van a otro personaje suyo o a ninguno, y al vencer vuelve sola.
+    f.beto.bien(&mut f.s, "mercado_reservar", json!({"venta": id, "acepto": true}));
+    f.beto.bien(&mut f.s, "mercado_cancelar", json!({"venta": id}));
+    assert!(!f.s.w.correo_leer("Anita").iter().any(|c| c.emisor == "Mercado"));
+    // Se volvió a un respaldo del libro donde esa venta no está: no queda congelada para siempre.
+    f.s.tocar("Anita", &[("MERCADO", "Congelado", "999")]);
+    f.s.intenta(40, "ana", "Anita").unwrap();
+    assert_eq!(f.s.congelado("Anita"), "");
+    f.s.tocar("Anita", &[("MERCADO", "Congelado", &id.to_string())]);
+    f.s.pasan(31 * DIA);
+    assert_eq!(f.s.estado(id), Estado::Retirada);
+    f.anita_cuadra(id, "vencida");
+    f.s.intenta(41, "ana", "Anita").unwrap();
+    // Sin la tienda no hay libro: el que está en marcha no entra, y el que nadie reservó vuelve.
+    for (en_marcha, apagar) in [(false, "[mercado]\nactivo = false\n"), (false, "[premium]\nactivo = false\n"), (true, "[premium]\nactivo = false\n")] {
+        let mut f = feria_de_personajes("");
+        let id = if en_marcha { f.cobrado("Anita", "a1") } else { f.vende("Anita", "a1") };
+        f.s.toml.push_str(apagar);
+        f.s.se_cae();
+        assert_eq!(f.s.intenta(40, "ana", "Anita").is_err(), en_marcha, "{apagar}");
+        f.s.toml = f.s.toml.replace(apagar, "");
+        f.s.se_cae();
+        assert_eq!(f.s.estado(id), if en_marcha { Estado::Confirmada } else { Estado::Retirada }, "{apagar}");
+        f.anita_cuadra(id, apagar);
     }
 }

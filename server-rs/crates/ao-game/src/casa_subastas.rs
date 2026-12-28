@@ -267,6 +267,12 @@ impl World {
         }
     }
 
+    /// D-566: ¿vende algo o tiene la mejor oferta en algún lote?
+    pub(crate) fn casa_participa(&mut self, nombre: &str) -> bool {
+        self.casa_cargar();
+        self.sociales.casa.lotes.iter().any(|l| mismo(&l.vendedor, nombre) || mismo(&l.ofertante, nombre))
+    }
+
     fn casa_guardar(&mut self) {
         let p = self.paths.save(ARCHIVO);
         let texto = self.sociales.casa.a_texto();

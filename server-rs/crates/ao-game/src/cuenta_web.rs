@@ -592,7 +592,7 @@ impl World {
 
     /// Lo que muestra la web de un personaje: como quedó guardado y, si está jugando, por dónde va. `None`: no se
     /// puede leer.
-    fn web_personaje(&mut self, cuenta: &str, nombre: &str) -> Option<Value> {
+    pub(crate) fn web_personaje(&mut self, cuenta: &str, nombre: &str) -> Option<Value> {
         let path = self.paths.charfile(nombre);
         let mut c = CharFile::load(&path).inspect_err(|e| tracing::debug!("Web: {nombre}: {e}")).ok()?;
         let f = ProfileFile::load(&path);
@@ -633,6 +633,7 @@ impl World {
             "lugar": lugar,
             "conectado": ui > 0,
             "muerto": c.muerto != 0,
+            "en_venta": self.mercado_congelado(nombre).is_some(),
             "equipo": equipo,
             "dibujo": {
                 "cuerpo": o(c.body, a.cuerpo),

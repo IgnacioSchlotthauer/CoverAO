@@ -1456,6 +1456,10 @@ impl World {
             self.gmb_info(ui, &format!("El pj {user_name} es inexistente "));
             return Ok(());
         };
+        if self.mercado_congelado(user_name).is_some() {
+            self.gmb_info(ui, &format!("El pj {user_name} está en venta en el mercado de la web."));
+            return Ok(());
+        }
         let gi = val(&get_var(&src, "GUILD", "GUILDINDEX"));
         if gi > 0.0 {
             self.gmb_info(

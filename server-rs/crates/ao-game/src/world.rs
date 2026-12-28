@@ -66,6 +66,12 @@ pub struct GameOptions {
     /// Créditos por publicar (vuelven si no se vende) y publicaciones abiertas por cuenta.
     pub mercado_comision: i64,
     pub mercado_por_cuenta: usize,
+    /// D-566: vender personajes enteros: si se puede, los créditos por publicar, desde qué nivel y cuántos días
+    /// después de cambiar de dueño se puede vender otra vez.
+    pub mercado_personajes: bool,
+    pub mercado_comision_personaje: i64,
+    pub mercado_nivel_personaje: u8,
+    pub mercado_reventa_dias: i64,
     /// Días sin poder usarlo después de confirmar o cambiar el mail.
     pub mercado_espera_dias: i64,
     /// Avisar que todavía no se usa plata de verdad.
@@ -631,6 +637,10 @@ impl Default for GameOptions {
             mercado: false,
             mercado_comision: 30,
             mercado_por_cuenta: 10,
+            mercado_personajes: false,
+            mercado_comision_personaje: 150,
+            mercado_nivel_personaje: 25,
+            mercado_reventa_dias: 30,
             mercado_espera_dias: 0,
             mercado_prueba: true,
             corregir_fuga_numusers: false,

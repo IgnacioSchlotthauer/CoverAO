@@ -47,7 +47,7 @@ const COPIA_S: u32 = 6 * 3600;
 const MAX_COMPRAS: usize = 40;
 const LARGO_NOMBRE: usize = 20;
 /// Lo que se aplica al comprarlo (`Tipo::es_cambio`), como queda en el libro.
-const CAMBIOS: [&str; 3] = ["Cabeza", "Genero", "Nombre"];
+pub(crate) const CAMBIOS: [&str; 3] = ["Cabeza", "Genero", "Nombre"];
 
 pub(crate) const NO_ANDA: &str = "La tienda no está disponible en este momento.";
 
@@ -1086,7 +1086,7 @@ impl World {
     }
 
     /// ¿`nombre` está en las listas del staff de `Server.ini`?
-    fn nombre_del_staff(&self, nombre: &str) -> bool {
+    pub(crate) fn nombre_del_staff(&self, nombre: &str) -> bool {
         use ao_data::server_ini::{es_gm, GmList};
         let ini = self.paths.state_read("Server.ini");
         [GmList::Admin, GmList::Dios, GmList::SemiDios, GmList::Consejero, GmList::RolesMaster].into_iter().any(|l| es_gm(&ini, l, nombre))

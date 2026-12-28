@@ -268,7 +268,12 @@ impl World {
         self.borrar_dibujo(vieja.id);
     }
 
-    fn borrar_dibujo(&mut self, id: i32) {
+    /// El dibujo que tiene guardado un personaje que no está jugando (0: ninguno).
+    pub(crate) fn cara_del_archivo(&self, nombre: &str) -> i32 {
+        de_charfile(&ProfileFile::load(&self.paths.charfile(nombre))).id
+    }
+
+    pub(crate) fn borrar_dibujo(&mut self, id: i32) {
         if id > 0 {
             self.premium.caras.remove(&id);
             let _ = std::fs::remove_file(self.ruta_cara(id));
@@ -369,6 +374,10 @@ impl World {
         let c = de_charfile(&ProfileFile::load(chr));
         self.borrar_dibujo(c.id);
     }
+}
+
+pub(crate) fn sin_cara(f: &mut ProfileFile) {
+    poner_en_charfile(f, CaraPropia::default());
 }
 
 fn poner_en_charfile(f: &mut ProfileFile, c: CaraPropia) {

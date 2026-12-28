@@ -65,10 +65,11 @@ impl World {
         u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_FOTO
     }
 
-    /// La compra de `compras` que espera la cara de `nombre`: la suya o la de un personaje que ya no está.
+    /// La compra de `compras` que espera la cara de `nombre`: la suya o la de un personaje que ya no está en la
+    /// cuenta (se borró, o se vendió).
     pub(crate) fn foto_sin_hacer<'a>(&self, compras: &'a [Compra], nombre: &str) -> Option<&'a Compra> {
         let mut v = compras.iter().filter(|c| c.tipo == Tipo::Foto.texto() && !c.devuelta && !c.usada);
-        v.clone().find(|c| c.personaje.eq_ignore_ascii_case(nombre)).or_else(|| v.find(|c| !self.paths.charfile(&c.personaje).is_file()))
+        v.clone().find(|c| c.personaje.eq_ignore_ascii_case(nombre)).or_else(|| v.find(|c| !self.personajes_de_cuenta(&c.cuenta).iter().any(|p| p.eq_ignore_ascii_case(&c.personaje))))
     }
 
     fn mi_foto(&mut self, ui: i16) -> Option<i64> {

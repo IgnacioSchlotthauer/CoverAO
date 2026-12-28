@@ -30,7 +30,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// Lo que puede pedir la página.
-const ACCIONES: [&str; 23] = [
+const ACCIONES: [&str; 26] = [
     "entrar",
     "codigo",
     "reenviar",
@@ -45,6 +45,9 @@ const ACCIONES: [&str; 23] = [
     "mercado",
     "mercado_boveda",
     "mercado_publicar",
+    "mercado_publicar_personaje",
+    "mercado_mios",
+    "mercado_personaje",
     "mercado_retirar",
     "mercado_reservar",
     "mercado_cancelar",
@@ -274,7 +277,7 @@ async fn api(State(w): State<Arc<Web>>, ConnectInfo(de): ConnectInfo<SocketAddr>
     if let Some(e) = r.as_object_mut().and_then(|o| o.remove("equipo")).and_then(|v| v.as_str().map(String::from)) {
         w.poner_cookie(&mut cookies, "equipo", &e, Some(DIAS_EQUIPO * 24 * 3600));
     }
-    if r["objetos"].is_array() || (accion != "mercado" && r["personajes"].as_array().is_some_and(|p| !p.is_empty())) {
+    if r["objetos"].is_array() || r["mios"].is_array() || r["personajes"][0].is_object() {
         let w = w.clone();
         r = match tokio::task::spawn_blocking(move || dibujar(&w, r)).await {
             Ok(r) => r,
@@ -286,16 +289,27 @@ async fn api(State(w): State<Arc<Web>>, ConnectInfo(de): ConnectInfo<SocketAddr>
     res
 }
 
-/// Cambia el `dibujo` de cada personaje (números de gráficos) por su `imagen`, y los números de los `objetos` por
-/// lo que se sabe de cada uno.
+/// Cambia el `dibujo` de cada personaje (números de gráficos) por su `imagen`, esté donde esté, y los números de
+/// los `objetos` por lo que se sabe de cada uno.
 fn dibujar(w: &Web, mut r: Value) -> Value {
     if let Some(v) = r["objetos"].as_array() {
         let de = |n: &Value| Some((n.to_string(), serde_json::to_value(w.figuras.objeto(n.as_i64()?)?).ok()?));
         r["objetos"] = Value::Object(v.iter().filter_map(de).collect());
     }
-    for p in r["personajes"].as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
-        let v = p.remove("dibujo").and_then(|d| serde_json::from_value(d).ok()).and_then(|v| w.figuras.de(&v));
-        p.insert("imagen".into(), v.map_or(Value::Null, Value::String));
-    }
+    con_imagen(w, &mut r);
     r
+}
+
+fn con_imagen(w: &Web, v: &mut Value) {
+    match v {
+        Value::Array(a) => a.iter_mut().for_each(|x| con_imagen(w, x)),
+        Value::Object(o) => {
+            if let Some(d) = o.remove("dibujo") {
+                let i = serde_json::from_value(d).ok().and_then(|v| w.figuras.de(&v));
+                o.insert("imagen".into(), i.map_or(Value::Null, Value::String));
+            }
+            o.values_mut().for_each(|x| con_imagen(w, x));
+        }
+        _ => {}
+    }
 }

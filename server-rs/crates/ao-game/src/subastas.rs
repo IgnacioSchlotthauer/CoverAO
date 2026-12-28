@@ -118,6 +118,12 @@ impl World {
         }
     }
 
+    /// D-566: ¿es el vendedor o el mejor postor de la subasta en curso?
+    pub(crate) fn subasta_participa(&mut self, nombre: &str) -> bool {
+        self.cargar_subasta();
+        self.sociales.subasta.as_ref().is_some_and(|s| s.vendedor.eq_ignore_ascii_case(nombre) || s.ofertante.eq_ignore_ascii_case(nombre))
+    }
+
     fn cargar_subasta(&mut self) {
         if self.sociales.subasta_cargada {
             return;

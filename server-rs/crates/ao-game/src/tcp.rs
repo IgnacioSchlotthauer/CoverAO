@@ -890,6 +890,11 @@ impl World {
             );
             return Ok(());
         }
+        // D-566: el que lo compre tiene que recibir lo que vio.
+        if self.mercado_no_entra(name) {
+            self.fail_login(ui, "Este personaje está en venta en el mercado. Si nadie lo reservó, podés retirarlo desde la web y volver a jugar con él.");
+            return Ok(());
+        }
         if self.check_for_same_name(name) {
             let other = self.name_index(name);
             if self.user(other as i32)?.counters.saliendo {

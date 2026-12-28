@@ -181,6 +181,10 @@ hechizos_npc_variados = true     # las criaturas tiran sobre todo hechizos de da
 # activo = false            # nadie publica ni reserva, y lo que nadie reservó vuelve a su dueño
 # comision = 30             # créditos por publicar; vuelven si no se vende
 # por_cuenta = 10           # cuántas cosas a la vez puede vender cada cuenta
+# personajes = false        # no se publican más personajes (D-566); los que ya están en venta siguen
+# comision_personaje = 150  # créditos por poner en venta un personaje
+# nivel_personaje = 25      # desde qué nivel se puede vender
+# reventa_dias = 30         # días sin poder revender el que se compró
 # espera_dias = 7           # días sin usarlo después de cambiar el mail; hoy 0. Poner 7 antes de que haya plata
 # prueba = false            # saca el cartel "todavía no transfieras plata de verdad"
 

@@ -7673,3 +7673,25 @@ Prueba: `cuantos_hay_en_la_arena` en `ao-server/tests/battle.rs`.
 Con `BattleArena`, arriba al medio: cuántos rivales hay y "Volver a la base". Si no hay nadie lo dice, y suma "Buscar partida", que abre la
 ventana de Partidas. En las arenas y las batallas por equipos no aparece: ahí está el marcador. El nombre del mapa baja para no
 quedar debajo.
+
+## D-566 — Vender un personaje entero
+
+Pedido P-207 (28/12: "Seguí con personajes"), punto 3.2 de `docs-migracion/PLAN-WEB.md`. Nada de esto existe en el VB6. Usa los pasos del
+mercado (D-565) y sigue en prueba. `ao-game/src/mercado_personajes.rs`.
+
+- **Congelado mientras está en venta.** En su `.chr` dice `[MERCADO] Congelado=` y el número de la venta. Con eso no entra nadie al
+  juego, no se borra ni se le cambia el nombre, no le llegan cartas ni pedidos de clan. Si la venta no existe o ya terminó (se volvió
+  a un respaldo viejo), se descongela solo al querer entrar.
+- **El cambio de dueño son varios archivos** (las dos cuentas y el personaje). Va congelado hasta el final, entra en la cuenta nueva antes de
+  salir de la vieja, y cada paso se puede repetir: si el servidor se corta, `mercado_revisar` lo termina al arrancar. Nunca falta en las dos.
+- **Va con él:** nivel, habilidades, hechizos, inventario, bóveda, oro y mascota. **No va:** créditos, aspectos ni la cara hecha con una foto.
+  **Se borra:** amigos, casamiento, cartas, el mail y las direcciones desde las que entraba el dueño anterior.
+- **No se vende** si está jugando, en un clan, preso o baneado, si es del staff, si tiene subastas, cartas con cosas o compras sin terminar,
+  si tiene algo en las pestañas compradas de la bóveda (son de la cuenta), o si cambió de dueño hace menos de 30 días.
+- La cuenta que compra tiene que tener lugar. Se mira al reservar, contando los que están por llegar, y otra vez al entregar: si no entra,
+  queda aprobado y llega cuando haga lugar.
+- Quien mira ve todo lo que tiene, sin la cuenta de quien vende, su clan ni dónde está.
+- `[mercado]` de `server.toml`: `personajes`, `comision_personaje` (150), `nivel_personaje` (25) y `reventa_dias` (30).
+
+Pruebas: `ao-server/tests/mercado.rs` (con el servidor cortado en cada paso), `ao-creditos`, `ao-web/tests/pagina.rs` y un recorrido
+completo en el navegador con el servidor de verdad.

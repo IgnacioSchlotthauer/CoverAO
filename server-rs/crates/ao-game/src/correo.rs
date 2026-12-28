@@ -140,6 +140,16 @@ impl World {
         }
     }
 
+    /// D-566: cambió de dueño. Se van sus cartas; si alguna trae algo sin retirar, queda sin lo que decía.
+    pub(crate) fn correo_olvidar(&self, nombre: &str) -> bool {
+        let mut cartas = self.correo_leer(nombre);
+        cartas.retain(CartaGuardada::tiene_adjuntos);
+        for c in &mut cartas {
+            (c.emisor, c.texto) = ("Correo".into(), String::new());
+        }
+        self.correo_guardar(nombre, &cartas)
+    }
+
     /// Guarda la bandeja (escribe un temporal y lo renombra).
     pub fn correo_guardar(&self, nombre: &str, cartas: &[CartaGuardada]) -> bool {
         let p = self.ruta_correo(nombre);
@@ -346,6 +356,10 @@ impl World {
         let yo = self.users[ui as usize].name.clone();
         if destino.eq_ignore_ascii_case(&yo) {
             self.info(ui, "No podés mandarte cartas a vos mismo.");
+            return Ok(());
+        }
+        if self.mercado_congelado(destino).is_some() {
+            self.info(ui, &format!("{destino} está en venta: lo que le mandes le llegaría a otra persona."));
             return Ok(());
         }
         let texto = limpiar_texto(&mensaje.replace(['\r', '\n'], " "), MAX_LARGO_CARTA);

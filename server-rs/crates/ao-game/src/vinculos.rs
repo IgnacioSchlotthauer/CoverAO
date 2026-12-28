@@ -114,7 +114,7 @@ impl World {
     }
 
     /// Guarda la lista (y la actualiza en memoria si el personaje está conectado).
-    fn guardar_amigos(&mut self, nombre: &str, lista: &[String]) -> bool {
+    pub(crate) fn guardar_amigos(&mut self, nombre: &str, lista: &[String]) -> bool {
         let p = self.ruta_amigos(nombre);
         let r = if lista.is_empty() {
             if p.exists() {
@@ -520,7 +520,7 @@ impl World {
     }
 
     /// Saca a un personaje borrado de las listas de sus amigos y lo divorcia (D-207).
-    pub fn vinculos_personaje_borrado(&mut self, nombre: &str) {
+    pub fn vinculos_olvidar(&mut self, nombre: &str, que_paso: &str) {
         for a in self.amigos_de(nombre) {
             let mut l = self.amigos_de(&a);
             let antes = l.len();
@@ -539,7 +539,7 @@ impl World {
             self.guardar_parejas();
             let t = self.usuario_conectado(&p);
             if t > 0 {
-                self.info(t, &format!("{nombre} ya no existe: ya no estás casado."));
+                self.info(t, &format!("{nombre} {que_paso}: ya no estás casado."));
                 self.enviar_lista_amigos(t);
             }
         }

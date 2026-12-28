@@ -171,6 +171,25 @@ async fn hasta_cuanto_se_puede_mandar() {
     assert_eq!(p.pedidos.lock().unwrap().len(), 2);
 }
 
+/// D-566: los personajes vienen en distintos lugares de la respuesta, y a la página no le llegan los números con los que
+/// se dibujan.
+#[tokio::test]
+async fn los_personajes_del_mercado() {
+    let pj = |n: &str| json!({"nombre": n, "dibujo": {"cuerpo": 1, "cabeza": 1, "cara": ""}});
+    let r = json!({"ok": true, "objetos": [2], "venta": [{"id": 1, "personaje": pj("Ana")}], "mios": [pj("Beto")], "ficha": pj("Caro")});
+    let p = prender("mercado", D, r).await;
+    for accion in ["mercado", "mercado_mios", "mercado_personaje"] {
+        let (estado, _, c) = p.http(&format!("POST /api/{accion}"), &BIEN, "{}").await;
+        let v: Value = serde_json::from_str(&c).unwrap();
+        assert_eq!(estado, 200, "{accion}");
+        for x in [&v["venta"][0]["personaje"], &v["mios"][0], &v["ficha"]] {
+            assert!(x["nombre"].is_string() && x.get("dibujo").is_none() && x.get("imagen").is_some(), "{accion}: {x}");
+        }
+    }
+    assert_eq!(p.http("POST /api/mercado_publicar_personaje", &BIEN, "{}").await.0, 200);
+    assert_eq!(p.http("POST /api/mercado_cualquiera", &BIEN, "{}").await.0, 404);
+}
+
 /// Con los gráficos de `Cliente/`, publicados como los publica `ao-publicar`.
 #[test]
 fn los_personajes_se_dibujan() {

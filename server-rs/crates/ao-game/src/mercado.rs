@@ -1,6 +1,6 @@
 //! D-565: el mercado entre jugadores (`docs-migracion/PLAN-WEB.md` §4). Acá está quién puede hacer qué y el
-//! movimiento de los objetos; los pedidos de la web entran por `mercado_web.rs` y las ventas quedan en el libro
-//! de créditos ([`ao_creditos::mercado`]).
+//! movimiento de los objetos; el de los personajes está en `mercado_personajes.rs`. Los pedidos de la web entran
+//! por `mercado_web.rs` y las ventas quedan en el libro de créditos ([`ao_creditos::mercado`]).
 //!
 //! # Que nada se duplique ni se pierda
 //!
@@ -27,7 +27,7 @@ use ao_data::server_ini::{es_gm, GmList};
 use std::path::{Path, PathBuf};
 use vb6compat::ini::ProfileFile;
 
-const SEC: &str = "MERCADO";
+pub(crate) const SEC: &str = "MERCADO";
 /// Marcas que recuerda un personaje. Alcanza con las de los movimientos sin terminar, que son de a uno.
 const MAX_MARCAS: usize = 40;
 pub(crate) const HORA_S: i64 = 3600;
@@ -60,6 +60,8 @@ const SIN_LUGAR: &str = "No entra en la bóveda";
 pub struct Mercado {
     /// Segundos hasta la próxima revisión.
     revisar_en: u32,
+    /// D-566: cómo se ve cada personaje en venta, por número de venta.
+    pub(crate) vidriera: std::collections::HashMap<i64, serde_json::Value>,
     /// Para las pruebas: hace como si el servidor se apagara en ese punto de un movimiento.
     pub corte: Option<Corte>,
 }
@@ -73,6 +75,8 @@ pub enum Corte {
     SinGuardar,
     /// La bóveda se guardó y el libro todavía no lo sabe.
     Guardado,
+    /// Un personaje vendido, que ya entró en la cuenta nueva y no salió de la vieja.
+    EnLasDos,
 }
 
 /// Lo que se le hace a una bóveda.
@@ -144,7 +148,7 @@ fn clave_boveda(i: usize) -> (&'static str, String) {
 
 /// Espera a que lo guardado esté en el disco y no sólo en la memoria de la máquina. Si no se puede, lo guardado
 /// vale igual: sólo un corte de luz justo ahí lo perdería.
-fn asegurar(p: &Path) {
+pub(crate) fn asegurar(p: &Path) {
     let archivo = std::fs::File::open(p).and_then(|f| f.sync_all());
     #[cfg(unix)]
     let archivo = archivo.and_then(|()| p.parent().map_or(Ok(()), |d| std::fs::File::open(d)?.sync_all()));
@@ -173,7 +177,7 @@ impl World {
         self.opts.mercado && self.premium.libro.is_some() && !self.en_battle()
     }
 
-    fn mercado_log(&self, m: &str) {
+    pub(crate) fn mercado_log(&self, m: &str) {
         self.append_log("Mercado.log", &[format!("{} {m}", self.fecha_hora())]);
     }
 
@@ -184,9 +188,10 @@ impl World {
     }
 
     /// El personaje de esa cuenta con ese nombre, como está escrito en ella.
-    fn suyo(&self, cuenta: &str, personaje: &str) -> Result<String, String> {
+    pub(crate) fn suyo(&self, cuenta: &str, personaje: &str) -> Result<String, String> {
         let p = personaje.trim();
-        self.personajes_de_cuenta(cuenta).into_iter().find(|x| x.eq_ignore_ascii_case(p)).ok_or_else(|| "Ese personaje no es de tu cuenta.".to_string())
+        let p = self.personajes_de_cuenta(cuenta).into_iter().find(|x| x.eq_ignore_ascii_case(p)).ok_or("Ese personaje no es de tu cuenta.")?;
+        if self.mercado_congelado(&p).is_some() { Err(format!("{p} está en venta.")) } else { Ok(p) }
     }
 
     fn mercado_venta(&mut self, id: i64) -> Result<Venta, String> {
@@ -194,7 +199,7 @@ impl World {
     }
 
     /// `con_libro` para los cambios de estado: `false` es que la venta ya no estaba como se esperaba.
-    fn mercado_cambio(&mut self, f: impl FnOnce(&mut ao_creditos::Libro) -> ao_creditos::Res<bool>) -> Result<(), String> {
+    pub(crate) fn mercado_cambio(&mut self, f: impl FnOnce(&mut ao_creditos::Libro) -> ao_creditos::Res<bool>) -> Result<(), String> {
         match self.con_libro(f) {
             Some(true) => Ok(()),
             Some(false) => Err(YA_NO.into()),
@@ -215,7 +220,7 @@ impl World {
         Self::boveda_guardada(&ProfileFile::load(&self.paths.charfile(personaje)), n)
     }
 
-    fn boveda_guardada(f: &ProfileFile, casillas: usize) -> Vec<(i16, i16)> {
+    pub(crate) fn boveda_guardada(f: &ProfileFile, casillas: usize) -> Vec<(i16, i16)> {
         let de = |i| {
             let (sec, k) = clave_boveda(i);
             let v = f.get(sec, &k);
@@ -234,7 +239,7 @@ impl World {
         tiene_marca(&ProfileFile::load(&self.paths.charfile(personaje)).get(SEC, "Hechas"), marca)
     }
 
-    fn mercado_corta(&self, en: Corte) -> Result<(), String> {
+    pub(crate) fn mercado_corta(&self, en: Corte) -> Result<(), String> {
         if self.mercado.corte == Some(en) { Err("corte de prueba".into()) } else { Ok(()) }
     }
 
@@ -293,7 +298,7 @@ impl World {
 
     /// Si a este personaje le acaban de pasar el objeto, el que se lo dio puede tenerlo todavía en su archivo: si
     /// el servidor se cayera ahora volvería a tenerlo, y además estaría en venta. Guardándolos a todos antes, no.
-    fn mercado_guardar_a_los_demas(&mut self, personaje: &str) {
+    pub(crate) fn mercado_guardar_a_los_demas(&mut self, personaje: &str) {
         for ui in 1..=self.last_user {
             let u = &self.users[ui as usize];
             if u.flags.user_logged && !u.name.eq_ignore_ascii_case(personaje) {
@@ -353,7 +358,7 @@ impl World {
     }
 
     /// Los personajes que aprueban ventas: los del rango más alto y los de `mercado_nombrados`.
-    fn mercado_es_del_staff(&self, personaje: &str) -> bool {
+    pub(crate) fn mercado_es_del_staff(&self, personaje: &str) -> bool {
         let ini = self.paths.state_read("Server.ini");
         if es_gm(&ini, GmList::Admin, personaje) || es_gm(&ini, GmList::Dios, personaje) {
             return true;
@@ -384,13 +389,17 @@ impl World {
     // ------------------------------------------------------------------ avisos
 
     /// En el juego si está jugando, por carta si no, y por mail.
-    fn mercado_avisar(&mut self, cuenta: &str, personaje: &str, texto: &str) {
+    pub(crate) fn mercado_avisar(&mut self, cuenta: &str, personaje: &str, texto: &str) {
         let conectados: Vec<i16> = (1..=self.last_user).filter(|&i| self.users[i as usize].flags.user_logged && self.cuenta_de_usuario(i) == cuenta).collect();
         for &ui in &conectados {
             self.write_console_msg(1, ui, &format!("Mercado> {texto}"), font::GUILD);
         }
-        if conectados.is_empty() && self.opts.correo && self.paths.charfile(personaje).is_file() {
-            self.correo_sistema(personaje, "Mercado", texto, None, 0);
+        if conectados.is_empty() && self.opts.correo {
+            // El de la venta puede estar congelado, o ser ya de otro: la carta va a uno con el que se pueda entrar.
+            let suyos: Vec<String> = self.personajes_de_cuenta(cuenta).into_iter().filter(|p| self.mercado_congelado(p).is_none()).collect();
+            if let Some(p) = suyos.iter().find(|p| p.eq_ignore_ascii_case(personaje)).or(suyos.first()) {
+                self.correo_sistema(p, "Mercado", texto, None, 0);
+            }
         }
         self.avisar_por_mail(cuenta, "Mercado de LegionAO", &format!("{texto}\n\nEntrá a tu cuenta en la web, solapa Mercado.\n"));
     }
@@ -409,11 +418,11 @@ impl World {
 
     // ------------------------------------------------------------------ vender
 
-    pub(crate) fn mercado_publicar(&mut self, cuenta: &str, p: &Publicacion) -> Result<String, String> {
+    /// Lo que tiene que estar bien se venda lo que se venda. Devuelve el alias y el titular.
+    pub(crate) fn mercado_se_publica(&mut self, cuenta: &str, p: &Publicacion) -> Result<(String, String), String> {
         if let Some(m) = self.mercado_no_puede(cuenta) {
             return Err(m);
         }
-        let personaje = self.suyo(cuenta, &p.personaje)?;
         if !PRECIO.contains(&p.precio) {
             return Err(format!("El precio va de ${} a ${}.", crate::mercado_web::miles(*PRECIO.start()), crate::mercado_web::miles(*PRECIO.end())));
         }
@@ -424,6 +433,38 @@ impl World {
         if !nombre_de_persona(titular) {
             return Err("Escribí el nombre y apellido del titular de la cuenta de Mercado Pago.".into());
         }
+        Ok((alias.to_string(), titular.to_string()))
+    }
+
+    /// Aparta la comisión y anota la venta en el libro. `None`: ese pedido ya se había hecho.
+    pub(crate) fn mercado_anotar(&mut self, nueva: &Publicar<'_>) -> Result<Option<i64>, String> {
+        let ahora = self.premium_ahora();
+        match self.con_libro(|l| l.venta_crear(nueva, ahora)).ok_or(NO_ANDA)? {
+            Publicada::Hecha(id) => Ok(Some(id)),
+            Publicada::Repetida(_) => Ok(None),
+            Publicada::SinSaldo => Err(format!("Para publicar hacen falta {} créditos. Si no se vende, vuelven.", nueva.comision)),
+            Publicada::Muchas => Err(format!("Ya tenés {} publicaciones. Retirá una para publicar otra.", nueva.tope)),
+        }
+    }
+
+    /// Lo que se vende ya está guardado: sale a la venta. Devuelve qué es.
+    pub(crate) fn mercado_publicada(&mut self, id: i64) -> Result<String, String> {
+        let ahora = self.premium_ahora();
+        self.con_libro(|l| l.venta_lista(id, ahora + PUBLICADA_S, ahora));
+        let v = self.mercado_venta(id)?;
+        self.mercado_log(&format!("venta {id}: {} ({}) publica {} (objeto {}) a ${}", v.cuenta, v.personaje, que_es(&v), v.objeto, v.precio));
+        let que = if v.es_personaje() { v.nombre.clone() } else { format!("{} de {}", que_es(&v), v.personaje) };
+        self.avisar_por_mail(
+            &v.cuenta,
+            "Publicaste algo en el mercado de LegionAO",
+            &format!("{que}, a ${}.\n\nSi no fuiste vos, retiralo desde la web y cambiá la contraseña.\n", crate::mercado_web::miles(v.precio)),
+        );
+        Ok(que_es(&v))
+    }
+
+    pub(crate) fn mercado_publicar(&mut self, cuenta: &str, p: &Publicacion) -> Result<String, String> {
+        let (alias, titular) = self.mercado_se_publica(cuenta, p)?;
+        let personaje = self.suyo(cuenta, &p.personaje)?;
         let (Ok(objeto), Ok(cantidad)) = (i16::try_from(p.objeto), i16::try_from(p.cantidad)) else { return Err(YA_NO.into()) };
         // Se fija antes de cobrar nada; al sacarlo se vuelve a fijar.
         let mut b = self.mercado_boveda(cuenta, &personaje);
@@ -433,7 +474,6 @@ impl World {
             return Err(m.into());
         }
         let nombre = self.obj(objeto).map(|o| o.name.trim().to_string()).unwrap_or_default();
-        let (ahora, comision, tope) = (self.premium_ahora(), self.opts.mercado_comision, self.opts.mercado_por_cuenta);
         let nueva = Publicar {
             cuenta,
             personaje: &personaje,
@@ -441,36 +481,25 @@ impl World {
             cantidad: p.cantidad,
             nombre: &nombre,
             precio: p.precio,
-            alias,
-            titular,
-            comision,
+            alias: &alias,
+            titular: &titular,
+            comision: self.opts.mercado_comision,
             pedido: &p.pedido,
-            tope,
+            tope: self.opts.mercado_por_cuenta,
         };
-        let id = match self.con_libro(|l| l.venta_crear(&nueva, ahora)).ok_or(NO_ANDA)? {
-            Publicada::Hecha(id) => id,
-            Publicada::Repetida(_) => return Ok("Ya estaba publicado.".into()),
-            Publicada::SinSaldo => return Err(format!("Para publicar hacen falta {comision} créditos. Si no se vende, vuelven.")),
-            Publicada::Muchas => return Err(format!("Ya tenés {tope} publicaciones. Retirá una para publicar otra.")),
-        };
+        let Some(id) = self.mercado_anotar(&nueva)? else { return Ok("Ya estaba publicado.".into()) };
         self.mercado_corta(Corte::Anotado)?;
         self.mercado_guardar_a_los_demas(&personaje);
         if let Err(m) = self.mercado_mover(cuenta, &personaje, &format!("T{id}"), sacar) {
             if self.mercado.corte.is_none() {
+                let ahora = self.premium_ahora();
                 self.con_libro(|l| l.venta_anular(id, ahora));
             }
             return Err(m);
         }
         self.mercado_corta(Corte::Guardado)?;
-        self.con_libro(|l| l.venta_lista(id, ahora + PUBLICADA_S, ahora));
-        let v = self.mercado_venta(id)?;
-        self.mercado_log(&format!("venta {id}: {cuenta} ({personaje}) publica {} (objeto {objeto}) a ${}", que_es(&v), p.precio));
-        self.avisar_por_mail(
-            cuenta,
-            "Publicaste algo en el mercado de LegionAO",
-            &format!("{} de {personaje}, a ${}.\n\nSi no fuiste vos, retiralo desde la web y cambiá la contraseña.\n", que_es(&v), crate::mercado_web::miles(p.precio)),
-        );
-        Ok(format!("Publicaste {}. Queda guardado hasta que se venda o lo retires.", que_es(&v)))
+        let que = self.mercado_publicada(id)?;
+        Ok(format!("Publicaste {que}. Queda guardado hasta que se venda o lo retires."))
     }
 
     /// El vendedor lo saca de la venta.
@@ -485,12 +514,15 @@ impl World {
         let ahora = self.premium_ahora();
         self.mercado_cambio(|l| l.venta_devolver(id, cuenta, "la retira", ahora))?;
         self.mercado_entregar(id)?;
-        Ok(format!("{} volvió a la bóveda de {}.", que_es(&v), v.personaje))
+        Ok(if v.es_personaje() { format!("{} ya no está en venta. Podés volver a jugar con él.", v.nombre) } else { format!("{} volvió a la bóveda de {}.", que_es(&v), v.personaje) })
     }
 
     /// Pone lo que guarda el servidor en la bóveda de quien lo tiene que recibir. Se puede repetir.
     pub(crate) fn mercado_entregar(&mut self, id: i64) -> Result<(), String> {
         let v = self.mercado_venta(id)?;
+        if v.es_personaje() {
+            return self.mercado_entregar_personaje(&v);
+        }
         let cuenta = match v.estado {
             Estado::Aprobada => &v.comprador,
             Estado::Devolviendo => &v.cuenta,
@@ -526,6 +558,10 @@ impl World {
         if !suya {
             return Err(YA_NO.into());
         }
+        if v.es_personaje() {
+            self.mercado_entregar(id)?;
+            return Ok(format!("{} está en tu cuenta.", v.nombre));
+        }
         let p = self.suyo(cuenta, personaje)?;
         // Si ya había llegado al otro, no se cambia: falta anotarlo nada más.
         if !self.mercado_hecho(&v.recibe, &format!("E{id}")) {
@@ -542,11 +578,17 @@ impl World {
         if let Some(m) = self.mercado_no_reserva(cuenta) {
             return Err(m);
         }
-        let p = self.suyo(cuenta, personaje)?;
         let v = self.mercado_venta(id)?;
         if v.cuenta == cuenta {
             return Err("Es una venta tuya.".into());
         }
+        let p = if !v.es_personaje() {
+            self.suyo(cuenta, personaje)?
+        } else if let Some(m) = self.mercado_sin_lugar(cuenta, true) {
+            return Err(m);
+        } else {
+            String::new()
+        };
         let ahora = self.premium_ahora();
         if !self.con_libro(|l| l.venta_reservar(id, cuenta, &p, ahora + RESERVA_S, ahora)).ok_or(NO_ANDA)? {
             return Err(OTRO_ANTES.into());
@@ -633,7 +675,12 @@ impl World {
         }
         self.mercado_log(&format!("venta {id}: {cuenta} dice que {}", if si { "cobró" } else { "no le llegó" }));
         self.mercado_avisar_staff(&v);
-        Ok(if si { "Gracias. El staff la revisa y se entrega." } else { "Lo va a revisar el staff. El objeto sigue guardado." }.into())
+        Ok(match (si, v.es_personaje()) {
+            (true, _) => "Gracias. El staff la revisa y se entrega.",
+            (false, false) => "Lo va a revisar el staff. El objeto sigue guardado.",
+            (false, true) => "Lo va a revisar el staff. El personaje sigue congelado.",
+        }
+        .into())
     }
 
     /// Lo que uno de los dos le contesta al staff.
@@ -737,8 +784,9 @@ impl World {
     /// Termina o deshace lo que quedó por la mitad, y hace lo que corresponde a cada plazo.
     pub fn mercado_revisar(&mut self) {
         let ahora = self.premium_ahora();
+        self.mercado.vidriera.clear();
         for v in self.con_libro(|l| l.ventas_en(&[Estado::Publicando], 1000)).unwrap_or_default() {
-            let salio = self.mercado_hecho(&v.personaje, &format!("T{}", v.id));
+            let salio = if v.es_personaje() { self.mercado_congelado(&v.personaje) == Some(v.id) } else { self.mercado_hecho(&v.personaje, &format!("T{}", v.id)) };
             self.mercado_log(&format!("venta {}: había quedado sin terminar, {}", v.id, if salio { "se publica" } else { "se anula" }));
             self.con_libro(|l| if salio { l.venta_lista(v.id, ahora + PUBLICADA_S, ahora) } else { l.venta_anular(v.id, ahora) });
         }
@@ -778,7 +826,8 @@ impl World {
             }
             Estado::Venta => {
                 self.con_libro(|l| l.venta_devolver(id, "servidor", "nadie la compró", ahora));
-                self.mercado_avisar(&v.cuenta, &v.personaje, &format!("Nadie compró {que} en 30 días: vuelve a tu bóveda."));
+                let vuelve = if v.es_personaje() { "podés volver a jugar con él" } else { "vuelve a tu bóveda" };
+                self.mercado_avisar(&v.cuenta, &v.personaje, &format!("Nadie compró {que} en 30 días: {vuelve}."));
             }
             _ => {}
         }

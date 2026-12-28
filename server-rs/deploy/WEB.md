@@ -67,6 +67,12 @@ Aprueba2=OtroPersonaje
 
 Nadie puede resolver una venta en la que compra o vende con su propia cuenta.
 
+**Personajes:** se venden igual, desde el nivel 25 y por 150 créditos. Mientras está en venta el personaje queda congelado: no
+se puede entrar con él. Al aprobar pasa a la otra cuenta con su equipo, su bóveda, su oro y su mascota. No pasan los créditos,
+los aspectos ni la cara hecha con una foto, y se borran sus amigos, sus cartas y su casamiento. Si alguien dice que "no puede
+entrar", fijate primero si lo tiene en venta. Con `[mercado] personajes = false` no se publican más, y los que ya están en
+venta siguen.
+
 - Todo lo que pasa queda en `/var/lib/coverao/logs/Mercado.log`. Los comprobantes están en `/var/lib/coverao/Mercado`, los
   ven sólo los dos y el staff, y se borran a los 90 días de cerrada la venta.
 - Para apagarlo, `[mercado] activo = false` en `/etc/coverao/server.toml` y reiniciar: lo que nadie reservó vuelve a su

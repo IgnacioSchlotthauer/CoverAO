@@ -41,6 +41,17 @@ form .botones { margin: 0; }
 .barrita i { display: block; height: 100%; background: linear-gradient(#f0c66c, #a8752a); }
 .barrita i { width: calc(var(--va, 0) * 1%); }
 .jugando { color: #8fd47c; }
+.vendiendo { color: var(--titulo); }
+.pj > .botones, .pj > .pie { grid-column: 1 / -1; margin: 0; padding: .8rem 1.1rem; border-top: 1px solid var(--junta); }
+.pj > .pie form, .pj > .pie .botones { margin: 0; }
+.gente { align-items: start; margin-bottom: 1.4rem; }
+.gente.una { max-width: 34rem; margin-top: 1rem; }
+.cosas { list-style: none; padding: 0; margin: 0 0 1.4rem; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(17rem, 100%), 1fr)); gap: .4rem 1.2rem; }
+.cosas li { display: flex; align-items: center; gap: .8rem; min-width: 0; }
+.cosas small { display: block; color: var(--titulo); }
+.pares { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(15rem, 100%), 1fr)); gap: 0 1.8rem; margin: 0 0 1rem; }
+.pares div { display: flex; justify-content: space-between; border-bottom: 1px solid var(--junta); padding: .22rem 0; }
+.pares dt { color: var(--tenue); } .pares dd { margin: 0; }
 
 .saldo { font: 400 2.6rem/1 Almendra, serif; color: var(--titulo); margin: 0 0 .3rem; }
 .mas { color: #9ed58c; } .menos { color: var(--brasa); }
@@ -58,11 +69,12 @@ td:first-child { white-space: nowrap; }
 .partes button:hover { border-color: var(--filo); color: #fff; }
 .partes [aria-pressed=true] { color: var(--titulo); background: var(--veta); border-color: var(--dorado); }
 .partes b { margin-left: .5rem; background: var(--brasa); color: #180d06; padding: 0 .45rem; font-weight: 700; }
-.filtros { grid-template-columns: 2fr repeat(4, 1fr); max-width: none; gap: .8rem; margin-top: 0; align-items: end; }
+.filtros { grid-template-columns: 2fr repeat(auto-fit, minmax(7.5rem, 1fr)); max-width: none; gap: .8rem; margin-top: 0; align-items: end; }
 form textarea { height: auto; resize: vertical; }
 form input[type=file] { height: auto; padding: .6rem; }
 .icono { display: grid; place-items: center; width: 44px; height: 44px; background: #000; border: 1px solid var(--filo); flex: none; }
 .icono img { max-width: 36px; max-height: 36px; image-rendering: pixelated; }
+.retratito { height: 56px; } .retratito img { max-height: 52px; }
 .ofertas, .tratos { list-style: none; padding: 0; margin: 0 0 1.4rem; }
 .ofertas li { display: grid; grid-template-columns: 44px 1fr auto auto; gap: .3rem 1rem; align-items: center; background: var(--veta); border: 1px solid var(--junta); padding: .8rem 1rem; margin-bottom: .5rem; }
 .ofertas h3, .trato h3 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
@@ -101,7 +113,7 @@ summary { cursor: pointer; color: var(--dorado); padding: .3rem 0; }
   .barra nav { display: none; }
   .quien .boton { min-height: 2.4rem; }
   .solapas { display: grid; grid-template-columns: repeat(5, 1fr); gap: 0; }
-  .solapas button { font-size: clamp(.72rem, 3.3vw, 1.2rem); padding: .75rem 0 .65rem; }
+  .solapas button { font-size: clamp(.7rem, 3vw, 1.2rem); padding: .75rem 0 .65rem; }
   .pj { grid-template-columns: 6.4rem 1fr; } .pj .retrato { grid-row: 1; min-height: 7.6rem; border-bottom: 1px solid var(--junta); } .pj .ficha { grid-column: 1 / -1; }
   .pj .datos { padding-bottom: .9rem; } .pj h2 { font-size: 1.3rem; }
 }

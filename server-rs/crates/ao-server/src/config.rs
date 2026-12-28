@@ -102,6 +102,14 @@ pub struct Mercado {
     pub comision: i64,
     /// Publicaciones abiertas por cuenta.
     pub por_cuenta: usize,
+    /// D-566: vender personajes enteros. `false`: no se publica ninguno más; los que están en venta siguen.
+    pub personajes: bool,
+    /// Créditos por poner en venta un personaje. Si no se vende, vuelven.
+    pub comision_personaje: i64,
+    /// Desde qué nivel se puede vender.
+    pub nivel_personaje: u8,
+    /// Días que tienen que pasar para vender uno que se compró.
+    pub reventa_dias: i64,
     /// Días sin poder usarlo después de confirmar o cambiar el mail de la cuenta. Antes de que haya plata de
     /// verdad tiene que ser 7.
     pub espera_dias: i64,
@@ -111,7 +119,17 @@ pub struct Mercado {
 
 impl Default for Mercado {
     fn default() -> Self {
-        Self { activo: true, comision: 30, por_cuenta: 10, espera_dias: 0, prueba: true }
+        Self {
+            activo: true,
+            comision: 30,
+            por_cuenta: 10,
+            personajes: true,
+            comision_personaje: 150,
+            nivel_personaje: 25,
+            reventa_dias: 30,
+            espera_dias: 0,
+            prueba: true,
+        }
     }
 }
 
