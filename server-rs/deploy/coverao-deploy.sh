@@ -161,6 +161,13 @@ actualizar_web() {
   systemctl try-restart coverao-web && echo "$nueva" > "$marca"
 }
 
+# El respaldo diario (cron): la lista de lo que guarda crece con el juego.
+actualizar_respaldo() {
+  local de="$DATA/instalar-battle/coverao-backup.sh" a=/opt/coverao/bin/coverao-backup.sh
+  [ -f "$de" ] && ! cmp -s "$de" "$a" || return 0
+  bash -n "$de" && install -m 0755 -o root -g root "$de" "$a.nuevo" && mv -f "$a.nuevo" "$a" && echo "    respaldo diario actualizado"
+}
+
 # Vigilante del firewall: el puerto del juego se pierde cuando algo recarga las reglas de
 # nftables (production_filter). Un timer lo vuelve a abrir cada 2 minutos. Ver deploy/FIREWALL.md.
 # El UDP del chat de voz, sólo si el dueño lo abrió con deploy/instalar-voz.sh. El script es el mismo
@@ -221,6 +228,7 @@ if esperar_arranque "$DESDE"; then
   actualizar_fotos || echo "AVISO: no se pudo actualizar coverao-fotos" >&2
   actualizar_correo || echo "AVISO: no se pudo actualizar coverao-correo" >&2
   actualizar_web || echo "AVISO: no se pudo actualizar coverao-web" >&2
+  actualizar_respaldo || echo "AVISO: no se pudo actualizar el respaldo diario" >&2
   actualizar_este_script
   echo "OK: versión $VERSION en marcha"
   exit 0
