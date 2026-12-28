@@ -147,6 +147,9 @@ pub struct CharFile {
     pub faccion: Faccion,
     /// D-465: méritos, fecha de enlistado e historia en los ejércitos.
     pub carrera: CarreraFaccion,
+    /// D-565: `[MERCADO] Hechas=`, los movimientos del mercado que ya están en la bóveda. Se guarda junto con
+    /// ella: por eso va acá y no en un guardado aparte.
+    pub mercado: String,
     /// `UserAtributos(1 To 5) As Byte`.
     pub atributos: [u8; NUMATRIBUTOS as usize],
     /// `UserSkills(1 To 27) As Byte`.
@@ -249,6 +252,7 @@ impl Default for CharFile {
             pena: 0,
             faccion: Faccion::default(),
             carrera: CarreraFaccion::default(),
+            mercado: String::new(),
             atributos: [0; NUMATRIBUTOS as usize],
             skills: [0; NUMSKILLS as usize],
             email: None,
@@ -407,6 +411,7 @@ impl CharFile {
         c.faccion.armada_matados = soldados("ArmiMatados");
         c.faccion.milicianos_matados = soldados("MiliMatados");
         c.carrera = CarreraFaccion::leer(f);
+        c.mercado = g("MERCADO", "Hechas").trim().to_string();
 
         c.muerto = cbyte_str(&g("FLAGS", "Muerto"))?;
         c.escondido = cbyte_str(&g("FLAGS", "Escondido"))?;
@@ -816,6 +821,7 @@ impl CharFile {
         w("Inventory", "AnilloSlot", vb6_slot(self.anillo_eqp_slot).to_string());
         self.guardar_inventario_nuevo(f);
         self.carrera.guardar(f);
+        f.set("MERCADO", "Hechas", (!self.mercado.is_empty()).then_some(self.mercado.as_str()));
         let mut w = |s: &str, k: &str, v: String| f.set(s, k, Some(&v));
         for (i, h) in self.hechizos.iter().enumerate() {
             w("HECHIZOS", &format!("H{}", i + 1), h.to_string());

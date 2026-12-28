@@ -151,11 +151,12 @@ nivel mínimo. Lo bueno: si no existe un mercado propio, esa venta igual ocurre 
 
 - **`ao-web`**, un programa nuevo y separado del juego, detrás del túnel. Si se cae o lo atacan, el juego sigue.
 - **No toca los personajes ni las cuentas.** Le hace pedidos al servidor del juego por un socket local, y el servidor decide. Así hay un solo dueño de los datos y nada se duplica.
-- **`mercado.db`**, al lado del libro de créditos: publicaciones, reservas y movimientos que no se editan ni se borran.
+- **Las ventas van en `creditos.db`**, el libro de créditos: publicaciones, reservas y movimientos que no se editan ni se borran. Así la
+  comisión y la venta cambian juntas o no cambia ninguna, y el respaldo se lleva las dos.
 - Lo guardado está **en un solo lugar a la vez**: en la bóveda, en custodia o entregado. Si el servidor se apaga en el medio, al volver
   termina el paso o lo deshace. Es la prueba más importante de todas.
 - La sesión va en una cookie que las páginas no pueden leer, con límite de intentos por cuenta y por dirección.
-- `[compat] mercado = false` lo apaga y devuelve todo a sus dueños.
+- `[mercado] activo = false` lo apaga: lo que nadie reservó vuelve a sus dueños y lo reservado se termina.
 
 ## 8. Fases
 
@@ -170,9 +171,12 @@ Cada una se publica y se prueba antes de la siguiente. S, M y L es el tamaño de
 - [ ] 1.6 Con la dirección definitiva: el enlace "Mi cuenta" en la web y en el juego, y la guía. (S)
 
 ### Fase 2 — Mercado de objetos, sin plata
-- [ ] 2.1 Custodia, publicar, reservar y entregar, con pruebas de corte en cada paso. (L)
-- [ ] 2.2 Páginas del mercado, con filtros como los de la wiki. (M)
-- [ ] 2.3 Comprobante, confirmación del vendedor y panel del staff. (M)
+
+Cómo se usa: `server-rs/deploy/WEB.md`. Se prueba cuando estén el correo (P-204) y la página en línea (1.5).
+
+- [x] 2.1 Custodia, publicar, reservar y entregar, con pruebas de corte en cada paso. (L)
+- [x] 2.2 Páginas del mercado, con filtros como los de la wiki. (M)
+- [x] 2.3 Comprobante, confirmación del vendedor y panel del staff. (M)
 - [ ] 2.4 Prueba con tus amigos, con ventas de mentira. *La hacen ustedes*
 
 ### Fase 3 — Con plata y personajes

@@ -43,6 +43,8 @@ pub struct Config {
     /// La tienda por créditos (D-550).
     #[serde(default)]
     pub premium: Premium,
+    #[serde(default)]
+    pub mercado: Mercado,
     /// Modo Battlemap (D-482). Apagado por defecto: el mundo no cambia en nada.
     #[serde(default)]
     pub battle: Battle,
@@ -85,6 +87,31 @@ pub struct Premium {
 impl Default for Premium {
     fn default() -> Self {
         Self { activo: true, tope_diario_staff: 5000 }
+    }
+}
+
+/// `[mercado]` (opcional): las ventas entre jugadores desde la página de la cuenta (D-565). Usa el libro de
+/// créditos, así que con `[premium] activo = false` tampoco anda.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields, default)]
+pub struct Mercado {
+    /// `false`: no se publica ni se reserva, y lo que nadie reservó vuelve a su dueño. Las ventas ya pagadas se
+    /// terminan igual.
+    pub activo: bool,
+    /// Créditos por publicar. Si no se vende, vuelven.
+    pub comision: i64,
+    /// Publicaciones abiertas por cuenta.
+    pub por_cuenta: usize,
+    /// Días sin poder usarlo después de confirmar o cambiar el mail de la cuenta. Antes de que haya plata de
+    /// verdad tiene que ser 7.
+    pub espera_dias: i64,
+    /// La página avisa que todavía no se transfiere plata de verdad.
+    pub prueba: bool,
+}
+
+impl Default for Mercado {
+    fn default() -> Self {
+        Self { activo: true, comision: 30, por_cuenta: 10, espera_dias: 0, prueba: true }
     }
 }
 

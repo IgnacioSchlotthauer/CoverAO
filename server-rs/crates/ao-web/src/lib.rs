@@ -30,9 +30,36 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// Lo que puede pedir la página.
-const ACCIONES: [&str; 11] =
-    ["entrar", "codigo", "reenviar", "cancelar", "salir", "resumen", "clave", "mail", "codigomail", "olvidar", "cerrar_todo"];
+const ACCIONES: [&str; 23] = [
+    "entrar",
+    "codigo",
+    "reenviar",
+    "cancelar",
+    "salir",
+    "resumen",
+    "clave",
+    "mail",
+    "codigomail",
+    "olvidar",
+    "cerrar_todo",
+    "mercado",
+    "mercado_boveda",
+    "mercado_publicar",
+    "mercado_retirar",
+    "mercado_reservar",
+    "mercado_cancelar",
+    CON_FOTO,
+    "mercado_cobre",
+    "mercado_recibir",
+    "mercado_decir",
+    "mercado_comprobante",
+    "mercado_resolver",
+];
+/// La única que manda una imagen.
+const CON_FOTO: &str = "mercado_pagar";
 const MAX_CUERPO: usize = 4 * 1024;
+/// Un comprobante de 700 KB (`MAX_COMPROBANTE` del juego) en base64 y un poco más.
+const MAX_CON_FOTO: usize = 960 * 1024;
 /// Lo que se recuerda un navegador (`DIAS_RECORDADO` del juego).
 const DIAS_EQUIPO: u32 = 60;
 const EMPEZAR_DE_NUEVO: &str = "Pasó algo raro. Recargá la página y probá de nuevo.";
@@ -115,6 +142,8 @@ pub fn app(w: Arc<Web>) -> Router {
     Router::new()
         .route("/", get(portada))
         .route("/api/{accion}", post(api))
+        .route("/api/mercado_pagar", post(api_con_foto).layer(DefaultBodyLimit::max(MAX_CON_FOTO)))
+        .route("/icono/{grh}", get(icono))
         .route("/{*ruta}", get(archivo))
         .layer(DefaultBodyLimit::max(MAX_CUERPO))
         .layer(axum::middleware::from_fn_with_state(w.clone(), seguridad))
@@ -156,10 +185,11 @@ async fn portada(State(w): State<Arc<Web>>) -> Response {
 
 /// (dirección, tipo, contenido). El estilo y las letras son los del sitio y el juego.
 type Archivo = (&'static str, &'static str, &'static [u8]);
-const ARCHIVOS: [Archivo; 8] = [
+const ARCHIVOS: [Archivo; 9] = [
     ("estilo.css", "text/css; charset=utf-8", include_bytes!("../../../web/estatico/estilo.css")),
     ("cuenta.css", "text/css; charset=utf-8", include_bytes!("../pagina/cuenta.css")),
     ("cuenta.js", "text/javascript; charset=utf-8", include_bytes!("../pagina/cuenta.js")),
+    ("mercado.js", "text/javascript; charset=utf-8", include_bytes!("../pagina/mercado.js")),
     ("img/icono.png", "image/png", include_bytes!("../../../web/estatico/img/icono.png")),
     ("img/madera.webp", "image/jpeg", include_bytes!("../../ao-client/assets/clasica/panel-madera.jpg")),
     ("letras/AlmendraSC-Regular.ttf", "font/ttf", include_bytes!("../../ao-client/assets/clasica/logo/AlmendraSC-Regular.ttf")),
@@ -176,12 +206,24 @@ async fn archivo(State(w): State<Arc<Web>>, Path(ruta): Path<String>, r: Request
     ([(header::CONTENT_TYPE, *tipo), (header::CACHE_CONTROL, edad)], Body::from(*b)).into_response()
 }
 
+async fn icono(State(w): State<Arc<Web>>, Path(grh): Path<String>) -> Response {
+    let Some(n) = grh.strip_suffix(".png").and_then(|n| n.parse().ok()) else { return StatusCode::NOT_FOUND.into_response() };
+    match tokio::task::spawn_blocking(move || w.figuras.icono(n)).await {
+        Ok(Some(b)) => ([(header::CONTENT_TYPE, "image/png"), (header::CACHE_CONTROL, "public, max-age=3600")], b.to_vec()).into_response(),
+        _ => StatusCode::NOT_FOUND.into_response(),
+    }
+}
+
 fn contestar(estado: StatusCode, v: &Value) -> Response {
     (estado, [(header::CONTENT_TYPE, "application/json; charset=utf-8")], v.to_string()).into_response()
 }
 
 fn no(estado: StatusCode, m: &str) -> Response {
     contestar(estado, &json!({"ok": false, "error": m}))
+}
+
+async fn api_con_foto(w: State<Arc<Web>>, de: ConnectInfo<SocketAddr>, h: HeaderMap, cuerpo: Bytes) -> Response {
+    api(w, de, Path(CON_FOTO.into()), h, cuerpo).await
 }
 
 async fn api(State(w): State<Arc<Web>>, ConnectInfo(de): ConnectInfo<SocketAddr>, Path(accion): Path<String>, h: HeaderMap, cuerpo: Bytes) -> Response {
@@ -200,7 +242,7 @@ async fn api(State(w): State<Arc<Web>>, ConnectInfo(de): ConnectInfo<SocketAddr>
     if !ACCIONES.contains(&accion.as_str()) {
         return no(StatusCode::NOT_FOUND, EMPEZAR_DE_NUEVO);
     }
-    if !w.limite.deja(ip, if accion == "entrar" { 4.0 } else { 1.0 }, Instant::now()) {
+    if !w.limite.deja(ip, if accion == "entrar" || accion == CON_FOTO { 4.0 } else { 1.0 }, Instant::now()) {
         return no(StatusCode::TOO_MANY_REQUESTS, "Vas muy rápido. Esperá unos segundos y probá de nuevo.");
     }
     let Ok(datos @ Value::Object(_)) = serde_json::from_slice::<Value>(&cuerpo) else {
@@ -232,7 +274,7 @@ async fn api(State(w): State<Arc<Web>>, ConnectInfo(de): ConnectInfo<SocketAddr>
     if let Some(e) = r.as_object_mut().and_then(|o| o.remove("equipo")).and_then(|v| v.as_str().map(String::from)) {
         w.poner_cookie(&mut cookies, "equipo", &e, Some(DIAS_EQUIPO * 24 * 3600));
     }
-    if r["personajes"].as_array().is_some_and(|p| !p.is_empty()) {
+    if r["objetos"].is_array() || (accion != "mercado" && r["personajes"].as_array().is_some_and(|p| !p.is_empty())) {
         let w = w.clone();
         r = match tokio::task::spawn_blocking(move || dibujar(&w, r)).await {
             Ok(r) => r,
@@ -244,8 +286,13 @@ async fn api(State(w): State<Arc<Web>>, ConnectInfo(de): ConnectInfo<SocketAddr>
     res
 }
 
-/// Cambia el `dibujo` de cada personaje (números de gráficos) por su `imagen`.
+/// Cambia el `dibujo` de cada personaje (números de gráficos) por su `imagen`, y los números de los `objetos` por
+/// lo que se sabe de cada uno.
 fn dibujar(w: &Web, mut r: Value) -> Value {
+    if let Some(v) = r["objetos"].as_array() {
+        let de = |n: &Value| Some((n.to_string(), serde_json::to_value(w.figuras.objeto(n.as_i64()?)?).ok()?));
+        r["objetos"] = Value::Object(v.iter().filter_map(de).collect());
+    }
     for p in r["personajes"].as_array_mut().into_iter().flatten().filter_map(Value::as_object_mut) {
         let v = p.remove("dibujo").and_then(|d| serde_json::from_value(d).ok()).and_then(|v| w.figuras.de(&v));
         p.insert("imagen".into(), v.map_or(Value::Null, Value::String));

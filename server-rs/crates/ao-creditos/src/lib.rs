@@ -7,11 +7,14 @@
 //! - **`compras`**: qué se compró, con lo que salió de cada bolsillo. Lo que tiene una cuenta son sus
 //!   compras sin devolver.
 //! - **`nombres`**: los cambios de nombre, para el historial y para reservar el nombre viejo.
+//! - Las ventas entre jugadores están en [`mercado`].
 //!
 //! Cada operación es una transacción: se cobra y se entrega, o no pasa nada. `pedido` y `referencia`
 //! son números únicos del que pide: repetir un pedido no cobra ni acredita dos veces.
 //!
 //! Las cuentas van en mayúsculas, como en `Cuentas/`. Los tiempos son segundos desde 1970.
+
+pub mod mercado;
 
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use std::path::Path;
@@ -221,6 +224,7 @@ impl Libro {
         db.query_row("PRAGMA journal_mode=WAL", [], |_| Ok(()))?;
         db.execute_batch("PRAGMA synchronous=FULL;")?;
         db.execute_batch(ESQUEMA)?;
+        db.execute_batch(mercado::ESQUEMA)?;
         Ok(Self { db })
     }
 

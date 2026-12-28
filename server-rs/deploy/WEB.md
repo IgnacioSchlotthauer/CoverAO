@@ -1,13 +1,14 @@
 # La página de la cuenta
 
 Cada jugador entra con su cuenta del juego y ve sus personajes, sus créditos y desde dónde entraron; también cambia la
-contraseña y el mail (D-564, plan en `docs-migracion/PLAN-WEB.md`). **Viene apagada**: no hay nada en línea hasta que
+contraseña y el mail, y compra y vende en el mercado (D-564 y D-565, plan en `docs-migracion/PLAN-WEB.md`). **Viene apagada**: no hay nada en línea hasta que
 corras el instalador.
 
 ## Qué hace falta
 
 - Un **dominio** agregado a tu cuenta de Cloudflare.
-- El **código por mail** andando (`CORREO.md`). Sin eso se puede entrar y mirar, pero no cambiar la contraseña ni el mail.
+- El **código por mail** andando (`CORREO.md`). Sin eso se puede entrar y mirar, pero no cambiar la contraseña ni el mail,
+  ni comprar ni vender.
 
 ## Prenderla (una sola vez)
 
@@ -41,6 +42,37 @@ navegador -> Cloudflare (https) -> coverao-tunel -> coverao-web (127.0.0.1:8088)
   y cuando se reinicia el juego.
 - Cambiar la contraseña o el mail pide siempre un código al mail, aunque la cuenta tenga el código apagado.
 - Los despliegues la actualizan solos.
+
+## El mercado
+
+Se prende solo con la página. Está **en prueba**: arriba de todo dice que todavía no se transfiera plata de verdad. Los
+objetos sí se mueven.
+
+1. El vendedor elige algo de su bóveda, pone precio, alias y titular. El objeto sale de la bóveda y lo guarda el servidor.
+   Se apartan 30 créditos, que vuelven si no se vende.
+2. El comprador reserva por 2 horas. Recién ahí ve el alias. Paga y sube el comprobante.
+3. El vendedor dice si le llegó. Si no contesta en 24 horas, o dice que no, queda como reclamo.
+4. El staff lo ve en la solapa **Mercado, Revisar**, y aprueba, rechaza o pide más datos. Al aprobar, el objeto aparece en
+   la bóveda del comprador.
+
+**Quién aprueba:** las cuentas que tengan un personaje Dios o Admin. Para sumar a otra persona, o para que lleguen los avisos
+por mail, agregá esto al final de `datos-editados/Server.ini`, con el nombre de un personaje **que ya exista** de cada una, y
+subilo. No hay que tocar nada en el servidor:
+
+```ini
+[Mercado]
+Aprueba1=NombreDelPersonaje
+Aprueba2=OtroPersonaje
+```
+
+Nadie puede resolver una venta en la que compra o vende con su propia cuenta.
+
+- Todo lo que pasa queda en `/var/lib/coverao/logs/Mercado.log`. Los comprobantes están en `/var/lib/coverao/Mercado`, los
+  ven sólo los dos y el staff, y se borran a los 90 días de cerrada la venta.
+- Para apagarlo, `[mercado] activo = false` en `/etc/coverao/server.toml` y reiniciar: lo que nadie reservó vuelve a su
+  dueño, y lo que ya estaba reservado se termina.
+- Antes de que haya plata de verdad: `espera_dias = 7`, `prueba = false` y lo de la sección 6 de
+  `docs-migracion/PLAN-WEB.md`.
 
 ## Si algo no anda
 

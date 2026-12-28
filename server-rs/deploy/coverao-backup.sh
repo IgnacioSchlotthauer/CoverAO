@@ -9,9 +9,10 @@ mkdir -p "$DESTINO"
 ARCHIVO="$DESTINO/coverao-$(date +%Y%m%d-%H%M).tar.gz"
 cd "$ORIGEN"
 partes=()
-# Dat/creditos-copia.db la hace el servidor cada 6 horas (creditos.db no se puede copiar en uso).
+# Dat/creditos-copia.db la hace el servidor cada 6 horas, y al minuto si se movió algo del mercado
+# (creditos.db no se puede copiar en uso). Mercado son los comprobantes de las ventas abiertas y recientes.
 for p in Charfile Cuentas guilds Dat Server.ini clave-servidor.key Correo Amigos \
-  Casamientos.txt Subastas Buscados.dat MutesGlobal.dat MutesVoz.dat Borrados Caras; do
+  Casamientos.txt Subastas Buscados.dat MutesGlobal.dat MutesVoz.dat Borrados Caras Mercado; do
   [ -e "$p" ] && partes+=("$p")
 done
 tar -czf "$ARCHIVO.tmp" "${partes[@]}"

@@ -93,6 +93,7 @@ impl World {
         self.trabajo_segundo(); // D-540
         self.claves_segundo(); // D-547
         self.premium_segundo(); // D-550
+        self.mercado_segundo(); // D-565
         self.tutoriales_segundo(); // D-562
     }
 

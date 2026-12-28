@@ -61,6 +61,15 @@ pub struct GameOptions {
     pub premium: bool,
     /// Créditos que un GM puede dar por día antes de avisarle al resto del staff (0: nunca avisa).
     pub premium_tope_diario: i64,
+    /// D-565: el mercado de la web (`mercado.rs`). `false`: devuelve lo que nadie reservó.
+    pub mercado: bool,
+    /// Créditos por publicar (vuelven si no se vende) y publicaciones abiertas por cuenta.
+    pub mercado_comision: i64,
+    pub mercado_por_cuenta: usize,
+    /// Días sin poder usarlo después de confirmar o cambiar el mail.
+    pub mercado_espera_dias: i64,
+    /// Avisar que todavía no se usa plata de verdad.
+    pub mercado_prueba: bool,
     /// Corrige la fuga de `NumUsers` al volver al panel de cuenta (R-022). Por defecto
     /// `false` (como el VB6).
     pub corregir_fuga_numusers: bool,
@@ -619,6 +628,11 @@ impl Default for GameOptions {
             max_personajes_cuenta: 0,
             premium: false,
             premium_tope_diario: 0,
+            mercado: false,
+            mercado_comision: 30,
+            mercado_por_cuenta: 10,
+            mercado_espera_dias: 0,
+            mercado_prueba: true,
             corregir_fuga_numusers: false,
             corregir_overflow_criminal: false,
             utc_offset_secs: 0,
@@ -793,6 +807,7 @@ pub struct World {
     pub codigos: crate::codigos::Codigos,
     /// D-564: la cuenta en la web.
     pub web: crate::cuenta_web::CuentaWeb,
+    pub mercado: crate::mercado::Mercado,
     /// D-550: la tienda por créditos.
     pub premium: crate::premium::Premium,
     /// `UserList(1 To MaxUsers)`; el índice 0 no se usa.
@@ -899,6 +914,7 @@ impl World {
             claves: Default::default(),
             codigos: Default::default(),
             web: Default::default(),
+            mercado: Default::default(),
             premium: Default::default(),
             users: (0..=max_users as usize).map(|_| User::default()).collect(),
             npcs: (0..=MAXNPCS as usize).map(|_| Npc::default()).collect(),

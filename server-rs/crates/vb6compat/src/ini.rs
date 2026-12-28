@@ -258,14 +258,30 @@ impl ProfileFile {
         out
     }
 
-    /// Guarda en Windows-1252.
+    /// Guarda en Windows-1252. Escribe al lado y cambia uno por el otro: si se corta en el medio o no hay
+    /// lugar en el disco, queda entero el de antes (D-565).
     pub fn save(&self, path: &Path) -> io::Result<()> {
         if let Some(dir) = path.parent() {
             if !dir.as_os_str().is_empty() {
                 std::fs::create_dir_all(dir)?;
             }
         }
-        std::fs::write(path, encode_cp1252(&self.to_text()))
+        let b = encode_cp1252(&self.to_text());
+        // Un enlace se escribe donde apunta.
+        let path = &std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        let mut nombre = path.file_name().unwrap_or_default().to_os_string();
+        nombre.push(".guardando");
+        let tmp = path.with_file_name(nombre);
+        let r = std::fs::write(&tmp, b).and_then(|()| {
+            if let Ok(m) = std::fs::metadata(path) {
+                let _ = std::fs::set_permissions(&tmp, m.permissions());
+            }
+            std::fs::rename(&tmp, path)
+        });
+        if r.is_err() {
+            let _ = std::fs::remove_file(&tmp);
+        }
+        r
     }
 }
 

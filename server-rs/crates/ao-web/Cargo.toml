@@ -19,3 +19,6 @@ toml.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 encoding_rs.workspace = true
+
+[dev-dependencies]
+ao-publicar = { path = "../ao-publicar" }

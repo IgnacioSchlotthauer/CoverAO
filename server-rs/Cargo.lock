@@ -140,6 +140,7 @@ dependencies = [
  "ao-creditos",
  "ao-data",
  "ao-protocol",
+ "base64",
  "getrandom 0.2.17",
  "serde",
  "serde_json",
@@ -201,6 +202,7 @@ dependencies = [
  "ao-recursos",
  "ao-update",
  "ao-voz",
+ "base64",
  "chrono",
  "serde",
  "serde_json",
@@ -239,6 +241,7 @@ name = "ao-web"
 version = "0.1.0"
 dependencies = [
  "ao-protocol",
+ "ao-publicar",
  "ao-recursos",
  "ao-update",
  "axum",

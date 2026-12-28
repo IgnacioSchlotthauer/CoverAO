@@ -32,7 +32,7 @@ use vb6compat::VbResult;
 pub const NPC_TIENDA: i32 = 19;
 const DISTANCIA: i32 = 5;
 const SEC: &str = "ASPECTOS";
-const DIA_S: i64 = 86_400;
+pub(crate) const DIA_S: i64 = 86_400;
 /// Hasta cuándo se devuelve un aspecto sin usar.
 const DEVOLUCION_S: i64 = DIA_S;
 /// Cada cuánto se puede cambiar de nombre, y cuánto queda guardado el viejo para quien lo dejó.
@@ -138,7 +138,7 @@ impl World {
         }
     }
 
-    fn premium_ahora(&self) -> i64 {
+    pub(crate) fn premium_ahora(&self) -> i64 {
         ahora_unix() + self.premium.desfase_s
     }
 
@@ -167,6 +167,11 @@ impl World {
             pestanias: vigentes(&c, Tipo::Boveda).count().min(MAX_PESTANIAS),
             atajos: vigentes(&c, Tipo::Atajos).count() > 0,
         }
+    }
+
+    /// Las casillas de bóveda de cada personaje de la cuenta.
+    pub(crate) fn casillas_de_boveda(&mut self, cuenta: &str) -> usize {
+        MAX_BANCOINVENTORY_SLOTS as usize * (1 + self.extras_de(cuenta).pestanias)
     }
 
     /// D-545 y D-550: los personajes que entran en la cuenta (0: sin tope).
@@ -386,6 +391,12 @@ impl World {
             let b = self.paquete_aspecto(ui, a);
             self.write_raw(para, &b);
         }
+    }
+
+    /// Que la copia del backup se haga dentro de un minuto. Si se restaurara una copia vieja del libro con
+    /// personajes nuevos, faltaría lo que estaba en venta (D-565).
+    pub(crate) fn premium_copiar_pronto(&mut self) {
+        self.premium.copia_en = self.premium.copia_en.min(60);
     }
 
     /// Una vez por segundo: lo que cambió de aspecto sin pasar por `ChangeUserChar`.
@@ -793,6 +804,10 @@ impl World {
         if self.nombre_de_battle_ajeno(nombre, cuenta) {
             return Some("Ese nombre lo usa un personaje del Battle de otra cuenta.".into());
         }
+        // D-565: con ese nombre se aprueban ventas; si el personaje no existe, que no lo tome cualquiera.
+        if self.mercado_nombrados().iter().any(|n| n.eq_ignore_ascii_case(nombre)) {
+            return Some("Ese nombre está reservado.".into());
+        }
         let desde = self.premium_ahora() - NOMBRE_RESERVADO_S;
         let de = self.con_libro(|l| l.dejado_por(nombre, desde)).flatten()?;
         (de != normalize_name(cuenta)).then(|| "Ese nombre lo dejó otro jugador hace poco y sigue reservado.".into())
@@ -841,6 +856,7 @@ impl World {
         self.correo_renombrar(viejo, nuevo);
         self.casa_renombrar(viejo, nuevo);
         self.subasta_renombrar(viejo, nuevo);
+        self.con_libro(|l| l.ventas_renombrar(viejo, nuevo));
         self.buscados_renombrar(viejo, nuevo);
         self.mutes_renombrar(viejo, nuevo);
         self.clan_renombrar(viejo, nuevo);

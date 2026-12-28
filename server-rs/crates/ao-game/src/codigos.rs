@@ -37,6 +37,9 @@ const POR_CUENTA: u32 = 6;
 const POR_MAIL: u32 = 6;
 const POR_IP: u32 = 12;
 const EN_TOTAL: u32 = 200;
+/// Avisos (no códigos) por hora: a una cuenta y en total.
+const AVISOS_POR_CUENTA: u32 = 12;
+const AVISOS_EN_TOTAL: u32 = 60;
 /// Computadoras que recuerda una cuenta y por cuánto tiempo.
 const MAX_EQUIPOS: usize = 8;
 const DIAS_RECORDADO: u64 = 60;
@@ -55,6 +58,8 @@ pub enum Para {
     Apagar,
     /// Cambiar la contraseña desde la web: lo que se va a guardar.
     Clave(String),
+    /// Vender o comprar desde la web (una vez por sesión).
+    Mercado,
 }
 
 impl Para {
@@ -65,6 +70,7 @@ impl Para {
             Para::Cambiar(_) => 2,
             Para::Apagar => 3,
             Para::Clave(_) => 4,
+            Para::Mercado => 5,
         }
     }
 }
@@ -250,6 +256,18 @@ impl World {
             self.anotar_codigo(ip, cuenta, "demasiados códigos pedidos");
             return Err(MUCHOS.into());
         }
+        self.escribir_mail(mail, asunto, texto)
+    }
+
+    /// Un aviso, si la cuenta tiene un mail confirmado. No gasta el cupo de los códigos.
+    pub(crate) fn avisar_por_mail(&mut self, cuenta: &str, asunto: &str, texto: &str) {
+        let c = self.mail_de(cuenta);
+        if c.confirmado && self.hay_correo() && self.cupo(format!("N {cuenta}"), AVISOS_POR_CUENTA) && self.cupo("NT".into(), AVISOS_EN_TOTAL) {
+            let _ = self.escribir_mail(&c.mail, asunto, texto);
+        }
+    }
+
+    fn escribir_mail(&mut self, mail: &str, asunto: &str, texto: &str) -> Result<(), String> {
         self.codigos.numero = self.codigos.numero.wrapping_add(1);
         let p = self.paths.save(&format!("Correos/{}-{}.mail", ahora_s(), self.codigos.numero));
         let r = p.parent().map_or(Ok(()), std::fs::create_dir_all).and_then(|()| {
@@ -286,6 +304,10 @@ impl World {
             ),
             Para::Clave(_) => (
                 format!("cambiar la contraseña de tu cuenta {cuenta} (IP {ip})"),
+                "Si no fuiste vos, alguien sabe tu contraseña: no le pases el código a nadie y cambiala en Opciones, Cuenta.",
+            ),
+            Para::Mercado => (
+                format!("usar el mercado con tu cuenta {cuenta} (IP {ip})"),
                 "Si no fuiste vos, alguien sabe tu contraseña: no le pases el código a nadie y cambiala en Opciones, Cuenta.",
             ),
         };
@@ -577,12 +599,15 @@ impl World {
         const NO_SE_PUDO: &str = "No se pudo guardar. Probá en un rato.";
         match para {
             Para::Entrar | Para::Cambiar(_) => Err(NO_SE_PUDO),
+            // Sólo prueba que tiene el mail: lo recuerda la sesión.
+            Para::Mercado => Ok(""),
             Para::Confirmar(mail) => {
                 let antes = self.mail_de(cuenta).mail;
                 let otro = !antes.eq_ignore_ascii_case(&mail);
                 let ok = self.guardar_seguridad(cuenta, |f| {
                     f.set(cuenta, "Mail", Some(&mail));
                     f.set(SEC, "MailOk", Some(&mail));
+                    f.set(SEC, "MailDesde", Some(&ahora_s().to_string()));
                     f.set(SEC, "Codigo", Some("1"));
                 });
                 if !ok {

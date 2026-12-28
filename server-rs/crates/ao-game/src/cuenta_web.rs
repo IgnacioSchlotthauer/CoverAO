@@ -58,11 +58,15 @@ pub struct PedidoWeb {
 }
 
 impl PedidoWeb {
-    fn texto(&self, k: &str) -> &str {
+    pub(crate) fn texto(&self, k: &str) -> &str {
         self.datos.get(k).and_then(Value::as_str).unwrap_or("")
     }
 
-    fn si(&self, k: &str) -> bool {
+    pub(crate) fn numero(&self, k: &str) -> i64 {
+        self.datos.get(k).and_then(Value::as_i64).unwrap_or(0)
+    }
+
+    pub(crate) fn si(&self, k: &str) -> bool {
         self.datos.get(k).and_then(Value::as_bool).unwrap_or(false)
     }
 }
@@ -71,6 +75,8 @@ struct Sesion {
     cuenta: String,
     /// Falta el código para entrar.
     adentro: bool,
+    /// En esta sesión se escribió un código: quien la usa tiene el mail.
+    probado: bool,
     desde: i32,
     visto: i32,
     /// Lo que espera un código.
@@ -92,11 +98,11 @@ pub struct CuentaWeb {
     salida: Vec<(u64, Value)>,
 }
 
-fn error(m: &str) -> Value {
+pub(crate) fn error(m: &str) -> Value {
     json!({"ok": false, "error": m})
 }
 
-fn bien(m: &str) -> Value {
+pub(crate) fn bien(m: &str) -> Value {
     json!({"ok": true, "mensaje": m})
 }
 
@@ -163,6 +169,7 @@ impl World {
             "codigomail" => self.web_codigomail(&k, &cuenta, &p),
             "olvidar" => self.web_olvidar(&cuenta, &p),
             "cerrar_todo" => self.web_cerrar_todo(&k, &cuenta, &p.ip),
+            a if a.starts_with("mercado") => self.web_mercado(&k, &cuenta, &p),
             _ => error("No existe."),
         };
         self.web_contestar(id, r);
@@ -246,7 +253,7 @@ impl World {
         let c = self.mail_de(cuenta);
         let conocido = marca_valida(equipo) && self.equipo_conocido(cuenta, equipo);
         let falta = self.hay_correo() && c.confirmado && c.activo && !conocido;
-        let token = match self.web_sesion_nueva(cuenta, !falta) {
+        let token = match self.web_sesion_nueva(cuenta, !falta, false) {
             Ok(t) => t,
             Err(m) => return error(&m),
         };
@@ -265,7 +272,7 @@ impl World {
         json!({"ok": true, "adentro": true, "mensaje": aviso.unwrap_or_default()})
     }
 
-    fn web_sesion_nueva(&mut self, cuenta: &str, adentro: bool) -> Result<String, String> {
+    fn web_sesion_nueva(&mut self, cuenta: &str, adentro: bool, probado: bool) -> Result<String, String> {
         let token = al_azar::<32>()?;
         let ahora = self.tactual();
         let v = &mut self.web.sesiones;
@@ -282,7 +289,7 @@ impl World {
             v.remove(&k);
         }
         let pedido = (!adentro).then_some((Para::Entrar, None));
-        v.insert(huella(token.as_bytes()), Sesion { cuenta: cuenta.into(), adentro, desde: ahora, visto: ahora, pedido });
+        v.insert(huella(token.as_bytes()), Sesion { cuenta: cuenta.into(), adentro, probado, desde: ahora, visto: ahora, pedido });
         Ok(token)
     }
 
@@ -332,7 +339,7 @@ impl World {
                 Prueba::Bien => {
                     // Con otro número: el de antes sólo servía para escribir el código.
                     self.web.sesiones.remove(k);
-                    let (token, equipo) = match (self.web_sesion_nueva(cuenta, true), al_azar::<16>()) {
+                    let (token, equipo) = match (self.web_sesion_nueva(cuenta, true, true), al_azar::<16>()) {
                         (Ok(t), Ok(e)) => (t, e),
                         (Err(m), _) | (_, Err(m)) => return error(&m),
                     };
@@ -357,6 +364,9 @@ impl World {
             mal => return error(&self.codigo_mal(&p.ip, cuenta, false, mal)),
         }
         self.web_esperar(k, None);
+        if let Some(s) = self.web.sesiones.get_mut(k) {
+            s.probado = true;
+        }
         if let Para::Cambiar(nuevo) = para {
             // Ya dijo que sí el de siempre: falta que el nuevo exista.
             self.web_esperar(k, Some((Para::Confirmar(nuevo), None)));
@@ -390,7 +400,7 @@ impl World {
     // ------------------------------------------------------------------ seguridad
 
     /// Con contraseña, mail confirmado y el servicio andando. `Err`: qué le falta.
-    fn web_puede_confirmar(&self, cuenta: &str) -> Result<(), &'static str> {
+    pub(crate) fn web_puede_confirmar(&self, cuenta: &str) -> Result<(), &'static str> {
         if !self.mail_de(cuenta).confirmado {
             return Err("Primero confirmá tu mail: ahí te llega el código para hacer este cambio.");
         }
@@ -398,6 +408,18 @@ impl World {
             return Err(SIN_MAILS);
         }
         Ok(())
+    }
+
+    /// Si en esta sesión todavía no se escribió un código, lo manda y devuelve lo que hay que contestar.
+    pub(crate) fn web_probar_mail(&mut self, k: &str, cuenta: &str, ip: &str, para: Para) -> Option<Value> {
+        if self.web.sesiones.get(k).is_some_and(|s| s.probado) {
+            return None;
+        }
+        if let Err(m) = self.web_puede_confirmar(cuenta) {
+            return Some(error(m));
+        }
+        self.web_esperar(k, Some((para, None)));
+        Some(self.web_mandar(ip, k, cuenta))
     }
 
     fn web_clave(&mut self, id: u64, k: String, cuenta: &str, p: &PedidoWeb) {
@@ -523,9 +545,7 @@ impl World {
     fn web_resumen(&mut self, k: &str, cuenta: &str, ip: &str) -> Value {
         let f = ProfileFile::load(&self.paths.account(cuenta));
         let c = self.mail_de(cuenta);
-        let n: usize = f.get("PJS", "NumPjs").trim().parse().unwrap_or(0);
-        let personajes: Vec<Value> =
-            (1..=n.min(20)).map(|i| f.get("PJS", &format!("PJ{i}"))).filter(|p| !p.trim().is_empty()).filter_map(|p| self.web_personaje(cuenta, p.trim())).collect();
+        let personajes: Vec<Value> = self.personajes_de_cuenta(cuenta).iter().filter_map(|p| self.web_personaje(cuenta, p)).collect();
         let lugares = self.tope_personajes(cuenta);
         let equipos: Vec<Value> =
             equipos(&f).iter().map(|(h, hasta)| json!({"cual": &h[..h.len().min(16)], "hasta": self.premium_fecha(*hasta as i64)})).collect();

@@ -155,6 +155,22 @@ async fn sin_el_juego_lo_dice() {
     assert!(estado == 503 && c.contains("se está reiniciando"), "{c}");
 }
 
+/// El comprobante es lo único grande que se acepta, y sólo en su lugar.
+#[tokio::test]
+async fn hasta_cuanto_se_puede_mandar() {
+    let p = prender("largo", D, json!({"ok": true, "objetos": [1, 2], "personajes": ["Ana"]})).await;
+    let con = |n: usize| format!("{{\"imagen\":\"{}\"}}", "A".repeat(n));
+    // `prender` no tiene los gráficos: los objetos quedan sin datos, y los nombres como estaban.
+    let (estado, _, c) = p.http("POST /api/mercado", &BIEN, "{}").await;
+    assert_eq!((estado, serde_json::from_str::<Value>(&c).unwrap()), (200, json!({"ok": true, "objetos": {}, "personajes": ["Ana"]})));
+    assert_eq!(p.http("POST /api/mercado_pagar", &BIEN, &con(940_000)).await.0, 200);
+    assert_eq!(p.pedidos.lock().unwrap()[1]["accion"], "mercado_pagar");
+    assert_eq!(p.http("POST /api/mercado_pagar", &BIEN, &con(990_000)).await.0, 413);
+    assert_eq!(p.http("POST /api/mercado_publicar", &BIEN, &con(10_000)).await.0, 413);
+    assert_eq!(p.http("GET /icono/506.png", &BIEN[..1], "").await.0, 404);
+    assert_eq!(p.pedidos.lock().unwrap().len(), 2);
+}
+
 /// Con los gráficos de `Cliente/`, publicados como los publica `ao-publicar`.
 #[test]
 fn los_personajes_se_dibujan() {
@@ -167,6 +183,12 @@ fn los_personajes_se_dibujan() {
             archivos.push((format!("{c}/{}", f.file_name().to_string_lossy()), f.path()));
         }
     }
+    // Los datos de los objetos, como se publican: si cambia la forma de un campo, esto lo nota.
+    let datos = d.join("datos.json");
+    let raiz = cliente.join("..");
+    let origen = ao_publicar::datos_cliente::Origen { servidor: raiz.join("Servidor"), editados: Some(raiz.join("datos-editados")) };
+    std::fs::write(&datos, serde_json::to_vec(&ao_publicar::datos_cliente::armar(&origen).unwrap()).unwrap()).unwrap();
+    archivos.push(("Init/coverao-datos.json".into(), datos));
     archivos.sort();
     let lista: Vec<Value> = archivos
         .iter()
@@ -192,4 +214,9 @@ fn los_personajes_se_dibujan() {
     assert_eq!(con(hexa(&cara[..90])), solo);
     assert_eq!(con("zz".into()), solo);
     assert!(f.de(&Vista { cuerpo: 30000, ..Default::default() }).is_none());
+    // Los objetos del mercado: lo que hacen y su ícono. Otros gráficos no se dan.
+    let espada = serde_json::to_value(f.objeto(2).unwrap()).unwrap();
+    assert!(espada["tipo_nombre"] == "Arma" && espada["efecto"].as_str().unwrap().contains("Golpe") && !espada["clases_prohibidas"].as_array().unwrap().is_empty(), "{espada}");
+    assert!(f.icono(espada["grh"].as_i64().unwrap() as i32).unwrap().starts_with(b"\x89PNG"));
+    assert!(f.icono(1).is_none() && f.icono(-5).is_none() && f.icono(i32::MAX).is_none() && f.objeto(999_999).is_none());
 }

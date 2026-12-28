@@ -127,6 +127,10 @@ impl World {
                 return;
             }
         }
+        if self.mercado_tiene_abiertas(&nombre) {
+            self.rechazo_cuenta(ui, "El personaje tiene ventas o compras sin terminar en el mercado: primero hay que cerrarlas desde la web.");
+            return;
+        }
         // Respaldo: se mueve todo a Borrados/ con la fecha.
         let now = (self.clock)();
         let sello = format!("{:04}{:02}{:02}-{:02}{:02}{:02}", now.year, now.month, now.day, now.hour, now.minute, now.second);

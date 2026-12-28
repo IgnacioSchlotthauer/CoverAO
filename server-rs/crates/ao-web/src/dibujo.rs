@@ -5,8 +5,8 @@ use ao_protocol::cara::{Dibujo, CABEZA, LADO_CABEZA};
 use ao_recursos::imagen::{a_png, decodificar_con_negro_transparente, Rgba};
 use ao_recursos::indices::{leer_anims_dat, leer_cabezas, leer_cuerpos, Cabeza, Cuerpo, Graficos};
 use base64::Engine;
-use serde::Deserialize;
-use std::collections::HashMap;
+use serde::{Deserialize, Serialize};
+use std::collections::{HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant, SystemTime};
@@ -36,6 +36,21 @@ pub struct Vista {
     pub cara: String,
 }
 
+/// Lo que dice el juego de un objeto (`Init/coverao-datos.json`, el mismo archivo que lee el cliente).
+#[derive(Debug, Clone, Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Objeto {
+    grh: i32,
+    tipo_nombre: String,
+    nivel: i32,
+    efecto: String,
+    descripcion: String,
+    clases_prohibidas: Vec<String>,
+    /// "altas", "bajas" o nada.
+    razas: String,
+    sexo: String,
+}
+
 /// Lo que se lee del cliente publicado.
 struct Recursos {
     objetos: PathBuf,
@@ -47,6 +62,10 @@ struct Recursos {
     cascos: Vec<Cabeza>,
     armas: Vec<[i16; 4]>,
     escudos: Vec<[i16; 4]>,
+    datos: HashMap<String, Objeto>,
+    /// Los gráficos de los objetos: los únicos que se dan sueltos.
+    de_objetos: HashSet<i32>,
+    iconos: Mutex<HashMap<i32, Option<Arc<[u8]>>>>,
     imagenes: Mutex<HashMap<u32, Option<Arc<Rgba>>>>,
     hechos: Mutex<HashMap<Vista, Option<String>>>,
 }
@@ -81,6 +100,24 @@ impl Figuras {
         }
         h.insert(v.clone(), x.clone());
         x
+    }
+
+    /// El ícono de un objeto, en PNG.
+    pub fn icono(&self, grh: i32) -> Option<Arc<[u8]>> {
+        let r = self.recursos()?;
+        if !r.de_objetos.contains(&grh) {
+            return None;
+        }
+        if let Some(x) = r.iconos.lock().ok()?.get(&grh) {
+            return x.clone();
+        }
+        let x = r.icono(grh).and_then(|i| a_png(&i).ok()).map(Arc::from);
+        r.iconos.lock().ok()?.insert(grh, x.clone());
+        x
+    }
+
+    pub fn objeto(&self, n: i64) -> Option<Objeto> {
+        self.recursos()?.datos.get(&n.to_string()).cloned()
     }
 
     fn recursos(&self) -> Option<Arc<Recursos>> {
@@ -124,7 +161,20 @@ impl Recursos {
             std::fs::read(objetos.join(sha)).map_err(|e| format!("Init/{f}: {e}"))
         };
         let anims = |f: &str, pref: &str, total: &str| Ok::<_, String>(leer_anims_dat(&encoding_rs::WINDOWS_1252.decode(&abrir(f)?).0, pref, total));
+        #[derive(Deserialize, Default)]
+        struct Datos {
+            objetos: HashMap<String, Objeto>,
+        }
+        // Sin esto se ven los personajes igual.
+        let datos = abrir("coverao-datos.json").and_then(|b| serde_json::from_slice::<Datos>(&b).map_err(|e| format!("coverao-datos.json: {e}")));
+        let datos = datos.unwrap_or_else(|e| {
+            tracing::warn!("Los objetos del mercado van a salir sin sus datos: {e}");
+            Datos::default()
+        });
         Ok(Recursos {
+            de_objetos: datos.objetos.values().map(|o| o.grh).collect(),
+            datos: datos.objetos,
+            iconos: Default::default(),
             graficos: Graficos::leer(&abrir("graficos.ind")?),
             cuerpos: leer_cuerpos(&abrir("personajes.ind")?),
             cabezas: leer_cabezas(&abrir("cabezas.ind")?),
@@ -154,6 +204,17 @@ impl Recursos {
         }
         m.insert(archivo, i.clone());
         i
+    }
+
+    fn icono(&self, grh: i32) -> Option<Rgba> {
+        let g = self.graficos.cuadro(grh, 0)?;
+        let i = self.imagen(g.archivo)?;
+        let (x, y, w, h) = (g.sx as usize, g.sy as usize, g.ancho as usize, g.alto as usize);
+        if w == 0 || h == 0 || w > 256 || h > 256 || x + w > i.ancho as usize || y + h > i.alto as usize {
+            return None;
+        }
+        let px = (y..y + h).flat_map(|f| &i.px[(f * i.ancho as usize + x) * 4..(f * i.ancho as usize + x + w) * 4]).copied().collect();
+        Some(Rgba { ancho: w as u32, alto: h as u32, px })
     }
 
     fn figura(&self, v: &Vista) -> Option<Rgba> {

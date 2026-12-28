@@ -142,6 +142,7 @@ pub fn user_to_charfile(u: &User) -> CharFile {
             rango: f.rango,
         },
         carrera: u.carrera.clone(),
+        mercado: u.mercado.clone(),
         atributos: u.stats.user_atributos,
         skills: u.stats.user_skills,
         email: u.email.clone(),
@@ -242,6 +243,7 @@ impl World {
             f.milicianos_matados = c.faccion.milicianos_matados;
         }
         u.carrera = c.carrera.clone();
+        u.mercado = c.mercado.clone();
         u.flags.muerto = c.muerto;
         u.flags.escondido = c.escondido;
         u.flags.hambre = c.hambre;
@@ -615,6 +617,7 @@ impl World {
             u.quests = Default::default();
             u.familiar = Default::default();
             u.premium = Default::default();
+            u.mercado = Default::default();
             u.cara = Default::default();
             u.foto = Default::default();
             u.social = Default::default();

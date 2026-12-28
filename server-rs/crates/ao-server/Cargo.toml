@@ -35,3 +35,4 @@ ao-publicar = { path = "../ao-publicar" }
 ao-dateditor = { path = "../ao-dateditor" }
 ao-recursos.workspace = true
 ao-voz = { path = "../ao-voz" }
+base64 = "0.22"

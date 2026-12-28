@@ -7624,3 +7624,35 @@ dominio y corra `deploy/instalar-web.sh`.
 - Se llega por un túnel de Cloudflare: no se abre ningún puerto y la dirección de cada uno la dice `CF-Connecting-IP`, que sólo se cree si
   la conexión viene de la propia máquina.
 - `[compat] cuenta_web = false` lo apaga. En el Battlemap no está.
+
+## D-565 — El mercado entre jugadores, en la web
+
+Pedido P-207 (27 y 28/12), fase 2 de `docs-migracion/PLAN-WEB.md`: vender objetos de la bóveda por plata, con comprobante,
+confirmación del vendedor y aprobación del staff. Nada de esto existe en el VB6. Está **en prueba** y se ve cuando la página de la
+cuenta (D-564) esté en línea.
+
+- **Dónde se guarda.** Las ventas van en `creditos.db` y no en un archivo aparte, como decía el plan: apartar los 30 créditos y
+  crear la venta son una sola transacción. `ao-creditos/src/mercado.rs`; cada paso queda anotado y no se borra.
+- **El objeto está en un solo lugar.** Al publicar sale de la bóveda. La base anota primero la intención, después se guarda el personaje
+  con la bóveda y una marca juntas (`[MERCADO] Hechas=T12,E12` en el `.chr`: T, lo entregó para la venta 12; E, lo recibió), y
+  recién ahí la base da el paso por hecho. Si el servidor se corta en el medio, al volver la marca dice de qué lado quedó
+  (`mercado_revisar`, también cada minuto). El VB6 ignora esa sección.
+- Antes de sacar algo de una bóveda se guardan los demás conectados. Si no, a quien acaba de recibirlo de otro jugador se le podía
+  duplicar con un corte: el que se lo dio todavía lo tenía en su archivo.
+- `ProfileFile::save` escribe al lado y cambia un archivo por el otro. Antes, un corte o un disco lleno dejaba el personaje por la mitad;
+  sirve para todo lo que el servidor guarda.
+- **Reglas:** 30 créditos por publicar, que vuelven si no se vende; 10 publicaciones por cuenta, por 30 días; reserva de 2 horas; el
+  vendedor tiene 24 horas para decir si le llegó y si no, es un reclamo; un número de operación sirve una vez; tres reservas sin
+  pagar en una semana o tres reclamos perdidos en un año frenan la cuenta. No se vende lo de newbie, lo de facción, el oro ni lo
+  que no se cae al morir.
+- **Código por mail** una vez por sesión para publicar, reservar, pagar, cobrar y aprobar, aunque la cuenta lo tenga apagado. El alias
+  y el titular los ve sólo quien reservó, y el staff. Entre jugadores nunca se muestra el nombre de la cuenta.
+- **Aprueban** las cuentas con un personaje Dios o Admin y las que se nombren en `[Mercado] Aprueba1=` de `Server.ini`. Nadie resuelve una
+  venta propia. Si el personaje nombrado no existe, ese nombre queda reservado: si no, cualquiera lo creaba y se quedaba con el permiso.
+- Los comprobantes van a `save_dir/Mercado/`, achicados por el navegador (hasta 700 KB), y se borran a los 90 días de cerrada la venta.
+- La copia del libro para el respaldo se hace al minuto de cada movimiento: con una de hace seis horas y los personajes de ahora,
+  faltaría lo que estaba en venta.
+- `[mercado]` de `server.toml` cambia los números o lo apaga. Antes de que haya plata de verdad: `espera_dias = 7` y `prueba = false`.
+
+Pruebas: `ao-server/tests/mercado.rs` (con el servidor cortado en cada paso, jugando y sin jugar), `ao-web/tests/pagina.rs` y un
+recorrido completo en el navegador con el servidor de verdad.

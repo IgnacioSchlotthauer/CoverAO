@@ -2,8 +2,10 @@
 'use strict';
 const $ = (id) => document.getElementById(id);
 const VISTAS = ['v-entrar', 'v-codigo', 'v-panel'];
-const SOLAPAS = ['personajes', 'creditos', 'seguridad', 'actividad'];
+const SOLAPAS = ['personajes', 'mercado', 'creditos', 'seguridad', 'actividad'];
 let datos = null;
+/** Lo que se estaba por hacer cuando pidieron el código, para seguir después. */
+let pendiente = null;
 
 /** Un elemento con sus atributos y lo que lleva adentro. El texto va siempre como texto. */
 function el(tipo, at = {}, ...dentro) {
@@ -53,7 +55,7 @@ function ver(vista) {
 }
 
 function afuera(m) {
-  datos = null;
+  datos = mercado = boveda = pendiente = null;
   SOLAPAS.forEach((s) => $(s).replaceChildren());
   $('f-codigo').reset();
   ver('v-entrar');
@@ -65,8 +67,17 @@ async function hacer(accion, d) {
   const r = await pedir(accion, d);
   if (!r) return false;
   if (r.afuera) { afuera(accion === 'resumen' && !datos ? '' : r.error); return false; }
-  if (r.codigo) { codigo(r.codigo); avisar(r.error); return true; }
+  const delMercado = accion.startsWith('mercado');
+  if (r.codigo) { pendiente = delMercado ? [accion, d] : null; codigo(r.codigo); avisar(r.error); return true; }
+  if (!r.ok && r.cambio) { await cargarMercado('', r.error); return false; }
   if (!r.ok) { avisar(r.error); return false; }
+  if (delMercado) { boveda = null; if (accion === 'mercado_publicar' || accion === 'mercado_reservar') parte = 'mias'; return cargarMercado(r.mensaje); }
+  if (accion === 'codigo' && pendiente) {
+    const p = pendiente;
+    pendiente = datos.codigo = null;
+    mostrar();
+    return hacer(...p);
+  }
   if (accion !== 'resumen') return cargar(r.mensaje);
   datos = r;
   mostrar();
@@ -87,6 +98,7 @@ const PARA = {
   2: ['Cambiar el mail', 'Primero, el código que mandamos a tu mail de siempre: ', 'Seguir'],
   3: ['Apagar el código por mail', 'Mandamos un código a ', 'Apagarlo'],
   4: ['Cambiar la contraseña', 'Mandamos un código a ', 'Cambiarla'],
+  5: ['Confirmá que sos vos', 'Para vender y comprar hace falta un código, una vez por visita. Lo mandamos a ', 'Seguir'],
 };
 function codigo({ para, correo }) {
   const [titulo, texto, boton] = PARA[para] || PARA[0];
@@ -124,7 +136,7 @@ $('c-otro').addEventListener('click', async () => {
 });
 $('c-volver').addEventListener('click', async () => {
   avisar();
-  if (datos) { await pedir('cancelar'); datos.codigo = null; return mostrar(); }
+  if (datos) { await pedir('cancelar'); datos.codigo = pendiente = null; return mostrar(); }
   await pedir('salir');
   afuera();
 });
@@ -139,6 +151,7 @@ function mostrar() {
   $('creditos').replaceChildren(...creditos());
   $('seguridad').replaceChildren(...seguridad());
   $('actividad').replaceChildren(...actividad());
+  mostrarMercado();
   ver('v-panel');
   solapa(location.hash.slice(1));
 }
@@ -152,6 +165,7 @@ function solapa(cual, foco) {
     $(s).hidden = s !== cual;
     if (s === cual && foco) t.focus();
   }
+  if (cual === 'mercado' && !mercado) cargarMercado();
 }
 SOLAPAS.forEach((s, i) => {
   $('t-' + s).addEventListener('click', () => { avisar(); history.replaceState(null, '', '#' + s); solapa(s); });
@@ -302,4 +316,4 @@ if (sitio) {
   $('menu').hidden = false;
   document.querySelector('.marca').href = sitio + '/';
 }
-hacer('resumen');
+addEventListener('DOMContentLoaded', () => hacer('resumen'));

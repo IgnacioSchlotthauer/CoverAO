@@ -16,7 +16,8 @@ use tokio::io::{AsyncBufReadExt, AsyncReadExt, AsyncWriteExt, BufReader};
 use tokio::net::{UnixListener, UnixStream};
 use tokio::sync::{mpsc, oneshot, Semaphore};
 
-const MAX_PEDIDO: u64 = 16 * 1024;
+/// Lo más grande es un comprobante del mercado (D-565).
+const MAX_PEDIDO: u64 = 1100 * 1024;
 const A_LA_VEZ: usize = 32;
 const ESPERA: Duration = Duration::from_secs(20);
 const MIRAR_CADA: Duration = Duration::from_secs(5);

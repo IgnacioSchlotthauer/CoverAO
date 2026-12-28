@@ -3,7 +3,8 @@
 use serde_json::Value;
 use std::path::Path;
 
-const MAX_RESPUESTA: u64 = 256 * 1024;
+/// Lo más grande es un comprobante del mercado.
+const MAX_RESPUESTA: u64 = 2 * 1024 * 1024;
 
 #[cfg(unix)]
 pub async fn pedir(socket: &Path, pedido: &Value) -> std::io::Result<Value> {

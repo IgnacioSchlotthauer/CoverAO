@@ -175,6 +175,15 @@ hechizos_npc_variados = true     # las criaturas tiran sobre todo hechizos de da
 # activo = false            # sin tienda (lo comprado queda guardado)
 # tope_diario_staff = 5000  # créditos que un GM da por día antes de avisarle al resto del staff
 
+# [mercado]
+# Ventas entre jugadores en la página de la cuenta (D-565, ver deploy/WEB.md). Usa los créditos: sin
+# [premium] tampoco anda.
+# activo = false            # nadie publica ni reserva, y lo que nadie reservó vuelve a su dueño
+# comision = 30             # créditos por publicar; vuelven si no se vende
+# por_cuenta = 10           # cuántas cosas a la vez puede vender cada cuenta
+# espera_dias = 7           # días sin usarlo después de cambiar el mail; hoy 0. Poner 7 antes de que haya plata
+# prueba = false            # saca el cartel "todavía no transfieras plata de verdad"
+
 # [admin]
 # Panel de estado en http://SERVIDOR:7666/estado?token=... (D-449, ver deploy/EDITAR.md).
 # ¡NO pongas el token en este archivo del repo! Va SÓLO en /etc/coverao/server.toml del VPS

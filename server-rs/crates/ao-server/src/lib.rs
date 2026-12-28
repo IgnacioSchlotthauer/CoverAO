@@ -49,6 +49,11 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         max_personajes_cuenta: cfg.compat.max_personajes_cuenta,
         premium: cfg.premium.activo,
         premium_tope_diario: cfg.premium.tope_diario_staff,
+        mercado: cfg.mercado.activo,
+        mercado_comision: cfg.mercado.comision.max(0),
+        mercado_por_cuenta: cfg.mercado.por_cuenta,
+        mercado_espera_dias: cfg.mercado.espera_dias.max(0),
+        mercado_prueba: cfg.mercado.prueba,
         corregir_fuga_numusers: cfg.compat.corregir_fuga_numusers,
         corregir_overflow_criminal: cfg.compat.corregir_overflow_criminal,
         utc_offset_secs: offset,
@@ -197,6 +202,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         w.battle_iniciar(opciones, datos);
     }
     w.premium_abrir();
+    w.mercado_abrir();
     // `/RELOADSINI` vuelve a aplicar los intervalos de server.toml (D-055).
     w.gmb.ini_overrides = intervals;
     if cfg.compat.entrada_cifrada {
