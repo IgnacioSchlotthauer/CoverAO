@@ -649,11 +649,7 @@ impl App {
                     self.mundo.decir(char_index, &chat, c);
                     let n = self.nombre_pj(char_index);
                     // Los números de daño (D-235) van solo sobre la cabeza, no a la consola.
-                    let es_dano = !chat.is_empty()
-                        && chat
-                            .trim_start_matches(['-', '+'])
-                            .chars()
-                            .all(|c| c.is_ascii_digit());
+                    let es_dano = crate::mundo::es_numero_dano(&chat);
                     // Lo del clan (`< texto >` en amarillo, modGuilds) ya llega a la consola por su canal.
                     let es_clan = (red, green, blue) == (255, 255, 0) && chat.starts_with("< ") && chat.ends_with(" >");
                     if !es_dano && !es_clan && !self.mundo.personajes[&char_index].nombre.is_empty() {
@@ -728,7 +724,7 @@ impl App {
                     p.privilegios = privileges;
                     p.color_nombre = None;
                     (p.adorno, p.bandera) = (None, 0);
-                    (p.invisible, p.camino) = (false, false);
+                    p.invisible = false;
                     p.particulas.clear();
                 }
                 self.mundo.crear_personaje(

@@ -96,9 +96,9 @@ Con qué arranca un clan nuevo. El líder puede cambiar las filas marcadas con �
 - **Maestre de Clanes** (NPC 643): uno por ciudad, al lado del banquero. Doble clic abre la ventana con todo: fundar, pedir
   ingreso, miembros y roles, oro, bóveda, mejoras, registro, permisos y otros clanes. Lejos de él, `/CLAN` abre la misma
   ventana sin oro, bóveda ni mejoras.
-- **Sede**: un salón (mapa 859) con un Maestre, un banquero y un subastador. Cada clan tiene el suyo: nadie ve ni se cruza con
-  los de otro clan. Se entra con el botón "Ir a la sede" del Maestre, si no peleaste en los últimos 10 segundos; se sale con el
-  botón o por la puerta de abajo, y se vuelve al lugar de donde se vino. Adentro no se pelea. El clan ve quién entra.
+- **Sede**: un predio cercado (mapa 859, D-576) con salón del trono, templo con sacerdote, taberna, plaza y casas, y adentro un
+  Maestre, un banquero y un subastador. Cada clan tiene el suyo: nadie ve ni se cruza con los de otro clan. Se entra con el botón "Ir a la sede" del Maestre, si no peleaste en los últimos 10 segundos; se sale con el
+  botón o por el portón de abajo, y se vuelve al lugar de donde se vino. Adentro no se pelea. El clan ve quién entra.
 
 ## Etapas
 

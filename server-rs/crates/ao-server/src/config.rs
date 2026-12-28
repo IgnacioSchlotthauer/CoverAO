@@ -460,11 +460,14 @@ pub struct Compat {
     /// La Poción Anti-Estupidez (`TipoPocion = 9`) cura la estupidez (D-083).
     #[serde(default = "yes")]
     pub pocion_anti_estupidez: bool,
-    /// Pociones de fuerza/agilidad con tope en el doble del atributo original, como 0.13 (D-084).
+    /// Fuerza y agilidad con efectos: tope en el doble del atributo propio, como 0.13. Apagado, 35
+    /// para todos, como el original (D-573). Las dos que siguen sólo cuentan con ésta prendida.
+    #[serde(default)]
+    pub tope_atributo_doble: bool,
+    /// El tope del doble, en las pociones (D-084).
     #[serde(default = "yes")]
     pub tope_pociones_atributo: bool,
-    /// Hechizos de fuerza/agilidad con el mismo tope que las pociones: el doble del atributo
-    /// original (D-453).
+    /// El tope del doble, en los hechizos (D-453).
     #[serde(default = "yes")]
     pub tope_hechizos_atributo: bool,
     /// El oro de más de 100.001 de un NPC muerto sin usuario cae al piso (D-085); el VB6 da
@@ -739,6 +742,12 @@ pub struct Compat {
     /// El golpe con nudillos puede paralizar; el Bardo con más probabilidad (D-411).
     #[serde(default = "yes")]
     pub nudillos_paralizan: bool,
+    /// El Guerrero y el Mercenario a veces pegan un golpe crítico (D-572).
+    #[serde(default = "yes")]
+    pub golpe_critico: bool,
+    /// La puñalada a un jugador suma entre un 70 y un 90 % del golpe (D-575).
+    #[serde(default = "yes")]
+    pub apunalada_suave: bool,
     /// D-523: límite de nivel para atacar hasta el 24, parálisis según el nivel y con pausa,
     /// experiencia por matar a un rival y boleadoras.
     #[serde(default = "yes")]
@@ -897,6 +906,7 @@ impl Default for Compat {
             drop_probabilidad_por_objeto: true,
             distribucion_vida_013: true,
             pocion_anti_estupidez: true,
+            tope_atributo_doble: false,
             tope_pociones_atributo: true,
             tope_hechizos_atributo: true,
             oro_npc_sin_usuario_al_piso: true,
@@ -985,6 +995,8 @@ impl Default for Compat {
             errores_combate: true,
             usar_sin_expulsar: true,
             nudillos_paralizan: true,
+            golpe_critico: true,
+            apunalada_suave: true,
             pelea_niveles_bajos: true,
             jefes_para_grupos: true,
             jefes_que_invocan: true,
@@ -1155,7 +1167,7 @@ mod tests {
         for x in [&c.compat, &d.compat, &Compat::default()] {
             assert!(x.validar_atributos_creacion && x.drop_probabilidad_por_objeto);
             assert!(x.distribucion_vida_013 && x.pocion_anti_estupidez);
-            assert!(x.tope_pociones_atributo && x.oro_npc_sin_usuario_al_piso);
+            assert!(!x.tope_atributo_doble && x.oro_npc_sin_usuario_al_piso);
             assert!(x.facciones_013 && x.ignorar_fin_comercio_sin_comercio);
             assert!(x.sacerdotes_faccion && x.hogar_por_faccion);
             // D-544: sin contraseña no se entra, aunque el server.toml no diga nada.

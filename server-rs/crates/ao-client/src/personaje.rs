@@ -168,6 +168,86 @@ impl App {
         delta
     }
 
+    /// Los cinco atributos para repartir, un renglón debajo del otro (`f`: el primero, con el paso
+    /// en `f.h`), y los puntos que quedan en `pie`. Los recomendados para la clase, con el rombo.
+    fn filas_atributos(&mut self, a: &mut [u8; 5], clase: usize, raza: usize, f: R, pie: f32) {
+        let mods = mod_raza(self.datos_juego().as_deref(), raza);
+        let mejores = recomendadas::atributos(clase);
+        for i in 0..5 {
+            let libres = ao_protocol::atributos::libres(a);
+            let f = r(f.x, f.y + i as f32 * f.h, f.w, 20.0);
+            let bueno = mejores.contains(&i);
+            if bueno {
+                self.ui.rombo(f.x + 5.0, f.y + 10.0, 3.5, O_DORADO);
+            }
+            self.ui.ayuda_si(f, recomendadas::para_que_atributo(i, clase));
+            let col = if bueno { O_TITULO } else { O_TEXTO };
+            self.letra(ATRIBUTOS[i], r(f.x + 12.0, f.y, 76.0, f.h), Alin::Izq, 11.5, col, false);
+            if mods[i] != 0 {
+                let col = if mods[i] > 0 { VERDE } else { ROJO };
+                self.letra(&format!("{:+}", mods[i]), r(f.x + 82.0, f.y, 18.0, f.h), Alin::Der, 11.0, col, true);
+            }
+            let num = r(f.x + f.w - 38.0, f.y + 2.0, 20.0, 16.0);
+            self.casilla_numero(num, &a[i].to_string(), WHITE);
+            let menos = r(num.x - 17.0, num.y, 15.0, 16.0);
+            let mas = r(num.x + num.w + 2.0, num.y, 16.0, 16.0);
+            let rueda = if f.contiene(self.ui.mouse) { std::mem::take(&mut self.ui.rueda) } else { 0.0 };
+            if (self.ui.boton_oscuro(mas, "+", a[i] < 18 && libres > 0) || rueda > 0.0) && a[i] < 18 && libres > 0 {
+                a[i] += 1;
+            } else if (a[i] > 6 && f.contiene(self.ui.mouse) && self.ui.boton_oscuro(menos, "−", true) || rueda < 0.0)
+                && a[i] > 6
+            {
+                a[i] -= 1;
+            }
+        }
+        let pie = r(f.x, pie, f.w, 18.0);
+        self.letra("Puntos restantes", pie, Alin::Izq, 12.0, O_APAGADO, true);
+        let libres = ao_protocol::atributos::libres(a).to_string();
+        self.casilla_numero(r(pie.x + pie.w - 38.0, pie.y + 1.0, 38.0, 16.0), &libres, O_TITULO);
+    }
+
+    /// C-263: abre Estadísticas con los atributos para repartir de nuevo (sólo en el battle).
+    pub(crate) fn abrir_atributos(&mut self) {
+        self.enviar(C::RequestEstadisticas);
+        self.v.estadisticas = true;
+        self.v.atributos = None;
+        self.v.pidio_atributos = true;
+    }
+
+    /// C-263: en Estadísticas del battle, en el lugar de las habilidades: repartir los atributos.
+    fn cambiar_atributos(&mut self, mut a: [u8; 5], clase: usize, raza: usize) {
+        let p = E_SKILLS;
+        self.recuadro(p, "Cambiar atributos");
+        let t = "Repartí 40 puntos, hasta 18 en cada uno. Es gratis y lo podés hacer las veces que quieras, en la base. Tu vida y tu maná se calculan de nuevo.";
+        for (k, l) in self.ui.envolver(t, p.w - 56.0, 12.0).iter().take(4).enumerate() {
+            self.letra(l, r(p.x + 20.0, p.y + 34.0 + k as f32 * 16.0, p.w - 40.0, 16.0), Alin::Izq, 12.0, O_TEXTO, false);
+        }
+        self.filas_atributos(&mut a, clase, raza, r(p.x + 60.0, p.y + 112.0, p.w - 120.0, 28.0), p.y + 262.0);
+        let y = p.y + 287.0;
+        self.ui.rombo(p.x + 65.0, y + 8.0, 3.5, O_DORADO);
+        let t = format!("Recomendados para {}", CLASES[clase]);
+        self.letra(&t, r(p.x + 72.0, y, p.w - 84.0, 16.0), Alin::Izq, 11.5, O_TITULO, false);
+        self.letra("Pasá el mouse para ver qué hace cada uno.", r(p.x + 60.0, y + 17.0, p.w - 72.0, 16.0), Alin::Izq, 11.5, O_APAGADO, false);
+        let y = p.y + p.h - 35.0;
+        let listo = ao_protocol::atributos::libres(&a) == 0;
+        let b = |k: f32| r(p.x + 12.0 + k * 105.0, y, 100.0, 26.0);
+        self.v.atributos = Some(a);
+        if self.ui.boton_oscuro(b(0.0), "Cancelar", true) {
+            self.v.atributos = None;
+        }
+        if self.ui.boton_oscuro(b(1.0), "Repartir por mí", true) {
+            self.v.atributos = Some(recomendadas::repartir_atributos(clase));
+        }
+        if !listo {
+            self.ui.ayuda_si(b(2.0), "Todavía te quedan puntos por repartir.");
+        }
+        if self.ui.boton_oscuro(b(2.0), "Guardar", listo) {
+            self.comando_extra(format!("ATRIBUTOS {} {} {} {} {}", a[0], a[1], a[2], a[3], a[4]));
+            self.enviar(C::RequestEstadisticas);
+            self.v.atributos = None;
+        }
+    }
+
     // ------------------------------------------------------------------ Crear personaje
 
     pub(crate) fn crear_pj_oscuro(&mut self) {
@@ -238,62 +318,26 @@ impl App {
             self.grh_ui(g, marco.x + 20.0 - w / 2.0, marco.y + 18.0 - h / 2.0, w, h, WHITE);
         }
 
-        // Atributos.
+        // Atributos. En el battle también se reparten (C-263); las skills las pone el servidor.
         if battle {
-            // Fijos: 18 en todo, más lo de la raza.
-            c.atributos = [18; 5];
             c.skills = [0; NUM_SKILLS];
         }
         let p = P_ATRIBUTOS;
         titulo(self, p, "Atributos");
-        let libres = if battle { 0 } else { c.puntos_atributos() };
-        let mods = mod_raza(self.datos_juego().as_deref(), c.raza);
-        let mejores = recomendadas::atributos(c.clase);
-        for i in 0..5 {
-            let f = r(p.x + 12.0, p.y + 40.0 + i as f32 * 22.0, p.w - 24.0, 20.0);
-            let bueno = mejores.contains(&i) && !battle;
-            if bueno {
-                self.ui.rombo(f.x + 5.0, f.y + 10.0, 3.5, O_DORADO);
-                self.ui.ayuda_si(f, &format!("Recomendado para {}.", CLASES[c.clase]));
-            }
-            let col = if bueno { O_TITULO } else { O_TEXTO };
-            self.letra(ATRIBUTOS[i], r(f.x + 12.0, f.y, 76.0, f.h), Alin::Izq, 11.5, col, false);
-            if mods[i] != 0 {
-                let col = if mods[i] > 0 { VERDE } else { ROJO };
-                self.letra(&format!("{:+}", mods[i]), r(f.x + 82.0, f.y, 18.0, f.h), Alin::Der, 11.0, col, true);
-            }
-            let num = r(f.x + f.w - 38.0, f.y + 2.0, 20.0, 16.0);
-            self.casilla_numero(num, &c.atributos[i].to_string(), WHITE);
-            if !battle {
-                let menos = r(num.x - 17.0, num.y, 15.0, 16.0);
-                let mas = r(num.x + num.w + 2.0, num.y, 16.0, 16.0);
-                let rueda = if f.contiene(self.ui.mouse) { std::mem::take(&mut self.ui.rueda) } else { 0.0 };
-                if (self.ui.boton_oscuro(mas, "+", c.atributos[i] < 18 && libres > 0) || rueda > 0.0)
-                    && c.atributos[i] < 18
-                    && libres > 0
-                {
-                    c.atributos[i] += 1;
-                } else if (c.atributos[i] > 6 && f.contiene(self.ui.mouse) && self.ui.boton_oscuro(menos, "−", true)
-                    || rueda < 0.0)
-                    && c.atributos[i] > 6
-                {
-                    c.atributos[i] -= 1;
-                }
-            }
-        }
-        let pie = r(p.x + 12.0, p.y + 153.0, p.w - 24.0, 18.0);
-        if battle {
-            self.letra("Iguales para todos", pie, Alin::Centro, 12.0, O_APAGADO, false);
-        } else {
-            self.letra("Puntos restantes", pie, Alin::Izq, 12.0, O_APAGADO, true);
-            self.casilla_numero(r(pie.x + pie.w - 38.0, pie.y + 1.0, 38.0, 16.0), &c.puntos_atributos().to_string(), O_TITULO);
-        }
+        let pie = if battle { p.y + 150.0 } else { p.y + 153.0 };
+        self.filas_atributos(&mut c.atributos, c.clase, c.raza, r(p.x + 12.0, p.y + 40.0, p.w - 24.0, 22.0), pie);
 
         // Skills.
         let p = P_SKILLS;
         if battle {
             titulo(self, p, "Personaje de batalla");
             self.creacion_battle(r(p.x, p.y + 40.0, p.w, p.h - 40.0));
+            let b = r(p.x + p.w - 172.0, p.y + 389.0, 158.0, 22.0);
+            self.ui.ayuda_si(b, "Reparte los 40 puntos de atributos según tu clase. Después podés cambiarlos.");
+            if self.ui.boton_oscuro(b, "Repartir por mí", true) {
+                c.atributos = recomendadas::repartir_atributos(c.clase);
+                self.son.wav_nombre("click", 0);
+            }
         } else {
             titulo(self, p, "Habilidades");
             let rec = recomendadas::skills(c.clase, c.raza);
@@ -372,7 +416,7 @@ impl App {
         // Volver, ayuda y Crear.
         let p = P_ABAJO;
         let t = if battle {
-            "Elegí nombre, clase, raza, género y cabeza: el resto es igual para todos."
+            "Repartí 40 puntos de atributos (hasta 18 cada uno). En la base los cambiás gratis."
         } else {
             "Repartí 40 puntos de atributos (hasta 18 cada uno) y 10 de habilidades."
         };
@@ -441,38 +485,54 @@ impl App {
             dato(self, E_REPUTACION, i, 24.0, n, &miles(v as i64), c);
         }
 
-        // Skills.
-        match ao_protocol::skills::tope_por_nivel(u.nivel) {
-            100.. => self.recuadro(E_SKILLS, "Habilidades"),
-            t => self.recuadro(E_SKILLS, &format!("Habilidades (hasta {t} en tu nivel)")),
-        }
-        let mut libres = u.skill_pts as i32 - d.iter().map(|&x| x as i32).sum::<i32>();
-        if !self.ui.boton_abajo {
-            self.skill_rep = None;
-        }
-        for (i, puesto) in d.iter_mut().enumerate() {
-            let total = u.skills[i] as i32 + *puesto as i32;
-            let de = rec.iter().find(|x| x.skill == i);
-            let tope = ao_protocol::skills::tope_al_repartir(i as u8 + 1, u.nivel) as i32; // D-552
-            let (mas, menos) = (libres > 0 && total < tope, *puesto > 0);
-            let k = self.renglon_skill(i, fila_est(i), total, menos, de, mas, menos);
-            let k = k.min(libres).min((tope - total).max(0)).max(-(*puesto as i32));
-            if total >= tope && tope < 100 {
-                self.ui.ayuda_si(fila_est(i).0, &format!("{}: en tu nivel llega hasta {tope}. También sube sola al usarla.", SKILLS[i]));
+        // Skills. En el battle, al cambiar los atributos, van en su lugar.
+        let battle = self.battle.activo;
+        let mut guardar = false;
+        if let Some(a) = self.v.atributos.filter(|_| battle && raza < RAZAS.len() && clase < CLASES.len()) {
+            self.cambiar_atributos(a, clase, raza);
+        } else {
+            match ao_protocol::skills::tope_por_nivel(u.nivel) {
+                100.. => self.recuadro(E_SKILLS, "Habilidades"),
+                t => self.recuadro(E_SKILLS, &format!("Habilidades (hasta {t} en tu nivel)")),
             }
-            if k != 0 {
-                *puesto = (*puesto as i32 + k) as u8;
-                libres -= k;
-                self.son.wav_nombre("click", 0);
+            let mut libres = u.skill_pts as i32 - d.iter().map(|&x| x as i32).sum::<i32>();
+            if !self.ui.boton_abajo {
+                self.skill_rep = None;
+            }
+            for (i, puesto) in d.iter_mut().enumerate() {
+                let total = u.skills[i] as i32 + *puesto as i32;
+                let de = rec.iter().find(|x| x.skill == i);
+                let tope = ao_protocol::skills::tope_al_repartir(i as u8 + 1, u.nivel) as i32; // D-552
+                let (mas, menos) = (libres > 0 && total < tope, *puesto > 0);
+                let k = self.renglon_skill(i, fila_est(i), total, menos, de, mas, menos);
+                let k = k.min(libres).min((tope - total).max(0)).max(-(*puesto as i32));
+                if total >= tope && tope < 100 {
+                    self.ui.ayuda_si(fila_est(i).0, &format!("{}: en tu nivel llega hasta {tope}. También sube sola al usarla.", SKILLS[i]));
+                }
+                if k != 0 {
+                    *puesto = (*puesto as i32 + k) as u8;
+                    libres -= k;
+                    self.son.wav_nombre("click", 0);
+                }
+            }
+            let hay_cambios = d.iter().any(|&x| x > 0);
+            let y = E_SKILLS.y + E_SKILLS.h - 36.0;
+            self.letra("Puntos libres", r(E_SKILLS.x + 12.0, y + 4.0, 80.0, 20.0), Alin::Izq, 12.0, O_APAGADO, true);
+            self.casilla_numero(r(E_SKILLS.x + 96.0, y + 6.0, 34.0, 16.0), &libres.to_string(), O_TITULO);
+            let b = r(E_SKILLS.x + E_SKILLS.w - 132.0, y + 1.0, 120.0, 26.0);
+            if battle {
+                // Las habilidades ya están al máximo; lo que se reparte son los atributos (C-263).
+                self.ui.ayuda_si(b, "Repartir de nuevo tus 40 puntos de atributos. Es gratis, en la base.");
+                if self.ui.boton_oscuro(b, "Cambiar atributos", true) || std::mem::take(&mut self.v.pidio_atributos) {
+                    let a = ao_protocol::atributos::sin_raza(&u.atributos, &mod_raza(self.datos_juego().as_deref(), raza));
+                    let bien = ao_protocol::atributos::validos(&a);
+                    self.v.atributos = Some(if bien { a } else { recomendadas::repartir_atributos(clase) });
+                }
+            } else {
+                self.ui.ayuda_si(b, "Los puntos repartidos valen recién cuando los guardás.");
+                guardar = self.ui.boton_oscuro(b, "Guardar", hay_cambios);
             }
         }
-        let hay_cambios = d.iter().any(|&x| x > 0);
-        let y = E_SKILLS.y + E_SKILLS.h - 36.0;
-        self.letra("Puntos libres", r(E_SKILLS.x + 12.0, y + 4.0, 80.0, 20.0), Alin::Izq, 12.0, O_APAGADO, true);
-        self.casilla_numero(r(E_SKILLS.x + 96.0, y + 6.0, 34.0, 16.0), &libres.to_string(), O_TITULO);
-        let b = r(E_SKILLS.x + E_SKILLS.w - 132.0, y + 1.0, 120.0, 26.0);
-        self.ui.ayuda_si(b, "Los puntos repartidos valen recién cuando los guardás.");
-        let guardar = self.ui.boton_oscuro(b, "Guardar", hay_cambios);
 
         // Totales.
         self.recuadro(E_ESTADISTICAS, "Estadísticas");
@@ -502,6 +562,7 @@ impl App {
         if cerrar || self.ui.escape {
             self.ui.escape = false;
             self.v.estadisticas = false;
+            self.v.atributos = None;
             return;
         }
         self.v.skills = Some(d);

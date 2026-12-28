@@ -56,6 +56,10 @@ impl World {
                 j.por_equipar = elegido;
             }
         }
+        let cambio = self.battle_revisar_atributos(ui)?;
+        if let Some(b) = &mut self.battle {
+            b.jugador(nombre).atributos_nuevos = cambio;
+        }
         self.battle_poner_numeros(ui)?;
         self.battle_poner_hechizos(ui);
         Ok(())
@@ -81,6 +85,10 @@ impl World {
         );
         if self.battle_jugador(ui).is_some_and(|j| j.congelado) {
             self.write_console_msg(1, ui, super::gm::MSG_CONGELADO, font::GUILD);
+        }
+        if self.battle_jugador(ui).is_some_and(|j| std::mem::take(&mut j.atributos_nuevos)) {
+            let m = "Ahora los atributos se reparten como quieras. Te pusimos los recomendados para tu clase: cambialos gratis en la base, desde Menú, Estadísticas, Cambiar atributos.";
+            self.write_console_msg(1, ui, m, font::GUILD);
         }
         self.battle_cobrar_lo_que_le_deben(ui);
         self.battle_mandar_barra(ui);

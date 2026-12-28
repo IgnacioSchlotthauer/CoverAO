@@ -186,7 +186,7 @@ impl App {
     }
 
     fn accion_raton(&mut self, a: Accion, doble: bool) {
-        let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
+        let shift = self.shift_libre();
         match a {
             Accion::Nada => {}
             Accion::Lanzar => self.click_mundo(true, doble),

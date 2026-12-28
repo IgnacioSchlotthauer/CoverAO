@@ -59,21 +59,11 @@ fn clave_facil(cuenta: &str, clave: &str) -> bool {
     clave.trim().chars().count() < 5 || normalize_name(clave) == cuenta
 }
 
-/// Base de cada atributo en el formulario de creación (frmCrearPersonaje.frm:2075).
-pub const ATRIBUTO_CREACION_MIN: u8 = 6;
-/// Tope de cada atributo en el formulario de creación (frmCrearPersonaje.frm:1777).
-pub const ATRIBUTO_CREACION_MAX: u8 = 18;
-/// Puntos a repartir en la creación (frmCrearPersonaje.frm:2070, `lbAtributos = 40`).
-pub const PUNTOS_ATRIBUTOS_CREACION: u32 = 40;
-
 /// D-079: atributos de creación como los arma el cliente: cada uno entre 6 y 18 y la suma no
 /// más de `5 × 6 + 40 = 70`. Ningún cliente obliga a gastar todos los puntos, así que una suma
 /// menor es válida.
 pub fn atributos_creacion_validos(a: &[u8; 5]) -> bool {
-    a.iter()
-        .all(|v| (ATRIBUTO_CREACION_MIN..=ATRIBUTO_CREACION_MAX).contains(v))
-        && a.iter().map(|&v| v as u32).sum::<u32>()
-            <= 5 * ATRIBUTO_CREACION_MIN as u32 + PUNTOS_ATRIBUTOS_CREACION
+    ao_protocol::atributos::validos(a)
 }
 
 /// `RGB(r, g, b)`.
@@ -623,7 +613,8 @@ impl World {
             u.social = Default::default();
         }
         if self.en_battle() {
-            return self.battle_crear(ui, name, account, user_raza, user_sexo, user_clase, cabeza);
+            let atributos = [fuerza, agilidad, inteligencia, carisma, constitucion];
+            return self.battle_crear(ui, name, account, [user_raza, user_sexo, user_clase], cabeza, atributos);
         }
         // D-484 (`[compat] nombres_battle`): el nombre es de un personaje de batalla ajeno. D-550: o
         // lo dejó otro hace poco.
@@ -670,8 +661,10 @@ impl World {
             } else {
                 hogar as i32
             };
-            // Byte + Single ⇒ Single, asignado a Byte con CByte (redondeo bancario).
-            let at = |b: u8, m: f32| cbyte((b as f32 + m) as f64);
+            // Byte + Single ⇒ Single, asignado a Byte con CByte (redondeo bancario). D-571: nunca
+            // menos de 1 (el VB6 corta con error 6 y el personaje no se crea).
+            let minimo = if self.opts.validar_atributos_creacion { 1.0 } else { f32::MIN };
+            let at = |b: u8, m: f32| cbyte((b as f32 + m).max(minimo) as f64);
             u.stats.user_atributos[0] = at(fuerza, m.fuerza)?;
             u.stats.user_atributos[1] = at(agilidad, m.agilidad)?;
             u.stats.user_atributos[2] = at(inteligencia, m.inteligencia)?;

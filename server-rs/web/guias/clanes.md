@@ -30,4 +30,5 @@ El que recién entra no puede sacar nada por 3 días. Si el líder no aparece en
 
 - Empieza con 20 lugares y 20 miembros. Con oro del clan llega a 80 lugares y 50 miembros.
 - Cada movimiento queda anotado: quién, qué y cuándo.
-- La **sede** es un salón sólo de tu clan, con banquero y subastas. Se entra desde el Maestre.
+- La **sede** es un lugar sólo de tu clan: salón del trono, templo, taberna, plaza, banquero y subastas. Se entra desde el Maestre.
+- En la bóveda, doble clic guarda o saca. Con Shift apretado, toda la pila.

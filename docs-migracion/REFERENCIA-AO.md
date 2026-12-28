@@ -342,7 +342,7 @@ Además (D-087): el paquete 16 (fin de comercio) sin comercio abierto ya no desc
 | 12 | P2 | Pociones 8 y 9 (Portal, Anti-Estupidez) no hacen nada | ✅ **Hecho (D-083)**: 9 cura la estupidez (`pocion_anti_estupidez`); 8 (Portal) sin efecto, nadie la vende. Implementar o quitar de la venta | servidor + datos |
 | 13 | P2 | Hotkeys 1-0 y macro de fabricación con cantidad (AO20) | Barra de atajos y "fabricar N" en herrería/carpintería | cliente (+ servidor si se valida) |
 | 14 | P2 | Opciones en una sola lista | Solapas Jugabilidad / Audio / Video como AO20; habilitar cambio de contraseña | cliente + servidor |
-| 15 | P2 | Pociones de atributo sin tope 2× del valor original (0.13 lo tiene) | ✅ **Hecho (D-084)**: `tope_pociones_atributo`. Agregar `UserAtributosBackUP` y tope | servidor |
+| 15 | P2 | Pociones de atributo sin tope 2× del valor original (0.13 lo tiene) | ✅ Hecho (D-084) y **apagado el 28/12 (D-573)**: el dueño eligió 35 para todas las razas, como el CoverAO original. Vuelve con `tope_atributo_doble`. Agregar `UserAtributosBackUP` y tope | servidor |
 | 16 | P2 | Oro > 100.001 va directo a `UserList(UserIndex)` aunque `UserIndex = 0` (`MODULO_NPCs.bas:709-710`) | ✅ **Hecho (D-085)**: `oro_npc_sin_usuario_al_piso`. Tirar al piso si no hay usuario | servidor |
 | 17 | P2 | Facciones sin tope de reenlistadas ni control de matados al ingresar | ✅ **Hecho (D-086)**: `facciones_013` (reenlistadas ≤ 4, 200 = definitiva; sin muertes de la propia facción en Armada/Milicia). Copiar los chequeos de 0.13 si se quiere | servidor |
 

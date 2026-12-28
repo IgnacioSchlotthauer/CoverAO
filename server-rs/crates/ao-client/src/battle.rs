@@ -13,10 +13,10 @@ pub const SEG_AVISO: f64 = 6.0;
 pub const MAX_AVISOS: usize = 5;
 
 /// Comandos que sólo tiene el battle: volver a la base, entrar a pelear, las colas, los de GM y los de
-/// la temporada, los títulos, el nombre, el bando y el clan.
-pub const COMANDOS: [&str; 15] = [
+/// la temporada, los títulos, el nombre, el bando, el clan y los atributos.
+pub const COMANDOS: [&str; 16] = [
     "BASE", "BATALLA", "BATTLE", "COLA", "ABANDONAR", "TEMPORADA", "TITULOS", "TITULO", "COLOR", "AURA", "CAMBIARNOMBRE", "BANDO",
-    "BANDOS", "CLAN", "CLANES",
+    "BANDOS", "CLAN", "CLANES", "ATRIBUTOS",
 ];
 
 /// Lo que dice la pantalla de entrada con el battle elegido.
@@ -226,7 +226,7 @@ impl App {
     pub(crate) fn creacion_battle(&mut self, a: R) {
         let mut y = a.y + 8.0;
         for t in [
-            "Nace en el nivel máximo, con la vida y el maná de su clase y raza: dos personajes iguales tienen los mismos números.",
+            "Nace en el nivel máximo. Repartí los atributos como quieras: el rombo marca los recomendados para tu clase, y en la base los cambiás gratis.",
             "Todas las skills de pelea en 100 y todos los hechizos de su clase aprendidos.",
             "El mejor equipo de tienda que puede usar, sin cargo. No se pierde al morir.",
             "Las pociones y las flechas las repone gratis el boticario de la base.",

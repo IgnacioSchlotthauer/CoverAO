@@ -808,6 +808,7 @@ impl App {
                 // C-228: sin nada abre la ventana de colas.
                 "COLA" if self.battle.activo && !hay => self.abrir_cola(),
                 "TITULOS" if self.battle.activo && !hay => self.abrir_titulos(),
+                "ATRIBUTOS" if self.battle.activo && !hay => self.abrir_atributos(),
                 // C-223: los del battle, sólo conectado al battle.
                 c if self.battle.activo && crate::battle::COMANDOS.contains(&c) => {
                     self.comando_extra(format!("{c} {a}").trim().to_string())

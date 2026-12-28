@@ -249,7 +249,8 @@ impl App {
         if alt || ctrl {
             return;
         }
-        let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
+        // C-262: con las pociones en Shift, apretar un atajo lo usa; no lo cambia.
+        let shift = self.shift_libre();
         for (i, k) in TECLAS.iter().enumerate() {
             if !is_key_pressed(*k) || self.tecla_ocupada(*k) {
                 continue;

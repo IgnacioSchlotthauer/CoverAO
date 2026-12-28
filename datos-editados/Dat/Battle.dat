@@ -29,6 +29,7 @@ L6=* /GLOBAL texto les habla a todos; \nick texto, a uno solo. /AMIGOS, /ADDAMIG
 L7=* Grupo: /CREARPARTY, /PARTY con el fundador elegido, /ACCEPTPARTY nick, /PMSG texto y /SALIRPARTY.
 L8=* /DENUNCIAR nick motivo le avisa a los Game Masters que alguien hace trampa. /GM es para pedir ayuda.
 L9=* No hay comercio entre jugadores, misiones, oficios, monturas ni familiares. Resucitar e invocar criaturas, sólo en las batallas por equipos y en los eventos. Nada pasa del Battle al Mundo ni al revés.
+L10=* Los atributos se reparten como quieras: Menú, Estadísticas, Cambiar atributos (o /ATRIBUTOS). En la base es gratis, las veces que quieras. El Guerrero y el Mercenario pegan golpes críticos con armas de mano.
 
 [BASE]
 ' Dónde se aparece y los NPCs que se ponen al arrancar (número-x-y; definidos más abajo).
@@ -332,6 +333,13 @@ Paladin=100,100,100
 Cazador=100,100,100
 Mercenario=100,100,100
 Nigromante=100,100,100
+
+[RITMO]
+' Milisegundos entre dos golpes, dos hechizos y dos flechas, antes de contar la velocidad de cada
+' clase (`Balance.dat`). Sólo para el battle: el mundo usa los de `Server.ini` (D-570).
+Golpe=1100
+Hechizo=1050
+Flechas=1050
 
 [TITULOS]
 ' Los que se compran en la base (D-516): Tn=título,monedas. Se ven debajo del nombre. Los de las

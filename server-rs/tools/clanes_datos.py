@@ -2,10 +2,13 @@
 
     python3 server-rs/tools/clanes_datos.py          # escribe en datos-editados/
     python3 server-rs/tools/clanes_datos.py --ver    # sólo dice dónde pone cada Maestre
+    python3 server-rs/tools/clanes_datos.py --sede   # sólo rehace la sede (D-576)
 
 - **NPC 643**, Maestre de Clanes (`NpcType=17`), cerca del banquero de cada ciudad.
-- **Mapa 859**, la sede: la sala del trono del Salón Principal (828) sin criaturas. El servidor hace una
-  copia por clan; al cliente siempre le dice 859. Se sale por los dos pasillos del sur.
+- **Mapa 859**, la sede: un predio cercado con salón del trono, templo, taberna y plaza. Es el "Jardín
+  Secreto" (248), un mapa de pruebas de CoverAO al que no se llegaba, sin los carteles y portales que
+  llenaban el patio. Hasta D-576 era una sala del Panteón (828). El servidor hace una copia por clan; al
+  cliente siempre le dice 859. Se sale por el portón del sur.
 - `Dat/Map.dat` y `Dat/Clanes.dat`. Correrlo dos veces da lo mismo.
 """
 import os
@@ -14,10 +17,12 @@ import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import csmio  # noqa: E402
-from dungeons_nuevos import EDITADOS, ruta_mapa  # noqa: E402
+from dungeons_nuevos import EDITADOS, RAIZ, ruta_mapa  # noqa: E402
 
 MAESTRE, BANQUERO, SUBASTADOR = 643, 24, 164
-SEDE, SALA = 859, 828
+SEDE, PREDIO, NIX = 859, 248, 34
+SACERDOTE, COMIDAS, BEBIDAS = 5, 8, 15
+PUERTA, CARTEL_FUERTE = 247, 1386
 CIUDADES = (1, 20, 34, 60, 64, 112, 151, 180, 184, 194, 218, 770, 815)
 # Donde lo que elige `lugar` queda encimado con otro personaje o en el paso.
 A_MANO = {64: (39, 20), 112: (13, 67), 151: (83, 70), 770: (71, 54)}
@@ -56,7 +61,7 @@ Ausencia=30
 'El mapa de la sede (cada clan tiene su copia) y dónde se aparece. Con Mapa=0 no hay sedes.
 [SEDE]
 Mapa=859
-Entrada=51-50
+Entrada=50-65
 '''
 
 
@@ -109,17 +114,81 @@ def lugar(m):
 
 
 def sede():
-    m = csmio.leer(ruta_mapa(SALA))
+    m = csmio.leer(os.path.join(RAIZ, 'Servidor', 'Maps', f'mapa{PREDIO}.csm'))
     csmio.poner_nombre(m, 'Sede de clan')
     m.dat[64] = 1                                   # zona segura
     m.dat[66:70] = b'No  '
     m.dat[86:102] = b'CIUDAD'.ljust(16)
     m.dat[102:118] = b'BOSQUE'.ljust(16)
-    m.dat[134:138] = bytes((210, 210, 210, 0))      # un poco más de luz que el dungeon
+    m.dat[134:138] = csmio.leer(ruta_mapa(NIX)).dat[134:138]    # la luz de una ciudad
     m.dat[138:142] = b'\0' * 4                      # sin cartel con el nombre dibujado
-    m.npcs = [(46, 44, MAESTRE), (56, 44, BANQUERO), (66, 44, SUBASTADOR)]
-    m.salidas = [(x, 77, 1, 50, 50) for x in (21, 22, 25, 26, 76, 77, 80, 81)]
-    m.objetos = []
+
+    def plaza(x, y):
+        return 40 <= x <= 60 and 68 <= y <= 86
+
+    def limpiar(x, y):
+        """Lo que se saca: el patio (menos la plaza), el costado del salón, los tronos sueltos y
+        los cartelitos de la entrada, y la "Zona Pirata"."""
+        return (27 <= x <= 76 and 61 <= y <= 94 and not plaza(x, y) or 60 <= x <= 76 and 52 <= y <= 60
+                or 43 <= x <= 57 and 45 <= y <= 54 or 9 <= x <= 20 and 47 <= y <= 52)
+
+    def quedan(capa, *grh):
+        return [t for t in capa if not limpiar(t[0], t[1]) and t[2] not in grh]
+
+    jardin = [[tuple(t) for t in c if 28 <= t[0] <= 40 and 52 <= t[1] <= 58] for c in (m.capa2, m.capa3, m.objetos)]
+    charco = [b for b in m.bloqueos if 28 <= b[0] <= 40 and 52 <= b[1] <= 58]
+    # Las antorchas y las paredes de los costados del salón (25233 a 25236) quedan.
+    pared = [t for t in m.capa2 if 25233 <= t[2] <= 25236]
+    m.capa2 = [t for t in quedan(m.capa2) if t not in pared] + pared
+    m.capa3 = [t for t in quedan(m.capa3) if tuple(t[:2]) != (48, 95)]      # el portón
+    m.capa4 = [t for t in m.capa4 if not (60 <= t[0] <= 76 and 52 <= t[1] <= 60)]
+    m.objetos = quedan(m.objetos)
+    m.bloqueos = [b for b in m.bloqueos if not limpiar(*b[:2])]
+    m.luces = [t for t in m.luces if not limpiar(t[0], t[1])]
+    # La 34 y la 42 son el brillo de los portales que había.
+    m.particulas = [t for t in m.particulas if not limpiar(t[0], t[1]) and t[2] not in (34, 42)]
+    m.triggers = [t for t in m.triggers if not (27 <= t[0] <= 76 and 61 <= t[1] <= 94)]
+    for y in range(52, 101):
+        for x in range(27, 77):
+            i = (y - 1) * 100 + x - 1
+            if y >= 87 and x in (49, 50):
+                m.l1[i] = 8734 + y % 2 * 2 + x - 49                         # el camino al portón
+            elif 61 <= y <= 94 and not plaza(x, y) and x not in (49, 50) or 60 <= x <= 76 and y <= 60:
+                m.l1[i] = 6000 + (y - 1) % 4 * 4 + x % 4                    # pasto
+    # El estanque del otro lado del salón, igual al que ya estaba, y árboles, bancos y antorchas.
+    for capa, nuevo in zip((m.capa2, m.capa3, m.objetos), jardin):
+        capa += [(t[0] + 34, *t[1:]) for t in nuevo]
+    m.bloqueos += [(x + 34, y) for x, y in charco]
+    for y in range(53, 57):
+        for x in range(30, 38):
+            m.l1[(y - 1) * 100 + x + 33] = m.l1[(y - 1) * 100 + x - 1]      # el agua
+    for x, y in ((31, 66), (37, 75), (31, 84), (36, 91), (70, 66), (64, 75), (70, 84), (65, 91)):
+        m.capa3.append((x, y, 644))
+        m.bloqueos.append((x, y))
+    m.capa2 += [(x, y, 947) for x, y in ((43, 66), (56, 66), (43, 89), (56, 89))]
+    m.capa2 += [(x, y, 729 + k % 5) for k, (x, y) in enumerate(
+        ((29, 63), (34, 69), (28, 73), (33, 79), (29, 88), (38, 84), (45, 92), (62, 64), (73, 70), (67, 71),
+         (74, 78), (62, 82), (68, 88), (74, 92), (55, 93), (39, 64)))]
+    for x, y in ((47, 63), (52, 63), (47, 93), (52, 93)):
+        m.objetos.append((x, y, 565, 1))
+        m.bloqueos.append((x, y))
+    # Las casas tenían la puerta dibujada y se entraba por un portal: ahora es una puerta de verdad.
+    puertas = [t[:2] for t in m.capa3 if t[2] == 9194]
+    assert len(puertas) == 6
+    m.capa3 = [t for t in m.capa3 if t[2] != 9194]
+    paso = {(x - a, y - b) for x, y in puertas for a in (0, 1) for b in (1, 2, 3)}
+    # Al patio de arena no se entraba: un hueco en las piedras y otro al lado del cerco.
+    paso |= {(27, 21), (26, 13), (26, 14), (26, 15)}
+    m.bloqueos = [b for b in m.bloqueos if tuple(b[:2]) not in paso]
+    m.capa2 = [t for t in m.capa2 if tuple(t[:2]) not in ((26, 13), (26, 14), (26, 15))]
+    m.capa3 = [t for t in m.capa3 if tuple(t[:2]) != (27, 21)]
+    # Los 605 y 898 del mapa viejo no existen en obj.dat.
+    m.objetos = [o for o in m.objetos if o[2] not in (CARTEL_FUERTE, 605, 898)] + [(x, y, PUERTA, 1) for x, y in puertas]
+    m.npcs = [(45, 48, BANQUERO), (55, 48, MAESTRE), (45, 52, SUBASTADOR), (68, 13, SACERDOTE), (30, 12, COMIDAS), (33, 12, BEBIDAS)]
+    m.salidas = [(x, 94, 1, 50, 50) for x in (49, 50)]
+    for capa in (m.capa2, m.capa3, m.objetos):
+        capa.sort(key=lambda t: (t[1], t[0]))
+    m.bloqueos = sorted(set(map(tuple, m.bloqueos)), key=lambda t: (t[1], t[0]))
     return m
 
 
@@ -132,6 +201,12 @@ def leer_texto(rel):
 
 
 def main():
+    if '--sede' in sys.argv:
+        csmio.escribir(sede(), os.path.join(EDITADOS, 'Maps', f'mapa{SEDE}.csm'))
+        s, k = re.subn(r'(?m)^Entrada=\d+-\d+', 'Entrada=50-65', leer_texto('Dat/Clanes.dat'))
+        assert k == 1
+        escribir_texto('Dat/Clanes.dat', s)
+        return
     ver = '--ver' in sys.argv
     for n in CIUDADES:
         m = csmio.leer(ruta_mapa(n))

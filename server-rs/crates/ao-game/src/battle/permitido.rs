@@ -257,6 +257,11 @@ impl World {
                         self.battle_comando_nombre(ui, texto.trim().get(cmd.len()..).unwrap_or(""));
                         return Ok(false);
                     }
+                    // D-571.
+                    "ATRIBUTOS" => {
+                        self.battle_comando_atributos(ui, texto.trim().get(cmd.len()..).unwrap_or(""))?;
+                        return Ok(false);
+                    }
                     "ABANDONAR" => {
                         if !self.battle_dejar_partida(ui, Salida::Abandono)? {
                             self.write_console_msg(1, ui, "No estás en ninguna partida.", font::INFO);

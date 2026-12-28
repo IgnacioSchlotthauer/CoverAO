@@ -3858,3 +3858,4 @@
 16131=19841,78,138,26,46,4412010 ; Armadura Bruñida O4 (P-212)
 16132=19841,104,138,26,46,4609643 ; Armadura Bruñida O5 (P-212)
 16133=anim,1,16128,16129,16130,16131,16132 ; Armadura Bruñida caminar O (P-212)
+16134=19842,0,0,128,128,0 ; Aura de la Espada de Hielo (P-217)

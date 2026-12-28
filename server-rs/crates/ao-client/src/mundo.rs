@@ -116,12 +116,8 @@ pub struct Personaje {
     pub bando: u8,
     /// D-522: el nombre de su clan del battle; vacío si no tiene.
     pub clan: String,
-    /// C-243: opacidad del nombre y del clan, que se apagan si se pisan con otro.
+    /// C-243: opacidad del nombre y del clan, que se apagan si algo los tapa.
     pub nombre_alfa: (f32, f32),
-    /// C-243: cuánto más abajo va el nombre para no pisar al de al lado.
-    pub nombre_baja: f32,
-    /// C-243: caminó desde que apareció. Los vendedores no caminan.
-    pub camino: bool,
     /// D-494: lo que cobra el que lo mate ("cabeza con precio" del battle); 0 sin marca.
     pub precio: i16,
     /// D-550: lo que se ve en lugar de su equipo.
@@ -146,6 +142,8 @@ pub struct TextoMundo {
     pub marca: Option<i32>,
     /// C-243: ancho en píxeles, lo mide [`Mundo::terminar_textos`].
     pub ancho: f32,
+    /// C-266: el nombre propio y el que está bajo el mouse van encima de los que pisan.
+    pub arriba: bool,
 }
 
 pub struct Mundo {
@@ -1116,8 +1114,7 @@ impl Mundo {
         }
     }
 
-    /// C-243 (P-160): mide los textos, apaga los nombres que se pisan o que quedan sobre otro
-    /// personaje (ver [`crate::nombres`]) y los deja en el orden en que se dibujan. `mouse` va en
+    /// C-243 (P-160): mide los textos, apaga los nombres que quedan sobre otro personaje o un diálogo (ver [`crate::nombres`]) y los deja en el orden en que se dibujan. `mouse` va en
     /// píxeles de la vista; `None` si está afuera o sobre una ventana.
     pub fn terminar_textos(&mut self, r: &Recursos, mouse: Option<(f32, f32)>, ms: f32, medir: impl Fn(&str, f32, bool) -> f32) {
         use crate::nombres::{apagar, elegir, Caja, Etiqueta, Quien, ALTO_LINEA};
@@ -1126,7 +1123,7 @@ impl Mundo {
         }
         let caja = |t: &TextoMundo| -> Caja { (if t.centrado { t.x - t.ancho / 2.0 } else { t.x }, t.y, t.ancho, ALTO_LINEA) };
         let se_ve = |t: &&TextoMundo| t.color.a > 0.02;
-        let Mundo { textos, textos_pj, cuerpos_dib, personajes, user_x, user_y, nombres_criaturas, .. } = self;
+        let Mundo { textos, textos_pj, cuerpos_dib, personajes, nombres_criaturas, .. } = self;
         let mut fijos: Vec<Caja> = Vec::new();
         let mut etiquetas: Vec<Etiqueta> = Vec::new();
         let mut de: Vec<usize> = Vec::new();
@@ -1159,26 +1156,21 @@ impl Mundo {
             });
             etiquetas.push(Etiqueta {
                 quien,
-                visto: p.nombre_alfa.0 > 0.5,
-                dist: (p.x - *user_x).abs().max((p.y - *user_y).abs()),
                 tapado: (quien == Quien::Criatura && !*nombres_criaturas)
                     || (quien > Quien::Mouse
                         && texto_tapado(pts.iter().filter(|&&pt| cuerpos.iter().any(|c| c.cubre(r, pt))).count())),
-                quieto: !p.moviendo && (quien == Quien::Jugador || !p.camino),
                 nombre: caja(&textos[t.nombre.0]),
                 clan,
             });
             de.push(k);
         }
-        for (l, &k) in elegir(&etiquetas, &fijos).into_iter().zip(&de) {
+        for (i, (l, &k)) in elegir(&etiquetas, &fijos).into_iter().zip(&de).enumerate() {
             let t = &textos_pj[k];
             let Some(p) = personajes.get_mut(&t.ci) else { continue };
             p.nombre_alfa.0 = apagar(p.nombre_alfa.0, l.nombre, ms);
             p.nombre_alfa.1 = apagar(p.nombre_alfa.1, l.clan, ms);
-            if l.nombre {
-                p.nombre_baja = l.baja;
-            }
-            textos[t.nombre.0..t.nombre.0 + t.lineas].iter_mut().for_each(|x| x.y += p.nombre_baja);
+            let arriba = etiquetas[i].quien <= Quien::Mouse;
+            textos[t.nombre.0..t.nombre.0 + t.lineas].iter_mut().for_each(|x| x.arriba = arriba);
             textos[t.nombre.0].color.a *= p.nombre_alfa.0;
             textos[t.nombre.0 + 1..t.nombre.0 + t.lineas].iter_mut().for_each(|x| x.color.a *= p.nombre_alfa.1);
         }
@@ -1192,8 +1184,9 @@ impl Mundo {
     /// texturas distintas) y cortaban la tanda de dibujo: dos llamadas por personaje. Un nombre
     /// y un clan no se pisan (van 13 píxeles más abajo), así que no cambia cómo se ve.
     fn ordenar_textos(&mut self) {
-        if self.textos.windows(2).any(|w| w[0].tanda > w[1].tanda) {
-            self.textos.sort_by_key(|t| t.tanda);
+        let orden = |t: &TextoMundo| (t.tanda, t.arriba);
+        if self.textos.windows(2).any(|w| orden(&w[0]) > orden(&w[1])) {
+            self.textos.sort_by_key(orden);
         }
     }
 
@@ -1271,7 +1264,6 @@ impl Mundo {
         let vista = p.vista(es_user || ver_aspectos);
         let g_cuerpo = r.cuerpos.get(vista.cuerpo.max(0) as usize).map_or(0, |c| c.caminar[d] as i32);
         if movio {
-            p.camino = true;
             let n = r.cuadros(g_cuerpo).max(1) as f32;
             p.cuadro_caminar += ms * VELOCIDAD_BASE * 0.5 * velocidad;
             if p.cuadro_caminar > n {
@@ -1379,6 +1371,7 @@ impl Mundo {
                 tanda: 0,
                 marca: crate::bandos::emblema_chico(p.bando),
                 ancho: 0.0,
+                arriba: false,
             });
             let n2 = if p.privilegios == 5 {
                 format!("<{} Staff>", crate::app::NOMBRE_JUEGO)
@@ -1398,6 +1391,7 @@ impl Mundo {
                     tanda: 1,
                     marca: None,
                     ancho: 0.0,
+                    arriba: false,
                 });
             }
             if !p.clan.is_empty() {
@@ -1412,6 +1406,7 @@ impl Mundo {
                     tanda: 1,
                     marca: None,
                     ancho: 0.0,
+                    arriba: false,
                 });
             }
         }
@@ -1437,6 +1432,7 @@ impl Mundo {
                 tanda: 0,
                 marca: None,
                 ancho: 0.0,
+                arriba: false,
             });
         }
 
@@ -1462,6 +1458,7 @@ impl Mundo {
                     tanda: 0,
                     marca: None,
                     ancho: 0.0,
+                    arriba: false,
                 });
             }
         }
@@ -1500,6 +1497,7 @@ impl Mundo {
                         tanda: 2,
                         marca: None,
                         ancho: 0.0,
+                        arriba: false,
                     });
                 }
             }
@@ -1729,6 +1727,9 @@ fn brillo_nombre(c: Color, t: f64) -> Color {
     Color::new(m(c.r), m(c.g), m(c.b), c.a)
 }
 
+/// El copo de `tools/graficos_nuevos/aura_hielo.py`.
+const GRH_AURA_HIELO: i32 = 16134;
+
 /// `PonerAura`.
 pub fn poner_aura(r: &Recursos, p: &mut Personaje) {
     let _ = r;
@@ -1750,7 +1751,8 @@ pub fn poner_aura(r: &Recursos, p: &mut Personaje) {
         28 => (20147, rgb_hex(0x0000FF)),
         29 => (20146, rgb_hex(0x006B1B)),
         30 => (20200, rgb_hex(0xCCFF33)),
-        32 => (20147, rgb_hex(0x0000FF)),
+        // C-264: en el VB6 la Espada de Hielo llevaba la misma aura que la Argentum (28).
+        32 => (GRH_AURA_HIELO, rgb_hex(0x2FA8FF)),
         _ => (0, WHITE),
     };
 }

@@ -187,7 +187,10 @@ impl App {
 
     pub(crate) fn atacar(&mut self) {
         let t = get_time();
+        self.iv.golpe_guardado = false;
         if t < self.iv.atacar {
+            // C-262: apretado un poco antes de hora, sale solo en cuanto se puede.
+            self.iv.golpe_guardado = self.iv.atacar - t <= crate::app::ADELANTO;
             return;
         }
         if self.user.muerto() {
@@ -322,6 +325,7 @@ impl App {
             return;
         }
         self.iv.trabajo = t + INT_TRABAJO;
+        self.iv.pidio_hechizo = t + crate::app::ESPERA_OBJETIVO;
         self.enviar(C::CastSpell { spell: s as u8 + 1 });
         self.enviar(C::Work { skill: SKILL_MAGIA });
     }
@@ -350,7 +354,10 @@ impl App {
         // no teletransporta al staff: cada click lo subía una baldosa a través de las paredes.
         let (ux, uy) = (self.mundo.user_x, self.mundo.user_y);
         let sobre_si = tx == ux && (ty == uy || ty == uy - 1);
-        if !sobre_si && (is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift)) {
+        // C-262: con un hechizo o una flecha listos, el clic es para tirarlos aunque Shift esté
+        // apretado.
+        let lanzando = self.usando_skill != 0 || get_time() < self.iv.pidio_hechizo;
+        if !sobre_si && !lanzando && self.shift_libre() {
             let map = self.mundo.mapa;
             self.enviar(C::WarpChar {
                 user_name: "YO".into(),
@@ -360,27 +367,12 @@ impl App {
             });
             return;
         }
-        if self.usando_skill != 0 {
-            let t = get_time();
-            let skill = self.usando_skill;
-            if skill == SKILL_MAGIA {
-                if t < self.iv.hechizo {
-                    return;
-                }
-                self.iv.hechizo = t + self.iv.t_hechizo();
-                self.iv.atacar = self.iv.atacar.max(t + self.iv.t_combo());
-                self.iv.flechas = self.iv.flechas.max(t + self.iv.t_hechizo());
-            } else if skill == SKILL_PROYECTILES || skill == SKILL_ARROJADIZAS {
-                if t < self.iv.flechas {
-                    return;
-                }
-                self.iv.flechas = t + self.iv.t_flechas();
-                // El servidor pide el intervalo de flechas para golpear y para lanzar.
-                self.iv.atacar = self.iv.atacar.max(t + self.iv.t_flechas());
-                self.iv.hechizo = self.iv.hechizo.max(t + self.iv.t_flechas());
-            }
-            self.usando_skill = 0;
-            self.enviar(C::WorkLeftClick { x, y, skill });
+        if self.usando_skill == 0 && get_time() < self.iv.pidio_hechizo {
+            // El servidor todavía no contestó "elegí el objetivo": el clic queda esperando.
+            self.iv.objetivo_guardado = Some(((x, y), self.iv.pidio_hechizo));
+            return;
+        }
+        if self.tirar_en(x, y) {
             return;
         }
         self.enviar(C::LeftClick { x, y });
@@ -388,6 +380,75 @@ impl App {
         if doble {
             self.enviar(C::DoubleClick { x, y });
         }
+    }
+
+    /// ¿Shift está apretado y no es la tecla de un macro? (C-262: con las pociones en Shift no salía
+    /// ningún golpe ni hechizo mientras se tomaban.)
+    pub(crate) fn shift_libre(&self) -> bool {
+        (is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift))
+            && !(0..crate::config::MAX_MACROS).any(|i| {
+                self.cfg.macros.get(i).is_some_and(|m| m.accion != 0)
+                    && matches!(self.tecla_de_macro(i), Some(KeyCode::LeftShift | KeyCode::RightShift))
+            })
+    }
+
+    /// C-262: el golpe y el objetivo que se apretaron antes de hora, en cuanto se puede.
+    fn atender_guardados(&mut self) {
+        let t = get_time();
+        if self.iv.golpe_guardado && t >= self.iv.atacar {
+            self.atacar();
+        }
+        let Some((donde, hasta)) = self.iv.objetivo_guardado else { return };
+        if t > hasta {
+            self.iv.objetivo_guardado = None;
+        } else if self.usando_skill != 0 {
+            // Donde está el mouse ahora: el objetivo pudo haber caminado. Si ya salió del mapa,
+            // donde se hizo el clic.
+            let vista = self.vista();
+            let (x, y) = if vista.contiene(self.ui.mouse) {
+                let (x, y) = self.mundo.baldosa_en(self.ui.mouse.x - vista.x, self.ui.mouse.y - vista.y);
+                (x as u8, y as u8)
+            } else {
+                donde
+            };
+            self.tirar_en(x, y);
+        }
+    }
+
+    /// Con un hechizo, una flecha u otra cosa esperando el objetivo, la tira en esa baldosa.
+    /// `false` si no había nada esperando.
+    fn tirar_en(&mut self, x: u8, y: u8) -> bool {
+        if self.usando_skill != 0 {
+            let t = get_time();
+            let skill = self.usando_skill;
+            let falta = match skill {
+                SKILL_MAGIA => self.iv.hechizo - t,
+                SKILL_PROYECTILES | SKILL_ARROJADIZAS => self.iv.flechas - t,
+                _ => 0.0,
+            };
+            if falta > 0.0 {
+                if falta <= crate::app::ADELANTO {
+                    self.iv.objetivo_guardado = Some(((x, y), t + falta + 0.1));
+                }
+                return true;
+            }
+            self.iv.objetivo_guardado = None;
+            self.iv.pidio_hechizo = 0.0;
+            if skill == SKILL_MAGIA {
+                self.iv.hechizo = t + self.iv.t_hechizo();
+                self.iv.atacar = self.iv.atacar.max(t + self.iv.t_combo());
+                self.iv.flechas = self.iv.flechas.max(t + self.iv.t_hechizo());
+            } else if skill == SKILL_PROYECTILES || skill == SKILL_ARROJADIZAS {
+                self.iv.flechas = t + self.iv.t_flechas();
+                // El servidor pide el intervalo de flechas para golpear y para lanzar.
+                self.iv.atacar = self.iv.atacar.max(t + self.iv.t_flechas());
+                self.iv.hechizo = self.iv.hechizo.max(t + self.iv.t_flechas());
+            }
+            self.usando_skill = 0;
+            self.enviar(C::WorkLeftClick { x, y, skill });
+            return true;
+        }
+        false
     }
 
     /// Teclado del juego (sin chat abierto ni ventana que tome el teclado).
@@ -408,8 +469,8 @@ impl App {
             return;
         }
         // Como `Form_KeyUp`: un golpe por cada vez que se aprieta (mantener no repite) y no
-        // con Shift.
-        let shift = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
+        // con Shift, salvo que Shift sea la tecla de un macro.
+        let shift = self.shift_libre();
         if self.apretada(&t.atacar) && !shift {
             self.desactivar_macro_trabajo();
             self.atacar();
@@ -689,6 +750,12 @@ impl App {
         }
         let libre = !modal && vista.contiene(self.ui.mouse) && !self.ui.click_usado;
         self.raton_mundo(libre);
+        if modal || self.escribiendo || self.user.muerto() {
+            self.iv.golpe_guardado = false;
+            self.iv.objetivo_guardado = None;
+        } else {
+            self.atender_guardados();
+        }
         if self.ui.click && !self.ui.click_usado {
             // Click en ningún lado: suelta el foco de los campos.
             if !chat.contiene(self.ui.mouse) {

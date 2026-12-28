@@ -139,7 +139,7 @@ pub struct GameOptions {
     /// El VB6 no tiene `Case 9`: no hace nada.
     pub pocion_anti_estupidez: bool,
     /// Tope de las pociones de atributo en 2× el valor original (`UserAtributosBackUP`), como
-    /// AO 0.13 (D-084). El VB6 sólo topea en `MAXATRIBUTOS`.
+    /// AO 0.13 (D-084). El VB6 sólo topea en `MAXATRIBUTOS`, y así está el juego (D-573).
     pub tope_pociones_atributo: bool,
     /// D-453: los hechizos que suben agilidad o fuerza (Celeridad, Fuerza...) topean como las
     /// pociones con `tope_pociones_atributo`: en 2× el valor original. El VB6 sólo en
@@ -525,6 +525,12 @@ pub struct GameOptions {
     /// (`GolpeParalizaUsuario`/`GolpeParalizaNPC`): `skill × 0,2 + nivel × 0,66` sobre 500
     /// (Bardo sobre 300).
     pub nudillos_paralizan: bool,
+    /// D-572 (pedido del dueño): el Guerrero y el Mercenario, con un arma de mano que no apuñale,
+    /// a veces pegan un golpe crítico ([`crate::combate::suerte_critico`]) que hace la mitad más.
+    pub golpe_critico: bool,
+    /// D-575: la puñalada a un jugador suma entre un 70 y un 90 % del golpe, y no el 140 % (Asesino)
+    /// o 150 % del VB6.
+    pub apunalada_suave: bool,
     /// D-523 (P-126, regla del dueño): hasta nivel 24 sólo ataca quien lleva 5 niveles o menos;
     /// la parálisis dura según la diferencia de nivel, tiene 5 s de pausa entre jugadores y se
     /// corta para las clases sin maná como en V0.9; matar a un rival da experiencia; boleadoras
@@ -762,6 +768,8 @@ impl Default for GameOptions {
             errores_combate: false,
             usar_sin_expulsar: false,
             nudillos_paralizan: false,
+            golpe_critico: false,
+            apunalada_suave: false,
             pelea_niveles_bajos: false,
             jefes_para_grupos: false,
             jefes_que_invocan: false,

@@ -9,6 +9,7 @@
 //!
 //! No hay cifrado ni checksum (ver docs-migracion/PROTOCOLO.md y MIGRATION_LOG D-002).
 
+pub mod atributos;
 pub mod battle;
 pub mod bytequeue;
 pub mod cara;

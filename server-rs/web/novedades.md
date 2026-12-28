@@ -4,6 +4,23 @@ Lo último que cambió en el juego.
 
 ## 28 de diciembre de 2026
 
+- Battle: los atributos se reparten como quieras. El rombo marca los recomendados para tu clase, y "Repartir por mí" los pone solo. En la base los cambiás gratis desde Estadísticas.
+- Battle: se pega, se lanza y se flecha más rápido.
+- El Guerrero y el Mercenario tienen su golpe especial: con un arma de mano, a veces pegan un golpe crítico que hace la mitad más de daño.
+- Con pociones y hechizos, la agilidad y la fuerza llegan a 35 en todas las razas. Antes algunas quedaban más abajo.
+- La puñalada a otro jugador suma entre un 70% y un 90% más al golpe, en vez de un 140%. A las criaturas les sigue sacando lo mismo.
+- Las ventanas del mercader, la bóveda y las cantidades tienen un solo estilo, con los marcos y botones del resto del juego.
+- En la bóveda del clan, doble clic guarda o saca un objeto. Con Shift apretado, toda la pila.
+- La sede del clan es otro lugar: un predio con salón del trono, templo, taberna, plaza y casas.
+- La runa a Nix te deja en el camino, un poco más arriba de la puerta.
+- Los nombres vuelven a verse siempre, aunque se superpongan. El tuyo y el del que señalás quedan arriba.
+- Los casilleros de equipo, debajo del inventario, van en este orden: gorro o casco, escudo, túnica o armadura y arma.
+- Las puñaladas y los golpes críticos se ven: el total del golpe aparece en amarillo sobre la cabeza.
+- Un golpe, un hechizo o una flecha apretados un poco antes de tiempo ya no se pierden: salen apenas se puede.
+- Tomando pociones con Shift apretado se puede pegar y lanzar hechizos.
+- La [[Espada De Hielo]] tiene su propio brillo, un copo de nieve.
+- Abrir el ranking ya no cierra el juego.
+- Un enano con la inteligencia en 6 ya se puede crear.
 - Battle: en el Coliseo y en el de novatos hay un botón para volver a la base. Si no hay nadie, te avisa y te ofrece buscar una partida.
 - Enanos y gnomos consiguen en cada nivel ropa que defiende lo mismo que la de los altos. Diez prendas tienen ahora su versión para ellos, entre otras la [[Armadura de Placas Roja (Bajos)]] y la [[Túnica de Clérigo (Bajos)]].
 - La [[Armadura Bruñida]], que era sólo para enanos y gnomos, la pueden hacer los herreros también para los altos.

@@ -12,6 +12,7 @@
 //!   `cargo test --release -p ao-server --test matriz_combate -- --ignored --nocapture matriz_completa`
 //!   Variables: `MATRIZ_REPS` (20), `MATRIZ_HILOS` (3), `MATRIZ_NIVELES` ("1,15,30,40,50"),
 //!   `MATRIZ_SALIDA` (archivo Markdown con las tablas; por defecto en el directorio temporal),
+//!   `MATRIZ_EFECTOS=35` o `doble` (con las pociones de fuerza y agilidad tomadas, D-573),
 //!   `MATRIZ_TOPE_S` (300 s de juego por duelo), `MATRIZ_SIN_NUDILLOS=1` (no usa nudillos, D-390).
 //! - `catalogo_de_tiendas` (ignorado) lista el equipo y los hechizos elegidos por clase y nivel.
 //!
@@ -345,6 +346,14 @@ impl Srv {
                 u.stats.user_skills[(sk - 1) as usize] = tope;
             }
             u.stats.skill_pts = 0;
+            // `MATRIZ_EFECTOS=35` o `doble` (D-573): con las pociones de fuerza y agilidad ya tomadas,
+            // hasta 35 o hasta el doble de la propia.
+            if let Ok(v) = std::env::var("MATRIZ_EFECTOS") {
+                for i in [0, 1] {
+                    let propia = u.stats.user_atributos[i];
+                    u.stats.user_atributos[i] = if v == "doble" { (2 * propia).min(35) } else { 35 };
+                }
+            }
             u.flags.modo_combate = true;
             u.flags.seguro = false;
         }

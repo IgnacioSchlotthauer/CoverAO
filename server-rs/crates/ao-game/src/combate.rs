@@ -4,6 +4,7 @@ use crate::consts::*;
 use crate::npc::tipo_ai;
 use crate::pelea_bajos::Paralizador;
 use crate::send::{font, to_u8, SendTarget};
+use crate::protocol::VB_YELLOW;
 use crate::usuarios::{chat_over_head, VB_RED};
 use crate::world::World;
 use ao_data::consts::{
@@ -116,6 +117,13 @@ pub fn umbral_meditacion(min_hp: i16, inteligencia: u8, meditar: u8, r: i32) -> 
 /// `CalcularDarExp`: `CLng(ElDaño * (GiveEXP / MaxHP))`.
 pub fn exp_por_dano(dano: i32, give_exp: i32, max_hp: i32) -> VbResult<i32> {
     clng(dano as f64 * (give_exp as f64 / max_hp as f64))
+}
+
+/// D-572: de cada 100 golpes, cuántos son críticos con esa skill del arma (`DoGolpeCritico`): 5 con
+/// 10, 8 con 60 y 15 con 100.
+pub fn suerte_critico(sk: u8) -> i32 {
+    let s = sk as f64;
+    ((((0.00000003 * s + 0.000006) * s + 0.000107) * s + 0.0493) * 100.0).floor() as i32
 }
 
 /// `Suerte` de `DoApuñalar` (Trabajo.bas:1182-1195).
@@ -235,6 +243,12 @@ impl World {
             dano.to_string()
         };
         self.write(ui, &chat_over_head(&s, char_index, VB_RED));
+    }
+
+    /// D-574: una puñalada o un golpe crítico, en amarillo y con el total del golpe. El número del
+    /// golpe común se tapa: sobre cada cabeza entra uno solo.
+    fn write_golpe_especial(&mut self, ui: i16, total: i32, char_index: i16) {
+        self.write(ui, &chat_over_head(&format!("¡{total}!"), char_index, VB_YELLOW));
     }
 
     /// `UserImpactoNpc` (SistemaCombate.bas:132).
@@ -419,6 +433,9 @@ impl World {
         if self.npcs[ni as usize].stats.min_hp > 0 && self.puede_apunalar(ui)? {
             self.do_apunalar(ui, ni, 0, long_to_int(dano)?)?;
             self.subir_skill(ui, skill::APUNALAR)?;
+        }
+        if self.npcs[ni as usize].stats.min_hp > 0 {
+            self.do_golpe_critico(ui, ni, 0, long_to_int(dano)?)?;
         }
         if self.npcs[ni as usize].stats.min_hp <= 0 {
             let n = &self.npcs[ni as usize];
@@ -1169,6 +1186,7 @@ impl World {
                 self.do_apunalar(atacante, 0, victima, dano_i)?;
                 self.subir_skill(atacante, skill::APUNALAR)?;
             }
+            self.do_golpe_critico(atacante, 0, victima, dano_i)?;
         }
         if self.users[victima as usize].stats.min_hp <= 0 {
             // Statistics.StoreFrag: sólo estadísticas en disco (no portado, D-026).
@@ -1625,7 +1643,11 @@ impl World {
         let suerte = suerte_apunalar(clase, sk)?;
         if self.rng.random_number(0, 100) < suerte as i32 {
             if vuser != 0 {
-                let f = if clase == class::ASESINO as i32 {
+                // D-575: con `apunalada_suave`, entre un 70 y un 90 % del golpe para todas las
+                // clases (pedido del dueño). El VB6: 140 % el Asesino y 150 % las demás.
+                let f = if self.opts.apunalada_suave {
+                    self.rng.random_number(70, 90) as f64 / 100.0
+                } else if clase == class::ASESINO as i32 {
                     1.4
                 } else {
                     1.5
@@ -1636,6 +1658,10 @@ impl World {
                     st.min_hp = st.min_hp.checked_sub(d).ok_or(VbError::Overflow)?;
                 }
                 self.battle_dano(ui, vuser, d as i32);
+                let ci = self.users[ui as usize].ch.char_index;
+                for quien in [ui, vuser] {
+                    self.write_golpe_especial(quien, dano as i32 + d as i32, ci);
+                }
                 let vn = self.users[vuser as usize].name.clone();
                 let un = self.users[ui as usize].name.clone();
                 self.write_console_msg(
@@ -1658,6 +1684,8 @@ impl World {
                     let n = self.npc_mut_checked(vnpc as i32)?;
                     n.stats.min_hp -= d2 as i32;
                 }
+                let ci = self.users[ui as usize].ch.char_index;
+                self.write_golpe_especial(ui, dano as i32 + d2 as i32, ci);
                 self.write_console_msg(
                     1,
                     ui,
@@ -1669,6 +1697,50 @@ impl World {
             }
         } else {
             self.write_console_msg(1, ui, "¡No has logrado apuñalar a tu enemigo!", font::FIGHT);
+        }
+        Ok(())
+    }
+
+    /// D-572: el golpe especial del Guerrero y el Mercenario. En CoverAO no tenían ninguno (el
+    /// Asesino apuñala, el Bardo paraliza con nudillos...). Es el `DoGolpeCritico` de los clones de
+    /// ImperiumAO, que lo tenía el cazarrecompensas y sólo con la Espada Vikinga: acá con cualquier
+    /// arma de mano que no apuñale, y con la skill del arma.
+    pub fn do_golpe_critico(&mut self, ui: i16, vnpc: i16, vuser: i16, dano: i16) -> VbResult<()> {
+        let clase = self.users[ui as usize].clase;
+        if !self.opts.golpe_critico || ![class::GUERRERO as i32, class::MERCENARIO as i32].contains(&clase) {
+            return Ok(());
+        }
+        let arma = self.users[ui as usize].invent.weapon_eqp_obj_index;
+        if arma <= 0 || dano <= 1 || self.arrojadiza(arma) {
+            return Ok(());
+        }
+        let o = self.obj(arma)?;
+        if o.proyectil != 0 || o.apunala != 0 {
+            return Ok(());
+        }
+        if self.rng.random_number(1, 100) > suerte_critico(self.skill_of(ui, skill::ARMAS)) {
+            return Ok(());
+        }
+        let d = dano / 2;
+        let ci = self.users[ui as usize].ch.char_index;
+        self.write_golpe_especial(ui, dano as i32 + d as i32, ci);
+        if vuser != 0 {
+            {
+                let st = &mut self.users[vuser as usize].stats;
+                st.min_hp = st.min_hp.checked_sub(d).ok_or(VbError::Overflow)?;
+            }
+            self.battle_dano(ui, vuser, d as i32);
+            self.write_golpe_especial(vuser, dano as i32 + d as i32, ci);
+            let (vn, un) = (self.users[vuser as usize].name.clone(), self.users[ui as usize].name.clone());
+            self.write_console_msg(1, ui, &format!("¡Golpe crítico! Le hiciste {d} más a {vn}."), font::FIGHT);
+            self.write_console_msg(1, vuser, &format!("¡{un} te pegó un golpe crítico: {d} más!"), font::FIGHT);
+            self.flush_buffer(vuser);
+        } else {
+            let d = d as i32;
+            self.colgante_al_danar(ui, vnpc, d.min(self.npc(vnpc as i32)?.stats.min_hp)); // D-551
+            self.npc_mut_checked(vnpc as i32)?.stats.min_hp -= d;
+            self.write_console_msg(1, ui, &format!("¡Golpe crítico! Le hiciste {d} más a la criatura."), font::FIGHT);
+            self.calcular_dar_exp(ui, vnpc, d)?;
         }
         Ok(())
     }

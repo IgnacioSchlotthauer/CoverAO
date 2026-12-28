@@ -209,7 +209,20 @@ impl Srv {
         self.enviar(conn, &ClientPacket::ConnectAccount { user_name: cuenta.into(), user_password: clave.into() })
     }
 
+    /// Vuelve a entrar con un personaje que ya existe: `(conexión, UserIndex, lo que recibió)`.
+    fn volver(&mut self, nombre: &str, cuenta: &str, clave: &str) -> (i32, i16, Leido) {
+        let c = self.cliente(&format!("10.0.1.{}", self.conn + 1));
+        self.entrar_cuenta(c, cuenta, clave);
+        let l = self.enviar(c, &ClientPacket::LoginExistingChar { user_name: nombre.into(), cuenta: cuenta.into() });
+        assert!(l.p.contains(&ServerPacket::Logged), "{nombre} no volvió: {l:?}");
+        (c, self.ui(c), l)
+    }
+
     fn crear(&mut self, conn: i32, nombre: &str, cuenta: &str, clase: u8, raza: u8, genero: u8) -> Leido {
+        self.crear_con(conn, nombre, cuenta, [clase, raza, genero], ao_protocol::atributos::repartir(clase))
+    }
+
+    fn crear_con(&mut self, conn: i32, nombre: &str, cuenta: &str, [clase, raza, genero]: [u8; 3], a: [u8; 5]) -> Leido {
         self.enviar(
             conn,
             &ClientPacket::LoginNewChar {
@@ -220,12 +233,11 @@ impl Srv {
                 class: clase,
                 skills: [0; 27],
                 homeland: 1,
-                // Lo que mande el cliente no cuenta: los atributos son fijos.
-                fuerza: 6,
-                agilidad: 6,
-                carisma: 6,
-                constitucion: 6,
-                inteligencia: 6,
+                fuerza: a[0],
+                agilidad: a[1],
+                carisma: a[3],
+                constitucion: a[4],
+                inteligencia: a[2],
                 cabeza: 1,
             },
         )
@@ -580,9 +592,10 @@ fn creacion_en_todas_las_combinaciones() {
                 assert_eq!((u.stats.exp, u.stats.elu, u.stats.skill_pts, u.stats.gld), (0.0, 0, 0, 0), "{que}");
                 assert_eq!(u.pos.map, datos.base_mapa, "{que}");
                 assert_eq!(u.flags.muerto, 0, "{que}");
-                // Atributos: 18 + raza. Vida: 15 + 49 × promedio, sin azar.
+                // Atributos: los repartidos + raza. Vida: 15 + 49 × promedio, sin azar.
                 let m = *s.w.data.balance.mod_raza(raza);
-                assert_eq!(u.stats.user_atributos[0] as f32, 18.0 + m.fuerza, "{que}");
+                let a = ao_protocol::atributos::repartir(clase);
+                assert_eq!(u.stats.user_atributos[0] as f32, a[0] as f32 + m.fuerza, "{que}");
                 assert_eq!(u.stats.user_atributos[4] as f32, 18.0 + m.constitucion, "{que}");
                 let prom = ao_game::niveles::promedio_vida(
                     s.w.data.balance.mod_vida[clase as usize - 1],
@@ -625,6 +638,77 @@ fn creacion_en_todas_las_combinaciones() {
         }
     }
     assert_eq!(n, 144);
+}
+
+/// D-571: cada uno reparte los atributos como quiere, al crear y después en la base.
+#[test]
+fn los_atributos_se_reparten_a_gusto() {
+    let mut s = Srv::nuevo();
+    s.cuenta("ana", "clave");
+    let m = *s.w.data.balance.mod_raza(race::ENANO);
+    let con = |a: [u8; 5]| {
+        ao_protocol::atributos::con_raza(&a, &[m.fuerza, m.agilidad, m.inteligencia, m.carisma, m.constitucion].map(|x| x as i32))
+    };
+    let c = s.cliente("10.0.0.1");
+    s.entrar_cuenta(c, "ana", "clave");
+    // Un paladín enano sin nada de inteligencia: con el -7 de la raza daría negativo.
+    let l = s.crear_con(c, "Libre", "ana", [class::PALADIN, race::ENANO, 1], [18, 18, 6, 10, 18]);
+    assert!(l.p.contains(&ServerPacket::Logged), "{l:?}");
+    let ui = s.ui(c) as usize;
+    assert_eq!(s.w.users[ui].stats.user_atributos, con([18, 18, 6, 10, 18]));
+    assert_eq!(s.w.users[ui].stats.user_atributos[2], 1);
+    let (vida, mana) = (s.w.users[ui].stats.max_hp, s.w.users[ui].stats.max_man);
+
+    // En la base los cambia, con una poción encima: gana maná y no se queda con el efecto.
+    s.w.users[ui].flags.tomo_pocion = true;
+    s.w.users[ui].flags.duracion_efecto = 50;
+    s.w.users[ui].stats.user_atributos[0] = 35;
+    let l = s.comando(c, "ATRIBUTOS 18 10 18 6 18");
+    let u = &s.w.users[ui];
+    assert_eq!(u.stats.user_atributos, con([18, 10, 18, 6, 18]), "{:?}", l.textos());
+    assert_eq!((u.stats.user_atributos_backup, u.flags.tomo_pocion), (u.stats.user_atributos, false));
+    assert!(u.stats.max_man > mana && u.stats.max_hp == vida && u.stats.min_man == u.stats.max_man);
+    let mana = u.stats.max_man;
+
+    // Lo que no se puede: pasarse, bajar de 6, escribirlo mal o fuera de la base.
+    for mal in ["ATRIBUTOS 18 18 18 18 18", "ATRIBUTOS 18 18 5 11 18", "ATRIBUTOS 18 18", "ATRIBUTOS", "ATRIBUTOS a b c d e"] {
+        let l = s.comando(c, mal);
+        assert!(l.textos().iter().any(|t| t.contains("40 puntos")), "{mal}: {:?}", l.textos());
+        assert_eq!(s.w.users[ui].stats.max_man, mana, "{mal}");
+    }
+    let pos = s.w.users[ui].pos;
+    s.w.users[ui].pos.map = s.w.battle.as_ref().unwrap().datos.coliseo.mapa;
+    let l = s.comando(c, "ATRIBUTOS 18 18 10 6 18");
+    assert!(l.textos().iter().any(|t| t.contains("en la base")), "{:?}", l.textos());
+    s.w.users[ui].pos = pos;
+
+    // Al salir y volver a entrar siguen iguales.
+    s.salir(c);
+    let (c, ui, l) = s.volver("Libre", "ana", "clave");
+    assert_eq!(s.w.users[ui as usize].stats.user_atributos, con([18, 10, 18, 6, 18]));
+    assert_eq!(s.w.users[ui as usize].stats.max_man, mana);
+    assert!(!l.textos().iter().any(|t| t.contains("Ahora los atributos")));
+
+    // Los que nacieron con 18 en todo pasan a los recomendados de su clase, y se les avisa.
+    s.w.users[ui as usize].stats.user_atributos = con([18; 5]);
+    s.w.users[ui as usize].stats.user_atributos_backup = con([18; 5]);
+    s.salir(c);
+    let (c, ui, l) = s.volver("Libre", "ana", "clave");
+    assert_eq!(s.w.users[ui as usize].stats.user_atributos, con(ao_protocol::atributos::repartir(class::PALADIN)));
+    assert!(l.textos().iter().any(|t| t.contains("Ahora los atributos")), "{:?}", l.textos());
+    s.salir(c);
+}
+
+/// D-570: en el battle se pega y se lanza más seguido que en el mundo.
+#[test]
+fn el_battle_tiene_su_ritmo() {
+    let mut s = Srv::nuevo();
+    let (_, ui) = s.pj("Ritmo", class::MAGO);
+    let iv = s.w.data.server_ini.intervalos.clone();
+    let r = s.w.battle.as_ref().unwrap().datos.ritmo;
+    assert!(r[0] < iv.intervalo_user_puede_atacar && r[1] < iv.intervalo_user_puede_castear && r[2] < iv.intervalo_flechas_cazadores);
+    assert!((s.w.ms_hechizo(ui) - 1024).abs() <= 1, "{}", s.w.ms_hechizo(ui));
+    assert!((1000..=1150).contains(&s.w.ms_golpe(ui)), "{}", s.w.ms_golpe(ui));
 }
 
 /// El maná, la energía y el golpe son los que da subir de a un nivel con `CheckUserLevel`, y la
@@ -879,6 +963,40 @@ impl Srv {
         v.sort_unstable();
         v
     }
+}
+
+/// "Batalle un rato largo y no me apuñalo ninguna" (28/12): con su equipo de entrada, el asesino
+/// gnomo apuñala 24 de cada 100 golpes que acierta, contra un jugador.
+#[test]
+fn el_asesino_gnomo_apunala() {
+    let mut s = Srv::nuevo();
+    let (cb, ub) = s.pj("Betito", class::GUERRERO);
+    s.cuenta("ctagnomo", "clave");
+    let ca = s.cliente("10.0.0.9");
+    s.entrar_cuenta(ca, "ctagnomo", "clave");
+    assert!(s.crear(ca, "Gnomito", "ctagnomo", class::ASESINO, race::GNOMO, 1).p.contains(&ServerPacket::Logged));
+    let ua = s.ui(ca);
+    s.al_coliseo(ca);
+    s.al_coliseo(cb);
+    let p = s.w.users[ub as usize].pos;
+    s.w.warp_user_char(ua, p.map, p.x, p.y + 1, false).unwrap();
+    s.enviar(ca, &ClientPacket::ChangeHeading { heading: 1 });
+    let (mut golpes, mut punaladas) = (0, 0);
+    for _ in 0..3000 {
+        s.ms.fetch_add(2000, Ordering::SeqCst);
+        s.w.users[ua as usize].stats.min_sta = 900;
+        let v = &mut s.w.users[ub as usize].stats;
+        v.min_hp = v.max_hp;
+        let l = s.enviar(ca, &ClientPacket::Attack);
+        golpes += l.p.iter().any(|p| matches!(p, ServerPacket::UserHittedUser { .. })) as u32;
+        let salio = l.dice("Has apuñalado a Betito");
+        punaladas += salio as u32;
+        // D-574: y se ve, con el total en amarillo sobre la cabeza.
+        let amarillo = l.p.iter().any(|p| matches!(p, ServerPacket::ChatOverHead { chat, red: 255, green: 255, blue: 0, .. } if chat.starts_with('¡')));
+        assert_eq!(amarillo, salio, "{:?}", l.p);
+    }
+    let t = punaladas as f64 / golpes as f64;
+    assert!(golpes > 500 && (0.18..0.30).contains(&t), "{punaladas} de {golpes}: {t}");
 }
 
 /// Dos jugadores se matan en el Coliseo sin perder nada: 5 segundos de fantasma y a la base,

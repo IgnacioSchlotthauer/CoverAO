@@ -46,7 +46,7 @@ CON_CASCO = (9, 17)
 LEMA = {
     1: 'Cura, protege y pega. El que todo grupo quiere tener.',
     2: 'El daño más alto con hechizos y la vida más corta.',
-    3: 'Va adelante: la mejor armadura y golpes que se sienten.',
+    3: 'Va adelante: la mejor armadura y golpes críticos que se sienten.',
     4: 'Se acerca escondido y apuñala por la espalda.',
     5: 'Vive de lo ajeno: roba, se esconde y apuñala.',
     6: 'Mezcla magia y puños, y paraliza más que nadie a golpes.',
@@ -60,7 +60,7 @@ LEMA = {
     14: 'Saca el hierro, la plata y el oro de todo lo demás.',
     15: 'Convierte la madera en arcos, flechas y barcas.',
     16: 'Cose túnicas, gorros y ropa de cuero con las pieles.',
-    17: 'Aguanta, aprende a navegar antes y usa casi todo.',
+    17: 'Aguanta, pega golpes críticos y aprende a navegar antes.',
     18: 'La magia oscura: invoca, envenena y debilita.',
 }
 CATEGORIAS = [
@@ -698,7 +698,7 @@ def _dibujar_mapa(t):
 
 # ---------------------------------------------------------------------- constantes que salen de los datos
 def recomendadas():
-    """Habilidades y atributos que el cliente recomienda al crear el personaje (`recomendadas.rs`)."""
+    """Habilidades y atributos que el cliente recomienda al crear el personaje (`recomendadas.rs` y `atributos.rs`)."""
     src = open(os.path.join(SRV, 'crates', 'ao-client', 'src', 'recomendadas.rs'), encoding='utf-8').read()
     app = open(os.path.join(SRV, 'crates', 'ao-client', 'src', 'app.rs'), encoding='utf-8').read()
     nombres = re.findall(r'"([^"]+)"', re.search(r'pub const SKILLS[^=]+= \[(.*?)\];', app, re.S).group(1))
@@ -709,11 +709,12 @@ def recomendadas():
         for c in cs.split('|'):
             out['skills'][int(c) + 1] = [nombres[num[k.strip()] - 1] for k in ks.split(',')]
     at = {'FUERZA': 'Fuerza', 'AGILIDAD': 'Agilidad', 'INTELIGENCIA': 'Inteligencia', 'CONSTITUCION': 'Constitución'}
-    cuerpo = re.search(r'pub fn atributos.*?\{(.*?)\n\}', src, re.S).group(1)
+    src = open(os.path.join(SRV, 'crates', 'ao-protocol', 'src', 'atributos.rs'), encoding='utf-8').read()
+    cuerpo = re.search(r'pub fn recomendados.*?\{(.*?)\n\}', src, re.S).group(1)
     for cs, ks in re.findall(r'([\d |]+|_) => \[([A-Z, ]+)\]', cuerpo):
         v = [at[k.strip()] for k in ks.split(',')]
-        for c in (range(18) if cs.strip() == '_' else map(int, cs.split('|'))):
-            out['atributos'].setdefault(int(c) + 1, v)
+        for c in (range(1, 19) if cs.strip() == '_' else map(int, cs.split('|'))):
+            out['atributos'].setdefault(c, v)
     assert len(out['skills']) == 18 and len(out['atributos']) == 18
     return out
 

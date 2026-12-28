@@ -55,14 +55,19 @@ pub fn celda(a: R, cols: usize, i: usize) -> R {
     )
 }
 
-/// Las 7 ranuras en fila dentro de `a`, con `hueco` entre ellas (cuadradas, centradas).
+/// C-268: en qué lugar de la fila se ve cada ranura (arma, armadura, casco, escudo, barca, montura y runa): gorro o casco,
+/// escudo, túnica o armadura, arma, y después las otras tres.
+const LUGAR: [usize; NUM_RANURAS] = [3, 2, 0, 1, 4, 5, 6];
+
+/// Las 7 ranuras en fila dentro de `a`, con `hueco` entre ellas (cuadradas, centradas). La `k` es la casilla 37 + `k`.
 pub fn ranuras_en_fila(a: R, hueco: f32) -> Vec<R> {
     let n = NUM_RANURAS as f32;
     let lado = ((a.w - hueco * (n - 1.0)) / n).min(a.h).floor();
     let ancho = lado * n + hueco * (n - 1.0);
     let x0 = (a.x + (a.w - ancho) / 2.0).floor();
-    (0..NUM_RANURAS)
-        .map(|k| r(x0 + k as f32 * (lado + hueco), a.y, lado, lado))
+    LUGAR
+        .iter()
+        .map(|&i| r(x0 + i as f32 * (lado + hueco), a.y, lado, lado))
         .collect()
 }
 
@@ -313,8 +318,10 @@ mod tests {
         let v = ranuras_en_fila(a, 3.0);
         assert_eq!(v.len(), NUM_RANURAS);
         assert!(v.iter().all(|c| c.w == c.h && c.w >= 24.0));
-        assert!(v[0].x >= a.x && v[6].x + v[6].w <= a.x + a.w);
-        assert!(v.windows(2).all(|p| p[1].x > p[0].x + p[0].w));
+        // C-268: casco, escudo, armadura, arma, barca, montura y runa, de izquierda a derecha.
+        let orden = [2, 3, 1, 0, 4, 5, 6].map(|k: usize| v[k]);
+        assert!(orden[0].x >= a.x && orden[6].x + orden[6].w <= a.x + a.w);
+        assert!(orden.windows(2).all(|p| p[1].x > p[0].x + p[0].w));
     }
 
     #[test]

@@ -541,7 +541,7 @@ fn runa_en_cualquier_ciudad_sin_combate_reciente() {
 fn runa_lleva_al_medio_de_la_ciudad() {
     let mut s = Srv::nuevo("");
     // Cada ciudad de hogar: el centro está en el mapa de la ciudad, cerca del medio, libre, en
-    // tierra, sin techo ni salida, y no es el punto viejo (que en Nix está abajo de todo).
+    // tierra, sin techo ni salida.
     for c in s.w.data.ciudades.clone() {
         let punto = WorldPos {
             map: c.map,
@@ -550,9 +550,11 @@ fn runa_lleva_al_medio_de_la_ciudad() {
         };
         let d = s.w.centro_de_ciudad(punto).unwrap();
         assert_eq!(d.map, c.map, "{}", c.nombre);
+        // D-577: la de Nix deja sobre el camino, un poco más arriba de la puerta.
+        let (x, y, lejos) = if c.map == 34 { (35, 85, 0) } else { (50, 50, 12) };
         assert!(
-            (d.x - 50).abs() <= 12 && (d.y - 50).abs() <= 12,
-            "{}: {d:?} lejos del medio",
+            (d.x - x).abs() <= lejos && (d.y - y).abs() <= lejos,
+            "{}: {d:?} lejos de donde va",
             c.nombre
         );
         assert!(

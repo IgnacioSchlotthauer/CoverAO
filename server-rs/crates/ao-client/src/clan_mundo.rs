@@ -561,7 +561,10 @@ impl App {
                     Origen::Inventario(i) => Cantidad::MeterClan(i as u8 + 1),
                     _ => return,
                 };
-                self.pedir_cantidad_clan(que, false);
+                // C-265: no `pedir_cantidad_clan`: acá la ventana está sacada de `self.v` y creía que
+                // estaba cerrada, así que el doble clic no hacía nada.
+                let todo = is_key_down(KeyCode::LeftShift) || is_key_down(KeyCode::RightShift);
+                self.pedir_cantidad(que, todo);
             } else {
                 self.empezar_arrastre_objeto(origen);
             }

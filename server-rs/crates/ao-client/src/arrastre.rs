@@ -307,7 +307,8 @@ impl App {
         }
     }
 
-    fn pedir_cantidad(&mut self, que: Cantidad, todo: bool) {
+    /// Sin mirar si la ventana está abierta: mientras se dibuja, `self.v` no la tiene.
+    pub(crate) fn pedir_cantidad(&mut self, que: Cantidad, todo: bool) {
         let max = self.max_cantidad(&que);
         if max <= 0 {
             return;

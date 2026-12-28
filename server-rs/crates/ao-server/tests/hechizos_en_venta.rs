@@ -539,22 +539,22 @@ fn agilidad_con_pociones(s: &mut Srv, c: i32, ui: i16) -> u8 {
     s.w.users[ui as usize].stats.user_atributos[ag]
 }
 
-/// P-83 (D-453): con base 16, pociones y hechizos (Celeridad, 18) topean igual en 32 (el doble
-/// del original, `tope_hechizos_atributo`); sin la opción el hechizo llega a 35 como el VB6.
+/// P-83 (D-453) y P-214 (D-573): con base 16, pociones y hechizos (Celeridad, 18) llegan igual a
+/// 35, como el VB6; con `tope_atributo_doble`, a 32 (el doble de la propia).
 #[test]
 fn hechizos_de_atributo_topean_como_las_pociones() {
     const CELERIDAD: i16 = 18;
     let ag = ao_data::consts::attr::AGILIDAD as usize - 1;
-    for (compat, tope_hechizo) in [("", 32u8), ("tope_hechizos_atributo = false", 35)] {
+    for (compat, tope) in [("", 35u8), ("tope_atributo_doble = true", 32)] {
         let mut s = Srv::nuevo(compat);
         let (c, ui) = s.pj(1, "Veloz", true);
         con_base_16(&mut s, ui);
-        assert_eq!(agilidad_con_pociones(&mut s, c, ui), 32, "pociones ({compat})");
+        assert_eq!(agilidad_con_pociones(&mut s, c, ui), tope, "pociones ({compat})");
         s.w.users[ui as usize].stats.user_atributos[ag] = 16;
         for _ in 0..10 {
             lanzar_sobre_si(&mut s, c, ui, CELERIDAD);
         }
-        assert_eq!(s.w.users[ui as usize].stats.user_atributos[ag], tope_hechizo, "hechizo ({compat})");
+        assert_eq!(s.w.users[ui as usize].stats.user_atributos[ag], tope, "hechizo ({compat})");
     }
 }
 

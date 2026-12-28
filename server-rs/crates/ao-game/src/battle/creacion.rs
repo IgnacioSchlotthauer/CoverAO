@@ -1,21 +1,20 @@
-//! Creación del personaje de batalla (D-484): nace en el nivel máximo, con atributos fijos, la
-//! vida promedio de su clase y raza, las skills de pelear al 100, sus hechizos y el kit de
-//! tienda. Dos personajes de la misma clase, raza y género nacen iguales.
+//! Creación del personaje de batalla (D-484): nace en el nivel máximo, con los atributos que
+//! repartió el jugador (D-571), la vida promedio de su clase y raza, las skills de pelear al 100, sus hechizos y el kit de
+//! tienda. Dos personajes de la misma clase, raza y atributos nacen iguales.
 
 use crate::consts::{STAT_MAXHIT_OVER36, STAT_MAXHIT_UNDER36, STAT_MAXHP, STAT_MAXMAN, STAT_MAXSTA};
 use crate::gamelogic::heading;
 use crate::niveles::{aumentos_clase, promedio_vida};
+use crate::send::font;
 use crate::user::UserObj;
 use crate::world::World;
 use ao_data::accounts::normalize_name;
 use ao_data::battle::clave_clase;
 use ao_data::consts::{attr, class, race, skill, MAXUSERHECHIZOS};
+use ao_protocol::{atributos, ServerPacket};
 use vb6compat::ini::ProfileFile;
 use vb6compat::num::cbyte;
 use vb6compat::{VbError, VbResult};
-
-/// D5: todos los atributos en 18 (lo máximo de la creación normal) más el modificador de raza.
-pub const ATRIBUTO: u8 = 18;
 
 /// Skills que nacen en 100: las de pelear, y Liderazgo, que hace falta para armar una party.
 pub const SKILLS: [u8; 11] = [
@@ -81,18 +80,72 @@ pub fn numeros(clase: i32, nivel: u8, atributos: &[u8; 5], promedio: f64) -> VbR
 }
 
 impl World {
-    /// Atributos de nacimiento de la raza.
-    fn battle_atributos(&self, raza: u8) -> VbResult<[u8; 5]> {
+    /// Lo que suma cada raza a los atributos.
+    fn atributos_de_raza(&self, raza: u8) -> [i32; 5] {
         let m = self.data.balance.mod_raza(raza);
-        let at = |x: f32| cbyte((ATRIBUTO as f32 + x) as f64);
-        Ok([at(m.fuerza)?, at(m.agilidad)?, at(m.inteligencia)?, at(m.carisma)?, at(m.constitucion)?])
+        [m.fuerza, m.agilidad, m.inteligencia, m.carisma, m.constitucion].map(|x| x.round() as i32)
+    }
+
+    /// D-571: los que nacieron con 18 en todo pasan al reparto recomendado de su clase. `true` si
+    /// hubo que cambiarlo.
+    pub(crate) fn battle_revisar_atributos(&mut self, ui: i16) -> VbResult<bool> {
+        let u = &self.users[ui as usize];
+        let (clase, raza) = (cbyte(u.clase as f64)?, cbyte(u.raza as f64)?);
+        let de_raza = self.atributos_de_raza(raza);
+        if atributos::validos(&atributos::sin_raza(&u.stats.user_atributos, &de_raza)) {
+            return Ok(false);
+        }
+        self.battle_poner_atributos(ui, &atributos::con_raza(&atributos::repartir(clase), &de_raza));
+        Ok(true)
+    }
+
+    fn battle_poner_atributos(&mut self, ui: i16, a: &[u8; 5]) {
+        let u = &mut self.users[ui as usize];
+        (u.stats.user_atributos, u.stats.user_atributos_backup) = (*a, *a);
+        (u.flags.tomo_pocion, u.flags.tipo_pocion, u.flags.duracion_efecto) = (false, 0, 0);
+    }
+
+    /// `/ATRIBUTOS fuerza agilidad inteligencia carisma constitución` (D-571): en la base se vuelven
+    /// a repartir gratis, las veces que se quiera.
+    pub(crate) fn battle_comando_atributos(&mut self, ui: i16, args: &str) -> VbResult<()> {
+        let pedido: Option<Vec<u8>> = args.split_whitespace().map(|x| x.parse().ok()).collect();
+        let r = match pedido.and_then(|v| <[u8; 5]>::try_from(v).ok()) {
+            _ if self.users[ui as usize].flags.muerto == 1 => Err("¡¡Estas muerto!!"),
+            _ if self.battle_pos_base().map(|p| p.map) != Some(self.users[ui as usize].pos.map) => {
+                Err("Los atributos se cambian en la base. Con /BASE volvés.")
+            }
+            Some(a) if atributos::validos(&a) => Ok(a),
+            _ => Err("Va así: /ATRIBUTOS fuerza agilidad inteligencia carisma constitución. Cada uno de 6 a 18, y se reparten 40 puntos."),
+        };
+        let a = match r {
+            Ok(a) => a,
+            Err(m) => {
+                self.write_console_msg(1, ui, m, font::INFO);
+                return Ok(());
+            }
+        };
+        let de_raza = self.atributos_de_raza(cbyte(self.users[ui as usize].raza as f64)?);
+        let a = atributos::con_raza(&a, &de_raza);
+        self.battle_poner_atributos(ui, &a);
+        self.battle_poner_numeros(ui)?;
+        self.battle_reponer(ui);
+        self.write(ui, &ServerPacket::Fuerza { user_atributos: a[0] });
+        self.write(ui, &ServerPacket::Agilidad { user_atributos: a[1] });
+        self.write_update_user_stats(ui)?;
+        let s = &self.users[ui as usize].stats;
+        let m = if s.max_man > 0 {
+            format!("Atributos cambiados. Tenés {} de vida y {} de maná.", s.max_hp, s.max_man)
+        } else {
+            format!("Atributos cambiados. Tenés {} de vida.", s.max_hp)
+        };
+        self.write_console_msg(1, ui, &m, font::GUILD);
+        Ok(())
     }
 
     /// Nivel máximo con vida, maná, energía y golpe de su clase y raza, todo lleno. También al
     /// entrar: si cambia el balance, los personajes viejos quedan parejos con los nuevos.
     pub(crate) fn battle_poner_numeros(&mut self, ui: i16) -> VbResult<()> {
-        let (clase, raza) = (self.users[ui as usize].clase, self.users[ui as usize].raza);
-        let atributos = self.battle_atributos(cbyte(raza as f64)?)?;
+        let (clase, atributos) = (self.users[ui as usize].clase, self.users[ui as usize].stats.user_atributos);
         let mod_vida = *self
             .data
             .balance
@@ -131,16 +184,14 @@ impl World {
     }
 
     /// `ConnectNewUser` del battle. El nombre ya pasó por las reglas de siempre y no existe acá.
-    #[allow(clippy::too_many_arguments)]
     pub(crate) fn battle_crear(
         &mut self,
         ui: i16,
         name: &str,
         account: &str,
-        raza: u8,
-        genero: u8,
-        clase: u8,
+        [raza, genero, clase]: [u8; 3],
         cabeza: i16,
+        elegidos: [u8; 5],
     ) -> VbResult<()> {
         let Some(b) = &self.battle else { return Ok(()) };
         let (datos, max) = (b.datos.clone(), b.opciones.max_personajes);
@@ -160,7 +211,9 @@ impl World {
             self.write_error_msg(ui, &m);
             return Ok(());
         }
-        let atributos = self.battle_atributos(raza)?;
+        // Un cliente sin actualizar manda 18 en todo: le tocan los recomendados.
+        let elegidos = if atributos::validos(&elegidos) { elegidos } else { atributos::repartir(clase) };
+        let atributos = atributos::con_raza(&elegidos, &self.atributos_de_raza(raza));
         {
             let u = &mut self.users[ui as usize];
             u.flags.muerto = 0;
@@ -171,7 +224,7 @@ impl World {
             u.genero = genero as i32;
             u.email = Some(String::new());
             u.hogar = 1;
-            u.stats.user_atributos = atributos;
+            (u.stats.user_atributos, u.stats.user_atributos_backup) = (atributos, atributos);
             u.stats.user_skills = Default::default();
             for s in SKILLS {
                 u.stats.user_skills[s as usize - 1] = 100;

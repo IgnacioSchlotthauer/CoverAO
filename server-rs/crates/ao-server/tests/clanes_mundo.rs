@@ -654,18 +654,18 @@ fn sede_del_clan() {
     assert_eq!(s.w.users[beto.1 as usize].pos.map, sede, "los del clan, juntos");
     assert_eq!(s.w.users[caro.1 as usize].pos.map, 861);
     assert_eq!(s.w.sede_de(861), Some(otro));
-    // Adentro hay un Maestre y un banquero.
+    // Adentro hay un Maestre, un banquero, un subastador, un sacerdote y dos que venden comida y bebida.
     let tipos: Vec<i32> = s.w.npcs.iter().filter(|n| n.flags.npc_active && n.pos.map == sede).map(|n| n.npc_type).collect();
-    assert_eq!((tipos.len(), tipos.contains(&NPC_MAESTRE_CLANES), tipos.contains(&4)), (3, true, true));
+    assert_eq!((tipos.len(), tipos.contains(&NPC_MAESTRE_CLANES), tipos.contains(&4)), (6, true, true));
 
     // Si se guarda ahí adentro, queda donde entró.
     let nombre = s.w.users[ana.1 as usize].name.clone();
     s.w.save_user(ana.1, &nombre, "", "");
     let guardado = vb6compat::ini::get_var(&s.w.paths.charfile("Ana"), "INIT", "Position");
     assert_eq!(guardado, format!("{}-{}-{}", puerta.map, puerta.x, puerta.y));
-    // Se sale caminando por los pasillos del sur, o con el botón.
-    s.w.warp_user_char(ana.1, sede, 21, 76, false).unwrap();
-    s.w.do_tile_events(ana.1, sede, 21, 77);
+    // Se sale caminando por el portón del sur, o con el botón.
+    s.w.warp_user_char(ana.1, sede, 49, 93, false).unwrap();
+    s.w.do_tile_events(ana.1, sede, 49, 94);
     assert_eq!(s.w.users[ana.1 as usize].pos.map, puerta.map);
     s.cmd(caro.0, "CLAN SALIRSEDE");
     assert_eq!(s.w.users[caro.1 as usize].pos.map, puerta.map);

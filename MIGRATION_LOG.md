@@ -7739,3 +7739,123 @@ Pedido P-213 (28/12): "Seguir con reclamos". Es el punto 3.3 de `PLAN-WEB.md`.
 
 Pruebas: las nuevas en `ao-server/tests/mercado.rs` (la devolución, con el servidor cortado en cada paso), las de `ao-creditos` y
 `ao-web`, y un recorrido completo en el navegador con el servidor de verdad.
+
+## D-570 — El ritmo del battle, y el golpe que llega un poco antes
+
+Pedido P-220 (28/12): "Se siente lento el ataque en los pvps". Dos causas.
+
+- **Se perdían golpes.** El cliente mandaba cada golpe justo cuando le tocaba, y la red a veces acerca dos: el segundo llegaba unos
+  milisegundos antes de hora y el servidor lo descartaba sin avisar. Ahora, al cliente nuevo se le acepta hasta 120 ms antes (o un cuarto
+  del intervalo) en golpe, hechizo, flecha y combo, pero la cuenta sigue desde cuando le tocaba: el ritmo nunca pasa de uno por
+  intervalo. El `.exe` viejo sigue exacto. `nuevotimer.rs::a_tiempo`.
+- **El battle tiene su ritmo:** `[RITMO]` de `Battle.dat`, golpe 1100 ms, hechizo 1050 y flechas 1050 antes de contar la velocidad de la
+  clase (un mago lanza cada 1024, el "1.025" que había pedido el dueño). En V0.9 eran 1000, 1000 y 1100. El mundo no cambia: 1400, 1300 y 1300.
+
+## D-571 — Atributos a elección en el battle
+
+Pedido P-218 (28/12): "No tiene que tener atributos fijos, tienen que crearse como quiera el jugador, tienen que existir
+recomendaciones no crearlo como diga". Cambia la decisión D5 de `PLAN-BATTLEMAP.md`.
+
+- Se reparten los 40 puntos de la creación del mundo. Las reglas y los recomendados de cada clase quedaron en un solo lugar para el
+  cliente y el servidor: `ao-protocol/src/atributos.rs`.
+- `/ATRIBUTOS fuerza agilidad inteligencia carisma constitución` los reparte de nuevo, sólo en la base y vivo. Es gratis, corta el
+  efecto de las pociones y calcula de nuevo la vida, el maná y la energía.
+- Los personajes que ya existían tenían 18 en todo, 20 puntos más de los que hay: al entrar pasan a los recomendados de su clase, con un aviso.
+  Un cliente sin actualizar que crea con 18 en todo también recibe los recomendados.
+- **De paso, en el mundo:** un enano con la inteligencia en 6 daba −1 con lo de la raza y no se podía crear (el VB6 cortaba con error 6).
+  Ahora queda en 1.
+
+## D-572 — El golpe crítico del Guerrero y el Mercenario
+
+Pedido P-216 (28/12): "los guerreros no tienen ataque especial". Es cierto, y en el CoverAO original tampoco: el Asesino y el Ladrón
+apuñalan, el Bardo paraliza con nudillos, y al Guerrero no le tocaba nada. En los clones de ImperiumAO hay un `DoGolpeCritico`, sólo
+para el cazarrecompensas (acá, el Mercenario) y con la Espada Vikinga.
+
+- Con cualquier arma de mano que no apuñale, a jugadores y criaturas. La suerte es la de ese código, con la habilidad de armas: 5 de cada
+  100 golpes con 10, 8 con 60 y 15 con 100. Hace la mitad más de daño.
+- `[compat] golpe_critico`, prendido. Lo escriben el chat de los dos y el número sobre la cabeza.
+
+## C-261 — El ranking cerraba el juego
+
+Pedido P-215. Había diez tablas y nueve nombres cortos. Ahora el nombre sale de un `match`: si falta uno no compila.
+
+## C-262 — Golpes y clics que se perdían
+
+Pedidos P-219 y P-220.
+
+- **Con el autouso en Shift no salían los golpes.** Shift apretado cancelaba el golpe con el mouse, y mandaba el clic del hechizo como
+  teletransporte de GM. Si Shift es la tecla de un macro ya no hace otra cosa, y con un hechizo listo el clic es siempre para tirarlo.
+- **Apretar antes de hora:** un golpe a menos de 0,45 s de poder pegar se guarda y sale solo. Lo mismo el clic del objetivo, también si el
+  servidor todavía no contestó que el hechizo está listo: antes ese clic no hacía nada. Se olvida al abrir una ventana, escribir o morir.
+
+## C-263 — Repartir los atributos en el battle
+
+Las filas de la creación del mundo, en la creación del battle y en Estadísticas ("Cambiar atributos", en el lugar de las
+habilidades, que ya están al máximo). Al pasar el mouse dice para qué sirve cada uno. `/ATRIBUTOS` sin nada abre esa ventana.
+
+## C-264 — El aura de la Espada de Hielo
+
+Pedido P-217. En el VB6 la Espada de Hielo y la Argentum llevaban la misma aura azul. Ahora la de Hielo tiene un copo de nieve
+(`tools/graficos_nuevos/aura_hielo.py`, GRH 16134).
+
+## D-573 — Fuerza y agilidad hasta 35 para todas las razas
+
+Pedido P-214 (28/12): "Me limita a 34 de agilidad" y, con la pregunta hecha, "si". El tope del doble del atributo propio (D-084,
+D-453) era de AO 0.13, no de CoverAO: con 17 de base frenaba en 34, a un orco en 32 de agilidad y a un gnomo en 26 de fuerza. Vuelve
+el del original, 35 para todos, con pociones y hechizos.
+
+- `[compat] tope_atributo_doble`, apagada, prende el del doble. Las dos opciones de antes siguen y sólo cuentan con ésta: el `server.toml`
+  del servidor las tiene escritas en `true`.
+- Medido con la matriz (niveles 30, 40 y 50, 12 peleas por cruce, con el golpe crítico de D-572 también prendido): las clases se mueven
+  pocos puntos. A nivel 40 y contra un humano de su misma clase, en 72 peleas por raza, el gnomo pasa de ganar 33 % a 44 % y el orco de
+  47 % a 53 %; elfo, elfo oscuro y enano quedan igual (menos de 4 puntos).
+
+## D-574 — La puñalada y el golpe crítico se ven
+
+Pedido P-221 (28/12): "Batalle un rato largo y no me apu;alo ninguna", con un asesino gnomo en el battle. La cuenta está bien y es la del
+VB6 (24 de cada 100 golpes acertados con la habilidad en 100, sin importar la raza): lo prueba `el_asesino_gnomo_apunala`, con su equipo de
+entrada y peleando por la red. Pero el VB6 la avisa sólo con una línea en el chat, y sobre la cabeza quedaba el número del golpe común.
+
+- Ahora sale el total (golpe y puñalada) en amarillo, a los dos. Lo mismo el golpe crítico. El `.exe` viejo también lo ve.
+- En el cliente, los números grandes ("¡146!") ya no se repiten en el chat.
+
+## D-575 — La puñalada, un 70 a 90 % más
+
+Pedido P-222 (28/12): "la apunalada es un hit de un 70%-90% extra aprox". El VB6 suma 1,4 veces el golpe a todos (1,5 el asesino) contra
+jugadores. Ahora se sortea entre 0,7 y 0,9 para todas las clases. Contra criaturas sigue igual, el doble. La probabilidad no cambia.
+`[compat] apunalada_suave = false` vuelve a la cuenta del original.
+
+## D-576 — La sede del clan, en un predio propio
+
+Pedido P-225: "La sede del clan es un mapa del panteon". Era una copia de la sala del trono del Panteón (828). Ahora sale del "Jardín
+Secreto" (248), un mapa de pruebas de CoverAO al que no se llegaba: tiene salón, templo, taberna, plaza y casas.
+
+- `tools/clanes_datos.py --sede` le saca los portales, criaturas y carteles de prueba, arma el jardín, pone puertas de verdad en las
+  casas (se entraba por portales) y deja un portón al sur por donde se sale.
+- Sigue siendo el mapa 859, zona segura y una copia por clan. Se suman un sacerdote y dos vendedores de comida y bebida.
+
+## D-577 — La runa a Nix, arriba de la puerta
+
+Pedido P-226. `[NIX]` de `Ciudades.Dat` tiene `CentroX=35` y `CentroY=85`: el camino, unos pasos más arriba del arco de entrada. Antes era la
+casilla libre más cercana a (50, 50).
+
+## C-265 — Doble clic en la bóveda del clan
+
+Pedido P-224. La ventana del clan se saca de su lugar mientras se dibuja, y el pedido de cantidad miraba si estaba abierta: el doble clic no
+hacía nada. Ahora guarda o saca, y con Shift apretado, toda la pila.
+
+## C-266 — Los nombres se superponen
+
+Pedido P-223: "Prefiero que se superpongan los nombres". Se saca lo de C-243 que los corría o escondía cuando se tocaban. Sólo se tapa el que
+queda detrás de un cuerpo, un diálogo o el reloj de la parálisis. El propio y el del personaje señalado se dibujan arriba de los demás.
+
+## C-267 — Mercader, bóveda y cantidades con un solo estilo
+
+Pedido P-227: "o cambiamos el modal completo o nada". Esas tres ventanas mezclaban las imágenes del VB6, que agrandadas se ven borrosas, con
+botones dibujados a la resolución de la pantalla. Con la interfaz mejorada se dibujan enteras con el marco oscuro, los casilleros y los
+botones de las demás (`mercader.rs`). Con la clásica exacta quedan las imágenes del original.
+
+## C-268 — El orden de los casilleros de equipo
+
+Pedido P-235. Se ven gorro o casco, escudo, túnica o armadura y arma, y después barca, montura y runa. Las casillas del servidor (37 a 43)
+no cambian: `ranuras_en_fila` sólo las acomoda en otro lugar.

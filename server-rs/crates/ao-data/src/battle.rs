@@ -358,6 +358,9 @@ pub struct BattleDat {
     pub minimo_kd: i32,
     /// Nivel mínimo del objeto desde el que un fabricado es de escalón 1, 2, 3 y 4.
     pub escalones: [i32; 4],
+    /// `[RITMO]`: milisegundos entre dos golpes, dos hechizos y dos flechas, sin contar la velocidad
+    /// de la clase (D-570). El mundo usa los de `Server.ini`.
+    pub ritmo: [i32; 3],
     /// `(objeto, tope)` que repone el boticario.
     pub pociones: Vec<(i16, i16)>,
     /// `(objeto, tope)` para el que lleva un arma de proyectiles con munición.
@@ -915,6 +918,13 @@ impl BattleDat {
             filas_ranking: l.num("RANKING", "Filas")?,
             minimo_kd: l.num("RANKING", "MinimoKD")?,
             escalones,
+            ritmo: {
+                let ms = |k| match l.num("RITMO", k)? {
+                    n if (500..=3000).contains(&n) => Ok(n),
+                    n => Err(format!("[RITMO] {k}={n}: se esperan entre 500 y 3000 milisegundos")),
+                };
+                [ms("Golpe")?, ms("Hechizo")?, ms("Flechas")?]
+            },
             pociones,
             flecha,
             recompra_pct: l.num("PRECIOS", "Recompra")?,
@@ -1120,6 +1130,7 @@ mod tests {
         assert_eq!(d.recompra_pct, 25);
         assert_eq!(d.base_npcs.len(), 12);
         assert_eq!((d.filas_ranking, d.minimo_kd), (20, 50));
+        assert_eq!(d.ritmo, [1100, 1050, 1050]);
         use TipoNpcBattle as T;
         for t in [T::Intendente, T::Boticario, T::Guia, T::GuiaNovatos, T::Cronista, T::MaestroArenas, T::Heraldo] {
             assert!(d.base_npcs.iter().any(|n| d.tipo_npc(n.0) == Some(t)), "{t:?}");
@@ -1162,6 +1173,7 @@ mod tests {
         assert!(BattleDat::parse("").unwrap_err().contains("falta ["));
         let t = texto();
         for (bien, mal, error) in [
+            ("Golpe=1100", "Golpe=100", "[RITMO] Golpe=100: se esperan entre 500 y 3000 milisegundos"),
             ("TopeDiario=1500", "TopeDiario=mucho", "[ABUSO] TopeDiario=mucho: no es un número"),
             ("Centros1=21-21,", "Centros1=21,", "[ARENAS] Centros1: se espera x-y,x-y,..."),
             ("Minimo=8\n", "Minimo=7\n", "[EQUIPOS] Minimo y Maximo: pares, de 2 en adelante y en orden"),

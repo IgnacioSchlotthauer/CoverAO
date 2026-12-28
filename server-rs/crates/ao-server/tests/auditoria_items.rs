@@ -503,14 +503,15 @@ fn anti_estupidez_cura_la_estupidez() {
     assert_eq!(s.w.users[s.ui as usize].invent.object[0].obj_index, 0);
 }
 
-/// D-084: tope de 2× el atributo original (`UserAtributosBackUP`) como AO 0.13
+/// D-573: 35 para todos, como el VB6. D-084: con `tope_atributo_doble`, 2× el atributo original
+/// (`UserAtributosBackUP`) como AO 0.13
 /// (ao-server InvUsuario.bas:1824/1847). El VB6 de CoverAO (InvUsuario.bas:1086-1113) sólo
 /// topea en `MAXATRIBUTOS` = 35. Verde (obj 39): +1..+5; Amarilla (obj 36): +1..+10.
 #[test]
 fn pociones_de_atributo_con_tope_doble() {
     let f = (attr::FUERZA - 1) as usize;
     let a = (attr::AGILIDAD - 1) as usize;
-    for (compat, tope) in [("", true), ("tope_pociones_atributo = false", false)] {
+    for (compat, tope) in [("tope_atributo_doble = true", true), ("", false)] {
         let mut s = Srv::nuevo(compat);
         {
             let st = &mut s.w.users[s.ui as usize].stats;
@@ -580,7 +581,7 @@ fn atributos_de_creacion_validados() {
         let v = s.enviar(&ClientPacket::LoginNewChar {
             user_name: nombre.into(),
             account: cuenta,
-            race: 1,
+            race: if nombre == "Enanito" { 5 } else { 1 },
             gender: 1,
             class: 1,
             skills: [0u8; 27],
@@ -611,6 +612,9 @@ fn atributos_de_creacion_validados() {
     let (v, creado) = crear(&mut s, 4, "Repartido", [18, 18, 18, 6, 10]);
     assert!(!error(&v) && creado);
     let (v, creado) = crear(&mut s, 5, "Ahorrador", [6; 5]);
+    assert!(!error(&v) && creado);
+    // D-571: un enano con la inteligencia en 6 (−7 de la raza) daba negativo y no se creaba.
+    let (v, creado) = crear(&mut s, 7, "Enanito", [18, 18, 6, 10, 18]);
     assert!(!error(&v) && creado);
     // Sin la opción, como el VB6: acepta 18 × 5.
     let mut s = Srv::nuevo("validar_atributos_creacion = false");

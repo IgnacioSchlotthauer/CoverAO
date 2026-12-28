@@ -113,6 +113,8 @@ pub struct Jugador {
     pub cargado: bool,
     /// Muertes seguidas sin morir.
     pub racha: i32,
+    /// Al entrar se le cambiaron los atributos y todavía no se le avisó (D-571).
+    pub atributos_nuevos: bool,
     /// Un GM lo congeló: juega, pero no gana monedas ni aparece en el ranking.
     pub congelado: bool,
     /// Último día en el que un GM no lo deja jugar arenas.

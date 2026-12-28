@@ -533,6 +533,10 @@ pub struct Ventanas {
     pub info: Option<(String, Vec<String>)>,
     pub info_scroll: usize,
     pub estadisticas: bool,
+    /// C-263: los atributos que se están repartiendo de nuevo en Estadísticas (battle).
+    pub atributos: Option<[u8; 5]>,
+    /// C-263: abrir Estadísticas ya con los atributos para repartir.
+    pub pidio_atributos: bool,
     pub skills: Option<[u8; NUM_SKILLS]>,
     pub opciones: Option<VOpciones>,
     pub mapa: bool,
@@ -744,9 +748,11 @@ impl Ventanas {
     }
 }
 
-/// Para que un golpe o hechizo que salió a tiempo no llegue antes de hora por la demora de la
-/// red (el servidor descarta en silencio lo adelantado, C-185).
-const MARGEN_RED: f64 = 0.060;
+/// C-262: cuánto antes de hora se puede apretar el golpe, el hechizo o la flecha: se guarda y sale
+/// solo en cuanto se puede. Alcanza para encadenar golpe y hechizo (`combo`, 400 ms).
+pub const ADELANTO: f64 = 0.45;
+/// C-262: cuánto vale el clic en el objetivo mientras el servidor contesta que se puede lanzar.
+pub const ESPERA_OBJETIVO: f64 = 0.8;
 /// `ObjType` de las pociones.
 pub const OT_POCIONES: u8 = 11;
 
@@ -779,24 +785,31 @@ pub struct Intervalos {
     pub flechas: f64,
     pub mover_chequeo: f64,
     pub actualizar: f64,
+    /// C-262: se apretó atacar antes de hora: sale solo cuando se puede.
+    pub golpe_guardado: bool,
+    /// C-262: clic en el objetivo antes de hora (la baldosa), y hasta cuándo sirve.
+    pub objetivo_guardado: Option<((u8, u8), f64)>,
+    /// C-262: hasta cuándo se espera el "elegí el objetivo" del hechizo recién pedido.
+    pub pidio_hechizo: f64,
 }
 
 impl Intervalos {
     fn seg(ms: i16) -> f64 {
         ms.max(0) as f64 / 1000.0
     }
+    // Sin margen por la demora de la red: el servidor tolera el adelanto (D-570).
     pub fn t_golpe(&self) -> f64 {
-        Self::seg(self.tiempos.golpe) + MARGEN_RED
+        Self::seg(self.tiempos.golpe)
     }
     pub fn t_hechizo(&self) -> f64 {
-        Self::seg(self.tiempos.hechizo) + MARGEN_RED
+        Self::seg(self.tiempos.hechizo)
     }
     pub fn t_flechas(&self) -> f64 {
-        Self::seg(self.tiempos.flechas) + MARGEN_RED
+        Self::seg(self.tiempos.flechas)
     }
     /// Espera entre golpe y hechizo (en los dos sentidos).
     pub fn t_combo(&self) -> f64 {
-        Self::seg(self.tiempos.combo) + MARGEN_RED
+        Self::seg(self.tiempos.combo)
     }
     /// Entre dos pociones: sin margen (el servidor tolera el adelanto de la red, D-457).
     pub fn t_pocion(&self) -> f64 {

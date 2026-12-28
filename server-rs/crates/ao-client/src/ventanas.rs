@@ -103,6 +103,7 @@ impl App {
             Vid::Estadisticas => {
                 self.v.estadisticas = false;
                 self.v.skills = None;
+                self.v.atributos = None;
             }
             Vid::Party => self.v.party = false,
             Vid::MapaLocal => self.v.mapa_local = false,

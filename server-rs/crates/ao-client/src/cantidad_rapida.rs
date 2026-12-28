@@ -101,45 +101,18 @@ impl App {
         cambio
     }
 
-    /// Tira de madera (o gris de Windows en la clásica exacta) debajo de las ventanas de
-    /// comercio y bóveda, con "Cantidad:" y los botones rápidos. Devuelve `true` si cambió.
+    /// Tira gris de Windows debajo de las ventanas de comercio y bóveda de la clásica exacta, con
+    /// los botones rápidos (en la mejorada van adentro, C-267). Devuelve `true` si cambió.
     pub fn tira_cantidad(&mut self, tira: R, texto: &mut String, max: Option<i64>) -> bool {
         self.zonas.push(tira);
-        if self.ui.mejorado {
-            match self.r.interfaz("boveda.jpg") {
-                Some(t) => {
-                    let tramo = tira.w / 3.0;
-                    for k in 0..3 {
-                        self.ui.imagen_parte(
-                            &t,
-                            r(62.0, 200.0, 150.0, tira.h),
-                            r(tira.x + k as f32 * tramo, tira.y, tramo, tira.h),
-                            WHITE,
-                        );
-                    }
-                }
-                None => self.ui.rect(tira, Color::new(0.06, 0.06, 0.07, 0.94)),
-            }
-            self.ui.bisel(tira, true);
-            self.ui.bisel(
-                r(tira.x + 2.0, tira.y + 2.0, tira.w - 4.0, tira.h - 4.0),
-                false,
-            );
-        } else {
-            self.ui.rect(tira, crate::clasica::rgb(212, 208, 200));
-            self.ui.borde(tira, crate::clasica::rgb(128, 128, 128));
-        }
-        let letra = if self.ui.mejorado {
-            Color::new(0.17, 0.11, 0.06, 1.0)
-        } else {
-            BLACK
-        };
+        self.ui.rect(tira, crate::clasica::rgb(212, 208, 200));
+        self.ui.borde(tira, crate::clasica::rgb(128, 128, 128));
         self.ui.texto_caja(
             "Cantidad rápida:",
             r(tira.x + 10.0, tira.y, 120.0, tira.h),
             ui::Alin::Izq,
             11.0,
-            letra,
+            BLACK,
             true,
             ui::Trazo::Plano,
         );

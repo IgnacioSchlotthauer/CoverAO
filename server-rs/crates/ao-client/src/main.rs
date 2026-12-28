@@ -43,6 +43,7 @@ mod juego;
 mod mapa_dungeons;
 mod mapa_mundo;
 mod mensajes;
+mod mercader;
 mod mundo;
 mod musica;
 mod nombres;

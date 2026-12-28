@@ -150,14 +150,6 @@ pub const PREGUNTAS: [&str; 4] = [
 ];
 
 pub const PUNTOS_SKILLS: u8 = 10;
-pub const PUNTOS_ATRIBUTOS: u8 = 40;
-
-/// Lo mismo que valida el servidor al crear (D-079): cada atributo entre 6 y 18 y la suma no
-/// más de 70 (5 × 6 + [`PUNTOS_ATRIBUTOS`]).
-pub fn atributos_validos(a: &[u8; 5]) -> bool {
-    a.iter().all(|v| (6..=18).contains(v))
-        && a.iter().map(|&v| v as u32).sum::<u32>() <= 5 * 6 + PUNTOS_ATRIBUTOS as u32
-}
 
 #[derive(Clone, Debug)]
 pub struct CrearPj {
@@ -211,7 +203,7 @@ impl CrearPj {
         (*r.start(), *r.end())
     }
     pub fn puntos_atributos(&self) -> i32 {
-        PUNTOS_ATRIBUTOS as i32 - self.atributos.iter().map(|&a| a as i32 - 6).sum::<i32>()
+        ao_protocol::atributos::libres(&self.atributos)
     }
     pub fn puntos_skills(&self) -> i32 {
         PUNTOS_SKILLS as i32 - self.skills.iter().map(|&s| s as i32).sum::<i32>()
@@ -1435,7 +1427,7 @@ impl App {
             self.mensaje("Nombre inválido: usá sólo letras (sin acentos ni ñ) y espacios.");
             return;
         }
-        // C-221: en el battle no se reparte nada, los números los pone el servidor.
+        // C-221: en el battle las skills las pone el servidor. C-263: los atributos se reparten.
         let battle = self.battle.activo;
         if c.puntos_skills() > 0 && !battle {
             self.mensaje(format!(
@@ -1448,12 +1440,12 @@ impl App {
         // 6), y un jugador nuevo que no veía las flechitas quedaba con un personaje inservible.
         if c.puntos_atributos() > 0 {
             self.mensaje(format!(
-                "Te quedan {} puntos de atributos por repartir: usá las flechitas al lado de cada atributo.",
+                "Te quedan {} puntos de atributos por repartir: usá los botones + y −, o \"Repartir por mí\".",
                 c.puntos_atributos()
             ));
             return;
         }
-        if !atributos_validos(&c.atributos) && !battle {
+        if !ao_protocol::atributos::validos(&c.atributos) {
             self.mensaje("Atributos inválidos: cada uno va de 6 a 18 y se reparten 40 puntos.");
             return;
         }
@@ -1687,11 +1679,6 @@ mod tests {
     fn puntos() {
         let mut c = CrearPj::default();
         assert_eq!(c.puntos_atributos(), 40);
-        assert!(atributos_validos(&c.atributos));
-        assert!(atributos_validos(&[18, 18, 6, 6, 6]));
-        assert!(!atributos_validos(&[18, 18, 18, 18, 6]));
-        assert!(!atributos_validos(&[5, 6, 6, 6, 6]));
-        assert!(!atributos_validos(&[19, 6, 6, 6, 6]));
         assert_eq!(c.puntos_skills(), 10);
         c.atributos[0] = 18;
         c.skills[3] = 4;

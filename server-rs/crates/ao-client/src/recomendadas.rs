@@ -28,12 +28,6 @@ const CARPINTERIA: u8 = 23;
 const SASTRERIA: u8 = 25;
 const NAVEGACION: u8 = 26;
 
-/// Posiciones en [`crate::app::ATRIBUTOS`].
-const FUERZA: usize = 0;
-const AGILIDAD: usize = 1;
-const INTELIGENCIA: usize = 2;
-const CONSTITUCION: usize = 4;
-
 /// Skills de la clase `clase` (posición en [`crate::app::CLASES`]), la más importante primero.
 fn de_clase(clase: usize) -> &'static [u8] {
     match clase {
@@ -131,11 +125,20 @@ pub fn skills(clase: usize, raza: usize) -> Vec<Recomendada> {
 
 /// Los tres atributos que más rinden (posición en [`crate::app::ATRIBUTOS`]), primero el principal.
 pub fn atributos(clase: usize) -> [usize; 3] {
-    match clase {
-        1 | 6 | 17 => [INTELIGENCIA, CONSTITUCION, AGILIDAD],
-        0 | 5 => [INTELIGENCIA, AGILIDAD, CONSTITUCION],
-        3 | 9 => [AGILIDAD, FUERZA, CONSTITUCION],
-        _ => [FUERZA, AGILIDAD, CONSTITUCION],
+    ao_protocol::atributos::recomendados(clase as u8 + 1)
+}
+
+/// Para qué le sirve el atributo `i` a la clase (la ayuda al repartir).
+pub fn para_que_atributo(i: usize, clase: usize) -> &'static str {
+    use ao_protocol::atributos as a;
+    match i {
+        a::FUERZA => "Más daño por golpe, a partir de 16 con tu raza sumada.",
+        a::AGILIDAD => "Acertás y esquivás más, y tenés más energía.",
+        // Las que ganan maná al subir de nivel.
+        a::INTELIGENCIA if matches!(clase, 0 | 1 | 3 | 5 | 6 | 8 | 17) => "Más maná para los hechizos.",
+        a::INTELIGENCIA => "Da maná, y tu clase no usa.",
+        a::CARISMA => "Para armar grupos y domar criaturas. No cambia la pelea.",
+        _ => "Más vida, a partir de 17 con tu raza sumada.",
     }
 }
 
@@ -152,17 +155,9 @@ pub fn repartir_skills(clase: usize, raza: usize, puntos: u8, d: &mut [u8]) {
     }
 }
 
-/// Reparte 40 puntos sobre la base de 6: los tres recomendados a 18 y lo que queda al cuarto.
+/// Reparte los 40 puntos: los tres recomendados a 18 y lo que queda al cuarto.
 pub fn repartir_atributos(clase: usize) -> [u8; 5] {
-    let r = atributos(clase);
-    let mut a = [6u8; 5];
-    for i in r {
-        a[i] = 18;
-    }
-    // Lo que queda: inteligencia si la clase la usa para el maná; si no, fuerza o carisma.
-    let resto = [2usize, 0, 1, 4, 3].into_iter().find(|i| !r.contains(i)).unwrap_or(3);
-    a[resto] += 4;
-    a
+    ao_protocol::atributos::repartir(clase as u8 + 1)
 }
 
 #[cfg(test)]

@@ -19,6 +19,24 @@ fn intervalo_combo(v: i32) -> i32 {
 /// Lo que puede adelantarse una poción por la demora variable de la red (D-457).
 const TOLERANCIA_POCION: i32 = 60;
 
+/// D-570: lo que puede adelantarse un golpe, un hechizo o una flecha del cliente nuevo.
+const TOLERANCIA_ATAQUE: i32 = 120;
+
+/// D-570: ¿ya pasó `iv` desde `antes`? Devuelve la hora que hay que anotar. El cliente nuevo manda
+/// cada golpe justo cuando le toca, y la red a veces acerca dos: el que llega un poco antes se
+/// acepta, pero la cuenta sigue desde cuando le tocaba, así que el ritmo nunca pasa de uno cada `iv`.
+/// Antes se descartaba en silencio y había que esperar y volver a apretar.
+fn a_tiempo(antes: i32, t: i32, iv: i32, nuevo: bool) -> Option<i32> {
+    let pasaron = t.wrapping_sub(antes);
+    if pasaron >= iv {
+        Some(t)
+    } else if nuevo && pasaron >= iv - TOLERANCIA_ATAQUE.min(iv / 4) {
+        Some(antes.wrapping_add(iv))
+    } else {
+        None
+    }
+}
+
 /// Intervalo `base` para una clase con velocidad `vel` (D-457): `base / vel`; sin la clave (0)
 /// queda igual. Se limita a la mitad y al doble por si el dato está mal.
 fn con_velocidad(base: i32, vel: f64) -> i32 {
@@ -38,19 +56,29 @@ impl World {
         (m.vel_golpe, m.vel_hechizo, m.vel_flechas)
     }
 
+    /// Golpe, hechizo y flechas sin contar la clase: los de `Server.ini` o, en el battle, los de
+    /// `[RITMO]` de `Battle.dat` (D-570).
+    fn ritmo(&self) -> [i32; 3] {
+        let iv = &self.data.server_ini.intervalos;
+        match &self.battle {
+            Some(b) => b.datos.ritmo,
+            None => [iv.intervalo_user_puede_atacar, iv.intervalo_user_puede_castear, iv.intervalo_flechas_cazadores],
+        }
+    }
+
     /// `IntervaloUserPuedeAtacar` para la clase de `ui` (D-457).
     pub fn ms_golpe(&self, ui: i16) -> i32 {
-        con_velocidad(self.data.server_ini.intervalos.intervalo_user_puede_atacar, self.velocidades(ui).0)
+        con_velocidad(self.ritmo()[0], self.velocidades(ui).0)
     }
 
     /// `IntervaloLanzaHechizo` para la clase de `ui` (D-457).
     pub fn ms_hechizo(&self, ui: i16) -> i32 {
-        con_velocidad(self.data.server_ini.intervalos.intervalo_user_puede_castear, self.velocidades(ui).1)
+        con_velocidad(self.ritmo()[1], self.velocidades(ui).1)
     }
 
     /// `IntervaloFlechasCazadores` para la clase de `ui` (D-457).
     pub fn ms_flechas(&self, ui: i16) -> i32 {
-        con_velocidad(self.data.server_ini.intervalos.intervalo_flechas_cazadores, self.velocidades(ui).2)
+        con_velocidad(self.ritmo()[2], self.velocidades(ui).2)
     }
 
     /// D-457: le dice al cliente nuevo cada cuánto puede pegar, lanzar, tirar flechas y tomar
@@ -87,16 +115,16 @@ impl World {
         let t = self.tactual();
         let iv = &self.data.server_ini.intervalos;
         let (atacar, combo) = (self.ms_golpe(ui), intervalo_combo(iv.intervalo_magia_golpe));
+        let nuevo = self.users[ui as usize].cliente_nuevo;
         let c = &mut self.users[ui as usize].counters;
-        if t.wrapping_sub(c.timer_puede_atacar) >= atacar
-            && t.wrapping_sub(c.timer_lanzar_spell) >= combo
-        {
-            c.timer_puede_atacar = t;
-            c.timer_golpe_usar = t;
-            c.timer_magia_golpe = t;
-            true
-        } else {
-            false
+        match a_tiempo(c.timer_puede_atacar, t, atacar, nuevo) {
+            Some(h) if a_tiempo(c.timer_lanzar_spell, t, combo, nuevo).is_some() => {
+                c.timer_puede_atacar = h;
+                c.timer_golpe_usar = t;
+                c.timer_magia_golpe = t;
+                true
+            }
+            _ => false,
         }
     }
 
@@ -106,15 +134,15 @@ impl World {
         let t = self.tactual();
         let iv = &self.data.server_ini.intervalos;
         let (castear, combo) = (self.ms_hechizo(ui), intervalo_combo(iv.intervalo_golpe_magia));
+        let nuevo = self.users[ui as usize].cliente_nuevo;
         let c = &mut self.users[ui as usize].counters;
-        if t.wrapping_sub(c.timer_lanzar_spell) >= castear
-            && t.wrapping_sub(c.timer_puede_atacar) >= combo
-        {
-            c.timer_lanzar_spell = t;
-            c.timer_golpe_magia = t;
-            true
-        } else {
-            false
+        match a_tiempo(c.timer_lanzar_spell, t, castear, nuevo) {
+            Some(h) if a_tiempo(c.timer_puede_atacar, t, combo, nuevo).is_some() => {
+                c.timer_lanzar_spell = h;
+                c.timer_golpe_magia = t;
+                true
+            }
+            _ => false,
         }
     }
 
@@ -122,31 +150,27 @@ impl World {
     pub fn intervalo_permite_lanzar_spell(&mut self, ui: i16, actualizar: bool) -> bool {
         let t = self.tactual();
         let iv = self.ms_hechizo(ui);
+        let nuevo = self.users[ui as usize].cliente_nuevo;
         let c = &mut self.users[ui as usize].counters;
-        if t.wrapping_sub(c.timer_lanzar_spell) >= iv {
-            if actualizar {
-                c.timer_lanzar_spell = t;
-            }
-            true
-        } else {
-            false
+        let hora = a_tiempo(c.timer_lanzar_spell, t, iv, nuevo);
+        if let Some(h) = hora.filter(|_| actualizar) {
+            c.timer_lanzar_spell = h;
         }
+        hora.is_some()
     }
 
     /// `IntervaloPermiteAtacar` (modNuevoTimer.bas:55).
     pub fn intervalo_permite_atacar(&mut self, ui: i16, actualizar: bool) -> bool {
         let t = self.tactual();
         let iv = self.ms_golpe(ui);
+        let nuevo = self.users[ui as usize].cliente_nuevo;
         let c = &mut self.users[ui as usize].counters;
-        if t.wrapping_sub(c.timer_puede_atacar) >= iv {
-            if actualizar {
-                c.timer_puede_atacar = t;
-                c.timer_golpe_usar = t;
-            }
-            true
-        } else {
-            false
+        let hora = a_tiempo(c.timer_puede_atacar, t, iv, nuevo);
+        if let Some(h) = hora.filter(|_| actualizar) {
+            c.timer_puede_atacar = h;
+            c.timer_golpe_usar = t;
         }
+        hora.is_some()
     }
 
     /// `IntervaloPermiteGolpeUsar` (modNuevoTimer.bas:71).
@@ -296,14 +320,39 @@ impl World {
     pub fn intervalo_permite_usar_arcos(&mut self, ui: i16, actualizar: bool) -> bool {
         let t = self.tactual();
         let iv = self.ms_flechas(ui);
+        let nuevo = self.users[ui as usize].cliente_nuevo;
         let c = &mut self.users[ui as usize].counters;
-        if t.wrapping_sub(c.timer_puede_usar_arco) >= iv {
-            if actualizar {
-                c.timer_puede_usar_arco = t;
-            }
-            true
-        } else {
-            false
+        let hora = a_tiempo(c.timer_puede_usar_arco, t, iv, nuevo);
+        if let Some(h) = hora.filter(|_| actualizar) {
+            c.timer_puede_usar_arco = h;
         }
+        hora.is_some()
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::a_tiempo;
+
+    #[test]
+    fn el_adelantado_no_gana_ritmo() {
+        // El `.exe` viejo, exacto como el VB6.
+        assert_eq!(a_tiempo(1000, 2399, 1400, false), None);
+        assert_eq!(a_tiempo(1000, 2400, 1400, false), Some(2400));
+        // El nuevo se adelanta hasta 120 ms, y la cuenta sigue desde cuando le tocaba.
+        assert_eq!(a_tiempo(1000, 2279, 1400, true), None);
+        assert_eq!(a_tiempo(1000, 2280, 1400, true), Some(2400));
+        assert_eq!(a_tiempo(1000, 5000, 1400, true), Some(5000));
+        // Un combo corto, un cuarto como mucho.
+        assert_eq!(a_tiempo(1000, 1299, 400, true), None);
+        assert_eq!(a_tiempo(1000, 1300, 400, true), Some(1400));
+        // Mandando siempre lo antes posible salen los mismos golpes que sin adelanto.
+        let (mut hora, mut golpes) = (0, 0);
+        for t in 0..140_000 {
+            if let Some(h) = a_tiempo(hora, t, 1400, true) {
+                (hora, golpes) = (h, golpes + 1);
+            }
+        }
+        assert_eq!(golpes, 100);
     }
 }

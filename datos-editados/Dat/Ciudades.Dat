@@ -2,6 +2,9 @@
 X=40
 Y=87
 MAPA=34
+' D-577: donde deja la runa, sobre el camino, un poco más arriba de la puerta.
+CentroX=35
+CentroY=85
 
 [Ullathorpe]
 X=58

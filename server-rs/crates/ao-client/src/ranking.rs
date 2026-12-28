@@ -101,9 +101,21 @@ pub fn clases() -> Vec<(u8, String)> {
     v
 }
 
-/// El nombre de la solapa: son nueve.
+/// El nombre de la solapa. Con `match`: si se agrega una tabla sin nombre no compila (C-261: con la
+/// lista de nueve, la décima cerraba el juego al abrir la ventana).
 fn corto(t: Tabla) -> &'static str {
-    ["Muertes", "K/D", "Racha", "Curación", "Monedas", "1 contra 1", "2 contra 2", "Equipos", "Eventos"][t as usize]
+    match t {
+        Tabla::Muertes => "Muertes",
+        Tabla::Kd => "K/D",
+        Tabla::Racha => "Racha",
+        Tabla::Curacion => "Curación",
+        Tabla::Monedas => "Monedas",
+        Tabla::Elo1 => "1 vs 1",
+        Tabla::Elo2 => "2 vs 2",
+        Tabla::Equipos => "Equipos",
+        Tabla::Eventos => "Eventos",
+        Tabla::Torneos => "Torneos",
+    }
 }
 
 /// Lo que se lee abajo de la fila propia.
@@ -369,6 +381,15 @@ pub fn demo(app: &mut App, arg: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    /// C-261: con diez tablas y nueve nombres, abrir la ventana cerraba el juego.
+    #[test]
+    fn todas_las_tablas_tienen_nombre() {
+        let mut vistos = std::collections::HashSet::new();
+        for t in Tabla::TODAS {
+            assert!(!corto(t).is_empty() && vistos.insert(corto(t)), "{t:?}");
+        }
+    }
 
     #[test]
     fn elegir() {

@@ -77,7 +77,7 @@ T1" en el `/INFO` del personaje principal), que sea **sólo cosmético** y se de
 ### 2.1 Qué elegís
 
 Nombre, clase, raza, género y cabeza (la misma ventana de creación del cliente nuevo, sin dados,
-sin reparto de atributos, sin ciudad de hogar). Elección del familiar como hoy (C-195) si la clase
+sin ciudad de hogar; los atributos se reparten, ver 2.2). Elección del familiar como hoy (C-195) si la clase
 tiene ([D9] decide si se usan).
 
 **Clases**: las de combate — Mago, Clérigo, Bardo, Druida, Nigromante, Asesino, Ladrón, Guerrero,
@@ -89,10 +89,13 @@ apagados en el battle.
 
 - **Nivel máximo** (`World::nivel_maximo()`: 60 con `[compat] nivel_maximo_60`, D-450; la
   constante `STAT_MAXELV` sigue en 50, el tope del VB6; el battle usa la función, no un número fijo).
-- **Atributos fijos** **[D5]**: 18 en todo + el modificador de la raza (lo máximo que permite la
-  creación normal). Así dos Magos elfos son iguales y lo único que cambia es el equipo y la mano.
-  Alternativa: repartir los 40 puntos como en la creación normal, con "reacomodar gratis" en la
-  base.
+- **Atributos a elección** **[D5]**: se reparten 40 puntos como en la creación normal (de 6 a 18
+  cada uno) + el modificador de la raza. El rombo marca los tres recomendados para la clase y
+  "Repartir por mí" los pone. Hasta el 28/12 eran fijos, 18 en todo; se cambió por pedido del dueño
+  (P-218, D-571).
+- **Ritmo de pelea** (D-570, 28/12): golpe cada 1100 ms, hechizo y flecha cada 1050, antes de contar la
+  velocidad de la clase. Es más rápido que en el mundo (1400, 1300 y 1300). Se cambia en `[RITMO]` de
+  `Battle.dat`.
 - **Vida, maná y energía**: se calcula la subida de cada nivel con el **promedio** de la tirada,
   no al azar (misma fórmula de `niveles.rs`, con la vida mínima de D-067 y Constitución mínima 16
   de D-076). Todos los de la misma clase y raza tienen la misma vida. Del 51 al 60 no suma stats
@@ -128,9 +131,8 @@ apagados en el battle.
 
 ### 2.3 ¿Reacomodar gratis?
 
-Con atributos fijos y skills al 100 no hay nada que reacomodar. Si elegís repartir atributos
-([D5] alternativa), "reacomodar" en el sacerdote de la base es gratis la primera vez por temporada
-y después cuesta 100 monedas.
+Sí: en la base, con Estadísticas → Cambiar atributos (o `/ATRIBUTOS`), las veces que se quiera. No
+cuesta monedas: probar otra manera de jugar es parte de la gracia.
 
 ### 2.4 Nombres
 
@@ -641,7 +643,7 @@ Contestá sólo las que querés distinto; el resto queda como está en negrita.
 | D2 | ¿Otro servidor (mismo programa, otro puerto) o el mismo mundo con mapas especiales? | **Otro proceso**, cuenta compartida |
 | D3 | ¿El cliente viejo puede entrar al battle? | **No**, sólo el cliente nuevo |
 | D4 | ¿Algo del battle pasa al mundo (personaje, objetos, monedas)? | **Nada** |
-| D5 | Atributos: ¿fijos al máximo (todos iguales) o repartir 40 puntos? | **Fijos al máximo** |
+| D5 | Atributos: ¿fijos al máximo (todos iguales) o repartir 40 puntos? | ~~Fijos al máximo~~ **A elección, con recomendados** (28/12, P-218) |
 | D6 | Hechizos: ¿todos los de la clase de entrada o comprarlos con monedas? | **Todos de entrada** |
 | D7 | Asesino, Ladrón y clases de gorro no tienen pieza de nivel 50: ¿las diseñamos antes de abrir? | **Sí**, antes de abrir al público |
 | D8 | Base: ¿mapa sin uso (846 Barrios Bajos / 851 Zona de Inicio) o una ciudad conocida vaciada? | **Mapa sin uso**, te mando capturas para elegir |

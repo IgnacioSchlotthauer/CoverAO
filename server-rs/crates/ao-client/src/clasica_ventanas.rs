@@ -98,7 +98,12 @@ impl App {
     // ------------------------------------------------------------------ frmCantidad
 
     /// `frmCantidad` (148×89, `Cantidad.jpg`): Dejar / Dejar todo.
+    /// En la mejorada, con el panel oscuro (C-267).
     pub fn v_cantidad_clasica(&mut self) {
+        if self.ui.mejorado {
+            self.v_cantidad_madera();
+            return;
+        }
         if matches!(
             self.v.cantidad,
             Some((Cantidad::Depositar(_) | Cantidad::Retirar(_) | Cantidad::MeterClan(_) | Cantidad::SacarClan(_), _))
@@ -120,13 +125,8 @@ impl App {
         // C-198: los botones rápidos en una tira debajo de la imagen.
         let tira = r(a.x - 26.0, a.y + a.h, a.w + 52.0, 26.0);
         self.zonas.push(tira);
-        if self.ui.mejorado {
-            self.ui.rect(tira, Color::new(0.08, 0.06, 0.04, 0.96));
-            self.ui.bisel(tira, true);
-        } else {
-            self.ui.rect(tira, rgb_c(212, 208, 200));
-            self.ui.borde3d(tira, true);
-        }
+        self.ui.rect(tira, rgb_c(212, 208, 200));
+        self.ui.borde3d(tira, true);
         let techo = if matches!(que, Cantidad::TirarOro) {
             100_000
         } else {
