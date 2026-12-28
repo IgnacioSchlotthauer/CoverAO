@@ -155,7 +155,7 @@ async fn sin_el_juego_lo_dice() {
     assert!(estado == 503 && c.contains("se está reiniciando"), "{c}");
 }
 
-/// El comprobante es lo único grande que se acepta, y sólo en su lugar.
+/// Lo único grande que se acepta son las capturas, y sólo en su lugar.
 #[tokio::test]
 async fn hasta_cuanto_se_puede_mandar() {
     let p = prender("largo", D, json!({"ok": true, "objetos": [1, 2], "personajes": ["Ana"]})).await;
@@ -165,10 +165,15 @@ async fn hasta_cuanto_se_puede_mandar() {
     assert_eq!((estado, serde_json::from_str::<Value>(&c).unwrap()), (200, json!({"ok": true, "objetos": {}, "personajes": ["Ana"]})));
     assert_eq!(p.http("POST /api/mercado_pagar", &BIEN, &con(940_000)).await.0, 200);
     assert_eq!(p.pedidos.lock().unwrap()[1]["accion"], "mercado_pagar");
+    for (i, a) in ["mercado_decir", "mercado_reclamar", "mercado_reclamo_decir"].into_iter().enumerate() {
+        assert_eq!(p.http(&format!("POST /api/{a}"), &BIEN, &con(10_000)).await.0, 200, "{a}");
+        assert_eq!(p.pedidos.lock().unwrap()[i + 2]["accion"], a);
+    }
     assert_eq!(p.http("POST /api/mercado_pagar", &BIEN, &con(990_000)).await.0, 413);
     assert_eq!(p.http("POST /api/mercado_publicar", &BIEN, &con(10_000)).await.0, 413);
+    assert_eq!(p.http("POST /api/mercado_reclamo_resolver", &BIEN, &con(10_000)).await.0, 413);
     assert_eq!(p.http("GET /icono/506.png", &BIEN[..1], "").await.0, 404);
-    assert_eq!(p.pedidos.lock().unwrap().len(), 2);
+    assert_eq!(p.pedidos.lock().unwrap().len(), 5);
 }
 
 /// D-566: los personajes vienen en distintos lugares de la respuesta, y a la página no le llegan los números con los que

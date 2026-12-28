@@ -4,7 +4,7 @@
 //! - **Cualquiera:** qué hay en venta, a cuánto y qué personaje lo vende.
 //! - **El comprador**, desde que reserva: el alias y el titular de la cuenta a la que tiene que pagar.
 //! - **El vendedor**, desde que le pagan: quién pagó y el número de operación.
-//! - **El staff:** todo, también el comprobante.
+//! - **El staff:** todo, también el comprobante, los reclamos y lo que hizo cada cuenta (`mercado_reclamos.rs`).
 //!
 //! El nombre de una cuenta sirve para entrar, así que entre jugadores no se muestra nunca: se dice "el
 //! comprador" y "el vendedor".
@@ -12,8 +12,10 @@
 use crate::codigos::Para;
 use crate::cuenta_web::{bien, error, PedidoWeb};
 use crate::mercado::{Decision, Publicacion, OTRO_ANTES, PRECIO, YA_NO};
+use crate::mercado_reclamos::{De, Dicho, Fallo, PERDIDO_S, RECLAMAR_S, SIN_PAGAR_S};
 use crate::world::World;
-use ao_creditos::mercado::{Estado, Venta};
+use ao_creditos::mercado::{Estado, Paso, Venta, CAPTURA};
+use ao_creditos::reclamos::Reclamo;
 use base64::Engine;
 use serde_json::{json, Value};
 use std::collections::{BTreeMap, BTreeSet};
@@ -21,13 +23,25 @@ use std::collections::{BTreeMap, BTreeSet};
 const MAX_EN_VENTA: usize = 500;
 const MAX_MIAS: usize = 60;
 const MAX_REVISAR: usize = 50;
+const MAX_MARCAS: usize = 30;
 
 /// Cómo empieza lo que hace el staff en una venta (`ao_creditos::mercado`).
-const DEL_STAFF: [&str; 3] = ["la aprueba", "la rechaza: ", "pide: "];
+const DEL_STAFF: [&str; 4] = ["la aprueba", "la rechaza: ", "pide: ", "la deshace"];
 
 /// Las que mueven algo. La primera vez en cada sesión piden un código por mail, aunque la cuenta lo tenga
 /// apagado porque la prestan.
-const CON_CODIGO: [&str; 7] = ["mercado_publicar", "mercado_publicar_personaje", "mercado_reservar", "mercado_pagar", "mercado_cobre", "mercado_recibir", "mercado_resolver"];
+const CON_CODIGO: [&str; 10] = [
+    "mercado_publicar",
+    "mercado_publicar_personaje",
+    "mercado_reservar",
+    "mercado_pagar",
+    "mercado_cobre",
+    "mercado_recibir",
+    "mercado_resolver",
+    "mercado_reclamo_resolver",
+    "mercado_marca",
+    "mercado_bloquear",
+];
 
 pub(crate) fn miles(n: i64) -> String {
     let t = n.abs().to_string();
@@ -61,7 +75,9 @@ impl World {
         let r = match p.accion.as_str() {
             "mercado" => return self.web_mercado_todo(cuenta),
             "mercado_boveda" => return self.web_mercado_boveda(cuenta, p.texto("personaje")),
-            "mercado_comprobante" => return self.web_mercado_comprobante(cuenta, id),
+            "mercado_comprobante" => return self.web_mercado_comprobante(cuenta, id, p.numero("comprobante")),
+            "mercado_captura" => return self.web_mercado_captura(cuenta, id, p.numero("reclamo"), p.numero("captura")),
+            "mercado_cuenta" => return self.web_mercado_cuenta(cuenta, p.texto("de")),
             "mercado_mios" => return self.web_mercado_mios(cuenta),
             "mercado_personaje" => return self.web_mercado_personaje(cuenta, id, p.texto("personaje")),
             "mercado_publicar" | "mercado_publicar_personaje" | "mercado_reservar" if !p.si("acepto") => Err("Para usar el mercado tenés que ser mayor de 18 y aceptar las reglas.".into()),
@@ -93,7 +109,18 @@ impl World {
             },
             "mercado_cobre" => self.mercado_cobre(cuenta, id, p.si("si")),
             "mercado_recibir" => self.mercado_recibir(cuenta, id, p.texto("personaje")),
-            "mercado_decir" => self.mercado_decir(cuenta, id, p.texto("texto")),
+            "mercado_decir" => Dicho::leer(p.texto("texto"), p.texto("imagen")).and_then(|d| self.mercado_decir(cuenta, id, &d)),
+            "mercado_reclamar" => Dicho::leer(p.texto("texto"), p.texto("imagen")).and_then(|d| self.mercado_reclamar(cuenta, id, &d)),
+            "mercado_reclamo_decir" => Dicho::leer(p.texto("texto"), p.texto("imagen")).and_then(|d| self.mercado_reclamo_decir(cuenta, p.numero("reclamo"), &d)),
+            "mercado_reclamo_resolver" => match p.texto("que") {
+                "razon" => Ok(Fallo::Razon { devolver: p.si("devolver") }),
+                "sin_razon" => Ok(Fallo::SinRazon),
+                "datos" => Ok(Fallo::Datos),
+                _ => Err("No se entiende.".to_string()),
+            }
+            .and_then(|f| self.mercado_reclamo_resolver(cuenta, p.numero("reclamo"), f, p.si("falta"), p.texto("nota"))),
+            "mercado_marca" => self.mercado_sacar_marca(cuenta, p.numero("marca"), p.texto("motivo")),
+            "mercado_bloquear" => self.mercado_dejar_afuera(cuenta, p.texto("de"), p.si("bloquea"), p.texto("motivo")),
             "mercado_resolver" => match p.texto("que") {
                 "aprobar" => Ok(Decision::Aprobar),
                 "rechazar" => Ok(Decision::Rechazar),
@@ -122,14 +149,32 @@ impl World {
         let en_venta = self.con_libro(|l| l.ventas_en(&[Estado::Venta], MAX_EN_VENTA)).unwrap_or_default();
         let mias = self.con_libro(|l| l.ventas_de(cuenta, MAX_MIAS)).unwrap_or_default();
         let revisar = if staff { self.con_libro(|l| l.ventas_en(&[Estado::Reclamo, Estado::Confirmada], MAX_REVISAR)).unwrap_or_default() } else { Vec::new() };
-        let objetos: BTreeSet<i64> = en_venta.iter().chain(&mias).chain(&revisar).map(|v| v.objeto).filter(|&o| o > 0).collect();
-        let mut vendieron = BTreeMap::new();
+        let desde = self.premium_ahora() - RECLAMAR_S;
+        let mut rechazos = self.con_libro(|l| l.rechazos_de(cuenta, desde)).unwrap_or_default();
+        rechazos.retain(|r| self.mercado_contra_quien(cuenta, &r.venta).is_some());
+        // Los cerrados se siguen viendo un tiempo, para leer qué contestó el staff.
+        let mut reclamos = self.con_libro(|l| l.reclamos_de(cuenta, MAX_MIAS)).unwrap_or_default();
+        reclamos.retain(|r| r.cerrado == 0 || r.cerrado >= desde);
+        let resolver = if staff { self.con_libro(|l| l.reclamos_abiertos(MAX_REVISAR)).unwrap_or_default() } else { Vec::new() };
+        let mut objetos: BTreeSet<i64> = en_venta.iter().chain(&mias).chain(&revisar).chain(rechazos.iter().map(|r| &r.venta)).map(|v| v.objeto).collect();
+        let reclamos: Vec<Value> = reclamos.iter().filter_map(|r| self.web_reclamo(r, cuenta, false, &mut objetos)).collect();
+        let resolver: Vec<Value> = resolver.iter().filter_map(|r| self.web_reclamo(r, cuenta, true, &mut objetos)).collect();
+        objetos.remove(&ao_creditos::mercado::PERSONAJE);
+        let mut venden = BTreeMap::new();
         for v in &en_venta {
-            if !vendieron.contains_key(&v.cuenta) {
-                vendieron.insert(v.cuenta.clone(), self.mercado_historial(&v.cuenta).vendio);
+            if !venden.contains_key(&v.cuenta) {
+                let pausa = self.mercado_en_pausa(&v.cuenta).is_some();
+                venden.insert(v.cuenta.clone(), (!pausa).then(|| self.mercado_historial(&v.cuenta).vendio));
             }
         }
-        let en_venta: Vec<Value> = en_venta.iter().map(|v| self.web_en_venta(v, cuenta, vendieron[&v.cuenta])).collect();
+        let en_venta: Vec<Value> = en_venta.iter().filter_map(|v| venden[&v.cuenta].map(|vendio| self.web_en_venta(v, cuenta, vendio))).collect();
+        let rechazos: Vec<Value> = rechazos
+            .iter()
+            .map(|r| {
+                let v = &r.venta;
+                json!({"id": v.id, "objeto": v.objeto, "es_personaje": v.es_personaje(), "cantidad": v.cantidad, "nombre": v.nombre, "precio": v.precio, "vende": v.personaje, "fecha": self.premium_fecha(r.cuando), "motivo": r.motivo})
+            })
+            .collect();
         let mias: Vec<Value> = mias.iter().map(|v| self.web_venta_mia(v, cuenta)).collect();
         let revisar: Vec<Value> = revisar.iter().map(|v| self.web_para_revisar(v, cuenta)).collect();
         let no_puede = self.mercado_no_puede(cuenta).or_else(|| self.web_puede_confirmar(cuenta).err().map(String::from));
@@ -141,6 +186,13 @@ impl World {
             "ok": true,
             "prueba": self.opts.mercado_prueba,
             "no_puede": no_puede,
+            // Lo que no lo deja vender aunque pueda comprar.
+            "freno": self.mercado_freno(cuenta),
+            "freno_dias": self.opts.mercado_freno_dias,
+            "marcas": self.web_marcas(cuenta, true),
+            "reclamos": reclamos,
+            "rechazos": rechazos,
+            "resolver": resolver,
             "comision": self.opts.mercado_comision,
             "se_venden_personajes": self.opts.mercado_personajes,
             "comision_personaje": self.opts.mercado_comision_personaje,
@@ -187,28 +239,44 @@ impl World {
         })
     }
 
-    /// Lo que pasó, dicho para `cuenta`. El staff ve también las cuentas.
+    /// Un paso, dicho para `cuenta`. `dos`: el que vende y el que compra. El staff ve también las cuentas.
+    fn web_paso(&self, p: &Paso, cuenta: &str, dos: [&str; 2], staff: bool, del_staff: bool) -> Value {
+        let quien = match p.quien.as_str() {
+            "servidor" => "El servidor",
+            q if q == cuenta => "Vos",
+            q if q == dos[0] => "El vendedor",
+            q if q == dos[1] => "El comprador",
+            // El staff ve con qué cuenta entra cada uno.
+            q if staff => q,
+            _ if del_staff => "El staff",
+            // Alguien que la había reservado antes: que lo que dijo no parezca del staff.
+            _ => "Otro comprador",
+        };
+        let fecha = self.premium_fecha(p.cuando);
+        match p.que.strip_prefix(CAPTURA).and_then(|n| n.parse::<i64>().ok()) {
+            // Es de su cuenta del banco: la ven él y el staff.
+            Some(n) => json!({"fecha": fecha, "quien": quien, "que": "manda una captura", "captura": (staff || p.quien == cuenta).then_some(n)}),
+            None => json!({"fecha": fecha, "quien": quien, "que": p.que}),
+        }
+    }
+
     fn web_pasos(&mut self, v: &Venta, cuenta: &str, staff: bool) -> Vec<Value> {
         let pasos = self.con_libro(|l| l.venta_pasos(v.id)).unwrap_or_default();
         // Lo de compradores anteriores no es de estos dos.
         let desde = pasos.iter().rposition(|p| p.que == "la reserva").filter(|_| !v.comprador.is_empty()).unwrap_or(0);
+        let mut comprobantes = 0;
         pasos
             .iter()
             .enumerate()
             .filter(|(i, _)| staff || v.cuenta == cuenta || *i >= desde)
             .map(|(_, p)| {
-                let quien = match p.quien.as_str() {
-                    "servidor" => "El servidor",
-                    q if q == cuenta => "Vos",
-                    q if q == v.cuenta => "El vendedor",
-                    q if q == v.comprador => "El comprador",
-                    // El staff ve con qué cuenta entra cada uno.
-                    q if staff => q,
-                    _ if DEL_STAFF.iter().any(|x| p.que.starts_with(x)) => "El staff",
-                    // Alguien que la había reservado antes: que lo que dijo no parezca del staff.
-                    _ => "Otro comprador",
-                };
-                json!({"fecha": self.premium_fecha(p.cuando), "quien": quien, "que": p.que})
+                let mut x = self.web_paso(p, cuenta, [&v.cuenta, &v.comprador], staff, DEL_STAFF.iter().any(|x| p.que.starts_with(x)));
+                // El staff los puede abrir todos, también los de compradores anteriores.
+                if staff && p.que.starts_with("sube el comprobante") {
+                    comprobantes += 1;
+                    x["comprobante"] = json!(comprobantes);
+                }
+                x
             })
             .collect()
     }
@@ -234,6 +302,9 @@ impl World {
             "vende": v.personaje,
             "recibe": v.recibe,
             "pasos": self.web_pasos(v, cuenta, false),
+            "pausa": if vendo && v.estado == Estado::Venta { json!(self.mercado_en_pausa(cuenta)) } else { Value::Null },
+            // Vendida hace poco: por si le desconocen el pago.
+            "reclamable": vendo && self.mercado_contra_quien(cuenta, v).is_some(),
         });
         if vendo || v.estado.abierta() {
             (r["alias"], r["titular"]) = (json!(v.alias), json!(v.titular));
@@ -264,11 +335,132 @@ impl World {
             "pagador": v.pagador,
             "operacion": v.operacion,
             "nota": v.nota,
+            "ojo": self.mercado_ojo(&v.cuenta),
             "vendedor": h(&v.cuenta, &v.personaje, s),
             "comprador": h(&v.comprador, &v.recibe, c),
             "participo": v.cuenta == cuenta || v.comprador == cuenta,
             "pasos": self.web_pasos(v, cuenta, true),
         })
+    }
+
+    /// Un reclamo por una venta terminada. `staff`: para resolverlo.
+    fn web_reclamo(&mut self, r: &Reclamo, cuenta: &str, staff: bool, objetos: &mut BTreeSet<i64>) -> Option<Value> {
+        let v = self.con_libro(|l| l.venta(r.venta)).flatten()?;
+        let pasos = self.con_libro(|l| l.reclamo_pasos(r.id)).unwrap_or_default();
+        objetos.insert(v.objeto);
+        // El que no vende es el que compraba, aunque en la venta ya figure otro.
+        let del_vendedor = r.cuenta == v.cuenta;
+        let compra = if del_vendedor { &r.contra } else { &r.cuenta };
+        let participo = r.cuenta == cuenta || r.contra == cuenta;
+        let pasos: Vec<Value> = pasos.iter().map(|p| self.web_paso(p, cuenta, [&v.cuenta, compra], staff, true)).collect();
+        let mut x = json!({
+            "id": r.id,
+            "venta": v.id,
+            "objeto": v.objeto,
+            "es_personaje": v.es_personaje(),
+            "cantidad": v.cantidad,
+            "nombre": v.nombre,
+            "precio": v.precio,
+            "fecha": self.premium_fecha(r.creado),
+            "del_vendedor": del_vendedor,
+            "mio": r.cuenta == cuenta,
+            "abierto": r.cerrado == 0,
+            "razon": r.razon,
+            "nota": r.nota,
+            "pasos": pasos,
+        });
+        if staff {
+            let (vende, compra) = (self.web_quien(&v.cuenta), self.web_quien(compra));
+            let de_la_venta = self.web_pasos(&v, cuenta, true);
+            for (k, y) in [
+                ("vendedor", vende),
+                ("comprador", compra),
+                ("participo", json!(participo)),
+                ("se_devuelve", json!(del_vendedor && v.es_personaje())),
+                ("alias", json!(v.alias)),
+                ("titular", json!(v.titular)),
+                ("de_la_venta", json!(de_la_venta)),
+            ] {
+                x[k] = y;
+            }
+        }
+        Some(x)
+    }
+
+    fn web_quien(&mut self, cuenta: &str) -> Value {
+        let h = self.mercado_historial(cuenta);
+        json!({"cuenta": cuenta, "personaje": "", "vendio": h.vendio, "compro": h.compro, "sin_pagar": h.sin_pagar, "reclamos": h.reclamos})
+    }
+
+    /// Las marcas de una cuenta. `suyas`: las que todavía cuentan, para mostrárselas.
+    fn web_marcas(&mut self, cuenta: &str, suyas: bool) -> Vec<Value> {
+        let ahora = self.premium_ahora();
+        let v = self.con_libro(|l| l.marcas_de(cuenta, MAX_MARCAS)).unwrap_or_default();
+        v.iter()
+            .map(|m| (m, m.cuando + if m.sin_pagar { SIN_PAGAR_S } else { PERDIDO_S } - ahora))
+            .filter(|(m, falta)| !suyas || (m.quitada.is_none() && *falta > 0))
+            .map(|(m, falta)| {
+                json!({
+                    "id": m.id,
+                    "fecha": self.premium_fecha(m.cuando),
+                    "venta": m.venta,
+                    "que": if m.sin_pagar { "Reserva sin pagar" } else { "Reclamo perdido" },
+                    "cuenta_por": (falta > 0).then(|| en_cuanto(falta)),
+                    "quitada": m.quitada,
+                })
+            })
+            .collect()
+    }
+
+    /// Todo lo de una cuenta en el mercado, para el staff. Se busca por el nombre de la cuenta o el de un personaje.
+    fn web_mercado_cuenta(&mut self, cuenta: &str, de: &str) -> Value {
+        if !self.mercado_aprueba(cuenta) {
+            return error("No existe.");
+        }
+        let Some(c) = self.mercado_buscar_cuenta(de) else { return error("No hay ninguna cuenta ni personaje con ese nombre.") };
+        let ventas = self.con_libro(|l| l.ventas_de(&c, MAX_MIAS)).unwrap_or_default();
+        let ventas: Vec<Value> = ventas
+            .iter()
+            .map(|v| json!({"id": v.id, "fecha": self.premium_fecha(v.cambio), "que": crate::mercado::que_es(v), "precio": v.precio, "estado": v.estado.texto(), "vende": v.cuenta == c}))
+            .collect();
+        let bloqueo = self.con_libro(|l| l.mercado_bloqueo(&c)).flatten();
+        json!({
+            "ok": true,
+            "de": self.web_quien(&c),
+            "es_mia": c == cuenta,
+            // Con otro nombre: `personajes` son los dibujados de una cuenta.
+            "nombres": self.personajes_de_cuenta(&c),
+            "bloqueo": bloqueo.map(|b| json!({"fecha": self.premium_fecha(b.cuando), "motivo": b.motivo})),
+            "ojo": self.mercado_ojo(&c),
+            "marcas": self.web_marcas(&c, false),
+            "ventas": ventas,
+        })
+    }
+
+    /// La ven el que la mandó y el staff, si no participa.
+    fn web_mercado_captura(&mut self, cuenta: &str, venta: i64, reclamo: i64, n: i64) -> Value {
+        const NO: &str = "Esa captura ya no está.";
+        let de_que = if reclamo > 0 {
+            let r = self.con_libro(|l| l.reclamo(reclamo)).flatten();
+            r.map(|r| (De::Reclamo(reclamo), [r.cuenta, r.contra], self.con_libro(|l| l.reclamo_pasos(reclamo))))
+        } else {
+            let v = self.con_libro(|l| l.venta(venta)).flatten();
+            v.map(|v| (De::Venta(venta), [v.cuenta, v.comprador], self.con_libro(|l| l.venta_pasos(venta))))
+        };
+        let Some((de, dos, pasos)) = de_que else { return error(NO) };
+        let que = format!("{CAPTURA}{n}");
+        let Some(p) = pasos.unwrap_or_default().into_iter().find(|p| p.que == que) else { return error(NO) };
+        if p.quien != cuenta && (dos.iter().any(|x| x == cuenta) || !self.mercado_aprueba(cuenta)) {
+            return error(NO);
+        }
+        Self::web_foto(&self.mercado_ruta_captura(de, n), NO)
+    }
+
+    fn web_foto(ruta: &std::path::Path, no: &str) -> Value {
+        match std::fs::read(ruta) {
+            Ok(b) => json!({"ok": true, "imagen": format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(b))}),
+            Err(_) => error(no),
+        }
     }
 
     fn web_mercado_boveda(&mut self, cuenta: &str, personaje: &str) -> Value {
@@ -290,16 +482,19 @@ impl World {
     }
 
     /// Lo ven el que lo subió y el staff.
-    fn web_mercado_comprobante(&mut self, cuenta: &str, id: i64) -> Value {
+    fn web_mercado_comprobante(&mut self, cuenta: &str, id: i64, n: i64) -> Value {
         const NO: &str = "Ese comprobante ya no está.";
-        let Some(v) = self.con_libro(|l| l.venta(id)).flatten().filter(pagada) else { return error(NO) };
-        if v.comprador != cuenta && !(self.mercado_aprueba(cuenta) && v.cuenta != cuenta) {
+        let Some(v) = self.con_libro(|l| l.venta(id)).flatten() else { return error(NO) };
+        let staff = v.comprador != cuenta && v.cuenta != cuenta && self.mercado_aprueba(cuenta);
+        // Quien compra ve el último que subió; el staff, el que elija.
+        let n = if staff && (1..=v.comprobantes).contains(&n) {
+            n
+        } else if pagada(&v) && (staff || v.comprador == cuenta) {
+            v.comprobantes
+        } else {
             return error(NO);
-        }
-        match std::fs::read(self.mercado_comprobante(id, v.comprobantes)) {
-            Ok(b) => json!({"ok": true, "imagen": format!("data:image/jpeg;base64,{}", base64::engine::general_purpose::STANDARD.encode(b))}),
-            Err(_) => error(NO),
-        }
+        };
+        Self::web_foto(&self.mercado_comprobante(id, n), NO)
     }
 }
 

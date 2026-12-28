@@ -1003,6 +1003,22 @@ impl Srv {
         Err(self.dichos.remove(&conn).unwrap_or_default())
     }
 
+    /// Lo que le contestan al que quiere borrar un personaje.
+    fn borra(&mut self, conn: i32, cuenta: &str, pj: &str) -> String {
+        let f = self.save.join(format!("Cuentas/{}.cnt", cuenta.to_uppercase()));
+        vb6compat::ini::write_var(&f, "SEGURIDAD", "Codigo", Some("0")).unwrap();
+        self.w.accept(conn, &format!("10.6.0.{conn}"));
+        self.enviar(conn, &ClientPacket::ConnectAccount { user_name: cuenta.into(), user_password: "secreta".into() });
+        vb6compat::ini::write_var(&f, "SEGURIDAD", "Codigo", Some("1")).unwrap();
+        let ui = self.w.users.iter().position(|u| u.conn_id == conn).unwrap() as i16;
+        self.w.borrar_personaje(ui, &format!("{pj}|secreta"));
+        self.w.flush_buffer(ui);
+        self.drain();
+        self.sale(conn);
+        assert!(self.save.join(format!("Charfile/{}.chr", pj.to_uppercase())).is_file());
+        self.dichos.remove(&conn).unwrap_or_default()
+    }
+
     fn congelado(&self, pj: &str) -> String {
         self.chr(pj).get("MERCADO", "Congelado")
     }
@@ -1319,4 +1335,359 @@ fn lo_que_no_se_le_hace_a_uno_congelado() {
         assert_eq!(f.s.estado(id), if en_marcha { Estado::Confirmada } else { Estado::Retirada }, "{apagar}");
         f.anita_cuadra(id, apagar);
     }
+}
+
+// ------------------------------------------------------------------ cuando algo sale mal (D-569)
+
+impl Feria {
+    /// Los números de lo que Beto ve en venta.
+    fn a_la_vista(&mut self) -> Vec<i64> {
+        self.beto.todo(&mut self.s)["venta"].as_array().unwrap().iter().map(|v| v["id"].as_i64().unwrap()).collect()
+    }
+
+    fn vendida(&mut self, n: i64, pedido: &str) -> i64 {
+        let id = self.cobrada(n, pedido);
+        assert_eq!(self.aprueba(id)["ok"], true);
+        assert_eq!(self.s.estado(id), Estado::Vendida);
+        id
+    }
+
+    fn reclamos(&self, cuenta: &str) -> i64 {
+        self.s.w.premium.libro.as_ref().unwrap().historial_mercado(cuenta, 0, 0).unwrap().reclamos
+    }
+
+    /// Lo que ve cada uno de su primer reclamo.
+    fn reclamo_de(&mut self, quien: char) -> Value {
+        let n = if quien == 'a' { &mut self.ana } else { &mut self.beto };
+        n.todo(&mut self.s)["reclamos"][0].clone()
+    }
+}
+
+/// Después de cambiar la contraseña, en el juego o en la web, no se vende por una semana.
+#[test]
+fn el_freno_por_cambiar_la_contrasena() {
+    let mut f = feria();
+    let id = f.publica(5, "f1");
+    let otra = f.publica(5, "f2");
+    f.reserva(otra);
+    assert_eq!(f.a_la_vista(), [id]);
+    f.s.juega(40, "ana", "Anita");
+    f.s.mails();
+    f.s.enviar(40, &ClientPacket::ChangePassword { old_pass: "nada".into(), new_pass: "otraclave".into() });
+    assert!(f.s.mails().is_empty() && f.a_la_vista() == [id]);
+    f.s.enviar(40, &ClientPacket::ChangePassword { old_pass: "secreta".into(), new_pass: "secreta".into() });
+    let m = f.s.mails();
+    assert!(m.len() == 1 && m[0].starts_with("ana@example.com\nCambió la contraseña") && m[0].contains("desde el juego (IP 10.6.0.40)") && m[0].contains("por 7 días"), "{m:?}");
+    f.s.sale(40);
+    // La sesión de la web se cerró; vuelve a entrar y ve por qué no puede.
+    f.ana = Navegador::listo(&mut f.s, "10.1.1.1", "ana");
+    f.ana.mal(&mut f.s, "mercado_publicar", publicar(f.obj, 1, "f3"), "Cambiaste la contraseña hace poco. Por seguridad, vas a poder vender de nuevo en 7 días");
+    let t = f.ana.todo(&mut f.s);
+    assert!(t["no_puede"].is_null() && t["freno"].as_str().unwrap().contains("7 días"), "{t}");
+    assert!(f.ana.mia(&mut f.s, id)["pausa"].is_string() && f.ana.mia(&mut f.s, otra)["pausa"].is_null());
+    // Lo que nadie reservó está en pausa; lo reservado sigue, y el staff se entera.
+    assert!(f.a_la_vista().is_empty());
+    f.beto.mal(&mut f.s, "mercado_reservar", json!({"venta": id, "personaje": "Betito", "acepto": true}), "está en pausa");
+    f.beto.bien(&mut f.s, "mercado_pagar", pago(otra, "123456"));
+    f.ana.bien(&mut f.s, "mercado_cobre", json!({"venta": otra, "si": true}));
+    let r = f.dora.todo(&mut f.s)["revisar"][0].clone();
+    assert!(r["ojo"][0].as_str().unwrap().starts_with("Quien vende cambió la contraseña hace"), "{r}");
+    // Comprar y retirar lo suyo, sí.
+    f.ana.bien(&mut f.s, "mercado_retirar", json!({"venta": id}));
+    f.s.pasan(7 * DIA + 5);
+    let id = f.publica(1, "f4");
+    assert_eq!(f.a_la_vista(), [id]);
+    f.cuadra("freno");
+    // Desde la web es igual, y también si cambia el mail por otro. Confirmar el primero no es un cambio.
+    let cnt = f.s.save.join("Cuentas/BETO.cnt");
+    let lee = |k: &str| ProfileFile::load(&cnt).get("SEGURIDAD", k);
+    assert_eq!((lee("ClaveDesde"), lee("MailCambio")), (String::new(), String::new()));
+    f.s.mails();
+    f.beto.pide(&mut f.s, "clave", json!({"actual": "secreta", "nueva": "nuevaclave"}));
+    let c = f.s.codigo();
+    f.beto.bien(&mut f.s, "codigo", json!({"codigo": c}));
+    let m = f.s.mails();
+    assert!(m.iter().any(|m| m.contains("desde la web (IP 10.1.1.2)")), "{m:?}");
+    assert!(!lee("ClaveDesde").is_empty() && lee("MailCambio").is_empty());
+    f.beto.pide(&mut f.s, "mail", json!({"mail": "nuevo@example.com"}));
+    for _ in 0..2 {
+        let c = f.s.codigo();
+        f.beto.bien(&mut f.s, "codigo", json!({"codigo": c}));
+    }
+    assert!(!lee("MailCambio").is_empty() && ProfileFile::load(&cnt).get("BETO", "Mail") == "nuevo@example.com");
+    // Se puede apagar.
+    let mut f = feria_con("[mercado]\nfreno_dias = 0\n");
+    vb6compat::ini::write_var(&f.s.save.join("Cuentas/ANA.cnt"), "SEGURIDAD", "ClaveDesde", Some(&f.s.hoy().to_string())).unwrap();
+    f.publica(1, "f5");
+}
+
+impl Srv {
+    fn hoy(&self) -> i64 {
+        std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap().as_secs() as i64
+    }
+}
+
+/// La pantalla del banco de cada uno la ven él y el staff.
+#[test]
+fn las_capturas_de_un_reclamo() {
+    let mut f = feria();
+    let id = f.publica(5, "k1");
+    f.reserva(id);
+    f.ana.mal(&mut f.s, "mercado_decir", json!({"venta": id, "imagen": foto(9)}), "más capturas");
+    f.beto.bien(&mut f.s, "mercado_pagar", pago(id, "123456"));
+    f.ana.bien(&mut f.s, "mercado_cobre", json!({"venta": id, "si": false}));
+    f.ana.mal(&mut f.s, "mercado_decir", json!({"venta": id}), "Escribí algo o elegí una captura");
+    f.ana.mal(&mut f.s, "mercado_decir", json!({"venta": id, "imagen": "bm8="}), "No se pudo leer la captura");
+    f.ana.bien(&mut f.s, "mercado_decir", json!({"venta": id, "texto": "No hay nada", "imagen": foto(7)}));
+    f.beto.bien(&mut f.s, "mercado_decir", json!({"venta": id, "imagen": foto(8)}));
+    let captura = |v: &Value| v["pasos"].as_array().unwrap().iter().filter(|p| p["que"] == "manda una captura").map(|p| p["captura"].clone()).collect::<Vec<_>>();
+    assert_eq!(captura(&f.ana.mia(&mut f.s, id)), [json!(1), Value::Null]);
+    assert_eq!(captura(&f.beto.mia(&mut f.s, id)), [Value::Null, json!(2)]);
+    assert_eq!(captura(&f.dora.todo(&mut f.s)["revisar"][0]), [json!(1), json!(2)]);
+    let ver = |n: i64| json!({"venta": id, "captura": n});
+    let imagen = |n: u8| json!(format!("data:image/jpeg;base64,{}", foto(n)));
+    assert_eq!(f.ana.bien(&mut f.s, "mercado_captura", ver(1))["imagen"], imagen(7));
+    f.beto.mal(&mut f.s, "mercado_captura", ver(1), "ya no está");
+    f.ana.mal(&mut f.s, "mercado_captura", ver(2), "ya no está");
+    assert_eq!(f.dora.bien(&mut f.s, "mercado_captura", ver(2))["imagen"], imagen(8));
+    for n in [0, 3, -1] {
+        f.dora.mal(&mut f.s, "mercado_captura", ver(n), "ya no está");
+    }
+    for _ in 0..2 {
+        f.ana.bien(&mut f.s, "mercado_decir", json!({"venta": id, "imagen": foto(7)}));
+    }
+    f.ana.mal(&mut f.s, "mercado_decir", json!({"venta": id, "imagen": foto(7)}), "el máximo es 3");
+    // Se borran con todo lo demás.
+    f.dora.bien(&mut f.s, "mercado_resolver", json!({"venta": id, "que": "aprobar", "falta": true}));
+    let archivo = |n: i64| f.s.save.join(format!("Mercado/{id}-c{n}.jpg"));
+    let todas: Vec<PathBuf> = (1..=4).map(archivo).collect();
+    assert!(todas.iter().all(|p| p.is_file()));
+    f.s.pasan(91 * DIA);
+    assert!(!todas.iter().any(|p| p.is_file()));
+}
+
+/// Vendió, cobró y le desconocieron el pago: un objeto no vuelve, pero el que lo hizo queda marcado.
+#[test]
+fn reclamo_por_una_venta_terminada() {
+    let mut f = feria();
+    let id = f.vendida(5, "t1");
+    assert!(f.ana.mia(&mut f.s, id)["reclamable"] == true && f.beto.mia(&mut f.s, id)["reclamable"] == false);
+    let reclamar = json!({"venta": id, "texto": "Desconoció el pago", "imagen": foto(5)});
+    f.beto.mal(&mut f.s, "mercado_reclamar", reclamar.clone(), "Esa venta cambió");
+    f.dora.mal(&mut f.s, "mercado_reclamar", reclamar.clone(), "Esa venta cambió");
+    f.ana.mal(&mut f.s, "mercado_reclamar", json!({"venta": id, "imagen": foto(5)}), "Contá qué pasó");
+    f.s.mails();
+    f.ana.bien(&mut f.s, "mercado_reclamar", reclamar.clone());
+    let m = f.s.mails();
+    assert!(m.iter().any(|m| m.starts_with("beto@") && m.contains("le sacaron la plata")) && m.iter().any(|m| m.starts_with("dora@") && m.contains(&format!("reclamo por la venta {id}"))), "{m:?}");
+    f.ana.mal(&mut f.s, "mercado_reclamar", reclamar, "Esa venta cambió");
+    assert_eq!(f.ana.mia(&mut f.s, id)["reclamable"], false);
+    // Cada uno ve lo suyo, sin la cuenta del otro.
+    let (a, b) = (f.reclamo_de('a'), f.reclamo_de('b'));
+    let r = a["id"].as_i64().unwrap();
+    assert!(a["mio"] == true && b["mio"] == false && a["abierto"] == true && a["del_vendedor"] == true, "{a}");
+    assert_eq!((a["pasos"][1]["captura"].clone(), b["pasos"][1]["captura"].clone(), b["pasos"][0]["quien"].clone()), (json!(1), Value::Null, json!("El vendedor")));
+    assert!(!b.to_string().contains("ANA") && !a.to_string().contains("BETO"), "{a} {b}");
+    f.beto.bien(&mut f.s, "mercado_reclamo_decir", json!({"reclamo": r, "texto": "Yo no fui", "imagen": foto(6)}));
+    f.beto.mal(&mut f.s, "mercado_captura", json!({"reclamo": r, "captura": 1}), "ya no está");
+    // El staff lo ve completo y pide algo más.
+    let x = f.dora.todo(&mut f.s)["resolver"][0].clone();
+    assert!(x["vendedor"]["cuenta"] == "ANA" && x["comprador"]["cuenta"] == "BETO" && x["se_devuelve"] == false && x["de_la_venta"].as_array().unwrap().len() > 5, "{x}");
+    f.dora.bien(&mut f.s, "mercado_captura", json!({"reclamo": r, "captura": 2}));
+    let resolver = |que: &str, nota: &str| json!({"reclamo": r, "que": que, "nota": nota, "falta": true});
+    f.ana.mal(&mut f.s, "mercado_reclamo_resolver", resolver("razon", "x"), "Esa venta cambió");
+    f.dora.mal(&mut f.s, "mercado_reclamo_resolver", resolver("razon", ""), "Escribí el motivo");
+    f.dora.mal(&mut f.s, "mercado_reclamo_resolver", resolver("nada", "x"), "No se entiende");
+    f.dora.bien(&mut f.s, "mercado_reclamo_resolver", resolver("datos", "Mostrá los movimientos"));
+    let p = f.reclamo_de('b')["pasos"].as_array().unwrap().last().unwrap().clone();
+    assert!(p["quien"] == "El staff" && p["que"] == "pide: Mostrá los movimientos", "{p}");
+    f.dora.mal(&mut f.s, "mercado_reclamo_resolver", json!({"reclamo": r, "que": "razon", "devolver": true, "nota": "x"}), "Sólo se puede devolver un personaje");
+    f.s.mails();
+    f.dora.bien(&mut f.s, "mercado_reclamo_resolver", resolver("razon", "Se ve que la sacó"));
+    assert_eq!((f.reclamos("beto"), f.reclamos("ana"), f.s.estado(id)), (1, 0, Estado::Vendida));
+    let m = f.s.mails();
+    assert!(["ana@", "beto@"].iter().all(|q| m.iter().any(|m| m.starts_with(q) && m.contains("a favor de quien reclamó: Se ve que la sacó"))), "{m:?}");
+    let b = f.reclamo_de('b');
+    assert!(b["abierto"] == false && b["razon"] == true && b["nota"] == "Se ve que la sacó", "{b}");
+    f.dora.mal(&mut f.s, "mercado_reclamo_resolver", resolver("razon", "x"), "Esa venta cambió");
+    f.ana.mal(&mut f.s, "mercado_reclamo_decir", json!({"reclamo": r, "texto": "gracias"}), "Esa venta cambió");
+    // Beto ve la marca que le quedó.
+    let t = f.beto.todo(&mut f.s);
+    assert!(t["marcas"][0]["que"] == "Reclamo perdido" && t["marcas"][0]["cuenta_por"] == "365 días" && f.ana.todo(&mut f.s)["marcas"] == json!([]), "{t}");
+    f.cuadra("reclamo");
+    // A los 30 días ya no se puede reclamar, y el resuelto deja de mostrarse.
+    let otra = f.vendida(5, "t2");
+    f.s.pasan(30 * DIA + 60);
+    f.ana.mal(&mut f.s, "mercado_reclamar", json!({"venta": otra, "texto": "tarde"}), "Esa venta cambió");
+    assert_eq!(f.beto.todo(&mut f.s)["reclamos"], json!([]));
+}
+
+/// Pagó de verdad y se la rechazaron: puede reclamar aunque la venta siga con otro.
+#[test]
+fn reclamo_de_una_compra_rechazada() {
+    let mut f = feria();
+    let id = f.publica(5, "z1");
+    f.reserva(id);
+    f.beto.bien(&mut f.s, "mercado_pagar", pago(id, "123456"));
+    f.ana.bien(&mut f.s, "mercado_cobre", json!({"venta": id, "si": false}));
+    f.dora.bien(&mut f.s, "mercado_resolver", json!({"venta": id, "que": "rechazar", "nota": "No le llegó"}));
+    let t = f.beto.todo(&mut f.s);
+    assert!(t["rechazos"][0]["id"] == id && t["rechazos"][0]["motivo"] == "No le llegó" && t["mias"] == json!([]), "{t}");
+    assert_eq!(f.ana.todo(&mut f.s)["rechazos"], json!([]));
+    f.beto.bien(&mut f.s, "mercado_reclamar", json!({"venta": id, "texto": "Le llegó, tengo el movimiento", "imagen": foto(3)}));
+    assert_eq!(f.beto.todo(&mut f.s)["rechazos"], json!([]));
+    let r = f.reclamo_de('b')["id"].as_i64().unwrap();
+    // La compra Dora, que es del staff: del reclamo no se entera por la venta, y lo puede resolver porque no participa.
+    let x = f.dora.todo(&mut f.s)["resolver"][0]["de_la_venta"].as_array().unwrap().iter().find_map(|p| p["comprobante"].as_i64()).unwrap();
+    f.dora.bien(&mut f.s, "mercado_comprobante", json!({"venta": id, "comprobante": x}));
+    f.ana.mal(&mut f.s, "mercado_comprobante", json!({"venta": id, "comprobante": x}), "ya no está");
+    f.dora.bien(&mut f.s, "mercado_reservar", json!({"venta": id, "personaje": "Dorita", "acepto": true}));
+    f.dora.mal(&mut f.s, "mercado_comprobante", json!({"venta": id, "comprobante": x}), "ya no está");
+    assert!(!f.dora.mia(&mut f.s, id).to_string().contains("tengo el movimiento"));
+    let x = f.dora.todo(&mut f.s)["resolver"][0].clone();
+    assert!(x["comprador"]["cuenta"] == "BETO" && x["vendedor"]["cuenta"] == "ANA" && x["participo"] == false && x["se_devuelve"] == false, "{x}");
+    assert_eq!(f.reclamo_de('a')["pasos"][0]["quien"], "El comprador");
+    f.dora.bien(&mut f.s, "mercado_reclamo_resolver", json!({"reclamo": r, "que": "razon", "falta": true, "nota": "La plata llegó: devolvésela"}));
+    assert_eq!((f.reclamos("ana"), f.reclamos("beto"), f.s.estado(id)), (1, 0, Estado::Reservada));
+    f.cuadra("rechazada");
+}
+
+/// Un personaje sí vuelve, se apague cuando se apague el servidor.
+#[test]
+fn vuelve_el_personaje() {
+    for corte in [None, Some(Corte::Anotado), Some(Corte::Congelado), Some(Corte::EnLasDos), Some(Corte::SinGuardar), Some(Corte::Guardado)] {
+        let que = format!("{corte:?}");
+        let mut f = feria_de_personajes("");
+        let saldo = f.s.saldo("ANA");
+        let id = f.cobrado("Anita", "d1");
+        assert_eq!(f.aprueba(id)["ok"], true);
+        f.ana.bien(&mut f.s, "mercado_reclamar", json!({"venta": id, "texto": "Desconoció el pago"}));
+        let r = f.reclamo_de('a')["id"].as_i64().unwrap();
+        // Mientras tanto no lo puede vender ni borrar, aunque pasen los 30 días.
+        f.s.pasan(31 * DIA);
+        f.s.acredita("BETO", 500);
+        f.beto.mal(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "b1"), "un reclamo sin resolver");
+        assert!(f.s.borra(41, "beto", "Anita").contains("sin terminar en el mercado"), "{que}");
+        // Beto está jugando con ella: sale en el momento, con lo que tenga.
+        f.s.juega(42, "beto", "Anita");
+        f.s.w.mercado.corte = corte;
+        let m = f.dora.bien(&mut f.s, "mercado_reclamo_resolver", json!({"reclamo": r, "que": "razon", "devolver": true, "falta": true, "nota": "Se ve"}))["mensaje"].clone();
+        assert_eq!(m, if corte.is_none() { json!("Resuelto: Anita volvió a quien lo vendía.") } else { json!("Resuelto. Anita todavía no volvió: corte de prueba") }, "{que}");
+        if corte != Some(Corte::Anotado) {
+            assert_eq!(f.s.w.usuario_conectado("Anita"), 0, "{que}");
+        }
+        if corte.is_some() {
+            f.s.se_cae();
+            f.ana = Navegador::listo(&mut f.s, "10.1.1.1", "ana");
+        }
+        for vuelta in 0..2 {
+            let que = format!("{que}, vuelta {vuelta}");
+            assert_eq!(f.s.estado(id), Estado::Deshecha, "{que}");
+            assert_eq!((f.s.lista("ANA"), f.s.lista("BETO")), (vec!["Anita".to_string()], vec!["Betito".into(), "Betota".into()]), "{que}");
+            assert_eq!((f.s.congelado("Anita"), f.s.saldo("ANA"), f.reclamos("beto")), (String::new(), saldo, 1), "{que}");
+            f.s.w.mercado_revisar();
+        }
+        assert_eq!(f.s.guardados("Anita", f.obj), COSAS as i32, "{que}");
+        assert!(f.s.intenta(43, "beto", "Anita").is_err(), "{que}");
+        f.s.intenta(44, "ana", "Anita").unwrap();
+        // Es suya de nuevo: la puede volver a vender.
+        f.ana.bien(&mut f.s, "mercado_publicar_personaje", publicar_a("Anita", "d2"));
+    }
+}
+
+#[test]
+fn si_el_personaje_no_puede_volver() {
+    let mut f = feria_de_personajes("");
+    let id = f.cobrado("Anita", "n1");
+    f.aprueba(id);
+    f.ana.bien(&mut f.s, "mercado_reclamar", json!({"venta": id, "texto": "Desconoció el pago"}));
+    let r = f.reclamo_de('a')["id"].as_i64().unwrap();
+    let devolver = json!({"reclamo": r, "que": "razon", "devolver": true, "nota": "Se ve"});
+    // Beto la borró antes del reclamo, o ya no está: no se resuelve a medias.
+    let cnt = f.s.save.join("Cuentas/BETO.cnt");
+    let antes = std::fs::read(&cnt).unwrap();
+    vb6compat::ini::write_var(&cnt, "PJS", "NumPjs", Some("2")).unwrap();
+    f.dora.mal(&mut f.s, "mercado_reclamo_resolver", devolver.clone(), "ya no está en la cuenta de quien lo compró");
+    assert_eq!(f.reclamo_de('a')["abierto"], true);
+    std::fs::write(&cnt, antes).unwrap();
+    // Ana no tiene lugar: queda congelada hasta que haga.
+    f.s.w.opts.max_personajes_cuenta = 3;
+    f.s.cuenta(60, "relleno", &["Rellenita"]);
+    let ana = f.s.save.join("Cuentas/ANA.cnt");
+    for (k, v) in [("NumPjs", "3"), ("PJ1", "Uno"), ("PJ2", "Dos"), ("PJ3", "Tres")] {
+        vb6compat::ini::write_var(&ana, "PJS", k, Some(v)).unwrap();
+    }
+    let m = f.dora.bien(&mut f.s, "mercado_reclamo_resolver", devolver)["mensaje"].clone();
+    assert!(m.as_str().unwrap().contains("todavía no volvió") && m.as_str().unwrap().contains("tiene 3, y el tope es 3"), "{m}");
+    assert_eq!((f.s.estado(id), f.s.congelado("Anita")), (Estado::Deshaciendo, id.to_string()));
+    assert!(f.s.intenta(42, "beto", "Anita").is_err());
+    f.s.w.opts.max_personajes_cuenta = 4;
+    f.ana.bien(&mut f.s, "mercado_recibir", json!({"venta": id}));
+    assert_eq!((f.s.estado(id), f.s.lista("ANA").pop().unwrap(), f.reclamos("beto")), (Estado::Deshecha, "Anita".to_string(), 0));
+}
+
+#[test]
+fn las_marcas_y_los_bloqueos() {
+    let mut f = feria();
+    let id = f.publica(5, "m1");
+    for _ in 0..3 {
+        f.reserva(id);
+        f.beto.bien(&mut f.s, "mercado_cancelar", json!({"venta": id}));
+    }
+    f.beto.mal(&mut f.s, "mercado_reservar", json!({"venta": id, "personaje": "Betito", "acepto": true}), "3 reservas sin pagar");
+    // El staff lo busca por un personaje y le saca una.
+    for (accion, datos) in [("mercado_cuenta", json!({"de": "ana"})), ("mercado_marca", json!({"marca": 1, "motivo": "x"})), ("mercado_bloquear", json!({"de": "ana", "bloquea": true, "motivo": "x"}))] {
+        assert_eq!(f.beto.pide(&mut f.s, accion, datos)["ok"], false, "{accion}");
+    }
+    for nadie in ["", "Nadie", "../ANA", "ANA/../BETO"] {
+        f.dora.mal(&mut f.s, "mercado_cuenta", json!({"de": nadie}), "No hay ninguna cuenta");
+    }
+    let c = f.dora.bien(&mut f.s, "mercado_cuenta", json!({"de": "betota"}));
+    assert!(c["de"]["cuenta"] == "BETO" && c["nombres"] == json!(["Betito", "Betota"]) && c["marcas"].as_array().unwrap().len() == 3 && c["bloqueo"].is_null(), "{c}");
+    let marca = c["marcas"][0]["id"].clone();
+    f.dora.mal(&mut f.s, "mercado_marca", json!({"marca": marca, "motivo": ""}), "Escribí por qué");
+    f.dora.bien(&mut f.s, "mercado_marca", json!({"marca": marca, "motivo": "Se le cortó internet"}));
+    f.dora.mal(&mut f.s, "mercado_marca", json!({"marca": marca, "motivo": "otra vez"}), "Esa venta cambió");
+    assert_eq!(f.dora.bien(&mut f.s, "mercado_cuenta", json!({"de": "beto"}))["marcas"][0]["quitada"], "Se le cortó internet");
+    assert_eq!(f.beto.todo(&mut f.s)["marcas"].as_array().unwrap().len(), 2);
+    f.reserva(id);
+    // Bloqueada, no hace nada nuevo y lo suyo no se vende; lo empezado se termina.
+    f.beto.bien(&mut f.s, "mercado_pagar", pago(id, "123456"));
+    let otra = f.publica(5, "m2");
+    f.s.mails();
+    let bloquear = |si: bool, motivo: &str| json!({"de": "Anita", "bloquea": si, "motivo": motivo});
+    f.dora.mal(&mut f.s, "mercado_bloquear", bloquear(true, " "), "Escribí el motivo");
+    f.dora.mal(&mut f.s, "mercado_bloquear", json!({"de": "dora", "bloquea": true, "motivo": "x"}), "Es tu cuenta");
+    f.dora.bien(&mut f.s, "mercado_bloquear", bloquear(true, "Vende cosas robadas"));
+    assert!(f.s.mails().iter().any(|m| m.starts_with("ana@") && m.contains("Vende cosas robadas")));
+    assert!(f.a_la_vista().is_empty() && f.ana.todo(&mut f.s)["no_puede"].as_str().unwrap().contains("Vende cosas robadas"));
+    f.ana.mal(&mut f.s, "mercado_publicar", publicar(f.obj, 1, "m3"), "afuera del mercado");
+    f.ana.bien(&mut f.s, "mercado_cobre", json!({"venta": id, "si": true}));
+    assert!(f.dora.todo(&mut f.s)["revisar"][0]["ojo"][0].as_str().unwrap().contains("bloqueado"));
+    assert_eq!(f.aprueba(id)["ok"], true);
+    f.dora.bien(&mut f.s, "mercado_bloquear", bloquear(false, "Aclarado"));
+    f.dora.mal(&mut f.s, "mercado_bloquear", bloquear(false, "Aclarado"), "Esa venta cambió");
+    assert_eq!(f.a_la_vista(), [otra]);
+    f.cuadra("bloqueo");
+}
+
+/// Lo que espera al staff más de un día se recuerda una vez por día, y un reinicio no lo repite.
+#[test]
+fn se_le_recuerda_al_staff() {
+    let mut f = feria();
+    let avisos = |s: &Srv| s.mails().into_iter().filter(|m| m.contains("Hace más de un día")).collect::<Vec<_>>();
+    let id = f.vendida(5, "w1");
+    f.ana.bien(&mut f.s, "mercado_reclamar", json!({"venta": id, "texto": "No me pagó"}));
+    f.cobrada(5, "w2");
+    f.s.pasan(DIA - 60);
+    assert!(avisos(&f.s).is_empty());
+    f.s.pasan(120);
+    let m = avisos(&f.s);
+    assert!(m.len() == 1 && m[0].starts_with("dora@") && m[0].contains("1 venta pagada y 1 reclamo."), "{m:?}");
+    f.s.pasan(3600);
+    f.s.se_cae();
+    f.s.w.mercado_revisar();
+    assert!(avisos(&f.s).is_empty());
+    f.s.pasan(DIA);
+    assert_eq!(avisos(&f.s).len(), 1);
 }

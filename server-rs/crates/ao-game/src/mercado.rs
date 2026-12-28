@@ -17,6 +17,7 @@
 //! está y sólo falta el 3. [`World::mercado_revisar`] lo resuelve al arrancar y cada minuto.
 
 use crate::consts::MAX_INVENTORY_OBJS;
+use crate::mercado_reclamos::{De, Dicho, PERDIDO_S, SIN_PAGAR_S};
 use crate::premium::DIA_S;
 use crate::send::font;
 use crate::world::World;
@@ -45,12 +46,12 @@ const MAX_RESERVAS: i64 = 3;
 const MAX_SIN_PAGAR: i64 = 3;
 const MAX_RECLAMOS: i64 = 3;
 /// Lo más que pesa un comprobante: la página lo manda ya achicado.
-const MAX_COMPROBANTE: usize = 700 * 1024;
+pub(crate) const MAX_COMPROBANTE: usize = 700 * 1024;
 /// Comprobantes que se pueden subir en una compra, y mensajes que puede dejar cada uno en una venta.
 const MAX_COMPROBANTES: usize = 5;
-const MAX_MENSAJES: i64 = 10;
+pub(crate) const MAX_MENSAJES: i64 = 10;
 
-const NO_ANDA: &str = "El mercado no está disponible en este momento.";
+pub(crate) const NO_ANDA: &str = "El mercado no está disponible en este momento.";
 pub(crate) const YA_NO: &str = "Esa venta cambió. Fijate cómo quedó y probá de nuevo.";
 pub(crate) const OTRO_ANTES: &str = "Alguien lo reservó antes que vos.";
 const SIN_LUGAR: &str = "No entra en la bóveda";
@@ -60,6 +61,8 @@ const SIN_LUGAR: &str = "No entra en la bóveda";
 pub struct Mercado {
     /// Segundos hasta la próxima revisión.
     revisar_en: u32,
+    /// D-569: cuándo se le recordó al staff lo que espera (0: todavía no se leyó).
+    pub(crate) recordado: i64,
     /// D-566: cómo se ve cada personaje en venta, por número de venta.
     pub(crate) vidriera: std::collections::HashMap<i64, serde_json::Value>,
     /// Para las pruebas: hace como si el servidor se apagara en ese punto de un movimiento.
@@ -77,6 +80,8 @@ pub enum Corte {
     Guardado,
     /// Un personaje vendido, que ya entró en la cuenta nueva y no salió de la vieja.
     EnLasDos,
+    /// D-569: el que hay que devolver, ya congelado y todavía en la cuenta del que lo compró.
+    Congelado,
 }
 
 /// Lo que se le hace a una bóveda.
@@ -194,7 +199,7 @@ impl World {
         if self.mercado_congelado(&p).is_some() { Err(format!("{p} está en venta.")) } else { Ok(p) }
     }
 
-    fn mercado_venta(&mut self, id: i64) -> Result<Venta, String> {
+    pub(crate) fn mercado_venta(&mut self, id: i64) -> Result<Venta, String> {
         self.con_libro(|l| l.venta(id)).ok_or(NO_ANDA)?.ok_or_else(|| YA_NO.to_string())
     }
 
@@ -329,9 +334,12 @@ impl World {
             return Some(NO_ANDA.into());
         }
         let ahora = self.premium_ahora();
-        let Some(h) = self.con_libro(|l| l.historial_mercado(cuenta, ahora - 7 * DIA_S, ahora - 365 * DIA_S)) else {
+        let Some(h) = self.con_libro(|l| l.historial_mercado(cuenta, ahora - SIN_PAGAR_S, ahora - PERDIDO_S)) else {
             return Some(NO_ANDA.into());
         };
+        if let Some(b) = self.con_libro(|l| l.mercado_bloqueo(cuenta)).flatten() {
+            return Some(format!("El staff dejó esta cuenta afuera del mercado: {}", b.motivo));
+        }
         if h.reclamos >= MAX_RECLAMOS {
             return Some("Esta cuenta perdió varios reclamos y no puede usar más el mercado. Si te parece un error, hablá con el staff.".into());
         }
@@ -348,7 +356,7 @@ impl World {
             return Some(m);
         }
         let ahora = self.premium_ahora();
-        let (Some(h), Some(n)) = (self.con_libro(|l| l.historial_mercado(cuenta, ahora - 7 * DIA_S, 0)), self.con_libro(|l| l.reservas_de(cuenta))) else {
+        let (Some(h), Some(n)) = (self.con_libro(|l| l.historial_mercado(cuenta, ahora - SIN_PAGAR_S, 0)), self.con_libro(|l| l.reservas_de(cuenta))) else {
             return Some(NO_ANDA.into());
         };
         if h.sin_pagar >= MAX_SIN_PAGAR {
@@ -406,7 +414,10 @@ impl World {
 
     /// Hay algo para aprobar.
     fn mercado_avisar_staff(&mut self, v: &Venta) {
-        let m = format!("La venta {} ({}, ${}) espera al staff.", v.id, que_es(v), crate::mercado_web::miles(v.precio));
+        self.mercado_avisar_al_staff(&format!("La venta {} ({}, ${}) espera al staff.", v.id, que_es(v), crate::mercado_web::miles(v.precio)));
+    }
+
+    pub(crate) fn mercado_avisar_al_staff(&mut self, m: &str) {
         self.send_data(crate::send::SendTarget::ToAdmins, 0, &crate::send::console_msg(1, &format!("[Mercado] {m}"), font::GM));
         let mut cuentas: Vec<String> = self.mercado_nombrados().iter().filter_map(|p| self.cuenta_de_personaje(p)).collect();
         cuentas.sort();
@@ -420,7 +431,7 @@ impl World {
 
     /// Lo que tiene que estar bien se venda lo que se venda. Devuelve el alias y el titular.
     pub(crate) fn mercado_se_publica(&mut self, cuenta: &str, p: &Publicacion) -> Result<(String, String), String> {
-        if let Some(m) = self.mercado_no_puede(cuenta) {
+        if let Some(m) = self.mercado_en_pausa(cuenta) {
             return Err(m);
         }
         if !PRECIO.contains(&p.precio) {
@@ -552,7 +563,7 @@ impl World {
         let v = self.mercado_venta(id)?;
         let suya = match v.estado {
             Estado::Aprobada => v.comprador == cuenta,
-            Estado::Devolviendo => v.cuenta == cuenta,
+            Estado::Devolviendo | Estado::Deshaciendo => v.cuenta == cuenta,
             _ => false,
         };
         if !suya {
@@ -581,6 +592,9 @@ impl World {
         let v = self.mercado_venta(id)?;
         if v.cuenta == cuenta {
             return Err("Es una venta tuya.".into());
+        }
+        if self.mercado_en_pausa(&v.cuenta).is_some() {
+            return Err("Esa venta está en pausa: por ahora no se puede reservar.".into());
         }
         let p = if !v.es_personaje() {
             self.suyo(cuenta, personaje)?
@@ -632,7 +646,7 @@ impl World {
         if !(6..=30).contains(&operacion.len()) {
             return Err("Copiá el número de operación como figura en el comprobante.".into());
         }
-        if !foto.starts_with(&[0xFF, 0xD8, 0xFF]) || foto.len() > MAX_COMPROBANTE {
+        if !crate::mercado_reclamos::es_foto(foto) {
             return Err("No se pudo leer la imagen del comprobante. Probá con una captura de pantalla.".into());
         }
         let ruta = self.mercado_comprobante(id, v.comprobantes + 1);
@@ -684,23 +698,16 @@ impl World {
     }
 
     /// Lo que uno de los dos le contesta al staff.
-    pub(crate) fn mercado_decir(&mut self, cuenta: &str, id: i64, texto: &str) -> Result<String, String> {
+    pub(crate) fn mercado_decir(&mut self, cuenta: &str, id: i64, d: &Dicho) -> Result<String, String> {
         let v = self.mercado_venta(id)?;
         if v.cuenta != cuenta && v.comprador != cuenta {
             return Err(YA_NO.into());
         }
-        let texto = crate::sociales::limpiar_texto(texto, 300);
-        if texto.is_empty() {
-            return Err("Escribí algo.".into());
+        if d.texto.is_empty() && d.captura.is_none() {
+            return Err("Escribí algo o elegí una captura.".into());
         }
-        let ahora = self.premium_ahora();
-        match self.con_libro(|l| l.venta_decir(id, cuenta, &texto, MAX_MENSAJES, ahora)).ok_or(NO_ANDA)? {
-            true => {
-                self.mercado_log(&format!("venta {id}: {cuenta} dice: {texto}"));
-                Ok("Listo: lo va a leer el staff.".into())
-            }
-            false => Err("Ya no se puede escribir en esta venta.".into()),
-        }
+        self.mercado_anotar_dicho(De::Venta(id), cuenta, d)?;
+        Ok("Listo: lo va a leer el staff.".into())
     }
 
     // ------------------------------------------------------------------ el staff
@@ -798,18 +805,15 @@ impl World {
                 self.con_libro(|l| l.venta_devolver(v.id, "servidor", "el mercado está apagado", ahora));
             }
         }
-        for v in self.con_libro(|l| l.ventas_en(&[Estado::Aprobada, Estado::Devolviendo], 1000)).unwrap_or_default() {
+        for v in self.con_libro(|l| l.ventas_en(&[Estado::Aprobada, Estado::Devolviendo, Estado::Deshaciendo], 1000)).unwrap_or_default() {
             if let Err(e) = self.mercado_entregar(v.id) {
                 tracing::debug!("Mercado, venta {}: {e}", v.id);
             }
         }
         for id in self.con_libro(|l| l.ventas_olvidar(ahora - OLVIDAR_S)).unwrap_or_default() {
-            for n in 1.. {
-                if std::fs::remove_file(self.mercado_comprobante(id, n)).is_err() {
-                    break;
-                }
-            }
+            self.mercado_borrar_fotos(id);
         }
+        self.mercado_recordar(ahora);
     }
 
     fn mercado_vencio(&mut self, v: &Venta, ahora: i64) {
@@ -834,13 +838,14 @@ impl World {
         self.mercado_log(&format!("venta {id}: venció ({})", v.estado.texto()));
     }
 
-    /// No se puede borrar un personaje con ventas abiertas: es a donde vuelve el objeto.
+    /// No se puede borrar un personaje con ventas abiertas: es a donde vuelve el objeto. Ni uno comprado por el que
+    /// hay un reclamo, porque quizás haya que devolverlo.
     pub(crate) fn mercado_tiene_abiertas(&mut self, personaje: &str) -> bool {
-        self.con_libro(|l| l.venta_abierta_con(personaje)).unwrap_or(false)
+        self.con_libro(|l| Ok(l.venta_abierta_con(personaje)? || l.personaje_en_reclamo(personaje)?)).unwrap_or(false)
     }
 
     pub(crate) fn mercado_historial(&mut self, cuenta: &str) -> Historial {
-        let hace_un_anio = self.premium_ahora() - 365 * DIA_S;
+        let hace_un_anio = self.premium_ahora() - PERDIDO_S;
         let c = normalize_name(cuenta);
         self.con_libro(|l| l.historial_mercado(&c, hace_un_anio, hace_un_anio)).unwrap_or_default()
     }

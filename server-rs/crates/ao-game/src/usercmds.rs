@@ -920,7 +920,7 @@ impl World {
             let mut f = ProfileFile::load(&path);
             let r = self.clave_para_guardar(&new_pass).map_err(std::io::Error::other).and_then(|c| {
                 f.set(&name, "Password", Some(&c));
-                crate::codigos::olvidar_equipos(&mut f);
+                crate::codigos::clave_cambiada(&mut f);
                 crate::claves::guardar_cuenta(&path, &f)
             });
             if let Err(e) = r {
@@ -929,6 +929,8 @@ impl World {
                 return;
             }
             self.web_cerrar_sesiones(&name);
+            self.anotar_codigo(&ip, &name, "contraseña cambiada desde el juego");
+            self.avisar_clave(&ip, &name, "desde el juego");
             self.write_console_msg(1, ui, "La contraseña fue cambiada con éxito", font::INFO);
         }
     }

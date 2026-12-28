@@ -57,7 +57,7 @@ function ver(vista) {
 }
 
 function afuera(m) {
-  datos = mercado = boveda = mirando = mios = pendiente = null;
+  datos = mercado = boveda = mirando = mios = mirada = pendiente = null;
   SOLAPAS.forEach((s) => $(s).replaceChildren());
   $('f-codigo').reset();
   ver('v-entrar');
@@ -85,7 +85,11 @@ async function hacer(accion, d) {
     mostrar();
     return hacer(...p);
   }
-  if (accion !== 'resumen') return cargar(r.mensaje);
+  if (accion !== 'resumen') {
+    // Cambiar la contraseña o el mail frena las ventas: el mercado se pide de nuevo al abrirlo.
+    mercado = boveda = mirando = mios = mirada = null;
+    return cargar(r.mensaje);
+  }
   datos = r;
   viejo = false;
   mostrar();
@@ -279,7 +283,7 @@ function seguridad() {
         : 'Está apagado: con la contraseña alcanza para entrar desde cualquier lado.'),
       el('div', { class: 'botones' }, el('button', { class: 'boton', type: 'button', al: () => { avisar(); hacer('codigomail', { activo: !c.activo }); } }, c.activo ? 'Apagar el código' : 'Prender el código'))));
     v.push(el('section', { class: 'tarea' }, el('h2', {}, 'Contraseña'),
-      el('p', {}, 'Es la misma del juego. Para cambiarla te mandamos un código al mail.'),
+      el('p', {}, 'Es la misma del juego. Para cambiarla te mandamos un código al mail.', datos.freno_dias > 0 && ` Después no vas a poder vender en el mercado por ${datos.freno_dias} días.`),
       formulario([
         el('input', { type: 'text', name: 'cuenta', value: datos.cuenta, autocomplete: 'username', hidden: true, readonly: true }),
         campo('La actual', { type: 'password', name: 'actual', autocomplete: 'current-password', maxlength: 30, required: true }),

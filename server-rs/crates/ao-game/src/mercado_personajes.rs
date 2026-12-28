@@ -100,6 +100,9 @@ impl World {
         if c.guild_index > 0 {
             return Some("Está en un clan. Primero tiene que salir.".into());
         }
+        if self.con_libro(|l| l.personaje_en_reclamo(personaje)).unwrap_or(false) {
+            return Some("Hay un reclamo sin resolver por su venta.".into());
+        }
         if self.mercado_tiene_abiertas(personaje) {
             return Some("Tiene ventas o compras del mercado sin terminar.".into());
         }
@@ -179,7 +182,7 @@ impl World {
             return None;
         }
         let mas = if vienen > 0 { format!(" y {vienen} por llegar") } else { String::new() };
-        Some(format!("En la cuenta de quien compra no entra otro personaje: tiene {tiene}{mas}, y el tope es {tope}. Se hace lugar borrando uno, o con un lugar más de la Tienda Legión."))
+        Some(format!("En la cuenta que lo recibe no entra otro personaje: tiene {tiene}{mas}, y el tope es {tope}. Se hace lugar borrando uno, o con un lugar más de la Tienda Legión."))
     }
 
     /// Termina lo que falta: que vuelva a su dueño o que pase al nuevo. Se puede repetir.
@@ -187,17 +190,27 @@ impl World {
         let (id, pj) = (v.id, v.personaje.as_str());
         let cuenta = match v.estado {
             Estado::Aprobada => &v.comprador,
-            Estado::Devolviendo => &v.cuenta,
+            Estado::Devolviendo | Estado::Deshaciendo => &v.cuenta,
             _ => return Err(crate::mercado::YA_NO.into()),
         };
         if !self.paths.charfile(pj).is_file() {
             tracing::error!("Mercado, venta {id}: no está el personaje {pj}");
             return Err(NO_ESTA.into());
         }
+        // D-569: el que hay que devolver está en uso. Si ya no lo tiene el que lo compró, es que ya volvió.
+        let deshacer = v.estado == Estado::Deshaciendo;
+        if deshacer && self.mercado_congelado(pj) != Some(id) && self.personajes_de_cuenta(&v.comprador).iter().any(|p| p.eq_ignore_ascii_case(pj)) {
+            self.mercado_corta(Corte::Anotado)?;
+            self.mercado_sacar_del_juego(pj);
+            self.mercado_congelar(pj, Some(id))?;
+            self.mercado_corta(Corte::Congelado)?;
+        }
         if self.mercado_congelado(pj) == Some(id) {
             self.mercado_corta(Corte::Anotado)?;
-            if v.estado == Estado::Aprobada {
-                self.mercado_cambia_de_dueno(v)?;
+            match v.estado {
+                Estado::Aprobada => self.mercado_cambia_de_dueno(v, &v.cuenta, &v.comprador)?,
+                Estado::Deshaciendo => self.mercado_cambia_de_dueno(v, &v.comprador, &v.cuenta)?,
+                _ => {}
             }
             self.mercado_corta(Corte::SinGuardar)?;
             self.mercado_congelar(pj, None)?;
@@ -213,20 +226,23 @@ impl World {
         if v.estado == Estado::Aprobada {
             self.mercado_avisar(&v.comprador, pj, &format!("Llegó tu compra: {} ya está en tu cuenta. Volvé a entrar para verlo.", v.nombre));
             self.mercado_avisar(&v.cuenta, pj, &format!("Se vendió {} a ${}.", v.nombre, crate::mercado_web::miles(v.precio)));
+        } else if deshacer {
+            self.mercado_avisar(&v.cuenta, pj, &format!("{pj} volvió a tu cuenta, y los créditos de la venta también."));
+            self.mercado_avisar(&v.comprador, "", &format!("{pj} volvió a quien te lo había vendido."));
         }
         Ok(())
     }
 
     /// Lo pasa de una cuenta a la otra y borra lo que es del dueño anterior.
-    fn mercado_cambia_de_dueno(&mut self, v: &Venta) -> Result<(), String> {
+    fn mercado_cambia_de_dueno(&mut self, v: &Venta, de: &str, a: &str) -> Result<(), String> {
         let pj = v.personaje.as_str();
-        let nueva = self.paths.account(&v.comprador);
+        let nueva = self.paths.account(a);
         if !nueva.is_file() {
-            tracing::error!("Mercado, venta {}: no está la cuenta {}", v.id, v.comprador);
-            return Err("No está la cuenta de quien compra.".into());
+            tracing::error!("Mercado, venta {}: no está la cuenta {a}", v.id);
+            return Err("No está la cuenta que lo recibe.".into());
         }
-        let ya = self.personajes_de_cuenta(&v.comprador).iter().any(|p| p.eq_ignore_ascii_case(pj));
-        if let Some(m) = (!ya).then(|| self.mercado_sin_lugar(&v.comprador, false)).flatten() {
+        let ya = self.personajes_de_cuenta(a).iter().any(|p| p.eq_ignore_ascii_case(pj));
+        if let Some(m) = (!ya).then(|| self.mercado_sin_lugar(a, false)).flatten() {
             return Err(m);
         }
         // Amigos, casamiento y cartas.
@@ -246,18 +262,18 @@ impl World {
         })?;
         self.borrar_dibujo(cara);
         if !ya {
-            add_user_in_account(&self.paths, pj, &v.comprador).map_err(|e| {
-                tracing::error!("Mercado, venta {}: {pj} no entró en {}: {e}", v.id, v.comprador);
+            add_user_in_account(&self.paths, pj, a).map_err(|e| {
+                tracing::error!("Mercado, venta {}: {pj} no entró en {a}: {e}", v.id);
                 "No se pudo guardar la cuenta. Se vuelve a probar solo.".to_string()
             })?;
         }
         asegurar(&nueva);
         self.mercado_corta(Corte::EnLasDos)?;
-        self.sacar_de_la_cuenta(&v.cuenta, pj).map_err(|e| {
-            tracing::error!("Mercado, venta {}: {pj} no salió de {}: {e}", v.id, v.cuenta);
+        self.sacar_de_la_cuenta(de, pj).map_err(|e| {
+            tracing::error!("Mercado, venta {}: {pj} no salió de {de}: {e}", v.id);
             "No se pudo guardar la cuenta. Se vuelve a probar solo.".to_string()
         })?;
-        asegurar(&self.paths.account(&v.cuenta));
+        asegurar(&self.paths.account(de));
         Ok(())
     }
 

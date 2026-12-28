@@ -186,6 +186,7 @@ hechizos_npc_variados = true     # las criaturas tiran sobre todo hechizos de da
 # nivel_personaje = 25      # desde qué nivel se puede vender
 # reventa_dias = 30         # días sin poder revender el que se compró
 # espera_dias = 7           # días sin usarlo después de cambiar el mail; hoy 0. Poner 7 antes de que haya plata
+# freno_dias = 7            # días sin vender después de cambiar la contraseña o el mail (D-569); 0 = sin freno
 # prueba = false            # saca el cartel "todavía no transfieras plata de verdad"
 
 # [admin]

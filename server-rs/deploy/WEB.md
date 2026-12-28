@@ -73,8 +73,22 @@ los aspectos ni la cara hecha con una foto, y se borran sus amigos, sus cartas y
 entrar", fijate primero si lo tiene en venta. Con `[mercado] personajes = false` no se publican más, y los que ya están en
 venta siguen.
 
-- Todo lo que pasa queda en `/var/lib/coverao/logs/Mercado.log`. Los comprobantes están en `/var/lib/coverao/Mercado`, los
-  ven sólo los dos y el staff, y se borran a los 90 días de cerrada la venta.
+**Si algo sale mal (D-569).** Todo se resuelve en **Mercado, Revisar**:
+
+- **Reclamos de ventas terminadas.** El que vendió puede reclamar por 30 días si le desconocen el pago, y el que pagó, si se lo
+  rechazaron. Los dos cuentan su parte y mandan capturas; cada captura la ven sólo quien la mandó y el staff. Vos decidís quién
+  tiene razón, si el otro queda marcado y, si era un personaje, si vuelve a quien lo vendió. **Un objeto no vuelve.** La plata
+  tampoco: eso es entre ellos y Mercado Pago.
+- **Buscar una cuenta**, por su nombre o el de un personaje: sus ventas, sus marcas y si cambió la contraseña hace poco. Desde ahí
+  se saca una marca o se la deja afuera del mercado, con un motivo que la persona lee.
+- **Las marcas:** tres reservas sin pagar en una semana, o tres reclamos perdidos en un año, y no se puede usar el mercado.
+- **El freno:** después de cambiar la contraseña o el mail no se vende por 7 días, y lo que estaba en venta queda en pausa
+  (`[mercado] freno_dias`). Lo que ya estaba reservado sigue: ahí te aparece un aviso antes de aprobar. Si una persona te jura que
+  no cambió nada, le robaron la cuenta.
+- Si algo te espera más de un día, llega un mail por día para recordártelo.
+
+- Todo lo que pasa queda en `/var/lib/coverao/logs/Mercado.log`. Los comprobantes y las capturas están en
+  `/var/lib/coverao/Mercado`, y se borran a los 90 días de cerrada la venta. El comprobante lo ven quien compra y el staff.
 - Para apagarlo, `[mercado] activo = false` en `/etc/coverao/server.toml` y reiniciar: lo que nadie reservó vuelve a su
   dueño, y lo que ya estaba reservado se termina.
 - Antes de que haya plata de verdad: `espera_dias = 7`, `prueba = false` y lo de la sección 6 de

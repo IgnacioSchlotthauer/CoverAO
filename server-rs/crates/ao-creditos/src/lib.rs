@@ -15,6 +15,7 @@
 //! Las cuentas van en mayúsculas, como en `Cuentas/`. Los tiempos son segundos desde 1970.
 
 pub mod mercado;
+pub mod reclamos;
 
 use rusqlite::{params, Connection, OptionalExtension, Transaction, TransactionBehavior};
 use std::path::Path;
@@ -225,6 +226,7 @@ impl Libro {
         db.execute_batch("PRAGMA synchronous=FULL;")?;
         db.execute_batch(ESQUEMA)?;
         db.execute_batch(mercado::ESQUEMA)?;
+        db.execute_batch(reclamos::ESQUEMA)?;
         Ok(Self { db })
     }
 

@@ -566,6 +566,7 @@ impl World {
             "lugares": lugares,
             "actividad": self.web_actividad(&f, ip),
             "equipos": equipos,
+            "freno_dias": if self.mercado_abierto() { self.opts.mercado_freno_dias } else { 0 },
             "sesiones": self.web.sesiones.values().filter(|s| s.adentro && s.cuenta == cuenta).count(),
         })
     }

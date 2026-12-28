@@ -113,6 +113,9 @@ pub struct Mercado {
     /// Días sin poder usarlo después de confirmar o cambiar el mail de la cuenta. Antes de que haya plata de
     /// verdad tiene que ser 7.
     pub espera_dias: i64,
+    /// D-569: días sin poder vender después de cambiar la contraseña o el mail. Lo que ya estaba en venta queda en
+    /// pausa.
+    pub freno_dias: i64,
     /// La página avisa que todavía no se transfiere plata de verdad.
     pub prueba: bool,
 }
@@ -128,6 +131,7 @@ impl Default for Mercado {
             nivel_personaje: 25,
             reventa_dias: 30,
             espera_dias: 0,
+            freno_dias: 7,
             prueba: true,
         }
     }

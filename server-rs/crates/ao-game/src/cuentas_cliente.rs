@@ -302,7 +302,7 @@ impl World {
         let mut f = f;
         let guardado = self.clave_para_guardar(nueva).map_err(std::io::Error::other).and_then(|c| {
             f.set(&cuenta, "Password", Some(&c));
-            crate::codigos::olvidar_equipos(&mut f);
+            crate::codigos::clave_cambiada(&mut f);
             crate::claves::guardar_cuenta(&path, &f)
         });
         if let Err(e) = guardado {
@@ -313,6 +313,8 @@ impl World {
         }
         self.vinculos.intentos_recuperar.remove(&k_cuenta);
         self.web_cerrar_sesiones(&cuenta);
+        let ip = self.users[ui as usize].ip.clone();
+        self.avisar_clave(&ip, &cuenta, "con la respuesta secreta");
         self.append_log(
             "RecuperarCuenta.log",
             &[format!("{} cuenta {cuenta}: contraseña restablecida desde {}", self.fecha_hora(), self.users[ui as usize].ip)],

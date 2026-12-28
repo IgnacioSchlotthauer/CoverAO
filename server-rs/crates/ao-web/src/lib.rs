@@ -30,7 +30,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// Lo que puede pedir la página.
-const ACCIONES: [&str; 26] = [
+const ACCIONES: [&str; 33] = [
     "entrar",
     "codigo",
     "reenviar",
@@ -51,15 +51,22 @@ const ACCIONES: [&str; 26] = [
     "mercado_retirar",
     "mercado_reservar",
     "mercado_cancelar",
-    CON_FOTO,
+    "mercado_pagar",
     "mercado_cobre",
     "mercado_recibir",
     "mercado_decir",
     "mercado_comprobante",
     "mercado_resolver",
+    "mercado_captura",
+    "mercado_reclamar",
+    "mercado_reclamo_decir",
+    "mercado_reclamo_resolver",
+    "mercado_cuenta",
+    "mercado_marca",
+    "mercado_bloquear",
 ];
-/// La única que manda una imagen.
-const CON_FOTO: &str = "mercado_pagar";
+/// Las que pueden traer una imagen.
+const CON_FOTO: [&str; 4] = ["mercado_pagar", "mercado_decir", "mercado_reclamar", "mercado_reclamo_decir"];
 const MAX_CUERPO: usize = 4 * 1024;
 /// Un comprobante de 700 KB (`MAX_COMPROBANTE` del juego) en base64 y un poco más.
 const MAX_CON_FOTO: usize = 960 * 1024;
@@ -142,10 +149,12 @@ fn leer_cookie(h: &HeaderMap, nombre: &str, largo: usize) -> String {
 }
 
 pub fn app(w: Arc<Web>) -> Router {
-    Router::new()
-        .route("/", get(portada))
-        .route("/api/{accion}", post(api))
-        .route("/api/mercado_pagar", post(api_con_foto).layer(DefaultBodyLimit::max(MAX_CON_FOTO)))
+    let mut r = Router::new().route("/", get(portada)).route("/api/{accion}", post(api));
+    for a in CON_FOTO {
+        let con_foto = move |w: State<Arc<Web>>, de: ConnectInfo<SocketAddr>, h: HeaderMap, cuerpo: Bytes| api(w, de, Path(a.to_string()), h, cuerpo);
+        r = r.route(&format!("/api/{a}"), post(con_foto).layer(DefaultBodyLimit::max(MAX_CON_FOTO)));
+    }
+    r
         .route("/icono/{grh}", get(icono))
         .route("/{*ruta}", get(archivo))
         .layer(DefaultBodyLimit::max(MAX_CUERPO))
@@ -225,10 +234,6 @@ fn no(estado: StatusCode, m: &str) -> Response {
     contestar(estado, &json!({"ok": false, "error": m}))
 }
 
-async fn api_con_foto(w: State<Arc<Web>>, de: ConnectInfo<SocketAddr>, h: HeaderMap, cuerpo: Bytes) -> Response {
-    api(w, de, Path(CON_FOTO.into()), h, cuerpo).await
-}
-
 async fn api(State(w): State<Arc<Web>>, ConnectInfo(de): ConnectInfo<SocketAddr>, Path(accion): Path<String>, h: HeaderMap, cuerpo: Bytes) -> Response {
     // Sólo lo que manda nuestra página: otra no puede poner estos encabezados sin permiso, y no se lo damos.
     let origen = h.get(header::ORIGIN).and_then(|o| o.to_str().ok()).unwrap_or("");
@@ -245,7 +250,7 @@ async fn api(State(w): State<Arc<Web>>, ConnectInfo(de): ConnectInfo<SocketAddr>
     if !ACCIONES.contains(&accion.as_str()) {
         return no(StatusCode::NOT_FOUND, EMPEZAR_DE_NUEVO);
     }
-    if !w.limite.deja(ip, if accion == "entrar" || accion == CON_FOTO { 4.0 } else { 1.0 }, Instant::now()) {
+    if !w.limite.deja(ip, if accion == "entrar" || cuerpo.len() > MAX_CUERPO { 4.0 } else { 1.0 }, Instant::now()) {
         return no(StatusCode::TOO_MANY_REQUESTS, "Vas muy rápido. Esperá unos segundos y probá de nuevo.");
     }
     let Ok(datos @ Value::Object(_)) = serde_json::from_slice::<Value>(&cuerpo) else {

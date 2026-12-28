@@ -22,7 +22,7 @@ Cada código vale 10 minutos y cinco intentos. Si no llega, mirá en correo no d
 ## Cambiar la contraseña o el mail
 
 - Las dos cosas están en Opciones (`F5`), solapa Cuenta, con un personaje conectado.
-- Al cambiar la contraseña, todas las computadoras vuelven a pedir el código.
+- Al cambiar la contraseña, todas las computadoras vuelven a pedir el código y te avisamos al mail. Si te llega ese aviso y no fuiste vos, escribile al staff.
 - Para cambiar el mail llega un código al de siempre y otro al nuevo.
 
 ## Si te olvidaste la contraseña

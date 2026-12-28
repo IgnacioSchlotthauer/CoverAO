@@ -74,6 +74,8 @@ pub struct GameOptions {
     pub mercado_reventa_dias: i64,
     /// Días sin poder usarlo después de confirmar o cambiar el mail.
     pub mercado_espera_dias: i64,
+    /// D-569: días sin poder vender después de cambiar la contraseña o el mail.
+    pub mercado_freno_dias: i64,
     /// Avisar que todavía no se usa plata de verdad.
     pub mercado_prueba: bool,
     /// Corrige la fuga de `NumUsers` al volver al panel de cuenta (R-022). Por defecto
@@ -642,6 +644,7 @@ impl Default for GameOptions {
             mercado_nivel_personaje: 25,
             mercado_reventa_dias: 30,
             mercado_espera_dias: 0,
+            mercado_freno_dias: 7,
             mercado_prueba: true,
             corregir_fuga_numusers: false,
             corregir_overflow_criminal: false,

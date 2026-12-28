@@ -89,6 +89,7 @@ form input[type=file] { height: auto; padding: .6rem; }
 .estado { color: var(--titulo); text-align: right; }
 .trato > p { margin: .4rem 0; }
 .trato details { margin: .7rem 0 0; }
+.trato td { vertical-align: top; }
 .ficha.pagar { max-width: 30rem; margin: 1rem 0; }
 .ficha small { display: block; color: var(--tenue); }
 summary { cursor: pointer; color: var(--dorado); padding: .3rem 0; }

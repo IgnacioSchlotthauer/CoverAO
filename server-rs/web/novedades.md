@@ -8,6 +8,7 @@ Lo último que cambió en el juego.
 - Enanos y gnomos consiguen en cada nivel ropa que defiende lo mismo que la de los altos. Diez prendas tienen ahora su versión para ellos, entre otras la [[Armadura de Placas Roja (Bajos)]] y la [[Túnica de Clérigo (Bajos)]].
 - La [[Armadura Bruñida]], que era sólo para enanos y gnomos, la pueden hacer los herreros también para los altos.
 - Todos los gorros de mago que vendía el armero los vende ahora el mercader general, al lado de los báculos.
+- Si alguien cambia la contraseña de tu cuenta, desde el juego o con la respuesta secreta, te avisamos al [mail confirmado](wiki/guias/cuenta.html).
 
 ## 27 de diciembre de 2026
 

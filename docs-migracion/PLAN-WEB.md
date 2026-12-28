@@ -104,11 +104,13 @@ la primera versión: es lo que más rápido arruina la economía.
 | Comprobante falso o editado | El comprobante solo no alcanza: el vendedor tiene que ver la plata en su cuenta |
 | El mismo comprobante en dos compras | El número de operación se acepta una sola vez |
 | El vendedor cobra y dice que no | El objeto sigue guardado. El staff pide a los dos la pantalla del movimiento y decide |
-| El comprador desconoce el pago después | No se puede evitar del todo. El personaje no se revende por 30 días y la cuenta queda marcada |
-| Cuenta robada que vende todo | Código por mail siempre, freno de 7 días y aviso al dueño |
+| El comprador desconoce el pago después | No se puede evitar del todo. Quien vendió reclama por 30 días; si tiene razón, el personaje vuelve y la otra cuenta queda marcada. Un objeto no vuelve |
+| Cuenta robada que vende todo | Código por mail siempre, freno de 7 días (también para lo que ya estaba en venta) y aviso al dueño |
+| Rechazan a uno que sí pagó | Reclama por 30 días con la captura de su movimiento, aunque el objeto ya se haya vendido a otro |
 | Pago desde la cuenta de otra persona | El titular del pago tiene que ser el que declaró el comprador |
 
-Tres reclamos perdidos y la cuenta no usa más el mercado.
+Tres reclamos perdidos en un año y la cuenta no usa el mercado. El staff puede sacar una marca que no corresponde, o dejar afuera a una
+cuenta sin esperar a la tercera. Las capturas de un reclamo son de la cuenta del banco de cada uno: el otro nunca las ve.
 
 ### 4.6 El trabajo del staff
 
@@ -185,7 +187,7 @@ Cómo se usa: `server-rs/deploy/WEB.md`. Se prueba cuando estén el correo (P-20
 ### Fase 3 — Con plata y personajes
 - [ ] 3.1 Términos, edad y borrado de comprobantes. (S) *Después de la consulta de la sección 6*
 - [x] 3.2 Venta de personajes. (L) → D-566
-- [ ] 3.3 Reclamos, marcas y freno por cambio de contraseña. (M)
+- [x] 3.3 Reclamos, marcas y freno por cambio de contraseña. (M) → D-569
 - [ ] 3.4 Una venta real entre dos cuentas tuyas. Recién ahí se abre.
 
 ---

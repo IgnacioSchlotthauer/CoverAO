@@ -7715,3 +7715,27 @@ Chequea todos".
 
 Prueba: `altos_y_bajos_defienden_igual_en_cada_nivel` (18 clases, niveles 1 a 50, tienda y oficios). `las_versiones_para_bajos_igualan_a_las_altas`
 aceptaba un punto de diferencia; ahora pide que sean iguales.
+
+## D-569 — Reclamos, marcas y freno en el mercado
+
+Pedido P-213 (28/12): "Seguir con reclamos". Es el punto 3.3 de `PLAN-WEB.md`.
+
+- **El freno.** `[SEGURIDAD] ClaveDesde` y `MailCambio` en el `.cnt`. Los pone cualquier cambio: desde la web, con `/PASSWD` o con la
+  respuesta secreta. No los pone el que vuelve a guardar la contraseña cifrada al entrar, ni confirmar el primer mail. Por `freno_dias`
+  (7) no se publica nada, y lo que nadie reservó no se ve ni se reserva: si no, alcanzaba con tener algo publicado de antes. Lo
+  reservado sigue, porque del otro lado puede haber una persona que ya pagó, y el staff ve el aviso. Comprar y retirar se puede.
+- **El aviso** de contraseña cambiada va ahora en los tres casos, si el mail está confirmado, con un cupo propio: antes, muchos avisos de
+  otra cosa lo podían tapar.
+- **Los reclamos de ventas terminadas** (`ao-creditos/src/reclamos.rs`, `ao-game/src/mercado_reclamos.rs`): uno por venta y por cuenta,
+  hasta 30 días. Es una tabla aparte porque la venta puede seguir con otro comprador. No los resuelve quien participa.
+- **Devolver un personaje:** estados `deshaciendo` y `deshecha`. El fallo, la marca y el estado se guardan juntos. Después se lo saca del
+  juego, se lo congela, vuelve a la cuenta que lo vendió y se descongela, con los mismos pasos que la venta: si el servidor se corta en
+  cualquiera, al volver lo termina. Si no hay lugar, espera congelado. Vuelve como esté en ese momento. Mientras hay un reclamo abierto no se lo
+  puede vender ni borrar. Un objeto no se devuelve: puede haberse gastado, vendido o mezclado con otros iguales.
+- **Las capturas** se pasan a JPEG en el navegador, como el comprobante. Tres por persona. Las ven quien la mandó y el staff que no participa.
+- **Las marcas** sacadas no se borran: se anotan en `faltas_quitadas`, con quién y por qué. Los bloqueos quedan todos en `bloqueos`.
+- **El recordatorio** al staff es uno por día y sobrevive a un reinicio (`Mercado/recordado.txt`).
+- No cambia nada para el `.exe` viejo ni para los paquetes del juego.
+
+Pruebas: las nuevas en `ao-server/tests/mercado.rs` (la devolución, con el servidor cortado en cada paso), las de `ao-creditos` y
+`ao-web`, y un recorrido completo en el navegador con el servidor de verdad.

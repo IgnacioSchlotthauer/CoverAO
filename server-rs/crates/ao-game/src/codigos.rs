@@ -182,6 +182,13 @@ pub(crate) fn olvidar_equipos(f: &mut ProfileFile) {
     }
 }
 
+/// Lo que lleva el `.cnt` cuando cambia la contraseña: hay que volver a escribir el código en todos lados, y desde
+/// cuándo es para el freno del mercado (D-569).
+pub(crate) fn clave_cambiada(f: &mut ProfileFile) {
+    olvidar_equipos(f);
+    f.set(SEC, "ClaveDesde", Some(&ahora_s().to_string()));
+}
+
 impl World {
     /// ¿Está el servicio que manda los mails?
     pub(crate) fn hay_correo(&self) -> bool {
@@ -265,6 +272,18 @@ impl World {
         if c.confirmado && self.hay_correo() && self.cupo(format!("N {cuenta}"), AVISOS_POR_CUENTA) && self.cupo("NT".into(), AVISOS_EN_TOTAL) {
             let _ = self.escribir_mail(&c.mail, asunto, texto);
         }
+    }
+
+    /// Cambió la contraseña: se lo dice al mail confirmado, aunque ya se le hayan mandado muchos avisos.
+    pub(crate) fn avisar_clave(&mut self, ip: &str, cuenta: &str, desde: &str) {
+        let c = self.mail_de(cuenta);
+        if !c.confirmado || !self.hay_correo() || !self.cupo(format!("S {cuenta}"), POR_CUENTA) {
+            return;
+        }
+        let dias = self.opts.mercado_freno_dias;
+        let freno = if self.mercado_abierto() && dias > 0 { format!("Por seguridad, no se va a poder vender nada en el mercado por {dias} días.\n\n") } else { String::new() };
+        let t = format!("Se cambió la contraseña de tu cuenta {cuenta} de LegionAO {desde} (IP {ip}).\n\n{freno}Si no fuiste vos, escribile al staff.\n");
+        let _ = self.escribir_mail(&c.mail, "Cambió la contraseña de tu cuenta de LegionAO", &t);
     }
 
     fn escribir_mail(&mut self, mail: &str, asunto: &str, texto: &str) -> Result<(), String> {
@@ -602,12 +621,16 @@ impl World {
             // Sólo prueba que tiene el mail: lo recuerda la sesión.
             Para::Mercado => Ok(""),
             Para::Confirmar(mail) => {
-                let antes = self.mail_de(cuenta).mail;
+                let MailCuenta { mail: antes, confirmado, .. } = self.mail_de(cuenta);
                 let otro = !antes.eq_ignore_ascii_case(&mail);
                 let ok = self.guardar_seguridad(cuenta, |f| {
                     f.set(cuenta, "Mail", Some(&mail));
                     f.set(SEC, "MailOk", Some(&mail));
                     f.set(SEC, "MailDesde", Some(&ahora_s().to_string()));
+                    // El de antes era de verdad: frena las ventas (D-569).
+                    if otro && confirmado {
+                        f.set(SEC, "MailCambio", Some(&ahora_s().to_string()));
+                    }
                     f.set(SEC, "Codigo", Some("1"));
                 });
                 if !ok {
@@ -630,15 +653,13 @@ impl World {
             Para::Clave(nueva) => {
                 let ok = self.guardar_seguridad(cuenta, |f| {
                     f.set(cuenta, "Password", Some(&nueva));
-                    olvidar_equipos(f);
+                    clave_cambiada(f);
                 });
                 if !ok {
                     return Err(NO_SE_PUDO);
                 }
                 self.anotar_codigo(ip, cuenta, "contraseña cambiada desde la web");
-                let t = format!("Se cambió la contraseña de tu cuenta {cuenta} de LegionAO desde la web (IP {ip}).\n\nSi no fuiste vos, escribile al staff.\n");
-                let mail = self.mail_de(cuenta).mail;
-                let _ = self.dejar_mail(ip, cuenta, &mail, "Cambió la contraseña de tu cuenta de LegionAO", &t);
+                self.avisar_clave(ip, cuenta, "desde la web");
                 Ok("Listo: cambiaste la contraseña. Vale también para el juego.")
             }
         }

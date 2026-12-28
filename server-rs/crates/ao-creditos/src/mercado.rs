@@ -35,12 +35,15 @@ pub enum Estado {
     Retirada,
     /// No se llegó a publicar.
     Anulada,
+    /// D-569: el comprador desconoció el pago y el staff la deshace: falta que el personaje vuelva.
+    Deshaciendo,
+    Deshecha,
 }
 
 use Estado::*;
 
 impl Estado {
-    pub const TODOS: [(Estado, &'static str); 11] = [
+    pub const TODOS: [(Estado, &'static str); 13] = [
         (Publicando, "publicando"),
         (Venta, "venta"),
         (Reservada, "reservada"),
@@ -52,9 +55,11 @@ impl Estado {
         (Devolviendo, "devolviendo"),
         (Retirada, "retirada"),
         (Anulada, "anulada"),
+        (Deshaciendo, "deshaciendo"),
+        (Deshecha, "deshecha"),
     ];
     /// Las que no terminaron.
-    pub const ABIERTAS: [Estado; 8] = [Publicando, Venta, Reservada, Pagada, Confirmada, Reclamo, Aprobada, Devolviendo];
+    pub const ABIERTAS: [Estado; 9] = [Publicando, Venta, Reservada, Pagada, Confirmada, Reclamo, Aprobada, Devolviendo, Deshaciendo];
 
     pub fn texto(self) -> &'static str {
         Self::TODOS.iter().find(|x| x.0 == self).map_or("", |x| x.1)
@@ -165,7 +170,7 @@ pub enum Falta {
 }
 
 impl Falta {
-    fn texto(self) -> &'static str {
+    pub(crate) fn texto(self) -> &'static str {
         match self {
             Falta::SinPagar => "sin pagar",
             Falta::Reclamo => "reclamo",
@@ -240,6 +245,8 @@ CREATE INDEX IF NOT EXISTS falta_cuenta ON faltas(cuenta);
 
 const COLUMNAS: &str = "id,creada,cuenta,personaje,objeto,cantidad,nombre,precio,alias,titular,comprados,regalo,estado,cambio,vence,\
                         comprador,recibe,pagador,operacion,comprobantes,nota";
+/// Cómo empieza el paso de una captura: sigue el número.
+pub const CAPTURA: &str = "manda la captura ";
 /// Olvida al comprador.
 const SIN_COMPRADOR: &str = "comprador='', recibe='', pagador='', operacion='', nota=''";
 
@@ -268,7 +275,7 @@ fn venta_de(r: &Row<'_>) -> Res<Venta> {
     })
 }
 
-fn buscar(db: &rusqlite::Connection, id: i64) -> Res<Option<Venta>> {
+pub(crate) fn buscar(db: &rusqlite::Connection, id: i64) -> Res<Option<Venta>> {
     db.query_row(&format!("SELECT {COLUMNAS} FROM ventas WHERE id=?1"), [id], venta_de).optional()
 }
 
@@ -282,26 +289,26 @@ fn anotar_paso(t: &Transaction<'_>, venta: i64, ahora: i64, quien: &str, que: &s
     Ok(())
 }
 
-fn anotar_falta(t: &Transaction<'_>, cuenta: &str, venta: i64, f: Falta, ahora: i64) -> Res<()> {
+pub(crate) fn anotar_falta(t: &Transaction<'_>, cuenta: &str, venta: i64, f: Falta, ahora: i64) -> Res<()> {
     t.execute("INSERT INTO faltas(cuenta,cuando,venta,tipo) VALUES(?1,?2,?3,?4)", params![cuenta, ahora, venta, f.texto()])?;
     Ok(())
 }
 
 /// Un cambio de estado y su renglón en la historia.
-struct Cambio<'a> {
-    id: i64,
-    de: &'a [Estado],
-    a: Estado,
-    vence: i64,
+pub(crate) struct Cambio<'a> {
+    pub id: i64,
+    pub de: &'a [Estado],
+    pub a: Estado,
+    pub vence: i64,
     /// Más columnas que cambian: texto fijo del programa, con `?1`… para los valores.
-    mas: &'a str,
-    con: &'a [&'a dyn rusqlite::ToSql],
-    quien: &'a str,
-    que: &'a str,
-    ahora: i64,
+    pub mas: &'a str,
+    pub con: &'a [&'a dyn rusqlite::ToSql],
+    pub quien: &'a str,
+    pub que: &'a str,
+    pub ahora: i64,
 }
 
-fn cambiar(t: &Transaction<'_>, c: &Cambio<'_>) -> Res<bool> {
+pub(crate) fn cambiar(t: &Transaction<'_>, c: &Cambio<'_>) -> Res<bool> {
     let coma = if c.mas.is_empty() { "" } else { ", " };
     let sql = format!(
         "UPDATE ventas SET estado='{}', cambio={}, vence={}{coma}{} WHERE id={} AND estado IN ({})",
@@ -516,6 +523,21 @@ impl Libro {
         Ok(true)
     }
 
+    /// Uno de los dos le manda una captura al staff. Devuelve su número en la venta, desde 1; `None`: ya no
+    /// corresponde, o ya mandó `tope`.
+    pub fn venta_captura(&mut self, id: i64, quien: &str, tope: i64, ahora: i64) -> Res<Option<i64>> {
+        let t = self.transaccion()?;
+        let abierta = buscar(&t, id)?.is_some_and(|v| matches!(v.estado, Pagada | Confirmada | Reclamo));
+        let (todas, suyas): (i64, i64) =
+            t.query_row("SELECT COUNT(*), COALESCE(SUM(quien=?2),0) FROM venta_pasos WHERE venta=?1 AND que LIKE 'manda la captura %'", params![id, quien], |r| Ok((r.get(0)?, r.get(1)?)))?;
+        if !abierta || suyas >= tope {
+            return Ok(None);
+        }
+        anotar_paso(&t, id, ahora, quien, &format!("{CAPTURA}{}", todas + 1))?;
+        t.commit()?;
+        Ok(Some(todas + 1))
+    }
+
     /// El staff la aprobó. `falta`: el vendedor había dicho que no le llegó y no era cierto.
     pub fn venta_aprobar(&mut self, id: i64, quien: &str, falta: bool, ahora: i64) -> Res<bool> {
         let t = self.transaccion()?;
@@ -550,6 +572,9 @@ impl Libro {
         if let Some(v) = self.venta(id)?.filter(|v| v.estado == Devolviendo) {
             let que = if v.es_personaje() { "ya se puede jugar con él de nuevo" } else { "volvió a la bóveda" };
             return self.venta_sin_vender(id, Devolviendo, Retirada, que, ahora);
+        }
+        if self.venta(id)?.is_some_and(|v| v.estado == Deshaciendo) {
+            return self.venta_sin_vender(id, Deshaciendo, Deshecha, "el personaje volvió a quien lo vendía", ahora);
         }
         self.venta_pasar(&Cambio { id, de: &[Aprobada], a: Vendida, vence: 0, mas: "", con: &[], quien: "servidor", que: "entregada", ahora })
     }
@@ -630,7 +655,7 @@ impl Libro {
     pub fn historial_mercado(&self, cuenta: &str, desde_sin_pagar: i64, desde_reclamos: i64) -> Res<Historial> {
         let c = mayus(cuenta);
         let uno = |sql: &str, p: &[&dyn rusqlite::ToSql]| self.db.query_row(sql, p, |r| r.get(0));
-        let faltas = "SELECT COUNT(*) FROM faltas WHERE cuenta=?1 AND tipo=?2 AND cuando>=?3";
+        let faltas = "SELECT COUNT(*) FROM faltas WHERE cuenta=?1 AND tipo=?2 AND cuando>=?3 AND id NOT IN (SELECT falta FROM faltas_quitadas)";
         Ok(Historial {
             vendio: uno("SELECT COUNT(*) FROM ventas WHERE cuenta=?1 AND estado='vendida'", &[&c])?,
             compro: uno("SELECT COUNT(*) FROM ventas WHERE comprador=?1 AND estado='vendida'", &[&c])?,
@@ -650,7 +675,9 @@ impl Libro {
     /// Borra el alias y los nombres de las ventas terminadas antes de `antes`. Devuelve cuáles, para borrar
     /// también sus comprobantes.
     pub fn ventas_olvidar(&mut self, antes: i64) -> Res<Vec<i64>> {
-        let donde = "estado IN ('vendida','retirada','anulada') AND cambio<?1 AND alias<>''";
+        // Con un reclamo sin resolver todavía hacen falta.
+        let donde = "estado IN ('vendida','retirada','anulada','deshecha') AND cambio<?1 AND alias<>'' \
+                     AND id NOT IN (SELECT venta FROM reclamos WHERE cerrado=0)";
         let t = self.transaccion()?;
         let ids: Vec<i64> = t.prepare(&format!("SELECT id FROM ventas WHERE {donde}"))?.query_map([antes], |r| r.get(0))?.collect::<Res<_>>()?;
         t.execute(&format!("UPDATE ventas SET alias='', titular='', pagador='', nota='' WHERE {donde}"), [antes])?;

@@ -57,6 +57,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         mercado_nivel_personaje: cfg.mercado.nivel_personaje,
         mercado_reventa_dias: cfg.mercado.reventa_dias.max(0),
         mercado_espera_dias: cfg.mercado.espera_dias.max(0),
+        mercado_freno_dias: cfg.mercado.freno_dias.max(0),
         mercado_prueba: cfg.mercado.prueba,
         corregir_fuga_numusers: cfg.compat.corregir_fuga_numusers,
         corregir_overflow_criminal: cfg.compat.corregir_overflow_criminal,
