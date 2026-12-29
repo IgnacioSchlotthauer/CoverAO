@@ -17,7 +17,7 @@ Lo último que cambió en el juego.
 - Los hechizos para cazar gastan más maná a medida que subís: un mago pasa de 50 por lanzamiento a nivel 16 a 450 con [[Furia de los elementos]]. En las demás clases con magia, según su maná.
 - Al crear un personaje, cada atributo dice con cuánto conviene según tu clase y tu raza, y hay un botón para repartir los 40 puntos así. Podés armarlo distinto.
 - Minería: con más habilidad sacás más mineral por golpe, de 1 a 3 al empezar y de 3 a 6 con 100, en todas las clases. El Minero y el Herrero casi no fallan.
-- Lo que te equipa el [[Proveedor]] va a las casillas de equipo de abajo y no ocupa lugar en el inventario.
+- Lo que te equipa el Proveedor va a las casillas de equipo de abajo y no ocupa lugar en el inventario.
 - El pirata del puerto muestra los destinos por nombre y con su precio, en una lista. Elegís uno y viajás.
 - Al cambiar de arma, casco o escudo, el que te sacás se junta con los iguales que tengas en el inventario.
 - Si ya te pusiste una cara hecha con tu foto, podés cambiar por otro de los dibujos de esa compra sin pagar, o borrarla.

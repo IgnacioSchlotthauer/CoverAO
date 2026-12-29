@@ -2,7 +2,7 @@
 
 Un clan tiene bóveda, oro, sede propia y su canal de chat y de voz.
 
-Los clanes son de los ejércitos: la Armada Real, la Milicia o el Caos. Todos los de un clan están en el mismo. Cómo enlistarse está en [Facciones](../facciones/index.html).
+Los clanes son de los ejércitos: la Armada Real, la Milicia o el Caos. Todos los de un clan están en el mismo. Cómo enlistarse está en [Facciones](facciones.html).
 
 ## Entrar a uno
 

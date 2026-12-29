@@ -51,11 +51,11 @@ Target=1
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 
 [HECHIZO2]
-Nombre=Proyectil magico
+Nombre=Proyectil mágico
 Desc=Un golpe de magia pura: el primer ataque de todo aprendiz.
 PalabrasMagicas=                                         Fi'Ge'Lain
-HechizeroMsg=Has lanzado Proyectil magico sobre
-TargetMsg=lanzo Proyectil magico sobre vos.
+HechizeroMsg=Has lanzado Proyectil mágico sobre
+TargetMsg=lanzó Proyectil mágico sobre vos.
 Tipo=1
 WAV=81
 Particle=9

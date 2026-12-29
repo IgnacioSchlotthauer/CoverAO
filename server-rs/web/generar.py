@@ -148,6 +148,16 @@ class Wiki:
             raise SystemExit(f'La guía enlaza a [[{nombre}]] y no hay nada con ese nombre en la wiki.')
         return f'<a href="@/{u}">{esc(texto)}</a>'
 
+    def revisar_guias(self):
+        """Antes de dibujar los mapas, que tarda: todos los [[Nombre]] de lo escrito a mano."""
+        d = os.path.join(AQUI, 'guias')
+        rutas = [os.path.join(AQUI, 'novedades.md'), os.path.join(SRV, 'crates', 'ao-client', 'assets', 'guia', 'primeros-pasos.md')]
+        rutas += [os.path.join(d, f) for f in os.listdir(d) if f.endswith('.md')]
+        nombres = {n.split('|')[0].strip() for r in rutas for n in re.findall(r'\[\[([^\]]+)\]\]', open(r, encoding='utf-8').read())}
+        rotos = sorted(n for n in nombres if n.lower() not in self.por_nombre)
+        if rotos:
+            raise SystemExit('Enlaces a algo que no está en la wiki: ' + ', '.join(rotos))
+
     # ------------------------------------------------------------------ dibujos
     def _guardar(self, im, rel, **kw):
         if im is None:
@@ -856,6 +866,7 @@ def main():
         shutil.copy(os.path.join(letra, f), os.path.join(a.salida, 'letras'))
     Image.open(os.path.join(os.path.dirname(letra), 'panel-madera.jpg')).save(os.path.join(a.salida, 'img', 'madera.webp'), quality=82)
     w = Wiki(s, a.cliente, a.reusar)
+    w.revisar_guias()
     w.dibujar_mapas()
     print(f'mapas {time.time() - t0:.0f} s')
     for i in sorted(w.objetos):
