@@ -122,6 +122,7 @@ combo_estricto = true            # golpe y hechizo respetan cada uno su interval
 guardias_matables = true         # a los guardias de una facción enemiga se los ataca sin /SEG ni volverse criminal y, muertos, tardan 5 min en volver (D-281)
 invasiones = false               # hordas de orcos automáticas contra ciudades (D-282). Apagado: en CoverAO las invasiones las hacen los jugadores
 barco_consistente = true         # llegar a tierra termina la navegación; se guarda el cuerpo real (no el barco) y se entra sin barco en tierra (D-283)
+barcas_propias = true            # cada barca se ve como es; el VB6 muestra la Barca al subir a cualquiera (D-634)
 navegacion_automatica = true     # caminar al agua con un barco en el inventario sube al barco y caminar a tierra baja (D-284)
 control_velocidad = true         # el servidor rechaza pasos más rápidos que el cliente (con margen); montado se permite un 30 % más (D-285)
 velocidad_staff = true           # /VELOCIDAD x y /MOD nick VELOCIDAD x (0.5 a 4): el staff camina más rápido en el cliente nuevo para probar; vuelve a 1 al salir (D-417)

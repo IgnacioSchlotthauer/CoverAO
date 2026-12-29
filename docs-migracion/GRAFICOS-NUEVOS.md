@@ -785,3 +785,15 @@ miraron una por una con el comando de demostración `conjuros`.
 - **La cabeza** calva se borra cuadro por cuadro: el cliente dibuja la del personaje. El oro de las alas tiene un color parecido al de la piel; se separan por el azul.
 - Con muchos pedidos a la vez PixelLab entrega personajes con rumbos sin caminar, y no los cobra: el script vuelve a pedir sólo ésos.
 - `aspectos_ropa.py ver F.png ropa` (o `bajos`, `cascos`, `escudos`) las muestra puestas y caminando, dibujadas en el orden del cliente.
+
+## Monturas y barcas (D-633)
+
+`server-rs/tools/graficos_nuevos/monturas_pl.py` pide los dibujos y `monturas.py` arma los gráficos, los objetos y los productos. Unas 200 generaciones.
+
+- **Las monturas** se piden con el jinete puesto: calvo, con capa gris, que es como están las del juego. La cabeza se borra cuadro por cuadro y queda siempre en el mismo
+  lugar: el cliente dibuja ahí la del personaje.
+- `create-character-v3` con un esqueleto de animal (`horse`, `bear`, `lion`, `dog`) da la caminata. De frente y de espaldas inventa: esas vistas salen de una hoja aparte.
+- **Las barcas** son un dibujo por rumbo y se mecen por código: de frente se inclinan y de costado cabecean, como las del juego.
+- Cambian de color las astas, el hielo, las alas, el fuego o las velas. El Draco cambia entero: las escamas son lo suyo.
+- `monturas.py ver F.png` (o `bajos`, `barcas`) las muestra con su jinete y al lado de una del juego.
+- Después de `aspectos_armas.py` o `aspectos_ropa.py` hay que volver a correr `monturas.py`: los tres escriben `Tienda.dat`, en ese orden.

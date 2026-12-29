@@ -182,6 +182,7 @@ name = "ao-recursos"
 version = "0.1.0"
 dependencies = [
  "ao-data",
+ "ao-protocol",
  "encoding_rs",
  "image",
  "serde",

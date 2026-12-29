@@ -149,8 +149,14 @@ fn tenido(a: &Aspecto, color: u8) -> Aspecto {
     Aspecto { cuerpo: c(a.cuerpo), arma: c(a.arma), escudo: c(a.escudo), casco: c(a.casco) }
 }
 
+/// `v` con el aspecto `p` de ese `color`. El que navega no lleva cabeza.
+fn probar(v: Vista, p: &Producto, color: u8) -> Vista {
+    let v = v.con(&tenido(&p.aspecto, color));
+    if p.tipo == tipo::BARCA { Vista { cabeza: 0, cara: 0, ..v } } else { v }
+}
+
 fn es_aspecto(t: u8) -> bool {
-    matches!(t, tipo::ARMADURA..=tipo::CONJUNTO)
+    matches!(t, tipo::ARMADURA..=tipo::CONJUNTO | tipo::MONTURA | tipo::BARCA)
 }
 
 /// Las solapas que tienen algo.
@@ -159,11 +165,23 @@ fn solapas(t: &Tienda) -> Vec<(Solapa, &'static str)> {
 }
 
 /// Los filtros de *Aspectos*: el tipo (0: lo que sirve para lo puesto).
-const FILTROS: [(u8, &str); 6] =
-    [(0, "Para mí"), (tipo::ARMA, "Armas"), (tipo::ARMADURA, "Ropa"), (tipo::CASCO, "Cascos"), (tipo::ESCUDO, "Escudos"), (tipo::CONJUNTO, "Conjuntos")];
+const FILTROS: [(u8, &str); 7] = [
+    (0, "Para mí"),
+    (tipo::ARMA, "Armas"),
+    (tipo::ARMADURA, "Ropa"),
+    (tipo::CASCO, "Cascos"),
+    (tipo::ESCUDO, "Escudos"),
+    (tipo::MONTURA, "Viaje"),
+    (tipo::CONJUNTO, "Sets"),
+];
 
-/// Cómo se llaman el arma, la ropa, el casco y el escudo puestos, en el orden de las ranuras de equipo.
-type Puesto = [String; 4];
+/// En cuál de los [`FILTROS`] va un tipo: las barcas, con las monturas.
+fn filtro_de(t: u8) -> u8 {
+    if t == tipo::BARCA { tipo::MONTURA } else { t }
+}
+
+/// Cómo se llaman el arma, la ropa, el casco, el escudo, la barca y la montura puestos, en el orden de las ranuras de equipo.
+type Puesto = [String; 6];
 
 /// El nombre de lo puesto que cambiaría un aspecto de tipo `t`.
 fn lo_puesto(t: u8, puesto: &Puesto) -> &str {
@@ -172,6 +190,8 @@ fn lo_puesto(t: u8, puesto: &Puesto) -> &str {
         tipo::ARMADURA => &puesto[1],
         tipo::CASCO => &puesto[2],
         tipo::ESCUDO => &puesto[3],
+        tipo::BARCA => &puesto[4],
+        tipo::MONTURA => &puesto[5],
         _ => "",
     }
 }
@@ -188,6 +208,11 @@ fn se_ve(d: &Tienda, p: &Producto, puesto: &Puesto) -> bool {
 fn sobre_que(d: &Tienda, p: &Producto, puesto: &Puesto) -> String {
     if p.tipo == tipo::CONJUNTO {
         return "Cada pieza se pone por separado y se ve sólo sobre las de su clase.".into();
+    }
+    match p.tipo {
+        tipo::MONTURA => return "Se ve mientras vas montado, sobre cualquier montura.".into(),
+        tipo::BARCA => return "Se ve mientras navegás, sobre cualquier barca.".into(),
+        _ => {}
     }
     let (que, n) = (clase::nombre(p.tipo, p.clase), lo_puesto(p.tipo, puesto));
     let suyo = de_que_objeto(p);
@@ -228,6 +253,8 @@ fn clase_de(p: &Producto) -> String {
         tipo::ARMA => "Aspecto de arma".into(),
         tipo::ESCUDO => "Aspecto de escudo".into(),
         tipo::CASCO => "Aspecto de casco".into(),
+        tipo::MONTURA => "Aspecto de montura".into(),
+        tipo::BARCA => "Aspecto de barca".into(),
         tipo::CONJUNTO => format!("Conjunto de {} aspectos", p.incluye.len()),
         tipo::CABEZA if p.clase > 0 => format!("Caras {}", clase::nombre(p.tipo, p.clase)),
         tipo::CABEZA | tipo::GENERO | tipo::NOMBRE | tipo::FOTO => "Para este personaje".into(),
@@ -366,13 +393,13 @@ impl VTienda {
         let entra = |p: &&Producto| match self.filtro {
             _ if self.solapa != Solapa::Aspectos => true,
             0 => se_ve(&self.d, p, &self.puesto),
-            t => p.tipo == t,
+            t => filtro_de(p.tipo) == t,
         };
         let mut v: Vec<&Producto> = self.d.productos.iter().filter(|p| va_en(p, self.solapa)).filter(entra).collect();
         if self.solapa == Solapa::Aspectos {
             // Pieza por pieza: primero lo que se ve en lo que lleva puesto y después, del más simple al más
             // trabajado (C-278, C-285).
-            v.sort_by_key(|p| (FILTROS.iter().position(|f| f.0 == p.tipo), !se_ve(&self.d, p, &self.puesto), p.precio));
+            v.sort_by_key(|p| (FILTROS.iter().position(|f| f.0 == filtro_de(p.tipo)), p.tipo, !se_ve(&self.d, p, &self.puesto), p.precio));
         }
         v.into_iter().map(|p| p.id).collect()
     }
@@ -406,7 +433,8 @@ impl VTienda {
     /// `v` con los aspectos propios que lleva puestos y se ven sobre lo que tiene equipado.
     fn con_lo_mio(&self, v: Vista, colores: &HashMap<i16, u8>) -> Vista {
         let mut mios: Vec<&Producto> = self.d.mios.iter().filter(|m| m.puesto).filter_map(|m| self.d.producto(m.producto)).collect();
-        mios.retain(|p| p.tipo != tipo::CONJUNTO && se_ve(&self.d, p, &self.puesto));
+        // El del probador está a pie: ni la montura ni la barca.
+        mios.retain(|p| (tipo::ARMADURA..=tipo::CASCO).contains(&p.tipo) && se_ve(&self.d, p, &self.puesto));
         // El de esa arma le gana al de todas las de su clase.
         mios.sort_by_key(|p| !p.sobre.is_empty());
         mios.iter().fold(v, |v, p| v.con(&tenido(&p.aspecto, colores.get(&p.id).copied().unwrap_or(0))))
@@ -417,7 +445,7 @@ impl VTienda {
         let Some(t) = self.d.producto(id).map(|p| p.tipo) else { return };
         (self.solapa, self.sel) = (Solapa::Colgantes, Some(id));
         if es_aspecto(t) {
-            (self.solapa, self.filtro) = (Solapa::Aspectos, t);
+            (self.solapa, self.filtro) = (Solapa::Aspectos, filtro_de(t));
         }
         self.scroll = self.ids().iter().position(|&x| x == id).unwrap_or(0).saturating_sub(2);
     }
@@ -561,7 +589,7 @@ impl App {
             t if es_aspecto(t) => {
                 let sin = Vista { arma: 2, escudo: 2, casco: 2, ..base };
                 // Los pies, casi abajo de la caja.
-                self.dibujar_personaje_ui(&sin.con(&p.aspecto), SUR, false, r(c.x, c.y, c.w, (c.h - 3.0) * 1.2), 0.7, c);
+                self.dibujar_personaje_ui(&probar(sin, p, 0), SUR, false, r(c.x, c.y, c.w, (c.h - 3.0) * 1.2), 0.7, c);
             }
             _ => {}
         }
@@ -597,7 +625,7 @@ impl App {
 
     /// Los filtros de *Aspectos*. Devuelve lo que queda para la lista.
     fn tl_filtros(&mut self, a: R, v: &mut VTienda) -> R {
-        let (hay, textos): (Vec<_>, Vec<_>) = FILTROS.into_iter().filter(|f| f.0 == 0 || v.d.productos.iter().any(|p| p.tipo == f.0)).unzip();
+        let (hay, textos): (Vec<_>, Vec<_>) = FILTROS.into_iter().filter(|f| f.0 == 0 || v.d.productos.iter().any(|p| filtro_de(p.tipo) == f.0)).unzip();
         if let Some(i) = self.fila_solapas(r(a.x, a.y, a.w, 20.0), 80.0, &textos, hay.iter().position(|&f| f == v.filtro)) {
             (v.filtro, v.scroll) = (hay[i], 0);
             v.elegir_algo();
@@ -789,7 +817,7 @@ impl App {
                     }
                 }
                 let caja = r(a.x, y, a.w, 210.0);
-                let vista = v.con_lo_mio(base, &self.colores).con(&tenido(&p.aspecto, v.color));
+                let vista = probar(v.con_lo_mio(base, &self.colores), &p, v.color);
                 self.tl_probador(caja, v, &vista);
                 self.tl_colores(caja, v);
                 y += 218.0;
@@ -1081,7 +1109,24 @@ pub fn demo(app: &mut App, arg: &str) {
     let as_ = |cuerpo, arma, escudo, casco| Aspecto { cuerpo, arma, escudo, casco };
     // Los números de `tools/graficos_nuevos/cuervo.json`.
     let pieza = |id, t, nombre: &str, icono, aspecto| Producto { icono, aspecto, ..p(id, t, nombre, "Acero negro con filos de plata y plumas de cuervo.", if t == tipo::ARMADURA { 500 } else { 200 }) };
-    let productos = vec![
+    // Las de `tools/graficos_nuevos/monturas.py`.
+    let viaje = [
+        ("Ciervo Sagrado", 1101, 500, "Un ciervo blanco de astas doradas, con un manto de hojas."),
+        ("Lobo de la Escarcha", 1103, 500, "Un lobo gigante con cristales de hielo en el lomo."),
+        ("Grifo Real", 1105, 600, "Cabeza de águila, cuerpo de león y las alas plegadas."),
+        ("Pesadilla", 1107, 600, "Un caballo negro con la crin y los cascos en llamas."),
+        ("Draco", 1109, 700, "Un dragón sin alas, con cuernos y montura de cuero."),
+        ("Barco Pirata", 1151, 400, "Velas negras con una calavera y un mascarón de oro."),
+        ("Barca del Cisne", 1152, 400, "Una barca blanca con cuello de cisne y corona."),
+        ("Navío Élfico", 1153, 500, "Casco de plata, velas de hoja y un cristal en la proa."),
+        ("Barco Fantasma", 1154, 500, "Un casco podrido, velas rotas y fuego verde."),
+        ("Barco Dragón", 1155, 600, "Casco de escamas de jade, cabeza de dragón y vela roja."),
+    ];
+    let viaje = viaje.into_iter().enumerate().map(|(i, (nombre, cuerpo, precio, texto))| {
+        let t = if cuerpo < 1150 { tipo::MONTURA } else { tipo::BARCA };
+        Producto { icono: 46001 + i as i32, aspecto: as_(cuerpo, 0, 0, 0), ..p(340 + i as i16, t, nombre, texto, precio) }
+    });
+    let mut productos = vec![
         Producto { destacado: true, antes: 1100, incluye: vec![2, 4, 5, 6], dias: 12, icono: 12810, aspecto: as_(542, 65, 58, 62), ..p(1, tipo::CONJUNTO, "Conjunto del Cuervo", "La armadura, la espada, el escudo y el yelmo.", 900) },
         Producto { clase: 1, estado: estado::YA_LO_TIENE, motivo: "Ya es de tu cuenta.".into(), ..pieza(2, tipo::ARMADURA, "Armadura del Cuervo", 12811, as_(542, 0, 0, 0)) },
         Producto { clase: 2, ..pieza(3, tipo::ARMADURA, "Manto del Cuervo", 12812, as_(544, 0, 0, 0)) },
@@ -1105,6 +1150,7 @@ pub fn demo(app: &mut App, arg: &str) {
         p(30, tipo::FOTO, "Personaje con tu foto", "Dibujamos la cabeza de este personaje y su retrato con una foto tuya. Elegí la foto, mirá cómo queda y ponétela.", 600),
         Producto { icono: 12821, ..p(24, tipo::BOVEDA, "Pestaña de bóveda", "40 lugares más en la bóveda de todos los personajes de tu cuenta. Se pueden comprar dos.", 400) },
     ];
+    productos.extend(viaje);
     let c = |id, nombre: &str, precio, devuelta, horas| Compra { id, fecha: "27/12 18:40".into(), nombre: nombre.into(), personaje: "Rustico".into(), precio, devuelta, horas };
     let d = Tienda {
         abrir: true,
@@ -1140,12 +1186,17 @@ mod tests {
         Producto { id, tipo: t, nombre: "X".into(), precio: 500, dias: -1, ..Default::default() }
     }
 
+    /// El arma y la ropa, y lo demás vacío.
+    fn de_a_pie(puesto: [&str; 2]) -> Puesto {
+        std::array::from_fn(|i| puesto.get(i).map_or(String::new(), |x| x.to_string()))
+    }
+
     #[test]
     fn cada_producto_en_su_solapa() {
         let t = Tienda { productos: vec![prod(1, tipo::ARMA), prod(2, tipo::NOMBRE), prod(3, tipo::BOVEDA)], ..Default::default() };
         assert_eq!(solapas(&t).iter().map(|s| s.1).collect::<Vec<_>>(), ["Aspectos", "Tu cara", "Comodidad", "Mis cosas"]);
         // Todos los tipos entran en una y sólo una, sin contar destacados.
-        for n in tipo::ARMADURA..=tipo::FOTO {
+        for n in tipo::ARMADURA..=tipo::BARCA {
             let en = [Solapa::Aspectos, Solapa::Colgantes, Solapa::Cara, Solapa::Comodidad].into_iter().filter(|&s| va_en(&prod(1, n), s)).count();
             assert_eq!(en, 1, "tipo {n}");
         }
@@ -1165,7 +1216,7 @@ mod tests {
         let mut v = VTienda::nueva(Tienda { productos, ..Default::default() });
         v.ir_a(Solapa::Aspectos);
         assert!(v.ids().is_empty() && v.sel.is_none());
-        let puesto = |a: &str, b: &str| [a.into(), b.into(), String::new(), String::new()];
+        let puesto = |a: &str, b: &str| de_a_pie([a, b]);
         v.vestido(puesto("Espada de Plata", "Cota de Mallas"));
         assert_eq!((v.ids(), v.sel), (vec![1, 3, 6], Some(1)));
         v.vestido(puesto("Báculo Engarzado", "Túnica de Mago"));
@@ -1191,7 +1242,7 @@ mod tests {
         let p = |id, sobre: &[&str]| Producto { sobre: sobre.iter().map(|s| s.to_string()).collect(), ..prod(id, tipo::ARMA) };
         let mut v = VTienda::nueva(Tienda { productos: vec![p(1, &["Daga", "Daga +1"]), p(2, &["Daga Curva"]), p(3, &["Kris", "Kris +1", "Kris +2"])], ..Default::default() });
         v.ir_a(Solapa::Aspectos);
-        v.vestido(["Daga +1".into(), String::new(), String::new(), String::new()]);
+        v.vestido(de_a_pie(["Daga +1", ""]));
         assert_eq!(v.ids(), [1]);
         let de = |id| sobre_que(&v.d, v.d.producto(id).unwrap(), &v.puesto);
         assert_eq!(de(1), "Se ve sobre Daga y su mejora: ahora, sobre tu Daga +1.");
@@ -1214,7 +1265,7 @@ mod tests {
         let base = Vista { arma: 10, casco: 9, ..Default::default() };
         assert_eq!(v.con_lo_mio(base, &colores), base);
         for (puesta, arma, color) in [("Espada de Plata", 1003, 5), ("Espada Larga", 60, 2), ("Báculo Engarzado", 61, 0)] {
-            v.vestido([puesta.into(), String::new(), String::new(), String::new()]);
+            v.vestido(de_a_pie([puesta, ""]));
             assert_eq!(v.con_lo_mio(base, &colores), Vista { arma, tintes: [0, color, 0, 0], ..base });
         }
         v.solapa = Solapa::Mias;
@@ -1226,6 +1277,27 @@ mod tests {
         assert!(v.solapa == Solapa::Colgantes && v.sel == Some(26));
         v.ir_a(Solapa::Aspectos);
         assert!(v.ids().contains(&2));
+    }
+
+    /// D-633: las de montura y las de barca van juntas, y no se ven en el que está probando otra cosa.
+    #[test]
+    fn los_aspectos_para_viajar() {
+        let p = |id, t, cuerpo| Producto { aspecto: Aspecto { cuerpo, ..Default::default() }, ..prod(id, t) };
+        let mios = [1, 2].map(|producto| Mio { producto, puesto: true }).to_vec();
+        let productos = vec![p(1, tipo::BARCA, 1151), p(2, tipo::MONTURA, 1101), p(3, tipo::ARMA, 0)];
+        let mut v = VTienda::nueva(Tienda { productos, mios, ..Default::default() });
+        v.mostrar(1);
+        assert_eq!((v.filtro, v.ids()), (tipo::MONTURA, vec![2, 1]));
+        v.ir_a(Solapa::Aspectos);
+        v.filtro = 0;
+        assert!(v.ids().is_empty());
+        v.vestido(std::array::from_fn(|i| if i == 5 { "Corcel de Batalla (Altos)".into() } else { String::new() }));
+        assert_eq!(v.ids(), [2]);
+        let base = Vista { cuerpo: 1, cabeza: 5, casco: 9, ..Default::default() };
+        assert_eq!(v.con_lo_mio(base, &HashMap::new()), base);
+        assert_eq!(probar(base, v.d.producto(2).unwrap(), 3), Vista { cuerpo: 1101, tintes: [3, 0, 0, 0], ..base });
+        assert_eq!(probar(base, v.d.producto(1).unwrap(), 0), Vista { cuerpo: 1151, cabeza: 0, ..base });
+        assert_eq!(sobre_que(&v.d, v.d.producto(1).unwrap(), &v.puesto), "Se ve mientras navegás, sobre cualquier barca.");
     }
 
     #[test]

@@ -14,3 +14,4 @@ image = { version = "0.24", default-features = false, features = ["bmp", "jpeg",
 
 [dev-dependencies]
 ao-data.workspace = true
+ao-protocol.workspace = true

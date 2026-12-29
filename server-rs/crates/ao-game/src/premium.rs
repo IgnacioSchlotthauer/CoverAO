@@ -366,7 +366,7 @@ impl World {
         r == race::ENANO as i32 || r == race::GNOMO as i32
     }
 
-    /// Cómo se ve `ui` en lugar de su equipo. Cada pieza sólo vale mientras se está viendo la real: ni
+    /// Cómo se ve `ui` en lugar de su equipo. Cada pieza sólo vale mientras se está viendo la real: la ropa, ni
     /// muerto, ni en barca, ni montado, ni transformado, ni con esa ranura vacía.
     pub(crate) fn aspecto_de(&self, ui: i16) -> pt::Aspecto {
         let u = &self.users[ui as usize];
@@ -378,12 +378,17 @@ impl World {
                 Tipo::Arma => (&mut a.arma, p.arma, u.invent.weapon_eqp_obj_index),
                 Tipo::Escudo => (&mut a.escudo, p.escudo, u.invent.escudo_eqp_obj_index),
                 Tipo::Casco => (&mut a.casco, p.casco, u.invent.casco_eqp_obj_index),
+                // D-633: montado o navegando el cuerpo es el de la montura o el de la barca.
+                Tipo::Montura if u.flags.montando == 1 => (&mut a.cuerpo, p.cuerpo[self.es_raza_baja(ui) as usize], u.invent.montura_obj_index),
+                Tipo::Barca if u.flags.navegando == 1 && u.flags.muerto == 0 => (&mut a.cuerpo, p.cuerpo[0], u.invent.barco_obj_index),
                 _ => continue,
             };
             let puesto = se_ve(oi, &|o| {
                 p.tapa(oi, o)
                     && match p.tipo {
-                        Tipo::Armadura => o.ropaje == u.ch.body,
+                        Tipo::Armadura | Tipo::Montura => o.ropaje == u.ch.body,
+                        // Sin `barcas_propias`, la Galera y el Galeón llevan el cuerpo de la Barca.
+                        Tipo::Barca => ao_protocol::cuerpos::es_barca(u.ch.body),
                         Tipo::Arma => o.weapon_anim == u.ch.weapon_anim,
                         Tipo::Escudo => o.shield_anim == u.ch.shield_anim,
                         _ => o.casco_anim == u.ch.casco_anim,
@@ -713,7 +718,8 @@ impl World {
         let clase = if piezas.len() == 1 || p.tipo == Tipo::Cabeza { p.clase } else { 0 };
         for x in piezas.iter().filter_map(|&x| t.producto(x)) {
             match x.tipo {
-                Tipo::Armadura => aspecto.cuerpo = x.cuerpo[self.es_raza_baja(ui) as usize],
+                Tipo::Armadura | Tipo::Montura => aspecto.cuerpo = x.cuerpo[self.es_raza_baja(ui) as usize],
+                Tipo::Barca => aspecto.cuerpo = x.cuerpo[0],
                 Tipo::Arma if aspecto.arma == 0 => aspecto.arma = x.arma,
                 Tipo::Escudo => aspecto.escudo = x.escudo,
                 Tipo::Casco => aspecto.casco = x.casco,
@@ -1344,7 +1350,7 @@ mod tests {
     #[test]
     fn los_numeros_son_los_del_protocolo() {
         use pt::tipo::*;
-        let n = [ARMADURA, ARMA, ESCUDO, CASCO, CONJUNTO, CABEZA, GENERO, NOMBRE, LUGAR, BOVEDA, ATAJOS, COLGANTE, FOTO, PREMIUM];
+        let n = [ARMADURA, ARMA, ESCUDO, CASCO, CONJUNTO, CABEZA, GENERO, NOMBRE, LUGAR, BOVEDA, ATAJOS, COLGANTE, FOTO, PREMIUM, MONTURA, BARCA];
         assert_eq!(Tipo::TODOS.map(|t| t.0 as u8), n);
         assert_eq!(CAMBIOS, [Tipo::Cabeza, Tipo::Genero, Tipo::Nombre].map(|t| t.texto()));
     }

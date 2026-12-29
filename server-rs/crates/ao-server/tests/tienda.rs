@@ -66,7 +66,7 @@ fn datos_combinados() -> &'static Path {
 
 #[allow(dead_code)]
 /// Números de cada producto de la prueba.
-const CATALOGO: &str = "[INIT]\nNumProductos=27
+const CATALOGO: &str = "[INIT]\nNumProductos=30
 [PRODUCTO1]\nNombre=Placas\nTipo=Armadura\nPrecio=500\nCuerpo=560\nCuerpoBajo=561
 [PRODUCTO2]\nNombre=Filo\nTipo=Arma\nPrecio=200\nArma=60\nTipoArma=Espada
 [PRODUCTO3]\nNombre=Egida\nTipo=Escudo\nPrecio=200\nEscudo=40
@@ -93,7 +93,10 @@ const CATALOGO: &str = "[INIT]\nNumProductos=27
 [PRODUCTO24]\nNombre=Premium\nTipo=Premium\nPrecio=500
 [PRODUCTO25]\nNombre=Bosque\nTipo=Armadura\nPrecio=400\nCuerpo=1001\nCuerpoBajo=1002\nObjetos=357,1210
 [PRODUCTO26]\nNombre=Luna\nTipo=Escudo\nPrecio=200\nEscudo=1012\nObjetos=133,995,1661
-[PRODUCTO27]\nNombre=León\nTipo=Casco\nPrecio=300\nCasco=1001\nObjetos=601\n";
+[PRODUCTO27]\nNombre=León\nTipo=Casco\nPrecio=300\nCasco=1001\nObjetos=601
+[PRODUCTO28]\nNombre=Ciervo\nTipo=Montura\nPrecio=500\nCuerpo=1101\nCuerpoBajo=1102
+[PRODUCTO29]\nNombre=Lobo\nTipo=Montura\nPrecio=500\nCuerpo=1103\nCuerpoBajo=1104
+[PRODUCTO30]\nNombre=Pirata\nTipo=Barca\nPrecio=400\nCuerpo=1151\n";
 
 const DIA: i64 = 86_400;
 
@@ -420,7 +423,7 @@ fn se_cobra_una_sola_vez_y_cambia_el_dibujo_pero_no_las_estadisticas() {
     s.vestir(a);
     let m = s.cmd(a, "TIENDA");
     let t = m.tienda();
-    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 27 && t.mios.is_empty());
+    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 30 && t.mios.is_empty());
     assert!(t.productos.iter().all(|p| p.estado == estado::SE_PUEDE));
     assert!(s.comprar(a, 1, 500, "").dice("No te alcanzan los créditos"));
     s.regalar("CTA1", 2000);
@@ -613,6 +616,45 @@ fn cada_prenda_con_su_aspecto() {
     assert_eq!(ve(&mut s, 357, 1661, 601), Some((1001, 1012, 1001)));
 }
 
+/// D-633: el de montura se ve montado y el de barca navegando, sobre cualquiera de ellas. La ropa vuelve al bajar.
+#[test]
+fn los_aspectos_de_montura_y_de_barca() {
+    let mut s = Srv::nuevo();
+    let (a, b) = (s.pj(1, "Ana", true), s.pj(2, "Bruno", true));
+    s.vestir(a);
+    s.regalar("CTA1", 5000);
+    let (ui, ci) = (s.ui(a), s.u(a).ch.char_index);
+    for (p, precio) in [(1, 500), (28, 500), (29, 500), (30, 400)] {
+        s.comprar(a, p, precio, "");
+        s.cmd(a, &format!("TIENDA USAR {p}"));
+    }
+    // Uno de montura saca al otro, y no molesta al de la ropa ni al de la barca.
+    assert_eq!(s.w.users[ui as usize].premium.puestos, [1, 29, 30]);
+    let ropa = s.u(a).ch.body;
+    let ve = |s: &mut Srv, montando: u8, navegando: u8, oi: i16| {
+        let cuerpo = if oi > 0 { s.w.obj(oi).unwrap().ropaje } else { ropa };
+        let u = &mut s.w.users[ui as usize];
+        (u.flags.montando, u.flags.navegando, u.ch.body) = (montando, navegando, cuerpo);
+        (u.invent.montura_obj_index, u.invent.barco_obj_index) = (oi * montando as i16, oi * navegando as i16);
+        s.w.refresh_user_char(ui);
+        s.segundos(1);
+        s.drain(b).aspectos(ci).last().map(|v| v.cuerpo)
+    };
+    // 1342 Montura (Altos), 2084 León Blanco (Altos); 474 Barca, 476 Galeón, 2088 Fragata de Guerra.
+    assert_eq!(ve(&mut s, 1, 0, 1342), Some(1103));
+    assert_eq!(ve(&mut s, 0, 0, 0), Some(560));
+    assert_eq!(ve(&mut s, 1, 0, 2084), Some(1103));
+    assert_eq!(ve(&mut s, 0, 1, 476), Some(1151));
+    assert_eq!(ve(&mut s, 0, 0, 0), Some(560));
+    assert_eq!(ve(&mut s, 0, 1, 2088), Some(1151));
+    // Muerto en el agua es la barca de los fantasmas.
+    s.w.users[ui as usize].flags.muerto = 1;
+    s.w.users[ui as usize].ch.body = 87;
+    s.w.refresh_user_char(ui);
+    s.segundos(1);
+    assert_eq!(s.drain(b).aspectos(ci).last().map(|v| v.cuerpo), Some(0));
+}
+
 /// Lo que está a la venta de verdad: nada mal escrito, y cada aspecto se ve en objetos que existen.
 #[test]
 fn el_catalogo_de_verdad() {
@@ -627,6 +669,12 @@ fn el_catalogo_de_verdad() {
             assert!(p.tapa(oi, s.w.obj(oi).unwrap()), "{}: el objeto {oi} no lo puede llevar", p.nombre);
         }
     }
+    // D-633: las de montura y las de barca tienen un cuerpo que el cliente dibuja como tal.
+    use ao_data::tienda::Tipo;
+    use ao_protocol::cuerpos::{es_barca, es_montura};
+    let de = |q: Tipo| t.productos.iter().filter(move |p| p.tipo == q);
+    assert!(de(Tipo::Montura).count() == 5 && de(Tipo::Montura).all(|p| p.cuerpo.iter().all(|&c| es_montura(c))));
+    assert!(de(Tipo::Barca).count() == 5 && de(Tipo::Barca).all(|p| es_barca(p.cuerpo[0])));
     let nombres: std::collections::HashSet<_> = armas.iter().map(|p| &p.nombre).collect();
     assert_eq!(nombres.len(), armas.len(), "dos aspectos con el mismo nombre");
 }

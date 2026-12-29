@@ -14,6 +14,7 @@ pub mod battle;
 pub mod brillo;
 pub mod bytequeue;
 pub mod cara;
+pub mod cuerpos;
 pub mod foto;
 pub mod clan;
 pub mod client;

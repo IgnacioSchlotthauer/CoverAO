@@ -738,6 +738,36 @@ fn llegar_a_tierra_navegando_termina_la_navegacion() {
     assert_eq!(t.0, 1);
 }
 
+/// D-634: cada embarcación se ve como es, subiendo a mano o caminando, y sin nada en las manos.
+#[test]
+fn cada_barca_con_su_dibujo() {
+    // 474 Barca, 475 Galera, 476 Galeón, 2086 Drakar, 2087 Carabela, 2088 Fragata de Guerra.
+    for (opcion, cuerpos) in [("", [84, 85, 86, 630, 631, 632]), ("barcas_propias = false", [84; 6])] {
+        for (oi, cuerpo) in [BARCA, 475, 476, 2086, 2087, 2088].into_iter().zip(cuerpos) {
+            let mut s = Srv::nuevo(opcion);
+            let (r, c, ui, p, h) = marinero(&mut s, false);
+            s.w.users[ui as usize].stats.user_skills[(skill::NAVEGACION - 1) as usize] = 100;
+            dar(&mut s, ui, 5, oi);
+            let a_pie = s.w.users[ui as usize].ch.body;
+            caminar(&mut s, &r, c, h);
+            let u = &s.w.users[ui as usize];
+            assert_eq!((u.flags.navegando, u.ch.body, u.ch.head), (1, cuerpo, 0), "{oi} {opcion}");
+            s.llevar(ui, p);
+            assert_eq!(s.w.users[ui as usize].ch.body, a_pie);
+            // A mano, con el arma equipada.
+            let mut agua = p;
+            ao_game::gamelogic::head_to_pos(h, &mut agua);
+            let u = &mut s.w.users[ui as usize];
+            (u.invent.barco_obj_index, u.invent.barco_slot, u.ch.weapon_anim) = (oi, 5, 10);
+            let d = s.w.obj(oi).unwrap().clone();
+            s.w.do_navega(ui, &d, 5).unwrap();
+            let u = &s.w.users[ui as usize];
+            assert_eq!((u.flags.navegando, u.ch.body), (1, cuerpo), "{oi} {opcion}");
+            assert_eq!(u.ch.weapon_anim, if opcion.is_empty() { ao_game::tcp::NINGUN_ARMA } else { 10 });
+        }
+    }
+}
+
 #[test]
 fn sin_barco_consistente_queda_navegando_en_tierra() {
     let mut s = Srv::nuevo("barco_consistente = false");

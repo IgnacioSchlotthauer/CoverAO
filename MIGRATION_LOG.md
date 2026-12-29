@@ -8615,3 +8615,30 @@ dibujo propio (cuerpos 570, 583, 622 y 623) y el ícono sale de ahí. Son sobrio
 
 "Se ve sobre Túnica de Druida": la de los bajos y la de mujer son la misma prenda y no se cuentan como mejoras. El cliente y la web leen `coverao-aspectos-ropa.txt`
 con la misma lista de `ao-recursos/src/aspectos.rs`, que ahora también tiene escudos y cascos.
+
+## D-633 — Monturas y barcas nuevas
+
+Pedidos P-274 y P-314: "hay que hacer más barcas y monturas, con mejores diseños, también con skins". Ocho monturas y ocho barcas dibujadas con PixelLab
+(`tools/graficos_nuevos/monturas_pl.py` y `monturas.py`).
+
+- **Se consiguen jugando.** Los Caballos de los establos venden el Corcel de Batalla (nivel 34, Equitación 85), el Oso de Guerra (40 y 100) y el León Blanco (46 y 100),
+  para altos y para bajos y para todas las clases: después de la Montura Reforzada, de nivel 20, sólo el Nigromante tenía otra. Los carpinteros hacen el Drakar, la
+  Carabela y la Fragata de Guerra, que van entre la Barca, la Galera y el Galeón, y una por encima. Objetos 2080 a 2088.
+- **Skins.** `Tipo=Montura` y `Tipo=Barca` en `Dat/Tienda.dat`, productos 340 a 349. Se ven sobre **cualquier** montura o barca: son una por personaje y se
+  cambian poco; una por cada montura habría sido pagar dos veces por lo mismo al subir de nivel. No cambian la velocidad ni la defensa.
+- **El `.exe` viejo** ve las que se consiguen como la montura o la barca de siempre que más se les parece (`cuerpos-nuevos.txt`, cuerpos 624 a 632), y las skins
+  no las ve. El cliente nuevo tiene los dibujos en `cliente-editado/monturas.txt`.
+- **Los números** de los cuerpos que son montura o barca están en un solo lugar, `ao-protocol/src/cuerpos.rs`: los usan el servidor y el cliente.
+- **Los bajos** llevan la misma, achicada al 84 %, que es lo que miden las suyas en el juego original.
+- La web mostraba mal las skins de ropa y escudo de una prenda cuando había otra de toda la clase: gana la de la prenda, como en el juego.
+
+## D-634 — Cada barca se ve como es (`barcas_propias`)
+
+El VB6 (`DoNavega`, Trabajo.bas) muestra el cuerpo 84, la Barca, al subir a cualquier embarcación: la Galera y el Galeón tienen el suyo en `obj.dat` (85 y 86) y no se
+veían nunca salvo al revivir o entrar navegando. Con la opción prendida se ve el de la que se lleva, siempre el mismo y sin importar la facción, y nada en las manos.
+Apagada, como el VB6. Muerto se sigue viendo la fragata fantasmal.
+
+## C-301 — Monturas y barcas en la tienda
+
+El filtro *Viaje* de *Aspectos* tiene las de monturas y barcas, y el probador las muestra andando: la montura con tu cabeza y la barca vacía. Un colgante o un
+casco se ven sobre las monturas nuevas a la altura del jinete.

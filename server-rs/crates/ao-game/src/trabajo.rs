@@ -119,7 +119,7 @@ impl World {
             (
                 u.invent.armour_eqp_obj_index,
                 u.invent.escudo_eqp_obj_index,
-                u.invent.weapon_eqp_obj_index,
+                u.invent.weapon_eqp_obj_index.max(u.invent.nudi_eqp_index),
                 u.invent.casco_eqp_obj_index,
             )
         };
@@ -135,9 +135,14 @@ impl World {
             self.hacer_visible(ui);
         }
         if self.users[ui as usize].flags.navegando == 0 {
+            let propia = self.cuerpo_de_la_barca(self.users[ui as usize].invent.barco_obj_index);
             let u = &mut self.users[ui as usize];
             u.ch.head = 0;
-            u.ch.body = if u.flags.muerto == 0 { 84 } else { 87 };
+            u.ch.body = if u.flags.muerto == 0 { propia.unwrap_or(84) } else { 87 };
+            if propia.is_some() {
+                // El `.exe` viejo sólo sabe que el 84 no lleva nada encima. Al bajar vuelven.
+                (u.ch.weapon_anim, u.ch.shield_anim, u.ch.casco_anim) = (NINGUN_ARMA, NINGUN_ESCUDO, NINGUN_CASCO);
+            }
             u.flags.navegando = 1;
         } else {
             self.users[ui as usize].flags.navegando = 0;

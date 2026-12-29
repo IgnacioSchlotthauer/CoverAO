@@ -26,7 +26,7 @@ class Graficos:
         self.armas = self._dirs(os.path.join(ini, 'armas.dat'), 'ARMA')
         self.escudos = self._dirs(os.path.join(ini, 'escudos.dat'), 'ESC')
         # Lo que sólo ve el cliente nuevo (`LISTAS` de crates/ao-recursos/src/aspectos.rs).
-        for f in ('coverao-cuerpos.txt', 'coverao-armas.txt'):
+        for f in ('coverao-monturas.txt', 'coverao-cuerpos.txt', 'coverao-armas.txt'):
             if os.path.exists(os.path.join(ini, f)):
                 self._sumar(os.path.join(ini, f))
         self.archivos = {}

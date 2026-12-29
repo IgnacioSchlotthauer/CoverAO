@@ -6,9 +6,11 @@
 //! - D-284 (`navegacion_automatica`): subir y bajar del barco caminando.
 //! - D-285 (`control_velocidad`): pasos no más rápidos que el cliente; montado, más rápidos.
 //! - D-286 (`desmontar_automatico`): bajar de la montura bajo techo y en los dungeons.
+//! - D-634 (`barcas_propias`): cada embarcación se ve como es.
 //! - D-417 (`velocidad_staff`): `/VELOCIDAD x` hace caminar más rápido a un GM (cliente nuevo).
 
 use ao_data::consts::obj_type as ot;
+use ao_protocol::cuerpos::es_barca;
 use ao_protocol::ServerPacket;
 use vb6compat::VbResult;
 
@@ -92,6 +94,12 @@ impl World {
         Ok(c)
     }
 
+    /// D-634: el cuerpo de la barca `oi`. El VB6 muestra siempre la Barca al subir (84), lleve la que lleve, y al revivir o
+    /// volver a entrar una según la facción. `None`: sin la opción.
+    pub(crate) fn cuerpo_de_la_barca(&self, oi: i16) -> Option<i16> {
+        self.opts.barcas_propias.then(|| self.obj(oi).ok().map(|o| o.ropaje)).flatten().filter(|&b| es_barca(b))
+    }
+
     /// Deja de navegar sin paquetes: aspecto de a pie y `Navegando = 0`. Devuelve si navegaba.
     fn dejar_barco(&mut self, ui: i16) -> VbResult<bool> {
         if self.users[ui as usize].flags.navegando == 0 {
@@ -164,11 +172,12 @@ impl World {
         if !navegando && agua {
             if let Some(s) = self.barco_para_navegar(ui) {
                 let oi = self.users[ui as usize].invent.slot(s as i32)?.obj_index;
+                let cuerpo = self.cuerpo_de_la_barca(oi).unwrap_or(84);
                 let u = &mut self.users[ui as usize];
                 u.invent.barco_obj_index = oi;
                 u.invent.barco_slot = s;
                 u.ch.head = 0;
-                u.ch.body = if u.flags.muerto == 0 { 84 } else { 87 };
+                u.ch.body = if u.flags.muerto == 0 { cuerpo } else { 87 };
                 u.ch.weapon_anim = NINGUN_ARMA;
                 u.ch.shield_anim = NINGUN_ESCUDO;
                 u.ch.casco_anim = NINGUN_CASCO;
@@ -190,7 +199,7 @@ impl World {
             return Ok(());
         }
         let u = &mut self.users[ui as usize];
-        if u.flags.navegando == 1 || body_is_boat(u.ch.body) || u.ch.body == 84 {
+        if u.flags.navegando == 1 || body_is_boat(u.ch.body) || es_barca(u.ch.body) {
             u.flags.navegando = 1;
             self.dejar_barco(ui)?;
         }

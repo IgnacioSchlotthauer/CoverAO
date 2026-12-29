@@ -163,6 +163,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         guardias_matables: cfg.compat.guardias_matables,
         invasiones: cfg.compat.invasiones,
         barco_consistente: cfg.compat.barco_consistente,
+        barcas_propias: cfg.compat.barcas_propias,
         navegacion_automatica: cfg.compat.navegacion_automatica,
         control_velocidad: cfg.compat.control_velocidad,
         velocidad_staff: cfg.compat.velocidad_staff,

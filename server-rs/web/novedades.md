@@ -4,6 +4,9 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- Tres monturas nuevas en los establos, para altos y bajos y para todas las clases: [[Corcel de Batalla (Altos)|Corcel de Batalla]] (nivel 34), [[Oso de Guerra (Altos)|Oso de Guerra]] (nivel 40) y [[León Blanco (Altos)|León Blanco]] (nivel 46).
+- Tres barcas nuevas, que hacen los carpinteros: [[Drakar]], [[Carabela]] y [[Fragata de Guerra]]. Y cada barca se ve como es: la Galera y el Galeón se veían igual que la Barca.
+- Tienda Legión: skins de montura (ciervo, lobo, grifo, caballo de fuego y draco) y de barca (pirata, cisne, élfica, fantasma y dragón). Se ven sobre cualquier montura o barca que uses, en ocho colores, y se prueban antes de comprar.
 - Tienda Legión: 48 skins nuevas. Hay 16 de ropa, para altos y bajos, 16 de cascos y gorros y 16 de escudos. Cada una es para una prenda y sus mejoras, viene en ocho colores y se puede probar antes de comprar. También hay 15 conjuntos, que cuestan un 20 % menos.
 - La [[Túnica del Archimago]] y la Armadura de Cuero de Basilisco tienen dibujo propio, puestas y en el inventario.
 - Tienda Legión: al elegir el color de una skin cambia sólo el adorno. En un báculo, la bola o el cristal; en una espada, las runas, la gema o la tela del puño. La madera y el metal quedan como son.

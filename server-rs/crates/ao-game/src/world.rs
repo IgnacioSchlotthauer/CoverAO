@@ -483,6 +483,8 @@ pub struct GameOptions {
     /// escudo y casco reales (no el barco) y al entrar en tierra no queda navegando. El VB6 dejaba
     /// al jugador en el muelle con el barco "puesto" y guardaba el cuerpo del barco con su cabeza.
     pub barco_consistente: bool,
+    /// D-634: cada embarcación se ve como es. El VB6 muestra la Barca al subir a cualquiera.
+    pub barcas_propias: bool,
     /// D-284: caminar de tierra al agua con un barco en el inventario (y la skill) sube al barco, y
     /// navegando, caminar hacia tierra baja. El VB6 obliga a usar el barco a mano.
     pub navegacion_automatica: bool,
@@ -800,6 +802,7 @@ impl Default for GameOptions {
             guardias_matables: false,
             invasiones: false,
             barco_consistente: false,
+            barcas_propias: false,
             navegacion_automatica: false,
             control_velocidad: false,
             velocidad_staff: false,

@@ -1318,9 +1318,12 @@ impl World {
             return Ok(());
         }
         let ropaje = self.data.objs.get(boi as i32)?.ropaje;
+        let propia = self.cuerpo_de_la_barca(boi);
         let u = &mut self.users[ui as usize];
         u.ch.head = 0;
-        if u.flags.muerto == 0 {
+        if let (0, Some(b)) = (u.flags.muerto, propia) {
+            u.ch.body = b;
+        } else if u.flags.muerto == 0 {
             if ropaje == I_BARCA {
                 u.ch.body = I_BARCA_CIUDA;
             }

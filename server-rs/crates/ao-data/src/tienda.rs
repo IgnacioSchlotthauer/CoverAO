@@ -8,13 +8,13 @@
 //! [PRODUCTO1]
 //! Nombre=Armadura del Alba
 //! Tipo=Armadura          ; Armadura, Arma, Escudo, Casco, Conjunto, Cabeza, Genero, Nombre, Lugar,
-//!                        ; Boveda, Atajos, Colgante o Foto (la cara propia, D-553)
+//!                        ; Boveda, Atajos, Colgante, Foto (la cara propia, D-553), Montura o Barca (D-633)
 //! Precio=500
 //! Descripcion=...
 //! Icono=32740            ; GrhIndex del dibujo en la lista
 //! Destacado=1
-//! Cuerpo=560             ; aspecto de armadura: el cuerpo de las razas altas...
-//! CuerpoBajo=561         ; ...y el de enanos y gnomos
+//! Cuerpo=560             ; aspecto de armadura, montura o barca: el cuerpo de las razas altas...
+//! CuerpoBajo=561         ; ...y el de enanos y gnomos (una barca es igual para todos)
 //! Arma=70                ; aspecto de arma: la animación en la mano...
 //! Objetos=2              ; ...y en qué armas se ve: los números de obj.dat (D-596)...
 //! TipoArma=Espada        ; ...o a todas las de un tipo (Espada, Hacha, Maza, Lanza, Daga, Baculo, Arco)
@@ -60,12 +60,15 @@ pub enum Tipo {
     Foto = 13,
     /// D-626: [`Tipo::DIAS_PREMIUM`] días de Premium para la cuenta.
     Premium = 14,
+    /// D-633: se ve montado, sobre cualquier montura, o navegando, sobre cualquier barca.
+    Montura = 15,
+    Barca = 16,
 }
 
 impl Tipo {
     pub const DIAS_PREMIUM: i64 = 30;
 
-    pub const TODOS: [(Tipo, &'static str); 14] = [
+    pub const TODOS: [(Tipo, &'static str); 16] = [
         (Tipo::Armadura, "Armadura"),
         (Tipo::Arma, "Arma"),
         (Tipo::Escudo, "Escudo"),
@@ -80,6 +83,8 @@ impl Tipo {
         (Tipo::Colgante, "Colgante"),
         (Tipo::Foto, "Foto"),
         (Tipo::Premium, "Premium"),
+        (Tipo::Montura, "Montura"),
+        (Tipo::Barca, "Barca"),
     ];
 
     /// Cómo se escribe en `Tienda.dat` y en el libro de créditos.
@@ -89,7 +94,7 @@ impl Tipo {
 
     /// Una pieza que se ve puesta (no un conjunto).
     pub fn es_aspecto(self) -> bool {
-        matches!(self, Tipo::Armadura | Tipo::Arma | Tipo::Escudo | Tipo::Casco)
+        matches!(self, Tipo::Armadura | Tipo::Arma | Tipo::Escudo | Tipo::Casco | Tipo::Montura | Tipo::Barca)
     }
 
     /// Queda en la cuenta y cada personaje se lo pone o se lo saca.
@@ -283,7 +288,8 @@ pub fn load_tienda_from(f: &ProfileFile) -> Tienda {
         };
         let falta = match tipo {
             _ if p.precio <= 0 => Some("falta Precio"),
-            Tipo::Armadura if p.cuerpo.contains(&0) => Some("faltan Cuerpo y CuerpoBajo"),
+            Tipo::Armadura | Tipo::Montura if p.cuerpo.contains(&0) => Some("faltan Cuerpo y CuerpoBajo"),
+            Tipo::Barca if p.cuerpo[0] == 0 => Some("falta Cuerpo"),
             Tipo::Arma if p.arma == 0 || (p.clase == 0 && p.objetos.is_empty()) => Some("faltan Arma y Objetos (o TipoArma)"),
             _ if p.clase == 0 && !texto("Clase").is_empty() => Some("Clase va como Metal o Tela en una armadura o un casco, y como Libre, Premium o Tienda en una cabeza"),
             Tipo::Escudo if p.escudo == 0 => Some("falta Escudo"),

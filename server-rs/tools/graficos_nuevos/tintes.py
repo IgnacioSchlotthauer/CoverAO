@@ -41,17 +41,17 @@ NOMBRES = ('Rojo', 'Dorado', 'Verde', 'Azul', 'Violeta', 'Blanco', 'Negro')
 RAMPAS = (((92, 8, 14), (214, 44, 40), (255, 170, 150)), ((110, 62, 8), (240, 178, 48), (255, 244, 180)), ((10, 72, 24), (70, 190, 80), (200, 255, 190)),
           ((14, 36, 110), (60, 120, 240), (180, 225, 255)), ((54, 14, 92), (170, 80, 225), (240, 200, 255)), ((120, 126, 146), (212, 218, 232), (255, 255, 255)),
           ((14, 14, 20), (52, 52, 66), (150, 152, 176)))
-LISTAS = ('graficos-nuevos.txt', 'armas-nuevas.txt', 'escudos-nuevos.txt', 'cascos-nuevos.txt', 'cuerpos-nuevos.txt', 'aspectos.txt', 'aspectos-ropa.txt')
+LISTAS = ('graficos-nuevos.txt', 'armas-nuevas.txt', 'escudos-nuevos.txt', 'cascos-nuevos.txt', 'cuerpos-nuevos.txt', 'aspectos.txt', 'aspectos-ropa.txt', 'monturas.txt')
 
 
 def leer(n):
-    return open(f'{ED}/{n}', encoding='cp1252').read().replace('\r', '').split('\n')
+    p = f'{ED}/{n}'; return open(p, encoding='cp1252').read().replace('\r', '').split('\n') if os.path.exists(p) else []
 
 
 def numeros():
     """Los cuadros {gráfico: (archivo, x, y, ancho, alto)}, las animaciones y dónde está cada skin: {clave: [norte, este, sur, oeste]}."""
     cuadros, anims, donde = {}, {}, {}
-    for lista in ('graficos-nuevos.txt', 'aspectos.txt', 'aspectos-ropa.txt'):
+    for lista in ('graficos-nuevos.txt', 'aspectos.txt', 'aspectos-ropa.txt', 'monturas.txt'):
         for l in leer(lista):
             m = re.match(r'(\d+)=([^;]*)', l)
             if not m:
@@ -246,8 +246,10 @@ def grupos(m, salida, claves):
 def poner(m, k, regla):
     regl = json.load(open(REGLAS)) if os.path.exists(REGLAS) else {}; assert k in m.donde and set(regla) <= {'grupos', 'caja', 'mas', 'menos'}, (k, regla)
     cs = regl.get(k, {}).get('centros') or centros(np.concatenate([d[visibles(d)][:, :3] for d in dibujos(m, k)])); regl[k] = {'centros': cs, **regla}
-    if k.startswith('cuerpo') and int(k[6:]) > 1000:  # la de los bajos es el mismo dibujo con menos filas (`aspectos_ropa.py`)
-        regl[f'cuerpo{int(k[6:]) + 1}'] = regl[k]
+    if k.startswith('cuerpo') and 1000 < int(k[6:]) < 1150:  # la de los bajos es el mismo dibujo con menos filas (`aspectos_ropa.py`)...
+        q = regl[f'cuerpo{int(k[6:]) + 1}'] = dict(regl[k])
+        if int(k[6:]) > 1100:  # ...y en las monturas, más chico (`monturas.py`)
+            f = lambda b: [round(v * .84) if isinstance(v, int) else v for v in b]; q.update({c: [f(b) for b in regla[c]] for c in ('caja', 'mas', 'menos') if c in regla})
     orden = sorted(regl, key=lambda k: (not k.isdigit(), int(k) if k.isdigit() else 0, k))
     open(REGLAS, 'w').write('{\n' + ',\n'.join(f'"{k}": {json.dumps(regl[k])}' for k in orden) + '\n}\n')
 

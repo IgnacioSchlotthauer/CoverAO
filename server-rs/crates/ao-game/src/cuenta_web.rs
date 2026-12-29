@@ -664,11 +664,13 @@ impl World {
         for p in puestos.iter().filter(|p| tiene.contains(p)).filter_map(|&p| self.data.tienda.producto(p)) {
             let se_ve = |slot: u8, f: &dyn Fn(i16, &ao_data::objs::ObjData) -> bool| puesto(c, slot).is_some_and(|oi| self.obj(oi).is_ok_and(|o| f(oi, o)));
             let color = |n: i16| ao_protocol::tienda::tinte::con(n, colores.get(&p.id).copied().unwrap_or(0));
+            let propio = !p.objetos.is_empty(); // El de esa pieza le gana al de todas las de su clase.
             match p.tipo {
-                Tipo::Armadura if se_ve(c.armour_eqp_slot, &|oi, o| o.ropaje == c.body && p.tapa(oi, o)) => a.cuerpo = color(p.cuerpo[baja as usize]),
-                Tipo::Arma if (a.arma == 0 || !p.objetos.is_empty()) && se_ve(c.weapon_eqp_slot, &|oi, o| o.weapon_anim == c.arma && p.tapa(oi, o)) => a.arma = color(p.arma),
-                Tipo::Escudo if se_ve(c.escudo_eqp_slot, &|_, o| o.shield_anim == c.escudo) => a.escudo = color(p.escudo),
-                Tipo::Casco if se_ve(c.casco_eqp_slot, &|oi, o| o.casco_anim == c.casco && p.tapa(oi, o)) => a.casco = color(p.casco),
+                Tipo::Armadura if (a.cuerpo == 0 || propio) && se_ve(c.armour_eqp_slot, &|oi, o| o.ropaje == c.body && p.tapa(oi, o)) => a.cuerpo = color(p.cuerpo[baja as usize]),
+                Tipo::Montura if se_ve(c.montura_slot, &|_, o| o.ropaje == c.body) => a.cuerpo = color(p.cuerpo[baja as usize]),
+                Tipo::Arma if (a.arma == 0 || propio) && se_ve(c.weapon_eqp_slot, &|oi, o| o.weapon_anim == c.arma && p.tapa(oi, o)) => a.arma = color(p.arma),
+                Tipo::Escudo if (a.escudo == 0 || propio) && se_ve(c.escudo_eqp_slot, &|oi, o| o.shield_anim == c.escudo && p.tapa(oi, o)) => a.escudo = color(p.escudo),
+                Tipo::Casco if (a.casco == 0 || propio) && se_ve(c.casco_eqp_slot, &|oi, o| o.casco_anim == c.casco && p.tapa(oi, o)) => a.casco = color(p.casco),
                 _ => {}
             }
         }

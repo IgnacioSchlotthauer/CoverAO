@@ -319,8 +319,8 @@ colores. Lo que cuesta en PixelLab, con lo medido en las tandas anteriores (una 
 |---|---|---|
 | ✅ Dibujo propio en la mano para cada arma que compartía (D-608) | 83 | 0: salió del ícono |
 | ✅ Cada skin en ocho colores (D-609); cambia sólo el adorno (D-630) | todas | 0: se tiñen |
-| Barcas | 6 | 20 |
-| Monturas, para altos y bajos | 6 | 98 |
+| ✅ Barcas (D-633) | 8 | 40 |
+| ✅ Monturas, para altos y bajos (D-633) | 8 | 160 |
 | ✅ Skins de escudo (D-631) | 16 | 50 |
 | ✅ Skins de casco y gorro (D-631) | 16 | 60 |
 | ✅ Skins de armadura y túnica, para altos y bajos (D-631) | 16 | 260 |
@@ -328,7 +328,8 @@ colores. Lo que cuesta en PixelLab, con lo medido en las tandas anteriores (una 
 
 El plan se subió el 29/12 (3.839 generaciones). Se hicieron 16 de cada una y no 8: cada hoja de diseños da 16 dibujos al mismo costo.
 
-- **Mitad y mitad:** tres barcas y tres monturas se consiguen jugando, con su nivel y su precio; las otras tres de cada una son skins.
+- **Mitad y mitad:** tres barcas y tres monturas se consiguen jugando, con su nivel y su precio; las otras cinco de cada una son skins, de 400 a 700 créditos, y se ven
+  sobre cualquier montura o barca.
 - **El de fábrica y el comprado:** el de fábrica sale del ícono del arma, sin brillo propio; la skin tiene más detalle, brillo y colores a elegir.
   Es el incentivo a comprarlas (P-245).
 - **Colores:** se elige al ponerse la skin y se cambia cuando se quiera, sin volver a pagar. Así se combinan piezas de conjuntos distintos.

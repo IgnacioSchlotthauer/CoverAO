@@ -3,7 +3,7 @@
 ; El numero de [PRODUCTOn] queda en cada compra: no se reutiliza ni se cambia. Para dejar de vender algo
 ; se pone Hasta=AAAA-MM-DD con una fecha pasada.
 [INIT]
-NumProductos=314
+NumProductos=349
 
 ; El conjunto del Cuervo (dibujos propios: tools/graficos_nuevos/cuervo.py). Del 14 al 19 quedan libres.
 [PRODUCTO1]
@@ -2497,3 +2497,89 @@ Precio=440
 Icono=44006
 Incluye=224,250
 Descripcion=La túnica y el capelo.
+
+; Skins de monturas y barcas (P-314, D-633). Las escribe tools/graficos_nuevos/monturas.py.
+[PRODUCTO340]
+Nombre=Ciervo Sagrado
+Tipo=Montura
+Precio=500
+Icono=46001
+Cuerpo=1101
+CuerpoBajo=1102
+Descripcion=Un ciervo blanco de astas doradas, con un manto de hojas.
+
+[PRODUCTO341]
+Nombre=Lobo de la Escarcha
+Tipo=Montura
+Precio=500
+Icono=46002
+Cuerpo=1103
+CuerpoBajo=1104
+Descripcion=Un lobo gigante con cristales de hielo en el lomo.
+
+[PRODUCTO342]
+Nombre=Grifo Real
+Tipo=Montura
+Precio=600
+Icono=46003
+Cuerpo=1105
+CuerpoBajo=1106
+Descripcion=Cabeza de águila, cuerpo de león y las alas plegadas.
+
+[PRODUCTO343]
+Nombre=Pesadilla
+Tipo=Montura
+Precio=600
+Icono=46004
+Cuerpo=1107
+CuerpoBajo=1108
+Descripcion=Un caballo negro con la crin y los cascos en llamas.
+
+[PRODUCTO344]
+Nombre=Draco
+Tipo=Montura
+Precio=700
+Icono=46005
+Cuerpo=1109
+CuerpoBajo=1110
+Descripcion=Un dragón sin alas, con cuernos y montura de cuero.
+
+[PRODUCTO345]
+Nombre=Barco Pirata
+Tipo=Barca
+Precio=400
+Icono=46006
+Cuerpo=1151
+Descripcion=Velas negras con una calavera y un mascarón de oro.
+
+[PRODUCTO346]
+Nombre=Barca del Cisne
+Tipo=Barca
+Precio=400
+Icono=46007
+Cuerpo=1152
+Descripcion=Una barca blanca con cuello de cisne y corona.
+
+[PRODUCTO347]
+Nombre=Navío Élfico
+Tipo=Barca
+Precio=500
+Icono=46008
+Cuerpo=1153
+Descripcion=Casco de plata, velas de hoja y un cristal en la proa.
+
+[PRODUCTO348]
+Nombre=Barco Fantasma
+Tipo=Barca
+Precio=500
+Icono=46009
+Cuerpo=1154
+Descripcion=Un casco podrido, velas rotas y fuego verde.
+
+[PRODUCTO349]
+Nombre=Barco Dragón
+Tipo=Barca
+Precio=600
+Icono=46010
+Cuerpo=1155
+Descripcion=Casco de escamas de jade, cabeza de dragón y vela roja.

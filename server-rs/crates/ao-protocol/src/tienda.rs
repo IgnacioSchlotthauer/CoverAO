@@ -31,6 +31,9 @@ pub mod tipo {
     pub const FOTO: u8 = 13;
     /// D-626: 30 días de Premium.
     pub const PREMIUM: u8 = 14;
+    /// D-633: se ven sobre cualquier montura o barca.
+    pub const MONTURA: u8 = 15;
+    pub const BARCA: u8 = 16;
 }
 
 /// D-626: de quién es cada cara.
@@ -115,7 +118,7 @@ pub mod clase {
     /// Si un aspecto de tipo `t` y clase `c` tapa al objeto `nombre`.
     pub fn tapa(t: u8, c: u8, nombre: &str) -> bool {
         let suya = de(t, nombre);
-        t == tipo::ESCUDO || if t == tipo::ARMA { c != 0 && c == suya } else { c == 0 || c == suya }
+        matches!(t, tipo::ESCUDO | tipo::MONTURA | tipo::BARCA) || if t == tipo::ARMA { c != 0 && c == suya } else { c == 0 || c == suya }
     }
 
     #[cfg(test)]

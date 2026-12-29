@@ -1,5 +1,5 @@
-//! D-596, D-599 y D-608: los gráficos que sólo ve el cliente nuevo: los aspectos de la Tienda Legión, la ropa puesta y las
-//! armas en la mano.
+//! D-596, D-599, D-608 y D-633: los gráficos que sólo ve el cliente nuevo: los aspectos de la Tienda Legión, la ropa puesta, las
+//! armas en la mano y las monturas y barcas nuevas.
 //!
 //! Van aparte de `graficos.ind`, `armas.dat` y `personajes.ind` porque ahí los números son `Integer` de VB6 y casi no
 //! quedan libres. El `.exe` viejo no abre estos archivos: no muestra aspectos y ve cada cuerpo y cada arma como dicen
@@ -23,9 +23,10 @@ use std::collections::HashMap;
 use std::path::Path;
 
 /// En `cliente-editado/` y en la carpeta del cliente. Los números de gráfico no se repiten entre ellas.
-pub const LISTAS: [(&str, &str); 4] = [
+pub const LISTAS: [(&str, &str); 5] = [
     ("aspectos.txt", "Init/coverao-aspectos.txt"),
     ("aspectos-ropa.txt", "Init/coverao-aspectos-ropa.txt"),
+    ("monturas.txt", "Init/coverao-monturas.txt"),
     ("cuerpos-cliente.txt", "Init/coverao-cuerpos.txt"),
     ("armas-cliente.txt", "Init/coverao-armas.txt"),
 ];
@@ -247,16 +248,18 @@ mod tests {
     #[test]
     fn las_del_repositorio() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../cliente-editado");
-        let [a, puesta, ropa, armas] = LISTAS.map(|(l, _)| leer(l, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(l)).unwrap())).unwrap());
+        let [a, puesta, monturas, ropa, armas] = LISTAS.map(|(l, _)| leer(l, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(l)).unwrap())).unwrap());
         assert!(a.armas.len() >= 128 && a.armas.keys().all(|n| a.brillos.contains_key(n)));
         assert!(a.armas.keys().all(|n| *n >= PRIMERO) && armas.armas.keys().all(|n| *n < PRIMERO));
         assert!(armas.armas.len() >= 83, "{}", armas.armas.len());
         assert!(ropa.cuerpos.len() > 100, "{}", ropa.cuerpos.len());
         assert!(puesta.cuerpos.len() >= 32 && puesta.cascos.len() >= 16 && puesta.escudos.len() >= 16);
         assert!(puesta.cuerpos.keys().chain(puesta.cascos.keys()).chain(puesta.escudos.keys()).all(|n| *n >= PRIMERO));
+        use ao_protocol::cuerpos::{es_barca, es_montura};
+        assert!(monturas.cuerpos.len() == 6 + 3 + 10 + 5 && monturas.cuerpos.keys().all(|&n| es_montura(n) || es_barca(n)));
         let mut vistos = std::collections::HashSet::new();
         let mut medidas = HashMap::new();
-        for g in a.graficos.iter().chain(&puesta.graficos).chain(&ropa.graficos).chain(&armas.graficos) {
+        for g in a.graficos.iter().chain(&puesta.graficos).chain(&monturas.graficos).chain(&ropa.graficos).chain(&armas.graficos) {
             assert!(vistos.insert(g.grh), "{} está en dos listas", g.grh);
             if g.es_animacion() {
                 continue;

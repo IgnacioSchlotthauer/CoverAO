@@ -693,7 +693,7 @@ impl World {
             let bi = self.users[ui as usize].invent.barco_obj_index;
             let ropaje = self.obj(bi)?.ropaje;
             let crim = self.criminal(ui);
-            let body = self.cuerpo_barco(ui, ropaje, crim);
+            let body = self.cuerpo_de_la_barca(bi).or_else(|| self.cuerpo_barco(ui, ropaje, crim));
             let u = &mut self.users[ui as usize];
             u.ch.head = 0;
             if let Some(b) = body {
@@ -744,7 +744,7 @@ impl World {
             let bs = self.users[ui as usize].invent.barco_slot;
             let oi = self.users[ui as usize].invent.slot(bs as i32)?.obj_index;
             let ropaje = self.obj(oi)?.ropaje;
-            if let Some(b) = self.cuerpo_barco(ui, ropaje, es_criminal) {
+            if let Some(b) = self.cuerpo_de_la_barca(oi).or_else(|| self.cuerpo_barco(ui, ropaje, es_criminal)) {
                 self.users[ui as usize].ch.body = b;
             }
             self.refresh_user_char(ui);

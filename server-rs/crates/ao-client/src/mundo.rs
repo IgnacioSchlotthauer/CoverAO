@@ -1686,7 +1686,7 @@ pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) ->
     let escudo = tinte::con(de(&r.escudos, v.escudo), t_escudo);
     let (n_esc, n_arma) = (r.cuadros(escudo).max(1), r.cuadros(arma).max(1));
     let (hx, hy) = (cuerpo.cabeza_x as f32, cuerpo.cabeza_y as f32);
-    let con_equipo = v.cuerpo != 84;
+    let con_equipo = !es_cuerpo_barco(v.cuerpo);
     let sube = escudo_sube(r, v.cuerpo) as f32;
     let al_este = rumbo == ESTE;
     let con_cara = v.cara > 0 && v.cabeza > 0 && v.cabeza != CABEZA_FANTASMA && r.caras.dibujo(v.cara, ao_protocol::cara::CABEZA).is_some();
@@ -1696,7 +1696,7 @@ pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) ->
         si(con_equipo && al_este, (escudo, paso % n_esc, 0.0, -sube)),
         (g_cuerpo, cuadro % r.cuadros(g_cuerpo).max(1), 0.0, 0.0),
         cabeza,
-        si(con_equipo && es_montura(v.cuerpo), (arma, paso % n_arma, hx, hy + 36.0)),
+        si(con_equipo && !es_cuerpo_montura(v.cuerpo), (arma, paso % n_arma, hx, hy + 36.0)),
         si(con_equipo && !al_este, (escudo, paso % n_esc, 0.0, 3.0 - sube)),
         si(con_equipo, (tinte::con(de(&r.cascos, v.casco), t_casco), 0, hx, hy)),
     ]
@@ -1731,9 +1731,7 @@ impl Default for Mundo {
     }
 }
 
-/// Cuerpos de las monturas: el `NumRopaje` de los objetos `ObjType=44` de `obj.dat` (1342-1351,
-/// 1359), los mismos que `isMontura` del VB6.
-pub const CUERPOS_MONTURA: [i16; 11] = [416, 415, 412, 381, 383, 384, 382, 413, 292, 291, 317];
+pub use ao_protocol::cuerpos::{es_barca as es_cuerpo_barco, es_montura as es_cuerpo_montura};
 
 /// Montado se camina un 20 % más rápido (`velocidadMontando = 1.2` de V0.9, CoverAO Expansiones).
 pub const VELOCIDAD_MONTADO: f32 = 1.2;
@@ -1744,10 +1742,6 @@ const _: () = assert!(VELOCIDAD_MONTADO <= VELOCIDAD_MAXIMA);
 pub const VELOCIDAD_STAFF_MIN: f32 = 0.5;
 pub const VELOCIDAD_STAFF_MAX: f32 = 4.0;
 
-pub fn es_cuerpo_montura(body: i16) -> bool {
-    CUERPOS_MONTURA.contains(&body)
-}
-
 /// Velocidad de desplazamiento de un personaje ajeno según su cuerpo.
 fn velocidad_cuerpo(body: i16) -> f32 {
     if es_cuerpo_montura(body) {
@@ -1755,18 +1749,6 @@ fn velocidad_cuerpo(body: i16) -> f32 {
     } else {
         1.0
     }
-}
-
-/// Cuerpos de barco: Barca, Galera, Galeón y Fragata fantasmal (84-87, el `NumRopaje` de los
-/// `ObjType=31` de `obj.dat`), las fragatas real y del caos (190, 189) y las versiones ciudadana
-/// y criminal (396-400). El personaje-barco no lleva cabeza (`DrawPJ` de V0.9 la saltea).
-pub fn es_cuerpo_barco(body: i16) -> bool {
-    matches!(body, 84..=87 | 189 | 190 | 396..=400)
-}
-
-/// `isMontura` del VB6 (en realidad: cuerpos que no muestran el arma).
-fn es_montura(body: i16) -> bool {
-    !es_cuerpo_montura(body)
 }
 
 fn bgr(c: u32) -> Color {
@@ -1859,15 +1841,18 @@ pub fn poner_aura(r: &Recursos, p: &mut Personaje) {
 
 /// Cuánto más arriba va el escudo según el cuerpo (la otra parte de `PonerAura`).
 fn escudo_sube(r: &Recursos, cuerpo: i16) -> i32 {
+    let cabeza_y = r.cuerpos.get(cuerpo.max(0) as usize).map_or(0, |c| c.cabeza_y);
     let n = match cuerpo {
         291 => 30,
         415 | 384 | 382 => 16,
         416 => 32,
         282 | 292 | 317 => 20,
         381 | 383 => 24,
+        // En las monturas nuevas, lo que sube el jinete.
+        600.. if es_cuerpo_montura(cuerpo) => -38 - cabeza_y as i32,
         _ => 0,
     };
-    let bajo = r.cuerpos.get(cuerpo.max(0) as usize).is_some_and(|c| (-32..=-24).contains(&c.cabeza_y));
+    let bajo = (-32..=-24).contains(&cabeza_y);
     if bajo { n - 5 } else { n }
 }
 

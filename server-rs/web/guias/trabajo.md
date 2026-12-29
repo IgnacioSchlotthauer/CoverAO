@@ -54,6 +54,19 @@ No se venden: se cazan. Las sueltan lobos, osos pardos, lobos invernales y huarg
 
 Todas las recetas están en [Profesiones](../profesiones.html).
 
+## Las barcas
+
+Las hace un carpintero y no se caen al morir. Cuanto mejor es, más te defiende y más pega en el agua:
+
+| Barca | Navegación | Carpintería | Leña |
+|---|---|---|---|
+| [[Barca]] | 40 | 35 | 10.000 |
+| [[Drakar]] | 48 | 50 | 15.000 |
+| [[Galera]] | 55 | 65 | 20.000 |
+| [[Carabela]] | 60 | 72 | 25.000 |
+| [[Galeón]] | 65 | 80 | 30.000 |
+| [[Fragata de Guerra]] | 75 | 90 | 32.000 |
+
 ## Qué es el Sacro
 
 El equipo fabricado desde el nivel 30. Le gana al de tienda y mejora por escalones hasta el nivel 50.

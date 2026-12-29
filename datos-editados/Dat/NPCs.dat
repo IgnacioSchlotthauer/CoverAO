@@ -116,7 +116,7 @@ Heading=3
 Movement=1
 Comercia=1
 TipoItems=44
-NROITEMS=10
+NROITEMS=16
 'Montura (Altos)
 Obj1=1342-100
 'Montura (Bajos)
@@ -137,6 +137,18 @@ Obj8=1349-100
 Obj9=1350-100
 'Montura de Nigromante (Bajos)
 Obj10=1359-100
+'Corcel de Batalla (Altos)
+Obj11=2080-100
+'Corcel de Batalla (Bajos)
+Obj12=2081-100
+'Oso de Guerra (Altos)
+Obj13=2082-100
+'Oso de Guerra (Bajos)
+Obj14=2083-100
+'León Blanco (Altos)
+Obj15=2084-100
+'León Blanco (Bajos)
+Obj16=2085-100
 LocaleID=133
 
 '--------------> Carpintería <--------------

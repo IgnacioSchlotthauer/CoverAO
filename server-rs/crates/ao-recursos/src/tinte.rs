@@ -194,14 +194,16 @@ mod tests {
     fn la_lista_del_juego() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../cliente-editado");
         let z = Zonas::leer(&vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(LISTA.0)).unwrap())).unwrap();
-        // Una skin nueva sin su zona no cambiaría de color. La primera imagen de cada lista es la de los íconos.
-        for (lista, _) in &crate::aspectos::LISTAS[..2] {
+        // Una skin nueva sin su zona no cambiaría de color. Las que se consiguen jugando no la necesitan.
+        for (lista, _) in &crate::aspectos::LISTAS[..3] {
             let a = crate::aspectos::leer(lista, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(lista)).unwrap())).unwrap();
-            let mut de_skins: Vec<i32> = a.graficos.iter().filter(|g| !g.es_animacion()).map(|g| g.archivo).collect();
-            de_skins.sort_unstable();
-            de_skins.dedup();
-            assert!(de_skins.len() > 40);
-            for n in &de_skins[1..] {
+            let g: std::collections::HashMap<i32, &crate::nuevos::GrhNuevo> = a.graficos.iter().map(|g| (g.grh, g)).collect();
+            let puesto = [&a.armas, &a.escudos, &a.cascos].into_iter().flatten().map(|(n, d)| (*n, *d)).chain(a.cuerpos.iter().map(|(n, c)| (*n, c.caminar)));
+            let animaciones = puesto.filter(|(n, _)| *n >= crate::aspectos::PRIMERO).flat_map(|(_, d)| d);
+            let cuadros = animaciones.flat_map(|n| if g[&n].es_animacion() { g[&n].cuadros.clone() } else { vec![n] });
+            let de_skins: std::collections::BTreeSet<i32> = cuadros.map(|c| g[&c].archivo).collect();
+            assert!(de_skins.len() >= 15, "{lista}: {}", de_skins.len());
+            for n in &de_skins {
                 assert!(z.0.contains_key(&(*n as u32)), "la imagen {n} no tiene zona: tools/graficos_nuevos/tintes.py");
             }
         }

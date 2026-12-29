@@ -710,6 +710,9 @@ pub struct Compat {
     /// Navegación consistente al viajar, guardar y entrar (D-283).
     #[serde(default = "yes")]
     pub barco_consistente: bool,
+    /// Cada embarcación se ve como es (D-634).
+    #[serde(default = "yes")]
+    pub barcas_propias: bool,
     /// Subir y bajar del barco caminando (D-284).
     #[serde(default = "yes")]
     pub navegacion_automatica: bool,
@@ -1036,6 +1039,7 @@ impl Default for Compat {
             guardias_matables: true,
             invasiones: false,
             barco_consistente: true,
+            barcas_propias: true,
             navegacion_automatica: true,
             control_velocidad: true,
             velocidad_staff: true,

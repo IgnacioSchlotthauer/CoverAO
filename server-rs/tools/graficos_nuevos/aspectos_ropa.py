@@ -306,7 +306,7 @@ def precio(k):
 def main():
     g, ar = iter(range(GRH0, 50000)), iter(range(ARCH0, 50000)); lineas, puestos = [], []
     for f in os.listdir(f'{W.ED}/Graficos'):
-        if re.fullmatch(r'4[4-9]\d{3}\.bmp', f):
+        if re.fullmatch(r'4[45]\d{3}\.bmp', f):
             os.remove(f'{W.ED}/Graficos/{f}')
 
     def archivo(img):

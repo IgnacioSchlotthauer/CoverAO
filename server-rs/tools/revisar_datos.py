@@ -382,7 +382,7 @@ def nivel_para(puntos):
 hechizos_ini = ini(efectivo('Dat/Hechizos.dat'))
 # Los números de obj.dat son `Integer` del VB6: con uno más grande el servidor corta la carga ahí y se pierden todos los objetos que siguen.
 for s, kv in ini(efectivo('Dat/obj.dat')).items():
-    for k in ('GRHINDEX', 'NUMROPAJE', 'ANIM', 'GRHSECUNDARIO'):
+    for k in ('GRHINDEX', 'NUMROPAJE', 'ANIM', 'GRHSECUNDARIO', 'MADERA', 'LINGH', 'LINGP', 'LINGO', 'PIELLOBO', 'PIELOSOPARDO', 'PIELOSOPOLAR'):
         if ival(kv.get(k)) > 32767:
             error(f'obj.dat [{s}] {kv.get("NAME")}: {k}={kv[k]} pasa de 32767 (Integer del VB6)')
 
@@ -396,7 +396,7 @@ for s, kv in ini(efectivo('Dat/obj.dat')).items():
         error(f'obj.dat [{s}] {kv.get("NAME")}: pide {pide} de skill y el máximo es 100')
     elif pide and nivel and nivel_para(pide) > nivel:
         error(f'obj.dat [{s}] {kv.get("NAME")}: es de nivel {nivel} pero su skill ({pide}) recién se puede tener en el {nivel_para(pide)}')
-    elif tipo == 44 and nivel_para(pide) != max(nivel, 1):
+    elif tipo == 44 and nivel_para(pide) != min(max(nivel, 1), 40):  # desde el 40 la skill ya no sube
         error(f'obj.dat [{s}] {kv.get("NAME")}: MinELV={nivel} y su Equitación ({pide}) se alcanza en el {nivel_para(pide)}')
 
 # ------------------------------------------------------------------ habilidades (D-627)

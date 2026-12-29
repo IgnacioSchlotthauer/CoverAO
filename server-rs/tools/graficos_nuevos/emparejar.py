@@ -37,6 +37,8 @@ LUM = np.array([.3, .59, .11])
 FUERTE = dict(contraste=54., brillo=100., suave=1.7, contorno=.8)
 ROPA_SUAVE = dict(contraste=46., brillo=86., suave=1.15, contorno=.45)
 # Trofeos y accesorios que caen de criaturas: no los cuenta `guia_datos.obtenible`.
+# Los que hacen otros scripts, que ya los dejan como tienen que ser: habilidades.py, monturas.py y ropa_puesta.py (se ven como la ropa puesta).
+AJENAS = (20009, 20010, 19999)
 CAIDOS = (736, *range(1903, 1907), *range(1997, 2012))
 # De las cuatro propuestas de cada ropa, la elegida (sin nombrar: la primera) y, para los "(Bajos)" que comparten dibujo, de quién.
 ELEGIDA = {1705: 3, 1632: 2, 1697: 3, 1619: 1, 1717: 1}
@@ -176,7 +178,7 @@ def objetos():
     r = {}
     for i in D.OBJ:
         g = D.g(i, 'GRHINDEX')
-        if g in R.GN and 'frames' not in R.GN[g] and (i in CAIDOS or D.obtenible(i)):
+        if g in R.GN and 'frames' not in R.GN[g] and R.GN[g]['archivo'] not in AJENAS and (i in CAIDOS or D.obtenible(i)):
             r.setdefault(g, []).append(i)
     return r
 
