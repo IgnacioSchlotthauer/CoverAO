@@ -298,7 +298,7 @@ pub fn demo_cuadro(app: &mut App) {
                     v.lista_scroll = de(2) as f32;
                 }
             }
-            // P-128: `crearpj CLASE RAZA [1 = de batalla]` (posiciones en las listas): la pantalla de crear personaje.
+            // P-128: `crearpj CLASE RAZA [1 = de batalla] [CARA]` (posiciones en las listas): la pantalla de crear personaje.
             "crearpj" => {
                 let n: Vec<usize> = arg.split_whitespace().filter_map(|x| x.parse().ok()).collect();
                 app.pantalla = crate::app::Pantalla::CrearPj;
@@ -307,6 +307,10 @@ pub fn demo_cuadro(app: &mut App) {
                 app.crear.nombre = "Prysthel".into();
                 app.battle.activo = n.get(2) == Some(&1);
                 app.crear.ajustar_cabeza();
+                app.caras = crate::tienda::Caras { horas: 0, premium: 250, tienda: 400 };
+                if let Some(c) = n.get(3).and_then(|&k| app.crear.cabezas().get(k).copied()) {
+                    app.crear.cabeza = c;
+                }
             }
             // `solapader N`: el panel de la derecha (0 inventario, 1 conjuros, 2 menú).
             "solapader" => app.pestana_inv = arg.parse().unwrap_or(0),
@@ -358,6 +362,8 @@ pub fn demo_cuadro(app: &mut App) {
             "brillos" => demo_brillos(app),
             // C-286: `conjuros 6,101` repite esos hechizos (hasta ocho) cada dos segundos, de a pares de personajes.
             "conjuros" => demo_conjuros(app, arg),
+            // D-627: `habilidad [167,156,...]`: la activa, las esperas y dos rivales con la defensa cambiada.
+            "habilidad" => crate::habilidades::demo(app, arg),
             "cerrar" => cerrar_todo(app),
             "skills" => app.user.skill_pts = arg.parse().unwrap_or(10),
             // P-17: `gmmod SOLAPA [texto]` abre el panel de /MOD (ver `gm_mod::demo`).

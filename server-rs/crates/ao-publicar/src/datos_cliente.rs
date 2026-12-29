@@ -215,6 +215,15 @@ pub struct Raza {
     pub modificadores: [i32; 5],
 }
 
+/// D-627: lo que hace falta para dibujar una habilidad.
+#[derive(Debug, Clone, Default, Serialize, PartialEq)]
+pub struct Habilidad {
+    /// `GrhIndex` del pergamino que la enseña (0: ninguno).
+    pub grh: i32,
+    /// No la frena la espera común entre una habilidad y otra: la que saca la parálisis.
+    pub sin_comun: bool,
+}
+
 #[derive(Debug, Clone, Serialize, PartialEq)]
 pub struct Datos {
     pub version: u32,
@@ -225,6 +234,8 @@ pub struct Datos {
     pub razas: Vec<Raza>,
     /// D-579: la ficha de cada hechizo, una línea por renglón.
     pub hechizos: BTreeMap<i32, String>,
+    /// D-627: cuáles de esos son habilidades.
+    pub habilidades: BTreeMap<i32, Habilidad>,
 }
 
 /// Datos del servidor con los editados encima.
@@ -758,6 +769,13 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
             })
             .collect()
     };
+    let habilidades = (1..=hechizos.num() as i32)
+        .filter_map(|n| Some((n, hechizos.get(n).ok().filter(|h| h.es_habilidad())?)))
+        .map(|(n, h)| {
+            let pergamino = objs.objs.iter().find(|o| o.obj_type == OT_PERGAMINOS && o.hechizo_index as i32 == n);
+            (n, Habilidad { grh: pergamino.map_or(0, |o| o.grh_index as i32), sin_comun: h.remover_paralisis > 0 })
+        })
+        .collect();
     let nombre_hechizo = |n: i32| {
         hechizos
             .get(n)
@@ -851,6 +869,7 @@ pub fn armar(origen: &Origen) -> anyhow::Result<Datos> {
         mapas,
         razas: razas(&origen.ruta("Dat/Balance.dat")),
         hechizos: fichas,
+        habilidades,
     })
 }
 
@@ -936,6 +955,13 @@ mod tests {
         assert_eq!(d.npcs[&580].pelea, "Si le pegás llama a otras de su especie.");
         assert!(d.npcs[&500].pelea.is_empty());
         assert!(d.objetos.values().any(|x| !x.faccion.is_empty()));
+        // D-627: cada habilidad con el dibujo de su pergamino, y sólo la que suelta se saltea la espera común.
+        assert_eq!(d.habilidades.keys().copied().collect::<Vec<_>>(), (156..=177).collect::<Vec<_>>());
+        for (n, h) in &d.habilidades {
+            let p = d.objetos.values().find(|o| o.descripcion == d.hechizos[n]).unwrap_or_else(|| panic!("nadie enseña {n}"));
+            assert_eq!((h.grh, h.sin_comun), (p.grh, *n == 156), "{n}");
+            assert!(h.grh > 0 && p.descripcion.contains("sin maná"), "{n}: {}", p.descripcion);
+        }
     }
 
     /// Valores sacados a mano de `Servidor/Dat/NPCs.dat` y `Servidor/Dat/obj.dat`.

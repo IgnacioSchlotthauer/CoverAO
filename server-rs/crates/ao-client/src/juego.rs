@@ -195,6 +195,9 @@ impl App {
             ao_protocol::PaqueteExtra::Beneficios { personajes, boveda, atajos } => {
                 self.recibir_beneficios(crate::tienda::Beneficios { personajes, boveda, atajos });
             }
+            ao_protocol::PaqueteExtra::Premium { horas, cara_premium, cara_tienda } => {
+                self.caras = crate::tienda::Caras { horas, premium: cara_premium, tienda: cara_tienda };
+            }
             ao_protocol::PaqueteExtra::Aspecto { char_index, aspecto } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.aspecto = aspecto;
@@ -203,6 +206,7 @@ impl App {
             ao_protocol::PaqueteExtra::Conjuro { hechizo, desde, hacia, fx, vueltas, particula } => {
                 self.mundo.conjurar(&self.r, &crate::conjuros::Aviso { hechizo, desde, hacia, vueltas }, fx, particula);
             }
+            p @ ao_protocol::PaqueteExtra::Habilidad { .. } => self.recibir_habilidad(p),
             ao_protocol::PaqueteExtra::Brillo { char_index, brillo } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.brillo = Some(brillo);

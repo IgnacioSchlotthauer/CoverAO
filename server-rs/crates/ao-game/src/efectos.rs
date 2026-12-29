@@ -184,7 +184,7 @@ impl World {
         } else {
             u.flags.paralizado = 0;
             u.flags.inmovilizado = 0;
-            self.empezar_pausa(ui); // D-523
+            self.empezar_pausa(ui, crate::pelea_bajos::PAUSA_MS); // D-523
             self.write(ui, &ServerPacket::ParalizeOK);
         }
     }
@@ -413,6 +413,7 @@ impl World {
                 }
             }
             self.duracion_pociones(ui);
+            self.vencer_habilidad(ui);
             let mut enviar_ays = false;
             self.hambre_y_sed(ui, &mut enviar_ays);
             let f = &self.users[ui as usize].flags;

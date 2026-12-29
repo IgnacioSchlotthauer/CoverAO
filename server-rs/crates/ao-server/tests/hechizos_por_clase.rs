@@ -583,6 +583,8 @@ fn todos_los_hechizos_de_cada_clase() {
             .iter()
             .filter(|(oi, _)| s.w.clase_puede_usar_item(a, *oi))
             .map(|&(_, h)| h)
+            // Las habilidades (D-627) no van contra nadie: `partes/habilidades.rs`.
+            .filter(|&h| !s.w.data.spells.get(h as i32).unwrap().es_habilidad())
             .collect();
         aprende.sort();
         aprende.dedup();

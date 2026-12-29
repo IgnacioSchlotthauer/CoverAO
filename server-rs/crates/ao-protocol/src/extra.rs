@@ -141,6 +141,12 @@ pub const ID_CARA_MIA: u8 = 201;
 /// ID de [`PaqueteExtra::CaraFoto`] (D-554) y la versión del cliente nuevo desde la que se manda.
 pub const ID_CARA_FOTO: u8 = 200;
 pub const VERSION_FOTO: u8 = 31;
+/// ID de [`PaqueteExtra::Habilidad`] y versión del saludo desde la que se entiende (D-627).
+pub const ID_HABILIDAD: u8 = 190;
+pub const VERSION_HABILIDAD: u8 = 43;
+/// ID de [`PaqueteExtra::Premium`] y versión del saludo desde la que se entiende (D-626).
+pub const ID_PREMIUM: u8 = 189;
+pub const VERSION_PREMIUM: u8 = 43;
 /// D-611: desde esta versión se sabe que la compra ya elegida sigue abierta.
 pub const VERSION_FOTO_ELEGIDA: u8 = 42;
 pub const VERSION_CARA: u8 = 30;
@@ -743,6 +749,14 @@ pub enum PaqueteExtra {
     /// Lo que la cuenta tiene de más: personajes, lugares de bóveda y listas de compras en total. En
     /// la pantalla de personajes y al comprar. Formato: tres bytes.
     Beneficios { personajes: u8, boveda: u8, atajos: u8 },
+    /// D-627: la habilidad que tiene activa un personaje. `queda_ms` 0: ya no la
+    /// tiene. `hechizo` 0: nada activo y todas las esperas en cero. `aciertos`: cuántos
+    /// ataques le quedan que no fallan. `defensa`: cuánto menos daño recibe, en % (negativo: cuánto más). `espera_ms` es
+    /// lo que falta para volver a usar `hechizo` y `comun_ms`, para usar cualquier otra; al resto del área van en 0.
+    Habilidad { char_index: i16, hechizo: i16, queda_ms: i32, aciertos: u8, defensa: i8, espera_ms: i32, comun_ms: i32 },
+    /// Horas de Premium que le quedan a la cuenta, y lo que cuesta suelta una cara de Premium y una de la tienda (D-626).
+    /// Sin este paquete se puede elegir cualquiera.
+    Premium { horas: i32, cara_premium: i32, cara_tienda: i32 },
     /// D-553: el personaje `char_index` lleva la cara propia `id` en lugar de su cabeza (0: ninguna). En
     /// la lista de personajes, antes de entrar, `char_index` es el lugar en la lista en negativo.
     /// Formato: char_index (integer) e id (long).
@@ -1051,6 +1065,8 @@ impl PaqueteExtra {
             PaqueteExtra::Tienda(_) => ID_TIENDA,
             PaqueteExtra::Aspecto { .. } => ID_ASPECTO,
             PaqueteExtra::Beneficios { .. } => ID_BENEFICIOS,
+            PaqueteExtra::Premium { .. } => ID_PREMIUM,
+            PaqueteExtra::Habilidad { .. } => ID_HABILIDAD,
             PaqueteExtra::CaraDe { .. } => ID_CARA_DE,
             PaqueteExtra::CaraDibujo { .. } => ID_CARA_DIBUJO,
             PaqueteExtra::CaraMia { .. } => ID_CARA_MIA,
@@ -1103,6 +1119,8 @@ impl PaqueteExtra {
             PaqueteExtra::ClaveServidor { .. } => VERSION_CLAVE_SERVIDOR,
             PaqueteExtra::Tienda(_) | PaqueteExtra::Aspecto { .. } => VERSION_TIENDA,
             PaqueteExtra::Beneficios { .. } => VERSION_BENEFICIOS,
+            PaqueteExtra::Premium { .. } => VERSION_PREMIUM,
+            PaqueteExtra::Habilidad { .. } => VERSION_HABILIDAD,
             PaqueteExtra::CaraDe { .. } | PaqueteExtra::CaraDibujo { .. } | PaqueteExtra::CaraMia { .. } => VERSION_CARA,
             PaqueteExtra::CaraFoto { .. } => VERSION_FOTO,
             PaqueteExtra::CodigoCuenta { .. } => VERSION_CODIGO_CUENTA,
@@ -1165,6 +1183,8 @@ impl PaqueteExtra {
                 | ID_TIENDA
                 | ID_ASPECTO
                 | ID_BENEFICIOS
+                | ID_PREMIUM
+                | ID_HABILIDAD
                 | ID_CARA_DE
                 | ID_CARA_DIBUJO
                 | ID_CARA_MIA
@@ -1454,6 +1474,20 @@ impl PaqueteExtra {
             PaqueteExtra::Aspecto { char_index, aspecto } => {
                 q.write_integer(*char_index)?;
                 aspecto.escribir(q)?;
+            }
+            PaqueteExtra::Habilidad { char_index, hechizo, queda_ms, aciertos, defensa, espera_ms, comun_ms } => {
+                q.write_integer(*char_index)?;
+                q.write_integer(*hechizo)?;
+                q.write_long(*queda_ms)?;
+                q.write_byte(*aciertos)?;
+                q.write_byte(*defensa as u8)?;
+                q.write_long(*espera_ms)?;
+                q.write_long(*comun_ms)?;
+            }
+            PaqueteExtra::Premium { horas, cara_premium, cara_tienda } => {
+                q.write_long(*horas)?;
+                q.write_long(*cara_premium)?;
+                q.write_long(*cara_tienda)?;
             }
             PaqueteExtra::Beneficios { personajes, boveda, atajos } => {
                 for v in [personajes, boveda, atajos] {
@@ -2130,6 +2164,16 @@ impl PaqueteExtra {
             ID_CLAN_MUNDO => PaqueteExtra::ClanMundo(Box::new(crate::clan::Ventana::leer(r)?)),
             ID_TIENDA => PaqueteExtra::Tienda(Box::new(crate::tienda::Tienda::leer(r)?)),
             ID_ASPECTO => PaqueteExtra::Aspecto { char_index: r.integer()?, aspecto: crate::tienda::Aspecto::leer(r)? },
+            ID_HABILIDAD => PaqueteExtra::Habilidad {
+                char_index: r.integer()?,
+                hechizo: r.integer()?,
+                queda_ms: r.long()?,
+                aciertos: r.byte()?,
+                defensa: r.byte()? as i8,
+                espera_ms: r.long()?,
+                comun_ms: r.long()?,
+            },
+            ID_PREMIUM => PaqueteExtra::Premium { horas: r.long()?, cara_premium: r.long()?, cara_tienda: r.long()? },
             ID_BENEFICIOS => PaqueteExtra::Beneficios { personajes: r.byte()?, boveda: r.byte()?, atajos: r.byte()? },
             ID_CARA_DE => PaqueteExtra::CaraDe { char_index: r.integer()?, id: r.long()? },
             ID_CARA_DIBUJO => {
@@ -3107,7 +3151,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 57);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 59);
     }
 
     #[test]
@@ -3147,6 +3191,8 @@ mod tests {
             PaqueteExtra::Colores(Vec::new()),
             PaqueteExtra::Conjuro { hechizo: 101, desde: 7, hacia: 10_001, fx: 0, vueltas: 1, particula: 91 },
             PaqueteExtra::Beneficios { personajes: 11, boveda: 80, atajos: 3 },
+            PaqueteExtra::Premium { horas: 720, cara_premium: 250, cara_tienda: 400 },
+            PaqueteExtra::Habilidad { char_index: 700, hechizo: 167, queda_ms: 6000, aciertos: 3, defensa: -20, espera_ms: 60_000, comun_ms: 10_000 },
             PaqueteExtra::CaraDe { char_index: -2, id: 70_000 },
             PaqueteExtra::CaraDibujo { id: 3, parte: 1, datos: crate::cara::de_prueba(true).retrato.unwrap().bytes() },
             PaqueteExtra::CaraMia { id: 3, puesta: true, sin_casco: false },
@@ -3161,7 +3207,8 @@ mod tests {
             let beneficios = matches!(p, PaqueteExtra::Beneficios { .. });
             let conjuro = matches!(p, PaqueteExtra::Conjuro { .. });
             let colores = matches!(p, PaqueteExtra::Colores(_));
-            assert_eq!(p.version_minima(), if colores { VERSION_COLORES } else if colgante { VERSION_BRILLO_COLGANTE } else if conjuro { VERSION_CONJURO } else if brillo { VERSION_BRILLO } else if beneficios { VERSION_BENEFICIOS } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
+            let premium = matches!(p, PaqueteExtra::Premium { .. } | PaqueteExtra::Habilidad { .. });
+            assert_eq!(p.version_minima(), if premium { VERSION_PREMIUM } else if colores { VERSION_COLORES } else if colgante { VERSION_BRILLO_COLGANTE } else if conjuro { VERSION_CONJURO } else if brillo { VERSION_BRILLO } else if beneficios { VERSION_BENEFICIOS } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
             let mut r = Reader::new(&b);
             assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
             assert_eq!(r.consumed(), b.len());
@@ -3184,9 +3231,10 @@ mod tests {
         vistas.dedup();
         assert_eq!((vistas.len(), vistas.contains(&500)), (n, false));
         assert_eq!(crate::tienda::cabeza_de_clase(1, 1, 19), None);
-        // C-280: las 13 nuevas de su raza, la de su clase adelante, y después las de siempre.
+        // D-626: las de siempre, las de Premium y las de la tienda (mago, asesino y nigromante), la de su clase adelante.
         let v = crate::tienda::cabezas_para(6, 2, 2);
-        assert_eq!((v.len(), &v[..3], &v[12..]), (17, &[582, 581, 583][..], &[593, 570, 571, 572, 573][..]));
+        assert_eq!((v.len(), &v[..5], &v[14..]), (17, &[570, 571, 572, 573, 581][..], &[582, 584, 592][..]));
+        assert_eq!(v.iter().map(|&c| crate::tienda::nivel_de_cara(c) as usize).sum::<usize>(), 4 + 2 * 10 + 3 * 3);
         for c in 1..=18 {
             let k = crate::tienda::cabeza_de_clase(3, 1, c).unwrap();
             assert_eq!(crate::tienda::clase_de_cabeza(k), Some(if (11..=16).contains(&c) { 11 } else { c }));

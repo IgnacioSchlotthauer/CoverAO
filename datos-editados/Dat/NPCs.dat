@@ -515,7 +515,7 @@ ObjVendido4=432-1
 
 [NPC31]
 Name=Manuales
-Desc=Enseño a cazar a guerreros, ladrones, gladiadores, cazadores y mercenarios. Un manual cada cinco niveles, y en orden.
+Desc=Enseño a cazar a guerreros, ladrones, gladiadores, cazadores y mercenarios: un manual cada cinco niveles, en orden. También vendo las habilidades de cada clase.
 Head=9
 Body=332
 Arma=63
@@ -529,7 +529,7 @@ TipoItems=12
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=10
+NROITEMS=26
 'Manual del Rastreador
 Obj1=2012-100
 'Manual del Batidor
@@ -550,6 +550,38 @@ Obj8=2019-100
 Obj9=2020-100
 'Manual de la Leyenda
 Obj10=2021-100
+'Romper Cadenas
+Obj11=2058-100
+'Grito de Guerra (Guerreros)
+Obj12=2059-100
+'Segundo Aliento (Guerreros)
+Obj13=2060-100
+'Muro de Acero (Guerreros)
+Obj14=2061-100
+'Pulso Firme (Mercenarios)
+Obj15=2062-100
+'Vendaje de Campaña (Mercenarios)
+Obj16=2063-100
+'Precio de Sangre (Mercenarios)
+Obj17=2064-100
+'Sed de Arena (Gladiadores)
+Obj18=2065-100
+'Juego de Piernas (Gladiadores)
+Obj19=2066-100
+'Golpe de Arena (Gladiadores)
+Obj20=2067-100
+'Hierbas del Monte (Cazadores)
+Obj21=2068-100
+'Ojo de Halcón (Cazadores)
+Obj22=2069-100
+'Paso del Zorro (Cazadores)
+Obj23=2070-100
+'Ensañarse (Ladrones)
+Obj24=2077-100
+'Escurrirse (Ladrones)
+Obj25=2078-100
+'Remiendo Apurado (Ladrones)
+Obj26=2079-100
 Domable=0
 
 [NPC34]
@@ -2201,7 +2233,7 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=11
+NROITEMS=14
 'Fuente de Vida (Paladines)
 Obj1=1104-100
 'Honor del Paladín (Paladines)
@@ -2224,6 +2256,12 @@ Obj9=1759-100
 Obj10=1106-100
 'Arma Mágica (Paladines)
 Obj11=1107-100
+'Voto del Cruzado (Paladines)
+Obj12=2071-100
+'Égida de la Fe (Paladines)
+Obj13=2072-100
+'Plegaria de Batalla (Paladines)
+Obj14=2073-100
 Domable=0
 LocaleID=142
 
@@ -2411,7 +2449,7 @@ TipoItems=24
 Hostile=0
 Alineacion=0
 ReSpawn=0
-NROITEMS=25
+NROITEMS=28
 'Proyectil Magico
 Obj1=199-100
 'Saeta Ígnea
@@ -2462,6 +2500,12 @@ Obj23=1756-100
 Obj24=1758-100
 'Hoja del Vacío (Asesinos)
 Obj25=1760-100
+'Punto Débil (Asesinos)
+Obj26=2074-100
+'Paso de Sombra (Asesinos)
+Obj27=2075-100
+'Filo Hambriento (Asesinos)
+Obj28=2076-100
 Domable=0
 LocaleID=46
 

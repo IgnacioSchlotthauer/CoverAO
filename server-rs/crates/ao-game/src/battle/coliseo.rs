@@ -109,6 +109,7 @@ impl World {
     pub(crate) fn battle_entero(&mut self, ui: i16) -> VbResult<()> {
         self.sanar_estados(ui);
         self.hacer_visible(ui);
+        self.limpiar_habilidades(ui);
         if std::mem::take(&mut self.users[ui as usize].flags.meditando) {
             self.write(ui, &ServerPacket::MeditateToggle);
             let u = &mut self.users[ui as usize];

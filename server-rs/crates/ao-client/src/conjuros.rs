@@ -391,6 +391,19 @@ const ROCA: Dibujo = Dibujo { x: 128, y: 128, cuadros: 4 };
 const VACIO: Dibujo = Dibujo { x: 128, y: 192, cuadros: 4 };
 const DAGA: Dibujo = Dibujo { x: 128, y: 224, cuadros: 4 };
 
+/// D-627: el escudo o la flecha hacia abajo de una habilidad que cambia la defensa, centrado en `c`.
+pub fn simbolo_defensa(r: &mut Recursos, escudo: bool, c: Vec2, alfa: f32) {
+    let (Some(hoja), Some(d)) = (r.incrustada("conjuros"), dibujo(if escudo { "escudo" } else { "flecha_abajo" })) else { return };
+    let p = DrawTextureParams {
+        source: Some(Rect::new(d.x as f32, d.y as f32, 32.0, 32.0)),
+        dest_size: Some(Vec2::splat(LADO_DEFENSA)),
+        ..Default::default()
+    };
+    let (x, y) = ((c.x - LADO_DEFENSA / 2.0).round(), (c.y - LADO_DEFENSA / 2.0).round());
+    draw_texture_ex(&hoja, x, y, Color::new(1.0, 1.0, 1.0, alfa), p);
+}
+const LADO_DEFENSA: f32 = 15.0;
+
 /// Los que se están viendo.
 #[derive(Default)]
 pub struct Conjuros(Vec<Conjuro>);

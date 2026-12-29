@@ -16,7 +16,8 @@ después de agregar o cambiar equipo. Bloques:
   lugares y algunas clases pueden aprender más de 60: quedan afuera las invocaciones (menos la de
   `DE_EQUIPOS`), los
   viajes, materializar, los escalones viejos de la escalera de caza y, si hace falta, las
-  metamorfosis, resucitar y los de daño más flojos.
+  metamorfosis, resucitar y los de daño más flojos. Las clases sin maná llevan sólo sus
+  habilidades (D-627); el Paladín y el Asesino, las suyas además de los hechizos.
 - PRECIOS: monedas de batalla de cada pieza fabricada de nivel 30 o más (4.5):
   Base x 2^((nivel - 30) / 6,2) redondeado a 50; cabeza y escudo, la mitad.
 - TIENDA n: lo que vende cada intendente (hasta 50 objetos, D-441).
@@ -84,8 +85,10 @@ def _tipo(h):
         return 0
     if hz(h, 'INVISIBILIDAD') or 'invisib' in G.HZ[h].get('NOMBRE', '').lower():
         return 1
-    if hz(h, 'SUBEHP') == 1 or hz(h, 'CURAVENENO'):
+    if hz(h, 'SUBEHP') == 1 or hz(h, 'CURAVENENO') or hz(h, 'CURAPCT'):
         return 2
+    if G.es_habilidad(h):
+        return 4
     if hz(h, 'SUBEHP') == 2:
         return 3
     if hz(h, 'SUBEAGILIDAD') == 1 or hz(h, 'SUBEFUERZA') == 1:
@@ -106,11 +109,11 @@ def _afuera(h):
 
 
 def hechizos(c):
-    if G.mana(c, 60) <= 0:
-        return []
+    sin_mana = G.mana(c, 60) <= 0
     todos = {h for i, h in G.PERGAMINOS.items()
              if G.clase_puede(i, c) and G.en_tienda(i) and h in G.HZ
-             and (h in DE_EQUIPOS.get(c, []) or not _afuera(h))}
+             and (h in DE_EQUIPOS.get(c, []) or not _afuera(h))
+             and (G.es_habilidad(h) or not sin_mana)}
     assert set(DE_EQUIPOS.get(c, [])) <= todos, f'clase {c}: un hechizo de equipos que no puede aprender'
     viejos = set()
     for h in todos:
@@ -120,6 +123,8 @@ def hechizos(c):
     orden = sorted(todos, key=lambda h: (_tipo(h), -fuerza(h), h))
     while len(orden) > MAX_HECHIZOS:
         libres = [h for h in orden if h not in DE_EQUIPOS.get(c, [])]
+        if any(G.es_habilidad(h) for h in orden):  # D-627: el Paladín no pierde el Resucitar ni una habilidad
+            libres = [h for h in orden if _tipo(h) == 3]
         sobra = ([h for h in libres if 'METAMORFOSIS' in G._sin_tildes(G.HZ[h]['NOMBRE'])]
                  or [h for h in libres if _tipo(h) == 6] or [h for h in libres if _tipo(h) == 3])
         orden.remove(sobra[-1])

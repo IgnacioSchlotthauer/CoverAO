@@ -275,7 +275,7 @@ pub static FICHAS: &[Ficha] = &[
         tipo: 24,
         subtipo: None,
         nombre: "Pergamino de hechizo",
-        explicacion: "Al usarlo el personaje aprende el hechizo (si tiene maná, no tiene hambre ni sed y le queda lugar) y el pergamino se gasta.",
+        explicacion: "Al usarlo el personaje aprende el hechizo (si tiene maná o es una habilidad, no tiene hambre ni sed y le queda lugar) y el pergamino se gasta.",
         soporte: Soporte::Completo,
         equipado: Equipado::Nada,
         claves: &[ob("HechizoIndex", "Número del hechizo (Hechizos.dat) que enseña."), CP],

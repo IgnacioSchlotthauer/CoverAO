@@ -1029,6 +1029,13 @@ impl World {
         }
         self.cancel_exit(ui);
         match sk {
+            // D-627: las habilidades no miran los intervalos ni los mapas sin magia.
+            skill::MAGIA if self.habilidad_elegida(ui).is_some() => {
+                let uh = self.habilidad_elegida(ui).unwrap_or(0);
+                if let Err(e) = self.usar_habilidad(ui, uh) {
+                    tracing::warn!("Habilidad {uh} de {ui}: {e:?}");
+                }
+            }
             // D-426: `AutoLanzar` (V0.9 `HandleCastSpell`) se lanza ya, sin pedir objetivo.
             skill::MAGIA if self.hechizo_elegido_auto_lanzar(ui) => {
                 if let Err(e) = self.lanzar_hechizo_automatico(ui) {

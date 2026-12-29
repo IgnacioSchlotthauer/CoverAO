@@ -165,3 +165,25 @@
 153=vuela=espina fx=12
 154=medalla=cadena chispas=60FF60
 155=vuela=roca fx=12
+156=fx=27#805030 medalla=cadena baja=flecha_abajo*2 chispas=FF4040
+157=fx=26#883030 medalla=fuerza chispas=FF3010
+158=particula=102#486048 sube=corazon*3
+159=fx=28#808890 gira=escudo*3
+160=fx=37 medalla=ojo
+161=particula=22 sube=cruz*3
+162=fx=14 baja=corazon*3 chispas=C00000
+163=particula=98#805028 sube=corazon*3 chispas=FFB040
+164=fx=15 sube=ala*2 chispas=FFFFFF
+165=fx=46#E0C070 medalla=ojo_tapado chispas=E0C070
+166=particula=54 sube=hoja*2
+167=particula=90#A07828 gira=ojo*3 chispas=FFD040
+168=fx=15#FF9040 sube=huella*3
+169=fx=40#909090 baja=cruz*2 chispas=C00000
+170=fx=29#5878A0 gira=escudo*3 circulo=sagrado
+171=fx=27#706848 sube=cruz*3 circulo=sagrado
+172=particula=90#7038A8 medalla=craneo chispas=8040C0
+173=fx=43#909090 circulo=sombrio medalla=ojo_tapado
+174=fx=37#C02040 sube=corazon*2 chispas=800020
+175=fx=14 gira=daga*3 medalla=flecha_arriba chispas=FF2000
+176=particula=88#384868 sube=huella*2
+177=particula=47 sube=corazon*2

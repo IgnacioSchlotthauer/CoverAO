@@ -531,7 +531,8 @@ def capitulo_clase(c):
     if mpn:
         txt += f'Maná: <b>{mpn}</b> por nivel ({D.mana(c, 1)} al empezar, <b>{D.mana(c, 50)}</b> a nivel 50). '
     else:
-        txt += 'No tiene maná ni hechizos. '
+        txt += ('No tiene maná: aprende habilidades, que gastan vida o energía. ' if D.hechizos_de_clase(c)
+                else 'No tiene maná ni hechizos. ')
     txt += f'Pelea con {rol}'
     if D.usa_nudillos(c):
         txt += ('; además pega más fuerte sin arma que con arma (Balance.dat), así que su arma natural son '
@@ -631,14 +632,15 @@ def capitulo_clase(c):
     hz = D.hechizos_de_clase(c)
     if hz:
         L.append(CondPageBreak(4 * cm))
-        L.append(h2('Hechizos', toc=False))
-        filas = [cabs('Nivel', 'Ícono', 'Hechizo', 'Efecto', 'Maná · skill', 'Dónde se compra', 'Precio')]
+        L.append(h2('Hechizos' if mpn else 'Habilidades', toc=False))
+        filas = [cabs('Nivel', 'Ícono', 'Hechizo' if mpn else 'Habilidad', 'Efecto', 'Maná · skill' if mpn else 'Gasta', 'Dónde se compra', 'Precio')]
         for L0, i, h in hz:
             nom = D.HZ[h].get('NOMBRE', D.nombre(i))
             filas.append([P(f'<b>{L0}</b>' if L0 else '<font color="#b00000">no llega</font>', 'celdac'), icono(i, 0.55 * cm),
                           P(f'<b>{esc(nom)}</b>' + (f' <font size="6">(pide nivel {D.nivel_min(i)})</font>' if D.nivel_min(i) else '')),
                           P(esc(D.efecto_hechizo(h)), 'chico'),
-                          P(f"{D.mana_hechizo(h, c)} · {D.hz(h, 'MINSKILL')}", 'celdac'),
+                          P(f"{D.costo_habilidad(h)}, cada {D.hz(h, 'ESPERAMS') // 1000} s" if D.es_habilidad(h)
+                            else f"{D.mana_hechizo(h, c)} · {D.hz(h, 'MINSKILL')}", 'celdac'),
                           P(donde(i), 'chico'), P(precio(i), 'celdac')])
         L.append(tabla(filas, [1.0 * cm, 1.0 * cm, 3.6 * cm, 3.2 * cm, 1.8 * cm, 5.4 * cm, 2.0 * cm]))
 

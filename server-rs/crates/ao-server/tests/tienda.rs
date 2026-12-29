@@ -66,7 +66,7 @@ fn datos_combinados() -> &'static Path {
 
 #[allow(dead_code)]
 /// Números de cada producto de la prueba.
-const CATALOGO: &str = "[INIT]\nNumProductos=21
+const CATALOGO: &str = "[INIT]\nNumProductos=24
 [PRODUCTO1]\nNombre=Placas\nTipo=Armadura\nPrecio=500\nCuerpo=560\nCuerpoBajo=561
 [PRODUCTO2]\nNombre=Filo\nTipo=Arma\nPrecio=200\nArma=60\nTipoArma=Espada
 [PRODUCTO3]\nNombre=Egida\nTipo=Escudo\nPrecio=200\nEscudo=40
@@ -87,7 +87,10 @@ const CATALOGO: &str = "[INIT]\nNumProductos=21
 [PRODUCTO18]\nNombre=Coraza\nTipo=Armadura\nPrecio=100\nCuerpo=570\nCuerpoBajo=571\nClase=Metal
 [PRODUCTO19]\nNombre=Manto\nTipo=Armadura\nPrecio=100\nCuerpo=572\nCuerpoBajo=573\nClase=Tela
 [PRODUCTO20]\nNombre=Heraldo\nTipo=Arma\nPrecio=200\nArma=1001\nObjetos=2
-[PRODUCTO21]\nNombre=Rosas\nTipo=Arma\nPrecio=300\nArma=1020\nObjetos=2,164\n";
+[PRODUCTO21]\nNombre=Rosas\nTipo=Arma\nPrecio=300\nArma=1020\nObjetos=2,164
+[PRODUCTO22]\nNombre=Cara de Premium\nTipo=Cabeza\nPrecio=250\nClase=Premium
+[PRODUCTO23]\nNombre=Cara de la tienda\nTipo=Cabeza\nPrecio=400\nClase=Tienda
+[PRODUCTO24]\nNombre=Premium\nTipo=Premium\nPrecio=500\n";
 
 const DIA: i64 = 86_400;
 
@@ -162,6 +165,14 @@ impl Salida {
             _ => None,
         });
         f.unwrap_or_else(|| panic!("no llegó la foto: {self:?}"))
+    }
+
+    /// Horas de Premium y lo que cuesta suelta una cara de Premium y una de la tienda.
+    fn premium(&self) -> Option<(i32, i32, i32)> {
+        self.extras.iter().rev().find_map(|p| match p {
+            PaqueteExtra::Premium { horas, cara_premium, cara_tienda } => Some((*horas, *cara_premium, *cara_tienda)),
+            _ => None,
+        })
     }
 
     fn beneficios(&self) -> Option<(u8, u8, u8)> {
@@ -274,6 +285,10 @@ impl Srv {
     }
 
     fn crear(&mut self, conn: i32, k: i32, nombre: &str) -> Salida {
+        self.crear_con(conn, k, nombre, 1)
+    }
+
+    fn crear_con(&mut self, conn: i32, k: i32, nombre: &str, cabeza: i16) -> Salida {
         self.enviar(
             conn,
             &ClientPacket::LoginNewChar {
@@ -289,7 +304,7 @@ impl Srv {
                 carisma: 6,
                 constitucion: 10,
                 inteligencia: 18,
-                cabeza: 1,
+                cabeza,
             },
         )
     }
@@ -402,7 +417,7 @@ fn se_cobra_una_sola_vez_y_cambia_el_dibujo_pero_no_las_estadisticas() {
     s.vestir(a);
     let m = s.cmd(a, "TIENDA");
     let t = m.tienda();
-    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 21 && t.mios.is_empty());
+    assert!(t.abrir && t.saldo() == 0 && t.productos.len() == 24 && t.mios.is_empty());
     assert!(t.productos.iter().all(|p| p.estado == estado::SE_PUEDE));
     assert!(s.comprar(a, 1, 500, "").dice("No te alcanzan los créditos"));
     s.regalar("CTA1", 2000);
@@ -781,6 +796,88 @@ fn cambiar_de_cabeza_y_de_genero() {
     s.cuenta(23, 1, true);
     s.entrar(23, 1, "Ana");
     assert_eq!((s.u(23).ch.head, s.u(23).orig_char.head), (1, 1));
+}
+
+/// D-626: las caras de siempre, las de Premium y las de la tienda.
+#[test]
+fn las_caras_van_por_nivel_y_premium_dura_30_dias() {
+    // De un humano: la de guerrero es de Premium y la de mago, de la tienda.
+    const GUERRERO: i16 = 43;
+    const CLERIGO: i16 = 41;
+    const MAGO: i16 = 42;
+    let mut s = Srv::nuevo();
+    let a = s.pj(1, "Ana", true);
+    s.regalar("CTA1", 3000);
+    // Cada una en lo suyo.
+    assert!(s.comprar(a, 22, 250, &MAGO.to_string()).dice("Esa cara es de la tienda"));
+    assert!(s.comprar(a, 23, 400, &GUERRERO.to_string()).dice("Esa cara es de Premium"));
+    assert!(s.comprar(a, 23, 400, "2").dice("Esa cara es de siempre"));
+    assert_eq!(s.saldo("CTA1"), 3000);
+    s.comprar(a, 22, 250, &GUERRERO.to_string());
+    assert_eq!((s.u(a).ch.head, s.saldo("CTA1")), (GUERRERO, 2750));
+    s.comprar(a, 23, 400, &MAGO.to_string());
+    assert_eq!((s.u(a).ch.head, s.saldo("CTA1")), (MAGO, 2350));
+    s.salir(a);
+
+    // Al crear: sin Premium sólo las de siempre.
+    assert_eq!(s.cuenta(11, 1, true).premium(), Some((0, 250, 400)));
+    assert!(s.crear_con(11, 1, "Berta", GUERRERO).dice("Esa cara es de Premium"));
+    s.salir(11);
+    s.cuenta(12, 1, true);
+    assert!(s.crear_con(12, 1, "Berta", MAGO).dice("se compra en la Tienda"));
+    s.salir(12);
+
+    // Con Premium: 75 créditos por semana, y las de Premium gratis.
+    s.cuenta(13, 1, true);
+    s.entrar(13, 1, "Ana");
+    let m = s.comprar(13, 24, 500, "");
+    assert_eq!((m.premium(), s.saldo("CTA1")), (Some((720, 250, 400)), 2350 - 500 + 75), "{m:?}");
+    let p = m.tienda().producto(22).unwrap().clone();
+    assert_eq!((p.precio, p.antes), (0, 250));
+    assert_eq!([22, 23].map(|k| m.tienda().producto(k).unwrap().clase), [2, 3], "el cliente muestra las caras de ese nivel");
+    assert!(s.comprar(13, 22, 250, &CLERIGO.to_string()).dice("ahora sale 0"));
+    s.comprar(13, 22, 0, &CLERIGO.to_string());
+    assert_eq!((s.u(13).ch.head, s.saldo("CTA1")), (CLERIGO, 1925));
+    // La de la tienda se paga igual.
+    assert_eq!(s.cmd(13, "TIENDA").tienda().producto(23).unwrap().precio, 400);
+    s.salir(13);
+    s.cuenta(14, 1, true);
+    assert!(s.crear_con(14, 1, "Carla", MAGO).dice("se compra en la Tienda"));
+    s.salir(14);
+    s.cuenta(15, 1, true);
+    s.crear_con(15, 1, "Carla", GUERRERO);
+    assert_eq!((s.jugando(15), s.u(15).ch.head), (true, GUERRERO));
+    s.salir(15);
+
+    // Las semanas: una vez cada una aunque entre varias veces, y las que no entró también.
+    for (k, (dias, saldo)) in [(6, 1925), (7, 2000), (8, 2000), (29, 2150)].into_iter().enumerate() {
+        s.w.premium.desfase_s = dias * DIA + 60;
+        s.cuenta(16 + k as i32, 1, true);
+        s.entrar(16 + k as i32, 1, "Ana");
+        assert_eq!(s.saldo("CTA1"), saldo, "día {dias}");
+        s.salir(16 + k as i32);
+    }
+    // Comprado antes de que termine, se suma.
+    s.cuenta(20, 1, true);
+    s.entrar(20, 1, "Ana");
+    assert!(s.cmd(20, "TIENDA").tienda().producto(24).unwrap().descripcion.contains("Te queda 1 día:"));
+    let m = s.comprar(20, 24, 500, "");
+    assert_eq!((m.premium().map(|p| p.0 / 24), s.saldo("CTA1")), (Some(31), 1650), "le quedaba casi un día, y la semana nueva todavía no empezó");
+    s.salir(20);
+    s.w.premium.desfase_s = 31 * DIA;
+    s.cuenta(21, 1, true);
+    s.entrar(21, 1, "Ana");
+    assert_eq!(s.saldo("CTA1"), 1725);
+    s.salir(21);
+    // Vencido: las caras que tenían quedan, y para cambiarla se paga.
+    s.w.premium.desfase_s = 61 * DIA;
+    assert_eq!(s.cuenta(22, 1, true).premium(), Some((0, 250, 400)));
+    s.entrar(22, 1, "Ana");
+    assert_eq!((s.u(22).ch.head, s.saldo("CTA1")), (CLERIGO, 1950));
+    assert_eq!(s.cmd(22, "TIENDA").tienda().producto(22).unwrap().precio, 250);
+    // Con el cambio de género va una de siempre.
+    let mujer = ao_protocol::tienda::cabeza_de_clase(1, 2, 3).unwrap();
+    assert!(s.comprar(22, 7, 300, &mujer.to_string()).dice("no viene con el cambio de género"));
 }
 
 #[test]

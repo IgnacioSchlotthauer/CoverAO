@@ -158,6 +158,8 @@ pub struct CrearPj {
     pub genero: usize,
     pub clase: usize,
     pub cabeza: i16,
+    /// En el Battle van sólo las caras de siempre.
+    pub caras_de_siempre: bool,
     pub atributos: [u8; 5],
     pub skills: [u8; NUM_SKILLS],
     /// Índice en `HOGARES`.
@@ -188,6 +190,7 @@ impl Default for CrearPj {
             genero: 0,
             clase: 2,
             cabeza: 0,
+            caras_de_siempre: false,
             atributos: [6; 5],
             skills: [0; NUM_SKILLS],
             hogar: 0,
@@ -198,9 +201,12 @@ impl Default for CrearPj {
 }
 
 impl CrearPj {
-    /// Las cabezas para elegir: las nuevas (la de la clase primero) y las de siempre.
+    /// Las cabezas para elegir: las de siempre, las de Premium y las de la tienda (C-297).
     pub fn cabezas(&self) -> Vec<i16> {
-        ao_protocol::tienda::cabezas_para(self.raza as i32 + 1, self.genero as i32 + 1, self.clase as i32 + 1)
+        use ao_protocol::tienda::{cabezas_para, nivel_cara, nivel_de_cara};
+        let mut v = cabezas_para(self.raza as i32 + 1, self.genero as i32 + 1, self.clase as i32 + 1);
+        v.retain(|&c| !self.caras_de_siempre || nivel_de_cara(c) == nivel_cara::LIBRE);
+        v
     }
 
     /// Flechas de la cabeza.
@@ -243,13 +249,8 @@ impl CrearPj {
     pub fn cambiar_clase(&mut self, d: i32) {
         let nueva = ((self.clase as i32 + d).rem_euclid(CLASES.len() as i32)) as usize;
         if nueva != self.clase {
-            let suya = self.cabeza == self.cabezas()[0];
             self.clase = nueva;
             self.familiar = None;
-            // La cabeza de la clase anterior pasa a ser la de la nueva.
-            if suya {
-                self.cabeza = 0;
-            }
             self.ajustar_cabeza();
         }
     }
@@ -1539,6 +1540,10 @@ impl App {
             self.conectar(AlConectar::EntrarCuenta);
             return;
         }
+        if let Some(m) = self.caras.falta(c.cabeza) {
+            self.mensaje(format!("{m} Elegí otra para crear el personaje."));
+            return;
+        }
         let a = c.atributos;
         self.recien_creado = true;
         self.ya_dio_consejo = false;
@@ -1768,21 +1773,18 @@ mod tests {
         c.genero = 1;
         c.raza = 5;
         c.ajustar_cabeza();
-        // La de su clase, y al cambiar de clase, la de la nueva. Después vienen las otras nuevas y las de siempre.
-        assert_eq!(c.cabeza, 583);
-        c.cambiar_clase(-2);
-        assert_eq!(c.cabeza, 581);
-        c.cambiar_clase(1);
-        assert_eq!(c.cabeza, 582);
+        // Primero las de siempre, después las de Premium y al final las de la tienda.
+        assert_eq!(c.cabeza, 570);
+        c.cabeza = 573;
         c.mover_cabeza(1);
-        assert_eq!(c.cabeza, 581);
-        // La que eligió queda.
-        c.cambiar_clase(1);
-        assert_eq!(c.cabeza, 581);
-        c.cabeza = 583;
+        assert_eq!(c.cabeza, 583, "la de su clase, que es de Premium");
+        c.cabeza = 570;
         c.mover_cabeza(-1);
-        assert_eq!(c.cabeza, 573);
-        assert_eq!(c.cabezas().len(), 17);
+        assert_eq!(ao_protocol::tienda::nivel_de_cara(c.cabeza), ao_protocol::tienda::nivel_cara::TIENDA);
+        // La que eligió queda al cambiar de clase.
+        let elegida = c.cabeza;
+        c.cambiar_clase(1);
+        assert_eq!((c.cabeza, c.cabezas().len()), (elegida, 17));
     }
 
     #[test]

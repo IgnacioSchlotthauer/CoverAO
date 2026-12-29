@@ -120,6 +120,7 @@ oro_al_bolsillo = true
 sacerdote_con_espera = true
 clic_en_portal = true
 mercaderes_reponen = true
+habilidades = true
 hechizo_defensa = true
 combo_estricto = true
 barco_consistente = true

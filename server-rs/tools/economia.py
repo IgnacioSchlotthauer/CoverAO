@@ -87,7 +87,7 @@ def curva(por_clase):
 
 
 def costos(c):
-    """{nivel: (equipo, hechizos o manuales de caza)} de lo que esa clase compra en la tienda."""
+    """{nivel: (equipo, hechizos, habilidades o manuales de caza)} de lo que esa clase compra en la tienda."""
     r = defaultdict(lambda: [0, 0])
     for slot, ev in D.progresion(c).items():
         if slot != 'Cuerpo (bajos)' and slot != 'Flechas':

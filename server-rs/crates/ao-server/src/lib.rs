@@ -206,6 +206,7 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         mod_oro_hasta_maxoro: cfg.compat.mod_oro_hasta_maxoro,
         familiar_sigue_objetivo: cfg.compat.familiar_sigue_objetivo,
         invocaciones_con_tiempos: cfg.compat.invocaciones_con_tiempos,
+        habilidades: cfg.compat.habilidades,
         npc_golpe_sin_doble: cfg.compat.npc_golpe_sin_doble,
         pasaje_viaje_directo: cfg.compat.pasaje_viaje_directo,
         armas_contra_familias: cfg.compat.armas_contra_familias,

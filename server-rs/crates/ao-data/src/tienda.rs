@@ -58,10 +58,14 @@ pub enum Tipo {
     Colgante = 12,
     /// D-553: la cara propia, hecha con una foto. La pone el staff.
     Foto = 13,
+    /// D-626: [`Tipo::DIAS_PREMIUM`] días de Premium para la cuenta.
+    Premium = 14,
 }
 
 impl Tipo {
-    pub const TODOS: [(Tipo, &'static str); 13] = [
+    pub const DIAS_PREMIUM: i64 = 30;
+
+    pub const TODOS: [(Tipo, &'static str); 14] = [
         (Tipo::Armadura, "Armadura"),
         (Tipo::Arma, "Arma"),
         (Tipo::Escudo, "Escudo"),
@@ -75,6 +79,7 @@ impl Tipo {
         (Tipo::Atajos, "Atajos"),
         (Tipo::Colgante, "Colgante"),
         (Tipo::Foto, "Foto"),
+        (Tipo::Premium, "Premium"),
     ];
 
     /// Cómo se escribe en `Tienda.dat` y en el libro de créditos.
@@ -280,7 +285,7 @@ pub fn load_tienda_from(f: &ProfileFile) -> Tienda {
             _ if p.precio <= 0 => Some("falta Precio"),
             Tipo::Armadura if p.cuerpo.contains(&0) => Some("faltan Cuerpo y CuerpoBajo"),
             Tipo::Arma if p.arma == 0 || (p.clase == 0 && p.objetos.is_empty()) => Some("faltan Arma y Objetos (o TipoArma)"),
-            _ if p.clase == 0 && !texto("Clase").is_empty() => Some("Clase va como Metal o Tela, en una armadura o un casco"),
+            _ if p.clase == 0 && !texto("Clase").is_empty() => Some("Clase va como Metal o Tela en una armadura o un casco, y como Libre, Premium o Tienda en una cabeza"),
             Tipo::Escudo if p.escudo == 0 => Some("falta Escudo"),
             Tipo::Casco if p.casco == 0 => Some("falta Casco"),
             Tipo::Conjunto if p.incluye.is_empty() => Some("falta Incluye"),

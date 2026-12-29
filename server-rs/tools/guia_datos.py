@@ -737,6 +737,50 @@ def hz(h, k):
 PARALISIS_MS = 20_000
 
 
+def es_habilidad(h):
+    """D-627: se usa sin maná y tiene su propia espera (`Hechizo::es_habilidad` de ao-data)."""
+    return hz(h, 'ESPERAMS') > 0
+
+
+ESPERA_COMUN_MS = 10_000  # entre una habilidad y otra (`ESPERA_COMUN_MS` de ao-game/src/habilidades.rs)
+
+
+def _efecto_habilidad(h):
+    """Lo que hace una habilidad: primero lo bueno y después lo que se paga. Ninguna parte lleva coma: la web las separa por ahí."""
+    v = lambda k: hz(h, k)  # noqa: E731
+    n, golpe, defensa = v('ACIERTOS'), v('GOLPEPCT'), v('DEFENSAPCT')
+    # Contra criaturas la suba vale la tercera parte (`PARTE_CRIATURAS` de ao-game/src/habilidades.rs).
+    cuanto = f'{golpe} % más ({golpe // 3} % a criaturas)' if golpe > 0 else f'{-golpe} % menos'
+    out = []
+    if v('PAUSAMS'):
+        out.append(f"{v('PAUSAMS') // 1000} s sin que te paralicen de nuevo")
+    if v('CURAPCT'):
+        out.append(f"cura {v('CURAPCT')} % de tu vida")
+    if n:
+        out.append(('el próximo ataque no falla' if n == 1 else f'los próximos {n} ataques no fallan')
+                   + (f" y {'pega' if n == 1 else 'pegan'} {cuanto}" if golpe else ''))
+    elif golpe > 0:
+        out.append(f'pegás {cuanto}')
+    if v('ROBOVIDAPCT'):
+        out.append(f"te cura {v('ROBOVIDAPCT')} % de lo que pegás")
+    if v('ESQUIVAPCT'):
+        out.append(f"golpes y flechas te aciertan {v('ESQUIVAPCT')} puntos menos")
+    if defensa > 0:
+        out.append(f'recibís {defensa} % menos de daño')
+    if golpe < 0 and not n:
+        out.append(f'pegás {cuanto}')
+    if defensa < 0:
+        out.append(f'recibís {-defensa} % más de daño')
+    if v('EFECTOMS'):
+        out.append(f"dura {v('EFECTOMS') // 1000} s")
+    return out
+
+
+def costo_habilidad(h):
+    """"10 % de vida" o "50 % de energía" (de la barra máxima)."""
+    return ' y '.join(f'{hz(h, k)} % de {t}' for k, t in (('VIDAPCT', 'vida'), ('ENERGIAPCT', 'energía')) if hz(h, k))
+
+
 def efecto_hechizo(h):
     d = HZ.get(h, {})
     partes = []
@@ -765,6 +809,8 @@ def efecto_hechizo(h):
         partes[-1] += ' (sólo criaturas)'
     if hz(h, 'HECHIZODEAREA'):
         partes.append('en área')
+    if es_habilidad(h):
+        partes += _efecto_habilidad(h)
     if not partes:
         partes.append('utilidad')
     return ', '.join(partes)
@@ -782,13 +828,12 @@ def mana_hechizo(h, c):
 
 
 def hechizos_de_clase(c):
-    """[(nivel en que se puede usar, pergamino, hechizo)] para las clases con maná."""
-    if mana(c, 50) <= 0:
-        return []
+    """[(nivel en que se puede usar, pergamino, hechizo)]. Las clases sin maná sólo aprenden habilidades (D-627)."""
+    sin_mana = mana(c, 50) <= 0
     out = []
     vistos = set()
     for i, h in PERGAMINOS.items():
-        if h not in HZ or not clase_puede(i, c) or h in vistos:
+        if h not in HZ or not clase_puede(i, c) or h in vistos or (sin_mana and not es_habilidad(h)):
             continue
         L0 = None
         for L in range(1, 51):
@@ -1237,7 +1282,10 @@ def guia_json():
         'objetos': {str(i): _obj_json(i) for i in sorted(objetos)},
         'hechizos': {str(h): {'nombre': HZ[h].get('NOMBRE', '').strip(), 'efecto': efecto_hechizo(h),
                               'mana': hz(h, 'MANAREQUERIDO'), 'skill': hz(h, 'MINSKILL'),
-                              'ataque': hz(h, 'SUBEHP') == 2} for h in sorted(hechizos)},
+                              'ataque': hz(h, 'SUBEHP') == 2,
+                              # D-627: cuesta % de la barra máxima y tiene su espera.
+                              **({'vida_pct': hz(h, 'VIDAPCT'), 'energia_pct': hz(h, 'ENERGIAPCT'), 'espera_ms': hz(h, 'ESPERAMS')}
+                                 if es_habilidad(h) else {})} for h in sorted(hechizos)},
         'clases': clases,
     }
 

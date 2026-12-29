@@ -181,9 +181,42 @@ pub struct Hechizo {
     pub duracion_npc_ms: i32,
     /// D-523 `NivelMaximo`: último nivel que lo puede lanzar (0 = cualquiera). El VB6 no la lee.
     pub nivel_maximo: u8,
+    /// D-627: las habilidades. `EsperaMs` mayor que 0 dice que lo es; el VB6 no lee ninguna de estas claves.
+    pub habilidad: Habilidad,
+}
+
+/// D-627: lo propio de una habilidad. Todo es en % de la vida o la energía máximas, o del daño final; 0 si falta.
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Habilidad {
+    /// Cuánto hay que esperar para usarla de nuevo.
+    pub espera_ms: i32,
+    /// Cuánto dura lo que hace.
+    pub efecto_ms: i32,
+    /// Lo que cuesta.
+    pub vida_pct: i32,
+    pub energia_pct: i32,
+    /// Lo que cambia el daño de las armas propias.
+    pub golpe_pct: i32,
+    /// Cuánto menos daño se recibe (negativo: cuánto más).
+    pub defensa_pct: i32,
+    /// Cuántos de los próximos ataques no fallan.
+    pub aciertos: u8,
+    /// Puntos que pierde la puntería del que ataca.
+    pub esquiva_pct: i32,
+    /// Parte del daño hecho que vuelve en vida.
+    pub robo_vida_pct: i32,
+    /// Parte de la vida máxima que cura en el acto.
+    pub cura_pct: i32,
+    /// Después de soltarse, cuánto tiempo no lo pueden paralizar de nuevo.
+    pub pausa_ms: i32,
 }
 
 impl Hechizo {
+    /// D-627: se usa sobre uno mismo, sin maná, y tiene su propia espera.
+    pub fn es_habilidad(&self) -> bool {
+        self.habilidad.espera_ms > 0
+    }
+
     /// D-615: el maná que le cuesta a la clase.
     pub fn mana_de(&self, clase: i32) -> i16 {
         self.mana_clase.iter().find(|x| x.0 as i32 == clase).map_or(self.mana_requerido, |x| x.1)
@@ -347,6 +380,21 @@ fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
     h.duracion_ms = val(&leer.get_value(&sec, "DuracionMs")).clamp(0.0, 600_000.0) as i32;
     h.duracion_npc_ms = val(&leer.get_value(&sec, "DuracionNpcMs")).clamp(0.0, 600_000.0) as i32;
     h.nivel_maximo = byte("NivelMaximo");
+    let ms = |k: &str| val(&leer.get_value(&sec, k)).clamp(0.0, 600_000.0) as i32;
+    let pct = |k: &str| val(&leer.get_value(&sec, k)).clamp(-90.0, 100.0) as i32;
+    h.habilidad = Habilidad {
+        espera_ms: ms("EsperaMs"),
+        efecto_ms: ms("EfectoMs"),
+        vida_pct: pct("VidaPct").clamp(0, 90),
+        energia_pct: pct("EnergiaPct").max(0),
+        golpe_pct: pct("GolpePct"),
+        defensa_pct: pct("DefensaPct").min(90),
+        aciertos: byte("Aciertos"),
+        esquiva_pct: pct("EsquivaPct").max(0),
+        robo_vida_pct: pct("RoboVidaPct").max(0),
+        cura_pct: pct("CuraPct").max(0),
+        pausa_ms: ms("PausaMs"),
+    };
     h.mana_clase = leer
         .get_value(&sec, "ManaClase")
         .split('\'')

@@ -112,6 +112,7 @@ foco_al_primero = true           # la criatura va contra el primero que le pegó
 oro_al_bolsillo = true           # el oro de las criaturas no cae al piso: va al que la mató o se reparte en su grupo (D-622)
 sacerdote_con_espera = true      # el sacerdote cura con efecto y sonido, cada 10 segundos (D-623)
 clic_en_portal = true            # el clic sobre un portal o una salida dice a qué mapa lleva (D-624)
+habilidades = true               # las habilidades de las clases guerreras: sin maná, cuestan vida o energía (D-627)
 mercaderes_reponen = true        # al que se le acaba algo que vendía de a más de uno, vuelve a tener 9999 (D-625)
 ayuda_por_bando = true           # hechizos de ayuda sólo sobre el propio bando fuera de zonas de pelea, como PuedeAyudar de V0.9 (D-260)
 hechizo_defensa = true           # SubeTipo/MinDef/MaxDef de los hechizos 82 y 83: defensa temporal contra golpes (D-261)

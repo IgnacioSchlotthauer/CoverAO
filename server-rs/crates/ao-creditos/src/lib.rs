@@ -161,8 +161,17 @@ pub struct Libro {
     db: Connection,
 }
 
+/// La cuenta como la nombra el juego (`normalize_name`, el `UCase$` y el `Trim$` del VB6): sólo saca espacios comunes y cambia letra
+/// por letra. Con `trim` y `to_uppercase` dos cuentas distintas eran la misma acá: `ANA` y `ANA` con un espacio duro, `ß` y `SS`.
 fn mayus(cuenta: &str) -> String {
-    cuenta.trim().to_uppercase()
+    let letra = |c: char| {
+        let mut m = c.to_uppercase();
+        match (m.next(), m.next()) {
+            (Some(x), None) => x,
+            _ => c,
+        }
+    };
+    cuenta.trim_matches(' ').chars().map(letra).collect()
 }
 
 fn saldo(db: &Connection, cuenta: &str) -> Res<Saldo> {
@@ -431,6 +440,13 @@ impl Libro {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn dos_cuentas_parecidas_no_comparten_creditos() {
+        assert_eq!(mayus(" añá "), "AÑÁ");
+        assert_ne!(mayus("ana\u{a0}"), mayus("ana"));
+        assert_ne!(mayus("ma\u{df}a"), mayus("massa"));
+    }
 
     fn con(comprados: i64, regalo: i64) -> Libro {
         let mut l = Libro::en_memoria().unwrap();

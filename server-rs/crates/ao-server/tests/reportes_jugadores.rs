@@ -13,6 +13,9 @@ use ao_game::world::{NetCmd, World};
 use ao_protocol::{ByteQueue, ClientPacket, Reader, ServerPacket};
 use ao_server::config::Config;
 
+#[path = "partes/habilidades.rs"]
+mod habilidades;
+
 fn raiz() -> PathBuf {
     PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../..")
 }

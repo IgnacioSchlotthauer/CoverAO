@@ -262,7 +262,7 @@ impl World {
         if self.users[ui as usize].flags.privilegios > player_type::USER {
             prob = 95;
         }
-        let ok = self.rng.random_number(1, 100) <= prob;
+        let ok = (self.rng.random_number(1, 100) <= prob) | self.golpe_seguro(ui);
         if ok {
             self.subir_skill(ui, sk)?;
         }
@@ -280,7 +280,7 @@ impl World {
         if tiene_escudo {
             user_evasion += escudo;
         }
-        let prob = prob_exito(npc_poder, user_evasion)?;
+        let prob = self.con_esquiva(ui, prob_exito(npc_poder, user_evasion)?);
         let impacto = self.rng.random_number(1, 100) <= prob;
         if tiene_escudo && !impacto && def + tac > 0 {
             let pr = prob_rechazo(def, tac)?;
@@ -425,11 +425,14 @@ impl World {
         if dano < 0 {
             dano = 0;
         }
+        dano = self.habilidad_golpe_npc(ui, dano); // D-627
         self.write(ui, &ServerPacket::UserHitNPC { damage: dano });
         let ci = self.users[ui as usize].ch.char_index;
         self.write_dano_over_head(ui, dano, ci);
         self.calcular_dar_exp(ui, ni, dano)?;
-        self.colgante_al_danar(ui, ni, dano.min(self.npcs[ni as usize].stats.min_hp)); // D-551
+        let real = dano.min(self.npcs[ni as usize].stats.min_hp);
+        self.colgante_al_danar(ui, ni, real); // D-551
+        self.robar_vida(ui, real);
         {
             let n = &mut self.npcs[ni as usize];
             n.stats.min_hp = n.stats.min_hp.checked_sub(dano).ok_or(VbError::Overflow)?;
@@ -525,6 +528,7 @@ impl World {
         if d > 0 {
             dano = dano.saturating_sub(d as i16).max(1);
         }
+        dano = long_to_int(self.dano_recibido(ui, dano as i32))?;
         self.write(
             ui,
             &ServerPacket::NPCHitUser {
@@ -992,8 +996,8 @@ impl World {
             evasion += self.user_poder_evasion_escudo(victima)?;
         }
         let (poder, _) = self.poder_ataque_actual(atacante)?;
-        let prob = prob_exito(poder, evasion)?;
-        let impacto = self.rng.random_number(1, 100) <= prob;
+        let prob = self.con_esquiva(victima, prob_exito(poder, evasion)?);
+        let impacto = (self.rng.random_number(1, 100) <= prob) | self.golpe_seguro(atacante);
         let sin_skills = def + tac == 0 && self.opts.errores_combate;
         if tiene_escudo && !impacto && !sin_skills {
             let pr = prob_rechazo(def, tac)?;
@@ -1189,6 +1193,7 @@ impl World {
         }
         // D-450: ventaja del de más nivel (por encima del 50) entre usuarios.
         dano = self.dano_pvp_con_ventaja(atacante, victima, dano);
+        let (dano, de_punalada) = self.habilidad_golpe(atacante, victima, dano); // D-627
         let dano_i = long_to_int(dano)?;
         let aci = self.users[atacante as usize].ch.char_index;
         let vci = self.users[victima as usize].ch.char_index;
@@ -1210,11 +1215,13 @@ impl World {
         );
         self.write_dano_over_head(atacante, dano, aci);
         self.write_dano_over_head(victima, dano, aci);
+        let real = dano.min(self.users[victima as usize].stats.min_hp as i32);
         {
             let st = &mut self.users[victima as usize].stats;
             st.min_hp = long_to_int(st.min_hp as i32 - dano)?;
         }
         self.battle_dano(atacante, victima, dano);
+        self.robar_vida(atacante, real);
         self.subir_skill(victima, skill::TACTICAS)?;
         let f = &self.users[atacante as usize].flags;
         if f.hambre == 0 && f.sed == 0 {
@@ -1231,7 +1238,7 @@ impl World {
                 self.subir_skill(atacante, skill::ARTES)?;
             }
             if self.puede_apunalar(atacante)? {
-                self.do_apunalar(atacante, 0, victima, dano_i)?;
+                self.apunalar_tras_golpe([atacante, 0, victima], long_to_int(de_punalada)?, dano)?;
                 self.subir_skill(atacante, skill::APUNALAR)?;
             }
         }
@@ -1685,6 +1692,11 @@ impl World {
 
     /// `DoApuñalar` (Trabajo.bas:1169).
     pub fn do_apunalar(&mut self, ui: i16, vnpc: i16, vuser: i16, dano: i16) -> VbResult<()> {
+        self.apunalar_tras_golpe([ui, vnpc, vuser], dano, dano as i32)
+    }
+
+    /// `dano`: sobre cuánto se calcula la puñalada. `golpe`: lo que ya le sacó, para mostrar el total (D-627).
+    fn apunalar_tras_golpe(&mut self, [ui, vnpc, vuser]: [i16; 3], dano: i16, golpe: i32) -> VbResult<()> {
         let sk = self.skill_of(ui, skill::APUNALAR);
         let clase = self.users[ui as usize].clase;
         let suerte = suerte_apunalar(clase, sk)?;
@@ -1700,14 +1712,16 @@ impl World {
                     1.5
                 };
                 let d = cint(vb6compat::num::round(dano as f64 * f, 0))?;
+                let real = d.min(self.users[vuser as usize].stats.min_hp);
                 {
                     let st = &mut self.users[vuser as usize].stats;
                     st.min_hp = st.min_hp.checked_sub(d).ok_or(VbError::Overflow)?;
                 }
                 self.battle_dano(ui, vuser, d as i32);
+                self.robar_vida(ui, real as i32);
                 let ci = self.users[ui as usize].ch.char_index;
                 for quien in [ui, vuser] {
-                    self.write_golpe_especial(quien, dano as i32 + d as i32, ci);
+                    self.write_golpe_especial(quien, golpe + d as i32, ci);
                 }
                 let vn = self.users[vuser as usize].name.clone();
                 let un = self.users[ui as usize].name.clone();
@@ -1726,13 +1740,15 @@ impl World {
                 self.flush_buffer(vuser);
             } else {
                 let d2 = dano.checked_mul(2).ok_or(VbError::Overflow)?;
-                self.colgante_al_danar(ui, vnpc, (d2 as i32).min(self.npc(vnpc as i32)?.stats.min_hp)); // D-551
+                let real = (d2 as i32).min(self.npc(vnpc as i32)?.stats.min_hp);
+                self.colgante_al_danar(ui, vnpc, real); // D-551
+                self.robar_vida(ui, real);
                 {
                     let n = self.npc_mut_checked(vnpc as i32)?;
                     n.stats.min_hp -= d2 as i32;
                 }
                 let ci = self.users[ui as usize].ch.char_index;
-                self.write_golpe_especial(ui, dano as i32 + d2 as i32, ci);
+                self.write_golpe_especial(ui, golpe + d2 as i32, ci);
                 self.write_console_msg(
                     1,
                     ui,

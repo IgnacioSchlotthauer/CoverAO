@@ -151,6 +151,7 @@ impl World {
         self.write_cara(snd_index, ui);
         self.battle_write_marca(snd_index, ui);
         self.battle_write_adorno(snd_index, ui);
+        self.write_habilidad(snd_index, ui);
         Ok(())
     }
 

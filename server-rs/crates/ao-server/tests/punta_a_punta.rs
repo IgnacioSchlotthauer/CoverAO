@@ -1382,7 +1382,8 @@ fn los_manuales_de_caza_se_aprenden_en_orden() {
         .filter(|n| n.flags.npc_active && n.numero == MAESTRO_DE_CAZA)
         .map(|n| {
             let v: Vec<i16> = n.invent.object.iter().map(|o| o.obj_index).filter(|&o| o > 0).collect();
-            assert_eq!(v, (MANUAL_1..MANUAL_1 + 10).collect::<Vec<_>>());
+            assert_eq!(v[..10], (MANUAL_1..MANUAL_1 + 10).collect::<Vec<_>>());
+            assert_eq!(v.len(), 26, "y los 16 pergaminos de habilidades (D-627)");
             n.pos.map
         })
         .collect();

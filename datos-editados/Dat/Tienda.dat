@@ -5,8 +5,7 @@
 [INIT]
 NumProductos=218
 
-; El conjunto del Cuervo (dibujos propios: tools/graficos_nuevos/cuervo.py). Del 11 al 19 quedan libres para
-; los próximos aspectos.
+; El conjunto del Cuervo (dibujos propios: tools/graficos_nuevos/cuervo.py). Del 14 al 19 quedan libres.
 [PRODUCTO1]
 Nombre=Conjunto del Cuervo
 Tipo=Conjunto
@@ -103,11 +102,38 @@ Incluye=3,7,9
 Descripcion=El manto, el báculo y la capucha del Cuervo.
 Hasta=2026-12-28
 
+; Las caras van en tres niveles (D-626): las de siempre son gratis al crear el personaje, las de Premium salen gratis
+; mientras dura Premium y las de la tienda se pagan siempre. Qué nivel es cada una está en
+; server-rs/crates/ao-protocol/src/tienda.rs (nivel_de_cara).
+[PRODUCTO11]
+Nombre=Cara de Premium
+Tipo=Cabeza
+Precio=250
+Clase=Premium
+Descripcion=Una cara dibujada para el juego, de tu raza y tu género. Con Premium es gratis. Es para este personaje.
+
+[PRODUCTO12]
+Nombre=Cara de la tienda
+Tipo=Cabeza
+Precio=400
+Clase=Tienda
+Destacado=1
+Descripcion=Las caras más trabajadas: las de mago, asesino y nigromante. Sólo se consiguen acá. Es para este personaje.
+
+[PRODUCTO13]
+Nombre=Premium
+Tipo=Premium
+Precio=500
+Icono=26195
+Destacado=1
+Descripcion=30 días para toda la cuenta: las caras de Premium son gratis, al crear un personaje y al cambiarla, y cada semana recibís 75 créditos (300 en total).
+
 [PRODUCTO20]
 Nombre=Cambio de cabeza
 Tipo=Cabeza
 Precio=100
-Descripcion=Elegís otra cabeza de tu raza y tu género. Es para este personaje.
+Clase=Libre
+Descripcion=Elegís otra de las caras de siempre, de tu raza y tu género. Es para este personaje.
 
 [PRODUCTO21]
 Nombre=Cambio de género

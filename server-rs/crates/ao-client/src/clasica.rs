@@ -703,12 +703,25 @@ impl App {
             if self.hech_sel == Some(i) {
                 self.ui.rect(f, rgb(0, 0, 128));
             }
-            let col = if n == 0 {
+            let falta = self.espera_habilidad(n);
+            let col = if n == 0 || falta.is_some() {
                 Color::new(0.6, 0.6, 0.6, 1.0)
             } else {
                 BLANCO
             };
-            self.ui.texto(&t, f.x + 2.0, f.y, 11.0, col);
+            // D-627: las habilidades, con su pergamino y lo que falta para volver a usarlas.
+            let mut x = f.x + 2.0;
+            if self.habilidad(n).is_some() {
+                let (grh, k) = (self.grh_hechizo(n), if falta.is_some() { 0.45 } else { 1.0 });
+                self.grh_ui(grh, f.x + 1.0, f.y, alto, alto, Color::new(k, k, k, 1.0));
+                x += alto + 1.0;
+            }
+            self.ui.texto(&t, x, f.y, 11.0, col);
+            if let Some(s) = falta {
+                let t = format!("{} s", s.ceil());
+                let x = f.x + f.w - 8.0 - self.ui.ancho_texto_ex(&t, 11.0, true);
+                self.ui.texto_ex(&t, x, f.y, 11.0, rgb(255, 230, 150), true);
+            }
             self.ayuda_hechizo(f, i);
             if f.contiene(self.ui.mouse) && self.ui.click && !self.ui.click_usado {
                 self.ui.click_usado = true;
@@ -1080,9 +1093,10 @@ impl App {
         for (i, x) in MACROS_X.iter().enumerate() {
             let a = r(*x, 562.0, 32.0, 32.0);
             let m = self.cfg.macros.get(i).cloned().unwrap_or_default();
+            let hechizo = self.hechizos.get((m.hechizo as usize).wrapping_sub(1)).filter(|_| m.accion == 2).map_or(0, |h| h.0);
             let grh = match m.accion {
                 1 => 17506,
-                2 => 609,
+                2 => self.grh_hechizo(hechizo),
                 3..=5 => self
                     .inv
                     .get((m.casilla as usize).wrapping_sub(1))
@@ -1093,6 +1107,7 @@ impl App {
             if grh > 0 {
                 self.grh_ui(grh, a.x, a.y, 32.0, 32.0, WHITE);
             }
+            self.sombra_espera(a, hechizo);
             let auto = self.cfg.auto_usar(i);
             let activo = self.auto_activo == Some(i);
             if self.ui.mejorado {

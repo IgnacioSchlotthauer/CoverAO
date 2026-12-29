@@ -147,7 +147,8 @@ fn ningun_hechizo_util_cuesta_cero() {
     let perm: BTreeMap<i32, &str> = MANA_CERO_PERMITIDO.into_iter().collect();
     let perg = pergaminos(&w);
     for (i, h) in hechizos(&w) {
-        if vacio(&h) || !util(&h) {
+        // Las habilidades (D-627) cuestan vida o energía: `partes/habilidades.rs`.
+        if vacio(&h) || !util(&h) || h.es_habilidad() {
             continue;
         }
         if h.mana_requerido <= 0 {
@@ -203,10 +204,10 @@ fn pergaminos_apuntan_a_hechizos_existentes() {
     }
     for h in vendidos {
         let sp = w.data.spells.get(h as i32).unwrap();
-        assert!(sp.min_skill > 0, "hechizo {h} {} se vende y se lanza con skill 0", sp.nombre);
         assert!((1..=4).contains(&sp.target), "hechizo {h} {}: Target={}", sp.nombre, sp.target);
         assert!(sp.tipo > 0, "hechizo {h} {}: sin Tipo", sp.nombre);
-        assert!(sp.mana_requerido > 0, "hechizo {h} {} se vende y no cuesta maná", sp.nombre);
+        assert!(sp.min_skill > 0 || sp.es_habilidad(), "hechizo {h} {} se vende y se lanza con skill 0", sp.nombre);
+        assert!(sp.mana_requerido > 0 || sp.es_habilidad(), "hechizo {h} {} se vende y no cuesta maná", sp.nombre);
     }
     // Todos los hechizos con nombre tienen Target (el 102 es la Invisibilidad arcana, D-426; 103-120 y 129-152 son los escalones de la progresión lenta, D-432).
     for (i, h) in hechizos(&w) {

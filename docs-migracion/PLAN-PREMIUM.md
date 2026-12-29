@@ -67,7 +67,9 @@ Cambian cómo te ves. **Las estadísticas siguen siendo las de lo que tenés equ
 | Producto | Créditos | Notas |
 |---|---|---|
 | **Personaje con tu foto** | 600 | Cabeza en 4 direcciones y retrato; incluye 3 dibujos y te ponés el que quieras (sección 5) |
-| Cambio de cabeza | 100 | Entre las del juego, de tu raza y género |
+| Cambio de cabeza | 100 | Entre las de siempre, de tu raza y género |
+| Cara de Premium | 250 | Las dibujadas para el juego. Gratis mientras dura Premium (2.6), también al crear el personaje |
+| Cara de la tienda | 400 | Las más trabajadas (mago, asesino y nigromante). Se pagan siempre |
 | Cambio de género | 300 | |
 
 ### 2.3 Comodidad
@@ -102,11 +104,15 @@ funciona en el Battlemap. Con los hechizos de cazar, el de maná devuelve cerca 
 | Decoración de la sede | 500 | Muebles, estandartes y piso |
 | Cambio de nombre del clan | 800 | Lo pide el líder |
 
-### 2.6 Suscripción "Legionario" [M4]
+### 2.6 Premium [M4]
 
-500 créditos por 30 días. No se renueva sola.
+500 créditos por 30 días, para toda la cuenta. No se renueva sola; comprarla antes de que termine suma 30 días.
 
-- 300 créditos para gastar, repartidos por semana.
+Ya está (D-626):
+- Las caras de Premium son gratis: al crear un personaje y para cambiarla las veces que quieras. La que te pusiste queda cuando termina.
+- 300 créditos para gastar, 75 por semana.
+
+Falta:
 - Un aspecto exclusivo por mes, que queda.
 - Una pestaña de bóveda y dos publicaciones más en la subasta mientras dura.
 - Insignia en la lista de amigos y en el foro.

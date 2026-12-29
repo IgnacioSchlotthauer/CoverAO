@@ -402,6 +402,12 @@ impl World {
 
     // -------------------------------------------------------------- en juego
 
+    /// ¿Está en una partida que todavía no empezó, o que ya terminó? (D-627)
+    pub(crate) fn battle_partida_parada(&self, ui: i16) -> bool {
+        let p = self.battle.as_ref().and_then(|b| b.partida_de(&self.users[ui as usize].name.to_uppercase()));
+        p.is_some_and(|p| p.fase != Fase::Pelea || p.ronda_para.is_some())
+    }
+
     /// ¿`att` le puede hacer daño a `vic`? El `Err` es lo que se le dice.
     pub(super) fn battle_partida_deja(&self, att: i16, vic: i16) -> Result<(), &'static str> {
         let Some(b) = &self.battle else { return Ok(()) };

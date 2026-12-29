@@ -29,6 +29,18 @@ pub mod tipo {
     pub const COLGANTE: u8 = 12;
     /// D-553: la cara propia, hecha con una foto.
     pub const FOTO: u8 = 13;
+    /// D-626: 30 días de Premium.
+    pub const PREMIUM: u8 = 14;
+}
+
+/// D-626: de quién es cada cara.
+pub mod nivel_cara {
+    /// Las del juego de siempre.
+    pub const LIBRE: u8 = 1;
+    /// Las de cada clase: con Premium, o sueltas.
+    pub const PREMIUM: u8 = 2;
+    /// Las que más se destacan: sólo en la tienda.
+    pub const TIENDA: u8 = 3;
 }
 
 /// D-586: qué clase de pieza es cada una, por cómo se llama. Un aspecto sólo tapa las de su clase, así
@@ -49,12 +61,15 @@ pub mod clase {
     ];
     const CUERPO: [(&str, &str); 2] = [("Metal", "armaduras y cotas"), ("Tela", "túnicas y ropa")];
     const CABEZA: [(&str, &str); 2] = [("Metal", "cascos y yelmos"), ("Tela", "gorros y capuchas")];
+    /// En el orden de [`super::nivel_cara`].
+    const CARA: [(&str, &str); 3] = [("Libre", "de siempre"), ("Premium", "de Premium"), ("Tienda", "de la tienda")];
 
     fn todas(t: u8) -> &'static [(&'static str, &'static str)] {
         match t {
             tipo::ARMA => &ARMA,
             tipo::ARMADURA => &CUERPO,
             tipo::CASCO => &CABEZA,
+            tipo::CABEZA => &CARA,
             _ => &[],
         }
     }
@@ -430,7 +445,45 @@ pub fn clase_de_cabeza(cabeza: i16) -> Option<i32> {
     })
 }
 
-/// Las que puede elegir un personaje: primero las nuevas y después las de siempre.
+/// D-626: el nivel de una cara ([`nivel_cara`]). Las de la tienda son la del mago, la del asesino y la del nigromante.
+pub fn nivel_de_cara(cabeza: i16) -> u8 {
+    match clase_de_cabeza(cabeza) {
+        None => nivel_cara::LIBRE,
+        Some(2 | 4 | 18) => nivel_cara::TIENDA,
+        Some(_) => nivel_cara::PREMIUM,
+    }
+}
+
+/// La cara de un personaje nuevo: la que eligió si es de su raza y su género, o la primera de las suyas (como hace al entrar con
+/// 121, 314 y 315, que las ofrece el `.exe` viejo y no son de nadie).
+pub fn cara_de_nacimiento(raza: i32, genero: i32, clase: i32, elegida: i16) -> i16 {
+    if cabezas_para(raza, genero, clase).contains(&elegida) {
+        elegida
+    } else {
+        *cabezas(raza, genero).start()
+    }
+}
+
+/// Las que existen para un personaje: las de siempre, las de Premium y las de la tienda.
 pub fn cabezas_para(raza: i32, genero: i32, clase: i32) -> Vec<i16> {
-    cabezas_nuevas(raza, genero, clase).into_iter().chain(cabezas(raza, genero)).collect()
+    let mut v: Vec<i16> = cabezas(raza, genero).chain(cabezas_nuevas(raza, genero, clase)).collect();
+    v.sort_by_key(|&c| nivel_de_cara(c)); // Sin cambiar el orden de las de cada nivel.
+    v
+}
+
+#[cfg(test)]
+mod caras {
+    use super::*;
+
+    #[test]
+    fn nadie_nace_con_la_cara_de_otro() {
+        assert_eq!(cara_de_nacimiento(1, 1, 3, 17), 17);
+        // El fantasma, un número sin dibujo, la de otra raza y la del otro género.
+        for c in [500, 0, -3, 101, 70, 121] {
+            assert_eq!(cara_de_nacimiento(1, 1, 3, c), 1, "{c}");
+        }
+        for c in cabezas_para(2, 2, 2) {
+            assert_eq!(cara_de_nacimiento(2, 2, 2, c), c);
+        }
+    }
 }

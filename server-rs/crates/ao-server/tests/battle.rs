@@ -2798,6 +2798,12 @@ fn arena_de_uno() {
     assert!(s.leer(ca).dice("esperá la cuenta"));
     assert!(s.comando(ca, "BASE").dice("/ABANDONAR"));
     assert!(s.comando(ca, "COLA 2V2").dice("ya hay una partida en juego"));
+    // D-627: ni se suelta con Romper cadenas para arrancar antes.
+    s.a_pelear(&[ca]);
+    let spell = s.w.users[ua as usize].stats.user_hechizos.iter().position(|&h| h == 156).unwrap() as u8 + 1;
+    s.enviar(ca, &ClientPacket::CastSpell { spell });
+    assert!(s.enviar(ca, &ClientPacket::Work { skill: ao_data::consts::skill::MAGIA }).dice("Esperá a que empiece"));
+    assert_eq!(s.w.users[ua as usize].flags.paralizado, 1);
     s.segundos(5);
     assert_eq!(s.w.users[ua as usize].flags.paralizado, 0);
     let l = s.leer(ca);

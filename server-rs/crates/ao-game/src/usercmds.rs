@@ -1196,6 +1196,7 @@ impl World {
             u.aux_pos = u.pos;
             u.flags.en_duelo = 1;
         }
+        self.cortar_habilidad(ui);
         let x = self.rng.random_number(50, 54) as i16;
         let y = self.rng.random_number(50, 55) as i16;
         self.warp_user_char(ui, MAPA_DUELO, x, y, true)?;
@@ -1261,11 +1262,20 @@ impl World {
                 u.flags.en_death = 1;
             }
         }
+        self.cortar_habilidad(ui);
         let x = self.rng.random_number(47, 53) as i16;
         let y = self.rng.random_number(47, 53) as i16;
         self.warp_user_char(ui, sala, x, y, true)?;
         let name = self.users[ui as usize].name.clone();
         let solo = self.map_info(sala)?.num_users == 1;
+        if duelo && !solo {
+            // Arrancan parejos. Entrar solo no borra las esperas: si no, /DUELO y /SALIRDUELO las dejarían en cero.
+            for i in 1..=self.last_user {
+                if self.users[i as usize].flags.en_duelo == 1 && self.users[i as usize].pos.map == sala {
+                    self.limpiar_habilidades(i);
+                }
+            }
+        }
         if duelo {
             self.write_console_msg(
                 1,
@@ -1324,6 +1334,7 @@ impl World {
             u.aux_pos = u.pos;
             u.flags.en_death = 1;
         }
+        self.cortar_habilidad(ui);
         let x = self.rng.random_number(49, 55) as i16;
         let y = self.rng.random_number(49, 55) as i16;
         self.warp_user_char(ui, MAPA_DEATH, x, y, false)?;

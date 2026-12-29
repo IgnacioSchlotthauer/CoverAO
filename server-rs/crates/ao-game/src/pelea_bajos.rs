@@ -235,10 +235,10 @@ impl World {
     }
 
     /// Empieza la pausa: la parálisis terminó sola, con la poción o con Soltarse.
-    pub(crate) fn empezar_pausa(&mut self, ui: i16) {
+    pub(crate) fn empezar_pausa(&mut self, ui: i16, ms: u32) {
         if self.opts.pelea_niveles_bajos {
             let t = self.get_tick_count();
-            self.users[ui as usize].flags.pelea.pausa_hasta = t.saturating_add(PAUSA_MS);
+            self.users[ui as usize].flags.pelea.pausa_hasta = t.saturating_add(ms);
         }
     }
 

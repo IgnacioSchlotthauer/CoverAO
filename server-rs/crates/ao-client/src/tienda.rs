@@ -8,7 +8,7 @@
 //! El precio, el saldo y qué se puede comprar los decide el servidor (`ao-game/src/premium.rs`). Cada
 //! compra lleva un número al azar que se repite si hubo que reintentar, así no se cobra dos veces.
 
-use ao_protocol::tienda::{cabezas, cabezas_para, clase, estado, tinte, tipo, Aspecto, Compra, Mio, Producto, Tienda, LUGARES_PESTANIA};
+use ao_protocol::tienda::{cabezas, cabezas_para, clase, estado, nivel_cara, nivel_de_cara, tinte, tipo, Aspecto, Compra, Mio, Producto, Tienda, LUGARES_PESTANIA};
 use macroquad::prelude::*;
 use std::collections::HashMap;
 
@@ -40,6 +40,38 @@ pub struct Beneficios {
 impl Default for Beneficios {
     fn default() -> Self {
         Self { personajes: PERSONAJES, boveda: MAX_BANCO as u8, atajos: 1 }
+    }
+}
+
+/// [`ao_protocol::PaqueteExtra::Premium`]: las horas que le quedan a la cuenta y lo que cuesta suelta cada cara
+/// (0: no se vende, la usa cualquiera).
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Caras {
+    pub horas: i32,
+    pub premium: i32,
+    pub tienda: i32,
+}
+
+impl Caras {
+    /// "de Premium" o "de la tienda". `None`: una de siempre, o no se vende.
+    pub fn de_quien(&self, cabeza: i16) -> Option<&'static str> {
+        let nivel = nivel_de_cara(cabeza);
+        let precio = match nivel {
+            nivel_cara::PREMIUM => self.premium,
+            nivel_cara::TIENDA => self.tienda,
+            _ => 0,
+        };
+        (precio > 0).then(|| clase::nombre(tipo::CABEZA, nivel))
+    }
+
+    /// Qué hace falta para crear un personaje con esa cara. `None`: ya puede.
+    pub fn falta(&self, cabeza: i16) -> Option<String> {
+        self.de_quien(cabeza)?;
+        match nivel_de_cara(cabeza) {
+            nivel_cara::PREMIUM if self.horas > 0 => None,
+            nivel_cara::PREMIUM => Some(format!("Esta cara viene con Premium. También se compra suelta en la Tienda Legión, desde el juego: {} créditos.", miles(self.premium as i64))),
+            _ => Some(format!("Esta cara se compra en la Tienda Legión, desde el juego: {} créditos.", miles(self.tienda as i64))),
+        }
     }
 }
 
@@ -106,7 +138,7 @@ fn va_en(p: &Producto, s: Solapa) -> bool {
         Solapa::Aspectos => es_aspecto(p.tipo),
         Solapa::Colgantes => p.tipo == tipo::COLGANTE,
         Solapa::Cara => matches!(p.tipo, tipo::CABEZA | tipo::GENERO | tipo::NOMBRE | tipo::FOTO),
-        Solapa::Comodidad => matches!(p.tipo, tipo::LUGAR | tipo::BOVEDA | tipo::ATAJOS),
+        Solapa::Comodidad => matches!(p.tipo, tipo::LUGAR | tipo::BOVEDA | tipo::ATAJOS | tipo::PREMIUM),
         Solapa::Mias => false,
     }
 }
@@ -194,6 +226,7 @@ fn clase_de(p: &Producto) -> String {
         tipo::ESCUDO => "Aspecto de escudo".into(),
         tipo::CASCO => "Aspecto de casco".into(),
         tipo::CONJUNTO => format!("Conjunto de {} aspectos", p.incluye.len()),
+        tipo::CABEZA if p.clase > 0 => format!("Caras {}", clase::nombre(p.tipo, p.clase)),
         tipo::CABEZA | tipo::GENERO | tipo::NOMBRE | tipo::FOTO => "Para este personaje".into(),
         tipo::COLGANTE => "Colgante: se lleva uno por vez".into(),
         _ => "Para toda la cuenta".into(),
@@ -204,6 +237,7 @@ fn clase_de(p: &Producto) -> String {
 fn cartelito(p: &Producto) -> Option<String> {
     match p.dias {
         _ if p.estado == estado::YA_LO_TIENE => Some("Ya lo tenés".into()),
+        _ if p.precio == 0 => Some("con Premium".into()),
         0 => Some("Último día".into()),
         1 => Some("Queda 1 día".into()),
         2..=60 => Some(format!("Quedan {} días", p.dias)),
@@ -238,8 +272,12 @@ fn pregunta(p: &Producto, dato: &str, saldo: i64) -> String {
         tipo::CABEZA | tipo::GENERO => "Se aplica ahora y no se puede devolver.",
         tipo::FOTO => "Incluye tres dibujos. Si no te ponés ninguno, durante 24 horas la devolvés y te vuelven los créditos (una vez cada 30 días).",
         t if es_aspecto(t) || t == tipo::COLGANTE => "Si no te lo ponés, lo podés devolver durante 24 horas.",
+        tipo::PREMIUM => "Dura 30 días, es para toda la cuenta y no se puede devolver.",
         _ => "Es para toda la cuenta y no se puede devolver.",
     };
+    if p.precio == 0 {
+        return format!("{que}, gratis con Premium.\n{despues}");
+    }
     format!("{que} por {} créditos.\nTenés {} y te quedan {}.\n{despues}", miles(p.precio as i64), miles(saldo), miles(queda))
 }
 
@@ -506,7 +544,12 @@ impl App {
         let genero = self.user.mini.genero.clamp(1, 2);
         match p.tipo {
             _ if p.icono > 0 => self.grh_ui(p.icono, c.x + (c.w - 32.0) / 2.0, c.y + (c.h - 32.0) / 2.0, 32.0, 32.0, WHITE),
-            tipo::CABEZA => self.tl_cara(c, base.cabeza),
+            tipo::CABEZA => {
+                // Una de las que vende; en las de siempre, la suya.
+                let m = &self.user.mini;
+                let otra = cabezas_para(m.raza.clamp(1, 6) as i32, genero as i32, m.clase as i32).into_iter().find(|&h| nivel_de_cara(h) == p.clase);
+                self.tl_cara(c, otra.filter(|_| p.clase > nivel_cara::LIBRE).unwrap_or(base.cabeza));
+            }
             tipo::FOTO => {
                 let id = self.cara_de_ejemplo();
                 self.tl_retrato(r(c.x + 1.0, c.y + 1.0, c.w - 2.0, c.h - 2.0), id);
@@ -589,7 +632,8 @@ impl App {
             let xp = f.x + f.w - 90.0;
             if p.estado != estado::YA_LO_TIENE {
                 let y = if aviso.is_some() { f.y + 5.0 } else { f.y + 13.0 };
-                self.tl_texto(&miles(p.precio as i64), r(xp, y, 84.0, 17.0), O_TITULO, Alin::Der, 14.0);
+                let precio = if p.precio == 0 { "Gratis".into() } else { miles(p.precio as i64) };
+                self.tl_texto(&precio, r(xp, y, 84.0, 17.0), O_TITULO, Alin::Der, 14.0);
             }
             if let Some(t) = aviso {
                 let y = if p.estado == estado::YA_LO_TIENE { f.y + 13.0 } else { f.y + 23.0 };
@@ -692,26 +736,22 @@ impl App {
         }
     }
 
-    /// Las caras para elegir, todas a la vista.
-    fn tl_caras(&mut self, a: R, v: &mut VTienda, genero: i32) {
-        let rango = cabezas_para(self.user.mini.raza.clamp(1, 6) as i32, genero, self.user.mini.clase as i32);
+    /// Las caras de ese nivel ([`nivel_cara`]) para elegir, todas a la vista.
+    fn tl_caras(&mut self, a: R, v: &mut VTienda, genero: i32, nivel: u8) {
+        let mut rango = cabezas_para(self.user.mini.raza.clamp(1, 6) as i32, genero, self.user.mini.clase as i32);
+        rango.retain(|&h| nivel_de_cara(h) == nivel);
         if !rango.contains(&v.cabeza) {
             v.cabeza = rango[0];
         }
         self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.55));
         self.ui.borde(a, O_DORADO_OSC);
-        // Arriba las nuevas y abajo las de siempre, cada grupo con su título.
-        let nuevas = rango.iter().filter(|&&h| ao_protocol::tienda::clase_de_cabeza(h).is_some()).count();
-        let alto = ((a.h - 34.0) * nuevas as f32 / rango.len() as f32).clamp(40.0, a.h - 74.0);
-        let grupo = |y: f32, h: f32, n: usize| crate::arrastre::celdas_grilla(r(a.x + 3.0, y, a.w - 6.0, h), n, 36.0).0;
-        let (arriba, abajo) = (a.y + 16.0, a.y + 32.0 + alto);
-        self.tl_texto("Nuevas", r(a.x + 6.0, a.y + 1.0, a.w - 12.0, 14.0), O_TITULO, Alin::Izq, 11.5);
+        let titulo = format!("Caras {}", clase::nombre(tipo::CABEZA, nivel));
+        self.tl_texto(&titulo, r(a.x + 6.0, a.y + 1.0, a.w - 12.0, 14.0), O_TITULO, Alin::Izq, 11.5);
         if let Some(n) = crate::personaje::nombre_de_cabeza(v.cabeza) {
             self.tl_texto(&n, r(a.x + 6.0, a.y + 1.0, a.w - 12.0, 14.0), O_APAGADO, Alin::Der, 11.5);
         }
-        self.tl_texto("De siempre", r(a.x + 6.0, abajo - 15.0, a.w - 12.0, 14.0), O_APAGADO, Alin::Izq, 11.5);
-        let celdas = grupo(arriba, alto, nuevas).into_iter().chain(grupo(abajo, a.y + a.h - 2.0 - abajo, rango.len() - nuevas));
-        for (c, h) in celdas.zip(rango) {
+        let celdas = crate::arrastre::celdas_grilla(r(a.x + 3.0, a.y + 17.0, a.w - 6.0, a.h - 20.0), rango.len(), 48.0).0;
+        for (c, h) in celdas.into_iter().zip(rango) {
             let c = r(c.x + 1.0, c.y + 1.0, c.w - 2.0, c.h - 2.0);
             let sobre = c.contiene(self.ui.mouse);
             if v.cabeza == h || sobre {
@@ -756,7 +796,7 @@ impl App {
                 let actual = v.cabeza == base.cabeza;
                 // Sin casco, que tapa lo que se está eligiendo.
                 self.tl_probador(r(a.x, y, a.w, 122.0), v, &Vista { cabeza: v.cabeza, casco: 2, cara: 0, ..base });
-                self.tl_caras(r(a.x, y + 128.0, a.w, 124.0), v, g);
+                self.tl_caras(r(a.x, y + 128.0, a.w, 124.0), v, g, p.clase.max(nivel_cara::LIBRE));
                 y += 260.0;
                 if actual && p.tipo == tipo::CABEZA {
                     falta = Some("Ya tenés esa cabeza: elegí otra.");
@@ -854,7 +894,7 @@ impl App {
             }
             return;
         }
-        let t = format!("{} créditos", miles(p.precio as i64));
+        let t = if p.precio == 0 { "Gratis".into() } else { format!("{} créditos", miles(p.precio as i64)) };
         self.ui.texto_caja(&t, r(a.x, b.y, 150.0, b.h), Alin::Izq, 16.0, O_TITULO, true, Trazo::Sombra);
         if p.antes > p.precio {
             let x = a.x + self.ui.ancho_texto_ex(&t, 16.0, true) + 10.0;
@@ -1050,7 +1090,10 @@ pub fn demo(app: &mut App, arg: &str) {
         Producto { clase: 2, ..pieza(9, tipo::CASCO, "Capucha del Cuervo", 12817, as_(0, 0, 0, 63)) },
         Producto { antes: 900, incluye: vec![3, 7, 9], icono: 12812, aspecto: as_(544, 66, 0, 63), ..p(10, tipo::CONJUNTO, "Conjunto del Cuervo Sabio", "El manto, el báculo y la capucha.", 750) },
         Producto { icono: 15558, ..p(26, tipo::COLGANTE, "Colgante del Vampiro", "Te devuelve en vida el 3 % del daño que les hacés a las criaturas. No funciona contra los jefes.", 1200) },
-        p(20, tipo::CABEZA, "Cambio de cabeza", "Elegís otra cabeza de tu raza y tu género. Es para este personaje.", 100),
+        Producto { clase: nivel_cara::LIBRE, ..p(20, tipo::CABEZA, "Cambio de cabeza", "Elegís otra de las caras de siempre, de tu raza y tu género. Es para este personaje.", 100) },
+        Producto { clase: nivel_cara::PREMIUM, antes: 250, ..p(11, tipo::CABEZA, "Cara de Premium", "Una cara dibujada para el juego, de tu raza y tu género. Con Premium es gratis. Es para este personaje.", 0) },
+        Producto { clase: nivel_cara::TIENDA, destacado: true, ..p(12, tipo::CABEZA, "Cara de la tienda", "Las caras más trabajadas: las de mago, asesino y nigromante. Sólo se consiguen acá. Es para este personaje.", 400) },
+        Producto { icono: 26195, destacado: true, ..p(13, tipo::PREMIUM, "Premium", "30 días para toda la cuenta: las caras de Premium son gratis, al crear un personaje y al cambiarla, y cada semana recibís 75 créditos (300 en total).", 500) },
         p(21, tipo::GENERO, "Cambio de género", "Este personaje cambia de género y elegís su cabeza nueva. Si alguna prenda no le sirve, vuelve al inventario.", 300),
         Producto { icono: 12819, ..p(22, tipo::NOMBRE, "Cambio de nombre", "Este personaje pasa a llamarse como quieras. Se puede una vez cada 30 días y el nombre viejo te queda reservado 90 días.", 500) },
         p(30, tipo::FOTO, "Personaje con tu foto", "Dibujamos la cabeza de este personaje y su retrato con una foto tuya. Elegí la foto, mirá cómo queda y ponétela.", 600),

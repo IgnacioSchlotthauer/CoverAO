@@ -69,6 +69,31 @@ pub struct HechizoGuia {
     pub mana: i32,
     pub skill: i32,
     pub ataque: bool,
+    #[serde(flatten)]
+    pub gasto: Gasto,
+}
+
+/// D-627: lo que gasta una habilidad (todo 0 en un hechizo o si el archivo es viejo).
+#[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct Gasto {
+    /// En % de la vida y de la energía máximas.
+    pub vida_pct: i32,
+    pub energia_pct: i32,
+    /// Cuánto hay que esperar para volver a usarla.
+    pub espera_ms: i32,
+}
+
+impl Gasto {
+    fn es_habilidad(&self) -> bool {
+        *self != Gasto::default()
+    }
+
+    /// `10 % de vida`.
+    fn texto(&self) -> String {
+        let v = [(self.vida_pct, "vida"), (self.energia_pct, "energía")];
+        v.iter().filter(|x| x.0 > 0).map(|(p, que)| format!("{p} % de {que}")).collect::<Vec<_>>().join(" y ")
+    }
 }
 
 /// Un hechizo nuevo y el pergamino que lo enseña.
@@ -79,6 +104,25 @@ pub struct HechizoNivel {
     pub obj: i32,
     /// Lo que gasta esta clase, si no es lo del hechizo (D-615).
     pub mana: i32,
+    #[serde(flatten)]
+    pub gasto: Gasto,
+}
+
+impl HechizoNivel {
+    /// Lo que gasta si es una habilidad. Puede venir en el nivel o en la lista de hechizos.
+    fn habilidad(&self, g: &GuiaDatos) -> Option<Gasto> {
+        let general = g.hechizos.get(&self.hechizo).map(|h| h.gasto).unwrap_or_default();
+        [self.gasto, general].into_iter().find(Gasto::es_habilidad)
+    }
+
+    /// `maná 450` o, en una habilidad, `10 % de vida`.
+    fn cuesta(&self, g: &GuiaDatos) -> String {
+        match self.habilidad(g) {
+            Some(a) => a.texto(),
+            None if self.mana > 0 => format!("maná {}", self.mana),
+            None => format!("maná {}", g.hechizos.get(&self.hechizo).map_or(0, |h| h.mana)),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Default, Deserialize, PartialEq)]
@@ -240,7 +284,7 @@ pub enum Entrada {
         fabricado: bool,
     },
     /// Hechizo nuevo (con su pergamino).
-    Hechizo { hechizo: i32, obj: i32, mana: i32 },
+    Hechizo(HechizoNivel),
 }
 
 /// Una fila de la lista: un nivel con lo nuevo y sus hitos.
@@ -298,13 +342,7 @@ pub fn filas(c: &ClaseGuia, bajos: bool, nivel_actual: i32) -> Vec<Fila> {
                 fabricado: true,
             });
         }
-        for h in &n.hechizos {
-            entradas.push(Entrada::Hechizo {
-                hechizo: h.hechizo,
-                obj: h.obj,
-                mana: h.mana,
-            });
-        }
+        entradas.extend(n.hechizos.iter().map(|h| Entrada::Hechizo(*h)));
         if !entradas.is_empty() || !n.hitos.is_empty() || n.nivel == nivel_actual {
             out.push(Fila {
                 nivel: n.nivel,
@@ -316,15 +354,16 @@ pub fn filas(c: &ClaseGuia, bajos: bool, nivel_actual: i32) -> Vec<Fila> {
     out
 }
 
-/// Lo que conviene llevar aprendido a ese nivel: los dos últimos hechizos de ataque y los dos últimos de los
-/// otros, con el nivel de cada uno.
+/// Lo que conviene llevar aprendido a ese nivel: los dos últimos hechizos de ataque, los dos últimos de los otros y
+/// todas las habilidades (D-627: se usan de a una, según el momento), con el nivel de cada uno.
 fn hechizos_de_ahora(g: &GuiaDatos, c: &ClaseGuia, nivel: i32) -> Vec<(i32, HechizoNivel)> {
     let todos: Vec<_> = c.niveles.iter().filter(|n| n.nivel <= nivel).flat_map(|n| n.hechizos.iter().map(|h| (n.nivel, *h))).collect();
+    let (habilidades, hechizos): (Vec<_>, Vec<_>) = todos.into_iter().partition(|(_, h)| h.habilidad(g).is_some());
     let ultimos = |ataque: bool| {
         let suyo = |h: &HechizoNivel| g.hechizos.get(&h.hechizo).is_some_and(|x| x.ataque == ataque);
-        todos.iter().rev().filter(|(_, h)| suyo(h)).take(2).copied().collect::<Vec<_>>()
+        hechizos.iter().rev().filter(|(_, h)| suyo(h)).take(2).copied().collect::<Vec<_>>()
     };
-    [ultimos(true), ultimos(false)].concat()
+    [ultimos(true), ultimos(false), habilidades].concat()
 }
 
 /// Fila del nivel `nivel` o, si no tiene, la última anterior.
@@ -454,14 +493,16 @@ fn ayuda_entrada(g: &GuiaDatos, e: &Entrada, nivel_fila: i32) -> String {
                 l.push(format!("· {d}"));
             }
         }
-        Entrada::Hechizo { hechizo, obj, mana } => {
-            let h = g.hechizos.get(hechizo).cloned().unwrap_or_default();
+        Entrada::Hechizo(e) => {
+            let h = g.hechizos.get(&e.hechizo).cloned().unwrap_or_default();
             l.push(h.nombre.clone());
-            l.push(format!(
-                "{} · maná {} · Magia {}",
-                h.efecto, if *mana > 0 { *mana } else { h.mana }, h.skill
-            ));
-            if let Some(o) = g.objetos.get(obj) {
+            let pide = match e.habilidad(g) {
+                Some(a) if a.espera_ms > 0 => format!("se puede volver a usar a los {} s", a.espera_ms / 1000),
+                Some(_) => "sin maná".into(),
+                None => format!("Magia {}", h.skill),
+            };
+            l.push([h.efecto, e.cuesta(g), pide].join(" · "));
+            if let Some(o) = g.objetos.get(&e.obj) {
                 l.push(format!("Pergamino: {}", o.nombre));
                 if o.precio > 0 {
                     l.push(format!("Precio: ${}", miles(o.precio)));
@@ -858,10 +899,16 @@ impl App {
         let wc = ((a.w - 14.0) / 2.0).floor();
         let hechizos = hechizos_de_ahora(g, c, nivel);
         if !hechizos.is_empty() {
-            self.etiqueta_oscura("Tus mejores hechizos", a.x, y);
+            let habilidades = hechizos.iter().filter(|(_, h)| h.habilidad(g).is_some()).count();
+            let titulo = match habilidades {
+                0 => "Tus mejores hechizos",
+                n if n == hechizos.len() => "Las habilidades de tu clase",
+                _ => "Tus mejores hechizos y habilidades",
+            };
+            self.etiqueta_oscura(titulo, a.x, y);
             y += 18.0;
             for (i, (n, h)) in hechizos.iter().enumerate() {
-                let e = Entrada::Hechizo { hechizo: h.hechizo, obj: h.obj, mana: h.mana };
+                let e = Entrada::Hechizo(*h);
                 self.dibujar_entrada_guia(g, &e, r(a.x + (i % 2) as f32 * (wc + 14.0), y + (i / 2) as f32 * ALTO, wc, 38.0), *n, false, a);
             }
             y += hechizos.len().div_ceil(2) as f32 * ALTO + 8.0;
@@ -893,7 +940,7 @@ impl App {
         self.ui.texto_caja(&format!("Nivel {}", f.nivel), r(a.x + 10.0, a.y, 70.0, a.h), Alin::Izq, 13.0, O_TITULO, true, Trazo::Sombra);
         let entran = ((a.w - 90.0) / 38.0) as usize;
         for (i, e) in f.entradas.iter().take(entran).enumerate() {
-            let (Entrada::Obj { obj, .. } | Entrada::Hechizo { obj, .. }) = e;
+            let (Entrada::Obj { obj, .. } | Entrada::Hechizo(HechizoNivel { obj, .. })) = e;
             let c = r(a.x + 84.0 + i as f32 * 38.0, a.y + 3.0, 34.0, 34.0);
             self.ui.rect(c, Color::new(0.0, 0.0, 0.0, 0.45));
             self.ui.borde(c, O_DORADO_OSC);
@@ -1057,23 +1104,23 @@ impl App {
                     )
                 }
             }
-            Entrada::Hechizo { hechizo, obj, mana } => {
-                let h = g.hechizos.get(hechizo).cloned().unwrap_or_default();
-                let sabe = self.hechizos.iter().any(|(id, _)| *id as i32 == *hechizo);
-                let tipo = if h.ataque {
-                    "Hechizo de ataque"
-                } else {
-                    "Hechizo"
+            Entrada::Hechizo(e) => {
+                let h = g.hechizos.get(&e.hechizo).cloned().unwrap_or_default();
+                let sabe = self.hechizos.iter().any(|(id, _)| *id as i32 == e.hechizo);
+                let tipo = match e.habilidad(g) {
+                    Some(_) => "Habilidad",
+                    None if h.ataque => "Hechizo de ataque",
+                    None => "Hechizo",
                 };
                 let l2 = g
                     .objetos
-                    .get(obj)
+                    .get(&e.obj)
                     .map(|o| precio_donde(g, o))
                     .unwrap_or_default();
                 (
-                    *obj,
+                    e.obj,
                     h.nombre.clone(),
-                    format!("{tipo} · maná {}", if *mana > 0 { *mana } else { h.mana }),
+                    format!("{tipo} · {}", e.cuesta(g)),
                     sabe.then_some("ya lo sabés"),
                     l2,
                 )
@@ -1167,7 +1214,7 @@ mod tests {
                     .map(|&h| HechizoNivel {
                         hechizo: h,
                         obj: 900 + h,
-                        mana: 0,
+                        ..Default::default()
                     })
                     .collect(),
                 hitos: hitos.iter().map(|s| s.to_string()).collect(),
@@ -1233,11 +1280,7 @@ mod tests {
         );
         assert_eq!(
             f[2].entradas,
-            vec![Entrada::Hechizo {
-                hechizo: 7,
-                obj: 907,
-                mana: 0,
-            }]
+            vec![Entrada::Hechizo(HechizoNivel { hechizo: 7, obj: 907, ..Default::default() })]
         );
         // El Sacro va como alternativa, hasta el último nivel en que le gana a la tienda.
         assert_eq!(f[4].nivel, 30);
@@ -1264,6 +1307,29 @@ mod tests {
         );
         assert_eq!(fila_de_nivel(&f, 3), 1);
         assert_eq!(fila_de_nivel(&f, 20), 3);
+    }
+
+    /// D-627: lo que gasta una habilidad en vez de "maná 0", venga en el nivel o en la lista de hechizos.
+    #[test]
+    fn las_habilidades_dicen_lo_que_cuestan() {
+        let g = GuiaDatos::desde_json(
+            r#"{"hechizos":{"157":{"nombre":"Grito de guerra","efecto":"golpes más fuertes","vida_pct":10,"espera_ms":45000},
+                "158":{"nombre":"Segundo aliento","efecto":"cura"},
+                "7":{"nombre":"Curar","mana":12,"skill":5},"9":{"nombre":"Dardo","mana":30,"ataque":true}},
+              "clases":[{"numero":14,"niveles":[
+                {"nivel":1,"hechizos":[{"hechizo":9,"obj":1,"mana":25},{"hechizo":7,"obj":2}]},
+                {"nivel":16,"hechizos":[{"hechizo":157,"obj":3}]},
+                {"nivel":30,"hechizos":[{"hechizo":158,"obj":4,"energia_pct":60,"vida_pct":5,"espera_ms":60000}]}]}]}"#,
+        )
+        .unwrap();
+        let v = hechizos_de_ahora(&g, &g.clases[0], 50);
+        let cuestan: Vec<(i32, String)> = v.iter().map(|(n, h)| (*n, h.cuesta(&g))).collect();
+        let e = |n: i32, s: &str| (n, s.to_string());
+        assert_eq!(cuestan, vec![e(1, "maná 25"), e(1, "maná 12"), e(16, "10 % de vida"), e(30, "5 % de vida y 60 % de energía")]);
+        assert_eq!(hechizos_de_ahora(&g, &g.clases[0], 29).len(), 3);
+        let ayuda = |k: usize| ayuda_entrada(&g, &Entrada::Hechizo(v[k].1), v[k].0);
+        assert_eq!(ayuda(2), "Grito de guerra\ngolpes más fuertes · 10 % de vida · se puede volver a usar a los 45 s");
+        assert!(ayuda(1).ends_with("maná 12 · Magia 5"), "{}", ayuda(1));
     }
 
     #[test]
@@ -1418,19 +1484,21 @@ mod tests {
                 assert!(v.monedas > 0 && v.npc.starts_with("Intendente") && g.objetos[o].tramo.starts_with("Sacro"));
             }
         }
-        // Las clases con maná compran hechizos; las otras no.
-        assert!(g
-            .clase(2)
-            .unwrap()
-            .niveles
-            .iter()
-            .any(|n| !n.hechizos.is_empty()));
-        assert!(g
-            .clase(3)
-            .unwrap()
-            .niveles
-            .iter()
-            .all(|n| n.hechizos.is_empty()));
+        // Las clases con maná compran hechizos y las guerreras, habilidades: el Paladín y el Asesino, las dos cosas (D-627).
+        for c in &g.clases {
+            let todos = || c.niveles.iter().flat_map(|n| &n.hechizos);
+            let habilidades = todos().filter(|h| h.habilidad(&g).is_some()).count();
+            let suyas = match c.nombre.as_str() {
+                "Guerrero" | "Mercenario" | "Gladiador" | "Cazador" | "Ladrón" => 4,
+                "Paladín" | "Asesino" => 3,
+                _ => 0,
+            };
+            assert_eq!(habilidades, suyas, "{}", c.nombre);
+            assert_eq!(todos().count() > habilidades, c.mana_por_nivel > 0, "{}", c.nombre);
+            for h in todos().filter_map(|h| h.habilidad(&g)) {
+                assert!(h.espera_ms >= 40_000 && h.vida_pct + h.energia_pct > 0, "{}: {h:?}", c.nombre);
+            }
+        }
         for o in g.objetos.values() {
             assert!(!o.nombre.is_empty());
         }

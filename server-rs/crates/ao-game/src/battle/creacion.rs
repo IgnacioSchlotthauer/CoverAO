@@ -11,7 +11,7 @@ use crate::world::World;
 use ao_data::accounts::normalize_name;
 use ao_data::battle::clave_clase;
 use ao_data::consts::{attr, class, race, skill, MAXUSERHECHIZOS};
-use ao_protocol::{atributos, ServerPacket};
+use ao_protocol::{atributos, tienda, ServerPacket};
 use vb6compat::ini::ProfileFile;
 use vb6compat::num::cbyte;
 use vb6compat::{VbError, VbResult};
@@ -204,6 +204,8 @@ impl World {
             Some("Elegí la raza y el género del personaje.".to_string())
         } else if num >= max as u32 {
             Some(format!("Ya tenés {max} personajes de batalla, el máximo por cuenta. Borrá uno para crear otro."))
+        } else if tienda::nivel_de_cara(cabeza) != tienda::nivel_cara::LIBRE {
+            Some("En el Battle se usan las caras de siempre. Elegí otra.".to_string()) // D-626
         } else {
             self.battle_nombre_rechazado(name, account).map(str::to_string)
         };
@@ -243,7 +245,7 @@ impl World {
             let u = &mut self.users[ui as usize];
             u.orig_char = u.ch;
             if cabeza > 0 {
-                u.orig_char.head = cabeza;
+                u.orig_char.head = tienda::cara_de_nacimiento(u.raza, u.genero, u.clase, cabeza);
             }
             u.ch.weapon_anim = crate::tcp::NINGUN_ARMA;
             u.ch.shield_anim = crate::tcp::NINGUN_ESCUDO;

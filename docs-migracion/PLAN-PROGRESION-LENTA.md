@@ -147,6 +147,54 @@ clase, `MinELV` = nivel) cuesta lo mismo que dice la tabla.
 | 143 | Garra de la muerte *(PvP)* | Nigromante | 25 | 541 / 90 | 60–76 | $750.000 | — | Hechizos de Nigromante |
 | 147 | Martillo de luz *(PvP)* | Paladín | 26 | 225 / 80 | 52–68 | $650.000 | — | Hechizos de Paladín |
 
+## Habilidades de las clases guerreras (P-292, D-627)
+
+Los hechizos 156 a 177 y sus libros, 2058 a 2079. Son hechizos con `EsperaMs`: se lanzan sobre uno mismo, no gastan maná ni piden Magia y cuestan una
+parte de la vida o de la energía máximas.
+
+| Clase | Habilidad | Nivel | Precio | Cuesta | Qué hace | Espera |
+|---|---|---|---|---|---|---|
+| Guerrero, Mercenario, Gladiador, Cazador, Ladrón | Romper cadenas (156) | 25 | 450,000 | 30 % de vida | quita parálisis, 3 s sin que te paralicen de nuevo, recibís 25 % más de daño, dura 6 s | 60 s |
+| Guerrero | Grito de guerra (157) | 16 | 40,000 | 10 % de vida | pegás 40 % más (13 % a criaturas), recibís 15 % más de daño, dura 6 s | 45 s |
+| Guerrero | Segundo aliento (158) | 30 | 1,000,000 | 60 % de energía | cura 20 % de tu vida | 60 s |
+| Guerrero | Muro de acero (159) | 40 | 1,800,000 | 50 % de energía | recibís 30 % menos de daño, pegás 20 % menos, dura 6 s | 60 s |
+| Mercenario | Pulso firme (160) | 20 | 150,000 | 10 % de vida | los próximos 2 ataques no fallan y pegan 15 % menos, recibís 15 % más de daño, dura 6 s | 45 s |
+| Mercenario | Vendaje de campaña (161) | 30 | 1,000,000 | 60 % de energía | cura 25 % de tu vida | 60 s |
+| Mercenario | Precio de sangre (162) | 40 | 1,800,000 | 15 % de vida | pegás 30 % más (10 % a criaturas), dura 6 s | 60 s |
+| Gladiador | Sed de arena (163) | 17 | 40,000 | 50 % de energía | te cura 25 % de lo que pegás, dura 6 s | 45 s |
+| Gladiador | Juego de piernas (164) | 33 | 1,000,000 | 50 % de energía | golpes y flechas te aciertan 15 puntos menos, pegás 10 % menos, dura 5 s | 45 s |
+| Gladiador | Golpe de arena (165) | 43 | 1,800,000 | 10 % de vida | el próximo ataque no falla y pega 40 % menos, recibís 15 % más de daño, dura 5 s | 60 s |
+| Cazador | Hierbas del monte (166) | 16 | 40,000 | 60 % de energía | cura veneno, cura 15 % de tu vida | 60 s |
+| Cazador | Ojo de halcón (167) | 24 | 450,000 | 10 % de vida | los próximos 3 ataques no fallan y pegan 10 % menos, recibís 20 % más de daño, dura 6 s | 60 s |
+| Cazador | Paso del zorro (168) | 40 | 1,800,000 | 50 % de energía | golpes y flechas te aciertan 20 puntos menos, pegás 15 % menos, dura 5 s | 45 s |
+| Paladín | Voto del cruzado (169) | 20 | 150,000 | 10 % de vida | pegás 40 % más (13 % a criaturas), recibís 10 % más de daño, dura 6 s | 45 s |
+| Paladín | Égida de la fe (170) | 30 | 1,000,000 | 50 % de energía | recibís 20 % menos de daño, pegás 15 % menos, dura 6 s | 60 s |
+| Paladín | Plegaria de batalla (171) | 40 | 1,800,000 | 70 % de energía | cura 20 % de tu vida | 60 s |
+| Asesino | Punto débil (172) | 20 | 150,000 | 10 % de vida | el próximo ataque no falla y pega 30 % más (10 % a criaturas), recibís 15 % más de daño, dura 5 s | 45 s |
+| Asesino | Paso de sombra (173) | 30 | 1,000,000 | 50 % de energía | golpes y flechas te aciertan 20 puntos menos, recibís 15 % más de daño, dura 5 s | 45 s |
+| Asesino | Filo hambriento (174) | 41 | 1,800,000 | 5 % de vida | te cura 40 % de lo que pegás, dura 6 s | 60 s |
+| Ladrón | Ensañarse (175) | 16 | 40,000 | 10 % de vida | pegás 60 % más (20 % a criaturas), recibís 15 % más de daño, dura 6 s | 45 s |
+| Ladrón | Escurrirse (176) | 22 | 150,000 | 40 % de energía | golpes y flechas te aciertan 30 puntos menos, dura 6 s | 40 s |
+| Ladrón | Remiendo apurado (177) | 35 | 1,000,000 | 60 % de energía | cura 30 % de tu vida | 60 s |
+
+Reglas (`habilidades.rs`):
+
+- Entre dos cualesquiera pasan 10 segundos, y ninguna dura más de 6: nunca hay dos juntas. La única que no espera es Romper cadenas, que corta la que estaba.
+- Contra jugadores, la suba no lleva un golpe más allá del 85 % de la vida máxima del otro. La puñalada se calcula sobre el golpe sin la suba.
+- Contra criaturas la suba vale un tercio.
+- Un golpe seguro le gana a la esquiva, y la esquiva no baja la puntería del otro de 10 %.
+- No tocan fuerza, agilidad ni los intervalos de ataque.
+- Descubren al oculto. No se usan muerto, meditando, descansando, fuera del modo combate ni en la cuenta regresiva del Battle.
+- Morir corta el efecto pero no las esperas; salir y volver a entrar tampoco las borra. Al empezar un reto, un duelo, un torneo o una ronda del Battle,
+  todos arrancan sin efectos ni esperas. En el deathmatch, donde se entra y se sale cuando se quiere, las esperas siguen.
+
+Medido el 29/12 con `matriz_combate.rs` (`MATRIZ_HABILIDADES=1`, que las usa apenas puede), contra lo mismo sin habilidades:
+
+- Duelos a nivel 20, 35 y 50, con y sin pociones, cambio promedio del porcentaje de peleas ganadas: Paladín +4, Cazador +3, Ladrón +2, Mercenario +1, Gladiador 0,
+  Asesino −1, Guerrero −3; las demás clases, entre −3 y +1. La mayor suba en un solo nivel es la del Cazador a 35 sin pociones (de 77 a 90) y la mayor baja, la del
+  Guerrero a 20 y a 50 sin pociones (de 66 a 52 y de 75 a 62).
+- Subir de nivel cazando (`caza_seguida`, nivel 15 a 50): entre −4 y +3 % de experiencia por hora, que es lo que varía la medición de una corrida a otra.
+
 ## Equipo nuevo
 
 Objetos 1615–1718, 1761–1763 y el set Glacial 1764–1766 (D-434; los de tienda, en todas las ciudades principales; los Sacro, sólo fabricados; el precio de un Sacro es el valor de venta al NPC). Pergaminos 1719–1760.

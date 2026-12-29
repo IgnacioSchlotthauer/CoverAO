@@ -1521,7 +1521,7 @@ impl World {
                                 }
                                 self.users[ui as usize].flags.pelea.espera_objeto_hasta =
                                     ahora.saturating_add(obj.espera_ms as u32);
-                                self.empezar_pausa(ui);
+                                self.empezar_pausa(ui, crate::pelea_bajos::PAUSA_MS);
                             }
                             self.users[ui as usize].flags.paralizado = 0;
                             if self.opts.combate_sincronizado {
@@ -1748,7 +1748,8 @@ impl World {
                     );
                     return Ok(());
                 }
-                if self.users[ui as usize].stats.max_man > 0 {
+                let habilidad = self.es_habilidad(self.obj(oi)?.hechizo_index);
+                if self.users[ui as usize].stats.max_man > 0 || habilidad {
                     let f = &self.users[ui as usize].flags;
                     if f.hambre == 0 && f.sed == 0 {
                         self.agregar_hechizo(ui, slot as i16)?;

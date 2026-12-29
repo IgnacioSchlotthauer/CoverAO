@@ -70,6 +70,7 @@ Se piden con doble clic y se ven con `/QUEST`. Las del principio pagan oro, expe
 
 - Repartí las **habilidades** en Menú, Estadísticas. Las que te convienen aparecen marcadas.
 - Fijate en la Guía de clase si ya podés usar algo nuevo.
+- Las clases guerreras aprenden **habilidades de combate** desde el nivel 16, con los libros de Manuales. No gastan maná: cuestan vida o energía.
 - Los objetos que no podés usar se ven en rojo.
 
 ## Si morís

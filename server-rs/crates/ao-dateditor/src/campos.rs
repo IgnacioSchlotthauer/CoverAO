@@ -484,6 +484,7 @@ const H_COSTO: &str = "Costo y requisitos";
 const H_EFECTO: &str = "Efectos sobre vida, maná y atributos";
 const H_ESTADO: &str = "Estados";
 const H_INVOCA: &str = "Invocación";
+const H_HABILIDAD: &str = "Habilidad (sin maná, D-627)";
 const H_GRAF: &str = "Gráficos y sonido";
 const H_MSG: &str = "Mensajes";
 
@@ -734,6 +735,17 @@ pub static HECHIZO: &[Campo] = &[
     c("DuracionMs", "Duración (ms)", H_ESTADO, Largo, "Cuánto paraliza o inmoviliza, en milisegundos (vacío = IntervaloParalizado de Server.ini; D-523)."),
     c("DuracionNpcMs", "Duración en criaturas (ms)", H_ESTADO, Largo, "Lo mismo cuando le cae a una criatura. Nunca pasa de `paralisis_criaturas_segundos` (60; D-578)."),
     c("NivelMaximo", "Nivel máximo", H_ESTADO, Byte, "Último nivel que lo puede lanzar (0 = cualquiera; D-523)."),
+    rango(c("EsperaMs", "Espera para volver a usarla (ms)", H_HABILIDAD, Largo, "Mayor que 0: es una habilidad. Se usa sobre uno mismo (AutoLanzar=1, Target=1), no gasta maná ni pide Magia y la puede aprender una clase sin maná. Entre una habilidad y otra pasan además 10 segundos."), 0.0, 600_000.0),
+    rango(c("EfectoMs", "Cuánto dura (ms)", H_HABILIDAD, Largo, "Lo que duran los cambios de golpe, defensa, esquiva, robo de vida y aciertos. Hasta 6000, así nunca hay dos juntas."), 0.0, 600_000.0),
+    rango(c("VidaPct", "Cuesta vida (%)", H_HABILIDAD, Entero, "Parte de la vida máxima que gasta. Nunca mata: hay que tener más que eso."), 0.0, 90.0),
+    rango(c("EnergiaPct", "Cuesta energía (%)", H_HABILIDAD, Entero, "Parte de la energía máxima que gasta. No va en «Energía necesaria», que son puntos."), 0.0, 100.0),
+    rango(c("GolpePct", "Cambia el golpe (%)", H_HABILIDAD, Entero, "Cuánto más daño hacen las armas (negativo: cuánto menos). La suba vale la tercera parte contra criaturas."), -90.0, 100.0),
+    rango(c("DefensaPct", "Cambia la defensa (%)", H_HABILIDAD, Entero, "Cuánto menos daño se recibe de golpes y hechizos (negativo: cuánto más)."), -90.0, 90.0),
+    c("Aciertos", "Ataques que no fallan", H_HABILIDAD, Byte, "Cuántos de los próximos ataques no fallan. Lo que no se usa mientras dura se pierde."),
+    rango(c("EsquivaPct", "Esquiva (puntos)", H_HABILIDAD, Entero, "Cuántos puntos pierde la puntería de los que le tiran golpes o flechas. No sirve contra hechizos."), 0.0, 100.0),
+    rango(c("RoboVidaPct", "Devuelve vida al pegar (%)", H_HABILIDAD, Entero, "Parte del daño hecho con el arma que vuelve en vida."), 0.0, 100.0),
+    rango(c("CuraPct", "Cura en el acto (%)", H_HABILIDAD, Entero, "Parte de la vida máxima que cura al usarla."), 0.0, 100.0),
+    rango(c("PausaMs", "Sin que lo paralicen de nuevo (ms)", H_HABILIDAD, Largo, "Con RemoverParalisis=1: cuánto tiempo no lo pueden volver a paralizar."), 0.0, 600_000.0),
     c("WAV", "Sonido", H_GRAF, Entero, "Número de .wav."),
     c("FXgrh", "Efecto visual", H_GRAF, Entero, "Número de FX."),
     c("Loops", "Repeticiones del efecto", H_GRAF, Byte, ""),

@@ -952,7 +952,7 @@ impl BattleDat {
             .map_or(&[], Vec::as_slice)
     }
 
-    /// Hechizos con los que nace la clase (vacío si no usa magia).
+    /// Hechizos con los que nace la clase; las que no usan maná, sus habilidades (D-627).
     pub fn hechizos(&self, clase: i32) -> &[i16] {
         clave_clase(clase).and_then(|k| self.hechizos.get(k)).map_or(&[], Vec::as_slice)
     }
@@ -1154,11 +1154,22 @@ mod tests {
         assert_eq!((l.nombre.as_str(), &l.puntos), ("Arena 2", &[vec![(44, 21)], vec![(56, 21)]]));
         assert_eq!(d.lugares(Modo::Dos)[0].puntos, [vec![(15, 19), (15, 23)], vec![(27, 19), (27, 23)]]);
         assert_eq!((d.salas.rondas_para_ganar, d.equipos.meta, d.colas.pena_min), (2, 50, 15));
+        let dat = std::path::Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../datos-editados/Dat/Hechizos.dat");
+        let hz = crate::spells::load_spells_from(&vb6compat::ini::IniReader::load(&dat).unwrap());
         for (c, k) in CLASES {
             assert!(!d.kit(c as i32, race::HUMANO as i32).is_empty(), "{k}");
             assert_ne!(d.kit(c as i32, race::ENANO as i32), d.kit(c as i32, race::ORCO as i32), "{k}");
-            let magia = !["LADRON", "GUERRERO", "GLADIADOR", "CAZADOR", "MERCENARIO"].contains(&k);
-            assert_eq!(!d.hechizos(c as i32).is_empty(), magia, "{k}");
+            // D-627: sin maná, sólo la de soltarse y las tres propias; el Paladín y el Asesino, las tres además de los hechizos.
+            let (sin_mana, propias) = match k {
+                "LADRON" | "GUERRERO" | "GLADIADOR" | "CAZADOR" | "MERCENARIO" => (true, 4),
+                "PALADIN" | "ASESINO" => (false, 3),
+                _ => (false, 0),
+            };
+            let h = d.hechizos(c as i32);
+            let habilidades = h.iter().filter(|&&x| hz.get(x as i32).unwrap().es_habilidad()).count();
+            assert_eq!((habilidades, habilidades == h.len()), (propias, sin_mana), "{k}");
+            // El libro tiene 35 lugares: para que entren, al Paladín se le va un ataque y no el Resucitar.
+            assert!(h.len() <= 35 && (k != "PALADIN" || h.contains(&11)), "{k}: {h:?}");
         }
         // Las trabajadoras no entran.
         assert_eq!(clave_clase(class::HERRERO as i32), None);

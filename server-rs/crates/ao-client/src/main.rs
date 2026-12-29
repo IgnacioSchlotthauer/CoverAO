@@ -42,6 +42,7 @@ mod grilla;
 mod grupo;
 mod guia_battle;
 mod guia_clase;
+mod habilidades;
 mod primeros_pasos;
 mod hud;
 mod info_objetos;

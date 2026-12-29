@@ -55,7 +55,7 @@ const PASO: f32 = 35.0;
 /// Intervalo de usar un objeto (`INT_USEITEMU` del cliente viejo).
 const INT_USAR: f64 = 0.45;
 /// Gráfico del pergamino que usan los macros de hechizo.
-const GRH_HECHIZO: i32 = 609;
+pub const GRH_HECHIZO: i32 = 609;
 
 // `eOBJType` (Declares.bas) de lo que se equipa.
 const OT_WEAPON: u8 = 2;
@@ -361,10 +361,11 @@ impl App {
             if self.cfg.juego.barra_atajos {
                 let origen =
                     crate::arrastre::Origen::Hechizo(atajo.casilla.saturating_sub(1) as usize);
+                let grh = self.grh_hechizo(atajo.indice);
                 self.arrastre = Some(Arrastre {
                     atajo: Some(atajo),
                     origen,
-                    grh: GRH_HECHIZO,
+                    grh,
                     desde: self.ui.mouse,
                 });
             }
@@ -447,7 +448,11 @@ impl App {
                     } else {
                         Color::new(1.0, 1.0, 1.0, 0.35)
                     };
-                    self.grh_ui(GRH_HECHIZO, c.x, c.y, LADO, LADO, col);
+                    let grh = self.grh_hechizo(a.indice);
+                    self.grh_ui(grh, c.x, c.y, LADO, LADO, col);
+                    if hay {
+                        self.sombra_espera(r(c.x + 1.0, c.y + 1.0, LADO - 2.0, LADO - 2.0), a.indice);
+                    }
                     let corto: String = a.nombre.chars().take(6).collect();
                     self.ui.texto_caja(
                         &corto,

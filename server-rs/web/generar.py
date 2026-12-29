@@ -458,8 +458,9 @@ class Wiki:
             desc = (d.get('DESC') or '').strip()
             cuerpo = (f'<article><header class="titulo">{casilla(ic, nom)}<h1>{esc(nom)}</h1></header>'
                       + (f'<p>{esc(desc)}</p>' if desc else '')
-                      + ficha([('Efecto', esc(ef[:1].upper() + ef[1:])), ('Maná', texto_mana(h)),
-                               ('Habilidad de Magia', str(D.hz(h, 'MINSKILL')) if D.hz(h, 'MINSKILL') else '')])
+                      + ficha([('Efecto', esc(ef[:1].upper() + ef[1:])), ('Maná', '' if D.es_habilidad(h) else texto_mana(h)),
+                               ('Habilidad de Magia', str(D.hz(h, 'MINSKILL')) if D.hz(h, 'MINSKILL') else ''),
+                               ('Gasta', D.costo_habilidad(h)), ('Espera', texto_espera(h))])
                       + '<h2>Quién lo aprende</h2>' + ('<ul class="columnas">' + ''.join(
                           f'<li><a href="@/{self.url_clase[c]}">{D.CLASES[c]}</a>: nivel {L}</li>' for c, L in sorted(cl, key=lambda x: x[1])) + '</ul>'
                           if cl else '<p>Ninguna clase lo aprende hoy.</p>')
@@ -469,12 +470,13 @@ class Wiki:
             precio = D.g(perg, 'VALOR') if perg and D.en_tienda(perg) else 0
             filas.append({'datos': {'clase': ' '.join(str(c) for c, _ in cl), 'nivel': nivel, 'hace': ' '.join(efectos(h))},
                           'celdas': [(f'<a class="cosa" href="@/{self.url_hz[h]}">{casilla(ic, "", True)}<span>{esc(nom)}</span></a>', nom),
-                                     (esc(ef), ef), (miles(D.hz(h, 'MANAREQUERIDO')), D.hz(h, 'MANAREQUERIDO')),
+                                     (esc(ef), ef), (D.costo_habilidad(h) or f"{miles(D.hz(h, 'MANAREQUERIDO'))} de maná", D.hz(h, 'MANAREQUERIDO')),
                                      (str(nivel or ''), nivel), (miles(precio) if precio else '', precio)]})
-        cuerpo = ('<h1>Hechizos</h1><p>Se aprenden usando el pergamino. El nivel es el primero en que alguna clase lo puede tirar.</p>'
-                  + filtros(('clase', 'Clase', [(c, D.CLASES[c]) for c in D.ORDEN if D.mana(c, 50) > 0]), 'nivel',
+        cuerpo = ('<h1>Hechizos</h1><p>Se aprenden usando el pergamino. El nivel es el primero en que alguna clase lo puede tirar. '
+                  'Las clases guerreras aprenden habilidades: no gastan maná, cuestan vida o energía y cada una tiene su espera.</p>'
+                  + filtros(('clase', 'Clase', [(c, D.CLASES[c]) for c in D.ORDEN if D.hechizos_de_clase(c)]), 'nivel',
                             ('hace', 'Qué hace', list(HACE.items())), donde='hechizo')
-                  + tabla(['Hechizo', 'Efecto', 'Maná', 'Nivel', 'Precio'], filas, 'grande', True))
+                  + tabla(['Hechizo', 'Efecto', 'Gasta', 'Nivel', 'Precio'], filas, 'grande', True))
         self.s.pagina('wiki/hechizos/index.html', 'Hechizos', cuerpo, 'Todos los hechizos de LegionAO.', 'wiki', (('Wiki', 'wiki/index.html'),))
 
     # ------------------------------------------------------------------ clases
@@ -673,7 +675,7 @@ class Wiki:
         sec = [('Objetos', 'wiki/objetos/index.html', f'{len(self.objetos)} objetos: qué hacen y dónde se consiguen'),
                ('Criaturas y jefes', 'wiki/criaturas/index.html', f'{len(self.npcs)} criaturas: vida, golpe y qué sueltan'),
                ('Clases y razas', 'wiki/clases/index.html', 'Equipo y hechizos nivel a nivel de las 18 clases'),
-               ('Hechizos', 'wiki/hechizos/index.html', f'{len(self.url_hz)} hechizos: maná, efecto y quién los aprende'),
+               ('Hechizos', 'wiki/hechizos/index.html', f'{len(self.url_hz)} hechizos y habilidades: qué hacen, qué gastan y quién los aprende'),
                ('Mapas y dungeons', 'wiki/mapas/index.html', f'{len(self.mapas)} lugares dibujados, con sus criaturas y comerciantes'),
                ('Profesiones', 'wiki/profesiones.html', 'Todas las recetas con sus materiales')]
         cuerpo = ('<h1>Wiki</h1><p>Sale de los mismos datos que usa el servidor: cuando cambia el juego, cambia sola.</p>'
@@ -767,18 +769,18 @@ OP_RAZAS = [('alta', 'Humano, Elfo, Drow u Orco'), ('baja', 'Enano o Gnomo')]
 DE_DONDE = {'tienda': 'Tienda', 'fabricado': 'Fabricado', 'criaturas': 'Criaturas', 'jefes': 'Jefes', 'mision': 'Misión', 'ejercito': 'Ejército', 'inicio': 'De nacimiento'}
 HACE = {'dano': 'Daño', 'cura': 'Curación', 'frena': 'Paraliza o inmoviliza', 'suelta': 'Quita la parálisis', 'veneno': 'Veneno', 'ciega': 'Ciega o atonta',
         'invoca': 'Invoca', 'invisible': 'Invisibilidad', 'revive': 'Revive', 'mejora': 'Suma fuerza, agilidad o defensa', 'debilita': 'Debilita',
-        'forma': 'Cambia de forma', 'area': 'Pega en área', 'otro': 'Otros'}
+        'forma': 'Cambia de forma', 'area': 'Pega en área', 'habilidad': 'Habilidades sin maná', 'otro': 'Otros'}
 ATACA = {'golpe': 'Sólo golpes', 'dano': 'Hechizos de daño', 'frena': 'Parálisis', 'veneno': 'Veneno', 'ciega': 'Ceguera', 'invoca': 'Invocaciones'}
 
 
 def efectos(h):
     """En qué grupos de `HACE` cae un hechizo."""
     v = lambda *ks: any(D.hz(h, k) for k in ks)  # noqa: E731
-    out = [k for k, si in (('dano', D.hz(h, 'SUBEHP') == 2), ('cura', D.hz(h, 'SUBEHP') == 1 or v('CURAVENENO')), ('frena', v('PARALIZA', 'INMOVILIZA')),
+    out = [k for k, si in (('dano', D.hz(h, 'SUBEHP') == 2), ('cura', D.hz(h, 'SUBEHP') == 1 or v('CURAVENENO', 'CURAPCT', 'ROBOVIDAPCT')), ('frena', v('PARALIZA', 'INMOVILIZA')),
                            ('suelta', v('REMOVERPARALISIS')), ('veneno', v('ENVENENA', 'CURAVENENO')), ('ciega', v('CEGUERA', 'ESTUPIDEZ')), ('invoca', v('INVOCA')),
                            ('invisible', v('INVISIBILIDAD')), ('revive', v('REVIVIR')),
-                           ('mejora', 1 in (D.hz(h, 'SUBEAG'), D.hz(h, 'SUBEFU')) or v('SUBETIPO') and D.hz(h, 'MINDEF') > 0), ('debilita', 2 in (D.hz(h, 'SUBEAG'), D.hz(h, 'SUBEFU')) or D.hz(h, 'MINDEF') < 0),
-                           ('forma', v('METAMORFOSIS', 'MIMETIZA')), ('area', v('HECHIZODEAREA'))) if si]
+                           ('mejora', 1 in (D.hz(h, 'SUBEAG'), D.hz(h, 'SUBEFU')) or v('SUBETIPO') and D.hz(h, 'MINDEF') > 0 or D.hz(h, 'DEFENSAPCT') > 0), ('debilita', 2 in (D.hz(h, 'SUBEAG'), D.hz(h, 'SUBEFU')) or D.hz(h, 'MINDEF') < 0),
+                           ('forma', v('METAMORFOSIS', 'MIMETIZA')), ('area', v('HECHIZODEAREA')), ('habilidad', D.es_habilidad(h))) if si]
     return out or ['otro']
 
 
@@ -790,6 +792,14 @@ def texto_mana(h):
     if not por:
         return miles(D.hz(h, 'MANAREQUERIDO'))
     return ', '.join(f"{' y '.join(cs)} {miles(m)}" for m, cs in sorted(por.items(), reverse=True))
+
+
+def texto_espera(h):
+    """Cada cuánto se puede usar una habilidad (D-627)."""
+    if not D.es_habilidad(h):
+        return ''
+    otras = 'no la frena la espera de las otras' if D.hz(h, 'REMOVERPARALISIS') else f'{D.ESPERA_COMUN_MS // 1000} después de cualquier otra habilidad'
+    return f"{D.hz(h, 'ESPERAMS') // 1000} segundos para volver a usarla; {otras}"
 
 
 def texto_efecto(h):

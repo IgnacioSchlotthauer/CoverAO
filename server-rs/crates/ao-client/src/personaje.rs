@@ -275,6 +275,7 @@ impl App {
         };
         let mut c = std::mem::take(&mut self.crear);
         let battle = self.battle.activo;
+        c.caras_de_siempre = battle;
 
         // Nombre.
         let cx = P_NOMBRE.x + P_NOMBRE.w / 2.0;
@@ -317,9 +318,13 @@ impl App {
         c.ajustar_cabeza();
         let lista = c.cabezas();
         let i = lista.iter().position(|&h| h == c.cabeza).unwrap_or(0);
-        let nueva = nombre_de_cabeza(c.cabeza);
-        let t = format!("Cabeza {} de {}{}", i + 1, lista.len(), nueva.as_ref().map_or(String::new(), |n| format!(": {n}")));
-        self.letra(&t, r(p.x, y, p.w, 15.0), Alin::Centro, 11.5, if nueva.is_some() { O_TITULO } else { O_APAGADO }, true);
+        // C-297: hay de siempre, de Premium y de la tienda. Las que no puede usar se ven igual, con lo que falta.
+        let falta = self.caras.falta(c.cabeza);
+        let t = match self.caras.de_quien(c.cabeza) {
+            Some(d) => format!("{} de {} · {d}", i + 1, lista.len()),
+            None => format!("Cabeza {} de {}", i + 1, lista.len()),
+        };
+        self.letra(&t, r(p.x, y, p.w, 15.0), Alin::Centro, 11.5, if falta.is_some() { O_TITULO } else { O_APAGADO }, true);
         let marco = r(p.x + p.w / 2.0 - 20.0, y + 17.0, 40.0, 40.0);
         self.ui.rect(marco, Color::new(0.0, 0.0, 0.0, 0.8));
         self.ui.borde(marco, O_DORADO_OSC);
@@ -328,6 +333,9 @@ impl App {
         }
         if self.boton_flecha(r(marco.x + marco.w + 8.0, marco.y + 8.0, 22.0, 24.0), true) {
             c.mover_cabeza(1);
+        }
+        if let Some(m) = &falta {
+            self.ui.ayuda_si(marco, m);
         }
         if let Some(cab) = self.r.cabezas.get(c.cabeza.max(0) as usize) {
             let g = cab[2] as i32;

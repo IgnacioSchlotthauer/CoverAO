@@ -19,7 +19,8 @@ Errores:
   o que agregan NPCs u objetos inexistentes, objetos con cantidad 0 o salidas a mapas o casillas
   que no existen;
 - Ciudades.Dat y CiudadesFaccion.dat que apuntan a mapas que no existen, posiciones de llegada
-  bloqueadas o facciones inválidas.
+  bloqueadas o facciones inválidas;
+- habilidades (hechizos con `EsperaMs`, D-627) que gastan maná, no cuestan nada o duran más que la espera entre una y otra.
 """
 import os
 import re
@@ -397,6 +398,21 @@ for s, kv in ini(efectivo('Dat/obj.dat')).items():
         error(f'obj.dat [{s}] {kv.get("NAME")}: es de nivel {nivel} pero su skill ({pide}) recién se puede tener en el {nivel_para(pide)}')
     elif tipo == 44 and nivel_para(pide) != max(nivel, 1):
         error(f'obj.dat [{s}] {kv.get("NAME")}: MinELV={nivel} y su Equitación ({pide}) se alcanza en el {nivel_para(pide)}')
+
+# ------------------------------------------------------------------ habilidades (D-627)
+for s, kv in hechizos_ini.items():
+    v = lambda k: ival(kv.get(k, '0'))  # noqa: B023,E731
+    if v('ESPERAMS') <= 0:
+        continue
+    que = f'Hechizos.dat [{s}] {kv.get("NOMBRE")}'
+    if v('MANAREQUERIDO') or v('STAREQUERIDO') or v('MINSKILL') or kv.get('MANACLASE'):
+        error(f'{que}: es una habilidad y pide maná, energía en puntos o Magia')
+    if v('AUTOLANZAR') != 1 or v('TARGET') != 1:
+        error(f'{que}: una habilidad se usa sobre uno mismo (AutoLanzar=1 y Target=1)')
+    if v('VIDAPCT') + v('ENERGIAPCT') <= 0:
+        error(f'{que}: no cuesta vida ni energía')
+    if v('ESPERAMS') < 40_000 or v('EFECTOMS') > 6_000:
+        error(f'{que}: la espera es de 40 s o más y el efecto dura 6 s o menos')
 
 # ------------------------------------------------------------------ tutorial (D-562)
 tut = ini(efectivo('Dat/Tutorial.dat')) if efectivo('Dat/Tutorial.dat') else {}

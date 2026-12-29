@@ -637,6 +637,9 @@ pub struct GameOptions {
     /// (`invocaciones.rs`). El VB6 invoca al instante y la invocación dura `IntervaloInvocacion`
     /// tics del timer del juego.
     pub invocaciones_con_tiempos: bool,
+    /// D-627 (pedido del dueño): las habilidades de las clases guerreras (`habilidades.rs`): los hechizos con `EsperaMs`
+    /// se usan sobre uno mismo, cuestan vida o energía y también los aprende el que no tiene maná. En el VB6 no hay.
+    pub habilidades: bool,
     /// D-431 (reporte del dueño, "hay NPCs que se buggean y hitean 2 seguidos"): entre dos
     /// golpes o hechizos del mismo NPC pasa al menos `IntervaloNpcPuedeAtacar`, contado por NPC.
     /// En el VB6 `npcataca_Timer` habilita a todos a la vez: un NPC que pegó justo antes volvía
@@ -840,6 +843,7 @@ impl Default for GameOptions {
             mod_oro_hasta_maxoro: false,
             familiar_sigue_objetivo: false,
             invocaciones_con_tiempos: false,
+            habilidades: false,
             npc_golpe_sin_doble: false,
             pasaje_viaje_directo: false,
             armas_contra_familias: false,
@@ -951,6 +955,8 @@ pub struct World {
     pub palabras_dichas: bool,
     /// D-430: se está terminando una invocación con tiempo (se tira de verdad).
     pub terminando_invocacion: bool,
+    /// D-627: lo que les falta a los que salieron para volver a usar cada habilidad, por nombre en mayúsculas.
+    pub esperas_habilidad: std::collections::HashMap<String, crate::habilidades::Esperas>,
     /// D-250: portales planares en curso.
     pub portales: Vec<crate::hechizos_portal::Portal>,
     /// D-175..D-179: chat global, retos y subasta en curso.
@@ -1047,6 +1053,7 @@ impl World {
             gmb: Default::default(),
             palabras_dichas: false,
             terminando_invocacion: false,
+            esperas_habilidad: Default::default(),
             portales: Vec::new(),
             sociales: Default::default(),
             voz: None,

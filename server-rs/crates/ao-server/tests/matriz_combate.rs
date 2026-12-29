@@ -12,6 +12,7 @@
 //!   `cargo test --release -p ao-server --test matriz_combate -- --ignored --nocapture matriz_completa`
 //!   Variables: `MATRIZ_REPS` (20), `MATRIZ_HILOS` (3), `MATRIZ_NIVELES` ("1,15,30,40,50"),
 //!   `MATRIZ_SALIDA` (archivo Markdown con las tablas; por defecto en el directorio temporal),
+//!   `MATRIZ_HABILIDADES=1` (aprenden y usan las habilidades de su nivel, D-627),
 //!   `MATRIZ_EFECTOS=35` o `doble` (con las pociones de fuerza y agilidad tomadas, D-573),
 //!   `MATRIZ_TOPE_S` (300 s de juego por duelo), `MATRIZ_SIN_NUDILLOS=1` (no usa nudillos, D-390).
 //! - `catalogo_de_tiendas` (ignorado) lista el equipo y los hechizos elegidos por clase y nivel.
@@ -676,6 +677,10 @@ impl Srv {
                 .collect();
             self.aprender(conn, ui, &de_dano);
         }
+        if std::env::var("MATRIZ_HABILIDADES").is_ok_and(|v| v == "1") {
+            let habilidades: Vec<i16> = cat.pergaminos.iter().copied().filter(|&p| self.habilidad_de(p).is_some()).collect();
+            self.aprender(conn, ui, &habilidades);
+        }
         let u = &self.w.users[ui as usize];
         let magia = u.stats.user_skills[(skill::MAGIA - 1) as usize] as i16;
         let mut mejor: Option<(i32, u8, i16)> = None;
@@ -912,6 +917,42 @@ impl Srv {
         }
     }
 
+    /// El hechizo del libro `obj`, si es una habilidad.
+    fn habilidad_de(&self, obj: i16) -> Option<i16> {
+        let h = self.w.obj(obj).ok()?.hechizo_index;
+        self.w.data.spells.get(h as i32).is_ok_and(|s| s.es_habilidad()).then_some(h)
+    }
+
+    /// Usa la habilidad que venga al caso, como un jugador atento (`MATRIZ_HABILIDADES=1`): se suelta apenas lo paralizan, se
+    /// cura con menos del 60 % de la vida y las demás las usa cuando puede pegar.
+    fn usar_habilidades(&mut self, l: &Luchador, a_tiro: bool) {
+        let ahora = self.ahora();
+        let u = &self.w.users[l.ui as usize];
+        let e = &u.habilidades.esperas;
+        let listo = |t: u32| ahora.wrapping_sub(t) as i32 >= 0;
+        let atado = u.flags.paralizado == 1 || u.flags.inmovilizado == 1;
+        let vida = u.stats.min_hp as i32 * 100 / (u.stats.max_hp as i32).max(1);
+        let cual = u.stats.user_hechizos.iter().position(|&h| {
+            let Ok(s) = self.w.data.spells.get(h as i32) else { return false };
+            let a = &s.habilidad;
+            if !s.es_habilidad() || e.propias.iter().any(|x| x.0 == h && !listo(x.1)) {
+                return false;
+            }
+            let comun = e.comun.map_or(true, listo);
+            if s.remover_paralisis == 1 {
+                atado && vida > 45
+            } else if a.cura_pct > 0 {
+                comun && vida < 60
+            } else {
+                comun && a_tiro && vida > a.vida_pct + 30
+            }
+        });
+        if let Some(i) = cual {
+            self.enviar(l.conn, &ClientPacket::CastSpell { spell: i as u8 + 1 });
+            self.enviar(l.conn, &ClientPacket::Work { skill: skill::MAGIA });
+        }
+    }
+
     fn actuar(&mut self, l: &mut Luchador, rp: WorldPos, pociones: bool) {
         let t = self.ahora();
         let (mp, hp, max_hp, man) = {
@@ -956,6 +997,7 @@ impl Srv {
         let (dx, dy) = distancia(mp, rp);
         let al_lado = dx.abs() + dy.abs() == 1;
         let en_rango = dx.abs() <= 8 && dy.abs() <= 6;
+        self.usar_habilidades(l, al_lado || l.rol == Rol::Arquero && en_rango);
         let con_mana = l.apoyo.is_some() || (l.eq.hechizo.is_some() && man >= l.costo_hechizo);
         let flechas = l.eq.flechas > 0
             && self.w.users[l.ui as usize].invent.object[(l.slot_flechas - 1) as usize].amount > 0

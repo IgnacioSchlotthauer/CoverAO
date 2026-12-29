@@ -129,6 +129,16 @@ pub struct RazaInfo {
     pub modificadores: [i32; 5],
 }
 
+/// D-627: una habilidad de las clases guerreras.
+#[derive(Debug, Clone, Copy, Default, Deserialize, PartialEq)]
+#[serde(default)]
+pub struct HabilidadInfo {
+    /// El dibujo del pergamino que la enseña (0: no se sabe).
+    pub grh: i32,
+    /// No la frena la espera común entre una habilidad y otra.
+    pub sin_comun: bool,
+}
+
 #[derive(Debug, Clone, Default, Deserialize, PartialEq)]
 #[serde(default)]
 pub struct DatosJuego {
@@ -140,6 +150,8 @@ pub struct DatosJuego {
     pub razas: Vec<RazaInfo>,
     /// D-579: la ficha de cada hechizo (vacío en un archivo viejo).
     pub hechizos: HashMap<i32, String>,
+    /// D-627: cuáles de los hechizos son habilidades (vacío en un archivo viejo).
+    pub habilidades: HashMap<i32, HabilidadInfo>,
 }
 
 impl DatosJuego {
@@ -276,6 +288,11 @@ mod tests {
         // Un archivo sin `razas` (generado antes de agregarlas) se sigue leyendo.
         assert!(d.razas.is_empty());
         assert_eq!(d.mod_raza("Humano"), None);
+        // Ni sin `habilidades` (D-627), ni si a una le falta algo.
+        assert!(d.habilidades.is_empty());
+        let d = DatosJuego::desde_json(r#"{"habilidades":{"156":{"grh":17076,"sin_comun":true},"157":{}}}"#).unwrap();
+        assert_eq!(d.habilidades[&156], HabilidadInfo { grh: 17076, sin_comun: true });
+        assert_eq!(d.habilidades[&157], HabilidadInfo::default());
     }
 
     #[test]

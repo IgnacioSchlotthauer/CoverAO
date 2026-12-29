@@ -38,6 +38,7 @@ pub mod gm_b;
 pub mod grupo;
 pub mod guardias;
 pub mod guilds;
+pub mod habilidades;
 pub mod hechizos;
 pub mod hechizos_npc;
 pub mod hechizos_objetos;

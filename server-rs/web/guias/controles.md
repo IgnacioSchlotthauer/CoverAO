@@ -56,6 +56,17 @@ En la misma solapa se elige el tamaño del puntero: normal, grande o enorme.
 
 Con la bóveda, una tienda o un intercambio abierto, los macros y los atajos no usan nada: podés apretar Shift sin tomarte una poción.
 
+## Habilidades de combate
+
+El Guerrero, el Mercenario, el Gladiador, el Cazador, el Paladín, el Asesino y el Ladrón aprenden habilidades desde el nivel 16. Se leen y se lanzan como un hechizo, desde Conjuros, un atajo o un macro, sin elegir a quién: son siempre sobre vos.
+
+- No gastan maná. Cada una cuesta una parte de tu vida o de tu energía, y nunca te mata.
+- Duran hasta 6 segundos. Las que te hacen pegar más te bajan la defensa, y las que te protegen te hacen pegar menos.
+- Cada una tiene su espera, de 40 segundos a un minuto, y entre dos cualesquiera pasan 10 segundos. Los atajos y los macros muestran cuánto falta.
+- [[Romper cadenas]] te suelta de una parálisis y cuesta el 30 % de la vida. No espera a las demás, y por 3 segundos no te pueden volver a paralizar.
+- Contra las criaturas, lo que suma al daño es la tercera parte.
+- Hay que estar en modo combate. Si estabas oculto o invisible, te descubrís.
+
 ## Bóveda
 
 - Lo que depositás va a la pestaña que tenés abierta.

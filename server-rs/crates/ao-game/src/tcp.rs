@@ -659,6 +659,11 @@ impl World {
             self.write_error_msg(ui, &format!("Ya tenés {tope} personajes en esta cuenta."));
             return Ok(());
         }
+        // D-626: hay caras que son de Premium o de la tienda.
+        if let Some(m) = self.cara_reservada(account, cabeza) {
+            self.write_error_msg(ui, m);
+            return Ok(());
+        }
         // ModRaza(UserRaza): índice fuera de 1..6 ⇒ error 9.
         if !(1..=6).contains(&user_raza) {
             return Err(VbError::SubscriptOutOfRange);
@@ -725,7 +730,7 @@ impl World {
         {
             let u = &mut self.users[ui as usize];
             u.orig_char = u.ch;
-            u.orig_char.head = cabeza;
+            u.orig_char.head = ao_protocol::tienda::cara_de_nacimiento(u.raza, u.genero, u.clase, cabeza);
             u.ch.weapon_anim = NINGUN_ARMA;
             u.ch.shield_anim = NINGUN_ESCUDO;
             u.ch.casco_anim = NINGUN_CASCO;
@@ -1254,6 +1259,7 @@ impl World {
         self.write(ui, &ServerPacket::Agilidad { user_atributos: ag });
         self.battle_al_entrar(ui)?;
         self.premium_terminar_cambios(ui)?;
+        self.devolver_esperas_habilidad(ui);
         let now = self.now();
         tracing::info!(target: "connect",
             "{} ha entrado al juego. UserIndex:{} {} {}", name, ui, now.time_str(), now.date_str());
@@ -1804,6 +1810,7 @@ impl World {
         self.battle_al_salir(ui);
         // D-350: el familiar se retira solo al salir (antes de guardar su vida).
         self.familiar_al_salir(ui);
+        self.guardar_esperas_habilidad(ui);
         let an = self.users[ui as usize].flags.atacado_por_npc;
         if an > 0 {
             let n = self.npc_mut_checked(an as i32)?;
@@ -2076,6 +2083,7 @@ impl World {
         u.mascotas_type = [0; MAXMASCOTAS as usize];
         // D-430 (no existe en el VB6).
         u.invocacion = Default::default();
+        u.habilidades = Default::default();
         u.banco_invent = BancoInventario::default();
         let cu = &mut u.com_usu;
         cu.acepto = false;
@@ -2110,7 +2118,8 @@ impl World {
         // la cuenta era suya, y si la contraseña coincidía entraba a la de otro.
         let cuenta = normalize_name(name);
         let ip = self.users[ui as usize].ip.clone();
-        if !valid_name(&cuenta) {
+        // El espacio duro (U+00A0) no se ve: una cuenta nueva con él se haría pasar por otra.
+        if !valid_name(&cuenta) || cuenta.contains('\u{a0}') {
             self.fail_login(ui, "Ese nombre de cuenta no se puede usar. Elegí otro.");
             return;
         }

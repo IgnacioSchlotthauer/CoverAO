@@ -148,6 +148,7 @@ pub fn efectos(
     if h.remover_estupidez > 0 {
         v.push("Saca la confusión".into());
     }
+    habilidad(&h.habilidad, &mut v);
     if h.resucita > 0 {
         v.push("Revive a un jugador con el maná y la energía llenos".into());
     } else if h.revivir > 0 {
@@ -180,6 +181,41 @@ pub fn efectos(
     v
 }
 
+/// D-627: lo que hace una habilidad.
+fn habilidad(a: &crate::spells::Habilidad, v: &mut Vec<String>) {
+    if a.espera_ms == 0 {
+        return;
+    }
+    if a.pausa_ms > 0 {
+        v.push(format!("Por {} no te pueden paralizar de nuevo", seg(a.pausa_ms)));
+    }
+    if a.cura_pct > 0 {
+        v.push(format!("Te cura el {} % de tu vida máxima en el acto", a.cura_pct));
+    }
+    let por = format!("por {}", seg(a.efecto_ms));
+    if a.aciertos > 0 {
+        let que = if a.aciertos == 1 { "Tu próximo ataque no falla".to_string() } else { format!("Tus próximos {} ataques no fallan", a.aciertos) };
+        v.push(format!("{que}. Lo que no uses en {} se pierde", seg(a.efecto_ms)));
+    }
+    match a.golpe_pct {
+        0 => {}
+        x if x > 0 => v.push(format!("Tus golpes hacen {x} % más de daño a los jugadores y {} % más a las criaturas, {por}", x / 3)),
+        x if a.aciertos > 0 => v.push(format!("Esos ataques hacen {} % menos de daño", -x)),
+        x => v.push(format!("Pegás {} % menos {por}", -x)),
+    }
+    if a.robo_vida_pct > 0 {
+        v.push(format!("Te curás el {} % del daño que hacés con el arma, {por}", a.robo_vida_pct));
+    }
+    if a.esquiva_pct > 0 {
+        v.push(format!("Los golpes y las flechas que te tiran tienen {} puntos menos de acertarte {por}. No sirve contra hechizos", a.esquiva_pct));
+    }
+    match a.defensa_pct {
+        0 => {}
+        x if x > 0 => v.push(format!("Recibís {x} % menos de golpes y hechizos {por}")),
+        x => v.push(format!("A cambio recibís {} % más de golpes y hechizos {por}", -x)),
+    }
+}
+
 /// Sobre quién se lanza.
 pub fn objetivo(h: &Hechizo) -> &'static str {
     match h.target {
@@ -193,6 +229,11 @@ pub fn objetivo(h: &Hechizo) -> &'static str {
 
 /// Lo que cuesta, a esa clase o a cada una (D-615), y lo que pide.
 pub fn costo(h: &Hechizo, clase: Option<i32>) -> String {
+    if h.es_habilidad() {
+        let a = &h.habilidad;
+        let v: Vec<String> = [(a.vida_pct, "vida"), (a.energia_pct, "energía")].iter().filter(|x| x.0 > 0).map(|(p, que)| format!("el {p} % de tu {que}")).collect();
+        return format!("Gasta {}, sin maná. Se puede volver a usar a los {}", v.join(" y "), seg(a.espera_ms));
+    }
     let mana = match clase {
         None if !h.mana_clase.is_empty() => {
             // Las que gastan lo mismo van juntas, de más a menos.

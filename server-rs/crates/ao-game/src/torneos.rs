@@ -469,6 +469,7 @@ impl World {
                 u.stats.min_man = u.stats.max_man;
                 u.stats.min_sta = u.stats.max_sta;
             }
+            self.limpiar_habilidades(ui);
             self.write_update_user_stats(ui)?;
             let orig = WorldPos { map: sala, x, y: 50 };
             let mut pos = orig;

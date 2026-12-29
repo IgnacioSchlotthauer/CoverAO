@@ -130,6 +130,8 @@ pub struct Personaje {
     pub brillo: Option<ao_protocol::brillo::Brillo>,
     /// D-604: el del colgante, que se ve a la vez que el del arma.
     pub brillo_colgante: ao_protocol::brillo::Brillo,
+    /// D-627: la habilidad que tiene activa.
+    pub habilidad: Option<crate::habilidades::Activa>,
 }
 
 /// Un texto a dibujar encima del mundo (nombres, diálogos), en píxeles de la vista.
@@ -190,6 +192,8 @@ pub struct Mundo {
     /// C-286: cada hechizo con su propio efecto (`juego.efectos_hechizos`), y los que se están viendo.
     pub efectos_hechizos: bool,
     conjuros: crate::conjuros::Conjuros,
+    /// D-627: a quiénes les cambia la defensa en este cuadro: escudo o flecha, dónde y con qué opacidad.
+    defensas: Vec<(bool, Vec2, f32)>,
     /// Los que hablan por voz en este momento, y con qué modo (C-238).
     pub hablan: Vec<(i16, u8)>,
     pub lluvia: bool,
@@ -479,6 +483,7 @@ impl Mundo {
             ver_aspectos: true,
             efectos_hechizos: true,
             conjuros: Default::default(),
+            defensas: Vec::new(),
             hablan: Vec::new(),
             lluvia: false,
             noche: false,
@@ -690,6 +695,7 @@ impl Mundo {
         p.aspecto = Aspecto::default();
         p.cara = 0;
         p.brillo = None;
+        p.habilidad = None;
         if let Some(c) = color_faccion(p.privilegios) {
             p.color_nombre = Some(c);
         }
@@ -954,6 +960,7 @@ impl Mundo {
         self.techos_dib.clear();
         self.textos_pj.clear();
         self.cuerpos_dib.clear();
+        self.defensas.clear();
         self.avanzar_camara(ms);
         let tile_x = self.user_x - self.add_x;
         let tile_y = self.user_y - self.add_y;
@@ -1081,6 +1088,9 @@ impl Mundo {
         }
 
         self.conjuros.dibujar(r, origen, luz, ms);
+        for (escudo, c, alfa) in self.defensas.drain(..) {
+            crate::conjuros::simbolo_defensa(r, escudo, c, alfa);
+        }
 
         crate::perfil::sumar(crate::perfil::Fase::Particulas, t_fase);
         let t_fase = std::time::Instant::now();
@@ -1525,6 +1535,13 @@ impl Mundo {
                     arriba: false,
                 });
             }
+        }
+
+        // D-627: recibe menos daño (escudo) o más (flecha) por una habilidad: chico, al lado del hombro, donde no hay
+        // textos. A un invisible no se lo marca.
+        if let Some((escudo, alfa)) = p.habilidad.and_then(|h| h.simbolo(get_time())).filter(|_| !p.muerto && (es_user || !p.invisible)) {
+            let sube = ((get_time() * 3.0).sin() * 1.5) as f32;
+            self.defensas.push((escudo, vec2(x + 28.0, y - 1.0 + sube), alfa));
         }
 
         // C-238: habla por voz. A un invisible se lo oye, pero no se marca dónde está.

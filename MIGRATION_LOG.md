@@ -8459,6 +8459,39 @@ vende TODO el resto o se reinicia. Quedaban así 197 cosas en venta, entre ellas
 `NPCs.dat` tiene más de uno vuelve a 9999 en la misma casilla. Lo que tiene uno solo, y lo que le vendieron los jugadores, se termina como
 antes.
 
+## D-626 — Las caras en tres niveles y Premium
+
+Pedido P-284. `nivel_de_cara` (`ao-protocol/src/tienda.rs`) dice de qué nivel es cada cara: las clásicas del VB6 son libres; las dibujadas para el juego van con
+Premium o a 250 créditos; las de mago, asesino y nigromante, sólo a 400. El servidor lo revisa al crear el personaje, al comprar y al cambiar de género, así que un
+cliente tocado no se las pone gratis. El que ya tenía una la conserva. En el Battle, donde los personajes son gratis, se eligen sólo las clásicas.
+
+Premium (`Tipo::Premium`) son 30 días para toda la cuenta. Las caras de su nivel salen a 0 y se acreditan 75 créditos de regalo al empezar cada semana, cuatro
+veces. Cada semana tiene su referencia en el libro (`premium-{compra}-{semana}`): no se paga dos veces y la que se pasó sin entrar se cobra igual. Comprar antes de que
+termine suma los días al final. No se devuelve, porque los créditos ya se pueden haber gastado.
+
+## D-627 — Habilidades de las clases guerreras
+
+Pedido P-292. `[compat] habilidades`, `habilidades.rs`. En el VB6 el que no tiene maná no lanza nada. Ahora los hechizos con `EsperaMs` son habilidades: se usan sobre
+uno mismo, cuestan `VidaPct` o `EnergiaPct` de la barra máxima y los aprende cualquier clase que su libro permita. La tabla y las reglas están en
+`docs-migracion/PLAN-PROGRESION-LENTA.md`.
+
+- No pasan por los intervalos de golpe ni de hechizo, así que el ataque continuo no pierde un golpe. Las frenan su propia espera y una común de 10 segundos.
+- Los porcentajes salen siempre del hechizo activo; en el personaje sólo se guarda cuál es, hasta cuándo y cuántos golpes seguros le quedan.
+- `DefensaPct` cambia el daño final y no la armadura: a nivel 50 la armadura frena 49 de un golpe de 300, y bajarla en porcentaje no se nota.
+- El tope del 85 % de la vida está porque con la suba varias clases mataban a un mago de un golpe.
+- El paquete nuevo `Habilidad` le dice al dueño cuánto falta y a los demás qué tiene activo. El `.exe` viejo las lanza igual y se guía por la consola.
+
+## D-628 — Tres arreglos de las cuentas y la tienda
+
+De la revisión de D-626 y D-627.
+
+- El libro de créditos nombraba las cuentas con `trim().to_uppercase()` y el juego con `normalize_name` (`UCase$` y `Trim$`): dos nombres distintos que se escriben casi
+  igual eran la misma cuenta para el libro. Ahora usan la misma regla. Las cuentas nuevas no pueden llevar el espacio duro (U+00A0), que no se ve.
+- Al crear un personaje se guardaba cualquier número de cabeza, también la del fantasma, que los demás clientes toman por un muerto. Ahora, si no es de su raza y su
+  género, le toca la primera de las suyas (`cara_de_nacimiento`).
+- Los 75 créditos de la semana de Premium llegan también al que sigue conectado, al abrir la tienda. Cambiar de cara gratis no queda como compra y tiene una espera de
+  10 segundos.
+
 ## D-613 — Las listas del staff salen del `Server.ini` que se despliega
 
 Kastoii entra como GM (`Dios3`). Al agregarlo apareció un problema: el servidor hace una copia de `Server.ini` en su carpeta la primera vez que se bate el récord
@@ -8525,3 +8558,15 @@ equipado: ahora se ve lo mismo que ven los demás.
 
 La ventana de la foto muestra hasta tres dibujos juntos y suma *Ninguna me gusta*, que explica la devolución antes de hacerla. Para el que ya se puso uno, el botón de
 la tienda dice *Cambiar de dibujo*, y al lado de *Sacármela* y del casco está *Borrar*, que pregunta antes (D-611).
+
+## C-297 — Las caras por nivel
+
+Al crear un personaje se recorren las de siempre y después las otras, y debajo dice de qué nivel es. Las que piden Premium o una compra se pueden mirar, pero no
+dejan crear, y la pantalla dice por qué. En la Tienda Legión, *Tu cara* tiene una entrada por nivel y cada una muestra sólo las suyas (D-626).
+
+## C-298 — Las habilidades en la pantalla
+
+`habilidades.rs` (D-627). Arriba a la izquierda, un renglón dice cuál está activa, cuántos ataques seguros quedan y cuántos segundos. Los atajos, los cuadros F1 a
+F11 y la lista de conjuros muestran el ícono de su libro, y mientras no se puede usar, una sombra con los segundos. Al lado de cada personaje se ve un escudo si recibe
+menos daño y una flecha roja para abajo si recibe más: el rival tiene que saber cuándo bajaste la guardia. Lanzar una habilidad no gasta el clic del mouse ni corre las
+esperas de los hechizos. La guía de clase las incluye, con lo que cuestan.

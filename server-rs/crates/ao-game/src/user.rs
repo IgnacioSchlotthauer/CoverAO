@@ -564,6 +564,8 @@ pub struct User {
     pub foto: crate::fotos::EstadoFoto,
     /// D-430: invocación en curso, esperas y criaturas invocadas (no se guarda).
     pub invocacion: crate::invocaciones::EstadoInvocaciones,
+    /// D-627: la habilidad que tiene activa y las esperas.
+    pub habilidades: crate::habilidades::EstadoHabilidades,
 }
 
 impl Default for User {
@@ -634,6 +636,7 @@ impl Default for User {
             brillo_enviado: Default::default(),
             foto: Default::default(),
             invocacion: Default::default(),
+            habilidades: Default::default(),
         }
     }
 }

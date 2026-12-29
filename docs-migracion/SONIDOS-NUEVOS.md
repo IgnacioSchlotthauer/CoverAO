@@ -301,3 +301,38 @@ Las bebidas (agua, vino…) siguen con el 46.
 | 561 | Dragón (golpe) — `Snd1` de 3 criaturas (D-603) | 10 | 0,59 | Dragon claw melee attack in a fantasy RPG: enormous claw slams and scrapes stone, one massive deep impact |
 | 562 | Humano con arma (golpe) — `Snd1` de 9 criaturas (D-603) | 10 | 0,68 | Sword melee attack in a fantasy RPG: steel blade cuts and hits armor, one short metallic hit |
 | 563 | Hechicero (golpe) — `Snd1` de 9 criaturas (D-603) | 10 | 0,17 | Wizard staff melee attack in a fantasy RPG: wooden staff strikes, one solid hit with a faint magic shimmer |
+| 564 | Romper cadenas — hechizo 156 (D-627) | 108 | 0,72 | Fantasy RPG warrior skill: iron chains straining then snapping apart, a man's short effort grunt |
+| 565 | Grito de guerra — hechizo 157 (D-627) | 17 | 0,70 | Fantasy RPG warrior skill: male warrior battle roar, short, raw and close |
+| 566 | Segundo aliento — hechizo 158 (D-627) | 18 | 0,86 | Fantasy RPG warrior skill: a tired warrior takes one deep breath and exhales with resolve, soft warm shimmer |
+| 567 | Muro de acero — hechizo 159 (D-627) | 37 | 0,52 | Fantasy RPG warrior skill: a heavy steel tower shield planted hard on stone, one solid metal clang with a short low ring |
+| 568 | Pulso firme — hechizo 160 (D-627) | 25 | 0,50 | Fantasy RPG warrior skill: sword drawn slowly and steadily, clean steel ring |
+| 569 | Vendaje de campaña — hechizo 161 (D-627) | 18 | 0,99 | Fantasy RPG warrior skill: cloth bandage torn and tightened quickly, small relieved breath |
+| 570 | Precio de sangre — hechizo 162 (D-627) | 2 | 0,48 | Fantasy RPG warrior skill: one quick knife slice, two drops of blood falling, and a low menacing breath fading out |
+| 571 | Sed de arena — hechizo 163 (D-627) | 17 | 0,81 | Fantasy RPG warrior skill: short roar of an arena crowd and a fist hitting flesh |
+| 572 | Juego de piernas — hechizo 164 (D-627) | 2 | 0,68 | Fantasy RPG warrior skill: quick light footsteps shuffling on sand, two fast air whooshes |
+| 573 | Golpe de arena — hechizo 165 (D-627) | 10 | 0,68 | Fantasy RPG warrior skill: a handful of sand thrown, gritty hiss through the air, then one dry punch impact |
+| 574 | Hierbas del monte — hechizo 166 (D-627) | 18 | 0,72 | Fantasy RPG warrior skill: leaves crushed in the hand and pressed on skin, soft nature chime |
+| 575 | Ojo de halcón — hechizo 167 (D-627) | 215 | 0,86 | Fantasy RPG warrior skill: hawk cry and a longbow string drawn slowly, held breath |
+| 576 | Paso del zorro — hechizo 168 (D-627) | 2 | 0,46 | Fantasy RPG warrior skill: two quick steps over crunching dry leaves and a light air whoosh of a dodge |
+| 577 | Voto del cruzado — hechizo 169 (D-627) | 8 | 0,50 | Fantasy RPG warrior skill: low solemn male vow, sword pommel struck on armor, faint holy choir |
+| 578 | Égida de la fe — hechizo 170 (D-627) | 37 | 0,88 | Fantasy RPG warrior skill: bright holy shield forming, glassy shimmer over a soft bell |
+| 579 | Plegaria de batalla — hechizo 171 (D-627) | 18 | 0,60 | Fantasy RPG warrior skill: whispered prayer in armor, warm healing glow, one soft church bell |
+| 580 | Punto débil — hechizo 172 (D-627) | 135 | 0,44 | Fantasy RPG assassin skill: a thin dagger slides out of its leather sheath with a soft metallic scrape, then one deep heartbeat |
+| 581 | Paso de sombra — hechizo 173 (D-627) | 2 | 0,55 | Fantasy RPG warrior skill: dark airy whoosh, cloak in the wind, faint whisper |
+| 582 | Filo hambriento — hechizo 174 (D-627) | 85 | 0,60 | Fantasy RPG warrior skill: blade slicing with a wet dark draining hiss |
+| 583 | Ensañarse — hechizo 175 (D-627) | 103 | 0,66 | Fantasy RPG warrior skill: three very fast dagger stabs and agitated breathing |
+| 584 | Escurrirse — hechizo 176 (D-627) | 76 | 0,55 | Fantasy RPG thief skill: fast light sneaking steps on gravel with a cloth cloak swish slipping past |
+| 585 | Remiendo apurado — hechizo 177 (D-627) | 46 | 0,73 | Fantasy RPG thief skill: a cork pops out of a small glass bottle, then two quick gulps |
+
+### Las habilidades de las clases guerreras (D-627, P-292)
+
+Los 22 de arriba (564 a 585) salen de `server-rs/tools/sonidos/plan_p292.json`: `generar_p257.py CARPETA plan_p292.json` y después
+`nivelar.py plan_p292.json`. Son secundarios: suenan en medio de una pelea y al lado del golpe, así que duran entre 0,4 y 1 s y quedan por debajo de los
+hechizos.
+
+- `generar.py` empareja el volumen medio (-15 dB), pero los agudos y los golpes secos se sentían más fuertes igual: el halcón y la campana de la Plegaria
+  quedaban 5 dB arriba de un hechizo.
+- `nivelar.py` mide los 100 ms más fuertes con ponderación A, que es como oye una persona. Los de las Metamorfosis y los demás de D-597 dan entre -11 y -20,
+  con -14 en el medio; éstos quedan en -16 o menos. También les corta la cola que no se oye. Nunca sube ninguno y se puede volver a correr.
+- Siete se generaron de nuevo porque salían cortados, muy graves o casi mudos (567, 570, 573, 576, 580, 584 y 585). El plan tiene el pedido que quedó.
+- Control: `nivelar.py plan_p292.json --revisar` y `ao-server/tests/sonidos_unicos.rs`.

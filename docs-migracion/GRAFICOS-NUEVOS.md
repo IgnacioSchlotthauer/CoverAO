@@ -742,3 +742,23 @@ Control: `ropa_puesta.py --revisar`, `alinear_cuerpos.py --revisar`.
 
 No llevan imágenes: `ao-recursos/src/tinte.rs` tiñe el dibujo de la skin al cargarlo. Una skin nueva ya viene en los ocho colores, sin hacer nada. Conviene dibujarla con
 un color que se note: el gris toma menos.
+
+## Las habilidades de las clases guerreras (D-627, P-292)
+
+**Íconos.** `server-rs/tools/graficos_nuevos/habilidades.py`: 22 pergaminos en una tira, `20009.bmp`, GrhIndex 17076 a 17097, en el orden de los hechizos 156 a
+177. No gastan PixelLab.
+
+- Es el pergamino de siempre (26048) con las puntas y el papel del color de la clase: gris hierro el que comparten cinco clases, rojo el Guerrero, ocre el
+  Mercenario, naranja el Gladiador, verde el Cazador, dorado el Paladín, violeta el Asesino y azul noche el Ladrón.
+- Encima va un símbolo de la hoja de los efectos, `ao-client/assets/conjuros.png`, achicado a 16 píxeles. La cadena está dibujada en el script: la de la
+  hoja es azul sobre azul y a ese tamaño no se entendía.
+- Dos de la misma clase nunca llevan el mismo símbolo. Si lo comparten dos clases, las separa el color.
+- `--muestra F.png` dibuja la tira ampliada sin escribir nada.
+
+**Efectos.** Las 22 líneas de `ao-client/assets/conjuros.txt`, con animaciones y partículas que el juego ya tenía, casi todas sin uso en otro hechizo. Se
+miraron una por una con el comando de demostración `conjuros`.
+
+- Las columnas (FX 26 a 29 y 40), las llamas y los anillos van teñidos de un color apagado. Como suman luz, a pleno tapaban al personaje y a los símbolos.
+- El FX 36 mide 256 píxeles y se ve muy arriba de la cabeza, el 35 también queda corrido hacia arriba, y el 52 arranca de costado y mide 145. Por eso Pulso
+  firme y Filo hambriento usan el óvalo 37, que rodea al personaje, y Ensañarse, sangre con tres dagas que giran.
+- Golpe de arena levanta una nube de polvo (46) y Ojo de halcón, los anillos de un blanco (partícula 90). La mira de la partícula 31 duraba 4 s.

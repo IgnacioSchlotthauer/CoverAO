@@ -282,6 +282,8 @@ pub struct Usuario {
     pub seguro_resu: bool,
     pub combate: bool,
     pub pausa: bool,
+    /// D-627: la activa y lo que falta para volver a usarlas.
+    pub habilidades: crate::habilidades::Propias,
 }
 
 impl Usuario {
@@ -866,6 +868,8 @@ pub struct App {
     pub pj_pagina: usize,
     /// Lo que la cuenta compró de más en la tienda (D-550).
     pub beneficios: crate::tienda::Beneficios,
+    /// Qué caras puede elegir la cuenta (C-297).
+    pub caras: crate::tienda::Caras,
     /// D-609: el color de cada aspecto propio que no va como se dibujó.
     pub colores: std::collections::HashMap<i16, u8>,
     /// C-251: el retrato del que se tocó.
@@ -1060,6 +1064,7 @@ impl App {
             pj_sel: None,
             pj_pagina: 0,
             beneficios: Default::default(),
+            caras: Default::default(),
             colores: Default::default(),
             ficha_cara: None,
             foto: Default::default(),
@@ -1290,6 +1295,7 @@ impl App {
         };
         self.battle = Default::default();
         self.clan_mundo = Default::default();
+        self.caras = Default::default();
         self.mundo.colores_nombre.clear();
         self.mundo.zona = None;
         self.mundo.peligros.clear();

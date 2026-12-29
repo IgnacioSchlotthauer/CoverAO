@@ -146,6 +146,7 @@ impl World {
                 u.aux_pos = u.pos;
                 u.flags.en_duelo = 1;
             }
+            self.limpiar_habilidades(ui);
             let gld = self.users[ui as usize].stats.gld;
             self.write(ui, &ServerPacket::UpdateGold { gld });
             let mut p = ao_data::maps::WorldPos { map: sala, x, y: 50 };

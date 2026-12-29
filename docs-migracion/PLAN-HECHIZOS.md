@@ -29,7 +29,7 @@ tramo de nivel.
   (`aumentos_clase`, Modulo_UsUaRiOs.bas:448-523): Mago `2,7 × Int` = 49, Nigromante 2,4 × Int =
   43, Druida 2,2 × Int = 40, Clérigo y Bardo 2 × Int = 36, Paladín Int = 18, Asesino 0,95 × Int = 17.
   Guerrero, Cazador, Gladiador, Mercenario, Ladrón y los trabajadores no ganan maná: **no lanzan
-  hechizos** (el Cazador tampoco).
+  hechizos** (el Cazador tampoco). Desde D-627 usan habilidades, que no piden maná.
 - **Skill de Magia**: el tope por nivel (`LevelSkill`) es 3 en nivel 1, 13 en 5, 23 en 9, 30 en 12,
   50 en 20, 75 en 30, 87 en 35 y 100 desde 40. El plan supone el skill en el tope.
 - **Daño**: el del hechizo más `3 × nivel` % contra criaturas (−20 % sin arma, −10 % con arma sin
@@ -107,7 +107,8 @@ nivel del pergamino y el maná para al menos un lanzamiento, según el servidor
   dejan de permitir Paladín y Asesino (maná máximo a 50: 882 y 883, contra 1440–1800 de esos
   hechizos): ahora son sólo de las clases de maná. Prevención del mal y Arma mágica están
   deshabilitados en `Hechizos.dat` desde V0.9 ("Hechizo deshabilitado temporalmente", 9999 de maná; Arma mágica usa `CreaTipo`, que no está programado): no se venden.
-- **Guerrero, Cazador, Gladiador, Mercenario, Ladrón y trabajadores**: sin maná, sin hechizos.
+- **Guerrero, Cazador, Gladiador, Mercenario y Ladrón**: sin maná; habilidades desde el 16 (D-627).
+- **Trabajadores**: sin maná, sin hechizos.
 
 ## Tabla por clase y nivel
 

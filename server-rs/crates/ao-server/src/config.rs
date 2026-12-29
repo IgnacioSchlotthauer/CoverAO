@@ -850,6 +850,9 @@ pub struct Compat {
     /// Llamado al familiar 5 s, invocaciones 3 s, duran 60 s, 15 s tras una muerte (D-430).
     #[serde(default = "yes")]
     pub invocaciones_con_tiempos: bool,
+    /// Las habilidades de las clases guerreras (D-627).
+    #[serde(default = "yes")]
+    pub habilidades: bool,
     /// Un NPC no pega dos veces en menos de `IntervaloNpcPuedeAtacar` (D-431).
     #[serde(default = "yes")]
     pub npc_golpe_sin_doble: bool,
@@ -1077,6 +1080,7 @@ impl Default for Compat {
             mod_oro_hasta_maxoro: true,
             familiar_sigue_objetivo: true,
             invocaciones_con_tiempos: true,
+            habilidades: true,
             npc_golpe_sin_doble: true,
             pasaje_viaje_directo: true,
             armas_contra_familias: true,

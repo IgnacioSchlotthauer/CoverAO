@@ -18,7 +18,7 @@
 '4.....Terreno
 
 [INIT]
-NumeroHechizos=155
+NumeroHechizos=177
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -3956,3 +3956,485 @@ StaRequerido=25
 Target=3
 
 '&&&&&&&&&&&&&& Fin del control desde niveles bajos (D-523) &&&&&&&&&&&&&&
+
+'&&&&&&&&&&&&&& Habilidades de las clases guerreras (D-627, P-292) &&&&&&&&&&&&&&
+' EsperaMs mayor que 0: es una habilidad. Se usa sobre uno mismo, sin maná, y cuesta VidaPct o EnergiaPct de la barra máxima.
+' GolpePct, DefensaPct, EsquivaPct, RoboVidaPct y Aciertos duran EfectoMs. DefensaPct negativo: recibe más daño. El VB6 no lee estas claves.
+
+[HECHIZO156]
+Nombre=Romper cadenas
+Desc=Te arrancás lo que te ata, aunque te cueste sangre. Por un momento quedás sin guardia.
+PalabrasMagicas=VINCULA RUMPO
+PropioMsg=¡Rompiste las cadenas! Quedás sin guardia.
+Tipo=2
+WAV=564
+FXgrh=27
+loops=0
+AutoLanzar=1
+RemoverParalisis=1
+PausaMs=3000
+DefensaPct=-25
+EfectoMs=6000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+VidaPct=30
+EsperaMs=60000
+
+Target=1
+
+[HECHIZO157]
+Nombre=Grito de guerra
+Desc=Un grito que te enciende la sangre: pegás más fuerte y te olvidás de cubrirte.
+PalabrasMagicas=SANGUIS FERVET
+PropioMsg=¡Tu grito te enciende la sangre!
+Tipo=2
+WAV=565
+FXgrh=26
+loops=0
+AutoLanzar=1
+GolpePct=40
+DefensaPct=-15
+EfectoMs=6000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+VidaPct=10
+EsperaMs=45000
+
+Target=1
+
+[HECHIZO158]
+Nombre=Segundo aliento
+Desc=Respirás hondo, apretás los dientes y seguís.
+PalabrasMagicas=ALTER SPIRITUS
+PropioMsg=Respirás hondo y seguís peleando.
+Tipo=2
+WAV=566
+Particle=102
+loops=0
+AutoLanzar=1
+CuraPct=20
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+EnergiaPct=60
+EsperaMs=60000
+
+Target=1
+
+[HECHIZO159]
+Nombre=Muro de acero
+Desc=Te plantás firme y que vengan.
+PalabrasMagicas=MURUS FERREUS
+PropioMsg=Te plantás firme como un muro.
+Tipo=2
+WAV=567
+FXgrh=28
+loops=0
+AutoLanzar=1
+GolpePct=-20
+DefensaPct=30
+EfectoMs=6000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+EnergiaPct=50
+EsperaMs=60000
+
+Target=1
+
+[HECHIZO160]
+Nombre=Pulso firme
+Desc=Te pagan por no errar, y no errás.
+PalabrasMagicas=MANUS CERTA
+PropioMsg=Afirmás la mano: tus próximos golpes no fallan.
+Tipo=2
+WAV=568
+FXgrh=37
+loops=0
+AutoLanzar=1
+Aciertos=2
+GolpePct=-15
+DefensaPct=-15
+EfectoMs=6000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+VidaPct=10
+EsperaMs=45000
+
+Target=1
+
+[HECHIZO161]
+Nombre=Vendaje de campaña
+Desc=Un nudo rápido y de vuelta al trabajo.
+PalabrasMagicas=LIGA VULNUS
+PropioMsg=Te vendás la herida y volvés al trabajo.
+Tipo=2
+WAV=569
+Particle=22
+loops=0
+AutoLanzar=1
+CuraPct=25
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+EnergiaPct=60
+EsperaMs=60000
+
+Target=1
+
+[HECHIZO162]
+Nombre=Precio de sangre
+Desc=Pagás por adelantado, y lo que pagás es tu sangre.
+PalabrasMagicas=PRETIUM SANGUINIS
+PropioMsg=Pagás con sangre y golpeás más fuerte.
+Tipo=2
+WAV=570
+FXgrh=14
+loops=0
+AutoLanzar=1
+GolpePct=30
+EfectoMs=6000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+VidaPct=15
+EsperaMs=60000
+
+Target=1
+
+[HECHIZO163]
+Nombre=Sed de arena
+Desc=La arena te devuelve cada golpe que das.
+PalabrasMagicas=SITIS HARENAE
+PropioMsg=La arena te devuelve cada golpe que das.
+Tipo=2
+WAV=571
+Particle=98
+loops=0
+AutoLanzar=1
+RoboVidaPct=25
+EfectoMs=6000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+EnergiaPct=50
+EsperaMs=45000
+
+Target=1
+
+[HECHIZO164]
+Nombre=Juego de piernas
+Desc=Pies livianos: que le peguen al aire.
+PalabrasMagicas=PES LEVIS
+PropioMsg=Movés los pies: les cuesta acertarte.
+Tipo=2
+WAV=572
+FXgrh=15
+loops=0
+AutoLanzar=1
+GolpePct=-10
+EsquivaPct=15
+EfectoMs=5000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+EnergiaPct=50
+EsperaMs=45000
+
+Target=1
+
+[HECHIZO165]
+Nombre=Golpe de arena
+Desc=Le tirás arena a los ojos y le entrás seguro, aunque no con toda la fuerza.
+PalabrasMagicas=ICTUS ARENAE
+PropioMsg=Juntás un puñado de arena: tu próximo golpe no falla.
+Tipo=2
+WAV=573
+FXgrh=33
+loops=0
+AutoLanzar=1
+Aciertos=1
+GolpePct=-40
+DefensaPct=-15
+EfectoMs=5000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+VidaPct=10
+EsperaMs=60000
+
+Target=1
+
+[HECHIZO166]
+Nombre=Hierbas del monte
+Desc=Unas hojas que conocés de memoria, masticadas y a la herida.
+PalabrasMagicas=SISTE CRUOREM
+PropioMsg=Te ponés las hierbas en la herida.
+Tipo=2
+WAV=574
+Particle=54
+loops=0
+AutoLanzar=1
+CuraVeneno=1
+CuraPct=15
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+EnergiaPct=60
+EsperaMs=60000
+
+Target=1
+
+[HECHIZO167]
+Nombre=Ojo de halcón
+Desc=Fijás la vista en la presa y ninguna flecha se pierde. Todo lo demás lo dejás de ver.
+PalabrasMagicas=OCULUS FALCONIS
+PropioMsg=Fijás la vista: tus próximos ataques no fallan.
+Tipo=2
+WAV=575
+Particle=90
+loops=0
+AutoLanzar=1
+Aciertos=3
+GolpePct=-10
+DefensaPct=-20
+EfectoMs=6000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+VidaPct=10
+EsperaMs=60000
+
+Target=1
+
+[HECHIZO168]
+Nombre=Paso del zorro
+Desc=Un paso al costado y ya no estás donde pegaron.
+PalabrasMagicas=GRADUS VULPIS
+PropioMsg=Das un paso al costado: les cuesta acertarte.
+Tipo=2
+WAV=576
+FXgrh=15
+loops=0
+AutoLanzar=1
+GolpePct=-15
+EsquivaPct=20
+EfectoMs=5000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+EnergiaPct=50
+EsperaMs=45000
+
+Target=1
+
+[HECHIZO169]
+Nombre=Voto del cruzado
+Desc=Ofrecés tu sangre a cambio de un brazo más fuerte.
+PalabrasMagicas=VOTUM CRUORIS
+PropioMsg=Ofrecés tu sangre y tu brazo se hace más fuerte.
+Tipo=2
+WAV=577
+FXgrh=40
+loops=0
+AutoLanzar=1
+GolpePct=40
+DefensaPct=-10
+EfectoMs=6000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+VidaPct=10
+EsperaMs=45000
+
+Target=1
+
+[HECHIZO170]
+Nombre=Égida de la fe
+Desc=La fe te cubre cuando el escudo no alcanza.
+PalabrasMagicas=AEGIS FIDEI
+PropioMsg=La fe te cubre.
+Tipo=2
+WAV=578
+FXgrh=29
+loops=0
+AutoLanzar=1
+GolpePct=-15
+DefensaPct=20
+EfectoMs=6000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+EnergiaPct=50
+EsperaMs=60000
+
+Target=1
+
+[HECHIZO171]
+Nombre=Plegaria de batalla
+Desc=Rezás con la espada en la mano y las heridas se cierran.
+PalabrasMagicas=PRECATIO BELLI
+PropioMsg=Tu plegaria te cierra las heridas.
+Tipo=2
+WAV=579
+FXgrh=27
+loops=0
+AutoLanzar=1
+CuraPct=20
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+EnergiaPct=70
+EsperaMs=60000
+
+Target=1
+
+[HECHIZO172]
+Nombre=Punto débil
+Desc=Sabés dónde se cierra mal la armadura.
+PalabrasMagicas=LOCUS MORTIS
+PropioMsg=Le encontraste el punto débil: tu próximo golpe no falla.
+Tipo=2
+WAV=580
+Particle=90
+loops=0
+AutoLanzar=1
+Aciertos=1
+GolpePct=30
+DefensaPct=-15
+EfectoMs=5000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+VidaPct=10
+EsperaMs=45000
+
+Target=1
+
+[HECHIZO173]
+Nombre=Paso de sombra
+Desc=Te movés con la sombra y dejás la guardia abierta.
+PalabrasMagicas=UMBRA ELUDIT
+PropioMsg=Te movés con la sombra: les cuesta acertarte.
+Tipo=2
+WAV=581
+FXgrh=43
+loops=0
+AutoLanzar=1
+EsquivaPct=20
+DefensaPct=-15
+EfectoMs=5000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+EnergiaPct=50
+EsperaMs=45000
+
+Target=1
+
+[HECHIZO174]
+Nombre=Filo hambriento
+Desc=La hoja bebe, y vos con ella.
+PalabrasMagicas=FERRUM ESURIENS
+PropioMsg=Tu hoja bebe y te cura.
+Tipo=2
+WAV=582
+FXgrh=37
+loops=0
+AutoLanzar=1
+RoboVidaPct=40
+EfectoMs=6000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+VidaPct=5
+EsperaMs=60000
+
+Target=1
+
+[HECHIZO175]
+Nombre=Ensañarse
+Desc=Una puñalada, otra y otra más. No mirás quién viene de atrás.
+PalabrasMagicas=SINE MISERICORDIA
+PropioMsg=Te ensañás y dejás de cubrirte.
+Tipo=2
+WAV=583
+FXgrh=14
+loops=0
+AutoLanzar=1
+GolpePct=60
+DefensaPct=-15
+EfectoMs=6000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+VidaPct=10
+EsperaMs=45000
+
+Target=1
+
+[HECHIZO176]
+Nombre=Escurrirse
+Desc=Por donde no pasa nadie, pasás vos.
+PalabrasMagicas=ELABOR
+PropioMsg=Te escurrís: les cuesta acertarte.
+Tipo=2
+WAV=584
+Particle=88
+loops=0
+AutoLanzar=1
+EsquivaPct=30
+EfectoMs=6000
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+EnergiaPct=40
+EsperaMs=40000
+
+Target=1
+
+[HECHIZO177]
+Nombre=Remiendo apurado
+Desc=Mal cosido, pero alcanza para correr.
+PalabrasMagicas=CITO SANO
+PropioMsg=Te cosés la herida como podés.
+Tipo=2
+WAV=585
+Particle=47
+loops=0
+AutoLanzar=1
+CuraPct=30
+
+MinSkill=0
+ManaRequerido=0
+StaRequerido=0
+EnergiaPct=60
+EsperaMs=60000
+
+Target=1
+
+'&&&&&&&&&&&&&& Fin de las habilidades (D-627) &&&&&&&&&&&&&&

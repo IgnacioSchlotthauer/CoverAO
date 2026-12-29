@@ -334,6 +334,13 @@ impl App {
             return;
         }
         let t = get_time();
+        if self.habilidad(self.hechizos[s].0).is_some() {
+            // D-627: sale sin elegir objetivo y no demora nada: el clic siguiente es para otra cosa.
+            self.usando_skill = crate::habilidades::sin_objetivo(&mut self.iv, self.usando_skill, t);
+            self.enviar(C::CastSpell { spell: s as u8 + 1 });
+            self.enviar(C::Work { skill: SKILL_MAGIA });
+            return;
+        }
         if t < self.iv.trabajo {
             return;
         }
@@ -861,6 +868,7 @@ impl App {
         self.mundo.tiempo_paralisis = self.cfg.juego.tiempo_paralisis;
         self.mundo.ver_aspectos = self.cfg.juego.ver_aspectos;
         self.mundo.efectos_hechizos = self.cfg.juego.efectos_hechizos;
+        self.habilidad_en_mi_personaje();
         self.caras_cuadro();
         self.foto_cuadro();
         self.mundo.nombres_criaturas = self.cfg.juego.nombres_criaturas;
@@ -1006,6 +1014,9 @@ impl App {
                 );
                 y += 16.0;
             }
+        }
+        if let Some(t) = self.renglon_habilidad() {
+            self.ui.texto_contorno(&t, vista.x + 6.0, y, 13.0, Color::from_rgba(255, 220, 120, 255), true);
         }
         if !self.user.muerto() && !self.user.combate && get_time() < self.aviso_combate {
             let t = format!(
@@ -1797,16 +1808,14 @@ impl App {
 
     fn dibujar_hechizos(&mut self) {
         let a = r(566.0, 88.0, 220.0, 204.0);
-        let items: Vec<String> = self
-            .hechizos
+        let libro = self.hechizos.clone();
+        let items: Vec<String> = libro
             .iter()
             .enumerate()
-            .map(|(i, (n, s))| {
-                if *n == 0 {
-                    "(Nada)".to_string()
-                } else {
-                    format!("{}. {s}", i + 1)
-                }
+            .map(|(i, (n, s))| match self.espera_habilidad(*n) {
+                _ if *n == 0 => "(Nada)".to_string(),
+                Some(falta) => format!("{}. {s} ({} s)", i + 1, falta.ceil()),
+                None => format!("{}. {s}", i + 1),
             })
             .collect();
         let mut scroll = self.hech_scroll;

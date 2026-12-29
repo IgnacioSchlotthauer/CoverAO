@@ -21,7 +21,7 @@ use ao_creditos::{Bolsillo, Compra, Comprado, Libro, Pedido};
 use ao_data::accounts::normalize_name;
 use ao_data::consts::{player_type, race, MAX_BANCOINVENTORY_SLOTS};
 use ao_data::tienda::{Efecto, Producto, Tipo};
-use ao_protocol::extra::{VERSION_BENEFICIOS, VERSION_COLORES, VERSION_FOTO_ELEGIDA, VERSION_TIENDA};
+use ao_protocol::extra::{VERSION_BENEFICIOS, VERSION_COLORES, VERSION_FOTO_ELEGIDA, VERSION_PREMIUM, VERSION_TIENDA};
 use ao_protocol::tienda as pt;
 use ao_protocol::PaqueteExtra;
 use std::collections::{BTreeMap, BTreeSet};
@@ -35,6 +35,9 @@ const SEC: &str = "ASPECTOS";
 pub(crate) const DIA_S: i64 = 86_400;
 /// Hasta cuándo se devuelve un aspecto sin usar.
 const DEVOLUCION_S: i64 = DIA_S;
+/// Entre dos cambios de cara gratis (D-626).
+const ESPERA_CARA_GRATIS_MS: u32 = 10_000;
+const CARA_LISTA: &str = "Listo: así te ven todos desde ahora.";
 /// Cada cuánto se puede cambiar de nombre, y cuánto queda guardado el viejo para quien lo dejó.
 const ENTRE_NOMBRES_S: i64 = 30 * DIA_S;
 const NOMBRE_RESERVADO_S: i64 = 90 * DIA_S;
@@ -47,6 +50,9 @@ const MAX_PESTANIAS: usize = pt::PESTANIAS_BOVEDA as usize - 1;
 const COPIA_S: u32 = 6 * 3600;
 /// Compras que muestra la ventana.
 const MAX_COMPRAS: usize = 40;
+/// D-626: los créditos que devuelve Premium.
+const CREDITOS_POR_SEMANA: i64 = 75;
+const SEMANAS_PREMIUM: i64 = 4;
 const LARGO_NOMBRE: usize = 20;
 /// Lo que se aplica al comprarlo (`Tipo::es_cambio`), como queda en el libro.
 pub(crate) const CAMBIOS: [&str; 3] = ["Cabeza", "Genero", "Nombre"];
@@ -76,6 +82,8 @@ pub struct Premium {
 pub struct EstadoPremium {
     /// El charfile ya se leyó: hay que guardar `puestos`.
     cargado: bool,
+    /// Desde cuándo puede volver a cambiarse la cara sin pagar.
+    cara_gratis_desde: Option<u32>,
     /// Aspectos de la cuenta, y los que lleva este personaje.
     pub tiene: BTreeSet<i16>,
     pub puestos: Vec<i16>,
@@ -211,6 +219,41 @@ impl World {
         }
     }
 
+    // ------------------------------------------------------------------ Premium y las caras (D-626)
+
+    /// Lo que cuesta suelta una cara de ese nivel. `None`: no se vende, así que la elige cualquiera.
+    fn precio_de_cara(&self, nivel: u8) -> Option<i32> {
+        let dia = self.premium_dia();
+        self.premium.libro.as_ref()?;
+        self.data.tienda.productos.iter().find(|p| p.tipo == Tipo::Cabeza && p.clase == nivel && p.se_vende(dia)).map(|p| p.precio_hoy(dia))
+    }
+
+    /// Por qué no puede crear un personaje con esa cara. `None`: puede.
+    pub(crate) fn cara_reservada(&mut self, cuenta: &str, cabeza: i16) -> Option<&'static str> {
+        let nivel = pt::nivel_de_cara(cabeza);
+        if nivel == pt::nivel_cara::LIBRE || self.precio_de_cara(nivel).is_none() {
+            return None;
+        }
+        if nivel == pt::nivel_cara::TIENDA {
+            return Some("Esa cara se compra en la Tienda Legión: creá el personaje con otra y cambiala desde adentro.");
+        }
+        let compras = self.compras_de(&normalize_name(cuenta));
+        (premium_hasta(&compras) <= self.premium_ahora()).then_some("Esa cara es de Premium. Elegí otra, o comprala en la Tienda Legión desde adentro.")
+    }
+
+    /// Los créditos de regalo de cada semana de Premium que ya empezó. Se puede repetir: cada semana se da una vez.
+    fn premium_semanas(&mut self, cuenta: &str) {
+        let ahora = self.premium_ahora();
+        for (id, desde) in premiums(&self.compras_de(cuenta)) {
+            for k in 0..SEMANAS_PREMIUM {
+                if desde + k * 7 * DIA_S <= ahora {
+                    let referencia = format!("premium-{id}-{k}");
+                    self.con_libro(|l| l.acreditar(cuenta, Bolsillo::Regalo, CREDITOS_POR_SEMANA, "premium", "Créditos de Premium", "premium", Some(&referencia), ahora));
+                }
+            }
+        }
+    }
+
     /// Le dice al cliente lo que su cuenta tiene de más: en la pantalla de personajes, al entrar y al
     /// comprar.
     pub(crate) fn write_beneficios(&mut self, ui: i16, cuenta: &str) {
@@ -224,6 +267,16 @@ impl World {
             atajos: if e.atajos { pt::LISTAS_COMPRAS } else { 1 },
         };
         self.write_raw(ui, &p.bytes());
+        let (cara_premium, cara_tienda) = (self.precio_de_cara(pt::nivel_cara::PREMIUM), self.precio_de_cara(pt::nivel_cara::TIENDA));
+        if self.users[ui as usize].cliente_nuevo_version >= VERSION_PREMIUM && (cara_premium.is_some() || cara_tienda.is_some()) {
+            let queda = premium_hasta(&self.compras_de(cuenta)) - self.premium_ahora();
+            let p = PaqueteExtra::Premium {
+                horas: (queda.max(0) as u64).div_ceil(3600).min(i32::MAX as u64) as i32,
+                cara_premium: cara_premium.unwrap_or(0),
+                cara_tienda: cara_tienda.unwrap_or(0),
+            };
+            self.write_raw(ui, &p.bytes());
+        }
     }
 
     // ------------------------------------------------------------------ entrar y guardar
@@ -240,6 +293,7 @@ impl World {
             return;
         }
         let cuenta = self.cuenta_de_usuario(ui);
+        self.premium_semanas(&cuenta);
         let compras = self.compras_de(&cuenta);
         let tiene = self.aspectos_de(&compras);
         let f = ProfileFile::load(&self.paths.charfile(&nombre));
@@ -262,7 +316,8 @@ impl World {
         let (cuenta, nombre) = (self.cuenta_de_usuario(ui), self.users[ui as usize].name.clone());
         for c in self.con_libro(|l| l.pendientes(&CAMBIOS[..2])).unwrap_or_default() {
             if c.cuenta == cuenta && c.personaje.eq_ignore_ascii_case(&nombre) {
-                self.premium_cabeza(ui, c.id, &c.datos)?;
+                self.premium_cabeza(ui, &c.datos)?;
+                self.con_libro(|l| l.marcar_usada(c.id));
             }
         }
         Ok(())
@@ -546,6 +601,9 @@ impl World {
         self.premium.mirando.retain(|m| m.0 != ui);
         self.premium.mirando.push((ui, nombre));
         let cuenta = self.cuenta_de_usuario(ui);
+        if abrir {
+            self.premium_semanas(&cuenta); // Al que sigue conectado cuando empieza la semana.
+        }
         let (Some(saldo), Some(compras)) = (self.con_libro(|l| l.saldo(&cuenta)), self.con_libro(|l| l.compras(&cuenta))) else {
             self.info(ui, NO_ANDA);
             return;
@@ -601,6 +659,16 @@ impl World {
         let t = &self.data.tienda;
         let mut precio = p.precio_hoy(dia);
         let mut antes = if p.en_oferta(dia) { p.precio } else { 0 };
+        let premium = premium_hasta(compras) - self.premium_ahora();
+        if p.tipo == Tipo::Cabeza && p.clase == pt::nivel_cara::PREMIUM && premium > 0 {
+            (precio, antes) = (0, p.precio);
+        }
+        let mut descripcion = p.descripcion.clone();
+        if p.tipo == Tipo::Premium && premium > 0 {
+            let dias = (premium as u64).div_ceil(DIA_S as u64);
+            let queda = if dias == 1 { "Te queda 1 día".into() } else { format!("Te quedan {dias} días") };
+            descripcion += &format!(" {queda}: si lo comprás de nuevo se suman {}.", Tipo::DIAS_PREMIUM);
+        }
         let piezas = if p.tipo.se_pone() || p.tipo == Tipo::Conjunto { t.piezas(p.id) } else { Vec::new() };
         let faltan: Vec<&Producto> = piezas.iter().filter(|x| !e.tiene.contains(x)).filter_map(|&x| t.producto(x)).collect();
         if p.tipo == Tipo::Conjunto && faltan.len() < piezas.len() {
@@ -637,7 +705,7 @@ impl World {
             }
         };
         let mut aspecto = pt::Aspecto::default();
-        let clase = if piezas.len() == 1 { p.clase } else { 0 };
+        let clase = if piezas.len() == 1 || p.tipo == Tipo::Cabeza { p.clase } else { 0 };
         for x in piezas.iter().filter_map(|&x| t.producto(x)) {
             match x.tipo {
                 Tipo::Armadura => aspecto.cuerpo = x.cuerpo[self.es_raza_baja(ui) as usize],
@@ -651,7 +719,7 @@ impl World {
             id: p.id,
             tipo: p.tipo as u8,
             nombre: p.nombre.clone(),
-            descripcion: p.descripcion.clone(),
+            descripcion,
             precio,
             antes,
             icono: p.icono,
@@ -691,8 +759,20 @@ impl World {
         if o.precio != visto {
             return Ok(Err(format!("El precio cambió: ahora sale {} créditos. Fijate y volvé a intentarlo.", o.precio)));
         }
-        if let Err(m) = self.premium_revisar_dato(ui, p.tipo, &dato) {
+        if let Err(m) = self.premium_revisar_dato(ui, &p, &dato) {
             return Ok(Err(m));
+        }
+        if o.precio == 0 && p.tipo == Tipo::Cabeza {
+            // Gratis con Premium: no es una compra. Con una espera, porque cada cambio guarda el personaje.
+            let ahora = self.get_tick_count();
+            let falta = self.users[ui as usize].premium.cara_gratis_desde.map_or(0, |t| t.wrapping_sub(ahora) as i32);
+            if falta > 0 {
+                return Ok(Err(format!("Esperá {} segundos para volver a cambiarla.", (falta as u32).div_ceil(1000))));
+            }
+            self.premium_cabeza(ui, &dato)?;
+            self.cara_usar(ui, false);
+            self.users[ui as usize].premium.cara_gratis_desde = Some(ahora.wrapping_add(ESPERA_CARA_GRATIS_MS));
+            return Ok(Ok(CARA_LISTA.into()));
         }
         let nombre = self.users[ui as usize].name.clone();
         let hecho = self.con_libro(|l| {
@@ -719,10 +799,11 @@ impl World {
         self.premium_log(&format!("{cuenta} ({nombre}) compró {} por {} créditos, compra {compra} {dato}", p.nombre, o.precio));
         let m = match p.tipo {
             Tipo::Cabeza | Tipo::Genero => {
-                self.premium_cabeza(ui, compra, &dato)?;
+                self.premium_cabeza(ui, &dato)?;
+                self.con_libro(|l| l.marcar_usada(compra));
                 // La que eligió recién se tiene que ver.
                 self.cara_usar(ui, false);
-                "Listo: así te ven todos desde ahora."
+                CARA_LISTA
             }
             Tipo::Nombre => {
                 self.premium_cambiar_nombre(ui, compra);
@@ -741,6 +822,11 @@ impl World {
                 self.users[ui as usize].banco_invent.max_slots += MAX_BANCOINVENTORY_SLOTS;
                 self.write_beneficios(ui, &cuenta);
                 "Listo: tu bóveda tiene una pestaña más, y la tienen todos los personajes de tu cuenta."
+            }
+            Tipo::Premium => {
+                self.premium_semanas(&cuenta);
+                self.write_beneficios(ui, &cuenta);
+                "Listo: ya tenés Premium en toda la cuenta."
             }
             Tipo::Lugar | Tipo::Atajos => {
                 self.write_beneficios(ui, &cuenta);
@@ -770,7 +856,8 @@ impl World {
     }
 
     /// Lo que hay que elegir antes de pagar, y si se puede ahora.
-    fn premium_revisar_dato(&mut self, ui: i16, tipo: Tipo, dato: &str) -> Result<(), String> {
+    fn premium_revisar_dato(&mut self, ui: i16, p: &Producto, dato: &str) -> Result<(), String> {
+        let tipo = p.tipo;
         if !tipo.es_cambio() {
             return Ok(());
         }
@@ -792,6 +879,10 @@ impl World {
                     Err("Elegí una cabeza de la lista.".into())
                 } else if tipo == Tipo::Cabeza && c == u.orig_char.head {
                     Err("Ya tenés esa cabeza.".into())
+                } else if tipo == Tipo::Cabeza && p.clase != 0 && p.clase != pt::nivel_de_cara(c) {
+                    Err(format!("Esa cara es {}: se compra en otro lugar de la tienda.", pt::clase::nombre(pt::tipo::CABEZA, pt::nivel_de_cara(c))))
+                } else if tipo == Tipo::Genero && self.cara_reservada(&self.cuenta_de_usuario(ui), c).is_some() {
+                    Err("Esa cara no viene con el cambio de género: elegí otra.".into())
                 } else {
                     Ok(())
                 }
@@ -802,7 +893,7 @@ impl World {
     // ------------------------------------------------------------------ cabeza y género
 
     /// Aplica una cabeza comprada, con el género al que pertenece. Se puede repetir.
-    fn premium_cabeza(&mut self, ui: i16, compra: i64, dato: &str) -> VbResult<()> {
+    fn premium_cabeza(&mut self, ui: i16, dato: &str) -> VbResult<()> {
         let cabeza: i16 = dato.parse().unwrap_or(0);
         let u = &mut self.users[ui as usize];
         let Some(genero) = [1, 2].into_iter().find(|&g| pt::cabezas_para(u.raza, g, u.clase).contains(&cabeza)) else { return Ok(()) };
@@ -825,7 +916,6 @@ impl World {
         }
         self.refresh_user_char(ui);
         self.guardar_ahora(ui);
-        self.con_libro(|l| l.marcar_usada(compra));
         Ok(())
     }
 
@@ -1153,6 +1243,7 @@ impl World {
                 let tiene = ao_data::accounts::num_pjs(&self.paths, &c.cuenta);
                 (tiene >= self.tope_personajes(&c.cuenta)).then(|| "Ese lugar está ocupado: primero tiene que borrar un personaje.".into())
             }
+            "Premium" => Some("Los créditos de Premium se dan de a uno por semana. Si hace falta, dale los créditos con /DARCREDITOS.".into()),
             "Boveda" if conectado => Some("Tiene que estar desconectado.".into()),
             "Boveda" => {
                 let ultima = MAX_BANCOINVENTORY_SLOTS as usize * self.extras_de(&c.cuenta).pestanias;
@@ -1181,6 +1272,25 @@ impl World {
     pub fn premium_pendientes(&mut self) -> usize {
         self.con_libro(|l| l.pendientes(&CAMBIOS)).map_or(0, |v| v.len())
     }
+}
+
+/// Cada compra de Premium y desde cuándo corre: la que se hace con otra en marcha empieza cuando ésa termina.
+fn premiums(compras: &[Compra]) -> Vec<(i64, i64)> {
+    let mut v: Vec<&Compra> = vigentes(compras, Tipo::Premium).collect();
+    v.sort_by_key(|c| (c.cuando, c.id));
+    let mut fin = 0;
+    v.into_iter()
+        .map(|c| {
+            let desde = c.cuando.max(fin);
+            fin = desde + Tipo::DIAS_PREMIUM * DIA_S;
+            (c.id, desde)
+        })
+        .collect()
+}
+
+/// Hasta cuándo tiene Premium (0: nunca tuvo).
+fn premium_hasta(compras: &[Compra]) -> i64 {
+    premiums(compras).last().map_or(0, |p| p.1 + Tipo::DIAS_PREMIUM * DIA_S)
 }
 
 /// Horas que quedan para devolver la compra (0: no se puede).
@@ -1229,7 +1339,7 @@ mod tests {
     #[test]
     fn los_numeros_son_los_del_protocolo() {
         use pt::tipo::*;
-        let n = [ARMADURA, ARMA, ESCUDO, CASCO, CONJUNTO, CABEZA, GENERO, NOMBRE, LUGAR, BOVEDA, ATAJOS, COLGANTE, FOTO];
+        let n = [ARMADURA, ARMA, ESCUDO, CASCO, CONJUNTO, CABEZA, GENERO, NOMBRE, LUGAR, BOVEDA, ATAJOS, COLGANTE, FOTO, PREMIUM];
         assert_eq!(Tipo::TODOS.map(|t| t.0 as u8), n);
         assert_eq!(CAMBIOS, [Tipo::Cabeza, Tipo::Genero, Tipo::Nombre].map(|t| t.texto()));
     }

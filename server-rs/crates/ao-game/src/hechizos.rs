@@ -226,6 +226,7 @@ impl World {
                 dano = long_to_int(dano as i32 - r)?;
             }
             dano = long_to_int(self.reducir_dano_magico(ui, dano as i32)?)?;
+            dano = long_to_int(self.dano_recibido(ui, dano as i32))?;
             if dano < 0 {
                 dano = 0;
             }
@@ -837,6 +838,13 @@ impl World {
     /// mismo y lanzar rompe la invisibilidad común (`invisibilidad_arcana`).
     pub fn lanzar_hechizo(&mut self, index: i16, ui: i16) -> VbResult<()> {
         let uh = self.users[ui as usize].stats.hechizo(index as i32)?;
+        if self.data.spells.get(uh as i32).is_ok_and(Hechizo::es_habilidad) {
+            if self.opts.habilidades {
+                return self.usar_habilidad(ui, uh);
+            }
+            self.write_console_msg(1, ui, "Las habilidades de combate no están disponibles.", font::INFO);
+            return Ok(());
+        }
         if self.opts.invisibilidad_arcana && self.hechizo_de(uh)?.auto_lanzar == 1 {
             let f = &mut self.users[ui as usize].flags;
             f.target_user = ui;
@@ -1179,7 +1187,7 @@ impl World {
             t.flags.inmovilizado = 0;
             t.flags.paralizado = 0;
             if sp.nivel_maximo > 0 {
-                self.empezar_pausa(tu); // D-523: Soltarse, como la poción.
+                self.empezar_pausa(tu, crate::pelea_bajos::PAUSA_MS); // D-523: Soltarse, como la poción.
             }
             self.battle_ayuda(ui, tu, 0);
             self.write(tu, &ServerPacket::ParalizeOK);
@@ -2073,6 +2081,7 @@ impl World {
             dano = self.reducir_dano_magico(tc, dano)?;
             // D-450: ventaja del de más nivel (por encima del 50) entre usuarios.
             dano = self.dano_pvp_con_ventaja(ui, tc, dano);
+            dano = self.dano_recibido(tc, dano);
             if dano < 0 {
                 dano = 0;
             }
