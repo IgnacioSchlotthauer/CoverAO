@@ -245,7 +245,7 @@ fn entrar_con_el_3x3_lleno_no_expulsa() {
 /// Party con un fundador ciudadano y un republicano: los dos se enteran del motivo (D-231).
 #[test]
 fn party_entre_facciones_avisa_al_que_pide() {
-    let mut s = Srv::nuevo("");
+    let mut s = Srv::nuevo("grupo_simple = false"); // El grupo nuevo (D-584) se prueba en `party.rs`.
     let (cl, lider) = s.pj(1, "Fundador", GUERRERO);
     let (cr, repu) = s.pj(2, "Republicano", GUERRERO);
     {
@@ -374,7 +374,7 @@ fn textos_de_ayuda_y_bienvenida() {
         "FUNDARCLAN", "CMSG", "ONLINECLAN", "SALIRCLAN", "ENLISTAR", "RECOMPENSA", "INFORMACION", "DUELO", "DEATH",
         "SALIRDUELO", "SALIRDEATH", "APOSTAR", "GLOBAL", "FMSG", "AMIGOS", "ADDAMIGO", "AMSG", "QUEST", "PARTICIPAR",
         "RETAR", "CORREO", "TRANSFERIR", "SUBASTA", "SUBASTAR", "OFERTAR", "CASAR", "GM", "DENUNCIAR",
-        "TRABAJADORES", "TUTORIAL",
+        "TRABAJADORES", "TUTORIAL", "INVITAR",
     ];
     let mut n = 0;
     for (i, _) in ayuda.match_indices('/') {

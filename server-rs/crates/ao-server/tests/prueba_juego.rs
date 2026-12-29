@@ -55,10 +55,17 @@ fn consola(w: &mut World, ui: i16) -> Vec<String> {
     v
 }
 
-/// D-220: sin carisma × liderazgo suficientes, el aviso dice cuánto tenés y cuánto hace falta.
+/// D-220: sin carisma × liderazgo suficientes, el aviso dice cuánto tenés y cuánto hace falta (con la
+/// party del VB6; el grupo simple no pide nada, D-584).
 #[test]
 fn crear_party_sin_liderazgo_dice_que_falta() {
     let mut w = mundo();
+    assert!(w.opts.grupo_simple);
+    user(&mut w, 1, "Novato");
+    w.users[1].stats.user_atributos[3] = 18;
+    w.users[1].stats.user_skills[16] = 0;
+    assert!(w.puede_crear_party(1), "el grupo simple no pide carisma ni liderazgo");
+    w.opts.grupo_simple = false;
     user(&mut w, 1, "Novato");
     w.users[1].stats.user_atributos[3] = 18; // Carisma
     w.users[1].stats.user_skills[16] = 0; // Liderazgo

@@ -74,15 +74,16 @@ def icono(ej, pieza):
 # ------------------------------------------------------------------ cascos y gorros puestos
 # Por dirección (N, E, S, O): (dibujo del lote, dx, dy, filas de abajo que se borran). El cuadro es de
 # 24x32: el cliente lo centra en la cabeza y apoya su última fila en la del cuello; `dy` sube el
-# dibujo (los gorros quedan sobre la frente).
+# dibujo (los gorros quedan sobre la frente). El `dx` de frente y de espaldas deja el eje en el del
+# cuerpo (P-248).
 CW, CH = 24, 32
 CASCOS = {
-    ('armada', 'casco'): ('armada_cabeza1', [(1, 0, 0, 0), (7, 0, 0, 0), (8, 0, 0, 0), (3, 0, 0, 0)]),
-    ('armada', 'gorro'): ('armada_cabeza1', [(35, 0, -9, 4), (50, 0, -9, 0), (42, 0, -9, 0), (57, 0, -9, 0)]),
-    ('caos', 'casco'): ('caos_cabeza1', [(1, 0, -1, 0), (2, 0, 0, 0), (3, 0, 0, 0), (0, 0, 0, 0)]),
-    ('caos', 'gorro'): ('caos_cabeza1', [(34, 0, -9, 0), (36, 0, -9, 0), (42, 0, -9, 0), (43, 0, -9, 0)]),
+    ('armada', 'casco'): ('armada_cabeza1', [(1, 0, 0, 0), (7, 0, 0, 0), (8, -1, 0, 0), (3, 0, 0, 0)]),
+    ('armada', 'gorro'): ('armada_cabeza1', [(35, 0, -9, 4), (50, 0, -9, 0), (42, -1, -9, 0), (57, 0, -9, 0)]),
+    ('caos', 'casco'): ('caos_cabeza1', [(1, 0, -1, 0), (2, 0, 0, 0), (3, -1, 0, 0), (0, 0, 0, 0)]),
+    ('caos', 'gorro'): ('caos_cabeza1', [(34, -1, -9, 0), (36, 0, -9, 0), (42, -2, -9, 0), (43, 0, -9, 0)]),
     ('milicia', 'casco'): ('milicia_cabeza1', [(7, 0, -8, 0), (12, 0, -8, 0), (5, 0, -8, 0), (10, 0, -8, 0)]),
-    ('milicia', 'gorro'): ('milicia_cabeza1', [(52, 0, -9, 0), (63, 0, -9, 0), (42, 0, -9, 0), (59, 0, -9, 0)]),
+    ('milicia', 'gorro'): ('milicia_cabeza1', [(52, 0, -9, 0), (63, 0, -9, 0), (42, 1, -9, 0), (59, 0, -9, 0)]),
 }
 
 
@@ -95,7 +96,7 @@ def casco(ej, pieza):
         f = Image.new('RGBA', (CW, CH))
         if (ej, pieza) == ('armada', 'casco') and d == 2:  # de frente: el penacho asoma por arriba
             p = limpiar(ic(lote, 1, 24)); pb = p.getbbox(); p = p.crop((pb[0], pb[1], pb[2], pb[1] + 10))
-            f.alpha_composite(p, (pb[0], CH - c.height - 5))
+            f.alpha_composite(p, (pb[0] + dx, CH - c.height - 5))
         f.alpha_composite(c, (b[0] + dx, CH - c.height + dy))
         out.append([f])
     return out

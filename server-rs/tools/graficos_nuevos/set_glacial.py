@@ -50,7 +50,7 @@ def _dat(nombre, pref):
         m = re.match(r'\s*\[' + pref + r'(\d+)\]', l, re.I)
         if m: cur = int(m.group(1)); out[cur] = [0, 0, 0, 0]; continue
         m = re.match(r'\s*Dir(\d)=(\d+)', l, re.I)
-        if m and cur: out[cur][int(m.group(1)) - 1] = int(m.group(2))
+        if m and cur and not out[cur][int(m.group(1)) - 1]: out[cur][int(m.group(1)) - 1] = int(m.group(2))  # vale la primera, como en VB6
     return out
 
 

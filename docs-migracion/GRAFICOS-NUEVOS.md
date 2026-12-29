@@ -632,3 +632,11 @@ Gráficos 12810 a 12916, 12422 a 12499 y 15524 a 15650 (reservados), archivos 19
 - **Costo de un conjunto con dos cuerpos: 77 generaciones** (de 2000 por mes en el plan actual) y unos diez minutos de pedidos. Con un
   cuerpo solo, unas 54. Si hace falta otra hoja de cascos o de escudos, 10 más.
 - Las direcciones de las imágenes de los personajes dan 403 desde acá: se bajan con `GET /v2/characters/{id}/zip`.
+
+## Cuerpos alineados (C-274, P-248)
+
+`server-rs/tools/graficos_nuevos/alinear_cuerpos.py`. Archivos `19860.bmp` en adelante, uno por cuerpo. Gráficos marcados `(P-248)`, en huecos del
+cliente de 29999 para abajo. Los cuerpos originales corregidos tienen su línea en `cuerpos-nuevos.txt`; los propios conservan sus números.
+
+- Sin opciones mide y lista lo que está mal; `--muestra archivo.png` dibuja el antes y el después; `--aplicar` escribe; `--revisar` falla si queda algo.
+- Correr `--revisar` después de agregar o regenerar una armadura.

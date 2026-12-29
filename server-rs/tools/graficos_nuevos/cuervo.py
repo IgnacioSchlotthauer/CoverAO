@@ -110,15 +110,28 @@ def cuerpo(cual, bajo):
 
 
 # ------------------------------------------------------------------ yelmo y capucha: norte, este, sur, oeste
-# (dibujo, dx, dy): corridos hacia la frente para que no asome el pelo
-CASCOS = {'yelmo': [(3, 0, 0), (6, 2, 0), (0, 0, 0), (4, -2, 0)], 'capucha': [(51, 1, 0), (54, 2, 0), (48, -1, 0), (57, -2, 0)]}
+# (dibujo, dx, dy): de costado, corridos hacia la frente para que no asome el pelo; de frente, el eje
+# en el del cuerpo (P-248: estaban 1 px a la izquierda y se notaba sobre la montura)
+CASCOS = {'yelmo': [(3, 0, 0), (6, 2, 0), (0, 1, 0), (4, -2, 0)], 'capucha': [(51, 1, 0), (54, 2, 0), (48, 0, 0), (57, -2, 0)]}
+
+
+def sin_puntas(f, n=3):
+    """La capucha de frente sin las puntas del cuello (`n` píxeles por lado): sobre una montura flotaban."""
+    x = np.array(f); op = x[:, :, 3] > 0; c = np.nonzero(op.any(0))[0]; l, r = c.min() + n, c.max() - n
+    for k in np.nonzero(op.any(1))[0]:
+        o = np.nonzero(op[k])[0]; izq, der = o.min() < l, o.max() > r
+        x[k, :l] = 0; x[k, r + 1:] = 0
+        for lado, col in ((izq, l), (der, r)):
+            if lado: x[k, col] = (1, 1, 1, 255)
+    return Image.fromarray(x, 'RGBA')
 
 
 def casco(p):
     out = []
     for k, dx, dy in CASCOS[p]:
         im = F.aclarar(F.limpiar(dibujo('cuervo_cabeza', k, 24)), 1.2); b = im.getbbox(); c = im.crop(b)
-        f = Image.new('RGBA', (F.CW + 8, F.CH)); f.alpha_composite(c, (b[0] + 4 + dx, F.CH - c.height + dy)); out.append([f])
+        f = Image.new('RGBA', (F.CW + 8, F.CH)); f.alpha_composite(c, (b[0] + 4 + dx, F.CH - c.height + dy))
+        out.append([sin_puntas(f) if p == 'capucha' and len(out) == 2 else f])
     return out
 
 

@@ -7958,3 +7958,18 @@ versión 36) y comandos `COMPRAS LISTA n objeto-cantidad…` y `COMPRAS COMPRAR 
 Pedido P-249. A la izquierda lo que se vende en la ciudad, con buscador; un clic lo suma a la lista. A la derecha la lista con cuántos, lo que cuesta
 lo que falta y "Comprar todo". "Agregar lo que llevo encima" la arma con el equipo puesto. Salen los conjuntos de atajos de C-248: la columna de
 números al lado de la barra, la tecla y su lugar en `coverao.toml`. Quedan los atajos y macros que estaban en uso.
+
+## C-274 — Equipo que se corría al caminar
+
+Pedido P-248. `tools/graficos_nuevos/alinear_cuerpos.py` mide los 235 cuerpos que se visten, cuadro por cuadro y en las cuatro direcciones.
+
+- 46 estaban mal. En las hojas originales el paso entre cuadros no coincide con el ancho de la celda de `graficos.ind`: el cuerpo se deslizaba
+  bajo la cabeza (la Túnica de Clérigo del Caos de 2.ª, 6 px; la Armadura de Esmeraldas de bajos, 5) y lo que sobraba se cortaba o aparecía como una
+  tirita al costado. Las armaduras nuestras hechas sobre esas hojas lo habían heredado.
+- Los cuadros se recortaron otra vez de la hoja, con el torso fijo. Los originales se reemplazan desde `cuerpos-nuevos.txt`, como el 169 (D-466).
+- En seis monturas sólo se sacaron puntitos sueltos: el jinete ya estaba en su lugar.
+- Los cascos del Cuervo estaban 1 px a la izquierda, y cinco de facción, 1 o 2 px corridos. La Capucha del Cuervo perdió las puntas del cuello,
+  que sobre un caballo parecían flotar.
+- Armas y escudos: mirados uno por uno en las cuatro direcciones, parados. Ninguno está corrido.
+
+`--revisar` falla si un equipo nuevo queda corrido. Si se vuelve a generar un set o las armaduras de facción, hay que correr `--aplicar` otra vez.

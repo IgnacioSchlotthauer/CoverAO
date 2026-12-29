@@ -72,7 +72,7 @@ class Graficos:
                 act = None
             else:
                 m = re.match(r'Dir([1-4])\s*=\s*(\d+)', linea, re.I)
-                if m and act is not None:
+                if m and act is not None and not act[int(m.group(1)) - 1]:  # vale la primera, como en VB6
                     act[int(m.group(1)) - 1] = int(m.group(2))
         return out
 
