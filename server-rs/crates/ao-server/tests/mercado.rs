@@ -386,6 +386,11 @@ fn feria_con(mas: &str) -> Feria {
     s.cuenta(1, "ana", &["Anita"]);
     s.cuenta(10, "beto", &["Betito", "Betota"]);
     s.cuenta(20, "dora", &["Dorita"]);
+    // Un Dios que no está entre los que aprueban: es GM, pero las ventas no son cosa suya (D-629).
+    assert!(ao_data::server_ini::es_gm(&s.w.paths.staff_ini(), ao_data::server_ini::GmList::Dios, "Eter"));
+    s.cuenta(30, "ciro", &["Cirito"]); // El nombre de un GM no se puede crear: se le cambia después.
+    std::fs::copy(s.w.paths.charfile("Cirito"), s.w.paths.charfile("Eter")).unwrap();
+    vb6compat::ini::write_var(&s.w.paths.account("CIRO"), "PJS", "PJ1", Some("Eter")).unwrap();
     // Los rangos salen de `Server.ini`: acá, una copia con la gente de esta prueba.
     let ini = s.save.join("Server.ini");
     std::fs::copy(datos_combinados().join("Server.ini"), &ini).unwrap();
@@ -478,6 +483,10 @@ fn de_punta_a_punta() {
     assert!(m.iter().any(|m| m.starts_with("dora@example.com") && m.contains("para revisar")), "{m:?}");
     let t = f.dora.todo(&mut f.s);
     let v = &t["revisar"][0];
+    let mut ciro = Navegador::listo(&mut f.s, "10.1.1.4", "ciro");
+    assert_ne!(ciro.todo(&mut f.s)["staff"], true);
+    let r = ciro.pide(&mut f.s, "mercado_resolver", json!({"venta": id, "que": "aprobar"}));
+    assert!(f.s.estado(id) != Estado::Vendida, "{r}");
     assert!(t["staff"] == true && v["vendedor"]["cuenta"] == "ANA" && v["comprador"]["cuenta"] == "BETO" && v["participo"] == false, "{t}");
     f.cuadra("antes de aprobar");
     assert_eq!(f.aprueba(id)["mensaje"], "Aprobada y entregada.");

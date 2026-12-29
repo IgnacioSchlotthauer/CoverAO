@@ -8481,6 +8481,13 @@ uno mismo, cuestan `VidaPct` o `EnergiaPct` de la barra máxima y los aprende cu
 - El tope del 85 % de la vida está porque con la suba varias clases mataban a un mago de un golpe.
 - El paquete nuevo `Habilidad` le dice al dueño cuánto falta y a los demás qué tiene activo. El `.exe` viejo las lanza igual y se guía por la consola.
 
+## D-629 — Las ventas del mercado las aprueban sólo los nombrados
+
+- `mercado_es_del_staff` aceptaba a cualquier Dios o Admin además de `[Mercado] Aprueba1..20`: al sumar un GM para pruebas, también podía aprobar ventas. Con alguien
+  nombrado, ahora valen sólo ésos (hoy, uno). Sin nadie nombrado sigue el rango más alto.
+- La defensa y la resistencia mágica que dan los hechizos (D-261, D-453) se cortan al morir. Las esperas y los rivales de `flags.pelea` no pasan al próximo jugador que
+  ocupa el mismo lugar.
+
 ## D-628 — Tres arreglos de las cuentas y la tienda
 
 De la revisión de D-626 y D-627.

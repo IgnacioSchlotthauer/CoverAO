@@ -55,9 +55,9 @@ objetos sí se mueven.
 4. El staff lo ve en la solapa **Mercado, Revisar**, y aprueba, rechaza o pide más datos. Al aprobar, el objeto aparece en
    la bóveda del comprador.
 
-**Quién aprueba:** las cuentas que tengan un personaje Dios o Admin. Para sumar a otra persona, o para que lleguen los avisos
-por mail, agregá esto al final de `datos-editados/Server.ini`, con el nombre de un personaje **que ya exista** de cada una, y
-subilo. No hay que tocar nada en el servidor:
+**Quién aprueba:** las cuentas de los personajes que están en `[Mercado]` de `datos-editados/Server.ini`, y nadie más: ser Dios o
+Admin no alcanza (sólo si la lista está vacía). Son también los que reciben los avisos por mail. Para sumar a otra persona, agregá
+el nombre de un personaje suyo **que ya exista** y subilo. No hay que tocar nada en el servidor:
 
 ```ini
 [Mercado]

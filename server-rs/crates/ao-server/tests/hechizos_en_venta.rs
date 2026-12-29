@@ -575,6 +575,14 @@ fn prevencion_del_mal_da_defensa_y_resistencia_magica() {
     assert_eq!((u.flags.def_hechizo, u.flags.rm_hechizo), (15, 10));
     assert_eq!(u.stats.user_atributos, [16; 5]);
     assert_eq!(s.w.reducir_dano_magico(ui, 100).unwrap(), 90);
+    // Morir la corta.
+    let u = &mut s.w.users[ui as usize];
+    let antes = (u.flags.def_hechizo, u.flags.def_hechizo_cont, u.flags.rm_hechizo, u.flags.rm_hechizo_cont);
+    s.w.user_die(ui);
+    assert_eq!((s.w.users[ui as usize].flags.def_hechizo, s.w.users[ui as usize].flags.rm_hechizo), (0, 0));
+    s.w.revivir_usuario(ui);
+    let fl = &mut s.w.users[ui as usize].flags;
+    (fl.def_hechizo, fl.def_hechizo_cont, fl.rm_hechizo, fl.rm_hechizo_cont) = antes;
     // Se termina con el efecto.
     for _ in 0..1200 {
         s.w.duracion_pociones(ui);

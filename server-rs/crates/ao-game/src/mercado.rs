@@ -365,13 +365,14 @@ impl World {
         (n >= MAX_RESERVAS).then(|| format!("Ya tenés {n} compras sin terminar. Terminá una para reservar otra."))
     }
 
-    /// Los personajes que aprueban ventas: los del rango más alto y los de `mercado_nombrados`.
+    /// Los personajes que aprueban ventas: los de `mercado_nombrados` y nadie más (D-629). Sin ninguno nombrado, los del rango más alto.
     pub(crate) fn mercado_es_del_staff(&self, personaje: &str) -> bool {
-        let ini = self.paths.staff_ini();
-        if es_gm(&ini, GmList::Admin, personaje) || es_gm(&ini, GmList::Dios, personaje) {
-            return true;
+        let v = self.mercado_nombrados();
+        if v.is_empty() {
+            let ini = self.paths.staff_ini();
+            return es_gm(&ini, GmList::Admin, personaje) || es_gm(&ini, GmList::Dios, personaje);
         }
-        self.mercado_nombrados().iter().any(|n| n.eq_ignore_ascii_case(personaje))
+        v.iter().any(|n| n.eq_ignore_ascii_case(personaje))
     }
 
     /// `[Mercado] Aprueba1=` … `Aprueba20=` de `Server.ini`. Se lee el de los datos además de la copia que el

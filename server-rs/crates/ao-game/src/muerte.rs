@@ -376,6 +376,9 @@ impl World {
 
     fn user_die_inner(&mut self, ui: i16) -> VbResult<()> {
         self.cortar_habilidad(ui); // D-627: las esperas siguen.
+        let f = &mut self.users[ui as usize].flags;
+        // La defensa que dieron los hechizos (D-261, D-453) no sigue al revivir.
+        (f.def_hechizo, f.def_hechizo_cont, f.rm_hechizo, f.rm_hechizo_cont) = (0, 0, 0, 0);
         self.battle_al_morir(ui)?; // D-486
         // D-145: al morir se pierde la metamorfosis (vuelve el aspecto guardado y después el
         // cuerpo de muerto como siempre).

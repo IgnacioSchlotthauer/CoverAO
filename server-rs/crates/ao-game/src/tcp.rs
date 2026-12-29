@@ -2024,6 +2024,9 @@ impl World {
         f.def_hechizo_cont = 0;
         f.rm_hechizo = 0;
         f.rm_hechizo_cont = 0;
+        // Las esperas y los rivales son del que se fue, no del próximo que entra en el lugar.
+        f.golpe_paraliza_hasta = 0;
+        f.pelea = Default::default();
         f.npc_inv = 0;
         f.stats_changed = 0;
         f.target_npc = 0;
