@@ -8289,6 +8289,37 @@ Pedido P-278. Se guardan en el `.chr` (`[MODOS] Combate=` y `Seguro=`) y se repo
 Pedido P-279. `/AVISO texto` le muestra a todos `[GM] Nombre: texto`, en el verde de los mensajes de GM. Lo pueden usar administradores, dioses y semidioses, y queda en
 `Global.log`. Siguen `/RMSG` (a todos, sin nombre), `/SMSG` (un cartel a todos) y `/GMSG` (sólo entre GM).
 
+## D-608 — Cada arma, con su dibujo en la mano
+
+Pedido P-275: "el báculo del deseo tiene la skin default de báculo lvl 1... tiene que tener una y la capacidad de comprar otra". 92 armas compartían 9 dibujos.
+83 tienen ahora uno propio, hecho con su ícono (`tools/graficos_nuevos/armas_propias.py`), con `Anim` del 97 al 179. Las 9 que quedan llevan el clásico, que era suyo.
+
+- El cliente nuevo lee los dibujos de `Init/coverao-armas.txt` (`cliente-editado/armas-cliente.txt`, gráficos desde el 60000).
+- El `.exe` viejo ve el dibujo de antes (D-610).
+- No cambia nada más del arma: alcance, golpe, brillo de fondo y skins son los mismos.
+
+## D-609 — Las skins, en ocho colores
+
+Pedido P-276: "debería haber múltiples colores de cada diseño para que la gente los combine y vea cuál queda mejor con las otras skins que compró". Cada aspecto se
+puede llevar como se dibujó o en rojo, dorado, verde, azul, violeta, blanco o negro. Se elige al ponérselo y se cambia sin pagar de nuevo.
+
+- No hay imágenes nuevas: el cliente y la web tiñen el dibujo al cargarlo (`ao-recursos/src/tinte.rs`). El brillo del arma toma el mismo color.
+- `TIENDA USAR producto color` lo elige. Se guarda por personaje en el `.chr` (`[ASPECTOS] Colores=producto:color`), también mientras no lo lleva puesto, y se
+  borra al vender el personaje.
+- En `Aspecto` el color va sumado al número (`tienda::tinte`, de a 4000), y `PaqueteExtra::Colores` (ID 191) manda los propios antes de cada `Tienda`.
+  `VERSION_CLIENTE_NUEVO` es 41; a las versiones 38 a 40 les llega el aspecto sin color.
+- Sólo las skins: los objetos del juego siguen sin réplicas de otro color.
+
+## D-610 — El arma que ve el `.exe` viejo
+
+Salió al revisar D-608. Sin el parche, el `.exe` viejo conoce 32 armas (`Init/armas.dat`): con un número mayor, `HandleCharacterChange` da error 9 y corta la
+lectura del paquete. Ya pasaba con las armas 33 a 96. Además elige el aura por el número (`PonerAura`).
+
+- `AnimViejo` en `obj.dat` dice qué arma ve ese cliente. Lo tienen las 123 armas con `Anim` mayor a 32 y lo escribe `armas_propias.py`: la que usaban antes de
+  D-608 o, en las de los sets y las de facción, una parecida. Sin `AnimViejo` no se ve el arma.
+- El cambio se hace al mandar (`send.rs`), en `CharacterCreate` y `CharacterChange`, también para las criaturas.
+- La web muestra a los que no están jugando con el dibujo que hoy tienen su ropa y su arma, no con el que se guardó. La wiki lee las listas del cliente nuevo.
+
 ## C-289 — Un clic y sigue solo
 
 Pedidos P-266 y P-267: "yo debería hacer 1 click y que ya quede cargando... lo del f8 para trabajar no me gustó" (`continuo.rs`).
@@ -8315,3 +8346,9 @@ claros: sobre negro no se leían.
 
 `escudo_sube` bajaba el escudo sólo con la cabeza en -28 exacto. Los cuerpos de enanos y gnomos van de -24 a -32: en diez ropas el escudo quedaba 5 píxeles más
 arriba y tapaba el pecho.
+
+## C-293 — Los colores en el probador
+
+Los ocho colores van al pie del probador de la Tienda Legión, y el personaje se ve con las demás skins que lleva puestas, así se prueba cómo combinan. En *Mis
+cosas*, un clic en una skin la abre para cambiarle el color, y un cuadradito sobre el ícono dice cuál tiene. *Mis cosas* mostraba también las que no van con lo
+equipado: ahora se ve lo mismo que ven los demás.

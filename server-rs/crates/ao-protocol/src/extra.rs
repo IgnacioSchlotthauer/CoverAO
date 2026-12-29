@@ -166,6 +166,10 @@ pub const VERSION_CONJURO: u8 = 39;
 /// ID de [`PaqueteExtra::BrilloColgante`] (D-604) y la versión del cliente nuevo desde la que se manda.
 pub const ID_BRILLO_COLGANTE: u8 = 192;
 pub const VERSION_BRILLO_COLGANTE: u8 = 40;
+/// ID de [`PaqueteExtra::Colores`] (D-609) y la versión del cliente nuevo desde la que se manda, la misma desde la que
+/// los números de `Aspecto` pueden llevar un color ([`crate::tienda::tinte`]).
+pub const ID_COLORES: u8 = 191;
+pub const VERSION_COLORES: u8 = 41;
 
 /// Qué muestra el cliente del tutorial ([`GuiaTutorial::fase`]).
 pub mod fase_tutorial {
@@ -780,6 +784,9 @@ pub enum PaqueteExtra {
     Brillo { char_index: i16, brillo: crate::brillo::Brillo },
     /// D-604: lo mismo para el colgante, el anillo o el amuleto, que se ve junto con el del arma. Mismo formato.
     BrilloColgante { char_index: i16, brillo: crate::brillo::Brillo },
+    /// D-609: de qué color lleva el personaje cada aspecto suyo, antes de cada `Tienda`. Los que no están van como se
+    /// dibujaron. Formato: cantidad (byte) y por cada uno producto (integer) y color (byte).
+    Colores(Vec<(i16, u8)>),
     /// D-597: un hechizo que se ve, en lugar de `CreateFX` y `CharParticleCreate`: qué hechizo es, el CharIndex del que
     /// lo lanza (0 si no se tiene que saber) y el del que lo recibe, y su FX, vueltas y partícula de siempre, para el que
     /// no tiene un efecto propio en el cliente. Formato: seis integers.
@@ -1053,6 +1060,7 @@ impl PaqueteExtra {
             PaqueteExtra::Compras { .. } => ID_COMPRAS,
             PaqueteExtra::Brillo { .. } => ID_BRILLO,
             PaqueteExtra::BrilloColgante { .. } => ID_BRILLO_COLGANTE,
+            PaqueteExtra::Colores(_) => ID_COLORES,
             PaqueteExtra::Conjuro { .. } => ID_CONJURO,
         }
     }
@@ -1102,6 +1110,7 @@ impl PaqueteExtra {
             PaqueteExtra::Compras { .. } => VERSION_COMPRAS,
             PaqueteExtra::Brillo { .. } => VERSION_BRILLO,
             PaqueteExtra::BrilloColgante { .. } => VERSION_BRILLO_COLGANTE,
+            PaqueteExtra::Colores(_) => VERSION_COLORES,
             PaqueteExtra::Conjuro { .. } => VERSION_CONJURO,
         }
     }
@@ -1165,6 +1174,7 @@ impl PaqueteExtra {
                 | ID_COMPRAS
                 | ID_BRILLO
                 | ID_BRILLO_COLGANTE
+                | ID_COLORES
                 | ID_CONJURO
         )
     }
@@ -1472,6 +1482,14 @@ impl PaqueteExtra {
             PaqueteExtra::Brillo { char_index, brillo } | PaqueteExtra::BrilloColgante { char_index, brillo } => {
                 q.write_integer(*char_index)?;
                 brillo.escribir(q)?;
+            }
+            PaqueteExtra::Colores(l) => {
+                let n = l.len().min(u8::MAX as usize);
+                q.write_byte(n as u8)?;
+                for (producto, color) in &l[..n] {
+                    q.write_integer(*producto)?;
+                    q.write_byte(*color)?;
+                }
             }
             PaqueteExtra::Conjuro { hechizo, desde, hacia, fx, vueltas, particula } => {
                 for n in [hechizo, desde, hacia, fx, vueltas, particula] {
@@ -2132,6 +2150,10 @@ impl PaqueteExtra {
                 particula: r.integer()?,
             },
             ID_BRILLO => PaqueteExtra::Brillo { char_index: r.integer()?, brillo: crate::brillo::Brillo::leer(r)? },
+            ID_COLORES => {
+                let n = r.byte()?;
+                PaqueteExtra::Colores((0..n).map(|_| Ok((r.integer()?, r.byte()?))).collect::<QResult<_>>()?)
+            }
             ID_BRILLO_COLGANTE => PaqueteExtra::BrilloColgante { char_index: r.integer()?, brillo: crate::brillo::Brillo::leer(r)? },
             ID_COMPRAS => {
                 let (abrir, max_objetos, banco) = (r.boolean()?, r.byte()?, r.long()?);
@@ -3083,7 +3105,7 @@ mod tests {
         }
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_BATTLE) };
         // Cada paquete extra del servidor tiene un ID distinto y `es_extra` los conoce a todos.
-        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 56);
+        assert_eq!((0..=u8::MAX).filter(|i| PaqueteExtra::es_extra(*i)).count(), 57);
     }
 
     #[test]
@@ -3119,6 +3141,8 @@ mod tests {
             PaqueteExtra::Aspecto { char_index: 512, aspecto: Aspecto { cuerpo: 1, arma: 2, escudo: 3, casco: 4 } },
             PaqueteExtra::Brillo { char_index: 513, brillo: crate::brillo::Brillo::desde_texto("4,20133,FF3300") },
             PaqueteExtra::BrilloColgante { char_index: 514, brillo: crate::brillo::Brillo::desde_texto("3,20152,FF4646") },
+            PaqueteExtra::Colores(vec![(12, 3), (218, 7)]),
+            PaqueteExtra::Colores(Vec::new()),
             PaqueteExtra::Conjuro { hechizo: 101, desde: 7, hacia: 10_001, fx: 0, vueltas: 1, particula: 91 },
             PaqueteExtra::Beneficios { personajes: 11, boveda: 80, atajos: 3 },
             PaqueteExtra::CaraDe { char_index: -2, id: 70_000 },
@@ -3134,7 +3158,8 @@ mod tests {
             let colgante = matches!(p, PaqueteExtra::BrilloColgante { .. });
             let beneficios = matches!(p, PaqueteExtra::Beneficios { .. });
             let conjuro = matches!(p, PaqueteExtra::Conjuro { .. });
-            assert_eq!(p.version_minima(), if colgante { VERSION_BRILLO_COLGANTE } else if conjuro { VERSION_CONJURO } else if brillo { VERSION_BRILLO } else if beneficios { VERSION_BENEFICIOS } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
+            let colores = matches!(p, PaqueteExtra::Colores(_));
+            assert_eq!(p.version_minima(), if colores { VERSION_COLORES } else if colgante { VERSION_BRILLO_COLGANTE } else if conjuro { VERSION_CONJURO } else if brillo { VERSION_BRILLO } else if beneficios { VERSION_BENEFICIOS } else if foto { VERSION_FOTO } else if cara { VERSION_CARA } else { VERSION_TIENDA });
             let mut r = Reader::new(&b);
             assert_eq!(PaqueteExtra::decode(&mut r).unwrap(), Some(p));
             assert_eq!(r.consumed(), b.len());

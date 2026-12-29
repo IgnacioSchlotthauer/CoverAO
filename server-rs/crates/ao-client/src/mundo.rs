@@ -9,6 +9,7 @@ use crate::particulas::Grupo;
 use crate::recursos::{Anim, Recursos, VELOCIDAD_BASE};
 use ao_protocol::tienda::Aspecto;
 use ao_recursos::aspectos::Brillo;
+use ao_recursos::tinte;
 use ao_recursos::csm::Mapa;
 use macroquad::prelude::*;
 use std::collections::HashMap;
@@ -1381,7 +1382,7 @@ impl Mundo {
         };
 
         let paso = if movio { cuadro } else { 0 };
-        let brillo = r.brillos_arma.get(&vista.arma).filter(|_| !p.invisible && !p.muerto).map(|&b| (b, ci as f64 * 0.7));
+        let brillo = r.brillo_del_arma(&vista).filter(|_| !p.invisible && !p.muerto).map(|b| (b, ci as f64 * 0.7));
         dibujar_partes(r, &partes(r, &vista, p.rumbo, cuadro, paso), x, y, color, brillo);
         if !p.invisible && !p.muerto {
             crate::brillos::dibujar_colgante(r, &p.brillo_colgante, x, y, get_time(), ci as f64 * 0.37, true);
@@ -1622,14 +1623,19 @@ pub struct Vista {
     pub casco: i16,
     /// La cara propia ([`crate::caras`]).
     pub cara: i32,
+    /// D-609: de qué color van el cuerpo, el arma, el escudo y el casco (0: como se dibujaron).
+    pub tintes: [u8; 4],
 }
 
 impl Vista {
     /// C-248: con un aspecto de la tienda encima (0: queda lo que había).
     pub fn con(mut self, a: &Aspecto) -> Self {
-        for (de, x) in [(&mut self.cuerpo, a.cuerpo), (&mut self.arma, a.arma), (&mut self.escudo, a.escudo), (&mut self.casco, a.casco)] {
+        let (a, tintes) = a.partir();
+        let de = [&mut self.cuerpo, &mut self.arma, &mut self.escudo, &mut self.casco];
+        for (i, (de, x)) in de.into_iter().zip([a.cuerpo, a.arma, a.escudo, a.casco]).enumerate() {
             if x != 0 {
                 *de = x;
+                self.tintes[i] = tintes[i];
             }
         }
         self
@@ -1640,7 +1646,7 @@ impl Personaje {
     /// Cómo se dibuja: con el equipo de verdad o, si `aspectos`, con lo que tiene puesto de la tienda
     /// (D-550).
     pub fn vista(&self, aspectos: bool) -> Vista {
-        let v = Vista { cuerpo: self.cuerpo, cabeza: self.cabeza, arma: self.arma, escudo: self.escudo, casco: self.casco, cara: 0 };
+        let v = Vista { cuerpo: self.cuerpo, cabeza: self.cabeza, arma: self.arma, escudo: self.escudo, casco: self.casco, ..Default::default() };
         if aspectos { Vista { cara: self.cara, ..v.con(&self.aspecto) } } else { v }
     }
 }
@@ -1656,10 +1662,11 @@ pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) ->
     const NADA: Parte = (0, 0, 0.0, 0.0);
     let d = (rumbo.clamp(1, 4) - 1) as usize;
     let de = |lista: &[[i16; 4]], i: i16| lista.get(i.max(0) as usize).map_or(0, |g| g[d] as i32);
-    let arma = r.armas.get(v.arma.max(0) as usize).map_or(0, |g| g[d]);
+    let [t_cuerpo, t_arma, t_escudo, t_casco] = v.tintes;
+    let arma = tinte::con(r.armas.get(v.arma.max(0) as usize).map_or(0, |g| g[d]), t_arma);
     let cuerpo = r.cuerpos.get(v.cuerpo.max(0) as usize).cloned().unwrap_or_default();
-    let g_cuerpo = cuerpo.caminar[d];
-    let escudo = de(&r.escudos, v.escudo);
+    let g_cuerpo = tinte::con(cuerpo.caminar[d], t_cuerpo);
+    let escudo = tinte::con(de(&r.escudos, v.escudo), t_escudo);
     let (n_esc, n_arma) = (r.cuadros(escudo).max(1), r.cuadros(arma).max(1));
     let (hx, hy) = (cuerpo.cabeza_x as f32, cuerpo.cabeza_y as f32);
     let con_equipo = v.cuerpo != 84;
@@ -1674,7 +1681,7 @@ pub fn partes(r: &Recursos, v: &Vista, rumbo: u8, cuadro: usize, paso: usize) ->
         cabeza,
         si(con_equipo && es_montura(v.cuerpo), (arma, paso % n_arma, hx, hy + 36.0)),
         si(con_equipo && !al_este, (escudo, paso % n_esc, 0.0, 3.0 - sube)),
-        si(con_equipo, (de(&r.cascos, v.casco), 0, hx, hy)),
+        si(con_equipo, (tinte::con(de(&r.cascos, v.casco), t_casco), 0, hx, hy)),
     ]
 }
 

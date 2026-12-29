@@ -115,6 +115,8 @@ struct Salida {
     extras: Vec<PaqueteExtra>,
     /// Personajes de `AddPJ`.
     pjs: Vec<String>,
+    /// (personaje, arma en la mano) de cada `CharacterCreate` y `CharacterChange`.
+    armas: Vec<(i16, i16)>,
 }
 
 impl Salida {
@@ -351,6 +353,7 @@ impl Srv {
                         }
                         ServerPacket::ErrorMsg { message } | ServerPacket::ShowMessageBox { message } => out.msgs.push(message),
                         ServerPacket::AddPJ { name_user, .. } => out.pjs.push(name_user),
+                        ServerPacket::CharacterCreate { char_index, weapon, .. } | ServerPacket::CharacterChange { char_index, weapon, .. } => out.armas.push((char_index, weapon)),
                         _ => {}
                     }
                     i += n;
@@ -600,6 +603,75 @@ fn los_aspectos_quedan_guardados_y_los_ve_el_que_llega() {
     let p = s.w.users[uia as usize].pos;
     s.w.make_user_char(false, ui, uia, p.map, p.x, p.y).unwrap();
     assert_eq!(s.drain(b).aspectos(ci), [Aspecto { casco: 0, ..todo }]);
+}
+
+/// D-609: el color de un aspecto se elige gratis, se guarda y lo ven los clientes al día; los demás, como se dibujó.
+#[test]
+fn cada_aspecto_en_el_color_elegido() {
+    use ao_protocol::tienda::tinte;
+    let mut s = Srv::nuevo();
+    let (a, b, c) = (s.pj(1, "Ana", true), s.pj(2, "Bruno", true), s.pj(3, "Carla", true));
+    let uc = s.ui(c);
+    s.w.users[uc as usize].cliente_nuevo_version = ao_protocol::extra::VERSION_COLORES - 1;
+    s.vestir(a);
+    s.regalar("CTA1", 900);
+    s.comprar(a, 5, 900, "");
+    let ci = s.u(a).ch.char_index;
+    let colores = |m: &Salida| m.extras.iter().rev().find_map(|p| if let PaqueteExtra::Colores(l) = p { Some(l.clone()) } else { None });
+    s.drain(b);
+    s.drain(c);
+    let m = s.cmd(a, "TIENDA USAR 2 4");
+    assert_eq!((colores(&m), s.saldo("CTA1")), (Some(vec![(2, 4)]), 0));
+    let liso = Aspecto { arma: 60, ..Default::default() };
+    let azul = Aspecto { arma: tinte::con(60, 4), ..Default::default() };
+    assert_eq!(s.drain(b).aspectos(ci).last(), Some(&azul));
+    assert_eq!(s.drain(c).aspectos(ci), [liso]);
+    // Otro color con el aspecto puesto; uno que no existe o de algo que no es suyo no cambia nada.
+    s.cmd(a, "TIENDA USAR 2 7");
+    s.cmd(a, "TIENDA USAR 2 8");
+    s.cmd(a, "TIENDA USAR 12 3");
+    assert_eq!(s.drain(b).aspectos(ci).last(), Some(&Aspecto { arma: tinte::con(60, 7), ..Default::default() }));
+    // Se lo acuerda aunque se lo saque, y al volver a entrar.
+    s.cmd(a, "TIENDA SACAR 2");
+    s.cmd(a, "TIENDA USAR 4 1");
+    s.salir(a);
+    s.reiniciar();
+    s.cuenta(20, 1, true);
+    s.entrar(20, 1, "Ana");
+    assert_eq!(s.u(20).premium.colores.clone().into_iter().collect::<Vec<_>>(), [(2, 7), (4, 1)]);
+    s.cuenta(21, 2, true);
+    s.entrar(21, 2, "Bruno");
+    let (b, ci) = (21, s.u(20).ch.char_index);
+    s.cmd(20, "TIENDA USAR 2");
+    let ve = Aspecto { arma: tinte::con(60, 7), casco: tinte::con(41, 1), ..Default::default() };
+    assert_eq!(s.drain(b).aspectos(ci).last(), Some(&ve));
+    // El 0 vuelve al original.
+    let m = s.cmd(20, "TIENDA USAR 2 0");
+    assert_eq!((colores(&m), s.drain(b).aspectos(ci).last()), (Some(vec![(4, 1)]), Some(&Aspecto { arma: 60, ..ve })));
+}
+
+/// D-610: el `.exe` viejo conoce 32 armas; con otro número corta la lectura del paquete.
+#[test]
+fn el_exe_viejo_ve_un_arma_que_conoce() {
+    let mut s = Srv::nuevo();
+    for o in s.w.data.objs.objs.iter().filter(|o| o.obj_type == 2 && o.weapon_anim > 32) {
+        assert_ne!(s.w.data.objs.arma_del_exe(o.weapon_anim), 2, "{} no tiene AnimViejo", o.name);
+    }
+    let (a, nuevo, viejo) = (s.pj(1, "Ana", true), s.pj(2, "Bruno", true), s.pj(3, "Vera", false));
+    s.vestir(a);
+    let (ui, ci) = (s.ui(a), s.u(a).ch.char_index);
+    s.drain(nuevo);
+    s.drain(viejo);
+    for (arma, exe) in [(97, 1), (174, 23), (30_000, 2), (23, 23)] {
+        s.u(a).ch.weapon_anim = arma;
+        s.w.refresh_user_char(ui);
+        assert_eq!(s.drain(nuevo).armas.last(), Some(&(ci, arma)));
+        assert_eq!(s.drain(viejo).armas.last(), Some(&(ci, exe)));
+        // Y al aparecer en su pantalla.
+        let (v, p) = (s.ui(viejo), s.u(a).pos);
+        s.w.make_user_char(false, v, ui, p.map, p.x, p.y).unwrap();
+        assert_eq!(s.drain(viejo).armas, [(ci, exe)]);
+    }
 }
 
 #[test]

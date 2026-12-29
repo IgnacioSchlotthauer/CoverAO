@@ -3,13 +3,14 @@
 //!
 //! A la izquierda lo que se vende; a la derecha el probador: el personaje con lo elegido puesto, que
 //! gira y camina. *Aspectos* abre con los que sirven para lo que el personaje lleva puesto (C-275): cada
-//! uno tapa sólo las piezas de su clase. *Mis cosas* tiene los aspectos propios, para ponérselos y sacárselos, y las compras.
+//! uno tapa sólo las piezas de su clase, y viene en varios colores que se eligen en el probador (C-293). *Mis cosas* tiene los aspectos propios, para ponérselos y sacárselos, y las compras.
 //!
 //! El precio, el saldo y qué se puede comprar los decide el servidor (`ao-game/src/premium.rs`). Cada
 //! compra lleva un número al azar que se repite si hubo que reintentar, así no se cobra dos veces.
 
-use ao_protocol::tienda::{cabezas, cabezas_para, clase, estado, tipo, Aspecto, Compra, Mio, Producto, Tienda, LUGARES_PESTANIA};
+use ao_protocol::tienda::{cabezas, cabezas_para, clase, estado, tinte, tipo, Aspecto, Compra, Mio, Producto, Tienda, LUGARES_PESTANIA};
 use macroquad::prelude::*;
+use std::collections::HashMap;
 
 use crate::app::{App, Item, Vid, MAX_BANCO};
 use crate::datos_juego::miles;
@@ -108,6 +109,12 @@ fn va_en(p: &Producto, s: Solapa) -> bool {
         Solapa::Comodidad => matches!(p.tipo, tipo::LUGAR | tipo::BOVEDA | tipo::ATAJOS),
         Solapa::Mias => false,
     }
+}
+
+/// `a` del `color` elegido.
+fn tenido(a: &Aspecto, color: u8) -> Aspecto {
+    let c = |n| tinte::con(n, color);
+    Aspecto { cuerpo: c(a.cuerpo), arma: c(a.arma), escudo: c(a.escudo), casco: c(a.casco) }
 }
 
 fn es_aspecto(t: u8) -> bool {
@@ -241,7 +248,7 @@ fn maniqui(v: Vista, muerto: bool, raza: u8, genero: u8) -> Vista {
     let cabeza = if v.cabeza == 0 || v.cabeza == CABEZA_FANTASMA { *cabezas(raza as i32, genero as i32).start() } else { v.cabeza };
     if muerto || v.cuerpo <= 0 || mundo::es_cuerpo_barco(v.cuerpo) || mundo::es_cuerpo_montura(v.cuerpo) {
         let cuerpo = crate::pantallas::cuerpo_inicial((raza as usize).saturating_sub(1), (genero as usize).saturating_sub(1));
-        return Vista { cuerpo, cabeza, arma: 2, escudo: 2, casco: 2, cara: v.cara };
+        return Vista { cuerpo, cabeza, arma: 2, escudo: 2, casco: 2, cara: v.cara, ..Default::default() };
     }
     Vista { cabeza, ..v }
 }
@@ -272,6 +279,9 @@ pub struct VTienda {
     /// La cabeza elegida para la cara o el género.
     cabeza: i16,
     nombre: String,
+    /// El color del probador y de qué producto se tomó.
+    color: u8,
+    color_de: Option<i16>,
     pregunta: Option<Pregunta>,
 }
 
@@ -289,6 +299,8 @@ impl VTienda {
             camina: true,
             cabeza: 0,
             nombre: String::new(),
+            color: 0,
+            color_de: None,
             pregunta: None,
         };
         v.solapa = solapas(&d)[0].0;
@@ -349,19 +361,23 @@ impl VTienda {
         self.d.mios.iter().find(|m| m.producto == id)
     }
 
-    /// Los aspectos propios que lleva puestos el personaje, uno sobre otro.
-    fn puesto(&self) -> Aspecto {
-        let mut a = Aspecto::default();
-        for p in self.d.mios.iter().filter(|m| m.puesto).filter_map(|m| self.d.producto(m.producto)) {
-            for (de, x) in
-                [(&mut a.cuerpo, p.aspecto.cuerpo), (&mut a.arma, p.aspecto.arma), (&mut a.escudo, p.aspecto.escudo), (&mut a.casco, p.aspecto.casco)]
-            {
-                if x != 0 {
-                    *de = x;
-                }
-            }
+    /// `v` con los aspectos propios que lleva puestos y se ven sobre lo que tiene equipado.
+    fn con_lo_mio(&self, v: Vista, colores: &HashMap<i16, u8>) -> Vista {
+        let mut mios: Vec<&Producto> = self.d.mios.iter().filter(|m| m.puesto).filter_map(|m| self.d.producto(m.producto)).collect();
+        mios.retain(|p| p.tipo != tipo::CONJUNTO && se_ve(&self.d, p, &self.puesto));
+        // El de esa arma le gana al de todas las de su clase.
+        mios.sort_by_key(|p| !p.sobre.is_empty());
+        mios.iter().fold(v, |v, p| v.con(&tenido(&p.aspecto, colores.get(&p.id).copied().unwrap_or(0))))
+    }
+
+    /// Muestra un producto que ya es suyo, en su solapa.
+    fn mostrar(&mut self, id: i16) {
+        let Some(t) = self.d.producto(id).map(|p| p.tipo) else { return };
+        (self.solapa, self.sel) = (Solapa::Colgantes, Some(id));
+        if es_aspecto(t) {
+            (self.solapa, self.filtro) = (Solapa::Aspectos, t);
         }
-        a
+        self.scroll = self.ids().iter().position(|&x| x == id).unwrap_or(0).saturating_sub(2);
     }
 }
 
@@ -601,7 +617,7 @@ impl App {
         let cuadro = if camina { (get_time() * 9.0) as usize } else { 0 };
         let (tx, ty) = (caja.x + caja.w / 2.0 - 16.0 * s, caja.y + caja.h * 5.0 / 6.0 - 32.0 * s);
         self.ui.recortar(Some(recorte));
-        let brillo = self.r.brillos_arma.get(&v.arma).copied();
+        let brillo = self.r.brillo_del_arma(v);
         for (i, (g, n, dx, dy)) in mundo::partes(&self.r, v, rumbo, cuadro, cuadro).into_iter().enumerate() {
             if g < 0 {
                 let (px, py) = (self.ui.x(tx + (dx + 8.0) * s), self.ui.y(ty + (dy + 16.0) * s));
@@ -643,6 +659,35 @@ impl App {
         if a.contiene(self.ui.mouse) && self.ui.rueda != 0.0 {
             v.rumbo = girar(v.rumbo, self.ui.rueda < 0.0);
             self.ui.rueda = 0.0;
+        }
+    }
+
+    /// Los colores del aspecto, al pie del probador.
+    fn tl_colores(&mut self, a: R, v: &mut VTienda) {
+        const LADO: f32 = 20.0;
+        let n = tinte::NOMBRES.len() as f32;
+        let x0 = a.x + (a.w - n * LADO - (n - 1.0) * 4.0) / 2.0;
+        self.tl_texto(tinte::NOMBRES[v.color as usize], r(a.x + a.w - 90.0, a.y + 9.0, 82.0, 16.0), O_APAGADO, Alin::Der, 12.0);
+        for (i, nombre) in tinte::NOMBRES.iter().enumerate() {
+            let c = r(x0 + i as f32 * (LADO + 4.0), a.y + a.h - 27.0, LADO, LADO);
+            match i.checked_sub(1).and_then(|i| ao_recursos::tinte::COLORES.get(i)) {
+                Some(&[x, y, z]) => self.ui.rect_degradado(c, Color::from_rgba(x, y, z, 255), Color::from_rgba(x / 2, y / 2, z / 2, 255)),
+                None => {
+                    self.ui.rect(c, Color::new(0.10, 0.09, 0.07, 1.0));
+                    self.tl_texto("—", c, O_TEXTO, Alin::Centro, 12.0);
+                }
+            }
+            let elegido = v.color as usize == i;
+            self.ui.borde(c, if elegido { O_TITULO } else { O_DORADO_OSC });
+            if elegido {
+                self.ui.borde(r(c.x - 2.0, c.y - 2.0, c.w + 4.0, c.h + 4.0), O_TITULO);
+            }
+            self.ui.ayuda_si(c, if i == 0 { "Como se dibujó" } else { nombre });
+            if self.ui.click && !self.ui.click_usado && c.contiene(self.ui.mouse) {
+                self.ui.click_usado = true;
+                v.color = i as u8;
+                self.son.wav_nombre("click", 0);
+            }
         }
     }
 
@@ -692,7 +737,17 @@ impl App {
         let mut dato = String::new();
         match p.tipo {
             t if es_aspecto(t) => {
-                self.tl_probador(r(a.x, y, a.w, 210.0), v, &base.con(&p.aspecto));
+                if v.color_de != Some(p.id) {
+                    v.color_de = Some(p.id);
+                    // El de uno propio es el que tiene. Mirando para comprar, queda el que se estaba probando.
+                    if v.mio(p.id).is_some() {
+                        v.color = self.colores.get(&p.id).copied().unwrap_or(0);
+                    }
+                }
+                let caja = r(a.x, y, a.w, 210.0);
+                let vista = v.con_lo_mio(base, &self.colores).con(&tenido(&p.aspecto, v.color));
+                self.tl_probador(caja, v, &vista);
+                self.tl_colores(caja, v);
                 y += 218.0;
             }
             tipo::CABEZA | tipo::GENERO => {
@@ -777,7 +832,7 @@ impl App {
             self.tl_parrafo(&t, r(a.x, y + 3.0, a.w, 30.0), O_APAGADO, Alin::Izq, 11.0);
         }
         let aclara = match p.tipo {
-            t if es_aspecto(t) => Some(format!("{} Pega y defiende lo mismo.", sobre_que(&v.d, &p, &v.puesto))),
+            t if es_aspecto(t) => Some(format!("{} Pega y defiende lo mismo. Viene en {} colores, y lo cambiás cuando quieras.", sobre_que(&v.d, &p, &v.puesto), tinte::NOMBRES.len())),
             tipo::COLGANTE => Some("Sólo cuenta contra criaturas, nunca contra otros jugadores. No ocupa lugar en el inventario ni se cae al morir, y va junto con tu anillo.".into()),
             _ => None,
         };
@@ -790,7 +845,7 @@ impl App {
         if p.estado == estado::YA_LO_TIENE {
             self.tl_parrafo(&p.motivo, r(a.x, b.y + 7.0, a.w - 140.0, 30.0), BIEN, Alin::Izq, 12.0);
             if let Some(m) = v.mio(p.id).copied() {
-                self.tl_poner(b, m);
+                self.tl_poner(b, m, es_aspecto(p.tipo).then_some(v.color));
             }
             return;
         }
@@ -823,10 +878,17 @@ impl App {
         }
     }
 
-    fn tl_poner(&mut self, b: R, m: Mio) {
-        let (t, que) = if m.puesto { ("Sacármelo", "SACAR") } else { ("Ponérmelo", "USAR") };
+    /// `color`: el elegido en el probador, si se puede elegir.
+    fn tl_poner(&mut self, b: R, m: Mio, color: Option<u8>) {
+        let otro = color.filter(|&c| c != self.colores.get(&m.producto).copied().unwrap_or(0));
+        let (t, que) = match (m.puesto, otro) {
+            (true, Some(_)) => ("Cambiar color", "USAR"),
+            (true, None) => ("Sacármelo", "SACAR"),
+            _ => ("Ponérmelo", "USAR"),
+        };
         if self.cm_boton(b, t, true) {
-            self.comando_extra(format!("TIENDA {que} {}", m.producto));
+            let color = otro.map_or(String::new(), |c| format!(" {c}"));
+            self.comando_extra(format!("TIENDA {que} {}{color}", m.producto));
         }
     }
 
@@ -880,9 +942,24 @@ impl App {
             self.tl_texto(&self.ui.acortar(&p.nombre, w, 13.0), r(f.x + 48.0, f.y + 5.0, w, 17.0), if m.puesto { O_TITULO } else { O_TEXTO }, Alin::Izq, 13.0);
             // Puesto pero tapando otra clase de pieza, no se ve: que se entienda por qué.
             let de = clase_de(&p);
-            let t = if m.puesto && es_aspecto(p.tipo) && !se_ve(&v.d, &p, &v.puesto) { format!("{de} (ahora no se ve)") } else { de };
+            let t = if m.puesto && es_aspecto(p.tipo) && !se_ve(&v.d, &p, &v.puesto) { format!("Ahora no se ve · {de}") } else { de };
             self.tl_texto(&self.ui.acortar(&t, w, 11.0), r(f.x + 48.0, f.y + 23.0, w, 15.0), O_APAGADO, Alin::Izq, 11.0);
-            self.tl_poner(r(f.x + f.w - 92.0, f.y + 10.0, 88.0, 24.0), m);
+            if es_aspecto(p.tipo) {
+                let c = self.colores.get(&p.id).copied().unwrap_or(0);
+                if let Some(&[x, y, z]) = (c as usize).checked_sub(1).and_then(|i| ao_recursos::tinte::COLORES.get(i)) {
+                    let k = r(f.x + 33.0, f.y + 33.0, 9.0, 9.0);
+                    self.ui.rect(k, Color::from_rgba(x, y, z, 255));
+                    self.ui.borde(k, O_DORADO_OSC);
+                }
+            }
+            self.tl_poner(r(f.x + f.w - 92.0, f.y + 10.0, 88.0, 24.0), m, None);
+            self.ui.ayuda_si(r(f.x, f.y, f.w - 96.0, f.h), if es_aspecto(p.tipo) { "Clic para probarlo y elegir el color" } else { "Clic para verlo" });
+            if self.ui.click && !self.ui.click_usado && f.contiene(self.ui.mouse) {
+                self.ui.click_usado = true;
+                self.son.wav_nombre("click", 0);
+                v.mostrar(p.id);
+                return;
+            }
         }
         if mios.is_empty() {
             let t = "Todavía no compraste aspectos ni colgantes. Cuando tengas uno, te lo ponés y te lo sacás desde acá.";
@@ -901,7 +978,7 @@ impl App {
 
     fn tl_mis_compras(&mut self, a: R, v: &mut VTienda) {
         // Como lo ven los demás: con su equipo y lo que tiene puesto de la tienda.
-        let vista = self.tl_maniqui().con(&v.puesto());
+        let vista = v.con_lo_mio(self.tl_maniqui(), &self.colores);
         self.tl_probador(r(a.x, a.y, a.w, 176.0), v, &vista);
         let y = a.y + 186.0;
         self.etiqueta_oscura("Tus compras", a.x, y);
@@ -1056,6 +1133,32 @@ mod tests {
         assert_eq!(v.ids(), [1, 2, 3]);
     }
 
+    /// C-293: los colores del protocolo son los que se saben pintar, y se ve sólo lo que va sobre lo equipado.
+    #[test]
+    fn los_colores() {
+        assert_eq!(tinte::NOMBRES.len(), ao_recursos::tinte::COLORES.len() + 1);
+        let arma = |id, clase, n| Producto { clase, aspecto: Aspecto { arma: n, ..Default::default() }, ..prod(id, tipo::ARMA) };
+        let unica = Producto { sobre: vec!["Espada de Plata".into()], ..arma(3, 0, 1003) };
+        let mios = [1, 2, 3].map(|producto| Mio { producto, puesto: true }).to_vec();
+        let mut v = VTienda::nueva(Tienda { productos: vec![unica, arma(1, 1, 60), arma(2, 6, 61)], mios, ..Default::default() });
+        let colores = HashMap::from([(1, 2), (3, 5)]);
+        let base = Vista { arma: 10, casco: 9, ..Default::default() };
+        assert_eq!(v.con_lo_mio(base, &colores), base);
+        for (puesta, arma, color) in [("Espada de Plata", 1003, 5), ("Espada Larga", 60, 2), ("Báculo Engarzado", 61, 0)] {
+            v.vestido([puesta.into(), String::new(), String::new(), String::new()]);
+            assert_eq!(v.con_lo_mio(base, &colores), Vista { arma, tintes: [0, color, 0, 0], ..base });
+        }
+        v.solapa = Solapa::Mias;
+        v.mostrar(2);
+        assert!(v.solapa == Solapa::Aspectos && v.sel == Some(2) && v.ids().contains(&2));
+        // Ver un colgante no deja filtrada la lista de aspectos.
+        v.d.productos.push(prod(26, tipo::COLGANTE));
+        v.mostrar(26);
+        assert!(v.solapa == Solapa::Colgantes && v.sel == Some(26));
+        v.ir_a(Solapa::Aspectos);
+        assert!(v.ids().contains(&2));
+    }
+
     #[test]
     fn lo_elegido_sigue_al_actualizar() {
         let t = |ids: &[i16]| Tienda { productos: ids.iter().map(|&i| prod(i, tipo::ARMA)).collect(), ..Default::default() };
@@ -1092,7 +1195,7 @@ mod tests {
 
     #[test]
     fn el_probador_muestra_al_personaje_a_pie() {
-        let v = Vista { cuerpo: 169, cabeza: 5, arma: 49, escudo: 50, casco: 54, cara: 0 };
+        let v = Vista { cuerpo: 169, cabeza: 5, arma: 49, escudo: 50, casco: 54, ..Default::default() };
         assert_eq!(maniqui(v, false, 1, 1), v);
         // Muerto, en barca o montado: sin equipo y con una cabeza de su raza.
         let m = maniqui(Vista { cuerpo: 8, cabeza: CABEZA_FANTASMA, ..v }, true, 2, 2);

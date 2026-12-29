@@ -9,6 +9,7 @@
 
 use crate::world::{NetCmd, World};
 use ao_data::consts::player_type as pt;
+use ao_data::objs::ARMAS_DEL_EXE;
 use ao_protocol::{ByteQueue, ServerPacket};
 
 /// `SendTarget` (modSendData.bas:33).
@@ -131,7 +132,8 @@ impl World {
     /// Un `Write*` genérico: agrega el paquete al buffer de salida. Si no entra se hace
     /// `FlushBuffer` y se reintenta (`ErrHandler: If NotEnoughSpace Then Flush: Resume`).
     pub fn write(&mut self, user_index: i16, p: &ServerPacket) {
-        let bytes = encode(p);
+        let viejo = if self.users[user_index as usize].cliente_nuevo { None } else { self.para_el_exe(p) };
+        let bytes = viejo.unwrap_or_else(|| encode(p));
         self.write_raw(user_index, &bytes);
     }
 
@@ -155,7 +157,22 @@ impl World {
     /// `SendData` (modSendData.bas:62). Tiene `On Error Resume Next`.
     pub fn send_data(&mut self, route: SendTarget, snd_index: i16, p: &ServerPacket) {
         let data = encode(p);
-        self.send_data_raw(route, snd_index, &data);
+        match self.para_el_exe(p) {
+            Some(viejo) => self.send_datos(route, snd_index, Datos::PorVersion { version: 0, nuevo: &data, viejo: &viejo }),
+            None => self.send_data_raw(route, snd_index, &data),
+        }
+    }
+
+    /// D-610: el mismo paquete para el `.exe` viejo, si lleva un arma que no conoce.
+    fn para_el_exe(&self, p: &ServerPacket) -> Option<Vec<u8>> {
+        let mut p = match p {
+            ServerPacket::CharacterCreate { weapon, .. } | ServerPacket::CharacterChange { weapon, .. } if *weapon > ARMAS_DEL_EXE => p.clone(),
+            _ => return None,
+        };
+        if let ServerPacket::CharacterCreate { weapon, .. } | ServerPacket::CharacterChange { weapon, .. } = &mut p {
+            *weapon = self.data.objs.arma_del_exe(*weapon);
+        }
+        Some(encode(&p))
     }
 
     /// [`send_data`](Self::send_data) con el mensaje ya preparado.

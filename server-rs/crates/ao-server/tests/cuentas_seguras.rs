@@ -1041,6 +1041,13 @@ fn la_web_muestra_los_personajes_y_cierra_todo() {
     assert!(!s.w.sock_slots.contains_key(&3));
     let r = n.pide(&mut s, "resumen", json!({}));
     assert!(r["equipos"].as_array().unwrap().is_empty());
+    // D-610: guardado con el dibujo que tenía su ropa antes, se ve con el de ahora.
+    let cuerpo = r["personajes"][0]["dibujo"]["cuerpo"].clone();
+    let chr = s.save.join("Charfile/TESORO.chr");
+    let texto: String = std::fs::read_to_string(&chr).unwrap().lines().map(|l| if l.starts_with("Body=") { "Body=900\r\n".into() } else { format!("{l}\r\n") }).collect();
+    assert!(cuerpo != 900 && texto.contains("Body=900\r\n"));
+    std::fs::write(&chr, texto).unwrap();
+    assert_eq!(n.pide(&mut s, "resumen", json!({}))["personajes"][0]["dibujo"]["cuerpo"], cuerpo);
     assert_eq!(Navegador { equipo: MARCA.into(), ..Navegador::nuevo("10.1.1.9") }.entra(&mut s, "ana", "secreta")["codigo"]["para"], 0);
 }
 

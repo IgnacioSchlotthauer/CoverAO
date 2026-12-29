@@ -132,6 +132,40 @@ pub mod clase {
     }
 }
 
+/// D-609: el color de un aspecto. En [`Aspecto`] va sumado a su número, así el que lo ve sabe de qué color dibujarlo.
+pub mod tinte {
+    /// Los colores en el orden de `ao_recursos::tinte::COLORES`, después del 0.
+    pub const NOMBRES: [&str; 8] = ["Original", "Rojo", "Dorado", "Verde", "Azul", "Violeta", "Blanco", "Negro"];
+    /// Hasta acá llegan los números de cuerpos, armas, escudos y cascos.
+    pub const SALTO: i16 = 4000;
+
+    /// El número `n` de ese `color`. Hasta el 2 (nada) no se tiñen.
+    pub fn con(n: i16, color: u8) -> i16 {
+        if (3..SALTO).contains(&n) && (color as usize) < NOMBRES.len() { n + SALTO * color as i16 } else { n }
+    }
+
+    /// El número sin el color, y el color.
+    pub fn partir(n: i16) -> (i16, u8) {
+        if n < SALTO { (n, 0) } else { (n % SALTO, (n / SALTO) as u8) }
+    }
+
+    #[cfg(test)]
+    mod tests {
+        use super::*;
+
+        #[test]
+        fn ida_y_vuelta() {
+            for c in 0..NOMBRES.len() as u8 {
+                for n in [3, 542, 1159, SALTO - 1] {
+                    assert_eq!(partir(con(n, c)), (n, c));
+                }
+                assert_eq!((con(0, c), con(2, c), con(-1, c)), (0, 2, -1));
+            }
+            assert_eq!((con(60, 8), partir(-4), partir(0)), (60, (-4, 0), (0, 0)));
+        }
+    }
+}
+
 /// Lugares de una pestaña de bóveda, y pestañas que puede haber (la de siempre y dos compradas).
 pub const LUGARES_PESTANIA: u8 = 40;
 pub const PESTANIAS_BOVEDA: u8 = 3;
@@ -219,6 +253,12 @@ fn cuantos(q: &mut ByteQueue, n: usize) -> QResult<usize> {
 }
 
 impl Aspecto {
+    /// Los números sin el color, y el color de cada uno ([`tinte`]).
+    pub fn partir(&self) -> (Self, [u8; 4]) {
+        let [a, b, c, d] = [self.cuerpo, self.arma, self.escudo, self.casco].map(tinte::partir);
+        (Self { cuerpo: a.0, arma: b.0, escudo: c.0, casco: d.0 }, [a.1, b.1, c.1, d.1])
+    }
+
     pub(crate) fn escribir(&self, q: &mut ByteQueue) -> QResult<()> {
         for v in [self.cuerpo, self.arma, self.escudo, self.casco] {
             q.write_integer(v)?;

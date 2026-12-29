@@ -258,6 +258,7 @@ impl World {
                 f.set("INIT", &format!("LastIP{i}"), None);
             }
             f.set("ASPECTOS", "Puestos", None);
+            f.set("ASPECTOS", "Colores", None);
             crate::caras::sin_cara(f);
         })?;
         self.borrar_dibujo(cara);

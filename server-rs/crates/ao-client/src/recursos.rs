@@ -2,6 +2,7 @@
 //! `Graficos/*.bmp` (se cargan la primera vez que se usan), imágenes de `Interfaces/` y fuentes.
 
 use ao_recursos::indices::{self, Cabeza, Cuerpo, Fx, Graficos, Stream};
+use ao_recursos::tinte;
 use macroquad::miniquad::{BlendFactor, BlendState, Equation};
 use macroquad::prelude::*;
 use std::collections::HashMap;
@@ -26,6 +27,8 @@ pub struct Recursos {
     /// C-206: dónde quedó cada `Graficos/<n>.bmp` (índice `n`; `None` = todavía no se cargó,
     /// `Some(None)` = no existe o no se pudo leer).
     texturas: Vec<Option<Option<Lugar>>>,
+    /// D-609: los que se pidieron de otro color.
+    tenidos: HashMap<(u32, u8), Option<Lugar>>,
     /// Cuántos gráficos hay cargados (para [`Self::liberar_texturas_si_hace_falta`]).
     cargadas: usize,
     /// C-206: hojas grandes donde se juntan los gráficos chicos (ver [`Atlas`]).
@@ -239,6 +242,7 @@ impl Recursos {
             fxs,
             streams,
             texturas: Vec::new(),
+            tenidos: HashMap::new(),
             cargadas: 0,
             hojas: Vec::new(),
             mascaras: Vec::new(),
@@ -277,11 +281,7 @@ impl Recursos {
     /// Sube un gráfico decodificado (o anota que no existe) y arma su máscara.
     fn guardar(&mut self, n: u32, img: Option<ao_recursos::imagen::Rgba>) -> Option<Lugar> {
         let l = img.map(|img| {
-            let i = n as usize;
-            if self.mascaras.len() <= i {
-                self.mascaras.resize(i + 1, None);
-            }
-            self.mascaras[i] = Some(Mascara::de_rgba(img.ancho, img.alto, &img.px));
+            self.anotar_mascara(n, &img);
             self.subir(img.ancho, img.alto, &img.px)
         });
         let i = n as usize;
@@ -291,6 +291,41 @@ impl Recursos {
         self.texturas[i] = Some(l.clone());
         self.cargadas += 1;
         l
+    }
+
+    fn anotar_mascara(&mut self, n: u32, img: &ao_recursos::imagen::Rgba) {
+        let i = n as usize;
+        if self.mascaras.len() <= i {
+            self.mascaras.resize(i + 1, None);
+        }
+        self.mascaras[i] = Some(Mascara::de_rgba(img.ancho, img.alto, &img.px));
+    }
+
+    /// El `archivo` del gráfico `grh`, del color que diga el número (D-609).
+    fn lugar_de(&mut self, grh: i32, archivo: u32) -> Option<Lugar> {
+        let color = tinte::partir(grh).1;
+        if color == 0 {
+            return self.lugar(archivo);
+        }
+        if let Some(l) = self.tenidos.get(&(archivo, color)) {
+            return l.clone();
+        }
+        let img = leer(&self.dir, &format!("Graficos/{archivo}.bmp")).and_then(|b| ao_recursos::imagen::decodificar_con_negro_transparente(&b));
+        let l = img.ok().map(|mut img| {
+            self.anotar_mascara(archivo, &img);
+            tinte::tenir(&mut img.px, color);
+            self.subir(img.ancho, img.alto, &img.px)
+        });
+        self.tenidos.insert((archivo, color), l.clone());
+        self.cargadas += 1;
+        l
+    }
+
+    /// D-596: el brillo del aspecto que lleva en el arma, del color del aspecto (D-609).
+    pub fn brillo_del_arma(&self, v: &crate::mundo::Vista) -> Option<ao_recursos::aspectos::Brillo> {
+        let b = self.brillos_arma.get(&v.arma).copied()?;
+        let color = (v.tintes[1] as usize).checked_sub(1).and_then(|i| tinte::COLORES.get(i));
+        Some(color.map_or(b, |&rgb| ao_recursos::aspectos::Brillo { rgb, ..b }))
     }
 
     /// ¿Ya se cargó (o se sabe que no existe) `Graficos/<n>.bmp`?
@@ -495,6 +530,7 @@ impl Recursos {
         // C-213: eran 1500; como ahora se cargan los de todo el mapa, se llega antes.
         if self.cargadas > 1000 {
             self.texturas.clear();
+            self.tenidos.clear();
             self.hojas.clear();
             self.mascaras.clear();
             self.cargadas = 0;
@@ -522,7 +558,7 @@ impl Recursos {
             return;
         };
         let (archivo, sx, sy, w, h) = (g.archivo, g.sx, g.sy, g.ancho, g.alto);
-        let Some(l) = self.lugar(archivo) else {
+        let Some(l) = self.lugar_de(grh, archivo) else {
             return;
         };
         draw_texture_ex(
@@ -577,7 +613,7 @@ impl Recursos {
     /// capa: el corrimiento, las filas del dibujo que se ven y el color.
     pub fn dibujar_siluetas(&mut self, (grh, cuadro): (i32, usize), (x, y): (f32, f32), e: f32, capas: impl Iterator<Item = (Vec2, std::ops::Range<u16>, Color)>) {
         let (Some(m), Some(g)) = (self.silueta.clone(), self.graficos.cuadro(grh, cuadro).cloned()) else { return };
-        let Some(l) = self.lugar(g.archivo) else { return };
+        let Some(l) = self.lugar_de(grh, g.archivo) else { return };
         gl_use_material(&m);
         for (corre, filas, color) in capas {
             let (de, hasta) = (filas.start.min(g.alto) as f32, filas.end.min(g.alto) as f32);
@@ -663,7 +699,7 @@ impl Recursos {
             return;
         };
         let (archivo, sx, sy, w, h) = (g.archivo, g.sx, g.sy, g.ancho, g.alto);
-        let Some(l) = self.lugar(archivo) else {
+        let Some(l) = self.lugar_de(grh, archivo) else {
             return;
         };
         draw_texture_ex(

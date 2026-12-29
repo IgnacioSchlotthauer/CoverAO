@@ -725,3 +725,20 @@ cuerpo de los guardias del Caos, `--cuerpos` arma `50000.bmp` en adelante y `cue
 - Quedan para cuando haya generaciones: un dibujo propio para la Armadura de Cuero de Basilisco, que se ve como de placas, y para la Túnica del Archimago.
 
 Control: `ropa_puesta.py --revisar`, `alinear_cuerpos.py --revisar`.
+
+## Un dibujo en la mano para cada arma (D-608, P-275)
+
+`server-rs/tools/graficos_nuevos/armas_propias.py`: 92 armas compartían 9 dibujos y 83 tienen ahora uno propio, sacado de su ícono. Sin argumentos escribe
+`armas-cliente.txt`, `60000.bmp` a `60082.bmp`, el final de `armas-nuevas.txt` y el `Anim` de `obj.dat`; `--muestra F DESDE HASTA` dibuja cada una al lado de su
+ícono.
+
+- El ícono se gira a la pose de una animación del juego de su tipo (espada, daga, hacha, maza, báculo, arco o ballesta) y sigue su mano cuadro por cuadro.
+- Los números van del 97 al 179, por posición en la tabla `ARMAS`: no se reordena ni se saca ninguna. Los de 1001 en adelante son de la Tienda Legión.
+- `armas-cliente.txt` se publica como `Init/coverao-armas.txt` y sus gráficos empiezan en 60000. El `.exe` viejo no lo abre: el servidor le manda el
+  número de `AnimViejo` (D-610), entre 1 y 32. Un arma nueva con `Anim` mayor a 32 lo necesita; `armas_propias.py` lo pone solo.
+- Si cambia el ícono de una de esas armas, hay que volver a correrlo. Control: `armas_propias.py --revisar`.
+
+## Las skins en varios colores (D-609, P-276)
+
+No llevan imágenes: `ao-recursos/src/tinte.rs` tiñe el dibujo de la skin al cargarlo. Una skin nueva ya viene en los ocho colores, sin hacer nada. Conviene dibujarla con
+un color que se note: el gris toma menos.

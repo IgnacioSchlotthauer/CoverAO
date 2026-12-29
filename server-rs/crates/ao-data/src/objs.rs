@@ -198,6 +198,8 @@ pub struct ObjData {
     /// D-591: `Brillo=nivel,figura,RRGGBB`, el efecto de fondo del arma (nivel 0: ninguno). Lo pone
     /// `tools/brillo_armas.py` según lo que rinde.
     pub brillo: ao_protocol::brillo::Brillo,
+    /// D-610: `AnimViejo`, la animación de `weapon_anim` para el `.exe` viejo. 0 = la misma.
+    pub anim_viejo: i16,
 }
 
 /// Valores de `Herramienta=` en `obj.dat` (D-161). Un objeto nuevo con una de estas claves hace
@@ -245,9 +247,21 @@ pub struct ObjDb {
     pub objs: Vec<ObjData>,
     /// Error que cortó la carga (objeto N, error).
     pub error: Option<(i32, VbError)>,
+    /// D-610: por número de arma en la mano, el que ve el `.exe` viejo (`AnimViejo`).
+    pub armas_exe: std::collections::HashMap<i16, i16>,
 }
 
+/// Las armas de `Cliente/Init/armas.dat`. Con un número mayor, el `.exe` viejo corta la lectura del paquete.
+pub const ARMAS_DEL_EXE: i16 = 32;
+
 impl ObjDb {
+    /// D-610: el arma `n` para el `.exe` viejo. La que no tiene equivalente no se ve (2 = `NingunArma`).
+    pub fn arma_del_exe(&self, n: i16) -> i16 {
+        if n <= ARMAS_DEL_EXE {
+            return n;
+        }
+        self.armas_exe.get(&n).copied().unwrap_or(2)
+    }
     /// `NumObjDatas`.
     pub fn num(&self) -> i16 {
         self.objs.len() as i16
@@ -294,6 +308,7 @@ pub fn load_objs_from(leer: &IniReader) -> ObjDb {
             break;
         }
     }
+    db.armas_exe = db.objs.iter().filter(|o| o.anim_viejo > 0).map(|o| (o.weapon_anim, o.anim_viejo)).collect();
     db
 }
 
@@ -538,6 +553,7 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     o.mata_familia = crate::consts::familia::desde_texto(&g("MataFamilia"));
     o.multiplicador_familia = n("MultiplicadorFamilia");
     o.brillo = ao_protocol::brillo::Brillo::desde_texto(&g("Brillo"));
+    o.anim_viejo = n("AnimViejo");
     Ok(())
 }
 

@@ -1,9 +1,9 @@
-//! D-596 y D-599: los gráficos que sólo ve el cliente nuevo, los aspectos de la Tienda Legión y la ropa puesta.
+//! D-596, D-599 y D-608: los gráficos que sólo ve el cliente nuevo: los aspectos de la Tienda Legión, la ropa puesta y las
+//! armas en la mano.
 //!
 //! Van aparte de `graficos.ind`, `armas.dat` y `personajes.ind` porque ahí los números son `Integer` de VB6 y casi no
-//! quedan libres. El `.exe` viejo no abre estos archivos: no muestra aspectos y ve cada cuerpo como dice
-//! `personajes.ind`. Son de texto, `cliente-editado/aspectos.txt` y `cuerpos-cliente.txt`, y se publican como
-//! `Init/coverao-aspectos.txt` y `Init/coverao-cuerpos.txt` ([`LISTAS`]):
+//! quedan libres. El `.exe` viejo no abre estos archivos: no muestra aspectos y ve cada cuerpo y cada arma como dicen
+//! `personajes.ind` y `armas.dat`. Son de texto, en `cliente-editado/`, y se publican en `Init/` ([`LISTAS`]):
 //!
 //! ```text
 //! 40001=40000,0,0,40,52,0 ; un cuadro, como en graficos-nuevos.txt
@@ -21,13 +21,16 @@ use crate::nuevos::{leer_lista_entre, GrhNuevo};
 use std::collections::HashMap;
 use std::path::Path;
 
-/// En `cliente-editado/` y en la carpeta del cliente. Los números de gráfico no se repiten entre las dos.
-pub const LISTAS: [(&str, &str); 2] =
-    [("aspectos.txt", "Init/coverao-aspectos.txt"), ("cuerpos-cliente.txt", "Init/coverao-cuerpos.txt")];
+/// En `cliente-editado/` y en la carpeta del cliente. Los números de gráfico no se repiten entre ellas.
+pub const LISTAS: [(&str, &str); 3] = [
+    ("aspectos.txt", "Init/coverao-aspectos.txt"),
+    ("cuerpos-cliente.txt", "Init/coverao-cuerpos.txt"),
+    ("armas-cliente.txt", "Init/coverao-armas.txt"),
+];
 pub const DESDE: i32 = 40000;
 /// Los cuadros de una animación se guardan en 16 bits.
 pub const HASTA: i32 = 65535;
-/// Primer número de arma que no puede chocar con los de `armas.dat`.
+/// Primer número de los aspectos de armas: los de menos son los `Anim` de `obj.dat`.
 pub const PRIMERA_ARMA: i16 = 1001;
 pub const NIVEL_MAXIMO: u8 = 3;
 
@@ -63,8 +66,8 @@ pub fn leer(de: &str, texto: &str) -> Result<Aspectos, String> {
             let (n, v) = partir(r).ok_or_else(mal)?;
             let v: Vec<i32> = v.iter().map(|x| x.parse()).collect::<Result<_, _>>().map_err(|_| mal())?;
             let dirs: [i32; 4] = v.try_into().map_err(|_| mal())?;
-            if n < PRIMERA_ARMA || a.armas.insert(n, dirs).is_some() {
-                return Err(format!("{de} línea {}: el arma {n} está repetida o es menor que {PRIMERA_ARMA}", i + 1));
+            if a.armas.insert(n, dirs).is_some() {
+                return Err(format!("{de} línea {}: el arma {n} está repetida", i + 1));
             }
         } else if let Some(r) = datos.strip_prefix("brillo ") {
             let (n, v) = partir(r).ok_or_else(mal)?;
@@ -217,13 +220,15 @@ mod tests {
     #[test]
     fn las_del_repositorio() {
         let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("../../../cliente-editado");
-        let [a, ropa] = LISTAS.map(|(l, _)| leer(l, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(l)).unwrap())).unwrap());
+        let [a, ropa, armas] = LISTAS.map(|(l, _)| leer(l, &vb6compat::encoding::decode_text_file(&std::fs::read(dir.join(l)).unwrap())).unwrap());
         assert!(a.armas.len() >= 128 && a.armas.keys().all(|n| a.brillos.contains_key(n)));
+        assert!(a.armas.keys().all(|n| *n >= PRIMERA_ARMA) && armas.armas.keys().all(|n| *n < PRIMERA_ARMA));
+        assert!(armas.armas.len() >= 83, "{}", armas.armas.len());
         assert!(ropa.cuerpos.len() > 100, "{}", ropa.cuerpos.len());
         let mut vistos = std::collections::HashSet::new();
         let mut medidas = HashMap::new();
-        for g in a.graficos.iter().chain(&ropa.graficos) {
-            assert!(vistos.insert(g.grh), "{} está en las dos", g.grh);
+        for g in a.graficos.iter().chain(&ropa.graficos).chain(&armas.graficos) {
+            assert!(vistos.insert(g.grh), "{} está en dos listas", g.grh);
             if g.es_animacion() {
                 continue;
             }

@@ -865,6 +865,8 @@ pub struct App {
     pub pj_pagina: usize,
     /// Lo que la cuenta compró de más en la tienda (D-550).
     pub beneficios: crate::tienda::Beneficios,
+    /// D-609: el color de cada aspecto propio que no va como se dibujó.
+    pub colores: std::collections::HashMap<i16, u8>,
     /// C-251: el retrato del que se tocó.
     pub ficha_cara: Option<crate::caras::Ficha>,
     /// C-252: cómo va la cara con su foto, y qué hacer cuando llegue la tienda.
@@ -1057,6 +1059,7 @@ impl App {
             pj_sel: None,
             pj_pagina: 0,
             beneficios: Default::default(),
+            colores: Default::default(),
             ficha_cara: None,
             foto: Default::default(),
             foto_al_abrir: None,

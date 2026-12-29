@@ -4,6 +4,9 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- Cada arma se ve en la mano como su ícono. Antes 92 armas compartían 9 dibujos: el [[Báculo del Deseo (DM +10)]] parecía el de un principiante. Son 83 dibujos nuevos, de báculos, espadas, dagas, hachas, mazas, arcos y ballestas.
+- Tienda Legión: las skins de armas, ropa, cascos y escudos vienen en ocho colores. Se elige al ponértela y se cambia cuando quieras, sin pagar de nuevo. En las armas cambia también el brillo.
+- En el probador de la tienda, el personaje se ve con las demás skins que llevás puestas, para ver cómo combinan.
 - Un clic y sigue solo. Con la herramienta equipada, un clic en el yacimiento, el árbol o el agua y seguís trabajando hasta quedarte sin energía; en la fragua, un clic funde todo. Ya no hace falta `F8`.
 - En modo combate, un clic derecho sobre una criatura que tenés al lado y le seguís pegando hasta que alguno de los dos se mueva. Las dos cosas se apagan en Opciones, solapa Mouse.
 - Los lingotes llevan 12 minerales de hierro, 24 de plata y 36 de oro. Con poca Minería se saca bastante más que antes, y lo mismo al talar, pescar y juntar raíces.

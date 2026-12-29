@@ -55,7 +55,7 @@ pub struct Graficos {
     g: indices::Graficos,
     cuerpos: Vec<Cuerpo>,
     cascos: Vec<Cabeza>,
-    armas: Vec<[i16; 4]>,
+    armas: Vec<[i32; 4]>,
     escudos: Vec<[i16; 4]>,
     /// Archivo de imagen por número (`cliente-editado/` gana sobre `Cliente/`).
     imagenes: HashMap<u32, PathBuf>,
@@ -162,24 +162,33 @@ impl Graficos {
                 }
             }
         }
-        // D-599: la ropa como la ve el cliente nuevo.
+        // D-599 y D-608: la ropa y las armas en la mano como las ve el cliente nuevo.
+        let mut en_la_mano = Vec::new();
         for (lista, _) in ao_recursos::aspectos::LISTAS {
             let Ok(b) = std::fs::read(salida.join(lista)) else { continue };
             let a = ao_recursos::aspectos::leer(lista, &vb6compat::encoding::decode_text_file(&b)).map_err(anyhow::Error::msg)?;
             a.sumar_cuerpos(&mut g, &mut cuerpos);
+            en_la_mano.extend(a.armas.into_iter().filter(|&(n, _)| n < ao_recursos::aspectos::PRIMERA_ARMA));
         }
         // Armas y escudos en la mano nuevos (prueba de PixelLab, D-437), para el buscador de Anim.
-        let (mut armas, mut escudos) = (armas, escudos);
+        let mut armas: Vec<[i32; 4]> = armas.into_iter().map(|d| d.map(i32::from)).collect();
+        let mut escudos = escudos;
         for (lista, ..) in nuevos::LISTAS_DAT {
             let Ok(b) = std::fs::read(salida.join(lista)) else { continue };
             let regs = nuevos::leer_lista_ind(&vb6compat::encoding::decode_text_file(&b), lista, 4)
                 .map_err(anyhow::Error::msg)?;
-            let destino = if lista == nuevos::LISTA_ARMAS { &mut armas } else { &mut escudos };
             for r in regs {
-                if r.num as usize == destino.len() {
-                    let v = &r.valores;
-                    destino.push([v[0], v[1], v[2], v[3]]);
+                let (n, v) = (r.num as usize, [r.valores[0], r.valores[1], r.valores[2], r.valores[3]]);
+                if lista == nuevos::LISTA_ARMAS && n == armas.len() {
+                    armas.push(v.map(i32::from));
+                } else if lista != nuevos::LISTA_ARMAS && n == escudos.len() {
+                    escudos.push(v);
                 }
+            }
+        }
+        for (n, dirs) in en_la_mano {
+            if let Some(a) = armas.get_mut(n as usize) {
+                *a = dirs;
             }
         }
         let mut s = Graficos {
@@ -266,7 +275,7 @@ impl Graficos {
         let i = n as usize;
         // Direcciones: 1 norte, 2 este, 3 sur, 4 oeste ⇒ sur = índice 2.
         let g = match tipo {
-            "arma" => self.armas.get(i)?[2].into(),
+            "arma" => self.armas.get(i)?[2],
             "escudo" => self.escudos.get(i)?[2].into(),
             "casco" => self.cascos.get(i)?[2].into(),
             "ropaje" => self.cuerpos.get(i)?.caminar[2],

@@ -4,6 +4,7 @@
 use ao_protocol::cara::{Dibujo, CABEZA, LADO_CABEZA};
 use ao_recursos::imagen::{a_png, decodificar_con_negro_transparente, Rgba};
 use ao_recursos::indices::{leer_anims_dat, leer_cabezas, leer_cuerpos, Cabeza, Cuerpo, Graficos};
+use ao_recursos::tinte;
 use base64::Engine;
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, HashSet};
@@ -51,6 +52,9 @@ pub struct Objeto {
     sexo: String,
 }
 
+/// Por archivo y color (D-609).
+type Imagenes = HashMap<(u32, u8), Option<Arc<Rgba>>>;
+
 /// Lo que se lee del cliente publicado.
 struct Recursos {
     objetos: PathBuf,
@@ -66,7 +70,7 @@ struct Recursos {
     /// Los gráficos de los objetos: los únicos que se dan sueltos.
     de_objetos: HashSet<i32>,
     iconos: Mutex<HashMap<i32, Option<Arc<[u8]>>>>,
-    imagenes: Mutex<HashMap<u32, Option<Arc<Rgba>>>>,
+    imagenes: Mutex<Imagenes>,
     hechos: Mutex<HashMap<Vista, Option<String>>>,
 }
 
@@ -199,9 +203,11 @@ impl Recursos {
         })
     }
 
-    fn imagen(&self, archivo: u32) -> Option<Arc<Rgba>> {
+    /// El `archivo` del gráfico `grh`, del color que diga el número.
+    fn imagen(&self, grh: i32, archivo: u32) -> Option<Arc<Rgba>> {
+        let clave = (archivo, tinte::partir(grh).1);
         let mut m = self.imagenes.lock().ok()?;
-        if let Some(i) = m.get(&archivo) {
+        if let Some(i) = m.get(&clave) {
             return i.clone();
         }
         let i = self
@@ -209,17 +215,20 @@ impl Recursos {
             .get(&archivo)
             .and_then(|sha| std::fs::read(self.objetos.join(sha)).ok())
             .and_then(|b| decodificar_con_negro_transparente(&b).ok())
-            .map(Arc::new);
+            .map(|mut i| {
+                tinte::tenir(&mut i.px, clave.1);
+                Arc::new(i)
+            });
         if m.len() >= MAX_IMAGENES {
             m.clear();
         }
-        m.insert(archivo, i.clone());
+        m.insert(clave, i.clone());
         i
     }
 
     fn icono(&self, grh: i32) -> Option<Rgba> {
         let g = self.graficos.cuadro(grh, 0)?;
-        let i = self.imagen(g.archivo)?;
+        let i = self.imagen(grh, g.archivo)?;
         let (x, y, w, h) = (g.sx as usize, g.sy as usize, g.ancho as usize, g.alto as usize);
         if w == 0 || h == 0 || w > 256 || h > 256 || x + w > i.ancho as usize || y + h > i.alto as usize {
             return None;
@@ -229,11 +238,16 @@ impl Recursos {
     }
 
     fn figura(&self, v: &Vista) -> Option<Rgba> {
-        let c = self.cuerpos.get(usize::try_from(v.cuerpo).ok()?).filter(|c| c.caminar[SUR] != 0)?;
+        // D-609: los números de un aspecto pueden traer su color.
+        let ([cuerpo, n_arma, escudo, casco], [t_cuerpo, t_arma, t_escudo, t_casco]) = {
+            let p = [v.cuerpo, v.arma, v.escudo, v.casco].map(ao_protocol::tienda::tinte::partir);
+            (p.map(|x| x.0), p.map(|x| x.1))
+        };
+        let c = self.cuerpos.get(usize::try_from(cuerpo).ok()?).filter(|c| c.caminar[SUR] != 0)?;
         let mut l = Lienzo::new();
         let de = |t: &[[i16; 4]], i: i16| t.get(i.max(0) as usize).map_or(0, |g| g[SUR] as u16 as i32);
         let (hx, hy) = (c.cabeza_x as i32, c.cabeza_y as i32);
-        self.pegar(&mut l, c.caminar[SUR], 0, 0);
+        self.pegar(&mut l, tinte::con(c.caminar[SUR], t_cuerpo), 0, 0);
         let con_cabeza = v.cabeza > 0 && v.cabeza != CABEZA_FANTASMA;
         let cara = de_hexa(&v.cara).filter(|_| con_cabeza).and_then(|b| Dibujo::de_bytes(CABEZA, &b));
         match cara {
@@ -244,10 +258,10 @@ impl Recursos {
             }
             None => self.pegar(&mut l, de(&self.cabezas, v.cabeza), hx, hy),
         }
-        let arma = self.armas.get(v.arma.max(0) as usize).map_or(0, |g| g[SUR]);
-        self.pegar(&mut l, arma, hx, hy + 36);
-        self.pegar(&mut l, de(&self.escudos, v.escudo), 0, 3);
-        self.pegar(&mut l, de(&self.cascos, v.casco), hx, hy);
+        let arma = self.armas.get(n_arma.max(0) as usize).map_or(0, |g| g[SUR]);
+        self.pegar(&mut l, tinte::con(arma, t_arma), hx, hy + 36);
+        self.pegar(&mut l, tinte::con(de(&self.escudos, escudo), t_escudo), 0, 3);
+        self.pegar(&mut l, tinte::con(de(&self.cascos, casco), t_casco), hx, hy);
         l.recortado()
     }
 
@@ -255,7 +269,7 @@ impl Recursos {
     fn pegar(&self, l: &mut Lienzo, grh: i32, x: i32, y: i32) {
         let (Some(anim), Some(g)) = (self.graficos.get(grh), self.graficos.cuadro(grh, 0)) else { return };
         let (w, h) = (anim.ancho as i32, anim.alto as i32);
-        if let Some(i) = self.imagen(g.archivo) {
+        if let Some(i) = self.imagen(grh, g.archivo) {
             l.pegar(&i, (g.sx as i32, g.sy as i32, g.ancho as i32, g.alto as i32), x - w / 2 + 16, y - h + 32);
         }
     }

@@ -189,6 +189,7 @@ impl App {
                     p.insignia = (ejercito, nivel);
                 }
             }
+            ao_protocol::PaqueteExtra::Colores(l) => self.colores = l.into_iter().collect(),
             // D-550: la tienda.
             ao_protocol::PaqueteExtra::Tienda(t) => self.recibir_tienda(*t),
             ao_protocol::PaqueteExtra::Beneficios { personajes, boveda, atajos } => {

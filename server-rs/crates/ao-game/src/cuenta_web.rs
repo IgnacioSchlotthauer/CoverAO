@@ -604,6 +604,11 @@ impl World {
             (c.body, c.head, c.arma, c.escudo, c.casco) = (u.ch.body, u.ch.head, u.ch.weapon_anim, u.ch.shield_anim, u.ch.casco_anim);
             (c.elv, c.exp, c.elu) = (u.stats.elv, u.stats.exp, u.stats.elu);
             (c.gld, c.banco, c.max_hp, c.max_man) = (u.stats.gld, u.stats.banco, u.stats.max_hp, u.stats.max_man);
+        } else if c.muerto == 0 && c.navegando == 0 && c.montando == 0 {
+            // D-610: el dibujo de un objeto pudo cambiar desde que se guardó. Al entrar pasa lo mismo.
+            let anim = |slot: u8, n: fn(&ao_data::objs::ObjData) -> i16| self.obj(puesto(&c, slot)?).ok().map(n).filter(|&n| n > 0);
+            let (ropa, arma) = (anim(c.armour_eqp_slot, |o| o.ropaje), anim(c.weapon_eqp_slot, |o| o.weapon_anim));
+            (c.body, c.arma) = (ropa.unwrap_or(c.body), arma.unwrap_or(c.arma));
         }
         let a = self.web_aspecto(cuenta, &c, &f);
         let o = |real: i16, visto: i16| if visto != 0 { visto } else { real };
@@ -654,15 +659,16 @@ impl World {
         if puestos.is_empty() {
             return a;
         }
-        let tiene = self.aspectos_de_cuenta(cuenta);
+        let (tiene, colores) = (self.aspectos_de_cuenta(cuenta), crate::premium::leer_colores(f));
         let baja = c.raza == race::ENANO as i32 || c.raza == race::GNOMO as i32;
         for p in puestos.iter().filter(|p| tiene.contains(p)).filter_map(|&p| self.data.tienda.producto(p)) {
             let se_ve = |slot: u8, f: &dyn Fn(i16, &ao_data::objs::ObjData) -> bool| puesto(c, slot).is_some_and(|oi| self.obj(oi).is_ok_and(|o| f(oi, o)));
+            let color = |n: i16| ao_protocol::tienda::tinte::con(n, colores.get(&p.id).copied().unwrap_or(0));
             match p.tipo {
-                Tipo::Armadura if se_ve(c.armour_eqp_slot, &|oi, o| o.ropaje == c.body && p.tapa(oi, o)) => a.cuerpo = p.cuerpo[baja as usize],
-                Tipo::Arma if (a.arma == 0 || !p.objetos.is_empty()) && se_ve(c.weapon_eqp_slot, &|oi, o| o.weapon_anim == c.arma && p.tapa(oi, o)) => a.arma = p.arma,
-                Tipo::Escudo if se_ve(c.escudo_eqp_slot, &|_, o| o.shield_anim == c.escudo) => a.escudo = p.escudo,
-                Tipo::Casco if se_ve(c.casco_eqp_slot, &|oi, o| o.casco_anim == c.casco && p.tapa(oi, o)) => a.casco = p.casco,
+                Tipo::Armadura if se_ve(c.armour_eqp_slot, &|oi, o| o.ropaje == c.body && p.tapa(oi, o)) => a.cuerpo = color(p.cuerpo[baja as usize]),
+                Tipo::Arma if (a.arma == 0 || !p.objetos.is_empty()) && se_ve(c.weapon_eqp_slot, &|oi, o| o.weapon_anim == c.arma && p.tapa(oi, o)) => a.arma = color(p.arma),
+                Tipo::Escudo if se_ve(c.escudo_eqp_slot, &|_, o| o.shield_anim == c.escudo) => a.escudo = color(p.escudo),
+                Tipo::Casco if se_ve(c.casco_eqp_slot, &|oi, o| o.casco_anim == c.casco && p.tapa(oi, o)) => a.casco = color(p.casco),
                 _ => {}
             }
         }

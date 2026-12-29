@@ -147,7 +147,7 @@ impl Graficos {
         if i <= 0 {
             return None;
         }
-        self.grh.get(i as usize).and_then(|g| g.as_ref())
+        self.grh.get(crate::tinte::partir(i).0 as usize).and_then(|g| g.as_ref())
     }
 
     /// Cuadro `n` (desde 0) de un gráfico, ya resuelto a un gráfico simple.

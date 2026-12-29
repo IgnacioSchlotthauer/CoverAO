@@ -1050,6 +1050,7 @@ fn feria_de_personajes(mas: &str) -> Feria {
             ("CARA", "Id", &CARA.to_string()),
             ("CARA", "Puesta", "1"),
             ("ASPECTOS", "Puestos", "3,4"),
+            ("ASPECTOS", "Colores", "3:5"),
             ("FAMILIAR", "Nombre", "Copito"),
         ],
     );
@@ -1097,7 +1098,7 @@ impl Feria {
     /// No queda nada de Ana.
     fn anita_limpia(&self, donde: &str) {
         let c = self.s.chr("Anita");
-        for (s, k) in [("CONTACTO", "Email"), ("INIT", "LastIP1"), ("INIT", "LastIP2"), ("CARA", "Id"), ("ASPECTOS", "Puestos")] {
+        for (s, k) in [("CONTACTO", "Email"), ("INIT", "LastIP1"), ("INIT", "LastIP2"), ("CARA", "Id"), ("ASPECTOS", "Puestos"), ("ASPECTOS", "Colores")] {
             assert_eq!(c.get(s, k), "", "{donde}: [{s}] {k}");
         }
         assert_eq!(c.get("FAMILIAR", "Nombre"), "Copito", "{donde}");

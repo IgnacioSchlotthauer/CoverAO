@@ -21,10 +21,10 @@ use ao_creditos::{Bolsillo, Compra, Comprado, Libro, Pedido};
 use ao_data::accounts::normalize_name;
 use ao_data::consts::{player_type, race, MAX_BANCOINVENTORY_SLOTS};
 use ao_data::tienda::{Efecto, Producto, Tipo};
-use ao_protocol::extra::{VERSION_BENEFICIOS, VERSION_TIENDA};
+use ao_protocol::extra::{VERSION_BENEFICIOS, VERSION_COLORES, VERSION_TIENDA};
 use ao_protocol::tienda as pt;
 use ao_protocol::PaqueteExtra;
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use vb6compat::ini::ProfileFile;
 use vb6compat::VbResult;
 
@@ -75,6 +75,8 @@ pub struct EstadoPremium {
     /// Aspectos de la cuenta, y los que lleva este personaje.
     pub tiene: BTreeSet<i16>,
     pub puestos: Vec<i16>,
+    /// D-609: el color de los que no van como se dibujaron, los lleve puestos o no.
+    pub colores: BTreeMap<i16, u8>,
     /// Centésimas de punto del colgante que todavía no llegaron a uno.
     resto: i32,
     /// Lo último que se mandó al área.
@@ -91,6 +93,12 @@ struct Extras {
 
 fn vigentes(compras: &[Compra], tipo: Tipo) -> impl Iterator<Item = &Compra> {
     compras.iter().filter(move |c| !c.devuelta && c.tipo == tipo.texto())
+}
+
+/// `Colores` de `[ASPECTOS]`: `producto:color`, separados por comas.
+pub(crate) fn leer_colores(f: &ProfileFile) -> BTreeMap<i16, u8> {
+    let uno = |x: &str| x.split_once(':').and_then(|(p, c)| Some((p.trim().parse().ok()?, c.trim().parse().ok()?)));
+    f.get(SEC, "Colores").split(',').filter_map(uno).filter(|&(_, c): &(i16, u8)| (1..pt::tinte::NOMBRES.len()).contains(&(c as usize))).collect()
 }
 
 /// `nombre cantidad motivo`: el nombre puede tener espacios, así que manda el primer número.
@@ -154,6 +162,11 @@ impl World {
     fn entiende_tienda(&self, ui: i16) -> bool {
         let u = &self.users[ui as usize];
         u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_TIENDA
+    }
+
+    fn entiende_colores(&self, ui: i16) -> bool {
+        let u = &self.users[ui as usize];
+        u.cliente_nuevo && u.cliente_nuevo_version >= VERSION_COLORES
     }
 
     fn entiende_beneficios(&self, ui: i16) -> bool {
@@ -226,7 +239,9 @@ impl World {
         let tiene = self.aspectos_de(&compras);
         let f = ProfileFile::load(&self.paths.charfile(&nombre));
         let puestos = f.get(SEC, "Puestos").split(',').filter_map(|x| x.trim().parse().ok()).filter(|p| tiene.contains(p)).collect();
-        self.users[ui as usize].premium = EstadoPremium { cargado: true, tiene, puestos, ..Default::default() };
+        let mut colores = leer_colores(&f);
+        colores.retain(|p, _| tiene.contains(p));
+        self.users[ui as usize].premium = EstadoPremium { cargado: true, tiene, puestos, colores, ..Default::default() };
         if self.entiende_beneficios(ui) {
             let p = vigentes(&compras, Tipo::Boveda).count().min(MAX_PESTANIAS) as u8;
             self.users[ui as usize].banco_invent.max_slots = MAX_BANCOINVENTORY_SLOTS * (1 + p);
@@ -256,10 +271,13 @@ impl World {
         }
         let mut f = ProfileFile::load(path);
         let v = e.puestos.iter().map(|p| p.to_string()).collect::<Vec<_>>().join(",");
-        if !self.guardar_cara(ui, &mut f) && f.get(SEC, "Puestos") == v {
+        let c = e.colores.iter().map(|(p, c)| format!("{p}:{c}")).collect::<Vec<_>>().join(",");
+        if !self.guardar_cara(ui, &mut f) && f.get(SEC, "Puestos") == v && f.get(SEC, "Colores") == c {
             return;
         }
-        f.set(SEC, "Puestos", (!v.is_empty()).then_some(v.as_str()));
+        for (clave, v) in [("Puestos", v), ("Colores", c)] {
+            f.set(SEC, clave, (!v.is_empty()).then_some(v.as_str()));
+        }
         if let Err(err) = f.save(path) {
             tracing::error!("No se pudieron guardar los aspectos de {}: {err}", self.users[ui as usize].name);
         }
@@ -295,18 +313,19 @@ impl World {
         let mut a = pt::Aspecto::default();
         for p in u.premium.puestos.iter().filter_map(|&p| self.data.tienda.producto(p)) {
             let se_ve = |oi: i16, f: &dyn Fn(&ao_data::objs::ObjData) -> bool| oi > 0 && self.obj(oi).is_ok_and(f);
+            let color = |n: i16| pt::tinte::con(n, u.premium.colores.get(&p.id).copied().unwrap_or(0));
             match p.tipo {
                 Tipo::Armadura if se_ve(u.invent.armour_eqp_obj_index, &|o| o.ropaje == u.ch.body && p.tapa(u.invent.armour_eqp_obj_index, o)) => {
-                    a.cuerpo = p.cuerpo[self.es_raza_baja(ui) as usize];
+                    a.cuerpo = color(p.cuerpo[self.es_raza_baja(ui) as usize]);
                 }
                 Tipo::Arma if se_ve(u.invent.weapon_eqp_obj_index, &|o| o.weapon_anim == u.ch.weapon_anim && p.tapa(u.invent.weapon_eqp_obj_index, o)) => {
                     // El de esa arma le gana al de todas las de su tipo (D-596).
                     if a.arma == 0 || !p.objetos.is_empty() {
-                        a.arma = p.arma;
+                        a.arma = color(p.arma);
                     }
                 }
-                Tipo::Escudo if se_ve(u.invent.escudo_eqp_obj_index, &|o| o.shield_anim == u.ch.shield_anim) => a.escudo = p.escudo,
-                Tipo::Casco if se_ve(u.invent.casco_eqp_obj_index, &|o| o.casco_anim == u.ch.casco_anim && p.tapa(u.invent.casco_eqp_obj_index, o)) => a.casco = p.casco,
+                Tipo::Escudo if se_ve(u.invent.escudo_eqp_obj_index, &|o| o.shield_anim == u.ch.shield_anim) => a.escudo = color(p.escudo),
+                Tipo::Casco if se_ve(u.invent.casco_eqp_obj_index, &|o| o.casco_anim == u.ch.casco_anim && p.tapa(u.invent.casco_eqp_obj_index, o)) => a.casco = color(p.casco),
                 _ => {}
             }
         }
@@ -395,8 +414,14 @@ impl World {
             return;
         }
         self.users[ui as usize].premium.enviado = a;
-        let b = self.paquete_aspecto(ui, a);
+        // El que no sabe de colores lo ve como se dibujó.
+        let liso = a.partir().0;
+        let b = self.paquete_aspecto(ui, liso);
         self.send_datos(SendTarget::ToPCArea, ui, Datos::PorVersion { version: VERSION_TIENDA, nuevo: &b, viejo: &[] });
+        if a != liso {
+            let b = self.paquete_aspecto(ui, a);
+            self.send_datos(SendTarget::ToPCArea, ui, Datos::PorVersion { version: VERSION_COLORES, nuevo: &b, viejo: &[] });
+        }
     }
 
     /// A `para`, que acaba de recibir el `CharacterCreate` de `ui`: su aspecto, si lleva alguno.
@@ -407,7 +432,7 @@ impl World {
         }
         let a = self.aspecto_de(ui);
         if a != pt::Aspecto::default() {
-            let b = self.paquete_aspecto(ui, a);
+            let b = self.paquete_aspecto(ui, if self.entiende_colores(para) { a } else { a.partir().0 });
             self.write_raw(para, &b);
         }
     }
@@ -482,8 +507,12 @@ impl World {
                 return Ok(());
             }
             "COMPRAR" => self.tienda_comprar(ui, resto)?,
-            "USAR" => self.tienda_poner(ui, resto.parse().unwrap_or(0), true),
-            "SACAR" => self.tienda_poner(ui, resto.parse().unwrap_or(0), false),
+            // `USAR producto color`; sin el color, el que ya tenía.
+            "USAR" => {
+                let (id, color) = resto.split_once(' ').unwrap_or((resto, ""));
+                self.tienda_poner(ui, id.parse().unwrap_or(0), true, color.trim().parse().ok())
+            }
+            "SACAR" => self.tienda_poner(ui, resto.parse().unwrap_or(0), false, None),
             "DEVOLVER" => self.tienda_devolver(ui, resto.parse().unwrap_or(0)),
             _ => Err("Comando desconocido.".into()),
         };
@@ -547,6 +576,10 @@ impl World {
                 })
                 .collect(),
         };
+        if self.entiende_colores(ui) {
+            let c = self.users[ui as usize].premium.colores.iter().map(|(&p, &c)| (p, c)).collect();
+            self.write_raw(ui, &PaqueteExtra::Colores(c).bytes());
+        }
         self.write_raw(ui, &PaqueteExtra::Tienda(Box::new(t)).bytes());
     }
 
@@ -716,6 +749,7 @@ impl World {
             if self.users[ui as usize].flags.user_logged && self.users[ui as usize].premium.cargado && self.cuenta_de_usuario(ui) == cuenta {
                 let e = &mut self.users[ui as usize].premium;
                 e.puestos.retain(|p| tiene.contains(p));
+                e.colores.retain(|p, _| tiene.contains(p));
                 e.tiene = tiene.clone();
                 self.aspecto_revisar(ui);
             }
@@ -904,7 +938,7 @@ impl World {
 
     // ------------------------------------------------------------------ mis cosas
 
-    fn tienda_poner(&mut self, ui: i16, id: i16, poner: bool) -> Result<String, String> {
+    fn tienda_poner(&mut self, ui: i16, id: i16, poner: bool, color: Option<u8>) -> Result<String, String> {
         if !self.users[ui as usize].premium.tiene.contains(&id) {
             return Err("Eso no es de tu cuenta.".into());
         }
@@ -923,7 +957,17 @@ impl World {
                 }
             }
         }
-        self.users[ui as usize].premium.puestos = puestos;
+        let e = &mut self.users[ui as usize].premium;
+        e.puestos = puestos;
+        match color {
+            Some(0) => {
+                e.colores.remove(&id);
+            }
+            Some(c) if p.tipo.es_aspecto() && (c as usize) < pt::tinte::NOMBRES.len() => {
+                e.colores.insert(id, c);
+            }
+            _ => {}
+        }
         self.aspecto_revisar(ui);
         Ok(String::new())
     }

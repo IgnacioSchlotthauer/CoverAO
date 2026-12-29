@@ -25,6 +25,10 @@ class Graficos:
         self.cascos = self._ind(os.path.join(ini, 'Cascos.ind'), 4)
         self.armas = self._dirs(os.path.join(ini, 'armas.dat'), 'ARMA')
         self.escudos = self._dirs(os.path.join(ini, 'escudos.dat'), 'ESC')
+        # Lo que sólo ve el cliente nuevo (`LISTAS` de crates/ao-recursos/src/aspectos.rs).
+        for f in ('coverao-cuerpos.txt', 'coverao-armas.txt'):
+            if os.path.exists(os.path.join(ini, f)):
+                self._sumar(os.path.join(ini, f))
         self.archivos = {}
         for f in os.listdir(os.path.join(carpeta, 'Graficos')):
             n, ext = os.path.splitext(f)
@@ -75,6 +79,25 @@ class Graficos:
                 if m and act is not None and not act[int(m.group(1)) - 1]:  # vale la primera, como en VB6
                     act[int(m.group(1)) - 1] = int(m.group(2))
         return out
+
+    def _sumar(self, ruta):
+        """Una lista de `aspectos.rs`: gráficos propios y el cuerpo o el arma que cambian."""
+        for linea in open(ruta, encoding='cp1252'):
+            m = re.match(r'(cuerpo |arma )?(\d+)=([^;]+)', linea)
+            if not m:
+                continue
+            que, n, v = m.group(1), int(m.group(2)), m.group(3).strip().split(',')
+            if v[0] == 'anim':
+                self.grh[n] = [int(x) for x in v[2:]]
+                continue
+            v = [int(x) for x in v]
+            if que == 'cuerpo ':
+                self.cuerpos += [None] * (n + 1 - len(self.cuerpos))
+                self.cuerpos[n] = tuple(v)
+            elif que == 'arma ':
+                self.armas[n] = v
+            else:
+                self.grh[n] = tuple(v[:5])
 
     def _archivo(self, a):
         if a not in self._img:

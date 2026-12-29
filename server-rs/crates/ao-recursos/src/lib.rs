@@ -8,6 +8,7 @@
 //!   cuadros, cuerpos, cabezas, cascos, armas, escudos, FX, partículas, colores del minimapa).
 //! * [`imagen`]: carga de `.bmp` (negro = transparente) y `.jpg`.
 //! * [`aspectos`]: los dibujos de los aspectos de la Tienda Legión, sólo para el cliente nuevo.
+//! * [`tinte`]: esos dibujos en otros colores.
 //! * [`nuevos`]: gráficos agregados con el editor de datos (`cliente-editado/`).
 
 pub mod aspectos;
@@ -17,6 +18,7 @@ pub mod indices;
 pub mod nuevos;
 pub mod recursos;
 pub mod sonidos;
+pub mod tinte;
 
 use std::path::{Path, PathBuf};
 
