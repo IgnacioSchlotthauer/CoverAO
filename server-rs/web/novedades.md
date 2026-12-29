@@ -4,6 +4,9 @@ Lo último que cambió en el juego.
 
 ## 29 de diciembre de 2026
 
+- Las hachas pegan en área: en manos de un Guerrero, un Mercenario o un Gladiador, el 35 % del golpe alcanza hasta a tres criaturas pegadas a la que atacás. Lo mismo la [[Flecha Eléctrica]] del Cazador. No afecta a jugadores, guardias ni jefes.
+- Los hechizos que dañan en área tienen 5 segundos de espera entre uno y otro. Los segundos que faltan se ven en los atajos y en la lista de hechizos. Los demás se pueden lanzar igual.
+- El Mago, el Nigromante, el Druida, el Clérigo y el Bardo hacen menos daño a las criaturas, así ninguna clase sube de nivel más rápido que las otras. Contra jugadores no cambia nada.
 - Tres monturas nuevas en los establos, para altos y bajos y para todas las clases: [[Corcel de Batalla (Altos)|Corcel de Batalla]] (nivel 34), [[Oso de Guerra (Altos)|Oso de Guerra]] (nivel 40) y [[León Blanco (Altos)|León Blanco]] (nivel 46).
 - Tres barcas nuevas, que hacen los carpinteros: [[Drakar]], [[Carabela]] y [[Fragata de Guerra]]. Y cada barca se ve como es: la Galera y el Galeón se veían igual que la Barca.
 - Tienda Legión: skins de montura (ciervo, lobo, grifo, caballo de fuego y draco) y de barca (pirata, cisne, élfica, fantasma y dragón). Se ven sobre cualquier montura o barca que uses, en ocho colores, y se prueban antes de comprar.

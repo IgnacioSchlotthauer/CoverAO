@@ -33,6 +33,9 @@ impl World {
     /// afectó a alguien.
     pub fn lanzar_hechizo_area(&mut self, ui: i16, uh: i16) -> VbResult<()> {
         let sp = self.data.spells.get(uh as i32)?.clone();
+        if self.hechizo_de_area_espera(ui, uh) {
+            return Ok(());
+        }
         if !self.users[ui as usize].flags.modo_combate {
             self.write_console_msg(
                 1,
@@ -194,6 +197,9 @@ impl World {
             self.users[ui as usize].flags.npc_atacado = tn;
         }
         if alguno {
+            if !ayuda {
+                self.empezar_espera_de_area(ui, &sp); // D-637
+            }
             self.subir_skill(ui, skill::MAGIA)?;
             let u = &mut self.users[ui as usize];
             let st = &mut u.stats;

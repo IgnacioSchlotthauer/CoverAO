@@ -148,7 +148,8 @@ pub const ID_HOLA_CLIENTE_NUEVO: u8 = 250;
 /// quedarse sin energía (C-289).
 /// 41: los aspectos en varios colores: `Colores` y el color en `Aspecto` (D-609).
 /// 43: `Premium`, qué caras se pueden elegir (D-626), y `Habilidad`, la que tiene activa cada uno (D-627).
-pub const VERSION_CLIENTE_NUEVO: u8 = 43;
+/// 44: `EsperaHechizos`, la de los hechizos de área (D-637).
+pub const VERSION_CLIENTE_NUEVO: u8 = 44;
 
 /// Bytes del saludo del cliente nuevo.
 pub fn hola_cliente_nuevo() -> [u8; 2] {

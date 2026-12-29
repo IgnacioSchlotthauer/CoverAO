@@ -207,6 +207,7 @@ impl App {
                 self.mundo.conjurar(&self.r, &crate::conjuros::Aviso { hechizo, desde, hacia, vueltas }, fx, particula);
             }
             p @ ao_protocol::PaqueteExtra::Habilidad { .. } => self.recibir_habilidad(p),
+            ao_protocol::PaqueteExtra::EsperaHechizos { espera_ms, hechizos } => self.recibir_espera_de_area(espera_ms, hechizos),
             ao_protocol::PaqueteExtra::Brillo { char_index, brillo } => {
                 if let Some(p) = self.mundo.personajes.get_mut(&char_index) {
                     p.brillo = Some(brillo);

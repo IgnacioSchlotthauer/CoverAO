@@ -240,7 +240,7 @@ impl World {
     }
 
     /// `WriteChatOverHead(ui, texto, charindex, vbRed)`.
-    fn write_dano_over_head(&mut self, ui: i16, dano: i32, char_index: i16) {
+    pub(crate) fn write_dano_over_head(&mut self, ui: i16, dano: i32, char_index: i16) {
         let s = if dano > 145 {
             format!("¡{dano}!")
         } else {
@@ -429,18 +429,29 @@ impl World {
         self.write(ui, &ServerPacket::UserHitNPC { damage: dano });
         let ci = self.users[ui as usize].ch.char_index;
         self.write_dano_over_head(ui, dano, ci);
-        self.calcular_dar_exp(ui, ni, dano)?;
-        let real = dano.min(self.npcs[ni as usize].stats.min_hp);
+        let real = self.criatura_pierde_vida(ui, ni, dano)?;
         self.colgante_al_danar(ui, ni, real); // D-551
         self.robar_vida(ui, real);
-        {
-            let n = &mut self.npcs[ni as usize];
-            n.stats.min_hp = n.stats.min_hp.checked_sub(dano).ok_or(VbError::Overflow)?;
-        }
+        let donde = self.npcs[ni as usize].pos;
         if self.npcs[ni as usize].stats.min_hp > 0 && self.puede_apunalar(ui)? {
             self.do_apunalar(ui, ni, 0, long_to_int(dano)?)?;
             self.subir_skill(ui, skill::APUNALAR)?;
         }
+        self.criatura_sin_vida(ui, ni)?;
+        self.golpe_en_area(ui, ni, donde, dano) // D-635
+    }
+
+    /// La experiencia y la vida que saca un golpe. Devuelve cuánta vida le quedaba de la que sacó.
+    pub(crate) fn criatura_pierde_vida(&mut self, ui: i16, ni: i16, dano: i32) -> VbResult<i32> {
+        self.calcular_dar_exp(ui, ni, dano)?;
+        let n = &mut self.npcs[ni as usize];
+        let real = dano.min(n.stats.min_hp);
+        n.stats.min_hp = n.stats.min_hp.checked_sub(dano).ok_or(VbError::Overflow)?;
+        Ok(real)
+    }
+
+    /// Si `ui` la dejó sin vida, muere.
+    pub(crate) fn criatura_sin_vida(&mut self, ui: i16, ni: i16) -> VbResult<()> {
         if self.npcs[ni as usize].stats.min_hp <= 0 {
             let n = &self.npcs[ni as usize];
             if n.npc_type == npc_type::DRAGON as i32 && n.stats.max_hp > 100000 {

@@ -65,6 +65,8 @@ pub struct Propias {
     comun: f64,
     /// Hora desde la que puede volver a usar cada una.
     esperas: Vec<(i16, f64)>,
+    /// D-637: los hechizos de área de su libro y la hora desde la que puede lanzar otro.
+    area: (Vec<i16>, f64),
 }
 
 impl Propias {
@@ -82,6 +84,11 @@ impl Propias {
         if hechizo > 0 && espera_ms > 0 {
             self.esperas.push((hechizo, ahora + espera_ms as f64 / 1000.0));
         }
+    }
+
+    /// Los segundos que faltan para poder lanzar otro de área, si `hechizo` es uno.
+    fn falta_area(&self, hechizo: i16, ahora: f64) -> Option<f64> {
+        self.area.0.contains(&hechizo).then_some(self.area.1 - ahora).filter(|s| *s > 0.0)
     }
 
     /// Los segundos que faltan para poder usar esa: la mayor entre su espera y la común.
@@ -116,6 +123,10 @@ impl App {
         }
     }
 
+    pub(crate) fn recibir_espera_de_area(&mut self, espera_ms: i32, hechizos: Vec<i16>) {
+        self.user.habilidades.area = (hechizos, get_time() + espera_ms.max(0) as f64 / 1000.0);
+    }
+
     /// La propia va también en el personaje: al cambiar de mapa el servidor lo vuelve a crear.
     pub(crate) fn habilidad_en_mi_personaje(&mut self) {
         if let Some(p) = self.mundo.personajes.get_mut(&self.mundo.user_char) {
@@ -133,9 +144,9 @@ impl App {
         self.habilidad(hechizo).map(|h| h.grh).filter(|g| *g > 0).unwrap_or(GRH_HECHIZO)
     }
 
-    /// Los segundos que faltan para poder usar esa habilidad.
+    /// Los segundos que faltan para poder usar esa habilidad o ese hechizo de área.
     pub fn espera_habilidad(&mut self, hechizo: i16) -> Option<f64> {
-        let h = self.habilidad(hechizo)?;
+        let Some(h) = self.habilidad(hechizo) else { return self.user.habilidades.falta_area(hechizo, get_time()) };
         self.user.habilidades.falta(hechizo, h.sin_comun, get_time())
     }
 

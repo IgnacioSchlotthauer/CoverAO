@@ -77,6 +77,8 @@ pub struct ObjData {
     pub dos_manos: u8,
     /// D-595: `Alcance=` (no está en el VB6): casillas a las que llega un arma de mano; 0 y 1, a la de adelante.
     pub alcance: u8,
+    /// D-635: qué parte del golpe, en %, les llega a las criaturas pegadas a la golpeada.
+    pub golpe_en_area: i16,
     pub municion: i16,
     pub crucial: u8,
     pub newbie: i16,
@@ -543,6 +545,7 @@ fn load_one(leer: &IniReader, object: i32, o: &mut ObjData) -> VbResult<()> {
     }
     // Claves de CoverAO V0.9 / D-161 que el VB6 no lee: un valor raro vale 0 (no corta la carga).
     let n = |k: &str| vi(&g(k)).unwrap_or(0);
+    o.golpe_en_area = n("GolpeEnArea").clamp(0, 100); // D-635
     o.herramienta = n("Herramienta").clamp(0, 255) as u8;
     o.sk_pociones = n("SkPociones");
     o.raices = n("Raices");

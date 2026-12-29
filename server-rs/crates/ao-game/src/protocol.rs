@@ -1253,6 +1253,10 @@ impl World {
                     );
                     return Ok(());
                 }
+                // D-637: antes de los intervalos, así puede tirar otro enseguida.
+                if self.hechizo_de_area_espera(ui, h) {
+                    return Ok(());
+                }
                 if !self.intervalo_permite_usar_arcos(ui, false) {
                     return Ok(());
                 }

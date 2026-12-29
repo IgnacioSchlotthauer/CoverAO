@@ -269,13 +269,13 @@ Mercenario=1
 Nigromante=1
 
 [MODDAÑOCRIATURAS]
-Clerigo=1.2
-Mago=2.1
+Clerigo=1.05
+Mago=1.35
 Guerrero=1
 Asesino=0.9
 Ladron=2.4
-Bardo=1.1
-Druida=1.88
+Bardo=1
+Druida=1.4
 Gladiador=0.77
 Paladin=0.9
 Cazador=0.8
@@ -286,7 +286,7 @@ Minero=1
 Carpintero=1
 Sastre=1
 Mercenario=1.3
-Nigromante=1.95
+Nigromante=1.35
 
 [DISTRIBUCION]
 La suma de los "E" debe ser siempre 100.

@@ -557,7 +557,11 @@ Subir `MultiplicadorExperiencia` sin tocar el oro deja menos oro por nivel: conv
 Medido el 28/12 con lo de D-580 a D-582 (menos esquiva, más daño del Asesino).
 
 **Corrección del 29/12 (D-615)**: esta tabla se midió cazando con los hechizos de pelea. Con los de caza, las clases
-mágicas tardan menos: Mago 143 horas, Nigromante 167, Druida 179, Clérigo 203, Bardo 213, Asesino 215 y Paladín 222.
+mágicas tardaban menos: Mago 143 horas, Nigromante 167, Druida 179, Clérigo 203, Bardo 213, Asesino 215 y Paladín 222.
+
+**Corregido el mismo día (D-636)**, a pedido del dueño: baja el daño de las clases mágicas contra criaturas, y no cambia nada entre jugadores. Medido otra vez,
+con las hachas en área y la espera entre hechizos de área: Paladín 211, Asesino 213, Clérigo 224, Guerrero 231, Bardo 233, Mercenario 238, Druida 240,
+Gladiador 240, Mago 244, Nigromante 244, Cazador 255 y Ladrón 258.
 Emparejarlas con las de golpe espera la decisión del dueño (P-293).
 
 Horas de caza seguida (sin contar caminar, comprar, viajar ni charlar: jugando se tarda bastante más):
@@ -601,7 +605,7 @@ de Caza en las casas de magia de Orac, Suramei, Banderbill y Rinkel.
 
 ## Daño en área (P-281): qué hay y cuánto aceleraría
 
-Pregunta del 29/12: si conviene que las hachas (y las flechas eléctricas) peguen un 30–40 % a las criaturas de alrededor. **Es un análisis: no se aplicó nada.**
+Pregunta del 29/12: si conviene que las hachas (y las flechas eléctricas) peguen un 30–40 % a las criaturas de alrededor. **Aprobado y aplicado el 29/12 (D-635, D-637).** Lo que sigue es el análisis de antes.
 
 **Lo que hay hoy**
 
@@ -635,4 +639,4 @@ onda del 35 % a las pegadas al objetivo. Horas de caza seguida hasta el nivel 50
 1. Sólo hachas de Guerrero, Mercenario y Gladiador, y la Flecha Eléctrica del Cazador. Así el hacha se elige para grupos, la lanza para dos en fila y la espada para una sola.
 2. El 35 % del golpe, a las criaturas pegadas al objetivo y hasta 3. Nunca a jugadores, mascotas, guardias ni jefes.
 3. Sin enfriamiento en las armas: con 6 segundos entre ondas casi no se nota.
-4. Magos y clérigos quedan como están. Si más adelante se abaratan sus hechizos zonales, ahí sí con enfriamiento.
+4. Magos y clérigos quedan como están. Sus hechizos de área llevan desde D-637 una espera de 5 segundos entre uno y otro.

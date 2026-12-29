@@ -784,6 +784,12 @@ pub struct Compat {
     /// El Guerrero y el Mercenario pegan a dos casillas con las armas de `Alcance=2` (D-595).
     #[serde(default = "yes")]
     pub armas_largas: bool,
+    /// Hachas y Flecha Eléctrica: parte del golpe a las criaturas de al lado (D-635).
+    #[serde(default = "yes")]
+    pub golpe_en_area: bool,
+    /// Espera entre dos hechizos que dañan en área (D-637).
+    #[serde(default = "yes")]
+    pub espera_hechizos_area: bool,
     /// La puñalada a un jugador suma entre un 70 y un 90 % del golpe (D-575).
     #[serde(default = "yes")]
     pub apunalada_suave: bool,
@@ -1063,6 +1069,8 @@ impl Default for Compat {
             golpe_critico: false,
             dano_por_parte: true,
             armas_largas: true,
+            golpe_en_area: true,
+            espera_hechizos_area: true,
             apunalada_suave: true,
             paralisis_criaturas_segundos: sesenta(),
             pelea_niveles_bajos: true,

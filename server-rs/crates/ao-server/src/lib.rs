@@ -186,6 +186,8 @@ pub fn build_world(cfg: &Config) -> anyhow::Result<World> {
         nudillos_paralizan: cfg.compat.nudillos_paralizan,
         dano_por_parte: cfg.compat.dano_por_parte,
         armas_largas: cfg.compat.armas_largas,
+        golpe_en_area: cfg.compat.golpe_en_area,
+        espera_hechizos_area: cfg.compat.espera_hechizos_area,
         apunalada_suave: cfg.compat.apunalada_suave,
         paralisis_criaturas_ms: cfg.compat.paralisis_criaturas_segundos.clamp(0, 600) * 1000,
         pelea_niveles_bajos: cfg.compat.pelea_niveles_bajos,

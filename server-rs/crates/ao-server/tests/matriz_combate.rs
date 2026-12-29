@@ -3072,6 +3072,7 @@ fn caza_en_area() {
     let copia = trabajos.clone();
     let lista = casos.clone();
     let r = en_paralelo(trabajos, hilos, 1070, move |s, &(nivel, clase)| {
+        s.w.opts.golpe_en_area = false; // La onda es la de `casos`, no la de las hachas (D-635).
         let raza = if es_magico(clase) { race::ELFO } else { race::HUMANO };
         let mut l = s.luchador(clase, raza, nivel);
         let mut ap = s.aprender_apoyo(&l);

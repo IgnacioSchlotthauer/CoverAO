@@ -966,3 +966,147 @@ fn con_un_arma_larga_tambien_se_les_llega_a_las_criaturas() {
     }
     panic!("no le llegó");
 }
+
+// ------------------------------------------------------------------ golpe en área (D-635, D-637)
+
+/// Zombies alrededor del que está pegado a A: el golpeado, los cuatro que lo tocan y uno que no. Todos con mucha vida.
+fn zombies(s: &mut Srv, d: &Duelo) -> Vec<usize> {
+    s.llevar(d.b, WorldPos { x: d.p.x - 3, ..d.p });
+    [(1, 0), (2, 0), (1, 1), (1, -1), (2, 1), (4, 0)]
+        .map(|(x, y)| {
+            let p = WorldPos { x: d.p.x + x, y: d.p.y + y, ..d.p };
+            let ni = s.w.spawn_npc(502, p, false, false).unwrap() as usize;
+            assert_eq!(s.w.npcs[ni].pos, p);
+            (s.w.npcs[ni].stats.max_hp, s.w.npcs[ni].stats.min_hp) = (1_000_000, 1_000_000);
+            ni
+        })
+        .to_vec()
+}
+
+/// Un golpe que acierte con `arma`: lo que perdió cada uno.
+fn golpe_a_los_zombies(s: &mut Srv, d: &Duelo, z: &[usize], arma: i16, flecha: i16) -> (Vec<i32>, Vec<String>) {
+    let mut dijo = Vec::new();
+    for _ in 0..80 {
+        d.r.fetch_add(3000, Ordering::SeqCst);
+        for &n in z {
+            s.w.npcs[n].stats.min_hp = s.w.npcs[n].stats.max_hp;
+        }
+        let u = &mut s.w.users[d.a as usize];
+        (u.invent.weapon_eqp_obj_index, u.stats.user_skills, u.stats.min_sta) = (arma, [100; 27], 100);
+        u.ch.heading = heading::EAST as i32;
+        let msj = if flecha > 0 {
+            // Un clic elige primero al que está una casilla más abajo (la cabeza).
+            let u = &mut s.w.users[d.a as usize];
+            (u.invent.weapon_eqp_slot, u.invent.municion_eqp_slot, u.invent.municion_eqp_obj_index) = (1, 2, flecha);
+            for (k, o) in [(0, arma), (1, flecha)] {
+                let c = &mut u.invent.object[k];
+                (c.obj_index, c.amount, c.equipped) = (o, 100, 1);
+            }
+            s.enviar(d.ca, &ClientPacket::WorkLeftClick { x: d.p.x as u8 + 1, y: d.p.y as u8 - 1, skill: skill::PROYECTILES })
+        } else {
+            s.enviar(d.ca, &ClientPacket::Attack)
+        };
+        if s.w.npcs[z[0]].stats.min_hp < 1_000_000 {
+            return (z.iter().map(|&n| 1_000_000 - s.w.npcs[n].stats.min_hp).collect(), msj);
+        }
+        dijo = msj;
+    }
+    panic!("nunca acertó: {dijo:?}");
+}
+
+const HACHA: i16 = 1668;
+const ARCO: i16 = 1684;
+const FLECHA_ELECTRICA: i16 = 1086;
+
+#[test]
+fn el_hacha_alcanza_a_las_criaturas_de_al_lado() {
+    for clase in [class::GUERRERO, class::MERCENARIO, class::GLADIADOR] {
+        let mut s = Srv::nuevo("");
+        let d = duelo(&mut s, clase, class::CLERIGO);
+        let z = zombies(&mut s, &d);
+        let exp = s.w.users[d.a as usize].stats.exp;
+        let (v, msj) = golpe_a_los_zombies(&mut s, &d, &z, HACHA, 0);
+        // Las tres primeras de las que lo tocan, y nunca más de tres.
+        let parte = v[0] * 35 / 100;
+        assert_eq!(v[1..].iter().filter(|&&x| x == parte).count(), 3, "{v:?}");
+        assert_eq!(v[1..].iter().filter(|&&x| x == 0).count(), 2, "{v:?}");
+        assert_eq!(v[5], 0, "no lo toca");
+        assert!(dice(&msj, &format!("Zombie, Zombie y Zombie por {parte}.")), "{msj:?}");
+        assert!(s.w.users[d.a as usize].stats.exp >= exp);
+        // Quedan peleando con él, y la atacada sigue siendo la que eligió.
+        assert_eq!(z[1..].iter().filter(|&&n| s.w.npcs[n].flags.attacked_by == d.a).count(), 3);
+        assert_eq!(s.w.users[d.a as usize].flags.npc_atacado as usize, z[0]);
+    }
+}
+
+#[test]
+fn el_golpe_en_area_puede_matar_y_no_toca_a_jugadores_ni_jefes_ni_guardias() {
+    let mut s = Srv::nuevo("");
+    let d = duelo(&mut s, class::GUERRERO, class::CLERIGO);
+    let z = zombies(&mut s, &d);
+    // Un jugador en el lugar de uno, un jefe, una mansa y una de otro: ninguno recibe nada.
+    s.w.quitar_npc(z[1] as i16);
+    s.llevar(d.b, WorldPos { x: d.p.x + 2, ..d.p });
+    s.w.npcs[z[2]].flags.reaparece_min = 60;
+    s.w.npcs[z[3]].hostile = 0;
+    s.w.npcs[z[4]].maestro_user = d.b;
+    let hp = s.w.users[d.b as usize].stats.min_hp;
+    let (v, _) = golpe_a_los_zombies(&mut s, &d, &[z[0], z[2], z[3], z[4]], HACHA, 0);
+    assert_eq!(v[1..], [0, 0, 0]);
+    assert_eq!(s.w.users[d.b as usize].stats.min_hp, hp);
+    // Una con poca vida muere y le da su experiencia.
+    (s.w.npcs[z[4]].maestro_user, s.w.npcs[z[4]].stats.max_hp) = (0, 2);
+    let n = &s.w.npcs[z[4]].stats;
+    assert!(n.max_hp == 2);
+    golpe_a_los_zombies(&mut s, &d, &[z[0], z[4]], HACHA, 0);
+    assert!(!s.w.npcs[z[4]].flags.npc_active || s.w.npcs[z[4]].stats.min_hp > 0, "murió y se fue");
+}
+
+#[test]
+fn sin_hacha_o_con_otra_clase_no_hay_golpe_en_area() {
+    let solo = |compat: &str, clase: u8, arma: i16, flecha: i16| {
+        let mut s = Srv::nuevo(compat);
+        let d = duelo(&mut s, clase, class::CLERIGO);
+        let z = zombies(&mut s, &d);
+        golpe_a_los_zombies(&mut s, &d, &z, arma, flecha).0[1..].iter().all(|&x| x == 0)
+    };
+    assert!(solo("", class::GUERRERO, ESPADA_LARGA, 0));
+    assert!(solo("", class::PALADIN, HACHA, 0));
+    assert!(solo("golpe_en_area = false", class::GUERRERO, HACHA, 0));
+    assert!(!solo("", class::CAZADOR, ARCO, FLECHA_ELECTRICA));
+    assert!(solo("", class::CAZADOR, ARCO, 480), "la flecha común, a uno solo");
+    assert!(solo("", class::GUERRERO, ARCO, FLECHA_ELECTRICA));
+}
+
+#[test]
+fn entre_dos_hechizos_de_area_hay_que_esperar() {
+    const TORMENTA: i16 = 15;
+    const CORRIENTE: i16 = 23;
+    const APOCALIPSIS: i16 = 25;
+    for (compat, espera) in [("", true), ("espera_hechizos_area = false", false)] {
+        let mut s = Srv::nuevo(compat);
+        let d = duelo(&mut s, class::MAGO, class::CLERIGO);
+        let z = zombies(&mut s, &d);
+        let (x, y) = (d.p.x + 1, d.p.y);
+        let u = &mut s.w.users[d.a as usize];
+        (u.cliente_nuevo, u.cliente_nuevo_version) = (true, ao_protocol::VERSION_CLIENTE_NUEVO);
+        let vida = |s: &Srv| s.w.npcs[z[0]].stats.min_hp;
+        d.lanzar(&mut s, TORMENTA, x, y);
+        let v1 = vida(&s);
+        assert!(v1 < 1_000_000);
+        // `lanzar` adelanta 2 s: todavía faltan 3 para otro cualquiera de área, y no cobra maná.
+        let m = d.lanzar(&mut s, CORRIENTE, x, y);
+        assert_eq!(dice(&m, "Podés lanzar otro hechizo de área en 3 s."), espera, "{m:?}");
+        assert_eq!(vida(&s) == v1, espera);
+        let u = &s.w.users[d.a as usize].stats;
+        assert_eq!(u.min_man == u.max_man, espera);
+        // Uno que no es de área sale igual.
+        let v2 = vida(&s);
+        let m = d.lanzar(&mut s, APOCALIPSIS, x, y - 1);
+        assert!(vida(&s) < v2, "{m:?}");
+        // Y a los 6 s, el de área también.
+        let v3 = vida(&s);
+        d.lanzar(&mut s, CORRIENTE, x, y);
+        assert!(vida(&s) < v3);
+    }
+}

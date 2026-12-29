@@ -181,6 +181,8 @@ pub struct Hechizo {
     pub duracion_npc_ms: i32,
     /// D-523 `NivelMaximo`: último nivel que lo puede lanzar (0 = cualquiera). El VB6 no la lee.
     pub nivel_maximo: u8,
+    /// D-637: cuánto hay que esperar, después de éste, para lanzar otro que dañe en área.
+    pub espera_area_ms: i32,
     /// D-627: las habilidades. `EsperaMs` mayor que 0 dice que lo es; el VB6 no lee ninguna de estas claves.
     pub habilidad: Habilidad,
 }
@@ -382,6 +384,7 @@ fn load_one(leer: &IniReader, i: i32, h: &mut Hechizo) -> VbResult<()> {
     h.nivel_maximo = byte("NivelMaximo");
     let ms = |k: &str| val(&leer.get_value(&sec, k)).clamp(0.0, 600_000.0) as i32;
     let pct = |k: &str| val(&leer.get_value(&sec, k)).clamp(-90.0, 100.0) as i32;
+    h.espera_area_ms = ms("EsperaAreaMs");
     h.habilidad = Habilidad {
         espera_ms: ms("EsperaMs"),
         efecto_ms: ms("EfectoMs"),

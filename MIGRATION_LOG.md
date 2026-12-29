@@ -8642,3 +8642,36 @@ Apagada, como el VB6. Muerto se sigue viendo la fragata fantasmal.
 
 El filtro *Viaje* de *Aspectos* tiene las de monturas y barcas, y el probador las muestra andando: la montura con tu cabeza y la barca vacía. Un colgante o un
 casco se ven sobre las monturas nuevas a la altura del jinete.
+
+## D-635 — Golpe en área de las hachas y la Flecha Eléctrica
+
+Pedido P-281, aprobado el 29/12 ("esta ok esto") sobre la medición de `docs-migracion/PLAN-PROGRESION-LENTA.md`. `GolpeEnArea=35` en las doce hachas y en la
+Flecha Eléctrica (`obj.dat`): el 35 % del golpe les llega a las criaturas pegadas a la golpeada (las 8 casillas), hasta tres, las primeras que toca.
+`ao-game/src/golpe_area.rs`.
+
+- **Quién**: hachas, en manos de un Guerrero, un Mercenario o un Gladiador; la flecha, tirada por un Cazador. Las demás clases que usan hacha pegan a una sola.
+- **A quién no**: jugadores, mascotas e invocaciones, guardias, jefes, mercaderes y criaturas mansas, ni a las que ese personaje no puede atacar.
+- **La experiencia y el oro** de las alcanzadas se cuentan igual que con un golpe directo. Los colgantes de robo de vida y de maná cuentan sólo el golpe principal.
+- **No hay hachas de más de nivel 38**: de ahí en adelante el arma pesada de los guerreros es la alabarda, que pega a dos casillas (D-595).
+- Se apaga con `golpe_en_area = false`. En el VB6 no existe.
+
+## D-636 — Las clases mágicas ya no suben más rápido
+
+Pedido P-293: "el mago no debería subir de nivel tan rápido". Medido con los hechizos de caza, el Mago llegaba a 50 en 143 horas y los guerreros en 224 a 261.
+Baja sólo el daño **contra criaturas** (`[MODDAÑOCRIATURAS]` de `Balance.dat`): Mago 2,1 a 1,35; Nigromante 1,95 a 1,35; Druida 1,88 a 1,4; Clérigo 1,2 a 1,05;
+Bardo 1,1 a 1. Entre jugadores no cambia nada.
+
+Horas de caza seguida hasta el nivel 50 (`caza_seguida`, con las hachas y la espera de área ya puestas): Paladín 211, Asesino 213, Clérigo 224, Guerrero 231,
+Bardo 233, Mercenario 238, Druida 240, Gladiador 240, Mago 244, Nigromante 244, Cazador 255 y Ladrón 258.
+
+## D-637 — Espera entre dos hechizos de área
+
+Del mismo pedido: "fijate si los hechizos en área tienen enfriamiento entre uno y otro". No tenían: sólo la espera común entre dos hechizos cualquiera.
+`EsperaAreaMs=5000` en los ocho que dañan en área (8, 15, 23, 57, 63, 65, 78 y 97): después de uno hay que esperar 5 segundos para **cualquier otro** de área, y
+mientras tanto se puede lanzar el resto. Empieza a contar sólo si le pegó a alguien. Los que curan en área no esperan. Cuenta también entre jugadores y sigue
+corriendo si el personaje sale y vuelve a entrar. Se apaga con `espera_hechizos_area = false`.
+
+## C-302 — La espera de los hechizos de área se ve
+
+`PaqueteExtra::EsperaHechizos` (188, versión 44): cuánto falta y para cuáles de los hechizos del libro. Se muestra igual que en las habilidades: sombra con los
+segundos en los atajos y el nombre en gris con lo que falta en la lista. El `.exe` viejo recibe el aviso por consola al intentarlo.

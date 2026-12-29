@@ -561,6 +561,11 @@ pub struct GameOptions {
     /// D-595 (regla del dueño): el Guerrero y el Mercenario, con un arma de `Alcance=2`, le pegan al que está a dos
     /// casillas si adelante no hay nadie.
     pub armas_largas: bool,
+    /// D-635: las hachas del Guerrero, el Mercenario y el Gladiador y la Flecha Eléctrica del Cazador (`GolpeEnArea` en
+    /// `obj.dat`) alcanzan a las criaturas pegadas a la golpeada.
+    pub golpe_en_area: bool,
+    /// D-637: `EsperaAreaMs` de `Hechizos.dat`, lo que hay que esperar entre dos hechizos que dañan en área.
+    pub espera_hechizos_area: bool,
     /// D-575: la puñalada a un jugador suma entre un 70 y un 90 % del golpe, y no el 140 % (Asesino)
     /// o 150 % del VB6.
     pub apunalada_suave: bool,
@@ -825,6 +830,8 @@ impl Default for GameOptions {
             nudillos_paralizan: false,
             dano_por_parte: false,
             armas_largas: false,
+            golpe_en_area: false,
+            espera_hechizos_area: false,
             apunalada_suave: false,
             paralisis_criaturas_ms: 0,
             pelea_niveles_bajos: false,

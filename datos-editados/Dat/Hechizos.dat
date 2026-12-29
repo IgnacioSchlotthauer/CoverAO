@@ -239,6 +239,7 @@ Target=3
 Afecta=3
 HechizoDeArea=1
 AreaEfecto=2
+EsperaAreaMs=5000
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -441,6 +442,7 @@ StaRequerido=55
 
 HechizoDeArea=1
 AreaEfecto=3
+EsperaAreaMs=5000
 Afecta=3
 
 Target=3
@@ -649,6 +651,7 @@ StaRequerido=70
 
 HechizoDeArea=1
 AreaEfecto=4
+EsperaAreaMs=5000
 Afecta=3
 
 Target=3
@@ -1465,6 +1468,7 @@ Envenena=1
 
 HechizoDeArea=1
 AreaEfecto=3
+EsperaAreaMs=5000
 Afecta=3
 
 Target=3
@@ -1611,6 +1615,7 @@ StaRequerido=300
 
 HechizoDeArea=1
 AreaEfecto=8
+EsperaAreaMs=5000
 Afecta=3
 
 Target=3
@@ -1672,6 +1677,7 @@ Target=4
 Afecta=3
 HechizoDeArea=1
 AreaEfecto=2
+EsperaAreaMs=5000
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
@@ -2020,6 +2026,7 @@ StaRequerido=200
 Afecta=3
 hechizodearea=1
 areaefecto=3
+EsperaAreaMs=5000
 Target=4 'Efecto área
 
 [HECHIZO79]
@@ -2507,6 +2514,7 @@ Target=4
 Afecta=3
 HechizoDeArea=1
 AreaEfecto=2
+EsperaAreaMs=5000
 
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&
 '&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&&

@@ -36,7 +36,7 @@ pub struct EstadoHabilidades {
     /// Ataques que le quedan sin fallar.
     pub aciertos: u8,
     pub esperas: Esperas,
-    avisado: Option<u32>,
+    pub(crate) avisado: Option<u32>,
 }
 
 /// Cuándo se puede usar cualquiera, y cada una.
@@ -44,10 +44,12 @@ pub struct EstadoHabilidades {
 pub struct Esperas {
     pub comun: Option<u32>,
     pub propias: Vec<(i16, u32)>,
+    /// D-637: desde cuándo puede tirar otro hechizo que daña en área.
+    pub area: Option<u32>,
 }
 
 /// Lo que falta para `hasta`, en ms.
-fn falta(hasta: u32, ahora: u32) -> u32 {
+pub(crate) fn falta(hasta: u32, ahora: u32) -> u32 {
     (hasta.wrapping_sub(ahora) as i32).max(0) as u32
 }
 
@@ -63,11 +65,12 @@ impl Esperas {
     fn sin_vencidas(mut self, ahora: u32) -> Self {
         self.propias.retain(|e| falta(e.1, ahora) > 0);
         self.comun = self.comun.filter(|&t| falta(t, ahora) > 0);
+        self.area = self.area.filter(|&t| falta(t, ahora) > 0);
         self
     }
 
     fn vacias(&self) -> bool {
-        self.comun.is_none() && self.propias.is_empty()
+        self.comun.is_none() && self.area.is_none() && self.propias.is_empty()
     }
 }
 
@@ -301,6 +304,9 @@ impl World {
         if e.activa != 0 || !e.esperas.vacias() {
             self.enviar_habilidad(ui, 0);
         }
+        if e.esperas.area.is_some() {
+            self.enviar_espera_de_area(ui);
+        }
     }
 
     /// Al salir del juego.
@@ -326,6 +332,9 @@ impl World {
         self.users[ui as usize].habilidades.esperas = e;
         for h in cuales {
             self.enviar_habilidad(ui, h);
+        }
+        if self.users[ui as usize].habilidades.esperas.area.is_some() {
+            self.enviar_espera_de_area(ui);
         }
     }
 

@@ -419,6 +419,12 @@ pub fn efecto(
             if o.alcance > 1 {
                 partes.push(format!("en manos de un Guerrero o un Mercenario llega a {} casillas", o.alcance));
             }
+            if o.golpe_en_area > 0 && o.obj_type == OT_WEAPON {
+                partes.push(format!(
+                    "en manos de un Guerrero, un Mercenario o un Gladiador, el {} % del golpe alcanza a las criaturas de al lado",
+                    o.golpe_en_area
+                ));
+            }
             if o.envenena == 1 {
                 partes.push("envenena".into());
             }
@@ -436,6 +442,9 @@ pub fn efecto(
             }
             if o.paraliza == 1 {
                 partes.push("paraliza".into());
+            }
+            if o.golpe_en_area > 0 {
+                partes.push(format!("tirada por un Cazador, el {} % del golpe alcanza a las criaturas de al lado", o.golpe_en_area));
             }
         }
         OT_ARMADURA | OT_ESCUDO | OT_CASCO if o.max_def > 0 => {
