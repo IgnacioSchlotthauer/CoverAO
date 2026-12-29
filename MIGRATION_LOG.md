@@ -8023,3 +8023,20 @@ pelo castaño salía siempre del mismo marrón anaranjado, los anteojos parecía
 - Drow y orcos mantienen la cara de su raza: sólo cambia el color del pelo.
 - Si la cabeza vuelve incompleta (al sacar el fondo se lleva los gorros blancos) se pide una vez más, y si no, se completa.
 - Probado con cinco cuadros de dominio público y las seis razas. Las caras ya entregadas no cambian.
+
+## C-277 — Una cara propia por clase
+
+Pedido P-240: "habría que crear caras nuevas para cada clase y cada raza". Son 156: 13 por raza y género (las 12 clases de pelea y una de los seis
+oficios). Las dibuja PixelLab a partir de una cabeza del juego de la misma raza: `tools/graficos_nuevos/caras.py`, `docs-migracion/GRAFICOS-NUEVOS.md`.
+
+- Van en números que `cabezas.ind` tenía vacíos, después de las de cada raza (`CABEZAS_CLASE`), así que las de siempre no cambian. Se suman con
+  `cliente-editado/cabezas-nuevas.txt`, igual que los cuerpos y los cascos.
+- Al crear el personaje la primera es la de la clase, y al cambiar de clase pasa a la de la nueva. Las demás de la raza siguen con las flechas.
+- "Cambio de cabeza", en la tienda, ofrece también la de la clase del personaje. La de otra clase, no.
+- El `.exe` viejo con sus archivos sin actualizar no las ve: el personaje aparece sin cabeza hasta que se actualiza.
+- La cabeza se ve al doble en la pantalla de creación.
+
+## D-589 — Tres cabezas sin dibujo
+
+La 121 (elfo), la 314 y la 315 (enano) estaban en la lista para elegir, como en el original (`frmCrearPersonaje`), pero no tienen dibujo en
+`cabezas.ind`: el personaje quedaba sin cabeza. Ya no se ofrecen. Quien tenga una pasa a la primera de su raza al entrar.

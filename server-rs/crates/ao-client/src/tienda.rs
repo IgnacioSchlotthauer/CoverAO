@@ -8,7 +8,7 @@
 //! El precio, el saldo y qué se puede comprar los decide el servidor (`ao-game/src/premium.rs`). Cada
 //! compra lleva un número al azar que se repite si hubo que reintentar, así no se cobra dos veces.
 
-use ao_protocol::tienda::{cabezas, clase, estado, tipo, Aspecto, Compra, Mio, Producto, Tienda, LUGARES_PESTANIA};
+use ao_protocol::tienda::{cabezas, cabezas_para, clase, estado, tipo, Aspecto, Compra, Mio, Producto, Tienda, LUGARES_PESTANIA};
 use macroquad::prelude::*;
 
 use crate::app::{App, Item, Vid, MAX_BANCO};
@@ -623,13 +623,13 @@ impl App {
 
     /// Las caras para elegir, todas a la vista.
     fn tl_caras(&mut self, a: R, v: &mut VTienda, genero: i32) {
-        let rango = cabezas(self.user.mini.raza.clamp(1, 6) as i32, genero);
+        let rango = cabezas_para(self.user.mini.raza.clamp(1, 6) as i32, genero, self.user.mini.clase as i32);
         if !rango.contains(&v.cabeza) {
-            v.cabeza = *rango.start();
+            v.cabeza = rango[0];
         }
         self.ui.rect(a, Color::new(0.0, 0.0, 0.0, 0.55));
         self.ui.borde(a, O_DORADO_OSC);
-        let (celdas, _) = crate::arrastre::celdas_grilla(r(a.x + 3.0, a.y + 3.0, a.w - 6.0, a.h - 6.0), rango.clone().count(), 36.0);
+        let (celdas, _) = crate::arrastre::celdas_grilla(r(a.x + 3.0, a.y + 3.0, a.w - 6.0, a.h - 6.0), rango.len(), 36.0);
         for (c, h) in celdas.into_iter().zip(rango) {
             let c = r(c.x + 1.0, c.y + 1.0, c.w - 2.0, c.h - 2.0);
             let sobre = c.contiene(self.ui.mouse);

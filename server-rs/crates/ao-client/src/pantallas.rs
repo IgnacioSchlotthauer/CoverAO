@@ -187,7 +187,7 @@ impl Default for CrearPj {
             raza: 0,
             genero: 0,
             clase: 2,
-            cabeza: 1,
+            cabeza: 0,
             atributos: [6; 5],
             skills: [0; NUM_SKILLS],
             hogar: 0,
@@ -198,9 +198,16 @@ impl Default for CrearPj {
 }
 
 impl CrearPj {
-    pub fn rango_cabezas(&self) -> (i16, i16) {
-        let r = ao_protocol::tienda::cabezas(self.raza as i32 + 1, self.genero as i32 + 1);
-        (*r.start(), *r.end())
+    /// Las cabezas para elegir: la de la clase y las de la raza.
+    pub fn cabezas(&self) -> Vec<i16> {
+        ao_protocol::tienda::cabezas_para(self.raza as i32 + 1, self.genero as i32 + 1, self.clase as i32 + 1)
+    }
+
+    /// Flechas de la cabeza.
+    pub fn mover_cabeza(&mut self, d: i32) {
+        let v = self.cabezas();
+        let i = v.iter().position(|&h| h == self.cabeza).unwrap_or(0) as i32;
+        self.cabeza = v[(i + d).rem_euclid(v.len() as i32) as usize];
     }
     pub fn puntos_atributos(&self) -> i32 {
         ao_protocol::atributos::libres(&self.atributos)
@@ -238,6 +245,8 @@ impl CrearPj {
         if nueva != self.clase {
             self.clase = nueva;
             self.familiar = None;
+            // La cabeza propia de la clase anterior pasa a ser la de la nueva.
+            self.ajustar_cabeza();
         }
     }
 
@@ -275,9 +284,9 @@ impl CrearPj {
     }
 
     pub fn ajustar_cabeza(&mut self) {
-        let (a, b) = self.rango_cabezas();
-        if self.cabeza < a || self.cabeza > b {
-            self.cabeza = a;
+        let v = self.cabezas();
+        if !v.contains(&self.cabeza) {
+            self.cabeza = v[0];
         }
     }
 }
@@ -1687,7 +1696,20 @@ mod tests {
         c.genero = 1;
         c.raza = 5;
         c.ajustar_cabeza();
+        // La de su clase, y al cambiar de clase, la de la nueva. Después vienen las de la raza.
+        assert_eq!(c.cabeza, 583);
+        c.cambiar_clase(-2);
+        assert_eq!(c.cabeza, 581);
+        c.cambiar_clase(1);
+        assert_eq!(c.cabeza, 582);
+        c.mover_cabeza(1);
         assert_eq!(c.cabeza, 570);
+        c.cambiar_clase(1);
+        assert_eq!(c.cabeza, 570);
+        c.mover_cabeza(-1);
+        assert_eq!(c.cabeza, 583);
+        c.mover_cabeza(-1);
+        assert_eq!(c.cabeza, 573);
     }
 
     #[test]

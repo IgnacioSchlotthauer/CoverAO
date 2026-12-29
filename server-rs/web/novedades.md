@@ -12,6 +12,8 @@ Lo último que cambió en el juego.
   - Herrero, Carpintero, Sastrería y Alquimia tienen el mismo marco que el mercader y la bóveda, y "Máx" pone cuántos podés hacer con lo que tenés.
   - En las ventanas del Battle, las reglas salen al pasar el mouse por "¿Cómo funciona?".
 - En la Subasta, los cascos y los escudos aparecen en su filtro. Antes salían como armaduras.
+- Caras nuevas: 156, una por clase para cada raza y género. Al crear un personaje aparece la de tu clase, y con las flechas elegís cualquiera de las de siempre. Si ya tenés personaje, está en "Cambio de cabeza" de la tienda.
+- Tres cabezas de elfo y de enano dejaban al personaje sin cabeza. Ya no aparecen, y si tenías una, al entrar te cambia sola a otra de tu raza.
 - La cara con tu foto se parece más en el juego: el pelo y la barba toman el color de la foto, y los anteojos, el bigote y la barba se distinguen.
 - Tienda Legión: cada aspecto se ve sólo sobre las piezas de su tipo. El de una espada, sobre espadas; el de una armadura, sobre armaduras y cotas; el de una túnica, sobre túnicas y ropa. Así siempre se nota con qué pelea el otro.
 - La solapa Aspectos abre con los que sirven para lo que llevás puesto. Podés tener uno elegido para cada tipo de pieza a la vez.

@@ -322,13 +322,14 @@ impl Tienda {
     }
 }
 
-/// Cabezas (hombre, mujer) que puede elegir cada raza (`DameOpciones` de `frmCrearPersonaje`).
+/// Cabezas (hombre, mujer) que puede elegir cada raza (`DameOpciones` de `frmCrearPersonaje`), sin la 121, la 314 y
+/// la 315, que no tienen dibujo: el personaje quedaba sin cabeza (C-277).
 pub const CABEZAS: [((i16, i16), (i16, i16)); 6] = [
     ((1, 30), (70, 80)),
-    ((101, 121), (170, 189)),
+    ((101, 120), (170, 189)),
     ((202, 212), (270, 278)),
     ((401, 409), (470, 481)),
-    ((301, 315), (370, 373)),
+    ((301, 313), (370, 373)),
     ((501, 514), (570, 573)),
 ];
 
@@ -337,4 +338,25 @@ pub fn cabezas(raza: i32, genero: i32) -> std::ops::RangeInclusive<i16> {
     let r = CABEZAS[(raza - 1).clamp(0, 5) as usize];
     let (a, b) = if genero == 2 { r.1 } else { r.0 };
     a..=b
+}
+
+/// La primera de las cabezas propias de cada clase (hombre, mujer), por raza: 13 seguidas, en los
+/// números que `cabezas.ind` tenía vacíos (C-277). Se dibujan con `tools/graficos_nuevos/caras.py`.
+pub const CABEZAS_CLASE: [(i16, i16); 6] = [(41, 81), (131, 150), (221, 279), (421, 482), (321, 374), (521, 581)];
+
+/// La cabeza propia de una clase (1 a 18). Los trabajadores (11 a 16) comparten una.
+pub fn cabeza_de_clase(raza: i32, genero: i32, clase: i32) -> Option<i16> {
+    let k = match clase {
+        1..=10 => clase - 1,
+        11..=16 => 12,
+        17 | 18 => clase - 7,
+        _ => return None,
+    };
+    let (h, m) = CABEZAS_CLASE[(raza - 1).clamp(0, 5) as usize];
+    Some(if genero == 2 { m } else { h } + k as i16)
+}
+
+/// Las que puede elegir un personaje: primero la de su clase y después las de su raza.
+pub fn cabezas_para(raza: i32, genero: i32, clase: i32) -> Vec<i16> {
+    cabeza_de_clase(raza, genero, clase).into_iter().chain(cabezas(raza, genero)).collect()
 }

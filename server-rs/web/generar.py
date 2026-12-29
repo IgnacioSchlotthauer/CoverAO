@@ -37,9 +37,9 @@ from sitio import NOMBRE, Sitio, casilla, ficha, filtros, miles, sin_porcentajes
 FACCIONES = {'Real': ('Imperio', 'imperio'), 'Milicia': ('República', 'republica'), 'Caos': ('Caos', 'caos'),
              'Neutral': ('Neutral', 'neutral')}
 RAZAS = ['Humano', 'Elfo', 'Drow', 'Gnomo', 'Enano', 'Orco']
-# Una cabeza de cada raza para los dibujos (Cliente/Init/cabezas.ind; rangos de la creación del personaje).
-CABEZA = {2: 603, 1: 5, 6: 13, 7: 173, 18: 209, 9: 601, 4: 73, 5: 21, 3: 9, 8: 605, 10: 113, 17: 612,
-          11: 301, 12: 305, 13: 1, 14: 77, 15: 401, 16: 29}
+# La cabeza propia de cada clase, de distintas razas (`CABEZAS_CLASE` de ao-protocol/src/tienda.rs, C-277).
+CABEZA = {1: 41, 2: 42, 3: 43, 4: 84, 5: 45, 6: 155, 7: 137, 8: 48, 9: 49, 10: 140, 17: 51, 18: 52,
+          11: 53, 12: 333, 13: 143, 14: 93, 15: 433, 16: 162}
 # Ropa que se consigue en el juego y distingue a cada clase en los dibujos.
 ROPA_DE_CLASE = {2: 1769, 1: 1566, 6: 1980, 7: 1778, 18: 903, 9: 487, 4: 1506, 5: 1792, 3: 481, 8: 495, 10: 1776, 17: 485}
 CON_CASCO = (9, 17)

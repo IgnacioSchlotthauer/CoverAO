@@ -253,7 +253,11 @@ impl World {
         u.raza = c.raza;
         u.hogar = c.hogar;
         u.ch.heading = c.heading;
-        u.orig_char.head = c.head;
+        // D-589: estas tres se podían elegir y no tienen dibujo; quien la tenía andaba sin cabeza.
+        u.orig_char.head = match c.head {
+            121 | 314 | 315 => *ao_protocol::tienda::cabezas(c.raza, c.genero).start(),
+            h => h,
+        };
         u.orig_char.body = c.body;
         u.orig_char.weapon_anim = c.arma;
         u.orig_char.shield_anim = c.escudo;

@@ -718,13 +718,13 @@ impl World {
         if f.navegando == 1 || f.montando == 1 || f.metamorfosis == 1 {
             return Err("Hacelo a pie y sin estar transformado.".into());
         }
-        let (raza, genero) = (u.raza, u.genero);
+        let (raza, genero, clase) = (u.raza, u.genero, u.clase);
         match tipo {
             Tipo::Nombre => self.premium_revisar_nombre(ui, dato),
             _ => {
                 let g = if tipo == Tipo::Genero { 3 - genero } else { genero };
                 let c: i16 = dato.parse().unwrap_or(0);
-                if !pt::cabezas(raza, g).contains(&c) {
+                if !pt::cabezas_para(raza, g, clase).contains(&c) {
                     Err("Elegí una cabeza de la lista.".into())
                 } else if tipo == Tipo::Cabeza && c == u.orig_char.head {
                     Err("Ya tenés esa cabeza.".into())
@@ -741,7 +741,7 @@ impl World {
     fn premium_cabeza(&mut self, ui: i16, compra: i64, dato: &str) -> VbResult<()> {
         let cabeza: i16 = dato.parse().unwrap_or(0);
         let u = &mut self.users[ui as usize];
-        let Some(genero) = [1, 2].into_iter().find(|&g| pt::cabezas(u.raza, g).contains(&cabeza)) else { return Ok(()) };
+        let Some(genero) = [1, 2].into_iter().find(|&g| pt::cabezas_para(u.raza, g, u.clase).contains(&cabeza)) else { return Ok(()) };
         u.orig_char.head = cabeza;
         if u.flags.muerto == 0 {
             u.ch.head = cabeza;

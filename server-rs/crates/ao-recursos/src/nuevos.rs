@@ -23,7 +23,9 @@
 //! * `cliente-editado/cuerpos-nuevos.txt` ([`LISTA_CUERPOS`]):
 //!   `cuerpo=norte,este,sur,oeste,cabezaX,cabezaY ; nombre`, al final de `Init/personajes.ind`;
 //! * `cliente-editado/cascos-nuevos.txt` ([`LISTA_CASCOS`]): `casco=norte,este,sur,oeste ;
-//!   nombre`, al final de `Init/Cascos.ind`.
+//!   nombre`, al final de `Init/Cascos.ind`;
+//! * `cliente-editado/cabezas-nuevas.txt` ([`LISTA_CABEZAS`]): igual, en `Init/cabezas.ind`. Van
+//!   en los números vacíos de cada raza (C-277).
 //!
 //! Los cuerpos y cascos nuevos tienen que seguir al último del cliente sin huecos (el `.ind`
 //! guarda sólo la cantidad).
@@ -47,6 +49,8 @@ pub const LISTA: &str = "graficos-nuevos.txt";
 pub const LISTA_CUERPOS: &str = "cuerpos-nuevos.txt";
 /// Cascos nuevos (`Init/Cascos.ind`), dentro de `cliente-editado/`.
 pub const LISTA_CASCOS: &str = "cascos-nuevos.txt";
+/// Cabezas nuevas (`Init/cabezas.ind`), dentro de `cliente-editado/` (C-277).
+pub const LISTA_CABEZAS: &str = "cabezas-nuevas.txt";
 /// Efectos nuevos (`Init/fxs.ind`), dentro de `cliente-editado/`.
 pub const LISTA_FXS: &str = "fxs-nuevos.txt";
 /// Animaciones de armas nuevas (`Init/armas.dat`), dentro de `cliente-editado/`.
@@ -63,7 +67,8 @@ pub const LISTAS_DAT: [(&str, &str, &str, &str); 2] = [
 
 /// Las listas de registros de `.ind` binarios: lista, archivo del cliente, valores por registro
 /// y cuántos de ellos (los primeros) son gráficos.
-pub const LISTAS_IND: [(&str, &str, usize, usize); 3] = [
+pub const LISTAS_IND: [(&str, &str, usize, usize); 4] = [
+    (LISTA_CABEZAS, "Init/cabezas.ind", 4, 4),
     (LISTA_CUERPOS, "Init/personajes.ind", 6, 4),
     (LISTA_CASCOS, "Init/Cascos.ind", 4, 4),
     (LISTA_FXS, "Init/fxs.ind", 3, 1),

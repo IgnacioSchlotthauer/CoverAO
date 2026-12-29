@@ -640,3 +640,14 @@ cliente de 29999 para abajo. Los cuerpos originales corregidos tienen su línea 
 
 - Sin opciones mide y lista lo que está mal; `--muestra archivo.png` dibuja el antes y el después; `--aplicar` escribe; `--revisar` falla si queda algo.
 - Correr `--revisar` después de agregar o regenerar una armadura.
+
+## Caras por clase (C-277, P-240)
+
+`server-rs/tools/graficos_nuevos/caras.py`. Lo que devolvió PixelLab, ya en 16×16, está en `pixellab/caras/` (una hoja por cara: norte, este, sur,
+oeste). Archivos `19912.bmp` a `19923.bmp`, uno por raza y género. Gráficos marcados `(C-277)`, en huecos del cliente.
+
+- `/edit-images-v2` con 16 dibujos de 64×64 (cuatro cabezas en sus cuatro direcciones, ampliadas cuatro veces) cuesta 10 generaciones, lo mismo que
+  con cuatro. Las 156 caras: 390.
+- La descripción va por filas ("The first row is…"). Las cuatro salen distintas y cada una coherente en sus cuatro lados.
+- Algún pedido termina en error del servicio (código 5000): se vuelve a pedir igual y sale.
+- Para rehacer una: `caras.py pedir drow-h-mercenario` y después `caras.py armar`.

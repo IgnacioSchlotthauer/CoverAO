@@ -3082,6 +3082,22 @@ mod tests {
         }
         assert_eq!((t.saldo(), t.producto(3).map(|p| p.precio), t.producto(4)), (750, Some(720), None));
         assert_eq!(crate::tienda::cabezas(4, 2), 470..=481);
+        // C-277: las de cada clase no pisan las de siempre ni las de otra raza.
+        let mut vistas: Vec<i16> = (1..=6).flat_map(|r| (1..=2).flat_map(move |g| crate::tienda::cabezas(r, g))).collect();
+        for (r, g) in (1..=6).flat_map(|r| [(r, 1), (r, 2)]) {
+            let mut propias: Vec<i16> = (1..=18).filter_map(|c| crate::tienda::cabeza_de_clase(r, g, c)).collect();
+            assert_eq!((propias.len(), propias[10], propias[15]), (18, propias[15], propias[10]));
+            propias.sort_unstable();
+            propias.dedup();
+            assert_eq!(propias.len(), 13);
+            vistas.extend(propias);
+        }
+        let n = vistas.len();
+        vistas.sort_unstable();
+        vistas.dedup();
+        assert_eq!((vistas.len(), vistas.contains(&500)), (n, false));
+        assert_eq!(crate::tienda::cabeza_de_clase(1, 1, 19), None);
+        assert_eq!(crate::tienda::cabezas_para(6, 2, 2), [582, 570, 571, 572, 573]);
         const { assert!(crate::VERSION_CLIENTE_NUEVO >= VERSION_TIENDA) };
     }
 

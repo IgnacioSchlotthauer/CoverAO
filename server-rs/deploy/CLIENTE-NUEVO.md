@@ -31,7 +31,8 @@ internet o el servidor no responde, podés jugar igual con la versión que tené
 - **¿No tenés cuenta?**: completá nombre, contraseña (dos veces), correo, pregunta y respuesta
   secreta. Al terminar aparece "La cuenta ha sido creada con exito." y ya podés entrar.
 - **Tus personajes**: hacé clic en uno y *Conectar* (o doble clic). *Crear personaje* abre la
-  pantalla de creación: nombre (sólo letras y espacios), clase, género, raza, cabeza, y repartí
+  pantalla de creación: nombre (sólo letras y espacios), clase, género, raza, cabeza (la primera es la
+  de tu clase; con las flechas están las demás de tu raza), y repartí
   los puntos de atributos y los 10 puntos de skills con las flechitas. Los modificadores de cada
   raza son los del servidor (`Balance.dat`; llegan con las actualizaciones).
 - **Borrar un personaje**: en la pantalla de tus personajes elegí uno y tocá *Borrar*. Hay que

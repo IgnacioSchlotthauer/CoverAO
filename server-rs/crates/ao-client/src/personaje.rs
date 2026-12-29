@@ -301,21 +301,24 @@ impl App {
         }
         // Cabeza.
         let y = p.y + 160.0;
-        self.letra("Cabeza", r(p.x, y, p.w, 15.0), Alin::Centro, 11.5, O_APAGADO, true);
+        c.ajustar_cabeza();
+        let propia = ao_protocol::tienda::cabeza_de_clase(c.raza as i32 + 1, c.genero as i32 + 1, c.clase as i32 + 1) == Some(c.cabeza);
+        let t = if propia { format!("Cabeza de {}", CLASES[c.clase]) } else { "Cabeza".into() };
+        self.letra(&t, r(p.x, y, p.w, 15.0), Alin::Centro, 11.5, if propia { O_TITULO } else { O_APAGADO }, true);
         let marco = r(p.x + p.w / 2.0 - 20.0, y + 17.0, 40.0, 40.0);
         self.ui.rect(marco, Color::new(0.0, 0.0, 0.0, 0.8));
         self.ui.borde(marco, O_DORADO_OSC);
-        let (h0, h1) = c.rango_cabezas();
         if self.boton_flecha(r(marco.x - 30.0, marco.y + 8.0, 22.0, 24.0), false) {
-            c.cabeza = if c.cabeza <= h0 { h1 } else { c.cabeza - 1 };
+            c.mover_cabeza(-1);
         }
         if self.boton_flecha(r(marco.x + marco.w + 8.0, marco.y + 8.0, 22.0, 24.0), true) {
-            c.cabeza = if c.cabeza >= h1 { h0 } else { c.cabeza + 1 };
+            c.mover_cabeza(1);
         }
         if let Some(cab) = self.r.cabezas.get(c.cabeza.max(0) as usize) {
             let g = cab[2] as i32;
+            // Al doble, para que se distinga la cara.
             let (w, h) = self.r.tamano(g);
-            self.grh_ui(g, marco.x + 20.0 - w / 2.0, marco.y + 18.0 - h / 2.0, w, h, WHITE);
+            self.grh_ui(g, marco.x + 20.0 - w, marco.y + 20.0 - h, w * 2.0, h * 2.0, WHITE);
         }
 
         // Atributos. En el battle también se reparten (C-263); las skills las pone el servidor.

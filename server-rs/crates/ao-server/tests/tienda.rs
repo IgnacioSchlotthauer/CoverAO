@@ -553,6 +553,12 @@ fn cambiar_de_cabeza_y_de_genero() {
     // Sólo cabezas de su raza y género.
     assert!(s.comprar(a, 6, 100, &m2.to_string()).dice("Elegí una cabeza"));
     assert!(s.comprar(a, 6, 100, "").dice("Elegí una cabeza"));
+    // C-277: la de su clase sí; la de otra clase, no.
+    let clase = s.u(a).clase;
+    let otra = ao_protocol::tienda::cabeza_de_clase(1, 1, clase % 10 + 1).unwrap();
+    assert!(s.comprar(a, 6, 100, &otra.to_string()).dice("Elegí una cabeza"));
+    let suya = ao_protocol::tienda::cabeza_de_clase(1, 1, clase).unwrap();
+    assert!(ao_protocol::tienda::cabezas_para(1, 1, clase).contains(&suya));
     let m = s.comprar(a, 6, 100, &h.to_string());
     assert_eq!((s.u(a).ch.head, s.u(a).orig_char.head, s.saldo("CTA1")), (h, h, 900), "{m:?}");
     // Muerto no se puede (y no se cobra).
@@ -590,6 +596,14 @@ fn cambiar_de_cabeza_y_de_genero() {
         assert_eq!((s.u(c).genero, s.u(c).ch.head, s.w.premium_pendientes()), (1, h, 0));
         s.salir(c);
     }
+    // D-589: la 121 no tiene dibujo: al entrar pasa a la primera de su raza.
+    let ruta = s.save.join("Charfile/ANA.chr");
+    let chr = String::from_utf8_lossy(&std::fs::read(&ruta).unwrap()).into_owned();
+    assert!(chr.contains(&format!("Head={h}")), "{chr}");
+    std::fs::write(&ruta, chr.replace(&format!("Head={h}"), "Head=121")).unwrap();
+    s.cuenta(23, 1, true);
+    s.entrar(23, 1, "Ana");
+    assert_eq!((s.u(23).ch.head, s.u(23).orig_char.head), (1, 1));
 }
 
 #[test]
